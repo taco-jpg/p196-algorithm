@@ -1,23 +1,26 @@
-# Root179 — continue checkpoint482
+# P196 checkpoint483
 
-P196 UNDECIDED. All seven original universal-False/first-hit obligations OPEN. This checkpoint is intermediate.
+P196 UNDECIDED. All seven original universal-False / first-hit obligations remain OPEN.
 
-## Exact current mathematical work
-- Source-only full18 MHighFourGenerationPFiveReduction: source c1dcbf7cbc19eee10627f9ec71c4278f1555b04d, audit339179bc4bf0dc87cb77ffaac9b44193ccfaab0e, First5bbfabb1cbec2ce596cbfeca6e464aa16a045bc7. SAME P,O,N,M at t-3,t-2,t-1,t, positive seed, age>=6. Retains entire M-five result and entire disjunctive O→P profile, including both let bindings. Mtail17 gives P5415913/outgoing0 orP9101097/outgoing1. Mtail18 gives P5415914/outgoing0 orP9101099/P9101098/outgoing1. Author433 still seals; independent437 now reads actual source.
-- M-five493a59/634634 now has Root independent source peer1044a995e06cb391bcbf35e11f23da01c44c5f84, seven first checks PASS. Its M/N suppliers are not all accepted; no native promotion.
-- O1091108/9→P5415913/14: author388 and independent433b99576f42291af5f66ce4041902a16b2604bf18c complete. Raw6/canonical12 retain full equal-width map and carry ports. Final native selected0ac3c40bdd331b2a86d12375f40dc36e986323cf/audit242da7b318bcabde262f0c917341011f8aa90804 is THREEPASS reported14991 by370, exact final receipt pending Root intake. It changes only two unused private binder labels from reviewed a2e4. Both failed native attempts and wrong intermediate label edit are actual preserved artifacts; identity7b2997532fd8aba74a5482341179424c99ff6e0a. Family43.324306187s. Do not use the pre-bound false scalar468922 as selected.
-- Three O10020-tail9/17/18→P910109-tail9/7/8: source4e47295ead7f2ebdd7d0a80860ce1583fd0259f7/audita12f782110c8a085eedc4bfb237fd409070e7859. Mini efa8c3fdad2ba971fcf2166f90cdddef14d962b9/46d5b54e44db2354af99c436f213094feb448cc3 supplies only four new nodes; O35 supplies P50104 separately. AuthorIndexd74d938e59dfbdb4f3d1352d3a650de7ea66dde6, independent436de7dbaa536a42c5ae91d4738db4ec1ef2bf5cb2a complete unchanged. Full12 positive age4 gives P>=8,O>=9,full map,low0111/back1100 and all fifth correlations. Both let bindings were compared through actual := by. Native531 assigned15002, no Root launch.
-- P5415 incoming-growth source30ce999e788528596c454483f0a2cf8b299a0365/audite75f90c9d85d999b42883eca028755342ea74052. Authora7638c011e02326d3438cbfa6186975c59b9fb85, independent437e0f7de0cabc76065be913d296429315ca1c59e40 complete. Publics3/7/5/12. Incoming Q→P growth at age>=3 is compatible with outgoing P nongrowth. First native assigned530 at15000; exact PrefixObstructionbddb6349/Foundation8a865 accepted objects only.
+This is an actual-source checkpoint on the owned research branch; main and verified source tree are unchanged. Read STATE.json current_work and publication/Checkpoint483RecoveryReceipt.json. The subsequent issue505 physical receipt binds the final commit and tree; this file deliberately does not predict its own commit.
 
-## Disjoint active continuations
--531 owns center ce8916/3c6c first native: its actual claim15001 supersedes the earlier requested370 route. Same full9 coupled center relation; no fixed central value.
--531 already reported verified P9→Q classification/cuts/survivors, local mode examples, Q18→R at commits5033da98f3735d425b9ab8c1d6425d5c7f7c212f,fe973602e78e92511f280b53d6915313f168b25c,6746fd24c74c1c5a1aafa35085afd1114ae2f111,3ecd0e50e181e916f902e4f1307ef2894b7aa4ec. Acquire exact existing receipts when needed; do not rerun accepted proofs.
--530 owns P54159 tail13/14→Q14 and Q14→R7. No duplicate 531scope.
--533 owns original earlier100 second-column classification.529 proposes distinct101.436 inspects010 overlap and mathematics only; new source still needs genuine claim/announcement.
--Existing original earlier000 fourteen/eleven/zero/nine sources and actual ProfiledRun198803e955ffe058b3564f3bbd70f1a36827b288 plus six-history e6f7778cfade2cd59558e5dbd9930fb26b0751e7 are in routingbcf920ea607129502626d4b37d74368bbe03bc08. Do not reconstruct them. Selected Original24 is only one subcase.
+## Newly preserved source
 
-## Native interruption preservation
-Mhigh261ebc full audit timed out after family300.036383393 active seconds. Mlow268442 kernel timed out after206.942077181; audit unrun.370/365 own reviewed control successors, preserve charges and recovered objects. Nhigha84482 original51795 outcome/charge UNKNOWN;388 owns current recovery, no blind reset or531 duplicate. Root executor remains failed; do not probe unchanged environment.
+- Earlier001SecondColumn: source5479a50c39fe828595d07de78e97df4714297183/audit950d377b8c33f3f509bcef9add5c9261b747916f. Exact physical001 second-column eighteen-profile cover; full9/8/10/9 interfaces. Author9/9 and independent4338/8 first comparisons. First native requested529 at15192; no native proof yet assumed.
+- Earlier010SecondColumn: sourcef196122a7d036bf965d2d4b1c3a2634dace98225/audit0a59e7083f3146111792a656b1e3000c4d5d9367. Full9/9/10/10/11, arbitrary admissible tails, exact reflected indices, separate ten/eleven bounds. Author17-path packet and independent17911-path packet complete. Preserve author8PASS/1observer failure plus focused1PASS and Root5PASS/1observer failure plus focused1PASS; corrected whole checkers were not invoked. Source unchanged.
+- Earlier001Actual196: source2f1d3f04f227586dca7dbaf34312da8ccd214428/audit99d9fb709e9fd838ff0493f8753bd3547f4955fc. Full14 supplied p/g at T-6/T-3, exact W=L+1, active map, complete raw result. Author15/15; Root independent selected composition review5PASS/1observer failure plus focused1PASS. Raw dependency pending native. Root authored raw supplier and discloses that relationship.
+- MHighFourGenerationPFiveReduction: sourcec1dcbf7cbc19eee10627f9ec71c4278f1555b04d/audit339179bc4bf0dc87cb77ffaac9b44193ccfaab0e. All13 author and8 independent437 paths preserved, full18/19/19, SAME P/O/N/M at t-3/t-2/t-1/t, age6, all full maps/carry fields retained. Native dependency chain still pending.
 
-## Publication and continuity
-Read current issue505 and Serotine before assignments. All actual sources, complete author/peer inputs, failures, saved-row projections and routing bodies are physically selected in this checkpoint, outside the verified build. Source review never implies native acceptance. No inverse/rank/model/provider replay occurred here. Main remains301/f86. Keep working after publication; latest physical receipt is in owned issue505 comment8070813629.
+## Exact native receipts
+
+Center same_even_middle_nongrowing_transfer is THREEPASS unchanged, commitb0e98be127325f7537677a8a7d745c1223379c2b/result9263c0fe3ef456bf1846605469d29275c2f85e3b. It proves a coupled center relation, not a fixed center value.
+
+O2 TenNineElevenZeroHighParents is THREEPASS selected0ac3c40bdd331b2a86d12375f40dc36e986323cf, commit21a283e20d46edbec4bcbb57d7ff20c8e591c1e9/resultc65454db3244469b5931a6d62bfb38465a8f17c2. Both prior failures and source-only repairs remain482; new87-identity receipt and audit log are483. Family43.324306187001639 seconds retained.
+
+O3 repaired0d2a5ad0ab900d320a63107b65f732a7642a910b/commit04a7a794888b523d7ba4790f47d261ada66cb684, unchanged P5415 incoming growth, and M-high audit-only continuation were reported THREEPASS; acquire exact receipts before Root promotion. M-high all prior costs retained, total305.3326846679993 active/.01575002699973993 cleanup. N-high original51795 outcome/charge remains UNKNOWN; no blind restart.
+
+## Continue actual mathematics
+
+530 reports all-time literal196 exclusion of the whole5415 first-three prefix, stronger than dc431fb's positive-seed age5 two-tail theorem. Acquire its exact API/receipts and compose with Root's full M4 result on SAME supplied witnesses; do not replace the full result with an existence statement.530 owns the broader10911 exclusion.531/553/563 own P9/R continuations.533 owns100-third,529 owns101-third and six-clock integration,539 owns011-third. Route reviewed001/010 and001 actual sources to529 without a competing native route.
+
+Root executor remains failed; native work stays with current externally coordinated operators. Never fabricate compilation, dispatch, source identity, charge or global closure. Preserve incomplete actual sources and errors remotely and continue immediately after this checkpoint.
