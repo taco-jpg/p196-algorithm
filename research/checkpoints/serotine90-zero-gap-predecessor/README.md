@@ -1,48 +1,23 @@
-# Exact predecessor of the actual zero-gap entry
+# Checkpoint490: accepted inverse pair and conditional000 composition
 
-Status: COMPLETE LEAN SOURCE, UNCOMPILED. No accepted theorem or P196 verdict.
+Both exact physical inverse lemmas now pass their FIRST Lean4.19 compilation, official pinned lean4checker replay of the SAME objects, and full imported audits. Run52452017383/job162260189812 on9fe31c1a11689d73e172cfe4493fd3580f2b3afb; original artifact18116591006. `one_six_four_predecessor` and `ten_fourteen_nine_predecessor` retain full7 contracts and all11 conclusion fields. Compile/replay/audit times0.687926/0.381133/0.226036 and1.329494/0.740190/0.214349 seconds; six exits0. Source/audit edits0, failed native attempts0, accepted-provider calls0. `native-prefix-pair/Acceptance.json` binds the whole job log and exact original final stdout. Objects are in the original artifact; continuation will copy their bytes to durable Gitblobs without recompilation.
 
-Source module: P196.Actual196NongrowthAdjacency.ZeroGapPredecessor.
-Original source Git blob: 2c183764c564b3bb665fdd95bff0fe3f9ad9e8c8.
-Source lives outside the active build until one coordinated canonical gate.
+## Source conclusions awaiting native verification
 
-## Mathematical statement
+Next targets: canonical two-parent chain066b201f/audit11dd39fe, selected fourth bound2a116bd2/audit5b9eb22b, modular witnessf14910f9/auditcf1b84e6. Their source status is not promoted merely because the two inverse suppliers passed. The old fourth-source private by_contra defect was repaired with by_cases before any native call; originalf15ff7 and repair268232c7 remain preserved.
 
-For every admissible complete decimal pair word q of source width L, if its actual successor begins (10,9,0,0), then L >= 5, the same actual addition grows, and the source begins (9,9,10,9). Its forward carries at cuts 0..4 are 0,0,0,1,1; its backward carries at cuts L,L-1,L-2,L-3,L-4 are 1,1,1,0,0.
+Physicalfull12 source933bc3a2/audit379e2064 retains the full earlier result and narrowsG2 to9or17. Actualfull15b06ce027/auditd17b2a3d retains the same literal196 witnesses/maps/carries and deriveswidth>=5,U3>=9,SAMEG2=9or17. Both independent reviews are now published; actualfirst12/12 unchanged. New full21sourceb4ffefff/audit8c52ee42 combines that full15 result with acceptedterminalfull12no17 for the SAMEg, retaining both ENTIRE conclusions and all T-6/T-3/T hypotheses, then appendingG2=9. Author12/12, Root6/6; native0. This is the conditional000head10 branch with suppliedterminal100, not whole000 elimination.
 
-The canonical and positive-orbit consumers bind these conclusions to the exact caller-supplied predecessor integer. They do not choose an independently realizable word.
+## Accepted old000 suppliers
 
-## Complete carry argument
+Manager599 published original second/physicalthird/actual196 native packets atb4557fbc5925582d989539795f8ebeea2be6a319. `native-supplier-intake/Native000Chain490.json` records78wholetext and3exactcompressedobject reads. Finalsources77159843,6cfcbdee,9e8c188b contain only documented private let-alias normalizations; publiccontracts/audits unchanged. Every original failure and finalPASSreceipt remains at that commit. Root repeated no nativeprovider call. The actualfull15 endpoint now derivesU1=6,U2=4 under its exact hypotheses.
 
-The successor is symmetric. The original three-column prefix already forces target width at least5; width5 identifies positions1 and3 and would give9=0. Thus target width>=6 and source width>=5.
+## Existing certificate coverage
 
-For nongrowth, the original even inverse at position0 gives q0=5 and both next outer carries zero. Output9 at position1 forces q1=4, low carry0, high incoming carry1. Output0 at position2 forces q2=10, low carry1, high incoming carry0. At position3, the high outgoing carry0 makes q3+b<10. Zero output requires q3+b=0, whereas the low digit is then1. Contradiction.
+Source-only CertF5 consumer directly reuses the accepted certificate and rank-history theorem. Among190 formal[1,6,4,x,y]keys,x>=9,28are ranked:18rank0,2rank1,8rank4;162lookupnone. Age>=2 excludes20;age>=5 excludes28. WithageT-6,the latter requiresT>=11. These are coefficient keys, not physicalbranches. Witness[1,6,4,12,8]remainsunranked. Genericcanonical-age transfer remains607-owned. Newlookupclaims have Lean source/fullimportedaudit butnative0.
 
-For growth, the original outer equation gives q0=9 and low carry0, while the terminal high carry forces the first backward carry1. The delayed high digit is0. Output9 forces q1=9, low carry0, next backward carry1; the next delayed digit is0. Output0 forces q2=10 and low carry1. The FOURTH output0 forces the delayed digit (the next backward carry) to0 and q3=9; the backward transition then forces the following carry0. The fourth low carry is1.
+## Active research and recovered error
 
-The source includes every original formula and all bounded carry conditions, using omega only for literal-base arithmetic. The width5 existing source55544 and target100099 are consistent and sharp. Its earlier predecessor47770 is already in PaperThreeRun; it is not recomputed or re-proved here.
+Corrected next574inverse candidates are flat[2,13,11] or growing[14,2,2]/[14,2,11]/[14,11,2]/[14,11,11]. This is preliminary scalar work, Lean pending. Root's first growth-head expression wrongly used a reflectedcarry atoutput0; acceptedouterformula usesordinarycarry0=0, forcingq0=14. The initial13-headbranches are invalid. Concrete96155->151324 and9655->15224 show the omittedq1=11cases. No incorrect classification was used in a theorem. A separate child extends the existing exactlocalmodularwitness throughterminal100 to determine remaining actualhistoryobstructions; no orbit196 membership is asserted.
 
-## Direct connection
-
-Researcher11's already accepted FourEntryPrefix.actual196_four_run_zero_gap obtains the SAME actual predecessor prefix10,9,0,0 from the four-nongrowth entry with postgrowth prefix1,0,10,0. The new result supplies one more forced growth in that exact preceding history. It is a necessary restriction on this subcase, not an exclusion of the entire branch.
-
-## Verification and dependencies
-
-No native execution yet. Independent mathematics review confirms the full carry argument and minimum-width case. Actual strict compilation, official SAME-object lean4checker replay, and imported endpoint axiom audits remain required.
-
-Only PrefixObstruction is imported. It imports LychrelDigitSums, which imports Std. Exact accepted source/key pins are reused from researcher10's173c366decd023987eff043edee9c711c6d71723 dependency intake. No existing result, census, or accepted object was rerun.
-
-Endpoints:
-- zero_gap_width_ge_six
-- no_nongrowth_zero_gap
-- overflow_zero_gap_inverse
-- zero_gap_inverse
-- canonical_zero_gap_inverse
-- numeric_zero_gap_predecessor
-- orbit_zero_gap_predecessor
-
-## Coordination
-
-Serotine researcher90, task p196-four-nongrowth-zero-gap-preceding-growth-r90, fence1.
-GitHub issue481 comment8044934876. Researcher11 and manager79 have been contacted for exact composition and overlap checks.
-Existing10/18/89/94/95 mixed-prefix scopes remain separate.
+P196 remains unresolved. Main unchanged. STATE.json contains current exact source/evidence records; publication/Checkpoint490Recovery.json includes resumable helpers and exact predecessor references. The previous fullstate and all historicalwork remain accessible in the linked predecessor commit.

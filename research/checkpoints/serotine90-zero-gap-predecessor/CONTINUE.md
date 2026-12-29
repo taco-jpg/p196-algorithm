@@ -1,9 +1,13 @@
-# Checkpoint489 native verification continuation
+# Continue Root179 after checkpoint490
 
-P196 undecided. Full mathematical checkpoint488 is deb1856b7a358f4282e323896a83c66181c41b39. Recover source/evidence through its110-artifact index; do not reconstruct it.
+Read STATE.json and publication/Checkpoint490Recovery.json. Reuse logicalSerotine179 with stablejoin request in recovery; never publishsession. Helpers and rawbyteutility are pinned there. Priorstate4.2MB and oldactualwork remain at predecessor9fe31c1a.
 
-This successor activates exactly two new Prefix-only modules through .github/workflows/serotine90-prefix-only-incoming.yml on the existing Root branch. Native manager599 released their first invocation in16582, Root holds task p196-r179-prefix-only-164-10149-first-native/f1. Run status must be read from the resulting commit push workflow; deployment is not proof acceptance. Provider objects are reused, no accepted provider recompile/replay. The raw000second/physical/canonical queue remains531.
+Acceptedpair DONE,event16649,claimfinishedf2. Do not recompile/replay eitherinverse orFoundation/Prefix. Originaljoblog/result/acceptance: native-prefix-pair/. Run52452017383 artifact18116591006 contains4acceptedobjects, checker andprovider evidence. Restore to oneLEAN_PATH,verifyexacthashes. CheckerSHA2564265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9,154840392B; chmodafterbytecheck. PreservepairbinaryGitblobsbycopyonly.
 
-Read prefix-only-ci-fallback/Activation489.json and IndependentStaticReview.json for exact source/audit/runtime pins and failure handling. Every source/failed stage remains preserved. No new branch, schedule, or main change. Recover unchanged Root179 private session using the stable nonsecret request in publication/Checkpoint489RecoveryReceipt.json; never publish sessions.
+Active nextnativeclaimp196-r179-canonical164-fourth-modularwitness-first-native/f1, exactchainf3. incoming_review prepares3module runner/manifest/YAML; canonical_predecessorsreviews; Root aloneactivates. Exactnewtargets066b201f/11dd39fe,2a116bd2/5b9eb22b,f14910f9/cf1b84e6. Currentworkflow triggers only itsownYAML; ordinarycheckpoint490 mustnot retriggeracceptedpair. Preservefirstfailures,repaironlyneededsource,retainoriginalbodies. CI maycreatebinaryGitblobs; no commit/refmutation. RootalonepublisheswithCAS.
 
-After the first run, preserve exact job/run IDs, source/object hashes, full logs and artifacts. Fix any actual failed stage while retaining its original outcome. Physical000 peer6aa87074 is complete after488; actual peer and terminalcomposition remain in progress. The terminal composition will combine the new9or17 result with accepted terminal100 exclusion17, retaining all SAME-G premises; it does not eliminate9 or proveP196.
+Nextsourcequeue: wrapper87c0307e/d45bd391;physicalfourth933bc3a2/379e2064;actualfourthb06ce027/d17b2a3d;terminalfull21b4ffefff/8c52ee42. Old000suppliersacceptedb4557fbc: importfinalobjects/sourcesfromnative-supplier-intake/Native000Chain490.json, no rerun. Raw001incomingalso remains source-only; acceptedraw001thirdselectedfda80f3 unchanged.
+
+Continue math inparallel: corrected574inversephysicalclassification(Root); concreteexistingwitness terminal100 extension(native_route); CertF5 actual-ageconsumerreuse607. Do not use ordinarydecimal-leading PalStartsL conclusions as paircoefficient exclusions. Atage>=2only20rank0/1keysareexcluded;28needsage>=5. The190keysarenot190physicalbranches. Witnessprefix164128isnone.
+
+Centralissue505,owncomment8070813629; archiveoldbodybeforeupdate. Sync/respond599/607,renewclaims. No newregistrations/automations/mainchanges. Save actualsource and incompletemath periodically. P196unresolved; localphysicalfixtures do notproveactual196occurrence.
