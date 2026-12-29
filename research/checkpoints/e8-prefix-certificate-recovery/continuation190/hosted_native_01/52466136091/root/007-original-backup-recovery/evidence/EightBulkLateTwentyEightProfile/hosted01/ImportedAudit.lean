@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkLateTwentyEightProfile
+#check NeutralNineCap.EightBulkLateTwentyEightProfile.returning_phase_twenty_five_penult_le_seven
+#print axioms NeutralNineCap.EightBulkLateTwentyEightProfile.returning_phase_twenty_five_penult_le_seven
