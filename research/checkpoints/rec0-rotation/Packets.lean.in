@@ -1,0 +1,118 @@
+import Column
+import W20Spatial.Packet
+import W20Spatial.OrbitRead
+
+/-! Each depth in a path is a 120-symbol W20 packet. The candidate
+has no independent guessed centre or column. Re-encoding the actual
+trial prevents spurious locally consistent paths from being accepted. -/
+namespace Rec0Rotation
+open Agent120.Neutral LatticeBand P8UniversalPump
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4000
+set_option maxHeartbeats 300000
+
+abbrev Packets (n : Nat) := Fin (n+1) → W20Spatial.Packet
+
+def signs (n : Nat) (F : Nat → List Nat) : Packets n :=
+  fun u => W20Spatial.packet (profile F u.val)
+
+def packetAt {n : Nat} (a : Packets n) (u : Nat) : W20Spatial.Profile :=
+  W20Spatial.unpack (a ⟨u%(n+1),Nat.mod_lt _ (by omega)⟩)
+
+def packetCentre {n : Nat} (a : Packets n) := readback n (packetAt a)
+
+def localB {n : Nat} (a : Packets n) : Bool :=
+  decide (∀ u : Fin n, W20Spatial.adjacentB (packetAt a u.val) (packetAt a (u.val+1)) = true)
+
+def sameB {n : Nat} (a b : Packets n) : Bool :=
+  decide (∀ u : Fin (n+1), ∀ j : Fin 120, a u j = b u j)
+
+def packetB {n : Nat} (a : Packets n) : Bool :=
+  let C := packetCentre a
+  localB a && trial C && sameB a (signs n (recovered C))
+
+theorem sameB_iff {n : Nat} (a b : Packets n) : sameB a b = true ↔ a = b := by
+  rw [sameB,decide_eq_true_eq]
+  exact ⟨fun h => funext fun u => funext (h u),fun h => by rw [h]; intros; rfl⟩
+
+theorem packetAt_signs {F : Nat → List Nat} (hf : InnerCycle F)
+    {u n : Nat} (hu : u ≤ n) : packetAt (signs n F) u = profile F u := by
+  simp only [packetAt,signs,Nat.mod_eq_of_lt (show u < n+1 by omega)]
+  exact W20Spatial.unpack_packet _ (profile_good hf u)
+
+theorem readback_congr {n : Nat} {P Q : Nat → W20Spatial.Profile}
+    (he : ∀ u, u ≤ n → P u = Q u) : readback n P = readback n Q := by
+  unfold readback
+  apply congrArg List.ofFn
+  funext u
+  rw [he u.val (by omega),he (u.val+1) (by omega)]
+
+theorem packetCentre_length {n : Nat} (a : Packets n) : (packetCentre a).length = n :=
+  List.length_ofFn
+
+theorem packetCentre_signs {C : List Nat} (ht : trial C = true) :
+    packetCentre (signs C.length (recovered C)) = C := by
+  have hf := trial_sound ht
+  unfold packetCentre
+  exact (readback_congr (fun _ hu => packetAt_signs hf hu)).trans (readback_exact hf)
+
+theorem packet_local {C : List Nat} (ht : trial C = true) :
+    localB (signs C.length (recovered C)) = true := by
+  rw [localB,decide_eq_true_eq]
+  intro u
+  have hf := trial_sound ht
+  rw [packetAt_signs hf (show u.val ≤ C.length by omega),
+    packetAt_signs hf (show u.val+1 ≤ C.length by omega)]
+  exact (W20Spatial.Realization.orbit_rebuild hf (u:=u.val) u.isLt).1
+
+theorem packet_complete {C : List Nat} (ht : trial C = true) :
+    packetB (signs C.length (recovered C)) = true := by
+  simp only [packetB,Bool.and_eq_true,sameB_iff,packetCentre_signs ht,packet_local ht,ht,
+    true_and]
+
+theorem packet_sound {n : Nat} {a : Packets n} (ha : packetB a = true) :
+    trial (packetCentre a) = true ∧ a = signs n (recovered (packetCentre a)) := by
+  simp only [packetB,Bool.and_eq_true,sameB_iff] at ha
+  exact ⟨ha.1.2,ha.2⟩
+
+theorem packet_unique {n : Nat} {a b : Packets n} (ha : packetB a = true)
+    (hb : packetB b = true) (he : packetCentre a = packetCentre b) : a = b := by
+  have hh := (packet_sound ha).2
+  rw [he] at hh
+  exact hh.trans (packet_sound hb).2.symm
+
+theorem packet_exact (C : List Nat) :
+    trial C = true ↔ ∃ a : Packets C.length, packetB a = true ∧ packetCentre a = C := by
+  constructor
+  · intro h
+    exact ⟨_,packet_complete h,packetCentre_signs h⟩
+  · rintro ⟨a,ha,he⟩
+    exact (congrArg trial he).symm.trans (packet_sound ha).1
+
+theorem packet_path {n : Nat} {a : Packets n} (ha : packetB a = true)
+    {u : Nat} (hu : u ≤ n) :
+    packetAt a u = profile (recovered (packetCentre a)) u := by
+  have h := packet_sound ha
+  exact (congrArg (fun b : Packets n => packetAt b u) h.2).trans
+    (packetAt_signs (trial_sound h.1) hu)
+
+open W20Spatial.Realization in
+theorem packet_seed {n : Nat} {a : Packets n} (ha : packetB a = true)
+    (q : Nat) (hq : 1 ≤ q) :
+    ∃ N, N = val 10 (template 0 q (recovered (packetCentre a) 0)) ∧
+      0 < N ∧ Lychrel 10 N ∧ ∀ i u : Nat, u < n →
+        (pairs (digits 10 (orbit 10 N i)))[position q (i+1) u]? =
+          some (W20Spatial.rebuild (packetAt a u) (packetAt a (u+1)) (timeOf (i+1))) := by
+  have hf := trial_sound (packet_sound ha).1
+  obtain ⟨N,hn,hp,hs,he⟩ := one_seed_all_columns hf q hq
+  refine ⟨N,hn,hp,hs,?_⟩
+  intro i u hu
+  rw [packet_path ha (show u ≤ n by omega),packet_path ha (show u+1 ≤ n by omega)]
+  apply he
+  change u < (packetCentre a).length
+  rw [packetCentre_length]
+  exact hu
+
+end Rec0Rotation
