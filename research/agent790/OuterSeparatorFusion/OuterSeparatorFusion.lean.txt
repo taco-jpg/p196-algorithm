@@ -1,0 +1,418 @@
+import TwoReservoirDFA
+import LiteralGrowthPrefixRewrite
+import LiteralNormalizedBadAlias
+import PeriodLeftPump
+namespace Fusion196.OuterSeparatorFusion
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.OrbitCuts Fusion196.PhysicalLanguage Fusion196.UnaryExponentPeriod
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitPorts Fusion196.LiteralLimitLedger
+open Fusion196.LiteralStableNormalize Fusion196.LiteralNormalizedCycle Fusion196.LiteralBandSegment
+open Fusion196.LiteralNormalizedTrimLedger Fusion196.LiteralGrowthPrefixRewrite
+open Fusion196.LiteralGrowthReject Fusion196.LiteralNormalizedBadAlias
+open Fusion196.TwoReservoirPort
+set_option autoImplicit false
+set_option Elab.async false
+
+def outerTwo (C : LimitCap) (S : List Nat) : TwoCap :=
+  ⟨C.left,C.symbol,S,C.right⟩
+
+def rightTrim (C : LimitCap) : Nat :=
+  (stripHead (advance C).symbol (advance C).right.pairs).1
+
+theorem normalized_right_decomp (C : LimitCap) :
+    (advance C).right.pairs=List.replicate (rightTrim C) (advance C).symbol++
+      (normAdvance C).right.pairs :=
+  stripHead_decomp (advance C).symbol (advance C).right.pairs
+
+/-- Exact virtual internal separator port link. Crucially, this
+is a genuine original Segment, not merely the actual-specific
+separator transport formula or an independently imposed clock. -/
+def SeparatorLink (C : LimitCap) (S S' : List Nat) (b c : Nat) : Prop :=
+  Segment (stablePort (sampleOverflow C) C.symbol)
+    (C.symbol::S++[C.symbol])
+    (List.replicate b (toggleSix C.symbol)++S'++List.replicate c (toggleSix C.symbol))
+    (stablePort (sampleOverflow C) C.symbol)
+
+def checkSeparatorLink (C : LimitCap) (S S' : List Nat) (b c : Nat) : Bool :=
+  checkSegment (stablePort (sampleOverflow C) C.symbol)
+    (C.symbol::S++[C.symbol])
+    (List.replicate b (toggleSix C.symbol)++S'++List.replicate c (toggleSix C.symbol))
+    (stablePort (sampleOverflow C) C.symbol)
+
+theorem checkSeparatorLink_iff (C : LimitCap) (S S' : List Nat) (b c : Nat) :
+    checkSeparatorLink C S S' b c=true ↔ SeparatorLink C S S' b c :=
+  checkSegment_iff _ _ _ _
+
+/-- For a supplied finite original right-end witness, all other
+EdgeData fields determined directly by separate exterior and
+internal separator outputs. No cap × cap × separator search. -/
+def fusedEdge (C : LimitCap) (b c r s : Nat) (t : State) (ys : List Nat) : EdgeData :=
+  { g:=sampleOverflow C
+    inA:=r-1
+    inB:=1
+    inC:=1
+    inD:=s-1
+    outA:=leftTrim C+(r-2)
+    outB:=b
+    outC:=c
+    outD:=(s-2)+rightTrim C
+    t:=t
+    tailOut:=List.replicate (s-2) (toggleSix C.symbol)++ys }
+
+theorem fusedEdge_valid (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (S S' : List Nat) (b c r s : Nat) (hr : 2≤r) (hs' : 2≤s)
+    (hsep : SeparatorLink C S S' b c) (t : State) (ys : List Nat)
+    (hR : Segment (stablePort (sampleOverflow C) C.symbol) (C.symbol::C.right.pairs) ys t)
+    (hterm : Terminal t C.right.center)
+    (hout : (advance C).right=⟨ys++(terminalExtra t C.right.center).toList,terminalCenter t C.right.center⟩) :
+    LinkValid (outerTwo C S) (outerTwo (normAdvance C) S') (fusedEdge C b c r s t ys) := by
+  have hg := sample_overflow_bit C hp
+  have hy := (advance_cert C hp hs).toggle
+  have hny : (normAdvance C).symbol=toggleSix C.symbol := hy
+  have hleft := (advance_port_segments C hp hs).1
+  rw [normalized_left_decomp C,hy] at hleft
+  obtain ⟨hloop,hem⟩ := stable_port_loop (sampleOverflow C) C.symbol hg hs
+  have hl := segment_repeat hloop (r-2)
+  have hrr := segment_repeat hloop (s-2)
+  rw [hem] at hl hrr
+  have hA := segment_append hleft hl
+  have hC := segment_append hrr hR
+  have hright := normalized_right_decomp C
+  rw [hy,hout] at hright
+  change ys++(terminalExtra t C.right.center).toList=List.replicate (rightTrim C) (toggleSix C.symbol)++(normAdvance C).right.pairs at hright
+  have hcenter := congrArg Word.center hout
+  change (normAdvance C).right.center=terminalCenter t C.right.center at hcenter
+  unfold LinkValid fusedEdge outerTwo
+  simp only
+  refine ⟨hg,hs,hy,?_,?_,?_,hterm,?_,hcenter.symm⟩
+  · rw [hny]
+    have hin : (C.left++[C.symbol])++List.replicate (r-2) C.symbol=
+        C.left++List.replicate (r-1) C.symbol := by
+      rw [List.append_assoc,List.singleton_append,←List.replicate_succ,show r-2+1=r-1 by omega]
+    rw [hin,List.append_assoc,List.replicate_append_replicate] at hA
+    exact hA
+  · rw [hny]
+    simpa only [SeparatorLink,List.replicate_succ,List.replicate_zero,List.singleton_append,List.append_assoc] using hsep
+  · have hin : List.replicate (s-2) C.symbol++C.symbol::C.right.pairs=
+        List.replicate (s-1) C.symbol++C.right.pairs := by
+      rw [←List.singleton_append,←List.append_assoc,←List.replicate_succ',show s-2+1=s-1 by omega]
+    rwa [hin] at hC
+  · rw [hny,List.append_assoc,hright,←List.append_assoc,List.replicate_append_replicate]
+
+theorem fusedEdge_exists (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (S S' : List Nat) (b c r s : Nat) (hr : 2≤r) (hs' : 2≤s)
+    (hsep : SeparatorLink C S S' b c) :
+    ∃ E : EdgeData,LinkValid (outerTwo C S) (outerTwo (normAdvance C) S') E ∧
+      E.inA+E.inB=r ∧ E.inC+E.inD=s ∧
+      E.outA+E.outB=r-2+leftTrim C+b ∧
+      E.outC+E.outD=s-2+c+rightTrim C := by
+  obtain ⟨t,ys,hR,hterm,hout⟩ := (advance_port_segments C hp hs).2
+  let E := fusedEdge C b c r s t ys
+  refine ⟨E,fusedEdge_valid C hp hs S S' b c r s hr hs' hsep t ys hR hterm hout,?_⟩
+  dsimp [E,fusedEdge]
+  omega
+
+/-- Exact factorization of the one-copy BadWord test. The inserted
+separator can only turn an outer bad row into nonbad by supplying
+a high coefficient; the original stable phase/center test remains. -/
+theorem separator_bad_factor (C : LimitCap) (S : List Nat) (hs : StableSix C) :
+    FiniteBad ((outerTwo C S).word 1 1) ↔
+      FiniteBad (C.word 1) ∧ (∀ a∈S,a≤9) := by
+  let D : LimitCap := ⟨C.left,C.symbol,⟨S++[C.symbol]++C.right.pairs,C.right.center⟩⟩
+  have he : (outerTwo C S).word 1 1=D.word 1 := by
+    simp [outerTwo,TwoCap.word,D,LimitCap.word,bandFamily,List.append_assoc]
+  rw [he,stable_immediate_bad_iff D hs,stable_immediate_bad_iff C hs]
+  change (C.symbol=6∧(∀ a∈C.left,a≤9)∧(∀ a∈S++[C.symbol]++C.right.pairs,a≤9)∧
+    (∀ a,C.right.center=some a→a≤9)) ↔ _
+  constructor
+  · rintro ⟨hx,hl,hr,hc⟩
+    have hS : ∀ a∈S,a≤9 := fun a ha=>hr a (by simp [ha])
+    have hR : ∀ a∈C.right.pairs,a≤9 := fun a ha=>hr a (by simp [ha])
+    exact ⟨⟨hx,hl,hR,hc⟩,hS⟩
+  · rintro ⟨⟨hx,hl,hr,hc⟩,hS⟩
+    refine ⟨hx,hl,?_,hc⟩
+    intro a ha
+    rcases List.mem_append.mp ha with ha|ha
+    · rcases List.mem_append.mp ha with ha|ha
+      · exact hS a ha
+      · have hax : a=C.symbol := by simpa using ha
+        omega
+    · exact hr a ha
+
+theorem separator_physical (C : LimitCap) (hp : Physical (C.word 1))
+    (S : List Nat) (hS : ∀ z∈S,z≤18) :
+    Physical ((outerTwo C S).word 1 1) := by
+  have hb := (band_legal_one C.left C.symbol C.right 1 (by omega) hp)
+  obtain ⟨_,hx,hl,hr,hc⟩ := hb
+  refine ⟨?_,hp.2.1,?_⟩
+  · change PrefixValid (C.left++[C.symbol]++S++[C.symbol]++C.right.pairs)
+    cases he : C.left with
+    | nil =>
+      have hhead := hp.1
+      change PrefixValid (C.left++[C.symbol]++C.right.pairs) at hhead
+      rw [he] at hhead
+      change 0<C.symbol ∧ C.symbol≤18 ∧ (∀ a∈S++[C.symbol]++C.right.pairs,a≤18)
+      refine ⟨hhead.1,hx,?_⟩
+      intro a ha
+      rcases List.mem_append.mp ha with ha|ha
+      · rcases List.mem_append.mp ha with ha|ha
+        · exact hS a ha
+        · have hax : a=C.symbol := by simpa using ha
+          omega
+      · exact hr a ha
+    | cons a as =>
+      have hhead := hp.1
+      change PrefixValid (C.left++[C.symbol]++C.right.pairs) at hhead
+      rw [he] at hhead
+      change 0<a ∧ a≤18 ∧ (∀ z∈as++[C.symbol]++S++[C.symbol]++C.right.pairs,z≤18)
+      refine ⟨hhead.1,hhead.2.1,?_⟩
+      intro z hz
+      simp only [List.mem_append,List.mem_singleton] at hz
+      rcases hz with (((hz|rfl)|hz)|rfl)|hz
+      · exact hl z (by simp [he,hz])
+      · exact hx
+      · exact hS z hz
+      · exact hx
+      · exact hr z hz
+  · intro hnil
+    have hh := congrArg List.length hnil
+    simp [outerTwo,TwoCap.word] at hh
+
+/-- Find original right-end evidence from only the finite state
+table, using the already computed exact exterior sample output.
+For each candidate terminal state, the optional terminal extra
+determines the unique raw emitted suffix length. No separator
+product or cap search. -/
+def rightWitnessTest (C : LimitCap) (t : State) : Option (State×List Nat) :=
+  let raw := (advance C).right
+  let ys := raw.pairs.take (raw.pairs.length-(terminalExtra t C.right.center).toList.length)
+  if checkSegment (stablePort (sampleOverflow C) C.symbol) (C.symbol::C.right.pairs) ys t &&
+      decide (Terminal t C.right.center ∧
+        raw=⟨ys++(terminalExtra t C.right.center).toList,terminalCenter t C.right.center⟩)
+  then some (t,ys) else none
+
+def rightWitness (C : LimitCap) : Option (State×List Nat) :=
+  Table.states.findSome? (rightWitnessTest C)
+
+theorem rightWitness_sound (C : LimitCap) (t : State) (ys : List Nat)
+    (h : rightWitness C=some (t,ys)) :
+    Segment (stablePort (sampleOverflow C) C.symbol) (C.symbol::C.right.pairs) ys t ∧
+      Terminal t C.right.center ∧
+      (advance C).right=⟨ys++(terminalExtra t C.right.center).toList,terminalCenter t C.right.center⟩ := by
+  obtain ⟨_,u,_,_,hu,_⟩ := List.findSome?_eq_some_iff.mp h
+  unfold rightWitnessTest at hu
+  dsimp only at hu
+  split at hu
+  · rename_i hc
+    obtain ⟨rfl,rfl⟩ := Prod.mk.inj (Option.some.inj hu)
+    simp only [Bool.and_eq_true,decide_eq_true_eq] at hc
+    exact ⟨(checkSegment_iff _ _ _ _).mp hc.1,hc.2⟩
+  · contradiction
+
+theorem stablePort_mem (g x : Nat) (hg : g≤1) (hx : x=6∨x=12) :
+    stablePort g x∈Table.states := by
+  have hb : g=0∨g=1 := by omega
+  rcases hb with rfl|rfl <;> rcases hx with rfl|rfl <;> decide
+
+theorem rightWitness_exists (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C) :
+    ∃ t ys,rightWitness C=some (t,ys) := by
+  obtain ⟨t,ys,hseg,ht,hout⟩ := (advance_port_segments C hp hs).2
+  have hsMem := stablePort_mem (sampleOverflow C) C.symbol (sample_overflow_bit C hp) hs
+  have htMem := Fusion196.PeriodLeftPump.segment_end_mem hseg hsMem
+  have hlen : (advance C).right.pairs.length-(terminalExtra t C.right.center).toList.length=ys.length := by
+    rw [hout]
+    simp
+  have htake : (advance C).right.pairs.take
+      ((advance C).right.pairs.length-(terminalExtra t C.right.center).toList.length)=ys := by
+    rw [hlen,hout,List.take_left]
+  have htest : rightWitnessTest C t=some (t,ys) := by
+    unfold rightWitnessTest
+    dsimp only
+    rw [htake,(checkSegment_iff _ _ _ _).mpr hseg]
+    simp [ht,hout]
+  cases he : rightWitness C with
+  | none =>
+    have hn := List.findSome?_eq_none_iff.mp he t htMem
+    rw [htest] at hn
+    contradiction
+  | some a => exact ⟨a.1,a.2,by cases a;rfl⟩
+
+def makeFusedEdge (C : LimitCap) (b c r s : Nat) : Option EdgeData :=
+  (rightWitness C).map (fun a=>fusedEdge C b c r s a.1 a.2)
+
+theorem makeFusedEdge_valid (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (S S' : List Nat) (b c r s : Nat) (hr : 2≤r) (hs' : 2≤s)
+    (hsep : SeparatorLink C S S' b c) :
+    ∃ E : EdgeData,makeFusedEdge C b c r s=some E ∧
+      LinkValid (outerTwo C S) (outerTwo (normAdvance C) S') E ∧
+      E.inA+E.inB=r ∧ E.inC+E.inD=s ∧
+      E.outA+E.outB=r-2+leftTrim C+b ∧
+      E.outC+E.outD=s-2+c+rightTrim C := by
+  obtain ⟨t,ys,hW⟩ := rightWitness_exists C hp hs
+  obtain ⟨hR,hterm,hout⟩ := rightWitness_sound C t ys hW
+  let E := fusedEdge C b c r s t ys
+  refine ⟨E,by simp [makeFusedEdge,hW,E],fusedEdge_valid C hp hs S S' b c r s hr hs' hsep t ys hR hterm hout,?_⟩
+  dsimp [E,fusedEdge]
+  omega
+
+/-- Raw absorption count on each side of the separator. Exact
+signed net gain is raw count minus two, independently. -/
+def gainA (C : LimitCap) (b : Nat→Nat) (j : Nat) : Nat :=
+  leftTrim (normAt C j)+b j
+
+def gainB (C : LimitCap) (c : Nat→Nat) (j : Nat) : Nat :=
+  c j+rightTrim (normAt C j)
+
+def stock (G : Nat→Nat) : Nat→Nat
+  | 0=>0
+  | j+1=>stock G j+G j
+
+/-- Source already has two margins at every phase; on the last
+phase the accumulated raw counts pay for all 2*T losses.
+The terminal phase resets its threshold to the initial one. -/
+def scheduledMin (G : Nat→Nat) (T j : Nat) : Nat :=
+  if j<T then 2*(T-j)+2+stock G j else 2*T+2
+
+theorem scheduledMin_two (G : Nat→Nat) (T j : Nat) :
+    2≤scheduledMin G T j := by
+  unfold scheduledMin
+  split <;> omega
+
+theorem scheduledMin_return (G : Nat→Nat) (T : Nat) (hT : 0<T) :
+    scheduledMin G T T=scheduledMin G T 0 := by
+  simp [scheduledMin,hT,stock]
+
+theorem scheduledMin_step (G : Nat→Nat) (T j : Nat) (hj : j<T)
+    (hstock : 2*T≤stock G T) :
+    scheduledMin G T (j+1)≤scheduledMin G T j-2+G j := by
+  unfold scheduledMin
+  rw [if_pos hj]
+  by_cases hh : j+1<T
+  · rw [if_pos hh,stock]
+    omega
+  · rw [if_neg hh]
+    have he : j+1=T := by omega
+    have h := hstock
+    rw [←he,stock] at h
+    omega
+
+def scheduledPhase (C : LimitCap) (S : Nat→List Nat) (b c : Nat→Nat) (T j : Nat) : Phase :=
+  ⟨outerTwo (normAt C j) (S j),scheduledMin (gainA C b) T j,scheduledMin (gainB C c) T j⟩
+
+def defaultEdge : EdgeData := ⟨0,0,0,0,0,0,0,0,0,initial 0,[]⟩
+
+/-- The constructed executable EdgeData function. Its default is
+never used at a certified phase. All actual terminal witnesses
+are obtained from the finite original state table separately
+from the separator, and only once per constructed edge. -/
+def scheduledEdge (C : LimitCap) (b c : Nat→Nat) (T j : Nat) : EdgeData :=
+  (makeFusedEdge (normAt C j) (b j) (c j)
+    (scheduledMin (gainA C b) T j) (scheduledMin (gainB C c) T j)).getD defaultEdge
+
+def FusionCondition (C : LimitCap) (S : Nat→List Nat) (b c : Nat→Nat) (T : Nat) : Prop :=
+  0<T ∧ Physical (C.word 1) ∧ StableSix C ∧ normAt C T=C ∧ S T=S 0 ∧
+  (∀ j<T,(∀ a∈S j,a≤18) ∧
+    SeparatorLink (normAt C j) (S j) (S (j+1)) (b j) (c j) ∧
+    ¬(FiniteBad ((normAt C j).word 1) ∧ ∀ a∈S j,a≤9)) ∧
+  2*T≤stock (gainA C b) T ∧ 2*T≤stock (gainB C c) T
+
+/-- Safe original two-reservoir rectangle follows from the separate
+outer normalized return, exact shared-clock internal separator
+port trace, and the two nonnegative period stock sums. -/
+theorem fusion_scheduled_cycle (C : LimitCap) (S : Nat→List Nat) (b c : Nat→Nat) (T : Nat)
+    (h : FusionCondition C S b c T) :
+    TwoCycle (scheduledPhase C S b c T) (scheduledEdge C b c T) T := by
+  obtain ⟨hT,hp,hs,hret,hSret,hsep,hA,hB⟩ := h
+  refine ⟨hT,?_,?_⟩
+  · unfold scheduledPhase
+    rw [hret,hSret,scheduledMin_return _ _ hT,scheduledMin_return _ _ hT]
+    rfl
+  · intro j hj
+    let D := normAt C j
+    have hD := normAt_physical_stable C hp hs j
+    obtain ⟨hS,hlink,hbad⟩ := hsep j hj
+    let r := scheduledMin (gainA C b) T j
+    let s := scheduledMin (gainB C c) T j
+    have hr : 2≤r := scheduledMin_two _ _ _
+    have hs' : 2≤s := scheduledMin_two _ _ _
+    have hphase : PhaseSafe (scheduledPhase C S b c T j) :=
+      ⟨by change 0<r;omega,by change 0<s;omega,separator_physical D hD.1 _ hS,hD.2,
+        fun hb=>hbad ((separator_bad_factor D _ hD.2).mp hb)⟩
+    obtain ⟨E,hE,hvalid,hEA,hEB,houtA,houtB⟩ := makeFusedEdge_valid D hD.1 hD.2
+      (S j) (S (j+1)) (b j) (c j) r s hr hs' hlink
+    refine ⟨hphase,?_⟩
+    have hE' : scheduledEdge C b c T j=E := by
+      unfold scheduledEdge
+      rw [hE]
+      rfl
+    rw [hE']
+    refine ⟨hvalid,hEA.symm,hEB.symm,?_,?_⟩
+    · change scheduledMin (gainA C b) T (j+1)≤E.outA+E.outB
+      rw [houtA]
+      have hh := scheduledMin_step (gainA C b) T j hj hA
+      change scheduledMin (gainA C b) T (j+1)≤r-2+(leftTrim D+b j) at hh
+      omega
+    · change scheduledMin (gainB C c) T (j+1)≤E.outC+E.outD
+      rw [houtB]
+      have hh := scheduledMin_step (gainB C c) T j hj hB
+      change scheduledMin (gainB C c) T (j+1)≤s-2+(c j+rightTrim D) at hh
+      omega
+
+open Fusion196.LiteralGrowthCheck
+
+/-- Separable finite prefilter: outer return and physicality, exact
+each-row separator port using actual outer g, one-copy safety
+factor, and independent gain sums. Rejected outer or separator
+proposals do not require constructing the joint phase DFA. -/
+def checkFusion (C : LimitCap) (S : Nat→List Nat) (b c : Nat→Nat) (T : Nat) : Bool :=
+  decide (0<T ∧ Ready (C.word 1) ∧ (C.symbol=6∨C.symbol=12)) &&
+  (sameCap (normAt C T) C &&
+  (decide (S T=S 0) &&
+  ((List.range T).all (fun j=>
+    decide (∀ a∈S j,a≤18) &&
+    (checkSeparatorLink (normAt C j) (S j) (S (j+1)) (b j) (c j) &&
+    decide (¬(FiniteBad ((normAt C j).word 1) ∧ ∀ a∈S j,a≤9)))) &&
+  decide (2*T≤stock (gainA C b) T ∧ 2*T≤stock (gainB C c) T))))
+
+theorem checkFusion_iff (C : LimitCap) (S : Nat→List Nat) (b c : Nat→Nat) (T : Nat) :
+    checkFusion C S b c T=true ↔ FusionCondition C S b c T := by
+  simp only [checkFusion,FusionCondition,StableSix,Bool.and_eq_true,decide_eq_true_eq,
+    sameCap_iff,List.all_eq_true,List.mem_range,checkSeparatorLink_iff]
+  constructor
+  · rintro ⟨⟨hT,hr,hs⟩,hret,hS,hj,hA,hB⟩
+    have hp := physical_of_fold (ready_admissible hr)
+    rw [ready_fold hr] at hp
+    exact ⟨hT,hp,hs,hret,hS,hj,hA,hB⟩
+  · rintro ⟨hT,hp,hs,hret,hS,hj,hA,hB⟩
+    exact ⟨⟨hT,ready_of_physical _ hp,hs⟩,hret,hS,hj,hA,hB⟩
+
+theorem checked_fusion_cycle (C : LimitCap) (S : Nat→List Nat) (b c : Nat→Nat) (T : Nat)
+    (h : checkFusion C S b c T=true) :
+    checkTwoCycle (scheduledPhase C S b c T) (scheduledEdge C b c T) T=true :=
+  (checkTwoCycle_iff _ _ _).mpr (fusion_scheduled_cycle C S b c T ((checkFusion_iff _ _ _ _ _).mp h))
+
+theorem checked_fusion_DFA (C : LimitCap) (S : Nat→List Nat) (b c : Nat→Nat) (T entry m n : Nat)
+    (h : checkFusion C S b c T=true)
+    (he : Fusion196.TwoReservoirDFA.checkEntry (scheduledPhase C S b c T) entry m n=true) :
+    Native790.BasinSeparator.Checker (Fusion196.TwoReservoirDFA.cycleDFA (scheduledPhase C S b c T) T entry) :=
+  Fusion196.TwoReservoirDFA.checked_two_cycle_DFA _ _ T entry m n (checked_fusion_cycle C S b c T h) he
+
+#print axioms scheduledMin_two
+#print axioms scheduledMin_return
+#print axioms scheduledMin_step
+#print axioms fusion_scheduled_cycle
+#print axioms checkFusion_iff
+#print axioms checked_fusion_cycle
+#print axioms checked_fusion_DFA
+#print axioms rightWitness_sound
+#print axioms stablePort_mem
+#print axioms rightWitness_exists
+#print axioms makeFusedEdge_valid
+#print axioms normalized_right_decomp
+#print axioms checkSeparatorLink_iff
+#print axioms fusedEdge_valid
+#print axioms fusedEdge_exists
+#print axioms separator_bad_factor
+#print axioms separator_physical
+end Fusion196.OuterSeparatorFusion
