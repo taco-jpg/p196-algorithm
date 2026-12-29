@@ -1,0 +1,98 @@
+name: Strict worker and discovery source fixtures
+on:
+  push:
+    branches: [maintenance/subject-migration-strict-fixtures301]
+permissions:
+  contents: write
+concurrency:
+  group: subject-migration-strict-fixtures301
+  cancel-in-progress: false
+jobs:
+  strict-source-fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      P196_SOURCE_PIN: '{"bytes":2233,"git_blob":"902a154ba3cba7030edd0098945bcc8323d35719","sha256":"66b54a0f8ce598ecb4f969923efd34fbad417a121ba635bc5f49162a3ba5f801"}'
+      P196_INPUT_PIN: '{"bytes":2445,"git_blob":"d1f009c20d0f9d6bc48f15216c40bac6ad766abc","sha256":"1f7108743fff9003e8d2a6d5732b1c1087a617d1b5fa734e2c0c40a029a708a0"}'
+      P196_AUTHORITY_PIN: '{"bytes":2345,"git_blob":"1d5250f0ba3c7061c6ccf122fb24afc5649ca28b","sha256":"430c5e95d637cc125ad93723425cb93e5334d04bed267e053bc88f7135577892"}'
+      P196_MANIFEST_PIN: '{"bytes":17136,"git_blob":"f75e49ab1c7ffae7d06cac6127088b9414e16527","sha256":"b66cc445543a2609c02bf95c7e24eab8d7943253a73d2a6c88bf80c1eaf533ee"}'
+      P196_RUNNER_PIN: '{"bytes":33285,"git_blob":"6cd8caa4ee07487c8b968041c2acb87d92a4278a","sha256":"ac8a168c195c9a95d475ce1812a62be8c6f83e35b714f3eb33ae6333a1c131c2"}'
+      P196_PUBLISHER_PIN: '{"bytes":16945,"git_blob":"2a33e0d44c9a14d96b877a4c76bdcc1502daf40a","sha256":"8cea0c246c4193cdb11752446a53fb7da780382a8407d445d047ba4c825e41f7"}'
+    steps:
+      - name: Checkout exact minimal controller
+        id: checkout-control
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        timeout-minutes: 2
+        with:
+          repository: taco-jpg/p196-algorithm
+          ref: ${{ github.sha }}
+          path: controller
+          persist-credentials: false
+          fetch-depth: 1
+          fetch-tags: false
+          submodules: false
+          lfs: false
+          show-progress: false
+      - name: Authenticate exact controls and immutable source subjects
+        id: authorize
+        timeout-minutes: 2
+        env:
+          P196_RUN_ROOT: ${{ runner.temp }}/p196-strict-fixtures-${{ github.run_id }}-1
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import hashlib, json, os, pathlib, stat
+          p = pathlib.Path(os.environ['GITHUB_WORKSPACE']) / 'controller/control/run.py'
+          s = p.lstat()
+          assert stat.S_ISREG(s.st_mode) and s.st_nlink == 1 and s.st_size <= 1048576
+          assert not any(x.is_symlink() for x in (p, *p.parents))
+          raw = p.read_bytes()
+          actual = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                        git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest())
+          assert actual == json.loads(os.environ['P196_RUNNER_PIN'])
+          PY
+          python3 -I -B "$GITHUB_WORKSPACE/controller/control/run.py" authorize --controller "$GITHUB_WORKSPACE/controller" --run-root "$P196_RUN_ROOT"
+      - name: Run all sixty-four exact owned fixture methods
+        id: execute
+        if: ${{ always() && !cancelled() && steps.authorize.outcome == 'success' }}
+        timeout-minutes: 9
+        env:
+          P196_RUN_ROOT: ${{ runner.temp }}/p196-strict-fixtures-${{ github.run_id }}-1
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import hashlib, json, os, pathlib, stat
+          p = pathlib.Path(os.environ['GITHUB_WORKSPACE']) / 'controller/control/run.py'
+          s = p.lstat()
+          assert stat.S_ISREG(s.st_mode) and s.st_nlink == 1 and s.st_size <= 1048576
+          assert not any(x.is_symlink() for x in (p, *p.parents))
+          raw = p.read_bytes()
+          actual = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                        git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest())
+          assert actual == json.loads(os.environ['P196_RUNNER_PIN'])
+          PY
+          python3 -I -B "$GITHUB_WORKSPACE/controller/control/run.py" execute --controller "$GITHUB_WORKSPACE/controller" --run-root "$P196_RUN_ROOT"
+      - name: Publish complete finite evidence as immutable Git blobs
+        id: publish
+        if: ${{ always() && steps.checkout-control.outcome == 'success' }}
+        timeout-minutes: 4
+        env:
+          P196_RUN_ROOT: ${{ runner.temp }}/p196-strict-fixtures-${{ github.run_id }}-1
+          P196_GIT_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import hashlib, json, os, pathlib, stat
+          p = pathlib.Path(os.environ['GITHUB_WORKSPACE']) / 'controller/control/publish.py'
+          s = p.lstat()
+          assert stat.S_ISREG(s.st_mode) and s.st_nlink == 1 and s.st_size <= 1048576
+          assert not any(x.is_symlink() for x in (p, *p.parents))
+          raw = p.read_bytes()
+          actual = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                        git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest())
+          assert actual == json.loads(os.environ['P196_PUBLISHER_PIN'])
+          PY
+          python3 -I -B "$GITHUB_WORKSPACE/controller/control/publish.py" --controller "$GITHUB_WORKSPACE/controller" --run-root "$P196_RUN_ROOT"
