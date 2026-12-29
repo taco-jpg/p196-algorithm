@@ -1,7 +1,8 @@
 """Create an offline worker seed against a trusted, retained Git object store.
 
-The new seed owns its index, shallow boundary, refs and configuration. Only
-objects are read from the donor, which must outlive the worker.
+The new seed owns its index, shallow boundary, refs and configuration.
+The donor must outlive the worker. Git can refresh the modification time of
+an existing object or pack when a borrower writes duplicate content.
 """
 
 import os
@@ -36,7 +37,25 @@ def _destination(destination: Path) -> Path:
     return parent / destination.name
 
 
-def init_seed(destination: Path, object_dir: Path, commit: str) -> None:
+def _read_only_mount(objects: Path) -> bool:
+    """Require a read-only filesystem for the cache and its object directories."""
+    readonly = getattr(os, "ST_RDONLY", 0)
+    if not readonly or not hasattr(os, "statvfs"):
+        return False
+    if not (os.statvfs(objects).f_flag & readonly):
+        return False
+    for directory in objects.iterdir():
+        if directory.name != "pack" and not re.fullmatch(r"[0-9a-f]{2}", directory.name):
+            continue
+        if directory.is_symlink() or not (os.statvfs(directory).f_flag & readonly):
+            return False
+        if any(entry.is_symlink() for entry in directory.iterdir()):
+            return False
+    return True
+
+
+def init_seed(destination: Path, object_dir: Path, commit: str, *,
+              allow_cache_mtime: bool = False) -> None:
     """Initialize a private, detached depth-one seed for lean_worker's checkout."""
     if not commit or not re.fullmatch("[0-9a-f]{40}", commit):
         raise ValueError("--cache requires --expect with a full lowercase commit SHA")
@@ -51,6 +70,11 @@ def init_seed(destination: Path, object_dir: Path, commit: str) -> None:
         if os.path.lexists(objects / "info" / name):
             raise ValueError("the cache must not depend on other object stores")
     destination = _destination(destination)
+    if not allow_cache_mtime and not _read_only_mount(objects):
+        raise ValueError(
+            "use a cache on a read-only mount or, with the owner's explicit permission "
+            "for Git to refresh object and pack timestamps, pass --allow-cache-mtime"
+        )
     destination.mkdir(mode=0o700)
 
     def git(*args):

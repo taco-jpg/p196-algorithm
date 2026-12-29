@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create a sparse Lean worker from GitHub, a managed seed or a read-only cache.
+"""Create a sparse Lean worker from GitHub, a managed seed or a retained cache.
 
 Run python3 tools/lean_worker.py --help. See tools/README.md for restoration
 and the full-tree checks that must run outside a sparse checkout.
@@ -38,7 +38,8 @@ def git(directory, *args, env=None):
     ).strip()
 
 
-def create(destination, *, branch="main", seed=None, cache=None, expect=None):
+def create(destination, *, branch="main", seed=None, cache=None, expect=None,
+           allow_cache_mtime=False):
     """Create a detached worktree. Never sparsify an existing checkout."""
     if destination.exists() or destination.is_symlink():
         raise ValueError(f"destination already exists: {destination}")
@@ -47,6 +48,8 @@ def create(destination, *, branch="main", seed=None, cache=None, expect=None):
         raise ValueError("--expect requires the complete lowercase commit SHA")
 
     if cache is None:
+        if allow_cache_mtime:
+            raise ValueError("--allow-cache-mtime requires --cache")
         for parent in destination.parents:
             dotgit = parent / ".git"
             if (dotgit.is_file() or (dotgit / "HEAD").is_file()
@@ -58,7 +61,7 @@ def create(destination, *, branch="main", seed=None, cache=None, expect=None):
             raise ValueError("--cache requires --expect and cannot use --seed or --branch")
         import worker_cache
 
-        worker_cache.init_seed(destination, cache, expect)
+        worker_cache.init_seed(destination, cache, expect, allow_cache_mtime=allow_cache_mtime)
         checkout = partial(git, destination, env=worker_cache.environment())
         commit = expect
     elif seed is None:
@@ -115,8 +118,11 @@ def main():
     source.add_argument("--branch", default="main", help="branch for a new filtered clone")
     source.add_argument("--seed", type=Path, help="reuse the object store of a worker created here")
     source.add_argument("--cache", type=Path, metavar="OBJECTS",
-                        help="borrow a complete, retained Git objects directory read-only "
-                             "without network access (requires --expect, repeat per worker)")
+                        help="borrow a complete, retained object store offline on a read-only "
+                             "mount by default (requires --expect, repeat per worker)")
+    parser.add_argument("--allow-cache-mtime", action="store_true",
+                        help="use --cache on writable storage only with owner permission "
+                             "for Git to refresh object and pack timestamps")
     parser.add_argument("--expect", help="require a specific full commit SHA before checkout")
     args = parser.parse_args()
     try:

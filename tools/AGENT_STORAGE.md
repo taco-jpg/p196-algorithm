@@ -50,13 +50,25 @@ coordination. In each worker, create a unique local branch before committing.
 **Offline alternative.** For separate local refs and configuration, skip all
 three helper commands above. Use a trusted, complete Git object directory
 that the same user owns and explicitly agrees to retain. Set `OBJECTS` to
-its stable absolute path. Run one command per worker.
+its stable absolute path on a read-only mount. Keep all objects on that
+mount without symlinks or writable submounts. Run one command per worker.
 
 ```sh
 python3 p196/tools/lean_worker.py worker-a --cache "$OBJECTS" --expect "$rev"
 python3 p196/tools/lean_worker.py worker-b --cache "$OBJECTS" --expect "$rev"
 git -C worker-a remote
 ```
+
+**Writable stores require separate consent.** On Git 2.56.1, changing
+sparse patterns or staging duplicate content can refresh modification
+times on a borrowed pack or loose object. Even a pack with mode 0444 can
+have its timestamp changed by its owner. The helper checks the mount flags
+before creating a worker. If the mount is writable or the system cannot
+confirm read-only access, use a separate seed or a dedicated retained
+cache whose owner explicitly permits these timestamp updates. Only in
+the latter case add `--allow-cache-mtime` to each `--cache` command.
+This flag grants no permission to change object contents or run maintenance.
+Keep the same access restrictions for the worker's entire lifetime.
 
 Offline workers have independent Git directories and no remote. Use an
 existing parent directory. A missing object can leave a metadata-only

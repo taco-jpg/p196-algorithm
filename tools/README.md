@@ -32,7 +32,9 @@ Start with [small checkouts and durable evidence](AGENT_STORAGE.md) for
 a first clone, an offline object cache or [evidence recovery](EVIDENCE_PACK.md).
 Run [lean_worker.py](lean_worker.py) with Python 3 and Git with sparse checkout
 support. Keep [worker_cache.py](worker_cache.py) beside it for offline use.
-Give each worker a new directory outside the source checkout.
+Give each worker a new directory outside the source checkout. Offline
+`--cache` workers require a read-only mount by default. See the storage
+guide for the explicit owner agreement needed on writable storage.
 
 ```sh
 python3 tools/lean_worker.py ../p196-seed
