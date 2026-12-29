@@ -53,7 +53,7 @@ jobs:
                       if attempt == 4: raise
                       time.sleep(2 + 2*attempt)
           items = json.loads(read(os.environ['GITHUB_SHA'], 'research/checkpoints/folded-dfa-196-fusion/universal-profiles-594/ci-intake.json'))
-          assert 1 <= len(items) <= 24
+          assert 1 <= len(items) <= 32
           checker = str(Path('checker/.lake/build/bin/lean4checker').resolve())
           out = Path('modules').resolve()
           out.mkdir()
@@ -89,11 +89,14 @@ jobs:
               seen[name] = True
               return True
           success = True
+          total = 0
           for item in items:
               ref, path, name, pin = item
               assert re.fullmatch('[A-Za-z][A-Za-z0-9_]{1,80}', name)
               assert path.startswith('research/checkpoints/') and path.endswith(('.lean.txt','.lean'))
               src = read(ref, path)
+              total += len(src)
+              assert total <= 600_000
               assert hashlib.sha1(b'blob %d\0'%len(src)+src).hexdigest() == pin
               assert not re.search(rb'\b(?:sorry|admit|native_decide|axiom|unsafe|run_cmd|initialize)\b|#eval|#run',src)
               assert name not in seen
@@ -107,7 +110,10 @@ jobs:
           pattern = r"'([A-Za-z0-9_.]+)'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)"
           allowed = {'propext', 'Classical.choice', 'Quot.sound'}
           for name, rows in reports.items():
-              assert rows and len(rows) == Path(name + '.lean').read_text().count('#print axioms'), name
+              if not rows or len(rows) != Path(name + '.lean').read_text().count('#print axioms'):
+                  print('IMPORTED_AUDIT', name, len(rows), 'MISSING')
+                  success = False
+                  continue
               assert all(re.fullmatch('[A-Za-z][A-Za-z0-9_.]*', key) for key, values in rows)
               src = 'import ' + name + '\n' + ''.join('#print axioms ' + key + '\n' for key, values in rows)
               Path('ImportedAudit.lean').write_text(src)
