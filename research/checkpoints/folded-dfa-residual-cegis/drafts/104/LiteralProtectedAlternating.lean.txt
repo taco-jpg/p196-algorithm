@@ -1,0 +1,117 @@
+import LiteralBandSurvivalMerge
+namespace Fusion196.LiteralProtectedAlternating
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralCanonicalCountConcat Fusion196.LiteralOpposedAlternations Fusion196.LiteralChainInterval
+open Fusion196.LiteralOpposedConcat
+open Fusion196.LiteralPhysicalStableCone Fusion196.LiteralBandSurvivalMerge Fusion196.LiteralReversalSignature Fusion196.PrefixHorizon Native610.OppositeVirtual
+open Native610.SixTemporalInterior (A iter iter_A)
+set_option autoImplicit false
+set_option Elab.async false
+
+def WordBand (xs : List Nat) (a n x : Nat) : Prop :=
+  a+n≤xs.length ∧ ∀ j<n,xs[a+j]?.getD 0=x
+
+/-- An actual protected band starting in the first canonical run cannot
+cross into a different next maximal run. -/
+theorem band_in_first_run (r : Run) (rs : List Run) (a n x : Nat)
+    (hc : Canonical (r::rs)) (hn : 0<n) (ha : a<r.2)
+    (h : WordBand (renderRuns (r::rs)) a n x) : r.1=x∧a+n≤r.2 := by
+  have hval:=h.2 0 hn
+  change (List.replicate r.2 r.1++renderRuns rs)[a+0]?.getD 0=x at hval
+  rw [Nat.add_zero,List.getElem?_append_left (by simpa using ha),List.getElem?_replicate_of_lt ha] at hval
+  simp only [Option.getD_some] at hval
+  refine ⟨hval,?_⟩
+  apply Classical.byContradiction
+  intro hn'
+  have hgt : r.2<a+n := by omega
+  have hcross:=h.2 (r.2-a) (by omega)
+  change (List.replicate r.2 r.1++renderRuns rs)[a+(r.2-a)]?.getD 0=x at hcross
+  rw [show a+(r.2-a)=r.2 by omega,List.getElem?_append_right (by simp),List.length_replicate,Nat.sub_self] at hcross
+  cases rs with
+  | nil =>
+    have hh:=h.1
+    simp [renderRuns] at hh
+    omega
+  | cons q qs =>
+    have hq:=hc.2 q (by simp)
+    change (List.replicate q.2 q.1++renderRuns qs)[0]?.getD 0=x at hcross
+    rw [List.getElem?_append_left (by simp;omega),List.getElem?_replicate_of_lt hq,Option.getD_some] at hcross
+    exact hc.1.1 (hval.trans hcross.symm)
+
+theorem band_skip_first (r : Run) (rs : List Run) (a n x : Nat) (ha : r.2≤a)
+    (h : WordBand (renderRuns (r::rs)) a n x) : WordBand (renderRuns rs) (a-r.2) n x := by
+  have hh:=h.1
+  simp [renderRuns] at hh
+  refine ⟨by omega,?_⟩
+  intro j hj
+  have he:=h.2 j hj
+  change (List.replicate r.2 r.1++renderRuns rs)[a+j]?.getD 0=x at he
+  rw [List.getElem?_append_right (by simp;omega),List.length_replicate,show a+j-r.2=a-r.2+j by omega] at he
+  exact he
+
+theorem band_first_label (r : Run) (rs : List Run) (a n x : Nat) (h : WordBand (renderRuns (r::rs)) a n x)
+    (ha : a<r.2) (hn : 0<n) : r.1=x := by
+  have hh:=h.2 0 hn
+  change (List.replicate r.2 r.1++renderRuns rs)[a+0]?.getD 0=x at hh
+  rw [Nat.add_zero,List.getElem?_append_left (by simpa using ha),List.getElem?_replicate_of_lt ha,Option.getD_some] at hh
+  exact hh
+
+/-- Ordered protected literal subruns whose consecutive labels differ must
+occupy strictly successive distinct maximal runs. Their labels form a
+subsequence (not merely a set) of the full qualifying canonical signature. -/
+theorem protected_labels_sublist (rs : List Run) (hc : Canonical rs) (B J : Nat) (hB : 0<B)
+    (a n x : Nat→Nat)
+    (hband : ∀ j<J,WordBand (renderRuns rs) (a j) (n j) (x j))
+    (hwidth : ∀ j<J,B≤n j) (hstable : ∀ j<J,A (x j))
+    (hord : ∀ i j,i<j→j<J→a i+n i≤a j)
+    (hopp : ∀ j,j+1<J→x j≠x (j+1)) :
+    (List.ofFn (fun j : Fin J=>x j.val)).Sublist (longLabels B rs) := by
+  induction rs generalizing J a n x with
+  | nil =>
+    have he : J=0 := by
+      apply Classical.byContradiction
+      intro hne
+      have hj : 0<J := by omega
+      have h0:=(hband 0 hj).1
+      have hm:=hwidth 0 hj
+      simp [renderRuns] at h0
+      omega
+    subst J
+    simp [longLabels]
+  | cons r rs ih =>
+    cases J with
+    | zero => simp
+    | succ J =>
+      have hb0:=hband 0 (by omega)
+      have hn0 : 0<n 0 := by have :=hwidth 0 (by omega);omega
+      have htail:=canonical_tail hc
+      by_cases ha : r.2≤a 0
+      · have hall : ∀ j<J+1,r.2≤a j := by
+          intro j hj
+          cases j with
+          | zero => exact ha
+          | succ j => have :=hord 0 (j+1) (by omega) hj;omega
+        have he:=ih htail (J+1) (fun j=>a j-r.2) n x
+          (fun j hj=>band_skip_first r rs _ _ _ (hall j hj) (hband j hj)) hwidth hstable
+          (fun i j hij hj=>by have hh:=hord i j hij hj;have hi:=hall i (by omega);have hj' := hall j hj;change a i-r.2+n i≤a j-r.2;omega) hopp
+        exact he.trans (long_labels_head_sublist B r rs)
+      · have hfirst:=band_in_first_run r rs (a 0) (n 0) (x 0) hc hn0 (by omega) hb0
+        have hqual : qualifies B r := ⟨hfirst.1.symm ▸ hstable 0 (by omega),by have :=hwidth 0 (by omega);omega⟩
+        have hall : ∀ j<J,r.2≤a (j+1) := by
+          intro j hj
+          have h1 : r.2≤a 1 := by
+            apply Classical.byContradiction
+            intro hn
+            have he:=band_first_label r rs (a 1) (n 1) (x 1) (hband 1 (by omega)) (by omega) (by have :=hwidth 1 (by omega);omega)
+            exact hopp 0 (by omega) (hfirst.1.symm.trans he)
+          cases j with
+          | zero => exact h1
+          | succ j => have :=hord 1 (j+1+1) (by omega) (by omega);omega
+        have he:=ih htail J (fun j=>a (j+1)-r.2) (fun j=>n (j+1)) (fun j=>x (j+1))
+          (fun j hj=>band_skip_first r rs _ _ _ (hall j hj) (hband (j+1) (by omega)))
+          (fun j hj=>hwidth (j+1) (by omega)) (fun j hj=>hstable (j+1) (by omega))
+          (fun i j hij hj=>by have hh:=hord (i+1) (j+1) (by omega) (by omega);have hi:=hall i (by omega);have hj':=hall j hj;change a (i+1)-r.2+n (i+1)≤a (j+1)-r.2;omega)
+          (fun j hj=>hopp (j+1) (by omega))
+        rw [List.ofFn_succ,long_labels_cons,if_pos hqual,hfirst.1]
+        exact List.Sublist.cons₂ _ he
+
+end Fusion196.LiteralProtectedAlternating
