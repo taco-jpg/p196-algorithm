@@ -1,0 +1,308 @@
+import P196.Foundations.LychrelDigitSums
+
+/-! Exact terminal-zero profiles for ordinary decimal reverse and add.
+Digits are least significant first, and every width is the canonical width. -/
+namespace DecimalZeroProfile
+
+open DecimalDigits FoldedDecimal Lychrel196 NormalizationBridge
+
+def ExactZeros (n k : Nat) : Prop := 10 ^ k ∣ n ∧ ¬ 10 ^ (k+1) ∣ n
+
+def TenNines (L : Nat) (q : Nat → Nat) (k : Nat) : Prop :=
+  k < L ∧ q 0 = 10 ∧ (∀ i, 0 < i → i < k → q i = 9) ∧ q k ≠ 9
+
+/-- A division-free test for a prescribed suffix of a canonical integer. -/
+theorem suffix_iff {n L : Nat} {d : Nat → Nat} (hd : Canonical n d L) (k : Nat) :
+    10 ^ k ∣ n ↔ k < L ∧ ∀ i, i < k → d i = 0 := by
+  induction k generalizing n L d with
+  | zero => simp [hd.1]
+  | succ k ih =>
+    obtain ⟨l,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hd.1)
+    have h0 := hd.2.1 0 (by omega)
+    have lead : 0 < d l := by simpa using hd.2.2.1
+    let e := fun i => d (i+1)
+    have hn : n = d 0 + 10 * value e l := hd.2.2.2.symm.trans (value_shift d l)
+    have strip : 10 ^ (k+1) ∣ n ↔ d 0 = 0 ∧ 10 ^ k ∣ value e l := by
+      rw [hn, Nat.pow_succ', Nat.add_comm]
+      constructor
+      · intro h
+        have hz : 10 ∣ 10 * value e l + d 0 := Nat.dvd_trans (Nat.dvd_mul_right _ _) h
+        have hu : d 0 = 0 := by omega
+        rw [hu, Nat.add_zero] at h
+        exact ⟨hu, Nat.dvd_of_mul_dvd_mul_left (by decide : 0 < 10) h⟩
+      · rintro ⟨hu,hv⟩
+        rw [hu, Nat.add_zero]
+        exact Nat.mul_dvd_mul_left _ hv
+    rw [strip]
+    by_cases hp : l = 0
+    · subst l
+      omega
+    have he : Canonical (value e l) e l := by
+      refine ⟨by omega,fun i hi => hd.2.1 (i+1) (by omega),?_,rfl⟩
+      dsimp [e]
+      rwa [Nat.sub_add_cancel (by omega : 1 ≤ l)]
+    rw [ih he]
+    constructor
+    · rintro ⟨hu,hk,hz⟩
+      refine ⟨by omega, ?_⟩
+      rintro (_|i) hi
+      · exact hu
+      · exact hz i (by omega)
+    · rintro ⟨hk,hz⟩
+      exact ⟨hz 0 (by omega),by omega,fun i hi => hz (i+1) (by omega)⟩
+
+private theorem grow_of_zero {L : Nat} {q : Nat → Nat} (ha : Admissible L q)
+    (hz : output q 0 = 0) : q 0 = 10 ∧ carry q L = 1 := by
+  have h := ha.2.1
+  have hh := ha.2.2.1 0 ha.1
+  have hc := (folded_carry_transition q L 0 ha.1 ha.2.2.2.1).2
+  have hb := carry_bounded q L ha.2.2.1 (L-1) (by omega)
+  simp only [Nat.sub_zero] at hc
+  simp only [output,carry] at hz
+  omega
+
+private theorem grow_of_ten {L : Nat} {q : Nat → Nat} (ha : Admissible L q)
+    (h : q 0 = 10) : carry q L = 1 :=
+  (grow_of_zero ha (by simp [output,carry,h])).2
+
+private theorem low_run {L k : Nat} {q : Nat → Nat} (ha : Admissible L q)
+    (hk : 0 < k) (hl : k ≤ L) (hz : ∀ i, i < k → output q i = 0) :
+    q 0 = 10 ∧ (∀ i, 0 < i → i < k → q i = 9) ∧ carry q k = 1 := by
+  have ht := (grow_of_zero ha (hz 0 hk)).1
+  have hc : ∀ i, 0 < i → i ≤ k → carry q i = 1 := by
+    intro i
+    induction i with
+    | zero => omega
+    | succ i ih =>
+      intro _ hi
+      by_cases h : i = 0
+      · subst i
+        simp [carry, ht]
+      have h1 := ih (by omega) (by omega)
+      have h2 := column_equation q i
+      have h3 := hz i (by omega)
+      have h4 := carry_bounded q L ha.2.2.1 (i+1) (by omega)
+      omega
+  refine ⟨ht,?_,hc k hk (by omega)⟩
+  intro i hi hik
+  have h1 := hc i hi (by omega)
+  have h2 := hc (i+1) (by omega) (by omega)
+  have h3 := column_equation q i
+  have h4 := hz i hik
+  omega
+
+private theorem low_trace {L k : Nat} {q : Nat → Nat} (hp : TenNines L q k) :
+    ∀ i, 0 < i → i ≤ k → carry q i = 1 := by
+  intro i
+  induction i with
+  | zero => omega
+  | succ i ih =>
+    intro _ hi
+    by_cases h : i = 0
+    · subst i
+      simp [carry, hp.2.1]
+    simp [carry, hp.2.2.1 i (by omega) (by omega), ih (by omega) (by omega)]
+
+/-- The exponent is exact. The first non-nine after the initial ten is active,
+including when it is the final reflected ten. -/
+theorem exact_iff {n L k : Nat} {d : Nat → Nat} (hd : Canonical n d L) (hk2 : 2 ≤ k) :
+    ExactZeros (step n) k ↔ TenNines L (columnSum d L) k := by
+  have hk : 0 < k := by omega
+  let q := columnSum d L
+  have ha : Admissible L q := canonical_admissible n d L hd
+  have hh : 0 < L := ha.1
+  constructor
+  · rintro ⟨hz,hne⟩
+    have hc : carry q L = 1 := by
+      rcases actual_overflow_cases d L hd.2.1 with h | h
+      · have h0 := ((suffix_iff (canonical_next_no_overflow n d L hd h) k).mp hz).2 0 hk
+        exact (grow_of_zero ha h0).2
+      · exact h
+    have he := canonical_next_overflow n d L hd hc
+    obtain ⟨hl,hw⟩ := (suffix_iff he k).mp hz
+    have low : ∀ i, i < k → output q i = 0 := by
+      intro i hi
+      have h : extended q L i = 0 := hw i hi
+      simpa [extended,show i < L by omega] using h
+    obtain ⟨ht,hr,hc'⟩ := low_run ha hk (by omega) low
+    have hlt : k < L := by
+      apply Nat.lt_of_not_ge
+      intro h
+      have hkl : k = L := by omega
+      have hs := ha.2.2.2.1 0 hh
+      simp only [Nat.sub_zero] at hs
+      have hr' := hr (L-1) (by omega) (by omega)
+      omega
+    refine ⟨hlt,ht,hr,?_⟩
+    intro hf
+    apply hne
+    apply (suffix_iff he (k+1)).mpr
+    refine ⟨by omega,?_⟩
+    intro i hi
+    by_cases hh' : i < k
+    · exact hw i hh'
+    have heq : i = k := by omega
+    subst i
+    change extended q L k = 0
+    change q k = 9 at hf
+    simp [extended,hlt,output,hf,hc']
+  · intro hp
+    have hl := hp.1
+    have ht : q 0 = 10 := hp.2.1
+    have hc := grow_of_ten ha ht
+    have he := canonical_next_overflow n d L hd hc
+    constructor
+    · apply (suffix_iff he k).mpr
+      refine ⟨by omega,?_⟩
+      intro i hi
+      change extended q L i = 0
+      by_cases h : i = 0
+      · subst i
+        simp [extended,hh,output,carry,ht]
+      have hn : q i = 9 := hp.2.2.1 i (by omega) hi
+      have h1 : carry q i = 1 := low_trace hp i (by omega) (by omega)
+      simp [extended,show i < L by omega,output,hn,h1]
+    · intro hz
+      have hw : extended q L k = 0 := ((suffix_iff he (k+1)).mp hz).2 k (by omega)
+      have h1 : carry q k = 1 := low_trace hp k hk (by omega)
+      have hb := ha.2.2.1 k hl
+      apply hp.2.2.2
+      change q k = 9
+      simp only [extended,if_pos hl,output,h1] at hw
+      omega
+
+
+
+/-- The same incoming bit controls the entire high side of the run. -/
+private theorem high_trace {L k : Nat} {q : Nat → Nat} (ha : Admissible L q)
+    (hp : TenNines L q k) : ∀ i, 0 < i → i ≤ k → carry q (L-i) = carry q (L-1) := by
+  have hl := hp.1
+  intro i
+  induction i with
+  | zero => omega
+  | succ i ih =>
+    intro _ hi
+    by_cases hz : i = 0
+    · subst i
+      rfl
+    have ht := (folded_carry_transition q L i (by omega) ha.2.2.2.1).2
+    rw [hp.2.2.1 i (by omega) hi, ih (by omega) (by omega)] at ht
+    have hb := carry_bounded q L ha.2.2.1 (L-1-i) (by omega)
+    rw [show L - (i+1) = L-1-i by omega]
+    omega
+
+/-- Exact forced entries of the next physical row. The final equality
+encodes two different regimes at the first nonzero low digit. -/
+structure Profile (L k : Nat) (q r : Nat → Nat) (b : Nat) : Prop where
+  source : TenNines L q k
+  bounded : q k ≤ 18
+  growth : carry q L = 1
+  width : nextWidth q L = L+1
+  bit : b ≤ 1
+  high : ∀ i, 0 < i → i ≤ k → carry q (L-i) = b
+  low : ∀ i, 0 < i → i ≤ k → carry q i = 1
+  outer : r 0 = 1
+  second : r 1 = b
+  middle : ∀ i, 2 ≤ i → i < k → r i + 9*b = 9
+  cut : (b = 0 ∧ q k ≤ 8) ∨ (b = 1 ∧ 10 ≤ q k)
+  boundary : r k + 19*b = q k + 10
+  spacing : k+1 = L ∨ 2*k < L
+  full : ∀ i, i < L+1 → r i = nextColumns q L i
+
+/-- An arbitrary admissible source forces the complete zero-run profile,
+with no free choice of backward bit or of a padded leading digit. -/
+theorem force {L k : Nat} {q : Nat → Nat} (ha : Admissible L q)
+    (hk : 2 ≤ k) (hp : TenNines L q k) :
+    Profile L k q (nextColumns q L) (carry q (L-1)) := by
+  have hl := hp.1
+  have ht := hp.2.1
+  have hb := carry_bounded q L ha.2.2.1 (L-1) (by omega)
+  have hg := grow_of_ten ha ht
+  have high := high_trace ha hp
+  have low := low_trace hp
+  have cut : (carry q (L-1) = 0 ∧ q k ≤ 8) ∨ (carry q (L-1) = 1 ∧ 10 ≤ q k) := by
+    have ht' := (folded_carry_transition q L k hl ha.2.2.2.1).2
+    rw [high k (by omega) (by omega)] at ht'
+    have hc := carry_bounded q L ha.2.2.1 (L-1-k) (by omega)
+    have hn := hp.2.2.2
+    omega
+  have delay : ∀ i, 2 ≤ i → i ≤ k →
+      extended q L (L-i) + 9*carry q (L-1) = 9 := by
+    rintro (_|i) hi hik
+    · omega
+    rw [folded_delay_update q L i (by omega) ha.2.2.2.1,
+        hp.2.2.1 i (by omega) hik, show L-1-i = L-(i+1) by omega,
+        high (i+1) (by omega) hik]
+    omega
+  refine ⟨hp,ha.2.2.1 k hl,hg,by simp [nextWidth,hg],hb,high,low,?_,?_,?_,cut,?_,?_,fun _ _ => rfl⟩
+  · have h := next_column_overflow_outer q L ha.1 hg
+    have h1 := low 1 (by omega) (by omega)
+    omega
+  · rw [folded_emission_overflow q L 1 (by omega) hg,
+        folded_delay_update q L 0 ha.1 ha.2.2.2.1, hp.2.2.1 1 (by omega) hk,
+        low 1 (by omega) (by omega), ht, Nat.sub_zero]
+    omega
+  · intro i hi hik
+    rw [folded_emission_overflow q L i (by omega) hg]
+    rw [hp.2.2.1 i (by omega) hik,low i (by omega) (by omega)]
+    have hd := delay i hi (by omega)
+    omega
+  · rw [folded_emission_overflow q L k hl hg,low k (by omega) (by omega)]
+    have hd := delay k hk (by omega)
+    have hmax := ha.2.2.1 k hl
+    omega
+  · by_cases hs : k+1 = L
+    · exact Or.inl hs
+    right
+    apply Nat.lt_of_not_ge
+    intro h
+    have hr := ha.2.2.2.1 k hl
+    have hn := hp.2.2.2
+    have hn' := hp.2.2.1 (L-1-k) (by omega) (by omega)
+    omega
+
+/-- On an actual output with exactly k terminal zeros the next hit test
+needs only the bit and the remaining half of the central interval. -/
+theorem clipped_iff {y L k : Nat} {e q : Nat → Nat} {b : Nat}
+    (he : Canonical y e (L+1)) (hk : 2 ≤ k)
+    (hp : Profile L k q (columnSum e (L+1)) b) :
+    Palindrome (step y) ↔ b = 1 ∧
+      ∀ i, k < i → 2*i ≤ L → columnSum e (L+1) i ≤ 9 := by
+  have htest := step_palindrome_iff e (L+1) he.1 he.2.1 he.2.2.1
+  rw [he.2.2.2] at htest
+  rw [htest]
+  have h0 := hp.outer
+  have hc := hp.boundary
+  have hl := hp.source.1
+  constructor
+  · rintro (h|h)
+    · have h1 := h k (by omega)
+      exact ⟨by have := hp.bit; omega,fun i _ hi => h i (by omega)⟩
+    · have := h.1
+      omega
+  · rintro ⟨hb,hmid⟩
+    left
+    have hhalf : ∀ i, 2*i ≤ L → columnSum e (L+1) i ≤ 9 := by
+      intro i hi
+      by_cases h : i = 0
+      · subst i
+        omega
+      by_cases h' : i = 1
+      · subst i
+        have := hp.second
+        omega
+      by_cases hi' : i < k
+      · have := hp.middle i (by omega) hi'
+        omega
+      by_cases hi'' : i = k
+      · subst i
+        have := hp.bounded
+        omega
+      exact hmid i (by omega) hi
+    intro i hi
+    by_cases hh : 2*i ≤ L
+    · exact hhalf i hh
+    rw [columnSum_symmetric e (L+1) i hi]
+    exact hhalf _ (by omega)
+
+end DecimalZeroProfile
