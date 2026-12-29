@@ -7,3 +7,5 @@ The prior NEXT2 run52415921890 and its parser are closed. This new parser has no
 All19 full source/audit type maps and139 object pins are included. Selected139 is inherited138 plus the previously received Task33 provider, whose original124 dependency pairs are preserved. The separately accepted NEXT2 objects remain outside this cohort.
 
 Current author is Native117 for both runtime and parser. Independent current runtime controls and a distinct current parser review are required. Source checks, native acceptance and portable object custody remain separate. No actual or synthetic parser call is performed by this preparation.
+
+Actual parser source: `c973059c703489fc288e659173c49053b051e98e`; actual binding: `5dafdc209be1e5e53b09859a401f89a7c5e4ec9a`. The complete returned author CJS at `27beb237a14bedcd254cd03c5812ff8fdfdcd9dc` reproduces513 source +56 binding checks with zero failures, plus36 complete-input pin checks. The MJS is provided and not executed. See `author_checks/RETURNED_REPRODUCTION.json` and `author_checks/PUBLICATION_READBACK.json` for publication evidence.
