@@ -102,7 +102,7 @@ theorem arbitrary_phase_closed_prefix_heads (depth s k : Nat)
   have hindex : (off+(r+t))%n=t := by
     rw [← Nat.add_assoc,hoff]
     simp only [Nat.add_mod,Nat.mod_self,Nat.zero_add,Nat.mod_mod,
-      Nat.mod_eq_of_lt ht]
+      Nat.mod_eq_of_lt (show t<n from ht)]
   have hword : word (r+t)=word (s+t) := by
     calc
       word (r+t)=word ((r+t)%304) := (existingPrefixWordClock _).symm
