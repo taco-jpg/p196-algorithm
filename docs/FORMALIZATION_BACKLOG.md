@@ -8,7 +8,7 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 2,196 research/guide documents and 2,561 plain-text records; 4,382 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 2,199 research/guide documents and 2,561 plain-text records; 4,383 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
 Frozen packages contain 36,806 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
@@ -20,7 +20,7 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **4,382 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
+Each of the **4,383 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -34,11 +34,11 @@ Each of the **4,382 source records** appears in exactly one section below. These
 | [Open problems](#coverage-open-problems) | 1 |
 | [Open or mixed research](#coverage-open-or-mixed-research) | 157 |
 | [Corrected or refuted original claims](#coverage-corrected-source-do-not-formalize-original) | 10 |
-| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 159 |
+| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 160 |
 | [Cross-reference notes](#coverage-source-cross-reference) | 40 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
 | [Plain-text data and historical records](#coverage-plain-text-records) | 2,509 |
-| **[Total](#source-queue)** | **4,382** |
+| **[Total](#source-queue)** | **4,383** |
 
 ## Status meanings
 
@@ -1844,11 +1844,12 @@ Each of the **4,382 source records** appears in exactly one section below. These
 
 ### Sources needing an initial review of their claims
 
-**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 159.
+**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 160.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
 | [docs/history/BRANCH_CONSOLIDATION_2026-12-24.md](<../docs/history/BRANCH_CONSOLIDATION_2026-12-24.md>) | Scope/open passages at source lines 61, 1008, 1096, 1115, 1191, 1194. Failure/correction mentions at source lines 5, 1394, 1708, 1819. | No candidate located |
+| [docs/maintenance/CONTRIBUTORS.md](<../docs/maintenance/CONTRIBUTORS.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
 | [reports/research/AAECAcceptedReportIntake01/README.md](<../reports/research/AAECAcceptedReportIntake01/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
 | [reports/research/AAECCanonicalRestorationPublication/README.md](<../reports/research/AAECCanonicalRestorationPublication/README.md>) | Failure/correction mentions at source lines 9. | No candidate located |
 | [reports/research/AAECCanonicalRightGate/README.md](<../reports/research/AAECCanonicalRightGate/README.md>) | Failure/correction mentions at source lines 7, 11, 15. | No candidate located |
