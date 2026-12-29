@@ -1,0 +1,317 @@
+import UniversalProfiles
+
+/-!
+The original finite-certificate question as a game on a single colored row.
+At each arithmetic row, color the cuts afresh. A replacement walk may jump
+between equal colors, retaining the two endpoint colors and exact center.
+The same replacement word works for all colorings of that row. Its walk
+may depend on the colors. Forward jumps mark disjoint skips, while backward
+jumps duplicate already observed loops. No budget is put on arithmetic time.
+-/
+namespace Fusion196.RowWalks
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.TerminalSaturation
+open Fusion196.UniversalProfiles (Listed listed_functions listed_fin realize
+  BoundedLetters fold_bounded)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1500000
+
+variable {k : Nat}
+
+abbrev Arc (k : Nat) := Fin k × Nat × Fin k
+
+def labels (es : List (Arc k)) : List Nat := es.map (fun e => e.2.1)
+
+inductive Track {k : Nat} : Fin k → List (Arc k) → Fin k → Prop
+  | nil (p : Fin k) : Track p [] p
+  | cons {p r q : Fin k} {es : List (Arc k)} (x : Nat) (h : Track r es q) :
+      Track p ((p,x,r) :: es) q
+
+theorem Track.join {p r q : Fin k} {a b : List (Arc k)}
+    (ha : Track p a r) (hb : Track r b q) : Track p (a ++ b) q := by
+  induction ha with
+  | nil => exact hb
+  | cons x _ ih => exact .cons x (ih hb)
+
+theorem Track.split {p q : Fin k} {a b : List (Arc k)}
+    (h : Track p (a ++ b) q) : ∃ r, Track p a r ∧ Track r b q := by
+  induction a generalizing p with
+  | nil => exact ⟨p,.nil _,h⟩
+  | cons e a ih =>
+    rw [List.cons_append] at h
+    cases h with
+    | cons x h' =>
+      obtain ⟨r,hl,hr⟩ := ih h'
+      exact ⟨r,.cons x hl,hr⟩
+
+/-- The first two arguments record the actual expanded trace on each side
+of a cursor. A skipped loop stays in the left trace until the end, so it
+can still supply edges for a later copy. The output records retained edges. -/
+inductive Edit {k : Nat} :
+    List (Arc k) → List (Arc k) → Fin k → List (Arc k) → Fin k → Prop
+  | done {l r : List (Arc k)} {q : Fin k} (h : Track q r q) :
+      Edit l r q [] q
+  | forward {l gap r ys : List (Arc k)} {p v q : Fin k} {x : Nat}
+      (loop : Track p gap p)
+      (more : Edit ((l ++ gap) ++ [(p,x,v)]) r v ys q) :
+      Edit l (gap ++ (p,x,v) :: r) p ((p,x,v) :: ys) q
+  | backward {a gap r ys : List (Arc k)} {p v q : Fin k} {x : Nat}
+      (loopTail : Track v gap p)
+      (more : Edit ((a ++ (p,x,v) :: gap) ++ [(p,x,v)]) (gap ++ r) v ys q) :
+      Edit (a ++ (p,x,v) :: gap) r p ((p,x,v) :: ys) q
+
+/-- Every supported walk is implementable by these local edits. -/
+theorem edit_of_support {a p q : Fin k} {l r ys : List (Arc k)}
+    (hl : Track a l p) (hr : Track p r q) (hy : Track p ys q)
+    (hs : ys ⊆ l ++ r) : Edit l r p ys q := by
+  induction hy generalizing l r with
+  | nil => exact .done hr
+  | @cons p v q ys x hy ih =>
+    have he : (p,x,v) ∈ l ++ r := hs List.mem_cons_self
+    rcases List.mem_append.mp he with he | he
+    · obtain ⟨b,gap,rfl⟩ := List.append_of_mem he
+      obtain ⟨s,_,hs'⟩ := hl.split
+      cases hs'
+      rename_i hg
+      apply Edit.backward hg
+      apply ih (hl.join (.cons x (.nil v))) (hg.join hr)
+      intro e he
+      have hm := hs (List.mem_cons_of_mem (p,x,v) he)
+      rcases List.mem_append.mp hm with h | h
+      · exact List.mem_append.mpr (.inl (List.mem_append.mpr (.inl h)))
+      · exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inr h)))
+    · obtain ⟨gap,b,rfl⟩ := List.append_of_mem he
+      obtain ⟨s,hg,hs'⟩ := hr.split
+      cases hs'
+      rename_i hb
+      apply Edit.forward hg
+      apply ih ((hl.join hg).join (.cons x (.nil v))) hb
+      intro e he
+      have hm := hs (List.mem_cons_of_mem (p,x,v) he)
+      simpa only [List.append_assoc, List.singleton_append] using hm
+
+/-- A single replacement word is required to work for every local coloring.
+The empty output is available exactly when the endpoint colors coincide. -/
+def Replaces (k : Nat) (u v : Word) : Prop :=
+  u.center = v.center ∧
+  ∀ (p q : Fin k) (es : List (Arc k)), Track p es q → labels es = u.pairs →
+    ∃ fs, Track p fs q ∧ labels fs = v.pairs ∧ fs ⊆ es ∧ Edit [] es p fs q
+
+def Faithful (M : DFA k) (es : List (Arc k)) : Prop :=
+  ∀ e ∈ es, M.step e.1 e.2.1 = e.2.2
+
+theorem color_run (M : DFA k) (p : Fin k) (xs : List Nat) :
+    ∃ es, Track p es (M.run p xs) ∧ labels es = xs ∧ Faithful M es := by
+  induction xs generalizing p with
+  | nil => exact ⟨[],.nil _,rfl,by simp [Faithful]⟩
+  | cons x xs ih =>
+    obtain ⟨es,ht,he,hf⟩ := ih (M.step p x)
+    refine ⟨(p,x,M.step p x) :: es,.cons x ht,?_,?_⟩
+    · change x :: labels es = x :: xs
+      rw [he]
+    · intro e hm
+      rcases List.mem_cons.mp hm with h | h
+      · subst e
+        rfl
+      · exact hf e h
+
+theorem faithful_run (M : DFA k) {p q : Fin k} {es : List (Arc k)}
+    (ht : Track p es q) (hf : Faithful M es) : M.run p (labels es) = q := by
+  induction ht with
+  | nil => rfl
+  | @cons p r q es x ht ih =>
+    have he : M.step p x = r := hf _ List.mem_cons_self
+    change M.run (M.step p x) (labels es) = q
+    rw [he]
+    exact ih (fun e h => hf e (List.mem_cons_of_mem _ h))
+
+theorem preserves (M : DFA k) {u v : Word} (h : Replaces k u v)
+    (ha : M.accepts u) : M.accepts v := by
+  obtain ⟨es,ht,he,hf⟩ := color_run M M.start u.pairs
+  obtain ⟨fs,ht',he',hs,_⟩ := h.2 _ _ es ht he
+  have hr := faithful_run M ht' (fun e hmem => hf e (hs hmem))
+  rw [he'] at hr
+  unfold DFA.accepts
+  rwa [hr, ← h.1]
+
+/-- The observer stores the binary reachability relation of this word
+simultaneously for all labeled k-vertex graphs on the physical alphabet. -/
+abbrev Graph (k : Nat) := Fin k → Fin 19 → Fin k → Bool
+abbrev Observer (k : Nat) := Graph k → Fin k → Fin k → Bool
+
+def allowed (G : Graph k) (e : Arc k) : Bool :=
+  if h : e.2.1 < 19 then G e.1 ⟨e.2.1,h⟩ e.2.2 else false
+
+def startObs (k : Nat) : Observer k := fun _ p q => decide (p = q)
+
+def advance (s : Observer k) (x : Nat) : Observer k := fun G p q =>
+  (List.ofFn (fun r : Fin k => r)).any (fun r => s G p r && allowed G (r,x,q))
+
+theorem listed (k : Nat) : Listed (Observer k) := by
+  have h : Listed Bool := by
+    refine ⟨[true,false], ?_⟩
+    intro b
+    cases b <;> simp
+  have v := listed_functions (listed_fin k) h false
+  have t := listed_functions (listed_fin 19) v (fun _ => false)
+  have g := listed_functions (listed_fin k) t (fun _ _ => false)
+  have r := listed_functions (listed_fin k) v (fun _ => false)
+  exact listed_functions g r (fun _ _ => false)
+
+theorem read_obs (xs : List Nat) (s : Observer k) (G : Graph k) (p q : Fin k) :
+    (xs.foldl advance s) G p q = true ↔
+    ∃ b es, s G p b = true ∧ Track b es q ∧ labels es = xs ∧
+      ∀ e ∈ es, allowed G e = true := by
+  induction xs generalizing s with
+  | nil =>
+    constructor
+    · intro h
+      exact ⟨q,[],h,.nil _,rfl,by simp⟩
+    · rintro ⟨b,es,hb,ht,he,_⟩
+      have he' : es = [] := by simpa [labels] using he
+      subst es
+      cases ht
+      exact hb
+  | cons x xs ih =>
+    rw [List.foldl_cons, ih]
+    constructor
+    · rintro ⟨b,es,hb,ht,he,ha⟩
+      unfold advance at hb
+      obtain ⟨r,_,hr'⟩ := List.any_eq_true.mp hb
+      obtain ⟨hr,he'⟩ := Bool.and_eq_true_iff.mp hr'
+      refine ⟨r,(r,x,b) :: es,hr,.cons x ht,?_,?_⟩
+      · change x :: labels es = x :: xs
+        rw [he]
+      · intro e hm
+        rcases List.mem_cons.mp hm with h | h
+        · subst e
+          exact he'
+        · exact ha e h
+    · rintro ⟨b,es,hb,ht,he,ha⟩
+      cases ht with
+      | nil => simp [labels] at he
+      | cons y ht =>
+        rename_i r es
+        change y :: labels es = x :: xs at he
+        obtain ⟨hxy,hxs⟩ := List.cons.inj he
+        subst y
+        refine ⟨r,es,?_,ht,hxs,fun e h => ha e (List.mem_cons_of_mem _ h)⟩
+        unfold advance
+        exact List.any_eq_true.mpr ⟨b,List.mem_ofFn.mpr ⟨b,rfl⟩,
+          Bool.and_eq_true_iff.mpr ⟨hb,ha _ List.mem_cons_self⟩⟩
+
+def traceGraph (es : List (Arc k)) : Graph k :=
+  fun p x q => decide ((p,x.val,q) ∈ es)
+
+theorem track_transfer {u v : Word} (hu : BoundedLetters u)
+    (hc : u.center = v.center)
+    (he : u.pairs.foldl advance (startObs k) = v.pairs.foldl advance (startObs k)) :
+    Replaces k u v := by
+  refine ⟨hc,?_⟩
+  intro p q es ht htags
+  have hm : (u.pairs.foldl advance (startObs k)) (traceGraph es) p q = true := by
+    apply (read_obs _ _ _ _ _).2
+    refine ⟨p,es,by simp [startObs],ht,htags,?_⟩
+    intro e h
+    have hx : e.2.1 ∈ u.pairs := by
+      rw [← htags]
+      exact List.mem_map.mpr ⟨e,h,rfl⟩
+    have hb := hu _ hx
+    simp [allowed, hb, traceGraph, h]
+  rw [he] at hm
+  obtain ⟨r,fs,hp,hf,htf,hs⟩ := (read_obs _ _ _ _ _).1 hm
+  have hr : p = r := of_decide_eq_true hp
+  subst r
+  have hsub : fs ⊆ es := by
+    intro e h
+    have h' := hs e h
+    by_cases hb : e.2.1 < 19
+    · simpa [allowed, hb, traceGraph] using h'
+    · simp [allowed, hb] at h'
+  exact ⟨fs,hf,htf,hsub,edit_of_support (.nil p) ht hf (by simpa using hsub)⟩
+
+theorem row_observer (k : Nat) :
+    ∃ n, ∃ M : DFA n, ∀ u v : Word,
+      BoundedLetters u → cell M u = cell M v → Replaces k u v := by
+  obtain ⟨n,M,read,hr⟩ := realize (listed k) (startObs k) advance
+  refine ⟨n,M,?_⟩
+  intro u v hu he
+  have hruns : M.run M.start u.pairs = M.run M.start v.pairs := congrArg Prod.fst he
+  exact track_transfer hu (congrArg Prod.snd he)
+    ((hr u.pairs).symm.trans ((congrArg read hruns).trans (hr v.pairs)))
+
+/-- A new coloring is allowed at each arithmetic transition. -/
+inductive Steps (k : Nat) : Word → Prop
+  | init : Steps k seed
+  | step {w : Word} (L : Nat) (q : Nat → Nat) (prev : Steps k w)
+      (legal : Admissible L q) (rep : Replaces k w (foldPrefix L q)) :
+      Steps k (foldPrefix (nextWidth q L) (nextColumns q L))
+
+def Block (k : Nat) : Prop :=
+  ∃ w, Steps k w ∧ ∃ L q, Admissible L q ∧ BadWord L q ∧
+    Replaces k w (foldPrefix L q)
+
+theorem excludes (h : Block k) (M : DFA k) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts seed) : False := by
+  have ok : ∀ w, Steps k w → M.accepts w := by
+    intro w hw
+    induction hw with
+    | init => exact hseed
+    | step L q _ ha he ih => exact hc L q ha (preserves M he ih)
+  obtain ⟨w,hw,L,q,ha,hb,he⟩ := h
+  exact hs L q ha (preserves M he (ok w hw)) hb
+
+theorem lift_path {n : Nat} (M : DFA n)
+    (ho : ∀ u v : Word, BoundedLetters u → cell M u = cell M v → Replaces k u v)
+    {c : Cell n} (h : Forced M c) :
+    ∃ w, Steps k w ∧ BoundedLetters w ∧ c = cell M w := by
+  induction h with
+  | seedCell => exact ⟨seed,.init,by simp [BoundedLetters,seed],rfl⟩
+  | next _ he ih =>
+    obtain ⟨w,hw,hb,hc⟩ := ih
+    obtain ⟨L,q,ha,hin,hout⟩ := he
+    exact ⟨_,.step L q hw ha (ho _ _ hb (hc.symm.trans hin)),
+      fold_bounded (NormalizationBridge.admissible_next q L ha),hout⟩
+
+theorem certificate_of_gap (h : ¬ Block k) :
+    ∃ n, ∃ M : DFA n, Closed M ∧ Safe M ∧ M.accepts ⟨[7], some 18⟩ := by
+  obtain ⟨n,M,ho⟩ := row_observer k
+  have hsafe : ∀ c, Forced M c → ¬ Forbidden M c := by
+    intro c hc hb
+    obtain ⟨w,hw,hw',he⟩ := lift_path M ho hc
+    obtain ⟨L,q,ha,hbad,hc'⟩ := hb
+    exact h ⟨w,hw,L,q,ha,hbad,ho _ _ hw' (he.symm.trans hc')⟩
+  obtain ⟨mask,hs,hc,hseed⟩ := (completion_iff M).2 hsafe
+  exact ⟨n,setFinal M mask,hc,hs,hseed⟩
+
+/-- This equivalence does not assert that the unbounded walks exist. -/
+theorem no_finite_dfa_196_iff_all_row_walks :
+    (∀ (N : Nat) (M : DFA N), Closed M → Safe M →
+      ¬ M.accepts ⟨[7], some 18⟩) ↔ ∀ k, Block k := by
+  constructor
+  · intro h k
+    apply Classical.byContradiction
+    intro hg
+    obtain ⟨n,M,hc,hs,ha⟩ := certificate_of_gap hg
+    exact h n M hc hs ha
+  · intro h N M hc hs
+    exact excludes (h N) M hc hs
+
+#print axioms Track.join
+#print axioms Track.split
+#print axioms edit_of_support
+#print axioms color_run
+#print axioms faithful_run
+#print axioms preserves
+#print axioms listed
+#print axioms read_obs
+#print axioms track_transfer
+#print axioms row_observer
+#print axioms excludes
+#print axioms lift_path
+#print axioms certificate_of_gap
+#print axioms no_finite_dfa_196_iff_all_row_walks
+
+end Fusion196.RowWalks
