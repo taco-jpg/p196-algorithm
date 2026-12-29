@@ -1,26 +1,19 @@
-# P196 checkpoint483
+# P196 checkpoint484
 
 P196 UNDECIDED. All seven original universal-False / first-hit obligations remain OPEN.
 
-This is an actual-source checkpoint on the owned research branch; main and verified source tree are unchanged. Read STATE.json current_work and publication/Checkpoint483RecoveryReceipt.json. The subsequent issue505 physical receipt binds the final commit and tree; this file deliberately does not predict its own commit.
+Read STATE.json current_work and publication/Checkpoint484RecoveryReceipt.json for exact source, audit, author, peer, native receipt, task, failed-history and continuation bindings. This actual-source checkpoint keeps main and the verified build unchanged. The later issue505 physical receipt binds its exact commit/tree.
 
-## Newly preserved source
+New010 third selected377041/audit35d999 gives full10 physical result preserving the whole raw010 conjunction and full8 scalar bounds9<=U2<=14,G2<=17 with both phases. Counterexample selected6b7e/audit24b97 proves the intended concrete62521→75047→149104→551045 raw010/G[10,9,1] realization, not196reachability. Both are source-reviewed only, authorIndex37ae9ed5/peer7f049601; first native533 requested15798. Original false ray proposal15401, correction15431, unsupported Mathlib tactics, exact ten-position repair, original9PASS/focused4PASS/independent9PASS are preserved.
 
-- Earlier001SecondColumn: source5479a50c39fe828595d07de78e97df4714297183/audit950d377b8c33f3f509bcef9add5c9261b747916f. Exact physical001 second-column eighteen-profile cover; full9/8/10/9 interfaces. Author9/9 and independent4338/8 first comparisons. First native requested529 at15192; no native proof yet assumed.
-- Earlier010SecondColumn: sourcef196122a7d036bf965d2d4b1c3a2634dace98225/audit0a59e7083f3146111792a656b1e3000c4d5d9367. Full9/9/10/10/11, arbitrary admissible tails, exact reflected indices, separate ten/eleven bounds. Author17-path packet and independent17911-path packet complete. Preserve author8PASS/1observer failure plus focused1PASS and Root5PASS/1observer failure plus focused1PASS; corrected whole checkers were not invoked. Source unchanged.
-- Earlier001Actual196: source2f1d3f04f227586dca7dbaf34312da8ccd214428/audit99d9fb709e9fd838ff0493f8753bd3547f4955fc. Full14 supplied p/g at T-6/T-3, exact W=L+1, active map, complete raw result. Author15/15; Root independent selected composition review5PASS/1observer failure plus focused1PASS. Raw dependency pending native. Root authored raw supplier and discloses that relationship.
-- MHighFourGenerationPFiveReduction: sourcec1dcbf7cbc19eee10627f9ec71c4278f1555b04d/audit339179bc4bf0dc87cb77ffaac9b44193ccfaab0e. All13 author and8 independent437 paths preserved, full18/19/19, SAME P/O/N/M at t-3/t-2/t-1/t, age6, all full maps/carry fields retained. Native dependency chain still pending.
+Literal010 original9d17/354a is syntactically defective: hcR omitted outer nextColumns width L. Repaired3a7b5084/1229acbe inserts exactly one L) per file; inverse d85aeaabe/Firstc1f4391b preserved underselected-r1. Author436focused check and independent433 review remain pending; native533 must wait. Original7PASS source observation was not syntax acceptance. Root sponsors433's peer task because restored childsession is unavailable; no identity replacement/session sharing.
 
-## Exact native receipts
+001third source3ccb05e5/auditcd87fc39/First78041e87 is preserved.437 now reports fullauthorIndex74f7a28e sealed19/19; wholepacket intake/newpeer follows. Full10/11 retain entire raw001, G2<=9 and four exact G2nine rows, no branch exclusion.
 
-Center same_even_middle_nongrowing_transfer is THREEPASS unchanged, commitb0e98be127325f7537677a8a7d745c1223379c2b/result9263c0fe3ef456bf1846605469d29275c2f85e3b. It proves a coupled center relation, not a fixed center value.
+Literal196 threeP9 source8369b081/audite6cb4bc6/authorIndexaa5cc30d: full16/17/17, unchangedt>=6,SAME P/O/N/M, entire M4 and growingP result. M17→P9101097;M18→P9101099 orP9101098; allPoutgoingcarry1. Accepted all-time5415 removes bothP5arms without age8. New wrapper remains source-only, independentpeer and Nhigh/Nfive/Mfive/M4 native chain pending.
 
-O2 TenNineElevenZeroHighParents is THREEPASS selected0ac3c40bdd331b2a86d12375f40dc36e986323cf, commit21a283e20d46edbec4bcbb57d7ff20c8e591c1e9/resultc65454db3244469b5931a6d62bfb38465a8f17c2. Both prior failures and source-only repairs remain482; new87-identity receipt and audit log are483. Family43.324306187001639 seconds retained.
+Exact native receipts acquired: O3core/mini THREEPASS04a7a794; MHigh same-object join34fbc500 + unchanged audit6e7aa323/full logfa52893b, cumulative305.332684667999299active/.01575002699973993cleanup retained; all-time5415 sourcec585e881/audit909825a6/result8f9f4030 plus independentreview and3actualstage receipts91aeb876. Exact all-time module import isP5AllTimePrefix196.
 
-O3 repaired0d2a5ad0ab900d320a63107b65f732a7642a910b/commit04a7a794888b523d7ba4790f47d261ada66cb684, unchanged P5415 incoming growth, and M-high audit-only continuation were reported THREEPASS; acquire exact receipts before Root promotion. M-high all prior costs retained, total305.3326846679993 active/.01575002699973993 cleanup. N-high original51795 outcome/charge remains UNKNOWN; no blind restart.
+Raw010 unchangedf196/0a59 THREEPASS published05d39c53/533; Rootresultintakepending. Raw001 repaired56b711cf/unchanged950d reportedTHREEPASS529 with failed01-05 retained; immutablecombinedreceiptpending. Actual001 delegated529. All-time10911ace7f82e/bb0a7957 reportedchecked530; Rootintakepending.370/387 stagesexactN-five4195/a530 behindacceptedNhigh only. OriginalNhigh51795 outcome/charge remainsUNKNOWN. No provider reproof or Rootnative invocation.
 
-## Continue actual mathematics
-
-530 reports all-time literal196 exclusion of the whole5415 first-three prefix, stronger than dc431fb's positive-seed age5 two-tail theorem. Acquire its exact API/receipts and compose with Root's full M4 result on SAME supplied witnesses; do not replace the full result with an existence statement.530 owns the broader10911 exclusion.531/553/563 own P9/R continuations.533 owns100-third,529 owns101-third and six-clock integration,539 owns011-third. Route reviewed001/010 and001 actual sources to529 without a competing native route.
-
-Root executor remains failed; native work stays with current externally coordinated operators. Never fabricate compilation, dispatch, source identity, charge or global closure. Preserve incomplete actual sources and errors remotely and continue immediately after this checkpoint.
+Continue actual mathematics immediately after checkpoint; preserve source qualifications and do not duplicate other owners' K4,10911,growing10,119terminal orP9/R lanes.
