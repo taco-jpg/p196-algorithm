@@ -1,11 +1,45 @@
 # Odd middle before a decimal overflow hit
 
-This isolated proof checkpoint is **pending verification**. It changes no active build input. P196 remains open.
+**Theorem checked. P196 remains open.** These isolated proof sources and receipts are outside the active build. A draft PR allows review of the proof and its exact providers before integration.
 
-The proposed joint_middle theorem takes a full CarryPartition.Profile q d (2*j+1), j at least two, and an admissible earlier row r whose physical next width and all active successor coefficients agree with q. It relates the central q pair to r and four actual carries, for either earlier width. This is a necessary cover. No realization or global exclusion is asserted.
+## Both earlier widths
 
-The shared provider is the exact BinaryCore.profile_encodes from the checked BinaryCode module in PR #521. Its center field supplies the zero incoming bit. CarryPartition.column from PR #511 supplies the adjacent carry condition. The foundation is pinned at main 24312e308a8bac32b6d3105f1531c98e688690c3.
+[OddProfile.joint_middle](P196/Direct196Overflow/OddProfile.lean.txt) takes the complete CarryPartition.Profile q d (2*j+1), j ≥ 2, and an admissible earlier r of width R. The actual next width and every active successor coefficient must match q. Here d is the digit row from which the next addition overflows into a palindrome. The width of q equals the width of d. No particular outer A or B prefix is required.
 
-The original attempt failed to resolve the split import directory. The next compile reported missing preceding-column bounds, an unused argument, and a carry-index normalization problem. The candidate preserved here incorporates repairs and the newly published BinaryCore dependency. Compiler, replay and endpoint receipts will be added after retrieval from the shared host. The next target is the older nongrowing edge into the growing, center-five case.
+Let (u,v) be q at (j−1,j), and a,b,c,e the four consecutive earlier carries of r starting at j−1. The only (u,v) pairs are (0,0), (5,0), (5,10). The tables unpack the two predicates in the theorem using those binary carry values. They give a necessary cover. Individual local alternatives need not have full antecedents on the actual orbit.
 
-The .lean.txt files are stored outside the active build. Restore their .lean suffix in an isolated directory with the provider objects matching verify.py. Run `python3 verify.py OddProfile` once. The import layout under P196 contains links to the same verified provider objects as imports/P196.
+| Odd R = 2j+1, no growth | r(j−1) | r(j) | abce |
+|---|---|---|---|
+| (0,0) | 0 | 0 | 0000 |
+| (5,0) | 2 | 0 | 1000 |
+| (5,0) | 2 | 10 | 0010 |
+| (5,10) | 12 | 4 | 1101 |
+| (5,10) | 12 | 14 | 0111 |
+
+| Even R = 2j, growth | r(j−2) | r(j−1) = r(j) | abce |
+|---|---|---|---|
+| (0,0) | 0 | 0 | 0000 |
+| (0,0) | 9 | 9 | 1111 |
+| (5,0) | 5 | 0 | 0000 |
+| (5,0) | 14 | 0 | 1001 |
+| (5,0) | 14 | 9 | 1111 |
+| (5,10) | 0 | 5 | 0000 |
+| (5,10) | 0 | 14 | 0110 |
+| (5,10) | 9 | 14 | 1111 |
+
+The proof uses the actual central port from BinaryCore.profile_encodes and the neighboring port constraint of CarryPartition.column. For odd input it combines the nongrowing equation, parity of the earlier center and both output bounds. Growth uses two shifted interior equations and the preceding column bound. This last bound ties a to r(j−2).
+
+[Attempt 04](logs/OddProfile-04) passed strict compilation in 62.238507 s, official same-object kernel replay in 43.25249 s and the [full imported audit](OddProfileAudit.lean.txt) in 14.954948 s. Endpoint axioms are propext, Classical.choice and Quot.sound. The source SHA-256 is `93833f955effc6944c7ed623b8f3b10399a071965d37c308ac8abb6c9a9c612f`. The object SHA-256 is `78ca1f647658b42f3a6b7ca62150d1cfc47a57c394d34dc8937a6b266a804e11`. The xz blob is `fba1a1e00e4964846bdb2bf062afce24504abe8c`.
+
+All earlier failures are retained in logs. Attempt 01 saw a split import root. Attempt 02 lacked the preceding-column bounds and index normalization. Attempt 03 incorporated the newly published BinaryCode object and fixed the arithmetic, leaving a warning-as-error on an unused bound. Only the unused binder name changed for 04.
+
+## Verification inputs and method
+
+- Original main [24312e30](https://github.com/taco-jpg/p196-algorithm/commit/24312e308a8bac32b6d3105f1531c98e688690c3) supplies P196.Foundations.LychrelDigitSums and P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction. The latter is a roster check for the planned numeric attachment and is not imported by joint_middle. Original foundation object Git blob 63f80c5d3211e3835241337b7622593246519fb3.
+- [CarryPartition and StrideCounts](https://github.com/taco-jpg/p196-algorithm/tree/6f1f09910515d74116577088beb8ae2c4bbd231b/research/checkpoints/direct196-global-overflow-carry/P196/Direct196Overflow) and [CanonicalGap](https://github.com/taco-jpg/p196-algorithm/tree/87a23d2c7ad99e94b36859b6b467bb1bcbb070e1/research/checkpoints/direct196-global-overflow-carry/P196/Direct196Overflow) are the frozen PR511 objects.
+- [BinaryCode](https://github.com/taco-jpg/p196-algorithm/tree/6841863081ef26ca2a00bcbd75fe730a79d83881/research/checkpoints/direct196-overflow-binary-code/P196/Direct196Overflow) is the original PR521 object.
+- Lean 4.19.0 and official lean4checker at e11f65c651edd58d68ba260015d2bfde5102cd7f. The [driver](verify.py) checks tool and object SHA-256. No provider recompile or replay occurred.
+
+For reproduction, use an isolated directory with the source and audit restored by removing the final .txt suffix. Put the exact provider objects under P196 at their module paths and link imports/P196 to that same P196. Set P196_LEAN and P196_CHECKER to the exact binaries. Run `python3 verify.py OddProfile` with an empty local logs directory and no existing target object. The archived object is for downstream reuse. The three JSON receipts record the exact commands, elapsed times, return codes and file hashes. Empty compiler and replay logs indicate no emitted text, and the audit log contains the endpoint axiom output.
+
+An earlier-edge restriction on the central five and a literal same-history specialization remain under investigation.
