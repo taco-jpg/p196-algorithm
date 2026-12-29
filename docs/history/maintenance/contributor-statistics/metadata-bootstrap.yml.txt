@@ -1,0 +1,30 @@
+name: Contributor statistics metadata baseline
+on:
+  push:
+    branches: [maintenance/contributor-stats]
+    paths: [.github/workflows/contributor-stats-bootstrap.yml]
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Fetch only commit and tree metadata plus the reviewed counter
+        run: |
+          set -eu
+          git init --bare --quiet graph.git
+          git -C graph.git remote add origin https://github.com/taco-jpg/p196-algorithm.git
+          git -C graph.git config remote.origin.promisor true
+          git -C graph.git config remote.origin.partialclonefilter blob:none
+          git -C graph.git fetch --quiet --no-tags --filter=blob:none origin "$GITHUB_SHA"
+          git -C graph.git show "$GITHUB_SHA:tools/contributor_stats.py" > counter.py
+          git -C graph.git count-objects -vH
+      - name: Read per-commit metadata and emit one aggregate table
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          python3 counter.py --repo graph.git --ref 24312e308a8bac32b6d3105f1531c98e688690c3 --github --report table.md
+          cat table.md >> "$GITHUB_STEP_SUMMARY"
+          grep '^<!-- p196-contributors-v1 ' table.md

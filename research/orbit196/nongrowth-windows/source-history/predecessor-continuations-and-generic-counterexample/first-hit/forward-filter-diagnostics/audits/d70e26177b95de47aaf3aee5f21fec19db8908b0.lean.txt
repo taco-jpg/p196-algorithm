@@ -1,0 +1,5 @@
+import P196.CandidateForwardSetDiagnostics
+#print axioms CandidateForwardSetDiagnostics.five_one_eighteen_retained
+#print axioms CandidateForwardSetDiagnostics.five_six_eight_retained
+#print axioms CandidateForwardSetDiagnostics.nine_nine_zero_retained
+#print axioms CandidateForwardSetDiagnostics.nine_nine_five_retained

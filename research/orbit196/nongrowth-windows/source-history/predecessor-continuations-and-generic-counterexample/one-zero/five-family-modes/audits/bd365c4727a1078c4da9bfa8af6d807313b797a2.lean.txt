@@ -1,0 +1,3 @@
+import P196.Actual196TwoFourteenOuterOneZeroFiveFamilyModes
+#print axioms Actual196TwoFourteenOuterOneZero.five_family_growing_impossible
+#print axioms Actual196TwoFourteenOuterOneZero.two_family_growing_impossible
