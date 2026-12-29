@@ -1,0 +1,1 @@
+const fs=require("fs");const {verifyReceivedSixCustody}=require("./check_custody.cjs");const {H}=require("./hash_runtime.cjs");const I=JSON.parse(fs.readFileSync(process.argv[2],"utf8"));const r=verifyReceivedSixCustody(I,H);process.stdout.write(JSON.stringify(r,null,2)+"\n");if(r.failed)process.exitCode=1;
