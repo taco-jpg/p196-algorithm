@@ -1,0 +1,243 @@
+(function constructOriginal150(inputs, U) {
+  const checks = [];
+  const check = (id, ok, detail = null) => {
+    checks.push({ id, pass: !!ok, detail });
+    if (!ok) throw new Error("C340150 " + id);
+  };
+  const byName = Object.fromEntries(inputs.map(b => [b.name, b]));
+  const read = name => {
+    const b = byName[name];
+    check("input:" + name, !!b && U.git(b.raw) === b.pin.blob &&
+      U.bytes(b.raw) === b.pin.bytes && U.sha256(b.raw) === b.pin.sha256);
+    return JSON.parse(b.raw);
+  };
+  const old = read("prior149"), root = read("root93"),
+    peer = read("peerNew1"), pub = read("publication"),
+    index = read("member_index"), parts = read("parts_manifest");
+  check("prior149:count", old.selected_original_count === 149 &&
+    old.module_members.length === 149 && old.selected_original_order.length === 149);
+  check("prior149:archives", old.archives.length === 6 &&
+    old.archives.reduce((n,a) => n + a.parts.length, 0) === 53);
+  check("root:positive", root.schema === "R94_C340_ORIGINAL1_ROOT_INTAKE_V1" &&
+    root.all_checks_pass === true && root.check_count === 93 &&
+    root.status === "PASS_ONE_ORIGINAL_MODULE_FOR_RESTORE_ONLY");
+  check("peer:positive", peer.reviewer === "proof_inventory" &&
+    peer.all_checks_pass === true && Number.isInteger(peer.check_count) && peer.check_count > 0);
+  check("peer:genuine", peer.genuine_independent_intake === true ||
+    peer.genuine_independent_review === true);
+  check("root:new1", root.new_originals.length === 1 && root.modules === 1 &&
+    root.endpoints === 2 && root.full_explicit_inputs === 16);
+  check("publication:source", pub.source_commit === root.source_commit &&
+    String(pub.run_id) === String(root.run_id) && String(pub.attempt) === "1");
+  check("publication:archive", U.eq(pub.archive, root.new_archive));
+  check("parts:whole", parts.bytes === pub.archive.bytes &&
+    parts.sha256 === pub.archive.sha256 && U.eq(parts.parts, pub.archive.parts));
+  const archiveId = "c340-original150-new1-incremental";
+  const member = (name, pin = null) => {
+    const m = index[name];
+    check("member:" + name, !!m && Number.isSafeInteger(m.bytes) &&
+      /^[0-9a-f]{64}$/.test(m.sha256));
+    if (pin) check("member-pin:" + name, m.bytes === pin.bytes &&
+      m.sha256 === pin.sha256);
+    return { archive_id: archiveId, member: name, bytes: m.bytes,
+      sha256: m.sha256, ...(pin && pin.blob ? { blob: pin.blob } : {}) };
+  };
+  let offset = 0;
+  const archive = {
+    id: archiveId, format: "tar.gz", bytes: pub.archive.bytes,
+    sha256: pub.archive.sha256,
+    parts: pub.archive.parts.map((p,i) => {
+      check("part:" + i, p.index === i && p.offset === offset &&
+        p.bytes > 0 && /^[0-9a-f]{40}$/.test(p.blob_sha));
+      offset += p.bytes;
+      return { path: p.path, blob: p.blob_sha, bytes: p.bytes,
+        sha256: p.sha256, index: p.index, offset: p.offset };
+    }),
+    parts_manifest: byName.parts_manifest.pin,
+    member_index: byName.member_index.pin,
+    publication: byName.publication.pin,
+    member_root: "",
+    member_name_policy: "Exact relative tar member names; do not strip or prepend a path component.",
+    source_root: "target-work/sources", object_root: "target-work/objects",
+    audit_root: "target-work/audits",
+    original_source_commit: root.source_commit,
+    original_run_id: root.run_id, original_attempt: 1,
+    original_evidence_commit: root.evidence_commit,
+    original_archive_descriptor: pub.archive,
+    artifact_zip_is_selected_restoration_route: false,
+    archive_payload_acquired_during_preparation: false,
+    accepted_proof_processes: 0
+  };
+  check("parts:total", offset === archive.bytes && archive.parts.length === 10);
+  const newMembers = [], records = {}, transports = {};
+  for (const r of root.new_originals) {
+    check("new:absent:" + r.module, !old.selected_original_order.includes(r.module));
+    check("new:receipt:" + r.module, r.original_raw_receipt.status === "passed" &&
+      r.original_raw_receipt.same_object_preserved === true &&
+      r.original_raw_receipt.accepted_dependency_rebuilds === 0 &&
+      r.original_raw_receipt.accepted_dependency_replays === 0);
+    check("new:source:" + r.module, U.git(r.complete_source) === r.source.blob &&
+      U.sha256(r.complete_source) === r.source.sha256 &&
+      U.bytes(r.complete_source) === r.source.bytes);
+    check("new:audit:" + r.module, U.git(r.complete_audit) === r.audit.blob &&
+      U.sha256(r.complete_audit) === r.audit.sha256 &&
+      U.bytes(r.complete_audit) === r.audit.bytes);
+    check("new:stages:" + r.module, Object.keys(r.actual_stage_records).length === 3 &&
+      Object.values(r.actual_stage_records).every(s => s.record.status === "passed" &&
+        s.record.returncode === 0));
+    const sourceMember = member(r.members.source, r.source);
+    const objectMember = member(r.members.object, r.object);
+    const auditMember = member(r.members.audit_source, r.audit);
+    const auditObjectMember = member(r.members.audit_object, r.audit_object);
+    const acceptanceMember = member(r.members.acceptance, r.acceptance_pin);
+    const stages = {};
+    for (const [kind, s] of Object.entries(r.actual_stage_records)) {
+      const stage = kind + "-" + r.module.split(".").at(-1);
+      stages[stage] = {
+        record: member(stage + ".json", s.record_pin),
+        log: member(stage + ".log", s.log_pin)
+      };
+    }
+    newMembers.push({ module: r.module, source: sourceMember,
+      object: objectMember, trace: null });
+    records[r.module] = {
+      source: r.source, object: r.object, original_trace: null,
+      direct_imports: r.direct_imports,
+      acceptance_kind: "C340_ORIGINAL_STRICT_TARGET",
+      original_acceptance_pin: r.acceptance_pin,
+      original_raw_receipt: r.original_raw_receipt,
+      complete_root_admitted_record: r,
+      source_recompiled: false, object_replayed: false
+    };
+    transports[r.module] = { acceptance_member: acceptanceMember,
+      source_member: sourceMember, object_member: objectMember,
+      audit_member: auditMember, audit_object_member: auditObjectMember, stages };
+  }
+  const next = JSON.parse(JSON.stringify(old));
+  next.schema = "R94_C340_ORIGINAL150_APPEND_ONLY_RESTORATION_PROJECTION_V1";
+  next.author = "root";
+  next.status = "ONE_NEW_ORIGINAL_ADMITTED_RESTORE_ONLY_OVERALL_RUN_FAILED";
+  next.prior149_binding = byName.prior149.pin;
+  next.selected_original_count = 150;
+  next.historical_original_count = 149;
+  next.new_original_count = 1;
+  next.archives = old.archives.concat([archive]);
+  next.archive = archive;
+  next.module_members = old.module_members.concat(newMembers);
+  next.selected_original_order = old.selected_original_order.concat(root.new_originals.map(r => r.module));
+  next.requested_roots = [...new Set(old.requested_roots.concat(root.new_originals.map(r => r.module)))];
+  next.new_originals = root.new_originals;
+  next.new_original_records = records;
+  next.new_original_transport = transports;
+  next.raw_intakes = old.raw_intakes.concat([{ id: archiveId,
+    ...byName.publication.pin, content_status: "FULL_READBACK_EXACT",
+    raw: pub }]);
+  next.new_original1_authorities = {
+    root_intake: { pin: byName.root93.pin, assertions: [
+      {pointer:"/schema",equals:root.schema},
+      {pointer:"/status",equals:root.status},
+      {pointer:"/all_checks_pass",equals:true},
+      {pointer:"/check_count",equals:93},
+      {pointer:"/modules",equals:1},
+      {pointer:"/endpoints",equals:2},
+      {pointer:"/full_explicit_inputs",equals:16}
+    ]},
+    independent_intake: { pin: byName.peerNew1.pin, assertions: [
+      {pointer:"/schema",equals:peer.schema},
+      {pointer:"/reviewer",equals:"proof_inventory"},
+      {pointer:"/all_checks_pass",equals:true},
+      {pointer:"/check_count",equals:peer.check_count}
+    ]}
+  };
+  next.appended_original1_runtime_bindings = {};
+  for (const name of ["selected-dependency-intake.json","preflight.json",
+      "import-intake.json","import-postcheck.json","runtime-identity.json",
+      "runtime-download.json","official-checker-identity.json",
+      "official-checker-build.json","official-checker-source-unchanged.json",
+      "c337-current-binding.json","job-outcomes.json"]) {
+    const p = root.input_pins[name];
+    check("runtime:pin:" + name, !!p);
+    next.appended_original1_runtime_bindings[name] = {pin:p,member:member(name,p)};
+  }
+  next.appended_original1_publication_post_archive_bindings = {
+    "persistence-carrier.json": {pin:root.input_pins["persistence-carrier.json"], archive_member:null,
+      scope:"ORDINARY_PUBLISHER_RECEIPT_GENERATED_AFTER_ARCHIVE"}
+  };
+  next.new_original1_custody = {
+    source_commit: root.source_commit, evidence_commit: root.evidence_commit,
+    run_id: root.run_id, job_id: root.job_id, attempt: 1,
+    publication: byName.publication.pin,
+    original_console: {status:"ACQUIRED_ONCE_SAVED_EXACT_ENDPOINT_CLOSED",pin:read("physical").original_console},
+    ordinary_stage_receipts_logs_and_archive: "PRESERVED",
+    original_endpoint_calls_in_provider_preparation: 0,
+    opaque_acquisitions_in_provider_preparation: 0
+  };
+  next.transport_counts = {
+    archives: next.archives.length,
+    archive_parts: next.archives.reduce((n,a) => n + a.parts.length,0),
+    archive_bytes: next.archives.reduce((n,a) => n + a.bytes,0),
+    raw_rows: next.raw_intakes.length,
+    source_object_members: 2 * next.module_members.length,
+    retained_original_traces: next.module_members.filter(r => r.trace !== null).length
+  };
+  next.current_admission = {
+    accepted_originals:150,root_admitted:true,independently_intaken:true,
+    canonical_main_integration:"SEPARATE_GATE_REQUIRED",
+    old_source_rebuilds:0,old_object_replays:0,new_proof_processes:0
+  };
+  next.qualification = "Restore the exact150 accepted source/object tuples only. All149 prior members/order and all six prior archives remain literal. Root93 and genuine independent original1 intake provide the one addition. Prior historical fields retain their historical meanings; current1 authorities are in new_original1_authorities and runtime bindings in appended_original1_runtime_bindings. No accepted proof is reexecuted. Canonical-main integration is separate.";
+  next.original_endpoint_calls=0;
+  next.opaque_acquisitions=0;
+  next.accepted_source_rebuilds=0;
+  next.accepted_object_replays=0;
+  next.native="NOT_RUN_DURING_PROVIDER_PREPARATION";
+  next.p196="UNRESOLVED";
+  check("output:counts", U.eq(next.transport_counts,{
+    archives:7,archive_parts:63,archive_bytes:250323168,
+    raw_rows:5,source_object_members:300,retained_original_traces:2}));
+  check("output:150unique", new Set(next.selected_original_order).size===150);
+  check("output:old149literal", U.eq(next.module_members.slice(0,149),old.module_members) &&
+    U.eq(next.selected_original_order.slice(0,149),old.selected_original_order));
+  check("output:oldarchivesliteral", U.eq(next.archives.slice(0,6),old.archives));
+  check("output:oldruntimebindingsliteral", U.eq(next.original_runtime_bindings,old.original_runtime_bindings));
+  check("output:historical_authoritiesliteral",
+    U.eq(next.root_intake,old.root_intake) &&
+    U.eq(next.independent_intake,old.independent_intake) &&
+    U.eq(next.original_provider_authorities,old.original_provider_authorities) &&
+    U.eq(next.recovered_original3_authorities,old.recovered_original3_authorities));
+  const changedKeys = Object.keys(old).filter(k => !U.eq(old[k],next[k]));
+  const addedKeys = Object.keys(next).filter(k => !(k in old));
+  const before = Object.fromEntries(changedKeys.map(k => [k,old[k]]));
+  const inverse = JSON.parse(JSON.stringify(next));
+  for (const k of addedKeys) delete inverse[k];
+  for (const k of changedKeys) inverse[k] = before[k];
+  check("whole-parent:inverse", U.eq(inverse,old) &&
+    U.git(U.canonical(inverse))===byName.prior149.pin.blob &&
+    U.sha256(U.canonical(inverse))===byName.prior149.pin.sha256);
+  const projectionRaw=U.canonical(next);
+  const projectionPin={
+    path:"research/checkpoints/serotine94-ten-seventeen-six-20261224/intake/c340-original150-append-only-restoration-projection.json",
+    blob:U.git(projectionRaw),bytes:U.bytes(projectionRaw),sha256:U.sha256(projectionRaw)
+  };
+  const conservation={
+    schema:"R94_C340_ORIGINAL150_COMPLETE149_INVERSE_V1",
+    prior149:byName.prior149.pin,projection150:projectionPin,
+    changed_keys:changedKeys,added_keys:addedKeys,whole_prior_values:before,
+    inverse_instruction:"Clone projection150; remove all added_keys; restore each whole_prior_values entry. Canonical JSON+LF must reproduce the complete prior149 bytes.",
+    complete_parent_restored_exactly:true,
+    old149_members_order_literal:true,old_six_archives_literal:true,
+    accepted_proof_processes:0,original_endpoint_calls:0,opaque_acquisitions:0
+  };
+  const result={
+    schema:"R94_C340_ORIGINAL150_AUTHOR_VALIDATION_V1",
+    author:"root",status:"PASS_APPEND_ONLY_PROVIDER_NO_NATIVE_EXECUTION",
+    all_checks_pass:checks.every(c=>c.pass),check_count:checks.length,checks,
+    input_pins:Object.fromEntries(inputs.map(b=>[b.name,b.pin])),
+    projection150:projectionPin,transport_counts:next.transport_counts,
+    provider_independent_review:"PENDING_SEPARATE_RECEIPT",
+    original1_independent_intake:byName.peerNew1.pin,
+    accepted_proof_processes:0,original_endpoint_calls:0,opaque_acquisitions:0,
+    p196:"UNRESOLVED"
+  };
+  return {projection:projectionRaw,conservation:U.canonical(conservation),result:U.canonical(result)};
+})

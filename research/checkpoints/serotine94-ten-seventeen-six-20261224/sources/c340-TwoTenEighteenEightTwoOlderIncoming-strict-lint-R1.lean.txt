@@ -1,0 +1,689 @@
+import P196.Direct196Nongrowth.FiveOneSeventeenEighteenIncoming
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Retain SAME e->d data and the already supplied f->e and g->f edges.
+The fNG alternative forces gG [10,4+9*low2g,14,9].
+The fG alternative forces gNG [5,14,4+5*low3g,9-low3g].
+The nongrowing coefficient9 ambiguity retains both low3g bits.
+Existing growing_source_balance and nongrowing_inverse_unique are reused.
+No new existential word, canonical choice, physical edge, or clock premise.
+-/
+
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.TwoNineNineGrowingIncoming
+  Direct196Nongrowth.TwoNineNineNongrowingIncoming
+  Direct196Nongrowth.OneFourNineIncoming
+  Direct196Nongrowth.TenThreeTwelveSixFifteenIncoming
+  Direct196Nongrowth.CanonicalTwoNineNineNongrowingForwardFourth
+  Direct196Nongrowth.CanonicalTailZeroZeroForwardFourth
+  Direct196Nongrowth.CanonicalTwoNineNineVZeroFourthStructure
+  Direct196Nongrowth.FiveOneSeventeenEighteenIncoming
+
+namespace Direct196Nongrowth.TwoTenEighteenEightTwoOlderIncoming
+
+def TwoTenEighteenEightNongrowingSourceData
+    (f g : Nat → Nat) (LE LF LG : Nat) : Prop :=
+  carry f LF = 0 ∧ LE = LF ∧ Prefix f LF 1 5 9 ∧ f 3 = 4 ∧
+  carry f 1 = 0 ∧ carry f 2 = 0 ∧ carry f 3 = 0 ∧ carry f 4 = 0 ∧
+  carry f (LF - 1) = 0 ∧ carry f (LF - 2) = 0 ∧
+  carry f (LF - 3) = 0 ∧ carry f (LF - 4) = 0 ∧
+  carry g LG = 1 ∧ LF = LG + 1 ∧ 9 ≤ LG ∧ 10 ≤ LE ∧
+  Prefix g LG 10 (4 + 9 * carry g 2) 14 ∧ g 3 = 9 ∧
+  carry g 1 = 1 ∧ carry g 2 ≤ 1 ∧ carry g 3 = 1 ∧ carry g 4 = 1 ∧
+  carry g (LG - 1) = carry g 2 ∧ carry g (LG - 2) = 1 ∧
+  carry g (LG - 3) = 0 ∧ carry g (LG - 4) = 0
+
+def TwoTenEighteenEightGrowingSourceData
+    (f g : Nat → Nat) (LE LF LG : Nat) : Prop :=
+  carry f LF = 1 ∧ LE = LF + 1 ∧ 8 ≤ LF ∧
+  Prefix f LF 11 8 9 ∧ f 3 = 18 ∧
+  carry f 1 = 1 ∧ carry f 2 = 0 ∧ carry f 3 = 0 ∧ carry f 4 = 1 ∧
+  carry f (LF - 1) = 0 ∧ carry f (LF - 2) = 1 ∧
+  carry f (LF - 3) = 1 ∧ carry f (LF - 4) ≤ 1 ∧
+  carry g LG = 0 ∧ LF = LG ∧
+  Prefix g LG 5 14 (4 + 5 * carry g 3) ∧ g 3 = 9 - carry g 3 ∧
+  carry g 1 = 0 ∧ carry g 2 = 1 ∧ carry g 3 ≤ 1 ∧ carry g 4 = 0 ∧
+  carry g (LG - 1) = 1 ∧ carry g (LG - 2) = 0 ∧
+  carry g (LG - 3) = 0 ∧ carry g (LG - 4) = carry g 3 ∧
+  (carry g 3 = 1 → 9 ≤ LG ∧ 10 ≤ LE)
+
+def TwoTenEighteenEightTwoOlderData
+    (d e f g : Nat → Nat) (LD LE LF LG : Nat) : Prop :=
+  FiveOneSeventeenEighteenIncomingData e d LE LD ∧
+  Admissible LF f ∧ Admissible LG g ∧
+  PhysicalStep f e LF LE ∧ PhysicalStep g f LG LF ∧
+  (TwoTenEighteenEightNongrowingSourceData f g LE LF LG ∨
+   TwoTenEighteenEightGrowingSourceData f g LE LF LG)
+
+
+private theorem nongrowing_column_from_existing_inverse
+    (p : Nat → Nat) (L i v x y : Nat)
+    (ha : Admissible L p) (hi : i < L) (nongrowing : carry p L = 0)
+    (low : carry p i = x) (high : carry p (L - i) = y)
+    (positiveV : 1 ≤ v) (boundV : v ≤ 17) (notNine : v ≠ 9)
+    (emission : nextColumns p L i = v) :
+    p i = 10 * y + (v - x) / 2 ∧
+    carry p (L - 1 - i) = (v - x) % 2 ∧
+    carry p (i + 1) = y := by
+  have bitX := carry_bounded p L ha.2.2.1 i (by omega)
+  have bitZ := carry_bounded p L ha.2.2.1 (L - 1 - i) (by omega)
+  have boundP := ha.2.2.1 i hi
+  have transition := folded_carry_transition p L i hi ha.2.2.2.1
+  have scalarHigh : SevenColumn.carry (p i) (carry p (L - 1 - i)) = y := by
+    simpa only [SevenColumn.carry] using transition.2.symm.trans high
+  have scalarEmission :
+      v = SevenColumn.lowDigit (p i) x +
+        SevenColumn.lowDigit (p i) (carry p (L - 1 - i)) := by
+    change v = (p i + x) % 10 + (p i + carry p (L - 1 - i)) % 10
+    calc
+      v = nextColumns p L i := emission.symm
+      _ = (p i + x) % 10 + (p i + carry p (L - 1 - i)) % 10 := by
+        simpa only [low] using
+          (folded_emission_no_overflow p L i hi ha.2.2.2.1 nongrowing)
+  have scalar :=
+    Actual196BSecondNongrowingRootOneNongrowingUniqueness.nongrowing_inverse_unique
+      v (p i) x y (carry p (L - 1 - i))
+      positiveV boundV notNine (by omega) (by omega) (by omega)
+      scalarHigh scalarEmission
+  have lowNext : carry p (i + 1) = y := by
+    calc
+      carry p (i + 1) = (p i + carry p i) / 10 := transition.1
+      _ = (p i + x) / 10 := by rw [low]
+      _ = y := by simpa only [SevenColumn.carry] using scalar.2.2
+  exact ⟨scalar.1, scalar.2.1, lowNext⟩
+private theorem growing_outer_le_ten (q : Nat → Nat) (N : Nat)
+    (ha : Admissible N q) (hc : carry q N = 1) :
+    nextColumns q N 0 ≤ 10 := by
+  have hBound := ha.2.2.1 0 ha.1
+  have hLow : carry q 1 = q 0 / 10 := rfl
+  have hEq := next_column_overflow_outer q N ha.1 hc
+  omega
+private theorem growing_column_from_existing_balance
+    (p : Nat → Nat) (L i A B k : Nat)
+    (ha : Admissible L p) (positiveI : 0 < i) (hi : i < L)
+    (growing : carry p L = 1)
+    (previous : p (i - 1) = A + 9 * k)
+    (low : carry p i = k) (highPrevious : carry p (L - (i - 1)) = k)
+    (positiveB : 1 ≤ B) (boundB : B ≤ 8)
+    (emission : nextColumns p L i = A + B) :
+    p i = B + 9 * carry p (L - i) ∧
+    carry p (i + 1) = carry p (L - i) := by
+  have bitK := carry_bounded p L ha.2.2.1 i (by omega)
+  have bitZ := carry_bounded p L ha.2.2.1 (L - i) (by omega)
+  have bitR := carry_bounded p L ha.2.2.1 (L - 1 - i) (by omega)
+  have boundP := ha.2.2.1 i hi
+  have previousIndex : L - 1 - (i - 1) = L - i := by omega
+  have previousPlus : (i - 1) + 1 = i := by omega
+  have previousTransition :=
+    (folded_carry_transition p L (i - 1) (by omega) ha.2.2.2.1).2
+  have scalarPrevious :
+      SevenColumn.carry (A + 9 * k) (carry p (L - i)) = k := by
+    simpa only [SevenColumn.carry, previous, previousIndex] using
+      previousTransition.symm.trans highPrevious
+  have delay :
+      extended p L (L - i) = (A + 9 * k + carry p (L - i)) % 10 := by
+    simpa only [previousPlus, previous, previousIndex] using
+      (folded_delay_update p L (i - 1) (by omega) ha.2.2.2.1)
+  have scalarEmission :
+      A + B = SevenColumn.lowDigit (p i) k +
+        SevenColumn.lowDigit (A + 9 * k) (carry p (L - i)) := by
+    have equation := emission.symm.trans (folded_emission_overflow p L i hi growing)
+    simpa only [SevenColumn.lowDigit, low, delay] using equation
+  have transition := folded_carry_transition p L i hi ha.2.2.2.1
+  have scalarReverse :
+      SevenColumn.carry (p i) (carry p (L - 1 - i)) = carry p (L - i) := by
+    simpa only [SevenColumn.carry] using transition.2.symm
+  have scalar :=
+    Actual196BSecondNongrowingRootOneGrowingRestriction.growing_source_balance
+      A B k (p i) (carry p (L - i)) (carry p (L - 1 - i))
+      positiveB boundB (by omega) (by omega) (by omega) (by omega)
+      scalarPrevious scalarEmission scalarReverse
+  have nextLow : carry p (i + 1) = carry p (L - i) := by
+    calc
+      carry p (i + 1) = (p i + carry p i) / 10 := transition.1
+      _ = (p i + k) / 10 := by rw [low]
+      _ = carry p (L - i) := by simpa only [SevenColumn.carry] using scalar.2
+  exact ⟨scalar.1, nextLow⟩
+
+private theorem eighteen_zero_high
+    (X K Q : Nat) (boundX : X ≤ 18) (bitK : K ≤ 1) (bitQ : Q ≤ 1)
+    (back : 0 = (X + Q) / 10)
+    (emission : 18 = (X + K) % 10 + (X + Q) % 10) :
+    X + K = 9 ∧ Q = K ∧ (X + K) / 10 = 0 := by
+  have casesK : K = 0 ∨ K = 1 := by omega
+  have casesQ : Q = 0 ∨ Q = 1 := by omega
+  rcases casesK with zeroK | oneK <;>
+    rcases casesQ with zeroQ | oneQ <;>
+    exact ⟨by omega, by omega, by omega⟩
+
+private theorem four_after_five
+    (X B C D : Nat) (boundX : X ≤ 18)
+    (bitB : B ≤ 1) (bitC : C ≤ 1) (bitD : D ≤ 1)
+    (back : C = (X + D) / 10)
+    (emission : 4 = (X + B) % 10 + (5 + 9 * B + C) % 10) :
+    B = 1 ∧ C = 0 ∧ X = 9 ∧ D = 0 ∧ (X + B) / 10 = 1 := by
+  have casesB : B = 0 ∨ B = 1 := by omega
+  have casesC : C = 0 ∨ C = 1 := by omega
+  have casesD : D = 0 ∨ D = 1 := by omega
+  rcases casesB with zeroB | oneB <;>
+    rcases casesC with zeroC | oneC <;>
+    rcases casesD with zeroD | oneD <;>
+    exact ⟨by omega, by omega, by omega, by omega, by omega⟩
+
+private theorem eighteen_after_eight
+    (X A B C : Nat) (boundX : X ≤ 18)
+    (bitA : A ≤ 1) (bitB : B ≤ 1) (bitC : C ≤ 1)
+    (back : B = (X + C) / 10)
+    (emission : 18 = (X + A) % 10 + (8 + 9 * A + B) % 10) :
+    A = 0 ∧ B = 1 ∧ X = 9 ∧ C = 1 ∧ (X + A) / 10 = 0 := by
+  have casesA : A = 0 ∨ A = 1 := by omega
+  have casesB : B = 0 ∨ B = 1 := by omega
+  have casesC : C = 0 ∨ C = 1 := by omega
+  rcases casesA with zeroA | oneA <;>
+    rcases casesB with zeroB | oneB <;>
+    rcases casesC with zeroC | oneC <;>
+    exact ⟨by omega, by omega, by omega, by omega, by omega⟩
+
+private theorem eight_remainder_high_one
+    (X Q : Nat) (boundX : X ≤ 18) (bitQ : Q ≤ 1)
+    (back : 1 = (X + Q) / 10) (remainder : 8 = X % 10) :
+    X = 18 ∧ X / 10 = 1 := by
+  exact ⟨by omega, by omega⟩
+
+private theorem nine_after_one_zero_high
+    (X Q : Nat) (_boundX : X ≤ 18) (bitQ : Q ≤ 1)
+    (back : 0 = (X + Q) / 10)
+    (emission : 9 = (X + 1) % 10 + (X + Q) % 10) :
+    Q = 0 ∧
+    ((X = 4 ∧ (X + 1) / 10 = 0) ∨
+     (X = 9 ∧ (X + 1) / 10 = 1)) := by
+  have casesQ : Q = 0 ∨ Q = 1 := by omega
+  have zeroQ : Q = 0 := by rcases casesQ with zero | one <;> omega
+  have casesX : X = 4 ∨ X = 9 := by omega
+  refine ⟨zeroQ, ?_⟩
+  rcases casesX with four | nine
+  · exact Or.inl ⟨four, by omega⟩
+  · exact Or.inr ⟨nine, by omega⟩
+
+private theorem nongrowing_source_profile
+    (e f g : Nat → Nat) (LE LF LG : Nat)
+    (haF : Admissible LF f) (haG : Admissible LG g)
+    (edgeF : PhysicalStep f e LF LE) (edgeG : PhysicalStep g f LG LF)
+    (fitE : 7 ≤ LE) (prefixE : Prefix e LE 2 10 18)
+    (fourthE : e 3 = 8) (nongrowingF : carry f LF = 0) :
+    TwoTenEighteenEightNongrowingSourceData f g LE LF LG := by
+  have sameEF : LE = LF := by simpa [nextWidth, nongrowingF] using edgeF.1
+  have fitF : 7 ≤ LF := by omega
+  have output0 : nextColumns f LF 0 = 2 :=
+    (edgeF.2 0 (by omega)).symm.trans prefixE.2.1
+  have output1 : nextColumns f LF 1 = 10 :=
+    (edgeF.2 1 (by omega)).symm.trans prefixE.2.2.1
+  have output2 : nextColumns f LF 2 = 18 :=
+    (edgeF.2 2 (by omega)).symm.trans prefixE.2.2.2
+  have output3 : nextColumns f LF 3 = 8 :=
+    (edgeF.2 3 (by omega)).symm.trans fourthE
+  have first := nongrowing_column_from_existing_inverse f LF 0 2 0 0
+    haF (by omega) nongrowingF (by rfl)
+    (by simpa only [Nat.sub_zero] using nongrowingF)
+    (by decide) (by decide) (by decide) output0
+  have headF : f 0 = 1 := by
+    simpa only [Nat.mul_zero, Nat.sub_zero, Nat.zero_add, Nat.reduceDiv] using first.1
+  have highFirstF : carry f (LF - 1) = 0 := by
+    simpa only [Nat.sub_zero, Nat.reduceMod] using first.2.1
+  have lowFirstF : carry f 1 = 0 := by simpa only [Nat.zero_add] using first.2.2
+  have second := nongrowing_column_from_existing_inverse f LF 1 10 0 0
+    haF (by omega) nongrowingF lowFirstF highFirstF
+    (by decide) (by decide) (by decide) output1
+  have secondF : f 1 = 5 := by
+    simpa only [Nat.mul_zero, Nat.sub_zero, Nat.zero_add, Nat.reduceDiv] using second.1
+  have index2F : LF - 1 - 1 = LF - 2 := by omega
+  have highSecondF : carry f (LF - 2) = 0 := by
+    simpa only [index2F, Nat.sub_zero, Nat.reduceMod] using second.2.1
+  have lowSecondF : carry f 2 = 0 := by simpa only [Nat.reduceAdd] using second.2.2
+  have index3F : LF - 1 - 2 = LF - 3 := by omega
+  have bitHighThirdF := carry_bounded f LF haF.2.2.1 (LF - 3) (by omega)
+  have back2 : 0 = (f 2 + carry f (LF - 3)) / 10 := by
+    simpa only [highSecondF, index3F] using
+      (folded_carry_transition f LF 2 (by omega) haF.2.2.2.1).2
+  have emission2 : 18 = (f 2 + 0) % 10 + (f 2 + carry f (LF - 3)) % 10 := by
+    simpa only [lowSecondF, index3F] using
+      output2.symm.trans (folded_emission_no_overflow f LF 2
+        (by omega) haF.2.2.2.1 nongrowingF)
+  have third := eighteen_zero_high (f 2) 0 (carry f (LF - 3))
+    (haF.2.2.1 2 (by omega)) (by decide) bitHighThirdF back2 emission2
+  have thirdF : f 2 = 9 := by simpa only [Nat.add_zero] using third.1
+  have highThirdF := third.2.1
+  have lowThirdF : carry f 3 = 0 := by
+    calc
+      carry f 3 = (f 2 + 0) / 10 := by
+        simpa only [Nat.reduceAdd, lowSecondF] using
+          (folded_carry_transition f LF 2 (by omega) haF.2.2.2.1).1
+      _ = 0 := third.2.2
+  have fourth := nongrowing_column_from_existing_inverse f LF 3 8 0 0
+    haF (by omega) nongrowingF lowThirdF highThirdF
+    (by decide) (by decide) (by decide) output3
+  have fourthF : f 3 = 4 := by
+    simpa only [Nat.mul_zero, Nat.sub_zero, Nat.zero_add, Nat.reduceDiv] using fourth.1
+  have index4F : LF - 1 - 3 = LF - 4 := by omega
+  have highFourthF : carry f (LF - 4) = 0 := by
+    simpa only [index4F, Nat.sub_zero, Nat.reduceMod] using fourth.2.1
+  have lowFourthF : carry f 4 = 0 := by simpa only [Nat.reduceAdd] using fourth.2.2
+  have prefixF : Prefix f LF 1 5 9 := ⟨by omega, headF, secondF, thirdF⟩
+
+  have outputG0 : nextColumns g LG 0 = 1 :=
+    (edgeG.2 0 (by omega)).symm.trans headF
+  have growingG : carry g LG = 1 := by
+    have bit := carry_bounded g LG haG.2.2.1 LG (Nat.le_refl LG)
+    by_cases zero : carry g LG = 0
+    · have lower := no_overflow_outer_ge_two g LG haG zero
+      have impossible : False := by omega
+      exact impossible.elim
+    · omega
+  have widthFG : LF = LG + 1 := by simpa [nextWidth, growingG] using edgeG.1
+  have fitG : 6 ≤ LG := by omega
+  have headG : g 0 = 10 := by
+    have positive := haG.2.1
+    have bound := haG.2.2.1 0 haG.1
+    have low : carry g 1 = g 0 / 10 := rfl
+    have outer := next_column_overflow_outer g LG haG.1 growingG
+    rw [outputG0] at outer
+    omega
+  have lowFirstG : carry g 1 = 1 := by
+    change g 0 / 10 = 1
+    rw [headG]
+  have outputG1 : nextColumns g LG 1 = 5 :=
+    (edgeG.2 1 (by omega)).symm.trans secondF
+  have secondGData := growing_column_from_existing_balance g LG 1 1 4 1
+    haG (by decide) (by omega) growingG
+    (by simpa only [Nat.reduceSub, Nat.reduceMul, Nat.reduceAdd] using headG)
+    lowFirstG (by simpa only [Nat.reduceSub, Nat.sub_zero] using growingG)
+    (by decide) (by decide) outputG1
+  have lowSecondG : carry g 2 = carry g (LG - 1) := by
+    simpa only [Nat.reduceAdd] using secondGData.2
+  have secondG : g 1 = 4 + 9 * carry g 2 := by
+    simpa only [← lowSecondG] using secondGData.1
+  have outputG2 : nextColumns g LG 2 = 9 :=
+    (edgeG.2 2 (by omega)).symm.trans thirdF
+  have thirdGData := growing_column_from_existing_balance g LG 2 4 5 (carry g 2)
+    haG (by decide) (by omega) growingG
+    (by simpa only [Nat.reduceSub] using secondG)
+    (by rfl) (by simpa only [Nat.reduceSub] using lowSecondG.symm)
+    (by decide) (by decide) outputG2
+  have lowThirdFromBalance : carry g 3 = carry g (LG - 2) := by
+    simpa only [Nat.reduceAdd] using thirdGData.2
+  have index3G : LG - 1 - 2 = LG - 3 := by omega
+  have index4G : LG - 1 - 3 = LG - 4 := by omega
+  have bitHighSecondG := carry_bounded g LG haG.2.2.1 (LG - 2) (by omega)
+  have bitHighThirdG := carry_bounded g LG haG.2.2.1 (LG - 3) (by omega)
+  have bitHighFourthG := carry_bounded g LG haG.2.2.1 (LG - 4) (by omega)
+  have back3G : carry g (LG - 3) = (g 3 + carry g (LG - 4)) / 10 := by
+    simpa only [index4G] using
+      (folded_carry_transition g LG 3 (by omega) haG.2.2.2.1).2
+  have delayG : extended g LG (LG - 3) =
+      (5 + 9 * carry g (LG - 2) + carry g (LG - 3)) % 10 := by
+    simpa only [Nat.reduceAdd, index3G, thirdGData.1] using
+      (folded_delay_update g LG 2 (by omega) haG.2.2.2.1)
+  have outputG3 : nextColumns g LG 3 = 4 :=
+    (edgeG.2 3 (by omega)).symm.trans fourthF
+  have emission3G : 4 =
+      (g 3 + carry g (LG - 2)) % 10 +
+        (5 + 9 * carry g (LG - 2) + carry g (LG - 3)) % 10 := by
+    simpa only [lowThirdFromBalance, delayG] using
+      outputG3.symm.trans (folded_emission_overflow g LG 3 (by omega) growingG)
+  have finalG := four_after_five (g 3) (carry g (LG - 2))
+    (carry g (LG - 3)) (carry g (LG - 4))
+    (haG.2.2.1 3 (by omega)) bitHighSecondG bitHighThirdG bitHighFourthG
+    back3G emission3G
+  have highSecondG := finalG.1
+  have highThirdG := finalG.2.1
+  have fourthG := finalG.2.2.1
+  have highFourthG := finalG.2.2.2.1
+  have thirdG : g 2 = 14 := by
+    simpa only [highSecondG, Nat.reduceMul, Nat.reduceAdd] using thirdGData.1
+  have lowThirdG : carry g 3 = 1 := lowThirdFromBalance.trans highSecondG
+  have lowFourthG : carry g 4 = 1 := by
+    calc
+      carry g 4 = (g 3 + carry g (LG - 2)) / 10 := by
+        simpa only [Nat.reduceAdd, lowThirdFromBalance] using
+          (folded_carry_transition g LG 3 (by omega) haG.2.2.2.1).1
+      _ = 1 := finalG.2.2.2.2
+
+  have notSix : LG ≠ 6 := by
+    intro six
+    have reflectedIndex : LG - 1 - 2 = 3 := by omega
+    have reflection := haG.2.2.2.1 2 (by omega)
+    rw [reflectedIndex, thirdG, fourthG] at reflection
+    omega
+  have notSeven : LG ≠ 7 := by
+    intro seven
+    have parity := haG.2.2.2.2 3 (by omega) (by omega)
+    rw [fourthG] at parity
+    omega
+  have notEight : LG ≠ 8 := by
+    intro eight
+    have reflectedIndex : LG - 4 = 4 := by omega
+    have zero : carry g 4 = 0 := by simpa only [reflectedIndex] using highFourthG
+    omega
+  have fitNineG : 9 ≤ LG := by omega
+  have fitTenE : 10 ≤ LE := by omega
+  have prefixG : Prefix g LG 10 (4 + 9 * carry g 2) 14 :=
+    ⟨by omega, headG, secondG, thirdG⟩
+  have bitSecondG := carry_bounded g LG haG.2.2.1 2 (by omega)
+  exact ⟨nongrowingF, sameEF, prefixF, fourthF,
+    lowFirstF, lowSecondF, lowThirdF, lowFourthF,
+    highFirstF, highSecondF, highThirdF, highFourthF,
+    growingG, widthFG, fitNineG, fitTenE, prefixG, fourthG,
+    lowFirstG, bitSecondG, lowThirdG, lowFourthG,
+    lowSecondG.symm, highSecondG, highThirdG, highFourthG⟩
+
+
+private theorem growing_source_profile
+    (e f g : Nat → Nat) (LE LF LG : Nat)
+    (haF : Admissible LF f) (haG : Admissible LG g)
+    (edgeF : PhysicalStep f e LF LE) (edgeG : PhysicalStep g f LG LF)
+    (fitE : 7 ≤ LE) (notEightE : LE ≠ 8)
+    (prefixE : Prefix e LE 2 10 18) (fourthE : e 3 = 8)
+    (growingF : carry f LF = 1) :
+    TwoTenEighteenEightGrowingSourceData f g LE LF LG := by
+  have widthEF : LE = LF + 1 := by simpa [nextWidth, growingF] using edgeF.1
+  have fitF : 6 ≤ LF := by omega
+  have output0 : nextColumns f LF 0 = 2 :=
+    (edgeF.2 0 (by omega)).symm.trans prefixE.2.1
+  have output1 : nextColumns f LF 1 = 10 :=
+    (edgeF.2 1 (by omega)).symm.trans prefixE.2.2.1
+  have output2 : nextColumns f LF 2 = 18 :=
+    (edgeF.2 2 (by omega)).symm.trans prefixE.2.2.2
+  have output3 : nextColumns f LF 3 = 8 :=
+    (edgeF.2 3 (by omega)).symm.trans fourthE
+  have bitHighFirstF := carry_bounded f LF haF.2.2.1 (LF - 1) (by omega)
+  have headF : f 0 = 11 := by
+    have bound := haF.2.2.1 0 haF.1
+    have low : carry f 1 = f 0 / 10 := rfl
+    have outer := next_column_overflow_outer f LF haF.1 growingF
+    have reverse := (folded_carry_transition f LF 0 (by omega) haF.2.2.2.1).2
+    have back : 1 = (f 0 + carry f (LF - 1)) / 10 := by
+      simpa only [Nat.sub_zero, growingF] using reverse
+    rw [output0] at outer
+    omega
+  have lowFirstF : carry f 1 = 1 := by
+    change f 0 / 10 = 1
+    rw [headF]
+  have secondData := growing_column_from_existing_balance f LF 1 2 8 1
+    haF (by decide) (by omega) growingF
+    (by simpa only [Nat.reduceSub, Nat.reduceMul, Nat.reduceAdd] using headF)
+    lowFirstF (by simpa only [Nat.reduceSub, Nat.sub_zero] using growingF)
+    (by decide) (by decide) output1
+  have lowSecondFromBalance : carry f 2 = carry f (LF - 1) := by
+    simpa only [Nat.reduceAdd] using secondData.2
+  have index2F : LF - 1 - 1 = LF - 2 := by omega
+  have index3F : LF - 1 - 2 = LF - 3 := by omega
+  have index4F : LF - 1 - 3 = LF - 4 := by omega
+  have bitHighSecondF := carry_bounded f LF haF.2.2.1 (LF - 2) (by omega)
+  have bitHighThirdF := carry_bounded f LF haF.2.2.1 (LF - 3) (by omega)
+  have bitHighFourthF := carry_bounded f LF haF.2.2.1 (LF - 4) (by omega)
+  have back2F : carry f (LF - 2) = (f 2 + carry f (LF - 3)) / 10 := by
+    simpa only [index3F] using
+      (folded_carry_transition f LF 2 (by omega) haF.2.2.2.1).2
+  have delay1F : extended f LF (LF - 2) =
+      (8 + 9 * carry f (LF - 1) + carry f (LF - 2)) % 10 := by
+    simpa only [Nat.reduceAdd, index2F, secondData.1] using
+      (folded_delay_update f LF 1 (by omega) haF.2.2.2.1)
+  have emission2F : 18 =
+      (f 2 + carry f (LF - 1)) % 10 +
+        (8 + 9 * carry f (LF - 1) + carry f (LF - 2)) % 10 := by
+    simpa only [lowSecondFromBalance, delay1F] using
+      output2.symm.trans (folded_emission_overflow f LF 2 (by omega) growingF)
+  have thirdData := eighteen_after_eight (f 2) (carry f (LF - 1))
+    (carry f (LF - 2)) (carry f (LF - 3))
+    (haF.2.2.1 2 (by omega)) bitHighFirstF bitHighSecondF bitHighThirdF
+    back2F emission2F
+  have highFirstF := thirdData.1
+  have highSecondF := thirdData.2.1
+  have thirdF := thirdData.2.2.1
+  have highThirdF := thirdData.2.2.2.1
+  have secondF : f 1 = 8 := by
+    simpa only [highFirstF, Nat.mul_zero, Nat.add_zero] using secondData.1
+  have lowSecondF : carry f 2 = 0 := lowSecondFromBalance.trans highFirstF
+  have lowThirdF : carry f 3 = 0 := by
+    calc
+      carry f 3 = (f 2 + carry f (LF - 1)) / 10 := by
+        simpa only [Nat.reduceAdd, lowSecondFromBalance] using
+          (folded_carry_transition f LF 2 (by omega) haF.2.2.2.1).1
+      _ = 0 := thirdData.2.2.2.2
+  have delay2F : extended f LF (LF - 3) = 0 := by
+    simpa only [Nat.reduceAdd, index3F, thirdF, highThirdF, Nat.reduceMod] using
+      (folded_delay_update f LF 2 (by omega) haF.2.2.2.1)
+  have remainderF : 8 = f 3 % 10 := by
+    simpa only [lowThirdF, delay2F, Nat.add_zero] using
+      output3.symm.trans (folded_emission_overflow f LF 3 (by omega) growingF)
+  have back3F : 1 = (f 3 + carry f (LF - 4)) / 10 := by
+    simpa only [index4F, highThirdF] using
+      (folded_carry_transition f LF 3 (by omega) haF.2.2.2.1).2
+  have fourthData := eight_remainder_high_one (f 3) (carry f (LF - 4))
+    (haF.2.2.1 3 (by omega)) bitHighFourthF back3F remainderF
+  have fourthF := fourthData.1
+  have lowFourthF : carry f 4 = 1 := by
+    calc
+      carry f 4 = f 3 / 10 := by
+        simpa only [Nat.reduceAdd, lowThirdF, Nat.add_zero] using
+          (folded_carry_transition f LF 3 (by omega) haF.2.2.2.1).1
+      _ = 1 := fourthData.2
+  have prefixF : Prefix f LF 11 8 9 := ⟨by omega, headF, secondF, thirdF⟩
+  have notSixF : LF ≠ 6 := by
+    intro six
+    have index : LF - 1 - 2 = 3 := by omega
+    have reflection := haF.2.2.2.1 2 (by omega)
+    rw [index, thirdF, fourthF] at reflection
+    omega
+  have fitEightF : 8 ≤ LF := by omega
+
+  have outputG0 : nextColumns g LG 0 = 11 :=
+    (edgeG.2 0 (by omega)).symm.trans headF
+  have nongrowingG : carry g LG = 0 := by
+    have bit := carry_bounded g LG haG.2.2.1 LG (Nat.le_refl LG)
+    by_cases zero : carry g LG = 0
+    · exact zero
+    · have one : carry g LG = 1 := by omega
+      have upper := growing_outer_le_ten g LG haG one
+      omega
+  have sameFG : LF = LG := by simpa [nextWidth, nongrowingG] using edgeG.1
+  have fitG : 8 ≤ LG := by omega
+  have first := nongrowing_column_from_existing_inverse g LG 0 11 0 0
+    haG (by omega) nongrowingG (by rfl)
+    (by simpa only [Nat.sub_zero] using nongrowingG)
+    (by decide) (by decide) (by decide) outputG0
+  have headG : g 0 = 5 := by
+    simpa only [Nat.mul_zero, Nat.sub_zero, Nat.zero_add, Nat.reduceDiv] using first.1
+  have highFirstG : carry g (LG - 1) = 1 := by
+    simpa only [Nat.sub_zero, Nat.reduceMod] using first.2.1
+  have lowFirstG : carry g 1 = 0 := by simpa only [Nat.zero_add] using first.2.2
+  have outputG1 : nextColumns g LG 1 = 8 :=
+    (edgeG.2 1 (by omega)).symm.trans secondF
+  have second := nongrowing_column_from_existing_inverse g LG 1 8 0 1
+    haG (by omega) nongrowingG lowFirstG highFirstG
+    (by decide) (by decide) (by decide) outputG1
+  have secondG : g 1 = 14 := by
+    simpa only [Nat.mul_one, Nat.sub_zero, Nat.reduceDiv, Nat.reduceAdd] using second.1
+  have index2G : LG - 1 - 1 = LG - 2 := by omega
+  have index3G : LG - 1 - 2 = LG - 3 := by omega
+  have index4G : LG - 1 - 3 = LG - 4 := by omega
+  have highSecondG : carry g (LG - 2) = 0 := by
+    simpa only [index2G, Nat.sub_zero, Nat.reduceMod] using second.2.1
+  have lowSecondG : carry g 2 = 1 := by simpa only [Nat.reduceAdd] using second.2.2
+  have outputG2 : nextColumns g LG 2 = 9 :=
+    (edgeG.2 2 (by omega)).symm.trans thirdF
+  have bitHighThirdG := carry_bounded g LG haG.2.2.1 (LG - 3) (by omega)
+  have back2G : 0 = (g 2 + carry g (LG - 3)) / 10 := by
+    simpa only [highSecondG, index3G] using
+      (folded_carry_transition g LG 2 (by omega) haG.2.2.2.1).2
+  have emission2G : 9 =
+      (g 2 + 1) % 10 + (g 2 + carry g (LG - 3)) % 10 := by
+    simpa only [lowSecondG, index3G] using
+      outputG2.symm.trans (folded_emission_no_overflow g LG 2
+        (by omega) haG.2.2.2.1 nongrowingG)
+  have thirdDataG := nine_after_one_zero_high (g 2) (carry g (LG - 3))
+    (haG.2.2.1 2 (by omega)) bitHighThirdG back2G emission2G
+  have highThirdG := thirdDataG.1
+  have lowThirdEquation : carry g 3 = (g 2 + 1) / 10 := by
+    simpa only [Nat.reduceAdd, lowSecondG] using
+      (folded_carry_transition g LG 2 (by omega) haG.2.2.2.1).1
+  have thirdG : g 2 = 4 + 5 * carry g 3 := by
+    rcases thirdDataG.2 with four | nine
+    · have lowZero : carry g 3 = 0 := lowThirdEquation.trans four.2
+      simpa only [lowZero, Nat.mul_zero, Nat.add_zero] using four.1
+    · have lowOne : carry g 3 = 1 := lowThirdEquation.trans nine.2
+      simpa only [lowOne, Nat.mul_one, Nat.reduceAdd] using nine.1
+  have bitThirdG := carry_bounded g LG haG.2.2.1 3 (by omega)
+  have bitHighFourthG := carry_bounded g LG haG.2.2.1 (LG - 4) (by omega)
+  have outputG3 : nextColumns g LG 3 = 18 :=
+    (edgeG.2 3 (by omega)).symm.trans fourthF
+  have back3G : 0 = (g 3 + carry g (LG - 4)) / 10 := by
+    simpa only [highThirdG, index4G] using
+      (folded_carry_transition g LG 3 (by omega) haG.2.2.2.1).2
+  have emission3G : 18 =
+      (g 3 + carry g 3) % 10 + (g 3 + carry g (LG - 4)) % 10 := by
+    simpa only [index4G] using
+      outputG3.symm.trans (folded_emission_no_overflow g LG 3
+        (by omega) haG.2.2.2.1 nongrowingG)
+  have fourthDataG := eighteen_zero_high (g 3) (carry g 3) (carry g (LG - 4))
+    (haG.2.2.1 3 (by omega)) bitThirdG bitHighFourthG back3G emission3G
+  have fourthSumG := fourthDataG.1
+  have fourthG : g 3 = 9 - carry g 3 := by omega
+  have highFourthG := fourthDataG.2.1
+  have lowFourthG : carry g 4 = 0 := by
+    calc
+      carry g 4 = (g 3 + carry g 3) / 10 := by
+        simpa only [Nat.reduceAdd] using
+          (folded_carry_transition g LG 3 (by omega) haG.2.2.2.1).1
+      _ = 0 := fourthDataG.2.2
+  have prefixG : Prefix g LG 5 14 (4 + 5 * carry g 3) :=
+    ⟨by omega, headG, secondG, thirdG⟩
+  have widthOne : carry g 3 = 1 → 9 ≤ LG ∧ 10 ≤ LE := by
+    intro one
+    have notEight : LG ≠ 8 := by
+      intro eight
+      have index : LG - 4 = 4 := by omega
+      have conflict : carry g 4 = 1 := by
+        simpa only [index, one] using highFourthG
+      omega
+    exact ⟨by omega, by omega⟩
+  exact ⟨growingF, widthEF, fitEightF, prefixF, fourthF,
+    lowFirstF, lowSecondF, lowThirdF, lowFourthF,
+    highFirstF, highSecondF, highThirdF, bitHighFourthF,
+    nongrowingG, sameFG, prefixG, fourthG,
+    lowFirstG, lowSecondG, bitThirdG, lowFourthG,
+    highFirstG, highSecondG, highThirdG, highFourthG, widthOne⟩
+
+theorem physical_two_ten_eighteen_eight_two_older
+    (d e f g : Nat → Nat) (LD LE LF LG : Nat)
+    (dataE : FiveOneSeventeenEighteenIncomingData e d LE LD)
+    (haF : Admissible LF f) (haG : Admissible LG g)
+    (edgeF : PhysicalStep f e LF LE) (edgeG : PhysicalStep g f LG LF) :
+    TwoTenEighteenEightTwoOlderData d e f g LD LE LF LG := by
+  have fitE : 7 ≤ LE := dataE.2.2.2.2.2.2.2.1
+  have notEightE : LE ≠ 8 := dataE.2.2.2.2.2.2.2.2.1
+  have prefixE : Prefix e LE 2 10 18 := dataE.2.2.2.2.2.2.2.2.2.1
+  have fourthE : e 3 = 8 := dataE.2.2.2.2.2.2.2.2.2.2.1
+  refine ⟨dataE, haF, haG, edgeF, edgeG, ?_⟩
+  by_cases zero : carry f LF = 0
+  · exact Or.inl (nongrowing_source_profile e f g LE LF LG
+      haF haG edgeF edgeG fitE prefixE fourthE zero)
+  · have bit := carry_bounded f LF haF.2.2.1 LF (Nat.le_refl LF)
+    have one : carry f LF = 1 := by omega
+    exact Or.inr (growing_source_profile e f g LE LF LG
+      haF haG edgeF edgeG fitE notEightE prefixE fourthE one)
+
+
+def CanonicalTwoNineNineVZeroTwoOlderData
+    (time : Nat) (a : Nat → Nat) (LA H J V : Nat) : Prop :=
+  CanonicalTwoNineNineVZeroIncomingData time a LA H J V ∧
+  ∃ (b c : Nat → Nat) (LB LC : Nat),
+  Canonical (orbit 196 (time - 40)) b LB ∧
+  Canonical (orbit 196 (time - 41)) c LC ∧
+  (time - 40) + 1 = time - 39 ∧
+  (time - 41) + 1 = time - 40 ∧
+  PhysicalStep (columnSum b LB) (columnSum a LA) LB LA ∧
+  PhysicalStep (columnSum c LC) (columnSum b LB) LC LB ∧
+  Admissible LB (columnSum b LB) ∧
+  Admissible LC (columnSum c LC) ∧
+  4 ≤ time - 40 ∧ 3 ≤ time - 41 ∧
+  (carry (columnSum b LB) LB = 1 →
+    TwoNineNineGrowingIncomingData
+      (columnSum b LB) (columnSum a LA) LB LA ∧
+    carry (columnSum b LB) 2 = 0 ∧
+    Prefix (columnSum b LB) LB 11 7 (2 + 9 * carry (columnSum b LB) 3)) ∧
+  (carry (columnSum b LB) LB = 0 →
+    TwoNineNineNongrowingOlderProfileData
+      (columnSum b LB) (columnSum a LA) (columnSum c LC) LB LA LC ∧
+    ∃ (d : Nat → Nat) (LD : Nat),
+    Canonical (orbit 196 (time - 42)) d LD ∧
+    2 ≤ time - 42 ∧
+    (time - 42) + 1 = time - 41 ∧
+    time - 42 < time - 41 ∧
+    PhysicalStep (columnSum d LD) (columnSum c LC) LD LC ∧
+    Admissible LD (columnSum d LD) ∧
+    OneFourNineTwoOlderProfileData
+      (columnSum c LC) (columnSum b LB) (columnSum d LD) LC LB LD ∧
+    ∃ (e f g : Nat → Nat) (LE LF LG : Nat),
+    Canonical (orbit 196 (time - 43)) e LE ∧
+    Canonical (orbit 196 (time - 44)) f LF ∧
+    Canonical (orbit 196 (time - 45)) g LG ∧
+    (time - 43) + 1 = time - 42 ∧
+    (time - 44) + 1 = time - 43 ∧
+    (time - 45) + 1 = time - 44 ∧
+    PhysicalStep (columnSum e LE) (columnSum d LD) LE LD ∧
+    PhysicalStep (columnSum f LF) (columnSum e LE) LF LE ∧
+    PhysicalStep (columnSum g LG) (columnSum f LF) LG LF ∧
+    Admissible LE (columnSum e LE) ∧
+    Admissible LF (columnSum f LF) ∧
+    Admissible LG (columnSum g LG) ∧
+    9 ≤ LC ∧ 10 ≤ LB ∧ 10 ≤ LA ∧ 53 ≤ time ∧
+    TwoNineNineNongrowingForwardFourthData
+      (columnSum a LA) (columnSum b LB) (columnSum c LC) LA LB LC ∧
+    ((columnSum b LB) 3 ≤ 14 → V = 1) ∧
+    (V = 0 → (columnSum b LB) 3 = 15 ∨ (columnSum b LB) 3 = 16) ∧
+    (V = 0 → carry (columnSum c LC) 3 = 1 → (columnSum b LB) 3 = 15) ∧
+    (V = 0 →
+      TwoNineNineLargeForwardFourthData
+        (columnSum a LA) (columnSum b LB) (columnSum c LC) (columnSum d LD)
+        LA LB LC LD) ∧
+    (V = 0 → carry (columnSum c LC) 3 = 1 →
+      FiveOneSeventeenEighteenIncomingData (columnSum e LE) (columnSum d LD) LE LD ∧
+      9 ≤ LE) ∧
+    (V = 0 → carry (columnSum c LC) 3 = 1 →
+      TwoTenEighteenEightTwoOlderData
+        (columnSum d LD) (columnSum e LE) (columnSum f LF) (columnSum g LG)
+        LD LE LF LG))
+
+theorem actual_two_nine_nine_vzero_two_older
+    (time : Nat) (a : Nat → Nat) (LA H J V : Nat)
+    (data : CanonicalTwoNineNineVZeroIncomingData time a LA H J V) :
+    CanonicalTwoNineNineVZeroTwoOlderData time a LA H J V := by
+  have wholeData := data
+  rcases data with
+    ⟨older, b, c, LB, LC, canB, canC, clockB, clockC, edgeB, edgeC,
+      haB, haC, ageB, ageC, growingBranch, nongrowingBranch⟩
+  refine ⟨wholeData, b, c, LB, LC, canB, canC, clockB, clockC,
+    edgeB, edgeC, haB, haC, ageB, ageC, growingBranch, ?_⟩
+  intro nongrowingB
+  rcases nongrowingBranch nongrowingB with
+    ⟨dataB, d, LD, canD, ageD, clockD, earlierD, edgeD, haD, dataD,
+      e, f, g, LE, LF, LG, canE, canF, canG, clockE, clockF, clockG,
+      edgeE, edgeF, edgeG, haE, haF, haG, nineC, tenB, tenA, clockFiftyThree,
+      forward, smallForces, zeroRows, zeroOne, large, incoming⟩
+  refine ⟨dataB, d, LD, canD, ageD, clockD, earlierD, edgeD, haD, dataD,
+    e, f, g, LE, LF, LG, canE, canF, canG, clockE, clockF, clockG,
+    edgeE, edgeF, edgeG, haE, haF, haG, nineC, tenB, tenA, clockFiftyThree,
+    forward, smallForces, zeroRows, zeroOne, large, incoming, ?_⟩
+  intro zeroV oneThirdC
+  have incomingE := (incoming zeroV oneThirdC).1
+  exact physical_two_ten_eighteen_eight_two_older
+    (columnSum d LD) (columnSum e LE) (columnSum f LF) (columnSum g LG)
+    LD LE LF LG incomingE haF haG edgeF edgeG
+
+end Direct196Nongrowth.TwoTenEighteenEightTwoOlderIncoming
