@@ -1,0 +1,45 @@
+"use strict";
+const {canonical}=require("./check_parser_source.cjs");
+function checkReport(R,I,S,H){
+ const rows=[],c=(id,pass)=>rows.push({id,pass:pass===true}),eq=(a,b)=>canonical(a)===canonical(b),J=JSON.parse;
+ const id=I.identity,K=J(I.bound.contract),ST=J(I.core["STATIC_INPUTS.json"]),IV=J(I.core["FULL_TYPE_INVENTORY.json"]);
+ c("report/schema",R.schema==="p196-independent-original-parser-source-review-v1");c("report/status",R.status==="SOURCE_REVIEW_PASS_ACTUAL_INPUT_PENDING");
+ c("report/reviewer",R.reviewer==="Serotine134"&&R.reviewer_agent==="/root/verification_access");
+ c("report/independence",R.independent===true&&R.source_author==="Native117"&&R.source_author_agent==="/root/native117_retry"&&R.reviewer_agent!==R.source_author_agent);
+ for(const k of ["reviewed_commit","source_commit","source_origin","source_origin_commit"])c("report/"+k,R[k]===id.core);
+ c("report/source-tree",R.source_tree===id.tree&&R.source_prefix===id.prefix);c("report/parent",R.source_parent===id.runtime_author_final&&eq(R.source_parents,[id.runtime_author_final]));
+ c("report/author-final",R.author_final===id.final&&R.author_tree===id.final_tree);
+ function p(v,t){return eq({bytes:v.bytes,sha256:v.sha256,git_blob:v.git_blob},H(t));}
+ c("report/source",R.source.commit===id.core&&R.source.path===id.prefix+"/native_transcript_parser.cjs"&&p(R.source,I.core["native_transcript_parser.cjs"]));
+ c("report/static",R.static_packet.commit===id.core&&p(R.static_packet,I.core["STATIC_INPUTS.json"]));
+ c("report/binding",R.binding.commit===id.binding&&p(R.binding,I.bound.source));
+ c("report/bound-contract",R.binding.contract.commit===id.binding&&p(R.binding.contract,I.bound.contract));
+ c("report/bound-api",R.binding.api.commit===id.binding&&p(R.binding.api,I.bound.api));
+ c("report/runtime",R.native_source===id.runtime_core&&R.native_binding===id.runtime_binding);
+ c("report/runtime-contract",p(R.native_control_contract,I.refs["binding/CONTROL_REVIEW_CONTRACT.json"]));
+ c("report/counts",eq(R.current_counts,ST.fixed_counts));
+ c("report/all-types",eq(R.full_type_inventory,IV)&&R.all_four_complete_type_maps===true&&R.explicit_imported_types===19);
+ c("report/authorities",eq(R.source_authorities,J(I.core["SOURCE_AUTHORITY.json"])));
+ c("report/objects",eq(R.expected_old_objects,ST.expectedOldObjects));
+ c("report/union-pin",eq(R.provider_union_pin,ST.provider_union_pin)&&p(R.current_provider_union,I.refs["runtime/PROVIDER_UNION139.json"]));
+ c("report/selected139",R.selected139_authority.task33_original_context_pairs===124&&R.selected139_authority.separate_next2_selected===false);
+ c("report/stage-checker",eq(R.strict_stage_pin,ST.native_stage_pin)&&R.official_checker_sha256===ST.expectedCheckerSha256);
+ c("report/workflow",eq(R.workflow,{path:ST.expected_workflow_path,name:ST.expected_workflow_name,job:ST.expected_job_name,steps:ST.expected_step_names}));
+ c("report/freeze",eq(R.freeze_fields,K.freeze_fields));c("report/limits",eq(R.parser_limits,K.limits));
+ c("report/export",R.current_parser_export===K.wrapper_export);
+ for(const k of ["input_schema","result_schema","wrapper_schema","static_schema"])c("report/"+k,R[k]===K[k]);
+ c("report/findings",R.findings.length===14&&R.findings_count===14&&R.findings.every(f=>typeof f.finding==="string"&&f.finding.length>30));
+ c("report/no-blockers",R.blockers.length===0&&R.candidate_corrections_requested===0);
+ c("report/checks",R.checks_passed===824&&R.checks_failed===0&&eq(R.checks,S.checks)&&eq(R.independent_check_groups,S.groups));
+ c("report/complete-inputs",R.whole_input_reference_count===43&&R.whole_input_reference_bytes===3507449&&R.complete_input_values===61&&R.complete_input_files===64&&R.ordinary_inputs_only===true);
+ c("report/author-attribution",R.author_checks_separately_attributed.total===569&&R.author_checks_separately_attributed.credited_as_independent===0&&R.author_checks_separately_attributed.author_checker_reexecuted===false);
+ c("report/baseline-not-replayed",R.baseline.historical_checks_credited_as_current===0&&R.baseline.reexecuted===false&&R.historical_review_reuse.current_runtime_checks_credited_as_parser_checks===0);
+ c("report/disclosure",R.participation_disclosure.includes("Native117 authored the current runtime")&&R.participation_disclosure.includes("earlier runtime"));
+ c("report/observer-record",R.documentary_notes.observer_corrections==="OBSERVER_CORRECTIONS.json");
+ c("report/qualification",R.qualification.includes("future Root input")&&R.qualification.includes("one-shot latch"));
+ c("report/native-pending",R.native_acceptance_claimed===false&&R.original196_status==="UNRESOLVED");
+ for(const k of ["actual_parser_invocations","synthetic_parser_invocations","parser_function_evaluations","author_checker_reexecutions","old_suite_reexecutions","original_requests","archive_requests","opaque_body_reads","native_processes","accepted_proof_replays","ref_mutations","workflow_mutations"])c("report/zero/"+k,R[k]===0);
+ c("report/reproduction",R.reproduction.parser_execution_allowed===false&&R.reproduction.source_checker==="check_parser_source.cjs"&&R.reproduction.returned_entrypoint==="run_returned_runner.cjs");
+ return{schema:"p196-r134-current-parser-report-contract-checks-v1",checks_passed:rows.filter(r=>r.pass).length,checks_failed:rows.filter(r=>!r.pass).length,checks:rows};
+}
+module.exports={checkReport};
