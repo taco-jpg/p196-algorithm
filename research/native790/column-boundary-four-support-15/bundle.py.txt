@@ -1,0 +1,30 @@
+from pathlib import Path
+import hashlib, gzip, tarfile, subprocess, json, io
+mods=Path('t14g6_four15_modules.txt').read_text().splitlines()
+sha=lambda b:hashlib.sha256(b).hexdigest()
+manifest={'lean':'4.19.0','command':'lean -j1 -DwarningAsError=true -o M.olean M.lean; lean4checker M','prior_commit':'3df9aa2c46d6f5dc699e2d2c3eb2e2ade6662925','scope':'Exact pair-triple constrained sparse four-stack transfer excludes seeds15 and33 at every depth, residual7 criterion. No global graph traversal, no actual cycle or all-N assertion.','modules':{},'archives':{}}
+endpoint=0
+receipt=[]
+for m in mods:
+ p=Path(m+'.olean'); raw=p.read_bytes(); g=subprocess.check_output(['gzip','-n','-c',str(p)])
+ Path(m+'.olean.gz').write_bytes(g)
+ assert gzip.decompress(g)==raw
+ c=Path(m+'.compile.txt').read_text(); r=Path(m+'.replay.txt').read_text()
+ assert 'sorryAx' not in c and 'error:' not in c
+ endpoint+=sum(1 for l in c.splitlines() if 'axioms' in l)
+ manifest['modules'][m]={'source_sha256':sha(Path(m+'.lean').read_bytes()),'raw_olean_sha256':sha(raw),'gzip_sha256':sha(g),'raw_bytes':len(raw),'gzip_bytes':len(g),'compile_exit':0,'same_object_checker_exit':0}
+ receipt.append(f'=== {m}: compile exit0 ===\n'+c+f'=== {m}: same-object replay exit0 ===\n'+r)
+Path('t14g6-four15-receipts.txt').write_text('\n'.join(receipt))
+manifest['printed_endpoint_count']=endpoint
+for i in range(0,len(mods),5):
+ name=f't14g6-four15-objects-{i//5:02}.tar'
+ with tarfile.open(name,'w',format=tarfile.USTAR_FORMAT) as tf:
+  for m in mods[i:i+5]:
+   b=Path(m+'.olean.gz').read_bytes(); ti=tarfile.TarInfo(m+'.olean.gz');ti.size=len(b);ti.mode=0o644;ti.mtime=0;tf.addfile(ti,io.BytesIO(b))
+ with tarfile.open(name) as tf:
+  for m in mods[i:i+5]:
+   b=tf.extractfile(m+'.olean.gz').read();assert b==Path(m+'.olean.gz').read_bytes()
+   manifest['modules'][m]['archive']=name
+ b=Path(name).read_bytes();manifest['archives'][name]={'bytes':len(b),'sha256':sha(b)}
+Path('t14g6-four15-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+print(len(mods),endpoint,manifest['archives'])

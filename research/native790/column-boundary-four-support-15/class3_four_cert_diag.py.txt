@@ -1,0 +1,47 @@
+exec(open('class3_pair_cycle_diag.py').read().split('for i in [3,11')[0])
+from functools import lru_cache
+from itertools import product
+i=15
+ss=[(a,b,sum(1<<v for v in c)) for a,b,c in [sig(g,paths[i][j],paths[i][j+1]) for j,g in enumerate(w)]]
+@lru_cache(None)
+def nxt(j,abc):
+ g=w[j];s=ss[j]
+ def rec(s,abc):
+  if not abc:return [()]
+  return [(v,)+tail for v in nextVals(g,s,abc[0]) for tail in rec(advance(g,s,abc[0],v),abc[1:])]
+ return rec(s,abc)
+P=set(product(range(19),repeat=2))
+# precompute backwards support from every end phase for up to 55 temporal edges
+@lru_cache(None)
+def pdom(j,n):
+ if not n:return P
+ E=pdom((j+1)%14,n-1)
+ return {a for a in P if any(v in E for v in nxt(j,a))}
+# avoid full triple domain at end: require m<=n-10, enough reasonably small pair support
+@lru_cache(None)
+def tdom(j,n,m):
+ D=pdom(j,n)
+ if not m:return {ab+(c,) for ab in D for c in range(19)}
+ E=tdom((j+1)%14,n-1,m-1)
+ return {ab+(c,) for ab in D for c in range(19) if any(v in E for v in nxt(j,ab+(c,)))}
+best=None
+for n in range(20,55):
+ for j in range(14):
+  for m in range(5,n-8):
+   T=tdom(j,n,m)
+   if len(T)>20:continue
+   Q={abc+(d,) for abc in T for d in range(19)}
+   sizes=[len(Q)]
+   for k in range(m):
+    E=tdom((j+k+1)%14,n-k-1,m-k-1)
+    Q={v for u in Q for v in nxt((j+k)%14,u) if v[:3] in E}
+    sizes.append(len(Q))
+    if not Q:
+     # computational cost proxy
+     work=sum(19*len(pdom((j+t)%14,n-t)) for t in range(m+1))+sum(sizes)+361*n
+     cand=(work,j,n,m,k+1,sizes)
+     if best is None or cand<best:
+      best=cand;print(best,flush=True)
+     break
+ if best and n>best[2]+4:break
+print('best',best)

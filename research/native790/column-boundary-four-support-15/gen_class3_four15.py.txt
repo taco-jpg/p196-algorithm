@@ -1,0 +1,99 @@
+exec(open('class3_four_cert_diag.py').read().split('best=None')[0])
+from pathlib import Path
+j,n,m=13,22,9
+D=[pdom((j+k)%14,n-k) for k in range(n+1)]
+Td=[tdom((j+k)%14,n-k,m-k) for k in range(m+1)]
+Q=[{abc+(d,) for abc in Td[0] for d in range(19)}]
+for k in range(3):Q.append({v for u in Q[-1] for v in nxt((j+k)%14,u) if v[:3] in Td[k+1]})
+assert not Q[-1]
+def mask(S):return sum(1<<(19*a+b) for a,b in S)
+def lit(s):return '⟨%d,%d,%s,%s⟩'%(s[0],s[1],str(bool(s[2]&1)).lower(),str(bool(s[2]&2)).lower())
+def sig_def(i,sg):
+ return f'def sigList{i} : List Sig := ['+', '.join(map(lit,sg))+f']\ndef sig{i} : Boundary 14 := fun j=>(sigList{i}[j.val]?).getD ⟨0,0,false,false⟩\ntheorem sig_exact{i} : s5 {i}=sig{i} := by\n  have h : ∀ j : Fin 14,s5 {i} j=sig{i} j := by decide +kernel\n  exact funext h\n#print axioms sig_exact{i}\n'
+s='''import ColumnBoundaryFourSupport
+namespace Fusion196.Class3Four15Data
+open Fusion196.Class3BackInitialData (s5)
+open Fusion196.ColumnBoundarySignature (Sig)
+open Fusion196.ColumnBoundaryRing (Boundary)
+open Fusion196.ColumnBoundaryThreeSupport (Triple)
+open Fusion196.ColumnBoundaryFourSupport (Quad)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+set_option exponentiation.threshold 512
+'''
+s+=sig_def(15,ss)
+ss33=[(a,b,sum(1<<v for v in c)) for a,b,c in [sig(g,paths[33][k],paths[33][k+1]) for k,g in enumerate(w)]]
+s+=sig_def(33,ss33)
+for k,d in enumerate(D):s+=f'def m{k} : Nat := {mask(d)}\n'
+for k,t in enumerate(Td):s+=f'def t{k} : List Triple := ['+', '.join(str(x) for x in sorted(t))+']\n'
+for k,q in enumerate(Q):s+=f'def q{k} : List Quad := ['+', '.join(str(x) for x in sorted(q))+']\n'
+s+='end Fusion196.Class3Four15Data\n';Path('Class3Four15Data.lean').write_text(s)
+mods=['ColumnBoundaryFourSupport','Class3Four15Data']
+header='''open Fusion196.Class3BackCriterion (g)
+open Fusion196.Class3Four15Data
+open Fusion196.ColumnBoundaryTwoSupport
+open Fusion196.ColumnBoundaryThreeSupport
+open Fusion196.ColumnBoundaryFourSupport
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+set_option exponentiation.threshold 512
+set_option maxHeartbeats 1000000
+'''
+for k in range(0,n,3):
+ mod=f'Class3Four15Pair{k}';mods.append(mod)
+ s=f'import Class3Four15Data\nnamespace Fusion196.{mod}\n'+header
+ for l in range(k,min(n,k+3)):
+  p=(j+l)%14
+  s+=f'theorem edge{l} : checkEdge (g ⟨{p},by decide⟩) (sig15 ⟨{p},by decide⟩) m{l} m{l+1}=true := by decide +kernel\n#print axioms edge{l}\n'
+ s+=f'end Fusion196.{mod}\n';Path(mod+'.lean').write_text(s)
+for k in range(0,m+1,2):
+ mod=f'Class3Four15Triple{k}';mods.append(mod)
+ s=f'import Class3Four15Data\nnamespace Fusion196.{mod}\n'+header
+ for l in range(k,min(m+1,k+2)):
+  p=(j+l)%14
+  expr=f'checkTriplePre (g ⟨{p},by decide⟩) (sig15 ⟨{p},by decide⟩) m{l} t{l} t{l+1}' if l<m else f'checkTripleRoot m{l} t{l}'
+  s+=f'theorem edge{l} : {expr}=true := by decide +kernel\n#print axioms edge{l}\n'
+ s+=f'end Fusion196.{mod}\n';Path(mod+'.lean').write_text(s)
+mod='Class3Four15Quad';mods.append(mod)
+s=f'import Class3Four15Data\nnamespace Fusion196.{mod}\n'+header
+s+='theorem initial : quads t0 = q0 := by decide +kernel\n#print axioms initial\n'
+for k in range(3):
+ p=(j+k)%14
+ s+=f'theorem edge{k} : quadEdge (g ⟨{p},by decide⟩) (sig15 ⟨{p},by decide⟩) t{k+1} q{k} q{k+1}=true := by decide +kernel\n#print axioms edge{k}\n'
+s+=f'end Fusion196.{mod}\n';Path(mod+'.lean').write_text(s)
+mod='Class3Four15Cert';s=''.join('import '+m+'\n' for m in mods[2:])+f'namespace Fusion196.{mod}\n'+header
+s+='''
+open Fusion196.Class3BackInitialData (s5)
+open Fusion196.ColumnBoundaryRing
+theorem no_four15 : ∀ a b c d : Col 14, ¬(Live (step g (s5 15) a) ∧
+    Live (step g (step g (s5 15) a) b) ∧
+    Live (step g (step g (step g (s5 15) a) b) c) ∧
+    Live (step g (step g (step g (step g (s5 15) a) b) c) d)) := by
+  rw [sig_exact15]
+  rintro a b c d ⟨ha,hb,hc,hd⟩
+'''
+for k in reversed(range(n+1)):
+ p=(j+k)%14
+ ds='['+', '.join(f'm{l}' for l in range(k,n+1))+']'
+ s+=f'  have h{k} : checkChain2 g sig15 ⟨{p},by decide⟩ {ds}=true := '
+ if k==n:s+='rfl\n'
+ else:s+=f'Bool.and_eq_true_iff.mpr ⟨Class3Four15Pair{k//3*3}.edge{k},h{k+1}⟩\n'
+for k in range(m+1):
+ p=(j+k)%14
+ ds='['+', '.join(f'm{l}' for l in range(k+1,n+1))+']'
+ s+=f'  have p{k} := mask_sound g sig15 a b ⟨{p},by decide⟩ m{k} {ds} ha hb h{k}\n'
+for k in reversed(range(m+1)):
+ p=(j+k)%14
+ if k==m:s+=f'  have ht{k} := triple_root_sound a b c ⟨{p},by decide⟩ m{k} t{k} p{k} Class3Four15Triple{k//2*2}.edge{k}\n'
+ else:
+  nxtarg=f'ht{k+1}' if p!=13 else f'(by simpa only [show next (⟨13,by decide⟩ : Fin 14)=⟨0,by decide⟩ from by decide] using ht{k+1})'
+  s+=f'  have ht{k} := triple_pre_sound g sig15 a b c ⟨{p},by decide⟩ m{k} t{k} t{k+1} ha hb hc p{k} {nxtarg} Class3Four15Triple{k//2*2}.edge{k}\n'
+s+='  have r0 := quads_sound a b c d ⟨13,by decide⟩ t0 ht0\n  rw [Class3Four15Quad.initial] at r0\n'
+for k in range(3):
+ p=(j+k)%14
+ arg=f'ht{k+1}' if p!=13 else f'(by simpa only [show next (⟨13,by decide⟩ : Fin 14)=⟨0,by decide⟩ from by decide] using ht{k+1})'
+ s+=f'  have r{k+1} := quad_edge_sound g sig15 a b c d ⟨{p},by decide⟩ t{k+1} q{k} q{k+1} ha hb hc hd r{k} {arg} Class3Four15Quad.edge{k}\n'
+s+='  exact List.not_mem_nil r3\n#print axioms no_four15\nend Fusion196.Class3Four15Cert\n';Path(mod+'.lean').write_text(s);mods.append(mod)
+Path('t14g6_four15_modules.txt').write_text('\n'.join(mods)+'\n')

@@ -1,0 +1,139 @@
+import Class3ThreeReduction
+namespace Fusion196.ColumnBoundaryFourSupport
+open Fusion196.ColumnBoundarySignature
+open Fusion196.ColumnBoundaryRing
+open Fusion196.ColumnBoundaryTwoSupport
+open Fusion196.ColumnBoundaryThreeSupport
+open Fusion196.ColumnBoundaryBackReach
+set_option autoImplicit false
+set_option Elab.async false
+
+def pairTriples (D : Nat) : List Triple :=
+  ((List.range 361).filter (fun k=>D.testBit k)).flatMap fun k=>
+    (List.range 19).map fun c=>((unpack k).1,(unpack k).2,c)
+
+theorem mem_pairTriples {T : Nat} (a b c : Col T) (i : Fin T) (D : Nat)
+    (hD : D.testBit (pack (a i).val (b i).val)=true) :
+    atCol a b c i∈pairTriples D := by
+  unfold atCol pairTriples
+  apply List.mem_flatMap.mpr
+  refine ⟨pack (a i).val (b i).val,?_,?_⟩
+  · apply List.mem_filter.mpr
+    refine ⟨List.mem_range.mpr ?_,hD⟩
+    unfold pack
+    have := (a i).isLt
+    have := (b i).isLt
+    omega
+  · rw [unpack_pack _ _ (b i).isLt]
+    exact List.mem_map.mpr ⟨_,List.mem_range.mpr (c i).isLt,rfl⟩
+
+def checkTripleRoot (D : Nat) (A : List Triple) : Bool :=
+  (pairTriples D).all fun abc=>decide (abc∈A)
+
+def checkTriplePre (g : Nat) (s : Sig) (D : Nat) (A B : List Triple) : Bool :=
+  (pairTriples D).all fun abc=>!(tripleNext g s abc).any (fun v=>decide (v∈B)) || decide (abc∈A)
+
+theorem triple_root_sound {T : Nat} (a b c : Col T) (i : Fin T) (D : Nat) (A : List Triple)
+    (hm : D.testBit (pack (a i).val (b i).val)=true)
+    (h : checkTripleRoot D A=true) : atCol a b c i∈A :=
+  decide_eq_true_eq.mp (List.all_eq_true.mp h _ (mem_pairTriples a b c i D hm))
+
+theorem triple_pre_sound {T : Nat} (g : Fin T→Nat) (s : Boundary T) (a b c : Col T)
+    (i : Fin T) (D : Nat) (A B : List Triple)
+    (ha : Live (step g s a)) (hb : Live (step g (step g s a) b))
+    (hc : Live (step g (step g (step g s a) b) c))
+    (hm : D.testBit (pack (a i).val (b i).val)=true)
+    (hB : atCol a b c (next i)∈B) (he : checkTriplePre (g i) (s i) D A B=true) :
+    atCol a b c i∈A := by
+  have hx : ((tripleNext (g i) (s i) (atCol a b c i)).any fun v=>decide (v∈B))=true :=
+    List.any_eq_true.mpr ⟨_,tripleNext_complete g s a b c i ha hb hc,decide_eq_true_eq.mpr hB⟩
+  have hh := List.all_eq_true.mp he _ (mem_pairTriples a b c i D hm)
+  rw [hx] at hh
+  exact decide_eq_true_eq.mp hh
+
+abbrev Quad := Nat × Nat × Nat × Nat
+def quadNext (g : Nat) (s : Sig) (q : Quad) : List Quad :=
+  let (a,b,c,d):=q
+  (fastNext g s a).flatMap fun v=>
+    (fastNext g (advance g s a v) b).flatMap fun w=>
+      (fastNext g (advance g (advance g s a v) b w) c).flatMap fun u=>
+        (fastNext g (advance g (advance g (advance g s a v) b w) c u) d).map fun t=>(v,w,u,t)
+def quadAt {T : Nat} (a b c d : Col T) (i : Fin T) : Quad :=
+  ((a i).val,(b i).val,(c i).val,(d i).val)
+def tripleOf (q : Quad) : Triple := (q.1,q.2.1,q.2.2.1)
+
+theorem quadNext_complete {T : Nat} (g : Fin T→Nat) (s : Boundary T)
+    (a b c d : Col T) (i : Fin T)
+    (ha : Live (step g s a))
+    (hb : Live (step g (step g s a) b))
+    (hc : Live (step g (step g (step g s a) b) c))
+    (hd : Live (step g (step g (step g (step g s a) b) c) d)) :
+    quadAt a b c d (next i)∈quadNext (g i) (s i) (quadAt a b c d i) := by
+  unfold quadNext quadAt
+  exact List.mem_flatMap.mpr ⟨_,fastNext_complete _ _ _ _ (by have := (a (next i)).isLt;omega) (ha i),
+    List.mem_flatMap.mpr ⟨_,fastNext_complete _ _ _ _ (by have := (b (next i)).isLt;omega) (hb i),
+    List.mem_flatMap.mpr ⟨_,fastNext_complete _ _ _ _ (by have := (c (next i)).isLt;omega) (hc i),
+    List.mem_map.mpr ⟨_,fastNext_complete _ _ _ _ (by have := (d (next i)).isLt;omega) (hd i),rfl⟩⟩⟩⟩
+
+def quads (A : List Triple) : List Quad :=
+  A.flatMap fun abc=>(List.range 19).map fun d=>(abc.1,abc.2.1,abc.2.2,d)
+theorem quads_sound {T : Nat} (a b c d : Col T) (i : Fin T) (A : List Triple)
+    (h : atCol a b c i∈A) : quadAt a b c d i∈quads A := by
+  exact List.mem_flatMap.mpr ⟨_,h,List.mem_map.mpr ⟨_,List.mem_range.mpr (d i).isLt,rfl⟩⟩
+
+def quadEdge (g : Nat) (s : Sig) (D : List Triple) (A B : List Quad) : Bool :=
+  A.all fun q=>(quadNext g s q).all fun v=> !(decide (tripleOf v∈D)) || decide (v∈B)
+
+theorem quad_edge_sound {T : Nat} (g : Fin T→Nat) (s : Boundary T)
+    (a b c d : Col T) (i : Fin T) (D : List Triple) (A B : List Quad)
+    (ha : Live (step g s a))
+    (hb : Live (step g (step g s a) b))
+    (hc : Live (step g (step g (step g s a) b) c))
+    (hd : Live (step g (step g (step g (step g s a) b) c) d))
+    (hA : quadAt a b c d i∈A) (hD : atCol a b c (next i)∈D)
+    (he : quadEdge (g i) (s i) D A B=true) :
+    quadAt a b c d (next i)∈B := by
+  have hh := List.all_eq_true.mp (List.all_eq_true.mp he _ hA) _
+    (quadNext_complete g s a b c d i ha hb hc hd)
+  change (!decide (atCol a b c (next i)∈D) || decide (quadAt a b c d (next i)∈B))=true at hh
+  simp [hD] at hh
+  exact hh
+
+theorem back_live_four {T : Nat} (g : Fin T→Nat) (s target : Boundary T)
+    (loop : Col T) (hself : step g target loop=target)
+    (ht : Live target) (h : Back g target s) : ∃ a b c d : Col T,
+    Live (step g s a) ∧ Live (step g (step g s a) b) ∧
+    Live (step g (step g (step g s a) b) c) ∧
+    Live (step g (step g (step g (step g s a) b) c) d) := by
+  obtain ⟨cs,he⟩ := back_to_run g target s h
+  have hp : run g s (cs++[loop,loop,loop,loop])=target := by
+    rw [run_append,he]
+    change step g (step g (step g (step g target loop) loop) loop) loop=target
+    simp only [hself]
+  have hlen : (cs++[loop,loop,loop,loop]).length≥4 := by simp
+  generalize hd : cs++[loop,loop,loop,loop]=ds at hp hlen
+  rcases ds with _|⟨a,ds⟩
+  · simp at hlen
+  rcases ds with _|⟨b,ds⟩
+  · simp at hlen
+  rcases ds with _|⟨c,ds⟩
+  · simp at hlen
+  rcases ds with _|⟨d,ds⟩
+  · simp at hlen
+  have h4 : Live (step g (step g (step g (step g s a) b) c) d) := by
+    apply run_live_back g _ ds
+    change Live (run g s (a::b::c::d::ds))
+    rw [hp]
+    exact ht
+  have h3 := step_live_back g _ d h4
+  have h2 := step_live_back g _ c h3
+  exact ⟨a,b,c,d,step_live_back g _ b h2,h2,h3,h4⟩
+
+#print axioms mem_pairTriples
+#print axioms triple_root_sound
+#print axioms triple_pre_sound
+#print axioms quadNext_complete
+#print axioms quads_sound
+#print axioms quad_edge_sound
+#print axioms back_live_four
+end Fusion196.ColumnBoundaryFourSupport
