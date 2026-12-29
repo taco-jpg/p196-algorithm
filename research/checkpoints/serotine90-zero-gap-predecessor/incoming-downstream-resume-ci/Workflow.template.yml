@@ -1,0 +1,80 @@
+# NOT_EXECUTED_NOT_DEPLOYED template. Root owns activation after independent review.
+# Future active path: .github/workflows/serotine90-incoming-continuation.yml
+name: P196 downstream continuation after alias repair
+on:
+  push:
+    branches:
+      - research/serotine90-zero-gap-predecessor-20261224
+    paths:
+      - .github/workflows/serotine90-incoming-continuation.yml
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: serotine90-incoming-continuation
+  cancel-in-progress: false
+jobs:
+  six_remaining_modules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      LEAN_NUM_THREADS: "1"
+      LC_ALL: C
+    steps:
+      - name: Checkout the exact research branch commit
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: research/checkpoints/serotine90-zero-gap-predecessor/incoming-downstream-resume-ci
+          persist-credentials: false
+      - name: Authenticate reviewed runner and frozen inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/incoming-downstream-resume-ci/IncomingDownstreamResumeNative.py)" = "712cff7b6f3e2d26f6c90bd436c1c2d5aa1d1184"
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/incoming-downstream-resume-ci/Manifest.json)" = "463ea06f671f4755b1191135c29591f33faa9282"
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/incoming-downstream-resume-ci/PriorAcceptance.json)" = "82e18c487f53680ca80cf463863341085fbd20e6"
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/incoming-downstream-resume-ci/PriorJob.log)" = "221fe562a74c263037d6897ae06d4a07fa599c01"
+      - name: Restore the exact accepted prefix and failure artifact
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: "18117968493"
+          run-id: "52457493658"
+          repository: taco-jpg/p196-algorithm
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/p196-accepted-downstream-prefix
+      - name: Install the observed elan bootstrap
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/p196-downstream-resume-elan-init.sh"
+          printf '%s  %s\n' '4e745b036b1b79a11c88efd607032cf10bf81ed51eada7a8428078975cb26727' "$RUNNER_TEMP/p196-downstream-resume-elan-init.sh" | sha256sum -c -
+          sh "$RUNNER_TEMP/p196-downstream-resume-elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Preserve two accepted prefix blobs and verify six remaining modules
+        shell: bash
+        env:
+          P196_BLOB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 research/checkpoints/serotine90-zero-gap-predecessor/incoming-downstream-resume-ci/IncomingDownstreamResumeNative.py \
+            --manifest research/checkpoints/serotine90-zero-gap-predecessor/incoming-downstream-resume-ci/Manifest.json \
+            --observations research/checkpoints/serotine90-zero-gap-predecessor/incoming-downstream-resume-ci/PriorAcceptance.json \
+            --prior-log research/checkpoints/serotine90-zero-gap-predecessor/incoming-downstream-resume-ci/PriorJob.log \
+            --donor "$RUNNER_TEMP/p196-accepted-downstream-prefix" \
+            --evidence "$RUNNER_TEMP/p196-incoming-downstream-resume-evidence" \
+            --execute
+      - name: Preserve completed stages and the original first failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-incoming-downstream-resume-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-incoming-downstream-resume-evidence
+          include-hidden-files: true
+          compression-level: 0
+          if-no-files-found: warn
+          retention-days: 90
