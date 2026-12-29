@@ -7,7 +7,7 @@ sha256sum -c SHA256SUMS
 work="$(mktemp -d)"
 export LEAN_PATH="$work:$here/../../../lean/.lake/build/lib/lean"
 cd "$work"
-for name in RelativeMask RelativeProduct InputGuardHorn InputCertificate; do
+for name in RelativeMask RelativeProduct InputGuardHorn InputCertificate DirectSafety BucketHorn SparseCertificate; do
   cp "$here/$name.lean.in" "$name.lean"
   cp "$here/evidence/$name/Audit.lean.in" "Audit$name.lean"
   lean -o "$name.olean" "$name.lean"
