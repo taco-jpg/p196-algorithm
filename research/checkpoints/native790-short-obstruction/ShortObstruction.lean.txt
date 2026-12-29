@@ -1,0 +1,654 @@
+import BasinSeparator
+import LiteralThreeCopyBadWord
+
+namespace Native790.ShortObstruction
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Fusion196.OrbitCuts Fusion196.ClosedProductivePrefix
+open Fusion196.PhysicalLanguage
+open Native790.DepthResidualColor Native790.BasinSeparator
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Reusable exact labeled trace. This generalizes the existing
+carry×input-only shortening without confusing output DFA state. -/
+inductive Trace {Q L : Type} (E : Q→L→Q→Prop) :
+    Q→Q→List L→List Q→Prop where
+  | nil (a : Q) : Trace E a a [] [a]
+  | cons {a b c : Q} {x : L} {xs : List L} {ks : List Q} :
+      E a x b → Trace E b c xs ks → Trace E a c (x::xs) (a::ks)
+
+theorem trace_length {Q L : Type} {E : Q→L→Q→Prop} {a b : Q}
+    {xs : List L} {ks : List Q} (h : Trace E a b xs ks) :
+    ks.length=xs.length+1 := by
+  induction h with
+  | nil => rfl
+  | cons he ht ih => simp [ih]
+
+theorem trace_drop_to {Q L : Type} {E : Q→L→Q→Prop} {a b k : Q}
+    {xs : List L} {ks : List Q} (h : Trace E a b xs ks) (hk : k∈ks) :
+    ∃ ys ls, Trace E k b ys ls ∧ ys.Sublist xs ∧ ls.Sublist ks := by
+  induction h with
+  | nil a =>
+    simp only [List.mem_singleton] at hk
+    subst k
+    exact ⟨[],[a],.nil _,List.Sublist.refl _,List.Sublist.refl _⟩
+  | @cons a b c x xs ks he ht ih =>
+    rcases List.mem_cons.mp hk with rfl|hk
+    · exact ⟨x::xs,k::ks,.cons he ht,List.Sublist.refl _,List.Sublist.refl _⟩
+    · obtain ⟨ys,ls,hy,hsub,hkey⟩ := ih hk
+      exact ⟨ys,ls,hy,hsub.cons _,hkey.cons _⟩
+
+theorem trace_simple {Q L : Type} {E : Q→L→Q→Prop} {a b : Q}
+    {xs : List L} {ks : List Q} (h : Trace E a b xs ks) :
+    ∃ ys ls, Trace E a b ys ls ∧ ys.Sublist xs ∧ ls.Sublist ks ∧ ls.Nodup := by
+  classical
+  induction h with
+  | nil a => exact ⟨[],[a],.nil _,List.Sublist.refl _,List.Sublist.refl _,by simp⟩
+  | @cons a b c x xs ks he ht ih =>
+    obtain ⟨ys,ls,hy,hsub,hkey,hn⟩ := ih
+    by_cases ha : a∈ls
+    · obtain ⟨zs,ms,hz,hs,hm⟩ := trace_drop_to hy ha
+      exact ⟨zs,ms,hz,(hs.trans hsub).cons _,(hm.trans hkey).cons _,hm.nodup hn⟩
+    · exact ⟨x::ys,a::ls,.cons he hy,hsub.cons₂ _,hkey.cons₂ _,List.nodup_cons.mpr ⟨ha,hn⟩⟩
+
+theorem nodup_bound {Q : Type} (xs ys : List Q) (hn : xs.Nodup)
+    (hsub : xs⊆ys) : xs.length≤ys.length := by
+  classical
+  induction xs generalizing ys with
+  | nil => simp
+  | cons a xs ih =>
+    have hp := List.nodup_cons.mp hn
+    have ha : a∈ys := hsub List.mem_cons_self
+    have hs : xs⊆ys.erase a := by
+      intro b hb
+      have hne : b≠a := by
+        intro h;apply hp.1;simpa only [h] using hb
+      exact (List.mem_erase_of_ne hne).mpr (hsub (List.mem_cons_of_mem _ hb))
+    have hlen := ih (ys.erase a) hp.2 hs
+    have he : (ys.erase a).length=ys.length-1 := by simp [List.length_erase,ha]
+    have hy := List.length_pos_of_mem ha
+    simp only [List.length_cons]
+    omega
+
+theorem trace_keys_mem {Q L : Type} {E : Q→L→Q→Prop} (pool : List Q)
+    (hedge : ∀ a x b, E a x b→b∈pool)
+    {a b : Q} {xs : List L} {ks : List Q}
+    (h : Trace E a b xs ks) (ha : a∈pool) :
+    ∀ k∈ks,k∈pool := by
+  induction h with
+  | nil a => intro k hk;simpa using (List.mem_singleton.mp hk) ▸ ha
+  | @cons a b c x xs ks he ht ih =>
+    intro k hk
+    rcases List.mem_cons.mp hk with rfl|hk
+    · exact ha
+    · exact ih (hedge _ _ _ he) k hk
+
+theorem trace_shorten {Q L : Type} {E : Q→L→Q→Prop} (pool : List Q)
+    (hedge : ∀ a x b, E a x b→b∈pool)
+    {a b : Q} {xs : List L} {ks : List Q}
+    (h : Trace E a b xs ks) (ha : a∈pool) :
+    ∃ ys ls, Trace E a b ys ls ∧ ys.Sublist xs ∧ ys.length+1≤pool.length ∧ ls.Nodup := by
+  obtain ⟨ys,ls,hy,hsub,hkey,hn⟩ := trace_simple h
+  have hh := nodup_bound ls pool hn (trace_keys_mem pool hedge hy ha)
+  rw [trace_length hy] at hh
+  exact ⟨ys,ls,hy,hsub,hh,hn⟩
+
+theorem trace_append {Q L : Type} {E : Q→L→Q→Prop} {a b c : Q}
+    {xs ys : List L} {ks ls : List Q} (h : Trace E a b xs ks)
+    (h' : Trace E b c ys ls) :
+    ∃ ms, Trace E a c (xs++ys) ms := by
+  induction h with
+  | nil => exact ⟨ls,h'⟩
+  | @cons a b c' x xs ks he ht ih =>
+    obtain ⟨ms,hm⟩ := ih h'
+    exact ⟨a::ms,.cons he hm⟩
+
+/-- The product retains original physical carry AND both source
+and emitted-output DFA states; shortening just one DFA is not enough. -/
+abbrev PairKey (N : Nat) := State×(Fin N×Fin N)
+def finPool (N : Nat) : List (Fin N) := List.ofFn (fun i=>i)
+def pairPool (N : Nat) : List (PairKey N) :=
+  poolProd Table.states (poolProd (finPool N) (finPool N))
+
+theorem fin_mem (N : Nat) (a : Fin N) : a∈finPool N :=
+  List.mem_ofFn.mpr ⟨a,rfl⟩
+
+theorem pairPool_length (N : Nat) : (pairPool N).length=46*(N*N) := by
+  unfold pairPool finPool
+  rw [poolProd_length,poolProd_length,table_state_count,List.length_ofFn]
+
+def PairEdge {N : Nat} (M : DFA N) (a : PairKey N) (xy : Nat×Nat) (b : PairKey N) : Prop :=
+  (⟨a.1,xy.1,xy.2,b.1⟩ : Table.Edge)∈Table.edges ∧
+  M.step a.2.1 xy.1=b.2.1 ∧ M.step a.2.2 xy.2=b.2.2
+
+theorem pairEdge_mem {N : Nat} (M : DFA N) (a b : PairKey N) (xy : Nat×Nat)
+    (h : PairEdge M a xy b) : b∈pairPool N :=
+  poolProd_mem _ _ _ _ (Table.edge_sound _ h.1).2.1
+    (poolProd_mem _ _ _ _ (fin_mem N b.2.1) (fin_mem N b.2.2))
+
+theorem pair_init_mem {N : Nat} (M : DFA N) (g : Nat) (hg : g≤1) :
+    (initial g,(M.start,M.start))∈pairPool N :=
+  poolProd_mem _ _ _ _ (table_initial_mem g hg)
+    (poolProd_mem _ _ _ _ (fin_mem N M.start) (fin_mem N M.start))
+
+theorem walk_to_pair_trace {N : Nat} (M : DFA N) {s t : State}
+    {xs ys : List Nat} (hw : Walk s xs ys t) (a b : Fin N) :
+    ∃ zs ks, Trace (PairEdge M) (s,(a,b)) (t,(M.run a xs,M.run b ys)) zs ks := by
+  induction hw generalizing a b with
+  | nil s => exact ⟨[],[(s,(a,b))],.nil _⟩
+  | @cons s t u x y xs ys he htail ih =>
+    obtain ⟨zs,ks,ht⟩ := ih (M.step a x) (M.step b y)
+    exact ⟨(x,y)::zs,(s,(a,b))::ks,.cons ⟨he,rfl,rfl⟩ ht⟩
+
+theorem pair_trace_to_walk {N : Nat} (M : DFA N) {a b : PairKey N}
+    {zs : List (Nat×Nat)} {ks : List (PairKey N)}
+    (h : Trace (PairEdge M) a b zs ks) :
+    Walk a.1 (zs.map Prod.fst) (zs.map Prod.snd) b.1 ∧
+    M.run a.2.1 (zs.map Prod.fst)=b.2.1 ∧
+    M.run a.2.2 (zs.map Prod.snd)=b.2.2 := by
+  induction h with
+  | nil a => exact ⟨.nil _,rfl,rfl⟩
+  | @cons a b c xy xs ks he ht ih =>
+    refine ⟨.cons he.1 ih.1,?_,?_⟩
+    · rw [List.map_cons,DFA.run_cons,he.2.1];exact ih.2.1
+    · rw [List.map_cons,DFA.run_cons,he.2.2];exact ih.2.2
+
+/-- Every quotient edge has literal physical source and target
+witnesses. Both original center masks and terminal extra stay
+unchanged; maximal pair width is strictly bounded by product size. -/
+theorem quotient_edge_short {N : Nat} (M : DFA N) (a b : FoldKey N)
+    (h : QuotEdge M a b) :
+    ∃ u v, Step u v ∧ key M u=a ∧ key M v=b ∧
+      u.pairs.length+1≤46*(N*N) ∧ v.pairs.length≤46*(N*N) := by
+  obtain ⟨u,v,hstep,ha,hb⟩ := h
+  obtain ⟨g,hg,t,ys,r,hw,hr,hrs,hrc,hy,hcenter⟩ := step_tail u v hstep
+  obtain ⟨zs,ks,ht⟩ := walk_to_pair_trace M hw M.start M.start
+  obtain ⟨zs',ks',ht',_,hbound,_⟩ := trace_shorten (pairPool N) (fun a x b h=>pairEdge_mem M a b x h) ht (pair_init_mem M g hg)
+  rw [pairPool_length] at hbound
+  obtain ⟨hw',hin,hout⟩ := pair_trace_to_walk M ht'
+  let u' : Word := ⟨zs'.map Prod.fst,r.center⟩
+  let v' : Word := ⟨zs'.map Prod.snd++r.extra.toList,r.outputCenter⟩
+  have htail : TailLink (initial g) u' v' := ⟨t,_,r,hw',hr,hrs,rfl,rfl,rfl⟩
+  have hka : key M u'=key M u := by
+    unfold key u'
+    change (M.run M.start (zs'.map Prod.fst),r.center)=(M.run M.start u.pairs,u.center)
+    rw [hin,hrc]
+  have hkb : key M v'=key M v := by
+    unfold key v'
+    change (M.run M.start (zs'.map Prod.snd++r.extra.toList),r.outputCenter)=(M.run M.start v.pairs,v.center)
+    rw [hy,hcenter,DFA.run_append,DFA.run_append,hout]
+  refine ⟨u',v',tail_step g hg u' v' htail,hka.trans ha,hkb.trans hb,?_,?_⟩
+  · simpa [u'] using hbound
+  · have he : r.extra.toList.length≤1 := by cases r.extra <;> simp
+    simp [v'];omega
+
+/-- Product of the exact three-state immediate-bad NFA with the
+original DFA prefix state. This keeps the final center external. -/
+abbrev BadKey (N : Nat) := Nat×Fin N
+def badPool (N : Nat) : List (BadKey N) := poolProd badMachine.pool (finPool N)
+
+theorem badPool_length (N : Nat) : (badPool N).length=3*N := by
+  unfold badPool finPool
+  rw [poolProd_length,List.length_ofFn]
+  rfl
+
+def BadEdge {N : Nat} (M : DFA N) (a : BadKey N) (x : Nat) (b : BadKey N) : Prop :=
+  badMachine.edge a.1 x b.1 ∧ M.step a.2 x=b.2
+
+theorem badEdge_mem {N : Nat} (M : DFA N) (a b : BadKey N) (x : Nat)
+    (h : BadEdge M a x b) : b∈badPool N :=
+  poolProd_mem _ _ _ _ (badMachine.target_mem _ _ _ h.1) (fin_mem N b.2)
+
+theorem bad_path_trace {N : Nat} (M : DFA N) {a b : Nat} {xs : List Nat}
+    (h : Path badMachine a xs b) (q : Fin N) :
+    ∃ ks, Trace (BadEdge M) (a,q) (b,M.run q xs) xs ks := by
+  induction h generalizing q with
+  | nil a => exact ⟨[(a,q)],.nil _⟩
+  | @cons a b c x xs he ht ih =>
+    obtain ⟨ks,hk⟩ := ih (M.step q x)
+    exact ⟨(a,q)::ks,.cons ⟨he,rfl⟩ hk⟩
+
+theorem bad_trace_path {N : Nat} (M : DFA N) {a b : BadKey N} {xs : List Nat}
+    {ks : List (BadKey N)} (h : Trace (BadEdge M) a b xs ks) :
+    Path badMachine a.1 xs b.1 ∧ M.run a.2 xs=b.2 := by
+  induction h with
+  | nil a => exact ⟨.nil _,rfl⟩
+  | cons he ht ih => exact ⟨.cons he.1 ih.1,by rw [DFA.run_cons,he.2];exact ih.2⟩
+
+theorem quotient_bad_short {N : Nat} (M : DFA N) (a : FoldKey N) (h : QuotBad M a) :
+    ∃ w, BadWitness w ∧ key M w=a ∧ w.pairs.length+1≤3*N := by
+  obtain ⟨w,hbad,hkey⟩ := h
+  obtain ⟨b,⟨g,hg,hw⟩,hterm⟩ := (bad_machine_exact w).mpr hbad
+  obtain ⟨ks,ht⟩ := bad_path_trace M hw M.start
+  obtain ⟨xs,ls,hs,_,hbound,_⟩ :=
+    trace_shorten (badPool N) (fun a x b he=>badEdge_mem M a b x he)
+      ht (poolProd_mem _ _ _ _ (badMachine.start_mem _ hg) (fin_mem _ _))
+  rw [badPool_length] at hbound
+  obtain ⟨hpath,hstate⟩ := bad_trace_path M hs
+  let w' : Word := ⟨xs,w.center⟩
+  have hbad' : BadWitness w' := (bad_machine_exact w').mp ⟨b,⟨g,hg,hpath⟩,hterm⟩
+  have hkey' : key M w'=key M w := by
+    unfold key w'
+    rw [hstate]
+  exact ⟨w',hbad',hkey'.trans hkey,hbound⟩
+
+def QuotLabel {N : Nat} (M : DFA N) (a : FoldKey N) (_ : Unit) (b : FoldKey N) : Prop :=
+  QuotEdge M a b
+
+theorem quotient_trace {N : Nat} (M : DFA N) {a b : FoldKey N}
+    (h : QuotReach M a b) : ∃ xs ks, Trace (QuotLabel M) a b xs ks := by
+  induction h with
+  | refl => exact ⟨[],[a],.nil _⟩
+  | @step b c hr he ih =>
+    obtain ⟨xs,ks,ht⟩ := ih
+    obtain ⟨ms,hm⟩ := trace_append ht (Trace.cons (E:=QuotLabel M) (x:=()) he (.nil c))
+    exact ⟨xs++[()],ms,hm⟩
+
+theorem quotient_short_trace {N : Nat} (M : DFA N) (b : FoldKey N)
+    (h : QuotReach M (key M seed) b) :
+    ∃ xs ks, Trace (QuotLabel M) (key M seed) b xs ks ∧ xs.length+1≤11*N ∧ ks.Nodup := by
+  obtain ⟨xs,ks,ht⟩ := quotient_trace M h
+  obtain ⟨ys,ls,hs,_,hlen,hn⟩ := trace_shorten (keyPool N)
+    (fun a _ b he=>(quotient_edge_mem M a b he).2)
+    ht (quotient_reach_mem M _ QuotReach.refl)
+  rw [keyPool_length,Nat.mul_comm] at hlen
+  exact ⟨ys,ls,hs,hlen,hn⟩
+
+/-- A quotient stitching certificate lists literal physical words
+for each edge. Adjacent witnesses agree only in the key, NOT in
+the literal word or actual orbit epoch. -/
+def WitnessChain {N : Nat} (M : DFA N) : FoldKey N→List (Word×Word)→FoldKey N→Prop
+  | a,[],b => a=b
+  | a,(u,v)::xs,b => key M u=a ∧ Step u v ∧
+      u.pairs.length+1≤46*(N*N) ∧ v.pairs.length≤46*(N*N) ∧
+      WitnessChain M (key M v) xs b
+
+theorem trace_witness_chain {N : Nat} (M : DFA N) {a b : FoldKey N}
+    {xs : List Unit} {ks : List (FoldKey N)} (h : Trace (QuotLabel M) a b xs ks) :
+    ∃ es, es.length=xs.length ∧ WitnessChain M a es b := by
+  induction h with
+  | nil => exact ⟨[],rfl,rfl⟩
+  | @cons a b c x xs ks he ht ih =>
+    obtain ⟨u,v,hstep,ha,hb,hu,hv⟩ := quotient_edge_short M a b he
+    obtain ⟨es,hlen,hchain⟩ := ih
+    exact ⟨(u,v)::es,by simp [hlen],ha,hstep,hu,hv,hb.symm ▸ hchain⟩
+
+theorem witness_chain_reach {N : Nat} (M : DFA N) (a b : FoldKey N)
+    (es : List (Word×Word)) (h : WitnessChain M a es b) : QuotReach M a b := by
+  induction es generalizing a with
+  | nil =>
+    subst a
+    exact .refl
+  | cons e es ih =>
+    obtain ⟨ha,hstep,_,_,hchain⟩ := h
+    exact quot_reach_trans M (.step .refl ⟨e.1,e.2,hstep,ha,rfl⟩) (ih _ hchain)
+
+structure Obstruction where
+  edges : List (Word×Word)
+  bad : Word
+
+def ValidObstruction {N : Nat} (M : DFA N) (C : Obstruction) : Prop :=
+  C.edges.length+1≤11*N ∧ C.bad.pairs.length+1≤3*N ∧
+  WitnessChain M (key M seed) C.edges (key M C.bad) ∧ BadWitness C.bad
+
+/-- Existence of bounded real-word quotient stitching is EXACTLY
+failure of any original completing final mask. -/
+theorem obstruction_iff {N : Nat} (M : DFA N) :
+    (∃ C, ValidObstruction M C) ↔ ¬∃ B : DFA N, SkeletonEq M B ∧ Checker B := by
+  classical
+  constructor
+  · rintro ⟨C,_,_,hc,hbad⟩ h
+    exact (fixed_skeleton_checker_iff M).mp h _ (witness_chain_reach M _ _ _ hc) ⟨C.bad,hbad,rfl⟩
+  · intro h
+    have hn : ¬∀ b,QuotReach M (key M seed) b→¬QuotBad M b :=
+      fun ha=>h ((fixed_skeleton_checker_iff M).mpr ha)
+    obtain ⟨b,hb⟩ := Classical.not_forall.mp hn
+    obtain ⟨hreach,hbad⟩ := Classical.not_imp.mp hb
+    obtain ⟨xs,ks,ht,hlen,_⟩ := quotient_short_trace M b hreach
+    obtain ⟨es,he,hc⟩ := trace_witness_chain M ht
+    obtain ⟨w,hw,hk,hwlen⟩ := quotient_bad_short M b (Classical.not_not.mp hbad)
+    refine ⟨⟨es,w⟩,?_,hwlen,?_,hw⟩
+    · simpa [he] using hlen
+    · exact hk.symm ▸ hc
+
+/-- Purely finite independent verifier: existing exact Ready,
+stepWord and FiniteBad tests; no search, no access to any chosen
+reachable mask, and no trust in the shortening derivation. -/
+theorem step_ready_iff (u v : Word) : Step u v ↔ Ready u ∧ stepWord u=v := by
+  constructor
+  · intro h
+    obtain ⟨L,q,had,hu,hv⟩ := h
+    have hr := Fusion196.LiteralGrowthCheck.ready_of_physical u (hu ▸ physical_of_fold had)
+    have hs : Step u (stepWord u) :=
+      ⟨width u,columns u,ready_admissible hr,hr.2.2.2.2.2,rfl⟩
+    exact ⟨hr,step_unique hs ⟨L,q,had,hu,hv⟩⟩
+  · rintro ⟨h,rfl⟩
+    exact ⟨width u,columns u,ready_admissible h,h.2.2.2.2.2,rfl⟩
+
+theorem bad_ready_iff (w : Word) : BadWitness w ↔ Ready w ∧ FiniteBad w := by
+  constructor
+  · rintro ⟨L,q,had,rfl,hbad⟩
+    exact ⟨Fusion196.LiteralGrowthCheck.ready_of_physical _ (physical_of_fold had),
+      (Fusion196.LiteralThreeCopyBadWord.finiteBad_fold_iff L q had).mpr hbad⟩
+  · rintro ⟨h,hb⟩
+    exact ⟨width w,columns w,ready_admissible h,h.2.2.2.2.2,finiteBad_sound hb⟩
+
+def checkWitnessChain {N : Nat} (M : DFA N) : FoldKey N→List (Word×Word)→FoldKey N→Bool
+  | a,[],b => decide (a=b)
+  | a,(u,v)::xs,b =>
+    decide (key M u=a) && decide (Ready u) && decide (stepWord u=v) &&
+    decide (u.pairs.length+1≤46*(N*N)) && decide (v.pairs.length≤46*(N*N)) &&
+    checkWitnessChain M (key M v) xs b
+
+theorem checkWitnessChain_exact {N : Nat} (M : DFA N) (a b : FoldKey N)
+    (es : List (Word×Word)) :
+    checkWitnessChain M a es b=true ↔ WitnessChain M a es b := by
+  induction es generalizing a with
+  | nil => simp [checkWitnessChain,WitnessChain]
+  | cons e es ih =>
+    cases e with
+    | mk u v =>
+      simp only [checkWitnessChain,Bool.and_eq_true,decide_eq_true_eq,ih,WitnessChain]
+      rw [step_ready_iff]
+      constructor
+      · intro ⟨⟨⟨⟨⟨ha,hr⟩,hs⟩,h1⟩,h2⟩,ht⟩
+        exact ⟨ha,⟨hr,hs⟩,h1,h2,ht⟩
+      · rintro ⟨ha,⟨hr,hs⟩,h1,h2,ht⟩
+        exact ⟨⟨⟨⟨⟨ha,hr⟩,hs⟩,h1⟩,h2⟩,ht⟩
+
+def verifyObstruction {N : Nat} (M : DFA N) (C : Obstruction) : Bool :=
+  decide (C.edges.length+1≤11*N) && decide (C.bad.pairs.length+1≤3*N) &&
+  checkWitnessChain M (key M seed) C.edges (key M C.bad) &&
+  decide (Ready C.bad) && decide (FiniteBad C.bad)
+
+theorem verifyObstruction_exact {N : Nat} (M : DFA N) (C : Obstruction) :
+    verifyObstruction M C=true ↔ ValidObstruction M C := by
+  simp only [verifyObstruction,Bool.and_eq_true,decide_eq_true_eq,checkWitnessChain_exact,ValidObstruction]
+  rw [bad_ready_iff]
+  constructor
+  · rintro ⟨⟨⟨⟨h1,h2⟩,hc⟩,hr⟩,hb⟩
+    exact ⟨h1,h2,hc,hr,hb⟩
+  · rintro ⟨h1,h2,hc,hr,hb⟩
+    exact ⟨⟨⟨⟨h1,h2⟩,hc⟩,hr⟩,hb⟩
+
+theorem verifyObstruction_sound {N : Nat} (M : DFA N) (C : Obstruction)
+    (h : verifyObstruction M C=true) :
+    ¬∃ B : DFA N, SkeletonEq M B ∧ Checker B :=
+  (obstruction_iff M).mp ⟨C,(verifyObstruction_exact M C).mp h⟩
+
+theorem verifyObstruction_complete {N : Nat} (M : DFA N)
+    (h : ¬∃ B : DFA N, SkeletonEq M B ∧ Checker B) :
+    ∃ C, verifyObstruction M C=true := by
+  obtain ⟨C,hC⟩ := (obstruction_iff M).mpr h
+  exact ⟨C,(verifyObstruction_exact M C).mpr hC⟩
+
+/-- A global literal-symbol budget for a compact certificate,
+excluding finite keys/start records already recomputable. Each
+edge contributes ≤92N² pair letters between the two real endpoints,
+and final bad witness contributes <3N. -/
+def edgeMass (es : List (Word×Word)) : Nat :=
+  (es.map (fun e=>e.1.pairs.length+e.2.pairs.length)).sum
+
+theorem edgeMass_bound {N : Nat} (M : DFA N) (a b : FoldKey N)
+    (es : List (Word×Word)) (h : WitnessChain M a es b) :
+    edgeMass es≤es.length*(92*(N*N)) := by
+  induction es generalizing a with
+  | nil => simp [edgeMass]
+  | cons e es ih =>
+    obtain ⟨_,_,h1,h2,ht⟩ := h
+    have htail:=ih _ ht
+    unfold edgeMass at htail ⊢
+    simp only [List.map_cons,List.sum_cons,List.length_cons,Nat.add_mul]
+    omega
+
+theorem obstruction_symbol_budget {N : Nat} (M : DFA N) (C : Obstruction)
+    (h : ValidObstruction M C) :
+    edgeMass C.edges+C.bad.pairs.length≤(11*N)*(92*(N*N))+3*N := by
+  have hmass:=edgeMass_bound M _ _ _ h.2.2.1
+  have hlen : C.edges.length≤11*N := by have h':=h.1;omega
+  have hp := Nat.mul_le_mul_right (92*(N*N)) hlen
+  have hbad:=h.2.1
+  omega
+
+/-- Refinement transport: a commuting projection of original
+transition skeletons maps fine keys and every real Step witness
+to coarse keys. Negative certificates transport fine→coarse, NOT
+conversely; if needed shorten again in the smaller product graph. -/
+structure Projects {K N : Nat} (F : DFA K) (M : DFA N) where
+  map : Fin K→Fin N
+  start : map F.start=M.start
+  step : ∀ a x, map (F.step a x)=M.step (map a) x
+
+def projectKey {K N : Nat} {F : DFA K} {M : DFA N}
+    (P : Projects F M) (a : FoldKey K) : FoldKey N :=
+  (P.map a.1,a.2)
+
+theorem project_run {K N : Nat} {F : DFA K} {M : DFA N} (P : Projects F M)
+    (a : Fin K) (xs : List Nat) :
+    P.map (F.run a xs)=M.run (P.map a) xs := by
+  induction xs generalizing a with
+  | nil => rfl
+  | cons x xs ih => rw [DFA.run_cons,DFA.run_cons,ih,P.step]
+
+theorem project_key {K N : Nat} {F : DFA K} {M : DFA N} (P : Projects F M) (w : Word) :
+    projectKey P (key F w)=key M w := by
+  unfold projectKey key
+  rw [project_run P,P.start]
+
+theorem project_edge {K N : Nat} {F : DFA K} {M : DFA N} (P : Projects F M)
+    (a b : FoldKey K) (h : QuotEdge F a b) : QuotEdge M (projectKey P a) (projectKey P b) := by
+  obtain ⟨u,v,hs,ha,hb⟩ := h
+  exact ⟨u,v,hs,(project_key P u).symm.trans (congrArg (projectKey P) ha),
+    (project_key P v).symm.trans (congrArg (projectKey P) hb)⟩
+
+theorem project_reach {K N : Nat} {F : DFA K} {M : DFA N} (P : Projects F M)
+    (a b : FoldKey K) (h : QuotReach F a b) : QuotReach M (projectKey P a) (projectKey P b) := by
+  induction h with
+  | refl => exact .refl
+  | step _ he ih => exact .step ih (project_edge P _ _ he)
+
+theorem project_bad {K N : Nat} {F : DFA K} {M : DFA N} (P : Projects F M)
+    (a : FoldKey K) (h : QuotBad F a) : QuotBad M (projectKey P a) := by
+  obtain ⟨w,hbad,he⟩ := h
+  exact ⟨w,hbad,(project_key P w).symm.trans (congrArg (projectKey P) he)⟩
+
+theorem project_obstruction {K N : Nat} {F : DFA K} {M : DFA N} (P : Projects F M)
+    (C : Obstruction) (h : verifyObstruction F C=true) :
+    ∃ C' : Obstruction, verifyObstruction M C'=true := by
+  apply verifyObstruction_complete M
+  intro hchecker
+  obtain ⟨_,_,hc,hbad⟩ := (verifyObstruction_exact F C).mp h
+  have hreach := witness_chain_reach F _ _ _ hc
+  have hreach' := project_reach P _ _ hreach
+  rw [project_key P,project_key P] at hreach'
+  have hbad' := project_bad P (key F C.bad) ⟨C.bad,hbad,rfl⟩
+  rw [project_key P] at hbad'
+  exact (fixed_skeleton_checker_iff M).mp hchecker _ hreach' hbad'
+
+/-- Concrete certificate for the only one-state transition skeleton:
+a genuinely different virtual physical donor with seed center 18.
+Its original successor has center none, matching a direct bad word.
+No assertion the donor occurs in actual196. -/
+def oneSkeleton : DFA 1 where
+  positive := by decide
+  step _ _ := 0
+  final _ _ := false
+
+def oneDonor : Word := ⟨[10],some 18⟩
+def oneBad : Word := ⟨[1],none⟩
+def oneCertificate : Obstruction :=
+  ⟨[(oneDonor,stepWord oneDonor)],oneBad⟩
+
+theorem oneCertificate_checked :
+    verifyObstruction oneSkeleton oneCertificate=true := by decide
+
+theorem oneCertificate_stitched :
+    oneDonor≠seed ∧ stepWord oneDonor≠oneBad := by decide
+
+theorem oneSkeleton_no_completion :
+    ¬∃ B : DFA 1, SkeletonEq oneSkeleton B ∧ Checker B :=
+  verifyObstruction_sound oneSkeleton oneCertificate oneCertificate_checked
+
+/-- Full decimal width, including actual center. -/
+theorem width_pair_center (w : Word) : width w=2*w.pairs.length+w.center.toList.length := by
+  unfold width fullCoefficients
+  simp only [List.length_append,List.length_reverse]
+  omega
+
+theorem step_width_bound (u v : Word) (h : Step u v) : width v≤width u+1 := by
+  obtain ⟨L,q,had,hu,hv⟩ := h
+  rw [←hu,←hv,Fusion196.LiteralGrowthCarry.full_fold_width,
+    Fusion196.LiteralGrowthCarry.full_fold_width]
+  unfold nextWidth;split <;> omega
+
+theorem quotient_edge_short_digits {N : Nat} (M : DFA N) (a b : FoldKey N)
+    (h : QuotEdge M a b) :
+    ∃ u v, Step u v ∧ key M u=a ∧ key M v=b ∧
+      width u<92*(N*N) ∧ width v≤92*(N*N) := by
+  obtain ⟨u,v,hs,ha,hb,hu,hv⟩ := quotient_edge_short M a b h
+  have hc : u.center.toList.length≤1 := by cases u.center <;> simp
+  have hw:=width_pair_center u
+  have hh:=step_width_bound u v hs
+  refine ⟨u,v,hs,ha,hb,?_,?_⟩ <;> omega
+
+theorem quotient_bad_short_digits {N : Nat} (M : DFA N) (a : FoldKey N) (h : QuotBad M a) :
+    ∃ w, BadWitness w ∧ key M w=a ∧ width w<6*N := by
+  obtain ⟨w,hw,hkey,hb⟩ := quotient_bad_short M a h
+  have hc : w.center.toList.length≤1 := by cases w.center <;> simp
+  have he:=width_pair_center w
+  exact ⟨w,hw,hkey,by omega⟩
+
+/-- Store ONLY real source witnesses and the final bad word.
+The independent verifier reconstructs every literal output via
+original stepWord before checking the quotient-key stitch. -/
+structure CompactObstruction where
+  sources : List Word
+  bad : Word
+
+def compactOf (C : Obstruction) : CompactObstruction :=
+  ⟨C.edges.map Prod.fst,C.bad⟩
+
+def expandCompact (C : CompactObstruction) : Obstruction :=
+  ⟨C.sources.map (fun u=>(u,stepWord u)),C.bad⟩
+
+def verifyCompact {N : Nat} (M : DFA N) (C : CompactObstruction) : Bool :=
+  verifyObstruction M (expandCompact C)
+
+theorem chain_targets_exact {N : Nat} (M : DFA N) (a b : FoldKey N)
+    (es : List (Word×Word)) (h : WitnessChain M a es b) :
+    (es.map Prod.fst).map (fun u=>(u,stepWord u))=es := by
+  induction es generalizing a with
+  | nil => rfl
+  | cons e es ih =>
+    cases e with
+    | mk u v =>
+      obtain ⟨_,hs,_,_,ht⟩ := h
+      have he := (step_ready_iff u v).mp hs
+      simp only [List.map_cons,ih _ ht,he.2]
+
+theorem expandCompact_valid {N : Nat} (M : DFA N) (C : Obstruction)
+    (h : ValidObstruction M C) : expandCompact (compactOf C)=C := by
+  cases C with
+  | mk es bad =>
+    unfold expandCompact compactOf
+    rw [chain_targets_exact M _ _ es h.2.2.1]
+
+theorem verifyCompact_sound {N : Nat} (M : DFA N) (C : CompactObstruction)
+    (h : verifyCompact M C=true) : ¬∃ B : DFA N, SkeletonEq M B ∧ Checker B :=
+  verifyObstruction_sound M _ h
+
+theorem verifyCompact_complete {N : Nat} (M : DFA N)
+    (h : ¬∃ B : DFA N, SkeletonEq M B ∧ Checker B) :
+    ∃ C : CompactObstruction, verifyCompact M C=true := by
+  obtain ⟨C,hC⟩ := (obstruction_iff M).mpr h
+  refine ⟨compactOf C,?_⟩
+  unfold verifyCompact
+  rw [expandCompact_valid M C hC]
+  exact (verifyObstruction_exact M C).mpr hC
+
+def sourceMass (es : List (Word×Word)) : Nat := (es.map (fun e=>e.1.pairs.length)).sum
+
+theorem sourceMass_bound {N : Nat} (M : DFA N) (a b : FoldKey N)
+    (es : List (Word×Word)) (h : WitnessChain M a es b) :
+    sourceMass es≤es.length*(46*(N*N)) := by
+  induction es generalizing a with
+  | nil => simp [sourceMass]
+  | cons e es ih =>
+    obtain ⟨_,_,h1,_,ht⟩ := h
+    have hh:=ih _ ht
+    unfold sourceMass at hh ⊢
+    simp only [List.map_cons,List.sum_cons,List.length_cons,Nat.add_mul]
+    omega
+
+theorem compact_symbol_budget {N : Nat} (M : DFA N) (C : CompactObstruction)
+    (h : verifyCompact M C=true) :
+    (C.sources.map (fun w=>w.pairs.length)).sum+C.bad.pairs.length≤
+      (11*N)*(46*(N*N))+3*N := by
+  have hc := (verifyObstruction_exact M (expandCompact C)).mp h
+  have hm := sourceMass_bound M _ _ _ hc.2.2.1
+  have hlen : C.sources.length≤11*N := by
+    have hh:=hc.1
+    simpa [expandCompact] using (Nat.le_trans (Nat.le_succ _) hh)
+  have hp := Nat.mul_le_mul_right (46*(N*N)) hlen
+  have hb:=hc.2.1
+  simp only [sourceMass,expandCompact,List.map_map,List.length_map,Function.comp_def] at hm
+  change C.bad.pairs.length+1≤3*N at hb
+  omega
+
+theorem oneCompact_checked :
+    verifyCompact oneSkeleton ⟨[oneDonor],oneBad⟩=true := by decide
+
+#print axioms width_pair_center
+#print axioms step_width_bound
+#print axioms quotient_edge_short_digits
+#print axioms quotient_bad_short_digits
+#print axioms chain_targets_exact
+#print axioms expandCompact_valid
+#print axioms verifyCompact_sound
+#print axioms verifyCompact_complete
+#print axioms sourceMass_bound
+#print axioms compact_symbol_budget
+#print axioms oneCompact_checked
+#print axioms project_run
+#print axioms project_key
+#print axioms project_edge
+#print axioms project_reach
+#print axioms project_bad
+#print axioms project_obstruction
+#print axioms oneCertificate_checked
+#print axioms oneCertificate_stitched
+#print axioms oneSkeleton_no_completion
+#print axioms step_ready_iff
+#print axioms bad_ready_iff
+#print axioms checkWitnessChain_exact
+#print axioms verifyObstruction_exact
+#print axioms verifyObstruction_sound
+#print axioms verifyObstruction_complete
+#print axioms edgeMass_bound
+#print axioms obstruction_symbol_budget
+#print axioms badPool_length
+#print axioms badEdge_mem
+#print axioms bad_path_trace
+#print axioms bad_trace_path
+#print axioms quotient_bad_short
+#print axioms quotient_trace
+#print axioms quotient_short_trace
+#print axioms trace_witness_chain
+#print axioms witness_chain_reach
+#print axioms obstruction_iff
+#print axioms trace_length
+#print axioms trace_drop_to
+#print axioms trace_simple
+#print axioms nodup_bound
+#print axioms trace_keys_mem
+#print axioms trace_shorten
+#print axioms trace_append
+#print axioms fin_mem
+#print axioms pairPool_length
+#print axioms pairEdge_mem
+#print axioms pair_init_mem
+#print axioms walk_to_pair_trace
+#print axioms pair_trace_to_walk
+#print axioms quotient_edge_short
+end Native790.ShortObstruction
