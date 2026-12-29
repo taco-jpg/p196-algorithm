@@ -1,0 +1,259 @@
+import P196.Actual196FourteenSourceEighteenZeroReturnStructure
+
+/-! SOURCE_ONLY_UNCOMPILED. Actual incoming mode of [9,12,6,2+9*r].
+The nongrowing arm is removed through the actual triple chain
+[4,16,2] -> [2,8,1] -> [1,4,0]. The growing source keeps the SAME
+canonical predecessor, all maps, actual low/high carries and both r cases.
+Only accepted original suppliers are imported. -/
+namespace P196.Actual196NongrowthAdjacency.NineTwelveSixIncoming
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open CarryHistory SevenColumnProjection Direct196Overflow
+open OverflowCarryNormalization SevenColumn Agent124.FastPred
+open Actual196FourteenSourceEighteenZeroReturn
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+private theorem width_three
+    (k W : Nat) (d : Nat → Nat)
+    (can : Canonical (orbit 196 k) d W) : 3≤W := by
+  obtain ⟨a,L,ha,lower,_upper⟩ := DecimalWidthGrowth.numeric196_width_bounds k
+  obtain ⟨same,_digits⟩ := SevenColumnKernel.PalindromeBridge.canonical_unique can ha
+  omega
+
+private theorem four_of_outer_mismatch
+    (q : Nat → Nat) (W a b c : Nat) (hW : 3≤W)
+    (ad : Admissible W q) (word : wordPrefix q 3=[a,b,c])
+    (hne : a≠c) : 4≤W := by
+  by_cases wide : 4≤W
+  · exact wide
+  · have h0 := congrArg (fun xs : List Nat => xs.getD 0 0) word
+    have h2 := congrArg (fun xs : List Nat => xs.getD 2 0) word
+    change q 0=a at h0
+    change q 2=c at h2
+    have mirror := ad.2.2.2.1 0 (by omega)
+    rw [show W-1-0=2 by omega,h0,h2] at mirror
+    exact False.elim (hne mirror)
+
+private theorem previous_three_candidates
+    (k W a b c : Nat) (d : Nat → Nat) (hW : 4≤W)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 3=[a,b,c]) :
+    ∃ e K, Canonical (orbit 196 (k-1)) e K ∧ 3≤K ∧
+      wordPrefix (columnSum e K) 3 ∈ prefixPredecessors [a,b,c] := by
+  have clock := actual_width_four_positive k W d hW can
+  obtain ⟨e,K,he,next,join⟩ := ZeroGapASecondActual.previous_columns k W d clock can
+  let q := columnSum e K
+  have ad : Admissible K q := canonical_admissible _ _ _ he
+  change nextWidth q K=W at next
+  have maxWidth : nextWidth q K≤K+1 := by
+    unfold nextWidth
+    split <;> omega
+  have image := (image_three q K W d (by omega) join).trans word
+  have mem := actual_mem_prefixPredecessors q K 3 ad (by decide) (by omega)
+  rw [image] at mem
+  exact ⟨e,K,he,by omega,mem⟩
+
+private theorem dead_1_4_0
+    (k W : Nat) (d : Nat → Nat) (hW : 3≤W)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 3=[1,4,0]) : False := by
+  have ad := canonical_admissible _ _ _ can
+  have room := four_of_outer_mismatch (columnSum d W) W 1 4 0 hW ad word (by decide)
+  obtain ⟨_e,_K,_he,_wide,mem⟩ := previous_three_candidates k W 1 4 0 d room can word
+  have computed : prefixPredecessors [1,4,0]=[] := by decide
+  rw [computed] at mem
+  cases mem
+
+private theorem dead_2_8_1
+    (k W : Nat) (d : Nat → Nat) (hW : 3≤W)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 3=[2,8,1]) : False := by
+  have ad := canonical_admissible _ _ _ can
+  have room := four_of_outer_mismatch (columnSum d W) W 2 8 1 hW ad word (by decide)
+  obtain ⟨e,K,he,wide,mem⟩ := previous_three_candidates k W 2 8 1 d room can word
+  have computed : prefixPredecessors [2,8,1]=[[1,4,0]] := by decide
+  have sourceWord : wordPrefix (columnSum e K) 3=[1,4,0] := by
+    simpa only [computed,List.mem_singleton] using mem
+  exact dead_1_4_0 (k-1) K e wide he sourceWord
+
+theorem actual_four_sixteen_two_impossible
+    (k W : Nat) (d : Nat → Nat)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 3=[4,16,2]) : False := by
+  have hW := width_three k W d can
+  have ad := canonical_admissible _ _ _ can
+  have room := four_of_outer_mismatch (columnSum d W) W 4 16 2 hW ad word (by decide)
+  obtain ⟨e,K,he,wide,mem⟩ := previous_three_candidates k W 4 16 2 d room can word
+  have computed : prefixPredecessors [4,16,2]=[[2,8,1]] := by decide
+  have sourceWord : wordPrefix (columnSum e K) 3=[2,8,1] := by
+    simpa only [computed,List.mem_singleton] using mem
+  exact dead_2_8_1 (k-1) K e wide he sourceWord
+
+theorem actual_nine_twelve_six_growing_history
+    (k W r : Nat) (d : Nat → Nat) (hW : 4≤W) (hr : r<2)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 4=[9,12,6,2+9*r]) :
+    ∃ (e : Nat → Nat) (K a b c : Nat),
+      Canonical (orbit 196 (k-1)) e K ∧ Admissible K (columnSum e K) ∧
+      K+1=W ∧ 4≤K ∧ a<2 ∧ b<2 ∧ c<2 ∧ nextWidth (columnSum e K) K=W ∧
+      (∀ i, i<W → nextColumns (columnSum e K) K i=columnSum d W i) ∧
+      DecimalDigits.carry (columnSum e K) K=1 ∧
+      wordPrefix (columnSum e K) 3=[18,3+9*a,3+9*b] ∧
+      DecimalDigits.carry (columnSum e K) 1=1 ∧
+      DecimalDigits.carry (columnSum e K) 2=a ∧
+      DecimalDigits.carry (columnSum e K) 3=b ∧
+      DecimalDigits.carry (columnSum e K) (K-1)=a ∧
+      DecimalDigits.carry (columnSum e K) (K-2)=b ∧
+      DecimalDigits.carry (columnSum e K) (K-3)=c ∧
+      OverflowTail [12,6,2+9*r] (segment (columnSum e K) 1 3) 18 1 1 ∧
+      ((r=0 ∧ b=1 ∧ columnSum e K 3=9 ∧
+        DecimalDigits.carry (columnSum e K) 4=1 ∧ c=0 ∧
+        DecimalDigits.carry (columnSum e K) (K-4)=0 ∧ 9≤K) ∨
+       (r=1 ∧ columnSum e K 3=8+9*c ∧
+        DecimalDigits.carry (columnSum e K) 4=c ∧ 7≤K ∧ (K=7 → c=0))) := by
+  have currentAd := canonical_admissible _ _ _ can
+  have room : 5≤W := by
+    by_cases wide : 5≤W
+    · exact wide
+    · have h0 := congrArg (fun xs : List Nat => xs.getD 0 0) word
+      have h3 := congrArg (fun xs : List Nat => xs.getD 3 0) word
+      change columnSum d W 0=9 at h0
+      change columnSum d W 3=2+9*r at h3
+      have mirror := currentAd.2.2.2.1 0 (by omega)
+      rw [show W-1-0=3 by omega,h0,h3] at mirror
+      omega
+  have clock := actual_width_four_positive k W d hW can
+  obtain ⟨e,K,he,next,join⟩ := ZeroGapASecondActual.previous_columns k W d clock can
+  let q := columnSum e K
+  have ad : Admissible K q := canonical_admissible _ _ _ he
+  change nextWidth q K=W at next
+  have maxWidth : nextWidth q K≤K+1 := by
+    unfold nextWidth
+    split <;> omega
+  have sourceRoom : 4≤K := by omega
+  have image := (image_four q K W d hW join).trans word
+  have one : DecimalDigits.carry q K=1 := by
+    by_cases zero : DecimalDigits.carry q K=0
+    · have rel := nongrowing_prefix q K 4 [9,12,6,2+9*r] ad sourceRoom zero image
+      have mem := rel.mem_noOverflowPred
+      have computed : noOverflowPred [9,12,6,2+9*r] 0 0=[[4,16,2,11+4*r]] := by
+        have casesR : r=0 ∨ r=1 := by omega
+        rcases casesR with r0 | r1 <;> subst r <;> decide
+      have sourceWord : wordPrefix q 4=[4,16,2,11+4*r] := by
+        simpa only [computed,List.mem_singleton] using mem
+      have q0 := congrArg (fun xs : List Nat => xs.getD 0 0) sourceWord
+      have q1 := congrArg (fun xs : List Nat => xs.getD 1 0) sourceWord
+      have q2 := congrArg (fun xs : List Nat => xs.getD 2 0) sourceWord
+      change q 0=4 at q0
+      change q 1=16 at q1
+      change q 2=2 at q2
+      have triple : wordPrefix q 3=[4,16,2] := by
+        rw [prefix_three,q0,q1,q2]
+      exact False.elim (actual_four_sixteen_two_impossible (k-1) K e he triple)
+    · have bound := DecimalDigits.carry_bounded q K ad.2.2.1 K (Nat.le_refl K)
+      omega
+  have width : K+1=W := by simpa [nextWidth,one] using next
+  obtain ⟨headRaw,tailRaw⟩ := growing_four_frame 9 12 6 (2+9*r)
+    (by decide) (by decide) q K ad sourceRoom one image
+  have head : q 0=18 := headRaw
+  have tail : OverflowTail [12,6,2+9*r] (segment q 1 3) 18 1 1 := tailRaw
+  have out1 := congrArg (fun xs : List Nat => xs.getD 1 0) image
+  have out2 := congrArg (fun xs : List Nat => xs.getD 2 0) image
+  have out3 := congrArg (fun xs : List Nat => xs.getD 3 0) image
+  change nextColumns q K 1=12 at out1
+  change nextColumns q K 2=6 at out2
+  change nextColumns q K 3=2+9*r at out3
+  let a := DecimalDigits.carry q (K-1)
+  let b := DecimalDigits.carry q (K-2)
+  let c := DecimalDigits.carry q (K-3)
+  have bit (i : Nat) : DecimalDigits.carry q (K-i)<2 := by
+    have bound := DecimalDigits.carry_bounded q K ad.2.2.1 (K-i) (by omega)
+    omega
+  have ha : a<2 := bit 1
+  have hb : b<2 := bit 2
+  have hc : c<2 := bit 3
+  have low1 : DecimalDigits.carry q 1=1 := by
+    change (q 0+0)/10=1
+    rw [head]
+  have balance1 := Actual196FourteenSourceNineReturnSlice.growing_actual_interior_balance
+    q K 1 9 3 1 ad (by decide) (by omega) one (by decide) (by decide) (by decide)
+    head low1 (by simpa only [Nat.sub_add_cancel (by omega : 1≤K)] using one) out1
+  change q 1=3+9*a ∧ DecimalDigits.carry q 2=a at balance1
+  have upper2 : DecimalDigits.carry q (K-2+1)=a := by
+    dsimp [a]
+    congr 1 <;> omega
+  have balance2 := Actual196FourteenSourceNineReturnSlice.growing_actual_interior_balance
+    q K 2 3 3 a ad (by decide) (by omega) one (by decide) (by decide) ha
+    balance1.1 balance1.2 upper2 out2
+  change q 2=3+9*b ∧ DecimalDigits.carry q 3=b at balance2
+  have sourceTriple : wordPrefix q 3=[18,3+9*a,3+9*b] := by
+    rw [prefix_three,head,balance1.1,balance2.1]
+  refine ⟨e,K,a,b,c,he,ad,width,sourceRoom,ha,hb,hc,next,join,one,
+    sourceTriple,low1,balance1.2,balance2.2,rfl,rfl,rfl,tail,?_⟩
+  have casesR : r=0 ∨ r=1 := by omega
+  rcases casesR with r0 | r1
+  · have delay := folded_delay_update q K 2 (by omega) ad.2.2.2.1
+    rw [show 2+1=3 by decide,show K-1-2=K-3 by omega] at delay
+    have emission := folded_emission_overflow q K 3 (by omega) one
+    rw [delay] at emission
+    change nextColumns q K 3=(q 3+DecimalDigits.carry q 3)%10+
+      (q 2+DecimalDigits.carry q (K-3))%10 at emission
+    rw [out3,balance2.1,balance2.2,r0] at emission
+    change 2+9*0=(q 3+b)%10+(3+9*b+c)%10 at emission
+    have bound3 := ad.2.2.1 3 (by omega)
+    have selected : b=1 ∧ q 3=9 ∧ c=0 := by omega
+    obtain ⟨b1,q3nine,c0⟩ := selected
+    have low3 : DecimalDigits.carry q 3=1 := balance2.2.trans b1
+    have low4 : DecimalDigits.carry q 4=1 := by
+      change (q 3+DecimalDigits.carry q 3)/10=1
+      rw [q3nine,low3]
+    have reverse := (folded_carry_transition q K 3 (by omega) ad.2.2.2.1).2
+    change c=SevenColumn.carry (q 3) (DecimalDigits.carry q (K-1-3)) at reverse
+    rw [q3nine,c0,show K-1-3=K-4 by omega] at reverse
+    simp only [SevenColumn.carry] at reverse
+    have bound4 := DecimalDigits.carry_bounded q K ad.2.2.1 (K-4) (by omega)
+    have upper4 : DecimalDigits.carry q (K-4)=0 := by omega
+    have upper3 : DecimalDigits.carry q (K-3)=0 := c0
+    have wide : 9≤K := by
+      by_cases large : 9≤K
+      · exact large
+      · have widths : K=4 ∨ K=5 ∨ K=6 ∨ K=7 ∨ K=8 := by omega
+        rcases widths with four | five | six | seven | eight <;> subst K <;>
+          simp only [Nat.reduceSub] at upper3 upper4 <;> omega
+    exact Or.inl ⟨r0,b1,q3nine,low4,c0,upper4,wide⟩
+  · have upper3Next : DecimalDigits.carry q (K-3+1)=b := by
+      dsimp [b]
+      congr 1 <;> omega
+    have out3one : nextColumns q K 3=11 := by
+      simpa only [r1,Nat.reduceMul,Nat.reduceAdd] using out3
+    have balance3 := Actual196FourteenSourceNineReturnSlice.growing_actual_interior_balance
+      q K 3 3 8 b ad (by decide) (by omega) one (by decide) (by decide) hb
+      balance2.1 balance2.2 upper3Next out3one
+    change q 3=8+9*c ∧ DecimalDigits.carry q 4=c at balance3
+    have wide : 7≤K := by
+      by_cases large : 7≤K
+      · exact large
+      · have widths : K=4 ∨ K=5 ∨ K=6 := by omega
+        rcases widths with four | five | six
+        · have mirror := ad.2.2.2.1 0 (by omega)
+          rw [show K-1-0=3 by omega,head,balance3.1] at mirror
+          omega
+        · have mirror := ad.2.2.2.1 1 (by omega)
+          rw [show K-1-1=3 by omega,balance1.1,balance3.1] at mirror
+          omega
+        · have mirror := ad.2.2.2.1 2 (by omega)
+          rw [show K-1-2=3 by omega,balance2.1,balance3.1] at mirror
+          omega
+    have center : K=7 → c=0 := by
+      intro seven
+      have even := ad.2.2.2.2 3 (by omega) (by omega)
+      rw [balance3.1] at even
+      omega
+    exact Or.inr ⟨r1,balance3.1,balance3.2,wide,center⟩
+
+end P196.Actual196NongrowthAdjacency.NineTwelveSixIncoming
+
+#print axioms P196.Actual196NongrowthAdjacency.NineTwelveSixIncoming.actual_four_sixteen_two_impossible
+#print axioms P196.Actual196NongrowthAdjacency.NineTwelveSixIncoming.actual_nine_twelve_six_growing_history
