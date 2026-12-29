@@ -1,0 +1,423 @@
+{
+  "schema": "R94_C334_NINE_WRAP_EXTRA_ACCEPTED_ORIGINAL_PROJECTION_V1",
+  "module": "P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness",
+  "source": {
+    "blob": "712f5034370d4aa45ecdaa613e20390ced9992e4",
+    "bytes": 7614,
+    "sha256": "6617b12891fa3c32c9881497d0fc64f34423eb49e2d810d157da3f54f1719fe9"
+  },
+  "direct_imports": [
+    "P196.Actual196BSecondNongrowingElevenAncestryCore"
+  ],
+  "complete_source": "import P196.Actual196BSecondNongrowingElevenAncestryCore\n\n/-!\nNongrowing uniqueness for the saved root1 bit family.\nThe argument keeps both carry ports and excludes the sole interior ambiguity,\nthe emitted coefficient nine. The family head nine is handled at ports zero.\n\nThe actual consumer compares any supplied nongrowing witness with the SAME\ncanonical predecessor and retains all its forward coefficients and width.\nNo inverse queries or finite census are used. Strict compilation is pending.\n-/\nnamespace Actual196BSecondNongrowingRootOneNongrowingUniqueness\n\nopen Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge\nopen CarryHistory SevenColumnProjection Direct196Overflow\nopen SevenColumn Agent124.FastPred\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n\nprivate theorem nongrowing_uncons\n    {v x y : Nat} {p s : List Nat}\n    (h : NoOverflow (v :: p) s x y) :\n    ∃ a z r, s = a :: r ∧ a < 19 ∧ z < 2 ∧ carry a z = y ∧\n      v = lowDigit a x + lowDigit a z ∧\n      NoOverflow p r (carry a x) z := by\n  cases h with\n  | cons ha hz hy hv tail =>\n      exact ⟨_,_,_,rfl,ha,hz,hy,hv,tail⟩\n\n/-- Away from emitted nine, a positive interior coefficient fixes both ports. -/\ntheorem nongrowing_inverse_unique (v a x y z : Nat)\n    (hv : 1 ≤ v) (hV : v ≤ 17) (hne : v ≠ 9)\n    (ha : a < 19) (hx : x < 2) (hz : z < 2)\n    (hc : carry a z = y)\n    (he : v = lowDigit a x + lowDigit a z) :\n    a = 10*y+(v-x)/2 ∧ z = (v-x)%2 ∧ carry a x = y := by\n  have ha9 : a ≠ 9 := by\n    intro heq\n    subst a\n    have hx' : x = 0 ∨ x = 1 := by omega\n    have hz' : z = 0 ∨ z = 1 := by omega\n    rcases hx' with rfl | rfl <;>\n      rcases hz' with rfl | rfl <;>\n      simp only [SevenColumn.carry, SevenColumn.lowDigit] at * <;> omega\n  by_cases hsmall : a < 9\n  · simp only [SevenColumn.carry, SevenColumn.lowDigit] at *\n    refine ⟨?_,?_,?_⟩ <;> omega\n  · have hlarge : 10 ≤ a := by omega\n    simp only [SevenColumn.carry, SevenColumn.lowDigit] at *\n    refine ⟨?_,?_,?_⟩ <;> omega\n\n/-- The complete nongrowing source list is unique for an interior word. -/\ntheorem interior_nongrowing_unique (p : List Nat) :\n    ∀ (s1 s2 : List Nat) (x y : Nat),\n      (∀ v, v ∈ p → 1 ≤ v ∧ v ≤ 17 ∧ v ≠ 9) →\n      x < 2 → y < 2 →\n      NoOverflow p s1 x y → NoOverflow p s2 x y → s1 = s2 := by\n  induction p with\n  | nil =>\n      intro s1 s2 x y _hp _hx _hy h1 h2\n      cases h1\n      cases h2\n      rfl\n  | cons v p ih =>\n      intro s1 s2 x y hp hx hy h1 h2\n      obtain ⟨a,z,r1,hs1,ha,hz,hc1,he1,tail1⟩ := nongrowing_uncons h1\n      obtain ⟨b,w,r2,hs2,hb,hw,hc2,he2,tail2⟩ := nongrowing_uncons h2\n      have hv : 1 ≤ v ∧ v ≤ 17 ∧ v ≠ 9 := hp v (by simp)\n      have htail : ∀ u, u ∈ p → 1 ≤ u ∧ u ≤ 17 ∧ u ≠ 9 := by\n        intro u hu\n        exact hp u (by simp only [List.mem_cons]; exact Or.inr hu)\n      obtain ⟨heqa,heqz,hlow1⟩ :=\n        nongrowing_inverse_unique v a x y z hv.1 hv.2.1 hv.2.2 ha hx hz hc1 he1\n      obtain ⟨heqb,heqw,hlow2⟩ :=\n        nongrowing_inverse_unique v b x y w hv.1 hv.2.1 hv.2.2 hb hx hw hc2 he2\n      have hab : a = b := heqa.trans heqb.symm\n      have hzw : z = w := heqz.trans heqw.symm\n      rw [hlow1] at tail1\n      rw [hlow2,← hzw] at tail2\n      have hr := ih r1 r2 y z htail hy hz tail1 tail2\n      rw [hs1,hs2,hab,hr]\n\n/-- At the actual initial zero ports, the head nine has a unique source four. -/\ntheorem nine_zero_ports (a z : Nat)\n    (_ha : a < 19) (hz : z < 2)\n    (hc : carry a z = 0)\n    (he : 9 = lowDigit a 0 + lowDigit a z) :\n    a = 4 ∧ z = 1 ∧ carry a 0 = 0 := by\n  simp only [SevenColumn.carry, SevenColumn.lowDigit] at *\n  refine ⟨?_,?_,?_⟩ <;> omega\n\n/-- All nongrowing predecessors of the existing family agree as full words. -/\ntheorem family_nongrowing_unique\n    (b2 b3 b4 b5 b6 b7 b8 b9 b10 : Nat) (s1 s2 : List Nat)\n    (h2 : b2 ≤ 1) (h3 : b3 ≤ 1) (h4 : b4 ≤ 1)\n    (h5 : b5 ≤ 1) (h6 : b6 ≤ 1) (h7 : b7 ≤ 1)\n    (h8 : b8 ≤ 1) (h9 : b9 ≤ 1) (h10 : b10 ≤ 1)\n    (h1 : NoOverflow\n      [9,14,1+9*b2,2+9*b3,4+9*b4,2+9*b5,8+9*b6,\n        8+9*b7,1+9*b8,8+9*b9,1+9*b10] s1 0 0)\n    (h2word : NoOverflow\n      [9,14,1+9*b2,2+9*b3,4+9*b4,2+9*b5,8+9*b6,\n        8+9*b7,1+9*b8,8+9*b9,1+9*b10] s2 0 0) :\n    s1 = s2 := by\n  obtain ⟨a,z,r1,hs1,ha,hz,hc1,he1,tail1⟩ := nongrowing_uncons h1\n  obtain ⟨b,w,r2,hs2,hb,hw,hc2,he2,tail2⟩ := nongrowing_uncons h2word\n  obtain ⟨heqa,heqz,hlow1⟩ := nine_zero_ports a z ha hz hc1 he1\n  obtain ⟨heqb,heqw,hlow2⟩ := nine_zero_ports b w hb hw hc2 he2\n  rw [hlow1,heqz] at tail1\n  rw [hlow2,heqw] at tail2\n  have hsafety : ∀ v, v ∈\n      [14,1+9*b2,2+9*b3,4+9*b4,2+9*b5,8+9*b6,\n        8+9*b7,1+9*b8,8+9*b9,1+9*b10] →\n      1 ≤ v ∧ v ≤ 17 ∧ v ≠ 9 := by\n    intro v hv\n    simp only [List.mem_cons,List.not_mem_nil,or_false] at hv\n    rcases hv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl\n    all_goals\n      refine ⟨?_,?_,?_⟩ <;> omega\n  have hr := interior_nongrowing_unique _ r1 r2 0 1 hsafety\n    (by decide) (by decide) tail1 tail2\n  rw [hs1,hs2,heqa,heqb,hr]\n\nprivate theorem prefix_eleven (q : Nat → Nat) :\n    wordPrefix q 11 = [q 0,q 1,q 2,q 3,q 4,q 5,q 6,q 7,q 8,q 9,q 10] := by\n  rw [wordPrefix_eq_range_map]\n  rfl\n\n/-- Every local nongrowing witness matches the same actual predecessor. -/\ntheorem actual_family_nongrowing_uniqueness\n    (t L b2 b3 b4 b5 b6 b7 b8 b9 b10 : Nat)\n    (d : Nat → Nat)\n    (ht : 0 < t) (hL : 12 ≤ L)\n    (h2 : b2 ≤ 1) (h3 : b3 ≤ 1) (h4 : b4 ≤ 1)\n    (h5 : b5 ≤ 1) (h6 : b6 ≤ 1) (h7 : b7 ≤ 1)\n    (h8 : b8 ≤ 1) (h9 : b9 ≤ 1) (h10 : b10 ≤ 1)\n    (hd : Canonical (orbit 196 t) d L)\n    (hp : wordPrefix (columnSum d L) 11 =\n      [9,14,1+9*b2,2+9*b3,4+9*b4,2+9*b5,8+9*b6,\n        8+9*b7,1+9*b8,8+9*b9,1+9*b10]) :\n    ∃ e K, Canonical (orbit 196 (t-1)) e K ∧\n      nextWidth (columnSum e K) K = L ∧\n      (∀ i, i < L → nextColumns (columnSum e K) K i = columnSum d L i) ∧\n      (DecimalDigits.carry (columnSum e K) K = 0 →\n        ∀ s, NoOverflow\n          [9,14,1+9*b2,2+9*b3,4+9*b4,2+9*b5,8+9*b6,\n            8+9*b7,1+9*b8,8+9*b9,1+9*b10] s 0 0 →\n          wordPrefix (columnSum e K) 11 = s) := by\n  obtain ⟨e,K,he,hwidth,hcols⟩ :=\n    ZeroGapASecondActual.previous_columns t L d ht hd\n  let q := columnSum e K\n  have ha : Admissible K q := canonical_admissible _ _ _ he\n  have hmax : nextWidth q K ≤ K+1 := by\n    unfold nextWidth\n    split <;> omega\n  have hK : 11 ≤ K := by\n    change nextWidth q K = L at hwidth\n    omega\n  have himage : wordPrefix (nextColumns q K) 11 =\n      wordPrefix (columnSum d L) 11 := by\n    rw [prefix_eleven,prefix_eleven,\n      hcols 0 (by omega),hcols 1 (by omega),\n      hcols 2 (by omega),hcols 3 (by omega),\n      hcols 4 (by omega),hcols 5 (by omega),\n      hcols 6 (by omega),hcols 7 (by omega),\n      hcols 8 (by omega),hcols 9 (by omega),hcols 10 (by omega)]\n  refine ⟨e,K,he,hwidth,hcols,?_⟩\n  intro ho s hchosen\n  change DecimalDigits.carry q K = 0 at ho\n  have hactual := actual_noOverflow q K 0 11 ha (by omega) ho\n  simp only [Nat.sub_zero] at hactual\n  rw [ho] at hactual\n  change NoOverflow (wordPrefix (nextColumns q K) 11) (wordPrefix q 11) 0 0\n    at hactual\n  rw [himage,hp] at hactual\n  exact family_nongrowing_unique b2 b3 b4 b5 b6 b7 b8 b9 b10\n    (wordPrefix q 11) s h2 h3 h4 h5 h6 h7 h8 h9 h10 hactual hchosen\n\n#print axioms actual_family_nongrowing_uniqueness\n\nend Actual196BSecondNongrowingRootOneNongrowingUniqueness\n",
+  "complete_original_record": {
+    "module": "P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness",
+    "source": {
+      "blob": "712f5034370d4aa45ecdaa613e20390ced9992e4",
+      "bytes": 7614,
+      "sha256": "6617b12891fa3c32c9881497d0fc64f34423eb49e2d810d157da3f54f1719fe9"
+    },
+    "object": {
+      "blob": "70edbcd7b8aa9fe98fa2eb2fe03064f210ee464f",
+      "sha256": "8f1508e05d527aab38decf6ed348728174fb7673fa74b807aaae614a9b4c381b",
+      "bytes": 960072
+    },
+    "direct_imports": [
+      "P196.Actual196BSecondNongrowingElevenAncestryCore"
+    ],
+    "full_record": {
+      "module": "P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness",
+      "imports": [
+        "P196.Actual196BSecondNongrowingElevenAncestryCore"
+      ],
+      "status": "HISTORICALLY_ADMITTED_ORIGINAL_CURRENT_RESTORATION_NOT_SELECTED",
+      "members": {
+        "source": {
+          "destination": "sources/P196/Actual196BSecondNongrowingRootOneNongrowingUniqueness.lean",
+          "raw": {
+            "blob": "712f5034370d4aa45ecdaa613e20390ced9992e4",
+            "sha256": "6617b12891fa3c32c9881497d0fc64f34423eb49e2d810d157da3f54f1719fe9",
+            "bytes": 7614
+          },
+          "transport": {
+            "kind": "record_in_original_prefix",
+            "group": "core12",
+            "original_path": "gate/payload/sources/P196/Actual196BSecondNongrowingRootOneNongrowingUniqueness.lean",
+            "record_start": null,
+            "record_end_exclusive": null,
+            "record_text": null,
+            "compact_record": {
+              "blob": "77361a39fe668dc13a53c8500dc49f3ad204ee08",
+              "sha256": "2289d66d79c4e562fba26ae7ae7082f2b2df84775358cf0bf3b041f4962009a1",
+              "bytes": 3533
+            },
+            "encoded_data_characters": 3408,
+            "encoded_data_sha256": "bdf9b34a01b4d020480115a5222d36994c98ef663c9d6e070962061d5238d0c3",
+            "encoded_data_identity": {
+              "blob": "2d24b988a0defbc0670380181edb8f31bd3df4f9",
+              "sha256": "bdf9b34a01b4d020480115a5222d36994c98ef663c9d6e070962061d5238d0c3",
+              "bytes": 3408
+            },
+            "canonical_record_sha256": "2289d66d79c4e562fba26ae7ae7082f2b2df84775358cf0bf3b041f4962009a1",
+            "compressed_identity": null,
+            "exact_data_json_lexeme": null,
+            "record_pin_is_fetchable": false
+          }
+        },
+        "object": {
+          "destination": "lib/P196/Actual196BSecondNongrowingRootOneNongrowingUniqueness.olean",
+          "raw": {
+            "blob": "70edbcd7b8aa9fe98fa2eb2fe03064f210ee464f",
+            "sha256": "8f1508e05d527aab38decf6ed348728174fb7673fa74b807aaae614a9b4c381b",
+            "bytes": 960072
+          },
+          "transport": {
+            "kind": "record_in_original_prefix",
+            "group": "core12",
+            "original_path": "gate/payload/lib/P196/Actual196BSecondNongrowingRootOneNongrowingUniqueness.olean",
+            "record_start": null,
+            "record_end_exclusive": null,
+            "record_text": null,
+            "compact_record": {
+              "blob": "44302ec3d1abbd66b119b5a85e52df68d3459e19",
+              "sha256": "a8af584f98737b25685d0306c785e4fbad3838391d5641ff1759bb1f0ddf74b4",
+              "bytes": 425723
+            },
+            "encoded_data_characters": 425596,
+            "encoded_data_sha256": "574383607a37dd66237c657a363fc1aaa4fd8db61ddf21f2e9e7672ee083751a",
+            "encoded_data_identity": {
+              "blob": "0b2d1504762239568e51ef68ca2d8081ab81d4d7",
+              "sha256": "574383607a37dd66237c657a363fc1aaa4fd8db61ddf21f2e9e7672ee083751a",
+              "bytes": 425596
+            },
+            "canonical_record_sha256": "a8af584f98737b25685d0306c785e4fbad3838391d5641ff1759bb1f0ddf74b4",
+            "compressed_identity": null,
+            "exact_data_json_lexeme": null,
+            "record_pin_is_fetchable": false
+          }
+        }
+      },
+      "original_authority": {
+        "admission": {
+          "blob": "f61845423995fb1f7b0a57b7cd81cff51f2161a1",
+          "sha256": "0a2febd6a36dde219d3ff8bec3d9a9f803bfda8394b1e4ed21c8de8fdf0dde44",
+          "bytes": 40677
+        },
+        "metadata_review": {
+          "blob": "0fcc7fa651247d12eb7a8bbfb1a78d18c6cb50fb",
+          "sha256": "10bff53cfbab554a8cac13a5466b49835cc7a00abbf78b97de65257b149ad595",
+          "bytes": 29739
+        },
+        "target_binding": {
+          "blob": "19e761ce2187710f86c50991bfee0c0b059bf0dc",
+          "sha256": "9676a1c96f7c6846ee5957731a9ff6b9cb9fb2dc5d273cfd46cba1d31f34b057",
+          "bytes": 79239
+        },
+        "raw_seal": {
+          "blob": "92b845792adc49df86923052588037d99a22f7d1",
+          "sha256": "de7b8d8480e86e85a38db67d9ad818406f74029bd4f95fbb036797ec62ffd74d",
+          "bytes": 7415
+        },
+        "source_packet": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/research/c288-legacy-ten-original-transport-locators.json",
+          "blob": "b15458a431b6f2253e1fef4f33c76f135e3ebe52",
+          "bytes": 247633,
+          "sha256": "df7bab9eeb76d92b7d1dff9dc1e90c3cbc285235f1e4d0b2bbb88ce0065703fc"
+        },
+        "source_pointer": "/modules/2",
+        "original_run": 52101143265,
+        "original_attempt": 1
+      },
+      "complete_historical_record": {
+        "module": "P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness",
+        "complete_requirement": {
+          "module": "P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness",
+          "source": {
+            "blob": "712f5034370d4aa45ecdaa613e20390ced9992e4",
+            "sha256": "6617b12891fa3c32c9881497d0fc64f34423eb49e2d810d157da3f54f1719fe9",
+            "bytes": 7614
+          },
+          "object": {
+            "blob": "70edbcd7b8aa9fe98fa2eb2fe03064f210ee464f",
+            "sha256": "8f1508e05d527aab38decf6ed348728174fb7673fa74b807aaae614a9b4c381b",
+            "bytes": 960072
+          },
+          "imports": [
+            "P196.Actual196BSecondNongrowingElevenAncestryCore"
+          ],
+          "historical_registry_row": {
+            "module": "P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness",
+            "source_sha256": "6617b12891fa3c32c9881497d0fc64f34423eb49e2d810d157da3f54f1719fe9",
+            "object_sha256": "8f1508e05d527aab38decf6ed348728174fb7673fa74b807aaae614a9b4c381b",
+            "provenance": [
+              "original Core12 run52101143265 attempt1",
+              "group core index1",
+              "Root original admission f61845423995fb1f7b0a57b7cd81cff51f2161a1"
+            ]
+          }
+        },
+        "requirement_json_pointer": "/result/missing10_base_with_historical_admission_locators/2",
+        "manifest_json_pointer": "/added_original_pairs/39",
+        "complete_manifest_pair_identity": {
+          "blob": "9bf678c1d1c4361bc2dc8da70b7361e24af414b1",
+          "bytes": 22382,
+          "sha256": "edf25874361ac4792b4f25ff8e5177cea81168402d80cd2a47fa34be23bd56fa"
+        },
+        "group": "core12",
+        "original_report_commit": "c53c0f26c8b6e5becb8c75ee8d29d09f8e6f21e7",
+        "original_run": 52101143265,
+        "original_attempt": 1,
+        "original_admission": {
+          "blob": "f61845423995fb1f7b0a57b7cd81cff51f2161a1",
+          "sha256": "0a2febd6a36dde219d3ff8bec3d9a9f803bfda8394b1e4ed21c8de8fdf0dde44",
+          "bytes": 40677
+        },
+        "original_metadata_review": {
+          "blob": "0fcc7fa651247d12eb7a8bbfb1a78d18c6cb50fb",
+          "sha256": "10bff53cfbab554a8cac13a5466b49835cc7a00abbf78b97de65257b149ad595",
+          "bytes": 29739
+        },
+        "original_target_binding": {
+          "blob": "19e761ce2187710f86c50991bfee0c0b059bf0dc",
+          "sha256": "9676a1c96f7c6846ee5957731a9ff6b9cb9fb2dc5d273cfd46cba1d31f34b057",
+          "bytes": 79239
+        },
+        "original_raw_authority": {
+          "blob": "92b845792adc49df86923052588037d99a22f7d1",
+          "sha256": "de7b8d8480e86e85a38db67d9ad818406f74029bd4f95fbb036797ec62ffd74d",
+          "bytes": 7415
+        },
+        "original_complete_pair": {
+          "module": "P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness",
+          "index": 1,
+          "source_sha256": "6617b12891fa3c32c9881497d0fc64f34423eb49e2d810d157da3f54f1719fe9",
+          "object_sha256": "8f1508e05d527aab38decf6ed348728174fb7673fa74b807aaae614a9b4c381b",
+          "receipt_sha256": "e9747d8bc9570efd2de56cb5b3a5aa8eb42acf4e38c6d139b21e880c7c15076e",
+          "endpoints": [
+            "Actual196BSecondNongrowingRootOneNongrowingUniqueness.actual_family_nongrowing_uniqueness"
+          ],
+          "axioms": {
+            "Actual196BSecondNongrowingRootOneNongrowingUniqueness.actual_family_nongrowing_uniqueness": [
+              "propext",
+              "Quot.sound"
+            ]
+          },
+          "stages": [
+            {
+              "name": "strict-build-1",
+              "receipt_sha256": "179df64c886e2cf9f95e1157166f3fe00a0f8334fd2cbe069cb0ca65ba205b45",
+              "log_sha256": "55ebdc809eb14253c70e48a1ecb2583f5ba3eb45aa10045dd16df72f3519638f",
+              "exit_code": 0
+            },
+            {
+              "name": "official-same-object-replay-1",
+              "receipt_sha256": "d267c667e8c48003f2097792d0e6a202bbf2c425d309025ddd7fe68182687dfc",
+              "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "exit_code": 0
+            },
+            {
+              "name": "audit-imported-endpoints-1",
+              "receipt_sha256": "a8c9c9c614d1080bc1a9c12ec0a195459aca597e5bc96c328770d252a4125be6",
+              "log_sha256": "55ebdc809eb14253c70e48a1ecb2583f5ba3eb45aa10045dd16df72f3519638f",
+              "exit_code": 0
+            }
+          ],
+          "source_path": "gate/payload/sources/P196/Actual196BSecondNongrowingRootOneNongrowingUniqueness.lean",
+          "object_path": "gate/payload/lib/P196/Actual196BSecondNongrowingRootOneNongrowingUniqueness.olean",
+          "receipt_path": "gate/target-1.json"
+        },
+        "packet": {
+          "blob": "9553654c349ff78db17d57e9d4faa1a5a0806240",
+          "sha256": "f4cc0d504416143e6cdff85ce6875eecb1982981548970e2eb798869dcd4c713",
+          "bytes": 577196
+        },
+        "original_prefix": {
+          "blob": "323d119bebdbbd20cbae3bfc7f5dff67e037d651",
+          "sha256": "e4eeda5a734000a6fecf54d0d0f6e68248b7f311bad7e407ba2775bfd34015af",
+          "bytes": 833250
+        },
+        "records": {
+          "source": {
+            "complete_record_binding": {
+              "destination": "sources/P196/Actual196BSecondNongrowingRootOneNongrowingUniqueness.lean",
+              "original_path": "gate/payload/sources/P196/Actual196BSecondNongrowingRootOneNongrowingUniqueness.lean",
+              "raw": {
+                "blob": "712f5034370d4aa45ecdaa613e20390ced9992e4",
+                "sha256": "6617b12891fa3c32c9881497d0fc64f34423eb49e2d810d157da3f54f1719fe9",
+                "bytes": 7614
+              },
+              "encoding": "zlib+base64",
+              "compact_record": {
+                "blob": "77361a39fe668dc13a53c8500dc49f3ad204ee08",
+                "sha256": "2289d66d79c4e562fba26ae7ae7082f2b2df84775358cf0bf3b041f4962009a1",
+                "bytes": 3533
+              },
+              "encoded_characters": 3408,
+              "encoded_data_identity": {
+                "blob": "2d24b988a0defbc0670380181edb8f31bd3df4f9",
+                "sha256": "bdf9b34a01b4d020480115a5222d36994c98ef663c9d6e070962061d5238d0c3",
+                "bytes": 3408
+              },
+              "original_raw_manifest_member": {
+                "index": 2,
+                "module": "P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness",
+                "kind": "source",
+                "path": "gate/payload/sources/P196/Actual196BSecondNongrowingRootOneNongrowingUniqueness.lean",
+                "raw": {
+                  "blob": "712f5034370d4aa45ecdaa613e20390ced9992e4",
+                  "sha256": "6617b12891fa3c32c9881497d0fc64f34423eb49e2d810d157da3f54f1719fe9",
+                  "bytes": 7614
+                },
+                "prefix_key": "core12OriginalCompletePrefix",
+                "original_prefix": {
+                  "blob": "323d119bebdbbd20cbae3bfc7f5dff67e037d651",
+                  "sha256": "e4eeda5a734000a6fecf54d0d0f6e68248b7f311bad7e407ba2775bfd34015af",
+                  "bytes": 833250
+                },
+                "original_encoded_record": {
+                  "blob": "77361a39fe668dc13a53c8500dc49f3ad204ee08",
+                  "sha256": "2289d66d79c4e562fba26ae7ae7082f2b2df84775358cf0bf3b041f4962009a1",
+                  "bytes": 3533
+                }
+              },
+              "raw_seal_result": {
+                "blob": "3781da4d54722f2eeae49204a7ee8f5d6c2078cf",
+                "sha256": "a153c6e536c2f1d6059c2e51661e865fe8fa7fe6a9b440419b57233c390a4d0d",
+                "bytes": 1654
+              },
+              "raw_decodes_by_preparer": 0
+            },
+            "record_identity_is_not_a_standalone_fetch": true,
+            "saved_materialization_json_pointer": "/all_actual_inventory_bindings/225",
+            "complete_saved_materialization": {
+              "path": "sources/P196/Actual196BSecondNongrowingRootOneNongrowingUniqueness.lean",
+              "module": "P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness",
+              "kind": "source",
+              "sha256": "6617b12891fa3c32c9881497d0fc64f34423eb49e2d810d157da3f54f1719fe9",
+              "bytes": 7614,
+              "mode": 292,
+              "computed_git_blob": "712f5034370d4aa45ecdaa613e20390ced9992e4"
+            }
+          },
+          "object": {
+            "complete_record_binding": {
+              "destination": "lib/P196/Actual196BSecondNongrowingRootOneNongrowingUniqueness.olean",
+              "original_path": "gate/payload/lib/P196/Actual196BSecondNongrowingRootOneNongrowingUniqueness.olean",
+              "raw": {
+                "blob": "70edbcd7b8aa9fe98fa2eb2fe03064f210ee464f",
+                "sha256": "8f1508e05d527aab38decf6ed348728174fb7673fa74b807aaae614a9b4c381b",
+                "bytes": 960072
+              },
+              "encoding": "zlib+base64",
+              "compact_record": {
+                "blob": "44302ec3d1abbd66b119b5a85e52df68d3459e19",
+                "sha256": "a8af584f98737b25685d0306c785e4fbad3838391d5641ff1759bb1f0ddf74b4",
+                "bytes": 425723
+              },
+              "encoded_characters": 425596,
+              "encoded_data_identity": {
+                "blob": "0b2d1504762239568e51ef68ca2d8081ab81d4d7",
+                "sha256": "574383607a37dd66237c657a363fc1aaa4fd8db61ddf21f2e9e7672ee083751a",
+                "bytes": 425596
+              },
+              "original_raw_manifest_member": {
+                "index": 3,
+                "module": "P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness",
+                "kind": "object",
+                "path": "gate/payload/lib/P196/Actual196BSecondNongrowingRootOneNongrowingUniqueness.olean",
+                "raw": {
+                  "blob": "70edbcd7b8aa9fe98fa2eb2fe03064f210ee464f",
+                  "sha256": "8f1508e05d527aab38decf6ed348728174fb7673fa74b807aaae614a9b4c381b",
+                  "bytes": 960072
+                },
+                "prefix_key": "core12OriginalCompletePrefix",
+                "original_prefix": {
+                  "blob": "323d119bebdbbd20cbae3bfc7f5dff67e037d651",
+                  "sha256": "e4eeda5a734000a6fecf54d0d0f6e68248b7f311bad7e407ba2775bfd34015af",
+                  "bytes": 833250
+                },
+                "original_encoded_record": {
+                  "blob": "44302ec3d1abbd66b119b5a85e52df68d3459e19",
+                  "sha256": "a8af584f98737b25685d0306c785e4fbad3838391d5641ff1759bb1f0ddf74b4",
+                  "bytes": 425723
+                }
+              },
+              "raw_seal_result": {
+                "blob": "3a2d8a6040af62a5f9f782eae9b5f98159fa7d1c",
+                "sha256": "8141d5793d57ce4150a27e993670b9645f447cd20680920f71dfa85cb7bc738e",
+                "bytes": 1659
+              },
+              "raw_decodes_by_preparer": 0
+            },
+            "record_identity_is_not_a_standalone_fetch": true,
+            "saved_materialization_json_pointer": "/all_actual_inventory_bindings/36",
+            "complete_saved_materialization": {
+              "path": "lib/P196/Actual196BSecondNongrowingRootOneNongrowingUniqueness.olean",
+              "module": "P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness",
+              "kind": "object",
+              "sha256": "8f1508e05d527aab38decf6ed348728174fb7673fa74b807aaae614a9b4c381b",
+              "bytes": 960072,
+              "mode": 292,
+              "computed_git_blob": "70edbcd7b8aa9fe98fa2eb2fe03064f210ee464f"
+            }
+          }
+        }
+      },
+      "new_native_acceptance": false
+    },
+    "authority": {
+      "projection": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c317-b-nongrowing-fifty-legacy85-projection.json",
+        "blob": "e7941ab2a8717cf2b15a161fcdff63ae3b668a8f",
+        "bytes": 962068,
+        "sha256": "8ca2172f9bfbc29ca1f3f5e43e666af54b02c904ab0b7b2e3280113d49b491eb"
+      },
+      "projection_row": 84,
+      "descriptor_origin": {
+        "input": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c315-retained-fourth-complete142-context.json",
+          "blob": "c5273a2c2a7336018c92761ccc7c6504301862aa",
+          "bytes": 3781562,
+          "sha256": "05241348148e01a957d42201c2ac02f7e48d503a10ff3777e4e453001f5933d5"
+        },
+        "json_pointer": "/legacy_custody/providers/85/complete_legacy_descriptor"
+      }
+    },
+    "current_scope": "EXISTING_ORIGINAL_CUSTODY_CURRENT_SELECTION_NOT_CHANGED",
+    "literal_provider_index": {
+      "module": "P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness",
+      "source": {
+        "blob": "712f5034370d4aa45ecdaa613e20390ced9992e4",
+        "bytes": 7614,
+        "sha256": "6617b12891fa3c32c9881497d0fc64f34423eb49e2d810d157da3f54f1719fe9"
+      },
+      "object": {
+        "blob": "70edbcd7b8aa9fe98fa2eb2fe03064f210ee464f",
+        "sha256": "8f1508e05d527aab38decf6ed348728174fb7673fa74b807aaae614a9b4c381b",
+        "bytes": 960072
+      },
+      "descriptor_pointer": "/legacy_custody/providers/85/complete_legacy_descriptor",
+      "origin": "EXISTING_ORIGINAL_LEGACY_RESTORATION_INTEGRATION_PENDING",
+      "runtime_scope": "EXISTING_ORIGINAL_CUSTODY_CURRENT_SELECTION_NOT_CHANGED"
+    },
+    "parent_node_index": 117
+  },
+  "authority": {
+    "context": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c333-tone-detailed-selected151-context.json",
+      "blob": "88de4396a50a26e5d584195c12e9c0461301bffd",
+      "bytes": 2670823,
+      "sha256": "109c258144c8d45cfa436f2427b0ae590e53a471091b81a9cc377a46e0d6b783"
+    },
+    "original_pointer": "/accepted_original_records/102",
+    "API_pointer": "/original_api_body_overlays/1",
+    "genuine_context_peer": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c333-tone-detailed-selected151-independent607-complete-handoff.json",
+      "blob": "a308d52d2ef72f36fbddf78ef23374f4ee17582d",
+      "bytes": 14497,
+      "sha256": "35e2484fe1b21273d79d8827039dc76728a714cc2d2ff80354b1a866c0c2f0a8"
+    }
+  },
+  "all_direct_imports_in_parent115": true,
+  "qualification": "Existing original/source API metadata only; no new original admission, body acquisition, native restoration or proof replay."
+}

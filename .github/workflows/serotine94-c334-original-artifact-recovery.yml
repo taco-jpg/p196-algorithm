@@ -1,0 +1,79 @@
+name: P196 R94 recover original remaining24 artifact
+'on':
+  push:
+    branches: [research/serotine94-ten-seventeen-one-verify-20261224]
+    paths:
+      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/recovery-c334/**'
+      - '.github/workflows/serotine94-c334-original-artifact-recovery.yml'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  recover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      P196_EXPECTED_MANIFEST_SHA256: e30e4e22df44de30164835b46eb7f5503db61b352a2d478300ea068719065c67
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: Check out exact recovery parent
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            tools
+            lean
+            research/checkpoints/serotine94-ten-seventeen-one-20261224
+            research/checkpoints/serotine94-ten-seventeen-six-20261224
+            research/checkpoints/serotine89-prefix10171/branch1279
+            research/checkpoints/serotine92-incoming-predecessor-prefix/evidence/run-51660194844-1
+          sparse-checkout-cone-mode: true
+      - name: Bind recovery scripts before original artifact acquisition
+        shell: bash
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor c15f261da7977322114821defa530b7782dcd206 HEAD
+          python3 -B - <<'PY'
+          import ast, hashlib, json, os, pathlib
+          root=pathlib.Path(os.environ["GITHUB_WORKSPACE"])
+          expected=json.loads("[{\"path\":\"research/checkpoints/serotine94-ten-seventeen-six-20261224/recovery-c334/recover_original.py\",\"blob\":\"de3408b69902a5cb1fce0e495b4664c9da8eea47\",\"bytes\":10871,\"sha256\":\"c3318ee19dd1af4269b212178183fdc34c67e3f9adf3e3b103b634375616c043\"},{\"path\":\"research/checkpoints/serotine94-ten-seventeen-six-20261224/recovery-c334/publish_original.py\",\"blob\":\"3a243702bb8d969476c6c952ca60ca948fd0dd05\",\"bytes\":12068,\"sha256\":\"0ea810f94bb5b25882a14de98520f690c0bf438dbf57ce66d95af4c9b0eaa917\"},{\"path\":\"research/checkpoints/serotine94-ten-seventeen-six-20261224/recovery-c334/original-artifact-metadata.json\",\"blob\":\"53dfa313fd89e7b62a32a26aff516e7c191db722\",\"bytes\":813,\"sha256\":\"c78461f0fe2d04ae30d580c81e95bc0e34d4a7a2f77527a59360446597fc6cb2\"}]")
+          for row in expected:
+              path=root/row["path"]
+              assert path.is_file() and not path.is_symlink()
+              raw=path.read_bytes()
+              assert len(raw)==row["bytes"] and hashlib.sha256(raw).hexdigest()==row["sha256"]
+              assert hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()==row["blob"]
+              if path.suffix==".py":ast.parse(raw.decode("utf-8"),filename=str(path))
+          manifest=(root/"research/checkpoints/serotine94-ten-seventeen-six-20261224/gate-c332-remaining24/gate_manifest.json").read_bytes()
+          assert hashlib.sha256(manifest).hexdigest()=="e30e4e22df44de30164835b46eb7f5503db61b352a2d478300ea068719065c67"
+          for row in json.loads(manifest)["files"]:
+              path=root/row["path"]
+              assert path.is_file() and not path.is_symlink()
+              raw=path.read_bytes()
+              assert len(raw)==row["bytes"] and hashlib.sha256(raw).hexdigest()==row["sha256"]
+          print("Exact recovery controllers and all431 original manifest files bound; no proof process.")
+          PY
+      - name: Recover the single original artifact without proof processes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B research/checkpoints/serotine94-ten-seventeen-six-20261224/recovery-c334/recover_original.py
+      - name: Publish exact original evidence on current recovery parent
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B research/checkpoints/serotine94-ten-seventeen-six-20261224/recovery-c334/publish_original.py
+      - name: Preserve recovery output after every outcome
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-serotine94-original-artifact-recovery-${{ github.run_id }}-1
+          path: |
+            ${{ runner.temp }}/r94-evidence
+            ${{ runner.temp }}/r94-original-artifact-18158750809.zip
+            ${{ runner.temp }}/r94-original-artifact-18158750809-acquisition.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30
+          overwrite: false
