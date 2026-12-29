@@ -1,0 +1,116 @@
+import LiteralPhaseRectangles
+import LiteralMixedRightLedger
+namespace Fusion196.LiteralPhaseSwapPhysical
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.PhysicalLanguage
+open Fusion196.LiteralGrowthReject Fusion196.LiteralGrowthCheck
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitAnchor Fusion196.LiteralLinearSafe
+open Fusion196.LiteralFixedDepthCheck Fusion196.LiteralLimitRectangle
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Cross the left cap of A with the ENTIRE right continuation
+of B, including B's stable core symbol. This differs from
+crossedCap when the original phases differ. -/
+def swapRight (A B : LimitCap) : LimitCap := ⟨A.left,B.symbol,B.right⟩
+
+/-- Exact physical legality condition for the phase-swapped
+literal cap. If A.left is empty, the supplied core label must be
+positive. Otherwise an already physical A supplies a positive
+head, and all remaining labels/center come from physical inputs.
+For stable 6/12 the extra condition is automatic. -/
+theorem swap_right_physical_iff (A B : LimitCap)
+    (hA : Physical (A.word 1)) (hB : Physical (B.word 1)) :
+    Physical ((swapRight A B).word 1) ↔ (A.left≠[] ∨ 0<B.symbol) := by
+  constructor
+  · intro h
+    by_cases he : A.left=[]
+    · right
+      have hp := h.1
+      change PrefixValid (A.left++[B.symbol]++B.right.pairs) at hp
+      rw [he] at hp
+      exact hp.1
+    · exact Or.inl he
+  · intro hpos
+    obtain ⟨_,_,hpa,_,_⟩ := band_legal_one A.left A.symbol A.right 1 (by omega) hA
+    obtain ⟨_,hx,_,hsp,_⟩ := band_legal_one B.left B.symbol B.right 1 (by omega) hB
+    have hpre := hA.1
+    change PrefixValid (A.left++[A.symbol]++A.right.pairs) at hpre
+    refine ⟨?_,hB.2.1,?_⟩
+    · change PrefixValid (A.left++[B.symbol]++B.right.pairs)
+      cases he : A.left with
+      | nil =>
+        change 0<B.symbol ∧ B.symbol≤18 ∧ ∀ a∈B.right.pairs,a≤18
+        refine ⟨?_,hx,hsp⟩
+        rcases hpos with hh|hh
+        · exact False.elim (hh he)
+        · exact hh
+      | cons a as =>
+        rw [he] at hpre
+        change 0<a ∧ a≤18 ∧ ∀ z∈as++[A.symbol]++A.right.pairs,z≤18 at hpre
+        change 0<a ∧ a≤18 ∧ ∀ z∈as++[B.symbol]++B.right.pairs,z≤18
+        refine ⟨hpre.1,hpre.2.1,?_⟩
+        intro z hz
+        rcases List.mem_append.mp hz with hz|hz
+        · rcases List.mem_append.mp hz with hz|hz
+          · exact hpa z (by rw [he]; simp [hz])
+          · have heq := List.mem_singleton.mp hz
+            omega
+        · exact hsp z hz
+    · intro hn
+      have hl := congrArg List.length hn
+      simp [LimitCap.word,swapRight,bandFamily] at hl
+
+def phaseCross (C : LimitCap) (d e : Nat) : LimitCap :=
+  swapRight (capAt C d) (capAt C e)
+
+theorem phase_cross_physical_stable (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e : Nat) :
+    Physical ((phaseCross C d e).word 1) ∧ StableSix (phaseCross C d e) := by
+  have hA := capAt_physical_stable C hp hs d
+  have hB := capAt_physical_stable C hp hs e
+  have hpos : 0<(capAt C e).symbol := by
+    have h := hB.2
+    change (capAt C e).symbol=6∨(capAt C e).symbol=12 at h
+    omega
+  exact ⟨(swap_right_physical_iff _ _ hA.1 hB.1).mpr (Or.inr hpos),hB.2⟩
+
+theorem phase_cross_eq_old_cross_of_symbol (C : LimitCap) (d e : Nat)
+    (h : (capAt C d).symbol=(capAt C e).symbol) :
+    phaseCross C d e=crossedCap C d e := by
+  unfold phaseCross swapRight crossedCap
+  rw [h]
+
+/-- ONLY original prefix-state equality is needed for whole-right
+continuation acceptance, even when stable symbols are opposite.
+The accepted exponent class belongs to RIGHT e. -/
+theorem phase_cross_anchor_accept {N : Nat} (M : DFA N) (C : LimitCap)
+    (r : Nat) (hA : AnchorAccept M C r) (d e m : Nat)
+    (hq : M.run M.start (capAt C d).left=M.run M.start (capAt C e).left)
+    (hm : N≤m) (hr : offsetResidue N (m+2*e)=r) :
+    M.accepts ((phaseCross C d e).word m) := by
+  have ha := hA e m hm hr
+  change M.accepts (bandFamily (capAt C d).left (capAt C e).symbol (capAt C e).right m)
+  change M.accepts (bandFamily (capAt C e).left (capAt C e).symbol (capAt C e).right m) at ha
+  unfold DFA.accepts bandFamily at *
+  simp only [DFA.run_append] at ha ⊢
+  rwa [hq]
+
+theorem phase_cross_linear {N : Nat} (M : DFA N) (hc : Closed M) (hsafe : Safe M)
+    (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (r : Nat) (hr : r<commonPeriod N) (hA : AnchorAccept M C r) (d e : Nat)
+    (hq : M.run M.start (capAt C d).left=M.run M.start (capAt C e).left) :
+    LinearBadFree (phaseCross C d e).left (phaseCross C d e).symbol (phaseCross C d e).right := by
+  have hphys := (phase_cross_physical_stable C hp hs d e).1
+  apply unbounded_accepted_linear_badfree M hc hsafe _ _ _ hphys
+  intro L
+  obtain ⟨m,hm,he⟩ := shifted_residue_unbounded N r hr e L
+  exact ⟨m,by omega,phase_cross_anchor_accept M C r hA d e m hq (by omega) he⟩
+
+#print axioms swap_right_physical_iff
+#print axioms phase_cross_physical_stable
+#print axioms phase_cross_eq_old_cross_of_symbol
+#print axioms phase_cross_anchor_accept
+#print axioms phase_cross_linear
+end Fusion196.LiteralPhaseSwapPhysical

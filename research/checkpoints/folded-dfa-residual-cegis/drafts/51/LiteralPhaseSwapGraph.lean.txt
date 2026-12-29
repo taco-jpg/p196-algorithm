@@ -1,0 +1,156 @@
+import LiteralPhaseSwapClock
+namespace Fusion196.LiteralPhaseSwapGraph
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralGrowthReject Fusion196.LiteralGrowthCheck Fusion196.LiteralFixedDepthCheck
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLinearSafe
+open Fusion196.LiteralLimitAnchor Fusion196.LiteralLimitRectangle
+open Fusion196.LiteralSmallColorRectangle Fusion196.LiteralPhaseSwapPhysical Fusion196.LiteralPhaseSwapClock
+open Fusion196.CofinalCounterModes Fusion196.CompactLinearSafe Fusion196.CompactBandCaps
+open Native610.SixUniformAlternative
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- No phase bit or time residue is required in this global color:
+the ENTIRE right continuation carries its original core label. -/
+def globalPrefixColor {N : Nat} (M : DFA N) (C : LimitCap) (d : Nat) : Fin N :=
+  M.run M.start (capAt C d).left
+
+theorem cofinal_global_prefix_color {N : Nat} (M : DFA N) (C : LimitCap) :
+    ∃ q : Fin N,∀ B,∃ d,B≤d ∧ globalPrefixColor M C d=q := by
+  let P : Fin N→Nat→Prop := fun q B=>∃ d,B≤d ∧ globalPrefixColor M C d=q
+  have hm : ∀ q B D,B≤D → P q D → P q B := by
+    intro q B D h h'
+    obtain ⟨d,hd,he⟩ := h'
+    exact ⟨d,by omega,he⟩
+  have hh : ∀ B,∃ q∈List.finRange N,P q B := by
+    intro B
+    exact ⟨globalPrefixColor M C B,fin_mem_finRange _,B,by omega,rfl⟩
+  obtain ⟨q,_,hq⟩ := finite_cofinal (List.finRange N) P hm hh
+  exact ⟨q,hq⟩
+
+/-- Every same-prefix-state phase-swapped continuation must stay
+original BadWord-free at every future one-copy profile, even when
+the two original phases differ. -/
+theorem phase_swap_future_never_bad {N : Nat} (M : DFA N) (hc : Closed M) (hsafe : Safe M)
+    (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (r : Nat) (hr : r<commonPeriod N) (hA : AnchorAccept M C r)
+    (d e j : Nat) (heq : globalPrefixColor M C d=globalPrefixColor M C e) :
+    ¬FiniteBad ((phaseFuture C d e j).word 1) := by
+  have hlin := phase_cross_linear M hc hsafe C hp hs r hr hA d e heq
+  have hcross := phase_cross_physical_stable C hp hs d e
+  rw [←phase_future_eq C hp hs d e j]
+  exact capAt_never_bad _ hcross.2 hlin j
+
+/-- Original physical future acceptance still anchors right e+j,
+including the originally accepted phase x_e; the left clock
+starts (p_d,x_e), not necessarily original d. -/
+theorem phase_swap_future_right_anchor {N : Nat} (M : DFA N) (hc : Closed M)
+    (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (r : Nat) (hA : AnchorAccept M C r) (d e j m : Nat)
+    (heq : globalPrefixColor M C d=globalPrefixColor M C e)
+    (hm : N≤m) (hr : offsetResidue N (m+2*(e+j))=r) :
+    M.accepts ((phaseFuture C d e j).word m) := by
+  have hres : offsetResidue N (m+2*j+2*e)=r := by
+    rw [show m+2*j+2*e=m+2*(e+j) by omega]
+    exact hr
+  have ha := phase_cross_anchor_accept M C r hA d e (m+2*j) heq (by omega) hres
+  have hcross := phase_cross_physical_stable C hp hs d e
+  have hN : 0<N := by have hh := M.start.isLt; omega
+  have hphys := (band_legal_one (phaseCross C d e).left (phaseCross C d e).symbol
+    (phaseCross C d e).right (m+2*j) (by omega) hcross.1).1
+  have hword := wordAt_accepted M hc _ (ready_of_physical _ hphys) ha j
+  change M.accepts (Fusion196.LiteralFixedDepthImage.wordAt j ((phaseCross C d e).word (m+2*j))) at hword
+  rwa [phase_future_exact_lift C hp hs d e j m] at hword
+
+/-- The global phase-swapped conflict graph includes both stable
+phases at once. Each edge has ANY finite future BadWord witness in
+one orientation. Opposite phases are not silently identified. -/
+def PhaseSwapConflict (C : LimitCap) (d e : Nat) : Prop :=
+  ∃ j, FiniteBad ((phaseFuture C d e j).word 1) ∨
+      FiniteBad ((phaseFuture C e d j).word 1)
+
+theorem global_prefix_separates_phase_swap {N : Nat} (M : DFA N) (hc : Closed M) (hsafe : Safe M)
+    (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (r : Nat) (hr : r<commonPeriod N) (hA : AnchorAccept M C r)
+    (d e : Nat) (hconf : PhaseSwapConflict C d e) :
+    globalPrefixColor M C d≠globalPrefixColor M C e := by
+  intro heq
+  obtain ⟨j,hbad|hbad⟩ := hconf
+  · exact phase_swap_future_never_bad M hc hsafe C hp hs r hr hA d e j heq hbad
+  · exact phase_swap_future_never_bad M hc hsafe C hp hs r hr hA e d j heq.symm hbad
+
+/-- Exact GLOBAL N-colorability necessity on the phase-swapped
+mixed conflict graph, conditional on a fixed physical stable cap
+accepted at unbounded exponents by an original N-state DFA.
+This is stronger than both-phase separate N-coloring of the old
+same-phase graph. No claim of unbounded chromatic number. -/
+theorem phase_swap_conflict_N_coloring {N : Nat} (M : DFA N) (hc : Closed M) (hsafe : Safe M)
+    (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (hacc : ∀ L : Nat,∃ m,L≤m ∧ M.accepts (C.word m)) :
+    ∃ color : Nat→Fin N,(∀ d,color d∈List.finRange N) ∧ (List.finRange N).length=N ∧
+      ∀ d e,PhaseSwapConflict C d e→color d≠color e := by
+  obtain ⟨r,hr,hA⟩ := unbounded_accepted_one_anchor M hc C hp hs hacc
+  exact ⟨globalPrefixColor M C,fun d=>fin_mem_finRange _,by simp,
+    fun d e hconf=>global_prefix_separates_phase_swap M hc hsafe C hp hs r hr hA d e hconf⟩
+
+/-- On same original stable phase only, the OLD mixed conflict
+graph embeds exactly in the generalized phase-swapped graph. -/
+theorem same_phase_conflict_embeds (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e : Nat) (hx : (capAt C d).symbol=(capAt C e).symbol) :
+    MixedConflict C d e ↔ PhaseSwapConflict C d e := by
+  constructor <;> rintro ⟨j,h|h⟩
+  · exact ⟨j,Or.inl (by rwa [phase_future_eq_old_mixed C hp hs d e j hx])⟩
+  · exact ⟨j,Or.inr (by rwa [phase_future_eq_old_mixed C hp hs e d j hx.symm])⟩
+  · exact ⟨j,Or.inl (by rwa [phase_future_eq_old_mixed C hp hs d e j hx] at h)⟩
+  · exact ⟨j,Or.inr (by rwa [phase_future_eq_old_mixed C hp hs e d j hx.symm] at h)⟩
+
+/-- One cofinal original DFA prefix color q, no phase or time
+restriction. Every ordered pair of matching virtual depths
+has physical stable phase-swapped future and no original BadWord
+at every future one-copy profile; actual finite Word lifts
+and right-anchor acceptance remain exact. -/
+def PhaseSwapRectangle {N : Nat} (M : DFA N) (C : LimitCap) : Prop :=
+  ∃ r<commonPeriod N, AnchorAccept M C r ∧ ∃ q : Fin N,
+    (∀ B,∃ d,B≤d ∧ globalPrefixColor M C d=q) ∧
+    ∀ d e,globalPrefixColor M C d=q → globalPrefixColor M C e=q →
+      ∀ j, Physical ((phaseFuture C d e j).word 1) ∧ StableSix (phaseFuture C d e j) ∧
+        ¬FiniteBad ((phaseFuture C d e j).word 1) ∧
+        (∀ k, Step ((phaseFuture C d e j).word (k+2)) ((phaseFuture C d e (j+1)).word k)) ∧
+        (∀ m,N≤m → offsetResidue N (m+2*(e+j))=r → M.accepts ((phaseFuture C d e j).word m))
+
+theorem unbounded_accepted_phase_swap_rectangle {N : Nat} (M : DFA N) (hc : Closed M) (hsafe : Safe M)
+    (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (hacc : ∀ L : Nat,∃ m,L≤m ∧ M.accepts (C.word m)) :
+    PhaseSwapRectangle M C := by
+  obtain ⟨r,hr,hA⟩ := unbounded_accepted_one_anchor M hc C hp hs hacc
+  obtain ⟨q,hco⟩ := cofinal_global_prefix_color M C
+  refine ⟨r,hr,hA,q,hco,?_⟩
+  intro d e hd he j
+  have heq := hd.trans he.symm
+  have hphys := phase_future_physical_stable C hp hs d e j
+  exact ⟨hphys.1,hphys.2,phase_swap_future_never_bad M hc hsafe C hp hs r hr hA d e j heq,
+    phase_future_step C hp hs d e j,
+    fun m hm hr'=>phase_swap_future_right_anchor M hc C hp hs r hA d e j m heq hm hr'⟩
+
+theorem cofinal_compact_phase_swap_rectangle {N : Nat} (M : DFA N) (hc : Closed M) (hsafe : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) :
+    ∃ P∈capProfiles N,(∀ B L,∃ t m,B≤t ∧ L≤m ∧ CompactBandOccurs M P t m) ∧
+      PhaseSwapRectangle M ⟨P.left,6,P.right⟩ := by
+  obtain ⟨P,hP,hl,hco⟩ := cofinal_compact_linear_safe M hc hsafe hseed hL
+  refine ⟨P,hP,hco,unbounded_accepted_phase_swap_rectangle M hc hsafe ⟨P.left,6,P.right⟩ hl.1 (Or.inl rfl) ?_⟩
+  intro L
+  obtain ⟨t,m,_,hm,hocc⟩ := hco 0 L
+  obtain ⟨a,_,_,_,_,_,_,_,_,_,ha⟩ := hocc
+  exact ⟨m,hm,ha⟩
+
+#print axioms cofinal_global_prefix_color
+#print axioms phase_swap_future_never_bad
+#print axioms phase_swap_future_right_anchor
+#print axioms global_prefix_separates_phase_swap
+#print axioms phase_swap_conflict_N_coloring
+#print axioms same_phase_conflict_embeds
+#print axioms unbounded_accepted_phase_swap_rectangle
+#print axioms cofinal_compact_phase_swap_rectangle
+end Fusion196.LiteralPhaseSwapGraph

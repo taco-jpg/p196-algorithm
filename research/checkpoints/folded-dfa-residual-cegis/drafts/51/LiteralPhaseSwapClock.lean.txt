@@ -1,0 +1,127 @@
+import LiteralPhaseSwapPhysical
+namespace Fusion196.LiteralPhaseSwapClock
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger
+open Fusion196.LiteralLimitPorts Fusion196.LiteralCapDecoupling
+open Fusion196.LiteralMixedClockTransport Fusion196.LiteralMixedRightLedger
+open Fusion196.LiteralFixedDepthImage Fusion196.LiteralPhaseSwapPhysical
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- The phase-swapped left clock has left original d but starting
+phase ORIGINAL e. Empty right is a legal evaluator for this
+autonomous clock. If original phases disagree this generally is NOT
+the original d-tail clock. -/
+def phaseClock (C : LimitCap) (d e : Nat) : LimitCap :=
+  ⟨(capAt C d).left,(capAt C e).symbol,⟨[],none⟩⟩
+
+theorem phase_clock_physical_stable (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e : Nat) :
+    Physical ((phaseClock C d e).word 1) ∧ StableSix (phaseClock C d e) := by
+  have h := phase_cross_physical_stable C hp hs d e
+  exact ⟨empty_right_physical _ h.1,h.2⟩
+
+theorem phase_future_left_clock (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e j : Nat) :
+    (capAt (phaseCross C d e) j).left=(capAt (phaseClock C d e) j).left ∧
+    (capAt (phaseCross C d e) j).symbol=(capAt (phaseClock C d e) j).symbol ∧
+    sampleOverflow (capAt (phaseCross C d e) j)=sampleOverflow (capAt (phaseClock C d e) j) := by
+  have h1 := phase_cross_physical_stable C hp hs d e
+  have h2 := phase_clock_physical_stable C hp hs d e
+  exact capAt_left_autonomous _ _ h1.1 h2.1 h1.2 h2.2 rfl rfl j
+
+theorem phase_future_right_driven (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e j : Nat) :
+    (capAt (phaseCross C d e) j).right=
+      rightDriven (phaseClock C d e) 0 (capAt C e).right j := by
+  have hcross := phase_cross_physical_stable C hp hs d e
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    let A := capAt (phaseCross C d e) j
+    have hA := capAt_physical_stable _ hcross.1 hcross.2 j
+    have hl := phase_future_left_clock C hp hs d e j
+    change (advance A).right=rightUpdate (rightDriven (phaseClock C d e) 0 (capAt C e).right j)
+      (capAt (phaseClock C d e) (0+j)).symbol (sampleOverflow (capAt (phaseClock C d e) (0+j)))
+    rw [advance_right_update A hA.1 hA.2,←sample_overflow_left_clock A hA.1 hA.2]
+    change rightUpdate (capAt (phaseCross C d e) j).right (capAt (phaseCross C d e) j).symbol
+      (sampleOverflow (capAt (phaseCross C d e) j))=_
+    rw [ih,hl.2.1,hl.2.2,Nat.zero_add]
+
+/-- Explicit phase-swapped future profile: run the autonomous left
+clock on (p_d,x_e) and right cap from e under that clock. -/
+def phaseFuture (C : LimitCap) (d e j : Nat) : LimitCap :=
+  ⟨(capAt (phaseClock C d e) j).left,(capAt (phaseClock C d e) j).symbol,
+    rightDriven (phaseClock C d e) 0 (capAt C e).right j⟩
+
+theorem phase_future_eq (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e j : Nat) :
+    capAt (phaseCross C d e) j=phaseFuture C d e j := by
+  have hl := phase_future_left_clock C hp hs d e j
+  have hr := phase_future_right_driven C hp hs d e j
+  unfold phaseFuture
+  rw [←hl.1,←hl.2.1,←hr]
+
+theorem phase_future_physical_stable (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e j : Nat) :
+    Physical ((phaseFuture C d e j).word 1) ∧ StableSix (phaseFuture C d e j) := by
+  rw [←phase_future_eq C hp hs d e j]
+  have h := phase_cross_physical_stable C hp hs d e
+  exact capAt_physical_stable _ h.1 h.2 j
+
+theorem phase_future_step (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e j k : Nat) :
+    Step ((phaseFuture C d e j).word (k+2)) ((phaseFuture C d e (j+1)).word k) := by
+  rw [←phase_future_eq C hp hs d e j,←phase_future_eq C hp hs d e (j+1)]
+  have h := phase_cross_physical_stable C hp hs d e
+  exact (capAt_advance_cert _ h.1 h.2 j).lift k
+
+theorem phase_future_exact_lift (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e j k : Nat) :
+    wordAt j ((phaseCross C d e).word (k+2*j))=(phaseFuture C d e j).word k := by
+  rw [←phase_future_eq C hp hs d e j]
+  have h := phase_cross_physical_stable C hp hs d e
+  exact capAt_exact_lift _ h.1 h.2 j k
+
+/-- The old mixed-clock profile is recovered EXACTLY when the
+starting original phases agree. No such identification is made
+for opposite starting phases. -/
+theorem phase_future_eq_old_mixed (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e j : Nat) (hx : (capAt C d).symbol=(capAt C e).symbol) :
+    phaseFuture C d e j=mixedClockProfile C d e j := by
+  rw [←phase_future_eq C hp hs d e j,phase_cross_eq_old_cross_of_symbol C d e hx,
+    mixed_clock_profile_eq C hp hs d e j]
+
+theorem phase_cross_stock (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e j : Nat) :
+    overflowStock (phaseCross C d e) j=overflowStock (phaseClock C d e) j := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    change overflowStock (phaseCross C d e) j+sampleOverflow (capAt (phaseCross C d e) j)=
+      overflowStock (phaseClock C d e) j+sampleOverflow (capAt (phaseClock C d e) j)
+    rw [ih,(phase_future_left_clock C hp hs d e j).2.2]
+
+/-- Exact terminal-size ledger in the generalized phase-swapped
+clock, not the original d-tail stock when phases differ. -/
+theorem phase_future_right_measure (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e j : Nat) :
+    rightMeasure (phaseFuture C d e j).right=rightMeasure (capAt C e).right+2*j+
+      overflowStock (phaseClock C d e) j := by
+  have h := phase_cross_physical_stable C hp hs d e
+  rw [←phase_future_eq C hp hs d e j,capAt_right_measure _ h.1 h.2,phase_cross_stock C hp hs d e j]
+  rfl
+
+#print axioms phase_clock_physical_stable
+#print axioms phase_future_left_clock
+#print axioms phase_future_right_driven
+#print axioms phase_future_eq
+#print axioms phase_future_physical_stable
+#print axioms phase_future_step
+#print axioms phase_future_exact_lift
+#print axioms phase_future_eq_old_mixed
+#print axioms phase_cross_stock
+#print axioms phase_future_right_measure
+end Fusion196.LiteralPhaseSwapClock
