@@ -1,0 +1,116 @@
+import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core
+
+/-! A rank test for rejecting whole tails of fixed transition tables.
+All witness hypotheses are explicit. No concrete table is assumed to pass
+the test, and this file supplies no seed-independent claim about 196. -/
+
+namespace Fusion196.CofinalCover
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+
+variable {N K : Nat} (M : DFA N) (B : DFA K)
+
+def key (w : Word) : Fin N × Option Nat :=
+  (M.run M.start w.pairs, w.center)
+
+/-- This permits any behavior on the finite prefix below D pairs.
+On longer legal inputs only membership in a terminal cell matters. -/
+def Uniform (D : Nat) : Prop :=
+  ∀ w v : Word, Ready w → Ready v →
+    D ≤ w.pairs.length → D ≤ v.pairs.length → key M v = key M w →
+    B.accepts w → B.accepts v
+
+theorem mask_uniform (D : Nat) (mask : Fin N × Option Nat → Bool)
+    (he : ∀ w : Word, Ready w → D ≤ w.pairs.length →
+      (B.accepts w ↔ mask (key M w) = true)) : Uniform M B D := by
+  intro w v hw hv kw kv h ha
+  apply (he v hv kv).mpr
+  rw [h]
+  exact (he w hw kw).mp ha
+
+/-- The first two clauses propagate coverage of all sufficiently long
+prefixes. The final clause supplies a legal source in that terminal cell
+above any requested length. It either witnesses forbiddenness immediately
+or moves to a covered cell of strictly lower rank with a real update. -/
+structure Cover (L : Nat) where
+  live : Fin N → Prop
+  rank : Fin N × Option Nat → Nat
+  enter : ∀ (p s : List Nat) (c : Option Nat), Ready ⟨p ++ s, c⟩ →
+    p.length = L → live (M.run M.start p)
+  follow : ∀ (p : List Nat) (x : Nat) (s : List Nat) (c : Option Nat),
+    Ready ⟨p ++ x :: s, c⟩ → live (M.run M.start p) →
+    live (M.step (M.run M.start p) x)
+  witness : ∀ (w : Word), Ready w → live (M.run M.start w.pairs) →
+    ∀ D : Nat, ∃ v : Word, Ready v ∧ D ≤ v.pairs.length ∧ key M v = key M w ∧
+      (FiniteBad v ∨ (Ready (stepWord v) ∧ D ≤ (stepWord v).pairs.length ∧
+        live (M.run M.start (stepWord v).pairs) ∧
+        rank (key M (stepWord v)) < rank (key M w)))
+
+variable {M B} {D L : Nat}
+
+private theorem suffix_live (C : Cover M L) (p s : List Nat) (c : Option Nat)
+    (hw : Ready ⟨p ++ s,c⟩) (hp : C.live (M.run M.start p)) :
+    C.live (M.run M.start (p ++ s)) := by
+  induction s generalizing p with
+  | nil => simpa only [List.append_nil] using hp
+  | cons x s ih =>
+    have hv : Ready ⟨(p ++ [x]) ++ s,c⟩ := by
+      rw [List.append_assoc]
+      exact hw
+    have ht : C.live (M.run M.start (p ++ [x])) := by
+      rw [M.run_append, M.run_singleton]
+      exact C.follow p x s c hw hp
+    have hs := ih (p ++ [x]) hv ht
+    rw [List.append_assoc] at hs
+    exact hs
+
+theorem long_live (C : Cover M L) (w : Word) (hw : Ready w)
+    (hL : L ≤ w.pairs.length) : C.live (M.run M.start w.pairs) := by
+  have he : w.pairs.take L ++ w.pairs.drop L = w.pairs := List.take_append_drop L _
+  have hh : Ready ⟨w.pairs.take L ++ w.pairs.drop L, w.center⟩ := by
+    rw [he]
+    exact hw
+  have hl : (w.pairs.take L).length = L := by
+    rw [List.length_take, Nat.min_eq_left hL]
+  have hs := suffix_live C _ _ _ hh (C.enter _ _ _ hh hl)
+  rw [he] at hs
+  exact hs
+
+theorem reject_rank (C : Cover M L) (hc : Closed B) (hs : Safe B)
+    (hu : Uniform M B D) (n : Nat) (w : Word)
+    (hw : Ready w) (hd : D ≤ w.pairs.length)
+    (hl : C.live (M.run M.start w.pairs)) (hr : C.rank (key M w) < n) :
+    ¬ B.accepts w := by
+  induction n generalizing w with
+  | zero => exact False.elim (Nat.not_lt_zero _ hr)
+  | succ n ih =>
+    intro ha
+    obtain ⟨v, hv, kv, he, ht⟩ := C.witness w hw hl D
+    have hav := hu w v hw hv hd kv he ha
+    rcases ht with hb | ⟨hw', hd', hl', hr'⟩
+    · exact ready_bad_rejected B hs hv hb hav
+    · exact ih (stepWord v) hw' hd' hl'
+        (Nat.lt_of_lt_of_le hr' (Nat.le_of_lt_succ hr))
+        (ready_step_accepted B hc hv hav)
+
+theorem reject_tail (C : Cover M L) (hc : Closed B) (hs : Safe B)
+    (hu : Uniform M B D) (w : Word) (hw : Ready w)
+    (hd : D ≤ w.pairs.length) (hl : L ≤ w.pairs.length) : ¬ B.accepts w :=
+  reject_rank C hc hs hu (C.rank (key M w) + 1) w hw hd
+    (long_live C w hw hl) (Nat.lt_succ_self _)
+
+theorem no_unbounded (C : Cover M L) (hc : Closed B) (hs : Safe B)
+    (hu : Uniform M B D)
+    (ha : ∀ k : Nat, ∃ w : Word, Ready w ∧ k ≤ w.pairs.length ∧ B.accepts w) :
+    False := by
+  obtain ⟨w, hw, hk, h⟩ := ha (D + L)
+  exact reject_tail C hc hs hu w hw (by omega) (by omega) h
+
+#print axioms mask_uniform
+#print axioms long_live
+#print axioms reject_rank
+#print axioms reject_tail
+#print axioms no_unbounded
+end Fusion196.CofinalCover
