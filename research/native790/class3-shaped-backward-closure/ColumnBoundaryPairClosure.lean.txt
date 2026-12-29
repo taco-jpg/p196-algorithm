@@ -1,0 +1,131 @@
+import Class3StackFiveReduction
+import Class3Charge
+namespace Fusion196.ColumnBoundaryPairClosure
+open Fusion196.ColumnBoundarySignature
+open Fusion196.ColumnBoundaryRing
+open Fusion196.ColumnBoundaryBackward
+open Fusion196.ColumnBoundaryBackReach
+open Fusion196.ColumnBoundaryFinite
+open Fusion196.ColumnBoundaryShape
+open Fusion196.ColumnBoundaryPalette
+open Fusion196.ColumnBoundaryCharge14
+set_option autoImplicit false
+set_option Elab.async false
+
+abbrev SigPair := Sig × Sig
+abbrev PairDomain := List SigPair
+
+def sigEq (s t : Sig) : Bool :=
+  (s.f==t.f) && (s.z==t.z) && (s.ok0==t.ok0) && (s.ok1==t.ok1)
+theorem sigEq_iff (s t : Sig) : sigEq s t=true ↔ s=t := by
+  cases s <;> cases t <;> simp [sigEq,Bool.and_eq_true_iff,and_assoc]
+
+def pairEq (p q : SigPair) : Bool := sigEq p.1 q.1 && sigEq p.2 q.2
+theorem pairEq_iff (p q : SigPair) : pairEq p q=true ↔ p=q := by
+  cases p <;> cases q <;> simp [pairEq,sigEq_iff]
+
+def hasSig (D : List Sig) (s : Sig) : Bool := D.any (sigEq s)
+def hasPair (D : PairDomain) (p : SigPair) : Bool := D.any (pairEq p)
+theorem hasSig_iff (D : List Sig) (s : Sig) : hasSig D s=true ↔ s∈D := by
+  simp only [hasSig,List.any_eq_true,sigEq_iff]
+  exact ⟨fun ⟨t,ht,he⟩=>he ▸ ht,fun h=>⟨s,h,rfl⟩⟩
+theorem hasPair_iff (D : PairDomain) (p : SigPair) : hasPair D p=true ↔ p∈D := by
+  simp only [hasPair,List.any_eq_true,pairEq_iff]
+  exact ⟨fun ⟨q,hq,he⟩=>he ▸ hq,fun h=>⟨p,h,rfl⟩⟩
+
+/-- One temporal edge of paired predecessor/target signatures.
+Both shape constraints and exact original advance retained. -/
+def pairArc (g : Nat) (p q : SigPair) : Bool :=
+  localShape g p.1 q.1.z && localShape g p.2 q.2.z &&
+    sigEq (advance g p.2 p.1.z q.1.z) p.1
+
+def pairAt (s t : Boundary 14) (i : Fin 14) : SigPair := (t i,s i)
+def prev14 (i : Fin 14) : Fin 14 := ⟨(i.val+13)%14,by omega⟩
+theorem next_prev (i : Fin 14) : next (prev14 i)=i := by
+  revert i
+  decide +kernel
+
+theorem pair_arc_actual (g : Fin 14→Nat) (s t : Boundary 14) (i : Fin 14)
+    (hs : Shape g s) (ht : Shape g t) (hp : Pre g s t) :
+    pairArc (g i) (pairAt s t i) (pairAt s t (next i))=true := by
+  apply Bool.and_eq_true_iff.mpr
+  exact ⟨Bool.and_eq_true_iff.mpr ⟨ht i,hs i⟩, (sigEq_iff _ _).mpr ((predecessor_iff _ _ _ _).mp (hp i)).2⟩
+
+/-- Initial pair overapproximation: check possible current old signatures
+against target palettes at two consecutive temporal slots. No whole-row
+vector is enumerated. -/
+def initOne (g : Nat) (t : Sig) (E Pal : List Sig) (P : PairDomain) : Bool :=
+  E.all (fun u=>!(localShape g t u.z) ||
+    Pal.all (fun s=>!(sigEq (advance g s t.z u.z) t) || hasPair P (t,s)))
+
+theorem initial_pair_sound (g : Fin 14→Nat) (s t : Boundary 14) (i : Fin 14)
+    (D : Fin 14→List Sig) (Pal : List Sig) (P : PairDomain)
+    (hD : ∀ j,t j∈D j) (ht : Shape g t) (hp : Pre g s t)
+    (hs : s i∈Pal) (hc : ∀ u∈D i,initOne (g i) u (D (next i)) Pal P=true) :
+    pairAt s t i∈P := by
+  have h := List.all_eq_true.mp (hc (t i) (hD i)) _ (hD (next i))
+  change (!localShape (g i) (t i) (t (next i)).z ||
+    Pal.all (fun z=>!(sigEq (advance (g i) z (t i).z (t (next i)).z) (t i)) || hasPair P (t i,z)))=true at h
+  rw [ht i] at h
+  change (Pal.all (fun z=>!(sigEq (advance (g i) z (t i).z (t (next i)).z) (t i)) || hasPair P (t i,z)))=true at h
+  have he := List.all_eq_true.mp h (s i) hs
+  have hAdv : sigEq (advance (g i) (s i) (t i).z (t (next i)).z) (t i)=true :=
+    (sigEq_iff _ _).mpr ((predecessor_iff _ _ _ _).mp (hp i)).2
+  rw [hAdv] at he
+  exact (hasPair_iff _ _).mp he
+
+/-- Discard a local pair only when it lacks incoming or outgoing
+support in the supplied previous domains. Actual cyclic pairs have both. -/
+def pruneCheck (gp g : Nat) (A B C E : PairDomain) : Bool :=
+  B.all fun p=> !(A.any fun q=>pairArc gp q p) ||
+    !(C.any fun q=>pairArc g p q) || hasPair E p
+theorem prune_append (gp g : Nat) (A B B' C E : PairDomain) :
+    pruneCheck gp g A (B++B') C E =
+      (pruneCheck gp g A B C E && pruneCheck gp g A B' C E) := by
+  simp only [pruneCheck,List.all_append]
+
+theorem prune_sound (g : Fin 14→Nat) (s t : Boundary 14)
+    (P Q : Fin 14→PairDomain) (hs : Shape g s) (ht : Shape g t) (hp : Pre g s t)
+    (hm : ∀ i,pairAt s t i∈P i)
+    (hcheck : ∀ i,pruneCheck (g (prev14 i)) (g i) (P (prev14 i)) (P i) (P (next i)) (Q i)=true) :
+    ∀ i,pairAt s t i∈Q i := by
+  intro i
+  have hi : pairArc (g (prev14 i)) (pairAt s t (prev14 i)) (pairAt s t i)=true := by
+    have h := pair_arc_actual g s t (prev14 i) hs ht hp
+    rwa [next_prev] at h
+  have hIn : ((P (prev14 i)).any fun q=>pairArc (g (prev14 i)) q (pairAt s t i))=true :=
+    List.any_eq_true.mpr ⟨_,hm _,hi⟩
+  have hOut : ((P (next i)).any fun q=>pairArc (g i) (pairAt s t i) q)=true :=
+    List.any_eq_true.mpr ⟨_,hm _,pair_arc_actual g s t i hs ht hp⟩
+  have h := List.all_eq_true.mp (hcheck i) _ (hm i)
+  rw [hIn,hOut] at h
+  exact (hasPair_iff _ _).mp h
+
+/-- Generic backwards invariant holds at every finite depth. Shape is
+preserved by each actual successor, so restriction to shaped boundaries
+does not lose a path from a shaped seed. -/
+theorem back_closed (g : Fin 14→Nat) (D : Fin 14→List Sig) (target s : Boundary 14)
+    (hroot : ∀ i,target i∈D i)
+    (hclose : ∀ u v : Boundary 14, Shape g u→Shape g v→ Pre g u v→
+        (∀ i,v i∈D i)→∀ i,u i∈D i)
+    (hback : Back g target s) (hs : Shape g s) : ∀ i,s i∈D i := by
+  induction hback with
+  | root _ => exact hroot
+  | @more s t hp ht ih =>
+    have htfin := back_finite g target t ht
+    obtain ⟨hsfin,a,ha⟩ := (pre_exact g s t htfin).mp hp
+    have htl : Live (step g s a) := by
+      rw [ha]
+      exact fun i=>((mem_liveSigs _).mp (htfin i)).2.2
+    have hshape : Shape g t := ha ▸ step_has_shape g s a hsfin htl
+    exact hclose s t hs hshape hp (ih hshape)
+
+#print axioms sigEq_iff
+#print axioms pairEq_iff
+#print axioms hasSig_iff
+#print axioms hasPair_iff
+#print axioms pair_arc_actual
+#print axioms initial_pair_sound
+#print axioms prune_sound
+#print axioms back_closed
+end Fusion196.ColumnBoundaryPairClosure

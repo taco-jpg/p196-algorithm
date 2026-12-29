@@ -1,0 +1,67 @@
+import Class3PairInitCert
+import Class3PairRound0Cert
+import Class3PairRound1Cert
+import Class3PairRound2Cert
+import Class3PairRound3Cert
+namespace Fusion196.Class3PairPaletteClosure
+open Fusion196.Class3BackCriterion (g)
+open Fusion196.Class3BackInitialData (s5 target)
+open Fusion196.Class3PairPaletteData
+open Fusion196.ColumnBoundaryPairClosure
+open Fusion196.ColumnBoundarySignature
+open Fusion196.ColumnBoundaryRing
+open Fusion196.ColumnBoundaryBackward
+open Fusion196.ColumnBoundaryBackReach
+open Fusion196.ColumnBoundaryFinite
+open Fusion196.ColumnBoundaryPalette
+open Fusion196.ColumnBoundaryCharge14
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+
+theorem binary_clock : ∀ i : Fin 14,g i=0∨g i=1 := by decide +kernel
+theorem palette_eq (i : Fin 14) : palette (g i)=pal (g i) := by
+  rcases binary_clock i with h|h
+  · rw [h,pal]; exact pal_exact0
+  · rw [h,pal]; exact pal_exact1
+theorem root_palette : ∀ i : Fin 14,target 6 i∈paletteD i := by decide +kernel
+theorem final_projection : ∀ i : Fin 14,(table4 i).all (fun p=>hasSig (paletteD i) p.2)=true := by decide +kernel
+
+/-- Exact backwards inductive invariant over original shaped physical
+boundary signatures. Local paired support is needed, not a brute
+enumeration of the complete temporal signature vectors. -/
+theorem palette_closed (s t : Boundary 14) (hs : Shape g s) (ht : Shape g t)
+    (hp : Pre g s t) (hm : ∀ i,t i∈paletteD i) : ∀ i,s i∈paletteD i := by
+  have hfin : FiniteLive s := fun i=>((predecessor_iff _ _ _ _).mp (hp i)).1
+  have hPal : ∀ i,s i∈pal (g i) := by
+    intro i
+    rw [←palette_eq]
+    exact palette_member _ _ _ (hfin i) (((mem_liveSigs _).mp (hfin (next i))).2.1) (hs i)
+  have p0 : ∀ i,pairAt s t i∈table0 i := fun i=>
+    initial_pair_sound g s t i paletteD (pal (g i)) (table0 i) hm ht hp (hPal i)
+      (Class3PairInitCert.check i)
+  have p1 := prune_sound g s t table0 table1 hs ht hp p0 Class3PairRound0Cert.check
+  have p2 := prune_sound g s t table1 table2 hs ht hp p1 Class3PairRound1Cert.check
+  have p3 := prune_sound g s t table2 table3 hs ht hp p2 Class3PairRound2Cert.check
+  have p4 := prune_sound g s t table3 table4 hs ht hp p3 Class3PairRound3Cert.check
+  intro i
+  exact (hasSig_iff _ _).mp (List.all_eq_true.mp (final_projection i) _ (p4 i))
+
+theorem seed34_shape : Shape g (s5 34) :=
+  Class3ChargeData.shape_sound 34 (Bool.and_eq_true_iff.mp (Class3Charge.all_checked 34 (by decide))).1
+
+theorem seed34_out : s5 34 ⟨0,by decide⟩∉paletteD ⟨0,by decide⟩ := by decide +kernel
+
+/-- Every actual Back path from the shaped residual seed would stay
+in the backwards closed palette. Seed34 is already outside it. -/
+theorem no_back34 : ¬Back g (target 6) (s5 34) := by
+  intro h
+  exact seed34_out (back_closed g paletteD (target 6) (s5 34) root_palette palette_closed h seed34_shape ⟨0,by decide⟩)
+
+#print axioms root_palette
+#print axioms final_projection
+#print axioms palette_closed
+#print axioms seed34_shape
+#print axioms seed34_out
+#print axioms no_back34
+end Fusion196.Class3PairPaletteClosure
