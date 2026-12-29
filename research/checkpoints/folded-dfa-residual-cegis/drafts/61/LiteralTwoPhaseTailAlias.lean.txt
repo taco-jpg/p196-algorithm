@@ -1,0 +1,145 @@
+import LiteralTailOffsetAlias
+namespace Fusion196.LiteralTwoPhaseTailAlias
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.UnaryExponentPeriod
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger Fusion196.LiteralLimitPorts
+open Fusion196.LiteralGrowthCarry Fusion196.LiteralNormalizedLeft Fusion196.LiteralPhaseAliasRows
+open Fusion196.LiteralTailOffsetAlias
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Exact backward carry reset of the paired final source choices.
+a and a+9 reset to 0 and 1; preceding b≠9 resets BOTH to b/10.
+This is the same for either supplied stable core. -/
+theorem offset_tail_clock (T : List Nat) (b a x : Nat)
+    (hx : x=6∨x=12) (ha : 1≤a) (ha' : a≤8)
+    (hb : b≤18) (hb' : b≠9) :
+    leftClock (T++[b,a]) x=T.reverse.foldl carryStep (b/10) ∧
+    leftClock (T++[b,a+9]) x=T.reverse.foldl carryStep (b/10) := by
+  have hxbit : x/10≤1 := by rcases hx with rfl|rfl <;> decide
+  have h0 : carryStep (x/10) a=0 := by unfold carryStep; omega
+  have h1 : carryStep (x/10) (a+9)=1 := by unfold carryStep; omega
+  have hreset : carryStep 1 b=b/10 := by unfold carryStep; omega
+  constructor
+  · unfold leftClock
+    rw [List.reverse_append,List.foldl_append]
+    change T.reverse.foldl carryStep (carryStep (carryStep (x/10) a) b)=_
+    rw [h0]
+    simp [carryStep]
+  · unfold leftClock
+    rw [List.reverse_append,List.foldl_append]
+    change T.reverse.foldl carryStep (carryStep (carryStep (x/10) (a+9)) b)=_
+    rw [h1,hreset]
+
+def tailCap (T : List Nat) (b a x : Nat) : LimitCap :=
+  ⟨T++[b,a],x,⟨[],none⟩⟩
+
+theorem prefix_last_bound (T : List Nat) (b : Nat) (h : PrefixValid (T++[b])) : b≤18 := by
+  cases T with
+  | nil => exact h.2.1
+  | cons c T => exact h.2.2 b (by simp)
+
+theorem tailCap_physical (T : List Nat) (b a x : Nat)
+    (hpre : PrefixValid (T++[b])) (ha : a≤18) (hx : x≤18) :
+    Physical ((tailCap T b a x).word 1) := by
+  refine ⟨?_,by simp [tailCap,LimitCap.word,bandFamily,Agent107.FoldedDFA.Encoding.CenterValid],?_⟩
+  · change PrefixValid (T++[b,a]++[x]++[])
+    rw [List.append_nil]
+    cases T with
+    | nil =>
+      change 0<b ∧ b≤18 ∧ ∀ z∈[a,x],z≤18
+      exact ⟨hpre.1,hpre.2.1,by simp [ha,hx]⟩
+    | cons c T =>
+      change 0<c ∧ c≤18 ∧ ∀ z∈T++[b,a]++[x],z≤18
+      refine ⟨hpre.1,hpre.2.1,?_⟩
+      intro z hz
+      have hh : z∈T++[b]∨z=a∨z=x := by simpa [List.mem_append,or_assoc] using hz
+      rcases hh with hh|rfl|rfl
+      · exact hpre.2.2 z hh
+      · exact ha
+      · exact hx
+  · intro hnil
+    have h := congrArg List.length hnil
+    simp [tailCap,LimitCap.word,bandFamily] at h
+
+/-- Parameter-uniform growth alias at EITHER stable phase.
+Earlier prefix growth bit is explicit: the shared backward carry
+fold from its final b/10 equals1. All involved original test caps
+are physically legal from PrefixValid and coefficient bounds. -/
+theorem final_offset_alias_at (T : List Nat) (b a x : Nat)
+    (hx : x=6∨x=12) (hpre : PrefixValid (T++[b]))
+    (ha : 1≤a) (ha' : a≤8) (hb' : b≠9)
+    (hg : T.reverse.foldl carryStep (b/10)=1) :
+    LeftGrowthAliasAt (T++[b,a]) (T++[b,a+9]) x := by
+  let C := tailCap T b a x
+  let D := tailCap T b (a+9) x
+  have hx' : x≤18 := by rcases hx with rfl|rfl <;> decide
+  have hc := tailCap_physical T b a x hpre (by omega) hx'
+  have hd := tailCap_physical T b (a+9) x hpre (by omega) hx'
+  have hsc : StableSix C := hx
+  have hsd : StableSix D := hx
+  have hclock := offset_tail_clock T b a x hx ha ha' (prefix_last_bound T b hpre) hb'
+  have hgC := sample_overflow_left_clock C hc hsc
+  have hgD := sample_overflow_left_clock D hd hsd
+  change sampleOverflow C=leftClock (T++[b,a]) x at hgC
+  change sampleOverflow D=leftClock (T++[b,a+9]) x at hgD
+  rw [hclock.1,hg] at hgC
+  rw [hclock.2,hg] at hgD
+  exact growth_final_offset_alias C D hc hd hsc hsd hgC hgD rfl T b a rfl rfl ha ha' hb'
+
+def CanonicalBoth (p : List Nat) : Prop :=
+  p.reverse.head?≠some 6 ∧ p.reverse.head?≠some 12
+
+/-- Distinct canonical physical left words with joint TWO-phase
+growth alias exist for every nonempty legal prefix T++[b] whose
+backward clock from b/10 grows and b≠9. Six allowed final offset
+choices a exclude the canonical failures at 3 or 6. -/
+theorem canonical_two_phase_tail_alias (T : List Nat) (b a : Nat)
+    (hpre : PrefixValid (T++[b])) (ha : 1≤a) (ha' : a≤8)
+    (ha3 : a≠3) (ha6 : a≠6) (hb' : b≠9)
+    (hg : T.reverse.foldl carryStep (b/10)=1) :
+    CanonicalBoth (T++[b,a]) ∧ CanonicalBoth (T++[b,a+9]) ∧
+    (T++[b,a])≠(T++[b,a+9]) ∧
+    (∀ x, x=6∨x=12 → Physical ((tailCap T b a x).word 1) ∧
+      Physical ((tailCap T b (a+9) x).word 1)) ∧
+    LeftGrowthAliasAt (T++[b,a]) (T++[b,a+9]) 6 ∧
+    LeftGrowthAliasAt (T++[b,a]) (T++[b,a+9]) 12 := by
+  refine ⟨?_,?_,?_,?_,
+    final_offset_alias_at T b a 6 (Or.inl rfl) hpre ha ha' hb' hg,
+    final_offset_alias_at T b a 12 (Or.inr rfl) hpre ha ha' hb' hg⟩
+  · unfold CanonicalBoth
+    simp [List.reverse_append,ha6]
+    omega
+  · unfold CanonicalBoth
+    simp [List.reverse_append]
+    omega
+  · intro he
+    have hh := congrArg (fun p : List Nat=>p.reverse.head?) he
+    simp [List.reverse_append] at hh
+  · intro x hx
+    have hx' : x≤18 := by rcases hx with rfl|rfl <;> decide
+    exact ⟨tailCap_physical T b a x hpre (by omega) hx',
+      tailCap_physical T b (a+9) x hpre (by omega) hx'⟩
+
+/-- Small literal original countercontrol to joint injectivity:
+both canonical phases of [10,1] and [10,10] grow and have
+exactly the same normalized left output. Checked finite values
+supplement the parameter-uniform theorem above. -/
+theorem concrete_two_phase_alias :
+    CanonicalBoth [10,1] ∧ CanonicalBoth [10,10] ∧
+    ([10,1] : List Nat)≠[10,10] ∧
+    LeftGrowthAliasAt [10,1] [10,10] 6 ∧ LeftGrowthAliasAt [10,1] [10,10] 12 ∧
+    normLeftUpdate ([10,1],6)=([1,2,7],12) ∧
+    normLeftUpdate ([10,10],6)=([1,2,7],12) ∧
+    normLeftUpdate ([10,1],12)=([1,2,4],6) ∧
+    normLeftUpdate ([10,10],12)=([1,2,4],6) := by
+  unfold CanonicalBoth LeftGrowthAliasAt
+  decide +kernel
+
+#print axioms offset_tail_clock
+#print axioms prefix_last_bound
+#print axioms tailCap_physical
+#print axioms final_offset_alias_at
+#print axioms canonical_two_phase_tail_alias
+#print axioms concrete_two_phase_alias
+end Fusion196.LiteralTwoPhaseTailAlias
