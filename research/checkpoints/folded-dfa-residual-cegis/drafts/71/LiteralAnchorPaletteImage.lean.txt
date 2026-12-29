@@ -1,0 +1,152 @@
+import LiteralAnchoredPhaseCompression
+namespace Fusion196.LiteralAnchorPaletteImage
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitPorts Fusion196.LiteralLimitLedger
+open Fusion196.LiteralStableNormalize Fusion196.LiteralNormalizedTrimLedger
+open Fusion196.LiteralNormalizedTrimEndpoints Fusion196.LiteralGrowthTrimPalette Fusion196.LiteralGrowthTrimSuffix
+open Fusion196.LiteralAnchoredPhaseCompression Fusion196.LiteralNormalizedLeft Fusion196.LiteralTwoPhaseLengthReflect
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- For a growth step whose current input belongs to the phase
+palette, the exact original emission cannot be the OTHER marker
+of the next phase. The preceding source supplies its genuine
+delay, not an arbitrary output. -/
+theorem growth_emit_ne_next_marker (x q a : Nat) {u v t : State}
+    (hx : x=6∨x=12) (hq : Palette x q)
+    (ha : Transition u a v) (hqt : Transition v q t)
+    (hg : u.overflow=1) (hl : u.low≤1) :
+    emit v q t.high≠marker (toggleSix x) := by
+  have hb := hqt.2.2.1
+  have hh := hqt.2.2.2.1
+  have hvhi : v.high=q/10 := hh.symm.trans (palette_high_reset x q t.high hx hq hb)
+  have hv : v=nextState u a (q/10) := by rw [←hvhi]; exact ha.2.2.2.2
+  have he : emit v q t.high=(q+(a+u.low)/10)%10+(a+q/10)%10 := by
+    rw [hv]
+    simp [emit,nextState,hg]
+    rw [←Int.natCast_add]
+    rfl
+  rw [he]
+  have ha' := ha.1
+  have hbit : (a+u.low)/10≤1 := by omega
+  have hb' : (a+u.low)/10=0∨(a+u.low)/10=1 := by omega
+  rcases hx with rfl|rfl
+  · change q=6∨q=15 at hq
+    rcases hq with rfl|rfl <;> rcases hb' with h0|h0 <;>
+      simp [marker,toggleSix,h0] <;> omega
+  · change q=12∨q=3 at hq
+    rcases hq with rfl|rfl <;> rcases hb' with h0|h0 <;>
+      simp [marker,toggleSix,h0] <;> omega
+
+theorem growth_root_ne_next_marker (x q b : Nat) (hx : x=6∨x=12)
+    (hq : Palette x q) : emit (initial 1) q b≠marker (toggleSix x) := by
+  rcases hx with rfl|rfl
+  · change q=6∨q=15 at hq
+    rcases hq with rfl|rfl <;> simp [emit,initial,marker,toggleSix]
+  · change q=12∨q=3 at hq
+    rcases hq with rfl|rfl <;> simp [emit,initial,marker,toggleSix]
+
+theorem growth_palette_output_pure (x : Nat) (hx : x=6∨x=12)
+    (r : List Nat) {q : Nat} {ys : List Nat} {t : State}
+    (hq : Palette x q)
+    (h : Segment (initial 1) (r.reverse++[q]) ys t) :
+    paletteCount (toggleSix x) ys.reverse=(stripHead (toggleSix x) ys.reverse).1 := by
+  induction r generalizing q ys t with
+  | nil =>
+    simp only [List.reverse_nil,List.nil_append] at h
+    cases h with
+    | cons hq' ht =>
+      cases ht
+      have hn := growth_root_not_palette x q t.high hx hq
+      have hn' := growth_root_ne_next_marker x q t.high hx hq
+      simp [stripHead,paletteCount,hn,hn']
+  | cons a r ih =>
+    have hh : (a::r).reverse++[q]=(r.reverse++[a])++[q] := by simp
+    rw [hh] at h
+    obtain ⟨v,ws,hpre,hq',hout⟩ := segment_snoc h
+    obtain ⟨u,zs,hu,ha,hws⟩ := segment_snoc hpre
+    have hg := segment_overflow_same hu
+    change u.overflow=1 at hg
+    have hl := segment_end_low_bit hu (by simp [initial])
+    have he := growth_emit_prev_palette x q a hx hq ha hq' hg hl
+    have hm := growth_emit_ne_next_marker x q a hx hq ha hq' hg hl
+    rw [hout,List.reverse_append]
+    simp only [List.reverse_cons,List.reverse_nil,List.nil_append,List.singleton_append]
+    by_cases hpal : Palette x a
+    · have he' := he.mpr hpal
+      have hrec := ih hpal hpre
+      simp [stripHead,paletteCount,he',hrec,Nat.add_comm]
+    · have hn : emit v q t.high≠toggleSix x := fun h=>hpal (he.mp h)
+      simp [stripHead,paletteCount,hn,hm]
+
+/-- Every trailing current-phase palette in the next actual
+anchored left cap, following a growth step, is a pure stable run.
+There may be markers elsewhere; this is only the maximal suffix. -/
+theorem growth_advance_palette_pure (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (hg : sampleOverflow C=1) :
+    paletteCount (advance C).symbol (advance C).left.reverse=
+      (stripHead (advance C).symbol (advance C).left.reverse).1 := by
+  have h := (advance_port_segments C hp hs).1
+  rw [hg,←List.reverse_reverse C.left] at h
+  rw [(advance_cert C hp hs).toggle]
+  exact growth_palette_output_pure C.symbol hs C.left.reverse (Or.inl rfl) h
+
+/-- Flat actual anchor emission is never in the previous phase
+palette; testing the opposite supplied phase cannot consume any
+long trailing suffix after a flat actual step. -/
+theorem flat_advance_last_not_opposite_palette (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C) (hg : sampleOverflow C=0) :
+    ∃ a r,(advance C).left.reverse=a::r ∧ ¬Palette C.symbol a := by
+  have h := (advance_port_segments C hp hs).1
+  rw [hg] at h
+  obtain ⟨u,zs,hpre,htr,hout⟩ := segment_snoc h
+  have hl := segment_end_low_bit hpre (by decide)
+  have hgu := segment_overflow_same hpre
+  change u.overflow=0 at hgu
+  refine ⟨emit u C.symbol (stablePort 0 C.symbol).high,zs.reverse,?_,?_⟩
+  · rw [hout,List.reverse_append]; simp
+  · rcases hs with h6|h12
+    · rw [h6]; simp [emit,hgu,stablePort,Palette,marker]; omega
+    · rw [h12]; simp [emit,hgu,stablePort,Palette,marker]; omega
+
+/-- Opposite supplied normalized length after previous flat step
+is at least the original new anchored left length, regardless of
+the supplied growth clock. -/
+theorem flat_advance_opposite_norm_lower (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C) (hg : sampleOverflow C=0) :
+    (advance C).left.length≤(normLeftUpdate ((advance C).left,C.symbol)).1.length := by
+  obtain ⟨a,r,hr,hn⟩ := flat_advance_last_not_opposite_palette C hp hs hg
+  let D := leftPhaseCap (advance C).left C.symbol
+  obtain ⟨h6,h12⟩ := left_phase_caps_physical (advance C) (advance_cert C hp hs).physical
+  have hpD : Physical (D.word 1) := by
+    rcases hs with h6'|h12'
+    · simpa [D,h6'] using h6
+    · simpa [D,h12'] using h12
+  have hD : StableSix D := hs
+  let B := (normLeftUpdate (D.left,D.symbol)).1.length
+  change D.left.length≤B
+  apply Classical.byContradiction
+  intro hlt
+  have hB : B<D.left.length := by omega
+  have hcons : D.left.reverse=a::r := hr
+  have hk : 0<D.left.length-B := by omega
+  rcases short_norm_forces_palette D hpD hD B (Nat.le_refl _) with hf|hgr
+  · have ha : a∈D.left.reverse.take (D.left.length-B) := by
+      rw [hcons]
+      rw [show D.left.length-B=(D.left.length-B-1)+1 by omega]
+      simp
+    exact hn (Or.inl (hf.2.2 a ha))
+  · have ha : a∈D.left.reverse.take (D.left.length+1-B) := by
+      rw [hcons]
+      rw [show D.left.length+1-B=(D.left.length-B)+1 by omega]
+      simp
+    exact hn (hgr.2.2 a ha)
+
+#print axioms flat_advance_opposite_norm_lower
+#print axioms growth_emit_ne_next_marker
+#print axioms growth_root_ne_next_marker
+#print axioms growth_palette_output_pure
+#print axioms growth_advance_palette_pure
+#print axioms flat_advance_last_not_opposite_palette
+end Fusion196.LiteralAnchorPaletteImage
