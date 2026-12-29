@@ -149,6 +149,12 @@ Thus the criterion inspects q and graph reachability alone. The proof uses the r
 
 The [first draft](logs/GrowingPins-01) failed on simplification of a constant minimum, normalization of 0+1 and a substituted index in dependent elimination. The [corrected four endpoints](logs/GrowingPins-02) passed in 8.048, 2.486 and 1.013 seconds. [All five path endpoints](logs/GrowingPaths-01) passed in 1.681, 0.560 and 1.198 seconds. `route_order` uses no axioms. All other audit reports are subsets of propext, Classical.choice and Quot.sound.
 
-## Pending application
+## Extension 13. Ordinary growth and the three possible entry times at a hit
 
-[GrowingOrbit](P196/Direct196Overflow/GrowingOrbit.lean.txt) remains an unverified source draft at this commit. The proposal is to use the ordinary decimal realizability theorem and lower-potential inequality on actual 196 rows to locate an obligatory growth entry satisfying the directed path criterion. No additional proof credit is claimed for that source.
+[GrowingOrbit](P196/Direct196Overflow/GrowingOrbit.lean.txt) reuses the original Foundation `valid_word_realizable`, `representation_next` and `lower_potential_step`. Theorem `ordinary_growth_iff` states that **a positive W-digit input with a (W+1)-digit successor having precisely the target pair sums q exists** exactly when `Ready q W` and `Consistent q W` hold. This is an equivalence on the target pair sums. It does not prescribe an individual digit splitting of the successor.
+
+Theorem `last_growth_196` retains the supplied canonical row p at time t of the literal 196 orbit. Write L for its width, A for the lower potential of its head sum. There is a time s≤t with t−s+A≤4, with this same width throughout [s,t], such that s=0 or there is a genuine entry from L−1 digits at s−1. In the latter case the graph of the pair sums at s passes both tests, the actual earlier carries label its vertices and the earlier coefficients equal the scan output D plus nine times the outgoing carry.
+
+Consequently `actual196_recent_entry` applies to the original hit setting of Extension 1 at t≥4. The candidate nongrowing row at t−1 has head 5 and lower potential 2. Its width L must have been reached **at one of t−3, t−2 and t−1**, with the target-only directed graph tests valid there and the exact ordinary predecessor giving the bit assignment. All rows from that entry through t are canonical rows of width L on the same orbit. The theorem neither assumes a growing edge immediately before t−1 nor excludes the possibility of this necessary history.
+
+[All four endpoints](logs/GrowingOrbit-01) passed strict compilation, default object replay and imported audit in 1.285, 0.805 and 1.045 seconds. The first uses propext and Quot.sound. The rest additionally use Classical.choice. The interrupted queue wait had produced neither a compiler attempt directory nor an object. The guarded restart checked both before invoking the original gate.
