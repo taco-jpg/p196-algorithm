@@ -1,0 +1,50 @@
+function inspectG9QThree(I,P,U,H,defs){
+ const c=[];const ck=(n,v,d)=>c.push({name:n,pass:!!v,...(d?{detail:d}:{})});
+ function count(h){let n=0,i=0;while(i<h.length){if(h[i]!=="("){i++;continue;}let d=1,j=i+1;for(;j<h.length&&d;j++){if(h[j]==="(")d++;if(h[j]===")")d--;}const b=h.slice(i+1,j-1),k=U.firstAt(b,":");n+=b.slice(0,k).trim().split(/\s+/).length;i=j;}return n;}
+ function expandHistory(t){for(const n of["AncestorHistory","OneSixFourContract","TenFourteenNineContract"]){const d=defs[n];t=t.replace(new RegExp("\\b"+n+"\\b","g"),"(fun "+d.binders+" =>\n"+d.body+")");}return t;}
+ ck("all six independently fetched selections authenticated",Object.entries(I.sources).every(([k,v])=>{const h=H.identity(v),p=P.selection[k];return h.computed_git_blob===p.git_blob&&h.sha256===p.sha256&&h.bytes===p.bytes;}));
+ ck("all twelve original supplier/receipt bodies authenticated",Object.entries(I.suppliers).every(([k,v])=>{const h=H.identity(v),p=I.bindings[k];return h.computed_git_blob===p.git_blob&&h.sha256===p.sha256&&h.bytes===p.bytes;}));
+ const S=I.sources,sp=U.examples(S.ScalarAudit),pp=U.examples(S.PhysicalAudit),ap=U.examples(S.ActualAudit),oldA=U.examples(I.suppliers.parentAudit);
+ ck("seven full audit examples",sp.length===3&&pp.length===2&&ap.length===2);
+ P.roster[0].endpoints.forEach((n,i)=>{const d=U.decl(S.Scalar,n);ck("full scalar contract "+n,U.norm(d.type)===U.norm(sp[i].type)&&count(d.header)===P.roster[0].inputs[i]);});
+ const pd=U.decl(S.Physical,P.roster[1].endpoints[0]);
+ ck("full named32 physical contract",count(pd.header)===32&&U.norm(pd.type)===U.norm(pp[0].type));
+ ck("full expanded32 physical contract",U.norm(expandHistory(pd.type))===U.norm(pp[1].type));
+ const ad=U.decl(S.Actual,P.roster[2].endpoints[0]),old=U.decl(I.suppliers.parent,"actual196000_terminal100_nine_thirteen_four_older_seventh");
+ ck("exact unchanged original21 header",count(ad.header)===21&&ad.header===old.header&&ap.every(a=>U.norm(a.header)===U.norm(ad.header)));
+ ck("full named actual example",U.norm(ad.type)===U.norm(ap[0].type));
+ ck("literal entire named parent",U.strip(U.proj(ad.result,[1]))===U.strip(old.result),{characters:U.strip(old.result).length});
+ ck("literal entire expanded parent",U.strip(U.proj(ap[1].result,[1]))===U.strip(oldA[1].result),{characters:U.strip(oldA[1].result).length});
+ const ow=U.witness(U.proj(old.result,[2])),nw=U.witness(U.proj(ad.result,[2])),oaw=U.witness(U.proj(oldA[1].result,[2])),naw=U.witness(U.proj(ap[1].result,[2]));
+ ck("same six existential binders",ow.binders===nw.binders&&oaw.binders===naw.binders&&U.norm(ow.binders)==="∃ a K e J b H");
+ ck("literal entire named witness",U.strip(U.proj(nw.body,[1]))===U.strip(ow.body),{characters:U.strip(ow.body).length});
+ ck("literal entire expanded witness",U.strip(U.proj(naw.body,[1]))===U.strip(oaw.body),{characters:U.strip(oaw.body).length});
+ const extra="columnSum g W 3 = 9 → columnSum p L 3 = 13 → columnSum g W 4 = 4 → columnSum a K 6 ≠ 3";
+ ck("exact same-witness Q6 exclusion",U.norm(U.strip(U.proj(nw.body,[2])))===U.norm(extra)&&U.norm(U.strip(U.proj(naw.body,[2])))===U.norm(extra));
+ ck("all public endpoint and axiom rosters",P.roster.every((m,i)=>{const s=S[["Scalar","Physical","Actual"][i]],a=S[["ScalarAudit","PhysicalAudit","ActualAudit"][i]];return JSON.stringify([...s.matchAll(/^theorem ([A-Za-z0-9_]+)/gm)].map(x=>x[1]))===JSON.stringify(m.endpoints)&&m.endpoints.every(n=>s.includes("#print axioms "+n)&&a.includes("#print axioms "+m.module+"."+n));}));
+ ck("same selected tuple retained by construction",S.Actual.includes("⟨a, K, e, J, b, H, hWitness⟩ := hOld.2")&&S.Actual.includes("⟨a, K, e, J, b, H, hWitness, ?_⟩"));
+ ck("exact original QS projection",U.norm(U.strip(U.proj(ow.body,[1,2])))===U.norm(I.witnessProjections.QS));
+ ck("exact original matched-width projection",U.norm(U.strip(U.proj(ow.body,[1,1,1,1,1,1,2])))===U.norm(I.witnessProjections.matched));
+ ck("exact original canonical-history projection",U.norm(U.strip(U.proj(ow.body,[1,1,1,1,1,1,1,1])))===U.norm(I.witnessProjections.base));
+ ck("exact repeated-eleven port projection",U.norm(U.strip(U.proj(ow.body,[2])))===U.norm(I.witnessProjections.ports));
+ ck("actual matched upper profile is old1.1.2",U.proj(old.result,[1,1,2]).includes("NineThirteenSeventhCases (columnSum p L 6)")&&S.Actual.includes("(hOld.1.1.2 hG9 hU13 hG4).2"));
+ ck("Q6=3 filter retains exact0/0 reverse ports",S.Actual.includes("three_ancestor_row")&&S.Actual.includes("hQS.2.2 hQ6")&&S.Actual.includes("hQS.1.trans hQB6")&&S.Actual.includes("hS6 hSB7 hQ6 hQL7 hQB6"));
+ ck("original U6=7 profile supplies V6=14 and zero reverse7",S.Actual.includes("seven_reverse_row")&&S.Actual.includes("hProfiles hU6")&&S.Actual.includes("hV6 hUB7 hVB7 hRB7"));
+ ck("B6 coefficient comes from retained SAME S6",S.Actual.includes("[hS6, Nat.reduceSub] using hOlder.2.2.2.1")&&S.Actual.includes(":= hOlder.2.2.2.2"));
+ ck("widths derive from original H8 and exact shifts",S.Physical.includes("exact Nat.succ_le_succ hH")&&S.Physical.includes("rw [hKJ]")&&S.Physical.includes("exact Nat.succ_le_succ hK9"));
+ ck("H8 reflection discharged before B8 use",S.Physical.indexOf("have hHne8 : H ≠ 8")<S.Physical.indexOf("have hS8Bounds")&&S.Physical.includes("[hEq, Nat.reduceSub, hB0] using hb.2.2.2.1 7 h7H")&&S.Physical.includes("h8H hcB hB7Lt"));
+ ck("exact Q balance A3/B1 and B balance A2/B2",S.Physical.includes("growing_actual_interior_balance q K 7 3 1 0")&&S.Physical.includes("growing_actual_interior_balance b H 7 2 2"));
+ ck("existing output bounds used twice without generic reproof",(S.Physical.match(/actual_growing_output_bound b H/g)||[]).length===2&&!S.Physical.includes("theorem actual_growing_output_bound"));
+ ck("binary bit casts explicit for original physical APIs",S.Physical.includes("Nat.lt_succ_of_le hB6Bit")&&S.Physical.includes("Nat.lt_succ_of_le hB7Bit"));
+ ck("Q ordinary8 is SAME balance plus reverse7",S.Physical.includes("carry q 8 = 1 := hQBalance.2.trans hQB7"));
+ ck("next two original maps retain distinct inward9/8 ports",S.Physical.includes("(carry s (J - 9)) (carry q (K - 8)) hS8Upper")&&S.Physical.includes("hSReverse8 hSQ8 hQU8 hU8Lower"));
+ ck("U8 lower uses actual inward9 carry",S.Physical.includes("carry u (L - 9)")&&S.Physical.includes("hReverseLower _ _ hUBit9 hUReverse8"));
+ ck("removed R6/ordinaryR6 are not public assumptions",!pd.header.includes("hR6 :")&&!pd.header.includes("hRL6 :")&&pd.header.includes("hRB7 :"));
+ ck("no new actual global-low premise",!ad.header.includes("hpal")&&!ad.header.includes("hD3")&&!ad.header.includes("hD4")&&!ad.header.includes("hD6"));
+ ck("no proof holes or new axioms",Object.values(S).every(s=>!/(^|\s)(sorry|admit|axiom|native_decide|by_contra)(\s|$)/m.test(s)));
+ ck("fixed heartbeat settings",["Scalar","Physical","Actual"].every(k=>S[k].includes("set_option maxHeartbeats 400000")));
+ const ir=JSON.parse(I.suppliers.acceptedInteriorReceipt),or=JSON.parse(I.suppliers.acceptedOutputReceipt);
+ const it=ir.targets.find(x=>x.source_pin.blob===I.bindings.acceptedInterior.git_blob),ot=or.targets.find(x=>x.source_pin.blob===I.bindings.acceptedOutputBound.git_blob);
+ ck("existing provider receipt bindings retained",it?.status==="PASSED"&&it.same_object_after_replay_and_audit&&it.object_pin.blob==="2eb992d5faf385ae5e30a44df02f89a4dd417021"&&ot?.status==="PASSED"&&ot.same_object_after_replay_and_audit&&ot.object_pin.blob==="679f3cbab4abdc358f69f088e45888c7173917b1");
+ return{schema:"incoming-g9-qthree-independent-first-v1",checks:c,passed:c.filter(x=>x.pass).length,total:c.length,status:c.every(x=>x.pass)?"PASS_SOURCE_API_BINDINGS":"FAILED_SOURCE_API_BINDINGS",native:0,Lean_parser:0,enumeration:0,accepted_provider_replay:0};
+}
