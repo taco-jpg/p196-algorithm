@@ -1,0 +1,1 @@
+PARTIAL six exact disjoint support gates, H15/16 smaller32 halves and C11/12 64-node blocks. 256 further old nodes ×2 parity, cumulative1920/4204 nodes (3840/8408 node-parities), benchmark included without duplicate. Strict source/identical official replay/fresh permitted axiom audit all zero. No full HCParityCover yet.
