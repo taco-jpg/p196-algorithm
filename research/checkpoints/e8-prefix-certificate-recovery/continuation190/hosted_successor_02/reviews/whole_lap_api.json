@@ -1,0 +1,404 @@
+{
+  "schema": "p196.root190.whole304-lap-shift-complete-api.v1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "module": "P196.NeutralNineCap.EightBulkWholeLapShift",
+  "source": {
+    "bytes": 4688,
+    "sha256": "8c6bf51942ecddaba1b421d186ef4c4deb582b71625a8a67c32cb71fcbf39550",
+    "git_blob": "b185328f04c7b9455bc9cfa30deaf8919d8a7e08"
+  },
+  "whole_source": "import P196.NeutralNineCap.EightBulkPhaseElevenTailRestriction\n\n/-! Whole304-lap cyclic translation of the SAME complete right-cap return.\nThe exact already accepted periodic edge and width suppliers are reused.\nThis interface transports actual full rows, cap cells and both scans. It\ndoes not assert a forced strip, a shorter period, or a returned-cap witness.\nSOURCE_ONLY_UNCOMPILED. -/\nnamespace NeutralNineCap.EightBulkWholeLapShift\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N76LiteralBridge N76UniformCapGluing\nopen NeutralNineCap.EightBulkRotation NeutralNineCap.EightBulkPrefixReturn\nopen NeutralNineCap.EightBulkLocalColumns\nopen NeutralNineCap.EightBulkPhaseElevenTailRestriction\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 20000\n\n/-- Reindex the SAME cyclic array by an arbitrary whole304-lap offset. -/\ndef lapShiftCaps (k j : Nat) (R : Nat → List Nat) (t : Nat) : List Nat :=\n  periodicRow (304*k) R (304*j+t)\n\nprivate theorem add_reduced_index (a t p : Nat) :\n    (a+t%p)%p=(a+t)%p := by\n  calc\n    (a+t%p)%p=(a%p+(t%p)%p)%p := Nat.add_mod _ _ _\n    _=(a%p+t%p)%p := by rw [Nat.mod_mod]\n    _=(a+t)%p := (Nat.add_mod _ _ _).symm\n\nprivate theorem shifted_periodic_row (k j : Nat) (R : Nat → List Nat) (t : Nat) :\n    periodicRow (304*k) (lapShiftCaps k j R) t=\n      periodicRow (304*k) R (304*j+t) := by\n  change R ((304*j+t%(304*k))%(304*k))=R ((304*j+t)%(304*k))\n  rw [add_reduced_index]\n\nprivate theorem shifted_frame (j t : Nat) :\n    rightFrameAt (304*j+t)=rightFrameAt t :=\n  existingEightCutFrameCongr (304*j+t) t (by omega)\n\nprivate theorem shifted_word (j t : Nat) :\n    word (304*j+t)=word t :=\n  existingEightCutWordCongr (304*j+t) t (by omega)\n\nprivate theorem shifted_return\n    (k j : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R) :\n    EightBulkMass.ReturningRightCaps (304*k) (lapShiftCaps k j R) := by\n  intro t _ht\n  rw [existingEightCutWordNext t]\n  have ha := existingPhaseElevenEdge k R hk h (304*j+t)\n  have hn : word (304*j+t+1)=word (t+1) := by\n    simpa only [Nat.add_assoc] using shifted_word j (t+1)\n  have index : (304*j+(t+1)%(304*k))%(304*k)=\n      (304*j+t+1)%(304*k) := by\n    simpa only [Nat.add_assoc] using add_reduced_index (304*j) (t+1) (304*k)\n  change Accept (rightFrameAt t)\n    (word t++periodicRow (304*k) R (304*j+t))\n    (word (t+1)++periodicRow (304*k) R (304*j+(t+1)%(304*k)))\n  unfold periodicRow\n  rw [index]\n  simpa only [periodicRow,shifted_frame j t,shifted_word j t,hn] using ha\n\nprivate theorem shifted_width\n    (k j : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R) :\n    (lapShiftCaps k j R 0).length=(R 0).length :=\n  existingPhaseElevenWidth k R hk h (304*j+0)\n\nprivate theorem shifted_full_row (k j : Nat) (R : Nat → List Nat) (t : Nat) :\n    fullRow k (lapShiftCaps k j R) t=fullRow k R (304*j+t) := by\n  change word t++periodicRow (304*k) (lapShiftCaps k j R) t=\n    word (304*j+t)++periodicRow (304*k) R (304*j+t)\n  rw [shifted_periodic_row,shifted_word j t]\n\n/-- Every whole304-lap root is the SAME complete return, at the SAME width.\nFull cap rows and their actual forward/reverse scans agree at the translated\ntime; no shorter period or strip-rigidity premise is introduced. -/\ntheorem returning_whole_lap_shift_actual_interface\n    (k j : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R) :\n    EightBulkMass.ReturningRightCaps (304*k) (lapShiftCaps k j R) ∧\n    (lapShiftCaps k j R 0).length=(R 0).length ∧\n    (∀ t, periodicRow (304*k) (lapShiftCaps k j R) t=\n      periodicRow (304*k) R (304*j+t)) ∧\n    (∀ t, fullRow k (lapShiftCaps k j R) t=fullRow k R (304*j+t)) ∧\n    (∀ t d, capCell k (lapShiftCaps k j R) t d=capCell k R (304*j+t) d) ∧\n    (∀ t i, lowAt (fullRow k (lapShiftCaps k j R) t) (rightFrameAt t).lowIn i=\n      lowAt (fullRow k R (304*j+t)) (rightFrameAt (304*j+t)).lowIn i) ∧\n    (∀ t i, highAt (fullRow k (lapShiftCaps k j R) t) (rightFrameAt t).highIn i=\n      highAt (fullRow k R (304*j+t)) (rightFrameAt (304*j+t)).highIn i) := by\n  refine ⟨shifted_return k j R hk h,shifted_width k j R hk h,\n    shifted_periodic_row k j R,shifted_full_row k j R,?_,?_,?_⟩\n  · intro t d\n    unfold capCell\n    rw [shifted_periodic_row,shifted_width k j R hk h]\n  · intro t i\n    rw [shifted_full_row,shifted_frame j t]\n  · intro t i\n    rw [shifted_full_row,shifted_frame j t]\n\n#print axioms returning_whole_lap_shift_actual_interface\nend NeutralNineCap.EightBulkWholeLapShift\n",
+  "all_own_declarations": [
+    {
+      "name": "lapShiftCaps",
+      "kind": "def",
+      "utf16_start": 971,
+      "utf16_end": 1078,
+      "utf8_start": 971,
+      "utf8_end": 1080,
+      "header": "def lapShiftCaps (k j : Nat) (R : Nat → List Nat) (t : Nat) : List Nat",
+      "text": "def lapShiftCaps (k j : Nat) (R : Nat → List Nat) (t : Nat) : List Nat :=\n  periodicRow (304*k) R (304*j+t)"
+    },
+    {
+      "name": "add_reduced_index",
+      "kind": "theorem",
+      "utf16_start": 1080,
+      "utf16_end": 1298,
+      "utf8_start": 1082,
+      "utf8_end": 1300,
+      "header": "private theorem add_reduced_index (a t p : Nat) :\n    (a+t%p)%p=(a+t)%p",
+      "text": "private theorem add_reduced_index (a t p : Nat) :\n    (a+t%p)%p=(a+t)%p := by\n  calc\n    (a+t%p)%p=(a%p+(t%p)%p)%p := Nat.add_mod _ _ _\n    _=(a%p+t%p)%p := by rw [Nat.mod_mod]\n    _=(a+t)%p := (Nat.add_mod _ _ _).symm"
+    },
+    {
+      "name": "shifted_periodic_row",
+      "kind": "theorem",
+      "utf16_start": 1300,
+      "utf16_end": 1559,
+      "utf8_start": 1302,
+      "utf8_end": 1563,
+      "header": "private theorem shifted_periodic_row (k j : Nat) (R : Nat → List Nat) (t : Nat) :\n    periodicRow (304*k) (lapShiftCaps k j R) t=\n      periodicRow (304*k) R (304*j+t)",
+      "text": "private theorem shifted_periodic_row (k j : Nat) (R : Nat → List Nat) (t : Nat) :\n    periodicRow (304*k) (lapShiftCaps k j R) t=\n      periodicRow (304*k) R (304*j+t) := by\n  change R ((304*j+t%(304*k))%(304*k))=R ((304*j+t)%(304*k))\n  rw [add_reduced_index]"
+    },
+    {
+      "name": "shifted_frame",
+      "kind": "theorem",
+      "utf16_start": 1561,
+      "utf16_end": 1701,
+      "utf8_start": 1565,
+      "utf8_end": 1705,
+      "header": "private theorem shifted_frame (j t : Nat) :\n    rightFrameAt (304*j+t)=rightFrameAt t",
+      "text": "private theorem shifted_frame (j t : Nat) :\n    rightFrameAt (304*j+t)=rightFrameAt t :=\n  existingEightCutFrameCongr (304*j+t) t (by omega)"
+    },
+    {
+      "name": "shifted_word",
+      "kind": "theorem",
+      "utf16_start": 1703,
+      "utf16_end": 1825,
+      "utf8_start": 1707,
+      "utf8_end": 1829,
+      "header": "private theorem shifted_word (j t : Nat) :\n    word (304*j+t)=word t",
+      "text": "private theorem shifted_word (j t : Nat) :\n    word (304*j+t)=word t :=\n  existingEightCutWordCongr (304*j+t) t (by omega)"
+    },
+    {
+      "name": "shifted_return",
+      "kind": "theorem",
+      "utf16_start": 1827,
+      "utf16_end": 2644,
+      "utf8_start": 1831,
+      "utf8_end": 2650,
+      "header": "private theorem shifted_return\n    (k j : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R) :\n    EightBulkMass.ReturningRightCaps (304*k) (lapShiftCaps k j R)",
+      "text": "private theorem shifted_return\n    (k j : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R) :\n    EightBulkMass.ReturningRightCaps (304*k) (lapShiftCaps k j R) := by\n  intro t _ht\n  rw [existingEightCutWordNext t]\n  have ha := existingPhaseElevenEdge k R hk h (304*j+t)\n  have hn : word (304*j+t+1)=word (t+1) := by\n    simpa only [Nat.add_assoc] using shifted_word j (t+1)\n  have index : (304*j+(t+1)%(304*k))%(304*k)=\n      (304*j+t+1)%(304*k) := by\n    simpa only [Nat.add_assoc] using add_reduced_index (304*j) (t+1) (304*k)\n  change Accept (rightFrameAt t)\n    (word t++periodicRow (304*k) R (304*j+t))\n    (word (t+1)++periodicRow (304*k) R (304*j+(t+1)%(304*k)))\n  unfold periodicRow\n  rw [index]\n  simpa only [periodicRow,shifted_frame j t,shifted_word j t,hn] using ha"
+    },
+    {
+      "name": "shifted_width",
+      "kind": "theorem",
+      "utf16_start": 2646,
+      "utf16_end": 2874,
+      "utf8_start": 2652,
+      "utf8_end": 2882,
+      "header": "private theorem shifted_width\n    (k j : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R) :\n    (lapShiftCaps k j R 0).length=(R 0).length",
+      "text": "private theorem shifted_width\n    (k j : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R) :\n    (lapShiftCaps k j R 0).length=(R 0).length :=\n  existingPhaseElevenWidth k R hk h (304*j+0)"
+    },
+    {
+      "name": "shifted_full_row",
+      "kind": "theorem",
+      "utf16_start": 2876,
+      "utf16_end": 3398,
+      "utf8_start": 2884,
+      "utf8_end": 3408,
+      "header": "private theorem shifted_full_row (k j : Nat) (R : Nat → List Nat) (t : Nat) :\n    fullRow k (lapShiftCaps k j R) t=fullRow k R (304*j+t)",
+      "text": "private theorem shifted_full_row (k j : Nat) (R : Nat → List Nat) (t : Nat) :\n    fullRow k (lapShiftCaps k j R) t=fullRow k R (304*j+t) := by\n  change word t++periodicRow (304*k) (lapShiftCaps k j R) t=\n    word (304*j+t)++periodicRow (304*k) R (304*j+t)\n  rw [shifted_periodic_row,shifted_word j t]\n\n/-- Every whole304-lap root is the SAME complete return, at the SAME width.\nFull cap rows and their actual forward/reverse scans agree at the translated\ntime; no shorter period or strip-rigidity premise is introduced. -/"
+    },
+    {
+      "name": "returning_whole_lap_shift_actual_interface",
+      "kind": "theorem",
+      "utf16_start": 3399,
+      "utf16_end": 4546,
+      "utf8_start": 3409,
+      "utf8_end": 4587,
+      "header": "theorem returning_whole_lap_shift_actual_interface\n    (k j : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R) :\n    EightBulkMass.ReturningRightCaps (304*k) (lapShiftCaps k j R) ∧\n    (lapShiftCaps k j R 0).length=(R 0).length ∧\n    (∀ t, periodicRow (304*k) (lapShiftCaps k j R) t=\n      periodicRow (304*k) R (304*j+t)) ∧\n    (∀ t, fullRow k (lapShiftCaps k j R) t=fullRow k R (304*j+t)) ∧\n    (∀ t d, capCell k (lapShiftCaps k j R) t d=capCell k R (304*j+t) d) ∧\n    (∀ t i, lowAt (fullRow k (lapShiftCaps k j R) t) (rightFrameAt t).lowIn i=\n      lowAt (fullRow k R (304*j+t)) (rightFrameAt (304*j+t)).lowIn i) ∧\n    (∀ t i, highAt (fullRow k (lapShiftCaps k j R) t) (rightFrameAt t).highIn i=\n      highAt (fullRow k R (304*j+t)) (rightFrameAt (304*j+t)).highIn i)",
+      "text": "theorem returning_whole_lap_shift_actual_interface\n    (k j : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R) :\n    EightBulkMass.ReturningRightCaps (304*k) (lapShiftCaps k j R) ∧\n    (lapShiftCaps k j R 0).length=(R 0).length ∧\n    (∀ t, periodicRow (304*k) (lapShiftCaps k j R) t=\n      periodicRow (304*k) R (304*j+t)) ∧\n    (∀ t, fullRow k (lapShiftCaps k j R) t=fullRow k R (304*j+t)) ∧\n    (∀ t d, capCell k (lapShiftCaps k j R) t d=capCell k R (304*j+t) d) ∧\n    (∀ t i, lowAt (fullRow k (lapShiftCaps k j R) t) (rightFrameAt t).lowIn i=\n      lowAt (fullRow k R (304*j+t)) (rightFrameAt (304*j+t)).lowIn i) ∧\n    (∀ t i, highAt (fullRow k (lapShiftCaps k j R) t) (rightFrameAt t).highIn i=\n      highAt (fullRow k R (304*j+t)) (rightFrameAt (304*j+t)).highIn i) := by\n  refine ⟨shifted_return k j R hk h,shifted_width k j R hk h,\n    shifted_periodic_row k j R,shifted_full_row k j R,?_,?_,?_⟩\n  · intro t d\n    unfold capCell\n    rw [shifted_periodic_row,shifted_width k j R hk h]\n  · intro t i\n    rw [shifted_full_row,shifted_frame j t]\n  · intro t i\n    rw [shifted_full_row,shifted_frame j t]"
+    }
+  ],
+  "complete_consumed_suppliers": [
+    {
+      "module": "P196.NeutralNineCap.EightBulkPrefixReturn",
+      "source": {
+        "module": "P196.NeutralNineCap.EightBulkPrefixReturn",
+        "kind": "source",
+        "relative": "sources/P196/NeutralNineCap/EightBulkPrefixReturn.lean",
+        "git_blob": "d9d910d40e54e265f9a87f77bb008f715fedd4d5",
+        "bytes": 6514,
+        "sha256": "8d1b8670e4026ec80ba6a77670fccb326f3e5e214b3f79d92f91c6511f639033"
+      },
+      "object": {
+        "module": "P196.NeutralNineCap.EightBulkPrefixReturn",
+        "kind": "object",
+        "relative": "objects/P196/NeutralNineCap/EightBulkPrefixReturn.olean",
+        "git_blob": "0e2bb363e8298bb8ad6dd5d247abc01413ca60ec",
+        "bytes": 146088,
+        "sha256": "cb540785a17a069fc0b46b4bdfdd07834d71c4a0bc5915af079e4aeed8b4e960"
+      },
+      "status": "EXISTING_ACCEPTED_PAIR_REUSED_NO_RECOMPILATION",
+      "declarations": [
+        {
+          "name": "periodicRow",
+          "kind": "def",
+          "utf16_start": 891,
+          "utf16_end": 981,
+          "utf8_start": 891,
+          "utf8_end": 983,
+          "header": "def periodicRow (period : Nat) (R : Nat → List Nat) (t : Nat) : List Nat",
+          "text": "def periodicRow (period : Nat) (R : Nat → List Nat) (t : Nat) : List Nat :=\n  R (t%period)"
+        },
+        {
+          "name": "periodic_edge",
+          "kind": "theorem",
+          "utf16_start": 2346,
+          "utf16_end": 3184,
+          "utf8_start": 2384,
+          "utf8_end": 3230,
+          "header": "private theorem periodic_edge (k : Nat) (R : Nat → List Nat)\n    (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R) (t : Nat) :\n    Accept (rightFrameAt t)\n      (word t++periodicRow (304*k) R t)\n      (word (t+1)++periodicRow (304*k) R (t+1))",
+          "text": "private theorem periodic_edge (k : Nat) (R : Nat → List Nat)\n    (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R) (t : Nat) :\n    Accept (rightFrameAt t)\n      (word t++periodicRow (304*k) R t)\n      (word (t+1)++periodicRow (304*k) R (t+1)) := by\n  let j := t%(304*k)\n  have hj : j<304*k := Nat.mod_lt _ (by omega)\n  have hc : j%304=t%304 :=\n    Nat.mod_mod_of_dvd t (show 304∣304*k from ⟨k,rfl⟩)\n  have hcn : (j+1)%304=(t+1)%304 := by\n    simp only [Nat.add_mod,Nat.mod_mod,hc]\n  have hs : (j+1)%(304*k)=(t+1)%(304*k) := by\n    simp only [j,Nat.add_mod,Nat.mod_mod]\n  have ha := h j hj\n  rw [existingEightCutWordNext j] at ha\n  have hf := existingEightCutFrameCongr j t hc\n  have hw := existingEightCutWordCongr j t hc\n  have hwn := existingEightCutWordCongr (j+1) (t+1) hcn\n  simpa only [hf,hw,hwn,hs,periodicRow,j] using ha"
+        },
+        {
+          "name": "periodic_width",
+          "kind": "theorem",
+          "utf16_start": 3186,
+          "utf16_end": 3483,
+          "utf8_start": 3232,
+          "utf8_end": 3531,
+          "header": "private theorem periodic_width (k : Nat) (R : Nat → List Nat)\n    (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R) (t : Nat) :\n    (periodicRow (304*k) R t).length=(R 0).length",
+          "text": "private theorem periodic_width (k : Nat) (R : Nat → List Nat)\n    (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R) (t : Nat) :\n    (periodicRow (304*k) R t).length=(R 0).length :=\n  returning_right_caps_width (304*k) 0 R (cut_zero_return k R h)\n    (t%(304*k)) (Nat.mod_lt _ (by omega))"
+        }
+      ]
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkCuts",
+      "source": {
+        "module": "P196.NeutralNineCap.EightBulkCuts",
+        "kind": "source",
+        "relative": "sources/P196/NeutralNineCap/EightBulkCuts.lean",
+        "git_blob": "9a6bbc690d1989b994cef6b0f02b7137690775ae",
+        "bytes": 13006,
+        "sha256": "24e3ab44c484e8dc32e28bdc8f4e26bd439a4b18935b5ad35a11c2322d8f6a97"
+      },
+      "object": {
+        "module": "P196.NeutralNineCap.EightBulkCuts",
+        "kind": "object",
+        "relative": "objects/P196/NeutralNineCap/EightBulkCuts.olean",
+        "git_blob": "a45ca5145bc0eb073e80439d99580ba7c280892f",
+        "bytes": 1394848,
+        "sha256": "bff3164f37809eb18e667e28c3782a7bd521062b91267c749e3dd85d996c6259"
+      },
+      "status": "EXISTING_ACCEPTED_PAIR_REUSED_NO_RECOMPILATION",
+      "declarations": [
+        {
+          "name": "base_word_next",
+          "kind": "theorem",
+          "utf16_start": 6551,
+          "utf16_end": 6709,
+          "utf8_start": 6583,
+          "utf8_end": 6741,
+          "header": "private theorem base_word_next (t : Nat) : word (EightBulkRotation.next t)=word (t+1)",
+          "text": "private theorem base_word_next (t : Nat) : word (EightBulkRotation.next t)=word (t+1) := by\n  simpa only [EightBulkRotation.next] using base_word_mod304 (t+1)"
+        },
+        {
+          "name": "base_word_congr",
+          "kind": "theorem",
+          "utf16_start": 9082,
+          "utf16_end": 9247,
+          "utf8_start": 9118,
+          "utf8_end": 9283,
+          "header": "private theorem base_word_congr (u v : Nat) (h : u%304=v%304) :\n    word u=word v",
+          "text": "private theorem base_word_congr (u v : Nat) (h : u%304=v%304) :\n    word u=word v :=\n  (base_word_mod304 u).symm.trans ((congrArg word h).trans (base_word_mod304 v))"
+        },
+        {
+          "name": "base_frame_congr",
+          "kind": "theorem",
+          "utf16_start": 9249,
+          "utf16_end": 9644,
+          "utf8_start": 9285,
+          "utf8_end": 9680,
+          "header": "private theorem base_frame_congr (u v : Nat) (h : u%304=v%304) :\n    EightBulkRotation.rightFrameAt u=EightBulkRotation.rightFrameAt v",
+          "text": "private theorem base_frame_congr (u v : Nat) (h : u%304=v%304) :\n    EightBulkRotation.rightFrameAt u=EightBulkRotation.rightFrameAt v :=\n  (base_frame_mod304 u).symm.trans\n    ((congrArg EightBulkRotation.rightFrameAt h).trans (base_frame_mod304 v))\n\n/-- Complete original physical right-cap acceptance at one spatial cut.\nEvery row is independent; the actual final edge returns to row zero. -/"
+        }
+      ]
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkCutPeriod",
+      "source": {
+        "module": "P196.NeutralNineCap.EightBulkCutPeriod",
+        "kind": "source",
+        "relative": "sources/P196/NeutralNineCap/EightBulkCutPeriod.lean",
+        "git_blob": "38c7cca7db13bdd6c269ae19cd596b3ccf4fdda3",
+        "bytes": 6133,
+        "sha256": "f67fb218ba0094e76a6cfc419688d03e48d500e5d2deee053c736bd2b5692d3b"
+      },
+      "object": {
+        "module": "P196.NeutralNineCap.EightBulkCutPeriod",
+        "kind": "object",
+        "relative": "objects/P196/NeutralNineCap/EightBulkCutPeriod.olean",
+        "git_blob": "25309cb7222ef63b2a6f353f4f78484e070472aa",
+        "bytes": 245336,
+        "sha256": "a15cc9b8645a5f39347d8dc0daa32d3f9e34ad5979b2a14831ab201a9095a028"
+      },
+      "status": "EXISTING_ACCEPTED_PAIR_REUSED_NO_RECOMPILATION",
+      "declarations": [
+        {
+          "name": "existingEightCutWordCongr",
+          "kind": "macro",
+          "utf16_start": 926,
+          "utf16_end": 1101,
+          "utf8_start": 926,
+          "utf8_end": 1101,
+          "header": "macro \"existingEightCutWordCongr\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `P196.NeutralNineCap.EightBulkCuts\n    `NeutralNineCap.EightBulkCuts.base_word_congr))",
+          "text": "macro \"existingEightCutWordCongr\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `P196.NeutralNineCap.EightBulkCuts\n    `NeutralNineCap.EightBulkCuts.base_word_congr))"
+        },
+        {
+          "name": "existingEightCutFrameCongr",
+          "kind": "macro",
+          "utf16_start": 1103,
+          "utf16_end": 1280,
+          "utf8_start": 1103,
+          "utf8_end": 1280,
+          "header": "macro \"existingEightCutFrameCongr\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `P196.NeutralNineCap.EightBulkCuts\n    `NeutralNineCap.EightBulkCuts.base_frame_congr))",
+          "text": "macro \"existingEightCutFrameCongr\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `P196.NeutralNineCap.EightBulkCuts\n    `NeutralNineCap.EightBulkCuts.base_frame_congr))"
+        },
+        {
+          "name": "existingEightCutWordNext",
+          "kind": "macro",
+          "utf16_start": 1282,
+          "utf16_end": 1455,
+          "utf8_start": 1282,
+          "utf8_end": 1455,
+          "header": "macro \"existingEightCutWordNext\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `P196.NeutralNineCap.EightBulkCuts\n    `NeutralNineCap.EightBulkCuts.base_word_next))",
+          "text": "macro \"existingEightCutWordNext\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `P196.NeutralNineCap.EightBulkCuts\n    `NeutralNineCap.EightBulkCuts.base_word_next))"
+        }
+      ]
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkPhaseElevenTailRestriction",
+      "source": {
+        "module": "P196.NeutralNineCap.EightBulkPhaseElevenTailRestriction",
+        "kind": "source",
+        "relative": "sources/P196/NeutralNineCap/EightBulkPhaseElevenTailRestriction.lean",
+        "git_blob": "b0c35af58af18e8bf6a5e464c279b07ca7e276fb",
+        "bytes": 74115,
+        "sha256": "4859805ab8489a05fd4b015dba57ed7c128ff4dcfb648b2eb556c15c368c0fac"
+      },
+      "object": {
+        "module": "P196.NeutralNineCap.EightBulkPhaseElevenTailRestriction",
+        "kind": "object",
+        "relative": "objects/P196/NeutralNineCap/EightBulkPhaseElevenTailRestriction.olean",
+        "git_blob": "45dcb65ae7efc43b31c6f1a5442e64ceef88cc94",
+        "bytes": 2776816,
+        "sha256": "9ba7a9d9652cf654e9471c98cb184233c71ade3bbc541cb5a43196952b510268"
+      },
+      "status": "EXISTING_ACCEPTED_PAIR_REUSED_NO_RECOMPILATION",
+      "declarations": [
+        {
+          "name": "existingPhaseElevenEdge",
+          "kind": "macro",
+          "utf16_start": 1516,
+          "utf16_end": 1707,
+          "utf8_start": 1516,
+          "utf8_end": 1707,
+          "header": "macro \"existingPhaseElevenEdge\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkPrefixReturn\n    `NeutralNineCap.EightBulkPrefixReturn.periodic_edge))",
+          "text": "macro \"existingPhaseElevenEdge\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkPrefixReturn\n    `NeutralNineCap.EightBulkPrefixReturn.periodic_edge))"
+        },
+        {
+          "name": "existingPhaseElevenWidth",
+          "kind": "macro",
+          "utf16_start": 1321,
+          "utf16_end": 1514,
+          "utf8_start": 1321,
+          "utf8_end": 1514,
+          "header": "macro \"existingPhaseElevenWidth\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkPrefixReturn\n    `NeutralNineCap.EightBulkPrefixReturn.periodic_width))",
+          "text": "macro \"existingPhaseElevenWidth\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkPrefixReturn\n    `NeutralNineCap.EightBulkPrefixReturn.periodic_width))"
+        },
+        {
+          "name": "capCell",
+          "kind": "def",
+          "utf16_start": 44300,
+          "utf16_end": 44627,
+          "utf8_start": 45338,
+          "utf8_end": 45667,
+          "header": "def capCell (k : Nat) (R : Nat → List Nat) (u d : Nat) : Nat",
+          "text": "def capCell (k : Nat) (R : Nat → List Nat) (u d : Nat) : Nat :=\n  (periodicRow (304*k) R u).getD ((R 0).length-d) 0\n\n/-- The two phase-eleven terminal cap tails [8,5,2,5] and [9,5,2,5]\ncannot occur in the SAME complete positive304*k return. All four displayed\ncoordinates are inside the cap, including at the minimal width4. -/"
+        }
+      ]
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkLocalColumns",
+      "source": {
+        "module": "P196.NeutralNineCap.EightBulkLocalColumns",
+        "kind": "source",
+        "relative": "sources/P196/NeutralNineCap/EightBulkLocalColumns.lean",
+        "git_blob": "ddff95b45104361ed4984b36e08de9a58c36a8ab",
+        "bytes": 15156,
+        "sha256": "816b61c516702d15f199a9771259d2bad5e3a120194447ba65cb4237497cbc96"
+      },
+      "object": {
+        "module": "P196.NeutralNineCap.EightBulkLocalColumns",
+        "kind": "object",
+        "relative": "objects/P196/NeutralNineCap/EightBulkLocalColumns.olean",
+        "git_blob": "3a6bb3c43533eb1588e0b6c726e8b41ca501a163",
+        "bytes": 1038264,
+        "sha256": "aeb599a9f5d875984b28d5b88ad9b5add751623fdb03ef3b170aff7599477836"
+      },
+      "status": "EXISTING_ACCEPTED_PAIR_REUSED_NO_RECOMPILATION",
+      "declarations": [
+        {
+          "name": "fullRow",
+          "kind": "def",
+          "utf16_start": 10597,
+          "utf16_end": 10697,
+          "utf8_start": 10619,
+          "utf8_end": 10721,
+          "header": "def fullRow (k : Nat) (R : Nat → List Nat) (u : Nat) : List Nat",
+          "text": "def fullRow (k : Nat) (R : Nat → List Nat) (u : Nat) : List Nat :=\n  word u++periodicRow (304*k) R u"
+        },
+        {
+          "name": "lowAt",
+          "kind": "def",
+          "utf16_start": 1308,
+          "utf16_end": 1432,
+          "utf8_start": 1308,
+          "utf8_end": 1432,
+          "header": "def lowAt (Q : List Nat) (li j : Nat) : Nat",
+          "text": "def lowAt (Q : List Nat) (li j : Nat) : Nat :=\n  exitCarry (Q.take j) li\n\n/-- Reverse carry including the displayed cell. -/"
+        },
+        {
+          "name": "highAt",
+          "kind": "def",
+          "utf16_start": 1433,
+          "utf16_end": 1514,
+          "utf8_start": 1433,
+          "utf8_end": 1514,
+          "header": "def highAt (Q : List Nat) (hi j : Nat) : Nat",
+          "text": "def highAt (Q : List Nat) (hi j : Nat) : Nat :=\n  exitCarry (Q.drop j).reverse hi"
+        }
+      ]
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkMass",
+      "source": {
+        "module": "P196.NeutralNineCap.EightBulkMass",
+        "kind": "source",
+        "relative": "sources/P196/NeutralNineCap/EightBulkMass.lean",
+        "git_blob": "e71087ebafac3d27bc0b860e5ee80aae0ca4043a",
+        "bytes": 11641,
+        "sha256": "702621162dc188e9431df3c9b9c743c0358203065fc84c16b890a3e84c9d9eba"
+      },
+      "object": {
+        "module": "P196.NeutralNineCap.EightBulkMass",
+        "kind": "object",
+        "relative": "objects/P196/NeutralNineCap/EightBulkMass.olean",
+        "git_blob": "af3703e507053bbd7882544ac4cf43c04acdedd3",
+        "bytes": 1420176,
+        "sha256": "75f588ea284f36132949e1f876f9991387e3064f2736e7de14ec62bdd38b4251"
+      },
+      "status": "EXISTING_ACCEPTED_PAIR_REUSED_NO_RECOMPILATION",
+      "declarations": [
+        {
+          "name": "ReturningRightCaps",
+          "kind": "def",
+          "utf16_start": 9180,
+          "utf16_end": 9342,
+          "utf8_start": 9226,
+          "utf8_end": 9394,
+          "header": "def ReturningRightCaps (period : Nat) (R : Nat → List Nat) : Prop",
+          "text": "def ReturningRightCaps (period : Nat) (R : Nat → List Nat) : Prop :=\n  ∀ t, t<period → Accept (rightFrameAt t)\n    (word t++R t) (word (next t)++R ((t+1)%period))"
+        }
+      ]
+    }
+  ],
+  "accepted_closure": "d6871ac6f3fde1e06d3740863b5390efb2e911c8",
+  "qualification": "The source/object identities identify accepted existing providers. Their ordinary source declarations are retained for interface review only; no accepted compilation, replay or reproof was performed. The newly written cyclic adapter has no native acceptance yet.",
+  "native_actions": 0,
+  "old_recompiles": 0,
+  "old_replays": 0,
+  "original_requests": 0,
+  "ref_mutations": 0
+}

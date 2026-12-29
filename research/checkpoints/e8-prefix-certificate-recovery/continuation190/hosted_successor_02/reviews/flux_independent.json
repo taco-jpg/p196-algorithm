@@ -1,0 +1,155 @@
+{
+  "schema": "p196-four-step-carry-flux-independent-source-review-v1",
+  "subject": {
+    "git_blob": "3466c767320c272bc43a7491077603138cdc525d",
+    "sha256": "ef1c984d7a4625c59334e3930f91fa9bb241bed7fc7c2f1bf76e2806d4ba86a8",
+    "bytes": 7209
+  },
+  "whole_source": "import P196.NeutralNineCap.EightBulkLateTerminalBoundary\n\n/-! Exact integer carry flux on the original moving E8 columns.\nThe crop is retained in the moving anchor. This is an exact recurrence,\nnot a sign assertion or an existence theorem. SOURCE_ONLY_UNCOMPILED. -/\nnamespace NeutralNineCap.EightBulkFourStepCarryFlux\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N76LiteralBridge N76UniformCapGluing\nopen NeutralNineCap.EightBulkRotation\nopen NeutralNineCap.EightBulkPrefixReturn\nopen NeutralNineCap.EightBulkLocalColumns\nopen NeutralNineCap.EightBulkLateTerminalBoundary\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 1000\n\ndef linearCell (k : Nat) (R : Nat → List Nat) (t : Nat)\n    (s : Nat → Nat) (i d : Nat) : Int :=\n  if (t+i)%2=0 then\n    (column k R t s i d:Int)+(column k R t s i (d+1):Int)\n  else 2*(column k R t s i d:Int)\n\n/-- Signed carry terms, all from the same actual source row. -/\ndef carryFlux (k : Nat) (R : Nat → List Nat) (t : Nat)\n    (s : Nat → Nat) (i d : Nat) : Int :=\n  if (t+i)%2=0 then\n    (lowColumn k R t s i d:Int)+(highColumn k R t s i d:Int)-\n      10*((lowColumn k R t s i (d-1):Int)+(highColumn k R t s i (d+1):Int))\n  else\n    (lowColumn k R t s i d:Int)+(highColumn k R t s i (d-1):Int)-\n      10*((lowColumn k R t s i (d-1):Int)+(highColumn k R t s i d:Int))\n\nprivate theorem residue_balance (a b l h lo hi y : Nat)\n    (low : lo=(a+l)/10) (high : hi=(b+h)/10)\n    (step : y=(a+l)%10+(b+h)%10) :\n    (y:Int)=(a:Int)+(b:Int)+(l:Int)+(h:Int)-10*((lo:Int)+(hi:Int)) := by\n  omega\n\n/-- Original cropped edge, valid even when the anchor equals row length.\nEvery displayed column is still strictly inside its source or target. -/\ntheorem returning_column_flux_step\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (t : Nat) (s : Nat → Nat) (i d : Nat)\n    (hd : 1≤d) (hdsource : d<s i) (hdtarget : d≤s (i+1))\n    (source : s i≤(fullRow k R (t+i)).length)\n    (target : s (i+1)≤(fullRow k R (t+(i+1))).length)\n    (crop : s (i+1)+(rightFrameAt (t+i)).targetLeft.length=s i) :\n    (column k R t s (i+1) d:Int)=linearCell k R t s i d+carryFlux k R t s i d := by\n  let Q := fullRow k R (t+i)\n  let Z := fullRow k R (t+(i+1))\n  have edge : Accept (rightFrameAt (t+i)) Q Z := by\n    simpa only [Q,Z,Nat.add_assoc] using existingPhaseElevenEdge k R hk h (t+i)\n  have positive : 0<s i-d := by omega\n  have inside : s i-d<Q.length := by dsimp only [Q]; omega\n  have previous : s i-d-1=s i-(d+1) := by omega\n  have next : s i-d+1=s i-(d-1) := by omega\n  have cropped : s i-d-(rightFrameAt (t+i)).targetLeft.length=s (i+1)-d := by omega\n  have step := right_cap_interior_step (t+i) (s i-d) Q Z edge positive inside\n    (by omega) (by rw [cropped]; dsimp only [Z]; omega)\n  have equation :\n      column k R t s (i+1) d=\n      if (t+i)%2=0 then\n        (column k R t s i d+lowColumn k R t s i d)%10+\n        (column k R t s i (d+1)+highColumn k R t s i d)%10\n      else\n        (column k R t s i d+lowColumn k R t s i d)%10+\n        (column k R t s i d+highColumn k R t s i (d-1))%10 := by\n    simpa only [column,lowColumn,highColumn,cell,Q,Z,cropped,previous,next] using step\n  have low :\n      lowColumn k R t s i (d-1)=\n        (column k R t s i d+lowColumn k R t s i d)/10 := by\n    have scan := existingPhaseElevenLowSucc Q (rightFrameAt (t+i)).lowIn (s i-d) inside\n    simpa only [column,lowColumn,Q,next] using scan\n  by_cases parity : (t+i)%2=0\n  · have insidePrevious : s i-(d+1)<Q.length := by omega\n    have previousNext : s i-(d+1)+1=s i-d := by omega\n    have high :\n        highColumn k R t s i (d+1)=\n          (column k R t s i (d+1)+highColumn k R t s i d)/10 := by\n      have scan := existingPhaseElevenHighSucc\n        Q (rightFrameAt (t+i)).highIn (s i-(d+1)) insidePrevious\n      simpa only [column,highColumn,Q,previousNext] using scan\n    have actual := residue_balance\n      (column k R t s i d) (column k R t s i (d+1))\n      (lowColumn k R t s i d) (highColumn k R t s i d)\n      (lowColumn k R t s i (d-1)) (highColumn k R t s i (d+1))\n      (column k R t s (i+1) d) low high\n      (by simpa only [parity,ite_true] using equation)\n    simp only [linearCell,carryFlux,parity,ite_true]\n    omega\n  · have high :\n        highColumn k R t s i d=\n          (column k R t s i d+highColumn k R t s i (d-1))/10 := by\n      have scan := existingPhaseElevenHighSucc Q (rightFrameAt (t+i)).highIn (s i-d) inside\n      simpa only [column,highColumn,Q,next] using scan\n    have actual := residue_balance\n      (column k R t s i d) (column k R t s i d)\n      (lowColumn k R t s i d) (highColumn k R t s i (d-1))\n      (lowColumn k R t s i (d-1)) (highColumn k R t s i d)\n      (column k R t s (i+1) d) low high\n      (by simpa only [parity,ite_false] using equation)\n    simp only [linearCell,carryFlux,parity,ite_false]\n    omega\n\n/-- Signed cost of one even/odd/even/odd block. -/\ndef blockFlux (k : Nat) (R : Nat → List Nat) (t : Nat)\n    (s : Nat → Nat) (d : Nat) : Int :=\n  4*carryFlux k R t s 0 d+4*carryFlux k R t s 0 (d+1)+\n  2*carryFlux k R t s 1 d+2*carryFlux k R t s 1 (d+1)+\n  2*carryFlux k R t s 2 d+carryFlux k R t s 3 d\n\n/-- Reusable four-step original recurrence with explicit signed carry cost. -/\ntheorem returning_four_step_flux\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (t : Nat) (even : t%2=0) (s : Nat → Nat) (d : Nat) (hd : 1≤d)\n    (margin : ∀ i, i≤4 →\n      d+3≤s i ∧ s i≤(fullRow k R (t+i)).length)\n    (crop : ∀ i, i≤3 →\n      s (i+1)+(rightFrameAt (t+i)).targetLeft.length=s i) :\n    (column k R t s 4 d:Int)=\n      4*(column k R t s 0 d:Int)+8*(column k R t s 0 (d+1):Int)+\n      4*(column k R t s 0 (d+2):Int)+blockFlux k R t s d := by\n  have law (i q : Nat) (hi : i≤3) (hq : d≤q) (hq1 : q≤d+1) :\n      (column k R t s (i+1) q:Int)=linearCell k R t s i q+carryFlux k R t s i q := by\n    have source := margin i (by omega)\n    have target := margin (i+1) (by omega)\n    exact returning_column_flux_step k R hk h t s i q\n      (by omega) (by omega) (by omega) source.2 target.2 (crop i hi)\n  have e0 := law 0 d (by decide) (Nat.le_refl d) (by omega)\n  have e01 := law 0 (d+1) (by decide) (by omega) (Nat.le_refl _)\n  have o1 := law 1 d (by decide) (Nat.le_refl d) (by omega)\n  have o11 := law 1 (d+1) (by decide) (by omega) (Nat.le_refl _)\n  have e2 := law 2 d (by decide) (Nat.le_refl d) (by omega)\n  have o3 := law 3 d (by decide) (Nat.le_refl d) (by omega)\n  have odd1 : (t+1)%2≠0 := by omega\n  have even2 : (t+2)%2=0 := by omega\n  have odd3 : (t+3)%2≠0 := by omega\n  simp only [linearCell,Nat.add_zero,even,ite_true,\n    Nat.add_assoc,Nat.reduceAdd] at e0 e01\n  simp only [linearCell,odd1,ite_false,Nat.reduceAdd,\n    Nat.add_assoc] at o1 o11\n  simp only [linearCell,even2,ite_true,Nat.reduceAdd] at e2\n  simp only [linearCell,odd3,ite_false,Nat.reduceAdd] at o3\n  unfold blockFlux\n  omega\n\n#print axioms returning_column_flux_step\n#print axioms returning_four_step_flux\nend NeutralNineCap.EightBulkFourStepCarryFlux\n",
+  "complete_own_declarations": [
+    {
+      "name": "linearCell",
+      "whole": "def linearCell (k : Nat) (R : Nat → List Nat) (t : Nat)\n    (s : Nat → Nat) (i d : Nat) : Int :=\n  if (t+i)%2=0 then\n    (column k R t s i d:Int)+(column k R t s i (d+1):Int)\n  else 2*(column k R t s i d:Int)\n\n/-- Signed carry terms, all from the same actual source row. -/\n"
+    },
+    {
+      "name": "carryFlux",
+      "whole": "def carryFlux (k : Nat) (R : Nat → List Nat) (t : Nat)\n    (s : Nat → Nat) (i d : Nat) : Int :=\n  if (t+i)%2=0 then\n    (lowColumn k R t s i d:Int)+(highColumn k R t s i d:Int)-\n      10*((lowColumn k R t s i (d-1):Int)+(highColumn k R t s i (d+1):Int))\n  else\n    (lowColumn k R t s i d:Int)+(highColumn k R t s i (d-1):Int)-\n      10*((lowColumn k R t s i (d-1):Int)+(highColumn k R t s i d:Int))\n"
+    },
+    {
+      "name": "residue_balance",
+      "whole": "private theorem residue_balance (a b l h lo hi y : Nat)\n    (low : lo=(a+l)/10) (high : hi=(b+h)/10)\n    (step : y=(a+l)%10+(b+h)%10) :\n    (y:Int)=(a:Int)+(b:Int)+(l:Int)+(h:Int)-10*((lo:Int)+(hi:Int)) := by\n  omega\n\n/-- Original cropped edge, valid even when the anchor equals row length.\nEvery displayed column is still strictly inside its source or target. -/\n"
+    },
+    {
+      "name": "returning_column_flux_step",
+      "whole": "theorem returning_column_flux_step\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (t : Nat) (s : Nat → Nat) (i d : Nat)\n    (hd : 1≤d) (hdsource : d<s i) (hdtarget : d≤s (i+1))\n    (source : s i≤(fullRow k R (t+i)).length)\n    (target : s (i+1)≤(fullRow k R (t+(i+1))).length)\n    (crop : s (i+1)+(rightFrameAt (t+i)).targetLeft.length=s i) :\n    (column k R t s (i+1) d:Int)=linearCell k R t s i d+carryFlux k R t s i d := by\n  let Q := fullRow k R (t+i)\n  let Z := fullRow k R (t+(i+1))\n  have edge : Accept (rightFrameAt (t+i)) Q Z := by\n    simpa only [Q,Z,Nat.add_assoc] using existingPhaseElevenEdge k R hk h (t+i)\n  have positive : 0<s i-d := by omega\n  have inside : s i-d<Q.length := by dsimp only [Q]; omega\n  have previous : s i-d-1=s i-(d+1) := by omega\n  have next : s i-d+1=s i-(d-1) := by omega\n  have cropped : s i-d-(rightFrameAt (t+i)).targetLeft.length=s (i+1)-d := by omega\n  have step := right_cap_interior_step (t+i) (s i-d) Q Z edge positive inside\n    (by omega) (by rw [cropped]; dsimp only [Z]; omega)\n  have equation :\n      column k R t s (i+1) d=\n      if (t+i)%2=0 then\n        (column k R t s i d+lowColumn k R t s i d)%10+\n        (column k R t s i (d+1)+highColumn k R t s i d)%10\n      else\n        (column k R t s i d+lowColumn k R t s i d)%10+\n        (column k R t s i d+highColumn k R t s i (d-1))%10 := by\n    simpa only [column,lowColumn,highColumn,cell,Q,Z,cropped,previous,next] using step\n  have low :\n      lowColumn k R t s i (d-1)=\n        (column k R t s i d+lowColumn k R t s i d)/10 := by\n    have scan := existingPhaseElevenLowSucc Q (rightFrameAt (t+i)).lowIn (s i-d) inside\n    simpa only [column,lowColumn,Q,next] using scan\n  by_cases parity : (t+i)%2=0\n  · have insidePrevious : s i-(d+1)<Q.length := by omega\n    have previousNext : s i-(d+1)+1=s i-d := by omega\n    have high :\n        highColumn k R t s i (d+1)=\n          (column k R t s i (d+1)+highColumn k R t s i d)/10 := by\n      have scan := existingPhaseElevenHighSucc\n        Q (rightFrameAt (t+i)).highIn (s i-(d+1)) insidePrevious\n      simpa only [column,highColumn,Q,previousNext] using scan\n    have actual := residue_balance\n      (column k R t s i d) (column k R t s i (d+1))\n      (lowColumn k R t s i d) (highColumn k R t s i d)\n      (lowColumn k R t s i (d-1)) (highColumn k R t s i (d+1))\n      (column k R t s (i+1) d) low high\n      (by simpa only [parity,ite_true] using equation)\n    simp only [linearCell,carryFlux,parity,ite_true]\n    omega\n  · have high :\n        highColumn k R t s i d=\n          (column k R t s i d+highColumn k R t s i (d-1))/10 := by\n      have scan := existingPhaseElevenHighSucc Q (rightFrameAt (t+i)).highIn (s i-d) inside\n      simpa only [column,highColumn,Q,next] using scan\n    have actual := residue_balance\n      (column k R t s i d) (column k R t s i d)\n      (lowColumn k R t s i d) (highColumn k R t s i (d-1))\n      (lowColumn k R t s i (d-1)) (highColumn k R t s i d)\n      (column k R t s (i+1) d) low high\n      (by simpa only [parity,ite_false] using equation)\n    simp only [linearCell,carryFlux,parity,ite_false]\n    omega\n\n/-- Signed cost of one even/odd/even/odd block. -/\n"
+    },
+    {
+      "name": "blockFlux",
+      "whole": "def blockFlux (k : Nat) (R : Nat → List Nat) (t : Nat)\n    (s : Nat → Nat) (d : Nat) : Int :=\n  4*carryFlux k R t s 0 d+4*carryFlux k R t s 0 (d+1)+\n  2*carryFlux k R t s 1 d+2*carryFlux k R t s 1 (d+1)+\n  2*carryFlux k R t s 2 d+carryFlux k R t s 3 d\n\n/-- Reusable four-step original recurrence with explicit signed carry cost. -/\n"
+    },
+    {
+      "name": "returning_four_step_flux",
+      "whole": "theorem returning_four_step_flux\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (t : Nat) (even : t%2=0) (s : Nat → Nat) (d : Nat) (hd : 1≤d)\n    (margin : ∀ i, i≤4 →\n      d+3≤s i ∧ s i≤(fullRow k R (t+i)).length)\n    (crop : ∀ i, i≤3 →\n      s (i+1)+(rightFrameAt (t+i)).targetLeft.length=s i) :\n    (column k R t s 4 d:Int)=\n      4*(column k R t s 0 d:Int)+8*(column k R t s 0 (d+1):Int)+\n      4*(column k R t s 0 (d+2):Int)+blockFlux k R t s d := by\n  have law (i q : Nat) (hi : i≤3) (hq : d≤q) (hq1 : q≤d+1) :\n      (column k R t s (i+1) q:Int)=linearCell k R t s i q+carryFlux k R t s i q := by\n    have source := margin i (by omega)\n    have target := margin (i+1) (by omega)\n    exact returning_column_flux_step k R hk h t s i q\n      (by omega) (by omega) (by omega) source.2 target.2 (crop i hi)\n  have e0 := law 0 d (by decide) (Nat.le_refl d) (by omega)\n  have e01 := law 0 (d+1) (by decide) (by omega) (Nat.le_refl _)\n  have o1 := law 1 d (by decide) (Nat.le_refl d) (by omega)\n  have o11 := law 1 (d+1) (by decide) (by omega) (Nat.le_refl _)\n  have e2 := law 2 d (by decide) (Nat.le_refl d) (by omega)\n  have o3 := law 3 d (by decide) (Nat.le_refl d) (by omega)\n  have odd1 : (t+1)%2≠0 := by omega\n  have even2 : (t+2)%2=0 := by omega\n  have odd3 : (t+3)%2≠0 := by omega\n  simp only [linearCell,Nat.add_zero,even,ite_true,\n    Nat.add_assoc,Nat.reduceAdd] at e0 e01\n  simp only [linearCell,odd1,ite_false,Nat.reduceAdd,\n    Nat.add_assoc] at o1 o11\n  simp only [linearCell,even2,ite_true,Nat.reduceAdd] at e2\n  simp only [linearCell,odd3,ite_false,Nat.reduceAdd] at o3\n  unfold blockFlux\n  omega\n"
+    }
+  ],
+  "accepted_direct_import": {
+    "git_blob": "6bd4b91d664d74f6261fdddafd6fa2e43fcc0c2a",
+    "sha256": "3201e871505d8aae0f9aeb044d4e1e24791b9d7006a5388ed072ccb5da7e8518",
+    "bytes": 27060
+  },
+  "accepted_column_provider": {
+    "source": {
+      "git_blob": "ddff95b45104361ed4984b36e08de9a58c36a8ab",
+      "sha256": "816b61c516702d15f199a9771259d2bad5e3a120194447ba65cb4237497cbc96",
+      "bytes": 15156
+    },
+    "declarations": [
+      {
+        "name": "column",
+        "whole": "def column (k : Nat) (R : Nat → List Nat) (t : Nat)\n    (s : Nat → Nat) (i d : Nat) : Nat :=\n  cell (fullRow k R (t+i)) (s i-d)\n"
+      },
+      {
+        "name": "lowColumn",
+        "whole": "def lowColumn (k : Nat) (R : Nat → List Nat) (t : Nat)\n    (s : Nat → Nat) (i d : Nat) : Nat :=\n  lowAt (fullRow k R (t+i)) (rightFrameAt (t+i)).lowIn (s i-d)\n"
+      },
+      {
+        "name": "highColumn",
+        "whole": "def highColumn (k : Nat) (R : Nat → List Nat) (t : Nat)\n    (s : Nat → Nat) (i d : Nat) : Nat :=\n  highAt (fullRow k R (t+i)) (rightFrameAt (t+i)).highIn (s i-d)\n\n/-- Exact five-part local stencil required by the existing D13\nEightEight Rules consumer. Only the SAME complete E8 return is supplied.\nThe ten finite rows follow the actual crop and remain inside the row.\nThe last row is a target, never a newly assumed outgoing source law. -/\n"
+      },
+      {
+        "name": "right_cap_interior_step",
+        "whole": "theorem right_cap_interior_step (u j : Nat) (Q Z : List Nat)\n    (h : Accept (rightFrameAt u) Q Z)\n    (hpos : 0<j) (hsource : j<Q.length)\n    (hleft : (rightFrameAt u).targetLeft.length<=j)\n    (htarget : j-(rightFrameAt u).targetLeft.length<Z.length) :\n    Z.getD (j-(rightFrameAt u).targetLeft.length) 0=\n      if u%2=0 then\n        (cell Q j+lowAt Q (rightFrameAt u).lowIn j)%10+\n        (cell Q (j-1)+highAt Q (rightFrameAt u).highIn j)%10\n      else\n        (cell Q j+lowAt Q (rightFrameAt u).lowIn j)%10+\n        (cell Q j+highAt Q (rightFrameAt u).highIn (j+1))%10 := by\n  let F := rightFrameAt u\n  let L := if exitCarry Q F.lowIn=0 then F.lowHead0 else F.lowHead1\n  let R := if exitCarry Q F.lowIn=0 then F.highRight0 else F.highRight1\n  have hi : F.targetLeft.length+(j-F.targetLeft.length)=j := by\n    dsimp only [F]\n    omega\n  have ht := middle_get F.targetLeft Z F.targetRight\n    (j-F.targetLeft.length) htarget\n  rw [hi] at ht\n  have hout : (frameWindow F Q).getD j 0=\n      Z.getD (j-F.targetLeft.length) 0 :=\n    (congrArg (fun W : List Nat => W.getD j 0) h.2.2.1).trans ht\n  by_cases he : u%2=0\n  · have hh : F.highLeft0=[highA u] ∧ F.highLeft1=[highA u] := by\n      constructor <;>\n        simp only [F,rightFrameAt,PeriodicCapGluing.rightFrame,\n          high_prefix_length,he,Nat.sub_zero,\n          List.replicate_succ,List.replicate_zero]\n    have hw : frameWindow F Q=window Q F.lowIn F.highIn L [highA u] R := by\n      simp only [frameWindow,hh.1,hh.2,ite_self,L,R]\n    have hs := window_even_cell Q L R F.lowIn F.highIn (highA u) (j-1)\n      (by omega)\n    have hj : j-1+1=j := by omega\n    rw [hj] at hs\n    have heq := hout.symm.trans\n      ((congrArg (fun W : List Nat => W.getD j 0) hw).trans hs)\n    simpa only [he,ite_true,F] using heq\n  · have ho : u%2=1 := by omega\n    have hh : F.highLeft0=[] ∧ F.highLeft1=[] := by\n      constructor <;>\n        simp only [F,rightFrameAt,PeriodicCapGluing.rightFrame,\n          high_prefix_length,ho,Nat.sub_self,List.replicate_zero]\n    have hw : frameWindow F Q=window Q F.lowIn F.highIn L [] R := by\n      simp only [frameWindow,hh.1,hh.2,ite_self,L,R]\n    have hs := window_odd_cell Q L R F.lowIn F.highIn j hsource\n    have heq := hout.symm.trans\n      ((congrArg (fun W : List Nat => W.getD j 0) hw).trans hs)\n    simpa only [he,ite_false,F] using heq\n"
+      }
+    ]
+  },
+  "accepted_actual_edge_provider": {
+    "source": {
+      "git_blob": "d9d910d40e54e265f9a87f77bb008f715fedd4d5",
+      "sha256": "8d1b8670e4026ec80ba6a77670fccb326f3e5e214b3f79d92f91c6511f639033",
+      "bytes": 6514
+    },
+    "whole": "private theorem periodic_edge (k : Nat) (R : Nat → List Nat)\n    (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R) (t : Nat) :\n    Accept (rightFrameAt t)\n      (word t++periodicRow (304*k) R t)\n      (word (t+1)++periodicRow (304*k) R (t+1)) := by\n  let j := t%(304*k)\n  have hj : j<304*k := Nat.mod_lt _ (by omega)\n  have hc : j%304=t%304 :=\n    Nat.mod_mod_of_dvd t (show 304∣304*k from ⟨k,rfl⟩)\n  have hcn : (j+1)%304=(t+1)%304 := by\n    simp only [Nat.add_mod,Nat.mod_mod,hc]\n  have hs : (j+1)%(304*k)=(t+1)%(304*k) := by\n    simp only [j,Nat.add_mod,Nat.mod_mod]\n  have ha := h j hj\n  rw [existingEightCutWordNext j] at ha\n  have hf := existingEightCutFrameCongr j t hc\n  have hw := existingEightCutWordCongr j t hc\n  have hwn := existingEightCutWordCongr (j+1) (t+1) hcn\n  simpa only [hf,hw,hwn,hs,periodicRow,j] using ha\n"
+  },
+  "findings": [
+    {
+      "id": 1,
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "Actual coefficient and carry columns use the same fullRow(t+i) and s(i)-d coordinate."
+    },
+    {
+      "id": 2,
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "d<s(i) supplies positive source position; d≥1 keeps it inside even when the anchor equals row length."
+    },
+    {
+      "id": 3,
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "The anchor equation s(i+1)+crop(t+i)=s(i) gives the exact cropped target."
+    },
+    {
+      "id": 4,
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "Even source predecessor is d+1; incoming high is d and outgoing high quotient is d+1."
+    },
+    {
+      "id": 5,
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "Odd source coefficient is d in both summands; incoming high is d-1 and outgoing high is d."
+    },
+    {
+      "id": 6,
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "Outgoing low is d-1 for both parities, including a genuine exit at d1 and terminal anchor."
+    },
+    {
+      "id": 7,
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "All natural-subtraction identities follow from the explicit source/target margins."
+    },
+    {
+      "id": 8,
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "The integer residue_balance is exact quotient/remainder accounting with no sign assumption."
+    },
+    {
+      "id": 9,
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "The four-step margin covers q=d and q=d+1 and all displayed predecessor coordinates."
+    },
+    {
+      "id": 10,
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "Even,odd,even,odd parity retains the actual clock and four actual crops."
+    },
+    {
+      "id": 11,
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "The composed linear coefficients are4,8,4; carry weights are4,4,2,2,2,1."
+    },
+    {
+      "id": 12,
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "All public hypotheses retain original positive304*k return; no free trace is assumed."
+    },
+    {
+      "id": 13,
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "Flux need not have a sign; no recurrence inequality or returning-cap exclusion is claimed."
+    },
+    {
+      "id": 14,
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "The exact accepted LocalColumns definitions and interior-step contract match every instantiated coordinate."
+    },
+    {
+      "id": 15,
+      "status": "PASS_SOURCE_REVIEW",
+      "detail": "No correction, scalar census, accepted proof rebuild, native stage or new kernel credit."
+    }
+  ],
+  "status": "CLOSED_SOURCE_REVIEW_NO_CORRECTION",
+  "new_scalar_enumerations": 0,
+  "accepted_proof_rebuilds": 0,
+  "new_native_credit": 0,
+  "P196": "UNDECIDED"
+}

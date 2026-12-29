@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkTenCommonElevenTail
+#check NeutralNineCap.EightBulkTenCommonElevenTail.returning_phase_nine_ten_common_eleven_tail
+#print axioms NeutralNineCap.EightBulkTenCommonElevenTail.returning_phase_nine_ten_common_eleven_tail

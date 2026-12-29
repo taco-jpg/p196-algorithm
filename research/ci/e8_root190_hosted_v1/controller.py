@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Pinned hosted preparation, proof gates, and exact Git publication."""
 from pathlib import Path, PurePosixPath
-import argparse,base64,concurrent.futures,hashlib,json,os,re,shutil,signal,subprocess,sys,urllib.request
+import argparse,base64,concurrent.futures,hashlib,json,os,re,shutil,signal,subprocess,sys,urllib.request,zlib
 TOKEN=os.environ.pop("GH_TOKEN","")
 REPO="taco-jpg/p196-algorithm"
 API="https://api.github.com/repos/"+REPO
@@ -17,26 +17,56 @@ def pin(b): return {"git_blob":git_hash("blob",b),"bytes":len(b),"sha256":digest
 def save(p,d):
     p.parent.mkdir(parents=True,exist_ok=True)
     t=p.with_suffix(p.suffix+".tmp");t.write_text(json.dumps(d,indent=2,sort_keys=True)+"\n");t.replace(p)
+IMMUTABLE_METADATA={}
+VERIFIED_PUTS={}
 def api(path,data=None):
     assert path.startswith("/") and not path.startswith("//") and "\n" not in path
+    cacheable=data is None and re.fullmatch(r"/git/(?:trees|commits)/[0-9a-f]{40}",path)
+    if cacheable and path in IMMUTABLE_METADATA:
+        return json.loads(IMMUTABLE_METADATA[path])
     headers={"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","User-Agent":"p196-root190-pinned-native"}
     if TOKEN: headers["Authorization"]="Bearer "+TOKEN
     body=None if data is None else json.dumps(data,separators=(",",":")).encode()
     if body is not None: headers["Content-Type"]="application/json"
     req=urllib.request.Request(API+path,data=body,headers=headers)
-    with urllib.request.urlopen(req,timeout=120) as response: raw=response.read(2*MAX_BLOB+1)
+    try:
+        with urllib.request.urlopen(req,timeout=120) as response: raw=response.read(2*MAX_BLOB+1)
+    except urllib.error.HTTPError as exc:
+        detail={"http_status":exc.code,
+            "rate_limit_remaining":exc.headers.get("X-RateLimit-Remaining"),
+            "rate_limit_reset":exc.headers.get("X-RateLimit-Reset"),
+            "retry_after":exc.headers.get("Retry-After")}
+        raise RuntimeError("GitHub request failed: "+json.dumps(detail,sort_keys=True)) from None
     if len(raw)>2*MAX_BLOB: raise ValueError("API response exceeded fixed cap")
-    return json.loads(raw)
+    result=json.loads(raw)
+    if cacheable: IMMUTABLE_METADATA[path]=json.dumps(result,separators=(",",":"))
+    return result
 def blob(p):
     sha=p.get("git_blob",p.get("git_blob_sha"));assert re.fullmatch("[0-9a-f]{40}",sha)
-    d=api("/git/blobs/"+sha);assert d["sha"]==sha and d["encoding"]=="base64"
-    b=base64.b64decode(d["content"],validate=False)
+    assert 0<=p["bytes"]<=MAX_BLOB
+    if "packed_transport" in p:
+        transport=p["packed_transport"]
+        assert "packed_transport" not in transport
+        d=json.loads(blob(transport))
+        assert d["schema"]=="p196.original-object-transport.v1" and d["encoding"]=="zlib-base64"
+        assert d["original"]=={"git_blob":sha,"bytes":p["bytes"],"sha256":p["sha256"]}
+        compressed=base64.b64decode(d["data"],validate=True)
+        assert len(compressed)==d["compressed_bytes"] and digest(compressed)==d["compressed_sha256"]
+        dec=zlib.decompressobj()
+        b=dec.decompress(compressed,p["bytes"]+1)
+        assert dec.eof and not dec.unconsumed_tail and not dec.unused_data
+    else:
+        d=api("/git/blobs/"+sha);assert d["sha"]==sha and d["encoding"]=="base64"
+        b=base64.b64decode(d["content"],validate=False)
     assert len(b)<=MAX_BLOB and len(b)==p["bytes"] and digest(b)==p["sha256"] and git_hash("blob",b)==sha
     return b
 def put_blob(b):
     p=pin(b);assert len(b)<=MAX_BLOB
+    key=(p["git_blob"],p["bytes"],p["sha256"])
+    if key in VERIFIED_PUTS: return dict(VERIFIED_PUTS[key])
     result=api("/git/blobs",{"content":base64.b64encode(b).decode(),"encoding":"base64"})
     assert result["sha"]==p["git_blob"] and blob(p)==b
+    VERIFIED_PUTS[key]=dict(p)
     return p
 def safe_local(root,relative):
     p=PurePosixPath(relative);assert not p.is_absolute() and all(x not in ("",".","..") for x in p.parts)
