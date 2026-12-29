@@ -19,8 +19,8 @@ import urllib.error
 import urllib.request
 EXPECTED_REPOSITORY = "taco-jpg/p196-algorithm"
 EXPECTED_BRANCH = "research/serotine90-zero-gap-predecessor-20261224"
-EXPECTED_MANIFEST = "f7980f9f4543c81247e9d9dc981ae214d4a806bb"
-EXPECTED_TARGETS = [["P196.Direct196Nongrowth.TerminalTenOneFifthScalar","c5b6a01f1d66bcdd25514400094af3b2329ef8df","60c5324db3a861e8e08eeeac679b7f63b88a1387"],["P196.Direct196Nongrowth.Earlier000TenOneTwelveOlderScalar","e66e87e9c5bad235a915af5a42f8a7126fff8c90","b867e1c01ecf6c99870b9bd4f89c9e0e9f5f4a04"]]
+EXPECTED_MANIFEST = "d7f70b03d52cc4e1955cb5701d218adb6c49e2bd"
+EXPECTED_TARGETS = [["P196.Direct196Nongrowth.TerminalTenOneFifthScalar","a29b4a43522546b7a7996e4353926af76f365cd9","60c5324db3a861e8e08eeeac679b7f63b88a1387"]]
 EXPECTED_DRIVER = "fc6315a812dd8905164073197ae289cf51a753ba"
 def now():
     value = time.time()
@@ -295,8 +295,8 @@ def main():
         expected_entries = [dict(pin, labels=[label], path=pin["git_blob"] + ".txt")
                             for pin, label in required_inputs]
         if cache_index != {"schema": "p196.std-scalar-measured-repair-cache.v1",
-                           "entries": expected_entries} or len(expected_entries) != 6:
-            raise RuntimeError("Exact six-file cache roster differs")
+                           "entries": expected_entries} or len(expected_entries) != 4:
+            raise RuntimeError("Exact four-file cache roster differs")
         cache_root = args.blob_cache.resolve(strict=True)
         for entry in expected_entries:
             path = cache_root / entry["path"]
