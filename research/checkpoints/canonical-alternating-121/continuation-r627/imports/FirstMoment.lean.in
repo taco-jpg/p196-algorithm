@@ -1,0 +1,84 @@
+import AdaptiveWidth
+
+/-!
+A signed first moment compresses the next base-eleven digit of the
+reversed carry code. The high-end origin has index zero. No canonical
+width or admissibility hypothesis is required in the moment expansion.
+-/
+namespace Canonical121
+open DecimalDigits FoldedDecimal Lychrel196 Agent2Exterior
+open P196.TemporalCarry
+
+/-- The alternating sum of position times coefficient, counting from zero. -/
+def moment (d : Nat → Nat) (L : Nat) : Int := alt (fun i => i * d i) L
+
+theorem alt_add (d e : Nat → Nat) (L : Nat) :
+    alt (fun i => d i + e i) L = alt d L + alt e L := by
+  induction L with
+  | zero => rfl
+  | succ L ih =>
+    rw [alt_snoc, alt_snoc d, alt_snoc e, ih, Int.ofNat_add, Int.mul_add]
+    omega
+
+theorem moment_shift (d : Nat → Nat) (L : Nat) :
+    moment d (L+1) = - (moment (fun i => d (i+1)) L + alt (fun i => d (i+1)) L) := by
+  unfold moment
+  rw [alt_shift]
+  simp only [Nat.zero_mul, Int.ofNat_zero, Int.zero_sub, Nat.succ_mul, alt_add]
+
+theorem value_moment (d : Nat → Nat) (L : Nat) :
+    (value d L : Int) % 121 = (alt d L - 11 * moment d L) % 121 := by
+  induction L generalizing d with
+  | zero => rfl
+  | succ L ih =>
+    rw [value_shift, alt_shift, moment_shift]
+    have h := ih (fun i => d (i+1))
+    omega
+
+/-- Index the carries in the order used by the TemporalCarry code.
+The carry at physical cut j has weight (M−1−j)(−1)^(M−1−j), M the
+output width. The extra bit on growth has weight zero. -/
+def carryMoment (q : Nat → Nat) (L : Nat) : Int :=
+  moment (reflected (carry q) (nextWidth q L)) (nextWidth q L)
+
+theorem code_moment (q : Nat → Nat) (L : Nat) :
+    (code q L : Int) % 121 =
+      (paritySign (nextWidth q L) * signedCarries q L - 11 * carryMoment q L) % 121 := by
+  rw [code, value_moment, code_alt]
+  rfl
+
+def liftRow (L M : Nat) (k u x : Int) : Int :=
+  (if L = M then 2*x else 11*x) - 99 * (paritySign M * k - 11*u)
+
+/-- This identity is valid on every positive input, with no initial divisibility. -/
+theorem moment_row {n L M : Nat} {d e : Nat → Nat}
+    (hd : Canonical n d L) (he : Canonical (step n) e M) :
+    (step (step n) : Int) % 1331 =
+      liftRow L M (signedCarries (columnSum d L) L)
+        (carryMoment (columnSum d L) L) (step n : Int) % 1331 := by
+  have hm := (canonical_budget hd he).2
+  have hr := two_step _ d L hd
+  have hc := code_moment (columnSum d L) L
+  rw [hm] at hc
+  unfold liftRow
+  unfold factor at hr
+  unfold nextWidth at hm
+  by_cases h : carry (columnSum d L) L = 0
+  · rw [if_pos h] at hr hm
+    rw [if_pos hm]
+    omega
+  · rw [if_neg h] at hr hm
+    rw [if_neg (by omega : L ≠ M)]
+    omega
+
+theorem moment_low (L M : Nat) (k u x : Int) (hx : x % 11 = 0) :
+    liftRow L M k u x % 121 = applyRow L M k x % 121 := by
+  unfold liftRow applyRow
+  rw [← Int.mul_assoc, Int.mul_comm (paritySign M) 22, Int.mul_assoc]
+  by_cases h : L = M
+  · rw [if_pos h, if_pos h.symm]
+    omega
+  · rw [if_neg h, if_neg (Ne.symm h)]
+    omega
+
+end Canonical121

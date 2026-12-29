@@ -1,0 +1,109 @@
+import P196.Direct196Overflow.GrowthFrame
+
+namespace P196.Direct196Overflow.CarryPartition
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap NormalizationBridge
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 1800000
+
+
+open DecimalMass
+
+
+def recovered (p : Nat → Nat) (W : Nat) : Nat → Nat :=
+  choiceRow (columnSum p (W+1)) (prefixBit (columnSum p (W+1)) p)
+
+theorem recover_valid (m W : Nat) (p : Nat → Nat) (hp : Canonical m p (W+1))
+    (h : SplitTest p W) :
+    Admissible W (recovered p W) ∧ value (recovered p W) W=m := by
+  refine ⟨h.valid.valid,?_⟩
+  have e : value (extended (recovered p W) W) (W+1) = value p (W+1) :=
+    value_congr _ _ _ (split_reconstruction p W h)
+  rw [value_extended,value_output,hp.2.2.2] at e
+  exact e
+
+theorem recover_exact (m W : Nat) (p r : Nat → Nat)
+    (hp : Canonical m p (W+1)) (ha : Admissible W r) (hv : value r W=m) :
+    SplitTest p W ∧ ∀ i, i<W → recovered p W i=r i := by
+  obtain ⟨hw,h0,hb,hs,hc⟩ := ha
+  obtain ⟨n,u,_,hu,he⟩ := valid_word_realizable r W hw h0 hb hs hc
+  have e := (step_eq_word_value n u r W hu he).trans hv
+  obtain ⟨h,_,eq⟩ := actual_prefix_bits n W u p hu (by rw [e]; exact hp)
+  exact ⟨h,fun i hi => (eq i hi).symm.trans (he i hi)⟩
+
+/-- At the two added outer coefficients, the prefix decoder returns
+the prescribed padding without any assumptions on the original digits. -/
+theorem padded_head (p : Nat → Nat) (W : Nat) :
+    recovered (paddedDigits p W) (W+4) 0=10 ∧
+    recovered (paddedDigits p W) (W+4) 1=0 := by
+  let y := paddedDigits p W
+  let q := columnSum y (W+5)
+  have y0 : y 0=0 := rfl
+  have y1 : y 1=1 := rfl
+  have y3 : y (W+3)=0 := by
+    simp [y,paddedDigits,show W+3≠1 by omega,show ¬W+3<W+2 by omega]
+  have y4 : y (W+4)=1 := by
+    simp [y,paddedDigits,show W+4≠1 by omega,show ¬W+4<W+2 by omega]
+  have h0 : q 0=1 := by
+    change y 0+y (W+4)=1
+    rw [y0,y4]
+  have h1 : q 1=1 := by
+    change y 1+y (W+3)=1
+    rw [y1,y3]
+  have d0 : reduced q 0=1 := by rw [reduced,incoming,h0,fullScan]; decide
+  have d1 : reduced q 1=0 := by
+    change min 9 (q 1 + 2 - exchange (q 0 + 2 - 1) - 1)=0
+    rw [h0,h1]; decide
+  change choiceRow q (prefixBit q y) 0=10 ∧ choiceRow q (prefixBit q y) 1=0
+  simp [choiceRow,prefixBit,wordSum,d0,d1,y0,y1]
+
+def flatRecovered (p : Nat → Nat) (W i : Nat) : Nat :=
+  recovered (paddedDigits p W) (W+4) (i+2)
+
+def FlatTest (p : Nat → Nat) (W : Nat) : Prop :=
+  SplitTest (paddedDigits p W) (W+4) ∧ 0<flatRecovered p W 0
+
+/-- Reuse the complete growing decoder on the padded target to recover
+every physical coefficient in the nongrowing case. -/
+theorem flat_exact (m W : Nat) (p r : Nat → Nat)
+    (hp : Canonical m p W) (ha : Admissible W r) (hv : value r W=m) :
+    FlatTest p W ∧ ∀ i, i<W → flatRecovered p W i=r i := by
+  have he := frame_value r W
+  rw [hv] at he
+  obtain ⟨h,e⟩ := recover_exact _ (W+4) _ _ (padded_canonical _ _ _ hp)
+    (frame_admissible r W ha) he
+  have u : ∀ i, i<W → flatRecovered p W i=r i := by
+    intro i hi
+    unfold flatRecovered
+    rw [e (i+2) (by omega)]
+    simp [frame,show i+2≠1 by omega,show i+2<W+2 by omega]
+  exact ⟨⟨h,by rw [u 0 ha.1]; exact ha.2.1⟩,u⟩
+
+theorem flat_valid (m W : Nat) (p : Nat → Nat)
+    (hp : Canonical m p W) (h : FlatTest p W) :
+    Admissible W (flatRecovered p W) ∧ value (flatRecovered p W) W=m := by
+  obtain ⟨ha,hv⟩ := recover_valid _ (W+4) _ (padded_canonical _ _ _ hp) h.1
+  obtain ⟨h0,h1⟩ := padded_head p W
+  obtain ⟨hu,e⟩ := trim_frame _ W hp.1 ha h0 h1 h.2
+  refine ⟨hu,?_⟩
+  rw [hv] at e
+  unfold paddedValue at e
+  unfold flatRecovered
+  omega
+
+theorem flat_successor_iff (m W : Nat) (p : Nat → Nat) (hp : Canonical m p W) :
+    (∃ n u, 0<n ∧ Canonical n u W ∧ step n=m) ↔ FlatTest p W := by
+  constructor
+  · rintro ⟨n,u,_,hu,e⟩
+    have v := step_eq_word_value n u (columnSum u W) W hu (fun _ _ => rfl)
+    exact (flat_exact m W p _ hp (canonical_admissible n u W hu) (v.symm.trans e)).1
+  · intro h
+    obtain ⟨ha,hv⟩ := flat_valid m W p hp h
+    obtain ⟨hw,h0,hb,hs,hc⟩ := ha
+    obtain ⟨n,u,hn,hu,he⟩ := valid_word_realizable _ _ hw h0 hb hs hc
+    exact ⟨n,u,hn,hu,(step_eq_word_value _ _ _ _ hu he).trans hv⟩
+
+end P196.Direct196Overflow.CarryPartition

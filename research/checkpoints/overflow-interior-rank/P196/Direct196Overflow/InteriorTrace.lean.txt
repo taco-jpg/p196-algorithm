@@ -1,0 +1,148 @@
+import P196.Direct196Overflow.CarryPartition
+
+namespace P196.Direct196Overflow.Interior
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap NormalizationBridge
+open P196.Direct196Overflow.CarryPartition
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1200000
+set_option maxRecDepth 8000
+
+/-- A complete earlier row. Agreement stops at its genuine output width. -/
+structure Image (r q : Nat → Nat) (W L : Nat) : Prop where
+  valid : Admissible W r
+  width : L = nextWidth r W
+  agrees : ∀ i, i < L → q i = nextColumns r W i
+
+/-- Low carry, reflected carry and delayed high digit at an interior cut. -/
+structure State where
+  lo : Nat
+  hi : Nat
+  delay : Nat
+
+def state (r : Nat → Nat) (W i : Nat) : State :=
+  ⟨carry r i, backCarry r W i, extended r W (W-i)⟩
+
+/-- Exact one-place constraints for the growing branch. -/
+structure Edge (s t : State) (v : Nat) : Prop where
+  lo : s.lo ≤ 1
+  hi : s.hi ≤ 1
+  nextLo : t.lo ≤ 1
+  nextHi : t.hi ≤ 1
+  bounds : s.delay ≤ 9 ∧ t.delay ≤ 9
+  data : ∃ a u, a ≤ 18 ∧ u ≤ 9 ∧ u + 10*t.lo = a + s.lo ∧
+    t.delay + 10*s.hi = a + t.hi ∧ v = u + s.delay
+
+variable {r q : Nat → Nat} {W L : Nat}
+
+theorem growing_edge (e : Image r q W L) (g : carry r W = 1)
+    (i : Nat) (hi : i < W) : Edge (state r W i) (state r W (i+1)) (q i) := by
+  have he := e.width
+  simp only [nextWidth,g,Nat.one_ne_zero,if_false] at he
+  have h := e.valid.2.2.1
+  have hs := e.valid.2.2.2.1
+  have hd : extended r W (W-i) ≤ 9 := by
+    unfold extended
+    split
+    · exact output_bounded _ _
+    · omega
+  have hnext : extended r W (W-(i+1)) = backOutput r W i := by
+    have heq : W-(i+1) = W-1-i := by omega
+    simp only [extended, if_pos (show W-1-i<W by omega),heq,backOutput]
+  unfold state
+  refine ⟨carry_bounded r W h i (by omega),backCarry_bounded r W i h,
+    carry_bounded r W h (i+1) hi,backCarry_bounded r W (i+1) h,
+    ⟨hd,?_⟩,r i, output r i,h i hi,output_bounded r i,column_equation r i,?_,?_⟩
+  · rw [hnext]
+    exact output_bounded _ _
+  · rw [hnext]
+    exact back_column_equation r W i hs hi
+  · exact (e.agrees i (by omega)).trans (folded_emission_overflow r W i hi g)
+
+private theorem after15 {s t : State} (e : Edge s t 15) :
+    (t.delay = 0 ∧ t.lo = 0 ∧ t.hi = 1) ∨
+    5 ≤ t.delay ∧ (t.delay = 9 → t.lo = 1 → t.hi = 1) := by
+  rcases e with ⟨a,b,c,d,⟨f,g⟩,_,_,h,j,k,m,n⟩
+  omega
+
+private theorem after159 {s t : State} (e : Edge s t 9)
+    (hs : (s.delay = 0 ∧ s.lo = 0 ∧ s.hi = 1) ∨
+    5 ≤ s.delay ∧ (s.delay = 9 → s.lo = 1 → s.hi = 1)) : t.delay ≤ 5 := by
+  rcases e with ⟨a,b,c,d,⟨f,g⟩,_,_,h,j,k,m,n⟩
+  by_cases hg : t.lo = s.hi <;> omega
+
+private theorem needs6 {s t : State} (e : Edge s t 15) : 6 ≤ s.delay := by
+  obtain ⟨_,_,_,_,_,_,_,_,h,_,_,j⟩ := e
+  omega
+
+/-- No growing predecessor can emit this triple at any offset. -/
+theorem growing_no_15915 (e : Image r q W L) (g : carry r W = 1)
+    (i : Nat) (hi : i+2 < W) (x : q i = 15) (y : q (i+1) = 9)
+    (z : q (i+2) = 15) : False := by
+  have a := growing_edge e g i (by omega)
+  have b := growing_edge e g (i+1) (by omega)
+  have c := growing_edge e g (i+2) hi
+  rw [x] at a
+  rw [y] at b
+  rw [z] at c
+  exact (Nat.not_le_of_lt (show 5 < 6 by decide)) (Nat.le_trans (needs6 c) (after159 b (after15 a)))
+
+/-- Only one state survives after 0,5,15. It can repeat on 9. -/
+def Locked (s : State) : Prop := s.delay = 0 ∧ s.lo = 0 ∧ s.hi = 1
+
+private theorem after0 {s t : State} (e : Edge s t 0) :
+    (t.delay = 0 ∧ (t.hi = 1 → t.lo = 1)) ∨
+    (t.delay = 1 ∧ t.hi = 1) ∨ t.delay = 9 := by
+  rcases e with ⟨a,b,c,d,⟨f,g⟩,_,_,h,j,k,m,n⟩
+  omega
+
+private theorem after05 {s t : State} (e : Edge s t 5)
+    (hs : (s.delay = 0 ∧ (s.hi = 1 → s.lo = 1)) ∨
+    (s.delay = 1 ∧ s.hi = 1) ∨ s.delay = 9) :
+    t.delay ≤ 6 ∧ (t.delay = 6 → t.lo = 0 ∧ t.hi = 1) := by
+  rcases e with ⟨a,b,c,d,⟨f,g⟩,_,_,h,j,k,m,n⟩
+  omega
+
+private theorem lock15 {s t : State} (e : Edge s t 15)
+    (hs : s.delay ≤ 6 ∧ (s.delay = 6 → s.lo = 0 ∧ s.hi = 1)) : Locked t := by
+  unfold Locked
+  rcases e with ⟨a,b,c,d,⟨f,g⟩,_,_,h,j,k,m,n⟩
+  omega
+
+private theorem lock9 {s t : State} (e : Edge s t 9) (hs : Locked s) : Locked t := by
+  unfold Locked at hs ⊢
+  rcases e with ⟨a,b,c,d,⟨f,g⟩,_,_,h,j,k,m,n⟩
+  omega
+
+/-- The left boundary and the number of intervening 9s are unrestricted. -/
+theorem growing_locked (e : Image r q W L) (g : carry r W = 1)
+    (i k : Nat) (hi : i+3+k ≤ W) (a : q i = 0) (b : q (i+1) = 5)
+    (c : q (i+2) = 15) (nines : ∀ j, j < k → q (i+3+j) = 9) :
+    Locked (state r W (i+3+k)) := by
+  induction k with
+  | zero =>
+    have u := growing_edge e g i (by omega)
+    have v := growing_edge e g (i+1) (by omega)
+    have w := growing_edge e g (i+2) (by omega)
+    rw [a] at u
+    rw [b] at v
+    rw [c] at w
+    exact lock15 w (after05 v (after0 u))
+  | succ k ih =>
+    have z := growing_edge e g (i+3+k) (by omega)
+    rw [nines k (by omega)] at z
+    exact lock9 z (ih (by omega) (fun j hj => nines j (by omega)))
+
+theorem growing_no_0515_nines_15 (e : Image r q W L) (g : carry r W = 1)
+    (i k : Nat) (hi : i+3+k < W) (a : q i = 0) (b : q (i+1) = 5)
+    (c : q (i+2) = 15) (nines : ∀ j, j < k → q (i+3+j) = 9)
+    (z : q (i+3+k) = 15) : False := by
+  have h := (growing_locked e g i k (by omega) a b c nines).1
+  have w := growing_edge e g (i+3+k) hi
+  rw [z] at w
+  have h6 := needs6 w
+  omega
+
+end P196.Direct196Overflow.Interior

@@ -1,0 +1,123 @@
+import ExitThird
+
+/-! One exact representative width per terminal clock. -/
+namespace X07SharedExit
+open Lychrel196
+open X07EndpointFactorRigidity (small_multiple pow_add)
+
+theorem pieces_expand (u r : Nat) (a b c : Int) :
+    (pieces u a b c).eval (10^r) = (a*10^(u+r)+b)*10^r+c := by
+  simp only [pieces,Quad.eval,pow_add 10 u r,Int.add_mul]
+  simp only [Int.mul_assoc,Int.mul_comm,Int.mul_left_comm]
+
+/-- Independently read the three coefficients from the doubled-value test.
+The two radices are 10^r and 10^(r+u). -/
+theorem doubled_pieces (w u r : Nat) (a b c A B C : Int)
+    (h : Blocks w u a b c) (hb : 0 < B ∧ B < 2*10^(w+u))
+    (hc : 0 < C ∧ C < 2*10^w) (hr : w+1 ≤ r) :
+    (pieces u A B C).eval (10^r) =
+      (pieces u a b c).eval (10^r)+(pieces u a b c).eval (10^r) ↔
+      A=a+a ∧ B=b+b ∧ C=c+c := by
+  obtain ⟨_,_,hl,hu,hl',hu'⟩ := h
+  rw [pieces_expand,pieces_expand]
+  constructor
+  · intro he
+    have hX := int_pow_mono _ _ hr
+    have hY := int_pow_mono (w+u+1) (u+r) (by omega)
+    rw [pow_add 10 w 1,show (10:Int)^1=10 by decide] at hX
+    rw [pow_add 10 (w+u) 1,show (10:Int)^1=10 by decide] at hY
+    let Y := (10:Int)^(u+r)
+    let v := A*Y+B-((a*Y+b)+(a*Y+b))
+    have hv : v*10^r = c+c-C := by
+      unfold v Y
+      rw [Int.sub_mul,Int.add_mul (a*10^(u+r)+b)]
+      omega
+    have hv0 := small_multiple _ _ _ (Int.pow_pos (by decide)) (by omega) (by omega) hv
+    have hd : (A-(a+a))*(10:Int)^(u+r) = b+b-B := by
+      unfold v Y at hv0
+      rw [Int.sub_mul,Int.add_mul]
+      omega
+    have hd0 := small_multiple _ _ _ (Int.pow_pos (by decide)) (by omega) (by omega) hd
+    rw [hv0,Int.zero_mul] at hv
+    rw [hd0,Int.zero_mul] at hd
+    omega
+  · rintro ⟨rfl,rfl,rfl⟩
+    simp only [Int.add_mul]
+    omega
+
+theorem doubled_step (x : Nat) :
+    Palindrome x ↔ (step x : Int) = (x : Int) + x := by
+  rw [Palindrome,step,Int.natCast_add]
+  omega
+
+/-- At each clock t≥24, all k≥2t−30 agree on whether that ordinary iterate
+is a palindrome. The test in the statement uses only a single concrete width. -/
+theorem diagonal_palindrome (k n : Nat) (hk : 18+2*n ≤ k) :
+    Palindrome (orbit (input k) (24+n)) ↔
+      Palindrome (orbit (input (18+2*n)) (24+n)) := by
+  obtain ⟨u,a,b,c,_,_,h,hform⟩ := late_trajectory n
+  obtain ⟨A,B,C,_,hb,hc,hs⟩ := blocks_step _ _ _ _ _ h
+  have test : ∀ l : Nat, 18+2*n ≤ l →
+      (Palindrome (orbit (input l) (24+n)) ↔ A=a+a ∧ B=b+b ∧ C=c+c) := by
+    intro l hl
+    have h0 := hform l hl
+    have h1 := hs (l-(3+n)) _ (by omega) h0
+    rw [doubled_step,h1,h0]
+    exact doubled_pieces (14+n) u _ a b c A B C h hb hc (by omega)
+  exact (test k hk).trans (test _ (Nat.le_refl _)).symm
+
+def Test (n : Nat) : Prop := Palindrome (orbit (input (18+2*n)) (24+n))
+
+theorem diagonal_first (k n : Nat) (hk : 32+3*n ≤ k) :
+    First k (24+n) ↔ Test n ∧ ∀ i : Nat, i < n → ¬ Test i := by
+  have clean : ∀ t : Nat, t ≤ 24+n → 0 < t → ¬ ReturnAt k t := by
+    intro t hu ht h
+    obtain ⟨m,q,hg,he⟩ := h
+    have hm := (guard_delay k t m q (by omega) ht hg he).1
+    have hd := third_delay k t m q (by omega) ht hm hg.1 he
+    omega
+  have events : ∀ i : Nat, i ≤ n → (Event k (24+i) ↔ Test i) := by
+    intro i hi
+    have hh := diagonal_palindrome k i (by omega)
+    constructor
+    · rintro ⟨_,hp|hr⟩
+      · exact hh.mp hp
+      · exact False.elim (clean (24+i) (by omega) (by omega) hr)
+    · intro hp
+      exact ⟨by omega,Or.inl (hh.mpr hp)⟩
+  constructor
+  · rintro ⟨h,earlier⟩
+    refine ⟨(events n (Nat.le_refl _)).mp h,?_⟩
+    intro i hi he
+    exact earlier (24+i) (by omega) ((events i (by omega)).mpr he)
+  · rintro ⟨h,earlier⟩
+    refine ⟨(events n (Nat.le_refl _)).mpr h,?_⟩
+    intro t ht he
+    have hmin := event_delay k t (by omega) he
+    obtain ⟨i,rfl⟩ : ∃ i, t = 24+i := ⟨t-24,by omega⟩
+    exact earlier i (by omega) ((events i (by omega)).mp he)
+
+/-- Every bounded-prefix absence question reduces to a single, increasing
+sequence of physical tests, even if some of the tests fail. -/
+theorem diagonal_escape :
+    (∀ n : Nat, ¬ Test n) ↔
+    (∀ T : Nat, ∃ K : Nat, 5 ≤ K ∧ ∀ k : Nat, K ≤ k →
+      ∀ t : Nat, t ≤ T → ¬ Event k t) := by
+  constructor
+  · intro h T
+    refine ⟨32+3*T,by omega,?_⟩
+    intro k hk t ht he
+    have hu := event_delay k t (by omega) he
+    obtain ⟨n,rfl⟩ : ∃ n, t = 24+n := ⟨t-24,by omega⟩
+    obtain ⟨hp,hs|⟨m,q,hg,hq⟩⟩ := he
+    · exact h n ((diagonal_palindrome k n (by omega)).mp hs)
+    · have hm := (guard_delay k _ m q (by omega) hp hg hq).1
+      have := third_delay k _ m q (by omega) hp hm hg.1 hq
+      omega
+  · intro h n hn
+    obtain ⟨K,_,hh⟩ := h (24+n)
+    let k := K+18+2*n
+    exact hh k (by unfold k;omega) (24+n) (Nat.le_refl _) ⟨by omega,
+      Or.inl ((diagonal_palindrome k n (by unfold k;omega)).mpr hn)⟩
+
+end X07SharedExit

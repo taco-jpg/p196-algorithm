@@ -11,8 +11,8 @@ existence premise remains unproved.
 ## Attribution and novelty
 
 The all-centre insertion mathematics comes from
-[AgentN10UniversalPumpLemma](AgentN10UniversalPumpLemma.md).
-[Agent1P8Ref80Lift](Agent1P8Ref80Lift.md) supplies the earlier paper criterion
+[AgentN10UniversalPumpLemma](bands/guarded-shells/universal-pump-lemma.md).
+[Agent1P8Ref80Lift](certificates/finite-core/p8-reference-width-conditional-all-time-lift.md) supplies the earlier paper criterion
 using a sharper two-inlet shield. The period240 paper threshold appears in
 `calculation/decimal_frontier/round12/k1_sat/FINAL.md`, Section1.
 These results are credited as prior mathematics. The new contribution is

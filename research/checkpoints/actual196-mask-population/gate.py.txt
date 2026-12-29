@@ -1,0 +1,48 @@
+from pathlib import Path
+import sys, os, shutil, hashlib, json, time, subprocess, resource, re
+ROOT=Path.cwd()
+BASE=ROOT.parents[1]
+LEAN=BASE/'lean-4.19.0-linux/bin/lean'
+CHECK=BASE/'rot-checker/.lake/build/bin/lean4checker'
+def digest(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+def bound():
+ resource.setrlimit(resource.RLIMIT_AS,(8*1024**3,8*1024**3))
+ resource.setrlimit(resource.RLIMIT_CPU,(1200,1200))
+def run(cmd,snap,stem):
+ env={**os.environ,'PATH':str(LEAN.parent)+':'+os.environ['PATH'],'LEAN_PATH':str(ROOT)}
+ st=time.monotonic()
+ r=subprocess.run(cmd,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=1200,preexec_fn=bound)
+ secs=time.monotonic()-st
+ (snap/(stem+'.log')).write_bytes(r.stdout)
+ rec={'cmd':cmd,'exit':r.returncode,'seconds':secs,'cwd':str(ROOT),'LEAN_PATH':str(ROOT),'PATH_prefix':str(LEAN.parent),'sha256_log':hashlib.sha256(r.stdout).hexdigest()}
+ print(stem, r.returncode, round(secs,3), r.stdout.decode()[:4500])
+ (snap/(stem+'.json')).write_text(json.dumps(rec,indent=2)+'\n')
+ if r.returncode:sys.exit(r.returncode)
+assert digest(LEAN)=='92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023'
+assert digest(CHECK)=='4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9'
+assert digest('P196/Foundations/LychrelDigitSums.olean')=='a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4'
+name=sys.argv[1]
+module='P196.Direct196Overflow.'+name
+p=Path(module.replace('.','/'))
+source=p.with_suffix('.lean')
+obj=p.with_suffix('.olean')
+seq=len(list(Path('logs').glob(name+'-*')))+1
+snap=Path('logs')/(name+'-%02d'%seq)
+snap.mkdir()
+if len(sys.argv)<3:
+ shutil.copy(source,snap/'source.lean.txt')
+ assert not re.search(r'\b(sorry|admit|axiom|native_decide|unsafe)\b',source.read_text())
+ if obj.exists(): raise Exception('Existing object should be reused. Choose replay or audit.')
+ run([str(LEAN),'-D','Elab.async=false','-D','warningAsError=true','-j1','-o',str(obj),str(source)],snap,'compile')
+ (snap/'hashes.json').write_text(json.dumps({'src':digest(source),'obj':digest(obj),'lean':digest(LEAN),'checker':digest(CHECK)},indent=2)+'\n')
+if len(sys.argv)<3 or sys.argv[2]=='replay':
+ before=digest(obj)
+ run([str(CHECK),module],snap,'replay')
+ assert digest(obj)==before
+audit=Path(name+'Audit.lean')
+if audit.exists():
+ shutil.copy(audit,snap/'audit.lean.txt')
+ before=digest(obj)
+ run([str(LEAN),'-D','Elab.async=false','-D','warningAsError=true','-j1',str(audit)],snap,'audit')
+ assert digest(obj)==before
+ print(name,'audit object SHA256',before)

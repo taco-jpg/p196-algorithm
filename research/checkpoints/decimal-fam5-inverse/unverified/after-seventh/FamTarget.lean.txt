@@ -1,0 +1,74 @@
+import FamThree
+
+/-! The next numerical step is fixed throughout the target fiber.
+Use the original Agent103 digit and output-value lemmas. -/
+set_option autoImplicit false
+namespace DecimalFam5
+open Agent107.FoldedTransducer FoldedDecimal DecimalDigits Lychrel196
+open Agent103.ResidualFive
+
+theorem target.width {d : Nat → Nat} {M r : Nat} (ht : target d M r) :
+    M = 2*r+4 := by
+  have hh := congrArg (fun w => w.pairs.length) ht
+  simp only [foldPrefix,List.length_ofFn,List.length_cons,List.length_replicate] at hh
+  have hp := ht.even
+  omega
+
+theorem target.profile {d : Nat → Nat} {M r : Nat} (ht : target d M r) :
+    ∀ i, i < M → columnSum d M i = fiveSourceDigit r i := by
+  have hw := ht.width
+  have low : ∀ i, i < M/2 → columnSum d M i = fiveSourceDigit r i := by
+    intro i hi
+    have hg := congrArg (fun w => w.pairs[i]?) ht
+    simp only [foldPrefix,List.getElem?_ofFn,hi,↓reduceDIte] at hg
+    cases i with
+    | zero =>
+        rw [fiveSourceDigit_zero]
+        exact Option.some.inj hg
+    | succ i =>
+        cases i with
+        | zero =>
+            rw [fiveSourceDigit_one]
+            exact Option.some.inj hg
+        | succ j =>
+            rw [fiveSourceDigit_mid r _ (by omega) (by omega)]
+            change some (columnSum d M (j+1+1)) = (List.replicate r 9)[j]? at hg
+            rw [List.getElem?_replicate_of_lt (by omega)] at hg
+            exact Option.some.inj hg
+  intro i hi
+  by_cases h : i < M/2
+  · exact low i h
+  · rw [columnSum_symmetric d M i hi,low _ (by omega)]
+    unfold fiveSourceDigit
+    split <;> split <;> (try split) <;> (try split) <;> omega
+
+theorem target.step_value {y M r : Nat} {d : Nat → Nat}
+    (ht : target d M r) (hd : Canonical y d M) :
+    step y = 33 * 10^(2*r+2) + 22 := by
+  have hw := ht.width
+  subst M
+  have hc : DecimalDigits.carry (columnSum d (2*r+4)) (2*r+4) = 0 := by
+    rw [five_source_carry _ r ht.profile _ (by omega),if_neg (by omega)]
+  have he := canonical_next_no_overflow _ _ _ hd hc
+  exact he.2.2.2.symm.trans (five_source_output_value _ _ ht.profile)
+
+theorem target.step_residue {y M r : Nat} {d : Nat → Nat}
+    (ht : target d M r) (hd : Canonical y d M) :
+    step y % 121 = 55 := by
+  have hp : ∀ k : Nat, (10:Nat)^(2*k)%11 = 1 := by
+    intro k
+    induction k with
+    | zero => decide
+    | succ k ih =>
+        rw [Nat.mul_succ,Nat.pow_add,Nat.mul_mod,ih]
+        decide
+  have h := hp (r+1)
+  rw [Nat.mul_succ] at h
+  rw [ht.step_value hd]
+  omega
+
+#print axioms target.width
+#print axioms target.profile
+#print axioms target.step_value
+#print axioms target.step_residue
+end DecimalFam5

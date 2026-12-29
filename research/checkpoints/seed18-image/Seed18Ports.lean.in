@@ -1,0 +1,88 @@
+import P196.Foundations.LychrelDigitSums
+
+/-! An outer obstruction with an unbounded even prefix. All carries are
+    actual carries of one admissible parent, including at the centre. -/
+namespace Fusion196.Seed18Image
+open DecimalDigits FoldedDecimal
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- At a zero pair of carries the successor symbol determines the new
+    reflected carry by parity. The forward carry remains zero. -/
+theorem zero_port (q : Nat → Nat) (L i : Nat) (ha : Admissible L q)
+    (hg : carry q L = 0) (hi : i < L)
+    (hl : carry q i = 0) (hr : carry q (L-i) = 0) :
+    carry q (i+1) = 0 ∧
+    carry q (L-(i+1)) = nextColumns q L i % 2 ∧
+    nextColumns q L i = 2 * q i + carry q (L-(i+1)) := by
+  have ht := folded_carry_transition q L i hi ha.2.2.2.1
+  have he := next_column_no_overflow q L i hi ha.2.2.2.1 hg
+  have hb := carry_bounded q L ha.2.2.1 (L-1-i) (by omega)
+  rw [show L-(i+1) = L-1-i by omega]
+  omega
+
+theorem even_ports (q : Nat → Nat) (L r : Nat) (ha : Admissible L q)
+    (hg : carry q L = 0) (hr : r ≤ L)
+    (hp : ∀ j, j < r → nextColumns q L j % 2 = 0) :
+    carry q r = 0 ∧ carry q (L-r) = 0 := by
+  induction r with
+  | zero => exact ⟨rfl, hg⟩
+  | succ r ih =>
+    obtain ⟨hl, hh⟩ := ih (by omega) (fun j hj => hp j (by omega))
+    obtain ⟨hu, hv, _⟩ := zero_port q L r ha hg (by omega) hl hh
+    exact ⟨hu, hv.trans (hp r (by omega))⟩
+
+/-- Without width growth, wherever the first odd symbol occurs the next
+    symbol is strictly smaller than 18. -/
+theorem after_first_odd (q : Nat → Nat) (L r : Nat) (ha : Admissible L q)
+    (hg : carry q L = 0) (hr : r+1 < L)
+    (hp : ∀ j, j < r → nextColumns q L j % 2 = 0)
+    (ho : nextColumns q L r % 2 = 1) :
+    nextColumns q L (r+1) ≤ 17 := by
+  obtain ⟨hl, hh⟩ := even_ports q L r ha hg (by omega) hp
+  obtain ⟨hu, hv, _⟩ := zero_port q L r ha hg (by omega) hl hh
+  have ht := folded_carry_transition q L (r+1) hr ha.2.2.2.1
+  have he := next_column_no_overflow q L (r+1) hr ha.2.2.2.1 hg
+  have hb := carry_bounded q L ha.2.2.1 (L-1-(r+1)) (by omega)
+  have hx := ha.2.2.1 (r+1) hr
+  by_cases h : q (r+1) < 10 <;> omega
+
+/-- In a growing step a second symbol 18 requires outer symbol 9. -/
+theorem growth_second_eighteen (q : Nat → Nat) (L : Nat)
+    (ha : Admissible L q) (hg : carry q L = 1) (hw : 1 < L)
+    (hs : nextColumns q L 1 = 18) : nextColumns q L 0 = 9 := by
+  have ht := folded_carry_transition q L 0 ha.1 ha.2.2.2.1
+  have hz := next_column_overflow_outer q L ha.1 hg
+  have he := folded_emission_overflow q L 1 hw hg
+  have hd := folded_delay_update q L 0 ha.1 ha.2.2.2.1
+  have hb := carry_bounded q L ha.2.2.1 (L-1) (by omega)
+  have hx := ha.2.2.1 0 ha.1
+  have h0 : carry q 0 = 0 := rfl
+  simp only [Nat.sub_zero, Nat.zero_add] at ht hd
+  omega
+
+/-- The first odd symbol cannot be followed by 18 if it is a non-nine
+    outer symbol or the row starts above the growth range. -/
+theorem first_odd_barrier (q : Nat → Nat) (L r : Nat) (ha : Admissible L q)
+    (hw : 3 ≤ nextWidth q L) (hr : r+1 < nextWidth q L)
+    (hp : ∀ j, j < r → nextColumns q L j % 2 = 0)
+    (ho : nextColumns q L r % 2 = 1)
+    (hx : (r = 0 ∧ nextColumns q L 0 ≠ 9) ∨ 10 < nextColumns q L 0) :
+    nextColumns q L (r+1) ≠ 18 := by
+  by_cases hg : carry q L = 0
+  · rw [nextWidth, if_pos hg] at hr
+    have := after_first_odd q L r ha hg hr hp ho
+    omega
+  · have hg' : carry q L = 1 := by
+      have := carry_bounded q L ha.2.2.1 L (by omega)
+      omega
+    rw [nextWidth, if_neg hg] at hw
+    have hz := folded_emission_overflow q L 0 ha.1 hg'
+    simp only [Nat.sub_zero, extended, Nat.lt_irrefl, if_false, hg'] at hz
+    have hr0 : r = 0 := by omega
+    subst r
+    intro hs
+    have := growth_second_eighteen q L ha hg' (by omega) hs
+    omega
+
+end Fusion196.Seed18Image

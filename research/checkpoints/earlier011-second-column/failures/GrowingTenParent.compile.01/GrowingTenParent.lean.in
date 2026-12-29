@@ -1,0 +1,115 @@
+import P196.Direct196Nongrowth.GrowingTenFamily
+
+/-! The immediate predecessor of a row of nines with a central pair.
+The target is allowed to grow again. There is no overflow mask assumption. -/
+namespace P196.Direct196Nongrowth.GrowingTenParent
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open P196.Direct196Nongrowth.GrowingTenFamily
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 550000
+set_option maxRecDepth 10000
+
+private theorem move (x a b s i : Nat) (hb : b ≤ 1)
+    (nine : (x+a)%10 + s = 9)
+    (p : s + a = (x+b)/10 + 9*(i%2)) :
+    (x+a)/10 = (x+b)/10 ∧
+    (x+b)%10 + (x+a)/10 = b + 9*((i+1)%2) := by
+  have h : (i+1)%2 + i%2 = 1 := by omega
+  have hcarry : (x+a)/10 = (x+b)/10 := by omega
+  exact ⟨hcarry,by omega⟩
+
+/-- Every initial nine equates the next forward carry with the current
+reflected carry. The residual two digits have a fixed ordinary sum. -/
+theorem nine_prefix (v : Nat → Nat) (M j : Nat) (hv : Admissible M v)
+    (hc : carry v M = 1) (hj : j ≤ M)
+    (hp : ∀ i, i < j → nextColumns v M i = 9) :
+    extended v M (M-j) + carry v j = carry v (M-j) + 9*(j%2) ∧
+    (∀ i, i < j → carry v (i+1) = carry v (M-i)) := by
+  induction j with
+  | zero =>
+    constructor
+    · simp only [Nat.sub_zero, extended, Nat.lt_irrefl, if_false, carry]
+    · intro i hi; omega
+  | succ j ih =>
+    obtain ⟨hs,ht⟩ := ih (by omega) (fun i hi => hp i (by omega))
+    obtain ⟨hl,hr⟩ := folded_carry_transition v M j hj hv.2.2.2.1
+    have hd := folded_delay_update v M j hj hv.2.2.2.1
+    have eq := folded_emission_overflow v M j hj hc
+    rw [hp j (by omega)] at eq
+    rw [hr] at hs
+    have bit := carry_bounded v M hv.2.2.1 (M-1-j) (by omega)
+    obtain ⟨hcar,hstep⟩ := move (v j) (carry v j) (carry v (M-1-j))
+      (extended v M (M-j)) j bit eq.symm hs
+    constructor
+    · rw [hd, hl, show M-(j+1)=M-1-j by omega]
+      exact hstep
+    · intro i hi
+      by_cases h : i=j
+      · subst i
+        rw [hl,hr,hcar]
+      · exact ht i (by omega)
+
+/-- For a growing edge from odd width to a central pair, an even
+central value forces agreement with the original middle coefficient
+and determines both the parity and center carry. -/
+theorem even_center_transport (v : Nat → Nat) (j : Nat)
+    (hv : Admissible (2*j+1) v) (hc : carry v (2*j+1) = 1)
+    (hp : ∀ i, i < j → nextColumns v (2*j+1) i = 9)
+    (he : nextColumns v (2*j+1) j % 2 = 0) :
+    v j = nextColumns v (2*j+1) j ∧ carry v (j+1) = j%2 ∧
+    (∀ i, i < j → carry v (i+1) = carry v (2*j+1-i)) := by
+  obtain ⟨state,hcopy⟩ := nine_prefix v (2*j+1) j hv hc (by omega) hp
+  rw [show 2*j+1-j=j+1 by omega] at state
+  have hsym := hv.2.2.2.2 j (by omega) (by omega)
+  have hmid := odd_center_overflow v j hc
+  have hl := (folded_carry_transition v (2*j+1) j (by omega) hv.2.2.2.1).1
+  have hb := carry_bounded v (2*j+1) hv.2.2.1 (j+1) (by omega)
+  have key : v j + 9*(j%2) = nextColumns v (2*j+1) j + 9*carry v (j+1) := by omega
+  exact ⟨by omega,by omega,hcopy⟩
+
+/-- The growing parent of the paired-middle family requires odd j.
+Both center carries and the delayed high digit are fixed. -/
+theorem growing_necessary (v : Nat → Nat) (j : Nat)
+    (hv : Admissible (2*j+1) v) (hc : carry v (2*j+1) = 1)
+    (hm : ∀ i, i < 2*j+2 → nextColumns v (2*j+1) i = R j i) :
+    j%2 = 1 ∧ v j = 16 ∧ carry v j = 1 ∧ carry v (j+1) = 1 ∧
+    extended v (2*j+1) (j+1) = 9 := by
+  have hp : ∀ i, i < j → nextColumns v (2*j+1) i = 9 := by
+    intro i hi
+    rw [hm i (by omega),R,if_neg (by omega)]
+  have h16 : nextColumns v (2*j+1) j = 16 := by
+    rw [hm j (by omega),R,if_pos (Or.inl rfl)]
+  obtain ⟨hvj,cp,_⟩ := even_center_transport v j hv hc hp (by omega)
+  have hl := (folded_carry_transition v (2*j+1) j (by omega) hv.2.2.2.1).1
+  have hb := carry_bounded v (2*j+1) hv.2.2.1 j (by omega)
+  have hmid := odd_center_overflow v j hc
+  have hd : extended v (2*j+1) (j+1) ≤ 9 := by
+    unfold extended
+    split
+    · exact output_bounded _ _
+    · omega
+  omega
+
+/-- For a nongrowing predecessor, the center can be read without
+knowing any outer digits. The ordinary input carry selects 8 or 17. -/
+theorem flat_necessary (v : Nat → Nat) (j : Nat)
+    (hv : Admissible (2*j+2) v) (hc : carry v (2*j+2) = 0) :
+    nextColumns v (2*j+2) j = 16 ↔
+      (carry v j = 0 ∧ v j = 8) ∨ (carry v j = 1 ∧ v j = 17) := by
+  have hmid := folded_emission_no_overflow v (2*j+2) j (by omega) hv.2.2.2.1 hc
+  have hl := (folded_carry_transition v (2*j+2) j (by omega) hv.2.2.2.1).1
+  have hb := carry_bounded v (2*j+2) hv.2.2.1 j (by omega)
+  have hx := hv.2.2.1 j (by omega)
+  rw [show 2*j+2-1-j=j+1 by omega,hl] at hmid
+  rw [hmid]
+  omega
+
+#print axioms nine_prefix
+#print axioms even_center_transport
+#print axioms growing_necessary
+#print axioms flat_necessary
+
+end P196.Direct196Nongrowth.GrowingTenParent

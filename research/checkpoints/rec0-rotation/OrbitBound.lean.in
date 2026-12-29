@@ -1,0 +1,50 @@
+import Count
+
+/-! The same complete T240 search, with the orbit count in place of
+the count of all admissible single profiles. -/
+namespace Rec0Rotation
+open Agent120.Neutral LatticeBand P8UniversalPump
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4000
+set_option maxHeartbeats 400000
+
+def orbitHalf : Nat := (24704^60 + 2*24704^20)/3
+
+theorem orbitHalf_saving : 299*orbitHalf < 100*W20Spatial.reducedCapacity := by
+  decide
+
+theorem shortest_orbit_bound {C : List Nat} (ht : trial C = true) (hs : Shortest C) :
+    C.length ≤ 2*orbitHalf+1 := by
+  have hb := rotation_bound (trial_sound ht) hs
+  change 3*(C.length/2) ≤ 24704^60 + 2*24704^20 at hb
+  unfold orbitHalf
+  omega
+
+theorem t240_orbit_bound_iff :
+    (∃ D, wordIter 240 (template 0 240 D) = template 0 243 D) ↔
+    seek orbitHalf halfTest = true := by
+  rw [t240_trial_iff,seek_half_iff]
+  constructor
+  · rintro ⟨C,ht⟩
+    obtain ⟨D,hd,hs⟩ := shortest_trial C ht
+    exact ⟨D,shortest_orbit_bound hd hs,hd⟩
+  · rintro ⟨C,_,ht⟩
+    exact ⟨C,ht⟩
+
+theorem t240_packet_bound_iff :
+    (∃ D, wordIter 240 (template 0 240 D) = template 0 243 D) ↔
+    ∃ n, n ≤ 2*orbitHalf+1 ∧ ∃ a : Packets n, reducedB a = true := by
+  rw [t240_trial_iff]
+  constructor
+  · rintro ⟨C,ht⟩
+    obtain ⟨D,hd,hs⟩ := shortest_trial C ht
+    obtain ⟨E,he,hs',ha⟩ := shortest_start hd hs
+    refine ⟨E.length,shortest_orbit_bound he hs',signs E.length (recovered E),?_⟩
+    rw [reducedB,shortest_separated he hs',packet_complete he,packetCentre_signs he,ha]
+    rfl
+  · rintro ⟨n,_,a,h⟩
+    exact ⟨packetCentre a,(reduced_sound h).2⟩
+
+end Rec0Rotation

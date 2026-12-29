@@ -1,0 +1,41 @@
+import os, sys, hashlib, subprocess, time, shutil, pathlib, fcntl, resource
+from pathlib import Path
+def sha(p): return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+def limits():
+    resource.setrlimit(resource.RLIMIT_CPU,(240,245))
+for m in sys.argv[1:]:
+    audit=m.endswith('Audit')
+    p=Path('.work/check')/(m+'.lean')
+    k=sha(p)[:12]
+    name=m+'-'+k
+    i=1
+    l=Path('.work/log')/name
+    while l.exists():
+        i+=1
+        l=Path('.work/log')/(name+'-'+str(i))
+    l.mkdir()
+    (l/p.name).write_bytes(p.read_bytes())
+    obj=Path('.work/objects')/(m+'.olean')
+    def run(n,cmd):
+        print('QUEUED',n,m,flush=True)
+        with open('../.p196-lean-queue.lock','a') as lock:
+            fcntl.flock(lock,fcntl.LOCK_EX)
+            start=time.monotonic()
+            print('START',' '.join(cmd),flush=True)
+            try:
+                r=subprocess.run(cmd,stderr=subprocess.STDOUT,stdout=subprocess.PIPE,encoding="utf-8",timeout=900,preexec_fn=limits)
+                out=r.stdout; code=r.returncode
+            except subprocess.TimeoutExpired as e:
+                out=(e.stdout or b'').decode(errors='replace')+'\n900s wall timeout\n';code=124
+            elapsed=time.monotonic()-start
+        log=' '.join(cmd)+'\n'+out+'\nexit='+str(code)+' elapsed='+str(round(elapsed,3))+'s\n'
+        print(log[:3800],flush=True); (l/(n+'.log')).write_text(log)
+        if code:sys.exit(1)
+    command=['lean','-j1','-DElab.async=false','-DwarningAsError=true','-R','.work/check']
+    if audit:
+        run('audit',command+[str(p)])
+    else:
+        run('compile',command+['-o',str(obj),str(p)])
+        print(sha(obj))
+        run('replay',["../rot-checker/.lake/build/bin/lean4checker","-v",m])
+

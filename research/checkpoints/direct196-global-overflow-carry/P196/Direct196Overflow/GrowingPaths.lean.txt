@@ -1,0 +1,151 @@
+import P196.Direct196Overflow.GrowingPins
+
+namespace P196.Direct196Overflow.CarryPartition
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap NormalizationBridge
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 1800000
+
+
+open DecimalMass
+
+/-- Reflexive transitive closure of the target-only implications. -/
+inductive Route (q : Nat → Nat) (W i : Nat) : Nat → Prop where
+  | here : Route q W i i
+  | more {j k : Nat} (h : Route q W i j) (e : Link q W j k) : Route q W i k
+
+def Consistent (q : Nat → Nat) (W : Nat) : Prop :=
+  ∀ i j, Pin q W i 1 → Pin q W j 0 → Route q W i j → False
+
+def MustOne (q : Nat → Nat) (W i : Nat) : Prop :=
+  ∃ u, Pin q W u 1 ∧ Route q W u i
+
+def MustZero (q : Nat → Nat) (W i : Nat) : Prop :=
+  ∃ u, Pin q W u 0 ∧ Route q W i u
+
+private theorem chain (q : Nat → Nat) (W i j k : Nat)
+    (x : Route q W i j) (y : Route q W j k) : Route q W i k := by
+  induction y with
+  | here => exact x
+  | more _ e ih => exact .more ih e
+
+theorem route_order (q b : Nat → Nat) (W : Nat) (z : Label q W b) (i j : Nat)
+    (e : Route q W i j) : b i≤b j := by
+  induction e with
+  | here => exact Nat.le_refl _
+  | more _ e ih => exact Nat.le_trans ih (z.ordered _ _ e)
+
+theorem label_consistent (q b : Nat → Nat) (W : Nat) (z : Label q W b) :
+    Consistent q W := by
+  intro i j pi pj e
+  have u := route_order q b W z i j e
+  rw [z.fixed i 1 pi,z.fixed j 0 pj] at u
+  omega
+
+private theorem pin_bit (q : Nat → Nat) (W i v : Nat) (p : Pin q W i v) :
+    v=0 ∨ v=1 := by
+  cases p <;> omega
+
+private theorem one_next (q : Nat → Nat) (W i j : Nat) (e : Link q W i j)
+    (h : MustOne q W i) : MustOne q W j := by
+  obtain ⟨u,p,r⟩ := h
+  exact ⟨u,p,.more r e⟩
+
+private theorem zero_prev (q : Nat → Nat) (W i j : Nat) (e : Link q W i j)
+    (h : MustZero q W j) : MustZero q W i := by
+  obtain ⟨u,p,r⟩ := h
+  exact ⟨u,p,chain q W i j u (.more .here e) r⟩
+
+/-- The forward closure of the fixed ones supplies the least assignment.
+The complement of the backward closure of the zeros supplies the greatest. -/
+theorem extremal_labels (q : Nat → Nat) (W : Nat) (ok : Consistent q W) :
+    ∃ l u, Label q W l ∧ Label q W u ∧
+      (∀ i, (l i=1 ↔ MustOne q W i) ∧ (u i=0 ↔ MustZero q W i)) ∧
+      ∀ b, Label q W b → ∀ i, i≤W → l i≤b i ∧ b i≤u i := by
+  classical
+  let l := fun i => if MustOne q W i then 1 else 0
+  let u := fun i => if MustZero q W i then 0 else 1
+  have fixed : ∀ i v, Pin q W i v → l i=v ∧ u i=v := by
+    intro i v p
+    rcases pin_bit q W i v p with rfl|rfl
+    · have a : ¬ MustOne q W i := by
+        rintro ⟨j,h,e⟩
+        exact ok j i h p e
+      have c : MustZero q W i := ⟨i,p,.here⟩
+      simp [l,u,a,c]
+    · have a : MustOne q W i := ⟨i,p,.here⟩
+      have c : ¬ MustZero q W i := by
+        rintro ⟨j,h,e⟩
+        exact ok i j p h e
+      simp [l,u,a,c]
+  refine ⟨l,u,⟨?_,fun i v p => (fixed i v p).1,?_⟩,
+      ⟨?_,fun i v p => (fixed i v p).2,?_⟩,?_,?_⟩
+  · intro i _
+    unfold l
+    split <;> decide
+  · intro i j e
+    by_cases h : MustOne q W i
+    · simp [l,h,one_next q W i j e h]
+    · simp [l,h]
+  · intro i _
+    unfold u
+    split <;> decide
+  · intro i j e
+    by_cases h : MustZero q W j
+    · simp [u,h,zero_prev q W i j e h]
+    · unfold u
+      rw [if_neg h]
+      split <;> decide
+  · intro i
+    simp [l,u]
+  · intro b z i hi
+    constructor
+    · unfold l
+      split
+      · rename_i h
+        obtain ⟨j,p,r⟩ := h
+        rw [← z.fixed j 1 p]
+        exact route_order q b W z j i r
+      · exact Nat.zero_le _
+    · unfold u
+      split
+      · rename_i h
+        obtain ⟨j,p,r⟩ := h
+        rw [← z.fixed j 0 p]
+        exact route_order q b W z i j r
+      · exact z.bit i hi
+
+/-- A target-only decision criterion. The graph has the W+1 physical
+cuts as vertices. The path from a one to a zero may have length zero. -/
+theorem growing_iff_no_conflict (q : Nat → Nat) (W : Nat) :
+    (∃ r, P196.Direct196Overflow.Interior.Image r q W (W+1) ∧ carry r W=1) ↔
+    Ready q W ∧ Consistent q W := by
+  rw [growing_iff_label]
+  constructor
+  · rintro ⟨a,b,h⟩
+    exact ⟨a,label_consistent q b W h⟩
+  · rintro ⟨a,h⟩
+    obtain ⟨l,_,z,_,_,_⟩ := extremal_labels q W h
+    exact ⟨a,l,z⟩
+
+theorem extremal_parents (q : Nat → Nat) (W : Nat) (a : Ready q W)
+    (ok : Consistent q W) :
+    ∃ p r, P196.Direct196Overflow.Interior.Image p q W (W+1) ∧ carry p W=1 ∧
+      P196.Direct196Overflow.Interior.Image r q W (W+1) ∧ carry r W=1 ∧
+      ∀ y, P196.Direct196Overflow.Interior.Image y q W (W+1) → carry y W=1 →
+        ∀ i, i<W → p i≤y i ∧ y i≤r i := by
+  obtain ⟨l,u,hl,hu,_,order⟩ := extremal_labels q W ok
+  obtain ⟨pl,gl⟩ := growing_of_choice q l W (labeled_choice q l W a hl)
+  obtain ⟨pu,gu⟩ := growing_of_choice q u W (labeled_choice q u W a hu)
+  refine ⟨_,_,pl,gl,pu,gu,?_⟩
+  intro y hy gy i hi
+  obtain ⟨c,e⟩ := choice_of_growing y q W hy gy
+  obtain ⟨_,_⟩ := order _ (choice_label q _ W c) (i+1) hi
+  rw [e i hi]
+  unfold choiceRow
+  omega
+
+end P196.Direct196Overflow.CarryPartition

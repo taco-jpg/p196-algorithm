@@ -1,0 +1,71 @@
+import Seed18Path
+import Seed18Residual
+import P196.FoldedDFAMonitor.NativeEncodingCompleteness.CanonicalCertificate
+
+/-! Exact same-budget language criterion at the original checker. -/
+namespace Fusion196.Seed18Image
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent107.FoldedDFA.Encoding
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Agent104.DFASafety.NativeEncodingCompleteness
+open Fusion196.TerminalSaturation Fusion196.Loops
+set_option autoImplicit false
+set_option Elab.async false
+
+variable {N : Nat}
+
+theorem same_size_periodic (M : DFA N) :
+    (∃ p : Nat, 0 < p ∧ Periodic M p) ↔
+    ∃ D : DFA N, injectiveLetter D 18 ∧ (∀ w, D.accepts w ↔ M.accepts w) := by
+  constructor
+  · rintro ⟨p,hp,per⟩
+    exact ⟨reduced M, reduced_injective M hp per, reduced_language M⟩
+  · rintro ⟨D,hi,he⟩
+    obtain ⟨p,hp,h⟩ := common_period D hi 0
+    refine ⟨p,hp,?_⟩
+    intro xs ys c
+    rw [← he, ← he]
+    exact identity_periodic D (h p (Nat.dvd_refl _)) xs ys c
+
+/-- Preserve the exact total language before conversion. The canonical
+    Boolean conversion continues to agree on every valid letter and centre. -/
+theorem periodic_certificate (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (ha : M.accepts seed) {p : Nat} (hp : 0 < p) (per : Periodic M p) :
+    ∃ B : BooleanDFA N, ∃ raw rb,
+      checkBooleanCertificate196 B raw rb = true ∧ injectiveLetter B.toDFA 18 ∧
+      (∀ w : Word, (∀ x ∈ w.pairs, x < 19) → CenterValid w.center →
+        (B.toDFA.accepts w ↔ M.accepts w)) := by
+  have hclosed : Closed (reduced M) := by
+    intro L q hq hw
+    exact (reduced_language M _).mpr (hc L q hq ((reduced_language M _).mp hw))
+  have hsafe : Safe (reduced M) := by
+    intro L q hq hw
+    exact hs L q hq ((reduced_language M _).mp hw)
+  obtain ⟨a,b,hcheck⟩ := boolean_certificate_complete (reduced M)
+    hclosed hsafe ((reduced_language M seed).mpr ha)
+  refine ⟨booleanOfDFA (reduced M),a,b,hcheck,?_,?_⟩
+  · intro i j he
+    rw [booleanOfDFA_step _ _ 18 (by decide), booleanOfDFA_step _ _ 18 (by decide)] at he
+    exact reduced_injective M hp per i j he
+  · intro w hw ht
+    exact (booleanOfDFA_accepts _ w hw ht).trans (reduced_language M w)
+
+/-- Existence at a fixed state budget. The right side requires closure
+    of the language on *every* admissible representative. -/
+theorem checker_injective_iff_periodic (n : Nat) :
+    (∃ B : BooleanDFA n, ∃ raw rb,
+      checkBooleanCertificate196 B raw rb = true ∧ injectiveLetter B.toDFA 18) ↔
+    (∃ M : DFA n, Closed M ∧ Safe M ∧ M.accepts seed ∧
+      ∃ p : Nat, 0 < p ∧ Periodic M p) := by
+  constructor
+  · rintro ⟨B,raw,rb,pass,hi⟩
+    simp only [checkBooleanCertificate196, Bool.and_eq_true, and_assoc] at pass
+    obtain ⟨ho,hs,hh,h0⟩ := pass
+    exact ⟨B.toDFA,(closed_iff_exists_boolean_horn _).mpr ⟨rb,hh⟩,
+      safety_rows_sound B raw hs ((checkOneHot_iff B).mp ho),
+      (checkActual196Seed_iff B).mp h0,
+      (same_size_periodic _).mpr ⟨B.toDFA,hi,fun _ => Iff.rfl⟩⟩
+  · rintro ⟨M,hc,hs,ha,p,hp,per⟩
+    obtain ⟨B,a,b,h,hi,_⟩ := periodic_certificate M hc hs ha hp per
+    exact ⟨B,a,b,h,hi⟩
+
+end Fusion196.Seed18Image

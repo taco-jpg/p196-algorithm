@@ -1,0 +1,165 @@
+import P196.Direct196Overflow.GrowingChoice
+
+namespace P196.Direct196Overflow.CarryPartition
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap NormalizationBridge
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 1800000
+
+
+open DecimalMass
+
+/-- All target-only numerical checks independent of any carries. -/
+structure Ready (q : Nat → Nat) (W : Nat) : Prop where
+  width : 0<W
+  last : q W=q 0
+  data : ∀ i, i<W → fullScan q i ≤ q i + 2 ∧ incoming q i ≤ 11 ∧
+    ((incoming q i=0 ∧ reduced q (W-1-i)=9) ∨
+     (incoming q i=11 ∧ reduced q (W-1-i)=0) ∨
+     (1≤incoming q i ∧ incoming q i≤10 ∧ reduced q i=reduced q (W-1-i)))
+
+/-- Forced carry values. Every vertex is a physical cut. -/
+inductive Pin (q : Nat → Nat) (W : Nat) : Nat → Nat → Prop where
+  | start : Pin q W 0 0
+  | finish : Pin q W W 1
+  | head (h : reduced q 0=0) : Pin q W 1 1
+  | center (i : Nat) (hi : i<W) (hm : i=W-1-i) :
+      Pin q W (i+1) (reduced q i%2)
+  | zeroLow (i : Nat) (hi : i<W) (h : incoming q i=0) : Pin q W (i+1) 1
+  | zeroHigh (i : Nat) (hi : i<W) (h : incoming q i=0) : Pin q W (W-i) 0
+  | topLow (i : Nat) (hi : i<W) (h : incoming q i=11) : Pin q W (i+1) 0
+  | topHigh (i : Nat) (hi : i<W) (h : incoming q i=11) : Pin q W (W-i) 1
+
+/-- The directed edge j→k asks that the bit at j is at most that at k.
+The mirror edges go both ways. -/
+inductive Link (q : Nat → Nat) (W : Nat) : Nat → Nat → Prop where
+  | down (i : Nat) (hi : i<W) (h : reduced q i=0) : Link q W (i+1) i
+  | up (i : Nat) (hi : i<W) (h : reduced q i=9) : Link q W i (i+1)
+  | mirror (i : Nat) (hi : i<W) (a : 1≤incoming q i) (b : incoming q i≤10) :
+      Link q W (i+1) (W-i)
+  | back (i : Nat) (hi : i<W) (a : 1≤incoming q i) (b : incoming q i≤10) :
+      Link q W (W-i) (i+1)
+
+structure Label (q : Nat → Nat) (W : Nat) (b : Nat → Nat) : Prop where
+  bit : ∀ i, i≤W → b i≤1
+  fixed : ∀ i v, Pin q W i v → b i=v
+  ordered : ∀ i j, Link q W i j → b i≤b j
+
+theorem choice_ready (q b : Nat → Nat) (W : Nat) (h : Choice q W b) :
+    Ready q W := by
+  refine ⟨h.valid.1,h.last,?_⟩
+  intro i hi
+  have e := h.valid.2.2.2.1 i hi
+  unfold choiceRow at e
+  rw [show W-1-i+1=W-i by omega] at e
+  obtain ⟨a,c,r⟩ := h.edge i hi
+  refine ⟨a,c,?_⟩
+  rcases r with ⟨u,_,_⟩|⟨u,_,_⟩|⟨_,_,_⟩
+  · left
+    have d : reduced q i=0 := by simp [reduced,u]
+    omega
+  · right; left
+    have d : reduced q i=9 := by simp [reduced,u]
+    omega
+  · right; right; omega
+
+theorem choice_label (q b : Nat → Nat) (W : Nat) (h : Choice q W b) :
+    Label q W b := by
+  refine ⟨h.bit,?_,?_⟩
+  · intro j v p
+    cases p with
+    | start => exact h.lo
+    | finish => exact h.hi
+    | head hr =>
+      have h1 := h.bit 1 h.valid.1
+      have hp := h.valid.2.1
+      unfold choiceRow at hp
+      omega
+    | center i hi hm =>
+      have hc := h.valid.2.2.2.2 i hi hm
+      have hh := h.bit (i+1) hi
+      unfold choiceRow at hc
+      omega
+    | zeroLow i hi hu | zeroHigh i hi hu | topLow i hi hu | topHigh i hi hu =>
+      have he := (h.edge i hi).2.2
+      omega
+  · intro j k l
+    cases l with
+    | down i hi hd | up i hi hd =>
+      obtain ⟨_,_⟩ := h.digit i hi
+      omega
+    | mirror i hi ha hb | back i hi ha hb =>
+      have he := (h.edge i hi).2.2
+      omega
+
+private theorem labeled_edge (q b : Nat → Nat) (W : Nat)
+    (a : Ready q W) (z : Label q W b) (i : Nat) (hi : i<W) :
+    choiceRow q b i=choiceRow q b (W-1-i) ∧
+    ((incoming q i=0 ∧ b (i+1)=1 ∧ b (W-i)=0) ∨
+     (incoming q i=11 ∧ b (i+1)=0 ∧ b (W-i)=1) ∨
+     (1≤incoming q i ∧ incoming q i≤10 ∧ b (i+1)=b (W-i))) := by
+  unfold choiceRow
+  rw [show W-1-i+1=W-i by omega]
+  rcases (a.data i hi).2.2 with ⟨u,hd⟩|⟨u,hd⟩|⟨hu,hv,hd⟩
+  · have hl := z.fixed _ _ (.zeroLow i hi u)
+    have hh := z.fixed _ _ (.zeroHigh i hi u)
+    have d : reduced q i=0 := by simp [reduced,u]
+    exact ⟨by omega,Or.inl ⟨u,hl,hh⟩⟩
+  · have hl := z.fixed _ _ (.topLow i hi u)
+    have hh := z.fixed _ _ (.topHigh i hi u)
+    have d : reduced q i=9 := by simp [reduced,u]
+    exact ⟨by omega,Or.inr (Or.inl ⟨u,hl,hh⟩)⟩
+  · have hl := z.ordered _ _ (.mirror i hi hu hv)
+    have hh := z.ordered _ _ (.back i hi hu hv)
+    exact ⟨by omega,Or.inr (Or.inr ⟨hu,hv,by omega⟩)⟩
+
+theorem labeled_choice (q b : Nat → Nat) (W : Nat) (a : Ready q W)
+    (z : Label q W b) : Choice q W b := by
+  refine ⟨⟨a.width,?_,?_,?_,?_⟩,z.fixed _ _ .start,z.fixed _ _ .finish,
+    a.last,z.bit,?_,?_⟩
+  · unfold choiceRow
+    by_cases h : reduced q 0=0
+    · have he := z.fixed _ _ (.head h)
+      omega
+    · omega
+  · intro i hi
+    have hb := z.bit (i+1) hi
+    have hd : reduced q i≤9 := Nat.min_le_left _ _
+    unfold choiceRow
+    omega
+  · intro i hi
+    exact (labeled_edge q b W a z i hi).1
+  · intro i hi hm
+    have hc := z.fixed _ _ (.center i hi hm)
+    unfold choiceRow
+    omega
+  · intro i hi
+    have h0 := z.bit i (by omega)
+    have h1 := z.bit (i+1) hi
+    have hd : reduced q i≤9 := Nat.min_le_left _ _
+    constructor
+    · by_cases he : reduced q i=0
+      · have := z.ordered _ _ (.down i hi he)
+        omega
+      · omega
+    · by_cases he : reduced q i=9
+      · have := z.ordered _ _ (.up i hi he)
+        omega
+      · omega
+  · intro i hi
+    exact ⟨(a.data i hi).1,(a.data i hi).2.1,(labeled_edge q b W a z i hi).2⟩
+
+theorem growing_iff_label (q : Nat → Nat) (W : Nat) :
+    (∃ r, P196.Direct196Overflow.Interior.Image r q W (W+1) ∧ carry r W=1) ↔
+    Ready q W ∧ ∃ b, Label q W b := by
+  rw [growing_iff_choice]
+  constructor
+  · rintro ⟨b,h⟩
+    exact ⟨choice_ready q b W h,b,choice_label q b W h⟩
+  · rintro ⟨a,b,h⟩
+    exact ⟨b,labeled_choice q b W a h⟩
+
+end P196.Direct196Overflow.CarryPartition

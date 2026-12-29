@@ -1,0 +1,142 @@
+import ExitHistory
+
+/-! Three positive decimal blocks with equal outer widths and arbitrary zero gaps. -/
+namespace X07SharedExit
+open Lychrel196
+open Agent120.Neutral (val)
+open X07EndpointFactorRigidity (pow_add)
+
+def Blocks (w u : Nat) (a b c : Int) : Prop :=
+  10^w ≤ 10*a ∧ a < 10^w ∧ 0 < b ∧ b < 10^(w+u) ∧ 0 < c ∧ c < 10^w
+
+def pieces (u : Nat) (a b c : Int) : Quad := ⟨10^u*a,b,c⟩
+
+theorem val_lt_width (ds : List Nat) (h : ds.all (· < 10) = true) :
+    val 10 ds < 10^ds.length := by
+  induction ds with
+  | nil => decide
+  | cons d ds ih =>
+    simp only [List.all_cons,Bool.and_eq_true,decide_eq_true_eq] at h
+    have := ih h.2
+    rw [Agent120.Neutral.val_cons,List.length_cons,Nat.pow_succ]
+    omega
+
+theorem top_block (w : Nat) (a : Int) (hl : (10:Int)^w ≤ 10*a) (hu : a < 10^w) :
+    ∃ ds : List Nat, ds.all (· < 10) = true ∧ ds.length = w ∧
+      (val 10 ds : Int) = a ∧ ds ≠ [] ∧ ds.getLast? ≠ some 0 := by
+  have hp : 0 < (10:Int)^w := Int.pow_pos (by decide)
+  obtain ⟨ds,hd,hL,hv⟩ := block_int w a (by omega) hu
+  refine ⟨ds,hd,hL,hv,?_,?_⟩
+  · intro he
+    rw [he,Agent120.Neutral.val_nil] at hv
+    omega
+  · intro he
+    obtain ⟨ys,rfl⟩ := List.getLast?_eq_some_iff.mp he
+    simp only [List.all_append,Bool.and_eq_true] at hd
+    have hv' := val_lt_width ys hd.1
+    rw [Agent120.Neutral.val_append] at hv
+    simp only [Agent120.Neutral.val_cons,Agent120.Neutral.val_nil,Nat.mul_zero,
+      Nat.add_zero] at hv
+    rw [← hL,List.length_append,List.length_singleton] at hl
+    rw [show (10:Int)^(ys.length+1) = ((10^(ys.length+1):Nat):Int) by
+      rw [Int.natCast_pow]; rfl,Nat.pow_succ] at hl
+    omega
+
+theorem reverse_bound (ds : List Nat) (w : Nat) (hd : ds.all (· < 10) = true)
+    (hl : ds.length = w) : (val 10 ds.reverse : Int) < 10^w := by
+  have hv := val_lt_width ds.reverse (by simpa only [List.all_reverse] using hd)
+  rw [List.length_reverse,hl] at hv
+  rw [show (10:Int)^w = ((10^w:Nat):Int) by rw [Int.natCast_pow]; rfl]
+  omega
+
+/-- Before carrying into the gaps, reversal adds the reflected outer blocks
+and the reflected middle block. Each of the sums is less than twice its radix. -/
+theorem blocks_step (w u : Nat) (a b c : Int) (h : Blocks w u a b c) :
+    ∃ A B C : Int,
+       (10^w ≤ 10*A ∧ A < 2*10^w) ∧
+       (0 < B ∧ B < 2*10^(w+u)) ∧ (0 < C ∧ C < 2*10^w) ∧
+       ∀ r x : Nat, w ≤ r → (x : Int) = (pieces u a b c).eval (10^r) →
+         (step x : Int) = (pieces u A B C).eval (10^r) := by
+  obtain ⟨hal,hau,hbl,hbu,hcl,hcu⟩ := h
+  obtain ⟨H,hd,hh,hv,hn,hg⟩ := top_block w a hal hau
+  obtain ⟨M,md,mh,mv⟩ := block_int (w+u) b (by omega) hbu
+  obtain ⟨L,ld,lh,lv⟩ := block_int w c (by omega) hcu
+  have hH := reverse_bound H w hd hh
+  have hM := reverse_bound M (w+u) md mh
+  have hL := reverse_bound L w ld lh
+  let d : Slab := ⟨L,false,M,false,H⟩
+  have hd' : d.valid := ⟨ld,md,hd,hn,hg⟩
+  let A := a + (val 10 L.reverse : Int)
+  let B := b + (val 10 M.reverse : Int)
+  let C := c + (val 10 H.reverse : Int)
+  refine ⟨A,B,C,by unfold A; omega,by unfold B; omega,by unfold C; omega,?_⟩
+  have hp : d.poly = (pieces u a b c).scale (10^w) := by
+    simp only [d,Slab.poly,lh,mh,hv,mv,lv,flag,Bool.false_eq_true,if_false,
+      Int.zero_add,Int.mul_zero,Int.sub_zero,pieces,Quad.scale,pow_add 10 w u]
+    congr 1 <;> ac_rfl
+  have hq : d.poly.plus d.flip.poly = (pieces u A B C).scale (10^w) := by
+    simp only [d,Slab.poly,Slab.flip,lh,mh,hh,List.length_reverse,hv,mv,lv,
+      flag,Bool.false_eq_true,if_false,Int.zero_add,Int.mul_zero,Int.sub_zero,
+      pieces,Quad.scale,Quad.plus,A,B,C,pow_add 10 w u,Int.mul_add,Int.add_mul]
+    congr 1 <;> ac_rfl
+  intro r x hr hx
+  obtain ⟨n,rfl⟩ : ∃ n, r = w+n := ⟨r-w,by omega⟩
+  exact d.transition _ _ w n x hd' hp hq hx
+
+/-- If the outer sum gains a digit we enlarge the center by three places.
+Otherwise we shift the leading block by one place and enlarge the center by two. -/
+theorem reblock (w u : Nat) (A B C : Int)
+    (ha : 10^w ≤ 10*A ∧ A < 2*10^w)
+    (hb : 0 < B ∧ B < 2*10^(w+u)) (hc : 0 < C ∧ C < 2*10^w) :
+    ∃ (v : Nat) (a b c : Int), u+1 ≤ v ∧ v ≤ u+2 ∧
+      Blocks (w+1) v a b c ∧ pieces v a b c = (pieces u A B C).scale 10 := by
+  have hw : (10:Int)^(w+1) = 10^w*10 := by rw [pow_add]; rfl
+  by_cases h : (10:Int)^w ≤ A
+  · refine ⟨u+2,A,B*10,C,by omega,by omega,?_,?_⟩
+    · have hz : (10:Int)^(w+1+(u+2)) = 10^(w+u)*1000 := by
+        rw [show w+1+(u+2)=w+u+3 by omega,pow_add]
+        rfl
+      unfold Blocks
+      rw [hw,hz]
+      omega
+    · simp only [pieces,Quad.scale,pow_add 10 u 2,show (10:Int)^2=10*10 by decide]
+      congr 1 <;> ac_rfl
+  · refine ⟨u+1,A*10,B*10,C,by omega,by omega,?_,?_⟩
+    · have hz : (10:Int)^(w+1+(u+1)) = 10^(w+u)*100 := by
+        rw [show w+1+(u+1)=w+u+2 by omega,pow_add]
+        rfl
+      unfold Blocks
+      rw [hw,hz]
+      omega
+    · simp only [pieces,Quad.scale,pow_add 10 u 1,show (10:Int)^1=10 by decide]
+      congr 1 <;> ac_rfl
+
+/-- The variable part of the width decreases by exactly one per addition.
+The two zero gaps lose two positions per addition. -/
+theorem positive_trajectory (n : Nat) :
+    ∃ (u : Nat) (a b c : Int), n ≤ u ∧ u ≤ 2*n ∧ Blocks (10+n) u a b c ∧
+      ∀ k : Nat, 18 ≤ k → 12+2*n ≤ k →
+        (orbit (input k) (12+n) : Int) = (pieces u a b c).eval (10^(k-(2+n))) := by
+  induction n with
+  | zero =>
+    refine ⟨0,1818666300,585455585,2566927,by decide,by decide,?_,?_⟩
+    · unfold Blocks
+      decide
+    · intro k hk _
+      obtain ⟨r,rfl⟩ : ∃ r, k = 16+r+2 := ⟨k-18,by omega⟩
+      rw [show 16+r+2-(2+0) = 16+r by omega]
+      exact orbit_formula r 12 (by decide)
+  | succ n ih =>
+    obtain ⟨u,a,b,c,hl,hu,h,hx⟩ := ih
+    obtain ⟨A,B,C,ha,hb,hc,hs⟩ := blocks_step _ _ _ _ _ h
+    obtain ⟨v,d,e,f,hv,hv',hgood,hq⟩ := reblock _ _ _ _ _ ha hb hc
+    refine ⟨v,d,e,f,by omega,by omega,hgood,?_⟩
+    intro k hk hr
+    rw [hq,Quad.scale_eval,show 12+n.succ = (12+n)+1 by omega,orbit]
+    have he : (10:Int)*10^(k-(2+n.succ)) = 10^(k-(2+n)) := by
+      rw [show k-(2+n) = 1 + (k-(2+n.succ)) by omega, pow_add]
+      rfl
+    rw [he]
+    exact hs _ _ (by omega) (hx k hk (by omega))
+
+end X07SharedExit

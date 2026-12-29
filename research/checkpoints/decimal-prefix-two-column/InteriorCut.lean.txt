@@ -1,0 +1,101 @@
+import CarryCut
+
+/-! A cut after column j. The next two physical positions j+1, j+2
+may overlap their reflections. All four rows use their actual widths. -/
+set_option autoImplicit false
+namespace PrefixCycleLift.TwoColumn
+open SevenColumnProjection DecimalDigits FoldedDecimal Lychrel196 Agent105WidthSupport9df76b
+
+def reflectBit (q : Nat → Nat) (L j : Nat) := carry q (L - (j + 1))
+
+def AtCut (q : Nat → Nat) (j : Nat) (a : Pair) : Prop :=
+  a.x = q (j+1) ∧ a.y = q (j+2)
+
+theorem actual_pair_carries {q : Nat → Nat} {L j : Nat} {a : Pair}
+    (ha : Admissible L q) (hw : j+3 ≤ L) (hc : AtCut q j a) :
+    ∃ w, w ≤ 1 ∧ outer a w = reflectBit q L j ∧
+      inner a w = carry q (L - 1 - (j+1)) ∧ w = carry q (L - 1 - (j+2)) := by
+  have h1 := (folded_carry_transition q L (j+1) (by omega) ha.2.2.2.1).2
+  have h2 := (folded_carry_transition q L (j+2) (by omega) ha.2.2.2.1).2
+  rw [show L - (j+2) = L - 1 - (j+1) by omega] at h2
+  refine ⟨_,carry_bounded q L ha.2.2.1 (L - 1 - (j+2)) (by omega),?_,?_,rfl⟩
+  · unfold outer inner reflectBit
+    rw [hc.1,hc.2,← h2,← h1]
+  · unfold inner
+    rw [hc.2,← h2]
+
+theorem actual_pair_step {q r : Nat → Nat} {L j : Nat} {a b : Pair}
+    (ha : Admissible L q) (hw : j+3 ≤ L) (hc : AtCut q j a) (hd : AtCut r j b)
+    (he : ∀ i, i < L → r i = nextColumns q L i) :
+    (carry q L = 1 → carry q (j+1) = 0 → Rise (q j) a b) ∧
+    (carry q L = 0 → Flat (carry q (j+1)) (reflectBit q L j) a b) := by
+  obtain ⟨w,hw',hu,hv,hz⟩ := actual_pair_carries ha hw hc
+  have h1 := (folded_carry_transition q L (j+1) (by omega) ha.2.2.2.1).1
+  have hx := he (j+1) (by omega)
+  have hy := he (j+2) (by omega)
+  constructor
+  · intro hg hl
+    refine ⟨w,hw',?_,?_⟩
+    · rw [hd.1,hx,folded_emission_overflow q L (j+1) (by omega) hg,
+        folded_delay_update q L j (by omega) ha.2.2.2.1,hl,Nat.add_zero,hc.1,hu]
+      unfold reflectBit
+      rw [show L - 1 - j = L - (j+1) by omega]
+    · rw [hd.2,hy,folded_emission_overflow q L (j+2) (by omega) hg,
+        folded_delay_update q L (j+1) (by omega) ha.2.2.2.1,h1,hl,Nat.add_zero (q (j+1)),hc.2,hc.1,hv]
+  · intro hg
+    refine ⟨w,hw',hu,?_,?_⟩
+    · rw [hd.1,hx,folded_emission_no_overflow q L (j+1) (by omega) ha.2.2.2.1 hg,hc.1,hv]
+    · rw [hd.2,hy,folded_emission_no_overflow q L (j+2) (by omega) ha.2.2.2.1 hg,h1,hc.1,hc.2,hz]
+
+/-- Four rows of observations at one fixed physical cut. No literal
+prefix, hit, relation to the seed 196 or width parity is assumed. -/
+def Forbidden (j : Nat) (W : Nat → Nat) (Q : Nat → Nat → Nat) : Prop :=
+  let g := fun i => carry (Q i) (W i)
+  let l := fun i => carry (Q i) (j+1)
+  let u := fun i => reflectBit (Q i) (W i) j
+  g 0 = 1 ∧ l 0 = 0 ∧ g 1 = 0 ∧ l 1 = 1 ∧ u 1 = 1 ∧ u 3 = 1 ∧
+   ((Q 0 j = 1 ∧ g 2 = 0 ∧ l 2 = 0 ∧ u 2 = 0) ∨
+    (Q 0 j = 6 ∧ g 2 = 0 ∧ l 2 = 1 ∧ u 2 = 1) ∨
+    (Q 0 j = 3 ∧ g 2 = 1 ∧ l 2 = 0 ∧ Q 2 j = 1))
+
+theorem no_cut {j : Nat} {W : Nat → Nat} {Q : Nat → Nat → Nat}
+    (ad : ∀ i, i ≤ 3 → Admissible (W i) (Q i))
+    (wide : ∀ i, i ≤ 3 → j+3 ≤ W i)
+    (stepQ : ∀ i, i < 3 → ∀ x, x < W i → Q (i+1) x = nextColumns (Q i) (W i) x) :
+    ¬ Forbidden j W Q := by
+  have pair (i : Nat) (hi : i ≤ 3) : ∃ a, AtCut (Q i) j a := by
+    have hb := (ad i hi).2.2.1
+    have := wide i hi
+    exact ⟨⟨_,_,Nat.lt_succ_of_le (hb (j+1) (by omega)),
+      Nat.lt_succ_of_le (hb (j+2) (by omega))⟩,rfl,rfl⟩
+  obtain ⟨a,ha⟩ := pair 0 (by decide)
+  obtain ⟨b,hb⟩ := pair 1 (by decide)
+  obtain ⟨c,hc⟩ := pair 2 (by decide)
+  obtain ⟨d,hd⟩ := pair 3 (by decide)
+  intro h
+  simp only [Forbidden] at h
+  obtain ⟨hg,hl,hg',hl',hu',hu3,cases⟩ := h
+  have ab := (actual_pair_step (ad 0 (by decide)) (wide 0 (by decide)) ha hb
+      (stepQ 0 (by decide))).1 hg hl
+  have bc := (actual_pair_step (ad 1 (by decide)) (wide 1 (by decide)) hb hc
+      (stepQ 1 (by decide))).2 hg'
+  rw [hl',hu'] at bc
+  have cd := actual_pair_step (ad 2 (by decide)) (wide 2 (by decide)) hc hd
+      (stepQ 2 (by decide))
+  obtain ⟨w,hw,h3,_⟩ := actual_pair_carries (ad 3 (by decide)) (wide 3 (by decide)) hd
+  have hd' : NeedsHigh d := ⟨w,hw,h3.trans hu3⟩
+  rcases cases with ⟨eq,g,l,u⟩ | ⟨eq,g,l,u⟩ | ⟨eq,g,l,e⟩
+  · have flat := cd.2 g
+    rw [l,u] at flat
+    rw [eq] at ab
+    exact no_rise1_flat0 a b c d ab bc flat hd'
+  · have flat := cd.2 g
+    rw [l,u] at flat
+    rw [eq] at ab
+    exact no_rise6_flat1 a b c d ab bc flat hd'
+  · have rise := cd.1 g l
+    rw [e] at rise
+    rw [eq] at ab
+    exact no_rise3_rise1 a b c d ab bc rise hd'
+
+end PrefixCycleLift.TwoColumn

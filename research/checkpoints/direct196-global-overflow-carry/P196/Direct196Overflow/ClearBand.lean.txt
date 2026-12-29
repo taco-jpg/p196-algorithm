@@ -1,0 +1,142 @@
+import P196.Direct196Overflow.SeedWindow
+
+namespace P196.Direct196Overflow.CarryPartition
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap NormalizationBridge
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 1800000
+
+
+open DecimalMass
+
+
+open DecimalWidthGrowth
+
+open DecimalQuantitativeMass
+
+private theorem flat_image (n L : Nat) (u p r : Nat → Nat)
+    (hu : Canonical n u L) (hp : Canonical (step n) p L)
+    (e : ∀ i, i<L → columnSum p L i=r i) :
+    P196.Direct196Inverse.Parent L (columnSum u L) r := by
+  have im := canonical_target_image n L L u p r hu hp e
+  have hw := im.width
+  unfold nextWidth at hw
+  split at hw
+  · exact ⟨im.valid,by assumption,fun i hi => (im.agrees i hi).symm⟩
+  · omega
+
+private theorem flat_outer (r q : Nat → Nat) (L : Nat)
+    (p : P196.Direct196Inverse.Parent L r q) :
+    q 0=2*r 0+carry r (L-1) ∧ carry r 1=0 ∧ carry r (L-1)≤1 := by
+  have hh := back_column_equation r L 0 p.valid.2.2.2.1 p.valid.1
+  have hu := output_bounded r (L-1)
+  simp only [backCarry,backOutput,Nat.sub_zero,p.finalZero] at hh
+  have ho := column_equation r 0
+  simp only [Nat.zero_add] at ho
+  have h0 : carry r 0=0 := rfl
+  have h1 : carry r 1=0 := by omega
+  have hc := carry_bounded r L p.valid.2.2.1 (L-1) (by omega)
+  have he := next_column_no_overflow r L 0 p.valid.1 p.valid.2.2.2.1 p.finalZero
+  rw [p.image 0 p.valid.1] at he
+  simp only [Nat.sub_zero,Nat.zero_add,p.finalZero] at he
+  omega
+
+/-- For the flat step just before q the head sum two allows an
+apparent palindrome. Its next pair sum is necessarily odd. -/
+private theorem flat_odd (r q d : Nat → Nat) (L : Nat)
+    (h : Profile q d L) (p : P196.Direct196Inverse.Parent L r q) :
+    r 0=2 ∧ r 1%2=1 ∧ (r 1=15 ∨ r 1=17) := by
+  obtain ⟨hl,hc,_,_,hq⟩ := head_boundary q d L h
+  have hu := (edges _ _ _ h).2.1
+  have hs : q 1=10 ∨ q 1=15 := by
+    have a := orientation _ _ _ h 1 (by omega)
+    have b := (column _ _ _ h 1 (by omega)).2.1
+    rw [show 1+1=2 by rfl,hc,hu] at b
+    omega
+  obtain ⟨ho,h1,hb⟩ := flat_outer r q L p
+  have h2 := carry_bounded r L p.valid.2.2.1 2 (by omega)
+  have hy := carry_bounded r L p.valid.2.2.1 (L-1-1) (by omega)
+  have ha := column_equation r 1
+  have he := next_column_no_overflow r L 1 (by omega) p.valid.2.2.2.1 p.finalZero
+  rw [p.image 1 (by omega)] at he
+  rw [show 1+1=2 by rfl] at ha he
+  have hd := output_bounded r 1
+  omega
+
+private theorem odd_blocks (n L : Nat) (p : Nat → Nat)
+    (hp : Canonical n p L) (i : Nat) (hi : i<L) (h : columnSum p L i%2=1) :
+    ¬Palindrome n := by
+  intro pal
+  rw [← hp.2.2.2] at pal
+  have he := (palindrome_value_iff p L hp.2.1 (Or.inr hp.2.2.1)).mp pal i hi
+  unfold columnSum reflected at h
+  omega
+
+/-- At every clock of the same-width band ending in q the actual
+integer is nonpalindromic, including its first row. The three possible
+lengths also determine its outer sum. -/
+theorem clear_band (q d : Nat → Nat) (L : Nat) (h : Profile q d L)
+    (n j : Nat) (x p : Nat → Nat) (hx : Canonical n x L) (hj : j≤2)
+    (hp : Canonical (orbit n j) p L)
+    (eq : ∀ i, i<L → columnSum p L i=q i)
+    (seg : ∀ t, t≤j → ∃ z, Canonical (orbit n t) z L) :
+    (∀ t, t≤j → ¬Palindrome (orbit n t)) ∧
+    ((j=0 ∧ columnSum x L 0=5 ∧ (columnSum x L 1=10 ∨ columnSum x L 1=15)) ∨
+      (j=1 ∧ columnSum x L 0=2 ∧ (columnSum x L 1=15 ∨ columnSum x L 1=17)) ∨
+      (j=2 ∧ columnSum x L 0=1 ∧ (columnSum x L 1=7 ∨ columnSum x L 1=8))) := by
+  obtain ⟨hl,_,_,_,hq⟩ := head_boundary _ _ _ h
+  have hend := odd_blocks _ _ _ hp 0 h.valid.1 (by rw [eq 0 h.valid.1,hq])
+  have casesJ : j=0 ∨ j=1 ∨ j=2 := by omega
+  rcases casesJ with e|e|e
+  · subst j
+    change Canonical n p L at hp
+    have f := value_injective _ _ L hx.2.1 hp.2.1 (hx.2.2.2.trans hp.2.2.2.symm)
+    refine ⟨fun t ht => by rw [show t=0 by omega]; exact hend,Or.inl ⟨rfl,?_⟩⟩
+    have ef : ∀ i, i<L → columnSum x L i=q i := by
+      intro i hi
+      rw [← eq i hi]
+      unfold columnSum reflected
+      rw [f i hi,f (L-1-i) (by omega)]
+    rw [ef 0 h.valid.1,ef 1 (by omega)]
+    have a := orientation _ _ _ h 1 (by omega)
+    have b := (column _ _ _ h 1 (by omega)).2.1
+    rw [show 1+1=2 by rfl,(head_boundary _ _ _ h).2.1,(edges _ _ _ h).2.1] at b
+    have hu := (edges _ _ _ h).2.1
+    omega
+  · subst j
+    have pair := flat_odd _ q d L h (flat_image n L x p q hx hp eq)
+    refine ⟨?_,Or.inr (Or.inl ⟨rfl,pair.1,pair.2.2⟩)⟩
+    intro t ht
+    by_cases e : t=1
+    · rw [e]; exact hend
+    rw [show t=0 by omega]
+    exact odd_blocks _ _ _ hx 1 (by omega) pair.2.1
+  · subst j
+    obtain ⟨z,hz⟩ := seg 1 (by decide)
+    have pair := flat_odd _ q d L h (flat_image (step n) L z p q hz hp eq)
+    have par := flat_image n L x z (columnSum z L) hx hz (fun _ _ => rfl)
+    have hx0 := flat_outer _ _ _ par
+    have ho : columnSum x L 0=1 := by omega
+    have ha : columnSum x L 1=7 ∨ columnSum x L 1=8 := by
+      let r := columnSum x L
+      have hb := back_column_equation r L 1 par.valid.2.2.2.1 (by omega)
+      have hd := output_bounded r (L-1-1)
+      have he := next_column_no_overflow r L 1 (by omega) par.valid.2.2.2.1 par.finalZero
+      have hy := carry_bounded r L par.valid.2.2.1 (L-1-1) (by omega)
+      rw [par.image 1 (by omega)] at he
+      unfold backOutput backCarry at hb
+      dsimp only [r] at hb hd he hy
+      omega
+    refine ⟨?_,Or.inr (Or.inr ⟨rfl,ho,ha⟩)⟩
+    intro t ht
+    by_cases e : t=2
+    · rw [e]; exact hend
+    by_cases e : t=1
+    · rw [e]; exact odd_blocks _ _ _ hz 1 (by omega) pair.2.1
+    rw [show t=0 by omega]
+    exact odd_blocks _ _ _ hx 0 h.valid.1 (by rw [ho])
+
+end P196.Direct196Overflow.CarryPartition

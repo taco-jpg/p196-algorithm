@@ -1,0 +1,100 @@
+import CarryOrientation
+
+/-! A block of unequal mirrored carries may lose one position per growing
+step. The new reflection uses the new width only in the induction step. -/
+namespace Fusion196.ExactJoin
+open DecimalDigits FoldedDecimal DecimalMass DecimalZeroGap Lychrel196 NormalizationBridge
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 3000000
+set_option maxRecDepth 30000
+
+def runAt (r : Row) (a n : Nat) : Prop :=
+  a+n ≤ r.L ∧ ∀ i, a ≤ i → i < a+n → carry r.q (i+1) ≠ carry r.q (r.L-i)
+
+def grew (r : Row) := carry r.q r.L = 1
+
+theorem erosion {r : Row} {a n : Nat} (h : runAt r a (n+1)) (g : grew r) :
+    runAt r.advance (a+1) n := by
+  have w : r.advance.L = r.L+1 := by
+    change nextWidth r.q r.L = _
+    unfold grew at g
+    simp only [nextWidth,g,Nat.one_ne_zero,if_false]
+  obtain ⟨length,block⟩ := h
+  constructor
+  · omega
+  intro i ha hi
+  obtain _|i := i
+  · omega
+  have u := block i (by omega) (by omega)
+  have v := block (i+1) (by omega) (by omega)
+  have p := (reversed_pair r.valid g i (by omega) u).2
+  have q := forced_carry r.valid g (i+1) (by omega) v
+  have k := (mismatch_digits r.valid (by omega : i+1 < r.L) v).2.1
+  rw [w,show r.L+1-(i+1) = r.L-i by omega]
+  change carry (nextColumns r.q r.L) (i+1+1) ≠ carry (nextColumns r.q r.L) (r.L-i)
+  rw [q,p,k]
+  exact v.symm
+
+private theorem zero_necessary {q : Nat → Nat} {L : Nat} (ha : Admissible L q)
+    (low : ∀ i, i < L → q i ≤ 9) : ∀ i, i ≤ L → carry q i = 0 :=
+  (DecimalCarry.small_digit_sums_give_palindrome L q (carry q) (output q)
+    ha.2.2.2.1 low (fun i _ => column_equation q i) rfl).1
+
+theorem mismatch_safe {r : Row} {a k : Nat} (h : runAt r a (k+1)) : ¬ BadWord r.L r.q := by
+  obtain ⟨bound,all⟩ := h
+  have ne := all a (Nat.le_refl _) (by omega)
+  rintro (low | ⟨_,hp⟩)
+  · have z := zero_necessary r.valid low
+    exact ne ((z _ (by omega)).trans (z _ (by omega)).symm)
+  · have q := (mismatch_digits r.valid (by omega : a < r.L) ne).1
+    have p := hp a (by omega)
+    omega
+
+theorem mismatch_child_safe {r : Row} {a k : Nat} (h : runAt r a (k+1)) (g : grew r) :
+    ¬ BadWord r.advance.L r.advance.q := by
+  obtain ⟨bound,all⟩ := h
+  have ne := all a (Nat.le_refl _) (by omega)
+  have w : r.advance.L = r.L+1 := by
+    change nextWidth r.q r.L = _
+    unfold grew at g
+    simp only [nextWidth,g,Nat.one_ne_zero,if_false]
+  rintro (low | ⟨hp,_⟩)
+  · have z := zero_necessary r.advance.valid low
+    obtain ⟨u,v⟩ := reversed_pair r.valid g a (by omega) ne
+    have v₀ : carry (nextColumns r.q r.L) (a+1) = 0 := z (a+1) (by omega)
+    have v₁ : carry (nextColumns r.q r.L) (r.L-a) = 0 := z (r.L-a) (by omega)
+    omega
+  · change nextColumns r.q r.L 0 = 11 at hp
+    rw [folded_emission_overflow _ _ _ r.valid.1 g,Nat.sub_zero] at hp
+    unfold grew at g
+    simp only [extended,if_neg (Nat.lt_irrefl r.L),g] at hp
+    omega
+
+/-- Any nonempty initial block shields its own addition. Each consecutive
+growth extends the no-hit interval by one, up to the initial length. -/
+theorem actual_window (t a k : Nat) (h : runAt (actual t) a (k+1))
+    (g : ∀ j, j ≤ k → grew (actual (t+j))) :
+    ∀ j, j ≤ k+1 → ¬ Palindrome (orbit 196 (t+j+1)) := by
+  induction k generalizing t a with
+  | zero =>
+    intro j hj
+    have p : j=0 ∨ j=1 := by omega
+    rcases p with rfl|rfl
+    · exact fun hit => mismatch_safe h ((bad_iff (actual_fits t)).mpr hit)
+    · exact fun hit => mismatch_child_safe h (g 0 (by omega))
+        ((bad_iff (actual_fits (t+1))).mpr hit)
+  | succ k ih =>
+    intro j hj
+    cases j with
+    | zero => exact fun hit => mismatch_safe h ((bad_iff (actual_fits t)).mpr hit)
+    | succ j =>
+      have h' : runAt (actual (t+1)) (a+1) (k+1) := erosion h (g 0 (by omega))
+      have g' : ∀ i, i ≤ k → grew (actual (t+1+i)) := by
+        intro i hi
+        rw [show t+1+i = t+(i+1) by omega]
+        exact g _ (by omega)
+      rw [show t+j.succ+1 = t+1+j+1 by omega]
+      exact ih (t+1) (a+1) h' g' j (by omega)
+
+end Fusion196.ExactJoin

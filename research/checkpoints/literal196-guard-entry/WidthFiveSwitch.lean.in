@@ -1,0 +1,114 @@
+import ShortGuardEight
+
+/-! The exact short guard removes the four-digit false path. The first
+unconstrained width already admits a new false path for a first-letter
+observer. The switch preserves both the center and the amount modulo nine. -/
+namespace Fusion196.Entry
+open DecimalDigits FoldedDecimal Lychrel196
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.TerminalSaturation Fusion196.Relative Fusion196.ExactJoin
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 12000
+
+variable {N : Nat}
+
+def fakeWord : Word := ⟨[4,2],some 14⟩
+def fake : Row := ⟨width fakeWord, columns fakeWord, ready_admissible (by decide +kernel)⟩
+def sixRows : List Row :=
+  [root,root.advance,root.advance.advance,root.advance.advance.advance,fake,fake.advance]
+
+theorem fake_fits : fake.Fits 10723 := by
+  let d : Nat → Nat := fun i => ([3,2,7,0,1] : List Nat).getD i 0
+  refine ⟨d,⟨by decide +kernel,?_,by decide +kernel,by decide +kernel⟩,?_⟩
+  · intro i hi
+    change i < 5 at hi
+    have h : i=0 ∨ i=1 ∨ i=2 ∨ i=3 ∨ i=4 := by omega
+    rcases h with rfl|rfl|rfl|rfl|rfl <;> decide +kernel
+  · intro i hi
+    change i < 5 at hi
+    have h : i=0 ∨ i=1 ∨ i=2 ∨ i=3 ∨ i=4 := by omega
+    rcases h with rfl|rfl|rfl|rfl|rfl <;> decide +kernel
+
+theorem fake_arithmetic :
+    fake.word = fakeWord ∧ fake.amount = 43424 ∧ fake.advance.amount = 85858 ∧
+      ¬ Palindrome 10723 ∧ ¬ Palindrome 43424 ∧ Palindrome 85858 := by
+  refine ⟨ready_fold (by decide +kernel), (amount_eq fake_fits).trans ?_,
+    (amount_eq (fits_next fake_fits)).trans ?_, ?_⟩
+  all_goals decide +kernel
+
+theorem switch_observations :
+    entry.L = fake.L ∧ cell firstLetter entry.word = cell firstLetter fake.word ∧
+    entry.amount = 52514 ∧ entry.amount % 9 = fake.amount % 9 ∧
+    entry.amount ≠ fake.amount := by
+  have he : entry.amount = 52514 := by
+    rw [amount_eq entry_literal.2.1,entry_literal.1]
+    decide +kernel
+  rw [entry_literal.2.2.2,entry_literal.2.2.1,fake_arithmetic.1,he,fake_arithmetic.2.1]
+  decide +kernel
+
+theorem six_bad : BadEnd sixRows := by
+  change BadWord fake.advance.L fake.advance.q
+  apply (bad_iff (fits_next fake_fits)).mpr
+  have he : step (step 10723) = 85858 := by decide +kernel
+  rw [he]
+  exact fake_arithmetic.2.2.2.2.2
+
+theorem six_unrealizable : ¬ Physical 196 sixRows := by
+  intro h
+  have hf : fake.Fits (orbit 196 4) := h.2.2.2.2.1
+  exact switch_observations.2.2.2.2
+    ((amount_eq entry_literal.2.1).trans (amount_eq hf).symm)
+
+/-- Only two inputs on the wide side are used. The other four are mandatory. -/
+theorem six_selected {P : Word → Prop} (M : DFA N)
+    (hp : P fake.word) (hn : P fake.advance.word)
+    (hc : cell M cut = cell M fakeWord) :
+    Selected (installed P) M root sixRows := by
+  have short (a : Row) (t : Nat) (ht : t < 4) (hf : a.Fits (orbit 196 t)) :
+      installed P a.word := .inl ((early_iff _).mpr ⟨t,ht,hf⟩)
+  have wide0 : wide fake.word := by rw [fake_arithmetic.1]; simp [wide,fakeWord]
+  have wide1 : wide fake.advance.word := by
+    apply (wide_fold _ _).mpr
+    change 5 ≤ nextWidth fake.q fake.L
+    have hl : fake.L = 5 := by decide +kernel
+    unfold nextWidth
+    split <;> omega
+  have hjoin : cell M entry.word = cell M fake.word := by
+    rwa [entry_literal.2.2.1,fake_arithmetic.1]
+  exact ⟨rfl,short _ 0 (by decide) root_fits,
+    rfl,short _ 1 (by decide) (fits_next root_fits),
+    rfl,short _ 2 (by decide) (fits_next (fits_next root_fits)),
+    rfl,short _ 3 (by decide) (fits_next (fits_next (fits_next root_fits))),
+    hjoin,.inr ⟨wide0,hp⟩,rfl,.inr ⟨wide1,hn⟩,trivial⟩
+
+theorem cut_distinct {P : Word → Prop} (M : DFA N)
+    (hp : P fake.word) (hn : P fake.advance.word)
+    (hs : Separated (installed P) M) :
+    M.run M.start [4,11] ≠ M.run M.start [4,2] := by
+  intro eq
+  have hc : cell M cut = cell M fakeWord := Prod.ext eq rfl
+  have hroot : Required (installed P) M (cell M root.word) := by
+    rw [root_word]
+    exact .init
+  exact selected_conflict hroot (six_selected M hp hn hc) six_bad hs
+
+theorem residual_conflict :
+    Selected exactShort firstLetter root sixRows ∧
+    BadEnd sixRows ∧ scan root sixRows = false ∧
+    ¬ Separated exactShort firstLetter ∧
+    ¬ ∃ bs, bs.length = 6 ∧ Selected exactShort firstLetter root bs ∧
+      BadEnd bs ∧ scan root bs = true := by
+  have hc := switch_observations.2.1
+  rw [entry_literal.2.2.1,fake_arithmetic.1] at hc
+  have hs : Selected exactShort firstLetter root sixRows :=
+    six_selected firstLetter trivial trivial hc
+  refine ⟨hs,six_bad,?_,(conflict_iff_selected _ _).mpr ⟨sixRows,hs,six_bad⟩,?_⟩
+  · exact Bool.eq_false_iff.mpr (fun h =>
+      six_unrealizable ((selected_scan_iff root_fits hs).mp h))
+  · exact fun h => no_palindrome_through_100 6 (by decide)
+      ((time_exact firstLetter exactShort_stable 5).mpr h)
+
+end Fusion196.Entry
