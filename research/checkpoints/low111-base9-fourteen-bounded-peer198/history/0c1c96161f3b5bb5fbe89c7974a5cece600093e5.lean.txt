@@ -1,0 +1,410 @@
+import OneEightLow111OneFourNineFourteenProgress
+
+namespace P196.Research.OneEightLow111OneFourNineBoundedRun
+open DecimalDigits FoldedDecimal Lychrel196
+open P196.Research.NineMatchedAncestorPorts
+open P196.Research.ActualAncestorPhaseClosure
+open P196.Research.OneTenEightSeventeenFullPhase
+open P196.Research.OneEightLow111Corridor
+open P196.Research.HeadTenTransientPositiveReturn
+open P196.Research.HeadTenTransientReflectedCarries
+open P196.Research.OneEightLow111OneUpperEntry
+open P196.Research.OneEightLow111OneFourOddReturn
+open P196.Research.OneEightLow111OneFourReturnReduction
+open P196.Research.OneEightLow111OneFourNineContinuation
+open P196.Research.OneEightLow111OneFourNineFourteenProgress
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+set_option maxHeartbeats 8000000
+
+/-
+SOURCE_ONLY_UNCOMPILED.
+The selected base-nine Q14/U14 branch retains all original future obligations.
+A matched-nine stretch is treated as a bounded normal form, not as a corridor return.
+Actual reflected bits remain in every row formula.
+-/
+
+private theorem row_bit (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i ≤ N) : carry X i ≤ 1 :=
+  carry_bounded X N hX.2.2.1 i hi
+
+private theorem row_high (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i < N) :
+    carry X (N - i) = (X i + carry X (N - (i + 1))) / 10 := by
+  have hind : N - 1 - i = N - (i + 1) := by omega
+  simpa only [hind] using (folded_carry_transition X N i hi hX.2.2.2.1).2
+
+private theorem row_low (X : Nat → Nat) (i : Nat) :
+    carry X (i + 1) = (X i + carry X i) / 10 := rfl
+
+private theorem row_ng (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i < N) (hc : carry X N = 0) :
+    nextColumns X N i = (X i + carry X i) % 10 +
+      (X i + carry X (N - (i + 1))) % 10 := by
+  have hind : N - 1 - i = N - (i + 1) := by omega
+  simpa only [hind] using folded_emission_no_overflow X N i hi hX.2.2.2.1 hc
+
+private theorem row_grow (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i + 1 < N) (hc : carry X N = 1) :
+    nextColumns X N (i + 1) = (X (i + 1) + carry X (i + 1)) % 10 +
+      (X i + carry X (N - (i + 1))) % 10 := by
+  have hi0 : i < N := by omega
+  have hind : N - 1 - i = N - (i + 1) := by omega
+  have hd : extended X N (N - (i + 1)) =
+      (X i + carry X (N - (i + 1))) % 10 := by
+    simpa only [hind] using folded_delay_update X N i hi0 hX.2.2.2.1
+  have h := folded_emission_overflow X N (i + 1) hi hc
+  rw [hd] at h
+  exact h
+
+private theorem room_after_nonhead (P : Nat → Nat) (W j : Nat)
+    (hP : Admissible W P) (hj : j<W) (hhead : P 0=10) (hne : P j≠10) :
+    j+1<W := by
+  by_cases room : j+1<W
+  · exact room
+  · have terminal : W=j+1 := by omega
+    have reflection := hP.2.2.2.1 j hj
+    have index : W-1-j=0 := by omega
+    rw [index,hhead] at reflection
+    exact False.elim (hne reflection)
+private theorem bad_B_zero_lower_contradiction (b x low y z d : Nat)
+    (hb : b = 8 ∨ b = 13) (hx : x ≤ 1) (hlow : low ≤ 1) (hy : y ≤ 1)
+    (hz : z = b % 10 + (b + x) % 10)
+    (hd : d = (z + low) % 10 + (z + y) % 10) (hs : d ≤ 9) : False := by
+  have xx : x = 0 ∨ x = 1 := by clear hb hlow hy hz hd hs; omega
+  have ll : low = 0 ∨ low = 1 := by clear hb hx hy hz hd hs xx; omega
+  have yy : y = 0 ∨ y = 1 := by clear hb hx hlow hz hd hs xx ll; omega
+  rcases hb with rfl | rfl <;> rcases xx with rfl | rfl <;>
+    rcases ll with rfl | rfl <;> rcases yy with rfl | rfl <;>
+    subst z d <;> simp at hs
+
+theorem zero_lower_future_excludes_eight_thirteen
+    (B : Nat → Nat) (N i : Nat)
+    (hB : Admissible N B) (hi : i<N)
+    (hB0 : carry B N=0)
+    (hC0 : carry (nextColumns B N) N=0)
+    (hsmall : ∀ j, j<N → nextColumns (nextColumns B N) N j≤9)
+    (lowB : carry B i=0) :
+    B i≠8 ∧ B i≠13 := by
+  let C := nextColumns B N
+  have hC : Admissible N C := by
+    simpa only [C,nextWidth,hB0,if_true] using
+      NormalizationBridge.admissible_next B N hB
+  change carry C N=0 at hC0
+  change (∀ j, j<N → nextColumns C N j≤9) at hsmall
+  have cEmit : C i=B i%10+(B i+carry B (N-(i+1)))%10 := by
+    simpa only [C,lowB,Nat.add_zero] using row_ng B N i hB hi hB0
+  have dEmit : nextColumns C N i=
+      (C i+carry C i)%10+(C i+carry C (N-(i+1)))%10 :=
+    row_ng C N i hC hi hC0
+  have exclude : ¬(B i=8 ∨ B i=13) := by
+    intro bad
+    exact bad_B_zero_lower_contradiction (B i)
+      (carry B (N-(i+1))) (carry C i) (carry C (N-(i+1)))
+      (C i) (nextColumns C N i) bad
+      (row_bit B N (N-(i+1)) hB (Nat.sub_le _ _))
+      (row_bit C N i hC (by omega))
+      (row_bit C N (N-(i+1)) hC (Nat.sub_le _ _))
+      cEmit dEmit (hsmall i hi)
+  exact ⟨fun h => exclude (Or.inl h),fun h => exclude (Or.inr h)⟩
+
+private theorem eighteen_emission_forms
+    (t r a b : Nat) (ha : a≤1) (hb : b≤1)
+    (et : t=(18+1)%10+(18+a)%10)
+    (er : r=(t+1)%10+(t+b)%10) :
+    t=17+a ∧ r=15+2*a+b := by
+  have aDiv : (18+a)/10=1 := by omega
+  have aMod := Nat.mod_add_div (18+a) 10
+  rw [aDiv] at aMod
+  have tForm : t=17+a := by
+    simp only [Nat.reduceAdd,Nat.reduceMod] at et
+    omega
+  have tLower : 17≤t := by omega
+  have tUpper : t≤18 := by omega
+  have tDiv : (t+1)/10=1 := by omega
+  have bDiv : (t+b)/10=1 := by omega
+  have tMod := Nat.mod_add_div (t+1) 10
+  have bMod := Nat.mod_add_div (t+b) 10
+  rw [tDiv] at tMod
+  rw [bDiv] at bMod
+  have rForm : r=15+2*a+b := by omega
+  exact ⟨tForm,rForm⟩
+
+private theorem eighteen_row_forms
+    (U : Nat → Nat) (L s : Nat)
+    (hU : Admissible L U)
+    (hT : Admissible L (nextColumns U L))
+    (hR : Admissible L (nextColumns (nextColumns U L) L))
+    (hs : s<L) (hcU : carry U L=0)
+    (hcT : carry (nextColumns U L) L=0)
+    (uEighteen : U s=18) (uLow : carry U s=1)
+    (tLow : carry (nextColumns U L) s=1) :
+    let T := nextColumns U L
+    let R := nextColumns T L
+    T s=17+carry U (L-(s+1)) ∧
+    R s=15+2*carry U (L-(s+1))+carry T (L-(s+1)) ∧
+    carry U (L-s)=1 ∧ carry T (L-s)=1 ∧ carry R (L-s)=1 := by
+  let T := nextColumns U L
+  let R := nextColumns T L
+  change Admissible L T at hT
+  change Admissible L R at hR
+  change carry T L=0 at hcT
+  change carry T s=1 at tLow
+  have aBit := row_bit U L (L-(s+1)) hU (Nat.sub_le _ _)
+  have bBit := row_bit T L (L-(s+1)) hT (Nat.sub_le _ _)
+  have cBit := row_bit R L (L-(s+1)) hR (Nat.sub_le _ _)
+  have tEmit : T s=(18+1)%10+(18+carry U (L-(s+1)))%10 := by
+    simpa only [T,uEighteen,uLow] using row_ng U L s hU hs hcU
+  have rEmit : R s=(T s+1)%10+(T s+carry T (L-(s+1)))%10 := by
+    simpa only [R,tLow] using row_ng T L s hT hs hcT
+  obtain ⟨tForm,rForm⟩ := eighteen_emission_forms (T s) (R s)
+    (carry U (L-(s+1))) (carry T (L-(s+1))) aBit bBit tEmit rEmit
+  have uHigh : carry U (L-s)=1 := by
+    have step := row_high U L s hU hs
+    rw [uEighteen] at step
+    omega
+  have tHigh : carry T (L-s)=1 := by
+    have step := row_high T L s hT hs
+    omega
+  have rHigh : carry R (L-s)=1 := by
+    have step := row_high R L s hR hs
+    omega
+  exact ⟨tForm,rForm,uHigh,tHigh,rHigh⟩
+
+def HighFutureObligations (U : Nat → Nat) (L : Nat) : Prop :=
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let B := nextColumns Q L
+  let C := nextColumns B (L+1)
+  Admissible L Q ∧ Admissible (L+1) B ∧
+    carry Q L=1 ∧ carry B (L+1)=0 ∧ carry C (L+1)=0 ∧
+    (∀ j, j<L+1 → nextColumns C (L+1) j≤9)
+
+def FourteenNineStart (P U : Nat → Nat) (W L i : Nat) : Prop :=
+  let k := i+1
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let B := nextColumns Q L
+  Matched P W k 9 ∧ U k=14 ∧
+    carry U k=1 ∧ carry T k=1 ∧ carry R k=0 ∧
+    Q i=1 ∧ carry Q k=0 ∧ carry B k=0
+
+def FirstEighteenProfile (U : Nat → Nat) (L i : Nat) : Prop :=
+  let k := i+1
+  let s := k+1
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let B := nextColumns Q L
+  let C := nextColumns B (L+1)
+  let a := carry U (L-(s+1))
+  let b := carry T (L-(s+1))
+  let c := carry R (L-(s+1))
+  U s=18 ∧
+    (T k=10 ∧ R k=2 ∧ Q k=5 ∧ B k=6) ∧
+    (carry U s=1 ∧ carry T s=1 ∧ carry R s=0 ∧
+      carry Q s=0 ∧ carry B s=0 ∧ carry C s=1) ∧
+    (carry U (L-s)=1 ∧ carry T (L-s)=1 ∧
+      carry R (L-s)=1 ∧ carry Q (L-s)=1) ∧
+    (carry U (s+1)=1 ∧ carry T (s+1)=1 ∧ carry R (s+1)=1) ∧
+    (a≤1 ∧ b≤1 ∧ c≤1) ∧
+    (T s=17+a ∧ R s=15+2*a+b ∧ Q s=10+4*a+2*b+c ∧
+      B s=Q s%10+6 ∧ Q s≠12 ∧ Q s≠17)
+
+private theorem first_eighteen_profile
+    (U : Nat → Nat) (L i : Nat)
+    (hU : Admissible L U)
+    (hT : Admissible L (nextColumns U L))
+    (hR : Admissible L (nextColumns (nextColumns U L) L))
+    (hQ : Admissible L (nextColumns (nextColumns (nextColumns U L) L) L))
+    (hB : Admissible (L+1)
+      (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L))
+    (room : (i+1)+1<L)
+    (hcU : carry U L=0) (hcT : carry (nextColumns U L) L=0)
+    (hcR : carry (nextColumns (nextColumns U L) L) L=0)
+    (hcQ : carry (nextColumns (nextColumns (nextColumns U L) L) L) L=1)
+    (hcB : carry
+      (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (L+1)=0)
+    (hcC : carry
+      (nextColumns (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (L+1)) (L+1)=0)
+    (hsmall : ∀ j, j<L+1 →
+      nextColumns
+        (nextColumns (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (L+1)) (L+1) j≤9)
+    (current : U (i+1)=14 ∧ carry U (i+1)=1 ∧
+      carry (nextColumns U L) (i+1)=1 ∧
+      carry (nextColumns (nextColumns U L) L) (i+1)=0 ∧
+      nextColumns (nextColumns (nextColumns U L) L) L i=1 ∧
+      carry (nextColumns (nextColumns (nextColumns U L) L) L) (i+1)=0 ∧
+      carry (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (i+1)=0)
+    (uEighteen : U ((i+1)+1)=18) :
+    FirstEighteenProfile U L i := by
+  let k := i+1
+  let s := k+1
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let B := nextColumns Q L
+  let C := nextColumns B (L+1)
+  change Admissible L T at hT
+  change Admissible L R at hR
+  change Admissible L Q at hQ
+  change Admissible (L+1) B at hB
+  change carry T L=0 at hcT
+  change carry R L=0 at hcR
+  change carry Q L=1 at hcQ
+  change carry B (L+1)=0 at hcB
+  change carry C (L+1)=0 at hcC
+  change (∀ j, j<L+1 → nextColumns C (L+1) j≤9) at hsmall
+  change U k=14 ∧ carry U k=1 ∧ carry T k=1 ∧ carry R k=0 ∧
+    Q i=1 ∧ carry Q k=0 ∧ carry B k=0 at current
+  change U s=18 at uEighteen
+  change s<L at room
+  obtain ⟨uFourteen,uLow,tLow,rLow,qPrevious,qLow,bLow⟩ := current
+  have aBit := row_bit U L (L-(s+1)) hU (Nat.sub_le _ _)
+  have bBit := row_bit T L (L-(s+1)) hT (Nat.sub_le _ _)
+  have cBit := row_bit R L (L-(s+1)) hR (Nat.sub_le _ _)
+  have dBit := row_bit Q L (L-(s+1)) hQ (Nat.sub_le _ _)
+  have uHigh : carry U (L-s)=1 := by
+    have step := row_high U L s hU room
+    rw [uEighteen] at step
+    omega
+  have uHighK : carry U (L-(k+1))=1 := uHigh
+  have tTen : T k=10 := by
+    simpa only [T,uFourteen,uLow,uHighK,Nat.reduceAdd,Nat.reduceMod] using
+      row_ng U L k hU (by omega) hcU
+  have uLowS : carry U s=1 := by
+    simpa only [uFourteen,uLow,Nat.reduceAdd,Nat.reduceDiv] using row_low U k
+  have tLowS : carry T s=1 := by
+    simpa only [tTen,tLow,Nat.reduceAdd,Nat.reduceDiv] using row_low T k
+  obtain ⟨tForm,rForm,_uHigh,tHigh,rHigh⟩ :=
+    eighteen_row_forms U L s hU hT hR room hcU hcT uEighteen uLowS tLowS
+  change T s=17+carry U (L-(s+1)) at tForm
+  change R s=15+2*carry U (L-(s+1))+carry T (L-(s+1)) at rForm
+  have tHighK : carry T (L-(k+1))=1 := tHigh
+  have rHighK : carry R (L-(k+1))=1 := rHigh
+  have rTwo : R k=2 := by
+    simpa only [R,tTen,tLow,tHighK,Nat.reduceAdd,Nat.reduceMod] using
+      row_ng T L k hT (by omega) hcT
+  have qFive : Q k=5 := by
+    simpa only [Q,rTwo,rLow,rHighK,Nat.reduceAdd,Nat.reduceMod] using
+      row_ng R L k hR (by omega) hcR
+  have qBackK : carry Q (L-k)=0 := by
+    have bit := row_bit Q L (L-(k+1)) hQ (Nat.sub_le _ _)
+    have step := row_high Q L k hQ (by omega)
+    rw [qFive] at step
+    omega
+  have bSix : B k=6 := by
+    have step := row_grow Q L i hQ (by omega) hcQ
+    change B k=(Q k+carry Q k)%10+(Q i+carry Q (L-k))%10 at step
+    simpa only [qFive,qLow,qPrevious,qBackK,Nat.reduceAdd,Nat.reduceMod] using step
+  have rLowS : carry R s=0 := by
+    simpa only [rTwo,rLow,Nat.reduceAdd,Nat.reduceDiv] using row_low R k
+  have qLowS : carry Q s=0 := by
+    simpa only [qFive,qLow,Nat.reduceAdd,Nat.reduceDiv] using row_low Q k
+  have bLowS : carry B s=0 := by
+    simpa only [bSix,bLow,Nat.reduceAdd,Nat.reduceDiv] using row_low B k
+  have tLower : 17≤T s := by omega
+  have tUpper : T s≤18 := by omega
+  have rLower : 15≤R s := by omega
+  have rUpper : R s≤18 := by omega
+  have rDiv : R s/10=1 := by omega
+  have rcDiv : (R s+carry R (L-(s+1)))/10=1 := by omega
+  have rMod := Nat.mod_add_div (R s) 10
+  have rcMod := Nat.mod_add_div (R s+carry R (L-(s+1))) 10
+  rw [rDiv] at rMod
+  rw [rcDiv] at rcMod
+  have qEmit : Q s=R s%10+(R s+carry R (L-(s+1)))%10 := by
+    simpa only [Q,rLowS,Nat.add_zero] using row_ng R L s hR room hcR
+  have qForm : Q s=10+4*carry U (L-(s+1))+
+      2*carry T (L-(s+1))+carry R (L-(s+1)) := by omega
+  have qLower : 10≤Q s := by omega
+  have qUpper : Q s≤17 := by omega
+  have qHigh : carry Q (L-s)=1 := by
+    have step := row_high Q L s hQ room
+    omega
+  have bForm : B s=Q s%10+6 := by
+    have step := row_grow Q L k hQ room hcQ
+    change B s=(Q s+carry Q s)%10+(Q k+carry Q (L-s))%10 at step
+    simpa only [qLowS,qFive,qHigh,Nat.add_zero,Nat.reduceAdd,Nat.reduceMod] using step
+  have hC : Admissible (L+1) C := by
+    simpa only [C,nextWidth,hcB,if_true] using
+      NormalizationBridge.admissible_next B (L+1) hB
+  have eBit := row_bit B (L+1) ((L+1)-s) hB (Nat.sub_le _ _)
+  have cLowBit := row_bit C (L+1) k hC (by omega)
+  have cValue : C k=12+carry B ((L+1)-s) := by
+    have small : 6+carry B ((L+1)-s)<10 := by omega
+    have step := row_ng B (L+1) k hB (by omega) hcB
+    change C k=(B k+carry B k)%10+
+      (B k+carry B ((L+1)-s))%10 at step
+    have short : C k=6+(6+carry B ((L+1)-s)) := by
+      simpa only [bSix,bLow,Nat.reduceAdd,Nat.reduceMod,
+        Nat.mod_eq_of_lt small] using step
+    omega
+  have cLowS : carry C s=1 := by
+    have step := row_low C k
+    change carry C s=(C k+carry C k)/10 at step
+    omega
+  have uAfter : carry U (s+1)=1 := by
+    simpa only [uEighteen,uLowS,Nat.reduceAdd,Nat.reduceDiv] using row_low U s
+  have tAfter : carry T (s+1)=1 := by
+    have step := row_low T s
+    rw [tLowS] at step
+    omega
+  have rAfter : carry R (s+1)=1 := by
+    have step := row_low R s
+    rw [rLowS,Nat.add_zero] at step
+    omega
+  have excluded := zero_lower_future_excludes_eight_thirteen
+    B (L+1) s hB (by omega) hcB hcC hsmall bLowS
+  have qNotTwelve : Q s≠12 := by
+    intro twelve
+    have bad : B s=8 := by
+      simpa only [twelve,Nat.reduceMod,Nat.reduceAdd] using bForm
+    exact excluded.1 bad
+  have qNotSeventeen : Q s≠17 := by
+    intro seventeen
+    have bad : B s=13 := by
+      simpa only [seventeen,Nat.reduceMod,Nat.reduceAdd] using bForm
+    exact excluded.2 bad
+  exact ⟨uEighteen,⟨tTen,rTwo,qFive,bSix⟩,
+    ⟨uLowS,tLowS,rLowS,qLowS,bLowS,cLowS⟩,
+    ⟨uHigh,tHigh,rHigh,qHigh⟩,⟨uAfter,tAfter,rAfter⟩,
+    ⟨aBit,bBit,cBit⟩,⟨tForm,rForm,qForm,bForm,qNotTwelve,qNotSeventeen⟩⟩
+
+private theorem first_eighteen_cannot_repeat
+    (U : Nat → Nat) (L i : Nat)
+    (hU : Admissible L U)
+    (hT : Admissible L (nextColumns U L))
+    (hR : Admissible L (nextColumns (nextColumns U L) L))
+    (room : ((i+1)+1)+1<L)
+    (hcU : carry U L=0) (hcT : carry (nextColumns U L) L=0)
+    (profile : FirstEighteenProfile U L i) :
+    U (((i+1)+1)+1)≠18 := by
+  intro repeated
+  let s := (i+1)+1
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  change U (s+1)=18 at repeated
+  change s+1<L at room
+  obtain ⟨_eighteen,_previous,_low,_high,after,_bits,rows⟩ := profile
+  have nextRows := eighteen_row_forms U L (s+1)
+    hU hT hR room hcU hcT repeated after.1 after.2.1
+  obtain ⟨_tForm,_rForm,uHigh,tHigh,rHigh⟩ := nextRows
+  change carry U (L-(s+1))=1 at uHigh
+  change carry T (L-(s+1))=1 at tHigh
+  change carry R (L-(s+1))=1 at rHigh
+  have qSeventeen : Q s=17 := by
+    have formula := rows.2.2.1
+    change Q s=10+4*carry U (L-(s+1))+
+      2*carry T (L-(s+1))+carry R (L-(s+1)) at formula
+    simpa only [uHigh,tHigh,rHigh,Nat.reduceMul,Nat.reduceAdd] using formula
+  exact rows.2.2.2.2.2 qSeventeen
+
+#check zero_lower_future_excludes_eight_thirteen
+#print axioms zero_lower_future_excludes_eight_thirteen
+end P196.Research.OneEightLow111OneFourNineBoundedRun
