@@ -1,0 +1,73 @@
+(function buildOriginal144Projection(input,U){
+"use strict";
+const checks=[];function check(label,pass){checks.push({label,pass:!!pass});if(!pass)throw new Error(label);}
+const clone=x=>JSON.parse(JSON.stringify(x)),pin=(path,raw)=>({path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)});
+const clean=p=>({path:p.path,blob:p.blob||p.blob_sha||p.git_blob_sha,bytes:p.bytes,sha256:p.sha256});
+for(const key of ["old_binding","old_manifest","root_intake","publication","acceptance0","acceptance1"]){const b=input.boxes[key];check("raw "+key,typeof b.raw==="string");check("Git "+key,U.git(b.raw)===b.pin.blob);check("bytes "+key,U.bytes(b.raw)===b.pin.bytes);check("SHA "+key,U.sha256(b.raw)===b.pin.sha256);}
+const B=JSON.parse(input.boxes.old_binding.raw),M=JSON.parse(input.boxes.old_manifest.raw),J=JSON.parse(input.boxes.root_intake.raw),P=JSON.parse(input.boxes.publication.raw);
+check("literal selected142",B.accepted_original_count===142&&B.module_members.length===142&&B.selected_original_order.length===142);
+check("actual selected26",M.targets.length===26&&U.eq(M.recovery_binding,input.boxes.old_binding.pin));
+check("root210 positive exact counts",J.schema==="R94_C332_ORIGINAL_TWO_ACTUAL_INTAKE_V1"&&J.status==="PASS"&&J.all_checks_pass===true&&J.check_count===210&&J.counts.prior_originals===142&&J.counts.new_originals===2&&J.counts.restore_next===144);
+check("two original rows",J.admitted.length===2);
+check("original custody closed",J.original_job.status==="CLOSED"&&J.original_job.original_endpoint_calls===1);
+check("actual source commit",J.source_commit==="cb0c730597983ebf9b668e64324cbd51a11796a3"&&P.source_commit===J.source_commit);
+check("exact archive declaration",U.eq(J.archive,P.archive));
+check("actual archive59 additions",J.publication_physical_delta.counts.ADD===59&&J.publication_physical_delta.counts.MOD===0&&J.publication_physical_delta.counts.DEL===0);
+const aid="c332-original144-new2-incremental",meta=J.publication_physical_delta.changes.find(r=>r.path===P.archive.parts_manifest_path);
+check("parts manifest physical identity",meta&&meta.new.sha===P.archive.parts_manifest_blob_sha);
+const parts=P.archive.parts.map(p=>({...clean(p),index:p.index,offset:p.offset}));
+check("archive contiguous parts",parts.every((p,i)=>p.index===i&&p.offset===parts.slice(0,i).reduce((s,r)=>s+r.bytes,0)));
+check("archive exact bytes",parts.reduce((s,p)=>s+p.bytes,0)===35209846&&P.archive.bytes===35209846);
+const archive={id:aid,format:"tar.gz",bytes:P.archive.bytes,sha256:P.archive.sha256,parts,
+ parts_manifest:{path:P.archive.parts_manifest_path,blob:P.archive.parts_manifest_blob_sha,bytes:meta.new.size,sha256:P.archive.parts_manifest_sha256},
+ member_index:clean(P.readable_files["SHA256SUMS.json"]),publication:input.boxes.publication.pin};
+function member(name,p){const b=p.blob||p.blob_sha||p.git_blob_sha;return {archive_id:aid,member:name,bytes:p.bytes,sha256:p.sha256,...(b?{blob:b}:{})};}
+const moduleMembers=clone(B.module_members),order=clone(B.selected_original_order),transport={},newRecords={};
+for(let i=0;i<2;i++){
+ const a=J.admitted[i],t=M.targets[i],ac=JSON.parse(input.boxes["acceptance"+i].raw),module=t.module;
+ check("ordered target "+i,a.module===module&&!order.includes(module));
+ check("source audit tuple "+i,U.eq(a.source,t.source)&&U.eq(a.audit,t.audit));
+ check("full endpoint interface "+i,U.eq(a.endpoints,t.endpoints)&&U.eq(a.interfaces,t.interfaces)&&a.full_explicit_inputs===t.full_explicit_inputs);
+ check("actual acceptance pin "+i,U.eq(clean(a.acceptance),input.boxes["acceptance"+i].pin));
+ check("acceptance exact tuple "+i,ac.status==="passed"&&ac.module===module&&ac.source_commit===J.source_commit&&String(ac.run_id)==="52543338202"&&String(ac.attempt)==="1"&&U.eq(ac.source,t.source)&&U.eq(ac.imported_audit_source,t.audit)&&U.eq(ac.object,a.object)&&U.eq(ac.audit_object,a.audit_object));
+ check("acceptance same object "+i,ac.same_object_preserved===true&&ac.accepted_dependency_rebuilds===0&&ac.accepted_dependency_replays===0&&ac.target_lake_trace===null);
+ const source=member(a.members.source,a.source),object=member(a.members.object,a.object);
+ moduleMembers.push({module,source,object,trace:null});order.push(module);
+ const stages={};for(const rec of a.actual_stage_records){
+  const name=rec.receipt.path.split("/").pop().replace(/\.json$/,""),rp=P.readable_files[name+".json"],lp=P.readable_files[name+".log"];
+  check("stage publication "+name,U.eq(rp,rec.receipt)&&rp.bytes===ac.actual_stage_receipts[name+".json"].bytes&&rp.sha256===ac.actual_stage_receipts[name+".json"].sha256&&lp.bytes===ac.actual_stage_receipts[name+".log"].bytes&&lp.sha256===ac.actual_stage_receipts[name+".log"].sha256);
+  check("admitted stage "+name,rec.record.status==="passed"&&rec.record.returncode===0&&rec.record.wall_seconds_limit===1200&&rec.record.address_space_bytes===8589934592&&rec.record.stack_bytes===67108864&&rec.record.cpu_affinity.length===1);
+  stages[name]={record:member(name+".json",rp),log:member(name+".log",lp)};
+ }
+ check("complete stage names "+i,U.eq(Object.keys(stages),["compile-"+t.name,"official-replay-"+t.name,"imported-type-audit-"+t.name]));
+ transport[module]={acceptance_member:member("acceptance-"+t.name+".json",a.acceptance),source_member:source,object_member:object,audit_member:member(a.members.audit_source,a.audit),audit_object_member:member(a.members.audit_object,a.audit_object),stages};
+ newRecords[module]={source:clone(t.source),object:clone(a.object),original_trace:null,direct_imports:clone(t.imports),
+ acceptance_kind:"C332_ORIGINAL_STRICT_TARGET",original_acceptance_pin:clean(a.acceptance),original_raw_receipt:ac,
+ complete_root_admitted_record:clone(a),source_recompiled:false,object_replayed:false};
+}
+check("whole142 member prefix literal",U.canonical(moduleMembers.slice(0,142))===U.canonical(B.module_members));
+check("whole142 ordered prefix literal",U.canonical(order.slice(0,142))===U.canonical(B.selected_original_order));
+check("144 distinct originals",moduleMembers.length===144&&new Set(order).size===144);
+const roots=B.requested_roots.map(m=>m==="P196.Direct196Nongrowth.CanonicalTwoNineNineNongrowingWidthClock"?"P196.Direct196Nongrowth.CanonicalTwoNineNineNongrowingFiftyOneClock":m);
+check("exact root replacement",roots.length===5&&roots.includes(M.targets[1].module));
+const localBindings={};for(const name of ["selected-dependency-intake.json","preflight.json","import-postcheck.json","runtime-identity.json","runtime-download.json","official-checker-identity.json"]){check("required ordinary original member "+name,!!P.readable_files[name]);localBindings[name]={pin:clean(P.readable_files[name]),member:member(name,P.readable_files[name])};}
+const projection={
+ schema:"R94_C332_ORIGINAL144_APPEND_ONLY_RESTORATION_PROJECTION_V1",author:"verification_route",
+ status:"ROOT210_TWO_ORIGINALS_ADMITTED_EXTERNAL_INDEPENDENT_DELTA_REQUIRED",
+ prior142_binding:input.boxes.old_binding.pin,prior26_manifest:input.boxes.old_manifest.pin,root_intake:input.boxes.root_intake.pin,
+ independent_intake:null,selected_original_count:144,historical_original_count:142,new_original_count:2,
+ original_provider_authorities:clone(B.authorities),historical_additional_originals:clone(B.additional_originals),
+ archives:[...clone(B.archives),archive],archive,raw_intakes:clone(B.raw_intakes),
+ module_members:moduleMembers,selected_original_order:order,requested_roots:roots,
+ new_originals:clone(J.admitted),new_original_records:newRecords,new_original_transport:transport,
+ original_runtime_bindings:localBindings,
+ historical142_inverse:{module_members:clone(B.module_members),selected_original_order:clone(B.selected_original_order),requested_roots:clone(B.requested_roots),archives:clone(B.archives)},
+ actual_source_commit:J.source_commit,actual_evidence_commit:J.evidence_commit,actual_original_custody:clone(J.original_job),
+ metadata_key_normalization:{publication_blob_sha:"blob",byte_and_SHA_identities:"literal",whole_original_records:"literal"},
+ transport_counts:{archives:4,archive_parts:[...B.archives,archive].reduce((s,a)=>s+a.parts.length,0),archive_bytes:[...B.archives,archive].reduce((s,a)=>s+a.bytes,0),raw_rows:2,source_object_members:288,retained_original_traces:2},
+ qualification:"This projection consumes Root210 and preserves all142 historical member rows and authority records. Independent delta intake is bound externally. Archive/member bytes must be hashed before use by the future runtime; no accepted source compilation or object replay is authorized.",
+ original_endpoint_calls:0,opaque_acquisitions:0,accepted_source_rebuilds:0,accepted_object_replays:0,native:"NOT_RUN",p196:"UNRESOLVED"
+};
+const raw=U.canonical(projection),outPin=pin(input.prefix+"intake/c332-original144-append-only-restoration-projection.json",raw);
+return {check_count:checks.length,all_checks_pass:true,checks,provider:{raw,pin:outPin}};
+})
