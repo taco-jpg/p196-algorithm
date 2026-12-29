@@ -96,6 +96,24 @@ class LeanWorkerTest(unittest.TestCase):
             self.assertFalse((parent / "nested").exists())
             self.assertEqual(worker.git(parent, "status", "--porcelain"), "")
 
+    def test_seed_must_be_the_original_manager(self):
+        worker.create(self.seed)
+        worker.create(self.other, seed=self.seed)
+        third = self.root / "third"
+        with self.assertRaises(ValueError):
+            worker.create(third, seed=self.other)
+        worker.git(self.seed, "remote", "set-url", "origin", self.root.as_uri())
+        with self.assertRaises(ValueError):
+            worker.create(third, seed=self.seed)
+        with self.assertRaises(ValueError):
+            worker.create(self.source / "nested")
+        with self.assertRaises(ValueError):
+            worker.create(self.source / "nested", seed=self.seed)
+        self.assertFalse(third.exists())
+        self.assertFalse((self.source / "nested").exists())
+        for checkout in (self.source, self.seed, self.other):
+            self.assertEqual(worker.git(checkout, "status", "--porcelain"), "")
+
     def test_reject_overwrite_and_moving_tip(self):
         with self.assertRaises(ValueError):
             worker.create(self.source)

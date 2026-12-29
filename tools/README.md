@@ -28,8 +28,10 @@ Run each helper with its documented input schema and preserve the associated sou
 
 ## Small Lean worker checkouts
 
-Use [lean_worker.py](lean_worker.py) from an existing checkout or save that
-one script from a trusted revision. Run it with Python 3 and Git with sparse checkout support.
+Start with [small checkouts and durable evidence](AGENT_STORAGE.md) for
+a first clone, an offline object cache or [evidence recovery](EVIDENCE_PACK.md).
+Run [lean_worker.py](lean_worker.py) with Python 3 and Git with sparse checkout
+support. Keep [worker_cache.py](worker_cache.py) beside it for offline use.
 Give each worker a new directory outside the source checkout.
 
 ```sh
