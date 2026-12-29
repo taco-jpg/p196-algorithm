@@ -1,0 +1,133 @@
+import P196.Direct196Nongrowth.FiveThirteenTwoBitIncoming
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Extract the growing-q prefix consequences on the SAME supplied p, q, r.
+The parameter E is the caller's existing bit and B is zero.
+Reuse the full five-thirteen incoming classifier. Only three columns
+are read from r; no fourth-column assumption or replacement predecessor
+is introduced. The older specialized n3=2 source remains unchanged.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.FiveThirteenTwoBitIncoming
+
+namespace Direct196Nongrowth.FiveThirteenGrowingOlderPrefix
+
+private theorem second_scalar
+    (X A J : Nat) (aBit : A ≤ 1) (jBit : J ≤ 1)
+    (high : 0 = (X + J) / 10)
+    (out : 8 + 9 * A = X % 10 + (X + J) % 10) :
+    X = 4 + 4 * A ∧ J = A ∧ X / 10 = 0 := by
+  have modes : A = 0 ∨ A = 1 := by omega
+  rcases modes with rfl | rfl <;> exact ⟨by omega, by omega, by omega⟩
+
+private theorem third_scalar
+    (X A E D J : Nat)
+    (aBit : A ≤ 1) (eBit : E ≤ 1) (dBit : D ≤ 1) (jBit : J ≤ 1)
+    (high : A = (X + J) / 10)
+    (out : 3 + 4 * E + 9 * D = X % 10 + (X + J) % 10) :
+    X = 1 + 10 * A + 2 * E + 5 * D ∧ J = 1 - D ∧ X / 10 = A := by
+  have am : A = 0 ∨ A = 1 := by omega
+  have em : E = 0 ∨ E = 1 := by omega
+  have dm : D = 0 ∨ D = 1 := by omega
+  rcases am with rfl | rfl <;> rcases em with rfl | rfl <;>
+    rcases dm with rfl | rfl <;> exact ⟨by omega, by omega, by omega⟩
+
+def FiveThirteenGrowingOlderPrefixData
+    (p q r : Nat → Nat) (LP LQ LR E : Nat) : Prop :=
+  FiveThirteenIncomingData q p LQ LP 0 E ∧
+  Admissible LR r ∧ PhysicalStep r q LR LQ ∧ carry q LQ = 1 ∧
+  carry r LR = 0 ∧ LR = LQ ∧ 4 ≤ LR ∧
+  Prefix r LR 7 (4 + 4 * carry q 2)
+    (1 + 10 * carry q 2 + 2 * E + 5 * carry q 3) ∧
+  carry r 1 = 0 ∧ carry r 2 = 0 ∧ carry r 3 = carry q 2 ∧
+  carry r (LR - 1) = 0 ∧ carry r (LR - 2) = carry q 2 ∧
+  carry r (LR - 3) = 1 - carry q 3
+
+theorem physical_five_thirteen_growing_older_prefix
+    (p q r : Nat → Nat) (LP LQ LR E : Nat)
+    (haQ : Admissible LQ q) (haR : Admissible LR r)
+    (qp : PhysicalStep q p LQ LP) (rq : PhysicalStep r q LR LQ)
+    (prefixP : Prefix p LP 5 13 (11 + 4 * E))
+    (eBit : E ≤ 1) (qG : carry q LQ = 1) :
+    FiveThirteenGrowingOlderPrefixData p q r LP LQ LR E := by
+  have prefixBit : Prefix p LP 5 13 (11 + 0 + 4 * E) := by
+    simpa only [Nat.add_zero] using prefixP
+  have incoming := physical_five_thirteen_two_bit_incoming
+    q p LQ LP 0 E haQ qp prefixBit (by decide : 0 ≤ 1) eBit
+  have fitQ : 4 ≤ LQ := incoming.2.2.2.2.2.1
+  have modes := incoming.2.2.2.2.2.2
+  rcases modes with ng | gr
+  · have qNG := ng.1
+    omega
+  · rcases gr with
+      ⟨_qMode, _qWidth, prefixQRaw, _qLowOne, _qHighOne, _qHighTwo,
+        aBit, dBit, _hBit⟩
+    have prefixQ : Prefix q LQ 14 (8 + 9 * carry q 2)
+        (3 + 4 * E + 9 * carry q 3) := by
+      simpa only [Nat.add_zero] using prefixQRaw
+    have rZero := local_facts r LR 0 haR haR.1
+    have rZeroCarry : carry r 0 = 0 := rfl
+    have lowFirst : carry r 1 = r 0 / 10 := by
+      simpa only [Nat.zero_add, rZeroCarry, Nat.add_zero] using rZero.low_eq
+    have emittedHead : nextColumns r LR 0 = 14 :=
+      (rq.2 0 (by omega)).symm.trans prefixQ.2.1
+    have rNG : carry r LR = 0 := by
+      have rBit := carry_bounded r LR haR.2.2.1 LR (Nat.le_refl LR)
+      apply Decidable.byContradiction
+      intro notZero
+      have rG : carry r LR = 1 := by omega
+      have outHead : 14 + 10 * carry r 1 = r 0 + 1 := by
+        simpa only [emittedHead] using
+          (next_column_overflow_outer r LR haR.1 rG)
+      have headBound := rZero.coefficient_le
+      omega
+    have sameWidth : LQ = LR := by
+      simpa only [nextWidth, if_pos rNG] using rq.1
+    have fitR : 4 ≤ LR := by omega
+    have first := even_no_overflow_inverse r LR 0 7 haR (by omega)
+      rNG rZeroCarry (by simpa only [Nat.sub_zero] using rNG) emittedHead
+    have lowOne : carry r 1 = 0 := first.2.1
+    have highOne : carry r (LR - 1) = 0 := by
+      simpa only [Nat.sub_zero] using first.2.2
+    have rOne := local_facts r LR 1 haR (by omega)
+    have secondBit : carry r (LR - 2) ≤ 1 := by
+      simpa only [Nat.sub_sub] using rOne.high_in_le
+    have secondHigh : 0 = (r 1 + carry r (LR - 2)) / 10 := by
+      simpa only [Nat.sub_sub, highOne] using rOne.high_eq
+    have secondOut : 8 + 9 * carry q 2 =
+        r 1 % 10 + (r 1 + carry r (LR - 2)) % 10 := by
+      simpa only [prefixQ.2.2.1, lowOne, Nat.add_zero, Nat.sub_sub] using
+        (physical_nongrowth r q LR LQ 1 rq haR rNG (by omega))
+    have second := second_scalar (r 1) (carry q 2) (carry r (LR - 2))
+      aBit secondBit secondHigh secondOut
+    have lowTwo : carry r 2 = 0 := by
+      have law := rOne.low_eq
+      simp only [Nat.reduceAdd, lowOne, Nat.add_zero] at law
+      exact law.trans second.2.2
+    have rTwo := local_facts r LR 2 haR (by omega)
+    have thirdBit : carry r (LR - 3) ≤ 1 := by
+      simpa only [Nat.sub_sub] using rTwo.high_in_le
+    have thirdHigh : carry q 2 = (r 2 + carry r (LR - 3)) / 10 := by
+      simpa only [Nat.sub_sub, second.2.1] using rTwo.high_eq
+    have thirdOut : 3 + 4 * E + 9 * carry q 3 =
+        r 2 % 10 + (r 2 + carry r (LR - 3)) % 10 := by
+      simpa only [prefixQ.2.2.2, lowTwo, Nat.add_zero, Nat.sub_sub] using
+        (physical_nongrowth r q LR LQ 2 rq haR rNG (by omega))
+    have third := third_scalar (r 2) (carry q 2) E (carry q 3)
+      (carry r (LR - 3)) aBit eBit dBit thirdBit thirdHigh thirdOut
+    have lowThree : carry r 3 = carry q 2 := by
+      have law := rTwo.low_eq
+      simp only [Nat.reduceAdd, lowTwo, Nat.add_zero] at law
+      exact law.trans third.2.2
+    have prefixR : Prefix r LR 7 (4 + 4 * carry q 2)
+        (1 + 10 * carry q 2 + 2 * E + 5 * carry q 3) :=
+      ⟨by omega, first.1, second.1, third.1⟩
+    exact ⟨incoming, haR, rq, qG, rNG, sameWidth.symm, fitR,
+      prefixR, lowOne, lowTwo, lowThree, highOne, second.2.1, third.2.1⟩
+
+end Direct196Nongrowth.FiveThirteenGrowingOlderPrefix

@@ -1,0 +1,93 @@
+import P196.Direct196Nongrowth.FiveThirteenTwoBitIncoming
+import P196.Direct196Nongrowth.OneEightEightFourthBound
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+On the same supplied s -> r -> q -> p history, the target prefix
+[5,13,15] and nongrowing q force p's fourth column to be at most nine.
+Reuse the complete two-older classifier and the existing incoming
+[1,8,8] fourth bound. Retain both full records and the q mode.
+No canonical choice or new physical edge is inferred in this theorem.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.FiveThirteenTwoBitIncoming
+  Direct196Nongrowth.OneEightEightFourthBound
+
+namespace Direct196Nongrowth.FiveThirteenFifteenNongrowingFourthBound
+
+private theorem two_fourth_emissions_bound
+    (P Q R HQ HR : Nat) (boundR : R ≤ 11)
+    (bitHQ : HQ ≤ 1) (bitHR : HR ≤ 1)
+    (highQ : 0 = (Q + HQ) / 10)
+    (highR : 1 = (R + HR) / 10)
+    (outQ : P = (Q + 1) % 10 + (Q + HQ) % 10)
+    (outR : Q = R % 10 + (R + HR) % 10) :
+    P ≤ 9 := by
+  have cases : R = 9 ∨ R = 10 ∨ R = 11 := by omega
+  rcases cases with rfl | rfl | rfl <;> omega
+
+def FiveThirteenFifteenNongrowingFourthBoundData
+    (p q r s : Nat → Nat) (LP LQ LR LS : Nat) : Prop :=
+  FiveThirteenTwoOlderData p q r LP LQ LR 0 1 ∧
+  carry q LQ = 0 ∧
+  OneEightEightFourthBoundData s r LS LR ∧
+  p 3 ≤ 9
+
+theorem physical_five_thirteen_fifteen_nongrowing_fourth_bound
+    (p q r s : Nat → Nat) (LP LQ LR LS : Nat)
+    (haQ : Admissible LQ q) (haR : Admissible LR r)
+    (haS : Admissible LS s)
+    (qp : PhysicalStep q p LQ LP) (rq : PhysicalStep r q LR LQ)
+    (sr : PhysicalStep s r LS LR)
+    (prefixP : Prefix p LP 5 13 15)
+    (qNG : carry q LQ = 0) :
+    FiveThirteenFifteenNongrowingFourthBoundData
+      p q r s LP LQ LR LS := by
+  have prefixBit : Prefix p LP 5 13 (11 + 0 + 4 * 1) := by
+    simpa only [Nat.reduceAdd, Nat.reduceMul] using prefixP
+  have older := physical_two_older_five_thirteen_two_bit_incoming
+    p q r LP LQ LR 0 1 haQ haR qp rq prefixBit
+    (by decide : 0 ≤ 1) (by decide : 1 ≤ 1)
+  have qModes := older.1.2.2.2.2.2.2
+  have qPorts :
+      6 ≤ LQ ∧ carry q 3 = 1 ∧ carry q (LQ - 3) = 0 := by
+    rcases qModes with ng | gr
+    · rcases ng with
+        ⟨_mode, _width, fitQ, _prefixQ, _lowOne, _lowTwo, lowThree,
+          _highOne, _highTwo, highThree⟩
+      exact ⟨fitQ, lowThree, highThree⟩
+    · have grows := gr.1
+      omega
+  have rPorts := older.2.2.2 qNG
+  rcases rPorts with
+    ⟨rNG, _rWidth, fitR, prefixR, _rLowOne, _rLowTwo, rLowThree,
+      _rHighOne, _rHighTwo, rHighThree⟩
+  have incomingBound := physical_one_eight_eight_fourth_bound
+    s r LS LR haS sr prefixR
+  have qFacts := local_facts q LQ 3 haQ (by omega)
+  have rFacts := local_facts r LR 3 haR (by omega)
+  have qBit : carry q (LQ - 4) ≤ 1 := by
+    simpa only [Nat.sub_sub] using qFacts.high_in_le
+  have rBit : carry r (LR - 4) ≤ 1 := by
+    simpa only [Nat.sub_sub] using rFacts.high_in_le
+  have qHigh : 0 = (q 3 + carry q (LQ - 4)) / 10 := by
+    simpa only [Nat.sub_sub, qPorts.2.2] using qFacts.high_eq
+  have rHigh : 1 = (r 3 + carry r (LR - 4)) / 10 := by
+    simpa only [Nat.sub_sub, rHighThree] using rFacts.high_eq
+  have qOut : p 3 = (q 3 + 1) % 10 +
+      (q 3 + carry q (LQ - 4)) % 10 := by
+    simpa only [qPorts.2.1] using
+      (physical_fourth_nongrowth q p LQ LP qp haQ qNG (by omega))
+  have rOut : q 3 = r 3 % 10 + (r 3 + carry r (LR - 4)) % 10 := by
+    simpa only [rLowThree, Nat.add_zero] using
+      (physical_fourth_nongrowth r q LR LQ rq haR rNG (by omega))
+  have bound := two_fourth_emissions_bound (p 3) (q 3) (r 3)
+    (carry q (LQ - 4)) (carry r (LR - 4))
+    incomingBound.2 qBit rBit qHigh rHigh qOut rOut
+  exact ⟨older, qNG, incomingBound, bound⟩
+
+end Direct196Nongrowth.FiveThirteenFifteenNongrowingFourthBound
