@@ -18,6 +18,8 @@ deps = {
     'P196/Foundations/LychrelDigitSums.olean':'a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4',
     'P196/TemporalCarry/Row.olean':'c2ec29c861c01ab0bbcb0681bfeb9d1762cf5cf97cadcda3b3a901f3dae6c3b9',
     'P196/TemporalCarry/Window.olean':'07e3b74bdc924e3cd334ed989258ab6b8465ffaa24bef1bdaeee4ddbf70e25ea'}
+if mod != 'Forward':
+    deps['P196/TemporalCarry/Forward.olean']='934fa3c03833b27ee6a76c9d13a5e4ac264eb41210ddb4e893e3d0a0b667ad60'
 for file,h in deps.items():
     p=P(file)
     p.parent.mkdir(parents=True,exist_ok=True)

@@ -30,3 +30,7 @@ lean -D Elab.async=false -D warningAsError=true -j1 ForwardAudit.lean
 ```
 
 The harness takes LEAN_BIN, CHECKER and OBJECT_ROOT as environment variables. Run it in a fresh isolated directory with a fresh receipt suffix. No prior theorem was recompiled. These are module-level checks only.
+
+## Limited observations, first draft
+
+The [first Prefix source](logs/Prefix-01/Prefix.lean.txt) and [audit](logs/Prefix-01/PrefixAudit.lean.txt) are preserved as text pending the first compiler result on the shared host. They are **unverified**. The intended theorem bounds the normalized successor from at most p low carries and the final carry at each of 6p+4 steps. Only the earlier Forward endpoints are checked in this checkpoint.
