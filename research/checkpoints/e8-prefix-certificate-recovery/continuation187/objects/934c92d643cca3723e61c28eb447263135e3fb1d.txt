@@ -1,0 +1,42 @@
+function verifyThreeTargetCollectorCandidate(I,G){
+ const checks=[],C=(id,x)=>checks.push({id,pass:!!x}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),p=x=>({git_blob:x.git_blob??x.git_blob_sha,sha256:x.sha256,bytes:x.bytes});
+ const H=I.handoff,cf=I.config,orig=I.author_canonical,at=I.fresh_trees,defs={};
+ C("candidate.exact",I.commit.sha===H.candidate&&I.commit.tree.sha===H.tree);
+ C("candidate.sole_parent",I.commit.parents.length===1&&I.commit.parents[0].sha===H.sole_parent);
+ C("parent.exact",I.parent.sha===H.sole_parent&&I.parent.tree.sha===H.fixed_parent_tree);
+ C("fixed_parent.config",cf.fixed_parent.commit===H.sole_parent&&cf.fixed_parent.tree===H.fixed_parent_tree);
+ C("author_audit.subject",orig.candidate===H.candidate&&orig.tree===H.tree&&orig.base_tree===H.fixed_parent_tree&&orig.parent===H.sole_parent);
+ C("author_audit.complete",orig.status==="PASS"&&orig.failures.length===0&&orig.opaque_reads===0&&orig.overwrites===0&&orig.deletions===0);
+ C("author_audit.entries",eq(orig.entries,H.ordinary_entries)&&eq(I.intent.entries,H.ordinary_entries));
+ C("intent.root",I.intent.expected_tree===H.tree&&I.intent.fixed_parent.commit===H.sole_parent);
+ const entries=H.ordinary_entries,changed=orig.complete_nodes,byPath=new Map(changed.map(n=>[n.path,n]));
+ C("ordinary.leaf_count",entries.length===16&&new Set(entries.map(e=>e.path)).size===16);C("canonical.node_count",changed.length===8&&byPath.size===8);
+ const norm=a=>a.map(x=>({path:x.path,mode:x.mode,type:x.type,sha:x.sha})).sort((a,b)=>a.path.localeCompare(b.path));
+ const join=(d,n)=>d?d+"/"+n:n,dirname=s=>s.slice(0,Math.max(0,s.lastIndexOf("/"))),basename=s=>s.slice(s.lastIndexOf("/")+1),depth=s=>s?s.split("/").length:0;
+ for(const node of [...changed].sort((a,b)=>depth(b.path)-depth(a.path)||b.path.localeCompare(a.path))){
+  const actual=at[node.path],base=node.base_entries;
+  C("tree."+node.path+".fresh_complete",actual&&actual.truncated===false&&actual.sha===node.actual_sha);
+  C("tree."+node.path+".fresh_canonical",actual&&G.treeHash(actual.tree)===actual.sha);
+  if(node.base_sha){C("tree."+node.path+".base_hash",G.treeHash(base)===node.base_sha);}
+  else C("tree."+node.path+".new_empty_base",base.length===0);
+  const expected=new Map(base.map(e=>[e.path,{path:e.path,mode:e.mode,type:e.type,sha:e.sha}]));
+  for(const e of entries.filter(e=>dirname(e.path)===node.path)){const n=basename(e.path);C("addition."+e.path+".absent",!expected.has(n));expected.set(n,{path:n,mode:e.mode,type:e.type,sha:e.sha});}
+  for(const child of changed.filter(x=>x.path!==""&&dirname(x.path)===node.path)){const n=basename(child.path),b=expected.get(n);C("base.child."+child.path,child.base_sha?b&&b.sha===child.base_sha&&b.type==="tree"&&b.mode==="040000":!b);expected.set(n,{path:n,mode:"040000",type:"tree",sha:defs[child.path]});}
+  const want=[...expected.values()];defs[node.path]=G.treeHash(want);
+  C("tree."+node.path+".exact_reconstruction",defs[node.path]===actual.sha);
+  C("tree."+node.path+".all_complete_entries",eq(norm(want),norm(actual.tree)));
+  C("tree."+node.path+".author_expected_consistent",G.treeHash(node.expected_entries)===actual.sha&&eq(norm(node.expected_entries),norm(actual.tree)));
+  for(const b of base){const full=join(node.path,b.path);if(!byPath.has(full)){const a=actual.tree.find(x=>x.path===b.path);C("preserved."+full,a&&a.mode===b.mode&&a.type===b.type&&a.sha===b.sha);}}
+ }
+ C("root.parent_tree_exact",byPath.get("").base_sha===H.fixed_parent_tree);C("root.derived",defs[""]===H.tree);
+ for(const [i,e]of entries.entries()){
+  const body=I.leaf_bodies[i];C("leaf."+i+".git",G.textPin(body.text).git_blob===e.sha);C("leaf."+i+".bytes",G.textPin(body.text).bytes===e.bytes);C("leaf."+i+".sha256",G.textPin(body.text).sha256===body.pin.sha256);
+  const parts=e.path.split("/");let dir="";for(let j=0;j<parts.length;j++){const node=at[dir],r=node?.tree.find(x=>x.path===parts[j]),last=j===parts.length-1;C("path."+i+"."+j,r&&(last?r.sha===e.sha&&r.mode==="100644"&&r.type==="blob":r.mode==="040000"&&r.type==="tree"&&at[join(dir,parts[j])]?.sha===r.sha));dir=join(dir,parts[j]);}
+ }
+ C("runtime.only_two",I.runtime.length===2&&eq(I.runtime.map(x=>x.path),[cf.control,cf.workflow]));
+ for(const [i,r]of I.runtime.entries()){const e=entries.find(e=>e.path===r.path);C("runtime."+i+".identity",e&&e.sha===p(r.pin).git_blob&&e.bytes===p(r.pin).bytes);}
+ C("runtime.workflow.selected",H.workflow===cf.workflow&&H.branch===cf.branch&&H.checkpoint===cf.checkpoint);
+ C("control.expected_pins",p(cf.publisher).git_blob===I.runtime[0].pin.git_blob&&p(cf.workflow_source).git_blob===I.runtime[1].pin.git_blob);
+ C("physical.no_runtime_request",Object.values(I.actions).every(n=>n===0));
+ return{schema:"p196.e8.three-target-preparation01-collector-independent-canonical-checks.v1",status:checks.every(x=>x.pass)?"PASS_COMPLETE_CANDIDATE_AND_PHYSICAL_REVIEW":"FAIL",checks,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,complete_nodes:8,additions:16,runtime_paths:2,overwrites:0,deletions:0,qualification:"All eight selected candidate nodes and both commits were freshly read. Complete base entries are reused from the four-part author audit and independently rehashed/rooted. No mutation, original/log/opaque/LOCAL endpoint or runtime action."};
+}

@@ -1,0 +1,28 @@
+(function(I,B,hashSource,treeSource){
+ const H=eval(hashSource),T=eval(treeSource),checks=[];
+ const eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+ const add=(name,pass,detail=null)=>checks.push({name,pass:!!pass,...(detail===null?{}:{detail})});
+ const parent=I.parent_commit,commit=I.candidate_commit,plan=I.plan;
+ add("fixed parent commit",parent.sha===plan.parent&&parent.tree.sha===plan.parent_tree);
+ add("candidate sole fixed parent",commit.parents.length===1&&commit.parents[0].sha===plan.parent);
+ add("candidate exact root",commit.tree.sha===plan.root_tree);
+ const actual=new Map(I.actual_nodes.map(x=>[x.path,x.body])),before=new Map(I.parent_nodes.map(x=>[x.sha,x]));
+ add("six complete current nodes",actual.size===6);
+ for(const n of I.parent_nodes){add("full parent node "+n.sha,!n.truncated&&T(n.tree,H).sha===n.sha);for(const e of n.tree)add("parent entry identity "+n.sha+"/"+e.path,/^[a-f0-9]{40}$/.test(e.sha)&&["blob","tree","commit"].includes(e.type));}
+ for(const n of plan.nodes){
+  const got=actual.get(n.path);add("actual complete node "+n.path,!!got&&got.truncated===false&&got.sha===n.sha);
+  add("actual binary canonical identity "+n.path,!!got&&T(got.tree,H).sha===n.sha);
+  add("all current entries "+n.path,!!got&&eq(T(got.tree,H).entries,n.entries));
+  if(n.base_sha){const old=before.get(n.base_sha);add("base node available "+n.path,!!old);const newmap=new Map(got.tree.map(e=>[e.path,e]));for(const e of old.tree){const z=newmap.get(e.path);const p=n.path?n.path+"/"+e.path:e.path;const changed=plan.nodes.find(c=>c.path===p&&c.base_sha===e.sha);add("old path preserved "+p,!!z&&z.mode===e.mode&&z.type===e.type&&(changed?z.sha===changed.sha:z.sha===e.sha));}for(const e of got.tree){const oldrow=old.tree.find(x=>x.path===e.path);if(!oldrow){const p=n.path?n.path+"/"+e.path:e.path;add("only intended added subtree "+p,p===plan.prefix&&e.type==="tree");}}}
+ }
+ const files={};function walk(path){const n=actual.get(path);if(!n)throw Error("Missing complete new subtree "+path);for(const e of n.tree){const p=path+"/"+e.path;if(e.type==="tree")walk(p);else files[p]=e;}}
+ walk(plan.prefix);
+ add("44 exact new ordinary leaves",Object.keys(files).length===44&&I.ordinary_files.length===44);
+ const expected=new Set(I.ordinary_files.map(x=>plan.prefix+"/"+x.path));
+ for(const p of Object.keys(files))add("no unlisted new leaf "+p,expected.has(p));
+ for(const r of I.ordinary_files){const p=plan.prefix+"/"+r.path,e=files[p],s=B[r.path];add("physical leaf exact "+r.path,!!e&&e.type==="blob"&&e.mode==="100644"&&e.sha===r.git_blob&&e.size===r.bytes);add("full ordinary Git identity "+r.path,typeof s==="string"&&H.textPin(s).git_blob===r.git_blob);add("full ordinary SHA256 identity "+r.path,typeof s==="string"&&H.textPin(s).sha256===r.sha256);add("full ordinary byte size "+r.path,typeof s==="string"&&H.utf8(s).length===r.bytes);}
+ add("source-only subtree scope",plan.prefix==="research/checkpoints/e8-q18-eighth-carry-pullback-source01");
+ add("workflow tree untouched",I.parent_nodes[0].tree.find(x=>x.path===".github")?.sha===actual.get("").tree.find(x=>x.path===".github")?.sha);
+ add("no ref mutation in overlay",plan.ref_action===false);
+ return{schema:"p196.e8.eighteen-eighth-carry-pullback.whole-checks.v1",status:checks.every(c=>c.pass)?"PASS_COMPLETE_ADDITIVE_CANONICAL":"FAIL",check_count:checks.length,passed:checks.filter(c=>c.pass).length,failed:checks.filter(c=>!c.pass),checks,candidate:commit.sha,tree:commit.tree.sha,sole_parent:plan.parent,ordinary_additions:44,changed_nodes:6,no_overwrite:true,no_deletion:true,no_native_credit:true};
+})

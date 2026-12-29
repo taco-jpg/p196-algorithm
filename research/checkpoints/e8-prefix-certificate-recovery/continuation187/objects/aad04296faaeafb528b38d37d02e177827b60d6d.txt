@@ -1,0 +1,9 @@
+function buildNative03Inverses(I,O,M,G){
+ const clone=x=>JSON.parse(JSON.stringify(x)),j=x=>JSON.stringify(x,null,2)+"\n",pin=t=>G.textPin(t);
+ function delta(before,after){const groups=[];function walk(a,b,path){if(JSON.stringify(a)===JSON.stringify(b))return;if(a&&b&&typeof a==="object"&&typeof b==="object"&&!Array.isArray(a)&&!Array.isArray(b)&&JSON.stringify(Object.keys(a))===JSON.stringify(Object.keys(b))){for(const k of Object.keys(a))walk(a[k],b[k],[...path,k]);}else if(Array.isArray(a)&&Array.isArray(b)&&a.length===b.length){a.forEach((v,i)=>walk(v,b[i],[...path,i]));}else groups.push({path,before:clone(a),after:clone(b)});}walk(before,after,[]);return{groups,serialization:"Exact ordered JSON.stringify(value,null,2)+LF; every replaced value is complete."};}
+ const old=I.baseline;
+ const control={schema:"p196.q14-native03.complete-control-inverse.v1",baseline:I.configuration.executed_baseline,current:{wrapper:I.configuration.controls.wrapper,outer:O.pins.outer,workflow:O.pins.workflow},unchanged_full_sources:["wrapper","packer","restore","assembler","diagnostic"],workflow:{before:pin(old.workflowText),after:O.pins.workflow,groups:O.workflowGroups},outer:{before:pin(old.outerText),after:O.pins.outer,...delta(old.outer,JSON.parse(O.outer))}};
+ const metadata={schema:"p196.q14-native03.complete-metadata-inverse.v1",subjects:{}};
+ for(const [role,before,after]of [["source_contract",old.sourceContractText,M.sourceContract],["call_contract",old.callContractText,M.callContract],["runtime",old.runtimeText,M.runtime],["api",old.apiText,M.api]])metadata.subjects[role]={before:pin(before),after:pin(after),...delta(JSON.parse(before),JSON.parse(after))};
+ return{controlInverse:j(control),metadataInverse:j(metadata)};
+}

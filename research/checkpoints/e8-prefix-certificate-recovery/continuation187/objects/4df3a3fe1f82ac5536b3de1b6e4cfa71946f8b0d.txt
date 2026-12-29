@@ -1,0 +1,53 @@
+(function review(I,H,P){
+ const out=[];const ck=(id,pass,details)=>out.push({id,pass:!!pass,...(details===undefined?{}:{details})});
+ const eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b)), ws=s=>s.replace(/\s+/g,""),body=d=>d.text.slice(d.text.indexOf(":=")+2).trim();
+ const expected={Source:"68b94a5111e740530d7b4dbc07d0c913f84949f1",Q18:"d062d65de3e6b7dbfb8fc95680ca69d9cd390cf2",Q13:"bc891471691fa6e6d096db77ad609205b5fc1ef4",CExclusion:"3655775b0bd334bcf8629a03558f00ecc17ee975",Boundary:"6f3ecbb56df976c2a454ca0f31a43c717955791f",DoubleNine:"deb787d18c7f6309a4761dcc88b3504a26eb3c3d",Seventh:"37f2a2803a6e5cb53371ad797a0b5671b7dd89cb",Sixth:"b304c3c54993e8542698863a5a7d742bd8d02435",Tail:"b0c35af58af18e8bf6a5e464c279b07ca7e276fb"};
+ const s=I.subject.text,d=P(s,I.subject.module,H,H),pm={};
+ ck("subject.pin",eq(H.textPin(s),I.subject.pin));ck("subject.git",I.subject.pin.git_blob===expected.Source);ck("subject.sha256",I.subject.pin.sha256==="f04ff2b726a684075ff36ae72216acfb75200f64ed494c2418dc5151f9359bc6");ck("subject.bytes",I.subject.pin.bytes===6928);
+ ck("own.count",d.length===4);ck("own.names",eq(d.map(x=>x.name),["EighteenFourBranchProfile","four_branch_scalar","returning_phase_nine_ten_eighteen_four_branches_of_zero_next","returning_phase_nine_ten_eighteen_four_branches"]));
+ for(const x of I.providers){ck(x.role+".pin",eq(H.textPin(x.text),x.pin));ck(x.role+".git",x.pin.git_blob===expected[x.role]);ck(x.role+".status",["Seventh","Sixth","Tail"].includes(x.role)?x.status==="ACCEPTED_PROVIDER_REUSED":x.status.startsWith("PENDING"));pm[x.role]=P(x.text,x.module,H,H);}
+ ck("providers.eight",I.providers.length===8);
+ for(let j=0;j<d.length;j++){ck("own."+j+".record",eq(d[j],I.own_declarations[j]));ck("own."+j+".complete-body",eq(H.textPin(d[j].text),d[j].complete_body_computed_pin));ck("own."+j+".header",eq(H.textPin(d[j].header),d[j].complete_header_computed_pin));ck("own."+j+".byte-offset",H.utf8(s.slice(0,d[j].start_utf16)).length===d[j].start_utf8&&H.utf8(s.slice(0,d[j].end_utf16)).length===d[j].end_utf8);}
+ ck("supplier-regions.count",I.supplier_regions.length===25);
+ for(const r of I.supplier_regions){const row=pm[r.provider_role].filter(x=>x.name===r.name),original=I.providers.find(x=>x.role===r.provider_role).text,k=r.provider_role+"."+r.name;ck(k+".unique",row.length===1);if(row.length===1){const q={...r};delete q.provider_role;ck(k+".record",eq(row[0],q));ck(k+".body",original.slice(r.start_utf16,r.end_utf16)===r.text);ck(k+".header",original.slice(r.header_start_utf16,r.header_end_utf16)===r.header);ck(k+".body-pin",eq(H.textPin(r.text),r.complete_body_computed_pin));ck(k+".header-pin",eq(H.textPin(r.header),r.complete_header_computed_pin));}}
+ const get=(role,name)=>pm[role].find(x=>x.name===name);
+ ck("profile.exact",ws(body(d[0]))==="(p=0∧ell=1∧C=10)∨(p=1∧ell=1∧C=12∧s=1)∨(p=5∧ell=0∧C=10)∨(p=6∧ell=0∧C=12∧s=1)");
+ ck("early.ordered-fields",ws(body(get("Q18","EighteenSeventhEarlyProfile"))).startsWith("p≤8∧v=2*p+ell+1∧f=(v+m)/10∧C=7+f+(v+1)%10∧(C+s)/10=1∧9≤C∧C≤17∧"));
+ ck("early.fifth-projection",s.includes("early.2.2.2.2.1 hnext bad"));
+ ck("zero.ordered-fields",ws(body(get("Q18","EighteenSeventhZeroNextProfile"))).startsWith("9≤C∧C≤14∧p≤7∧p≠3∧"));
+ for(const q of ["p=4→ell=1∧C=9∧s=1∧D=9∧n=0","p=0→ell=0→C=9∧s=1∧D=9∧n=0"])ck("zero."+q,ws(get("Q18","EighteenSeventhZeroNextProfile").text).includes(q));
+ for(const token of ["rcases hp4zero hp4 with ⟨hell1,hCeq,hs1,hD9,hn0⟩","rcases hp0zero hz.1 hz.2 with ⟨hCeq,hs1,hD9,hn0⟩","hbad (Or.inl h11)","hbad (Or.inr (Or.inl h13))","hbad (Or.inr (Or.inr (Or.inl h14)))","hbad (Or.inr (Or.inr (Or.inr ⟨h12,hs0⟩)))","have htwelve : C=12 → s=1"])ck("scalar.syntax."+token,s.includes(token));
+ ck("scalar.double-nine-twice",(s.match(/exact hnine hCeq hs1 hn0/g)||[]).length===2);
+ ck("scalar.s-bound",d[1].header.includes("(hs : s≤1)"));
+ const imports=["import P196.NeutralNineCap.EightBulkEighteenSeventhRefinement","import P196.NeutralNineCap.EightBulkThirteenLateCarry","import P196.NeutralNineCap.EightBulkEighteenLateSixthExclusion"];
+ ck("imports.exact",eq(s.match(/^import .+$/gm),imports));
+ ck("options.exact",eq(s.match(/^set_option .+$/gm),["set_option autoImplicit false","set_option Elab.async false","set_option maxHeartbeats 4000000","set_option maxRecDepth 1000"]));
+ ck("audit.exact",eq(s.match(/^#print axioms .+$/gm),d.slice(2).map(x=>"#print axioms "+x.name)));
+ ck("no-hole",!/^\s*(?:axiom|constant)\s|:=\s*(?:sorry|admit)\b|\bby\s+(?:sorry|admit)\b/m.test(s));
+ ck("no-new-alias",!/^macro /m.test(s));ck("pending-source-label",s.includes("SOURCE_ONLY_UNCOMPILED. All pending providers remain explicit."));
+ for(const x of d.slice(2))for(const token of ["(k : Nat)","(R : Nat → List Nat)","(hk : 0<k)","ReturningRightCaps (304*k) R","(hw : 7≤(R 0).length)","capCell k R 9 4=6","capCell k R 9 3=10","capCell k R 9 2=10","capCell k R 9 1=6","capCell k R 9 5=10","capCell k R 9 6=18"])ck(x.name+"."+token,x.header.includes(token));
+ ck("conditional.zero-premise",d[2].header.includes("(hzero : fifthLastLowAtTwelveQ18 k R=0)"));
+ ck("corollary.zero-result",d[3].header.includes("fifthLastLowAtTwelveQ18 k R=0 ∧"));
+ ck("q13-zero.defeq",ws(body(get("Q13","fifthLastLowAtTwelve")))===ws(body(get("Q18","fifthLastLowAtTwelveQ18"))));
+ ck("fifth-low12.actual-index",ws(body(get("Q18","fifthLastLowAtTwelveQ18")))==="lowAt(fullRowkR12)(rightFrameAt12).lowIn(3+(R0).length)");
+ ck("tail-low.actual-index",ws(body(get("Boundary","tailLow")))==="lowAt(fullRowkRu)(rightFrameAtu).lowIn(2+(R0).length+i)");
+ ck("sixth-low11.actual-index",ws(body(get("Seventh","sixthLastLowAtEleven")))==="lowAt(fullRowkR11)(rightFrameAt11).lowIn(2+(R0).length)");
+ ck("sixth-low12.actual-index",ws(body(get("Q18","sixthLastLowAtTwelveQ18")))==="lowAt(fullRowkR12)(rightFrameAt12).lowIn(2+(R0).length)");
+ ck("seventh-low.actual-index",ws(body(get("Seventh","seventhLow")))==="lowAt(fullRowkRu)(rightFrameAtu).lowIn(1+(R0).length+i)");
+ ck("cap.alpha-defeq",ws(body(get("Boundary","capCell"))).replace("length-r","length-d")===ws(body(get("Tail","capCell"))));
+ for(const [phase,name]of[[9,"seventhLastLowAtNine"],[10,"seventhLastLowAtTen"]]){ck(name+".definition",ws(body(get("Seventh",name)))==="lowAt(fullRowkR"+phase+")(rightFrameAt"+phase+").lowIn(1+(R0).length)");ck(name+".bound-call",s.includes("q18LowBound (q18ActualTrace k R hk h) "+phase+" 0"));}
+ ck("macro.trace-target",get("Q18","q18ActualTrace").text.includes("NeutralNineCap.EightBulkPhaseNineSeventhProfile.actual_seventh_trace"));
+ ck("macro.bound-target",get("Q18","q18LowBound").text.includes('NeutralNineCap.EightBulkPhaseNineSeventhProfile.SeventhTrace).str "low_bound"'));
+ ck("trace.field",get("Seventh","SeventhTrace").text.includes("low_bound : ∀ u i, L u i≤1"));
+ ck("boundary.field",get("Boundary","TailTrace").text.includes("low_bound : ∀ u i, L u i≤1"));
+ const calls=["using tr.low_bound 11 0","rw [Nat.add_right_comm 2 (R 0).length 1]","k R hk h hw6 hC9 h9 h6a h6b h2 h5 hs1 hn0","k R hk h hw6 (capCell k R 11 6) rfl h9 h6a h6b h2 h5","early.2.2.2.2.1 hnext bad","k R hk h hw5 h9 h6a h6b h2 h5 hl11","Nat.le_trans (by decide : 5≤7) hw","Nat.le_trans (by decide : 6≤7) hw"];
+ for(const token of calls)ck("actual-call."+token,s.includes(token));
+ for(const[role,name,width]of[["Q13","returning_phase_eleven_nine_fifth_low_twelve_zero",5],["DoubleNine","returning_phase_eleven_double_nine_impossible",6],["CExclusion","returning_phase_eleven_sixth_excluded_values_impossible",6]])ck(role+".provider-width",ws(get(role,name).header).includes(width+"≤(R0).length"));
+ const scalar=[],rows=[];for(let p=0;p<=7;p++)for(let ell=0;ell<=1;ell++){const v=2*p+ell+1,Cs=[0,1].map(m=>7+Math.floor((v+m)/10)+(v+1)%10);rows.push({p,ell,v,C_for_m0:Cs[0],C_for_m1:Cs[1]});for(let m=0;m<=1;m++)for(let ss=0;ss<=1;ss++){const C=Cs[m],ante=p!==3&&p!==4&&!(p===0&&ell===0)&&C>=9&&C<=14&&Math.floor((C+ss)/10)===1&&![11,13,14].includes(C)&&!(C===12&&ss===0),goal=(p===0&&ell===1&&C===10)||(p===1&&ell===1&&C===12&&ss===1)||(p===5&&ell===0&&C===10)||(p===6&&ell===0&&C===12&&ss===1);ck("new-scalar."+[p,ell,m,ss].join("."),!ante||goal);if(ante)scalar.push({p,ell,m,v,C,s:ss});}}
+ ck("scalar.exact-pairs",eq([...new Set(scalar.map(x=>x.p+","+x.ell))],["0,1","1,1","5,0","6,0"]));
+ ck("scalar.C10-zero-bit-retained",scalar.some(x=>x.C===10&&x.s===0));
+ ck("scalar.C10-one-bit-retained",scalar.some(x=>x.C===10&&x.s===1));
+ ck("scalar.C12-one-bit-only",scalar.filter(x=>x.C===12).every(x=>x.s===1));
+ const failed=out.filter(x=>!x.pass);
+ return {schema:"p196.e8.four-branch.bounded-independent-review.checks.v1",subject:I.subject.pin,status:failed.length?"FAIL":"PASS_BOUNDED_SOURCE_INTERFACE_REVIEW_UNCOMPILED",check_count:out.length,pass_count:out.length-failed.length,failed_count:failed.length,failed,scalar_reduction:{scope:"This new composition only; 16 p/ell rows and 64 reduced scalar assignments, not the earlier 608-assignment eighth census.",rows,surviving_assignments:scalar},checks:out};
+})

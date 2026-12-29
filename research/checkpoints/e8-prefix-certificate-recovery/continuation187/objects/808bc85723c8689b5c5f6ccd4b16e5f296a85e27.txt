@@ -1,0 +1,48 @@
+function verifyQ13Admission(v,H,G){
+const out=[];const eq=(a,b)=>JSON.stringify(H.canon(a))===JSON.stringify(H.canon(b));
+const ck=(name,pass)=>out.push({name,pass:!!pass});
+for(const [k,b] of Object.entries(v.bodies)){const p=G.textPin(b),q=v.pins[k];ck("complete ordinary identity "+k,p.git_blob===(q.git_blob||q.git_blob_sha)&&p.bytes===q.bytes&&p.sha256===q.sha256);}
+const get=k=>JSON.parse(v.bodies[k]);
+const m=get("master"),a=get("acceptedMap"),ap=get("acceptedPlan"),ar=get("acceptedReceipt"),pl=get("plan"),t=get("target"),sum=get("summary"),r=get("required105"),freeze=get("freeze");
+const src=v.bodies.source,n="P196.NeutralNineCap.EightBulkThirteenLateCarry",spec=pl.modules[n];
+ck("master and proof gates passed",m.status==="passed"&&m.proof_gate_status==="passed"&&sum.proof_gate_status==="passed");
+ck("one new module and two endpoints",eq(m.completed_targets,[n])&&eq(m.new_mathematical_modules_accepted,[n])&&m.new_endpoint_count===2&&eq(pl.target_order,[n]));
+ck("actual source LOCAL and tree",m.source_commit===freeze.actual_LOCAL_commit&&m.source_tree===freeze.actual_LOCAL_tree&&m.source_commit==="48611b46671d2fc623fb1de5546b1bea6bd6629f");
+ck("actual source plan",m.source_plan_sha256===v.pins.plan.sha256);
+ck("exact compiled source",t.source_sha256===v.pins.source.sha256&&t.source_sha256===spec.sha256&&spec.bytes===G.textPin(src).bytes&&spec.sha256==="ec321aeeefee5a0d9cae33de50995b186438f807174427f845eaeac5bce5aab2");
+ck("complete source binding",eq(m.new_source_bindings[n],spec));
+ck("complete target receipt",eq(m.targets[n],t));
+ck("same accepted input map authority",m.native_input_contract.modules_sha256===v.pins.acceptedMap.sha256&&m.native_input_contract.source_plan_sha256===v.pins.acceptedPlan.sha256&&m.native_input_contract.intake_receipt_sha256===v.pins.acceptedReceipt.sha256);
+ck("all625 input records present",Object.keys(a).length===625&&Object.keys(m.verified_import_bindings).length===625&&m.reused_source_object_pairs===625&&m.native_input_contract.pairs===625);
+for(const name of Object.keys(a).sort())ck("complete accepted record "+name,eq(a[name],m.verified_import_bindings[name]));
+ck("required105 exact record count",r.accepted_record_count===105&&r.pending_provider_count===0&&Object.keys(r.records).length===105&&r.order.length===105);
+for(const name of r.order)ck("complete required record "+name,eq(r.records[name],a[name]));
+const seen=new Set();function visit(name){if(seen.has(name))return;seen.add(name);const z=a[name];if(!z)return;for(const i of z.imports||[])if(i.startsWith("P196."))visit(i);}
+for(const i of spec.imports)visit(i);
+ck("complete project dependency closure",eq([...seen].sort(),Object.keys(r.records).sort()));
+ck("staging dependency closure",eq([...seen].sort(),pl.thirteen_late_carry_sixth625_staging.accepted_dependency_names.slice().sort()));
+ck("only accepted Sixth import",eq(src.split("\n").filter(x=>x.startsWith("import ")),["import P196.NeutralNineCap.EightBulkPhaseNineSixthProfile"]));
+for(const x of freeze.exact_public_types){ck("exact public type "+x.name,src.includes(x.header));ck("public type SHA "+x.name,G.textPin(x.header).sha256===x.pin.sha256);}
+ck("no proof holes or custom axioms",!/\b(?:sorry|admit|native_decide|unsafe)\b/.test(src)&&!/^\s*(?:axiom|axioms)\b/m.test(src));
+for(const option of spec.options)ck("exact source option "+option,src.includes(option));
+ck("pinned Lean4 compiler",m.compiler_sha256==="92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"&&m.compiler_version.includes("4.19.0"));
+ck("pinned official checker",m.checker_sha256==="4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"&&m.checker_commit==="e11f65c651edd58d68ba260015d2bfde5102cd7f");
+const stages=[["strict",t.build],["replay",t.replay],["audit",t.endpoint_audit]];
+for(const [k,s] of stages){ck("complete stage receipt "+k,eq(get(k),s));ck("successful bounded stage "+k,s.status==="passed"&&s.exit_code===0&&s.wall_timeout===false&&s.cpu_limit_seconds===1200&&s.wall_limit_seconds===1210&&s.address_space_limit_bytes===8589934592&&s.LEAN_NUM_THREADS==="1"&&s.cpu_affinity.length===1);}
+ck("three actual action receipts",m.actions.length===3&&stages.every((x,i)=>eq(x[1],m.actions[i])));
+ck("target source/object remained exact",t.source_unchanged&&t.object_unchanged&&t.object_unchanged_after_replay&&t.strict_object_and_replayed_object_identical&&m.source_and_object_inputs_unchanged);
+ck("new object exact original metadata",v.object.git_blob_sha==="2afc63bcbd0b07eaa79d3fc1f6813c1867eda543"&&v.object.bytes===2662760&&v.object.sha256===t.object_sha256);
+ck("opaque object not remotely read",v.opaque_body_reads===0);
+ck("audit source exact",G.textPin(v.bodies.auditSource).sha256===t.audit_source_sha256);
+ck("audit log exact",G.textPin(v.bodies.auditLog).sha256===t.endpoint_audit.log_sha256&&t.build.log_sha256===t.endpoint_audit.log_sha256);
+ck("two exact endpoints",eq(t.endpoints,spec.endpoints)&&t.endpoints.length===2&&Object.keys(t.axioms).length===2);
+for(const e of t.endpoints){const ax=t.axioms[e];ck("allowed imported axioms "+e,Array.isArray(ax)&&ax.length>0&&ax.every(x=>["propext","Classical.choice","Quot.sound"].includes(x))&&eq(ax,t.build_axioms[e])&&v.bodies.auditLog.includes("'"+e+"' depends on axioms:"));}
+ck("generic zero uses propext and Quot only",eq(t.axioms[t.endpoints[0]],["propext","Quot.sound"]));
+ck("phase9 restriction uses three standard axioms",eq(t.axioms[t.endpoints[1]],["propext","Classical.choice","Quot.sound"]));
+ck("accepted pairs not repeated",m.existing_pairs_compilation===false&&m.existing_pairs_replay===false&&m.graph_query_invoked===false&&sum.existing_pairs_compilation===false&&sum.existing_pairs_replay===false);
+ck("summary accepted target exact",sum.targets.length===1&&sum.targets[0].accepted===true&&sum.targets[0].receipt_sha256===v.pins.target.sha256&&sum.targets[0].object_sha256===t.object_sha256);
+ck("source text historical pending label qualified",src.includes("SOURCE_ONLY_UNCOMPILED")&&spec.classification==="NEW_SOURCE_ONLY_PENDING_STRICT_KERNEL_GATE");
+ck("no synthesized successor map",v.actual_successor_map===null);
+ck("P196 unresolved",m.p196_status==="UNDECIDED"&&sum.p196_status==="UNDECIDED");
+return{schema:"P196.E8.Q13ActualAdmission.BindingChecks.v1",status:out.every(x=>x.pass)?"PASS":"FAIL",checks:out,passed:out.filter(x=>x.pass).length,failed:out.filter(x=>!x.pass).length};
+}
