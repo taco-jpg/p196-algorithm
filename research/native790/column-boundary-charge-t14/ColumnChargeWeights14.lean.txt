@@ -1,0 +1,59 @@
+import ColumnBoundaryCharge14
+namespace Fusion196.ColumnChargeWeights14
+open Fusion196.ColumnBoundaryRing (next)
+set_option autoImplicit false
+set_option Elab.async false
+
+def idx (n : Nat) : Fin 14 := ⟨n%14,by omega⟩
+
+theorem idx_next (n : Nat) : next (idx n)=idx (n+1) := by
+  apply Fin.ext
+  simp [next,idx]
+
+/-- Exact limitation for this linear cancellation family mod9.
+The coefficients of every new last-column variable cancel iff
+adjacent temporal weights satisfy w_i=2*w_(i+1) mod9. For T14 all
+such bounded weights are multiples3 and alternate, so no independent
+mod9 invariant is obtained by retaining the same linear balance. -/
+theorem weights14 (w : Fin 14→Nat) (hb : ∀ i,w i<9)
+    (h : ∀ i,(2*w (next i))%9=w i) :
+    (w (idx 0)=0∨w (idx 0)=3∨w (idx 0)=6) ∧
+    ∀ i,w i=(if i.val%2=0 then w (idx 0) else (9-w (idx 0))%9) := by
+  have hinv : ∀ i,w (next i)=(5*w i)%9 := by
+    intro i
+    have he := h i
+    have h1 := hb i
+    have h2 := hb (next i)
+    omega
+  have hpow : ∀ n,w (idx n)=(5^n*w (idx 0))%9 := by
+    intro n
+    induction n with
+    | zero => simp [Nat.mod_eq_of_lt (hb (idx 0))]
+    | succ n ih =>
+      rw [←idx_next,hinv,ih,Nat.mul_mod_mod,Nat.pow_succ]
+      congr 1
+      rw [←Nat.mul_assoc,Nat.mul_comm 5 (5^n),Nat.mul_assoc]
+  have h14 := hpow 14
+  have hz : idx 14=idx 0 := rfl
+  rw [hz,Nat.mul_mod] at h14
+  have he : 5^14%9=7 := by decide +kernel
+  have h0 := hb (idx 0)
+  rw [he,Nat.mod_eq_of_lt h0] at h14
+  have hcases : w (idx 0)=0∨w (idx 0)=3∨w (idx 0)=6 := by omega
+  refine ⟨hcases,?_⟩
+  intro i
+  have hi : idx i.val=i := by apply Fin.ext;exact Nat.mod_eq_of_lt i.isLt
+  have hp := hpow i.val
+  rw [hi] at hp
+  rcases hcases with h0|h3|h6
+  · simp [h0] at hp ⊢
+    exact hp
+  · rw [h3] at hp ⊢
+    have hc : ∀ j : Fin 14,(5^j.val*3)%9=(if j.val%2=0 then 3 else (9-3)%9) := by decide +kernel
+    exact hp.trans (hc i)
+  · rw [h6] at hp ⊢
+    have hc : ∀ j : Fin 14,(5^j.val*6)%9=(if j.val%2=0 then 6 else (9-6)%9) := by decide +kernel
+    exact hp.trans (hc i)
+
+#print axioms weights14
+end Fusion196.ColumnChargeWeights14

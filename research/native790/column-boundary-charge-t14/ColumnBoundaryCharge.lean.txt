@@ -1,0 +1,138 @@
+import Class18SeedValidation
+namespace Fusion196.ColumnBoundaryCharge
+open Fusion196.ColumnBoundaryAppend (previous appendDigit)
+open Fusion196.ColumnBoundarySignature
+open Fusion196.ColumnBoundaryRing
+open Fusion196.ColumnBoundaryFinite
+open Fusion196.ColumnBoundaryBackward
+open Fusion196.ColumnBoundaryShape
+set_option autoImplicit false
+set_option Elab.async false
+
+def reverseBit (s : Sig) : Nat := if s.ok0 then 0 else 1
+
+def reversePort (g : Nat) (s : Sig) : Nat :=
+  if g=0 then reverseBit s else (s.z+reverseBit s)/10
+
+def charge (g : Nat) (s : Sig) : Int :=
+  (s.f:Int)-(reversePort g s:Int)+(g:Int)*(s.z:Int)
+
+theorem reverseBit_bound (s : Sig) : reverseBit s≤1 := by unfold reverseBit;split <;> omega
+
+theorem reverseBit_allowed (s : Sig) (hl : s.live=true) : s.allowed (reverseBit s)=true := by
+  unfold reverseBit
+  cases he : s.ok0
+  · have h1 : s.ok1=true := by simpa [Sig.live,he] using hl
+    simp [Sig.allowed,he,h1]
+  · simp [Sig.allowed,he]
+
+theorem allowed_bound (s : Sig) (b : Nat) (h : s.allowed b=true) : b≤1 := by
+  unfold Sig.allowed at h
+  split at h
+  · omega
+  · split at h
+    · omega
+    · contradiction
+
+theorem allowed_single (s : Sig) (b : Nat) (hs : single s=true) (hb : s.allowed b=true) :
+    b=reverseBit s := by
+  have hb' := allowed_bound _ _ hb
+  have h : b=0∨b=1 := by omega
+  cases s with | mk f z u v =>
+    cases u <;> cases v <;> rcases h with rfl|rfl <;> simp [single,Sig.allowed,reverseBit] at hb hs ⊢
+
+theorem flat_single (s : Sig) (v : Nat) (h : localShape 0 s v=true) : single s=true := by
+  unfold localShape flatOK at h
+  simp only [if_pos rfl] at h
+  obtain ⟨f,_,h⟩ := List.any_eq_true.mp h
+  have h' := (Bool.and_eq_true_iff.mp h).2
+  rcases Bool.or_eq_true_iff.mp h' with h0|h1
+  · have hh := (Bool.and_eq_true_iff.mp h0).1
+    obtain ⟨he,hn⟩ := Bool.and_eq_true_iff.mp hh
+    simp [single,he,hn]
+  · have hh := (Bool.and_eq_true_iff.mp h1).1
+    obtain ⟨hn,he⟩ := Bool.and_eq_true_iff.mp hh
+    simp [single,he,hn]
+
+theorem growth_nine_single (s : Sig) (v : Nat) (hz : s.z=9)
+    (h : localShape 1 s v=true) : single s=true := by
+  simp only [localShape,Nat.one_ne_zero,if_false,hz,if_true,Bool.and_eq_true] at h
+  exact h.2
+
+theorem port_compatible (g : Nat) (s : Sig) (v b : Nat) (hg : g=0∨g=1)
+    (hz : s.z≤18) (shape : localShape g s v=true) (hb : s.allowed b=true) :
+    reversePort g s=(if g=0 then b else (s.z+b)/10) := by
+  rcases hg with rfl|rfl
+  · have he := allowed_single s b (flat_single s v shape) hb
+    simp [reversePort,he]
+  · by_cases h9 : s.z=9
+    · have he := allowed_single s b (growth_nine_single s v h9 shape) hb
+      simp [reversePort,he]
+    · have hbb := allowed_bound s b hb
+      have hrb := reverseBit_bound s
+      unfold reversePort
+      simp only [Nat.one_ne_zero,if_false]
+      omega
+
+theorem advance_witness (g : Nat) (s : Sig) (a v : Nat) (t : Sig)
+    (ht : advance g s a v=t) (hl : t.live=true) :
+    let b:=reverseBit t
+    s.allowed (previous a b)=true ∧ v=appendDigit g s.f s.z a b := by
+  let b:=reverseBit t
+  change s.allowed (previous a b)=true ∧ v=appendDigit g s.f s.z a b
+  have hb := reverseBit_bound t
+  have ha := reverseBit_allowed t hl
+  have he : b=0∨b=1 := by change reverseBit t=0∨reverseBit t=1;omega
+  change t.allowed b=true at ha
+  rcases he with he|he
+  · rw [he,←ht] at ha
+    change (s.allowed (previous a 0) && decide (v=appendDigit g s.f s.z a 0))=true at ha
+    rw [he]
+    exact ⟨(Bool.and_eq_true_iff.mp ha).1,decide_eq_true_eq.mp (Bool.and_eq_true_iff.mp ha).2⟩
+  · rw [he,←ht] at ha
+    change (s.allowed (previous a 1) && decide (v=appendDigit g s.f s.z a 1))=true at ha
+    rw [he]
+    exact ⟨(Bool.and_eq_true_iff.mp ha).1,decide_eq_true_eq.mp (Bool.and_eq_true_iff.mp ha).2⟩
+
+/-- Exact mod-three local balance. The reverse choice used in the
+formula may come from either compatible bit, because flat singleton
+or growth-nine singleton / otherwise common port makes the charge
+independent of that choice. -/
+theorem local_charge_balance (g : Nat) (s t : Sig) (oldNext v : Nat)
+    (hg : g=0∨g=1) (hs : s∈liveSigs) (ht : t∈liveSigs)
+    (sh : localShape g s oldNext=true) (th : localShape g t v=true)
+    (he : advance g s t.z v=t) :
+    (charge g t+(v:Int)-2*(t.z:Int))%3=charge g s%3 := by
+  obtain ⟨hf,hz,hsLive⟩ := (mem_liveSigs s).mp hs
+  obtain ⟨htf,ha,htLive⟩ := (mem_liveSigs t).mp ht
+  let b:=reverseBit t
+  obtain ⟨hb0,hval⟩ := advance_witness g s t.z v t he htLive
+  change s.allowed (previous t.z b)=true at hb0
+  change v=appendDigit g s.f s.z t.z b at hval
+  have hb : b≤1 := reverseBit_bound t
+  have htB : t.allowed b=true := reverseBit_allowed t htLive
+  have hsPort := port_compatible g s oldNext (previous t.z b) hg hz sh hb0
+  have htPort := port_compatible g t v b hg ha th htB
+  have hF := congrArg Sig.f he
+  change (t.z+s.f)/10=t.f at hF
+  rcases hg with rfl|rfl
+  · simp only [if_true] at hsPort htPort
+    unfold charge
+    simp only [Int.ofNat_zero,Int.zero_mul,Int.add_zero]
+    rw [hsPort,htPort]
+    unfold appendDigit previous at hval
+    simp only [if_true] at hval
+    unfold previous
+    omega
+  · simp only [Nat.one_ne_zero,if_false] at hsPort htPort
+    unfold charge
+    simp only [Int.ofNat_one,Int.one_mul]
+    rw [hsPort,htPort]
+    unfold appendDigit at hval
+    simp only [Nat.one_ne_zero,if_false] at hval
+    unfold previous at hval ⊢
+    omega
+
+#print axioms port_compatible
+#print axioms local_charge_balance
+end Fusion196.ColumnBoundaryCharge
