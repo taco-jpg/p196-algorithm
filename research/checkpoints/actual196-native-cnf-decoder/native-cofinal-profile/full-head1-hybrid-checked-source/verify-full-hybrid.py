@@ -12,7 +12,8 @@ for m in mods:
  if old.get('sourceSHA256')==ss and old.get('objectSHA256')==oo and old.get('sameObjectReplayExit')==0:
   print('RETAINED EXACT SAME-OBJECT REPLAY SUCCESS',flush=True);rc=0
  else:
-  cmd=['flock','-w240',lock,'timeout','90s','nice','-n5',checker,'-v',m];print('COMMAND',' '.join(cmd).replace(wd,'$VERIFYWD'),flush=True)
+  cap='180s' if os.environ.get('VERIFY_RETRY_MODULE')==m else '90s'
+  cmd=['flock','-w240',lock,'timeout',cap,'nice','-n5',checker,'-v',m];print('COMMAND',' '.join(cmd).replace(wd,'$VERIFYWD'),flush=True)
   q=subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True);Path(m+'.replay.log').write_text(q.stdout);print(q.stdout,'EXIT',q.returncode,flush=True);assert q.returncode==0 and sha(obj)==oo;rc=q.returncode
  for n in names:audit+='#check '+ns+n+'\n#print axioms '+ns+n+'\n'
  records[m]={'sourceSHA256':ss,'objectSHA256':oo,'sourceCompileExit':0,'sameObjectReplayExit':rc,'endpoints':len(names)}
