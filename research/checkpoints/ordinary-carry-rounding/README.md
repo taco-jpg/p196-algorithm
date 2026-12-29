@@ -31,6 +31,15 @@ lean -D Elab.async=false -D warningAsError=true -j1 ForwardAudit.lean
 
 The harness takes LEAN_BIN, CHECKER and OBJECT_ROOT as environment variables. Run it in a fresh isolated directory with a fresh receipt suffix. No prior theorem was recompiled. These are module-level checks only.
 
-## Limited observations, first draft
+## Precision independent of width
 
-The [first Prefix source](logs/Prefix-01/Prefix.lean.txt) and [audit](logs/Prefix-01/PrefixAudit.lean.txt) are preserved as text pending the first compiler result on the shared host. They are **unverified**. The intended theorem bounds the normalized successor from at most p low carries and the final carry at each of 6p+4 steps. Only the earlier Forward endpoints are checked in this checkpoint.
+[Prefix.lean](P196/TemporalCarry/Prefix.lean) reads a limited part of each ordinary carry row. At current **input** width l a p-place probe P reads c₁,…,c_p for growth, or c₀,…,c_(p−1) for no growth. Pad on the right with zeros past the row. In arithmetic terms P = floor(10^p R / 10^l). The binary remainder satisfies 0 ≤ 9(10^p R − 10^l P) < 10^l.
+
+Initialize A = v = 0 and W = 1. On each probe use f = 2 + 9g, then update A ← fA + 10^v P, W ← fW and v ← v+g, using the **previous** v in the first update. The identity f = 1 + 10^g absorbs the omitted tail at each step. The six new endpoints establish the following.
+
+* `probe_congr` and `probe_bound` identify the required physical bits and the remainder estimate. `partial_congr` permits different input widths with matching observations.
+* `partial_bound` proves 0 ≤ 9(10^p T − 10^L A) ≤ 10^L W − 10^(L+v) at every length.
+* `step_band` places 10^p x(1) / 10^L strictly between 99A/W and 99A/W + 12 whenever N ≥ 6p+4.
+* `growing_prefix_guard` gives two **necessary** integer tests for a palindrome after a growing first addition. They involve only P₀, A and W. Both 11P₀W < 99A+12W and 81A < (9P₀+1)W must hold.
+
+[First run](logs/Prefix-01) preserves the failed source, including the missing namespace qualifier, invalid rewrite arguments and arithmetic proof attempt. The [corrected run](logs/Prefix-02) passed the same compile, replay and imported [signature and axiom audit](PrefixAudit.lean), substituting Prefix for Forward in the commands above. Only `propext` and `Quot.sound` occur for the two congruence proofs. The other four lists also use `Classical.choice`. Exact SHA-256 values for the source and [original object](P196/TemporalCarry/Prefix.olean.xz) are `062a53cdd4a0ef2c1f25fe0cf80df53dbcf54c1f8506f2f6a31623e726bed688` and `bc9cd39e728de9991e50b0bfb44540ba54bb3ec1f920380fbd3233c567e3bf6c`. This module imports [Forward at 04f55626](https://github.com/taco-jpg/p196-algorithm/tree/04f5562682524bf708fb705d6e28355d45a4b9d8/research/checkpoints/ordinary-carry-rounding).
