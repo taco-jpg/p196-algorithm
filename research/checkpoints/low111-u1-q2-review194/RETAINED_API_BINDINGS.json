@@ -1,0 +1,136 @@
+[
+  {
+    "file": "reference/HeadTenTransientPositiveReturn.lean",
+    "name": "HeadTenTransient",
+    "kind": "def",
+    "arity": 3,
+    "arguments": [
+      "P",
+      "W",
+      "i"
+    ],
+    "complete_header": "def HeadTenTransient (P : Nat → Nat) (W i : Nat) : Prop",
+    "complete_body": "\n  LowerMismatch P W i ∨ Matched P W i 0 ∨ UpperMismatch P W i"
+  },
+  {
+    "file": "reference/HeadTenTransientPositiveReturn.lean",
+    "name": "HeadTenTransientStep",
+    "kind": "def",
+    "arity": 4,
+    "arguments": [
+      "P",
+      "U",
+      "W",
+      "i"
+    ],
+    "complete_header": "def HeadTenTransientStep (P U : Nat → Nat) (W i : Nat) : Prop",
+    "complete_body": "\n  (LowerMismatch P W i ∧ LowerMismatch P W (i+1) ∧ U (i+1)=9) ∨\n  (LowerMismatch P W i ∧ Matched P W (i+1) 0 ∧ U (i+1)=10) ∨\n  (Matched P W i 0 ∧ Matched P W (i+1) 0 ∧ U (i+1)=0) ∨\n  (Matched P W i 0 ∧ UpperMismatch P W (i+1) ∧ U (i+1)=10) ∨\n  (UpperMismatch P W i ∧ UpperMismatch P W (i+1) ∧ U (i+1)=9)"
+  },
+  {
+    "file": "reference/HeadTenTransientPositiveReturn.lean",
+    "name": "HeadTenPositiveExit",
+    "kind": "def",
+    "arity": 4,
+    "arguments": [
+      "P",
+      "U",
+      "W",
+      "i"
+    ],
+    "complete_header": "def HeadTenPositiveExit (P U : Nat → Nat) (W i : Nat) : Prop",
+    "complete_body": "\n  ∃ base, 1≤base ∧ base≤9 ∧ Matched P W (i+1) base ∧\n    ((LowerMismatch P W i ∧ base≤8 ∧ U (i+1)=base+10) ∨\n     (Matched P W i 0 ∧ U (i+1)=base) ∨\n     (UpperMismatch P W i ∧ U (i+1)+1=base))"
+  },
+  {
+    "file": "reference/HeadTenTransientPositiveReturn.lean",
+    "name": "HeadTenPositiveFirstExit",
+    "kind": "def",
+    "arity": 4,
+    "arguments": [
+      "P",
+      "U",
+      "W",
+      "k"
+    ],
+    "complete_header": "def HeadTenPositiveFirstExit (P U : Nat → Nat) (W k : Nat) : Prop",
+    "complete_body": "\n  ∃ finishIndex, k≤finishIndex ∧ finishIndex+1<W ∧ HeadTenPositiveExit P U W finishIndex ∧\n    (∀ s, k≤s → s≤finishIndex → HeadTenTransient P W s) ∧\n    (∀ s, k≤s → s<finishIndex → HeadTenTransientStep P U W s)"
+  },
+  {
+    "file": "reference/HeadTenTransientPositiveReturn.lean",
+    "name": "same_head_ten_transient_finite_positive_exit",
+    "kind": "theorem",
+    "arity": 10,
+    "arguments": [
+      "P",
+      "U",
+      "W",
+      "k",
+      "hP",
+      "hGrowP",
+      "hPU",
+      "hP0",
+      "hk",
+      "state"
+    ],
+    "complete_header": "theorem same_head_ten_transient_finite_positive_exit\n    (P U : Nat → Nat) (W k : Nat)\n    (hP : Admissible W P) (hGrowP : carry P W=1)\n    (hPU : ∀ s, s<W+1 → nextColumns P W s=U s)\n    (hP0 : P 0=10) (hk : k<W) (state : HeadTenTransient P W k) :\n    HeadTenPositiveFirstExit P U W k",
+    "complete_body": " by\n  have descend : ∀ fuel j, W-j=fuel → j<W →\n      HeadTenTransient P W j → HeadTenPositiveFirstExit P U W j := by\n    intro fuel\n    induction fuel using Nat.strongRecOn with\n    | ind fuel ih =>\n      intro j measured inside current\n      obtain ⟨room,transition⟩ :=\n        same_head_ten_transient_step P U W j hP hGrowP hPU hP0 inside current\n      rcases transition with positive | ⟨next,edge⟩\n      · refine ⟨j,Nat.le_refl j,room,positive,?_,?_⟩\n        · intro s lower upper\n          have same : s=j := Nat.le_antisymm upper lower\n          simpa only [same] using current\n        · intro s lower upper\n          omega\n      · have smaller : W-(j+1)<fuel := by omega\n        obtain ⟨exit,after,exitRoom,positive,states,steps⟩ :=\n          ih (W-(j+1)) smaller (j+1) rfl room next\n        refine ⟨exit,by omega,exitRoom,positive,?_,?_⟩\n        · intro s lower upper\n          by_cases same : s=j\n          · simpa only [same] using current\n          · exact states s (by omega) upper\n        · intro s lower upper\n          by_cases same : s=j\n          · simpa only [same] using edge\n          · exact steps s (by omega) upper\n  exact descend (W-k) k rfl hk state"
+  },
+  {
+    "file": "reference/HeadTenTransientReflectedCarries.lean",
+    "name": "same_head_ten_upper_reflected_zero",
+    "kind": "theorem",
+    "arity": 13,
+    "arguments": [
+      "P",
+      "U",
+      "W",
+      "L",
+      "i",
+      "hP",
+      "hU",
+      "hLW",
+      "hGrowP",
+      "hPU",
+      "hP0",
+      "hi",
+      "upper"
+    ],
+    "complete_header": "theorem same_head_ten_upper_reflected_zero\n    (P U : Nat → Nat) (W L i : Nat)\n    (hP : Admissible W P) (hU : Admissible L U) (hLW : L=W+1)\n    (hGrowP : carry P W=1)\n    (hPU : ∀ s, s<W+1 → nextColumns P W s=U s)\n    (hP0 : P 0=10) (hi : i<W) (upper : UpperMismatch P W i) :\n    carry U (L-(i+1))=0",
+    "complete_body": " by\n  by_cases desired : carry U (L-(i+1))=0\n  · exact desired\n  · have bit := row_bit U L (L-(i+1)) hU (Nat.sub_le _ _)\n    have wrong : carry U (L-(i+1))=1 := by omega\n    obtain ⟨finish,after,finishRoom,positive,_states,_steps⟩ :=\n      P196.Research.HeadTenTransientPositiveReturn.same_head_ten_transient_finite_positive_exit\n        P U W i hP hGrowP hPU hP0 hi (Or.inr (Or.inr upper))\n    have propagation : ∀ n, i+n≤finish →\n        UpperMismatch P W (i+n) ∧ carry U (L-((i+n)+1))=1 := by\n      intro n\n      induction n with\n      | zero =>\n        intro _bound\n        simpa only [Nat.add_zero] using And.intro upper wrong\n      | succ n ih =>\n        intro bound\n        obtain ⟨atUpper,atWrong⟩ := ih (by omega)\n        obtain ⟨_room,nextUpper,_nine,nextWrong⟩ :=\n          upper_wrong_reflected_step P U W L (i+n)\n            hP hU hLW hGrowP hPU hP0 (by omega) atUpper atWrong\n        exact ⟨by simpa only [Nat.succ_eq_add_one,Nat.add_assoc] using nextUpper,\n          by simpa only [Nat.succ_eq_add_one,Nat.add_assoc,Nat.reduceAdd] using nextWrong⟩\n    have endState := propagation (finish-i) (by omega)\n    have index : i+(finish-i)=finish := by omega\n    rw [index] at endState\n    obtain ⟨_room,nextUpper,_nine,_wrong⟩ :=\n      upper_wrong_reflected_step P U W L finish\n        hP hU hLW hGrowP hPU hP0 (by omega) endState.1 endState.2\n    obtain ⟨_base,_positive,_bound,matched,_case⟩ := positive\n    have balance := matched.2\n    rw [nextUpper.2.1,nextUpper.2.2] at balance\n    omega"
+  },
+  {
+    "file": "reference/UpperEntrySource.lean",
+    "name": "same_one_upper_entry",
+    "kind": "theorem",
+    "arity": 26,
+    "arguments": [
+      "P",
+      "U",
+      "W",
+      "L",
+      "i",
+      "hP",
+      "hU",
+      "hT",
+      "hR",
+      "hQ",
+      "hB",
+      "hLW",
+      "hGrowP",
+      "hPU",
+      "hP0",
+      "hcU",
+      "hcT",
+      "hcR",
+      "hcQ",
+      "hcB",
+      "hcC",
+      "hsmall",
+      "hFuture",
+      "hExit",
+      "hOne",
+      "hHigh"
+    ],
+    "complete_header": "theorem same_one_upper_entry\n    (P U : Nat → Nat) (W L i : Nat)\n    (hP : Admissible W P) (hU : Admissible L U)\n    (hT : Admissible L (nextColumns U L))\n    (hR : Admissible L (nextColumns (nextColumns U L) L))\n    (hQ : Admissible L (nextColumns (nextColumns (nextColumns U L) L) L))\n    (hB : Admissible (L+1)\n      (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L))\n    (hLW : L=W+1) (hGrowP : carry P W=1)\n    (hPU : ∀ j, j<W+1 → nextColumns P W j=U j)\n    (hP0 : P 0=10)\n    (hcU : carry U L=0)\n    (hcT : carry (nextColumns U L) L=0)\n    (hcR : carry (nextColumns (nextColumns U L) L) L=0)\n    (hcQ : carry (nextColumns (nextColumns (nextColumns U L) L) L) L=1)\n    (hcB : carry\n      (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (L+1)=0)\n    (hcC : carry\n      (nextColumns (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (L+1)) (L+1)=0)\n    (hsmall : ∀ j, j<L+1 →\n      nextColumns\n        (nextColumns (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (L+1)) (L+1) j≤9)\n    (hFuture : FutureBoundary (nextColumns (nextColumns (nextColumns U L) L) L) L i)\n    (hExit : OneEightLow111ExitPorts P U W L i)\n    (hOne : U (i+1)=1)\n    (hHigh : carry U (L-(i+2))=1) :\n    OneUpperEntry P U W L i",
+    "complete_body": " by\n  have successor := same_low111_one_matched_successor\n    P U W L i hP hU hT hR hLW hGrowP hPU hcU hcT hExit hOne\n  have upperAndTen : UpperMismatch P W (i+2) ∧ U (i+2)=10 := by\n    rcases successor.2 with ⟨zero,_normal⟩ | ⟨_one,upper,ten⟩\n    · omega\n    · exact ⟨upper,ten⟩\n  obtain ⟨_matched,_notNine,ports,_q3,_q8,_q12,_q17,_values⟩ := hExit\n  obtain ⟨room,rows,_ancestor,_aBit,_bBit,_cBit,ul,tl,rl,_nine⟩ := ports\n  have chosen : nextColumns U L (i+1)=4 ∧\n      nextColumns (nextColumns U L) L (i+1)=9 ∧\n      nextColumns (nextColumns (nextColumns U L) L) L (i+1)=9 := by\n    rcases rows with ⟨u0,_⟩ | ⟨_u1,a0,_⟩ |\n      ⟨_u1,_a1,_b0,_c0,t4,r9,q9⟩ | ⟨u4,_⟩ | ⟨u9,_⟩\n    · omega\n    · omega\n    · exact ⟨t4,r9,q9⟩\n    · omega\n    · omega\n  have lowU : carry U (i+2)=0 := by\n    simpa only [hOne,Nat.reduceAdd,Nat.reduceDiv] using ul\n  have lowT : carry (nextColumns U L) (i+2)=0 := by\n    simpa only [chosen.1,Nat.reduceAdd,Nat.reduceDiv] using tl\n  have lowR : carry (nextColumns (nextColumns U L) L) (i+2)=1 := by\n    simpa only [chosen.2.1,Nat.reduceAdd,Nat.reduceDiv] using rl\n  have highU : carry U (L-(i+3))=0 := by\n    simpa only [Nat.add_assoc,Nat.reduceAdd] using\n      same_head_ten_upper_reflected_zero\n        P U W L (i+2) hP hU hLW hGrowP hPU hP0 room upperAndTen.1\n  have inside : i+2<L := by omega\n  have index : L-1-(i+2)=L-(i+3) := by omega\n  let b := carry (nextColumns U L) (L-(i+3))\n  let c := carry (nextColumns (nextColumns U L) L) (L-(i+3))\n  have bBit : b≤1 := carry_bounded (nextColumns U L) L hT.2.2.1 _ (Nat.sub_le _ _)\n  have cBit : c≤1 := carry_bounded (nextColumns (nextColumns U L) L) L hR.2.2.1 _ (Nat.sub_le _ _)\n  have bSmall : b<10 := by omega\n  have bOneSmall : b+1<10 := by omega\n  have bcSmall : b+c<10 := by omega\n  have tZero : nextColumns U L (i+2)=0 := by\n    simpa only [index,upperAndTen.2,lowU,highU,Nat.add_zero,Nat.reduceMod,Nat.reduceAdd] using\n      folded_emission_no_overflow U L (i+2) inside hU.2.2.2.1 hcU\n  have rValue : nextColumns (nextColumns U L) L (i+2)=b := by\n    simpa only [index,tZero,lowT,Nat.zero_add,Nat.reduceMod,Nat.mod_eq_of_lt bSmall,b] using\n      folded_emission_no_overflow (nextColumns U L) L (i+2) inside hT.2.2.2.1 hcT\n  have qEmission := folded_emission_no_overflow\n    (nextColumns (nextColumns U L) L) L (i+2) inside hR.2.2.2.1 hcR\n  have qValue : nextColumns (nextColumns (nextColumns U L) L) L (i+2)=1+2*b+c := by\n    have emission : nextColumns (nextColumns (nextColumns U L) L) L (i+2)=\n        (b+1)%10+(b+c)%10 := by\n      simpa only [index,rValue,lowR,c] using qEmission\n    rw [Nat.mod_eq_of_lt bOneSmall,Nat.mod_eq_of_lt bcSmall] at emission\n    omega\n  have support := P196.Research.NineZeroLowFutureTransition.future_nine_zero_next_low_support\n    (nextColumns (nextColumns (nextColumns U L) L) L) L i\n    hQ hB (by omega) hcQ hcB hcC hsmall\n    hFuture.1 hFuture.2.1 hFuture.2.2.1 hFuture.2.2.2\n  obtain ⟨_qLow,_qBack,bLow,cLow,_futureCases⟩ := support.2.2.2.2.2 chosen.2.2\n  have supportNext := P196.Research.NineZeroLowFutureTransition.future_nine_zero_next_low_support\n    (nextColumns (nextColumns (nextColumns U L) L) L) L (i+1)\n    hQ hB (by omega) hcQ hcB hcC hsmall chosen.2.2 support.1\n    (by simpa only [Nat.add_assoc,Nat.reduceAdd] using bLow)\n    (by simpa only [Nat.add_assoc,Nat.reduceAdd] using cLow)\n  have qNotThree : nextColumns (nextColumns (nextColumns U L) L) L (i+2)≠3 := by\n    simpa only [Nat.add_assoc,Nat.reduceAdd] using supportNext.2.1\n  have combinations :\n      (b=0 ∧ c=0 ∧ nextColumns (nextColumns (nextColumns U L) L) L (i+2)=1) ∨\n      (b=0 ∧ c=1 ∧ nextColumns (nextColumns (nextColumns U L) L) L (i+2)=2) ∨\n      (b=1 ∧ c=1 ∧ nextColumns (nextColumns (nextColumns U L) L) L (i+2)=4) := by omega\n  have nextLowU : carry U (i+3)=1 := by\n    simpa only [Nat.add_assoc,Nat.reduceAdd,upperAndTen.2,lowU,Nat.add_zero,Nat.reduceDiv] using\n      (folded_carry_transition U L (i+2) inside hU.2.2.2.1).1\n  have nextLowT : carry (nextColumns U L) (i+3)=0 := by\n    simpa only [Nat.add_assoc,Nat.reduceAdd,tZero,lowT,Nat.reduceDiv] using\n      (folded_carry_transition (nextColumns U L) L (i+2) inside hT.2.2.2.1).1\n  have nextLowR : carry (nextColumns (nextColumns U L) L) (i+3)=0 := by\n    simpa only [Nat.add_assoc,Nat.reduceAdd,rValue,lowR,Nat.div_eq_of_lt bOneSmall] using\n      (folded_carry_transition (nextColumns (nextColumns U L) L) L (i+2) inside hR.2.2.2.1).1\n  refine ⟨upperAndTen.1,upperAndTen.2,highU,tZero,rValue,qValue,combinations,\n    nextLowU,nextLowT,nextLowR,?_⟩\n  simpa only [Nat.add_assoc,Nat.reduceAdd] using supportNext.1"
+  }
+]
