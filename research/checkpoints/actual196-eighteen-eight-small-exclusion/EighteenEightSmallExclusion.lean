@@ -55,14 +55,14 @@ private theorem actual_early_absent
     intro i _hi
     dsimp [e,decimalDigit]
     omega
-  obtain ⟨width,digits⟩ := canonical_unique hcan numeric
+  obtain ⟨width,digits⟩ := SevenColumnKernel.PalindromeBridge.canonical_unique hcan numeric
   have room : 3≤L := by omega
   have columns : ∀ i, i<L → columnSum d L i=columnSum e W i := by
     intro i hi
     have reflected : L-1-i<L := by omega
     change d i+d (L-1-i)=e i+e (W-1-i)
     rw [← width,digits i hi,digits (L-1-i) reflected]
-  have prefix : wordPrefix (columnSum d L) 3=wordPrefix (columnSum e W) 3 := by
+  have samePrefix : wordPrefix (columnSum d L) 3=wordPrefix (columnSum e W) 3 := by
     simp only [wordPrefix_eq_range_map]
     apply List.map_congr_left
     intro i hi
@@ -70,11 +70,11 @@ private theorem actual_early_absent
     exact columns i (by omega)
   refine ⟨?_,?_,?_⟩
   · intro h
-    exact checked.2.2.2.1 (prefix.symm.trans h)
+    exact checked.2.2.2.1 (samePrefix.symm.trans h)
   · intro h
-    exact checked.2.2.2.2.1 (prefix.symm.trans h)
+    exact checked.2.2.2.2.1 (samePrefix.symm.trans h)
   · intro h
-    exact checked.2.2.2.2.2 (prefix.symm.trans h)
+    exact checked.2.2.2.2.2 (samePrefix.symm.trans h)
 
 private theorem eighteen_eight_lookups :
     lookupC Agent124.FwdW3.fset (wordCode [18,8,3])=none ∧
@@ -87,7 +87,7 @@ private theorem actual_late_absent
     (hprefix : wordPrefix (columnSum d L) 3=w)
     (absent : lookupC Agent124.FwdW3.fset (wordCode w)=none) : False := by
   have member := (Direct196Overflow.ForwardPrefix.late_prefix_mem t L d hcan ht).2
-  unfold Mem at member
+  unfold Agent124.Forward.Mem at member
   rw [hprefix,absent] at member
   exact Bool.false_ne_true member
 
