@@ -1,0 +1,59 @@
+function inspectG9SixthPairs(I,H){
+ const B=I.bodies,checks=[];const add=(family,name,pass,evidence)=>checks.push({family,name,pass:!!pass,...(evidence===undefined?{}:{evidence})});
+ const compact=s=>s.replace(/\s+/g," ").trim();
+ function unparen(s){s=s.trim();while(s[0]==="("){let d=0,end=-1;for(let i=0;i<s.length;i++){if(s[i]==="(")d++;else if(s[i]===")")d--;if(!d){end=i;break;}}if(end!==s.length-1)break;s=s.slice(1,-1).trim();}return s;}
+ function split(s){s=unparen(s);let d=0;for(let i=0;i<s.length;i++){if("([{".includes(s[i]))d++;else if(")]}".includes(s[i]))d--;else if(s[i]==="∧"&&d===0)return[unparen(s.slice(0,i)),unparen(s.slice(i+1))];}throw Error("No outer conjunction");}
+ function parts(s,needle){const st=s.indexOf(needle);if(st<0)throw Error("missing "+needle);let d=0,c=-1;for(let i=st+needle.length;i<s.length;i++){if("([{".includes(s[i]))d++;else if(")]}".includes(s[i]))d--;else if(s[i]===":"&&d===0){c=i;break;}}const e=s.indexOf(" := by",c);if(c<0||e<0)throw Error("declaration");return{header:s.slice(st+needle.length,c),result:s.slice(c+1,e),statement:s.slice(st+needle.length,e)};}
+ const examples=s=>Array.from(s.matchAll(/^example\b/gm),m=>parts(s.slice(m.index),"example"));
+ function count(s){let n=0;for(let i=0;i<s.length;i++){if(s[i]!=="(")continue;const start=i;let d=1;for(i++;i<s.length&&d;i++){if(s[i]==="(")d++;else if(s[i]===")")d--;}const b=s.slice(start+1,i-1);n+=b.slice(0,b.indexOf(":")).trim().split(/\s+/).length;i--;}return n;}
+ function def(s,name){const p=s.indexOf("def "+name),a=s.indexOf(":=",p)+2;if(p<0||a<2)throw Error("def");const rest=s.slice(a),m=/\n(?:private theorem|theorem|def|\/--|#print|end)\b/.exec(rest);return rest.slice(0,m?m.index:undefined).trim();}
+ function expand(s,name,params,body){const re=new RegExp("\\b"+name+"\\b","g");let result="",pos=0,m;while((m=re.exec(s))){result+=s.slice(pos,m.index);let q=m.index+name.length;const args=[];for(let j=0;j<params.length;j++){while(/\s/.test(s[q]))q++;const start=q;if(s[q]==="("){let d=0;do{if(s[q]==="(")d++;else if(s[q]===")")d--;q++;}while(d&&q<s.length);}else{while(q<s.length&&!/\s|[()]/.test(s[q]))q++;}if(q===start)throw Error("argument "+name);args.push(unparen(s.slice(start,q)));}const map=Object.fromEntries(params.map((p,i)=>[p,"("+args[i]+")"]));result+="("+body.replace(new RegExp("\\b("+params.join("|")+")\\b","g"),x=>map[x])+")";pos=q;re.lastIndex=q;}return result+s.slice(pos);}
+ const upstream=def(B.upstream,"NineThirteenFourUpstream"),ports=def(B.terminal,"NineFourSixthPorts"),cases=def(B.coupledRaw,"NineThirteenSeventhCases");
+ const expUp=s=>expand(s,"NineThirteenFourUpstream",["u","L"],upstream),expPorts=s=>expand(s,"NineFourSixthPorts",["g","N"],ports),expCases=s=>expand(s,"NineThirteenSeventhCases",["a","b","c","g","x","y","z"],cases);
+ add("shared","all_sixteen_body_identities",Object.entries(I.pins).every(([k,p])=>{const h=H.identity(B[k]);return h.bytes===p.bytes&&h.computed_git_blob===p.computed_git_blob&&h.sha256===p.sha256;}));
+ const rangeNames=[["flat_seventh_five_six_seven",17],["physical_nine_thirteen_four_seventh_choices",9]],ra=examples(B.rangeRawAudit);
+ for(let i=0;i<rangeNames.length;i++){const [n,k]=rangeNames[i],p=parts(B.rangeRaw,"theorem "+n);add("range","full_type_"+n,compact(p.statement)===compact(ra[i].statement)&&count(p.header)===k,{inputs:count(p.header)});}
+ add("range","fully_expanded_upstream_physical_type",compact(expUp(parts(B.rangeRaw,"theorem physical_nine_thirteen_four_seventh_choices").statement))===compact(ra[2].statement));
+ add("range","complete_eighteen_field_provider_retained",upstream.split("∧").length===18&&B.rangeRaw.includes("have hSaved := hOld")&&B.rangeRaw.includes("exact ⟨hSaved, hChoices⟩"),{fields:upstream.split("∧").length});
+ add("range","all_actual_inner_carries_from_the_same_rows",B.rangeRaw.includes('(carry u (L - 7)) (carry v (L - 7)) (carry r (L - 7))')&&B.rangeRaw.includes('hX hY hZ hUReverse hVReverse hRReverse hUV hVR hRG hG6'));
+ add("range","original_ordinary011_reflected010_state",upstream.includes("carry u 6 = 0 ∧ carry v 6 = 1 ∧ carry r 6 = 1")&&upstream.includes("carry u (L - 6) = 0 ∧ carry v (L - 6) = 1 ∧ carry r (L - 6) = 0"));
+ add("range","four_typed_v_r_aliases_present",["hLowV6Named : carry v 6 = 1","hLowR6Named : carry r 6 = 1","hBackV6Named : carry v (L - 6) = 1","hBackR6Named : carry r (L - 6) = 0"].every(x=>B.rangeRaw.includes(x)));
+ add("range","scalar_keeps_b9_boundary_and_no_unsupported_q_lower",B.rangeRaw.includes("have hNotB9 : b ≠ 9")&&B.rangeRaw.includes("have hC0 : c = 0")&&B.rangeRaw.includes("have hB14 : b ≤ 14")&&!B.rangeRaw.includes("Q5")&&!B.rangeRaw.includes("hQ"));
+ const rangeName="actual196000_terminal100_nine_thirteen_four_seventh_choices",rp=parts(B.rangeActual,"theorem "+rangeName),old=parts(B.parent,"theorem actual196000_terminal100_nine_thirteen_four_ancestor_eleven"),rAa=examples(B.rangeActualAudit)[0],oldAa=examples(B.parentAudit)[0],rtail=split(rp.result)[1];
+ add("range","original21_header_literal",rp.header===old.header&&count(rp.header)===21&&rAa.header===oldAa.header&&compact(rAa.header)===compact(rp.header));
+ add("range","whole_parent_source_first_conjunct_literal",split(rp.result)[0]===unparen(old.result),{characters:unparen(old.result).length});
+ add("range","whole_parent_expanded_audit_first_conjunct_literal",split(rAa.result)[0]===unparen(oldAa.result),{characters:unparen(oldAa.result).length});
+ add("range","full_new_actual_tail_matches_audit",compact(rtail)===compact(split(rAa.result)[1])&&compact(rtail)==="columnSum g W 3 = 9 → columnSum p L 3 = 13 → columnSum g W 4 = 4 → columnSum p L 6 = 5 ∨ columnSum p L 6 = 6 ∨ columnSum p L 6 = 7");
+ function proj(s,path){for(const c of path)s=split(s)[Number(c)-1];return unparen(s);}
+ const wit=proj(old.result,"2"),payload=wit.slice(wit.indexOf(",")+1),spatial=proj(old.result,"1".repeat(10)+"2");
+ add("range","same_selected_witness_upstream_projection",proj(payload,"12").includes("NineThirteenFourUpstream (columnSum p L) L")&&B.rangeActual.includes("(hTwoWitness.2 hG9 hU13 hG4).1"));
+ add("range","matched_inherited_width_projection",proj(payload,"11112").includes("(8 ≤ H ∧ 9 ≤ J ∧ 9 ≤ K ∧ 10 ≤ L)")&&B.rangeActual.includes("hMatched.1.2.2.2"));
+ add("range","original_spatial_width_and_whole_map_projection",spatial.includes("W = L ∧")&&spatial.includes("∀ i, i < W → nextColumns r L i = columnSum g W i")&&B.rangeActual.includes("hSpatial.2.2.1"));
+ add("range","terminal_twenty_fields_exact_backG6_field18",ports.split("∧").length===20&&ports.split("∧")[17].trim()==="carry g (N - 6) = 1"&&proj(old.result,"112").includes("NineFourSixthPorts (columnSum g W) W"));
+ add("range","active6_guard_and_g6_quotient_bound",B.rangeActual.includes("have h6W : 6 < W")&&B.rangeActual.includes("(folded_carry_transition (columnSum g W) W 6 h6W")&&B.rangeActual.includes("reverse_one_lower _ _ hBit hReverse")&&B.rangeActual.includes("hUGMap 6 h6W"));
+ add("range","no_new_global_or_low_coordinate_premise",!rp.header.includes("hpal")&&!rp.header.includes("hD3")&&!rp.header.includes("hD4")&&!rp.header.includes("hD6"));
+ const cpNames=[["terminal_seventh_range",14,0],["physical_terminal_nine_four_seventh_range",7,1],["flat_seventh_matched_profiles",16,3],["physical_nine_thirteen_four_seventh_profiles",9,5]],ca=examples(B.coupledRawAudit);
+ for(const[n,k,j]of cpNames){const p=parts(B.coupledRaw,"theorem "+n);add("coupled","full_type_"+n,compact(p.statement)===compact(ca[j].statement)&&count(p.header)===k,{inputs:count(p.header)});}
+ add("coupled","fully_expanded_terminal_type",compact(expPorts(parts(B.coupledRaw,"theorem physical_terminal_nine_four_seventh_range").statement))===compact(ca[2].statement));
+ add("coupled","fully_expanded_five_case_scalar_type",compact(expCases(parts(B.coupledRaw,"theorem flat_seventh_matched_profiles").statement))===compact(ca[4].statement));
+ add("coupled","fully_expanded_physical_profile_type",compact(expCases(expUp(parts(B.coupledRaw,"theorem physical_nine_thirteen_four_seventh_profiles").statement)))===compact(ca[6].statement));
+ const cName="actual196000_terminal100_nine_thirteen_four_seventh_profiles",cp=parts(B.coupledActual,"theorem "+cName),cAa=examples(B.coupledActualAudit)[0];
+ add("coupled","original21_header_still_literal",cp.header===rp.header&&count(cp.header)===21&&cAa.header===rAa.header);
+ add("coupled","entire_range_parent_source_first_conjunct_literal",split(cp.result)[0]===unparen(rp.result),{characters:unparen(rp.result).length});
+ add("coupled","entire_range_parent_expanded_audit_literal",split(cAa.result)[0]===unparen(rAa.result),{characters:unparen(rAa.result).length});
+ add("coupled","full_new_actual_case_expansion_matches",compact(expCases(split(cp.result)[1]))===compact(split(cAa.result)[1]));
+ add("coupled","retains_whole_physical_choice_result",B.coupledRaw.includes("have hSaved := physical_nine_thirteen_four_seventh_choices")&&B.coupledRaw.includes("exact ⟨hSaved, hCases⟩"));
+ add("coupled","both_neutral_g9_cases_retained",cases.includes("(a = 5 ∧ b = 11 ∧ c = 4 ∧ g = 9")&&cases.includes("(a = 7 ∧ b = 14 ∧ c = 9 ∧ g = 9")&&(cases.match(/\) ∨/g)||[]).length===4);
+ add("coupled","actual_z_carry_retained_in_fifteen_and_seventeen_arms",cases.includes("g = 15 + z")&&cases.includes("g = 17 + z")&&B.coupledActual.includes("(carry (nextColumns (nextColumns (columnSum p L) L) L) (L - 7))"));
+ add("coupled","g_and_e_b_width_shift_exact",B.coupledRaw.includes("have hNext6 : N + 1 - 6 = N - 5")&&B.coupledRaw.includes("(carry g (N - 7)) (carry e (N - 6)) (carry b (N - 6))")&&B.coupledRaw.includes("have hBackB6Named : carry b (N - 5) = 1"));
+ add("coupled","delay_uses_g5_nine_and_original_backG6_one",B.coupledRaw.includes("folded_delay_update g N 5 h5")&&B.coupledRaw.includes("have hDelay5 : extended g N (N - 6) = 0")&&B.coupledRaw.includes("have hGE : e 6 = g 6 % 10"));
+ add("coupled","same_canonical_terminal_flat_flag_and_whole_map",B.coupledActual.includes("actual196_later_nongrowth_flags T W g")&&B.coupledActual.includes("have hEFlat : carry (nextColumns (columnSum g W) W) (W + 1) = 0 := hFlags.1")&&B.coupledActual.includes("hUGMap 6 h6W"));
+ add("coupled","no_hpal_or_new_low_coordinate",cp.header===rp.header&&!cp.header.includes("hpal")&&!cp.header.includes("hD6"));
+ const imports=s=>Array.from(s.matchAll(/^import ([^\n]+)$/gm),m=>m[1]);
+ add("shared","exact_project_imports",JSON.stringify(imports(B.rangeRaw))===JSON.stringify(["P196.Direct196Nongrowth.Earlier000NineThirteenFourSixthPorts"])&&JSON.stringify(imports(B.coupledRaw))===JSON.stringify(["P196.Direct196Nongrowth.Earlier000NineThirteenFourSeventh","P196.Direct196Nongrowth.TerminalNineFourSixthPorts"]));
+ const prints=s=>Array.from(s.matchAll(/^#print axioms ([^\n]+)$/gm),m=>m[1].split(".").at(-1));
+ add("shared","all8_axiom_endpoints_and12_full_examples",["rangeRaw","rangeActual","coupledRaw","coupledActual"].every(k=>JSON.stringify(prints(B[k]))===JSON.stringify(prints(B[k+"Audit"])))&&[B.rangeRaw,B.rangeActual,B.coupledRaw,B.coupledActual].reduce((n,s)=>n+prints(s).length,0)===8&&ra.length+1+ca.length+1===12);
+ add("shared","no_admissions_or_new_axioms",["rangeRaw","rangeRawAudit","rangeActual","rangeActualAudit","coupledRaw","coupledRawAudit","coupledActual","coupledActualAudit"].every(k=>!/\b(sorry|admit|axiom|native_decide)\b/.test(B[k])));
+ const sections=Object.fromEntries(["shared","range","coupled"].map(f=>{const c=checks.filter(x=>x.family===f);return[f,{passed:c.filter(x=>x.pass).length,total:c.length}];}));
+ return{schema:"p196.incoming-review.g9-sixth-dependent-pairs-first.v1",status:checks.every(x=>x.pass)?"PASS_SOURCE_API_COMPARISONS":"COMPARISON_REQUIRES_REVIEW",passed:checks.filter(x=>x.pass).length,total:checks.length,sections,checks,definitions:{upstream,ports,cases},native_calls:0,parser_calls:0,enumeration_calls:0};
+}

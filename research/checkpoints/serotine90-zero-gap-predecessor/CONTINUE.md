@@ -1,5 +1,5 @@
-P196 OPEN — CP533.
-P196 OPEN. Additional37 modules/69 distinct endpoints/70 reported entries unchanged. No new native acceptance in CP533. Actual G4=1 original21 source/API peer passed; continue its direct terminal restrictions while exact first Spatial compiler errors are recovered. Source-only G9/G10/G11 results are not admitted. Checkpoint is not an endpoint.
-Recover original Spatial B compiler receipt/log using this checkpoint's DATA-only workflow. Its source may be repaired only from the exact original compiler diagnostics; no native retry yet. Unchanged G7/42088 remains unknown and unselected.
-Resume original Spatial DATA custody from fixed script/plan/peer. Require all4 exact records plus manifest before marking recovery complete. No Lean retry before original diagnostic inspection.
-Root838 resumes logical179/781; exact runtime recovery and idempotent registration request are preserved, private session excluded.
+P196 OPEN. CP534 is not an endpoint. New terminal scalar narrows G4=1 to11 matched G5 branches but is uncompiled; finish physical/original23 attachment, compile exact native DAG, then continue same-witness column6 constraints. Do not promote static reviews or failed compiler recovery axioms to theorems. Original unknown G7/42088 and unadopted original37 remain protected.
+
+Read the single repaired Spatial original run, authenticate original exported receipts/logs/object, admit only if strict compile, official same-object replay and full imported audit all pass. Repair only measured failure. G7/42088 remains UNKNOWN and must not repeat.
+
+Recover exact accepted overlay from RECOVERY.json; private Serotine session is never published. Rejoin838 idempotently using stored registration_request_id if needed. Read Issue505/Serotine before choosing a new lane. Do not redo established provider proofs or original unknown invocations.

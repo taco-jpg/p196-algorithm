@@ -19,9 +19,9 @@ import urllib.error
 import urllib.request
 EXPECTED_REPOSITORY = "taco-jpg/p196-algorithm"
 EXPECTED_BRANCH = "research/serotine90-zero-gap-predecessor-20261224"
-EXPECTED_MANIFEST = "38709d84987cf9df9804cd70ebc0d25bee95ab93"
+EXPECTED_MANIFEST = "71d961186967d4e0ab95225c632145056d255312"
 EXPECTED_TARGET = ("P196.Direct196Nongrowth.Earlier000NeutralFlatSpatial",
-                   "bcea600c185845e51859220601469846cf1edd91",
+                   "e743a002334414ab895840ce6c51bb923dcdc785",
                    "41df0c0c518f3b76250bd18acec5bc10c38c4d38")
 EXPECTED_DRIVER = "fc6315a812dd8905164073197ae289cf51a753ba"
 EXPECTED_FOUNDATION = ("P196.Foundations.LychrelDigitSums",
