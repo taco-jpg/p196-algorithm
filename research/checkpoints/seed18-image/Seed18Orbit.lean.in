@@ -1,0 +1,111 @@
+import Seed18Ports
+import P196.Agent107FoldedTransducer.Agent107TransducerOutput
+import P196.Agent105InverseBoundaries.Agent105WidthSupport9df76b
+
+/-! Exact image obstruction at both cuts of the folded seed of 196. -/
+namespace Fusion196.Seed18Image
+open DecimalDigits FoldedDecimal Lychrel196 Agent107.FoldedTransducer
+open Agent105WidthSupport9df76b
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Two independent nonnegative insertion counts around the sole pair 7.
+    The original centre 18 is retained, including when s = 0. -/
+def insertedSeed (r s : Nat) : Word :=
+  ⟨List.replicate r 18 ++ 7 :: List.replicate s 18, some 18⟩
+
+theorem inserted_spec (q : Nat → Nat) (L r s : Nat)
+    (h : foldPrefix L q = insertedSeed r s) :
+    L = 2 * (r + 1 + s) + 1 ∧ (∀ i, i < r → q i = 18) ∧
+      q r = 7 ∧ q (r+1) = 18 := by
+  have hp := congrArg Word.pairs h
+  have hc := congrArg Word.center h
+  simp only [foldPrefix, insertedSeed, inputCenter] at hp hc
+  have hw := congrArg List.length hp
+  simp only [List.length_ofFn, List.length_append, List.length_replicate,
+    List.length_cons] at hw
+  have hodd : L % 2 ≠ 0 := by
+    intro he
+    simp [he] at hc
+  rw [if_neg hodd, Option.some.injEq] at hc
+  have H : ∀ i, i < L/2 →
+      some (q i) = (List.replicate r 18 ++ 7 :: List.replicate s 18)[i]? := by
+    intro i hi
+    rw [← hp, List.getElem?_eq_getElem (by simpa using hi)]
+    simp
+  refine ⟨by omega, ?_, ?_, ?_⟩
+  · intro i hi
+    have hv := H i (by omega)
+    simpa [List.getElem?_append, hi] using hv
+  · have hv := H r (by omega)
+    simpa [List.getElem?_append] using hv
+  · cases s with
+    | zero => rwa [show r + 1 = L / 2 by omega]
+    | succ s =>
+      have hv := H (r+1) (by omega)
+      simpa [List.getElem?_append, List.replicate_succ (n := s), show r + 1 - r = 1 by omega] using hv
+
+theorem no_folded_parent (q : Nat → Nat) (L r s : Nat)
+    (ha : Admissible L q) :
+    foldPrefix (nextWidth q L) (nextColumns q L) ≠ insertedSeed r s := by
+  intro he
+  obtain ⟨hw, hp, h7, h18⟩ := inserted_spec _ _ _ _ he
+  apply first_odd_barrier q L r ha (by omega) (by omega) _ _ _ h18
+  · intro j hj
+    rw [hp j hj]
+  · rw [h7]
+  · by_cases hr : r = 0
+    · subst r
+      exact Or.inl ⟨rfl, by omega⟩
+    · right
+      have := hp 0 (by omega)
+      omega
+
+theorem no_step_image (n : Nat) (hn : 0 < n)
+    (d : Nat → Nat) (W r s : Nat) (hd : Canonical (step n) d W) :
+    foldPrefix W (columnSum d W) ≠ insertedSeed r s := by
+  obtain ⟨e, L, he⟩ := canonical_exists n hn
+  let q := columnSum e L
+  have ha : Admissible L q := NormalizationBridge.canonical_admissible n e L he
+  obtain ⟨f, hf, hrep⟩ := representation_next n e q L he (fun _ _ => rfl)
+  have hw := canonical_width_unique hd hf
+  subst W
+  have heq := canonical_digits_unique hd hf
+  have hC : ∀ i, i < nextWidth q L →
+      columnSum d (nextWidth q L) i = nextColumns q L i := by
+    intro i hi
+    rw [← hrep i hi]
+    simp only [columnSum, reflected, heq i hi, heq (nextWidth q L - 1 - i) (by omega)]
+  rw [foldPrefix_congr _ _ _ hC]
+  exact no_folded_parent q L r s ha
+
+/-- For every positive starting value and all positive times, even the
+    unpadded seed word is outside the full physical image. -/
+theorem positive_orbit_excluded (n : Nat) (hn : 0 < n) (t : Nat)
+    (d : Nat → Nat) (W r s : Nat) (hd : Canonical (orbit n (t+1)) d W) :
+    foldPrefix W (columnSum d W) ≠ insertedSeed r s :=
+  no_step_image (orbit n t) (orbit_positive n hn t) d W r s hd
+
+/-- At every time of the literal 196 orbit the entire two-parameter
+    language has one possible match, the seed itself. -/
+theorem actual196_only_initial (t : Nat) (d : Nat → Nat) (W r s : Nat)
+    (hd : Canonical (orbit 196 t) d W)
+    (he : foldPrefix W (columnSum d W) = insertedSeed r s) :
+    t = 0 ∧ r = 0 ∧ s = 0 := by
+  cases t with
+  | succ t => exact (positive_orbit_excluded 196 (by decide) t d W r s hd he).elim
+  | zero =>
+    have hw := DecimalQuantitativeMass.decimalLength_of_canonical 196 d W hd
+    have hW : W = 3 := hw.symm.trans (by
+      rw [DecimalQuantitativeMass.decimalLength]
+      simp only [show 196 ≠ 0 by decide, ↓reduceDIte, show 196 / 10 = 19 by decide]
+      rw [DecimalQuantitativeMass.decimalLength]
+      simp only [show 19 ≠ 0 by decide, ↓reduceDIte, show 19 / 10 = 1 by decide]
+      rw [DecimalQuantitativeMass.decimalLength]
+      simp only [show 1 ≠ 0 by decide, ↓reduceDIte, show 1 / 10 = 0 by decide]
+      rw [DecimalQuantitativeMass.decimalLength]
+      rfl)
+    have := (inserted_spec _ _ _ _ he).1
+    omega
+
+end Fusion196.Seed18Image

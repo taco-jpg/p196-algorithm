@@ -1,0 +1,124 @@
+{
+  "schema": "p196-r530-growing-p5415-carry-intake-v1",
+  "status": "READ_ONLY_DATA_INTERPRETATION_PENDING_LEAN_CLASSIFIER",
+  "source_blob": "156cb983d0c4d274be77df6ea72a73e343f6d21b",
+  "source_body": "return function(input) {\n  const port=Function(input.port.body)(), key=w=>w.join(\",\");\n  const c=(a,x)=>Math.floor((a+x)/10), d=(a,x)=>(a+x)%10;\n  const anchors=new Map(input.anchors.map(a=>[key(a.word),a]));\n  const saved=new Map(input.saved_rows.map(a=>[key(a.word),a]));\n  const queue=input.roots.map(w=>w.slice()),seen=new Set(queue.map(key));\n  const rows=[],stops=[],reach={};let head=0;\n  for(const w of queue)reach[key(w)]={parent:null,word:w};\n  function witness(p,s,x,y,grow,prev) {\n    if(!p.length){\n      if(s.length)return[];\n      if(!grow)return[[[x,y]]];\n      const zs=[0,1].filter(z=>c(prev,z)===y);\n      return zs.length?[[[prev,x,y,...zs]]]:[];\n    }\n    if(!s.length)return[];\n    const a=s[0],out=[];\n    for(let z=0;z<2;z++){\n      const hi=grow?prev:a;\n      if(a<19&&c(hi,z)===y&&p[0]===d(a,x)+d(hi,z))\n        for(const t of witness(p.slice(1),s.slice(1),c(a,x),z,grow,a))\n          out.push([[a,x,y,z,hi,c(a,x),d(a,x),d(hi,z)],...t]);\n    }\n    return out;\n  }\n  while(head<queue.length&&rows.length<input.max_new_expansions){\n    const word=queue[head++],k=key(word);\n    if(anchors.has(k)){stops.push({kind:\"certified_anchor\",...anchors.get(k)});continue;}\n    if(saved.has(k)){stops.push({kind:\"existing_saved_row\",...saved.get(k)});continue;}\n    const result=port({targets:[{r:rows.length,word}]}),r=result.rows[0];\n    const ng=r.nonOverflow.map(s=>({word:s,witnesses:witness(word,s,0,0,false,0)}));\n    const gr=r.overflow.map(s=>({word:s,outer:[s[0],0,1,c(s[0],0),1+d(s[0],0)],witnesses:witness(word.slice(1),s.slice(1),c(s[0],0),1,true,s[0])}));\n    if([...ng,...gr].some(e=>!e.witnesses.length))throw Error(\"Missing local carry witness\");\n    rows.push({...r,carry_states:{nonOverflow:ng,overflow:gr},port_counts:result.counts});\n    for(const q of r.predecessors){const z=key(q);if(!seen.has(z)){seen.add(z);queue.push(q);reach[z]={parent:k,word:q};}}\n  }\n  const by=new Map(rows.map(r=>[key(r.target),r])),color=new Map(),post=[],cycles=[];\n  for(const start of by.keys()){\n    if(color.get(start))continue;\n    const stack=[{k:start,next:0}],active=[start],pos=new Map([[start,0]]);color.set(start,1);\n    while(stack.length){\n      const t=stack[stack.length-1],edges=by.get(t.k).predecessors;\n      if(t.next>=edges.length){color.set(t.k,2);post.push(t.k);stack.pop();pos.delete(t.k);active.pop();continue;}\n      const k=key(edges[t.next++]);if(!by.has(k))continue;\n      if(!color.get(k)){color.set(k,1);pos.set(k,active.length);active.push(k);stack.push({k,next:0});}\n      else if(color.get(k)===1&&cycles.length<32){const cs=active.slice(pos.get(k));cs.push(k);cycles.push(cs.map(x=>by.get(x).target));}\n    }\n  }\n  const rank=new Map([...anchors].map(([k,a])=>[k,a.rank]));\n  for(const k of post){const ps=by.get(k).predecessors.map(key);if(ps.every(p=>rank.has(p)))rank.set(k,ps.length?1+Math.max(...ps.map(p=>rank.get(p))):0);}\n  const cycle_records=cycles.map(cycle=>{let k=key(cycle[0]);const path=[];while(k!==null){path.push(reach[k].word);k=reach[k].parent;}return{root_path:path.reverse(),cycle};});\n  const frontier=queue.slice(head);\n  return{schema:\"p196-five-earlier-new-inverse-result-v1\",status:frontier.length?\"FRONTIER_RETAINED\":cycles.length?\"LOCAL_CYCLES_FOUND\":\"QUEUE_EXHAUSTED\",roots:input.roots,rows,stops,frontier,discovery:queue,reach,cycles:cycle_records,cycle_capture_limit:32,root_ranks:input.roots.map(word=>({word,rank:rank.has(key(word))?rank.get(key(word)):null})),resolved_new_ranks:rows.filter(r=>rank.has(key(r.target))).map(r=>({word:r.target,rank:rank.get(key(r.target))})),counts:{new_expansions:rows.length,distinct_discovered:seen.size,terminal_stops:stops.length,frontier:frontier.length,parent_entries:rows.reduce((n,r)=>n+r.predecessors.length,0),port_calls:rows.length,noOverflowCalls:rows.reduce((n,r)=>n+r.port_counts.noOverflowCalls,0),overflowTailCalls:rows.reduce((n,r)=>n+r.port_counts.overflowTailCalls,0)},execution:{driver_entries:1,old_word_inverse_entries:0,lean_native_entries:0},qualification:\"Prefix-local overapproximation only; any cycle is not an ordinary196 realization or global counterexample. Existing anchor certificates and saved rows are not recomputed.\"};\n};",
+  "source_executed": false,
+  "tuple_format": {
+    "interior": [
+      "a",
+      "x",
+      "y",
+      "z",
+      "hi",
+      "carry(a,x)",
+      "digit(a,x)",
+      "digit(hi,z)"
+    ],
+    "growing_meaning": {
+      "a": "q i",
+      "x": "carry q i",
+      "y": "backCarry q N (i-1)",
+      "z": "backCarry q N i",
+      "hi": "q (i-1)"
+    },
+    "growing_terminal": [
+      "q 4",
+      "carry q 5",
+      "backCarry q N 4",
+      "all allowed values of backCarry q N 5"
+    ],
+    "growing_outer": [
+      "q 0",
+      "0",
+      "1",
+      "carry q 1",
+      "nextColumns q N 0"
+    ]
+  },
+  "common": {
+    "q": [
+      14,
+      9,
+      5
+    ],
+    "low_carries_1_2_3": [
+      1,
+      1,
+      0
+    ],
+    "back_carries_1_2": [
+      0,
+      0
+    ],
+    "terminal_carry": 1
+  },
+  "profile_coordinates": [
+    "P tail",
+    "q3",
+    "q4",
+    "carry q 4",
+    "carry q 5",
+    "backCarry q N 3",
+    "backCarry q N 4",
+    "backCarry q N 5"
+  ],
+  "profiles": [
+    [
+      13,
+      4,
+      9,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      13,
+      4,
+      18,
+      0,
+      1,
+      0,
+      1,
+      "0 or 1, unconstrained by this saved prefix"
+    ],
+    [
+      13,
+      13,
+      18,
+      1,
+      1,
+      1,
+      1,
+      "0 or 1, unconstrained by this saved prefix"
+    ],
+    [
+      14,
+      4,
+      9,
+      0,
+      0,
+      0,
+      1,
+      1
+    ]
+  ],
+  "template": {
+    "path": "/workspace/scratch/03204fd2f5d1/p9-native/sources/P196/Direct196Nongrowth/PNineTenTenNineQParents.lean",
+    "git_blob": "b6f359cea11444a3ac689d528736435ff91ac02f",
+    "commit": "5033da98f3735d425b9ab8c1d6425d5c7f7c212f"
+  },
+  "minimal_import": "P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction",
+  "existing_apis": [
+    "folded_carry_transition",
+    "next_column_overflow_interior",
+    "next_column_overflow_outer",
+    "carry_bounded",
+    "backCarry",
+    "representation_next",
+    "NormalizationBridge.canonical_admissible",
+    "DecimalPrefixObstruction.canonical_columns_agree"
+  ]
+}
