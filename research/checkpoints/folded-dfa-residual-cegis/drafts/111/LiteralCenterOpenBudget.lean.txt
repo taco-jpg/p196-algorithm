@@ -1,0 +1,202 @@
+import LiteralCenterEpisodeBudget
+import LiteralSuffixCenterHorizon
+namespace Fusion196.LiteralCenterOpenBudget
+open Fusion196.PrefixHorizon Fusion196.LiteralCenterChargeEpisode Fusion196.LiteralCenterEpisodeBudget Fusion196.LiteralTerminalGapBudget Fusion196.LiteralHeadExceptionDensity Fusion196.LiteralSuffixCenterHorizon Native610.OppositeVirtual
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Every observed center charge is binary. -/
+theorem charge_nonzero_one (outside : Bool) (row : Row) (t : Nat) (h : charge outside row t≠0) : charge outside row t=1 := by
+  have hh:=charge_le_parity outside row t
+  omega
+
+/-- If a positive episode is clipped by the left window boundary, the
+missing entering edge costs at most five units in the scaled 3:5 ledger. -/
+theorem left_boundary_cost (outside : Bool) (row : Row) (t L : Nat)
+    (hzero : charge outside row (t+L)=0) (hpos : ∀ d<L,charge outside row (t+d)=1) :
+    3*L≤5*timeSum (fun d=>terminalLoss row (t+d)) L+5 := by
+  by_cases hL : L=0
+  · subst L;simp [timeSum]
+  have hlen : L≤5 := by
+    by_cases hh : L≤5
+    · exact hh
+    · exact False.elim (no_six_charged outside row t (fun d hd=>hpos d (by omega)))
+  have hlast : terminalLoss row (t+(L-1))=1 := charge_changes_bad outside row (t+(L-1)) (by
+    rw [hpos (L-1) (by omega),show t+(L-1)+1=t+L by omega,hzero];decide)
+  let f (d : Nat) := terminalLoss row (t+d)
+  have he : timeSum f L=timeSum f (L-1)+1 := by
+    have hh:=congrArg (timeSum f) (show L=L-1+1 by omega)
+    exact hh.trans (by rw [timeSum];exact congrArg (timeSum f (L-1)+·) hlast)
+  by_cases hshort : L≤3
+  · change 3*L≤5*timeSum f L+5
+    rw [he];omega
+  · have hi : 1≤f 0+f 1+f 2 := by
+      by_cases hz : f 0+f 1+f 2=0
+      · have h0:= (terminal_loss_zero_iff row t).mp (by change f 0=0;omega)
+        have h1:= (terminal_loss_zero_iff row (t+1)).mp (by dsimp [f] at hz;omega)
+        have h2:= (terminal_loss_zero_iff row (t+2)).mp (by dsimp [f] at hz;omega)
+        have hh:=triple_good_zero row t h0 h1 h2 0 (by omega)
+        have hq:=hpos 0 (by omega)
+        simp only [Nat.add_zero] at hh hq
+        cases outside <;> simp [charge] at hq <;> omega
+      · omega
+    have hs : 1≤timeSum f 3 := by simp [timeSum];omega
+    have hp:=time_sum_prefix f 3 (L-1) (by omega)
+    change 3*L≤5*timeSum f L+5
+    rw [he];omega
+
+/-- Right-clipped positive episode: symmetric incidence accounting, NOT a
+reverse physical evolution. The observed entering edge is bad. -/
+theorem right_boundary_cost (outside : Bool) (row : Row) (t L : Nat)
+    (hzero : charge outside row t=0) (hpos : ∀ d<L,charge outside row (t+d+1)=1) :
+    3*L≤5*timeSum (fun d=>terminalLoss row (t+d)) L+5 := by
+  by_cases hL : L=0
+  · subst L;simp [timeSum]
+  have hlen : L≤5 := by
+    by_cases hh : L≤5
+    · exact hh
+    · exact False.elim (no_six_charged outside row (t+1) (fun d hd=>by
+        rw [show t+1+d=t+d+1 by omega]
+        exact hpos d (by omega)))
+  have hfirst : terminalLoss row t=1 := charge_changes_bad outside row t (by
+    rw [hzero,show t+1=t+0+1 by omega,hpos 0 (by omega)];decide)
+  let f (d : Nat) := terminalLoss row (t+d)
+  have hs : timeSum f 1=1 := by simp [timeSum,f,hfirst]
+  by_cases hshort : L≤3
+  · have hp:=time_sum_prefix f 1 L (by omega)
+    change 3*L≤5*timeSum f L+5
+    omega
+  · have hi : 1≤f 1+f 2+f 3 := by
+      by_cases hz : f 1+f 2+f 3=0
+      · have h0:= (terminal_loss_zero_iff row (t+1)).mp (by dsimp [f] at hz;omega)
+        have h1:= (terminal_loss_zero_iff row (t+2)).mp (by dsimp [f] at hz;omega)
+        have h2:= (terminal_loss_zero_iff row (t+3)).mp (by dsimp [f] at hz;omega)
+        have hh:=triple_good_zero row (t+1) h0 h1 h2 0 (by omega)
+        have hq:=hpos 0 (by omega)
+        simp only [Nat.add_zero] at hh hq
+        cases outside <;> simp [charge] at hq <;> omega
+      · omega
+    have h4 : 2≤timeSum f 4 := by simp [timeSum,f,hfirst] at hi ⊢;omega
+    have hp:=time_sum_prefix f 4 L (by omega)
+    change 3*L≤5*timeSum f L+5
+    omega
+
+/-- If the last observed phase is uncharged, only the first episode can
+be clipped. Exact correction +5 in the scaled ledger. -/
+theorem left_open_budget (outside : Bool) (row : Row) (t K : Nat) (hend : charge outside row (t+K)=0) :
+    3*timeSum (fun d=>charge outside row (t+d)) (K+1)≤5*timeSum (fun d=>terminalLoss row (t+d)) K+5 := by
+  let e (d : Nat) := charge outside row (t+d)
+  let f (d : Nat) := terminalLoss row (t+d)
+  obtain ⟨a,ha,hzero,hbefore⟩:=first_zero_exists e K hend
+  have hpos (d : Nat) (hd : d<a) : charge outside row (t+d)=1 := charge_nonzero_one outside row (t+d) (hbefore d hd)
+  have hleft:=left_boundary_cost outside row t a hzero hpos
+  have htail : charge outside row (t+a+(K-a))=0 := by rw [show t+a+(K-a)=t+K by omega];exact hend
+  have hright:=closed_charge_budget outside row (t+a) (K-a) hzero htail
+  have hsum : timeSum e a=a := by
+    have hh:=time_sum_eq_constant e a 1 hpos
+    simpa using hh
+  have hright' : 3*timeSum (fun j=>e (a+j)) (K-a+1)≤5*timeSum (fun j=>f (a+j)) (K-a) := by
+    simpa [e,f,Nat.add_assoc] using hright
+  have se : timeSum e (K+1)=timeSum e a+timeSum (fun j=>e (a+j)) (K-a+1) := by
+    calc
+      timeSum e (K+1)=timeSum e (a+(K-a+1)) := congrArg (timeSum e) (by omega)
+      _ = _ := time_sum_split _ _ _
+  have sf : timeSum f K=timeSum f a+timeSum (fun j=>f (a+j)) (K-a) := by
+    calc
+      timeSum f K=timeSum f (a+(K-a)) := congrArg (timeSum f) (by omega)
+      _ = _ := time_sum_split _ _ _
+  change 3*timeSum e (K+1)≤5*timeSum f K+5
+  change 3*a≤5*timeSum f a+5 at hleft
+  rw [se,sf,hsum]
+  omega
+
+/-- If the first observed phase is uncharged, only the last episode can
+be clipped. Exact correction +5. Last zero is found using a reversed
+index function, not reverse execution of the physical recurrence. -/
+theorem right_open_budget (outside : Bool) (row : Row) (t K : Nat) (hstart : charge outside row t=0) :
+    3*timeSum (fun d=>charge outside row (t+d)) (K+1)≤5*timeSum (fun d=>terminalLoss row (t+d)) K+5 := by
+  let e (d : Nat) := charge outside row (t+d)
+  let f (d : Nat) := terminalLoss row (t+d)
+  have he : e (K-K)=0 := by simpa [e] using hstart
+  obtain ⟨L,hL,hzero,hbefore⟩:=first_zero_exists (fun j=>e (K-j)) K he
+  let b:=K-L
+  have hpos (d : Nat) (hd : d<L) : charge outside row (t+b+d+1)=1 := by
+    have hh:=hbefore (L-1-d) (by omega)
+    have hi : K-(L-1-d)=b+d+1 := by dsimp [b];omega
+    rw [hi] at hh
+    apply charge_nonzero_one
+    simpa [e,Nat.add_assoc] using hh
+  have hzero' : charge outside row (t+b)=0 := hzero
+  have hleft:=closed_charge_budget outside row t b hstart hzero'
+  have hright:=right_boundary_cost outside row (t+b) L hzero' hpos
+  have hsum : timeSum (fun j=>e (b+1+j)) L=L := by
+    have hh:=time_sum_eq_constant (fun j=>e (b+1+j)) L 1 (fun j hj=>by change charge outside row (t+(b+1+j))=1;rw [show t+(b+1+j)=t+b+j+1 by omega];exact hpos j hj)
+    simpa using hh
+  have hright' : 3*L≤5*timeSum (fun j=>f (b+j)) L+5 := by simpa [f,Nat.add_assoc] using hright
+  have se : timeSum e (K+1)=timeSum e (b+1)+timeSum (fun j=>e (b+1+j)) L := by
+    calc
+      timeSum e (K+1)=timeSum e (b+1+L) := congrArg (timeSum e) (by dsimp [b];omega)
+      _ = _ := time_sum_split _ _ _
+  have sf : timeSum f K=timeSum f b+timeSum (fun j=>f (b+j)) L := by
+    calc
+      timeSum f K=timeSum f (b+L) := congrArg (timeSum f) (by dsimp [b];omega)
+      _ = _ := time_sum_split _ _ _
+  change 3*timeSum e (K+1)≤5*timeSum f K+5
+  change 3*timeSum e (b+1)≤5*timeSum f b at hleft
+  rw [se,sf,hsum]
+  omega
+
+/-- Stronger arbitrary finite original window bound. At most two clipped
+positive episodes cost a total additive10 in the 3:5 ledger. Thus a
+large nonzero center time-budget forces at least (3*charge−10)/5 actual
+bad terminal phase edges, with no independent parity or center assumption. -/
+theorem arbitrary_charge_budget (outside : Bool) (row : Row) (t K : Nat) :
+    3*timeSum (fun d=>charge outside row (t+d)) (K+1)≤5*timeSum (fun d=>terminalLoss row (t+d)) K+10 := by
+  let e (d : Nat) := charge outside row (t+d)
+  let f (d : Nat) := terminalLoss row (t+d)
+  by_cases hz : ∃ a≤K,e a=0
+  · obtain ⟨a,ha,hzero⟩:=hz
+    have hleft:=left_open_budget outside row t a hzero
+    have hright:=right_open_budget outside row (t+a) (K-a) hzero
+    have hleft' : 3*timeSum e a≤5*timeSum f a+5 := by
+      change 3*timeSum e (a+1)≤5*timeSum f a+5 at hleft
+      rw [timeSum,hzero] at hleft
+      simpa using hleft
+    have hright' : 3*timeSum (fun j=>e (a+j)) (K-a+1)≤5*timeSum (fun j=>f (a+j)) (K-a)+5 := by
+      simpa [e,f,Nat.add_assoc] using hright
+    have se : timeSum e (K+1)=timeSum e a+timeSum (fun j=>e (a+j)) (K-a+1) := by
+      calc
+        timeSum e (K+1)=timeSum e (a+(K-a+1)) := congrArg (timeSum e) (by omega)
+        _ = _ := time_sum_split _ _ _
+    have sf : timeSum f K=timeSum f a+timeSum (fun j=>f (a+j)) (K-a) := by
+      calc
+        timeSum f K=timeSum f (a+(K-a)) := congrArg (timeSum f) (by omega)
+        _ = _ := time_sum_split _ _ _
+    change 3*timeSum e (K+1)≤5*timeSum f K+10
+    rw [se,sf];omega
+  · have hpos (d : Nat) (hd : d≤K) : e d=1 := charge_nonzero_one outside row (t+d) (fun h=>hz ⟨d,hd,h⟩)
+    have hK : K+1≤5 := by
+      by_cases hh : K+1≤5
+      · exact hh
+      · exact False.elim (no_six_charged outside row t (fun d hd=>hpos d (by omega)))
+    have hsum : timeSum e (K+1)=K+1 := by simpa using time_sum_eq_constant e (K+1) 1 (fun d hd=>hpos d (by omega))
+    change 3*timeSum e (K+1)≤5*timeSum f K+10
+    rw [hsum]
+    by_cases hshort : K<3
+    · omega
+    · have hbad : 1≤f 0+f 1+f 2 := by
+        by_cases h : f 0+f 1+f 2=0
+        · have h0:=(terminal_loss_zero_iff row t).mp (by dsimp [f] at h;omega)
+          have h1:=(terminal_loss_zero_iff row (t+1)).mp (by dsimp [f] at h;omega)
+          have h2:=(terminal_loss_zero_iff row (t+2)).mp (by dsimp [f] at h;omega)
+          have hh:=triple_good_zero row t h0 h1 h2 0 (by omega)
+          have hq:=hpos 0 (by omega)
+          simp only [Nat.add_zero] at hh
+          change charge outside row t=1 at hq
+          cases outside <;> simp [charge] at hq <;> omega
+        · omega
+      have h3 : 1≤timeSum f 3 := by simp [timeSum];omega
+      have hp:=time_sum_prefix f 3 K (by omega)
+      omega
+
+end Fusion196.LiteralCenterOpenBudget

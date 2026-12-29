@@ -1,0 +1,110 @@
+import LiteralTerminalGapControl
+import SeedHeader
+namespace Fusion196.LiteralCenterChargeEpisode
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Fusion196.PrefixHorizon
+open Fusion196.LiteralCenterParity Fusion196.LiteralMirrorStock Fusion196.LiteralTerminalOneCharge Fusion196.LiteralTerminalGapBudget
+open Native610.OppositeVirtual Native610.SeedHeader
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Select mismatch or nonstable-center charge. Both are physical indicators,
+not two independent copies of the same center. -/
+def charge (outside : Bool) (row : Row) (t : Nat) : Nat :=
+  if outside then centerOutside (rowOrbit row t).word else centerChange (rowOrbit row t).word
+
+theorem charge_le_parity (outside : Bool) (row : Row) (t : Nat) : charge outside row t≤(rowOrbit row t).size%2 := by
+  have h:=center_charge_bounds (rowOrbit row t)
+  cases outside <;> simp [charge] <;> omega
+
+theorem charge_changes_bad (outside : Bool) (row : Row) (t : Nat)
+    (hne : charge outside row t≠charge outside row (t+1)) : terminalLoss row t=1 := by
+  by_cases hz : terminalLoss row t=0
+  · have hg:=(terminal_loss_zero_iff row t).mp hz
+    have hh:=phase_link_center_charge row t _ _ hg.1 hg.2.1 hg.2.2
+    cases outside
+    · exact False.elim (hne hh.1.symm)
+    · exact False.elim (hne (hh.2.1.trans (hh.1.symm.trans hh.2.2.1.symm)))
+  · have hh:=loss_bound row t
+    omega
+
+/-- True positive original head doubles at least once per actual flat
+step. An arbitrary starting Row is allowed; not a statement confined to
+the 196 orbit. -/
+theorem flat_head_growth_floor (row : Row) (t D : Nat)
+    (h : ∀ d<D,rowOver row (t+d)=0) :
+    2^D*(rowOrbit row t).col 0≤(rowOrbit row (t+D)).col 0 := by
+  induction D with
+  | zero => simp
+  | succ D ih =>
+    have hh:=ih (fun d hd=>h d (by omega))
+    have hg:=h D (by omega)
+    obtain ⟨b,hb,he⟩:=row_flat_head_step (rowOrbit row (t+D)) hg
+    change (rowOrbit row (t+D+1)).col 0=2*(rowOrbit row (t+D)).col 0+b at he
+    rw [show t+(D+1)=t+D+1 by omega,he,Nat.pow_succ]
+    have hmul:=Nat.mul_le_mul_left 2 hh
+    rw [Nat.mul_comm (2^D) 2,Nat.mul_assoc]
+    omega
+
+/-- Five consecutive flat original steps are impossible by the original
+positive head and <=18 coefficient limit. -/
+theorem no_five_flat (row : Row) (t : Nat) : ¬∀ d<5,rowOver row (t+d)=0 := by
+  intro h
+  have hh:=flat_head_growth_floor row t 5 h
+  have hpos:=(rowOrbit row t).ok.2.1
+  have hmax:=(rowOrbit row (t+5)).ok.2.2.1 0 (rowOrbit row (t+5)).ok.1
+  change 32*(rowOrbit row t).col 0≤(rowOrbit row (t+5)).col 0 at hh
+  omega
+
+/-- Six consecutive charged center phases are impossible even if all
+terminal conditions fail: charge forces odd parity at each phase, hence
+five true flat steps, contradicting head growth. -/
+theorem no_six_charged (outside : Bool) (row : Row) (t : Nat) :
+    ¬∀ d<6,charge outside row (t+d)=1 := by
+  intro h
+  apply no_five_flat row t
+  intro d hd
+  have h0:=charge_le_parity outside row (t+d)
+  have h1:=charge_le_parity outside row (t+(d+1))
+  rw [h d (by omega)] at h0
+  rw [h (d+1) (by omega)] at h1
+  have hp0 : (rowOrbit row (t+d)).size%2=1 := by omega
+  have hp1 : (rowOrbit row (t+(d+1))).size%2=1 := by omega
+  have hp:=center_clock_parity row (t+d)
+  rw [show t+d+1=t+(d+1) by omega,hp0,hp1] at hp
+  have hg:=row_over_bit row (t+d)
+  omega
+
+/-- A complete charged episode starts after an uncharged phase and ends
+before an uncharged phase. It has at most five positive observations.
+Both boundary edges are bad, and four/five charged observations require
+an additional bad internal terminal edge. No assumption of stable suffix
+through the episode. -/
+theorem complete_charge_episode (outside : Bool) (row : Row) (t L : Nat) (hL : 0<L)
+    (hpre : charge outside row t=0) (hpost : charge outside row (t+L+1)=0)
+    (hpos : ∀ d<L,charge outside row (t+d+1)=1) :
+    L≤5∧terminalLoss row t=1∧terminalLoss row (t+L)=1∧
+    (4≤L→1≤terminalLoss row (t+1)+terminalLoss row (t+2)+terminalLoss row (t+3)) := by
+  have hlen : L≤5 := by
+    by_cases hh : L≤5
+    · exact hh
+    · exact False.elim (no_six_charged outside row (t+1) (fun d hd=>by
+        rw [show t+1+d=t+d+1 by omega]
+        exact hpos d (by omega)))
+  have hstart : terminalLoss row t=1 := charge_changes_bad outside row t (by rw [hpre,show t+1=t+0+1 by omega,hpos 0 hL];decide)
+  have hend : terminalLoss row (t+L)=1 := charge_changes_bad outside row (t+L) (by
+    have hh:=hpos (L-1) (by omega)
+    rw [show t+(L-1)+1=t+L by omega] at hh
+    rw [hh,hpost];decide)
+  refine ⟨hlen,hstart,hend,?_⟩
+  intro h4
+  by_cases hz : terminalLoss row (t+1)+terminalLoss row (t+2)+terminalLoss row (t+3)=0
+  · have h0:=(terminal_loss_zero_iff row (t+1)).mp (by omega)
+    have h1:=(terminal_loss_zero_iff row (t+2)).mp (by omega)
+    have h2:=(terminal_loss_zero_iff row (t+3)).mp (by omega)
+    have hzero:=triple_good_zero row (t+1) h0 h1 h2 0 (by omega)
+    have hcharge:=hpos 0 hL
+    simp only [Nat.add_zero] at hzero hcharge
+    cases outside <;> simp [charge] at hcharge <;> omega
+  · omega
+
+end Fusion196.LiteralCenterChargeEpisode
