@@ -1,0 +1,112 @@
+import TwentyG6FullCensus
+namespace Fusion196.TwentyG6PrefixCommon
+open Fusion196.PhysicalLanguage Fusion196.LiteralDeterministicLimit
+open Fusion196.LiteralNormalizedLeft
+open Fusion196.OpposedOuterFusion (Left LeftCondition leftSample)
+open Fusion196.OpposedFusionClockBudget (head headAt clockAt trace_head_step)
+open Fusion196.OpposedT8Scalar (walkHeads clockPath actual_walk clockPath_length)
+open Fusion196.TwentyG6OrbitExact (split_walk)
+open Fusion196.TwentyG6Rotation (reps rotate rotate_at rotate_length reps_len)
+open Agent107.FoldedTransducer
+open Fusion196.TenPrefixLift
+open Fusion196.TenPrefixTrajectories
+open Fusion196.FourteenPrefixObstruction (extendOne_actual_period)
+open Fusion196.TwentyG6FirstPrefix (reanchor_clock20)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+
+/-- The first four flats, or three flats then growth and two flats,
+already force head1, without a long raw scalar closure scan. -/
+def PrefixGate (w : List Nat) : Prop :=
+  w.take 4=[0,0,0,0]∨w.take 6=[0,0,0,1,0,0]
+
+theorem gate4 : ∀ h : Fin 19,(walkHeads [0,0,0,0] h.val).isEmpty=false→h.val=1 := by decide +kernel
+theorem gate6 : ∀ h : Fin 19,(walkHeads [0,0,0,1,0,0] h.val).isEmpty=false→h.val=1 := by decide +kernel
+
+theorem prefix_head (w : List Nat) (h t : Nat) (hh : h≤18)
+    (hw : t∈walkHeads w h) (hg : PrefixGate w) : h=1 := by
+  rcases hg with hg|hg
+  · have he : w.take 4++w.drop 4=w := List.take_append_drop _ _
+    rw [←he] at hw
+    obtain ⟨z,hz,_⟩ := split_walk (w.take 4) (w.drop 4) h t hw
+    rw [hg] at hz
+    exact gate4 ⟨h,by omega⟩ (by cases H : walkHeads [0,0,0,0] h <;> simp_all)
+  · have he : w.take 6++w.drop 6=w := List.take_append_drop _ _
+    rw [←he] at hw
+    obtain ⟨z,hz,_⟩ := split_walk (w.take 6) (w.drop 6) h t hw
+    rw [hg] at hz
+    exact gate6 ⟨h,by omega⟩ (by cases H : walkHeads [0,0,0,1,0,0] h <;> simp_all)
+
+def paths (w : List Nat) : List Path :=
+  (replayRows w (List.replicate 20 []) [1]).filter (fun p=>decide (p.getLast?=some [1]))
+
+theorem actual_head_path (w : List Nat) (q : Left) (h : LeftCondition q 20)
+    (hc : clockPath q 0 20=w) (hg : PrefixGate w) : rows q 1 0 21∈paths w := by
+  have hp : Physical ((leftSample q).word 1) ∧ (q.2=6∨q.2=12) := ⟨h.2.1,h.2.2.1⟩
+  have hw := actual_walk q hp 0 20
+  rw [Nat.zero_add,hc] at hw
+  have hb := trace_head_step q hp 0
+  have hh : headAt q 0=1 := prefix_head w _ _ hb.2.1 hw hg
+  have hh' : head q=1 := by simpa [headAt,leftAt] using hh
+  have he : capPrefix q 1=[1] := by rw [capPrefix_one,hh']
+  have hr := replayRows_actual q hp 0 0 20
+  rw [hc,rows_zero] at hr
+  change _∈replayRows w (List.replicate 20 []) (capPrefix q 1) at hr
+  rw [he] at hr
+  apply List.mem_filter.mpr
+  refine ⟨hr,?_⟩
+  apply decide_eq_true_eq.mpr
+  have hlast := rows_last q 1 0 20
+  change (rows q 1 0 21).getLast?=some (capPrefix (leftAt q 20) 1) at hlast
+  rw [h.2.2.2,he] at hlast
+  exact hlast
+
+theorem no_return (w : List Nat) (p : Path) (hg : PrefixGate w)
+    (hp : paths w=[p]) (he : extendOne w p=[])
+    (q : Left) (h : LeftCondition q 20) (hc : clockPath q 0 20=w) : False := by
+  have h1 := actual_head_path w q h hc hg
+  rw [hp] at h1
+  have he' : rows q 1 0 21=p := by simpa using h1
+  have h2 := extendOne_actual_period q 20 h w hc 1
+  rw [he',he] at h2
+  contradiction
+
+private theorem clockLookup (q : Left) (j n k : Nat) (hk : k<n) :
+    (clockPath q j n)[k]?=some (clockAt q (j+k)) := by
+  induction n generalizing j k with
+  | zero => omega
+  | succ n ih =>
+    cases k with
+    | zero => simp [clockPath]
+    | succ k =>
+      simp only [clockPath,List.getElem?_cons_succ]
+      rw [ih (j+1) k (by omega)]
+      congr 2;omega
+
+theorem no_rotated (w : List Nat) (hw : w.length=20)
+    (hn : ∀ q,LeftCondition q 20→clockPath q 0 20=w→False)
+    (q : Left) (h : LeftCondition q 20) (r : Nat)
+    (hc : clockPath q 0 20=rotate w r) : False := by
+  have lookup : ∀ i : Fin 20,w[i.val]?=some (w[i.val%20]!) := by
+    intro i
+    have hi : i.val<w.length := by rw [hw];exact i.isLt
+    rw [Nat.mod_eq_of_lt i.isLt,List.getElem?_eq_getElem hi,getElem!_pos w i.val hi]
+  have clockeq : ∀ j<20,clockAt q j=w[(j+r)%20]! := by
+    intro j hj
+    have hh := clockLookup q 0 20 j hj
+    rw [hc,Nat.zero_add] at hh
+    have hj' : j<(rotate w r).length := by rw [rotate_length];exact hj
+    rw [List.getElem?_eq_getElem hj'] at hh
+    have h1 := rotate_at w r j hj
+    rw [getElem!_pos (rotate w r) j hj'] at h1
+    exact (Option.some.inj hh).symm.trans h1
+  exact reanchor_clock20 (fun k=>w[k%20]!) w (by intro k;simp) hw lookup hn q h r clockeq
+
+#print axioms gate4
+#print axioms gate6
+#print axioms prefix_head
+#print axioms actual_head_path
+#print axioms no_return
+#print axioms no_rotated
+end Fusion196.TwentyG6PrefixCommon
