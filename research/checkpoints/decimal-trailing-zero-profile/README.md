@@ -26,7 +26,7 @@ do
   gzip -dc "$CHECKPOINT/objects/P196/HitPhaseWidth/$m.olean.gz" > "obj/P196/HitPhaseWidth/$m.olean"
 done
 export LEAN_PATH="$PWD/obj:$IMPORTS" LEAN_NUM_THREADS=1
-for m in Trailing Physical ZeroRank ZeroWindow ZeroSharp ZeroTail ZeroFour ZeroGap ZeroLow ZeroHigh ZeroTriple ZeroTripleSharp ZeroOffsets ZeroQuadCarry ZeroQuadTable ZeroQuad ZeroQuadSharp ZeroCopies ZeroEmbed ZeroTen ZeroFirst
+for m in Trailing Physical ZeroRank ZeroWindow ZeroSharp ZeroTail ZeroFour ZeroGap ZeroLow ZeroHigh ZeroTriple ZeroTripleSharp ZeroOffsets ZeroQuadCarry ZeroQuadTable ZeroQuad ZeroQuadSharp ZeroCopies ZeroEmbed ZeroTen ZeroFirst ZeroPull ZeroAge ZeroNoHit
 do
   cp "$CHECKPOINT/$m.lean.in" "$m.lean"
   cp "$CHECKPOINT/${m}Audit.lean.in" "${m}Audit.lean"
@@ -123,3 +123,21 @@ In `ZeroCopies.lean.in`, `copy_carries` and `copy_update` prove simultaneous gro
 `high_test` gives the exact zero and palindrome tests for j ≤ 61 with j+2 ≤ k. `actual196_high_first61` proves that, for every t satisfying the stated entrance with k ≥ 63 and b = 1, the next zero units digit occurs **exactly at t+61**. Among those 61 positive offsets, the only potential palindrome times have offsets **1, 2, 3, 4, 10, 11, 17, 27, 34**. The middle test is still required there. In particular this does not establish the presence of such a suffix or a hit on the 196 orbit.
 
 The four new modules add 16 public theorems to [the four-zero checkpoint](https://github.com/taco-jpg/p196-algorithm/commit/71afeaf48fe858666b0708e164751253a32cd3a9), for 78 across 21 modules. The first `ZeroCopies` tactic errors are retained. Its successful logs are attempt 02 and the other three are attempt 01. All use the original compiled foundations. Commands, source, object digests, same-object kernel replay and explicit imported endpoint axioms are in the matching logs. Only propext, Classical.choice and Quot.sound occur. Full repository acceptance remains separate.
+
+## Exactly two trailing zeros exclude the very next palindrome
+
+`DecimalZeroProfile.actual196_two_no_hit` in `ZeroNoHit.lean.in` proves
+
+```lean
+∀ t, ExactZeros (orbit 196 t) 2 → ¬ Palindrome (orbit 196 (t+1))
+```
+
+The statement has no carry, width, age or history premise. `wide_two_no_hit` gives the same exclusion for every seed of width at least five at t ≥ 7. Exactly two is essential to the proof. No assertion is made here about the next palindrome after three or more zeros.
+
+`ZeroPull.lean.in` checks a backward restriction even for a sequence of arbitrary reflected bits on the four-column projection. For each of six target predicates, the outer check uses all 18·19·2 possible triples of the two pair sums and the incoming bit. For each surviving pair, the inner check takes all 19·19·2 choices of the next two sums and the last bit. The predicates `exclude0` through `exclude5` and the entire checked tables are expressed directly in Lean. A first direct arithmetic attempt left unsolved goals and is preserved. The successful proof uses finite reductions in the kernel.
+
+`ZeroAge.lean.in` proves closure with an explicit age at every true width at least five. After six transitions, a row beginning 10,9,c,d with c ≥ 10 must have c = 17 and 13 ≤ d ≤ 16. For a physical two-zero entrance, the low bit already obstructs a hit. With the high bit, `two_high_obstruction` computes the next third and fourth sums as 8 and d−1. The latter is at least twelve and precludes a palindrome on the following addition. The leading sum is one, so the growing palindrome case cannot intervene.
+
+The argument reuses `four_projection`, `physical_step`, `DecimalWidthGrowth.numeric196_width_bounds` and `Lychrel196.no_palindrome_through_100`. It needs no new execution of the initial 196 segment. The projection restriction covers arbitrary inner-bit paths, including those with no physical realization. The earlier physical exclusions of [5,4,15] and [10,9,11] are recorded in [PR 508](https://github.com/taco-jpg/p196-algorithm/pull/508). The growing history work is in [PR 539](https://github.com/taco-jpg/p196-algorithm/pull/539).
+
+The three modules add 15 checked public theorems to [the two-copy checkpoint](https://github.com/taco-jpg/p196-algorithm/commit/3599a0f9e278d1c42ecc15e3ade0a08711bcf777), for 93 across 24 modules. `ZeroPull` succeeded at attempt 02, the other two at attempt 01. See matching compile and check logs for exact commands, object digests, kernel replay, types and endpoint axioms. Only propext, Classical.choice and Quot.sound occur. The global problem remains open.
