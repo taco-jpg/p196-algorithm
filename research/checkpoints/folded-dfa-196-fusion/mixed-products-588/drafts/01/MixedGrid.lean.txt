@@ -1,0 +1,187 @@
+import MixedRay
+
+/-!
+# One mixed-insertion ray with synchronized actual carries
+
+Select successively later 196 rows witnessing the growing prefixes.
+A first nested selection freezes each finite square of carry codes.
+A second nested selection makes these stable codes constant across
+all later cuts through every requested finite depth. The same final
+sequence serves every machine size, every margin and every horizon.
+-/
+
+namespace Fusion196.MixedRay
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.UniversalProfiles (Listed listed_fin listed_functions)
+open Fusion196.OrbitCuts (row port code code_lt code_eq W Q grows_add)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+
+theorem thin {C : Nat → Type} (cl : ∀ n, Listed (C n)) (c : ∀ n, Nat → C n) :
+    ∃ f : Nat → Nat, (∀ n, 0 < f n) ∧ (∀ i j, i < j → f i < f j) ∧
+      ∀ k, 0 < k → ∀ i j, k ≤ i → k ≤ j → c k (f i) = c k (f j) := by
+  let A := {S : Nat → Prop // Often S}
+  let R := fun (n : Nat) (s t : A) =>
+    (∀ i, t.val i → s.val i) ∧
+    ∀ i j, t.val i → t.val j → c (n+1) i = c (n+1) j
+  have hr : ∀ n s, ∃ t, R n s t := by
+    intro n s
+    obtain ⟨xs,hx⟩ := cl (n+1)
+    obtain ⟨color,hc⟩ := prune xs s.val s.property (fun i a => c (n+1) i = a)
+      (fun i _ => ⟨_,hx _,rfl⟩)
+    exact ⟨⟨_,hc⟩,fun _ h => h.1,fun _ _ hi hj => hi.2.trans hj.2.symm⟩
+  let every : A := ⟨fun _ => True, fun m => ⟨m,Nat.le_refl _,trivial⟩⟩
+  obtain ⟨g,_,hg⟩ := chain every R hr
+  obtain ⟨u,hu,hs⟩ := (g 0).property 1
+  obtain ⟨f,hf,hn⟩ := chain u (fun i x y => x < y ∧ (g (i+1)).val y)
+    (fun i x => (g (i+1)).property (x+1))
+  have mem (i j : Nat) (h : i ≤ j) : (g i).val (f j) := by
+    have home (n : Nat) : (g n).val (f n) := by
+      cases n with
+      | zero => rwa [hf]
+      | succ n => exact (hn n).2
+    have down (r : Nat) (hr : i ≤ r) (x : Nat) (hx : (g r).val x) : (g i).val x := by
+      induction r with
+      | zero =>
+        have he : i = 0 := by omega
+        subst i
+        exact hx
+      | succ r ih =>
+        by_cases he : i = r+1
+        · subst i
+          exact hx
+        exact ih (by omega) ((hg r).1 _ hx)
+    exact down j h (f j) (home j)
+  have inc (i j : Nat) (h : i < j) : f i < f j := by
+    induction j with
+    | zero => omega
+    | succ j ih =>
+      have hv := (hn j).1
+      by_cases he : i = j
+      · subst j
+        exact hv
+      exact Nat.lt_trans (ih (by omega)) hv
+  refine ⟨f,?_,inc,?_⟩
+  · intro i
+    cases i with
+    | zero => rw [hf]; exact hu
+    | succ i => exact Nat.lt_of_le_of_lt (Nat.zero_le _) (hn i).1
+  · intro k hk i j hi hj
+    cases k with
+    | zero => omega
+    | succ k => exact (hg k).2 _ _ (mem _ _ hi) (mem _ _ hj)
+
+theorem dominates {f : Nat → Nat} (h : ∀ i j, i < j → f i < f j) (n : Nat) :
+    n ≤ f n := by
+  induction n with
+  | zero => exact Nat.zero_le _
+  | succ n ih =>
+    have hh := h n (n+1) (Nat.lt_succ_self _)
+    omega
+
+abbrev Codes (k : Nat) := Fin k → Fin 40
+abbrev Square (k : Nat) := Fin k → Codes k
+
+theorem listed_codes (k : Nat) : Listed (Codes k) :=
+  listed_functions (listed_fin k) (listed_fin 40) ⟨0,by decide⟩
+
+theorem listed_square (k : Nat) : Listed (Square k) :=
+  listed_functions (listed_fin k) (listed_codes k) (fun _ => ⟨0,by decide⟩)
+
+/-- The row selector f and column selector g grow independently.
+Every finite triangle of columns has a common cofinal tail of rows. -/
+theorem rectangle (a : Nat → Nat → Nat → Fin 40) :
+    ∃ f g : Nat → Nat,
+      (∀ i j, i < j → f i < f j) ∧ (∀ i j, i < j → g i < g j) ∧
+      ∀ t k i j d, k ≤ i → k ≤ j → g i + d + 1 ≤ t → g j + d + 1 ≤ t → d < k →
+        a (f t) (g i) d = a (f t) (g j) d := by
+  let b := fun k t (i d : Fin k) => a t i.val d.val
+  obtain ⟨f,_,hf,hb⟩ := thin listed_square b
+  let c := fun i d => a (f (i+d+1)) i d
+  have stable (t i d : Nat) (ht : i+d+1 ≤ t) : a (f t) i d = c i d := by
+    have he := hb (i+d+1) (by omega) t (i+d+1) ht (Nat.le_refl _)
+    exact congrFun (congrFun he ⟨i,by omega⟩) ⟨d,by omega⟩
+  let e := fun k i (d : Fin k) => c i d.val
+  obtain ⟨g,_,hg,he⟩ := thin listed_codes e
+  refine ⟨f,g,hf,hg,?_⟩
+  intro t k i j d hi hj ht hu hd
+  rw [stable t (g i) d ht,stable t (g j) d hu]
+  exact congrFun (he k (by omega) i j hi hj) ⟨d,hd⟩
+
+variable {P : Nat → Block}
+
+theorem Ray.restrict (h : Ray P) {g : Nat → Nat} (hg : ∀ i j, i < j → g i < g j) :
+    Ray (fun i => P (g i)) :=
+  ⟨fun i => h.positive _, fun i j hij => h.grows _ _ (hg _ _ hij),
+    fun i j hij => h.extendsPast _ _ (hg _ _ hij), fun i => h.often _,
+    fun k hk i j hi hj =>
+      h.same k hk _ _ (Nat.le_trans hi (dominates hg i)) (Nat.le_trans hj (dominates hg j))⟩
+
+theorem Ray.lower (h : Ray P) {i j : Nat} (hij : i ≤ j) (n : Nat)
+    (hp : PrefixAt (P j) n) : PrefixAt (P i) n := by
+  by_cases he : i = j
+  · subst i
+    exact hp
+  obtain ⟨x,hx⟩ := h.extendsPast i j (by omega)
+  obtain ⟨y,hy⟩ := hp
+  exact ⟨x ++ y,by rw [hy,hx,List.append_assoc]⟩
+
+theorem PrefixAt.bound {p : Block} {n : Nat} (h : PrefixAt p n) :
+    p.length ≤ W n/2 := by
+  obtain ⟨s,hs⟩ := h
+  have hl := congrArg List.length hs
+  change (List.ofFn (fun i : Fin (W n/2) => Q n i.val)).length = (p ++ s).length at hl
+  rw [List.length_ofFn,List.length_append] at hl
+  omega
+
+def Aligned (P : Nat → Block) (m n : Nat) : Prop :=
+  PrefixAt (P m) n ∧ ∀ k i j d, k ≤ i → i < j → j ≤ m → d < k →
+    port (n+d) (P i).length = port (n+d) (P j).length
+
+/-- A subsequence of any ray has arbitrarily late simultaneous witnesses. -/
+theorem sync (h : Ray P) :
+    ∃ g : Nat → Nat, (∀ i j, i < j → g i < g j) ∧
+      ∀ m, Often (Aligned (fun i => P (g i)) m) := by
+  let A := fun t => Classical.choose (h.often t t)
+  have ha (t : Nat) : t ≤ A t ∧ PrefixAt (P t) (A t) := Classical.choose_spec (h.often t t)
+  let a := fun t i d => (⟨code (A t + d) (P i).length % 40,
+      Nat.mod_lt _ (by decide)⟩ : Fin 40)
+  obtain ⟨f,g,hf,hg,he⟩ := rectangle a
+  refine ⟨g,hg,?_⟩
+  intro m l
+  let t := l + g m + m + 1
+  have ht := dominates hf t
+  have hl := (ha (f t)).1
+  have hp : PrefixAt (P (g m)) (A (f t)) :=
+    h.lower (by omega) _ (ha (f t)).2
+  refine ⟨A (f t), by omega,hp,?_⟩
+  intro k i j d hi hij hj hd
+  have hgi := hg i j hij
+  have hgj : g j ≤ g m := by
+    by_cases h' : j = m
+    · subst j
+      exact Nat.le_refl _
+    exact Nat.le_of_lt (hg j m (by omega))
+  have hq := (h.lower hgj _ hp).bound
+  have hs := h.positive (g i)
+  have hb := h.grows _ _ hgi
+  have hw := grows_add (A (f t)) d
+  have hjb : (P (g j)).length ≤ W (A (f t)+d)/2 := by omega
+  have hi' := code_lt (A (f t)+d) (P (g i)).length hs (by omega)
+  have hj' := code_lt (A (f t)+d) (P (g j)).length (h.positive _) hjb
+  have ht' := congrArg Fin.val (he t k i j d hi (by omega) (by omega) (by omega) hd)
+  change code (A (f t)+d) (P (g i)).length % 40 =
+    code (A (f t)+d) (P (g j)).length % 40 at ht'
+  rw [Nat.mod_eq_of_lt hi',Nat.mod_eq_of_lt hj'] at ht'
+  exact code_eq _ _ _ hs hb hjb ht'
+
+theorem grid : ∃ P, Ray P ∧ ∀ m, Often (Aligned P m) := by
+  obtain ⟨P,h⟩ := universal_ray
+  obtain ⟨g,hg,hg'⟩ := sync h
+  exact ⟨_,h.restrict hg,hg'⟩
+
+#print axioms rectangle
+#print axioms sync
+#print axioms grid
+end Fusion196.MixedRay
