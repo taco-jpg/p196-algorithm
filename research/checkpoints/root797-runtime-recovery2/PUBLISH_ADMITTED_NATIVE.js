@@ -6,7 +6,7 @@ if(!load(key+"_prepared")){
 const a=load("root"+scope+"_root_component_admission"),d=load("root"+scope+"_decoded_native"),r=load("root"+scope+"_actual_receipt"),raw=load("root"+scope+"_actual_receipt_raw"),cf=load("root"+scope+"_controller_files"),spec=load("root"+scope+"_native_run_binding"),t=load("root"+scope+"_exact_target_specs")[0];
 if(!a||a.root_independent_checks.some(x=>!x.pass)||!d.transport_verified||a.component_status!=="ROOT_ADMITTED_ACTUAL_COMPILE_DEFAULT_SAME_OBJECT_REPLAY_FULL_LITERAL_AUDIT")throw Error("No actual admission");
 if(!Array.isArray(fullInterfaces)||fullInterfaces.length!==t.literal_declarations)throw Error("Missing full arities");
-const module=a.module,obj=d.files.find(x=>x.role==="admitted_leaf_object"),rec=d.files.find(x=>x.role==="complete_public_receipt");
+const module=a.module,modulePath=module.split(".").join("/"),obj=d.files.find(x=>x.role==="admitted_leaf_object"),rec=d.files.find(x=>x.role==="complete_public_receipt");
 if(d.files.filter(x=>x.role==="admitted_leaf_object").length!==1||raw!==rec.body)throw Error("Incomplete original evidence");
 const ledger=load("root516_current_prior_accounting"),cp=load("root516_current_checkpoint"),costKey="unique_native"+scope+"_reconciliation";
 if(ledger[costKey]||Object.entries(ledger).some(([k,v])=>k.includes("reconciliation")&&v?.run_id===spec.run_id)||cp.current_accepted_components["native"+scope])throw Error("Duplicate charge or admission");
@@ -20,8 +20,8 @@ for(const x of d.files.filter(x=>["compile_log","default_replay_log","full_liter
 const parts=obj.parts.map(p=>{const path=rootPath+"/objects_encoded/"+module+".part"+String(p.order).padStart(3,"0")+".b64.txt";files[path]=p.body;const{body,...identity}=p;return{...identity,path};});
 const transport={schema:"p196-original-object-base64-custody-v1",module,encoding:"base64",original_object:obj.identity,parts,decoding:"Concatenate base64 text parts in order then decode; nonfinal parts have no padding.",verified_roundtrip:true,original_native_run_id:spec.run_id,no_native_rerun:true};
 add("OBJECT_TRANSPORT.json",json(transport));
-for(const s of [".lean","Audit.lean"])add("source/"+module+s,cf["source/"+module+s+".txt"]);
-const source=H.fingerprint(cf["source/"+module+".lean.txt"]),audit=H.fingerprint(cf["source/"+module+"Audit.lean.txt"]);
+for(const s of [".lean","Audit.lean"])add("source/"+modulePath+s,cf["source/"+modulePath+s+".txt"]);
+const source=H.fingerprint(cf["source/"+modulePath+".lean.txt"]),audit=H.fingerprint(cf["source/"+modulePath+"Audit.lean.txt"]);
 ledger[costKey]=cost;ledger.all_column50_known_lower_bound_seconds=after;ledger.known_lower_bound_seconds=after;
 ledger.current_other_in_flight_runs=ledger.current_other_in_flight_runs.filter(x=>x.scope!==scope&&x.run_id!==spec.run_id);
 cp.current_accepted_components["native"+scope]={scope,module,status:a.component_status,native:spec,path:rootPath,admission:H.fingerprint(files[rootPath+"/ROOT_COMPONENT_ADMISSION.json"]),complete_public_receipt:rec.identity,object:obj.identity,object_transport:H.fingerprint(files[rootPath+"/OBJECT_TRANSPORT.json"]),whole_wrapper_seconds:charge,source,audit,full_interfaces:fullInterfaces,source_queries:t.source_queries.length,audit_queries:t.audit_queries.length,native_intake_checks:a.root_independent_checks.length,publication:"SELF_AT_PUBLICATION"};
