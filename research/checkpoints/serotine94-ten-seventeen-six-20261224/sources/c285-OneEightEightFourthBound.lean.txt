@@ -1,0 +1,74 @@
+import P196.Direct196Nongrowth.OneEightSevenBitIncoming
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Reuse the complete incoming classifier on the SAME supplied edge into
+[1,8,8]. Its delayed third digit is at most two, so the fourth target
+column is at most eleven. The width-three source case is handled by
+target reflection; no extra width, older edge, or canonical premise is
+introduced. The whole incoming record is retained.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.OneEightSevenBitIncoming
+
+namespace Direct196Nongrowth.OneEightEightFourthBound
+
+def OneEightEightFourthBoundData
+    (s r : Nat → Nat) (LS LR : Nat) : Prop :=
+  OneEightSevenBitIncomingData s r LS LR 1 ∧ r 3 ≤ 11
+
+private theorem delayed_third_digit_le_two
+    (Z J : Nat) (zBit : Z ≤ 1) (jBit : J ≤ 1) :
+    (1 + 9 * Z + J) % 10 ≤ 2 := by
+  have cases : Z = 0 ∨ Z = 1 := by omega
+  rcases cases with zero | one
+  · subst Z
+    omega
+  · subst Z
+    omega
+
+theorem physical_one_eight_eight_fourth_bound
+    (s r : Nat → Nat) (LS LR : Nat)
+    (haS : Admissible LS s) (sr : PhysicalStep s r LS LR)
+    (prefixR : Prefix r LR 1 8 8) :
+    OneEightEightFourthBoundData s r LS LR := by
+  have prefixBit : Prefix r LR 1 8 (7 + 1) := by
+    simpa only [Nat.reduceAdd] using prefixR
+  have incoming := physical_one_eight_seven_bit_incoming
+    s r LS LR 1 haS sr prefixBit (by decide : 1 ≤ 1)
+  have keepIncoming := incoming
+  rcases incoming with
+    ⟨_ha, _sr, _prefix, _eBit, growth, width, fit, prefixS,
+      _lowOne, _lowTwo, _lowThree, _bitOne, bitTwo, bitThree, _corner⟩
+  have haR := physical_step_admissible s r LS LR haS sr
+  refine ⟨keepIncoming, ?_⟩
+  by_cases narrow : LS = 3
+  · have targetWidth : LR = 4 := by omega
+    have reflection := haR.2.2.2.1 0 (by omega)
+    have mirror : r 0 = r 3 := by
+      simpa only [targetWidth, Nat.reduceSub] using reflection
+    have head := prefixR.2.1
+    omega
+  · have fitFour : 3 < LS := by omega
+    have third : s 2 = 1 + 9 * carry s (LS - 2) := prefixS.2.2.2
+    have delayed : (s 2 + carry s (LS - 3)) % 10 ≤ 2 := by
+      rw [third]
+      exact delayed_third_digit_le_two
+        (carry s (LS - 2)) (carry s (LS - 3)) bitTwo bitThree
+    have fourth := physical_fourth_growth s r LS LR sr haS growth fitFour
+    have lowDigit : (s 3 + carry s 3) % 10 ≤ 9 := by omega
+    omega
+
+theorem physical_no_one_eight_eight_thirteen
+    (s r : Nat → Nat) (LS LR : Nat)
+    (haS : Admissible LS s) (sr : PhysicalStep s r LS LR)
+    (prefixR : Prefix r LR 1 8 8) (fourthR : r 3 = 13) : False := by
+  have bound := physical_one_eight_eight_fourth_bound s r LS LR haS sr prefixR
+  have fourth := bound.2
+  omega
+
+end Direct196Nongrowth.OneEightEightFourthBound
