@@ -1,0 +1,36 @@
+import json,pathlib,hashlib,zipfile,re,urllib.parse
+root=pathlib.Path("/workspace/scratch/431c7bc01f16/runtime630_native201202_recovery")
+def ident(b): return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()}
+rows=[]; flags=[]
+for number in [201,202]:
+ with zipfile.ZipFile(root/("root516-native"+str(number)+"-original.zip")) as z:
+  for name in z.namelist():
+   if name.endswith("/"): continue
+   assert not pathlib.PurePosixPath(name).is_absolute() and ".." not in pathlib.PurePosixPath(name).parts
+   raw=z.read(name); source=raw.decode(); changes=[]
+   for u in set(re.findall(r'https?://[^\s\"\x27<>]+',source)):
+    p=urllib.parse.urlparse(u); keys={k.lower() for k,_ in urllib.parse.parse_qsl(p.query,keep_blank_values=True)}
+    if any(k in {"sig","signature","token","access_token","se","x-amz-signature","x-amz-credential","x-goog-signature"} or k.startswith("x-amz-") for k in keys):
+     safe=urllib.parse.urlunparse(p._replace(query="REDACTED_SIGNED_QUERY",fragment=""))
+     changes.append({"original_url_sha256":hashlib.sha256(u.encode()).hexdigest(),"published_url":safe,"changed_components":["query","fragment"],"occurrences":source.count(u)})
+     source=source.replace(u,safe)
+   assert not re.search(r"(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,})",source),"Credential pattern"
+   if name.endswith(".json"):
+    def scan(x,p=""):
+     if isinstance(x,dict):
+      for k,v in x.items():
+       if isinstance(v,str) and v and any(t in k.lower() for t in ("password","secret","credential","authorization","session","token")): flags.append({"archive":number,"member":name,"key":p+"."+k,"value_length":len(v),"environment_name_only":v in ("GITHUB_TOKEN","GH_TOKEN","SEROTINE_SESSION")})
+       elif isinstance(v,(dict,list)): scan(v,p+"."+k)
+     elif isinstance(x,list):
+      for i,v in enumerate(x): scan(v,p+"["+str(i)+"]")
+    scan(json.loads(source))
+   target=name
+   if target.endswith(".lean"): target+=".in"
+   if target.endswith(".py"): target+=".txt"
+   if target.endswith(".yml"): target+=".in"
+   if changes: target=target.replace(".json",".redacted.json")
+   rel="native"+str(number)+"/"+target; p=root/"public"/rel; p.parent.mkdir(parents=True,exist_ok=True); public=source.encode(); p.write_bytes(public)
+   rows.append({"archive":number,"original_member":name,"path":rel,"local_path":str(p),"original":ident(raw),"published":ident(public),"exact_original":not changes,"redactions":changes})
+receipt={"schema":"root516-201-202-data-custody-v1","status":"DATA_ONLY_NO_NATIVE_EXECUTION","original_archive_storage":"PRIVATE_LIBRARY_EXACT_ORIGINALS","public_rows":rows,"credential_key_observations":flags,"publisher_native_calls":0,"provider_replays":0,"controller_invocations":0}
+(root/"PUBLIC_MANIFEST.json").write_text(json.dumps(receipt,indent=2)+"\n")
+print(json.dumps(receipt))
