@@ -1,0 +1,112 @@
+import LiteralMarkerRunReverse
+namespace Fusion196.LiteralAnchorMarkerSuffix
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitPorts Fusion196.LiteralLimitLedger
+open Fusion196.LiteralNormalizedTrimEndpoints Fusion196.LiteralGrowthTrimPalette
+open Fusion196.LiteralAnchoredPhaseCompression Fusion196.LiteralFlatMarkerAncestry
+open Fusion196.LiteralMarkerRunReverse Fusion196.LiteralAnchorBackwardBound
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Peel an arbitrary literal next-stable suffix of a flat output.
+Both stable outgoing bits propagate exactly backwards; the
+residual prefix retains its original Segment. -/
+theorem reverse_flat_stable_suffix (x : Nat) (hx : x=6∨x=12)
+    {s t : State} {xs ys : List Nat} (h : Segment s xs ys t)
+    (hg : s.overflow=0) (hl : s.low≤1)
+    (htl : t.low=x/10) (hth : t.high=x/10)
+    (k : Nat) (r : List Nat)
+    (he : ys.reverse=List.replicate k (toggleSix x)++r) :
+    ∃ u p, Segment s p r.reverse u ∧
+      xs.reverse=List.replicate k x++p.reverse ∧ u.low=x/10 ∧ u.high=x/10 := by
+  induction k generalizing t xs ys with
+  | zero =>
+    have hr : ys=r.reverse := by simpa using congrArg List.reverse he
+    exact ⟨t,xs,hr ▸ h,by rfl,htl,hth⟩
+  | succ k ih =>
+    cases hx' : xs.reverse with
+    | nil =>
+      have hnil : xs=[] := by simpa using congrArg List.reverse hx'
+      rw [hnil] at h
+      cases h
+      simp at he
+    | cons a as =>
+      have hsrc : xs=as.reverse++[a] := by simpa using congrArg List.reverse hx'
+      rw [hsrc] at h
+      obtain ⟨v,zs,hpre,htr,hout⟩ := segment_snoc h
+      have hv := segment_end_low_bit hpre hl
+      have hvg := segment_overflow_same hpre
+      rw [hg] at hvg
+      rw [hout,List.reverse_append] at he
+      simp only [List.reverse_cons,List.reverse_nil,List.nil_append,List.singleton_append,
+        List.replicate_succ,List.cons_append] at he
+      have e := (List.cons.inj he).1
+      have et := (List.cons.inj he).2
+      obtain ⟨ha,hvl,hvh⟩ := flat_stable_backstep x a hx htr hvg hv htl hth e
+      obtain ⟨u,p,hu,hword,hul,huh⟩ := ih hpre hvl hvh et
+      simp only [List.reverse_reverse] at hword
+      exact ⟨u,p,hu,by simp [ha,hword,List.replicate_succ],hul,huh⟩
+
+/-- Arbitrary marker run followed by r+1 literal stable symbols
+(including the true anchor). Its actual preimage has precisely r
+trailing old stable symbols, the deterministic marker precursor
+word, and the untouched residual original prefix Segment. -/
+theorem flat_anchor_marker_suffix (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C)
+    (hg : sampleOverflow C=0) (r k : Nat) (tail : List Nat)
+    (he : (advance C).left.reverse=
+      List.replicate (r+1) (toggleSix C.symbol)++
+        List.replicate k (marker (toggleSix C.symbol))++tail) :
+    ∃ u p, Segment (initial 0) p tail.reverse u ∧
+      C.left.reverse=List.replicate r C.symbol++
+        reverseMarkerWord C.symbol k (C.symbol/10,C.symbol/10)++p.reverse ∧
+      (u.low,u.high)=markerPortBack k (C.symbol/10,C.symbol/10) := by
+  have h := (advance_port_segments C hp hs).1
+  rw [hg] at h
+  have he' : (advance C).left.reverse=List.replicate (r+1) (toggleSix C.symbol)++
+      (List.replicate k (marker (toggleSix C.symbol))++tail) := by
+    simpa [List.append_assoc] using he
+  obtain ⟨v,ps,hpre,hxs,hvl,hvh⟩ := reverse_flat_stable_suffix C.symbol hs h
+    rfl (by decide) rfl rfl (r+1) _ he'
+  have hy : (List.replicate k (marker (toggleSix C.symbol))++tail).reverse.reverse=
+      List.replicate k (marker (toggleSix C.symbol))++tail := by simp
+  obtain ⟨u,p,hu,hpre',hport⟩ := reverse_marker_suffix C.symbol hs hpre rfl (by decide) k tail hy
+  rw [hvl,hvh] at hpre' hport
+  refine ⟨u,p,hu,?_,hport⟩
+  rw [hpre',List.reverse_append] at hxs
+  simp only [List.reverse_cons,List.reverse_nil,List.nil_append,List.singleton_append,
+    List.replicate_succ,List.cons_append] at hxs
+  exact (List.cons.inj hxs).2.trans (List.append_assoc _ _ _).symm
+
+/-- If the marker run reaches all the way to the original flat
+root, the exact residual carry port must be00. With stable
+terminal port00 at phase6 the marker length is 0 mod4; with
+stable terminal port11 at phase12 it is 2 mod4. -/
+theorem root_marker_port_mod (x k : Nat) (hx : x=6∨x=12)
+    (h : markerPortBack k (x/10,x/10)=(0,0)) :
+    (x=6∧k%4=0)∨(x=12∧k%4=2) := by
+  have hb : x/10≤1 := by omega
+  rw [marker_port_back_mod k (x/10) (x/10) hb hb] at h
+  have hk : k%4=0∨k%4=1∨k%4=2∨k%4=3 := by omega
+  rcases hx with rfl|rfl <;> rcases hk with hk|hk|hk|hk <;>
+    simp [hk,markerPortBack,backMarkerPort] at h ⊢
+
+theorem flat_anchor_marker_whole_root (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C)
+    (hg : sampleOverflow C=0) (r k : Nat)
+    (he : (advance C).left.reverse=List.replicate (r+1) (toggleSix C.symbol)++
+        List.replicate k (marker (toggleSix C.symbol))) :
+    (C.symbol=6∧k%4=0)∨(C.symbol=12∧k%4=2) := by
+  have he' : (advance C).left.reverse=List.replicate (r+1) (toggleSix C.symbol)++
+      List.replicate k (marker (toggleSix C.symbol))++[] := by simpa using he
+  obtain ⟨u,p,hu,_,hport⟩ := flat_anchor_marker_suffix C hp hs hg r k [] he'
+  simp only [List.reverse_nil] at hu
+  cases hu
+  exact root_marker_port_mod C.symbol k hs hport.symm
+
+#print axioms reverse_flat_stable_suffix
+#print axioms flat_anchor_marker_suffix
+#print axioms root_marker_port_mod
+#print axioms flat_anchor_marker_whole_root
+end Fusion196.LiteralAnchorMarkerSuffix

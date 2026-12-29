@@ -1,0 +1,128 @@
+import LiteralAnchorMarkerSeam
+namespace Fusion196.LiteralMarkerRunReverse
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.OrbitCuts Fusion196.LiteralDeterministicLimit
+open Fusion196.LiteralNormalizedTrimEndpoints Fusion196.LiteralGrowthTrimPalette
+open Fusion196.LiteralFlatMarkerAncestry Fusion196.LiteralGrowthPrefixRewrite
+set_option autoImplicit false
+set_option Elab.async false
+
+def reverseMarkerWord (x : Nat) : Nat→(Nat×Nat)→List Nat
+  | 0,_=>[]
+  | k+1,p=>(markerBase x+10*p.1)::reverseMarkerWord x k (backMarkerPort p)
+
+def markerPortBack : Nat→(Nat×Nat)→Nat×Nat
+  | 0,p=>p
+  | k+1,p=>markerPortBack k (backMarkerPort p)
+
+theorem reverse_marker_length (x k : Nat) (p : Nat×Nat) :
+    (reverseMarkerWord x k p).length=k := by
+  induction k generalizing p with
+  | zero => rfl
+  | succ k ih => simp [reverseMarkerWord,ih]
+
+/-- Arbitrary length suffix of literal markers determines all its
+source letters and the exact carry port at its outer boundary.
+The residual original prefix Segment remains an actual witness,
+rather than replacing it by an arbitrary compatible port. -/
+theorem reverse_marker_suffix (x : Nat) (hx : x=6∨x=12)
+    {s t : State} {xs ys : List Nat} (h : Segment s xs ys t)
+    (hg : s.overflow=0) (hl : s.low≤1) (k : Nat) (r : List Nat)
+    (he : ys.reverse=List.replicate k (marker (toggleSix x))++r) :
+    ∃ u p, Segment s p r.reverse u ∧
+      xs.reverse=reverseMarkerWord x k (t.low,t.high)++p.reverse ∧
+      (u.low,u.high)=markerPortBack k (t.low,t.high) := by
+  induction k generalizing t xs ys with
+  | zero =>
+    have hr : ys=r.reverse := by
+      have h' := congrArg List.reverse he
+      simpa using h'
+    exact ⟨t,xs,hr ▸ h,by rfl,rfl⟩
+  | succ k ih =>
+    cases hx' : xs.reverse with
+    | nil =>
+      have hnil : xs=[] := by simpa using congrArg List.reverse hx'
+      rw [hnil] at h
+      cases h
+      simp at he
+    | cons a as =>
+      have hsrc : xs=as.reverse++[a] := by simpa using congrArg List.reverse hx'
+      rw [hsrc] at h
+      obtain ⟨v,zs,hpre,htr,hout⟩ := segment_snoc h
+      have hv := segment_end_low_bit hpre hl
+      have hvg := segment_overflow_same hpre
+      rw [hg] at hvg
+      rw [hout,List.reverse_append] at he
+      simp only [List.reverse_cons,List.reverse_nil,List.nil_append,List.singleton_append,
+        List.replicate_succ,List.cons_append] at he
+      have e := (List.cons.inj he).1
+      have et := (List.cons.inj he).2
+      obtain ⟨ha,hvl,hvh⟩ := (flat_marker_backstep x a hx htr hvg hv).mp e
+      obtain ⟨u,p,hu,hword,hport⟩ := ih hpre et
+      have hh : (v.low,v.high)=backMarkerPort (t.low,t.high) := by simp [backMarkerPort,hvl,hvh]
+      rw [hh] at hword hport
+      simp only [List.reverse_reverse] at hword
+      refine ⟨u,p,hu,?_,hport⟩
+      simp [reverseMarkerWord,ha,hword]
+
+theorem marker_port_back_add (m n : Nat) (p : Nat×Nat) :
+    markerPortBack (m+n) p=markerPortBack n (markerPortBack m p) := by
+  induction m generalizing p with
+  | zero => simp [markerPortBack]
+  | succ m ih =>
+    rw [show m+1+n=(m+n)+1 by omega]
+    simp only [markerPortBack]
+    exact ih _
+
+theorem reverse_marker_word_add (x m n : Nat) (p : Nat×Nat) :
+    reverseMarkerWord x (m+n) p=reverseMarkerWord x m p++
+      reverseMarkerWord x n (markerPortBack m p) := by
+  induction m generalizing p with
+  | zero => simp [reverseMarkerWord,markerPortBack]
+  | succ m ih =>
+    rw [show m+1+n=m+n+1 by omega]
+    simp [reverseMarkerWord,markerPortBack,ih]
+
+theorem marker_port_back_four (l h : Nat) (hl : l≤1) (hh : h≤1) :
+    markerPortBack 4 (l,h)=(l,h) :=
+  back_marker_four l h hl hh
+
+theorem marker_port_back_mod (k l h : Nat) (hl : l≤1) (hh : h≤1) :
+    markerPortBack k (l,h)=markerPortBack (k%4) (l,h) := by
+  induction k using Nat.strongRecOn with
+  | ind k ih =>
+    by_cases hk : k<4
+    · rw [Nat.mod_eq_of_lt hk]
+    · have he : k=4+(k-4) := by omega
+      rw [he,marker_port_back_add,marker_port_back_four l h hl hh]
+      rw [ih (k-4) (by omega)]
+      congr 1
+      omega
+
+theorem marker_reverse_word_four (x l h : Nat) (hl : l≤1) (hh : h≤1) :
+    reverseMarkerWord x 4 (l,h)=[markerBase x+10*l,markerBase x+10*(1-h),
+      markerBase x+10*(1-l),markerBase x+10*h] := by
+  simp [reverseMarkerWord,backMarkerPort]
+  omega
+
+/-- Repeated four-source block followed by literal remainder. -/
+theorem marker_reverse_word_periodic (x n j l h : Nat) (hl : l≤1) (hh : h≤1) :
+    reverseMarkerWord x (4*n+j) (l,h)=
+      (List.replicate n (reverseMarkerWord x 4 (l,h))).flatten++
+      reverseMarkerWord x j (l,h) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [show 4*(n+1)+j=4+(4*n+j) by omega,reverse_marker_word_add,
+      marker_port_back_four l h hl hh,ih]
+    simp [List.replicate_succ,List.append_assoc]
+
+#print axioms reverse_marker_length
+#print axioms reverse_marker_suffix
+#print axioms marker_port_back_add
+#print axioms reverse_marker_word_add
+#print axioms marker_port_back_four
+#print axioms marker_port_back_mod
+#print axioms marker_reverse_word_four
+#print axioms marker_reverse_word_periodic
+end Fusion196.LiteralMarkerRunReverse
