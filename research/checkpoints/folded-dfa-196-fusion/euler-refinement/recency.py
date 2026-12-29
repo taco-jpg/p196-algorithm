@@ -67,7 +67,7 @@ def automaton(markers):
     return move
 
 
-def emit(base, markers, prefixes, target, limit):
+def emit(base, markers, prefixes, target, limit, register=None):
     moves=automaton(markers)
     trie=[{}]
     for word in sorted(prefixes):
@@ -78,7 +78,10 @@ def emit(base, markers, prefixes, target, limit):
                 trie[node][x]=len(trie)
                 trie.append({})
             node=trie[node][x]
-    width=len(markers)+1
+    if register is None:
+        width=len(markers)+1
+        register=[tuple(event or last for event in range(width)) for last in range(width)]
+    width=len(register)
     exact=array("i",[-1])*len(trie)
     plain=array("i",[-1])*(len(base)//19*width)
     context=array("i",[-1])*(len(moves)*width)
@@ -93,13 +96,14 @@ def emit(base, markers, prefixes, target, limit):
             q,a,l,p=states[pos:pos+4]
             pos+=4
             row=moves[a]
+            advance=register[l]
             prefix=trie[p] if p>=0 else {}
             q0=q*19
             for x in range(19):
                 token=q0+x
                 q1=base[token]
                 a1,event=row.get(token,(0,0))
-                l1=event or l
+                l1=advance[event]
                 p1=prefix.get(x,-1)
                 if p1>=0:
                     slots,key=exact,p1
