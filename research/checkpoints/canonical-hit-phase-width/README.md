@@ -1,5 +1,9 @@
 # Canonical hit phase and width
 
+## Pending sharpness and supplied-row checkpoint
+
+The original strict compile command `python3 gate.py Sharp` is pending under substantial shared host contention. Its input and audit are preserved here, with `HeadBudget` as the **unverified** immediate consumer. Neither module adds a checked assertion at this cut. The proposed endpoint asks if a positive-duration return to the first pair sum at maximal growth can have a palindromic final output only at duration two. Separate inputs 9099 and 900 target sharpness for final and interior hits. All four previously verified modules and their original logs remain intact.
+
 ## Checkpoint 3
 
 The `Outer` module removes the second-column return premise. `P196.HitPhaseWidth.outer_return` starts at any positive canonical number and keeps all columns and carries in the same ordinary orbit. Suppose k ≥ 5, the *first* pair sum returns, and 2·ΔW ≥ k. Then 2·ΔW = k, and each step is either 8→17 without growth or 17→8 with growth. Every output from time 1 through k is nonpalindromic. The second pair sum at the return is unrestricted.
