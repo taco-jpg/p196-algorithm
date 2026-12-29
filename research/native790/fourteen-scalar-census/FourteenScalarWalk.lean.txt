@@ -1,0 +1,66 @@
+import FourteenThirdPrefix
+namespace Fusion196.FourteenScalarWalk
+open Fusion196.OpposedT8Scalar
+open Fusion196.PhysicalLanguage Fusion196.LiteralNormalizedLeft
+open Fusion196.OpposedOuterFusion (Left LeftCondition leftSample)
+open Fusion196.OpposedFusionClockBudget (headAt trace_head_step)
+open Fusion196.OpposedFusionCharge (growthStock)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+
+/-- Exact quota-pruned scalar walk enumeration; no repeated enumeration
+of arbitrary binary masks. Each recursion consumes one time step. -/
+def walkWords : Nat→Nat→Nat→Nat→List (List Nat)
+  | 0,k,h,t=>if k=0∧h=t then [[]] else []
+  | n+1,k,h,t=>
+    ([0,1].filter (fun g=>decide (g≤k))).flatMap (fun g=>
+      (scalarNext g h).flatMap (fun z=>(walkWords n (k-g) z t).map (List.cons g)))
+
+theorem mem_walkWords (n k h t : Nat) (w : List Nat) :
+    w∈walkWords n k h t ↔ w∈binaryWords n ∧ w.sum=k ∧ t∈walkHeads w h := by
+  induction n generalizing k h w with
+  | zero =>
+    cases w <;> simp [walkWords,binaryWords,walkHeads]
+    omega
+  | succ n ih =>
+    cases w with
+    | nil => simp [walkWords,binaryWords]
+    | cons g w =>
+      constructor
+      · intro hm
+        simp only [walkWords,List.mem_flatMap,List.mem_filter,decide_eq_true_eq,List.mem_map] at hm
+        obtain ⟨a,⟨ha,hak⟩,z,hz,v,hv,he⟩ := hm
+        cases he
+        obtain ⟨hv1,hv2,hv3⟩ := (ih (k-g) z w).mp hv
+        have ha01 : g=0∨g=1 := by simpa using ha
+        refine ⟨?_,?_,?_⟩
+        · rcases ha01 with rfl|rfl
+          · exact List.mem_append.mpr (Or.inl (List.mem_map.mpr ⟨w,hv1,rfl⟩))
+          · exact List.mem_append.mpr (Or.inr (List.mem_map.mpr ⟨w,hv1,rfl⟩))
+        · simp;omega
+        · exact List.mem_flatMap.mpr ⟨z,hz,hv3⟩
+      · rintro ⟨hw,hs,ht⟩
+        have hw' : (g=0∨g=1) ∧ w∈binaryWords n := by
+          simp only [binaryWords,List.mem_append,List.mem_map] at hw
+          rcases hw with ⟨v,hv,he⟩|⟨v,hv,he⟩ <;> cases he <;> simp [hv]
+        have hk : g≤k := by simp at hs;omega
+        obtain ⟨z,hz,ht⟩ := List.mem_flatMap.mp ht
+        apply List.mem_flatMap.mpr
+        refine ⟨g,List.mem_filter.mpr ⟨by simpa using hw'.1,decide_eq_true_eq.mpr hk⟩,?_⟩
+        exact List.mem_flatMap.mpr ⟨z,hz,List.mem_map.mpr ⟨w,(ih (k-g) z w).mpr ⟨hw'.2,by simp at hs;omega,ht⟩,rfl⟩⟩
+
+def closedWords (h : Nat) := walkWords 14 4 h h
+
+theorem actual_mem_closed (q : Left) (h : LeftCondition q 14) (hG : growthStock q 14=4) :
+    clockPath q 0 14∈closedWords (headAt q 0) := by
+  have hp : Physical ((leftSample q).word 1) ∧ (q.2=6∨q.2=12) := ⟨h.2.1,h.2.2.1⟩
+  have hw := actual_walk q hp 0 14
+  have hret : headAt q 14=headAt q 0 := by unfold headAt;rw [h.2.2.2];rfl
+  rw [Nat.zero_add,hret] at hw
+  exact (mem_walkWords 14 4 (headAt q 0) (headAt q 0) _).mpr
+    ⟨clockPath_binary q hp 0 14,(clockPath_sum q 14).trans hG,hw⟩
+
+#print axioms mem_walkWords
+#print axioms actual_mem_closed
+end Fusion196.FourteenScalarWalk
