@@ -23,8 +23,8 @@ import urllib.error
 import urllib.request
 EXPECTED_REPOSITORY = "taco-jpg/p196-algorithm"
 EXPECTED_BRANCH = "research/serotine90-zero-gap-predecessor-20261224"
-EXPECTED_MANIFEST = "7a01c2a38d999114b41e17176dcd4422545a6956"
-EXPECTED_TARGETS = [["P196.Direct196Nongrowth.Earlier000NineFollowingFourth","efc18a2add17b4f15992a234ad538a77a468633c","72e6a3165404f18b5224ed1248de1091c35563c5"],["P196.Direct196Nongrowth.TerminalNineGlobalFifth","f88d6977c84da35b83e963b03c1b3c271f51d9ea","2116cdc39ac3f1a5c90bdcf1099be85a80530d73"]]
+EXPECTED_MANIFEST = "2b0455e2f28d2440b29a41cacf13ed25eda24a13"
+EXPECTED_TARGETS = [["P196.Direct196Nongrowth.TerminalNineGlobalFifth","108151986162b6450fd9fef1f848b821d8860cf7","2116cdc39ac3f1a5c90bdcf1099be85a80530d73"]]
 EXPECTED_DRIVER = "fc6315a812dd8905164073197ae289cf51a753ba"
 def now():
     value = time.time()
@@ -93,12 +93,12 @@ def main():
         raise RuntimeError("Wrong repository or branch")
     targets = M["targets"]
     if [[t["module"], t["source"]["git_blob"], t["audit"]["git_blob"]] for t in targets] != EXPECTED_TARGETS:
-        raise RuntimeError("Exact repaired D and uninvoked E selections differ")
+        raise RuntimeError("Exact repaired E selection differs")
     providers = M["providers"]
     supplemental = M["supplemental_providers"]
-    if len(providers) != 9 or len(supplemental) != 4:
+    if len(providers) != 9 or len(supplemental) != 5:
         raise RuntimeError("Exact accepted dependency closure differs")
-    if len({p["module"] for p in providers + supplemental}) != 13:
+    if len({p["module"] for p in providers + supplemental}) != 14:
         raise RuntimeError("Duplicate accepted provider")
     for target in targets:
         if target["audit_imports"] != [target["module"]]:
@@ -317,8 +317,8 @@ def main():
         expected_entries = [dict(pin, labels=[label], path=pin["git_blob"] + ".txt")
                             for pin, label in required_inputs]
         if cache_index != {"schema": "p196.g9-original-provider-first-native-cache.v1",
-                           "entries": expected_entries} or len(expected_entries) != 42:
-            raise RuntimeError("Exact42-file cache roster differs")
+                           "entries": expected_entries} or len(expected_entries) != 44:
+            raise RuntimeError("Exact44-file cache roster differs")
         cache_root = args.blob_cache.resolve(strict=True)
         for entry in expected_entries:
             path = cache_root / entry["path"]
@@ -469,7 +469,7 @@ def main():
             else:
                 raise RuntimeError("Unlisted original object restoration mode")
             restored_providers.append(restore_members(provider, members, provider["restoration"]))
-        if len(restored_providers) != 13:
+        if len(restored_providers) != 14:
             raise RuntimeError("Incomplete accepted dependency restoration")
         result["restored_providers"] = restored_providers
         checker_pin = M["checker"]["executable"]
@@ -511,7 +511,7 @@ def main():
         context = {
             "schema": "p196.g9-original-provider-first-native-authenticated-context.v1",
             "status": "AUTHENTICATED_ACCEPTED_PROVIDER_RESTORATION",
-            "LEAN_PATH": str(out / "context" / "lib"), "provider_count": 13,
+            "LEAN_PATH": str(out / "context" / "lib"), "provider_count": 14,
             "providers": restored_providers, "donor": M["donor"],
             "accepted_rebuilds": 0, "accepted_replays": 0
         }
@@ -542,7 +542,7 @@ def main():
                 "runtime": {"lean": M["runtime_pins"]["lean_executable"], "checker": checker_pin},
                 "context_receipt": str(context_path), "context_pin": context_pin,
                 "accepted_new_modules": list(accepted_new), "source_commit": source_commit,
-                "attempt": "hosted-g9-de-continuation-" + str(ordinal) + "-" +
+                "attempt": "hosted-g9-e-continuation-" + str(ordinal) + "-" +
                            str(os.environ.get("GITHUB_RUN_ID")) + "-" +
                            str(os.environ.get("GITHUB_RUN_ATTEMPT"))
             }
