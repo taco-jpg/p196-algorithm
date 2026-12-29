@@ -64,6 +64,24 @@ In [NineTransport](P196/Direct196Overflow/NineTransport.lean.txt) define F(i) = 
 
 In particular, `flux_nines` proves the alternating mod-11 relation for every length run of 9s. The theorem `run_from_ones` finds the actual left opening 5,15 followed by a possibly empty run of 9s before any adjacent pair of upper ports. At such an opening i, `five_fifteen_flux` restricts F(i) to 0 or 6, with exact carry and delay constraints in the latter branch. The [first attempt](logs/NineTransport-01) is retained. [Four public endpoints](logs/NineTransport-02) passed compilation, replay and full imported audit in 32.906, 9.744 and 676.756 seconds, with only propext, Classical.choice and Quot.sound. Object SHA256 `f98dcb3e6a32b7e60c2624e3ec3fb99daa57040b7e9efb6c901dde8a048d45bd`.
 
-## Pending sources
+## Extension 6. A central nine determines an older 4 or 14
 
-[NineCenter](P196/Direct196Overflow/NineCenter.lean.txt) proposes parity-dependent 4 or 14 at the older center of a central run ending with 9. [CenterDecoder](P196/Direct196Overflow/CenterDecoder.lean.txt) proposes a target-only decoder for arbitrary growing odd sources. Both are unverified at this checkpoint. The latter additionally imports [InteriorTrace from PR 524](https://github.com/taco-jpg/p196-algorithm/tree/335cffd3d30bc9285684c576775276b1119fe8da/research/checkpoints), original [xz object](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/644edcb00676808da1aa304f0879690116886ccd) with uncompressed SHA256 `944888b14eb90d02b7ecac69337ee744aeec8e479b97ab5f3f4b8e1a935a8033`.
+[NineCenter](P196/Direct196Overflow/NineCenter.lean.txt) gives `actual196_nine_center` under the exact ordinary hypotheses of Extension 4 and q(k)=9. Use r for the mirrored sums at t−2. For some positive i with i+2≤k, **the same rows** satisfy
+
+    q(i−1), q(i), q(i+1) = 5, 5, 15
+    r(i−1), r(i), r(i+1) = 15, 9, 5
+    q(j) = 9 for i+2 ≤ j < k.
+
+At i the older state is (a,c,s)=(1,0,5). Put m=k−i−2. This counts nines strictly between the 15 and the lower center. When m is even, r(k)=4, c(k)=0 and F(k)=5. When m is odd, r(k)=14, c(k)=1 and F(k)=15. The proof combines the two openings in Extension 5 with F(k)+r(k)=9+20 c(k) and even r(k). It eliminates the F(i)=0 opening and uses the required preceding column on the other opening. [All three public endpoints](logs/NineCenter-01) passed on the first attempt in 388.017, 16.565 and 1.120 seconds.
+
+## Extension 7. Recovering the old center from any growing target
+
+[CenterDecoder](P196/Direct196Overflow/CenterDecoder.lean.txt) additionally imports the original [InteriorTrace from PR 524](https://github.com/taco-jpg/p196-algorithm/tree/335cffd3d30bc9285684c576775276b1119fe8da/research/checkpoints), [xz object](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/644edcb00676808da1aa304f0879690116886ccd), uncompressed SHA256 `944888b14eb90d02b7ecac69337ee744aeec8e479b97ab5f3f4b8e1a935a8033`. This reuses the checked `Interior.growing_edge`. Stage CarryPartition before InteriorTrace. There is no dependency on a later palindrome or a shared outer state in the new theorem statements.
+
+Read any target q from the units end. Start f(0)=0, then set f(i+1)=(q(i)+11−f(i)) mod 11. For every complete admissible growing predecessor of width W, `residual_eq` proves f(i)=F(i) mod 11 up to and including i=W. If W=2k+1, let H be f(k) if its parity matches q(k), and f(k)+11 otherwise. The theorem `center_decoder` proves
+
+    F(k) = H
+    r(k) = (q(k)+20−H) mod 20
+    carry r (k+1) = 1 if q(k)<H and 0 otherwise.
+
+Thus all admissible growing parents of the same target have the same central coefficient and outgoing carry. In particular f(k)=10 with q(k) odd excludes **every** such parent by `forbidden_center_residue`. The test is necessary only. No claim of full inverse existence is made. [All four public endpoints](logs/CenterDecoder-01) passed on the first attempt in 6.977, 3.108 and 1.042 seconds. A voluntary workspace flock serialized the new module gate. The seven audited endpoints of Extensions 6 and 7 use only propext, Classical.choice and Quot.sound.
