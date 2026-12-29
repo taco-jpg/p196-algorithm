@@ -1,0 +1,39 @@
+function inspectG10Thirteen(I,identity){
+ const B=I.bodies, checks=[],norm=s=>s.replace(/\s+/g," ").trim();
+ const check=(name,pass,detail)=>checks.push({name,pass:!!pass,detail});
+ function parts(body,needle){const st=body.indexOf(needle);if(st<0)throw Error("missing "+needle);let depth=0,colon=-1;for(let i=st+needle.length;i<body.length;i++){const c=body[i];if("([{".includes(c))depth++;else if(")]}".includes(c))depth--;else if(c===":"&&depth===0){colon=i;break;}}const end=body.indexOf(" := by",colon);if(colon<0||end<0)throw Error("boundary");return{header:body.slice(st+needle.length,colon),result:body.slice(colon+1,end),statement:body.slice(st+needle.length,end)};}
+ function binders(h){let total=0;for(let i=0;i<h.length;i++){if(h[i]!=="(")continue;let depth=1,j=i+1;for(;j<h.length&&depth;j++){if(h[j]==="(")depth++;else if(h[j]===")")depth--;}const x=h.slice(i+1,j-1);total+=x.slice(0,x.indexOf(":")).trim().split(/\s+/).length;i=j-1;}return total;}
+ const examples=s=>[...s.matchAll(/^example\b/gm)].map(m=>parts(s.slice(m.index),"example"));
+ check("all_whole_body_hashes",Object.entries(B).every(([k,b])=>JSON.stringify(identity(b))===JSON.stringify(I.identities[k])),{bodies:Object.keys(B).length});
+ const es=examples(B.rawAudit);
+ check("raw_exact_three_examples",es.length===3,"Three complete imported endpoints.");
+ for(let i=0;i<I.bindings.length;i++){const b=I.bindings[i],p=parts(B.rawSource,"theorem "+b.name);check(b.name+"_complete_expanded_type",norm(es[i].statement)===norm(b.statement)&&binders(p.header)===b.count&&binders(es[i].header)===b.count,{full_inputs:b.count});}
+ const an="actual196000_terminal100_ten_thirteen_excluded",pn="actual196000_terminal100_ten_five_excluded";
+ const a=parts(B.actualSource,"theorem "+an),p=parts(B.parentSource,"theorem "+pn),ae=examples(B.actualAudit),pe=examples(B.parentAudit);
+ check("actual_original21_header",a.header===p.header&&binders(a.header)===21&&ae.length===1&&ae[0].header===a.header,"No added actual input.");
+ const conclusion="(columnSum g W 3 = 10 → columnSum g W 4 ≠ 13)";
+ check("complete_source_parent_first",a.result.trim()==="("+p.result.trim()+") ∧\n    "+conclusion,{parent_characters:p.result.trim().length});
+ check("complete_expanded_parent_first",ae[0].result.trim()==="("+pe[0].result.trim()+") ∧\n    "+conclusion,{parent_characters:pe[0].result.trim().length});
+ check("raw_endpoint_prints",(B.rawSource.match(/^#print axioms /gm)||[]).length===3&&(B.rawAudit.match(/^#print axioms /gm)||[]).length===3&&I.bindings.every(b=>B.rawSource.includes("#print axioms "+b.name)&&B.rawAudit.includes("#print axioms "+b.name)),I.bindings.map(b=>b.name));
+ check("actual_endpoint_prints",(B.actualSource.match(/^#print axioms /gm)||[]).length===1&&(B.actualAudit.match(/^#print axioms /gm)||[]).length===1&&B.actualSource.includes("#print axioms "+an)&&B.actualAudit.includes("#print axioms "+an),"Exactly one full actual endpoint.");
+ check("whole_fifth_input_and_output",B.rawAudit.split(I.expansions.fifth).length===3&&!B.rawAudit.includes("TenElevenFifthResult u L 10 13"),"All22 profile fields retained as literal expected input/output.");
+ check("whole_history_and_ancestor",B.rawAudit.split(I.expansions.history).length===3&&B.rawAudit.split(I.expansions.ancestor).length===3&&!B.rawAudit.includes("AncestorHistory s q u J K L")&&!B.rawAudit.includes("TenElevenAncestorFifth s q u J K"),"Both complete contracts appear in input/output.");
+ check("zero_scalar_is_reused_not_redefined",B.zeroSupplier.includes("theorem three_reverse_zero_sixth_upper")&&B.rawSource.includes("three_reverse_zero_sixth_upper (u 5)")&&!B.rawSource.includes("theorem three_reverse_zero_sixth_upper")&&!B.rawSource.includes("triple_zero_core"),"Existing public scalar supplier reused.");
+ check("generic_growing_A8_reused",B.genericBounds.includes("theorem growing_output_bounds")&&B.rawSource.includes("Actual196BSecondNongrowingRootOneGrowingRestriction.growing_output_bounds\n    8 (carry q 5)"),"No duplicate general growing bound.");
+ check("new_thirteen_scalar_exact_ports",B.rawSource.includes("13 + 10 * ((c + 1) / 10) = 2 * c + 1 + z")&&B.rawSource.includes("a = 11 ∧ b = 3 ∧ c = 6 ∧ x = 0 ∧ y = 0 ∧ z = 0"),"Both c<=8 and c=9 branches explicit.");
+ check("all_reverse5_are_actual",B.rawSource.includes("hUB5, hVB5, hRB5")&&B.rawSource.includes("(hTen rfl).2")&&B.rawSource.includes("hAB4 hBC4 hCGThirteen"),"No newly selected carries.");
+ check("reflected5_indices_and_symmetry",["u","v","r"].every((q,i)=>B.rawSource.includes("(folded_carry_transition "+q+" L 5 hi h"+["u","v","r"][i]+".2.2.2.1).2"))&&!B.rawSource.includes(".2.2.2.2.1"),"All transitions at active5 with L-6 inward ports.");
+ check("ordinary5_are_retained",B.rawSource.includes("hUL5, hVL5")&&B.rawSource.includes("hUL5] using")&&B.rawSource.includes("hVL5, Nat.add_zero] using"),"U low5=1 and V low5=0 from original hP.");
+ check("same_width_flat_u_v",B.rawSource.includes("have hv : Admissible L v")&&B.rawSource.includes("have hr : Admissible L r")&&B.rawSource.includes("hcV0 : carry v L = 0")&&B.rawSource.includes("(hL : 6 ≤ L)"),"No width shift in the three flat rows.");
+ check("ancestor_both_eleven_cases",B.ancestorSupplier.includes("q = 8 ∧ s = 13 ∧ x = 0")&&B.ancestorSupplier.includes("q = 17 ∧ s = 18 ∧ x = 1")&&B.rawSource.includes("q = 8 + 9 * low ∧ x = low")&&B.rawSource.includes("⟨_, hEleven⟩"),"Both Q4=8/17 retained.");
+ check("ancestor_exact_active_map5",B.rawSource.includes("hMapQ 5 h5L")&&B.rawSource.includes("folded_emission_overflow q K 5 h5K hQ.1")&&B.rawSource.includes("folded_delay_update q K 4 h4K hq.2.2.2.1"),"Same Q/U; delayed4 and growing5.");
+ check("ancestor_reverse4_orientation",B.rawSource.includes("SevenColumn.carry (8 + 9 * carry q 5)")&&B.rawSource.includes("hQ4, hBack] using h.symm"),"Reverse carry points outward; actual q(K-5) retained.");
+ check("actual_same_final_tuple",B.actualSource.includes("have hStrong := hOld.1")&&B.actualSource.includes("⟨a, K, e, J, ancestorB, H, hSame, hGrow⟩ := hStrong.2")&&B.actualSource.includes("hHistory hSelected.2.1 hK6 hUpper.2.1"),"Both bounds use the same selected a/K/e/J and canonical u.");
+ check("actual_original_widths_only",B.actualSource.includes("hWidths.2.2.1")&&B.actualSource.includes("hWidths.2.2.2")&&!a.header.includes("hK6")&&!a.header.includes("hL6"),"K>=9/L>=10 are inherited outputs.");
+ check("actual_no_D3_D4_hpal",!/\bhD3\b|\bhD4\b|\bhpal\b/.test(a.header)&&!B.actualSource.slice(B.actualSource.indexOf(" := by\n  have hOld")).includes("terminal_fourth_low_of_global_hit"),"Original D2 bound only.");
+ check("both_entire_physical_parents_saved",B.rawSource.includes("⟨hSaved, hU4, three_reverse_zero_sixth_upper")&&B.rawSource.includes("⟨hSavedHistory, hSavedAncestor, Nat.le_of_succ_le_succ hLower⟩"),"Prior physical contracts remain complete first conjuncts.");
+ check("exact_same_u5_contradiction",B.actualSource.includes("incompatible_seven_one (u 5) hLower.2.2 hUpper.2.2"),"Seven<=U5 and U5<=1 on identical u.");
+ check("no_forbidden_proof_shortcuts",["rawSource","rawAudit","actualSource","actualAudit"].every(k=>!/\b(sorry|admit|native_decide|axiom|by_contra)\b/.test(B[k])),"No admission, unjustified axiom, or unsupported tactic.");
+ check("public_reasoning_named_scalars",["rawSource","actualSource"].every(k=>B[k].includes("set_option autoImplicit false")&&B[k].includes("set_option Elab.async false")&&B[k].includes("set_option maxHeartbeats 400000")),"Public physical/actual arguments use named suppliers; small omega proofs are private.");
+ return{schema:"p196.g10-thirteen-author-first.v1",status:checks.every(x=>x.pass)?"PASS_SOURCE_COMPARISON":"OBSERVATIONS_WITH_FAILURES",passed:checks.filter(x=>x.pass).length,total:checks.length,checks,native_calls:0,parser_calls:0,enumeration_calls:0,qualification:"Data-only author comparison and separate source/API review; not Lean acceptance."};
+}

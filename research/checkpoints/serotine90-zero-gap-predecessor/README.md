@@ -1,39 +1,37 @@
-# CP526 — accepted SAME-history lower bound 和 exact native repair
+# CP527 — accepted finite-boundary obstruction 和 G7 repair
 
-P196 remains OPEN. Main94 modules 和 epsilon21 modules/39 endpoints remain unchanged. The additional accepted set is now30 modules/51 distinct endpoints, with52 reported entries from one historical duplicate.
+P196 remains OPEN. The frozen cut retains main94 modules 和 epsilon21 modules/39 endpoints. The additional accepted set at the cut has31 modules/54 distinct endpoints, with55 reported entries because one historical endpoint appears twice. The accepted overlay has72 modules.
 
-## New accepted theorem
+## Newly accepted dual-nine theorem
 
-P196.Direct196Nongrowth.Earlier000S12SixteenSeventhLower.actual196_s12_sixteen_seventh_lower proves the SAME original S12-history implication B4=16 → B6≥13, retaining the complete12-input interface 和 inherited conclusions.
+`P196.Direct196Nongrowth.GrowingZeroLowNineTail` has three fully checked endpoints: `zero_low_nine_step_core`, `growing_zero_low_nine_tail_impossible`, 和 `growing_zero_low_nine_output_reverse_zero`. Under the original admissibility, width, exact growing-map 和 carry hypotheses, the low-zero/reverse-one nine pattern cannot persist to the finite boundary. The terminal consequence forces the corresponding output reverse carry to zero. This applies at arbitrary permitted widths 和 starting indices; no actual196 entry or global nonpalindromicity conclusion is claimed.
 
-Selected source3ee2a056a2f2d84889621e1a990aaee2be344890; unchanged full audit2f2c4232ada1b91c314b0579c4f97d82469a3543. Strict Lean4.19 source31.949154611s, original official SAME-object checker1.178067469s, full imported literal type/axiom audit104.298765808s; every exit0. Receipt38b76f2437192692afd06ed5dfe8d4ce2241eea8. The observed axioms are propext, Classical.choice 和 Quot.sound. Accepted providers were reused through exact identities.
+Selected source68929025d6c503e3f27b7f4cfcdfd5ba4d421804; unchanged complete audit52b60ee25f238017476e953d75ccc6d92edcca69. Strict source167.854536241s, original official same-object checker44.097946019s, full imported type/axiom audit32.543806996s; all exit0. Receiptb318c845779e6a5af270dd005b09211ef3e03302 binds original objectc88d071f199abd152769a0180f6a1d0d943b3bbd. Only propext, Classical.choice 和 Quot.sound occur. Original failed source output containing recovery axioms remains rejected.
 
-Original source/object/plan/full audit/all stage logs are preserved in native526/Carrier.json: ZIP948791B,14 members, SHA2566e90c29d43ad38ef0fb5a688cab48a5f20270e59b7152364f494ba341810d8a0, four complete ordered base64 parts. This lower bound is an input to the actual G16/B16 contradiction; that full composition is still pending.
+The complete original source, object, plan, full audit 和 three gate logs are in native527/Carrier.json: ZIP117570B,14 members, SHA256398e77fefd1d240b8ec51c7a237d5eda93bbcd9953d521fab38f99b4916815e7, one complete ordered base64 part. No accepted provider was rebuilt or replayed.
 
-## Concrete Lean error repaired
+## Exact G7 failure 和 repair
 
-The Foundation-only dual-nine target reached a precise error: GrowingZeroLowNineTail.lean:26:4 reports “no goals to be solved”. In the first scalar conjunct, rw[hA] already finishes the goal. The following decide was redundant. The rejected compile receipt is a94f76daf5a02f742d05cd1d1fa60380f8ce4d8d; complete log382a45b7d8c91d854a70e74a0a9e1fe34a866199 records sorryAx propagation from compiler recovery. Those outputs are rejected 和 never treated as accepted dependencies.
+Original G7 sourcef476b653 timed out after210.097760854s with an empty log. Removing only the broad import Lean produced a concrete strict compilation failure after72.652247940s: Lean.mkPrivateNameCore was absent through the remaining imports, 和 destructive obtain had removed the original h later returned by seven_fifth_correlated. Those are actual observed errors; no timeout cause is inferred.
 
-The selected source68929025d6c503e3f27b7f4cfcdfd5ba4d421804 deletes exactly that11-byte tactic line. Delta846d1ab73265464afa84ecefc1a4713282308673 reverses exactly to the original source. Every public header, import, option, other proof byte 和 the full10/15/14 audit52b60ee2 remain unchanged. The corrected native attempt is running at the frozen cut; acceptance is pending all three original gates.
+Selected repair4e18629e378bd8c9df69675eef6e79d19d6e2f7c inlines the exact Lean4.19.0 private-name construction with the same module/declaration Names, 和 preserves hOriginal before obtain. All15 theorem headers, every option, 和 the full audit remain identical. Independent focused peeracea8cdf checked11/11. The only earlier PrivateName-import candidate was rejected by the existing exact-import guard before native execution; the guard 和 driver were preserved.
 
-A minimal local context retains the one exact accepted Foundation provider row, including source/object/trace, unchanged from the original216-provider context. Its source imports Std, 和 the new source imports just Foundation. This reduces the context without rebuilding any accepted proof.
+At the frozen observation, G7Repair527 is running under the same180CPU/210wall/8GiB limits. Its later outcome must be collected from the existing attempt, never guessed or rerun. The import-scope observation is only a project source graph; Std 和 Lean are opaque runtime leaves.
 
-## Other actual attempts 和 recovery
+## Preserved mathematical sources
 
-G16 original source0f4c2f60 和 its exact22-insertion diagnostic a1fa8189 both ended at210 seconds during compilation with empty logs. The diagnostic emitted none of its phase markers, including the first post-import marker. This identifies no failing tactic or import cause. Both receipts, exact original plans, diagnostic source 和 reversible delta are preserved.
+The G9/U13 B→S packet handles the missing S3=S4=11 case with the existing inverse, deriving B4=2+9*backB4, lowB5=backB4 和1≤S5≤12. The original21 actual attachment retains the complete preceding result 和 the identical B/S/Q/U witness. It has an independent32/32 source/API peer. The preceding four matched-ancestor cases have a separate31/31 peer.
 
-The executor recovered after the earlier transport loss. Five original G15 local-runtime observer samples survived through4.045s; its empty attempt directory 和 partial samples establish no compile/replay/audit outcome. G15 remains UNKNOWN. The complete original dual-nine import-reuse resource observations were recovered 和 preserved separately. A private owned archive copy was moved byte-for-byte to temporary storage to release workspace space; its original Library artifact 和 all provider inputs remain unchanged.
+The G10/G4=12 packet uses the original global23 all-low conclusion: D4-low forces E5=9, the same ancestor carries restrict G5 to6/15, 和 the exact three-row equations contradict those values. Its ten full12/12/13/17/6/10/9/17/11/23 contracts have an independent45/45 source/API peer.
 
-## New source-complete arithmetic
+The G10/G4=13 original21 packet derives incompatible SAME-U5 bounds, ≤1 和≥7, reusing the existing zero-reverse scalar 和 A8 growing bound. It retains all original inputs 和 the whole parent. Its independent review remains pending at this cut.
 
-The G10/G4=6 global23 packet derives SAME U5/V5/R5/G5 =9/9/18/{16,17}. The original later-palindrome D4 bound forces E5≤9, while the growing terminal expression forces E5≥13. Its full13/14/6/9/11/12/23 sources/audits preserve the entire preceding parent. Independent source/API review b65809e0 passes38 checks; native verification is pending. The G10/G4=5 original21 supplier peerad82a98c passes31 checks, with an explicit unchanged-supplier binding for the G4=6 consumer.
+The G11/G4=3 global23 packet now has an independent35/35 peer. SAME U4=12 forces G5=9; original all-low gives E5=12, B5=4 和 zero reflected carries, after which the next original column gives D6=18 against D6≤9. No D5/D6 or earliest-hit premise was added.
 
-The G11/G4=3 global23 packet retains its entire G4=2 parent 和 derives the next impossible D6=18 using the original later-palindrome assumptions. Its author First is30/30; native verification is pending. G11/G4=2 now has independent reviewfd4bf98b.
+All these source/API reviews are distinct from native acceptance. Their complete Lean sources, full literal audits, actual arguments, inputs 和 review evidence are preserved. Original21, original22 和 genuine global23 interfaces remain separate, with the original widths/maps/witnesses retained.
 
-The new G9 original21 matched-history packet gives four SAME U/Q/S cases for U3=13, with U4/Q4/S4 =7/4/11,7/13/16,8/5/12,8/14/16 和 their exact carry ports. Original reflected rows exclude L8/9 和 derive H≥8,J/K≥9,L≥10. Complete original parents 和 the SAME witness are retained; this is source-only, without a new actual premise or native admission.
+## Recovery 和 coordination
 
-## Hosted control status
+The corrected26-file hosted dual-nine fallback is now explicitly suppressed because its exact selected target is accepted. No active workflow was changed or activated. Earlier G16 failures 和 G15 UNKNOWN remain unchanged. The current sole native attempt is recorded in STATE.json/RECOVERY.json. Later results are published as continuation evidence; the checkpoint is not an endpoint.
 
-The selective existing hosted route was independently reviewed, including exact Foundation/checker custody, read-only artifact metadata access, unchanged driver 和 fixed native caps. Its prepared target still points to the now-rejected original6211 source. Consequently it remains unactivated 和 stale pending the exact one-line repair propagation. The current active workflow is unchanged. Root owns any eventual activation.
-
-STATE.json, RECOVERY.json 和 ARTIFACTS526.json preserve actual sources, full audits, proofs, diagnostics, failed attempts, accepted evidence 和 the active corrected attempt. Checkpointing continues the research; it does not resolve P196.
+Root781 owns native execution 和 the single branch. Canonical continues G9 ancestry 和 the G10/G4=13 peer. Incoming completes its current G10 source checkpoint, then recovers the original NormalSixteen/NineOneTwoFour donor objects requested by Root797. Native_route continues the distinct G11 branch 和 focused source reviews. The existing11 side reports 和 MatchedZero custody are reused without duplicate extraction.

@@ -1,0 +1,41 @@
+function inspectG9ElevenBS(I,identity){
+ const B=I.bodies,D=I.definitions,E=I.expansions,S=I.structural,checks=[],norm=s=>s.replace(/\s+/g," ").trim();
+ const check=(name,pass,detail)=>checks.push({name,pass:!!pass,detail});
+ function parts(body,needle){const st=body.indexOf(needle);if(st<0)throw Error("missing "+needle);let depth=0,colon=-1;for(let i=st+needle.length;i<body.length;i++){const c=body[i];if("([{".includes(c))depth++;else if(")]}".includes(c))depth--;else if(c===":"&&depth===0){colon=i;break;}}const end=body.indexOf(" := by",colon);if(colon<0||end<0)throw Error("boundary");return{header:body.slice(st+needle.length,colon),result:body.slice(colon+1,end),statement:body.slice(st+needle.length,end)};}
+ function count(h){let n=0;for(let i=0;i<h.length;i++){if(h[i]!=="(")continue;let d=1,j=i+1;for(;j<h.length&&d;j++){if(h[j]==="(")d++;else if(h[j]===")")d--;}const s=h.slice(i+1,j-1);n+=s.slice(0,s.indexOf(":")).trim().split(/\s+/).length;i=j-1;}return n;}
+ function examples(s){return[...s.matchAll(/^example\b/gm)].map(m=>parts(s.slice(m.index),"example"));}
+ check("all_complete_input_identities",Object.entries(B).every(([k,b])=>JSON.stringify(identity(b))===JSON.stringify(I.identities[k])),{bodies:Object.keys(B).length});
+ const es=examples(B.rawAudit),names=["growing_eleven_eleven_fourth","growing_nine_thirteen_ancestor_fifth"];
+ check("raw_four_named_expanded_examples",es.length===4,"Both full7 types checked in named and expanded form.");
+ const expand=s=>s.replaceAll("FiveSevenFourGrowingIncoming b H","("+E.growing+")").replaceAll("ElevenElevenGrowingPorts b H","("+E.eleven+")").replaceAll("NineThirteenGrowingPorts b H","("+E.nine+")");
+ names.forEach((n,i)=>{const p=parts(B.raw,"theorem "+n);check(n+"_full7_named",count(p.header)===7&&count(es[2*i].header)===7&&norm(p.statement)===norm(es[2*i].statement),"Entire public type.");check(n+"_full7_expanded",count(es[2*i+1].header)===7&&norm(expand(p.statement))===norm(es[2*i+1].statement),"Expansion rebuilt from selected definitions and previous full provider audit.");});
+ const an="actual196000_terminal100_nine_thirteen_growing_ancestor",pn="actual196000_terminal100_nine_thirteen_ancestor",a=parts(B.actual,"theorem "+an),p=parts(B.parent,"theorem "+pn),ae=examples(B.actualAudit),pe=examples(B.parentAudit);
+ check("actual_two_complete_examples",ae.length===2,"Named and fully expanded original21 type.");
+ check("actual_exact_original21_header",a.header===p.header&&count(a.header)===21&&ae.every(x=>x.header===a.header),"No new age, terminal, predecessor or palindrome input.");
+ check("actual_named_complete_type",norm(a.statement)===norm(ae[0].statement),"Every old/new conjunct.");
+ check("actual_whole_source_parent_literal",S.newSplit[0]===p.result.trim(),{characters:p.result.trim().length});
+ check("actual_whole_expanded_parent_literal",S.newASplit[0]===pe[1].result.trim(),{characters:pe[1].result.trim().length});
+ check("actual_same_full_witness_literal",S.witness===S.newWitness,{characters:S.witness.length});
+ check("actual_same_expanded_witness_literal",S.expandedWitness===S.newExpandedWitness,{characters:S.expandedWitness.length});
+ const expectedExpanded=a.statement.replace(p.result.trim(),pe[1].result.trim()).replace(S.witness,S.expandedWitness).replace("NineThirteenGrowingPorts (columnSum b H) H","("+E.actualNine+")");
+ check("actual_all_new_expanded_ports",norm(expectedExpanded)===norm(ae[1].statement),"Both complete conditional suppliers, all reflected/ordinary ports and bounds expanded.");
+ check("growing_input_matches_existing_audit",B.oldSupplierAudit.includes(D.growing)&&E.growing.includes("carry (b) ((H) - 3) ≤ 1"),"Existing full7 supplier's complete original growing574 contract reused.");
+ check("private_names_exact_provider",B.raw.includes("let supplier := `P196.Direct196Nongrowth.Earlier000TenElevenGrowingAncestorFifth")&&B.raw.includes("Lean.mkPrivateNameCore supplier (supplier ++ n.getId)")&&["active_five","third_binary","third_profile"].every(n=>B.oldSupplier.includes("private theorem "+n)&&B.raw.includes("savedNineGrowing["+n+"]")),"Exact original private-name construction; no name guessing.");
+ check("generic_inverse_A9_B2_exact_arguments",B.generic.includes("theorem growing_source_balance (A B p a z r : Nat)")&&B.raw.includes("9 2 p a x y (by decide) (by decide)")&&B.raw.includes("hPrevious hValue hReverse"),"p,a,x,y bounds cast to the supplier's strict types.");
+ check("inverse_reverse_orientation",B.raw.includes("SevenColumn.carry (9 + 9 * p) x = p := hPrev.symm")&&B.raw.includes("SevenColumn.carry a y = x := hBack.symm"),"Both original quotient equalities reversed explicitly.");
+ check("exact_A2_output_bound",B.raw.includes("growing_output_bounds\n    2 (carry b (H - 4))")&&B.raw.includes("Nat.le_of_succ_le_succ hBounds.1, hBounds.2"),"2<=S5+1 and S5<=12 yield1<=S5<=12.");
+ check("active_original_width6_boundary",B.raw.includes("(hH : 6 ≤ H)")&&B.raw.includes("savedNineGrowing[active_five] H 5 hH (Nat.le_refl 5)")&&B.raw.includes("folded_emission_overflow b H 5 h5 hPrior.1"),"H=6 remains valid; no silent stronger width.");
+ check("actual_reflected3_4_ports",B.raw.includes("(folded_carry_transition b H 3 h3 hb.2.2.2.1).2")&&B.raw.includes("(folded_carry_transition b H 4 h4 hb.2.2.2.1).2")&&B.raw.includes("hFifth.1, hLow5, hBack3, hBack4"),"H-3/H-4/H-5 ports from the same b.");
+ check("delayed2_3_4_indices",[2,3,4].every(i=>B.raw.includes("folded_delay_update b H "+i+" h"+i+" hb.2.2.2.1")),"Growing output3/4/5 uses the previous spatial digit.");
+ check("old_high_supplier_only_under_12_18",B.raw.includes("have hRange : 12 ≤ nextColumns b H 4 ∧ nextColumns b H 4 ≤ 18")&&B.raw.includes("growing_ten_eleven_ancestor_fifth b H hb hH hPrior hS3 hRange"),"S4=11 never enters the old high-range supplier.");
+ check("both_complete_conditional_suppliers",D.nine.includes("(nextColumns b H 4 = 11 → ElevenElevenGrowingPorts b H)")&&D.nine.includes("(12 ≤ nextColumns b H 4 → TenElevenGrowingPorts b H)")&&D.nineExpanded.includes(D.oldExpanded),"No weakened rephrasing of old endpoint18 or prior ports.");
+ check("actual_same_canonical_tuple",B.actual.includes("obtain ⟨a, K, e, J, b, H, hWitness⟩ := hOld.2")&&B.actual.includes("⟨a, K, e, J, b, H, hWitness, ?_⟩")&&B.actual.includes("(columnSum b H) H (canonical_admissible _ _ _ hb)"),"Same a/K/e/J/b/H repeated and preserved.");
+ check("actual_exact_map3_4_5",[3,4,5].every(i=>B.actual.includes("hMapB "+i+" (Nat.lt_of_lt_of_le (by decide : "+i+" < 9) hJ9)"))&&B.actual.includes("hMap4, hMap5] using hUpper"),"All S-coordinate transfers use the original whole map and J>=9.");
+ check("actual_original_growth_contract",B.actual.includes("hH6 hGrowingB hS3Raw hS4Raw"),"No fresh incoming mode or independently selected predecessor.");
+ check("actual_guard_G9_U13_only",B.actual.includes("intro hG9 hU13")&&!/\bhD3\b|\bhD4\b|\bhpal\b/.test(a.header),"Conditional matched branch only; no global first-hit claim.");
+ check("all_public_axiom_requests",names.every(n=>B.raw.includes("#print axioms "+n)&&B.rawAudit.includes("#print axioms P196.Direct196Nongrowth.Earlier000NineThirteenGrowingAncestor."+n))&&B.actual.includes("#print axioms "+an)&&B.actualAudit.includes("#print axioms P196.Direct196Nongrowth.Earlier000Terminal100NineThirteenGrowingAncestor."+an),"Three original public endpoints.");
+ check("no_proof_shortcuts",["raw","rawAudit","actual","actualAudit"].every(k=>!/\b(sorry|admit|native_decide|axiom|by_contra|unsafe)\b/.test(B[k])),"No admission or unsupported shortcut.");
+ check("strict_source_options",["raw","actual"].every(k=>B[k].includes("set_option autoImplicit false")&&B[k].includes("set_option Elab.async false")&&B[k].includes("set_option maxHeartbeats 400000")),"No linter or resource weakening.");
+ check("prior_review_reused",B.previousReview.includes("b1b1f0e99c8815e0640600c4393db3f7f4cf6eb8")&&B.previousReview.includes("31"),"Previously completed matched-parent peer retained; no repeated provider proof.");
+ return{schema:"p196.g9-eleven-growing-independent-first.v1",status:checks.every(c=>c.pass)?"PASS_SOURCE_API_COMPARISON":"OBSERVATIONS_WITH_FAILURES",passed:checks.filter(c=>c.pass).length,total:checks.length,checks,native_calls:0,parser_calls:0,enumeration_calls:0,qualification:"Independent data-only comparisons and manual source/API review, not native acceptance."};
+}
