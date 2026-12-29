@@ -1,0 +1,57 @@
+(function reviewUnusedBoundR1(input,U){
+ const rows=[],check=(label,pass,detail)=>rows.push({label,pass:!!pass,...(detail===undefined?{}:{detail})});
+ const {boxes}=input;
+ for(const[k,b]of Object.entries(boxes)){check(k+" bytes",U.bytes(b.raw)===b.pin.bytes);check(k+" sha256",U.sha256(b.raw)===b.pin.sha256);check(k+" git",U.git(b.raw)===b.pin.blob);}
+ const old=boxes.old.raw,now=boxes.current.raw,audit=boxes.audit.raw,c=JSON.parse(boxes.conservation.raw),log=boxes.diagnostic.raw;
+ const before="(boundX : X ≤ 18)",after="(_boundX : X ≤ 18)",at=old.indexOf(before);
+ check("exact one old private parameter",at>=0&&old.indexOf(before,at+1)<0);
+ check("exact one selected private parameter",now.indexOf(after)>=0&&now.indexOf(after,now.indexOf(after)+1)<0);
+ check("whole source forward exact",now===old.slice(0,at)+after+old.slice(at+before.length));
+ check("whole source inverse exact",now.replace(after,before)===old);
+ check("exact one additional byte",U.bytes(now)===U.bytes(old)+1);
+ check("reported edit characters exact",c.edit.character_offset===at&&c.edit.before===before&&c.edit.after===after);
+ check("reported UTF8 offset exact",c.edit.byte_offset===U.bytes(old.slice(0,at)));
+ check("original source pin exact",U.eq(c.original_source,boxes.old.pin));
+ check("selected source pin exact",U.eq(c.repaired_source,boxes.current.pin));
+ check("audit pin unchanged",U.eq(c.unchanged_audit,boxes.audit.pin));
+ const start=old.indexOf("private theorem eighteen_after_one"),end=old.indexOf("\ntheorem physical_five_one_seventeen_eighteen_incoming",start);
+ const oldPrivate=old.slice(start,end),newPrivate=now.slice(start,now.indexOf("\ntheorem physical_five_one_seventeen_eighteen_incoming",start));
+ check("complete private header and body conserved",newPrivate.replace(after,before)===oldPrivate);
+ check("private proof does not use boundX",!(/\bboundX\b/.test(oldPrivate.slice(oldPrivate.indexOf(":= by")+5))));
+ check("private parameter type preserved",newPrivate.includes("(_boundX : X ≤ 18)"));
+ check("private parameter order preserved",newPrivate.includes("(X Z : Nat) (_boundX : X ≤ 18) (bitZ : Z ≤ 1)"));
+ check("entire public suffix literal",old.slice(end)===now.slice(now.indexOf("\ntheorem physical_five_one_seventeen_eighteen_incoming",start)));
+ check("entire preceding source literal",old.slice(0,start)===now.slice(0,start));
+ check("all imports literal",U.eq(old.split("\n").filter(x=>x.startsWith("import ")),now.split("\n").filter(x=>x.startsWith("import "))));
+ check("all options literal",U.eq(old.split("\n").filter(x=>x.startsWith("set_option ")),now.split("\n").filter(x=>x.startsWith("set_option "))));
+ check("unused-variable linter remains enabled",!now.includes("linter.unusedVariables false"));
+ check("no new heartbeat or recursion override",!(/set_option\s+(maxHeartbeats|maxRecDepth)/.test(now)));
+ check("saved ordinary diagnostic exact fault",log.includes(":85:17: error: unused variable `boundX`"));
+ check("no original-console acquisition required",c.native_failure.log.blob===boxes.diagnostic.pin.blob);
+ const declaration=(s,name)=>{const re=/^(?:private )?(?:def|theorem)\s+(\w+)/gm,all=[...s.matchAll(re)],i=all.findIndex(m=>m[1]===name);if(i<0)throw Error(name);let e=i+1<all.length?all[i+1].index:s.indexOf("\nend ",all[i].index);return s.slice(all[i].index,e).trim();};
+ const norm=s=>s.replace(/\s+/g," ").trim();
+ const endpoints=[
+ ["physical_five_one_seventeen_eighteen_incoming",["p","target","L","N","ha","haTarget","edge","prefixTarget","fourthTarget"]],
+ ["actual_two_nine_nine_vzero_incoming",["time","a","LA","H","J","V","data"]]
+ ];
+ const examples=[...audit.matchAll(/^example\s+([\s\S]*?)(?=^#print axioms|^example|(?![\s\S]))/gm)].map(m=>m[1].trim());
+ check("complete two full audit examples",examples.length===2);
+ const interfaces=[];
+ for(let i=0;i<endpoints.length;i++){
+  const[name,order]=endpoints[i],d=declaration(now,name),oldD=declaration(old,name),head=d.slice(d.indexOf("\n")+1,d.indexOf(":= by")).trim(),ex=examples[i],split=ex.indexOf(":= by");
+  check(name+" public complete declaration literal",d===oldD);
+  check(name+" full audit type exact",norm(ex.slice(0,split))===norm(head));
+  const app="Direct196Nongrowth.FiveOneSeventeenEighteenIncoming."+name+" "+order.join(" ");
+  check(name+" full ordered audit application",norm(ex.slice(split+5))==="exact "+app);
+  check(name+" qualified axiom query",audit.includes("#print axioms Direct196Nongrowth.FiveOneSeventeenEighteenIncoming."+name));
+  interfaces.push({name,full_explicit_inputs:order.length,ordered_binders:order,complete_type:head,complete_application:app});
+ }
+ for(const name of ["FiveOneSeventeenEighteenIncomingData","CanonicalTwoNineNineVZeroIncomingData"])check(name+" complete predicate literal",declaration(old,name)===declaration(now,name));
+ const findings=rows.filter(r=>!r.pass);
+ return {schema:"R94_C337_FIVE_ONE_PRIVATE_BOUND_R1_INDEPENDENT_REVIEW_V1",reviewer:"verification_route",source_author:"root",status:findings.length?"FINDINGS":"PASS_PRIVATE_BINDER_REPAIR_NATIVE_PENDING",genuine_independent_source_review:true,all_checks_pass:findings.length===0,check_count:rows.length,checks:rows,assessment_count:4,assessments:[
+ {label:"Measured failure",assessment:"The saved ordinary stage diagnostic identifies only an unused private parameter at line85. This review does not re-open the original console."},
+ {label:"Logical conservation",assessment:"The parameter remains explicitly supplied in the same order with the same X≤18 type. Its proof never referenced its old name. One leading underscore changes only the linter-visible binder name."},
+ {label:"Public conservation",assessment:"Both complete public proof declarations, both predicates, imports, options, and full9/full7 imported audit are byte-identical. No accepted supplier proof is re-proved or re-reviewed."},
+ {label:"Native boundary",assessment:"The old linter remains enabled and strict resource policy is not changed. Elaboration, official replay and imported-type audit of the repaired target remain pending."}
+ ],blocking_findings:findings,subject_corrections:[],subjects:{old_source:boxes.old.pin,source:boxes.current.pin,audit:boxes.audit.pin,conservation:boxes.conservation.pin,diagnostic:boxes.diagnostic.pin},interfaces,exact_inverse:{bytes:U.bytes(old),sha256:U.sha256(old),blob:U.git(old)},native:"NOT_RUN",accepted_proof_replays:0,original_endpoint_calls:0,opaque_body_acquisitions:0,refs_changed:false};
+})

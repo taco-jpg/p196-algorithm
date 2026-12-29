@@ -1,0 +1,310 @@
+(function buildSameHBranchHistories(I,U,L){
+const core=(function buildSameHBranchCore(I,U,L){
+ const checks=[],ck=(name,p)=>{checks.push({name,pass:!!p});if(!p)throw Error(name);};
+ const ser=v=>JSON.stringify(v,null,2)+"\n",copy=v=>JSON.parse(JSON.stringify(v));
+ const pin=p=>({...(p.path?{path:p.path}:{}),blob:p.blob||p.git_blob||p.git_blob_sha,bytes:p.bytes,sha256:p.sha256});
+ const sig=p=>{const a=pin(p);return[a.blob,a.bytes,a.sha256].join(":");};
+ const B=I.boxes,J=k=>JSON.parse(B[k].raw);
+ for(const[k,b]of Object.entries(B)){ck(k+" input byte count",U.bytes(b.raw)===b.pin.bytes);ck(k+" input Git identity",U.git(b.raw)===b.pin.blob);ck(k+" input SHA256",U.sha256(b.raw)===b.pin.sha256);}
+ const parents={parent151:J("parent151"),ng14:J("ng14"),nine:J("nine"),c1:J("c1"),c0:J("c0")};
+ const provider=J("provider139"),base=parents.parent151,bodyBank=new Map(),bodyOrigins=new Map();
+ function addBody(p,raw,origin){
+  if(typeof raw!=="string"||!p)return;const a=pin(p.pin||p);if(!a.blob||a.bytes===undefined||!a.sha256)return;
+  if(bodyBank.has(a.blob)){ck("duplicate complete body exact "+origin,bodyBank.get(a.blob)===raw);return;}
+  ck("complete body bytes "+origin,U.bytes(raw)===a.bytes);ck("complete body Git "+origin,U.git(raw)===a.blob);ck("complete body SHA "+origin,U.sha256(raw)===a.sha256);
+  bodyBank.set(a.blob,raw);bodyOrigins.set(a.blob,origin);
+ }
+ function scan(v,origin){
+  if(!v||typeof v!=="object")return;
+  if(!Array.isArray(v)){
+   if(v.source)addBody(v.source,typeof v.complete_source==="string"?v.complete_source:v.source.raw,origin+"/source");
+   if(v.pin&&typeof v.raw==="string")addBody(v.pin,v.raw,origin+"/raw");
+   if(v.audit)addBody(v.audit,typeof v.complete_audit==="string"?v.complete_audit:v.audit.raw,origin+"/audit");
+   if(v.pending_audit){const a=v.pending_audit;addBody(a.pin||a.source||a,a.complete_text||a.complete_source||a.raw,origin+"/pending_audit");}
+  }
+  for(const[k,w]of Object.entries(v))if(w&&typeof w==="object")scan(w,origin+"/"+k);
+ }
+ for(const[k,C]of Object.entries(parents)){ck(k+" canonical JSON bytes",ser(C)===B[k].raw);scan(C,k);}
+ for(const k of ["source","audit","old_generic","old_outer","ng_adapter_source","ng_adapter_audit","both_source","both_audit","fourteen_source","fourteen_audit","clockR1","boundaryR2","old_audit_0","old_audit_1","old_audit_2"])addBody(B[k].pin,B[k].raw,k);
+ const nodes=copy(base.nodes),where=new Map(nodes.map((n,i)=>[n.module,i])),origins=nodes.map((n,i)=>({parent:"parent151",pointer:"/nodes/"+i}));
+ const metadataDifferences=[];
+ function add(n,origin){
+  ck("module record has name "+JSON.stringify(origin),typeof n.module==="string");const a=pin(n.source.pin||n.source);
+  if(where.has(n.module)){const old=nodes[where.get(n.module)],op=pin(old.source.pin||old.source);if(sig(op)!==sig(a))return;
+   if(!U.eq(old,n))metadataDifferences.push({module:n.module,selected_origin:origins[where.get(n.module)],additional_origin:origin,source:a});return;}
+  const z=copy(n);if(z.source.pin)z.source=copy(z.source.pin);
+  if(!z.complete_source&&bodyBank.has(a.blob))z.complete_source=bodyBank.get(a.blob);
+  nodes.push(z);origins.push(origin);where.set(z.module,nodes.length-1);
+ }
+ for(const k of ["c1","c0"])parents[k].nodes.forEach((n,i)=>add(n,{parent:k,pointer:"/nodes/"+i}));
+ const ngParent=parents.ng14.parent_snapshot.complete_context,nineParent=parents.nine.parent.complete_context;
+ ck("both NG contexts preserve identical complete116 parent",U.eq(ngParent,nineParent));
+ ck("embedded complete116 parent exact Git",U.git(ser(ngParent))===parents.ng14.parent_snapshot.pin.blob);
+ for(const[k,C]of [["ng14",parents.ng14],["nine",parents.nine]]){
+  const P=C.parent_snapshot?.complete_context||C.parent.complete_context;
+  add({module:P.module,source:P.source.pin,complete_source:P.source.raw,direct_imports:P.direct_imports,pending_audit:{pin:P.audit.pin,complete_text:P.audit.raw},classification:"SOURCE_ONLY_NATIVE_NOT_RUN",original:null,authority:P.parent_source_peer},{parent:k,pointer:(k==="ng14"?"/parent_snapshot":"/parent")+"/complete_context"});
+  (P.complete_support_sources||[]).forEach((n,i)=>add(n,{parent:k,pointer:(k==="ng14"?"/parent_snapshot":"/parent")+"/complete_context/complete_support_sources/"+i}));
+  (C.selected_nodes||C.new_modules||[]).forEach((n,i)=>add(n,{parent:k,pointer:"/"+(C.selected_nodes?"selected_nodes":"new_modules")+"/"+i}));
+  for(let i=0;i<C.required_original_matrix.length;i++){const r=C.required_original_matrix[i];if(!where.has(r.module))add({module:r.module,source:pin(r.source),direct_imports:r.direct_imports,classification:"EXISTING_ORIGINAL_METADATA_ONLY",original:copy(r),authority:{parent_context:B[k].pin,json_pointer:"/required_original_matrix/"+i},complete_source:bodyBank.get(pin(r.source).blob)||null},{parent:k,pointer:"/required_original_matrix/"+i});}
+ }
+ const repairs=[
+ {module:"P196.Direct196Nongrowth.TwoNineEvenThirdOlderGrowth",old:"696620d895784de0871ba567807a958fbd82c42c",selected:"88e54f8bdc9cacc5d3c94e93da7750b4cc3b0d7e",sourceBox:null},
+ {module:"P196.Direct196Nongrowth.ActualSuppliedTwentySixWidthClock",old:"486a4e026eaa6175fb1865073f435cf8f881cb78",selected:"6cfffc5572f2be5ea674a5844c0e4a292c65fa2e",sourceBox:"clockR1"},
+ {module:"P196.Direct196Nongrowth.ActualTailZeroZeroGrowingBoundary",old:"b383de14b81c17496d83bbc0e1d20c1d4ac9c69e",selected:"9451703a8f2591992d9577780ca0cd6911de4511",sourceBox:"boundaryR2"}
+ ],variantRows=[];
+ for(const spec of repairs){
+  const i=where.get(spec.module),old=nodes[i],member=provider.module_members.find(x=>x.module===spec.module),record=provider.original_records[spec.module];
+  ck("explicit old source variant "+spec.module,pin(old.source).blob===spec.old);
+  ck("selected variant matches existing139 member "+spec.module,member.source.blob===spec.selected&&record.source.bytes===member.source.bytes&&record.source.sha256===member.source.sha256);
+  const raw=spec.sourceBox?B[spec.sourceBox].raw:bodyBank.get(spec.selected),ds=L.declarations(old.complete_source),ns=L.declarations(raw);
+  const publicOld=Object.values(ds).filter(x=>!x.private),publicNew=Object.values(ns).filter(x=>!x.private);
+  ck("public declaration count conserved "+spec.module,publicOld.length===publicNew.length);
+  for(const d of publicOld){ck("public full type conserved "+spec.module+"."+d.name,ns[d.name]&&L.norm(d.type)===L.norm(ns[d.name].type));if(d.kind==="def")ck("public definition body literal "+spec.module+"."+d.name,d.full===ns[d.name].full);}
+  const direct=[...raw.matchAll(/^import (\S+)$/gm)].map(x=>x[1]);ck("variant direct imports unchanged "+spec.module,U.eq(direct,old.direct_imports)&&U.eq(direct,record.direct_imports));
+  const selectedPin=spec.sourceBox?pin(B[spec.sourceBox].pin):pin(parents.c1.nodes.find(n=>n.module===spec.module).source);
+  if(record.source.path&&!selectedPin.path)selectedPin.path=record.source.path;
+  nodes[i]={...copy(old),source:selectedPin,complete_source:raw,classification:"EXISTING_ACCEPTED_ORIGINAL_FROM_PROVIDER139",original:copy(record),authority:{provider:B.provider139.pin,original_pointer:"/original_records/"+spec.module,member_pointer:"/module_members/"+provider.module_members.indexOf(member),independent_intake:provider.prior_independent_intake||null},source_variant:{old:pin(old.source),selected:selectedPin,public_interfaces_unchanged:true,historical_original_node_preserved_in_parent_inverse:true},native:"RESTORE_ONLY_EXISTING_ORIGINAL"};
+  variantRows.push({module:spec.module,old_source:pin(old.source),selected_source:selectedPin,existing_original_member:copy(member),original_record:copy(record),public_interfaces:publicOld.map(d=>({name:d.name,complete_type:d.type})),parent_old_node_index:i,prior_original_reexecutions:0});
+ }
+ function newNode(module,sourceKey,auditKey,authority){const raw=B[sourceKey].raw;return{module,source:pin(B[sourceKey].pin),complete_source:raw,direct_imports:[...raw.matchAll(/^import (\S+)$/gm)].map(x=>x[1]),classification:"SOURCE_ONLY_NATIVE_NOT_RUN",original:null,pending_audit:{pin:pin(B[auditKey].pin),complete_text:B[auditKey].raw},authority,native:"NOT_RUN"};}
+ const root="P196.Direct196Nongrowth.CanonicalTailZeroZeroTOneBranchHistories";
+ for(const[m,s,a,authority]of[
+ ["P196.Direct196Nongrowth.TwoSeventeenNineThreeBothHistory","both_source","both_audit",B.adapters_peer.pin],
+ ["P196.Direct196Nongrowth.TwoSeventeenNineThreeFourteenHistory","fourteen_source","fourteen_audit",B.adapters_peer.pin],
+ ["P196.Direct196Nongrowth.TwoSeventeenNineThreeFourteenTwoOlderHistory","ng_adapter_source","ng_adapter_audit",B.ng_adapter_peer.pin],
+ [root,"source","audit",null]])add(newNode(m,s,a,authority),{input:s});
+ const auditCompletionOverlays=[];
+ for(const n of nodes){const a=n.pending_audit,ap=a?.pin||a?.source||a;
+  if(ap&&!(a.complete_text||a.complete_source)&&bodyBank.has(pin(ap).blob)){
+   n.pending_audit={pin:copy(ap),complete_text:bodyBank.get(pin(ap).blob),kind:"LITERAL_ORDINARY_BODY_COMPLETION"};
+   auditCompletionOverlays.push({module:n.module,old_pin:copy(ap),complete_body_source:bodyOrigins.get(pin(ap).blob),source_bytes_unchanged:true});
+  }
+ }
+ const nodeMap=new Map(nodes.map(n=>[n.module,n])),declaredNames=new Set(Object.values(parents).flatMap(C=>C.topological_order));
+ ck("all five parent module sets retained",[...declaredNames].every(m=>nodeMap.has(m)));
+ const projectEdges=[],externalEdges=[],edgeSet=new Set();
+ for(const n of nodes){
+  ck("node source complete identity "+n.module,pin(n.source).blob&&pin(n.source).bytes>=0&&/^[0-9a-f]{64}$/.test(pin(n.source).sha256));
+  if(n.complete_source){ck("selected complete source Git "+n.module,U.git(n.complete_source)===pin(n.source).blob);ck("selected complete source full imports "+n.module,U.eq([...n.complete_source.matchAll(/^import (\S+)$/gm)].map(x=>x[1]),n.direct_imports));}
+  for(const dep of n.direct_imports){const e={from:n.module,to:dep},k=n.module+"\0"+dep;ck("no duplicate direct edge "+n.module+" -> "+dep,!edgeSet.has(k));edgeSet.add(k);if(dep.startsWith("P196.")){ck("project dependency present "+dep,nodeMap.has(dep));projectEdges.push(e);}else externalEdges.push(e);}
+ }
+ for(const[k,C]of Object.entries(parents))ck("all old project edges preserved "+k,C.project_edges.every(e=>edgeSet.has(e.from+"\0"+e.to)));
+ const topological=[],visiting=new Set(),done=new Set();
+ function visit(m){if(done.has(m))return;ck("acyclic import visit "+m,!visiting.has(m));visiting.add(m);for(const d of nodeMap.get(m).direct_imports)if(nodeMap.has(d))visit(d);visiting.delete(m);done.add(m);topological.push(m);}
+ visit(root);const reachable=done.size;for(const n of nodes)visit(n.module);ck("single new root reaches complete union",reachable===nodes.length);
+ const originalCandidates=new Map();
+ for(const[k,C]of Object.entries(parents))for(const r of C.accepted_original_records||C.required_original_matrix||[]){const a=originalCandidates.get(r.module)||[];a.push({record:r,authority:{context:B[k].pin,kind:C.accepted_original_records?"accepted_original_records":"required_original_matrix"}});originalCandidates.set(r.module,a);}
+ const originals=[],pending=[],authorityOverlays=[];
+ for(const n of nodes){const np=pin(n.source),rec=provider.original_records[n.module],member=provider.module_members.find(x=>x.module===n.module);
+  if(rec&&member&&rec.source.bytes===np.bytes&&rec.source.sha256===np.sha256&&member.source.bytes===np.bytes&&member.source.sha256===np.sha256){
+   originals.push({module:n.module,source:copy(member.source),object:copy(member.object),direct_imports:copy(n.direct_imports),full_original_record:copy(rec),complete_member:copy(member),authority:{provider:B.provider139.pin,original_pointer:"/original_records/"+n.module,member_pointer:"/module_members/"+provider.module_members.indexOf(member)},disposition:"REUSE_EXISTING_ORIGINAL_METADATA_NO_REINTAKE"});
+   authorityOverlays.push({module:n.module,selected_source:np,disposition:"SOURCE_MATCHES_EXISTING139_ORIGINAL",historical_node_classification:n.classification});
+  }else{
+   const c=(originalCandidates.get(n.module)||[]).find(x=>x.record.source?.bytes===np.bytes&&x.record.source?.sha256===np.sha256);
+   if(c){originals.push({module:n.module,source:copy(c.record.source),object:copy(c.record.object),direct_imports:copy(n.direct_imports),complete_record:copy(c.record),authority:c.authority,disposition:"REUSE_RECORDED_HISTORICAL_ORIGINAL_RESTORATION_NOT_EXECUTED"});authorityOverlays.push({module:n.module,selected_source:np,disposition:"SOURCE_MATCHES_RECORDED_HISTORICAL_ORIGINAL",historical_node_classification:n.classification});}
+   else pending.push(n.module);
+  }
+ }
+ for(const m of pending){const n=nodeMap.get(m),a=n.pending_audit,ap=a?.pin||a?.source||a||n.audit,at=a?.complete_text||a?.complete_source||n.complete_audit;ck("pending complete source retained "+m,typeof n.complete_source==="string");ck("pending complete full audit retained "+m,!!ap&&typeof at==="string");if(ap&&at){ck("pending audit Git "+m,U.git(at)===pin(ap).blob);ck("pending audit bytes "+m,U.bytes(at)===pin(ap).bytes);ck("pending audit SHA "+m,U.sha256(at)===pin(ap).sha256);}}
+ const peerNames=["parent_peer","ng14_peer","ng_adapter_peer","adapters_peer","h17_peer","c1_peer","c0_peer","nine_peer","gseven_peer"],authorities={};
+ for(const k of peerNames){const h=J(k);ck("existing peer positive "+k,h.all_checks_pass===true||h.status?.startsWith("PASS"));authorities[k]={pin:B[k].pin,status:h.status,check_count:h.check_count,assessment_count:h.assessment_count,scope:"REUSED_WITHOUT_PRIOR_REEXECUTION"};}
+ const d=L.declarations(B.source.raw),g=L.declarations(B.old_generic.raw),o=L.declarations(B.old_outer.raw),gen=d.actual_five_fourteen_nine_eight_branch_history,outer=d.actual196_correlated_tail_zero_zero_tone_branch_history;
+ ck("generic full5 original premises unchanged",gen.type.replace("actual_five_fourteen_nine_eight_branch_history","actual_five_fourteen_nine_eight_detailed_history").replace("ActualFiveFourteenNineEightBranchHistory","ActualFiveFourteenNineEightDetailedHistory")===g.actual_five_fourteen_nine_eight_detailed_history.type);
+ ck("outer full10 original premises unchanged",outer.type.replace("actual196_correlated_tail_zero_zero_tone_branch_history","actual196_correlated_tail_zero_zero_tone_detailed_history").replace("ActualCorrelatedTailZeroZeroTOneBranchHistoryData","ActualCorrelatedTailZeroZeroTOneDetailedHistoryData")===o.actual196_correlated_tail_zero_zero_tone_detailed_history.type);
+ ck("no canonical witness reselection in integration",!/\b(?:canonical_exists|choose|obtain)\b/.test(L.scrub(B.source.raw)));
+ ck("no placeholders or native decision shortcuts",!/\b(?:sorry|admit|axiom|unsafe|native_decide)\b/.test(L.scrub(B.source.raw)));
+ ck("stored detailed history passed to private helper",B.source.raw.includes("have refined := refine_detailed_history (time - 45) LG g detailed"));
+ ck("NG exact same h and old Nonzero retained",B.source.raw.includes("actual_two_seventeen_nine_three_fourteen_two_older_history\n        (t - 1) LH h nongrowing"));
+ ck("C1 exact same h and Eighth retained",B.source.raw.includes("actual_fourteen_eighteen_zero_seventeen_c_one_growth\n        (t - 1) LH h eighth"));
+ ck("C0 exact same h and Seven retained",B.source.raw.includes("actual_fourteen_eighteen_nine_seventeen_c_zero\n        (t - 1) LH h seven"));
+ const examples=[...B.audit.raw.matchAll(/(?:^|\n)example\n([\s\S]*?)\s*:=\s*([\s\S]*?)(?=\n\nexample|\n\n#print|$)/g)],publics=[gen,outer],orders=[["t","V","q","data","age"],["time","dT","dU","dV","LT","LU","LV","U","V","data"]];
+ ck("exactly two complete audit examples",examples.length===2);
+ for(let i=0;i<2;i++){ck("full audit type "+i,L.norm("theorem x\n"+examples[i][1])===L.norm(publics[i].type.replace(publics[i].name,"x")));ck("ordered imported application "+i,L.norm(examples[i][2])==="by exact "+publics[i].name+" "+orders[i].join(" "));}
+ ck("qualified axiom queries exact",U.eq([...B.audit.raw.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1]),publics.map(x=>"Direct196Nongrowth.CanonicalTailZeroZeroTOneBranchHistories."+x.name)));
+ const transformation=J("progress").complete_outer_transform;
+ let forward=transformation.old_body;for(const e of transformation.operations){ck("declared outer forward span "+e.label,forward.split(e.before).length-1===e.occurrences);forward=forward.split(e.before).join(e.after);}
+ ck("whole new outer body exact",forward===transformation.new_outer_body);
+ let inverse=forward;for(const e of [...transformation.operations].reverse()){ck("declared outer inverse span "+e.label,inverse.split(e.after).length-1===e.occurrences);inverse=inverse.split(e.after).join(e.before);}
+ ck("whole old outer body recovered",inverse===transformation.old_body);
+ ck("complete new source exact construction",transformation.header+transformation.generic+forward+"\nend Direct196Nongrowth.CanonicalTailZeroZeroTOneBranchHistories\n"===B.source.raw);
+ const overlays=[],overlayKeys=new Set();
+ for(const[k,C]of Object.entries(parents))for(const r of C.original_api_body_overlays||[]){const key=r.module+":"+pin(r.source).blob;if(!overlayKeys.has(key)){overlayKeys.add(key);overlays.push(copy(r));}}
+ const context={schema:"P196_C336_SAME_H_BRANCH_HISTORIES_COMPLETE_CONTEXT_V1",author:"boundary_physical",status:"SOURCE_ONLY_NATIVE_NOT_RUN",root,source:B.source.pin,audit:B.audit.pin,parents:Object.fromEntries(Object.keys(parents).map(k=>[k,B[k].pin])),counts:{project_nodes:nodes.length,project_edges:projectEdges.length,external_toolchain_edges:externalEdges.length,recorded_originals:originals.length,source_only_modules:pending.length,new_module_endpoints:2,new_module_explicit_inputs:15,complete_node_source_bodies:nodes.filter(n=>typeof n.complete_source==="string").length,original_API_overlays:overlays.length},nodes,project_edges:projectEdges,external_import_edges:externalEdges,topological_order:topological,pending_topological_order:topological.filter(m=>pending.includes(m)),accepted_original_records:originals,original_api_body_overlays:overlays,source_variant_resolutions:variantRows,audit_body_completion_overlays:auditCompletionOverlays,original_authority_overlays:authorityOverlays,reused_source_authorities:authorities,source_peer_for_new_integration:null,source_authorship:"boundary_physical; independent integration source/context review pending",historical_runtime_qualification:"This is a source-context composition. Existing139 and historical original records are reused as metadata authority; current147 or149 or any later runtime inventory is not reconstructed or changed. No new READY, native provider, activation, proof replay, or restoration is claimed.",same_witness_policy:"The complete old Detailed carrier is retained at every level. The private helper consumes its stored h and all branch objects; no new h or g choice occurs. The original full5 and full10 premises are unchanged.",native:"NOT_RUN",Lean_execution:"NOT_RUN",prior_peer_reexecutions:0,accepted_proof_replays:0,original_endpoint_calls:0,opaque_body_acquisitions:0,refs_changed:false,controls_changed:false,p196:"UNRESOLVED"};
+ return{context,checks,publics:publics.map((x,i)=>({name:x.name,qualified_name:"Direct196Nongrowth.CanonicalTailZeroZeroTOneBranchHistories."+x.name,full_explicit_inputs:orders[i].length,ordered_binders:orders[i],complete_type:x.type,complete_application:x.name+" "+orders[i].join(" "),complete_audit_example:examples[i][0],axiom_query:"#print axioms Direct196Nongrowth.CanonicalTailZeroZeroTOneBranchHistories."+x.name})),new_definitions:Object.values(d).filter(x=>x.kind==="def").map(x=>({name:x.name,complete_definition:x.full})),transformation,metadata_differences:metadataDifferences};
+});
+const inverse=(function buildReadableParentInverse(context,parents,U){
+ const minimum=256,contextRefs=new Map(),pool=[],poolByValue=new Map(),collisions=[];
+ const esc=s=>s.replace(/~/g,"~0").replace(/\//g,"~1");
+ const markerKeys=["$bp_context_ref","$bp_literal_ref"];
+ const eligible=v=>typeof v==="string"||(v!==null&&typeof v==="object");
+ function checkKeys(v,path){if(v&&typeof v==="object"&&!Array.isArray(v))for(const k of markerKeys)if(Object.prototype.hasOwnProperty.call(v,k))collisions.push(path+"/"+k);}
+ function scan(v,path){
+  checkKeys(v,path);
+  if(eligible(v)){const key=JSON.stringify(v);if(key.length>=minimum){const old=contextRefs.get(key);if(old===undefined||path.length<old.length)contextRefs.set(key,path);}}
+  if(v&&typeof v==="object")for(const[k,w]of Object.entries(v))scan(w,path+"/"+esc(k));
+ }
+ scan(context,"");
+ function encode(v,path){
+  checkKeys(v,path);
+  const key=eligible(v)?JSON.stringify(v):null;
+  if(key!==null&&key.length>=minimum){
+   if(contextRefs.has(key))return{$bp_context_ref:contextRefs.get(key)};
+   if(poolByValue.has(key))return{$bp_literal_ref:poolByValue.get(key)};
+  }
+  let out=v;
+  if(Array.isArray(v))out=v.map((w,i)=>encode(w,path+"/"+i));
+  else if(v&&typeof v==="object"){out={};for(const[k,w]of Object.entries(v))out[k]=encode(w,path+"/"+esc(k));}
+  if(key!==null&&key.length>=minimum){const i=pool.length;pool.push(out);poolByValue.set(key,i);return{$bp_literal_ref:i};}
+  return out;
+ }
+ const templates={};for(const[k,b]of Object.entries(parents))templates[k]=encode(JSON.parse(b.raw),k);
+ if(collisions.length)throw Error("reserved inverse marker collision "+collisions[0]);
+ function restoreParents(context,codec){
+  const memo=new Map(),active=new Set();
+  function at(pointer){
+   if(pointer==="")return context;if(!pointer.startsWith("/"))throw Error("invalid context pointer");
+   let v=context;for(const s of pointer.slice(1).split("/")){const k=s.replace(/~1/g,"/").replace(/~0/g,"~");if(v===null||typeof v!=="object"||!Object.prototype.hasOwnProperty.call(v,k))throw Error("missing context pointer "+pointer);v=v[k];}return v;
+  }
+  function decode(v){
+   if(v&&typeof v==="object"&&!Array.isArray(v)){
+    const keys=Object.keys(v);
+    if(keys.length===1&&keys[0]==="$bp_context_ref")return at(v.$bp_context_ref);
+    if(keys.length===1&&keys[0]==="$bp_literal_ref"){
+     const i=v.$bp_literal_ref;if(!Number.isInteger(i)||i<0||i>=codec.literal_pool.length)throw Error("invalid literal reference");
+     if(memo.has(i))return memo.get(i);if(active.has(i))throw Error("cyclic literal reference");active.add(i);
+     const out=decode(codec.literal_pool[i]);active.delete(i);memo.set(i,out);return out;
+    }
+    const out={};for(const[k,w]of Object.entries(v))out[k]=decode(w);return out;
+   }
+   return Array.isArray(v)?v.map(decode):v;
+  }
+  const out={};for(const[k,v]of Object.entries(codec.templates))out[k]=JSON.stringify(decode(v),null,2)+"\n";return out;
+ }
+ const contextRaw=JSON.stringify(context,null,2)+"\n";
+ const codec={schema:"P196_C336_READABLE_JSON_REFERENCE_INVERSE_V1",description:"Ordinary readable JSON references and literal values. Decoding requires this exact new context and this complete inverse object, with no network, compressed data, binary payload, or external parent body.",minimum_reference_characters:minimum,context_identity:{blob:U.git(contextRaw),bytes:U.bytes(contextRaw),sha256:U.sha256(contextRaw)},literal_pool:pool,templates,complete_decoder:restoreParents.toString(),reserved_marker_collisions:0};
+ const restored=restoreParents(context,codec),checks=[];
+ const ck=(name,p)=>{checks.push({name,pass:!!p});if(!p)throw Error(name);};
+ for(const[k,b]of Object.entries(parents)){
+  ck("whole parent exact bytes recovered "+k,restored[k]===b.raw);
+  ck("whole parent recovered byte count "+k,U.bytes(restored[k])===b.pin.bytes);
+  ck("whole parent recovered Git identity "+k,U.git(restored[k])===b.pin.blob);
+  ck("whole parent recovered SHA256 "+k,U.sha256(restored[k])===b.pin.sha256);
+ }
+ codec.recovered_parent_identities=Object.fromEntries(Object.entries(parents).map(([k,b])=>[k,b.pin]));
+ return{codec,checks};
+});
+const pack=(function packageSameHBranchIntegration(I,U,L,R,Q){
+ const B=I.boxes,C=R.context,checks=[...R.checks,...Q.checks],ser=v=>JSON.stringify(v,null,2)+"\n";
+ const ck=(name,p)=>{checks.push({name,pass:!!p});if(!p)throw Error(name);};
+ const artifact=(name,path,obj)=>{const raw=ser(obj);return{name,raw,pin:{path:I.prefix+path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)}};};
+ ck("selected union exact nodes163",C.nodes.length===163);
+ ck("selected union exact project edges295",C.project_edges.length===295);
+ ck("selected original metadata119 and pending44",C.accepted_original_records.length===119&&C.pending_topological_order.length===44);
+ ck("all119 original imports match selected source imports",C.accepted_original_records.every(r=>U.eq((r.full_original_record||r.complete_record).direct_imports,r.direct_imports)));
+ ck("existing139 supplies exactly116 selected metadata rows",C.accepted_original_records.filter(r=>r.full_original_record).length===116);
+ ck("historical context supplies exactly3 remaining metadata rows",C.accepted_original_records.filter(r=>r.complete_record).length===3);
+ const nodes=new Map(C.nodes.map(n=>[n.module,n]));
+ for(const r of C.accepted_original_records){
+  const n=nodes.get(r.module),p=r.full_original_record||r.complete_record;
+  ck("original source tuple conserved "+r.module,p.source.bytes===n.source.bytes&&p.source.sha256===n.source.sha256);
+ }
+ const defs=new Map(R.new_definitions.map(d=>[d.name,d.complete_definition]));
+ const carriers=[
+ ["ActualFiveFourteenNineEightBranchHistory","ActualFiveFourteenNineEightDetailedHistory t V q"],
+ ["CanonicalTwoNineNineTOneBranchHistoryData","CanonicalTwoNineNineTOneDetailedData time a LA H J V"],
+ ["CanonicalTailZeroZeroTOneBranchHistoryBoundaryData","CanonicalTailZeroZeroTOneDetailedBoundaryData time dU w z y LU LW LZ LY V"],
+ ["ActualCorrelatedTailZeroZeroTOneBranchHistoryData","ActualCorrelatedTailZeroZeroTOneDetailedHistoryData time dT dU dV LT LU LV U V"]
+ ];
+ for(const[name,parent]of carriers)ck("whole parent first conjunct "+name,L.norm(defs.get(name)).split(":=")[1].trim().startsWith(parent+" ∧"));
+ const names=[
+ ["CanonicalFiveFourteenNineEightDetailedHistory","actual_five_fourteen_nine_eight_detailed_history"],
+ ["CanonicalTailZeroZeroTOneDetailed","actual196_correlated_tail_zero_zero_tone_detailed_history"],
+ ["TwoSeventeenNineThreeFourteenTwoOlderHistory","actual_two_seventeen_nine_three_fourteen_two_older_history"],
+ ["TenEighteenSevenSixteenIncoming","actual_fourteen_eighteen_zero_seventeen_eighth"],
+ ["FiveNineEightSmallFourthGrowth","actual_fourteen_eighteen_zero_seventeen_c_one_growth"],
+ ["FourteenEighteenNineSeventeenSevenOlder","actual_fourteen_eighteen_nine_seventeen_seven_older"],
+ ["FourteenEighteenNineSeventeenCZeroFourth","actual_fourteen_eighteen_nine_seventeen_c_zero"]
+ ];
+ const supplierInterfaces=names.map(([module,name])=>{
+  const n=nodes.get("P196.Direct196Nongrowth."+module),ds=L.declarations(n.complete_source);
+  ck("exact called supplier full type present "+name,!!ds[name]&&!ds[name].private);
+  return{module:n.module,source:n.source,name,complete_type:ds[name].type,complete_owning_definitions:Object.values(ds).filter(d=>d.kind==="def").map(d=>({name:d.name,complete_definition:d.full})),authority:n.authority||null,prior_proof_reexecution:false};
+ });
+ const T=R.transformation,index=B.old_outer.raw.indexOf(T.old_body);
+ ck("whole old outer contains unique retained body",index>=0&&B.old_outer.raw.indexOf(T.old_body,index+1)<0);
+ const oldPrefix=B.old_outer.raw.slice(0,index),oldSuffix=B.old_outer.raw.slice(index+T.old_body.length);
+ let recovered=T.new_outer_body;
+ for(const op of [...T.operations].reverse())recovered=recovered.split(op.after).join(op.before);
+ ck("whole old outer exact source inverse",oldPrefix+recovered+oldSuffix===B.old_outer.raw);
+ ck("source prepublication open correction inverse exact",B.source.raw.split(T.prepublication_open_correction.after).join(T.prepublication_open_correction.before).length>0);
+ const preOpen=B.source.raw.split(T.prepublication_open_correction.after).join(T.prepublication_open_correction.before);
+ ck("source prepublication uncreated draft Git",U.git(preOpen)===T.prepublication_open_correction.old.blob);
+ ck("source prepublication uncreated draft bytes",U.bytes(preOpen)===T.prepublication_open_correction.old.bytes);
+ ck("source prepublication uncreated draft SHA",U.sha256(preOpen)===T.prepublication_open_correction.old.sha256);
+ const context=artifact("context","construction/c336-same-h-branch-histories-complete163-context.json",C);
+ const interfaces=artifact("interfaces","contracts/c336-same-h-branch-histories-complete-full5-10-interfaces.json",{
+  schema:"P196_C336_SAME_H_FULL5_FULL10_COMPLETE_INTERFACES_V1",status:"SOURCE_ONLY_NATIVE_NOT_RUN",
+  source:B.source.pin,audit:B.audit.pin,complete_source:B.source.raw,complete_audit:B.audit.raw,
+  public_interfaces:R.publics,complete_new_definitions:R.new_definitions,
+  complete_private_helpers:Object.values(L.declarations(B.source.raw)).filter(d=>d.private).map(d=>({name:d.name,complete_definition:d.full})),
+  called_supplier_interfaces:supplierInterfaces,whole_parent_carriers:carriers,
+  scope:{endpoints:2,full_explicit_inputs:[5,10],total_explicit_inputs:15},same_h_reselection:false,native:"NOT_RUN"
+ });
+ const conservation=artifact("conservation","construction/c336-same-h-branch-histories-complete-conservation.json",{
+  schema:"P196_C336_SAME_H_BRANCH_HISTORIES_WHOLE_INVERSE_V1",status:"COMPLETE_EXACT_READABLE_PARENT_INVERSES",
+  selected_context:context.pin,selected_source:B.source.pin,selected_audit:B.audit.pin,
+  source_construction:{complete_old_outer:B.old_outer.raw,old_outer_pin:B.old_outer.pin,complete_old_generic:B.old_generic.raw,old_generic_pin:B.old_generic.pin,
+   old_outer_prefix:oldPrefix,old_outer_suffix:oldSuffix,complete_transform:T,complete_selected_source:B.source.raw,complete_selected_audit:B.audit.raw,
+   prepublication_open_correction:T.prepublication_open_correction,prepublication_draft_created:false},
+  complete_five_parent_inverse:Q.codec,
+  source_version_overlays:C.source_variant_resolutions,
+  unchanged_source_metadata_differences:R.metadata_differences,
+  literal_old_audit_body_completions:C.audit_body_completion_overlays,
+  source_authority_qualification:C.historical_runtime_qualification,
+  author_construction_corrections:[
+   {kind:"ORDINARY_AUDIT_BODY_COMPLETION",finding:"The draft author checker expected complete inline pending audits, while three exact historical parent audit entries were pin-only. The three ordinary audit bodies were read by their existing pins; the extraction also recognizes a bare pending_audit pin.",subject_source_changes:[],subject_audit_changes:[],complete_input_pins:[B.old_audit_0.pin,B.old_audit_1.pin,B.old_audit_2.pin]},
+   {kind:"SHARED_RUNTIME_RESET",disposition:"The earlier pure author core completed 2236 checks in a volatile session. Its unsaved result and programs were lost. No completion is inferred for the interrupted inverse construction. This selected packet is constructed and exactly reproduced anew from all31 immutable ordinary input bodies."}
+  ],native:"NOT_RUN",accepted_proof_replays:0,prior_peer_reexecutions:0
+ });
+ const assessments=[
+  {name:"original_full5_and_full10",assessment:"Both original caller premise lists remain unchanged. Only new result predicates strengthen the conclusions.",pass:true},
+  {name:"four_whole_parent_carriers",assessment:"The generic, inner-a, boundary, and outer result definitions each retain their supplied complete Detailed parent as the first conjunct.",pass:true},
+  {name:"same_h",assessment:"The private helper destructures the existing Detailed history and retains that exact h, width, canonical time, edge, admissibility, late cover, fourth data, and old branches.",pass:true},
+  {name:"ng14",assessment:"The NG branch passes the existing NonzeroHistory on the same h to the reviewed full4 two-older adapter, retaining the earlier Nonzero object.",pass:true},
+  {name:"h17_c1",assessment:"The Gzero branch passes the same h and existing ThreeMoreData to Eighth, then its exact result to COneGrowth. All three complete objects are retained.",pass:true},
+  {name:"gseven_c0",assessment:"The Gthird9 branch reuses stored fit5, canH, and ageH to invoke the reviewed SevenOlder supplier, then passes that same result to CZero. Prefix and fourth equality remain explicit.",pass:true},
+  {name:"guards_and_outer_witnesses",assessment:"All original outer guards and correlated words remain in the exact old body inverse; only the new final branch-history fields are appended.",pass:true},
+  {name:"complete_union",assessment:"The single new root reaches the complete163-module,295-edge import graph. All five parent module and edge sets remain represented.",pass:true},
+  {name:"source_versions",assessment:"Three existing accepted source repairs are selected explicitly, with unchanged public types, public definitions, and imports; complete parent preimages preserve old source versions.",pass:true},
+  {name:"five_parent_inverses",assessment:"The readable JSON reference inverse reconstructs every byte of all five complete parent contexts and verifies their byte counts, Git identities, and SHA256 digests.",pass:true},
+  {name:"original_metadata_boundary",assessment:"119 recorded original rows consist of116 exact matches to the existing139 provider plus3 preserved historical originals. This is provenance composition, not a claim about current149 or later restoration.",pass:true},
+  {name:"review_and_native_separation",assessment:"Prior source peers are reused without rerun. This new integration awaits genuine independent review and Lean compilation; no native, original endpoint, opaque acquisition, or ref action occurs.",pass:true}
+ ];
+ const contract=artifact("contract","contracts/c336-same-h-branch-histories-full5-10-contract.json",{
+  schema:"P196_C336_SAME_H_BRANCH_HISTORIES_FULL5_FULL10_CONTRACT_V1",author:"boundary_physical",status:"SOURCE_ONLY_NATIVE_NOT_RUN",
+  source:B.source.pin,audit:B.audit.pin,context:context.pin,interfaces:interfaces.pin,conservation:conservation.pin,
+  module:C.root,public_interfaces:R.publics,whole_parent_carriers:carriers,scope:C.counts,
+  original_source_authority_counts:{matching_existing139:116,preserved_historical:3,total_recorded:119,current_runtime_inventory_claim:false},
+  source_version_overlays:C.source_variant_resolutions.map(x=>({module:x.module,old_source:x.old_source,selected_source:x.selected_source,public_interfaces_unchanged:true})),
+  reused_source_authorities:C.reused_source_authorities,independent_integration_peer:null,
+  same_witness_policy:C.same_witness_policy,source_author_assessments:assessments,
+  native:"NOT_RUN",Lean_execution:"NOT_RUN",accepted_proof_replays:0,prior_peer_reexecutions:0,original_endpoint_calls:0,opaque_body_acquisitions:0,refs_changed:false,controls_changed:false,p196:"UNRESOLVED"
+ });
+ ck("all author checks passed",checks.every(c=>c.pass));
+ const result=artifact("author_result","construction/c336-same-h-branch-histories-author-result.json",{
+  schema:"P196_C336_SAME_H_BRANCH_HISTORIES_AUTHOR_RESULT_V1",author:"boundary_physical",status:"PASS_AUTHOR_SOURCE_CONTEXT_NATIVE_PENDING",
+  all_checks_pass:true,check_count:checks.length,complete_check_results:checks,assessment_count:assessments.length,source_assessments:assessments,
+  input_pins:Object.fromEntries(Object.entries(B).map(([k,b])=>[k,b.pin])),
+  output_pins:{context:context.pin,interfaces:interfaces.pin,conservation:conservation.pin,contract:contract.pin},
+  source:B.source.pin,audit:B.audit.pin,scope:C.counts,source_finding_count:0,source_subject_corrections:[],
+  author_only_metadata_corrections:conservation.raw?["pin-only audit body completion","runtime reset recovery"]:[],
+  independent_integration_peer:null,prior_peers_reexecuted:false,accepted_proofs_reexecuted:false,
+  native:"NOT_RUN",Lean_execution:"NOT_RUN",original_endpoint_calls:0,opaque_body_acquisitions:0,refs_changed:false,controls_changed:false,p196:"UNRESOLVED"
+ });
+ return{outputs:{context,interfaces,conservation,contract,author_result:result},check_count:checks.length,assessment_count:assessments.length,scope:C.counts};
+});
+const R=core(I,U,L);
+const parents=Object.fromEntries(["parent151","ng14","nine","c1","c0"].map(k=>[k,I.boxes[k]]));
+const Q=inverse(R.context,parents,U);
+return pack(I,U,L,R,Q);
+})

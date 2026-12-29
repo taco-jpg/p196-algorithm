@@ -1,0 +1,187 @@
+import P196.Direct196Nongrowth.FourteenEighteenNineSeventeenCOneFourth
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+A supplied predecessor of the SAME C=1 oldest row is nongrowing.
+All fourth-column sums and reflected ports follow from the retained D/E/F
+bits. The D0/F1 exceptional output9 case is resolved by the existing E1
+condition. Width is at least7. No canonical or age choices are introduced.
+Two private adapters are exact supplied C0-incoming fragments; the scalar
+and supplied-input theorem below are new.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  NormalizationBridge P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.FourteenEighteenNineSeventeenCOneFourth
+
+namespace Direct196Nongrowth.FourteenEighteenNineSeventeenCOneIncoming
+
+private theorem nongrowing_inverse
+    (p : Nat → Nat) (L i v : Nat) (ha : Admissible L p)
+    (fit : i < L) (nongrowing : carry p L = 0)
+    (positive : 1 ≤ v) (upper : v ≤ 17) (notNine : v ≠ 9)
+    (output : nextColumns p L i = v) :
+    p i = 10 * carry p (L - i) + (v - carry p i) / 2 ∧
+    carry p (L - (i + 1)) = (v - carry p i) % 2 ∧
+    carry p (i + 1) = carry p (L - i) := by
+  have transition := folded_carry_transition p L i fit ha.2.2.2.1
+  have emission := folded_emission_no_overflow p L i fit ha.2.2.2.1 nongrowing
+  have lowBit := carry_bounded p L ha.2.2.1 i (by omega)
+  have highBit := carry_bounded p L ha.2.2.1 (L - 1 - i) (by omega)
+  have old := Actual196BSecondNongrowingRootOneNongrowingUniqueness.nongrowing_inverse_unique
+    v (p i) (carry p i) (carry p (L - i)) (carry p (L - 1 - i))
+    positive upper notNine (by have h := ha.2.2.1 i fit; omega)
+    (by omega) (by omega)
+    (by
+      change (p i + carry p (L - 1 - i)) / 10 = carry p (L - i)
+      exact transition.2.symm)
+    (by
+      change v = (p i + carry p i) % 10 + (p i + carry p (L - 1 - i)) % 10
+      simpa only [output] using emission)
+  have index : L - 1 - i = L - (i + 1) := by omega
+  refine ⟨old.1, by simpa only [index] using old.2.1, ?_⟩
+  have low : (p i + carry p i) / 10 = carry p (L - i) := old.2.2
+  exact transition.1.trans low
+
+private theorem growing_ten_eighteen_impossible
+    (u : Nat → Nat) (LU : Nat) (haU : Admissible LU u)
+    (fitU : 2 ≤ LU) (growsU : carry u LU = 1)
+    (firstOut : nextColumns u LU 0 = 10)
+    (secondOut : nextColumns u LU 1 = 18) : False := by
+  have outer := next_column_overflow_outer u LU haU.1 growsU
+  have bound := haU.2.2.1 0 haU.1
+  have lowOneLaw : carry u 1 = u 0 / 10 := by rfl
+  have first : u 0 = 9 := by omega
+  have lowOne : carry u 1 = 0 := by omega
+  have bitHigh := carry_bounded u LU haU.2.2.1 (LU - 1) (Nat.sub_le LU 1)
+  have transition := folded_carry_transition u LU 0 haU.1 haU.2.2.2.1
+  have highLaw : 1 = (u 0 + carry u (LU - 1)) / 10 := by
+    simpa only [Nat.sub_zero, growsU] using transition.2
+  have highOne : carry u (LU - 1) = 1 := by omega
+  have delay := folded_delay_update u LU 0 haU.1 haU.2.2.2.1
+  have zeroDelay : extended u LU (LU - 1) = 0 := by
+    change extended u LU (LU - 1) = (u 0 + carry u (LU - 1)) % 10 at delay
+    rw [first, highOne] at delay
+    exact delay
+  have emitted : 18 = u 1 % 10 := by
+    simpa only [secondOut, lowOne, zeroDelay, Nat.add_zero] using
+      (folded_emission_overflow u LU 1 (by omega) growsU)
+  have small := Nat.mod_lt (u 1) (by decide : 0 < 10)
+  omega
+
+private theorem c_one_incoming_fourth_scalar
+    (X E D F H : Nat) (boundX : X ≤ 18)
+    (bitE : E ≤ 1) (bitD : D ≤ 1) (bitF : F ≤ 1) (bitH : H ≤ 1)
+    (highLaw : 1 - E = (X + H) / 10)
+    (output : D + 9 * F = X % 10 + (X + H) % 10)
+    (exceptional : D = 0 → F = 1 → E = 1) :
+    X = 10 * (1 - E) + (D + 9 * F) / 2 ∧
+      X / 10 = 1 - E ∧ H = (D + 9 * F) % 2 := by
+  omega
+
+def COneIncomingData (u s : Nat → Nat) (LU LS D E : Nat) : Prop :=
+  COneFourthData s LS D E ∧ Admissible LU u ∧ PhysicalStep u s LU LS ∧
+  5 ≤ LS ∧ 7 ≤ LU ∧ 7 ≤ LS ∧ carry u LU = 0 ∧ LU = LS ∧
+  Prefix u LU 5 9 (3 + 5 * E) ∧
+  u 3 = 10 * (1 - E) + (D + 9 * carry s 4) / 2 ∧
+  carry u 1 = 0 ∧ carry u 2 = 0 ∧ carry u 3 = 0 ∧
+  carry u 4 = 1 - E ∧
+  carry u (LU - 1) = 0 ∧ carry u (LU - 2) = 0 ∧
+  carry u (LU - 3) = 1 - E ∧
+  carry u (LU - 4) = (D + 9 * carry s 4) % 2
+
+theorem physical_c_one_incoming
+    (u s : Nat → Nat) (LU LS D E : Nat)
+    (haU : Admissible LU u) (us : PhysicalStep u s LU LS)
+    (fitS : 5 ≤ LS) (data : COneFourthData s LS D E) :
+    COneIncomingData u s LU LS D E := by
+  have whole := data
+  rcases data with ⟨bitD, bitE, prefixS, _lowThirdS,
+    F, bitF, fourthS, lowFourS, _highThirdS, exceptional⟩
+  have fitU : 4 ≤ LU := by
+    have width := us.1
+    unfold nextWidth at width
+    split at width <;> omega
+  have firstOut : nextColumns u LU 0 = 10 :=
+    (us.2 0 (by omega)).symm.trans prefixS.2.1
+  have secondOut : nextColumns u LU 1 = 18 :=
+    (us.2 1 (by omega)).symm.trans prefixS.2.2.1
+  have totalBit := carry_bounded u LU haU.2.2.1 LU (Nat.le_refl LU)
+  have nongrowing : carry u LU = 0 := by
+    by_cases no : carry u LU = 0
+    · exact no
+    · have grows : carry u LU = 1 := by omega
+      exact (growing_ten_eighteen_impossible u LU haU (by omega)
+        grows firstOut secondOut).elim
+  have width : LU = LS := by
+    simpa only [nextWidth, nongrowing, if_true] using us.1.symm
+  have fitFive : 5 ≤ LU := by omega
+  have zero : carry u 0 = 0 := rfl
+  have first := even_no_overflow_inverse u LU 0 5 haU (by omega) nongrowing
+    zero (by simpa only [Nat.sub_zero] using nongrowing)
+    (by simpa only [Nat.reduceMul] using firstOut)
+  have highOne : carry u (LU - 1) = 0 := by
+    simpa only [Nat.sub_zero] using first.2.2
+  have second := even_no_overflow_inverse u LU 1 9 haU (by omega) nongrowing
+    first.2.1 highOne (by simpa only [Nat.reduceMul] using secondOut)
+  have highTwo : carry u (LU - 2) = 0 := by
+    simpa only [Nat.sub_sub, Nat.reduceAdd] using second.2.2
+  have third := nongrowing_inverse u LU 2 (7 + 9 * E) haU (by omega) nongrowing
+    (by omega) (by omega) (by omega)
+    ((us.2 2 (by omega)).symm.trans prefixS.2.2.2)
+  have thirdValue : u 2 = 3 + 5 * E := by
+    have value := third.1
+    have lowTwo := second.2.1
+    omega
+  have highThree : carry u (LU - 3) = 1 - E := by
+    have value := third.2.1
+    have lowTwo := second.2.1
+    omega
+  have lowThree : carry u 3 = 0 := by
+    have value := third.2.2
+    omega
+  have transition := folded_carry_transition u LU 3 (by omega) haU.2.2.2.1
+  have emission := folded_emission_no_overflow u LU 3 (by omega)
+    haU.2.2.2.1 nongrowing
+  have bitHighFour := carry_bounded u LU haU.2.2.1 (LU - 4) (by omega)
+  have highIndex : LU - 1 - 3 = LU - 4 := by omega
+  have highLaw : 1 - E = (u 3 + carry u (LU - 4)) / 10 := by
+    simpa only [highThree, highIndex] using transition.2
+  have fourthOut : nextColumns u LU 3 = D + 9 * F :=
+    (us.2 3 (by omega)).symm.trans fourthS
+  have output : D + 9 * F =
+      u 3 % 10 + (u 3 + carry u (LU - 4)) % 10 := by
+    simpa only [fourthOut, lowThree, highIndex, Nat.add_zero] using emission
+  have row := c_one_incoming_fourth_scalar (u 3) E D F (carry u (LU - 4))
+    (haU.2.2.1 3 (by omega)) bitE bitD bitF bitHighFour highLaw output
+    (fun zeroD oneF => (exceptional zeroD oneF).1)
+  have lowFour : carry u 4 = 1 - E := by
+    calc
+      carry u 4 = u 3 / 10 := by
+        simpa only [lowThree, Nat.add_zero] using transition.1
+      _ = 1 - E := row.2.1
+  have notFive : LU ≠ 5 := by
+    intro five
+    have reflection := haU.2.2.2.1 1 (by omega)
+    have same : u 1 = u 3 := by simpa only [five] using reflection
+    have secondValue := second.1
+    have fourthValue := row.1
+    omega
+  have notSix : LU ≠ 6 := by
+    intro six
+    have reflection := haU.2.2.2.1 2 (by omega)
+    have same : u 2 = u 3 := by simpa only [six] using reflection
+    have fourthValue := row.1
+    omega
+  have fitSeven : 7 ≤ LU := by omega
+  have fourthU : u 3 = 10 * (1 - E) + (D + 9 * carry s 4) / 2 := by
+    simpa only [lowFourS] using row.1
+  have highFour : carry u (LU - 4) = (D + 9 * carry s 4) % 2 := by
+    simpa only [lowFourS] using row.2.2
+  exact ⟨whole, haU, us, fitS, fitSeven, by omega, nongrowing, width,
+    ⟨by omega, first.1, second.1, thirdValue⟩, fourthU,
+    first.2.1, second.2.1, lowThree, lowFour, highOne, highTwo, highThree, highFour⟩
+
+end Direct196Nongrowth.FourteenEighteenNineSeventeenCOneIncoming
