@@ -56,4 +56,104 @@ function verifyTargets(input,C){
  C("all141 original provider rows literal",eq(project.old_modules,before.old_modules));
  return {module_count:8,endpoint_count:19,stages:24,source_bytes:sourceBytes,audit_bytes:auditBytes,new_edges:graph,project_edges:Object.values(project.project_edges).reduce((s,v)=>s+v.length,0)};
 }
-module.exports={verifyTargets,H,eq,parse,assignment,forward,inverse,ascii,pinEqual,canonical};
+
+function functionBlocks(s){const matches=[...s.matchAll(/^(?:def|    def) ([A-Za-z0-9_]+)\([^\n]*\):/gm)],out={};for(let i=0;i<matches.length;i++){const m=matches[i],name=(m[0].startsWith("    ")?"NativeGate.":"")+m[1];if(name in out)throw Error("duplicate callable "+name);out[name]=s.slice(m.index,i+1<matches.length?matches[i+1].index:s.length);}return out;}
+function verifyRuntime(input,C){
+ const F=input.files,B=input.baseline,M=input.metadata,prefix=input.prefix,scope=parse(F["scope.json"]),contract=parse(F["CONTROL_REVIEW_CONTRACT.json"]),frames=input.frames,controller=F["prepare_next_history_gate.py"],workflow=F["research-serotine95-next-history.yml.txt"];
+ C("actual source commit and parent",M.source.sha===input.source_commit&&eq(M.source.parents.map(p=>p.sha),[M.data.sha]));
+ C("actual source tree and prefix",M.source.tree.sha===input.source_tree&&M.currentTree.sha===input.source_preparation_tree&&!M.currentTree.truncated);
+ C("actual binding sole source parent",eq(M.binding.parents.map(p=>p.sha),[M.source.sha]));
+ const leaves=Object.fromEntries(M.currentTree.tree.filter(e=>e.type==="blob").map(e=>[e.path,e]));
+ const baseLeaves=Object.fromEntries(M.baselineTree.tree.filter(e=>e.type==="blob").map(e=>[e.path,e]));
+ C("all supplied current whole texts match actual Git leaves",Object.entries(F).every(([p,s])=>{const h=H(s),e=leaves[p];return e&&e.mode==="100644"&&e.sha===h.git_blob&&e.size===h.bytes;}));
+ C("controller exact22 reversible frames",frames.controller.length===22&&forward(B.controller,frames.controller)===controller&&inverse(controller,frames.controller)===B.controller);
+ C("workflow exact3 reversible name frames",frames.workflow.length===3&&forward(B.workflow,frames.workflow)===workflow&&inverse(workflow,frames.workflow)===B.workflow);
+ const permitted=["current description","constant/EXPECTED_MODULES","constant/EXPECTED_ENDPOINTS","constant/INPUT_PINS","constant/CONTROL_FILES","constant/EXECUTABLE_INPUT_FILES","complete target descriptor","scope schema","control schema","project schema","scope endpoints","scope stages","scope diagnostic","control endpoints","control stages","project modules","project endpoints and stages","inventory counts","target ordinal cap","accepted result counts","accepted endpoint counts","accepted process counts"];
+ C("exact controller frame purpose set",eq(frames.controller.map(f=>f.label),permitted));
+ const scalarPairs=[
+ ['"p196-next-six-low-high-return-fixed-scope-v1"','"p196-next-eight-selected-history-fixed-scope-v1"'],
+ ['"p196-next-six-low-high-return-control-review-v1"','"p196-next-eight-selected-history-control-review-v1"'],
+ ['"p196-next-six-low-high-return-project-closure-v1"','"p196-next-eight-selected-history-project-closure-v1"'],
+ ['scope["new_module_count"]==6 and scope["new_endpoint_count"]==15','scope["new_module_count"]==8 and scope["new_endpoint_count"]==19'],
+ ['scope["old_module_count"]==scope["provider_union_count"]==141 and scope["new_native_stages"]==18','scope["old_module_count"]==scope["provider_union_count"]==141 and scope["new_native_stages"]==24'],
+ ['"BLOCKED: fixed six-module scope is not frozen"','"BLOCKED: fixed eight-module scope is not frozen"'],
+ ['review["new_module_count"]==6 and review["new_endpoint_count"]==15','review["new_module_count"]==8 and review["new_endpoint_count"]==19'],
+ ['review["old_module_count"]==141 and review["new_native_stages"]==18','review["old_module_count"]==141 and review["new_native_stages"]==24'],
+ ['project["old_module_count"]==141 and project["new_module_count"]==6','project["old_module_count"]==141 and project["new_module_count"]==8'],
+ ['project["new_endpoint_count"]==15 and project["new_native_stages"]==18','project["new_endpoint_count"]==19 and project["new_native_stages"]==24'],
+ ['full_inventory["new_module_count"]==6 and full_inventory["new_endpoint_count"]==15','full_inventory["new_module_count"]==8 and full_inventory["new_endpoint_count"]==19'],
+ ['0<=index<len(EXPECTED_MODULES)==6','0<=index<len(EXPECTED_MODULES)==8'],
+ ['len(self.receipts)==18 and len(self.accepted)==6','len(self.receipts)==24 and len(self.accepted)==8'],
+ ['"modules":self.accepted,"endpoint_count":15,"explicit_imported_types":15','"modules":self.accepted,"endpoint_count":19,"explicit_imported_types":19'],
+ ['"strict_compilations":6,"official_same_object_replays":6,"native_processes":18','"strict_compilations":8,"official_same_object_replays":8,"native_processes":24']
+ ];
+ C("exact15 scalar/schema/count substitutions",frames.controller.slice(7).every((f,i)=>f.old===scalarPairs[i][0]&&f.new===scalarPairs[i][1]));
+ C("exact description substitution",frames.controller[0].old==='"""Six remaining low/high return modules over literal139 plus the accepted Task51/high-family pair."""'&&frames.controller[0].new==='"""Eight selected actual196 history modules over the unchanged141 accepted providers."""');
+ let positioned=B.controller;
+ for(const f of frames.controller){if(f.label.startsWith("constant/")){const name=f.label.slice(9),a=assignment(positioned,name);C("exact literal frame/"+name,f.start_utf16===a.start&&f.old===a.text&&f.new===JSON.stringify(assignment(controller,name).value,null,1));}positioned=forward(positioned,[f]);}
+ const descriptorFrame=frames.controller[6];C("descriptor frame is only its literal assignment",/^TARGET_DESCRIPTOR_SHA="[a-f0-9]{64}"$/.test(descriptorFrame.old)&&/^TARGET_DESCRIPTOR_SHA="[a-f0-9]{64}"$/.test(descriptorFrame.new));
+ const names=[
+ ["Verify six remaining low and high return modules against 141 restored accepted providers","Verify eight selected actual196 history modules against 141 restored accepted providers"],
+ ["Check six modules, fifteen endpoints and 141 accepted providers","Check eight modules, nineteen endpoints and 141 accepted providers"],
+ ["Six strict compiles, official same-object replays and fifteen full-type imported audits","Eight strict compiles, official same-object replays and nineteen full-type imported audits"]];
+ C("workflow only exact display names",frames.workflow.every((f,i)=>f.old===names[i][0]&&f.new===names[i][1]));
+
+ C("module constant8 and all19 endpoints",eq(assignment(controller,"EXPECTED_MODULES").value,scope.targets.map(t=>t.module))&&eq(assignment(controller,"EXPECTED_ENDPOINTS").value,scope.targets.flatMap(t=>t.endpoints)));
+ const pins=assignment(controller,"INPUT_PINS").value,oldPins=assignment(B.controller,"INPUT_PINS").value,changedPins=Object.keys(pins).filter(k=>!eq(pins[k],oldPins[k]));
+ const six=["PROJECT_CLOSURE.json","FULL_TYPE_INVENTORY.json","SOURCE_REVIEW_SCHEMA_ALLOWLIST.json","GIT_ORIGIN_CACHE_MANIFEST.json","ORIGIN_CACHE_BINDING.json","git_origin_cache.py"];
+ C("exact6 input-pin substitutions; all99 keys retained",Object.keys(pins).length===99&&sameKeys(pins,oldPins)&&eq(changedPins.slice().sort(),six.slice().sort()));
+ C("all current new input pins",six.every(p=>pinEqual(H(F[p]),pins[p])));
+ C("all historical input pin leaves retained",Object.keys(pins).filter(p=>!six.includes(p)).every(p=>eq(pins[p],oldPins[p])&&leaves[p]?.sha===baseLeaves[p]?.sha&&leaves[p]?.size===baseLeaves[p]?.size));
+ const oldScope=parse(B.scope),oldFiles=new Set(oldScope.targets.flatMap(t=>[t.source_path.slice(prefix.length+1),t.audit_path.slice(prefix.length+1),t.original_source_review.local_file])),newFiles=scope.targets.flatMap(t=>[t.source_path.slice(prefix.length+1),t.audit_path.slice(prefix.length+1),t.original_source_review.local_file]);
+ for(const [key,count]of [["CONTROL_FILES",138],["EXECUTABLE_INPUT_FILES",129]]){const was=assignment(B.controller,key).value,now=assignment(controller,key).value,at=was.findIndex(p=>oldFiles.has(p)),retained=was.filter(p=>!oldFiles.has(p)),insert=was.slice(0,at).filter(p=>!oldFiles.has(p)).length,wanted=retained.slice(0,insert).concat(newFiles,retained.slice(insert));C(key+" exact target-triplet substitution",eq(now,wanted)&&now.length===count&&new Set(now).size===count);}
+ const descriptor=H(ascii(scope.targets)).sha256;
+ C("complete descriptor canonical ASCII binding",controller.includes('TARGET_DESCRIPTOR_SHA="'+descriptor+'"')&&contract.target_descriptor_sha256===descriptor);
+ const oldBlocks=functionBlocks(B.controller),newBlocks=functionBlocks(controller),changed=Object.keys(oldBlocks).filter(k=>oldBlocks[k]!==newBlocks[k]);
+ C("only4 callable blocks changed",sameKeys(oldBlocks,newBlocks)&&eq(changed,["load_scope","bind_control_review","preflight","NativeGate.execute"]));
+ C("literal NativeGate.stage",newBlocks["NativeGate.stage"]===oldBlocks["NativeGate.stage"]);
+ C("literal restoration, process limits and all remaining callable blocks",Object.keys(oldBlocks).filter(k=>!changed.includes(k)).every(k=>oldBlocks[k]===newBlocks[k]));
+ C("cache reader single count line",frames.cache.old==="ADDRESS_COUNT, ORIGIN_COUNT, OPAQUE_COUNT = 740, 191, 63"&&frames.cache.new==="ADDRESS_COUNT, ORIGIN_COUNT, OPAQUE_COUNT = 757, 203, 63"&&B.cache_program.replace(frames.cache.old,frames.cache.new)===F["git_origin_cache.py"]&&F["git_origin_cache.py"].replace(frames.cache.new,frames.cache.old)===B.cache_program);
+
+ const oldManifest=parse(B.cache_manifest),manifest=parse(F["GIT_ORIGIN_CACHE_MANIFEST.json"]),binding=parse(F["ORIGIN_CACHE_BINDING.json"]);
+ C("cache keeps literal first740 records",manifest.entries.length===757&&eq(manifest.entries.slice(0,740),oldManifest.entries));
+ C("all63 opaque records retained",manifest.entries.filter(e=>e.content_kind==="opaque_binary").length===63&&manifest.entries.slice(740).every(e=>e.content_kind==="utf8"));
+ C("cache count and original commit domains",Object.keys(manifest.original_api_commits).length===203&&new Set(manifest.entries.map(e=>e.original_commit+":"+e.original_path)).size===757&&new Set(manifest.entries.map(e=>e.original_commit)).size===203);
+ C("all historical commit metadata literal",Object.keys(oldManifest.original_api_commits).every(k=>eq(manifest.original_api_commits[k],oldManifest.original_api_commits[k])));
+ for(const [sha,meta]of Object.entries(M.newOriginalCommits))C("new actual origin commit/"+sha,eq(manifest.original_api_commits[sha],meta));
+ const originRows=Object.values(input.origins),wantedNew=new Set(originRows.map(r=>r.origin.commit+":"+r.origin.path).filter(k=>!oldManifest.entries.some(e=>e.original_commit+":"+e.original_path===k))),newRows=manifest.entries.slice(740);
+ C("exact17 selected new ordinary addresses",newRows.length===17&&eq(newRows.map(e=>e.original_commit+":"+e.original_path).sort(),[...wantedNew].sort()));
+ for(const e of newRows){const key=e.original_commit+":"+e.original_path,o=originRows.find(r=>r.origin.commit+":"+r.origin.path===key),h=H(o.content),parts=e.original_path.split("/"),chain=e.original_path_chain;let tree=M.newOriginalCommits[e.original_commit].tree.sha;let valid=chain.length===parts.length;for(let i=0;i<chain.length;i++){const q=chain[i];valid=valid&&q.parent_tree_sha===tree&&q.path===parts[i]&&(i+1<chain.length?q.type==="tree"&&q.mode==="040000":q.type==="blob"&&q.mode==="100644"&&q.sha===h.git_blob&&q.size===h.bytes);tree=q.sha;}C("new ordinary address/"+key,pinEqual(h,e.expected)&&e.original_root_tree===M.newOriginalCommits[e.original_commit].tree.sha&&valid&&e.cache_path===prefix+"/origin-cache/"+key.replace(":","/"));}
+ C("all757 actual source cache leaves",manifest.entries.every(e=>{const r=leaves[e.cache_path.slice(prefix.length+1)];return r&&r.type==="blob"&&r.mode==="100644"&&r.sha===e.expected.git_blob_sha1&&r.size===e.expected.bytes;}));
+ C("actual DATA cache binding",binding.status==="ACTUAL_DATA_SNAPSHOT_BOUND"&&binding.snapshot_commit===M.data.sha&&binding.snapshot_tree===M.data.tree.sha&&binding.cache_prefix===prefix+"/origin-cache"&&binding.address_count===757&&binding.original_api_commit_count===203&&binding.opaque_member_count===63&&binding.manifest_origin.commit===M.data.sha&&pinEqual(H(F["GIT_ORIGIN_CACHE_MANIFEST.json"]),binding.manifest_origin));
+ C("cache subtree exactly bound",M.currentTree.tree.find(e=>e.path==="origin-cache")?.sha===binding.snapshot_cache_tree);
+ const oldContract=parse(B.review_contract),oldControl=parse(B.root_control);
+ C("current report contract8/19/24/141",contract.required_report_schema==="p196-next-eight-selected-history-control-review-v1"&&contract.required_status==="CONTROL_SOURCE_PASS_NATIVE_PENDING"&&contract.new_module_count===8&&contract.new_endpoint_count===19&&contract.new_native_stages===24&&contract.old_module_count===141&&contract.legacy_module_count===6&&contract.legacy_graft_count===111);
+ C("all historical required literal conditions retained",eq(contract.required_literals,oldContract.required_literals));
+ C("all102 operational role names retained",Object.keys(contract.roles).length===102&&sameKeys(contract.roles,oldContract.roles));
+ const changedRoles=[];
+ for(const [role,r]of Object.entries(contract.roles)){const rel=r.path.slice(prefix.length+1),e=leaves[rel],old=oldContract.roles[role];C("role/"+role,e&&r.path===prefix+"/"+rel&&e.mode==="100644"&&e.sha===r.git_blob&&e.size===r.bytes);if(!eq(r,old)){changedRoles.push(role);C("changed role full content/"+role,typeof F[rel]==="string"&&pinEqual(H(F[rel]),r));}else C("retained role authority/"+role,eq(oldControl[role],old)&&baseLeaves[rel]?.sha===e.sha&&baseLeaves[rel]?.size===e.size);}
+ C("exact8 changed operational roles",eq(changedRoles.slice().sort(),["controller","workflow","project_closure","origin_cache_adapter","origin_cache_binding","origin_cache_manifest","source_review_schema_allowlist","full_type_inventory"].sort()));
+ return{descriptor,controller_frames:22,workflow_frames:3,cache_frames:1,role_count:102,changed_roles:changedRoles,callable_blocks:Object.keys(oldBlocks).length,changed_callables:changed,native_stage:H(newBlocks["NativeGate.stage"]),cache_addresses:757,cache_origins:203,opaque_retained:63,baseline_controls_reused:true};
+}
+
+function verifyBinding(input,C){
+ const F=input.files,B=input.bindingFiles,M=input.metadata,source=parse(B["binding/ACTUAL_SOURCE_BINDING.json"]),bound=parse(B["CONTROL_REVIEW_CONTRACT.json"]),contract=parse(F["CONTROL_REVIEW_CONTRACT.json"]),evidence=parse(B["binding/ACTUAL_GIT_EVIDENCE.json"]);
+ const coreLeaves=Object.fromEntries(M.currentTree.tree.filter(e=>e.type==="blob").map(e=>[e.path,e])),bindingLeaves=Object.fromEntries(M.bindingTree.tree.filter(e=>e.type==="blob").map(e=>[e.path,e]));
+ C("four exact binding file changes",eq(Object.keys(bindingLeaves).filter(p=>bindingLeaves[p].sha!==coreLeaves[p]?.sha).sort(),Object.keys(B).sort()));
+ C("all four complete binding texts",Object.entries(B).every(([p,s])=>{const h=H(s),e=bindingLeaves[p];return e&&e.sha===h.git_blob&&e.size===h.bytes&&e.mode==="100644";}));
+ C("binding exact source and prefix",source.reviewed_commit===input.source_commit&&source.source_commit===input.source_commit&&source.source_tree===input.source_tree&&source.preparation_prefix===input.prefix&&source.preparation_tree===input.source_preparation_tree&&eq(source.source_actual_metadata,M.source));
+ C("binding complete scope and controller",source.source_scope.commit===input.source_commit&&pinEqual(H(F["scope.json"]),source.source_scope)&&pinEqual(H(F["prepare_next_history_gate.py"]),source.controller));
+ const changed=Object.keys(bound).filter(k=>!eq(bound[k],contract[k]));
+ C("only actual identity contract fields change",eq(changed,["reviewed_commit","source_identity_binding_pending","actual_installer_core","status","actual_source_tree","actual_preparation_tree"])&&bound.reviewed_commit===input.source_commit&&bound.source_identity_binding_pending===false&&bound.actual_installer_core===input.source_commit&&bound.status==="ACTUAL_SOURCE_BOUND_CURRENT_CONTROLS_PENDING"&&bound.actual_source_tree===input.source_tree&&bound.actual_preparation_tree===input.source_preparation_tree);
+ C("bound contract and Git evidence full pins",pinEqual(H(B["CONTROL_REVIEW_CONTRACT.json"]),source.current_control_contract_pin)&&pinEqual(H(B["binding/ACTUAL_GIT_EVIDENCE.json"]),source.actual_git_evidence_pin));
+ C("bound operational roles and input pins",eq(source.roles,contract.roles)&&eq(source.input_pins,assignment(F["prepare_next_history_gate.py"],"INPUT_PINS").value));
+ C("future identity and controls unspent",source.future_execution_identity===null&&source.current_control_reviews===null&&eq(source.allowed_scope_freeze_fields,["status","source_commit","activation_base","root_control_review","independent_control_review"]));
+ C("literal native stage matches binding",pinEqual(H(functionBlocks(F["prepare_next_history_gate.py"])["NativeGate.stage"]),source.strict_native_stage)&&source.strict_native_stage.bytes===5290);
+ C("actual Git evidence core and metadata",evidence.core_commit===input.source_commit&&eq(evidence.actual_commit_metadata,M.source)&&evidence.actual_preparation_tree===input.source_preparation_tree);
+ for(const [field,key]of [["control_copy_leaves","CONTROL_FILES"],["executable_copy_leaves","EXECUTABLE_INPUT_FILES"]])C("actual complete "+field,eq(evidence[field],assignment(F["prepare_next_history_gate.py"],key).value.map(p=>coreLeaves[p])));
+ const roles=Object.entries(evidence.roles);C("actual102 bound role leaves",roles.length===102&&roles.every(([k,v])=>eq(v,coreLeaves[contract.roles[k].path.slice(input.prefix.length+1)])));
+ const inputs=Object.entries(evidence.inputs);C("actual99 bound input leaves",inputs.length===99&&inputs.every(([k,v])=>eq(v,coreLeaves[k])));
+}
+
+function verify(input){const checks=[];function C(name,ok){checks.push({name,pass:!!ok});}const targets=verifyTargets(input,C),runtime=verifyRuntime(input,C);verifyBinding(input,C);return{schema:"p196-current-runtime-independent-checks-v1",status:checks.every(c=>c.pass)?"PASS":"FAIL",passed:checks.filter(c=>c.pass).length,failed:checks.filter(c=>!c.pass).length,targets,runtime,checks,operations:{native:0,old_suites:0,original_requests:0,parser_invocations:0,archive_requests:0,ref_mutations:0}};}
+module.exports={verify,H};
