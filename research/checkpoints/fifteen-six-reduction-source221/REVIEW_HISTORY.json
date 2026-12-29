@@ -1,0 +1,105 @@
+{
+  "schema": "p196-q6-source221-review-history-v1",
+  "candidate_prefreeze_correction": {
+    "authored_by": "/root/cap_continuation",
+    "preserved": true,
+    "rejected_initial": {
+      "bytes": 107245,
+      "sha256": "fe0750ebe8e3daa3abef694e544f34181f924a30e601e7c564b75a15e3646edf",
+      "git_blob_sha1": "7486596b29f406a8eb1a43540f1c768bd40041e7",
+      "mode": "100644"
+    },
+    "current": {
+      "bytes": 107242,
+      "sha256": "214c29a2306f67f28303f8726928842e5bd797137930c34ecd11814d84ca8c8f",
+      "git_blob_sha1": "de70340e8db4864651e15aec642a6f5fedeec505",
+      "mode": "100644"
+    },
+    "exact_delta": {
+      "bytes": 34246,
+      "sha256": "de6efe192d9f641193d074bf057504e794ccdc7a5a266dce5ac341f5bc70c11c",
+      "git_blob_sha1": "8ec0092951620a8820aee4ab39cc1cc610fab8c2",
+      "mode": "100644"
+    },
+    "description": "The initial wrapper literal selected an incomplete old scope. The current correction removes three delimiters and retains both source files and the complete core audit.",
+    "no_current_source_change_requested": true
+  },
+  "reviewer_parser_observations": [
+    {
+      "stage": "initial_parent_literal_parse",
+      "source": "\nfunction expressionReviewer(lex) {\n  const defs=new Map(); let nextId=1;\n  const arities=new Map(); const expansions=[];\n  const binary={\"→\":[10,\"right\"],\"->\":[10,\"right\"],\"↔\":[12,\"right\"],\"∨\":[20,\"right\"],\"∧\":[25,\"right\"],\"=\":[40,\"left\"],\"≠\":[40,\"left\"],\"≤\":[40,\"left\"],\"<\":[40,\"left\"],\"≥\":[40,\"left\"],\">\":[40,\"left\"],\"+\":[60,\"left\"],\"-\":[60,\"left\"],\"*\":[70,\"left\"],\"/\":[70,\"left\"],\"%\":[70,\"left\"]};\n  function run(tokens,env=new Map()) {\n    let i=0, scope=new Map(env);\n    const atomStart=t=>t!==undefined&&(t===\"(\"||t===\"¬\"||/^[\\p{L}_0-9]/u.test(t))&&![\"let\",\"in\",\"then\",\"else\"].includes(t);\n    function app(fn,arg) {\n      let head=fn, args=[arg];while(head[0]===\"app\"){args.unshift(head[2]);head=head[1];}\n      if(head[0]===\"id\"&&defs.has(head[1])&&args.length===defs.get(head[1]).params.length) {\n        const d=defs.get(head[1]), local=new Map(d.params.map((name,k)=>[name,args[k]]));\n        for(const [name,rhs] of d.lets)local.set(name,run(rhs,local));\n        expansions.push({name:head[1],arguments:args.length});\n        return run(d.expr,local);\n      }\n      return [\"app\",fn,arg];\n    }\n    function atom(){\n      const t=tokens[i++];\n      if(t===undefined)throw Error(\"Unexpected expression EOF\");\n      if(t===\"(\"){const v=expr(0);if(tokens[i++]!==\")\")throw Error(\"Missing expression close\");return v;}\n      if(t===\"¬\")return [\"not\",expr(75)];\n      if(t===\"∀\"||t===\"∃\"){\n        const old=scope, local=new Map(scope), binds=[];\n        while(tokens[i]!==\",\"){\n          if(tokens[i]===undefined)throw Error(\"Quantifier has no comma\");\n          if(tokens[i]===\"(\"||tokens[i]===\"{\"){\n            const open=tokens[i++],close=open===\"(\"?\")\":\"}\", names=[];\n            while(tokens[i]!==\":\"&&tokens[i]!==close){if(tokens[i]===undefined)throw Error(\"Bad quantified binder\");names.push(tokens[i++]);}\n            let ty=null;\n            if(tokens[i]===\":\"){i++;const start=i;let depth=0;while(!(depth===0&&tokens[i]===close)){if(tokens[i]===undefined)throw Error(\"Bad quantified type\");if(tokens[i]===\"(\")depth++;if(tokens[i]===\")\")depth--;i++;}ty=run(tokens.slice(start,i),local);}\n            if(tokens[i++]!==close)throw Error(\"Bad quantified close\");\n            for(const name of names){const id=nextId++;binds.push([id,ty]);local.set(name,[\"bound\",id]);}\n          } else {\n            const name=tokens[i++];if(!/^[\\p{L}_][\\p{L}\\p{N}_'.]*$/u.test(name))throw Error(\"Bad quantified name:\"+name);\n            const id=nextId++;binds.push([id,null]);local.set(name,[\"bound\",id]);\n          }\n        }\n        i++;scope=local;let body=expr(0);scope=old;\n        for(const [id,ty]of binds.reverse())body=[t===\"∀\"?\"forall\":\"exists\",id,ty,body];\n        return body;\n      }\n      if(t===\"False\"||t===\"True\")return[\"id\",t];\n      if(/^[0-9]+$/.test(t))return[\"num\",t];\n      if(/^[\\p{L}_][\\p{L}\\p{N}_'.]*$/u.test(t))return scope.has(t)?scope.get(t):[\"id\",t];\n      throw Error(\"Unsupported expression token:\"+t);\n    }\n    function expr(min) {\n      let lhs=atom();\n      for(;;){\n        const t=tokens[i],op=binary[t];\n        if(op&&op[0]>=min){i++;const rhs=expr(op[0]+(op[1]===\"left\"?1:0));lhs=[t===\"->\"?\"→\":t,lhs,rhs];continue;}\n        if(atomStart(t)&&90>=min){lhs=app(lhs,atom());continue;}\n        break;\n      }return lhs;\n    }\n    const result=expr(0);if(i!==tokens.length)throw Error(\"Unconsumed expression at \"+i+\": \"+tokens.slice(i,i+12).join(\" \"));\n    return result;\n  }\n  function addDefinition(raw,name,params) {\n    const eq=raw.indexOf(\":=\");if(eq<0)throw Error(\"No definition body:\"+name);\n    let body=raw.slice(eq+2).trim(),lets=[];\n    for(;;){const m=/^let\\s+([\\p{L}_][\\p{L}\\p{N}_']*)\\s*:=\\s*([^\\n]+)\\n/u.exec(body);if(!m)break;lets.push([m[1],lex(m[2])]);body=body.slice(m[0].length).trimStart();}\n    defs.set(name,{params,lets,expr:lex(body)});arities.set(name,params.length);\n  }\n  function canon(node,stack=[]) {\n    if(node===null)return null;\n    if(node[0]===\"forall\"||node[0]===\"exists\"){return[node[0],canon(node[2],stack),canon(node[3],stack.concat(node[1]))];}\n    if(node[0]===\"bound\"){const pos=stack.lastIndexOf(node[1]);if(pos<0)throw Error(\"Unbound alpha variable:\"+node[1]);return[\"bound\",stack.length-1-pos];}\n    return node.map((x,k)=>k===0?x:Array.isArray(x)?canon(x,stack):x);\n  }\n  function rawCanon(node,scope=[]){return canon(node,scope);}\n  function binderGroups(args) {\n    const out=[];let i=0;while(i<args.length){const open=args[i++],close={\"(\":\")\",\"{\":\"}\",\"[\":\"]\"}[open];if(!close)throw Error(\"Bad telescope opening\");\n      const inner=[];let depth=1;while(depth){const t=args[i++];if(t===undefined)throw Error(\"Unclosed telescope\");if(t===open)depth++;if(t===close)depth--;if(depth)inner.push(t);}\n      const colon=inner.indexOf(\":\");if(colon<1)throw Error(\"No telescope colon\");\n      out.push({names:inner.slice(0,colon),type:inner.slice(colon+1),kind:open});\n    }return out;\n  }\n  function fullType(args,type) {\n    const env=new Map(),binds=[],groups=binderGroups(args);\n    for(const group of groups){const ty=run(group.type,env);for(const n of group.names){const id=nextId++;env.set(n,[\"bound\",id]);binds.push({name:n,id,type:ty,kind:group.kind});}}\n    const result=run(type,env);let node=result;for(const b of [...binds].reverse())node=[\"forall\",b.id,b.type,node];\n    return{node,canon:canon(node),env,binds,result};\n  }\n  return{run,addDefinition,canon,rawCanon,binderGroups,fullType,defs,arities,expansions};\n}\n",
+      "error": "Missing expression close",
+      "candidate_changed": false,
+      "passed_current_observations_retained": 5
+    },
+    {
+      "stage": "support_existing_multiline_layout_lets",
+      "change": "Type lexer preserves each existing one-line let RHS boundary by an explicit parser-only delimiter; expression parser performs scoped let substitution.",
+      "source": "\nfunction expressionReviewer(lex) {\n  const defs=new Map(); let nextId=1;\n  const arities=new Map(); const expansions=[];\n  const binary={\"→\":[10,\"right\"],\"->\":[10,\"right\"],\"↔\":[12,\"right\"],\"∨\":[20,\"right\"],\"∧\":[25,\"right\"],\"=\":[40,\"left\"],\"≠\":[40,\"left\"],\"≤\":[40,\"left\"],\"<\":[40,\"left\"],\"≥\":[40,\"left\"],\">\":[40,\"left\"],\"+\":[60,\"left\"],\"-\":[60,\"left\"],\"*\":[70,\"left\"],\"/\":[70,\"left\"],\"%\":[70,\"left\"]};\n  function run(tokens,env=new Map()) {\n    let i=0, scope=new Map(env);\n    const atomStart=t=>t!==undefined&&(t===\"(\"||t===\"¬\"||/^[\\p{L}_0-9]/u.test(t))&&![\"let\",\"in\",\"then\",\"else\"].includes(t);\n    function app(fn,arg) {\n      let head=fn, args=[arg];while(head[0]===\"app\"){args.unshift(head[2]);head=head[1];}\n      if(head[0]===\"id\"&&defs.has(head[1])&&args.length===defs.get(head[1]).params.length) {\n        const d=defs.get(head[1]), local=new Map(d.params.map((name,k)=>[name,args[k]]));\n        for(const [name,rhs] of d.lets)local.set(name,run(rhs,local));\n        expansions.push({name:head[1],arguments:args.length});\n        return run(d.expr,local);\n      }\n      return [\"app\",fn,arg];\n    }\n    function atom(){\n      const t=tokens[i++];\n      if(t===undefined)throw Error(\"Unexpected expression EOF\");\n      if(t===\"(\"){const v=expr(0);if(tokens[i++]!==\")\")throw Error(\"Missing expression close\");return v;}\n      if(t===\"¬\")return [\"not\",expr(75)];\n      if(t===\"let\"){\n        const name=tokens[i++];if(!/^[\\p{L}_][\\p{L}\\p{N}_']*$/u.test(name)||tokens[i++]!==\":=\")throw Error(\"Unsupported let binder\");\n        const value=expr(0);if(tokens[i++]!==\";\")throw Error(\"Missing marked let boundary\");\n        const prior=scope;scope=new Map(scope);scope.set(name,value);const body=expr(0);scope=prior;return body;\n      }\n      if(t===\"∀\"||t===\"∃\"){\n        const old=scope, local=new Map(scope), binds=[];\n        while(tokens[i]!==\",\"){\n          if(tokens[i]===undefined)throw Error(\"Quantifier has no comma\");\n          if(tokens[i]===\"(\"||tokens[i]===\"{\"){\n            const open=tokens[i++],close=open===\"(\"?\")\":\"}\", names=[];\n            while(tokens[i]!==\":\"&&tokens[i]!==close){if(tokens[i]===undefined)throw Error(\"Bad quantified binder\");names.push(tokens[i++]);}\n            let ty=null;\n            if(tokens[i]===\":\"){i++;const start=i;let depth=0;while(!(depth===0&&tokens[i]===close)){if(tokens[i]===undefined)throw Error(\"Bad quantified type\");if(tokens[i]===\"(\")depth++;if(tokens[i]===\")\")depth--;i++;}ty=run(tokens.slice(start,i),local);}\n            if(tokens[i++]!==close)throw Error(\"Bad quantified close\");\n            for(const name of names){const id=nextId++;binds.push([id,ty]);local.set(name,[\"bound\",id]);}\n          } else {\n            const name=tokens[i++];if(!/^[\\p{L}_][\\p{L}\\p{N}_'.]*$/u.test(name))throw Error(\"Bad quantified name:\"+name);\n            const id=nextId++;binds.push([id,null]);local.set(name,[\"bound\",id]);\n          }\n        }\n        i++;scope=local;let body=expr(0);scope=old;\n        for(const [id,ty]of binds.reverse())body=[t===\"∀\"?\"forall\":\"exists\",id,ty,body];\n        return body;\n      }\n      if(t===\"False\"||t===\"True\")return[\"id\",t];\n      if(/^[0-9]+$/.test(t))return[\"num\",t];\n      if(/^[\\p{L}_][\\p{L}\\p{N}_'.]*$/u.test(t))return scope.has(t)?scope.get(t):[\"id\",t];\n      throw Error(\"Unsupported expression token:\"+t);\n    }\n    function expr(min) {\n      let lhs=atom();\n      for(;;){\n        const t=tokens[i],op=binary[t];\n        if(op&&op[0]>=min){i++;const rhs=expr(op[0]+(op[1]===\"left\"?1:0));lhs=[t===\"->\"?\"→\":t,lhs,rhs];continue;}\n        if(atomStart(t)&&90>=min){lhs=app(lhs,atom());continue;}\n        break;\n      }return lhs;\n    }\n    const result=expr(0);if(i!==tokens.length)throw Error(\"Unconsumed expression at \"+i+\": \"+tokens.slice(i,i+12).join(\" \"));\n    return result;\n  }\n  function addDefinition(raw,name,params) {\n    const eq=raw.indexOf(\":=\");if(eq<0)throw Error(\"No definition body:\"+name);\n    let body=raw.slice(eq+2).trim(),lets=[];\n    for(;;){const m=/^let\\s+([\\p{L}_][\\p{L}\\p{N}_']*)\\s*:=\\s*([^\\n]+)\\n/u.exec(body);if(!m)break;lets.push([m[1],lex(m[2])]);body=body.slice(m[0].length).trimStart();}\n    defs.set(name,{params,lets,expr:lex(body)});arities.set(name,params.length);\n  }\n  function canon(node,stack=[]) {\n    if(node===null)return null;\n    if(node[0]===\"forall\"||node[0]===\"exists\"){return[node[0],canon(node[2],stack),canon(node[3],stack.concat(node[1]))];}\n    if(node[0]===\"bound\"){const pos=stack.lastIndexOf(node[1]);if(pos<0)throw Error(\"Unbound alpha variable:\"+node[1]);return[\"bound\",stack.length-1-pos];}\n    return node.map((x,k)=>k===0?x:Array.isArray(x)?canon(x,stack):x);\n  }\n  function rawCanon(node,scope=[]){return canon(node,scope);}\n  function binderGroups(args) {\n    const out=[];let i=0;while(i<args.length){const open=args[i++],close={\"(\":\")\",\"{\":\"}\",\"[\":\"]\"}[open];if(!close)throw Error(\"Bad telescope opening\");\n      const inner=[];let depth=1;while(depth){const t=args[i++];if(t===undefined)throw Error(\"Unclosed telescope\");if(t===open)depth++;if(t===close)depth--;if(depth)inner.push(t);}\n      const colon=inner.indexOf(\":\");if(colon<1)throw Error(\"No telescope colon\");\n      out.push({names:inner.slice(0,colon),type:inner.slice(colon+1),kind:open});\n    }return out;\n  }\n  function fullType(args,type) {\n    const env=new Map(),binds=[],groups=binderGroups(args);\n    for(const group of groups){const ty=run(group.type,env);for(const n of group.names){const id=nextId++;env.set(n,[\"bound\",id]);binds.push({name:n,id,type:ty,kind:group.kind});}}\n    const result=run(type,env);let node=result;for(const b of [...binds].reverse())node=[\"forall\",b.id,b.type,node];\n    return{node,canon:canon(node),env,binds,result};\n  }\n  return{run,addDefinition,canon,rawCanon,binderGroups,fullType,defs,arities,expansions};\n}\n",
+      "marker": "function markLayoutLets(raw) {\n  return raw.split(\"\\n\").map(line=>{\n    if(!/\\blet\\s+[\\p{L}_][\\p{L}\\p{N}_']*\\s*:=/u.test(line))return line;\n    if(/;\\s*$/.test(line))return line;\n    if(/(?:[:=+]|→|∧)\\s*$/.test(line))throw Error(\"Unsupported multiline let RHS in current type\");\n    return line+\";\";\n  }).join(\"\\n\");\n}\n",
+      "candidate_changed": false,
+      "previous5_observations_not_repeated": true
+    }
+  ],
+  "private_copy_separator_observation": [
+    {
+      "name": "row_bit",
+      "entire_declaration_exact": true,
+      "bytes": 150
+    },
+    {
+      "name": "row_high",
+      "entire_declaration_exact": true,
+      "bytes": 283
+    },
+    {
+      "name": "row_low",
+      "entire_declaration_exact": true,
+      "bytes": 106
+    },
+    {
+      "name": "row_ng",
+      "entire_declaration_exact": true,
+      "bytes": 338
+    },
+    {
+      "name": "room_after_nonhead",
+      "entire_declaration_exact": true,
+      "bytes": 382
+    },
+    {
+      "name": "zero_nine_raw_step",
+      "entire_declaration_exact": false,
+      "bytes": 7337
+    }
+  ],
+  "private_copy_resolution": "zero_nine_raw_step's one trailing separating LF is outside the statement/proof; trimEnd comparison is exact. The other five complete spans already matched.",
+  "current_review_checker_draft": {
+    "prepared_before_execution": true,
+    "original_draft": {
+      "bytes": 8981,
+      "sha256": "caeee0682cba70dbba47f5b4349224686e968b396b8a02407643d974fb00d20e",
+      "git_blob_sha1": "3b43d1a00db7ff4de7a38d3d6e7d8053b97d4cb1",
+      "mode": "100644"
+    },
+    "executed": {
+      "bytes": 8983,
+      "sha256": "097daa1c4c0edfd654e10180e6aebb4d0086d784ce2d46da2cb6d4d7309310c7",
+      "git_blob_sha1": "992f21e3ad5c282fe6f3769f1f0df2153017b399",
+      "mode": "100644"
+    },
+    "change": "The core literal result object stores full parser bookkeeping under source_ast/literal_ast. The current checker selects the canonical expanded_source/literal arrays, matching the originally executed full-type comparisons; no failed comparison or candidate change."
+  },
+  "native_executions": 0,
+  "source_suites_repeated": 0,
+  "report_assembly_observation": {
+    "status": "REVIEWER_METADATA_SELECTOR_FAILURE",
+    "phase": "build_literal_method_definition_pins",
+    "error": "TypeError: s is not iterable in fingerprint(v.raw)",
+    "actual_effect": "No report or candidate mutation was performed by the failed construction.",
+    "candidate_changed": false,
+    "native_executions": 0,
+    "resolution": "The stored definition table contains params/lets/expr, not raw declarations. Current metadata binds both the actual parsed lexical representation and its complete declaration from the held source.",
+    "prior90_checks_not_repeated": true
+  }
+}
