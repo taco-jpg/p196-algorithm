@@ -38,8 +38,17 @@ def fetch_blob(spec, repo=REPO):
     if repo == REPO and TOKEN:
         headers["Authorization"] = "Bearer " + TOKEN
     req = urllib.request.Request("https://api.github.com/repos/" + repo + "/git/blobs/" + sha, headers=headers)
-    with urllib.request.urlopen(req, timeout=120) as response:
-        value = json.load(response)
+    request_record = {"repository": repo, "git_blob": sha, "bytes": spec["bytes"], "url": req.full_url}
+    write_json(OUT / "LAST_FETCH.json", request_record)
+    try:
+        with urllib.request.urlopen(req, timeout=120) as response:
+            value = json.load(response)
+    except urllib.error.HTTPError as error:
+        details = {**request_record, "http_status": error.code,
+                   "response_body": error.read(32768).decode("utf-8", errors="replace"),
+                   "rate_limit": {k: error.headers.get(k) for k in ["X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset", "Retry-After"]}}
+        write_json(OUT / "HTTP_FAILURE.json", details)
+        raise
     assert value["sha"] == sha and value["encoding"] == "base64"
     data = base64.b64decode(value["content"], validate=False)
     checked(data, spec)
