@@ -1,0 +1,226 @@
+import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core
+
+/-! The sequence form of Higman's lemma, using a minimal bad sequence.
+No transitivity hypothesis is needed for the sequence formulation. -/
+
+namespace Fusion196.Positive
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 3500000
+
+variable {A : Type} {R : A → A → Prop}
+
+def Wqo (R : A → A → Prop) : Prop :=
+  ∀ f : Nat → A, ∃ i j : Nat, i < j ∧ R (f i) (f j)
+
+private theorem increasing (p : Nat → Nat) (h : ∀ n, p n < p (n+1)) :
+    ∀ i j, i < j → p i < p j := by
+  intro i j
+  induction j with
+  | zero => omega
+  | succ j ih =>
+    intro hlt
+    by_cases he : i = j
+    · subst i
+      exact h j
+    · exact Nat.lt_trans (ih (by omega)) (h j)
+
+private theorem cone (h : Wqo R) (f : Nat → A) :
+    ∃ i, ∀ n, ∃ j, n < j ∧ R (f i) (f j) := by
+  apply Classical.byContradiction
+  intro hn
+  have cut (i : Nat) : ∃ n, ∀ j, n < j → ¬ R (f i) (f j) := by
+    have hnot : ¬ ∀ n, ∃ j, n < j ∧ R (f i) (f j) := fun hi => hn ⟨i,hi⟩
+    obtain ⟨n, hbad⟩ := Classical.not_forall.mp hnot
+    exact ⟨n, fun j hj he => hbad ⟨j,hj,he⟩⟩
+  let b (i : Nat) := Classical.choose (cut i)
+  let p : Nat → Nat := Nat.rec (motive := fun _ => Nat) 0 (fun _ i => i + b i + 1)
+  have hstep (i : Nat) : p i < p (i+1) := by
+    change p i < p i + b (p i) + 1
+    omega
+  obtain ⟨i,j,hij,he⟩ := h (fun n => f (p n))
+  have hle : p (i+1) ≤ p j := by
+    by_cases h' : i+1 = j
+    · rw [h']
+      exact Nat.le_refl _
+    · exact Nat.le_of_lt (increasing p hstep (i+1) j (by omega))
+  change p i + b (p i) + 1 ≤ p j at hle
+  exact Classical.choose_spec (cut (p i)) (p j) (show b (p i) < p j by omega) he
+
+private theorem refine_cone (h : Wqo R) (f : Nat → A) :
+    ∃ i, ∃ p : Nat → Nat, (∀ a b, a < b → p a < p b) ∧
+      ∀ n, i < p n ∧ R (f i) (f (p n)) := by
+  obtain ⟨i,hi⟩ := cone h f
+  let step (j : Nat) := Classical.choose (hi j)
+  have good (j : Nat) : j < step j ∧ R (f i) (f (step j)) := Classical.choose_spec (hi j)
+  let q : Nat → Nat := Nat.rec (motive := fun _ => Nat) i (fun _ j => step j)
+  have hq := increasing q (fun j => (good (q j)).1)
+  exact ⟨i, fun n => q (n+1), fun a b hab => hq _ _ (Nat.succ_lt_succ hab),
+    fun n => ⟨hq 0 (n+1) (by omega), (good (q n)).2⟩⟩
+
+/-- Thin any infinite sequence to a subsequence good at every ordered pair. -/
+theorem subsequence (h : Wqo R) (f : Nat → A) :
+    ∃ p : Nat → Nat, (∀ i j, i < j → p i < p j) ∧
+      ∀ i j, i < j → R (f (p i)) (f (p j)) := by
+  let F := Nat → Nat
+  let a (g : F) := refine_cone h (fun n => f (g n))
+  let head (g : F) := Classical.choose (a g)
+  let tail (g : F) := Classical.choose (Classical.choose_spec (a g))
+  have ht (g : F) : (∀ i j, i < j → tail g i < tail g j) ∧
+      ∀ n, head g < tail g n ∧ R (f (g (head g))) (f (g (tail g n))) :=
+    Classical.choose_spec (Classical.choose_spec (a g))
+  let seq : Nat → F := Nat.rec (motive := fun _ => F) (fun n => n)
+    (fun _ g n => g (tail g n))
+  let p (i : Nat) := seq i (head (seq i))
+  have inc (n : Nat) : ∀ i j, i < j → seq n i < seq n j := by
+    induction n with
+    | zero => exact fun _ _ hij => hij
+    | succ n ih => exact fun _ _ hij => ih _ _ ((ht (seq n)).1 _ _ hij)
+  have later (i j : Nat) (hij : i < j) (n : Nat) :
+      ∃ k, seq j n = seq (i+1) k := by
+    induction j generalizing n with
+    | zero => omega
+    | succ j ih =>
+      by_cases he : j = i
+      · subst j
+        exact ⟨n,rfl⟩
+      · exact ih (by omega) (tail (seq j) n)
+  have pair (i j : Nat) (hij : i < j) : p i < p j ∧ R (f (p i)) (f (p j)) := by
+    obtain ⟨k,hk⟩ := later i j hij (head (seq j))
+    change p j = seq i (tail (seq i) k) at hk
+    rw [hk]
+    exact ⟨inc i _ _ ((ht (seq i)).2 k).1, ((ht (seq i)).2 k).2⟩
+  exact ⟨p, fun i j hlt => (pair i j hlt).1, fun i j hlt => (pair i j hlt).2⟩
+
+inductive Embed (R : A → A → Prop) : List A → List A → Prop where
+  | nil (ys : List A) : Embed R [] ys
+  | skip (y : A) {xs ys} (h : Embed R xs ys) : Embed R xs (y :: ys)
+  | keep {x y xs ys} (e : R x y) (h : Embed R xs ys) : Embed R (x :: xs) (y :: ys)
+
+private theorem least_nat (P : Nat → Prop) (hp : ∃ n, P n) :
+    ∃ n, P n ∧ ∀ k, P k → n ≤ k := by
+  obtain ⟨n,hn⟩ := hp
+  induction n using Nat.strongRecOn with
+  | ind n ih =>
+    by_cases h : ∃ k, k < n ∧ P k
+    · obtain ⟨k,hk,hp⟩ := h
+      exact ih k hk hp
+    · exact ⟨n,hn,fun k hk => Nat.le_of_not_lt (fun hlt => h ⟨k,hlt,hk⟩)⟩
+
+private def Bad (R : A → A → Prop) (f : Nat → List A) : Prop :=
+  ∀ i j, i < j → ¬ Embed R (f i) (f j)
+
+private theorem minimal_bad (f : Nat → List A) (hf : Bad R f) :
+    ∃ g, Bad R g ∧ ∀ i r, Bad R r → (∀ j, j < i → r j = g j) →
+      (g i).length ≤ (r i).length := by
+  let S := {s : Nat → List A // Bad R s}
+  have chooseNext (i : Nat) (s : S) :
+      ∃ t : S, (∀ j, j < i → t.val j = s.val j) ∧
+        ∀ r : S, (∀ j, j < i → r.val j = s.val j) →
+          (t.val i).length ≤ (r.val i).length := by
+    let P (n : Nat) := ∃ t : S, (∀ j, j < i → t.val j = s.val j) ∧ (t.val i).length = n
+    obtain ⟨n,⟨t,ht,he⟩,hmin⟩ := least_nat P ⟨(s.val i).length,s,fun _ _ => rfl,rfl⟩
+    refine ⟨t,ht,?_⟩
+    intro r hr
+    rw [he]
+    exact hmin _ ⟨r,hr,rfl⟩
+  let stage : Nat → S := Nat.rec (motive := fun _ => S) ⟨f,hf⟩
+    (fun i s => Classical.choose (chooseNext i s))
+  let g (i : Nat) := (stage (i+1)).val i
+  have agree (i n : Nat) (hi : i < n) : (stage n).val i = g i := by
+    induction n with
+    | zero => omega
+    | succ n ih =>
+      by_cases he : i = n
+      · subst i
+        rfl
+      · exact ((Classical.choose_spec (chooseNext n (stage n))).1 i (by omega)).trans
+          (ih (by omega))
+  refine ⟨g, ?_, ?_⟩
+  · intro i j hij
+    rw [← agree i (j+1) (by omega), ← agree j (j+1) (by omega)]
+    exact (stage (j+1)).property i j hij
+  · intro i r hr he
+    exact (Classical.choose_spec (chooseNext i (stage i))).2 ⟨r,hr⟩
+      (fun j hj => (he j hj).trans (agree j i hj).symm)
+
+theorem higman (h : Wqo R) : Wqo (Embed R) := by
+  intro f
+  apply Classical.byContradiction
+  intro hbad
+  have hf : Bad R f := fun i j hij he => hbad ⟨i,j,hij,he⟩
+  obtain ⟨g,hg,hmin⟩ := minimal_bad f hf
+  have split (i : Nat) : ∃ x xs, g i = x :: xs := by
+    cases he : g i with
+    | nil =>
+      have hn := hg i (i+1) (by omega)
+      rw [he] at hn
+      exact False.elim (hn (.nil _))
+    | cons x xs => exact ⟨x,xs,rfl⟩
+  let x (i : Nat) := Classical.choose (split i)
+  let xs (i : Nat) := Classical.choose (Classical.choose_spec (split i))
+  have he (i : Nat) : g i = x i :: xs i :=
+    Classical.choose_spec (Classical.choose_spec (split i))
+  obtain ⟨p,hp,hs⟩ := subsequence h x
+  let r (i : Nat) := if i < p 0 then g i else xs (p (i - p 0))
+  have hr : Bad R r := by
+    intro i j hij hsub
+    by_cases hi : i < p 0
+    · by_cases hj : j < p 0
+      · simp only [r, if_pos hi, if_pos hj] at hsub
+        exact hg i j hij hsub
+      · simp only [r, if_pos hi, if_neg hj] at hsub
+        let k := j - p 0
+        have hk : p 0 ≤ p k := by
+          by_cases hzero : k = 0
+          · rw [hzero]
+            exact Nat.le_refl _
+          · exact Nat.le_of_lt (hp _ _ (by omega))
+        apply hg i (p k) (by omega)
+        rw [he (p k)]
+        exact .skip _ hsub
+    · have hj : ¬ j < p 0 := by omega
+      have hlt : i - p 0 < j - p 0 := by omega
+      simp only [r, if_neg hi, if_neg hj] at hsub
+      apply hg _ _ (hp _ _ hlt)
+      rw [he (p (i - p 0)), he (p (j - p 0))]
+      exact .keep (hs _ _ hlt) hsub
+  have hle := hmin (p 0) r hr (fun j hj => if_pos hj)
+  have htail : r (p 0) = xs (p 0) := by simp [r]
+  rw [htail, he (p 0), List.length_cons] at hle
+  omega
+
+theorem fin_wqo (k : Nat) : Wqo (@Eq (Fin k)) := by
+  intro f
+  apply Classical.byContradiction
+  intro hn
+  have hi : ∀ i j : Fin (k+1), f i.val = f j.val → i = j := by
+    intro i j he
+    have h1 : ¬i.val < j.val := fun h => hn ⟨_,_,h,he⟩
+    have h2 : ¬j.val < i.val := fun h => hn ⟨_,_,h,he.symm⟩
+    exact Fin.ext (by omega)
+  have := fin_injective_le (k+1) k (fun i => f i.val) hi
+  omega
+
+theorem product_wqo {B : Type} {S : B → B → Prop} (h : Wqo R) (g : Wqo S) :
+    Wqo (fun u v : A × B => R u.1 v.1 ∧ S u.2 v.2) := by
+  intro f
+  obtain ⟨p,hp,hR⟩ := subsequence h (fun i => (f i).1)
+  obtain ⟨i,j,hij,hS⟩ := g (fun n => (f (p n)).2)
+  exact ⟨p i,p j,hp _ _ hij,hR _ _ hij,hS⟩
+
+theorem pair_eq_wqo {B : Type} (h : Wqo (@Eq A)) (g : Wqo (@Eq B)) :
+    Wqo (@Eq (A × B)) := by
+  intro f
+  obtain ⟨i,j,hij,he,hf⟩ := product_wqo h g f
+  exact ⟨i,j,hij,Prod.ext he hf⟩
+
+#print axioms subsequence
+#print axioms higman
+#print axioms fin_wqo
+#print axioms product_wqo
+#print axioms pair_eq_wqo
+end Fusion196.Positive
+

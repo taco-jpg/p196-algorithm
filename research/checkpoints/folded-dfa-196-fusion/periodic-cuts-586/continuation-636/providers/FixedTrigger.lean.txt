@@ -1,0 +1,175 @@
+import BalancedInsertion
+
+/-! A single fixed old factor, side and center with unboundedly many
+distinguishing simultaneous enlargements for every seeded invariant.
+The context word may depend on the enlargement. -/
+
+namespace Fusion196.FixedTrigger
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.Positive Fusion196.Balanced
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 4000000
+
+variable {E : Pairs → Pairs → Prop}
+
+/-- For a strict length-increasing relation, a separate finite threshold
+at every source still leaves a good pair or identical words. -/
+theorem threshold (hw : Wqo (fun u v => u = v ∨ E u v))
+    (hg : ∀ u v, E u v → u.length < v.length) (b : Pairs → Nat) :
+    Wqo (fun u v => u = v ∨ E u v ∧ b u < v.length) := by
+  intro f
+  obtain ⟨p,hp,good⟩ := subsequence hw f
+  by_cases h : ∃ i j, i < j ∧ f (p i) = f (p j)
+  · obtain ⟨i,j,hij,he⟩ := h
+    exact ⟨p i,p j,hp i j hij,Or.inl he⟩
+  have edge (i j : Nat) (hij : i < j) : E (f (p i)) (f (p j)) :=
+    (good i j hij).resolve_left (fun he => h ⟨i,j,hij,he⟩)
+  have hl (i : Nat) : i ≤ (f (p i)).length := by
+    induction i with
+    | zero => exact Nat.zero_le _
+    | succ i ih => exact Nat.lt_of_le_of_lt ih (hg _ _ (edge i (i+1) (by omega)))
+  let j := b (f (p 0)) + 1
+  have hj : 0 < j := Nat.zero_lt_succ _
+  exact ⟨p 0,p j,hp _ _ hj,Or.inr ⟨edge 0 j hj,hl j⟩⟩
+
+def Inv (P : Pairs → Fin 20 → Prop) : Prop :=
+  P (letters startWord) (slot startWord) ∧
+  (∀ L q, Admissible L q → P (letters (foldPrefix L q)) (slot (foldPrefix L q)) →
+    P (letters (foldPrefix (nextWidth q L) (nextColumns q L)))
+      (slot (foldPrefix (nextWidth q L) (nextColumns q L)))) ∧
+  (∀ L q, Admissible L q → P (letters (foldPrefix L q)) (slot (foldPrefix L q)) →
+    ¬ BadWord L q)
+
+def atSide (s : Bool) (u w : Pairs) := if s then u ++ w else w ++ u
+
+def Escape (E : Pairs → Pairs → Prop) (P : Pairs → Fin 20 → Prop) : Prop :=
+  ∃ (u : Pairs) (s : Bool) (z : Fin 20), ∀ b : Nat, ∃ v w : Pairs,
+    E u v ∧ b < v.length ∧ P (atSide s u w) z ∧ ¬ P (atSide s v w) z
+
+private theorem upper {A : Type} (f : A → Nat) (xs : List A) :
+    ∃ b, ∀ x ∈ xs, f x ≤ b := by
+  induction xs with
+  | nil => exact ⟨0,by simp⟩
+  | cons x xs ih =>
+    obtain ⟨b,hb⟩ := ih
+    refine ⟨max (f x) b,?_⟩
+    intro y hy
+    rcases List.mem_cons.mp hy with rfl | hy
+    · omega
+    · have := hb y hy
+      omega
+
+theorem escape_or_dfa (hw : Wqo (fun u v => u = v ∨ E u v))
+    (hg : ∀ u v, E u v → u.length < v.length) (P : Pairs → Fin 20 → Prop)
+    (hn : ¬ Escape E P) :
+    ∃ N, ∃ M : DFA N, ∀ xs c, M.accepts ⟨xs,c⟩ ↔ P (xs.map pack) (index c) := by
+  have bound (u : Pairs) (s : Bool) (z : Fin 20) : ∃ b : Nat,
+      ¬ ∃ v w : Pairs, E u v ∧ b < v.length ∧ P (atSide s u w) z ∧ ¬ P (atSide s v w) z :=
+    Classical.not_forall.mp (fun h => hn ⟨u,s,z,h⟩)
+  let B u s z := Classical.choose (bound u s z)
+  have both (u : Pairs) : ∃ b, ∀ s z, B u s z ≤ b := by
+    obtain ⟨b,hb⟩ := upper (B u false) (List.finRange 20)
+    obtain ⟨c,hc⟩ := upper (B u true) (List.finRange 20)
+    refine ⟨max b c,?_⟩
+    intro s z
+    have hmem : z ∈ List.finRange 20 := List.mem_ofFn.mpr ⟨z,rfl⟩
+    cases s
+    · have := hb z hmem
+      omega
+    · have := hc z hmem
+      omega
+  let cap u := Classical.choose (both u)
+  have monotone (u v : Pairs) (h : u = v ∨ E u v ∧ cap u < v.length)
+      (s : Bool) (w : Pairs) (z : Fin 20) :
+      P (atSide s u w) z → P (atSide s v w) z := by
+    rcases h with rfl | ⟨he,hb⟩
+    · exact fun hp => hp
+    · intro hp
+      apply Classical.byContradiction
+      intro hnot
+      exact Classical.choose_spec (bound u s z)
+        ⟨v,w,he,Nat.lt_of_le_of_lt (Classical.choose_spec (both u) s z) hb,hp,hnot⟩
+  exact recognize (threshold hw hg cap) (fin_wqo 20) pack index P
+    (fun u v w z h => monotone u v h true w z)
+    (fun u v w z h => monotone u v h false w z)
+
+variable {k n d r : Nat} {F : Nat → Nat} {tag : Pairs → Fin r}
+
+theorem jump_longer {u v : Pairs} (hn : 0 < n) (h : Jump k n d F tag u v) :
+    u.length < v.length := by
+  obtain ⟨a,b,_,hlt,_,he,_⟩ := h
+  have := Nat.mul_lt_mul_of_pos_left hlt hn
+  have ha := a.mass
+  have hb := b.mass
+  have ht := congrArg List.length he
+  omega
+
+theorem forward
+    (h : ∀ (N : Nat) (M : DFA N), Closed M → Safe M → ¬ M.accepts ⟨[7],some 18⟩)
+    (k n d : Nat) (hn : 0 < n) (F : Nat → Nat) (tag : Pairs → Fin r)
+    (P : Pairs → Fin 20 → Prop) (hp : Inv P) : Escape (Jump k n d F tag) P := by
+  apply Classical.byContradiction
+  intro hne
+  obtain ⟨N,M,hm⟩ := escape_or_dfa (jump_wqo k n d hn F tag)
+    (fun _ _ j => jump_longer hn j) P hne
+  have hw (w : Word) : M.accepts w ↔ P (letters w) (slot w) := hm w.pairs w.center
+  have hc : Closed M :=
+    fun L q ha hacc => (hw _).2 (hp.2.1 L q ha ((hw _).1 hacc))
+  have hs : Safe M := fun L q ha hacc => hp.2.2 L q ha ((hw _).1 hacc)
+  exact h N M hc hs ((hw startWord).2 hp.1)
+
+theorem machine_invariant (M : DFA k) (hc : Closed M) (hs : Safe M)
+    (hi : M.accepts ⟨[7],some 18⟩) :
+    Inv (fun u z => M.accepts (realWord u z)) := by
+  refine ⟨hi,?_,?_⟩
+  · intro L q ha hp
+    rw [pack_valid _ _ ha] at hp
+    rw [pack_valid _ _ (NormalizationBridge.admissible_next q L ha)]
+    exact hc L q ha hp
+  · intro L q ha hp
+    rw [pack_valid _ _ ha] at hp
+    exact hs L q ha hp
+
+theorem no_escape_machine (M : DFA k) :
+    ¬ Escape (Jump k n d F tag) (fun u z => M.accepts (realWord u z)) := by
+  rintro ⟨u,s,z,h⟩
+  obtain ⟨v,w,hj,_,hp,hq⟩ := h 0
+  have eq (i : Fin k) : M.run i (unpack u) = M.run i (unpack v) :=
+    UniversalDeletion.run_equal M i (jump_smaller hj)
+  have part (a b : Pairs) : unpack (a ++ b) = unpack a ++ unpack b := by simp [unpack]
+  apply hq
+  cases s with
+  | false =>
+    change M.final (M.run M.start (unpack (w ++ u))) (readCenter z) = true at hp
+    change M.final (M.run M.start (unpack (w ++ v))) (readCenter z) = true
+    rw [part,DFA.run_append] at hp ⊢
+    rwa [← eq]
+  | true =>
+    change M.final (M.run M.start (unpack (u ++ w))) (readCenter z) = true at hp
+    change M.final (M.run M.start (unpack (v ++ w))) (readCenter z) = true
+    rw [part,DFA.run_append] at hp ⊢
+    rwa [← eq]
+
+/-- One fixed source factor, one fixed side and one fixed center suffice.
+Only the surrounding word and the expanded factor may vary with the bound. -/
+theorem no_finite_iff_fixed_trigger (n d : Nat) (hn : 0 < n)
+    (F : Nat → Nat) (tag : Pairs → Fin r) :
+    (∀ (N : Nat) (M : DFA N), Closed M → Safe M → ¬ M.accepts ⟨[7],some 18⟩) ↔
+      ∀ k, 0 < k → ∀ P, Inv P → Escape (Jump k n d F tag) P := by
+  constructor
+  · exact fun h k _ => forward h k n d hn F tag
+  · intro h N M hc hs hi
+    exact no_escape_machine M (h N M.positive _ (machine_invariant M hc hs hi))
+
+#print axioms threshold
+#print axioms escape_or_dfa
+#print axioms jump_longer
+#print axioms forward
+#print axioms machine_invariant
+#print axioms no_escape_machine
+#print axioms no_finite_iff_fixed_trigger
+end Fusion196.FixedTrigger
+

@@ -1,0 +1,292 @@
+import PositiveHigman
+import UniversalProfiles
+
+/-!
+Finite families of words over a finite alphabet, ordered by requiring each
+word of the right family to admit a sublist in the left family. We use the
+ordinary sequence form of Higman twice. Avoidance languages are represented
+by finite unions of products of alphabet stars and optional letters.
+-/
+namespace Fusion196.DeletionOrder
+open Fusion196.Positive
+open Fusion196.UniversalProfiles (Listed listed_functions)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2500000
+set_option maxRecDepth 5000
+
+variable {A : Type}
+
+def Smyth (F G : List (List A)) : Prop :=
+  ∀ y ∈ G, ∃ x ∈ F, List.Sublist x y
+
+def Avoid (F : List (List A)) (w : List A) : Prop :=
+  ∀ x ∈ F, ¬ List.Sublist x w
+
+theorem smyth_iff (F G : List (List A)) :
+    Smyth F G ↔ ∀ w, Avoid F w → Avoid G w := by
+  constructor
+  · intro h w hw y hy hs
+    obtain ⟨x,hx,hxy⟩ := h y hy
+    exact hw x hx (hxy.trans hs)
+  · intro h y hy
+    apply Classical.byContradiction
+    intro hn
+    exact h y (fun x hx hs => hn ⟨x,hx,hs⟩) y hy (.refl _)
+
+abbrev Atom (A : Type) := (A → Bool) × Bool
+abbrev Term (A : Type) := List (Atom A)
+abbrev Form (A : Type) := List (Term A)
+
+def allows (a : Atom A) (us : List A) : Prop :=
+  (∀ x ∈ us, a.1 x = true) ∧ (a.2 = true ∨ us.length ≤ 1)
+
+def Covers : Term A → List A → Prop
+  | [], w => w = []
+  | a :: t, w => ∃ u v, w = u ++ v ∧ allows a u ∧ Covers t v
+
+def Denotes (D : Form A) (w : List A) : Prop :=
+  ∃ t ∈ D, Covers t w
+
+theorem covers_nil (t : Term A) : Covers t [] := by
+  induction t with
+  | nil => rfl
+  | cons a t ih => exact ⟨[],[],rfl,by simp [allows],ih⟩
+
+theorem covers_mono {s t : Term A} (h : Embed Eq s t) (w : List A)
+    (hw : Covers s w) : Covers t w := by
+  induction h generalizing w with
+  | nil t =>
+    change w = [] at hw
+    subst w
+    exact covers_nil t
+  | skip a _ ih => exact ⟨[],w,rfl,by simp [allows],ih w hw⟩
+  | keep he _ ih =>
+    cases he
+    rw [Covers] at hw
+    obtain ⟨u,v,he',ha,hv⟩ := hw
+    exact ⟨u,v,he',ha,ih v hv⟩
+
+theorem denotes_mono {D E : Form A} (h : Embed (Embed Eq) D E)
+    (w : List A) (hw : Denotes D w) : Denotes E w := by
+  induction h with
+  | nil => simp [Denotes] at hw
+  | skip a _ ih =>
+    obtain ⟨t,ht,hc⟩ := ih hw
+    exact ⟨t,List.mem_cons_of_mem a ht,hc⟩
+  | @keep a b _ _ hab _ ih =>
+    obtain ⟨t,ht,hc⟩ := hw
+    rcases List.mem_cons.mp ht with h | h
+    · subst t
+      exact ⟨b,List.mem_cons_self,covers_mono hab w hc⟩
+    · obtain ⟨s,hs,hcs⟩ := ih ⟨t,h,hc⟩
+      exact ⟨s,List.mem_cons_of_mem b hs,hcs⟩
+
+def mass : List (List A) → Nat
+  | [] => 0
+  | u :: us => u.length + mass us
+
+variable [DecidableEq A]
+
+def pop (x : A) : List A → List A
+  | [] => []
+  | y :: ys => if y = x then ys else y :: ys
+
+def rest (F : List (List A)) (x : A) := F.map (pop x)
+
+theorem pop_sub (x : A) (u w : List A) :
+    List.Sublist (pop x u) w ↔ List.Sublist u (x :: w) := by
+  cases u with
+  | nil => simp [pop]
+  | cons y ys =>
+    by_cases h : y = x
+    · subst y
+      simp only [pop, if_pos rfl, List.cons_sublist_cons]
+    · rw [pop, if_neg h, List.sublist_cons_iff]
+      simp [h]
+
+theorem avoid_cons (F : List (List A)) (x : A) (w : List A) :
+    Avoid F (x :: w) ↔ Avoid (rest F x) w := by
+  constructor
+  · intro h v hv
+    obtain ⟨u,hu,rfl⟩ := List.mem_map.mp hv
+    exact fun e => h u hu ((pop_sub x u w).mp e)
+  · intro h u hu e
+    exact h (pop x u) (List.mem_map.mpr ⟨u,hu,rfl⟩) ((pop_sub x u w).mpr e)
+
+theorem mass_step (F : List (List A)) (x : A) :
+    rest F x = F ∨ mass (rest F x) < mass F := by
+  induction F with
+  | nil => exact .inl rfl
+  | cons u us ih =>
+    have hu : pop x u = u ∨ (pop x u).length < u.length := by
+      cases u with
+      | nil => exact .inl rfl
+      | cons y ys =>
+        by_cases h : y = x
+        · exact .inr (by simp [pop,h])
+        · exact .inl (by simp [pop,h])
+    change pop x u :: rest us x = u :: us ∨
+      (pop x u).length + mass (rest us x) < u.length + mass us
+    rcases hu with he | hl
+    · rcases ih with e | e
+      · exact .inl (by rw [he,e])
+      · exact .inr (by rw [he]; omega)
+    · right
+      rcases ih with e | e
+      · rw [e]
+        omega
+      · omega
+
+def idle (F : List (List A)) : Atom A := (fun x => decide (rest F x = F),true)
+def optional (x : A) : Atom A := (fun y => decide (y = x),false)
+
+theorem idle_prefix (F : List (List A)) (u w : List A) (h : allows (idle F) u) :
+    Avoid F (u ++ w) ↔ Avoid F w := by
+  induction u with
+  | nil => exact Iff.rfl
+  | cons x u ih =>
+    have e : rest F x = F := of_decide_eq_true (h.1 x List.mem_cons_self)
+    rw [List.cons_append, avoid_cons, e]
+    exact ih ⟨fun y hy => h.1 y (List.mem_cons_of_mem x hy),.inl rfl⟩
+
+theorem optional_cases {x : A} {us : List A} (h : allows (optional x) us) :
+    us = [] ∨ us = [x] := by
+  cases us with
+  | nil => exact .inl rfl
+  | cons y ys =>
+    have hy : y = x := of_decide_eq_true (h.1 y List.mem_cons_self)
+    have hl : (y :: ys).length ≤ 1 := h.2.resolve_left (by decide : false ≠ true)
+    have ht : ys = [] := List.length_eq_zero_iff.mp (by simp only [List.length_cons] at hl; omega)
+    exact .inr (by rw [hy,ht])
+
+def options (letters : List A) (F : List (List A)) (D : A → Form A) : Form A :=
+  [] :: (letters.filter (fun x => decide (rest F x ≠ F))).flatMap
+    (fun x => (D x).map (fun t => optional x :: t))
+
+def represents (F : List (List A)) (D : Form A) : Prop :=
+  ∀ w, Avoid F w ↔ Denotes D w
+
+theorem assemble (letters : List A) (hl : ∀ x, x ∈ letters)
+    (F : List (List A)) (hn : [] ∉ F) (D : A → Form A)
+    (hd : ∀ x, rest F x ≠ F → represents (rest F x) (D x)) :
+    represents F ((options letters F D).map (fun t => idle F :: t)) := by
+  intro w
+  constructor
+  · induction w with
+    | nil =>
+      intro _
+      exact ⟨[idle F],List.mem_map.mpr ⟨[],List.mem_cons_self,rfl⟩,covers_nil _⟩
+    | cons x w ih =>
+      intro hw
+      have ht := (avoid_cons F x w).mp hw
+      by_cases h : rest F x = F
+      · rw [h] at ht
+        obtain ⟨t,hm,hc⟩ := ih ht
+        obtain ⟨s,hs,rfl⟩ := List.mem_map.mp hm
+        rw [Covers] at hc
+        obtain ⟨u,v,e,hu,hv⟩ := hc
+        refine ⟨idle F :: s,List.mem_map.mpr ⟨s,hs,rfl⟩,x :: u,v,?_,?_,hv⟩
+        · rw [e,List.cons_append]
+        · refine ⟨?_,.inl rfl⟩
+          intro y hy
+          rcases List.mem_cons.mp hy with he | he
+          · subst y
+            exact decide_eq_true h
+          · exact hu.1 y he
+      · obtain ⟨t,hmt,hct⟩ := (hd x h w).mp ht
+        have ha : optional x :: t ∈ options letters F D := by
+          apply List.mem_cons_of_mem
+          exact List.mem_flatMap.mpr ⟨x,List.mem_filter.mpr ⟨hl x,decide_eq_true h⟩,
+            List.mem_map.mpr ⟨t,hmt,rfl⟩⟩
+        refine ⟨idle F :: optional x :: t,List.mem_map.mpr ⟨_,ha,rfl⟩,
+          [],x :: w,rfl,by simp [allows],?_⟩
+        exact ⟨[x],w,rfl,by simp [allows,optional],hct⟩
+  · rintro ⟨t,ht,hc⟩
+    obtain ⟨s,hs,rfl⟩ := List.mem_map.mp ht
+    rw [Covers] at hc
+    obtain ⟨u,v,rfl,hu,hv⟩ := hc
+    apply (idle_prefix F u v hu).mpr
+    rcases List.mem_cons.mp hs with he | he
+    · subst s
+      change v = [] at hv
+      subst v
+      intro x hx h
+      exact hn ((List.eq_nil_of_sublist_nil h) ▸ hx)
+    · obtain ⟨x,hx,hs'⟩ := List.mem_flatMap.mp he
+      have hr : rest F x ≠ F := of_decide_eq_true (List.mem_filter.mp hx).2
+      obtain ⟨t,ht,rfl⟩ := List.mem_map.mp hs'
+      rw [Covers] at hv
+      obtain ⟨a,b,rfl,ha,hb⟩ := hv
+      have hg := (avoid_cons F x b).mpr ((hd x hr b).mpr ⟨t,ht,hb⟩)
+      rcases optional_cases ha with h | h
+      · subst a
+        exact fun y hy hs => hg y hy (hs.cons x)
+      · subst a
+        exact hg
+
+/-- The complement of a finite union of upward cones has a finite expression. -/
+theorem normal_form (hal : Listed A) (F : List (List A)) : ∃ D, represents F D := by
+  classical
+  obtain ⟨letters,hl⟩ := hal
+  generalize he : mass F = n
+  induction n using Nat.strongRecOn generalizing F with
+  | ind n ih =>
+    by_cases hn : [] ∈ F
+    · refine ⟨[],?_⟩
+      intro w
+      exact ⟨fun h => False.elim (h [] hn (List.nil_sublist w)),
+        fun h => by simp [Denotes] at h⟩
+    have hx : ∀ x, ∃ E, rest F x ≠ F → represents (rest F x) E := by
+      intro x
+      by_cases h : rest F x = F
+      · exact ⟨[],fun h' => False.elim (h' h)⟩
+      · have hlt := (mass_step F x).resolve_left h
+        obtain ⟨E,hE⟩ := ih (mass (rest F x)) (by omega) (rest F x) rfl
+        exact ⟨E,fun _ => hE⟩
+    let D := fun x => Classical.choose (hx x)
+    exact ⟨_,assemble letters hl F hn D (fun x => Classical.choose_spec (hx x))⟩
+
+theorem listed_eq_wqo {X : Type} (hx : Listed X) : Wqo (@Eq X) := by
+  obtain ⟨xs,hxs⟩ := hx
+  intro f
+  have code : ∀ i, ∃ j : Fin xs.length, xs.get j = f i :=
+    fun i => List.get_of_mem (hxs _)
+  obtain ⟨i,j,hij,e⟩ := fin_wqo xs.length (fun i => Classical.choose (code i))
+  exact ⟨i,j,hij,(Classical.choose_spec (code i)).symm.trans
+    ((congrArg xs.get e).trans (Classical.choose_spec (code j)))⟩
+
+theorem atom_wqo (ha : Listed A) : Wqo (@Eq (Atom A)) := by
+  have hb : Listed Bool := by
+    refine ⟨[true,false],?_⟩
+    intro b
+    cases b <;> simp
+  exact pair_eq_wqo (listed_eq_wqo (listed_functions ha hb false)) (listed_eq_wqo hb)
+
+/-- Smyth lifting of sublist is a WQO on finite families over a finite alphabet. -/
+theorem lifted_wqo (ha : Listed A) : Wqo (@Smyth A) := by
+  classical
+  intro f
+  let D := fun i => Classical.choose (normal_form ha (f i))
+  have ok : ∀ i, represents (f i) (D i) := fun i =>
+    Classical.choose_spec (normal_form ha (f i))
+  obtain ⟨i,j,hij,e⟩ := higman (higman (atom_wqo ha)) D
+  refine ⟨i,j,hij,(smyth_iff _ _).mpr ?_⟩
+  intro w hw
+  exact (ok j w).mpr (denotes_mono e w ((ok i w).mp hw))
+
+#print axioms smyth_iff
+#print axioms covers_mono
+#print axioms denotes_mono
+#print axioms pop_sub
+#print axioms avoid_cons
+#print axioms mass_step
+#print axioms idle_prefix
+#print axioms optional_cases
+#print axioms assemble
+#print axioms normal_form
+#print axioms listed_eq_wqo
+#print axioms atom_wqo
+#print axioms lifted_wqo
+end Fusion196.DeletionOrder
+

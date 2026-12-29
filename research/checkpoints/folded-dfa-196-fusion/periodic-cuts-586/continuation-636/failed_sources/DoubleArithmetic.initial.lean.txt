@@ -1,0 +1,118 @@
+import BalancedTime12
+import NumericSemantics
+
+/-! Original arithmetic semantics for the two-cut certificates. The numeric
+bridge and the original Step relation are reused from researchers 622 and 590. -/
+namespace Fusion196.BalancedPeriodic
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.OrbitCuts (Step Segment)
+open Fusion196.ArithmeticConflict622 (walk_segment Represents step_represents
+  step_source_realizable low_represents_palindrome)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+theorem power_segment {s : State} {xs ys : List Nat} (h : Segment s xs ys s)
+    (n : Nat) : Segment s (power xs n) (power ys n) s := by
+  induction n with
+  | zero => exact .nil _
+  | succ n ih => exact h.join ih
+
+theorem legal_step (a b : DoubleStrip) (v : DoubleWitness)
+    (he : legal a b v = true) (m n : Nat) : Step (a.word m n) (b.word m n) := by
+  simp only [legal, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at he
+  obtain ⟨hg,hp,hl,hm,hr,ht,he,hpost,hcenter⟩ := he
+  have pre := walk_segment _ _ _ _ _ hp
+  have left := power_segment (walk_segment _ _ _ _ _ hl) m
+  have middle := walk_segment _ _ _ _ _ hm
+  have right := power_segment (walk_segment _ _ _ _ _ hr) n
+  have post := walk_segment _ _ _ _ _ ht
+  have path := pre.join (left.join (middle.join (right.join post)))
+  have h := path.finish ⟨v.flag,hg,rfl⟩ a.center he
+  simpa only [DoubleStrip.word,hpost,hcenter,List.append_assoc] using h
+
+inductive Steps : Nat → Word → Word → Prop
+  | nil (w : Word) : Steps 0 w w
+  | cons {k : Nat} {w v z : Word} (first : Step w v) (tail : Steps k v z) :
+      Steps (k+1) w z
+
+def finish (a : DoubleStrip) : List (DoubleWitness × DoubleStrip) → DoubleStrip
+  | [] => a
+  | (_,b)::ts => finish b ts
+
+theorem checked_steps (a : DoubleStrip) (ts : List (DoubleWitness × DoubleStrip))
+    (he : check a ts = true) (m n : Nat) :
+    Steps ts.length (a.word m n) ((finish a ts).word m n) ∧ low (finish a ts) = true := by
+  induction ts generalizing a with
+  | nil => exact ⟨.nil _,he⟩
+  | cons z zs ih =>
+    obtain ⟨v,b⟩ := z
+    simp only [check,Bool.and_eq_true] at he
+    obtain ⟨hp,hl⟩ := ih b he.2
+    exact ⟨.cons (legal_step a b v he.1 m n) hp,hl⟩
+
+theorem steps_represents {k : Nat} {w v : Word} (h : Steps k w v)
+    {x : Nat} (hx : Represents x w) : Represents (Lychrel196.orbit x k) v := by
+  induction h generalizing x with
+  | nil => exact hx
+  | @cons k w v z first tail ih =>
+    have hnext := ih (step_represents first hx)
+    have he : Lychrel196.orbit x (k+1) = Lychrel196.orbit (Lychrel196.step x) k := by
+      rw [show k+1=1+k by omega,LychrelCertificates.orbit_add]
+      rfl
+    rwa [he]
+
+theorem nine_steps (m n : Nat) : Steps 9 (row0.word m n) (row9.word m n) :=
+  (checked_steps row0 trace trace_check m n).1
+
+theorem power_bound (xs : List Nat) (h : ∀ x ∈ xs, x ≤ 9) (n : Nat) :
+    ∀ x ∈ power xs n, x ≤ 9 := by
+  induction n with
+  | zero => simp [power]
+  | succ n ih =>
+    intro x hx
+    exact (List.mem_append.mp hx).elim (h x) (ih x)
+
+theorem final_pairs_low (m n : Nat) : ∀ x ∈ (row9.word m n).pairs, x ≤ 9 := by
+  have hl := power_bound row9.left (by simp [row9]) m
+  have hr := power_bound row9.right (by simp [row9]) n
+  simp only [DoubleStrip.word,List.mem_append,or_imp,forall_and]
+  exact ⟨by simp [row9],hl,by simp [row9],hr,by simp [row9]⟩
+
+theorem final_center_none (m n : Nat) : (row9.word m n).center = none := rfl
+
+/-- Every positive decimal realization of the large two-parameter family
+has a palindrome at exactly the tenth update; this is not a first-hit claim. -/
+theorem independent_palindrome (m n x : Nat)
+    (hx : Represents x ⟨power A (m+5) ++ power B (n+5),none⟩) :
+    Lychrel196.Palindrome (Lychrel196.orbit x 10) := by
+  rw [← row0_word] at hx
+  have h := steps_represents (nine_steps m n) hx
+  exact low_represents_palindrome h (final_pairs_low m n)
+    (by intro c hc; cases hc)
+
+theorem independent_realizable (m n : Nat) :
+    ∃ x, 0<x ∧ Represents x ⟨power A (m+5) ++ power B (n+5),none⟩ := by
+  rw [← row0_word]
+  exact step_source_realizable (legal_step row0 row1 edge0 (by decide +kernel) m n)
+
+theorem actual_time12 : Represents (Lychrel196.orbit 196 12) (expanded 1) := by
+  obtain ⟨d,hd,he⟩ := Fusion196.OrbitCuts.physical 12
+  refine ⟨_,d,hd,?_⟩
+  exact he.trans (by decide +kernel)
+
+#print axioms power_segment
+#print axioms legal_step
+#print axioms checked_steps
+#print axioms steps_represents
+#print axioms nine_steps
+#print axioms power_bound
+#print axioms final_pairs_low
+#print axioms final_center_none
+#print axioms independent_palindrome
+#print axioms independent_realizable
+#print axioms actual_time12
+end Fusion196.BalancedPeriodic

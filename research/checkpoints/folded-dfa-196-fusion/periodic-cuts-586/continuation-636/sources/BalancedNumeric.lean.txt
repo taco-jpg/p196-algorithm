@@ -1,0 +1,80 @@
+import DoubleArithmetic
+
+namespace Fusion196.BalancedPeriodic
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.OrbitCuts (Step)
+open Fusion196.ArithmeticConflict622 (Represents step_source_realizable low_represents_palindrome)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+def lastWord (w : Word) : List Word → Word
+  | [] => w
+  | v::vs => lastWord v vs
+
+theorem badChain_steps (w : Word) (ws : List Word)
+    (hc : checkBadChain w ws = true) : Steps ws.length w (lastWord w ws) := by
+  induction ws generalizing w with
+  | nil => exact .nil _
+  | cons v vs ih =>
+    simp only [checkBadChain,Bool.and_eq_true,decide_eq_true_eq] at hc
+    have hs : Step w v := ⟨width w,columns w,ready_admissible hc.1.1,
+      ready_fold hc.1.1,hc.1.2⟩
+    exact .cons hs (ih v hc.2)
+
+def lowTest (w : Word) : Bool :=
+  w.pairs.all (fun x => decide (x≤9)) && decide (w.center=none)
+
+theorem lowTest_sound {w : Word} (h : lowTest w=true) :
+    (∀ x∈w.pairs,x≤9) ∧ w.center=none := by
+  simp only [lowTest,Bool.and_eq_true,decide_eq_true_eq] at h
+  exact ⟨fun x hx => of_decide_eq_true (List.all_eq_true.mp h.1 x hx),h.2⟩
+
+theorem small2_low : lowTest (lastWord (expanded 2) short2)=true := by decide +kernel
+theorem small3_low : lowTest (lastWord (expanded 3) short3)=true := by decide +kernel
+theorem small4_low : lowTest (lastWord (expanded 4) short4)=true := by decide +kernel
+
+/-- The entire balanced family has an actual nine-step path to an all-low row. -/
+theorem balanced_nine_steps (r : Nat) (hr : 2≤r) :
+    ∃ w, Steps 9 (expanded r) w ∧ (∀ x∈w.pairs,x≤9) ∧ w.center=none := by
+  by_cases h2 : r=2
+  · subst r
+    exact ⟨_,badChain_steps _ _ short2_check,lowTest_sound small2_low⟩
+  by_cases h3 : r=3
+  · subst r
+    exact ⟨_,badChain_steps _ _ short3_check,lowTest_sound small3_low⟩
+  by_cases h4 : r=4
+  · subst r
+    exact ⟨_,badChain_steps _ _ short4_check,lowTest_sound small4_low⟩
+  have he : r-5+5=r := by omega
+  refine ⟨row9.word (r-5) (r-5),?_,final_pairs_low _ _,rfl⟩
+  have h := nine_steps (r-5) (r-5)
+  rw [row0_word,he] at h
+  exact h
+
+/-- All positive decimal realizations hit a palindrome at update ten.
+The theorem deliberately does not assert that this is their first palindrome. -/
+theorem balanced_palindrome (r : Nat) (hr : 2≤r) (x : Nat)
+    (hx : Represents x (expanded r)) :
+    Lychrel196.Palindrome (Lychrel196.orbit x 10) := by
+  obtain ⟨w,hp,hl,hc⟩ := balanced_nine_steps r hr
+  have hrep := steps_represents hp hx
+  exact low_represents_palindrome hrep hl (by intro c he; rw [hc] at he; cases he)
+
+theorem balanced_realizable (r : Nat) (hr : 2≤r) :
+    ∃ x, 0<x ∧ Represents x (expanded r) := by
+  obtain ⟨w,hp,_,_⟩ := balanced_nine_steps r hr
+  cases hp with
+  | cons first tail => exact step_source_realizable first
+
+#print axioms badChain_steps
+#print axioms lowTest_sound
+#print axioms small2_low
+#print axioms small3_low
+#print axioms small4_low
+#print axioms balanced_nine_steps
+#print axioms balanced_palindrome
+#print axioms balanced_realizable
+end Fusion196.BalancedPeriodic

@@ -1,0 +1,101 @@
+import OrbitCuts
+import UniversalDeletion
+import P196.FoldedDFAMonitor.ForcedTransitionCollisions.Loops
+
+/-! Exact original arithmetic at universally reachable deletion cuts.
+The source supplies no unconditional all-color conflict. -/
+namespace Fusion196.ArithmeticConflict622
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.Loops Fusion196.OrbitCuts Fusion196.UniversalDeletion
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 4000000
+
+theorem walk_segment (s t : State) (xs ys ks : List Nat)
+    (h : walk s t xs ys ks = true) : Segment s xs ys t := by
+  induction xs generalizing s ys ks with
+  | nil =>
+    cases ys <;> cases ks <;> simp [walk] at h
+    subst t
+    exact .nil _
+  | cons x xs ih =>
+    cases ys with
+    | nil => cases ks <;> simp [walk] at h
+    | cons y ys =>
+      cases ks with
+      | nil => simp [walk] at h
+      | cons z zs =>
+        simp only [walk, Bool.and_eq_true, decide_eq_true_eq] at h
+        obtain ⟨⟨ht,hy⟩,hw⟩ := h
+        subst y
+        exact .cons ht (ih _ _ _ hw)
+
+theorem repeated_segment (s : State) (x y : Nat)
+    (he : Transition s x s) (hy : emit s x s.high = y) (n : Nat) :
+    Segment s (List.replicate n x) (List.replicate n y) s := by
+  subst y
+  induction n with
+  | zero => exact .nil _
+  | succ n ih => exact .cons he ih
+
+theorem legal_original_step (a b : Strip) (v : Witness)
+    (h : Fusion196.Loops.legal a b v = true) (n : Nat) : Step (a.word n) (b.word n) := by
+  simp only [Fusion196.Loops.legal, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at h
+  obtain ⟨hg,hl,he,hy,hr,ht,hp,hc⟩ := h
+  have left := walk_segment _ _ _ _ _ hl
+  have middle := repeated_segment _ _ _ he hy n
+  have right := walk_segment _ _ _ _ _ hr
+  have path := left.join (middle.join right)
+  have result := path.finish ⟨v.flag,hg,rfl⟩ a.cen ht
+  simpa only [Strip.word,hp,hc,List.append_assoc] using result
+
+theorem reach_step {k : Nat} {w v : Word} (h : Step w v)
+    (hr : Reach k w) : Reach k v := by
+  obtain ⟨L,q,ha,rfl,rfl⟩ := h
+  exact .next L q ha hr
+
+theorem source_admissible {w v : Word} (h : Step w v) :
+    ∃ L q, Admissible L q ∧ foldPrefix L q = w := by
+  obtain ⟨L,q,ha,hw,_⟩ := h
+  exact ⟨L,q,ha,hw⟩
+
+theorem target_admissible {w v : Word} (h : Step w v) :
+    ∃ L q, Admissible L q ∧ foldPrefix L q = v := by
+  obtain ⟨L,q,ha,_,hv⟩ := h
+  exact ⟨_,_,NormalizationBridge.admissible_next q L ha,hv⟩
+
+theorem low_fold_bad {L : Nat} {q : Nat → Nat} (ha : Admissible L q)
+    (hp : ∀ x ∈ (foldPrefix L q).pairs, x ≤ 9)
+    (hc : ∀ x, (foldPrefix L q).center = some x → x ≤ 9) : BadWord L q := by
+  apply Or.inl
+  intro i hi
+  by_cases hl : i < L/2
+  · exact hp (q i) (List.mem_ofFn.mpr ⟨⟨i,hl⟩,rfl⟩)
+  by_cases hr : L-1-i < L/2
+  · rw [ha.2.2.2.1 i hi]
+    exact hp (q (L-1-i)) (List.mem_ofFn.mpr ⟨⟨L-1-i,hr⟩,rfl⟩)
+  have he : i = L/2 := by omega
+  have ho : L%2 ≠ 0 := by omega
+  apply hc (q i)
+  simp only [foldPrefix,inputCenter,ho,if_false,he]
+
+theorem row_reachable (k t : Nat) : Reach k (row t) := by
+  induction t with
+  | zero =>
+    rw [show row 0 = ⟨[7],some 18⟩ by decide +kernel]
+    exact .seed
+  | succ t ih => exact .next (W t) (Q t) (OrbitCuts.legal t) ih
+
+#print axioms walk_segment
+#print axioms repeated_segment
+#print axioms legal_original_step
+#print axioms reach_step
+#print axioms source_admissible
+#print axioms target_admissible
+#print axioms low_fold_bad
+#print axioms row_reachable
+end Fusion196.ArithmeticConflict622
+

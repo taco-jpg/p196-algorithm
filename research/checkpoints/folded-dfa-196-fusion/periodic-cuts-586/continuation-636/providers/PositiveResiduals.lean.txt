@@ -1,0 +1,136 @@
+import PositiveHigman
+
+/-! Finite residuals for languages monotone under compatible well quasi orders.
+The recognizing machine uses the original DFA on natural pair symbols. -/
+
+namespace Fusion196.Positive
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 3500000
+
+/-- A two-coordinate upward set has only finitely many distinct rows. -/
+theorem finite_rows {A B : Type} {R : A → A → Prop} {S : B → B → Prop}
+    (hr : Wqo R) (hs : Wqo S) (P : A → B → Prop)
+    (left : ∀ a a' b, R a a' → P a b → P a' b)
+    (right : ∀ a b b', S b b' → P a b → P a b') :
+    ∃ xs : List A, ∀ a, ∃ r ∈ xs, ∀ b, P a b ↔ P r b := by
+  apply Classical.byContradiction
+  intro hn
+  have next (xs : List A) : ∃ a, ¬ ∃ r ∈ xs, ∀ b, P a b ↔ P r b :=
+    Classical.not_forall.mp (fun h => hn ⟨xs,h⟩)
+  let pick (xs : List A) := Classical.choose (next xs)
+  let builds : Nat → List A := Nat.rec (motive := fun _ => List A) []
+    (fun _ xs => pick xs :: xs)
+  let f (n : Nat) := pick (builds n)
+  have before (i j : Nat) (hij : i < j) : f i ∈ builds j := by
+    induction j with
+    | zero => omega
+    | succ j ih =>
+      change f i ∈ f j :: builds j
+      by_cases he : i = j
+      · subst i
+        exact List.mem_cons_self
+      · exact List.mem_cons_of_mem _ (ih (by omega))
+  obtain ⟨p,hp,hp'⟩ := subsequence hr f
+  have diff (i : Nat) : ∃ b, P (f (p (i+1))) b ∧ ¬ P (f (p i)) b := by
+    apply Classical.byContradiction
+    intro h
+    apply Classical.choose_spec (next (builds (p (i+1))))
+    refine ⟨f (p i), before _ _ (hp i (i+1) (by omega)), ?_⟩
+    intro b
+    exact ⟨fun ha => Classical.byContradiction (fun hb => h ⟨b,ha,hb⟩),
+      left _ _ _ (hp' i (i+1) (by omega))⟩
+  let y (i : Nat) := Classical.choose (diff i)
+  have hy (i : Nat) : P (f (p (i+1))) (y i) ∧ ¬ P (f (p i)) (y i) :=
+    Classical.choose_spec (diff i)
+  obtain ⟨i,j,hij,he⟩ := hs y
+  apply (hy j).2
+  apply right _ _ _ he
+  by_cases h : i+1 = j
+  · rw [← h]
+    exact (hy i).1
+  · exact left _ _ _ (hp' (i+1) j (by omega)) (hy i).1
+
+variable {A T : Type} {R : List A → List A → Prop}
+
+/-- Turn a finite list of residual representatives into an original DFA.
+Index zero is always the empty prefix, independently of the chosen representatives. -/
+theorem of_representatives (letter : Nat → A) (center : Option Nat → T)
+    (P : List A → T → Prop)
+    (xs : List (List A))
+    (cover : ∀ u, ∃ v ∈ xs, ∀ w c, P (u ++ w) c ↔ P (v ++ w) c) :
+    ∃ N, ∃ M : DFA N, ∀ ys c, M.accepts ⟨ys,c⟩ ↔ P (ys.map letter) (center c) := by
+  classical
+  let rep (i : Fin (xs.length+1)) : List A := ([] :: xs).get i
+  have select (u : List A) :
+      ∃ i : Fin (xs.length+1), ∀ w c, P (u ++ w) c ↔ P (rep i ++ w) c := by
+    obtain ⟨v,hv,he⟩ := cover u
+    obtain ⟨i,hi⟩ := List.mem_iff_get.mp (List.mem_cons_of_mem [] hv)
+    have hrep : rep i = v := hi
+    refine ⟨i,?_⟩
+    rw [hrep]
+    exact he
+  let M : DFA (xs.length+1) :=
+    { positive := Nat.succ_pos _
+      step := fun i x => Classical.choose (select (rep i ++ [letter x]))
+      final := fun i c => decide (P (rep i) (center c)) }
+  have spec (i : Fin (xs.length+1)) (x : Nat) (w : List A) (c : T) :
+      P ((rep i ++ [letter x]) ++ w) c ↔ P (rep (M.step i x) ++ w) c :=
+    Classical.choose_spec (select (rep i ++ [letter x])) w c
+  have run (i : Fin (xs.length+1)) (ys : List Nat) (c : Option Nat) :
+      M.final (M.run i ys) c = true ↔ P (rep i ++ ys.map letter) (center c) := by
+    induction ys generalizing i with
+    | nil =>
+      rw [DFA.run_nil, List.map_nil, List.append_nil]
+      simp [M]
+    | cons x ys ih =>
+      rw [DFA.run_cons, ih]
+      simpa only [List.append_assoc, List.cons_append, List.nil_append, List.map_cons]
+        using (spec i x (ys.map letter) (center c)).symm
+  exact ⟨xs.length+1,M,fun ys c => run M.start ys c⟩
+
+theorem recognize (hr : Wqo R) (ht : Wqo (@Eq T))
+    (letter : Nat → A) (center : Option Nat → T) (P : List A → T → Prop)
+    (left : ∀ u v w c, R u v → P (u ++ w) c → P (v ++ w) c)
+    (right : ∀ u v w c, R u v → P (w ++ u) c → P (w ++ v) c) :
+    ∃ N, ∃ M : DFA N, ∀ xs c, M.accepts ⟨xs,c⟩ ↔ P (xs.map letter) (center c) := by
+  have rows := finite_rows hr (product_wqo hr ht)
+    (fun u b => P (u ++ b.1) b.2)
+    (fun u v b h => left u v b.1 b.2 h)
+    (by
+      intro u b b' h hp
+      change P (u ++ b'.1) b'.2
+      rw [← h.2]
+      exact right b.1 b'.1 u b.2 h.1 hp)
+  obtain ⟨xs,hxs⟩ := rows
+  apply of_representatives letter center P xs
+  intro u
+  obtain ⟨v,hv,he⟩ := hxs u
+  exact ⟨v,hv,fun w c => he (w,c)⟩
+
+theorem recognize_lower (hr : Wqo R) (ht : Wqo (@Eq T))
+    (letter : Nat → A) (center : Option Nat → T) (P : List A → T → Prop)
+    (left : ∀ u v w c, R u v → P (v ++ w) c → P (u ++ w) c)
+    (right : ∀ u v w c, R u v → P (w ++ v) c → P (w ++ u) c) :
+    ∃ N, ∃ M : DFA N, ∀ xs c, M.accepts ⟨xs,c⟩ ↔ P (xs.map letter) (center c) := by
+  obtain ⟨n,M,hm⟩ := recognize hr ht letter center (fun u c => ¬ P u c)
+    (fun u v w c h hn hy => hn (left u v w c h hy))
+    (fun u v w c h hn hy => hn (right u v w c h hy))
+  let D : DFA n := { M with final := fun i c => !(M.final i c) }
+  refine ⟨n,D,?_⟩
+  intro xs c
+  have hc : D.accepts ⟨xs,c⟩ ↔ ¬ M.accepts ⟨xs,c⟩ := by
+    change (!(M.final (M.run M.start xs) c)) = true ↔
+      ¬ M.final (M.run M.start xs) c = true
+    cases M.final (M.run M.start xs) c <;> decide
+  rw [hc, hm]
+  exact ⟨fun hn => Classical.byContradiction hn, fun hp hn => hn hp⟩
+
+#print axioms finite_rows
+#print axioms of_representatives
+#print axioms recognize
+#print axioms recognize_lower
+end Fusion196.Positive
+

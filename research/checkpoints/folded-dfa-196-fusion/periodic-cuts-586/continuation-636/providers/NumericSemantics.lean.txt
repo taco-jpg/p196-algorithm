@@ -1,0 +1,97 @@
+import Arithmetic622
+import P196.Agent107FoldedTransducer.Agent107TransducerNumeric
+
+namespace Fusion196.ArithmeticConflict622
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.OrbitCuts
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 5000
+
+theorem fold_width (L : Nat) (q : Nat → Nat) : width (foldPrefix L q) = L := by
+  unfold width fullCoefficients foldPrefix
+  simp only [List.length_append,List.length_reverse,List.length_ofFn]
+  unfold inputCenter
+  split <;> simp only [Option.toList_none,Option.toList_some,List.length_nil,
+    List.length_cons] <;> omega
+
+theorem fold_eq_columns {L : Nat} {q r : Nat → Nat}
+    (hq : Admissible L q) (hr : Admissible L r)
+    (he : foldPrefix L q = foldPrefix L r) :
+    ∀ i, i<L → q i = r i := by
+  have hp := congrArg Word.pairs he
+  have hc := congrArg Word.center he
+  have left (i : Nat) (hi : i<L/2) : q i = r i := by
+    have h := congrArg (fun xs : List Nat => xs[i]?) hp
+    simpa [foldPrefix,List.getElem?_eq_getElem,hi] using h
+  intro i hi
+  by_cases hl : i<L/2
+  · exact left i hl
+  by_cases hb : L-1-i<L/2
+  · rw [hq.2.2.2.1 i hi,hr.2.2.2.1 i hi]
+    exact left _ hb
+  have heq : i=L/2 := by omega
+  have hodd : L%2≠0 := by omega
+  have h : q (L/2)=r (L/2) := by
+    simpa [foldPrefix,inputCenter,hodd] using hc
+  simpa [heq] using h
+
+def Represents (n : Nat) (w : Word) : Prop :=
+  ∃ L d, Canonical n d L ∧ foldPrefix L (columnSum d L) = w
+
+theorem step_represents {n : Nat} {w v : Word}
+    (hs : Step w v) (hn : Represents n w) : Represents (Lychrel196.step n) v := by
+  obtain ⟨L,q,ha,hw,hv⟩ := hs
+  obtain ⟨K,d,hcan,hd⟩ := hn
+  have hwidth : K=L := by
+    have h := congrArg width (hd.trans hw.symm)
+    simpa only [fold_width] using h
+  subst K
+  have hrep := fold_eq_columns (NormalizationBridge.canonical_admissible n d L hcan)
+    ha (hd.trans hw.symm)
+  obtain ⟨e,hce,hre⟩ := representation_next n d q L hcan hrep
+  refine ⟨nextWidth q L,e,hce,?_⟩
+  exact (foldPrefix_congr _ _ _ hre).trans hv
+
+theorem step_source_realizable {w v : Word} (hs : Step w v) :
+    ∃ n, 0<n ∧ Represents n w := by
+  obtain ⟨L,q,ha,hw,_⟩ := hs
+  obtain ⟨n,d,hn,hcan,hrep⟩ := valid_word_realizable q L ha.1 ha.2.1
+    ha.2.2.1 ha.2.2.2.1 ha.2.2.2.2
+  exact ⟨n,hn,L,d,hcan,(foldPrefix_congr _ _ _ hrep).trans hw⟩
+
+theorem low_fold_columns {L : Nat} {q : Nat → Nat} (ha : Admissible L q)
+    (hp : ∀ x ∈ (foldPrefix L q).pairs, x ≤ 9)
+    (hc : ∀ x, (foldPrefix L q).center = some x → x ≤ 9) :
+    ∀ i, i<L → q i≤9 := by
+  intro i hi
+  by_cases hl : i<L/2
+  · exact hp _ (List.mem_ofFn.mpr ⟨⟨i,hl⟩,rfl⟩)
+  by_cases hr : L-1-i<L/2
+  · rw [ha.2.2.2.1 i hi]
+    exact hp _ (List.mem_ofFn.mpr ⟨⟨L-1-i,hr⟩,rfl⟩)
+  have he : i=L/2 := by omega
+  have ho : L%2≠0 := by omega
+  apply hc (q i)
+  simp only [foldPrefix,inputCenter,ho,if_false,he]
+
+theorem low_represents_palindrome {n : Nat} {w : Word}
+    (hr : Represents n w) (hp : ∀ x∈w.pairs,x≤9)
+    (hc : ∀ x,w.center=some x → x≤9) : Lychrel196.Palindrome (Lychrel196.step n) := by
+  obtain ⟨L,d,hcan,hd⟩ := hr
+  have ha := NormalizationBridge.canonical_admissible n d L hcan
+  have hlow := low_fold_columns ha (hd ▸ hp) (hd ▸ hc)
+  rw [← hcan.2.2.2]
+  exact (step_palindrome_iff d L hcan.1 hcan.2.1 hcan.2.2.1).mpr (.inl hlow)
+
+#print axioms fold_width
+#print axioms fold_eq_columns
+#print axioms step_represents
+#print axioms step_source_realizable
+#print axioms low_fold_columns
+#print axioms low_represents_palindrome
+end Fusion196.ArithmeticConflict622
+
