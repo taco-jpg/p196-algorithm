@@ -2,6 +2,14 @@
 
 Research checkpoint against main `24312e308a8bac32b6d3105f1531c98e688690c3`. These source copies are outside the active build. P196 remains open.
 
+## Forward renewal by physical pair sums
+
+`P196/MassRecords/Twin.lean.txt` starts a constructive certificate. For a pair of adjacent physical column sums x,y, `mark j x y` guarantees at least one sum of ten or more after j width-preserving additions. Both incoming carry bits beyond the two cells may be chosen independently at each step. The position of the pair may differ by phase.
+
+`Cover q L` asks for a mark at each phase below the previously verified outer potential of q(0), hence at most four marks. `cover_stay` propagates Cover through **every width-preserving edge without another hypothesis**. `cover_high` then gives an actual high column. In particular the adjacent pair (3,15) pays all four phases, whereas (10,0) fails the second phase. This stage alone does not handle growth.
+
+The final `logs/Twin-02` compile, replay and imported audit passed. All five theorems use at most propext and Quot.sound. The earlier arithmetic tactic failure is preserved in `logs/Twin-01`. The input is the unchanged Arithmetic module.
+
 ## Strongest global criterion
 
 In `P196/MassRecords/Arithmetic.lean.txt`, `conjecture_iff_mass_gap` proves exactly
