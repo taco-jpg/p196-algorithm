@@ -1,0 +1,1838 @@
+{
+  "schema": "p196-closing-guarded-short-cap-peer105/v1",
+  "status": "PASS_INDEPENDENT_SOURCE_API_REVIEW_NATIVE_PENDING",
+  "reviewer": "/root/left_cap_formalization",
+  "subject": {
+    "bytes": 9721,
+    "sha256": "79f6ccfb123d0b9bb669052b470a0d4692711d0b950675ae69e313cd4c503915",
+    "git_blob": "8632f64b9fb55caf711a10a460b92b0c8de9af02",
+    "module": "P196.UniformCapLeftTailDynamics.RootEightClosingTailGuardedShortFiniteCover",
+    "bodies": 5,
+    "audits": 5,
+    "definitions": 3
+  },
+  "source": "import P196.UniformCapLeftTailDynamics.RootEightClosingTailFiniteCover\nimport P196.UniformCapLeftTailDynamics.RootEightPhaseOneFinalFourEight\n\n/-! The short closing alternative identifies the complete actual Q1 word.\nIts final coefficient, forward carry and terminal suffix therefore supply\nthree additional necessary target guards. The canonical closing row,\noriginal Q1 endpoints, both finite covers and complete maps are retained.\nThe long alternative is unchanged.\nSOURCE_ONLY_NATIVE_PENDING. -/\nnamespace UniformCapLeftTailDynamics\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen PhaseTwentyTwentyFourSixTenSourcePeeling\nopen CarryAnnotatedPrefixInverse TerminalSixteenExactReversePrefixBounds\nopen ClosingOpeningSameWordPredecessor ClosingTailNineAnnotatedPrefix\nopen ClosingTailShortLongCover ClosingShortOneAnnotatedCut\nopen ClosingTailFiniteCover PhaseOneFinalFourEight\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nnamespace ClosingTailGuardedShortFiniteCover\n\ndef ClosingShortTargetGuard (Y : List Nat) : Bool :=\n  decide ((Y.reverse.headD 0=4 ∨ Y.reverse.headD 0=8) ∧\n    exitCarry Y 1=0 ∧ terminal16ExactPrefixPossible Y 4 1=true)\n\ndef ClosingGuardedShortRowPossible (Y : List Nat) (row : EndpointRow) : Bool :=\n  ClosingShortRowPossible Y row && ClosingShortTargetGuard Y\n\ndef ClosingGuardedFinitePossible\n    (oneRow : EndpointRow) (shortRows longRows : List EndpointRow) : Bool :=\n  (decide (oneRow.2.1=0 ∧ oneRow.2.2=0) &&\n      shortRows.any (ClosingGuardedShortRowPossible oneRow.1)) ||\n    longRows.any ClosingLongRowPossible\n\ntheorem closing_short_target_guard_of_whole\n    (Q : Nat → List Nat) (B Y : List Nat) (n : Nat)\n    (hWhole : ClosingOpeningWholeState Q B n)\n    (hShort : ClosingNineWholeMap Q Y) :\n    ClosingOpeningWholeState Q B n ∧ ClosingNineWholeMap Q Y ∧\n      (Y.reverse.headD 0=4 ∨ Y.reverse.headD 0=8) ∧\n      exitCarry Y 1=0 ∧ terminal16ExactPrefixPossible Y 4 1=true ∧\n      ClosingShortTargetGuard Y=true := by\n  have hLastQ : (Q 1).reverse.headD 0=4 ∨ (Q 1).reverse.headD 0=8 := by\n    obtain ⟨_,P,hP⟩ := phase1_final_four_eight Q B n hWhole.1.1\n    rcases hP with ⟨hP,_⟩ | ⟨hP,_⟩\n    · left\n      rw [hP]\n      simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n        List.nil_append,List.cons_append,List.headD_cons]\n    · right\n      rw [hP]\n      simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n        List.nil_append,List.cons_append,List.headD_cons]\n  have hLast : Y.reverse.headD 0=4 ∨ Y.reverse.headD 0=8 := by\n    simpa only [hShort.target_whole_word] using hLastQ\n  have hForward : exitCarry Y 1=0 := by\n    simpa only [hShort.target_whole_word] using hWhole.1.1.2.2.one_forward\n  have hYBound : bounded Y := by\n    simpa only [hShort.target_whole_word] using hWhole.1.1.2.2.one_bounded\n  have hBound : bounded (Y++[10]) := by\n    intro x hx\n    rcases List.mem_append.mp hx with hx | hx\n    · exact hYBound x hx\n    · simp only [List.mem_cons,List.not_mem_nil,or_false] at hx\n      rcases hx with rfl\n      decide\n  have hState : Terminal16State (Y++[10]) 4 := by\n    simpa only [hShort.target_whole_word] using hWhole.2.one_short_terminal\n  have hPort : (1 : Nat)=exitCarry ([10] : List Nat).reverse 1 := rfl\n  have hCheck : terminal16ExactPrefixPossible Y 4 1=true :=\n    terminal16_exact_prefix_possible_of_state Y [10] 4 1 hBound hState hPort\n  have hGuard : ClosingShortTargetGuard Y=true := by\n    unfold ClosingShortTargetGuard\n    exact decide_eq_true ⟨hLast,hForward,hCheck⟩\n  exact ⟨hWhole,hShort,hLast,hForward,hCheck,hGuard⟩\n\ntheorem closing_tail_guarded_finite_alternatives\n    (Q : Nat → List Nat) (B Y : List Nat) (n : Nat)\n    (shortRows longRows : List EndpointRow)\n    (hWhole : ClosingOpeningWholeState Q B n)\n    (hY : Y.length=10) (hTake : (Q 1).take 10=Y)\n    (hShortCover : ClosingFiniteShortCover Y shortRows)\n    (hLongCover : ClosingFiniteLongCover Y longRows) :\n    ClosingOpeningWholeState Q B n ∧ ClosingFilteredCut Q [] 9 ∧\n      exitCarry (ClosingTail Q) 0=1 ∧\n      exitCarry (ClosingTail Q).reverse 1=0 ∧ ClosingCanonicalHeadRows Q ∧\n      ((ClosingNineWholeMap Q Y ∧ ClosingShortOneAnnotation Q Y ∧\n          (ClosingTail Q,1,0)∈shortRows ∧\n          ClosingShortRowPossible Y (ClosingTail Q,1,0)=true ∧\n          ClosingShortTargetGuard Y=true ∧\n          ClosingGuardedShortRowPossible Y (ClosingTail Q,1,0)=true) ∨\n       (10≤(ClosingTail Q).length ∧ ClosingFilteredCut Q [] 10 ∧\n          Q 1=Y++(Q 1).drop 10 ∧\n          ClosingTailEndpoint Q 10∈ClosingTerminalRows Y [] ∧\n          ClosingTailEndpoint Q 10∈longRows ∧\n          ClosingLongRowPossible (ClosingTailEndpoint Q 10)=true)) := by\n  obtain ⟨hParent,hNine,hForward,hReverse,hHeads,hCases⟩ :=\n    closing_tail_finite_alternatives Q B Y n shortRows longRows\n      hWhole hY hTake hShortCover hLongCover\n  refine ⟨hParent,hNine,hForward,hReverse,hHeads,?_⟩\n  rcases hCases with ⟨hShort,hOne,hMember,hCheck⟩ |\n      ⟨hLong,hTen,hSplit,hFiltered,hMember,hCheck⟩\n  · obtain ⟨_,_,hLast,hOneForward,hOneCheck,hGuard⟩ :=\n      closing_short_target_guard_of_whole Q B Y n hWhole hShort\n    have hGuarded : ClosingGuardedShortRowPossible Y (ClosingTail Q,1,0)=true := by\n      calc\n        ClosingGuardedShortRowPossible Y (ClosingTail Q,1,0) =\n            (ClosingShortRowPossible Y (ClosingTail Q,1,0) &&\n              ClosingShortTargetGuard Y) := rfl\n        _ = (true && ClosingShortTargetGuard Y) :=\n          congrArg (fun v : Bool => v && ClosingShortTargetGuard Y) hCheck\n        _ = (true && true) := congrArg (fun v : Bool => true && v) hGuard\n        _ = true := rfl\n    exact Or.inl ⟨hShort,hOne,hMember,hCheck,hGuard,hGuarded⟩\n  · exact Or.inr ⟨hLong,hTen,hSplit,hFiltered,hMember,hCheck⟩\n\ntheorem closing_tail_guarded_finite_possible_of_whole\n    (Q : Nat → List Nat) (B Y : List Nat) (n : Nat)\n    (shortRows longRows : List EndpointRow)\n    (hWhole : ClosingOpeningWholeState Q B n)\n    (hY : Y.length=10) (hTake : (Q 1).take 10=Y)\n    (hShortCover : ClosingFiniteShortCover Y shortRows)\n    (hLongCover : ClosingFiniteLongCover Y longRows) :\n    ClosingOpeningWholeState Q B n ∧\n      ClosingGuardedFinitePossible (ClosingActualOneRow Q) shortRows longRows=true := by\n  obtain ⟨hParent,hNine,hForward,hReverse,hHeads,hCases⟩ :=\n    closing_tail_guarded_finite_alternatives Q B Y n shortRows longRows\n      hWhole hY hTake hShortCover hLongCover\n  refine ⟨hParent,?_⟩\n  rcases hCases with ⟨hShort,hOne,hMember,hBaseCheck,hGuard,hCheck⟩ |\n      ⟨hLong,hTen,hSplit,hFiltered,hMember,hCheck⟩\n  · have hPair :\n        decide ((ClosingActualOneRow Q).2.1=0 ∧\n          (ClosingActualOneRow Q).2.2=0)=true :=\n      decide_eq_true ⟨hOne.source_endpoint_zero,hOne.image_endpoint_zero⟩\n    have hAny :\n        shortRows.any (ClosingGuardedShortRowPossible (ClosingActualOneRow Q).1)=true := by\n      apply List.any_eq_true.mpr\n      refine ⟨(ClosingTail Q,1,0),hMember,?_⟩\n      change ClosingGuardedShortRowPossible ((Q 1).take 10) (ClosingTail Q,1,0)=true\n      rw [hTake]\n      exact hCheck\n    unfold ClosingGuardedFinitePossible\n    rw [hPair,hAny]\n    exact Bool.true_or _\n  · have hAny : longRows.any ClosingLongRowPossible=true :=\n      List.any_eq_true.mpr ⟨ClosingTailEndpoint Q 10,hMember,hCheck⟩\n    unfold ClosingGuardedFinitePossible\n    rw [hAny]\n    exact Bool.or_true _\n\ntheorem closing_tail_guarded_finite_possible_at_actual_row\n    (Q : Nat → List Nat) (B Y : List Nat) (n : Nat)\n    (oneRow : EndpointRow) (shortRows longRows : List EndpointRow)\n    (hWhole : ClosingOpeningWholeState Q B n)\n    (hY : Y.length=10) (hTake : (Q 1).take 10=Y)\n    (hRow : ClosingActualOneRow Q=oneRow)\n    (hShortCover : ClosingFiniteShortCover Y shortRows)\n    (hLongCover : ClosingFiniteLongCover Y longRows) :\n    ClosingOpeningWholeState Q B n ∧ ClosingActualOneRow Q=oneRow ∧\n      ClosingGuardedFinitePossible oneRow shortRows longRows=true := by\n  obtain ⟨hParent,hPossible⟩ :=\n    closing_tail_guarded_finite_possible_of_whole Q B Y n shortRows longRows\n      hWhole hY hTake hShortCover hLongCover\n  exact ⟨hParent,hRow,by simpa only [hRow] using hPossible⟩\n\ntheorem closing_tail_guarded_rejected_by_finite_check\n    (Q : Nat → List Nat) (B Y : List Nat) (n : Nat)\n    (shortRows longRows : List EndpointRow)\n    (hWhole : ClosingOpeningWholeState Q B n)\n    (hY : Y.length=10) (hTake : (Q 1).take 10=Y)\n    (hShortCover : ClosingFiniteShortCover Y shortRows)\n    (hLongCover : ClosingFiniteLongCover Y longRows)\n    (hReject :\n      ClosingGuardedFinitePossible (ClosingActualOneRow Q) shortRows longRows=false) :\n    False := by\n  have hPossible :=\n    (closing_tail_guarded_finite_possible_of_whole Q B Y n shortRows longRows\n      hWhole hY hTake hShortCover hLongCover).2\n  rw [hPossible] at hReject\n  cases hReject\n\n#print axioms UniformCapLeftTailDynamics.ClosingTailGuardedShortFiniteCover.closing_short_target_guard_of_whole\n#print axioms UniformCapLeftTailDynamics.ClosingTailGuardedShortFiniteCover.closing_tail_guarded_finite_alternatives\n#print axioms UniformCapLeftTailDynamics.ClosingTailGuardedShortFiniteCover.closing_tail_guarded_finite_possible_of_whole\n#print axioms UniformCapLeftTailDynamics.ClosingTailGuardedShortFiniteCover.closing_tail_guarded_finite_possible_at_actual_row\n#print axioms UniformCapLeftTailDynamics.ClosingTailGuardedShortFiniteCover.closing_tail_guarded_rejected_by_finite_check\nend ClosingTailGuardedShortFiniteCover\nend UniformCapLeftTailDynamics\n",
+  "API": {
+    "bytes": 87917,
+    "sha256": "e0c57101099bba160cec2f5f3b6ed0e603ac1bca28e4636277317dde5509fab8",
+    "git_blob": "0ed2179885865d27d95a7ae6dfc245c6f2d54b5d"
+  },
+  "author_map": {
+    "bytes": 741370,
+    "sha256": "4a045a4919fb384a0a3216d1aceae0e0a4d133dbaf01ea4f797cf5daa1701e07",
+    "git_blob": "c441252bef64d899ba447aad319dcc92b4b907e7"
+  },
+  "author_report": {
+    "bytes": 6403,
+    "sha256": "e3bbd17e44eaf8b8d18dbbc18f4935f44426e9ec03222cd4ba857560491b61de",
+    "git_blob": "2718ac4a839a91d88b2204426f58a5a352dbfa87"
+  },
+  "adopted_finite_peer": {
+    "bytes": 106102,
+    "sha256": "ff1328b4c3234b908e8a83738de25e331aeabbc47b1376d31b9e23d1fc6ed8da",
+    "git_blob": "76f9cea6281ea1f05632631b9dc9f76ba1907da3"
+  },
+  "accepted_owner_metadata_from_author": {
+    "bytes": 370495,
+    "full_readback_exact": true,
+    "git_blob": "176930d2f6a02ab5ea1f89307f2b3f59d2e31c45",
+    "sha256": "776c2cda2bf916d2d5b1416c3dd88560665a8cb94d2584fc115ff41c19b13311"
+  },
+  "accepted_source_bindings": [
+    {
+      "accepted_ordinal": 832,
+      "accepted_record": {
+        "imports": [
+          "P196.UniformCapLeftTailDynamics.RootEightClosingShortOneAnnotatedCut"
+        ],
+        "module": "P196.UniformCapLeftTailDynamics.RootEightClosingTailFiniteCover",
+        "object_sha256": "c64a6f272e01d3449db44df6bde4c4664a278d5291f6079e86fecc0f033c3ba9",
+        "source_sha256": "632dfed6dcdbda2b35acc84000540144775a0fb406ff34566a45798de0aea4cd"
+      },
+      "module": "P196.UniformCapLeftTailDynamics.RootEightClosingTailFiniteCover",
+      "path": "project/P196/UniformCapLeftTailDynamics/RootEightClosingTailFiniteCover.lean",
+      "source_identity": {
+        "bytes": 9279,
+        "git_blob": "5f36686315461ee07443337e67919c73a5478611",
+        "sha256": "632dfed6dcdbda2b35acc84000540144775a0fb406ff34566a45798de0aea4cd"
+      }
+    },
+    {
+      "accepted_ordinal": 827,
+      "accepted_record": {
+        "imports": [
+          "P196.UniformCapLeftTailDynamics.RootEightPhaseOneThreeSameWordPredecessor"
+        ],
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseOneFinalFourEight",
+        "object_sha256": "f44e980ba554573087d3d64fabb22a1937f25b0bada8779ad357cbc083c614cf",
+        "source_sha256": "7f7c54486b258815f32b754c951720c4fcaa3aebdc9a2f5830d4c49e36109d99"
+      },
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseOneFinalFourEight",
+      "path": "project/P196/UniformCapLeftTailDynamics/RootEightPhaseOneFinalFourEight.lean",
+      "source_identity": {
+        "bytes": 6197,
+        "git_blob": "6008924bf988e015f3b4f9853782e43a1cec3df8",
+        "sha256": "7f7c54486b258815f32b754c951720c4fcaa3aebdc9a2f5830d4c49e36109d99"
+      }
+    },
+    {
+      "accepted_ordinal": 822,
+      "accepted_record": {
+        "imports": [
+          "P196.UniformCapLeftTailDynamics.RootEightClosingZeroSameWordTerminalState",
+          "P196.UniformCapLeftTailDynamics.RootEightCarryAnnotatedPrefixInverse",
+          "P196.UniformCapLeftTailDynamics.RootEightTerminalSixteenExactReversePrefixBounds",
+          "P196.UniformCapLeftTailDynamics.RootEightBackwardResidualCarryCompatibility",
+          "Init.Data.List.Nat.TakeDrop"
+        ],
+        "module": "P196.UniformCapLeftTailDynamics.RootEightClosingOpeningSameWordPredecessor",
+        "object_sha256": "731ae795ae198ed31c7c7c4238e8174d9cf08ffa88471fc31a41f5cd64affd7e",
+        "source_sha256": "44553025c4aeba0ac44f445f30251a98c541879c3814f40be36c5fb41f697afa"
+      },
+      "module": "P196.UniformCapLeftTailDynamics.RootEightClosingOpeningSameWordPredecessor",
+      "path": "project/P196/UniformCapLeftTailDynamics/RootEightClosingOpeningSameWordPredecessor.lean",
+      "source_identity": {
+        "bytes": 13648,
+        "git_blob": "bf90082fbe899f8aa6d886610d05165394b30ac4",
+        "sha256": "44553025c4aeba0ac44f445f30251a98c541879c3814f40be36c5fb41f697afa"
+      }
+    },
+    {
+      "accepted_ordinal": 813,
+      "accepted_record": {
+        "imports": [
+          "P196.UniformCapLeftTailDynamics.RootEightPhaseZeroOneTwoComplete",
+          "P196.UniformCapLeftTailDynamics.RootEightPhaseThreeFiveSameWordPredecessor"
+        ],
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseOneThreeSameWordPredecessor",
+        "object_sha256": "67f69b0a409f8dca60202a0389dbc88e7388e5350b800bbe71b48b1f998d5d67",
+        "source_sha256": "58b202ab774bd3a76becd087374dc467e98ed57ce7a6a03023cfb4bf84bc6231"
+      },
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseOneThreeSameWordPredecessor",
+      "path": "project/P196/UniformCapLeftTailDynamics/RootEightPhaseOneThreeSameWordPredecessor.lean",
+      "source_identity": {
+        "bytes": 12723,
+        "git_blob": "c440225d32b64ac11846ac209ccee58e7c2648c9",
+        "sha256": "58b202ab774bd3a76becd087374dc467e98ed57ce7a6a03023cfb4bf84bc6231"
+      }
+    },
+    {
+      "accepted_ordinal": 803,
+      "accepted_record": {
+        "imports": [
+          "P196.UniformCapLeftTailDynamics.RootEightTerminalSixteenReversePrefixBounds",
+          "P196.UniformCapLeftTailDynamics.RootEightTerminalSixteenExcessZero"
+        ],
+        "module": "P196.UniformCapLeftTailDynamics.RootEightTerminalSixteenExactReversePrefixBounds",
+        "object_sha256": "d99be84b8784e7b9684abdb6a68a46697178b67f424116317471507bf253e11a",
+        "source_sha256": "05c79027b12756a3e7c0a8291b3a1be5d13c88ccdc2c66d4078a138fd539fd24"
+      },
+      "module": "P196.UniformCapLeftTailDynamics.RootEightTerminalSixteenExactReversePrefixBounds",
+      "path": "project/P196/UniformCapLeftTailDynamics/RootEightTerminalSixteenExactReversePrefixBounds.lean",
+      "source_identity": {
+        "bytes": 7048,
+        "git_blob": "14790c52d212857ee7b6cebb609109cbaa166870",
+        "sha256": "05c79027b12756a3e7c0a8291b3a1be5d13c88ccdc2c66d4078a138fd539fd24"
+      }
+    },
+    {
+      "accepted_ordinal": 826,
+      "accepted_record": {
+        "imports": [
+          "P196.UniformCapLeftTailDynamics.RootEightClosingTailNineAnnotatedPrefix"
+        ],
+        "module": "P196.UniformCapLeftTailDynamics.RootEightClosingTailShortLongCover",
+        "object_sha256": "f44c3a8c93381922f0244f4864fdaec6a04a0d271ed782747bcd05d8415d7e1f",
+        "source_sha256": "f02404f33d423b5fd9504828859f0de6b04da513b3776fb125ee0524f7dbde54"
+      },
+      "module": "P196.UniformCapLeftTailDynamics.RootEightClosingTailShortLongCover",
+      "path": "project/P196/UniformCapLeftTailDynamics/RootEightClosingTailShortLongCover.lean",
+      "source_identity": {
+        "bytes": 5946,
+        "git_blob": "60fdfea588e9b9327a67b77a257c6c1fc46aec66",
+        "sha256": "f02404f33d423b5fd9504828859f0de6b04da513b3776fb125ee0524f7dbde54"
+      }
+    },
+    {
+      "accepted_ordinal": 831,
+      "accepted_record": {
+        "imports": [
+          "P196.UniformCapLeftTailDynamics.RootEightClosingTailShortLongCover"
+        ],
+        "module": "P196.UniformCapLeftTailDynamics.RootEightClosingShortOneAnnotatedCut",
+        "object_sha256": "69d642496e92efbccc4d7644da55cac6bcc827d18ee8495ab1c6c468dac8f81b",
+        "source_sha256": "282b8202a862c37dc0a0a2f36e1c0760245fa1543010d0e8199dac5589bf9569"
+      },
+      "module": "P196.UniformCapLeftTailDynamics.RootEightClosingShortOneAnnotatedCut",
+      "path": "project/P196/UniformCapLeftTailDynamics/RootEightClosingShortOneAnnotatedCut.lean",
+      "source_identity": {
+        "bytes": 5867,
+        "git_blob": "7eb44cfc2aa53fedb5bd6e1417dfedc111bf19a9",
+        "sha256": "282b8202a862c37dc0a0a2f36e1c0760245fa1543010d0e8199dac5589bf9569"
+      }
+    },
+    {
+      "accepted_ordinal": 824,
+      "accepted_record": {
+        "imports": [
+          "P196.UniformCapLeftTailDynamics.RootEightClosingOpeningSameWordPredecessor",
+          "Init.Data.List.Nat.TakeDrop"
+        ],
+        "module": "P196.UniformCapLeftTailDynamics.RootEightClosingTailNineAnnotatedPrefix",
+        "object_sha256": "7fe6ef0e0b8ee4e03a9cd07dcce6c389632cff711ca2540d08a9d5b7baf09d5e",
+        "source_sha256": "119a05b80ca7763289fa9d19072c36025a6bd9ce55f0337d0c79a163b1d5c4a7"
+      },
+      "module": "P196.UniformCapLeftTailDynamics.RootEightClosingTailNineAnnotatedPrefix",
+      "path": "project/P196/UniformCapLeftTailDynamics/RootEightClosingTailNineAnnotatedPrefix.lean",
+      "source_identity": {
+        "bytes": 7765,
+        "git_blob": "ff7a60fce2b3d3190770cbda5cf2bac4c6eef8c2",
+        "sha256": "119a05b80ca7763289fa9d19072c36025a6bd9ce55f0337d0c79a163b1d5c4a7"
+      }
+    },
+    {
+      "accepted_ordinal": 754,
+      "accepted_record": {
+        "imports": [
+          "P196.UniformCapLeftTailDynamics.RootEightPhaseTwentySevenTenTwoCellBounds",
+          "P196.UniformCapLeftTailDynamics.RootEightPhaseFourteenThirtySmallOnePrefixInverse"
+        ],
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyTwentyFourSixTenSourcePeeling",
+        "object_sha256": "e5c419bc44d56dc74f0e9afff07b357a3156ce4d757664f8dc3e29d2b3b32dca",
+        "source_sha256": "cf900bb5c6d28361aebfc5926938ef32a223aeead89a665ff04cc179c780acc1"
+      },
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyTwentyFourSixTenSourcePeeling",
+      "path": "project/P196/UniformCapLeftTailDynamics/RootEightPhaseTwentyTwentyFourSixTenSourcePeeling.lean",
+      "source_identity": {
+        "bytes": 5861,
+        "git_blob": "27716a76fa21e690bb90d35ca5be2197db6e7e89",
+        "sha256": "cf900bb5c6d28361aebfc5926938ef32a223aeead89a665ff04cc179c780acc1"
+      }
+    },
+    {
+      "accepted_ordinal": 804,
+      "accepted_record": {
+        "imports": [
+          "Lean.PrivateName",
+          "P196.UniformCapLeftTailDynamics.RootEightFullPaddedPrefixMembership"
+        ],
+        "module": "P196.UniformCapLeftTailDynamics.RootEightCarryAnnotatedPrefixInverse",
+        "object_sha256": "43dd25fc7eb97e6f1297bb242ce70ab2dd961e740cd720e1dd88481de94144f6",
+        "source_sha256": "3a6d4ce44470abcc5136c92bd312dd44a0a30761dc10000f0a410485a4558d1e"
+      },
+      "module": "P196.UniformCapLeftTailDynamics.RootEightCarryAnnotatedPrefixInverse",
+      "path": "project/P196/UniformCapLeftTailDynamics/RootEightCarryAnnotatedPrefixInverse.lean",
+      "source_identity": {
+        "bytes": 14187,
+        "git_blob": "47478f42bffb676f1774c49bbd5f1fe6a9f007fd",
+        "sha256": "3a6d4ce44470abcc5136c92bd312dd44a0a30761dc10000f0a410485a4558d1e"
+      }
+    },
+    {
+      "accepted_ordinal": 716,
+      "accepted_record": {
+        "imports": [
+          "P196.N152CarrySeparation.NeutralRunInverse",
+          "P196.N152CarrySeparation.SevenFrameLiteralBridge"
+        ],
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFourteenThirtySmallOnePrefixInverse",
+        "object_sha256": "791e8811d1f433455d68ba7c3d3fe2559b306938a2b22923afb69aaa77cfbaa2",
+        "source_sha256": "d1b42cb7bb96d1378bf71e4d132f6971dc57bf1cf1ec815af226eb0b23c4aed6"
+      },
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFourteenThirtySmallOnePrefixInverse",
+      "path": "project/P196/UniformCapLeftTailDynamics/RootEightPhaseFourteenThirtySmallOnePrefixInverse.lean",
+      "source_identity": {
+        "bytes": 8719,
+        "git_blob": "e21a883e29fad3d746f0567e4e3931c61507d5d6",
+        "sha256": "d1b42cb7bb96d1378bf71e4d132f6971dc57bf1cf1ec815af226eb0b23c4aed6"
+      }
+    },
+    {
+      "accepted_ordinal": 16,
+      "accepted_record": {
+        "imports": [
+          "P196.N152CarrySeparation.TraceExit"
+        ],
+        "module": "P196.N152CarrySeparation.NeutralRunInverse",
+        "object_sha256": "2bbbc9fa30fbfc78b2aa08f50b8c638066d806619754ed18e5a5ef5f3bf255ce",
+        "source_sha256": "bc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c"
+      },
+      "module": "P196.N152CarrySeparation.NeutralRunInverse",
+      "path": "project/P196/N152CarrySeparation/NeutralRunInverse.lean",
+      "source_identity": {
+        "bytes": 17784,
+        "git_blob": "9394114b2aa52e7be3defef1d190c6ed8853aa99",
+        "sha256": "bc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c"
+      }
+    },
+    {
+      "accepted_ordinal": 15,
+      "accepted_record": {
+        "imports": [
+          "P196.N152CarrySeparation.CarrySeparation"
+        ],
+        "module": "P196.N152CarrySeparation.TraceExit",
+        "object_sha256": "a51aaaff19533a32368450de6f3bd8c824ef6a038abed5c6dcbd8dad2ea48749",
+        "source_sha256": "c681cb8a831dc1e3c5d1b434dd6b193b09691eec500a7ca5c32a52c1506dc0e2"
+      },
+      "module": "P196.N152CarrySeparation.TraceExit",
+      "path": "project/P196/N152CarrySeparation/TraceExit.lean",
+      "source_identity": {
+        "bytes": 568,
+        "git_blob": "59bff92fbd41545875811495f210beed7c947815",
+        "sha256": "c681cb8a831dc1e3c5d1b434dd6b193b09691eec500a7ca5c32a52c1506dc0e2"
+      }
+    },
+    {
+      "accepted_ordinal": 22,
+      "accepted_record": {
+        "imports": [
+          "P196.N152CarrySeparation.SevenFrameConstruct"
+        ],
+        "module": "P196.N152CarrySeparation.SevenFrameLiteralBridge",
+        "object_sha256": "6562cfb02b799d2005ce10a2498f4e5748f28e96881a27d3d1a3f28e9caeca6e",
+        "source_sha256": "29cf012f33293eeb02c8d2daab434c06f0626d4899158d44b391636c8efce869"
+      },
+      "module": "P196.N152CarrySeparation.SevenFrameLiteralBridge",
+      "path": "project/P196/N152CarrySeparation/SevenFrameLiteralBridge.lean",
+      "source_identity": {
+        "bytes": 8184,
+        "git_blob": "bd32404beed25976500a4b4fcd7bed7db8927071",
+        "sha256": "29cf012f33293eeb02c8d2daab434c06f0626d4899158d44b391636c8efce869"
+      }
+    }
+  ],
+  "qualification": "The complete author map and relevant owner text bindings were read here. The current835 catalog's acceptance records are adopted from its author/Root authority; no fresh catalog or accepted proof replay is claimed.",
+  "consumed_project_contracts": [
+    {
+      "declaration_identity": {
+        "bytes": 216,
+        "git_blob": "4780356ec0864e760ffb875909628b21f627a932",
+        "sha256": "460765b48e7164b9904e4eb9c0cc6978e4cd50f6e69477f674acb39009914d64"
+      },
+      "header": "def ClosingActualOneRow (Q : Nat → List Nat) : EndpointRow",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightClosingTailFiniteCover",
+      "name": "ClosingActualOneRow",
+      "source_identity": {
+        "bytes": 9279,
+        "git_blob": "5f36686315461ee07443337e67919c73a5478611",
+        "sha256": "632dfed6dcdbda2b35acc84000540144775a0fb406ff34566a45798de0aea4cd"
+      },
+      "source_offset": 1056,
+      "source_path": "project/P196/UniformCapLeftTailDynamics/RootEightClosingTailFiniteCover.lean",
+      "text": "def ClosingActualOneRow (Q : Nat → List Nat) : EndpointRow :=\n  ((Q 1).take 10,exitCarry ((Q 1).drop 10).reverse 0,\n    exitCarry\n      ((N152CarrySeparation.NeutralRunInverse.aligned (Q 1) 1 0).drop 10).reverse 0)"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 139,
+        "git_blob": "327677aafc2d894b5c59c26bced8d9ebe687f91d",
+        "sha256": "4a32e782f12532822a9f2944750106b4a60b1f886daa38140196865ea15e6fe4"
+      },
+      "header": "def ClosingFiniteShortCover (Y : List Nat) (rows : List EndpointRow) : Prop",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightClosingTailFiniteCover",
+      "name": "ClosingFiniteShortCover",
+      "source_identity": {
+        "bytes": 9279,
+        "git_blob": "5f36686315461ee07443337e67919c73a5478611",
+        "sha256": "632dfed6dcdbda2b35acc84000540144775a0fb406ff34566a45798de0aea4cd"
+      },
+      "source_offset": 1272,
+      "source_path": "project/P196/UniformCapLeftTailDynamics/RootEightClosingTailFiniteCover.lean",
+      "text": "def ClosingFiniteShortCover (Y : List Nat) (rows : List EndpointRow) : Prop :=\n  ∀ row, row∈ClosingOneRows (Y.take 9) [] → row∈rows"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 129,
+        "git_blob": "45c3a15283c31a157be18590ad706b86590e65bf",
+        "sha256": "f1cd0d6e8fdcaeb6e60d20a44f8855c2fc329d573f8b68fd80cbeba1dc0ec02d"
+      },
+      "header": "def ClosingFiniteLongCover (Y : List Nat) (rows : List EndpointRow) : Prop",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightClosingTailFiniteCover",
+      "name": "ClosingFiniteLongCover",
+      "source_identity": {
+        "bytes": 9279,
+        "git_blob": "5f36686315461ee07443337e67919c73a5478611",
+        "sha256": "632dfed6dcdbda2b35acc84000540144775a0fb406ff34566a45798de0aea4cd"
+      },
+      "source_offset": 1405,
+      "source_path": "project/P196/UniformCapLeftTailDynamics/RootEightClosingTailFiniteCover.lean",
+      "text": "def ClosingFiniteLongCover (Y : List Nat) (rows : List EndpointRow) : Prop :=\n  ∀ row, row∈ClosingOneRows Y [] → row∈rows"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 437,
+        "git_blob": "432746de040b3566250584287f1a61ad93cb068b",
+        "sha256": "71a29c8efabd17bc5778cf638c224e007c07065e4cd3fd89b56fcf47a302701b"
+      },
+      "header": "def ClosingShortRowPossible (Y : List Nat) (row : EndpointRow) : Bool",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightClosingTailFiniteCover",
+      "name": "ClosingShortRowPossible",
+      "source_identity": {
+        "bytes": 9279,
+        "git_blob": "5f36686315461ee07443337e67919c73a5478611",
+        "sha256": "632dfed6dcdbda2b35acc84000540144775a0fb406ff34566a45798de0aea4cd"
+      },
+      "source_offset": 1528,
+      "source_path": "project/P196/UniformCapLeftTailDynamics/RootEightClosingTailFiniteCover.lean",
+      "text": "def ClosingShortRowPossible (Y : List Nat) (row : EndpointRow) : Bool :=\n  decide (row.1.length=9 ∧ row.2.1=1 ∧ row.2.2=0 ∧\n    exitCarry row.1 0=1 ∧ exitCarry row.1.reverse 1=0 ∧\n    (row.1.headD 0=4 ∨ row.1.headD 0=8 ∨ row.1.headD 0=9) ∧\n    paddedScan (N152CarrySeparation.NeutralRunInverse.aligned row.1 0 1)\n      1 0\n      (3+exitCarry (N152CarrySeparation.NeutralRunInverse.aligned row.1 0 1).reverse 0)\n      2=Y)"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 208,
+        "git_blob": "1c08a8711c488c9d41a83ef4f7b18ed4cb9a89a5",
+        "sha256": "59ef365927022487425f6dc1822fca3768ffd2c5db23f33a72b29cfde0a9da7c"
+      },
+      "header": "def ClosingLongRowPossible (row : EndpointRow) : Bool",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightClosingTailFiniteCover",
+      "name": "ClosingLongRowPossible",
+      "source_identity": {
+        "bytes": 9279,
+        "git_blob": "5f36686315461ee07443337e67919c73a5478611",
+        "sha256": "632dfed6dcdbda2b35acc84000540144775a0fb406ff34566a45798de0aea4cd"
+      },
+      "source_offset": 1951,
+      "source_path": "project/P196/UniformCapLeftTailDynamics/RootEightClosingTailFiniteCover.lean",
+      "text": "def ClosingLongRowPossible (row : EndpointRow) : Bool :=\n  decide (row.1.length=10 ∧\n    (row.1.headD 0=4 ∨ row.1.headD 0=8 ∨ row.1.headD 0=9) ∧\n    terminal16ExactPrefixPossible row.1 1 row.2.1=true)"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 246,
+        "git_blob": "b2b61356a3673e61afd137b9a23caf791e49d8c8",
+        "sha256": "70d462497301c55fe795d7e58fd12123fcfbdd33096218a32b40aa37c320823b"
+      },
+      "header": "def ClosingFinitePossible\n    (oneRow : EndpointRow) (shortRows longRows : List EndpointRow) : Bool",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightClosingTailFiniteCover",
+      "name": "ClosingFinitePossible",
+      "source_identity": {
+        "bytes": 9279,
+        "git_blob": "5f36686315461ee07443337e67919c73a5478611",
+        "sha256": "632dfed6dcdbda2b35acc84000540144775a0fb406ff34566a45798de0aea4cd"
+      },
+      "source_offset": 2153,
+      "source_path": "project/P196/UniformCapLeftTailDynamics/RootEightClosingTailFiniteCover.lean",
+      "text": "def ClosingFinitePossible\n    (oneRow : EndpointRow) (shortRows longRows : List EndpointRow) : Bool :=\n  (decide (oneRow.2.1=0 ∧ oneRow.2.2=0) &&\n      shortRows.any (ClosingShortRowPossible oneRow.1)) ||\n    longRows.any ClosingLongRowPossible"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 2792,
+        "git_blob": "ffb883c652660f90bedf95a58dba22f50a27ac27",
+        "sha256": "19340e29f0e22036bf9afaa9768685cdf48fed570a6df274b6e6ddc876784ae0"
+      },
+      "header": "theorem closing_tail_finite_alternatives\n    (Q : Nat → List Nat) (B Y : List Nat) (n : Nat)\n    (shortRows longRows : List EndpointRow)\n    (hWhole : ClosingOpeningWholeState Q B n)\n    (hY : Y.length=10) (hTake : (Q 1).take 10=Y)\n    (hShortCover : ClosingFiniteShortCover Y shortRows)\n    (hLongCover : ClosingFiniteLongCover Y longRows) :\n    ClosingOpeningWholeState Q B n ∧ ClosingFilteredCut Q [] 9 ∧\n      exitCarry (ClosingTail Q) 0=1 ∧\n      exitCarry (ClosingTail Q).reverse 1=0 ∧ ClosingCanonicalHeadRows Q ∧\n      ((ClosingNineWholeMap Q Y ∧ ClosingShortOneAnnotation Q Y ∧\n          (ClosingTail Q,1,0)∈shortRows ∧\n          ClosingShortRowPossible Y (ClosingTail Q,1,0)=true) ∨\n       (10≤(ClosingTail Q).length ∧ ClosingFilteredCut Q [] 10 ∧\n          Q 1=Y++(Q 1).drop 10 ∧\n          ClosingTailEndpoint Q 10∈ClosingTerminalRows Y [] ∧\n          ClosingTailEndpoint Q 10∈longRows ∧\n          ClosingLongRowPossible (ClosingTailEndpoint Q 10)=true))",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightClosingTailFiniteCover",
+      "name": "closing_tail_finite_alternatives",
+      "source_identity": {
+        "bytes": 9279,
+        "git_blob": "5f36686315461ee07443337e67919c73a5478611",
+        "sha256": "632dfed6dcdbda2b35acc84000540144775a0fb406ff34566a45798de0aea4cd"
+      },
+      "source_offset": 2885,
+      "source_path": "project/P196/UniformCapLeftTailDynamics/RootEightClosingTailFiniteCover.lean",
+      "text": "theorem closing_tail_finite_alternatives\n    (Q : Nat → List Nat) (B Y : List Nat) (n : Nat)\n    (shortRows longRows : List EndpointRow)\n    (hWhole : ClosingOpeningWholeState Q B n)\n    (hY : Y.length=10) (hTake : (Q 1).take 10=Y)\n    (hShortCover : ClosingFiniteShortCover Y shortRows)\n    (hLongCover : ClosingFiniteLongCover Y longRows) :\n    ClosingOpeningWholeState Q B n ∧ ClosingFilteredCut Q [] 9 ∧\n      exitCarry (ClosingTail Q) 0=1 ∧\n      exitCarry (ClosingTail Q).reverse 1=0 ∧ ClosingCanonicalHeadRows Q ∧\n      ((ClosingNineWholeMap Q Y ∧ ClosingShortOneAnnotation Q Y ∧\n          (ClosingTail Q,1,0)∈shortRows ∧\n          ClosingShortRowPossible Y (ClosingTail Q,1,0)=true) ∨\n       (10≤(ClosingTail Q).length ∧ ClosingFilteredCut Q [] 10 ∧\n          Q 1=Y++(Q 1).drop 10 ∧\n          ClosingTailEndpoint Q 10∈ClosingTerminalRows Y [] ∧\n          ClosingTailEndpoint Q 10∈longRows ∧\n          ClosingLongRowPossible (ClosingTailEndpoint Q 10)=true)) := by\n  obtain ⟨hParent,hNine,hForward,hReverse,hHeads,hCases⟩ :=\n    closing_tail_nine_or_ten_cover Q B Y n hWhole hY hTake\n  have hHeadChoices := closing_head_choices_of_canonical Q hHeads\n  refine ⟨hParent,hNine,hForward,hReverse,hHeads,?_⟩\n  rcases hCases with hShort | ⟨hLong,hTen,hSplit,hFiltered⟩\n  · have hRaw : (ClosingTail Q,1,0)∈ClosingOneRows (Y.take 9) [] :=\n      (List.mem_filter.mp hShort.filtered_whole_source).1\n    have hMember : (ClosingTail Q,1,0)∈shortRows :=\n      hShortCover (ClosingTail Q,1,0) hRaw\n    have hCheck : ClosingShortRowPossible Y (ClosingTail Q,1,0)=true := by\n      unfold ClosingShortRowPossible\n      exact decide_eq_true\n        ⟨hShort.source_length,rfl,rfl,hShort.source_forward,hShort.source_reverse,\n          hHeadChoices,hShort.complete_map⟩\n    have hOne := (closing_short_one_annotated_cut Q B Y n hWhole hShort).2.2\n    exact Or.inl ⟨hShort,hOne,hMember,hCheck⟩\n  · have hRaw : ClosingTailEndpoint Q 10∈ClosingOneRows Y [] :=\n      (List.mem_filter.mp hFiltered).1\n    have hMember : ClosingTailEndpoint Q 10∈longRows :=\n      hLongCover (ClosingTailEndpoint Q 10) hRaw\n    have hPrefixHead :\n        ((ClosingTail Q).take 10).headD 0=(ClosingTail Q).headD 0 := by\n      cases ClosingTail Q <;> rfl\n    have hPrefixHeads :\n        ((ClosingTail Q).take 10).headD 0=4 ∨\n        ((ClosingTail Q).take 10).headD 0=8 ∨\n        ((ClosingTail Q).take 10).headD 0=9 := by\n      rw [hPrefixHead]\n      exact hHeadChoices\n    have hCheck : ClosingLongRowPossible (ClosingTailEndpoint Q 10)=true := by\n      unfold ClosingLongRowPossible ClosingTailEndpoint\n      exact decide_eq_true ⟨hTen.source_prefix_length,hPrefixHeads,hTen.exact_check⟩\n    exact Or.inr ⟨hLong,hTen,hSplit,hFiltered,hMember,hCheck⟩"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 1736,
+        "git_blob": "5f664c7915aabc4e21cb9960001b252e4fd60af4",
+        "sha256": "14b33b1dc9a45bf06fdd211246178e8380f21e3b5c6f130b9263a0e0b60b81d2"
+      },
+      "header": "theorem phase1_final_four_eight\n    (Q : Nat → List Nat) (B : List Nat) (n : Nat)\n    (hParent : PhaseOneThreeWholeState Q B n) :\n    PhaseOneThreeWholeState Q B n ∧\n      ∃ P, (Q 1=P++[4] ∧ exitCarry P 1=0) ∨\n        (Q 1=P++[8] ∧ exitCarry P 1=1)",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseOneFinalFourEight",
+      "name": "phase1_final_four_eight",
+      "source_identity": {
+        "bytes": 6197,
+        "git_blob": "6008924bf988e015f3b4f9853782e43a1cec3df8",
+        "sha256": "7f7c54486b258815f32b754c951720c4fcaa3aebdc9a2f5830d4c49e36109d99"
+      },
+      "source_offset": 3987,
+      "source_path": "project/P196/UniformCapLeftTailDynamics/RootEightPhaseOneFinalFourEight.lean",
+      "text": "theorem phase1_final_four_eight\n    (Q : Nat → List Nat) (B : List Nat) (n : Nat)\n    (hParent : PhaseOneThreeWholeState Q B n) :\n    PhaseOneThreeWholeState Q B n ∧\n      ∃ P, (Q 1=P++[4] ∧ exitCarry P 1=0) ∨\n        (Q 1=P++[8] ∧ exitCarry P 1=1) := by\n  have h := hParent.2.2\n  have hNonempty : Q 1≠[] := by\n    intro hEmpty\n    have hBad : (0 : Nat)=1 := by\n      simpa only [hEmpty,List.reverse_nil,exitCarry] using h.one_reverse\n    cases hBad\n  cases hReverse : (Q 1).reverse with\n  | nil =>\n    have hEmpty : Q 1=[] := by\n      have h := congrArg List.reverse hReverse\n      simpa only [List.reverse_reverse,List.reverse_nil] using h\n    exact False.elim (hNonempty hEmpty)\n  | cons x R =>\n    have hWord : Q 1=R.reverse++[x] := by\n      have h := congrArg List.reverse hReverse\n      simpa only [List.reverse_reverse,List.reverse_cons] using h\n    have hR : bounded R.reverse := by\n      intro z hz\n      apply h.one_bounded z\n      rw [hWord]\n      exact List.mem_append_left _ hz\n    have hImage :\n        bounded (N152CarrySeparation.NeutralRunInverse.aligned (R.reverse++[x]) 1 0) := by\n      rw [←hWord,←h.alignment]\n      exact h.two_bounded\n    have hForward : exitCarry (R.reverse++[x]) 1=0 := by\n      rw [←hWord]\n      exact h.one_forward\n    have hMap :\n        paddedScan (N152CarrySeparation.NeutralRunInverse.aligned (R.reverse++[x]) 1 0)\n          0 0 4 8=Q 3++[16] := by\n      rw [←hWord]\n      exact h.same_one_three_map\n    have hChoices := phase1_final_source_choices R.reverse (Q 3) x hR hImage hForward hMap\n    refine ⟨hParent,R.reverse,?_⟩\n    rcases hChoices with ⟨rfl,hCarry⟩ | ⟨rfl,hCarry⟩\n    · exact Or.inl ⟨hWord,hCarry⟩\n    · exact Or.inr ⟨hWord,hCarry⟩"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 68,
+        "git_blob": "1db66757343d0148885806ca6ad6a6747eb25100",
+        "sha256": "37d76b59d1072de4285be699e3ab7ac4fa65c366107af5f762d0b58fc72db391"
+      },
+      "header": "abbrev ClosingTail (Q : Nat → List Nat) : List Nat",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightClosingOpeningSameWordPredecessor",
+      "name": "ClosingTail",
+      "source_identity": {
+        "bytes": 13648,
+        "git_blob": "bf90082fbe899f8aa6d886610d05165394b30ac4",
+        "sha256": "44553025c4aeba0ac44f445f30251a98c541879c3814f40be36c5fb41f697afa"
+      },
+      "source_offset": 4029,
+      "source_path": "project/P196/UniformCapLeftTailDynamics/RootEightClosingOpeningSameWordPredecessor.lean",
+      "text": "abbrev ClosingTail (Q : Nat → List Nat) : List Nat := (Q 227).tail"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 124,
+        "git_blob": "d353c25c7fb47ecd18914c498b155b7028650e6f",
+        "sha256": "bac76eb6336cb182289484325bc5295fec2df5a3e284c2f15f593b8b0f7823a3"
+      },
+      "header": "abbrev ClosingImage (Q : Nat → List Nat) : List Nat",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightClosingOpeningSameWordPredecessor",
+      "name": "ClosingImage",
+      "source_identity": {
+        "bytes": 13648,
+        "git_blob": "bf90082fbe899f8aa6d886610d05165394b30ac4",
+        "sha256": "44553025c4aeba0ac44f445f30251a98c541879c3814f40be36c5fb41f697afa"
+      },
+      "source_offset": 4097,
+      "source_path": "project/P196/UniformCapLeftTailDynamics/RootEightClosingOpeningSameWordPredecessor.lean",
+      "text": "abbrev ClosingImage (Q : Nat → List Nat) : List Nat :=\n  N152CarrySeparation.NeutralRunInverse.aligned (ClosingTail Q) 0 1"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 975,
+        "git_blob": "8ed245b8b780ac506953376c3f490679648dc848",
+        "sha256": "d5745aeffccd203c653e789f0036fa72df1f4fcbb63383288b67ba189870f3c5"
+      },
+      "header": "structure ClosingOpeningSameWordData (Q : Nat → List Nat) : Prop where\n  source_bounded : bounded (ClosingTail Q)\n  image_bounded : bounded (ClosingImage Q)\n  source_word : Q 227=6::ClosingTail Q\n  source_forward : exitCarry (ClosingTail Q) 0=1\n  source_reverse : exitCarry (ClosingTail Q).reverse 1=0\n  zero_word : Q 0=ClosingImage Q++[2]\n  zero_reverse : exitCarry (Q 0).reverse 0=exitCarry (ClosingImage Q).reverse 0\n  original_opening_map :\n    paddedScan (Q 0) 1 0 (3+exitCarry (Q 0).reverse 0) 2=Q 1++[4]\n  original_opening_source :\n    Q 1++[4,10,16]=\n      PhaseThirtyNinePrefixFilters.phase38Scan (Q 0++[2,8]) 1 (3+exitCarry (Q 0).reverse 0)\n  same_one_map :\n    paddedScan (ClosingImage Q) 1 0 (3+exitCarry (ClosingImage Q).reverse 0) 2=Q 1\n  source_terminal : Terminal16State (ClosingTail Q++[10,13]) 1\n  one_short_terminal : Terminal16State (Q 1++[10]) 4\n  length_zero : (ClosingTail Q).length+1=(Q 0).length\n  length_one : (ClosingTail Q).length+1=(Q 1).length",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightClosingOpeningSameWordPredecessor",
+      "name": "ClosingOpeningSameWordData",
+      "source_identity": {
+        "bytes": 13648,
+        "git_blob": "bf90082fbe899f8aa6d886610d05165394b30ac4",
+        "sha256": "44553025c4aeba0ac44f445f30251a98c541879c3814f40be36c5fb41f697afa"
+      },
+      "source_offset": 4221,
+      "source_path": "project/P196/UniformCapLeftTailDynamics/RootEightClosingOpeningSameWordPredecessor.lean",
+      "text": "structure ClosingOpeningSameWordData (Q : Nat → List Nat) : Prop where\n  source_bounded : bounded (ClosingTail Q)\n  image_bounded : bounded (ClosingImage Q)\n  source_word : Q 227=6::ClosingTail Q\n  source_forward : exitCarry (ClosingTail Q) 0=1\n  source_reverse : exitCarry (ClosingTail Q).reverse 1=0\n  zero_word : Q 0=ClosingImage Q++[2]\n  zero_reverse : exitCarry (Q 0).reverse 0=exitCarry (ClosingImage Q).reverse 0\n  original_opening_map :\n    paddedScan (Q 0) 1 0 (3+exitCarry (Q 0).reverse 0) 2=Q 1++[4]\n  original_opening_source :\n    Q 1++[4,10,16]=\n      PhaseThirtyNinePrefixFilters.phase38Scan (Q 0++[2,8]) 1 (3+exitCarry (Q 0).reverse 0)\n  same_one_map :\n    paddedScan (ClosingImage Q) 1 0 (3+exitCarry (ClosingImage Q).reverse 0) 2=Q 1\n  source_terminal : Terminal16State (ClosingTail Q++[10,13]) 1\n  one_short_terminal : Terminal16State (Q 1++[10]) 4\n  length_zero : (ClosingTail Q).length+1=(Q 0).length\n  length_one : (ClosingTail Q).length+1=(Q 1).length"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 190,
+        "git_blob": "dd948be2769122d41cc998f837181dac838688fe",
+        "sha256": "dc6398ff835aa0613608cd4490875db6a27911d307837fc56a3578a3ea796db8"
+      },
+      "header": "abbrev ClosingOpeningWholeState (Q : Nat → List Nat) (B : List Nat) (n : Nat) : Prop",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightClosingOpeningSameWordPredecessor",
+      "name": "ClosingOpeningWholeState",
+      "source_identity": {
+        "bytes": 13648,
+        "git_blob": "bf90082fbe899f8aa6d886610d05165394b30ac4",
+        "sha256": "44553025c4aeba0ac44f445f30251a98c541879c3814f40be36c5fb41f697afa"
+      },
+      "source_offset": 5196,
+      "source_path": "project/P196/UniformCapLeftTailDynamics/RootEightClosingOpeningSameWordPredecessor.lean",
+      "text": "abbrev ClosingOpeningWholeState (Q : Nat → List Nat) (B : List Nat) (n : Nat) : Prop :=\n  (PhaseOneThreeWholeState Q B n ∧ ClosingZeroSameWordData Q) ∧\n    ClosingOpeningSameWordData Q"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 155,
+        "git_blob": "edd6106cc44253294afe8e9b501f26351e8d8e1e",
+        "sha256": "de1a4b6072b5fd00f39377c85d5c80de5101318dd47d85370613c033680568d1"
+      },
+      "header": "def ClosingOneRows (ys seed : List Nat) : List EndpointRow",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightClosingOpeningSameWordPredecessor",
+      "name": "ClosingOneRows",
+      "source_identity": {
+        "bytes": 13648,
+        "git_blob": "bf90082fbe899f8aa6d886610d05165394b30ac4",
+        "sha256": "44553025c4aeba0ac44f445f30251a98c541879c3814f40be36c5fb41f697afa"
+      },
+      "source_offset": 7647,
+      "source_path": "project/P196/UniformCapLeftTailDynamics/RootEightClosingOpeningSameWordPredecessor.lean",
+      "text": "def ClosingOneRows (ys seed : List Nat) : List EndpointRow :=\n  prefixPreimagesWithPorts ys seed 0 1 0 0 3++\n    prefixPreimagesWithPorts ys seed 0 1 0 1 4"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 188,
+        "git_blob": "8922afe24665fde3bfa6bf2f235f6371e68609a4",
+        "sha256": "e89e185348bc246405d6c1e8a612cfd28620488f0292391a34e463a627fb5c91"
+      },
+      "header": "abbrev PhaseOneThreeWholeState\n    (Q : Nat → List Nat) (B : List Nat) (n : Nat) : Prop",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseOneThreeSameWordPredecessor",
+      "name": "PhaseOneThreeWholeState",
+      "source_identity": {
+        "bytes": 12723,
+        "git_blob": "c440225d32b64ac11846ac209ccee58e7c2648c9",
+        "sha256": "58b202ab774bd3a76becd087374dc467e98ed57ce7a6a03023cfb4bf84bc6231"
+      },
+      "source_offset": 4977,
+      "source_path": "project/P196/UniformCapLeftTailDynamics/RootEightPhaseOneThreeSameWordPredecessor.lean",
+      "text": "abbrev PhaseOneThreeWholeState\n    (Q : Nat → List Nat) (B : List Nat) (n : Nat) : Prop :=\n  PhaseThreeFiveWholeState Q B n ∧\n    PhaseZeroSevenWholeReturn Q ∧ OneThreeSameWordData Q"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 1135,
+        "git_blob": "99a09a698bd9de162fda9d9927345712829aede4",
+        "sha256": "989c76e0c1e4178b66a1a4ae14701d8911b63181fe637b54247453bb0d35f9c8"
+      },
+      "header": "structure OneThreeSameWordData (Q : Nat → List Nat) : Prop where\n  zero_bounded : bounded (Q 0)\n  one_bounded : bounded (Q 1)\n  two_bounded : bounded (Q 2)\n  alignment : Q 2=N152CarrySeparation.NeutralRunInverse.aligned (Q 1) 1 0\n  one_forward : exitCarry (Q 1) 1=0\n  one_reverse : exitCarry (Q 1).reverse 0=1\n  image_reverse : exitCarry (Q 2).reverse 0=0\n  root_rows :\n    (((Q 0).headD 0=8 ∨ (Q 0).headD 0=17) ∧\n      (Q 1).headD 0=12 ∧ (Q 3).headD 0=10 ∧ (Q 5).headD 0=3) ∨\n    ((Q 0).headD 0=18 ∧\n      (Q 1).headD 0=13 ∧ (Q 3).headD 0=12 ∧ (Q 5).headD 0=7)\n  phase0_map :\n    paddedScan (Q 0) 1 0 (3+exitCarry (Q 0).reverse 0) 2=Q 1++[4]\n  phase2_map :\n    paddedScan (Q 2) 0 0 4 8=Q 3++[16]\n  same_one_three_map :\n    paddedScan (N152CarrySeparation.NeutralRunInverse.aligned (Q 1) 1 0) 0 0 4 8=\n      Q 3++[16]\n  terminal_one : Terminal16State (Q 1++[4,10]) 4\n  terminal_one_exact_source :\n    Q 1++[4,10,16]=\n      phase38Scan (Q 0++[2,8]) 1 (3+exitCarry (Q 0).reverse 0)\n  length_zero_one : (Q 0).length=(Q 1).length\n  length_one_two : (Q 1).length=(Q 2).length\n  length_one_three : (Q 1).length=(Q 3).length",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseOneThreeSameWordPredecessor",
+      "name": "OneThreeSameWordData",
+      "source_identity": {
+        "bytes": 12723,
+        "git_blob": "c440225d32b64ac11846ac209ccee58e7c2648c9",
+        "sha256": "58b202ab774bd3a76becd087374dc467e98ed57ce7a6a03023cfb4bf84bc6231"
+      },
+      "source_offset": 3858,
+      "source_path": "project/P196/UniformCapLeftTailDynamics/RootEightPhaseOneThreeSameWordPredecessor.lean",
+      "text": "structure OneThreeSameWordData (Q : Nat → List Nat) : Prop where\n  zero_bounded : bounded (Q 0)\n  one_bounded : bounded (Q 1)\n  two_bounded : bounded (Q 2)\n  alignment : Q 2=N152CarrySeparation.NeutralRunInverse.aligned (Q 1) 1 0\n  one_forward : exitCarry (Q 1) 1=0\n  one_reverse : exitCarry (Q 1).reverse 0=1\n  image_reverse : exitCarry (Q 2).reverse 0=0\n  root_rows :\n    (((Q 0).headD 0=8 ∨ (Q 0).headD 0=17) ∧\n      (Q 1).headD 0=12 ∧ (Q 3).headD 0=10 ∧ (Q 5).headD 0=3) ∨\n    ((Q 0).headD 0=18 ∧\n      (Q 1).headD 0=13 ∧ (Q 3).headD 0=12 ∧ (Q 5).headD 0=7)\n  phase0_map :\n    paddedScan (Q 0) 1 0 (3+exitCarry (Q 0).reverse 0) 2=Q 1++[4]\n  phase2_map :\n    paddedScan (Q 2) 0 0 4 8=Q 3++[16]\n  same_one_three_map :\n    paddedScan (N152CarrySeparation.NeutralRunInverse.aligned (Q 1) 1 0) 0 0 4 8=\n      Q 3++[16]\n  terminal_one : Terminal16State (Q 1++[4,10]) 4\n  terminal_one_exact_source :\n    Q 1++[4,10,16]=\n      phase38Scan (Q 0++[2,8]) 1 (3+exitCarry (Q 0).reverse 0)\n  length_zero_one : (Q 0).length=(Q 1).length\n  length_one_two : (Q 1).length=(Q 2).length\n  length_one_three : (Q 1).length=(Q 3).length"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 201,
+        "git_blob": "b05a3e7776f5e2073d83b9e1c7319c9fa6832379",
+        "sha256": "dfdee6872706e18c03e8a4ad42a0087f0ca2db68cf6ce4139f8e580e6cb0f22c"
+      },
+      "header": "def terminal16ExactPrefixPossible (xs : List Nat) (b r : Nat) : Bool",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightTerminalSixteenExactReversePrefixBounds",
+      "name": "terminal16ExactPrefixPossible",
+      "source_identity": {
+        "bytes": 7048,
+        "git_blob": "14790c52d212857ee7b6cebb609109cbaa166870",
+        "sha256": "05c79027b12756a3e7c0a8291b3a1be5d13c88ccdc2c66d4078a138fd539fd24"
+      },
+      "source_offset": 3188,
+      "source_path": "project/P196/UniformCapLeftTailDynamics/RootEightTerminalSixteenExactReversePrefixBounds.lean",
+      "text": "def terminal16ExactPrefixPossible (xs : List Nat) (b r : Nat) : Bool :=\n  terminal16ExactPrefixCheck xs.length xs b r\n\n/-- Soundness keeps the complete bounded word, the same suffix, and its inlet1. -/"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 399,
+        "git_blob": "7c17c24f77ed92076b19257036c1edf269446d11",
+        "sha256": "b9e674bf31d2b6be491d11d21af4ed98a28b8290de7143dd026ce866d282d750"
+      },
+      "header": "theorem terminal16_exact_prefix_possible_of_state\n    (xs V : List Nat) (b r : Nat)\n    (hBound : bounded (xs++V))\n    (hstate : Terminal16State (xs++V) b)\n    (hr : r=exitCarry V.reverse 1) :\n    terminal16ExactPrefixPossible xs b r=true",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightTerminalSixteenExactReversePrefixBounds",
+      "name": "terminal16_exact_prefix_possible_of_state",
+      "source_identity": {
+        "bytes": 7048,
+        "git_blob": "14790c52d212857ee7b6cebb609109cbaa166870",
+        "sha256": "05c79027b12756a3e7c0a8291b3a1be5d13c88ccdc2c66d4078a138fd539fd24"
+      },
+      "source_offset": 5475,
+      "source_path": "project/P196/UniformCapLeftTailDynamics/RootEightTerminalSixteenExactReversePrefixBounds.lean",
+      "text": "theorem terminal16_exact_prefix_possible_of_state\n    (xs V : List Nat) (b r : Nat)\n    (hBound : bounded (xs++V))\n    (hstate : Terminal16State (xs++V) b)\n    (hr : r=exitCarry V.reverse 1) :\n    terminal16ExactPrefixPossible xs b r=true :=\n  terminal16_exact_prefix_check_sound xs.length xs V b r hBound hstate hr\n\n/-- The zero border advances two known cells while retaining the same endpoint. -/"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 449,
+        "git_blob": "e841fbf6908cd1c3c075e8ac11deb757e7e2fb1a",
+        "sha256": "b1b137d26733320d4edc3355ba7875fe2d9cc456402abea7b0bfe1423e95c892"
+      },
+      "header": "abbrev ClosingCanonicalHeadRows (Q : Nat → List Nat) : Prop",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightClosingTailShortLongCover",
+      "name": "ClosingCanonicalHeadRows",
+      "source_identity": {
+        "bytes": 5946,
+        "git_blob": "60fdfea588e9b9327a67b77a257c6c1fc46aec66",
+        "sha256": "f02404f33d423b5fd9504828859f0de6b04da513b3776fb125ee0524f7dbde54"
+      },
+      "source_offset": 812,
+      "source_path": "project/P196/UniformCapLeftTailDynamics/RootEightClosingTailShortLongCover.lean",
+      "text": "abbrev ClosingCanonicalHeadRows (Q : Nat → List Nat) : Prop :=\n  ∃ T, bounded T ∧\n    (((Q 0).headD 0=8 ∧ ClosingTail Q=4::T ∧ exitCarry T.reverse 1=0 ∧\n        Terminal16State (T++[10,13]) 3) ∨\n     ((Q 0).headD 0=17 ∧ ClosingTail Q=8::T ∧ exitCarry T.reverse 1=1 ∧\n        Terminal16State (T++[10,13]) 7) ∨\n     ((Q 0).headD 0=18 ∧ ClosingTail Q=9::T ∧ exitCarry T.reverse 1=0 ∧\n        Terminal16State (T++[10,13]) 8))"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 891,
+        "git_blob": "509e58f8bd369ebbe0eba596e7f86d2a3ad46d93",
+        "sha256": "b1d830aeaf29490984eea4176fc3e9f20f1314171e456d28503a20b5fa6ce2da"
+      },
+      "header": "structure ClosingNineWholeMap (Q : Nat → List Nat) (Y : List Nat) : Prop where\n  source_length : (ClosingTail Q).length=9\n  image_length : (ClosingImage Q).length=9\n  source_bounded : bounded (ClosingTail Q)\n  image_bounded : bounded (ClosingImage Q)\n  source_is_prefix : ClosingTail Q=(ClosingTail Q).take 9\n  source_drop_empty : (ClosingTail Q).drop 9=[]\n  image_drop_empty : (ClosingImage Q).drop 9=[]\n  exact_endpoint : ClosingTailEndpoint Q 9=(ClosingTail Q,1,0)\n  filtered_whole_source :\n    (ClosingTail Q,1,0)∈ClosingTerminalRows (Y.take 9) []\n  target_whole_word : Q 1=Y\n  complete_map :\n    paddedScan (ClosingImage Q) 1 0 (3+exitCarry (ClosingImage Q).reverse 0) 2=Y\n  source_forward : exitCarry (ClosingTail Q) 0=1\n  source_reverse : exitCarry (ClosingTail Q).reverse 1=0\n  source_terminal : Terminal16State (ClosingTail Q++[10,13]) 1\n  head_rows : ClosingCanonicalHeadRows Q",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightClosingTailShortLongCover",
+      "name": "ClosingNineWholeMap",
+      "source_identity": {
+        "bytes": 5946,
+        "git_blob": "60fdfea588e9b9327a67b77a257c6c1fc46aec66",
+        "sha256": "f02404f33d423b5fd9504828859f0de6b04da513b3776fb125ee0524f7dbde54"
+      },
+      "source_offset": 1235,
+      "source_path": "project/P196/UniformCapLeftTailDynamics/RootEightClosingTailShortLongCover.lean",
+      "text": "structure ClosingNineWholeMap (Q : Nat → List Nat) (Y : List Nat) : Prop where\n  source_length : (ClosingTail Q).length=9\n  image_length : (ClosingImage Q).length=9\n  source_bounded : bounded (ClosingTail Q)\n  image_bounded : bounded (ClosingImage Q)\n  source_is_prefix : ClosingTail Q=(ClosingTail Q).take 9\n  source_drop_empty : (ClosingTail Q).drop 9=[]\n  image_drop_empty : (ClosingImage Q).drop 9=[]\n  exact_endpoint : ClosingTailEndpoint Q 9=(ClosingTail Q,1,0)\n  filtered_whole_source :\n    (ClosingTail Q,1,0)∈ClosingTerminalRows (Y.take 9) []\n  target_whole_word : Q 1=Y\n  complete_map :\n    paddedScan (ClosingImage Q) 1 0 (3+exitCarry (ClosingImage Q).reverse 0) 2=Y\n  source_forward : exitCarry (ClosingTail Q) 0=1\n  source_reverse : exitCarry (ClosingTail Q).reverse 1=0\n  source_terminal : Terminal16State (ClosingTail Q++[10,13]) 1\n  head_rows : ClosingCanonicalHeadRows Q"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 1182,
+        "git_blob": "67ac6f558f5ee8e72f98d154c00a11196575a2e4",
+        "sha256": "30536900a8402bfa779e8ed1eeb4573327f282e43218bfd1bacf49fa586be24e"
+      },
+      "header": "structure ClosingShortOneAnnotation (Q : Nat → List Nat) (Y : List Nat) : Prop where\n  one_word : Q 1=Y\n  one_length : (Q 1).length=10\n  image_length : (N152CarrySeparation.NeutralRunInverse.aligned (Q 1) 1 0).length=10\n  one_prefix : (Q 1).take 10=Y\n  source_drop_empty : (Q 1).drop 10=[]\n  image_drop_empty :\n    (N152CarrySeparation.NeutralRunInverse.aligned (Q 1) 1 0).drop 10=[]\n  source_endpoint_zero : exitCarry ((Q 1).drop 10).reverse 0=0\n  image_endpoint_zero :\n    exitCarry\n      ((N152CarrySeparation.NeutralRunInverse.aligned (Q 1) 1 0).drop 10).reverse 0=0\n  actual_row :\n    ((Q 1).take 10,exitCarry ((Q 1).drop 10).reverse 0,\n      exitCarry\n        ((N152CarrySeparation.NeutralRunInverse.aligned (Q 1) 1 0).drop 10).reverse 0)=\n      (Y,0,0)\n  original_map :\n    paddedScan (N152CarrySeparation.NeutralRunInverse.aligned (Q 1) 1 0)\n      0 0 4 8=Q 3++[16]\n  raw_member : (Y,0,0)∈prefixPreimagesWithPorts ((Q 3).take 10) [] 1 0 1 0 4\n  exact_terminal_check : terminal16ExactPrefixPossible Y 4 0=true\n  filtered_member :\n    (Y,0,0)∈(prefixPreimagesWithPorts ((Q 3).take 10) [] 1 0 1 0 4).filter\n      (fun row => terminal16ExactPrefixPossible row.1 4 row.2.1)",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightClosingShortOneAnnotatedCut",
+      "name": "ClosingShortOneAnnotation",
+      "source_identity": {
+        "bytes": 5867,
+        "git_blob": "7eb44cfc2aa53fedb5bd6e1417dfedc111bf19a9",
+        "sha256": "282b8202a862c37dc0a0a2f36e1c0760245fa1543010d0e8199dac5589bf9569"
+      },
+      "source_offset": 950,
+      "source_path": "project/P196/UniformCapLeftTailDynamics/RootEightClosingShortOneAnnotatedCut.lean",
+      "text": "structure ClosingShortOneAnnotation (Q : Nat → List Nat) (Y : List Nat) : Prop where\n  one_word : Q 1=Y\n  one_length : (Q 1).length=10\n  image_length : (N152CarrySeparation.NeutralRunInverse.aligned (Q 1) 1 0).length=10\n  one_prefix : (Q 1).take 10=Y\n  source_drop_empty : (Q 1).drop 10=[]\n  image_drop_empty :\n    (N152CarrySeparation.NeutralRunInverse.aligned (Q 1) 1 0).drop 10=[]\n  source_endpoint_zero : exitCarry ((Q 1).drop 10).reverse 0=0\n  image_endpoint_zero :\n    exitCarry\n      ((N152CarrySeparation.NeutralRunInverse.aligned (Q 1) 1 0).drop 10).reverse 0=0\n  actual_row :\n    ((Q 1).take 10,exitCarry ((Q 1).drop 10).reverse 0,\n      exitCarry\n        ((N152CarrySeparation.NeutralRunInverse.aligned (Q 1) 1 0).drop 10).reverse 0)=\n      (Y,0,0)\n  original_map :\n    paddedScan (N152CarrySeparation.NeutralRunInverse.aligned (Q 1) 1 0)\n      0 0 4 8=Q 3++[16]\n  raw_member : (Y,0,0)∈prefixPreimagesWithPorts ((Q 3).take 10) [] 1 0 1 0 4\n  exact_terminal_check : terminal16ExactPrefixPossible Y 4 0=true\n  filtered_member :\n    (Y,0,0)∈(prefixPreimagesWithPorts ((Q 3).take 10) [] 1 0 1 0 4).filter\n      (fun row => terminal16ExactPrefixPossible row.1 4 row.2.1)"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 196,
+        "git_blob": "7b719e79a327b7a9272e0668a06dd7f8cc0bd3ee",
+        "sha256": "aa158c7f8ccca7e9279b747b38d5f2c7c6f3b15ed1b3a3579f5948dd5e23e937"
+      },
+      "header": "def ClosingTailEndpoint (Q : Nat → List Nat) (k : Nat) : EndpointRow",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightClosingTailNineAnnotatedPrefix",
+      "name": "ClosingTailEndpoint",
+      "source_identity": {
+        "bytes": 7765,
+        "git_blob": "ff7a60fce2b3d3190770cbda5cf2bac4c6eef8c2",
+        "sha256": "119a05b80ca7763289fa9d19072c36025a6bd9ce55f0337d0c79a163b1d5c4a7"
+      },
+      "source_offset": 929,
+      "source_path": "project/P196/UniformCapLeftTailDynamics/RootEightClosingTailNineAnnotatedPrefix.lean",
+      "text": "def ClosingTailEndpoint (Q : Nat → List Nat) (k : Nat) : EndpointRow :=\n  ((ClosingTail Q).take k,exitCarry ((ClosingTail Q).drop k).reverse 1,\n    exitCarry ((ClosingImage Q).drop k).reverse 0)"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 163,
+        "git_blob": "94f66cda46a51230738fbd8ec0ebd6ea9d583d89",
+        "sha256": "7f89444e82e608fdef803456d0df3acab0b0fe5e6bddc91971372e70b8f8b2c8"
+      },
+      "header": "def ClosingTerminalRows (ys seed : List Nat) : List EndpointRow",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightClosingTailNineAnnotatedPrefix",
+      "name": "ClosingTerminalRows",
+      "source_identity": {
+        "bytes": 7765,
+        "git_blob": "ff7a60fce2b3d3190770cbda5cf2bac4c6eef8c2",
+        "sha256": "119a05b80ca7763289fa9d19072c36025a6bd9ce55f0337d0c79a163b1d5c4a7"
+      },
+      "source_offset": 1125,
+      "source_path": "project/P196/UniformCapLeftTailDynamics/RootEightClosingTailNineAnnotatedPrefix.lean",
+      "text": "def ClosingTerminalRows (ys seed : List Nat) : List EndpointRow :=\n  (ClosingOneRows ys seed).filter\n    (fun row => terminal16ExactPrefixPossible row.1 1 row.2.1)"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 1559,
+        "git_blob": "f421ae3c3b73c940cb6b6d4db7093f5b0617ea46",
+        "sha256": "6a296add0f97beda83a243a9e3d9bcc02dd13d231f453405ed5bed08a99885f4"
+      },
+      "header": "structure ClosingFilteredCut\n    (Q : Nat → List Nat) (seed : List Nat) (k : Nat) : Prop where\n  source_size : k≤(ClosingTail Q).length\n  image_size : k≤(ClosingImage Q).length\n  target_size : k≤(Q 1).length\n  source_prefix_length : ((ClosingTail Q).take k).length=k\n  image_prefix_length : ((ClosingImage Q).take k).length=k\n  target_prefix_length : ((Q 1).take k).length=k\n  source_split : ClosingTail Q=(ClosingTail Q).take k++(ClosingTail Q).drop k\n  image_split : ClosingImage Q=(ClosingImage Q).take k++(ClosingImage Q).drop k\n  target_split : Q 1=(Q 1).take k++(Q 1).drop k\n  complete_cut_map :\n    paddedScan (ClosingImage Q) 1 0 (3+exitCarry (ClosingImage Q).reverse 0) 2=\n      (Q 1).take k++(Q 1).drop k\n  bounded_terminal_cut :\n    bounded ((ClosingTail Q).take k++((ClosingTail Q).drop k++[10,13]))\n  terminal_cut :\n    Terminal16State ((ClosingTail Q).take k++((ClosingTail Q).drop k++[10,13])) 1\n  terminal_endpoint :\n    exitCarry ((ClosingTail Q).drop k++[10,13]).reverse 1=\n      exitCarry ((ClosingTail Q).drop k).reverse 1\n  seed_prefix : ∃ R, ClosingTail Q=seed++R\n  raw_member : ClosingTailEndpoint Q k∈ClosingOneRows ((Q 1).take k) seed\n  exact_check :\n    terminal16ExactPrefixPossible ((ClosingTail Q).take k) 1\n      (exitCarry ((ClosingTail Q).drop k).reverse 1)=true\n  filtered_member : ClosingTailEndpoint Q k∈ClosingTerminalRows ((Q 1).take k) seed\n  full_cut_endpoints :\n    k=(ClosingTail Q).length →\n      exitCarry ((ClosingTail Q).drop k).reverse 1=1 ∧\n      exitCarry ((ClosingImage Q).drop k).reverse 0=0",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightClosingTailNineAnnotatedPrefix",
+      "name": "ClosingFilteredCut",
+      "source_identity": {
+        "bytes": 7765,
+        "git_blob": "ff7a60fce2b3d3190770cbda5cf2bac4c6eef8c2",
+        "sha256": "119a05b80ca7763289fa9d19072c36025a6bd9ce55f0337d0c79a163b1d5c4a7"
+      },
+      "source_offset": 1290,
+      "source_path": "project/P196/UniformCapLeftTailDynamics/RootEightClosingTailNineAnnotatedPrefix.lean",
+      "text": "structure ClosingFilteredCut\n    (Q : Nat → List Nat) (seed : List Nat) (k : Nat) : Prop where\n  source_size : k≤(ClosingTail Q).length\n  image_size : k≤(ClosingImage Q).length\n  target_size : k≤(Q 1).length\n  source_prefix_length : ((ClosingTail Q).take k).length=k\n  image_prefix_length : ((ClosingImage Q).take k).length=k\n  target_prefix_length : ((Q 1).take k).length=k\n  source_split : ClosingTail Q=(ClosingTail Q).take k++(ClosingTail Q).drop k\n  image_split : ClosingImage Q=(ClosingImage Q).take k++(ClosingImage Q).drop k\n  target_split : Q 1=(Q 1).take k++(Q 1).drop k\n  complete_cut_map :\n    paddedScan (ClosingImage Q) 1 0 (3+exitCarry (ClosingImage Q).reverse 0) 2=\n      (Q 1).take k++(Q 1).drop k\n  bounded_terminal_cut :\n    bounded ((ClosingTail Q).take k++((ClosingTail Q).drop k++[10,13]))\n  terminal_cut :\n    Terminal16State ((ClosingTail Q).take k++((ClosingTail Q).drop k++[10,13])) 1\n  terminal_endpoint :\n    exitCarry ((ClosingTail Q).drop k++[10,13]).reverse 1=\n      exitCarry ((ClosingTail Q).drop k).reverse 1\n  seed_prefix : ∃ R, ClosingTail Q=seed++R\n  raw_member : ClosingTailEndpoint Q k∈ClosingOneRows ((Q 1).take k) seed\n  exact_check :\n    terminal16ExactPrefixPossible ((ClosingTail Q).take k) 1\n      (exitCarry ((ClosingTail Q).drop k).reverse 1)=true\n  filtered_member : ClosingTailEndpoint Q k∈ClosingTerminalRows ((Q 1).take k) seed\n  full_cut_endpoints :\n    k=(ClosingTail Q).length →\n      exitCarry ((ClosingTail Q).drop k).reverse 1=1 ∧\n      exitCarry ((ClosingImage Q).drop k).reverse 0=0"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 156,
+        "git_blob": "eaad046431c141a40f7800d62b4d53ca2d38aabb",
+        "sha256": "a4de8ed8f25548f15c5fb18ca0005f90c047f82b48c5bf0c74c23295fccdbcb4"
+      },
+      "header": "abbrev Terminal16State (U : List Nat) (b : Nat) : Prop",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyTwentyFourSixTenSourcePeeling",
+      "name": "Terminal16State",
+      "source_identity": {
+        "bytes": 5861,
+        "git_blob": "27716a76fa21e690bb90d35ca5be2197db6e7e89",
+        "sha256": "cf900bb5c6d28361aebfc5926938ef32a223aeead89a665ff04cc179c780acc1"
+      },
+      "source_offset": 789,
+      "source_path": "project/P196/UniformCapLeftTailDynamics/RootEightPhaseTwentyTwentyFourSixTenSourcePeeling.lean",
+      "text": "abbrev Terminal16State (U : List Nat) (b : Nat) : Prop :=\n  ∃ F i p, bounded F ∧ i≤1 ∧ p+i=b+exitCarry F.reverse 0 ∧\n    U++[16]=phase38Scan F i p"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 44,
+        "git_blob": "a25a2a1b06a2f43f7705935eb3180647c4711861",
+        "sha256": "7dd31c81ed078b88e111416a1311ba82531b40a90b18eb3f0eb9ad37a5a7b821"
+      },
+      "header": "abbrev EndpointRow",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightCarryAnnotatedPrefixInverse",
+      "name": "EndpointRow",
+      "source_identity": {
+        "bytes": 14187,
+        "git_blob": "47478f42bffb676f1774c49bbd5f1fe6a9f007fd",
+        "sha256": "3a6d4ce44470abcc5136c92bd312dd44a0a30761dc10000f0a410485a4558d1e"
+      },
+      "source_offset": 1656,
+      "source_path": "project/P196/UniformCapLeftTailDynamics/RootEightCarryAnnotatedPrefixInverse.lean",
+      "text": "abbrev EndpointRow := List Nat × Nat × Nat"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 152,
+        "git_blob": "af90275e62318af7341cf13ab5beb2f0e261c738",
+        "sha256": "46a29af3f8cd59ee9b317f50fe91d8526b83aedbd50963dc64a94451927fc1a9"
+      },
+      "header": "def paddedScan (G : List Nat) (i j p t : Nat) : List Nat",
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFourteenThirtySmallOnePrefixInverse",
+      "name": "paddedScan",
+      "source_identity": {
+        "bytes": 8719,
+        "git_blob": "e21a883e29fad3d746f0567e4e3931c61507d5d6",
+        "sha256": "d1b42cb7bb96d1378bf71e4d132f6971dc57bf1cf1ec815af226eb0b23c4aed6"
+      },
+      "source_offset": 727,
+      "source_path": "project/P196/UniformCapLeftTailDynamics/RootEightPhaseFourteenThirtySmallOnePrefixInverse.lean",
+      "text": "def paddedScan (G : List Nat) (i j p t : Nat) : List Nat :=\n  List.zipWith (·+·) (digits G i++[t+exitCarry G i])\n    (p::(digits G.reverse j).reverse)"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 117,
+        "git_blob": "31e8484d43f8e112040505659bed17de43ba805e",
+        "sha256": "d4302b0e2e4e957f8f0d554c0ea4d460894a6bf4436d36fe50a94e283ec8946f"
+      },
+      "header": "def aligned (A : List Nat) (l h : Nat) : List Nat",
+      "module": "P196.N152CarrySeparation.NeutralRunInverse",
+      "name": "aligned",
+      "source_identity": {
+        "bytes": 17784,
+        "git_blob": "9394114b2aa52e7be3defef1d190c6ed8853aa99",
+        "sha256": "bc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c"
+      },
+      "source_offset": 290,
+      "source_path": "project/P196/N152CarrySeparation/NeutralRunInverse.lean",
+      "text": "def aligned (A : List Nat) (l h : Nat) : List Nat :=\n  List.zipWith (·+·) (digits A l) (digits A.reverse h).reverse"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 92,
+        "git_blob": "feaecef024e4838d7b7d2334a89d4e4af1546f7a",
+        "sha256": "dc2a0cd63ad9a8fbfc9ad40cb8389a847a11b1f697fa43e7e7ce56d9a66c07f8"
+      },
+      "header": "def exitCarry : List Nat → Nat → Nat\n  | [], c => c\n  | a::A,c => exitCarry A ((a+c)/10)",
+      "module": "P196.N152CarrySeparation.TraceExit",
+      "name": "exitCarry",
+      "source_identity": {
+        "bytes": 568,
+        "git_blob": "59bff92fbd41545875811495f210beed7c947815",
+        "sha256": "c681cb8a831dc1e3c5d1b434dd6b193b09691eec500a7ca5c32a52c1506dc0e2"
+      },
+      "source_offset": 107,
+      "source_path": "project/P196/N152CarrySeparation/TraceExit.lean",
+      "text": "def exitCarry : List Nat → Nat → Nat\n  | [], c => c\n  | a::A,c => exitCarry A ((a+c)/10)"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 53,
+        "git_blob": "8161f04e228a9e803ce618e48f8d39c655a3f9dd",
+        "sha256": "0401ca37c0d7ea4a1f9713dd43089ec1727ccc87a42aae3497e9022e05b86996"
+      },
+      "header": "def bounded (Q : List Nat) : Prop",
+      "module": "P196.N152CarrySeparation.SevenFrameLiteralBridge",
+      "name": "bounded",
+      "source_identity": {
+        "bytes": 8184,
+        "git_blob": "bd32404beed25976500a4b4fcd7bed7db8927071",
+        "sha256": "29cf012f33293eeb02c8d2daab434c06f0626d4899158d44b391636c8efce869"
+      },
+      "source_offset": 1538,
+      "source_path": "project/P196/N152CarrySeparation/SevenFrameLiteralBridge.lean",
+      "text": "def bounded (Q : List Nat) : Prop := ∀ x∈Q,x≤18"
+    }
+  ],
+  "consumed_standard_contracts": [
+    {
+      "declaration_identity": {
+        "bytes": 440,
+        "git_blob": "24ac9573f45470af94a9802478c291de1b25ab40",
+        "sha256": "829b77a68bdec56225cfdc3e1614d1a17a58af7ca1f7feff907057766dcf472f"
+      },
+      "header": "@[simp] theorem reverse_cons {a : α} {as : List α} : reverse (a :: as) = reverse as ++ [a]",
+      "name": "reverse_cons",
+      "path": "standard/Init/Data/List/Basic.lean",
+      "source_identity": {
+        "bytes": 86710,
+        "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64",
+        "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77"
+      },
+      "source_offset": 23228,
+      "text": "@[simp] theorem reverse_cons {a : α} {as : List α} : reverse (a :: as) = reverse as ++ [a] := by\n  simp [reverse, reverseAux]\n  rw [← reverseAux_eq_append]\n\n/-! ### flatten -/\n\n/--\nConcatenates a list of lists into a single list, preserving the order of the elements.\n\n`O(|flatten L|)`.\n\nExamples:\n* `[[\"a\"], [\"b\", \"c\"]].flatten = [\"a\", \"b\", \"c\"]`\n* `[[\"a\"], [], [\"b\", \"c\"], [\"d\", \"e\", \"f\"]].flatten = [\"a\", \"b\", \"c\", \"d\", \"e\", \"f\"]`\n-/"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 64,
+        "git_blob": "6254892db57053be74f07f5d2a00ee61c48bdf9e",
+        "sha256": "82827e784b83b5883da06e6c544b9bfaae9517e5d2821ec1c0628bc5e6b35bbe"
+      },
+      "header": "@[simp] theorem reverse_nil : reverse ([] : List α) = []",
+      "name": "reverse_nil",
+      "path": "standard/Init/Data/List/Basic.lean",
+      "source_identity": {
+        "bytes": 86710,
+        "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64",
+        "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77"
+      },
+      "source_offset": 20098,
+      "text": "@[simp] theorem reverse_nil : reverse ([] : List α) = [] := rfl"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 64,
+        "git_blob": "c3c3cd6fa8920d1010800786cb0d232cd8f61f4d",
+        "sha256": "5aa8791752e6bf18320092d0a9d576e74a45e7833a028ca8819397d0cd6cc240"
+      },
+      "header": "@[simp] theorem nil_append (as : List α) : [] ++ as = as",
+      "name": "nil_append",
+      "path": "standard/Init/Data/List/Basic.lean",
+      "source_identity": {
+        "bytes": 86710,
+        "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64",
+        "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77"
+      },
+      "source_offset": 21793,
+      "text": "@[simp] theorem nil_append (as : List α) : [] ++ as = as := rfl"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 93,
+        "git_blob": "1f7e12e39b333bf0ba27e7c582ebb1da6d1ba73f",
+        "sha256": "513400c534f07aa82575a0e6a282f9fbc62bc39d566adeae0afc56e032f357a9"
+      },
+      "header": "@[simp] theorem cons_append {a : α} {as bs : List α} : (a::as) ++ bs = a::(as ++ bs)",
+      "name": "cons_append",
+      "path": "standard/Init/Data/List/Basic.lean",
+      "source_identity": {
+        "bytes": 86710,
+        "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64",
+        "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77"
+      },
+      "source_offset": 21857,
+      "text": "@[simp] theorem cons_append {a : α} {as bs : List α} : (a::as) ++ bs = a::(as ++ bs) := rfl"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 347,
+        "git_blob": "154db421d51d55d4fdae95a83114d3d914c8fbce",
+        "sha256": "fe704aafcf1399d6c97cab7f76ef8d8b7dab2fce3015def74e8fb640d54b8d69"
+      },
+      "header": "@[simp] theorem headD_cons {a : α} {l : List α} {d : α} : headD (a::l) d = a",
+      "name": "headD_cons",
+      "path": "standard/Init/Data/List/Basic.lean",
+      "source_identity": {
+        "bytes": 86710,
+        "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64",
+        "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77"
+      },
+      "source_offset": 14599,
+      "text": "@[simp] theorem headD_cons {a : α} {l : List α} {d : α} : headD (a::l) d = a := rfl\n\n/-! ### tail -/\n\n/--\nDrops the first element of a nonempty list, returning the tail. Returns `[]` when the argument is\nempty.\n\nExamples:\n * `[\"apple\", \"banana\", \"grape\"].tail = [\"banana\", \"grape\"]`\n * `[\"apple\"].tail = []`\n * `([] : List String).tail = []`\n-/"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 105,
+        "git_blob": "d4526a01cf974ebfede08f17d19cde7ea9cd1ab4",
+        "sha256": "6426f681f1f915f81f79daa935c0d80182790812bac63550500ac087cade1cb5"
+      },
+      "header": "def any : (l : List α) → (p : α → Bool) → Bool\n  | [], _ => false\n  | h :: t, p => p h || any t p",
+      "name": "any",
+      "path": "standard/Init/Data/List/Basic.lean",
+      "source_identity": {
+        "bytes": 86710,
+        "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64",
+        "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77"
+      },
+      "source_offset": 61523,
+      "text": "def any : (l : List α) → (p : α → Bool) → Bool\n  | [], _ => false\n  | h :: t, p => p h || any t p"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 130,
+        "git_blob": "64080fd2986a4614b4672f6bb59f8db6133c8e9a",
+        "sha256": "2126e03bed4f6cc3e3857065ebe20452bb498635326b7c29abef1da285244259"
+      },
+      "header": "@[simp] theorem reverse_append {as bs : List α} : (as ++ bs).reverse = bs.reverse ++ as.reverse",
+      "name": "reverse_append",
+      "path": "standard/Init/Data/List/Lemmas.lean",
+      "source_identity": {
+        "bytes": 148264,
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+      },
+      "source_offset": 94834,
+      "text": "@[simp] theorem reverse_append {as bs : List α} : (as ++ bs).reverse = bs.reverse ++ as.reverse := by\n  induction as <;> simp_all"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 134,
+        "git_blob": "0ae4214cd2d1a15609aae334d6998e605de92f3f",
+        "sha256": "a8529867d05ef1ba4c880101af3c277bce67913840d3dc226caa95e3c3d8ae6b"
+      },
+      "header": "@[simp] theorem mem_append {a : α} {s t : List α} : a ∈ s ++ t ↔ a ∈ s ∨ a ∈ t",
+      "name": "mem_append",
+      "path": "standard/Init/Data/List/Lemmas.lean",
+      "source_identity": {
+        "bytes": 148264,
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+      },
+      "source_offset": 56661,
+      "text": "@[simp] theorem mem_append {a : α} {s t : List α} : a ∈ s ++ t ↔ a ∈ s ∨ a ∈ t := by\n  induction s <;> simp_all [or_assoc]"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 203,
+        "git_blob": "f6d098d2eb1053abceb5ea01a7362e089d0c1f9d",
+        "sha256": "2e96aa478bcd54e0b65a33ec9ab5d7d5418600bc6fbf9e766d3d868fa581f34d"
+      },
+      "header": "@[simp] theorem mem_cons : a ∈ (b :: l) ↔ a = b ∨ a ∈ l",
+      "name": "mem_cons",
+      "path": "standard/Init/Data/List/Lemmas.lean",
+      "source_identity": {
+        "bytes": 148264,
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+      },
+      "source_offset": 14379,
+      "text": "@[simp] theorem mem_cons : a ∈ (b :: l) ↔ a = b ∨ a ∈ l :=\n  ⟨fun h => by cases h <;> simp [Membership.mem, *],\n   fun | Or.inl rfl => by constructor | Or.inr h => by constructor; assumption⟩"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 59,
+        "git_blob": "2e24002b8a71d9244669db78bd7379e3109325b3",
+        "sha256": "bb259ee15c2e989750959b0eb929a570d5c9a1a0c6c10376140440e2ebf498eb"
+      },
+      "header": "@[simp] theorem not_mem_nil {a : α} : ¬ a ∈ []",
+      "name": "not_mem_nil",
+      "path": "standard/Init/Data/List/Lemmas.lean",
+      "source_identity": {
+        "bytes": 148264,
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+      },
+      "source_offset": 14322,
+      "text": "@[simp] theorem not_mem_nil {a : α} : ¬ a ∈ [] := nofun"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 131,
+        "git_blob": "411a15048304d5bea67ca8245d228c7b9a58ba50",
+        "sha256": "bc6dcbcb2b5b1e41393a0ebc82d110e18959f717ad51b6e24c3f8c004206bbc7"
+      },
+      "header": "@[simp] theorem any_eq_true {l : List α} : l.any p = true ↔ ∃ x, x ∈ l ∧ p x",
+      "name": "any_eq_true",
+      "path": "standard/Init/Data/List/Lemmas.lean",
+      "source_identity": {
+        "bytes": 148264,
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+      },
+      "source_offset": 22250,
+      "text": "@[simp] theorem any_eq_true {l : List α} : l.any p = true ↔ ∃ x, x ∈ l ∧ p x := by\n  simp only [any_eq, decide_eq_true_eq]"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 475,
+        "git_blob": "68d3ee80f7a978bbdc4ccc74ffc2ea3a668637e8",
+        "sha256": "eba3c0a2641745a60441596c7428f9cb05f10f5bdc9a834229ca687528206396"
+      },
+      "header": "theorem congrArg {α : Sort u} {β : Sort v} {a₁ a₂ : α} (f : α → β) (h : Eq a₁ a₂) : Eq (f a₁) (f a₂)",
+      "name": "congrArg",
+      "path": "standard/Init/Prelude.lean",
+      "source_identity": {
+        "bytes": 206229,
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "source_offset": 14240,
+      "text": "theorem congrArg {α : Sort u} {β : Sort v} {a₁ a₂ : α} (f : α → β) (h : Eq a₁ a₂) : Eq (f a₁) (f a₂) :=\n  h ▸ rfl\n\n/--\nCongruence in both function and argument. If `f₁ = f₂` and `a₁ = a₂` then\n`f₁ a₁ = f₂ a₂`. This only works for nondependent functions; the theorem\nstatement is more complex in the dependent case.\n\nFor more information: [Equality](https://lean-lang.org/theorem_proving_in_lean4/quantifiers_and_equality.html#equality)\n-/"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 143,
+        "git_blob": "466f4fbe2529e5361d7f648bb23856ecdc1dad74",
+        "sha256": "ad26daf847967792c638d5b395eae33be1f4d706b6f0852d8adaa1189488f4d9"
+      },
+      "header": "theorem decide_eq_true : [inst : Decidable p] → p → Eq (decide p) true\n  | isTrue  _, _   => rfl\n  | isFalse h₁, h₂ => absurd h₂ h₁",
+      "name": "decide_eq_true",
+      "path": "standard/Init/Prelude.lean",
+      "source_identity": {
+        "bytes": 206229,
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a",
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c"
+      },
+      "source_offset": 38203,
+      "text": "theorem decide_eq_true : [inst : Decidable p] → p → Eq (decide p) true\n  | isTrue  _, _   => rfl\n  | isFalse h₁, h₂ => absurd h₂ h₁"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 96,
+        "git_blob": "254794d9375d16694950b81628f289b155afdb25",
+        "sha256": "e0a598e8b769673e7e905eb335dbf8e4f2f126416c69ed9ff32af987b7a86551"
+      },
+      "header": "@[simp] theorem or_false (p : Prop) : (p ∨ False) = p",
+      "name": "or_false",
+      "path": "standard/Init/SimpLemmas.lean",
+      "source_identity": {
+        "bytes": 17555,
+        "git_blob": "089559d63bbe32abd5a6c279df539557ab39cbc1",
+        "sha256": "03ae535461d92c3bc9837d3d54b49ce7f7e8237003fb45873ca3c2aae0835833"
+      },
+      "source_offset": 6808,
+      "text": "@[simp] theorem or_false (p : Prop) : (p ∨ False) = p := propext ⟨fun (.inl h) => h, .inl⟩"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 82,
+        "git_blob": "af057fa5e33ea6932054956f7bdc2c7fa1059828",
+        "sha256": "eedaabb8d032c92373b3affe065ed54e392bb007b0ee145345e2707ddd6e73b8"
+      },
+      "header": "@[simp] theorem Bool.true_or (b : Bool) : (true || b) = true",
+      "name": "Bool.true_or",
+      "path": "standard/Init/SimpLemmas.lean",
+      "source_identity": {
+        "bytes": 17555,
+        "git_blob": "089559d63bbe32abd5a6c279df539557ab39cbc1",
+        "sha256": "03ae535461d92c3bc9837d3d54b49ce7f7e8237003fb45873ca3c2aae0835833"
+      },
+      "source_offset": 11540,
+      "text": "@[simp] theorem Bool.true_or (b : Bool) : (true || b) = true := by cases b <;> rfl"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 82,
+        "git_blob": "1bb3ac98b0b0b283a1a6697ba2fb035d126d0756",
+        "sha256": "ce2ed855e27974e5212316502d645a17e3111af3dd52c9146ac7838f27c44a77"
+      },
+      "header": "@[simp] theorem Bool.or_true (b : Bool) : (b || true) = true",
+      "name": "Bool.or_true",
+      "path": "standard/Init/SimpLemmas.lean",
+      "source_identity": {
+        "bytes": 17555,
+        "git_blob": "089559d63bbe32abd5a6c279df539557ab39cbc1",
+        "sha256": "03ae535461d92c3bc9837d3d54b49ce7f7e8237003fb45873ca3c2aae0835833"
+      },
+      "source_offset": 11268,
+      "text": "@[simp] theorem Bool.or_true (b : Bool) : (b || true) = true := by cases b <;> rfl"
+    }
+  ],
+  "complete_current_declarations": [
+    {
+      "declaration_identity": {
+        "bytes": 178,
+        "git_blob": "16b96b767999504e4d4b672e80f005beeef2e42e",
+        "sha256": "83981f414f808be9aca4ba437ab36d7434e2f102026da2fa31f7c2d09f480f0a"
+      },
+      "header": "def ClosingShortTargetGuard (Y : List Nat) : Bool",
+      "name": "ClosingShortTargetGuard",
+      "source_offset": 1126,
+      "text": "def ClosingShortTargetGuard (Y : List Nat) : Bool :=\n  decide ((Y.reverse.headD 0=4 ∨ Y.reverse.headD 0=8) ∧\n    exitCarry Y 1=0 ∧ terminal16ExactPrefixPossible Y 4 1=true)"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 140,
+        "git_blob": "a05647a890d5409ccd9a310b333ee3c31a026425",
+        "sha256": "db30f9b5c538fd083b03b81eaa809c5c6693ca5842068e2195648bcd55ddfd54"
+      },
+      "header": "def ClosingGuardedShortRowPossible (Y : List Nat) (row : EndpointRow) : Bool",
+      "name": "ClosingGuardedShortRowPossible",
+      "source_offset": 1300,
+      "text": "def ClosingGuardedShortRowPossible (Y : List Nat) (row : EndpointRow) : Bool :=\n  ClosingShortRowPossible Y row && ClosingShortTargetGuard Y"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 260,
+        "git_blob": "dbe32c81315c514824665cf7d6c09c15d550fa81",
+        "sha256": "4b906f51d14a5d4a502aef9c4386b11a44d28103d932507bb3fba877e24694ee"
+      },
+      "header": "def ClosingGuardedFinitePossible\n    (oneRow : EndpointRow) (shortRows longRows : List EndpointRow) : Bool",
+      "name": "ClosingGuardedFinitePossible",
+      "source_offset": 1442,
+      "text": "def ClosingGuardedFinitePossible\n    (oneRow : EndpointRow) (shortRows longRows : List EndpointRow) : Bool :=\n  (decide (oneRow.2.1=0 ∧ oneRow.2.2=0) &&\n      shortRows.any (ClosingGuardedShortRowPossible oneRow.1)) ||\n    longRows.any ClosingLongRowPossible"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 2025,
+        "git_blob": "e200706d4cdcb21eb9f636bbee000e18a3fb6758",
+        "sha256": "ff024ec35035842ba24d97e8460784d017ab410dc32a45f6cf8d34558d69e81c"
+      },
+      "header": "theorem closing_short_target_guard_of_whole\n    (Q : Nat → List Nat) (B Y : List Nat) (n : Nat)\n    (hWhole : ClosingOpeningWholeState Q B n)\n    (hShort : ClosingNineWholeMap Q Y) :\n    ClosingOpeningWholeState Q B n ∧ ClosingNineWholeMap Q Y ∧\n      (Y.reverse.headD 0=4 ∨ Y.reverse.headD 0=8) ∧\n      exitCarry Y 1=0 ∧ terminal16ExactPrefixPossible Y 4 1=true ∧\n      ClosingShortTargetGuard Y=true",
+      "name": "closing_short_target_guard_of_whole",
+      "source_offset": 1702,
+      "text": "theorem closing_short_target_guard_of_whole\n    (Q : Nat → List Nat) (B Y : List Nat) (n : Nat)\n    (hWhole : ClosingOpeningWholeState Q B n)\n    (hShort : ClosingNineWholeMap Q Y) :\n    ClosingOpeningWholeState Q B n ∧ ClosingNineWholeMap Q Y ∧\n      (Y.reverse.headD 0=4 ∨ Y.reverse.headD 0=8) ∧\n      exitCarry Y 1=0 ∧ terminal16ExactPrefixPossible Y 4 1=true ∧\n      ClosingShortTargetGuard Y=true := by\n  have hLastQ : (Q 1).reverse.headD 0=4 ∨ (Q 1).reverse.headD 0=8 := by\n    obtain ⟨_,P,hP⟩ := phase1_final_four_eight Q B n hWhole.1.1\n    rcases hP with ⟨hP,_⟩ | ⟨hP,_⟩\n    · left\n      rw [hP]\n      simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n        List.nil_append,List.cons_append,List.headD_cons]\n    · right\n      rw [hP]\n      simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n        List.nil_append,List.cons_append,List.headD_cons]\n  have hLast : Y.reverse.headD 0=4 ∨ Y.reverse.headD 0=8 := by\n    simpa only [hShort.target_whole_word] using hLastQ\n  have hForward : exitCarry Y 1=0 := by\n    simpa only [hShort.target_whole_word] using hWhole.1.1.2.2.one_forward\n  have hYBound : bounded Y := by\n    simpa only [hShort.target_whole_word] using hWhole.1.1.2.2.one_bounded\n  have hBound : bounded (Y++[10]) := by\n    intro x hx\n    rcases List.mem_append.mp hx with hx | hx\n    · exact hYBound x hx\n    · simp only [List.mem_cons,List.not_mem_nil,or_false] at hx\n      rcases hx with rfl\n      decide\n  have hState : Terminal16State (Y++[10]) 4 := by\n    simpa only [hShort.target_whole_word] using hWhole.2.one_short_terminal\n  have hPort : (1 : Nat)=exitCarry ([10] : List Nat).reverse 1 := rfl\n  have hCheck : terminal16ExactPrefixPossible Y 4 1=true :=\n    terminal16_exact_prefix_possible_of_state Y [10] 4 1 hBound hState hPort\n  have hGuard : ClosingShortTargetGuard Y=true := by\n    unfold ClosingShortTargetGuard\n    exact decide_eq_true ⟨hLast,hForward,hCheck⟩\n  exact ⟨hWhole,hShort,hLast,hForward,hCheck,hGuard⟩"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 2224,
+        "git_blob": "79ccc8a3a673ff3046dee76448bbf7eead137e96",
+        "sha256": "d12e53bfc87ae3eb36f21e62a65dba9b788312281e5b4a0d5577e9eed46f762e"
+      },
+      "header": "theorem closing_tail_guarded_finite_alternatives\n    (Q : Nat → List Nat) (B Y : List Nat) (n : Nat)\n    (shortRows longRows : List EndpointRow)\n    (hWhole : ClosingOpeningWholeState Q B n)\n    (hY : Y.length=10) (hTake : (Q 1).take 10=Y)\n    (hShortCover : ClosingFiniteShortCover Y shortRows)\n    (hLongCover : ClosingFiniteLongCover Y longRows) :\n    ClosingOpeningWholeState Q B n ∧ ClosingFilteredCut Q [] 9 ∧\n      exitCarry (ClosingTail Q) 0=1 ∧\n      exitCarry (ClosingTail Q).reverse 1=0 ∧ ClosingCanonicalHeadRows Q ∧\n      ((ClosingNineWholeMap Q Y ∧ ClosingShortOneAnnotation Q Y ∧\n          (ClosingTail Q,1,0)∈shortRows ∧\n          ClosingShortRowPossible Y (ClosingTail Q,1,0)=true ∧\n          ClosingShortTargetGuard Y=true ∧\n          ClosingGuardedShortRowPossible Y (ClosingTail Q,1,0)=true) ∨\n       (10≤(ClosingTail Q).length ∧ ClosingFilteredCut Q [] 10 ∧\n          Q 1=Y++(Q 1).drop 10 ∧\n          ClosingTailEndpoint Q 10∈ClosingTerminalRows Y [] ∧\n          ClosingTailEndpoint Q 10∈longRows ∧\n          ClosingLongRowPossible (ClosingTailEndpoint Q 10)=true))",
+      "name": "closing_tail_guarded_finite_alternatives",
+      "source_offset": 3687,
+      "text": "theorem closing_tail_guarded_finite_alternatives\n    (Q : Nat → List Nat) (B Y : List Nat) (n : Nat)\n    (shortRows longRows : List EndpointRow)\n    (hWhole : ClosingOpeningWholeState Q B n)\n    (hY : Y.length=10) (hTake : (Q 1).take 10=Y)\n    (hShortCover : ClosingFiniteShortCover Y shortRows)\n    (hLongCover : ClosingFiniteLongCover Y longRows) :\n    ClosingOpeningWholeState Q B n ∧ ClosingFilteredCut Q [] 9 ∧\n      exitCarry (ClosingTail Q) 0=1 ∧\n      exitCarry (ClosingTail Q).reverse 1=0 ∧ ClosingCanonicalHeadRows Q ∧\n      ((ClosingNineWholeMap Q Y ∧ ClosingShortOneAnnotation Q Y ∧\n          (ClosingTail Q,1,0)∈shortRows ∧\n          ClosingShortRowPossible Y (ClosingTail Q,1,0)=true ∧\n          ClosingShortTargetGuard Y=true ∧\n          ClosingGuardedShortRowPossible Y (ClosingTail Q,1,0)=true) ∨\n       (10≤(ClosingTail Q).length ∧ ClosingFilteredCut Q [] 10 ∧\n          Q 1=Y++(Q 1).drop 10 ∧\n          ClosingTailEndpoint Q 10∈ClosingTerminalRows Y [] ∧\n          ClosingTailEndpoint Q 10∈longRows ∧\n          ClosingLongRowPossible (ClosingTailEndpoint Q 10)=true)) := by\n  obtain ⟨hParent,hNine,hForward,hReverse,hHeads,hCases⟩ :=\n    closing_tail_finite_alternatives Q B Y n shortRows longRows\n      hWhole hY hTake hShortCover hLongCover\n  refine ⟨hParent,hNine,hForward,hReverse,hHeads,?_⟩\n  rcases hCases with ⟨hShort,hOne,hMember,hCheck⟩ |\n      ⟨hLong,hTen,hSplit,hFiltered,hMember,hCheck⟩\n  · obtain ⟨_,_,hLast,hOneForward,hOneCheck,hGuard⟩ :=\n      closing_short_target_guard_of_whole Q B Y n hWhole hShort\n    have hGuarded : ClosingGuardedShortRowPossible Y (ClosingTail Q,1,0)=true := by\n      calc\n        ClosingGuardedShortRowPossible Y (ClosingTail Q,1,0) =\n            (ClosingShortRowPossible Y (ClosingTail Q,1,0) &&\n              ClosingShortTargetGuard Y) := rfl\n        _ = (true && ClosingShortTargetGuard Y) :=\n          congrArg (fun v : Bool => v && ClosingShortTargetGuard Y) hCheck\n        _ = (true && true) := congrArg (fun v : Bool => true && v) hGuard\n        _ = true := rfl\n    exact Or.inl ⟨hShort,hOne,hMember,hCheck,hGuard,hGuarded⟩\n  · exact Or.inr ⟨hLong,hTen,hSplit,hFiltered,hMember,hCheck⟩"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 1626,
+        "git_blob": "6ff848f2fc32bae84578225c11d4b73954de3863",
+        "sha256": "c27c37f269985ef5c9f062a5b5c916f018c9149487df06a7c98180795716abad"
+      },
+      "header": "theorem closing_tail_guarded_finite_possible_of_whole\n    (Q : Nat → List Nat) (B Y : List Nat) (n : Nat)\n    (shortRows longRows : List EndpointRow)\n    (hWhole : ClosingOpeningWholeState Q B n)\n    (hY : Y.length=10) (hTake : (Q 1).take 10=Y)\n    (hShortCover : ClosingFiniteShortCover Y shortRows)\n    (hLongCover : ClosingFiniteLongCover Y longRows) :\n    ClosingOpeningWholeState Q B n ∧\n      ClosingGuardedFinitePossible (ClosingActualOneRow Q) shortRows longRows=true",
+      "name": "closing_tail_guarded_finite_possible_of_whole",
+      "source_offset": 5841,
+      "text": "theorem closing_tail_guarded_finite_possible_of_whole\n    (Q : Nat → List Nat) (B Y : List Nat) (n : Nat)\n    (shortRows longRows : List EndpointRow)\n    (hWhole : ClosingOpeningWholeState Q B n)\n    (hY : Y.length=10) (hTake : (Q 1).take 10=Y)\n    (hShortCover : ClosingFiniteShortCover Y shortRows)\n    (hLongCover : ClosingFiniteLongCover Y longRows) :\n    ClosingOpeningWholeState Q B n ∧\n      ClosingGuardedFinitePossible (ClosingActualOneRow Q) shortRows longRows=true := by\n  obtain ⟨hParent,hNine,hForward,hReverse,hHeads,hCases⟩ :=\n    closing_tail_guarded_finite_alternatives Q B Y n shortRows longRows\n      hWhole hY hTake hShortCover hLongCover\n  refine ⟨hParent,?_⟩\n  rcases hCases with ⟨hShort,hOne,hMember,hBaseCheck,hGuard,hCheck⟩ |\n      ⟨hLong,hTen,hSplit,hFiltered,hMember,hCheck⟩\n  · have hPair :\n        decide ((ClosingActualOneRow Q).2.1=0 ∧\n          (ClosingActualOneRow Q).2.2=0)=true :=\n      decide_eq_true ⟨hOne.source_endpoint_zero,hOne.image_endpoint_zero⟩\n    have hAny :\n        shortRows.any (ClosingGuardedShortRowPossible (ClosingActualOneRow Q).1)=true := by\n      apply List.any_eq_true.mpr\n      refine ⟨(ClosingTail Q,1,0),hMember,?_⟩\n      change ClosingGuardedShortRowPossible ((Q 1).take 10) (ClosingTail Q,1,0)=true\n      rw [hTake]\n      exact hCheck\n    unfold ClosingGuardedFinitePossible\n    rw [hPair,hAny]\n    exact Bool.true_or _\n  · have hAny : longRows.any ClosingLongRowPossible=true :=\n      List.any_eq_true.mpr ⟨ClosingTailEndpoint Q 10,hMember,hCheck⟩\n    unfold ClosingGuardedFinitePossible\n    rw [hAny]\n    exact Bool.or_true _"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 793,
+        "git_blob": "71c974cfd1a50cb0b7bbfecae4e6436ca74ec54d",
+        "sha256": "628ad3ce4cfbdf7ee0d872d342c754b499704b3e571d7241e16407e0d16960bc"
+      },
+      "header": "theorem closing_tail_guarded_finite_possible_at_actual_row\n    (Q : Nat → List Nat) (B Y : List Nat) (n : Nat)\n    (oneRow : EndpointRow) (shortRows longRows : List EndpointRow)\n    (hWhole : ClosingOpeningWholeState Q B n)\n    (hY : Y.length=10) (hTake : (Q 1).take 10=Y)\n    (hRow : ClosingActualOneRow Q=oneRow)\n    (hShortCover : ClosingFiniteShortCover Y shortRows)\n    (hLongCover : ClosingFiniteLongCover Y longRows) :\n    ClosingOpeningWholeState Q B n ∧ ClosingActualOneRow Q=oneRow ∧\n      ClosingGuardedFinitePossible oneRow shortRows longRows=true",
+      "name": "closing_tail_guarded_finite_possible_at_actual_row",
+      "source_offset": 7433,
+      "text": "theorem closing_tail_guarded_finite_possible_at_actual_row\n    (Q : Nat → List Nat) (B Y : List Nat) (n : Nat)\n    (oneRow : EndpointRow) (shortRows longRows : List EndpointRow)\n    (hWhole : ClosingOpeningWholeState Q B n)\n    (hY : Y.length=10) (hTake : (Q 1).take 10=Y)\n    (hRow : ClosingActualOneRow Q=oneRow)\n    (hShortCover : ClosingFiniteShortCover Y shortRows)\n    (hLongCover : ClosingFiniteLongCover Y longRows) :\n    ClosingOpeningWholeState Q B n ∧ ClosingActualOneRow Q=oneRow ∧\n      ClosingGuardedFinitePossible oneRow shortRows longRows=true := by\n  obtain ⟨hParent,hPossible⟩ :=\n    closing_tail_guarded_finite_possible_of_whole Q B Y n shortRows longRows\n      hWhole hY hTake hShortCover hLongCover\n  exact ⟨hParent,hRow,by simpa only [hRow] using hPossible⟩"
+    },
+    {
+      "declaration_identity": {
+        "bytes": 663,
+        "git_blob": "dd4d8b27ed8b229168913358dcfc89ed54ea3fe2",
+        "sha256": "90bd8cf3d83cd35f85cb15f8e1e08f446aa748e49265f6de3ba3587a17e1a76d"
+      },
+      "header": "theorem closing_tail_guarded_rejected_by_finite_check\n    (Q : Nat → List Nat) (B Y : List Nat) (n : Nat)\n    (shortRows longRows : List EndpointRow)\n    (hWhole : ClosingOpeningWholeState Q B n)\n    (hY : Y.length=10) (hTake : (Q 1).take 10=Y)\n    (hShortCover : ClosingFiniteShortCover Y shortRows)\n    (hLongCover : ClosingFiniteLongCover Y longRows)\n    (hReject :\n      ClosingGuardedFinitePossible (ClosingActualOneRow Q) shortRows longRows=false) :\n    False",
+      "name": "closing_tail_guarded_rejected_by_finite_check",
+      "source_offset": 8214,
+      "text": "theorem closing_tail_guarded_rejected_by_finite_check\n    (Q : Nat → List Nat) (B Y : List Nat) (n : Nat)\n    (shortRows longRows : List EndpointRow)\n    (hWhole : ClosingOpeningWholeState Q B n)\n    (hY : Y.length=10) (hTake : (Q 1).take 10=Y)\n    (hShortCover : ClosingFiniteShortCover Y shortRows)\n    (hLongCover : ClosingFiniteLongCover Y longRows)\n    (hReject :\n      ClosingGuardedFinitePossible (ClosingActualOneRow Q) shortRows longRows=false) :\n    False := by\n  have hPossible :=\n    (closing_tail_guarded_finite_possible_of_whole Q B Y n shortRows longRows\n      hWhole hY hTake hShortCover hLongCover).2\n  rw [hPossible] at hReject\n  cases hReject"
+    }
+  ],
+  "findings": [
+    {
+      "id": "G01",
+      "body": "closing_short_target_guard_of_whole",
+      "status": "PASS",
+      "finding": "Every new guard uses hShort.target_whole_word : Q1=Y. The complete original ClosingOpeningWholeState Q B n and ClosingNineWholeMap Q Y are returned first."
+    },
+    {
+      "id": "G02",
+      "body": "closing_short_target_guard_of_whole",
+      "status": "PASS",
+      "finding": "Accepted827 receives the exact hWhole.1.1 parent. Reversing its SAME Q1=P++[4] or P++[8] result proves the stated final coefficient without a new scalar classification."
+    },
+    {
+      "id": "G03",
+      "body": "closing_short_target_guard_of_whole",
+      "status": "PASS",
+      "finding": "Forward carry0 at inlet1 and boundedness come from the original OneThreeSameWordData fields, transported only through Q1=Y."
+    },
+    {
+      "id": "G04",
+      "body": "closing_short_target_guard_of_whole",
+      "status": "PASS",
+      "finding": "The complete parent supplies Terminal16State(Y++[10])4. Its exact suffix reverse inlet1 exits1, so accepted803 proves terminal16ExactPrefixPossible Y4 1. The singleton bound is supplied explicitly."
+    },
+    {
+      "id": "G05",
+      "body": "closing_tail_guarded_finite_alternatives",
+      "status": "PASS",
+      "finding": "Only the short result gains the target guard and its conjunction with the original row predicate. SAME M, full padded map, both endpoint rows and original finite membership remain."
+    },
+    {
+      "id": "G06",
+      "body": "closing_tail_guarded_finite_alternatives",
+      "status": "PASS",
+      "finding": "The full six-field long conclusion is byte-literal to accepted832; its exact return expression is retained unchanged."
+    },
+    {
+      "id": "G07",
+      "body": "closing_tail_guarded_finite_possible_of_whole",
+      "status": "PASS",
+      "finding": "Original Q1 endpoints(0,0) remain the short Boolean gate. Its witness remains canonical closing M endpoints(1,0). The added whole-word terminal endpoint1 is separate from both original Q1 inlet0 endpoints."
+    },
+    {
+      "id": "G08",
+      "body": "closing_tail_guarded_finite_possible_of_whole",
+      "status": "PASS",
+      "finding": "The short target is the exact actual Q1.take10=Y and, in this branch, complete Q1=Y. The long Boolean remains longRows.any ClosingLongRowPossible with no target guard."
+    },
+    {
+      "id": "G09",
+      "body": "closing_tail_guarded_finite_possible_at_actual_row",
+      "status": "PASS",
+      "finding": "An externally named row is used only through the explicit equality ClosingActualOneRow Q=oneRow, retained together with the complete original parent."
+    },
+    {
+      "id": "G10",
+      "body": "closing_tail_guarded_rejected_by_finite_check",
+      "status": "PASS",
+      "finding": "Rejection follows only for the actual row under both original complete raw-cover premises. No row-count premise, arbitrary witness or physical-realization converse is added."
+    },
+    {
+      "id": "G11",
+      "body": "interface scope",
+      "status": "PASS",
+      "finding": "The first theorem is reusable from a complete short whole-map parent. The later finite wrappers keep accepted832's original raw-cover hypotheses."
+    },
+    {
+      "id": "G12",
+      "body": "source/API",
+      "status": "PASS",
+      "finding": "Five new bodies, three definitions and five exact audits match the sealed source. All29 consumed project captures and16 Std captures match their full transported owner texts; limits/imports are unchanged."
+    }
+  ],
+  "validation": {
+    "program": "function reviewShortGuard(source,apiText,reportText,files,oldFinite,priorJoins,H){\n const a=JSON.parse(apiText),r=JSON.parse(reportText),checks=[],cache={};\n const eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y),same=(x,y)=>x.git_blob===y.git_blob&&x.sha256===y.sha256&&x.bytes===y.bytes;\n const add=(name,pass,detail)=>checks.push({name,pass:!!pass,...(detail===undefined?{}:{detail})});\n function owner(path){for(const p of [path,\"project/\"+path,\"standard/\"+path])if(typeof files[p]===\"string\")return {path:p,text:files[p],id:cache[p]??(cache[p]=H.id(files[p]))};throw Error(\"Missing owner \"+path);}\n add(\"standalone_source_identity\",same(H.id(source),a.subject));\n add(\"source_inside_author_literal\",files[\"source/RootEightClosingTailGuardedShortFiniteCover.lean\"]===source);\n add(\"api_inside_author_literal\",files[\"api/COMPLETE_CURRENT835_API.json\"]===apiText);\n add(\"report_inside_author_literal\",files[\"REPORT.json\"]===reportText);\n add(\"report_api_identity\",same(H.id(apiText),r.api.identity));\n add(\"accepted832_source_literal\",files[\"project/P196/UniformCapLeftTailDynamics/RootEightClosingTailFiniteCover.lean\"]===oldFinite);\n for(const c of a.current_declarations)add(\"current_declaration:\"+c.name,source.slice(c.source_offset,c.source_offset+c.text.length)===c.text&&same(H.id(c.text),c.declaration_identity));\n for(const c of a.project_contracts){const o=owner(c.source_path);add(\"project_interface:\"+c.name,o.text.slice(c.source_offset,c.source_offset+c.text.length)===c.text&&same(o.id,c.source_identity)&&same(H.id(c.text),c.declaration_identity));}\n for(const c of a.standard_contracts){const o=owner(c.path);add(\"standard_interface:\"+c.name,o.text.slice(c.source_offset,c.source_offset+c.text.length)===c.text&&same(o.id,c.source_identity)&&same(H.id(c.text),c.declaration_identity));}\n for(const j of a.accepted_source_joins){\n  const o=owner(j.path),imports=Array.from(o.text.matchAll(/^import (.+)$/gm),m=>m[1]);\n  add(\"accepted_source_binding:\"+j.accepted_ordinal,same(o.id,j.source_identity)&&j.accepted_record.source_sha256===o.id.sha256&&eq(imports,j.accepted_record.imports));\n  const prior=priorJoins.find(p=>p.module===j.module);\n  if(prior)add(\"prior_supplier_literal:\"+j.accepted_ordinal,same(prior.identity,o.id)&&prior.accepted.object_sha256===j.accepted_record.object_sha256);\n }\n const names=Array.from(source.matchAll(/^theorem (\\w+)/gm),m=>m[1]),audits=Array.from(source.matchAll(/^#print axioms (.+)$/gm),m=>m[1]);\n add(\"five_bodies\",names.length===5);\n add(\"five_exact_audits\",eq(audits,names.map(n=>\"UniformCapLeftTailDynamics.ClosingTailGuardedShortFiniteCover.\"+n)));\n add(\"three_boolean_definitions\",eq(Array.from(source.matchAll(/^def (\\w+)/gm),m=>m[1]),[\"ClosingShortTargetGuard\",\"ClosingGuardedShortRowPossible\",\"ClosingGuardedFinitePossible\"]));\n add(\"two_accepted_direct_imports\",eq(Array.from(source.matchAll(/^import (.+)$/gm),m=>m[1]),a.direct_imports.map(x=>x.module))&&eq(a.direct_imports.map(x=>x.ordinal),[832,827]));\n add(\"unchanged_limits\",eq(Array.from(source.matchAll(/^set_option (.+)$/gm),m=>m[1]),[\"autoImplicit false\",\"Elab.async false\",\"maxRecDepth 10000\",\"maxHeartbeats 4000000\"]));\n const current=n=>a.current_declarations.find(x=>x.name===n),old=n=>a.project_contracts.find(x=>x.name===n);\n const oldAlt=old(\"closing_tail_finite_alternatives\").header,newAlt=current(\"closing_tail_guarded_finite_alternatives\").header;\n add(\"long_alternative_byte_literal\",oldAlt.slice(oldAlt.lastIndexOf(\"(10≤\"))===newAlt.slice(newAlt.lastIndexOf(\"(10≤\")));\n const oldPossible=old(\"ClosingFinitePossible\").text,newPossible=current(\"ClosingGuardedFinitePossible\").text;\n add(\"boolean_definition_only_short_predicate_changed\",oldPossible.replaceAll(\"ClosingFinitePossible\",\"ClosingGuardedFinitePossible\").replaceAll(\"ClosingShortRowPossible\",\"ClosingGuardedShortRowPossible\")===newPossible);\n add(\"long_branch_result_literal\",current(\"closing_tail_guarded_finite_alternatives\").text.includes(\"· exact Or.inr ⟨hLong,hTen,hSplit,hFiltered,hMember,hCheck⟩\"));\n add(\"accepted_last_cell_same_parent\",source.includes(\"phase1_final_four_eight Q B n hWhole.1.1\"));\n add(\"same_whole_target_used\",source.includes(\"simpa only [hShort.target_whole_word] using hLastQ\")&&source.includes(\"simpa only [hShort.target_whole_word] using hWhole.1.1.2.2.one_forward\"));\n add(\"same_word_bound\",source.includes(\"simpa only [hShort.target_whole_word] using hWhole.1.1.2.2.one_bounded\"));\n add(\"same_short_terminal\",source.includes(\"simpa only [hShort.target_whole_word] using hWhole.2.one_short_terminal\"));\n add(\"correct_singleton_terminal_port\",source.includes(\"have hPort : (1 : Nat)=exitCarry ([10] : List Nat).reverse 1 := rfl\"));\n add(\"exact_accepted803_call\",source.includes(\"terminal16_exact_prefix_possible_of_state Y [10] 4 1 hBound hState hPort\"));\n add(\"short_Q1_pair_stays_zero_zero\",source.includes(\"decide_eq_true ⟨hOne.source_endpoint_zero,hOne.image_endpoint_zero⟩\"));\n add(\"same_M_witness_stays_one_zero\",source.includes(\"refine ⟨(ClosingTail Q,1,0),hMember,?_⟩\"));\n add(\"saved_row_equality_retained\",source.includes(\"ClosingOpeningWholeState Q B n ∧ ClosingActualOneRow Q=oneRow ∧\"));\n add(\"explicit_both_raw_cover_premises\",names.slice(1).every(n=>current(n).header.includes(\"(hShortCover : ClosingFiniteShortCover Y shortRows)\")&&current(n).header.includes(\"(hLongCover : ClosingFiniteLongCover Y longRows)\")));\n add(\"no_evaluator_or_new_induction\",!/\\bnative_decide\\b|#eval|\\binduction\\b/.test(source));\n add(\"no_row_count_premise\",!/(?:shortRows|longRows)\\.length/.test(source));\n add(\"no_placeholder_or_new_axiom\",!/\\b(?:sorry|admit|unsafe|axiom)\\b/.test(source.replace(/^#print axioms .+$/gm,\"\")));\n return {checks,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass),owner_identities:cache,body_names:names};\n}",
+    "checks": [
+      {
+        "name": "standalone_source_identity",
+        "pass": true
+      },
+      {
+        "name": "source_inside_author_literal",
+        "pass": true
+      },
+      {
+        "name": "api_inside_author_literal",
+        "pass": true
+      },
+      {
+        "name": "report_inside_author_literal",
+        "pass": true
+      },
+      {
+        "name": "report_api_identity",
+        "pass": true
+      },
+      {
+        "name": "accepted832_source_literal",
+        "pass": true
+      },
+      {
+        "name": "current_declaration:ClosingShortTargetGuard",
+        "pass": true
+      },
+      {
+        "name": "current_declaration:ClosingGuardedShortRowPossible",
+        "pass": true
+      },
+      {
+        "name": "current_declaration:ClosingGuardedFinitePossible",
+        "pass": true
+      },
+      {
+        "name": "current_declaration:closing_short_target_guard_of_whole",
+        "pass": true
+      },
+      {
+        "name": "current_declaration:closing_tail_guarded_finite_alternatives",
+        "pass": true
+      },
+      {
+        "name": "current_declaration:closing_tail_guarded_finite_possible_of_whole",
+        "pass": true
+      },
+      {
+        "name": "current_declaration:closing_tail_guarded_finite_possible_at_actual_row",
+        "pass": true
+      },
+      {
+        "name": "current_declaration:closing_tail_guarded_rejected_by_finite_check",
+        "pass": true
+      },
+      {
+        "name": "project_interface:ClosingActualOneRow",
+        "pass": true
+      },
+      {
+        "name": "project_interface:ClosingFiniteShortCover",
+        "pass": true
+      },
+      {
+        "name": "project_interface:ClosingFiniteLongCover",
+        "pass": true
+      },
+      {
+        "name": "project_interface:ClosingShortRowPossible",
+        "pass": true
+      },
+      {
+        "name": "project_interface:ClosingLongRowPossible",
+        "pass": true
+      },
+      {
+        "name": "project_interface:ClosingFinitePossible",
+        "pass": true
+      },
+      {
+        "name": "project_interface:closing_tail_finite_alternatives",
+        "pass": true
+      },
+      {
+        "name": "project_interface:phase1_final_four_eight",
+        "pass": true
+      },
+      {
+        "name": "project_interface:ClosingTail",
+        "pass": true
+      },
+      {
+        "name": "project_interface:ClosingImage",
+        "pass": true
+      },
+      {
+        "name": "project_interface:ClosingOpeningSameWordData",
+        "pass": true
+      },
+      {
+        "name": "project_interface:ClosingOpeningWholeState",
+        "pass": true
+      },
+      {
+        "name": "project_interface:ClosingOneRows",
+        "pass": true
+      },
+      {
+        "name": "project_interface:PhaseOneThreeWholeState",
+        "pass": true
+      },
+      {
+        "name": "project_interface:OneThreeSameWordData",
+        "pass": true
+      },
+      {
+        "name": "project_interface:terminal16ExactPrefixPossible",
+        "pass": true
+      },
+      {
+        "name": "project_interface:terminal16_exact_prefix_possible_of_state",
+        "pass": true
+      },
+      {
+        "name": "project_interface:ClosingCanonicalHeadRows",
+        "pass": true
+      },
+      {
+        "name": "project_interface:ClosingNineWholeMap",
+        "pass": true
+      },
+      {
+        "name": "project_interface:ClosingShortOneAnnotation",
+        "pass": true
+      },
+      {
+        "name": "project_interface:ClosingTailEndpoint",
+        "pass": true
+      },
+      {
+        "name": "project_interface:ClosingTerminalRows",
+        "pass": true
+      },
+      {
+        "name": "project_interface:ClosingFilteredCut",
+        "pass": true
+      },
+      {
+        "name": "project_interface:Terminal16State",
+        "pass": true
+      },
+      {
+        "name": "project_interface:EndpointRow",
+        "pass": true
+      },
+      {
+        "name": "project_interface:paddedScan",
+        "pass": true
+      },
+      {
+        "name": "project_interface:aligned",
+        "pass": true
+      },
+      {
+        "name": "project_interface:exitCarry",
+        "pass": true
+      },
+      {
+        "name": "project_interface:bounded",
+        "pass": true
+      },
+      {
+        "name": "standard_interface:reverse_cons",
+        "pass": true
+      },
+      {
+        "name": "standard_interface:reverse_nil",
+        "pass": true
+      },
+      {
+        "name": "standard_interface:nil_append",
+        "pass": true
+      },
+      {
+        "name": "standard_interface:cons_append",
+        "pass": true
+      },
+      {
+        "name": "standard_interface:headD_cons",
+        "pass": true
+      },
+      {
+        "name": "standard_interface:any",
+        "pass": true
+      },
+      {
+        "name": "standard_interface:reverse_append",
+        "pass": true
+      },
+      {
+        "name": "standard_interface:mem_append",
+        "pass": true
+      },
+      {
+        "name": "standard_interface:mem_cons",
+        "pass": true
+      },
+      {
+        "name": "standard_interface:not_mem_nil",
+        "pass": true
+      },
+      {
+        "name": "standard_interface:any_eq_true",
+        "pass": true
+      },
+      {
+        "name": "standard_interface:congrArg",
+        "pass": true
+      },
+      {
+        "name": "standard_interface:decide_eq_true",
+        "pass": true
+      },
+      {
+        "name": "standard_interface:or_false",
+        "pass": true
+      },
+      {
+        "name": "standard_interface:Bool.true_or",
+        "pass": true
+      },
+      {
+        "name": "standard_interface:Bool.or_true",
+        "pass": true
+      },
+      {
+        "name": "accepted_source_binding:832",
+        "pass": true
+      },
+      {
+        "name": "accepted_source_binding:827",
+        "pass": true
+      },
+      {
+        "name": "accepted_source_binding:822",
+        "pass": true
+      },
+      {
+        "name": "prior_supplier_literal:822",
+        "pass": true
+      },
+      {
+        "name": "accepted_source_binding:813",
+        "pass": true
+      },
+      {
+        "name": "prior_supplier_literal:813",
+        "pass": true
+      },
+      {
+        "name": "accepted_source_binding:803",
+        "pass": true
+      },
+      {
+        "name": "prior_supplier_literal:803",
+        "pass": true
+      },
+      {
+        "name": "accepted_source_binding:826",
+        "pass": true
+      },
+      {
+        "name": "prior_supplier_literal:826",
+        "pass": true
+      },
+      {
+        "name": "accepted_source_binding:831",
+        "pass": true
+      },
+      {
+        "name": "accepted_source_binding:824",
+        "pass": true
+      },
+      {
+        "name": "prior_supplier_literal:824",
+        "pass": true
+      },
+      {
+        "name": "accepted_source_binding:754",
+        "pass": true
+      },
+      {
+        "name": "prior_supplier_literal:754",
+        "pass": true
+      },
+      {
+        "name": "accepted_source_binding:804",
+        "pass": true
+      },
+      {
+        "name": "prior_supplier_literal:804",
+        "pass": true
+      },
+      {
+        "name": "accepted_source_binding:716",
+        "pass": true
+      },
+      {
+        "name": "prior_supplier_literal:716",
+        "pass": true
+      },
+      {
+        "name": "accepted_source_binding:16",
+        "pass": true
+      },
+      {
+        "name": "prior_supplier_literal:16",
+        "pass": true
+      },
+      {
+        "name": "accepted_source_binding:15",
+        "pass": true
+      },
+      {
+        "name": "prior_supplier_literal:15",
+        "pass": true
+      },
+      {
+        "name": "accepted_source_binding:22",
+        "pass": true
+      },
+      {
+        "name": "prior_supplier_literal:22",
+        "pass": true
+      },
+      {
+        "name": "five_bodies",
+        "pass": true
+      },
+      {
+        "name": "five_exact_audits",
+        "pass": true
+      },
+      {
+        "name": "three_boolean_definitions",
+        "pass": true
+      },
+      {
+        "name": "two_accepted_direct_imports",
+        "pass": true
+      },
+      {
+        "name": "unchanged_limits",
+        "pass": true
+      },
+      {
+        "name": "long_alternative_byte_literal",
+        "pass": true
+      },
+      {
+        "name": "boolean_definition_only_short_predicate_changed",
+        "pass": true
+      },
+      {
+        "name": "long_branch_result_literal",
+        "pass": true
+      },
+      {
+        "name": "accepted_last_cell_same_parent",
+        "pass": true
+      },
+      {
+        "name": "same_whole_target_used",
+        "pass": true
+      },
+      {
+        "name": "same_word_bound",
+        "pass": true
+      },
+      {
+        "name": "same_short_terminal",
+        "pass": true
+      },
+      {
+        "name": "correct_singleton_terminal_port",
+        "pass": true
+      },
+      {
+        "name": "exact_accepted803_call",
+        "pass": true
+      },
+      {
+        "name": "short_Q1_pair_stays_zero_zero",
+        "pass": true
+      },
+      {
+        "name": "same_M_witness_stays_one_zero",
+        "pass": true
+      },
+      {
+        "name": "saved_row_equality_retained",
+        "pass": true
+      },
+      {
+        "name": "explicit_both_raw_cover_premises",
+        "pass": true
+      },
+      {
+        "name": "no_evaluator_or_new_induction",
+        "pass": true
+      },
+      {
+        "name": "no_row_count_premise",
+        "pass": true
+      },
+      {
+        "name": "no_placeholder_or_new_axiom",
+        "pass": true
+      }
+    ],
+    "passed": 105,
+    "failed": [],
+    "owner_identities": {
+      "project/P196/UniformCapLeftTailDynamics/RootEightClosingTailFiniteCover.lean": {
+        "bytes": 9279,
+        "sha256": "632dfed6dcdbda2b35acc84000540144775a0fb406ff34566a45798de0aea4cd",
+        "git_blob": "5f36686315461ee07443337e67919c73a5478611"
+      },
+      "project/P196/UniformCapLeftTailDynamics/RootEightPhaseOneFinalFourEight.lean": {
+        "bytes": 6197,
+        "sha256": "7f7c54486b258815f32b754c951720c4fcaa3aebdc9a2f5830d4c49e36109d99",
+        "git_blob": "6008924bf988e015f3b4f9853782e43a1cec3df8"
+      },
+      "project/P196/UniformCapLeftTailDynamics/RootEightClosingOpeningSameWordPredecessor.lean": {
+        "bytes": 13648,
+        "sha256": "44553025c4aeba0ac44f445f30251a98c541879c3814f40be36c5fb41f697afa",
+        "git_blob": "bf90082fbe899f8aa6d886610d05165394b30ac4"
+      },
+      "project/P196/UniformCapLeftTailDynamics/RootEightPhaseOneThreeSameWordPredecessor.lean": {
+        "bytes": 12723,
+        "sha256": "58b202ab774bd3a76becd087374dc467e98ed57ce7a6a03023cfb4bf84bc6231",
+        "git_blob": "c440225d32b64ac11846ac209ccee58e7c2648c9"
+      },
+      "project/P196/UniformCapLeftTailDynamics/RootEightTerminalSixteenExactReversePrefixBounds.lean": {
+        "bytes": 7048,
+        "sha256": "05c79027b12756a3e7c0a8291b3a1be5d13c88ccdc2c66d4078a138fd539fd24",
+        "git_blob": "14790c52d212857ee7b6cebb609109cbaa166870"
+      },
+      "project/P196/UniformCapLeftTailDynamics/RootEightClosingTailShortLongCover.lean": {
+        "bytes": 5946,
+        "sha256": "f02404f33d423b5fd9504828859f0de6b04da513b3776fb125ee0524f7dbde54",
+        "git_blob": "60fdfea588e9b9327a67b77a257c6c1fc46aec66"
+      },
+      "project/P196/UniformCapLeftTailDynamics/RootEightClosingShortOneAnnotatedCut.lean": {
+        "bytes": 5867,
+        "sha256": "282b8202a862c37dc0a0a2f36e1c0760245fa1543010d0e8199dac5589bf9569",
+        "git_blob": "7eb44cfc2aa53fedb5bd6e1417dfedc111bf19a9"
+      },
+      "project/P196/UniformCapLeftTailDynamics/RootEightClosingTailNineAnnotatedPrefix.lean": {
+        "bytes": 7765,
+        "sha256": "119a05b80ca7763289fa9d19072c36025a6bd9ce55f0337d0c79a163b1d5c4a7",
+        "git_blob": "ff7a60fce2b3d3190770cbda5cf2bac4c6eef8c2"
+      },
+      "project/P196/UniformCapLeftTailDynamics/RootEightPhaseTwentyTwentyFourSixTenSourcePeeling.lean": {
+        "bytes": 5861,
+        "sha256": "cf900bb5c6d28361aebfc5926938ef32a223aeead89a665ff04cc179c780acc1",
+        "git_blob": "27716a76fa21e690bb90d35ca5be2197db6e7e89"
+      },
+      "project/P196/UniformCapLeftTailDynamics/RootEightCarryAnnotatedPrefixInverse.lean": {
+        "bytes": 14187,
+        "sha256": "3a6d4ce44470abcc5136c92bd312dd44a0a30761dc10000f0a410485a4558d1e",
+        "git_blob": "47478f42bffb676f1774c49bbd5f1fe6a9f007fd"
+      },
+      "project/P196/UniformCapLeftTailDynamics/RootEightPhaseFourteenThirtySmallOnePrefixInverse.lean": {
+        "bytes": 8719,
+        "sha256": "d1b42cb7bb96d1378bf71e4d132f6971dc57bf1cf1ec815af226eb0b23c4aed6",
+        "git_blob": "e21a883e29fad3d746f0567e4e3931c61507d5d6"
+      },
+      "project/P196/N152CarrySeparation/NeutralRunInverse.lean": {
+        "bytes": 17784,
+        "sha256": "bc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c",
+        "git_blob": "9394114b2aa52e7be3defef1d190c6ed8853aa99"
+      },
+      "project/P196/N152CarrySeparation/TraceExit.lean": {
+        "bytes": 568,
+        "sha256": "c681cb8a831dc1e3c5d1b434dd6b193b09691eec500a7ca5c32a52c1506dc0e2",
+        "git_blob": "59bff92fbd41545875811495f210beed7c947815"
+      },
+      "project/P196/N152CarrySeparation/SevenFrameLiteralBridge.lean": {
+        "bytes": 8184,
+        "sha256": "29cf012f33293eeb02c8d2daab434c06f0626d4899158d44b391636c8efce869",
+        "git_blob": "bd32404beed25976500a4b4fcd7bed7db8927071"
+      },
+      "standard/Init/Data/List/Basic.lean": {
+        "bytes": 86710,
+        "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77",
+        "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64"
+      },
+      "standard/Init/Data/List/Lemmas.lean": {
+        "bytes": 148264,
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc",
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de"
+      },
+      "standard/Init/Prelude.lean": {
+        "bytes": 206229,
+        "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c",
+        "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a"
+      },
+      "standard/Init/SimpLemmas.lean": {
+        "bytes": 17555,
+        "sha256": "03ae535461d92c3bc9837d3d54b49ce7f7e8237003fb45873ca3c2aae0835833",
+        "git_blob": "089559d63bbe32abd5a6c279df539557ab39cbc1"
+      }
+    },
+    "body_names": [
+      "closing_short_target_guard_of_whole",
+      "closing_tail_guarded_finite_alternatives",
+      "closing_tail_guarded_finite_possible_of_whole",
+      "closing_tail_guarded_finite_possible_at_actual_row",
+      "closing_tail_guarded_rejected_by_finite_check"
+    ]
+  },
+  "scope": {
+    "new_bodies_only": true,
+    "whole_parent_preserved": true,
+    "same_Q_B_n": true,
+    "short_original_Q1_endpoints": [
+      0,
+      0
+    ],
+    "short_closing_source_endpoints": [
+      1,
+      0
+    ],
+    "additional_whole_terminal_endpoint": 1,
+    "long_alternative": "Literal accepted832",
+    "row_count_premise": false
+  },
+  "history": {
+    "subject_changes": 0,
+    "source_corrections": 0,
+    "failed_static_checks": 0,
+    "aborted_readonly_metadata_call_before_dispatch": 1,
+    "aborted_call_credit": 0
+  },
+  "custody": {
+    "source_actual_full_readback": true,
+    "api_actual_full_readback": true,
+    "author_map_actual_full_readback": true,
+    "author_report_actual_full_readback": true,
+    "peer_self_identity": "Recorded by subsequent immutable readback handoff."
+  },
+  "actions": {
+    "lean_runs": 0,
+    "compiler_runs": 0,
+    "kernel_runs": 0,
+    "inverse_queries": 0,
+    "checker_evaluations": 0,
+    "census_runs": 0,
+    "accepted_proof_replays": 0,
+    "native_runs": 0,
+    "original_endpoint_reads": 0,
+    "intake_runs": 0,
+    "ref_writes": 0,
+    "issue_or_comment_writes": 0
+  }
+}
