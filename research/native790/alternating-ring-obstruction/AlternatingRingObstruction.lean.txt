@@ -1,0 +1,234 @@
+import AlternatingRingInvariant
+namespace Fusion196.AlternatingRingObstruction
+open Fusion196.StableTailCycle (TailPath)
+open Fusion196.StableTailEquivalence (prescribed_return_iff)
+open Fusion196.OpposedFusionClockBudget (clockAt clock_periodic)
+open Fusion196.OpposedFusionCharge (left_trace_physical)
+open Fusion196.EightStableTailCriterion (alternating)
+open Fusion196.StableTailReset (outputs_sound)
+open Fusion196.StableColumnPorts
+open Fusion196.AlternatingRingInvariant
+open Fusion196.TenPrefixLift (trial)
+open Fusion196.PhysicalLanguage (PrefixValid)
+open Fusion196.LiteralDeterministicLimit (toggleSix)
+open Fusion196.OpposedOuterFusion (Left LeftCondition FusionCondition checkFusion checkFusion_iff clock)
+open Fusion196.LiteralNormalizedLeft
+open Fusion196.OpposedFusionCharge (growthStock)
+open Agent107.FoldedTransducer
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem prefix_all (p : List Nat) (h : PrefixValid p) : ∀ a∈p,a≤18 := by
+  cases p with
+  | nil => simp
+  | cons a p =>
+    intro z hz
+    simp only [List.mem_cons] at hz
+    rcases hz with rfl|hz
+    · exact h.2.1
+    · exact h.2.2 z hz
+
+def Trials (m : Nat) (p : Nat→List Nat) (b : Nat→Nat) : Prop :=
+  ∀ t<2*m,b t≤1 ∧ trial (alternating t) (b t) (p t)=some (p (t+1))
+
+/-- Each row selects ONE reverse entering carry for the whole
+finite prefix trial. Spatial components are derived from that
+same scan throughout. -/
+theorem tail_trials (m n : Nat) (p : Nat→List Nat) (x : Nat→Nat)
+    (h : TailPath (2*m) n p x alternating) : ∃ b : Nat→Nat,Trials m p b := by
+  classical
+  have hs : ∀ t, t<2*m→∃ b,b≤1∧trial (alternating t) b (p t)=some (p (t+1)) := by
+    intro t ht
+    exact outputs_sound _ _ _ (h.2.2.2.2 t ht).2
+  let b := fun t=>if ht : t<2*m then Classical.choose (hs t ht) else 0
+  refine ⟨b,?_⟩
+  intro t ht
+  dsimp [b]
+  rw [dif_pos ht]
+  exact Classical.choose_spec (hs t ht)
+
+/-- Exact full eight-row original column link, including temporal
+wrap from row7 to row0, and spatial one-cell shift on growth. -/
+theorem tail_col_link (m n : Nat) (p : Nat→List Nat) (x b : Nat→Nat)
+    (h : TailPath (2*m) n p x alternating) (hb : Trials m p b) (i : Nat) (hi : i<n+1) :
+    PairColLink m (fun t=>A (p t) i) (fun t=>F (p t) i) (fun t=>R (p t) (b t) i)
+      (fun t=>D (p t) (b t) i)
+      (fun t=>F (p t) (i+1)) (fun t=>R (p t) (b t) (i+1))
+      (fun t=>D (p t) (b t) (i+1)) := by
+  have hp : ∀ t<2*m,∀ a∈p t,a≤18 := by
+    intro t ht
+    exact prefix_all _ (h.2.2.2.1 t (by omega)).2.1
+  have hlen : ∀ t<2*m,(p t).length=n+1 := fun t ht=>(h.2.2.2.1 t (by omega)).2.2.1
+  have hi' : ∀ t<2*m,i<(p t).length := by intro t ht;rw [hlen t ht];exact hi
+  constructor
+  · exact fun t ht=>A_bound _ (hp t ht) _
+  · exact fun t ht=>F_bound _ (hp t ht) _
+  · exact fun t ht=>F_bound _ (hp t ht) _
+  · exact fun t _=>D_bound _ _ _
+  · exact fun t ht=>F_next _ _ (hi' t ht)
+  · exact fun t ht=>R_prev _ _ _ (hi' t ht)
+  · intro t ht
+    change D (p t) (b t) (i+1)=(A (p t) i+R (p t) (b t) (i+1))%10
+    unfold D
+    rw [if_neg (by omega),Nat.add_sub_cancel]
+    rfl
+  · intro j hj
+    have hp' := (trial_ports (p (2*j)) (p (2*j+1)) (alternating (2*j)) (b (2*j))
+      (by unfold alternating;omega) (hb (2*j) (by omega)).2).2.2 i (hi' (2*j) (by omega))
+    simpa only [alternating,show (2*j)%2=0 by omega,if_true,f,r] using hp'
+  · intro j hj
+    have hp' := (trial_ports (p (2*j+1)) (p (2*j+1+1)) (alternating (2*j+1)) (b (2*j+1))
+      (by unfold alternating;omega) (hb (2*j+1) (by omega)).2).2.2 i (hi' (2*j+1) (by omega))
+    have he : p (2*next m j)=p (2*j+1+1) := by
+      unfold next
+      split
+      · have hz : 2*j+1+1=2*m := by omega
+        rw [hz]
+        exact h.2.1.symm
+      · congr 1
+    rw [he]
+    simpa only [alternating,show (2*j+1)%2≠0 by omega,if_false,f,r] using hp'
+
+theorem paired_phases (m n : Nat) (p : Nat→List Nat) (x : Nat→Nat)
+    (h : TailPath (2*m) n p x alternating) :
+    (∀ j≤m,x (2*j)=x 0) ∧ ∀ j<m,x (2*j+1)=toggleSix (x 0) := by
+  have hx := (h.2.2.2.1 0 (by omega)).1
+  have he : ∀ j≤m,x (2*j)=x 0 := by
+    intro j hj
+    induction j with
+    | zero => rfl
+    | succ j ih =>
+      have ha := (h.2.2.2.2 (2*j) (by omega)).1
+      have hb := (h.2.2.2.2 (2*j+1) (by omega)).1
+      rw [ih (by omega)] at ha
+      rw [ha] at hb
+      rw [show 2*(j+1)=2*j+1+1 by omega,hb]
+      rcases hx with hx|hx <;> simp [hx,toggleSix]
+  refine ⟨he,?_⟩
+  intro j hj
+  rw [(h.2.2.2.2 (2*j) (by omega)).1,he j (by omega)]
+
+theorem tail_stable_port (m n : Nat) (p : Nat→List Nat) (x b : Nat→Nat)
+    (h : TailPath (2*m) n p x alternating) (hb : Trials m p b) (t : Nat) (ht : t<2*m) :
+    F (p t) n=x t/10 ∧ R (p t) (b t) n=x t/10 ∧
+      D (p t) (b t) n=(x t+x t/10)%10 := by
+  obtain ⟨hx,hp,hn,hs⟩ := h.2.2.2.1 t (by omega)
+  have hmid := stable_middle_port (p t) (x t) (b t) (hb t ht).1 (prefix_all _ hp) hx hs
+  rw [hn,Nat.add_sub_cancel] at hmid
+  exact hmid
+
+theorem backward_to_root (P : Nat→Prop) (n : Nat) (hn : P n) (hs : ∀ i<n,P (i+1)→P i) :
+    P 0 := by
+  induction n with
+  | zero => exact hn
+  | succ n ih =>
+    exact ih (hs n (by omega) hn) (fun i hi=>hs i (by omega))
+
+/-- No legal correlated stable-tail closed path under a supplied
+alternating nonempty even clock. Proof is a compact backward invariant
+on exact linked column ports, independent of any cap width bound. -/
+theorem no_alternating_tail (m n : Nat) (p : Nat→List Nat) (x : Nat→Nat) :
+    ¬ TailPath (2*m) n p x alternating := by
+  intro h
+  have hm : 0<m := by have hT:=h.1;omega
+  obtain ⟨b,hb⟩ := tail_trials m n p x h
+  obtain ⟨he,ho⟩ := paired_phases m n p x h
+  have hx := (h.2.2.2.1 0 (by omega)).1
+  let f := fun i t=>F (p t) i
+  let r := fun i t=>R (p t) (b t) i
+  let d := fun i t=>D (p t) (b t) i
+  rcases hx with hx|hx
+  · have hs : Inv6 m (f n) (r n) (d n) := by
+      intro j hj
+      have hf := tail_stable_port m n p x b h hb (2*j) (by omega)
+      have hg := tail_stable_port m n p x b h hb (2*j+1) (by omega)
+      rw [he j (by omega),hx] at hf
+      rw [ho j hj,hx] at hg
+      simp only [toggleSix,if_true] at hg
+      exact ⟨hf.1,hf.2.1,hg.2.1,by dsimp [f,d];omega⟩
+    have hr : Inv6 m (f 0) (r 0) (d 0) := backward_to_root
+      (fun i=>Inv6 m (f i) (r i) (d i)) n hs (fun i hi hI=>(backward6 m _ _ _ _ _ _ _
+        (tail_col_link m n p x b h hb i (by omega)) hI).1)
+    have hroot := (hr 0 (by omega)).2.2.2
+    change D (p 1) (b 1) 0+F (p 1) 0=4 at hroot
+    obtain ⟨hf,hd⟩ := root_ports (p 1) (b 1)
+    rw [hf,hd] at hroot
+    contradiction
+  · have hs : Inv12 m (f n) (r n) (d n) := by
+      intro j hj
+      have hf := tail_stable_port m n p x b h hb (2*j) (by omega)
+      have hg := tail_stable_port m n p x b h hb (2*j+1) (by omega)
+      rw [he j (by omega),hx] at hf
+      rw [ho j hj,hx] at hg
+      simp only [toggleSix,show ¬(12:Nat)=6 by decide,if_false] at hg
+      exact ⟨hf.1,hf.2.1,hg.2.1,by dsimp [f,d];omega⟩
+    have hr : Inv12 m (f 0) (r 0) (d 0) := backward_to_root
+      (fun i=>Inv12 m (f i) (r i) (d i)) n hs (fun i hi hI=>(backward12 m _ _ _ _ _ _ _
+        (tail_col_link m n p x b h hb i (by omega)) hI).1)
+    have hroot := (hr 0 (by omega)).1
+    change F (p 0) 0=1 at hroot
+    rw [(root_ports (p 0) (b 0)).1] at hroot
+    contradiction
+
+private theorem leftAt_add (q : Left) (t n : Nat) :
+    leftAt q (t+n)=leftAt (leftAt q t) n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    change normLeftUpdate (leftAt q (t+n))=normLeftUpdate (leftAt (leftAt q t) n)
+    rw [ih]
+
+/-- No legal original normalized left return under flat-first
+strict alternation, at ANY nonempty even period and arbitrary width. -/
+theorem no_left_alternating (q : Left) (m : Nat) (h : LeftCondition q (2*m))
+    (hc : ∀ j<2*m,clock (leftAt q j)=alternating j) : False := by
+  obtain ⟨n,p,x,ht,_⟩ := (prescribed_return_iff q (2*m) alternating).mp ⟨h,hc⟩
+  exact no_alternating_tail m n p x ht
+
+/-- The odd-first clock is reanchored by one genuine original step,
+preserving the same literal period and phase rotation. -/
+theorem no_left_rotated_alternating (q : Left) (m r : Nat) (h : LeftCondition q (2*m))
+    (hc : ∀ j<2*m,clock (leftAt q j)=(j+r)%2) : False := by
+  have hm : 0<m := by have ht:=h.1;omega
+  by_cases hr : r%2=0
+  · apply no_left_alternating q m h
+    intro j hj
+    rw [hc j hj]
+    unfold alternating
+    omega
+  · let a := leftAt q 1
+    obtain ⟨hp,hx⟩ := left_trace_physical q h.2.1 h.2.2.1 1
+    have ha : LeftCondition a (2*m) := by
+      refine ⟨h.1,hp,hx,?_⟩
+      change leftAt (leftAt q 1) (2*m)=leftAt q 1
+      rw [←leftAt_add,Nat.add_comm 1 (2*m),leftAt_add,h.2.2.2]
+    apply no_left_alternating a m ha
+    intro j hj
+    change clock (leftAt (leftAt q 1) j)=alternating j
+    rw [←leftAt_add]
+    by_cases hj' : 1+j<2*m
+    · rw [hc (1+j) hj']
+      unfold alternating
+      omega
+    · have hend : 1+j=2*m := by omega
+      rw [hend,h.2.2.2]
+      have hh := hc 0 (by omega)
+      change clock q=(0+r)%2 at hh
+      rw [hh]
+      unfold alternating
+      omega
+
+theorem no_checkFusion_alternating (q : Left) (R : Word) (S : Nat→List Nat) (b c : Nat→Nat)
+    (m r : Nat) (hc : ∀ j<2*m,clock (leftAt q j)=(j+r)%2) :
+    checkFusion q R S b c (2*m)=false := by
+  cases h : checkFusion q R S b c (2*m) with
+  | false => rfl
+  | true => exact False.elim (no_left_rotated_alternating q m r ((checkFusion_iff _ _ _ _ _ _).mp h).1 hc)
+
+#print axioms tail_trials
+#print axioms tail_col_link
+#print axioms no_alternating_tail
+#print axioms no_left_alternating
+#print axioms no_left_rotated_alternating
+#print axioms no_checkFusion_alternating
+end Fusion196.AlternatingRingObstruction

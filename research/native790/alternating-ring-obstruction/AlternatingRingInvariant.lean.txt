@@ -1,0 +1,160 @@
+import EightStableTailObstruction
+namespace Fusion196.AlternatingRingInvariant
+open Fusion196.AlternatingPairBack (inverse6 inverse12)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Cyclic successor/predecessor on a nonempty ring of temporal
+flat/growth pairs; no fixed ring size or modulus arithmetic required. -/
+def next (m j : Nat) : Nat := if j+1=m then 0 else j+1
+def prev (m j : Nat) : Nat := if j=0 then m-1 else j-1
+
+theorem next_lt (m j : Nat) (hj : j<m) : next m j<m := by
+  unfold next;split <;> omega
+theorem prev_lt (m j : Nat) (hj : j<m) : prev m j<m := by
+  unfold prev;split <;> omega
+theorem next_prev (m j : Nat) (hj : j<m) : next m (prev m j)=j := by
+  unfold next prev
+  by_cases hj0 : j=0
+  · rw [if_pos hj0,if_pos (by omega)];exact hj0.symm
+  · rw [if_neg hj0,if_neg (by omega)];omega
+
+/-- One spatial step through an arbitrary cyclic ring of m paired
+flat/growth time rows. Growth uses the actual delayed reverse
+digit at the same spatial cut. -/
+structure PairColLink (m : Nat) (a f r d fp rp dp : Nat→Nat) : Prop where
+  aBound : ∀ t<2*m,a t≤18
+  fBound : ∀ t<2*m,f t≤1
+  fpBound : ∀ t<2*m,fp t≤1
+  dBound : ∀ t<2*m,d t≤9
+  fEq : ∀ t<2*m,fp t=(a t+f t)/10
+  rEq : ∀ t<2*m,r t=(a t+rp t)/10
+  dEq : ∀ t<2*m,dp t=(a t+rp t)%10
+  flatEq : ∀ j<m,a (2*j+1)=(a (2*j)+f (2*j))%10+(a (2*j)+rp (2*j))%10
+  growthEq : ∀ j<m,a (2*(next m j))=(a (2*j+1)+f (2*j+1))%10+d (2*j+1)
+
+def Inv6 (m : Nat) (f r d : Nat→Nat) : Prop :=
+  ∀ j<m,f (2*j)=0 ∧ r (2*j)=0 ∧ r (2*j+1)=1 ∧ d (2*j+1)+f (2*j+1)=4
+
+def Inv12 (m : Nat) (f r d : Nat→Nat) : Prop :=
+  ∀ j<m,f (2*j)=1 ∧ r (2*j)=1 ∧ r (2*j+1)=0 ∧ d (2*j+1)+f (2*j+1)=6
+
+private theorem pair_inverse6 (m : Nat) (a f r d fp rp dp : Nat→Nat) (h : PairColLink m a f r d fp rp dp)
+    (hi : Inv6 m fp rp dp) (j : Nat) (hj : j<m) :
+    (a (2*j)=1∧a (2*j+1)=3∧f (2*j)=1∧fp (2*j+1)=0) ∨
+    (a (2*j)=6∧a (2*j+1)=12∧f (2*j)=0∧fp (2*j+1)=1) := by
+  obtain ⟨hf,hr,ho,hd⟩ := hi j hj
+  have fE := h.fEq (2*j) (by omega)
+  have fO := h.fEq (2*j+1) (by omega)
+  have hflat := h.flatEq j hj
+  have hdelay := h.dEq (2*j+1) (by omega)
+  rw [hf] at fE
+  rw [hr,Nat.add_zero] at hflat
+  rw [ho] at hdelay
+  rw [hdelay] at hd
+  exact inverse6 _ _ _ _ _ (h.aBound _ (by omega)) (h.aBound _ (by omega))
+    (h.fBound _ (by omega)) (h.fBound _ (by omega)) (h.fpBound _ (by omega)) fE.symm fO.symm hflat hd
+
+private theorem pair_inverse12 (m : Nat) (a f r d fp rp dp : Nat→Nat) (h : PairColLink m a f r d fp rp dp)
+    (hi : Inv12 m fp rp dp) (j : Nat) (hj : j<m) :
+    (a (2*j)=12∧a (2*j+1)=6∧f (2*j)=1∧fp (2*j+1)=0) ∨
+    (a (2*j)=17∧a (2*j+1)=15∧f (2*j)=0∧fp (2*j+1)=1) := by
+  obtain ⟨hf,hr,ho,hd⟩ := hi j hj
+  have fE := h.fEq (2*j) (by omega)
+  have fO := h.fEq (2*j+1) (by omega)
+  have hflat := h.flatEq j hj
+  have hdelay := h.dEq (2*j+1) (by omega)
+  rw [hf] at fE
+  rw [hr] at hflat
+  rw [ho,Nat.add_zero] at hdelay
+  rw [hdelay] at hd
+  exact inverse12 _ _ _ _ _ (h.aBound _ (by omega)) (h.aBound _ (by omega))
+    (h.fBound _ (by omega)) (h.fBound _ (by omega)) (h.fpBound _ (by omega)) fE.symm fO.symm hflat hd
+
+/-- Backward closure decomposes into four small exact inverse blocks
+and the shared growth alignment. A wrong phase-six odd outgoing
+carry would require even coefficient1, whereas the preceding
+growth row contributes at least2 before its delayed digit. -/
+theorem backward6 (m : Nat) (a f r d fp rp dp : Nat→Nat) (h : PairColLink m a f r d fp rp dp)
+    (hi : Inv6 m fp rp dp) :
+    Inv6 m f r d ∧ ∀ j<m,a (2*j)=6∧a (2*j+1)=12 := by
+  have hchoice := pair_inverse6 m a f r d fp rp dp h hi
+  have hlow : ∀ j<m,2≤(a (2*j+1)+f (2*j+1))%10 := by
+    intro j hj
+    have hb := h.fBound (2*j+1) (by omega)
+    rcases hchoice j hj with H|H <;> rw [H.2.1] <;> omega
+  have hEven : ∀ j<m,2≤a (2*j) := by
+    intro j hj
+    let k := prev m j
+    have hk : k<m := prev_lt m j hj
+    have hg := h.growthEq k hk
+    have hl := hlow k hk
+    have hidx : next m k=j := next_prev m j hj
+    rw [hidx] at hg
+    omega
+  have hgood : ∀ j<m,a (2*j)=6∧a (2*j+1)=12∧f (2*j)=0∧fp (2*j+1)=1 := by
+    intro j hj
+    rcases hchoice j hj with H|H
+    · have hl := hEven j hj
+      rw [H.1] at hl
+      omega
+    · exact H
+  refine ⟨?_,fun j hj=>⟨(hgood j hj).1,(hgood j hj).2.1⟩⟩
+  intro j hj
+  obtain ⟨ha,hb,hf,_⟩ := hgood j hj
+  obtain ⟨_,hr,ho,_⟩ := hi j hj
+  have he := h.rEq (2*j) (by omega)
+  have ho' := h.rEq (2*j+1) (by omega)
+  rw [ha,hr] at he
+  rw [hb,ho] at ho'
+  have hg := h.growthEq j hj
+  have hn := (hgood (next m j) (next_lt m j hj)).1
+  rw [hn,hb] at hg
+  have hbnd := h.fBound (2*j+1) (by omega)
+  exact ⟨hf,by omega,by omega,by omega⟩
+
+/-- Dual backward closure: a wrong phase-twelve odd outgoing carry
+would force even coefficient17, whereas every preceding growth
+row's forward digit≤7 and delayed reverse digit≤9. -/
+theorem backward12 (m : Nat) (a f r d fp rp dp : Nat→Nat) (h : PairColLink m a f r d fp rp dp)
+    (hi : Inv12 m fp rp dp) :
+    Inv12 m f r d ∧ ∀ j<m,a (2*j)=12∧a (2*j+1)=6 := by
+  have hchoice := pair_inverse12 m a f r d fp rp dp h hi
+  have hhigh : ∀ j<m,(a (2*j+1)+f (2*j+1))%10≤7 := by
+    intro j hj
+    have hb := h.fBound (2*j+1) (by omega)
+    rcases hchoice j hj with H|H <;> rw [H.2.1] <;> omega
+  have hEven : ∀ j<m,a (2*j)≤16 := by
+    intro j hj
+    let k := prev m j
+    have hk : k<m := prev_lt m j hj
+    have hg := h.growthEq k hk
+    have hl := hhigh k hk
+    have hd := h.dBound (2*k+1) (by omega)
+    have hidx : next m k=j := next_prev m j hj
+    rw [hidx] at hg
+    omega
+  have hgood : ∀ j<m,a (2*j)=12∧a (2*j+1)=6∧f (2*j)=1∧fp (2*j+1)=0 := by
+    intro j hj
+    rcases hchoice j hj with H|H
+    · exact H
+    · have hl := hEven j hj
+      rw [H.1] at hl
+      omega
+  refine ⟨?_,fun j hj=>⟨(hgood j hj).1,(hgood j hj).2.1⟩⟩
+  intro j hj
+  obtain ⟨ha,hb,hf,_⟩ := hgood j hj
+  obtain ⟨_,hr,ho,_⟩ := hi j hj
+  have he := h.rEq (2*j) (by omega)
+  have ho' := h.rEq (2*j+1) (by omega)
+  rw [ha,hr] at he
+  rw [hb,ho] at ho'
+  have hg := h.growthEq j hj
+  have hn := (hgood (next m j) (next_lt m j hj)).1
+  rw [hn,hb] at hg
+  have hbnd := h.fBound (2*j+1) (by omega)
+  exact ⟨hf,by omega,by omega,by omega⟩
+
+#print axioms backward6
+#print axioms backward12
+end Fusion196.AlternatingRingInvariant

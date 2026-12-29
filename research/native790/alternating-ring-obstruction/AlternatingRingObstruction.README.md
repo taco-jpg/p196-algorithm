@@ -1,0 +1,9 @@
+# Original arbitrary even strictly alternating normalized left return obstruction
+Native #790. AlternatingRingInvariant generalizes the independent T8 proof to an arbitrary number m of temporal flat/growth pairs with exact cyclic successor and predecessor reindexing. Same small original arithmetic pair inverse and backward invariant, no enumeration. AlternatingRingObstruction chooses ONE reverse carry witness per full legal folded-prefix temporal row, derives the exact full spatial column pair relation with cyclic wrap from row 2m-1 to row0, obtains the stable two-tail cut and propagates to impossible original root. Thus no_alternating_tail for every nonempty m, and no_left_alternating/no_left_rotated_alternating: for original LeftCondition q (2*m), any prescribed strictly alternating clock clock(leftAt q j)=(j+r)%2 for all j<2m is impossible. Odd-first reanchors by one genuine original left step, preserving literal return and phase. No right/separator or seed/safety assumption; no_checkFusion_alternating false. This excludes arbitrary even alternating clock, not any other overflow pattern and not actual196/all-N.
+Dependencies immutable 0fd7dc55e7d02013a87875e0c66cc59f28c59b32; independent T8 proof untouched. Both strict Lean4.19.0 source compiles -j1 -DwarningAsError=true and same-object official lean4checker replay exit0; 8 printed principal endpoints only permitted axioms. No width scan.
+AlternatingRingInvariant
+c79eedefa7a0e3d6f1c7a9fc868f09042c741437f5091ce2ebac83cf010271de  AlternatingRingInvariant.lean
+1be21ecfd0dc7aa068b9d49637ee8f213f4b6d0e88c4a39546aa800f549bff9d  AlternatingRingInvariant.olean.gz
+AlternatingRingObstruction
+d4a07049fe919d56bd0f55abf4055ed607e9402406fb09530cdbdb1fe1e09d13  AlternatingRingObstruction.lean
+31cc164aa2672ed4bb40b874cfc31bf722cfa59066ec6a5a4b5787fd237db597  AlternatingRingObstruction.olean.gz
