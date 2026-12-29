@@ -5,6 +5,12 @@ and [formalization backlog](FORMALIZATION_BACKLOG.md) as the canonical entry poi
 The detailed result contracts remain in the Lean registries. The generated
 catalog reads those contracts and the research sources; it does not replace them.
 
+## Filing a report or result
+
+Use the [same subject](../reports/README.md) in both trees. Put a short result in `results/<subject>/<subtopic>/` and its longer argument in `reports/<subject>/<subtopic>/`. Name the file after the statement or experiment in lower-case hyphenated words. Keep authorship and prior identifiers in the text. Link the two documents, the exact Lean source when present and the original reproducible evidence. Leave checkpoint manifests and registered module names intact.
+
+The [document migration](history/README.md#find-a-renamed-source) reads its old citation keys from [preservation_changes.json](audit/preservation_changes.json). A moved document must have one destination, and every edited baseline file must retain its original blob identity and reviewed reason. When changing a destination, update relative links and the curated coverage paths, then compare the generated source's status, audit rows and candidate projects with the earlier record.
+
 ## Documentation language
 
 Maintained documentation and generated pages are written in English. Run

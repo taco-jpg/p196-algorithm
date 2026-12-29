@@ -2,7 +2,7 @@
 
 ## Source and complete scope
 
-This package formalizes [REPORT_201](REPORT_201.md), Theorem201.4, including its nonnegative-total, some-positive-total, and all-positive-total versions. It also proves the specified-positive-coordinate case used in the source argument and a common theorem preserving any chosen set of strict coordinates.
+This package formalizes [REPORT_201](certificates/bounded-templates/decidability-paper.md), Theorem201.4, including its nonnegative-total, some-positive-total, and all-positive-total versions. It also proves the specified-positive-coordinate case used in the source argument and a common theorem preserving any chosen set of strict coordinates.
 
 For a finite directed multigraph with at most `E` distinct edge labels, integer weight coordinates of absolute value at most `D`, and any nonempty closed walk satisfying the selected weight conditions, the package constructs another nonempty closed walk at the same starting vertex with length at most
 

@@ -1,5 +1,5 @@
 # Exact reachable-cycle classification for repeated 101100
-**LEAN-VERIFIED.** Converts the mathematical all-base/all-period claim of [Agent16F2RepeatedSecondNoGo](../reports/Agent16F2RepeatedSecondNoGo.md) and the `k=1` cycle-classification claim of [Agent16F2FixedBase4AllBase](../reports/Agent16F2FixedBase4AllBase.md).
+**LEAN-VERIFIED.** Converts the mathematical all-base/all-period claim of [Agent16F2RepeatedSecondNoGo](../reports/nondecimal/rooted-exterior-schedules/repeated-overflow-101100-spatial-cycle-classification.md) and the `k=1` cycle-classification claim of [Agent16F2FixedBase4AllBase](../reports/nondecimal/rooted-exterior-schedules/overflow-101100-reachable-scc-classification.md).
 For every `b>=2`, `k>=1` and cyclic rotation of `(101100)^k`, the exact canonical-root position graph has a reachable positive spatial cycle if and only if `b=4`.
 The graph uses the source's legal ports, complete bounded temporal coefficient/carry histories, closure, and strictly positive coefficient on every edge leaving the canonical root.
 The frozen PaperRepeated101100 theorem supplies the actual all-base root restriction and derives its six-periodic coefficient table; no coefficient period is assumed here.
