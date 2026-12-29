@@ -1,0 +1,7 @@
+# Q13 high-matched finite return
+
+SOURCE_ONLY_UNCOMPILED. This packet contains a variable-index 13-argument finite-return theorem 和 an unchanged-caller 18-argument attachment to the actually admitted Q13 advance (222).
+
+The SAME first exit keeps the entire high-matched interval, low U/T=11, predecessor base7..9 和 every correlated matched/lower/upper alternative. A positive small matched exit is immediate; the other exits reuse the accepted HeadTenTransientPositiveReturn trace. The complete original18 conclusion remains first. Its strengthened appendix keeps that SAME selected finish together with actual R/reflected bits, all U→T→R→Q emissions 和 all relevant carry equations. No bit value or future premise is invented. In particular, this lowU1 return is not identified with the original lowU0 FifteenNineEntry, 和 corridor reentry is not claimed.
+
+Both complete literal contracts are included with four source queries 和 four audit queries. Current author DATA records80 observations, reusing67 exact unaffected observations and adding13 for the physical-row strengthening. The initial71-observation draft, its57-prefix selector recovery, all exact source/audit preimages 和 full inverses are preserved. Five checked utility bodies and accepted ancestor/transient algorithms retain their original credit. Independent review/native pending. No old source suites, scalar enumeration, native/provider work, probes or ref mutations.
