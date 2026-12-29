@@ -1,0 +1,196 @@
+import ProjectedConnector
+
+namespace Fusion196.ProjectedConnectorRepair
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent107.FoldedDFA.Encoding Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ChargedCut (stats alt)
+open Fusion196.ChargedTail Fusion196.ChargedSynchronizer
+open Fusion196.ChargedMinImage Fusion196.ChargedMinImagePower
+open Fusion196.ProjectedConnector
+set_option autoImplicit false
+set_option Elab.async false
+
+def SameCharge (p q : List Nat) : Prop :=
+  p.length=q.length ∧ p.sum%9=q.sum%9 ∧ alt p=alt q
+
+theorem same_refl (p : List Nat) : SameCharge p p := ⟨rfl,rfl,rfl⟩
+
+private theorem sum_append (p q : List Nat) : (p++q).sum=p.sum+q.sum := by
+  induction p with
+  | nil => simp
+  | cons x xs ih => simp only [List.cons_append,List.sum_cons,ih]; omega
+
+theorem same_append (a b c d : List Nat)
+    (h : SameCharge a b) (h' : SameCharge c d) : SameCharge (a++c) (b++d) := by
+  obtain ⟨hl,h9,h11⟩ := h
+  obtain ⟨hl',h9',h11'⟩ := h'
+  refine ⟨?_,?_,?_⟩
+  · simp only [List.length_append,hl,hl']
+  · rw [sum_append,sum_append]
+    omega
+  · rw [alt_append,alt_append,hl,h11,h11']
+
+theorem same_power (p q : List Nat) (h : SameCharge p q) (n : Nat) :
+    SameCharge (wp p n) (wp q n) := by
+  induction n with
+  | zero => exact same_refl []
+  | succ n ih => rw [wp_succ,wp_succ]; exact same_append _ _ _ _ ih h
+
+/-- The entire arbitrary connector can be charge-repaired with low
+symbols at identical length (at least two). Its state action is NOT
+asserted to be preserved by CRT. -/
+def repair (h : List Nat) : List Nat :=
+  let p := List.replicate (h.length-2) 0
+  p ++ correct p (h.sum%9) (alt h)
+
+theorem repair_low (h : List Nat) : Low (repair h) := by
+  unfold repair
+  apply low_append
+  · intro x hx
+    have he : x = 0 := List.eq_of_mem_replicate hx
+    omega
+  · exact correct_low _ _ _
+
+theorem repair_same (h : List Nat) (hlen : 2≤h.length) : SameCharge (repair h) h := by
+  unfold repair
+  refine ⟨?_,?_,?_⟩
+  · rw [List.length_append,List.length_replicate,correct_length]
+    omega
+  · rw [correct_sum,Nat.mod_mod]
+  · rw [correct_alt,Nat.mod_eq_of_lt (alt_lt h)]
+
+/-- Return each segment to the same projected image via e. Any actual
+cut already in that image with idempotent e can be projected without
+changing its state, by idempotent_projection_at_cut. -/
+def compound (e : List Nat) : List (List Nat) → List Nat
+  | [] => []
+  | h::hs => (h++e) ++ compound e hs
+
+theorem compound_preserves {N : Nat} (M : DFA N) (e : List Nat)
+    (hs : List (List Nat)) : Preserves M e (compound e hs) := by
+  induction hs with
+  | nil => intro q hq; simpa [compound] using hq
+  | cons h hs ih => exact preserves_append M e _ _ (projection_preserves M e h) ih
+
+/-- Any number of marked connectors is rank preserving exactly when
+every constituent projected connector is rank preserving. -/
+theorem compound_injective_iff {N : Nat} (M : DFA N) (e : List Nat)
+    (hs : List (List Nat)) :
+    InjectiveOn M e (compound e hs) ↔ ∀ h ∈ hs, InjectiveOn M e (h++e) := by
+  induction hs with
+  | nil =>
+    constructor
+    · intro _ h hh; simp at hh
+    · intro _ q r _ _ he; simpa [compound] using he
+  | cons h hs ih =>
+    rw [compound,injective_append_iff M e _ _ (projection_preserves M e h),ih]
+    constructor
+    · intro ⟨h1,h2⟩ q hq
+      rcases List.mem_cons.mp hq with rfl | hh
+      · exact h1
+      · exact h2 q hh
+    · intro h0
+      exact ⟨h0 h (by simp),fun q hq => h0 q (List.mem_cons_of_mem _ hq)⟩
+
+theorem compound_low (e : List Nat) (he : Low e) (hs : List (List Nat))
+    (hl : ∀ h ∈ hs, Low h) : Low (compound e hs) := by
+  induction hs with
+  | nil => simp [compound,Low]
+  | cons h hs ih =>
+    exact low_append _ _ (low_append _ _ (hl h (by simp)) he)
+      (ih (fun q hq => hl q (List.mem_cons_of_mem _ hq)))
+
+theorem compound_repaired_low (e : List Nat) (he : Low e) (hs : List (List Nat)) :
+    Low (compound e (hs.map repair)) := by
+  apply compound_low e he
+  intro h hh
+  obtain ⟨p,_,rfl⟩ := List.mem_map.mp hh
+  exact repair_low p
+
+theorem compound_repaired_charge (e : List Nat) (hs : List (List Nat))
+    (hlen : ∀ h ∈ hs, 2≤h.length) :
+    SameCharge (compound e (hs.map repair)) (compound e hs) := by
+  induction hs with
+  | nil => exact same_refl []
+  | cons h hs ih =>
+    simp only [List.map_cons,compound]
+    exact same_append _ _ _ _ (same_append _ _ _ _
+      (repair_same h (hlen h (by simp))) (same_refl e))
+      (ih (fun q hq => hlen q (List.mem_cons_of_mem _ hq)))
+
+/-- For any finite sequence of rank-preserving projected connectors
+(INCLUDING high letters), the original compound and its exact CRT
+low repair have a common positive return period on the minimum image.
+This uses two or more connectors without assuming their individual
+state actions agree with their repairs. -/
+theorem repaired_compound_period {N : Nat} (M : DFA N) (e : List Nat)
+    (he : Low e) (hst : Stable M e) (hs : List (List Nat))
+    (hlen : ∀ h ∈ hs, 2≤h.length)
+    (hi : ∀ h ∈ hs, InjectiveOn M e (h++e)) :
+    ∃ k : Nat, 0<k ∧
+      CommonPeriod M e (compound e hs) k ∧
+      CommonPeriod M e (compound e (hs.map repair)) k ∧
+      SameCharge (compound e (hs.map repair)) (compound e hs) := by
+  obtain ⟨a,ha,hpa⟩ := exists_common_period M e (compound e hs)
+    (compound_preserves M e hs) ((compound_injective_iff M e hs).mpr hi)
+  obtain ⟨b,hb,hpb⟩ := exists_common_period M e (compound e (hs.map repair))
+    (compound_preserves M e _) (low_injectiveOn M e _ hst (compound_repaired_low e he hs))
+  refine ⟨a*b,Nat.mul_pos ha hb,common_period_multiple M e _ a hpa b,?_,
+    compound_repaired_charge e hs hlen⟩
+  rw [Nat.mul_comm]
+  exact common_period_multiple M e _ b hpb a
+
+theorem charged_word_same (p q : List Nat) (c : Option Nat)
+    (h : SameCharge p q) : stats ⟨p,c⟩ = stats ⟨q,c⟩ := by
+  unfold stats
+  simp only
+  rw [h.1,h.2.1,h.2.2]
+
+/-- Concrete obstruction to accepting a repeated compound of arbitrarily
+many rank-preserving high connectors. Each is charge-repaired separately;
+whole-block common return gives exact state equality, same length and
+charges, and a physically admissible all-low rejected counterpart.
+Boundary prefix's state must already lie in the projected image.
+No claim this repeated compound occurs in the 196 orbit. -/
+theorem compound_period_conflict {N K : Nat} (M : DFA N) (B : DFA K)
+    (f : (Nat × Nat × Nat × Option Nat) → Fin N → Bool)
+    (n : Nat) (hm : ChargedFactor M B f n) (hsafe : Safe B)
+    (e : List Nat) (he : Low e) (hst : Stable M e) (cs : List (List Nat))
+    (hlen : ∀ h ∈ cs, 2≤h.length)
+    (hi : ∀ h ∈ cs, InjectiveOn M e (h++e)) :
+    ∃ k : Nat, 0<k ∧ ∀ (m h : Nat) (p s : List Nat) (c : Option Nat),
+      0<h → Low (h::p) → Low s →
+      InImage M e (M.run M.start (h::p)) → CenterValid c → c.getD 0≤9 →
+      Foldable ⟨((h::p)++wp (compound e cs) (k*m))++s,c⟩ →
+      n≤(((h::p)++wp (compound e cs) (k*m))++s).length →
+      ¬ B.accepts ⟨((h::p)++wp (compound e cs) (k*m))++s,c⟩ := by
+  obtain ⟨k,hk,ha,hb,hcharge⟩ := repaired_compound_period M e he hst cs hlen hi
+  refine ⟨k,hk,?_⟩
+  intro m h p s c hpos hp hslow him hcent hclow hfold hmin hacc
+  let w : Word := ⟨((h::p)++wp (compound e cs) (k*m))++s,c⟩
+  let z : Word := ⟨((h::p)++wp (compound e (cs.map repair)) (k*m))++s,c⟩
+  have hzlow : Low z.pairs :=
+    low_append _ _ (low_append _ _ hp (wp_low _ (compound_repaired_low e he cs) _)) hslow
+  have hzc : Foldable z := low_foldable h ((p++wp (compound e (cs.map repair)) (k*m))++s) c hpos hzlow hcent
+  have heq : stats z = stats w :=
+    charged_word_same _ _ c
+      (same_append _ _ _ _ (same_append _ _ _ _ (same_refl (h::p))
+        (same_power _ _ hcharge (k*m))) (same_refl s))
+  have hstate : M.run M.start z.pairs = M.run M.start w.pairs := by
+    change M.run M.start (((h::p)++wp (compound e (cs.map repair)) (k*m))++s) =
+      M.run M.start (((h::p)++wp (compound e cs) (k*m))++s)
+    simp only [M.run_append]
+    rw [common_period_multiple M e _ k hb m _ him,common_period_multiple M e _ k ha m _ him]
+  have hzlen : z.pairs.length = w.pairs.length := congrArg Prod.fst heq
+  have hza : B.accepts z := by
+    apply (hm z hzc (by rwa [hzlen])).mpr
+    rw [heq,hstate]
+    exact (hm w hfold hmin).mp hacc
+  exact low_rejected B hsafe h ((p++wp (compound e (cs.map repair)) (k*m))++s) c hpos hzlow hcent hclow hza
+
+#print axioms repair_same
+#print axioms compound_injective_iff
+#print axioms compound_repaired_charge
+#print axioms repaired_compound_period
+#print axioms compound_period_conflict
+end Fusion196.ProjectedConnectorRepair

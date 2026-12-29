@@ -1,0 +1,170 @@
+import ProjectedConnectorRepair
+
+namespace Fusion196.ProjectedConnectorRank
+open Agent107.FoldedDFA
+open Fusion196.ChargedMinImage Fusion196.ChargedMinImagePower
+open Fusion196.ProjectedConnector Fusion196.ProjectedConnectorRepair
+set_option autoImplicit false
+set_option Elab.async false
+
+private def unique {α : Type} [DecidableEq α] : List α → List α
+  | [] => []
+  | a::xs => let ys := unique xs; if a∈ys then ys else a::ys
+
+private theorem unique_mem {α : Type} [DecidableEq α] (xs : List α) (q : α) :
+    q ∈ unique xs ↔ q ∈ xs := by
+  induction xs with
+  | nil => simp [unique]
+  | cons a xs ih =>
+    simp only [unique]
+    by_cases ha : a ∈ unique xs
+    · rw [if_pos ha]
+      constructor
+      · intro h; exact List.mem_cons_of_mem a (ih.mp h)
+      · intro h
+        rcases List.mem_cons.mp h with rfl | h
+        · exact ha
+        · exact ih.mpr h
+    · rw [if_neg ha]
+      simp only [List.mem_cons,ih]
+
+private theorem unique_nodup {α : Type} [DecidableEq α] (xs : List α) :
+    (unique xs).Nodup := by
+  induction xs with
+  | nil => simp [unique]
+  | cons a xs ih =>
+    simp only [unique]
+    by_cases ha : a∈unique xs
+    · rwa [if_pos ha]
+    · rw [if_neg ha]
+      exact List.nodup_cons.mpr ⟨ha,ih⟩
+
+def imageList {N : Nat} (M : DFA N) (e : List Nat) : List (Fin N) :=
+  unique (List.ofFn (fun a : Fin N => M.run a e))
+
+theorem imageList_mem {N : Nat} (M : DFA N) (e : List Nat) (q : Fin N) :
+    q∈imageList M e ↔ InImage M e q := by
+  unfold imageList InImage
+  rw [unique_mem,List.mem_ofFn]
+
+private theorem image_lift {N : Nat} (M : DFA N) (e : List Nat) (xs : List (Fin N))
+    (h : ∀ x ∈ xs, InImage M e x) :
+    ∃ ys : List (Fin N), ys.map (fun a => M.run a e) = xs := by
+  induction xs with
+  | nil => exact ⟨[],rfl⟩
+  | cons x xs ih =>
+    obtain ⟨a,ha⟩ := h x (by simp)
+    obtain ⟨ys,hys⟩ := ih (fun q hq => h q (List.mem_cons_of_mem _ hq))
+    exact ⟨a::ys,by simp only [List.map_cons,ha,hys]⟩
+
+theorem image_rank_attained {N : Nat} (M : DFA N) (e : List Nat) :
+    ImageAtLeast M e (imageList M e).length := by
+  obtain ⟨xs,hxs⟩ := image_lift M e (imageList M e)
+    (fun x hx => (imageList_mem M e x).mp hx)
+  refine ⟨xs,?_ ,?_⟩
+  · have hh := congrArg List.length hxs
+    simpa only [List.length_map] using hh
+  · rw [hxs]
+    exact unique_nodup _
+
+private theorem nodup_le_subset {α : Type} [BEq α] [LawfulBEq α]
+    (xs ys : List α) (hn : xs.Nodup) (hsub : xs ⊆ ys) :
+    xs.length≤ys.length := by
+  induction xs generalizing ys with
+  | nil => simp
+  | cons a xs ih =>
+    have hp := List.nodup_cons.mp hn
+    have ha : a∈ys := hsub (List.mem_cons_self)
+    have hs : xs ⊆ ys.erase a := by
+      intro b hb
+      have hne : b≠a := by
+        intro he
+        apply hp.1
+        simpa only [he] using hb
+      exact (List.mem_erase_of_ne hne).mpr (hsub (List.mem_cons_of_mem a hb))
+    have hlen := ih (ys.erase a) hp.2 hs
+    have herase : (ys.erase a).length=ys.length-1 := by simp only [List.length_erase,ha,if_true]
+    have hypos : 0<ys.length := List.length_pos_of_mem ha
+    simp only [List.length_cons]
+    omega
+
+theorem image_rank_upper {N : Nat} (M : DFA N) (e : List Nat) (k : Nat)
+    (h : ImageAtLeast M e k) : k≤(imageList M e).length := by
+  obtain ⟨xs,hxs,hn⟩ := h
+  have hsub : xs.map (fun a => M.run a e) ⊆ imageList M e := by
+    intro q hq
+    obtain ⟨a,_,rfl⟩ := List.mem_map.mp hq
+    exact (imageList_mem M e _).mpr ⟨a,rfl⟩
+  have hlen := nodup_le_subset _ _ hn hsub
+  simpa only [List.length_map,hxs] using hlen
+
+/-- Failure of injectivity on the projected image yields a STRICT rank
+loss, witnessed by its exact finite image count, not just a pair
+inequality. This does not claim the new smaller state set is a DFA. -/
+theorem rank_loss_strict {N : Nat} (M : DFA N) (e b : List Nat)
+    (hn : ¬ InjectiveOn M e b) :
+    ImageAtLeast M e (imageList M e).length ∧
+      ¬ ImageAtLeast M (e++b) (imageList M e).length := by
+  classical
+  have hex : ∃ q r : Fin N, InImage M e q ∧ InImage M e r ∧
+      q≠r ∧ M.run q b=M.run r b := by
+    by_cases h : ∃ q r : Fin N, InImage M e q ∧ InImage M e r ∧
+        q≠r ∧ M.run q b=M.run r b
+    · exact h
+    · exfalso
+      apply hn
+      intro q r hq hr he
+      by_cases hqr : q=r
+      · exact hqr
+      · exact False.elim (h ⟨q,r,hq,hr,hqr,he⟩)
+  obtain ⟨q,r,hq,hr,hne,he⟩ := hex
+  refine ⟨image_rank_attained M e,?_⟩
+  intro h
+  obtain ⟨xs,hxs,hnodup⟩ := h
+  let R := imageList M e
+  have hqmem : q∈R := (imageList_mem M e q).mpr hq
+  have hrmem : r∈R := (imageList_mem M e r).mpr hr
+  have hsub : xs.map (fun a => M.run a (e++b)) ⊆
+      (R.erase q).map (fun z => M.run z b) := by
+    intro y hy
+    obtain ⟨a,_,hey⟩ := List.mem_map.mp hy
+    rw [M.run_append] at hey
+    by_cases hqa : M.run a e=q
+    · rw [hqa,he] at hey
+      exact List.mem_map.mpr ⟨r,(List.mem_erase_of_ne hne.symm).mpr hrmem,hey⟩
+    · exact List.mem_map.mpr ⟨M.run a e,(List.mem_erase_of_ne hqa).mpr
+        ((imageList_mem M e _).mpr ⟨a,rfl⟩),hey⟩
+  have hle := nodup_le_subset _ _ hnodup hsub
+  have hpos : 0<R.length := List.length_pos_of_mem hqmem
+  simp only [List.length_map,hxs,List.length_erase,hqmem,if_true] at hle
+  change (imageList M e).length ≤ R.length-1 at hle
+  change 0<(imageList M e).length at hpos
+  change (imageList M e).length ≤ (imageList M e).length-1 at hle
+  omega
+
+/-- Strict rank loss for at least one connector cannot be repaired by
+later projected connectors or matched by ANY low word at the same
+minimum image. Conversely, if there is no rank loss, all segments
+are injective and the full exact-charge repair common-period theorem
+applies. This is a complete disjunction, not quotient contraction. -/
+theorem compound_rank_or_period {N : Nat} (M : DFA N) (e : List Nat)
+    (he : Low e) (hst : Stable M e) (hs : List (List Nat))
+    (hlen : ∀ h ∈ hs, 2≤h.length) :
+    ((∀ t : List Nat, Low t → ImageAtLeast M t (imageList M e).length) ∧
+      ¬ ImageAtLeast M (e++compound e hs) (imageList M e).length) ∨
+    (∃ k : Nat, 0<k ∧
+      CommonPeriod M e (compound e hs) k ∧
+      CommonPeriod M e (compound e (hs.map repair)) k ∧
+      SameCharge (compound e (hs.map repair)) (compound e hs)) := by
+  classical
+  by_cases hi : InjectiveOn M e (compound e hs)
+  · exact Or.inr (repaired_compound_period M e he hst hs hlen
+      ((compound_injective_iff M e hs).mp hi))
+  · obtain ⟨h1,h2⟩ := rank_loss_strict M e (compound e hs) hi
+    exact Or.inl ⟨fun t ht => stable_minimum_rank M e t hst ht _ h1,h2⟩
+
+#print axioms image_rank_attained
+#print axioms image_rank_upper
+#print axioms rank_loss_strict
+#print axioms compound_rank_or_period
+end Fusion196.ProjectedConnectorRank

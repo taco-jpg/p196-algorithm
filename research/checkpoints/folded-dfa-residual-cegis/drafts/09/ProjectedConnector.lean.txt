@@ -1,0 +1,196 @@
+import ChargedMinImagePower
+
+namespace Fusion196.ProjectedConnector
+open Agent107.FoldedDFA Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ChargedMinImage Fusion196.ChargedMinImagePower
+set_option autoImplicit false
+set_option Elab.async false
+
+def InImage {N : Nat} (M : DFA N) (e : List Nat) (q : Fin N) : Prop :=
+  ∃ a : Fin N, M.run a e = q
+
+def Preserves {N : Nat} (M : DFA N) (e b : List Nat) : Prop :=
+  ∀ q : Fin N, InImage M e q → InImage M e (M.run q b)
+
+def InjectiveOn {N : Nat} (M : DFA N) (e b : List Nat) : Prop :=
+  ∀ q r : Fin N, InImage M e q → InImage M e r →
+    M.run q b = M.run r b → q = r
+
+def CommonPeriod {N : Nat} (M : DFA N) (e b : List Nat) (k : Nat) : Prop :=
+  ∀ q : Fin N, InImage M e q → M.run q (wp b k) = q
+
+theorem inImage_run {N : Nat} (M : DFA N) (e : List Nat) (q : Fin N) :
+    InImage M e (M.run q e) := ⟨q,rfl⟩
+
+theorem projection_preserves {N : Nat} (M : DFA N) (e b : List Nat) :
+    Preserves M e (b++e) := by
+  intro q _
+  rw [M.run_append]
+  exact inImage_run M e _
+
+theorem low_injectiveOn {N : Nat} (M : DFA N) (e b : List Nat)
+    (hs : Stable M e) (hb : Low b) : InjectiveOn M e b := by
+  intro q r hq hr he
+  obtain ⟨a,rfl⟩ := hq
+  obtain ⟨b',rfl⟩ := hr
+  exact continuation_injective_on_image M e b hs hb a b' he
+
+theorem preserves_append {N : Nat} (M : DFA N) (e b c : List Nat)
+    (hb : Preserves M e b) (hc : Preserves M e c) :
+    Preserves M e (b++c) := by
+  intro q hq
+  rw [M.run_append]
+  exact hc _ (hb _ hq)
+
+theorem injective_append {N : Nat} (M : DFA N) (e b c : List Nat)
+    (hb : Preserves M e b)
+    (hbi : InjectiveOn M e b) (hci : InjectiveOn M e c) :
+    InjectiveOn M e (b++c) := by
+  intro q r hq hr he
+  simp only [M.run_append] at he
+  exact hbi q r hq hr (hci _ _ (hb _ hq) (hb _ hr) he)
+
+theorem preserves_power {N : Nat} (M : DFA N) (e b : List Nat)
+    (hb : Preserves M e b) (k : Nat) : Preserves M e (wp b k) := by
+  induction k with
+  | zero => intro q hq; simpa using hq
+  | succ k ih => rw [wp_succ]; exact preserves_append M e _ _ ih hb
+
+theorem injective_power {N : Nat} (M : DFA N) (e b : List Nat)
+    (hb : Preserves M e b) (hi : InjectiveOn M e b) (k : Nat) :
+    InjectiveOn M e (wp b k) := by
+  induction k with
+  | zero => intro q r _ _ h; simpa using h
+  | succ k ih => rw [wp_succ]; exact injective_append M e _ _ (preserves_power M e b hb k) ih hi
+
+/-- Generalized finite-image cancellation: a projected high connector
+need not be low, but if it acts injectively on the image then every
+image point is periodic. -/
+theorem point_period {N : Nat} (M : DFA N) (e b : List Nat)
+    (hb : Preserves M e b) (hi : InjectiveOn M e b) (q : Fin N) (hq : InImage M e q) :
+    ∃ k : Nat, 0 < k ∧ M.run q (wp b k) = q := by
+  classical
+  let f (i : Fin (N+1)) := M.run q (wp b i.val)
+  have hex : ∃ i j : Fin (N+1), i<j ∧ f i=f j := by
+    by_cases h : ∃ i j : Fin (N+1), i<j ∧ f i=f j
+    · exact h
+    · have hinj : ∀ i j : Fin (N+1), f i=f j → i=j := by
+        intro i j he
+        by_cases hij : i=j
+        · exact hij
+        · have hh : i<j ∨ j<i := by
+            have hne : i.val≠j.val := fun hval => hij (Fin.ext hval)
+            change i.val<j.val ∨ j.val<i.val
+            omega
+          rcases hh with hh | hh
+          · exact False.elim (h ⟨i,j,hh,he⟩)
+          · exact False.elim (h ⟨j,i,hh,he.symm⟩)
+      have hle := fin_injective_le (N+1) N f hinj
+      omega
+  obtain ⟨i,j,hij,he⟩ := hex
+  let k := j.val-i.val
+  have hk : 0<k := by change i.val<j.val at hij; unfold k; omega
+  have hji : j.val=k+i.val := by change i.val<j.val at hij; unfold k; omega
+  change M.run q (wp b i.val) = M.run q (wp b j.val) at he
+  rw [hji,wp_add,M.run_append] at he
+  have hr := preserves_power M e b hb k q hq
+  exact ⟨k,hk,(injective_power M e b hb hi i.val q _ hq hr he).symm⟩
+
+theorem return_multiple {N : Nat} (M : DFA N) (b : List Nat)
+    (q : Fin N) (k : Nat) (h : M.run q (wp b k)=q) (n : Nat) :
+    M.run q (wp b (k*n))=q := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [Nat.mul_succ,wp_add,M.run_append,ih,h]
+
+private theorem period_list {N : Nat} (M : DFA N) (e b : List Nat)
+    (hb : Preserves M e b) (hi : InjectiveOn M e b) (xs : List (Fin N)) :
+    ∃ k : Nat, 0<k ∧ ∀ a ∈ xs, M.run (M.run a e) (wp b k)=M.run a e := by
+  induction xs with
+  | nil => exact ⟨1,by decide,by simp⟩
+  | cons a xs ih =>
+    obtain ⟨k,hk,hks⟩ := ih
+    obtain ⟨d,hd,hds⟩ := point_period M e b hb hi (M.run a e) (inImage_run M e a)
+    refine ⟨k*d,Nat.mul_pos hk hd,?_⟩
+    intro q hq
+    rcases List.mem_cons.mp hq with rfl | hq
+    · rw [Nat.mul_comm]
+      exact return_multiple M b _ d hds k
+    · exact return_multiple M b _ k (hks q hq) d
+
+theorem exists_common_period {N : Nat} (M : DFA N) (e b : List Nat)
+    (hb : Preserves M e b) (hi : InjectiveOn M e b) :
+    ∃ k : Nat, 0<k ∧ CommonPeriod M e b k := by
+  obtain ⟨k,hk,h⟩ := period_list M e b hb hi (List.ofFn id)
+  refine ⟨k,hk,?_⟩
+  intro q hq
+  obtain ⟨a,rfl⟩ := hq
+  exact h a (List.mem_ofFn.mpr ⟨a,rfl⟩)
+
+theorem common_period_multiple {N : Nat} (M : DFA N) (e b : List Nat)
+    (k : Nat) (h : CommonPeriod M e b k) (n : Nat) : CommonPeriod M e b (k*n) :=
+  fun q hq => return_multiple M b q k (h q hq) n
+
+theorem injective_surjective {N : Nat} (M : DFA N) (e b : List Nat)
+    (hb : Preserves M e b) (hi : InjectiveOn M e b) :
+    ∀ q, InImage M e q → ∃ r, InImage M e r ∧ M.run r b = q := by
+  obtain ⟨k,hk,h⟩ := exists_common_period M e b hb hi
+  intro q hq
+  refine ⟨M.run q (wp b (k-1)),preserves_power M e b hb _ q hq,?_⟩
+  rw [← M.run_append,←wp_succ,show k-1+1=k by omega]
+  exact h q hq
+
+/-- Rank-preserving return to one projected image composes exactly.
+For two carry-matched segments whose actions end in the same image,
+a collapse in either segment cannot be hidden by the other. -/
+theorem injective_append_iff {N : Nat} (M : DFA N) (e b c : List Nat)
+    (hb : Preserves M e b) :
+    InjectiveOn M e (b++c) ↔ InjectiveOn M e b ∧ InjectiveOn M e c := by
+  constructor
+  · intro h
+    have hbi : InjectiveOn M e b := by
+      intro q r hq hr he
+      apply h q r hq hr
+      simp only [M.run_append,he]
+    refine ⟨hbi,?_⟩
+    intro q r hq hr he
+    obtain ⟨a,ha,haq⟩ := injective_surjective M e b hb hbi q hq
+    obtain ⟨a',ha',har⟩ := injective_surjective M e b hb hbi r hr
+    have hh : a=a' := by
+      apply h a a' ha ha'
+      simp only [M.run_append,haq,har,he]
+    rw [←haq,←har,hh]
+  · intro h
+    exact injective_append M e b c hb h.1 h.2
+
+/-- Exact rank-loss obstruction: if a projected high connector collapses
+two distinct points of a minimum low image, no low continuation has
+the same projected action, even without charge/length restrictions. -/
+theorem rank_loss_no_low_repair {N : Nat} (M : DFA N) (e h v : List Nat)
+    (he : Stable M e) (hl : Low v)
+    (hn : ¬ InjectiveOn M e (h++e)) :
+    ¬ (∀ q, InImage M e q → M.run q (h++e) = M.run q v) := by
+  intro hr
+  apply hn
+  intro q r hq hrr hs
+  apply low_injectiveOn M e v he hl q r hq hrr
+  rw [←hr q hq,←hr r hrr]
+  exact hs
+
+/-- If the marked image has an idempotent low projection, it is not
+necessary to read that projection at a cut already in the image.
+This allows the algebraic condition to use carry-matched segments
+without an explicit contiguous occurrence of the projection word. -/
+theorem idempotent_projection_at_cut {N : Nat} (M : DFA N) (e : List Nat)
+    (hid : ∀ a : Fin N, M.run (M.run a e) e=M.run a e)
+    (q : Fin N) (hq : InImage M e q) : M.run q e=q := by
+  obtain ⟨a,rfl⟩ := hq
+  exact hid a
+
+#print axioms point_period
+#print axioms exists_common_period
+#print axioms injective_surjective
+#print axioms injective_append_iff
+#print axioms rank_loss_no_low_repair
+#print axioms idempotent_projection_at_cut
+end Fusion196.ProjectedConnector
