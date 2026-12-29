@@ -2,19 +2,9 @@
 
 **P196 is open.** This research checkpoint proves equivalence of two finite checks for the same guard and learner, and gives a conditional reduction for an arbitrary independently proved guard. It supplies no passing learner. The sources stay outside the active build pending integration review.
 
-## In progress · learner-only safety for the six-state guard
-
-The previous [58-endpoint proof packet](https://github.com/taco-jpg/p196-algorithm/tree/e368e65eab9d9729b92de1426647bdd8675cfd4d/research/checkpoints/relative-guard-196) and its digests remain the checked reference. The three additional sources below are preserved outside the build. This intermediate record does not add a verified endpoint to the manifest. The prior SHA256SUMS still covers the previous README.
-
-* [LowProjection](LowProjection.lean.in) passed local compilation, replay and imported axiom checks. The logs await packaging.
-* [Filter18Certificate](Filter18Certificate.lean.in) is in compilation after a missing dependency path was corrected. It proposes a learner-only low witness using the guard at [b87abfef](https://github.com/taco-jpg/p196-algorithm/tree/b87abfefb06a12bb51e30252ce2343573190a677/research/checkpoints/seed18-image/guard).
-* [Filter18Width](Filter18Width.lean.in) is unverified. It aims to use the exact [physical row theorem](https://github.com/taco-jpg/p196-algorithm/tree/b7c0c752249cf02e62e820f7801dd00a0774acac/research/checkpoints/physical-width-196) to restrict closure below 552N² and safety through 2N+1.
-
-No successful learner or unconditional P196 result is supplied. The latest verified evidence remains below.
-
 ## What changes for a search
 
-Let `G` be a K-state DFA with a proof that it accepts the literal seed ([7], some 18) and is closed under the physical decimal update. Let `M` be an N-state learner. Require safety on their intersection. For closure, store one input state of G and two states of M, beside the transducer state. Each terminal tests G and M on the input center and tests M after the optional extra output letter. The independent closure proof for G supplies its output test. Dropping G from **both** sides or dropping it from the safety condition is unjustified.
+Let `G` be a K-state DFA with a proof that it accepts the literal seed ([7], some 18) and is closed under the physical decimal update. Let `M` be an N-state learner. Require safety on their intersection. For closure, store one input state of G and two states of M, beside the transducer state. Each terminal tests G and M on the input center and tests M after the optional extra output letter. The independent closure proof for G supplies its output test. These assumptions alone do not allow dropping the input guard or the guard part of safety. The six-state application below proves extra coverage.
 
 For each transducer state this uses K·N² relation entries instead of the direct product's K²·N². When a guard proof is already available the 30-state filter from [PR 509](https://github.com/taco-jpg/p196-algorithm/pull/509) therefore reduces the dense closure relation by a factor of 30. A separate finite guard proof, if needed, uses K² entries per transducer state and can be reused across learners. No timing improvement or sparse reachable-state count is inferred. The safety rows still refer to all K·N product states. This is an interface for the [current-mask search](https://github.com/taco-jpg/p196-algorithm/issues/505#issuecomment-8171715835), with no assumed C++ decoding or quotient behavior.
 
@@ -53,13 +43,29 @@ For these two modules set LOW_PROVIDER to a separate directory containing the [c
 base64 -d LowSafety.olean.xz.b64 | xz -dc > LowSafety.olean
 ```
 
+## Six-state guard with one safety bit per learner state
+
+[LowProjection](LowProjection.lean.in) identifies when all low paths through a guard are accepted. Its invariant includes all possible low centers. A product low witness projects to a learner witness by existential quantification over covered guard states. Lifting the witness back works for an arbitrary guard. The projection requires coverage and does not apply automatically to a guard rejecting some short low words.
+
+[Filter18Certificate](Filter18Certificate.lean.in) applies the lemma to the [six-state filter](https://github.com/taco-jpg/p196-algorithm/tree/b87abfefb06a12bb51e30252ce2343573190a677/research/checkpoints/seed18-image/guard). The filter admits every folded word with coefficients below 18 and thus both original forbidden patterns. Consequently `Safe (cross filter18 M) ↔ Safe M` without assuming closure. The check uses N safety bits and an input-only closure witness. For a fixed learner, `check18_iff` is equivalent to the canonical product certificate. For variable learner terminals, `check18_completion_iff` is equivalent to separation by guarded edges. The mask being varied is the learner mask shared across guard states.
+
+[Filter18Width](Filter18Width.lean.in) uses the [physical row reduction](https://github.com/taco-jpg/p196-algorithm/tree/b7c0c752249cf02e62e820f7801dd00a0774acac/research/checkpoints/physical-width-196) without changing the center or optional extra output letter. The theorem `relative_edge_below` preserves the exact source and target learner cells. The theorem `check18_dense_iff` gives all three conditions for the same N-state learner.
+
+* Preserve learner acceptance for each admissible input of width strictly below 552N² accepted by both filter and learner. Test its actual successor even when its width reaches the bound.
+* Require learner safety through width 2N+1 inclusive, including the exceptional 0/11 pattern.
+* Accept the original seed in the learner.
+
+The first compile attempt for Filter18Certificate selected a P196 root without the width-support import. The [attempt log](evidence/attempts/Filter18Certificate1/compile.log) records the error. All subsequent runs use a single combined P196 provider root whose 29 original objects agree byte for byte, plus five checked main imports. The first queued Filter18Width job was interrupted before it started compilation. The exact same source passed after the restart.
+
+For independent reproduction, put Seed18Ports, Seed18Orbit and Seed18Guard objects into SEED_PROVIDER. The [two supporting modules](https://github.com/taco-jpg/p196-algorithm/tree/b87abfefb06a12bb51e30252ce2343573190a677/research/checkpoints/seed18-image) and the guard are pinned to the same tree. Decode their base64 XZ files and decompress them to .olean. Put ShortTrace, PrefixTransport, PhysicalRows and ForbiddenRows from the [width evidence bundle](https://github.com/taco-jpg/p196-algorithm/blob/b7c0c752249cf02e62e820f7801dd00a0774acac/research/checkpoints/physical-width-196/evidence.tar.gz) into WIDTH_PROVIDER. Use absolute paths for these variables. The script checks the seven object identities before reuse.
+
 ## Evidence and reproduction
 
-Base `24312e308a8bac32b6d3105f1531c98e688690c3`. The active tree's [accepted source record](../../../docs/VERIFICATION.md) covers the imports. The fresh environment required the 29 imported objects to be built once with Lake. No accepted dependency was kernel-replayed here. Lean 4.19.0 (6caaee842e94) compiled all nine new modules. Official lean4checker v4.19.0 (`e11f65c651edd58d68ba260015d2bfde5102cd7f`) replayed each corresponding object. Fresh imports checked 58 endpoint types and axiom sets, all contained in propext, Classical.choice and Quot.sound. Original stdout, timings, compressed objects, source hashes and exact declarations are under [evidence](evidence/receipt.json). All three stages exited zero for every listed proof. Those runs are separate from any main-tree integration gates.
+Base `24312e308a8bac32b6d3105f1531c98e688690c3`. The active tree's [accepted source record](../../../docs/VERIFICATION.md) covers the imports. The fresh environment required the 29 imported objects to be built once with Lake. No accepted dependency was kernel-replayed here. Lean 4.19.0 (6caaee842e94) compiled all twelve new modules. Official lean4checker v4.19.0 (`e11f65c651edd58d68ba260015d2bfde5102cd7f`) replayed each corresponding object. Fresh imports checked 75 endpoint types and axiom sets, all contained in propext, Classical.choice and Quot.sound. Original stdout, timings, compressed objects, source hashes and exact declarations are under [evidence](evidence/receipt.json). All three stages exited zero for every listed proof. Those runs are separate from any main-tree integration gates.
 
 With the pinned Lean and checker, use the following from the repository root. The Lake command is unnecessary with matching prebuilt dependencies. Set CHECKER to the absolute path of the pinned checker. The replay script works in an isolated temporary directory and compares the imported declarations with the recorded axiom sets.
 
 ```sh
-(cd lean && lake build P196.FoldedDFAMonitor.NativeEncodingCompleteness.CanonicalCertificate P196.FoldedDFAMonitor.TerminalSaturation.Least)
+(cd lean && lake build P196.FoldedDFAMonitor.NativeEncodingCompleteness.CanonicalCertificate P196.FoldedDFAMonitor.TerminalSaturation.Least P196.Agent105InverseBoundaries.Agent105WidthSupport9df76b)
 bash research/checkpoints/relative-guard-196/replay.sh
 ```
