@@ -53,13 +53,13 @@ jobs:
                       if attempt == 4: raise
                       time.sleep(2 + 2*attempt)
           items = json.loads(read(os.environ['GITHUB_SHA'], 'research/checkpoints/folded-dfa-196-fusion/universal-profiles-594/ci-intake.json'))
-          assert 1 <= len(items) <= 12
+          assert 1 <= len(items) <= 24
           checker = str(Path('checker/.lake/build/bin/lean4checker').resolve())
           out = Path('modules').resolve()
           out.mkdir()
           os.chdir(out)
           os.environ['LEAN_PATH'] = str(out)
-          seen = {}
+          seen, reports = {}, {}
           def compile_module(name, data):
               assert re.fullmatch(r'[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*', name)
               if name in seen: return seen[name]
@@ -76,11 +76,16 @@ jobs:
               path.write_bytes(data)
               obj = path.with_suffix('.olean')
               print('SOURCE', name, hashlib.sha256(data).hexdigest(), flush=True)
-              p = subprocess.run(['lean','-j1','-DElab.async=false','-o',str(obj),str(path)], timeout=720)
+              p = subprocess.run(['lean','-j1','-DElab.async=false','-o',str(obj),str(path)], timeout=720, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+              print(p.stdout, end='')
               if p.returncode:
                   print('COMPILE_FAILED', name)
                   return False
               print('COMPILED', name, hashlib.sha256(obj.read_bytes()).hexdigest())
+              if not name.startswith('P196.'):
+                  pattern = r"'([A-Za-z0-9_.]+)'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)"
+                  entries = re.findall(pattern, p.stdout)
+                  reports[name] = entries
               seen[name] = True
               return True
           success = True
@@ -99,5 +104,18 @@ jobs:
               p = subprocess.run([checker, name], timeout=720)
               print('KERNEL', name, p.returncode)
               success = success and p.returncode == 0
+          pattern = r"'([A-Za-z0-9_.]+)'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)"
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for name, rows in reports.items():
+              assert rows and len(rows) == Path(name + '.lean').read_text().count('#print axioms'), name
+              assert all(re.fullmatch('[A-Za-z][A-Za-z0-9_.]*', key) for key, values in rows)
+              src = 'import ' + name + '\n' + ''.join('#print axioms ' + key + '\n' for key, values in rows)
+              Path('ImportedAudit.lean').write_text(src)
+              q = subprocess.run(['lean','-j1','ImportedAudit.lean'], timeout=120, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+              replayed = re.findall(pattern, q.stdout)
+              good = q.returncode == 0 and replayed == rows and all({a.strip() for a in values.split(',') if a.strip()} <= allowed for key, values in replayed)
+              if not good: print(q.stdout)
+              print('IMPORTED_AUDIT', name, len(rows), 'PASS' if good else 'FAILED')
+              success = success and good
           assert success
           PY
