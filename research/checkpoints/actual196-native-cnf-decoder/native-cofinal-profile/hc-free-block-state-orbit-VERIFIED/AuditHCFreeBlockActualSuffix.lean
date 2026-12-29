@@ -1,0 +1,10 @@
+import HCFreeBlockActualSuffix
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check gcActual_suffix14_outside
+#print axioms gcActual_suffix14_outside
+#check gcActual_suffix1414_outside
+#print axioms gcActual_suffix1414_outside
+#check no_original_if_actual_block_alias
+#print axioms no_original_if_actual_block_alias
+#check gcActual_block_action_alias_rejected
+#print axioms gcActual_block_action_alias_rejected
