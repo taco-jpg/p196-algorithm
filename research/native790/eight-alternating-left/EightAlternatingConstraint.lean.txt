@@ -1,0 +1,193 @@
+import EightAlternatingLeft
+namespace Fusion196.EightAlternatingConstraint
+open Fusion196.EightAlternatingLeft (paths3 actual_paths3)
+open Fusion196.PhysicalLanguage Fusion196.LiteralNormalizedLeft
+open Fusion196.OpposedOuterFusion (Left LeftCondition leftSample clock)
+open Fusion196.OpposedFusionClockBudget (clockAt clock_periodic)
+open Fusion196.OpposedFusionCharge (growthStock left_trace_physical)
+open Fusion196.OpposedT8Scalar (alt01 alt10 clockPath clockPath_length actual_T8_G4_alternating)
+open Fusion196.TenPrefixLift
+open Fusion196.TenPrefixTrajectories
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+
+private theorem leftAt_add (q : Left) (t n : Nat) :
+    leftAt q (t+n)=leftAt (leftAt q t) n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    change normLeftUpdate (leftAt q (t+n))=normLeftUpdate (leftAt (leftAt q t) n)
+    rw [ih]
+
+private theorem clockLookup (q : Left) (j n k : Nat) (hk : k<n) :
+    (clockPath q j n)[k]?=some (clockAt q (j+k)) := by
+  induction n generalizing j k with
+  | zero => omega
+  | succ n ih =>
+    cases k with
+    | zero => simp [clockPath]
+    | succ k =>
+      simp only [clockPath,List.getElem?_cons_succ]
+      rw [ih (j+1) k (by omega)]
+      congr 2
+      omega
+
+private theorem lookup01 : ∀ i : Fin 8,alt01[i.val]?=some (i.val%2) := by decide +kernel
+private theorem lookup10 : ∀ i : Fin 8,alt10[i.val]?=some ((i.val+1)%2) := by decide +kernel
+
+theorem shift_return (q : Left) (h : LeftCondition q 8) (t : Nat) :
+    LeftCondition (leftAt q t) 8 := by
+  obtain ⟨hp,hx⟩ := left_trace_physical q h.2.1 h.2.2.1 t
+  refine ⟨h.1,hp,hx,?_⟩
+  rw [←leftAt_add,Nat.add_comm t 8,leftAt_add,h.2.2.2]
+
+theorem reanchor_alt10 (q : Left) (h : LeftCondition q 8) (hc : clockPath q 0 8=alt10) :
+    clockPath (leftAt q 1) 0 8=alt01 := by
+  apply List.ext_getElem
+  · rw [clockPath_length];decide
+  · intro i hi hj
+    have hi' : i<8 := by rwa [clockPath_length] at hi
+    have ha := clockLookup (leftAt q 1) 0 8 i hi'
+    have hb := lookup01 ⟨i,hi'⟩
+    rw [List.getElem?_eq_getElem hi] at ha
+    rw [List.getElem?_eq_getElem hj] at hb
+    apply Option.some.inj
+    rw [ha,hb,Nat.zero_add]
+    change some (clock (leftAt (leftAt q 1) i))=some (i%2)
+    rw [←leftAt_add]
+    change some (clockAt q (1+i))=some (i%2)
+    congr 1
+    by_cases hlt : 1+i<8
+    · have hz := clockLookup q 0 8 (1+i) hlt
+      rw [hc,Nat.zero_add,lookup10 ⟨1+i,hlt⟩] at hz
+      have hz' := Option.some.inj hz
+      change (1+i+1)%2=clockAt q (1+i) at hz'
+      omega
+    · have hend : 1+i=8 := by omega
+      rw [hend,show clockAt q 8=clockAt q 0 by simpa using clock_periodic q 8 h.2.2.2 0]
+      have hz := clockLookup q 0 8 0 (by omega)
+      rw [hc,lookup10 ⟨0,by omega⟩] at hz
+      have hz' := Option.some.inj hz
+      change 1=clockAt q 0 at hz'
+      omega
+
+/-- At either clock phase, a returning physical cap has one of
+the four exact three-column temporal paths at a flat reanchor. -/
+theorem actual_reanchor (q : Left) (h : LeftCondition q 8) (hG : growthStock q 8=4) :
+    ∃ t<2,LeftCondition (leftAt q t) 8 ∧ clockPath (leftAt q t) 0 8=alt01 ∧
+      rows (leftAt q t) 3 0 9∈paths3 := by
+  rcases actual_T8_G4_alternating q h hG with ⟨hc,_⟩|⟨hc,_⟩
+  · exact ⟨0,by omega,h,hc,actual_paths3 q h hc⟩
+  · have ha := shift_return q h 1
+    have hb := reanchor_alt10 q h hc
+    exact ⟨1,by omega,ha,hb,actual_paths3 _ ha hb⟩
+
+theorem rows_lookup (q : Left) (n j d k : Nat) (hk : k<d) :
+    (rows q n j d)[k]?=some (capPrefix (leftAt q (j+k)) n) := by
+  induction d generalizing j k with
+  | zero => omega
+  | succ d ih =>
+    cases k with
+    | zero => simp [rows]
+    | succ k =>
+      simp only [rows,List.getElem?_cons_succ]
+      rw [ih (j+1) k (by omega)]
+      congr 3
+      omega
+
+theorem exact_primitive :
+    paths3.all (fun p=>decide (p[2]?≠p[0]? ∧ p[4]?≠p[0]?))=true := by decide +kernel
+
+/-- No literal period-two or period-four original cap can hide
+inside a period-eight alternating growth-four return. -/
+theorem no_shorter_return (q : Left) (h : LeftCondition q 8) (hG : growthStock q 8=4) :
+    leftAt q 2≠q ∧ leftAt q 4≠q := by
+  obtain ⟨t,ht,ha,hc,hr⟩ := actual_reanchor q h hG
+  have hn := decide_eq_true_eq.mp (List.all_eq_true.mp exact_primitive _ hr)
+  let a := leftAt q t
+  change (rows a 3 0 9)[2]?≠(rows a 3 0 9)[0]? ∧
+    (rows a 3 0 9)[4]?≠(rows a 3 0 9)[0]? at hn
+  rw [rows_lookup a 3 0 9 2 (by omega),rows_lookup a 3 0 9 4 (by omega),
+      rows_lookup a 3 0 9 0 (by omega)] at hn
+  simp only [Nat.zero_add] at hn
+  change some (capPrefix (leftAt a 2) 3)≠some (capPrefix a 3) ∧
+    some (capPrefix (leftAt a 4) 3)≠some (capPrefix a 3) at hn
+  constructor
+  · intro h2
+    apply hn.1
+    have he : leftAt a 2=a := by
+      change leftAt (leftAt q t) 2=leftAt q t
+      rw [←leftAt_add,Nat.add_comm t 2,leftAt_add,h2]
+    rw [he]
+  · intro h4
+    apply hn.2
+    have he : leftAt a 4=a := by
+      change leftAt (leftAt q t) 4=leftAt q t
+      rw [←leftAt_add,Nat.add_comm t 4,leftAt_add,h4]
+    rw [he]
+
+def anchorPrefixes : List (List Nat) := [[8,12,9],[8,13,5],[8,14,8],[8,16,16]]
+
+theorem exact_first : paths3.all (fun p=>decide (p[0]!.length=3 ∧ p[0]!∈anchorPrefixes ∧
+    p[0]![2]!≠6 ∧ p[0]![2]!≠12))=true := by decide +kernel
+
+theorem anchor_prefix (q : Left) (h : LeftCondition q 8) (hc : clockPath q 0 8=alt01) :
+    capPrefix q 3∈anchorPrefixes ∧ (capPrefix q 3)[2]!≠6 ∧ (capPrefix q 3)[2]!≠12 := by
+  have hm := actual_paths3 q h hc
+  have hh := decide_eq_true_eq.mp (List.all_eq_true.mp exact_first _ hm)
+  have he : (rows q 3 0 9)[0]! = capPrefix q 3 := by rfl
+  rw [he] at hh
+  exact hh.2
+
+theorem short_cap_control :
+    ∀ x : Fin 2,∀ p : Fin 4,
+      let q : Left := (anchorPrefixes[p.val]!,if x.val=0 then 6 else 12)
+      leftAt q 8≠q := by decide +kernel
+
+theorem anchor_width_four (q : Left) (h : LeftCondition q 8) (hc : clockPath q 0 8=alt01) :
+    4≤q.1.length := by
+  obtain ⟨hm,hn6,hn12⟩ := anchor_prefix q h hc
+  have h3 : 3≤q.1.length := by
+    by_cases hlt : 3≤q.1.length
+    · exact hlt
+    · exfalso
+      have hp : (capPrefix q 3)[2]?=some q.2 := by
+        unfold capPrefix
+        rw [List.getElem?_take]
+        simp only [show 2<3 by omega,if_true]
+        rw [List.getElem?_append_right (by omega)]
+        rw [List.getElem?_replicate];simp [show 2-q.1.length<3 by omega]
+      have he : (capPrefix q 3)[2]! = q.2 := by
+        simp [List.getElem!_eq_getElem?_getD,hp]
+      rcases h.2.2.1 with hx|hx <;> rw [hx] at he <;> contradiction
+  by_cases hn : 4≤q.1.length
+  · exact hn
+  · exfalso
+    have he : q.1.length=3 := by omega
+    have hp : capPrefix q 3=q.1 := by
+      unfold capPrefix
+      rw [←he,List.take_left]
+    rw [hp] at hm
+    obtain ⟨i,hi,he2⟩ := List.mem_iff_getElem.mp hm
+    have hi' : i<4 := by change i<4 at hi;exact hi
+    have he3 : anchorPrefixes[i]! = q.1 := by simpa [getElem!_pos,hi] using he2
+    rcases h.2.2.1 with hx|hx
+    · have hz := short_cap_control ⟨0,by omega⟩ ⟨i,hi'⟩
+      change leftAt (anchorPrefixes[i]!,6) 8≠(anchorPrefixes[i]!,6) at hz
+      rw [he3,←hx] at hz
+      exact hz h.2.2.2
+    · have hz := short_cap_control ⟨1,by omega⟩ ⟨i,hi'⟩
+      change leftAt (anchorPrefixes[i]!,12) 8≠(anchorPrefixes[i]!,12) at hz
+      rw [he3,←hx] at hz
+      exact hz h.2.2.2
+
+#print axioms anchor_prefix
+#print axioms short_cap_control
+#print axioms anchor_width_four
+#print axioms shift_return
+#print axioms reanchor_alt10
+#print axioms actual_reanchor
+#print axioms exact_primitive
+#print axioms no_shorter_return
+end Fusion196.EightAlternatingConstraint
