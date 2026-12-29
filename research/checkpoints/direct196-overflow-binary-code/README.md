@@ -42,6 +42,18 @@ The first two Lean attempts failed at width substitution and a congruence applic
 
 `feasible_iff_passes` proves that this test succeeds exactly when some positive n has a canonical step(n) of the proposed width and mask, and the next step overflows to a palindrome. The earlier width is unrestricted. `scan_recovers` gives the exact forced parent sums and intermediate digits. `actual_mask_requires_pass` is the literal-196 necessary test, with no sufficiency claim for membership in that orbit. The original failed indexing and rewrite attempt is preserved under logs. Verify BinaryMask after BinaryFrontier.
 
+## Run census from the physical carry code
+
+[BinaryRuns](P196/Direct196Overflow/BinaryRuns.lean.txt) imports BinaryOrbit and the independently checked [MaskDecoder and MaskPopulation](https://github.com/taco-jpg/p196-algorithm/tree/040154817dc83a3d8d1bab8aac8eced7cdca7fe3). Write R for the number of 01 transitions of the padded parent carries and J for the number of 011 triples. These count one-runs and nonsingleton one-runs respectively. On the entire physical row `run_census` proves
+
+* the number H of intermediate digit fives is R+J,
+* the parent sums 5 and 15 occur 2R and 2J times,
+* the parent sum 10 occurs R−J times.
+
+`run_mass` gives the ordinary digit sum 11(R+J). `run_decoder` shows that, for an actual supplied 196 profile at time s+N of width L≤18·2^N, the independently verified N-bit weighted carry-count signature and time phase accept a candidate H exactly when H=R+J. The locations of the runs are not recovered by this count. `singleton_parity` reduces the parity of H to the parity of the number of parent sums 10.
+
+The pre-verification draft in pending/run-center-spacing and the failed first compile omitted the BinaryOrbit import. The corrected source passed all gates. Use the new module name BinaryRuns after BinaryOrbit and MaskDecoder.
+
 ## Verification
 
 Lean 4.19.0 commit `6caaee842e94`, Std, lean4checker `e11f65c651edd58d68ba260015d2bfde5102cd7f`. Reuse the original Foundation object Git blob `63f80c5d3211e3835241337b7622593246519fb3` from the authorized repository and the three packed provider objects in the linked checkpoint. Place these under the corresponding P196 module names below one import root. The original commands, timings, SHA-256 identities and complete output of compilation, replay and endpoint audit are in [logs](logs). The audit files report the exact statement and axioms for every public theorem. Only propext, Classical.choice and Quot.sound occur, sometimes a subset. An empty successful compile log denotes a silent compiler.
