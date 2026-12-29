@@ -1,0 +1,7 @@
+# Exact observer countercontrol for actual iterate 714
+
+The already independently source-checked actual original t714 word contains EXACTLY THREE occurrences of coefficient 4 (odd). Each of the four earlier checked original cofinal outgoing witness families for predecessor HC(70,11,51), packed295996/slot0, contains EXACTLY ZERO 4s (even) for every repeat parameter n. They are the incoming-to-marked h3iUInOne,h3iUInZero and alternate h3iUAltOne,h3iUAltZero, with original exact cofinal physical links in prior packets.
+
+Define auxiliary h4Group (two states; letter4 flips, every other letter acts identically). Lean proves its finite action is abelian and injective. The actual accepted t714 source has h4Group state1, all four cofinal family sources have state0 for every n. Therefore none of these four actual original families can share the actual source observer state for this particular finite observer, despite their same full HC/center and cofinal physical width choices. This rigorously falsifies a tempting universal arbitrary-observer overlap claim for the four selected families, even for a two-element abelian action. It does not prove that no other physical witness family can match h4Group, or that h4Group is itself a Closed/Safe checker. No modification of the prior restricted flip-on3 cutoff theorem.
+
+Separate original Lean4.19.0 strict source build, exact unchanged object official replay and fresh import/axiom audit of all eight declarations (7 theorems,1 definition) PASS with allowed axioms only.
