@@ -32,6 +32,10 @@ This has no restriction on the other prefix coefficients, no parity assumption, 
 
 [First object archive](objects/first.tar.xz) contains the original five modules, InteriorCut and the two restored unchanged dependencies. The [manifest](objects/first.manifest) records each uncompressed SHA-256, followed by compressed length, SHA-256 and Git blob hash. The other eight providers are pinned in the original provider log. The archive uses relative paths under the verification library root. The checkpoint adds no active modules.
 
+## Pending endpoints
+
+The additional `ShortWidths.lean.txt` and `EndCut.lean.txt` files are source drafts only at this checkpoint. The first targets the initial widths k and k+1 omitted by `Observed`. The second investigates the penultimate-column growth case and the terminal index of the general guard. Neither is invoked by the six checked modules. The ordinary PhysicalCut compile is still pending under host load. This status explicitly remains separate from the checked abstract port criterion.
+
 ## The missing correlation
 
 In `CarryCut.lean.txt`, `extremal_two_steps` starts with growth, low input zero and delayed high digit d+u for d ≤ 6, where u is the high carry from the first additional column. Next require nongrowth with low and reflected carry one. After these two edges the first additional coefficient is at most 2d+2. Equality forces the adjacent coefficient to be zero. In One the first additional coefficient must reach 4 for the remaining edge requirements, so its neighbor is zero precisely where the one-column witness needs a carry from it. The other cuts change the delayed digit and the third transition. The proof applies to the **same pair** on consecutive edges.
