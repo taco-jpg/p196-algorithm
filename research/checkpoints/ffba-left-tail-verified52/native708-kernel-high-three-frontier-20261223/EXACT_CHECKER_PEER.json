@@ -1,0 +1,735 @@
+{
+  "schema": "p196-cap-independent-exact-reverse-prefix-peer/v1",
+  "status": "PASS_SOURCE_API_NATIVE_PENDING",
+  "subject": {
+    "bytes": 7048,
+    "sha256": "05c79027b12756a3e7c0a8291b3a1be5d13c88ccdc2c66d4078a138fd539fd24",
+    "git_blob": "14790c52d212857ee7b6cebb609109cbaa166870",
+    "module": "P196.UniformCapLeftTailDynamics.RootEightTerminalSixteenExactReversePrefixBounds",
+    "theorem_bodies": 7,
+    "audits": 7
+  },
+  "author_custody": {
+    "bytes": 120662,
+    "sha256": "b3b189de9fa22acab32fab6bca1fc780a94013262baff97e213a9e9c380e21cb",
+    "git_blob": "742655fa2ac6e544e96997d4f7194d1a26017ba9",
+    "full_text_readback_exact": true,
+    "complete_supplier_texts": 9,
+    "complete_project_interfaces": 11,
+    "complete_standard_interfaces": 8
+  },
+  "complete_subject_source": "import P196.UniformCapLeftTailDynamics.RootEightTerminalSixteenReversePrefixBounds\nimport P196.UniformCapLeftTailDynamics.RootEightTerminalSixteenExcessZero\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nnamespace UniformCapLeftTailDynamics\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen PhaseTwentyTwentyFourSixTenSourcePeeling\nopen PhaseSixteenTwentyPaddedTerminalStates\nopen TerminalSixteenExcessZero\n\nnamespace TerminalSixteenExactReversePrefixBounds\n\n/-- The endpoint belongs to the same arbitrary suffix throughout the checker. -/\ntheorem exact_suffix_reverse_carry\n    (xs V : List Nat) (r : Nat)\n    (hr : r=exitCarry V.reverse 1) :\n    exitCarry (xs++V).reverse 1=exitCarry xs.reverse r := by\n  rw [List.reverse_append,exit_append,←hr]\n\ndef terminal16ExactReverseBorderPossible\n    (y : Nat) (ys : List Nat) (b r : Nat) : Bool :=\n  if y=b+10 ∧ exitCarry ys.reverse r=1 then false\n  else if 0<b ∧ y+1=b ∧ exitCarry ys.reverse r=0 then false\n  else true\n\nprivate theorem terminal16_exact_reverse_border_possible_of_state\n    (ys V : List Nat) (y b r : Nat)\n    (hBound : bounded ((y::ys)++V))\n    (hstate : Terminal16State ((y::ys)++V) b)\n    (hr : r=exitCarry V.reverse 1) :\n    terminal16ExactReverseBorderPossible y ys b r=true := by\n  have hTail : bounded (ys++V) :=\n    fun x hx => hBound x (List.mem_cons_of_mem y hx)\n  by_cases hExcess : y=b+10 ∧ exitCarry ys.reverse r=1\n  · have hReverse : exitCarry (ys++V).reverse 1=1 :=\n      (exact_suffix_reverse_carry ys V r hr).trans hExcess.2\n    have hWhole : Terminal16State ((b+10)::(ys++V)) b := by\n      simpa only [List.cons_append,hExcess.1] using hstate\n    exact False.elim\n      (terminal16_excess_reverse_impossible (ys++V) b hWhole hTail hReverse)\n  · by_cases hDeficit : 0<b ∧ y+1=b ∧ exitCarry ys.reverse r=0\n    · have hy : y=b-1 := by omega\n      have hReverse : exitCarry (ys++V).reverse 1=0 :=\n        (exact_suffix_reverse_carry ys V r hr).trans hDeficit.2.2\n      have hWhole : Terminal16State ((b-1)::(ys++V)) b := by\n        simpa only [List.cons_append,hy] using hstate\n      exact False.elim\n        (terminal16_deficit_reverse_zero_impossible\n          (ys++V) b hDeficit.1 hWhole hReverse)\n    · simp only [terminal16ExactReverseBorderPossible,\n        if_neg hExcess,if_neg hDeficit]\n\n/--\nThe endpoint r is unchanged when known cells are removed.\nNormal and excess/low steps have the same precedence as the accepted zero checker.\nOnly an exact excess/deficit border or an impossible head bound returns false.\n-/\ndef terminal16ExactPrefixCheck : Nat → List Nat → Nat → Nat → Bool\n  | 0, _, _, _ => true\n  | _+1, [], _, _ => true\n  | fuel+1, y::ys, b, r =>\n    if b≤y+1 ∧ y≤b+10 then\n      if b≤y ∧ y≤b+9 then\n        terminal16ExactPrefixCheck fuel ys (y-b) r\n      else\n        match ys with\n        | [] => terminal16ExactReverseBorderPossible y [] b r\n        | z::zs =>\n          if y=b+10 ∧ 0≤z ∧ z≤8 then\n            terminal16ExactPrefixCheck fuel zs (z+1) r\n          else terminal16ExactReverseBorderPossible y (z::zs) b r\n    else false\n\ndef terminal16ExactPrefixPossible (xs : List Nat) (b r : Nat) : Bool :=\n  terminal16ExactPrefixCheck xs.length xs b r\n\n/-- Soundness keeps the complete bounded word, the same suffix, and its inlet1. -/\ntheorem terminal16_exact_prefix_check_sound\n    (fuel : Nat) (xs V : List Nat) (b r : Nat)\n    (hBound : bounded (xs++V))\n    (hstate : Terminal16State (xs++V) b)\n    (hr : r=exitCarry V.reverse 1) :\n    terminal16ExactPrefixCheck fuel xs b r=true := by\n  induction fuel generalizing xs b with\n  | zero => rfl\n  | succ fuel ih =>\n    cases xs with\n    | nil => rfl\n    | cons y ys =>\n      have hTail : bounded (ys++V) :=\n        fun x hx => hBound x (List.mem_cons_of_mem y hx)\n      have hWhole : Terminal16State (y::(ys++V)) b := by\n        simpa only [List.cons_append] using hstate\n      have hBounds : b≤y+1 ∧ y≤b+10 := by\n        simpa only [List.cons_append,List.headD_cons] using\n          terminal16_head_bounds (y::(ys++V)) b hWhole\n      by_cases hNormal : b≤y ∧ y≤b+9\n      · have hNext : Terminal16State (ys++V) (y-b) :=\n          terminal16_normal_step (ys++V) b y hWhole hNormal.1 hNormal.2\n        simpa only [terminal16ExactPrefixCheck,if_pos hBounds,if_pos hNormal]\n          using ih ys (y-b) hTail hNext\n      · cases ys with\n        | nil =>\n          have hBorder := terminal16_exact_reverse_border_possible_of_state\n            [] V y b r hBound hstate hr\n          simpa only [terminal16ExactPrefixCheck,if_pos hBounds,if_neg hNormal]\n            using hBorder\n        | cons z zs =>\n          by_cases hExcess : y=b+10 ∧ 0≤z ∧ z≤8\n          · have hRest : bounded (zs++V) :=\n              fun x hx => hTail x (List.mem_cons_of_mem z hx)\n            have hNext : Terminal16State (zs++V) (z+1) :=\n              terminal16_excess_low_including_zero_step\n                (zs++V) b z hExcess.2.2\n                (by simpa only [List.cons_append,hExcess.1] using hWhole)\n            simpa only [terminal16ExactPrefixCheck,if_pos hBounds,if_neg hNormal,\n              if_pos hExcess] using ih zs (z+1) hRest hNext\n          · have hBorder := terminal16_exact_reverse_border_possible_of_state\n              (z::zs) V y b r hBound hstate hr\n            simpa only [terminal16ExactPrefixCheck,if_pos hBounds,if_neg hNormal,\n              if_neg hExcess] using hBorder\n\ntheorem terminal16_exact_prefix_possible_of_state\n    (xs V : List Nat) (b r : Nat)\n    (hBound : bounded (xs++V))\n    (hstate : Terminal16State (xs++V) b)\n    (hr : r=exitCarry V.reverse 1) :\n    terminal16ExactPrefixPossible xs b r=true :=\n  terminal16_exact_prefix_check_sound xs.length xs V b r hBound hstate hr\n\n/-- The zero border advances two known cells while retaining the same endpoint. -/\ntheorem terminal16_exact_check_six_fourteen_zero\n    (fuel : Nat) (xs : List Nat) (r : Nat) :\n    terminal16ExactPrefixCheck (fuel+2) ([6,14,0]++xs) 2 r=\n      terminal16ExactPrefixCheck fuel xs 1 r := rfl\n\n/-- Exact endpoints distinguish the two possible carries through a known nine. -/\ntheorem terminal16_exact_excess_nine_boundary :\n    terminal16ExactPrefixPossible [13,9] 3 1=false ∧\n      terminal16ExactPrefixPossible [13,9] 3 0=true := by\n  constructor <;> rfl\n\ntheorem terminal16_exact_deficit_nine_boundary :\n    terminal16ExactPrefixPossible [2,9] 3 0=false ∧\n      terminal16ExactPrefixPossible [2,9] 3 1=true := by\n  constructor <;> rfl\n\n#print axioms exact_suffix_reverse_carry\n#print axioms terminal16_exact_reverse_border_possible_of_state\n#print axioms terminal16_exact_prefix_check_sound\n#print axioms terminal16_exact_prefix_possible_of_state\n#print axioms terminal16_exact_check_six_fourteen_zero\n#print axioms terminal16_exact_excess_nine_boundary\n#print axioms terminal16_exact_deficit_nine_boundary\n\nend TerminalSixteenExactReversePrefixBounds\nend UniformCapLeftTailDynamics\n",
+  "complete_consumed_project_contracts": [
+    {
+      "name": "exitCarry",
+      "qualified_name": "N152CarrySeparation.exitCarry",
+      "kind": "complete_definition",
+      "source": {
+        "bytes": 568,
+        "sha256": "c681cb8a831dc1e3c5d1b434dd6b193b09691eec500a7ca5c32a52c1506dc0e2",
+        "git_blob": "59bff92fbd41545875811495f210beed7c947815"
+      },
+      "source_offset": 107,
+      "text": "def exitCarry : List Nat → Nat → Nat\n  | [], c => c\n  | a::A,c => exitCarry A ((a+c)/10)"
+    },
+    {
+      "name": "bounded",
+      "qualified_name": "N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.bounded",
+      "kind": "complete_definition",
+      "source": {
+        "bytes": 8184,
+        "sha256": "29cf012f33293eeb02c8d2daab434c06f0626d4899158d44b391636c8efce869",
+        "git_blob": "bd32404beed25976500a4b4fcd7bed7db8927071"
+      },
+      "source_offset": 1538,
+      "text": "def bounded (Q : List Nat) : Prop := ∀ x∈Q,x≤18"
+    },
+    {
+      "name": "exit_append",
+      "qualified_name": "N152CarrySeparation.NeutralRunInverse.exit_append",
+      "kind": "complete_header",
+      "source": {
+        "bytes": 17784,
+        "sha256": "bc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c",
+        "git_blob": "9394114b2aa52e7be3defef1d190c6ed8853aa99"
+      },
+      "source_offset": 407,
+      "text": "theorem exit_append (A B : List Nat) (c : Nat) :\n    exitCarry (A++B) c = exitCarry B (exitCarry A c)"
+    },
+    {
+      "name": "Terminal16State",
+      "qualified_name": "UniformCapLeftTailDynamics.PhaseTwentyTwentyFourSixTenSourcePeeling.Terminal16State",
+      "kind": "complete_definition",
+      "source": {
+        "bytes": 5861,
+        "sha256": "cf900bb5c6d28361aebfc5926938ef32a223aeead89a665ff04cc179c780acc1",
+        "git_blob": "27716a76fa21e690bb90d35ca5be2197db6e7e89"
+      },
+      "source_offset": 789,
+      "text": "abbrev Terminal16State (U : List Nat) (b : Nat) : Prop :=\n  ∃ F i p, bounded F ∧ i≤1 ∧ p+i=b+exitCarry F.reverse 0 ∧\n    U++[16]=phase38Scan F i p"
+    },
+    {
+      "name": "terminal16_normal_step",
+      "qualified_name": "UniformCapLeftTailDynamics.PhaseTwentyTwentyFourSixTenSourcePeeling.terminal16_normal_step",
+      "kind": "complete_header",
+      "source": {
+        "bytes": 5861,
+        "sha256": "cf900bb5c6d28361aebfc5926938ef32a223aeead89a665ff04cc179c780acc1",
+        "git_blob": "27716a76fa21e690bb90d35ca5be2197db6e7e89"
+      },
+      "source_offset": 1495,
+      "text": "theorem terminal16_normal_step\n    (U : List Nat) (b y : Nat)\n    (hstate : Terminal16State (y::U) b) (hlo : b≤y) (hhi : y≤b+9) :\n    Terminal16State U (y-b)"
+    },
+    {
+      "name": "terminal16_head_bounds",
+      "qualified_name": "UniformCapLeftTailDynamics.PhaseTwentyTwentyFourSixTenSourcePeeling.terminal16_head_bounds",
+      "kind": "complete_header",
+      "source": {
+        "bytes": 5861,
+        "sha256": "cf900bb5c6d28361aebfc5926938ef32a223aeead89a665ff04cc179c780acc1",
+        "git_blob": "27716a76fa21e690bb90d35ca5be2197db6e7e89"
+      },
+      "source_offset": 1997,
+      "text": "theorem terminal16_head_bounds (U : List Nat) (b : Nat)\n    (hstate : Terminal16State U b) :\n    b≤(U++[16]).headD 0+1 ∧ (U++[16]).headD 0≤b+10"
+    },
+    {
+      "name": "terminal16_excess_reverse_impossible",
+      "qualified_name": "UniformCapLeftTailDynamics.PhaseTwentyTwentyFourSixTenSourcePeeling.terminal16_excess_reverse_impossible",
+      "kind": "complete_header",
+      "source": {
+        "bytes": 5861,
+        "sha256": "cf900bb5c6d28361aebfc5926938ef32a223aeead89a665ff04cc179c780acc1",
+        "git_blob": "27716a76fa21e690bb90d35ca5be2197db6e7e89"
+      },
+      "source_offset": 2414,
+      "text": "theorem terminal16_excess_reverse_impossible (U : List Nat) (b : Nat)\n    (hstate : Terminal16State ((b+10)::U) b)\n    (hU : bounded U) (hUr : exitCarry U.reverse 1=1) : False"
+    },
+    {
+      "name": "terminal16_deficit_reverse_zero_impossible",
+      "qualified_name": "UniformCapLeftTailDynamics.PhaseSixteenTwentyPaddedTerminalStates.terminal16_deficit_reverse_zero_impossible",
+      "kind": "complete_header",
+      "source": {
+        "bytes": 11324,
+        "sha256": "a31a09638845d8ee61479376a13e8acc5114789399ef56e2b3cdd2199f4c6794",
+        "git_blob": "2a9ae3fd32e09d5df33cfbad98826ac42ad925bd"
+      },
+      "source_offset": 3886,
+      "text": "theorem terminal16_deficit_reverse_zero_impossible\n    (U : List Nat) (b : Nat) (hb : 0<b)\n    (hstate : Terminal16State ((b-1)::U) b)\n    (hUr : exitCarry U.reverse 1=0) : False"
+    },
+    {
+      "name": "terminal16_excess_low_including_zero_step",
+      "qualified_name": "UniformCapLeftTailDynamics.TerminalSixteenExcessZero.terminal16_excess_low_including_zero_step",
+      "kind": "complete_header",
+      "source": {
+        "bytes": 5237,
+        "sha256": "3e9f0a92985bb60f4e7d16bfdc4076678740745cda1b79743a359f2719de9051",
+        "git_blob": "884e19833231ab898e872dac8b807d3210ee8462"
+      },
+      "source_offset": 2896,
+      "text": "theorem terminal16_excess_low_including_zero_step\n    (U : List Nat) (b y : Nat) (hy : y≤8)\n    (hstate : Terminal16State ((b+10)::y::U) b) :\n    Terminal16State U (y+1)"
+    },
+    {
+      "name": "terminal16ZeroPrefixCheck",
+      "qualified_name": "UniformCapLeftTailDynamics.TerminalSixteenExcessZeroPrefixBounds.terminal16ZeroPrefixCheck",
+      "kind": "complete_definition",
+      "source": {
+        "bytes": 4655,
+        "sha256": "803b622b3adb53172be73b306ee1c538589dd60fc83581f31d30dc8f9f01de82",
+        "git_blob": "abf054c3958429e04d8638922de9d805ab353e67"
+      },
+      "source_offset": 840,
+      "text": "def terminal16ZeroPrefixCheck : Nat → List Nat → Nat → Bool\n  | 0, _, _ => true\n  | _+1, [], _ => true\n  | fuel+1, y::ys, b =>\n    if b≤y+1 ∧ y≤b+10 then\n      if b≤y ∧ y≤b+9 then\n        terminal16ZeroPrefixCheck fuel ys (y-b)\n      else\n        match ys with\n        | [] => true\n        | z::zs =>\n          if y=b+10 ∧ 0≤z ∧ z≤8 then\n            terminal16ZeroPrefixCheck fuel zs (z+1)\n          else terminal16ReverseBorderPossible y ys b\n    else false"
+    },
+    {
+      "name": "knownPrefixReverse",
+      "qualified_name": "UniformCapLeftTailDynamics.TerminalSixteenReversePrefixBounds.knownPrefixReverse",
+      "kind": "complete_definition",
+      "source": {
+        "bytes": 7751,
+        "sha256": "d46e97e8ebc5c85ecdb65a0e99012193052687f737b35cd7536e31bf04241b65",
+        "git_blob": "205d23fd7a959a65cd211f0c653edf2c4aacc2f2"
+      },
+      "source_offset": 934,
+      "text": "def knownPrefixReverse : List Nat → Option Nat\n  | [] => none\n  | a::xs =>\n    if a<9 then some 0\n    else if 9<a then some 1\n    else knownPrefixReverse xs"
+    }
+  ],
+  "complete_consumed_standard_declarations": [
+    {
+      "name": "reverse_append",
+      "complete_declaration": "@[simp] theorem reverse_append {as bs : List α} : (as ++ bs).reverse = bs.reverse ++ as.reverse := by\n  induction as <;> simp_all",
+      "source_offset": 94834,
+      "containing_full_source": {
+        "path": "standard/Init/Data/List/Lemmas.lean",
+        "identity": {
+          "bytes": 148264,
+          "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc",
+          "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de"
+        },
+        "carrier": "66501602261de149ea3ae7ef476f3fea78cd2803",
+        "standalone_creation_claim": true
+      }
+    },
+    {
+      "name": "cons_append",
+      "complete_declaration": "@[simp] theorem cons_append {a : α} {as bs : List α} : (a::as) ++ bs = a::(as ++ bs) := rfl",
+      "source_offset": 21857,
+      "containing_full_source": {
+        "path": "standard/Init/Data/List/Basic.lean",
+        "identity": {
+          "bytes": 86710,
+          "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77",
+          "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64"
+        },
+        "carrier": "66501602261de149ea3ae7ef476f3fea78cd2803",
+        "standalone_creation_claim": true
+      }
+    },
+    {
+      "name": "mem_cons_of_mem",
+      "complete_declaration": "theorem mem_cons_of_mem (y : α) {a : α} {l : List α} : a ∈ l → a ∈ y :: l := .tail _",
+      "source_offset": 15253,
+      "containing_full_source": {
+        "path": "standard/Init/Data/List/Lemmas.lean",
+        "identity": {
+          "bytes": 148264,
+          "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc",
+          "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de"
+        },
+        "carrier": "66501602261de149ea3ae7ef476f3fea78cd2803",
+        "standalone_creation_claim": true
+      }
+    },
+    {
+      "name": "headD_cons",
+      "complete_declaration": "@[simp] theorem headD_cons {a : α} {l : List α} {d : α} : headD (a::l) d = a := rfl",
+      "source_offset": 14599,
+      "containing_full_source": {
+        "path": "standard/Init/Data/List/Basic.lean",
+        "identity": {
+          "bytes": 86710,
+          "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77",
+          "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64"
+        },
+        "carrier": "66501602261de149ea3ae7ef476f3fea78cd2803",
+        "standalone_creation_claim": true
+      }
+    },
+    {
+      "name": "if_pos",
+      "complete_declaration": "theorem if_pos {c : Prop} {h : Decidable c} (hc : c) {α : Sort u} {t e : α} : (ite c t e) = t :=\n  match h with\n  | isTrue  _   => rfl\n  | isFalse hnc => absurd hc hnc",
+      "source_offset": 40397,
+      "containing_full_source": {
+        "path": "standard/Init/Core.lean",
+        "identity": {
+          "bytes": 95659,
+          "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b",
+          "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404"
+        },
+        "carrier": "a2b392468ea3d56d0b9fb308b9c02328e3510134",
+        "standalone_creation_claim": false
+      }
+    },
+    {
+      "name": "if_neg",
+      "complete_declaration": "theorem if_neg {c : Prop} {h : Decidable c} (hnc : ¬c) {α : Sort u} {t e : α} : (ite c t e) = e :=\n  match h with\n  | isTrue hc   => absurd hc hnc\n  | isFalse _   => rfl",
+      "source_offset": 40566,
+      "containing_full_source": {
+        "path": "standard/Init/Core.lean",
+        "identity": {
+          "bytes": 95659,
+          "sha256": "04e1cc2644fab5a8b866b974fbce2656f79ce4c3c9938eb93c87d8b60e3f016b",
+          "git_blob": "f08cbf1b432a33d0f33d225d3c159c67e82a8404"
+        },
+        "carrier": "a2b392468ea3d56d0b9fb308b9c02328e3510134",
+        "standalone_creation_claim": false
+      }
+    },
+    {
+      "name": "Eq.trans",
+      "complete_declaration": "theorem Eq.trans {α : Sort u} {a b c : α} (h₁ : Eq a b) (h₂ : Eq b c) : Eq a c :=\n  h₂ ▸ h₁",
+      "source_offset": 12981,
+      "containing_full_source": {
+        "path": "standard/Init/Prelude.lean",
+        "identity": {
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c",
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a"
+        },
+        "carrier": "66501602261de149ea3ae7ef476f3fea78cd2803",
+        "standalone_creation_claim": true
+      }
+    },
+    {
+      "name": "False.elim",
+      "complete_declaration": "@[macro_inline] def False.elim {C : Sort u} (h : False) : C :=\n  h.rec",
+      "source_offset": 8843,
+      "containing_full_source": {
+        "path": "standard/Init/Prelude.lean",
+        "identity": {
+          "bytes": 206229,
+          "sha256": "8a8aa790a4be65e5c8987b7d87eab3102af62ad812cc341c1b452341f740cd5c",
+          "git_blob": "1ec8c437524df1895fb9df8b53964409934d987a"
+        },
+        "carrier": "66501602261de149ea3ae7ef476f3fea78cd2803",
+        "standalone_creation_claim": true
+      }
+    }
+  ],
+  "current_core": {
+    "bytes": 354226,
+    "sha256": "5c32ea113782aac8cb684bab36cbef7c88f83c849205548bfa5e5898a8005297",
+    "git_blob": "8b62d839fedb0f3024b8a039324d46ee9da05ca9",
+    "accepted_count": 802
+  },
+  "current_source_joins": [
+    {
+      "ordinal": 15,
+      "module": "P196.N152CarrySeparation.TraceExit",
+      "source": {
+        "bytes": 568,
+        "sha256": "c681cb8a831dc1e3c5d1b434dd6b193b09691eec500a7ca5c32a52c1506dc0e2",
+        "git_blob": "59bff92fbd41545875811495f210beed7c947815"
+      },
+      "accepted_tuple": {
+        "ordinal": 15,
+        "imports": [
+          "P196.N152CarrySeparation.CarrySeparation"
+        ],
+        "module": "P196.N152CarrySeparation.TraceExit",
+        "object_sha256": "a51aaaff19533a32368450de6f3bd8c824ef6a038abed5c6dcbd8dad2ea48749",
+        "source_sha256": "c681cb8a831dc1e3c5d1b434dd6b193b09691eec500a7ca5c32a52c1506dc0e2"
+      }
+    },
+    {
+      "ordinal": 16,
+      "module": "P196.N152CarrySeparation.NeutralRunInverse",
+      "source": {
+        "bytes": 17784,
+        "sha256": "bc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c",
+        "git_blob": "9394114b2aa52e7be3defef1d190c6ed8853aa99"
+      },
+      "accepted_tuple": {
+        "ordinal": 16,
+        "imports": [
+          "P196.N152CarrySeparation.TraceExit"
+        ],
+        "module": "P196.N152CarrySeparation.NeutralRunInverse",
+        "object_sha256": "2bbbc9fa30fbfc78b2aa08f50b8c638066d806619754ed18e5a5ef5f3bf255ce",
+        "source_sha256": "bc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c"
+      }
+    },
+    {
+      "ordinal": 716,
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFourteenThirtySmallOnePrefixInverse",
+      "source": {
+        "bytes": 8719,
+        "sha256": "d1b42cb7bb96d1378bf71e4d132f6971dc57bf1cf1ec815af226eb0b23c4aed6",
+        "git_blob": "e21a883e29fad3d746f0567e4e3931c61507d5d6"
+      },
+      "accepted_tuple": {
+        "ordinal": 716,
+        "imports": [
+          "P196.N152CarrySeparation.NeutralRunInverse",
+          "P196.N152CarrySeparation.SevenFrameLiteralBridge"
+        ],
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFourteenThirtySmallOnePrefixInverse",
+        "object_sha256": "791e8811d1f433455d68ba7c3d3fe2559b306938a2b22923afb69aaa77cfbaa2",
+        "source_sha256": "d1b42cb7bb96d1378bf71e4d132f6971dc57bf1cf1ec815af226eb0b23c4aed6"
+      }
+    },
+    {
+      "ordinal": 754,
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyTwentyFourSixTenSourcePeeling",
+      "source": {
+        "bytes": 5861,
+        "sha256": "cf900bb5c6d28361aebfc5926938ef32a223aeead89a665ff04cc179c780acc1",
+        "git_blob": "27716a76fa21e690bb90d35ca5be2197db6e7e89"
+      },
+      "accepted_tuple": {
+        "ordinal": 754,
+        "imports": [
+          "P196.UniformCapLeftTailDynamics.RootEightPhaseTwentySevenTenTwoCellBounds",
+          "P196.UniformCapLeftTailDynamics.RootEightPhaseFourteenThirtySmallOnePrefixInverse"
+        ],
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyTwentyFourSixTenSourcePeeling",
+        "object_sha256": "e5c419bc44d56dc74f0e9afff07b357a3156ce4d757664f8dc3e29d2b3b32dca",
+        "source_sha256": "cf900bb5c6d28361aebfc5926938ef32a223aeead89a665ff04cc179c780acc1"
+      }
+    },
+    {
+      "ordinal": 778,
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates",
+      "source": {
+        "bytes": 11324,
+        "sha256": "a31a09638845d8ee61479376a13e8acc5114789399ef56e2b3cdd2199f4c6794",
+        "git_blob": "2a9ae3fd32e09d5df33cfbad98826ac42ad925bd"
+      },
+      "accepted_tuple": {
+        "ordinal": 778,
+        "imports": [
+          "P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyTwentyFourSixTenSourcePeeling",
+          "P196.UniformCapLeftTailDynamics.RootEightPhaseThirtyEightOneNineReverseZeroObstruction"
+        ],
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates",
+        "object_sha256": "e777ff2bc8dc093f62f2881cb6c37ada3cad117b12d2cbd6db6be9c15238bcac",
+        "source_sha256": "a31a09638845d8ee61479376a13e8acc5114789399ef56e2b3cdd2199f4c6794"
+      }
+    },
+    {
+      "ordinal": 781,
+      "module": "P196.UniformCapLeftTailDynamics.RootEightTerminalSixteenReversePrefixBounds",
+      "source": {
+        "bytes": 7751,
+        "sha256": "d46e97e8ebc5c85ecdb65a0e99012193052687f737b35cd7536e31bf04241b65",
+        "git_blob": "205d23fd7a959a65cd211f0c653edf2c4aacc2f2"
+      },
+      "accepted_tuple": {
+        "ordinal": 781,
+        "imports": [
+          "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates"
+        ],
+        "module": "P196.UniformCapLeftTailDynamics.RootEightTerminalSixteenReversePrefixBounds",
+        "object_sha256": "56d2e5e2c9a80556e70b92a23a67e5cd03702cf1e2b49724f1b8a8f00cd0c051",
+        "source_sha256": "d46e97e8ebc5c85ecdb65a0e99012193052687f737b35cd7536e31bf04241b65"
+      }
+    },
+    {
+      "ordinal": 790,
+      "module": "P196.UniformCapLeftTailDynamics.RootEightTerminalSixteenExcessZero",
+      "source": {
+        "bytes": 5237,
+        "sha256": "3e9f0a92985bb60f4e7d16bfdc4076678740745cda1b79743a359f2719de9051",
+        "git_blob": "884e19833231ab898e872dac8b807d3210ee8462"
+      },
+      "accepted_tuple": {
+        "ordinal": 790,
+        "imports": [
+          "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates",
+          "Lean.PrivateName"
+        ],
+        "module": "P196.UniformCapLeftTailDynamics.RootEightTerminalSixteenExcessZero",
+        "object_sha256": "4472c60a21280ab5e88aa1971549f86d5f2fce7ef24697700f4972322e3bc4b0",
+        "source_sha256": "3e9f0a92985bb60f4e7d16bfdc4076678740745cda1b79743a359f2719de9051"
+      }
+    }
+  ],
+  "supplier_adoption": {
+    "author_current794": {
+      "bytes": 350405,
+      "sha256": "206d342a349388ad07eeace13a020e3235dc9e8af68f48d0864272cf2603c42a",
+      "git_blob": "4f73df0180cc1dfd05c14eab70f0ba7c0cfbb34f",
+      "accepted_count": 794
+    },
+    "accepted_foundations": "Current802 literal source joins checked for direct781/790 and consumed15/16/716/754/778. Other full author supplier bytes retain their original current794 custody. No accepted theorem proof is re-executed or re-proved.",
+    "full_sources_carrier": {
+      "bytes": 120662,
+      "sha256": "b3b189de9fa22acab32fab6bca1fc780a94013262baff97e213a9e9c380e21cb",
+      "git_blob": "742655fa2ac6e544e96997d4f7194d1a26017ba9"
+    },
+    "standard_full_carriers": {
+      "full_API": "66501602261de149ea3ae7ef476f3fea78cd2803",
+      "Core_full_carrier": "a2b392468ea3d56d0b9fb308b9c02328e3510134",
+      "note": "Complete pinned source strings were read. Eight complete consumed declarations are included here. Full defining standard files remain in their exact cited carriers; the Core member identity is computed from its full string, not claimed as an individually created blob."
+    }
+  },
+  "independent_findings": [
+    {
+      "subject": "exact_suffix_reverse_carry",
+      "result": "The complete append identity uses the actual suffix V at reverse inlet1. It replaces only exitCarry V.reverse 1 with the supplied r; no bound, bit premise or inlet conversion is hidden."
+    },
+    {
+      "subject": "terminal16_exact_reverse_border_possible_of_state",
+      "result": "Both rejecting cases act on the same ys++V. The excess case supplies its boundedness and reverse1=1 to accepted754; the deficit case supplies positive b, y=b-1 and reverse1=0 to accepted778. Both exact accepted headers match."
+    },
+    {
+      "subject": "terminal16_exact_prefix_check_sound",
+      "result": "Fuel induction generalizes xs and b only. The complete suffix V and its r remain fixed in normal and two-cell excess/low transitions. Boundedness is restricted to the exact residual word. Each rejecting branch has a corresponding accepted obstruction; all unresolved cases return true conservatively."
+    },
+    {
+      "subject": "terminal16_exact_prefix_possible_of_state",
+      "result": "The public wrapper specializes fuel to xs.length while retaining all original hypotheses and the same arbitrary V. It states necessary feasibility only."
+    },
+    {
+      "subject": "terminal16_exact_check_six_fourteen_zero",
+      "result": "The stated definitional identity preserves r through the normal6 and excess14/zero transitions. No new inverse census is involved."
+    },
+    {
+      "subject": "terminal16_exact_excess_nine_boundary",
+      "result": "The two authored closed equations distinguish the excess border at endpoint1 from its conservative endpoint0 branch. No whole-word sufficiency is asserted."
+    },
+    {
+      "subject": "terminal16_exact_deficit_nine_boundary",
+      "result": "The two authored closed equations distinguish the deficit border at endpoint0 from its conservative endpoint1 branch. They do not identify the two endpoint values."
+    }
+  ],
+  "boundary_compatibility": {
+    "endpoint": "r=exitCarry V.reverse 1 for the identical arbitrary suffix V",
+    "Q11": "Use terminal_ten_thirteen_reverse_one on the SAME dropped D residual.",
+    "Q9": "Use terminal_sixteen_sixteen_reverse_one on the SAME dropped Q9 residual.",
+    "Q7": "The inverse source endpoint uses inlet0. The strict-prefix branch of source1fd1 converts it to the terminal-state suffix inlet1; the full-prefix empty residual requires endpoint1 separately.",
+    "generic_boundary_source": {
+      "bytes": 4531,
+      "sha256": "4d919702a36e3aa8480e4b3e38520fee3468da6280f367329a4ec0d0b3055638",
+      "git_blob": "1fd1d4d872e43a5cf9825970e43b12101135590b"
+    },
+    "actual_Q7_boundary_source": {
+      "bytes": 2248,
+      "sha256": "185aeaead90aab64cf27804e88cea154486f8dfc728df030cf661552e21e1eb5",
+      "git_blob": "7477458280259569714425aae0f550fb812fc6e0"
+    },
+    "no_assumed_conversion": true
+  },
+  "validation": {
+    "count": 57,
+    "passed": 57,
+    "checks": [
+      {
+        "name": "exact independently fetched subject equals complete author source",
+        "passed": true
+      },
+      {
+        "name": "subject exact Git SHA and byte identity",
+        "passed": true
+      },
+      {
+        "name": "complete supplier identity P196.UniformCapLeftTailDynamics.RootEightTerminalSixteenReversePrefixBounds",
+        "passed": true
+      },
+      {
+        "name": "complete supplier identity P196.UniformCapLeftTailDynamics.RootEightTerminalSixteenExcessZero",
+        "passed": true
+      },
+      {
+        "name": "complete supplier identity P196.UniformCapLeftTailDynamics.RootEightTerminalSixteenExcessZeroPrefixBounds",
+        "passed": true
+      },
+      {
+        "name": "complete supplier identity P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyTwentyFourSixTenSourcePeeling",
+        "passed": true
+      },
+      {
+        "name": "complete supplier identity P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates",
+        "passed": true
+      },
+      {
+        "name": "complete supplier identity P196.N152CarrySeparation.SevenFrameLiteralBridge",
+        "passed": true
+      },
+      {
+        "name": "complete supplier identity P196.N152CarrySeparation.NeutralRunInverse",
+        "passed": true
+      },
+      {
+        "name": "complete supplier identity P196.N152CarrySeparation.TraceExit",
+        "passed": true
+      },
+      {
+        "name": "complete supplier identity P196.UniformCapLeftTailDynamics.RootEightPhaseFourteenThirtySmallOnePrefixInverse",
+        "passed": true
+      },
+      {
+        "name": "literal consumed project contract exitCarry",
+        "passed": true
+      },
+      {
+        "name": "literal consumed project contract bounded",
+        "passed": true
+      },
+      {
+        "name": "literal consumed project contract exit_append",
+        "passed": true
+      },
+      {
+        "name": "literal consumed project contract Terminal16State",
+        "passed": true
+      },
+      {
+        "name": "literal consumed project contract terminal16_normal_step",
+        "passed": true
+      },
+      {
+        "name": "literal consumed project contract terminal16_head_bounds",
+        "passed": true
+      },
+      {
+        "name": "literal consumed project contract terminal16_excess_reverse_impossible",
+        "passed": true
+      },
+      {
+        "name": "literal consumed project contract terminal16_deficit_reverse_zero_impossible",
+        "passed": true
+      },
+      {
+        "name": "literal consumed project contract terminal16_excess_low_including_zero_step",
+        "passed": true
+      },
+      {
+        "name": "literal consumed project contract terminal16ZeroPrefixCheck",
+        "passed": true
+      },
+      {
+        "name": "literal consumed project contract knownPrefixReverse",
+        "passed": true
+      },
+      {
+        "name": "current802 unchanged source 15",
+        "passed": true
+      },
+      {
+        "name": "current802 unchanged source 16",
+        "passed": true
+      },
+      {
+        "name": "current802 unchanged source 716",
+        "passed": true
+      },
+      {
+        "name": "current802 unchanged source 754",
+        "passed": true
+      },
+      {
+        "name": "current802 unchanged source 778",
+        "passed": true
+      },
+      {
+        "name": "current802 unchanged source 781",
+        "passed": true
+      },
+      {
+        "name": "current802 unchanged source 790",
+        "passed": true
+      },
+      {
+        "name": "two direct accepted imports",
+        "passed": true
+      },
+      {
+        "name": "direct imports are current781 and790",
+        "passed": true
+      },
+      {
+        "name": "exact seven bodies and audits",
+        "passed": true
+      },
+      {
+        "name": "exact single private helper",
+        "passed": true
+      },
+      {
+        "name": "same arbitrary suffix API",
+        "passed": true
+      },
+      {
+        "name": "exact reverse append transport",
+        "passed": true
+      },
+      {
+        "name": "fixed V and r through induction",
+        "passed": true
+      },
+      {
+        "name": "normal branch preserves suffix and endpoint",
+        "passed": true
+      },
+      {
+        "name": "two-cell branch preserves suffix and endpoint",
+        "passed": true
+      },
+      {
+        "name": "same-tail excess contract",
+        "passed": true
+      },
+      {
+        "name": "same-tail deficit contract",
+        "passed": true
+      },
+      {
+        "name": "zero cell supported by exact current790 contract",
+        "passed": true
+      },
+      {
+        "name": "excess low bound includes zero",
+        "passed": true
+      },
+      {
+        "name": "fuel0 and empty prefix conservative",
+        "passed": true
+      },
+      {
+        "name": "only forward soundness claimed",
+        "passed": true
+      },
+      {
+        "name": "no inlet0 substitution in actual endpoint",
+        "passed": true
+      },
+      {
+        "name": "same terminal state wrapper",
+        "passed": true
+      },
+      {
+        "name": "small examples are authored equations only",
+        "passed": true
+      },
+      {
+        "name": "no proof bypass declarations",
+        "passed": true
+      },
+      {
+        "name": "existing resource limits remain",
+        "passed": true
+      },
+      {
+        "name": "full held standard declaration reverse_append",
+        "passed": true
+      },
+      {
+        "name": "full held standard declaration cons_append",
+        "passed": true
+      },
+      {
+        "name": "full held standard declaration mem_cons_of_mem",
+        "passed": true
+      },
+      {
+        "name": "full held standard declaration headD_cons",
+        "passed": true
+      },
+      {
+        "name": "complete explicit standard interface if_pos",
+        "passed": true
+      },
+      {
+        "name": "complete explicit standard interface if_neg",
+        "passed": true
+      },
+      {
+        "name": "complete explicit standard interface Eq.trans",
+        "passed": true
+      },
+      {
+        "name": "complete explicit standard interface False.elim",
+        "passed": true
+      }
+    ],
+    "scope": "Independent static source/interface and byte-identity checks; not Lean evaluation."
+  },
+  "limitations": {
+    "new_native_pending": true,
+    "converse_not_claimed": true,
+    "finite_checker_not_executed": true,
+    "whole_source_carriers": "Project definitions and exact contracts were joined from the full author. The included standard declarations are read; no fresh full Core/Prelude source read is claimed."
+  },
+  "correction_history": [],
+  "actions": {
+    "compiler": 0,
+    "kernel_replay": 0,
+    "checker_evaluation": 0,
+    "census": 0,
+    "native": 0,
+    "original": 0,
+    "intake": 0,
+    "ref": 0,
+    "issue": 0
+  }
+}
