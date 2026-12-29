@@ -1,0 +1,70 @@
+import Class16BackInitial
+namespace Fusion196.Class16SeedValidation
+open Fusion196.Class16BackCriterion
+open Fusion196.FourteenG6Class16Tables (p4 four_count)
+open Fusion196.ColumnBoundaryRing (Linked next)
+open Fusion196.TenPrefixLift (outputs)
+open Fusion196.TenPrefixTrajectories (Path)
+open Fusion196.PhysicalLanguage (PrefixValid)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+
+def rowCheck (p : List Nat) : Bool :=
+  decide (p.length=4) && decide (0<p.head!) && p.all (fun a=>decide (a≤18))
+
+def seedCheck (p : Path) (i : Fin 14) : Bool :=
+  rowCheck (ringOf p i) && decide (ringOf p (next i)∈outputs (g i) (ringOf p i))
+
+theorem rowCheck_sound (p : List Nat) (h : rowCheck p=true) :
+    PrefixValid p∧p≠[]∧p.length=4 := by
+  simp only [rowCheck,Bool.and_eq_true_iff,decide_eq_true_eq] at h
+  obtain ⟨⟨hlen,hpos⟩,hbound⟩ := h
+  cases p with
+  | nil => simp at hlen
+  | cons a as =>
+    refine ⟨⟨hpos,?_,?_⟩,by simp,hlen⟩
+    · exact decide_eq_true_eq.mp (List.all_eq_true.mp hbound a (by simp))
+    · intro x hx
+      exact decide_eq_true_eq.mp (List.all_eq_true.mp hbound x (by simp [hx]))
+
+theorem checked0 : ∀ (i : Fin 3) (t : Fin 14),seedCheck p4[i.val]! t=true := by decide +kernel
+theorem checked1 : ∀ (i : Fin 3) (t : Fin 14),seedCheck p4[i.val+3]! t=true := by decide +kernel
+theorem checked2 : ∀ (i : Fin 3) (t : Fin 14),seedCheck p4[i.val+6]! t=true := by decide +kernel
+
+theorem all_seed (p : Path) (hp : p∈p4) : Seed p := by
+  obtain ⟨i,hi,he⟩ := List.mem_iff_getElem.mp hp
+  have hi' : i<9 := by rwa [four_count.1] at hi
+  have he' : p4[i]! = p := (getElem!_pos p4 i hi).trans he
+  have hcheck : ∀ t : Fin 14,seedCheck p t=true := by
+    intro t
+    rw [←he']
+    by_cases h0 : i<3
+    · exact checked0 ⟨i,h0⟩ t
+    · by_cases h1 : i<6
+      · have h := checked1 ⟨i-3,by omega⟩ t
+        simpa [show i-3+3=i by omega] using h
+      · have h := checked2 ⟨i-6,by omega⟩ t
+        simpa [show i-6+6=i by omega] using h
+  refine ⟨hp,?_,?_⟩
+  · intro t
+    exact decide_eq_true_eq.mp (Bool.and_eq_true_iff.mp (hcheck t)).2
+  · intro t
+    exact rowCheck_sound _ (Bool.and_eq_true_iff.mp (hcheck t)).1
+
+theorem class16_exact_nine_seed_iff :
+    (∃ q : Fusion196.OpposedOuterFusion.Left,Fusion196.OpposedOuterFusion.LeftCondition q 14 ∧
+       Fusion196.OpposedT8Scalar.clockPath q 0 14=Fusion196.FourteenG6Class16Tables.w) ↔
+    ∃ p∈p4,∃ x : Nat,(x=6∨x=12) ∧
+      Fusion196.ColumnBoundaryBackReach.Back g (Fusion196.ColumnBoundaryBackward.stableBoundary g (phase x))
+        (Fusion196.ColumnBoundaryRing.boundary g (ringOf p)) := by
+  rw [class16_back_iff]
+  constructor
+  · rintro ⟨p,hp,x,hx,hr⟩
+    exact ⟨p,hp.1,x,hx,hr⟩
+  · rintro ⟨p,hp,x,hx,hr⟩
+    exact ⟨p,all_seed p hp,x,hx,hr⟩
+
+#print axioms all_seed
+#print axioms class16_exact_nine_seed_iff
+end Fusion196.Class16SeedValidation
