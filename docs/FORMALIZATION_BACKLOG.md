@@ -8,7 +8,7 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 2,230 research/guide documents and 2,614 plain-text records; 4,466 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 2,231 research/guide documents and 2,630 plain-text records; 4,483 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
 Frozen packages contain 36,890 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
@@ -20,7 +20,7 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **4,466 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
+Each of the **4,483 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -34,11 +34,11 @@ Each of the **4,466 source records** appears in exactly one section below. These
 | [Open problems](#coverage-open-problems) | 1 |
 | [Open or mixed research](#coverage-open-or-mixed-research) | 159 |
 | [Corrected or refuted original claims](#coverage-corrected-source-do-not-formalize-original) | 10 |
-| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 187 |
+| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 188 |
 | [Cross-reference notes](#coverage-source-cross-reference) | 40 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
-| [Plain-text data and historical records](#coverage-plain-text-records) | 2,562 |
-| **[Total](#source-queue)** | **4,466** |
+| [Plain-text data and historical records](#coverage-plain-text-records) | 2,578 |
+| **[Total](#source-queue)** | **4,483** |
 
 ## Status meanings
 
@@ -1847,7 +1847,7 @@ Each of the **4,466 source records** appears in exactly one section below. These
 
 ### Sources needing an initial review of their claims
 
-**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 187.
+**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 188.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -1905,6 +1905,7 @@ Each of the **4,466 source records** appears in exactly one section below. These
 | [research/checkpoints/2fda-native-symbolic/checkpoint158_continuation/README.md](<../research/checkpoints/2fda-native-symbolic/checkpoint158_continuation/README.md>) | Scope/open passages at source lines 3, 31. Failure/correction mentions at source lines 35. | No candidate located |
 | [research/checkpoints/2fda-native-symbolic/checkpoint159_continuation/README.md](<../research/checkpoints/2fda-native-symbolic/checkpoint159_continuation/README.md>) | Scope/open passages at source lines 3, 29, 47. Failure/correction mentions at source lines 3, 73. | No candidate located |
 | [research/checkpoints/2fda-native-symbolic/checkpoint160_continuation/README.md](<../research/checkpoints/2fda-native-symbolic/checkpoint160_continuation/README.md>) | Scope/open passages at source lines 3, 47. Failure/correction mentions at source lines 35, 47, 55, 57. | No candidate located |
+| [research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/README.md](<../research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/README.md>) | Scope/open passages at source lines 7, 9, 11, 44, 48. Failure/correction mentions at source lines 32, 36, 48. | No candidate located |
 | [research/checkpoints/4363-constructive-reviews/outer-third53-ports-82f900d3/SYMBOLIC_REVIEW.md](<../research/checkpoints/4363-constructive-reviews/outer-third53-ports-82f900d3/SYMBOLIC_REVIEW.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
 | [research/checkpoints/4363-outer-third53-ports/ARGUMENT.md](<../research/checkpoints/4363-outer-third53-ports/ARGUMENT.md>) | Scope/open passages at source lines 61. | No candidate located |
 | [research/checkpoints/494839-fourth53-original-cache/README.md](<../research/checkpoints/494839-fourth53-original-cache/README.md>) | Failure/correction mentions at source lines 5, 11. | No candidate located |
@@ -2115,7 +2116,7 @@ Each of the **4,466 source records** appears in exactly one section below. These
 
 ### Plain-text data and historical records
 
-**Record collection:** plain-text-records. Individual statuses remain below. **Records:** 2,562.
+**Record collection:** plain-text-records. Individual statuses remain below. **Records:** 2,578.
 
 | Source | Coverage status | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- | --- |
@@ -3864,6 +3865,22 @@ Each of the **4,466 source records** appears in exactly one section below. These
 | [research/checkpoints/2fda-native-symbolic/checkpoint160_continuation/artifacts/f3c7fd026dfb5256963bc5f65e9dc743a2d65e4e.txt](<../research/checkpoints/2fda-native-symbolic/checkpoint160_continuation/artifacts/f3c7fd026dfb5256963bc5f65e9dc743a2d65e4e.txt>) | plain-text-record-needs-review | Failure/correction mentions at source lines 47. | No candidate located |
 | [research/checkpoints/2fda-native-symbolic/checkpoint160_continuation/artifacts/f66bae6dc3a486b32e34f80e43e882e53cec86ce.lean.txt](<../research/checkpoints/2fda-native-symbolic/checkpoint160_continuation/artifacts/f66bae6dc3a486b32e34f80e43e882e53cec86ce.lean.txt>) | linked-lean-coverage-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | [Agent124ForwardInvariant](RESEARCH_INDEX.md#agent124forwardinvariant) |
 | [research/checkpoints/2fda-native-symbolic/checkpoint160_continuation/artifacts/f9192010dc29bc31b26b1dc2ca932e74912a312c.txt](<../research/checkpoints/2fda-native-symbolic/checkpoint160_continuation/artifacts/f9192010dc29bc31b26b1dc2ca932e74912a312c.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/20d97929e99435e9febdc48ad035e87b8949691a.lean.txt](<../research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/20d97929e99435e9febdc48ad035e87b8949691a.lean.txt>) | plain-text-record-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/211bf15ac20795627587f6509cb10a5099e857b2.lean.txt](<../research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/211bf15ac20795627587f6509cb10a5099e857b2.lean.txt>) | plain-text-record-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/36e65f7de4c4bf49933bd6910d5232abe1954b80.lean.txt](<../research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/36e65f7de4c4bf49933bd6910d5232abe1954b80.lean.txt>) | plain-text-record-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/38df7ff188c5e5e6f17dcf0514cff4d394b941f7.lean.txt](<../research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/38df7ff188c5e5e6f17dcf0514cff4d394b941f7.lean.txt>) | plain-text-record-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/3a426b9605de51a31d4f40e58cbe0cfef3d73ba5.lean.txt](<../research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/3a426b9605de51a31d4f40e58cbe0cfef3d73ba5.lean.txt>) | plain-text-record-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/3e942ca075d510abae1979ccdb9f35472e9f41f1.lean.txt](<../research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/3e942ca075d510abae1979ccdb9f35472e9f41f1.lean.txt>) | plain-text-record-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/4c89c58bb9faa6b7f961e0cb6ad25e40cd3800c1.lean.txt](<../research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/4c89c58bb9faa6b7f961e0cb6ad25e40cd3800c1.lean.txt>) | plain-text-record-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/5fedf7022a0d8b21b2595dcd94a3d7082549b755.lean.txt](<../research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/5fedf7022a0d8b21b2595dcd94a3d7082549b755.lean.txt>) | plain-text-record-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/8abb66c86d64adb8e6ebe3520c02ca5b537f6426.lean.txt](<../research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/8abb66c86d64adb8e6ebe3520c02ca5b537f6426.lean.txt>) | plain-text-record-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/951b6f9141e60f9e4b94ccbf4a0aabf3e25d5626.lean.txt](<../research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/951b6f9141e60f9e4b94ccbf4a0aabf3e25d5626.lean.txt>) | plain-text-record-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/956e6d9bc22f55aef7389928007f393c213e0569.lean.txt](<../research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/956e6d9bc22f55aef7389928007f393c213e0569.lean.txt>) | plain-text-record-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/a6506cbc908c8e8f34cec8eb68271794db5c38b5.lean.txt](<../research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/a6506cbc908c8e8f34cec8eb68271794db5c38b5.lean.txt>) | plain-text-record-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/b105f12f056c79c2bfa37cb0646559acc4853a21.lean.txt](<../research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/b105f12f056c79c2bfa37cb0646559acc4853a21.lean.txt>) | plain-text-record-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/bf63f36822535a03a955efab1258b55210a4410a.lean.txt](<../research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/bf63f36822535a03a955efab1258b55210a4410a.lean.txt>) | plain-text-record-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/d6eed3a2fb61d63325bfa97b167ead0f62a2dc4d.lean.txt](<../research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/d6eed3a2fb61d63325bfa97b167ead0f62a2dc4d.lean.txt>) | plain-text-record-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/d7a83fdf8d9c99f22e957db3e02073f67ba76b96.lean.txt](<../research/checkpoints/2fda-native-symbolic/checkpoint161_continuation/artifacts/d7a83fdf8d9c99f22e957db3e02073f67ba76b96.lean.txt>) | plain-text-record-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | No candidate located |
 | [research/checkpoints/4363-joint53-bits/CONTROL_WORKFLOW.original.yml.txt](<../research/checkpoints/4363-joint53-bits/CONTROL_WORKFLOW.original.yml.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [research/checkpoints/4363-joint53-bits/CONTROL_WORKFLOW.yml.txt](<../research/checkpoints/4363-joint53-bits/CONTROL_WORKFLOW.yml.txt>) | plain-text-record-needs-review | Raw record: bound, experiment and report need review. | No candidate located |
 | [research/checkpoints/4363-joint53-bits/OuterJoint53Bits.lean.txt](<../research/checkpoints/4363-joint53-bits/OuterJoint53Bits.lean.txt>) | linked-lean-coverage-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
