@@ -1,0 +1,139 @@
+import LiteralGrowthPrefixExecutable
+namespace Fusion196.LiteralFullNormalizedMerge
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger Fusion196.LiteralCapOffset
+open Fusion196.LiteralCapDecoupling Fusion196.LiteralStableNormalize
+open Fusion196.LiteralNormalizedCycle Fusion196.LiteralFixedDepthImage Fusion196.LiteralImageExact
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Exact full normalized image equality reduces to the left image
+if literal RIGHT cap (including center), symbol, and original
+overflow agree. Right stripping is deterministic too. -/
+theorem full_normalized_alias_iff (C D : LimitCap)
+    (hc : Physical (C.word 1)) (hd : Physical (D.word 1))
+    (hsc : StableSix C) (hsd : StableSix D)
+    (hx : C.symbol=D.symbol) (hr : C.right=D.right)
+    (hg : sampleOverflow C=sampleOverflow D) :
+    normAdvance C=normAdvance D ↔ (normAdvance C).left=(normAdvance D).left := by
+  constructor
+  · exact congrArg LimitCap.left
+  · intro hl
+    have hrs := right_independent C D hc hd hsc hsd hr hx hg
+    have hs : (advance C).symbol=(advance D).symbol := by
+      rw [(advance_cert C hc hsc).toggle,(advance_cert D hd hsd).toggle,hx]
+    have hnr : (normAdvance C).right=(normAdvance D).right := by
+      unfold normAdvance normalize
+      rw [hrs,hs]
+    have hns : (normAdvance C).symbol=(normAdvance D).symbol := hs
+    exact (sameCap_iff _ _).mp (by simp [sameCap,hl,hnr,hns])
+
+/-- If two normalized images merge, same right cap and physical
+growth bit make gain offset precisely source left length offset.
+The balanced form avoids any truncating signed subtraction. -/
+theorem full_merge_gain_balance (C D : LimitCap)
+    (hc : Physical (C.word 1)) (hd : Physical (D.word 1))
+    (hsc : StableSix C) (hsd : StableSix D)
+    (hr : C.right=D.right) (hg : sampleOverflow C=sampleOverflow D)
+    (hm : normAdvance C=normAdvance D) :
+    normGain C+D.left.length=normGain D+C.left.length := by
+  have hC := norm_advance_cap_measure C hc hsc
+  have hD := norm_advance_cap_measure D hd hsd
+  rw [hm,hg] at hC
+  unfold capMeasure capWidth at hC hD
+  rw [hr] at hC
+  omega
+
+theorem full_merge_gain_difference (C D : LimitCap)
+    (hc : Physical (C.word 1)) (hd : Physical (D.word 1))
+    (hsc : StableSix C) (hsd : StableSix D)
+    (hr : C.right=D.right) (hg : sampleOverflow C=sampleOverflow D)
+    (hm : normAdvance C=normAdvance D) (hl : D.left.length≤C.left.length) :
+    normGain C=normGain D+(C.left.length-D.left.length) := by
+  have h := full_merge_gain_balance C D hc hd hsc hsd hr hg hm
+  omega
+
+/-- Retiming positive physical source exponents by exactly the
+left-length difference gives the SAME original next Word. This is
+forward physical Step equality, not source-word equality and not
+a backward acceptance claim. -/
+theorem full_merge_retimed_step (C D : LimitCap)
+    (hc : Physical (C.word 1)) (hd : Physical (D.word 1))
+    (hsc : StableSix C) (hsd : StableSix D)
+    (hr : C.right=D.right) (hg : sampleOverflow C=sampleOverflow D)
+    (hm : normAdvance C=normAdvance D) (hl : D.left.length≤C.left.length) (k : Nat) :
+    Step (C.word (k+2)) ((normAdvance C).word (k+normGain C)) ∧
+    Step (D.word (k+2+(C.left.length-D.left.length))) ((normAdvance C).word (k+normGain C)) := by
+  have h := full_merge_gain_difference C D hc hd hsc hsd hr hg hm hl
+  refine ⟨norm_advance_step C hc hsc k,?_⟩
+  have hs := norm_advance_step D hd hsd (k+(C.left.length-D.left.length))
+  rw [←hm] at hs
+  rw [show k+2+(C.left.length-D.left.length)=k+(C.left.length-D.left.length)+2 by omega]
+  rw [show k+normGain C=k+(C.left.length-D.left.length)+normGain D by omega]
+  exact hs
+
+/-- Symmetric offset avoiding a comparison of left lengths;
+both source exponents are positive and single original image
+is exactly the same. -/
+theorem full_merge_balanced_step (C D : LimitCap)
+    (hc : Physical (C.word 1)) (hd : Physical (D.word 1))
+    (hsc : StableSix C) (hsd : StableSix D)
+    (hr : C.right=D.right) (hg : sampleOverflow C=sampleOverflow D)
+    (hm : normAdvance C=normAdvance D) (k : Nat) :
+    Step (C.word (k+D.left.length+2)) ((normAdvance C).word (k+D.left.length+normGain C)) ∧
+    Step (D.word (k+C.left.length+2)) ((normAdvance C).word (k+D.left.length+normGain C)) := by
+  have h := full_merge_gain_balance C D hc hd hsc hsd hr hg hm
+  refine ⟨norm_advance_step C hc hsc (k+D.left.length),?_⟩
+  have hs := norm_advance_step D hd hsd (k+C.left.length)
+  rw [←hm] at hs
+  rw [show k+D.left.length+normGain C=k+C.left.length+normGain D by omega]
+  exact hs
+
+theorem merged_norm_future (C D : LimitCap) (hm : normAdvance C=normAdvance D) (j : Nat) :
+    normAt C (j+1)=normAt D (j+1) := by
+  induction j with
+  | zero => exact hm
+  | succ j ih =>
+    change normAdvance (normAt C (j+1))=normAdvance (normAt D (j+1))
+    rw [ih]
+
+theorem merged_norm_gain_future_balance (C D : LimitCap)
+    (hm : normAdvance C=normAdvance D)
+    (hb : normGain C+D.left.length=normGain D+C.left.length) (j : Nat) :
+    gainStock C (j+1)+D.left.length=gainStock D (j+1)+C.left.length := by
+  induction j with
+  | zero => simpa [gainStock,normAt] using hb
+  | succ j ih =>
+    change (gainStock C (j+1)+normGain (normAt C (j+1)))+D.left.length=
+      (gainStock D (j+1)+normGain (normAt D (j+1)))+C.left.length
+    rw [merged_norm_future C D hm j]
+    omega
+
+/-- Once the two exact retimed ORIGINAL source words have a
+common next image, ALL further finite original images coincide.
+This is arithmetic deterministic transport; no backwards
+logical Closed inference is permitted. -/
+theorem full_merge_all_retimed_future (C D : LimitCap)
+    (hc : Physical (C.word 1)) (hd : Physical (D.word 1))
+    (hsc : StableSix C) (hsd : StableSix D)
+    (hr : C.right=D.right) (hg : sampleOverflow C=sampleOverflow D)
+    (hm : normAdvance C=normAdvance D) (k j : Nat) :
+    wordAt (j+1) (C.word (k+D.left.length+2))=
+      wordAt (j+1) (D.word (k+C.left.length+2)) := by
+  have h := full_merge_balanced_step C D hc hd hsc hsd hr hg hm k
+  rw [show j+1=1+j by omega,wordAt_add,wordAt_add]
+  change wordAt j (stepWord (C.word (k+D.left.length+2)))=
+    wordAt j (stepWord (D.word (k+C.left.length+2)))
+  rw [←step_eq_stepWord h.1,←step_eq_stepWord h.2]
+
+#print axioms full_normalized_alias_iff
+#print axioms full_merge_gain_balance
+#print axioms full_merge_gain_difference
+#print axioms full_merge_retimed_step
+#print axioms full_merge_balanced_step
+#print axioms merged_norm_future
+#print axioms merged_norm_gain_future_balance
+#print axioms full_merge_all_retimed_future
+end Fusion196.LiteralFullNormalizedMerge
