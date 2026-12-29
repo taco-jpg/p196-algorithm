@@ -1,0 +1,32 @@
+function apply227LateRootBinding(files,fingerprint) {
+ const clone=x=>JSON.parse(JSON.stringify(x)),json=x=>JSON.stringify(x,null,2)+"\n";
+ const late=JSON.parse(files["LATE_ROOT_ACCOUNTING_AND_SOURCE_PUBLICATION.json"]);
+ const observation=JSON.parse(files["CURRENT_ACCOUNTING_OBSERVATION.json"]);
+ observation.previous_frozen_known_lower_bound_seconds=observation.known_lower_bound_seconds;
+ observation.known_lower_bound_seconds=late.known_lower_bound_seconds;
+ observation.latest_Root_observation=clone(late);
+ observation.pending223.historical_only=true;
+ observation.pending223.status="Earlier unresolved223 observation retained; superseded as a current-running claim by Root's later no-native-pending report. No individual223 receipt/charge is inferred here.";
+ observation.pending223.qualification="The earlier null per-component charge is historical. Root's5553.3050077439926 aggregate is the latest observation; no cost is reconstructed from its difference.";
+ observation.qualification="Latest Root preparation-time aggregate5553.3050077439926, exact total null and permanent70705 UNQUANTIFIED.225/226 charges are already counted once by Root. Earlier5473 and unresolved223 records remain historical. Fresh227 accounting/task/grant are unset.";
+ files["CURRENT_ACCOUNTING_OBSERVATION.json"]=json(observation);
+ const history=JSON.parse(files["PRESERVED_HISTORY.json"]);
+ history.events.push({kind:"late_Root225_226_admitted_current_aggregate_observation",...clone(late),no_cost_added_by_preparer:true});
+ history.latest_observation=clone(observation);
+ files["PRESERVED_HISTORY.json"]=json(history);
+ const template=JSON.parse(files["ACTIVATION.TEMPLATE.json"]);
+ template.prior_accounting.historical_evidence=clone(history.events);
+ template.latest_root_accounting_observation=clone(observation);
+ template.reused_genuine_source_peer.publication=clone(late.source227_publication);
+ files["ACTIVATION.TEMPLATE.json"]=json(template);
+ const input=JSON.parse(files["INPUT_BINDINGS.json"]);
+ input.accounting.previous_frozen_observation=input.accounting.latest_observed_known_lower_bound;
+ input.accounting.latest_observed_known_lower_bound=late.known_lower_bound_seconds;
+ input.accounting.pending223=clone(observation.pending223);
+ input.accounting.late_Root_observation=clone(late);
+ input.reused_source_peer.publication=clone(late.source227_publication);
+ input.pin_paths.late_Root_observation="LATE_ROOT_ACCOUNTING_AND_SOURCE_PUBLICATION.json";
+ input.pins=Object.fromEntries(Object.entries(input.pin_paths).map(([k,p])=>[k,fingerprint(files[p])]));
+ files["INPUT_BINDINGS.json"]=json(input);
+ return files;
+}
