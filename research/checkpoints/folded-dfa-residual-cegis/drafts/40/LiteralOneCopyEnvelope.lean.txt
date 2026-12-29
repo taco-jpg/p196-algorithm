@@ -1,0 +1,87 @@
+import LiteralCapConflict
+
+namespace Fusion196.LiteralOneCopyEnvelope
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.LiteralCapResidueEnvelope
+open Fusion196.OrbitCuts
+set_option autoImplicit false
+set_option Elab.async false
+
+def Adj : List Nat → Prop
+  | a::b::xs => a%10+b%10≤7 ∧ Adj (b::xs)
+  | _ => True
+
+theorem adj_duplicate (p s : List Nat) (x : Nat) (hx : x%10+x%10≤7)
+    (h : Adj (p++x::s)) : Adj (p++x::x::s) := by
+  induction p with
+  | nil => exact ⟨hx,h⟩
+  | cons a p ih =>
+    cases p with
+    | nil =>
+      change Adj (a::x::s) at h
+      change Adj (a::x::x::s)
+      exact ⟨h.1,hx,h.2⟩
+    | cons b ps =>
+      exact ⟨h.1,ih h.2⟩
+
+theorem adj_replicate (p s : List Nat) (x m : Nat) (hm : 0<m)
+    (hx : x%10+x%10≤7) (h : Adj (p++x::s)) :
+    Adj (p++List.replicate m x++s) := by
+  induction m generalizing p with
+  | zero => omega
+  | succ n ih =>
+    cases n with
+    | zero => simpa using h
+    | succ n =>
+      have h' : Adj ((p++[x])++x::s) := by
+        simpa [List.append_assoc] using adj_duplicate p s x hx h
+      have hi := ih (p++[x]) (by omega) h'
+      simpa [List.replicate_succ,List.append_assoc] using hi
+
+theorem full_band (p : List Nat) (s : Word) (x m : Nat) :
+    fullCoefficients (bandFamily p x s m)=
+    p++List.replicate m x++(s.pairs++s.center.toList++s.pairs.reverse)++
+      List.replicate m x++p.reverse := by
+  simp [fullCoefficients,bandFamily,List.reverse_append,List.append_assoc]
+
+theorem one_copy_adj (p : List Nat) (s : Word) (x m : Nat)
+    (hm : 0<m) (hx : x%10+x%10≤7)
+    (h : Adj (fullCoefficients (bandFamily p x s 1))) :
+    Adj (fullCoefficients (bandFamily p x s m)) := by
+  let c := s.pairs++s.center.toList++s.pairs.reverse
+  have h' : Adj (p++x::(c++x::p.reverse)) := by
+    simpa [full_band,c,List.append_assoc] using h
+  have h1 := adj_replicate p (c++x::p.reverse) x m hm hx h'
+  have h2 := adj_replicate (p++List.replicate m x++c) p.reverse x m hm hx
+    (by simpa [List.append_assoc] using h1)
+  rw [full_band]
+  exact h2
+
+theorem adj_getD (xs : List Nat) (h : Adj xs) (i : Nat)
+    (hi : 0<i) (hbound : i<xs.length) :
+    xs.getD i 0%10 + xs.getD (i-1) 0%10≤7 := by
+  induction xs generalizing i with
+  | nil => simp at hbound
+  | cons a xs ih =>
+    cases xs with
+    | nil => simp at hbound; omega
+    | cons b bs =>
+      cases i with
+      | zero => omega
+      | succ j =>
+        cases j with
+        | zero =>
+          change b%10+a%10≤7
+          have ha := h.1
+          omega
+        | succ j =>
+          have hb := ih h.2 (j+1) (by omega) (by simp at hbound ⊢; omega)
+          exact hb
+
+#print axioms adj_duplicate
+#print axioms adj_replicate
+#print axioms full_band
+#print axioms one_copy_adj
+#print axioms adj_getD
+end Fusion196.LiteralOneCopyEnvelope

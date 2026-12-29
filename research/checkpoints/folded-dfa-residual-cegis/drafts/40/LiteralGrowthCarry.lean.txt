@@ -1,0 +1,137 @@
+import LiteralOneCopyEnvelope
+
+namespace Fusion196.LiteralGrowthCarry
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.LiteralOneCopyEnvelope
+open Fusion196.LiteralCapResidueEnvelope
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem full_fold_width (L : Nat) (q : Nat→Nat) :
+    width (foldPrefix L q)=L := by
+  unfold width fullCoefficients
+  simp only [foldPrefix,List.length_append,List.length_reverse,List.length_ofFn]
+  unfold inputCenter
+  split <;> simp_all <;> omega
+
+theorem full_fold_columns (L : Nat) (q : Nat→Nat) (h : Admissible L q)
+    (i : Nat) (hi : i<L) : columns (foldPrefix L q) i=q i := by
+  let p := (foldPrefix L q).pairs
+  let c := (foldPrefix L q).center.toList
+  have hp : p.length=L/2 := by simp [p,foldPrefix]
+  have hc : c.length=L%2 := by
+    dsimp [c,foldPrefix,inputCenter]
+    split <;> simp_all <;> omega
+  have hpidx : ∀ j (hj : j<p.length), p[j]=q j := by
+    intro j hj
+    simp [p,foldPrefix]
+  have hb : i<(p++c++p.reverse).length := by
+    simp [hp,hc]; omega
+  change (p++c++p.reverse).getD i 0=q i
+  rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem hb,Option.getD_some]
+  by_cases hleft : i<p.length
+  · rw [List.getElem_append_left (by simp; omega),List.getElem_append_left hleft]
+    exact hpidx i hleft
+  · by_cases hmid : i<p.length+c.length
+    · have hpar : L%2≠0 := by omega
+      have hci : c=[q (L/2)] := by simp [c,foldPrefix,inputCenter,hpar]
+      have hii : i=L/2 := by omega
+      rw [List.getElem_append_left (by simpa using hmid),List.getElem_append_right (by omega)]
+      simp [hci,hii,hp]
+    · rw [List.getElem_append_right (by simp; omega),List.getElem_reverse]
+      have he : p.length-1-(i-(p++c).length)=L-1-i := by simp [hp,hc]; omega
+      rw [hpidx,he]
+      exact (h.2.2.2.1 i hi).symm
+
+def carryStep (b x : Nat) : Nat := (x+b)/10
+
+theorem carry_eq_foldl_take (xs : List Nat) (i : Nat) (hi : i≤xs.length) :
+    carry (fun j => xs.getD j 0) i=(xs.take i).foldl carryStep 0 := by
+  induction i with
+  | zero => rfl
+  | succ i ih =>
+    have hb : i<xs.length := by omega
+    rw [carry,List.take_succ_eq_append_getElem hb,List.foldl_append]
+    rw [ih (by omega)]
+    simp [carryStep,List.getD_eq_getElem?_getD,List.getElem?_eq_getElem hb]
+
+theorem carry_eq_foldl (w : Word) :
+    carry (columns w) (width w)=(fullCoefficients w).foldl carryStep 0 := by
+  unfold columns width
+  simpa using carry_eq_foldl_take (fullCoefficients w) (fullCoefficients w).length (by omega)
+
+theorem carry_foldl_bit (xs : List Nat) (b : Nat) (hb : b≤1)
+    (hx : ∀ x∈xs,x≤18) : xs.foldl carryStep b≤1 := by
+  induction xs generalizing b with
+  | nil => exact hb
+  | cons x xs ih =>
+    apply ih
+    · have h := hx x (by simp)
+      unfold carryStep
+      omega
+    · intro y hy
+      exact hx y (by simp [hy])
+
+theorem carry_replicate (x m b : Nat) (hx : x≤18) (hm : 0<m) (hb : b≤1) :
+    (List.replicate m x).foldl carryStep b=carryStep b x := by
+  induction m generalizing b with
+  | zero => omega
+  | succ n ih =>
+    cases n with
+    | zero => rfl
+    | succ n =>
+      rw [List.replicate_succ,List.foldl_cons]
+      have hbit : carryStep b x≤1 := by unfold carryStep; omega
+      rw [ih (carryStep b x) (by omega) hbit]
+      unfold carryStep
+      omega
+
+/-- The physical overflow bit of every positive literal exponent is
+exactly the same as that of the one-copy word, provided all coefficients
+are legal. Both copies of the symmetric pair run are contracted. -/
+theorem band_carry_one (p : List Nat) (x : Nat) (s : Word) (m : Nat)
+    (hm : 0<m) (hx : x≤18) (hp : ∀ a∈p,a≤18)
+    (hs : ∀ a∈s.pairs,a≤18) (hc : ∀ a∈s.center.toList,a≤18) :
+    carry (columns (bandFamily p x s m)) (width (bandFamily p x s m))=
+    carry (columns (bandFamily p x s 1)) (width (bandFamily p x s 1)) := by
+  let c := s.pairs++s.center.toList++s.pairs.reverse
+  have hcb : ∀ a∈c,a≤18 := by
+    intro a ha
+    simp only [c,List.mem_append,List.mem_reverse] at ha
+    rcases ha with (ha|ha)|ha
+    · exact hs a ha
+    · exact hc a ha
+    · exact hs a ha
+  have hb := carry_foldl_bit p 0 (by omega) hp
+  have hb1 : carryStep (p.foldl carryStep 0) x≤1 := by
+    change (x+p.foldl carryStep 0)/10≤1
+    omega
+  have hb2 := carry_foldl_bit c _ hb1 hcb
+  rw [carry_eq_foldl,carry_eq_foldl,full_band,full_band]
+  change (p++List.replicate m x++c++List.replicate m x++p.reverse).foldl carryStep 0 =
+    (p++List.replicate 1 x++c++List.replicate 1 x++p.reverse).foldl carryStep 0
+  simp only [List.foldl_append]
+  rw [carry_replicate x m _ hx hm hb,carry_replicate x 1 _ hx (by omega) hb]
+  rw [carry_replicate x m _ hx hm hb2,carry_replicate x 1 _ hx (by omega) hb2]
+
+theorem actual_carry_eq_stored (L : Nat) (q : Nat→Nat) (h : Admissible L q) :
+    carry q L=carry (columns (foldPrefix L q)) (width (foldPrefix L q)) := by
+  rw [full_fold_width]
+  have hh : ∀ i≤L, carry q i=carry (columns (foldPrefix L q)) i := by
+    intro i hi
+    induction i with
+    | zero => rfl
+    | succ i ih =>
+      rw [carry,carry,ih (by omega),full_fold_columns L q h i (by omega)]
+  exact hh L (by omega)
+
+#print axioms full_fold_width
+#print axioms full_fold_columns
+#print axioms carry_eq_foldl_take
+#print axioms carry_eq_foldl
+#print axioms carry_foldl_bit
+#print axioms carry_replicate
+#print axioms band_carry_one
+#print axioms actual_carry_eq_stored
+end Fusion196.LiteralGrowthCarry

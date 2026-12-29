@@ -1,0 +1,144 @@
+import LiteralGrowthReject
+
+namespace Fusion196.LiteralGrowthCheck
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.LiteralOneCopyEnvelope
+open Fusion196.LiteralGrowthCarry Fusion196.LiteralGrowthReject
+open Fusion196.PhysicalLanguage Fusion196.PrefixHorizon
+set_option autoImplicit false
+set_option Elab.async false
+
+def adjacentCheck : List Nat → Bool
+  | a::b::xs => decide (a%10+b%10≤7) && adjacentCheck (b::xs)
+  | _ => true
+
+theorem adjacentCheck_iff (xs : List Nat) : adjacentCheck xs=true ↔ Adj xs := by
+  match xs with
+  | [] => simp [adjacentCheck,Adj]
+  | [a] => simp [adjacentCheck,Adj]
+  | a::b::xs =>
+    simp only [adjacentCheck,Adj,Bool.and_eq_true,decide_eq_true_eq,adjacentCheck_iff (b::xs)]
+
+/-- One finite original Ready check and the exact arithmetic
+envelope. No test of any exponent beyond one. -/
+def checkGrowthCaps (p : List Nat) (x : Nat) (s : Word) : Bool :=
+  let w := bandFamily p x s 1
+  decide (Ready w) && decide (x%10+x%10≤7) &&
+    decide (columns w 0%10≤8) && adjacentCheck (fullCoefficients w) &&
+    decide (carry (columns w) (width w)≠0)
+
+theorem ready_of_physical (w : Word) (h : Physical w) : Ready w := by
+  obtain ⟨L,q,hAd,hfold⟩ := (physical_iff_foldable w).mp h
+  have hw := full_fold_width L q
+  rw [hfold] at hw
+  have he : ∀ i<L, columns w i=q i := by
+    intro i hi
+    rw [←hfold]
+    exact full_fold_columns L q hAd i hi
+  refine ⟨by rw [hw]; exact hAd.1,?_,?_,?_,?_,?_⟩
+  · rw [he 0 hAd.1]
+    exact hAd.2.1
+  · intro i
+    rw [he i (by have hi := i.isLt; omega)]
+    exact hAd.2.2.1 i (by have hi := i.isLt; omega)
+  · rintro ⟨i,hi⟩
+    change columns w i=columns w (width w-1-i)
+    rw [hw,he i (by omega),he _ (by omega)]
+    exact hAd.2.2.2.1 i (by omega)
+  · rintro ⟨i,hi⟩ hmid
+    change i=width w-1-i at hmid
+    change columns w i%2=0
+    rw [he i (by omega)]
+    exact hAd.2.2.2.2 i (by omega) (by omega)
+  · rw [hw,←hfold]
+    simp only [foldPrefix,Word.mk.injEq]
+    constructor
+    ·
+      apply List.ext_getElem
+      · simp
+      · intro i hi hj
+        simp only [List.getElem_ofFn]
+        exact full_fold_columns L q hAd i (by simp at hi; omega)
+    · simp only [inputCenter]
+      split
+      · rfl
+      · rename_i hpar
+        congr 1
+        simpa [foldPrefix,inputCenter,hpar] using
+          full_fold_columns L q hAd (L/2) (by have hh := hAd.1; omega)
+
+theorem checkGrowthCaps_iff (p : List Nat) (x : Nat) (s : Word) :
+    checkGrowthCaps p x s=true ↔ OneCopyGrowthBad p x s := by
+  simp only [checkGrowthCaps,Bool.and_eq_true,decide_eq_true_eq,adjacentCheck_iff,OneCopyGrowthBad]
+  constructor
+  · intro h
+    have hr := h.1.1.1.1
+    have hp := physical_of_fold (ready_admissible hr)
+    rw [ready_fold hr] at hp
+    exact ⟨hp,h.1.1.1.2,h.1.1.2,h.1.2,h.2⟩
+  · intro h
+    exact ⟨⟨⟨⟨ready_of_physical _ h.1,h.2.1⟩,h.2.2.1⟩,h.2.2.2.1⟩,h.2.2.2.2⟩
+
+theorem checked_growth_rejected {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (p : List Nat) (x : Nat) (s : Word) (m : Nat) (hm : 0<m)
+    (h : checkGrowthCaps p x s=true) : ¬M.accepts (bandFamily p x s m) :=
+  one_copy_growth_rejected M hc hs p x s m hm ((checkGrowthCaps_iff p x s).mp h)
+
+/-- Exact necessary exclusion on all original actual words; no
+cofinal occurrence hypothesis is needed for the local rejection. -/
+theorem actual_growth_cap_exclusion {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (t : Nat)
+    (p : List Nat) (x : Nat) (s : Word) (m : Nat) (hm : 0<m)
+    (he : (orbit t).word=bandFamily p x s m) :
+    checkGrowthCaps p x s=false := by
+  cases hh : checkGrowthCaps p x s with
+  | false => rfl
+  | true =>
+    have ha := orbit_accepted M hc hseed t
+    rw [he] at ha
+    exact False.elim (checked_growth_rejected M hc hs p x s m hm hh ha)
+
+/-- A fixed literal cap profile with cofinal actual positive band
+exponents is sufficient for no finite original DFA if its ONE-COPY
+test succeeds. This is a conditional actual occurrence criterion;
+this module does not establish its hypothesis for 196. -/
+theorem no_finite_dfa_of_cofinal_checked_growth
+    (p : List Nat) (x : Nat) (s : Word) (hcheck : checkGrowthCaps p x s=true)
+    (hsupply : ∀ H : Nat, ∃ t m : Nat, H≤t ∧ H<m ∧
+      (orbit t).word=bandFamily p x s m) :
+    ∀ (N : Nat) (M : DFA N), Closed M → Safe M → ¬M.accepts ⟨[7],some 18⟩ := by
+  intro N M hc hs hseed
+  obtain ⟨t,m,_,hm,he⟩ := hsupply 0
+  have hf := actual_growth_cap_exclusion M hc hs hseed t p x s m hm he
+  rw [hcheck] at hf
+  contradiction
+
+/-- Independently sourced caps with a checked crossed bad growth
+profile give exact original DFA state inequality. No crossed actual
+orbit occurrence, port coincidence or identical exponent is needed. -/
+theorem crossed_checked_growth_distinguishes {N : Nat} (M : DFA N)
+    (hc : Closed M) (hs : Safe M) (p q : List Nat) (x y : Nat)
+    (s : Word) (m n : Nat) (hm : 0<m)
+    (hcheck : checkGrowthCaps p x s=true)
+    (ha : M.accepts (bandFamily q y s n)) :
+    M.run M.start (p++List.replicate m x)≠M.run M.start (q++List.replicate n y) := by
+  have hb := checked_growth_rejected M hc hs p x s m hm hcheck
+  have ha' : M.accepts ⟨(q++List.replicate n y)++s.pairs,s.center⟩ := ha
+  have hb' : ¬M.accepts ⟨(p++List.replicate m x)++s.pairs,s.center⟩ := hb
+  exact (common_suffix_distinguishes M _ _ _ _ ha' hb').symm
+
+/-- A small sanity control strictly beyond the all-residue≤3
+sufficient envelope: head residue4, core residue2, center4. -/
+theorem growth_envelope_example :
+    checkGrowthCaps [14] 12 ⟨[],some 4⟩=true := by decide +kernel
+
+#print axioms growth_envelope_example
+#print axioms crossed_checked_growth_distinguishes
+#print axioms adjacentCheck_iff
+#print axioms ready_of_physical
+#print axioms checkGrowthCaps_iff
+#print axioms checked_growth_rejected
+#print axioms actual_growth_cap_exclusion
+#print axioms no_finite_dfa_of_cofinal_checked_growth
+end Fusion196.LiteralGrowthCheck

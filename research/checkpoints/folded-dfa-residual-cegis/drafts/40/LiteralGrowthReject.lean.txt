@@ -1,0 +1,140 @@
+import LiteralGrowthCarry
+
+namespace Fusion196.LiteralGrowthReject
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.LiteralOneCopyEnvelope
+open Fusion196.LiteralGrowthCarry Fusion196.LiteralCapResidueEnvelope
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.RLEFlowPath Fusion196.RLEFlowPumpWeights Fusion196.WholeRLECofinal
+open Fusion196.CofinalCounterModes Fusion196.LiteralFlowCaps Fusion196.SixRLEAlternatingPath
+open Native610.RunLengthControl
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem band_head_one (p : List Nat) (x : Nat) (s : Word) (m : Nat)
+    (hm : 0<m) :
+    columns (bandFamily p x s m) 0=columns (bandFamily p x s 1) 0 := by
+  unfold columns
+  rw [full_band,full_band]
+  cases p with
+  | cons a p => rfl
+  | nil =>
+    cases m with
+    | zero => omega
+    | succ m => rfl
+
+theorem band_legal_one (p : List Nat) (x : Nat) (s : Word) (m : Nat)
+    (hm : 0<m) (h : Physical (bandFamily p x s 1)) :
+    Physical (bandFamily p x s m) ∧ x≤18 ∧ (∀ a∈p,a≤18) ∧
+      (∀ a∈s.pairs,a≤18) ∧ (∀ a∈s.center.toList,a≤18) := by
+  have hpre := h.1
+  have hcenter := h.2.1
+  have hb : ∀ a∈p++[x]++s.pairs,a≤18 := by
+    change PrefixValid (p++[x]++s.pairs) at hpre
+    cases hp : (p++[x]++s.pairs) with
+    | nil => simp
+    | cons b bs =>
+      rw [hp] at hpre
+      intro a ha
+      rcases List.mem_cons.mp ha with rfl|ha
+      · exact hpre.2.1
+      · exact hpre.2.2 a ha
+  have hx : x≤18 := hb x (by simp)
+  have hp : ∀ a∈p,a≤18 := fun a ha=>hb a (by simp [ha])
+  have hs : ∀ a∈s.pairs,a≤18 := fun a ha=>hb a (by simp [ha])
+  have hc : ∀ a∈s.center.toList,a≤18 := by
+    intro a ha
+    have he : s.center=some a := by simpa using ha
+    change Agent107.FoldedDFA.Encoding.CenterValid s.center at hcenter
+    rw [he] at hcenter
+    have hh := hcenter.1
+    omega
+  refine ⟨⟨?_,hcenter,?_⟩,hx,hp,hs,hc⟩
+  · change PrefixValid (p++List.replicate m x++s.pairs)
+    cases m with
+    | zero => omega
+    | succ m =>
+      cases p with
+      | nil =>
+        change 0<x ∧ x≤18 ∧ ∀ a∈List.replicate m x++s.pairs,a≤18
+        change 0<x ∧ x≤18 ∧ ∀ a∈s.pairs,a≤18 at hpre
+        refine ⟨hpre.1,hx,?_⟩
+        intro a ha
+        rcases List.mem_append.mp ha with ha|ha
+        · have he := (List.mem_replicate.mp ha).2
+          omega
+        · exact hs a ha
+      | cons b bs =>
+        change 0<b ∧ b≤18 ∧ ∀ a∈bs++List.replicate (m+1) x++s.pairs,a≤18
+        change 0<b ∧ b≤18 ∧ ∀ a∈bs++[x]++s.pairs,a≤18 at hpre
+        refine ⟨hpre.1,hpre.2.1,?_⟩
+        intro a ha
+        rcases List.mem_append.mp ha with ha|ha
+        · rcases List.mem_append.mp ha with ha|ha
+          · exact hp a (by simp [ha])
+          · have he := (List.mem_replicate.mp ha).2
+            omega
+        · exact hs a ha
+  · intro hh
+    have hlen := congrArg List.length hh
+    simp [bandFamily] at hlen
+    omega
+
+/-- A finite test on one literal copy. Physical includes the original
+center validity and positive head; growth is the original actual
+overflow, not a guessed future port. -/
+def OneCopyGrowthBad (p : List Nat) (x : Nat) (s : Word) : Prop :=
+  Physical (bandFamily p x s 1) ∧ x%10+x%10≤7 ∧
+  columns (bandFamily p x s 1) 0%10≤8 ∧
+  Adj (fullCoefficients (bandFamily p x s 1)) ∧
+  carry (columns (bandFamily p x s 1)) (width (bandFamily p x s 1))≠0
+
+/-- Original Closed+Safe forbids ALL positive exponents after this
+finite one-copy test, retaining full actual growth feasibility. -/
+theorem one_copy_growth_rejected {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (p : List Nat) (x : Nat) (s : Word) (m : Nat) (hm : 0<m)
+    (h : OneCopyGrowthBad p x s) : ¬M.accepts (bandFamily p x s m) := by
+  obtain ⟨hphys,hx,hp,hsp,hsc⟩ := band_legal_one p x s m hm h.1
+  obtain ⟨L,q,hAd,hfold⟩ := (physical_iff_foldable _).mp hphys
+  intro ha
+  have hAdj := one_copy_adj p s x m hm h.2.1 h.2.2.2.1
+  have hhead : q 0%10≤8 := by
+    rw [←full_fold_columns L q hAd 0 hAd.1,hfold,band_head_one p x s m hm]
+    exact h.2.2.1
+  have hecarry := actual_carry_eq_stored L q hAd
+  rw [hfold,band_carry_one p x s m hm hx hp hsp hsc] at hecarry
+  have hg : carry q L≠0 := by rw [hecarry]; exact h.2.2.2.2
+  have hbad := growth_adjacent_residue_next_bad L q hAd hg hhead (by
+    intro i hi hL
+    rw [←full_fold_columns L q hAd i hL,←full_fold_columns L q hAd (i-1) (by omega),hfold]
+    have hw := full_fold_width L q
+    rw [hfold] at hw
+    exact adj_getD _ hAdj i hi (by unfold width at hw; omega))
+  rw [←hfold] at ha
+  exact hs _ _ (NormalizationBridge.admissible_next q L hAd) (hc L q hAd ha) hbad
+
+/-- The exact literal selected maximal source of an original raw
+actual layer cannot have a forbidden one-copy growth profile.
+This suffices even at a single time; cofinal supply is stronger
+than necessary and has NOT been established. -/
+theorem actual_source_one_copy_excluded {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (A : Layer) (t : Nat) (n : Nat→Nat)
+    (h : WholeOccurs N A.code t n) (hr : Realizes A.modes n (max N 2))
+    (i : Nat) (hv : Vary A i) :
+    ∃ p : List Nat, ∃ s : Word, ∃ L x : Nat, InputSlot A i x ∧ 0<L ∧
+      sourceWord A.code.cells n A.code.terminal=bandFamily p x s L ∧
+      ¬OneCopyGrowthBad p x s := by
+  have hN : 0<N := by have := M.start.isLt; omega
+  obtain ⟨p,s,L,x,hx,hL,he,hfamily⟩ := source_literal_caps N hN A t n h hr i hv
+  refine ⟨p,s,L,x,hx,hL,he,?_⟩
+  intro hb
+  have ha := (bumped_layer_step M hc hseed A t n h hr i 0).1
+  rw [hfamily 0,Nat.mul_zero,Nat.add_zero] at ha
+  exact one_copy_growth_rejected M hc hs p x s L hL hb ha
+
+#print axioms band_head_one
+#print axioms band_legal_one
+#print axioms one_copy_growth_rejected
+#print axioms actual_source_one_copy_excluded
+end Fusion196.LiteralGrowthReject
