@@ -1,0 +1,398 @@
+import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core
+
+/-!
+Uniform rank on arbitrarily long intervals of the literal 196 folds.
+
+The insertion test at the end is a necessary condition. It gives no
+arithmetic family violating that condition and no all-size exclusion.
+-/
+namespace Fusion196.ProductiveRank
+open DecimalDigits FoldedDecimal OverflowCarryNormalization
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 1500000
+
+abbrev Block := List Nat
+
+def initialColumns (i : Nat) : Nat := if i = 1 then 18 else 7
+
+theorem initial_ok : Admissible 3 initialColumns := by
+  refine ⟨by decide, by decide, ?_, ?_, ?_⟩
+  · intro i hi
+    have h : i = 0 ∨ i = 1 ∨ i = 2 := by omega
+    rcases h with rfl | rfl | rfl <;> decide
+  · intro i hi
+    have h : i = 0 ∨ i = 1 ∨ i = 2 := by omega
+    rcases h with rfl | rfl | rfl <;> decide
+  · intro i hi hmid
+    have : i = 1 := by omega
+    subst i
+    decide
+
+def atTime (t : Nat) : Word :=
+  foldPrefix (iterPairs initialColumns 3 t).1 (iterPairs initialColumns 3 t).2
+
+theorem atTime_zero : atTime 0 = ⟨[7], some 18⟩ := by decide +kernel
+
+variable {N : Nat} {M : DFA N}
+
+theorem accepted_atTime (hc : Closed M) (hi : M.accepts ⟨[7], some 18⟩)
+    (t : Nat) : M.accepts (atTime t) := by
+  induction t with
+  | zero => rwa [atTime_zero]
+  | succ t ih =>
+    exact hc _ _ (CarryHistory.iterPairs_admissible initialColumns 3 t initial_ok) ih
+
+def Occurs (u v : Block) : Prop := ∃ a b : Block, v = a ++ u ++ b
+
+theorem occurs_self (v : Block) : Occurs v v := by
+  exact ⟨[], [], by simp⟩
+
+theorem occurs_trans {u v w : Block} (h : Occurs u v) (g : Occurs v w) :
+    Occurs u w := by
+  obtain ⟨a,b,ha⟩ := h
+  obtain ⟨c,d,hc⟩ := g
+  exact ⟨c ++ a,b ++ d,by simp only [hc, ha, List.append_assoc]⟩
+
+def Actual (u : Block) : Prop := ∃ t, Occurs u (atTime t).pairs
+
+theorem actual_factor {u v : Block} (h : Occurs u v) (hv : Actual v) : Actual u := by
+  obtain ⟨t,g⟩ := hv
+  exact ⟨t,occurs_trans h g⟩
+
+theorem actual_long (m : Nat) : ∃ u, Actual u ∧ m ≤ u.length := by
+  obtain ⟨t,ht⟩ := DecimalUnboundedMass.iterPairs_width_unbounded initialColumns 3 (2*m) initial_ok
+  refine ⟨(atTime t).pairs, ⟨t, occurs_self _⟩, ?_⟩
+  simp only [atTime, foldPrefix, List.length_ofFn]
+  omega
+
+/-- k distinct outputs of the transformation labelled by u. -/
+def RankGE (M : DFA N) (u : Block) (k : Nat) : Prop :=
+  ∃ f : Fin k → Fin N, ∀ i j, M.run (f i) u = M.run (f j) u → i = j
+
+theorem rank_bound {u : Block} {k : Nat} (h : RankGE M u k) : k ≤ N := by
+  obtain ⟨f,hf⟩ := h
+  exact fin_injective_le k N (fun i => M.run (f i) u) hf
+
+theorem rank_factor {u v : Block} {k : Nat} (h : Occurs u v) (hv : RankGE M v k) :
+    RankGE M u k := by
+  obtain ⟨a,b,rfl⟩ := h
+  obtain ⟨f,hf⟩ := hv
+  refine ⟨fun i => M.run (f i) a, ?_⟩
+  intro i j he
+  apply hf
+  simp only [DFA.run_append]
+  exact congrArg (fun q => M.run q b) he
+
+def Often (M : DFA N) (k : Nat) : Prop :=
+  ∀ m : Nat, ∃ u, Actual u ∧ m ≤ u.length ∧ RankGE M u k
+
+private theorem maximal {P : Nat → Prop} (n : Nat) (h : P 0)
+    (b : ∀ k, P k → k ≤ n) : ∃ d, P d ∧ ¬ P (d+1) := by
+  induction n with
+  | zero =>
+    refine ⟨0,h,fun hc => ?_⟩
+    have := b 1 hc
+    omega
+  | succ n ih =>
+    by_cases ht : P (n+1)
+    · refine ⟨n+1,ht,fun hc => ?_⟩
+      have := b (n+1+1) hc
+      omega
+    · apply ih
+      intro k hk
+      have := b k hk
+      by_cases he : k = n+1
+      · subst k
+        exact False.elim (ht hk)
+      · omega
+
+/-- Choose the greatest rank that occurs on unbounded lengths.
+Every sufficiently long actual factor then has rank at most d. -/
+theorem rank_threshold (M : DFA N) :
+    ∃ d K : Nat, Often M d ∧ 0 < K ∧
+      ∀ u : Block, Actual u → K ≤ u.length → ¬ RankGE M u (d+1) := by
+  have hz : Often M 0 := by
+    intro m
+    obtain ⟨u,hu,hl⟩ := actual_long m
+    exact ⟨u,hu,hl,fun _ => M.start,fun i => Fin.elim0 i⟩
+  have hb : ∀ k, Often M k → k ≤ N := by
+    intro k hk
+    obtain ⟨_,_,_,h⟩ := hk 0
+    exact rank_bound h
+  obtain ⟨d,hd,hn⟩ := maximal N hz hb
+  unfold Often at hn
+  obtain ⟨m,hm⟩ := Classical.not_forall.mp hn
+  exact ⟨d,m+1,hd,by omega,fun u hu hl hr => hm ⟨u,hu,by omega,hr⟩⟩
+
+def Image (M : DFA N) (u : Block) (q : Fin N) : Prop := ∃ p, M.run p u = q
+
+/-- A list of independent representatives of maximum length covers the image. -/
+theorem covers {u : Block} {d : Nat} (hn : ¬ RankGE M u (d+1))
+    (f : Fin d → Fin N) (hf : ∀ i j, M.run (f i) u = M.run (f j) u → i = j)
+    (q : Fin N) : ∃ i, M.run q u = M.run (f i) u := by
+  apply Classical.byContradiction
+  intro h
+  apply hn
+  refine ⟨Fin.cases q f, ?_⟩
+  intro i j
+  cases i using Fin.cases with
+  | zero =>
+    cases j using Fin.cases with
+    | zero => exact fun _ => rfl
+    | succ j =>
+      intro he
+      exact False.elim (h ⟨j,by simpa using he⟩)
+  | succ i =>
+    cases j using Fin.cases with
+    | zero =>
+      intro he
+      exact False.elim (h ⟨i,by simpa using he.symm⟩)
+    | succ j =>
+      intro he
+      exact congrArg Fin.succ (hf i j (by simpa using he))
+
+theorem extension_injective {u x : Block} {d : Nat} (hn : ¬ RankGE M u (d+1))
+    (hr : RankGE M (u ++ x) d) (p q : Fin N)
+    (hp : Image M u p) (hq : Image M u q) (he : M.run p x = M.run q x) : p = q := by
+  obtain ⟨f,hf⟩ := hr
+  have hu : ∀ i j, M.run (f i) u = M.run (f j) u → i = j := by
+    intro i j h
+    apply hf
+    rw [DFA.run_append, DFA.run_append, h]
+  obtain ⟨a,rfl⟩ := hp
+  obtain ⟨b,rfl⟩ := hq
+  obtain ⟨i,hi⟩ := covers hn f hu a
+  obtain ⟨j,hj⟩ := covers hn f hu b
+  rw [hi,hj] at he ⊢
+  have hij : i = j := hf i j (by simpa only [DFA.run_append] using he)
+  rw [hij]
+
+/-- One can append x to the current marker u, retaining any suffix v as
+the next marker. Each individual edge must be supported, while an entire
+walk need not occur in a single word or at a single clock. -/
+inductive Walk (S : Block → Prop) (K : Nat) (u : Block) : Block → Block → Prop
+  | nil : Walk S K u [] u
+  | add {x v y w : Block} : Walk S K u x v → K ≤ v.length →
+      S (v ++ y) → (∃ a : Block, v ++ y = a ++ w) → Walk S K u (x ++ y) w
+
+def Embeds (M : DFA N) (u x v : Block) : Prop :=
+  (∀ p, Image M u p → Image M v (M.run p x)) ∧
+  (∀ p q, Image M u p → Image M u q → M.run p x = M.run q x → p = q)
+
+theorem walk_embeds {S : Block → Prop} {d K : Nat}
+    (hmax : ∀ u, Actual u → K ≤ u.length → ¬ RankGE M u (d+1))
+    (hgood : ∀ v, S v → Actual v ∧ RankGE M v d)
+    {u x v : Block} (h : Walk S K u x v) : Embeds M u x v := by
+  induction h with
+  | nil => exact ⟨fun _ hp => hp,fun _ _ _ _ he => he⟩
+  | @add x v y w _ hlen hy hlast ih =>
+    obtain ⟨hact,hr⟩ := hgood _ hy
+    have hv := actual_factor (u := v) (v := v ++ y) ⟨[],y,by simp⟩ hact
+    obtain ⟨a,ha⟩ := hlast
+    constructor
+    · intro p hp
+      obtain ⟨q,hq⟩ := ih.1 p hp
+      refine ⟨M.run q a,?_⟩
+      rw [DFA.run_append M p, ← hq, ← DFA.run_append, ← DFA.run_append, ha]
+    · intro p q hp hq he
+      rw [DFA.run_append, DFA.run_append] at he
+      exact ih.2 p q hp hq (extension_injective (hmax v hv hlen) hr _ _
+        (ih.1 p hp) (ih.1 q hq) he)
+
+/-- A common exponent for every action on at most N points. -/
+def exponent : Nat → Nat
+  | 0 => 1
+  | n+1 => (n+1) * exponent n
+
+theorem exponent_pos (n : Nat) : 0 < exponent n := by
+  induction n with
+  | zero => decide
+  | succ n ih => exact Nat.mul_pos (Nat.succ_pos n) ih
+
+theorem exponent_multiple (n p : Nat) (hp : 0 < p) (hle : p ≤ n) :
+    ∃ k, exponent n = k * p := by
+  induction n with
+  | zero => omega
+  | succ n ih =>
+    by_cases he : p = n+1
+    · exact ⟨exponent n,by rw [he,exponent,Nat.mul_comm]⟩
+    obtain ⟨k,hk⟩ := ih (by omega)
+    exact ⟨(n+1)*k,by rw [exponent,hk,Nat.mul_assoc]⟩
+
+def copies (x : Block) : Nat → Block
+  | 0 => []
+  | n+1 => copies x n ++ x
+
+theorem copies_add (x : Block) (i j : Nat) :
+    copies x (i+j) = copies x i ++ copies x j := by
+  induction j with
+  | zero => simp [copies]
+  | succ j ih =>
+    change copies x (i+j) ++ x = copies x i ++ (copies x j ++ x)
+    rw [ih, List.append_assoc]
+
+theorem return_multiple {x : Block} {p : Nat} {q : Fin N}
+    (h : M.run q (copies x p) = q) (k : Nat) : M.run q (copies x (k*p)) = q := by
+  induction k with
+  | zero => simp [copies]
+  | succ k ih => rw [Nat.succ_mul,copies_add,DFA.run_append,ih,h]
+
+theorem small_period {u x : Block} (h : Embeds M u x u) (q : Fin N)
+    (hq : Image M u q) : ∃ p, 0 < p ∧ p ≤ N ∧ M.run q (copies x p) = q := by
+  have preserved : ∀ i, Image M u (M.run q (copies x i)) := by
+    intro i
+    induction i with
+    | zero => exact hq
+    | succ i ih =>
+      rw [copies,DFA.run_append]
+      exact h.1 _ ih
+  have cancel : ∀ i j : Nat, i < j → M.run q (copies x i) = M.run q (copies x j) →
+      M.run q (copies x (j-i)) = q := by
+    intro i
+    induction i with
+    | zero => intro j _ he; rw [Nat.sub_zero]; exact he.symm
+    | succ i ih =>
+      intro j hij he
+      cases j with
+      | zero => omega
+      | succ j =>
+        rw [copies,copies,DFA.run_append,DFA.run_append] at he
+        have hprev := h.2 _ _ (preserved i) (preserved j) he
+        rw [show j+1-(i+1) = j-i by omega]
+        exact ih j (by omega) hprev
+  apply Classical.byContradiction
+  intro hn
+  let f : Fin (N+1) → Fin N := fun i => M.run q (copies x i.val)
+  have hsep : ∀ i j : Fin (N+1), i.val < j.val → f i ≠ f j := by
+    intro i j hij he
+    exact hn ⟨j.val-i.val,by omega,by omega,cancel _ _ hij he⟩
+  have hle := fin_injective_le (N+1) N f (by
+    intro i j he
+    have hi : ¬ i.val < j.val := fun hij => hsep i j hij he
+    have hj : ¬ j.val < i.val := fun hji => hsep j i hji he.symm
+    exact Fin.ext (by omega))
+  omega
+
+theorem common_return {u x : Block} (h : Embeds M u x u) (q : Fin N)
+    (hq : Image M u q) (k : Nat) : M.run q (copies x (k * exponent N)) = q := by
+  obtain ⟨p,hp,hle,he⟩ := small_period h q hq
+  obtain ⟨r,hr⟩ := exponent_multiple N p hp hle
+  rw [hr,← Nat.mul_assoc]
+  exact return_multiple he (k*r)
+
+/-- A failed return from a single point forces a strict transformation
+rank drop, even if the point does not lie on a recurrent component. -/
+theorem forced_rank_drop {u x : Block} {d : Nat} (h : ∃ a : Block, u ++ x = a ++ u)
+    (hr : RankGE M (u ++ x) d) (q : Fin N) (hq : Image M u q)
+    (hn : ∀ p, 0 < p → M.run q (copies x p) ≠ q) : RankGE M u (d+1) := by
+  apply Classical.byContradiction
+  intro hupper
+  have hem : Embeds M u x u := by
+    refine ⟨?_,extension_injective hupper hr⟩
+    intro b hb
+    obtain ⟨a,ha⟩ := h
+    obtain ⟨p,rfl⟩ := hb
+    exact ⟨M.run p a,by rw [← DFA.run_append,← DFA.run_append,ha]⟩
+  obtain ⟨p,hp,_,he⟩ := small_period hem q hq
+  exact hn p hp he
+
+/-- Insert or delete arbitrary multiples of a closed walk after its
+starting marker. The transitive closure permits interacting edits. -/
+inductive Edit (S : Block → Prop) (K E : Nat) : Block → Block → Prop
+  | refl (a : Block) : Edit S K E a a
+  | ins (a b : Block) {u x : Block} (k : Nat) (h : Walk S K u x u) :
+      Edit S K E (a ++ u ++ b) (a ++ u ++ copies x (k*E) ++ b)
+  | symm {a b : Block} : Edit S K E a b → Edit S K E b a
+  | trans {a b c : Block} : Edit S K E a b → Edit S K E b c → Edit S K E a c
+
+theorem edit_run {S : Block → Prop} {d K : Nat}
+    (hmax : ∀ u, Actual u → K ≤ u.length → ¬ RankGE M u (d+1))
+    (hgood : ∀ v, S v → Actual v ∧ RankGE M v d)
+    {a b : Block} (h : Edit S K (exponent N) a b) (p : Fin N) :
+    M.run p a = M.run p b := by
+  induction h with
+  | refl => rfl
+  | @ins a b u x k hw =>
+    have hq : Image M u (M.run p (a ++ u)) := ⟨M.run p a,(DFA.run_append _ _ _ _).symm⟩
+    have hr := common_return (walk_embeds hmax hgood hw) _ hq k
+    rw [DFA.run_append M p (a ++ u) b,
+      DFA.run_append M p (a ++ u ++ copies x (k * exponent N)) b,
+      DFA.run_append M p (a ++ u) (copies x (k * exponent N)), hr]
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih ij => exact ih.trans ij
+
+/-- The arithmetic game alternates the actual decimal edge and block edits.
+Only a legal input may be used to take an edge or assert a bad word. -/
+inductive Derives (S : Block → Prop) (K E : Nat) : Word → Prop
+  | seed : Derives S K E ⟨[7],some 18⟩
+  | next (L : Nat) (q : Nat → Nat) (ha : Admissible L q) :
+      Derives S K E (foldPrefix L q) →
+      Derives S K E (foldPrefix (nextWidth q L) (nextColumns q L))
+  | edit {a b : Block} {c : Option Nat} : Edit S K E a b →
+      Derives S K E ⟨a,c⟩ → Derives S K E ⟨b,c⟩
+
+theorem derives_accepted {S : Block → Prop} {d K : Nat}
+    (hc : Closed M) (hi : M.accepts ⟨[7],some 18⟩)
+    (hmax : ∀ u, Actual u → K ≤ u.length → ¬ RankGE M u (d+1))
+    (hgood : ∀ v, S v → Actual v ∧ RankGE M v d)
+    {w : Word} (h : Derives S K (exponent N) w) : M.accepts w := by
+  induction h with
+  | seed => exact hi
+  | next L q ha _ ih => exact hc L q ha ih
+  | edit he _ ih =>
+    simp only [DFA.accepts] at ih ⊢
+    rwa [← edit_run hmax hgood he M.start]
+
+/-- A factorial set of actual factors containing arbitrarily long words. -/
+structure Rich (S : Block → Prop) : Prop where
+  actual : ∀ v, S v → Actual v
+  factors : ∀ u v, Occurs u v → S v → S u
+  unbounded : ∀ m : Nat, ∃ v, S v ∧ m ≤ v.length
+
+def Conflict (S : Block → Prop) (K E : Nat) : Prop :=
+  ∃ L q, Admissible L q ∧ Derives S K E (foldPrefix L q) ∧ BadWord L q
+
+/-- A necessary uniform return condition on the original DFA, for every N. -/
+theorem uniform_avoidance (hc : Closed M) (hs : Safe M)
+    (hi : M.accepts ⟨[7],some 18⟩) :
+    ∃ K : Nat, 0 < K ∧ ∃ S : Block → Prop, Rich S ∧ ¬ Conflict S K (exponent N) := by
+  obtain ⟨d,K,ho,hK,hm⟩ := rank_threshold M
+  let S : Block → Prop := fun v => Actual v ∧ RankGE M v d
+  have hg : ∀ v, S v → Actual v ∧ RankGE M v d := fun _ h => h
+  refine ⟨K,hK,S,⟨fun _ h => h.1,?_,?_⟩,?_⟩
+  · intro u v hu hv
+    exact ⟨actual_factor hu hv.1,rank_factor hu hv.2⟩
+  · intro m
+    obtain ⟨v,hv,hl,hr⟩ := ho m
+    exact ⟨v,⟨hv,hr⟩,hl⟩
+  · intro hconf
+    obtain ⟨L,q,ha,h,hb⟩ := hconf
+    exact hs L q ha (derives_accepted hc hi hm hg h) hb
+
+/-- Sufficient arithmetic condition only. No universal conflict family
+is assumed by uniform_avoidance or established here. -/
+def ArithmeticObstruction : Prop :=
+  ∀ K E : Nat, 0 < K → 0 < E → ∀ S : Block → Prop, Rich S → Conflict S K E
+
+theorem no_dfa_of_arithmetic (ha : ArithmeticObstruction) :
+    ∀ (N : Nat) (M : DFA N), Closed M → Safe M → ¬ M.accepts ⟨[7],some 18⟩ := by
+  intro N M hc hs hi
+  obtain ⟨K,hK,S,hS,hn⟩ := uniform_avoidance hc hs hi
+  exact hn (ha K _ hK (exponent_pos N) S hS)
+
+#print axioms accepted_atTime
+#print axioms rank_threshold
+#print axioms extension_injective
+#print axioms walk_embeds
+#print axioms common_return
+#print axioms forced_rank_drop
+#print axioms edit_run
+#print axioms derives_accepted
+#print axioms uniform_avoidance
+#print axioms no_dfa_of_arithmetic
+
+end Fusion196.ProductiveRank
