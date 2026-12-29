@@ -11,7 +11,13 @@ do
   mkdir -p "$obj/$(dirname "$m")"
   lean "${flags[@]}" -o "$obj/$m.olean" "$m.lean"
 done
-cd "$base/research/checkpoints/decimal-fam5-inverse"
+src="$base/research/checkpoints/decimal-fam5-inverse"
+mkdir "$obj/work"
+cd "$obj/work"
+for f in "$src"/*.lean.txt
+do
+  cp "$f" "$(basename "$f" .txt)"
+done
 for m in FamInverse FamTables FamOrbit
 do
   lean "${flags[@]}" -o "$obj/$m.olean" "$m.lean"
