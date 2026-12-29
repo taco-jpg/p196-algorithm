@@ -1,0 +1,109 @@
+import P196.Direct196Inverse.GrowthList
+
+namespace P196.Direct196Inverse
+open DecimalDigits FoldedDecimal DecimalZeroGap NormalizationBridge DecimalWidthGrowth
+open P196.Direct196Overflow.Interior (Image)
+set_option autoImplicit false
+set_option maxHeartbeats 1500000
+
+variable {W L : Nat} {q r z : Row} {A B : Row → Prop}
+
+def Respects (L : Nat) (A : Row → Prop) : Prop :=
+  ∀ q r, WordEq L q r → A q → A r
+
+theorem image_target (h : Image q r W L) (e : WordEq L r z) :
+    Image q z W L :=
+  ⟨h.valid,h.width,fun i hi => (e i hi).symm.trans (h.agrees i hi)⟩
+
+theorem image_valid (h : Image q r W L) : Admissible L r := by
+  have a := admissible_next q W h.valid
+  rw [← h.width] at a
+  exact admissible_congr _ _ _ a (fun i hi => (h.agrees i hi).symm)
+
+theorem flat_image (h : Parent L q r) : Image q r L L :=
+  ⟨h.valid,by simp [nextWidth,h.finalZero],fun i hi => (h.image i hi).symm⟩
+
+theorem flat_target (h : Parent L q r) (e : WordEq L r z) : Parent L q z :=
+  ⟨h.valid,h.finalZero,fun i hi => (h.image i hi).trans (e i hi)⟩
+
+/-- Saturation from a predicate on entry words, at one fixed width. -/
+inductive Front (L : Nat) (A : Row → Prop) : Row → Prop where
+  | base {q : Row} (start : A q) : Front L A q
+  | push {q r : Row} (inFront : Front L A q) (edge : Parent L q r) : Front L A r
+
+theorem front_map (h : Front L A r) (f : ∀ q, A q → Front L B q) : Front L B r := by
+  induction h with
+  | base h => exact f _ h
+  | push _ edge ih => exact .push ih edge
+
+theorem front_respects (s : Respects L A) : Respects L (Front L A) := by
+  intro u v e h
+  cases h with
+  | base a => exact .base (s _ _ e a)
+  | push h edge => exact .push h (flat_target edge e)
+
+private theorem front_from_entries {k : Nat} (h : z ∈ entries L k r)
+    (hz : A z) : Front L A r := by
+  induction k generalizing r with
+  | zero =>
+    simp only [entries,List.mem_singleton] at h
+    exact .base (h ▸ hz)
+  | succ k ih =>
+    rw [entries] at h
+    rcases List.mem_cons.mp h with eq|e
+    · exact .base (eq ▸ hz)
+    obtain ⟨u,hu,hm⟩ := List.mem_flatMap.mp e
+    exact .push (ih hm) (pool_sound hu)
+
+private theorem front_into_entries (s : Respects L A) (h : Front L A r) :
+    ∀ z, WordEq L r z → ∀ k, 4 ≤ k + lowerPotential (r 0) →
+      ∃ u ∈ entries L k z, A u := by
+  induction h with
+  | @base r a =>
+    intro z e k _
+    refine ⟨z,?_,s _ _ e a⟩
+    cases k <;> simp [entries]
+  | @push q r _ edge ih =>
+    intro z e k hb
+    have v := lower_potential_step q L edge.valid
+    have w := (flat_image edge).width
+    rw [← w,edge.image 0 edge.valid.1] at v
+    have b := lowerPotential_bounded (q 0)
+    obtain ⟨u,hu,same⟩ := pool_complete (flat_target edge e)
+    cases k with
+    | zero => omega
+    | succ k =>
+      obtain ⟨p,hp,ha⟩ := ih u (fun i hi => (same.1 i hi).1.symm) k (by omega)
+      rw [entries]
+      exact ⟨p,List.mem_cons.mpr (Or.inr (List.mem_flatMap.mpr ⟨u,hu,hp⟩)),ha⟩
+
+theorem front_finite (s : Respects L A) :
+    Front L A r ↔ ∃ z ∈ shortlist L r, A z := by
+  constructor
+  · intro h
+    exact front_into_entries s h r (fun _ _ => rfl) _ (by omega)
+  · rintro ⟨z,hz,a⟩
+    exact front_from_entries hz a
+
+theorem front_any (s : Respects L A) (f : Row → Bool) (hf : ∀ q, f q=true ↔ A q) :
+    (shortlist L r).any f=true ↔ Front L A r := by
+  rw [front_finite s,List.any_eq_true]
+  simp only [hf]
+
+/-- Test all possible growth inputs with an arbitrary condition on the
+complete earlier row. The predicate must ignore inactive tails. -/
+def Lift (W : Nat) (A : Row → Prop) (r : Row) : Prop :=
+  ∃ q, Image q r W (W+1) ∧ carry q W=1 ∧ A q
+
+theorem lift_any (s : Respects W A) (f : Row → Bool) (hf : ∀ q, f q=true ↔ A q) :
+    (growthPool W r).any f=true ↔ Lift W A r := by
+  rw [List.any_eq_true]
+  constructor
+  · rintro ⟨q,hs,a⟩
+    obtain ⟨i,g⟩ := growth_sound hs
+    exact ⟨q,i,g,(hf _).mp a⟩
+  · rintro ⟨q,h,g,a⟩
+    obtain ⟨z,hz,same⟩ := growth_complete h g
+    exact ⟨z,hz,(hf _).mpr (s _ _ (fun i hi => (same.1 i hi).1.symm) a)⟩
+
+end P196.Direct196Inverse

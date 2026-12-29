@@ -1,0 +1,100 @@
+import P196.Direct196Inverse.Deletion
+
+namespace P196.Direct196Inverse
+open DecimalDigits FoldedDecimal DecimalZeroGap
+set_option autoImplicit false
+set_option maxHeartbeats 1500000
+
+variable {L : Nat} {q u r : Row}
+
+/-- Two candidate parents at width 2*k+1, for k at least three. -/
+def family (k : Nat) (side : Bool) (i : Nat) : Nat :=
+  if i+2=k ∨ i=k+2 then (if side then 9 else 14)
+  else if i+1=k ∨ i=k+1 then (if side then 11 else 10)
+  else if i=k then (if side then 0 else 10)
+  else 1
+
+def target (k i : Nat) : Nat :=
+  if i+3=k ∨ i=k+3 then 3 else if i+2=k ∨ i=k+2 then 9 else 2
+
+private def bits (k : Nat) (side : Bool) (i : Nat) : Nat :=
+  if i=k ∨ i=k+2 ∨ i=k+3 then 1
+  else if i+1=k ∨ i=k+1 then (if side then 0 else 1)
+  else 0
+
+private theorem family_carry (k : Nat) (hk : 3 ≤ k) (s : Bool) (i : Nat) :
+    carry (family k s) i = bits k s i := by
+  induction i with
+  | zero => rw [carry]; unfold bits; (repeat' first | omega | split)
+  | succ i ih =>
+    rw [carry,ih]
+    unfold bits family
+    cases s <;> simp only [Bool.false_eq_true,if_false,if_true] <;>
+      (repeat' first | omega | split)
+
+theorem family_parent (k : Nat) (hk : 3 ≤ k) (s : Bool) :
+    Parent (2*k+1) (family k s) (target k) := by
+  have ok : Admissible (2*k+1) (family k s) := by
+    refine ⟨by omega,?_,?_,?_,?_⟩
+    · unfold family; (repeat' first | omega | split)
+    · intro i _
+      unfold family; (repeat' first | omega | split)
+    · intro i hi
+      have h2 : (i+2=k ∨ i=k+2) ↔ (2*k+1-1-i+2=k ∨ 2*k+1-1-i=k+2) := by omega
+      have h1 : (i+1=k ∨ i=k+1) ↔ (2*k+1-1-i+1=k ∨ 2*k+1-1-i=k+1) := by omega
+      have h0 : i=k ↔ 2*k+1-1-i=k := by omega
+      simp only [family,h2,h1,h0]
+    · intro i hi he
+      unfold family; (repeat' first | omega | split)
+  have hz : carry (family k s) (2*k+1) = 0 := by
+    rw [family_carry k hk]
+    unfold bits; (repeat' first | omega | split)
+  refine ⟨ok,hz,?_⟩
+  intro i hi
+  rw [folded_emission_no_overflow _ _ i hi ok.2.2.2.1 hz,
+    family_carry k hk, family_carry k hk]
+  have h2 : (2*k+1-1-i=k ∨ 2*k+1-1-i=k+2 ∨ 2*k+1-1-i=k+3) ↔
+    (i=k ∨ i+2=k ∨ i+3=k) := by omega
+  have h1 : (2*k+1-1-i+1=k ∨ 2*k+1-1-i=k+1) ↔ (i=k+1 ∨ i+1=k) := by omega
+  simp only [bits,h2,h1,family,target]
+  cases s <;> simp only [Bool.false_eq_true,if_false,if_true] <;>
+    (repeat' first | omega | split)
+
+theorem family_exhaustive (k : Nat) (hk : 3 ≤ k)
+    (h : Parent (2*k+1) q (target k)) :
+    Same (2*k+1) q (family k true) ∨ Same (2*k+1) q (family k false) := by
+  by_cases hx : q (k-2) = 9
+  · left
+    apply complete_recovery h (family_parent k hk true)
+    intro i hi
+    by_cases hj : i+2=k
+    · rw [show i=k-2 by omega]
+      simp [mark,hx,family,show k-2+2=k by omega]
+    · have hn : target k i ≠ 9 := by unfold target; (repeat' first | omega | split)
+      simp [mark,hn]
+  · right
+    apply complete_recovery h (family_parent k hk false)
+    intro i hi
+    by_cases hj : i+2=k
+    · rw [show i=k-2 by omega]
+      simp [mark,hx,family,show k-2+2=k by omega]
+    · have hn : target k i ≠ 9 := by unfold target; (repeat' first | omega | split)
+      simp [mark,hn]
+
+theorem odd_sharp (k : Nat) (hk : 3 ≤ k) :
+    (∀ i, i < k → (target k i = 9 ↔ i = k-2)) ∧
+    (k-2)%2 = k%2 ∧
+    Parent (2*k+1) (family k true) (target k) ∧
+    Parent (2*k+1) (family k false) (target k) ∧
+    ¬Same (2*k+1) (family k true) (family k false) ∧
+    ∀ p, Parent (2*k+1) p (target k) →
+      Same (2*k+1) p (family k true) ∨ Same (2*k+1) p (family k false) := by
+  refine ⟨?_,by omega,family_parent k hk true,family_parent k hk false,?_,?_⟩
+  · intro i hi
+    unfold target; (repeat' first | omega | split)
+  · intro h
+    have bad := (h.1 (k-2) (by omega)).1
+    simp [family,show k-2+2=k by omega] at bad
+  · exact fun _ h => family_exhaustive k hk h
+
+end P196.Direct196Inverse
