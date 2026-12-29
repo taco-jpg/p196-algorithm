@@ -1,0 +1,65 @@
+import W20Spatial.Residue
+
+/-!
+A single shorter cycle preserves a growing number of least significant
+decimal places for every time and every positive reserve. The two seeds
+need not be identical and the same reduced cycle is used throughout.
+-/
+namespace W20Spatial.Realization
+open Agent120.Neutral LatticeBand P8UniversalPump Rec0Rotation
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 2200000
+
+theorem bounded_agrees {F : Nat → List Nat} (hf : InnerCycle F) (m : Nat) :
+    ∃ G, InnerCycle G ∧ (G 1).length ≤ 2*(m+reducedCapacity)+1 ∧
+      (G 1).length ≤ (F 1).length ∧ (G 1).length%2 = (F 1).length%2 ∧
+      min (2*m+2) (F 1).length ≤ (G 1).length ∧ Agrees m G F := by
+  induction hn : (F 1).length using Nat.strongRecOn generalizing F with
+  | ind n ih =>
+    by_cases h : n ≤ 2*(m+reducedCapacity)+1
+    · exact ⟨F,hf,by omega,by omega,by omega,by omega,fun _ _ _ => rfl⟩
+    obtain ⟨u,v,hm,hu,hv,he⟩ := interior_collision hf m (by omega)
+    have hl : 2*v+2 ≤ (F 1).length := by omega
+    obtain ⟨hg,hs⟩ := shorten_cycle hf hu hl he
+    obtain ⟨G,hG,hb,hsize,hpar,hmin,ha⟩ :=
+      ih (smaller F u v 1).length (by omega) hg rfl
+    refine ⟨G,hG,hb,by omega,by omega,by omega,?_⟩
+    intro q hq t
+    exact (ha q hq t).trans (matched_residues hf hm hu hl he q hq t)
+
+theorem recover_seed {F : Nat → List Nat} (hf : InnerCycle F) (q : Nat) :
+    seed (recovered (F 1)) q = seed F q := by
+  have h := sweep_exact hf 29 (by decide)
+  unfold seed
+  rw [recovered,h]
+  change val 10 (template 0 q (F 30)) = _
+  rw [hf.1]
+
+theorem representative {F : Nat → List Nat} (hf : InnerCycle F) (m : Nat) :
+    ∃ C, trial C = true ∧ C.length ≤ 2*(m+24704^60)+1 ∧
+      C.length ≤ (F 1).length ∧ C.length%2 = (F 1).length%2 ∧
+      min (2*m+2) (F 1).length ≤ C.length ∧
+      ∀ q, 1 ≤ q → 0 < seed (recovered C) q ∧ Lychrel 10 (seed (recovered C) q) ∧
+        ∀ n, orbit 10 (seed (recovered C) q) n % 10^(position q n m) =
+          orbit 10 (seed F q) n % 10^(position q n m) := by
+  obtain ⟨G,hg,hb,hl,hp,hm,ha⟩ := bounded_agrees hf m
+  refine ⟨G 1,trial_complete hg,hb,hl,hp,hm,?_⟩
+  intro q hq
+  rw [recover_seed hg q]
+  have hs := cycle_seed hg q hq
+  exact ⟨hs.1,hs.2,ha q hq⟩
+
+theorem residue_property_iff (m : Nat) (P : (Nat → List Nat) → Prop)
+    (hP : ∀ F G, InnerCycle F → InnerCycle G → Agrees m G F → P F → P G) :
+    (∃ F, InnerCycle F ∧ P F) ↔
+      ∃ C : List Nat, C.length ≤ 2*(m+24704^60)+1 ∧ trial C = true ∧ P (recovered C) := by
+  constructor
+  · rintro ⟨F,hf,h⟩
+    obtain ⟨C,hc,hb,_,_,_,ha⟩ := representative hf m
+    exact ⟨C,hb,hc,hP F _ hf (trial_sound hc) (fun q hq => (ha q hq).2.2) h⟩
+  · rintro ⟨C,_,hc,h⟩
+    exact ⟨recovered C,trial_sound hc,h⟩
+
+end W20Spatial.Realization

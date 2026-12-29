@@ -1,0 +1,88 @@
+import W20Spatial.Representative
+
+/-!
+Changing the number of whole tiles adds a common low prefix and
+extends the high tail. The former cancels from a congruence at the
+moving cut. Once the latter is long enough, it cannot affect the test.
+-/
+namespace W20Spatial.Realization
+open Agent120.Neutral LatticeBand P8UniversalPump Rec0Rotation
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 2300000
+
+private theorem cancel_low (x a b m : Nat) (hm : 0 < m) :
+    (x+a)%m = (x+b)%m ↔ a%m = b%m := by
+  have hx : m-x%m+x%m = m := Nat.sub_add_cancel (Nat.le_of_lt (Nat.mod_lt x hm))
+  have ht (y : Nat) : (m-x%m+(x+y)%m)%m = y%m := by
+    rw [Nat.add_mod_mod,← Nat.add_assoc,← Nat.mod_add_mod (m-x%m+x) m y,
+      ← Nat.add_mod_mod (m-x%m) x m,hx,Nat.mod_add_mod,Nat.add_mod_left]
+  constructor
+  · intro h
+    rw [← ht a,h,ht]
+  · intro h
+    rw [← Nat.add_mod_mod x a m,h,Nat.add_mod_mod]
+
+private theorem cancel_prefix (A X Y : List Nat) (s : Nat) :
+    val 10 (A ++ X) % 10^(A.length+s) = val 10 (A ++ Y) % 10^(A.length+s) ↔
+    val 10 X % 10^s = val 10 Y % 10^s := by
+  rw [val_append,val_append,cancel_low _ _ _ _ (Nat.pow_pos (by decide)),
+    Nat.pow_add,Nat.mul_mod_mul_left,Nat.mul_mod_mul_left,
+    Nat.mul_left_cancel_iff (Nat.pow_pos (by decide : 0 < 10))]
+
+private theorem drop_high (X Y : List Nat) (s : Nat) (h : s ≤ X.length) :
+    val 10 (X ++ Y) % 10^s = val 10 X % 10^s := by
+  have he : 10^X.length = 10^s * 10^(X.length-s) := by
+    rw [← Nat.pow_add,Nat.add_sub_of_le h]
+  rw [val_append,he,Nat.mul_assoc,Nat.add_mul_mod_self_left]
+
+def innerValue (t : Fin 8) (r s : Nat) (X : List Nat) : Nat :=
+  val 10 (X ++ rp (tile t).reverse r ++ (cap t).reverse) % 10^s
+
+theorem cancel_template (t : Fin 8) (r s : Nat) (X Y : List Nat) :
+    val 10 (template t r X) % 10^(39+20*r+s) =
+      val 10 (template t r Y) % 10^(39+20*r+s) ↔
+    innerValue t r s X = innerValue t r s Y := by
+  let A := cap t ++ rp (tile t) r
+  have hl : A.length = 39+20*r := by
+    simp only [A,List.length_append,length_rp,(phase_bounds t).1,(phase_bounds t).2.1]
+  have hc := cancel_prefix A (X ++ rp (tile t).reverse r ++ (cap t).reverse)
+    (Y ++ rp (tile t).reverse r ++ (cap t).reverse) s
+  rw [hl] at hc
+  simpa only [template,innerValue,A,List.append_assoc] using hc
+
+theorem high_stable (t : Fin 8) (r k s : Nat) (X : List Nat)
+    (hk : k ≤ r) (hs : s ≤ X.length + 20*k) :
+    innerValue t r s X = innerValue t k s X := by
+  have hp : s ≤ (X ++ rp (tile t).reverse k).length := by
+    rw [List.length_append,length_rp,List.length_reverse,(phase_bounds t).2.1]
+    omega
+  have he : rp (tile t).reverse r =
+      rp (tile t).reverse k ++ rp (tile t).reverse (r-k) := by
+    rw [← MovingWall.rp_add,Nat.add_sub_of_le hk]
+  rw [innerValue,innerValue,he,← List.append_assoc X,List.append_assoc (X ++ _),
+    drop_high _ _ _ hp,drop_high _ _ _ hp]
+
+def Sample (m : Nat) (G F : Nat → List Nat) (q n : Nat) : Prop :=
+  orbit 10 (seed G q) n % 10^(position q n m) =
+  orbit 10 (seed F q) n % 10^(position q n m)
+
+theorem sample_iff {F G : Nat → List Nat} (hf : InnerCycle F) (hg : InnerCycle G)
+    (m q j i : Nat) (hq : 1 ≤ q) (hj : j < 30) (hi : i < 8) :
+    Sample m G F q (8*j+i) ↔
+    innerValue (phaseIter 0 i) (q+(j+9)/10-1) (place j i+m) (run (G j) i) =
+    innerValue (phaseIter 0 i) (q+(j+9)/10-1) (place j i+m) (run (F j) i) := by
+  have hw {H : Nat → List Nat} (hh : InnerCycle H) :
+      wordIter (8*j+i) (template 0 q (H 0)) =
+      template (phaseIter 0 i) (q+(j+9)/10-1) (run (H j) i) := by
+    rw [wordIter_add,replay_prefix one_lifts (cycle_chain hh) q hq j (by omega)]
+    have h := (run_aligned (cycle_bounds hh j (by omega)).1 i (by omega)).2.2 (q+(j+9)/10-1)
+    rw [Nat.sub_add_cancel (by omega : 1 ≤ q+(j+9)/10)] at h
+    exact h
+  have hp : position q (8*j+i) m = 39+20*(q+(j+9)/10-1)+(place j i+m) := by
+    unfold position place offset
+    omega
+  rw [Sample,seed,seed,orbit_wordIter,orbit_wordIter,hw hg,hw hf,hp,cancel_template]
+
+end W20Spatial.Realization

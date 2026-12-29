@@ -1,0 +1,98 @@
+import W20Spatial.MergeResidue
+import OrbitBound
+
+/-!
+Count the profile orbits in the interior only. Undo the exterior spin
+before a splice, so that the observations belong to the original cycle.
+-/
+namespace W20Spatial.Realization
+open Agent120.Neutral LatticeBand P8UniversalPump Rec0Rotation
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 650000
+
+private def Rotates (p q : Profile) : Prop :=
+  p = q ∨ p = rotateP q ∨ p = rotateP (rotateP q)
+
+private theorem undo {p q : Profile} (h : Rotates (rotateP p) q) : Rotates p q := by
+  have he : p = rotateP (rotateP (rotateP p)) := (rotateP_cube p).symm
+  rw [he]
+  rcases h with h|h|h
+  · exact Or.inr (Or.inr (by rw [h]))
+  · exact Or.inl (by rw [h,rotateP_cube])
+  · exact Or.inr (Or.inl (by rw [h,rotateP_cube]))
+
+theorem exterior_unspin {p q : Profile} {k l : Nat}
+    (he : spin k p = spin l q) : ∃ r, p = spin r q := by
+  have h : Rotates (spin k p) q := by
+    rw [he]
+    unfold spin
+    split
+    · exact Or.inl rfl
+    split
+    · exact Or.inr (Or.inl rfl)
+    · exact Or.inr (Or.inr rfl)
+  have hp : Rotates p q := by
+    unfold spin at h
+    split at h
+    · exact h
+    split at h
+    · exact undo h
+    · exact undo (undo h)
+  rcases hp with h|h|h
+  · exact ⟨0,h⟩
+  · exact ⟨1,h⟩
+  · exact ⟨2,h⟩
+
+theorem margin_collision {F : Nat → List Nat} (hf : InnerCycle F) (m : Nat)
+    (hl : 2*(orbitHalf+m)+1 < (F 1).length) :
+    ∃ u v r, m ≤ u ∧ u < v ∧ 2*v+2 ≤ (F 1).length ∧
+      profile F u = profile (spinCycle r F) v := by
+  let N := (F 1).length / 2 - m
+  let P := fun a => profile F (m+a)
+  have ht (a k : Nat) (ha : a < N) : Good (spin k (P a)) ∧ SingleOK (spin k (P a)) := by
+    unfold P
+    rw [← spin_profile]
+    exact ⟨profile_good (spin_cycle hf k) _,
+      orbit_single (spin_cycle hf k) (by rw [spin_length hf];unfold N at ha;omega)⟩
+  apply Classical.byContradiction
+  intro h
+  have le (a b : Nat) (ha : a < N) (hb : b < N) (k l : Nat)
+      (he : spin k (P a) = spin l (P b)) : b ≤ a := by
+    by_cases hlt : a < b
+    · obtain ⟨r,hr⟩ := exterior_unspin he
+      apply False.elim
+      apply h
+      refine ⟨m+a,m+b,r,by omega,by omega,by unfold N at hb;omega,?_⟩
+      rw [spin_profile]
+      exact hr
+    · omega
+  have hb : 3*N ≤ 24704^60 + 2*24704^20 := by
+    apply label3_count _ _ _ P (blockCode 60) (blockCode 20)
+    · intro a ha k _
+      exact blockCode_lt (ht a k ha).1 (ht a k ha).2 60
+    · intro a ha
+      exact blockCode_lt (ht a 0 ha).1 (ht a 0 ha).2 20
+    · intro a b ha hb k l _ _
+      exact blockCode_full (ht a k ha).1 (ht b l hb).1 (ht a k ha).2 (ht b l hb).2
+    · intro a b ha hb
+      exact blockCode_short (ht a 0 ha).1 (ht b 0 hb).1 (ht a 0 ha).2 (ht b 0 hb).2
+    · intro a b ha hb k l he
+      exact Nat.le_antisymm (le b a hb ha l k he.symm) (le a b ha hb k l he)
+  unfold N at hb
+  unfold orbitHalf at hl
+  omega
+
+theorem margin_step {F : Nat → List Nat} (hf : InnerCycle F) (m : Nat)
+    (hl : 2*(orbitHalf+m)+1 < (F 1).length) :
+    ∃ G, InnerCycle G ∧ (G 1).length < (F 1).length ∧ (G 1).length%2 = (F 1).length%2 ∧
+      2*m+2 ≤ (G 1).length ∧ stream m G = stream m F := by
+  obtain ⟨u,v,r,hm,hu,hv,he⟩ := margin_collision hf m hl
+  have hv' : 2*v+2 ≤ (spinCycle r F 1).length := by rwa [spin_length hf]
+  have hleft : u ≤ (F 1).length := by omega
+  obtain ⟨hg,hs⟩ := interchange hf (spin_cycle hf r) hleft hv' he
+  rw [spin_length hf] at hs
+  exact ⟨_,hg,by omega,by omega,by omega,merge_stream hf (spin_cycle hf r) hm hleft hv' he⟩
+
+end W20Spatial.Realization
