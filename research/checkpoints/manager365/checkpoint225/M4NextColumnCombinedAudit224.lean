@@ -1,0 +1,668 @@
+import P196.Direct196Nongrowth.KFourUnitFourZeroThirdFinalLow
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap
+open Direct196Nongrowth.FourEntryStrong
+open Direct196Nongrowth.FullProfiledFrontier
+open Direct196Nongrowth.KFourPositiveSecondCore
+open Direct196Nongrowth.KFourPositiveContinuationCore
+open Direct196Nongrowth.KFourPositiveExitResetCore
+open Direct196Nongrowth.KFourUnitFourPositiveInteriorCore
+open Direct196Nongrowth.KFourUnitFourPositiveInterior
+open Direct196Nongrowth.KFourUnitFourExitSix
+open Direct196Nongrowth.KFourUnitFourCoupledExitCore
+open Direct196Nongrowth.KFourPositiveResetCore
+open Direct196Nongrowth.KFourUnitFourCoupledExits
+open Direct196Nongrowth.KFourUnitFourSmallCouplingCore
+open Direct196Nongrowth.KFourUnitFourSmallCouplings
+open Direct196Nongrowth.KFourUnitFourReverseDepartureCore
+open Direct196Nongrowth.KFourUnitFourReverseNormalForm
+open Direct196Nongrowth.KFourUnitFourReverseContinuationCore
+open Direct196Nongrowth.KFourUnitFourReverseContinuation
+open Direct196Nongrowth.KFourUnitFourPreviousImageCore
+open Direct196Nongrowth.KFourUnitFourReturnPhysicalAncestry
+open Direct196Nongrowth.KFourUnitFourPreviousImageActual
+open Direct196Nongrowth.KFourUnitFourEarlierImageCore
+open Direct196Nongrowth.KFourUnitFourEarlierImageActual
+open Direct196Nongrowth.KFourUnitFourEarlierHighCore
+open Direct196Nongrowth.KFourUnitFourEarlierHighActual
+open Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore
+open Direct196Nongrowth.KFourUnitFourMiddleTerminalCore
+open Direct196Nongrowth.KFourUnitFourZeroThirdFinalLow
+
+set_option autoImplicit false
+
+/- Newly assembled complete audit: all13 old examples remain literal,
+   followed by the7 new unspecialized applications. SOURCE_ONLY_UNCOMPILED. -/
+
+-- Literal applications from audit/UpperNineFull2.lean; 5b77f02a4ab1a479ac35094acb641db8824739d1
+example
+    (P Q Z Y A B G E : Nat → Nat) (K V U : Nat)
+    (hRows : FourStepRows P Q Z Y A K)
+    (hC : CoupledRows A B G E V U) (hVK : V = K + 1) (hK : 5 ≤ K)
+    (hYLow : carry Y 3 = 0) (hYBack : backCarry Y (K + 1) 3 = 1)
+    (hZLow : carry Z 3 = 1) (hZBack : backCarry Z (K + 1) 3 = 0)
+    (hQLow : carry Q 3 = 0)
+    (hALow : carry A 3 = 1) (hA7 : A 3 = 7)
+    (hQ15 : Q 3 = 15) (hQ9 : Q 4 = 9)
+    (hBBack : backCarry B U 4 = 0) : False :=
+  @Direct196Nongrowth.KFourUnitFourZeroThirdFinalLow.zero_third_upper_nine_impossible P Q Z Y A B G E K V U hRows hC hVK hK hYLow hYBack hZLow hZBack hQLow hALow hA7 hQ15 hQ9 hBBack
+
+#print axioms Direct196Nongrowth.KFourUnitFourZeroThirdFinalLow.zero_third_upper_nine_impossible
+
+example
+    (t L W U V R M : Nat) (d e g b x z y : Nat → Nat)
+    (hF : StrongFourFirstHit t L W d e g)
+    (hb : Canonical (orbit 196 (t - 5)) b U)
+    (hwidth : nextWidth (columnSum b U) U = W)
+    (hcolumns : ∀ i, i < W → nextColumns (columnSum b U) U i = columnSum g W i)
+    (hmodes : PreviousDomain (columnSum b U) U)
+    (hx : Canonical (orbit 196 (t - 6)) x V)
+    (hz : Canonical (orbit 196 (t - 8)) z R)
+    (hy : Canonical (orbit 196 (t - 7)) y M)
+    (hZY : step (orbit 196 (t - 8)) = orbit 196 (t - 7))
+    (hYX : step (orbit 196 (t - 7)) = orbit 196 (t - 6))
+    (hXB : step (orbit 196 (t - 6)) = orbit 196 (t - 5))
+    (h0 : columnSum b U 0 = 5) (h1 : columnSum b U 1 = 4)
+    (h2 : columnSum b U 2 = 9)
+    (hp : RetainedIncomingPorts U V R M b x z y) :
+    ((((((columnSum e L 1 = 1 →
+      ReverseContinuedIncomingInteriorRestriction (columnSum x V) (columnSum b U)
+        (columnSum g W) (columnSum e L) (columnSum y M) (columnSum z R) V U) ∧
+    OriginalPreviousImage t R M z y) ∧
+    OriginalEarlierImage t R z) ∧
+    OriginalEarlierHigh t L W U V R M e g b x z y) ∧
+    OriginalZeroThirdFinalLow t L W U V R M e g b x z y) ∧
+    (∀ (w : Nat → Nat) (K : Nat) (v : Nat → Nat) (J : Nat),
+      EarlierRowsRetained t R z w K v J →
+      FourStepRows (columnSum v J) (columnSum w K) (columnSum z R)
+        (columnSum y M) (columnSum x V) K →
+      columnSum w K 2 = 0 →
+      columnSum x V 3 ≠ 6 ∧
+      (∀ j k,
+        RetainedDepartureAt (columnSum x V) (columnSum b U)
+          (columnSum g W) (columnSum e L) (columnSum y M)
+          (columnSum z R) V U j k →
+        j = 3 → columnSum e L 3 ≠ 3 ∧ columnSum e L 3 ≠ 4))) ∧
+    (∀ (w : Nat → Nat) (K : Nat) (v : Nat → Nat) (J : Nat),
+      EarlierRowsRetained t R z w K v J →
+      FourStepRows (columnSum v J) (columnSum w K) (columnSum z R)
+        (columnSum y M) (columnSum x V) K →
+      columnSum w K 2 = 0 →
+      ∀ j k,
+        RetainedDepartureAt (columnSum x V) (columnSum b U)
+          (columnSum g W) (columnSum e L) (columnSum y M)
+          (columnSum z R) V U j k →
+        j = 3 → columnSum x V 3 = 7 → columnSum w K 3 = 15 →
+        columnSum w K 4 ≠ 9 ∧
+          (∀ m, FirstHighCut (columnSum v J) K 3 m → m ≤ 4)) :=
+  @Direct196Nongrowth.KFourUnitFourZeroThirdFinalLow.same_supplied_zero_third_upper_nine t L W U V R M d e g b x z y hF hb hwidth hcolumns hmodes hx hz hy hZY hYX hXB h0 h1 h2 hp
+
+#print axioms Direct196Nongrowth.KFourUnitFourZeroThirdFinalLow.same_supplied_zero_third_upper_nine
+
+-- Literal applications from audit/UpperNineImported2.lean; 5b68273829ef6a19115084a56d302a3c882f2dfb
+example
+    (q z : Nat → Nat) (K a : Nat)
+    (hQ : Admissible K q) (hZ : Admissible (K + 1) z)
+    (hGrow : carry q K = 1)
+    (hMap : ∀ i, i < K + 1 → nextColumns q K i = z i)
+    (ha0 : 0 < a) (ha : a ≤ K)
+    (hCut : Direct196Nongrowth.KFourGrowingNineLowObstruction.GrowingNineLowCut q z K a) : False :=
+  @Direct196Nongrowth.KFourGrowingNineLowObstruction.growing_nine_low_cut_impossible q z K a hQ hZ hGrow hMap ha0 ha hCut
+
+#print axioms Direct196Nongrowth.KFourGrowingNineLowObstruction.growing_nine_low_cut_impossible
+
+example
+    (P Q Z Y A : Nat → Nat) (K a m i j : Nat)
+    (hR : FourStepRows P Q Z Y A K)
+    (hFirst : FirstHighCut P K a m)
+    (hi : i < m) (hOdd : Q i % 2 = 1)
+    (hij : i < j) (hjm : j < m) :
+    Q j = 9 :=
+  @Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.first_high_odd_locks_suffix P Q Z Y A K a m i j hR hFirst hi hOdd hij hjm
+
+#print axioms Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.first_high_odd_locks_suffix
+
+-- Literal applications from audit/InitialSixFull2.lean; bc8d2464e51810972479c51e93798e6c74c50ffa
+example
+    (P Q Z Y A : Nat → Nat) (K : Nat)
+    (hRows : FourStepRows P Q Z Y A K) (hK : 5 ≤ K)
+    (hQ2 : Q 2 = 0) (hQLow : carry Q 3 = 0)
+    (hQB2 : backCarry Q K 2 = 0)
+    (hZLow : carry Z 3 = 1) (hZBack : backCarry Z (K + 1) 3 = 0)
+    (hYLow : carry Y 3 = 0) (hYBack : backCarry Y (K + 1) 3 = 1) :
+    A 3 ≠ 6 :=
+  @Direct196Nongrowth.KFourUnitFourZeroThirdFinalLow.zero_third_entry_ne_six P Q Z Y A K hRows hK hQ2 hQLow hQB2 hZLow hZBack hYLow hYBack
+
+#print axioms Direct196Nongrowth.KFourUnitFourZeroThirdFinalLow.zero_third_entry_ne_six
+
+example
+    (t L W U V R M : Nat) (d e g b x z y : Nat → Nat)
+    (hF : StrongFourFirstHit t L W d e g)
+    (hb : Canonical (orbit 196 (t - 5)) b U)
+    (hwidth : nextWidth (columnSum b U) U = W)
+    (hcolumns : ∀ i, i < W → nextColumns (columnSum b U) U i = columnSum g W i)
+    (hmodes : PreviousDomain (columnSum b U) U)
+    (hx : Canonical (orbit 196 (t - 6)) x V)
+    (hz : Canonical (orbit 196 (t - 8)) z R)
+    (hy : Canonical (orbit 196 (t - 7)) y M)
+    (hZY : step (orbit 196 (t - 8)) = orbit 196 (t - 7))
+    (hYX : step (orbit 196 (t - 7)) = orbit 196 (t - 6))
+    (hXB : step (orbit 196 (t - 6)) = orbit 196 (t - 5))
+    (h0 : columnSum b U 0 = 5) (h1 : columnSum b U 1 = 4)
+    (h2 : columnSum b U 2 = 9)
+    (hp : RetainedIncomingPorts U V R M b x z y) :
+    (((((columnSum e L 1 = 1 →
+      ReverseContinuedIncomingInteriorRestriction (columnSum x V) (columnSum b U)
+        (columnSum g W) (columnSum e L) (columnSum y M) (columnSum z R) V U) ∧
+    OriginalPreviousImage t R M z y) ∧
+    OriginalEarlierImage t R z) ∧
+    OriginalEarlierHigh t L W U V R M e g b x z y) ∧
+    OriginalZeroThirdFinalLow t L W U V R M e g b x z y) ∧
+    (∀ (w : Nat → Nat) (K : Nat) (v : Nat → Nat) (J : Nat),
+      EarlierRowsRetained t R z w K v J →
+      FourStepRows (columnSum v J) (columnSum w K) (columnSum z R)
+        (columnSum y M) (columnSum x V) K →
+      columnSum w K 2 = 0 →
+      columnSum x V 3 ≠ 6 ∧
+      (∀ j k,
+        RetainedDepartureAt (columnSum x V) (columnSum b U)
+          (columnSum g W) (columnSum e L) (columnSum y M)
+          (columnSum z R) V U j k →
+        j = 3 → columnSum e L 3 ≠ 3 ∧ columnSum e L 3 ≠ 4)) :=
+  @Direct196Nongrowth.KFourUnitFourZeroThirdFinalLow.same_supplied_zero_third_initial_six t L W U V R M d e g b x z y hF hb hwidth hcolumns hmodes hx hz hy hZY hYX hXB h0 h1 h2 hp
+
+#print axioms Direct196Nongrowth.KFourUnitFourZeroThirdFinalLow.same_supplied_zero_third_initial_six
+
+-- Literal applications from audit/OriginalDefinition1.lean; 10795cb8a03321327d909a46f69c65022ab4f873
+example (t L W U V R M : Nat)
+    (e g b x z y : Nat → Nat) :
+    OriginalZeroThirdFinalLow t L W U V R M e g b x z y ↔
+  (∃ (w : Nat → Nat) (K : Nat) (v : Nat → Nat) (J : Nat),
+    EarlierRowsRetained t R z w K v J ∧
+    FourStepRows (columnSum v J) (columnSum w K) (columnSum z R)
+      (columnSum y M) (columnSum x V) K ∧
+    CoupledRows (columnSum x V) (columnSum b U)
+      (columnSum g W) (columnSum e L) V U ∧
+    ∃ m, FirstHighCut (columnSum v J) K 3 m ∧
+      w m = columnSum v J m - 10 ∧
+      w (K - 1 - m) = columnSum v J m - 10 + carry (columnSum v J) (K - 1 - m) ∧
+      columnSum w K m = 2 * (columnSum v J m - 10) +
+        carry (columnSum v J) (K - 1 - m) ∧
+      ((columnSum v J (m - 1) ≤ 8 ∧ carry (columnSum v J) (K - m + 1) = 0 ∧
+          columnSum w K (m - 1) = 2 * columnSum v J (m - 1) + 1) ∨
+        (columnSum v J (m - 1) = 9 ∧ carry (columnSum v J) (K - m + 1) = 1 ∧
+          columnSum w K (m - 1) = 9)) ∧
+      (columnSum z R m +
+          10 * (carry (columnSum w K) (m + 1) + carry (columnSum w K) (K - m + 1)) =
+        2 * (columnSum v J m - 10) + carry (columnSum v J) (K - 1 - m) +
+          columnSum w K (m - 1) + carry (columnSum w K) m +
+          carry (columnSum w K) (K - m)) ∧
+      (columnSum w K 2 = 0 → 4 ≤ m) ∧
+      (columnSum w K 2 = 9 → m = 3) ∧
+      (columnSum e L 1 = 1 →
+        ∃ j k,
+          RetainedDepartureAt (columnSum x V) (columnSum b U)
+            (columnSum g W) (columnSum e L) (columnSum y M) (columnSum z R) V U j k ∧
+          EarlierHighAlternatives (columnSum v J) (columnSum w K) (columnSum z R) K j k ∧
+          (columnSum w K 2 = 9 → m ≤ j ∧ m < k) ∧
+          (columnSum w K 2 = 0 → j < m →
+            columnSum w K j % 2 = 1 →
+            carry (columnSum w K) (j + 1) = 0 →
+            carry (columnSum w K) (K - (j + 1)) = 0 →
+            m ≤ j + 12))) := Iff.rfl
+
+#print axioms OriginalZeroThirdFinalLow
+
+-- Literal applications from audit/OriginalFull4.lean; 6d0bfd9b782beebfc1904dea3cfdd4ed79885505
+example
+    (t L W : Nat) (d e g : Nat → Nat)
+    (hF : StrongFourFirstHit t L W d e g) :
+    LowWordContext (columnSum e L) L :=
+  actual_final_low_context t L W d e g hF
+
+#print axioms Direct196Nongrowth.KFourUnitFourZeroThirdFinalLow.actual_final_low_context
+
+example
+    (P Q Z Y A : Nat → Nat) (K m j : Nat)
+    (hRows : FourStepRows P Q Z Y A K)
+    (hFirst : FirstHighCut P K 3 m)
+    (hBefore : j < m) (hOdd : Q j % 2 = 1)
+    (hLow : carry Q (j + 1) = 0)
+    (hBack : carry Q (K - (j + 1)) = 0) :
+    ∀ i, j + 4 ≤ i → i + 2 < m → A i = 18 :=
+  odd_zero_ports_force_eighteen_band P Q Z Y A K m j hRows hFirst hBefore hOdd hLow hBack
+
+#print axioms Direct196Nongrowth.KFourUnitFourZeroThirdFinalLow.odd_zero_ports_force_eighteen_band
+
+example
+    (P Q Z Y A B G E : Nat → Nat) (K V U m j : Nat)
+    (hRows : FourStepRows P Q Z Y A K)
+    (hFirst : FirstHighCut P K 3 m)
+    (hC : CoupledRows A B G E V U) (hVK : V = K + 1)
+    (hBefore : j < m) (hOdd : Q j % 2 = 1)
+    (hLow : carry Q (j + 1) = 0)
+    (hBack : carry Q (K - (j + 1)) = 0) : m ≤ j + 12 :=
+  odd_zero_ports_terminal_gap P Q Z Y A B G E K V U m j hRows hFirst hC hVK hBefore hOdd hLow hBack
+
+#print axioms Direct196Nongrowth.KFourUnitFourZeroThirdFinalLow.odd_zero_ports_terminal_gap
+
+example
+    (t L W U V R M : Nat) (d e g b x z y : Nat → Nat)
+    (hF : StrongFourFirstHit t L W d e g)
+    (hb : Canonical (orbit 196 (t - 5)) b U)
+    (hwidth : nextWidth (columnSum b U) U = W)
+    (hcolumns : ∀ i, i < W → nextColumns (columnSum b U) U i = columnSum g W i)
+    (hmodes : PreviousDomain (columnSum b U) U)
+    (hx : Canonical (orbit 196 (t - 6)) x V)
+    (hz : Canonical (orbit 196 (t - 8)) z R)
+    (hy : Canonical (orbit 196 (t - 7)) y M)
+    (hZY : step (orbit 196 (t - 8)) = orbit 196 (t - 7))
+    (hYX : step (orbit 196 (t - 7)) = orbit 196 (t - 6))
+    (hXB : step (orbit 196 (t - 6)) = orbit 196 (t - 5))
+    (h0 : columnSum b U 0 = 5) (h1 : columnSum b U 1 = 4)
+    (h2 : columnSum b U 2 = 9)
+    (hp : RetainedIncomingPorts U V R M b x z y) :
+    ((((columnSum e L 1 = 1 →
+      ReverseContinuedIncomingInteriorRestriction (columnSum x V) (columnSum b U)
+        (columnSum g W) (columnSum e L) (columnSum y M) (columnSum z R) V U) ∧
+    OriginalPreviousImage t R M z y) ∧
+    OriginalEarlierImage t R z) ∧
+    OriginalEarlierHigh t L W U V R M e g b x z y) ∧
+    OriginalZeroThirdFinalLow t L W U V R M e g b x z y :=
+  same_supplied_zero_third_final_low t L W U V R M d e g b x z y hF hb hwidth hcolumns hmodes hx hz hy hZY hYX hXB h0 h1 h2 hp
+
+#print axioms Direct196Nongrowth.KFourUnitFourZeroThirdFinalLow.same_supplied_zero_third_final_low
+
+
+-- Literal applications from audit/OriginalImportedContracts2.lean; e2272224a6b279b0e8e6bac625cf9515bb3ea8d7
+example
+    (P Q Z Y A : Nat → Nat) (K a m i j : Nat)
+    (hR : FourStepRows P Q Z Y A K)
+    (hFirst : FirstHighCut P K a m)
+    (hi : i < m) (hOdd : Q i % 2 = 1)
+    (hij : i < j) (hjm : j < m) :
+    Q j = 9 :=
+  Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.first_high_odd_locks_suffix P Q Z Y A K a m i j hR hFirst hi hOdd hij hjm
+
+#print axioms Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.first_high_odd_locks_suffix
+
+example
+    (t L W U V R M : Nat) (d e g b x z y : Nat → Nat)
+    (hF : StrongFourFirstHit t L W d e g)
+    (hb : Canonical (orbit 196 (t - 5)) b U)
+    (hwidth : nextWidth (columnSum b U) U = W)
+    (hcolumns : ∀ i, i < W → nextColumns (columnSum b U) U i = columnSum g W i)
+    (hmodes : PreviousDomain (columnSum b U) U)
+    (hx : Canonical (orbit 196 (t - 6)) x V)
+    (hz : Canonical (orbit 196 (t - 8)) z R)
+    (hy : Canonical (orbit 196 (t - 7)) y M)
+    (hZY : step (orbit 196 (t - 8)) = orbit 196 (t - 7))
+    (hYX : step (orbit 196 (t - 7)) = orbit 196 (t - 6))
+    (hXB : step (orbit 196 (t - 6)) = orbit 196 (t - 5))
+    (h0 : columnSum b U 0 = 5) (h1 : columnSum b U 1 = 4)
+    (h2 : columnSum b U 2 = 9)
+    (hp : RetainedIncomingPorts U V R M b x z y) :
+    (((columnSum e L 1 = 1 →
+      ReverseContinuedIncomingInteriorRestriction (columnSum x V) (columnSum b U)
+        (columnSum g W) (columnSum e L) (columnSum y M) (columnSum z R) V U) ∧
+    OriginalPreviousImage t R M z y) ∧
+    OriginalEarlierImage t R z) ∧
+    OriginalEarlierHigh t L W U V R M e g b x z y :=
+  Direct196Nongrowth.KFourUnitFourEarlierHighActual.same_supplied_earlier_high t L W U V R M d e g b x z y hF hb hwidth hcolumns hmodes hx hz hy hZY hYX hXB h0 h1 h2 hp
+
+#print axioms Direct196Nongrowth.KFourUnitFourEarlierHighActual.same_supplied_earlier_high
+
+
+-- Literal applications from audits/FullBoundaryIncrement.lean; 973206935c4e31bfa5560b5ebd57b866fa35ccdb
+example
+    (P Q Z Y A : Nat → Nat) (K : Nat)
+    (hRows : FourStepRows P Q Z Y A K)
+    (hFirst : FirstHighCut P K 3 4) : Q 3 % 2 = 1 := by
+  exact first_high_at_four_previous_odd P Q Z Y A K hRows hFirst
+
+example
+    (t L W U V R M : Nat) (d e g b x z y : Nat → Nat)
+    (hF : StrongFourFirstHit t L W d e g)
+    (hb : Canonical (orbit 196 (t - 5)) b U)
+    (hwidth : nextWidth (columnSum b U) U = W)
+    (hcolumns : ∀ i, i < W → nextColumns (columnSum b U) U i = columnSum g W i)
+    (hmodes : PreviousDomain (columnSum b U) U)
+    (hx : Canonical (orbit 196 (t - 6)) x V)
+    (hz : Canonical (orbit 196 (t - 8)) z R)
+    (hy : Canonical (orbit 196 (t - 7)) y M)
+    (hZY : step (orbit 196 (t - 8)) = orbit 196 (t - 7))
+    (hYX : step (orbit 196 (t - 7)) = orbit 196 (t - 6))
+    (hXB : step (orbit 196 (t - 6)) = orbit 196 (t - 5))
+    (h0 : columnSum b U 0 = 5) (h1 : columnSum b U 1 = 4)
+    (h2 : columnSum b U 2 = 9)
+    (hp : RetainedIncomingPorts U V R M b x z y) :
+    (((((((columnSum e L 1 = 1 →
+      ReverseContinuedIncomingInteriorRestriction (columnSum x V) (columnSum b U)
+        (columnSum g W) (columnSum e L) (columnSum y M) (columnSum z R) V U) ∧
+    OriginalPreviousImage t R M z y) ∧
+    OriginalEarlierImage t R z) ∧
+    OriginalEarlierHigh t L W U V R M e g b x z y) ∧
+    OriginalZeroThirdFinalLow t L W U V R M e g b x z y) ∧
+    (∀ (w : Nat → Nat) (K : Nat) (v : Nat → Nat) (J : Nat),
+      EarlierRowsRetained t R z w K v J →
+      FourStepRows (columnSum v J) (columnSum w K) (columnSum z R)
+        (columnSum y M) (columnSum x V) K →
+      columnSum w K 2 = 0 →
+      columnSum x V 3 ≠ 6 ∧
+      (∀ j k,
+        RetainedDepartureAt (columnSum x V) (columnSum b U)
+          (columnSum g W) (columnSum e L) (columnSum y M)
+          (columnSum z R) V U j k →
+        j = 3 → columnSum e L 3 ≠ 3 ∧ columnSum e L 3 ≠ 4))) ∧
+    (∀ (w : Nat → Nat) (K : Nat) (v : Nat → Nat) (J : Nat),
+      EarlierRowsRetained t R z w K v J →
+      FourStepRows (columnSum v J) (columnSum w K) (columnSum z R)
+        (columnSum y M) (columnSum x V) K →
+      columnSum w K 2 = 0 →
+      ∀ j k,
+        RetainedDepartureAt (columnSum x V) (columnSum b U)
+          (columnSum g W) (columnSum e L) (columnSum y M)
+          (columnSum z R) V U j k →
+        j = 3 → columnSum x V 3 = 7 → columnSum w K 3 = 15 →
+        columnSum w K 4 ≠ 9 ∧
+          (∀ m, FirstHighCut (columnSum v J) K 3 m → m ≤ 4))) ∧
+    (∀ (w : Nat → Nat) (K : Nat) (v : Nat → Nat) (J : Nat),
+      EarlierRowsRetained t R z w K v J →
+      FourStepRows (columnSum v J) (columnSum w K) (columnSum z R)
+        (columnSum y M) (columnSum x V) K →
+      columnSum w K 2 = 0 →
+      ∀ m, FirstHighCut (columnSum v J) K 3 m →
+        4 ≤ m ∧
+        (columnSum w K 3 = 6 → 5 ≤ m) ∧
+        (∀ j k,
+          RetainedDepartureAt (columnSum x V) (columnSum b U)
+            (columnSum g W) (columnSum e L) (columnSum y M)
+            (columnSum z R) V U j k →
+          j = 3 → columnSum x V 3 = 7 → columnSum w K 3 = 15 → m = 4)) := by
+  exact same_supplied_zero_third_boundary_split t L W U V R M d e g b x z y hF hb hwidth hcolumns hmodes hx hz hy hZY hYX hXB h0 h1 h2 hp
+
+example
+    (E : Nat → Nat) (L i : Nat)
+    (hLow : LowWordContext E L) (hRoom : i + 1 < L)
+    (hCut : TripleLowCut E L i)
+    (hFive : E i = 5) (hThirteen : E (i + 1) = 13) :
+    backCarry E L (i + 2) = 0 ∧
+      row1 E L (i + 1) = 6 ∧ row2 E L (i + 1) ≤ 14 := by
+  exact terminal_five_thirteen_reflected_zero E L i hLow hRoom hCut hFive hThirteen
+
+example
+    (E : Nat → Nat) (L i : Nat)
+    (hLow : LowWordContext E L) (hRoom : i + 2 < L)
+    (hCut : TripleLowCut E L i)
+    (hFive : E i = 5) (hFourteen : E (i + 1) = 14) :
+    10 < E (i + 2) := by
+  exact terminal_five_fourteen_next_gt_ten E L i hLow hRoom hCut hFive hFourteen
+
+example
+    (A B G E : Nat → Nat) (V U : Nat)
+    (hC : CoupledRows A B G E V U) (hRoom : 5 < V)
+    (hIncoming : IncomingNineCut A V 3) (hNine : NineCut B G U 3)
+    (hA7 : A 3 = 7) (hA10 : A 4 = 10)
+    (hE5 : E 3 = 5) (hE14 : E 4 = 14)
+    (hTriple : TripleLowCut E (U + 1) 3)
+    (hBBack : backCarry B U 4 = 0) : False := by
+  exact zero_third_boundary_fourteen_impossible A B G E V U hC hRoom hIncoming hNine hA7 hA10 hE5 hE14 hTriple hBBack
+
+example
+    (P Q Z Y A B G E : Nat → Nat) (K V U : Nat)
+    (hRows : FourStepRows P Q Z Y A K)
+    (hC : CoupledRows A B G E V U) (hVK : V = K + 1) (hK : 5 ≤ K)
+    (hYLow : carry Y 3 = 0) (hYBack : backCarry Y (K + 1) 3 = 1)
+    (hZLow : carry Z 3 = 1) (hZBack : backCarry Z (K + 1) 3 = 0)
+    (hQLow : carry Q 3 = 0)
+    (hIncoming : IncomingNineCut A V 3) (hA7 : A 3 = 7)
+    (hQ15 : Q 3 = 15) (hBBack : backCarry B U 4 = 0)
+    (hNine : NineCut B G U 3)
+    (hTriple : TripleLowCut E (U + 1) 3) (hE5 : E 3 = 5) :
+    (Q 4 = 1 ∨ Q 4 = 10) ∧ Z 4 = 7 ∧
+      ((Y 4 = 14 ∧ A 4 = 10 ∧ B 4 = 8 ∧ G 4 = 17 ∧ E 4 = 13 ∧
+        backCarry Z (K + 1) 5 = 0 ∧ backCarry Y (K + 1) 5 = 1 ∧
+        backCarry E (U + 1) 5 = 0) ∨
+       (Y 4 = 15 ∧ A 4 = 11 ∧ B 4 = 9 ∧ G 4 = 9 ∧ (E 4 = 4 ∨ E 4 = 5) ∧
+        backCarry Z (K + 1) 5 = 1 ∧ backCarry Y (K + 1) 5 = 0)) := by
+  exact zero_third_upper_boundary_final_low P Q Z Y A B G E K V U hRows hC hVK hK hYLow hYBack hZLow hZBack hQLow hIncoming hA7 hQ15 hBBack hNine hTriple hE5
+
+example
+    (t L W U V R M : Nat) (d e g b x z y : Nat → Nat)
+    (hF : StrongFourFirstHit t L W d e g)
+    (hb : Canonical (orbit 196 (t - 5)) b U)
+    (hwidth : nextWidth (columnSum b U) U = W)
+    (hcolumns : ∀ i, i < W → nextColumns (columnSum b U) U i = columnSum g W i)
+    (hmodes : PreviousDomain (columnSum b U) U)
+    (hx : Canonical (orbit 196 (t - 6)) x V)
+    (hz : Canonical (orbit 196 (t - 8)) z R)
+    (hy : Canonical (orbit 196 (t - 7)) y M)
+    (hZY : step (orbit 196 (t - 8)) = orbit 196 (t - 7))
+    (hYX : step (orbit 196 (t - 7)) = orbit 196 (t - 6))
+    (hXB : step (orbit 196 (t - 6)) = orbit 196 (t - 5))
+    (h0 : columnSum b U 0 = 5) (h1 : columnSum b U 1 = 4)
+    (h2 : columnSum b U 2 = 9)
+    (hp : RetainedIncomingPorts U V R M b x z y) :
+    ((((((((columnSum e L 1 = 1 →
+      ReverseContinuedIncomingInteriorRestriction (columnSum x V) (columnSum b U)
+        (columnSum g W) (columnSum e L) (columnSum y M) (columnSum z R) V U) ∧
+    OriginalPreviousImage t R M z y) ∧
+    OriginalEarlierImage t R z) ∧
+    OriginalEarlierHigh t L W U V R M e g b x z y) ∧
+    OriginalZeroThirdFinalLow t L W U V R M e g b x z y) ∧
+    (∀ (w : Nat → Nat) (K : Nat) (v : Nat → Nat) (J : Nat),
+      EarlierRowsRetained t R z w K v J →
+      FourStepRows (columnSum v J) (columnSum w K) (columnSum z R)
+        (columnSum y M) (columnSum x V) K →
+      columnSum w K 2 = 0 →
+      columnSum x V 3 ≠ 6 ∧
+      (∀ j k,
+        RetainedDepartureAt (columnSum x V) (columnSum b U)
+          (columnSum g W) (columnSum e L) (columnSum y M)
+          (columnSum z R) V U j k →
+        j = 3 → columnSum e L 3 ≠ 3 ∧ columnSum e L 3 ≠ 4))) ∧
+    (∀ (w : Nat → Nat) (K : Nat) (v : Nat → Nat) (J : Nat),
+      EarlierRowsRetained t R z w K v J →
+      FourStepRows (columnSum v J) (columnSum w K) (columnSum z R)
+        (columnSum y M) (columnSum x V) K →
+      columnSum w K 2 = 0 →
+      ∀ j k,
+        RetainedDepartureAt (columnSum x V) (columnSum b U)
+          (columnSum g W) (columnSum e L) (columnSum y M)
+          (columnSum z R) V U j k →
+        j = 3 → columnSum x V 3 = 7 → columnSum w K 3 = 15 →
+        columnSum w K 4 ≠ 9 ∧
+          (∀ m, FirstHighCut (columnSum v J) K 3 m → m ≤ 4))) ∧
+    (∀ (w : Nat → Nat) (K : Nat) (v : Nat → Nat) (J : Nat),
+      EarlierRowsRetained t R z w K v J →
+      FourStepRows (columnSum v J) (columnSum w K) (columnSum z R)
+        (columnSum y M) (columnSum x V) K →
+      columnSum w K 2 = 0 →
+      ∀ m, FirstHighCut (columnSum v J) K 3 m →
+        4 ≤ m ∧
+        (columnSum w K 3 = 6 → 5 ≤ m) ∧
+        (∀ j k,
+          RetainedDepartureAt (columnSum x V) (columnSum b U)
+            (columnSum g W) (columnSum e L) (columnSum y M)
+            (columnSum z R) V U j k →
+          j = 3 → columnSum x V 3 = 7 → columnSum w K 3 = 15 → m = 4))) ∧
+
+    (∀ (w : Nat → Nat) (K : Nat) (v : Nat → Nat) (J : Nat),
+      EarlierRowsRetained t R z w K v J →
+      FourStepRows (columnSum v J) (columnSum w K) (columnSum z R)
+        (columnSum y M) (columnSum x V) K →
+      columnSum w K 2 = 0 →
+      ∀ j k,
+        RetainedDepartureAt (columnSum x V) (columnSum b U)
+          (columnSum g W) (columnSum e L) (columnSum y M)
+          (columnSum z R) V U j k →
+        j = 3 → columnSum x V 3 = 7 → columnSum w K 3 = 15 →
+        (columnSum w K 4 = 1 ∨ columnSum w K 4 = 10) ∧ columnSum z R 4 = 7 ∧
+          ((columnSum y M 4 = 14 ∧ columnSum x V 4 = 10 ∧
+            columnSum b U 4 = 8 ∧ columnSum g W 4 = 17 ∧ columnSum e L 4 = 13 ∧
+            backCarry (columnSum z R) (K + 1) 5 = 0 ∧
+            backCarry (columnSum y M) (K + 1) 5 = 1 ∧
+            backCarry (columnSum e L) (U + 1) 5 = 0) ∨
+           (columnSum y M 4 = 15 ∧ columnSum x V 4 = 11 ∧
+            columnSum b U 4 = 9 ∧ columnSum g W 4 = 9 ∧
+            (columnSum e L 4 = 4 ∨ columnSum e L 4 = 5) ∧
+            backCarry (columnSum z R) (K + 1) 5 = 1 ∧
+            backCarry (columnSum y M) (K + 1) 5 = 0))) := by
+  exact same_supplied_zero_third_final_low_boundary t L W U V R M d e g b x z y hF hb hwidth hcolumns hmodes hx hz hy hZY hYX hXB h0 h1 h2 hp
+
+#print axioms first_high_at_four_previous_odd
+#print axioms same_supplied_zero_third_boundary_split
+#print axioms terminal_five_thirteen_reflected_zero
+#print axioms terminal_five_fourteen_next_gt_ten
+#print axioms zero_third_boundary_fourteen_impossible
+#print axioms zero_third_upper_boundary_final_low
+#print axioms same_supplied_zero_third_final_low_boundary
+
+
+-- New full next-terminal increment; all old examples above are literal.
+example
+    (P Q Z Y A B G E : Nat → Nat) (K V U : Nat)
+    (hRows : FourStepRows P Q Z Y A K)
+    (hC : CoupledRows A B G E V U) (hVK : V = K + 1) (hK : 5 ≤ K)
+    (hIncoming : IncomingNineCut A V 3) (hNine : NineCut B G U 3)
+    (hA7 : A 3 = 7) (hBBack : backCarry B U 4 = 0)
+    (hTriple : TripleLowCut E (U + 1) 3) (hE5 : E 3 = 5)
+    (hProfile : (Q 4 = 1 ∨ Q 4 = 10) ∧ Z 4 = 7 ∧
+      ((Y 4 = 14 ∧ A 4 = 10 ∧ B 4 = 8 ∧ G 4 = 17 ∧ E 4 = 13 ∧
+        backCarry Z (K + 1) 5 = 0 ∧ backCarry Y (K + 1) 5 = 1 ∧
+        backCarry E (U + 1) 5 = 0) ∨
+       (Y 4 = 15 ∧ A 4 = 11 ∧ B 4 = 9 ∧ G 4 = 9 ∧ (E 4 = 4 ∨ E 4 = 5) ∧
+        backCarry Z (K + 1) 5 = 1 ∧ backCarry Y (K + 1) 5 = 0))) :
+    (A 4 = 10 → UpperTenNext G E (U + 1)) ∧
+    (A 4 = 11 → UpperElevenNext A E (U + 1)) := by
+  exact zero_third_upper_boundary_next_terminal P Q Z Y A B G E K V U hRows hC hVK hK hIncoming hNine hA7 hBBack hTriple hE5 hProfile
+
+example
+    (t L W U V R M : Nat) (d e g b x z y : Nat → Nat)
+    (hF : StrongFourFirstHit t L W d e g)
+    (hb : Canonical (orbit 196 (t - 5)) b U)
+    (hwidth : nextWidth (columnSum b U) U = W)
+    (hcolumns : ∀ i, i < W → nextColumns (columnSum b U) U i = columnSum g W i)
+    (hmodes : PreviousDomain (columnSum b U) U)
+    (hx : Canonical (orbit 196 (t - 6)) x V)
+    (hz : Canonical (orbit 196 (t - 8)) z R)
+    (hy : Canonical (orbit 196 (t - 7)) y M)
+    (hZY : step (orbit 196 (t - 8)) = orbit 196 (t - 7))
+    (hYX : step (orbit 196 (t - 7)) = orbit 196 (t - 6))
+    (hXB : step (orbit 196 (t - 6)) = orbit 196 (t - 5))
+    (h0 : columnSum b U 0 = 5) (h1 : columnSum b U 1 = 4)
+    (h2 : columnSum b U 2 = 9)
+    (hp : RetainedIncomingPorts U V R M b x z y) :
+    (((((((((columnSum e L 1 = 1 →
+      ReverseContinuedIncomingInteriorRestriction (columnSum x V) (columnSum b U)
+        (columnSum g W) (columnSum e L) (columnSum y M) (columnSum z R) V U) ∧
+    OriginalPreviousImage t R M z y) ∧
+    OriginalEarlierImage t R z) ∧
+    OriginalEarlierHigh t L W U V R M e g b x z y) ∧
+    OriginalZeroThirdFinalLow t L W U V R M e g b x z y) ∧
+    (∀ (w : Nat → Nat) (K : Nat) (v : Nat → Nat) (J : Nat),
+      EarlierRowsRetained t R z w K v J →
+      FourStepRows (columnSum v J) (columnSum w K) (columnSum z R)
+        (columnSum y M) (columnSum x V) K →
+      columnSum w K 2 = 0 →
+      columnSum x V 3 ≠ 6 ∧
+      (∀ j k,
+        RetainedDepartureAt (columnSum x V) (columnSum b U)
+          (columnSum g W) (columnSum e L) (columnSum y M)
+          (columnSum z R) V U j k →
+        j = 3 → columnSum e L 3 ≠ 3 ∧ columnSum e L 3 ≠ 4))) ∧
+    (∀ (w : Nat → Nat) (K : Nat) (v : Nat → Nat) (J : Nat),
+      EarlierRowsRetained t R z w K v J →
+      FourStepRows (columnSum v J) (columnSum w K) (columnSum z R)
+        (columnSum y M) (columnSum x V) K →
+      columnSum w K 2 = 0 →
+      ∀ j k,
+        RetainedDepartureAt (columnSum x V) (columnSum b U)
+          (columnSum g W) (columnSum e L) (columnSum y M)
+          (columnSum z R) V U j k →
+        j = 3 → columnSum x V 3 = 7 → columnSum w K 3 = 15 →
+        columnSum w K 4 ≠ 9 ∧
+          (∀ m, FirstHighCut (columnSum v J) K 3 m → m ≤ 4))) ∧
+    (∀ (w : Nat → Nat) (K : Nat) (v : Nat → Nat) (J : Nat),
+      EarlierRowsRetained t R z w K v J →
+      FourStepRows (columnSum v J) (columnSum w K) (columnSum z R)
+        (columnSum y M) (columnSum x V) K →
+      columnSum w K 2 = 0 →
+      ∀ m, FirstHighCut (columnSum v J) K 3 m →
+        4 ≤ m ∧
+        (columnSum w K 3 = 6 → 5 ≤ m) ∧
+        (∀ j k,
+          RetainedDepartureAt (columnSum x V) (columnSum b U)
+            (columnSum g W) (columnSum e L) (columnSum y M)
+            (columnSum z R) V U j k →
+          j = 3 → columnSum x V 3 = 7 → columnSum w K 3 = 15 → m = 4))) ∧
+
+    (∀ (w : Nat → Nat) (K : Nat) (v : Nat → Nat) (J : Nat),
+      EarlierRowsRetained t R z w K v J →
+      FourStepRows (columnSum v J) (columnSum w K) (columnSum z R)
+        (columnSum y M) (columnSum x V) K →
+      columnSum w K 2 = 0 →
+      ∀ j k,
+        RetainedDepartureAt (columnSum x V) (columnSum b U)
+          (columnSum g W) (columnSum e L) (columnSum y M)
+          (columnSum z R) V U j k →
+        j = 3 → columnSum x V 3 = 7 → columnSum w K 3 = 15 →
+        (columnSum w K 4 = 1 ∨ columnSum w K 4 = 10) ∧ columnSum z R 4 = 7 ∧
+          ((columnSum y M 4 = 14 ∧ columnSum x V 4 = 10 ∧
+            columnSum b U 4 = 8 ∧ columnSum g W 4 = 17 ∧ columnSum e L 4 = 13 ∧
+            backCarry (columnSum z R) (K + 1) 5 = 0 ∧
+            backCarry (columnSum y M) (K + 1) 5 = 1 ∧
+            backCarry (columnSum e L) (U + 1) 5 = 0) ∨
+           (columnSum y M 4 = 15 ∧ columnSum x V 4 = 11 ∧
+            columnSum b U 4 = 9 ∧ columnSum g W 4 = 9 ∧
+            (columnSum e L 4 = 4 ∨ columnSum e L 4 = 5) ∧
+            backCarry (columnSum z R) (K + 1) 5 = 1 ∧
+            backCarry (columnSum y M) (K + 1) 5 = 0)))) ∧
+
+    (∀ (w : Nat → Nat) (K : Nat) (v : Nat → Nat) (J : Nat),
+      EarlierRowsRetained t R z w K v J →
+      FourStepRows (columnSum v J) (columnSum w K) (columnSum z R)
+        (columnSum y M) (columnSum x V) K →
+      columnSum w K 2 = 0 →
+      ∀ j k,
+        RetainedDepartureAt (columnSum x V) (columnSum b U)
+          (columnSum g W) (columnSum e L) (columnSum y M)
+          (columnSum z R) V U j k →
+        j = 3 → columnSum x V 3 = 7 → columnSum w K 3 = 15 →
+        (columnSum x V 4 = 10 →
+          UpperTenNext (columnSum g W) (columnSum e L) (U + 1)) ∧
+        (columnSum x V 4 = 11 →
+          UpperElevenNext (columnSum x V) (columnSum e L) (U + 1))) := by
+  exact same_supplied_zero_third_next_terminal t L W U V R M d e g b x z y hF hb hwidth hcolumns hmodes hx hz hy hZY hYX hXB h0 h1 h2 hp
+
+example (G E : Nat → Nat) (L : Nat) :
+    (UpperTenNext G E L ↔
+      (((G 5 = 1 ∧ E 5 = 9) ∨
+   (G 5 = 9 ∧ (E 5 = 7 ∨ E 5 = 8)) ∨
+   (G 5 = 10 ∧ E 5 = 9)) ∧
+  (E 5 = 7 →
+    backCarry E L 6 = 1 ∧ row1 E L 5 = 16 ∧
+    row2 E L 5 = 12 + backCarry (row1 E L) L 6 ∧
+    row3 E L 5 = 5 + 2 * backCarry (row1 E L) L 6 +
+      backCarry (row2 E L) L 6) ∧
+  (E 5 = 8 →
+    backCarry E L 6 = 0 ∧ backCarry (row1 E L) L 6 = 0 ∧
+    backCarry (row2 E L) L 6 = 0 ∧
+    row1 E L 5 = 17 ∧ row2 E L 5 = 14 ∧ row3 E L 5 = 9) ∧
+  (E 5 = 9 →
+    backCarry E L 6 = 0 ∧ backCarry (row1 E L) L 6 = 1 ∧
+    row1 E L 5 = 9 ∧ row2 E L 5 = 9 ∧
+    row3 E L 5 + 9 * backCarry (row2 E L) L 6 = 9))) := Iff.rfl
+
+example (A E : Nat → Nat) (L : Nat) :
+    (UpperElevenNext A E L ↔
+      (1 ≤ A 5 ∧
+  (E 4 = 4 →
+    backCarry E L 5 = 1 ∧ (E 5 = 9 ∨ (13 ≤ E 5 ∧ E 5 ≤ 18))) ∧
+  (E 4 = 5 → E 5 ≤ 9) ∧
+  (E 5 = 9 → backCarry E L 5 = 1 ∧ backCarry E L 6 = 1))) := Iff.rfl
+
+#print axioms zero_third_upper_boundary_next_terminal
+#print axioms same_supplied_zero_third_next_terminal
+#print axioms UpperTenNext
+#print axioms UpperElevenNext
