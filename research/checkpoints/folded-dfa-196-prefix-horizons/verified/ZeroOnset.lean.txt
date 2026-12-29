@@ -1,0 +1,184 @@
+import ZeroSuffix
+import PrefixHorizon
+
+/-! Exact first appearance of an all-zero suffix of k pairs, including
+    the optional center. A growing predecessor needs one extra nine pair. -/
+namespace Fusion196.ZeroSuffix
+open DecimalDigits FoldedDecimal
+open Fusion196.PrefixHorizon
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 2000000
+
+variable {q : Nat → Nat} {L a b k : Nat}
+
+def Center (q : Nat → Nat) (L k z : Nat) : Prop :=
+  ∃ a b, L = a+b ∧ b = a+2*k+L%2 ∧ Band q a b z
+
+def Trigger (q : Nat → Nat) (L k : Nat) : Prop :=
+  ∃ a b, L = a+b ∧ b = a+2*k ∧ 2 ≤ a ∧
+   ((carry q L = 0 ∧ carry q a = 1 ∧ Band q a b 9) ∨
+    (carry q L ≠ 0 ∧ carry q (a-1) = 1 ∧ Band q (a-1) (b+1) 9))
+
+theorem nine_if_new (ha : Admissible L q) (hs : L = a+b) (hsize : a < b)
+    (hn : ¬ Band q a b 0) (hm : Band q a b (9 * carry q a)) :
+    L%2 = 0 ∧ carry q a = 1 ∧ Band q a b 9 := by
+  have bound := carry_bounded q L ha.2.2.1 a (by omega)
+  have nh : carry q a ≠ 0 := by
+    intro he
+    apply hn
+    simpa only [he,Nat.mul_zero] using hm
+  have one : carry q a = 1 := by omega
+  have nine : Band q a b 9 := by simpa only [one,Nat.mul_one] using hm
+  refine ⟨?_,one,nine⟩
+  by_cases h : L%2 = 0
+  · exact h
+  have he := ha.2.2.2.2 (L/2) (by omega) (by omega)
+  have hz := nine (L/2) (by omega) (by omega)
+  omega
+
+theorem flat_margin (ha : Admissible L q) (hg : carry q L = 0)
+    (hc : carry q a = 1) : 2 ≤ a := by
+  by_cases h : 2 ≤ a
+  · exact h
+  rcases (show a=0 ∨ a=1 by omega) with rfl | rfl
+  · simp [carry] at hc
+  · have hp := ha.1
+    have first := column_equation q 0
+    rw [show 0+1 = 1 by rfl, hc] at first
+    have last := column_equation q (L-1)
+    rw [show L-1+1 = L by omega] at last
+    have mirror : q 0 = q (L-1) := by
+      simpa only [Nat.sub_zero] using ha.2.2.2.1 0 hp
+    have bound := output_bounded q (L-1)
+    have start : carry q 0 = 0 := rfl
+    omega
+
+theorem extra_nine (ha : Admissible L q) (hs : L = a+b)
+    (hsize : a < b) (hc : carry q a = 1) (hm : Band q a b 9)
+    (hz : extended q L b = 0) :
+    2 ≤ a ∧ carry q (a-1) = 1 ∧ Band q (a-1) (b+1) 9 := by
+  have pos : 0 < a := by
+    by_cases h : a = 0
+    · rw [h] at hc
+      simp [carry] at hc
+    · omega
+  have hi : b < L := by omega
+  have hval : Band q a b (9 * carry q a) := by simpa only [hc,Nat.mul_one] using hm
+  have stop := stable hval b (by omega) (by omega)
+  have eq := column_equation q b
+  have cap := carry_bounded q L ha.2.2.1 (b+1) hi
+  simp only [extended, if_pos hi] at hz
+  have right : q b = 9 := by omega
+  have left : q (a-1) = 9 := by
+    rw [ha.2.2.2.1 _ (show a-1 < L by omega), show L-1-(a-1) = b by omega, right]
+  have low := column_equation q (a-1)
+  rw [show a-1+1 = a by omega] at low
+  have bit := carry_bounded q L ha.2.2.1 (a-1) (by omega)
+  have inp : carry q (a-1) = 1 := by omega
+  have nonzero : a-1 ≠ 0 := by
+    intro e
+    rw [e] at inp
+    simp [carry] at inp
+  refine ⟨by omega,inp,?_⟩
+  intro i h1 h2
+  by_cases e : i = a-1
+  · simpa only [e] using left
+  by_cases f : i = b
+  · simpa only [f] using right
+  exact hm i (by omega) (by omega)
+
+theorem new_implies_trigger (ha : Admissible L q) (hk : 2 ≤ k)
+    (hy : Center (nextColumns q L) (nextWidth q L) k 0)
+    (hn : ¬ Center q L k 0) : Trigger q L k := by
+  obtain ⟨a,b,hs,hlen,hb⟩ := hy
+  by_cases hg : carry q L = 0
+  · have hw : nextWidth q L = L := by simp only [nextWidth, if_pos hg]
+    rw [hw] at hs hlen
+    have hm := (flat_zero_iff ha hs (by omega) hg).mp hb
+    obtain ⟨he,hc,h9⟩ := nine_if_new ha hs (by omega)
+      (fun z => hn ⟨a,b,hs,hlen,z⟩) hm
+    exact ⟨a,b,hs,by omega,flat_margin ha hg hc,Or.inl ⟨hg,hc,h9⟩⟩
+  · have hw : nextWidth q L = L+1 := by simp only [nextWidth, if_neg hg]
+    rw [hw] at hs hlen
+    have pos : 0 < a := by
+      have h0 := (NormalizationBridge.admissible_next q L ha).2.1
+      by_cases e : a = 0
+      · have := hb 0 (by omega) (by omega)
+        omega
+      · omega
+    by_cases ho : L%2 = 1
+    · have ht := (odd_crop ha (show L = a-1+b by omega) (by omega) hg ho)
+      rw [show a-1+1 = a by omega] at ht
+      exact False.elim (hn ⟨a-1,b,by omega,by omega,ht.mp hb⟩)
+    · have hL : L = a+(b-1) := by omega
+      have ht := growing_full_iff ha hL (by omega) hg
+      rw [show b-1+1 = b by omega] at ht
+      obtain ⟨hm,hz⟩ := ht.mp hb
+      obtain ⟨_,hc,h9⟩ := nine_if_new ha hL (by omega)
+        (fun z => hn ⟨a,b-1,hL,by omega,z⟩) hm
+      obtain ⟨he,h1,h2⟩ := extra_nine ha hL (by omega) hc h9 hz
+      exact ⟨a,b-1,hL,by omega,he,Or.inr ⟨hg,h1,h2⟩⟩
+
+theorem trigger_implies_new (ha : Admissible L q) (hk : 2 ≤ k)
+    (ht : Trigger q L k) :
+    Center (nextColumns q L) (nextWidth q L) k 0 ∧ ¬ Center q L k 0 := by
+  obtain ⟨a,b,hs,hlen,hm,h⟩ := ht
+  have h9 : q a = 9 := by
+    rcases h with ⟨_,_,h9⟩ | ⟨_,_,h9⟩ <;> exact h9 a (by omega) (by omega)
+  have hn : ¬ Center q L k 0 := by
+    rintro ⟨i,j,hij,hji,hz⟩
+    have val := hz a (by omega) (by omega)
+    omega
+  refine ⟨?_,hn⟩
+  rcases h with ⟨hg,hc,h9⟩ | ⟨hg,hc,h9⟩
+  · have hw : nextWidth q L = L := by simp only [nextWidth,if_pos hg]
+    rw [hw]
+    refine ⟨a,b,hs,by omega,(flat_zero_iff ha hs (by omega) hg).mpr ?_⟩
+    simpa only [hc,Nat.mul_one] using h9
+  · have hw : nextWidth q L = L+1 := by simp only [nextWidth,if_neg hg]
+    rw [hw]
+    have hm' : Band q (a-1) (b+1) (9*carry q (a-1)) := by
+      simpa only [hc,Nat.mul_one] using h9
+    have hca := stable hm' a (by omega) (by omega)
+    have zero := all_digits_zero hm' b (by omega) (by omega)
+    refine ⟨a,b+1,by omega,by omega,(growing_full_iff ha hs (by omega) hg).mpr ⟨?_,?_⟩⟩
+    · rw [hca,hc,Nat.mul_one]
+      exact fun i hi hj => h9 i (by omega) (by omega)
+    · simpa only [extended, if_pos (show b < L by omega)] using zero
+
+theorem onset_iff (ha : Admissible L q) (hk : 2 ≤ k) :
+    (Center (nextColumns q L) (nextWidth q L) k 0 ∧ ¬ Center q L k 0) ↔
+    Trigger q L k :=
+  ⟨fun h => new_implies_trigger ha hk h.1 h.2, trigger_implies_new ha hk⟩
+
+theorem actual_onset (n k : Nat) (hk : 2 ≤ k) :
+    (Center (orbit (n+1)).col (orbit (n+1)).size k 0 ∧
+      ¬ Center (orbit n).col (orbit n).size k 0) ↔
+    Trigger (orbit n).col (orbit n).size k := onset_iff (orbit n).ok hk
+
+/-- The unmodified 196 orbit reaches a long centered all-zero suffix
+    exactly when a nine-block trigger occurs at some earlier time. -/
+theorem actual_zero_iff (k : Nat) (hk : 2 ≤ k) :
+    (∃ n, Center (orbit n).col (orbit n).size k 0) ↔
+    ∃ t, Trigger (orbit t).col (orbit t).size k := by
+  constructor
+  · rintro ⟨n,hn⟩
+    induction n with
+    | zero =>
+      obtain ⟨a,b,h1,h2,_⟩ := hn
+      have hw : (orbit 0).size = 3 := rfl
+      omega
+    | succ n ih =>
+      by_cases h : Center (orbit n).col (orbit n).size k 0
+      · exact ih h
+      · exact ⟨n,(actual_onset n k hk).mp ⟨hn,h⟩⟩
+  · rintro ⟨n,ht⟩
+    exact ⟨n+1,((actual_onset n k hk).mpr ht).1⟩
+
+#print axioms extra_nine
+#print axioms onset_iff
+#print axioms actual_onset
+#print axioms actual_zero_iff
+end Fusion196.ZeroSuffix
