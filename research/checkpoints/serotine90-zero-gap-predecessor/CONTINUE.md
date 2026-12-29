@@ -1,21 +1,25 @@
-# Checkpoint 485 continuation
+# P196 Root179 continuation — checkpoint486
 
-P196 UNDECIDED; all seven original universal-False / first-hit obligations remain OPEN.
+P196 remains UNDECIDED. All seven original universal-False/first-hit obligations remain OPEN.
 
-Exact latest accepted source receipts are in native-checkpoint485/RootBindings.json. Raw001 and supplied001 are accepted at567204d5; raw010 at05d39c53; corrected third/counterexample at11199b2e; repaired supplied010 at7affa01a. Reuse accepted objects. Preserve raw001 failed01–05 and original malformed literal010 source/audit in their recorded histories.
+## Actual saved work
 
-Active mathematics:
-- 433 completes the new raw000 arbitrary-tail second-column cover. First source22cd7e23/audit17a49cf6 and exact first construction are preserved. This is not the selected Original24 proof.
-- Root179 continues actual raw000 head10/G1nine third attachment. Scalar source44485d78/audit6ee6a11e gives2<=U2<=4 andG2<=17; explicit exclusion of2,3 leavesfive correlated rows withG2=9,14,15,16,17. Physical attachment and age discharge remain OPEN. Existing no-output162 is in PrefixObstruction;530 was asked for exact accepted163 at15925.
-- Independent436 peers this new scalar source. Author observer3/8 plus focused5/5 is preserved; source/audit unchanged. No native success.
-- 437 investigates age/incoming-phase refinements for the four001 G[10,9,9] predecessor triples; no whole-triple exclusion yet.
-- 001third author74f7 and peer6c324 closed. Sole firstnative requested529 at15937; preserve any actual errors and proof repairs.
-- Literal196 M→threeP9 source8369/e6cb has authoraa5cc and independent437peer2d9b closed.370/387 stage the native chain after Nhigh/Nfive/Mfive/M4. Do not duplicate the existing operators.
-- 529 generalized the terminal third exclusion scope to remove the outer-head premise at15935; consume its eventual accepted result. The existing head11 version is separately accepted50aec1de.
-- MLow is reported acceptedbce5874c; Nhigh actual failure recovered and exact repair is with388. Root receipt intake remains separate.
+Canonical000: `Earlier000TenNineActual196.positive_age_one_six_third_lower_bound` (full8) and `actual196000_ten_nine_third_profiles` (full15), exact source bd5bb4e510f7fd00018b621b35f7861820c6265c, audit623a8ccafbfdfecaa57f154590b89feb1bfdc959. Firstedfcd3fc contains complete bodies. The accepted one-six delay theorem yields U2>=4 at positive196 age. Raw000 third bounds forceU2=4. SAME supplied p@T-6/g@T-3,T>=7 derivesW=L/fullmap and preserves the entire physical theorem plus correlated G2=9/14/15/16/17. SOURCE_ONLY; independent433 active. Author-observer outcomeUNKNOWN after environment replacement; preserve this fact during one labeled recovery validation.
 
-Root executor remains failed; do not reprobe. No replacement Serotine identities or shared session secrets. Root sponsors restored433/436 work;437 retains its own session.
+Physical000third57c260/f8ea2f: full10 retains entire raw000second, actual scalar ports, bounds and conditional small-prefix exclusions. Author8/8PASS/Indexa6c62bf2, peer436 active. Raw000second22cd7e/17a49 author10/10 and independent4369/9 (Indexe2e5b194) complete; source-only.
 
-Current authoritative metadata is STATE.current_work/current_active_math_485/current_native_route_485 and publication/Checkpoint485RecoveryReceipt.json. Historical aliases remain history. The actual post-commit physical receipt and immutable commit are in the owned issue505 comment8070813629.
+Scalar00044485d78/6ee6a11e: independent4367/7 complete,529 sole first native. Exact first compile reportedlyPASS, replay/audit pending; no Root-held native receipt yet.
 
-Continue mathematical work immediately after publication; a checkpoint is not a stopping condition.
+001 incoming phases:437 core1ff89a8f/19bf42b3 and actual276ce4b9/a33e6363 first pairs are saved under earlier001-incoming-phase-first437. No positive-age1313;277 age>=2 incoming growth;2414/2417 positive-age incoming nongrowth. ActualT>=8 retains the entire old actual second and full third result plus SAME predecessor atT-7.249 remains free. Source-only, author sealing.
+
+Raw001third3ccb05e5/cd87fc39 is with529: first native SIGKILL24.426359s,CPU22.580101s,RSS612244KiB, unknown cause below configured limits; original receipt preserved, bounded proof diagnostic active.
+
+M/P9 source8369b081/e6cb4bc6, independent437Index2d9b613e unchanged.370/387 retains sole native route after repairedNHigh. External accepted109fb41d and terminal-cutseacb1bf8 require whole Root receipt intake before new local acceptance labels.
+
+## Recovery and publication
+
+Previous physical checkpoint704b3969be13b792455b5822b4e87acbcfd1dc6b; previous STATEcf5eaa5a1530331ae2f0df281269bc47b72edd44. Current complete recovery receipt 1be86ad0fe6e9c68936e3bdc5a7373d6cf594e24. Every source body is remote, outside the verified build.
+
+The environment switch cleared V8 stores; same179 was restored by the original stable join requestId in STATE.serotine_recovery. Never serialize the returned session. Helpers and exact raw-byte utility locator are in the recovery receipt. The selected executor still failed a read-only pwd attempt after the switch; external native route remains authoritative. No provider theorem replay and no new identity.
+
+Keep issue505 comment8070813629 current, reuse the existing research/serotine90-zero-gap-predecessor-20261224 branch with expected-head CAS, and retain main ownership with301/f86. Continue source/native work immediately after publication. No new schedules are created.
