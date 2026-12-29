@@ -1,0 +1,722 @@
+import DepthResidualColor
+
+namespace Native790.BasinSeparator
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Agent107.FoldedDFA.Encoding
+open Fusion196.PrefixHorizon Fusion196.OrbitCuts Fusion196.PhysicalLanguage
+open Native610.NumericBridge Native790.DepthResidualColor
+set_option autoImplicit false
+set_option Elab.async false
+
+def Regular (P : Word→Prop) : Prop :=
+  ∃ N, ∃ M : DFA N, ∀ w, M.accepts w ↔ P w
+
+def Forward (P : Word→Prop) : Prop :=
+  ∀ u v, Step u v → P u → P v
+
+def OrbitLanguage (w : Word) : Prop := ∃ t, (orbit t).word=w
+
+def Checker {N : Nat} (M : DFA N) : Prop :=
+  Closed M ∧ Safe M ∧ M.accepts seed
+
+/-- Original bad basin propagates backwards along each exact
+physical Step; its complement is the largest safe forward region
+on original physical words. -/
+theorem basin_backward {u v : Word} (h : Step u v) (hv : NumericBad v) : NumericBad u := by
+  obtain ⟨D,hD⟩ := (all_depth_numeric_bad v).mpr hv
+  exact (all_depth_numeric_bad u).mp ⟨D+1,Or.inr ⟨v,h,hD⟩⟩
+
+theorem complement_forward : Forward (fun w=>¬NumericBad w) :=
+  fun _ _ hs hu hv=>hu (basin_backward hs hv)
+
+theorem badWitness_basin (w : Word) (h : BadWitness w) : NumericBad w :=
+  (all_depth_numeric_bad w).mp ⟨0,h⟩
+
+theorem forward_closed_iff {N : Nat} (M : DFA N) :
+    Forward M.accepts ↔ Closed M := by
+  constructor
+  · intro h L q ha hacc
+    exact h _ _ ⟨L,q,ha,rfl,rfl⟩ hacc
+  · intro h u v hs hu
+    exact hs.accept M h hu
+
+theorem safe_basin_iff {N : Nat} (M : DFA N) (hc : Closed M) :
+    Safe M ↔ ∀ w, M.accepts w → ¬NumericBad w := by
+  constructor
+  · intro hs w ha hb
+    exact numeric_bad_rejected M hc hs hb ha
+  · intro h L q had ha hb
+    exact h _ ha (badWitness_basin _ ⟨L,q,had,rfl,hb⟩)
+
+/-- Exact regular forward-invariant separator characterization.
+Mere regular separation of the actual orbit and the basin, without
+forward invariance, is not claimed sufficient. -/
+theorem checker_iff_regular_invariant_separator :
+    (∃ N, ∃ M : DFA N, Checker M) ↔
+    ∃ P : Word→Prop, Regular P ∧ Forward P ∧
+      (∀ w, OrbitLanguage w → P w) ∧ (∀ w, P w → ¬NumericBad w) := by
+  constructor
+  · rintro ⟨N,M,hc,hs,hseed⟩
+    refine ⟨M.accepts,⟨N,M,fun _=>Iff.rfl⟩,(forward_closed_iff M).mpr hc,?_,
+      (safe_basin_iff M hc).mp hs⟩
+    rintro w ⟨t,rfl⟩
+    exact orbit_accepted M hc hseed t
+  · rintro ⟨P,⟨N,M,hreg⟩,hf,horb,hbad⟩
+    have hc : Closed M := (forward_closed_iff M).mp (fun u v h hu=>
+      (hreg v).mpr (hf u v h ((hreg u).mp hu)))
+    refine ⟨N,M,hc,(safe_basin_iff M hc).mpr (fun w hw=>hbad w ((hreg w).mp hw)),?_⟩
+    exact (hreg seed).mpr (horb seed ⟨0,rfl⟩)
+
+theorem checker_seed_outside {N : Nat} (M : DFA N) (h : Checker M) :
+    ¬NumericBad seed := (safe_basin_iff M h.1).mp h.2.1 _ h.2.2
+
+def complement {N : Nat} (M : DFA N) : DFA N where
+  positive := M.positive
+  step := M.step
+  final a c := !M.final a c
+
+theorem complement_run {N : Nat} (M : DFA N) (a : Fin N) (xs : List Nat) :
+    (complement M).run a xs=M.run a xs := rfl
+
+theorem complement_accepts {N : Nat} (M : DFA N) (w : Word) :
+    (complement M).accepts w ↔ ¬ M.accepts w := by
+  unfold DFA.accepts
+  change (!M.final ((complement M).run (complement M).start w.pairs) w.center)=true ↔ _
+  rw [complement_run]
+  change (!M.final (M.run M.start w.pairs) w.center)=true ↔
+    ¬M.final (M.run M.start w.pairs) w.center=true
+  cases M.final (M.run M.start w.pairs) w.center <;> decide
+
+/-- Complement candidate exactly: no commitments about whether the
+seed actually lies in the basin or whether the basin is regular. -/
+theorem regular_basin_complement {N : Nat} (M : DFA N)
+    (hreg : ∀ w,M.accepts w ↔ NumericBad w) :
+    Checker (complement M) ↔ ¬NumericBad seed := by
+  have hchar (w : Word) : (complement M).accepts w ↔ ¬NumericBad w :=
+    (complement_accepts M w).trans (not_congr (hreg w))
+  have hc : Closed (complement M) := (forward_closed_iff _).mp
+    (fun u v hs hu=>(hchar v).mpr (complement_forward u v hs ((hchar u).mp hu)))
+  have hs : Safe (complement M) := (safe_basin_iff _ hc).mpr (fun w h=>(hchar w).mp h)
+  constructor
+  · intro h; exact (hchar _).mp h.2.2
+  · intro h; exact ⟨hc,hs,(hchar _).mpr h⟩
+
+/-- Optional exact legality intersection, using original 3-state
+physical monitor, without altering the semantic checker contract. -/
+theorem regular_basin_legal_complement {N : Nat} (M : DFA N)
+    (hreg : ∀ w,M.accepts w ↔ NumericBad w) :
+    Checker (restrictPhysical (complement M)) ↔ ¬NumericBad seed := by
+  have hh : Checker (restrictPhysical (complement M)) ↔ Checker (complement M) := by
+    unfold Checker
+    rw [restrict_closed,restrict_safe]
+    exact and_congr_right (fun _=>and_congr_right (fun _=>restrict_seed _))
+  exact hh.trans (regular_basin_complement M hreg)
+
+theorem regular_basin_checker_iff (hreg : Regular NumericBad) :
+    (∃ N, ∃ M : DFA N, Checker M) ↔ ¬NumericBad seed := by
+  constructor
+  · rintro ⟨N,M,h⟩; exact checker_seed_outside M h
+  · intro hs
+    obtain ⟨N,M,hM⟩ := hreg
+    exact ⟨N,complement M,(regular_basin_complement M hM).mpr hs⟩
+
+def digits196 (i : Nat) : Nat := if i=0 then 6 else if i=1 then 9 else 1
+
+theorem canonical196 : Canonical 196 digits196 3 := by
+  refine ⟨by decide,?_,by decide,by decide⟩
+  intro i hi
+  unfold digits196; split <;> (first | decide | split <;> decide)
+
+theorem seed_fold196 : foldPrefix 3 (columnSum digits196 3)=seed := by decide
+
+theorem seed_outside_iff_lychrel : ¬NumericBad seed ↔ Lychrel196.IsLychrel 196 := by
+  constructor
+  · intro h k hp
+    cases k with
+    | zero => exact Lychrel196.no_palindrome_through_100 0 (by omega) hp
+    | succ k =>
+      have hh := (canonical_depth_exact k 196 3 digits196 canonical196).mpr ⟨k,by omega,hp⟩
+      rw [seed_fold196] at hh
+      exact h ((all_depth_numeric_bad seed).mp ⟨k,hh⟩)
+  · intro h hb
+    obtain ⟨k,hk⟩ := (all_depth_numeric_bad seed).mpr hb
+    rw [←seed_fold196] at hk
+    obtain ⟨j,_,hp⟩ := (canonical_depth_exact k 196 3 digits196 canonical196).mp hk
+    exact h (j+1) hp
+
+theorem regular_basin_checker_iff_lychrel (hreg : Regular NumericBad) :
+    (∃ N, ∃ M : DFA N, Checker M) ↔ Lychrel196.IsLychrel 196 :=
+  (regular_basin_checker_iff hreg).trans seed_outside_iff_lychrel
+
+/-- Prefix DFA states alone do not encode the original terminal
+condition: preserve center explicitly in the quotient graph. -/
+abbrev FoldKey (N : Nat) := Fin N×Option Nat
+def key {N : Nat} (M : DFA N) (w : Word) : FoldKey N :=
+  (M.run M.start w.pairs,w.center)
+
+def QuotEdge {N : Nat} (M : DFA N) (a b : FoldKey N) : Prop :=
+  ∃ u v, Step u v ∧ key M u=a ∧ key M v=b
+
+inductive QuotReach {N : Nat} (M : DFA N) (a : FoldKey N) : FoldKey N→Prop where
+  | refl : QuotReach M a a
+  | step {b c} : QuotReach M a b → QuotEdge M b c → QuotReach M a c
+
+def QuotBad {N : Nat} (M : DFA N) (a : FoldKey N) : Prop :=
+  ∃ w, BadWitness w ∧ key M w=a
+
+def QuotBasin {N : Nat} (M : DFA N) (a : FoldKey N) : Prop :=
+  ∃ w, NumericBad w ∧ key M w=a
+
+def SkeletonEq {N : Nat} (M B : DFA N) : Prop := M.step=B.step
+
+theorem key_skeleton {N : Nat} (M B : DFA N) (h : SkeletonEq M B) (w : Word) :
+    key M w=key B w := by
+  unfold key DFA.run SkeletonEq at *
+  rw [h]
+  rfl
+
+theorem quot_reach_trans {N : Nat} (M : DFA N) {a b c : FoldKey N}
+    (h : QuotReach M a b) (h' : QuotReach M b c) : QuotReach M a c := by
+  induction h' with
+  | refl => exact h
+  | step _ he ih => exact .step ih he
+
+theorem quotient_badBy_path {N : Nat} (M : DFA N) (D : Nat) (w : Word)
+    (h : BadBy D w) : ∃ a, QuotReach M (key M w) a ∧ QuotBad M a := by
+  induction D generalizing w with
+  | zero => exact ⟨key M w,.refl,w,h,rfl⟩
+  | succ D ih =>
+    rcases h with h|⟨v,hs,hv⟩
+    · exact ⟨key M w,.refl,w,h,rfl⟩
+    · obtain ⟨b,hb,hbad⟩ := ih v hv
+      exact ⟨b,quot_reach_trans M (.step .refl ⟨w,v,hs,rfl,rfl⟩) hb,hbad⟩
+
+/-- Avoiding the immediate bad classes is equivalent to avoiding
+every all-depth basin class along the quotient graph. -/
+theorem quotient_basin_avoid_iff {N : Nat} (M : DFA N) (a : FoldKey N) :
+    (∀ b, QuotReach M a b → ¬QuotBad M b) ↔
+      ∀ b, QuotReach M a b → ¬QuotBasin M b := by
+  constructor
+  · intro h b hr hb
+    obtain ⟨w,hbad,he⟩ := hb
+    obtain ⟨D,hD⟩ := (all_depth_numeric_bad w).mpr hbad
+    obtain ⟨c,hc,hcb⟩ := quotient_badBy_path M D w hD
+    rw [he] at hc
+    exact h c (quot_reach_trans M hr hc) hcb
+  · intro h b hr hb
+    obtain ⟨w,hbad,he⟩ := hb
+    exact h b hr ⟨w,badWitness_basin _ hbad,he⟩
+
+/-- Canonical final mask for a fixed original transition skeleton:
+accept exactly all quotient classes reachable from seed. Classical
+decidability suffices for existence; this is not a computed search. -/
+noncomputable def reachableMask {N : Nat} (M : DFA N) : DFA N where
+  positive := M.positive
+  step := M.step
+  final a c := by
+    classical
+    exact decide (QuotReach M (key M seed) (a,c))
+
+theorem reachableMask_skeleton {N : Nat} (M : DFA N) : SkeletonEq M (reachableMask M) := rfl
+
+theorem reachableMask_accepts {N : Nat} (M : DFA N) (w : Word) :
+    (reachableMask M).accepts w ↔ QuotReach M (key M seed) (key M w) := by
+  classical
+  unfold DFA.accepts
+  change decide (QuotReach M (key M seed) (key (reachableMask M) w))=true ↔ _
+  rw [←key_skeleton M (reachableMask M) (reachableMask_skeleton M) w]
+  exact decide_eq_true_iff
+
+theorem reachableMask_closed {N : Nat} (M : DFA N) : Closed (reachableMask M) :=
+  (forward_closed_iff _).mp (fun u v he hu=>
+    (reachableMask_accepts M v).mpr (.step ((reachableMask_accepts M u).mp hu) ⟨u,v,he,rfl,rfl⟩))
+
+theorem reachableMask_seed {N : Nat} (M : DFA N) : (reachableMask M).accepts seed :=
+  (reachableMask_accepts M seed).mpr .refl
+
+theorem reachableMask_safe_iff {N : Nat} (M : DFA N) :
+    Safe (reachableMask M) ↔ ∀ b, QuotReach M (key M seed) b → ¬QuotBad M b := by
+  constructor
+  · intro hs b hb hbad
+    obtain ⟨w,hw,he⟩ := hbad
+    have hh : (reachableMask M).accepts w := (reachableMask_accepts M w).mpr (he.symm ▸ hb)
+    exact numeric_bad_rejected _ (reachableMask_closed M) hs (badWitness_basin _ hw) hh
+  · intro h L q had ha hb
+    let w := foldPrefix L q
+    exact h (key M w) ((reachableMask_accepts M w).mp ha) ⟨w,⟨L,q,had,rfl,hb⟩,rfl⟩
+
+theorem same_key_same_accept {N : Nat} (M B : DFA N) (hsk : SkeletonEq M B)
+    (u v : Word) (h : key M u=key M v) : B.accepts u ↔ B.accepts v := by
+  rw [key_skeleton M B hsk u,key_skeleton M B hsk v] at h
+  unfold DFA.accepts
+  have h1 := congrArg Prod.fst h
+  have h2 := congrArg Prod.snd h
+  change B.run B.start u.pairs=B.run B.start v.pairs at h1
+  change u.center=v.center at h2
+  rw [h1,h2]
+
+def maskAccept {N : Nat} (B : DFA N) (a : FoldKey N) : Prop := B.final a.1 a.2=true
+
+theorem mask_accept_key {N : Nat} (M B : DFA N) (hsk : SkeletonEq M B) (w : Word) :
+    maskAccept B (key M w) ↔ B.accepts w := by
+  rw [key_skeleton M B hsk w]
+  rfl
+
+theorem mask_reach {N : Nat} (M B : DFA N) (hsk : SkeletonEq M B) (hc : Closed B)
+    (a b : FoldKey N) (ha : maskAccept B a) (hr : QuotReach M a b) : maskAccept B b := by
+  induction hr with
+  | refl => exact ha
+  | step _ he ih =>
+    obtain ⟨u,v,hstep,hu,hv⟩ := he
+    rw [←hu] at ih
+    rw [←hv]
+    exact (mask_accept_key M B hsk v).mpr (hstep.accept B hc ((mask_accept_key M B hsk u).mp ih))
+
+/-- Fixed transition skeleton admits some original final mask iff
+its seed quotient cannot reach an immediate physical bad class.
+The reachable mask is the least forward-invariant such mask on
+the quotient keys, and its existence is not a search certificate. -/
+theorem fixed_skeleton_checker_iff {N : Nat} (M : DFA N) :
+    (∃ B : DFA N, SkeletonEq M B ∧ Checker B) ↔
+      ∀ b, QuotReach M (key M seed) b → ¬QuotBad M b := by
+  constructor
+  · rintro ⟨B,hsk,hc,hs,hseed⟩ b hr hbad
+    obtain ⟨w,hw,he⟩ := hbad
+    have ha := mask_reach M B hsk hc _ _ ((mask_accept_key M B hsk seed).mpr hseed) hr
+    rw [←he] at ha
+    exact numeric_bad_rejected B hc hs (badWitness_basin _ hw) ((mask_accept_key M B hsk w).mp ha)
+  · intro h
+    exact ⟨reachableMask M,reachableMask_skeleton M,reachableMask_closed M,
+      (reachableMask_safe_iff M).mpr h,reachableMask_seed M⟩
+
+theorem reachableMask_minimal {N : Nat} (M B : DFA N) (hsk : SkeletonEq M B)
+    (hc : Closed B) (hseed : B.accepts seed) (w : Word) :
+    (reachableMask M).accepts w → B.accepts w := by
+  intro h
+  exact (mask_accept_key M B hsk w).mp (mask_reach M B hsk hc _ _
+    ((mask_accept_key M B hsk seed).mpr hseed) ((reachableMask_accepts M w).mp h))
+
+/-- Reachable-subset code equality is a right congruence, not just
+an equality of observed terminal bits. -/
+theorem code_right_congr {Q : Type} (A : Machine Q) (u v xs : List Nat)
+    (h : DepthResidualColor.code A u=DepthResidualColor.code A v) : DepthResidualColor.code A (u++xs)=DepthResidualColor.code A (v++xs) := by
+  classical
+  unfold DepthResidualColor.code
+  apply List.map_congr_left
+  intro q _
+  apply decide_eq_decide.mpr
+  constructor
+  · rintro ⟨a,ha,hpath⟩
+    obtain ⟨b,hpre,hpost⟩ := path_split hpath
+    obtain ⟨c,hc,hpre'⟩ := (code_same_reach A u v h b).mp ⟨a,ha,hpre⟩
+    exact ⟨c,hc,path_append hpre' hpost⟩
+  · rintro ⟨a,ha,hpath⟩
+    obtain ⟨b,hpre,hpost⟩ := path_split hpath
+    obtain ⟨c,hc,hpre'⟩ := (code_same_reach A u v h b).mpr ⟨a,ha,hpre⟩
+    exact ⟨c,hc,path_append hpre' hpost⟩
+
+theorem depthColor_right_congr (D : Nat) (u v xs : List Nat)
+    (h : depthColor D u=depthColor D v) : depthColor D (u++xs)=depthColor D (v++xs) := by
+  have hb := congrArg Fin.val h
+  have hcode := bits_injective_length _ _ ((depth_code_length D u).trans (depth_code_length D v).symm) hb
+  apply Fin.ext
+  change bits (code (depthMachine D) (u++xs))=bits (code (depthMachine D) (v++xs))
+  rw [code_right_congr _ _ _ _ hcode]
+
+def sizeD (D : Nat) := 2^countStates D+1
+
+noncomputable def encode (D : Nat) (u : List Nat) : Fin (sizeD D) :=
+  ⟨(depthColor D u).val+1,by unfold sizeD;have h:=(depthColor D u).isLt;omega⟩
+
+/-- Reserve state zero for the literal start; the other states
+encode reachable-subset colors. Only actually represented states
+need a chosen prefix; unreachable colors default to empty. -/
+noncomputable def representative (D : Nat) (a : Fin (sizeD D)) : List Nat := by
+  classical
+  exact if h : ∃ u, encode D u=a then Classical.choose h else []
+
+theorem representative_encode (D : Nat) (u : List Nat) :
+    encode D (representative D (encode D u))=encode D u := by
+  classical
+  unfold representative
+  rw [dif_pos ⟨u,rfl⟩]
+  exact Classical.choose_spec (show ∃ v, encode D v=encode D u from ⟨u,rfl⟩)
+
+theorem encode_color_eq (D : Nat) (u v : List Nat) (h : encode D u=encode D v) :
+    depthColor D u=depthColor D v := by
+  apply Fin.ext
+  have he:=congrArg Fin.val h
+  change (depthColor D u).val+1=(depthColor D v).val+1 at he
+  omega
+
+theorem representative_color (D : Nat) (u : List Nat) :
+    depthColor D (representative D (encode D u))=depthColor D u :=
+  encode_color_eq D _ _ (representative_encode D u)
+
+noncomputable def depthDFA (D : Nat) : DFA (sizeD D) where
+  positive := by unfold sizeD;exact Nat.succ_pos _
+  step a x := encode D (representative D a++[x])
+  final a c := by
+    classical
+    exact decide (BadBy D ⟨representative D a,c⟩)
+
+theorem representative_start (D : Nat) : representative D (depthDFA D).start=[] := by
+  classical
+  unfold representative
+  rw [dif_neg]
+  rintro ⟨u,h⟩
+  have hh:=congrArg Fin.val h
+  change (depthColor D u).val+1=0 at hh
+  omega
+
+theorem encode_step (D : Nat) (u : List Nat) (x : Nat) :
+    (depthDFA D).step (encode D u) x=encode D (u++[x]) := by
+  apply Fin.ext
+  change (depthColor D (representative D (encode D u)++[x])).val+1=_
+  rw [depthColor_right_congr D _ _ [x] (representative_color D u)]
+  rfl
+
+theorem encode_run (D : Nat) (u xs : List Nat) :
+    (depthDFA D).run (encode D u) xs=encode D (u++xs) := by
+  induction xs generalizing u with
+  | nil => simp [DFA.run]
+  | cons x xs ih =>
+    rw [DFA.run_cons,encode_step,ih]
+    simp [List.append_assoc]
+
+theorem depthDFA_run_nonempty (D x : Nat) (xs : List Nat) :
+    (depthDFA D).run (depthDFA D).start (x::xs)=encode D (x::xs) := by
+  rw [DFA.run_cons]
+  change (depthDFA D).run (encode D (representative D (depthDFA D).start++[x])) xs=_
+  rw [representative_start,encode_run]
+  rfl
+
+theorem depthDFA_exact (D : Nat) (w : Word) :
+    (depthDFA D).accepts w ↔ BadBy D w := by
+  classical
+  unfold DFA.accepts
+  change decide (BadBy D ⟨representative D ((depthDFA D).run (depthDFA D).start w.pairs),w.center⟩)=true ↔ _
+  rw [decide_eq_true_iff]
+  cases w with
+  | mk p c =>
+    cases p with
+    | nil =>
+      change BadBy D ⟨representative D (depthDFA D).start,c⟩ ↔ _
+      rw [representative_start]
+    | cons x xs =>
+      rw [depthDFA_run_nonempty]
+      simpa using depth_same_color D _ _ ⟨[],c⟩ (representative_color D (x::xs))
+
+theorem finite_depth_regular (D : Nat) : Regular (BadBy D) :=
+  ⟨sizeD D,depthDFA D,depthDFA_exact D⟩
+
+/-- The depth language is monotone. -/
+theorem badBy_mono_one (D : Nat) (w : Word) (h : BadBy D w) : BadBy (D+1) w := by
+  induction D generalizing w with
+  | zero => exact Or.inl h
+  | succ D ih =>
+    rcases h with h|⟨v,hs,hv⟩
+    · exact Or.inl h
+    · exact Or.inr ⟨v,hs,ih v hv⟩
+
+theorem badBy_mono (D k : Nat) (w : Word) (h : BadBy D w) : BadBy (D+k) w := by
+  induction k with
+  | zero => exact h
+  | succ k ih => exact badBy_mono_one (D+k) w ih
+
+/-- One *global* stabilization of adjacent depths suffices forever;
+requires equality for every original word, not just the seed/orbit
+or a finite sampled set. -/
+theorem stabilization_forever (D : Nat)
+    (h : ∀ w,BadBy (D+1) w→BadBy D w) (k : Nat) (w : Word) :
+    BadBy (D+k) w ↔ BadBy D w := by
+  induction k generalizing w with
+  | zero => exact Iff.rfl
+  | succ k ih =>
+    constructor
+    · intro hb
+      change BadWitness w ∨ ∃ v, Step w v ∧ BadBy (D+k) v at hb
+      apply h w
+      rcases hb with hb|⟨v,hs,hv⟩
+      · exact Or.inl hb
+      · exact Or.inr ⟨v,hs,(ih v).mp hv⟩
+    · intro hb
+      exact badBy_mono D (k+1) w hb
+
+theorem stabilization_basin_iff (D : Nat) :
+    (∀ w,BadBy (D+1) w→BadBy D w) ↔
+      ∀ w,NumericBad w ↔ BadBy D w := by
+  constructor
+  · intro h w
+    constructor
+    · intro hb
+      obtain ⟨k,hk⟩ := (all_depth_numeric_bad w).mpr hb
+      by_cases hle : k≤D
+      · have he : k+(D-k)=D := by omega
+        rw [←he]
+        exact badBy_mono k (D-k) w hk
+      · have he : D+(k-D)=k := by omega
+        exact (stabilization_forever D h (k-D) w).mp (he.symm ▸ hk)
+    · intro hw;exact (all_depth_numeric_bad w).mp ⟨D,hw⟩
+  · intro h w hw
+    exact (h w).mp ((all_depth_numeric_bad w).mp ⟨D+1,hw⟩)
+
+theorem stabilization_regular (D : Nat) (h : ∀ w,BadBy (D+1) w→BadBy D w) :
+    Regular NumericBad :=
+  ⟨sizeD D,depthDFA D,fun w=>(depthDFA_exact D w).trans (((stabilization_basin_iff D).mp h) w).symm⟩
+
+theorem stabilization_checker_iff (D : Nat) (h : ∀ w,BadBy (D+1) w→BadBy D w) :
+    Checker (complement (depthDFA D)) ↔ ¬BadBy D seed := by
+  exact (regular_basin_complement (depthDFA D)
+    (fun w=>(depthDFA_exact D w).trans (((stabilization_basin_iff D).mp h) w).symm)).trans
+    (not_congr (((stabilization_basin_iff D).mp h) seed))
+
+/-- If no positive numerical palindrome is ever reached on the
+actual orbit, its intersection with every depth language is empty.
+This is NOT global stabilization and is NOT stated as a proved
+fact about 196. -/
+theorem checker_actual_all_depth_absent {N : Nat} (M : DFA N) (h : Checker M)
+    (t D : Nat) : ¬BadBy D (orbit t).word :=
+  fun hb=>badBy_rejected M h.1 h.2.1 _ _ hb (orbit_accepted M h.1 h.2.2 t)
+
+/-- If there is no finite checker *and* 196 really is Lychrel, then
+the bad basin cannot be regular. Nonregularity alone is not the
+reverse implication of this theorem. -/
+theorem no_checker_lychrel_nonregular
+    (hno : ¬∃ N, ∃ M : DFA N, Checker M)
+    (hly : Lychrel196.IsLychrel 196) : ¬Regular NumericBad := by
+  intro hr
+  exact hno ((regular_basin_checker_iff_lychrel hr).mpr hly)
+
+theorem actual_step (t : Nat) : Step (orbit t).word (orbit (t+1)).word :=
+  ⟨(orbit t).size,(orbit t).col,(orbit t).ok,rfl,rfl⟩
+
+theorem seed_outside_actual_iff :
+    ¬NumericBad seed ↔ ∀ t, ¬NumericBad (orbit t).word := by
+  constructor
+  · intro h t
+    induction t with
+    | zero => exact h
+    | succ t ih => exact complement_forward _ _ (actual_step t) ih
+  · intro h; exact h 0
+
+theorem lychrel_actual_depth_stabilized (h : Lychrel196.IsLychrel 196) :
+    ∀ t D, ¬BadBy D (orbit t).word := by
+  intro t D hb
+  exact (seed_outside_actual_iff.mp (seed_outside_iff_lychrel.mpr h)) t
+    ((all_depth_numeric_bad _).mp ⟨D,hb⟩)
+
+/-- Abstract countermodel using the SAME word/DFA representation.
+This is not original reverse-add dynamics. It shows nonregularity
+of a bad basin alone cannot logically force nonexistence of a
+regular invariant separator. -/
+def equalRuns (w : Word) : Prop :=
+  ∃ n, w=⟨List.replicate n 1++List.replicate n 2,some 2⟩
+
+theorem equalRuns_nonregular : ¬Regular equalRuns := by
+  rintro ⟨N,M,hM⟩
+  obtain ⟨i,j,hij,_,he⟩ := Fusion196.UnaryExponentPeriod.unary_repeat M 1 M.start
+  let wi : Word := ⟨List.replicate i 1++List.replicate i 2,some 2⟩
+  let wj : Word := ⟨List.replicate j 1++List.replicate i 2,some 2⟩
+  have hai : M.accepts wi := (hM wi).mpr ⟨i,rfl⟩
+  have haj : M.accepts wj := by
+    unfold DFA.accepts wi at hai
+    unfold DFA.accepts wj
+    simp only [DFA.run_append]
+    unfold Fusion196.UnaryExponentPeriod.unaryRun at he
+    rw [←he]
+    simpa [DFA.run_append] using hai
+  obtain ⟨n,hn⟩ := (hM wj).mp haj
+  have hh := congrArg Word.pairs hn
+  have h1 := congrArg (List.count 1) hh
+  have h2 := congrArg (List.count 2) hh
+  simp [wj,List.count_append,List.count_replicate] at h1 h2
+  omega
+
+def singletonSeed : DFA 3 where
+  positive := by decide
+  step a x := if a=0 ∧ x=7 then 1 else 2
+  final a c := decide (a=1 ∧ c=some 18)
+
+theorem singleton_dead (xs : List Nat) : singletonSeed.run 2 xs=2 := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    rw [DFA.run_cons]
+    have h : singletonSeed.step 2 x=2 := by simp [singletonSeed]
+    rwa [h]
+
+theorem singleton_seed_exact (w : Word) :
+    singletonSeed.accepts w ↔ w=seed := by
+  cases w with
+  | mk p c =>
+    cases p with
+    | nil =>
+      change decide ((0:Fin 3)=1 ∧ c=some 18)=true ↔ _
+      simp [seed]
+    | cons a p =>
+      cases p with
+      | nil =>
+        unfold DFA.accepts singletonSeed
+        change decide (((if (0:Fin 3)=0 ∧ a=7 then 1 else 2):Fin 3)=1 ∧ c=some 18)=true ↔ _
+        by_cases he : a=7 <;> simp [he,seed]
+      | cons b bs =>
+        have h : singletonSeed.run singletonSeed.start (a::b::bs)=2 := by
+          rw [DFA.run_cons,DFA.run_cons]
+          have h0 : singletonSeed.step singletonSeed.start a=1 ∨ singletonSeed.step singletonSeed.start a=2 := by
+            change ((if (0:Fin 3)=0 ∧ a=7 then 1 else 2):Fin 3)=1 ∨ _
+            by_cases h : a=7 <;> simp [singletonSeed,DFA.start,h]
+          have h1 : singletonSeed.step (singletonSeed.step singletonSeed.start a) b=2 := by
+            rcases h0 with h|h <;> rw [h] <;> simp [singletonSeed]
+          rw [h1,singleton_dead]
+        unfold DFA.accepts
+        rw [h]
+        simp [singletonSeed,seed]
+
+theorem singleton_seed_disjoint (w : Word) :
+    singletonSeed.accepts w → ¬equalRuns w := by
+  intro ha hb
+  have hw := (singleton_seed_exact w).mp ha
+  obtain ⟨n,hn⟩ := hb
+  rw [hw] at hn
+  have hh := congrArg Word.center hn
+  change some 18=some 2 at hh
+  contradiction
+
+def ToyStep (u v : Word) : Prop := u=v
+
+theorem toy_nonregular_basin_regular_separator :
+    ¬Regular equalRuns ∧ singletonSeed.accepts seed ∧
+    (∀ w, equalRuns w ↔ ∃ v, ToyStep w v ∧ equalRuns v) ∧
+    (∀ u v, ToyStep u v → singletonSeed.accepts u → singletonSeed.accepts v) ∧
+    (∀ w, singletonSeed.accepts w → ¬equalRuns w) :=
+  ⟨equalRuns_nonregular,(singleton_seed_exact seed).mpr rfl,
+    fun w=>⟨fun h=>⟨w,rfl,h⟩,fun ⟨_v,h,hv⟩=>h.symm ▸ hv⟩,
+    fun _ _ h hu=>h ▸ hu,singleton_seed_disjoint⟩
+
+/-- Abstract count-down control: isolated seed 0, all other vertices
+reach bad vertex 1 in a finite but unbounded number of steps.
+Even a regular all-depth basin (positive unary lengths) need not
+have a globally stabilizing finite depth in general. This is not a
+statement about the actual decimal orbit. -/
+def ToyWithin (D a : Nat) : Prop := 0<a ∧ a≤D+1
+def CountDown (a : Nat) : Nat := if a≤1 then a else a-1
+
+theorem toy_within_recursion (D a : Nat) :
+    ToyWithin (D+1) a ↔ a=1 ∨ ToyWithin D (CountDown a) := by
+  unfold ToyWithin CountDown
+  split <;> omega
+
+theorem toy_actual_stable_global_strict (D : Nat) :
+    (¬ToyWithin D 0 ∧ ¬ToyWithin (D+1) 0) ∧
+      ∃ a, ToyWithin (D+1) a ∧ ¬ToyWithin D a := by
+  refine ⟨⟨by simp [ToyWithin],by simp [ToyWithin]⟩,D+2,?_⟩
+  unfold ToyWithin;omega
+
+/-- Exact finite key universe on the physical graph, independent of
+decimal width. Illegal terminal markers cannot enter a path. -/
+def legalCenters : List (Option Nat) :=
+  [none,some 0,some 2,some 4,some 6,some 8,some 10,some 12,some 14,some 16,some 18]
+
+theorem legalCenters_exact (c : Option Nat) : c∈legalCenters ↔ CenterValid c := by
+  cases c with
+  | none => decide
+  | some a =>
+    simp [legalCenters,CenterValid]
+    omega
+
+def keyPool (N : Nat) : List (FoldKey N) :=
+  poolProd (List.ofFn (fun i : Fin N=>i)) legalCenters
+
+theorem keyPool_length (N : Nat) : (keyPool N).length=N*11 := by
+  unfold keyPool
+  rw [poolProd_length,List.length_ofFn]
+  rfl
+
+theorem physical_key_mem {N : Nat} (M : DFA N) (w : Word) (h : Physical w) :
+    key M w∈keyPool N := by
+  exact poolProd_mem _ _ _ _ (List.mem_ofFn.mpr ⟨M.run M.start w.pairs,rfl⟩)
+    ((legalCenters_exact _).mpr h.2.1)
+
+theorem quotient_edge_mem {N : Nat} (M : DFA N) (a b : FoldKey N) (h : QuotEdge M a b) :
+    a∈keyPool N ∧ b∈keyPool N := by
+  obtain ⟨u,v,⟨L,q,had,hu,hv⟩,ha,hb⟩ := h
+  refine ⟨?_,?_⟩
+  · rw [←ha,←hu]
+    exact physical_key_mem _ _ (physical_of_fold had)
+  · rw [←hb,←hv]
+    exact physical_key_mem _ _ (physical_of_fold (NormalizationBridge.admissible_next q L had))
+
+theorem quotient_reach_mem {N : Nat} (M : DFA N) (b : FoldKey N)
+    (h : QuotReach M (key M seed) b) : b∈keyPool N := by
+  induction h with
+  | refl =>
+    exact physical_key_mem M seed ((physical_iff_foldable _).mpr original_seed_foldable)
+  | step _ he _ => exact (quotient_edge_mem M _ _ he).2
+
+#print axioms legalCenters_exact
+#print axioms keyPool_length
+#print axioms physical_key_mem
+#print axioms quotient_edge_mem
+#print axioms quotient_reach_mem
+#print axioms no_checker_lychrel_nonregular
+#print axioms actual_step
+#print axioms seed_outside_actual_iff
+#print axioms lychrel_actual_depth_stabilized
+#print axioms equalRuns_nonregular
+#print axioms singleton_dead
+#print axioms singleton_seed_exact
+#print axioms singleton_seed_disjoint
+#print axioms toy_nonregular_basin_regular_separator
+#print axioms toy_within_recursion
+#print axioms toy_actual_stable_global_strict
+#print axioms code_right_congr
+#print axioms depthColor_right_congr
+#print axioms representative_encode
+#print axioms encode_color_eq
+#print axioms representative_color
+#print axioms representative_start
+#print axioms encode_step
+#print axioms encode_run
+#print axioms depthDFA_run_nonempty
+#print axioms depthDFA_exact
+#print axioms finite_depth_regular
+#print axioms badBy_mono_one
+#print axioms badBy_mono
+#print axioms stabilization_forever
+#print axioms stabilization_basin_iff
+#print axioms stabilization_regular
+#print axioms stabilization_checker_iff
+#print axioms checker_actual_all_depth_absent
+#print axioms key_skeleton
+#print axioms quot_reach_trans
+#print axioms quotient_badBy_path
+#print axioms quotient_basin_avoid_iff
+#print axioms reachableMask_skeleton
+#print axioms reachableMask_accepts
+#print axioms reachableMask_closed
+#print axioms reachableMask_seed
+#print axioms reachableMask_safe_iff
+#print axioms same_key_same_accept
+#print axioms mask_accept_key
+#print axioms mask_reach
+#print axioms fixed_skeleton_checker_iff
+#print axioms reachableMask_minimal
+#print axioms basin_backward
+#print axioms complement_forward
+#print axioms badWitness_basin
+#print axioms forward_closed_iff
+#print axioms safe_basin_iff
+#print axioms checker_iff_regular_invariant_separator
+#print axioms checker_seed_outside
+#print axioms complement_run
+#print axioms complement_accepts
+#print axioms regular_basin_complement
+#print axioms regular_basin_legal_complement
+#print axioms regular_basin_checker_iff
+#print axioms canonical196
+#print axioms seed_fold196
+#print axioms seed_outside_iff_lychrel
+#print axioms regular_basin_checker_iff_lychrel
+end Native790.BasinSeparator
