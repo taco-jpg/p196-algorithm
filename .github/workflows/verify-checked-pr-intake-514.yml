@@ -59,7 +59,7 @@ jobs:
               raw=log.read_bytes()
               row.update(exit=r.returncode,sha256=hashlib.sha256(raw).hexdigest(),bytes=len(raw));save()
               print(name,r.returncode,raw[-1500:].decode(errors="replace"),flush=True)
-              assert r.returncode==0,name
+              if name=="catalog-write": assert r.returncode==0,name
           def sha(raw):
               return hashlib.sha256(raw).hexdigest()
           def blob(raw):
@@ -70,7 +70,7 @@ jobs:
           save()
           assert remote("main")==main and remote("research/531-o9-four-history-20261228")==workflow_head
           parents=[line.split()[1] for line in git("cat-file","-p",workflow_head).splitlines() if line.startswith("parent ")]
-          assert parents==["26197237681757c44fb36ca2dff235b88a9997e4"],parents
+          assert parents==["871be99d23cbc6913bdffca299203abd00676908"],parents
           for x in (main,oldbase,candidate):
               git("fetch","--no-tags","--depth=1","origin",x)
           assert git("rev-parse",candidate+"^{tree}")==candidate_tree
@@ -124,7 +124,7 @@ jobs:
               assert not git("ls-tree","-r",main,"--",root),root
               names=sorted(filter(None,cmd("git","ls-files","-z","--",root).stdout.decode().split("\0")))
               assert len([p for p in names if p.endswith(".lean")])==n
-              members=[]
+              members=[]; supplemental=[]
               archive=out/(Path(root).name+".zip")
               with zipfile.ZipFile(archive,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
                   for name in names:
@@ -140,9 +140,33 @@ jobs:
                       info.external_attr=int(mode,8)<<16
                       z.writestr(info,raw,compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)
                       members.append({"path":name,"mode":mode,"bytes":len(raw),"sha256":sha(raw),"git_blob":oid})
+                  # Add only explicitly bound supplemental members to repair three
+                  # pre-existing historical README references without changing any
+                  # original archived byte.
+                  additions={}
+                  if root.endswith("actual196-p5-growing-parents"):
+                      for name,target in [
+                          (root+"/history/p5_growing/README.md","../../p5_growing/README.md"),
+                          (root+"/history/checkpoint004/p5_growing/README.md","../../../p5_growing/README.md")]:
+                          raw=("# Historical link target\n\nThis navigation file was added only in the canonical archive wrapper. The original result report is [here]("+target+"). No proof source or historical README was edited.\n").encode()
+                          additions[name]=(raw,"100644","supplemental navigation alias to the original archived report")
+                  if root.endswith("letter18-schema-obstruction"):
+                      dep="research/checkpoints/folded-dfa-196-fusion/power-refinement/long18.cpp"
+                      raw=Path(dep).read_bytes()
+                      mode,oid,stage,_=git("ls-files","--stage","--",dep).split(maxsplit=3)
+                      assert stage=="0" and blob(raw)==oid and mode in ("100644","100755")
+                      additions[dep]=(raw,mode,"exact referenced dependency from the same assembled intake")
+                  for name,(raw,mode,origin) in sorted(additions.items()):
+                      assert name not in names
+                      info=zipfile.ZipInfo(name,date_time=(1980,1,1,0,0,0))
+                      info.compress_type=zipfile.ZIP_DEFLATED
+                      info.create_system=3
+                      info.external_attr=int(mode,8)<<16
+                      z.writestr(info,raw,compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)
+                      supplemental.append({"path":name,"mode":mode,"bytes":len(raw),"sha256":sha(raw),"git_blob":blob(raw),"origin":origin})
               with zipfile.ZipFile(archive) as z:
-                  assert z.namelist()==names and z.testzip() is None
-                  for m in members:
+                  assert z.namelist()==names+[m["path"] for m in supplemental] and z.testzip() is None
+                  for m in members+supplemental:
                       raw=z.read(m["path"])
                       assert sha(raw)==m["sha256"] and blob(raw)==m["git_blob"] and len(raw)==m["bytes"]
               git("rm","-r","-f","--",root)
@@ -150,8 +174,8 @@ jobs:
               target=folder/"original-verified-checkpoint.zip"
               target.write_bytes(archive.read_bytes())
               readme=folder/"README.md"
-              readme.write_text("# "+title+"\n\n"+scope+"\n\nThis is a complete frozen source and evidence packet, not an active Lean registry project. It contains "+str(len(members))+" original files, including "+str(n)+" raw Lean inputs. The archive retains every original repository-relative path, file mode and byte. See [the exact original candidate](https://github.com/taco-jpg/p196-algorithm/tree/"+candidate+"/"+root+") for original documentation and authorship, [the complete archive](original-verified-checkpoint.zip) to reconstruct it, and [the manifest](ARCHIVE_MANIFEST.json) for each original SHA-256 and Git blob identity. Extract into a separate checkout at the original source commit, never over the canonical repository. The archived checks are earlier proof verification; the publication gate is not a new kernel replay.\n")
-              manifest={"schema":1,"archive_source_commit":candidate,"archive_source_tree":candidate_tree,"original_root":root,"original_file_count":len(members),"raw_lean_input_count":n,"files":{target.name:{k:v for k,v in record(target,target.name).items() if k!="path"},readme.name:{k:v for k,v in record(readme,readme.name).items() if k!="path"}},"archive_members":members,"original_language_exception_manifest":original_exceptions,"archived_language_exceptions":[x for x in archived_exceptions if x["root"]==root]}
+              readme.write_text("# "+title+"\n\n"+scope+"\n\nThis is a complete frozen source and evidence packet, not an active Lean registry project. It contains "+str(len(members))+" original files, including "+str(n)+" raw Lean inputs. The archive retains every original repository-relative path, file mode and byte. Any separately listed supplemental members preserve historical link targets only. See [the exact original candidate](https://github.com/taco-jpg/p196-algorithm/tree/"+candidate+"/"+root+") for original documentation and authorship, [the complete archive](original-verified-checkpoint.zip) to reconstruct it, and [the manifest](ARCHIVE_MANIFEST.json) for each original SHA-256 and Git blob identity. Extract into a separate checkout at the original source commit, never over the canonical repository. The archived checks are earlier proof verification; the publication gate is not a new kernel replay.\n")
+              manifest={"schema":1,"archive_source_commit":candidate,"archive_source_tree":candidate_tree,"original_root":root,"original_file_count":len(members),"raw_lean_input_count":n,"files":{target.name:{k:v for k,v in record(target,target.name).items() if k!="path"},readme.name:{k:v for k,v in record(readme,readme.name).items() if k!="path"}},"archive_members":members,"supplemental_members":supplemental,"original_language_exception_manifest":original_exceptions,"archived_language_exceptions":[x for x in archived_exceptions if x["root"]==root]}
               (folder/"ARCHIVE_MANIFEST.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2,sort_keys=True)+"\n")
               git("add","--",str(folder))
               records.append({"root":root,"members":len(members),"raw_lean":n,"archive":record(target,str(target))})
@@ -189,6 +213,7 @@ jobs:
             ("language",["python3","-B","tools/check_documentation_language.py","--check"]),
             ("changed-verification",["python3","-B","tools/verify.py","--changed",main])]:
               gate(name,argv)
+          assert all(g.get("exit")==0 for g in state["gates"]),[(g["name"],g.get("exit")) for g in state["gates"]]
           assert not git("diff","--name-only") and not git("ls-files","--others","--exclude-standard")
           assert git("write-tree")==checked and remote("main")==main and remote("research/531-o9-four-history-20261228")==workflow_head
           # Stage only verified exact Git tree/blobs; the connector owns ref moves.
