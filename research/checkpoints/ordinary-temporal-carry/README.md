@@ -50,11 +50,16 @@ The [eight imported endpoint checks](WindowAudit.lean.txt) passed. See [original
 
 The original failed divisibility rewrites and their source are preserved in [Recover-01](logs/Recover-01). The fixed [compile and kernel replay](logs/Recover-02) and [imported audit](logs/Recover-03) all returned 0. [Four endpoint contracts](RecoverAudit.lean.txt) include `growing_recover`, which recovers the entire pair-sum word and the ordinary hit integer from the previous carry observations. The largest axiom set is the three permitted axioms. Recover imports Mask from `4a0c4668071219fd9c39c1c44c284bdc12c6b2ad`. SHA-256 values are `92e2ad26e2e52bdad8cea7581ff4674608f59ae2c0e491f880c1ad6655b2fd25` (source) and `f5500b1cff7926cee0d3ddb25177cfaec99e32014c6f8e1366a16d46774a1088` (object).
 
-## Pending extensions
+## A direct 196 rejection
 
-The [Actual source](P196/TemporalCarry/Actual.lean.txt) and the [Physical source](P196/TemporalCarry/Physical.lean.txt) below have **no completed verification receipts yet**. Only the preceding four modules, through [3401f1ed](https://github.com/taco-jpg/p196-algorithm/commit/3401f1edc972e4733d72ea21b352269252b2251f), count as checked. The draft documents the intended interfaces while the shared machine is under load.
+[Actual.lean](P196/TemporalCarry/Actual.lean.txt) takes the width L at time t and the previous 2k+2 rows, where k = ⌈L/2⌉. The accepted finite exclusion and width upper bound guarantee that every possible growing hit at t+1 has this many earlier rows. From the key r, test that the recovered outer coefficient is 11, the middle is zero at odd widths, and the whole recovered coefficient sum modulo 9 equals twice the digit-sum phase at t, reduced modulo 9.
 
-* Actual targets a literal clock rejection for a growing hit. Its first build is in progress. The extra input is MaskPopulation from [PR 526](https://github.com/taco-jpg/p196-algorithm/tree/040154817dc83a3d8d1bab8aac8eced7cdca7fe3/research/checkpoints/actual196-mask-population), pinned with its inherited objects in [provider.py](provider.py).
-* Physical targets equality to the ordinary predicted source and the complete mask test, using BinaryMask from [PR 521](https://github.com/taco-jpg/p196-algorithm/tree/4042e0ea190d9470201d4530478916e248465f96/research/checkpoints/direct196-overflow-binary-code). This draft awaits the Actual object.
+* `actual196_recover` and `all196` tie the entire recovered mask and the ordinary hit integer to the actual orbit. The latter supplies the preceding physical window and allows every canonical representation of its start.
+* `reject196` has no hit or growth premise. Failure of the arithmetic test excludes a growing palindrome at t+1. The non-growing branch remains separate.
+* The only additional input is MaskPopulation from [PR 526](https://github.com/taco-jpg/p196-algorithm/tree/040154817dc83a3d8d1bab8aac8eced7cdca7fe3/research/checkpoints/actual196-mask-population). Its inherited CarryPartition and StrideCounts come from [PR 511](https://github.com/taco-jpg/p196-algorithm/tree/6f1f09910515d74116577088beb8ae2c4bbd231b/research/checkpoints/direct196-global-overflow-carry). [provider.py](provider.py) binds the exact original source and object hashes. The existing objects were used read-only.
 
-All original module and audit bytes from the previous checkpoint are retained unchanged with inactive text suffixes. No main-branch changes or claim of the conjecture.
+[Compile and kernel replay](logs/Actual-01) and [imported audit](logs/Actual-02) passed for [four contracts](ActualAudit.lean.txt), each with `propext`, `Classical.choice`, and `Quot.sound`. Original compile time under high contention was 507.82 seconds, replay 30.34 seconds. The source SHA-256 is `9d6479c8b991875b6eb185f71f925ec12a05aa3e55faf9a66b2338ebaaec0483` and the object SHA-256 is `8f08167a1bf5072c8538b0776102548cb8050859a07fd11f10f04bd3d1685a20`. The imported audit was launched with a shared advisory lock via [queued_gate.py](queued_gate.py). Compile in order Row, Window, Mask, Recover, Actual.
+
+## Pending extension
+
+[Physical](P196/TemporalCarry/Physical.lean.txt) remains unverified pending the combined gate on the exact BinaryMask provider from PR 521. Only the 24 endpoints through Actual count here.
