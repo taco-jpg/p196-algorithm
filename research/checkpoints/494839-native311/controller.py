@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Native38 unactivated continuation template: exact Original37 evidence, accepted copies, and unconsumed sources only."""
+"""Native39 frozen continuation: exact Original38 evidence, accepted copies, and unconsumed sources only."""
 import base64, gzip, hashlib, json, os, re, resource, shutil, signal
 import subprocess, sys, tarfile, time, traceback, urllib.error, urllib.parse, urllib.request, zipfile
 from pathlib import Path
 REPO="taco-jpg/p196-algorithm"
 BRANCH="research/494839-cp126-source-progress"
 WORKFLOW="research-494839-native311-once.yml"
-TARGETS=["140ef7d5e6af40c466575d2e6089e0627fbc4ce8","a40884491e00657a955a1e4ee109c8309ead1230","2306c108b348a4661301e51b3ded69ac3a374423","5811ab745313a3c1d89fb51a80e02dfd229938bf","7e82910c741a76b22e954f09d0373bc9d4aae303","3ee437f9172e0ae0f77d0fa7ab6fa3200bb6ab0b","403f01c159aa3f6f5a35b3c4eca6b0ca4b147d54","b18bfc065aa75b13d569b11e5f2c9f643f441c09","907175e74b4192ade7ed1549f452c228998e18b2","a8acec73ac451590c0a39b6dba8104bdd763f946","e9119fe2a0dbab38e77b8bea78ba838eee1b6cf8","1eca960bce6a5fc982366989b43d88d7313b2bd1","772534acf91161587b7ac2369be8e08aea32ea4b","624ba8a401ec33b11612fe04c35784f9ec895ba4","11c51b3d3cbf0e49fe065c5a4959f85e4eb792db","cd1091899526ed81c80228377c907edaa445545f","1a2db44468c7f6a0e17885924be48c4381ed53d4","3f0f13726f23ca08c203ca7002dd503ef31e59c9","2cc7b7329de2c4147e32a35edb41058e6c04ce5e","1502b2db747728d4da060f33cb2493eb199bd677","80d0b28325e768dddc6bc58be26ac361cf67213e","6e0fdeb1cf179b8d487e8b6e9083d9da6eccf1cb","c1c28928ddbd8d846c23457a8cadd8d11442d54f","fa47cb6cb29b048d6ca6b3a3e7de2b8168d7c926","caf3be5b61577357c91f3784881a33abb5d4df43","33c1680078c808b4e759e92290a9a9b2b6b7d0eb","0e10bd06d33e7417cd875430a75919b0c43ac81a","a41c38ab13ac6c4ca6f85a2139e805e1f9951ed7","617fd7136d2d51c9d5ead5479b75e2375ac012ad","41b0479fcac75e0eb261347d25b825dfe2682a50","edf4d2d16e5b780431d77b5c324f17f6bb797fda","81114c4d72e0154eeb8c296503ecd005f8dc4c5e","d258c19da360645f98f43f5eee4ca6b96e3cea7f","dfc30bf81207a894f3cb23133530fbdf867e4c96","e30f459fd2a0d68b35ac4c26fc87499c447bb0ed","6dbd2af54b4ff61ab4b9fefb5cfba6ecf64cf7eb","788601a5ae6813ef2a2ccba5731eae8376493dba","08c31a101b933dab1c31415959b97d48bc1a63f1","52c4601296cd9cb65f806767aa4ca534c69ca04f","4c3c18a465200433dd2561c4358481a7eb66dfa8","0df252aaf1bdb10085d9ea40315d92f246250ca4","f9a66867815c0ed104c5b2aad7f59cf640aab96a","39fc7cfde67647ef79f76eba9d2d1c7d18d0ce7e","445ad999841378df4690e7d760318dc232346526","3d1c93f527c8fae1bc6b8347d972af3472148203","381df59ee385f2884c449817ad7942445ba06d6c","91b04a46f24db89abce40f3c7c24bc7fd3dc0634","2987f7ad1925816a41ff16b198c498e362ecfe47","7cfe480ae6f583f42635eac0c27bf8eb8f6b2a4c","5d2ca05f04bbaf56b4bcf9b4688aa8e1fb28d579","c97574c14dde0c832d4120f2303a2fa990299ff8","6ffdbcb6f6382f30975d91b79c817bd126c6a3bd","610f704376d4931d817b119d899d488a8aed06d1","d694eba328b59b573d425015dc9e88ae939028a7","4f4e90fc14551b591ea3471412eb2b1d18b0cfe9","020e1a843ba2de8d2e999312839afc0128ff0fc4","d93749a1267e2bfaa5c2656fdcb9e111231a6b35","825e13beb61c561b4f6d2fa2b25aa33ff9293f31","35915c5ec12c0ba497cbb6ddadf8bb7b32b235ac","73eea402fd12b35a8bfdfa2c456e149f57573362","4cfe5a72d85d3444e23cae2f675958c29327c502","c52e8d5f239a728bc61eb0e3c88b81385da7c4b0","ca02162091d0a9749dcd0f12c373c7ad1ab4d39f","12f6bb8f7e8dae96c7d87f5d31202fbf169f9cf8","ada1d67914f71b644da987e01918d98b17a1da54","f1a30a259bc5367f720522a8a89ab1153cacd20e","29646fcc5d2202d63ffaafb0a21ace46f09d96a1","2deea09022a7cfed9e5c1fc5878d5fefe158657c","0e2e57221b544ddecda8d406704bbaff4d8ba7a6","e3263ed88fb8f66a4baa579479a5eb9bcd231388","81d7ae3d53bb51ba7b589fcbb4bc9a8b9ca1e9e4","6cc531eb8fb865372798e29f1293420f7209cf81","cb1502805f2451fb9e944cd037aa7c1da419714e","9a335f3246ed5d4a086445a7a023f0fcc234e00f","eed69e94c33292ce93f0d3f4f9edc5e4fec5e9e7","ea592fafed59547cef505d458fd255e421157ee5","2f226a808da97b5dec4ad969942119e536839c43","2da5d6d61d495143a3ad88ae522fd0596347c23e","bd200b2695be261d4b4396a91499a49abf5f6ea1","37243eb6f38404791099df724c1bf87ab4a6e22e","06a34551abe97da9154477206ed3b6436376c32d","ae54a3209f66a92170ef60677b0171d7e917686e","1fa4256ad3c317575d7d4a8798edbbe48eb7fd3c","4c7f19f0dbe2e650230513f28688276ea36bd3f1","bc7bd75755d9a529a45fb12a37dbb46fb61bc1fb","aeb344a2c839c3793fd77c21a5f68f829bf22c44","aa451365c7614c30005d1125483f1f181884a304","7d91635c083da505994b2846c0a0724e3ca19033","e1041f7db8dbc8bc622a15a24b76ea037d100b8f","37dfa9fcb645b96482abbf0d79aff2ee282b1987","c0098219f37eac84a391498fdcbe732658ced6be","9578854781286be1a78ccf50ab7cf4a994803e1b","8fb70d5b9cd4feb7262740b20c300946aa374a90","4ae6467974e9913e5226ce9be104c44c28187e07","e7d8392779e2a05a02dda6f34f2df82988c0b7c7","29689d7919047fd4b355d0f9c882c1142b3ce409","8058578a80380847d9a40b17aa7fbd05bb996780","04eb46104e171975864448896930064e39844ba2","4cf9f7dd3bde16a24610d08b994ac524a2b05286","2ab092344f640a65b4bbf59023507e973fb9ea82","c659f9c974ea5f8af8933c3cc9e1f3daa02b5a2b","dc2b87fd8fcb45ad8089c09d96887f1d3637b09c","707f8ddbdd21bf2d1e6a9f067bd3d0968d2e66e7","e84b78f45861f02fb614d8883b105eeead92bdea","9f2eb4be3b3cc9de9feb2061b513bc0f9c2bb7c4","e1b69e3caf74f76a23a5f474106dc9947e838550","b63feb20879ad070a62ceb1612f1e7242275d05f","400de912e92adddb8271a0fc746dd30263007556","1c65d84b622133640c2ceb53d62b7fb7d18c1ba8","3e999cfb57c0796a6f5a836e3f9bc4fc82cb1e65","77a8698c59e27a301539d292dfb09e54714daa9a","7d312e32f3dd64fdff04cf178d4d91e994a194e5","4f61ea9ffdf41f7882c23175bfd1d97c2d183a78","aca162b8f8e97f7aef34f65f701c6080e688a551","9e9e462cb250f29592bdc869b8b0b101e9f51626","70aca04eb9160143360821bfa98b25386ebbf2c8","30ebacb36b36e8a7e1d33a8aa76dd5db6cc1b3fd","c73c4116a6cd5a2c768262d52df26141db2b4874","e3636bd8da85a846bf1412daf894e6fbf1aacb2a","13dc797b1e855d6973f805ec142ad9e83d6e74ab","4791e72c900a76d5a513fbbd526dcb7e3ad6ef6a","6ebd01f78705f9ab17a6d9556ea913f1a6b1a5c4","40ac95a5f51c8575abeefcab359751a76883305e","1432a0afc2ee1ced3e8577a2d2a8e99d4d050510","7948900780e8c9fc78032d130fe68302105f784a","5ffe5bcf6c2a028a820911658ba7e1396adbba05","debdc7cb447765ece1bf8b34f884e0d85be30be1","c4662c564fac71c2c2d5218ad097d13e890f4bed","089b6eeb1310ab302c328d7153f03053adcc5f93","0435d3d9dfddd4632b52824a95d637defeff6e82","2a8ea02a31e0d6a51869de5c84041f0c1c095183","34a2dd0bda26f923aab5e7d3eb2e5fa5cf1aecc3","06bfae37eaaaa3e9e509672e6103af6ebcdeb4ea","3ffc584bb6cdf7db101b11892691a63b94a1ce5c","273445d44db5f5d378664f8540c18444ec557281","72b6e454b558ed5ad4f4472bb5b146a6c7e49a4e","972cfdcb9c5b809cd2fb0e328d113b6215bb9497","560477a886951e31f72d46a82af35fa24b2e99be","d9f0f742f8f9f9d419f1d1d03b8fe2446389a1d2","772904db5871dc776dd5c061e31917f1c0e15255","2f5ef56ab56b9bfd7a7fb65ce523e76dc74f5769","ebc9e76f9e8beae0b961e5ec4aabcf340ee8fa0d","2093f5c9b67ef4468b8305a9efc557f348c21114","1e660baaccfab9848e77d50b3250c8316aa336e6","37c25c9292a3af4095faee3da1bb08d2abdcb081","fd09d7e76316cd66c5f3738a10f6a64dbd7e6f16","54e9e0fed08a6c9daf9c0015b5cc52b01b4d1a3a","01963388245a8b79597dcb5bb65540c30054fbda","cb04e6f08192a056295d7fac8cfc3f9ffa8748c6","cbfa53269333f4d50d341515a6330047f97dfaf2","6b87e23cbbd955c5fad368cfa297a0312e5810eb","796e97093bfa430f955f4740d77d7c328818a587","80f074b4acb53ba998583cd3135048bdebc03b4f","bee24962e57a75dcba5ddc6c72a37841017a7cd9","78c48fe7fb2a3e86848eb815e48b4601218d0ecc","d254fd89756995c1504ef203974abad4010d07ea","fbbee113053a74b21029d2b0931da437c8c603f7","9279d4f4b1b0917847d4c301bb0a74196526e3b3","25239d3f0f89ab9a32760f7bb95e7f42f500c0c4","8848e0bc9c4987955e74a0f989b825e4bc623d07","0a7af6aa95b3575f880affc3e2281cb973323d24","88c822ce89732d70f60353a26a809e7f0d4f4e6e"]
-FROZEN_TARGET_COUNT=162
+TARGETS=["372609c25d4fa1590cc49754eabbba9d52ef6215","344a02a9c8ac2eb45449d564fb99344188e7f667","aca08f4ed2556214d0963b40e73e52babe418bee","5eddc45be4ec5803f991196205874ceed57faaff","f324ee9d040f81f47068d18d7434ec4ca1c8fd3f","2c65a2173a00f579ed7c3dd46cb381d12afacb5b","17b1b265e442659639cc75fe6aab5d702ba38018","a28b4d0e4c695acf78c7cf9b229debd3e6cc1f9d","b47844cbfb2d3bedcb0a0e57793bfc7ee9addc90","f0a585b5974e937d1b46eb0e73f333a8a9e4d516","ec215f41a4cbb27a25a224f5aa0b5e99231caf60","403f01c159aa3f6f5a35b3c4eca6b0ca4b147d54","2beb0a018018a0934bead79eb746402f6867b189","a8acec73ac451590c0a39b6dba8104bdd763f946","e9119fe2a0dbab38e77b8bea78ba838eee1b6cf8","1eca960bce6a5fc982366989b43d88d7313b2bd1","772534acf91161587b7ac2369be8e08aea32ea4b","624ba8a401ec33b11612fe04c35784f9ec895ba4","11c51b3d3cbf0e49fe065c5a4959f85e4eb792db","cd1091899526ed81c80228377c907edaa445545f","1a2db44468c7f6a0e17885924be48c4381ed53d4","3f0f13726f23ca08c203ca7002dd503ef31e59c9","2cc7b7329de2c4147e32a35edb41058e6c04ce5e","1502b2db747728d4da060f33cb2493eb199bd677","80d0b28325e768dddc6bc58be26ac361cf67213e","6e0fdeb1cf179b8d487e8b6e9083d9da6eccf1cb","fa47cb6cb29b048d6ca6b3a3e7de2b8168d7c926","caf3be5b61577357c91f3784881a33abb5d4df43","e1815a635861a6bc6797f165fa8961418b71750d","e30f459fd2a0d68b35ac4c26fc87499c447bb0ed","6dbd2af54b4ff61ab4b9fefb5cfba6ecf64cf7eb","52c4601296cd9cb65f806767aa4ca534c69ca04f","4c3c18a465200433dd2561c4358481a7eb66dfa8","0df252aaf1bdb10085d9ea40315d92f246250ca4","f9a66867815c0ed104c5b2aad7f59cf640aab96a","39fc7cfde67647ef79f76eba9d2d1c7d18d0ce7e","445ad999841378df4690e7d760318dc232346526","3d1c93f527c8fae1bc6b8347d972af3472148203","381df59ee385f2884c449817ad7942445ba06d6c","91b04a46f24db89abce40f3c7c24bc7fd3dc0634","2987f7ad1925816a41ff16b198c498e362ecfe47","599fcee8dc87fda207faaa5714d1453ec3ae5c22","4cf9f7dd3bde16a24610d08b994ac524a2b05286","4c7f19f0dbe2e650230513f28688276ea36bd3f1","c659f9c974ea5f8af8933c3cc9e1f3daa02b5a2b","be14bd07c207c2ebcd34682a14085e908a2c28a9","707f8ddbdd21bf2d1e6a9f067bd3d0968d2e66e7","e84b78f45861f02fb614d8883b105eeead92bdea","2deea09022a7cfed9e5c1fc5878d5fefe158657c","37243eb6f38404791099df724c1bf87ab4a6e22e","ae54a3209f66a92170ef60677b0171d7e917686e","7cfe480ae6f583f42635eac0c27bf8eb8f6b2a4c","bc7bd75755d9a529a45fb12a37dbb46fb61bc1fb","e1b69e3caf74f76a23a5f474106dc9947e838550","b63feb20879ad070a62ceb1612f1e7242275d05f","e3493cdb741a7ab491290a16b8e2c57a8c2e4f71","5b9a994b17dc28037c52e49c0d2e444a4b3893cf","6ffdbcb6f6382f30975d91b79c817bd126c6a3bd","d694eba328b59b573d425015dc9e88ae939028a7","4f4e90fc14551b591ea3471412eb2b1d18b0cfe9","5d2ca05f04bbaf56b4bcf9b4688aa8e1fb28d579","5a0a1c798598ae1cc97112346456ccc5d359a49e","0e2e57221b544ddecda8d406704bbaff4d8ba7a6","e3263ed88fb8f66a4baa579479a5eb9bcd231388","1c2d42e4b6e6752fe996a461a8759cdb17ff8e55","4f73dc4805639e017d27f48cc6d8d201e15f8e48","652e55e958a3c6bbf978ba921decd2d9decfdae8","cd6b6ed3e069b56b8adb210f9c6eba2c59efc79a","610f704376d4931d817b119d899d488a8aed06d1","020e1a843ba2de8d2e999312839afc0128ff0fc4","d93749a1267e2bfaa5c2656fdcb9e111231a6b35","825e13beb61c561b4f6d2fa2b25aa33ff9293f31","f74e7758aee357f49abc41906936155c6a0c5a61","6436870e41e259f3cd5dc594587ba900e0031ef2","e0fcc5361cb4a741c05c9b9312f69e2b58afe4cc","9a335f3246ed5d4a086445a7a023f0fcc234e00f","eed69e94c33292ce93f0d3f4f9edc5e4fec5e9e7","ea592fafed59547cef505d458fd255e421157ee5","2f226a808da97b5dec4ad969942119e536839c43","aeb344a2c839c3793fd77c21a5f68f829bf22c44","42038e4ff80d40f256dd05f97040380fe99621d2","7d91635c083da505994b2846c0a0724e3ca19033","e1041f7db8dbc8bc622a15a24b76ea037d100b8f","37dfa9fcb645b96482abbf0d79aff2ee282b1987","c0098219f37eac84a391498fdcbe732658ced6be","9578854781286be1a78ccf50ab7cf4a994803e1b","e7d8392779e2a05a02dda6f34f2df82988c0b7c7","29689d7919047fd4b355d0f9c882c1142b3ce409","400de912e92adddb8271a0fc746dd30263007556","1c65d84b622133640c2ceb53d62b7fb7d18c1ba8","3e999cfb57c0796a6f5a836e3f9bc4fc82cb1e65","77a8698c59e27a301539d292dfb09e54714daa9a","7d312e32f3dd64fdff04cf178d4d91e994a194e5","4f61ea9ffdf41f7882c23175bfd1d97c2d183a78","aca162b8f8e97f7aef34f65f701c6080e688a551","9e9e462cb250f29592bdc869b8b0b101e9f51626","70aca04eb9160143360821bfa98b25386ebbf2c8","797da715a34581c768e73a10b8e97f0d97642ea4","95bae391e8d32c39501782cd1f96b478815476e9","410bb8e77cab44c9e2485c9a81783980545acadd","619ed12e63e69863858675ea8b8a434371b913fc","0930df4378aa8b3ccf2e058e77a161c2df429308","94168f07cbdbf279dfa767edb4b1d64a08b02f91","c4750b37134f62aa6347fa62c7967372e8aeb13c","890fe708a25c96fc02ce90021b9127b8f07cdac0","f56772969fb831926157c6e44dead6509802d35c","efe733d58d0c139d9a43743189b931c3c55ceb74","c60605695c4d18e518761af97924e27d9a35e242","77927d01359943538be109f5251ff729d1341662","e4d5315c917a563c3326cee6b3275f740e88f008","d0db95f2d52c5e553cba06eabcd1d83b83692f34","fc7437291237b2a129f96c1b84696c4a9db4b89d","3d46da4d85e7dac0486e2d167e6361a904d759f3","2777cb6734ec04f79603a9e3dd8b3e8384de1e97","77349b196eb13fad226467eb322461718e9f38c0","9be1766af95d4d20d0a0dcea3c59db0260c09d61","5d7d7e3d4ee513f32142e21991e2e8ab24e099a9","095cc0e7410dc882048b7ac160f306b7074f4362","d1c8dfdf6138f17d2e0d8179aa1495b50b7af2db","21d14e7c2e3c0632c6f8aeaeaba963fabdfd832f","6265c54f5211097404ddeec50e1aac5717bf09c9","b9aa34a4ca0659c73aea7dc27ac37d9bce1cbaf9","c6ebc90cc96f92cca03201adf1a6460445bcd6f2","ef5639d6d57701f690d2c75ba1f821ff78d8b139","6a0ae6d914d87fc9a894f833e9073b0453bd31da","c4756768c22f2f50b6179722dcdc4da21c804202","0a7485b631ae95aefa945acab602a54bca96ab6f","b4de31435df7f3d98939280f8d4e558e08ce1a95","c3df4d2b78086735b797fcb0c29bc7b14f0e14e6","4c654da6e2d6c81f35289fe40e161347e4ac8589","a077ab8315d3eaeeef3c089ec35f207e892d1927","fac4b0d4abe04664535c69dd2e12a36b511d1ee2","e154c1aea46aa49eb1b9e9bed948d44d7baba06a","7b1423b317cfd54a9249ffeb719de09e3fee5f8d","7e0a028a490fef8b6441e8c5aebd9024ef621e98","faf1899c224518e93890a2dd25d87bb33956e534","64e3f19aa99cdaab9128714167d6e228d065be44","ef6e44cc8133c630dea75d0d17234c981a01722b","1b2d12074906a7ba11ac05f088c73de47b55d15d","b3d7e94a729494bdabedf2a5ba0b47c2ef192629","5ffe5bcf6c2a028a820911658ba7e1396adbba05","debdc7cb447765ece1bf8b34f884e0d85be30be1","c4662c564fac71c2c2d5218ad097d13e890f4bed","089b6eeb1310ab302c328d7153f03053adcc5f93","0435d3d9dfddd4632b52824a95d637defeff6e82","2a8ea02a31e0d6a51869de5c84041f0c1c095183","e2e2981079dfbeabcf9a869e66290038e92c9fd3","560477a886951e31f72d46a82af35fa24b2e99be","d9f0f742f8f9f9d419f1d1d03b8fe2446389a1d2","772904db5871dc776dd5c061e31917f1c0e15255","2f5ef56ab56b9bfd7a7fb65ce523e76dc74f5769","ebc9e76f9e8beae0b961e5ec4aabcf340ee8fa0d","2093f5c9b67ef4468b8305a9efc557f348c21114","37c25c9292a3af4095faee3da1bb08d2abdcb081","fd09d7e76316cd66c5f3738a10f6a64dbd7e6f16","300c28d68fa5c788c4d306ca3aac1869c8bd0912","01963388245a8b79597dcb5bb65540c30054fbda","cb04e6f08192a056295d7fac8cfc3f9ffa8748c6","cbfa53269333f4d50d341515a6330047f97dfaf2","80f074b4acb53ba998583cd3135048bdebc03b4f","78c48fe7fb2a3e86848eb815e48b4601218d0ecc","ddf87d2c1b7c4c31e811f6053ae8d3af08b0930e","fbbee113053a74b21029d2b0931da437c8c603f7","e57a4298779ab3acdfa6ba9f58d00b4a66ed9bb5","27e4fc5fff06d57d3632f2ee5cd14abaac9de56a","88c822ce89732d70f60353a26a809e7f0d4f4e6e","efcbe7aae9176872c9e863b87259cab63fff813c","d0c97642fa448e3d26fbb825e822c2655095c5a7","b69f2486805fc6923c0f2ead86cb652c5fdc2224","82004bfc913ed0d5355e72660f3f34d53a3f293e","dd1f2175fe6dd1bc1872e3ecb76ebdf434ad3fff","6409d23f669ecabb554d5df695cc1c5a07ca7301","81174abf0d09139eef80f3c40fb2b942321f4ffa"]
+FROZEN_TARGET_COUNT=173
 OFFICIAL_SDK_MODULES=("Std","Lean")
 NATIVE35_INDEX_PIN={"git_blob":"3bcd6f08697844365b83dec01f8d7adf44fd4460","bytes":2100,"sha256":"92f8e6783da8da4e18bf52cfba71cd31e2feccd7a11f32396d6ee74843a7639b"}
 NATIVE35_FAILURE_PIN={"git_blob":"237fb8043bccbae47104f1bf953dbe79d03a06b0","bytes":1101,"sha256":"df2e12e483714d2906b6286a633e6c5d202791e7442ed715a4a42bfcb2c4ed4d"}
@@ -130,6 +130,19 @@ NATIVE37_CONSUMED=["0de87b6dbfeefc71d460666a47f3d759c56490ee","f15bc18ad02f6289c
 NATIVE14_CONSUMED=["10caac69378faf42a25d5a71b788ecd0259f0246","6a58b277b8249a46848c84d29a76b27c4b56a218","d48f058c819cfa1d3e1686eb9f9a00ec4f408c83","aa7029e7c432e6a60ab098bacdd189ad00266a7e","d3c496104071e293f6507dbb5e8fe9a7f60751f1","f9cebfe1e0952169297f178220f3ce8073e4ad6d","128817532e613956ef439cf537da81a374d91716","5cdc6a02e4038badab9a94451be2aca10a75884c","0ec7021c8e536ce039b6b061fab9dc3aacf30b15","9e90419edadb0521195195057cfd9af12ede9a65","4b8688840ae126599860f38511b2625802ff9c24","313a6df332563ad7a3a2eb38cd328c4dc353a535","afbb4772f0dc761430e1cb172f6a5e0113e92c69","617764b29d17a64fd11dcae11f87a9cae45af7ac","18ac2d7c64a770e6f7a2e97e020c68881a1aea2c","4aaf49eca50883e59b34827950865495081b7af9","9f614601198304a94a40640b8d97d49111906322"]
 NATIVE11_CONSUMED=["1c87d19b12e8433c3044ee6134d0be0dbf3f3685","92472b0329a8a82676084a74b87c17729d65a429","3d3184b4bf4ff50ce42ac4a9305a9e22929aad61","cf601d6ad9126c0fec535c2ac561de03def6b670","1e246c36715cf1f9565ea056e01339be923e28f2","4d211b10bf2af9861f8bfb585dcc2a9460927b08","9edf9ec624873492785150c9c64ee54c8ea1abe3","bc5d0ece3bd78805b755a918eac63305102119cc","2201b8aa6fb71e5ec9f1a1b0bee9bbc6b8eba1e8","27b6a3184e74565a4f022ce70f8ad77856b4f0ad","e01c0cae35336e7b737a96cb6dd94232ac19f8cb","d433a8e0f37bb8f3c080a92cf919f1172cd95628","182d22e5323e1484f35dbf0feafd7312f372c759","85ea286cf243e25e466e3dc5fbce6201653545dd","2f9f893612e5ccc6951dcaf78b5241464db5a6a5","3c8a1b31fed03ab3c65e81bf87666b4b449fc24d","6550f68226cbd0ecf620925a2e0eea4175e886fb"]
 
+NATIVE39_PLAN_STATUS="ROOT_FROZEN_NATIVE39"
+NATIVE39_SELECTION_PIN={"git_blob":"589a6cc313af565620c86c0f5fb881d32e0f6b6f","bytes":191764,"sha256":"f869133a3a2fb118d9111432446cd52523712278145f8b560fd029cb78bb9355"}
+NATIVE39_CONTINUATION_PIN={"git_blob":"7b07db8e8ee60a89a692856e574da12567c472bd","bytes":130897,"sha256":"ac67360d7abe3607218de0e82dbab07009d3a8763e06daa38996ae9823b410c1"}
+NATIVE38_CONTROLLER_PIN={"git_blob":"df2f3384c70be2126f0ffbf43dfc67ff86cf9319","bytes":109761,"sha256":"807631630c89206a0e11616a2393f6a4e7c9fbc9c3f0e4d35425e9b36432cee9"}
+NATIVE38_MANIFEST_PIN={"git_blob":"74df0a1c30463b0658a432b1171b92ad758a802c","bytes":1893752,"sha256":"7dc88ef52eba4b42622a2893651dffa147329dea2d4fad60f8b175c5a19cfc71"}
+NATIVE38_INDEX_PIN={"git_blob":"58a7abaea3d056d87375989b0ad1b343dc98a139","bytes":694549,"sha256":"698b93dd972ffeaca15d338cf9cfa194cb5b9c5d55f5e7186331c6742abebb5a"}
+NATIVE38_BATCH_PIN={"bytes":251323,"git_blob":"3345728ba70f21952a617d3aec2f480fd69efffa","git_mode":"100644","path":"originals/BATCH_RECEIPT.json","sha256":"5de06318fe561bcb10e01fd9e85096ae61fad5f4601b11bf30a2b3427a9751d4","zip_member":{"compression":8,"crc32":"14ba601e","declared_bytes":251323,"original_unix_mode":33188,"original_zip_name":"BATCH_RECEIPT.json"}}
+NATIVE38_ADOPTION_PIN={"git_blob":"e9f7940eb839ad9e5f273d0f7f4da3471fca24f5","bytes":127486,"sha256":"b08b9f4cdb040169f014690efbb7980f8eb3ad52886527814c384a9bc1f348e3"}
+NATIVE39_REGISTRY_PIN={"git_blob":"09d8b718012dcda82090455546db33abedf36e24","bytes":1660947,"sha256":"dbb559eadbf10d82ef54751e9459c3f275ee216f5f276c7199949e81072dcf76"}
+NATIVE39_CUMULATIVE_PIN={"git_blob":"0e0a96131b776d93b1f6d3be6a24511c6cdd90c3","bytes":53364,"sha256":"1220d706516da4f5d3469e2225f9fe904111dcc602985ce5c44c7b1a3f01869f"}
+NATIVE38_EVIDENCE_COMMIT="61582b638d54f86694e75fd0e0ded3c29026b4dd"
+NATIVE38_HEAD="7bf4e8df0f3d274e940fd1f813470730aa516af3"
+NATIVE38_CONSUMED=["140ef7d5e6af40c466575d2e6089e0627fbc4ce8","a40884491e00657a955a1e4ee109c8309ead1230","2306c108b348a4661301e51b3ded69ac3a374423","5811ab745313a3c1d89fb51a80e02dfd229938bf","7e82910c741a76b22e954f09d0373bc9d4aae303","3ee437f9172e0ae0f77d0fa7ab6fa3200bb6ab0b","b18bfc065aa75b13d569b11e5f2c9f643f441c09","907175e74b4192ade7ed1549f452c228998e18b2","c1c28928ddbd8d846c23457a8cadd8d11442d54f","33c1680078c808b4e759e92290a9a9b2b6b7d0eb","0e10bd06d33e7417cd875430a75919b0c43ac81a","a41c38ab13ac6c4ca6f85a2139e805e1f9951ed7","617fd7136d2d51c9d5ead5479b75e2375ac012ad","41b0479fcac75e0eb261347d25b825dfe2682a50","edf4d2d16e5b780431d77b5c324f17f6bb797fda","81114c4d72e0154eeb8c296503ecd005f8dc4c5e","d258c19da360645f98f43f5eee4ca6b96e3cea7f","dfc30bf81207a894f3cb23133530fbdf867e4c96","788601a5ae6813ef2a2ccba5731eae8376493dba","08c31a101b933dab1c31415959b97d48bc1a63f1","c97574c14dde0c832d4120f2303a2fa990299ff8","35915c5ec12c0ba497cbb6ddadf8bb7b32b235ac","73eea402fd12b35a8bfdfa2c456e149f57573362","4cfe5a72d85d3444e23cae2f675958c29327c502","c52e8d5f239a728bc61eb0e3c88b81385da7c4b0","ca02162091d0a9749dcd0f12c373c7ad1ab4d39f","12f6bb8f7e8dae96c7d87f5d31202fbf169f9cf8","ada1d67914f71b644da987e01918d98b17a1da54","f1a30a259bc5367f720522a8a89ab1153cacd20e","29646fcc5d2202d63ffaafb0a21ace46f09d96a1","81d7ae3d53bb51ba7b589fcbb4bc9a8b9ca1e9e4","6cc531eb8fb865372798e29f1293420f7209cf81","cb1502805f2451fb9e944cd037aa7c1da419714e","2da5d6d61d495143a3ad88ae522fd0596347c23e","bd200b2695be261d4b4396a91499a49abf5f6ea1","06a34551abe97da9154477206ed3b6436376c32d","1fa4256ad3c317575d7d4a8798edbbe48eb7fd3c","aa451365c7614c30005d1125483f1f181884a304","8fb70d5b9cd4feb7262740b20c300946aa374a90","4ae6467974e9913e5226ce9be104c44c28187e07","8058578a80380847d9a40b17aa7fbd05bb996780","04eb46104e171975864448896930064e39844ba2","2ab092344f640a65b4bbf59023507e973fb9ea82","dc2b87fd8fcb45ad8089c09d96887f1d3637b09c","9f2eb4be3b3cc9de9feb2061b513bc0f9c2bb7c4","30ebacb36b36e8a7e1d33a8aa76dd5db6cc1b3fd","c73c4116a6cd5a2c768262d52df26141db2b4874","e3636bd8da85a846bf1412daf894e6fbf1aacb2a","13dc797b1e855d6973f805ec142ad9e83d6e74ab","4791e72c900a76d5a513fbbd526dcb7e3ad6ef6a","6ebd01f78705f9ab17a6d9556ea913f1a6b1a5c4","40ac95a5f51c8575abeefcab359751a76883305e","1432a0afc2ee1ced3e8577a2d2a8e99d4d050510","7948900780e8c9fc78032d130fe68302105f784a","34a2dd0bda26f923aab5e7d3eb2e5fa5cf1aecc3","06bfae37eaaaa3e9e509672e6103af6ebcdeb4ea","3ffc584bb6cdf7db101b11892691a63b94a1ce5c","273445d44db5f5d378664f8540c18444ec557281","72b6e454b558ed5ad4f4472bb5b146a6c7e49a4e","972cfdcb9c5b809cd2fb0e328d113b6215bb9497","1e660baaccfab9848e77d50b3250c8316aa336e6","54e9e0fed08a6c9daf9c0015b5cc52b01b4d1a3a","6b87e23cbbd955c5fad368cfa297a0312e5810eb","796e97093bfa430f955f4740d77d7c328818a587","bee24962e57a75dcba5ddc6c72a37841017a7cd9","d254fd89756995c1504ef203974abad4010d07ea","9279d4f4b1b0917847d4c301bb0a74196526e3b3","25239d3f0f89ab9a32760f7bb95e7f42f500c0c4","8848e0bc9c4987955e74a0f989b825e4bc623d07","0a7af6aa95b3575f880affc3e2281cb973323d24"]
 HERE=Path(__file__).resolve().parent
 OUT=Path(os.environ["RUNNER_TEMP"])/"p196-native311-originals"
 OUT.mkdir(parents=True,exist_ok=False)
@@ -265,41 +278,41 @@ def offline_history_observation(raw, activation, root):
             "Executing workflow identity for observed run number")
     require(os.environ.get("GITHUB_WORKFLOW_SHA")==os.environ["GITHUB_SHA"],
             "Executing workflow revision is the current push")
-    expected=[52448870767,52449393743,52450382738,52451662678,52453517585,52454353619,52455611212,52456871301,52457346703,52458786426,52462276985,52466842427,52469849803,52471788093,52473992723,52475480902,52477368336,52479801166,52484520640,52488167979,52489589763,52491845197,52494890566,52498090387,52499500782,52501595173,52503979098,52509862283,52513015862,52518922243,52531279701,52539383127,52545275889,52550708305,52565551826,52572850179,52579175207]
+    expected=[52448870767,52449393743,52450382738,52451662678,52453517585,52454353619,52455611212,52456871301,52457346703,52458786426,52462276985,52466842427,52469849803,52471788093,52473992723,52475480902,52477368336,52479801166,52484520640,52488167979,52489589763,52491845197,52494890566,52498090387,52499500782,52501595173,52503979098,52509862283,52513015862,52518922243,52531279701,52539383127,52545275889,52550708305,52565551826,52572850179,52579175207,52612242753]
     history=observation["historical_run_ids"]
-    require(len(history)==37 and len(set(history))==37 and set(history)==set(expected),
-            "Exact immutable history through Native37")
-    require(observation["expected_next_run_number"]==38 and
-            int(os.environ["GITHUB_RUN_NUMBER"])==38,
+    require(len(history)==38 and len(set(history))==38 and set(history)==set(expected),
+            "Exact immutable history through Native38")
+    require(observation["expected_next_run_number"]==39 and
+            int(os.environ["GITHUB_RUN_NUMBER"])==39,
             "No intervening native workflow run since observation")
     require(int(os.environ["GITHUB_RUN_ID"]) not in expected,
             "Fresh current native run identity")
     require(observation["concurrency_group"]=="p196-494839-native311-originals" and
             observation["cancel_in_progress"] is False,"Reviewed serialized workflow")
-    require(activation.get("previous_original_run")==52579175207,
-            "Native37 is the immediate original predecessor")
-    index=json.loads(get_blob(NATIVE37_INDEX_PIN))
+    require(activation.get("previous_original_run")==52612242753,
+            "Native38 is the immediate original predecessor")
+    index=json.loads(get_blob(NATIVE38_INDEX_PIN))
     files={x["path"]:x for x in index["files"]}
     run=json.loads(get_blob(files["metadata/native_run.json"]))
     job=json.loads(get_blob(files["metadata/native_job.json"]))
-    required_run={"id":52579175207,"run_number":37,"run_attempt":1,
-                  "head_sha":NATIVE37_HEAD,"head_branch":BRANCH,"event":"push",
+    required_run={"id":52612242753,"run_number":38,"run_attempt":1,
+                  "head_sha":NATIVE38_HEAD,"head_branch":BRANCH,"event":"push",
                   "workflow_id":472486473,"status":"completed","conclusion":"failure",
                   "path":".github/workflows/"+WORKFLOW}
     require(all(run.get(k)==v for k,v in required_run.items()),
-            "Original Native37 metadata identity and terminal status")
-    require(job["id"]==162691261970 and job["run_id"]==run["id"] and
-            job["head_sha"]==NATIVE37_HEAD and job["run_attempt"]==1 and
+            "Original Native38 metadata identity and terminal status")
+    require(job["id"]==162805203726 and job["run_id"]==run["id"] and
+            job["head_sha"]==NATIVE38_HEAD and job["run_attempt"]==1 and
             job["status"]=="completed" and job["conclusion"]=="failure",
-            "Original Native37 job identity and terminal status")
-    previous=observation["native37_observation"]
+            "Original Native38 job identity and terminal status")
+    previous=observation["native38_observation"]
     require(all(previous.get(k)==v for k,v in required_run.items()) and
             previous["job_id"]==job["id"],
             "Root snapshot agrees with immutable original run/job metadata")
-    require(observation["native37_evidence_commit"]==NATIVE37_EVIDENCE_COMMIT and
-            observation["native37_file_index"]==NATIVE37_INDEX_PIN and
-            observation["native37_batch"]==NATIVE37_BATCH_PIN and
-            observation["accepted_registry"]==NATIVE38_REGISTRY_PIN,
+    require(observation["native38_evidence_commit"]==NATIVE38_EVIDENCE_COMMIT and
+            observation["native38_file_index"]==NATIVE38_INDEX_PIN and
+            observation["native38_batch"]==NATIVE38_BATCH_PIN and
+            observation["accepted_registry"]==NATIVE39_REGISTRY_PIN,
             "Snapshot exact evidence and acceptance boundary")
     (OUT/"OFFLINE_HISTORY_OBSERVATION.json").write_bytes(observation_raw)
     return observation
@@ -310,13 +323,13 @@ def verify_evidence_ancestry(activation,root,observation):
     require(chain["schema"]=="P196_AUTHENTICATED_COMMIT_PARENT_CHAIN_V1" and
             chain["status"]=="AUTHENTICATED_READ_ONLY_PREPARATION" and
             chain["repository"]==REPO and chain["branch"]==BRANCH and
-            chain["evidence_commit"]==NATIVE37_EVIDENCE_COMMIT and
-            chain["evidence_file_index"]==NATIVE37_INDEX_PIN,
+            chain["evidence_commit"]==NATIVE38_EVIDENCE_COMMIT and
+            chain["evidence_file_index"]==NATIVE38_INDEX_PIN,
             "Frozen Root-authorized evidence ancestry")
     records=chain["records"]
     require(isinstance(records,list) and 1<=len(records)<=128 and
             records[0]["commit"]==chain["checkpoint_parent"] and
-            records[-1]["commit"]==NATIVE37_EVIDENCE_COMMIT and
+            records[-1]["commit"]==NATIVE38_EVIDENCE_COMMIT and
             len({x["commit"] for x in records})==len(records),
             "Finite unique chain reaches the exact evidence commit")
     for i,record in enumerate(records):
@@ -711,10 +724,318 @@ def continuation_guard(m,original,batch,registry,consumed):
          {"revisions":qualified,"compiler_invocations":0,"accepted_replays":0})
     return counts
 
+def original38_evidence_guard(m):
+    original_controller=get_blob(NATIVE38_CONTROLLER_PIN)
+    require(blobsha(original_controller)==NATIVE38_CONTROLLER_PIN["git_blob"],
+            "Exact executed Native38 controller")
+    index_raw=get_blob(NATIVE38_INDEX_PIN);index=json.loads(index_raw)
+    files={x["path"]:x for x in index["files"]}
+    require(index["schema"]=="p196.evidence-file-sha-index.v1" and
+            index["root"]=="research/checkpoints/494839-native38-evidence-52612242753" and
+            index["file_count"]==len(index["files"])==len(files)==1383,
+            "Exact original evidence file index")
+    require(sum(x.startswith("originals/") for x in files)==1290 and
+            "originals/CONTROLLER_FAILURE.json" not in files,
+            "Native38 completed original source accounting")
+    export=json.loads(get_blob(files["EVIDENCE_EXPORT.json"]))
+    require(export["native_run_id"]==52612242753 and export["native_job_id"]==162805203726 and
+            export["native_head"]==NATIVE38_HEAD and export["native_attempt"]==1 and
+            export["compiler_or_provider_invocations"]==0 and
+            export["original_file_count"]==1290,
+            "Evidence export copies exact originals without proof invocation")
+    original_raw=get_blob(NATIVE38_MANIFEST_PIN)
+    check(original_raw,files["originals/RESTORE_MANIFEST.json"],
+          "Original indexed restore manifest")
+    original=json.loads(original_raw);subjects=original["subjects"]
+    require(len(subjects)==162 and
+            len({x["module"] for x in subjects})==162 and
+            len({x["source"]["git_blob"] for x in subjects})==162,
+            "All162 frozen Original38 subjects")
+    authorization=json.loads(get_blob(files["originals/AUTHORIZATION.json"]))
+    require(authorization["owner"]=="/root" and authorization["head"]==NATIVE38_HEAD and
+            str(authorization["run_id"])=="52612242753" and
+            authorization["manifest_sha256"]==sha(original_raw) and
+            authorization["targets"]==[x["source"]["git_blob"] for x in subjects] and
+            authorization["accepted_provider_invocations"]==0,
+            "Original authorization, source identity and selection")
+    batch_raw=get_blob(NATIVE38_BATCH_PIN)
+    check(batch_raw,files["originals/BATCH_RECEIPT.json"],"Original indexed batch")
+    batch=json.loads(batch_raw)
+    require(batch["selected_source_count"]==162 and
+            batch["accepted_provider_invocations"]==0 and
+            batch["automatic_reentry_allowed"] is False,"Original once-only scope")
+    results=batch["results"];blocked=batch["blocked"]
+    require(len(results)==70 and len(blocked)==92 and
+            [x["source"]["git_blob"] for x in results]==NATIVE38_CONSUMED,
+            "Exact70 consumed identities")
+    require(sum(x["status"]=="PASS" for x in results)==53 and
+            sum(x["status"]=="REJECTED" for x in results)==16 and
+            sum(x["status"]=="TIMEOUT" for x in results)==1,
+            "Original53 PASS,16 REJECTED,1 TIMEOUT")
+    require(batch["uninvoked"]==[x["source"]["git_blob"] for x in blocked] and
+            len(set(batch["uninvoked"]))==92 and
+            not set(batch["uninvoked"])&set(NATIVE38_CONSUMED) and
+            set(batch["uninvoked"])|set(NATIVE38_CONSUMED)==
+            {x["source"]["git_blob"] for x in subjects},
+            "Complete disjoint162-target disposition partition")
+    by_source={x["source"]["git_blob"]:(i,x) for i,x in enumerate(subjects)}
+    consumed_paths=[];uninvoked_paths=[];passed=[]
+    for result in results:
+        i,target=by_source[result["source"]["git_blob"]]
+        prefix="originals/source_"+str(i)+"/"
+        require(result["module"]==target["module"] and result["source"]==target["source"] and
+                result["original_invocations"]==1 and
+                result["accepted_provider_invocations"]==0 and
+                result["limits"]==original["limits"],"Original source and resource binding")
+        consumed_raw=get_blob(files[prefix+"SOURCE_CONSUMED.json"])
+        consumed=json.loads(consumed_raw)
+        require(consumed["target"]==target and
+                consumed["status"]=="CONSUMED_BEFORE_PROCESS_ENTRY" and
+                consumed["limits"]==original["limits"] and
+                consumed["reentry_allowed"] is False and
+                consumed["unknown_outcome_requires_preservation"] is True,
+                "Original consume-before-process receipt")
+        consumed_paths.append(prefix+"SOURCE_CONSUMED.json")
+        require(json.loads(get_blob(files[prefix+"RECEIPT.json"]))==result,
+                "Raw individual receipt equals original batch result")
+        require(all(files[prefix+"SOURCE.lean.txt"][k]==target["source"][k]
+                    for k in ("git_blob","bytes","sha256")),
+                "Original source bytes indexed exactly")
+        if result["status"]=="PASS":
+            require(result["exit_code"]==0 and result["adoptable_object"] is True,
+                    "Whole-module original PASS")
+            stdout=get_blob(files[prefix+"STDOUT.txt"])
+            check(stdout,result["stdout"],"Original stdout")
+            require(audits(stdout.decode("utf-8"),target["audits"])==result["printed_axioms"],
+                    "Exact clean ordered original audits")
+            object_pin=files[prefix+target["module"].split(".")[-1]+".olean"]
+            require(all(object_pin[k]==result["candidate_object"][k]
+                        for k in ("git_blob","bytes","sha256")),
+                    "Original object index equals raw receipt metadata")
+            passed.append((i,target,result,files[prefix+"RECEIPT.json"],object_pin))
+        else:
+            require(result["adoptable_object"] is False,
+                    "Rejected and timed-out modules are not adopted")
+    for result in blocked:
+        i,target=by_source[result["source"]["git_blob"]]
+        prefix="originals/source_"+str(i)+"/"
+        require(result["module"]==target["module"] and result["source"]==target["source"] and
+                result["status"]=="UNINVOKED_MISSING_ACCEPTED_SUPPLIER" and
+                result["original_invocations"]==0,
+                "Exact original never-invoked disposition")
+        require(json.loads(get_blob(files[prefix+"UNINVOKED.json"]))==result,
+                "Raw original uninvoked record")
+        require(prefix+"SOURCE_CONSUMED.json" not in files and
+                prefix+"RECEIPT.json" not in files,"No hidden blocked-source entry")
+        uninvoked_paths.append(prefix+"UNINVOKED.json")
+    require(sorted(consumed_paths)==sorted(x for x in files if
+            re.fullmatch(r"originals/source_\d+/SOURCE_CONSUMED\.json",x)) and
+            sorted(uninvoked_paths)==sorted(x for x in files if
+            re.fullmatch(r"originals/source_\d+/UNINVOKED\.json",x)),
+            "All original consumption and uninvoked records accounted")
+    require(sum(len(x[2]["printed_axioms"]) for x in passed)==220,
+            "Exact220 ordered clean original audits")
+    installed=[{"module":t["module"],"source":t["source"],
+                "object":r["candidate_object"],"audits":r["printed_axioms"],
+                "mode":"0444","accepted_provider_invocations":0} for _,t,r,_,_ in passed]
+    require(installed==batch["installed_new_suppliers"],
+            "Exact53 original installed supplier records")
+    adoption_raw=get_blob(NATIVE38_ADOPTION_PIN);adoption=json.loads(adoption_raw)
+    require(adoption["schema"]=="P196_ORIGINAL_NATIVE38_ADOPTION_V1" and
+            adoption["status"]=="53_ORIGINAL_LEAN_PASS_OBJECTS_ADOPTED" and
+            adoption["original_run"]==52612242753 and adoption["original_job"]==162805203726 and
+            adoption["evidence_commit"]==NATIVE38_EVIDENCE_COMMIT and
+            adoption["file_index"]==NATIVE38_INDEX_PIN["git_blob"] and
+            adoption["batch_receipt"]==NATIVE38_BATCH_PIN["git_blob"] and
+            adoption["accepted_before"]==789 and adoption["accepted_after"]==842 and
+            adoption["verified_raw_individual_receipts"]==70 and
+            adoption["accepted_replays"]==0 and adoption["compiler_invocations_for_adoption"]==0 and
+            adoption["providers"]==NATIVE39_REGISTRY_PIN,"Exact Root adoption boundary")
+    expected_adoptions=[{"index":i,"module":t["module"],"source":t["source"],
+                        "object":r["candidate_object"],"receipt":receipt,
+                        "audits":r["printed_axioms"]}
+                       for i,t,r,receipt,_ in passed]
+    require(adoption["adoptions"]==expected_adoptions and
+            adoption["consumed_sources"]==
+            [{"module":x["module"],"source":x["source"],"status":x["status"]} for x in results] and
+            adoption["uninvoked"]==batch["uninvoked"],
+            "Adoption agrees with every original disposition")
+    registry=json.loads(get_blob(NATIVE39_REGISTRY_PIN))
+    require(isinstance(registry,list) and len(registry)==842 and
+            m["providers"]==registry and m["provider_count"]==842,
+            "Exact842 accepted provider records")
+    current={x["module"]:x for x in registry};old={x["module"]:x for x in original["providers"]}
+    require(len(current)==842 and len(old)==789 and
+            all(current.get(name)==row for name,row in old.items()),
+            "All789 earlier provider records unchanged")
+    require(set(current)-set(old)=={t["module"] for _,t,_,_,_ in passed},
+            "Only53 exact original PASS additions")
+    for _,target,result,receipt,object_pin in passed:
+        row=current[target["module"]];provider=row["provider"]
+        require(row["source"]==target["source"] and row["imports"]==target["imports"] and
+                row["object"]==result["candidate_object"] and
+                row["destination"]==target["module"].replace(".","/")+".olean" and
+                provider["kind"]=="direct_authenticated_git_blob" and
+                provider["receipt_mode"]=="native" and
+                provider["adoptable_object_required"] is True and
+                provider["original_run"]==52612242753 and
+                provider["original_job"]==162805203726,
+                "Exact source/object/original provenance for each addition")
+        require(all(provider["receipt"][k]==receipt[k] and
+                    provider["object_blob"][k]==object_pin[k]
+                    for k in ("git_blob","bytes","sha256")),
+                "Exact original receipt/object transport locators")
+    require(adoption["new_object_bytes"]==sum(x[2]["candidate_object"]["bytes"] for x in passed)
+            ==41669104 and
+            m["provider_raw_bytes"]==sum(x["object"]["bytes"] for x in registry)==481976664,
+            "Exact accepted object byte totals")
+    restore=json.loads(get_blob(files["originals/RESTORE_RECEIPT.json"]))
+    expected_restore=[{"module":r["module"],"source":r["source"],"object":r["object"],
+                       "mode":"0444","provider":r["provider"]["kind"]}
+                      for r in original["providers"]]
+    require(restore["status"]=="EXACT_ACCEPTED_COPIES" and
+            restore["accepted_compiler_invocations"]==0 and
+            restore["accepted_kernel_replays"]==0 and restore["objects"]==expected_restore,
+            "Original789 restore-only receipt")
+    require(all(m[k]==original[k] for k in
+                ("runtime","partial_artifact","stdlib_provider","limits","legacy_checkout_archive")),
+            "Unchanged runtime, archive transport, SDK foundation and proof budgets")
+    ledger_raw=get_blob(NATIVE39_CUMULATIVE_PIN);ledger=json.loads(ledger_raw)
+    require(ledger["schema"]=="P196_NATIVE39_CUMULATIVE_CONSUMPTION_V1" and
+            ledger["basis_controller"]==NATIVE38_CONTROLLER_PIN and
+            ledger["basis_evidence_commit"]==NATIVE38_EVIDENCE_COMMIT and
+            ledger["basis_file_index"]==NATIVE38_INDEX_PIN,
+            "Cumulative barrier is anchored to exact executed history")
+    expected_runs={11:NATIVE11_CONSUMED,14:NATIVE14_CONSUMED,15:NATIVE15_CONSUMED,16:NATIVE16_CONSUMED,17:NATIVE17_CONSUMED,18:NATIVE18_CONSUMED,19:NATIVE19_CONSUMED,21:NATIVE21_CONSUMED,22:NATIVE22_CONSUMED,23:NATIVE23_CONSUMED,25:NATIVE25_CONSUMED,26:NATIVE26_CONSUMED,28:NATIVE28_CONSUMED,30:NATIVE30_CONSUMED,31:NATIVE31_CONSUMED,32:NATIVE32_CONSUMED,34:NATIVE34_CONSUMED,37:NATIVE37_CONSUMED,38:NATIVE38_CONSUMED}
+    require(len(ledger["runs"])==len(expected_runs) and
+            {x["native"]:x["consumed_source_ids"] for x in ledger["runs"]}==expected_runs,
+            "Every existing historical consumption barrier retained")
+    prior_ledger_raw=get_blob(NATIVE38_CUMULATIVE_PIN)
+    check(prior_ledger_raw,files["originals/CUMULATIVE_CONSUMPTION.json"],
+          "Exact historical ledger preserved by Original38")
+    prior_ledger=json.loads(prior_ledger_raw)
+    require(prior_ledger["schema"]=="P196_NATIVE38_CUMULATIVE_CONSUMPTION_V1" and
+            ledger["runs"][:-1]==prior_ledger["runs"] and
+            ledger["runs"][-1]["native"]==38 and
+            prior_ledger["consumed_source_ids"]==sorted(set().union(
+                *[set(x) for n,x in expected_runs.items() if n!=38])),
+            "Earlier consumption records remain exactly unchanged")
+    prior_index_raw=get_blob(NATIVE37_INDEX_PIN)
+    check(prior_index_raw,files["originals/PREVIOUS_NATIVE37_FILE_INDEX.json"],
+          "Exact prior evidence index preserved by Original38")
+    prior_files={x["path"]:x for x in json.loads(prior_index_raw)["files"]}
+    for run in ledger["runs"]:
+        number=run["native"]
+        if number==38:
+            expected_batch=files["originals/BATCH_RECEIPT.json"]
+        else:
+            path=("originals/BATCH_RECEIPT.json" if number==37 else
+                  "originals/PREVIOUS_ORIGINAL_BATCH.json" if number==11 else
+                  "originals/PREVIOUS_NATIVE"+str(number)+"_ORIGINAL_BATCH.json")
+            expected_batch=prior_files[path]
+        require(run["original_batch"]==expected_batch,
+                "Exact immutable historical batch locator retained")
+    consumed=set().union(*[set(x) for x in expected_runs.values()])
+    require(ledger["consumed_source_ids"]==sorted(consumed) and len(consumed)==408,
+            "Exact cumulative existing consumption set")
+    require(not set(TARGETS)&consumed and
+            not set(TARGETS)&{x["source"]["git_blob"] for x in registry},
+            "No consumed source or accepted provider source may be invoked")
+    (OUT/"PREVIOUS_NATIVE38_FILE_INDEX.json").write_bytes(index_raw)
+    (OUT/"PREVIOUS_NATIVE38_ORIGINAL_BATCH.json").write_bytes(batch_raw)
+    (OUT/"PREVIOUS_NATIVE38_ADOPTION.json").write_bytes(adoption_raw)
+    (OUT/"CUMULATIVE_CONSUMPTION.json").write_bytes(ledger_raw)
+    return original,batch,registry,consumed
+
+def continuation39_guard(m,original,batch,registry,consumed):
+    selection_raw=get_blob(NATIVE39_SELECTION_PIN);selection=json.loads(selection_raw)
+    require(selection["schema"]=="P196_FROZEN_NATIVE39_SUBJECTS_V1" and
+            selection["accepted_provider_count"]==842 and
+            selection["subjects"]==m["subjects"] and
+            [x["source"]["git_blob"] for x in selection["subjects"]]==TARGETS and
+            selection["prior_native38_batch"]==NATIVE38_BATCH_PIN["git_blob"],
+            "Exact Root-frozen Native39 source metadata")
+    plan_raw=get_blob(NATIVE39_CONTINUATION_PIN);plan=json.loads(plan_raw)
+    require(plan["schema"]=="P196_NATIVE39_CONTINUATION_V1" and
+            plan["status"]=="ROOT_FROZEN_UNACTIVATED" and
+            plan["original38_controller"]==NATIVE38_CONTROLLER_PIN and
+            plan["original38_manifest"]==NATIVE38_MANIFEST_PIN and
+            plan["original38_file_index"]==NATIVE38_INDEX_PIN and
+            plan["original38_batch"]==NATIVE38_BATCH_PIN and
+            plan["accepted_registry"]==NATIVE39_REGISTRY_PIN and
+            plan["selection"]==NATIVE39_SELECTION_PIN,
+            "Separately pinned continuation authority and original evidence")
+    old=original["subjects"];new={x["module"]:x for x in m["subjects"]}
+    results={x["module"]:x for x in batch["results"]}
+    blocked={x["module"]:x for x in batch["blocked"]}
+    providers={x["module"]:x for x in registry}
+    entries=plan["original_targets"]
+    require(len(entries)==162 and [x["index"] for x in entries]==list(range(162)),
+            "Every Original38 target is classified exactly once")
+    counts={"ADOPTED":0,"MEASURED_REPAIR":0,"UNINVOKED":0}
+    used=set();qualified=[]
+    core=("module","source","relative_source","imports","audits")
+    for item,previous in zip(entries,old):
+        name=previous["module"]
+        require(item["module"]==name and item["original_source"]==previous["source"],
+                "Exact classified original target")
+        disposition=item["disposition"]
+        require(disposition in counts,"Known Original38 disposition")
+        counts[disposition]+=1
+        if disposition=="ADOPTED":
+            require(name in results and results[name]["status"]=="PASS" and
+                    item["current_source"]==previous["source"] and
+                    providers[name]["source"]==previous["source"] and name not in new and
+                    item.get("revision_pin") is None,"Original PASS is restore-only")
+            continue
+        require(name in new,"Every non-adopted original target has a continuation")
+        target=new[name];identity=target["source"]["git_blob"]
+        require(item["current_source"]==target["source"] and identity not in used and
+                identity not in consumed,"Unique unconsumed continuation")
+        used.add(identity)
+        if disposition=="MEASURED_REPAIR":
+            require(name in results and results[name]["status"] in ("REJECTED","TIMEOUT") and
+                    target["source"]["git_blob"]!=previous["source"]["git_blob"],
+                    "Changed successor of the exact consumed failure")
+            require(target.get("superseded_source")==previous["source"]["git_blob"],
+                    "Measured successor explicitly names its original")
+        else:
+            require(name in blocked,"Only original never-invoked targets enter this class")
+            if target["source"]==previous["source"]:
+                require(all(target[k]==previous[k] for k in core) and
+                        item.get("revision_pin") is None,"Exact unchanged uninvoked source")
+            else:
+                require(isinstance(item.get("revision_pin"),dict),
+                        "Changed uninvoked source needs a frozen inverse/contract")
+                qualified.append(reviewed_uninvoked_revision(previous,target,item["revision_pin"]))
+    require(counts=={"ADOPTED":53,"MEASURED_REPAIR":17,"UNINVOKED":92},
+            "Complete Original38 continuation counts")
+    old_names={x["module"] for x in old};post=plan["post38_targets"]
+    require(len(post)==len({x["module"] for x in post}),
+            "Unique separately pinned post38 modules")
+    for item in post:
+        name=item["module"]
+        require(name not in old_names and name in new and
+                item["source"]==new[name]["source"],"Exact post38 source identity")
+        identity=item["source"]["git_blob"]
+        require(identity not in used and identity not in consumed,
+                "No duplicate or consumed post38 source")
+        used.add(identity)
+    require(used==set(TARGETS) and len(used)==FROZEN_TARGET_COUNT and
+            FROZEN_TARGET_COUNT==109+len(post),
+            "No selected source outside the complete frozen continuation")
+    require(plan["audit_count"]==sum(len(x["audits"]) for x in m["subjects"]) and
+            plan["target_git_blobs"]==TARGETS,"Exact ordered selection and audit budget")
+    (OUT/"NATIVE39_FROZEN_SUBJECTS.json").write_bytes(selection_raw)
+    (OUT/"NATIVE39_CONTINUATION.json").write_bytes(plan_raw)
+    save(OUT/"QUALIFIED_UNINVOKED_REVISIONS.json",
+         {"revisions":qualified,"compiler_invocations":0,"accepted_replays":0})
+    return counts
+
 def guard(raw,activation):
-    require(NATIVE38_PLAN_STATUS=="ROOT_FROZEN_NATIVE38" and
-            isinstance(NATIVE38_SELECTION_PIN,dict) and
-            isinstance(NATIVE38_CONTINUATION_PIN,dict),
+    require(NATIVE39_PLAN_STATUS=="ROOT_FROZEN_NATIVE39" and
+            isinstance(NATIVE39_SELECTION_PIN,dict) and
+            isinstance(NATIVE39_CONTINUATION_PIN,dict),
             "Unactivated template: Root must freeze selection and continuation")
     require(os.environ.get("GITHUB_REPOSITORY")==REPO,"Repository")
     require(os.environ.get("GITHUB_REF_NAME")==BRANCH,"Branch")
@@ -723,9 +1044,9 @@ def guard(raw,activation):
     require(activation.get("target_git_blobs")==TARGETS,"Activation targets")
     require(activation.get("manifest_sha256")==sha(raw),"Activation manifest")
     require(activation.get("root_authorized_original") is True,"Root activation")
-    require(activation.get("status")=="ROOT_ACTIVATE_NATIVE38_CONTINUATION","Inactive")
-    require(activation.get("selection_pin")==NATIVE38_SELECTION_PIN and
-            activation.get("continuation_pin")==NATIVE38_CONTINUATION_PIN,
+    require(activation.get("status")=="ROOT_ACTIVATE_NATIVE39_CONTINUATION","Inactive")
+    require(activation.get("selection_pin")==NATIVE39_SELECTION_PIN and
+            activation.get("continuation_pin")==NATIVE39_CONTINUATION_PIN,
             "Root activation binds separately frozen source qualifications")
     require(time.time()>=NATIVE33_QUOTA_RESET,"Recorded native33 quota window elapsed")
     require(time.time()>=NATIVE35_QUOTA_RESET,"Recorded native35 quota window elapsed")
@@ -739,20 +1060,20 @@ def guard(raw,activation):
             "Only activation may change")
     observation=offline_history_observation(raw,activation,root)
     verify_evidence_ancestry(activation,root,observation)
-    require(observation["selection_pin"]==NATIVE38_SELECTION_PIN and
-            observation["continuation_pin"]==NATIVE38_CONTINUATION_PIN,
+    require(observation["selection_pin"]==NATIVE39_SELECTION_PIN and
+            observation["continuation_pin"]==NATIVE39_CONTINUATION_PIN,
             "Immutable observation binds exact source continuation")
     m=json.loads(raw)
-    original,batch,registry,consumed=original37_evidence_guard(m)
-    counts=continuation_guard(m,original,batch,registry,consumed)
+    original,batch,registry,consumed=original38_evidence_guard(m)
+    counts=continuation39_guard(m,original,batch,registry,consumed)
     save(OUT/"AUTHORIZATION.json",
          {"owner":"/root","targets":TARGETS,"head":head,
           "plan_parent":activation["expected_plan_parent"],"run_id":os.environ["GITHUB_RUN_ID"],
           "manifest_sha256":sha(raw),"accepted_provider_invocations":0,
-          "previous_original_run":52579175207,"previous_original_job":162691261970,
-          "original37_evidence_commit":NATIVE37_EVIDENCE_COMMIT,
-          "selection_pin":NATIVE38_SELECTION_PIN,"continuation_pin":NATIVE38_CONTINUATION_PIN,
-          "original37_classification":counts,"accepted_provider_count":789})
+          "previous_original_run":52612242753,"previous_original_job":162805203726,
+          "original38_evidence_commit":NATIVE38_EVIDENCE_COMMIT,
+          "selection_pin":NATIVE39_SELECTION_PIN,"continuation_pin":NATIVE39_CONTINUATION_PIN,
+          "original38_classification":counts,"accepted_provider_count":842})
 
 def install_runtime(m):
     r=m["runtime"];archive=OUT.parent/("native311-runtime-"+os.environ["GITHUB_RUN_ID"]+".tar.zst")
@@ -1073,10 +1394,10 @@ def emit_cloud_files(folder):
 
 def main():
     raw=(HERE/"RESTORE_MANIFEST.json").read_bytes();m=json.loads(raw)
-    require([x["source"]["git_blob"] for x in m["subjects"]]==TARGETS,"Only the Root-frozen native38 subjects")
+    require([x["source"]["git_blob"] for x in m["subjects"]]==TARGETS,"Only the Root-frozen native39 subjects")
     require(m["limits"]=={"timeout_seconds":1200,"address_space_bytes":6442450944,"jobs":1},"Unchanged limits")
-    require(m["provider_count"]==789,"Frozen accepted cone")
-    require(NATIVE38_PLAN_STATUS=="ROOT_FROZEN_NATIVE38" and type(FROZEN_TARGET_COUNT) is int and FROZEN_TARGET_COUNT>0,"Root must freeze the unactivated native38 template")
+    require(m["provider_count"]==842,"Frozen accepted cone")
+    require(NATIVE39_PLAN_STATUS=="ROOT_FROZEN_NATIVE39" and type(FROZEN_TARGET_COUNT) is int and FROZEN_TARGET_COUNT>0,"Root must freeze the unactivated native39 template")
     require(len(TARGETS)==FROZEN_TARGET_COUNT and len(set(TARGETS))==FROZEN_TARGET_COUNT,"Unique source identities")
     planned={r["module"] for r in m["providers"]}|set(OFFICIAL_SDK_MODULES)
     require(not set(TARGETS)&{r["source"]["git_blob"] for r in m["providers"]},"No accepted source reentry")
