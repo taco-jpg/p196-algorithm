@@ -1,0 +1,83 @@
+from pathlib import Path
+import re
+distance=[[0]*19 for _ in range(19)]
+for a,r in re.findall(r'  \| (\d+) => (\d+)',Path("ZeroRank.lean").read_text()):
+    for b in range(19):
+        distance[int(a)][b]=int(r)//100**b%100
+
+def advance(q,e):
+    h=[]
+    for x in q[::-1]:
+        h.insert(0,(x+e)%10)
+        e=(x+e)//10
+    out=[]
+    c=0
+    for i,x in enumerate(q):
+        out.append((x+c)%10+((h[i-1] if i else 1) if e else h[i]))
+        c=(x+c)//10
+    return tuple(out)
+
+def generate():
+    name="ZeroQuadTable"
+    lines=['''import ZeroGap
+
+/-! Literal finite certificate. Each node cites strictly shorter children
+or the earlier two-column inequality. The generator is untrusted. -/
+namespace DecimalZeroProfile
+
+private theorem stopHere (p : Front) (m k : Nat)
+    (h : decide (k ≤ distance p.a p.b) = true) : forbidZero k p m = true := by
+  have hd := of_decide_eq_true h
+  cases k with
+  | zero => rfl
+  | succ k => rw [forbidZero,if_pos hd]
+
+private theorem bothBits (p : Front) (m k : Nat) (h : (p.a != 10) = true)
+    (hl : forbidZero k (p.advance 0) (mark p m 0) = true)
+    (hr : forbidZero k (p.advance 1) (mark p m 1) = true) :
+    forbidZero (k+1) p m = true := by
+  rw [forbidZero]
+  split
+  · rfl
+  · simp [h,hl,hr]
+
+private theorem forcedBit (p : Front) (k : Nat) (h : (p.a != 10) = true)
+    (hr : forbidZero k (p.advance 1) (mark p 1 1) = true) :
+    forbidZero (k+1) p 1 = true := by
+  rw [forbidZero]
+  split
+  · rfl
+  · simp [h,hr]
+''']
+    seen={}
+    def prove(q,k,m):
+        if (q,k,m) in seen:return seen[q,k,m]
+        p="⟨"+",".join(map(str,q))+"⟩"
+        if distance[q[0]][q[1]]>=k:
+            term=f"stopHere {p} {m} {k} rfl"
+        else:
+            assert q[0]!=10
+            r=prove(advance(q,1),k-1,0)
+            if m==1:
+                term=f"forcedBit {p} {k-1} rfl {r}"
+            else:
+                l=prove(advance(q,0),k-1,int(m==2 or q==(15,9,9,9)))
+                term=f"bothBits {p} {m} {k-1} rfl {l} {r}"
+        sym="z"+str(len(seen))
+        lines.append(f"private theorem {sym} : forbidZero {k} {p} {m} = true :=\n  {term}")
+        seen[q,k,m]=sym
+        return sym
+    roots=[
+        ("four_low",   (1,0,9,9),21,1),
+        ("four_high0", (2,2,0,0),26,0),
+        ("four_high10",(4,4,0,2),25,1),
+        ("four_high11",(4,4,0,3),25,0)]
+    for label,q,k,m in roots:
+        symbol=prove(q,k,m)
+        p="⟨"+",".join(map(str,q))+"⟩"
+        lines.append(f"theorem {label} : forbidZero {k} {p} {m} = true := {symbol}")
+    lines.append("\nend DecimalZeroProfile\n")
+    with open(name+".lean","x") as out:
+        out.write("\n".join(lines))
+    print(name,len(seen))
+generate()

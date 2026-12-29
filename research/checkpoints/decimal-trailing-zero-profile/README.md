@@ -26,7 +26,7 @@ do
   gzip -dc "$CHECKPOINT/objects/P196/HitPhaseWidth/$m.olean.gz" > "obj/P196/HitPhaseWidth/$m.olean"
 done
 export LEAN_PATH="$PWD/obj:$IMPORTS" LEAN_NUM_THREADS=1
-for m in Trailing Physical ZeroRank ZeroWindow ZeroSharp ZeroTail ZeroFour ZeroGap ZeroLow ZeroHigh ZeroTriple ZeroTripleSharp ZeroOffsets
+for m in Trailing Physical ZeroRank ZeroWindow ZeroSharp ZeroTail ZeroFour ZeroGap ZeroLow ZeroHigh ZeroTriple ZeroTripleSharp ZeroOffsets ZeroQuadCarry ZeroQuadTable ZeroQuad ZeroQuadSharp
 do
   cp "$CHECKPOINT/$m.lean.in" "$m.lean"
   cp "$CHECKPOINT/${m}Audit.lean.in" "${m}Audit.lean"
@@ -91,3 +91,18 @@ This continuation uses the exact earlier modules without running their proofs ag
 | `sharp_triple_1` | 99993001 | 110033000 | 21 | 11692932893382070 |
 
 The two table proofs passed at attempt 01. `ZeroTriple`, `ZeroTripleSharp` and `ZeroOffsets` passed at attempt 02, with the original errors and sources retained. The matching compile and check logs give exact commands, SHA-256 values, same-object replay and imported types and endpoint axioms. These five modules add 15 public theorems to the 34 at [the carry checkpoint](https://github.com/taco-jpg/p196-algorithm/commit/49a5b420c197207ba2f423dd496186a5532e0aa6), bringing the total to 49 across 13 modules. Only propext, Classical.choice and Quot.sound occur. The gap bound alone does not exclude other palindrome times. No membership of these examples in the 196 orbit is asserted.
+
+## The four-zero extension
+
+`ZeroQuadCarry.lean.in` proves the restrictions needed at the next cut for **k ≥ 4**. With b = 0, the first four sums are 1,0,9,9 and `strip_reflected` propagates the carry from the hot pair at k back to cut four. With b = 1 the sums are 1,1,0,0, and the fifth sum is at most nine. If the first two reflected bits at cut four are 1,0, the fifth sum goes from nine to nine to eighteen. The third bit is forced to one. The formal path classification is `high_four_paths`. Each step keeps the complete canonical numeral, including its width and positive leading digit.
+
+`ZeroQuadTable.lean.in` proves four roots with 1,367 shared private nodes. To regenerate its text in a fresh directory containing `ZeroRank.lean`, run `python3 "$CHECKPOINT/gap4_tables.py.in"`. Only the Lean proof terms establish the bounds.
+
+`ZeroQuad.lean.in` contains `quad_spacing` and `actual196_quad_spacing`. At any t with at least four terminal zeros, any later zero units digit at t+j requires **j ≥ 22+6b**, with b computed on the same physical predecessor. All the prior exclusions of palindrome times still apply. The new return bounds are sharp among positive decimal seeds by `ZeroQuadSharp.lean.in`.
+
+| Theorem | Seed x | y after one addition | First return measured from y | Value there |
+| --- | ---: | ---: | ---: | ---: |
+| `sharp_quad_0` | 99990300001 | 109990610000 | 22 | 109015802932929751100 |
+| `sharp_quad_1` | 99999310001 | 110000710000 | 28 | 11575813133773313175850 |
+
+The four modules add 13 checked public theorems to [the three-zero checkpoint](https://github.com/taco-jpg/p196-algorithm/commit/05323f4be05aef0e66ac334a774e6c6a12f27d1b), for 62 across 17 modules. In `log/`, the matching compile and check logs for `ZeroQuadCarry` are attempt 02, the other three are attempt 01. The initial tactic error was preserved. All endpoints use at most propext, Classical.choice and Quot.sound. The examples only establish sharpness over arbitrary seeds. The theorem does not show that the literal 196 orbit reaches these cases or avoids every palindrome.

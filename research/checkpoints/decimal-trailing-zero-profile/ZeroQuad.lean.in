@@ -1,0 +1,53 @@
+import ZeroQuadCarry
+import ZeroQuadTable
+import ZeroTriple
+
+/-! Exact positive-time zero-unit exclusions from the four-zero strip. -/
+namespace DecimalZeroProfile
+
+open Lychrel196 DecimalDigits
+
+theorem quad_spacing {x y L k : Nat} {d e : Nat → Nat}
+    (hk : 4 ≤ k) (ph : Physical x y L k d e) :
+    ∀ j, 0 < j → orbit y j % 10 = 0 →
+      22 + 6 * carry (columnSum d L) (L-1) ≤ j := by
+  intro j hj hz
+  have hbit := ph.frame.bit
+  by_cases hb : carry (columnSum d L) (L-1) = 0
+  · have := forbid_sound (four_low_entrance hk ph hb) four_low j hj hz
+    omega
+  · have hb' : carry (columnSum d L) (L-1) = 1 := by omega
+    have he := triple_spacing (by omega) ph j hj hz
+    have hz1 : orbit (step y) (j-1) % 10 = 0 := by
+      rw [orbit_from_step, show j-1+1 = j by omega]
+      exact hz
+    have hz2 : orbit (step (step y)) (j-2) % 10 = 0 := by
+      rw [orbit_from_step, show j-2+1 = j-1 by omega]
+      exact hz1
+    rcases four_high_entrance hk ph hb' with hs | hs | hs
+    · have := forbid_sound hs four_high0 (j-1) (by omega) hz1
+      omega
+    · have := forbid_sound hs four_high10 (j-2) (by omega) hz2
+      omega
+    · have := forbid_sound hs four_high11 (j-2) (by omega) hz2
+      omega
+
+/-- Both the physical witness and the literal bound use the same predecessor. -/
+theorem actual196_quad_spacing (t k : Nat) (hk : 4 ≤ k)
+    (hz : ExactZeros (orbit 196 t) k) :
+    ∃ L d e, 0 < t ∧ Physical (orbit 196 (t-1)) (orbit 196 t) L k d e ∧
+      (Palindrome (orbit 196 (t+1)) → carry (columnSum d L) (L-1) = 1) ∧
+      ∀ j, 0 < j → orbit 196 (t+j) % 10 = 0 →
+        22 + 6 * carry (columnSum d L) (L-1) ≤ j := by
+  obtain ⟨L,d,e,ht,ph,hiff⟩ := actual196_hit_iff t k (by omega) hz
+  refine ⟨L,d,e,ht,ph,?_,?_⟩
+  · intro hp
+    have := ph.frame.cut
+    have := (hiff.mp hp).1
+    have := ph.frame.bit
+    omega
+  · intro j hj
+    rw [LychrelCertificates.orbit_add]
+    exact quad_spacing hk ph j hj
+
+end DecimalZeroProfile
