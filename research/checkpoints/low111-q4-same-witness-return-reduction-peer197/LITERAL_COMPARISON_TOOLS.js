@@ -1,0 +1,166 @@
+
+function decls(s) {
+  const starts=[...s.matchAll(/^(?:(private) )?(theorem|def) ([^\s(:]+)/gm)];
+  return starts.map(m=>{
+    let i=m.index+m[0].length,depth=0,assignment=-1;
+    for(;i<s.length-1;i++){
+      const c=s[i];
+      if("([{".includes(c))depth++;
+      else if(")]}".includes(c))depth--;
+      if(depth===0&&s.slice(i,i+2)===":="){assignment=i;break;}
+    }
+    if(assignment<0)throw Error("No top-level declaration assignment: "+m[3]);
+    const after=s.slice(assignment+2),rel=after.search(/\n(?:(?:private )?(?:theorem|def) |#print|#check|end )/);
+    const end=rel<0?s.length:assignment+2+rel;
+    return {name:m[3],kind:m[2],private:!!m[1],header:s.slice(m.index,assignment).trimEnd(),body:s.slice(assignment+2,end).trimEnd(),block:s.slice(m.index,end).trimEnd()};
+  });
+}
+
+function telescope(header) {
+ const first=header.search(/\b(?:theorem|def) [^\s(:]+/);
+ let s=header.slice(first).replace(/^(?:theorem|def) [^\s(:]+/,""),i=0,args=[],groups=[];
+ while(i<s.length){
+  while(/\s/.test(s[i]||""))i++;
+  if(!"([{".includes(s[i]||"\0"))break;
+  const start=i,stack=[s[i++]];while(i<s.length&&stack.length){let ch=s[i++];if("([{".includes(ch))stack.push(ch);else if(")]}".includes(ch))stack.pop();}
+  const group=s.slice(start,i),inner=group.slice(1,-1),colon=inner.indexOf(":");
+  if(colon<0)throw Error("binder colon");
+  const names=inner.slice(0,colon).trim().split(/\s+/);args.push(...names);groups.push(group);
+ }
+ while(/\s/.test(s[i]||""))i++;
+ if(s[i]!==":")throw Error("result colon");
+ return {args,groups,telescope:s.slice(0,i),result:s.slice(i+1).trim()};
+}
+function balanced(s){const stack=[];for(const ch of s){if("([{".includes(ch))stack.push(ch);else if(")]}".includes(ch)){const p=stack.pop();if(!p||"([{".indexOf(p)!==")]}".indexOf(ch))return false;}}return stack.length===0;}
+function compact(s){return s.replace(/\s+/g," ").trim();}
+
+
+function expandAliases(source,templates) {
+ let current=source;
+ for(const [key,definition] of Object.entries(templates)){
+  const pattern=/[A-Za-z_][A-Za-z0-9_'.]*/g;
+  let result="",cursor=0,match;
+  while((match=pattern.exec(current))!==null){
+   if(match[0]!==key)continue;
+   let end=pattern.lastIndex,values=[];
+   for(let a=0;a<definition.args.length;a++){
+    while(/\s/.test(current[end]||""))end++;
+    let start=end;
+    if(current[end]==="("){
+     let depth=1;end++;
+     while(end<current.length&&depth){if(current[end]==="(")depth++;else if(current[end]===")")depth--;end++;}
+     if(depth)throw Error("unbalanced argument "+key);
+    }else{
+     const atom=current.slice(end).match(/^(?:[A-Za-z_][A-Za-z0-9_'.]*|[0-9]+)/);
+     if(!atom)throw Error("missing argument "+key);end+=atom[0].length;
+    }
+    values.push(current.slice(start,end));
+   }
+   const substitutions=Object.fromEntries(definition.args.map((name,i)=>[name,values[i]]));
+   const body=definition.body.replace(/[A-Za-z_][A-Za-z0-9_]*/g,token=>substitutions[token]??token);
+   result+=current.slice(cursor,match.index)+"("+body+")";cursor=end;pattern.lastIndex=end;
+  }
+  current=result+current.slice(cursor);
+ }
+ return current;
+}
+
+
+function leanTypeAST(s) {
+ const tokens=s.match(/(?:[A-Za-z_][A-Za-z0-9_'.]*|[0-9]+|[∀∃¬∧∨→↔≤≥≠=<>+*\/%:,()\[\]{}-])/g)||[];
+ const rest=s.replace(/(?:[A-Za-z_][A-Za-z0-9_'.]*|[0-9]+|[∀∃¬∧∨→↔≤≥≠=<>+*\/%:,()\[\]{}-]|\s)/g,"");
+ if(rest)throw Error("Unsupported type text "+rest.slice(0,50));
+ const prec={"→":20,"↔":20,"∨":30,"∧":35,"=":40,"≠":40,"<":40,"≤":40,">":40,"≥":40,"+":65,"-":65,"*":70,"/":70,"%":70};
+ const right=new Set(["→","↔","∨","∧"]);let at=0;
+ const atomStart=t=>!!t&&(t==="("||t==="∀"||t==="∃"||t==="¬"||/^[A-Za-z_0-9]/.test(t));
+ function atom(){
+  const t=tokens[at++];
+  if(t==="("){const x=expr(0);if(tokens[at++]!==")")throw Error("Missing )");return x;}
+  if(t==="∀"||t==="∃"){const bind=[];while(at<tokens.length&&tokens[at]!==",")bind.push(tokens[at++]);if(tokens[at++]!==",")throw Error("Missing quantifier comma");return {op:t,bind,body:expr(0)};}
+  if(t==="¬")return {op:"¬",arg:expr(80)};
+  if(t&&/^[A-Za-z_0-9]/.test(t))return {atom:t};
+  throw Error("Unexpected atom "+t);
+ }
+ function expr(min){
+  let left=atom();
+  while(at<tokens.length){
+   const t=tokens[at];
+   if(atomStart(t)&&100>=min){const value=expr(101);left=left.op==="app"?{op:"app",head:left.head,args:[...left.args,value]}:{op:"app",head:left,args:[value]};continue;}
+   const p=prec[t];if(p===undefined||p<min)break;at++;const r=expr(p+(right.has(t)?0:1));left={op:t,left,right:r};
+  }
+  return left;
+ }
+ const ast=expr(0);if(at!==tokens.length)throw Error("Unconsumed token "+tokens[at]+" at "+at);return ast;
+}
+
+
+function flattenLeadingLets(text){
+ let s=text.trim(), changed=false;
+ const env={};
+ for(;;){
+  const m=s.match(/^let\s+([A-Za-z_][A-Za-z0-9_]*)\s*:=\s*([^\n]+)\n/);
+  if(!m)break;
+  const value=m[2].replace(/[A-Za-z_][A-Za-z0-9_]*/g,t=>env[t]??t);
+  env[m[1]]="("+value+")";
+  s=s.slice(m[0].length).trimStart();changed=true;
+ }
+ if(changed)s=s.replace(/[A-Za-z_][A-Za-z0-9_]*/g,t=>env[t]??t);
+ return s;
+}
+function eraseLiteralLets(text){
+ let s=flattenLeadingLets(text);
+ for(let round=0;round<40;round++){
+  const m=/\(\s*let\b/.exec(s);
+  if(!m)return s;
+  let d=1,end=m.index+1;
+  for(;end<s.length&&d;end++){if(s[end]==="(")d++;else if(s[end]===")")d--;}
+  if(d)throw Error("unclosed let block");
+  const body=s.slice(m.index+1,end-1);
+  const flat=flattenLeadingLets(body);
+  if(flat===body.trim())throw Error("unrecognized let syntax");
+  s=s.slice(0,m.index)+"("+flat+")"+s.slice(end);
+ }
+ throw Error("too many literal lets");
+}
+function expandExactType(text,templates,expandAliases){
+ const ts=Object.fromEntries(Object.entries(templates).map(([k,v])=>[k,{args:v.args,body:flattenLeadingLets(v.body)}]));
+ let s=eraseLiteralLets(text);
+ for(let n=0;n<20;n++){
+  const next=eraseLiteralLets(expandAliases(s,ts));
+  if(next===s)return s;
+  s=next;
+ }
+ throw Error("alias expansion depth");
+}
+function canonicalTypeAST(ast,env={},depth=0){
+ if(ast.atom!==undefined)return {atom:env[ast.atom]??ast.atom};
+ if(ast.op==="∀"||ast.op==="∃"){
+  const next={...env};
+  const names=ast.bind.filter(t=>/^[A-Za-z_][A-Za-z0-9_']*$/.test(t));
+  if(names.length!==ast.bind.length)throw Error("typed quantifier unsupported here");
+  const bind=names.map((name,i)=>{const label="$"+depth+"_"+i;next[name]=label;return label;});
+  return {op:ast.op,bind,body:canonicalTypeAST(ast.body,next,depth+1)};
+ }
+ if(ast.op==="app"){
+  let head=canonicalTypeAST(ast.head,env,depth);
+  const args=ast.args.map(x=>canonicalTypeAST(x,env,depth));
+  if(head.op==="app")return {op:"app",head:head.head,args:[...head.args,...args]};
+  return {op:"app",head,args};
+ }
+ if(ast.arg)return {op:ast.op,arg:canonicalTypeAST(ast.arg,env,depth)};
+ const left=canonicalTypeAST(ast.left,env,depth),right=canonicalTypeAST(ast.right,env,depth);
+ const num=x=>x&&typeof x.atom==="string"&&/^[0-9]+$/.test(x.atom)?Number(x.atom):null;
+ if(ast.op==="+"){
+  const a=num(left),b=num(right);
+  if(a!==null&&b!==null)return {atom:String(a+b)};
+  if(a===0)return right;if(b===0)return left;
+  if(b!==null&&left.op==="+"&&num(left.right)!==null)
+   return {op:"+",left:left.left,right:{atom:String(num(left.right)+b)}};
+ }
+ return {op:ast.op,left,right};
+}
+function exactTypeEqual(a,b,templates,expandAliases,leanTypeAST){
+ const ea=expandExactType(a,templates,expandAliases),eb=eraseLiteralLets(b);
+ const ca=canonicalTypeAST(leanTypeAST(ea)),cb=canonicalTypeAST(leanTypeAST(eb));
+ return {pass:JSON.stringify(ca)===JSON.stringify(cb),expanded_source:ea,expanded_literal:eb,source_ast:ca,literal_ast:cb};
+}

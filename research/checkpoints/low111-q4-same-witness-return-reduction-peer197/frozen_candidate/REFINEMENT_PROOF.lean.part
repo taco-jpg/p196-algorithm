@@ -1,0 +1,205 @@
+private theorem q4_refine_existing_witness
+    (P U : Nat → Nat) (W L k finish base : Nat)
+    (hP : Admissible W P) (hU : Admissible L U)
+    (hT : Admissible L (nextColumns U L))
+    (hR : Admissible L (nextColumns (nextColumns U L) L))
+    (hQ : Admissible L (nextColumns (nextColumns (nextColumns U L) L) L))
+    (hB : Admissible (L+1)
+      (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L))
+    (hLW : L=W+1) (hGrowP : carry P W=1)
+    (hPU : ∀ j, j<W+1 → nextColumns P W j=U j) (hP0 : P 0=10)
+    (hcU : carry U L=0) (hcT : carry (nextColumns U L) L=0)
+    (hcR : carry (nextColumns (nextColumns U L) L) L=0)
+    (hcQ : carry (nextColumns (nextColumns (nextColumns U L) L) L) L=1)
+    (hcB : carry (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (L+1)=0)
+    (hcC : carry (nextColumns (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (L+1)) (L+1)=0)
+    (hsmall : ∀ j, j<L+1 → nextColumns
+      (nextColumns (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (L+1)) (L+1) j≤9)
+    (after : k≤finish) (room : finish+1<W)
+    (bases : base=5 ∨ base=7 ∨ base=9)
+    (matched : Matched P W (finish+1) base) (emission : U (finish+1)+1=base)
+    (run : ∀ s, k≤s → s≤finish → UpperHighTRQFrame P U W L s)
+    (qFour : nextColumns (nextColumns (nextColumns U L) L) L k=4)
+    (seedLowQ : carry (nextColumns (nextColumns (nextColumns U L) L) L) (k+1)=0)
+    (seedLowB : carry (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (k+1)=1)
+    (seedLowC : carry (nextColumns (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (L+1)) (k+1)=0)
+    (seedBackB : carry (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) ((L+1)-(k+1))=1)
+    (seedBackC : carry (nextColumns (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (L+1)) ((L+1)-(k+1))=1) :
+    Q4ReturnProfiles P U W L k finish base := by
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let B := nextColumns Q L
+  let C := nextColumns B (L+1)
+  let n := finish+1
+  change Q k=4 at qFour
+  change carry Q (k+1)=0 at seedLowQ
+  change carry B (k+1)=1 at seedLowB
+  change carry C (k+1)=0 at seedLowC
+  change carry B ((L+1)-(k+1))=1 at seedBackB
+  change carry C ((L+1)-(k+1))=1 at seedBackC
+  have hC : Admissible (L+1) C := by
+    simpa only [C,nextWidth,hcB,if_true] using
+      NormalizationBridge.admissible_next B (L+1) hB
+  have seedCut : Q4FutureCut Q L k := by
+    refine ⟨seedLowQ,seedLowB,?_⟩
+    intro zero
+    change carry B ((L+1)-(k+1))=0 at zero
+    omega
+  have propagation : ∀ offset, k+offset≤finish →
+      (Q (k+offset)=4 ∨ Q (k+offset)=9) ∧
+      (k<k+offset → Q (k+offset)=9) ∧ Q4FutureCut Q L (k+offset) ∧
+      (Q (k+offset)=4 →
+        carry C ((L+1)-((k+offset)+1))=1 ∧ carry C ((k+offset)+1)=0) := by
+    intro offset
+    induction offset with
+    | zero =>
+      intro _bound
+      simp only [Nat.add_zero]
+      exact ⟨Or.inl qFour,(by intro impossible; omega),seedCut,
+        (by intro _four; exact ⟨seedBackC,seedLowC⟩)⟩
+    | succ offset ih =>
+      intro bound
+      have previous := ih (by omega)
+      have atCurrent := run (k+offset) (by omega) (by omega)
+      have atNext := run ((k+offset)+1) (by omega) (by omega)
+      have qNine : Q ((k+offset)+1)=9 :=
+        upper_high_trq_next_q_nine P U W L (k+offset)
+          hP hU hT hR hLW hGrowP hPU hP0 hcU hcT hcR (by omega) atCurrent atNext
+      have nextCut := q4_future_cut_step Q L (k+offset) hQ hB (by omega)
+        hcQ hcB previous.1 qNine atCurrent.2.2.2.2.2.2
+        previous.2.2.1 previous.2.2.2
+      have nextData :
+          (Q ((k+offset)+1)=4 ∨ Q ((k+offset)+1)=9) ∧
+          (k<(k+offset)+1 → Q ((k+offset)+1)=9) ∧
+          Q4FutureCut Q L ((k+offset)+1) ∧
+          (Q ((k+offset)+1)=4 →
+            carry C ((L+1)-(((k+offset)+1)+1))=1 ∧
+            carry C (((k+offset)+1)+1)=0) :=
+        ⟨Or.inr qNine,(by intro _; exact qNine),nextCut.1,(by intro four; omega)⟩
+      simpa only [Nat.succ_eq_add_one,Nat.add_assoc] using nextData
+  have atFinish := propagation (finish-k) (by omega)
+  have finishIndex : k+(finish-k)=finish := by omega
+  rw [finishIndex] at atFinish
+  have qAfter : k<finish → Q finish=9 := atFinish.2.1
+  have cutFinish := atFinish.2.2.1
+  change carry Q n=0 ∧ carry B n=1 ∧
+    (carry B ((L+1)-n)=0 → carry C ((L+1)-n)=1 ∧ carry C n=0) at cutFinish
+  have frameFinish := run finish after (by omega)
+  obtain ⟨_upper,uLow,tLow,rLow,_tBack,_rBack,qIncoming⟩ := frameFinish
+  have endpoint := q4_endpoint_rows P U W L finish base
+    hP hU hT hR hQ hLW hGrowP hPU hP0 hcU hcT hcR room bases matched emission
+    (run finish after (by omega))
+  obtain ⟨nextRoom,pValue,pLow,pBack,rows⟩ := endpoint
+  change Q4EndpointRows U L n base at rows
+  let e := carry B ((L+1)-(n+1))
+  let g := carry C ((L+1)-(n+1))
+  have eBit : e≤1 := row_bit B (L+1) _ hB (Nat.sub_le _ _)
+  have gBit : g≤1 := row_bit C (L+1) _ hC (Nat.sub_le _ _)
+  have bValue : B n=Q n%10+(Q finish+1)%10 := by
+    have step := row_grow Q L finish hQ (by omega) hcQ
+    simpa only [n,cutFinish.1,qIncoming,Nat.add_zero] using step
+  have cValue : C n=(B n+1)%10+(B n+e)%10 := by
+    have step := row_ng B (L+1) n hB (by omega) hcB
+    simpa only [C,cutFinish.2.1,e] using step
+  have bHigh : carry B ((L+1)-n)=(B n+e)/10 := by
+    simpa only [e] using row_high B (L+1) n hB (by omega)
+  have cHigh : carry C ((L+1)-n)=(C n+g)/10 := by
+    simpa only [g] using row_high C (L+1) n hC (by omega)
+  change
+    (base=5 ∧ U n=4 ∧ T n=9 ∧ R n=9 ∧ Q n=9 ∧
+      carry U (L-(n+1))=0 ∧ carry T (L-(n+1))=1 ∧ carry R (L-(n+1))=1) ∨
+    (base=9 ∧ U n=8 ∧ T n=17+carry U (L-(n+1)) ∧
+      R n=14+2*carry U (L-(n+1))+carry T (L-(n+1)) ∧
+      Q n=8+4*carry U (L-(n+1))+2*carry T (L-(n+1))+carry R (L-(n+1)) ∧
+      10≤Q n ∧ Q n≤15) at rows
+  have result : carry C n=0 ∧
+      ((base=5 ∧ U n=4 ∧ T n=9 ∧ R n=9 ∧ Q n=9 ∧
+        carry U (L-(n+1))=0 ∧ carry T (L-(n+1))=1 ∧ carry R (L-(n+1))=1 ∧
+        ((finish=k ∧ B n=14 ∧ C n=9+e) ∨
+         (k<finish ∧ B n=9 ∧ C n=9 ∧ e=0 ∧ g=1))) ∨
+       (base=9 ∧ k<finish ∧ U n=8 ∧ T n=18 ∧ R n=17 ∧
+        carry U (L-(n+1))=1 ∧ carry T (L-(n+1))=1 ∧
+        carry B ((L+1)-n)=0 ∧ carry C ((L+1)-n)=1 ∧
+        ((Q n=14 ∧ carry R (L-(n+1))=0 ∧ B n=4 ∧ C n=9+e) ∨
+         (Q n=15 ∧ carry R (L-(n+1))=1 ∧ B n=5 ∧ C n=11+e)))) := by
+    rcases rows with five | nine
+    · obtain ⟨base5,u4,t9,r9,q9,a0,b1,c1⟩ := five
+      by_cases immediate : finish=k
+      · have qFinishFour : Q finish=4 := by simpa only [immediate] using qFour
+        have bFourteen : B n=14 := by
+          simpa only [q9,qFinishFour,Nat.reduceAdd,Nat.reduceMod] using bValue
+        have cFormula : C n=9+e := by rw [bFourteen] at cValue; omega
+        have lowC : carry C n=0 := by simpa only [n,immediate] using seedLowC
+        exact ⟨lowC,Or.inl ⟨base5,u4,t9,r9,q9,a0,b1,c1,
+          Or.inl ⟨immediate,bFourteen,cFormula⟩⟩⟩
+      · have delayed : k<finish := by omega
+        have qFinishNine := qAfter delayed
+        have bNine : B n=9 := by
+          simpa only [q9,qFinishNine,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using bValue
+        have fiveField : P196.Research.NormalSixteenSixRowsFutureCut.Frame Q L n :=
+          ⟨q9,cutFinish.1,qIncoming,bNine,cutFinish.2.1⟩
+        have cuts := P196.Research.NormalSixteenSixRowsFutureCut.frame_future_cuts
+          Q L n hQ hB (by omega) hcQ hcB hcC hsmall fiveField
+        have eZero : e=0 := cuts.1
+        have bIncomingZero : carry B ((L+1)-n)=0 := by
+          simpa only [bNine,eZero,Nat.add_zero,Nat.reduceDiv] using bHigh
+        have lowC : carry C n=0 := (cutFinish.2.2 bIncomingZero).2
+        have cNine : C n=9 := cuts.2.1
+        have gOne : g=1 := cuts.2.2.2.2 lowC
+        exact ⟨lowC,Or.inl ⟨base5,u4,t9,r9,q9,a0,b1,c1,
+          Or.inr ⟨delayed,bNine,cNine,eZero,gOne⟩⟩⟩
+    · obtain ⟨base9,u8,tFormula,rFormula,qFormula,qLower,qUpper⟩ := nine
+      have delayed : k<finish := by
+        by_contra notDelayed
+        have immediate : finish=k := by omega
+        have qFinishFour : Q finish=4 := by simpa only [immediate] using qFour
+        have bFormula : B n=Q n%10+5 := by
+          simpa only [qFinishFour,Nat.reduceAdd,Nat.reduceMod] using bValue
+        have highB : 1=(Q n%10+5+e)/10 := by
+          have incoming : carry B ((L+1)-n)=1 := by
+            simpa only [n,immediate] using seedBackB
+          simpa only [incoming,bFormula] using bHigh
+        have highC : 1=(((Q n%10+5+1)%10+(Q n%10+5+e)%10)+g)/10 := by
+          have incoming : carry C ((L+1)-n)=1 := by
+            simpa only [n,immediate] using seedBackC
+          simpa only [incoming,cValue,bFormula] using cHigh
+        have wrong := immediate_four_future_q_nine (Q n) e g (by omega) qUpper eBit gBit highB highC
+        omega
+      have qFinishNine := qAfter delayed
+      have bFormula : B n=Q n%10 := by
+        simpa only [qFinishNine,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using bValue
+      have highB : carry B ((L+1)-n)=(Q n%10+e)/10 := by
+        simpa only [bFormula] using bHigh
+      have zeroPort : carry B ((L+1)-n)=0 →
+          1=(((Q n%10+1)%10+(Q n%10+e)%10)+g)/10 := by
+        intro zero
+        have incoming := (cutFinish.2.2 zero).1
+        simpa only [incoming,cValue,bFormula] using cHigh
+      have support := delayed_four_future_support (Q n) e g (carry B ((L+1)-n))
+        (by omega) qUpper eBit gBit highB zeroPort
+      have qChoices : Q n=14 ∨ Q n=15 := by omega
+      have aBit := row_bit U L (L-(n+1)) hU (Nat.sub_le _ _)
+      have bBit := row_bit T L (L-(n+1)) hT (Nat.sub_le _ _)
+      have cBit := row_bit R L (L-(n+1)) hR (Nat.sub_le _ _)
+      have aOne : carry U (L-(n+1))=1 := by omega
+      have bOne : carry T (L-(n+1))=1 := by omega
+      have tEighteen : T n=18 := by omega
+      have rSeventeen : R n=17 := by omega
+      have bSmall : B n≤5 := by omega
+      have bIncomingZero : carry B ((L+1)-n)=0 := by omega
+      have cPorts := cutFinish.2.2 bIncomingZero
+      refine ⟨cPorts.2,Or.inr ⟨base9,delayed,u8,tEighteen,rSeventeen,aOne,bOne,
+        bIncomingZero,cPorts.1,?_⟩⟩
+      rcases qChoices with fourteen | fifteen
+      · have cZero : carry R (L-(n+1))=0 := by omega
+        have bFour : B n=4 := by simpa only [fourteen,Nat.reduceMod] using bFormula
+        have cFormula : C n=9+e := by rw [bFour] at cValue; omega
+        exact Or.inl ⟨fourteen,cZero,bFour,cFormula⟩
+      · have cOne : carry R (L-(n+1))=1 := by omega
+        have bFive : B n=5 := by simpa only [fifteen,Nat.reduceMod] using bFormula
+        have cFormula : C n=11+e := by rw [bFive] at cValue; omega
+        exact Or.inr ⟨fifteen,cOne,bFive,cFormula⟩
+  change Q4ReturnProfiles P U W L k finish base
+  exact ⟨nextRoom,pValue,pLow,pBack,uLow,tLow,rLow,cutFinish.1,qIncoming,
+    cutFinish.2.1,result.1,result.2⟩

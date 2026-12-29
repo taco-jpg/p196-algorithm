@@ -1,0 +1,150 @@
+private def Q4EndpointRows (U : Nat → Nat) (L n base : Nat) : Prop :=
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let a := carry U (L-(n+1))
+  let b := carry T (L-(n+1))
+  let c := carry R (L-(n+1))
+  (base=5 ∧ U n=4 ∧ T n=9 ∧ R n=9 ∧ Q n=9 ∧ a=0 ∧ b=1 ∧ c=1) ∨
+  (base=9 ∧ U n=8 ∧ T n=17+a ∧ R n=14+2*a+b ∧
+    Q n=8+4*a+2*b+c ∧ 10≤Q n ∧ Q n≤15)
+
+private theorem q4_endpoint_rows
+    (P U : Nat → Nat) (W L finish base : Nat)
+    (hP : Admissible W P) (hU : Admissible L U)
+    (hT : Admissible L (nextColumns U L))
+    (hR : Admissible L (nextColumns (nextColumns U L) L))
+    (hQ : Admissible L (nextColumns (nextColumns (nextColumns U L) L) L))
+    (hLW : L=W+1) (hGrowP : carry P W=1)
+    (hPU : ∀ j, j<W+1 → nextColumns P W j=U j) (hP0 : P 0=10)
+    (hcU : carry U L=0) (hcT : carry (nextColumns U L) L=0)
+    (hcR : carry (nextColumns (nextColumns U L) L) L=0)
+    (room : finish+1<W) (bases : base=5 ∨ base=7 ∨ base=9)
+    (matched : Matched P W (finish+1) base)
+    (emission : U (finish+1)+1=base)
+    (frame : UpperHighTRQFrame P U W L finish) :
+    finish+2<W ∧ P (finish+1)=base+9 ∧
+    carry P (finish+2)=1 ∧ carry P (W-(finish+1))=1 ∧
+    Q4EndpointRows U L (finish+1) base := by
+  let n := finish+1
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let a := carry U (L-(n+1))
+  let b := carry T (L-(n+1))
+  let c := carry R (L-(n+1))
+  let d := carry Q (L-(n+1))
+  obtain ⟨upper,uLow,tLow,rLow,tBack,rBack,qBack⟩ := frame
+  have baseBound : base≤9 := by omega
+  have baseSmall : base<10 := by omega
+  have uBound : U n≤8 := by omega
+  have alphaBit := row_bit P W (W-n) hP (Nat.sub_le _ _)
+  have emitP : U n=(P n+0)%10+(9+carry P (W-n))%10 := by
+    have step := row_grow P W finish hP room hGrowP
+    rw [hPU (finish+1) (by omega)] at step
+    simpa only [n,upper.1,upper.2.1] using step
+  have alphaOne : carry P (W-n)=1 := by
+    by_cases one : carry P (W-n)=1
+    · exact one
+    · have zero : carry P (W-n)=0 := by omega
+      have pBase : P n=base := by
+        have balance := matched.1
+        simpa only [n,zero,Nat.mul_zero,Nat.add_zero] using balance
+      have wrong : U n=base+9 := by
+        simpa only [pBase,zero,Nat.add_zero,Nat.mod_eq_of_lt baseSmall,Nat.reduceMod] using emitP
+      omega
+  have pValue : P n=base+9 := by
+    have balance := matched.1
+    simpa only [n,alphaOne,Nat.mul_one] using balance
+  have pLow : carry P (n+1)=1 := by
+    have balance := matched.2
+    simpa only [n,alphaOne] using balance
+  have nonhead : P n≠10 := by omega
+  have nextRoom : n+1<W := room_after_nonhead P W n hP room hP0 nonhead
+  have inside : n<L := by omega
+  have aBit : a≤1 := row_bit U L _ hU (Nat.sub_le _ _)
+  have bBit : b≤1 := row_bit T L _ hT (Nat.sub_le _ _)
+  have cBit : c≤1 := row_bit R L _ hR (Nat.sub_le _ _)
+  have dBit : d≤1 := row_bit Q L _ hQ (Nat.sub_le _ _)
+  have uIncoming : carry U (L-n)=0 := by
+    simpa only [n] using same_head_ten_upper_reflected_zero
+      P U W L finish hP hU hLW hGrowP hPU hP0 (by omega) upper
+  have uHigh : 0=(U n+a)/10 := by
+    simpa only [uIncoming,a] using row_high U L n hU inside
+  have tHigh : 1=(T n+b)/10 := by
+    simpa only [n,tBack,b] using row_high T L n hT inside
+  have rHigh : 1=(R n+c)/10 := by
+    simpa only [n,rBack,c] using row_high R L n hR inside
+  have qHigh : 1=(Q n+d)/10 := by
+    simpa only [n,qBack,d] using row_high Q L n hQ inside
+  have emitT : T n=(U n+1)%10+(U n+a)%10 := by
+    simpa only [T,n,uLow,a] using row_ng U L n hU inside hcU
+  have emitR : R n=T n%10+(T n+b)%10 := by
+    simpa only [R,n,tLow,b,Nat.add_zero] using row_ng T L n hT inside hcT
+  have emitQ : Q n=R n%10+(R n+c)%10 := by
+    simpa only [Q,n,rLow,c,Nat.add_zero] using row_ng R L n hR inside hcR
+  have rows := low100_high011_bounded_nine
+    (U n) (T n) (R n) (Q n) a b c (by omega) aBit bBit cBit
+    uHigh tHigh rHigh emitT emitR emitQ
+  have reduced : Q4EndpointRows U L n base := by
+    change (base=5 ∧ U n=4 ∧ T n=9 ∧ R n=9 ∧ Q n=9 ∧ a=0 ∧ b=1 ∧ c=1) ∨
+      (base=9 ∧ U n=8 ∧ T n=17+a ∧ R n=14+2*a+b ∧
+        Q n=8+4*a+2*b+c ∧ 10≤Q n ∧ Q n≤15)
+    rcases rows with four | six | seven | eight | nine
+    · obtain ⟨u4,t9,r9,q9,a0,b1,c1⟩ := four
+      exact Or.inl ⟨by omega,u4,t9,r9,q9,a0,b1,c1⟩
+    · obtain ⟨u6,t14,_r9,_q9,a1,b1,c1⟩ := six
+      have baseSeven : base=7 := by omega
+      have matchedSeven : Matched P W n 7 := by simpa only [n,baseSeven] using matched
+      have pSixteen : P n=16 := by omega
+      exact False.elim
+        (P196.Research.OneEightLow111FourteenSixExclusion.same_six_matched_seven_high111_impossible
+          P U W L n hP hU hT hR hLW hGrowP hPU nextRoom matchedSeven pSixteen
+          u6 t14 uLow tLow a1 b1 c1 hcU hcT)
+    · have u7 := seven.1
+      omega
+    · obtain ⟨u8,tValue,rValue,qValue⟩ := eight
+      have baseNine : base=9 := by omega
+      have qLower : 9≤Q n := by omega
+      have qUpper : Q n≤15 := by omega
+      have notNine : Q n≠9 := by
+        intro q9
+        have aZero : a=0 := by omega
+        have bZero : b=0 := by omega
+        have matchedNine : Matched P W n 9 := by simpa only [n,baseNine] using matched
+        have lowAfter : carry U (n+1)=0 := by
+          have step := row_low U n
+          simpa only [u8,uLow,Nat.reduceAdd,Nat.reduceDiv] using step
+        exact P196.Research.OneEightLow111UpperCanonicalFilter.same_matched_large_zero_low_two_high_zero_impossible
+          P U W L n 9 hP hU hT hLW hGrowP hPU hcU nextRoom
+          (by omega) (by omega) matchedNine lowAfter aZero bZero
+      exact Or.inr ⟨baseNine,u8,tValue,rValue,qValue,by omega,qUpper⟩
+    · have u9 := nine.1
+      omega
+  simpa only [n,Nat.add_assoc,Nat.reduceAdd] using
+    (show n+1<W ∧ P n=base+9 ∧ carry P (n+1)=1 ∧ carry P (W-n)=1 ∧
+      Q4EndpointRows U L n base from ⟨nextRoom,pValue,pLow,alphaOne,reduced⟩)
+
+def Q4ReturnProfiles (P U : Nat → Nat) (W L k finish base : Nat) : Prop :=
+  let n := finish+1
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let B := nextColumns Q L
+  let C := nextColumns B (L+1)
+  finish+2<W ∧ P n=base+9 ∧ carry P (finish+2)=1 ∧ carry P (W-n)=1 ∧
+  carry U n=1 ∧ carry T n=0 ∧ carry R n=0 ∧
+  carry Q n=0 ∧ carry Q (L-n)=1 ∧ carry B n=1 ∧ carry C n=0 ∧
+  ((base=5 ∧ U n=4 ∧ T n=9 ∧ R n=9 ∧ Q n=9 ∧
+    carry U (L-(n+1))=0 ∧ carry T (L-(n+1))=1 ∧
+    carry R (L-(n+1))=1 ∧
+    ((finish=k ∧ B n=14 ∧ C n=9+carry B ((L+1)-(n+1))) ∨
+     (k<finish ∧ B n=9 ∧ C n=9 ∧
+       carry B ((L+1)-(n+1))=0 ∧ carry C ((L+1)-(n+1))=1))) ∨
+   (base=9 ∧ k<finish ∧ U n=8 ∧ T n=18 ∧ R n=17 ∧
+    carry U (L-(n+1))=1 ∧ carry T (L-(n+1))=1 ∧
+    carry B ((L+1)-n)=0 ∧ carry C ((L+1)-n)=1 ∧
+    ((Q n=14 ∧ carry R (L-(n+1))=0 ∧ B n=4 ∧
+        C n=9+carry B ((L+1)-(n+1))) ∨
+     (Q n=15 ∧ carry R (L-(n+1))=1 ∧ B n=5 ∧
+        C n=11+carry B ((L+1)-(n+1))))))

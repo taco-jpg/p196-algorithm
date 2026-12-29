@@ -1,0 +1,181 @@
+private def Q4FutureCut (q : Nat → Nat) (L s : Nat) : Prop :=
+  carry q (s+1)=0 ∧ carry (nextColumns q L) (s+1)=1 ∧
+  (carry (nextColumns q L) ((L+1)-(s+1))=0 →
+    carry (nextColumns (nextColumns q L) (L+1)) ((L+1)-(s+1))=1 ∧
+    carry (nextColumns (nextColumns q L) (L+1)) (s+1)=0)
+
+private theorem q4_future_cut_step
+    (q : Nat → Nat) (L s : Nat)
+    (hq : Admissible L q) (hB : Admissible (L+1) (nextColumns q L))
+    (room : s+1<L) (hg : carry q L=1)
+    (hB0 : carry (nextColumns q L) (L+1)=0)
+    (values : q s=4 ∨ q s=9) (nextNine : q (s+1)=9)
+    (qBack : carry q (L-(s+1))=1) (cut : Q4FutureCut q L s)
+    (fourPorts : q s=4 →
+      carry (nextColumns (nextColumns q L) (L+1)) ((L+1)-(s+1))=1 ∧
+      carry (nextColumns (nextColumns q L) (L+1)) (s+1)=0) :
+    Q4FutureCut q L (s+1) ∧
+    (q s=9 → carry (nextColumns (nextColumns q L) (L+1)) (s+2)=0) := by
+  let B := nextColumns q L
+  let C := nextColumns B (L+1)
+  change Admissible (L+1) B at hB
+  change carry B (L+1)=0 at hB0
+  change carry q (s+1)=0 ∧ carry B (s+1)=1 ∧
+    (carry B ((L+1)-(s+1))=0 →
+      carry C ((L+1)-(s+1))=1 ∧ carry C (s+1)=0) at cut
+  change q s=4 → carry C ((L+1)-(s+1))=1 ∧ carry C (s+1)=0 at fourPorts
+  have hC : Admissible (L+1) C := by
+    simpa only [C,nextWidth,hB0,if_true] using
+      NormalizationBridge.admissible_next B (L+1) hB
+  let e := carry B ((L+1)-(s+2))
+  let g := carry C ((L+1)-(s+2))
+  have eBit : e≤1 := row_bit B (L+1) _ hB (Nat.sub_le _ _)
+  have gBit : g≤1 := row_bit C (L+1) _ hC (Nat.sub_le _ _)
+  have bValue : B (s+1)=9+(q s+1)%10 := by
+    have step := row_grow q L s hq room hg
+    simpa only [nextNine,cut.1,qBack,Nat.add_zero,Nat.reduceMod] using step
+  have cValue : C (s+1)=(B (s+1)+1)%10+(B (s+1)+e)%10 := by
+    have step := row_ng B (L+1) (s+1) hB (by omega) hB0
+    change C (s+1)=(B (s+1)+carry B (s+1))%10+
+      (B (s+1)+carry B ((L+1)-((s+1)+1)))%10 at step
+    simpa only [Nat.add_assoc,Nat.reduceAdd,cut.2.1,e] using step
+  have bHigh : carry B ((L+1)-(s+1))=(B (s+1)+e)/10 := by
+    simpa only [Nat.add_assoc,Nat.reduceAdd,e] using
+      row_high B (L+1) (s+1) hB (by omega)
+  have cHigh : carry C ((L+1)-(s+1))=(C (s+1)+g)/10 := by
+    simpa only [Nat.add_assoc,Nat.reduceAdd,g] using
+      row_high C (L+1) (s+1) hC (by omega)
+  have bCases : B (s+1)=14 ∨ B (s+1)=9 := by
+    rcases values with four | nine
+    · exact Or.inl (by simpa only [four,Nat.reduceAdd,Nat.reduceMod] using bValue)
+    · exact Or.inr (by simpa only [nine,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using bValue)
+  have nextQLow : carry q (s+2)=0 := by
+    have step := row_low q (s+1)
+    simpa only [Nat.add_assoc,Nat.reduceAdd,nextNine,cut.1,Nat.reduceDiv] using step
+  have nextBLow : carry B (s+2)=1 := by
+    have step := row_low B (s+1)
+    rcases bCases with fourteen | nine
+    · simpa only [Nat.add_assoc,Nat.reduceAdd,fourteen,cut.2.1,Nat.reduceDiv] using step
+    · simpa only [Nat.add_assoc,Nat.reduceAdd,nine,cut.2.1,Nat.reduceDiv] using step
+  have conditional : e=0 → g=1 ∧ carry C (s+2)=0 := by
+    intro eZero
+    have incoming : carry C ((L+1)-(s+1))=1 ∧ carry C (s+1)=0 := by
+      rcases values with four | nine
+      · exact fourPorts four
+      · have bNine : B (s+1)=9 := by
+          simpa only [nine,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using bValue
+        have incomingB : carry B ((L+1)-(s+1))=0 := by
+          simpa only [bNine,eZero,Nat.add_zero,Nat.reduceDiv] using bHigh
+        exact cut.2.2 incomingB
+    have cNine : C (s+1)=9 := by
+      rcases bCases with fourteen | nine
+      · simpa only [fourteen,eZero,Nat.reduceAdd,Nat.reduceMod] using cValue
+      · simpa only [nine,eZero,Nat.reduceAdd,Nat.reduceMod] using cValue
+    have gOne : g=1 := by
+      rw [incoming.1,cNine] at cHigh
+      omega
+    have nextCLow : carry C (s+2)=0 := by
+      have step := row_low C (s+1)
+      simpa only [Nat.add_assoc,Nat.reduceAdd,cNine,incoming.2,Nat.reduceDiv] using step
+    exact ⟨gOne,nextCLow⟩
+  have nextCut : Q4FutureCut q L (s+1) := by
+    change carry q ((s+1)+1)=0 ∧ carry B ((s+1)+1)=1 ∧
+      (carry B ((L+1)-((s+1)+1))=0 →
+        carry C ((L+1)-((s+1)+1))=1 ∧ carry C ((s+1)+1)=0)
+    simpa only [Nat.add_assoc,Nat.reduceAdd,e,g] using
+      (show carry q (s+2)=0 ∧ carry B (s+2)=1 ∧
+        (e=0 → g=1 ∧ carry C (s+2)=0) from ⟨nextQLow,nextBLow,conditional⟩)
+  refine ⟨nextCut,?_⟩
+  intro nine
+  have bNine : B (s+1)=9 := by
+    simpa only [nine,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using bValue
+  by_cases eZero : e=0
+  · exact (conditional eZero).2
+  · have eOne : e=1 := by omega
+    have cZero : C (s+1)=0 := by
+      simpa only [bNine,eOne,Nat.reduceAdd,Nat.reduceMod] using cValue
+    have lowBit := row_bit C (L+1) (s+1) hC (by omega)
+    have step := row_low C (s+1)
+    simp only [Nat.add_assoc,Nat.reduceAdd,cZero,Nat.zero_add] at step
+    omega
+
+private theorem upper_high_trq_next_q_nine
+    (P U : Nat → Nat) (W L s : Nat)
+    (hP : Admissible W P) (hU : Admissible L U)
+    (hT : Admissible L (nextColumns U L))
+    (hR : Admissible L (nextColumns (nextColumns U L) L))
+    (hLW : L=W+1) (hGrowP : carry P W=1)
+    (hPU : ∀ j, j<W+1 → nextColumns P W j=U j) (hP0 : P 0=10)
+    (hcU : carry U L=0) (hcT : carry (nextColumns U L) L=0)
+    (hcR : carry (nextColumns (nextColumns U L) L) L=0)
+    (room : s+1<W) (current : UpperHighTRQFrame P U W L s)
+    (next : UpperHighTRQFrame P U W L (s+1)) :
+    nextColumns (nextColumns (nextColumns U L) L) L (s+1)=9 := by
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  obtain ⟨upper,uLow,tLow,rLow,tBack,rBack,_qBack⟩ := current
+  have nextUpper := next.1
+  have uNine : U (s+1)=9 := by
+    have step := row_grow P W s hP room hGrowP
+    rw [hPU (s+1) (by omega)] at step
+    simpa only [upper.1,nextUpper.1,upper.2.1,nextUpper.2.2,
+      Nat.reduceAdd,Nat.reduceMod] using step
+  have uZero : carry U (L-(s+2))=0 := by
+    simpa only [Nat.add_assoc,Nat.reduceAdd] using
+      same_head_ten_upper_reflected_zero P U W L (s+1)
+        hP hU hLW hGrowP hPU hP0 room nextUpper
+  have tNine : T (s+1)=9 := by
+    have step := row_ng U L (s+1) hU (by omega) hcU
+    simpa only [T,Nat.add_assoc,Nat.reduceAdd,uNine,uLow,uZero,
+      Nat.reduceMod,Nat.zero_add] using step
+  have bBit := row_bit T L (L-(s+2)) hT (Nat.sub_le _ _)
+  have bOne : carry T (L-(s+2))=1 := by
+    have step := row_high T L (s+1) hT (by omega)
+    simp only [Nat.add_assoc,Nat.reduceAdd,tBack,tNine] at step
+    omega
+  have rNine : R (s+1)=9 := by
+    have step := row_ng T L (s+1) hT (by omega) hcT
+    simpa only [R,Nat.add_assoc,Nat.reduceAdd,tNine,tLow,bOne,
+      Nat.reduceMod,Nat.add_zero] using step
+  have cBit := row_bit R L (L-(s+2)) hR (Nat.sub_le _ _)
+  have cOne : carry R (L-(s+2))=1 := by
+    have step := row_high R L (s+1) hR (by omega)
+    simp only [Nat.add_assoc,Nat.reduceAdd,rBack,rNine] at step
+    omega
+  have step := row_ng R L (s+1) hR (by omega) hcR
+  simpa only [Q,R,T,Nat.add_assoc,Nat.reduceAdd,rNine,rLow,cOne,
+    Nat.reduceMod,Nat.add_zero] using step
+
+private theorem immediate_four_future_q_nine
+    (q e g : Nat) (qLower : 9≤q) (qUpper : q≤15)
+    (eBit : e≤1) (gBit : g≤1)
+    (highB : 1=(q%10+5+e)/10)
+    (highC : 1=(((q%10+5+1)%10+(q%10+5+e)%10)+g)/10) :
+    q=9 := by
+  by_contra notNine
+  have qTen : 10≤q := by omega
+  have bBound : q%10+5≤10 := by omega
+  have bLower : 9≤q%10+5 := by omega
+  have possibilities : q%10+5=9 ∨ q%10+5=10 := by omega
+  rcases possibilities with nine | ten
+  · have eOne : e=1 := by omega
+    rw [nine,eOne] at highC
+    omega
+  · rw [ten] at highC
+    omega
+
+private theorem delayed_four_future_support
+    (q e g h : Nat) (qLower : 9≤q) (qUpper : q≤15)
+    (eBit : e≤1) (gBit : g≤1)
+    (highB : h=(q%10+e)/10)
+    (zeroPort : h=0 → 1=(((q%10+1)%10+(q%10+e)%10)+g)/10) :
+    q=9 ∨ q=14 ∨ q=15 := by
+  by_cases nine : q=9
+  · exact Or.inl nine
+  by_cases high : 14≤q
+  · exact Or.inr (by omega)
+  have rest : 10≤q ∧ q≤13 := by omega
+  have hZero : h=0 := by omega
+  have impossible := zeroPort hZero
+  omega
