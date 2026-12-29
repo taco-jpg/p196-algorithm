@@ -1,0 +1,132 @@
+import Class3ColumnFive
+import ColumnBoundaryAcceptance
+namespace Fusion196.ColumnBoundaryBackward
+open Fusion196.ColumnBoundaryAppend (previous appendDigit)
+open Fusion196.ColumnBoundarySignature
+open Fusion196.ColumnBoundaryRing
+open Fusion196.ColumnBoundaryFinite
+open Fusion196.ColumnBoundaryTail
+open Fusion196.ColumnBoundaryAcceptance
+open Fusion196.LiteralDeterministicLimit (toggleSix)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+
+def predecessor (g : Nat) (target : Sig) (v : Nat) : List Sig :=
+  liveSigs.filter (fun s=>decide (advance g s target.z v=target))
+
+theorem predecessor_iff (g : Nat) (s target : Sig) (v : Nat) :
+    s∈predecessor g target v ↔ s∈liveSigs ∧ advance g s target.z v=target := by
+  simp [predecessor]
+
+def Pre {T : Nat} (g : Fin T→Nat) (s t : Boundary T) : Prop :=
+  ∀ i,s i∈predecessor (g i) (t i) (t (next i)).z
+
+def FiniteLive {T : Nat} (s : Boundary T) : Prop := ∀ i,s i∈liveSigs
+
+/-- Exact reverse edge. The target's last coefficient vector is
+THE appended column, so there is no unknown column label left to
+enumerate backwards. Choices of predecessor signature remain fully
+joint at the fixed cyclic temporal indices. -/
+theorem pre_exact {T : Nat} (g : Fin T→Nat) (s t : Boundary T) (ht : FiniteLive t) :
+    Pre g s t ↔ FiniteLive s ∧ ∃ a : Col T,step g s a=t := by
+  constructor
+  · intro h
+    refine ⟨fun i=>((predecessor_iff _ _ _ _).mp (h i)).1,?_⟩
+    let a : Col T:=fun i=>⟨(t i).z,by have hz := ((mem_liveSigs _).mp (ht i)).2.1;omega⟩
+    refine ⟨a,?_⟩
+    funext i
+    exact ((predecessor_iff _ _ _ _).mp (h i)).2
+  · rintro ⟨hs,a,he⟩ i
+    have hz : ∀ j,(a j).val=(t j).z := by
+      intro j
+      have hh := congrArg (fun f : Boundary T=>(f j).z) he
+      exact hh
+    apply (predecessor_iff _ _ _ _).mpr
+    refine ⟨hs i,?_⟩
+    have hh := congrArg (fun f : Boundary T=>f i) he
+    change advance (g i) (s i) (a i).val (a (next i)).val=t i at hh
+    rwa [←hz i,←hz (next i)]
+
+theorem backward_unique_col {T : Nat} (g : Fin T→Nat) (s t : Boundary T) (a b : Col T)
+    (ha : step g s a=t) (hb : step g s b=t) : a=b := by
+  funext i
+  apply Fin.ext
+  have h1 := congrArg (fun f : Boundary T=>(f i).z) ha
+  have h2 := congrArg (fun f : Boundary T=>(f i).z) hb
+  exact h1.trans h2.symm
+
+/-- Stable signature at the last column. The phase toggles across
+each temporal edge. For a flat step only b=x/10 is compatible;
+for a growth step both entering bits are compatible. -/
+def stableSig (g x : Nat) : Sig :=
+  ⟨x/10,x,if g=0 then x==6 else true,if g=0 then x==12 else true⟩
+
+theorem stable_after_live (g x : Nat) (s : Sig) (hf : s.f≤1)
+    (hx : x=6∨x=12) (hl : (advance g s x (toggleSix x)).live=true) :
+    advance g s x (toggleSix x)=stableSig g x := by
+  cases s with
+  | mk f z b0 b1 =>
+    have he : f=0∨f=1 := by simp at hf;omega
+    rcases hx with rfl|rfl <;> rcases he with rfl|rfl <;> by_cases hg : g=0 <;>
+      cases b0 <;> cases b1 <;>
+      simp [advance,stableSig,Sig.live,Sig.allowed,previous,appendDigit,toggleSix,hg] at hl ⊢ <;>
+      omega
+
+theorem stable_self (g x : Nat) (hx : x=6∨x=12) :
+    advance g (stableSig g x) x (toggleSix x)=stableSig g x := by
+  rcases hx with rfl|rfl <;> by_cases hg : g=0 <;>
+    simp [advance,stableSig,Sig.allowed,previous,appendDigit,toggleSix,hg]
+
+theorem stable_live (g x : Nat) (hx : x=6∨x=12) : (stableSig g x).live=true := by
+  rcases hx with rfl|rfl <;> by_cases hg : g=0 <;> simp [stableSig,Sig.live,hg]
+
+def stableBoundary {T : Nat} (g x : Fin T→Nat) : Boundary T := fun i=>stableSig (g i) (x i)
+
+def stableCol {T : Nat} (x : Fin T→Nat) (hx : ∀ i,x i=6∨x i=12) : Col T :=
+  fun i=>⟨x i,by rcases hx i with h|h <;> omega⟩
+
+theorem stable_boundary_self {T : Nat} (g x : Fin T→Nat) (hx : ∀ i,x i=6∨x i=12)
+    (hphase : ∀ i,x (next i)=toggleSix (x i)) :
+    step g (stableBoundary g x) (stableCol x hx)=stableBoundary g x := by
+  funext i
+  change advance (g i) (stableSig (g i) (x i)) (x i) (x (next i))=stableSig (g i) (x i)
+  rw [hphase]
+  exact stable_self _ _ (hx i)
+
+theorem stable_boundary_finite {T : Nat} (g x : Fin T→Nat) (hx : ∀ i,x i=6∨x i=12) :
+    FiniteLive (stableBoundary g x) := by
+  intro i
+  apply (mem_liveSigs _).mpr
+  refine ⟨?_,?_,stable_live _ _ (hx i)⟩ <;> rcases hx i with h|h <;> simp [stableBoundary,stableSig,h]
+
+/-- Terminal acceptance's last edge lands in the unique stable
+boundary, as long as incoming forward carries are legal. -/
+theorem accepting_edge_stable {T : Nat} (g x : Fin T→Nat) (s : Boundary T) (a : Col T)
+    (hx : ∀ i,x i=6∨x i=12) (hphase : ∀ i,x (next i)=toggleSix (x i))
+    (hf : ∀ i,(s i).f≤1) (hready : tailReady x s a) (hl : Live (step g s a)) :
+    step g s a=stableBoundary g x := by
+  funext i
+  have hh := hl i
+  change (advance (g i) (s i) (a i).val (a (next i)).val).live=true at hh
+  change advance (g i) (s i) (a i).val (a (next i)).val=stableSig (g i) (x i)
+  rw [(hready i).2,(hready (next i)).2,hphase] at hh ⊢
+  exact stable_after_live _ _ _ (hf i) (hx i) hh
+
+theorem stable_accepts_next {T : Nat} (g x : Fin T→Nat)
+    (hx : ∀ i,x i=6∨x i=12) (hphase : ∀ i,x (next i)=toggleSix (x i)) :
+    Accept g x (stableBoundary g x) [stableCol x hx] := by
+  refine ⟨[],stableCol x hx,rfl,?_,?_⟩
+  · intro i;exact ⟨rfl,rfl⟩
+  · change Live (step g (stableBoundary g x) (stableCol x hx))
+    rw [stable_boundary_self g x hx hphase]
+    exact fun i=>stable_live _ _ (hx i)
+
+#print axioms pre_exact
+#print axioms backward_unique_col
+#print axioms stable_after_live
+#print axioms stable_boundary_self
+#print axioms stable_boundary_finite
+#print axioms accepting_edge_stable
+#print axioms stable_accepts_next
+end Fusion196.ColumnBoundaryBackward

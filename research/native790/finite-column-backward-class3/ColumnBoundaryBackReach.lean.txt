@@ -1,0 +1,135 @@
+import ColumnBoundaryBackward
+namespace Fusion196.ColumnBoundaryBackReach
+open Fusion196.ColumnBoundarySignature
+open Fusion196.ColumnBoundaryRing
+open Fusion196.ColumnBoundaryFinite
+open Fusion196.ColumnBoundaryTail
+open Fusion196.ColumnBoundaryAcceptance
+open Fusion196.ColumnBoundaryBackward
+open Fusion196.LiteralDeterministicLimit (toggleSix)
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem allowed_live (s : Sig) (b : Nat) (h : s.allowed b=true) : s.live=true := by
+  unfold Sig.allowed at h
+  split at h
+  · exact Bool.or_eq_true_iff.mpr (Or.inl h)
+  · split at h
+    · exact Bool.or_eq_true_iff.mpr (Or.inr h)
+    · contradiction
+
+theorem advance_live_back (g : Nat) (s : Sig) (a v : Nat) (h : (advance g s a v).live=true) :
+    s.live=true := by
+  rcases Bool.or_eq_true_iff.mp h with h0|h1
+  · exact allowed_live s _ (Bool.and_eq_true_iff.mp h0).1
+  · exact allowed_live s _ (Bool.and_eq_true_iff.mp h1).1
+
+theorem step_live_back {T : Nat} (g : Fin T→Nat) (s : Boundary T) (a : Col T)
+    (h : Live (step g s a)) : Live s := fun i=>advance_live_back _ _ _ _ (h i)
+
+theorem run_live_back {T : Nat} (g : Fin T→Nat) (s : Boundary T) (cs : List (Col T))
+    (h : Live (run g s cs)) : Live s := by
+  induction cs generalizing s with
+  | nil => exact h
+  | cons a cs ih => exact step_live_back g s a (ih (step g s a) h)
+
+theorem run_f_bound {T : Nat} (g : Fin T→Nat) (s : Boundary T) (cs : List (Col T))
+    (hf : ∀ i,(s i).f≤1) : ∀ i,(run g s cs i).f≤1 := by
+  induction cs generalizing s with
+  | nil => exact hf
+  | cons a cs ih =>
+    apply ih
+    intro i
+    change ((a i).val+(s i).f)/10≤1
+    have h := hf i
+    have ha := (a i).isLt
+    omega
+
+theorem finite_step {T : Nat} (g : Fin T→Nat) (s : Boundary T) (a : Col T)
+    (hs : FiniteLive s) (hl : Live (step g s a)) : FiniteLive (step g s a) := by
+  intro i
+  apply (mem_liveSigs _).mpr
+  have hf := ((mem_liveSigs _).mp (hs i)).1
+  have ha := (a i).isLt
+  refine ⟨?_,?_,hl i⟩
+  · change ((a i).val+(s i).f)/10≤1
+    omega
+  · change (a i).val≤18
+    omega
+
+theorem run_append {T : Nat} (g : Fin T→Nat) (s : Boundary T) (cs ds : List (Col T)) :
+    run g s (cs++ds)=run g (run g s cs) ds := by
+  induction cs generalizing s with
+  | nil => rfl
+  | cons a cs ih => exact ih (step g s a)
+
+/-- A relational backward closure, not a precomputed state-space
+enumeration. Each predecessor is checked by the exact local product
+relation. Path lengths are unbounded in this definition. -/
+inductive Back {T : Nat} (g : Fin T→Nat) (target : Boundary T) : Boundary T→Prop
+  | root (h : FiniteLive target) : Back g target target
+  | more {s t} (h : Pre g s t) (ht : Back g target t) : Back g target s
+
+theorem back_finite {T : Nat} (g : Fin T→Nat) (target s : Boundary T)
+    (h : Back g target s) : FiniteLive s := by
+  cases h with
+  | root hf => exact hf
+  | more hp _ => exact fun i=>((predecessor_iff _ _ _ _).mp (hp i)).1
+
+theorem back_to_run {T : Nat} (g : Fin T→Nat) (target s : Boundary T) (h : Back g target s) :
+    ∃ cs,run g s cs=target := by
+  induction h with
+  | root _ => exact ⟨[],rfl⟩
+  | @more s t hp ht ih =>
+    have hfin := back_finite g target t ht
+    obtain ⟨_,a,ha⟩ := (pre_exact g s t hfin).mp hp
+    obtain ⟨cs,hcs⟩ := ih
+    exact ⟨a::cs,by change run g (step g s a) cs=target;rw [ha,hcs]⟩
+
+theorem run_to_back {T : Nat} (g : Fin T→Nat) (target s : Boundary T) (cs : List (Col T))
+    (hs : FiniteLive s) (ht : FiniteLive target) (he : run g s cs=target) : Back g target s := by
+  induction cs generalizing s with
+  | nil =>
+    change s=target at he
+    subst s
+    exact Back.root ht
+  | cons a cs ih =>
+    have hl : Live (run g (step g s a) cs) := by
+      change Live (run g s (a::cs))
+      rw [he]
+      exact fun i=>((mem_liveSigs _).mp (ht i)).2.2
+    have hf := finite_step g s a hs (run_live_back g (step g s a) cs hl)
+    exact Back.more ((pre_exact g s (step g s a) hf).mpr ⟨hs,a,rfl⟩) (ih (step g s a) hf he)
+
+theorem back_run_iff {T : Nat} (g : Fin T→Nat) (target s : Boundary T)
+    (hs : FiniteLive s) (ht : FiniteLive target) :
+    Back g target s ↔ ∃ cs,run g s cs=target :=
+  ⟨back_to_run g target s,fun ⟨cs,h⟩=>run_to_back g target s cs hs ht h⟩
+
+/-- For fixed correct temporal phase, exact backward reachability of
+the unique stable boundary is equivalent to a terminal-accepting
+continuation. The last stable self-loop supplies the second stable
+column if needed. No acceptance path is inferred from bounded
+nonempty prefix candidates. -/
+theorem back_accept_iff {T : Nat} (g x : Fin T→Nat) (s : Boundary T)
+    (hx : ∀ i,x i=6∨x i=12) (hphase : ∀ i,x (next i)=toggleSix (x i))
+    (hs : FiniteLive s) :
+    Back g (stableBoundary g x) s ↔ ∃ cs,Accept g x s cs := by
+  constructor
+  · intro h
+    obtain ⟨cs,hcs⟩ := back_to_run g _ s h
+    refine ⟨cs++[stableCol x hx],cs,stableCol x hx,rfl,?_⟩
+    rw [hcs]
+    refine ⟨fun i=>⟨rfl,rfl⟩,?_⟩
+    rw [stable_boundary_self g x hx hphase]
+    exact fun i=>stable_live _ _ (hx i)
+  · rintro ⟨cs,ds,a,rfl,hready,hl⟩
+    have hf := run_f_bound g s ds (fun i=>((mem_liveSigs _).mp (hs i)).1)
+    have hstable := accepting_edge_stable g x (run g s ds) a hx hphase hf hready hl
+    apply run_to_back g (stableBoundary g x) s (ds++[a]) hs (stable_boundary_finite g x hx)
+    rw [run_append]
+    exact hstable
+
+#print axioms back_run_iff
+#print axioms back_accept_iff
+end Fusion196.ColumnBoundaryBackReach

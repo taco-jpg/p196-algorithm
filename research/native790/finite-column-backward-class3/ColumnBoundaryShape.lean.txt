@@ -1,0 +1,117 @@
+import ColumnBoundaryBackReach
+namespace Fusion196.ColumnBoundaryShape
+open Fusion196.ColumnBoundaryAppend (previous appendDigit)
+open Fusion196.ColumnBoundarySignature
+open Fusion196.ColumnBoundaryRing
+open Fusion196.ColumnBoundaryFinite
+set_option autoImplicit false
+set_option Elab.async false
+
+def fOK (s : Sig) : Bool :=
+  (decide (s.f=s.z/10)) || (decide (s.f=(s.z+1)/10))
+def single (s : Sig) : Bool := s.ok0 != s.ok1
+def flatOK (s : Sig) (v : Nat) : Bool :=
+  ([0,1] : List Nat).any (fun f=>
+    decide (s.f=(s.z+f)/10) &&
+    ((s.ok0 && !s.ok1 && decide (v=(s.z+f)%10+s.z%10)) ||
+     (!s.ok0 && s.ok1 && decide (v=(s.z+f)%10+(s.z+1)%10))))
+def localShape (g : Nat) (s : Sig) (v : Nat) : Bool :=
+  if g=0 then flatOK s v else fOK s && (if s.z=9 then single s else s.ok0 && s.ok1)
+
+/-- In live growth rows, the two new reverse-bit tests are identical
+except precisely at source coefficient9, where their delayed digits
+are distinct. Flat rows always have distinct candidate target
+coefficients. This restricts the reachable local signature palette. -/
+theorem shape_advance (g : Nat) (s : Sig) (a v : Nat) (hf : s.f≤1) (ha : a≤18)
+    (hl : (advance g s a v).live=true) :
+    localShape g (advance g s a v) v=true := by
+  let t:=advance g s a v
+  change localShape g t v=true
+  have he : s.f=0∨s.f=1 := by omega
+  have ht : t.f=(a+s.f)/10 := rfl
+  have hz : t.z=a := rfl
+  have h0 : t.ok0=(s.allowed (previous a 0) && decide (v=appendDigit g s.f s.z a 0)) := rfl
+  have h1 : t.ok1=(s.allowed (previous a 1) && decide (v=appendDigit g s.f s.z a 1)) := rfl
+  have hdisj : t.ok0=true∨t.ok1=true := Bool.or_eq_true_iff.mp hl
+  by_cases hg : g=0
+  · unfold localShape
+    rw [if_pos hg]
+    unfold flatOK
+    apply List.any_eq_true.mpr
+    refine ⟨s.f,by rcases he with h|h <;> simp [h],?_⟩
+    change (decide (t.f=(t.z+s.f)/10) &&
+      ((t.ok0 && !t.ok1 && decide (v=(t.z+s.f)%10+t.z%10)) ||
+       (!t.ok0 && t.ok1 && decide (v=(t.z+s.f)%10+(t.z+1)%10))))=true
+    have hsep : appendDigit g s.f s.z a 0≠appendDigit g s.f s.z a 1 := by
+      unfold appendDigit;rw [if_pos hg,if_pos hg];omega
+    rcases hdisj with h|h
+    · have hv : v=appendDigit g s.f s.z a 0 := by
+        rw [h0] at h
+        exact decide_eq_true_eq.mp (Bool.and_eq_true_iff.mp h).2
+      have hn : t.ok1=false := by
+        cases hh : t.ok1
+        · rfl
+        · rw [h1] at hh
+          have hv' := decide_eq_true_eq.mp (Bool.and_eq_true_iff.mp hh).2
+          exact False.elim (hsep (hv.symm.trans hv'))
+      simp [ht,hz,h,hn,hv,appendDigit,hg]
+    · have hv : v=appendDigit g s.f s.z a 1 := by
+        rw [h1] at h
+        exact decide_eq_true_eq.mp (Bool.and_eq_true_iff.mp h).2
+      have hn : t.ok0=false := by
+        cases hh : t.ok0
+        · rfl
+        · rw [h0] at hh
+          have hv' := decide_eq_true_eq.mp (Bool.and_eq_true_iff.mp hh).2
+          exact False.elim (hsep (hv'.symm.trans hv))
+      simp [ht,hz,h,hn,hv,appendDigit,hg]
+  · unfold localShape
+    rw [if_neg hg]
+    have hf' : fOK t=true := by
+      rcases he with h|h <;> simp [fOK,ht,hz,h]
+    rw [hf']
+    simp only [Bool.true_and]
+    rw [hz]
+    by_cases ha9 : a=9
+    · rw [if_pos ha9]
+      have hsep : appendDigit g s.f s.z a 0≠appendDigit g s.f s.z a 1 := by
+        unfold appendDigit previous
+        simp [ha9,hg]
+        omega
+      change single t=true
+      unfold single
+      rcases hdisj with h|h
+      · have hv := decide_eq_true_eq.mp (Bool.and_eq_true_iff.mp (h0 ▸ h)).2
+        have hn : t.ok1=false := by
+          cases hh : t.ok1
+          · rfl
+          · have hv' := decide_eq_true_eq.mp (Bool.and_eq_true_iff.mp (h1 ▸ hh)).2
+            exact False.elim (hsep (hv.symm.trans hv'))
+        simp [h,hn]
+      · have hv := decide_eq_true_eq.mp (Bool.and_eq_true_iff.mp (h1 ▸ h)).2
+        have hn : t.ok0=false := by
+          cases hh : t.ok0
+          · rfl
+          · have hv' := decide_eq_true_eq.mp (Bool.and_eq_true_iff.mp (h0 ▸ hh)).2
+            exact False.elim (hsep (hv'.symm.trans hv))
+        simp [h,hn]
+    · rw [if_neg ha9]
+      change (t.ok0 && t.ok1)=true
+      have hb : previous a 0=previous a 1 := by unfold previous;omega
+      have heq : appendDigit g s.f s.z a 0=appendDigit g s.f s.z a 1 := by
+        unfold appendDigit;rw [if_neg hg,if_neg hg,hb]
+      have hm : t.ok0=t.ok1 := by rw [h0,h1,hb,heq]
+      rcases hdisj with h|h
+      · simp [h,←hm]
+      · simp [h,hm]
+
+theorem step_shape {T : Nat} (g : Fin T→Nat) (s : Boundary T) (a : Col T)
+    (hf : ∀ i,(s i).f≤1) (hl : Live (step g s a)) :
+    ∀ i,localShape (g i) (step g s a i) (step g s a (next i)).z=true := by
+  intro i
+  change localShape (g i) (advance (g i) (s i) (a i).val (a (next i)).val) (a (next i)).val=true
+  exact shape_advance _ _ _ _ (hf i) (by have := (a i).isLt;omega) (hl i)
+
+#print axioms shape_advance
+#print axioms step_shape
+end Fusion196.ColumnBoundaryShape

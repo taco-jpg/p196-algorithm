@@ -1,0 +1,30 @@
+import ColumnBoundaryShape
+namespace Fusion196.ColumnBoundaryPalette
+open Fusion196.ColumnBoundarySignature
+open Fusion196.ColumnBoundaryRing
+open Fusion196.ColumnBoundaryFinite
+open Fusion196.ColumnBoundaryBackward
+open Fusion196.ColumnBoundaryShape
+set_option autoImplicit false
+set_option Elab.async false
+
+def palette (g : Nat) : List Sig := liveSigs.filter
+  (fun s=>(List.range 19).any (localShape g s))
+
+theorem palette_count : (palette 0).length=40 ∧ (palette 1).length=22 := by decide +kernel
+
+theorem palette_member (g : Nat) (s : Sig) (v : Nat) (hs : s∈liveSigs)
+    (hv : v≤18) (h : localShape g s v=true) : s∈palette g := by
+  exact List.mem_filter.mpr ⟨hs,List.any_eq_true.mpr ⟨v,List.mem_range.mpr (by omega),h⟩⟩
+
+theorem actual_palette {T : Nat} (g : Fin T→Nat) (s : Boundary T) (a : Col T)
+    (hs : FiniteLive s) (hl : Live (step g s a)) : ∀ i,step g s a i∈palette (g i) := by
+  intro i
+  have hf : ∀ j,(s j).f≤1 := fun j=>((mem_liveSigs _).mp (hs j)).1
+  have hs' := ColumnBoundaryBackReach.finite_step g s a hs hl
+  have hshape := step_shape g s a hf hl i
+  exact palette_member _ _ _ (hs' i) (((mem_liveSigs _).mp (hs' (next i))).2.1) hshape
+
+#print axioms palette_count
+#print axioms actual_palette
+end Fusion196.ColumnBoundaryPalette
