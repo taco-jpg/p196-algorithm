@@ -1,23 +1,27 @@
-# Checkpoint492: canonical predecessor chain and fourth bound Lean-verified
+# Root179 P196 continuation — checkpoint 493
 
-Run52454661879/job162268820802 on000e7c2c814921525bee34d9137360065d77d29f passed9 nativegates on firstattempts. The complete originaljoblog, exactfinalstdout, parsedresult, independentgateextraction and preciseacceptance are in native-canonical-fourth-witness/. Sources/audits unchanged; acceptedproviderbuild/replay0;checkerbuild0. The initialRootintake observer wronglyrequiredJSONobjectkeyorder tofollow sourceendpointorder; correctedsetcomparison preservedallnativeobservations andreran no proof.
+P196 remains unresolved.
 
-## Accepted mathematical results
+## Current native work
 
-`Earlier000OneSixFourActual196.actual196_one_six_four_two_predecessors`, source066b201f/audit11dd39fe, full9: anactual196 canonicalrow withprefix164 atage>=2 hasactualcanonicalparents10149 and574 atpreciset-1,t-2, withfullactiveone-/two-stepmaps,widthrelations andeveryordinary/reflectedcarryport. Compile/replay/audit0.421748/0.218395/0.215851s; object79c138b6,269936B.
+This checkpoint activates one reviewed eight-module verification on the existing research branch. The frozen controller is in [incoming-downstream-ci](incoming-downstream-ci/README.md). [Activation493.json](incoming-downstream-ci/Activation493.json) records exact source, audit, dependency, checker, prior artifact 和 independent review bindings.
 
-`Earlier000OneSixFourFourth.one_six_four_fourth_lower_bound` and `actual196_one_six_four_fourth_lower_bound`, source2a116bd2/audit5b9eb22b, full7/9: physicalincoming164 implies outputwidth>=5 andfourthcoefficient>=9; theactual196consumerderiveswidth>=5,U3>=9. Times0.419332/0.216175/0.216614s; objecta72759cc,302520B. Bothmodules useonlystandardpropext/Classical.choice/Quot.sound.
+The eight new targets are the actual000 ancestry attachment, physical fourth bound, actual fourth bound, full21 terminal composition, corrected574 inverse, five physical branch controls, strong000/100 terminal-low fixture, 和 the separate proof excluding its ten fixed values from the196 orbit at every age. Their endpoint counts are1/1/1/1/1/7/14/2. This commit alone does not establish native acceptance.
 
-`Earlier000ModularPhysicalWitness`, sourcef14910f9/auditcf1b84e6:10closed/correlatedendpoints verifytheliteral1449702034chain, completecanonicaldigitrows,pair/carryvectors, fulltransitionmaps, exact000ports, mod9phases18..23,11-divisibility andwidthinequalities. Times1.268894/0.266620/0.767500s; object598d38c0,176968B. Nineendpointsaxiom-free;mod9comparison usespropext/Quot.sound. Thisfixturedoesnotassertmembershipinthe196orbit.
+The controller restores seven accepted artifact objects 和 nine original historical provider objects. It copies the three previously accepted canonical164/fourth-bound/modular-witness objects into durable Git blobs before any new proof gate. It then performs one compile, one official replay of the same object, 和 one complete imported audit for each fresh module. It preserves the first failure. It never recompiles or replays an accepted provider.
 
-Originalobjectsforall7currentlyacceptedprojectmodules andexactchecker are inartifact18116703188. The twoearlierinverseobjects8ea946ca/b7b4fd4d havealso been copiedbyte-for-byte toGitblobs andattached undernative-prefix-pair/objects/. Durablecustodyd28c52e6. Noacceptedsourcewasrecompiledtocopyanobject.
+## Existing accepted mathematics
 
-## Current source queue
+The physical164 和10149 inverse theorems, canonical two-parent chain, fourth-column lower bound, 和 six-row modular physical witness are accepted. Their original successful commands, logs, objects, audit results 和 prior failed source history remain in checkpoint492. The first pair's exact raw objects are already committed under [native-prefix-pair/objects](native-prefix-pair/objects).
 
-Fourdownstream000sources87c0307e,933bc3a2,b06ce027,b4ffefff retainallpriorcontractsandculminateinconditionalG2=9. Nativepending. Theirhistoricalacceptedproviderclosureislocated, includingEarlierOuterPhysicalb9ec1999/gzipd5ec4de2 fromc77a531, withoriginalreceiptf6e8be5e. Incoming_review preparesoneexpandednativebatch;noacceptedproviderrebuild.
+The strong physical fixture has a first local palindrome while meeting the specified000/100 history, residue profiles, width conditions 和 smallness of every terminal column. Its separate global nonmembership proof prevents mistaking these ten fixed numbers for an actual196 history. Both are still awaiting their first native checks at this commit freeze.
 
-Corrected574inverse source7967bd6c/auditc908b22a hasfinalfocusedreview31b465a3. It derivesL>=4 andexactfivewayprefix/carryclassification. Originalc63cbfa1privatehelperwasfalsewithoutreverse-terminalpremise; originalreview andclosedcounterexamplearepreserved. Selectedrepairadds thephysicalpremise fromsameq. Publicstatement/auditunchanged; native0.
+## New source work outside the frozen batch
 
-Strong000fixture28d3cf0d/audit96e493ee,14endpoints, source-only: same574/10149/164ancestry, actual000+terminal100, everyoneof34terminalcoefficients<=6, laternongrowth, firstlocalpalindrome9, mod99artificiallabels108..117 andgeneralwidthbounds. Independentreviewa7543673 inspectedcompletecontracts andcheckedliteraldata. Noactual196membershipisasserted. Itsimportanceisthatthese localconditions alone allow a palindromicphysicalhistory; theexactseed-to-historyrelationremainsnecessary. Fullpairedrowancestry, ratherthanjustpreimagesofthechosenliteralnumeral, isbeinginvestigated.
+The same full paired-word lane has an additional literal ancestor, preserving the entire later numeric chain. Source `7dd60ff0200887e3390aaefc62b5bb51c91b1ae6` 和 audit `ee27eaa0cca7ddae6cc18b945a3ab64c6796a646` are uncompiled; their author packet is being completed. A separate seven-column predecessor obstruction is being formalized. No arbitrary-depth or actual196 conclusion is claimed.
 
-P196 remainsunresolved. Mainunchanged. STATE.json andpublication/Checkpoint492Recovery.json preserve currentnativeacceptance,pendingactualsources,andprecisecontinuation.
+The surviving G2=9 branch has21 scalar carry tuples, with U3 in{9,12,13,14}. The exact reproducible computation is saved in [earlier000-surviving-nine-fourth](earlier000-surviving-nine-fourth/ComputationalEvidence.json). The physical 和 actual wrappers are being formalized. G3 can take every value0..17 in this scalar relation, so no G3 exclusion is asserted.
+
+## Recovery
+
+Read [STATE.json](STATE.json), [Checkpoint493Recovery.json](publication/Checkpoint493Recovery.json) 和 [CONTINUE.md](CONTINUE.md). The previous branch commit is90469e72050468dc75460391449f6f61e1d6b30c. Every substantive source/evidence item is remotely preserved; private Serotine session material is excluded.
