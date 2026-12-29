@@ -104,9 +104,23 @@ for name in DistantAlias GuardedRows ExactJoin; do
 done
 ```
 
+## A single sample and finite width intervals
+
+[Filter18Repeat](Filter18Repeat.lean.in) extracts a repeated segment within the first covering-list length of steps and proves both insertion and deletion, with the same positive change of pair count in either direction. [Filter18Reindex](Filter18Reindex.lean.in) generalizes the physical transport argument in [PR 535](https://github.com/taco-jpg/p196-algorithm/tree/b7c0c752249cf02e62e820f7801dd00a0774acac/research/checkpoints/physical-width-196) to these nonsimple walks. Its proof preserves both input observations, the output learner cell after the optional extra letter, and each of the two exact forbidden patterns for a bad input. The [first diagnostic](evidence/attempts/Filter18Reindex1/compile.log) records the namespace and local-width fixes.
+
+[Filter18Window](Filter18Window.lean.in) replaces the existential stabilization cutoff. Take B = 120N² + 4 for guarded arcs and B = 2N + 2 for bad cells. Each of the following is equivalent for a fixed arc or cell and any W ≥ B.
+
+1. There are arbitrarily large representative widths.
+2. There is a witness at some width ≥ W.
+3. There is a witness of width L with W ≤ L < W + B.
+
+[Filter18ActualThreshold](Filter18ActualThreshold.lean.in) samples the true trajectory only once per size, at t = 480N² + 2. The checked inequality t + 11 ≤ 4 × actualWidth(t) implies actualWidth(t) ≥ 120N² + 4 by integrality. `no_finite_iff_sample` proves that impossibility of any original finite solution is equivalent to the following requirement for **every** N and transition table. If steps 1 through t have no palindrome, a simple conflict from the actual t cell exists with fewer than 11N arcs. Each arc has a witness in [120N² + 4, 240N² + 8) and the last cell has a forbidden witness in [2N + 2, 4N + 4). Representatives can switch at a shared learner cell.
+
+`original_of_one_escape` and `decimal_of_one_escape` give the positive direction from a **single** clear time of actual width at least 120N² + 4 with no such conflict. The recovered original DFA may be larger than the learner. Its existence is nonconstructive. No example or universal obstruction was found here.
+
 ## Evidence and reproduction
 
-Base `24312e308a8bac32b6d3105f1531c98e688690c3`. The active tree's [accepted source record](../../../docs/VERIFICATION.md) covers the imports. The fresh environment required the 29 imported objects to be built once with Lake. No accepted dependency was kernel-replayed here. All 22 modules were compiled with Lean 4.19.0 (6caaee842e94), including the original PrefixBank compile preserved above. Official lean4checker v4.19.0 (`e11f65c651edd58d68ba260015d2bfde5102cd7f`) replayed each corresponding object. Fresh imports checked 143 endpoint types and axiom sets, all contained in propext, Classical.choice and Quot.sound. Original stdout, timings, compressed objects, source hashes and exact declarations are under [evidence](evidence/receipt.json). All three stages exited zero for every listed proof. Those runs are separate from any main-tree integration gates.
+Base `24312e308a8bac32b6d3105f1531c98e688690c3`. The active tree's [accepted source record](../../../docs/VERIFICATION.md) covers the imports. The fresh environment required the 29 imported objects to be built once with Lake. No accepted dependency was kernel-replayed here. All 26 modules were compiled with Lean 4.19.0 (6caaee842e94), including the original PrefixBank compile preserved above. Official lean4checker v4.19.0 (`e11f65c651edd58d68ba260015d2bfde5102cd7f`) replayed each corresponding object. Fresh imports checked 174 endpoint types and axiom sets, all contained in propext, Classical.choice and Quot.sound. Original stdout, timings, compressed objects, source hashes and exact declarations are under [evidence](evidence/receipt.json). All three stages exited zero for every listed proof. Those runs are separate from any main-tree integration gates.
 
 With the pinned Lean and checker, use the following from the repository root. The Lake command is unnecessary with matching prebuilt dependencies. Set CHECKER to the absolute path of the pinned checker. The replay script works in an isolated temporary directory and compares the imported declarations with the recorded axiom sets.
 
