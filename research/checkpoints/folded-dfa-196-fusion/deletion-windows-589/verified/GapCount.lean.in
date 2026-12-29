@@ -1,0 +1,120 @@
+import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core
+
+/-! A prescribed positive loss against fresh cut colorings forces at least
+k positive-weight gaps. The weights can count pair positions, particular
+symbols, or a nonnegative cumulative quantity. -/
+namespace Fusion196.GapCount
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1500000
+
+variable {k d : Nat}
+
+def shade (hk : 0 < k) (d x : Nat) : Fin k :=
+  ⟨(x * (k-1) / d) % k, Nat.mod_lt _ hk⟩
+
+private theorem eq_mod_short (hk : 0 < k) (a b : Nat)
+    (hle : a ≤ b) (hlt : b < a + k) (he : a % k = b % k) : a = b := by
+  have ha := Nat.mod_add_div a k
+  have hb := Nat.mod_add_div b k
+  rcases Nat.lt_trichotomy (a / k) (b / k) with h | h | h
+  · have hm := Nat.mul_le_mul_left k (show a / k + 1 ≤ b / k from h)
+    rw [Nat.mul_add,Nat.mul_one] at hm
+    omega
+  · rw [h] at ha
+    omega
+  · have hm := Nat.mul_le_mul_left k (show b / k + 1 ≤ a / k from h)
+    rw [Nat.mul_add,Nat.mul_one] at hm
+    omega
+
+theorem shade_small (hk : 0 < k) (hd : 0 < d) (x y : Nat)
+    (hb : y - x ≤ d) (he : shade hk d x = shade hk d y) :
+    (y - x) * (k - 1) < d := by
+  by_cases h : y ≤ x
+  · rw [Nat.sub_eq_zero_of_le h,Nat.zero_mul]
+    exact hd
+  have he' : x * (k - 1) / d % k = y * (k - 1) / d % k := congrArg Fin.val he
+  have hx := Nat.mod_add_div (x * (k-1)) d
+  have hy := Nat.mod_add_div (y * (k-1)) d
+  have rx := Nat.mod_lt (x * (k-1)) hd
+  have ry := Nat.mod_lt (y * (k-1)) hd
+  have hi := Nat.mul_le_mul_right (k-1) (show x ≤ y by omega)
+  have hj := Nat.mul_le_mul_right (k-1) (show y ≤ x + d by omega)
+  rw [Nat.add_mul] at hj
+  have hm : x * (k-1) / d ≤ y * (k-1) / d := by
+    apply Nat.le_of_not_lt
+    intro ht
+    have hl := Nat.mul_le_mul_left d
+      (show y * (k-1) / d + 1 ≤ x * (k-1) / d from ht)
+    rw [Nat.mul_add,Nat.mul_one] at hl
+    omega
+  have hn : y * (k-1) / d < x * (k-1) / d + k := by
+    apply Nat.lt_of_not_ge
+    intro ht
+    have hl := Nat.mul_le_mul_left d
+      (show x * (k-1) / d + ((k-1)+1) ≤ y * (k-1) / d by omega)
+    rw [Nat.mul_add,Nat.mul_add,Nat.mul_one] at hl
+    omega
+  have eq := eq_mod_short hk _ _ hm hn he'
+  rw [eq] at hx
+  rw [Nat.sub_mul]
+  omega
+
+abbrev Gap := Nat × Nat
+def loss (w : Nat → Nat) (g : Gap) : Nat := w g.2 - w g.1
+def total (w : Nat → Nat) (gs : List Gap) : Nat := (gs.map (loss w)).sum
+def count (w : Nat → Nat) (gs : List Gap) : Nat :=
+  (gs.filter (fun g => decide (0 < loss w g))).length
+
+theorem budget (hk : 0 < k) (hd : 0 < d) (w : Nat → Nat) (gs : List Gap)
+    (hb : total w gs ≤ d)
+    (he : ∀ g ∈ gs, shade hk d (w g.1) = shade hk d (w g.2)) :
+    total w gs * (k-1) + count w gs ≤ count w gs * d := by
+  induction gs with
+  | nil => simp [total,count]
+  | cons g gs ih =>
+    have ht : total w (g :: gs) = loss w g + total w gs := by simp [total]
+    rw [ht] at hb ⊢
+    have hs := ih (by omega) (fun a ha => he a (List.mem_cons_of_mem _ ha))
+    by_cases h : 0 < loss w g
+    · have hc : count w (g :: gs) = count w gs + 1 := by simp [count,h]
+      have hl : loss w g * (k-1) < d :=
+        shade_small hk hd _ _ (show loss w g ≤ d by omega) (he g List.mem_cons_self)
+      rw [hc,Nat.add_mul,Nat.add_mul,Nat.one_mul]
+      omega
+    · have hc : count w (g :: gs) = count w gs := by simp [count,h]
+      rw [hc,show loss w g = 0 by omega,Nat.zero_add]
+      exact hs
+
+/-- For each fixed loss and cumulative weight, the coloring is chosen once,
+before the gap family. No disjointness assumption is required. -/
+theorem many_gaps (hk : 0 < k) (hd : 0 < d) (w : Nat → Nat) :
+    ∃ c : Nat → Fin k, ∀ gs, total w gs = d →
+      (∀ g ∈ gs, c g.1 = c g.2) → k ≤ count w gs := by
+  refine ⟨fun i => shade hk d (w i),?_⟩
+  intro gs ht he
+  have hb := budget hk hd w gs (Nat.le_of_eq ht) he
+  rw [ht,Nat.mul_comm d] at hb
+  apply Nat.le_of_not_lt
+  intro h
+  have hm := Nat.mul_le_mul_right d (show count w gs ≤ k - 1 by omega)
+  have hc : count w gs = 0 := by omega
+  have zero : ∀ as : List Gap, count w as = 0 → total w as = 0 := by
+    intro as
+    induction as with
+    | nil => exact fun _ => rfl
+    | cons g gs ih =>
+      intro hl
+      by_cases hp : 0 < loss w g
+      · simp [count,hp] at hl
+      · have hc' : count w gs = 0 := by simpa [count,hp] using hl
+        have ht : total w (g :: gs) = loss w g + total w gs := by simp [total]
+        rw [ht,ih hc']
+        omega
+  have := zero gs hc
+  omega
+
+#print axioms shade_small
+#print axioms budget
+#print axioms many_gaps
+end Fusion196.GapCount
