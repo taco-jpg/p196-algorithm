@@ -1,0 +1,102 @@
+import P196.Direct196Overflow.BSixEightSevenSelectedGrowing
+import P196.Direct196Overflow.BFifteenTwoFourteenFourthBound
+/-! SOURCE_ONLY_UNCOMPILED. Preserve the SAME parent and high-output bit correlation. -/
+namespace Direct196Overflow.BSixEightSevenHighGrowing
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open CarryHistory SevenColumnProjection Direct196Overflow OverflowCarryNormalization
+open SevenColumn (OverflowTail lowDigit)
+open _root_.Actual196FourteenSourceNineReturnSlice (overflow_uncons)
+open _root_.Direct196Overflow.BSixEightSevenSelectedGrowing
+  (actual_six_eight_seven_selected_growing_history)
+open _root_.Direct196Overflow.BFifteenTwoFourteenFourthBound
+  (actual_fifteen_two_fourteen_fourth_le_seventeen)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1000000
+
+private theorem first_zero_second_one_fourth_le_thirteen
+    (v : Nat) (s : List Nat) (tail : OverflowTail [8,7,v] s 15 1 1)
+    (first : s.getD 0 0=2) (second : s.getD 1 0=14)
+    (third : s.getD 2 0≤17) : v≤13 := by
+  obtain ⟨A,z,s1,hs0,_hA,hz,_hy0,hv0,tail0⟩ := overflow_uncons tail
+  have Aeq : A=2 := by rw [hs0] at first; exact first
+  have z0 : z=0 := by
+    rw [Aeq] at hv0
+    simp only [SevenColumn.lowDigit] at hv0
+    omega
+  rw [Aeq] at tail0
+  change OverflowTail [7,v] s1 2 0 z at tail0
+  rw [z0] at tail0
+  obtain ⟨B,w,s2,hs1,_hB,hw,_hy1,hv1,tail1⟩ := overflow_uncons tail0
+  have Beq : B=14 := by rw [hs0,hs1] at second; exact second
+  have w1 : w=1 := by
+    rw [Beq] at hv1
+    simp only [SevenColumn.lowDigit] at hv1
+    omega
+  rw [Beq] at tail1
+  change OverflowTail [v] s2 14 1 w at tail1
+  rw [w1] at tail1
+  obtain ⟨D,c,_s3,hs2,_hD,hc,_hy2,hv2,tail2⟩ := overflow_uncons tail1
+  have Dbound : D≤17 := by rw [hs0,hs1,hs2] at third; exact third
+  obtain ⟨r,hr,reverse⟩ := tail2.outer_carry
+  have split := Nat.mod_add_div (D+1) 10
+  simp only [SevenColumn.lowDigit] at hv2
+  simp only [SevenColumn.carry] at reverse
+  rcases (show c=0 ∨ c=1 by omega) with cc | cc <;>
+    rw [cc] at hv2 reverse <;> omega
+
+def SixEightSevenHighGrowingHistory (t n : Nat) (d : Nat → Nat) : Prop :=
+  Canonical (orbit 196 t) d n ∧
+  wordPrefix (columnSum d n) 3=[6,8,7] ∧
+  6≤n ∧ 2≤t ∧ columnSum d n 3≤15 ∧
+  ∃ r R, Canonical (orbit 196 (t-1)) r R ∧
+    Admissible R (columnSum r R) ∧ 5≤R ∧ R+1=n ∧
+    nextWidth (columnSum r R) R=n ∧
+    (∀ i, i<n → nextColumns (columnSum r R) R i=columnSum d n i) ∧
+    DecimalDigits.carry (columnSum r R) R=1 ∧
+    columnSum r R 0=15 ∧
+    OverflowTail [8,7,columnSum d n 3] (segment (columnSum r R) 1 3) 15 1 1 ∧
+    ∃ a b, a<2 ∧ b<2 ∧ (a=1 ∨ b=1) ∧
+      (14≤columnSum d n 3 → a=1) ∧
+      wordPrefix (columnSum r R) 3=[15,2+9*a,5+9*b] ∧
+      DecimalDigits.carry (columnSum r R) 1=1 ∧
+      DecimalDigits.carry (columnSum r R) 2=a ∧
+      DecimalDigits.carry (columnSum r R) 3=b
+
+theorem actual_six_eight_seven_high_growing_history
+    (t n : Nat) (d : Nat → Nat)
+    (can : Canonical (orbit 196 t) d n)
+    (head : wordPrefix (columnSum d n) 3=[6,8,7]) :
+    SixEightSevenHighGrowingHistory t n d := by
+  obtain ⟨can',head',room,clock,bound,r,R,prev,ad,roomR,width,next,
+      maps,one,outer,tail,a,b,ha,hb,selected,prefix,low1,low2,low3⟩ :=
+    actual_six_eight_seven_selected_growing_history t n d can head
+  have highFirst : 14≤columnSum d n 3 → a=1 := by
+    intro high
+    by_cases aa : a=1
+    · exact aa
+    · have a0 : a=0 := by omega
+      have b1 : b=1 := by
+        rcases selected with h | h
+        · exact False.elim (aa h)
+        · exact h
+      have source : wordPrefix (columnSum r R) 3=[15,2,14] := by
+        simpa only [a0,b1,Nat.mul_zero,Nat.mul_one,Nat.add_zero] using prefix
+      have fourthBound := actual_fifteen_two_fourteen_fourth_le_seventeen
+        (t-1) R r prev source
+      have first : (segment (columnSum r R) 1 3).getD 0 0=2 := by
+        have at1 := congrArg (fun xs : List Nat => xs.getD 1 0) source
+        change columnSum r R 1=2 at at1
+        exact at1
+      have second : (segment (columnSum r R) 1 3).getD 1 0=14 := by
+        have at2 := congrArg (fun xs : List Nat => xs.getD 2 0) source
+        change columnSum r R 2=14 at at2
+        exact at2
+      have small := first_zero_second_one_fourth_le_thirteen (columnSum d n 3)
+        (segment (columnSum r R) 1 3) tail first second fourthBound
+      omega
+  exact ⟨can',head',room,clock,bound,r,R,prev,ad,roomR,width,next,
+    maps,one,outer,tail,a,b,ha,hb,selected,highFirst,prefix,low1,low2,low3⟩
+#print axioms SixEightSevenHighGrowingHistory
+#print axioms actual_six_eight_seven_high_growing_history
+end Direct196Overflow.BSixEightSevenHighGrowing
