@@ -1,0 +1,823 @@
+import P196.Actual196NongrowthAdjacency.FourteenSixFifteenSelected
+import P196.Actual196ThreeTwoObstruction
+
+/-! SOURCE_ONLY_UNCOMPILED. Continue the SAME fourteen-family ancestors.
+Accepted SixFour and OuterOne exclusions are reused directly. The original
+maps, widths, canonical rows and carries are retained. No orbit occurrence
+or global termination/descent claim is made. -/
+namespace P196.Actual196NongrowthAdjacency.ThreeElevenLowSelection
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open CarryHistory SevenColumnProjection Direct196Overflow
+open OverflowCarryNormalization SevenColumn Agent124.FastPred
+open Actual196FourteenSourceEighteenZeroReturn
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+private theorem actual_unique_nongrowing_step
+    (k W a b c x A B C X : Nat) (d : Nat → Nat)
+    (hW : 5≤W) (hcanon : Canonical (orbit 196 k) d W)
+    (hprefix : wordPrefix (columnSum d W) 4=[a,b,c,x])
+    (ha : 1≤a) (ha9 : a≤9) (different : A≠a+9)
+    (inverse : prefixPredecessors [a,b,c,x]=[[A,B,C,X]]) :
+    ∃ e K, SameNongrowingFourStep k W d e K [a,b,c,x] [A,B,C,X] := by
+  have selected (q : Nat → Nat) (K : Nat) (ad : Admissible K q)
+      (wide : 4≤K) (image : wordPrefix (nextColumns q K) 4=[a,b,c,x]) :
+      wordPrefix q 4=[A,B,C,X] := by
+    have mem := actual_mem_prefixPredecessors q K 4 ad (by decide) wide
+    rw [image,inverse] at mem
+    simpa only [List.mem_singleton] using mem
+  have mode : ∀ q K, Admissible K q → 4≤K →
+      wordPrefix (nextColumns q K) 4=[a,b,c,x] →
+      DecimalDigits.carry q K=0 := by
+    intro q K ad wide image
+    by_cases zero : DecimalDigits.carry q K=0
+    · exact zero
+    · have bound := DecimalDigits.carry_bounded q K ad.2.2.1 K (Nat.le_refl K)
+      have one : DecimalDigits.carry q K=1 := by omega
+      have word := selected q K ad wide image
+      have head := congrArg (fun xs : List Nat => xs.getD 0 0) word
+      change q 0=A at head
+      obtain ⟨growthHead,_tail⟩ := growing_four_frame a b c x
+        ha ha9 q K ad wide one image
+      exact False.elim (different (head.symm.trans growthHead))
+  obtain ⟨e,K,can,width,next,join,zero,rel⟩ :=
+    actual_nongrowing_four_relation k W a b c x d hW hcanon hprefix mode
+  let q := columnSum e K
+  have ad : Admissible K q := canonical_admissible _ _ _ can
+  have sourceRoom : 4≤K := by omega
+  have image := (image_four q K W d (by omega) join).trans hprefix
+  have word := selected q K ad sourceRoom image
+  exact ⟨e,K,⟨can,width,next,join,zero,hprefix,word,rel⟩⟩
+
+private theorem previous_four_candidates
+    (k W a b c z : Nat) (d : Nat → Nat) (hW : 5≤W)
+    (hcanon : Canonical (orbit 196 k) d W)
+    (hprefix : wordPrefix (columnSum d W) 4=[a,b,c,z]) :
+    ∃ e K, Canonical (orbit 196 (k-1)) e K ∧ 4≤K ∧
+      wordPrefix (columnSum e K) 4 ∈ prefixPredecessors [a,b,c,z] := by
+  have clock := actual_width_four_positive k W d (by omega) hcanon
+  obtain ⟨e,K,can,next,join⟩ := ZeroGapASecondActual.previous_columns k W d clock hcanon
+  let q := columnSum e K
+  have ad : Admissible K q := canonical_admissible _ _ _ can
+  change nextWidth q K=W at next
+  have maxWidth : nextWidth q K≤K+1 := by
+    unfold nextWidth
+    split <;> omega
+  have image := (image_four q K W d (by omega) join).trans hprefix
+  have mem := actual_mem_prefixPredecessors q K 4 ad (by decide) (by omega)
+  rw [image] at mem
+  exact ⟨e,K,can,by omega,mem⟩
+
+private theorem room_of_four_asymmetry
+    (k W a b c z : Nat) (d : Nat → Nat) (hW : 4≤W)
+    (hcanon : Canonical (orbit 196 k) d W)
+    (hprefix : wordPrefix (columnSum d W) 4=[a,b,c,z])
+    (hasym : a≠z ∨ b≠c) : 5≤W := by
+  by_cases large : 5≤W
+  · exact large
+  · have ad := canonical_admissible _ _ _ hcanon
+    have v0 := congrArg (fun xs : List Nat => xs.getD 0 0) hprefix
+    have v1 := congrArg (fun xs : List Nat => xs.getD 1 0) hprefix
+    have v2 := congrArg (fun xs : List Nat => xs.getD 2 0) hprefix
+    have v3 := congrArg (fun xs : List Nat => xs.getD 3 0) hprefix
+    change columnSum d W 0=a at v0
+    change columnSum d W 1=b at v1
+    change columnSum d W 2=c at v2
+    change columnSum d W 3=z at v3
+    rcases hasym with ends | middle
+    · have mirror := ad.2.2.2.1 0 (by omega)
+      rw [show W-1-0=3 by omega,v0,v3] at mirror
+      exact False.elim (ends mirror)
+    · have mirror := ad.2.2.2.1 1 (by omega)
+      rw [show W-1-1=2 by omega,v1,v2] at mirror
+      exact False.elim (middle mirror)
+
+private theorem first_three_of_four
+    (q : Nat → Nat) (a b c x : Nat)
+    (word : wordPrefix q 4=[a,b,c,x]) : wordPrefix q 3=[a,b,c] := by
+  have h0 := congrArg (fun xs : List Nat => xs.getD 0 0) word
+  have h1 := congrArg (fun xs : List Nat => xs.getD 1 0) word
+  have h2 := congrArg (fun xs : List Nat => xs.getD 2 0) word
+  change q 0=a at h0
+  change q 1=b at h1
+  change q 2=c at h2
+  rw [prefix_three,h0,h1,h2]
+
+private theorem actual_one_large_four_impossible
+    (k W B C X : Nat) (d : Nat → Nat) (hB : 11≤B)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 4=[1,B,C,X]) : False := by
+  have h0 := congrArg (fun xs : List Nat => xs.getD 0 0) word
+  have h1 := congrArg (fun xs : List Nat => xs.getD 1 0) word
+  change columnSum d W 0=1 at h0
+  change columnSum d W 1=B at h1
+  have bound :=
+    Actual196OuterOneGlobal.actual196_outer_one_tail k d W can h0
+  have small : columnSum d W 1≤10 := bound.1
+  omega
+
+private theorem actual_twelve_eight_selected_third_impossible
+    (k W v : Nat) (d : Nat → Nat) (hW : 5≤W)
+    (hv : v=5 ∨ v=12 ∨ v=14)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 3=[12,8,v]) : False := by
+  have clock := actual_width_four_positive k W d (by omega) can
+  obtain ⟨e,K,he,next,join⟩ := ZeroGapASecondActual.previous_columns k W d clock can
+  let q := columnSum e K
+  have ad : Admissible K q := canonical_admissible _ _ _ he
+  change nextWidth q K=W at next
+  have maxWidth : nextWidth q K≤K+1 := by
+    unfold nextWidth
+    split <;> omega
+  have image := (image_three q K W d (by omega) join).trans word
+  have mem := actual_mem_prefixPredecessors q K 3 ad (by decide) (by omega)
+  rw [image] at mem
+  have selected : ∃ a, a≤14 ∧ wordPrefix q 3=[6,4,a] := by
+    rcases hv with rfl | rfl | rfl
+    · have computed : prefixPredecessors [12,8,5]=[[6,4,2]] := by decide
+      have source : wordPrefix q 3=[6,4,2] := by
+        simpa only [computed,List.mem_singleton] using mem
+      exact ⟨2,by decide,source⟩
+    · have computed : prefixPredecessors [12,8,12]=[[6,4,6]] := by decide
+      have source : wordPrefix q 3=[6,4,6] := by
+        simpa only [computed,List.mem_singleton] using mem
+      exact ⟨6,by decide,source⟩
+    · have computed : prefixPredecessors [12,8,14]=[[6,4,7]] := by decide
+      have source : wordPrefix q 3=[6,4,7] := by
+        simpa only [computed,List.mem_singleton] using mem
+      exact ⟨7,by decide,source⟩
+  obtain ⟨a,small,source⟩ := selected
+  exact Actual196TwoFourteenOuterOneZero.actual_six_four_bounded_impossible
+    (k-1) K a e (by omega) small he source
+
+private theorem three_four_eight_low_inverse
+    (r : Nat) (hr : r<2) :
+    prefixPredecessors [3,4,8,2+2*r]=[[1,12,3,11+r]] := by
+  have casesR : r=0 ∨ r=1 := by omega
+  rcases casesR with rfl | rfl <;> decide
+
+private theorem actual_three_four_eight_low_impossible
+    (k W r : Nat) (d : Nat → Nat) (hW : 5≤W) (hr : r<2)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 4=[3,4,8,2+2*r]) : False := by
+  obtain ⟨e,K,he,_room,mem⟩ :=
+    previous_four_candidates k W 3 4 8 (2+2*r) d hW can word
+  have source : wordPrefix (columnSum e K) 4=[1,12,3,11+r] := by
+    simpa only [three_four_eight_low_inverse r hr,List.mem_singleton] using mem
+  exact actual_one_large_four_impossible (k-1) K 12 3 (11+r) e (by decide) he source
+
+private theorem six_eight_sixteen_low_inverse
+    (r : Nat) (hr : r<2) :
+    prefixPredecessors [6,8,16,4+5*r]=[[3,4,8,2+2*r]] := by
+  have casesR : r=0 ∨ r=1 := by omega
+  rcases casesR with rfl | rfl <;> decide
+
+private theorem actual_six_eight_sixteen_low_impossible
+    (k W r : Nat) (d : Nat → Nat) (hW : 5≤W) (hr : r<2)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 4=[6,8,16,4+5*r]) : False := by
+  obtain ⟨e,K,rel⟩ := actual_unique_nongrowing_step
+    k W 6 8 16 (4+5*r) 3 4 8 (2+2*r) d hW can word
+    (by decide) (by decide) (by decide) (six_eight_sixteen_low_inverse r hr)
+  exact actual_three_four_eight_low_impossible (k-1) K r e
+    (by have same := rel.2.1; omega) hr rel.1 rel.2.2.2.2.2.2.1
+
+private theorem actual_twelve_seventeen_twelve_nine_impossible
+    (k W : Nat) (d : Nat → Nat) (hW : 5≤W)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 4=[12,17,12,9]) : False := by
+  have mode : ∀ q K, Admissible K q → 4≤K →
+      wordPrefix (nextColumns q K) 4=[12,17,12,9] →
+      DecimalDigits.carry q K=0 := by
+    intro q K ad _room image
+    have head := congrArg (fun xs : List Nat => xs.getD 0 0) image
+    change nextColumns q K 0=12 at head
+    exact forward_head_gt_ten_nongrowing q K ad (by omega)
+  obtain ⟨e,K,he,width,_next,_join,_zero,rel⟩ :=
+    actual_nongrowing_four_relation k W 12 17 12 9 d hW can word mode
+  have mem := rel.mem_noOverflowPred
+  have computed : noOverflowPred [12,17,12,9] 0 0=
+      [[6,8,16,4],[6,8,16,9]] := by decide
+  have selected : wordPrefix (columnSum e K) 4=[6,8,16,4] ∨
+      wordPrefix (columnSum e K) 4=[6,8,16,9] := by
+    simpa only [computed,List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] using mem
+  rcases selected with low | high
+  · exact actual_six_eight_sixteen_low_impossible (k-1) K 0 e
+      (by omega) (by decide) he (by simpa using low)
+  · exact actual_six_eight_sixteen_low_impossible (k-1) K 1 e
+      (by omega) (by decide) he (by simpa using high)
+
+private theorem seven_of_four_mismatches
+    (q : Nat → Nat) (K a b c z : Nat) (hK : 4≤K)
+    (ad : Admissible K q) (word : wordPrefix q 4=[a,b,c,z])
+    (ha : a≠z) (hb : b≠z) (hc : c≠z) : 7≤K := by
+  have q0 := congrArg (fun xs : List Nat => xs.getD 0 0) word
+  have q1 := congrArg (fun xs : List Nat => xs.getD 1 0) word
+  have q2 := congrArg (fun xs : List Nat => xs.getD 2 0) word
+  have q3 := congrArg (fun xs : List Nat => xs.getD 3 0) word
+  change q 0=a at q0
+  change q 1=b at q1
+  change q 2=c at q2
+  change q 3=z at q3
+  by_cases large : 7≤K
+  · exact large
+  · have casesK : K=4 ∨ K=5 ∨ K=6 := by omega
+    rcases casesK with four | five | six
+    · have mirror := ad.2.2.2.1 0 (by omega)
+      rw [show K-1-0=3 by omega,q0,q3] at mirror
+      exact False.elim (ha mirror)
+    · have mirror := ad.2.2.2.1 1 (by omega)
+      rw [show K-1-1=3 by omega,q1,q3] at mirror
+      exact False.elim (hb mirror)
+    · have mirror := ad.2.2.2.1 2 (by omega)
+      rw [show K-1-2=3 by omega,q2,q3] at mirror
+      exact False.elim (hc mirror)
+
+theorem actual_three_eleven_eleven_two_impossible
+    (k W : Nat) (d : Nat → Nat) (hW : 5≤W)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 4=[3,11,11,2]) : False := by
+  obtain ⟨e,K,he,room,mem⟩ :=
+    previous_four_candidates k W 3 11 11 2 d hW can word
+  have computed : prefixPredecessors [3,11,11,2]=
+      [[1,15,15,0],[12,8,12,9],[12,17,12,9]] := by decide
+  have alternatives : wordPrefix (columnSum e K) 4=[1,15,15,0] ∨
+      wordPrefix (columnSum e K) 4=[12,8,12,9] ∨
+      wordPrefix (columnSum e K) 4=[12,17,12,9] := by
+    simpa only [computed,List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] using mem
+  rcases alternatives with dead | low | high
+  · exact actual_one_large_four_impossible (k-1) K 15 15 0 e (by decide) he dead
+  · have wide := room_of_four_asymmetry (k-1) K 12 8 12 9 e
+      room he low (by decide)
+    have short := first_three_of_four (columnSum e K) 12 8 12 9 low
+    exact actual_twelve_eight_selected_third_impossible
+      (k-1) K 12 e wide (by decide) he short
+  · have wide := room_of_four_asymmetry (k-1) K 12 17 12 9 e
+      room he high (by decide)
+    exact actual_twelve_seventeen_twelve_nine_impossible (k-1) K e wide he high
+
+
+theorem actual_fourteen_six_fifteen_high_selected_history
+    (k W b c z : Nat) (d : Nat → Nat) (hW : 5≤W)
+    (hb : b<2) (hc : c<2) (hz : z<2)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 4=[14,6+9*b,6+9*c,3+9*z]) :
+    ∃ (e : Nat → Nat) (K : Nat) (f : Nat → Nat) (L : Nat),
+      SameNongrowingFourStep k W d e K
+        [14,6+9*b,6+9*c,3+9*z] [7,3+4*b,3+4*c+10*b,1+10*c+(5-b)*z] ∧
+      SameNongrowingFourStep (k-1) K e f L
+        [7,3+4*b,3+4*c+10*b,1+10*c+(5-b)*z]
+        [3,11+2*b,11+5*b+2*c,5*c+2*z] ∧
+      K=W ∧ L=W ∧ b=0 ∧ (c=0 → z=1) ∧ c=1 := by
+  obtain ⟨e,K,f,L,first,second,kw,lw,bzero,czero⟩ :=
+    FourteenSixFifteenSelected.actual_fourteen_six_fifteen_selected_history
+      k W b c z d hW hb hc hz can word
+  have cone : c=1 := by
+    by_cases zero : c=0
+    · have zone : z=1 := czero zero
+      have source := second.2.2.2.2.2.2.1
+      have dead : wordPrefix (columnSum f L) 4=[3,11,11,2] := by
+        simpa only [bzero,zero,zone,Nat.mul_zero,Nat.mul_one,Nat.add_zero] using source
+      exact False.elim (actual_three_eleven_eleven_two_impossible
+        ((k-1)-1) L f (by omega) second.1 dead)
+    · omega
+  exact ⟨e,K,f,L,first,second,kw,lw,bzero,czero,cone⟩
+
+private theorem three_eleven_thirteen_nongrowing_inverse
+    (z : Nat) (hz : z<2) :
+    noOverflowPred [3,11,13,5+2*z] 0 0=[[1,15,16,2+z]] := by
+  have casesZ : z=0 ∨ z=1 := by omega
+  rcases casesZ with rfl | rfl <;> decide
+
+private theorem five_two_bit_cell
+    (x b c r z : Nat) (hx : x≤18)
+    (hb : b<2) (hc : c<2) (hr : r<2) (hz : z<2)
+    (out : 5+2*z=(x+b)%10+(5+9*b+c)%10)
+    (reverse : (x+r)/10=c) :
+    x=2*z+9*c ∧ (x+b)/10=c ∧ (z=0 → c≤b) := by
+  have casesB : b=0 ∨ b=1 := by omega
+  have casesC : c=0 ∨ c=1 := by omega
+  have casesZ : z=0 ∨ z=1 := by omega
+  rcases casesB with rfl | rfl <;>
+    rcases casesC with rfl | rfl <;>
+    rcases casesZ with rfl | rfl <;> omega
+
+private theorem actual_twelve_seventeen_fourteen_zero_impossible
+    (k W : Nat) (d : Nat → Nat) (hW : 5≤W)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 4=[12,17,14,0]) : False := by
+  obtain ⟨_e,_K,_can,_room,mem⟩ :=
+    previous_four_candidates k W 12 17 14 0 d hW can word
+  have computed : prefixPredecessors [12,17,14,0]=[] := by decide
+  rw [computed] at mem
+  cases mem
+
+theorem actual_three_eleven_thirteen_growing_history
+    (k W z : Nat) (d : Nat → Nat) (hW : 5≤W) (hz : z<2)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 4=[3,11,13,5+2*z]) :
+    ∃ (e : Nat → Nat) (K b c : Nat),
+      Canonical (orbit 196 (k-1)) e K ∧ Admissible K (columnSum e K) ∧
+      K+1=W ∧ 7≤K ∧ b<2 ∧ c<2 ∧ nextWidth (columnSum e K) K=W ∧
+      (∀ i, i<W → nextColumns (columnSum e K) K i=columnSum d W i) ∧
+      DecimalDigits.carry (columnSum e K) K=1 ∧
+      wordPrefix (columnSum e K) 4=[12,17,5+9*b,2*z+9*c] ∧
+      DecimalDigits.carry (columnSum e K) 1=1 ∧
+      DecimalDigits.carry (columnSum e K) 2=1 ∧
+      DecimalDigits.carry (columnSum e K) 3=b ∧
+      DecimalDigits.carry (columnSum e K) 4=c ∧
+      DecimalDigits.carry (columnSum e K) (K-1)=1 ∧
+      DecimalDigits.carry (columnSum e K) (K-2)=b ∧
+      DecimalDigits.carry (columnSum e K) (K-3)=c ∧
+      OverflowTail [11,13,5+2*z] (segment (columnSum e K) 1 3) 12 1 1 ∧
+      (z=0 → b=c) ∧ (K=7 → c=0) := by
+  have clock := actual_width_four_positive k W d (by omega) can
+  obtain ⟨e,K,he,next,join⟩ := ZeroGapASecondActual.previous_columns k W d clock can
+  let q := columnSum e K
+  have ad : Admissible K q := canonical_admissible _ _ _ he
+  change nextWidth q K=W at next
+  have maxWidth : nextWidth q K≤K+1 := by
+    unfold nextWidth
+    split <;> omega
+  have sourceRoom : 4≤K := by omega
+  have image := (image_four q K W d (by omega) join).trans word
+  have one : DecimalDigits.carry q K=1 := by
+    by_cases zero : DecimalDigits.carry q K=0
+    · have rel := nongrowing_prefix q K 4 [3,11,13,5+2*z] ad sourceRoom zero image
+      have mem := rel.mem_noOverflowPred
+      have source : wordPrefix q 4=[1,15,16,2+z] := by
+        simpa only [three_eleven_thirteen_nongrowing_inverse z hz,List.mem_singleton] using mem
+      exact False.elim (actual_one_large_four_impossible
+        (k-1) K 15 16 (2+z) e (by decide) he source)
+    · have bound := DecimalDigits.carry_bounded q K ad.2.2.1 K (Nat.le_refl K)
+      omega
+  have width : K+1=W := by simpa [nextWidth,one] using next
+  obtain ⟨headRaw,tailRaw⟩ := growing_four_frame 3 11 13 (5+2*z)
+    (by decide) (by decide) q K ad sourceRoom one image
+  have head : q 0=12 := headRaw
+  have tail : OverflowTail [11,13,5+2*z] (segment q 1 3) 12 1 1 := tailRaw
+  have out1 := congrArg (fun xs : List Nat => xs.getD 1 0) image
+  have out2 := congrArg (fun xs : List Nat => xs.getD 2 0) image
+  have out3 := congrArg (fun xs : List Nat => xs.getD 3 0) image
+  change nextColumns q K 1=11 at out1
+  change nextColumns q K 2=13 at out2
+  change nextColumns q K 3=5+2*z at out3
+  let a := DecimalDigits.carry q (K-1)
+  let b := DecimalDigits.carry q (K-2)
+  let c := DecimalDigits.carry q (K-3)
+  have bit (i : Nat) : DecimalDigits.carry q (K-i)<2 := by
+    have bound := DecimalDigits.carry_bounded q K ad.2.2.1 (K-i) (by omega)
+    omega
+  have ha : a<2 := bit 1
+  have hb : b<2 := bit 2
+  have hc : c<2 := bit 3
+  have low1 : DecimalDigits.carry q 1=1 := by
+    change (q 0+0)/10=1
+    rw [head]
+  have balance1 := Actual196FourteenSourceNineReturnSlice.growing_actual_interior_balance
+    q K 1 3 8 1 ad (by decide) (by omega) one (by decide) (by decide) (by decide)
+    head low1 (by simpa only [Nat.sub_add_cancel (by omega : 1≤K)] using one) out1
+  change q 1=8+9*a ∧ DecimalDigits.carry q 2=a at balance1
+  have upper2 : DecimalDigits.carry q (K-2+1)=a := by
+    dsimp [a]
+    congr 1 <;> omega
+  have balance2 := Actual196FourteenSourceNineReturnSlice.growing_actual_interior_balance
+    q K 2 8 5 a ad (by decide) (by omega) one (by decide) (by decide) ha
+    balance1.1 balance1.2 upper2 out2
+  change q 2=5+9*b ∧ DecimalDigits.carry q 3=b at balance2
+  have room5 : 5≤K := by
+    by_cases wide : 5≤K
+    · exact wide
+    · have mirror := ad.2.2.2.1 1 (by omega)
+      rw [show K-1-1=2 by omega,balance1.1,balance2.1] at mirror
+      omega
+  have aone : a=1 := by
+    by_cases zero : a=0
+    · have source : wordPrefix q 3=[12,8,5+9*b] := by
+        rw [prefix_three,head,balance1.1,balance2.1,zero]
+      have selected : 5+9*b=5 ∨ 5+9*b=12 ∨ 5+9*b=14 := by omega
+      exact False.elim (actual_twelve_eight_selected_third_impossible
+        (k-1) K (5+9*b) e room5 selected he source)
+    · omega
+  have head1 : q 1=17 := by omega
+  have low2 : DecimalDigits.carry q 2=1 := balance1.2.trans aone
+  have high1 : DecimalDigits.carry q (K-1)=1 := aone
+  have delay := folded_delay_update q K 2 (by omega) ad.2.2.2.1
+  rw [show K-1-2=K-3 by omega,balance2.1] at delay
+  have emission := folded_emission_overflow q K 3 (by omega) one
+  rw [out3,balance2.2,delay] at emission
+  change 5+2*z=(q 3+b)%10+(5+9*b+c)%10 at emission
+  have reverseRaw := (folded_carry_transition q K 3 (by omega) ad.2.2.2.1).2
+  have reverse : (q 3+DecimalDigits.carry q (K-1-3))/10=c := reverseRaw.symm
+  have hr : DecimalDigits.carry q (K-1-3)<2 := by
+    have bound := DecimalDigits.carry_bounded q K ad.2.2.1 (K-1-3) (by omega)
+    omega
+  have cell := five_two_bit_cell (q 3) b c (DecimalDigits.carry q (K-1-3)) z
+    (by have bound := ad.2.2.1 3 (by omega); omega) hb hc hr hz emission reverse
+  have low4 : DecimalDigits.carry q 4=c := by
+    change (q 3+DecimalDigits.carry q 3)/10=c
+    rw [balance2.2]
+    exact cell.2.1
+  have sourceWord : wordPrefix q 4=[12,17,5+9*b,2*z+9*c] := by
+    rw [prefix_four,head,head1,balance2.1,cell.1]
+  have wide : 7≤K := seven_of_four_mismatches q K 12 17 (5+9*b) (2*z+9*c)
+    sourceRoom ad sourceWord (by omega) (by omega) (by omega)
+  have zeroSelection : z=0 → b=c := by
+    intro zero
+    by_cases same : b=c
+    · exact same
+    · have le : c≤b := cell.2.2 zero
+      have bone : b=1 := by omega
+      have czero : c=0 := by omega
+      have dead : wordPrefix q 4=[12,17,14,0] := by
+        simpa only [zero,bone,czero,Nat.mul_zero,Nat.mul_one,Nat.add_zero] using sourceWord
+      exact False.elim (actual_twelve_seventeen_fourteen_zero_impossible
+        (k-1) K e (by omega) he dead)
+  have center : K=7 → c=0 := by
+    intro seven
+    have even := ad.2.2.2.2 3 (by omega) (by omega)
+    rw [cell.1] at even
+    omega
+  exact ⟨e,K,b,c,he,ad,width,wide,hb,hc,next,join,one,sourceWord,
+    low1,low2,balance2.2,low4,high1,rfl,rfl,tail,zeroSelection,center⟩
+
+
+theorem actual_eleven_three_five_nine_five_step_high_history
+    (k W : Nat) (d : Nat → Nat)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 4=[11,3,5,9]) :
+    ∃ (e : Nat → Nat) (K : Nat) (f : Nat → Nat) (J b c z : Nat),
+      SameNongrowingFourStep k W d e K [11,3,5,9] [5,11,12,9] ∧
+      (Canonical (orbit 196 ((k-1)-1)) f J ∧ Admissible J (columnSum f J) ∧
+      J+1=K ∧ 7≤J ∧ b<2 ∧ c<2 ∧ z<2 ∧ nextWidth (columnSum f J) J=K ∧
+      (∀ i, i<K → nextColumns (columnSum f J) J i=columnSum e K i) ∧
+      DecimalDigits.carry (columnSum f J) J=1 ∧
+      wordPrefix (columnSum f J) 4=[14,6+9*b,6+9*c,3+9*z] ∧
+      DecimalDigits.carry (columnSum f J) 1=1 ∧
+      DecimalDigits.carry (columnSum f J) 2=b ∧
+      DecimalDigits.carry (columnSum f J) 3=c ∧
+      DecimalDigits.carry (columnSum f J) 4=z ∧
+      DecimalDigits.carry (columnSum f J) (J-1)=b ∧
+      DecimalDigits.carry (columnSum f J) (J-2)=c ∧
+      DecimalDigits.carry (columnSum f J) (J-3)=z ∧
+      OverflowTail [11,12,9] (segment (columnSum f J) 1 3) 14 1 1 ∧
+      (J=7 → z=1)) ∧
+      (∃ (g : Nat → Nat) (L : Nat) (h : Nat → Nat) (M : Nat),
+      (SameNongrowingFourStep ((k-1)-1) J f g L
+        [14,6+9*b,6+9*c,3+9*z] [7,3+4*b,3+4*c+10*b,1+10*c+(5-b)*z] ∧
+      SameNongrowingFourStep (((k-1)-1)-1) L g h M
+        [7,3+4*b,3+4*c+10*b,1+10*c+(5-b)*z]
+        [3,11+2*b,11+5*b+2*c,5*c+2*z] ∧
+      L=J ∧ M=J ∧ b=0 ∧ (c=0 → z=1) ∧ c=1) ∧
+      (∃ (p : Nat → Nat) (N u v : Nat),
+      Canonical (orbit 196 (((((k-1)-1)-1)-1)-1)) p N ∧ Admissible N (columnSum p N) ∧
+      N+1=M ∧ 7≤N ∧ u<2 ∧ v<2 ∧ nextWidth (columnSum p N) N=M ∧
+      (∀ i, i<M → nextColumns (columnSum p N) N i=columnSum h M i) ∧
+      DecimalDigits.carry (columnSum p N) N=1 ∧
+      wordPrefix (columnSum p N) 4=[12,17,5+9*u,2*z+9*v] ∧
+      DecimalDigits.carry (columnSum p N) 1=1 ∧
+      DecimalDigits.carry (columnSum p N) 2=1 ∧
+      DecimalDigits.carry (columnSum p N) 3=u ∧
+      DecimalDigits.carry (columnSum p N) 4=v ∧
+      DecimalDigits.carry (columnSum p N) (N-1)=1 ∧
+      DecimalDigits.carry (columnSum p N) (N-2)=u ∧
+      DecimalDigits.carry (columnSum p N) (N-3)=v ∧
+      OverflowTail [11,13,5+2*z] (segment (columnSum p N) 1 3) 12 1 1 ∧
+      (z=0 → u=v) ∧ (N=7 → v=0))) ∧
+      K=W ∧ 8≤W ∧ 3≤k ∧ 5≤k ∧ 9≤W ∧ 8≤k := by
+  obtain ⟨e,K,rel,growth,sameWidth,currentRoom,currentClock⟩ :=
+    ElevenThreeFiveNineSelected.actual_eleven_three_five_nine_two_step_history
+      k W d can word
+  obtain ⟨f,J,b,c,z,history⟩ := growth
+  have room : 7≤J := history.2.2.2.1
+  have deeper : ∃ (g : Nat → Nat) (L : Nat) (h : Nat → Nat) (M : Nat),
+      (SameNongrowingFourStep ((k-1)-1) J f g L
+        [14,6+9*b,6+9*c,3+9*z] [7,3+4*b,3+4*c+10*b,1+10*c+(5-b)*z] ∧
+      SameNongrowingFourStep (((k-1)-1)-1) L g h M
+        [7,3+4*b,3+4*c+10*b,1+10*c+(5-b)*z]
+        [3,11+2*b,11+5*b+2*c,5*c+2*z] ∧
+      L=J ∧ M=J ∧ b=0 ∧ (c=0 → z=1) ∧ c=1) ∧
+      (∃ (p : Nat → Nat) (N u v : Nat),
+      Canonical (orbit 196 (((((k-1)-1)-1)-1)-1)) p N ∧ Admissible N (columnSum p N) ∧
+      N+1=M ∧ 7≤N ∧ u<2 ∧ v<2 ∧ nextWidth (columnSum p N) N=M ∧
+      (∀ i, i<M → nextColumns (columnSum p N) N i=columnSum h M i) ∧
+      DecimalDigits.carry (columnSum p N) N=1 ∧
+      wordPrefix (columnSum p N) 4=[12,17,5+9*u,2*z+9*v] ∧
+      DecimalDigits.carry (columnSum p N) 1=1 ∧
+      DecimalDigits.carry (columnSum p N) 2=1 ∧
+      DecimalDigits.carry (columnSum p N) 3=u ∧
+      DecimalDigits.carry (columnSum p N) 4=v ∧
+      DecimalDigits.carry (columnSum p N) (N-1)=1 ∧
+      DecimalDigits.carry (columnSum p N) (N-2)=u ∧
+      DecimalDigits.carry (columnSum p N) (N-3)=v ∧
+      OverflowTail [11,13,5+2*z] (segment (columnSum p N) 1 3) 12 1 1 ∧
+      (z=0 → u=v) ∧ (N=7 → v=0)) := by
+    obtain ⟨hf,_ad,_width,_room,hb,hc,hz,_next,_join,_one,hword,_rest⟩ := history
+    obtain ⟨g,L,h,M,first,second,lj,mj,bzero,czero,cone⟩ :=
+      actual_fourteen_six_fifteen_high_selected_history
+        ((k-1)-1) J b c z f (by omega) hb hc hz hf hword
+    have source := second.2.2.2.2.2.2.1
+    have selected : wordPrefix (columnSum h M) 4=[3,11,13,5+2*z] := by
+      simpa only [bzero,cone,Nat.mul_zero,Nat.mul_one,Nat.add_zero] using source
+    have later := actual_three_eleven_thirteen_growing_history
+      ((((k-1)-1)-1)-1) M z h (by omega) hz second.1 selected
+    exact ⟨g,L,h,M,⟨first,second,lj,mj,bzero,czero,cone⟩,later⟩
+  have bounds : 9≤W ∧ 8≤k := by
+    obtain ⟨_g,_L,_h,M,older,later⟩ := deeper
+    obtain ⟨_first,_second,_lj,mj,_bzero,_czero,_cone⟩ := older
+    obtain ⟨p,N,_u,_v,body⟩ := later
+    have firstWidth := history.2.2.1
+    have nextWidth := body.2.2.1
+    have oldestRoom : 7≤N := body.2.2.2.1
+    have oldestClock := Actual196FourteenSourceNineReturnSlice.actual_width_five_three
+      (((((k-1)-1)-1)-1)-1) N p (by omega) body.1
+    omega
+  exact ⟨e,K,f,J,b,c,z,rel,history,deeper,sameWidth,currentRoom,currentClock,
+    by omega,bounds.1,bounds.2⟩
+
+
+/- The exact finite diagnostics below use the original executable definitions.
+They are local inverse statements only, not claims of actual occurrence. -/
+private theorem finite_diagnostic_0 :
+    noOverflowPred [12,8,12,9] 0 0=[[6,4,6,4]] ∧
+    overflowPred [12,8,12,9]=[] ∧
+    prefixPredecessors [12,8,12,9]=[[6,4,6,4]] := by decide
+
+private theorem finite_diagnostic_1 :
+    noOverflowPred [12,17,12,9] 0 0=[[6,8,16,4],[6,8,16,9]] ∧
+    overflowPred [12,17,12,9]=[] ∧
+    prefixPredecessors [12,17,12,9]=[[6,8,16,4],[6,8,16,9]] := by decide
+
+private theorem finite_diagnostic_2 :
+    noOverflowPred [12,8,5,0] 0 0=[[6,4,2,10]] ∧
+    overflowPred [12,8,5,0]=[] ∧
+    prefixPredecessors [12,8,5,0]=[[6,4,2,10]] := by decide
+
+private theorem finite_diagnostic_3 :
+    noOverflowPred [12,8,14,0] 0 0=[[6,4,7,0]] ∧
+    overflowPred [12,8,14,0]=[] ∧
+    prefixPredecessors [12,8,14,0]=[[6,4,7,0]] := by decide
+
+private theorem finite_diagnostic_4 :
+    noOverflowPred [12,8,14,9] 0 0=[[6,4,7,4]] ∧
+    overflowPred [12,8,14,9]=[] ∧
+    prefixPredecessors [12,8,14,9]=[[6,4,7,4]] := by decide
+
+private theorem finite_diagnostic_5 :
+    noOverflowPred [12,17,5,0] 0 0=[[6,8,12,9]] ∧
+    overflowPred [12,17,5,0]=[] ∧
+    prefixPredecessors [12,17,5,0]=[[6,8,12,9]] := by decide
+
+private theorem finite_diagnostic_6 :
+    noOverflowPred [12,17,14,0] 0 0=[] ∧
+    overflowPred [12,17,14,0]=[] ∧
+    prefixPredecessors [12,17,14,0]=[] := by decide
+
+private theorem finite_diagnostic_7 :
+    noOverflowPred [12,17,14,9] 0 0=[[6,8,17,4],[6,8,17,9]] ∧
+    overflowPred [12,17,14,9]=[] ∧
+    prefixPredecessors [12,17,14,9]=[[6,8,17,4],[6,8,17,9]] := by decide
+
+private theorem finite_diagnostic_8 :
+    noOverflowPred [12,8,5,2] 0 0=[[6,4,2,11]] ∧
+    overflowPred [12,8,5,2]=[] ∧
+    prefixPredecessors [12,8,5,2]=[[6,4,2,11]] := by decide
+
+private theorem finite_diagnostic_9 :
+    noOverflowPred [12,8,5,11] 0 0=[[6,4,2,15]] ∧
+    overflowPred [12,8,5,11]=[] ∧
+    prefixPredecessors [12,8,5,11]=[[6,4,2,15]] := by decide
+
+private theorem finite_diagnostic_10 :
+    noOverflowPred [12,8,14,2] 0 0=[[6,4,7,1]] ∧
+    overflowPred [12,8,14,2]=[] ∧
+    prefixPredecessors [12,8,14,2]=[[6,4,7,1]] := by decide
+
+private theorem finite_diagnostic_11 :
+    noOverflowPred [12,8,14,11] 0 0=[[6,4,7,5]] ∧
+    overflowPred [12,8,14,11]=[] ∧
+    prefixPredecessors [12,8,14,11]=[[6,4,7,5]] := by decide
+
+private theorem finite_diagnostic_12 :
+    noOverflowPred [12,17,5,2] 0 0=[[6,8,12,10]] ∧
+    overflowPred [12,17,5,2]=[] ∧
+    prefixPredecessors [12,17,5,2]=[[6,8,12,10]] := by decide
+
+private theorem finite_diagnostic_13 :
+    noOverflowPred [12,17,5,11] 0 0=[[6,8,12,15]] ∧
+    overflowPred [12,17,5,11]=[] ∧
+    prefixPredecessors [12,17,5,11]=[[6,8,12,15]] := by decide
+
+private theorem finite_diagnostic_14 :
+    noOverflowPred [12,17,14,2] 0 0=[[6,8,17,0]] ∧
+    overflowPred [12,17,14,2]=[] ∧
+    prefixPredecessors [12,17,14,2]=[[6,8,17,0]] := by decide
+
+private theorem finite_diagnostic_15 :
+    noOverflowPred [12,17,14,11] 0 0=[[6,8,17,5]] ∧
+    overflowPred [12,17,14,11]=[] ∧
+    prefixPredecessors [12,17,14,11]=[[6,8,17,5]] := by decide
+
+private theorem finite_diagnostic_16 :
+    noOverflowPred [6,4,6,4] 0 0=[[3,2,3,2]] ∧
+    overflowPred [6,4,6,4]=[] ∧
+    prefixPredecessors [6,4,6,4]=[[3,2,3,2]] := by decide
+
+private theorem finite_diagnostic_17 :
+    noOverflowPred [6,8,16,4] 0 0=[[3,4,8,2]] ∧
+    overflowPred [6,8,16,4]=[] ∧
+    prefixPredecessors [6,8,16,4]=[[3,4,8,2]] := by decide
+
+private theorem finite_diagnostic_18 :
+    noOverflowPred [6,8,16,9] 0 0=[[3,4,8,4]] ∧
+    overflowPred [6,8,16,9]=[] ∧
+    prefixPredecessors [6,8,16,9]=[[3,4,8,4]] := by decide
+
+private theorem finite_diagnostic_19 :
+    noOverflowPred [6,4,2,10] 0 0=[[3,2,1,5]] ∧
+    overflowPred [6,4,2,10]=[] ∧
+    prefixPredecessors [6,4,2,10]=[[3,2,1,5]] := by decide
+
+private theorem finite_diagnostic_20 :
+    noOverflowPred [6,4,7,0] 0 0=[[3,2,3,10]] ∧
+    overflowPred [6,4,7,0]=[] ∧
+    prefixPredecessors [6,4,7,0]=[[3,2,3,10]] := by decide
+
+private theorem finite_diagnostic_21 :
+    noOverflowPred [6,4,7,4] 0 0=[[3,2,3,12]] ∧
+    overflowPred [6,4,7,4]=[] ∧
+    prefixPredecessors [6,4,7,4]=[[3,2,3,12]] := by decide
+
+private theorem finite_diagnostic_22 :
+    noOverflowPred [6,8,12,9] 0 0=[[3,4,6,4]] ∧
+    overflowPred [6,8,12,9]=[[15,2,9,9]] ∧
+    prefixPredecessors [6,8,12,9]=[[3,4,6,4],[15,2,9,9]] := by decide
+
+private theorem finite_diagnostic_23 :
+    noOverflowPred [6,8,17,4] 0 0=[[3,4,8,12]] ∧
+    overflowPred [6,8,17,4]=[] ∧
+    prefixPredecessors [6,8,17,4]=[[3,4,8,12]] := by decide
+
+private theorem finite_diagnostic_24 :
+    noOverflowPred [6,8,17,9] 0 0=[[3,4,8,9],[3,4,8,14]] ∧
+    overflowPred [6,8,17,9]=[] ∧
+    prefixPredecessors [6,8,17,9]=[[3,4,8,9],[3,4,8,14]] := by decide
+
+private theorem finite_diagnostic_25 :
+    noOverflowPred [6,4,2,11] 0 0=[[3,2,1,5]] ∧
+    overflowPred [6,4,2,11]=[] ∧
+    prefixPredecessors [6,4,2,11]=[[3,2,1,5]] := by decide
+
+private theorem finite_diagnostic_26 :
+    noOverflowPred [6,4,2,15] 0 0=[[3,2,1,7]] ∧
+    overflowPred [6,4,2,15]=[] ∧
+    prefixPredecessors [6,4,2,15]=[[3,2,1,7]] := by decide
+
+private theorem finite_diagnostic_27 :
+    noOverflowPred [6,4,7,1] 0 0=[[3,2,3,10]] ∧
+    overflowPred [6,4,7,1]=[] ∧
+    prefixPredecessors [6,4,7,1]=[[3,2,3,10]] := by decide
+
+private theorem finite_diagnostic_28 :
+    noOverflowPred [6,4,7,5] 0 0=[[3,2,3,12]] ∧
+    overflowPred [6,4,7,5]=[] ∧
+    prefixPredecessors [6,4,7,5]=[[3,2,3,12]] := by decide
+
+private theorem finite_diagnostic_29 :
+    noOverflowPred [6,8,12,10] 0 0=[[3,4,6,5]] ∧
+    overflowPred [6,8,12,10]=[] ∧
+    prefixPredecessors [6,8,12,10]=[[3,4,6,5]] := by decide
+
+private theorem finite_diagnostic_30 :
+    noOverflowPred [6,8,12,15] 0 0=[[3,4,6,7]] ∧
+    overflowPred [6,8,12,15]=[] ∧
+    prefixPredecessors [6,8,12,15]=[[3,4,6,7]] := by decide
+
+private theorem finite_diagnostic_31 :
+    noOverflowPred [6,8,17,0] 0 0=[[3,4,8,10]] ∧
+    overflowPred [6,8,17,0]=[] ∧
+    prefixPredecessors [6,8,17,0]=[[3,4,8,10]] := by decide
+
+private theorem finite_diagnostic_32 :
+    noOverflowPred [6,8,17,5] 0 0=[[3,4,8,12]] ∧
+    overflowPred [6,8,17,5]=[] ∧
+    prefixPredecessors [6,8,17,5]=[[3,4,8,12]] := by decide
+
+private theorem finite_diagnostic_33 :
+    noOverflowPred [3,11] 0 0=[[1,15]] ∧
+    overflowPred [3,11]=[[12,8],[12,17]] ∧
+    prefixPredecessors [3,11]=[[1,15],[12,8],[12,17]] := by decide
+
+private theorem finite_diagnostic_34 :
+    noOverflowPred [3,2] 0 0=[[1,11]] ∧
+    overflowPred [3,2]=[[12,9]] ∧
+    prefixPredecessors [3,2]=[[1,11],[12,9]] := by decide
+
+private theorem finite_diagnostic_35 :
+    noOverflowPred [3,4] 0 0=[[1,12]] ∧
+    overflowPred [3,4]=[[12,1],[12,10]] ∧
+    prefixPredecessors [3,4]=[[1,12],[12,1],[12,10]] := by decide
+
+private theorem finite_diagnostic_36 :
+    noOverflowPred [3,2,3,2] 0 0=[[1,11,1,1]] ∧
+    overflowPred [3,2,3,2]=[] ∧
+    prefixPredecessors [3,2,3,2]=[[1,11,1,1]] := by decide
+
+private theorem finite_diagnostic_37 :
+    noOverflowPred [3,4,8,2] 0 0=[[1,12,3,11]] ∧
+    overflowPred [3,4,8,2]=[] ∧
+    prefixPredecessors [3,4,8,2]=[[1,12,3,11]] := by decide
+
+private theorem finite_diagnostic_38 :
+    noOverflowPred [3,4,8,4] 0 0=[[1,12,3,12]] ∧
+    overflowPred [3,4,8,4]=[] ∧
+    prefixPredecessors [3,4,8,4]=[[1,12,3,12]] := by decide
+
+private theorem finite_diagnostic_39 :
+    noOverflowPred [3,2,1,5] 0 0=[[1,11,0,2]] ∧
+    overflowPred [3,2,1,5]=[] ∧
+    prefixPredecessors [3,2,1,5]=[[1,11,0,2]] := by decide
+
+private theorem finite_diagnostic_40 :
+    noOverflowPred [3,2,3,10] 0 0=[[1,11,1,5]] ∧
+    overflowPred [3,2,3,10]=[] ∧
+    prefixPredecessors [3,2,3,10]=[[1,11,1,5]] := by decide
+
+private theorem finite_diagnostic_41 :
+    noOverflowPred [3,2,3,12] 0 0=[[1,11,1,6]] ∧
+    overflowPred [3,2,3,12]=[] ∧
+    prefixPredecessors [3,2,3,12]=[[1,11,1,6]] := by decide
+
+private theorem finite_diagnostic_42 :
+    noOverflowPred [3,4,6,4] 0 0=[[1,12,2,12]] ∧
+    overflowPred [3,4,6,4]=[[12,1,14,9],[12,10,14,9]] ∧
+    prefixPredecessors [3,4,6,4]=[[1,12,2,12],[12,1,14,9],[12,10,14,9]] := by decide
+
+private theorem finite_diagnostic_43 :
+    noOverflowPred [3,4,8,12] 0 0=[[1,12,3,16]] ∧
+    overflowPred [3,4,8,12]=[[12,1,7,5],[12,1,7,14],[12,1,16,5],[12,1,16,14],[12,10,7,5],[12,10,7,14],[12,10,16,5],[12,10,16,14]] ∧
+    prefixPredecessors [3,4,8,12]=[[1,12,3,16],[12,1,7,5],[12,1,7,14],[12,1,16,5],[12,1,16,14],[12,10,7,5],[12,10,7,14],[12,10,16,5],[12,10,16,14]] := by decide
+
+private theorem finite_diagnostic_44 :
+    noOverflowPred [3,4,8,9] 0 0=[[1,12,3,9],[1,12,3,14]] ∧
+    overflowPred [3,4,8,9]=[[12,1,7,2],[12,1,7,11],[12,1,16,2],[12,1,16,11],[12,10,7,2],[12,10,7,11],[12,10,16,2],[12,10,16,11]] ∧
+    prefixPredecessors [3,4,8,9]=[[1,12,3,9],[1,12,3,14],[12,1,7,2],[12,1,7,11],[12,1,16,2],[12,1,16,11],[12,10,7,2],[12,10,7,11],[12,10,16,2],[12,10,16,11]] := by decide
+
+private theorem finite_diagnostic_45 :
+    noOverflowPred [3,4,8,14] 0 0=[[1,12,3,17]] ∧
+    overflowPred [3,4,8,14]=[[12,1,7,7],[12,1,7,16],[12,1,16,7],[12,1,16,16],[12,10,7,7],[12,10,7,16],[12,10,16,7],[12,10,16,16]] ∧
+    prefixPredecessors [3,4,8,14]=[[1,12,3,17],[12,1,7,7],[12,1,7,16],[12,1,16,7],[12,1,16,16],[12,10,7,7],[12,10,7,16],[12,10,16,7],[12,10,16,16]] := by decide
+
+private theorem finite_diagnostic_46 :
+    noOverflowPred [3,2,1,7] 0 0=[[1,11,0,3]] ∧
+    overflowPred [3,2,1,7]=[] ∧
+    prefixPredecessors [3,2,1,7]=[[1,11,0,3]] := by decide
+
+private theorem finite_diagnostic_47 :
+    noOverflowPred [3,4,6,5] 0 0=[[1,12,2,12]] ∧
+    overflowPred [3,4,6,5]=[[12,1,5,0],[12,1,14,0],[12,1,14,9],[12,10,5,0],[12,10,14,0],[12,10,14,9]] ∧
+    prefixPredecessors [3,4,6,5]=[[1,12,2,12],[12,1,5,0],[12,1,14,0],[12,1,14,9],[12,10,5,0],[12,10,14,0],[12,10,14,9]] := by decide
+
+private theorem finite_diagnostic_48 :
+    noOverflowPred [3,4,6,7] 0 0=[[1,12,2,13]] ∧
+    overflowPred [3,4,6,7]=[[12,1,5,2],[12,1,5,11],[12,1,14,2],[12,1,14,11],[12,10,5,2],[12,10,5,11],[12,10,14,2],[12,10,14,11]] ∧
+    prefixPredecessors [3,4,6,7]=[[1,12,2,13],[12,1,5,2],[12,1,5,11],[12,1,14,2],[12,1,14,11],[12,10,5,2],[12,10,5,11],[12,10,14,2],[12,10,14,11]] := by decide
+
+private theorem finite_diagnostic_49 :
+    noOverflowPred [3,4,8,10] 0 0=[[1,12,3,15]] ∧
+    overflowPred [3,4,8,10]=[[12,1,7,3],[12,1,7,12],[12,1,16,3],[12,1,16,12],[12,10,7,3],[12,10,7,12],[12,10,16,3],[12,10,16,12]] ∧
+    prefixPredecessors [3,4,8,10]=[[1,12,3,15],[12,1,7,3],[12,1,7,12],[12,1,16,3],[12,1,16,12],[12,10,7,3],[12,10,7,12],[12,10,16,3],[12,10,16,12]] := by decide
+
+private theorem finite_diagnostic_50 :
+    noOverflowPred [3,2,1] 0 0=[[1,11,0]] ∧
+    overflowPred [3,2,1]=[] ∧
+    prefixPredecessors [3,2,1]=[[1,11,0]] := by decide
+
+private theorem finite_diagnostic_51 :
+    noOverflowPred [3,2,3] 0 0=[[1,11,1]] ∧
+    overflowPred [3,2,3]=[] ∧
+    prefixPredecessors [3,2,3]=[[1,11,1]] := by decide
+
+private theorem finite_diagnostic_52 :
+    noOverflowPred [12,8,5] 0 0=[[6,4,2]] ∧
+    overflowPred [12,8,5]=[] ∧
+    prefixPredecessors [12,8,5]=[[6,4,2]] := by decide
+
+private theorem finite_diagnostic_53 :
+    noOverflowPred [12,8,12] 0 0=[[6,4,6]] ∧
+    overflowPred [12,8,12]=[] ∧
+    prefixPredecessors [12,8,12]=[[6,4,6]] := by decide
+
+private theorem finite_diagnostic_54 :
+    noOverflowPred [12,8,14] 0 0=[[6,4,7]] ∧
+    overflowPred [12,8,14]=[] ∧
+    prefixPredecessors [12,8,14]=[[6,4,7]] := by decide
+
+end P196.Actual196NongrowthAdjacency.ThreeElevenLowSelection
+
+#print axioms P196.Actual196NongrowthAdjacency.ThreeElevenLowSelection.actual_three_eleven_eleven_two_impossible
+#print axioms P196.Actual196NongrowthAdjacency.ThreeElevenLowSelection.actual_fourteen_six_fifteen_high_selected_history
+#print axioms P196.Actual196NongrowthAdjacency.ThreeElevenLowSelection.actual_three_eleven_thirteen_growing_history
+#print axioms P196.Actual196NongrowthAdjacency.ThreeElevenLowSelection.actual_eleven_three_five_nine_five_step_high_history
