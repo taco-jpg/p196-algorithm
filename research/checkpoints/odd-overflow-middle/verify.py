@@ -33,6 +33,11 @@ assert sha('P196/Direct196Overflow/StrideCounts.olean')=='afc01c06cf8ef46fe5cfc9
 assert sha('P196/Direct196Overflow/CanonicalGap.olean')=='8d243c4910b92c459336207fe5e885a5c378503ebd4891d80e8370da9cb67cc4'
 assert sha('P196/Direct196Overflow/BinaryCode.olean')=='85a749bad581970f00181b101736edea1bfb186353da9838c54bc489f7cf96c4'
 name=sys.argv[1]
+if name=='OddProfileOrbit':
+ assert sha('P196/Direct196Overflow/BinaryFrontier.olean')=='08ea1c6125a10bfbeb27730b299971ba095a9d3f6cdcc7c6e35c1b771a25ec52'
+ assert sha('P196/Direct196Overflow/BinaryOrbit.olean')=='120074df1baab2726998ab2bd154fb577fe918a49c42f4a1df1df6431d97720f'
+ assert sha('P196/Direct196Overflow/OddProfile.olean')=='78ca1f647658b42f3a6b7ca62150d1cfc47a57c394d34dc8937a6b266a804e11'
+ assert sha('P196/Direct196Overflow/OddProfileCut.olean')=='3950dbd1fe2561a89391fcaca3ab1c39c859619a78ba001823074fb3f4cd630f'
 module='P196.Direct196Overflow.'+name
 src=Path(module.replace('.','/')+'.lean')
 obj=src.with_suffix('.olean')
