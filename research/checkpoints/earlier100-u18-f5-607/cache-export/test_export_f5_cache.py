@@ -53,16 +53,32 @@ class BindingTests(unittest.TestCase):
             archive.writestr("a/p196-active-verification.json","{}")
             archive.writestr("b/p196-active-verification.json","{}")
         with self.assertRaises(Rejected): report_from_zip(data.getvalue())
-    def test_exact84_partition(self):
+    def test_exact85_partition(self):
         manifest=json.loads(Path(__file__).with_name("INPUT.json").read_text())
         export,common,_=source_records(manifest)
-        self.assertEqual(len(export),84)
-        self.assertEqual(len(common),16)
+        self.assertEqual(len(export),85)
+        self.assertEqual(len(common),13)
         self.assertFalse(any(x.endswith("Entries") or x.endswith("Final") for x in export))
     def test_extra_target_rejected(self):
         manifest=json.loads(Path(__file__).with_name("INPUT.json").read_text())
         manifest["export_modules"].append({"module":"P196.Agent124FourDigit.A124F5Entries","git_blob":"0"*40})
         with self.assertRaises(Rejected): source_records(manifest)
+
+    def test_complete_static_import_inventory(self):
+        manifest=json.loads(Path(__file__).with_name("INPUT.json").read_text())
+        graph=json.loads(Path(__file__).with_name("COMPLETE_STATIC_IMPORT_GRAPH.json").read_text())
+        _,_,records=source_records(manifest)
+        self.assertEqual(set(records),{x["module"] for x in graph["graph"]})
+        self.assertEqual(graph["project_modules"],98)
+        self.assertEqual(graph["missing_project_imports"],[])
+        self.assertEqual(graph["unreachable_pinned_modules"],[])
+    def test_range_is_exported_not_assumed_held(self):
+        manifest=json.loads(Path(__file__).with_name("INPUT.json").read_text())
+        export,common,_=source_records(manifest)
+        name="P196.Agent117P2641.Agent124CodeRange"
+        self.assertIn(name,export)
+        self.assertNotIn(name,common)
+        self.assertEqual(export[name]["git_blob"],"60a53d0d3bc20583debfe725a9b0c925a0cd8aae")
 
 if __name__=="__main__":
     unittest.main()

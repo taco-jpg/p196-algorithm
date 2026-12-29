@@ -69,9 +69,10 @@ class API:
 def source_records(manifest):
     export = {x["module"]: x for x in manifest["export_modules"]}
     common = {x["module"]: x for x in manifest["existing_common_providers"]}
-    require(len(export) == 84 and not set(export) & set(common), "invalid module partition")
+    require(len(export) == 85 and len(common) == 13 and not set(export) & set(common), "invalid module partition")
     require(all(re.fullmatch(r"P196\.Agent124FourDigit\.A124F5(?:AllRows|Branch|Short|Tree|Data\d{3}|Rows\d{3})", m)
-                for m in export), "module outside the84 exact F5 targets")
+                or m == "P196.Agent117P2641.Agent124CodeRange"
+                for m in export), "module outside the85 exact export targets")
     return export, common, export | common
 
 def source_path(directory, module):
@@ -113,7 +114,7 @@ def load_sources(api, manifest, work):
         require(module in records, "unpinned root")
         reached.add(module)
         todo.extend(dependencies[module])
-    require(set(export) <= reached, "some requested F5 modules are outside the actual import closure")
+    require(set(records) == reached, "pinned project inventory differs from the complete actual import closure")
     record = {"source_sha256": {m: sha256(b) for m, b in sources.items()},
               "dependencies": dependencies, "root_closure": sorted(reached)}
     write_json(work / "source-bindings.json", record)
@@ -229,7 +230,7 @@ def export_cache(manifest, work, cache_root, destination):
             failures.append({"module": module, "reason": type(error).__name__ + ": " + str(error)})
     write_json(work / "module-checks.json", {"checks": checks, "failures": failures})
     require(not failures, "cache has missing or nonmatching module identities; no object export accepted")
-    require(sum(x["exported"] for x in checks) == 84, "export cardinality mismatch")
+    require(sum(x["exported"] for x in checks) == 85, "export cardinality mismatch")
     destination.mkdir(parents=True, exist_ok=True)
     for module in sorted(export):
         source = source_path(work / "pinned-sources", module).with_suffix(".lean")
@@ -247,7 +248,7 @@ def export_cache(manifest, work, cache_root, destination):
     (evidence / "kernel-replay-ok.json.gz").write_bytes(gzip.compress(ledger_raw, mtime=0))
     result = {"status": "EXISTING_ACCEPTED_CACHE_IDENTITIES_MATCHED_NO_NEW_NATIVE",
               "cache_key": selection["cache_key"], "cache_producing_commit": selection["source_commit"],
-              "toolchain": manifest["toolchain"], "exported_module_count": 84,
+              "toolchain": manifest["toolchain"], "exported_module_count": 85,
               "existing_common_provider_count": len(common), "module_records": checks,
               "original_ledger_sha256": sha256(ledger_raw), "original_ledger_bytes": len(ledger_raw),
               "native_compiler_calls": 0, "kernel_checker_calls": 0, "shared_cache_writes": 0,
