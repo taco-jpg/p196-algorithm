@@ -1,0 +1,40 @@
+import TightSignatureTransfer
+namespace Fusion196.TightSignatureGate
+open Fusion196.TightBlockInverse Fusion196.TightSignatureTransfer
+set_option autoImplicit false
+set_option Elab.async false
+
+def own4 (h : Hist) (o : Opt) : List Nat := h.own++[o.a0]
+def need4 (h : Hist) (b : Nat) : List Nat := h.need++[b]
+
+/-- Local fourth-column gate. Only the exact stage-three history
+and four carry inverse choices are evaluated. The supplied own and
+need signature covers retain cyclic neighbor dependence. -/
+def localGate (x : Nat) (ownSet needSet : List (List Nat)) (h : Hist) : Bool :=
+  (blockOptions h.port).all (fun o=>
+    decide (own4 h o∈ownSet) &&
+    (List.range 19).all (fun b=>
+      if o.lastF≤b ∧ b≤o.lastF+9 ∧ need4 h b∈ownSet then
+        decide (need4 h b∈needSet ∧ (own4 h o∈needSet→h.first=some (stablePort x)))
+      else true))
+
+theorem gate_own (x : Nat) (A B : List (List Nat)) (h : Hist) (o : Opt)
+    (hg : localGate x A B h=true) (ho : o∈blockOptions h.port) :
+    own4 h o∈A := by
+  have he := List.all_eq_true.mp hg o ho
+  simp only [Bool.and_eq_true] at he
+  exact decide_eq_true_eq.mp he.1
+
+theorem gate_need (x : Nat) (A B : List (List Nat)) (h : Hist) (o : Opt) (b : Nat)
+    (hg : localGate x A B h=true) (ho : o∈blockOptions h.port) (hb : b≤18)
+    (hd : o.lastF≤b ∧ b≤o.lastF+9) (ha : need4 h b∈A) :
+    need4 h b∈B ∧ (own4 h o∈B→h.first=some (stablePort x)) := by
+  have he := List.all_eq_true.mp hg o ho
+  simp only [Bool.and_eq_true] at he
+  have hh := List.all_eq_true.mp he.2 b (List.mem_range.mpr (by omega))
+  rw [if_pos ⟨hd.1,hd.2,ha⟩] at hh
+  exact decide_eq_true_eq.mp hh
+
+#print axioms gate_own
+#print axioms gate_need
+end Fusion196.TightSignatureGate

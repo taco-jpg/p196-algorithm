@@ -1,0 +1,147 @@
+import TightSignatureGate6
+import TightSignatureGate12
+namespace Fusion196.TightSignatureInvariant
+open Fusion196.TightBlockInverse
+open Fusion196.TightSignatureTransfer
+open Fusion196.TightSignatureGate
+open Fusion196.AlternatingRingInvariant (next prev next_lt prev_lt next_prev)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Exact projected local four-row block options, retaining the
+next temporal block's first coefficient at each spatial cut. -/
+def Linked (m N : Nat) (P : Nat→Nat→Port) (O : Nat→Nat→Opt) : Prop :=
+  ∀ i<N,∀ j<m,
+    O i j∈blockOptions (P (i+1) j) ∧
+    ((O i j).lastF≤(O i (next m j)).a0 ∧ (O i (next m j)).a0≤(O i j).lastF+9) ∧
+    P i j=⟨(O i j).f,(O i j).r,(O i (next m j)).a0-(O i j).lastF⟩ ∧ (O i j).a0≤18
+
+def histories (x N m : Nat) (O : Nat→Nat→Opt) : Nat→Nat→Hist
+  | 0,_=>initial x
+  | k+1,j=>step (histories x N m O k j) (O (N-(k+1)) j) (O (N-(k+1)) (next m j)).a0
+
+/-- All real local histories over a cyclic ring survive each of the
+four finite signature pruning rounds, without assuming independence
+between neighboring temporal blocks. -/
+theorem hist_complete (x N m : Nat) (P : Nat→Nat→Port) (O : Nat→Nat→Opt)
+    (h : Linked m N P O) (hs : ∀ j<m,P N j=stablePort x) (k : Nat) (hk : k≤N) :
+    (∀ j<m,histories x N m O k j∈stage x k) ∧
+    Compatible m (histories x N m O k) ∧
+    (∀ j<m,(histories x N m O k j).port=P (N-k) j) := by
+  induction k with
+  | zero =>
+    refine ⟨?_,?_,?_⟩
+    · intro j hj;simp [histories,stage]
+    · intro j hj;rfl
+    · intro j hj;simpa [histories,initial] using (hs j hj).symm
+  | succ k ih =>
+    obtain ⟨hm,hc,hp⟩ := ih (by omega)
+    have hi : N-(k+1)<N := by omega
+    have hi' : N-(k+1)+1=N-k := by omega
+    have ho : ∀ j<m,O (N-(k+1)) j∈blockOptions (histories x N m O k j).port := by
+      intro j hj
+      rw [hp j hj,←hi']
+      exact (h _ hi j hj).1
+    have hd : ∀ j<m,(O (N-(k+1)) j).lastF≤(O (N-(k+1)) (next m j)).a0 ∧
+      (O (N-(k+1)) (next m j)).a0≤(O (N-(k+1)) j).lastF+9 := by
+      intro j hj
+      exact (h _ hi j hj).2.1
+    obtain ⟨hm',hc'⟩ := stage_step x k m (histories x N m O k) (O (N-(k+1))) hm hc ho hd
+    refine ⟨hm',hc',?_⟩
+    intro j hj
+    change (step _ _ _).port=_
+    exact (h _ hi j hj).2.2.1.symm
+
+theorem first_record (x N m : Nat) (P : Nat→Nat→Port) (O : Nat→Nat→Opt)
+    (h : Linked m N P O) (k : Nat) (hk : 0<k) (hN : k≤N) (j : Nat) (hj : j<m) :
+    (histories x N m O k j).first=some (P (N-1) j) := by
+  induction k with
+  | zero => omega
+  | succ k ih =>
+    cases k with
+    | zero =>
+      change (step (initial x) (O (N-1) j) (O (N-1) (next m j)).a0).first=_
+      unfold step initial
+      simp only
+      rw [←(h (N-1) (by omega) j hj).2.2.1]
+    | succ k =>
+      have hfirst := ih (by omega) (by omega)
+      change (step (histories x N m O (k+1) j) _ _).first=_
+      unfold step
+      simp [hfirst]
+
+theorem slide_given (x N m : Nat) (P : Nat→Nat→Port) (O : Nat→Nat→Opt)
+    (A B : List (List Nat)) (hgate : (stage x 3).all (localGate x A B)=true)
+    (hN : 4≤N) (h : Linked m N P O)
+    (hs : ∀ j<m,P N j=stablePort x) :
+    ∀ j<m,P (N-1) j=stablePort x := by
+  obtain ⟨hh,hcompat,hp⟩ := hist_complete x N m P O h hs 3 (by omega)
+  let H := histories x N m O 3
+  let V := O (N-4)
+  have hlocal : ∀ j<m,localGate x A B (H j)=true := by
+    intro j hj
+    exact List.all_eq_true.mp hgate _ (hh j hj)
+  have ho : ∀ j<m,V j∈blockOptions (H j).port := by
+    intro j hj
+    change O (N-4) j∈blockOptions (histories x N m O 3 j).port
+    rw [hp j hj,show N-3=N-4+1 by omega]
+    exact (h _ (by omega) j hj).1
+  have hown : ∀ j<m,own4 (H j) (V j)∈A := by
+    intro j hj
+    exact gate_own _ _ _ _ _ (hlocal j hj) (ho j hj)
+  have he : ∀ j<m,need4 (H j) (V (next m j)).a0=own4 (H (next m j)) (V (next m j)) := by
+    intro j hj
+    unfold need4 own4 H
+    rw [hcompat j hj]
+  have hneed : ∀ j<m,need4 (H j) (V (next m j)).a0∈B ∧
+      (own4 (H j) (V j)∈B→(H j).first=some (stablePort x)) := by
+    intro j hj
+    have hn := (h (N-4) (by omega) j hj).2.1
+    have hb := (h (N-4) (by omega) (next m j) (next_lt m j hj)).2.2.2
+    exact gate_need _ _ _ _ _ _ (hlocal j hj) (ho j hj) hb hn (by rw [he j hj];exact hown _ (next_lt m j hj))
+  intro j hj
+  have hn := (hneed (prev m j) (prev_lt m j hj)).1
+  rw [he _ (prev_lt m j hj),next_prev m j hj] at hn
+  have hf := (hneed j hj).2 hn
+  have hfirst := first_record x N m P O h 3 (by omega) (by omega) j hj
+  change (H j).first=some _ at hfirst
+  rw [hfirst] at hf
+  exact Option.some.inj hf
+
+theorem slide_stable (x N m : Nat) (P : Nat→Nat→Port) (O : Nat→Nat→Opt)
+    (hx : x=6∨x=12) (hN : 4≤N) (h : Linked m N P O)
+    (hs : ∀ j<m,P N j=stablePort x) :
+    ∀ j<m,P (N-1) j=stablePort x := by
+  rcases hx with rfl|rfl
+  · exact slide_given _ _ _ _ _ _ _ TightSignatureGate6.gate_all hN h hs
+  · exact slide_given _ _ _ _ _ _ _ TightSignatureGate12.gate_all hN h hs
+
+def rootPort : Port := ⟨[0,0,0,0],[0,0,0,1],1⟩
+
+/-- If a linked path reaches a homogeneous stable cut, the start
+of the path cannot be the original root port. At each four-column
+window the exact signature table makes the preceding cut stable,
+so no bounded-width assumption is imposed. -/
+theorem no_root_path (x N m : Nat) (P : Nat→Nat→Port) (O : Nat→Nat→Opt)
+    (hx : x=6∨x=12) (hm : 0<m) (h : Linked m N P O)
+    (hs : ∀ j<m,P N j=stablePort x) (hr : P 0 0=rootPort) : False := by
+  induction N using Nat.strongRecOn with
+  | ind N ih =>
+    by_cases hn : N≤3
+    · obtain ⟨hh,_,hp⟩ := hist_complete x N m P O h hs N (by omega)
+      have ht : (stage x N).all (fun h=>decide (h.port≠rootPort))=true := by
+        rcases hx with rfl|rfl
+        · exact TightSignatureGate6.no_root N hn
+        · exact TightSignatureGate12.no_root N hn
+      have he := decide_eq_true_eq.mp (List.all_eq_true.mp ht _ (hh 0 hm))
+      have hp' := hp 0 hm
+      rw [Nat.sub_self,hr] at hp'
+      exact he hp'
+    · have hs' := slide_stable x N m P O hx (by omega) h hs
+      exact ih (N-1) (by omega) (fun i hi=>h i (by omega)) hs'
+
+#print axioms hist_complete
+#print axioms first_record
+#print axioms slide_stable
+#print axioms no_root_path
+end Fusion196.TightSignatureInvariant

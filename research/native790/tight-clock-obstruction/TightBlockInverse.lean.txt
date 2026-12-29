@@ -1,0 +1,124 @@
+import AlternatingRingObstruction
+namespace Fusion196.TightBlockInverse
+set_option autoImplicit false
+set_option Elab.async false
+
+structure Port where
+  f : List Nat
+  r : List Nat
+  d : Nat
+deriving DecidableEq, Repr
+structure Cell where
+  a : Nat
+  f : Nat
+  r : Nat
+deriving DecidableEq, Repr
+structure Opt where
+  a0 : Nat
+  f : List Nat
+  r : List Nat
+  lastF : Nat
+deriving DecidableEq, Repr
+
+def bits : List (Nat×Nat) := [(0,0),(0,1),(1,0),(1,1)]
+
+/-- Exact four-carry-choice inverse of a growth row's delayed
+reverse digit. Original arithmetic checks remain explicit. -/
+def invGrowth (fp rp dp : Nat) : List Cell :=
+  bits.filterMap (fun z=>
+    let a:=10*z.2+dp-rp
+    if a≤18 ∧ (a+z.1)/10=fp ∧ (a+rp)/10=z.2 ∧ (a+rp)%10=dp
+    then some ⟨a,z.1,z.2⟩ else none)
+
+/-- Exact four-carry-choice flat inverse. The two digits sum to
+target b, so 2a=b+10(fp+r)-f-rp. Recheck the literal local equations. -/
+def invFlat (fp rp b : Nat) : List Cell :=
+  bits.filterMap (fun z=>
+    let a:=(b+10*(fp+z.2)-z.1-rp)/2
+    if a≤18 ∧ (a+z.1)/10=fp ∧ (a+rp)/10=z.2 ∧
+       (a+z.1)%10+(a+rp)%10=b
+    then some ⟨a,z.1,z.2⟩ else none)
+
+private theorem bits_mem (f r : Nat) (hf : f≤1) (hr : r≤1) : (f,r)∈bits := by
+  have a : f=0∨f=1 := by omega
+  have b : r=0∨r=1 := by omega
+  rcases a with rfl|rfl <;> rcases b with rfl|rfl <;> decide
+
+theorem invGrowth_complete (a f r fp rp dp : Nat)
+    (ha : a≤18) (hf : f≤1) (hr : r≤1)
+    (hF : (a+f)/10=fp) (hR : (a+rp)/10=r) (hD : (a+rp)%10=dp) :
+    (⟨a,f,r⟩ : Cell)∈invGrowth fp rp dp := by
+  have he : 10*r+dp-rp=a := by omega
+  apply List.mem_filterMap.mpr
+  refine ⟨(f,r),bits_mem f r hf hr,?_⟩
+  simp [he,ha,hF,hR,hD]
+
+theorem invFlat_complete (a f r fp rp b : Nat)
+    (ha : a≤18) (hf : f≤1) (hr : r≤1)
+    (hF : (a+f)/10=fp) (hR : (a+rp)/10=r) (hB : (a+f)%10+(a+rp)%10=b) :
+    (⟨a,f,r⟩ : Cell)∈invFlat fp rp b := by
+  have he : (b+10*(fp+r)-f-rp)/2=a := by omega
+  apply List.mem_filterMap.mpr
+  refine ⟨(f,r),bits_mem f r hf hr,?_⟩
+  simp [he,ha,hF,hR,hB]
+
+def blockOptions (s : Port) : List Opt :=
+  (invGrowth s.f[3]! s.r[3]! s.d).flatMap (fun c3=>
+    (invFlat s.f[2]! s.r[2]! c3.a).flatMap (fun c2=>
+      (invFlat s.f[1]! s.r[1]! c2.a).flatMap (fun c1=>
+        (invFlat s.f[0]! s.r[0]! c1.a).map (fun c0=>
+          ⟨c0.a,[c0.f,c1.f,c2.f,c3.f],[c0.r,c1.r,c2.r,c3.r],(c3.a+c3.f)%10⟩))))
+
+def portOf (f r d : Nat→Nat) (j : Nat) : Port :=
+  ⟨[f (4*j),f (4*j+1),f (4*j+2),f (4*j+3)],
+   [r (4*j),r (4*j+1),r (4*j+2),r (4*j+3)],d (4*j+3)⟩
+
+def stablePort (x : Nat) : Port :=
+  let y:=18-x
+  let v:=[x/10,y/10,x/10,y/10]
+  ⟨v,v,(y+y/10)%10⟩
+
+structure LocalLink (m : Nat) (a f r d fp rp dp : Nat→Nat) : Prop where
+  aBound : ∀ t<4*m,a t≤18
+  fBound : ∀ t<4*m,f t≤1
+  rBound : ∀ t<4*m,r t≤1
+  dBound : ∀ t<4*m,d t≤9
+  fEq : ∀ t<4*m,fp t=(a t+f t)/10
+  rEq : ∀ t<4*m,r t=(a t+rp t)/10
+  dEq : ∀ t<4*m,dp t=(a t+rp t)%10
+  flatEq : ∀ j<m,∀ k<3,
+    a (4*j+k+1)=(a (4*j+k)+f (4*j+k))%10+(a (4*j+k)+rp (4*j+k))%10
+  growthEq : ∀ j<m,
+    a (4*Fusion196.AlternatingRingInvariant.next m j)=(a (4*j+3)+f (4*j+3))%10+d (4*j+3)
+
+def optOf (a f r : Nat→Nat) (j : Nat) : Opt :=
+  ⟨a (4*j),[f (4*j),f (4*j+1),f (4*j+2),f (4*j+3)],
+    [r (4*j),r (4*j+1),r (4*j+2),r (4*j+3)],(a (4*j+3)+f (4*j+3))%10⟩
+
+theorem local_option (m : Nat) (a f r d fp rp dp : Nat→Nat)
+    (h : LocalLink m a f r d fp rp dp) (j : Nat) (hj : j<m) :
+    optOf a f r j∈blockOptions (portOf fp rp dp j) := by
+  let c0 : Cell:=⟨a (4*j),f (4*j),r (4*j)⟩
+  let c1 : Cell:=⟨a (4*j+1),f (4*j+1),r (4*j+1)⟩
+  let c2 : Cell:=⟨a (4*j+2),f (4*j+2),r (4*j+2)⟩
+  let c3 : Cell:=⟨a (4*j+3),f (4*j+3),r (4*j+3)⟩
+  have hg : c3∈invGrowth (fp (4*j+3)) (rp (4*j+3)) (dp (4*j+3)) :=
+    invGrowth_complete _ _ _ _ _ _ (h.aBound _ (by omega)) (h.fBound _ (by omega))
+      (h.rBound _ (by omega)) (h.fEq _ (by omega)).symm (h.rEq _ (by omega)).symm (h.dEq _ (by omega)).symm
+  have h2 : c2∈invFlat (fp (4*j+2)) (rp (4*j+2)) c3.a :=
+    invFlat_complete _ _ _ _ _ _ (h.aBound _ (by omega)) (h.fBound _ (by omega))
+      (h.rBound _ (by omega)) (h.fEq _ (by omega)).symm (h.rEq _ (by omega)).symm (h.flatEq j hj 2 (by omega)).symm
+  have h1 : c1∈invFlat (fp (4*j+1)) (rp (4*j+1)) c2.a :=
+    invFlat_complete _ _ _ _ _ _ (h.aBound _ (by omega)) (h.fBound _ (by omega))
+      (h.rBound _ (by omega)) (h.fEq _ (by omega)).symm (h.rEq _ (by omega)).symm (h.flatEq j hj 1 (by omega)).symm
+  have h0 : c0∈invFlat (fp (4*j)) (rp (4*j)) c1.a :=
+    invFlat_complete _ _ _ _ _ _ (h.aBound _ (by omega)) (h.fBound _ (by omega))
+      (h.rBound _ (by omega)) (h.fEq _ (by omega)).symm (h.rEq _ (by omega)).symm (h.flatEq j hj 0 (by omega)).symm
+  unfold blockOptions portOf
+  exact List.mem_flatMap.mpr ⟨c3,hg,List.mem_flatMap.mpr ⟨c2,h2,
+    List.mem_flatMap.mpr ⟨c1,h1,List.mem_map.mpr ⟨c0,h0,rfl⟩⟩⟩⟩
+
+#print axioms invGrowth_complete
+#print axioms invFlat_complete
+#print axioms local_option
+end Fusion196.TightBlockInverse

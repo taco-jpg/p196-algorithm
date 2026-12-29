@@ -1,0 +1,118 @@
+import TightBlockInverse
+namespace Fusion196.TightSignatureTransfer
+open Fusion196.TightBlockInverse
+open Fusion196.AlternatingRingInvariant (next prev next_lt prev_lt next_prev)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+
+structure Hist where
+  own : List Nat
+  need : List Nat
+  port : Port
+  first : Option Port
+deriving DecidableEq, Repr
+
+def initial (x : Nat) : Hist := ⟨[],[],stablePort x,none⟩
+def step (h : Hist) (o : Opt) (b : Nat) : Hist :=
+  let s : Port := ⟨o.f,o.r,b-o.lastF⟩
+  ⟨h.own++[o.a0],h.need++[b],s,match h.first with
+    | none=>some s
+    | some v=>some v⟩
+
+def unique {α : Type} [DecidableEq α] : List α→List α
+  | []=>[]
+  | a::as=>if a∈as then unique as else a::unique as
+
+theorem mem_unique {α : Type} [DecidableEq α] (v : α) (L : List α) :
+    v∈unique L ↔ v∈L := by
+  induction L with
+  | nil => rfl
+  | cons a as ih =>
+    unfold unique
+    split
+    · rw [ih]
+      simp only [List.mem_cons]
+      constructor
+      · exact Or.inr
+      · rintro (rfl|h) <;> assumption
+    · simp only [List.mem_cons,ih]
+
+def candidates (P : List Hist) : List (Hist×Opt) :=
+  P.flatMap (fun h=>(blockOptions h.port).map (fun o=>(h,o)))
+
+def nextValues (P : List Hist) : List Nat :=
+  unique ((candidates P).map (fun ho=>ho.2.a0))
+
+def expand (P : List Hist) : List Hist :=
+  (candidates P).flatMap (fun ho=>
+    (nextValues P).filterMap (fun b=>
+      if ho.2.lastF≤b ∧ b≤ho.2.lastF+9 then some (step ho.1 ho.2 b) else none))
+
+/-- Both adjacent temporal block signatures must still be available.
+No global ring size is encoded in this necessary pruning. -/
+def prune (P : List Hist) : List Hist :=
+  P.filter (fun h=>decide (h.own∈P.map Hist.need ∧ h.need∈P.map Hist.own))
+
+def pruneThree (P : List Hist) : List Hist := prune (prune (prune P))
+
+def stage (x : Nat) : Nat→List Hist
+  | 0=>[initial x]
+  | k+1=>pruneThree (expand (stage x k))
+
+/-- A cyclic set of genuine witnesses cannot be removed by one
+neighbor-signature pruning, including arbitrary ring size m=1. -/
+def Compatible (m : Nat) (H : Nat→Hist) : Prop :=
+  ∀ j<m,(H j).need=(H (next m j)).own
+
+theorem prune_preserves (P : List Hist) (m : Nat) (H : Nat→Hist)
+    (hm : ∀ j<m,H j∈P) (hc : Compatible m H) :
+    ∀ j<m,H j∈prune P := by
+  intro j hj
+  apply List.mem_filter.mpr
+  refine ⟨hm j hj,decide_eq_true_eq.mpr ⟨?_,?_⟩⟩
+  · exact List.mem_map.mpr ⟨H (prev m j),hm _ (prev_lt m j hj),by
+      rw [hc _ (prev_lt m j hj),next_prev m j hj]⟩
+  · exact List.mem_map.mpr ⟨H (next m j),hm _ (next_lt m j hj),(hc j hj).symm⟩
+
+theorem expand_member (P : List Hist) (h hn : Hist) (o on : Opt)
+    (hh : h∈P) (ho : o∈blockOptions h.port)
+    (hhn : hn∈P) (hon : on∈blockOptions hn.port)
+    (hd : o.lastF≤on.a0∧on.a0≤o.lastF+9) :
+    step h o on.a0∈expand P := by
+  have hc : (h,o)∈candidates P :=
+    List.mem_flatMap.mpr ⟨h,hh,List.mem_map.mpr ⟨o,ho,rfl⟩⟩
+  have hcn : (hn,on)∈candidates P :=
+    List.mem_flatMap.mpr ⟨hn,hhn,List.mem_map.mpr ⟨on,hon,rfl⟩⟩
+  have hv : on.a0∈nextValues P :=
+    (mem_unique _ _).mpr (List.mem_map.mpr ⟨(hn,on),hcn,rfl⟩)
+  exact List.mem_flatMap.mpr ⟨(h,o),hc,List.mem_filterMap.mpr ⟨on.a0,hv,by
+    change (if o.lastF≤on.a0∧on.a0≤o.lastF+9 then some (step h o on.a0) else none)=_
+    rw [if_pos hd]⟩⟩
+
+/-- One backward spatial cut, at the level of the exact temporal
+block signatures. The next block's first coefficient determines the
+shared delayed reverse digit, not an independent residue choice. -/
+theorem stage_step (x k m : Nat) (H : Nat→Hist) (O : Nat→Opt)
+    (hm : ∀ j<m,H j∈stage x k) (hc : Compatible m H)
+    (ho : ∀ j<m,O j∈blockOptions (H j).port)
+    (hd : ∀ j<m,(O j).lastF≤(O (next m j)).a0 ∧
+      (O (next m j)).a0≤(O j).lastF+9) :
+    let H' := fun j=>step (H j) (O j) (O (next m j)).a0
+    (∀ j<m,H' j∈stage x (k+1)) ∧ Compatible m H' := by
+  dsimp
+  let H' := fun j=>step (H j) (O j) (O (next m j)).a0
+  have hc' : Compatible m H' := by
+    intro j hj
+    unfold H' step
+    simp only
+    rw [hc j hj]
+  have he : ∀ j<m,H' j∈expand (stage x k) := by
+    intro j hj
+    exact expand_member _ _ _ _ _ (hm j hj) (ho j hj)
+      (hm _ (next_lt m j hj)) (ho _ (next_lt m j hj)) (hd j hj)
+  exact ⟨prune_preserves _ m H' (prune_preserves _ m H' (prune_preserves _ m H' he hc') hc') hc',hc'⟩
+
+#print axioms prune_preserves
+#print axioms stage_step
+end Fusion196.TightSignatureTransfer
