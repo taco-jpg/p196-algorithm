@@ -42,3 +42,7 @@ The CarryFrame strict object passed after an initial replay lookup failure was r
 All archived Lean snapshots use non-active text extensions. The main publication runner verifies every full file identity and runs all seven existing repository gates without weakening them. It derives generated catalog paths from the current catalog implementation, uses an ordinary non-force main update, and retires only its own exact temporary branch tip after confirming main ancestry.
 
 This is a frozen preparation record, not a stopping point. Work continues on the remaining actual predecessor branches, the stable construction history wrapper and the `[18,9,9]` ancestry. Later native results are separate additive evidence; the original frozen status and original failures remain intact.
+
+## First publication attempt and packaging correction
+
+The first hosted attempt verified all 291 frozen/reused file identities and passed both catalog gates. The unchanged reference checker then reported 1355 unresolved literal paths because JSON evidence had mistakenly been named as plain text. The repair assigns each unchanged body its actual data/source extension and updates the path maps. It does not alter a Lean source, proof object, verifier, policy or gate command. The original failed preparation, workflow commit, complete logs and eight-member runner archive remain preserved; the archive is also saved as Library item `libfile_e814903b960c8191be1a31de28208180`. All seven gates are required again for the corrected tree.
