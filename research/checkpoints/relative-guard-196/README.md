@@ -29,9 +29,23 @@ The follow-up retains exactly the same predicates and mask on [the first checkpo
 
 The first checkpoint's unchanged main checks passed for catalog generation and verification, documentation language, preservation, references, and changed-only verification (zero active targets). The first historical audit lacked the pinned revisions in a shallow clone. With the historical Git objects supplied read-only it passed all 11,445 records. The [gate summary](evidence/first-checks.log) records both outcomes. The independent Lean receipts provide the verification of these off-build modules. Regenerated main catalogs are reserved for coordinated integration.
 
+## One safety bit per intersection state
+
+The [closed-language lemma](https://github.com/taco-jpg/p196-algorithm/blob/2ad0ace66bc236a9481a8fe637a59337a1771cf8/research/checkpoints/incoming-alias-196/LowSafety.lean) proves that the exceptional 0/11 case has a successor with every coefficient at most 4. A closed language avoiding all-low inputs therefore avoids both original bad patterns. This inference requires actual closure. We import `Fusion196.Incoming.closed_safe_iff_low` from the checked object without rebuilding it.
+
+[LowPropagation](LowPropagation.lean.in) proves `closed_safe_iff_low_check`. The safety witness marks just the states accessible after a positive first pair in 1 through 9 and further letters in 0 through 9, or an overapproximation closed under those letters. At a marked state, exclude absent center and the doubled centers 0, 2, 4, 6 and 8. At the start, before reading any pair, exclude only 2, 4, 6 and 8. A return to the start after one or more pairs is subject to both checks. Completeness uses the accepted `monitor_product_terminal` on the start and low monitor modes.
+
+[LowCertificate](LowCertificate.lean.in) derives the needed closure from the sparse buckets. `guarded_low_iff` preserves the same canonical product for a fixed mask and `low_completion_iff` handles some shared learner mask. `checkAllLow_sound` includes the independent guard rows and implies the literal decimal 196 conjecture. No guard closure or guard seed is silently inferred from learner acceptance.
+
+For these two modules set LOW_PROVIDER to a separate directory containing the [checked LowSafety source and object](https://github.com/taco-jpg/p196-algorithm/tree/2ad0ace66bc236a9481a8fe637a59337a1771cf8/research/checkpoints/incoming-alias-196). The exact object can be restored using the command below in that directory. The replay script verifies its digest before use.
+
+```sh
+base64 -d LowSafety.olean.xz.b64 | xz -dc > LowSafety.olean
+```
+
 ## Evidence and reproduction
 
-Base `24312e308a8bac32b6d3105f1531c98e688690c3`. The active tree's [accepted source record](../../../docs/VERIFICATION.md) covers the imports. The fresh environment required the 29 imported objects to be built once with Lake. No accepted dependency was kernel-replayed here. Lean 4.19.0 (6caaee842e94) compiled all seven new modules. Official lean4checker v4.19.0 (`e11f65c651edd58d68ba260015d2bfde5102cd7f`) replayed each corresponding object. Fresh imports checked 48 endpoint types and axiom sets, all contained in propext, Classical.choice and Quot.sound. Original stdout, timings, compressed objects, source hashes and exact declarations are under [evidence](evidence/receipt.json). All three stages exited zero for every listed proof. Those runs are separate from any main-tree integration gates.
+Base `24312e308a8bac32b6d3105f1531c98e688690c3`. The active tree's [accepted source record](../../../docs/VERIFICATION.md) covers the imports. The fresh environment required the 29 imported objects to be built once with Lake. No accepted dependency was kernel-replayed here. Lean 4.19.0 (6caaee842e94) compiled all nine new modules. Official lean4checker v4.19.0 (`e11f65c651edd58d68ba260015d2bfde5102cd7f`) replayed each corresponding object. Fresh imports checked 58 endpoint types and axiom sets, all contained in propext, Classical.choice and Quot.sound. Original stdout, timings, compressed objects, source hashes and exact declarations are under [evidence](evidence/receipt.json). All three stages exited zero for every listed proof. Those runs are separate from any main-tree integration gates.
 
 With the pinned Lean and checker, use the following from the repository root. The Lake command is unnecessary with matching prebuilt dependencies. Set CHECKER to the absolute path of the pinned checker. The replay script works in an isolated temporary directory and compares the imported declarations with the recorded axiom sets.
 
