@@ -1,0 +1,169 @@
+import RLEFlowLedgerWindow
+
+namespace Fusion196.RawRLEProfileExtraction
+open Fusion196.CofinalCounterModes Fusion196.WholeRLECofinal Fusion196.RLEFlowPath Fusion196.RLEActualAlignmentAdapter
+open Fusion196.JointTemporalCaps Fusion196.CoherentTemporalCaps
+open Native610.StableDomainBound Native610.TargetLocalization
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Consecutive original WholeOccurs witnesses with no mode
+decoration, one exact whole strip and complete terminal at each
+chronological time. -/
+inductive ProfileWindow (N : Nat) : Nat→List StripCode→List (Nat→Nat)→Prop where
+  | nil (t : Nat) : ProfileWindow N t [] []
+  | cons {P : StripCode} {ps : List StripCode} {t : Nat} {n : Nat→Nat} {ns : List (Nat→Nat)}
+      (h : WholeOccurs N P t n) (rest : ProfileWindow N (t+1) ps ns) :
+      ProfileWindow N t (P::ps) (n::ns)
+
+theorem actual_profile_window (N C t D : Nat)
+    (hb : ∀ j, j<D → 3*((adjacentSites (t+j)).length+1)≤C) :
+    ∃ ps∈tuples (stripCodes N C) D, ∃ ns, ProfileWindow N t ps ns := by
+  induction D generalizing t with
+  | zero => exact ⟨[],by simp [tuples],[],.nil t⟩
+  | succ D ih =>
+    obtain ⟨P,hP,n,hn⟩ := actual_whole_occurs N C t (by simpa using hb 0 (by omega))
+    have ht : ∀ j, j<D → 3*((adjacentSites (t+1+j)).length+1)≤C := by
+      intro j hj
+      simpa only [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using hb (j+1) (by omega)
+    obtain ⟨ps,hps,ns,hrest⟩ := ih (t+1) ht
+    refine ⟨P::ps,?_,n::ns,.cons hn hrest⟩
+    exact List.mem_flatMap.mpr ⟨P,hP,List.mem_map.mpr ⟨ps,hps,rfl⟩⟩
+
+/-- Fix one COMPLETE chronological finite strip-code sequence for
+arbitrarily late original witnesses. Profile catalogue bound does
+not depend on DFA or time except via N,C; D is a finite horizon.
+This is not a repeated-control or infinite-sequence assertion. -/
+theorem cofinal_profile_window (N C B0 D : Nat)
+    (hb : ∀ t, B0≤t → 3*((adjacentSites t).length+1)≤C) :
+    ∃ ps∈tuples (stripCodes N C) D, ∀ B, ∃ t ns, B≤t ∧ ProfileWindow N t ps ns := by
+  let Q : List StripCode→Nat→Prop := fun ps B => ∃ t ns, B≤t ∧ ProfileWindow N t ps ns
+  have hm : ∀ ps B C, B≤C → Q ps C → Q ps B := by
+    intro ps B C hBC h
+    obtain ⟨t,ns,ht,hw⟩ := h
+    exact ⟨t,ns,by omega,hw⟩
+  have h : ∀ B, ∃ ps∈tuples (stripCodes N C) D, Q ps B := by
+    intro B
+    let t := max B B0
+    have ht : ∀ j, j<D → 3*((adjacentSites (t+j)).length+1)≤C := by
+      intro j hj
+      apply hb
+      dsimp [t]
+      omega
+    obtain ⟨ps,hps,ns,hw⟩ := actual_profile_window N C t D ht
+    exact ⟨ps,hps,t,ns,by dsimp [t]; omega,hw⟩
+  exact finite_cofinal _ Q hm h
+
+/-- All rows' mode decorations refer to the SAME original witness
+x and SAME threshold; refining this predicate row by row is
+equivalent to simultaneous finite flattened coordinate selection. -/
+def ModesAt : List Layer→(Nat→Nat→Nat)→Nat→Prop
+  | [],_,_ => True
+  | A::ls,f,B => Realizes A.modes (f 0) B ∧ ModesAt ls (fun j i=>f (j+1) i) B
+
+/-- Joint finite temporal mode selection. At each row refine the
+existing monotone cofinal predicate, including every previously
+selected fixed/varying constraint. No independent subsequences. -/
+theorem cofinal_layers_modes {α : Type} (ps : List StripCode)
+    (P : Nat→α→Prop) (f : α→Nat→Nat→Nat)
+    (hm : ∀ B C x, B≤C → P C x → P B x)
+    (h : ∀ B, ∃ x, P B x) :
+    ∃ ls : List Layer, ls.map Layer.code=ps ∧
+      ∀ B, ∃ x, P B x ∧ ModesAt ls (f x) B := by
+  induction ps generalizing P f with
+  | nil => exact ⟨[],rfl,fun B=>by obtain ⟨x,hx⟩ := h B; exact ⟨x,hx,trivial⟩⟩
+  | cons p ps ih =>
+    obtain ⟨ms,hlen,hco⟩ := cofinal_counter_modes p.cells.length P (fun x=>f x 0) hm h
+    let A : Layer := ⟨p,ms,hlen⟩
+    let Q : Nat→α→Prop := fun B x=>P B x ∧ Realizes ms (f x 0) B
+    have hmQ : ∀ B C x, B≤C → Q C x → Q B x := fun B C x hBC hx =>
+      ⟨hm B C x hBC hx.1,realizes_mono ms (f x 0) B C hBC hx.2⟩
+    obtain ⟨ls,hl,hco'⟩ := ih Q (fun x j i=>f x (j+1) i) hmQ hco
+    refine ⟨A::ls,by simp [A,hl],?_⟩
+    intro B
+    obtain ⟨x,hx,hr⟩ := hco' B
+    exact ⟨x,hx.1,hx.2,hr⟩
+
+def countsAt (ns : List (Nat→Nat)) (j : Nat) : Nat→Nat :=
+  (ns[j]?).getD (fun _=>0)
+
+theorem raw_window_prepend {N T t : Nat} {A : Layer} {ls : List Layer}
+    {n : Nat→Nat} {ns : List (Nat→Nat)}
+    (h : WholeOccurs N A.code t n) (hr : Realizes A.modes n T)
+    (rest : RawActualWindow N T (t+1) ls ns) :
+    RawActualWindow N T t (A::ls) (n::ns) := by
+  cases rest with
+  | nil _ => exact .one h hr
+  | one hB hrB => exact .cons h hr (.one hB hrB)
+  | cons hB hrB rest => exact .cons h hr (.cons hB hrB rest)
+
+/-- Assemble the exact original consecutive profile witnesses and
+their SAME jointly selected temporal mode constraints into the
+actual raw-window interface, with all centers and extra retained. -/
+theorem raw_window_from_profiles_modes {N T t : Nat} {ps : List StripCode}
+    {ns : List (Nat→Nat)} (hp : ProfileWindow N t ps ns)
+    (ls : List Layer) (hl : ls.map Layer.code=ps) (hm : ModesAt ls (countsAt ns) T) :
+    RawActualWindow N T t ls ns := by
+  induction hp generalizing ls with
+  | nil t =>
+    cases ls with
+    | nil => exact .nil t
+    | cons A ls => simp at hl
+  | @cons P ps t n ns h rest ih =>
+    cases ls with
+    | nil => simp at hl
+    | cons A ls =>
+      have he : A.code=P ∧ ls.map Layer.code=ps := by simpa using hl
+      have hA : WholeOccurs N A.code t n := by rw [he.1]; exact h
+      have hmode : Realizes A.modes n T := hm.1
+      have htail : ModesAt ls (countsAt ns) T := hm.2
+      exact raw_window_prepend hA hmode (ih ls he.2 htail)
+
+/-- Original exact cofinal consecutive WholeOccurs+Realizes extraction
+for every fixed finite window length. No alignment hypothesis or
+independent row recurrence required; all actual witnesses
+are chronological consecutive rows at one original anchor. -/
+theorem cofinal_raw_actual_window (N C B0 D : Nat)
+    (hb : ∀ t, B0≤t → 3*((adjacentSites t).length+1)≤C) :
+    ∃ ls : List Layer, ls.length=D ∧
+      ∀ B, ∃ t ns, B≤t ∧ RawActualWindow N B t ls ns := by
+  obtain ⟨ps,hps,hco⟩ := cofinal_profile_window N C B0 D hb
+  have hlen := (tuple_all (stripCodes N C) D ps hps).1
+  let Q : Nat→(Nat×List (Nat→Nat))→Prop := fun B x =>
+    B≤x.1 ∧ ProfileWindow N x.1 ps x.2
+  have hm : ∀ B C x, B≤C → Q C x → Q B x := fun B C x hBC hx=>
+    ⟨by have := hx.1; omega,hx.2⟩
+  have h : ∀ B, ∃ x, Q B x := by
+    intro B
+    obtain ⟨t,ns,ht,hw⟩ := hco B
+    exact ⟨(t,ns),ht,hw⟩
+  obtain ⟨ls,hl,hco'⟩ := cofinal_layers_modes ps Q (fun x=>countsAt x.2) hm h
+  have hls : ls.length=D := by
+    have he := congrArg List.length hl
+    simpa [hlen] using he
+  refine ⟨ls,hls,?_⟩
+  intro B
+  obtain ⟨⟨t,ns⟩,hx,hmodes⟩ := hco' B
+  exact ⟨t,ns,hx.1,raw_window_from_profiles_modes hx.2 ls hl hmodes⟩
+
+/-- Actual bounded-target/defect branch supplies the exact finite
+raw window consumed by native physical flow, unconditionally on
+any finite count of time steps. -/
+theorem bounded_branch_raw_windows (N B C D : Nat)
+    (ht : ∀ t, B≤t → (targetSites t).length≤C)
+    (hd : ∀ t, B≤t → (defectSites t).length≤C) :
+    ∃ ls : List Layer, ls.length=D ∧
+      ∀ M, ∃ t ns, M≤t ∧ RawActualWindow N M t ls ns := by
+  apply cofinal_raw_actual_window N (3*(24*(13*C+1)+26)) (B+6) D
+  intro t h
+  have ha := bounded_targets_defects_force_adjacent_bound B C ht hd t h
+  omega
+
+#print axioms actual_profile_window
+#print axioms cofinal_profile_window
+#print axioms cofinal_layers_modes
+#print axioms raw_window_prepend
+#print axioms raw_window_from_profiles_modes
+#print axioms cofinal_raw_actual_window
+#print axioms bounded_branch_raw_windows
+end Fusion196.RawRLEProfileExtraction

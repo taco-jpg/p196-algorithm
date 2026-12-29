@@ -1,0 +1,112 @@
+import RawRLEProfileExtraction
+import NumericBridge
+
+namespace Fusion196.RawRLEBoundedFlow
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.RLEFlowPath Fusion196.RLEFlowPumpWeights Fusion196.RLEFlowWindow
+open Fusion196.RLEActualAlignmentAdapter Fusion196.RLEFlowLedgerWindow Fusion196.RawRLEProfileExtraction
+open Native610.TargetLocalization Native610.NumericBridge
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Exact accepted route source and every subsequent endpoint are
+accepted. Under original Safe all avoid original NumericBad. -/
+theorem route_source_accept {N : Nat} {M : DFA N} {w : Word} {ws : List Word}
+    (h : WordRoute M w ws) : M.accepts w := by
+  cases h with
+  | nil ha => exact ha
+  | cons ha hs rest => exact ha
+
+theorem route_member_accept {N : Nat} {M : DFA N} {w : Word} {ws : List Word}
+    (h : WordRoute M w ws) : ∀ v∈ws, M.accepts v := by
+  induction h with
+  | nil ha => simp
+  | cons ha hs rest ih =>
+    intro v hv
+    rcases List.mem_cons.mp hv with rfl|hv
+    · exact route_source_accept rest
+    · exact ih v hv
+
+/-- Main original necessary consequence under bounded incident
+counts: for EVERY finite temporal horizon D+1, one cofinal
+complete raw profile sequence and one fixed genuine varying slot
+path. Arbitrary common period bump on exact cofinal original
+witnesses gives an accepted original Step route with D+1 edges,
+uniform full width and exact per-slot full coefficient ledger,
+and no NumericBad at any endpoint. The finite profile may depend on
+D; no infinite actual orbit, no repeating control or all-N claim. -/
+def FiniteSafeFlow {N : Nat} (M : DFA N) (D : Nat) : Prop :=
+  ∃ A : Layer, ∃ ls : List Layer, ls.length=D ∧
+    ∃ i is, Vary A i ∧ SlotPath (A::ls) (i::is) ∧
+      ∀ H k, ∃ t n ns, H≤t ∧ RawActualWindow N H t (A::ls) (n::ns) ∧
+        PumpedChain M k (A::ls) (n::ns) (i::is) ∧
+        LedgerWindow N k t (A::ls) (n::ns) (i::is) ∧
+        ∃ ws : List Word, ws.length=D+1 ∧ WordRoute M (bumpedSource N A n i k) ws ∧
+          ¬NumericBad (bumpedSource N A n i k) ∧ (∀ w∈ws,¬NumericBad w)
+
+theorem bounded_branch_finite_safe_flow {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (B C D : Nat)
+    (ht : ∀ t, B≤t → (targetSites t).length≤C)
+    (hd : ∀ t, B≤t → (defectSites t).length≤C) : FiniteSafeFlow M D := by
+  obtain ⟨ls,hlen,hco⟩ := bounded_branch_raw_windows N B C (D+1) ht hd
+  cases ls with
+  | nil => simp at hlen
+  | cons A ls =>
+    have hlen' : ls.length=D := by simpa using hlen
+    obtain ⟨i,is,hv,hpath,hflow⟩ := cofinal_flow_with_ledger M hc hseed A ls hco
+    refine ⟨A,ls,hlen',i,is,hv,hpath,?_⟩
+    intro H k
+    obtain ⟨t,ns,hH,hw,hp,hL⟩ := hflow H k
+    cases ns with
+    | nil => cases hw
+    | cons n ns =>
+      obtain ⟨ws,hws,hroute⟩ := pumped_word_route hp
+      refine ⟨t,n,ns,hH,hw,hp,hL,ws,by omega,hroute,?_,?_⟩
+      · intro hb
+        exact numeric_bad_rejected M hc hs hb (route_source_accept hroute)
+      · intro w hw hb
+        exact numeric_bad_rejected M hc hs hb (route_member_accept hroute w hw)
+
+private theorem not_cofinal_bounded (f : Nat→List Nat) (h : ¬Cofinal f) :
+    ∃ B C, ∀ t, B≤t → (f t).length≤C := by
+  classical
+  apply Classical.byContradiction
+  intro hn
+  apply h
+  intro B C
+  apply Classical.byContradiction
+  intro h'
+  exact hn ⟨B,C,fun t ht => by
+    apply Classical.byContradiction
+    intro he
+    exact h' ⟨t,ht,by omega⟩⟩
+
+/-- Unconditional original necessary condition for any finite
+Closed+Safe seed observer: either incident target/defect counts
+cofinal, OR arbitrarily long finite exact accepted pumped paths
+with uniform width offsets and complete original coefficient
+ledger. No explicit profile/mode extraction premise remains in the
+bounded branch. This is not an all-state-size contradiction. -/
+theorem actual_alternative_finite_safe_flows {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) :
+    Cofinal targetSites ∨ Cofinal defectSites ∨ ∀ D, FiniteSafeFlow M D := by
+  classical
+  by_cases ht : Cofinal targetSites
+  · exact Or.inl ht
+  by_cases hd : Cofinal defectSites
+  · exact Or.inr (Or.inl hd)
+  obtain ⟨Bt,Ct,ht'⟩ := not_cofinal_bounded targetSites ht
+  obtain ⟨Bd,Cd,hd'⟩ := not_cofinal_bounded defectSites hd
+  apply Or.inr
+  apply Or.inr
+  intro D
+  exact bounded_branch_finite_safe_flow M hc hs hseed (max Bt Bd) (max Ct Cd) D
+    (fun t ht=>by have := ht' t (by omega); omega)
+    (fun t ht=>by have := hd' t (by omega); omega)
+
+#print axioms route_source_accept
+#print axioms route_member_accept
+#print axioms bounded_branch_finite_safe_flow
+#print axioms actual_alternative_finite_safe_flows
+end Fusion196.RawRLEBoundedFlow
