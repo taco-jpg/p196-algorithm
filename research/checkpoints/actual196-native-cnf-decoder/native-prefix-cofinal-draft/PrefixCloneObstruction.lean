@@ -54,7 +54,7 @@ theorem no_finite_prefix_language_repair {K : Nat} (M : DFA K) (B : Nat)
     have hc : CenterValid w.center :=
       fold_center_valid _ _ (actual_admissible t)
     have hcoeff : ∀ q∈w.pairs, q<19 := fold_pairs_lt _ _ (actual_admissible t)
-    obtain ⟨x,xs,hxs,hx⟩ := fold_head_positive _ _ (actual_admissible t) (by omega)
+    obtain ⟨x,xs,hxs,hx⟩ := fold_head_positive _ _ (actual_admissible t) (show 0<w.pairs.length from Nat.lt_trans (by decide : 0<1) hL)
     have hxs' : w.pairs=x::xs := hxs
     have hex : ¬ exceptional (compact.run compact.start w.pairs) := by
       rw [hxs']

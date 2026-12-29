@@ -269,6 +269,8 @@ theorem exact_rank_condition (x : FinalCell 223) (h : rankCell x<rankLimit) :
   rcases rank_cert x.1 x.2 h with hb|⟨hm,hi,hr,hs,hl⟩
   · exact Or.inl hb
   · refine Or.inr ⟨witTarget x,?_,hl⟩
+    rw [fastMark_eq] at hm
+    rw [fastNode_eq] at hi hr
     have hh := cofinal_terminal compact (node (wit x).1)
       (node_cofinal (wit x).1 hm) x.2 (witRow x) hr hs
     change CofinalLink compact ((node (wit x).1).2.1,x.2)
@@ -277,7 +279,7 @@ theorem exact_rank_condition (x : FinalCell 223) (h : rankCell x<rankLimit) :
     have he : (⟨(witRow x).slot%11,Nat.mod_lt _ (by decide)⟩ : Fin 11) = ⟨(witRow x).slot,hs⟩ :=
       Fin.ext (Nat.mod_eq_of_lt hs)
     unfold witTarget
-    rw [he]
+    rw [fastNode_eq,he]
     exact hh
 #print axioms exact_rank_condition
 end Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
