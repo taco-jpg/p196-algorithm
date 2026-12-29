@@ -1,0 +1,18 @@
+async function acquire(n,runID,tools,store,load,H,J,U,put){
+ const k="N"+n,repo="taco-jpg/p196-algorithm";if(load(k+":originalIntent"))throw Error("Original acquisition already intended");
+ const rr=await Promise.allSettled([tools.mcp__codex_apps__github_fetch({url:"https://api.github.com/repos/"+repo+"/actions/runs/"+runID}),tools.mcp__codex_apps__github_fetch_workflow_run_jobs({repo_full_name:repo,run_id:runID}),tools.mcp__codex_apps__github_fetch_workflow_run_artifacts({repo_full_name:repo,run_id:runID})]);
+ for(let i=0;i<rr.length;i++){if(rr[i].status!=="fulfilled")throw Error(String(rr[i].reason));let v=U(rr[i].value);if(i===0&&typeof v.content==="string")v=JSON.parse(v.content);store(k+":"+["runFull","jobs","artifacts"][i],v);}
+ const run=load(k+":runFull"),jobs=load(k+":jobs").jobs,job=jobs.find(x=>x.name==="original"),arts=load(k+":artifacts").artifacts;
+ if(run.status!=="completed"||run.run_attempt!==1||run.head_sha!==load(k+":commit").sha||!job||job.status!=="completed"||arts.length!==1)throw Error("Terminal run bindings");
+ await put(k+":originalIntent",{schema:"p196-native"+n+"-original-intent/v1",run:run.id,job:job.id,candidate:run.head_sha,attempt:1,original_acquisitions:1,intakes:0},false,tools,store,load,H,J,U);
+ notify({originalAcquisitionIntent:load(k+":originalIntentBlob"),run:run.id,job:job.id,candidate:run.head_sha,original_calls_authorized:1});
+ const raw=await tools.mcp__codex_apps__github_fetch_workflow_job_logs({repo_full_name:repo,job_id:job.id});store(k+":rawOriginalTool",raw);store(k+":rawOriginalCompact",JSON.stringify(raw));
+ const log=U(raw).content;if(typeof log!=="string")throw Error("Missing decoded log");store(k+":decodedOriginal",log);
+ const records=[];for(const line of log.split("\n")){const i=line.indexOf("{");if(i<0)continue;try{records.push({text:line.slice(i),value:JSON.parse(line.slice(i))});}catch{}}
+ store(k+":logRecords",records);const projections=records.filter(x=>x.value.schema==="p196-native"+n+"-original/v1");if(projections.length!==1)throw Error("Original projection count");const projection=projections[0].value;store(k+":projection",projection);store(k+":projectionOriginalText",projections[0].text+"\n");
+ for(const f of["rawOriginalCompact","decodedOriginal","projectionOriginalText"])await put(k+":"+f,load(k+":"+f),true,tools,store,load,H,J,U);
+ const receipts={};for(const row of projection.original_builder_receipts){const r=row.receipt;const o={module:r.module,source:r.source,source_sha256:r.source_sha256,source_snapshot:r.source_snapshot,started_utc:r.started_utc,lean_sha256:r.lean_sha256,checker_sha256:r.checker_sha256,steps:r.steps.map(s=>({name:s.name,command:s.command,exit_code:s.exit_code,seconds:s.seconds,maxrss_kib:s.maxrss_kib,log:s.log,log_sha256:s.log_sha256})),passed:r.passed,source_unchanged:r.source_unchanged};if(r.olean_sha256!==undefined)o.olean_sha256=r.olean_sha256;if(r.axioms!==undefined){const q=records.find(x=>x.value.module===r.module&&x.value.passed===true);if(!q)throw Error("Original axiom order missing");o.axioms=q.value.axioms;}if(r.axiom_audit_passed!==undefined)o.axiom_audit_passed=r.axiom_audit_passed;
+ const text=JSON.stringify(o,null,2)+"\n";if(H.id(text).sha256!==row.sha256)throw Error("Original receipt byte identity");receipts[r.module]=text;await put(k+":receipt:"+r.module,text,true,tools,store,load,H,J,U);}
+ store(k+":builderReceiptTexts",receipts);
+ return {run:run.id,job:job.id,conclusion:run.conclusion,verified:projection.verified_prefix_count,completed:projection.completed_targets.map(x=>x.module),failed:projection.active_target?.module,receipts:Object.keys(receipts).length,unattempted:projection.unattempted_targets.length,artifact:arts[0]};
+}
