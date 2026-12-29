@@ -1,0 +1,101 @@
+import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core
+
+/-! A finite rank obstruction to arbitrary dependence on the exact length.
+A view can be a terminal cell, a suffix, or another observation on words.
+Only a concrete supplier of the stated rank hypothesis yields an exclusion. -/
+
+namespace Fusion196.ExactLength
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+
+variable {α : Type} (view : Word → α) (rank : α → Nat) (P : Word → Prop)
+
+/-- A same-length replacement preserves acceptance above a chosen cutoff. -/
+def Consistent (D : Nat) : Prop :=
+  ∀ w v : Word, Ready w → Ready v → D ≤ w.pairs.length →
+    v.pairs.length = w.pairs.length → view v = view w → P w → P v
+
+/-- The desired contradiction can use a different source at every length.
+A real successor of that source must retain enough room to continue. -/
+def Descends (L : Nat) : Prop :=
+  ∀ w : Word, Ready w → L ≤ w.pairs.length →
+    ∃ v : Word, Ready v ∧ v.pairs.length = w.pairs.length ∧ view v = view w ∧
+    (FiniteBad v ∨ (Ready (stepWord v) ∧ w.pairs.length ≤ (stepWord v).pairs.length ∧
+     rank (view (stepWord v)) < rank (view w)))
+
+variable {view rank P} {L D : Nat}
+
+theorem of_mask (f : Nat → α → Bool)
+    (hf : ∀ w : Word, Ready w → D ≤ w.pairs.length →
+      (P w ↔ f w.pairs.length (view w) = true)) : Consistent view P D := by
+  intro w v hw hv hd he hk ha
+  apply (hf v hv (by rw [he]; exact hd)).mpr
+  rw [he, hk]
+  exact (hf w hw hd).mp ha
+
+/-- Starting with any long accepted word, one can find an accepted word of
+at least that length whose every allowed replacement is safe and cannot
+have a legal nonshortening successor of smaller rank. -/
+theorem escape
+    (hu : Consistent view P D)
+    (hc : ∀ w, Ready w → P w → P (stepWord w))
+    (hs : ∀ w, Ready w → P w → ¬ FiniteBad w)
+    (w : Word) (hw : Ready w) (hd : D ≤ w.pairs.length) (ha : P w)
+    (rank : α → Nat) :
+    ∃ u : Word, Ready u ∧ P u ∧ w.pairs.length ≤ u.pairs.length ∧
+      ∀ v : Word, Ready v → v.pairs.length = u.pairs.length → view v = view u →
+       ¬ FiniteBad v ∧
+       (Ready (stepWord v) → u.pairs.length ≤ (stepWord v).pairs.length →
+         rank (view u) ≤ rank (view (stepWord v))) := by
+  have aux (n : Nat) (u : Word) (hr : Ready u) (hp : P u)
+      (hl : w.pairs.length ≤ u.pairs.length) (hn : rank (view u) < n) :
+      ∃ z : Word, Ready z ∧ P z ∧ w.pairs.length ≤ z.pairs.length ∧
+        rank (view z) ≤ rank (view u) ∧
+        ∀ y : Word, Ready y → P y → w.pairs.length ≤ y.pairs.length →
+          rank (view z) ≤ rank (view y) := by
+    induction n generalizing u with
+    | zero => exact False.elim (Nat.not_lt_zero _ hn)
+    | succ n ih =>
+      by_cases h : ∃ y : Word, Ready y ∧ P y ∧ w.pairs.length ≤ y.pairs.length ∧
+          rank (view y) < rank (view u)
+      · obtain ⟨y, hy, py, ly, ry⟩ := h
+        obtain ⟨z, hz, pz, lz, rz, hz'⟩ :=
+          ih y hy py ly (Nat.lt_of_lt_of_le ry (Nat.le_of_lt_succ hn))
+        exact ⟨z, hz, pz, lz, Nat.le_trans rz (Nat.le_of_lt ry), hz'⟩
+      · exact ⟨u, hr, hp, hl, Nat.le_refl _,
+          fun y hy py ly => Nat.le_of_not_lt (fun hlt => h ⟨y,hy,py,ly,hlt⟩)⟩
+  obtain ⟨u, hr, hp, hl, _, hm⟩ :=
+    aux (rank (view w) + 1) w hw ha (Nat.le_refl _) (Nat.lt_succ_self _)
+  refine ⟨u, hr, hp, hl, ?_⟩
+  intro v hv he hk
+  have pv := hu u v hr hv (Nat.le_trans hd hl) he hk hp
+  exact ⟨hs v hv pv, fun hy ly => hm _ hy (hc v hv pv) (Nat.le_trans hl ly)⟩
+
+theorem no_long (hu : Consistent view P D) (hf : Descends view rank L)
+    (hc : ∀ w, Ready w → P w → P (stepWord w))
+    (hs : ∀ w, Ready w → P w → ¬ FiniteBad w)
+    (w : Word) (hw : Ready w) (hd : D ≤ w.pairs.length)
+    (hl : L ≤ w.pairs.length) : ¬ P w := by
+  intro ha
+  obtain ⟨u, hr, _, le, hm⟩ := escape hu hc hs w hw hd ha rank
+  obtain ⟨v, hv, he, hk, hb⟩ := hf u hr (Nat.le_trans hl le)
+  have h := hm v hv he hk
+  rcases hb with hb | ⟨hy, ly, ry⟩
+  · exact h.1 hb
+  · exact Nat.not_lt_of_ge (h.2 hy ly) ry
+
+theorem dfa_no_long {K : Nat} (B : DFA K)
+    (hc : Closed B) (hs : Safe B)
+    (hu : Consistent view B.accepts D) (hf : Descends view rank L)
+    (w : Word) (hw : Ready w) (hd : D ≤ w.pairs.length)
+    (hl : L ≤ w.pairs.length) : ¬ B.accepts w :=
+  no_long hu hf (fun _ hr ha => ready_step_accepted B hc hr ha)
+    (fun _ hr ha hb => ready_bad_rejected B hs hr hb ha) w hw hd hl
+
+#print axioms of_mask
+#print axioms escape
+#print axioms no_long
+#print axioms dfa_no_long
+end Fusion196.ExactLength

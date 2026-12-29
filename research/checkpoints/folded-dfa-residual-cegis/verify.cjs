@@ -151,10 +151,11 @@ function replay(lines,loops="",pairs=0,first=0,last=126,audit=null) {
 }
 // The solver may use truncated graphs. Verify every selected pump and
 // forbid route in ordinary decimal arithmetic before counting coverage.
-function checkCover(D,state,cover) {
+function checkCover(D,state,cover,unit=false) {
   const n=D.length/19, rows=Array.from({length:n},(_,i)=>D.slice(i*19,(i+1)*19));
   const cell=w=>11*state(w)+w.charCodeAt(w.length-1)-65;
   const depth=new Map();
+  let threshold=4;
   const stats=cover({rows},n<146?4096:12288,(a,to,h,parts)=>{
     const w=parts.join("")+String.fromCharCode(65+a%11);
     const z=plus(real(w));
@@ -162,8 +163,14 @@ function checkCover(D,state,cover) {
     if (h===0) ensure(to===-1 && pal(z),"Missing palindrome");
     else ensure(cell(folded(z))===to && depth.get(to)===h-1,"Missing predecessor");
     loopCheck(state,w,parts.join("."),h===0,1);
+    if (unit) {
+      ensure(parts[1].length===1,"Missing one-letter loop");
+      ensure(folded(z).length>=w.length,"Update shortened pair count");
+      threshold=Math.max(threshold,w.length-1);
+    }
     depth.set(a,h);
-  });
+  },unit);
+  if (unit) stats.threshold=threshold;
   // Verify coverage independently of any cofinal-vertex classification.
   // All 4-pair destinations lie in the covered set, which is letter-closed.
   const good=new Set();
@@ -195,10 +202,12 @@ function main(args,readFile,report) {
   const first=readFile("traces.txt"), second=readFile("late.txt"), loops=readFile("pumps.txt");
   report("Unrestricted",replay(first));
   report("Late",replay(second,loops,15,64,190));
-  if (args[0]==="--cover") {
+  if (args[0]==="--cover" || args[0]==="--exact-length") {
+    const unit=args[0]==="--exact-length";
     const stats=[];
-    replay(second,loops,15,64,190,(D,state)=>stats.push(checkCover(D,state,cover)));
-    report("Cofinal cover",auditSummary(stats));
+    replay(second,loops,15,64,190,(D,state)=>stats.push(checkCover(D,state,cover,unit)));
+    report(unit?"One-letter cover":"Cofinal cover",auditSummary(stats));
+    if (unit) report("Maximum threshold in pairs",Math.max(...stats.map(x=>x.threshold)));
     if (args[1]==="--details") report(JSON.stringify(stats));
   }
   if (args[0]==="--regenerate") {

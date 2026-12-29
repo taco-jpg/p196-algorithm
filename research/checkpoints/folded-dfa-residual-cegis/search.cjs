@@ -264,7 +264,7 @@ function run({limit=128,actual=126,cap=30000,lines=""}={}) {
 // Cofinal search. In a reachable finite graph, trim vertices of indegree
 // zero repeatedly. Every remaining vertex has a reachable cycle upstream.
 // If the cap intervenes, use the reached subgraph for negative evidence only.
-function core(starts,visit,cap) {
+function core(starts,visit,cap,unit=false) {
   const key=[], index=new Map(), parent=[], labels=[];
   function add(id,i,x) {
     if (index.has(id)) return;
@@ -299,6 +299,21 @@ function core(starts,visit,cap) {
   for (let i=0;i<n;i++) if (deg[i]) succ(i,(j,x)=>{
     if (incoming[j]<0) { incoming[j]=i; last[j]=x; }
   });
+  if (unit) {
+    // Restrict witnesses to one-letter loops. Every larger pair count can
+    // be realized by taking enough repetitions at this exact cut.
+    const todo=[];
+    deg.fill(0);
+    function remember(j,i,x) {
+      if (deg[j]) return;
+      deg[j]=1; incoming[j]=i; last[j]=x; todo.push(j);
+    }
+    for (let i=0;i<n;i++) succ(i,(j,x)=>{ if (j===i) remember(j,i,x); });
+    for (let k=0;k<todo.length;k++) {
+      const i=todo[k];
+      succ(i,(j,x)=>remember(j,i,x));
+    }
+  }
   function pump(i) {
     const trail=[],seen=new Map();
     while (!seen.has(i)) {
@@ -316,7 +331,7 @@ function core(starts,visit,cap) {
   }
   return {key,deg,pump,maxFinite,truncated};
 }
-function graphs(M,cap) {
+function graphs(M,cap,unit=false) {
   const D=M.rows, n=D.length;
   // Low and exceptional monitors, with no transitions out of the dead language.
   const safe=core([0],(id,emit)=>{
@@ -328,11 +343,11 @@ function graphs(M,cap) {
     } else {
       for (const x of [0,11]) emit(n+D[id-n][x],x);
     }
-  },2*n+1);
+  },2*n+1,unit);
   const product=core([0,n*n],(id,emit)=>{
     const s=Math.floor(id/(n*n)), a=Math.floor(id/n)%n, b=id%n;
     for (const [x,y,t] of graph.edge[s]) emit((t*n+D[a][x])*n+D[b][y],x);
-  },cap);
+  },cap,unit);
   return {safe,product};
 }
 function longWord([pre,loop,post],c,pairs) {
@@ -431,8 +446,8 @@ function compareGraph(source) {
 // Reverse search over cofinal terminal arcs. Even a partial product suffices
 // for a covering set of counterexamples. Any missing arc may still refute
 // an uncovered cell, so incomplete products cannot give positive evidence.
-function cover(M,cap,emitProof=null) {
-  const D=M.rows,n=D.length, {safe,product}=graphs(M,cap);
+function cover(M,cap,emitProof=null,unit=false) {
+  const D=M.rows,n=D.length, {safe,product}=graphs(M,cap,unit);
   const bare=core([0],(a,emit)=>{
     for (let x=(a===0?1:0);x<19;x++) emit(D[a][x],x);
   },n);
