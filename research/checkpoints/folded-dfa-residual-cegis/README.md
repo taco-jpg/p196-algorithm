@@ -62,6 +62,18 @@ The second input follows from the first substitute by one addition. The second s
 
 For each positive first letter the source screen repeats it and tries a five-letter tail. It filters the last two letters by solving both residue conditions through a finite lookup of their 361 possibilities. Matching terminal states are followed by one real update. The low screen tests repeated heads from 1 through 9 followed by all five-letter tails in 0 through 9, at the same or next pair count. For the larger product at time 64 the search examined 450,142 residue-compatible sources, retaining 13,207 at the required state. The first matching low input was number 925,432. For the smaller product the same five-tail screen at times 64 through 70 and a six-tail screen at time 64 found no witness. These incomplete searches are kept in [the records](charged.json).
 
+### An extra switch for the smaller product
+
+A three-switch search closes the screen left unresolved by the direct two-switch trials. The base table has 8,640 states. Its product with the two registers and parity has nominal size 1,710,720. As above, each substitution preserves exact length, center, state and both residues.
+
+| Input | Substitute | Sums | Alternating sums | Base state |
+| --- | --- | ---: | ---: | ---: |
+| `qqglbdjendnjnjeK` | `llllllllllrcasbK` | 130 and 148 | 20 and −2 | 284 |
+| `ceeeeeeeeekkcjkkA` | `ddddddddddddklnkA` | 89 and 80 | −9 and 2 | 102 |
+| `ggggggggggghbeicA` | `bbbbbbbbbbbaaeciA` | 88 and 25 | 2 and −9 | 1,240 |
+
+The search reused the five-tail test at time 64, with 450,142 candidate sources and 19,522 matching the state. After one addition it kept a representative for each of 355 retained length, state and residue combinations. The center was read from that representative. It interpolated a 16-pair word with a repeated positive first letter followed by all four-letter tails. There were 19,006 matches, giving 1,546 retained combinations after the second addition. The 429th tested low prefix completed the contradiction. The palindrome is `11111111111004288240011111111111`. The [sparse proof input](drafts/01/LateChargedCut.lean.txt) lists 63 base transitions.
+
 ## Replay and continuation
 
 Run from this directory in the repository using a recent Node.js with BigInt. No package installation is needed.
@@ -89,4 +101,4 @@ The exact source pins are the intake lines in the logs. The [initial shared run]
 
 [The fifth run](evidence/162240824442.log) checked all six ProductCut endpoints. The sparse 37-entry contradiction needs only `propext`. The link from the archived product program to these 37 entries is a separate arithmetic replay.
 
-ChargedCut is queued separately for compilation, replay and audit. No active-source catalog update, full build or main publication is claimed.
+ChargedCut and LateChargedCut are staged separately for compilation, replay and audit. No active-source catalog update, full build or main publication is claimed.
