@@ -1,0 +1,126 @@
+import PreimageClosure
+import GrowthDecoder
+import ExactTails
+
+/-!
+An exact all-size criterion allowing arbitrary finite backward walks.
+A backward move enters the next inverse-image observer. A true forward move
+can return to the previous observer. Universal table comparisons use the
+current observer size, without a prescribed bound on depth or width.
+-/
+namespace Fusion196.InverseRoutes
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PreimageClosure Fusion196.PrefixHorizon Fusion196.UniversalProfiles
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 5000
+
+def budget (n : Nat) : Nat → Nat
+  | 0 => n
+  | d+1 => 4 * (2 * ((46 * budget n d) * (46 * budget n d))) + 1
+
+variable {n : Nat} (M : DFA n)
+
+noncomputable def tower : Nat → Σ k, DFA k
+  | 0 => ⟨n,M⟩
+  | d+1 => ⟨_,pull (tower d).2⟩
+
+theorem tower_size (d : Nat) : (tower M d).1 = budget n d := by
+  induction d with
+  | zero => rfl
+  | succ d ih =>
+    change (nodes (higher (reader (tower M d).2))).length = _
+    rw [nodes, List.length_cons, higher_count]
+    change 4 * (2 * ((46 * (List.finRange (tower M d).1).length) *
+      (46 * (List.finRange (tower M d).1).length))) + 1 = _
+    rw [List.length_finRange, ih, budget]
+
+theorem tower_ok (hc : Closed M) (hs : Safe M) (d : Nat) :
+    Closed (tower M d).2 ∧ Safe (tower M d).2 := by
+  induction d with
+  | zero => exact ⟨hc,hs⟩
+  | succ d ih => exact ⟨pull_closed _ ih.1 ih.2, pull_safe _⟩
+
+/-- Only the switch rule mentions finite-state observations. -/
+inductive Route (n : Nat) : Nat → Word → Prop
+  | init : Route n 0 ⟨[7],some 18⟩
+  | switch {d : Nat} {w : Word} (L : Nat) (q : Nat → Nat)
+      (prev : Route n d w) (h : Admissible L q)
+      (same : Same (budget n d) w (foldPrefix L q)) : Route n d (foldPrefix L q)
+  | forward {d : Nat} (L : Nat) (q : Nat → Nat)
+      (prev : Route n d (foldPrefix L q)) (h : Admissible L q) :
+      Route n d (foldPrefix (nextWidth q L) (nextColumns q L))
+  | raise {d : Nat} (L : Nat) (q : Nat → Nat)
+      (prev : Route n d (foldPrefix L q)) (h : Admissible L q) :
+      Route n (d+1) (foldPrefix L q)
+  | back {d : Nat} (L : Nat) (q : Nat → Nat)
+      (prev : Route n d (foldPrefix (nextWidth q L) (nextColumns q L)))
+      (h : Admissible L q) (hclear : ¬ BadWord L q) :
+      Route n (d+1) (foldPrefix L q)
+  | descend {d : Nat} (L : Nat) (q : Nat → Nat)
+      (prev : Route n (d+1) (foldPrefix L q)) (h : Admissible L q) :
+      Route n d (foldPrefix (nextWidth q L) (nextColumns q L))
+
+theorem sound (hc : Closed M) (hs : Safe M) (ha : M.accepts ⟨[7],some 18⟩)
+    {d : Nat} {w : Word} (p : Route n d w) :
+    BoundedLetters w ∧ (tower M d).2.accepts w := by
+  induction p with
+  | init => exact ⟨by simp [BoundedLetters],ha⟩
+  | @switch d w L q _ h e ih =>
+    rw [← tower_size M d] at e
+    exact ⟨fold_bounded h,transfer (tower M d).2 ih.1 (fold_bounded h) e ih.2⟩
+  | @forward d L q _ h ih =>
+    exact ⟨fold_bounded (NormalizationBridge.admissible_next _ _ h),
+      (tower_ok M hc hs d).1 L q h ih.2⟩
+  | @raise d L q _ h ih =>
+    have t := tower_ok M hc hs d
+    exact ⟨ih.1,enlarged _ t.1 t.2 L q h ih.2⟩
+  | @back d L q _ h hclear ih =>
+    exact ⟨fold_bounded h,(pull_iff (tower M d).2 L q h).mpr ⟨hclear,ih.2⟩⟩
+  | @descend d L q _ h ih =>
+    exact ⟨fold_bounded (NormalizationBridge.admissible_next _ _ h),
+      ((pull_iff (tower M d).2 L q h).mp ih.2).2⟩
+
+/-- Every passing bit assignment from the inverse decoder gives a valid
+    backward move after excluding an immediate palindrome. -/
+theorem decoded_back {d L : Nat} {q y b : Nat → Nat}
+    (p : Route n d (foldPrefix (L+1) y)) (f : GrowthDecoder.Fit L y q b)
+    (hclear : ¬ BadWord L q) :
+    Route n (d+1) (foldPrefix L q) := by
+  refine Route.back L q ?_ f.legal hclear
+  rw [show nextWidth q L = L+1 by simp [nextWidth,f.normalized.1],
+    foldPrefix_congr _ _ _ f.normalized.2]
+  exact p
+
+theorem forward_only {w : Word} (h : UniversalProfiles.Path n w) : Route n 0 w := by
+  induction h with
+  | init => exact .init
+  | advance L q _ h he ih => exact .forward L q (.switch L q ih h he) h
+
+def Conflict (n : Nat) : Prop :=
+  ∃ d L q, Route n d (foldPrefix L q) ∧ Admissible L q ∧ BadWord L q
+
+theorem no_finite_iff_inverse_routes :
+    (∀ (N : Nat) (D : DFA N), Closed D → Safe D → ¬ D.accepts ⟨[7],some 18⟩) ↔
+    ∀ n : Nat, 0 < n → Conflict n := by
+  constructor
+  · intro bad k hk
+    have h : Obstruction k := by
+      apply Classical.byContradiction
+      intro hg
+      obtain ⟨K,D,hc,hs,ha⟩ := certificate_of_gap k hk hg
+      exact bad K D hc hs ha
+    obtain ⟨w,hw,L,q,hq,hbad,he⟩ := h
+    exact ⟨0,L,q,.switch L q (forward_only hw) hq he,hq,hbad⟩
+  · intro h k D hc hs ha
+    obtain ⟨d,L,q,p,hq,hbad⟩ := h k D.positive
+    exact (tower_ok D hc hs d).2 _ _ hq (sound D hc hs ha p).2 hbad
+
+#print axioms tower_size
+#print axioms tower_ok
+#print axioms sound
+#print axioms decoded_back
+#print axioms no_finite_iff_inverse_routes
+end Fusion196.InverseRoutes
