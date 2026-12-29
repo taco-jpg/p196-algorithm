@@ -1,0 +1,129 @@
+{
+  "schema": "p196.root190.recovery1351.v1",
+  "base": {
+    "git_blob_sha": "7717a64d4b65693fd662700e392545a417aee18b",
+    "bytes": 10850,
+    "sha256": "3ebe0cbcc4c4b7b58ade733e0680c720609cd1c8e82ea110cb32c85eb2731301"
+  },
+  "hydrate": {
+    "Root190CurrentD4Acceptance": {
+      "git_blob_sha": "6a89351126d6136a9779a76051c16c1c417d5068",
+      "bytes": 88912,
+      "sha256": "bb0ef3964e1843099e000d9113851aa3002d62a4fdf1e869218aa1d9104491d4"
+    },
+    "Root190CurrentMixed1299Providers": {
+      "git_blob_sha": "91d69d6c673fd28792cd2f4756c154336bf062ee",
+      "bytes": 4635184,
+      "sha256": "173d714c76d3a5eff5bb04f68be60820f2b2846568bc2d53b87a8247d3b20c1c"
+    },
+    "Root190Original04c44Index": {
+      "git_blob_sha": "430f9bdba608b2715522c23cebfaa72a76f92840",
+      "bytes": 379704,
+      "sha256": "ab3d7c87d354835bdd0f2c9f020f24bdc52e2ca0cd9533c9e7780a08b6544702"
+    },
+    "Root190Original04c44NormalizedAudit": {
+      "git_blob_sha": "979cb50baafdd9b3a186ff55ba814cd7c306ef08",
+      "bytes": 1347242,
+      "sha256": "c666ead659c6e2752432fe81c5d075138d5ff86b75f6291e5a43ffb885d893ee"
+    },
+    "Root190Original04c44NormalizedIndex": {
+      "git_blob_sha": "3c729ca8fcdef40506427d1a780a455e3fdaaf58",
+      "bytes": 833271,
+      "sha256": "772ee727f06570eb82329b74df1b665669f75b113ba8f695523cde13835d95cd"
+    },
+    "Root190NormalizeSpatial04cScopePublished": {
+      "git_blob_sha": "474de2e79f070586bcfe1fcb8dbd57c48e5f23d9",
+      "bytes": 4523,
+      "sha256": "62e75e967fdb9853f3e6f4cf84eefcc81953cd4431f5966501c4e4756ad05204"
+    }
+  },
+  "functions": {
+    "Root190ReadOriginalPartsFunction": "async function(indexKey,auditKey){const F=eval(\"(\"+load(\"Root188FetchPinnedTextFunction\")+\")\"),H=eval(load(\"RootRecoveryUtilitiesSource\")),idx=load(indexKey);const parts=idx.parts;const rr=await Promise.allSettled(parts.map(async(x,n)=>{const p=x.pin||x,k=auditKey+\"Part\"+n;const q=await F(k,p.git_blob||p.git_blob_sha);if(q.bytes!==p.bytes||q.sha256!==p.sha256)throw Error(\"part identity \"+n);return load(k+\"Text\");}));for(const r of rr)if(r.status!==\"fulfilled\")throw r.reason;const body=rr.map(x=>x.value).join(\"\"),actual=H.textPin(body),want=idx.logical_whole;if(actual.git_blob!==(want.git_blob||want.git_blob_sha)||actual.bytes!==want.bytes||actual.sha256!==want.sha256)throw Error(\"logical concatenation identity\");store(auditKey,JSON.parse(body));store(auditKey+\"LogicalPin\",actual);return{parts:parts.length,logical:actual,logical_whole_GET:false,logical_whole_created:false};}",
+    "Root190NormalizeSpatial04cScopeFunction": "async function(cfg){\n const a=load(cfg.auditKey),i=load(cfg.indexKey),old=load(\"Root190CurrentD4Acceptance\"),providers=load(\"Root190CurrentMixed1299Providers\"),V=eval(\"(\"+load(\"Root188CreateVerifiedTextBlobFunction\")+\")\"),extra=[];\n const check=(v,n)=>{if(!v)throw Error(n);extra.push({check:n,pass:true});},same=(x,y)=>JSON.stringify(x)===JSON.stringify(y);\n const original=[...a.module_reviews.flatMap(r=>r.checks),...a.module_reviews.flatMap(r=>r.controller_admission.checks),...a.common_and_physical_checks,...a.physical_metadata.tree_hash_checks],count=i.review_counts.total_new_checks,before=providers.boundaries[a.group];\n check(original.length===count&&original.every(x=>x.pass===true)&&a.review_counts.total_new_checks===count,\"Complete original scoped checks remain closed\");\n check(String(a.run)===\"52512548247\"&&a.activation===\"831e50fdc09ec05876362c74784c70741b606156\"&&a.group===\"d4_04c\"&&a.first_sequence===before+1&&a.prior_group_boundary===before&&a.last_sequence===cfg.last,\"Exact contiguous fresh original scope\");\n const reviews=a.module_reviews.map(r=>{const s=a.full_current_target_records.find(x=>x.module===r.module);const pairs=a.physical_bindings.filter(x=>x.module===r.module&&(x.original_manifest_descriptor.relative===\"input_sources/\"+s.relative||x.original_manifest_descriptor.relative===r.object.relative));check(pairs.length===2&&pairs.some(x=>x.entry.sha===r.source.git_blob&&x.entry.size===r.source.bytes)&&pairs.some(x=>x.entry.sha===r.object.git_blob&&x.entry.size===r.object.bytes),\"Exact original source/object pair \"+r.module);return{...r,group:a.group,physical_published_bindings:pairs};});\n const c=old.coverage,baseline={accepted_modules:c.total_D4_modules,unique_indices:c.total_D4_distinct_indices,ranges:c.ranges},leaves=reviews.filter(r=>r.finite_leaf),merge=xs=>{const out=[];for(const [l,h]of xs.toSorted((x,y)=>x[0]-y[0])){if(out.length&&l<=out.at(-1)[1])out.at(-1)[1]=Math.max(out.at(-1)[1],h);else out.push([l,h]);}return out;},size=xs=>xs.reduce((n,[l,h])=>n+h-l,0),added=merge(leaves.map(r=>[r.range.start,r.range.end_exclusive])),ranges=merge([...c.ranges,...added]),gain=size(ranges)-c.total_D4_distinct_indices;\n check(reviews.length===a.last_sequence-before&&reviews.length===i.review_counts.modules&&leaves.length===i.review_counts.finite_leaves&&same(added,[[cfg.start,cfg.end]])&&gain===cfg.end-cfg.start&&gain===i.review_counts.new_finite_indices,\"Exact disjoint fresh indices with no join duplicate credit\");\n const checks=[...original,...extra],coverage={new_modules:reviews.length,new_endpoints:reviews.length,new_finite_leaves:leaves.length,new_join_facades:reviews.length-leaves.length,new_unique_indices:gain,new_intervals:added,total_modules:c.total_D4_modules+reviews.length,total_unique_indices:size(ranges),remaining:237443-size(ranges),ranges,joins_duplicate_index_credit:0};\n const n={schema:\"p196.root190.spatial-scoped-original-normalization.v1\",status:\"CLOSED_ORIGINAL_SPATIAL_SCOPE_NATIVE_PASS\",run_id:a.run,activation:a.activation,plan:load(\"Root190D4Mixed1299Plan03Pin\"),baseline_root_adoption:load(\"Root190CurrentD4AcceptancePin\"),prior_accepted_baseline:baseline,coverage,module_reviews:reviews,source_records:a.full_current_target_records,check_count:checks.length,checks,failed:[],original_status:a.status,original_index:load(cfg.indexKey+\"Pin\"),original_logical_report:load(cfg.auditKey+\"LogicalPin\"),original_parts:i.parts,normalizer:load(\"Root190NormalizeSpatial04cScopePublishedPin\"),normalization_scope:\"Preserves every original scoped check and native/controller review. Selects exact source/object physical bindings. Global totals are composed here against current Root only.\",native_invocations:0,P196:\"UNRESOLVED\"};\n await V(JSON.stringify(n,null,2)+\"\\n\",cfg.out+\"Audit\");\n const ix={schema:\"p196.root190.spatial-scoped-normalized-index.v1\",status:n.status,run_id:n.run_id,activation:n.activation,plan:n.plan,baseline_root_adoption:n.baseline_root_adoption,prior_accepted_baseline:baseline,group_boundaries:[{group:a.group,from_exclusive:before,to_inclusive:a.last_sequence}],full_report:load(cfg.out+\"AuditPin\"),check_count:n.check_count,failed:[],module_reviews:reviews,source_records:n.source_records,coverage,root_adoption_binding_checks:extra,original_index:n.original_index,original_logical_report:n.original_logical_report,original_parts:i.parts,normalizer:n.normalizer};\n await V(JSON.stringify(ix,null,2)+\"\\n\",cfg.out+\"Index\");return {audit:load(cfg.out+\"AuditPin\"),index:load(cfg.out+\"IndexPin\"),checks:checks.length};\n}"
+  },
+  "values": {
+    "Root190CurrentBranchHead": "e96c66627fbddbe8d81fa7456dcecf0630b0ac03",
+    "Root190CurrentBranchTree": "e81b3f831caa41daeb0f9d07414ad24da63de81a",
+    "Root190CurrentHostedControls": {
+      "plan": {
+        "git_blob_sha": "cbc2047cb1a5553ef8c06cc6768d27d0ae9acecc",
+        "bytes": 21690,
+        "sha256": "9ed0c6545454bef6ae43cb31fb3f5e9a1b92462f628ba670edc50d857bb24571"
+      },
+      "bootstrap": {
+        "git_blob_sha": "fa083e5299f76b9ba947e29d03f290d55d99b8f0",
+        "bytes": 13544,
+        "sha256": "55db998944a5fde2d686c4e914c47c98037cfc18f31570d9c751b4fc1cf5def7"
+      },
+      "workflow": {
+        "git_blob_sha": "eb97c053b606b9c97d614939935cc509e8c8eb48",
+        "bytes": 19334,
+        "sha256": "7361f5952da9b79d0232042581f8a151df69ad167398802185b2f49c9f84ba98"
+      }
+    },
+    "Root190D5Repair17RunId": 52570676837
+  },
+  "native_activation": {
+    "commit": "e96c66627fbddbe8d81fa7456dcecf0630b0ac03",
+    "tree": "e81b3f831caa41daeb0f9d07414ad24da63de81a",
+    "run": 52570676837,
+    "original_run_head_verified": true,
+    "targets": 17,
+    "source_range": [
+      51264,
+      52288
+    ],
+    "actual_native_success_not_yet_observed": true
+  },
+  "D4": {
+    "new_modules": 44,
+    "new_endpoints": 44,
+    "new_finite_leaves": 40,
+    "new_join_facades": 4,
+    "new_distinct_indices": 5120,
+    "total_D4_modules": 1351,
+    "total_D4_distinct_indices": 151104,
+    "remaining_D4_indices": 86339,
+    "ranges": [
+      [
+        0,
+        78912
+      ],
+      [
+        81984,
+        96960
+      ],
+      [
+        98368,
+        122816
+      ],
+      [
+        128064,
+        140096
+      ],
+      [
+        140352,
+        143936
+      ],
+      [
+        144448,
+        150336
+      ],
+      [
+        152640,
+        157760
+      ],
+      [
+        199744,
+        205888
+      ]
+    ],
+    "join_duplicate_index_credit": 0
+  },
+  "original_archive_guard": {
+    "git_blob_sha": "0a9b27369086cecc30da898eacee0f3aba58e2ee",
+    "bytes": 11836,
+    "sha256": "cd27aed15a9345a82d9163eae3999f745d962db61750a105956ea6b2b727d05a"
+  },
+  "P196": "UNRESOLVED"
+}
