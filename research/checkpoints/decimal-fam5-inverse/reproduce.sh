@@ -106,3 +106,19 @@ do
   lean4checker "$m"
 done
 lean "${flags[@]}" FamAuditPartner.lean
+
+cd "$base/lean"
+for m in P196/Agent107FoldedTransducer/Agent107Transducer{Input,Numeric}
+do
+  sha256sum "$m.lean"
+  lean "${flags[@]}" -o "$obj/$m.olean" "$m.lean"
+done
+cd "$obj/work"
+
+for m in FamRecover FamSquare FamLift FamUnique
+do
+  lean "${flags[@]}" -o "$obj/$m.olean" "$m.lean"
+  sha256sum "$m.lean" "$obj/$m.olean"
+  lean4checker "$m"
+done
+lean "${flags[@]}" FamAuditUnique.lean
