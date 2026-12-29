@@ -6,7 +6,7 @@ For any original closed, safe DFA accepting the 196 seed, the states reached aft
 
 - [Source 3d7a632075d0](https://github.com/taco-jpg/p196-algorithm/blob/3d7a632075d0bf3d58bdc7686ad0295ea08ba1b4/research/checkpoints/folded-dfa-196-fusion/mixed-products-588/drafts/01/MixedProducts.lean.txt) with Git blob `aa3e8b04a5eb9e4679a20f36ce0044b16fff5cba`
 - Canonical imports from `2243e27cd9d8ec477c9c900cb7fc1a2daecdb008`
-- [Serial CI](https://github.com/taco-jpg/p196-algorithm/actions/runs/52443879780/job/162233171834) at `6a7b6abdb6df652ee526b3c06c9bc0baa32fa981`
+- [Serial CI](https://github.com/taco-jpg/p196-algorithm/actions/runs/52443825530/job/162233171834) at `6a7b6abdb6df652ee526b3c06c9bc0baa32fa981`
 - Lean 4.19.0, x86-64 Linux, commit `6caaee842e94`
 - [lean4checker e11f65c651ed](https://github.com/leanprover/lean4checker/tree/e11f65c651edd58d68ba260015d2bfde5102cd7f)
 
