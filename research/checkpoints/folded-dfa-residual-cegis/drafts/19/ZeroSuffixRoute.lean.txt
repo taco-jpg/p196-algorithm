@@ -1,0 +1,158 @@
+import GeneralTailReturn
+
+namespace Fusion196.ZeroSuffixRoute
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder Fusion196.PortResidualTransport
+open Fusion196.PortWidthFiber Fusion196.GeneralTailReturn Fusion196.ActualCrossPortControls
+set_option autoImplicit false
+set_option Elab.async false
+
+def empty : Word := ⟨[],none⟩
+def ZeroPort (s : State) : Prop := s.overflow=0 ∧ s.started=true ∧ s.low=s.high
+
+theorem width_zero_iff (u : Word) :
+    PortWidthFiber.width u=0 ↔ u=empty := by
+  cases u with
+  | mk xs c =>
+    cases c <;> simp [PortWidthFiber.width,centerBit,empty]
+    constructor
+    · intro h
+      exact List.length_eq_zero_iff.mp (by omega)
+    · intro h
+      simp [h]
+
+/-- No other input can emit the width-zero suffix. The original terminal
+test further requires a started, balanced flat carry port. -/
+theorem empty_tail_inverse {s : State} {u : Word} (h : TailLink s u empty) :
+    u=empty ∧ ZeroPort s := by
+  have H := tail_width_exact h
+  change 0=PortWidthFiber.width u+growth s at H
+  have hu : u=empty := (width_zero_iff u).mp (by omega)
+  have hg : growth s=0 := by omega
+  subst u
+  obtain ⟨t,ys,r,hw,hr,hrs,hrc,hvp,hvc⟩ := h
+  change Walk s [] ys t at hw
+  cases hw
+  have hR := Table.terminal_sound r hr
+  rw [hrs,hrc] at hR
+  have ht : Terminal s none := hR.2.1
+  have hp : s.started=true := by
+    rcases ht.1 with hs | hs
+    · exact hs
+    · simp at hs
+  refine ⟨rfl,?_,hp,ht.2⟩
+  unfold growth at hg
+  by_cases ho : s.overflow=0
+  · exact ho
+  · simp [ho] at hg
+
+theorem empty_tail_forward {s : State} (hs : s∈Table.states) (hz : ZeroPort s) :
+    TailLink s empty empty := by
+  have ht : Terminal s none := ⟨Or.inl hz.2.1,hz.2.2⟩
+  have h := terminal_link s none hs ht
+  have he : terminalWord s none=empty := by simp [terminalWord,terminalExtra,terminalCenter,hz.1,empty]
+  rw [he] at h
+  exact h
+
+/-- Exact empty-output residual characterization, including the final
+mask bit. Ineligible physical ports give empty residual independent of
+the observer's final bit. -/
+theorem empty_residual_iff {N : Nat} (M : DFA N) (a : Key N) (ha : ValidKey a) :
+    OutputResidual M a empty ↔ ZeroPort a.1 ∧ M.final a.2 none=true := by
+  constructor
+  · rintro ⟨u,ht,hu⟩
+    obtain ⟨he,hz⟩ := empty_tail_inverse ht
+    subst u
+    exact ⟨hz,hu⟩
+  · rintro ⟨hz,hf⟩
+    exact ⟨empty,empty_tail_forward ha hz,hf⟩
+
+theorem empty_residual_forces_mask {N : Nat} (M : DFA N) (a : Key N)
+    (ha : OutputResidual M a empty) : ZeroPort a.1 ∧ M.final a.2 none=true := by
+  obtain ⟨u,ht,hu⟩ := ha
+  obtain ⟨he,hz⟩ := empty_tail_inverse ht
+  subst u
+  exact ⟨hz,hu⟩
+
+/-- If an accepted residual is transported through arbitrary original
+virtual steps to the empty suffix, EVERY suffix is empty and EVERY
+visited key must be a physically valid zero port with final-none=true.
+The source also obeys this condition. This is much stronger than only
+requiring the total growth count to be zero. -/
+theorem zero_route_necessary {N : Nat} (M : DFA N) (hc : Closed M)
+    {a b : Key N} {u v : Word} {ks : List (Key N)}
+    (hr : VirtualRoute M a u ks b v) (hu : OutputResidual M a u)
+    (hv : v=empty) :
+    u=empty ∧ ∀ k∈a::ks, ZeroPort k.1 ∧ M.final k.2 none=true := by
+  induction hr with
+  | nil a u =>
+    subst u
+    refine ⟨rfl,?_⟩
+    intro k hk
+    have he : k=a := by simpa using hk
+    subst k
+    exact empty_residual_forces_mask M _ hu
+  | @cons a b c p q u v z ks h ht hr ih =>
+    have hy := stage_output_transfer M hc a b p q h v ⟨u,hu,ht⟩
+    obtain ⟨he,hkeys⟩ := ih hy hv
+    subst v
+    obtain ⟨he',_⟩ := empty_tail_inverse ht
+    subst u
+    refine ⟨rfl,?_⟩
+    intro k hk
+    rcases List.mem_cons.mp hk with rfl | hk
+    · exact empty_residual_forces_mask M _ hu
+    · exact hkeys k hk
+
+/-- Empty-suffix repair reduces to a path of original virtual stages
+through eligible flat balanced keys. There is no hidden suffix
+arithmetic once these exact conditions hold. -/
+inductive EmptyStagePath {N : Nat} (M : DFA N) :
+    Key N → List (Key N) → Key N → Prop where
+  | nil (a : Key N) : EmptyStagePath M a [] a
+  | cons {a b c : Key N} {p q : List Nat} {ks : List (Key N)}
+      (h : VirtualStage M a b p q) (hb : ValidKey b) (hz : ZeroPort b.1)
+      (hr : EmptyStagePath M b ks c) : EmptyStagePath M a (b::ks) c
+
+theorem empty_stage_path_route {N : Nat} (M : DFA N)
+    {a b : Key N} {ks : List (Key N)} (h : EmptyStagePath M a ks b) :
+    VirtualRoute M a empty ks b empty := by
+  induction h with
+  | nil => exact .nil _ _
+  | cons h hb hz hr ih => exact .cons h (empty_tail_forward hb hz) ih
+
+theorem empty_stage_path_conflict {N : Nat} (M : DFA N) (hc : Closed M)
+    {a b c : Key N} {ks : List (Key N)}
+    (hu : OutputResidual M a empty) (hn : ¬OutputResidual M b empty)
+    (h : EmptyStagePath M a ks c) (hle : OutLE M c b) : False :=
+  return_then_order_conflict M hc hu hn (empty_stage_path_route M h) hle
+
+/-- The actual t106 cross-port gap makes different mask-none bits,
+even though both carry ports are physically eligible and share the
+same empty terminal witness. -/
+theorem actual106_zero_mask_split {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) :
+    ZeroPort early106 ∧ ZeroPort end106 ∧
+      M.final (M.run M.start full106) none=true ∧
+      M.final (M.run M.start pre106) none=false := by
+  obtain ⟨hy,hx,_,_⟩ := actual106_cross_port_separation M hc hs hseed
+  have hze : ZeroPort early106 := by unfold ZeroPort; decide +kernel
+  have hzl : ZeroPort end106 := by unfold ZeroPort; decide +kernel
+  have hr := empty_residual_forces_mask M (end106,M.run M.start full106) hy
+  have hn : M.final (M.run M.start pre106) none≠true := by
+    intro h
+    exact hx ((empty_residual_iff M (early106,M.run M.start pre106) walks106.2.2.1).mpr ⟨hze,h⟩)
+  refine ⟨hze,hzl,hr.2,?_⟩
+  cases he : M.final (M.run M.start pre106) none with
+  | false => rfl
+  | true => exact False.elim (hn he)
+
+#print axioms width_zero_iff
+#print axioms empty_tail_inverse
+#print axioms empty_tail_forward
+#print axioms empty_residual_iff
+#print axioms zero_route_necessary
+#print axioms empty_stage_path_route
+#print axioms empty_stage_path_conflict
+#print axioms actual106_zero_mask_split
+end Fusion196.ZeroSuffixRoute

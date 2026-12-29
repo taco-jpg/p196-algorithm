@@ -1,0 +1,132 @@
+import GeneralTailReturn
+import ActualSpatialResidual
+import TemporalSplice
+
+namespace Fusion196.ActualRouteClock
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Native610.CarryCycle Native610.TemporalSplice
+open Fusion196.PortResidualOrder Fusion196.PortResidualTransport
+open Fusion196.ClosedProductivePrefix Fusion196.PortWidthFiber Fusion196.GeneralTailReturn
+open Fusion196.ActualSpatialResidual
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- The original whole-row growth bit is independent of cut position,
+including flexibility to choose a different cut in every time layer. -/
+theorem orbit_growth_clock (t i : Nat) :
+    (orbit (t+1)).size=(orbit t).size+growth (stateAt t i) := by
+  change nextWidth (orbit t).col (orbit t).size=(orbit t).size+growth (stateAt t i)
+  unfold nextWidth growth stateAt actualState
+  simp only
+  split <;> simp_all
+
+def actualKeys {N : Nat} (M : DFA N) (cut : Nat→Nat) :
+    Nat → Nat → List (Key N)
+  | _,0 => []
+  | t,k+1 => keyAt M t (cut t)::actualKeys M cut (t+1) k
+
+/-- Exact telescope of the chronological physical growth charge,
+independent of original DFA state, selected cut, and virtual prefix
+substitutions. -/
+theorem actual_key_clock {N : Nat} (M : DFA N) (cut : Nat→Nat) (t k : Nat) :
+    (orbit (t+k)).size=(orbit t).size+
+      (((actualKeys M cut t k).map Prod.fst).map growth).sum := by
+  induction k generalizing t with
+  | zero => simp [actualKeys]
+  | succ k ih =>
+    rw [show t+(k+1)=t+1+k by omega]
+    have h1 := ih (t+1)
+    have h2 := orbit_growth_clock t (cut t)
+    simp only [actualKeys,List.map_cons,List.sum_cons,keyAt]
+    omega
+
+/-- An output residual must itself pay its source port growth, before
+any virtual route begins. -/
+theorem source_residual_width {N : Nat} (M : DFA N) (a : Key N) (u : Word)
+    (hu : OutputResidual M a u) :
+    growth a.1≤PortWidthFiber.width u := by
+  obtain ⟨pre,ht,_⟩ := hu
+  have H := tail_width_exact ht
+  omega
+
+/-- Exact full-width relation for a repair following consecutive ACTUAL
+row keys, with arbitrary time-dependent cuts. The initial residual's
+underlying input width is charged together with EVERY actual physical
+growth from source row t through the last target row t+k. In particular
+the final residual pertains to next row t+k+1, not t+k. -/
+theorem actual_route_full_clock {N : Nat} (M : DFA N) (cut : Nat→Nat) (t k : Nat)
+    (b : Key N) (u v : Word)
+    (hu : OutputResidual M (keyAt M t (cut t)) u)
+    (hr : VirtualRoute M (keyAt M t (cut t)) u (actualKeys M cut (t+1) k) b v) :
+    ∃ pre : Word, TailLink (stateAt t (cut t)) pre u ∧
+      AcceptFrom M (keyAt M t (cut t)).2 pre ∧
+      PortWidthFiber.width v+(orbit t).size =
+        PortWidthFiber.width pre+(orbit (t+k+1)).size := by
+  obtain ⟨pre,ht,ha⟩ := hu
+  refine ⟨pre,ht,ha,?_⟩
+  have h1 : PortWidthFiber.width u=PortWidthFiber.width pre+growth (stateAt t (cut t)) := tail_width_exact ht
+  have h2 := route_width (virtual_route_tail M hr)
+  have h3 := actual_key_clock M cut (t+1) k
+  have h4 := orbit_growth_clock t (cut t)
+  rw [show t+k+1=t+1+k by omega]
+  omega
+
+theorem actual_route_growth_budget {N : Nat} (M : DFA N) (cut : Nat→Nat) (t k : Nat)
+    (b : Key N) (u v : Word)
+    (hu : OutputResidual M (keyAt M t (cut t)) u)
+    (hr : VirtualRoute M (keyAt M t (cut t)) u (actualKeys M cut (t+1) k) b v) :
+    (orbit (t+k+1)).size≤(orbit t).size+PortWidthFiber.width v := by
+  obtain ⟨pre,_,_,h⟩ := actual_route_full_clock M cut t k b u v hu hr
+  omega
+
+/-- Any repair of a fixed-width separating suffix beginning at a fixed
+actual source row eventually becomes impossible as the original 196
+width diverges. This is a uniform bound on chronological routes, not a
+prohibition of skipped times, auxiliary nonactual keys, or moving
+source epochs. -/
+theorem no_repair_from_fixed_past {N : Nat} (M : DFA N) (t : Nat) (v : Word) :
+    ∃ K : Nat, ∀ (k : Nat), K≤k → ∀ (cut : Nat→Nat) (b : Key N) (u : Word),
+      OutputResidual M (keyAt M t (cut t)) u →
+      ¬VirtualRoute M (keyAt M t (cut t)) u (actualKeys M cut (t+1) k) b v := by
+  obtain ⟨T,hT⟩ := orbit_width_unbounded ((orbit t).size+PortWidthFiber.width v)
+  refine ⟨T,?_⟩
+  intro k hk cut b u hu hr
+  have hbound : T≤t+k+1 := by omega
+  have hm := orbit_width_mono T (t+k+1-T)
+  rw [Nat.add_sub_of_le hbound] at hm
+  have hb := actual_route_growth_budget M cut t k b u v hu hr
+  omega
+
+private theorem width_mono_le (a b : Nat) (h : a≤b) :
+    (orbit a).size≤(orbit b).size := by
+  have hm := orbit_width_mono a (b-a)
+  rwa [Nat.add_sub_of_le h] at hm
+
+/-- A width-zero separator cannot be produced from any earlier actual
+source if the consecutive route crosses even ONE growth row,
+INCLUDING growth at the source time itself. All cut indices are
+arbitrary and no assumption on M's accepting transitions is made
+beyond the initial residual. -/
+theorem zero_separator_no_cross_growth {N : Nat} (M : DFA N) (cut : Nat→Nat)
+    (t k i : Nat) (hti : t≤i) (hib : i≤t+k)
+    (hg : (stateAt i (cut i)).overflow≠0) (b : Key N) (u : Word)
+    (hu : OutputResidual M (keyAt M t (cut t)) u) :
+    ¬VirtualRoute M (keyAt M t (cut t)) u (actualKeys M cut (t+1) k) b ⟨[],none⟩ := by
+  intro hr
+  have h1 := width_mono_le t i hti
+  have h2 := width_mono_le (i+1) (t+k+1) (by omega)
+  have h3 := orbit_growth_clock i (cut i)
+  have h4 := actual_route_growth_budget M cut t k b u ⟨[],none⟩ hu hr
+  change (orbit (t+k+1)).size≤(orbit t).size+0 at h4
+  have hg1 : growth (stateAt i (cut i))=1 := by simp [growth,hg]
+  omega
+
+#print axioms orbit_growth_clock
+#print axioms actual_key_clock
+#print axioms source_residual_width
+#print axioms actual_route_full_clock
+#print axioms actual_route_growth_budget
+#print axioms no_repair_from_fixed_past
+#print axioms zero_separator_no_cross_growth
+end Fusion196.ActualRouteClock

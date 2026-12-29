@@ -1,0 +1,131 @@
+import ActualRouteClock
+
+namespace Fusion196.AdvancedSpatialTime
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Native610.CarryCycle
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder Fusion196.PortResidualTransport
+open Fusion196.PortWidthFiber Fusion196.GeneralTailReturn Fusion196.ActualSpatialResidual
+open Fusion196.ActualRouteClock
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem prepend_walk_tail {s t : State} {xs ys : List Nat} {u v : Word}
+    (hw : Walk s xs ys t) (ht : TailLink t u v) :
+    TailLink s ⟨xs++u.pairs,u.center⟩ ⟨ys++v.pairs,v.center⟩ := by
+  obtain ⟨e,out,r,hwalk,hr,hrs,hrc,hvp,hvc⟩ := ht
+  refine ⟨e,ys++out,r,walk_append hw hwalk,hr,hrs,hrc,?_,hvc⟩
+  simp [hvp,List.append_assoc]
+
+/-- A valid virtual time stage followed by a literal physical spatial
+advance along the accepted INPUT suffix. Consuming those pairs moves
+the source DFA prefix and original carry together, before emitting
+the remaining tail. No output-state equality is assumed. -/
+def AdvancedStep {N : Nat} (M : DFA N) (a b : Key N) (u v : Word) (r : Nat) : Prop :=
+  ∃ (m : Key N) (p q xs ys : List Nat) (z : Word),
+    VirtualStage M a m p q ∧ Walk m.1 xs ys b.1 ∧ M.run m.2 xs=b.2 ∧
+    u=⟨xs++z.pairs,z.center⟩ ∧ r=xs.length ∧ TailLink b.1 z v
+
+theorem advanced_step_transfer {N : Nat} (M : DFA N) (hc : Closed M)
+    (a b : Key N) (u v : Word) (r : Nat)
+    (h : AdvancedStep M a b u v r) (hu : OutputResidual M a u) :
+    OutputResidual M b v := by
+  obtain ⟨m,p,q,xs,ys,z,hs,hw,hstate,he,_,ht⟩ := h
+  have htail : TailLink m.1 u ⟨ys++v.pairs,v.center⟩ := by
+    rw [he]
+    exact prepend_walk_tail hw ht
+  have ha := (stage_input_transfer M hc a m p q hs u hu ⟨_,htail⟩).1
+  refine ⟨z,ht,?_⟩
+  unfold AcceptFrom at ha ⊢
+  rw [he] at ha
+  change M.final (M.run m.2 (xs++z.pairs)) z.center=true at ha
+  rw [DFA.run_append,hstate] at ha
+  exact ha
+
+/-- Exact width accounting: consuming r literal folded pairs pays
+2r digits, offsetting the ordinary growth bit of the destination port. -/
+theorem advanced_step_width {N : Nat} (M : DFA N)
+    (a b : Key N) (u v : Word) (r : Nat) (h : AdvancedStep M a b u v r) :
+    PortWidthFiber.width v+2*r=PortWidthFiber.width u+growth b.1 := by
+  obtain ⟨m,p,q,xs,ys,z,hs,hw,hstate,he,hr,ht⟩ := h
+  have H := tail_width_exact ht
+  have H' : PortWidthFiber.width u=2*xs.length+PortWidthFiber.width z := by
+    rw [he]
+    unfold PortWidthFiber.width
+    simp only [List.length_append]
+    omega
+  omega
+
+/-- All advances are forward in physical input order. The consumed
+count accumulates over time, independently of varying virtual keys. -/
+inductive AdvancedRoute {N : Nat} (M : DFA N) :
+    Key N → Word → List (Key N) → Nat → Key N → Word → Prop where
+  | nil (a : Key N) (u : Word) : AdvancedRoute M a u [] 0 a u
+  | cons {a b c : Key N} {u v z : Word} {r R : Nat} {ks : List (Key N)}
+      (h : AdvancedStep M a b u v r)
+      (hr : AdvancedRoute M b v ks R c z) : AdvancedRoute M a u (b::ks) (r+R) c z
+
+theorem advanced_route_transfer {N : Nat} (M : DFA N) (hc : Closed M)
+    {a b : Key N} {u v : Word} {ks : List (Key N)} {r : Nat}
+    (h : AdvancedRoute M a u ks r b v) (hu : OutputResidual M a u) :
+    OutputResidual M b v := by
+  induction h with
+  | nil => exact hu
+  | cons h hr ih => exact ih (advanced_step_transfer M hc _ _ _ _ _ h hu)
+
+theorem advanced_route_width {N : Nat} (M : DFA N)
+    {a b : Key N} {u v : Word} {ks : List (Key N)} {r : Nat}
+    (h : AdvancedRoute M a u ks r b v) :
+    PortWidthFiber.width v+2*r=PortWidthFiber.width u+((ks.map Prod.fst).map growth).sum := by
+  induction h with
+  | nil => simp
+  | cons h hr ih =>
+    have H := advanced_step_width M _ _ _ _ _ h
+    simp only [List.map_cons,List.sum_cons]
+    omega
+
+/-- A width-zero obstruction along actual chronological rows can be
+overcome ONLY by paying the explicit cumulative spatial advance.
+The underlying input width and whole-orbit growth are accounted
+exactly, not merely bounded. -/
+theorem actual_advanced_full_clock {N : Nat} (M : DFA N) (cut : Nat→Nat) (t k : Nat)
+    (b : Key N) (u v : Word) (r : Nat)
+    (hu : OutputResidual M (keyAt M t (cut t)) u)
+    (hr : AdvancedRoute M (keyAt M t (cut t)) u (actualKeys M cut (t+1) k) r b v) :
+    ∃ pre : Word, TailLink (stateAt t (cut t)) pre u ∧
+      AcceptFrom M (keyAt M t (cut t)).2 pre ∧
+      PortWidthFiber.width v+2*r+(orbit t).size=
+        PortWidthFiber.width pre+(orbit (t+k+1)).size := by
+  obtain ⟨pre,ht,ha⟩ := hu
+  refine ⟨pre,ht,ha,?_⟩
+  have h1 : PortWidthFiber.width u=PortWidthFiber.width pre+growth (stateAt t (cut t)) := tail_width_exact ht
+  have h2 := advanced_route_width M hr
+  have h3 := actual_key_clock M cut (t+1) k
+  have h4 := orbit_growth_clock t (cut t)
+  rw [show t+k+1=t+1+k by omega]
+  omega
+
+theorem actual_advanced_growth_budget {N : Nat} (M : DFA N) (cut : Nat→Nat) (t k : Nat)
+    (b : Key N) (u v : Word) (r : Nat)
+    (hu : OutputResidual M (keyAt M t (cut t)) u)
+    (hr : AdvancedRoute M (keyAt M t (cut t)) u (actualKeys M cut (t+1) k) r b v) :
+    (orbit (t+k+1)).size≤(orbit t).size+PortWidthFiber.width v+2*r := by
+  obtain ⟨pre,_,_,he⟩ := actual_advanced_full_clock M cut t k b u v r hu hr
+  omega
+
+/-- A successful advanced route into any auxiliary target whose
+residual is contained in the negative key would repair the gap.
+The exact spatial advances and containment must be supplied. -/
+theorem advanced_repair_conflict {N : Nat} (M : DFA N) (hc : Closed M)
+    {a b c : Key N} {u v : Word} {ks : List (Key N)} {r : Nat}
+    (hu : OutputResidual M a u) (hn : ¬OutputResidual M b v)
+    (hr : AdvancedRoute M a u ks r c v) (hle : OutLE M c b) : False :=
+  hn (hle v (advanced_route_transfer M hc hr hu))
+
+#print axioms advanced_step_transfer
+#print axioms advanced_step_width
+#print axioms advanced_route_transfer
+#print axioms advanced_route_width
+#print axioms actual_advanced_full_clock
+#print axioms actual_advanced_growth_budget
+#print axioms advanced_repair_conflict
+end Fusion196.AdvancedSpatialTime
