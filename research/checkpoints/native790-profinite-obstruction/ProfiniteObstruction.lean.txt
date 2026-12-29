@@ -1,0 +1,1139 @@
+import ShortObstruction
+import CofinalCounterModes
+
+namespace Native790.ProfiniteObstruction
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Fusion196.OrbitCuts Fusion196.PhysicalLanguage
+open Native610.NumericBridge
+open Native790.BasinSeparator Native790.ShortObstruction Native790.DepthResidualColor
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Finite right-congruence presentation on literal pair words.
+The center is NOT read by this congruence; it stays at the key. -/
+structure RightCongruence (N : Nat) where
+  code : List Nat→Fin N
+  right : ∀ u v x, code u=code v → code (u++[x])=code (v++[x])
+
+def zeroColor {N : Nat} (R : RightCongruence N) : Fin N :=
+  ⟨0,by have h:=(R.code []).isLt;omega⟩
+
+def swapColor {N : Nat} (R : RightCongruence N) (a : Fin N) : Fin N :=
+  if a=zeroColor R then R.code [] else if a=R.code [] then zeroColor R else a
+
+theorem swap_involutive {N : Nat} (R : RightCongruence N) (a : Fin N) :
+    swapColor R (swapColor R a)=a := by
+  unfold swapColor
+  by_cases hz : a=zeroColor R
+  · subst a
+    by_cases h : R.code []=zeroColor R <;> simp [h]
+  · by_cases hs : a=R.code []
+    · subst a
+      simp [hz]
+    · simp [hz,hs]
+
+theorem swap_injective {N : Nat} (R : RightCongruence N) (a b : Fin N)
+    (h : swapColor R a=swapColor R b) : a=b := by
+  have hh:=congrArg (swapColor R) h
+  rwa [swap_involutive,swap_involutive] at hh
+
+noncomputable def rep {N : Nat} (R : RightCongruence N) (a : Fin N) : List Nat := by
+  classical
+  exact if h : ∃ u, R.code u=a then Classical.choose h else []
+
+theorem rep_code {N : Nat} (R : RightCongruence N) (u : List Nat) :
+    R.code (rep R (R.code u))=R.code u := by
+  classical
+  unfold rep
+  rw [dif_pos ⟨u,rfl⟩]
+  exact Classical.choose_spec (show ∃ v,R.code v=R.code u from ⟨u,rfl⟩)
+
+/-- Explicit original DFA skeleton realizing EXACTLY the finite right
+congruence, including empty prefix, after swapping its start to zero. -/
+noncomputable def skeleton {N : Nat} (R : RightCongruence N) : DFA N where
+  positive := (R.code []).isLt |> fun h=>Nat.zero_lt_of_lt h
+  step a x := swapColor R (R.code (rep R (swapColor R a)++[x]))
+  final _ _ := false
+
+theorem skeleton_start {N : Nat} (R : RightCongruence N) :
+    (skeleton R).start=swapColor R (R.code []) := by
+  unfold swapColor
+  by_cases h : R.code []=zeroColor R
+  · rw [if_pos h,h]; rfl
+  · rw [if_neg h,if_pos rfl];rfl
+
+theorem skeleton_step {N : Nat} (R : RightCongruence N) (u : List Nat) (x : Nat) :
+    (skeleton R).step (swapColor R (R.code u)) x=swapColor R (R.code (u++[x])) := by
+  unfold skeleton
+  simp only [swap_involutive]
+  rw [R.right _ _ _ (rep_code R u)]
+
+theorem skeleton_run_from {N : Nat} (R : RightCongruence N) (u xs : List Nat) :
+    (skeleton R).run (swapColor R (R.code u)) xs=swapColor R (R.code (u++xs)) := by
+  induction xs generalizing u with
+  | nil => simp [DFA.run]
+  | cons x xs ih => rw [DFA.run_cons,skeleton_step,ih]; simp [List.append_assoc]
+
+theorem skeleton_run {N : Nat} (R : RightCongruence N) (u : List Nat) :
+    (skeleton R).run (skeleton R).start u=swapColor R (R.code u) := by
+  rw [skeleton_start,skeleton_run_from]
+  rfl
+
+theorem skeleton_exact {N : Nat} (R : RightCongruence N) (u v : List Nat) :
+    (skeleton R).run (skeleton R).start u=(skeleton R).run (skeleton R).start v ↔
+      R.code u=R.code v := by
+  rw [skeleton_run,skeleton_run]
+  exact ⟨swap_injective R _ _,congrArg (swapColor R)⟩
+
+def rightOf {N : Nat} (M : DFA N) : RightCongruence N where
+  code u := M.run M.start u
+  right u v x h := by rw [DFA.run_append,DFA.run_append,h]
+
+/-- Only actual word-key projection is needed for quotient edges.
+Unlike total transition commutation, this ignores unreachable
+skeleton states, which may differ without changing congruence. -/
+structure KeyProjects {K N : Nat} (F : DFA K) (M : DFA N) where
+  map : FoldKey K→FoldKey N
+  agrees : ∀ w, map (key F w)=key M w
+
+theorem keyProject_edge {K N : Nat} {F : DFA K} {M : DFA N} (P : KeyProjects F M)
+    (a b : FoldKey K) (h : QuotEdge F a b) : QuotEdge M (P.map a) (P.map b) := by
+  obtain ⟨u,v,hs,ha,hb⟩ := h
+  exact ⟨u,v,hs,(P.agrees u).symm.trans (congrArg P.map ha),(P.agrees v).symm.trans (congrArg P.map hb)⟩
+
+theorem keyProject_reach {K N : Nat} {F : DFA K} {M : DFA N} (P : KeyProjects F M)
+    (a b : FoldKey K) (h : QuotReach F a b) : QuotReach M (P.map a) (P.map b) := by
+  induction h with
+  | refl => exact .refl
+  | step _ he ih => exact .step ih (keyProject_edge P _ _ he)
+
+theorem keyProject_bad {K N : Nat} {F : DFA K} {M : DFA N} (P : KeyProjects F M)
+    (a : FoldKey K) (h : QuotBad F a) : QuotBad M (P.map a) := by
+  obtain ⟨w,hw,he⟩ := h
+  exact ⟨w,hw,(P.agrees w).symm.trans (congrArg P.map he)⟩
+
+def Obstructed {N : Nat} (M : DFA N) : Prop :=
+  ∃ a, QuotReach M (key M seed) a ∧ QuotBad M a
+
+theorem obstructed_iff_no_completion {N : Nat} (M : DFA N) :
+    Obstructed M ↔ ¬∃ B : DFA N, SkeletonEq M B ∧ Checker B := by
+  classical
+  constructor
+  · rintro ⟨a,hr,hb⟩ h
+    exact (fixed_skeleton_checker_iff M).mp h a hr hb
+  · intro h
+    have hh : ¬∀ a,QuotReach M (key M seed) a→¬QuotBad M a :=
+      fun h'=>h ((fixed_skeleton_checker_iff M).mpr h')
+    obtain ⟨a,ha⟩ := Classical.not_forall.mp hh
+    obtain ⟨hr,hb⟩ := Classical.not_imp.mp ha
+    exact ⟨a,hr,Classical.not_not.mp hb⟩
+
+theorem keyProject_obstructed {K N : Nat} {F : DFA K} {M : DFA N} (P : KeyProjects F M)
+    (h : Obstructed F) : Obstructed M := by
+  obtain ⟨a,hr,hb⟩ := h
+  have hh:=keyProject_reach P _ _ hr
+  rw [P.agrees] at hh
+  exact ⟨P.map a,hh,keyProject_bad P a hb⟩
+
+noncomputable def rightBack {N : Nat} (M : DFA N) : KeyProjects (skeleton (rightOf M)) M where
+  map a := (swapColor (rightOf M) a.1,a.2)
+  agrees w := by
+    unfold key
+    rw [skeleton_run,swap_involutive]
+    rfl
+
+/-- EXACT all-N characterization by every finite right congruence.
+No decision procedure for the outer infinite universal quantifier. -/
+theorem no_checker_iff_all_right :
+    (¬∃ N, ∃ M : DFA N, Checker M) ↔
+      ∀ N (R : RightCongruence N), Obstructed (skeleton R) := by
+  constructor
+  · intro h N R
+    apply (obstructed_iff_no_completion _).mpr
+    rintro ⟨B,_,hb⟩
+    exact h ⟨N,B,hb⟩
+  · intro h hex
+    obtain ⟨N,M,hM⟩ := hex
+    have hb := keyProject_obstructed (rightBack M) (h N (rightOf M))
+    exact (obstructed_iff_no_completion M).mp hb ⟨M,rfl,hM⟩
+
+theorem all_right_compact_certs_iff :
+    (¬∃ N, ∃ M : DFA N, Checker M) ↔
+      ∀ N (R : RightCongruence N), ∃ C, verifyCompact (skeleton R) C=true := by
+  rw [no_checker_iff_all_right]
+  constructor
+  · intro h N R
+    exact verifyCompact_complete _ ((obstructed_iff_no_completion _).mp (h N R))
+  · intro h N R
+    obtain ⟨C,hC⟩ := h N R
+    exact (obstructed_iff_no_completion _).mpr (verifyCompact_sound _ C hC)
+
+/-- Finite original transition products give directed common
+refinements. Terminal centers are retained by both projection maps. -/
+def pack {N K : Nat} (a : Fin N) (b : Fin K) : Fin (N*K) :=
+  ⟨a.val*K+b.val,by
+    have ha:=a.isLt
+    have hb:=b.isLt
+    have hc:=Nat.mul_le_mul_right K (show a.val+1≤N by omega)
+    rw [Nat.add_mul] at hc
+    omega⟩
+
+def leftProj {N K : Nat} (hk : 0<K) (a : Fin (N*K)) : Fin N :=
+  ⟨a.val/K,(Nat.div_lt_iff_lt_mul hk).mpr a.isLt⟩
+
+def rightProj {N K : Nat} (hk : 0<K) (a : Fin (N*K)) : Fin K :=
+  ⟨a.val%K,Nat.mod_lt _ hk⟩
+
+theorem left_pack {N K : Nat} (hk : 0<K) (a : Fin N) (b : Fin K) :
+    leftProj hk (pack a b)=a := by
+  apply Fin.ext
+  change (a.val*K+b.val)/K=a.val
+  rw [Nat.mul_comm a.val K,Nat.mul_add_div hk,Nat.div_eq_of_lt b.isLt,Nat.add_zero]
+
+theorem right_pack {N K : Nat} (hk : 0<K) (a : Fin N) (b : Fin K) :
+    rightProj hk (pack a b)=b := by
+  apply Fin.ext
+  change (a.val*K+b.val)%K=b.val
+  rw [Nat.mul_comm a.val K,Nat.mul_add_mod,Nat.mod_eq_of_lt b.isLt]
+
+def join {N K : Nat} (A : DFA N) (B : DFA K) : DFA (N*K) where
+  positive := Nat.mul_pos A.positive B.positive
+  step a x := pack (A.step (leftProj B.positive a) x) (B.step (rightProj B.positive a) x)
+  final _ _ := false
+
+def join_left {N K : Nat} (A : DFA N) (B : DFA K) : Projects (join A B) A where
+  map := leftProj B.positive
+  start := by apply Fin.ext; exact Nat.zero_div _
+  step a x := left_pack B.positive _ _
+
+def join_right {N K : Nat} (A : DFA N) (B : DFA K) : Projects (join A B) B where
+  map := rightProj B.positive
+  start := by apply Fin.ext; exact Nat.zero_mod _
+  step a x := right_pack B.positive _ _
+
+def toKeyProjects {K N : Nat} {F : DFA K} {M : DFA N} (P : Projects F M) : KeyProjects F M :=
+  ⟨projectKey P,project_key P⟩
+
+def Observer := Σ N : Nat,DFA N
+
+def unitDFA : DFA 1 where
+  positive := by decide
+  step _ _ := 0
+  final _ _ := false
+
+def commonObserver : List Observer→Observer
+  | [] => ⟨1,unitDFA⟩
+  | a::as => ⟨a.1*(commonObserver as).1,join a.2 (commonObserver as).2⟩
+
+/-- A common product observer refines every listed finite observer,
+with a specific key projection (not just a pigeonhole count). -/
+theorem common_projection (as : List Observer) (a : Observer) (ha : a∈as) :
+    Nonempty (KeyProjects (commonObserver as).2 a.2) := by
+  induction as with
+  | nil => simp at ha
+  | cons b bs ih =>
+    rcases List.mem_cons.mp ha with rfl|ha
+    · exact ⟨toKeyProjects (join_left a.2 (commonObserver bs).2)⟩
+    · obtain ⟨P⟩ := ih ha
+      let R := toKeyProjects (join_right b.2 (commonObserver bs).2)
+      refine ⟨⟨P.map ∘ R.map,fun w=>?_⟩⟩
+      change P.map (R.map (key (join b.2 (commonObserver bs).2) w))=key a.2 w
+      rw [R.agrees,P.agrees]
+
+/-- Directed family of finite right congruences, not just directed
+languages. Common product equality implies each component equality. -/
+theorem common_refines (as : List Observer) (u v : Word)
+    (h : key (commonObserver as).2 u=key (commonObserver as).2 v) :
+    ∀ a∈as,key a.2 u=key a.2 v := by
+  intro a ha
+  obtain ⟨P⟩ := common_projection as a ha
+  exact (P.agrees u).symm.trans ((congrArg P.map h).trans (P.agrees v))
+
+/-- Exact finite-family observation; centers are always part of
+the compared keys, not fictitious pair letters. -/
+def JointEq (as : List Observer) (u v : Word) : Prop :=
+  ∀ a∈as,key a.2 u=key a.2 v
+
+def JointChain (as : List Observer) : Word→List (Word×Word)→Word→Prop
+  | u,[],v => JointEq as u v
+  | u,(x,y)::xs,v => JointEq as u x ∧ Step x y ∧ JointChain as y xs v
+
+theorem witness_joint (as : List Observer) (u v : Word) (es : List (Word×Word))
+    (h : WitnessChain (commonObserver as).2 (key (commonObserver as).2 u) es (key (commonObserver as).2 v)) :
+    JointChain as u es v := by
+  induction es generalizing u with
+  | nil => exact common_refines as u v h
+  | cons e es ih =>
+    obtain ⟨he,hs,_,_,ht⟩ := h
+    exact ⟨common_refines as u e.1 he.symm,hs,ih e.2 ht⟩
+
+theorem joint_one_reach (a : Observer) (as : List Observer) (ha : a∈as)
+    (u v : Word) (es : List (Word×Word)) (h : JointChain as u es v) :
+    QuotReach a.2 (key a.2 u) (key a.2 v) := by
+  induction es generalizing u with
+  | nil =>
+    have he := h a ha
+    rw [he]
+    exact .refl
+  | cons e es ih =>
+    obtain ⟨he,hs,ht⟩ := h
+    exact quot_reach_trans a.2 (.step .refl ⟨e.1,e.2,hs,(he a ha).symm,rfl⟩) (ih e.2 ht)
+
+/-- Finite intersection/property: every finite collection of DFA
+observers can be obstructed by ONE stitched physical-edge list.
+The actual words may vary with the finite collection. -/
+theorem no_checker_iff_finite_joint :
+    (¬∃ N, ∃ M : DFA N, Checker M) ↔
+      ∀ as : List Observer, ∃ es w, JointChain as seed es w ∧ BadWitness w := by
+  constructor
+  · intro h as
+    let M := (commonObserver as).2
+    have hn : ¬∃ B : DFA (commonObserver as).1, SkeletonEq M B ∧ Checker B := by
+      rintro ⟨B,_,hb⟩
+      exact h ⟨_,B,hb⟩
+    obtain ⟨C,_,_,hc,hbad⟩ := (obstruction_iff M).mpr hn
+    exact ⟨C.edges,C.bad,witness_joint as seed C.bad C.edges hc,hbad⟩
+  · intro h
+    rintro ⟨N,M,hM⟩
+    let a : Observer := ⟨N,M⟩
+    obtain ⟨es,w,hc,hbad⟩ := h [a]
+    have hr:=joint_one_reach a [a] (by simp) seed w es hc
+    have hob : Obstructed M := ⟨key M w,hr,w,hbad,rfl⟩
+    exact (obstructed_iff_no_completion M).mp hob ⟨M,rfl,hM⟩
+
+/-- An inverse-limit point is an assignment of keys to EVERY
+finite observer. Coherence below is explicitly finite joint
+physical realizability, not arbitrary assignments. -/
+def Point := (a : Observer)→FoldKey a.1
+
+def pointOf (w : Word) : Point := fun a=>key a.2 w
+
+def RealizesPoint (p : Point) (as : List Observer) (w : Word) : Prop :=
+  ∀ a∈as,p a=key a.2 w
+
+def InPhysicalClosure (p : Point) : Prop :=
+  ∀ as,∃ w,Physical w ∧ RealizesPoint p as w
+
+def InStepClosure (p q : Point) : Prop :=
+  ∀ as,∃ u v,Step u v ∧ RealizesPoint p as u ∧ RealizesPoint q as v
+
+def InBadClosure (p : Point) : Prop :=
+  ∀ as,∃ w,BadWitness w ∧ RealizesPoint p as w
+
+theorem stepClosure_physical (p q : Point) (h : InStepClosure p q) :
+    InPhysicalClosure p ∧ InPhysicalClosure q := by
+  constructor
+  · intro as
+    obtain ⟨u,v,⟨L,r,hr,hu,hv⟩,hp,hq⟩ := h as
+    exact ⟨u,hu ▸ physical_of_fold hr,hp⟩
+  · intro as
+    obtain ⟨u,v,⟨L,r,hr,hu,hv⟩,hp,hq⟩ := h as
+    exact ⟨v,hv ▸ physical_of_fold (NormalizationBridge.admissible_next r L hr),hq⟩
+
+theorem badClosure_physical (p : Point) (h : InBadClosure p) : InPhysicalClosure p := by
+  intro as
+  obtain ⟨w,⟨L,r,hr,hw,_⟩,hp⟩ := h as
+  exact ⟨w,hw ▸ physical_of_fold hr,hp⟩
+
+/-- A finite coherent closure path is sufficient for all-N
+exclusion; no lifting to a path of *actual words* is asserted. -/
+inductive ClosureReach (p : Point) : Point→Prop where
+  | refl : ClosureReach p p
+  | step {q r} : ClosureReach p q → InStepClosure q r → ClosureReach p r
+
+theorem closure_step_project (p q : Point) (h : InStepClosure p q) (a : Observer) :
+    QuotEdge a.2 (p a) (q a) := by
+  obtain ⟨u,v,hs,hp,hq⟩ := h [a]
+  exact ⟨u,v,hs,(hp a (by simp)).symm,(hq a (by simp)).symm⟩
+
+theorem closure_reach_project (p q : Point) (h : ClosureReach p q) (a : Observer) :
+    QuotReach a.2 (p a) (q a) := by
+  induction h with
+  | refl => exact .refl
+  | step _ he ih => exact .step ih (closure_step_project _ _ he a)
+
+theorem closure_bad_project (p : Point) (h : InBadClosure p) (a : Observer) :
+    QuotBad a.2 (p a) := by
+  obtain ⟨w,hw,hp⟩ := h [a]
+  exact ⟨w,hw,(hp a (by simp)).symm⟩
+
+theorem coherent_limit_suffices (p : Point) (h : ClosureReach (pointOf seed) p)
+    (hb : InBadClosure p) :
+    ¬∃ N, ∃ M : DFA N, Checker M := by
+  rintro ⟨N,M,hM⟩
+  let a : Observer := ⟨N,M⟩
+  have hr := closure_reach_project _ _ h a
+  have hbad := closure_bad_project p hb a
+  have hob : Obstructed M := ⟨p a,hr,hbad⟩
+  exact (obstructed_iff_no_completion M).mp hob ⟨M,rfl,hM⟩
+
+/-- Inverse-limit compatibility under every exact key projection
+is automatic for finitely jointly realized points. -/
+theorem closure_projection_compatible (p : Point) (hp : InPhysicalClosure p)
+    (a b : Observer) (P : KeyProjects a.2 b.2) :
+    P.map (p a)=p b := by
+  obtain ⟨w,_,h⟩ := hp [a,b]
+  rw [h a (by simp),h b (by simp),P.agrees]
+
+/-- Generic countable inverse-limit lemma for a fixed SAME-type
+finite tower. It requires only finite vertex pools, good points at
+all levels and projection preserving goodness; projections need
+not be surjective. This is finite cofinal pruning, not an assumed
+infinite physical path. -/
+structure Tower (Q : Type) where
+  pool : Nat→List Q
+  good : Nat→Q→Prop
+  down : Nat→Q→Q
+  good_mem : ∀ n a,good n a→a∈pool n
+  maps_good : ∀ n a,good (n+1) a→good n (down n a)
+
+def lower {Q : Type} (T : Tower Q) (n : Nat) : Nat→Q→Q
+  | 0,a => a
+  | k+1,a => T.down n (lower T (n+1) k a)
+
+theorem lower_good {Q : Type} (T : Tower Q) (n k : Nat) (a : Q)
+    (h : T.good (n+k) a) : T.good n (lower T n k a) := by
+  induction k generalizing n with
+  | zero => exact h
+  | succ k ih =>
+    exact T.maps_good n _ (ih (n+1) (by rw [show n+1+k=n+(k+1) by omega];exact h))
+
+def Extendible {Q : Type} (T : Tower Q) (n : Nat) (a : Q) : Prop :=
+  ∀ B,∃ k, B≤k ∧ ∃ b,T.good (n+k) b ∧ lower T n k b=a
+
+theorem extendible_good {Q : Type} (T : Tower Q) (n : Nat) (a : Q)
+    (h : Extendible T n a) : T.good n a := by
+  obtain ⟨k,_,b,hb,he⟩ := h 0
+  exact he ▸ lower_good T n k b hb
+
+theorem extendible_root {Q : Type} (T : Tower Q) (h : ∀ n,∃ a,T.good n a) :
+    ∃ a,Extendible T 0 a := by
+  let P := fun (a : Q) (B : Nat)=>∃ k, B≤k ∧ ∃ b,T.good (0+k) b ∧ lower T 0 k b=a
+  have hm : ∀ a B C,B≤C→P a C→P a B := by
+    rintro a B C hbc ⟨k,hk,b,hb,he⟩
+    exact ⟨k,by omega,b,hb,he⟩
+  have hs : ∀ B,∃ a∈T.pool 0,P a B := by
+    intro B
+    obtain ⟨b,hb⟩ := h B
+    have hb' : T.good (0+B) b := by simpa using hb
+    exact ⟨lower T 0 B b,T.good_mem _ _ (lower_good T 0 B b hb'),
+      B,by omega,b,hb',rfl⟩
+  obtain ⟨a,_,ha⟩ := Fusion196.CofinalCounterModes.finite_cofinal (T.pool 0) P hm hs
+  exact ⟨a,ha⟩
+
+theorem extendible_next {Q : Type} (T : Tower Q) (n : Nat) (a : Q)
+    (ha : Extendible T n a) : ∃ b, T.down n b=a ∧ Extendible T (n+1) b := by
+  let P := fun (b : Q) (B : Nat)=> T.down n b=a ∧
+    ∃ k, B≤k ∧ ∃ c,T.good (n+1+k) c ∧ lower T (n+1) k c=b
+  have hm : ∀ b B C,B≤C→P b C→P b B := by
+    rintro b B C hbc ⟨he,k,hk,c,hc,h'⟩
+    exact ⟨he,k,by omega,c,hc,h'⟩
+  have hs : ∀ B,∃ b∈T.pool (n+1),P b B := by
+    intro B
+    obtain ⟨k,hk,c,hc,he⟩ := ha (B+1)
+    cases k with
+    | zero => omega
+    | succ k =>
+      have hh : T.good (n+1+k) c := by rw [show n+1+k=n+(k+1) by omega];exact hc
+      let b:=lower T (n+1) k c
+      refine ⟨b,T.good_mem _ _ (lower_good T (n+1) k c hh),?_,k,by omega,c,hh,rfl⟩
+      exact he
+  obtain ⟨b,_,hb⟩ := Fusion196.CofinalCounterModes.finite_cofinal (T.pool (n+1)) P hm hs
+  exact ⟨b,(hb 0).1,fun B=>(hb B).2⟩
+
+noncomputable def towerThread {Q : Type} (T : Tower Q) (h : ∀ n,∃ a,T.good n a) :
+    (n : Nat)→{a : Q // Extendible T n a}
+  | 0 => ⟨Classical.choose (extendible_root T h),Classical.choose_spec (extendible_root T h)⟩
+  | n+1 =>
+    let prev:=towerThread T h n
+    let e:=extendible_next T n prev.val prev.property
+    ⟨Classical.choose e,(Classical.choose_spec e).2⟩
+
+theorem tower_inverse_limit {Q : Type} (T : Tower Q) (h : ∀ n,∃ a,T.good n a) :
+    ∃ f : Nat→Q, (∀ n,T.good n (f n)) ∧ ∀ n,T.down n (f (n+1))=f n := by
+  refine ⟨fun n=>(towerThread T h n).val,?_,?_⟩
+  · intro n
+    exact extendible_good T n _ (towerThread T h n).property
+  · intro n
+    exact (Classical.choose_spec (extendible_next T n _ (towerThread T h n).property)).1
+
+/-- Constant-type encoding of original finite keys, for a tower
+whose observer sizes change with depth. Only valid encoded keys
+enter any candidate. -/
+abbrev RawKey := Nat×Option Nat
+def raw {N : Nat} (a : FoldKey N) : RawKey := (a.1.val,a.2)
+
+theorem raw_injective {N : Nat} (a b : FoldKey N) (h : raw a=raw b) : a=b := by
+  apply Prod.ext
+  · exact Fin.ext (congrArg Prod.fst h)
+  · exact congrArg (fun x : RawKey=>x.2) h
+
+def rawKey (O : Observer) (w : Word) : RawKey := raw (key O.2 w)
+
+def rawProject (A B : Observer) (P : KeyProjects A.2 B.2) (a : RawKey) : RawKey :=
+  if h : a.1<A.1 then raw (P.map (⟨a.1,h⟩,a.2)) else (0,a.2)
+
+theorem rawProject_key (A B : Observer) (P : KeyProjects A.2 B.2) (w : Word) :
+    rawProject A B P (rawKey A w)=rawKey B w := by
+  unfold rawProject rawKey
+  have hh : (raw (key A.2 w)).1<A.1 := (key A.2 w).1.isLt
+  rw [dif_pos hh]
+  change raw (P.map (key A.2 w))=_
+  rw [P.agrees]
+
+def RawEdge (O : Observer) (a : RawKey) (_ : Unit) (b : RawKey) : Prop :=
+  a=b ∨ ∃ u v,Step u v ∧ rawKey O u=a ∧ rawKey O v=b
+
+def RawBad (O : Observer) (a : RawKey) : Prop :=
+  ∃ w,BadWitness w ∧ rawKey O w=a
+
+def rawPool (O : Observer) : List RawKey := (keyPool O.1).map raw
+
+theorem raw_seed_mem (O : Observer) : rawKey O seed∈rawPool O :=
+  List.mem_map.mpr ⟨_,physical_key_mem O.2 seed ((physical_iff_foldable _).mpr original_seed_foldable),rfl⟩
+
+theorem rawEdge_mem (O : Observer) (a b : RawKey) (x : Unit) (h : RawEdge O a x b) :
+    a∈rawPool O → b∈rawPool O := by
+  intro ha
+  rcases h with h|⟨u,v,hs,hu,hv⟩
+  · rwa [←h]
+  · rw [←hv]
+    obtain ⟨L,q,had,_,hv'⟩ := hs
+    exact List.mem_map.mpr ⟨_,physical_key_mem O.2 v
+      (hv' ▸ physical_of_fold (NormalizationBridge.admissible_next q L had)),rfl⟩
+
+theorem rawEdge_project (A B : Observer) (P : KeyProjects A.2 B.2)
+    (a b : RawKey) (x : Unit) (h : RawEdge A a x b) :
+    RawEdge B (rawProject A B P a) x (rawProject A B P b) := by
+  rcases h with h|⟨u,v,hs,hu,hv⟩
+  · exact Or.inl (congrArg _ h)
+  · exact Or.inr ⟨u,v,hs,(rawProject_key A B P u).symm.trans (congrArg _ hu),
+      (rawProject_key A B P v).symm.trans (congrArg _ hv)⟩
+
+theorem rawBad_project (A B : Observer) (P : KeyProjects A.2 B.2) (a : RawKey)
+    (h : RawBad A a) : RawBad B (rawProject A B P a) := by
+  obtain ⟨w,hw,he⟩ := h
+  exact ⟨w,hw,(rawProject_key A B P w).symm.trans (congrArg _ he)⟩
+
+theorem rawTrace_of_quotient (O : Observer) {a b : FoldKey O.1}
+    {xs : List Unit} {ks : List (FoldKey O.1)}
+    (h : Trace (QuotLabel O.2) a b xs ks) :
+    Trace (RawEdge O) (raw a) (raw b) xs (ks.map raw) := by
+  induction h with
+  | nil a => exact .nil _
+  | cons he ht ih =>
+    obtain ⟨u,v,hs,hu,hv⟩ := he
+    exact .cons (Or.inr ⟨u,v,hs,congrArg raw hu,congrArg raw hv⟩) ih
+
+theorem rawTrace_project (A B : Observer) (P : KeyProjects A.2 B.2)
+    {a b : RawKey} {xs : List Unit} {ks : List RawKey}
+    (h : Trace (RawEdge A) a b xs ks) :
+    Trace (RawEdge B) (rawProject A B P a) (rawProject A B P b) xs
+      (ks.map (rawProject A B P)) := by
+  induction h with
+  | nil => exact .nil _
+  | cons he ht ih => exact .cons (rawEdge_project A B P _ _ _ he) ih
+
+theorem rawTrace_mem (O : Observer) {a b : RawKey} {xs : List Unit} {ks : List RawKey}
+    (h : Trace (RawEdge O) a b xs ks) (ha : a∈rawPool O) :
+    ∀ k∈ks,k∈rawPool O := by
+  induction h with
+  | nil a => intro k hk;simpa using (List.mem_singleton.mp hk) ▸ ha
+  | @cons a b c x xs ks he ht ih =>
+    intro k hk
+    rcases List.mem_cons.mp hk with rfl|hk
+    · exact ha
+    · exact ih (rawEdge_mem O a b x he ha) k hk
+
+theorem rawTrace_endpoint (O : Observer) {a b : RawKey} {xs : List Unit} {ks : List RawKey}
+    (h : Trace (RawEdge O) a b xs ks) (ha : a∈rawPool O) : b∈rawPool O := by
+  induction h with
+  | nil => exact ha
+  | cons he ht ih => exact ih (rawEdge_mem O _ _ _ he ha)
+
+theorem rawTrace_reach (O : Observer) {a b : FoldKey O.1} {xs : List Unit}
+    {ks : List RawKey} (h : Trace (RawEdge O) (raw a) (raw b) xs ks)
+    (_ha : a∈keyPool O.1) : QuotReach O.2 a b := by
+  have hm : ∀ {x y : RawKey} {xs : List Unit} {ks : List RawKey},
+      Trace (RawEdge O) x y xs ks →
+      ∀ a b : FoldKey O.1, x=raw a→y=raw b→QuotReach O.2 a b := by
+    intro x y xs ks h
+    induction h with
+    | nil q =>
+      intro a b ha hb
+      have he:=raw_injective a b (ha.symm.trans hb)
+      subst b;exact .refl
+    | @cons x y z l ls ks he ht ih =>
+      intro a b ha hb
+      rcases he with he|⟨u,v,hs,hu,hv⟩
+      · exact ih a b (he.symm.trans ha) hb
+      · have h1 : key O.2 u=a := raw_injective _ _ (hu.trans ha)
+        have h2 : y=raw (key O.2 v) := hv.symm
+        exact quot_reach_trans _ (.step .refl ⟨u,v,hs,h1,rfl⟩) (ih _ _ h2 hb)
+  exact hm h a b rfl rfl
+
+/-- Finite enumeration of all key vectors of fixed length. -/
+def vecPool {Q : Type} (pool : List Q) : Nat→List (List Q)
+  | 0 => [[]]
+  | n+1 => pool.flatMap (fun x=>(vecPool pool n).map (fun xs=>x::xs))
+
+theorem vecPool_mem {Q : Type} (pool : List Q) (xs : List Q) (h : ∀ x∈xs,x∈pool) :
+    xs∈vecPool pool xs.length := by
+  induction xs with
+  | nil => simp [vecPool]
+  | cons x xs ih =>
+    exact List.mem_flatMap.mpr ⟨x,h x List.mem_cons_self,
+      List.mem_map.mpr ⟨xs,ih (fun a ha=>h a (List.mem_cons_of_mem _ ha)),rfl⟩⟩
+
+/-- Fixed-length padded real-quotient path. Stutters are permitted
+ONLY as equality of exact keys, and cost no original claim. -/
+def GoodPath (O : Observer) (L : Nat) (ks : List RawKey) : Prop :=
+  ∃ b, Trace (RawEdge O) (rawKey O seed) b (List.replicate L ()) ks ∧ RawBad O b
+
+theorem goodPath_mem (O : Observer) (L : Nat) (ks : List RawKey)
+    (h : GoodPath O L ks) : ks∈vecPool (rawPool O) (L+1) := by
+  obtain ⟨b,ht,_⟩ := h
+  have hlen := trace_length ht
+  rw [List.length_replicate] at hlen
+  rw [←hlen]
+  exact vecPool_mem _ _ (rawTrace_mem O ht (raw_seed_mem O))
+
+theorem goodPath_project (A B : Observer) (P : KeyProjects A.2 B.2)
+    (L : Nat) (ks : List RawKey) (h : GoodPath A L ks) :
+    GoodPath B L (ks.map (rawProject A B P)) := by
+  obtain ⟨b,ht,hb⟩ := h
+  refine ⟨rawProject A B P b,?_,rawBad_project A B P b hb⟩
+  have hh:=rawTrace_project A B P ht
+  rwa [rawProject_key] at hh
+
+theorem trace_stutters (O : Observer) (a : RawKey) (k : Nat) :
+    ∃ ks, Trace (RawEdge O) a a (List.replicate k ()) ks := by
+  induction k with
+  | zero => exact ⟨[a],.nil _⟩
+  | succ k ih =>
+    obtain ⟨ks,hk⟩ := ih
+    exact ⟨a::ks,.cons (Or.inl rfl) hk⟩
+
+theorem goodPath_of_bounded_quotient (O : Observer) (L : Nat)
+    (h : ∃ b xs ks, Trace (QuotLabel O.2) (key O.2 seed) b xs ks ∧
+      xs.length≤L ∧ QuotBad O.2 b) : ∃ ks,GoodPath O L ks := by
+  obtain ⟨b,xs,ks,ht,hlen,w,hbad,he⟩ := h
+  have ht' := rawTrace_of_quotient O ht
+  obtain ⟨ls,hl⟩ := trace_stutters O (raw b) (L-xs.length)
+  obtain ⟨ms,hm⟩ := trace_append ht' hl
+  have hrep : xs++List.replicate (L-xs.length) ()=List.replicate L () := by
+    apply List.ext_getElem
+    · simp;omega
+    · intro i hi hj;cases (xs++List.replicate (L-xs.length) ())[i];cases (List.replicate L ())[i];rfl
+  rw [hrep] at hm
+  exact ⟨ms,raw b,hm,w,hbad,congrArg raw he⟩
+
+/-- A countable cofinal tower of finite observers and exact
+projection maps. Cofinality is explicit, not inferred from an
+arbitrary numerical sequence of state counts. -/
+structure ObserverTower where
+  obs : Nat→Observer
+  proj : ∀ n,KeyProjects (obs (n+1)).2 (obs n).2
+  cofinal : ∀ a : Observer,∃ n,Nonempty (KeyProjects (obs n).2 a.2)
+
+def pathTower (T : ObserverTower) (L : Nat) : Tower (List RawKey) where
+  pool n := vecPool (rawPool (T.obs n)) (L+1)
+  good n := GoodPath (T.obs n) L
+  down n ks := ks.map (rawProject (T.obs (n+1)) (T.obs n) (T.proj n))
+  good_mem _n _ks h := goodPath_mem _ _ _ h
+  maps_good _n _ks h := goodPath_project _ _ _ _ _ h
+
+/-- Rigorous bounded-length inverse-limit theorem: IF every quotient
+in a countable refining cofinal tower has a bad path using at most
+L edges, then exact coherent padded paths exist. No uniform L is
+inferred from all-N exclusion. -/
+theorem bounded_tower_compactness (T : ObserverTower) (L : Nat)
+    (h : ∀ n,∃ b xs ks, Trace (QuotLabel (T.obs n).2) (key (T.obs n).2 seed) b xs ks ∧
+      xs.length≤L ∧ QuotBad (T.obs n).2 b) :
+    ∃ f : Nat→List RawKey, (∀ n,GoodPath (T.obs n) L (f n)) ∧
+      ∀ n,(f (n+1)).map (rawProject (T.obs (n+1)) (T.obs n) (T.proj n))=f n := by
+  exact tower_inverse_limit (pathTower T L) (fun n=>goodPath_of_bounded_quotient (T.obs n) L (h n))
+
+theorem goodPath_obstructed (O : Observer) (L : Nat) (ks : List RawKey) (h : GoodPath O L ks) :
+    Obstructed O.2 := by
+  obtain ⟨b,ht,w,hw,he⟩ := h
+  rw [←he] at ht
+  exact ⟨key O.2 w,rawTrace_reach O ht (physical_key_mem _ _ ((physical_iff_foldable _).mpr original_seed_foldable)),w,hw,rfl⟩
+
+theorem coherent_tower_suffices (T : ObserverTower) (L : Nat)
+    (f : Nat→List RawKey) (h : ∀ n,GoodPath (T.obs n) L (f n)) :
+    ¬∃ N, ∃ M : DFA N, Checker M := by
+  rintro ⟨N,M,hM⟩
+  obtain ⟨n,⟨P⟩⟩ := T.cofinal ⟨N,M⟩
+  have hob:=keyProject_obstructed P (goodPath_obstructed (T.obs n) L _ (h n))
+  exact (obstructed_iff_no_completion M).mp hob ⟨M,rfl,hM⟩
+
+/-- Bounded literal prefix memory. Any finite physical width bound
+can be separated by a finite right congruence; longer or illegal
+prefixes go to an absorbing unknown code. -/
+def GoodPrefix (B : Nat) (p : List Nat) : Prop :=
+  p.length≤B ∧ ∀ x∈p,x≤18
+
+noncomputable def boundedValue (B : Nat) (p : List Nat) : Option (List Nat) := by
+  classical
+  exact if GoodPrefix B p then some p else none
+
+theorem goodPrefix_back (B : Nat) (p : List Nat) (x : Nat) :
+    GoodPrefix B (p++[x]) → GoodPrefix B p := by
+  rintro ⟨hlen,hval⟩
+  exact ⟨by simp at hlen;omega,fun x hx=>hval x (List.mem_append_left _ hx)⟩
+
+theorem boundedValue_right (B : Nat) (u v : List Nat) (x : Nat)
+    (h : boundedValue B u=boundedValue B v) :
+    boundedValue B (u++[x])=boundedValue B (v++[x]) := by
+  classical
+  unfold boundedValue at h ⊢
+  by_cases hu : GoodPrefix B u <;> by_cases hv : GoodPrefix B v
+  · rw [if_pos hu,if_pos hv] at h
+    exact Option.some.inj h ▸ rfl
+  · rw [if_pos hu,if_neg hv] at h;contradiction
+  · rw [if_neg hu,if_pos hv] at h;contradiction
+  · rw [if_neg (fun h=>hu (goodPrefix_back B u x h)),
+      if_neg (fun h=>hv (goodPrefix_back B v x h))]
+
+def boundedWords (B : Nat) : List (List Nat) :=
+  (List.range (B+1)).flatMap (vecPool (List.range 19))
+
+def boundedPool (B : Nat) : List (Option (List Nat)) :=
+  none::(boundedWords B).map some
+
+theorem goodPrefix_mem (B : Nat) (p : List Nat) (h : GoodPrefix B p) :
+    p∈boundedWords B := by
+  exact List.mem_flatMap.mpr ⟨p.length,List.mem_range.mpr (by have hh:=h.1;omega),
+    vecPool_mem _ _ (fun x hx=>List.mem_range.mpr (by have hh:=h.2 x hx;omega))⟩
+
+theorem boundedValue_mem (B : Nat) (p : List Nat) : boundedValue B p∈boundedPool B := by
+  classical
+  unfold boundedValue
+  by_cases h : GoodPrefix B p
+  · rw [if_pos h]
+    exact List.mem_cons_of_mem _ (List.mem_map.mpr ⟨p,goodPrefix_mem B p h,rfl⟩)
+  · rw [if_neg h]
+    exact List.mem_cons_self
+
+/-- Choice of a finite index is immaterial, as long as it names the
+same pool element. This avoids any assumption of injective coding
+for invalid/overflow prefix strings. -/
+noncomputable def indexCode {Q : Type} (xs : List Q) (a : Q) (h : a∈xs) : Fin xs.length :=
+  ⟨Classical.choose (List.getElem_of_mem h), (Classical.choose_spec (List.getElem_of_mem h)).choose⟩
+
+theorem indexCode_value {Q : Type} (xs : List Q) (a : Q) (h : a∈xs) :
+    xs[(indexCode xs a h).val]=a :=
+  (Classical.choose_spec (List.getElem_of_mem h)).choose_spec
+
+theorem indexCode_inj {Q : Type} (xs : List Q) (a b : Q) (ha : a∈xs) (hb : b∈xs)
+    (h : indexCode xs a ha=indexCode xs b hb) : a=b := by
+  have h1:=indexCode_value xs a ha
+  have h2:=indexCode_value xs b hb
+  rw [h] at h1
+  exact h1.symm.trans h2
+
+noncomputable def boundedCongruence (B : Nat) : RightCongruence (boundedPool B).length where
+  code p := indexCode (boundedPool B) (boundedValue B p) (boundedValue_mem B p)
+  right u v x h := by
+    have he := indexCode_inj _ _ _ _ _ h
+    have h' := boundedValue_right B u v x he
+    let a : {a // a∈boundedPool B} := ⟨boundedValue B (u++[x]),boundedValue_mem B (u++[x])⟩
+    let b : {a // a∈boundedPool B} := ⟨boundedValue B (v++[x]),boundedValue_mem B (v++[x])⟩
+    have hab : a=b := Subtype.ext h'
+    exact congrArg (fun a : {a // a∈boundedPool B}=>indexCode _ a.val a.property) hab
+
+theorem boundedCongruence_separates (B : Nat) (u v : List Nat)
+    (hu : GoodPrefix B u) (hv : GoodPrefix B v)
+    (h : (boundedCongruence B).code u=(boundedCongruence B).code v) : u=v := by
+  classical
+  have he := indexCode_inj _ _ _ (boundedValue_mem B u) (boundedValue_mem B v) h
+  change boundedValue B u=boundedValue B v at he
+  unfold boundedValue at he
+  rw [if_pos hu,if_pos hv] at he
+  exact Option.some.inj he
+
+theorem physical_goodPrefix (B : Nat) (w : Word) (h : Physical w)
+    (hlen : w.pairs.length≤B) : GoodPrefix B w.pairs := by
+  refine ⟨hlen,?_⟩
+  intro x hx
+  have hp := h.1
+  cases he : w.pairs with
+  | nil => simp [he] at hx
+  | cons a p =>
+    rw [he] at hp hx
+    rcases List.mem_cons.mp hx with rfl|hx
+    · exact hp.2.1
+    · exact hp.2.2 _ hx
+
+theorem boundedKey_separates (B : Nat) (u v : Word)
+    (hu : Physical u) (hv : Physical v)
+    (huB : u.pairs.length≤B) (hvB : v.pairs.length≤B)
+    (h : key (skeleton (boundedCongruence B)) u=key (skeleton (boundedCongruence B)) v) :
+    u=v := by
+  have he := congrArg Prod.fst h
+  have hc := congrArg Prod.snd h
+  have hp := boundedCongruence_separates B u.pairs v.pairs (physical_goodPrefix B u hu huB)
+    (physical_goodPrefix B v hv hvB) ((skeleton_exact _ _ _).mp he)
+  change u.center=v.center at hc
+  cases u;cases v;simp_all
+
+/-- Literal stitching (no quotient substitution at any join). -/
+def LiteralChain : Word→List (Word×Word)→Word→Prop
+  | u,[],v => u=v
+  | u,(x,y)::xs,v => u=x ∧ Step x y ∧ LiteralChain y xs v
+
+theorem literal_bad_propagates (u v : Word) (es : List (Word×Word))
+    (h : LiteralChain u es v) (hb : NumericBad v) : NumericBad u := by
+  induction es generalizing u with
+  | nil => exact h.symm ▸ hb
+  | cons e es ih =>
+    obtain ⟨he,hs,ht⟩ := h
+    exact he.symm ▸ basin_backward hs (ih _ ht)
+
+def BoundedEdges (B : Nat) (es : List (Word×Word)) : Prop :=
+  ∀ e∈es,e.1.pairs.length≤B ∧ e.2.pairs.length≤B
+
+theorem bounded_witness_literal (B : Nat) (u v : Word) (es : List (Word×Word))
+    (hu : Physical u) (hv : Physical v) (huB : u.pairs.length≤B) (hvB : v.pairs.length≤B)
+    (heB : BoundedEdges B es)
+    (h : WitnessChain (skeleton (boundedCongruence B)) (key (skeleton (boundedCongruence B)) u) es
+      (key (skeleton (boundedCongruence B)) v)) :
+    LiteralChain u es v := by
+  induction es generalizing u with
+  | nil => exact boundedKey_separates B u v hu hv huB hvB h
+  | cons e es ih =>
+    obtain ⟨he,hs,_,_,ht⟩ := h
+    obtain ⟨L,q,had,he1,he2⟩ := hs
+    have h1 : Physical e.1 := he1 ▸ physical_of_fold had
+    have h2 : Physical e.2 := he2 ▸ physical_of_fold (NormalizationBridge.admissible_next q L had)
+    have hlen:=heB e List.mem_cons_self
+    exact ⟨boundedKey_separates B u e.1 hu h1 huB hlen.1 he.symm,
+      ⟨L,q,had,he1,he2⟩,ih e.2 h2 hlen.2 (fun e hmem=>heB e (List.mem_cons_of_mem _ hmem)) ht⟩
+
+/-- Original consequence: if seed is outside NumericBad then for
+every width threshold there is a specific finite right congruence
+for which NO obstruction can have all real witness words bounded
+by that threshold. Hence if all-N exclusion AND Lychrel both hold,
+bounded-word compactness cannot turn those certificates into an
+actual path. Path length need not be bounded in this theorem. -/
+theorem bounded_real_witness_obstruction {B : Nat} (hB : 1≤B)
+    (hseed : ¬NumericBad seed) :
+    ∀ C, ValidObstruction (skeleton (boundedCongruence B)) C →
+      ¬(BoundedEdges B C.edges ∧ C.bad.pairs.length≤B) := by
+  intro C hC hbound
+  obtain ⟨_,_,hchain,hbad⟩ := hC
+  have hp : Physical seed := (physical_iff_foldable _).mpr original_seed_foldable
+  have hb : Physical C.bad := ((badWitness_cases _).mp hbad).1
+  have hlen : seed.pairs.length≤B := by simpa [seed] using hB
+  have hreal:=bounded_witness_literal B seed C.bad C.edges hp hb hlen hbound.2 hbound.1 hchain
+  exact hseed (literal_bad_propagates seed C.bad C.edges hreal (badWitness_basin _ hbad))
+
+theorem allN_outside_forces_unbounded_witnesses
+    (hno : ¬∃ N, ∃ M : DFA N, Checker M) (hs : ¬NumericBad seed) (B : Nat) (hB : 1≤B) :
+    ∃ C, verifyObstruction (skeleton (boundedCongruence B)) C=true ∧
+      ¬(BoundedEdges B C.edges ∧ C.bad.pairs.length≤B) := by
+  have hob := (no_checker_iff_all_right.mp hno) _ (boundedCongruence B)
+  obtain ⟨C,hC⟩ := verifyObstruction_complete _ ((obstructed_iff_no_completion _).mp hob)
+  exact ⟨C,hC,bounded_real_witness_obstruction hB hs C ((verifyObstruction_exact _ _).mp hC)⟩
+
+/-- Countability/cofinality must respect the ACTUAL finite alphabet,
+not arbitrary behavior of an original DFA on Nat labels >18.
+Only physical word keys matter for all exact Step and BadWitness. -/
+structure PhysicalProjects {K N : Nat} (F : DFA K) (M : DFA N) where
+  map : FoldKey K→FoldKey N
+  agrees : ∀ w,Physical w→map (key F w)=key M w
+
+def toPhysicalProjects {K N : Nat} {F : DFA K} {M : DFA N}
+    (P : KeyProjects F M) : PhysicalProjects F M :=
+  ⟨P.map,fun w _=>P.agrees w⟩
+
+def composePhysical {K N L : Nat} {F : DFA K} {M : DFA N} {B : DFA L}
+    (P : PhysicalProjects F M) (Q : PhysicalProjects M B) : PhysicalProjects F B :=
+  ⟨Q.map ∘ P.map,fun w hw=>by simp only [Function.comp_apply,P.agrees _ hw,Q.agrees _ hw]⟩
+
+theorem physicalProject_edge {K N : Nat} {F : DFA K} {M : DFA N} (P : PhysicalProjects F M)
+    (a b : FoldKey K) (h : QuotEdge F a b) : QuotEdge M (P.map a) (P.map b) := by
+  obtain ⟨u,v,⟨L,q,had,hu,hv⟩,ha,hb⟩ := h
+  have h1 : Physical u := hu ▸ physical_of_fold had
+  have h2 : Physical v := hv ▸ physical_of_fold (NormalizationBridge.admissible_next q L had)
+  exact ⟨u,v,⟨L,q,had,hu,hv⟩,(P.agrees u h1).symm.trans (congrArg P.map ha),
+    (P.agrees v h2).symm.trans (congrArg P.map hb)⟩
+
+theorem physicalProject_reach {K N : Nat} {F : DFA K} {M : DFA N} (P : PhysicalProjects F M)
+    (a b : FoldKey K) (h : QuotReach F a b) : QuotReach M (P.map a) (P.map b) := by
+  induction h with
+  | refl => exact .refl
+  | step _ he ih => exact .step ih (physicalProject_edge P _ _ he)
+
+theorem physicalProject_bad {K N : Nat} {F : DFA K} {M : DFA N} (P : PhysicalProjects F M)
+    (a : FoldKey K) (h : QuotBad F a) : QuotBad M (P.map a) := by
+  obtain ⟨w,⟨L,q,had,hw,hbad⟩,he⟩ := h
+  exact ⟨w,⟨L,q,had,hw,hbad⟩,(P.agrees w (hw ▸ physical_of_fold had)).symm.trans (congrArg P.map he)⟩
+
+theorem physicalProject_obstructed {K N : Nat} {F : DFA K} {M : DFA N}
+    (P : PhysicalProjects F M) (h : Obstructed F) : Obstructed M := by
+  obtain ⟨a,hr,hb⟩ := h
+  have hh:=physicalProject_reach P _ _ hr
+  have hseed : Physical seed := (physical_iff_foldable _).mpr original_seed_foldable
+  rw [P.agrees seed hseed] at hh
+  exact ⟨P.map a,hh,physicalProject_bad P a hb⟩
+
+/-- Explicit finite transition table enumeration for symbols 0..18.
+Outside this alphabet the default transition is zero; this does
+not affect any real physical word. n parameter means n+1 states. -/
+def tableDFA (n : Nat) (xs : List (Fin (n+1))) : DFA (n+1) where
+  positive := Nat.succ_pos _
+  step a x := if x<19 then xs.getD (19*a.val+x) 0 else 0
+  final _ _ := false
+
+def tableOf (n : Nat) (M : DFA (n+1)) : List (Fin (n+1)) :=
+  List.ofFn (fun i : Fin (19*(n+1))=>
+    M.step ⟨i.val/19,by have hi:=i.isLt;omega⟩ (i.val%19))
+
+theorem tableOf_step (n : Nat) (M : DFA (n+1)) (a : Fin (n+1)) (x : Nat)
+    (hx : x<19) : (tableDFA n (tableOf n M)).step a x=M.step a x := by
+  change (if x<19 then (tableOf n M).getD (19*a.val+x) 0 else 0)=_
+  rw [if_pos hx]
+  unfold tableOf
+  have hi : 19*a.val+x< (List.ofFn (fun i : Fin (19*(n+1))=>
+    M.step (⟨i.val/19,by have hi:=i.isLt;omega⟩ : Fin (n+1)) (i.val%19))).length := by
+    rw [List.length_ofFn]
+    have ha:=a.isLt
+    omega
+  rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem hi,Option.getD_some,List.getElem_ofFn]
+  simp only [Fin.val_mk]
+  have hdiv : (19*a.val+x)/19=a.val := by
+    rw [Nat.mul_add_div (by decide : 0<19),Nat.div_eq_of_lt hx,Nat.add_zero]
+  have he : (⟨(19*a.val+x)/19,by rw [hdiv];exact a.isLt⟩ : Fin (n+1))=a := Fin.ext hdiv
+  rw [he,Nat.mul_add_mod,Nat.mod_eq_of_lt hx]
+
+theorem tableOf_run (n : Nat) (M : DFA (n+1)) (a : Fin (n+1)) (xs : List Nat)
+    (h : ∀ x∈xs,x≤18) :
+    (tableDFA n (tableOf n M)).run a xs=M.run a xs := by
+  induction xs generalizing a with
+  | nil => rfl
+  | cons x xs ih =>
+    have hx:=h x List.mem_cons_self
+    rw [DFA.run_cons,DFA.run_cons,tableOf_step n M a x (by omega),ih _ (fun y hy=>h y (List.mem_cons_of_mem _ hy))]
+
+def tableOf_physical (n : Nat) (M : DFA (n+1)) :
+    PhysicalProjects (tableDFA n (tableOf n M)) M where
+  map := id
+  agrees w h := by
+    unfold key
+    change ((tableDFA n (tableOf n M)).run M.start w.pairs,w.center)=(M.run M.start w.pairs,w.center)
+    rw [tableOf_run _ _ _ _ (physical_goodPrefix w.pairs.length w h (by omega)).2]
+
+def stage (n : Nat) : List Observer :=
+  (vecPool (finPool (n+1)) (19*(n+1))).map (fun xs=>⟨n+1,tableDFA n xs⟩)
+
+theorem stage_contains (n : Nat) (M : DFA (n+1)) :
+    (⟨n+1,tableDFA n (tableOf n M)⟩ : Observer)∈stage n := by
+  unfold stage
+  apply List.mem_map.mpr
+  refine ⟨tableOf n M,?_,rfl⟩
+  have h:=vecPool_mem (finPool (n+1)) (tableOf n M) (fun x _=>fin_mem _ x)
+  simpa [tableOf] using h
+
+def countableObs : Nat→Observer
+  | 0 => commonObserver (stage 0)
+  | n+1 =>
+      ⟨(countableObs n).1*(commonObserver (stage (n+1))).1,
+        join (countableObs n).2 (commonObserver (stage (n+1))).2⟩
+
+def countableProj (n : Nat) : KeyProjects (countableObs (n+1)).2 (countableObs n).2 :=
+  toKeyProjects (join_left (countableObs n).2 (commonObserver (stage (n+1))).2)
+
+theorem countableObs_stage (n : Nat) (a : Observer) (h : a∈stage n) :
+    Nonempty (KeyProjects (countableObs n).2 a.2) := by
+  cases n with
+  | zero => exact common_projection _ _ h
+  | succ n =>
+    obtain ⟨P⟩ := common_projection _ _ h
+    let R := toKeyProjects (join_right (countableObs n).2 (commonObserver (stage (n+1))).2)
+    refine ⟨⟨P.map ∘ R.map,fun w=>?_⟩⟩
+    change P.map (R.map (key (join (countableObs n).2 (commonObserver (stage (n+1))).2) w))=key a.2 w
+    rw [R.agrees,P.agrees]
+
+/-- Actual finite alphabet yields a countable cofinal tower for
+physical observations. Not cofinal for arbitrary illegal Nat
+labels, which are deliberately outside the original contract. -/
+theorem countable_physical_cofinal (a : Observer) :
+    ∃ n,Nonempty (PhysicalProjects (countableObs n).2 a.2) := by
+  obtain ⟨N,M⟩ := a
+  cases N with
+  | zero => exact (Nat.lt_irrefl 0 M.positive).elim
+  | succ n =>
+    obtain ⟨P⟩ := countableObs_stage n _ (stage_contains n M)
+    exact ⟨n,⟨composePhysical (toPhysicalProjects P) (tableOf_physical n M)⟩⟩
+
+/-- Concrete countable tower candidate vectors on exact original
+physical quotient keys. -/
+def actualPathTower (L : Nat) : Tower (List RawKey) where
+  pool n := vecPool (rawPool (countableObs n)) (L+1)
+  good n := GoodPath (countableObs n) L
+  down n ks := ks.map (rawProject (countableObs (n+1)) (countableObs n) (countableProj n))
+  good_mem _n _ks h := goodPath_mem _ _ _ h
+  maps_good _n _ks h := goodPath_project _ _ _ _ _ h
+
+theorem actual_tower_limit (L : Nat) (h : ∀ n,∃ ks,GoodPath (countableObs n) L ks) :
+    ∃ f : Nat→List RawKey, (∀ n,GoodPath (countableObs n) L (f n)) ∧
+      ∀ n,(f (n+1)).map (rawProject (countableObs (n+1)) (countableObs n) (countableProj n))=f n :=
+  tower_inverse_limit (actualPathTower L) h
+
+theorem actual_tower_suffices (L : Nat) (f : Nat→List RawKey)
+    (h : ∀ n,GoodPath (countableObs n) L (f n)) :
+    ¬∃ N, ∃ M : DFA N, Checker M := by
+  rintro ⟨N,M,hM⟩
+  obtain ⟨n,⟨P⟩⟩ := countable_physical_cofinal ⟨N,M⟩
+  have hob := physicalProject_obstructed P (goodPath_obstructed (countableObs n) L _ (h n))
+  exact (obstructed_iff_no_completion M).mp hob ⟨M,rfl,hM⟩
+
+theorem no_checker_iff_countable_tower :
+    (¬∃ N, ∃ M : DFA N, Checker M) ↔ ∀ n,Obstructed (countableObs n).2 := by
+  constructor
+  · intro h n
+    apply (obstructed_iff_no_completion _).mpr
+    rintro ⟨B,_,hb⟩
+    exact h ⟨_,B,hb⟩
+  · intro h
+    rintro ⟨N,M,hM⟩
+    obtain ⟨n,⟨P⟩⟩ := countable_physical_cofinal ⟨N,M⟩
+    exact (obstructed_iff_no_completion M).mp (physicalProject_obstructed P (h n)) ⟨M,rfl,hM⟩
+
+/-- Abstract finite-tower countermodel to the inference
+"each quotient has a path, hence there is one uniform length".
+Level n is a bounded directed line 0,...,n+1; truncation preserves
+stutters and edges. NOT asserted to be decimal Step quotients. -/
+def ToyEdge (n a : Nat) (_ : Unit) (b : Nat) : Prop :=
+  (a=b ∨ b=a+1) ∧ b≤n+1
+
+theorem toy_project (n a b : Nat) (h : ToyEdge (n+1) a () b) :
+    ToyEdge n (min a (n+1)) () (min b (n+1)) := by
+  unfold ToyEdge at h ⊢
+  rcases h with ⟨he,hb⟩
+  constructor
+  · rcases he with rfl|rfl
+    · exact Or.inl rfl
+    · omega
+  · omega
+
+theorem toy_trace_length {n a b : Nat} {xs : List Unit} {ks : List Nat}
+    (h : Trace (ToyEdge n) a b xs ks) : b≤a+xs.length := by
+  induction h with
+  | nil => simp
+  | @cons a b c x xs ks he ht ih =>
+    have hstep : b≤a+1 := by rcases he.1 with rfl|rfl <;> omega
+    simp only [List.length_cons];omega
+
+theorem toy_trace_exists (n a k : Nat) (h : a+k≤n+1) :
+    ∃ ks, Trace (ToyEdge n) a (a+k) (List.replicate k ()) ks := by
+  induction k generalizing a with
+  | zero => simpa using (show ∃ ks, Trace (ToyEdge n) a a [] ks from ⟨[a],.nil _⟩)
+  | succ k ih =>
+    obtain ⟨ks,ht⟩ := ih (a+1) (by omega)
+    have he : ToyEdge n a () (a+1) := ⟨Or.inr rfl,by omega⟩
+    have hsum : a+1+k=a+(k+1) := by omega
+    rw [hsum] at ht
+    exact ⟨a::ks,.cons he ht⟩
+
+theorem toy_no_uniform_bound :
+    (∀ n,∃ xs ks,Trace (ToyEdge n) 0 (n+1) xs ks) ∧
+      ¬∃ L,∀ n,∃ xs ks,Trace (ToyEdge n) 0 (n+1) xs ks ∧ xs.length≤L := by
+  constructor
+  · intro n
+    obtain ⟨ks,h⟩ := toy_trace_exists n 0 (n+1) (by omega)
+    exact ⟨_,ks,by simpa using h⟩
+  · rintro ⟨L,h⟩
+    obtain ⟨xs,ks,ht,hlen⟩ := h L
+    have ht' := toy_trace_length ht
+    omega
+
+#print axioms toy_project
+#print axioms toy_trace_length
+#print axioms toy_trace_exists
+#print axioms toy_no_uniform_bound
+#print axioms physicalProject_edge
+#print axioms physicalProject_reach
+#print axioms physicalProject_bad
+#print axioms physicalProject_obstructed
+#print axioms tableOf_step
+#print axioms tableOf_run
+#print axioms tableOf_physical
+#print axioms stage_contains
+#print axioms countableObs_stage
+#print axioms countable_physical_cofinal
+#print axioms actual_tower_limit
+#print axioms actual_tower_suffices
+#print axioms no_checker_iff_countable_tower
+#print axioms goodPrefix_back
+#print axioms boundedValue_right
+#print axioms goodPrefix_mem
+#print axioms boundedValue_mem
+#print axioms indexCode_value
+#print axioms indexCode_inj
+#print axioms boundedCongruence_separates
+#print axioms physical_goodPrefix
+#print axioms boundedKey_separates
+#print axioms literal_bad_propagates
+#print axioms bounded_witness_literal
+#print axioms bounded_real_witness_obstruction
+#print axioms allN_outside_forces_unbounded_witnesses
+#print axioms raw_injective
+#print axioms rawProject_key
+#print axioms raw_seed_mem
+#print axioms rawEdge_mem
+#print axioms rawEdge_project
+#print axioms rawBad_project
+#print axioms rawTrace_of_quotient
+#print axioms rawTrace_project
+#print axioms rawTrace_mem
+#print axioms rawTrace_endpoint
+#print axioms rawTrace_reach
+#print axioms vecPool_mem
+#print axioms goodPath_mem
+#print axioms goodPath_project
+#print axioms trace_stutters
+#print axioms goodPath_of_bounded_quotient
+#print axioms bounded_tower_compactness
+#print axioms goodPath_obstructed
+#print axioms coherent_tower_suffices
+#print axioms lower_good
+#print axioms extendible_good
+#print axioms extendible_root
+#print axioms extendible_next
+#print axioms tower_inverse_limit
+#print axioms witness_joint
+#print axioms joint_one_reach
+#print axioms no_checker_iff_finite_joint
+#print axioms stepClosure_physical
+#print axioms badClosure_physical
+#print axioms closure_step_project
+#print axioms closure_reach_project
+#print axioms closure_bad_project
+#print axioms coherent_limit_suffices
+#print axioms closure_projection_compatible
+#print axioms left_pack
+#print axioms right_pack
+#print axioms join_left
+#print axioms join_right
+#print axioms common_projection
+#print axioms common_refines
+#print axioms keyProject_edge
+#print axioms keyProject_reach
+#print axioms keyProject_bad
+#print axioms obstructed_iff_no_completion
+#print axioms keyProject_obstructed
+#print axioms no_checker_iff_all_right
+#print axioms all_right_compact_certs_iff
+#print axioms swap_involutive
+#print axioms swap_injective
+#print axioms rep_code
+#print axioms skeleton_start
+#print axioms skeleton_step
+#print axioms skeleton_run_from
+#print axioms skeleton_run
+#print axioms skeleton_exact
+end Native790.ProfiniteObstruction
