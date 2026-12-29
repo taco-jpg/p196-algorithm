@@ -2,8 +2,8 @@ from pathlib import Path
 import subprocess, os, sys, time, hashlib, json, re, resource
 
 ROOT = Path(__file__).resolve().parent
-BIN = Path('/workspace/scratch/p196-manager365-native-recovery/runtime36/lean4/bin')
-CHECKER = Path('/workspace/scratch/p196-manager365-native-recovery/runtime36/checker/.lake/build/bin/lean4checker')
+BIN = Path(os.environ.get('P196_LEAN_BIN', '/workspace/scratch/760d409a103a/runtime/lean-4.19.0-linux/bin'))
+CHECKER = Path(os.environ.get('P196_CHECKER', '/workspace/scratch/760d409a103a/runtime/lean4checker-e11f65c651edd58d68ba260015d2bfde5102cd7f/.lake/build/bin/lean4checker'))
 ENV = dict(os.environ, LEAN_PATH=str(ROOT/'obj'), LEAN_NUM_THREADS='1', PATH=str(BIN)+os.pathsep+os.environ['PATH'])
 
 def limit():
