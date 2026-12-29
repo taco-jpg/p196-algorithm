@@ -1,0 +1,114 @@
+import P196.Direct196Nongrowth.CanonicalTenSevenSixteenOne
+import P196.Direct196Nongrowth.OneEightSevenBitIncoming
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+On the SAME canonical f feeding e=[1,8,8] with retained fourth10 or11,
+the new [10,7+9*A,1] cut excludes reflected second bit0.
+The fourth emission then forces e3=10, f3=18, reflected third bit1,
+low carry4=1 and width>=7. No new canonical choice or physical edge.
+-/
+
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  SevenColumnProjection P196.Prefix10171.Branch1279Transport
+  Actual196FourteenSourceNineReturnSlice
+  Direct196Nongrowth.OneEightSevenBitIncoming
+  Direct196Nongrowth.CanonicalTenSevenSixteenOne
+
+namespace Direct196Nongrowth.CanonicalOneEightEightTenIncoming
+
+def CanonicalOneEightEightTenIncomingData
+    (t L N : Nat) (f e : Nat → Nat) : Prop :=
+  Canonical (orbit 196 t) f L ∧
+  OneEightSevenBitIncomingData (columnSum f L) e L N 1 ∧
+  6 ≤ L ∧ (e 3 = 10 ∨ e 3 = 11) ∧
+  carry (columnSum f L) (L - 2) = 1 ∧
+  carry (columnSum f L) (L - 3) = 1 ∧
+  carry (columnSum f L) 3 = 1 ∧
+  carry (columnSum f L) 4 = 1 ∧
+  e 3 = 10 ∧
+  wordPrefix (columnSum f L) 4 =
+    [10,7 + 9 * carry (columnSum f L) (L - 1),10,18] ∧
+  7 ≤ L
+
+private theorem fourth_scalar
+    (X H U E : Nat) (_bound : X ≤ 18) (_bitH : H ≤ 1)
+    (_bitU : U ≤ 1) (_high : H = (X + U) / 10)
+    (_emission : E = (X + 1) % 10 + (10 + H) % 10)
+    (_large : 10 ≤ E) : H = 1 ∧ X = 18 ∧ E = 10 := by
+  have one : H = 1 := by omega
+  have value : X = 18 := by omega
+  exact ⟨one, value, by omega⟩
+
+theorem actual_one_eight_eight_ten_incoming
+    (t L N : Nat) (f e : Nat → Nat)
+    (can : Canonical (orbit 196 t) f L)
+    (data : OneEightSevenBitIncomingData (columnSum f L) e L N 1)
+    (fit : 6 ≤ L) (fourth : e 3 = 10 ∨ e 3 = 11) :
+    CanonicalOneEightEightTenIncomingData t L N f e := by
+  let q := columnSum f L
+  change OneEightSevenBitIncomingData q e L N 1 at data
+  have wholeData := data
+  rcases data with
+    ⟨ha, edge, _targetPrefix, _bitOne, grows, _width, _fitThree,
+      sourcePrefix, _lowOne, _lowTwo, lowThree, bitOne, bitTwo,
+      bitThree, _corner⟩
+  have highTwo : carry q (L - 2) = 1 := by
+    by_cases zero : carry q (L - 2) = 0
+    · have prefixOne : wordPrefix q 3 =
+          [10,7 + 9 * carry q (L - 1),1] := by
+        simpa only [sourcePrefix.2.1, sourcePrefix.2.2.1,
+          sourcePrefix.2.2.2, zero, Nat.mul_zero, Nat.add_zero] using
+          (prefix_three q)
+      exact False.elim (actual_ten_seven_sixteen_one_impossible
+        t L (carry q (L - 1)) f (by omega) bitOne can prefixOne)
+    · omega
+  have first : q 0 = 10 := sourcePrefix.2.1
+  have second : q 1 = 7 + 9 * carry q (L - 1) := sourcePrefix.2.2.1
+  have third : q 2 = 10 := by
+    have value := sourcePrefix.2.2.2
+    omega
+  have lowThreeOne : carry q 3 = 1 := by omega
+  have fourthBit : carry q (L - 4) ≤ 1 :=
+    carry_bounded q L ha.2.2.1 (L - 4) (Nat.sub_le L 4)
+  have indexFour : L - 1 - 3 = L - 4 := by omega
+  have indexThree : L - 1 - 2 = L - 3 := by omega
+  have highThirdLaw : carry q (L - 3) =
+      (q 3 + carry q (L - 4)) / 10 := by
+    simpa only [indexFour] using
+      (folded_carry_transition q L 3 (by omega) ha.2.2.2.1).2
+  have delayedThird : extended q L (L - 3) =
+      (10 + carry q (L - 3)) % 10 := by
+    simpa only [indexThree, third] using
+      (folded_delay_update q L 2 (by omega) ha.2.2.2.1)
+  have fourthEquation : e 3 =
+      (q 3 + 1) % 10 + (10 + carry q (L - 3)) % 10 := by
+    have out := (edge.2 3 (by omega)).trans
+      (folded_emission_overflow q L 3 (by omega) grows)
+    simpa only [lowThreeOne, delayedThird] using out
+  have result := fourth_scalar (q 3) (carry q (L - 3))
+    (carry q (L - 4)) (e 3) (ha.2.2.1 3 (by omega))
+    bitThree fourthBit highThirdLaw fourthEquation (by omega)
+  have highThree : carry q (L - 3) = 1 := result.1
+  have sourceFourth : q 3 = 18 := result.2.1
+  have targetFourth : e 3 = 10 := result.2.2
+  have lowFourLaw : carry q 4 = (q 3 + carry q 3) / 10 :=
+    (folded_carry_transition q L 3 (by omega) ha.2.2.2.1).1
+  have lowFour : carry q 4 = 1 := by omega
+  have prefixFour : wordPrefix q 4 =
+      [10,7 + 9 * carry q (L - 1),10,18] := by
+    simpa only [first, second, third, sourceFourth] using (prefix_four q)
+  have fitSeven : 7 ≤ L := by
+    by_cases large : 7 ≤ L
+    · exact large
+    · have six : L = 6 := by omega
+      have symmetry : q 2 = q 3 := by
+        simpa only [six] using (ha.2.2.2.1 2 (by omega))
+      omega
+  exact ⟨can, wholeData, fit, fourth, highTwo, highThree,
+    lowThreeOne, lowFour, targetFourth, prefixFour, fitSeven⟩
+
+end Direct196Nongrowth.CanonicalOneEightEightTenIncoming
