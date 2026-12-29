@@ -1,0 +1,11 @@
+"use strict";
+const fs=require("fs"),path=require("path");
+const root=__dirname;
+const manifest=JSON.parse(fs.readFileSync(path.join(root,"INPUT_REFERENCES.json"),"utf8"));
+const intake=JSON.parse(fs.readFileSync(path.join(root,"SOURCE_INTAKE.json"),"utf8"));
+const {H}=require("./hash_runtime.cjs");
+const {checkIntake}=require("./check_intake.cjs");
+const bodies=Object.fromEntries(manifest.references.map(r=>[r.id,fs.readFileSync(path.join(root,r.body_file),"utf8")]));
+const result=checkIntake({intake,references:manifest.references,bodies},H);
+process.stdout.write(JSON.stringify(result,null,2)+"\n");
+if(result.failed)process.exitCode=1;
