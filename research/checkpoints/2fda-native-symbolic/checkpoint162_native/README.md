@@ -1,9 +1,11 @@
-# Checkpoint162 native continuation
+# CP162 exact native continuation
 
-Attempt009 checks21 source candidates with105 public exports. The191 accepted provider pairs are reused without compiling or replaying their proofs. The183-pair exact donor is attempt008; its eight accepted targets are restored from public exact object transports. Every new target requires strict Lean4.19 compilation, unchanged-object official kernel replay, and an imported type/axiom audit.
+Decimal196 and the complete actual first-hit k1 obligation remain open.
 
-Through attempt008,24 new modules with121 public exports and one historical cache recovery with4 exports have passed all three native stages. Counts include arithmetic helpers and history maps, not independent branch exclusions. Seven of eight p1 band choices are excluded uniformly; the surviving exact ancestry reaches [1,5,9,12] or [1,5,13,9]. The finite kernel certificate reaches4096. Later occurrence claims remain data until their complete certificate passes.
+The single owned branch retains exact accepted providers without rerunning their proofs. Through completed008,24 new modules expose121 checked public theorems; one historical four-export module is cache recovery only. Early009 adds four checked symbolic modules and19 exports, bringing that subtotal to28 new modules/140 exports. These counts include arithmetic support and history projections, not independent exclusions.
 
-Attempt009 tests repaired cap Zero7 and construction balances5; narrow p1 exclusion using the original fifth-column11..14 bounds; original-entry composition forcing p=u=0; exact p0,u0,r1 return; SAME-U and SAME-W construction histories; and finite blocks009 through012. The narrow source was corrected before any native execution, changing three scalar literals inside one private proof. Original source variants, failed observations and exact declarations remain retained. Decimal196 and the complete actual first-palindrome k1 obligation remain open.
+The original009 run continues its finite blocks009–012. Configuration010 excludes every accepted009 symbolic target and all four still-running finite targets. Its first candidate is the direct original b=0 fifth-column contradiction, using accepted FiveFiveThree only. Remaining candidates are observed-error repairs, their previously blocked descendants, and two original-history refinements.
 
-Canonical publication through007 uses unchanged repository gates. Archived audit programs retain exact contents with archival filename suffixes. The existing owned branch remains the only branch used for this continuation.
+Every target must pass Lean4.19 strict compilation, official kernel replay of the unchanged object, and imported type/axiom audits. No failed or source-only candidate is counted as a theorem. The allowed axioms are propext, Classical.choice and Quot.sound.
+
+All original008 UTF-8 records are preserved under attempt008/full-originals; binary objects remain in the original ZIP and exact accepted transports. Archived Lean audit sources use .lean.txt; structured workflow originals retain .yml. Their bytes are unchanged. Accepted009 results, original failures, source repairs and queue-scope correction are retained alongside configuration010.
