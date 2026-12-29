@@ -1,0 +1,1 @@
+Partial only: shard06 verifies remaining H checks38–40, HCGraphHExact, C checks1–8. 12 modules/44 endpoints; cumulative 80/175 modules, 206 endpoints. Complete head-projection mixed graph certificate and masked strict rank witness now checked. C graph, combined coverage and final eventual theorem pending. Original source-only custody a41b8f0f9798e7a8ad258d332b2ccea7b6997f2f.
