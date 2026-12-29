@@ -1,0 +1,35 @@
+(function makeLocalExclusionContext(input,U){
+ const checks=[];function ok(label,value){checks.push({label,pass:!!value});if(!value)throw Error(label);}
+ const boxes=input.boxes;
+ for(const[k,b]of Object.entries(boxes))ok("whole input "+k,U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);
+ const old=JSON.parse(boxes.parent.raw),reuse=JSON.parse(boxes.reuse.raw),members=JSON.parse(boxes.original159.raw);
+ const rows=new Map(members.module_members.map(r=>[r.module,r]));
+ const oldNodes=new Map(old.graph.nodes.map(r=>[r.module,r]));
+ const accepted96=old.original_module_members.map(r=>{const current=rows.get(r.module);ok("original member "+r.module,!!current&&["source","object"].every(k=>["blob","bytes","sha256"].every(f=>r[k][f]===current[k][f])));return current;});
+ const common=reuse.closure.filter(r=>oldNodes.has(r.module));
+ ok("95 original overlaps",common.length===95);
+ for(const r of common){const o=rows.get(r.module);ok("CP152 common object/source "+r.module,["source","object"].every(k=>["blob","bytes","sha256"].every(f=>r[k][f]===o[k][f])));ok("CP152 common imports "+r.module,U.eq(r.imports,oldNodes.get(r.module).imports));}
+ const fresh=reuse.closure.filter(r=>!oldNodes.has(r.module));ok("25 additional accepted modules",fresh.length===25);
+ const specs=[
+ {key:"zero",module:"P196.Direct196Nongrowth.TwelveEighteenZeroSmallFourthExclusion",namespace:"TwelveEighteenZeroSmallFourthExclusion",endpoints:[["actual_three_four_ten_two_impossible",6],["actual_twelve_eighteen_zero_small_fourth_impossible",8],["supplied_three_twelve_nine_one_nonzero",4]]},
+ {key:"nine",module:"P196.Direct196Nongrowth.TwelveEighteenNineTenExclusion",namespace:"Direct196Nongrowth.TwelveEighteenNineTenExclusion",endpoints:[["actual_twelve_eighteen_nine_ten_impossible",6]]},
+ {key:"joint",module:"P196.Direct196Nongrowth.FourteenEightEighteenNineExclusion",namespace:"Direct196Nongrowth.FourteenEightEighteenNineExclusion",endpoints:[["supplied_three_twelve_nine_one_impossible",4],["actual_three_twelve_nine_one_impossible",6],["supplied_fourteen_eight_eighteen_nine_impossible",4],["actual_fourteen_eight_eighteen_nine_impossible",6]]}
+ ];
+ const additions=specs.map(s=>{
+  const source=boxes[s.key+"Source"],audit=boxes[s.key+"Audit"];
+  const imports=[...source.raw.matchAll(/^import ([A-Za-z0-9_.]+)$/gm)].map(m=>m[1]);
+  const endpoints=s.endpoints.map(([name,arity])=>{const start=source.raw.indexOf("theorem "+name+"\n");const end=source.raw.indexOf(":= by",start);ok("whole public type "+name,start>=0&&end>start);const theorem=s.namespace+"."+name;ok("full imported audit target "+name,audit.raw.includes("#print axioms "+theorem)&&(audit.raw.includes("  "+theorem+"\\n".replace("\\n","\n"))||(audit.raw.includes("  "+s.namespace+"\n")&&audit.raw.includes("  "+name+" "))));return{theorem,explicit_inputs:arity,source_header:source.raw.slice(start,end).trimEnd()};});
+  ok("one imported example per public endpoint "+s.key,(audit.raw.match(/^example /gm)||[]).length===endpoints.length);
+  return{module:s.module,imports,source:source.pin,audit:audit.pin,complete_source:source.raw,complete_audit:audit.raw,endpoints,independent_source_peer:null,native_acceptance:null};
+ });
+ const nodes=[...old.graph.nodes,...fresh.map(r=>({module:r.module,imports:r.imports,origin:"EXISTING_CP152_ACCEPTED_OBJECT_RESTORE_ONLY"})),...additions.map(r=>({module:r.module,imports:r.imports,origin:"PENDING_LOCAL_EXCLUSION_SOURCE"}))];
+ const names=new Set(nodes.map(n=>n.module));ok("126 unique nodes",nodes.length===126&&names.size===126);
+ const edges=nodes.flatMap(r=>r.imports.filter(x=>x!=="Std").map(x=>({from:r.module,to:x}))),external=nodes.flatMap(r=>r.imports.filter(x=>x==="Std").map(x=>({from:r.module,to:x})));
+ ok("all project dependencies present",edges.every(e=>names.has(e.to)));
+ const index=new Map(nodes.map(n=>[n.module,n])),visiting=new Set(),visited=new Set(),order=[];
+ function visit(n){if(visited.has(n))return;ok("acyclic "+n,!visiting.has(n));visiting.add(n);for(const d of index.get(n).imports)if(d!=="Std")visit(d);visiting.delete(n);visited.add(n);order.push(n);}
+ const root=additions.at(-1).module;visit(root);ok("every node required by actual joint root",visited.size===126);
+ const pending=[...old.pending_source_records,...additions];ok("five pending modules",pending.length===5);
+ const result={schema:"R94_C353_LOCAL_148189_EXCLUSION_COMPLETE126_CONTEXT_V1",author:"root",status:"SOURCE_ONLY_NOT_RUN",parent:boxes.parent.pin,whole_parent_context_literal:old,accepted_supplier_reuse:boxes.reuse.pin,original159_member_index:boxes.original159.pin,accepted_original_count:121,accepted96_original_members:accepted96,additional25_accepted_CP152_records:fresh,CP152_common95_exact:true,graph:{nodes,project_edges:edges,external_import_edges:external,topological_order:order,roots:[root],no_missing_modules:true,no_cycles:true},pending_source_records:pending,scope:{pending_modules:5,pending_endpoints:14,full_explicit_inputs:85,conditional_after_VR_native:{originals:122,pending_modules:4,pending_endpoints:11,full_explicit_inputs:63}},native_state_guard:"VR148189 remains pending here until its original native result is read. The target count must then remove exactly that accepted module; accepted proofs are never repeated.",supplier_source:boxes.boundarySource.pin,supplier_gate:boxes.boundaryGate.pin,supplier_strict_receipt:boxes.boundaryStrict.pin,owning_API_source:boxes.boundarySource.raw,accepted_proof_replays:0,p196:"UNRESOLVED"};
+ return{context:result,receipt:{schema:"R94_C353_LOCAL126_AUTHOR_CHECKS_V1",author:"root",check_count:checks.length,all_checks_pass:checks.every(c=>c.pass),checks,inputs:Object.fromEntries(Object.entries(boxes).map(([k,b])=>[k,b.pin])),outputs_qualified:"AUTHOR_ONLY_SOURCE_CONTEXT_NOT_NATIVE_ACCEPTANCE"}};
+})
