@@ -1,0 +1,154 @@
+import LiteralStableNormalize
+namespace Fusion196.LiteralNormalizedCycle
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralStableNormalize
+open Fusion196.LiteralImageExact Fusion196.LiteralFixedDepthImage
+open Fusion196.LiteralFixedDepthCheck Fusion196.LiteralThreeCopyBadWord
+set_option autoImplicit false
+set_option Elab.async false
+
+def normAt (C : LimitCap) : Nat→LimitCap
+  | 0 => C
+  | d+1 => normAdvance (normAt C d)
+
+def gainStock (C : LimitCap) : Nat→Nat
+  | 0 => 0
+  | d+1 => gainStock C d+normGain (normAt C d)
+
+theorem normAt_physical_stable (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d : Nat) :
+    Physical ((normAt C d).word 1) ∧ StableSix (normAt C d) := by
+  induction d with
+  | zero => exact ⟨hp,hs⟩
+  | succ d ih =>
+    have h := norm_advance_physical_stable _ ih.1 ih.2
+    exact ⟨h.1,h.2.1⟩
+
+/-- Exact original lift through any finite chain of normalized
+profiles. Each step loses two old middle copies and absorbs the
+literal maximal-core extension. Total absorbed gain is retained. -/
+theorem normAt_exact_lift (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d k : Nat) :
+    wordAt d (C.word (k+2*d))=(normAt C d).word (k+gainStock C d) := by
+  induction d generalizing k with
+  | zero => simp [wordAt,normAt,gainStock]
+  | succ d ih =>
+    have h := normAt_physical_stable C hp hs d
+    change stepWord (wordAt d (C.word (k+2*(d+1))))=
+      (normAdvance (normAt C d)).word (k+(gainStock C d+normGain (normAt C d)))
+    rw [show k+2*(d+1)=k+2+2*d by omega,ih (k+2),
+      show k+2+gainStock C d=k+gainStock C d+2 by omega,
+      ←Nat.add_assoc]
+    exact (step_eq_stepWord (norm_advance_step _ h.1 h.2 (k+gainStock C d))).symm
+
+theorem normAt_exact_large (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d m : Nat) (hm : 2*d≤m) :
+    wordAt d (C.word m)=(normAt C d).word (m-2*d+gainStock C d) := by
+  have h := normAt_exact_lift C hp hs d (m-2*d)
+  rwa [show m-2*d+2*d=m by omega] at h
+
+theorem wordAt_add (w : Word) (d j : Nat) :
+    wordAt (d+j) w=wordAt j (wordAt d w) := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    change stepWord (wordAt (d+j) w)=stepWord (wordAt j (wordAt d w))
+    rw [ih]
+
+/-- A finite normalized uniform-reservoir cycle certificate:
+original one-copy legality, stable six/twelve phase, positive
+period, EXACT return of normalized literal caps and center,
+nonnegative core drift, and original no-BadWord at every
+individual one-copy profile in the cycle. No numeric entry. -/
+def UniformCycle (C : LimitCap) (T : Nat) : Prop :=
+  Physical (C.word 1) ∧ StableSix C ∧ 0<T ∧ normAt C T=C ∧
+    2*T≤gainStock C T ∧ ∀ j<T, ¬FiniteBad ((normAt C j).word 1)
+
+theorem uniform_cycle_return (C : LimitCap) (T : Nat) (h : UniformCycle C T)
+    (m : Nat) (hm : 2*T+1≤m) :
+    wordAt T (C.word m)=C.word (m-2*T+gainStock C T) := by
+  rw [normAt_exact_large C h.1 h.2.1 T m (by omega),h.2.2.2.1]
+
+theorem uniform_cycle_block_no_bad (C : LimitCap) (T : Nat) (h : UniformCycle C T)
+    (m : Nat) (hm : 2*T+1≤m) (j : Nat) (hj : j<T) :
+    ¬FiniteBad (wordAt j (C.word m)) := by
+  rw [normAt_exact_large C h.1 h.2.1 j m (by omega)]
+  have hneg := h.2.2.2.2.2 j hj
+  exact fun hb=>hneg ((finiteBad_positive_band_iff _ _ _ _ (by omega)).mp hb)
+
+/-- CONDITIONAL entire original finite-word orbit has no original
+BadWord at any depth. The finite exact cycle, guards, and nonnegative
+reservoir drift yield repeated complete physical lifts. This is
+not merely large finite sample evidence. No assertion that any
+such concrete cycle actually exists or is entered by 196. -/
+theorem uniform_cycle_no_bad_all_time (C : LimitCap) (T : Nat) (h : UniformCycle C T)
+    (m : Nat) (hm : 2*T+1≤m) (d : Nat) : ¬FiniteBad (wordAt d (C.word m)) := by
+  induction d using Nat.strongRecOn generalizing m with
+  | ind d ih =>
+    by_cases hd : d<T
+    · exact uniform_cycle_block_no_bad C T h m hm d hd
+    · have hT := h.2.2.1
+      have hg := h.2.2.2.2.1
+      let n := d-T
+      have hn : n<d := by dsimp [n]; omega
+      have he : d=T+n := by dsimp [n]; omega
+      rw [he,wordAt_add,uniform_cycle_return C T h m hm]
+      exact ih n hn (m-2*T+gainStock C T) (by omega)
+
+theorem uniform_cycle_ready_all_time (C : LimitCap) (T : Nat) (h : UniformCycle C T)
+    (m : Nat) (hm : 2*T+1≤m) (d : Nat) : Ready (wordAt d (C.word m)) := by
+  have hp := (Fusion196.LiteralGrowthReject.band_legal_one C.left C.symbol C.right m
+    (by omega) h.1).1
+  exact wordAt_ready _ (Fusion196.LiteralGrowthCheck.ready_of_physical _ hp) d
+
+def sameCap (A B : LimitCap) : Bool :=
+  decide (A.left=B.left ∧ A.symbol=B.symbol ∧ A.right=B.right)
+
+theorem sameCap_iff (A B : LimitCap) : sameCap A B=true ↔ A=B := by
+  cases A
+  cases B
+  simp [sameCap,LimitCap.mk.injEq]
+
+/-- Executable finite exact uniform-cycle checker. No unbounded
+search or numerical approximation. Both bad patterns checked at
+each one-copy original normalized cap; all-time theorem separate. -/
+def checkUniformCycle (C : LimitCap) (T : Nat) : Bool :=
+  decide (Ready (C.word 1)) &&
+    (decide (C.symbol=6∨C.symbol=12) &&
+    (decide (0<T) &&
+    (sameCap (normAt C T) C &&
+    (decide (2*T≤gainStock C T) &&
+      (List.range T).all (fun j=>decide (¬FiniteBad ((normAt C j).word 1)))))))
+
+theorem checkUniformCycle_iff (C : LimitCap) (T : Nat) :
+    checkUniformCycle C T=true ↔ UniformCycle C T := by
+  simp only [checkUniformCycle,Bool.and_eq_true,decide_eq_true_eq,sameCap_iff,
+    List.all_eq_true,List.mem_range,UniformCycle,StableSix]
+  constructor
+  · intro h
+    have hp := physical_of_fold (ready_admissible h.1)
+    rw [ready_fold h.1] at hp
+    exact ⟨hp,h.2⟩
+  · intro h
+    exact ⟨Fusion196.LiteralGrowthCheck.ready_of_physical _ h.1,h.2⟩
+
+theorem checked_uniform_cycle_all_time (C : LimitCap) (T : Nat)
+    (hcheck : checkUniformCycle C T=true) (m : Nat) (hm : 2*T+1≤m) :
+    ∀ d,Ready (wordAt d (C.word m)) ∧ ¬FiniteBad (wordAt d (C.word m)) := by
+  have h := (checkUniformCycle_iff C T).mp hcheck
+  exact fun d=>⟨uniform_cycle_ready_all_time C T h m hm d,uniform_cycle_no_bad_all_time C T h m hm d⟩
+
+#print axioms normAt_physical_stable
+#print axioms normAt_exact_lift
+#print axioms normAt_exact_large
+#print axioms wordAt_add
+#print axioms uniform_cycle_return
+#print axioms uniform_cycle_block_no_bad
+#print axioms uniform_cycle_no_bad_all_time
+#print axioms uniform_cycle_ready_all_time
+#print axioms sameCap_iff
+#print axioms checkUniformCycle_iff
+#print axioms checked_uniform_cycle_all_time
+end Fusion196.LiteralNormalizedCycle

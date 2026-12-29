@@ -1,0 +1,84 @@
+import LiteralNormalizedCycle
+namespace Fusion196.LiteralNormalizedCycleLedger
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.LiteralDeterministicLimit
+open Fusion196.LiteralLimitLedger Fusion196.LiteralStableNormalize
+open Fusion196.LiteralNormalizedCycle Fusion196.LiteralFixedDepthImage
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Exact original overflow stock along the normalized literal
+profile trajectory (not the separately anchored untrimmed
+trajectory's clock). -/
+def normOverflowStock (C : LimitCap) : Nat→Nat
+  | 0 => 0
+  | d+1 => normOverflowStock C d+sampleOverflow (normAt C d)
+
+theorem norm_measure_gain_balance (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d : Nat) :
+    capMeasure (normAt C d)+2*gainStock C d=capMeasure C+4*d+normOverflowStock C d := by
+  induction d with
+  | zero => simp [normAt,gainStock,normOverflowStock]
+  | succ d ih =>
+    have h := normAt_physical_stable C hp hs d
+    have he := norm_advance_cap_measure _ h.1 h.2
+    change capMeasure (normAdvance (normAt C d))+2*(gainStock C d+normGain (normAt C d))=
+      capMeasure C+4*(d+1)+(normOverflowStock C d+sampleOverflow (normAt C d))
+    omega
+
+/-- Stable phase still toggles at each normalized step;
+normalization changes only multiplicities, never core label. -/
+theorem normAt_symbol_parity (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d : Nat) :
+    (normAt C d).symbol=if d%2=0 then C.symbol else toggleSix C.symbol := by
+  induction d with
+  | zero => rfl
+  | succ d ih =>
+    have h := normAt_physical_stable C hp hs d
+    change (advance (normAt C d)).symbol=if (d+1)%2=0 then C.symbol else toggleSix C.symbol
+    rw [(advance_cert _ h.1 h.2).toggle,ih]
+    by_cases hd : d%2=0
+    · have he : (d+1)%2≠0 := by omega
+      simp [hd,he]
+    · have he : (d+1)%2=0 := by omega
+      simp [hd,he,toggleSix_involution _ hs]
+
+theorem normalized_return_period_even (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (T : Nat) (hret : normAt C T=C) : T%2=0 := by
+  have h := normAt_symbol_parity C hp hs T
+  rw [hret] at h
+  by_cases he : T%2=0
+  · exact he
+  · rw [if_neg he] at h
+    change C.symbol=if C.symbol=6 then 12 else 6 at h
+    change C.symbol=6∨C.symbol=12 at hs
+    rcases hs with hx|hx <;> rw [hx] at h <;> simp at h
+
+/-- Literal normalized cap return automatically supplies nonnegative
+reservoir gain: exact original overflow stock is EVEN and equals
+twice the number of newly merged symmetric pairs. The growth is
+stock/2, not the whole digit growth, with center returned exactly. -/
+theorem normalized_return_stock (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (T : Nat) (hret : normAt C T=C) :
+    2*gainStock C T=4*T+normOverflowStock C T ∧
+      2*T≤gainStock C T ∧ normOverflowStock C T%2=0 ∧
+      gainStock C T-2*T=normOverflowStock C T/2 := by
+  have h := norm_measure_gain_balance C hp hs T
+  rw [hret] at h
+  omega
+
+/-- Exact physical finite-block return exponent growth in symmetric
+pairs after any normalized return: half the original overflow stock. -/
+theorem normalized_return_exact_growth (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (T m : Nat) (hm : 2*T≤m) (hret : normAt C T=C) :
+    wordAt T (C.word m)=C.word (m+normOverflowStock C T/2) := by
+  rw [normAt_exact_large C hp hs T m hm,hret]
+  have h := normalized_return_stock C hp hs T hret
+  rw [show m-2*T+gainStock C T=m+normOverflowStock C T/2 by omega]
+
+#print axioms norm_measure_gain_balance
+#print axioms normAt_symbol_parity
+#print axioms normalized_return_period_even
+#print axioms normalized_return_stock
+#print axioms normalized_return_exact_growth
+end Fusion196.LiteralNormalizedCycleLedger

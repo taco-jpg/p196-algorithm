@@ -1,0 +1,150 @@
+import LiteralPhaseSwapGraph
+namespace Fusion196.LiteralStableNormalize
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger
+open Fusion196.LiteralFixedDepthImage Fusion196.LiteralImageExact Fusion196.CompactLinearSafe
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Canonical maximal prefix of a literal label x, keeping exact
+absorbed multiplicity and the untouched remainder. -/
+def stripHead (x : Nat) : List Nat→Nat×List Nat
+  | [] => (0,[])
+  | a::as => if a=x then
+      let z := stripHead x as
+      (z.1+1,z.2)
+    else (0,a::as)
+
+theorem stripHead_decomp (x : Nat) (xs : List Nat) :
+    xs=List.replicate (stripHead x xs).1 x++(stripHead x xs).2 := by
+  induction xs with
+  | nil => rfl
+  | cons a as ih =>
+    by_cases he : a=x
+    · subst a
+      simp only [stripHead,if_pos rfl,List.replicate_succ,List.cons_append]
+      exact congrArg (List.cons x) ih
+    · simp [stripHead,he]
+
+theorem stripHead_remainder (x : Nat) (xs : List Nat) :
+    (stripHead x xs).2.head?≠some x := by
+  induction xs with
+  | nil => simp [stripHead]
+  | cons a as ih =>
+    by_cases he : a=x
+    · simp only [stripHead,he,if_true]
+      exact ih
+    · simp [stripHead,he]
+
+theorem stripHead_unchanged (x : Nat) (xs : List Nat) (h : xs.head?≠some x) :
+    stripHead x xs=(0,xs) := by
+  cases xs with
+  | nil => rfl
+  | cons a as =>
+    have he : a≠x := by simpa using h
+    simp [stripHead,he]
+
+/-- Move only the adjacent homogeneous copies into the marked
+middle exponent. No other literal edge or original center changes. -/
+def normalize (C : LimitCap) : LimitCap :=
+  ⟨(stripHead C.symbol C.left.reverse).2.reverse,C.symbol,
+    ⟨(stripHead C.symbol C.right.pairs).2,C.right.center⟩⟩
+
+def absorbed (C : LimitCap) : Nat :=
+  (stripHead C.symbol C.left.reverse).1+(stripHead C.symbol C.right.pairs).1
+
+def CanonicalCore (C : LimitCap) : Prop :=
+  C.left.reverse.head?≠some C.symbol ∧ C.right.pairs.head?≠some C.symbol
+
+/-- Exact same full folded word after canonical maximal-core trim
+and exponent adjustment, including arbitrary zero exponent. -/
+theorem normalize_word (C : LimitCap) (m : Nat) :
+    C.word m=(normalize C).word (m+absorbed C) := by
+  let l := stripHead C.symbol C.left.reverse
+  let r := stripHead C.symbol C.right.pairs
+  have hl : C.left=l.2.reverse++List.replicate l.1 C.symbol := by
+    have h := congrArg List.reverse (stripHead_decomp C.symbol C.left.reverse)
+    simpa [l,List.reverse_append] using h
+  have hr : C.right.pairs=List.replicate r.1 C.symbol++r.2 := stripHead_decomp C.symbol C.right.pairs
+  change (⟨C.left++List.replicate m C.symbol++C.right.pairs,C.right.center⟩ : Word) =
+    ⟨l.2.reverse++List.replicate (m+(l.1+r.1)) C.symbol++r.2,C.right.center⟩
+  have hrep : List.replicate l.1 C.symbol++List.replicate m C.symbol++List.replicate r.1 C.symbol=
+      List.replicate (m+(l.1+r.1)) C.symbol := by
+    rw [List.replicate_append_replicate,List.replicate_append_replicate]
+    congr 1
+    omega
+  have hp : C.left++List.replicate m C.symbol++C.right.pairs =
+      l.2.reverse++List.replicate (m+(l.1+r.1)) C.symbol++r.2 := by
+    rw [hl,hr]
+    simpa only [List.append_assoc] using congrArg (fun z=>l.2.reverse++z++r.2) hrep
+  rw [hp]
+
+theorem normalize_canonical (C : LimitCap) : CanonicalCore (normalize C) := by
+  unfold CanonicalCore normalize
+  simp
+  exact ⟨stripHead_remainder _ _,stripHead_remainder _ _⟩
+
+theorem canonical_normalize_identity (C : LimitCap) (h : CanonicalCore C) :
+    normalize C=C ∧ absorbed C=0 := by
+  unfold CanonicalCore at h
+  unfold normalize absorbed
+  rw [stripHead_unchanged _ _ h.1,stripHead_unchanged _ _ h.2]
+  simp
+
+theorem normalize_idempotent (C : LimitCap) : normalize (normalize C)=normalize C :=
+  (canonical_normalize_identity _ (normalize_canonical C)).1
+
+theorem normalize_physical (C : LimitCap) (hp : Physical (C.word 1)) :
+    Physical ((normalize C).word 1) := by
+  have h := hp
+  rw [normalize_word C 1] at h
+  exact physical_one_of_positive_band _ _ _ _ (by omega) h
+
+theorem normalize_cap_measure (C : LimitCap) :
+    capMeasure C=capMeasure (normalize C)+2*absorbed C := by
+  have h := congrArg width (normalize_word C 0)
+  rw [word_width_formula,word_width_formula] at h
+  omega
+
+/-- Deterministic next maximal-core profile, with explicit actual
+number of stable output copies absorbed. -/
+def normAdvance (C : LimitCap) : LimitCap := normalize (advance C)
+def normGain (C : LimitCap) : Nat := absorbed (advance C)
+
+theorem norm_advance_physical_stable (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C) :
+    Physical ((normAdvance C).word 1) ∧ StableSix (normAdvance C) ∧ CanonicalCore (normAdvance C) := by
+  have h := advance_cert C hp hs
+  exact ⟨normalize_physical _ h.physical,h.stable,normalize_canonical _⟩
+
+/-- Exact ORIGINAL Step after normalization. The source exponent
+k+2 loses the two boundary copies, while the canonical output
+absorbs exactly normGain C copies into the stable middle. -/
+theorem norm_advance_step (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (k : Nat) : Step (C.word (k+2)) ((normAdvance C).word (k+normGain C)) := by
+  have h := (advance_cert C hp hs).lift k
+  rw [normalize_word (advance C) k] at h
+  exact h
+
+/-- The normalization removes exactly two physical positions per
+absorbed stable pair from the anchored cap ledger. This is a safe
+arithmetic equality even if gain exceeds the fixed cap width. -/
+theorem norm_advance_cap_measure (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C) :
+    capMeasure (normAdvance C)+2*normGain C=capMeasure C+4+sampleOverflow C := by
+  unfold normAdvance normGain
+  rw [←normalize_cap_measure (advance C),advance_cap_width C hp hs]
+
+#print axioms stripHead_decomp
+#print axioms stripHead_remainder
+#print axioms stripHead_unchanged
+#print axioms normalize_word
+#print axioms normalize_canonical
+#print axioms canonical_normalize_identity
+#print axioms normalize_idempotent
+#print axioms normalize_physical
+#print axioms normalize_cap_measure
+#print axioms norm_advance_physical_stable
+#print axioms norm_advance_step
+#print axioms norm_advance_cap_measure
+end Fusion196.LiteralStableNormalize
