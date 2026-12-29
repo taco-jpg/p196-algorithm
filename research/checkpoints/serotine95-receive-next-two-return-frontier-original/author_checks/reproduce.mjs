@@ -1,0 +1,11 @@
+import fs from "node:fs";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+const here=path.dirname(fileURLToPath(import.meta.url));
+const manifest=JSON.parse(fs.readFileSync(path.join(here,"INPUTS_MANIFEST.json"),"utf8"));
+const names=["INPUTS_MANIFEST.json",...manifest.programs.map(x=>x.path),...manifest.parts.map(x=>x.path)];
+const files=Object.fromEntries(names.map(name=>[name,fs.readFileSync(path.join(here,name),"utf8")]));
+const require=createRequire(import.meta.url);
+const result=require("./run_returned_runner.cjs").runFiles(files);
+console.log(JSON.stringify(result,null,2));

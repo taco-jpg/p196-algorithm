@@ -1,0 +1,10 @@
+"use strict";
+const fs=require("fs"),path=require("path"),crypto=require("crypto");
+const root=path.resolve(__dirname,"../../../../..");
+const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,"INPUTS_MANIFEST.json"),"utf8"));
+const files=Object.fromEntries(manifest.references.map(r=>[r.key,fs.readFileSync(path.join(root,r.path),"utf8")]));
+const H=s=>{const b=Buffer.from(s,"utf8");return{bytes:b.length,sha256:crypto.createHash("sha256").update(b).digest("hex"),git_blob:crypto.createHash("sha1").update(Buffer.concat([Buffer.from("blob "+b.length+"\0"),b])).digest("hex")};};
+const got=require("./check_control.cjs").verifyNextTwoReceiverControl({files,references:manifest.references},H);
+const saved=JSON.parse(fs.readFileSync(path.join(__dirname,"CURRENT_CHECKS.json"),"utf8"));
+if(JSON.stringify(got)!==JSON.stringify(saved)||got.checks_failed)throw Error("Current receiver control differs");
+console.log(JSON.stringify({checks_passed:got.checks_passed,checks_failed:got.checks_failed}));
