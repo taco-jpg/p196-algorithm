@@ -1,0 +1,152 @@
+import LiteralPhase12RejectedClass
+namespace Fusion196.LiteralPhase12MarkerSharp
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts Fusion196.UnaryExponentPeriod
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralCapDecoupling Fusion196.LiteralGrowthReject
+open Fusion196.LiteralGrowthCheck Fusion196.LiteralThreeCopyBadWord Fusion196.LiteralImageExact
+open Fusion196.LiteralFixedDepthImage Fusion196.LiteralPhaseSwapPhysical Fusion196.LiteralPhaseSwapClock
+open Fusion196.LiteralPhaseSwapGraph Fusion196.LiteralPhaseAliasImmediate
+open Fusion196.LiteralOffsetBodyTrace Fusion196.LiteralPhase12MarkerReject Fusion196.LiteralPhase12RejectedClass
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Exact all-low status of the original phase12 marker output,
+including the sharp singleton-body exception: final anchor
+a+3≤9 requires a≤6, internal 2a exists iff n>0 and then requires
+a≤4. This is NOT a claim concerning later times. -/
+theorem marker_output_low_sharp (a n : Nat) (ha : 1≤a) (ha' : a≤8) :
+    LowPairs (markerLowOutput a n) ↔ a≤6 ∧ (n=0∨a≤4) := by
+  constructor
+  · intro h
+    have hend := h (a+3) (by simp [markerLowOutput])
+    have ha6 : a≤6 := by omega
+    refine ⟨ha6,?_⟩
+    by_cases hn : n=0
+    · exact Or.inl hn
+    · have hmem : 2*a∈markerLowOutput a n := by
+        simp [markerLowOutput,List.mem_replicate,hn]
+      have hn' := h (2*a) hmem
+      exact Or.inr (by omega)
+  · intro h z hz
+    unfold markerLowOutput at hz
+    rcases List.mem_append.mp hz with hz|hz
+    · rcases List.mem_append.mp hz with hz|hz
+      · have he : z=1∨z=a+1 := by simpa using hz
+        rcases he with rfl|rfl <;> omega
+      · have he := List.mem_replicate.mp hz
+        rcases h.2 with h0|h4
+        · omega
+        · omega
+    · have he := List.mem_singleton.mp hz
+      omega
+
+/-- EXACT first-step original BadWord cutoff for every allowed
+offset alphabet a=1..8 and any retained core length k≥0, with
+terminal right image including the true center. Head1 excludes
+second forbidden pattern, also when the core disappears (k=0). -/
+theorem phase12_marker_target_bad_sharp (a n k : Nat) (R : Word)
+    (ha : 1≤a) (ha' : a≤8) :
+    FiniteBad (bandFamily (markerLowOutput a n) 6 R k) ↔
+      a≤6 ∧ (n=0∨a≤4) ∧ RightLow R := by
+  have hhead : columns (bandFamily (markerLowOutput a n) 6 R k) 0=1 := rfl
+  unfold FiniteBad
+  rw [hhead]
+  simp only [Nat.reduceEqDiff,false_and,or_false]
+  rw [full_pred_iff _ (fun z=>z≤9)]
+  change ((∀ z∈markerLowOutput a n++List.replicate k 6++R.pairs,z≤9) ∧
+    (∀ z,R.center=some z→z≤9)) ↔ _
+  constructor
+  · intro h
+    have hl : LowPairs (markerLowOutput a n) := fun z hz=>h.1 z (by simp [hz])
+    have hsharp := (marker_output_low_sharp a n ha ha').mp hl
+    exact ⟨hsharp.1,hsharp.2,fun z hz=>h.1 z (by simp [hz]),h.2⟩
+  · intro h
+    have hl := (marker_output_low_sharp a n ha ha').mpr ⟨h.1,h.2.1⟩
+    refine ⟨?_,h.2.2.2⟩
+    intro z hz
+    rcases List.mem_append.mp hz with hz|hz
+    · rcases List.mem_append.mp hz with hz|hz
+      · exact hl z hz
+      · have he := (List.mem_replicate.mp hz).2
+        omega
+    · exact h.2.2.1 z hz
+
+/-- Sharp first-step BadWord classification of the actual
+original source family: all legal head10+positive independent
+offset-marker bodies, any core exponent≥2 and any true right.
+Negative side only excludes BadWord at this one step. -/
+theorem phase12_marker_next_bad_sharp (C : LimitCap) (hp : Physical (C.word 1))
+    (hx : C.symbol=12) (a q : Nat) (r : List Nat)
+    (he : C.left=[10]++q::r) (ha : 1≤a) (ha' : a≤8)
+    (hq : OffsetLetter a q) (hr : OffsetBody a r) (k : Nat) :
+    FiniteBad (stepWord (C.word (k+2))) ↔
+      a≤6 ∧ (r.length=0∨a≤4) ∧ RightLow (rightUpdate C.right 12 1) := by
+  have hstep := phase12_marker_exact_step C hp hx a q r he ha ha' hq hr k
+  rw [←step_eq_stepWord hstep]
+  exact phase12_marker_target_bad_sharp a r.length k _ ha ha'
+
+theorem phase12_marker_even_empty_bad_sharp (a q : Nat) (r : List Nat)
+    (ha : 1≤a) (ha' : a≤8) (hq : OffsetLetter a q)
+    (hr : OffsetBody a r) (k : Nat) :
+    FiniteBad (stepWord (bandFamily ([10]++q::r) 12 ⟨[],none⟩ (k+2))) ↔
+      a≤6 ∧ (r.length=0∨a≤4) := by
+  have hstep := phase12_marker_empty_exact a q r ha ha' hq hr k
+  rw [←step_eq_stepWord hstep]
+  have hR : RightLow ⟨[6],some 6⟩ := by simp [RightLow,LowPairs]
+  rw [phase12_marker_target_bad_sharp a r.length k _ ha ha']
+  exact ⟨fun h=>⟨h.1,h.2.1⟩,fun h=>⟨h.1,h.2,hR⟩⟩
+
+/-- Positive side of the sharp first-step predicate gives
+the original Closed+Safe rejection, including a5/6 singleton
+markers with matching actual all-low right image. Nothing is
+inferred about accepted or rejected sources on the negative side. -/
+theorem phase12_marker_sharp_rejects {N : Nat} (M : DFA N)
+    (hclosed : Closed M) (hsafe : Safe M)
+    (C : LimitCap) (hp : Physical (C.word 1))
+    (hx : C.symbol=12) (a q : Nat) (r : List Nat)
+    (he : C.left=[10]++q::r) (ha : 1≤a) (ha' : a≤8)
+    (hq : OffsetLetter a q) (hr : OffsetBody a r) (k : Nat)
+    (hbad : a≤6 ∧ (r.length=0∨a≤4) ∧ RightLow (rightUpdate C.right 12 1)) :
+    ¬M.accepts (C.word (k+2)) := by
+  have hstep := phase12_marker_exact_step C hp hx a q r he ha ha' hq hr k
+  have hpS := (band_legal_one C.left C.symbol C.right (k+2) (by omega) hp).1
+  have hpT := step_target_physical hstep
+  have hbad' := (phase12_marker_target_bad_sharp a r.length k _ ha ha').mpr hbad
+  intro hacc
+  have hnext := ready_step_accepted M hclosed (ready_of_physical _ hpS) hacc
+  change M.accepts (stepWord (C.word (k+2))) at hnext
+  rw [←step_eq_stepWord hstep] at hnext
+  exact ready_bad_rejected M hsafe (ready_of_physical _ hpT) hbad' hnext
+
+/-- #282 graph-consumer exact oriented FIRST-step predicate
+when the selected original LEFT index has this marker body and
+RIGHT index supplies phase12. Not an all-future graph edge iff;
+only the positive first-step witness suffices for an edge. -/
+theorem phase_marker_first_bad_sharp (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e a q : Nat) (r : List Nat)
+    (hx : (capAt C e).symbol=12) (he : (capAt C d).left=[10]++q::r)
+    (ha : 1≤a) (ha' : a≤8) (hq : OffsetLetter a q) (hr : OffsetBody a r) :
+    FiniteBad ((phaseFuture C d e 1).word 1) ↔
+      a≤6 ∧ (r.length=0∨a≤4) ∧ RightLow (rightUpdate (capAt C e).right 12 1) := by
+  have hphys := (phase_cross_physical_stable C hp hs d e).1
+  rw [←phase_future_exact_lift C hp hs d e 1 1]
+  change FiniteBad (stepWord ((phaseCross C d e).word (1+2))) ↔ _
+  exact phase12_marker_next_bad_sharp (phaseCross C d e) hphys hx a q r he ha ha' hq hr 1
+
+theorem phase_marker_first_conflict (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e a q : Nat) (r : List Nat)
+    (hx : (capAt C e).symbol=12) (he : (capAt C d).left=[10]++q::r)
+    (ha : 1≤a) (ha' : a≤8) (hq : OffsetLetter a q) (hr : OffsetBody a r)
+    (hb : a≤6 ∧ (r.length=0∨a≤4) ∧ RightLow (rightUpdate (capAt C e).right 12 1)) :
+    PhaseSwapConflict C d e :=
+  ⟨1,Or.inl ((phase_marker_first_bad_sharp C hp hs d e a q r hx he ha ha' hq hr).mpr hb)⟩
+
+#print axioms marker_output_low_sharp
+#print axioms phase12_marker_target_bad_sharp
+#print axioms phase12_marker_next_bad_sharp
+#print axioms phase12_marker_even_empty_bad_sharp
+#print axioms phase12_marker_sharp_rejects
+#print axioms phase_marker_first_bad_sharp
+#print axioms phase_marker_first_conflict
+end Fusion196.LiteralPhase12MarkerSharp
