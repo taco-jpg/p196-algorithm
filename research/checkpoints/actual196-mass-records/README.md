@@ -10,6 +10,14 @@ Research checkpoint against main `24312e308a8bac32b6d3105f1531c98e688690c3`. The
 
 The final `logs/Twin-02` compile, replay and imported audit passed. All five theorems use at most propext and Quot.sound. The earlier arithmetic tactic failure is preserved in `logs/Twin-01`. The input is the unchanged Arithmetic module.
 
+### The growing alignment
+
+`P196/MassRecords/Shift.lean.txt` handles the complementary edge. After growth, the two adjacent sums at i+1 and i+2 are determined by the triple at i,i+1,i+2 and the two exterior bits. The function `cross` accounts for the shift. `launch` computes the interior carries and requires a mark for all exterior bits. The old physical triple (10,6,14) supplies all four phases, for example.
+
+`Reset q L` requires one successful launch per phase below the potential of 1 + (q(0) mod 10), the actual outer sum after growth. The source word alone determines this test. `cover_grow` obtains Cover from Reset on a growing edge. Combining both branches, `cover_step` preserves Cover whenever a growing source satisfies Reset. A universal supply of those triples has yet to be proved.
+
+`logs/Shift-01` passed strict compile, official replay and imported audit, with at most propext and Quot.sound. Input Twin is unchanged.
+
 ## Strongest global criterion
 
 In `P196/MassRecords/Arithmetic.lean.txt`, `conjecture_iff_mass_gap` proves exactly
