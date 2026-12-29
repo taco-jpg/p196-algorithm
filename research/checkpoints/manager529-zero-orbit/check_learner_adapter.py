@@ -18,9 +18,29 @@ def main():
         calls.append((matrix.name, sorted(negatives), cap))
         result['status'] = 'MOCK_NATIVE_CALLED'
     module = SimpleNamespace(native_completion=original)
-    install(module)
+    install(module, table_stage='final_product')
+    rejected = 0
+    for stage in ['raw_learner', 'before_refinement', 'unknown']:
+        for action in [lambda: install(module, table_stage=stage),
+                       lambda: add_split_constraint({}, lambda a,b: None, table_stage=stage)]:
+            try:
+                action()
+            except ValueError:
+                rejected += 1
+            else:
+                raise AssertionError('unsafe stage accepted')
+    for action in [lambda: install(module),
+                   lambda: install(SimpleNamespace(solve_terminals=original), table_stage='final_product'),
+                   lambda: add_split_constraint({}, lambda a,b: None)]:
+        try:
+            action()
+        except TypeError:
+            rejected += 1
+        else:
+            raise AssertionError('missing stage or unsupported interface accepted')
+    assert rejected == 9
     wrapped = module.native_completion
-    install(module)
+    install(module, table_stage='final_product')
     assert module.native_completion is wrapped
     with tempfile.TemporaryDirectory() as tmp:
         args = SimpleNamespace(work=Path(tmp))
@@ -35,6 +55,7 @@ def main():
             result = {}
             module.native_completion(args, path, {'existing-negative'}, result, 8192)
             evidence = json.loads((Path(tmp)/result['necessary_guard']['evidence']).read_text())
+            assert evidence['table_stage'] == 'final_product'
             assert evidence['matrix_sha256'] == hashlib.sha256(path.read_bytes()).hexdigest()
             outcomes.append(result)
         assert outcomes[0]['status'] == 'REFUTED'
@@ -43,9 +64,9 @@ def main():
         assert calls == [('surviving.bin', ['existing-negative'], 8192)]
     clauses = []
     add_split_constraint(preflight(array('I', [0]*19)),
-                         lambda a,b: clauses.append([a,b]))
+                         lambda a,b: clauses.append([a,b]), table_stage='final_product')
     assert clauses == [['gklmmrjck', 'gklmmrjcp']]
-    report = dict(status='PASS', blocked_native_calls=0, survivor_native_calls=1,
+    report = dict(status='PASS', table_stage='final_product', unsafe_api_rejections=rejected, blocked_native_calls=0, survivor_native_calls=1,
                   calls=calls, generated_split=clauses,
                   actual_native_product_runs=0, actual_solver_runs=0,
                   scope='Callback fixtures only; no positive P196 certificate')

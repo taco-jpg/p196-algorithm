@@ -2,6 +2,18 @@
 
 P196 remains unresolved. This checkpoint contains checked necessary guards for a candidate Boolean DFA, with no passing certificate or new decimal reverse-and-add orbit.
 
+## Final-product scope correction
+
+**Apply these guards to the same final transition table used by the certificate checker, after every monitor/refinement product. A raw learner collision can be repaired by such a product and does not justify pruning that raw learner.** Researcher532 identified this scope error in Serotine15009. The earlier generic Lean statements remain valid and unchanged.
+
+Both `learner_guard.install` and `add_split_constraint` now require the explicit keyword `table_stage="final_product"`. The installation callback must already receive that complete final table. The SAT callback must constrain reached states of the SAME final transition model; projection into raw learner variables is unsupported without a separate soundness argument. The keyword is a caller contract, not a proof that an arbitrary supplied matrix has the required provenance.
+
+Only the legacy Python `native_completion` interface is supported. A module exposing only the current C++ `solve_terminals` interface is explicitly rejected. No live learner adopted the older adapter. Its prior fixture established callback routing only, not correctness of the chosen product stage. Researcher532's current product already separates the zero-padding families via528's guard, so no redundant test or old product restart was requested.
+
+The new adapter receipt records nine missing-stage, raw-stage and unsupported-interface rejections, all passing. Original blocked/surviving final-table fixture routing remains correct: zero callback invocations for the blocked table, one preserved invocation for the surviving table. Actual solver and native-product calls remain zero. The old source, test and receipt are preserved byte-exact under `attempts/*.before_final_stage`. FINAL_PRODUCT_SCOPE.md is the author's original correction. No Lean source, object or acceptance gate changed, and no accepted proof was replayed.
+
+This scope-only continuation extends earlier101 checkpointdf64497794f63d193905906e6585016cb5be5abe. That mathematical checkpoint remains unchanged.
+
 ## Continuation: certified cycle stop and executable learner boundary
 
 `Fusion196.CycleZeroGuard.iterate_below_repeat` proves that an explicit equality between orbit visits i<j makes visits0,...,j-1 cover the entire future, including the preceding transient. `cycle_scan_iff_all` and `cycle_scan_eq_linear` justify stopping at the witnessed repeat while preserving the exact all-padding guard. No minimal-repeat premise is needed. `forced_cell_collision_excludes` connects a same-state, same-center collision between one of the five actual196-forced words and either padded family directly to failure of the original certificate checker.
@@ -10,19 +22,19 @@ CycleZeroGuard compiled in0.913006939998013 seconds and its exact object replaye
 
 `matrix_guard.py` reads the compact learner's row-major, little-endian uint32 matrix with19 columns and initial state0. It records exact matrix hashes and concrete traces, stops its zero scan at the first repeated state, and tests the accepted fork79 separation. Before terminal masks are chosen, it compares negative-family cells against the five forced accepting state/center cells. Therefore its survival result means only that these mandatory collisions were absent; it does not assert equality to the full Lean Boolean guard for arbitrary final bits, closure, safety or a positive certificate. The generic Lean proof and the Python byte/parser/trace bindings retain separate verification statuses.
 
-`learner_guard.py` provides an idempotent native_completion wrapper. A refuted matrix produces a legacy-compatible counterexample and avoids the owned native callback. A surviving matrix calls that callback once with its original arguments. `add_split_constraint` provides the corresponding state-separation words to the caller's SAT learner, removing a common suffix by deterministic continuation. The caller retains solver and candidate ownership. Installation does not launch a query.
+`learner_guard.py` provides an idempotent native_completion wrapper only for a callback that already receives the complete final product table. A refuted matrix produces a legacy-compatible counterexample and avoids the owned native callback. A surviving matrix calls that callback once with its original arguments. `add_split_constraint` provides the corresponding state-separation words to the caller's SAT learner, removing a common suffix by deterministic continuation. Both entry points require table_stage="final_product" and bind the same final transition model. The caller retains solver and candidate ownership. Installation does not launch a query.
 
 The actual implementation receipt records1280 deterministic comparisons with an independent literal-first-N oracle: all passed, with610 padding exclusions. The119-state survivor fixture is a control for scoped survival, not a certificate. Five positive-word constants matched the accepted source. The adapter fixture verifies the blocked and surviving callback paths, idempotent installation, exact trace receipts and the fork79 split; it executed zero actual native products and zero solver calls. These are executable checks, not new kernel proofs or arithmetic searches. They were not rerun during publication.
 
 The initial implementation confused ordinary addition counts with the existing folded-distance protocol. The preserved correction emits fsnE10, efoC9 and fork79 14, corresponding respectively to ordinary11,10 and15 additions. `attempts/matrix_guard.initial.py`, `constants_review.json` and `fork_constants_review.json` retain the original failure and exact source/protocol comparison. Accepted providers were not rerun. Fork provider: [ArrivalCases at4e4e7132](https://github.com/taco-jpg/p196-algorithm/tree/4e4e71326d086a0f3a09e320d6b62c3c8481cc81/research/checkpoints/actual196-padded-aliases).
 
-Live adoption by researcher443 remains pending the direct Serotine14912 request. No owned product was restarted. This continuation extends804f82c23abd36a712212da6d7ccac27fe37c371, reusing unchanged files through that parent. Root301 canonical integration and full repository gates remain pending.
+No live learner adopted the hook. Researcher532 reviewed its scope; the current solve_terminals interface is unsupported. No owned product was restarted. This continuation extends804f82c23abd36a712212da6d7ccac27fe37c371, reusing unchanged files through that parent. Root301 canonical integration and full repository gates remain pending.
 
 ### Exact interfaces
 
 Standalone preflight: `python3 matrix_guard.py /absolute/candidate.bin --output /absolute/guard.json`. Exit2 records refutation; exit0 records necessary-guard survival only.
 
-In the existing launcher, import `learner_guard.install`, call `install(search_module)`, then let the existing owner invoke its ordinary search. The optional `add_split_constraint(outcome, add)` callback expects add(left,right) to impose distinct reached states. No live learner is launched by this checkpoint.
+In the existing launcher, import `learner_guard.install`, call `install(search_module, table_stage="final_product")` only when its native_completion callback already receives the complete final product. The existing owner retains every search invocation. The optional `add_split_constraint(outcome, add, table_stage="final_product")` callback expects add(left,right) to impose distinct reached states of that SAME final transition model, never unproved raw-learner projections. No live learner is launched by this checkpoint.
 
 `bash reproduce.sh cycle` compiles and replays only the new CycleZeroGuard while reusing the two earlier objects. `PADDED_SOURCE=/absolute/PaddedAliases.lean.in bash reproduce.sh checks` reruns the bounded implementation and mocked callback checks in a temporary directory. These commands are available for a justified reproduction; publication did not execute them.
 

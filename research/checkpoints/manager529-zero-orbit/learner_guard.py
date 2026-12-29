@@ -1,8 +1,8 @@
-"""Install the proven necessary preflight before a compact native product.
+"""Install the proven necessary preflight on an already-final transition table.
 
 Usage in the existing launcher, after importing its search module:
     from learner_guard import install
-    install(search_module)
+    install(search_module, table_stage="final_product")
     search_module.search(args)
 
 This changes only that loaded module's native_completion callback. It neither
@@ -14,8 +14,15 @@ import json
 from pathlib import Path
 from matrix_guard import load_matrix, preflight
 
-def install(module):
-    original = module.native_completion
+def _require_final_stage(table_stage):
+    if table_stage != 'final_product':
+        raise ValueError('Only final product tables are supported; a raw learner can be repaired by refinement.')
+
+def install(module, *, table_stage):
+    _require_final_stage(table_stage)
+    original = getattr(module, 'native_completion', None)
+    if not callable(original):
+        raise TypeError('Only the legacy native_completion interface is supported, not solve_terminals.')
     if getattr(original, '_manager529_necessary_guard', False):
         return
 
@@ -25,7 +32,7 @@ def install(module):
         with matrix.open('rb') as stream:
             stamp = hashlib.file_digest(stream, 'sha256').hexdigest()
         outcome.update(matrix_sha256=stamp, matrix_bytes=matrix.stat().st_size,
-                       initial_state=0, alphabet_size=19)
+                       initial_state=0, alphabet_size=19, table_stage='final_product')
         evidence = Path(args.work) / ('necessary-guard-' + stamp + '.json')
         evidence.parent.mkdir(parents=True, exist_ok=True)
         evidence.write_text(json.dumps(outcome, indent=2) + '\n')
@@ -40,12 +47,14 @@ def install(module):
     guarded._manager529_necessary_guard = True
     module.native_completion = guarded
 
-def add_split_constraint(outcome, add):
-    """Feed the same sound state separation into an existing SAT learner.
+def add_split_constraint(outcome, add, *, table_stage):
+    """Constrain the SAME final transition table that preflight tested.
 
     add(left, right) must assert distinct states after these coefficient words.
-    The caller retains solver and candidate ownership. Return its callback result.
+    Projection into raw learner variables needs a separate soundness argument.
+    Such projection is not supported by this API.
     """
+    _require_final_stage(table_stage)
     if outcome['status'] != 'REFUTED':
         return False
     if outcome['reason'] == 'fork79':
