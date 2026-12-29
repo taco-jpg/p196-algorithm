@@ -1,0 +1,306 @@
+import P196.FoldedDFAMonitor.TerminalSaturation.Least
+import P196.FoldedDFAMonitor.DFAStatePadding
+
+/-!
+A least-state invariant has a simultaneous obstruction to identifying every
+pair of states, even if every final bit is reselected. The obstruction is a
+list of abstract exchanges interspersed with genuine arithmetic edges.
+Only the latter and the forbidden endpoint assert physical admissibility.
+-/
+
+namespace Fusion196.StateContraction
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent107.FoldedDFA.Encoding Agent104.DFASafety
+open Agent104.DFASafety.FinitePrefixCertificate Agent104.DFASafety.MonitorProof
+open Fusion196.TerminalSaturation
+set_option autoImplicit false
+set_option Elab.async false
+
+variable {N : Nat}
+
+def Bounded (xs : List Nat) : Prop := ∀ x ∈ xs, x < 19
+
+def Pass (M : DFA N) : Prop := Closed M ∧ Safe M ∧ M.accepts seed
+
+/-- Equality is required on the full bounded alphabet, including the empty
+suffix and each of the eleven center slots. -/
+def Agree (M : DFA N) (p q : Fin N) : Prop :=
+  ∀ s : List Nat, Bounded s → ∀ c, CenterValid c →
+    M.final (M.run p s) c = M.final (M.run q s) c
+
+abbrev Test (n : Nat) := Cell n × Cell n
+
+def Exchange (M : DFA N) (p q : Fin N) (e : Test N) : Prop :=
+  ∃ s : List Nat, Bounded s ∧ ∃ c, CenterValid c ∧
+    M.run p s ≠ M.run q s ∧
+    (e = ((M.run p s,c),(M.run q s,c)) ∨ e = ((M.run q s,c),(M.run p s,c)))
+
+/-- The list records only exchanges, in reverse chronological order. -/
+inductive Walk (M : DFA N) (p q : Fin N) : Cell N → List (Test N) → Prop where
+  | start : Walk M p q (cell M seed) []
+  | physical {u v es} : Walk M p q u es → Edge M u v → Walk M p q v es
+  | exchange {u v es} : Walk M p q u es → Exchange M p q (u,v) →
+      Walk M p q v ((u,v) :: es)
+
+def Blocked (M : DFA N) (p q : Fin N) : Prop :=
+  ∃ v es, Walk M p q v es ∧ Forbidden M v
+
+def Separates (f : Fin N → Option Nat → Bool) (e : Test N) : Prop :=
+  f e.1.1 e.1.2 = true ∧ f e.2.1 e.2.2 = false
+
+variable {M : DFA N} {p q : Fin N} {v : Cell N} {es : List (Test N)}
+
+theorem walk_tests (hw : Walk M p q v es) : ∀ e ∈ es, Exchange M p q e := by
+  induction hw with
+  | start => simp
+  | physical _ _ ih => exact ih
+  | exchange _ ht ih =>
+    intro e he
+    rcases List.mem_cons.mp he with rfl | he'
+    · exact ht
+    · exact ih e he'
+
+private theorem propagate {f : Fin N → Option Nat → Bool}
+    (h : Pass (setFinal M f)) (hw : Walk M p q v es)
+    (hn : ∀ e ∈ es, ¬ Separates f e) : f v.1 v.2 = true := by
+  induction hw with
+  | start => exact (accepts_setFinal M f seed).mp h.2.2
+  | physical _ ht ih =>
+    obtain ⟨L,r,ha,hu,hv⟩ := ht
+    have hacc := ih hn
+    rw [hu] at hacc
+    rw [hv]
+    exact (accepts_setFinal M f _).mp
+      (h.1 L r ha ((accepts_setFinal M f _).mpr hacc))
+  | @exchange u v es _ _ ih =>
+    have hu := ih (fun e he => hn e (List.mem_cons_of_mem _ he))
+    cases hv : f v.1 v.2 with
+    | true => rfl
+    | false => exact False.elim (hn (u,v) List.mem_cons_self ⟨hu,hv⟩)
+
+/-- One list works for every passing final mask on this transition table.
+The test picked from the list may depend on the mask. -/
+theorem walk_separates (hw : Walk M p q v es) (hb : Forbidden M v)
+    (f : Fin N → Option Nat → Bool) (hf : Pass (setFinal M f)) :
+    ∃ e ∈ es, Separates f e := by
+  apply Classical.byContradiction
+  intro hnone
+  exact (safe_iff_no_forbidden M f).mp hf.2.1 v hb
+    (propagate hf hw (fun e he ht => hnone ⟨e,he,ht⟩))
+
+theorem exchange_disagrees {f : Fin N → Option Nat → Bool} {e : Test N}
+    (he : Exchange M p q e) (hs : Separates f e) :
+    ¬ Agree (setFinal M f) p q := by
+  intro h
+  rcases he with ⟨s,hs',c,hc,_,he | he⟩ <;> subst e
+  · have ht : f (M.run p s) c = f (M.run q s) c := h s hs' c hc
+    exact (by decide : true ≠ false) (hs.1.symm.trans (ht.trans hs.2))
+  · have ht : f (M.run q s) c = f (M.run p s) c := (h s hs' c hc).symm
+    exact (by decide : true ≠ false) (hs.1.symm.trans (ht.trans hs.2))
+
+private noncomputable def chosen (M : DFA N) (p q i : Fin N) (c : Option Nat) : Bool :=
+  @decide (∃ es, Walk M p q (i,c) es) (Classical.propDecidable _)
+
+private theorem chosen_iff (M : DFA N) (p q : Fin N) (u : Cell N) :
+    chosen M p q u.1 u.2 = true ↔ ∃ es, Walk M p q u es := by
+  classical
+  rcases u with ⟨i,c⟩
+  exact ⟨of_decide_eq_true, decide_eq_true⟩
+
+private theorem chosen_pass (hb : ¬ Blocked M p q) : Pass (setFinal M (chosen M p q)) := by
+  refine ⟨?_, (safe_iff_no_forbidden M _).mpr ?_, ?_⟩
+  · intro L r ha h
+    obtain ⟨es,ht⟩ := (chosen_iff M p q _).mp ((accepts_setFinal M _ _).mp h)
+    exact (accepts_setFinal M _ _).mpr ((chosen_iff M p q _).mpr
+      ⟨es,Walk.physical ht ⟨L,r,ha,rfl,rfl⟩⟩)
+  · intro u hu h
+    obtain ⟨es,ht⟩ := (chosen_iff M p q u).mp h
+    exact hb ⟨u,es,ht,hu⟩
+  · exact (accepts_setFinal M _ seed).mpr ((chosen_iff M p q _).mpr ⟨[],Walk.start⟩)
+
+private theorem chosen_agree (M : DFA N) (p q : Fin N) :
+    Agree (setFinal M (chosen M p q)) p q := by
+  intro s hs c hc
+  change chosen M p q (M.run p s) c = chosen M p q (M.run q s) c
+  by_cases h : M.run p s = M.run q s
+  · rw [h]
+  · have ext (u v : Cell N) (he : Exchange M p q (u,v))
+        (hu : chosen M p q u.1 u.2 = true) : chosen M p q v.1 v.2 = true := by
+      obtain ⟨es,hw⟩ := (chosen_iff M p q u).mp hu
+      exact (chosen_iff M p q v).mpr ⟨_,Walk.exchange hw he⟩
+    have hf := ext (M.run p s,c) (M.run q s,c) ⟨s,hs,c,hc,h,Or.inl rfl⟩
+    have hr := ext (M.run q s,c) (M.run p s,c) ⟨s,hs,c,hc,h,Or.inr rfl⟩
+    change chosen M p q (M.run p s) c = true → chosen M p q (M.run q s) c = true at hf
+    change chosen M p q (M.run q s) c = true → chosen M p q (M.run p s) c = true at hr
+    cases ht : chosen M p q (M.run p s) c with
+    | true => exact (hf ht).symm
+    | false =>
+      cases hu : chosen M p q (M.run q s) c with
+      | false => rfl
+      | true => exact ht.symm.trans (hr hu)
+
+theorem feasible_iff_no_block :
+    (∃ f, Pass (setFinal M f) ∧ Agree (setFinal M f) p q) ↔ ¬ Blocked M p q := by
+  constructor
+  · rintro ⟨f,hf,ha⟩ ⟨u,es,hw,hb⟩
+    obtain ⟨e,he,ht⟩ := walk_separates hw hb f hf
+    exact exchange_disagrees (walk_tests hw e he) ht ha
+  · intro h
+    exact ⟨chosen M p q, chosen_pass h, chosen_agree M p q⟩
+
+/- Remove the state with the larger index, retaining state zero. -/
+private def keep (q : Fin (N+1)) (i : Fin N) : Fin (N+1) :=
+  ⟨if i.val < q.val then i.val else i.val+1, by split <;> omega⟩
+
+private def redirect {p q : Fin (N+1)} (hlt : p.val < q.val) (i : Fin (N+1)) : Fin N :=
+  ⟨if i.val < q.val then i.val else if i.val = q.val then p.val else i.val-1,
+    by
+      split
+      · omega
+      · split <;> omega⟩
+
+private theorem keep_redirect {p q : Fin (N+1)} (hlt : p.val < q.val) (i : Fin (N+1)) :
+    keep q (redirect hlt i) = if i = q then p else i := by
+  apply Fin.ext
+  by_cases hs : i = q
+  · subst i
+    simp [keep, redirect, hlt]
+  · rw [if_neg hs]
+    by_cases hi : i.val < q.val
+    · simp [keep, redirect, hi]
+    · have he : i.val ≠ q.val := fun h => hs (Fin.ext h)
+      have ha : ¬ i.val - 1 < q.val := by omega
+      simp only [keep, redirect, if_neg hi, if_neg he, if_neg ha]
+      omega
+
+def contract (M : DFA (N+1)) {p q : Fin (N+1)} (hlt : p.val < q.val) : DFA N where
+  positive := by omega
+  step i x := redirect hlt (M.step (keep q i) x)
+  final i c := M.final (keep q i) c
+
+private theorem contract_run (M : DFA (N+1)) {p q : Fin (N+1)}
+    (hlt : p.val < q.val) (h : Agree M p q) (i : Fin N) (s : List Nat)
+    (hs : Bounded s) (c : Option Nat) (hc : CenterValid c) :
+    (contract M hlt).final ((contract M hlt).run i s) c =
+    M.final (M.run (keep q i) s) c := by
+  induction s generalizing i with
+  | nil => rfl
+  | cons x xs ih =>
+    have ht : Bounded xs := fun y hy => hs y (List.mem_cons_of_mem _ hy)
+    rw [DFA.run_cons, DFA.run_cons, ih _ ht]
+    change M.final (M.run (keep q (redirect hlt (M.step (keep q i) x))) xs) c = _
+    rw [keep_redirect]
+    split
+    next he => rw [he]; exact h xs ht c hc
+    next => rfl
+
+theorem contract_accepts (M : DFA (N+1)) {p q : Fin (N+1)}
+    (hlt : p.val < q.val) (h : Agree M p q) (w : Word)
+    (hs : Bounded w.pairs) (hc : CenterValid w.center) :
+    (contract M hlt).accepts w ↔ M.accepts w := by
+  have hz : keep q (contract M hlt).start = M.start := by
+    apply Fin.ext
+    change (if 0 < q.val then 0 else 0+1) = 0
+    rw [if_pos (by omega)]
+  unfold DFA.accepts
+  rw [contract_run M hlt h _ _ hs _ hc, hz]
+
+private theorem fold_bounded (L : Nat) (r : Nat → Nat) (ha : Admissible L r) :
+    Bounded (foldPrefix L r).pairs := by
+  intro a h
+  obtain ⟨i, rfl⟩ := List.mem_ofFn.mp h
+  have hi : i.val < L := by have := i.isLt; omega
+  have hb := ha.2.2.1 i.val hi
+  omega
+
+theorem contract_pass {M : DFA (N+1)} {p q : Fin (N+1)} (hlt : p.val < q.val)
+    (hm : Pass M) (ha : Agree M p q) : Pass (contract M hlt) := by
+  have eq (L : Nat) (r : Nat → Nat) (h : Admissible L r) :
+      (contract M hlt).accepts (foldPrefix L r) ↔ M.accepts (foldPrefix L r) :=
+    contract_accepts M hlt ha _ (fold_bounded L r h) (admissible_inputCenter_valid L r h)
+  refine ⟨?_,?_,(contract_accepts M hlt ha seed (by simp [Bounded,seed]) (by decide)).2 hm.2.2⟩
+  · intro L r h hacc
+    exact (eq _ _ (NormalizationBridge.admissible_next r L h)).mpr
+      (hm.1 L r h ((eq L r h).mp hacc))
+  · intro L r h hacc
+    exact hm.2.1 L r h ((eq L r h).mp hacc)
+
+def NoSize (n : Nat) : Prop := ∀ M : DFA n, Pass M → False
+
+def Minimal (M : DFA N) : Prop := Pass M ∧ ∀ k, k < N → NoSize k
+
+/-- The predecessor alone is sufficient to certify minimality. -/
+theorem minimal_iff_previous {M : DFA (N+1)} : Minimal M ↔ Pass M ∧ NoSize N := by
+  constructor
+  · intro h
+    exact ⟨h.1, h.2 N (by omega)⟩
+  · rintro ⟨hp,hn⟩
+    refine ⟨hp, ?_⟩
+    intro k hk A ha
+    exact DFAStatePadding.no_smaller_of_no_exact
+      (fun B hc hs hb => hn B ⟨hc,hs,hb⟩) A (by omega) ha.1 ha.2.1 ha.2.2
+
+theorem descend {M : DFA (N+1)} {p q : Fin (N+1)}
+    (hne : p ≠ q) (hb : ¬ Blocked M p q) : ∃ A : DFA N, Pass A := by
+  obtain ⟨f,hf,ha⟩ := feasible_iff_no_block.mpr hb
+  by_cases hlt : p.val < q.val
+  · exact ⟨_,contract_pass hlt hf ha⟩
+  · have hgt : q.val < p.val := by omega
+    exact ⟨_,contract_pass hgt hf (fun s hs c hc => (ha s hs c hc).symm)⟩
+
+theorem minimal_blocked (hm : Minimal M) (hne : p ≠ q) : Blocked M p q := by
+  cases N with
+  | zero => exact Fin.elim0 p
+  | succ k =>
+    apply Classical.byContradiction
+    intro hb
+    obtain ⟨A,hA⟩ := descend hne hb
+    exact hm.2 k (by omega) A hA
+
+/-- All exchanges in the witness exclude *every* prefix that coalesces
+the two candidate states. -/
+theorem exclude_coalescing (s : List Nat) (hne : M.run p s ≠ M.run q s)
+    (a b : List Nat) (he : s = a ++ b) : M.run p a ≠ M.run q a := by
+  intro ha
+  apply hne
+  rw [he,DFA.run_append,DFA.run_append,ha]
+
+theorem minimum_exists (h : Pass M) :
+    ∃ k, k ≤ N ∧ ∃ A : DFA k, Minimal A := by
+  induction N using Nat.strongRecOn with
+  | ind n ih =>
+    by_cases hm : Minimal M
+    · exact ⟨n, Nat.le_refl n, M, hm⟩
+    · have hx : ∃ m, m < n ∧ ∃ B : DFA m, Pass B := by
+        apply Classical.byContradiction
+        intro hn
+        exact hm ⟨h, fun m hmn B hb => hn ⟨m,hmn,B,hb⟩⟩
+      obtain ⟨m,hmn,B,hB⟩ := hx
+      obtain ⟨k,hk,A,hA⟩ := ih m hmn hB
+      exact ⟨k,by omega,A,hA⟩
+
+/-- It suffices to refute tables for which every pair has a simultaneous
+obstruction. The right side is an outstanding mathematical problem. -/
+theorem reduction :
+    (∀ n, NoSize n) ↔
+      (∀ n (A : DFA n), Pass A → ∃ i j, i ≠ j ∧ ¬ Blocked A i j) := by
+  constructor
+  · exact fun h n A ha => False.elim (h n A ha)
+  · intro h n A ha
+    obtain ⟨k,_,B,hB⟩ := minimum_exists ha
+    obtain ⟨i,j,hne,hb⟩ := h k B hB.1
+    exact hb (minimal_blocked hB hne)
+
+#print axioms walk_tests
+#print axioms walk_separates
+#print axioms exchange_disagrees
+#print axioms feasible_iff_no_block
+#print axioms contract_accepts
+#print axioms contract_pass
+#print axioms minimal_iff_previous
+#print axioms descend
+#print axioms minimal_blocked
+#print axioms exclude_coalescing
+#print axioms minimum_exists
+#print axioms reduction
+end Fusion196.StateContraction
