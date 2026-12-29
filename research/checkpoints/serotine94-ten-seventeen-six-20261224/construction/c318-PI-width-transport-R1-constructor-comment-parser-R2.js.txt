@@ -1,0 +1,33 @@
+(function buildWidthTransportR1(input,U){
+"use strict";const checks=[];function ck(label,pass){checks.push({label,pass:!!pass});if(!pass)throw Error(label);}
+const prefix="research/checkpoints/serotine94-ten-seventeen-six-20261224/";
+function pin(path,raw){return{path:prefix+path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)};}
+function out(path,o){const raw=U.canonical(o);return{pin:pin(path,raw),raw};}
+const oldTail="  subst V\n  exact ⟨lowerBound, upperBound⟩",newTail="  exact ⟨by simpa only [sameWidth] using lowerBound,\n    by simpa only [sameWidth] using upperBound⟩";
+const rows=[];
+for(const r of input.rows){
+ for(const [label,p,raw]of [["old",r.old_source,r.complete_old_source],["new",r.new_source,r.complete_new_source],["audit",r.audit,r.complete_audit]])ck("exact "+r.key+" "+label,U.bytes(raw)===p.bytes&&U.git(raw)===p.blob&&U.sha256(raw)===p.sha256);
+ let f=r.complete_old_source;for(const s of r.spans){ck("forward span "+r.key+"/"+s.index,f.slice(s.start,s.start+s.before.length)===s.before);f=f.slice(0,s.start)+s.after+f.slice(s.start+s.before.length);}
+ ck("whole forward "+r.key,f===r.complete_new_source);let b=r.complete_new_source;
+ for(const s of r.spans.slice().reverse()){ck("inverse span "+r.key+"/"+s.index,b.slice(s.start,s.start+s.after.length)===s.after);b=b.slice(0,s.start)+s.before+b.slice(s.start+s.after.length);}
+ ck("whole inverse "+r.key,b===r.complete_old_source);
+ const proof=r.spans.filter(s=>s.before===oldTail&&s.after===newTail);ck("sole executable source change "+r.key,proof.length===1&&r.spans.every(s=>s.before===oldTail||!/[(){}⟨⟩]/.test(s.before)));
+ ck("both bounds explicitly transported "+r.key,r.complete_new_source.includes(newTail)&&!r.complete_new_source.includes(oldTail));
+ const imports=s=>[...s.matchAll(/^import (.+)$/gm)].map(m=>m[1]);ck("all imports literal "+r.key,U.eq(imports(r.complete_old_source),imports(r.complete_new_source)));
+ const marker=r.key==="cut"?"set_option maxRecDepth 10000 in\nprivate theorem checked_eight_values":"def CanonicalTwoNineNine";
+ const x=r.complete_old_source.indexOf(marker),y=r.complete_new_source.indexOf(marker);ck("whole public/data/finite tail literal "+r.key,x>0&&y>0&&r.complete_old_source.slice(x)===r.complete_new_source.slice(y));
+ const noComments=r.complete_new_source.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,"");ck("no proof admission "+r.key,!/\bsorry\b|\badmit\b|\bnative_decide\b|\bunsafe\b|\baxiom\s/.test(noComments));
+ const headers=s=>[...s.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,"").matchAll(/^theorem ([\w_]+)[\s\S]*?:= by/gm)].map(m=>m[0]);ck("all complete public headers literal "+r.key,U.eq(headers(r.complete_old_source),headers(r.complete_new_source)));
+ const qs=[...r.complete_audit.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]);ck("one full unchanged imported audit "+r.key,qs.length===1&&r.complete_audit.includes("example\n"));
+ rows.push({...r,verified_full_forward_inverse:true,public_API_unchanged:true,audit_bytes_unchanged:true});
+}
+ck("exact three authored variants",U.eq(rows.map(r=>r.key),["fifty_one","cut","fifty_three"]));
+ck("exact five spans",rows.reduce((n,r)=>n+r.spans.length,0)===5);
+ck("no original or control mutation",input.native===false&&input.controls_changed===false&&input.original_endpoint_calls===0);
+const common={schema:"R94_C318_PI_WIDTH_TRANSPORT_R1_CONSERVATION_V1",author:"/root/proof_inventory",status:"SOURCE_ONLY_NOT_RUN",reason:input.reason,rows,foundation_API_basis:input.foundation_API_basis,public_interfaces_changed:false,helper_statement_changed:false,whole_old_contexts_unchanged:input.old_contexts,old_physical_LC8_source_unchanged:input.old_physical_source,source_math_changed:false,Lean_execution:"NOT_RUN",native:false};
+const outputs={conservation:out("construction/c318-PI-width-transport-R1-complete-conservation.json",common)};
+const overlay={schema:"R94_C318_PI_WIDTH_TRANSPORT_R1_SELECTED_SOURCE_OVERLAY_V1",author:"/root/proof_inventory",status:"SOURCE_ONLY_NOT_RUN",conservation:outputs.conservation.pin,reason:input.reason,selected_variants:rows.map(r=>({module:r.module,old_source:r.old_source,selected_source:r.new_source,audit:r.audit,imports_and_public_API_literal:true,complete_audit:r.complete_audit})),frozen_parent_contexts:input.old_contexts,physical_LC8_source:input.old_physical_source,application_rule:"Retain every frozen old context/source verbatim. Any future selection using these module names must explicitly bind the selected R1 source with the unchanged complete audit. No runtime/native acceptance is implied.",external_clock486_repair:"OWNED_SEPARATELY_BY_VERIFICATION_ROUTE_NOT_AUTHORED_OR_SELECTED_HERE",independent_source_review:null,Lean_execution:"NOT_RUN",native:false,controls_changed:false,refs_changed:false};
+outputs.overlay=out("construction/c318-PI-width-transport-R1-selected-source-overlay.json",overlay);
+const result={schema:"R94_C318_PI_WIDTH_TRANSPORT_R1_AUTHOR_RESULT_V1",author:"/root/proof_inventory",check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),checks,output_pins:Object.fromEntries(Object.entries(outputs).map(([k,v])=>[k,v.pin])),new_mathematical_theorems:0,independent_review_credit:false,Lean_execution:"NOT_RUN",native:false};
+outputs.author=out("construction/c318-PI-width-transport-R1-author-result.json",result);return outputs;
+})

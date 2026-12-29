@@ -1,0 +1,69 @@
+function reviewClockRecovery(I,U){
+const checks=[];const C=(name,pass)=>checks.push({name,pass:!!pass});
+for(const [name,obj]of Object.entries(I.inputs)){
+ C(name+" complete byte length",U.bytes(obj.text)===obj.pin.bytes);
+ C(name+" complete SHA256",U.sha256(obj.text)===obj.pin.sha256);
+ C(name+" complete Git identity",U.git(obj.text)===(obj.pin.blob||obj.pin.git_blob_sha));
+}
+const old=I.inputs.old.text,selected=I.inputs.selected.text,audit=I.inputs.audit.text,foundation=I.inputs.foundation.text;
+const con=JSON.parse(I.inputs.conservation.text),ov=JSON.parse(I.inputs.overlay.text),sel=JSON.parse(I.inputs.selection.text);
+const before="  subst V\n  exact ⟨lowerBound, upperBound⟩\n";
+const after="  exact ⟨by simpa only [sameWidth] using lowerBound,\n    by simpa only [sameWidth] using upperBound⟩\n";
+const at=old.indexOf(before);
+C("exact one old span",at>=0&&old.indexOf(before,at+1)<0);
+C("exact one selected span",selected.indexOf(after)===at&&selected.indexOf(after,at+1)<0);
+C("whole forward equality",old.replace(before,after)===selected);
+C("whole inverse equality",selected.replace(after,before)===old);
+C("exact58 byte increase",U.bytes(selected)-U.bytes(old)===58);
+C("whole conservation sources",con.complete_old_source===old&&con.complete_selected_source===selected);
+C("whole conservation unchanged audit",con.complete_unchanged_audit===audit);
+C("one exact conservation edit",con.edits.length===1&&con.edits[0].index===at&&con.edits[0].before===before&&con.edits[0].after===after);
+const numeric="theorem numeric196_width_bounds (K : Nat) :\n    ∃ e W, Canonical (Lychrel196.orbit 196 K) e W ∧\n      K+11 ≤ 4*W ∧ 2*W ≤ K+7";
+const length="theorem decimalLength_of_canonical (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : decimalLength n = L";
+C("accepted numeric theorem exact API",foundation.includes(numeric+" := by"));
+C("accepted canonical length exact API",foundation.includes(length+" := by"));
+C("recorded API headers exact",con.accepted_API_headers.numeric196_width_bounds===numeric&&con.accepted_API_headers.decimalLength_of_canonical===length);
+C("same supplied word and no additional hypotheses",selected.includes("(t W : Nat) (d : Nat → Nat)\n    (hcan : Canonical (orbit 196 t) d W) :\n    t + 11 ≤ 4 * W ∧ 2 * W ≤ t + 7 := by"));
+C("both original V bounds obtained together",selected.includes("obtain ⟨e, V, canE, lowerBound, upperBound⟩ :=\n    DecimalWidthGrowth.numeric196_width_bounds t"));
+C("both canonical width identities unchanged",selected.includes("have widthD :=\n    DecimalQuantitativeMass.decimalLength_of_canonical (orbit 196 t) d W hcan")&&selected.includes("have widthE :=\n    DecimalQuantitativeMass.decimalLength_of_canonical (orbit 196 t) e V canE"));
+C("sameWidth explicit direction",selected.includes("have sameWidth : V = W := widthE.symm.trans widthD"));
+C("both bounds explicitly transported",selected.split("simpa only [sameWidth]").length-1===2);
+C("no ambiguous subst",!/\bsubst\s+V\b/.test(selected));
+C("entire public section unchanged",selected.slice(selected.indexOf("\ntheorem "))===old.slice(old.indexOf("\ntheorem ")));
+const endpoints=[];
+for(const [name,width,time]of [["actual196_width_six_at_minus_twenty_six",6,31],["actual196_width_eight_at_minus_twenty_six",8,35]]){
+const full="Direct196Nongrowth.ActualSuppliedTwentySixWidthClock."+name;endpoints.push(full);
+const body="theorem "+name+"\n    (t : Nat) (d : Nat → Nat) (L : Nat)\n    (hcan : Canonical (orbit 196 (t - 26)) d L) (hwidth : "+width+" ≤ L) :\n    "+time+" ≤ t := by\n  have upper := (supplied_actual_width_bounds (t - 26) L d hcan).2\n  omega";
+C(name+" complete public statement and proof",selected.includes(body)&&old.includes(body));
+const example="example\n    (t : Nat) (d : Nat → Nat) (L : Nat)\n    (hcan : Canonical (orbit 196 (t - 26)) d L) (hwidth : "+width+" ≤ L) :\n    "+time+" ≤ t :=\n  "+name+" t d L hcan hwidth";
+C(name+" full5 audit",audit.includes(example));
+C(name+" exact one axiom query",audit.split("#print axioms "+full).length-1===1);
+}
+C("exact two public endpoints",selected.split("\n").filter(l=>l.startsWith("theorem ")).length===2);
+C("exact two explicit audit examples",audit.split("\n").filter(l=>l==="example").length===2);
+C("exact accepted import",selected.split("\n").filter(l=>l.startsWith("import ")).join("\n")==="import P196.Foundations.LychrelDigitSums");
+C("strict Lean options retained",selected.includes("set_option autoImplicit false\nset_option Elab.async false"));
+const clean=selected.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,"");
+C("no proof escape",!/\b(sorry|admit|axiom|unsafe|native_decide)\b/.test(clean));
+C("conditional first provider is only observed definition",sel.targets[0].module==="P196.Direct196Nongrowth.CorrelatedTailHistoryData"&&sel.targets[0].kind==="DEFINITION_TYPE_AUDIT");
+const expected=JSON.parse(JSON.stringify(sel.targets.slice(1)));
+C("old clock target source literal",U.eq(expected[0].source,I.inputs.old.pin));
+expected[0].source=I.inputs.selected.pin;
+C("all15 selected records exactly preserved except source",U.eq(expected,ov.conditional_remaining_targets));
+C("exact18 endpoints",expected.reduce((n,r)=>n+r.endpoints.length,0)===18);
+C("exact146 explicit inputs",expected.reduce((n,r)=>n+r.full_explicit_inputs,0)===146);
+C("all audit and import inventories unchanged",expected.every((r,i)=>U.eq(r.audit,sel.targets[i+1].audit)&&U.eq(r.imports,sel.targets[i+1].imports)&&U.eq(r.interfaces,sel.targets[i+1].interfaces)));
+C("new definition original not prematurely admitted",ov.conditional_successful_definition_restore.original_provider===null&&ov.conditional_successful_definition_restore.object===null&&ov.conditional_successful_definition_restore.independent_intake===null&&ov.conditional_successful_definition_restore.selected===false);
+C("old source review preserved as history",U.eq(ov.historical_source_authority_literal,sel.source_authorities[1]));
+C("distinct repair review required",ov.source_authority_replacement_requirement.genuine_repair_review===null&&ov.source_authority_replacement_requirement.operational_until_review_bound===false);
+C("no control or runtime action",["actual_controller_generated","manifest_changed","workflow_changed","READY_changed","refs_changed","native_invoked"].every(k=>ov[k]===false));
+const closed=JSON.parse(I.inputs.closed1.text);
+C("original closed custody",closed.original_acquisition_count===1&&closed.run_id===52485939259&&closed.job_id===162371818235&&closed.attempt===1);
+C("measured source failure",closed.compile_failure.module==="P196.Direct196Nongrowth.ActualSuppliedTwentySixWidthClock"&&closed.compile_failure.line===30&&closed.compile_failure.actual==="t + 11 ≤ 4 * DecimalQuantitativeMass.decimalLength (orbit 196 t)"&&closed.compile_failure.expected==="t + 11 ≤ 4 * W");
+return{schema:"P196.R94.C320.clock-R1-root-independent-recovery.v1",reviewer:"Serotine414/root",author:"verification_route",status:checks.every(c=>c.pass)?"SOURCE_REVIEW_PASSED_NATIVE_PENDING":"BLOCKED",genuine_independent_source_review:true,all_checks_pass:checks.every(c=>c.pass),check_count:checks.length,checks,source:I.inputs.selected.pin,historical_source:I.inputs.old.pin,audit:I.inputs.audit.pin,accepted_API_owner:I.inputs.foundation.pin,closed_original:I.inputs.closed1.pin,endpoints,explicit_inputs:[5,5],assessments:[
+"Both canonical words represent the same actual integer, so the two accepted canonical-length identities imply V=W.",
+"The replacement transports each bound explicitly with sameWidth; all public statements, proofs and audit applications remain byte-identical.",
+"The two public natural-number inequalities retain precisely the original canonicality and width premises. No choice of new words, extra history, clock premise or map is introduced.",
+"This repairs an elaboration failure in the private width transfer. Only future successful Lean compilation, same-object replay and full audits can accept the selected module."
+],recovery_provenance:{earlier_root54_checks:"Executed PASS54/0 before a functions-runtime replacement; receipt publication outcome was not retained. This complete source-review reconstruction resolves that concrete custody gap.",earlier_original_log_reacquisition:false,proof_reexecution:false},blocking_findings:checks.filter(c=>!c.pass).map(c=>c.name),source_corrections:[],audit_corrections:[],Lean:"NOT_RUN",native:"NOT_RUN",accepted_source_rebuilds:0,accepted_object_replays:0,original_endpoint_calls:0,new_mathematical_acceptance:false,p196:"UNRESOLVED"};
+}

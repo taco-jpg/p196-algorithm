@@ -1,0 +1,166 @@
+function buildB1CanonicalClosure(packet) {
+  const ns = "Direct196Nongrowth.CanonicalTenSevenSixteenTenEighteen";
+  const mod = "P196." + ns;
+  const arr = xs => "[" + xs.join(",") + "]";
+  const key = xs => xs.join("_");
+  const theorem = xs => "actual_" + key(xs) + "_impossible";
+  const nodes = packet.nodes_in_dependency_order;
+  let source = `import P196.Actual196FourteenSourceNineReturnSlice01
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Complete finite-prefix closure for the two B1 roots [10,7,10,18] and
+[10,16,10,18]. The 41 new pred2 equalities are kernel decision proofs.
+The 49 dependency-ordered canonical lemmas reuse the accepted complete
+inverse and the accepted head-one/second-at-least-eleven obstruction.
+Every predecessor is the SAME actual predecessor supplied by previous_columns.
+A predecessor with head at most eight cannot grow, so its width is retained.
+Other edges lose at most one column; the recorded minima need at most two
+such losses. No age, extra history, selected ancestor, or new clock premise.
+-/
+
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  CarryHistory SevenColumnProjection Direct196Overflow
+  OverflowCarryNormalization SevenColumn Agent124.FastPred
+  Actual196FourteenSourceNineReturnSlice
+
+namespace ${ns}
+
+/-- One accepted canonical predecessor, its complete inverse membership,
+and its exact width relation, with no replacement of its digit witness. -/
+private theorem actual_predecessor_four
+    (t L : Nat) (d : Nat → Nat) (P : List Nat) (fit : 5 ≤ L)
+    (can : Canonical (orbit 196 t) d L)
+    (prefixData : wordPrefix (columnSum d L) 4 = P) :
+    ∃ e K, Canonical (orbit 196 (t - 1)) e K ∧
+      Admissible K (columnSum e K) ∧
+      nextWidth (columnSum e K) K = L ∧
+      L ≤ K + 1 ∧ wordPrefix (columnSum e K) 4 ∈ pred2 P := by
+  have positive := actual_width_four_positive t L d (by omega) can
+  obtain ⟨e, K, canE, width, columns⟩ :=
+    ZeroGapASecondActual.previous_columns t L d positive can
+  let q := columnSum e K
+  have ha : Admissible K q := canonical_admissible _ _ _ canE
+  change nextWidth q K = L at width
+  have widthBound : nextWidth q K ≤ K + 1 := by
+    unfold nextWidth
+    split <;> omega
+  have fitK : 4 ≤ K := by omega
+  have emitted := (image_four q K L d (by omega) columns).trans prefixData
+  have compatible := actual_longCompatible q K 4 ha (by decide) fitK
+  rw [emitted] at compatible
+  exact ⟨e, K, canE, ha, width, by omega,
+    longCompatible_mem_pred2 compatible⟩
+
+/-- The accepted folded carry law prevents a SAME small-headed predecessor
+from losing a column. This is a projection of its physical width relation. -/
+private theorem predecessor_width_eq_of_head_le_eight
+    (q : Nat → Nat) (K L : Nat) (ha : Admissible K q)
+    (width : nextWidth q K = L) (small : q 0 ≤ 8) : K = L := by
+  have highBit : DecimalDigits.carry q (K - 1) ≤ 1 :=
+    carry_bounded q K ha.2.2.1 (K - 1) (Nat.sub_le K 1)
+  have outer : DecimalDigits.carry q K =
+      (q 0 + DecimalDigits.carry q (K - 1)) / 10 := by
+    simpa only [Nat.sub_zero] using
+      (folded_carry_transition q K 0 ha.1 ha.2.2.2.1).2
+  have noGrowth : DecimalDigits.carry q K = 0 := by omega
+  simpa only [nextWidth, noGrowth, if_pos rfl] using width
+
+`;
+  for (const n of nodes) {
+    if (n.new_table) source += `private theorem incoming_${key(n.target)}_checked :
+    pred2 ${arr(n.target)} = ${arr(n.successors.map(s => arr(s.prefix)))} := by
+  decide +kernel
+
+`;
+  }
+  for (const n of nodes) {
+    source += `private theorem ${theorem(n.target)}
+    (t L : Nat) (d : Nat → Nat) (fit : ${n.minimum_width} ≤ L)
+    (can : Canonical (orbit 196 t) d L)
+    (prefixData : wordPrefix (columnSum d L) 4 = ${arr(n.target)}) :
+    False := by
+`;
+    if (n.kind === "EXISTING_ACTUAL_ONE_LARGE_CUT") {
+      source += `  have positive := actual_width_four_positive t L d (by omega) can
+  have first := congrArg (fun xs : List Nat => xs.getD 0 0) prefixData
+  have second := congrArg (fun xs : List Nat => xs.getD 1 0) prefixData
+  change columnSum d L 0 = 1 at first
+  change columnSum d L 1 = ${n.target[1]} at second
+  exact actual_one_large_impossible t L d positive (by omega) can first (by omega)
+
+`;
+      continue;
+    }
+    const empty = n.successors.length === 0;
+    source += `  obtain ⟨e, K, ${empty ? "_canE, _haE, _width" : "canE, haE, width"}, _widthBound, member⟩ :=
+    actual_predecessor_four t L d ${arr(n.target)} (by omega) can prefixData
+  rw [incoming_${key(n.target)}_checked] at member
+`;
+    if (empty) {
+      source += "  simpa using member\n\n";
+      continue;
+    }
+    if (n.successors.length === 1) {
+      source += `  have sourcePrefix : wordPrefix (columnSum e K) 4 =
+      ${arr(n.successors[0].prefix)} := by simpa using member
+`;
+    } else {
+      source += `  simp only [List.mem_cons, List.not_mem_nil, or_false] at member
+  rcases member with ${n.successors.map(() => "sourcePrefix").join(" | ")}
+`;
+    }
+    for (const s of n.successors) {
+      const multi = n.successors.length > 1;
+      const indent = multi ? "    " : "  ";
+      let branch = "";
+      if (s.prefix[0] <= 8) {
+        branch += `have first := congrArg (fun xs : List Nat => xs.getD 0 0) sourcePrefix
+${indent}change columnSum e K 0 = ${s.prefix[0]} at first
+${indent}have sameWidth : K = L := predecessor_width_eq_of_head_le_eight
+${indent}  (columnSum e K) K L haE width (by omega)
+${indent}`;
+      }
+      branch += `exact ${theorem(s.prefix)} (t - 1) K e (by omega) canE sourcePrefix
+`;
+      source += (multi ? "  · " : "  ") + branch;
+    }
+    source += "\n";
+  }
+  source += `theorem actual_ten_seven_sixteen_ten_eighteen_impossible
+    (t L A : Nat) (d : Nat → Nat) (fit : 7 ≤ L) (bit : A ≤ 1)
+    (can : Canonical (orbit 196 t) d L)
+    (prefixData : wordPrefix (columnSum d L) 4 = [10,7 + 9 * A,10,18]) :
+    False := by
+  have cases : A = 0 ∨ A = 1 := by omega
+  rcases cases with rfl | rfl
+  · exact actual_10_7_10_18_impossible t L d (by omega) can
+      (by simpa only [Nat.mul_zero, Nat.add_zero] using prefixData)
+  · exact actual_10_16_10_18_impossible t L d fit can
+      (by simpa only [Nat.mul_one] using prefixData)
+
+end ${ns}
+`;
+  const audit = `import ${mod}
+
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits SevenColumnProjection
+  ${ns}
+
+example (t L A : Nat) (d : Nat → Nat) (fit : 7 ≤ L) (bit : A ≤ 1)
+    (can : Canonical (orbit 196 t) d L)
+    (prefixData : wordPrefix (columnSum d L) 4 = [10,7 + 9 * A,10,18]) :
+    False :=
+  actual_ten_seven_sixteen_ten_eighteen_impossible t L A d fit bit can prefixData
+
+#print axioms ${ns}.actual_ten_seven_sixteen_ten_eighteen_impossible
+`;
+  return {module:mod,namespace:ns,source,audit,
+    public_theorem:ns+".actual_ten_seven_sixteen_ten_eighteen_impossible",
+    explicit_inputs:8,table_count:nodes.filter(n=>n.new_table).length,node_count:nodes.length};
+}

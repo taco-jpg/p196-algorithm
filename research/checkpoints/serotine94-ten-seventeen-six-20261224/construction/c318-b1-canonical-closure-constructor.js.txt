@@ -1,0 +1,138 @@
+function buildB1CanonicalClosurePackage(input,U){
+ const {boxes,prefix}=input,checks=[],outputs={};
+ function ck(label,pass,evidence=null){checks.push({label,pass:!!pass,evidence});if(!pass)throw Error(label);}
+ function json(x){return JSON.stringify(x,null,2)+"\n";}
+ function pin(path,raw){return{path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)};}
+ function add(k,path,raw){outputs[k]={pin:pin(prefix+path,raw),raw};return outputs[k].pin;}
+ function pointer(o,p){for(const k of p.split("/").slice(1).map(s=>s.replace(/~1/g,"/").replace(/~0/g,"~")))o=o?.[k];return o;}
+ const names=["packet","parent_context","parent_handoff","terminal","actual_prefix","previous_columns","fast_inverse","prefix_inverse","generator"];
+ for(const name of names){const b=boxes[name];ck("input "+name,!!b&&typeof b.raw==="string");ck("Git "+name,U.git(b.raw)===b.pin.blob);ck("bytes "+name,U.bytes(b.raw)===b.pin.bytes);ck("SHA256 "+name,U.sha256(b.raw)===b.pin.sha256);}
+ const p=JSON.parse(boxes.packet.raw),c=JSON.parse(boxes.parent_context.raw),h=JSON.parse(boxes.parent_handoff.raw);
+ const g=eval("("+boxes.generator.raw.trim()+")")(p);
+ const source=add("source","sources/c318-CanonicalTenSevenSixteenTenEighteen.lean.txt",g.source);
+ const audit=add("audit","audits/c318-CanonicalTenSevenSixteenTenEighteen-full8.lean.txt",g.audit);
+ ck("selected source",source.blob==="e9555ff4214d8482afa33618dc7e3082ef3ae9c6");
+ ck("selected audit",audit.blob==="ff7df3f90586e10cdb794b1f09847f6a077dc320");
+ ck("parent context identity",boxes.parent_context.pin.blob===p.whole_context.blob);
+ ck("parent handoff identity",boxes.parent_handoff.pin.blob===p.source_authorities.blob);
+ ck("handoff context binding",Object.values(h.artifacts).some(x=>x&&x.blob===boxes.parent_context.pin.blob));
+ const evaluate=eval("("+p.evaluator+")"),seen=new Map(),mins=new Map(),depths=new Map(),losses=new Map();
+ for(const [i,n]of p.nodes_in_dependency_order.entries()){
+  const k=n.target.join(",");
+  ck("unique node "+k,!seen.has(k),{index:i});
+  ck("four bounded columns "+k,n.target.length===4&&n.target.every(x=>Number.isInteger(x)&&x>=0&&x<=18));
+  if(n.new_table){
+   const r=evaluate(n.target);
+   ck("new exact finite reduction "+k,U.eq(r.result,n.successors.map(s=>s.prefix)),{result:r.result,trace_rows:r.trace.length});
+   ck("saved finite reduction literal "+k,U.eq(r,n.exact_finite_reduction));
+   ck("exact kernel table emitted "+k,g.source.includes("pred2 ["+k+"] = ["+n.successors.map(s=>"["+s.prefix.join(",")+"]").join(",")+"] := by\n  decide +kernel"));
+  }else ck("accepted terminal applies "+k,n.kind==="EXISTING_ACTUAL_ONE_LARGE_CUT"&&n.target[0]===1&&n.target[1]>=11&&n.minimum_width>=5);
+  let minimum=5,depth=0,loss=0;
+  for(const s of n.successors){
+   const sk=s.prefix.join(","),e=s.prefix[0]<=8?0:1;
+   ck("prior dependency "+k+" -> "+sk,seen.has(sk),{prior_index:seen.get(sk)});
+   ck("SAME width rule "+k+" -> "+sk,s.width_loss_upper===e);
+   ck("child minimum "+k+" -> "+sk,s.child_minimum_width===mins.get(sk));
+   ck("same canonical child call "+k+" -> "+sk,g.source.includes("exact actual_"+s.prefix.join("_")+"_impossible (t - 1) K e (by omega) canE sourcePrefix"));
+   minimum=Math.max(minimum,mins.get(sk)+e);depth=Math.max(depth,depths.get(sk)+1);loss=Math.max(loss,losses.get(sk)+e);
+  }
+  ck("exact minimum recurrence "+k,n.minimum_width===minimum,{minimum});
+  ck("complete node statement "+k,g.source.includes("private theorem actual_"+n.target.join("_")+"_impossible\n    (t L : Nat) (d : Nat → Nat) (fit : "+minimum+" ≤ L)"));
+  seen.set(k,i);mins.set(k,minimum);depths.set(k,depth);losses.set(k,loss);
+ }
+ ck("49 nodes",seen.size===49);
+ ck("41 new tables",p.nodes_in_dependency_order.filter(n=>n.new_table).length===41);
+ ck("8 old terminals",p.nodes_in_dependency_order.filter(n=>!n.new_table).length===8);
+ ck("4 empty new tables",p.nodes_in_dependency_order.filter(n=>n.new_table&&!n.successors.length).length===4);
+ ck("root minima",U.eq(p.roots.map(r=>mins.get(r.join(","))),[5,7]));
+ ck("root explicit width losses",U.eq(p.roots.map(r=>losses.get(r.join(","))),[0,2]));
+ ck("single public theorem",g.source.split("\n").filter(s=>s.startsWith("theorem ")).length===1);
+ ck("one project import",g.source.split("\n").filter(s=>s.startsWith("import ")).join("\n")==="import P196.Actual196FourteenSourceNineReturnSlice01");
+ ck("no alternate proof mechanism",!/\bsorry\b|\badmit\b|\baxiom\s|\bnative_decide\b|\bunsafe\s|\bpartial\s/.test(g.source));
+ ck("ordered full8 application",g.audit.includes("actual_ten_seven_sixteen_ten_eighteen_impossible t L A d fit bit can prefixData"));
+ ck("single axiom query",g.audit.split("\n").filter(s=>s.startsWith("#print axioms ")).length===1);
+ ck("no resource or lint widening",!/maxHeartbeats|maxRecDepth|warningAsError|linter\./.test(g.source));
+ const byM=new Map(c.nodes.map(n=>[n.module,n])),reachable=new Set();
+ function visit(m){if(reachable.has(m))return;const n=byM.get(m);ck("dependency present "+m,!!n);reachable.add(m);for(const d of n.direct_imports)if(d.startsWith("P196."))visit(d);}
+ visit("P196.Actual196FourteenSourceNineReturnSlice01");
+ const nodes=c.nodes.filter(n=>reachable.has(n.module)),edges=c.project_edges.filter(e=>reachable.has(e.from)&&reachable.has(e.to));
+ const external=c.external_import_edges.filter(e=>reachable.has(e.from)),top=c.topological_order.filter(m=>reachable.has(m)),pos=new Map(top.map((m,i)=>[m,i]));
+ for(const n of nodes){
+  ck("literal original node "+n.module,U.eq(n,c.nodes.find(x=>x.module===n.module))&&!!n.original);
+  for(const d of n.direct_imports)ck("dependency order "+n.module+" -> "+d,d.startsWith("P196.")?pos.get(d)<pos.get(n.module):d==="Std");
+ }
+ const rows=c.original_provider_index.filter(r=>reachable.has(r.module));
+ const originals=rows.map(r=>{
+  const d=pointer(c,r.descriptor_pointer),s=d?.source??d?.members?.source?.raw,o=d?.object??d?.members?.object?.raw;
+  ck("complete provider pointer "+r.module,!!d);
+  ck("provider source identity "+r.module,!!s&&s.sha256===r.source.sha256&&s.bytes===r.source.bytes);
+  ck("provider object identity "+r.module,!!o&&o.sha256===r.object.sha256&&o.bytes===r.object.bytes);
+  ck("node/provider source identity "+r.module,r.source.sha256===byM.get(r.module).source.sha256&&r.source.bytes===byM.get(r.module).source.bytes);
+  return{module:r.module,parent_index_record:r,parent_record_locator:{pin:boxes.parent_context.pin,json_pointer:r.descriptor_pointer},complete_descriptor:d,new_native_acceptance:false};
+ });
+ ck("94 original modules",nodes.length===94&&rows.length===94);
+ ck("157 old project edges",edges.length===157);ck("3 Std edges",external.length===3);
+ ck("83 standard/11 legacy split",rows.filter(r=>r.origin==="EXISTING_ORIGINAL_LEGACY_RESTORATION_INTEGRATION_PENDING").length===11);
+ const f=byM.get("P196.Foundations.LychrelDigitSums");
+ const bodies=[
+  {module:f.module,source:f.source,complete_source:f.complete_source},
+  {module:p.existing_inverse_definition.module,source:p.existing_inverse_definition.source,complete_source:p.existing_inverse_definition.complete_source},
+  {module:p.existing_terminal_cut.module,source:boxes.terminal.pin,complete_source:boxes.terminal.raw},
+  {module:"P196.Agent104P620Witness.ActualPrefix",source:boxes.actual_prefix.pin,complete_source:boxes.actual_prefix.raw},
+  {module:"P196.Direct196Overflow.ZeroGapASecondActual",source:boxes.previous_columns.pin,complete_source:boxes.previous_columns.raw},
+  {module:"P196.Agent104P620Witness.FastInverse",source:boxes.fast_inverse.pin,complete_source:boxes.fast_inverse.raw},
+  {module:"P196.Agent104P620Witness.PrefixInverse",source:boxes.prefix_inverse.pin,complete_source:boxes.prefix_inverse.raw}
+ ];
+ for(const b of bodies){ck("API body in original cone "+b.module,reachable.has(b.module)&&byM.get(b.module).source.blob===b.source.blob);ck("API complete body integrity "+b.module,U.git(b.complete_source)===b.source.blob&&U.bytes(b.complete_source)===b.source.bytes&&U.sha256(b.complete_source)===b.source.sha256);}
+ function header(raw,name){const a=raw.indexOf("theorem "+name+" ");if(a<0)throw Error("header "+name);const b=raw.indexOf(":=",a);if(b<0)throw Error("terminator "+name);return raw.slice(a,b).trim();}
+ function definition(raw,name){const a=raw.indexOf("def "+name+" ");if(a<0)throw Error("definition "+name);const b=raw.indexOf("\n\n",a);return raw.slice(a,b<0?raw.length:b).trim();}
+ const bm=new Map(bodies.map(b=>[b.module,b]));
+ const specs=[
+ ["P196.Foundations.LychrelDigitSums","NormalizationBridge.canonical_admissible","canonical_admissible"],
+ ["P196.Foundations.LychrelDigitSums","DecimalDigits.carry_bounded","carry_bounded"],
+ ["P196.Foundations.LychrelDigitSums","FoldedDecimal.folded_carry_transition","folded_carry_transition"],
+ ["P196.Direct196Overflow.ZeroGapASecondActual","Direct196Overflow.ZeroGapASecondActual.previous_columns","previous_columns"],
+ ["P196.Agent104P620Witness.ActualPrefix","SevenColumnProjection.actual_longCompatible","actual_longCompatible"],
+ ["P196.Agent117P2641.Agent124FastPred","Agent124.FastPred.longCompatible_mem_pred2","longCompatible_mem_pred2"],
+ ["P196.Actual196FourteenSourceNineReturnSlice01","Actual196FourteenSourceNineReturnSlice.actual_width_four_positive","actual_width_four_positive"],
+ ["P196.Actual196FourteenSourceNineReturnSlice01","Actual196FourteenSourceNineReturnSlice.image_four","image_four"],
+ ["P196.Actual196FourteenSourceNineReturnSlice01","Actual196FourteenSourceNineReturnSlice.actual_one_large_impossible","actual_one_large_impossible"]
+ ];
+ const api=specs.map(([module,name,short])=>{const b=bm.get(module),h=header(b.complete_source,short);ck("complete public API "+name,h.startsWith("theorem "+short));return{module,name,source:b.source,complete_header:h,accepted_proof_reexecuted:false};});
+ ck("terminal type literal",api.find(a=>a.name===p.existing_terminal_cut.theorem).complete_header===p.existing_terminal_cut.complete_type);
+ const defs=[["P196.Foundations.LychrelDigitSums","nextWidth"],["P196.Agent104P620Witness.ActualPrefix","wordPrefix"],["P196.Agent104P620Witness.ActualPrefix","segment"],["P196.Agent104P620Witness.FastInverse","noCandidate"],["P196.Agent104P620Witness.FastInverse","overflowCandidate"],["P196.Agent104P620Witness.PrefixInverse","overflowFirst"],["P196.Agent117P2641.Agent124FastPred","pred2"]].map(([module,name])=>({module,name,source:bm.get(module).source,complete_declaration:definition(bm.get(module).complete_source,name)}));
+ ck("candidate Nat subtraction",defs.find(d=>d.name==="noCandidate").complete_declaration.includes("(v + 10 * (b + y) - x - z) / 2"));
+ ck("overflow Nat subtraction",defs.find(d=>d.name==="overflowCandidate").complete_declaration.includes("(v + 10 * y - prev - z) + 10 * b - x"));
+ ck("overflow first definition",defs.find(d=>d.name==="overflowFirst").complete_declaration.includes("if v ≤ 9 then v + 9 else 9"));
+ const publicHeader=header(g.source,"actual_ten_seven_sixteen_ten_eighteen_impossible");
+ const interfaces={schema:"R94_C318_B1_FULL8_INTERFACES_V1",author:"/root/verification_route",status:"SOURCE_ONLY_NOT_RUN",module:g.module,source,audit,public_theorem:g.public_theorem,complete_public_header:publicHeader,explicit_argument_order:["t","L","A","d","fit","bit","can","prefixData"],full_explicit_inputs:8,endpoint_count:1,complete_imported_audit:g.audit,complete_called_public_interfaces:api,complete_used_definitions:defs,no_extra_age_history_width_premise:true,Lean_compile:false,official_replay:false,imported_audit_execution:false};
+ const interfacePin=add("interfaces","construction/c318-b1-canonical-closure-full8-interfaces.json",json(interfaces));
+ const newNode={module:g.module,source,complete_source:g.source,direct_imports:["P196.Actual196FourteenSourceNineReturnSlice01"],classification:"SOURCE_ONLY_NOT_RUN",original:null,authority:{author:"/root/verification_route",independent_source_review:null},pending_audit:audit};
+ const context={schema:"R94_C318_B1_CANONICAL_MINIMAL95_CONTEXT_V1",author:"/root/verification_route",status:"SOURCE_ONLY_NOT_RUN",root:g.module,selected_source:source,selected_audit:audit,parent_context:boxes.parent_context.pin,parent_handoff:boxes.parent_handoff.pin,counts:{project_nodes:95,project_edges:158,external_Std_edges:3,existing_original_providers:94,standard_original_providers:83,legacy_original_providers:11,new_source_modules:1,new_full_audits:1,new_public_endpoints:1,new_full_explicit_inputs:8},nodes:[...nodes,newNode],project_edges:[...edges,{from:g.module,to:"P196.Actual196FourteenSourceNineReturnSlice01"}],external_import_edges:external,topological_order:[...top,g.module],pending_topological_order:[g.module],historical_original_index:rows,complete_existing_originals:originals,original_provider_index:originals.map((r,i)=>({module:r.module,source:byM.get(r.module).source,object:r.parent_index_record.object,descriptor_pointer:"/complete_existing_originals/"+i+"/complete_descriptor",origin:r.parent_index_record.origin,runtime_selection_changed:false})),complete_called_API_sources:bodies,literal_parent_reconciliation:{selected_parent_node_indices:c.nodes.flatMap((n,i)=>reachable.has(n.module)?[i]:[]),selected_parent_edge_indices:c.project_edges.flatMap((e,i)=>reachable.has(e.from)&&reachable.has(e.to)?[i]:[]),all_selected_nodes_and_edges_literal:true,historical_embedded_pointer_scope:"parent_context; current original_provider_index resolves local complete descriptors",unselected_parent_records_unchanged:true,parent_source_or_status_rewritten:false},runtime_qualifications:{existing_originals_restore_only:true,old_compile_or_replay_repeated:false,legacy_runtime_integration_status_preserved:true,new_runtime_selection:null,current_frozen16_changed:false},mathematical_inputs:{finite_packet:boxes.packet.pin,public_interfaces:interfacePin},native:{Lean_compile:false,official_replay:false,imported_audit_execution:false,original_endpoint_calls:0,opaque_reads:0,ref_changes:0}};
+ for(const r of context.original_provider_index)ck("local descriptor "+r.module,!!pointer(context,r.descriptor_pointer));
+ ck("minimal root order",context.topological_order.at(-1)===g.module);
+ ck("minimal edge count",context.project_edges.length===158);ck("minimal node count",context.nodes.length===95);
+ const contextPin=add("context","construction/c318-b1-canonical-closure-complete95-context.json",json(context));
+ const finite=p.nodes_in_dependency_order.map(n=>({prefix:n.target,minimum_width:n.minimum_width,kind:n.kind,kernel_table:n.new_table?"incoming_"+n.target.join("_")+"_checked":null,canonical_lemma:"actual_"+n.target.join("_")+"_impossible",successors:n.successors,maximum_explicit_width_loss:losses.get(n.target.join(",")),maximum_explicit_edges:depths.get(n.target.join(","))}));
+ const contract={schema:"R94_C318_B1_CANONICAL_CLOSURE_FULL8_V1",author:"/root/verification_route",status:"SOURCE_ONLY_NOT_RUN",module:g.module,source,audit,context:contextPin,interfaces:interfacePin,public_theorem:g.public_theorem,complete_public_header:publicHeader,endpoint_count:1,full_explicit_inputs:8,finite_input:boxes.packet.pin,new_exact_pred2_tables:41,finite_nodes:finite,existing_terminal_calls:8,empty_new_tables:4,roots:p.roots.map(r=>({prefix:r,minimum_width:mins.get(r.join(",")),maximum_explicit_width_loss:losses.get(r.join(",")),maximum_explicit_edges:depths.get(r.join(","))})),SAME_word_obligation:"Each nonterminal calls previous_columns once through actual_predecessor_four, retaining its exact e/K/canonical proof and applying the child lemma to that e at t-1.",width_obligation:"The folded carry equation at zero and high carry bound give K=L when predecessor head<=8. Other edges use L<=K+1. Every inverse input has width>=5, hence predecessor width>=4.",terminal_obligation:"All eight head-one terminals apply accepted actual_one_large_impossible to the SAME canonical word; width>=5 supplies positive time via accepted actual_width_four_positive.",source_assessment_scope:"New source and concrete finite reductions only; accepted theorem proofs are not rerun or newly credited.",bounded_peer_support:{reviewer:"/root/proof_inventory",scope:"SAME-width projection only",kind:"scoped agent communication, not a whole independent source receipt",new_independent_whole_credit:false},whole_source_independent_review:null,native:{Lean_compile:false,kernel_replay:false,imported_audit_execution:false},frozen16_changed:false,provider_recompile:false,provider_replay:false,new_native_acceptances:0};
+ add("contract","contracts/c318-b1-canonical-closure-full8.json",json(contract));
+ const assessments=[
+ ["canonical_time","Each child uses the exact e at orbit196(t-1), chosen once by the accepted predecessor API."],
+ ["width4_inverse","The common helper derives4<=K before applying the complete four-column inverse."],
+ ["complete_inverse","Accepted completeness supplies membership; only41 new concrete pred2 tables are reduced."],
+ ["small_head","The explicit folded outer carry equation and highBit<=1 imply noGrowth for q0<=8."],
+ ["other_width","All other edges use only L<=K+1."],
+ ["width_recurrence","Every minimum is max(5,child minimum+loss) and all dependencies precede callers."],
+ ["terminal_cut","Each accepted terminal has head1, second>=11, positive actual time and width>=3."],
+ ["acyclicity","All49 states are unique and dependency ordered."],
+ ["coverage","Every entry in all41 exact pred2 tables has an explicit SAME-word child branch."],
+ ["root_split","A<=1 gives exactly0/1; public width7 weakens to the private width5 root where needed."],
+ ["interface","The public theorem and imported application retain the requested eight explicit inputs."],
+ ["originals","All94 original descriptors match complete source/object records and remain restore-only."],
+ ["source_status","No Lean elaboration, kernel replay, imported audit or native acceptance is claimed."],
+ ["workflow","Frozen16, refs, originals and existing accepted proof bodies are unchanged."]
+ ].map(([name,assessment])=>({name,assessment,status:"AUTHOR_SOURCE_ASSESSMENT",independent:false}));
+ const result={schema:"R94_C318_B1_CANONICAL_CLOSURE_AUTHOR_V1",author:"/root/verification_route",genuine_independent_review:false,check_count:checks.length,all_checks_pass:checks.every(r=>r.pass),complete_check_results:checks,source_API_assessment_count:assessments.length,source_API_assessments:assessments,input_pins:Object.fromEntries(names.map(n=>[n,boxes[n].pin])),output_pins:Object.fromEntries(Object.entries(outputs).map(([n,b])=>[n,b.pin])),source_corrections:[],blocking_findings:[],exact_generator:boxes.generator.pin,parent_proof_reexecution:false,Lean_execution:false,kernel_verification:false,imported_audit_execution:false};
+ add("author_result","construction/c318-b1-canonical-closure-author-execution.json",json(result));
+ return{outputs,check_count:checks.length,assessment_count:assessments.length,all_checks_pass:true};
+}

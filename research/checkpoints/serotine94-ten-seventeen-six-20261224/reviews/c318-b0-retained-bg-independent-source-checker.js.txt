@@ -1,0 +1,124 @@
+(function reviewRetainedBG(inputs,U){
+"use strict";
+const checks=[];const ck=(label,pass)=>{checks.push({label,pass:!!pass});if(!pass)throw Error(label);};
+const norm=s=>s.replace(/\s+/g," ").trim();
+const parse=k=>JSON.parse(inputs[k].raw);
+for(const [k,x]of Object.entries(inputs)){ck("complete UTF8 identity "+k,U.bytes(x.raw)===x.pin.bytes);ck("complete Git identity "+k,U.git(x.raw)===x.pin.blob);ck("complete SHA256 identity "+k,U.sha256(x.raw)===x.pin.sha256);}
+const p=parse("packet"),H=parse("six_source_handoff"),N=parse("narrow_API"),b205=parse("BP205_receipt"),b186=parse("BP186_receipt");
+function pinned(label,pin,raw){ck(label+" bytes",U.bytes(raw)===pin.bytes);ck(label+" Git",U.git(raw)===pin.blob);ck(label+" SHA256",U.sha256(raw)===pin.sha256);}
+const S=p.complete_source,A=p.complete_audit,B0=p.B0_dependency.complete_source,A0=p.B0_dependency.complete_audit,B1=p.B1_dependency.complete_source,Parent=p.complete_parent_source;
+for(const [label,pin,raw]of [["new consumer",p.source,S],["new consumer audit",p.audit,A],["parent",p.parent_source,Parent],["B0 cut",p.B0_dependency.source,B0],["B0 cut audit",p.B0_dependency.audit,A0],["B1 interface source",p.B1_dependency.source,B1]])pinned(label,pin,raw);
+ck("B1 audit exact selected identity",U.eq(inputs.B1_audit.pin,p.B1_dependency.audit));
+const imports=s=>s.split("\n").filter(x=>x.startsWith("import ")).map(x=>x.slice(7));
+ck("consumer exact three imports",U.eq(imports(S),["P196.Direct196Nongrowth.CanonicalTwoNineNineFourthWidthClock","P196.Direct196Nongrowth.CanonicalTenSixteenNineSeventeen","P196.Direct196Nongrowth.CanonicalTenSevenSixteenTenEighteen"]));
+ck("B0 exact two imports",U.eq(imports(B0),["P196.Actual196FourteenSourceNineReturnSlice01","P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"]));
+ck("consumer transport namespace opened",S.includes("P196.Prefix10171.Branch1279Transport"));
+ck("consumer imported namespaces opened",S.includes("Direct196Nongrowth.CanonicalTenSixteenNineSeventeen")&&S.includes("Direct196Nongrowth.CanonicalTenSevenSixteenTenEighteen"));
+function header(s,name){const needle="theorem "+name,at=s.indexOf(needle);ck("unique header "+name,at>=0&&s.indexOf(needle,at+needle.length)<0);const end=s.indexOf(":=",at);return s.slice(at+needle.length,end).trim();}
+function definition(s,name){const needle="def "+name,at=s.indexOf(needle);ck("unique definition "+name,at>=0&&s.indexOf(needle,at+needle.length)<0);const next=/\n(?:private )?(?:theorem|def|lemma|abbrev|end|namespace)\b/g;next.lastIndex=at+needle.length;const m=next.exec(s);return s.slice(at,m?m.index:s.length).trimEnd()+"\n";}
+function conjunctionFields(def){const start=def.indexOf(":="),body=def.slice(start+2).trim();let depth=0,beg=0,out=[];for(let i=0;i<body.length;i++){if("([{".includes(body[i]))depth++;if(")]}".includes(body[i]))depth--;if(body[i]==="∧"&&depth===0){out.push(body.slice(beg,i).trim());beg=i+1;}}out.push(body.slice(beg).trim());return out;}
+function audit(label,s,module,qualified,type,args){ck(label+" exact import",U.eq(imports(s),[module]));const at=s.indexOf("example "),end=s.indexOf(":=",at);ck(label+" complete public type",at>=0&&norm(s.slice(at+8,end))===norm(type));ck(label+" ordered application",norm(s.slice(end+2,s.indexOf("#print axioms",end)))===norm(qualified.split(".").pop()+" "+args.join(" ")));ck(label+" one qualified axiom query",(s.match(/^#print axioms /gm)||[]).length===1&&s.includes("#print axioms "+qualified));ck(label+" autoImplicit false",s.includes("set_option autoImplicit false"));}
+const consumerName="actual_two_nine_nine_b_forced_nongrowing",consumerType=header(S,consumerName);
+ck("consumer complete frozen full6 type",norm(consumerType)===norm(p.complete_public_type));
+ck("consumer exact six inputs",p.explicit_inputs===6&&U.eq(p.ordered_arguments,["time","a","LA","H","J","data"]));
+audit("consumer full6",A,p.module,p.theorem,consumerType,p.ordered_arguments);
+const zeroName="actual_ten_sixteen_nine_seventeen_impossible",zeroType=header(B0,zeroName);
+const expectedZero="(t L : Nat) (d : Nat → Nat) (fit : 6 ≤ L) (can : Canonical (orbit 196 t) d L) (prefixData : wordPrefix (columnSum d L) 4 = [10,16,9,17]) : False";
+ck("B0 exact full6 type and fit6",norm(zeroType)===norm(expectedZero));
+audit("B0 full6",A0,p.B0_dependency.module,p.B0_dependency.theorem,zeroType,["t","L","d","fit","can","prefixData"]);
+const oneName="actual_ten_seven_sixteen_ten_eighteen_impossible",oneType=header(B1,oneName);
+const expectedOne="(t L A : Nat) (d : Nat → Nat) (fit : 7 ≤ L) (bit : A ≤ 1) (can : Canonical (orbit 196 t) d L) (prefixData : wordPrefix (columnSum d L) 4 = [10,7 + 9 * A,10,18]) : False";
+ck("B1 exact imported full8 type and fit7",norm(oneType)===norm(expectedOne));
+audit("B1 imported full8 only",inputs.B1_audit.raw,p.B1_dependency.module,"Direct196Nongrowth.CanonicalTenSevenSixteenTenEighteen."+oneName,oneType,["t","L","A","d","fit","bit","can","prefixData"]);
+const oldName="CanonicalTwoNineNineFourthWidthClockData",newName="CanonicalTwoNineNineBForcedNongrowingData";
+const oldDef=definition(Parent,oldName),newDef=definition(S,newName);
+ck("packet whole old definition exact",p.definition_conservation.old_definition===oldDef);
+ck("packet whole new definition exact",p.definition_conservation.new_definition===newDef);
+const oldStart="  CanonicalTwoNineNineZeroFourthRefinementData time a LA H J ∧",newStart="  CanonicalTwoNineNineFourthWidthClockData time a LA H J ∧";
+const expected=oldDef.replace("def "+oldName,"def "+newName).replace(oldStart,newStart).trimEnd()+" ∧\n  carry (columnSum b LB) LB = 0\n";
+ck("three exact definition edits reproduce whole result",expected===newDef);
+const restored=newDef.replace("def "+newName,"def "+oldName).replace(newStart,oldStart).replace(" ∧\n  carry (columnSum b LB) LB = 0\n","\n");
+ck("whole result inverse reconstructs original",restored===oldDef);
+ck("whole parent retained before destructuring",S.includes("have wholeData := data")&&S.includes("exact ⟨wholeData, b, c, LB, LC, canB, canC, clockB, clockC,"));
+ck("old witness and conditional blocks retained",S.includes("edgeB, edgeC, haB, haC, ageB, ageC, branchB, incomingBranch, nongrowing⟩"));
+const owner0=definition(inputs.B0_owner.raw,"CanonicalOneEightSevenEightIncomingData"),owner1=definition(inputs.B1_owner.raw,"CanonicalOneEightEightTenIncomingData");
+const fields0=conjunctionFields(owner0),fields1=conjunctionFields(owner1);
+ck("B0 owner eleven result fields",fields0.length===11);ck("B1 owner eleven result fields",fields1.length===11);
+ck("B0 exact tenth field is four-prefix",norm(fields0[9])==="wordPrefix (columnSum f L) 4 = [10,16,9,17]");
+ck("B1 exact tenth field is same-f reflected-bit prefix",norm(fields1[9])==="wordPrefix (columnSum f L) 4 = [10,7 + 9 * carry (columnSum f L) (L - 1),10,18]");
+ck("B0 owner eleventh field fit7",norm(fields0[10])==="7 ≤ L");ck("B1 owner eleventh field fit7",norm(fields1[10])==="7 ≤ L");
+const oneEightDef=definition(inputs.one_eight.raw,"OneEightSevenBitIncomingData"),oneEightFields=conjunctionFields(oneEightDef);
+ck("OneEight fourth field is target bit bound",norm(oneEightFields[3])==="E ≤ 1");
+ck("OneEight selected field projection",S.includes("have thirdBit : carry (columnSum b LB) 3 ≤ 1 := incomingF.2.2.2.1"));
+ck("B0 selects exact retained guard result",S.includes("have full := (zeroResult zero).1"));
+ck("B1 selects exact retained guard result",S.includes("have full := oneResult one"));
+ck("both prefix projections use field10",(S.match(/rcases full with ⟨_, _, _, _, _, _, _, _, _, prefixF, _⟩/g)||[]).length===2);
+ck("B0 SAME canF and width6 application",norm(S).includes("actual_ten_sixteen_nine_seventeen_impossible (time - 44) LF f fitFSix canF prefixF"));
+ck("B1 SAME canF and width7 application",norm(S).includes("actual_ten_seven_sixteen_ten_eighteen_impossible (time - 44) LF (carry (columnSum f LF) (LF - 1)) f fitFSeven highBit canF prefixF"));
+ck("B1 high bit from SAME admissible f",norm(S).includes("carry_bounded (columnSum f LF) LF haF.2.2.1 (LF - 1) (Nat.sub_le LF 1)"));
+ck("outer b carry bound from SAME haB",norm(S).includes("carry_bounded (columnSum b LB) LB haB.2.2.1 LB (Nat.le_refl LB)"));
+ck("bit dichotomy and nongrowth are local",S.includes("carry (columnSum b LB) 3 = 0 ∨")&&S.includes("have nongrowing : carry (columnSum b LB) LB = 0 := by omega"));
+ck("consumer no canonical construction",!/canonical_exists|previous_columns|Classical\.choose/.test(S));
+ck("consumer no decision tables",(S.match(/decide \+kernel/g)||[]).length===0);
+ck("consumer no proof escape or unavailable tactic",!/\b(sorry|admit|axiom|unsafe|native_decide|by_contra)\b/.test(S));
+ck("B0 no proof escape or unavailable tactic",!/\b(sorry|admit|axiom|unsafe|native_decide|by_contra)\b/.test(B0));
+ck("B0 exactly two closed decisions",(B0.match(/decide \+kernel/g)||[]).length===2);
+ck("B0 first exact expression",norm(B0).includes("private theorem first_inverse : pred2 [10,16,9,17] = [[5,8,4,18]] := by decide +kernel"));
+ck("B0 second exact expression",norm(B0).includes("private theorem second_inverse : pred2 [5,8,4,18] = [] := by decide +kernel"));
+ck("B0 exactly two existing predecessor calls",(B0.match(/ZeroGapASecondActual\.previous_columns/g)||[]).length===2);
+ck("B0 time positive before each call",(B0.match(/have positive := actual_width_four_positive t L d \(by omega\) can/g)||[]).length===2);
+ck("B0 private helper fit5",norm(B0).includes("private theorem actual_five_eight_four_eighteen_impossible (t L : Nat) (d : Nat → Nat) (fit : 5 ≤ L)"));
+ck("B0 first predecessor fit5",B0.includes("have fitK : 5 ≤ K := by omega"));
+ck("B0 second predecessor fit4",B0.includes("have fitK : 4 ≤ K := by omega"));
+ck("B0 both SAME q bindings",(B0.match(/let q := columnSum e K/g)||[]).length===2);
+ck("B0 nextWidth upper bound unchanged",(B0.match(/have widthBound : nextWidth q K ≤ K \+ 1 := by/g)||[]).length===2);
+ck("B0 both image_four joins",(B0.match(/image_four q K L d \(by omega\) columns/g)||[]).length===2);
+ck("B0 both complete inverse membership calls",(B0.match(/longCompatible_mem_pred2 compatible/g)||[]).length===2);
+ck("B0 supplied predecessor passed unchanged",norm(B0).includes("actual_five_eight_four_eighteen_impossible (t - 1) K e fitK canE sourcePrefix"));
+ck("B0 empty membership is contradiction",B0.includes("rw [second_inverse] at member\n  simpa using member"));
+const APIs=[
+ ["image_four",inputs.slice01.raw,"(q : Nat → Nat) (K L : Nat) (d : Nat → Nat) (hL : 4 ≤ L) (hcols : ∀ i, i < L → nextColumns q K i = columnSum d L i) : wordPrefix (nextColumns q K) 4 = wordPrefix (columnSum d L) 4"],
+ ["actual_width_four_positive",inputs.slice01.raw,"(t L : Nat) (d : Nat → Nat) (hL : 4 ≤ L) (hd : Canonical (orbit 196 t) d L) : 0 < t"],
+ ["previous_columns",inputs.previous_columns.raw,"(t L : Nat) (d : Nat → Nat) (ht : 0 < t) (hcan : Canonical (orbit 196 t) d L) : ∃ e K, Canonical (orbit 196 (t - 1)) e K ∧ nextWidth (columnSum e K) K = L ∧ ∀ i, i < L → nextColumns (columnSum e K) K i = columnSum d L i"],
+ ["actual_longCompatible",inputs.actual_prefix.raw,"(q : Nat → Nat) (L k : Nat) (ha : Admissible L q) (hk0 : 0 < k) (hk : k ≤ L) : SevenColumn.LongCompatible (wordPrefix (nextColumns q L) k) (wordPrefix q k)"],
+ ["longCompatible_mem_pred2",inputs.fast_pred.raw,"{p s : List Nat} (h : LongCompatible p s) : s ∈ pred2 p"],
+ ["canonical_admissible",inputs.foundation.raw,"(n : Nat) (d : Nat → Nat) (L : Nat) (hc : Canonical n d L) : Admissible L (columnSum d L)"],
+ ["carry_bounded",inputs.foundation.raw,"(q : Nat → Nat) (L : Nat) (hq : ∀ i, i < L → q i ≤ 18) : ∀ i, i ≤ L → carry q i ≤ 1"]
+];for(const [name,raw,expected]of APIs)ck("exact reused public API "+name,norm(header(raw,name))===norm(expected));
+ck("exact existing nextWidth definition",inputs.foundation.raw.includes("def nextWidth (q : Nat → Nat) (L : Nat) : Nat :=\n  if carry q L = 0 then L else L + 1"));
+const defSources={"P196.Agent104P620Witness.FastInverse":inputs.fast_inverse.raw,"P196.Agent104P620Witness.PrefixInverse":inputs.prefix_inverse.raw,"P196.Agent117P2641.Agent124FastPred":inputs.fast_pred.raw};
+for(const [name,row]of Object.entries(b186.new_private_reductions.definition_bindings)){ck("finite evaluator exact owner definition "+name,defSources[row.module].includes(row.definition));}
+const evaluator=b186.new_private_reductions.evaluator.replace('scope:"Exact finite reduction of only the new private incoming_seven_checked/incoming_sixteen_checked lemmas; no accepted completeness proof or native execution."','scope:"Exact reduction of only the two new B0 four-column expressions; no accepted completeness proof, B1 table or native execution."');
+const first=eval("("+evaluator+")")([10,16,9,17]),second=eval("("+evaluator+")")([5,8,4,18]);
+ck("new first four-column reduction complete",U.eq(first.result,[[5,8,4,18]])&&first.growing.length===0);
+ck("new second four-column reduction complete",U.eq(second.result,[])&&second.growing.length===0);
+const parentRow=H.source_nodes.find(x=>x.module==="P196.Direct196Nongrowth.CanonicalTwoNineNineFourthWidthClock");
+ck("six-source H exact parent",U.eq(parentRow.source,p.parent_source));
+ck("six-source H exact B0 owner",U.eq(H.source_nodes.find(x=>x.module==="P196.Direct196Nongrowth.CanonicalOneEightSevenEightIncoming").source,inputs.B0_owner.pin));
+ck("six-source H exact B1 owner",U.eq(H.source_nodes.find(x=>x.module==="P196.Direct196Nongrowth.CanonicalOneEightEightTenIncoming").source,inputs.B1_owner.pin));
+ck("BP205 genuine completed source authority",b205.genuine_independent_source_review===true&&b205.all_checks_pass===true&&b205.blocking_findings.length===0);
+ck("BP205 exact B0 owner",b205.subjects.canonical_source.blob===inputs.B0_owner.pin.blob);
+ck("BP186 genuine completed reused API authority",b186.genuine_independent_source_review===true&&b186.all_checks_pass===true&&b186.blocking_findings.length===0);
+ck("source-only qualifications retained",p.Lean_execution==="NOT_RUN"&&p.native==="NOT_RUN"&&p.unconditional_actual120_121_producer==="OPEN");
+ck("author-only checker correction remains separate",p.author_checker_only_correction.classification==="AUTHOR_CHECK_ONLY_SOURCE_UNCHANGED");
+ck("no selected subject correction",p.author_checker_only_correction.repair.includes("retain all source and audit bytes"));
+const assessments=[
+ {name:"B0 full6 interface",pass:true,assessment:"The new cut requires only t,L,d,width6,canonical target and the exact four-prefix. There is no extra age, supplied predecessor or history premise."},
+ {name:"B0 first SAME predecessor",pass:true,assessment:"The existing width-four positivity theorem is applied before previous_columns. The returned canonical e at t-1 and its width/column equations are used without replacing the witness."},
+ {name:"B0 first width and inverse join",pass:true,assessment:"L>=6 and nextWidth(q,K)<=K+1 give K>=5. image_four transfers the exact target prefix; the existing completeness theorem gives membership in the new singleton table."},
+ {name:"B0 second SAME predecessor",pass:true,assessment:"The private helper receives the same e,K with K>=5. Its own width-four positivity precedes its predecessor construction, which has width at least4 and therefore supports the complete length4 inverse."},
+ {name:"B0 two finite definitions",pass:true,assessment:"Only the two newly authored closed pred2 expressions were reduced using the previously reviewed exact evaluator and literal accepted definitions. The results are the asserted singleton and empty list; no accepted completeness proof or B1 closure is rerun."},
+ {name:"B0 contradiction",pass:true,assessment:"The second inverse membership lies in the empty list. Both predecessor steps preserve their canonical digit functions and exact orbit index; no arbitrary physical model is substituted."},
+ {name:"Whole retained result",pass:true,assessment:"Exactly three definition edits rename the successor, retain the whole FourthWidthClock carrier, and append outer carry zero for the same b. The complete old witness and conditional profile block reverses byte-for-byte."},
+ {name:"Outer carry split",pass:true,assessment:"The outer carry of the retained b is bounded by its own admissibility. A contradiction to carry=1 therefore yields carry=0 over Nat."},
+ {name:"Guarded history reuse",pass:true,assessment:"The old incomingBranch is invoked only under the temporary b-growing assumption. Its complete d/e/f record is destructured in the original order, with no new canonical choice or physical edge."},
+ {name:"Third bit",pass:true,assessment:"OneEightSevenBitIncomingData field4 is the explicit target bit bound. The projection incomingF.2.2.2.1 therefore bounds the same carry(b,3) used by both guarded consequences."},
+ {name:"B0 owner projection",pass:true,assessment:"The B0 result has exactly11 conjuncts. Field10 is wordPrefix(columnSum f LF)4=[10,16,9,17]; the consumer applies the new full6 cut to the same f@time-44, canF and already-retained fit6."},
+ {name:"B1 owner projection",pass:true,assessment:"The B1 result also has exactly11 conjuncts. Field10 is the exact four-prefix [10,7+9*carry(f,LF-1),10,18]. Its parameter remains the reflected carry of the same f."},
+ {name:"B1 imported API application",pass:true,assessment:"The full8 imported endpoint receives the existing LF>=7 and its bit bound from the same haF. Only this interface/application is reviewed here; root owns independent review of VR's complete49-node/41-table closure."},
+ {name:"Full audits",pass:true,assessment:"Both new full6 audits and the reused full8 API audit match complete public types, ordered arguments, exact imports and qualified axiom queries. They have not been executed by Lean."},
+ {name:"Source-only scope",pass:true,assessment:"This source-level review does not certify compilation, native objects, global orbit closure or the still-open actual120/121 producer. The future whole import union is a separate metadata obligation."},
+ {name:"Attribution",pass:true,assessment:"Root authored the B0 cut and retained consumer. PI's prior same-f/retained-fourth authorship and bounded B1 width support are disclosed; those proofs are not recredited. BP186/BP205 and other existing source authorities are reused separately."}
+];
+return {schema:"R94_C318_B0_RETAINED_BG_INDEPENDENT_SOURCE_REVIEW_V1",reviewer:"/root/proof_inventory",subject_author:"/root",genuine_independent_source_review:true,status:"SOURCE_API_REVIEW_PASS_NATIVE_NOT_RUN",all_checks_pass:checks.every(x=>x.pass),check_count:checks.length,complete_check_results:checks,assessment_count:assessments.length,source_assessments:assessments,subjects:{packet:inputs.packet.pin,source:p.source,audit:p.audit,B0_source:p.B0_dependency.source,B0_audit:p.B0_dependency.audit,parent:p.parent_source,B0_owner:inputs.B0_owner.pin,B1_owner:inputs.B1_owner.pin,B1_imported_interface_source:p.B1_dependency.source,B1_imported_interface_audit:p.B1_dependency.audit},reviewed_input_pins:Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.pin])),public_interfaces:[{module:p.module,theorem:p.theorem,explicit_inputs:6,ordered_arguments:p.ordered_arguments,complete_type:consumerType},{module:p.B0_dependency.module,theorem:p.B0_dependency.theorem,explicit_inputs:6,ordered_arguments:["t","L","d","fit","can","prefixData"],complete_type:zeroType}],complete_sources:{consumer:S,B0:B0},complete_audits:{consumer:A,B0:A0},whole_definition_inverse:{old:oldDef,selected:newDef,restored:restored,exact:true},owning_projection_definitions:{B0:owner0,B1:owner1,OneEight:oneEightDef},called_public_API:APIs.map(([name,,h])=>({name,complete_header:"theorem "+name+"\n"+h})),new_B0_finite_reductions:{evaluator,source_authority:inputs.BP186_receipt.pin,first,second,no_B1_reduction:true,no_original_proof_execution:true},external_source_authorities:{BP205:inputs.BP205_receipt.pin,BP186:inputs.BP186_receipt.pin,six_source_handoff:inputs.six_source_handoff.pin},B1_whole_source_review:{owner:"/root",status:"NOT_REVIEWED_HERE_SEPARATE_ROOT_REVIEW_PENDING",source:p.B1_dependency.source,audit:p.B1_dependency.audit},whole_transitive_import_union:{status:"NOT_REHYDRATED_NOT_CLAIMED",prior148_source_handoff:inputs.six_source_handoff.pin,qualification:"Complete new source/API and parent retention are reviewed. No renewed whole148 graph or original-custody credit is claimed."},authorship_disclosure:{PI_prior_same_f_and_retained_fourth_source_author:true,PI_bounded_B1_width_support:true,new_B0_and_consumer_author:"/root",B1_author:"/root/verification_route",prior_proofs_recredited:false},author_checker_only_correction:p.author_checker_only_correction,blocking_findings:[],source_corrections:[],audit_corrections:[],independent_native_acceptance:false,Lean_execution:"NOT_RUN",native:"NOT_RUN",original_endpoint_calls:0,opaque_acquisitions:0,ref_actions:0,unconditional_actual120_121_producer:"OPEN",p196:"UNRESOLVED"};
+})

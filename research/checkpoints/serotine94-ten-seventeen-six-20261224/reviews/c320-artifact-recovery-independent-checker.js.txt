@@ -1,0 +1,102 @@
+(function reviewRecoverySource(B,U){
+ const checks=[],add=(name,pass)=>checks.push({name,pass:!!pass}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ for(const k of Object.keys(B)){const b=B[k];add(k+" bytes",U.bytes(b.raw)===b.pin.bytes);add(k+" Git blob",U.git(b.raw)===b.pin.blob);add(k+" SHA256",U.sha256(b.raw)===b.pin.sha256);}
+ const S=B.script.raw,W=B.workflow.raw,R=B.runner.raw,I=JSON.parse(B.inputs.raw),C=JSON.parse(B.closed1.raw),M=JSON.parse(B.metadata.raw);
+ add("fixed three subject identities",B.script.pin.blob==="71a77134e0602f0e103e2af69ef22508bac16e6e"&&B.inputs.pin.blob==="b34e75408ae0d4e51ae4b9a986ec7bef97d977a9"&&B.workflow.pin.blob==="72c8ee7c4db8dd82dd9c715ee5ec3811b5388e43");
+ add("native run/job/source/attempt",I.native_source_commit==="87b76720c427ca3612f144f45d0ac4fb661aa8e1"&&I.run_id===52485939259&&I.job_id===162371818235&&I.attempt===1);
+ add("artifact and 652 files",I.artifact_id===18130555804&&I.archive_file_count===652&&I.archive.bytes===36309576&&I.archive.sha256==="7e7937cbbe9d7a031626a94bebc373286578aaf2364fb5d3e210a6b40dc3b27b");
+ add("CLOSED1 pin literal",eq(I.closed1,B.closed1.pin));add("single-acquisition closed schema",C.status==="CLOSED_ONE_ORIGINAL_ACQUISITION"&&C.original_acquisition_count===1&&C.prohibition.includes("Do not reacquire"));
+ add("CLOSED1 identity",C.run_id===I.run_id&&C.job_id===I.job_id&&C.attempt===1&&C.source_commit===I.native_source_commit);add("original descriptor literal",eq(C.original,I.original_console));
+ add("artifact in original closure",C.artifact.length===1&&C.artifact[0].id===I.artifact_id&&C.artifact[0].bytes===I.archive.bytes&&C.artifact[0].digest==="sha256:"+I.archive.sha256);
+ add("definition custody pending and no reinvocation",C.completed_module.definition_only===true&&C.completed_module.reinvocation_allowed===false&&C.completed_module.actual_object_bytes_recovery==="PENDING_ARTIFACT_INTAKE");
+ add("failure separate and no prior publication mutation",C.compile_failure.module==="P196.Direct196Nongrowth.ActualSuppliedTwentySixWidthClock"&&C.publisher_failure.evidence_commit_created===false);
+ add("definition source/audit exact",eq(I.definition_target.source,B.definition_source.pin)&&eq(I.definition_target.audit,B.definition_audit.pin));
+ add("seven definition endpoints and 102 inputs",I.definition_target.kind==="DEFINITION_TYPE_AUDIT"&&I.definition_target.endpoints.length===7&&I.definition_target.interfaces.reduce((n,x)=>n+x.explicit_inputs,0)===102&&I.definition_target.full_explicit_inputs===102);
+ for(const row of I.definition_target.interfaces){const n=row.name.split(".").pop();add("complete audit "+n,B.definition_audit.raw.includes(row.complete_example_and_query));add("definition body "+n,new RegExp("\\bdef\\s+"+n+"\\b").test(B.definition_source.raw));add("ordered endpoint "+n,I.definition_target.endpoints[I.definition_target.interfaces.indexOf(row)]===row.name);}
+ add("manifest exact",I.native_manifest.blob==="e290d68895512a2722a394527a5af1bf36d21dd0"&&I.native_manifest.bytes===9178415&&I.native_manifest.sha256==="b27ca26c0766ce60985fc24772c8778315714a56ca2cf9e38e698fd8a9143df5");
+ const snippets=[
+ ["push event",'require(os.environ["GITHUB_EVENT_NAME"] == "push", "Recovery event")'],
+ ["input hash before parse",'require(sha(raw_input) == os.environ["P196_RECOVERY_INPUT_SHA256"], "Recovery inputs")\n    data = json.loads(raw_input)'],
+ ["native parent",'require(git(["rev-parse", "HEAD^"]) == data["native_source_commit"], "Exact recovery parent")'],
+ ["destination absent",'require(not DEST.exists(), "Destination already exists")'],
+ ["actual CLOSED1 schema",'closed["original_acquisition_count"] == 1'],
+ ["local original pin",'match(original.read_bytes(), data["original_console"], "Original console")'],
+ ["API scope",'path.startswith("/repos/" + REPO + "/actions/")'],
+ ["redirect disabled",'class NoRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, headers, newurl):\n        return None'],
+ ["HTTPS no userinfo",'parsed.scheme == "https" and not parsed.username and not parsed.password'],
+ ["storage allowlist",'parsed.hostname.endswith(".blob.core.windows.net")'],
+ ["credential-free storage request",'urllib.request.urlopen(urllib.request.Request(url), timeout=240)'],
+ ["bounded read",'response.read(40 * 1024 * 1024 + 1)'],
+ ["explicit rate-reset only",'delay is not None and delay <= 600 and attempt < 2'],
+ ["artifact digest and expiry",'meta["digest"] == "sha256:" + data["archive"]["sha256"] and not meta["expired"]'],
+ ["artifact native source",'meta["workflow_run"]["head_sha"] == data["native_source_commit"]'],
+ ["terminal failed run",'run["status"] == "completed" and run["conclusion"] == "failure" and run["run_attempt"] == 1'],
+ ["whole archive before ZIP",'match(archive, data["archive"], "Complete original archive")\n    z = zipfile.ZipFile(io.BytesIO(archive))'],
+ ["ZIP count cap",'require(len(infos) < 10000, "ZIP entry limit")'],
+ ["ZIP absolute and backslash",'not path.is_absolute() and "\\\\" not in info.filename'],
+ ["ZIP parent components",'all(p not in ("", ".", "..") for p in path.parts)'],
+ ["ZIP duplicate guard",'require(info.filename not in names, "Duplicate ZIP member")'],
+ ["ZIP link/encryption guard",'not stat.S_ISLNK(mode) and not info.flag_bits & 1'],
+ ["ZIP regular type",'stat.S_IFMT(mode) in (0, stat.S_IFREG)'],
+ ["ZIP expansion cap",'info.file_size <= 512 * 1024 * 1024 and total <= 2 * 1024**3'],
+ ["whole inventory count",'require(len(inventory) == data["archive_file_count"], "Original file count")'],
+ ["checksums verified",'for name, expected in sums.items():\n        match(read(name), expected, "Original checksum " + name)'],
+ ["actual-control manifest path",'actual-controls/research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/gate_manifest.json'],
+ ["whole first target",'manifest_data["targets"][0] == target and len(manifest_data["targets"]) == 16'],
+ ["acceptance scope",'acceptance["status"] == "passed" and acceptance["verification_scope"] == "TARGET_ONLY"'],
+ ["whole source/audit",'acceptance["source"] == target["source"] and acceptance["imported_audit_source"] == target["audit"]'],
+ ["seven no-axiom lists",'acceptance["observed_axioms"] == {name: [] for name in target["endpoints"]}'],
+ ["same-object and old rerun zero",'acceptance["same_object_preserved"] is True and acceptance["accepted_dependency_rebuilds"] == 0'],
+ ["official identity",'acceptance["official_checker"] == identity and identity["source_commit"] == data["official_checker_commit"]'],
+ ["import postcheck",'post["status"] == "passed" and post["canonical_active_tree_changed"] is False'],
+ ["restored import receipt",'sha(read("selected-dependency-intake.json")) == acceptance["original_dependency_intake_sha256"]'],
+ ["special source","target-work/sources/P196/Direct196Nongrowth/CorrelatedTailHistoryData.lean"],
+ ["special object","target-work/objects/P196/Direct196Nongrowth/CorrelatedTailHistoryData.olean"],
+ ["special audit","target-work/audits/Audit_CorrelatedTailHistoryData.lean"],
+ ["special audit object","target-work/audits/Audit_CorrelatedTailHistoryData.olean"],
+ ["all stage receipt pins",'for name, expected in acceptance["actual_stage_receipts"].items():\n        match(read(name), expected, name)'],
+ ["1200 and 8GiB caps",'record["wall_seconds_limit"] == 1200 and record["address_space_bytes"] == 8589934592'],
+ ["stack and affinity",'record["stack_bytes"] == 67108864 and len(record["cpu_affinity"]) == 1'],
+ ["exact stage log",'len(raw) == record["log_bytes"] and sha(raw) == record["log_sha256"]'],
+ ["clock failure retained",'failure["status"] == "failed" and failure["returncode"] == 1'],
+ ["diagnostic exact",'data["clock_failure_log"], "Original compiler diagnostic"'],
+ ["no aggregate acceptance",'require("acceptance.json" not in inventory, "No aggregate acceptance may be invented")'],
+ ["one exact accepted module",'require(accepted_names == [acceptance_name], "Exactly one actual module acceptance")'],
+ ["archive saved",'save(DEST / "artifact.zip", archive)'],
+ ["inventory saved",'save(DEST / "archive-file-index.json", jbytes(inventory))'],
+ ["zero proof calls",'"native_invocations": 0, "compiler_invocations": 0, "kernel_replay_invocations": 0'],
+ ["remaining statuses",'"COMPILE_FAILED" if i == 1 else "NOT_STARTED"'],
+ ["no overwrite",'require(not path.exists(), "Recovery must not overwrite " + str(path))'],
+ ["write readback",'require(path.read_bytes() == data, "Recovery write verification")'],
+ ["Git-only subprocess",'subprocess.run(["git", *args]'],
+ ["per-child credentials",'GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"'],
+ ["pre-push lease",'git(["ls-remote", "origin", "refs/heads/" + BRANCH], authenticated=True).split()[0] == SOURCE'],
+ ["sparse only destination",'git(["add", "--sparse", "--", DEST_REL])'],
+ ["only additive staged scope",'all(line.startswith("A\\t" + DEST_REL + "/") for line in changed)'],
+ ["evidence parent",'require(git(["rev-parse", "HEAD^"]) == SOURCE, "Evidence sole parent")'],
+ ["nonforce push",'git(["push", "origin", "HEAD:refs/heads/" + BRANCH], authenticated=True)'],
+ ["published readback",'git(["ls-remote", "origin", "refs/heads/" + BRANCH], authenticated=True).split()[0] == published']
+ ];
+ for(const[n,s]of snippets)add(n,S.includes(s));
+ add("only one bearer API header",(S.match(/"Authorization": "Bearer " \+ TOKEN/g)||[]).length===1);
+ add("one Git subprocess only",(S.match(/subprocess\.run\(/g)||[]).length===1&&!S.includes("subprocess.Popen")&&!S.includes("os.system("));
+ add("no original-log endpoint",!S.includes("/logs"));add("no forced update",!S.includes('"--force"')&&!S.includes('"--force-with-lease"'));
+ add("workflow shell and pinned checkout",W.includes("set -euo pipefail")&&W.includes("actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683"));
+ add("workflow exact source depth and credentials",W.includes("ref: ${{ github.sha }}")&&W.includes("fetch-depth: 2")&&W.includes("persist-credentials: false"));
+ add("source authentication before recovery",W.includes(B.script.pin.sha256)&&W.indexOf("ast.parse(raw.decode()")<W.lastIndexOf("python3 -B research/"));
+ add("workflow input pin",W.includes(B.inputs.pin.sha256));add("only three trigger paths",(W.match(/^      - '/gm)||[]).length===3&&!W.slice(0,W.indexOf("permissions:")).includes("/evidence/"));
+ add("workflow time/concurrency",W.includes("timeout-minutes: 35")&&W.includes("cancel-in-progress: false")&&W.includes("group: p196-r94-core-inverse-canonical"));
+ add("no proof installation workflow",!W.includes("lake ")&&!W.includes("elan")&&!W.includes("lean4checker"));
+ const v=R.slice(R.indexOf("def next16_verify():"),R.indexOf("def next16_collect():")),c=R.slice(R.indexOf("def next16_collect():"));
+ for(const k of ["source_commit","run_id","attempt","source","object","endpoints","observed_axioms","official_checker","actual_stage_receipts","same_object_preserved","imported_audit_source","audit_object","original_dependency_intake_sha256","accepted_dependency_rebuilds","accepted_dependency_replays"])add("producer emits "+k,v.includes('"'+k+'"'));
+ add("stage paths root basenames",v.includes('receipt_files[path.name]'));add("postcheck on failed collection",c.includes('save("import-postcheck.json",{"status":"passed"')&&c.includes('path.rename(path.with_name(path.stem+"-invalidated.json"))'));
+ add("checksums actual flat map",c.includes('save("SHA256SUMS.json",{str(p.relative_to(OUT)):{"bytes":p.stat().st_size,"sha256":sha(p.read_bytes())}'));
+ add("five fresh path trees",M.root_tree==="5ac932272baaaf63fd755351e884c65bd551f44d"&&M.snapshots.length===5);
+ for(const x of M.snapshots)add("complete nonrecursive tree "+x.path,x.tree.truncated===false&&Array.isArray(x.tree.tree));
+ for(let i=1;i<M.snapshots.length;i++){const p=M.snapshots[i-1],c=M.snapshots[i],n=c.path.slice(p.path.length+(p.path?1:0));add("path link "+c.path,p.tree.tree.some(x=>x.type==="tree"&&x.path===n&&x.sha===c.tree.sha));}
+ add("root ignore metadata pin",M.snapshots[0].tree.tree.some(x=>x.path===".gitignore"&&x.sha===U.git(M.root_ignore.raw)));
+ add("no root ignore for artifacts",M.root_ignore.raw==="lean/.lake/\n__pycache__/\n*.pyc\n*.pyo\n");add("no content-transform attributes",!/\b(filter|text|eol|working-tree-encoding)\s*=/.test(M.root_attributes.raw));
+ add("no nested ignore or attribute rules",M.snapshots.slice(1).every(x=>!x.tree.tree.some(e=>e.path===".gitignore"||e.path===".gitattributes")));
+ add("new destination absent from actual parent",!M.snapshots[4].tree.tree.some(x=>x.path==="c320-next16-failed001-original"));
+ const bad=checks.filter(x=>!x.pass);return{schema:"R94_C320_ARTIFACT_RECOVERY_INDEPENDENT_SOURCE_CHECKS_V1",reviewer:"boundary_physical",check_count:checks.length,all_checks_pass:bad.length===0,blocking_findings:bad,complete_check_results:checks,subjects:{script:B.script.pin,inputs:B.inputs.pin,workflow:B.workflow.pin},scope:"SOURCE_AND_SCHEMA_ONLY",native_execution:"NOT_RUN",archive_or_object_acquisition:"NOT_PERFORMED",original_endpoint_calls:0};
+})

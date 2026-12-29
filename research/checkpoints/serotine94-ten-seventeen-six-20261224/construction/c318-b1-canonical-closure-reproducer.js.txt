@@ -1,0 +1,29 @@
+function reproduceB1CanonicalClosure(args,U){
+ const {recipe,boxes,constructorBox,helperBox,conservationBox,expected}=args,checks=[];
+ function ck(label,pass){checks.push({label,pass:!!pass});if(!pass)throw Error(label);}
+ function auth(label,b,p){ck(label+" pin",U.eq(b.pin,p));ck(label+" Git",U.git(b.raw)===p.blob);ck(label+" bytes",U.bytes(b.raw)===p.bytes);ck(label+" SHA256",U.sha256(b.raw)===p.sha256);}
+ auth("constructor",constructorBox,recipe.constructor);
+ auth("integrity",helperBox,recipe.integrity_helper);
+ auth("constructor conservation",conservationBox,recipe.constructor_conservation);
+ ck("literal constructor",constructorBox.raw===recipe.complete_constructor_source);
+ ck("literal generator",boxes.generator.raw===recipe.complete_generator_source);
+ ck("literal helper",helperBox.raw===recipe.complete_integrity_helper);
+ for(const [k,p]of Object.entries(recipe.input_pins))auth("input "+k,boxes[k],p);
+ const c=JSON.parse(conservationBox.raw),ed=c.edits[0];
+ ck("single constructor metadata edit",c.edits.length===1&&c.Lean_source_changed===false);
+ ck("whole constructor forward",c.complete_old_source.replace(ed.old,ed.new)===constructorBox.raw);
+ ck("whole constructor inverse",constructorBox.raw.replace(ed.new,ed.old)===c.complete_old_source);
+ ck("old constructor identity",U.git(c.complete_old_source)===c.old_source.blob);
+ ck("selected constructor identity",U.eq(c.selected_source,constructorBox.pin));
+ const r=eval("("+constructorBox.raw.trim()+")")({boxes,prefix:recipe.prefix},U);
+ ck("author check count",r.check_count===recipe.expected_author_checks);
+ ck("author assessment count",r.assessment_count===recipe.expected_author_assessments);
+ ck("author all checks pass",r.all_checks_pass===true);
+ ck("six exact output keys",U.eq(Object.keys(r.outputs),Object.keys(recipe.expected_output_pins)));
+ for(const[k,p]of Object.entries(recipe.expected_output_pins)){
+  ck("output pin "+k,U.eq(r.outputs[k].pin,p));
+  auth("published output "+k,expected[k],p);
+  ck("whole output literal "+k,r.outputs[k].raw===expected[k].raw);
+ }
+ return{schema:"R94_C318_B1_CANONICAL_CLOSURE_EXACT_REEXECUTION_V1",author:"/root/verification_route",genuine_independent_review:false,check_count:checks.length,all_checks_pass:checks.every(r=>r.pass),complete_check_results:checks,author_check_count:r.check_count,author_assessment_count:r.assessment_count,all_six_outputs_exact:true,output_pins:recipe.expected_output_pins,constructor:recipe.constructor,Lean_execution:false,kernel_verification:false,accepted_proof_reexecution:false};
+}

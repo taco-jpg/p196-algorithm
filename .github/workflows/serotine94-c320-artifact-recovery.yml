@@ -1,0 +1,49 @@
+name: P196 C320 preserve exact failed artifact without proof processes
+'on':
+  push:
+    branches: [research/serotine94-ten-seventeen-one-verify-20261224]
+    paths:
+      - '.github/workflows/serotine94-c320-artifact-recovery.yml'
+      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c320-next16-artifact-recovery.py.txt'
+      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c320-next16-artifact-recovery-inputs.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-r94-core-inverse-canonical
+  cancel-in-progress: false
+jobs:
+  recover_original:
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out exact recovery inputs
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c320-next16-artifact-recovery.py.txt
+            research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c320-next16-artifact-recovery-inputs.json
+            research/checkpoints/serotine94-ten-seventeen-six-20261224/intake/c319-next16-failed001-CLOSED1.json
+            research/checkpoints/serotine94-ten-seventeen-six-20261224/originals/c319-next16-job162371818235-attempt1.log.txt
+      - name: Authenticate inert recovery source and preserve actual bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          P196_RECOVERY_INPUT_SHA256: 5366d13a8c4a8a59b46048c148e43e667fb304f14ee15526e95a85612b838536
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import ast,hashlib,pathlib
+          p=pathlib.Path("research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c320-next16-artifact-recovery.py.txt")
+          raw=p.read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=="b74657dd15c5a7b2f7b2f9a9e1269062406ffcc0bc21342aa18cd40351027615"
+          ast.parse(raw.decode(),filename=str(p))
+          PY
+          python3 -B research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c320-next16-artifact-recovery.py.txt

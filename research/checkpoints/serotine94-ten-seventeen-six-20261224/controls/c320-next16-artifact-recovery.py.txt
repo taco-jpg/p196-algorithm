@@ -1,0 +1,255 @@
+#!/usr/bin/env python3
+"""Preserve one exact failed-job archive and its already verified definition object."""
+import base64, hashlib, io, json, os, pathlib, shutil, stat, subprocess, sys, time, urllib.error, urllib.parse, urllib.request, zipfile
+
+ROOT = pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+HERE = pathlib.Path(__file__).resolve().parent
+INPUT = HERE / "c320-next16-artifact-recovery-inputs.json"
+SOURCE = os.environ["GITHUB_SHA"]
+BRANCH = "research/serotine94-ten-seventeen-one-verify-20261224"
+REPO = "taco-jpg/p196-algorithm"
+API = "https://api.github.com"
+DEST_REL = "research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c320-next16-failed001-original"
+DEST = ROOT / DEST_REL
+TOKEN = os.environ["GH_TOKEN"]
+TEMP = pathlib.Path(os.environ["RUNNER_TEMP"]) / "r94-c320-original-recovery"
+TEMP.mkdir(parents=True, exist_ok=True)
+
+def require(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+def git_blob(data):
+    return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+
+def pin(data):
+    return {"bytes": len(data), "sha256": sha(data), "blob": git_blob(data)}
+
+def match(data, expected, label):
+    require(len(data) == expected["bytes"] and sha(data) == expected["sha256"], label + " byte pin")
+    oid = expected.get("blob", expected.get("git_blob_sha"))
+    if oid:
+        require(git_blob(data) == oid, label + " Git blob")
+
+def jbytes(obj):
+    return (json.dumps(obj, indent=2, ensure_ascii=False) + "\n").encode()
+
+def save(path, data):
+    require(not path.exists(), "Recovery must not overwrite " + str(path))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    require(path.read_bytes() == data, "Recovery write verification")
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+opener = urllib.request.build_opener(NoRedirect())
+def api(path, *, download=False):
+    require(path.startswith("/repos/" + REPO + "/actions/"), "API scope")
+    request = urllib.request.Request(API + path, headers={
+        "Authorization": "Bearer " + TOKEN,
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "P196-R94-C320-artifact-preservation"
+    })
+    for attempt in range(3):
+        try:
+            with opener.open(request, timeout=120) as response:
+                data = response.read(8 * 1024 * 1024)
+                require(not download, "Expected artifact redirect")
+                return json.loads(data)
+        except urllib.error.HTTPError as exc:
+            if download and exc.code in (301, 302, 303, 307, 308):
+                url = exc.headers.get("Location", "")
+                parsed = urllib.parse.urlparse(url)
+                require(parsed.scheme == "https" and not parsed.username and not parsed.password, "Artifact redirect scheme")
+                require(parsed.hostname and (
+                    parsed.hostname.endswith(".blob.core.windows.net") or
+                    parsed.hostname.endswith(".actions.githubusercontent.com") or
+                    parsed.hostname.endswith(".githubusercontent.com") or
+                    parsed.hostname.endswith(".amazonaws.com")
+                ), "Artifact redirect host")
+                # The bearer credential is never forwarded to the storage host.
+                with urllib.request.urlopen(urllib.request.Request(url), timeout=240) as response:
+                    data = response.read(40 * 1024 * 1024 + 1)
+                require(len(data) <= 40 * 1024 * 1024, "Artifact size limit")
+                return data
+            if exc.code in (403, 429):
+                remaining = exc.headers.get("X-RateLimit-Remaining")
+                reset = exc.headers.get("X-RateLimit-Reset")
+                retry_after = exc.headers.get("Retry-After")
+                delay = int(retry_after) if retry_after and retry_after.isdigit() else (
+                    max(1, int(reset) - int(time.time()) + 2)
+                    if remaining == "0" and reset and reset.isdigit() else None
+                )
+                require(delay is not None and delay <= 600 and attempt < 2,
+                        "GitHub rate limit requires a later recovery; no access-control workaround")
+                print(json.dumps({"status": "WAITING_FOR_GITHUB_RATE_RESET", "seconds": delay}), flush=True)
+                time.sleep(delay)
+                continue
+            raise
+    raise RuntimeError("API retry limit")
+
+def git(args, *, authenticated=False):
+    env = dict(os.environ)
+    if authenticated:
+        auth = base64.b64encode(("x-access-token:" + TOKEN).encode()).decode()
+        env.update(GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="http.https://github.com/.extraheader",
+                   GIT_CONFIG_VALUE_0="AUTHORIZATION: basic " + auth)
+    result = subprocess.run(["git", *args], cwd=ROOT, env=env, text=True,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=240)
+    require(result.returncode == 0, "Git command failed: " + args[0] + ": " + result.stderr[:1500])
+    return result.stdout.strip()
+
+def main():
+    require(os.environ["GITHUB_REPOSITORY"] == REPO, "Repository")
+    require(os.environ["GITHUB_EVENT_NAME"] == "push", "Recovery event")
+    require(os.environ["GITHUB_REF"] == "refs/heads/" + BRANCH, "Recovery branch")
+    raw_input = INPUT.read_bytes()
+    require(sha(raw_input) == os.environ["P196_RECOVERY_INPUT_SHA256"], "Recovery inputs")
+    data = json.loads(raw_input)
+    closed_path = ROOT / data["closed1"]["path"]
+    match(closed_path.read_bytes(), data["closed1"], "CLOSED1")
+    closed = json.loads(closed_path.read_bytes())
+    original = ROOT / data["original_console"]["path"]
+    match(original.read_bytes(), data["original_console"], "Original console")
+    require(closed["original_acquisition_count"] == 1, "Original custody")
+    require(closed["run_id"] == data["run_id"] and closed["job_id"] == data["job_id"]
+            and closed["attempt"] == 1 and closed["source_commit"] == data["native_source_commit"], "Original identity")
+    require(git(["rev-parse", "HEAD"]) == SOURCE, "Exact recovery source")
+    require(git(["rev-parse", "HEAD^"]) == data["native_source_commit"], "Exact recovery parent")
+    require(not DEST.exists(), "Destination already exists")
+    meta = api("/repos/" + REPO + "/actions/artifacts/" + str(data["artifact_id"]))
+    require(meta["id"] == data["artifact_id"] and meta["size_in_bytes"] == data["archive"]["bytes"]
+            and meta["digest"] == "sha256:" + data["archive"]["sha256"] and not meta["expired"], "Artifact metadata")
+    require(meta["workflow_run"]["id"] == data["run_id"]
+            and meta["workflow_run"]["head_sha"] == data["native_source_commit"], "Artifact run identity")
+    run = api("/repos/" + REPO + "/actions/runs/" + str(data["run_id"]))
+    require(run["status"] == "completed" and run["conclusion"] == "failure" and run["run_attempt"] == 1
+            and run["head_sha"] == data["native_source_commit"], "Terminal original run")
+    archive = api("/repos/" + REPO + "/actions/artifacts/" + str(data["artifact_id"]) + "/zip", download=True)
+    match(archive, data["archive"], "Complete original archive")
+    z = zipfile.ZipFile(io.BytesIO(archive))
+    infos = z.infolist()
+    require(len(infos) < 10000, "ZIP entry limit")
+    names, inventory = set(), {}
+    total = 0
+    for info in infos:
+        path = pathlib.PurePosixPath(info.filename)
+        require(not path.is_absolute() and "\\" not in info.filename
+                and all(p not in ("", ".", "..") for p in path.parts), "ZIP path")
+        require(info.filename not in names, "Duplicate ZIP member")
+        names.add(info.filename)
+        mode = info.external_attr >> 16
+        require(not stat.S_ISLNK(mode) and not info.flag_bits & 1, "ZIP link/encryption")
+        if info.is_dir():
+            continue
+        require(stat.S_IFMT(mode) in (0, stat.S_IFREG), "ZIP nonregular member")
+        total += info.file_size
+        require(info.file_size <= 512 * 1024 * 1024 and total <= 2 * 1024**3, "ZIP expansion limit")
+        raw = z.read(info)
+        require(len(raw) == info.file_size, "ZIP member length")
+        inventory[info.filename] = pin(raw)
+    require(len(inventory) == data["archive_file_count"], "Original file count")
+    def read(name):
+        require(name in inventory, "Missing original member " + name)
+        raw = z.read(name)
+        match(raw, inventory[name], name)
+        return raw
+    def read_json(name):
+        return json.loads(read(name))
+    sums = read_json("SHA256SUMS.json")
+    for name, expected in sums.items():
+        match(read(name), expected, "Original checksum " + name)
+    manifest = read("actual-controls/research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/gate_manifest.json")
+    match(manifest, data["native_manifest"], "Executed manifest")
+    manifest_data = json.loads(manifest)
+    target = data["definition_target"]
+    require(manifest_data["targets"][0] == target and len(manifest_data["targets"]) == 16, "Exact selected definition")
+    acceptance_name = "acceptance-CorrelatedTailHistoryData.json"
+    acceptance = read_json(acceptance_name)
+    require(acceptance["status"] == "passed" and acceptance["verification_scope"] == "TARGET_ONLY"
+            and acceptance["module"] == target["module"], "Definition acceptance")
+    require(str(acceptance["run_id"]) == str(data["run_id"]) and str(acceptance["attempt"]) == "1"
+            and acceptance["source_commit"] == data["native_source_commit"], "Acceptance original binding")
+    require(acceptance["source"] == target["source"] and acceptance["imported_audit_source"] == target["audit"]
+            and acceptance["endpoints"] == target["endpoints"], "Full source/audit/endpoints")
+    require(acceptance["observed_axioms"] == {name: [] for name in target["endpoints"]}, "Seven definitions have no axioms")
+    require(acceptance["same_object_preserved"] is True and acceptance["accepted_dependency_rebuilds"] == 0
+            and acceptance["accepted_dependency_replays"] == 0, "No accepted-provider rerun")
+    identity = read_json("official-checker-identity.json")
+    require(acceptance["official_checker"] == identity and identity["source_commit"] == data["official_checker_commit"]
+            and identity["toolchain"] == "leanprover/lean4:v4.19.0", "Official checker identity")
+    post = read_json("import-postcheck.json")
+    require(post["status"] == "passed" and post["canonical_active_tree_changed"] is False, "Import postcheck")
+    require(sha(read("selected-dependency-intake.json")) == acceptance["original_dependency_intake_sha256"], "Original imports")
+    special = {
+        "target-work/sources/P196/Direct196Nongrowth/CorrelatedTailHistoryData.lean": target["source"],
+        "target-work/objects/P196/Direct196Nongrowth/CorrelatedTailHistoryData.olean": acceptance["object"],
+        "target-work/audits/Audit_CorrelatedTailHistoryData.lean": target["audit"],
+        "target-work/audits/Audit_CorrelatedTailHistoryData.olean": acceptance["audit_object"],
+    }
+    for name, expected in special.items():
+        match(read(name), expected, name)
+    for name, expected in acceptance["actual_stage_receipts"].items():
+        match(read(name), expected, name)
+    for stage in ("compile-", "official-replay-", "imported-type-audit-"):
+        record = read_json(stage + "CorrelatedTailHistoryData.json")
+        require(record["status"] == "passed" and record["returncode"] == 0
+                and record["wall_seconds_limit"] == 1200 and record["address_space_bytes"] == 8589934592
+                and record["stack_bytes"] == 67108864 and len(record["cpu_affinity"]) == 1, "Original stage/caps")
+        raw = read(stage + "CorrelatedTailHistoryData.log")
+        require(len(raw) == record["log_bytes"] and sha(raw) == record["log_sha256"], "Original stage log")
+    failure = read_json("compile-ActualSuppliedTwentySixWidthClock.json")
+    require(failure["status"] == "failed" and failure["returncode"] == 1, "Original failed target")
+    match(read("compile-ActualSuppliedTwentySixWidthClock.log"), data["clock_failure_log"], "Original compiler diagnostic")
+    require("acceptance.json" not in inventory, "No aggregate acceptance may be invented")
+    accepted_names = sorted(name for name in inventory if name.startswith("acceptance-") and name.endswith(".json"))
+    require(accepted_names == [acceptance_name], "Exactly one actual module acceptance")
+    selected = sorted({name for name in inventory if "/" not in name} | set(special))
+    save(DEST / "artifact.zip", archive)
+    for name in selected:
+        save(DEST / "files" / name, read(name))
+    save(DEST / "archive-file-index.json", jbytes(inventory))
+    save(DEST / "original-artifact-metadata.json", jbytes(meta))
+    save(DEST / "original-run-metadata.json", jbytes(run))
+    record = {
+        "schema": "P196.R94.C320.actual-artifact-recovery.v1",
+        "status": "RECOVERED_VERIFIED_DEFINITION_OBJECT_ONLY",
+        "recovery_source_commit": SOURCE, "native_source_commit": data["native_source_commit"],
+        "original_run_id": data["run_id"], "original_job_id": data["job_id"], "original_attempt": 1,
+        "original_console": data["original_console"], "CLOSED1": data["closed1"],
+        "original_artifact": {"id": data["artifact_id"], **pin(archive)},
+        "original_archive_file_count": len(inventory), "original_uncompressed_bytes": total,
+        "separately_preserved_files": {name: inventory[name] for name in selected},
+        "definition_acceptance": acceptance, "definition_object": inventory[list(special)[1]],
+        "native_invocations": 0, "compiler_invocations": 0, "kernel_replay_invocations": 0,
+        "accepted_provider_rebuilds": 0, "accepted_provider_replays": 0,
+        "new_theorem_credit": 0, "new_mathematical_claims": [],
+        "remaining_targets": [{"module": row["module"], "source": row["source"], "status": (
+            "COMPILE_FAILED" if i == 1 else "NOT_STARTED")} for i, row in enumerate(manifest_data["targets"]) if i],
+        "p196": "UNRESOLVED"
+    }
+    save(DEST / "recovery.json", jbytes(record))
+    require(git(["ls-remote", "origin", "refs/heads/" + BRANCH], authenticated=True).split()[0] == SOURCE,
+            "Finite branch advanced; no ref mutation")
+    git(["add", "--sparse", "--", DEST_REL])
+    changed = git(["diff", "--cached", "--name-status", SOURCE]).splitlines()
+    require(changed and all(line.startswith("A\t" + DEST_REL + "/") for line in changed), "Add-only evidence scope")
+    git(["-c", "user.name=P196 evidence preservation", "-c", "user.email=actions@users.noreply.github.com",
+         "commit", "-m", "Preserve exact C319 failed archive and verified definition object; zero proof reruns"])
+    published = git(["rev-parse", "HEAD"])
+    require(git(["rev-parse", "HEAD^"]) == SOURCE, "Evidence sole parent")
+    git(["push", "origin", "HEAD:refs/heads/" + BRANCH], authenticated=True)
+    require(git(["ls-remote", "origin", "refs/heads/" + BRANCH], authenticated=True).split()[0] == published,
+            "Evidence ref readback")
+    print(json.dumps({"status": record["status"], "published_commit": published, "additions": len(changed),
+                      "archive_sha256": sha(archive), "definition_object": record["definition_object"],
+                      "new_theorem_credit": 0, "proof_processes": 0, "p196": "UNRESOLVED"}), flush=True)
+
+if __name__ == "__main__":
+    main()
