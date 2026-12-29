@@ -1,0 +1,181 @@
+import ScalarGrowthPotential
+namespace Fusion196.ScalarGrowthEquality
+open Fusion196.ScalarGrowthPotential (level trace_potential trace_budget)
+open Fusion196.OpposedT8Scalar (scalarNext actual_scalarNext walkHeads)
+open Fusion196.PhysicalLanguage Fusion196.LiteralNormalizedLeft
+open Fusion196.OpposedOuterFusion (Left LeftCondition leftSample)
+open Fusion196.OpposedFusionClockBudget (head headAt clockAt trace_head_step clock_periodic)
+open Fusion196.OpposedFusionCharge (growthStock)
+open Fusion196.OuterSeparatorFusion (stock)
+set_option autoImplicit false
+set_option Elab.async false
+
+def Tight (q : Left) (j : Nat) : Prop :=
+  level (headAt q j)+2*clockAt q j=level (headAt q (j+1))+1
+
+theorem trace_tight (q : Left)
+    (hp : Physical ((leftSample q).word 1) ∧ (q.2=6∨q.2=12)) (n : Nat)
+    (he : level (headAt q 0)+2*growthStock q n=level (headAt q n)+n) :
+    ∀ j<n,Tight q j := by
+  induction n with
+  | zero => intro j hj;omega
+  | succ n ih =>
+    have h := trace_potential q hp n
+    have hb := trace_budget q hp n
+    change level (headAt q 0)+2*stock (clockAt q) (n+1)=level (headAt q (n+1))+(n+1) at he
+    change level (headAt q 0)+2*stock (clockAt q) n≤level (headAt q n)+n at hb
+    rw [stock] at he
+    have he' : level (headAt q 0)+2*growthStock q n=level (headAt q n)+n := by
+      change level (headAt q 0)+2*stock (clockAt q) n=level (headAt q n)+n
+      omega
+    intro j hj
+    by_cases hj' : j<n
+    · exact ih he' j hj'
+    · have : j=n := by omega
+      subst j
+      unfold Tight
+      omega
+
+private theorem leftAt_add (q : Left) (t n : Nat) :
+    leftAt q (t+n)=leftAt (leftAt q t) n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    change normLeftUpdate (leftAt q (t+n))=normLeftUpdate (leftAt (leftAt q t) n)
+    rw [ih]
+
+theorem head_periodic (q : Left) (T : Nat) (hr : leftAt q T=q) (j : Nat) :
+    headAt q (T+j)=headAt q j := by
+  unfold headAt
+  rw [leftAt_add,hr]
+
+theorem cycle_tight (q : Left) (T : Nat) (h : LeftCondition q T) (he : T=2*growthStock q T)
+    (j : Nat) : Tight q j := by
+  have hp : Physical ((leftSample q).word 1) ∧ (q.2=6∨q.2=12) := ⟨h.2.1,h.2.2.1⟩
+  have hs : level (headAt q 0)+2*growthStock q T=level (headAt q T)+T := by
+    rw [show headAt q T=headAt q 0 by unfold headAt;rw [h.2.2.2];rfl]
+    omega
+  induction j using Nat.strongRecOn with
+  | ind j ih =>
+    by_cases hj : j<T
+    · exact trace_tight q hp T hs j hj
+    · have ht := h.1
+      let k := j-T
+      have hk : k<j := by dsimp [k];omega
+      have hk' : T+k=j := by dsimp [k];omega
+      have hnext : T+(k+1)=j+1 := by omega
+      unfold Tight at *
+      rw [←hk',head_periodic q T h.2.2.2 k,clock_periodic q T h.2.2.2 k]
+      rw [show T+k+1=T+(k+1) by omega,head_periodic q T h.2.2.2 (k+1)]
+      exact ih k hk
+
+/-- Tight scalar graph: retain only zero-slack edges. -/
+def tightNext (h : Nat) : List (Nat×Nat) :=
+  (List.range 2).flatMap (fun g=>
+    ((scalarNext g h).filter (fun l=>decide (level h+2*g=level l+1))).map (fun l=>(g,l)))
+
+def canContinue : Nat→Nat→Bool
+  | 0,_=>true
+  | n+1,h=>(tightNext h).any (fun gl=>canContinue n gl.2)
+
+def recurrent : List Nat := [8,9,17,18]
+
+def recurNext (h : Nat) : List (Nat×Nat) :=
+  (tightNext h).filter (fun gl=>decide (gl.2∈recurrent))
+
+theorem tight_edge_count : ((List.range 19).flatMap tightNext).length=22 := by decide +kernel
+theorem survivors_eight : ∀ h : Fin 19,canContinue 8 h.val=decide (h.val∈recurrent) := by decide +kernel
+theorem recurrent_table :
+    recurNext 8=[(0,17)] ∧ recurNext 9=[(0,18)] ∧
+    recurNext 17=[(1,8)] ∧ recurNext 18=[(1,9)] := by decide +kernel
+
+theorem tight_actual (q : Left)
+    (hp : Physical ((leftSample q).word 1) ∧ (q.2=6∨q.2=12))
+    (j : Nat) (he : Tight q j) : (clockAt q j,headAt q (j+1))∈tightNext (headAt q j) := by
+  have hg := (trace_head_step q hp j).2.2.1
+  exact List.mem_flatMap.mpr ⟨clockAt q j,List.mem_range.mpr (by omega),
+    List.mem_map.mpr ⟨headAt q (j+1),List.mem_filter.mpr
+      ⟨actual_scalarNext q hp j,decide_eq_true_eq.mpr he⟩,rfl⟩⟩
+
+theorem survive_actual (q : Left)
+    (hp : Physical ((leftSample q).word 1) ∧ (q.2=6∨q.2=12))
+    (he : ∀ j,Tight q j) (n j : Nat) : canContinue n (headAt q j)=true := by
+  induction n generalizing j with
+  | zero => rfl
+  | succ n ih =>
+    exact List.any_eq_true.mpr ⟨(clockAt q j,headAt q (j+1)),tight_actual q hp j (he j),ih (j+1)⟩
+
+theorem recurrent_actual (q : Left) (T : Nat) (h : LeftCondition q T)
+    (he : T=2*growthStock q T) (j : Nat) : headAt q j∈recurrent := by
+  have hp : Physical ((leftSample q).word 1) ∧ (q.2=6∨q.2=12) := ⟨h.2.1,h.2.2.1⟩
+  have hb := (trace_head_step q hp j).2.1
+  have hs := survive_actual q hp (cycle_tight q T h he) 8 j
+  have ht := survivors_eight ⟨headAt q j,by omega⟩
+  change canContinue 8 (headAt q j)=decide (headAt q j∈recurrent) at ht
+  rw [hs] at ht
+  exact decide_eq_true_eq.mp ht.symm
+
+theorem actual_recurrent_edge (q : Left) (T : Nat) (h : LeftCondition q T)
+    (he : T=2*growthStock q T) (j : Nat) :
+      (headAt q j=8 ∧ clockAt q j=0 ∧ headAt q (j+1)=17) ∨
+      (headAt q j=9 ∧ clockAt q j=0 ∧ headAt q (j+1)=18) ∨
+      (headAt q j=17 ∧ clockAt q j=1 ∧ headAt q (j+1)=8) ∨
+      (headAt q j=18 ∧ clockAt q j=1 ∧ headAt q (j+1)=9) := by
+  have hp : Physical ((leftSample q).word 1) ∧ (q.2=6∨q.2=12) := ⟨h.2.1,h.2.2.1⟩
+  have hm : (clockAt q j,headAt q (j+1))∈recurNext (headAt q j) :=
+    List.mem_filter.mpr ⟨tight_actual q hp j (cycle_tight q T h he j),
+      decide_eq_true_eq.mpr (recurrent_actual q T h he (j+1))⟩
+  have hh := recurrent_actual q T h he j
+  simp only [recurrent,List.mem_cons,List.not_mem_nil,or_false] at hh
+  rcases hh with hh|hh|hh|hh
+  · rw [hh,recurrent_table.1] at hm
+    exact Or.inl ⟨hh,by simpa using hm⟩
+  · rw [hh,recurrent_table.2.1] at hm
+    exact Or.inr (Or.inl ⟨hh,by simpa using hm⟩)
+  · rw [hh,recurrent_table.2.2.1] at hm
+    exact Or.inr (Or.inr (Or.inl ⟨hh,by simpa using hm⟩))
+  · rw [hh,recurrent_table.2.2.2] at hm
+    exact Or.inr (Or.inr (Or.inr ⟨hh,by simpa using hm⟩))
+
+def phase (h : Nat) : Nat := if h=8∨h=9 then 0 else 1
+
+theorem phase_step (q : Left) (T : Nat) (h : LeftCondition q T) (he : T=2*growthStock q T) (j : Nat) :
+    phase (headAt q (j+1))=(phase (headAt q j)+1)%2 ∧
+      clockAt q j=phase (headAt q j) := by
+  rcases actual_recurrent_edge q T h he j with H|H|H|H
+  all_goals obtain ⟨a,b,c⟩ := H;rw [a,b,c];decide
+
+theorem phase_trace (q : Left) (T : Nat) (h : LeftCondition q T) (he : T=2*growthStock q T) (j : Nat) :
+    phase (headAt q j)=(phase (headAt q 0)+j)%2 := by
+  induction j with
+  | zero =>
+    have hb : phase (headAt q 0)<2 := by unfold phase;split <;> decide
+    simp [Nat.mod_eq_of_lt hb]
+  | succ j ih => rw [(phase_step q T h he j).1,ih,Nat.add_mod];simp [Nat.add_assoc]
+
+theorem equality_clock (q : Left) (T : Nat) (h : LeftCondition q T) (he : T=2*growthStock q T) :
+    ∀ j,clockAt q j=(j+phase (headAt q 0))%2 := by
+  intro j
+  rw [(phase_step q T h he j).2,phase_trace q T h he j,Nat.add_comm]
+
+theorem strict_cycle_budget (q : Left) (T : Nat) (h : LeftCondition q T) :
+    2*growthStock q T<T := by
+  have hb := Fusion196.ScalarGrowthPotential.cycle_budget q T h
+  by_cases H : 2*growthStock q T<T
+  · exact H
+  · have he : T=2*growthStock q T := by omega
+    have hc := equality_clock q T h he
+    have hh : LeftCondition q (2*growthStock q T) := by rwa [←he]
+    exact False.elim (Fusion196.AlternatingRingObstruction.no_left_rotated_alternating q (growthStock q T)
+    (phase (headAt q 0)) hh (by intro j hj;exact hc j))
+
+#print axioms trace_tight
+#print axioms cycle_tight
+#print axioms tight_edge_count
+#print axioms survivors_eight
+#print axioms recurrent_table
+#print axioms actual_recurrent_edge
+#print axioms phase_trace
+#print axioms equality_clock
+#print axioms strict_cycle_budget
+end Fusion196.ScalarGrowthEquality

@@ -1,0 +1,7 @@
+# Uniform strict original legal returning-left lower budget T>2G
+Native #790. Scalar growth potential p(h): p1=3; p2=p3=p10=2; p4..9=1; p11..18=0. Exact all27 original scalar edges p(h)+2g≤p(z)+1, telescoping gives any legal original literal returning LeftCondition q T has 2G≤T. Equality at both ends forces every step tight; exact22-edge equality graph, 8-step continuation recurrent set8,9,17,18, unique edges on 8↔17 and9↔18 with alternating growth. Thus equality T=2G forces strictly alternating clock for all actual times/rotation, impossible by prior exact arbitrary-even alternating normalized-left theorem. ScalarGrowthEquality.strict_cycle_budget proves 2*growthStock q T<T at original arbitrary width, independently of right/center/separator, safety, opposed gain or actual seed. No other theorem asserted. Two strict original Lean4.19.0 source compiles -j1 -DwarningAsError=true and individual same-object official lean4checker replay exit0;14 printed principal permitted-axiom endpoints. Dependency ca3fd91046f47fd095e5f1e1a56b8e49decc7f04.
+
+f0b0950b5f2ccffbe095f1a8d0b40f646cfcfc0832c18fa35330e2ea8790221b  ScalarGrowthPotential.lean
+2da93d67e70a40f386b77fcfa6bf279c25e3558d15e8129e8d7b87cddcdd7557  ScalarGrowthPotential.olean.gz
+c8e35392eac3a66e9f847e8989576ea8f274d5256ccd8a547e5ed149910b6d2a  ScalarGrowthEquality.lean
+93ad44861359d9cd23975a93b251f061cee2078ec94ec0785d7bc46b852687e6  ScalarGrowthEquality.olean.gz
