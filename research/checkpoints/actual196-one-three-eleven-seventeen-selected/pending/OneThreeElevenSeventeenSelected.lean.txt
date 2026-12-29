@@ -1,9 +1,10 @@
 import P196.Actual196FourteenSourceEighteenZeroReturnStructure
 
-/-! SOURCE_ONLY_UNCOMPILED, PUBLIC_SELECTION_INCOMPLETE.
-Private predecessor eliminations for the remaining [1,3,11,17] continuation.
-The public SAME growing-history selections are not yet written.
-No accepted-provider proof is rerun and no actual occurrence is asserted. -/
+/-! SOURCE_ONLY_UNCOMPILED. Complete actual two-growth selection for [1,3,11,17].
+The SAME original actual predecessor is selected as [10,2,9,8], whose SAME
+original growing predecessor is [9,12,6,2+9*r]. Every canonical witness,
+width join, pointwise map, carry field and overflow tail is retained.
+The three public types are complete; strict native verification is pending. -/
 namespace P196.Actual196NongrowthAdjacency.OneThreeElevenSeventeenSelected
 open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
 open CarryHistory SevenColumnProjection Direct196Overflow
@@ -282,7 +283,313 @@ private theorem dead_9_12_15_11
   exact dead_4_16_7_5 (k-1) K e wide can word
 
 
--- Remaining public obligations: preserve the SAME actual predecessor and every
--- original map/carry while selecting [10,2,9,8], then [9,12,6,2+9*r].
+private theorem seven_of_four_mismatches
+    (q : Nat → Nat) (K a b c z : Nat) (hK : 4≤K)
+    (ad : Admissible K q) (word : wordPrefix q 4=[a,b,c,z])
+    (ha : a≠z) (hb : b≠z) (hc : c≠z) : 7≤K := by
+  have q0 := congrArg (fun xs : List Nat => xs.getD 0 0) word
+  have q1 := congrArg (fun xs : List Nat => xs.getD 1 0) word
+  have q2 := congrArg (fun xs : List Nat => xs.getD 2 0) word
+  have q3 := congrArg (fun xs : List Nat => xs.getD 3 0) word
+  change q 0=a at q0
+  change q 1=b at q1
+  change q 2=c at q2
+  change q 3=z at q3
+  by_cases large : 7≤K
+  · exact large
+  · have casesK : K=4 ∨ K=5 ∨ K=6 := by omega
+    rcases casesK with four | five | six
+    · have mirror := ad.2.2.2.1 0 (by omega)
+      rw [show K-1-0=3 by omega,q0,q3] at mirror
+      exact False.elim (ha mirror)
+    · have mirror := ad.2.2.2.1 1 (by omega)
+      rw [show K-1-1=3 by omega,q1,q3] at mirror
+      exact False.elim (hb mirror)
+    · have mirror := ad.2.2.2.1 2 (by omega)
+      rw [show K-1-2=3 by omega,q2,q3] at mirror
+      exact False.elim (hc mirror)
+
+private theorem growing_cell
+    (q : Nat → Nat) (K i : Nat) (ad : Admissible K q)
+    (hi : 0<i) (hKi : i<K) (one : DecimalDigits.carry q K=1) :
+    nextColumns q K i =
+      (q i+DecimalDigits.carry q i)%10+
+      (q (i-1)+DecimalDigits.carry q (K-i))%10 := by
+  have delay := folded_delay_update q K (i-1) (by omega) ad.2.2.2.1
+  rw [show i-1+1=i by omega,show K-1-(i-1)=K-i by omega] at delay
+  have emission := folded_emission_overflow q K i hKi one
+  rw [delay] at emission
+  exact emission
+
+theorem actual_one_three_eleven_seventeen_selected
+    (k W : Nat) (d : Nat → Nat) (hW : 4≤W)
+    (hcanon : Canonical (orbit 196 k) d W)
+    (hprefix : wordPrefix (columnSum d W) 4=[1,3,11,17]) :
+    ∃ (e : Nat → Nat) (K : Nat),
+      Canonical (orbit 196 (k-1)) e K ∧ Admissible K (columnSum e K) ∧
+      K+1=W ∧ 7≤K ∧ nextWidth (columnSum e K) K=W ∧
+      (∀ i, i<W → nextColumns (columnSum e K) K i=columnSum d W i) ∧
+      DecimalDigits.carry (columnSum e K) K=1 ∧
+      wordPrefix (columnSum e K) 4=[10,2,9,8] ∧
+      DecimalDigits.carry (columnSum e K) 1=1 ∧
+      DecimalDigits.carry (columnSum e K) 2=0 ∧
+      DecimalDigits.carry (columnSum e K) 3=0 ∧
+      DecimalDigits.carry (columnSum e K) 4=0 ∧
+      DecimalDigits.carry (columnSum e K) (K-1)=0 ∧
+      DecimalDigits.carry (columnSum e K) (K-2)=0 ∧
+      DecimalDigits.carry (columnSum e K) (K-3)=0 ∧
+      OverflowTail [3,11,17] (segment (columnSum e K) 1 3) 10 1 1 := by
+  have room := room_of_four_asymmetry k W 1 3 11 17 d hW hcanon hprefix (by decide)
+  have clock := actual_width_four_positive k W d hW hcanon
+  obtain ⟨e,K,can,next,join⟩ := ZeroGapASecondActual.previous_columns k W d clock hcanon
+  let q := columnSum e K
+  have ad : Admissible K q := canonical_admissible _ _ _ can
+  change nextWidth q K=W at next
+  have maxWidth : nextWidth q K≤K+1 := by
+    unfold nextWidth
+    split <;> omega
+  have sourceRoom : 4≤K := by omega
+  have image := (image_four q K W d hW join).trans hprefix
+  have mem := actual_mem_prefixPredecessors q K 4 ad (by decide) sourceRoom
+  rw [image] at mem
+  have computed : prefixPredecessors [1,3,11,17]=
+      [[10,2,9,8],[10,2,18,8],[10,2,18,17],[10,11,18,8],[10,11,18,17]] := by decide
+  have word : wordPrefix q 4=[10,2,9,8] := by
+    simp only [computed,List.mem_cons,List.mem_singleton] at mem
+    rcases mem with good | bad1 | bad2 | bad3 | bad4
+    · exact good
+    · exact False.elim (dead_10_2_18_8 (k-1) K e sourceRoom can bad1)
+    · exact False.elim (dead_10_2_18_17 (k-1) K e sourceRoom can bad2)
+    · exact False.elim (dead_10_11_18_8 (k-1) K e sourceRoom can bad3)
+    · exact False.elim (dead_10_11_18_17 (k-1) K e sourceRoom can bad4)
+  have one : DecimalDigits.carry q K=1 := by
+    by_cases zero : DecimalDigits.carry q K=0
+    · have rel := nongrowing_prefix q K 4 [1,3,11,17] ad sourceRoom zero image
+      have mem0 := rel.mem_noOverflowPred
+      have computed0 : noOverflowPred [1,3,11,17] 0 0=[[0,11,15,8]] := by decide
+      have word0 : wordPrefix q 4=[0,11,15,8] := by
+        simpa only [computed0,List.mem_singleton] using mem0
+      have zeroHead := congrArg (fun xs : List Nat => xs.getD 0 0) word0
+      have tenHead := congrArg (fun xs : List Nat => xs.getD 0 0) word
+      change q 0=0 at zeroHead
+      change q 0=10 at tenHead
+      omega
+    · have bound := DecimalDigits.carry_bounded q K ad.2.2.1 K (Nat.le_refl K)
+      omega
+  have width : K+1=W := by simpa [nextWidth,one] using next
+  have wide := seven_of_four_mismatches q K 10 2 9 8 sourceRoom ad word
+    (by decide) (by decide) (by decide)
+  have q0 := congrArg (fun xs : List Nat => xs.getD 0 0) word
+  change q 0=10 at q0
+  have q1 := congrArg (fun xs : List Nat => xs.getD 1 0) word
+  change q 1=2 at q1
+  have q2 := congrArg (fun xs : List Nat => xs.getD 2 0) word
+  change q 2=9 at q2
+  have q3 := congrArg (fun xs : List Nat => xs.getD 3 0) word
+  change q 3=8 at q3
+  have low1 : DecimalDigits.carry q 1=1 := by
+    change (q 0+0)/10=1
+    rw [q0]
+  have low2 : DecimalDigits.carry q 2=0 := by
+    change (q 1+DecimalDigits.carry q 1)/10=0
+    rw [q1,low1]
+  have low3 : DecimalDigits.carry q 3=0 := by
+    change (q 2+DecimalDigits.carry q 2)/10=0
+    rw [q2,low2]
+  have low4 : DecimalDigits.carry q 4=0 := by
+    change (q 3+DecimalDigits.carry q 3)/10=0
+    rw [q3,low3]
+  have out1 := congrArg (fun xs : List Nat => xs.getD 1 0) image
+  change nextColumns q K 1=3 at out1
+  have upper1 : DecimalDigits.carry q (K-1)=0 := by
+    have cell := growing_cell q K 1 ad (by decide) (by omega) one
+    change nextColumns q K 1=(q 1+DecimalDigits.carry q 1)%10+
+      (q 0+DecimalDigits.carry q (K-1))%10 at cell
+    rw [out1,q1,low1,q0] at cell
+    have bound := DecimalDigits.carry_bounded q K ad.2.2.1 (K-1) (by omega)
+    omega
+  have out2 := congrArg (fun xs : List Nat => xs.getD 2 0) image
+  change nextColumns q K 2=11 at out2
+  have upper2 : DecimalDigits.carry q (K-2)=0 := by
+    have cell := growing_cell q K 2 ad (by decide) (by omega) one
+    change nextColumns q K 2=(q 2+DecimalDigits.carry q 2)%10+
+      (q 1+DecimalDigits.carry q (K-2))%10 at cell
+    rw [out2,q2,low2,q1] at cell
+    have bound := DecimalDigits.carry_bounded q K ad.2.2.1 (K-2) (by omega)
+    omega
+  have out3 := congrArg (fun xs : List Nat => xs.getD 3 0) image
+  change nextColumns q K 3=17 at out3
+  have upper3 : DecimalDigits.carry q (K-3)=0 := by
+    have cell := growing_cell q K 3 ad (by decide) (by omega) one
+    change nextColumns q K 3=(q 3+DecimalDigits.carry q 3)%10+
+      (q 2+DecimalDigits.carry q (K-3))%10 at cell
+    rw [out3,q3,low3,q2] at cell
+    have bound := DecimalDigits.carry_bounded q K ad.2.2.1 (K-3) (by omega)
+    omega
+  obtain ⟨_head,tailRaw⟩ := growing_four_frame 1 3 11 17
+    (by decide) (by decide) q K ad sourceRoom one image
+  have tail : OverflowTail [3,11,17] (segment q 1 3) 10 1 1 := tailRaw
+  exact ⟨e,K,can,ad,width,wide,next,join,one,word,low1,low2,low3,low4,
+    upper1,upper2,upper3,tail⟩
+
+theorem actual_ten_two_nine_eight_selected
+    (k W : Nat) (d : Nat → Nat) (hW : 4≤W)
+    (hcanon : Canonical (orbit 196 k) d W)
+    (hprefix : wordPrefix (columnSum d W) 4=[10,2,9,8]) :
+    ∃ (e : Nat → Nat) (K r : Nat),
+      Canonical (orbit 196 (k-1)) e K ∧ Admissible K (columnSum e K) ∧
+      K+1=W ∧ 7≤K ∧ r<2 ∧ nextWidth (columnSum e K) K=W ∧
+      (∀ i, i<W → nextColumns (columnSum e K) K i=columnSum d W i) ∧
+      DecimalDigits.carry (columnSum e K) K=1 ∧
+      wordPrefix (columnSum e K) 4=[9,12,6,2+9*r] ∧
+      DecimalDigits.carry (columnSum e K) 1=0 ∧
+      DecimalDigits.carry (columnSum e K) 2=1 ∧
+      DecimalDigits.carry (columnSum e K) 3=0 ∧
+      DecimalDigits.carry (columnSum e K) 4=r ∧
+      DecimalDigits.carry (columnSum e K) (K-1)=1 ∧
+      DecimalDigits.carry (columnSum e K) (K-2)=0 ∧
+      DecimalDigits.carry (columnSum e K) (K-3)=r ∧
+      OverflowTail [2,9,8] (segment (columnSum e K) 1 3) 9 0 1 ∧
+      (K=7 → r=0) := by
+  have room := room_of_four_asymmetry k W 10 2 9 8 d hW hcanon hprefix (by decide)
+  have clock := actual_width_four_positive k W d hW hcanon
+  obtain ⟨e,K,can,next,join⟩ := ZeroGapASecondActual.previous_columns k W d clock hcanon
+  let q := columnSum e K
+  have ad : Admissible K q := canonical_admissible _ _ _ can
+  change nextWidth q K=W at next
+  have maxWidth : nextWidth q K≤K+1 := by
+    unfold nextWidth
+    split <;> omega
+  have sourceRoom : 4≤K := by omega
+  have image := (image_four q K W d hW join).trans hprefix
+  have mem := actual_mem_prefixPredecessors q K 4 ad (by decide) sourceRoom
+  rw [image] at mem
+  have computed : prefixPredecessors [10,2,9,8]=
+      [[5,1,4,14],[9,12,6,2],[9,12,6,11],[9,12,15,2],[9,12,15,11]] := by decide
+  obtain ⟨r,hr,word⟩ : ∃ r, r<2 ∧ wordPrefix q 4=[9,12,6,2+9*r] := by
+    simp only [computed,List.mem_cons,List.mem_singleton] at mem
+    rcases mem with bad1 | first | second | bad2 | bad3
+    · exact False.elim (dead_5_1_4_14 (k-1) K e sourceRoom can bad1)
+    · exact ⟨0,by decide,first⟩
+    · exact ⟨1,by decide,second⟩
+    · exact False.elim (dead_9_12_15_2 (k-1) K e sourceRoom can bad2)
+    · exact False.elim (dead_9_12_15_11 (k-1) K e sourceRoom can bad3)
+  have one : DecimalDigits.carry q K=1 := by
+    by_cases zero : DecimalDigits.carry q K=0
+    · have rel := nongrowing_prefix q K 4 [10,2,9,8] ad sourceRoom zero image
+      have mem0 := rel.mem_noOverflowPred
+      have computed0 : noOverflowPred [10,2,9,8] 0 0=[[5,1,4,14]] := by decide
+      have word0 : wordPrefix q 4=[5,1,4,14] := by
+        simpa only [computed0,List.mem_singleton] using mem0
+      exact False.elim (dead_5_1_4_14 (k-1) K e sourceRoom can word0)
+    · have bound := DecimalDigits.carry_bounded q K ad.2.2.1 K (Nat.le_refl K)
+      omega
+  have width : K+1=W := by simpa [nextWidth,one] using next
+  have wide := seven_of_four_mismatches q K 9 12 6 (2+9*r) sourceRoom ad word
+    (by omega) (by omega) (by omega)
+  have q0 := congrArg (fun xs : List Nat => xs.getD 0 0) word
+  change q 0=9 at q0
+  have q1 := congrArg (fun xs : List Nat => xs.getD 1 0) word
+  change q 1=12 at q1
+  have q2 := congrArg (fun xs : List Nat => xs.getD 2 0) word
+  change q 2=6 at q2
+  have q3 := congrArg (fun xs : List Nat => xs.getD 3 0) word
+  change q 3=2+9*r at q3
+  have low1 : DecimalDigits.carry q 1=0 := by
+    change (q 0+0)/10=0
+    rw [q0]
+  have low2 : DecimalDigits.carry q 2=1 := by
+    change (q 1+DecimalDigits.carry q 1)/10=1
+    rw [q1,low1]
+  have low3 : DecimalDigits.carry q 3=0 := by
+    change (q 2+DecimalDigits.carry q 2)/10=0
+    rw [q2,low2]
+  have low4 : DecimalDigits.carry q 4=r := by
+    change (q 3+DecimalDigits.carry q 3)/10=r
+    rw [q3,low3]
+    omega
+  have out1 := congrArg (fun xs : List Nat => xs.getD 1 0) image
+  change nextColumns q K 1=2 at out1
+  have upper1 : DecimalDigits.carry q (K-1)=1 := by
+    have cell := growing_cell q K 1 ad (by decide) (by omega) one
+    change nextColumns q K 1=(q 1+DecimalDigits.carry q 1)%10+
+      (q 0+DecimalDigits.carry q (K-1))%10 at cell
+    rw [out1,q1,low1,q0] at cell
+    have bound := DecimalDigits.carry_bounded q K ad.2.2.1 (K-1) (by omega)
+    omega
+  have out2 := congrArg (fun xs : List Nat => xs.getD 2 0) image
+  change nextColumns q K 2=9 at out2
+  have upper2 : DecimalDigits.carry q (K-2)=0 := by
+    have cell := growing_cell q K 2 ad (by decide) (by omega) one
+    change nextColumns q K 2=(q 2+DecimalDigits.carry q 2)%10+
+      (q 1+DecimalDigits.carry q (K-2))%10 at cell
+    rw [out2,q2,low2,q1] at cell
+    have bound := DecimalDigits.carry_bounded q K ad.2.2.1 (K-2) (by omega)
+    omega
+  have out3 := congrArg (fun xs : List Nat => xs.getD 3 0) image
+  change nextColumns q K 3=8 at out3
+  have upper3 : DecimalDigits.carry q (K-3)=r := by
+    have cell := growing_cell q K 3 ad (by decide) (by omega) one
+    change nextColumns q K 3=(q 3+DecimalDigits.carry q 3)%10+
+      (q 2+DecimalDigits.carry q (K-3))%10 at cell
+    rw [out3,q3,low3,q2] at cell
+    have bound := DecimalDigits.carry_bounded q K ad.2.2.1 (K-3) (by omega)
+    omega
+  obtain ⟨_head,tailRaw⟩ := Actual196FourteenSourceNineReturnSlice.growing_prefix_frame
+    10 [2,9,8] q K ad sourceRoom one image
+  have tail : OverflowTail [2,9,8] (segment q 1 3) 9 0 1 := tailRaw
+  have center : K=7 → r=0 := by
+    intro seven
+    have even := ad.2.2.2.2 3 (by omega) (by omega)
+    rw [q3] at even
+    omega
+  exact ⟨e,K,r,can,ad,width,wide,hr,next,join,one,word,low1,low2,low3,low4,
+    upper1,upper2,upper3,tail,center⟩
+
+theorem actual_one_three_eleven_seventeen_two_growths
+    (k W : Nat) (d : Nat → Nat) (hW : 4≤W)
+    (hcanon : Canonical (orbit 196 k) d W)
+    (hprefix : wordPrefix (columnSum d W) 4=[1,3,11,17]) :
+    ∃ (e : Nat → Nat) (K : Nat),
+    (Canonical (orbit 196 (k-1)) e K ∧ Admissible K (columnSum e K) ∧
+      K+1=W ∧ 7≤K ∧ nextWidth (columnSum e K) K=W ∧
+      (∀ i, i<W → nextColumns (columnSum e K) K i=columnSum d W i) ∧
+      DecimalDigits.carry (columnSum e K) K=1 ∧
+      wordPrefix (columnSum e K) 4=[10,2,9,8] ∧
+      DecimalDigits.carry (columnSum e K) 1=1 ∧
+      DecimalDigits.carry (columnSum e K) 2=0 ∧
+      DecimalDigits.carry (columnSum e K) 3=0 ∧
+      DecimalDigits.carry (columnSum e K) 4=0 ∧
+      DecimalDigits.carry (columnSum e K) (K-1)=0 ∧
+      DecimalDigits.carry (columnSum e K) (K-2)=0 ∧
+      DecimalDigits.carry (columnSum e K) (K-3)=0 ∧
+      OverflowTail [3,11,17] (segment (columnSum e K) 1 3) 10 1 1) ∧
+    ∃ (f : Nat → Nat) (J r : Nat),
+    (Canonical (orbit 196 ((k-1)-1)) f J ∧ Admissible J (columnSum f J) ∧
+      J+1=K ∧ 7≤J ∧ r<2 ∧ nextWidth (columnSum f J) J=K ∧
+      (∀ i, i<K → nextColumns (columnSum f J) J i=columnSum e K i) ∧
+      DecimalDigits.carry (columnSum f J) J=1 ∧
+      wordPrefix (columnSum f J) 4=[9,12,6,2+9*r] ∧
+      DecimalDigits.carry (columnSum f J) 1=0 ∧
+      DecimalDigits.carry (columnSum f J) 2=1 ∧
+      DecimalDigits.carry (columnSum f J) 3=0 ∧
+      DecimalDigits.carry (columnSum f J) 4=r ∧
+      DecimalDigits.carry (columnSum f J) (J-1)=1 ∧
+      DecimalDigits.carry (columnSum f J) (J-2)=0 ∧
+      DecimalDigits.carry (columnSum f J) (J-3)=r ∧
+      OverflowTail [2,9,8] (segment (columnSum f J) 1 3) 9 0 1 ∧
+      (J=7 → r=0)) ∧ 8≤K ∧ 9≤W := by
+  obtain ⟨e,K,first⟩ := actual_one_three_eleven_seventeen_selected k W d hW hcanon hprefix
+  have wideK : 7≤K := first.2.2.2.1
+  obtain ⟨f,J,r,second⟩ := actual_ten_two_nine_eight_selected
+    (k-1) K e (by omega) first.1 first.2.2.2.2.2.2.2.1
+  have width1 : K+1=W := first.2.2.1
+  have width2 : J+1=K := second.2.2.1
+  have wideJ : 7≤J := second.2.2.2.1
+  exact ⟨e,K,first,f,J,r,second,by omega,by omega⟩
 
 end P196.Actual196NongrowthAdjacency.OneThreeElevenSeventeenSelected
+
+#print axioms P196.Actual196NongrowthAdjacency.OneThreeElevenSeventeenSelected.actual_one_three_eleven_seventeen_selected
+#print axioms P196.Actual196NongrowthAdjacency.OneThreeElevenSeventeenSelected.actual_ten_two_nine_eight_selected
+#print axioms P196.Actual196NongrowthAdjacency.OneThreeElevenSeventeenSelected.actual_one_three_eleven_seventeen_two_growths
