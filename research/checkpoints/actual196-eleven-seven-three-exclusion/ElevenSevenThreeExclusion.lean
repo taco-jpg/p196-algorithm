@@ -11,7 +11,6 @@ open CarryHistory SevenColumnProjection Direct196Overflow
 open OverflowCarryNormalization SevenColumn Agent124.FastPred
 open Actual196FourteenSourceEighteenZeroReturn
 open Actual196BSecondNongrowingRootOneNongrowingUniqueness
-open Actual196FourteenSourceNineReturnSlice
 set_option autoImplicit false
 set_option Elab.async false
 set_option maxRecDepth 100000
@@ -85,12 +84,12 @@ theorem actual196_two_sixteen_fifteen_impossible
       hW hcanon four mode
   obtain ⟨D,large,word⟩ := inverse_two_sixteen_fifteen (columnSum d W 3) _ relation
   by_cases nine : D=9
-  · exact actual_one_eight_seven_nine_impossible (k-1) K e (by omega) can
+  · exact Actual196FourteenSourceNineReturnSlice.actual_one_eight_seven_nine_impossible (k-1) K e (by omega) can
       (by simpa only [nine] using word)
   · by_cases ten : D=10
     · exact OneEightSevenTenExclusion.actual196_one_eight_seven_ten_impossible
         (k-1) K e (by omega) can (by simpa only [ten] using word)
-    · exact actual_one_eight_seven_large_impossible (k-1) K D e
+    · exact Actual196FourteenSourceNineReturnSlice.actual_one_eight_seven_large_impossible (k-1) K D e
         (by omega) (by omega) can word
 
 private theorem inverse_five_thirteen_eleven (s : List Nat)
@@ -100,28 +99,38 @@ private theorem inverse_five_thirteen_eleven (s : List Nat)
   rw [computed] at mem
   exact List.mem_singleton.mp mem
 
+/-- Scalar counterexample to omitting reverseB; no actual orbit membership. -/
+private theorem missing_reverse_port_counterexample :
+    (8:Nat)<19 ∧ (13:Nat)<19 ∧ (0:Nat)<2 ∧
+    (13:Nat)=(8+1)%10+(14+0)%10 ∧ (8+0)/10=0 ∧
+    (11:Nat)=(13+(8+1)/10)%10+(8+0)%10 ∧ (13:Nat)≠3+9*0 := by decide
+
 private theorem growing_five_thirteen_scalar
-    (A B p q : Nat) (_hA : A<19) (hB : B<19) (hp : p<2) (hq : q<2)
+    (A B p q r : Nat) (_hA : A<19) (_hB : B<19) (hp : p<2) (hq : q<2) (hr : r<2)
+    (reverseB : (B+r)/10=q)
     (first : 13=(A+1)%10+(14+p)%10)
     (port : (A+q)/10=p)
     (second : 11=(B+(A+1)/10)%10+(A+q)%10) :
     A=8+9*p ∧ B=3+9*q := by
   have pc : p=0 ∨ p=1 := by omega
   have qc : q=0 ∨ q=1 := by omega
+  have rc : r=0 ∨ r=1 := by omega
   rcases pc with rfl | rfl <;> rcases qc with rfl | rfl <;>
-    constructor <;> omega
+    rcases rc with rfl | rfl <;> constructor <;> omega
 
 private theorem growing_five_thirteen_source
     (v : Nat) (s : List Nat) (h : OverflowTail [13,11,v] s 14 1 1) :
     ∃ p q, p<2 ∧ q<2 ∧ s.getD 0 0=8+9*p ∧ s.getD 1 0=3+9*q := by
   obtain ⟨A,p,_s1,hs0,hA,hp,_hy0,hv0,tail0⟩ := overflow_uncons h
-  obtain ⟨B,q,_s2,hs1,hB,hq,hy1,hv1,_tail1⟩ := overflow_uncons tail0
+  obtain ⟨B,q,_s2,hs1,hB,hq,hy1,hv1,tail1⟩ := overflow_uncons tail0
+  obtain ⟨r,hr,hy2⟩ := tail1.outer_carry
+  have reverseB : (B+r)/10=q := by simpa only [SevenColumn.carry] using hy2
   have first : 13=(A+1)%10+(14+p)%10 := by
     simpa only [SevenColumn.lowDigit] using hv0
   have port : (A+q)/10=p := by simpa only [SevenColumn.carry] using hy1
   have second : 11=(B+(A+1)/10)%10+(A+q)%10 := by
     simpa only [SevenColumn.lowDigit,SevenColumn.carry] using hv1
-  obtain ⟨a,b⟩ := growing_five_thirteen_scalar A B p q hA hB hp hq first port second
+  obtain ⟨a,b⟩ := growing_five_thirteen_scalar A B p q r hA hB hp hq hr reverseB first port second
   exact ⟨p,q,hp,hq,by rw [hs0]; exact a,by rw [hs0,hs1]; exact b⟩
 
 theorem actual196_five_thirteen_eleven_impossible
