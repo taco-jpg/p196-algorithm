@@ -1,0 +1,400 @@
+#!/usr/bin/env python3
+"""Independent current-source/native-metadata review. No proof, network or codec execution."""
+from pathlib import Path
+import argparse, copy, hashlib, json, re
+
+def H(s):
+    b=s.encode("utf-8")
+    return {"blob":hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest(),
+            "sha256":hashlib.sha256(b).hexdigest(),"bytes":len(b)}
+def T(o): return json.dumps(o,ensure_ascii=False,indent=2)+"\n"
+def u16slice(s,a,b): return s.encode("utf-16-le")[2*a:2*b].decode("utf-16-le")
+def declarations(s):
+    ms=list(re.finditer(r"^(private )?(theorem|def)\s+([A-Za-z0-9_]+)",s,re.M))
+    out=[]
+    for i,m in enumerate(ms):
+        end=ms[i+1].start() if i+1<len(ms) else s.index("\n#print axioms")
+        body=s[m.start():end].rstrip()+"\n"
+        split=body.index(":=")
+        out.append({"name":m.group(3),"kind":m.group(2),"visibility":"private" if m.group(1) else "public",
+                    "body":body,"header":body[:split],"proof":body[split+2:].strip(),"span_pin":H(body)})
+    return out
+
+def build(raw,expected):
+    checks=[];directions=[]
+    def C(name,value,evidence=None):
+        checks.append({"name":name,"pass":bool(value),"evidence":evidence})
+        assert value,name
+    def J(role): return json.loads(raw[role])
+    for role,pin in expected.items():
+        C("whole_input:"+role,role in raw and H(raw[role])==pin,pin)
+    ai,ix,ah=J("AuthorIntake"),J("AuthorIndex"),J("AuthorHelpers")
+    src,old=raw["in:source002"],raw["in:source001"]
+    ct,cl=J("out:native_contract"),J("out:native_closure")
+    oldct,oldcl=J("out:current_contract"),J("out:current_closure")
+    parent,parentcl=J("in:parent_contract"),J("in:parent_closure")
+    gate,plan,cp=J("in:gate003_result"),J("in:gate003_plan"),J("in:gate003_parent_copy")
+    source_pin=H(src);ds=declarations(src);ods=declarations(old)
+    C("trusted_current_intake",H(raw["AuthorIntake"])=={"blob":"50d53eee031adc4a53aa2b91f6b3c268799e702e","sha256":"bcb77fb3400c3557323ef4fb220f1966d359d410a2c781621663743b4fec1a5f","bytes":10568})
+    C("trusted_current_index",H(raw["AuthorIndex"])==ai["complete_index"])
+    C("trusted_helpers",H(raw["AuthorHelpers"])==ai["helpers"])
+    C("actual_reviewer_assignment",ai["assigned_independent_reviewer"]==ct["independent_reviewer"]=="/root/orbit_route" and ai["author"]=="/root/cap_analysis")
+    for role,pin in ix["input_pins"].items():
+        C("author_input_authority:"+role,H(raw["in:"+role])==pin)
+    for role,pin in ix["complete_output_pins"].items():
+        C("author_output_authority:"+role,H(raw["out:"+role])==pin)
+    for field,role in [("current_contract","native_contract"),("current_closure","native_closure"),("complete_native_history","complete_native_history")]:
+        C("current_intake_join:"+field,ai[field]==H(raw["out:"+role]))
+    C("current_source_join",source_pin==ai["source"]==ct["current_source"]==gate["source"]==plan["source"])
+    C("current_complete_source",ct["complete_source"]==src)
+    C("single_direct_import",re.findall(r"^import\s+(\S+)\s*$",src,re.M)==["P196.Actual196TwoFourteenPZeroAOneElevenNine"])
+    C("declaration_partition",len(ds)==24 and sum(x["kind"]=="def" for x in ds)==3 and sum(x["visibility"]=="private" for x in ds)==6)
+    pubs=[d for d in ds if d["kind"]=="theorem" and d["visibility"]=="public"]
+    prints=re.findall(r"^#print axioms (\S+)$",src,re.M)
+    full=[ct["namespace"]+"."+x for x in prints]
+    C("ordered_fifteen_prints",prints==[d["name"] for d in pubs] and len(full)==15)
+    C("same_prints_original",prints==re.findall(r"^#print axioms (\S+)$",old,re.M))
+    C("same_options",re.findall(r"^set_option .*$",src,re.M)==re.findall(r"^set_option .*$",old,re.M))
+    code=re.sub(r"/-.*?-/","",src,flags=re.S)
+    code=re.sub(r"--[^\n]*","",code)
+    C("no_holes_or_unsafe_commands",not re.search(r"\b(sorry|admit|axiom|unsafe|native_decide)\b",code))
+    C("all_declaration_order",len(ods)==len(ds)==len(ct["complete_declarations"]) and
+      [d["name"] for d in ds]==[d["name"] for d in ct["complete_declarations"]])
+    changed=[]
+    for n,(d,o,published) in enumerate(zip(ds,ods,ct["complete_declarations"])):
+        C("unchanged_header:"+d["name"],d["name"]==o["name"] and d["header"]==o["header"])
+        for k in ("kind","visibility","body","header","proof","span_pin"):
+            C("complete_current_declaration:"+d["name"]+":"+k,d[k]==published[k])
+        C("declaration_exact_source_offsets:"+d["name"],u16slice(src,published["start"],published["end"])==d["body"])
+        if d["body"]!=o["body"]: changed.append(d["name"])
+    C("only_observed_body_repaired",changed==["actual_fourteen_four_seven_parameters"])
+    repair=J("in:sourcedelta002")
+    C("whole_source_delta_operands",repair["old_complete_text"]==old and repair["current_complete_text"]==src)
+    C("three_edit_groups_plus_fifty_bytes",len(repair["groups"])==3 and H(src)["bytes"]-H(old)["bytes"]==50)
+    def literals(before,after,groups,label,keys=("old","new")):
+        x=before
+        for i,g in enumerate(groups):
+            C(label+":forward_operand:"+str(i),x.count(g[keys[0]])==g.get("occurrences",1))
+            x=x.replace(g[keys[0]],g[keys[1]])
+        C(label+":whole_forward",x==after)
+        y=after
+        for i,g in enumerate(reversed(groups)):
+            C(label+":reverse_operand:"+str(i),y.count(g[keys[1]])==g.get("occurrences",1))
+            y=y.replace(g[keys[1]],g[keys[0]])
+        C(label+":whole_reverse",y==before)
+        directions.extend([{"name":label+":forward","result":H(x),"expected":H(after)},
+                           {"name":label+":reverse","result":H(y),"expected":H(before)}])
+    literals(old,src,repair["groups"],"source")
+    docs=ct["complete_defining_documents"]
+    C("whole_defining_document_dimensions",len(docs)==22 and len({d["source"]["blob"] for d in docs})==21 and sum(len(d["selected"]) for d in docs)==60)
+    C("all_eighteen_inherited_documents_exact",docs[:18]==parent["complete_defining_documents"])
+    for i,d in enumerate(docs):
+        C("whole_defining_source:"+str(i),H(d["complete_source"])==d["source"])
+        for s in d["selected"]:
+            tag=str(i)+":"+s["name"]
+            C("interface_whole_span:"+tag,u16slice(d["complete_source"],s["start"],s["end"])==s["body"])
+            C("interface_span_identity:"+tag,H(s["body"])==s["span_pin"])
+            C("interface_defining_identity:"+tag,s["module"]==d["module"] and s["source"]==d["source"])
+            split=s["body"].find(":=")
+            C("interface_header:"+tag,s["header"]==(s["body"] if split<0 else s["body"][:split]))
+    C("no_unattributed_private_copy",ct["exact_new_private_copies"]==[])
+    C("template_attribution_exact",ct["proof_template_attribution"]["declaration"]=="actual_seven_eight_growing_predecessor" and ("template" in ct["proof_template_attribution"]["usage"].lower() or ct["proof_template_attribution"]["usage"].startswith("Canonical predecessor/mode layout")))
+    C("native_overlay_preserves_every_math_field",all(ct[k]==oldct[k] for k in
+      ["complete_source","complete_declarations","public_endpoints","complete_defining_documents","mathematical_dispositions","exact_new_private_copies","proof_template_attribution","same_history_refinement","inherited_qualifications"]))
+    hist=ct["same_history_refinement"]
+    literals(hist["original"]["body"],hist["current"]["body"],hist["groups"],"same_actual_history")
+    C("original_history_definition_exact",hist["original"]==next(x for x in parent["complete_declarations"] if x["name"]=="ElevenNineTwoEarlierHistory"))
+    C("new_history_definition_exact",hist["current"]==next(x for x in ct["complete_declarations"] if x["name"]=="ElevenNineTwoVOneIncomingRefinement"))
+    C("all_original_witness_names_retained",hist["retained_original_witnesses"]==["t","L","d","e","v","n","f","K","s"])
+    root=cl["root"];rows=cl["rows"];modules=[r["module"] for r in rows];by={r["module"]:r for r in rows}
+    C("complete_graph_dimensions",len(rows)==130 and len(set(modules))==130 and len(cl["project_edges"])==198 and len(cl["standard_edges"])==3)
+    C("complete_topological_order",modules==cl["topological_order"])
+    C("all_129_whole_parent_rows_exact",rows[:-1]==parentcl["rows"] and rows[:-1]==oldcl["rows"][:-1])
+    C("all_prior_order_edges_exact",cl["topological_order"][:-1]==parentcl["topological_order"] and cl["project_edges"][:-1]==parentcl["project_edges"] and cl["standard_edges"]==parentcl["standard_edges"])
+    C("current_root_join",rows[-1]["module"]==root==ai["module"] and rows[-1]["source"]==source_pin and rows[-1]["object"]==gate["object"])
+    C("current_root_only_import",rows[-1]["imports"]==["P196.Actual196TwoFourteenPZeroAOneElevenNine"])
+    positions={m:i for i,m in enumerate(modules)}
+    ep=[];es=[]
+    for i,row in enumerate(rows):
+        C("node_source_pin:"+row["module"],len(row["source"]["blob"])==40 and len(row["source"]["sha256"])==64 and row["source"]["bytes"]>0)
+        C("node_object_pin:"+row["module"],len(row["object"]["blob"])==40 and len(row["object"]["sha256"])==64 and row["object"]["bytes"]>0)
+        for dep in row["imports"]:
+            if dep.startswith("P196."):
+                C("dependency_precedes:"+row["module"]+":"+dep,dep in positions and positions[dep]<i)
+                ep.append([row["module"],dep])
+            else: es.append([row["module"],dep])
+    C("all_edges_derived_from_complete_import_lists",ep==cl["project_edges"] and es==cl["standard_edges"])
+    for d in docs:
+        if d["module"] in by:
+            C("interface_source_is_actual_import:"+d["module"],by[d["module"]]["source"]==d["source"])
+        else:
+            C("nonimport_has_explicit_qualification:"+d["module"],d["module"].startswith("Init.") or (d["module"]=="P196.Actual196FourteenSourceEighteenOneGrowingModes" and d["role"]=="donor_source"))
+    C("missing_imports_empty",cl["missing_import_sources"]==[])
+
+    C("current_native_contract_object",ct["current_native_object"]==gate["object"] and ct["current_closure"]==H(raw["out:native_closure"]))
+    C("native_three_stages",gate["status"]=="PASSED_STRICT_REPLAY_IMPORTED15" and [s["name"] for s in gate["stages"]]==["strict-build","official-replay","imported-audit"])
+    limit={"cpu_seconds":1200,"wall_seconds":1210,"address_space_bytes":8589934592,"threads":1}
+    C("exact_limits",gate["limits"]==plan["strict_limits"]==limit)
+    C("pinned_Lean_checker",gate["compiler"]["sha256"]=="92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023" and gate["checker"]["sha256"]=="4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9" and gate["checker"]["commit"]=="e11f65c651edd58d68ba260015d2bfde5102cd7f")
+    C("exact_gate_plan_driver",gate["plan"]==H(raw["in:gate003_plan"]) and gate["driver"]==H(raw["in:gate003_driver"]))
+    C("fresh_gate_only_invocations",gate["new_strict_invocations"]==gate["target_replay_invocations"]==gate["target_imported_audit_invocations"]==1 and gate["parent_proof_invocations"]==0)
+    C("same_object_and_parent_predicates",all(gate[k] is True for k in ["same_object_replay_and_audit","all_parent_objects_unchanged","all_source_texts_unchanged","recovered_object_readonly_independent"]))
+    for st,role in zip(gate["stages"],["gate003_strict_log","gate003_replay_log","gate003_imported_log"]):
+        C("stage_result:"+st["name"],st["status"]=="passed" and st["exit_code"]==0 and st["wall_timeout"] is False and 0<=st["elapsed_seconds"]<=1210)
+        C("stage_resources:"+st["name"],st["limits"]==limit and st["LEAN_NUM_THREADS"]=="1" and len(st["cpu_affinity"])==1)
+        C("stage_log_identity:"+st["name"],H(raw["in:"+role])==st["log_pin"])
+        C("stage_same_import_tree:"+st["name"],st["LEAN_PATH"]==cp["object_root"] and st["cwd"]==cp["source_root"])
+    C("strict_warning_flags",gate["stages"][0]["command"][:3]==[gate["compiler"]["path"],"-j1","-DwarningAsError=true"] and "-o" in gate["stages"][0]["command"])
+    C("single_exact_module_replay",gate["stages"][1]["command"]==[gate["checker"]["path"],root])
+    C("imported_warning_flags",gate["stages"][2]["command"][:3]==[gate["compiler"]["path"],"-j1","-DwarningAsError=true"])
+    C("exact_imported_source",raw["in:gate003_imported_source"]=="import "+root+"\n"+"".join("#print axioms "+n+"\n" for n in full))
+    def axiom_map(text):
+        result={}
+        for m in re.finditer(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",text):
+            assert m[1] not in result
+            result[m[1]]=[x.strip() for x in (m[2] or "").split(",") if x.strip()]
+        return result
+    strict=axiom_map(raw["in:gate003_strict_log"]);imported=axiom_map(raw["in:gate003_imported_log"])
+    C("whole_ordered_actual_maps",list(strict)==list(imported)==full==gate["public_endpoints"])
+    C("native_maps_independently_parsed",strict==imported==gate["strict_axioms"]==gate["imported_axioms"])
+    for name,values in imported.items():
+        C("allowed_axiom_subset:"+name,len(values)==len(set(values)) and set(values)<={"propext","Classical.choice","Quot.sound"})
+    C("legitimate_empty_projection_map",imported[ct["namespace"]+".eleven_nine_two_incoming_preserve_history"]==[])
+    C("whole_parent_copy_dimensions",len(cp["records"])==259 and cp["counts"]["parent_pairs"]==129 and len(gate["sources"])==130 and len(gate["parent_objects"])==129)
+    copies={(r["kind"],r["module"]):r for r in cp["records"]}
+    C("distinct_copy_records",len(copies)==259)
+    for row in rows:
+        module=row["module"];kind="candidate_source" if module==root else "source"
+        rec=copies[(kind,module)];dest=cp["source_root"]+"/"+module.replace(".","/")+".lean"
+        C("copied_source_identity:"+module,rec["pin"]==row["source"]==gate["sources"][dest] and rec["destination"]==dest)
+        a=rec["destination_attributes"]
+        C("copied_source_readonly_independent:"+module,a["regular"] is True and a["symlink"] is False and a["nlink"]==1 and a["mode"]=="0o444")
+        if module!=root:
+            rec=copies[("object",module)];dest=cp["object_root"]+"/"+module.replace(".","/")+".olean"
+            C("copied_object_identity:"+module,rec["pin"]==row["object"]==gate["parent_objects"][dest] and rec["destination"]==dest)
+            a=rec["destination_attributes"]
+            C("copied_object_readonly_independent:"+module,a["regular"] is True and a["symlink"] is False and a["nlink"]==1 and a["mode"]=="0o444")
+    C("copy_no_native_or_codec",cp["native_invocations"]==cp["parent_proof_invocations"]==cp["codec_invocations"]==cp["original_files_modified"]==0)
+    failed=J("in:failedgate001");unknown=J("in:boundary");obs=J("in:prefixed_process_correction")
+    C("failed001_exact",failed["source"]==H(old) and failed["status"]=="FAILED_FIVE_NINE_ELEVEN_STRICT" and len(failed["stages"])==1 and failed["stages"][0]["exit_code"]==1)
+    C("failed001_log_and_rejected_axiom",failed["stages"][0]["log_pin"]==H(raw["in:failedlog001"]) and "sorryAx" in raw["in:failedlog001"] and "sorryAx" not in src)
+    C("failed001_no_later_stage",failed["target_replay_invocations"]==failed["target_imported_audit_invocations"]==0)
+    C("original002_unknown_not_failed_or_success",unknown["status"]=="CURRENT_NATIVE_TERMINAL_UNKNOWN_EXECUTOR_OFFLINE" and unknown["last_observed_attempt"]["status"]=="RUNNING" and unknown["current_native_objects"]["raw_identity"] is None)
+    C("prefixed_process_qualification",obs["actual_outcome"]=="UNKNOWN_NO_TERMINAL_RECEIPT" and obs["exit_code"] is None and obs["native_success_claimed"] is False and obs["native_failure_claimed"] is False)
+    C("retained_exact_prefixed_files",obs["complete_corrected_read"]["records"]["strict-build.pid.json"]["raw_text"]==raw["in:prefixed_pid"] and obs["complete_corrected_read"]["records"]["strict-build.started.json"]["raw_text"]==raw["in:prefixed_started"])
+    C("new_attempt_retains_unknown_boundary",gate["prior_unknown_gate"]==plan["prior_unknown_gate"] and gate["prior_unknown_gate"]["outcome"]=="UNKNOWN")
+    nativehist=J("out:complete_native_history")
+    C("full_original_history_preserved",nativehist["complete_original_source_history"]==J("out:complete_history"))
+    C("all_current_stage_texts_preserved",nativehist["complete_gate003"]==gate and nativehist["complete_strict_log"]==raw["in:gate003_strict_log"] and nativehist["complete_replay_log"]==raw["in:gate003_replay_log"] and nativehist["complete_imported_log"]==raw["in:gate003_imported_log"])
+    d=J("in:gate003_driver_delta")
+    C("whole_driver_operands",d["complete_old_driver"]==raw["in:driver002"] and d["complete_current_driver"]==raw["in:gate003_driver"])
+    literals(raw["in:driver002"],raw["in:gate003_driver"],d["groups"],"native003_driver")
+    C("only_fresh_paths_and_unknown_record_in_driver",len(d["groups"])==3 and [g["occurrences"] for g in d["groups"]]==[2,1,1] and "prior_unknown_gate" in d["groups"][2]["new"])
+    manifest,seal,intent=J("in:object003_manifest"),J("in:object003_seal"),J("in:object003_intent")
+    C("object_transport_source_gate_join",manifest["source"]==source_pin and manifest["raw_object"]==gate["object"] and manifest["native_gate"]==H(raw["in:gate003_result"]))
+    C("opaque_literal_hash_only",H(raw["in:object003_encoded"])==manifest["encoded_complete"] and len(manifest["literal_parts"])==1 and manifest["literal_parts"][0]["pin"]==manifest["encoded_complete"])
+    C("opaque_literal_offsets",manifest["literal_parts"][0]["start"]==0 and manifest["literal_parts"][0]["end"]==manifest["encoded_complete"]["bytes"])
+    C("object_intent_seal_exact",seal["status"]=="CLOSED_EXACT_NEW_GATE003_OBJECT_ONCE" and seal["intent"]==H(raw["in:object003_intent"]) and seal["manifest"]==H(raw["in:object003_manifest"]) and seal["raw_object"]==intent["object"]==gate["object"])
+    C("once_only_encoding_record",manifest["encodings"]==seal["encodings"]==1 and manifest["old_object_encodings"]==seal["old_object_encodings"]==0 and manifest["native_proof_repetitions"]==0 and seal["native_invocations"]==0)
+    C("recorded_author_roundtrip_not_repeated",manifest["roundtrip_verified"] is True and seal["roundtrip_verifications"]==1)
+    def apply_json(value,ops,reverse,style,orders=None):
+        v=copy.deepcopy(value)
+        for op in reversed(ops) if reverse else ops:
+            if style=="compact":
+                before,after,be,ae=op["before"],op["after"],op["before_exists"],op["after_exists"]
+            else:
+                before,after,be,ae=op["old"],op["current"],op["old_exists"],op["new_exists"]
+            expected_value,desired,exists,put=(after,before,ae,be) if reverse else (before,after,be,ae)
+            if not op["path"]:
+                assert v==expected_value
+                v=copy.deepcopy(desired);continue
+            node=v
+            for key in op["path"][:-1]: node=node[int(key)] if isinstance(node,list) else node[key]
+            key=op["path"][-1]
+            if isinstance(node,list):
+                key=int(key);actual_exists=0<=key<len(node)
+            else:actual_exists=key in node
+            assert actual_exists==exists and (not exists or node[key]==expected_value)
+            if put:node[key]=copy.deepcopy(desired)
+            else:del node[key]
+        for order in orders or []:
+            keys=order["old"] if reverse else order["current"];node=v
+            for key in order["path"]:node=node[int(key)] if isinstance(node,list) else node[key]
+            assert set(keys)==set(node)
+            ordered={k:node[k] for k in keys}
+            if not order["path"]:v=ordered
+            else:
+                node=v
+                for key in order["path"][:-1]:node=node[int(key)] if isinstance(node,list) else node[key]
+                key=order["path"][-1]
+                if isinstance(node,list):key=int(key)
+                node[key]=ordered
+        return v
+    def json_pair(label,before,after,ops,style,orders=None,root_orders=None):
+        f=apply_json(before,ops,False,style,orders);r=apply_json(after,ops,True,style,orders)
+        if root_orders:
+            f={k:f[k] for k in root_orders[0]};r={k:r[k] for k in root_orders[1]}
+        C(label+":whole_forward",T(f)==T(after));C(label+":whole_reverse",T(r)==T(before))
+        directions.extend([{"name":label+":forward","result":H(T(f)),"expected":H(T(after))},
+                           {"name":label+":reverse","result":H(T(r)),"expected":H(T(before))}])
+    compact=J("out:complete_metadata_delta")
+    app=compact["defining_document_append"]
+    C("whole_interface_append_operands",app["old_records"]==docs[:18] and app["current_records"]==docs and app["appended_records"]==docs[18:])
+    directions.extend([{"name":"interface_append:forward","result":H(T(app["old_records"]+app["appended_records"])),"expected":H(T(docs))},
+                       {"name":"interface_append:reverse","result":H(T(docs[:18])),"expected":H(T(parent["complete_defining_documents"]))}])
+    c=compact["closure"];C("compact_closure_whole_operands",c["complete_old"]==J("in:closure002") and c["complete_current"]==oldcl)
+    json_pair("compact_closure",c["complete_old"],c["complete_current"],c["operations"],"compact")
+    f=compact["forward_metadata"]
+    json_pair("forward_metadata",J("in:forward001"),J("in:forward002"),f["operations"],"compact",root_orders=(f["forward_top_level_key_order"],f["reverse_top_level_key_order"]))
+    for i in (1,2,3):
+        corr=J("in:author_correction%03d"%i)
+        C("whole_author_failure_retained:"+str(i),corr["failure"]==J("in:author_failure%03d"%i) and corr["source_changes"]==corr["proof_invocations"]==0)
+        literals(raw["in:author_builder%03d"%i],raw["in:author_builder%03d"%(i+1)],corr["groups"],"author_builder"+str(i))
+    ac1,ac2=J("in:author_configuration001"),J("in:author_configuration002")
+    C("one_scope_append_only",len(ac2["scope"])==len(ac1["scope"])+1 and ac2["scope"][:-1]==ac1["scope"])
+    af=copy.deepcopy(ac1);af["scope"]=ac2["scope"]
+    ar=copy.deepcopy(ac2);ar["scope"]=ac1["scope"]
+    C("whole_author_configuration_both_directions",T(af)==raw["in:author_configuration002"] and T(ar)==raw["in:author_configuration001"])
+    directions.extend([{"name":"author_configuration:forward","result":H(T(af)),"expected":H(raw["in:author_configuration002"])},
+                       {"name":"author_configuration:reverse","result":H(T(ar)),"expected":H(raw["in:author_configuration001"])}])
+    nm=J("out:native_metadata_delta")
+    for mapping in nm["mappings"]:
+        before=oldct if mapping["name"]=="contract" else oldcl
+        after=ct if mapping["name"]=="contract" else cl
+        C("native_delta_whole_pins:"+mapping["name"],mapping["old"]==H(T(before)) and mapping["current"]==H(T(after)))
+        json_pair("native_"+mapping["name"],before,after,mapping["operations"],"native",mapping["key_orders"])
+    corr=J("in:native_checker_correction")
+    C("whole_native_checker_failure",corr["failure"]==J("in:native_checker_failure") and corr["candidate_changes"]==corr["native_invocations"]==corr["codec_invocations"]==0)
+    literals(raw["in:native_checker_original_function"],raw["in:native_checker_current_function"],corr["groups"],"native_checker")
+    C("all_26_whole_directions",len(directions)==26 and all(x["result"]==x["expected"] for x in directions))
+
+    fw=J("in:forward002");step_count=0
+    def next_word(q):
+        carries=[0];digits=[]
+        for a in q:
+            digits.append((a+carries[-1])%10);carries.append((a+carries[-1])//10)
+        if carries[-1]:digits.append(carries[-1])
+        target=[a+b for a,b in zip(digits,reversed(digits))]
+        return {"source":q,"source_width":len(q),"actual_forward_carries":carries,
+                "normalized_digits":digits,"target":target,"target_width":len(target),
+                "mode":"G" if carries[-1] else "NG"}
+    C("only_supplied_forward_cases",len(fw["cases"])==12 and fw["actual_orbit_membership_claims"]==0)
+    for i,case in enumerate(fw["cases"]):
+        previous=None
+        for j,step in enumerate(case["steps"]):
+            q=step["source"];step_count+=1
+            C("supplied_word_admissibility:%d:%d"%(i,j),q==q[::-1] and q[0]>0 and all(type(x)==int and 0<=x<=18 for x in q) and (len(q)%2==0 or q[len(q)//2]%2==0))
+            C("complete_supplied_forward_step:%d:%d"%(i,j),next_word(q)==step)
+            if previous is not None:C("same_supplied_forward_word:%d:%d"%(i,j),previous==q)
+            previous=step["target"]
+    C("sixteen_supplied_steps",step_count==16)
+    pp=J("in:parent_peer");repro=J("AuthorReproductionReceipt")
+    C("actual_closed_parent4020_reused",pp["status"]=="COMPLETE_INDEPENDENT_PASS4020" and pp["counts"]["total"]==4020 and pp["counts"]["failed"]==0 and ai["reused_parent"]["review"]==H(raw["in:parent_peer"]))
+    C("full_current_author_reproduction_closed",repro["status"]=="PASS" and repro["counts"]=={"inputs":81,"outputs":14,"checks":135,"failures":0} and repro["author_reproduction"]==H(raw["AuthorReproduction"])==ai["reproduction"])
+    C("fourteen_whole_author_output_comparisons",len(repro["whole_output_comparisons"])==14 and all(x["whole_bytes_equal"] for x in repro["whole_output_comparisons"]))
+    C("no_proof_codec_by_author_replay",repro["native_invocations"]==repro["codec_invocations"]==0 and repro["no_parent_reproduction"] is True)
+    C("preserve_pending_author_labels",ct["current_source_peer"]["status"]=="PENDING" and ct["canonical_admission"]=="SEPARATE_PENDING" and cl["rows"][-1]["authority"]["source_peer"]=="PENDING")
+    C("no_global_or_canonical_claim",ai["global196_claim"] is False and gate["actual196_resolved"] is False and gate["new_admission_claimed"] is False)
+    math_raw=J("MathematicalDispositions")
+    C("all_math_dispositions_current_order",[x[0] for x in math_raw]==[d["name"] for d in ds])
+    mathematics=[]
+    for d,(_,assessment) in zip(ds,math_raw):
+        mathematics.append({"name":d["name"],"kind":d["kind"],"visibility":d["visibility"],
+                            "source":source_pin,"span":d["span_pin"],
+                            "complete_header":d["header"],"complete_declaration":d["body"],
+                            "disposition":"PASS_CURRENT_SOURCE_AND_STATED_SCOPE","assessment":assessment})
+    scopes=[
+        "All 24 current declarations were read in full; the 15 endpoint claims and six private proofs retain their stated guards.",
+        "Only the original observed numeral-normalization proof region changed; all 24 headers, 23 other whole declarations and 15 print names remain exact.",
+        "The SAME original e,v,n,f,K,s and canonical histories remain; the v=0 arm is unchanged.",
+        "Both actual incoming modes of [5,9,11,8] remain. This result is a restriction and history theorem, not an exclusion of that row.",
+        "The growing arm reaches [14,13,7,1], then the SAME [7,6,13,10], then the SAME [16,9,3,7+9*k]; nongrowth retains both specified prefixes.",
+        "The finite scalar arguments preserve free terminal ports; no unproved terminal-zero assumption is introduced.",
+        "All 22 full document records, 21 distinct defining texts and 60 selected spans are bound. Closed ancestor whole-proof authorities are reused.",
+        "The Slice02 predecessor layout is attributed as a template, not an exact private copy; the inherited OneGrowingModes donor is not falsely promoted to a current import.",
+        "All 129 complete prior source/object rows, order and graph are retained; the current 130th row is the sole newly executed pair.",
+        "The current strict, same-object official replay and imported15 audit passed with the pinned tools, original resource limits and warning policy.",
+        "Allowed axiom subsets, including the legitimate empty projection map, are preserved exactly.",
+        "Failed001 and its rejected sorryAx diagnostics remain immutable. Original002 remains UNKNOWN; PID absence does not supply a terminal result.",
+        "Fresh003 is a distinct authorized continuation. Its result does not overwrite or infer the outcome of002.",
+        "The original author checker, LF-transfer and process-observation corrections are preserved; none is a new candidate source change.",
+        "The current author reproduction was independently reproduced once:81 inputs,14 whole outputs,135 checks. Parent4020 and its older reproductions were reused.",
+        "Only the supplied12 words and16 forward steps were checked; no inverse census or actual orbit-membership claim is made from them.",
+        "The existing once-only current object transport is hashed as opaque text; no encoding, decoding, proof invocation or native replay occurs in this peer.",
+        "This is the actual Orbit current-source/API/native-metadata peer. Canonical admission and any global decimal196 or complete b=0 exclusion remain separate."
+    ]
+    scope={"schema":"p196.FiveNineEleven158.OrbitScope.v1","reviewer":"/root/orbit_route",
+           "source":source_pin,"native":H(raw["in:gate003_result"]),"dispositions":scopes,
+           "current_candidate_changes":[],"native_invocations":0,"codec_invocations":0,
+           "canonical_adoption":"SEPARATE_PENDING","global196_claim":False}
+    math={"schema":"p196.FiveNineEleven158.OrbitCompleteMathematicalDispositions.v1",
+          "reviewer":"/root/orbit_route","source":source_pin,"dispositions":mathematics,
+          "counts":{"all_declarations":24,"public_endpoints":15,"private_proofs":6,"definitions":3}}
+    audit={"schema":"p196.FiveNineEleven158.OrbitIndependentDataAudit.v1","reviewer":"/root/orbit_route",
+           "status":"PASS","checks":checks,"directions":directions,
+           "counts":{"DATA":len(checks),"failed":0,"whole_independent_directions":len(directions)},
+           "author_reproduction":H(raw["AuthorReproductionReceipt"]),"native_invocations":0,"codec_invocations":0}
+    bindings={"schema":"p196.FiveNineEleven158.OrbitCompleteCurrentBindings.v1","reviewer":"/root/orbit_route",
+              "status":"COMPLETE_CURRENT_SOURCE_API_CLOSURE_NATIVE_BINDINGS_PASS",
+              "current_source":source_pin,"current_raw_object":gate["object"],
+              "complete_current_contract":ct,"complete_current_closure":cl,
+              "complete_native_result":gate,"complete_mathematical_dispositions":math,
+              "current_author_intake":H(raw["AuthorIntake"]),"current_author_index":H(raw["AuthorIndex"]),
+              "current_author_helpers":H(raw["AuthorHelpers"]),"current_complete_history":H(raw["out:complete_native_history"]),
+              "original_parent_peer":H(raw["in:parent_peer"]),"original_parent_review":pp,
+              "complete_current_scope":scope,"all_exact_input_pins":expected,
+              "candidate_findings":[],"candidate_changes":[],"canonical_adoption":"SEPARATE_PENDING"}
+    history=J("ReviewerPreparationHistory")
+    outputs={"independent-audit.json":T(audit),"complete-bindings.json":T(bindings),
+             "mathematical-dispositions.json":T(math),"scope.json":T(scope),"reviewer-history.json":T(history)}
+    total=len(checks)+len(mathematics)+len(scopes)
+    review={"schema":"p196.FiveNineEleven158.OrbitCompleteIndependentReview.v1","reviewer":"/root/orbit_route",
+            "source_author":"/root/cap_analysis","status":"COMPLETE_INDEPENDENT_PASS"+str(total),
+            "current_source":source_pin,"current_raw_object":gate["object"],"current_native":H(raw["in:gate003_result"]),
+            "complete_current_contract":H(raw["out:native_contract"]),"complete_current_closure":H(raw["out:native_closure"]),
+            "complete_current_history":H(raw["out:complete_native_history"]),
+            "complete_bindings":H(outputs["complete-bindings.json"]),"audit":H(outputs["independent-audit.json"]),
+            "mathematical_dispositions":H(outputs["mathematical-dispositions.json"]),"scope":H(outputs["scope.json"]),
+            "reviewer_history":H(outputs["reviewer-history.json"]),
+            "counts":{"DATA":len(checks),"mathematical_dispositions":len(mathematics),"scope":len(scopes),"total":total,"failed":0,
+                      "public_endpoints":15,"declarations":24,"defining_documents":22,"unique_defining_documents":21,"selected_spans":60,
+                      "nodes":130,"prior_pairs":129,"project_edges":198,"standard_edges":3,"whole_independent_directions":26},
+            "author_intake":H(raw["AuthorIntake"]),"author_index":H(raw["AuthorIndex"]),
+            "current_author_reproduction":H(raw["AuthorReproductionReceipt"]),
+            "current_author_reproduction_counts":repro["counts"],
+            "source_repair":{"original":H(old),"current":source_pin,"complete_delta":H(raw["in:sourcedelta002"]),
+                             "changed_declarations":changed,"headers_unchanged":24,"other_whole_declarations_unchanged":23},
+            "same_history_result":ai["current_mathematical_result"],
+            "original_gate002_outcome":"UNKNOWN","candidate_findings":[],"candidate_changes":[],
+            "parent_source_peer4020":H(raw["in:parent_peer"]),
+            "parent_proof_repetitions":0,"native_invocations":0,"codec_invocations":0,
+            "canonical_adoption":"SEPARATE_PENDING","global196_claim":False}
+    outputs["review.json"]=T(review)
+    return {"outputs":outputs,"objects":{"review":review,"bindings":bindings,"audit":audit,"math":math,"scope":scope,
+                  "complete_current_contract":ct,"complete_current_closure":cl,
+                  "complete_current_history":nativehist,"complete_parent_contract":parent}}
+
+def main():
+    p=argparse.ArgumentParser();p.add_argument("--input-map",required=True);p.add_argument("--output",required=True)
+    p.add_argument("--expected-outputs");a=p.parse_args()
+    im=json.loads(Path(a.input_map).read_text())
+    raw={r:Path(x["path"]).read_text() for r,x in im.items()}
+    expected={r:x["pin"] for r,x in im.items()}
+    result=build(raw,expected);out=Path(a.output);out.mkdir(exist_ok=False)
+    for name,text in result["outputs"].items():(out/name).write_text(text)
+    pins={name:H(text) for name,text in result["outputs"].items()}
+    if a.expected_outputs:
+        old=json.loads(Path(a.expected_outputs).read_text())
+        checks=[{"name":"input:"+r,"pass":H(raw[r])==pin} for r,pin in expected.items()]
+        for name,pin in old.items():checks.append({"name":"whole_output:"+name,"pass":pins[name]==pin})
+        for name in ["complete_current_contract","complete_current_closure","complete_current_history","complete_parent_contract"]:
+            source={"complete_current_contract":"out:native_contract","complete_current_closure":"out:native_closure","complete_current_history":"out:complete_native_history","complete_parent_contract":"in:parent_contract"}[name]
+            checks.append({"name":"returned_whole_object:"+name,"pass":result["objects"][name]==json.loads(raw[source])})
+        assert all(x["pass"] for x in checks)
+        replay={"schema":"p196.FiveNineEleven158.OrbitStandaloneReproduction.v1","status":"PASS","checks":checks,
+                "counts":{"inputs":len(expected),"whole_outputs":len(pins),"returned_complete_objects":len(result["objects"]),"checks":len(checks),"failed":0},
+                "complete_output_pins":pins,"native_invocations":0,"codec_invocations":0}
+        (out/"reproduction.json").write_text(T(replay))
+    (out/"output-pins.json").write_text(T(pins))
+    print(T({"status":"PASS","counts":result["objects"]["review"]["counts"],"outputs":pins}).rstrip())
+if __name__=="__main__":main()
