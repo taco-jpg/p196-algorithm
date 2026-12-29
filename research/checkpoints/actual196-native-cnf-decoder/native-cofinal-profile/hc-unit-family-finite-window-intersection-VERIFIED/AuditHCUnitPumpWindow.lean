@@ -1,0 +1,22 @@
+import HCUnitPumpWindow
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check repeat_run_tail_period
+#print axioms repeat_run_tail_period
+#check UnitActionSignature
+#print axioms UnitActionSignature
+#check familyActionSignature
+#print axioms familyActionSignature
+#check unitActionSignature
+#print axioms unitActionSignature
+#check unit_action_signature_periodic
+#print axioms unit_action_signature_periodic
+#check periodic_cofinal_window_iff
+#print axioms periodic_cofinal_window_iff
+#check periodic_signature_overlap_iff
+#print axioms periodic_signature_overlap_iff
+#check cofinal_family_signature_edge
+#print axioms cofinal_family_signature_edge
+#check unit_pump_window_edge
+#print axioms unit_pump_window_edge
+#check physical_family_signature_collision
+#print axioms physical_family_signature_collision
