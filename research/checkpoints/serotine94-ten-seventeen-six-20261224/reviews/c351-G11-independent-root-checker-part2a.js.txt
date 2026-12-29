@@ -1,0 +1,36 @@
+ function patchObject(value,edits,reverse,label){
+  let root=clone(value);
+  for(const e of reverse?[...edits].reverse():edits){
+   let parent=root;for(const p of e.path.slice(0,-1))parent=parent[p];
+   const key=e.path.at(-1),current=()=>e.path.length?parent[key]:root,write=v=>{if(e.path.length)parent[key]=v;else root=v;};
+   const tag=label+" "+(reverse?"inverse":"forward")+" "+e.op+" "+e.path.join("/");
+   if(e.op==="append"){const a=current();if(reverse){ok(tag,eq(a.at(-1),e.after));a.pop();}else{ok(tag,a.length===e.before_length);a.push(clone(e.after));}}
+   else if(e.op==="dropFirst"){const a=current();if(reverse)a.unshift(clone(e.before));else{ok(tag,eq(a[0],e.before));a.shift();}}
+   else if(e.op==="add"){if(reverse){ok(tag,eq(current(),e.after));delete parent[key];}else{ok(tag,!Object.hasOwn(parent,key));write(clone(e.after));}}
+   else{ok(tag,e.op==="replace"&&eq(current(),reverse?e.after:e.before));write(clone(reverse?e.before:e.after));}
+  }return root;
+ }
+ for(const[n,old]of Object.entries({context:"oldContext",selection:"oldSelection",binding:"oldBinding",contract:"oldContract",registry:"oldRegistry"})){
+  const row=Inv.objects[n];ok("whole inverse subject pins "+n,eq(row.before,pin(old))&&eq(row.after,pin(n)));
+  const forward=U.canonical(patchObject(get(old),row.ordered_edits,false,n));
+  const inverse=U.canonical(patchObject(get(n),row.ordered_edits,true,n));
+  ok("whole forward bytes "+n,forward===boxes[n].raw);
+  ok("whole inverse bytes "+n,inverse===boxes[old].raw&&U.git(inverse)===pin(old).blob&&U.sha256(inverse)===pin(old).sha256);
+ }
+ for(const[n,old]of Object.entries({wrapper:"oldWrapper",publisher:"oldPublisher",workflow:"oldWorkflow"})){
+  const edits=RI.ordered_edits.filter(e=>e.file===n);let raw=boxes[old].raw;
+  for(const e of edits){ok("runtime forward "+e.label,raw.slice(e.offset,e.offset+e.before.length)===e.before);raw=raw.slice(0,e.offset)+e.after+raw.slice(e.offset+e.before.length);}
+  ok("whole runtime forward "+n,raw===boxes[n].raw);
+  for(const e of [...edits].reverse()){ok("runtime inverse "+e.label,raw.slice(e.offset,e.offset+e.after.length)===e.after);raw=raw.slice(0,e.offset)+e.before+raw.slice(e.offset+e.after.length);}
+  ok("whole runtime inverse "+n,raw===boxes[old].raw);
+ }
+ for(const f of RI.protected_functions){
+  const raw=boxes.oldWrapper.raw,start=raw.indexOf("def "+f.name+"("),decorator=raw.lastIndexOf("@contextlib.contextmanager",start);
+  const candidates=[start];if(decorator>=0&&start-decorator<35)candidates.push(decorator);
+  const bodies=candidates.map(i=>raw.slice(i,i+f.bytes)).filter(x=>U.bytes(x)===f.bytes&&U.sha256(x)===f.sha256);
+  ok("protected function old exact "+f.name,bodies.length===1);
+  ok("protected function new literal "+f.name,boxes.wrapper.raw.includes(bodies[0]));
+ }
+ const execKeys=["native_targets","official_target_replays","explicit_imported_type_examples","accepted_dependency_modules","selected_dependency_modules","full_explicit_audit_arguments","theorem_endpoints","fresh_target_imported_audit_processes"];
+ for(const[k,v]of Object.entries(K0.execution))if(!execKeys.includes(k))ok("literal execution policy "+k,eq(K.execution[k],v));
+ ok("exact new execution counters",K.execution.native_targets===11&&K.execution.official_target_replays===11&&K.execution.fresh_target_imported_audit_processes===11&&K.execution.accepted_dependency_modules===91&&K.execution.full_explicit_audit_arguments===203);
