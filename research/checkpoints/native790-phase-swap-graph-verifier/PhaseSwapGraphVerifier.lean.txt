@@ -1,0 +1,398 @@
+import RightAnchorControl
+import LiteralPhaseSwapGraph
+namespace Native790.PhaseSwapGraphVerifier
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.PhysicalLanguage
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger
+open Fusion196.LiteralLimitAnchor Fusion196.LiteralLimitRectangle
+open Fusion196.LiteralLinearSafe Fusion196.LiteralFixedDepthCheck Fusion196.LiteralFixedDepthImage
+open Fusion196.LiteralGrowthCheck Fusion196.LiteralGrowthReject
+open Fusion196.CompactBandCaps Fusion196.CompactLinearSafe
+open Native610.SixUniformAlternative
+open Native790.ProfiniteObstruction
+set_option autoImplicit false
+set_option Elab.async false
+
+open Native790.CapCrossGraph
+open Fusion196.LiteralSmallColorRectangle Fusion196.LiteralSmallMixedClock Fusion196.LiteralMixedClockTransport
+
+open Native790.RightAnchorGraph
+open Fusion196.LiteralPhaseSwapGraph Fusion196.LiteralPhaseSwapClock Fusion196.LiteralPhaseSwapPhysical
+/-- The unconditional edge is a bad mixed-clock one-copy profile;
+the other edge records a possibly late bad iterate on its own RIGHT anchor. -/
+def PhaseHit (N r : Nat) (C : LimitCap) (d e : Nat) : Prop :=
+  (∃ j, FiniteBad ((phaseFuture C d e j).word 1)) ∨
+  ∃ m j,N≤m ∧ 0<m ∧ offsetResidue N (m+2*e)=r ∧
+    FiniteBad (wordAt j ((phaseCross C d e).word m))
+
+def PhaseEdge (N r : Nat) (C : LimitCap) (d e : Nat) : Prop :=
+  d≠e ∧ (PhaseHit N r C d e ∨ PhaseHit N r C e d)
+
+theorem phaseEdge_symm (N r : Nat) (C : LimitCap) (d e : Nat) (h : PhaseEdge N r C d e) :
+    PhaseEdge N r C e d := ⟨h.1.symm,h.2.symm⟩
+
+theorem same_prefix_no_hit {N : Nat} (M : DFA N) (hc : Closed M) (hsafe : Safe M)
+    (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (r : Nat) (hr : r<commonPeriod N) (hA : AnchorAccept M C r)
+    (d e : Nat) (heq : globalPrefixColor M C d=globalPrefixColor M C e) :
+    ¬PhaseHit N r C d e := by
+  rintro (⟨j,hj⟩|⟨m,j,hm,hpos,hres,hbad⟩)
+  · exact phase_swap_future_never_bad M hc hsafe C hp hs r hr hA d e j heq hj
+  · have hphys := (band_legal_one (phaseCross C d e).left (phaseCross C d e).symbol
+       (phaseCross C d e).right m hpos (phase_cross_physical_stable C hp hs d e).1).1
+    have hready := ready_of_physical _ hphys
+    exact finiteBad_rejected_ready M hsafe _ (wordAt_ready _ hready j) hbad
+      (wordAt_accepted M hc _ hready
+        (phase_cross_anchor_accept M C r hA d e m heq hm hres) j)
+
+theorem phase_proper {N : Nat} (M : DFA N) (hc : Closed M) (hsafe : Safe M)
+    (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (r : Nat) (hr : r<commonPeriod N) (hA : AnchorAccept M C r)
+    (d e : Nat) (hedge : PhaseEdge N r C d e) :
+    globalPrefixColor M C d≠globalPrefixColor M C e := by
+  intro he
+  rcases hedge.2 with h|h
+  · exact same_prefix_no_hit M hc hsafe C hp hs r hr hA d e he h
+  · exact same_prefix_no_hit M hc hsafe C hp hs r hr hA e d he.symm h
+
+def checkPhaseRecord (N r : Nat) (C : LimitCap) (vs : List Nat) (a : EdgeRecord) : Bool :=
+  let de := oriented vs a
+  let c := phaseCross C de.1 de.2
+  decide (a.i<vs.length ∧ a.j<vs.length ∧ de.1≠de.2) &&
+  if a.anchored then
+    decide (N≤a.exponent ∧ 0<a.exponent ∧ offsetResidue N (a.exponent+2*de.2)=r) &&
+    decide (FiniteBad (wordAt a.horizon (c.word a.exponent)))
+  else decide (FiniteBad ((phaseFuture C de.1 de.2 a.horizon).word 1))
+
+theorem checkPhaseRecord_sound (N r : Nat) (C : LimitCap) (vs : List Nat) (a : EdgeRecord)
+    (h : checkPhaseRecord N r C vs a=true) :
+    a.i<vs.length ∧ a.j<vs.length ∧ PhaseEdge N r C (vs.getD a.i 0) (vs.getD a.j 0) := by
+  unfold checkPhaseRecord at h
+  simp only [Bool.and_eq_true,decide_eq_true_eq] at h
+  obtain ⟨⟨hi,hj,hne⟩,hh⟩ := h
+  have hd : PhaseHit N r C (oriented vs a).1 (oriented vs a).2 := by
+    by_cases ha : a.anchored=true
+    · simp only [ha,if_true,Bool.and_eq_true,decide_eq_true_eq] at hh
+      exact Or.inr ⟨a.exponent,a.horizon,hh.1.1,hh.1.2.1,hh.1.2.2,hh.2⟩
+    · have hf : a.anchored=false := by
+        cases hcf : a.anchored with
+        | false => rfl
+        | true => exact (ha hcf).elim
+      simp only [hf,Bool.false_eq_true,if_false] at hh
+      exact Or.inl ⟨a.horizon,of_decide_eq_true hh⟩
+  have hf : PhaseEdge N r C (oriented vs a).1 (oriented vs a).2 :=
+    ⟨hne,Or.inl hd⟩
+  refine ⟨hi,hj,?_⟩
+  unfold oriented at hf
+  cases ha : a.reverse
+  · simpa [ha] using hf
+  · exact (phaseEdge_symm N r C _ _ (by simpa [ha] using hf))
+
+/-- Completeness of local edge-record representation; no actual
+edge claimed here. Every semantic anchor edge between listed
+vertices can be encoded by one verified finite witness. -/
+theorem checkPhaseRecord_complete (N r : Nat) (C : LimitCap) (vs : List Nat) (i j : Nat)
+    (hi : i<vs.length) (hj : j<vs.length)
+    (h : PhaseEdge N r C (vs.getD i 0) (vs.getD j 0)) :
+    ∃ a, a.i=i ∧ a.j=j ∧ checkPhaseRecord N r C vs a=true := by
+  rcases h with ⟨hne,(⟨D,hD⟩|⟨m,D,hm,hp,hr,hb⟩)|(⟨D,hD⟩|⟨m,D,hm,hp,hr,hb⟩)⟩
+  · refine ⟨⟨i,j,false,false,0,D⟩,rfl,rfl,?_⟩
+    simp [checkPhaseRecord,oriented,hi,hj]
+    simpa [hi,hj] using And.intro hne hD
+  · refine ⟨⟨i,j,false,true,m,D⟩,rfl,rfl,?_⟩
+    simp [checkPhaseRecord,oriented,hi,hj,hm,hp]
+    simpa [hi,hj] using And.intro hne (And.intro hr hb)
+  · refine ⟨⟨i,j,true,false,0,D⟩,rfl,rfl,?_⟩
+    simp [checkPhaseRecord,oriented,hi,hj]
+    simpa [hi,hj] using And.intro hne.symm hD
+  · refine ⟨⟨i,j,true,true,m,D⟩,rfl,rfl,?_⟩
+    simp [checkPhaseRecord,oriented,hi,hj,hm,hp]
+    simpa [hi,hj] using And.intro hne.symm (And.intro hr hb)
+
+def verifyPhaseGraph (N r : Nat) (C : LimitCap) (G : GraphCertificate) : Bool :=
+  G.edges.all (checkPhaseRecord N r C G.vertices) &&
+    checkNoColor N G.vertices.length G.edges
+
+theorem verifyPhaseGraph_obstruction (N r : Nat) (C : LimitCap) (G : GraphCertificate)
+    (h : verifyPhaseGraph N r C G=true) :
+    ¬∃ f : Nat→Fin N,ProperColor N (PhaseEdge N r C) f := by
+  rintro ⟨f,hf⟩
+  unfold verifyPhaseGraph at h
+  simp only [Bool.and_eq_true] at h
+  obtain ⟨he,hc⟩ := h
+  have hvalid : ∀ a∈G.edges,a.i<G.vertices.length ∧ a.j<G.vertices.length := by
+    intro a ha
+    have hh:=checkPhaseRecord_sound N r C G.vertices a (List.all_eq_true.mp he a ha)
+    exact ⟨hh.1,hh.2.1⟩
+  apply checkNoColor_sound _ _ _ hvalid hc
+  let g : Fin G.vertices.length→Fin N := fun i=>f (G.vertices.getD i.val 0)
+  refine ⟨g,?_⟩
+  intro a ha hi hj
+  exact hf _ _ (checkPhaseRecord_sound N r C G.vertices a (List.all_eq_true.mp he a ha)).2.2
+
+def InducedPhaseProper (N r : Nat) (C : LimitCap) (vs : List Nat)
+    (f : Fin vs.length→Fin N) : Prop :=
+  ∀ i j, PhaseEdge N r C (vs.getD i.val 0) (vs.getD j.val 0) → f i≠f j
+
+noncomputable def pickPhaseRecord (N r : Nat) (C : LimitCap) (vs : List Nat)
+    (ij : Fin vs.length×Fin vs.length) : Option EdgeRecord := by
+  classical
+  exact if h : PhaseEdge N r C (vs.getD ij.1.val 0) (vs.getD ij.2.val 0) then
+    some (Classical.choose (checkPhaseRecord_complete N r C vs ij.1.val ij.2.val ij.1.isLt ij.2.isLt h))
+    else none
+
+theorem pickPhaseRecord_sound (N r : Nat) (C : LimitCap) (vs : List Nat)
+    (ij : Fin vs.length×Fin vs.length) (a : EdgeRecord)
+    (h : pickPhaseRecord N r C vs ij=some a) :
+    a.i=ij.1.val ∧ a.j=ij.2.val ∧ checkPhaseRecord N r C vs a=true := by
+  classical
+  unfold pickPhaseRecord at h
+  split at h
+  · rename_i he
+    have hh:=Classical.choose_spec (checkPhaseRecord_complete N r C vs ij.1.val ij.2.val ij.1.isLt ij.2.isLt he)
+    have hEq:=Option.some.inj h
+    rwa [hEq] at hh
+  · contradiction
+
+theorem pickPhaseRecord_complete (N r : Nat) (C : LimitCap) (vs : List Nat)
+    (ij : Fin vs.length×Fin vs.length)
+    (h : PhaseEdge N r C (vs.getD ij.1.val 0) (vs.getD ij.2.val 0)) :
+    ∃ a,pickPhaseRecord N r C vs ij=some a := by
+  unfold pickPhaseRecord
+  rw [dif_pos h]
+  exact ⟨_,rfl⟩
+
+noncomputable def phaseInducedEdges (N r : Nat) (C : LimitCap) (vs : List Nat) : List EdgeRecord :=
+  (Native790.DepthResidualColor.poolProd (List.finRange vs.length) (List.finRange vs.length)).filterMap
+    (pickPhaseRecord N r C vs)
+
+theorem phaseInducedEdges_verified (N r : Nat) (C : LimitCap) (vs : List Nat) :
+    ∀ a∈phaseInducedEdges N r C vs,checkPhaseRecord N r C vs a=true := by
+  intro a ha
+  obtain ⟨ij,_,he⟩ := List.mem_filterMap.mp ha
+  exact (pickPhaseRecord_sound N r C vs ij a he).2.2
+
+theorem phaseInducedEdges_cover (N r : Nat) (C : LimitCap) (vs : List Nat)
+    (i j : Fin vs.length) (h : PhaseEdge N r C (vs.getD i.val 0) (vs.getD j.val 0)) :
+    ∃ a∈phaseInducedEdges N r C vs,a.i=i.val ∧ a.j=j.val := by
+  obtain ⟨a,ha⟩ := pickPhaseRecord_complete N r C vs (i,j) h
+  have hh:=pickPhaseRecord_sound N r C vs (i,j) a ha
+  exact ⟨a,List.mem_filterMap.mpr ⟨(i,j),Native790.DepthResidualColor.poolProd_mem _ _ _ _
+    (fin_mem_finRange i) (fin_mem_finRange j),ha⟩,hh.1,hh.2.1⟩
+
+theorem finite_phase_induced_high_chromatic_certificate (N r : Nat) (C : LimitCap) (vs : List Nat)
+    (h : ¬∃ f : Fin vs.length→Fin N,InducedPhaseProper N r C vs f) :
+    ∃ G : GraphCertificate, G.vertices=vs ∧ verifyPhaseGraph N r C G=true := by
+  let es := phaseInducedEdges N r C vs
+  have he : ∀ a∈es,checkPhaseRecord N r C vs a=true := phaseInducedEdges_verified N r C vs
+  have hval : ∀ a∈es,a.i<vs.length∧a.j<vs.length := fun a ha=>
+    let hh:=checkPhaseRecord_sound N r C vs a (he a ha);⟨hh.1,hh.2.1⟩
+  have hn : ¬∃ f : Fin vs.length→Fin N,FiniteProper N vs.length es f := by
+    rintro ⟨f,hf⟩
+    apply h
+    refine ⟨f,?_⟩
+    intro i j hj
+    obtain ⟨a,ha,hi,hj'⟩ := phaseInducedEdges_cover N r C vs i j hj
+    have hh:=hf a ha (hval a ha).1 (hval a ha).2
+    have hi' : (⟨a.i,(hval a ha).1⟩ : Fin vs.length)=i := Fin.ext hi
+    have hj'' : (⟨a.j,(hval a ha).2⟩ : Fin vs.length)=j := Fin.ext hj'
+    rwa [hi',hj''] at hh
+  refine ⟨⟨vs,es⟩,rfl,?_⟩
+  unfold verifyPhaseGraph
+  simp only
+  rw [Bool.and_eq_true]
+  exact ⟨List.all_eq_true.mpr he,checkNoColor_complete _ _ _ hval hn⟩
+
+theorem finite_phase_clique_certificate (N r : Nat) (C : LimitCap) (vs : List Nat)
+    (hsize : N<vs.length)
+    (hclique : ∀ i j : Fin vs.length,i≠j→PhaseEdge N r C (vs.getD i.val 0) (vs.getD j.val 0)) :
+    ∃ G : GraphCertificate,G.vertices=vs ∧ verifyPhaseGraph N r C G=true := by
+  apply finite_phase_induced_high_chromatic_certificate
+  rintro ⟨f,hf⟩
+  have hinj : ∀ i j,f i=f j→i=j := by
+    intro i j he
+    by_cases h : i=j
+    · exact h
+    · exact (hf i j (hclique i j h) he).elim
+  have hh:=fin_injective_le _ _ f hinj
+  omega
+
+
+/-- Same-phase legacy right-anchor edges are a subgraph of the
+global phase-swapped graph, including exact late anchored hits. -/
+theorem parity_into_phase (N r : Nat) (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C) (d e : Nat)
+    (h : ParityEdge N r C d e) : PhaseEdge N r C d e := by
+  have hx := (symbol_same_iff_parity C hp hs d e).mpr h.1
+  refine ⟨h.2.1,?_⟩
+  rcases h.2.2 with (⟨j,hj⟩|⟨m,j,hm,hp',hr,hb⟩)|(⟨j,hj⟩|⟨m,j,hm,hp',hr,hb⟩)
+  · exact Or.inl (Or.inl ⟨j,by rwa [phase_future_eq_old_mixed C hp hs d e j hx]⟩)
+  · exact Or.inl (Or.inr ⟨m,j,hm,hp',hr,by rwa [phase_cross_eq_old_cross_of_symbol C d e hx]⟩)
+  · exact Or.inr (Or.inl ⟨j,by rwa [phase_future_eq_old_mixed C hp hs e d j hx.symm]⟩)
+  · exact Or.inr (Or.inr ⟨m,j,hm,hp',hr,by rwa [phase_cross_eq_old_cross_of_symbol C e d hx.symm]⟩)
+
+def verifyPhaseAll (N : Nat) (cert : CapProfile N→Nat→GraphCertificate) : Bool :=
+  (capProfiles N).all (fun P=>(List.range (commonPeriod N)).all (fun r=>
+    verifyPhaseGraph N r ⟨P.left,6,P.right⟩ (cert P r)))
+
+theorem verifyPhaseAll_no_N (N : Nat) (hL : LongSix)
+    (cert : CapProfile N→Nat→GraphCertificate) (h : verifyPhaseAll N cert=true) :
+    ¬∃ M : DFA N,Closed M∧Safe M∧M.accepts ⟨[7],some 18⟩ := by
+  rintro ⟨M,hc,hsafe,hseed⟩
+  obtain ⟨P,hP,hl,hco⟩ := cofinal_compact_linear_safe M hc hsafe hseed hL
+  let C : LimitCap := ⟨P.left,6,P.right⟩
+  have hp : Physical (C.word 1) := hl.1
+  have hs : StableSix C := Or.inl rfl
+  have hacc : ∀ L,∃ m,L≤m ∧ M.accepts (C.word m) := by
+    intro L
+    obtain ⟨t,m,_,hm,hocc⟩ := hco 0 L
+    obtain ⟨a,_,_,_,_,_,_,_,_,_,ha⟩ := hocc
+    exact ⟨m,hm,ha⟩
+  obtain ⟨r,hr,hA⟩ := unbounded_accepted_one_anchor M hc C hp hs hacc
+  have hh := List.all_eq_true.mp (List.all_eq_true.mp h P hP) r (List.mem_range.mpr hr)
+  exact verifyPhaseGraph_obstruction N r C _ hh ⟨globalPrefixColor M C,phase_proper M hc hsafe C hp hs r hr hA⟩
+
+/-- Only unanchored records are needed for phase-future conflicts;
+these verify for every anchor without a factorial residue loop. -/
+def verifyUniform (N : Nat) (C : LimitCap) (G : GraphCertificate) : Bool :=
+  G.edges.all (fun a=> !a.anchored && checkPhaseRecord N 0 C G.vertices a) &&
+    checkNoColor N G.vertices.length G.edges
+
+theorem uniform_implies_any_anchor (N r : Nat) (C : LimitCap) (G : GraphCertificate)
+    (h : verifyUniform N C G=true) : verifyPhaseGraph N r C G=true := by
+  unfold verifyUniform at h
+  simp only [Bool.and_eq_true] at h
+  unfold verifyPhaseGraph
+  simp only [Bool.and_eq_true]
+  refine ⟨List.all_eq_true.mpr (fun a ha=>?_ ), h.2⟩
+  have hh := List.all_eq_true.mp h.1 a ha
+  simp only [Bool.and_eq_true] at hh
+  have ha' : a.anchored=false := by
+    cases hcase : a.anchored <;> simp [hcase] at hh ⊢
+  simpa [checkPhaseRecord,ha'] using hh.2
+
+def verifyUniformAll (N : Nat) (cert : CapProfile N→GraphCertificate) : Bool :=
+  (capProfiles N).all (fun P=>verifyUniform N ⟨P.left,6,P.right⟩ (cert P))
+
+theorem verifyUniformAll_no_N (N : Nat) (hL : LongSix)
+    (cert : CapProfile N→GraphCertificate) (h : verifyUniformAll N cert=true) :
+    ¬∃ M : DFA N,Closed M∧Safe M∧M.accepts ⟨[7],some 18⟩ := by
+  apply verifyPhaseAll_no_N N hL (fun P _=>cert P)
+  apply List.all_eq_true.mpr
+  intro P hP
+  apply List.all_eq_true.mpr
+  intro r _
+  exact uniform_implies_any_anchor N r _ _ (List.all_eq_true.mp h P hP)
+
+
+/-- Reuse the strictly checked tiny legal virtual profile.
+The opposite-phase cross must use right phase 12, not left 6. -/
+abbrev Control := Native790.RightAnchorControl.C
+
+theorem control_phase_swapped_source :
+    (phaseCross Control 0 1).word 1=⟨[3,12,13],some 12⟩ := by rfl
+
+theorem control_phase_swapped_bad_word :
+    (phaseFuture Control 0 1 1).word 1=⟨[7,5,6,6,8],some 6⟩ := by rfl
+
+theorem control_opposite_edge (N r : Nat) : PhaseEdge N r Control 0 1 := by
+  refine ⟨by decide,Or.inl (Or.inl ⟨1,?_⟩)⟩
+  rw [control_phase_swapped_bad_word]
+  decide
+
+theorem control_not_legacy_parity (N r : Nat) :
+    ¬ParityEdge N r Control 0 1 := by
+  intro h
+  have hh:=h.1
+  omega
+
+/-- Three depths, including both parity classes; all three edges
+are real finite mixed-clock events on exactly this initial cap.
+Two edges cannot occur in the same-parity graph. -/
+def Triangle : GraphCertificate :=
+  ⟨[0,1,3],[⟨0,1,false,false,0,1⟩,⟨0,2,false,false,0,3⟩,⟨1,2,true,false,0,1⟩]⟩
+
+theorem triangle_edge_03 : FiniteBad ((phaseFuture Control 0 3 3).word 1) := by decide
+
+theorem triangle_edge_31 : FiniteBad ((phaseFuture Control 3 1 1).word 1) := by decide
+
+theorem triangle_certificate : verifyUniform 2 Control Triangle=true := by rfl
+
+theorem triangle_certificate_any_anchor (r : Nat) :
+    verifyPhaseGraph 2 r Control Triangle=true :=
+  uniform_implies_any_anchor 2 r Control Triangle triangle_certificate
+
+/-- This PARTICULAR virtual cap cannot have an anchored two-state
+checker. It is not an actual LongSix occurrence claim. -/
+theorem triangle_excludes_two_states (M : DFA 2) (hc : Closed M) (hs : Safe M)
+    (r : Nat) (hr : r<commonPeriod 2) (hA : AnchorAccept M Control r) : False :=
+  verifyPhaseGraph_obstruction 2 r Control Triangle (triangle_certificate_any_anchor r)
+    ⟨globalPrefixColor M Control,phase_proper M hc hs Control
+      Native790.RightAnchorControl.initial_phys Native790.RightAnchorControl.initial_stable r hr hA⟩
+
+
+theorem triangle_word_03 :
+    (phaseFuture Control 0 3 3).word 1=⟨[5,6,4,6,6,6,6,6,6,7,5,3],some 4⟩ := by rfl
+
+theorem triangle_word_31 :
+    (phaseFuture Control 3 1 1).word 1=⟨[9,9,3,6,6,6,6,8],some 6⟩ := by rfl
+
+/-- Countable compactness upgrades any global N-uncolorability
+of the exact phase graph to one finite executable certificate. -/
+theorem global_failure_certificate (N r : Nat) (C : LimitCap)
+    (h : ¬∃ f : Nat→Fin N,ProperColor N (PhaseEdge N r C) f) :
+    ∃ G : GraphCertificate,verifyPhaseGraph N r C G=true := by
+  obtain ⟨V,hV⟩ := no_global_color_finite_prefix N (PhaseEdge N r C) h
+  let vs := List.range V
+  have hs : vs.length=V := List.length_range
+  have he : ¬∃ f : Fin vs.length→Fin N,InducedPhaseProper N r C vs f := by
+    rintro ⟨f,hf⟩
+    apply hV
+    let g (i : Fin V) : Fin N := f (Fin.cast hs.symm i)
+    refine ⟨g,?_⟩
+    intro i j hed
+    have hi : vs.getD i.val 0=i.val := by
+      unfold vs
+      rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem (by rw [List.length_range];exact i.isLt)]
+      simp
+    have hj : vs.getD j.val 0=j.val := by
+      unfold vs
+      rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem (by rw [List.length_range];exact j.isLt)]
+      simp
+    apply hf (Fin.cast hs.symm i) (Fin.cast hs.symm j)
+    change PhaseEdge N r C (vs.getD i.val 0) (vs.getD j.val 0)
+    rw [hi,hj]
+    exact hed
+  obtain ⟨G,_,hG⟩ := finite_phase_induced_high_chromatic_certificate N r C vs he
+  exact ⟨G,hG⟩
+
+#print axioms phaseEdge_symm
+#print axioms same_prefix_no_hit
+#print axioms phase_proper
+#print axioms checkPhaseRecord_sound
+#print axioms checkPhaseRecord_complete
+#print axioms verifyPhaseGraph_obstruction
+#print axioms pickPhaseRecord_sound
+#print axioms pickPhaseRecord_complete
+#print axioms phaseInducedEdges_verified
+#print axioms phaseInducedEdges_cover
+#print axioms finite_phase_induced_high_chromatic_certificate
+#print axioms finite_phase_clique_certificate
+#print axioms parity_into_phase
+#print axioms verifyPhaseAll_no_N
+#print axioms uniform_implies_any_anchor
+#print axioms verifyUniformAll_no_N
+#print axioms control_phase_swapped_source
+#print axioms control_phase_swapped_bad_word
+#print axioms control_opposite_edge
+#print axioms control_not_legacy_parity
+#print axioms triangle_edge_03
+#print axioms triangle_edge_31
+#print axioms triangle_certificate
+#print axioms triangle_certificate_any_anchor
+#print axioms triangle_excludes_two_states
+#print axioms triangle_word_03
+#print axioms triangle_word_31
+#print axioms global_failure_certificate
+end Native790.PhaseSwapGraphVerifier
