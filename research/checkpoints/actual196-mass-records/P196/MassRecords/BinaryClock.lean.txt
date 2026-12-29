@@ -1,0 +1,140 @@
+import P196.MassRecords.FirstClock
+import P196.Direct196Overflow.BinaryFrontier
+
+/-!
+Locate the first ordinary palindrome from the first scalar doubling
+and one actual earlier binary-code test. Times below are sources unless
+they occur as the argument of First, which uses ordinary output times.
+-/
+namespace P196.MassRecords
+open Lychrel196 DecimalDigits DecimalMass DecimalWidthGrowth
+open P196.Direct196Overflow.BinaryCore
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1000000
+
+theorem failure_iff_earliest :
+    (¬ Decimal196Conjecture) ↔ ∃ t, Earliest t := by
+  constructor
+  · intro hn
+    apply Classical.byContradiction
+    intro he
+    apply hn
+    apply conjecture_iff_mass_gap.mpr
+    intro t
+    induction t using Nat.strongRecOn with
+    | ind t ih =>
+      intro ht
+      have hp : Prefix t := fun i hi hit => ih i hit hi
+      have hne : mass (t+1) ≠ 2 * mass t := fun h => he ⟨t,ht,hp,h⟩
+      obtain ⟨d,L,hc⟩ := canonical_exists _ (orbit_positive 196 (by decide) t)
+      have hb := digitSum_step_balance d L hc.2.1 (Or.inr hc.2.2.1)
+      rw [hc.2.2.2] at hb
+      change mass (t+1) + 9 * carryCount (columnSum d L) L = 2 * mass t at hb
+      omega
+  · rintro ⟨t,ht,_,he⟩
+    exact not_conjecture_iff_doubling.mpr ⟨t,ht,he⟩
+
+theorem earliest_unique (s t : Nat) (hs : Earliest s) (ht : Earliest t) : s = t := by
+  obtain ⟨hs,hp,hd⟩ := hs
+  obtain ⟨ht,hq,he⟩ := ht
+  by_cases h : s < t
+  · have := hq s hs h
+    omega
+  by_cases h : t < s
+  · have := hp t ht h
+    omega
+  omega
+
+/-- Under a clean arithmetic prefix, an output exactly at the cut can
+only be an exceptional hit. The earlier supplied row is arbitrary among
+canonical presentations of the actual iterate. -/
+theorem at_cut_iff_code (s W : Nat) (p : Nat → Nat)
+    (hp : Canonical (orbit 196 s) p W) (hpre : Prefix (s+2)) :
+    First (s+2) ↔ Matches (columnSum p W) W := by
+  obtain ⟨d,L,hd⟩ := canonical_exists _ (orbit_positive 196 (by decide) (s+1))
+  have hh := actual196_hit_iff s W L p d hp hd
+  constructor
+  · intro h
+    obtain hl | hm := hh.mp h.1
+    · by_cases hlate : 100 ≤ s+1
+      · have he : mass (s+2) = 2 * mass (s+1) :=
+          (doubling_iff_low _ L d hd).mpr hl
+        have hg : mass (s+2) + 9 ≤ 2 * mass (s+1) := hpre (s+1) hlate (by omega)
+        omega
+      exact False.elim (no_palindrome_through_100 _ (by omega : s+2 ≤ 100) h.1)
+    · exact hm
+  · intro hm
+    exact ⟨hh.mpr (Or.inr hm),fun j hj => prefix_lookahead (s+1) hpre j (by omega)⟩
+
+theorem prefix_iff_no_code (s W : Nat) (p : Nat → Nat)
+    (hp : Canonical (orbit 196 s) p W) :
+    (∀ j, j ≤ s+2 → ¬ Palindrome (orbit 196 j)) ↔
+      Prefix (s+2) ∧ ¬ Matches (columnSum p W) W := by
+  constructor
+  · intro h
+    have hpre := ((prefix_iff _).mp h).1
+    exact ⟨hpre,fun hm => h _ (Nat.le_refl _) ((at_cut_iff_code s W p hp hpre).mpr hm).1⟩
+  · rintro ⟨hpre,hn⟩ j hj hh
+    have hno := prefix_lookahead (s+1) hpre
+    by_cases he : j = s+2
+    · subst j
+      exact hn ((at_cut_iff_code s W p hp hpre).mp ⟨hh,fun i hi => hno i (by omega)⟩)
+    exact hno j (by omega) hh
+
+/-- One test at time s selects the actual first hit, given that s+2
+is the earliest source of a digit-sum doubling. -/
+theorem binary_locator (s W : Nat) (p : Nat → Nat)
+    (hp : Canonical (orbit 196 s) p W) (he : Earliest (s+2)) :
+    (First (s+2) ↔ Matches (columnSum p W) W) ∧
+    (First (s+3) ↔ ¬ Matches (columnSum p W) W) := by
+  refine ⟨at_cut_iff_code s W p hp he.2.1,?_⟩
+  constructor
+  · intro h
+    exact ((prefix_iff_no_code s W p hp).mp (fun i hi => h.2 i (by omega))).2
+  · intro hn
+    exact ⟨doubling_forces_hit (s+2) he.2.2,fun i hi =>
+      (prefix_iff_no_code s W p hp).mpr ⟨he.2.1,hn⟩ i (by omega)⟩
+
+/-- At a match the later doubling is automatic, so it is only tested in
+the other arm. The two arms are disjoint by their actual binary code. -/
+def Alternatives (s W : Nat) (p : Nat → Nat) : Prop :=
+  Matches (columnSum p W) W ∨
+    (¬ Matches (columnSum p W) W ∧ mass (s+3) = 2 * mass (s+2))
+
+theorem earliest_iff_alternatives (s W : Nat) (p : Nat → Nat)
+    (hp : Canonical (orbit 196 s) p W) :
+    Earliest (s+2) ↔ 98 ≤ s ∧ Prefix (s+2) ∧ Alternatives s W p := by
+  constructor
+  · rintro ⟨ht,hpre,hd⟩
+    refine ⟨by omega,hpre,?_⟩
+    by_cases hm : Matches (columnSum p W) W
+    · exact Or.inl hm
+    · exact Or.inr ⟨hm,hd⟩
+  · rintro ⟨ht,hpre,hm | ⟨_,hd⟩⟩
+    · obtain ⟨d,L,hc⟩ := canonical_exists _ (orbit_positive 196 (by decide) (s+1))
+      obtain ⟨h0,hx⟩ := (actual196_exceptional_iff s W L p d hp hc).mpr hm
+      exact ⟨by omega,hpre,(two_doublings _ L d hc h0 hx).1⟩
+    · exact ⟨by omega,hpre,hd⟩
+
+/-- An unconditional first-hit frontier for the original conjecture.
+The anchor s is unique, the width bounds are for that very row, and
+there are no palindrome tests on the right. -/
+theorem original_first_frontier :
+    (¬ Decimal196Conjecture) ↔
+      ∃ (s W : Nat) (p : Nat → Nat), 98 ≤ s ∧
+        Canonical (orbit 196 s) p W ∧ s+11 ≤ 4*W ∧ 2*W ≤ s+7 ∧
+        Prefix (s+2) ∧ Alternatives s W p := by
+  rw [failure_iff_earliest]
+  constructor
+  · rintro ⟨t,he⟩
+    let s := t-2
+    have heq : s+2 = t := by have := he.1; unfold s; omega
+    obtain ⟨p,W,hp,hlo,hhi⟩ := numeric196_width_bounds s
+    have h := (earliest_iff_alternatives s W p hp).mp (heq.symm ▸ he)
+    exact ⟨s,W,p,h.1,hp,hlo,hhi,h.2⟩
+  · rintro ⟨s,W,p,ht,hp,_,_,h⟩
+    exact ⟨s+2,(earliest_iff_alternatives s W p hp).mpr ⟨ht,h⟩⟩
+
+end P196.MassRecords
+
