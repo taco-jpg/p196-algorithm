@@ -1,0 +1,604 @@
+{
+  "schema": "p196.FiveNineEleven158.OrbitCompleteStandaloneHelpers.v1",
+  "reviewer": "/root/orbit_route",
+  "language": "Python 3 standard library only",
+  "complete_standalone_source": "#!/usr/bin/env python3\n\"\"\"Independent current-source/native-metadata review. No proof, network or codec execution.\"\"\"\nfrom pathlib import Path\nimport argparse, copy, hashlib, json, re\n\ndef H(s):\n    b=s.encode(\"utf-8\")\n    return {\"blob\":hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest(),\n            \"sha256\":hashlib.sha256(b).hexdigest(),\"bytes\":len(b)}\ndef T(o): return json.dumps(o,ensure_ascii=False,indent=2)+\"\\n\"\ndef u16slice(s,a,b): return s.encode(\"utf-16-le\")[2*a:2*b].decode(\"utf-16-le\")\ndef declarations(s):\n    ms=list(re.finditer(r\"^(private )?(theorem|def)\\s+([A-Za-z0-9_]+)\",s,re.M))\n    out=[]\n    for i,m in enumerate(ms):\n        end=ms[i+1].start() if i+1<len(ms) else s.index(\"\\n#print axioms\")\n        body=s[m.start():end].rstrip()+\"\\n\"\n        split=body.index(\":=\")\n        out.append({\"name\":m.group(3),\"kind\":m.group(2),\"visibility\":\"private\" if m.group(1) else \"public\",\n                    \"body\":body,\"header\":body[:split],\"proof\":body[split+2:].strip(),\"span_pin\":H(body)})\n    return out\n\ndef build(raw,expected):\n    checks=[];directions=[]\n    def C(name,value,evidence=None):\n        checks.append({\"name\":name,\"pass\":bool(value),\"evidence\":evidence})\n        assert value,name\n    def J(role): return json.loads(raw[role])\n    for role,pin in expected.items():\n        C(\"whole_input:\"+role,role in raw and H(raw[role])==pin,pin)\n    ai,ix,ah=J(\"AuthorIntake\"),J(\"AuthorIndex\"),J(\"AuthorHelpers\")\n    src,old=raw[\"in:source002\"],raw[\"in:source001\"]\n    ct,cl=J(\"out:native_contract\"),J(\"out:native_closure\")\n    oldct,oldcl=J(\"out:current_contract\"),J(\"out:current_closure\")\n    parent,parentcl=J(\"in:parent_contract\"),J(\"in:parent_closure\")\n    gate,plan,cp=J(\"in:gate003_result\"),J(\"in:gate003_plan\"),J(\"in:gate003_parent_copy\")\n    source_pin=H(src);ds=declarations(src);ods=declarations(old)\n    C(\"trusted_current_intake\",H(raw[\"AuthorIntake\"])=={\"blob\":\"50d53eee031adc4a53aa2b91f6b3c268799e702e\",\"sha256\":\"bcb77fb3400c3557323ef4fb220f1966d359d410a2c781621663743b4fec1a5f\",\"bytes\":10568})\n    C(\"trusted_current_index\",H(raw[\"AuthorIndex\"])==ai[\"complete_index\"])\n    C(\"trusted_helpers\",H(raw[\"AuthorHelpers\"])==ai[\"helpers\"])\n    C(\"actual_reviewer_assignment\",ai[\"assigned_independent_reviewer\"]==ct[\"independent_reviewer\"]==\"/root/orbit_route\" and ai[\"author\"]==\"/root/cap_analysis\")\n    for role,pin in ix[\"input_pins\"].items():\n        C(\"author_input_authority:\"+role,H(raw[\"in:\"+role])==pin)\n    for role,pin in ix[\"complete_output_pins\"].items():\n        C(\"author_output_authority:\"+role,H(raw[\"out:\"+role])==pin)\n    for field,role in [(\"current_contract\",\"native_contract\"),(\"current_closure\",\"native_closure\"),(\"complete_native_history\",\"complete_native_history\")]:\n        C(\"current_intake_join:\"+field,ai[field]==H(raw[\"out:\"+role]))\n    C(\"current_source_join\",source_pin==ai[\"source\"]==ct[\"current_source\"]==gate[\"source\"]==plan[\"source\"])\n    C(\"current_complete_source\",ct[\"complete_source\"]==src)\n    C(\"single_direct_import\",re.findall(r\"^import\\s+(\\S+)\\s*$\",src,re.M)==[\"P196.Actual196TwoFourteenPZeroAOneElevenNine\"])\n    C(\"declaration_partition\",len(ds)==24 and sum(x[\"kind\"]==\"def\" for x in ds)==3 and sum(x[\"visibility\"]==\"private\" for x in ds)==6)\n    pubs=[d for d in ds if d[\"kind\"]==\"theorem\" and d[\"visibility\"]==\"public\"]\n    prints=re.findall(r\"^#print axioms (\\S+)$\",src,re.M)\n    full=[ct[\"namespace\"]+\".\"+x for x in prints]\n    C(\"ordered_fifteen_prints\",prints==[d[\"name\"] for d in pubs] and len(full)==15)\n    C(\"same_prints_original\",prints==re.findall(r\"^#print axioms (\\S+)$\",old,re.M))\n    C(\"same_options\",re.findall(r\"^set_option .*$\",src,re.M)==re.findall(r\"^set_option .*$\",old,re.M))\n    code=re.sub(r\"/-.*?-/\",\"\",src,flags=re.S)\n    code=re.sub(r\"--[^\\n]*\",\"\",code)\n    C(\"no_holes_or_unsafe_commands\",not re.search(r\"\\b(sorry|admit|axiom|unsafe|native_decide)\\b\",code))\n    C(\"all_declaration_order\",len(ods)==len(ds)==len(ct[\"complete_declarations\"]) and\n      [d[\"name\"] for d in ds]==[d[\"name\"] for d in ct[\"complete_declarations\"]])\n    changed=[]\n    for n,(d,o,published) in enumerate(zip(ds,ods,ct[\"complete_declarations\"])):\n        C(\"unchanged_header:\"+d[\"name\"],d[\"name\"]==o[\"name\"] and d[\"header\"]==o[\"header\"])\n        for k in (\"kind\",\"visibility\",\"body\",\"header\",\"proof\",\"span_pin\"):\n            C(\"complete_current_declaration:\"+d[\"name\"]+\":\"+k,d[k]==published[k])\n        C(\"declaration_exact_source_offsets:\"+d[\"name\"],u16slice(src,published[\"start\"],published[\"end\"])==d[\"body\"])\n        if d[\"body\"]!=o[\"body\"]: changed.append(d[\"name\"])\n    C(\"only_observed_body_repaired\",changed==[\"actual_fourteen_four_seven_parameters\"])\n    repair=J(\"in:sourcedelta002\")\n    C(\"whole_source_delta_operands\",repair[\"old_complete_text\"]==old and repair[\"current_complete_text\"]==src)\n    C(\"three_edit_groups_plus_fifty_bytes\",len(repair[\"groups\"])==3 and H(src)[\"bytes\"]-H(old)[\"bytes\"]==50)\n    def literals(before,after,groups,label,keys=(\"old\",\"new\")):\n        x=before\n        for i,g in enumerate(groups):\n            C(label+\":forward_operand:\"+str(i),x.count(g[keys[0]])==g.get(\"occurrences\",1))\n            x=x.replace(g[keys[0]],g[keys[1]])\n        C(label+\":whole_forward\",x==after)\n        y=after\n        for i,g in enumerate(reversed(groups)):\n            C(label+\":reverse_operand:\"+str(i),y.count(g[keys[1]])==g.get(\"occurrences\",1))\n            y=y.replace(g[keys[1]],g[keys[0]])\n        C(label+\":whole_reverse\",y==before)\n        directions.extend([{\"name\":label+\":forward\",\"result\":H(x),\"expected\":H(after)},\n                           {\"name\":label+\":reverse\",\"result\":H(y),\"expected\":H(before)}])\n    literals(old,src,repair[\"groups\"],\"source\")\n    docs=ct[\"complete_defining_documents\"]\n    C(\"whole_defining_document_dimensions\",len(docs)==22 and len({d[\"source\"][\"blob\"] for d in docs})==21 and sum(len(d[\"selected\"]) for d in docs)==60)\n    C(\"all_eighteen_inherited_documents_exact\",docs[:18]==parent[\"complete_defining_documents\"])\n    for i,d in enumerate(docs):\n        C(\"whole_defining_source:\"+str(i),H(d[\"complete_source\"])==d[\"source\"])\n        for s in d[\"selected\"]:\n            tag=str(i)+\":\"+s[\"name\"]\n            C(\"interface_whole_span:\"+tag,u16slice(d[\"complete_source\"],s[\"start\"],s[\"end\"])==s[\"body\"])\n            C(\"interface_span_identity:\"+tag,H(s[\"body\"])==s[\"span_pin\"])\n            C(\"interface_defining_identity:\"+tag,s[\"module\"]==d[\"module\"] and s[\"source\"]==d[\"source\"])\n            split=s[\"body\"].find(\":=\")\n            C(\"interface_header:\"+tag,s[\"header\"]==(s[\"body\"] if split<0 else s[\"body\"][:split]))\n    C(\"no_unattributed_private_copy\",ct[\"exact_new_private_copies\"]==[])\n    C(\"template_attribution_exact\",ct[\"proof_template_attribution\"][\"declaration\"]==\"actual_seven_eight_growing_predecessor\" and (\"template\" in ct[\"proof_template_attribution\"][\"usage\"].lower() or ct[\"proof_template_attribution\"][\"usage\"].startswith(\"Canonical predecessor/mode layout\")))\n    C(\"native_overlay_preserves_every_math_field\",all(ct[k]==oldct[k] for k in\n      [\"complete_source\",\"complete_declarations\",\"public_endpoints\",\"complete_defining_documents\",\"mathematical_dispositions\",\"exact_new_private_copies\",\"proof_template_attribution\",\"same_history_refinement\",\"inherited_qualifications\"]))\n    hist=ct[\"same_history_refinement\"]\n    literals(hist[\"original\"][\"body\"],hist[\"current\"][\"body\"],hist[\"groups\"],\"same_actual_history\")\n    C(\"original_history_definition_exact\",hist[\"original\"]==next(x for x in parent[\"complete_declarations\"] if x[\"name\"]==\"ElevenNineTwoEarlierHistory\"))\n    C(\"new_history_definition_exact\",hist[\"current\"]==next(x for x in ct[\"complete_declarations\"] if x[\"name\"]==\"ElevenNineTwoVOneIncomingRefinement\"))\n    C(\"all_original_witness_names_retained\",hist[\"retained_original_witnesses\"]==[\"t\",\"L\",\"d\",\"e\",\"v\",\"n\",\"f\",\"K\",\"s\"])\n    root=cl[\"root\"];rows=cl[\"rows\"];modules=[r[\"module\"] for r in rows];by={r[\"module\"]:r for r in rows}\n    C(\"complete_graph_dimensions\",len(rows)==130 and len(set(modules))==130 and len(cl[\"project_edges\"])==198 and len(cl[\"standard_edges\"])==3)\n    C(\"complete_topological_order\",modules==cl[\"topological_order\"])\n    C(\"all_129_whole_parent_rows_exact\",rows[:-1]==parentcl[\"rows\"] and rows[:-1]==oldcl[\"rows\"][:-1])\n    C(\"all_prior_order_edges_exact\",cl[\"topological_order\"][:-1]==parentcl[\"topological_order\"] and cl[\"project_edges\"][:-1]==parentcl[\"project_edges\"] and cl[\"standard_edges\"]==parentcl[\"standard_edges\"])\n    C(\"current_root_join\",rows[-1][\"module\"]==root==ai[\"module\"] and rows[-1][\"source\"]==source_pin and rows[-1][\"object\"]==gate[\"object\"])\n    C(\"current_root_only_import\",rows[-1][\"imports\"]==[\"P196.Actual196TwoFourteenPZeroAOneElevenNine\"])\n    positions={m:i for i,m in enumerate(modules)}\n    ep=[];es=[]\n    for i,row in enumerate(rows):\n        C(\"node_source_pin:\"+row[\"module\"],len(row[\"source\"][\"blob\"])==40 and len(row[\"source\"][\"sha256\"])==64 and row[\"source\"][\"bytes\"]>0)\n        C(\"node_object_pin:\"+row[\"module\"],len(row[\"object\"][\"blob\"])==40 and len(row[\"object\"][\"sha256\"])==64 and row[\"object\"][\"bytes\"]>0)\n        for dep in row[\"imports\"]:\n            if dep.startswith(\"P196.\"):\n                C(\"dependency_precedes:\"+row[\"module\"]+\":\"+dep,dep in positions and positions[dep]<i)\n                ep.append([row[\"module\"],dep])\n            else: es.append([row[\"module\"],dep])\n    normalize=lambda edge: tuple(edge) if isinstance(edge,list) else (edge[\"from\"],edge[\"to\"])\n    C(\"all_edges_derived_from_complete_import_lists\",sorted(map(tuple,ep))==sorted(normalize(e) for e in cl[\"project_edges\"]) and sorted(map(tuple,es))==sorted(normalize(e) for e in cl[\"standard_edges\"]))\n    for d in docs:\n        if d[\"module\"] in by:\n            C(\"interface_source_is_actual_import:\"+d[\"module\"],by[d[\"module\"]][\"source\"]==d[\"source\"])\n        else:\n            C(\"nonimport_has_explicit_qualification:\"+d[\"module\"],d[\"module\"].startswith(\"Init.\") or (d[\"module\"]==\"P196.Actual196FourteenSourceEighteenOneGrowingModes\" and d[\"role\"]==\"donor_source\"))\n    C(\"missing_imports_empty\",cl[\"missing_import_sources\"]==[])\n\n    C(\"current_native_contract_object\",ct[\"current_native_object\"]==gate[\"object\"] and ct[\"current_closure\"]==H(raw[\"out:native_closure\"]))\n    C(\"native_three_stages\",gate[\"status\"]==\"PASSED_STRICT_REPLAY_IMPORTED15\" and [s[\"name\"] for s in gate[\"stages\"]]==[\"strict-build\",\"official-replay\",\"imported-audit\"])\n    limit={\"cpu_seconds\":1200,\"wall_seconds\":1210,\"address_space_bytes\":8589934592,\"threads\":1}\n    C(\"exact_limits\",gate[\"limits\"]==plan[\"strict_limits\"]==limit)\n    C(\"pinned_Lean_checker\",gate[\"compiler\"][\"sha256\"]==\"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\" and gate[\"checker\"][\"sha256\"]==\"4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9\" and gate[\"checker\"][\"commit\"]==\"e11f65c651edd58d68ba260015d2bfde5102cd7f\")\n    C(\"exact_gate_plan_driver\",gate[\"plan\"]==H(raw[\"in:gate003_plan\"]) and gate[\"driver\"]==H(raw[\"in:gate003_driver\"]))\n    C(\"fresh_gate_only_invocations\",gate[\"new_strict_invocations\"]==gate[\"target_replay_invocations\"]==gate[\"target_imported_audit_invocations\"]==1 and gate[\"parent_proof_invocations\"]==0)\n    C(\"same_object_and_parent_predicates\",all(gate[k] is True for k in [\"same_object_replay_and_audit\",\"all_parent_objects_unchanged\",\"all_source_texts_unchanged\",\"recovered_object_readonly_independent\"]))\n    for st,role in zip(gate[\"stages\"],[\"gate003_strict_log\",\"gate003_replay_log\",\"gate003_imported_log\"]):\n        C(\"stage_result:\"+st[\"name\"],st[\"status\"]==\"passed\" and st[\"exit_code\"]==0 and st[\"wall_timeout\"] is False and 0<=st[\"elapsed_seconds\"]<=1210)\n        C(\"stage_resources:\"+st[\"name\"],st[\"limits\"]==limit and st[\"LEAN_NUM_THREADS\"]==\"1\" and len(st[\"cpu_affinity\"])==1)\n        C(\"stage_log_identity:\"+st[\"name\"],H(raw[\"in:\"+role])==st[\"log_pin\"])\n        C(\"stage_same_import_tree:\"+st[\"name\"],st[\"LEAN_PATH\"]==cp[\"object_root\"] and st[\"cwd\"]==cp[\"source_root\"])\n    C(\"strict_warning_flags\",gate[\"stages\"][0][\"command\"][:3]==[gate[\"compiler\"][\"path\"],\"-j1\",\"-DwarningAsError=true\"] and \"-o\" in gate[\"stages\"][0][\"command\"])\n    C(\"single_exact_module_replay\",gate[\"stages\"][1][\"command\"]==[gate[\"checker\"][\"path\"],root])\n    C(\"imported_warning_flags\",gate[\"stages\"][2][\"command\"][:3]==[gate[\"compiler\"][\"path\"],\"-j1\",\"-DwarningAsError=true\"])\n    C(\"exact_imported_source\",raw[\"in:gate003_imported_source\"]==\"import \"+root+\"\\n\"+\"\".join(\"#print axioms \"+n+\"\\n\" for n in full))\n    def axiom_map(text):\n        result={}\n        for m in re.finditer(r\"'([^']+)' (?:depends on axioms:\\s*\\[([^\\]]*)\\]|does not depend on any axioms)\",text):\n            assert m[1] not in result\n            result[m[1]]=[x.strip() for x in (m[2] or \"\").split(\",\") if x.strip()]\n        return result\n    strict=axiom_map(raw[\"in:gate003_strict_log\"]);imported=axiom_map(raw[\"in:gate003_imported_log\"])\n    C(\"whole_ordered_actual_maps\",list(strict)==list(imported)==full==gate[\"public_endpoints\"])\n    C(\"native_maps_independently_parsed\",strict==imported==gate[\"strict_axioms\"]==gate[\"imported_axioms\"])\n    for name,values in imported.items():\n        C(\"allowed_axiom_subset:\"+name,len(values)==len(set(values)) and set(values)<={\"propext\",\"Classical.choice\",\"Quot.sound\"})\n    C(\"legitimate_empty_projection_map\",imported[ct[\"namespace\"]+\".eleven_nine_two_incoming_preserve_history\"]==[])\n    C(\"whole_parent_copy_dimensions\",len(cp[\"records\"])==259 and cp[\"counts\"][\"parent_pairs\"]==129 and len(gate[\"sources\"])==130 and len(gate[\"parent_objects\"])==129)\n    copies={(r[\"kind\"],r[\"module\"]):r for r in cp[\"records\"]}\n    C(\"distinct_copy_records\",len(copies)==259)\n    for row in rows:\n        module=row[\"module\"];kind=\"candidate_source\" if module==root else \"source\"\n        rec=copies[(kind,module)];dest=cp[\"source_root\"]+\"/\"+module.replace(\".\",\"/\")+\".lean\"\n        C(\"copied_source_identity:\"+module,rec[\"pin\"]==row[\"source\"]==gate[\"sources\"][dest] and rec[\"destination\"]==dest)\n        a=rec[\"destination_attributes\"]\n        C(\"copied_source_readonly_independent:\"+module,a[\"regular\"] is True and a[\"symlink\"] is False and a[\"nlink\"]==1 and a[\"mode\"]==\"0o444\")\n        if module!=root:\n            rec=copies[(\"object\",module)];dest=cp[\"object_root\"]+\"/\"+module.replace(\".\",\"/\")+\".olean\"\n            C(\"copied_object_identity:\"+module,rec[\"pin\"]==row[\"object\"]==gate[\"parent_objects\"][dest] and rec[\"destination\"]==dest)\n            a=rec[\"destination_attributes\"]\n            C(\"copied_object_readonly_independent:\"+module,a[\"regular\"] is True and a[\"symlink\"] is False and a[\"nlink\"]==1 and a[\"mode\"]==\"0o444\")\n    C(\"copy_no_native_or_codec\",cp[\"native_invocations\"]==cp[\"parent_proof_invocations\"]==cp[\"codec_invocations\"]==cp[\"original_files_modified\"]==0)\n    failed=J(\"in:failedgate001\");unknown=J(\"in:boundary\");obs=J(\"in:prefixed_process_correction\")\n    C(\"failed001_exact\",failed[\"source\"]==H(old) and failed[\"status\"]==\"FAILED_FIVE_NINE_ELEVEN_STRICT\" and len(failed[\"stages\"])==1 and failed[\"stages\"][0][\"exit_code\"]==1)\n    C(\"failed001_log_and_rejected_axiom\",failed[\"stages\"][0][\"log_pin\"]==H(raw[\"in:failedlog001\"]) and \"sorryAx\" in raw[\"in:failedlog001\"] and \"sorryAx\" not in src)\n    C(\"failed001_no_later_stage\",failed[\"target_replay_invocations\"]==failed[\"target_imported_audit_invocations\"]==0)\n    C(\"original002_unknown_not_failed_or_success\",unknown[\"status\"]==\"CURRENT_NATIVE_TERMINAL_UNKNOWN_EXECUTOR_OFFLINE\" and unknown[\"last_observed_attempt\"][\"status\"]==\"RUNNING\" and unknown[\"current_native_objects\"][\"raw_identity\"] is None)\n    C(\"prefixed_process_qualification\",obs[\"actual_outcome\"]==\"UNKNOWN_NO_TERMINAL_RECEIPT\" and obs[\"exit_code\"] is None and obs[\"native_success_claimed\"] is False and obs[\"native_failure_claimed\"] is False)\n    C(\"retained_exact_prefixed_files\",obs[\"complete_corrected_read\"][\"records\"][\"strict-build.pid.json\"][\"raw_text\"]==raw[\"in:prefixed_pid\"] and obs[\"complete_corrected_read\"][\"records\"][\"strict-build.started.json\"][\"raw_text\"]==raw[\"in:prefixed_started\"])\n    C(\"new_attempt_retains_unknown_boundary\",gate[\"prior_unknown_gate\"]==plan[\"prior_unknown_gate\"] and gate[\"prior_unknown_gate\"][\"outcome\"]==\"UNKNOWN\")\n    nativehist=J(\"out:complete_native_history\")\n    C(\"full_original_history_preserved\",nativehist[\"complete_original_source_history\"]==J(\"out:complete_history\"))\n    C(\"all_current_stage_texts_preserved\",nativehist[\"complete_gate003\"]==gate and nativehist[\"complete_strict_log\"]==raw[\"in:gate003_strict_log\"] and nativehist[\"complete_replay_log\"]==raw[\"in:gate003_replay_log\"] and nativehist[\"complete_imported_log\"]==raw[\"in:gate003_imported_log\"])\n    d=J(\"in:gate003_driver_delta\")\n    C(\"whole_driver_operands\",d[\"complete_old_driver\"]==raw[\"in:driver002\"] and d[\"complete_current_driver\"]==raw[\"in:gate003_driver\"])\n    literals(raw[\"in:driver002\"],raw[\"in:gate003_driver\"],d[\"groups\"],\"native003_driver\")\n    C(\"only_fresh_paths_and_unknown_record_in_driver\",len(d[\"groups\"])==3 and [g[\"occurrences\"] for g in d[\"groups\"]]==[2,1,1] and \"prior_unknown_gate\" in d[\"groups\"][2][\"new\"])\n    manifest,seal,intent=J(\"in:object003_manifest\"),J(\"in:object003_seal\"),J(\"in:object003_intent\")\n    C(\"object_transport_source_gate_join\",manifest[\"source\"]==source_pin and manifest[\"raw_object\"]==gate[\"object\"] and manifest[\"native_gate\"]==H(raw[\"in:gate003_result\"]))\n    C(\"opaque_literal_hash_only\",H(raw[\"in:object003_encoded\"])==manifest[\"encoded_complete\"] and len(manifest[\"literal_parts\"])==1 and manifest[\"literal_parts\"][0][\"pin\"]==manifest[\"encoded_complete\"])\n    C(\"opaque_literal_offsets\",manifest[\"literal_parts\"][0][\"start\"]==0 and manifest[\"literal_parts\"][0][\"end\"]==manifest[\"encoded_complete\"][\"bytes\"])\n    C(\"object_intent_seal_exact\",seal[\"status\"]==\"CLOSED_EXACT_NEW_GATE003_OBJECT_ONCE\" and seal[\"intent\"]==H(raw[\"in:object003_intent\"]) and seal[\"manifest\"]==H(raw[\"in:object003_manifest\"]) and seal[\"raw_object\"]==intent[\"object\"]==gate[\"object\"])\n    C(\"once_only_encoding_record\",manifest[\"encodings\"]==seal[\"encodings\"]==1 and manifest[\"old_object_encodings\"]==seal[\"old_object_encodings\"]==0 and manifest[\"native_proof_repetitions\"]==0 and seal[\"native_invocations\"]==0)\n    C(\"recorded_author_roundtrip_not_repeated\",manifest[\"roundtrip_verified\"] is True and seal[\"roundtrip_verifications\"]==1)\n    def apply_json(value,ops,reverse,style,orders=None):\n        v=copy.deepcopy(value)\n        for op in reversed(ops) if reverse else ops:\n            if style==\"compact\":\n                before,after,be,ae=op[\"before\"],op[\"after\"],op[\"before_exists\"],op[\"after_exists\"]\n            else:\n                before,after,be,ae=op[\"old\"],op[\"current\"],op[\"old_exists\"],op[\"new_exists\"]\n            expected_value,desired,exists,put=(after,before,ae,be) if reverse else (before,after,be,ae)\n            if not op[\"path\"]:\n                assert v==expected_value\n                v=copy.deepcopy(desired);continue\n            node=v\n            for key in op[\"path\"][:-1]: node=node[int(key)] if isinstance(node,list) else node[key]\n            key=op[\"path\"][-1]\n            if isinstance(node,list):\n                key=int(key);actual_exists=0<=key<len(node)\n            else:actual_exists=key in node\n            assert actual_exists==exists and (not exists or node[key]==expected_value)\n            if put:node[key]=copy.deepcopy(desired)\n            else:del node[key]\n        for order in orders or []:\n            keys=order[\"old\"] if reverse else order[\"current\"];node=v\n            for key in order[\"path\"]:node=node[int(key)] if isinstance(node,list) else node[key]\n            assert set(keys)==set(node)\n            ordered={k:node[k] for k in keys}\n            if not order[\"path\"]:v=ordered\n            else:\n                node=v\n                for key in order[\"path\"][:-1]:node=node[int(key)] if isinstance(node,list) else node[key]\n                key=order[\"path\"][-1]\n                if isinstance(node,list):key=int(key)\n                node[key]=ordered\n        return v\n    def json_pair(label,before,after,ops,style,orders=None,root_orders=None):\n        f=apply_json(before,ops,False,style,orders);r=apply_json(after,ops,True,style,orders)\n        if root_orders:\n            f={k:f[k] for k in root_orders[0]};r={k:r[k] for k in root_orders[1]}\n        C(label+\":whole_forward\",T(f)==T(after));C(label+\":whole_reverse\",T(r)==T(before))\n        directions.extend([{\"name\":label+\":forward\",\"result\":H(T(f)),\"expected\":H(T(after))},\n                           {\"name\":label+\":reverse\",\"result\":H(T(r)),\"expected\":H(T(before))}])\n    compact=J(\"out:complete_metadata_delta\")\n    app=compact[\"defining_document_append\"]\n    C(\"whole_interface_append_operands\",app[\"old_records\"]==docs[:18] and app[\"current_records\"]==docs and app[\"appended_records\"]==docs[18:])\n    directions.extend([{\"name\":\"interface_append:forward\",\"result\":H(T(app[\"old_records\"]+app[\"appended_records\"])),\"expected\":H(T(docs))},\n                       {\"name\":\"interface_append:reverse\",\"result\":H(T(docs[:18])),\"expected\":H(T(parent[\"complete_defining_documents\"]))}])\n    c=compact[\"closure\"];C(\"compact_closure_whole_operands\",c[\"complete_old\"]==J(\"in:closure002\") and c[\"complete_current\"]==oldcl)\n    json_pair(\"compact_closure\",c[\"complete_old\"],c[\"complete_current\"],c[\"operations\"],\"compact\")\n    f=compact[\"forward_metadata\"]\n    json_pair(\"forward_metadata\",J(\"in:forward001\"),J(\"in:forward002\"),f[\"operations\"],\"compact\",root_orders=(f[\"forward_top_level_key_order\"],f[\"reverse_top_level_key_order\"]))\n    for i in (1,2,3):\n        corr=J(\"in:author_correction%03d\"%i)\n        C(\"whole_author_failure_retained:\"+str(i),corr[\"failure\"]==J(\"in:author_failure%03d\"%i) and corr[\"source_changes\"]==corr[\"proof_invocations\"]==0)\n        literals(raw[\"in:author_builder%03d\"%i],raw[\"in:author_builder%03d\"%(i+1)],corr[\"groups\"],\"author_builder\"+str(i))\n    ac1,ac2=J(\"in:author_configuration001\"),J(\"in:author_configuration002\")\n    C(\"one_scope_append_only\",len(ac2[\"scope\"])==len(ac1[\"scope\"])+1 and ac2[\"scope\"][:-1]==ac1[\"scope\"])\n    af=copy.deepcopy(ac1);af[\"scope\"]=ac2[\"scope\"]\n    ar=copy.deepcopy(ac2);ar[\"scope\"]=ac1[\"scope\"]\n    C(\"whole_author_configuration_both_directions\",T(af)==raw[\"in:author_configuration002\"] and T(ar)==raw[\"in:author_configuration001\"])\n    directions.extend([{\"name\":\"author_configuration:forward\",\"result\":H(T(af)),\"expected\":H(raw[\"in:author_configuration002\"])},\n                       {\"name\":\"author_configuration:reverse\",\"result\":H(T(ar)),\"expected\":H(raw[\"in:author_configuration001\"])}])\n    nm=J(\"out:native_metadata_delta\")\n    for mapping in nm[\"mappings\"]:\n        before=oldct if mapping[\"name\"]==\"contract\" else oldcl\n        after=ct if mapping[\"name\"]==\"contract\" else cl\n        C(\"native_delta_whole_pins:\"+mapping[\"name\"],mapping[\"old\"]==H(T(before)) and mapping[\"current\"]==H(T(after)))\n        json_pair(\"native_\"+mapping[\"name\"],before,after,mapping[\"operations\"],\"native\",mapping[\"key_orders\"])\n    corr=J(\"in:native_checker_correction\")\n    C(\"whole_native_checker_failure\",corr[\"failure\"]==J(\"in:native_checker_failure\") and corr[\"candidate_changes\"]==corr[\"native_invocations\"]==corr[\"codec_invocations\"]==0)\n    literals(raw[\"in:native_checker_original_function\"],raw[\"in:native_checker_current_function\"],corr[\"groups\"],\"native_checker\")\n    C(\"all_26_whole_directions\",len(directions)==26 and all(x[\"result\"]==x[\"expected\"] for x in directions))\n\n    fw=J(\"in:forward002\");step_count=0\n    def next_word(q):\n        carries=[0];digits=[]\n        for a in q:\n            digits.append((a+carries[-1])%10);carries.append((a+carries[-1])//10)\n        if carries[-1]:digits.append(carries[-1])\n        target=[a+b for a,b in zip(digits,reversed(digits))]\n        return {\"source\":q,\"source_width\":len(q),\"actual_forward_carries\":carries,\n                \"normalized_digits\":digits,\"target\":target,\"target_width\":len(target),\n                \"mode\":\"G\" if carries[-1] else \"NG\"}\n    C(\"only_supplied_forward_cases\",len(fw[\"cases\"])==12 and fw[\"actual_orbit_membership_claims\"]==0)\n    for i,case in enumerate(fw[\"cases\"]):\n        previous=None\n        for j,step in enumerate(case[\"steps\"]):\n            q=step[\"source\"];step_count+=1\n            C(\"supplied_word_admissibility:%d:%d\"%(i,j),q==q[::-1] and q[0]>0 and all(type(x)==int and 0<=x<=18 for x in q) and (len(q)%2==0 or q[len(q)//2]%2==0))\n            C(\"complete_supplied_forward_step:%d:%d\"%(i,j),next_word(q)==step)\n            if previous is not None:C(\"same_supplied_forward_word:%d:%d\"%(i,j),previous==q)\n            previous=step[\"target\"]\n    C(\"sixteen_supplied_steps\",step_count==16)\n    pp=J(\"in:parent_peer\");repro=J(\"AuthorReproductionReceipt\")\n    C(\"actual_closed_parent4020_reused\",pp[\"status\"]==\"COMPLETE_INDEPENDENT_PASS4020\" and pp[\"counts\"][\"total\"]==4020 and pp[\"counts\"][\"failed\"]==0 and ai[\"reused_parent\"][\"review\"]==H(raw[\"in:parent_peer\"]))\n    C(\"full_current_author_reproduction_closed\",repro[\"status\"]==\"PASS\" and repro[\"counts\"]=={\"inputs\":81,\"outputs\":14,\"checks\":135,\"failures\":0} and repro[\"author_reproduction\"]==H(raw[\"AuthorReproduction\"])==ai[\"reproduction\"])\n    C(\"fourteen_whole_author_output_comparisons\",len(repro[\"whole_output_comparisons\"])==14 and all(x[\"whole_bytes_equal\"] for x in repro[\"whole_output_comparisons\"]))\n    C(\"no_proof_codec_by_author_replay\",repro[\"native_invocations\"]==repro[\"codec_invocations\"]==0 and repro[\"no_parent_reproduction\"] is True)\n    C(\"preserve_pending_author_labels\",ct[\"current_source_peer\"][\"status\"]==\"PENDING\" and ct[\"canonical_admission\"]==\"SEPARATE_PENDING\" and cl[\"rows\"][-1][\"authority\"][\"source_peer\"]==\"PENDING\")\n    C(\"no_global_or_canonical_claim\",ai[\"global196_claim\"] is False and gate[\"actual196_resolved\"] is False and gate[\"new_admission_claimed\"] is False)\n    math_raw=J(\"MathematicalDispositions\")\n    C(\"all_math_dispositions_current_order\",[x[0] for x in math_raw]==[d[\"name\"] for d in ds])\n    mathematics=[]\n    for d,(_,assessment) in zip(ds,math_raw):\n        mathematics.append({\"name\":d[\"name\"],\"kind\":d[\"kind\"],\"visibility\":d[\"visibility\"],\n                            \"source\":source_pin,\"span\":d[\"span_pin\"],\n                            \"complete_header\":d[\"header\"],\"complete_declaration\":d[\"body\"],\n                            \"disposition\":\"PASS_CURRENT_SOURCE_AND_STATED_SCOPE\",\"assessment\":assessment})\n    scopes=[\n        \"All 24 current declarations were read in full; the 15 endpoint claims and six private proofs retain their stated guards.\",\n        \"Only the original observed numeral-normalization proof region changed; all 24 headers, 23 other whole declarations and 15 print names remain exact.\",\n        \"The SAME original e,v,n,f,K,s and canonical histories remain; the v=0 arm is unchanged.\",\n        \"Both actual incoming modes of [5,9,11,8] remain. This result is a restriction and history theorem, not an exclusion of that row.\",\n        \"The growing arm reaches [14,13,7,1], then the SAME [7,6,13,10], then the SAME [16,9,3,7+9*k]; nongrowth retains both specified prefixes.\",\n        \"The finite scalar arguments preserve free terminal ports; no unproved terminal-zero assumption is introduced.\",\n        \"All 22 full document records, 21 distinct defining texts and 60 selected spans are bound. Closed ancestor whole-proof authorities are reused.\",\n        \"The Slice02 predecessor layout is attributed as a template, not an exact private copy; the inherited OneGrowingModes donor is not falsely promoted to a current import.\",\n        \"All 129 complete prior source/object rows, order and graph are retained; the current 130th row is the sole newly executed pair.\",\n        \"The current strict, same-object official replay and imported15 audit passed with the pinned tools, original resource limits and warning policy.\",\n        \"Allowed axiom subsets, including the legitimate empty projection map, are preserved exactly.\",\n        \"Failed001 and its rejected sorryAx diagnostics remain immutable. Original002 remains UNKNOWN; PID absence does not supply a terminal result.\",\n        \"Fresh003 is a distinct authorized continuation. Its result does not overwrite or infer the outcome of002.\",\n        \"The original author checker, LF-transfer and process-observation corrections are preserved; none is a new candidate source change.\",\n        \"The current author reproduction was independently reproduced once:81 inputs,14 whole outputs,135 checks. Parent4020 and its older reproductions were reused.\",\n        \"Only the supplied12 words and16 forward steps were checked; no inverse census or actual orbit-membership claim is made from them.\",\n        \"The existing once-only current object transport is hashed as opaque text; no encoding, decoding, proof invocation or native replay occurs in this peer.\",\n        \"This is the actual Orbit current-source/API/native-metadata peer. Canonical admission and any global decimal196 or complete b=0 exclusion remain separate.\"\n    ]\n    scope={\"schema\":\"p196.FiveNineEleven158.OrbitScope.v1\",\"reviewer\":\"/root/orbit_route\",\n           \"source\":source_pin,\"native\":H(raw[\"in:gate003_result\"]),\"dispositions\":scopes,\n           \"current_candidate_changes\":[],\"native_invocations\":0,\"codec_invocations\":0,\n           \"canonical_adoption\":\"SEPARATE_PENDING\",\"global196_claim\":False}\n    math={\"schema\":\"p196.FiveNineEleven158.OrbitCompleteMathematicalDispositions.v1\",\n          \"reviewer\":\"/root/orbit_route\",\"source\":source_pin,\"dispositions\":mathematics,\n          \"counts\":{\"all_declarations\":24,\"public_endpoints\":15,\"private_proofs\":6,\"definitions\":3}}\n    audit={\"schema\":\"p196.FiveNineEleven158.OrbitIndependentDataAudit.v1\",\"reviewer\":\"/root/orbit_route\",\n           \"status\":\"PASS\",\"checks\":checks,\"directions\":directions,\n           \"counts\":{\"DATA\":len(checks),\"failed\":0,\"whole_independent_directions\":len(directions)},\n           \"author_reproduction\":H(raw[\"AuthorReproductionReceipt\"]),\"native_invocations\":0,\"codec_invocations\":0}\n    bindings={\"schema\":\"p196.FiveNineEleven158.OrbitCompleteCurrentBindings.v1\",\"reviewer\":\"/root/orbit_route\",\n              \"status\":\"COMPLETE_CURRENT_SOURCE_API_CLOSURE_NATIVE_BINDINGS_PASS\",\n              \"current_source\":source_pin,\"current_raw_object\":gate[\"object\"],\n              \"complete_current_contract\":ct,\"complete_current_closure\":cl,\n              \"complete_native_result\":gate,\"complete_mathematical_dispositions\":math,\n              \"current_author_intake\":H(raw[\"AuthorIntake\"]),\"current_author_index\":H(raw[\"AuthorIndex\"]),\n              \"current_author_helpers\":H(raw[\"AuthorHelpers\"]),\"current_complete_history\":H(raw[\"out:complete_native_history\"]),\n              \"original_parent_peer\":H(raw[\"in:parent_peer\"]),\"original_parent_review\":pp,\n              \"complete_current_scope\":scope,\"all_exact_input_pins\":expected,\n              \"candidate_findings\":[],\"candidate_changes\":[],\"canonical_adoption\":\"SEPARATE_PENDING\"}\n    history=J(\"ReviewerPreparationHistory\")\n    outputs={\"independent-audit.json\":T(audit),\"complete-bindings.json\":T(bindings),\n             \"mathematical-dispositions.json\":T(math),\"scope.json\":T(scope),\"reviewer-history.json\":T(history)}\n    total=len(checks)+len(mathematics)+len(scopes)\n    review={\"schema\":\"p196.FiveNineEleven158.OrbitCompleteIndependentReview.v1\",\"reviewer\":\"/root/orbit_route\",\n            \"source_author\":\"/root/cap_analysis\",\"status\":\"COMPLETE_INDEPENDENT_PASS\"+str(total),\n            \"current_source\":source_pin,\"current_raw_object\":gate[\"object\"],\"current_native\":H(raw[\"in:gate003_result\"]),\n            \"complete_current_contract\":H(raw[\"out:native_contract\"]),\"complete_current_closure\":H(raw[\"out:native_closure\"]),\n            \"complete_current_history\":H(raw[\"out:complete_native_history\"]),\n            \"complete_bindings\":H(outputs[\"complete-bindings.json\"]),\"audit\":H(outputs[\"independent-audit.json\"]),\n            \"mathematical_dispositions\":H(outputs[\"mathematical-dispositions.json\"]),\"scope\":H(outputs[\"scope.json\"]),\n            \"reviewer_history\":H(outputs[\"reviewer-history.json\"]),\n            \"counts\":{\"DATA\":len(checks),\"mathematical_dispositions\":len(mathematics),\"scope\":len(scopes),\"total\":total,\"failed\":0,\n                      \"public_endpoints\":15,\"declarations\":24,\"defining_documents\":22,\"unique_defining_documents\":21,\"selected_spans\":60,\n                      \"nodes\":130,\"prior_pairs\":129,\"project_edges\":198,\"standard_edges\":3,\"whole_independent_directions\":26},\n            \"author_intake\":H(raw[\"AuthorIntake\"]),\"author_index\":H(raw[\"AuthorIndex\"]),\n            \"current_author_reproduction\":H(raw[\"AuthorReproductionReceipt\"]),\n            \"current_author_reproduction_counts\":repro[\"counts\"],\n            \"source_repair\":{\"original\":H(old),\"current\":source_pin,\"complete_delta\":H(raw[\"in:sourcedelta002\"]),\n                             \"changed_declarations\":changed,\"headers_unchanged\":24,\"other_whole_declarations_unchanged\":23},\n            \"same_history_result\":ai[\"current_mathematical_result\"],\n            \"original_gate002_outcome\":\"UNKNOWN\",\"candidate_findings\":[],\"candidate_changes\":[],\n            \"parent_source_peer4020\":H(raw[\"in:parent_peer\"]),\n            \"parent_proof_repetitions\":0,\"native_invocations\":0,\"codec_invocations\":0,\n            \"canonical_adoption\":\"SEPARATE_PENDING\",\"global196_claim\":False}\n    outputs[\"review.json\"]=T(review)\n    return {\"outputs\":outputs,\"objects\":{\"review\":review,\"bindings\":bindings,\"audit\":audit,\"math\":math,\"scope\":scope,\n                  \"complete_current_contract\":ct,\"complete_current_closure\":cl,\n                  \"complete_current_history\":nativehist,\"complete_parent_contract\":parent}}\n\ndef main():\n    p=argparse.ArgumentParser();p.add_argument(\"--input-map\",required=True);p.add_argument(\"--output\",required=True)\n    p.add_argument(\"--expected-outputs\");a=p.parse_args()\n    im=json.loads(Path(a.input_map).read_text())\n    raw={r:Path(x[\"path\"]).read_text() for r,x in im.items()}\n    expected={r:x[\"pin\"] for r,x in im.items()}\n    result=build(raw,expected);out=Path(a.output);out.mkdir(exist_ok=False)\n    for name,text in result[\"outputs\"].items():(out/name).write_text(text)\n    pins={name:H(text) for name,text in result[\"outputs\"].items()}\n    if a.expected_outputs:\n        old=json.loads(Path(a.expected_outputs).read_text())\n        checks=[{\"name\":\"input:\"+r,\"pass\":H(raw[r])==pin} for r,pin in expected.items()]\n        for name,pin in old.items():checks.append({\"name\":\"whole_output:\"+name,\"pass\":pins[name]==pin})\n        for name in [\"complete_current_contract\",\"complete_current_closure\",\"complete_current_history\",\"complete_parent_contract\"]:\n            source={\"complete_current_contract\":\"out:native_contract\",\"complete_current_closure\":\"out:native_closure\",\"complete_current_history\":\"out:complete_native_history\",\"complete_parent_contract\":\"in:parent_contract\"}[name]\n            checks.append({\"name\":\"returned_whole_object:\"+name,\"pass\":result[\"objects\"][name]==json.loads(raw[source])})\n        assert all(x[\"pass\"] for x in checks)\n        replay={\"schema\":\"p196.FiveNineEleven158.OrbitStandaloneReproduction.v1\",\"status\":\"PASS\",\"checks\":checks,\n                \"counts\":{\"inputs\":len(expected),\"whole_outputs\":len(pins),\"returned_complete_objects\":len(result[\"objects\"]),\"checks\":len(checks),\"failed\":0},\n                \"complete_output_pins\":pins,\"native_invocations\":0,\"codec_invocations\":0}\n        (out/\"reproduction.json\").write_text(T(replay))\n    (out/\"output-pins.json\").write_text(T(pins))\n    print(T({\"status\":\"PASS\",\"counts\":result[\"objects\"][\"review\"][\"counts\"],\"outputs\":pins}).rstrip())\nif __name__==\"__main__\":main()\n",
+  "source_identity": {
+    "blob": "d63dd7ab99f29cd7420837372ca5b759d7aa85da",
+    "sha256": "4297d1ab992602d1ba9e9636018fdf6622b0b24772bc936df0c48004e681ab6d",
+    "bytes": 35560
+  },
+  "input_pins": {
+    "in:source001": {
+      "blob": "255b7ffd6d2c61cd028cbaeb8fc144bc16d99cd5",
+      "sha256": "fcaba21c6ab2aa6ea13343f44c358a6377989c6de9733bfbc485b6defcb3d904",
+      "bytes": 25518
+    },
+    "in:scope001": {
+      "blob": "3ff53a72a59cb3a0bcb040a485fce8c78c36b022",
+      "sha256": "17a7250819f9197273b2143fdb297fd6792bcd78cad3778f5fa4543e52ace7f6",
+      "bytes": 1743
+    },
+    "in:forward001": {
+      "blob": "8953ed948b227750cf654ef337ec4abaf836ea23",
+      "sha256": "0c644c12d20db7923921e77d26b7b50719e022b9c9449855feef5c96a8f24c2b",
+      "bytes": 17417
+    },
+    "in:sourceintake001": {
+      "blob": "ba361cd49a8cd6ee334fd5148db11e4648890c1c",
+      "sha256": "1a25c7063763c7d16b5f58041cc53f67eb137b89bc5a80205592d01a14725059",
+      "bytes": 2418
+    },
+    "in:sourceindex001": {
+      "blob": "cac928c4e770496db58e8f22ead5e2d2b4819c6a",
+      "sha256": "fc22b1f9ae82272997444667214a54eb0a1ae7c4f3fbb3363c048880e3e83764",
+      "bytes": 1012
+    },
+    "in:prepare001": {
+      "blob": "2105d94d67217dd80798036f5d88103b71d5f0a1",
+      "sha256": "0445e6cd06fb878377f25e3fe36146c628a9e6f4eac83dcd8acef90c4d3d4654",
+      "bytes": 11669
+    },
+    "in:closure001": {
+      "blob": "b53099e000cb4dd41eb362421988e2a3c910e2e2",
+      "sha256": "7f0bdc384c78173c810aaf5c68a7dcae8df92ab240e2f6b1499be6c1f16938c7",
+      "bytes": 114913
+    },
+    "in:parentcopy001": {
+      "blob": "8c0fe7cd242e0d5d3bbc1a8cd849b2992e1043e9",
+      "sha256": "09069cd4469301c3c3540b9226c7d0bbac3ea9480232f78219809d69f4635abe",
+      "bytes": 148898
+    },
+    "in:plan001": {
+      "blob": "fdd42ce3828b30599b582b21c60c9c271d1693e0",
+      "sha256": "fc3fa330a1462ab73067be9fb6910b6346a4ce8397423727cdb731c5c5d27756",
+      "bytes": 1970
+    },
+    "in:driver001": {
+      "blob": "47e30650ff55de82cff13566445494537a76561d",
+      "sha256": "8c9cd737d593d71f2e21e661e2c40bb70eb9054275712a44e5f23e346e3374d0",
+      "bytes": 8830
+    },
+    "in:driverdelta001": {
+      "blob": "36d245733e16a6cab50defd83695adb99cc2136f",
+      "sha256": "9c79d188e9df80e46f267777d0414227f812b9ed81c2d09b9ee88f5fd4937fb4",
+      "bytes": 21039
+    },
+    "in:envelope001": {
+      "blob": "f58e5908f2e011d56b6824e82fdaf53e35d89421",
+      "sha256": "8225cedf1272ee4b396f6fcfe8b70c474740bcc2a8832419f2193dbdc35fd46a",
+      "bytes": 1699
+    },
+    "in:failedgate001": {
+      "blob": "b5c3a8317c5ef9a1d86ef0792143c3dd4ebde268",
+      "sha256": "cd2061bc2c6589f1c5c57a9c39118f9c7534b364295149280617f790b9f738a8",
+      "bytes": 90354
+    },
+    "in:failedlog001": {
+      "blob": "3a8a64fd59faf88253dbbd8a5d56f7af94ed2ec5",
+      "sha256": "8a62e50d3f973f3d7f2a7f0a0c127a9b230785f6e8cca663c990bf9af79660a2",
+      "bytes": 2682
+    },
+    "in:source002": {
+      "blob": "4d2cf9fec8bed7c7b0a01954189545fd78619643",
+      "sha256": "b368210013c6d976dbb7930e20274da5fbbdc98527d04217582deb1ebb2d70ec",
+      "bytes": 25568
+    },
+    "in:sourcedelta002": {
+      "blob": "d140cb0ee1ae98d923ca67bf434ad9e0f838b5d6",
+      "sha256": "bcc51ab29b0191de64e5056cbec821e27c4a4df52ca3573be320a2799b5a8c8d",
+      "bytes": 56018
+    },
+    "in:forward002": {
+      "blob": "78b2656a2f58c3077e741bc5f5cdeb4e870b6afe",
+      "sha256": "4231d3042c49cfa9acfd4215f6aa027c9f45b453a03c0524fdb6c200d788bb39",
+      "bytes": 18375
+    },
+    "in:metadatacorrection001": {
+      "blob": "96b400f9f0d027d2a25d3d8a3a5568c455a25a2e",
+      "sha256": "6bb881a3cf6ed96a8cf4fa3a0466adf5f92f923b3ea536095b48c6d959fdd5bf",
+      "bytes": 1583
+    },
+    "in:metadatacorrectionhelper001": {
+      "blob": "369bfd9aca2e4d592de3ba367cfe5dc530b81245",
+      "sha256": "57845700e9f9e1f6a18f75be8be12577fea79700a5b2181c7f1332616044f034",
+      "bytes": 4917
+    },
+    "in:correctedmetadata001": {
+      "blob": "83ed116c8f59e0e5c42d21915bc2f41473e6b1a9",
+      "sha256": "85145836bfbe93b1d94aabc14a4aeef8408674f23cb84eb267b7dc39337ca009",
+      "bytes": 116921
+    },
+    "in:sourceintake002": {
+      "blob": "8351781f3cd81068f186204693823c31351bf5c1",
+      "sha256": "c1cb7c09144c344a2ba6b59d8e78ad7d1955e2564e09db26f478c115c0573ff8",
+      "bytes": 3360
+    },
+    "in:sourceindex002": {
+      "blob": "8f1fd8eb1cea6e8fc0228eb44dd286c69b2c2c12",
+      "sha256": "25ecbe6e3ac9ef2616785a92614958780606590f4c49c00c55cc0dc2f23b5de4",
+      "bytes": 2386
+    },
+    "in:prepare002": {
+      "blob": "c89ca8cbc8a2d1c6a34b4d178d0f0067784c1e17",
+      "sha256": "de7e7099fd8894791edc885d4681dd503ece203cff2b489c11fcabe043a58afc",
+      "bytes": 6425
+    },
+    "in:closure002": {
+      "blob": "b214af8e36db938096e6a7b891a436714af3888c",
+      "sha256": "bb1ea975cc9059343675d610fb9a46c33caae757f3a6295dc7b943ebf94c0c1b",
+      "bytes": 117538
+    },
+    "in:sourcecopy002": {
+      "blob": "3b966bcd0deaae7675066ac17fa880c04840ad14",
+      "sha256": "3140e3d9d2532823f177e7e411670eb3c896f18b6b26312650f35d55d1e54ceb",
+      "bytes": 72727
+    },
+    "in:plan002": {
+      "blob": "f4b19385bba083a2e9c178bad13b3d7d37765f38",
+      "sha256": "d0a6163b953f955a3292a94dd7a9ade8374a6605f87397f87bbf70fa0503cf72",
+      "bytes": 1970
+    },
+    "in:driver002": {
+      "blob": "43a72f443fae8e39ee52a306353d3dfe68c5418b",
+      "sha256": "d965db434dbd0f8d7bbb7471a744f5bbaaa4840eb8a3786c4bf91fc6a44948a0",
+      "bytes": 8830
+    },
+    "in:driverdelta002": {
+      "blob": "1564f4bc41c84b3d02cc8eb1c8ace826e6533877",
+      "sha256": "ab74c9931c655068395b23e21334aa68ca43062d55ce2e72f3b1dd62c82d5646",
+      "bytes": 19199
+    },
+    "in:envelope002": {
+      "blob": "6eae3b21d168df4746494fe34c16003428dceb23",
+      "sha256": "a2434a57f2ba6e93b818e0074088acb8003862e6e18461e519d2ff77beefd545",
+      "bytes": 2070
+    },
+    "in:boundary": {
+      "blob": "0f7ec3d41c1627bf00bbd4fe72a2275bdee88ab3",
+      "sha256": "d4ae2af5448df981d608000f9d2801cfe333614c9d5117bc82e8a2e13068b606",
+      "bytes": 10200
+    },
+    "in:parent_helper": {
+      "blob": "28955822946675d305a2f5aadf3eba430b2fcc50",
+      "sha256": "e6855c0e836b695846b26c85d4a00308bf85fcebbe86a490e3beb148bb0453d0",
+      "bytes": 59854
+    },
+    "in:parent_source": {
+      "blob": "aea31c3eda8be362fead833e6b88327369f5065f",
+      "sha256": "97c761e06e2421dc8c38298ee808ed44df46efe3fc83e2d91f80d52d757068a0",
+      "bytes": 13441
+    },
+    "in:parent_contract": {
+      "blob": "f3efa2912ea7742a865533139cd26ab2f6d14539",
+      "sha256": "20d32f18cbb4004c5d4af00853bda4aa7ff396af0f10da3de5c038dd9eda1949",
+      "bytes": 737295
+    },
+    "in:parent_closure": {
+      "blob": "ef6c339209ad0a8604a229a253eb6eb16b29ef35",
+      "sha256": "5e5b8749d1168b64c57efb73b5e03129078c755f2eb40ec51a87a3e94542a1e0",
+      "bytes": 114073
+    },
+    "in:parent_native": {
+      "blob": "7ce047aa6a636878a7f5906ef94579b1e944ad38",
+      "sha256": "34c5a0ddbff6caff4722791fb15ad41311695d72e5957bf273a4fb824415525c",
+      "bytes": 94907
+    },
+    "in:parent_author_intake": {
+      "blob": "0af379d897b381e572f455319f353e23f2065b47",
+      "sha256": "389deac1bb04511385553d885b35b37c47ac8492d5e0ecb92887fcaf6d481f2a",
+      "bytes": 32644
+    },
+    "in:parent_author_index": {
+      "blob": "32e217506f7830f1f3c2eb45885359a9954566fd",
+      "sha256": "3a41310dfa25e830ddd81c62e6999a156f9b41bcd1d49430fea686a7633f9885",
+      "bytes": 24580
+    },
+    "in:parent_author_reproduction": {
+      "blob": "56254e9c74e9daac18b4c52cacd555338b00350f",
+      "sha256": "fc27d82b23f13ef0ba619e76f07d8d864139742bf62a8cf44c6ea86cf427aa8e",
+      "bytes": 18056
+    },
+    "in:parent_peer": {
+      "blob": "92fdb7698dd71ddef8b8e125beabc5bee37a715c",
+      "sha256": "6fd69ca21f1c370f84771e81883af31ef596a3ac9416c725863b664d11e8d199",
+      "bytes": 10556
+    },
+    "in:parent_peer_intake": {
+      "blob": "8ac5122f0f88933711c565fe68640ef468f68d18",
+      "sha256": "677eaac04cad894bc523252c92510bc153c5b5d94b46f83286c454b35d399489",
+      "bytes": 14804
+    },
+    "in:parent_peer_index": {
+      "blob": "59e1d6b2a35d56b427d22b9c39bd65fd75784f31",
+      "sha256": "861e8ffa2b1bbef6c35ab5f9b3e8954f811b2903a507e56434b6819ceeea8289",
+      "bytes": 45701
+    },
+    "in:defining_slice02": {
+      "blob": "64bbdd4533434957a5d43a76f544ed9daddacbb3",
+      "sha256": "55cba9e2ce492d04a99bc0f00d399f22618343677b50772667329301cdfd7cdd",
+      "bytes": 19684
+    },
+    "in:defining_prefixk": {
+      "blob": "9d68408664dbc5d4f2ef39015b5cb0cbb7a37397",
+      "sha256": "af9f666849f967a71b7f8fe7b7bff6f6bdf16395faeb4c2380270c52dde214f8",
+      "bytes": 19080
+    },
+    "in:author_builder001": {
+      "blob": "91497d546dd020c77feb7b60ee8177ab1427c78d",
+      "sha256": "6bf8638759638a5b0f68556ae58046718f70a994554d5f8b1511f973295711b9",
+      "bytes": 22831
+    },
+    "in:author_builder002": {
+      "blob": "744c7186adf9ccf796062726a4a3484a98ff4be3",
+      "sha256": "ead661cba09cf0d47ac07af87ae714b677c75238e564ce988e75dfa16df1aefd",
+      "bytes": 23407
+    },
+    "in:author_builder003": {
+      "blob": "91c8f1cf040f3b6329b21bd40c5c6611e321c7bd",
+      "sha256": "ce2751d4826472110e20484b663d996bf1566961f7f736df295afe09c743c23b",
+      "bytes": 23862
+    },
+    "in:author_builder004": {
+      "blob": "4b610340707fe50c121307f440fa015d351a4a44",
+      "sha256": "89f0aa0e9fcb4a6cdc0088ba578f6193179b3d7e95e8ffbe49ae54c47ed01fa2",
+      "bytes": 23861
+    },
+    "in:author_configuration001": {
+      "blob": "89f0cf3a402c55bb8c7d6e051621cdba39d0e0e6",
+      "sha256": "7bbb38d2071693aba92857849a355435deea4d074f37101c20fcb9e7dbe28580",
+      "bytes": 20377
+    },
+    "in:author_configuration002": {
+      "blob": "63de73286a7956ba526220d706de04843c0fc005",
+      "sha256": "5ed9f4c5a3a0a7373db505476b74b9d125cd9eaa1d6712a5fac3114a3025bd6a",
+      "bytes": 20603
+    },
+    "in:author_failure001": {
+      "blob": "462487d0aeed1c30e43ce7ac7102585851d6d9b0",
+      "sha256": "55d8ffe49890a412917e58244c05c327effce7b375d523037548644c3582ecc0",
+      "bytes": 918
+    },
+    "in:author_correction001": {
+      "blob": "521d490226843a29b35abf273b34fe78914cd534",
+      "sha256": "a5d0d369fd86bf5e3fef3caf960bc8a3a76114b8d03511fc1c752f5c727b734e",
+      "bytes": 3025
+    },
+    "in:author_failure002": {
+      "blob": "a50589c765016ff77e77d313661902316a7882a9",
+      "sha256": "409daa56336346bf9f8e504dbe250c9b3da505f959c025145248dfcdc16e710d",
+      "bytes": 626
+    },
+    "in:author_correction002": {
+      "blob": "270286d2bfdb107f7480908ef12d305ed2f74a2e",
+      "sha256": "142b2f2778e30eb22804b49471c129a687d071fcd8ffe2babec521791b9ae3e6",
+      "bytes": 2293
+    },
+    "in:author_failure003": {
+      "blob": "16705a2fd41c42c875738ec947c3375bd40fd8bd",
+      "sha256": "ea6cc6ba7c93a9f97a2e553e22c4ba60d8ce0af9972fbd496680730a3ee7c1b4",
+      "bytes": 677
+    },
+    "in:author_correction003": {
+      "blob": "8900304deb9267d0e06f444478f254601a445838",
+      "sha256": "41d25a41a94b783b3616c186d54fab0ea0421e68270567c58443352a8d96e6e0",
+      "bytes": 1578
+    },
+    "in:reconnect_observation": {
+      "blob": "a515fdd70223db484b4313970f4db7d29cc46d45",
+      "sha256": "7dd7aa457aea253a7c2a19d8da6d4499c360e027695400788949c11083466530",
+      "bytes": 3969
+    },
+    "in:envelope_preparation_failure": {
+      "blob": "62fc382409d73977b4b9f7ae3bd49e7d4bf843fb",
+      "sha256": "5d3e7dcc9572299a6bfdbf9b6a6eae4585c417481cbeae817858cbad78c57a15",
+      "bytes": 409
+    },
+    "in:envelope_preparation_correction": {
+      "blob": "e387039d86404c55f73b77b0fd993172a5677831",
+      "sha256": "bc9af50377d46aeaf4a7fac3fb4e0a417814145069f6533b3dd664cdaadace23",
+      "bytes": 2979
+    },
+    "in:prefixed_pid": {
+      "blob": "b7f55c508f79109ba77a7041bcb6a038596c5835",
+      "sha256": "a0f3970979e7ef627313366e1757893c79703d8657ee23e56d6b0533dffae176",
+      "bytes": 530
+    },
+    "in:prefixed_started": {
+      "blob": "b43834b5f34b1a0d542ab04d1fe8ed71df0cf041",
+      "sha256": "4673d430b42bfa049eb8b7e33f3e1eba1e2084dcd95dcfda479fed52b6439398",
+      "bytes": 685
+    },
+    "in:prefixed_process_correction": {
+      "blob": "b24596307caf356076e735e50345ddf06974e0ef",
+      "sha256": "6767dc3c6fed57e906b99251d13e15edaa72e114e520823d961ce44ab2390c79",
+      "bytes": 5218
+    },
+    "in:gate003_result": {
+      "blob": "8e9932db23c627c92583ea031ca47d7fcc76dff1",
+      "sha256": "142cde07373325dfe6156a26d8847589d5c3bf413680364fb2665792197b8a19",
+      "bytes": 98709
+    },
+    "in:gate003_parent_copy": {
+      "blob": "f9882b014bd6d9cb2dcbe62446d3fa0b1152fc6a",
+      "sha256": "525b1bc07d30954f769ea19b3b66b22040d76c83879f48b55acf6d3f2f8804f7",
+      "bytes": 227180
+    },
+    "in:gate003_transfer_correction": {
+      "blob": "addf6ef7312a634cf7e66fd97d71075661b0d65e",
+      "sha256": "37d9e09792a43eed84d3a847eaddcb9f40990aafbafb15ce9db0df4b4ae759e5",
+      "bytes": 4023
+    },
+    "in:gate003_strict_log": {
+      "blob": "0e666b27105e20cd9c48f1c07e478ea88d3a1662",
+      "sha256": "5e89ab2ea43fbe9b425f60a446a6232380854dc9b4bbdb9c56fde7832b3a9a81",
+      "bytes": 1854
+    },
+    "in:gate003_replay_log": {
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "in:gate003_imported_log": {
+      "blob": "0e666b27105e20cd9c48f1c07e478ea88d3a1662",
+      "sha256": "5e89ab2ea43fbe9b425f60a446a6232380854dc9b4bbdb9c56fde7832b3a9a81",
+      "bytes": 1854
+    },
+    "in:gate003_imported_source": {
+      "blob": "08f7a5ebe6f3a060fc78160dad058e1836d9f871",
+      "sha256": "aef820a152c61a8051eeacee235c1a80672d5f4db8ac6745ffe30a2a72e602fa",
+      "bytes": 1306
+    },
+    "in:gate003_plan": {
+      "blob": "babfc074f6eb0aac3f44cf1b936b1e8377f51f51",
+      "sha256": "74b50be11f62e7b94fcdfdea4d3a971ebd43a786d80048f3d9ffdda06caab1bb",
+      "bytes": 3354
+    },
+    "in:gate003_driver": {
+      "blob": "73a0101643b5bd5b2690fd96bc3a2bb56946dc98",
+      "sha256": "e60ae845557aa44e9874317a8c700c730bbca855105ec966b7580c8362240469",
+      "bytes": 8881
+    },
+    "in:gate003_driver_delta": {
+      "blob": "438b26a8198d59115b63e51cfe4429c9546b7619",
+      "sha256": "bc3a8803c534f1cdf565dfcf6071941faa171ed972945d604cef6d65d5e8adb1",
+      "bytes": 26154
+    },
+    "in:gate003_copy_function": {
+      "blob": "2aab6c0979705ec247759d97c80642df19f4b69a",
+      "sha256": "13b554fd1a5d30c633f4af3e8ef825a6ed4f6c6a0c651441adac7eb2e37f5ec8",
+      "bytes": 3993
+    },
+    "in:gate003_encoder": {
+      "blob": "7c3d664ae2b41d70caf41c6fc7a963ce4627273c",
+      "sha256": "fb41842221b943fa8ea8b357107700495f794801524c1e43e8fab2327e42df3c",
+      "bytes": 3802
+    },
+    "in:object003_intent": {
+      "blob": "4eadb71b5f825cb1731c4a272f1ae0feba5a3076",
+      "sha256": "978947b53a785eda722d5b742710539c7c676b1df1a2e1f53f13aa7c89f9b681",
+      "bytes": 907
+    },
+    "in:object003_manifest": {
+      "blob": "cfc1953b8340d659b8fea9705f2c9e20e3dc5c53",
+      "sha256": "31d4d4d8b9a864b003366c04f10a631d06c349a32add47c75ec93474799e5de4",
+      "bytes": 4323
+    },
+    "in:object003_seal": {
+      "blob": "20c5f525405c5714fc726148fa918d8135ce5a85",
+      "sha256": "05948006a82e206f18371f2692edcc171f9ab420e4f06aff7e01aa657efe482c",
+      "bytes": 1168
+    },
+    "in:object003_encoded": {
+      "blob": "939776d7f9113fcbf3383f12460f6916309076dc",
+      "sha256": "46931a4e4416b013b0f25273db1dc9a9263f7a028f5727546af75e426254dfc9",
+      "bytes": 821351
+    },
+    "in:native_checker_original_function": {
+      "blob": "b3e8b45690c364c42bf1e0e98207d4146d0b6807",
+      "sha256": "64a33788ad4d7747070b0bc12a2eba1e994460a00efb9b4a061266c3109775c5",
+      "bytes": 15466
+    },
+    "in:native_checker_current_function": {
+      "blob": "dfc32f109e1f89f659953e2d7cdbcd7a2355bd00",
+      "sha256": "bf3e12c9eaf25c0bd374cec35e7b1758027d706e7ca79a51d281c907733a0c70",
+      "bytes": 16303
+    },
+    "in:native_checker_failure": {
+      "blob": "c62b01a8bd99e4f5b15832a13d6e28038fa61814",
+      "sha256": "86c0f91936070a446881c688f87f747cb3fdeed0b3e486bbd92e0c20648c6004",
+      "bytes": 692
+    },
+    "in:native_checker_correction": {
+      "blob": "4b97cc5f33af03618c4027edb1c258abb8f24d35",
+      "sha256": "927c9387806a234476f3192dc33fa218b6bce04664e62975d8064002dcecdf37",
+      "bytes": 3859
+    },
+    "out:current_contract": {
+      "blob": "d55322736f16d308e3b103efd86d7a0f3bf2d2d2",
+      "sha256": "ff0347f3ac33c63f0fabcc083b79798747b14ced28409cb12424f334148b6ee9",
+      "bytes": 857732
+    },
+    "out:current_closure": {
+      "blob": "1b97b891a5190286b44d1d901ab8d639477f13d8",
+      "sha256": "ee85b9d09080a8867dffc58b0af969da6bbcad1735d3ed7cf37a52f2c88dfc9e",
+      "bytes": 121436
+    },
+    "out:complete_history": {
+      "blob": "9f0972cdadebb20d504cae2c427776f3c4ed5433",
+      "sha256": "d30b7957cc1466ccd28dd488c930b12d2671bcc4baef0b000f938bd136830e68",
+      "bytes": 564059
+    },
+    "out:complete_metadata_delta": {
+      "blob": "8c39ae51e032488fa65ff5f0b609faa893a54519",
+      "sha256": "fe08cb2640528c594ad9c75ef9e734538958ea90b16be2a7def539b92f60ba35",
+      "bytes": 1658878
+    },
+    "out:supplied_forward_checks": {
+      "blob": "3a54ca2623c88d128b9846f5e5dbb0c820a0497c",
+      "sha256": "cc090d3b204fc046d74ea99213773ce71830116867df1b4e08983d495033d6de",
+      "bytes": 30939
+    },
+    "out:scope": {
+      "blob": "ad938d7dbb4f29c100e03ebdead428d4a88e177d",
+      "sha256": "cbbaec4bc81640a2b7ca43bed783c520625b320fb55d045bef8e35ae75bbc682",
+      "bytes": 8620
+    },
+    "out:audit": {
+      "blob": "bf9abd6074947a9352c88fb56b9a47fe9065a511",
+      "sha256": "cf72382ccff1facdd065fbbd49f7412931c6f939860fdb862ee1d678c6c0a2a4",
+      "bytes": 194930
+    },
+    "out:complete_author_checker_history": {
+      "blob": "1786de1116c70cebe43dd4b45d93707afabee0e7",
+      "sha256": "97672a163e5195f5dfdc0a2402c176071bfb4c3a26d7d5cfe23f48b08164ad0b",
+      "bytes": 172996
+    },
+    "out:native_contract": {
+      "blob": "50105b8922249f12b880df69b919b96ef8c234ed",
+      "sha256": "046af167bde2bd8b40c04a07acafaba6cc4e9246592c9d5fa7c5969a52002e73",
+      "bytes": 867347
+    },
+    "out:native_closure": {
+      "blob": "23762b8481b8c6f18e441aaa370b92721a16ea32",
+      "sha256": "1678c97d87f55496f104b214ea793a39af72fe43387448176be68d30154cff32",
+      "bytes": 129919
+    },
+    "out:complete_native_history": {
+      "blob": "e5e9012c754ef56accebe38de4d5487f6b9fc24b",
+      "sha256": "5bc28d6478d108eeab8497fb6bbd2d7a113d79d5c1df1d0f3aaf358bae66d273",
+      "bytes": 1165786
+    },
+    "out:native_metadata_delta": {
+      "blob": "e368fd75618eb83ae2f00fd200267cb1a94245f7",
+      "sha256": "8a1af6170284ac155f8564c5f60e2d3fa0fe924b39abf383fe9fd3108dad6c69",
+      "bytes": 80575
+    },
+    "out:native_qualification_audit": {
+      "blob": "e317c3c4f11ec3bf273aec40aabab2b23007c99d",
+      "sha256": "eddca34b573d3b98ba3b021a7bf29afa3861478c3963190d1d12385f8ecd2c12",
+      "bytes": 121853
+    },
+    "out:complete_native_checker_history": {
+      "blob": "14202cc23f351ba1c077d45521e60152a2959d97",
+      "sha256": "95b9d3b35bbbdb88764989036613eb3614012a03602cc79cc05ac5523e4b4cbf",
+      "bytes": 40126
+    },
+    "AuthorIntake": {
+      "blob": "50d53eee031adc4a53aa2b91f6b3c268799e702e",
+      "sha256": "bcb77fb3400c3557323ef4fb220f1966d359d410a2c781621663743b4fec1a5f",
+      "bytes": 10568
+    },
+    "AuthorIndex": {
+      "blob": "1d0196e4fd346cc874b2e8735d28e42a9f787ae8",
+      "sha256": "55b87ccd26ee212b562badedb2b8ebcf657dd12570f5bffba134a42205933ce8",
+      "bytes": 24698
+    },
+    "AuthorHelpers": {
+      "blob": "102bc6f59f424522b856df638b7f46b579f1c4f3",
+      "sha256": "eae5377a4e500e0c39b2359cb2f068be6d5b27ea98ddcad725f55a207046c6f5",
+      "bytes": 113989
+    },
+    "AuthorReproduction": {
+      "blob": "b5fa1ff0b038ecfe6351a285a8ce0ad958a32951",
+      "sha256": "abcbb667b8f678276ff4b4d09fd764b81d9ce9dfc8410e23b420814f1d816193",
+      "bytes": 47743
+    },
+    "AuthorReproductionReceipt": {
+      "blob": "286afc0d32c17b8f6653c32dce15648eb6993b94",
+      "sha256": "e7f11cad64a5ff463bd69831f7b851f17f84e67f2472577bdb80b61aac0afe6b",
+      "bytes": 25866
+    },
+    "MathematicalDispositions": {
+      "blob": "2ef57a78b215107a5a78c39f5a47f79db0113f97",
+      "sha256": "96cc1cc380c81b8a9eeb30127b7081f3395fa7eee6a0712b3723fd690a7960c0",
+      "bytes": 6345
+    },
+    "ReviewerPreparationHistory": {
+      "blob": "6ded9123a13a197e37f8bb70e36bf08dc669b160",
+      "sha256": "f5d89b4ede08abe8b975bafd82387d5c9e9d4d38b2718e5d128f0a02645de193",
+      "bytes": 2851
+    },
+    "Verifier001": {
+      "blob": "a671690cba8d2f7688b1c328efb64f976137e9eb",
+      "sha256": "b0d5f87841817bf90afa3cff8d3e5b8858a6b5ea9e8ccc42d6edabe90dd6edd2",
+      "bytes": 35367
+    },
+    "Verifier001Failure": {
+      "blob": "641917e3cf77e18877ed3d8418fdbd061b0e7ac2",
+      "sha256": "55ec99d694d47441cbdd0b43cd8705f0ef8dde6af2aa94a62a46e43a1d5131d6",
+      "bytes": 932
+    }
+  },
+  "expected_output_pins": {
+    "independent-audit.json": {
+      "blob": "65ea7216cfada042bbfbf5d05d94c9fe63ff1255",
+      "sha256": "1f3e79835f7904d1ede64a5e04d4814c4a66bedab741f7cd0ea767a8bdd29433",
+      "bytes": 282655
+    },
+    "complete-bindings.json": {
+      "blob": "0451fc486304ebae69cf65bba1a5ffe33c769f19",
+      "sha256": "6354d92bf37a08c3dc9ebfc059369566253f0b108fda7e61f556d00038852df7",
+      "bytes": 1201455
+    },
+    "mathematical-dispositions.json": {
+      "blob": "3e72580109c6a75a1b60151df58f817f4cd5b2a1",
+      "sha256": "ff5c6f9435b2a70813f02115251006043294a425de53c9a2b800b456b4e1fd97",
+      "bytes": 50011
+    },
+    "scope.json": {
+      "blob": "06b02d523ad69ff5b009251ac5b6509c39a2a881",
+      "sha256": "e85b0331d918642680fa26ef9c8b2f02a08ec3556ceb188bcb693b81af84ccb0",
+      "bytes": 3132
+    },
+    "reviewer-history.json": {
+      "blob": "6ded9123a13a197e37f8bb70e36bf08dc669b160",
+      "sha256": "f5d89b4ede08abe8b975bafd82387d5c9e9d4d38b2718e5d128f0a02645de193",
+      "bytes": 2851
+    },
+    "review.json": {
+      "blob": "208ebc32184f4e2bc4a4e4ae79d9d721dfaa7652",
+      "sha256": "bef2f1a426dbfbe2fc671a2c72840014a59823fc85c38d9bd4d579810d17be06",
+      "bytes": 4854
+    }
+  },
+  "entrypoint": "build(raw, expected_input_pins) returns all six whole output texts and nine complete objects.",
+  "reproduction_invocation": "python3 -I verify_current.py --input-map input-map.json --expected-outputs output-pins.json --output fresh-output-directory",
+  "full_objects_returned": [
+    "review",
+    "bindings",
+    "audit",
+    "math",
+    "scope",
+    "complete_current_contract",
+    "complete_current_closure",
+    "complete_current_history",
+    "complete_parent_contract"
+  ],
+  "completed_author_reproduction": {
+    "receipt": {
+      "blob": "286afc0d32c17b8f6653c32dce15648eb6993b94",
+      "sha256": "e7f11cad64a5ff463bd69831f7b851f17f84e67f2472577bdb80b61aac0afe6b",
+      "bytes": 25866
+    },
+    "inputs": 81,
+    "whole_outputs": 14,
+    "checks": 135,
+    "whole_report_exact": true
+  },
+  "current_standalone_reproduction": {
+    "inputs": 104,
+    "whole_outputs": 6,
+    "returned_complete_objects": 9,
+    "checks": 114
+  },
+  "side_effects": {
+    "network": 0,
+    "proof_invocations": 0,
+    "codec_invocations": 0,
+    "old_parent_reproduction": 0
+  },
+  "candidate_findings": [],
+  "candidate_changes": [],
+  "canonical_adoption": "SEPARATE_PENDING"
+}
