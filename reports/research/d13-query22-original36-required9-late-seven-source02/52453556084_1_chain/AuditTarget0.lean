@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.Query22LateSevenTerminalPorts
+#print axioms UniformSixRelaxationProbe.Query22LateSevenTerminalPorts.late_seven_terminal_ports

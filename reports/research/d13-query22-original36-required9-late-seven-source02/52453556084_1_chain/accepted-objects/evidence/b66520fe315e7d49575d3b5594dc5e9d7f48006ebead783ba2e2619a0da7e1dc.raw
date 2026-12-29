@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.Query22C0GenericFourteenRowTwentyFour
+#print axioms UniformSixRelaxationProbe.Query22C0GenericFourteenRowTwentyFour.fourteen_row_twenty_four_core

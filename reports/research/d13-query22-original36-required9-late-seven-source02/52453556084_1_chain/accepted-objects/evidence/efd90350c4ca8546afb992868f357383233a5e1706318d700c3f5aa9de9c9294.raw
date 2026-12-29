@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.Query22C0GenericFourteenPositiveNinthBackward
+#print axioms UniformSixRelaxationProbe.Query22C0GenericFourteenPositiveNinthBackward.fourteen_positive_ninth_backward_core
