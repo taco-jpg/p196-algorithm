@@ -1,0 +1,309 @@
+import UniformCycleDFA
+import StableStockFiniteCertificate
+
+namespace Native790.SingletonDFAConverse
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralNormalizedCycle
+open Native790.UniformCycleDFA Native790.BasinSeparator Native790.DepthResidualColor
+open Native610.StableStockResize Native610.TargetLocalization Native610.StableAlphabetLocalization
+open Native610.StableDomainBound Native610.RunLengthAncestry Native610.RunLengthWindow
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- The finite folded bad guard at actual source row t concerns
+the next numerical iterate; it is not a test at time t itself. -/
+theorem actual_bad_witness_iff (t : Nat) :
+    BadWitness (orbit t).word ↔ FiniteBad (orbit t).word := by
+  constructor
+  · rintro ⟨L,q,hq,hfold,hb⟩
+    rw [←hfold]
+    exact badword_finite hq hb
+  · intro hb
+    have hr := Fusion196.LiteralGrowthCheck.ready_of_physical _ (physical_of_fold (orbit t).ok)
+    exact ⟨width (orbit t).word,columns (orbit t).word,ready_admissible hr,ready_fold hr,finiteBad_sound hb⟩
+
+/-- On the deterministic original actual trajectory, the finite
+existential bad-basin depth test is exactly a finite actual row hit. -/
+theorem actual_badBy_iff (D t : Nat) :
+    BadBy D (orbit t).word ↔ ∃ j,j≤D ∧ FiniteBad (orbit (t+j)).word := by
+  induction D generalizing t with
+  | zero =>
+    change BadWitness (orbit t).word ↔ _
+    rw [actual_bad_witness_iff]
+    constructor
+    · intro h;exact ⟨0,by omega,h⟩
+    · rintro ⟨j,hj,hb⟩
+      have he : j=0 := by omega
+      subst j
+      exact hb
+  | succ D ih =>
+    change (BadWitness (orbit t).word ∨ ∃ v,Step (orbit t).word v ∧ BadBy D v) ↔ _
+    constructor
+    · rintro (hb|⟨v,hs,hb⟩)
+      · exact ⟨0,by omega,(actual_bad_witness_iff t).mp hb⟩
+      · have he := step_unique hs (actual_step t)
+        rw [he] at hb
+        obtain ⟨j,hj,hb⟩ := (ih (t+1)).mp hb
+        exact ⟨j+1,by omega,by rw [show t+(j+1)=t+1+j by omega];exact hb⟩
+    · rintro ⟨j,hj,hb⟩
+      cases j with
+      | zero => exact Or.inl ((actual_bad_witness_iff t).mpr hb)
+      | succ j =>
+        refine Or.inr ⟨(orbit (t+1)).word,actual_step t,(ih (t+1)).mpr ⟨j,by omega,?_⟩⟩
+        rwa [show t+1+j=t+(j+1) by omega]
+
+/-- The exact finite prefix bound is H rows (0 through H-1)
+versus positive numerical iterate indices 1 through H. -/
+theorem prefix_nonbad_iff_no_positive_palindrome (H : Nat) :
+    (∀ d,d<H→¬FiniteBad (orbit d).word) ↔
+      (∀ k,0<k→k≤H→¬Lychrel196.Palindrome (Lychrel196.orbit 196 k)) := by
+  cases H with
+  | zero => simp;omega
+  | succ D =>
+    have hnum := canonical_depth_exact D 196 3 digits196 canonical196
+    rw [seed_fold196] at hnum
+    have hact := actual_badBy_iff D 0
+    change BadBy D seed ↔ _ at hact
+    constructor
+    · intro h k hk hK hp
+      obtain ⟨j,hj,hb⟩ := hact.mp (hnum.mpr ⟨k-1,by omega,by rwa [show k-1+1=k by omega]⟩)
+      exact h j (by omega) (by simpa using hb)
+    · intro h d hd hb
+      obtain ⟨j,hj,hp⟩ := hnum.mp (hact.mpr ⟨d,by omega,by simpa using hb⟩)
+      exact h (j+1) (by omega) (by omega) hp
+
+def FirstFoldHit (d : Nat) : Prop :=
+  FiniteBad (orbit d).word ∧ ∀ j,j<d→¬FiniteBad (orbit j).word
+
+def FirstPositiveHit (k : Nat) : Prop :=
+  0<k ∧ Lychrel196.Palindrome (Lychrel196.orbit 196 k) ∧
+    ∀ j,0<j→j<k→¬Lychrel196.Palindrome (Lychrel196.orbit 196 j)
+
+/-- The first actual folded bad row d corresponds to the first
+positive numerical palindrome at d+1, no off-by-one inference
+from a folded sum to the current canonical digits. -/
+theorem first_hit_index (d : Nat) : FirstFoldHit d ↔ FirstPositiveHit (d+1) := by
+  constructor
+  · rintro ⟨hb,hpre⟩
+    have hearly := (prefix_nonbad_iff_no_positive_palindrome d).mp hpre
+    refine ⟨by omega,?_,fun j hj hlt=>hearly j hj (by omega)⟩
+    apply Classical.byContradiction
+    intro hnot
+    have hfull := (prefix_nonbad_iff_no_positive_palindrome (d+1)).mpr
+      (fun k hk hK=>if he : k=d+1 then he ▸ hnot else hearly k hk (by omega))
+    exact hfull d (by omega) hb
+  · rintro ⟨_,hb,hpre⟩
+    have hearly := (prefix_nonbad_iff_no_positive_palindrome d).mpr
+      (fun j hj hK=>hpre j hj (by omega))
+    refine ⟨?_,hearly⟩
+    apply Classical.byContradiction
+    intro hnot
+    have hfull := (prefix_nonbad_iff_no_positive_palindrome (d+1)).mp
+      (fun j hj=>if he : j=d then he ▸ hnot else hearly j (by omega))
+    exact hfull (d+1) (by omega) (by omega) hb
+
+theorem actual_nonbad_of_lychrel (h : Lychrel196.IsLychrel 196) :
+    ∀ d,¬FiniteBad (orbit d).word := by
+  intro d
+  exact (prefix_nonbad_iff_no_positive_palindrome (d+1)).mpr
+    (fun k _ _=>h k) d (by omega)
+
+theorem lychrel_or_first_positive : Lychrel196.IsLychrel 196 ∨ ∃ k,FirstPositiveHit k := by
+  classical
+  by_cases h : Lychrel196.IsLychrel 196
+  · exact Or.inl h
+  · right
+    have hex : ∃ k, Lychrel196.Palindrome (Lychrel196.orbit 196 k) := by
+      apply Classical.byContradiction
+      intro hn
+      apply h
+      exact fun k hk=>hn ⟨k,hk⟩
+    obtain ⟨k,hk⟩ := hex
+    have least (n : Nat) (hn : Lychrel196.Palindrome (Lychrel196.orbit 196 n)) :
+        ∃ j,j≤n ∧ FirstPositiveHit j := by
+      induction n using Nat.strongRecOn with
+      | ind n ih =>
+        by_cases hpre : ∃ j,j<n ∧ Lychrel196.Palindrome (Lychrel196.orbit 196 j)
+        · obtain ⟨j,hj,hpal⟩ := hpre
+          obtain ⟨k,hk,hfirst⟩ := ih j hj hpal
+          exact ⟨k,by omega,hfirst⟩
+        · have hpos : 0<n := by
+            by_cases hz : n=0
+            · subst n
+              exact (Lychrel196.no_palindrome_through_100 0 (by omega) hn).elim
+            · omega
+          exact ⟨n,by omega,hpos,hn,fun j _ hj hp=>hpre ⟨j,hj,hp⟩⟩
+    obtain ⟨j,_,hj⟩ := least k hk
+    exact ⟨j,hj⟩
+
+
+/-- Existing #610 finite actual-prefix proof supplies the
+normalized safety checker; independently compile exact actual
+entry and the original regular invariant DFA. -/
+theorem actual_prefix_DFA_consumer (C : LimitCap) (q t m : Nat)
+    (hp : Physical (C.word 1)) (hs : StableSix C)
+    (hq : 0<q) (hret : normAt C q=C) (hgain : 2*q≤gainStock C q)
+    (hm : 2*q+1≤m) (he : (orbit t).word=C.word m)
+    (hprefix : ∀ d,d<t+q→¬FiniteBad (orbit d).word) :
+    checkUniformCycle C q=true ∧ checkEntry C q t m=true ∧ Checker (cycleDFA C q t) := by
+  have hc := actual_prefix_uniform_cycle C q t m hp hs hq hret hgain hm he hprefix
+  have hE := (checkEntry_iff C q t m).mpr ⟨hm,he,fun d hd=>hprefix d (by omega)⟩
+  exact ⟨hc,hE,checked_cycle_DFA C q t m hc hE⟩
+
+/-- In the exact arithmetic singleton regime we have a finite
+cutoff H=t+q, whose safe numerical prefix is EQUIVALENT to
+the existence of these two passing finite checks on the same
+chosen recurrent cap and actual entry. No numeric estimate of H
+and no assertion that this regime holds unconditionally. -/
+theorem singleton_numeric_finite_DFA_certificate (B T B0 L0 : Nat)
+    (ht : ∀ t,B≤t→(targetSites t).length≤T)
+    (hd : ∀ t,B≤t→(defectSites t).length≤T)
+    (hOne : ∀ t,B0≤t→¬∃ f : Fin 2→Nat,FamilyAt t L0 f) :
+    ∃ C q t m,0<q ∧ 2*q+1≤m ∧ (orbit t).word=C.word m ∧
+      ((∀ k,0<k→k≤t+q→¬Lychrel196.Palindrome (Lychrel196.orbit 196 k)) ↔
+        checkUniformCycle C q=true ∧ checkEntry C q t m=true) ∧
+      ((∀ k,0<k→k≤t+q→¬Lychrel196.Palindrome (Lychrel196.orbit 196 k)) →
+        Checker (cycleDFA C q t)) := by
+  obtain ⟨C,q,t,m,hp,hs,hcan,hq,hret,hgain,hm,he,hco,hcert⟩ :=
+    singleton_finite_certificate_reduction B T B0 L0 ht hd hOne
+  refine ⟨C,q,t,m,hq,hm,he,⟨?_,?_⟩,?_⟩
+  · intro h
+    have hprefix := (prefix_nonbad_iff_no_positive_palindrome (t+q)).mpr h
+    exact ⟨(hcert hprefix).1,(checkEntry_iff C q t m).mpr ⟨hm,he,fun d hd=>hprefix d (by omega)⟩⟩
+  · rintro ⟨hc,hE⟩
+    have hly := checked_cycle_lychrel C q t m hc hE
+    exact fun k _ _=>hly k
+  · intro h
+    exact (actual_prefix_DFA_consumer C q t m hp hs hq hret hgain hm he
+      ((prefix_nonbad_iff_no_positive_palindrome (t+q)).mpr h)).2.2
+
+/-- Exact conditional finite decision dichotomy, with the actual
+first-positive-palindrome branch indexed correctly. If a palindrome
+exists, one occurs by the finite actual cutoff H. Otherwise the
+same selected returning cap supplies a checked, computable DFA.
+Existence of H is conditional and need not be a practical bound. -/
+theorem singleton_bounded_first_hit_or_DFA (B T B0 L0 : Nat)
+    (ht : ∀ t,B≤t→(targetSites t).length≤T)
+    (hd : ∀ t,B≤t→(defectSites t).length≤T)
+    (hOne : ∀ t,B0≤t→¬∃ f : Fin 2→Nat,FamilyAt t L0 f) :
+    ∃ C q t m,0<q ∧ (orbit t).word=C.word m ∧
+      ((∃ k,k≤t+q ∧ FirstPositiveHit k) ∨
+        (checkUniformCycle C q=true ∧ checkEntry C q t m=true ∧ Checker (cycleDFA C q t))) := by
+  classical
+  obtain ⟨C,q,t,m,hq,hm,he,hiff,hcheck⟩ :=
+    singleton_numeric_finite_DFA_certificate B T B0 L0 ht hd hOne
+  refine ⟨C,q,t,m,hq,he,?_⟩
+  by_cases h : ∀ k,0<k→k≤t+q→¬Lychrel196.Palindrome (Lychrel196.orbit 196 k)
+  · exact Or.inr ⟨(hiff.mp h).1,(hiff.mp h).2,hcheck h⟩
+  · left
+    rcases lychrel_or_first_positive with hly|⟨k,hk⟩
+    · exact (h (fun j _ _=>hly j)).elim
+    · have hbound : k≤t+q := by
+        by_cases hlt : k≤t+q
+        · exact hlt
+        · exfalso
+          apply h
+          exact fun j hj hJ=>hk.2.2 j hj (by omega)
+      exact ⟨k,hbound,hk⟩
+
+/-- Under the exact singleton hypothesis: numerical Lychrel is
+equivalent to existence of an original finite DFA checker.
+The forward implication is constructive from the selected cycle;
+the reverse holds unconditionally. -/
+theorem singleton_lychrel_iff_DFA (B T B0 L0 : Nat)
+    (ht : ∀ t,B≤t→(targetSites t).length≤T)
+    (hd : ∀ t,B≤t→(defectSites t).length≤T)
+    (hOne : ∀ t,B0≤t→¬∃ f : Fin 2→Nat,FamilyAt t L0 f) :
+    Lychrel196.IsLychrel 196 ↔ ∃ N,∃ M : DFA N,Checker M := by
+  constructor
+  · intro h
+    obtain ⟨C,q,t,m,_,_,_,_,hcert⟩ :=
+      singleton_numeric_finite_DFA_certificate B T B0 L0 ht hd hOne
+    exact ⟨_,cycleDFA C q t,hcert (fun k _ _=>h k)⟩
+  · rintro ⟨N,M,h⟩
+    exact seed_outside_iff_lychrel.mp (checker_seed_outside M h)
+
+theorem singleton_first_hit_iff_no_DFA (B T B0 L0 : Nat)
+    (ht : ∀ t,B≤t→(targetSites t).length≤T)
+    (hd : ∀ t,B≤t→(defectSites t).length≤T)
+    (hOne : ∀ t,B0≤t→¬∃ f : Fin 2→Nat,FamilyAt t L0 f) :
+    (∃ k,FirstPositiveHit k) ↔ ¬∃ N,∃ M : DFA N,Checker M := by
+  constructor
+  · rintro ⟨k,hk⟩ h
+    exact ((singleton_lychrel_iff_DFA B T B0 L0 ht hd hOne).mpr h) k hk.2.1
+  · intro h
+    rcases lychrel_or_first_positive with hly|hfirst
+    · exact (h ((singleton_lychrel_iff_DFA B T B0 L0 ht hd hOne).mp hly)).elim
+    · exact hfirst
+
+
+/-- Explicit finite original arithmetic prefix check; #610 proves
+existence of a sufficient cutoff under the singleton hypotheses,
+not an unconditional numeric bound or a claim this check passes. -/
+def checkActualPrefix (H : Nat) : Bool :=
+  (List.range H).all (fun d=>decide (¬FiniteBad (orbit d).word))
+
+theorem checkActualPrefix_iff (H : Nat) :
+    checkActualPrefix H=true ↔
+      ∀ k,0<k→k≤H→¬Lychrel196.Palindrome (Lychrel196.orbit 196 k) := by
+  unfold checkActualPrefix
+  simp only [List.all_eq_true,List.mem_range,decide_eq_true_eq]
+  exact prefix_nonbad_iff_no_positive_palindrome H
+
+theorem singleton_executable_finite_decision (B T B0 L0 : Nat)
+    (ht : ∀ t,B≤t→(targetSites t).length≤T)
+    (hd : ∀ t,B≤t→(defectSites t).length≤T)
+    (hOne : ∀ t,B0≤t→¬∃ f : Fin 2→Nat,FamilyAt t L0 f) :
+    ∃ C q t m,0<q ∧
+      (checkActualPrefix (t+q)=true ↔ Lychrel196.IsLychrel 196) ∧
+      (checkActualPrefix (t+q)=true →
+        checkUniformCycle C q=true ∧ checkEntry C q t m=true ∧ Checker (cycleDFA C q t)) ∧
+      (checkActualPrefix (t+q)=false → ∃ k,k≤t+q ∧ FirstPositiveHit k) := by
+  obtain ⟨C,q,t,m,hq,_,_,hiff,hcert⟩ :=
+    singleton_numeric_finite_DFA_certificate B T B0 L0 ht hd hOne
+  refine ⟨C,q,t,m,hq,⟨?_,?_⟩,?_,?_⟩
+  · intro h
+    exact seed_outside_iff_lychrel.mp (checker_seed_outside _ (hcert ((checkActualPrefix_iff _).mp h)))
+  · intro h
+    exact (checkActualPrefix_iff _).mpr (fun k _ _=>h k)
+  · intro h
+    have hh := (checkActualPrefix_iff _).mp h
+    exact ⟨(hiff.mp hh).1,(hiff.mp hh).2,hcert hh⟩
+  · intro h
+    rcases lychrel_or_first_positive with hly|⟨k,hk⟩
+    · have ht := (checkActualPrefix_iff (t+q)).mpr (fun k _ _=>hly k)
+      rw [h] at ht
+      contradiction
+    · have hkbound : k≤t+q := by
+        by_cases hK : k≤t+q
+        · exact hK
+        · have ht := (checkActualPrefix_iff (t+q)).mpr
+            (fun j hj hJ=>hk.2.2 j hj (by omega))
+          rw [h] at ht
+          contradiction
+      exact ⟨k,hkbound,hk⟩
+
+/-- The two outcomes are mutually exclusive even without the
+singleton arithmetic hypotheses. -/
+theorem first_positive_hit_excludes_checker (k : Nat) (h : FirstPositiveHit k) :
+    ¬∃ N,∃ M : DFA N,Checker M := by
+  rintro ⟨N,M,hM⟩
+  exact (seed_outside_iff_lychrel.mp (checker_seed_outside M hM)) k h.2.1
+
+#print axioms actual_bad_witness_iff
+#print axioms actual_badBy_iff
+#print axioms prefix_nonbad_iff_no_positive_palindrome
+#print axioms first_hit_index
+#print axioms actual_nonbad_of_lychrel
+#print axioms lychrel_or_first_positive
+#print axioms actual_prefix_DFA_consumer
+#print axioms singleton_numeric_finite_DFA_certificate
+#print axioms singleton_bounded_first_hit_or_DFA
+#print axioms singleton_lychrel_iff_DFA
+#print axioms singleton_first_hit_iff_no_DFA
+#print axioms checkActualPrefix_iff
+#print axioms singleton_executable_finite_decision
+#print axioms first_positive_hit_excludes_checker
+end Native790.SingletonDFAConverse
