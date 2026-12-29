@@ -1,0 +1,247 @@
+import PositiveResiduals
+
+/-! Exact insertion-only characterization of the original all-size question.
+All arithmetic transitions use the repository's Admissible and nextColumns.
+Every edit adds a nonempty segment. No edit needs to decrease the length. -/
+
+namespace Fusion196.Positive
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 3500000
+
+abbrev Pairs := List (Fin 19)
+
+def pack (a : Nat) : Fin 19 := ⟨a % 19, Nat.mod_lt _ (by decide)⟩
+def index (c : Option Nat) : Fin 20 :=
+  ⟨((c.map Nat.succ).getD 0) % 20, Nat.mod_lt _ (by decide)⟩
+def unpack (u : Pairs) := u.map (fun i => i.val)
+def readCenter (c : Fin 20) : Option Nat :=
+  if c.val = 0 then none else some (c.val - 1)
+def realWord (u : Pairs) (z : Fin 20) : Word := ⟨unpack u, readCenter z⟩
+def startWord : Word := ⟨[7], some 18⟩
+def letters (w : Word) := w.pairs.map pack
+def slot (w : Word) := index w.center
+
+theorem pack_valid (L : Nat) (q : Nat → Nat) (ha : Admissible L q) :
+    realWord (letters (foldPrefix L q)) (slot (foldPrefix L q)) = foldPrefix L q := by
+  have dec (xs : List Nat) (h : ∀ x ∈ xs, x ≤ 18) : unpack (xs.map pack) = xs := by
+    induction xs with
+    | nil => rfl
+    | cons x xs ih =>
+      have hx := h x List.mem_cons_self
+      change x % 19 :: unpack (xs.map pack) = x :: xs
+      rw [Nat.mod_eq_of_lt (by omega),
+        ih (fun y hy => h y (List.mem_cons_of_mem _ hy))]
+  have hp : unpack (letters (foldPrefix L q)) = (foldPrefix L q).pairs := by
+    apply dec
+    intro x hx
+    obtain ⟨i,rfl⟩ := List.mem_ofFn.mp hx
+    exact ha.2.2.1 i.val (by have := i.isLt; omega)
+  have hz : readCenter (slot (foldPrefix L q)) = (foldPrefix L q).center := by
+    change readCenter (index (inputCenter L q)) = inputCenter L q
+    unfold inputCenter
+    split
+    · rfl
+    · have ht := ha.2.2.1 (L/2) (by have := ha.1; omega)
+      let a := q (L/2)
+      change (if a.succ % 20 = 0 then none else some (a.succ % 20 - 1)) = some a
+      have ha20 : a.succ < 20 := by dsimp [a]; omega
+      rw [Nat.mod_eq_of_lt ha20, if_neg (Nat.succ_ne_zero a), Nat.succ_sub_one]
+  unfold realWord
+  rw [hp,hz]
+
+/-- Only the editing rule varies. Arithmetic always uses the original fold. -/
+inductive Reach (E : Pairs → Pairs → Prop) : Pairs → Fin 20 → Prop where
+  | seed : Reach E (letters startWord) (slot startWord)
+  | step (L : Nat) (q : Nat → Nat) (ha : Admissible L q)
+      (h : Reach E (letters (foldPrefix L q)) (slot (foldPrefix L q))) :
+      Reach E (letters (foldPrefix (nextWidth q L) (nextColumns q L)))
+        (slot (foldPrefix (nextWidth q L) (nextColumns q L)))
+  | edit (l u v r : Pairs) (z : Fin 20) (he : E u v)
+      (h : Reach E ((l ++ u) ++ r) z) : Reach E ((l ++ v) ++ r) z
+
+def Conflict (E : Pairs → Pairs → Prop) : Prop :=
+  ∃ L q, Admissible L q ∧ BadWord L q ∧
+    Reach E (letters (foldPrefix L q)) (slot (foldPrefix L q))
+
+def Grows (E : Pairs → Pairs → Prop) (u v : Pairs) : Prop :=
+  ∀ l r z, Reach E ((l ++ u) ++ r) z → Reach E ((l ++ v) ++ r) z
+
+variable {E S : Pairs → Pairs → Prop}
+
+theorem no_dfa_forces
+    (hn : ∀ (N : Nat) (M : DFA N), Closed M → Safe M → ¬ M.accepts ⟨[7],some 18⟩)
+    (hs : Wqo S) (lift : ∀ u v, S u v → Grows E u v) : Conflict E := by
+  apply Classical.byContradiction
+  intro hnone
+  obtain ⟨n,M,hm⟩ := recognize hs (fin_wqo 20) pack index (Reach E)
+    (fun u v w c h => lift u v h [] w c)
+    (by
+      intro u v w c h
+      simpa only [List.append_nil] using lift u v h w [] c)
+  have iffword (w : Word) : M.accepts w ↔ Reach E (letters w) (slot w) :=
+    hm w.pairs w.center
+  have hc : Closed M := by
+    intro L q ha h
+    exact (iffword _).2 (.step L q ha ((iffword _).1 h))
+  have hs' : Safe M := by
+    intro L q ha h hb
+    exact hnone ⟨L,q,ha,hb,(iffword _).1 h⟩
+  exact hn n M hc hs' ((iffword startWord).2 .seed)
+
+/-- An edit preserving every starting state's action preserves acceptance
+in every surrounding pair context, with the same optional center. -/
+theorem excludes {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩)
+    (same : ∀ u v, E u v → ∀ i, M.run i (unpack u) = M.run i (unpack v)) :
+    ¬ Conflict E := by
+  have ok {u : Pairs} {z : Fin 20} (h : Reach E u z) : M.accepts (realWord u z) := by
+    induction h with
+    | seed => exact hseed
+    | step L q ha _ ih =>
+      rw [pack_valid _ _ ha] at ih
+      rw [pack_valid _ _ (NormalizationBridge.admissible_next q L ha)]
+      exact hc L q ha ih
+    | edit l u v r z he _ ih =>
+      have part (a b : Pairs) : unpack (a ++ b) = unpack a ++ unpack b :=
+        by simp [unpack]
+      simp only [realWord, DFA.accepts, part, DFA.run_append] at ih ⊢
+      rw [← same u v he]
+      exact ih
+  rintro ⟨L,q,ha,hb,hr⟩
+  have hm := ok hr
+  rw [pack_valid _ _ ha] at hm
+  exact hs L q ha hm hb
+
+variable {A : Type} {c : Pairs → A}
+
+def Insert (c : Pairs → A) (u v : Pairs) : Prop :=
+  ∃ x : Pairs, x ≠ [] ∧ v = u ++ x ∧ c u = c v
+
+/-- Decorate each letter by the two colors of the cuts bordering it. -/
+def paint (c : Pairs → A) (p : Pairs) : Pairs → List (A × Fin 19 × A)
+  | [] => []
+  | x :: xs => (c p, x, c (p ++ [x])) :: paint c (p ++ [x]) xs
+
+def Painted (c : Pairs → A) (u v : Pairs) : Prop :=
+  Embed Eq (paint c [] u) (paint c [] v) ∧ c u = c v
+
+theorem painted_wqo (h : Wqo (@Eq A)) (c : Pairs → A) : Wqo (Painted c) := by
+  intro f
+  have ha := pair_eq_wqo h (pair_eq_wqo (fin_wqo 19) h)
+  exact product_wqo (higman ha) h (fun i => (paint c [] (f i), c (f i)))
+
+private theorem add_gap (p g w : Pairs) (h : c p = c (p ++ g)) :
+    Grows (Insert c) (p ++ w) ((p ++ g) ++ w) := by
+  by_cases hz : g = []
+  · subst g
+    rw [List.append_nil]
+    exact fun _ _ _ hr => hr
+  · intro l r z hr
+    have hi : Insert c p (p ++ g) := ⟨g,hz,rfl,h⟩
+    have he := Reach.edit l p (p ++ g) (w ++ r) z hi
+    simpa only [List.append_assoc] using
+      he (by simpa only [List.append_assoc] using hr)
+
+/-- Process gaps from the left. The previously matched portions of the
+two strings have colors c p and c q. The gap g has not yet been inserted. -/
+private theorem insert_gaps (p q g u v : Pairs)
+    (hfirst : c p = c q) (hlast : c (p ++ u) = c ((q ++ g) ++ v))
+    (he : Embed Eq (paint c p u) (paint c (q ++ g) v)) :
+    Grows (Insert c) (q ++ u) ((q ++ g) ++ v) := by
+  induction v generalizing p q g u with
+  | nil =>
+    cases u with
+    | nil =>
+      simp only [List.append_nil] at hlast
+      exact add_gap q g [] (hfirst.symm.trans hlast)
+    | cons x xs =>
+      simp only [paint] at he
+      cases he
+  | cons y ys ih =>
+    cases u with
+    | nil =>
+      have hk : c q = c (q ++ (g ++ (y :: ys))) := by
+        simp only [List.append_nil, List.append_assoc] at hlast
+        exact hfirst.symm.trans hlast
+      simpa only [List.append_nil, List.append_assoc] using add_gap q (g ++ (y :: ys)) [] hk
+    | cons x xs =>
+      simp only [paint] at he
+      cases he with
+      | skip =>
+        rename_i ht
+        have step := ih p q (g ++ [y]) (x :: xs) hfirst
+          (by simpa only [List.append_assoc,List.cons_append,List.nil_append] using hlast)
+          (by simpa only [paint,List.append_assoc] using ht)
+        simpa only [List.append_assoc,List.cons_append,List.nil_append] using step
+      | keep =>
+        rename_i e ht
+        change (c p, x, c (p ++ [x])) = (c (q ++ g), y, c ((q ++ g) ++ [y])) at e
+        simp only [Prod.mk.injEq] at e
+        obtain ⟨hl,hxy,hr⟩ := e
+        subst y
+        have first := add_gap q g (x :: xs) (hfirst.symm.trans hl)
+        have rest := ih (p ++ [x]) ((q ++ g) ++ [x]) [] xs hr
+          (by simpa only [List.append_nil,List.append_assoc,List.cons_append,List.nil_append]
+            using hlast)
+          (by simpa only [List.append_nil] using ht)
+        intro l r z hh
+        have hh' := first l r z hh
+        simp only [List.append_nil,List.append_assoc,List.cons_append,List.nil_append] at rest
+        simpa only [List.append_assoc] using
+          rest l r z (by simpa only [List.append_assoc] using hh')
+
+theorem painted_grows (u v : Pairs) (h : Painted c u v) :
+    Grows (Insert c) u v :=
+  insert_gaps [] [] [] u v rfl h.2 h.1
+
+theorem action_wqo (N : Nat) : Wqo (@Eq (Fin N → Fin N)) := by
+  let F := Fin N → Fin N
+  have partial_order (xs : List (Fin N)) :
+      Wqo (fun f g : F => ∀ x ∈ xs, f x = g x) := by
+    induction xs with
+    | nil => exact fun _ => ⟨0,1,by decide,by simp⟩
+    | cons x xs ih =>
+      intro f
+      obtain ⟨i,j,hij,hx,ht⟩ := product_wqo (fin_wqo N) ih
+        (fun i => (f i x, f i))
+      refine ⟨i,j,hij,?_⟩
+      intro y hy
+      rcases List.mem_cons.mp hy with rfl | hy
+      · exact hx
+      · exact ht y hy
+  intro f
+  obtain ⟨i,j,hij,he⟩ := partial_order (List.finRange N) f
+  exact ⟨i,j,hij,funext (fun x => he x (List.mem_ofFn.mpr ⟨x,rfl⟩))⟩
+
+/-- Necessity allows arbitrary finite colors, with no congruence assumption. -/
+theorem insertion_necessary
+    (hn : ∀ (N : Nat) (M : DFA N), Closed M → Safe M → ¬ M.accepts ⟨[7],some 18⟩)
+    (h : Wqo (@Eq A)) (c : Pairs → A) : Conflict (Insert c) :=
+  no_dfa_forces hn (painted_wqo h c) painted_grows
+
+/-- A criterion using only length-increasing substitutions. The assigned
+colors can be arbitrary functions, independent of any DFA transition law. -/
+theorem no_finite_iff_positive :
+    (∀ (N : Nat) (M : DFA N), Closed M → Safe M → ¬ M.accepts ⟨[7],some 18⟩) ↔
+      ∀ N, ∀ c : Pairs → Fin N → Fin N, Conflict (Insert c) := by
+  constructor
+  · exact fun hn N c => insertion_necessary hn (action_wqo N) c
+  · intro h N M hc hs hseed
+    let c (u : Pairs) (i : Fin N) := M.run i (unpack u)
+    refine excludes M hc hs hseed ?_ (h N c)
+    rintro u v ⟨x,_,_,he⟩ i
+    exact congrFun he i
+
+#print axioms pack_valid
+#print axioms no_dfa_forces
+#print axioms excludes
+#print axioms painted_wqo
+#print axioms painted_grows
+#print axioms action_wqo
+#print axioms insertion_necessary
+#print axioms no_finite_iff_positive
+end Fusion196.Positive
