@@ -1,0 +1,94 @@
+import OrbitBank
+
+/-! Exact finite-window semantics with variable DFA size. A width-W step
+is tested even if its output has width W+1. -/
+namespace Fusion196.PhysicalWidth
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Agent104.DFASafety.NativeEncodingCompleteness
+open Fusion196.TerminalSaturation
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1000000
+
+open Lychrel196 Fusion196.ExactJoin Agent105WidthSupport9df76b
+
+def Window {N : Nat} (M : DFA N) (W : Nat) : Prop :=
+  ClosedBelow M (W+1) ∧ SafeThrough M W ∧ M.accepts seed
+
+def Clear (W : Nat) : Prop :=
+  ∀ t, (actual t).L ≤ W → ¬ Palindrome (orbit 196 (t+1))
+
+def budget (W : Nat) := (4*(W+1)-10) * ((W+1)/2+1) + 2
+
+theorem window_accepts {N W : Nat} {M : DFA N} (h : Window M W)
+    (t : Nat) (ht : (actual t).L ≤ W) : M.accepts (actual t).word := by
+  induction t with
+  | zero =>
+    change M.accepts root.word
+    rw [root_word]
+    exact h.2.2
+  | succ t ih =>
+    have prev : (actual t).L ≤ W := by
+      change nextWidth (actual t).q (actual t).L ≤ W at ht
+      unfold nextWidth at ht
+      split at ht <;> omega
+    exact h.1 _ _ (Nat.lt_succ_of_le prev) (actual t).valid (ih prev)
+
+theorem window_sound {N W : Nat} {M : DFA N} (h : Window M W) : Clear W := by
+  intro t ht hp
+  exact h.2.1 _ _ ht (actual t).valid (window_accepts h t ht)
+    ((bad_iff (actual_fits t)).mpr hp)
+
+theorem orbit_machine_safe {W : Nat} (h : Clear W) :
+    SafeThrough (orbitMachine (W+1)) W := by
+  intro L q hL ha hi hb
+  obtain ⟨t,_,eq⟩ := (orbit_machine_iff (W+1) _).mp hi
+  let r : Row := ⟨L,q,ha⟩
+  have hr : r.Fits (orbit 196 t) := fits_of_equal_word (actual_fits t) eq
+  obtain ⟨d,hd,_⟩ := actual_fits t
+  obtain ⟨e,he,_⟩ := hr
+  have len : (actual t).L = L := canonical_width_unique hd he
+  exact h t (by rw [len]; exact hL) ((bad_iff hr).mp hb)
+
+theorem finite_window_iff {W : Nat} (hw : 2 ≤ W) :
+    Clear W ↔ ∃ M : DFA (budget W), Window M W := by
+  constructor
+  · intro h
+    have e : ∃ M : DFA ((orbitBank (W+1)).length+2), Window M W :=
+      ⟨orbitMachine (W+1),orbit_machine_closed _,orbit_machine_safe h,
+       orbit_machine_seed _ (by omega)⟩
+    rw [orbit_bank_size] at e
+    exact e
+  · rintro ⟨M,h⟩
+    exact window_sound h
+
+theorem compress_any_window {W : Nat} (hw : 2 ≤ W) :
+    (∃ N, ∃ M : DFA N, Window M W) ↔ ∃ M : DFA (budget W), Window M W :=
+  ⟨fun ⟨_,_,h⟩ => (finite_window_iff hw).mp (window_sound h),
+    fun ⟨M,h⟩ => ⟨_,M,h⟩⟩
+
+/-- Exact polynomial-size reductions for the literal 196 question.
+Separate machines can be chosen at separate widths. -/
+theorem decimal196_iff_quadratic_windows :
+    Decimal196Conjecture ↔ ∀ W, 2 ≤ W → ∃ M : DFA (budget W), Window M W := by
+  constructor
+  · intro h W hw
+    exact (finite_window_iff hw).mp (fun t _ => h (t+1))
+  · intro h
+    change IsLychrel 196
+    intro k
+    cases k with
+    | zero => decide +kernel
+    | succ t =>
+      let W := max 2 (actual t).L
+      have hw : 2 ≤ W := Nat.le_max_left _ _
+      exact (finite_window_iff hw).mpr (h W hw) t (Nat.le_max_right _ _)
+
+theorem decimal196_iff_variable_windows :
+    Decimal196Conjecture ↔ ∀ W, 2 ≤ W → ∃ N, ∃ M : DFA N, Window M W := by
+  rw [decimal196_iff_quadratic_windows]
+  exact ⟨fun h W hw => (compress_any_window hw).mpr (h W hw),
+    fun h W hw => (compress_any_window hw).mp (h W hw)⟩
+
+end Fusion196.PhysicalWidth
