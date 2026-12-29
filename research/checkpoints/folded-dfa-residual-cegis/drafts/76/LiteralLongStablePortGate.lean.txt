@@ -1,0 +1,84 @@
+import LiteralMixedMarkerStock
+import LiteralMixedPaletteBlocks
+namespace Fusion196.LiteralLongStablePortGate
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralGrowthTrimPalette
+open Fusion196.LiteralMixedPaletteReverse Fusion196.LiteralMixedPaletteBlocks
+open Fusion196.LiteralMixedMarkerStock Fusion196.LiteralFlatMarkerAncestry
+open Native610.StableAlphabetLocalization Native610.StableStockResize
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- For stable output, the source is itself Stable4 iff the port
+is exactly the old physical stable carry pair. All other three
+ports consume an outside-stable source at EVERY step. -/
+theorem stable_source_iff_true_port (x l h : Nat) (hx : x=6∨x=12)
+    (hl : l≤1) (hh : h≤1) :
+    Stable (stableBase x+10*l-h) ↔ (l=x/10 ∧ h=x/10) := by
+  have hl' : l=0∨l=1 := by omega
+  have hh' : h=0∨h=1 := by omega
+  rcases hx with rfl|rfl <;> rcases hl' with rfl|rfl <;> rcases hh' with rfl|rfl <;> decide
+
+theorem source_at_true_port (x : Nat) (hx : x=6∨x=12) :
+    stableBase x+10*(x/10)-x/10=x := by
+  rcases hx with rfl|rfl <;> decide
+
+theorem mixed_ports_bits (x : Nat) (q : List Nat) (p : Nat×Nat)
+    (hp : p.1≤1∧p.2≤1) :
+    (mixedBackPorts x q p).1≤1 ∧ (mixedBackPorts x q p).2≤1 := by
+  induction q generalizing p with
+  | nil => exact hp
+  | cons a q ih =>
+    simp only [mixedBackPorts]
+    apply ih
+    unfold mixedBackPort backMarkerPort
+    split <;> omega
+
+theorem stable_block_at_true_port (x n : Nat) (hx : x=6∨x=12) :
+    mixedBackWord x (List.replicate n (toggleSix x)) (x/10,x/10)=List.replicate n x := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    simp [List.replicate_succ,mixedBackWord,mixedBackLetter,mixedBackPort,source_at_true_port x hx,ih]
+
+theorem stable_block_wrong_port_stock (x n l h : Nat) (hx : x=6∨x=12)
+    (hl : l≤1) (hh : h≤1) (hne : (l,h)≠(x/10,x/10)) :
+    outsideCount (mixedBackWord x (List.replicate n (toggleSix x)) (l,h))=n := by
+  induction n generalizing l h with
+  | zero => simp [mixedBackWord,outsideCount]
+  | succ n ih =>
+    have hbad : ¬Stable (stableBase x+10*l-h) := by
+      intro he
+      obtain ⟨h1,h2⟩ := (stable_source_iff_true_port x l h hx hl hh).mp he
+      exact hne (Prod.ext h1 h2)
+    have hne' : (h,l)≠(x/10,x/10) := by
+      intro he
+      exact hne (Prod.ext (congrArg Prod.snd he) (congrArg Prod.fst he))
+    have hi := ih h l hh hl hne'
+    simp [List.replicate_succ,mixedBackWord,mixedBackLetter,mixedBackPort,outsideCount,hbad]
+    simp [outsideCount] at hi
+    omega
+
+/-- A stable-output block longer than the entire available
+outside-stable stock forces the true stable reverse carry and
+a literal pure old-phase source block. -/
+theorem long_stable_block_port_gate (x n S : Nat) (hx : x=6∨x=12)
+    (p : Nat×Nat) (hp : p.1≤1∧p.2≤1) (hn : S<n)
+    (hstock : outsideCount (mixedBackWord x (List.replicate n (toggleSix x)) p)≤S) :
+    p=(x/10,x/10) ∧ mixedBackWord x (List.replicate n (toggleSix x)) p=List.replicate n x := by
+  rcases p with ⟨l,h⟩
+  have he : (l,h)=(x/10,x/10) := by
+    apply Classical.byContradiction
+    intro hne
+    have h := stable_block_wrong_port_stock x n l h hx hp.1 hp.2 hne
+    omega
+  refine ⟨he,?_⟩
+  rw [he]
+  exact stable_block_at_true_port x n hx
+
+#print axioms stable_source_iff_true_port
+#print axioms source_at_true_port
+#print axioms mixed_ports_bits
+#print axioms stable_block_at_true_port
+#print axioms stable_block_wrong_port_stock
+#print axioms long_stable_block_port_gate
+end Fusion196.LiteralLongStablePortGate

@@ -1,0 +1,100 @@
+import LiteralLongStablePortGate
+namespace Fusion196.LiteralLongPaletteRun
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralGrowthTrimPalette
+open Fusion196.LiteralStableNormalize Fusion196.LiteralMixedMarkerStock
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem marker_count_append (x : Nat) (a b : List Nat) :
+    markerCount x (a++b)=markerCount x a+markerCount x b := by
+  simp [markerCount,List.filter_append]
+
+theorem marker_count_stable_replicate (x n : Nat) (hx : x=6∨x=12) :
+    markerCount x (List.replicate n (toggleSix x))=0 := by
+  have hn : toggleSix x≠marker (toggleSix x) := by rcases hx with rfl|rfl <;> decide
+  induction n with
+  | zero => rfl
+  | succ n ih => simp [List.replicate_succ,markerCount,hn] at ih ⊢
+
+/-- If a binary palette word has no literal run of L stable
+symbols, each gap between markers has length <L. The loose
+bound retains exact finite markers, sufficient for cofinal
+extraction and avoiding any assumption of distinct maximal runs. -/
+theorem palette_no_long_run_bound (x L : Nat) (hx : x=6∨x=12)
+    (q : List Nat) (hq : ∀ a∈q,Palette (toggleSix x) a)
+    (hn : ¬∃ a b,q=a++List.replicate L (toggleSix x)++b) :
+    q.length≤(markerCount x q+1)*L+markerCount x q := by
+  induction hlen : q.length using Nat.strongRecOn generalizing q with
+  | ind len ih =>
+    let y := toggleSix x
+    let n := (stripHead y q).1
+    let rest := (stripHead y q).2
+    have hde : q=List.replicate n y++rest := stripHead_decomp y q
+    have hlen' : q.length=n+rest.length := by rw [hde]; simp
+    have hnlt : n<L := by
+      apply Classical.byContradiction
+      intro hle
+      have hnL : L≤n := by omega
+      have hsplit : List.replicate n y=List.replicate L y++List.replicate (n-L) y := by
+        rw [List.replicate_append_replicate,show L+(n-L)=n by omega]
+      apply hn
+      refine ⟨[],List.replicate (n-L) y++rest,?_⟩
+      rw [hde,hsplit]
+      simp only [List.nil_append,List.append_assoc]
+      rfl
+    have hcount : markerCount x q=markerCount x rest := by
+      rw [hde,marker_count_append,marker_count_stable_replicate x n hx]
+      simp
+    have hrest := stripHead_remainder y q
+    change rest.head?≠some y at hrest
+    cases hr : rest with
+    | nil =>
+      rw [hr] at hlen' hcount
+      have hzero : markerCount x q=0 := by rw [hcount]; rfl
+      rw [hzero]
+      simp at hlen' ⊢
+      omega
+    | cons a tail =>
+      have ha : Palette y a := by
+        apply hq a
+        rw [hde,hr]
+        simp
+      have ha' : a=marker y := by
+        rcases ha with h|h
+        · exact False.elim (hrest (by simp [hr,h]))
+        · exact h
+      have htlen : tail.length<len := by rw [hr] at hlen'; simp at hlen'; omega
+      have htail : ∀ b∈tail,Palette (toggleSix x) b := by
+        intro b hb; apply hq b; rw [hde,hr]; simp [hb]
+      have hno : ¬∃ a b,tail=a++List.replicate L y++b := by
+        intro he
+        obtain ⟨a',b,he⟩ := he
+        apply hn
+        refine ⟨List.replicate n y++[a]++a',b,?_⟩
+        rw [hde,hr,he]
+        simp [List.append_assoc,y]
+      have hi := ih tail.length htlen tail htail hno rfl
+      rw [hr] at hcount hlen'
+      have hm : markerCount x (a::tail)=1+markerCount x tail := by
+        rw [ha']; simp [markerCount,y,Nat.add_comm]
+      rw [hm] at hcount
+      simp only [List.length_cons] at hlen'
+      rw [hcount,show 1+markerCount x tail+1=(markerCount x tail+1)+1 by omega,Nat.add_mul]
+      omega
+
+theorem palette_long_run_exists (x L S : Nat) (hx : x=6∨x=12)
+    (q : List Nat) (hq : ∀ a∈q,Palette (toggleSix x) a)
+    (hcount : markerCount x q≤S)
+    (hlen : (S+1)*L+S<q.length) :
+    ∃ a b,q=a++List.replicate L (toggleSix x)++b := by
+  apply Classical.byContradiction
+  intro hn
+  have h := palette_no_long_run_bound x L hx q hq hn
+  have hmul := Nat.mul_le_mul_right L (show markerCount x q+1≤S+1 by omega)
+  omega
+
+#print axioms marker_count_append
+#print axioms marker_count_stable_replicate
+#print axioms palette_no_long_run_bound
+#print axioms palette_long_run_exists
+end Fusion196.LiteralLongPaletteRun
