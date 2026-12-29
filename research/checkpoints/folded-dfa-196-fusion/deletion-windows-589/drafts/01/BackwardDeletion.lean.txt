@@ -1,0 +1,251 @@
+import UniversalDeletion
+
+/-! Backward search for a fixed color count stabilizes on a finite basis.
+No uniform bound on the number of arithmetic transitions is assumed. -/
+namespace Fusion196.UniversalDeletion.Backward
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open DecimalDigits FoldedDecimal Fusion196.Positive
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2500000
+set_option maxRecDepth 5000
+
+abbrev Code := List Letter × Fin 20
+def encode (w : Word) : Code := (w.pairs.map letter,slot w.center)
+def decode (w : Code) : Word := unpack w.1 w.2
+def seedCode : Code := encode ⟨[7],some 18⟩
+
+def order (k : Nat) (a b : Code) : Prop := Smaller k a.1 b.1 ∧ a.2 = b.2
+
+theorem order_wqo (k : Nat) : Wqo (order k) :=
+  product_wqo (smaller_wqo k) (fin_wqo 20)
+
+variable {k : Nat}
+
+theorem order_refl (k : Nat) (a : Code) : order k a a := ⟨reflexive k _,rfl⟩
+
+theorem order_trans {a b c : Code} (h : order k a b) (g : order k b c) :
+    order k a c := ⟨transitive h.1 g.1,h.2.trans g.2⟩
+
+theorem enc_dec (xs : List Letter) (c : Fin 20) :
+    encode (unpack xs c) = (xs,c) := by
+  apply Prod.ext
+  · change (raw xs).map letter = xs
+    induction xs with
+    | nil => rfl
+    | cons x xs ih =>
+      have hx : letter x.val = x := Fin.ext (Nat.mod_eq_of_lt x.isLt)
+      change letter x.val :: (raw xs).map letter = x :: xs
+      rw [hx,ih]
+  · change slot (if c.val < 19 then some c.val else none) = c
+    by_cases h : c.val < 19
+    · rw [if_pos h]
+      exact Fin.ext (Nat.mod_eq_of_lt h)
+    · rw [if_neg h]
+      apply Fin.ext
+      change 19 = c.val
+      omega
+
+theorem dec_enc (L : Nat) (q : Nat → Nat) (ha : Admissible L q) :
+    decode (encode (foldPrefix L q)) = foldPrefix L q := unpack_fold L q ha
+
+theorem descend {a b : Code} (ho : order k a b) (h : Reach k (decode b)) :
+    Reach k (decode a) := by
+  unfold decode
+  rw [ho.2]
+  exact .erase _ ho.1 h
+
+def Goal (k : Nat) (a : Code) : Prop :=
+  ∃ L q, Admissible L q ∧ BadWord L q ∧ order k (encode (foldPrefix L q)) a
+
+def Edge (k : Nat) (a b : Code) : Prop :=
+  ∃ L q, Admissible L q ∧ order k (encode (foldPrefix L q)) a ∧
+    b = encode (foldPrefix (nextWidth q L) (nextColumns q L))
+
+def Back (k : Nat) : Nat → Code → Prop
+  | 0, a => Goal k a
+  | n+1, a => Back k n a ∨ ∃ b, Edge k a b ∧ Back k n b
+
+theorem upward {a b : Code} (ho : order k a b) (n : Nat) (h : Back k n a) :
+    Back k n b := by
+  induction n with
+  | zero =>
+    obtain ⟨L,q,ha,hb,hs⟩ := h
+    exact ⟨L,q,ha,hb,order_trans hs ho⟩
+  | succ n ih =>
+    rw [Back] at h ⊢
+    rcases h with h | ⟨c,⟨L,q,ha,hs,he⟩,hc⟩
+    · exact .inl (ih h)
+    · exact .inr ⟨c,⟨L,q,ha,order_trans hs ho,he⟩,hc⟩
+
+theorem monotone {m n : Nat} {a : Code} (le : m ≤ n) (h : Back k m a) :
+    Back k n a := by
+  induction le with
+  | refl => exact h
+  | step _ ih => rw [Back]; exact .inl ih
+
+theorem backwards {a : Code} (h : Reach k (decode a)) (n : Nat)
+    (hb : Back k n a) : Conflict k := by
+  induction n generalizing a with
+  | zero =>
+    obtain ⟨L,q,ha,hbad,hs⟩ := hb
+    have h' := descend hs h
+    rw [dec_enc L q ha] at h'
+    exact ⟨L,q,ha,h',hbad⟩
+  | succ n ih =>
+    rw [Back] at hb
+    rcases hb with hb | ⟨b,⟨L,q,ha,hs,rfl⟩,hb⟩
+    · exact ih h hb
+    · have h' := descend hs h
+      rw [dec_enc L q ha] at h'
+      refine ih ?_ hb
+      rw [dec_enc _ _ (NormalizationBridge.admissible_next q L ha)]
+      exact .next L q ha h'
+
+theorem lift_back {w : Word} (hr : Reach k w) (n : Nat)
+    (h : Back k n (encode w)) : ∃ m, Back k m seedCode := by
+  induction hr generalizing n with
+  | seed => exact ⟨n,h⟩
+  | next L q ha _ ih =>
+    apply ih (n+1)
+    rw [Back]
+    exact .inr ⟨_,⟨L,q,ha,order_refl _ _,rfl⟩,h⟩
+  | @erase u v c hs _ ih =>
+    apply ih n
+    rw [enc_dec] at h ⊢
+    exact upward (a := (u,c)) ⟨hs,rfl⟩ _ h
+
+theorem conflict_iff (k : Nat) : Conflict k ↔ ∃ n, Back k n seedCode := by
+  constructor
+  · rintro ⟨L,q,ha,hr,hb⟩
+    exact lift_back hr 0 ⟨L,q,ha,hb,order_refl _ _⟩
+  · rintro ⟨n,hn⟩
+    exact backwards (a := seedCode) Reach.seed n hn
+
+def Stable (k n : Nat) : Prop := ∀ a, Back k (n+1) a → Back k n a
+
+theorem stabilization (k : Nat) : ∃ n, Stable k n := by
+  apply Classical.byContradiction
+  intro hn
+  have bad : ∀ n, ∃ a, Back k (n+1) a ∧ ¬ Back k n a := by
+    intro n
+    apply Classical.byContradiction
+    intro h
+    exact hn ⟨n,fun a h' => Classical.byContradiction (fun e => h ⟨a,h',e⟩)⟩
+  let f := fun i => Classical.choose (bad i)
+  have hf (i : Nat) : Back k (i+1) (f i) ∧ ¬ Back k i (f i) :=
+    Classical.choose_spec (bad i)
+  obtain ⟨i,j,hij,he⟩ := order_wqo k f
+  exact (hf j).2 (monotone hij (upward he (i+1) (hf i).1))
+
+theorem stable_all {n : Nat} (h : Stable k n) (m : Nat) (a : Code)
+    (hb : Back k m a) : Back k n a := by
+  induction m generalizing a with
+  | zero => exact monotone (Nat.zero_le n) hb
+  | succ m ih =>
+    rw [Back] at hb
+    rcases hb with hb | ⟨b,he,ht⟩
+    · exact ih a hb
+    · apply h a
+      rw [Back]
+      exact .inr ⟨b,he,ih b ht⟩
+
+theorem finite_basis (k n : Nat) :
+    ∃ bs : List Code, (∀ b ∈ bs, Back k n b) ∧
+      ∀ a, Back k n a → ∃ b ∈ bs, order k b a := by
+  apply Classical.byContradiction
+  intro hn
+  have more : ∀ bs : List Code,
+      ∃ a, Back k n a ∧ ¬ ∃ b ∈ bs, Back k n b ∧ order k b a := by
+    classical
+    intro bs
+    apply Classical.byContradiction
+    intro h
+    apply hn
+    refine ⟨bs.filter (fun b => decide (Back k n b)),?_,?_⟩
+    · intro b hb
+      exact of_decide_eq_true (List.mem_filter.mp hb).2
+    · intro a ha
+      have ex : ∃ b ∈ bs, Back k n b ∧ order k b a :=
+        Classical.byContradiction (fun he => h ⟨a,ha,he⟩)
+      obtain ⟨b,hb,hc,hd⟩ := ex
+      exact ⟨b,List.mem_filter.mpr ⟨hb,decide_eq_true hc⟩,hd⟩
+  let pick (bs : List Code) := Classical.choose (more bs)
+  let build : Nat → List Code :=
+    Nat.rec (motive := fun _ => List Code) [] (fun _ bs => pick bs :: bs)
+  let f (n : Nat) := pick (build n)
+  have hf (i : Nat) : Back k n (f i) ∧
+      ¬ ∃ b ∈ build i, Back k n b ∧ order k b (f i) :=
+    Classical.choose_spec (more (build i))
+  have before (i j : Nat) (hij : i < j) : f i ∈ build j := by
+    induction j with
+    | zero => omega
+    | succ j ih =>
+      change f i ∈ f j :: build j
+      by_cases he : i = j
+      · subst i
+        exact List.mem_cons_self
+      · exact List.mem_cons_of_mem _ (ih (by omega))
+  obtain ⟨i,j,hij,he⟩ := order_wqo k f
+  exact (hf j).2 ⟨_,before _ _ hij,(hf i).1,he⟩
+
+/-- For each fixed color count, one finite stage and one finite basis
+describe the full backward set, for all physical widths at once. -/
+theorem finite_limit (k : Nat) :
+    ∃ n bs, Stable k n ∧ ∀ a, (∃ m, Back k m a) ↔ ∃ b ∈ (bs : List Code), order k b a := by
+  obtain ⟨n,hs⟩ := stabilization k
+  obtain ⟨bs,hb,ha⟩ := finite_basis k n
+  refine ⟨n,bs,hs,?_⟩
+  intro a
+  constructor
+  · rintro ⟨m,hm⟩
+    exact ha a (stable_all hs m a hm)
+  · rintro ⟨b,h,h'⟩
+    exact ⟨n,upward h' n (hb b h)⟩
+
+/-- At stabilization, seed membership excludes every DFA of this size.
+Seed absence yields an original finite certificate, possibly much larger. -/
+theorem alternatives {n : Nat} (hs : Stable k n) :
+    (Back k n seedCode →
+      ∀ M : DFA k, Closed M → Safe M → ¬ M.accepts ⟨[7],some 18⟩) ∧
+    (¬ Back k n seedCode →
+      ∃ N, ∃ M : DFA N, Closed M ∧ Safe M ∧ M.accepts ⟨[7],some 18⟩) := by
+  constructor
+  · intro h
+    exact conflict_excludes ((conflict_iff k).mpr ⟨n,h⟩)
+  · intro h
+    apply certificate_of_gap k
+    intro hc
+    obtain ⟨m,hm⟩ := (conflict_iff k).mp hc
+    exact h (stable_all hs m _ hm)
+
+theorem no_finite_dfa_196_iff_stable :
+    (∀ (N : Nat) (M : DFA N), Closed M → Safe M →
+      ¬ M.accepts ⟨[7], some 18⟩) ↔
+    ∀ k, 0 < k → ∀ n, Stable k n → Back k n seedCode := by
+  constructor
+  · intro h k hk n hs
+    obtain ⟨m,hm⟩ := (conflict_iff k).mp (no_finite_dfa_196_iff_deletions.mp h k hk)
+    exact stable_all hs m _ hm
+  · intro h N M hc hs
+    obtain ⟨n,hn⟩ := stabilization N
+    exact (alternatives hn).1 (h N M.positive n hn) M hc hs
+
+#print axioms order_wqo
+#print axioms enc_dec
+#print axioms descend
+#print axioms upward
+#print axioms monotone
+#print axioms backwards
+#print axioms lift_back
+#print axioms conflict_iff
+#print axioms stabilization
+#print axioms stable_all
+#print axioms finite_basis
+#print axioms finite_limit
+#print axioms alternatives
+#print axioms no_finite_dfa_196_iff_stable
+
+end Fusion196.UniversalDeletion.Backward
