@@ -1,0 +1,229 @@
+import P196.Direct196Nongrowth.OneEightFourteenElevenIncoming
+import P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness
+import P196.Direct196Overflow.ForwardPrefix
+import P196.Direct196Nongrowth.TOnePrefixLookup
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+A canonical [10,7,7,4] word at time at least101 is impossible.
+Its SAME nongrowing predecessor has prefix [5,3,13], excluded by the
+already saved second_branch_five_lookups. No lookup is recalculated here.
+A SAME growing predecessor has [9,17,9] and reflected-third carry0;
+its fourth output is at least9, contradicting4.
+The final endpoint retains the complete [1,8,14,11] incoming data and
+excludes only the joint zero choice of its three low carry bits.
+-/
+
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  NormalizationBridge P196.Prefix10171.Branch1279Transport
+  SevenColumnProjection SevenColumn.Certificate Agent124.CodeCert
+  Direct196Overflow.ForwardPrefix
+  Direct196Nongrowth.OneEightFourteenElevenIncoming
+
+namespace Direct196Nongrowth.TenSevenSevenFourExclusion
+
+private theorem nongrowing_inverse
+    (p : Nat → Nat) (L i v : Nat) (ha : Admissible L p)
+    (fit : i < L) (nongrowing : carry p L = 0)
+    (positive : 1 ≤ v) (upper : v ≤ 17) (notNine : v ≠ 9)
+    (output : nextColumns p L i = v) :
+    p i = 10 * carry p (L - i) + (v - carry p i) / 2 ∧
+    carry p (L - (i + 1)) = (v - carry p i) % 2 ∧
+    carry p (i + 1) = carry p (L - i) := by
+  have transition := folded_carry_transition p L i fit ha.2.2.2.1
+  have emission := folded_emission_no_overflow p L i fit ha.2.2.2.1 nongrowing
+  have lowBit := carry_bounded p L ha.2.2.1 i (by omega)
+  have highBit := carry_bounded p L ha.2.2.1 (L - 1 - i) (by omega)
+  have old := Actual196BSecondNongrowingRootOneNongrowingUniqueness.nongrowing_inverse_unique
+    v (p i) (carry p i) (carry p (L - i)) (carry p (L - 1 - i))
+    positive upper notNine (by have h := ha.2.2.1 i fit; omega)
+    (by omega) (by omega)
+    (by
+      change (p i + carry p (L - 1 - i)) / 10 = carry p (L - i)
+      exact transition.2.symm)
+    (by
+      change v = (p i + carry p i) % 10 + (p i + carry p (L - 1 - i)) % 10
+      simpa only [output] using emission)
+  have index : L - 1 - i = L - (i + 1) := by omega
+  refine ⟨old.1, by simpa only [index] using old.2.1, ?_⟩
+  have low : (p i + carry p i) / 10 = carry p (L - i) := old.2.2
+  exact transition.1.trans low
+
+private theorem nongrowing_prefix
+    (p q : Nat → Nat) (L M : Nat)
+    (ha : Admissible L p) (edge : PhysicalStep p q L M)
+    (fit : 5 ≤ M) (prefixQ : Prefix q M 10 7 7)
+    (nongrowing : carry p L = 0) :
+    Prefix p L 5 3 13 := by
+  have width : L = M := by
+    simpa only [nextWidth, nongrowing, if_true] using edge.1.symm
+  have zero : carry p 0 = 0 := rfl
+  have first := nongrowing_inverse p L 0 10 ha (by omega) nongrowing
+    (by decide) (by decide) (by decide)
+    ((edge.2 0 (by omega)).symm.trans prefixQ.2.1)
+  simp only [Nat.zero_add, Nat.sub_zero, nongrowing, zero, Nat.mul_zero,
+    Nat.reduceDiv, Nat.reduceMod] at first
+  have lowOne : carry p 1 = 0 := first.2.2
+  have highOne : carry p (L - 1) = 0 := first.2.1
+  have second := nongrowing_inverse p L 1 7 ha (by omega) nongrowing
+    (by decide) (by decide) (by decide)
+    ((edge.2 1 (by omega)).symm.trans prefixQ.2.2.1)
+  simp only [lowOne, highOne, Nat.reduceAdd, Nat.mul_zero, Nat.zero_add,
+    Nat.sub_zero, Nat.reduceDiv, Nat.reduceMod] at second
+  have lowTwo : carry p 2 = 0 := second.2.2
+  have highTwo : carry p (L - 2) = 1 := second.2.1
+  have third := nongrowing_inverse p L 2 7 ha (by omega) nongrowing
+    (by decide) (by decide) (by decide)
+    ((edge.2 2 (by omega)).symm.trans prefixQ.2.2.2)
+  simp only [lowTwo, highTwo, Nat.reduceAdd, Nat.mul_one, Nat.sub_zero,
+    Nat.reduceDiv, Nat.reduceMod] at third
+  exact ⟨by omega, first.1, second.1, third.1⟩
+
+private theorem growing_third
+    (X H J : Nat) (bitH : H ≤ 1)
+    (high : H = (X + J) / 10)
+    (emitted : 7 = (X + 1) % 10 + (17 + H) % 10) :
+    X = 9 ∧ H = 0 ∧ J = 0 := by
+  have residue : (17 + H) % 10 = 7 + H := by omega
+  rw [residue] at emitted
+  have zeroHigh : H = 0 := by omega
+  have zeroResidue : (X + 1) % 10 = 0 := by omega
+  have belowTen : X + J < 10 := by omega
+  exact ⟨by omega, zeroHigh, by omega⟩
+
+private theorem growing_fourth_lower
+    (p q : Nat → Nat) (L M : Nat)
+    (ha : Admissible L p) (edge : PhysicalStep p q L M)
+    (fit : 5 ≤ M) (prefixQ : Prefix q M 10 7 7)
+    (growing : carry p L = 1) :
+    9 ≤ q 3 := by
+  have fitFour : 4 ≤ L := by
+    have width := edge.1
+    unfold nextWidth at width
+    split at width <;> omega
+  have out0 : nextColumns p L 0 = 10 :=
+    (edge.2 0 (by omega)).symm.trans prefixQ.2.1
+  have outer := next_column_overflow_outer p L ha.1 growing
+  have bound0 := ha.2.2.1 0 ha.1
+  have head : p 0 = 9 ∧ carry p 1 = 0 := by constructor <;> omega
+  have bitHighOne := carry_bounded p L ha.2.2.1 (L - 1) (by omega)
+  have step0 := folded_carry_transition p L 0 (by omega) ha.2.2.2.1
+  have highFirst : 1 = (9 + carry p (L - 1)) / 10 := by
+    simpa only [Nat.sub_zero, head.1, growing] using step0.2
+  have highOne : carry p (L - 1) = 1 := by omega
+  have delay0 := folded_delay_update p L 0 (by omega) ha.2.2.2.1
+  have emission1 := folded_emission_overflow p L 1 (by omega) growing
+  rw [delay0] at emission1
+  have out1 : nextColumns p L 1 = 7 :=
+    (edge.2 1 (by omega)).symm.trans prefixQ.2.2.1
+  have secondResidue : p 1 % 10 = 7 := by
+    simpa only [out1, head.1, head.2, highOne, Nat.zero_add,
+      Nat.sub_zero, Nat.add_zero, Nat.reduceAdd, Nat.reduceMod] using emission1.symm
+  have step1 := folded_carry_transition p L 1 (by omega) ha.2.2.2.1
+  have index1 : L - 1 - 1 = L - 2 := by omega
+  have highSecond : 1 = (p 1 + carry p (L - 2)) / 10 := by
+    simpa only [highOne, index1] using step1.2
+  have bound1 := ha.2.2.1 1 (by omega)
+  have bitHighTwo := carry_bounded p L ha.2.2.1 (L - 2) (by omega)
+  have second : p 1 = 17 := by omega
+  have lowTwo : carry p 2 = 1 := by
+    simpa only [second, head.2, Nat.add_zero, Nat.reduceDiv] using step1.1
+  have delay1 := folded_delay_update p L 1 (by omega) ha.2.2.2.1
+  have emission2 := folded_emission_overflow p L 2 (by omega) growing
+  rw [delay1] at emission2
+  have out2 : nextColumns p L 2 = 7 :=
+    (edge.2 2 (by omega)).symm.trans prefixQ.2.2.2
+  have thirdEquation : 7 = (p 2 + 1) % 10 +
+      (17 + carry p (L - 2)) % 10 := by
+    simpa only [out2, second, lowTwo, index1] using emission2
+  have step2 := folded_carry_transition p L 2 (by omega) ha.2.2.2.1
+  have index2 : L - 1 - 2 = L - 3 := by omega
+  have highThird : carry p (L - 2) = (p 2 + carry p (L - 3)) / 10 := by
+    simpa only [index2] using step2.2
+  have third := growing_third (p 2) (carry p (L - 2))
+    (carry p (L - 3)) bitHighTwo highThird thirdEquation
+  have lowThree : carry p 3 = 1 := by
+    simpa only [third.1, lowTwo, Nat.reduceAdd, Nat.reduceDiv] using step2.1
+  have delay2 := folded_delay_update p L 2 (by omega) ha.2.2.2.1
+  have emission3 := folded_emission_overflow p L 3 (by omega) growing
+  rw [delay2] at emission3
+  have fourthEquation : q 3 = (p 3 + 1) % 10 + 9 := by
+    have out3 := (edge.2 3 (by omega)).symm
+    simpa only [out3, third.1, third.2.2, lowThree, index2,
+      Nat.add_zero, Nat.reduceMod] using emission3
+  omega
+
+theorem physical_ten_seven_seven_four_prefix_mem_impossible
+    (p q : Nat → Nat) (L M : Nat)
+    (ha : Admissible L p) (edge : PhysicalStep p q L M)
+    (fit : 5 ≤ M) (prefixQ : Prefix q M 10 7 7) (fourthQ : q 3 = 4)
+    (member : Agent124.Forward.Mem Agent124.FwdW3.fset (wordPrefix p 3)) :
+    False := by
+  have totalBit := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)
+  by_cases nongrowing : carry p L = 0
+  · have forced := nongrowing_prefix p q L M ha edge fit prefixQ nongrowing
+    have prefixWord : wordPrefix p 3 = [p 0, p 1, p 2] := by
+      rw [wordPrefix_eq_range_map]
+      rfl
+    have absent : lookupC Agent124.FwdW3.fset (wordCode [5,3,13]) = none := by
+      simpa only [Agent124.CodeCert.R] using
+        Direct196Nongrowth.TOnePrefixLookup.second_branch_five_lookups.2.2.1
+    unfold Agent124.Forward.Mem at member
+    rw [prefixWord, forced.2.1, forced.2.2.1, forced.2.2.2, absent] at member
+    contradiction
+  · have growing : carry p L = 1 := by omega
+    have lower := growing_fourth_lower p q L M ha edge fit prefixQ growing
+    omega
+
+theorem actual_ten_seven_seven_four_impossible
+    (t L : Nat) (d : Nat → Nat) (fit : 5 ≤ L)
+    (can : Canonical (orbit 196 t) d L) (age : 101 ≤ t)
+    (prefixData : Prefix (columnSum d L) L 10 7 7)
+    (fourth : columnSum d L 3 = 4) : False := by
+  obtain ⟨p, M, canP⟩ := canonical_exists
+    (orbit 196 (t - 1)) (orbit_positive 196 (by decide) (t - 1))
+  have clock : (t - 1) + 1 = t := by omega
+  have edge : PhysicalStep (columnSum p M) (columnSum d L) M L := by
+    have target : Canonical (orbit 196 ((t - 1) + 1)) d L := by
+      simpa only [clock] using can
+    exact physical_step_of_orbit 196 (t - 1) p d M L canP target
+  have member := (late_prefix_mem (t - 1) M p canP (by omega)).2
+  exact physical_ten_seven_seven_four_prefix_mem_impossible
+    (columnSum p M) (columnSum d L) M L
+    (canonical_admissible (orbit 196 (t - 1)) p M canP)
+    edge fit prefixData fourth member
+
+theorem actual_one_eight_fourteen_eleven_nonzero_ports
+    (t : Nat) (p q : Nat → Nat) (L M : Nat)
+    (can : Canonical (orbit 196 t) p L) (age : 101 ≤ t)
+    (data : OneEightFourteenElevenIncomingData
+      (columnSum p L) q L M) :
+    OneEightFourteenElevenIncomingData (columnSum p L) q L M ∧
+    ¬ (carry (columnSum p L) 2 = 0 ∧
+       carry (columnSum p L) 3 = 0 ∧
+       carry (columnSum p L) 4 = 0) := by
+  refine ⟨data, ?_⟩
+  intro zeros
+  rcases data with
+    ⟨haP, _edge, _fitQ, _prefixQ, _fourthQ, _growing, _width, fitFour,
+      head, _lowOne, _bitTwo, _bitThree, _bitFour,
+      _highOne, _highTwo, _highThree, prefixP, fourthP⟩
+  have exactPrefix : Prefix (columnSum p L) L 10 7 7 := by
+    simpa only [zeros.1, zeros.2.1, Nat.mul_zero, Nat.add_zero] using prefixP
+  have exactFourth : columnSum p L 3 = 4 := by
+    simpa only [zeros.2.2, Nat.mul_zero, Nat.add_zero] using fourthP
+  have fitFive : 5 ≤ L := by
+    apply Decidable.byContradiction
+    intro tooSmall
+    have widthFour : L = 4 := by omega
+    have reflection := haP.2.2.2.1 0 (by omega)
+    have equalEnds : columnSum p L 0 = columnSum p L 3 := by
+      simpa only [widthFour, Nat.sub_zero, Nat.reduceSub] using reflection
+    omega
+  exact actual_ten_seven_seven_four_impossible
+    t L p fitFive can age exactPrefix exactFourth
+
+end Direct196Nongrowth.TenSevenSevenFourExclusion

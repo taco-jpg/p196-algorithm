@@ -1,0 +1,128 @@
+function reviewToneDetailedSources(I,U) {
+ const checks=[], check=(name,pass)=>{checks.push({name,pass:!!pass}); if(!pass)throw Error("SOURCE_REVIEW: "+name);};
+ const norm=s=>s.trim().replace(/\s+/g," ");
+ const ident=(s,p)=>U.git(s)===p.blob&&U.bytes(s)===p.bytes&&U.sha256(s)===p.sha256;
+ const mask=s=>{let o="",i=0,depth=0,line=false,str=false;while(i<s.length){const a=s[i],b=s[i+1];if(line){if(a==="\n"){line=false;o+="\n";}else o+=" ";i++;continue;}if(depth){if(a==="/"&&b==="-"){depth++;o+="  ";i+=2;}else if(a==="-"&&b==="/"){depth--;o+="  ";i+=2;}else{o+=a==="\n"?"\n":" ";i++;}continue;}if(str){o+=a;if(a==="\\"&&i+1<s.length){o+=s[++i];}else if(a==='"')str=false;i++;continue;}if(a==='"'){str=true;o+=a;i++;continue;}if(a==="/"&&b==="-"){depth=1;o+="  ";i+=2;continue;}if(a==="-"&&b==="-"){line=true;o+="  ";i+=2;continue;}o+=a;i++;}if(depth||str)throw Error("unterminated Lean lexical unit");return o;};
+ const declarations=raw=>{const s=mask(raw),ms=[...s.matchAll(/^(?:private\s+)?(?:def|theorem)\s+([A-Za-z0-9_'.]+)/gm)];return Object.fromEntries(ms.map((m,i)=>[m[1],raw.slice(m.index,i+1<ms.length?ms[i+1].index:s.lastIndexOf("\nend ")).trim()]));};
+ const header=d=>d.slice(0,d.indexOf(":=")).trim();
+ const signature=d=>norm(header(d).replace(/^(?:private\s+)?(?:theorem|def)\s+[A-Za-z0-9_'.]+\s*/,""));
+ const binders=header=>{const s=header.replace(/^(?:private\s+)?(?:theorem|def|example)\s*(?:[A-Za-z0-9_'.]+\s*)?/,"");let i=0,names=[];while(i<s.length){while(/\s/.test(s[i]||"")&&i<s.length)i++;if(s[i]!=="(")break;let st=i++,dep=1;while(i<s.length&&dep){if(s[i]==="(")dep++;if(s[i]===")")dep--;i++;}const g=s.slice(st+1,i-1);names.push(...g.slice(0,g.indexOf(":")).trim().split(/\s+/));}return names;};
+ const j=key=>JSON.parse(I[key].raw);
+ for(const [key,b]of Object.entries(I)){check(key+" complete byte identity",U.bytes(b.raw)===b.pin.bytes);check(key+" complete Git identity",U.git(b.raw)===b.pin.blob);check(key+" complete SHA256 identity",U.sha256(b.raw)===b.pin.sha256);}
+ const C=j("conservation"),R=j("generic_R1_conservation"),P=j("parent_peer"),N=j("ng_interfaces"),L=j("late_contract"),T=j("three_more_interfaces");
+ const g=I.generic_R1.raw,o=I.outer.raw,ga=I.generic_audit.raw,oa=I.outer_audit.raw;
+ for(const [label,s,p]of [["old generic",C.complete_old_generic_source,C.old_generic_source],["old outer",C.complete_old_outer_source,C.old_outer_source],["R0 generic",C.complete_new_generic_source,C.generic_source],["selected outer",C.complete_new_outer_source,C.outer_source]])check(label+" embedded complete identity",ident(s,p));
+ check("outer selected complete equality",C.complete_new_outer_source===o);
+ check("generic R0 exact preimage",R.complete_before===C.complete_new_generic_source);
+ check("generic R1 selected whole body",R.complete_after===g);
+ for(const [key,p]of [["unchanged_audit",C.generic_audit],["unchanged_outer_source",C.outer_source],["unchanged_outer_audit",C.outer_audit]])check(key+" exact",U.eq(R[key],p));
+ const head=s=>s.slice(0,s.indexOf("\ndef CanonicalTwoNineNine")),tail=s=>s.slice(s.lastIndexOf("\nend Direct196Nongrowth.")),body=s=>s.slice(head(s).length,s.length-tail(s).length);
+ let v=body(C.complete_old_outer_source);
+ check("25 declared outer spans",C.outer_declaration_edits.length===25);
+ for(const[i,e]of C.outer_declaration_edits.entries()){check("outer forward unique "+i,v.split(e.before).length===2);v=v.replace(e.before,e.after);}
+ check("outer whole forward declarations",v===body(o));
+ for(let i=24;i>=0;i--){const e=C.outer_declaration_edits[i];check("outer inverse unique "+i,v.split(e.after).length===2);v=v.replace(e.after,e.before);}
+ check("outer full source inverse",head(C.complete_old_outer_source)+v+tail(C.complete_old_outer_source)===C.complete_old_outer_source);
+ v=R.complete_before;check("four generic R1 spans",R.edits.length===4);
+ for(const[i,e]of R.edits.entries()){check("R1 forward unique "+i,v.split(e.before).length===2);v=v.replace(e.before,e.after);}
+ check("R1 whole forward",v===g);
+ for(let i=3;i>=0;i--){const e=R.edits[i];check("R1 inverse unique "+i,v.split(e.after).length===2);v=v.replace(e.after,e.before);}
+ check("R1 whole inverse",v===R.complete_before);
+ check("R1 explicit input delta zero",R.new_explicit_inputs===0);check("R1 h-choice delta zero",R.new_h_choices===0);check("R1 clock assumption delta zero",R.new_clock_assumptions===0);
+ check("parent genuine whole peer",P.genuine_independent_review===true&&P.whole_new_source_review===true&&P.all_checks_pass===true&&P.blocking_findings.length===0);
+ for(const p of [C.old_generic_source,C.old_outer_source])check("old source externally reviewed "+p.blob,P.selected_sources.some(x=>x.blob===p.blob&&x.bytes===p.bytes&&x.sha256===p.sha256));
+ const gd=declarations(g),od=declarations(o),ogd=declarations(C.complete_old_generic_source),ood=declarations(C.complete_old_outer_source);
+ check("generic declaration set",U.eq(Object.keys(gd),["DetailedPredecessorBranches","ActualFiveFourteenNineEightDetailedHistory","actual_five_fourteen_nine_eight_detailed_history"]));
+ check("outer declaration set",U.eq(Object.keys(od),["CanonicalTwoNineNineTOneDetailedData","attach_tone_detailed","CanonicalTailZeroZeroTOneDetailedBoundaryData","ActualCorrelatedTailZeroZeroTOneDetailedHistoryData","actual196_correlated_tail_zero_zero_tone_detailed_history"]));
+ const endpoints=[
+ {kind:"generic",s:g,a:ga,d:gd.actual_five_fourteen_nine_eight_detailed_history,module:"P196.Direct196Nongrowth.CanonicalFiveFourteenNineEightDetailedHistory",qualified:"Direct196Nongrowth.CanonicalFiveFourteenNineEightDetailedHistory.actual_five_fourteen_nine_eight_detailed_history",names:["t","V","q","data","age"]},
+ {kind:"outer",s:o,a:oa,d:od.actual196_correlated_tail_zero_zero_tone_detailed_history,module:"P196.Direct196Nongrowth.CanonicalTailZeroZeroTOneDetailed",qualified:"Direct196Nongrowth.CanonicalTailZeroZeroTOneDetailed.actual196_correlated_tail_zero_zero_tone_detailed_history",names:["time","dT","dU","dV","LT","LU","LV","U","V","data"]}
+ ];
+ for(const e of endpoints){
+  const am=mask(e.a),ei=am.indexOf("\nexample"),as=am.slice(ei+1),ae=as.indexOf(":="),at=as.slice("example".length,ae);
+  check(e.kind+" audit exactly one example",[...am.matchAll(/^example\b/gm)].length===1);
+  check(e.kind+" complete full type",signature(e.d)===norm(at));
+  check(e.kind+" full input arity/order",U.eq(binders(header(e.d)),e.names));
+  check(e.kind+" qualified axiom query",am.includes("#print axioms "+e.qualified));
+  check(e.kind+" exactly one qualified query",[...am.matchAll(/^#print axioms /gm)].length===1);
+  check(e.kind+" exact audit import",am.match(/^import .+$/gm).join("\n")==="import "+e.module);
+  check(e.kind+" ordered audit application",norm(as.slice(ae+2).split("#print")[0])===e.qualified.split(".").pop()+" "+e.names.join(" "));
+  check(e.kind+" autoImplicit false",e.s.includes("set_option autoImplicit false")&&e.a.includes("set_option autoImplicit false"));
+  check(e.kind+" async false",e.s.includes("set_option Elab.async false")&&e.a.includes("set_option Elab.async false"));
+  check(e.kind+" no proof bypass",!/\b(sorry|admit|axiom|unsafe|native_decide)\b/.test(mask(e.s)));
+  check(e.kind+" no new canonical choice",!/\b(canonical_exists|Classical\.choose|choose)\b/.test(mask(e.s)));
+ }
+ const genericImports=[...mask(g).matchAll(/^import (\S+)$/gm)].map(m=>m[1]);
+ check("generic imports exact",U.eq(genericImports,["P196.Direct196Nongrowth.CanonicalFiveFourteenNineEightThreeCases","P196.Direct196Nongrowth.TwoSeventeenNineThreeIncoming","P196.Direct196Nongrowth.FourteenEighteenZeroSeventeenThreeMore"]));
+ check("outer imports exact",U.eq([...mask(o).matchAll(/^import (\S+)$/gm)].map(m=>m[1]),["P196.Direct196Nongrowth.CanonicalTailZeroZeroTOneThreeCases","P196.Direct196Nongrowth.CanonicalFiveFourteenNineEightDetailedHistory"]));
+ check("generic whole prior history first",norm(gd.ActualFiveFourteenNineEightDetailedHistory).includes(": Prop := ActualFiveFourteenNineEightThreeCaseHistory t V q ∧ 104 ≤ t ∧"));
+ const oldHistory=ogd.ActualFiveFourteenNineEightThreeCaseHistory;
+ const newHistory=gd.ActualFiveFourteenNineEightDetailedHistory;
+ const oldExist=oldHistory.slice(oldHistory.indexOf("∃ (h"));
+ const expectedExist=oldExist+" ∧\n  DetailedPredecessorBranches (t - 1) LH h";
+ check("all original h witness fields literal",norm(newHistory.slice(newHistory.indexOf("∃ (h")))===norm(expectedExist));
+ check("generic no replacement h choice",(mask(g).match(/\brcases data with/g)||[]).length===1);
+ const gproof=gd.actual_five_fourteen_nine_eight_detailed_history;
+ check("wholeData preserved",gproof.includes("have wholeData := data")&&gproof.includes("refine ⟨wholeData, age, h, LH, canH, clockH, ageH, widthH,\n    columnsH, edgeH, haH, lateH, fourthDataH, fitH, casesH, ?_⟩"));
+ check("all three cases retained",gproof.includes("rcases casesH with nongrowing | growingZero | growingNine"));
+ check("NG same h complete call",norm(gproof).includes("actual_two_seventeen_nine_three_history (t - 1) LH h canH (by omega) fitH prefixH fourthH"));
+ check("Gzero same h full8 call",norm(gproof).includes("actual_fourteen_eighteen_zero_seventeen_four_older (t - 1) LH h fitH canH (by omega) prefixH fourthH"));
+ check("Gzero same h late103 call",norm(gproof).includes("actual_fourteen_eighteen_zero_seventeen_late (t - 1) LH h fourOlder (by omega)"));
+ check("Gzero same lateData full4",norm(gproof).includes("actual_fourteen_eighteen_zero_seventeen_three_more (t - 1) LH h lateData"));
+ check("Gnine prefix and fourth retained",gproof.includes("exact Or.inr (Or.inr ⟨prefixH, fourthH⟩)"));
+ const expectedBranches="def DetailedPredecessorBranches (t L : Nat) (h : Nat → Nat) : Prop := ActualTwoSeventeenNineThreeHistory t L h ∨ CanonicalFourteenEighteenZeroSeventeenThreeMoreData t L h ∨ (Prefix (columnSum h L) L 14 18 9 ∧ columnSum h L 3 = 17)";
+ check("all three precise branch results",norm(gd.DetailedPredecessorBranches)===norm(expectedBranches));
+ const nmod=N.modules.find(m=>m.module==="P196.Direct196Nongrowth.TwoSeventeenNineThreeIncoming");
+ check("NG complete source included",!!nmod&&ident(nmod.complete_source,nmod.source));
+ const nd=declarations(nmod.complete_source);
+ const ngHeader=header(nd.actual_two_seventeen_nine_three_history);
+ check("NG called full8 order",U.eq(binders(ngHeader),["t","V","q","can","age","fit","prefixData","fourth"]));
+ check("NG called age102",ngHeader.includes("(age : 102 ≤ t)"));
+ check("late called full5 age103",L.new_full_type.includes("(late : 103 ≤ t)")&&L.new_full_type.includes("CanonicalFourteenEighteenZeroSeventeenFourOlderData t L d"));
+ check("late full result retained",L.new_result_definition.includes("CanonicalFourteenEighteenZeroSeventeenFourOlderData t L d ∧ 103 ≤ t ∧"));
+ const tm=T.endpoints.find(x=>x.name.endsWith(".actual_fourteen_eighteen_zero_seventeen_three_more"));
+ check("ThreeMore full4 exact names",tm.explicit_input_count===4&&U.eq(tm.binders,["t","L","d","data"]));
+ check("ThreeMore full4 same input/result",norm(tm.complete_type)===norm("theorem actual_fourteen_eighteen_zero_seventeen_three_more (t L : Nat) (d : Nat → Nat) (data : CanonicalFourteenEighteenZeroSeventeenLateData t L d) : CanonicalFourteenEighteenZeroSeventeenThreeMoreData t L d"));
+ check("ThreeMore complete source matches interface",ident(I.three_more_source.raw,T.source));
+ const td=declarations(I.three_more_source.raw);
+ check("ThreeMore full header exact",norm(header(td.actual_fourteen_eighteen_zero_seventeen_three_more))===norm(tm.complete_type));
+ for(const d of T.complete_result_definitions)check("ThreeMore owning definition "+d.name,norm(td[d.name.split(".").pop()])===norm(d.complete_definition));
+ check("ThreeMore keeps whole LateData",norm(td.CanonicalFourteenEighteenZeroSeventeenThreeMoreData).includes(": Prop := CanonicalFourteenEighteenZeroSeventeenLateData t L d ∧"));
+ const carrierPairs=[
+ ["CanonicalTwoNineNineTOneThreeCaseData","CanonicalTwoNineNineTOneDetailedData","CanonicalTwoNineNineTOneData time a LA H J V ∧","CanonicalTwoNineNineTOneThreeCaseData time a LA H J V ∧"],
+ ["CanonicalTailZeroZeroTOneThreeCaseBoundaryData","CanonicalTailZeroZeroTOneDetailedBoundaryData","CanonicalTailZeroZeroTOneBoundaryData time dU w z y LU LW LZ LY V ∧","CanonicalTailZeroZeroTOneThreeCaseBoundaryData time dU w z y LU LW LZ LY V ∧"],
+ ["ActualCorrelatedTailZeroZeroTOneThreeCaseHistoryData","ActualCorrelatedTailZeroZeroTOneDetailedHistoryData","ActualCorrelatedTailZeroZeroTOneHistoryData time dT dU dV LT LU LV U V ∧","ActualCorrelatedTailZeroZeroTOneThreeCaseHistoryData time dT dU dV LT LU LV U V ∧"]
+ ];
+ for(const [oldName,newName,oldFirst,newFirst]of carrierPairs){
+  check(newName+" complete old parent first",norm(od[newName]).includes(": Prop := "+newFirst));
+  check(newName+" exact input signature",norm(header(ood[oldName]).replace(oldName,"NAME"))===norm(header(od[newName]).replace(newName,"NAME")));
+ }
+ const innerOld=ood.CanonicalTwoNineNineTOneThreeCaseData,innerNew=od.CanonicalTwoNineNineTOneDetailedData;
+ check("inner SAME b through g fields unchanged",norm(innerNew.slice(innerNew.indexOf("∃ (b c")))===norm(innerOld.slice(innerOld.indexOf("∃ (b c")).replace("ActualFiveFourteenNineEightThreeCaseHistory (time - 45) LG g))","ActualFiveFourteenNineEightThreeCaseHistory (time - 45) LG g ∧\n      ActualFiveFourteenNineEightDetailedHistory (time - 45) LG g))")));
+ const appendBoundary="∧ (carry (columnSum a LA) LA = 0 → carry (columnSum a LA) 3 = 0 → CanonicalTwoNineNineTOneDetailedData time a LA (carry (columnSum dU LU) (LU - 2)) (carry (columnSum y LY) (LY - 2)) V)";
+ const oldB=ood.CanonicalTailZeroZeroTOneThreeCaseBoundaryData,newB=od.CanonicalTailZeroZeroTOneDetailedBoundaryData;
+ check("boundary all old fields literal before new guard",norm(newB.slice(newB.indexOf("40 ≤ time")))===norm(oldB.slice(oldB.indexOf("40 ≤ time")))+" "+norm(appendBoundary));
+ const appendOuter="∧ (carry (columnSum w LW) LW = 0 → carry (columnSum dU LU) (LU - 1) = 0 → U = 0 → CanonicalTailZeroZeroTOneDetailedBoundaryData time dU w z y LU LW LZ LY V)";
+ const oldO=ood.ActualCorrelatedTailZeroZeroTOneThreeCaseHistoryData,newO=od.ActualCorrelatedTailZeroZeroTOneDetailedHistoryData;
+ check("outer all old fields literal before new guard",norm(newO.slice(newO.indexOf("∃ (w z y")))===norm(oldO.slice(oldO.indexOf("∃ (w z y")))+" "+norm(appendOuter));
+ const attach=od.attach_tone_detailed;
+ check("inner branch guards exact",attach.includes("intro nongrowingB")&&attach.includes("intro zeroV oneThirdC")&&attach.includes("threeCaseAtG zeroV oneThirdC"));
+ check("inner old clocks retained",attach.includes("⟨ageG, ageH, clockH, history⟩")&&attach.includes("exact ⟨ageG, ageH, clockH, history, detailed⟩"));
+ check("inner same g/width/time/history full5 call",norm(attach).includes("actual_five_fourteen_nine_eight_detailed_history (time - 45) LG g history (by omega)"));
+ const outerProof=od.actual196_correlated_tail_zero_zero_tone_detailed_history,oldPublic=ood.actual196_correlated_tail_zero_zero_tone_three_case_history;
+ check("outer full10 premises unchanged",norm(header(outerProof).split(" :\n")[0].replace("actual196_correlated_tail_zero_zero_tone_detailed_history","NAME"))===norm(header(oldPublic).split(" :\n")[0].replace("actual196_correlated_tail_zero_zero_tone_three_case_history","NAME")));
+ check("whole three-case theorem called with original ten",norm(outerProof).includes("actual196_correlated_tail_zero_zero_tone_three_case_history time dT dU dV LT LU LV U V data"));
+ check("same boundary guard and object",outerProof.includes("have boundary := threeCaseBoundary nongrowingW zeroA zeroU"));
+ check("same a original two guards",norm(outerProof).includes("V (threeCaseAtA nongrowingA zeroThirdA)"));
+ check("all whole parent copies retained",["have wholeData := olderData","have wholeBoundary := boundary","refine ⟨wholeData, w, z, y","refine ⟨wholeBoundary, clockForty"].every(s=>outerProof.includes(s)));
+ const fieldNames=["dataB","d","LD","canD","ageD","clockD","earlierD","edgeD","haD","dataD","e","f","g","LE","LF","LG","canE","canF","canG","clockE","clockF","clockG","edgeE","edgeF","edgeG","haE","haF","haG","nineC","tenB","tenA","clockFiftyThree","forward","smallForces","zeroRows","zeroOne","large","incoming","twoOlder","forcedGrowth","fifthColumn","tzeroOlder","clock193","lateTzero","toneAtG"];
+ const fieldNorm=fieldNames.join(", ");
+ check("45 retained fields exact rcases prefix",norm(attach).includes("⟨"+fieldNorm+", threeCaseAtG⟩"));
+ check("45 retained fields exact reconstruction",norm(attach).includes("refine ⟨"+fieldNorm+", ?_⟩"));
+ const clockAssessments=[
+ {name:"helper104",claim:"104 <= t implies 103 <= t-1, hence both the old full8 age4 and NG age102; the late supplier receives103 on the same predecessor time.",method:"Natural subtraction with t>=104; no enumeration."},
+ {name:"outer148",claim:"The supplied guarded ageG is148 <= time-45, which implies the helper104 for exactly(time-45); the old147 and subtraction equality remain in the conclusion.",method:"Transitivity on the same retained Nat expression."},
+ {name:"threeMore",claim:"The appended full4 consumes exactly lateData on the same(t-1,LH,h). Its result includes all LateData first; it introduces no new caller hypothesis or replacement h.",method:"Complete imported full type and owning result definition."}
+ ];
+ return {schema:"R94_C332_TONE_DETAILED_GENUINE_SOURCE_PHASE_V1",reviewer:"boundary_physical",source_author:"root",genuine_independent_source_review:true,whole_new_source_review:true,whole_context_metadata_review:false,all_checks_pass:checks.every(x=>x.pass),check_count:checks.length,complete_check_results:checks,blocking_findings:[],subject_corrections:[],reviewed_sources:[I.generic_R1.pin,I.outer.pin],reviewed_audits:[I.generic_audit.pin,I.outer_audit.pin],reviewed_conservations:[I.conservation.pin,I.generic_R1_conservation.pin],public_interfaces:endpoints.map(e=>({qualified:e.qualified,explicit_input_count:e.names.length,binders:e.names,complete_type:header(e.d),complete_application:e.qualified.split(".").pop()+" "+e.names.join(" "),axiom_query:"#print axioms "+e.qualified})),complete_new_definitions:[...Object.entries(gd),...Object.entries(od)].filter(([n])=>!n.startsWith("actual")&&!n.startsWith("attach")).map(([name,raw])=>({name,raw})),clock_assessments:clockAssessments,authorship_disclosure:{new_root_sources:"independently reviewed here",NG_supplier:"boundary_physical-authored; exact API reused without independent donor credit",old_three_case:"VR1374 reused; no old proof reexecution",ThreeMore:"PI-authored; imported API/result reviewed for this call, supplier proof not re-reviewed"},context_join:"PENDING_ROOT_SELECTED_UNION",native:"NOT_RUN",Lean_execution:"NOT_RUN",accepted_proof_replays:0,original_endpoint_calls:0,opaque_acquisitions:0,controls_changed:false,refs_changed:false};
+}
