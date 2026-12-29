@@ -1,0 +1,254 @@
+import LiveRankControls
+
+namespace Fusion196.ClosedProductivePrefix
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent107.FoldedDFA.Encoding Agent104.DFASafety.FinitePrefixCertificate
+open Agent104.DFASafety.NativeEncodingCompleteness
+open Fusion196.ChargedSynchronizer Fusion196.ChargedMinImage Fusion196.ChargedMinImagePower
+open Fusion196.LiveRank Fusion196.LivePeriod Fusion196.LivePeriodicProfile
+open Fusion196.ProjectedConnectorRepair
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Exact original finite table path, with both the input word and
+the emitted word retained. No extra edge or terminal semantics. -/
+inductive Walk : State → List Nat → List Nat → State → Prop where
+  | nil (s : State) : Walk s [] [] s
+  | cons {s t u : State} {x y : Nat} {xs ys : List Nat}
+      (he : (⟨s,x,y,t⟩ : Table.Edge) ∈ Table.edges) (h : Walk t xs ys u) :
+      Walk s (x::xs) (y::ys) u
+
+theorem walk_append {s t u : State} {a b c d : List Nat}
+    (h : Walk s a b t) (h' : Walk t c d u) :
+    Walk s (a++c) (b++d) u := by
+  induction h with
+  | nil => exact h'
+  | cons he hs ih => exact Walk.cons he (ih h')
+
+theorem walk_power {s : State} {p q : List Nat} (h : Walk s p q s) (n : Nat) :
+    Walk s (wp p n) (wp q n) s := by
+  induction n with
+  | zero => exact Walk.nil s
+  | succ n ih => exact walk_append ih h
+
+theorem walk_product {N : Nat} (M : DFA N) {s t : State} {xs ys : List Nat}
+    (h : Walk s xs ys t) (a b : Fin N) (hr : ProductReachable M s a b) :
+    ProductReachable M t (M.run a xs) (M.run b ys) := by
+  induction h generalizing a b with
+  | nil => exact hr
+  | cons he htail ih =>
+    rw [DFA.run_cons,DFA.run_cons]
+    exact ih _ _ (product_edge M _ he a b hr)
+
+/-- Accepting a suffix from one original observer state, including
+the literal terminal center mask. -/
+def AcceptFrom {N : Nat} (M : DFA N) (a : Fin N) (w : Word) : Prop :=
+  M.final (M.run a w.pairs) w.center=true
+
+/-- A complete original tail relation conditioned on its starting
+carry state. Terminal extra/output center are exactly the original
+table row, not treated as ordinary pair letters. -/
+def TailLink (s : State) (u v : Word) : Prop :=
+  ∃ (t : State) (ys : List Nat) (r : Table.TerminalRow),
+    Walk s u.pairs ys t ∧ r∈Table.terminals ∧ r.source=t ∧ r.center=u.center ∧
+    v.pairs=ys++r.extra.toList ∧ v.center=r.outputCenter
+
+/-- Original Closed implies residual inclusion along every reachable
+prefix product followed by its compatible physical tail. This is a
+carry-conditioned right-language invariant, stronger than inferring
+terminal-extendable liveness alone. -/
+theorem closed_residual_transport {N : Nat} (M : DFA N) (hc : Closed M)
+    (s : State) (a b : Fin N) (u v : Word)
+    (hp : ProductReachable M s a b) (ht : TailLink s u v)
+    (ha : AcceptFrom M a u) : AcceptFrom M b v := by
+  obtain ⟨t,ys,r,hw,hr,hrs,hrc,hv,hvc⟩ := ht
+  have hp' := walk_product M hw a b hp
+  rw [←hrs] at hp'
+  unfold AcceptFrom at ha ⊢
+  rw [←hrc] at ha
+  rw [hv,hvc,M.run_append]
+  exact product_terminal M hc r hr _ _ hp' ha
+
+/-- A terminal-extendable suffix whose carry start state is fixed.
+This is the productive part of carry×source-observer, NOT merely
+the unrestricted Live predicate. -/
+def CarryLive {N : Nat} (M : DFA N) (s : State) (a : Fin N) : Prop :=
+  ∃ (t : State) (xs ys : List Nat) (r : Table.TerminalRow),
+    Walk s xs ys t ∧ r∈Table.terminals ∧ r.source=t ∧
+      M.final (M.run a xs) r.center=true
+
+theorem carryLive_source_live {N : Nat} (M : DFA N) (s : State) (a : Fin N)
+    (h : CarryLive M s a) : Live M a := by
+  obtain ⟨t,xs,ys,r,_,_,_,ha⟩ := h
+  exact ⟨xs,r.center,ha⟩
+
+theorem carryLive_tail_iff {N : Nat} (M : DFA N) (s : State) (a : Fin N) :
+    CarryLive M s a ↔ ∃ u v : Word, TailLink s u v ∧ AcceptFrom M a u := by
+  constructor
+  · rintro ⟨t,xs,ys,r,hw,hr,hrs,ha⟩
+    exact ⟨⟨xs,r.center⟩,⟨ys++r.extra.toList,r.outputCenter⟩,
+      ⟨t,ys,r,hw,hr,hrs,rfl,rfl,rfl⟩,ha⟩
+  · rintro ⟨u,v,⟨t,ys,r,hw,hr,hrs,hrc,hv,hvc⟩,ha⟩
+    exact ⟨t,u.pairs,ys,r,hw,hr,hrs,by rw [hrc]; exact ha⟩
+
+/-- Exact one-step coaccessibility equation in the original carry×DFA
+product. Extinction is represented by absence of both a usable terminal
+and a productive outgoing edge. -/
+theorem carryLive_unfold {N : Nat} (M : DFA N) (s : State) (a : Fin N) :
+    CarryLive M s a ↔
+    (∃ r : Table.TerminalRow, r∈Table.terminals ∧ r.source=s ∧ M.final a r.center=true) ∨
+    (∃ e : Table.Edge, e∈Table.edges ∧ e.source=s ∧
+      CarryLive M e.target (M.step a e.input)) := by
+  constructor
+  · rintro ⟨t,xs,ys,r,hw,hr,hrs,ha⟩
+    cases hw with
+    | nil =>
+      exact Or.inl ⟨r,hr,hrs,ha⟩
+    | @cons s t u x y xs ys he htail =>
+      refine Or.inr ⟨⟨s,x,y,t⟩,he,rfl,?_⟩
+      exact ⟨_,xs,ys,r,htail,hr,hrs,ha⟩
+  · intro h
+    rcases h with ⟨r,hr,hrs,ha⟩ | ⟨e,he,hes,ht⟩
+    · exact ⟨s,[],[],r,Walk.nil _,hr,hrs,ha⟩
+    · rw [←hes]
+      obtain ⟨t,xs,ys,r,hw,hr,hrs,ha⟩ := ht
+      exact ⟨t,e.input::xs,e.output::ys,r,Walk.cons he hw,hr,hrs,ha⟩
+
+/-- Exact liveness propagation under original Closed, conditional on
+carry-compatible productive suffix and original reachable prefix. -/
+theorem closed_carry_live {N : Nat} (M : DFA N) (hc : Closed M)
+    (s : State) (a b : Fin N) (hp : ProductReachable M s a b)
+    (h : CarryLive M s a) : Live M b := by
+  obtain ⟨u,v,ht,ha⟩ := (carryLive_tail_iff M s a).mp h
+  exact ⟨v.pairs,v.center,closed_residual_transport M hc s a b u v hp ht ha⟩
+
+/-- Witness an arbitrary alternative *physical* prefix, not merely a
+subsequence of the same source. Prefix's input DFA state and matched
+carry state are retained; its emitted prefix may change. -/
+def PrefixWitness {N : Nat} (M : DFA N) (s : State) (a : Fin N) (out : List Nat) : Prop :=
+  ∃ (h : Nat) (inp : List Nat), h≤1 ∧ Walk (initial h) inp out s ∧ M.run M.start inp=a
+
+theorem prefixWitness_product {N : Nat} (M : DFA N)
+    (s : State) (a : Fin N) (out : List Nat) (hp : PrefixWitness M s a out) :
+    ProductReachable M s a (M.run M.start out) := by
+  obtain ⟨h,inp,hh,hw,rfl⟩ := hp
+  exact walk_product M hw _ _ (product_initial M h hh)
+
+theorem closed_alternate_prefix {N : Nat} (M : DFA N) (hc : Closed M)
+    (s : State) (a : Fin N) (out : List Nat) (u v : Word)
+    (hp : PrefixWitness M s a out) (ht : TailLink s u v)
+    (ha : AcceptFrom M a u) : M.accepts ⟨out++v.pairs,v.center⟩ := by
+  change M.final (M.run M.start (out++v.pairs)) v.center=true
+  rw [M.run_append]
+  exact closed_residual_transport M hc s a _ u v (prefixWitness_product M s a out hp) ht ha
+
+/-- Closed permits replacing an original input prefix by ANY physically
+valid alternative with the same input DFA state and carry endpoint.
+Output-prefix DFA states need not agree. Both completions are accepted,
+which is the leverage missing from direct output-state CRT repair. -/
+theorem closed_swap_prefixes {N : Nat} (M : DFA N) (hc : Closed M)
+    (s : State) (a : Fin N) (out out' : List Nat) (u v : Word)
+    (hp : PrefixWitness M s a out) (hp' : PrefixWitness M s a out')
+    (ht : TailLink s u v) (ha : AcceptFrom M a u) :
+    M.accepts ⟨out++v.pairs,v.center⟩ ∧ M.accepts ⟨out'++v.pairs,v.center⟩ :=
+  ⟨closed_alternate_prefix M hc s a out u v hp ht ha,
+    closed_alternate_prefix M hc s a out' u v hp' ht ha⟩
+
+/-- Local exclusion invariant: a reachable positive all-low emitted
+prefix cannot have an accepting carry-conditioned tail with all-low
+output and low center. Applies to virtual (not necessarily actual
+subsequence) alternative input prefixes of identical source state. -/
+theorem closed_safe_low_prefix_blocks_tail {N : Nat} (M : DFA N)
+    (hc : Closed M) (hs : Safe M) (s : State) (a : Fin N)
+    (h : Nat) (p : List Nat) (u v : Word)
+    (hp : PrefixWitness M s a (h::p)) (ht : TailLink s u v)
+    (hpos : 0<h) (hpl : Low (h::p)) (hvl : Low v.pairs)
+    (hcv : CenterValid v.center) (hclow : v.center.getD 0≤9) :
+    ¬ AcceptFrom M a u := by
+  intro ha
+  have hb := closed_alternate_prefix M hc s a (h::p) u v hp ht ha
+  have hl : Low ((h::p)++v.pairs) := low_append _ _ hpl hvl
+  exact low_rejected M hs h (p++v.pairs) v.center hpos hl hcv hclow hb
+
+/-- Composes productive residual links for arbitrarily many original
+physical steps. At every stage the prefix product is independently
+witnessed, and the transported suffix is the next input suffix. -/
+inductive ResidualChain {N : Nat} (M : DFA N) :
+    Nat → Fin N → Word → Fin N → Word → Prop where
+  | nil (a : Fin N) (u : Word) : ResidualChain M 0 a u a u
+  | step {k : Nat} {a b d : Fin N} {u v w : Word} {s : State}
+      (h : ResidualChain M k a u b v)
+      (hp : ProductReachable M s b d) (ht : TailLink s v w) :
+      ResidualChain M (k+1) a u d w
+
+theorem closed_chain_accepts {N : Nat} (M : DFA N) (hc : Closed M)
+    {k : Nat} {a b : Fin N} {u v : Word}
+    (h : ResidualChain M k a u b v) (ha : AcceptFrom M a u) : AcceptFrom M b v := by
+  induction h with
+  | nil => exact ha
+  | step h hp ht ih => exact closed_residual_transport M hc _ _ _ _ _ hp ht (ih ha)
+
+theorem closed_chain_live {N : Nat} (M : DFA N) (hc : Closed M)
+    {k : Nat} {a b : Fin N} {u v : Word}
+    (h : ResidualChain M k a u b v) (ha : AcceptFrom M a u) : Live M b :=
+  ⟨v.pairs,v.center,closed_chain_accepts M hc h ha⟩
+
+/-- Any finite multi-time productive prefix transport ending at state
+reachable by a low leading prefix and low suffix is impossible.
+This is an all-time invariant, conditional on concrete carry/product
+links, not a claim actual 196 supplies them. -/
+theorem closed_chain_low_conflict {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    {k : Nat} {a b : Fin N} {u v : Word}
+    (hchain : ResidualChain M k a u b v)
+    (ha : AcceptFrom M a u)
+    (h : Nat) (p : List Nat) (hp : M.run M.start (h::p)=b)
+    (hpos : 0<h) (hpl : Low (h::p)) (hvl : Low v.pairs)
+    (hcv : CenterValid v.center) (hclow : v.center.getD 0≤9) : False := by
+  have hv := closed_chain_accepts M hc hchain ha
+  have hacc : M.accepts ⟨(h::p)++v.pairs,v.center⟩ := by
+    change M.final (M.run M.start ((h::p)++v.pairs)) v.center=true
+    rw [M.run_append,hp]
+    exact hv
+  exact low_rejected M hs h (p++v.pairs) v.center hpos
+    (low_append _ _ hpl hvl) hcv hclow hacc
+
+/-- Low entry via ORIGINAL Closed, not direct target-state equality.
+An alternate physical prefix reaching the same source DFA/carry state
+can emit a low leading prefix. If that output prefix already lies in
+the neutral period's live image and the low repair fixes it, accepting
+a compatible periodic output tail contradicts Safe. No required
+equality to the original high output prefix state or charges. -/
+theorem closed_low_entry_period_conflict {N : Nat} (M : DFA N)
+    (hc : Closed M) (hs : Safe M) (s : State) (a : Fin N) (u : Word)
+    (h : Nat) (p e z S : List Nat) (n : Nat) (c : Option Nat)
+    (hp : PrefixWitness M s a (h::p))
+    (ht : TailLink s u ⟨wp e n++S,c⟩)
+    (hpos : 0<h) (hpl : Low (h::p)) (hzl : Low z) (hsl : Low S)
+    (hcv : CenterValid c) (hclow : c.getD 0≤9)
+    (him : LiveImage M e (M.run M.start (h::p)))
+    (hefix : ∀ q, LiveImage M e q → M.run q e=q)
+    (hzfix : ∀ q, LiveImage M e q → M.run q z=q)
+    (hcharge : SameCharge z e) : ¬ AcceptFrom M a u := by
+  intro ha
+  have hacc := closed_alternate_prefix M hc s a (h::p) u _ hp ht ha
+  have heq : M.run M.start ((h::p)++(wp z n++S)) =
+      M.run M.start ((h::p)++(wp e n++S)) := by
+    simp only [M.run_append]
+    rw [run_power_fixed M _ z (hzfix _ him) n,run_power_fixed M _ e (hefix _ him) n]
+  have _hstats := same_append (h::p) (h::p) (wp z n++S) (wp e n++S)
+    (same_refl _) (same_append _ _ _ _ (same_power _ _ hcharge n) (same_refl S))
+  have hb : M.accepts ⟨(h::p)++(wp z n++S),c⟩ := by
+    change M.final (M.run M.start ((h::p)++(wp z n++S))) c=true
+    rwa [heq]
+  exact low_rejected M hs h (p++(wp z n++S)) c hpos
+    (low_append _ _ hpl (low_append _ _ (wp_low _ hzl _) hsl)) hcv hclow hb
+
+#print axioms closed_residual_transport
+#print axioms carryLive_unfold
+#print axioms closed_carry_live
+#print axioms closed_swap_prefixes
+#print axioms closed_safe_low_prefix_blocks_tail
+#print axioms closed_chain_live
+#print axioms closed_chain_low_conflict
+#print axioms closed_low_entry_period_conflict
+end Fusion196.ClosedProductivePrefix

@@ -1,0 +1,132 @@
+import ClosedMixedCountercontrol
+
+namespace Fusion196.ClosedPrefixSeparation
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent107.FoldedDFA.Encoding
+open Agent104.DFASafety.FinitePrefixCertificate Agent104.DFASafety.NativeEncodingCompleteness
+open Fusion196.ChargedActualSuffix
+open Fusion196.ChargedMinImage Fusion196.ChargedMinImagePower
+open Fusion196.ClosedProductivePrefix
+open Fusion196.ClosedMixedCountercontrol
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Source-state separation by an alternative physical prefix, not a
+direct DFA transition collision. If an accepted actual prefix state
+could also be reached by an alternate prefix emitting all-low data,
+and its matched carry tail emits all-low data, original Closed would
+force an immediate BadWord. -/
+theorem source_prefix_separation {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (s : State) (p q : List Nat) (u v : Word)
+    (h : Nat) (r : List Nat)
+    (hw : PrefixWitness M s (M.run M.start q) (h::r)) (ht : TailLink s u v)
+    (hpos : 0<h) (hr : Low (h::r)) (hv : Low v.pairs)
+    (hcv : CenterValid v.center) (hclow : v.center.getD 0≤9)
+    (ha : M.accepts ⟨p++u.pairs,u.center⟩) :
+    M.run M.start p ≠ M.run M.start q := by
+  intro he
+  have hacc : AcceptFrom M (M.run M.start q) u := by
+    rw [←he]
+    unfold AcceptFrom
+    simpa only [DFA.accepts,M.run_append] using ha
+  exact closed_safe_low_prefix_blocks_tail M hc hs s _ h r u v hw ht hpos hr hv hcv hclow hacc
+
+/-- Arbitrarily many exact productive residual transfers can witness
+source-prefix separation. The same accepted suffix on another prefix
+state cannot lead, by original Closed steps, to a low physical terminal
+completion; no equality of emitted states is assumed. -/
+theorem source_prefix_separation_chain {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (p q : List Nat) (u v : Word) (k : Nat) (b : Fin N)
+    (hchain : ResidualChain M k (M.run M.start q) u b v)
+    (h : Nat) (r : List Nat) (hstate : M.run M.start (h::r)=b)
+    (hpos : 0<h) (hr : Low (h::r)) (hv : Low v.pairs)
+    (hcv : CenterValid v.center) (hclow : v.center.getD 0≤9)
+    (ha : M.accepts ⟨p++u.pairs,u.center⟩) :
+    M.run M.start p ≠ M.run M.start q := by
+  intro he
+  have hacc : AcceptFrom M (M.run M.start q) u := by
+    rw [←he]
+    unfold AcceptFrom
+    simpa only [DFA.accepts,M.run_append] using ha
+  exact closed_chain_low_conflict M hc hs hchain hacc h r hstate hpos hr hv hcv hclow
+
+/-- The mixed flat family provides arbitrarily many VIRTUAL input
+prefixes reaching the exact carry port A while emitting only lows.
+Unlike mixed_path, stop BEFORE its high final symbol. -/
+theorem virtual_prefix_path (h n : Nat) (hpos : 1≤h) (hmax : h≤4) :
+    Walk (initial 0) ([h,1]++wp [10,1] n) ([2*h,3]++wp [0,4] n) A := by
+  have he0 := Table.transition_complete (initial 0) D h (Table.starts_mem 0 (by decide))
+    (first_transition h hpos hmax)
+  rw [first_emit h hmax] at he0
+  have he1 := Table.transition_complete D A 1 D_mem (by decide +kernel)
+  have hem : emit D 1 A.high=3 := by decide
+  rw [hem] at he1
+  have hw : Walk (initial 0) [h,1] [2*h,3] A := Walk.cons he0 (Walk.cons he1 (Walk.nil A))
+  exact walk_append hw (walk_power loop_mixed n)
+
+theorem virtual_prefix_low (h n : Nat) (hmax : h≤4) :
+    Low ([2*h,3]++wp [0,4] n) := by
+  apply low_append
+  · intro x hx
+    simp at hx
+    rcases hx with rfl | rfl <;> omega
+  · exact wp_low _ (by intro x hx; simp at hx; rcases hx with rfl | rfl <;> decide) _
+
+/-- Exact tail of the actual 196 time2→time3 flat path:
+carry A, input coefficient13, emits7, closes at C, center none. -/
+theorem actual_tail13 : TailLink A ⟨[13],none⟩ ⟨[7],none⟩ := by
+  have he := Table.transition_complete A C 13 A_mem (by decide +kernel)
+  have h7 : emit A 13 C.high=7 := by decide
+  rw [h7] at he
+  refine ⟨C,[7],row none,Walk.cons he (Walk.nil C),row_member none (Or.inl rfl),rfl,rfl,?_,rfl⟩
+  rw [row_output]
+  rfl
+
+/-- Positive actual prefix [6] belongs to the same carry port A,
+but emits high13; hence it is distinguished from every virtual
+all-low-emitting prefix by the physical continuation13. -/
+theorem actual_prefix6_path : Walk (initial 0) [6] [13] A := by
+  have he := Table.transition_complete (initial 0) A 6 (Table.starts_mem 0 (by decide))
+    (by decide +kernel)
+  have h13 : emit (initial 0) 6 A.high=13 := by decide
+  rw [h13] at he
+  exact Walk.cons he (Walk.nil A)
+
+theorem actual_word_6_13_accepted {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) : M.accepts ⟨[6,13],none⟩ := by
+  have hm : (⟨[6,13],none⟩ : Word) ∈ actual113 := by decide +kernel
+  exact forwardChain_accepted M hc _ actual113 actual113_check hseed _
+    (List.mem_cons_of_mem _ hm)
+
+/-- For EVERY alternate source prefix q whose physical output at
+port A is positive all-low, acceptance of the checked actual time2
+input supplies a uniform source-state conflict at prefix [6]. -/
+theorem actual6_separates_low_port {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (q : List Nat) (h : Nat) (r : List Nat)
+    (hw : PrefixWitness M A (M.run M.start q) (h::r))
+    (hpos : 0<h) (hr : Low (h::r)) :
+    M.run M.start [6] ≠ M.run M.start q := by
+  exact source_prefix_separation M hc hs A [6] q ⟨[13],none⟩ ⟨[7],none⟩ h r hw actual_tail13
+    hpos hr (by simp [Low]) (by decide) (by decide)
+    (actual_word_6_13_accepted M hc hseed)
+
+/-- An explicit state-uniform infinite family of distinct-from-[6]
+virtual prefixes. No assertion of pairwise separation among the
+virtual prefixes themselves, and no all-N impossibility yet. -/
+theorem actual6_virtual_family_separated {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (h n : Nat) (hpos : 1≤h) (hmax : h≤4) :
+    M.run M.start [6] ≠ M.run M.start ([h,1]++wp [10,1] n) := by
+  have hw : PrefixWitness M A (M.run M.start ([h,1]++wp [10,1] n))
+      (2*h :: ([3]++wp [0,4] n)) :=
+    ⟨0,_,by decide,by
+      simpa only [List.cons_append] using virtual_prefix_path h n hpos hmax,rfl⟩
+  exact actual6_separates_low_port M hc hs hseed _ _ _ hw (by omega)
+    (by simpa only [List.cons_append] using virtual_prefix_low h n hmax)
+
+#print axioms source_prefix_separation
+#print axioms source_prefix_separation_chain
+#print axioms virtual_prefix_path
+#print axioms actual_tail13
+#print axioms actual_prefix6_path
+#print axioms actual6_separates_low_port
+#print axioms actual6_virtual_family_separated
+end Fusion196.ClosedPrefixSeparation

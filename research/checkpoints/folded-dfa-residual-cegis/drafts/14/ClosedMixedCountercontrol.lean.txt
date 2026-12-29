@@ -1,0 +1,166 @@
+import ClosedProductivePrefix
+
+namespace Fusion196.ClosedMixedCountercontrol
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent107.FoldedDFA.Encoding
+open Agent104.DFASafety.FinitePrefixCertificate Agent104.DFASafety.NativeEncodingCompleteness
+open Fusion196.ChargedSynchronizer Fusion196.ChargedMinImage Fusion196.ChargedMinImagePower
+open Fusion196.LivePeriodicProfile Fusion196.LiveRankControls
+open Fusion196.ClosedProductivePrefix
+set_option autoImplicit false
+set_option Elab.async false
+
+def D : State := ⟨0,0,0,-1,true⟩
+def A : State := ⟨0,0,1,-1,true⟩
+def B : State := ⟨0,1,0,-1,true⟩
+def C : State := ⟨0,1,1,-1,true⟩
+
+theorem first_transition (h : Nat) (hpos : 1≤h) (hmax : h≤4) :
+    Transition (initial 0) h D := by
+  unfold Transition initial D nextState
+  simp only [Bool.false_eq_true, if_pos rfl, Nat.zero_add,Nat.add_zero]
+  have hd : h/10=0 := Nat.div_eq_of_lt (by omega)
+  simp [hd]
+  omega
+
+theorem first_emit (h : Nat) (hmax : h≤4) :
+    emit (initial 0) h D.high=2*h := by
+  have hm : h%10=h := Nat.mod_eq_of_lt (by omega)
+  simp [emit,initial,D,hm]
+  omega
+
+theorem D_mem : D∈Table.states :=
+  Table.states_closed (initial 0) D 1 (Table.starts_mem 0 (by decide)) (first_transition 1 (by decide) (by decide))
+
+theorem A_mem : A∈Table.states :=
+  Table.states_closed D A 1 D_mem (by decide +kernel)
+
+theorem B_mem : B∈Table.states :=
+  Table.states_closed A B 10 A_mem (by decide +kernel)
+
+theorem C_mem : C∈Table.states :=
+  Table.states_closed A C 10 A_mem (by decide +kernel)
+
+private theorem walk_one {s t : State} {x y : Nat}
+    (hs : s∈Table.states) (ht : Transition s x t)
+    (hy : emit s x t.high=y) : Walk s [x] [y] t := by
+  have he := Table.transition_complete s t x hs ht
+  rw [hy] at he
+  exact Walk.cons he (Walk.nil t)
+
+theorem loop_AB : Walk A [10] [0] B := walk_one A_mem (by decide +kernel) (by decide +kernel)
+theorem loop_BA : Walk B [1] [4] A := walk_one B_mem (by decide +kernel) (by decide +kernel)
+
+theorem loop_mixed : Walk A [10,1] [0,4] A := walk_append loop_AB loop_BA
+
+/-- Uniform original table path for the precise mixed periodic family
+used in the live-rank countercontrol, with bounded positive low head.
+No finite scan of n: this follows by arbitrary repetition of a
+two-edge physical carry return. -/
+theorem mixed_path (h n : Nat) (hpos : 1≤h) (hmax : h≤4) :
+    Walk (initial 0) (([h,1]++wp [10,1] n)++[10])
+      (([2*h,3]++wp [0,4] n)++[1]) C := by
+  have hhead : Walk (initial 0) [h] [2*h] D :=
+    walk_one (Table.starts_mem 0 (by decide)) (first_transition h hpos hmax) (first_emit h hmax)
+  have hsecond : Walk D [1] [3] A := walk_one D_mem (by decide +kernel) (by decide +kernel)
+  have htail : Walk A [10] [1] C := walk_one A_mem (by decide +kernel) (by decide +kernel)
+  have hpre := walk_append hhead hsecond
+  exact walk_append (walk_append hpre (walk_power loop_mixed n)) htail
+
+theorem rotate_mixed (n : Nat) : wp [1,10] (n+1) = ([1]++wp [10,1] n)++[10] := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [wp_succ,ih,wp_succ]
+    simp only [List.append_assoc]
+    rfl
+
+def AllowedCenter (c : Option Nat) : Prop := c=none ∨ c=some 10 ∨ c=some 12
+
+def row (c : Option Nat) : Table.TerminalRow :=
+  ⟨C,c,terminalExtra C c,terminalCenter C c⟩
+
+theorem row_member (c : Option Nat) (hc : AllowedCenter c) : row c ∈ Table.terminals := by
+  rcases hc with rfl | rfl | rfl
+  · exact Table.terminal_complete C none C_mem (by decide +kernel)
+  · exact Table.terminal_complete C (some 10) C_mem (by decide +kernel)
+  · exact Table.terminal_complete C (some 12) C_mem (by decide +kernel)
+
+theorem row_output (c : Option Nat) : (row c).extra=none := rfl
+
+theorem row_center_valid (c : Option Nat) (hc : AllowedCenter c) :
+    CenterValid (row c).outputCenter := by
+  rcases hc with rfl | rfl | rfl <;> decide +kernel
+
+theorem row_center_low (c : Option Nat) (hc : AllowedCenter c) :
+    (row c).outputCenter.getD 0≤9 := by
+  rcases hc with rfl | rfl | rfl <;> decide +kernel
+
+/-- Genuine complete physical tail link for *every* exponent,
+valid bounded head and allowed center. The original next output is
+explicitly all-low; original Closed transfers acceptance to it. -/
+theorem mixed_tailLink (h n : Nat) (c : Option Nat) (hpos : 1≤h) (hmax : h≤4)
+    (hc : AllowedCenter c) :
+    TailLink (initial 0) ⟨[h]++wp [1,10] (n+1),c⟩
+      ⟨(([2*h,3]++wp [0,4] n)++[1]),(row c).outputCenter⟩ := by
+  refine ⟨C,([2*h,3]++wp [0,4] n)++[1],row c,?_,row_member c hc,rfl,rfl,?_,rfl⟩
+  · change Walk (initial 0) ([h]++wp [1,10] (n+1))
+      (([2*h,3]++wp [0,4] n)++[1]) C
+    rw [rotate_mixed]
+    simpa only [List.append_assoc] using mixed_path h n hpos hmax
+  · rw [row_output]
+    simp
+
+theorem emitted_all_low (h n : Nat) (hmax : h≤4) :
+    Low (([2*h,3]++wp [0,4] n)++[1]) := by
+  apply low_append
+  · apply low_append
+    · intro x hx
+      simp at hx
+      rcases hx with rfl | rfl <;> omega
+    · exact wp_low _ (by intro x hx; simp at hx; rcases hx with rfl | rfl <;> decide) _
+  · simp [Low]
+
+/-- Concrete parameter-uniform consequence of imposing ORIGINAL Closed
+on the Safe-only mixed live countercontrol: every member is rejected
+by every Closed+Safe original DFA, for ALL state budgets. This does
+not assert that 196 actually contains this family. -/
+theorem mixed_family_rejected {N : Nat} (M : DFA N) (hclosed : Closed M) (hsafe : Safe M)
+    (h n : Nat) (c : Option Nat) (hpos : 1≤h) (hmax : h≤4) (hc : AllowedCenter c) :
+    ¬ M.accepts ⟨[h]++wp [1,10] (n+1),c⟩ := by
+  intro ha
+  have ht := mixed_tailLink h n c hpos hmax hc
+  have hp : ProductReachable M (initial 0) M.start M.start := product_initial M 0 (by decide)
+  have hov := closed_residual_transport M hclosed (initial 0) _ _ _ _ hp ht ha
+  have hl : Low (2*h :: (([3]++wp [0,4] n)++[1])) := by
+    simpa only [List.cons_append] using emitted_all_low h n hmax
+  have hout : M.accepts ⟨2*h :: (([3]++wp [0,4] n)++[1]),(row c).outputCenter⟩ := by
+    simpa only [AcceptFrom,DFA.accepts,List.cons_append] using hov
+  exact low_rejected M hsafe (2*h) (([3]++wp [0,4] n)++[1]) (row c).outputCenter
+    (by omega) hl (row_center_valid c hc) (row_center_low c hc) hout
+
+theorem mixed_countercontrol_cofinal_impossible {N : Nat} (M : DFA N)
+    (hc : Closed M) (hs : Safe M) :
+    ¬ CofinalAccepted M [1] [1,10] [] none := by
+  intro h
+  obtain ⟨n,hn,ha⟩ := h 0
+  have he : n=n-1+1 := by omega
+  apply mixed_family_rejected M hc hs 1 (n-1) none (by decide) (by decide) (Or.inl rfl)
+  change M.accepts ⟨([1]++wp [1,10] n)++[],none⟩ at ha
+  rw [List.append_nil,he] at ha
+  exact ha
+
+/-- The specific cofinal mixed Safe control is not Closed for a whole
+infinite periodic family, not just its literal seed. -/
+theorem mixed_control_successor_conflict :
+    ¬ Closed mixedControl := by
+  intro h
+  exact mixed_countercontrol_cofinal_impossible mixedControl h
+    Fusion196.PhysicalSafeRankControl.control_safe mixed_cofinal
+
+#print axioms mixed_path
+#print axioms mixed_tailLink
+#print axioms emitted_all_low
+#print axioms mixed_family_rejected
+#print axioms mixed_countercontrol_cofinal_impossible
+#print axioms mixed_control_successor_conflict
+end Fusion196.ClosedMixedCountercontrol
