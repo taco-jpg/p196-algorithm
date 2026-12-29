@@ -1,0 +1,4 @@
+function assembleCompatible627StaticInputs(index,fullBodies,G){
+ const files={};for(const row of index.files){const text=fullBodies[row.role];if(typeof text!=="string")throw Error("Missing full body "+row.role);const pin=G.textPin(text);if(pin.git_blob!==row.pin.git_blob||pin.sha256!==row.pin.sha256||pin.bytes!==row.pin.bytes)throw Error("Identity mismatch "+row.role);files[row.role]={pin:row.pin,text,kind:row.kind,method:row.method};}
+ return{schema:"p196.e8-upper-seventh627-static-full-inputs.v1",files,fixed_parent:index.fixed_parent,fixed_parent_tree:index.fixed_parent_tree,branch:index.branch,author_actions:index.author_actions};
+}

@@ -1,0 +1,7 @@
+function deriveSequentialFixedText(base,operations,G){
+ let source=base;const stages=[];
+ for(const op of operations){let at=0,delta=0;const regions=[];for(;;){const i=source.indexOf(op.before,at);if(i<0)break;regions.push({before_start:i,after_start:i+delta,before:op.before,after:op.after});at=i+op.before.length;delta+=op.after.length-op.before.length;}if(regions.length!==op.count||!op.before||op.before===op.after)throw Error("Exact operation mismatch: "+op.label);const before=source;for(const x of [...regions].reverse())source=source.slice(0,x.before_start)+x.after+source.slice(x.before_start+x.before.length);for(const x of regions)if(source.slice(x.after_start,x.after_start+x.after.length)!==x.after)throw Error("Current selected span mismatch");stages.push({label:op.label,regions,before_pin:G.textPin(before),after_pin:G.textPin(source)});}
+ let reverse=source;for(const step of [...stages].reverse()){for(const x of [...step.regions].reverse()){if(reverse.slice(x.after_start,x.after_start+x.after.length)!==x.after)throw Error("Reverse selected span mismatch");reverse=reverse.slice(0,x.after_start)+x.before+reverse.slice(x.after_start+x.after.length);}if(G.textPin(reverse).git_blob!==step.before_pin.git_blob)throw Error("Reverse whole stage mismatch");}
+ if(reverse!==base)throw Error("Complete reverse mismatch");
+ return {source,inverse:{schema:"p196.e8-exact-sequential-positioned-inverse.v1",baseline:G.textPin(base),current:G.textPin(source),operations:stages,full_forward:true,full_reverse:true}};
+}
