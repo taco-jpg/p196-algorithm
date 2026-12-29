@@ -11,6 +11,7 @@ OUT.mkdir(parents=True, exist_ok=False)
 MANIFEST_FILE = pathlib.Path(sys.argv[1])
 MANIFEST = json.loads(MANIFEST_FILE.read_text())
 TOKEN = os.environ.get("P196_CI_TOKEN", "")
+QUOTA_WAIT_SECONDS = 0.0
 CPU = min(os.sched_getaffinity(0))
 CONTEXT = BASE / "context"
 CONTEXT.mkdir()
@@ -40,15 +41,34 @@ def fetch_blob(spec, repo=REPO):
     req = urllib.request.Request("https://api.github.com/repos/" + repo + "/git/blobs/" + sha, headers=headers)
     request_record = {"repository": repo, "git_blob": sha, "bytes": spec["bytes"], "url": req.full_url}
     write_json(OUT / "LAST_FETCH.json", request_record)
-    try:
-        with urllib.request.urlopen(req, timeout=120) as response:
-            value = json.load(response)
-    except urllib.error.HTTPError as error:
-        details = {**request_record, "http_status": error.code,
-                   "response_body": error.read(32768).decode("utf-8", errors="replace"),
-                   "rate_limit": {k: error.headers.get(k) for k in ["X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset", "Retry-After"]}}
-        write_json(OUT / "HTTP_FAILURE.json", details)
-        raise
+    global QUOTA_WAIT_SECONDS
+    for network_attempt in range(2):
+        try:
+            with urllib.request.urlopen(req, timeout=120) as response:
+                value = json.load(response)
+            break
+        except urllib.error.HTTPError as error:
+            details = {**request_record, "http_status": error.code, "network_attempt": network_attempt,
+                       "response_body": error.read(32768).decode("utf-8", errors="replace"),
+                       "rate_limit": {k: error.headers.get(k) for k in ["X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset", "Retry-After"]}}
+            write_json(OUT / "HTTP_FAILURE.json", details)
+            reset = error.headers.get("X-RateLimit-Reset", "")
+            quota = error.code in [403, 429] and error.headers.get("X-RateLimit-Remaining") == "0"
+            if not (network_attempt == 0 and quota and reset.isdigit()):
+                raise
+            reset_deadline = int(reset) + 2
+            delay = max(0, reset_deadline - time.time())
+            if QUOTA_WAIT_SECONDS + delay > 3602:
+                raise
+            QUOTA_WAIT_SECONDS += delay
+            write_json(OUT / "RATE_LIMIT_WAIT.json", {**request_record, "status": "WAIT_FOR_SERVER_RESET",
+                       "observed_at": time.time(), "reset_epoch": int(reset), "retry_after_epoch": reset_deadline,
+                       "total_planned_wait_seconds": QUOTA_WAIT_SECONDS, "maximum_total_wait_seconds": 3602,
+                       "network_retries_per_blob": 1, "permissions_changed": False})
+            print(json.dumps({"status": "WAIT_FOR_GITHUB_RATE_RESET", "seconds": delay, "git_blob": sha}), flush=True)
+            wait_deadline = time.monotonic() + delay
+            while time.monotonic() < wait_deadline:
+                time.sleep(max(0, min(30, wait_deadline - time.monotonic())))
     assert value["sha"] == sha and value["encoding"] == "base64"
     data = base64.b64decode(value["content"], validate=False)
     checked(data, spec)
