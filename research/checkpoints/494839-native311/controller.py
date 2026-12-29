@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Two specifically authorized new sources; accepted providers are restored only."""
 import base64, gzip, hashlib, json, os, re, resource, shutil, signal
-import subprocess, sys, tarfile, time, urllib.parse, urllib.request, zipfile
+import subprocess, sys, tarfile, time, traceback, urllib.parse, urllib.request, zipfile
 from pathlib import Path
 REPO="taco-jpg/p196-algorithm"
 BRANCH="research/494839-cp126-source-progress"
@@ -69,8 +69,26 @@ def guard(raw,activation):
     changed=git("diff-tree","--no-commit-id","--name-only","-r",head).splitlines()
     require(changed==[str((HERE/"ACTIVATE.json").relative_to(root))],"Only activation may change")
     runs=api(API+"/actions/workflows/"+WORKFLOW+"/runs?branch="+urllib.parse.quote(BRANCH,safe="")+"&per_page=100")
-    require(runs.get("total_count")==1,"Prior/concurrent run: preserve consumption state")
-    require([x["id"] for x in runs["workflow_runs"]]==[int(os.environ["GITHUB_RUN_ID"])],"Run identity")
+    previous_id=52448870767
+    require(activation.get("previous_preentry_failure_run")==previous_id,"Frozen pre-entry failure")
+    require(runs.get("total_count")==2,"Unexpected prior/concurrent run")
+    require({x["id"] for x in runs["workflow_runs"]}=={previous_id,int(os.environ["GITHUB_RUN_ID"])},"Run identities")
+    previous=api(API+"/actions/runs/"+str(previous_id))
+    require(previous["status"]=="completed" and previous["conclusion"]=="failure" and previous["run_attempt"]==1,"Previous run terminal failure")
+    require(previous["head_sha"]=="2bc4d1965d6d77ba692cac3b6723951c1fcc5555","Previous source identity")
+    with request(API+"/actions/jobs/162249781032/logs",True) as stream: previous_log=stream.read(100000)
+    require(blobsha(previous_log)=="1fa41ad972a37c915177054577f197f2a1c426b6","Previous original log identity")
+    failure_pin={"git_blob":"54a2f2aabb6cf42e5c425a7a74abe17a83a6e790","bytes":183,
+        "sha256":"5ec8966a580d0ff1b6818e677a50545e62d6fd6c98798035a905b6f4a0c905ce"}
+    failure_raw=get_blob(failure_pin)
+    failure=json.loads(failure_raw)
+    require(failure["consumed_sources"]==[] and failure["error_type"]=="AttributeError","Previous zero-consumption evidence")
+    import zlib
+    records=[json.loads(line.split("P196_CLOUD_CHUNK ",1)[1]) for line in previous_log.decode("utf-8").splitlines() if "P196_CLOUD_CHUNK " in line]
+    failure_chunks=[r for r in records if r["path"]=="CONTROLLER_FAILURE.json"]
+    require(len(failure_chunks)==1 and failure_chunks[0]["index"]==0,"Original failure record")
+    require(zlib.decompress(base64.b64decode(failure_chunks[0]["data"],validate=True))==failure_raw,"Original failure provenance")
+    (OUT/"PREVIOUS_PREENTRY_FAILURE.json").write_bytes(failure_raw)
     save(OUT/"AUTHORIZATION.json",{"owner":"/root","targets":TARGETS,"head":head,
         "plan_parent":activation["expected_plan_parent"],"run_id":os.environ["GITHUB_RUN_ID"],
         "manifest_sha256":sha(raw),"accepted_provider_invocations":0})
@@ -165,8 +183,8 @@ def restore(m):
         if p.get("receipt"):
             raw=get_blob(p["receipt"]);receipt=json.loads(raw)
             require(receipt["status"]=="PASS","Provider original rejected")
-            require(receipt.get("source_git_blob",receipt.get("source",{}).get("git_blob"))==row["source"]["git_blob"],"Provider source")
-            require(receipt.get("object_sha256",receipt.get("object",{}).get("sha256"))==row["object"]["sha256"],"Provider raw object")
+            require((receipt["source_git_blob"] if "source_git_blob" in receipt else receipt["source"]["git_blob"])==row["source"]["git_blob"],"Provider source")
+            require((receipt["object_sha256"] if "object_sha256" in receipt else receipt["object"]["sha256"])==row["object"]["sha256"],"Provider raw object")
             (OUT/(row["module"].split(".")[-1]+".original.json")).write_bytes(raw)
         path=dest/row["destination"]
         require(path.resolve().is_relative_to(dest.resolve()),"Destination escape")
@@ -267,6 +285,7 @@ if __name__=="__main__":
         save(OUT/"CONTROLLER_FAILURE.json",{"error_type":type(exc).__name__,
             "message":str(exc) if isinstance(exc,RuntimeError) else "Controller stopped; preserve evidence and source-consumption state.",
             "consumed_sources":[str(p.relative_to(OUT)) for p in OUT.glob("source_*/SOURCE_CONSUMED.json")],
+            "frames":[{"file":Path(f.filename).name,"line":f.lineno,"function":f.name} for f in traceback.extract_tb(exc.__traceback__)],
             "automatic_retry_allowed":False})
         emit_cloud_files(OUT)
         print("Controller stopped. Preserve evidence; no automatic reentry is permitted.",file=sys.stderr)
