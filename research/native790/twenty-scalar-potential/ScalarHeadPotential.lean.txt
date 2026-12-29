@@ -1,0 +1,68 @@
+import TwentyScalarObstruction
+namespace Fusion196.ScalarHeadPotential
+open Fusion196.OpposedT8Scalar (scalarNext actual_scalarNext clockPath clockPath_sum)
+open Fusion196.PhysicalLanguage Fusion196.LiteralNormalizedLeft
+open Fusion196.OpposedOuterFusion (Left LeftCondition leftSample)
+open Fusion196.OpposedFusionClockBudget (headAt clockAt trace_head_step)
+open Fusion196.OpposedFusionCharge (growthStock)
+open Fusion196.OuterSeparatorFusion (stock)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Floor(log2 h) on legal heads 1..18 (totalized off domain). -/
+def level (h : Nat) : Nat :=
+  if h<2 then 0 else if h<4 then 1 else if h<8 then 2 else if h<16 then 3 else 4
+
+/-- Every one of the actual finite scalar edge choices satisfies
+the telescoping potential bound. No independent carry is introduced. -/
+theorem finite_edge_table : ∀ (h : Fin 19) (g : Fin 2),
+    (scalarNext g.val h.val).all (fun l=>decide (level h.val+1≤level l+4*g.val))=true := by decide +kernel
+
+theorem edge_count :
+    ((List.range 19).flatMap (fun h=>(List.range 2).flatMap (fun g=>scalarNext g h))).length=27 := by decide +kernel
+
+theorem edge_potential (h g l : Nat) (hh : h≤18) (hg : g≤1)
+    (hm : l∈scalarNext g h) : level h+1≤level l+4*g :=
+  decide_eq_true_eq.mp (List.all_eq_true.mp (finite_edge_table ⟨h,by omega⟩ ⟨g,by omega⟩) l hm)
+
+theorem trace_potential (q : Left)
+    (hp : Physical ((leftSample q).word 1) ∧ (q.2=6∨q.2=12)) (j : Nat) :
+    level (headAt q j)+1≤level (headAt q (j+1))+4*clockAt q j := by
+  have hh := trace_head_step q hp j
+  exact edge_potential _ _ _ hh.2.1 hh.2.2.1 (actual_scalarNext q hp j)
+
+/-- Every finite original legal trace satisfies a quantitative
+amortized growth bound, with exact physical endpoint correction. -/
+theorem trace_budget (q : Left)
+    (hp : Physical ((leftSample q).word 1) ∧ (q.2=6∨q.2=12)) (n : Nat) :
+    level (headAt q 0)+n≤level (headAt q n)+4*growthStock q n := by
+  induction n with
+  | zero => simp [growthStock,stock]
+  | succ n ih =>
+    have h := trace_potential q hp n
+    change level (headAt q 0)+(n+1)≤level (headAt q (n+1))+4*stock (clockAt q) (n+1)
+    change level (headAt q 0)+n≤level (headAt q n)+4*stock (clockAt q) n at ih
+    rw [stock]
+    omega
+
+/-- Stronger original cycle bound than the previous local no-five-flats
+bound. No safety, right, separator or seed assumption. -/
+theorem cycle_budget (q : Left) (T : Nat) (h : LeftCondition q T) :
+    T≤4*growthStock q T := by
+  have hh := trace_budget q ⟨h.2.1,h.2.2.1⟩ T
+  have he : headAt q T=headAt q 0 := by unfold headAt;rw [h.2.2.2];rfl
+  rw [he] at hh
+  omega
+
+theorem no_G4_T20_via_potential (q : Left) (h : LeftCondition q 20) (hG : growthStock q 20=4) : False := by
+  have hh := cycle_budget q 20 h
+  omega
+
+#print axioms finite_edge_table
+#print axioms edge_count
+#print axioms edge_potential
+#print axioms trace_potential
+#print axioms trace_budget
+#print axioms cycle_budget
+#print axioms no_G4_T20_via_potential
+end Fusion196.ScalarHeadPotential
