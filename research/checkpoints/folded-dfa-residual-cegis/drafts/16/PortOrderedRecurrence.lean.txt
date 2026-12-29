@@ -1,0 +1,113 @@
+import PortWidthFiber
+
+namespace Fusion196.PortOrderedRecurrence
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder
+open Fusion196.PortResidualTransport Fusion196.PortPeriodicLength Fusion196.PortWidthFiber
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Same ordered caps and body at adjacent layers, with varying center.
+For bodies of length at least two, even one physical growth cannot change
+the exponent. Growth spends the single remaining parity bit. -/
+theorem adjacent_periodic_clock {s : State}
+    (P W S : List Nat) (c d : Option Nat) (n m : Nat) (hw : 2≤W.length)
+    (h : TailLink s (Periodic P W S c n) (Periodic P W S d m)) :
+    n=m ∧ centerBit d=centerBit c+growth s := by
+  have H := tail_width_exact h
+  rw [periodic_width,periodic_width] at H
+  have hc := centerBit_le c
+  have hd := centerBit_le d
+  have hg : growth s≤1 := by unfold growth; split <;> omega
+  have he : n=m := by
+    by_cases hn : n=m
+    · exact hn
+    · rcases Nat.lt_or_gt_of_ne hn with hl | hl
+      · have hp : (n+1)*W.length≤m*W.length := Nat.mul_le_mul_right _ (by omega)
+        rw [Nat.add_mul,Nat.one_mul] at hp
+        omega
+      · have hp : (m+1)*W.length≤n*W.length := Nat.mul_le_mul_right _ (by omega)
+        rw [Nat.add_mul,Nat.one_mul] at hp
+        omega
+  exact ⟨he,by subst m; omega⟩
+
+/-- Every link is literal original TailLink within the same *ordered*
+family, with no restriction on how centers or carry ports change. -/
+inductive OrderedChain (P W S : List Nat) :
+    Nat → Option Nat → List State → Nat → Option Nat → Prop where
+  | nil (n : Nat) (c : Option Nat) : OrderedChain P W S n c [] n c
+  | cons {s : State} {n m j : Nat} {c d e : Option Nat} {ss : List State}
+      (h : TailLink s (Periodic P W S c n) (Periodic P W S d m))
+      (ht : OrderedChain P W S m d ss j e) :
+      OrderedChain P W S n c (s::ss) j e
+
+theorem ordered_chain_clock {P W S : List Nat} {n m : Nat} {c d : Option Nat}
+    {ss : List State} (hw : 2≤W.length) (h : OrderedChain P W S n c ss m d) :
+    n=m ∧ centerBit d=centerBit c+(ss.map growth).sum := by
+  induction h with
+  | nil => simp
+  | @cons s n m j c d e ss h ht ih =>
+    obtain ⟨hn,hc⟩ := adjacent_periodic_clock P W S c d n m hw h
+    exact ⟨hn.trans ih.1,by simp only [List.map_cons,List.sum_cons]; omega⟩
+
+/-- No matter how many physical time layers or virtual ports are used,
+at most ONE growth can take place without leaving the exact fixed
+ordered period/cap family. This is not a prohibition of sparse returns
+with intermediate words outside the family. -/
+theorem ordered_chain_growth_budget {P W S : List Nat} {n m : Nat} {c d : Option Nat}
+    {ss : List State} (hw : 2≤W.length) (h : OrderedChain P W S n c ss m d) :
+    (ss.map growth).sum≤1 := by
+  have hh := (ordered_chain_clock hw h).2
+  have hc := centerBit_le d
+  omega
+
+theorem ordered_chain_even_return {P W S : List Nat} {n m : Nat} {c d : Option Nat}
+    {ss : List State} (hw : 2≤W.length) (h : OrderedChain P W S n c ss m d)
+    (he : centerBit c=centerBit d) : (ss.map growth).sum=0 := by
+  have hh := (ordered_chain_clock hw h).2
+  omega
+
+/-- A two-layer virtual recurrence with one growth cannot send any
+accepted residual member back into the same fixed-cap/body/center
+family. One may use this as a MUST-reject test ONLY when the indicated
+arithmetic return is forced on the accepted members by another theorem. -/
+theorem growing_return_residual_empty {N : Nat} (M : DFA N)
+    (k l m : Key N) (P W S : List Nat) (c : Option Nat)
+    (hw : 2≤W.length) (hg : l.1.overflow≠0 ∨ m.1.overflow≠0)
+    (hret : ∀ n, OutputResidual M k (Periodic P W S c n) →
+      ∃ j : Nat, ∃ v : Word, TailLink l.1 (Periodic P W S c n) v ∧
+        TailLink m.1 v (Periodic P W S c j)) :
+    ∀ n, ¬OutputResidual M k (Periodic P W S c n) := by
+  intro n hn
+  obtain ⟨j,v,h,h'⟩ := hret n hn
+  obtain ⟨_,hl,hm⟩ := periodic_return_forces_flat P W S c n j hw v h h'
+  rcases hg with hg | hg
+  · exact hg hl
+  · exact hg hm
+
+/-- Constrained image exactness is sufficient for strict transfer
+between genuine residual quotient classes. Outsiders that are not in
+the fixed ordered family need not have unique predecessors globally,
+but their possible contribution to the target is excluded by hfaith. -/
+theorem exact_periodic_fiber_strict {N : Nat} (M : DFA N)
+    (k k' m m' : Key N) (s t : State) (P W S : List Nat) (c : Option Nat)
+    (hle : OutLE M k k') (n : Nat) (hw : 0<W.length) (v z : Word)
+    (hy : OutputResidual M k' (Periodic P W S c n))
+    (hx : ¬OutputResidual M k (Periodic P W S c n))
+    (h : TailLink s (Periodic P W S c n) v) (h' : TailLink t v z)
+    (hfaith : ∀ r, OutputResidual M m r ↔
+      TwoImage s t (Fiber P W S c (OutputResidual M k)) r)
+    (hfaith' : ∀ r, OutputResidual M m' r ↔
+      TwoImage s t (Fiber P W S c (OutputResidual M k')) r) :
+    OutStrict M m m' := by
+  obtain ⟨hm,hy',hx'⟩ := strict_fiber_image s t P W S c _ _ hle n hw v z hy hx h h'
+  exact ⟨fun r hr => (hfaith' r).mpr (hm r ((hfaith r).mp hr)),
+    ⟨z,(hfaith' z).mpr hy',fun hz => hx' ((hfaith z).mp hz)⟩⟩
+
+#print axioms adjacent_periodic_clock
+#print axioms ordered_chain_clock
+#print axioms ordered_chain_growth_budget
+#print axioms ordered_chain_even_return
+#print axioms growing_return_residual_empty
+#print axioms exact_periodic_fiber_strict
+end Fusion196.PortOrderedRecurrence

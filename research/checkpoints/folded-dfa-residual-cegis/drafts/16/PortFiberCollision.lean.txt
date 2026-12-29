@@ -1,0 +1,96 @@
+import PortOrderedRecurrence
+
+namespace Fusion196.PortFiberCollision
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.ClosedProductivePrefix Fusion196.ClosedMixedCountercontrol
+open Fusion196.ChargedMinImagePower
+open Fusion196.PortResidualTransport Fusion196.PortTailFunction
+open Fusion196.PortResidualControls Fusion196.PortWidthFiber
+set_option autoImplicit false
+set_option Elab.async false
+
+def G : State := ⟨1,0,1,0,true⟩
+
+private theorem one_edge {s t : State} {x y : Nat} (hs : s∈Table.states)
+    (ht : Transition s x t) (hy : emit s x t.high=y) : Walk s [x] [y] t := by
+  have he := Table.transition_complete s t x hs ht
+  rw [hy] at he
+  exact Walk.cons he (Walk.nil t)
+
+theorem G_mem : G∈Table.states :=
+  Table.states_closed (initial 1) G 9 (Table.starts_mem 1 (by decide)) (by decide +kernel)
+
+theorem G_loop : Walk G [9] [9] G :=
+  one_edge G_mem (by decide +kernel) (by decide +kernel)
+
+def first (n : Nat) : Word := ⟨wp [9] n++[10,0],none⟩
+def second (n : Nat) : Word := ⟨wp [9] n++[10,9],none⟩
+def emitted (n : Nat) : Word := ⟨wp [9] n++[0,1],some 0⟩
+def twice (n : Nat) : Word := ⟨wp [18] n++[0,2],some 0⟩
+
+/-- Arbitrarily long ordered periodic input, SAME body and terminal
+center, but two different right caps. The output is exactly identical.
+The repeated portion is a literal original growth carry selfloop. -/
+theorem first_link (n : Nat) : TailLink G (first n) (emitted n) := by
+  have hS : S0∈Table.states := Table.states_closed G S0 10 G_mem (by decide +kernel)
+  have hT : T0∈Table.states := Table.states_closed S0 T0 0 hS (by decide +kernel)
+  have h1 : Walk G [10] [0] S0 := one_edge G_mem (by decide +kernel) (by decide +kernel)
+  have h2 : Walk S0 [0] [1] T0 := one_edge hS (by decide +kernel) (by decide +kernel)
+  refine ⟨T0,wp [9] n++[0,1],⟨T0,none,none,some 0⟩,
+    walk_append (walk_power G_loop n) (walk_append h1 h2),?_,rfl,rfl,?_,rfl⟩
+  · exact Table.terminal_complete T0 none hT (by decide +kernel)
+  · simp [emitted]
+
+theorem second_link (n : Nat) : TailLink G (second n) (emitted n) := by
+  have hS : S1∈Table.states := Table.states_closed G S1 10 G_mem (by decide +kernel)
+  have hT : T1∈Table.states := Table.states_closed S1 T1 9 hS (by decide +kernel)
+  have h1 : Walk G [10] [0] S1 := one_edge G_mem (by decide +kernel) (by decide +kernel)
+  have h2 : Walk S1 [9] [1] T1 := one_edge hS (by decide +kernel) (by decide +kernel)
+  refine ⟨T1,wp [9] n++[0,1],⟨T1,none,none,some 0⟩,
+    walk_append (walk_power G_loop n) (walk_append h1 h2),?_,rfl,rfl,?_,rfl⟩
+  · exact Table.terminal_complete T1 none hT (by decide +kernel)
+  · simp [emitted]
+
+theorem emitted_second_link (n : Nat) : TailLink D (emitted n) (twice n) := by
+  have hL : Walk D [9] [18] D := one_edge D_mem (by decide +kernel) (by decide +kernel)
+  have h0 : Walk D [0] [0] D := one_edge D_mem (by decide +kernel) (by decide +kernel)
+  have h1 : Walk D [1] [2] D := one_edge D_mem (by decide +kernel) (by decide +kernel)
+  refine ⟨D,wp [18] n++[0,2],⟨D,some 0,none,some 0⟩,
+    walk_append (walk_power hL n) (walk_append h0 h1),?_,rfl,rfl,?_,rfl⟩
+  · exact Table.terminal_complete D (some 0) D_mem (by decide +kernel)
+  · simp [twice]
+
+theorem first_ne_second (n : Nat) : first n≠second n := by
+  intro h
+  have he := congrArg Word.pairs h
+  change wp [9] n++[10,0]=wp [9] n++[10,9] at he
+  generalize wp [9] n = xs at he
+  induction xs with
+  | nil => simp at he
+  | cons x xs ih => exact ih (List.cons.inj he).2
+
+/-- A parameter-uniform same-body collision even AFTER two layers.
+Thus admitting varying right caps destroys the constrained uniqueness;
+one must keep the exact ordered cap/body/center fiber, or prove a
+different independent unique-predecessor criterion. -/
+theorem periodic_varying_cap_collision (n : Nat) :
+    first n≠second n ∧
+    TailLink G (first n) (emitted n) ∧ TailLink G (second n) (emitted n) ∧
+    TailLink D (emitted n) (twice n) :=
+  ⟨first_ne_second n,first_link n,second_link n,emitted_second_link n⟩
+
+theorem arbitrarily_long_collision (B : Nat) :
+    ∃ u v z : Word, B<u.pairs.length ∧ u≠v ∧
+      TwoImage G D (fun w => w=u) z ∧ TwoImage G D (fun w => w=v) z := by
+  refine ⟨first B,second B,twice B,?_,first_ne_second B,
+    ⟨emitted B,⟨first B,rfl,first_link B⟩,emitted_second_link B⟩,
+    ⟨emitted B,⟨second B,rfl,second_link B⟩,emitted_second_link B⟩⟩
+  simp [first,wp_length]
+
+#print axioms G_loop
+#print axioms first_link
+#print axioms second_link
+#print axioms emitted_second_link
+#print axioms periodic_varying_cap_collision
+#print axioms arbitrarily_long_collision
+end Fusion196.PortFiberCollision

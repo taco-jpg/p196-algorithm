@@ -1,0 +1,146 @@
+import PortPeriodicLength
+
+namespace Fusion196.PortWidthFiber
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ClosedProductivePrefix Fusion196.ChargedMinImagePower
+open Fusion196.PortResidualOrder Fusion196.PortResidualTransport Fusion196.PortPeriodicLength
+set_option autoImplicit false
+set_option Elab.async false
+
+def centerBit (c : Option Nat) : Nat := if c.isSome then 1 else 0
+def width (w : Word) : Nat := 2*w.pairs.length+centerBit w.center
+def growth (s : State) : Nat := if s.overflow=0 then 0 else 1
+
+theorem centerBit_le (c : Option Nat) : centerBit c≤1 := by cases c <;> simp [centerBit]
+
+theorem walk_overflow {s t : State} {xs ys : List Nat} (h : Walk s xs ys t) :
+    t.overflow=s.overflow := by
+  induction h with
+  | nil => rfl
+  | @cons s t u x y xs ys he ht ih =>
+    have H := (Table.edge_sound (⟨s,x,y,t⟩ : Table.Edge) he).2.2.1
+    have hs := congrArg State.overflow H.2.2.2.2
+    exact ih.trans hs
+
+theorem terminal_width (s : State) (c : Option Nat) :
+    2*(terminalExtra s c).toList.length+centerBit (terminalCenter s c)=
+      centerBit c+growth s := by
+  by_cases ho : s.overflow=0 <;> cases c <;>
+    simp [terminalExtra,terminalCenter,centerBit,growth,ho]
+
+/-- Unlike the pair-count band, the exact decimal width increment depends
+only on the original carry port, not the input suffix or terminal center. -/
+theorem tail_width_exact {s : State} {u v : Word} (h : TailLink s u v) :
+    width v=width u+growth s := by
+  obtain ⟨t,ys,r,hw,hr,hrs,hrc,hvp,hvc⟩ := h
+  have he := (Table.terminal_sound r hr).2.2.1
+  have hc := (Table.terminal_sound r hr).2.2.2
+  rw [hrs,hrc] at he hc
+  have hz := terminal_width t u.center
+  have ho := walk_overflow hw
+  have hl := walk_length hw
+  unfold width
+  rw [hvp,hvc,List.length_append,he,hc,←hl]
+  unfold growth at hz ⊢
+  rw [ho] at hz
+  omega
+
+theorem two_tail_width_exact {s t : State} {u v z : Word}
+    (h : TailLink s u v) (h' : TailLink t v z) :
+    width z=width u+growth s+growth t := by
+  rw [tail_width_exact h',tail_width_exact h]
+
+theorem periodic_width (P W S : List Nat) (c : Option Nat) (n : Nat) :
+    width (Periodic P W S c n)=2*(P.length+n*W.length+S.length)+centerBit c := by
+  unfold width
+  rw [periodic_length]
+  rfl
+
+/-- Equal outputs of two fixed-port layers determine the original full
+width, so even a one-letter body has a unique exponent. Center values
+may vary: the input parity is determined, not necessarily the value. -/
+theorem periodic_fiber_exponent {s t : State}
+    (P W S : List Nat) (c d : Option Nat) (n m : Nat) (hw : 0<W.length)
+    (v v' z : Word)
+    (h : TailLink s (Periodic P W S c n) v) (h' : TailLink t v z)
+    (g : TailLink s (Periodic P W S d m) v') (g' : TailLink t v' z) :
+    n=m ∧ centerBit c=centerBit d := by
+  have ha := two_tail_width_exact h h'
+  have hb := two_tail_width_exact g g'
+  rw [periodic_width] at ha hb
+  have hc := centerBit_le c
+  have hd := centerBit_le d
+  have hm : n*W.length=m*W.length := by omega
+  have hn : n=m := by
+    by_cases he : n=m
+    · exact he
+    · rcases Nat.lt_or_gt_of_ne he with hl | hl
+      · have ht := Nat.mul_lt_mul_of_pos_right hl hw
+        omega
+      · have ht := Nat.mul_lt_mul_of_pos_right hl hw
+        omega
+  exact ⟨hn,by omega⟩
+
+/-- Same periodic cap/body/center may return in two time layers only
+through two flat ports when the body contains at least TWO letters.
+The original pair-length argument required length >=3. -/
+theorem periodic_return_forces_flat {s t : State}
+    (P W S : List Nat) (c : Option Nat) (n m : Nat) (hw : 2≤W.length)
+    (v : Word) (h : TailLink s (Periodic P W S c n) v)
+    (h' : TailLink t v (Periodic P W S c m)) :
+    n=m ∧ s.overflow=0 ∧ t.overflow=0 := by
+  have H := two_tail_width_exact h h'
+  rw [periodic_width,periodic_width] at H
+  have g1 : growth s≤1 := by unfold growth; split <;> omega
+  have g2 : growth t≤1 := by unfold growth; split <;> omega
+  have he : n=m := by
+    by_cases hn : n=m
+    · exact hn
+    · rcases Nat.lt_or_gt_of_ne hn with hl | hl
+      · have hp : (n+1)*W.length≤m*W.length := Nat.mul_le_mul_right _ (by omega)
+        rw [Nat.add_mul,Nat.one_mul] at hp
+        omega
+      · have hp := Nat.mul_lt_mul_of_pos_right hl (by omega : 0<W.length)
+        omega
+  subst m
+  have hg : growth s=0 ∧ growth t=0 := by omega
+  constructor
+  · rfl
+  · unfold growth at hg
+    constructor
+    · by_cases h : s.overflow=0
+      · exact h
+      · simp [h] at hg
+    · by_cases h : t.overflow=0
+      · exact h
+      · simp [h] at hg
+
+def Fiber (P W S : List Nat) (c : Option Nat) (X : Word → Prop) (u : Word) : Prop :=
+  X u ∧ ∃ n : Nat, u=Periodic P W S c n
+
+/-- Here uniqueness is only within the ordered fixed-cap/body/center
+fiber; the global physical relation is NOT injective. A strict
+membership difference survives two layers when both samples lie in
+this constrained fiber and the witness has two legal completions. -/
+theorem strict_fiber_image (s t : State) (P W S : List Nat) (c : Option Nat)
+    (X Y : Word → Prop) (hle : ∀ u, X u → Y u)
+    (n : Nat) (hw : 0<W.length) (v z : Word)
+    (hy : Y (Periodic P W S c n)) (hx : ¬ X (Periodic P W S c n))
+    (h : TailLink s (Periodic P W S c n) v) (h' : TailLink t v z) :
+    (∀ r, TwoImage s t (Fiber P W S c X) r →
+      TwoImage s t (Fiber P W S c Y) r) ∧
+    TwoImage s t (Fiber P W S c Y) z ∧
+    ¬TwoImage s t (Fiber P W S c X) z := by
+  refine ⟨twoImage_mono s t _ _ (fun _ hu => ⟨hle _ hu.1,hu.2⟩),
+    ⟨v,⟨_,⟨hy,n,rfl⟩,h⟩,h'⟩,?_⟩
+  rintro ⟨v',⟨u,⟨hu,m,rfl⟩,g⟩,g'⟩
+  have he := (periodic_fiber_exponent P W S c c n m hw v v' z h h' g g').1
+  subst m
+  exact hx hu
+
+#print axioms tail_width_exact
+#print axioms two_tail_width_exact
+#print axioms periodic_fiber_exponent
+#print axioms periodic_return_forces_flat
+#print axioms strict_fiber_image
+end Fusion196.PortWidthFiber
