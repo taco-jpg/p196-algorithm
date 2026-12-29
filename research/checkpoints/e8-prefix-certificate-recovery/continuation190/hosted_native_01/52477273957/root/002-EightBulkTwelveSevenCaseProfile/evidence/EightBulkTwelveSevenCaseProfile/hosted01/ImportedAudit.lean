@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkTwelveSevenCaseProfile
+#check NeutralNineCap.EightBulkTwelveSevenCaseProfile.returning_phase_eleven_twelve_seventh_profile
+#print axioms NeutralNineCap.EightBulkTwelveSevenCaseProfile.returning_phase_eleven_twelve_seventh_profile
