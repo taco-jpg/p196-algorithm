@@ -1,0 +1,551 @@
+{
+  "schema": "R94_C343_M230_ORIGINAL38_EXACT_REPRODUCTION_V1",
+  "author": "boundary_physical",
+  "entry": "buildM230OriginalRestorePacket({boxes,prefix},U)",
+  "constructor": {
+    "pin": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c343-M230-original38-restoration-constructor.js.txt",
+      "blob": "1dbb764e406a29d73a78f378730786e9fa2490ad",
+      "bytes": 23301,
+      "sha256": "ea06d25ce8a08d774787633cd178d44e1a906ddca2cef97bedf6e54731b451ae"
+    },
+    "complete_source": "function buildM230OriginalRestorePacket(I,U){\n const B=I.boxes, checks=[], check=(name,pass,detail=null)=>{checks.push({name,pass:!!pass,...(detail===null?{}:{detail})});if(!pass)throw Error(name);};\n const json=x=>JSON.stringify(x,null,2)+\"\\n\", canon=x=>x===null||typeof x!==\"object\"?JSON.stringify(x):Array.isArray(x)?\"[\"+x.map(canon).join(\",\")+\"]\":\"{\"+Object.keys(x).sort().map(k=>JSON.stringify(k)+\":\"+canon(x[k])).join(\",\")+\"}\", eq=(a,b)=>canon(a)===canon(b);\n const pin=p=>({blob:p.blob||p.git_blob||p.sha,bytes:p.bytes??p.size,sha256:p.sha256}),same=(a,b)=>!!a&&!!b&&eq(pin(a),pin(b)),P=k=>JSON.parse(B[k].raw),bp=k=>B[k].pin;\n const byBlob=new Map();\n for(const[k,b]of Object.entries(B)){check(\"input bytes \"+k,U.bytes(b.raw)===b.pin.bytes);check(\"input Git \"+k,U.git(b.raw)===b.pin.blob);check(\"input SHA256 \"+k,U.sha256(b.raw)===b.pin.sha256);byBlob.set(b.pin.blob,b);}\n const old=P(\"current150\"),D=P(\"discovery\"),N=P(\"input\"),R=P(\"result\"),legacySnapshot=\"891e8add8e0bda0de635221919747221e6e26210\";\n check(\"frozen150 literal inventory\",old.module_members.length===150&&old.selected_original_order.length===150&&new Set(old.selected_original_order).size===150);\n check(\"native132 complete input\",N.original_provider_count===132&&Object.keys(N.current_imported_files).length===264);\n check(\"discovery exact references\",same(D.native_input,bp(\"input\"))&&same(D.current150,bp(\"current150\"))&&same(D.native_result,bp(\"result\")));\n check(\"discovery no conflict\",D.conflicts.length===0&&D.original132_missing.length===37&&D.original132_exact_shared.length===95&&D.minimal_new_original_order.length===38);\n const inputMap=new Map();\n for(const[path,p]of Object.entries(N.current_imported_files)){const i=path.indexOf(\"/P196/\");check(\"native input P196 path \"+path,i>=0&&/\\.(lean|olean)$/.test(path));const module=path.slice(i+1).replace(/\\.(lean|olean)$/,\"\").replaceAll(\"/\",\".\");let r=inputMap.get(module);if(!r)inputMap.set(module,r={module});const kind=path.endsWith(\".olean\")?\"object\":\"source\";check(\"native input unique \"+module+\" \"+kind,!r[kind]);r[kind]=pin(p);}\n check(\"native132 exact pairs\",inputMap.size===132&&[...inputMap.values()].every(r=>r.source&&r.object));\n const oldMap=new Map(old.module_members.map(r=>[r.module,r])),missing=new Map(D.original132_missing.map(r=>[r.module,r])),shared=[];\n for(const r of inputMap.values()){const prior=oldMap.get(r.module);if(prior){check(\"shared source \"+r.module,same(prior.source,r.source));check(\"shared object \"+r.module,same(prior.object,r.object));shared.push(r.module);}else{const d=missing.get(r.module);check(\"missing exact pair \"+r.module,!!d&&same(d.source,r.source)&&same(d.object,r.object));}}\n check(\"shared95 exact set\",eq(shared.sort(),[...D.original132_exact_shared].sort()));\n check(\"missing37 disjoint old150\",[...missing.keys()].every(m=>!oldMap.has(m)));\n const M=P(\"metadata_snapshot\"),obs=new Map(M.observations.map(o=>[o.name,{...o,parsed:JSON.parse(o.raw)}])),metas=[];\n for(const o of obs.values()){check(\"metadata raw \"+o.name,U.bytes(o.raw)===o.bytes&&U.sha256(o.raw)===o.sha256);if(!Array.isArray(o.parsed))check(\"complete metadata tree \"+o.name,o.parsed.truncated===false&&Array.isArray(o.parsed.tree));}\n const parent=obs.get(\"legacy_parent_metadata\").parsed;\n function addMeta(name,prefix,commit){const o=obs.get(name),a=Array.isArray(o.parsed)?o.parsed:o.parsed.tree;for(const r of a)if(r.type===\"file\"||r.type===\"blob\")metas.push({path:Array.isArray(o.parsed)?r.path:prefix+\"/\"+r.path,blob:r.sha,bytes:r.size,metadata_observation:name,immutable_url:o.url,commit});}\n for(const n of [150,151,152,153]){const d=parent.find(x=>x.name===\"checkpoint\"+n+\"_continuation\"),o=obs.get(\"tree\"+n);check(\"legacy anchored tree \"+n,!!d&&d.sha===o.parsed.sha);addMeta(\"tree\"+n,d.path,legacySnapshot);}\n for(const name of [\"m230_native_dir\",\"thirteen_native_dir\",\"fourth_native_dir\",\"fifth_native_dir\",\"high_native_dir\",\"outer_members_dir\",\"upper_members_dir\"]){const o=obs.get(name);const match=o.url.match(/[?&]ref=([0-9a-f]{40})/);check(\"immutable directory ref \"+name,!!match);addMeta(name,\"\",match[1]);}\n const thirteenPrefix=\"research/checkpoints/actual196-thirteen-six-fifteen-low-second-native\";\n addMeta(\"thirteen_native_tree\",thirteenPrefix,\"414fd9405d1a007d02bf94b2442ed74330596514\");\n for(const group of [\"outer\",\"upper\"]){const d=obs.get(group+\"_members_dir\");for(const part of [\"stages\",\"logs\",\"actual-target-files\",\"actual-imported-audits\"]){const row=d.parsed.find(x=>x.name===part),key=group+\"_\"+part.replaceAll(\"-\",\"_\")+\"_tree\",o=obs.get(key);check(\"original member child anchor \"+key,!!row&&row.sha===o.parsed.sha);addMeta(key,row.path,d.url.match(/[?&]ref=([0-9a-f]{40})/)[1]);}}\n function metaFor(p,preferred=null){const pp=pin(p),found=metas.filter(m=>m.blob===pp.blob&&m.bytes===pp.bytes);const exact=preferred&&found.find(m=>m.path===preferred);check(\"physical Git metadata \"+pp.blob,found.length>0&&(!preferred||!!exact));return exact||found[0];}\n const catalogs=new Map();\n for(const n of [150,151,152,153]){const c=P(\"catalog\"+n),dir=parent.find(x=>x.name===\"checkpoint\"+n+\"_continuation\").path;\n  for(const r of c.artifacts||c.physical_artifacts){const pp=pin(r.pin||r),path=r.repository_path||dir+\"/\"+r.path;const a=catalogs.get(pp.blob)||[];a.push({pin:{path,...pp},catalog:bp(\"catalog\"+n),original_record:r});catalogs.set(pp.blob,a);}\n }\n function custody(p){const pp=pin(p),cs=catalogs.get(pp.blob)||[];const hit=cs.find(c=>same(c.pin,pp)&&metas.some(m=>m.path===c.pin.path&&m.blob===pp.blob&&m.bytes===pp.bytes));if(hit)return{kind:\"EXISTING_LITERAL_GIT_MEMBER\",pin:hit.pin,git:metaFor(pp,hit.pin.path),catalog_authority:hit.catalog,original_catalog_record:hit.original_record};const m=metaFor(pp);return{kind:\"EXISTING_LITERAL_GIT_MEMBER\",pin:{path:m.path,...pp},git:m};}\n const transports=new Map();\n function trans(module,source,object,record,authority,kind,parts,compressed=null,encoded=null){if(!missing.has(module))return;check(\"one transport \"+module,!transports.has(module));const d=missing.get(module);check(\"transport pair \"+module,same(source,d.source)&&same(object,d.object));\n  let offset=0;const ps=parts.map((p,i)=>{const pp=pin(p.pin||p),c=custody(pp),r={index:i,start:offset,end_exclusive:offset+pp.bytes,...c};offset+=pp.bytes;return r;});\n  const t={kind,source:pin(source),object:pin(object),original_authority:authority,complete_original_transport_record:record,opaque_payload_read_in_this_task:false,restoration_status:\"NOT_EXECUTED_BY_PACKET_AUTHOR\"};\n  if(kind===\"EXISTING_NATIVE_ZLIB_JSON_PACKET\"){check(\"single native JSON packet \"+module,ps.length===1);Object.assign(t,{packet:ps[0],payload_field:\"payload\",required_packet_fields:{module,source:pin(source),raw:pin(object),compression:\"zlib\",encoding:\"base64\"},compressed_identity:pin(compressed),encoded_identity:pin(encoded),format_authority:bp(\"format\"),required_read_checks:[\"whole packet Git/SHA256/bytes\",\"module/source/raw/compression/encoding exact\",\"ASCII payload Git/SHA256/bytes equals encoded\",\"base64 decoded compressed Git/SHA256/bytes equals compressed\",\"bounded zlib output exact expected raw object; reject unused or unconsumed data\"]});}\n  else Object.assign(t,{codec:\"gzip+base64\",literal_parts:ps,literal_encoded_bytes:offset,compressed_identity:compressed?pin(compressed):null,format_authority:bp(\"format\"),required_read_checks:[\"each literal part Git/SHA256/bytes\",\"contiguous index/offset concatenation; preserve original literal bytes\",\"base64 parse discards ASCII whitespace only\",\"bounded gzip output exact expected raw object; reject unused or unconsumed data\"]});\n  transports.set(module,t);\n }\n for(const k of [\"first3_transport\",\"fourth_transport\",\"one_transport\",\"return_transport\"]){const d=P(k);for(const r of d.rows||[d.row]){if(!r)continue;trans(r.module,r.source,r.raw_object,r,bp(k),\"EXISTING_GZIP_BASE64_LITERAL_PARTS\",r.parts||[r.transport],r.gzip||null);}}\n for(const r of P(\"logical152\").objects){if(!missing.has(r.module))continue;if(r.physical_packet)trans(r.module,r.source,r.raw_object,r,bp(\"logical152\"),\"EXISTING_NATIVE_ZLIB_JSON_PACKET\",[r.physical_packet],r.logical_compressed,r.logical_encoded);else trans(r.module,r.source,r.raw_object,r,bp(\"logical152\"),\"EXISTING_GZIP_BASE64_LITERAL_PARTS\",[r.physical_transport]);}\n for(const r of P(\"logical153\").modules){if(!missing.has(r.module))continue;const k=r.module.endsWith(\"PZeroEndpointNext\")?\"next_transport\":\"width_transport\",d=P(k);check(\"original153 codec \"+r.module,d.object_encoding===\"gzip+base64\"&&same(d.object,r.raw_object)&&same(d.source,r.source)&&same(d.object_transport.pin,r.physical_transports[0].pin));trans(r.module,r.source,r.raw_object,{logical:r,manifest:d},{logical:bp(\"logical153\"),manifest:bp(k)},\"EXISTING_GZIP_BASE64_LITERAL_PARTS\",r.physical_transports);}\n check(\"thirty legacy transports\",transports.size===30);\n const allowed=new Set([\"propext\",\"Classical.choice\",\"Quot.sound\"]);\n function axioms(obj,label){for(const[n,a]of Object.entries(obj||{})){const list=Array.isArray(a)?a:a.axioms;check(\"allowed original axioms \"+label+\" \"+n,Array.isArray(list)&&list.every(x=>allowed.has(x)));}}\n function legacyStage(s,label){check(\"original stage exit \"+label,(s.exit_code??s.returncode)===0&&s.wall_timeout!==true&&s.timed_out!==true&&s.timeout!==true);check(\"original stage status \"+label,/^(passed|PASS|PASSED|STRICT_PASS_ONLY)$/.test(s.status));check(\"original command \"+label,Array.isArray(s.command)&&s.command.length>0);if(s.limits)check(\"historical bounded stage \"+label,s.limits.cpu_seconds===1200&&s.limits.wall_seconds===1210&&s.limits.address_space_bytes===8589934592&&s.limits.threads===1);}\n const native=new Map();\n for(const k of [\"eighteen_gate\",\"slice_gate\",\"joint_gate\",\"gate152_0\",\"gate152_1\",\"gate152_2\",\"gate152_3\",\"gate152_4\",\"gate153_0\",\"gate153_1\"]){const g=P(k);check(\"original gate pass \"+k,g.status===\"PASSED\");for(const[tidx,t]of (g.targets||[g]).entries()){if(!missing.has(t.module))continue;const d=missing.get(t.module);check(\"legacy original pair \"+t.module,same(t.source_pin,d.source)&&same(t.object_pin,d.object));check(\"legacy same object seal \"+t.module,t.same_object_after_replay_and_audit===true);const stages=t.stages.slice();if(t.reused_build)stages.unshift(t.reused_build);let strict=null;if(t.strict_result){const b=byBlob.get(pin(t.strict_result).blob);check(\"strict original body \"+t.module,!!b&&same(b.pin,t.strict_result));strict=JSON.parse(b.raw);check(\"strict exact pair \"+t.module,strict.module===t.module&&same(strict.source,d.source)&&same(strict.object,d.object));stages.unshift(strict);}\n  check(\"three original stages \"+t.module,stages.length===3);for(const[i,s]of stages.entries())legacyStage(s,t.module+\" \"+i);\n  const commandText=stages.map(s=>s.command.join(\" \"));check(\"compile official replay imported audit \"+t.module,commandText.some(x=>x.includes(\"-DwarningAsError=true\")&&x.includes(\" -o \"))&&commandText.some(x=>x.includes(\"lean4checker\")&&x.includes(t.module))&&stages.some(s=>/audit/.test(s.name||\"\")));\n  axioms(t.imported_axioms,t.module);axioms(t.build_axioms,t.module+\" build\");\n  check(\"unique original native record \"+t.module,!native.has(t.module));native.set(t.module,{kind:\"EXISTING_ORIGINAL_STRICT_SAME_OBJECT_REPLAY_IMPORTED_AUDIT\",authority:bp(k),json_pointer:g.targets?\"/targets/\"+tidx:\"\",complete_original_record:t,original_gate_header:Object.fromEntries(Object.entries(g).filter(([key])=>key!==\"targets\"&&(!g.targets?false:true))),strict_original_receipt:strict?{pin:t.strict_result,record:strict}:null,historical_state_record:[...P(\"state152\").modules,...P(\"state153\").modules].find(r=>r.module===t.module)||null});\n }}\n check(\"thirty legacy original native records\",native.size===30);\n const union=P(\"union151\"),modern=new Map(union.providers.filter(r=>missing.has(r.module)).map(r=>[r.module,r]));\n check(\"four exact prior Root95 rows\",modern.size===4);\n const standalone=[[\"outer_image_acceptance\",\"outer\",\"01\"],[\"outer_global_acceptance\",\"outer\",\"02\"],[\"upper_small_acceptance\",\"upper\",\"05\"]];\n for(const[k,group,id]of standalone){const a=P(k),d=missing.get(a.module),prior=modern.get(a.module);check(\"standalone source object \"+a.module,!!d&&a.source_bytes===d.source.bytes&&a.source_sha256===d.source.sha256&&a.object.bytes===d.object.bytes&&a.object.sha256===d.object.sha256&&same(prior.source,d.source)&&same(prior.object,d.object));check(\"standalone original pass \"+a.module,a.status===\"STANDALONE_ACCEPTED_MODULE\"&&a.canonical_verifier_invoked===false&&a.canonical_replay_key===null&&a.old_module_builds===0&&a.old_module_replays===0);axioms(a.observed_axioms,a.module);\n  const stages=[];for(const st of a.stage_receipts){const key=\"evidence_\"+group+\"_stage_\"+st.name,b=B[key],s=JSON.parse(b.raw);check(\"original receipt digest \"+st.name+\" \"+group,b.pin.sha256===st.sha256&&s.module===a.module);check(\"standalone successful bounded stage \"+st.name+\" \"+group,s.status===\"PASS\"&&s.returncode===0&&s.timed_out===false&&s.interrupted===false&&s.warning_seen===false&&s.address_space_limit_bytes===8589934592);check(\"same original object after \"+st.name,s.object_hashes_after[a.module].bytes===d.object.bytes&&s.object_hashes_after[a.module].sha256===d.object.sha256);if(s.kind!==\"compile\")check(\"same original object before \"+st.name,s.object_hashes_before[a.module].bytes===d.object.bytes&&s.object_hashes_before[a.module].sha256===d.object.sha256);check(\"same source before after \"+st.name,s.source_hashes_before[a.module]===d.source.sha256&&s.source_hashes_after[a.module]===d.source.sha256);const log=[...byBlob.values()].find(x=>x.pin.sha256===s.log_sha256);check(\"original saved stage log \"+st.name,!!log);stages.push({pin:b.pin,record:s,log:log.pin});}\n  check(\"standalone exact three gates \"+a.module,stages.length===3&&eq(stages.map(x=>x.record.kind).sort(),[\"audit\",\"compile\",\"replay\"]));\n  const audit=B[\"evidence_\"+group+\"_audit_\"+id];check(\"full imported audit source \"+a.module,audit.raw.includes(\"import \"+a.module)&&a.endpoints.every(e=>audit.raw.includes(\"#print axioms \"+e)));native.set(a.module,{kind:\"EXISTING_STANDALONE_ORIGINAL_ACCEPTANCE\",authority:bp(k),complete_original_record:a,complete_prior_provider_row:prior,prior_provider:bp(\"union151\"),stages,imported_audit:audit.pin});\n }\n const local=[[\"thirteen_result\",\"thirteen_native_tree\"],[\"fourth_result\",\"fourth_native_dir\"],[\"fifth_result\",\"fifth_native_dir\"],[\"high_fourth_result\",\"high_native_dir\"],[\"result\",\"m230_native_dir\"]];\n for(const[k,meta]of local){const r=P(k),d=k===\"result\"?{module:r.module,source:N.source,object:r.object}:missing.get(r.module),s=r.source||r.source_pin,o=r.object||r.object_pin;check(\"local exact native pair \"+r.module,same(s,d.source)&&same(o,d.object));check(\"local native success \"+r.module,/^COMPILE_REPLAY_(FULL_)?AUDIT_PASS$/.test(r.status)&&r.stages.length===3);\n  const evidence=[];for(const st of r.stages){check(\"local native stage success \"+r.module+\" \"+(st.kind||st.stage),st.returncode===0&&st.timed_out!==true&&st.timeout!==true);if(k!==\"thirteen_result\"){check(\"local same source audit \"+r.module+\" \"+st.kind,same(st.source,s)&&same(st.audit,r.audit));check(\"local same object after \"+r.module+\" \"+st.kind,same(st.object_after,o));if(st.kind!==\"compile\")check(\"local same object before \"+r.module+\" \"+st.kind,same(st.object_before,o));check(\"local original bounds \"+r.module+\" \"+st.kind,st.address_space_limit_bytes===3221225472&&st.wall_seconds_limit===900&&st.cpu===0);check(\"local original input preservation \"+r.module+\" \"+st.kind,st.providers_unchanged===true&&st.inputs_unchanged===true&&st.only_permitted_axioms===true);axioms(st.observed_axioms,r.module+\" \"+st.kind);}\n   const logs=st.log_pin?[st.log_pin]:[st.stdout,st.stderr];for(const l of logs){const b=byBlob.get(pin(l).blob);check(\"saved local original log \"+r.module+\" \"+(st.kind||st.stage)+\" \"+pin(l).blob,!!b&&same(b.pin,l));}evidence.push(st);\n  }\n  if(k===\"thirteen_result\"){check(\"literal prior native result\",eq(modern.get(r.module).acceptance.record,r));for(const a of r.axiom_audits)check(\"local13 allowed axioms \"+a.endpoint+\" \"+a.stage,a.axioms.every(x=>allowed.has(x)));}\n  const sourceC=custody(s),objectC=custody(o);check(\"direct raw original object membership \"+r.module,objectC.pin.path.endsWith(\".olean\"));transports.set(r.module,{kind:\"EXISTING_GIT_RAW_OBJECT\",source:pin(s),object:pin(o),object_locator:objectC,source_locator:sourceC,opaque_payload_read_in_this_task:false,restoration_status:\"NOT_EXECUTED_BY_PACKET_AUTHOR\",required_read_checks:[\"fetch exact previously published raw object in Root restoration only\",\"verify Git/SHA256/bytes before mounting\",\"never compile or replay accepted provider\"]});native.set(r.module,{kind:\"EXISTING_LOCAL_ORIGINAL_NATIVE_RESULT\",authority:bp(k),complete_original_record:r,complete_prior_provider_row:modern.get(r.module)||null,original_caps_preserved:true});\n }\n for(const[k]of standalone){const r=P(k),d=missing.get(r.module);transports.set(r.module,{kind:\"EXISTING_GIT_RAW_OBJECT\",source:pin(d.source),object:pin(d.object),source_locator:custody(d.source),object_locator:custody(d.object),opaque_payload_read_in_this_task:false,restoration_status:\"NOT_EXECUTED_BY_PACKET_AUTHOR\",required_read_checks:[\"fetch exact previously published raw object in Root restoration only\",\"verify Git/SHA256/bytes before mounting\",\"never compile or replay accepted provider\"]});}\n check(\"all38 original native descriptors\",native.size===38&&transports.size===38);\n const importsMap=new Map(D.complete_missing_source_import_rows.map(r=>[r.module,r.imports]));\n const mImports=B.evidence_M230_source.raw.split(/\\r?\\n/).filter(x=>/^import\\s/.test(x)).flatMap(x=>x.replace(/^import\\s+/,\"\").trim().split(/\\s+/));importsMap.set(R.module,mImports);\n check(\"M230 original full API literal\",eq(N.target.endpoints,R.endpoints)&&R.endpoints.length===4&&R.endpoints.reduce((n,e)=>n+e.callers.length,0)===27);\n const audit=B.evidence_M230_audit.raw,normal=s=>s.replace(/\\s+/g,\"\");\n for(const e of R.endpoints){check(\"M230 complete type \"+e.name,normal(audit).includes(normal(e.raw_type)));check(\"M230 exact ordered call \"+e.name,normal(audit).includes(normal(\"exact \"+e.name+\" \"+e.callers.join(\" \"))));check(\"M230 qualified query \"+e.name,audit.includes(\"#print axioms \"+e.name));}\n const seen=new Set(oldMap.keys()),rows=[];\n for(const module of D.minimal_new_original_order){check(\"new topological module unique \"+module,!seen.has(module));const im=importsMap.get(module),t=transports.get(module),n=native.get(module);check(\"complete native source object row \"+module,!!im&&!!t&&!!n);\n  for(const dep of im)if(dep.startsWith(\"P196.\"))check(\"prior dependency available \"+module+\" -> \"+dep,seen.has(dep));\n  const sourceC=t.source_locator||custody(t.source);rows.push({module,source:pin(t.source),object:pin(t.object),imports:im,source_custody:sourceC,object_restoration:t,original_verification:n,current_admission:\"RESTORE_ONLY_AFTER_ROOT_EXACT_BYTE_CHECKS\",new_proof_credit:0});seen.add(module);\n }\n check(\"last target M230\",rows.at(-1).module===R.module&&rows.length===38);\n const format=P(\"format\");check(\"exact codec field contract\",eq(format.new_native_packet.packet_keys,[\"module\",\"source\",\"raw\",\"compression\",\"encoding\",\"compressed\",\"encoded\",\"payload\"])&&format.new_native_packet.required_values.compression===\"zlib\"&&format.new_native_packet.required_values.encoding===\"base64\");\n const memberDigest=U.sha256(json(old.module_members)),orderDigest=U.sha256(json(old.selected_original_order)),bodyDigest=U.sha256(B.current150.raw);\n const restoredBase=JSON.parse(B.current150.raw);check(\"whole baseline preservation\",eq(restoredBase,old)&&U.sha256(json(restoredBase.module_members))===memberDigest&&U.sha256(json(restoredBase.selected_original_order))===orderDigest);\n const kinds={};for(const r of rows)kinds[r.object_restoration.kind]=(kinds[r.object_restoration.kind]||0)+1;\n check(\"exact codec counts\",kinds.EXISTING_GZIP_BASE64_LITERAL_PARTS===22&&kinds.EXISTING_NATIVE_ZLIB_JSON_PACKET===8&&kinds.EXISTING_GIT_RAW_OBJECT===8);\n const bindings=rows.map(r=>({module:r.module,source:r.source,object:r.object,imports:r.imports}));\n const packet={schema:\"R94_C343_M230_ORIGINAL38_RESTORATION_PACKET_V1\",author:\"boundary_physical\",repository:\"taco-jpg/p196-algorithm\",status:\"COMPLETE_ORIGINAL_AUTHORITY_AND_TRANSPORT_METADATA_ROOT_RESTORATION_PENDING\",frozen_baseline:bp(\"current150\"),native_INPUT132:bp(\"input\"),discovery:bp(\"discovery\"),M230_original_result:bp(\"result\"),metadata_snapshot:bp(\"metadata_snapshot\"),preservation:{whole_baseline_sha256:bodyDigest,module_members_count:150,module_members_json_sha256:memberDigest,selected_order_json_sha256:orderDigest,mutation:\"NONE; consume the complete original baseline input literally\",proposed_union_count_on_this_frozen_baseline_only:188,live_current_count_asserted:false},counts:{native_INPUT_providers:132,exact_shared_with_frozen150:95,missing_INPUT_originals:37,original_target_M230:1,added_original_descriptors:38,restoration_codecs:kinds},original_order:D.minimal_new_original_order,added_original_records:rows,shared95_modules:shared,required_current150_boundary:D.current150_boundary,complete_added_bindings:bindings,format_contract:{authority:bp(\"format\"),complete:format},prior_independent_slice_authority:{handoff:bp(\"legacy18_peer_H\"),scope:\"Existing BP203 Slice01-08 source/object/transport authority is reused; no reexecution.\"},qualification:[\"This packet joins existing original native evidence; no accepted proof or replay is run.\",\"The 37 source bodies were already discovered/authenticated by the frozen discovery packet and are matched here by exact source/object identities, original evidence and Git metadata. No source-mathematical re-review is claimed.\",\"All historical canonical keys, source-review pending labels and native scopes remain in complete original records. No canonical ledger admission or P196 resolution is asserted.\",\"All opaque object/packet/encoded/archive bytes remain unread in this task. Root must execute the exact codec/member checks before any current runtime mount.\",\"The fixed baseline150 is historical provenance. Applying these descriptors to a newer caller inventory requires exact collision and preservation checks and a recomputed current count.\"],actions:{original_endpoint_calls:0,opaque_body_reads:0,accepted_proof_rebuilds:0,accepted_object_replays:0,native_processes:0,ref_changes:0},p196:\"UNRESOLVED\"};\n const rawPacket=json(packet),packetPin={path:I.prefix+\"intake/c343-M230-original38-restoration-packet.json\",blob:U.git(rawPacket),bytes:U.bytes(rawPacket),sha256:U.sha256(rawPacket)};\n const receipt={schema:\"R94_C343_M230_ORIGINAL_AUTHORITY_JOIN_REVIEW_V1\",reviewer:\"boundary_physical\",packet_author:\"boundary_physical\",status:\"PASS_ORIGINAL_METADATA_AND_TRANSPORT_JOINS_ONLY\",all_checks_pass:checks.every(x=>x.pass),check_count:checks.length,complete_check_results:checks,scope:packet.counts,reviewed_packet:packetPin,input_pins:Object.fromEntries(Object.entries(B).map(([k,b])=>[k,b.pin])),source_peer_reexecution:false,native_execution:false,opaque_decoding:false,original_endpoint_calls:0,canonical_admission:false,source_proof_review_credit:0,subject_corrections:[],remaining_gate:\"Root exact opaque-byte restoration and current-selection admission remain external.\"};\n return{outputs:{packet:rawPacket,receipt:json(receipt)},packet,receipt};\n}"
+  },
+  "integrity": {
+    "pin": {
+      "blob": "66c9295470fbedaf240d0edb6cf33ed7b3fa1b5e",
+      "bytes": 2772,
+      "sha256": "ff12f615fa043d4e8f95a7724e201e1505b186a613c2cdf00645e154f2e5b97f"
+    },
+    "complete_source": "(() => {\n  function bytes(s){let n=0;for(let i=0;i<s.length;){const c=s.codePointAt(i);n+=c<128?1:c<2048?2:c<65536?3:4;i+=c>65535?2:1;}return n;}\n  function put(s,a){let j=0;for(let i=0;i<s.length;){const c=s.codePointAt(i);i+=c>65535?2:1;if(c<128)a[j++]=c;else if(c<2048){a[j++]=192|(c>>6);a[j++]=128|(c&63);}else if(c<65536){a[j++]=224|(c>>12);a[j++]=128|((c>>6)&63);a[j++]=128|(c&63);}else{a[j++]=240|(c>>18);a[j++]=128|((c>>12)&63);a[j++]=128|((c>>6)&63);a[j++]=128|(c&63);}}return a;}\n  function utf8(s){return put(s,new Uint8Array(bytes(s)));}\n  function padded(s){const n=bytes(s),a=put(s,new Uint8Array(Math.ceil((n+9)/64)*64));a[n]=128;const hi=Math.floor(n/536870912),lo=(n*8)>>>0;let j=a.length-8;for(let k=24;k>=0;k-=8)a[j++]=(hi>>>k)&255;for(let k=24;k>=0;k-=8)a[j++]=(lo>>>k)&255;return a;}\n  const K=[],H0=[];for(let p=2;K.length<64;p++){let prime=true;for(let d=2;d*d<=p;d++)if(p%d===0){prime=false;break;}if(prime){if(H0.length<8)H0.push((Math.sqrt(p)%1*4294967296)|0);K.push((Math.cbrt(p)%1*4294967296)|0);}}\n  const hex=h=>Array.from(h,x=>(x>>>0).toString(16).padStart(8,\"0\")).join(\"\");\n  const rr=(x,n)=>(x>>>n)|(x<<(32-n));\n  function sha256(s){const a=padded(s),H=new Int32Array(H0),w=new Int32Array(64);for(let o=0;o<a.length;o+=64){for(let i=0;i<16;i++)w[i]=(a[o+4*i]<<24)|(a[o+4*i+1]<<16)|(a[o+4*i+2]<<8)|a[o+4*i+3];for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rr(x,7)^rr(x,18)^(x>>>3))+w[i-7]+(rr(y,17)^rr(y,19)^(y>>>10)))|0;}let [b,c,d,e,f,g,h,j]=H;for(let i=0;i<64;i++){const t1=(j+(rr(f,6)^rr(f,11)^rr(f,25))+((f&g)^(~f&h))+K[i]+w[i])|0,t2=((rr(b,2)^rr(b,13)^rr(b,22))+((b&c)^(b&d)^(c&d)))|0;j=h;h=g;g=f;f=(e+t1)|0;e=d;d=c;c=b;b=(t1+t2)|0;}const v=[b,c,d,e,f,g,h,j];for(let i=0;i<8;i++)H[i]=(H[i]+v[i])|0;}return hex(H);}\n  const rol=(x,n)=>(x<<n)|(x>>>(32-n));\n  function sha1(s){const a=padded(s),H=new Int32Array([0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0]),w=new Int32Array(80);for(let o=0;o<a.length;o+=64){for(let i=0;i<16;i++)w[i]=(a[o+4*i]<<24)|(a[o+4*i+1]<<16)|(a[o+4*i+2]<<8)|a[o+4*i+3];for(let i=16;i<80;i++)w[i]=rol(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);let [b,c,d,e,f]=H;for(let i=0;i<80;i++){let F,K;if(i<20){F=(c&d)|(~c&e);K=0x5a827999;}else if(i<40){F=c^d^e;K=0x6ed9eba1;}else if(i<60){F=(c&d)|(c&e)|(d&e);K=0x8f1bbcdc;}else{F=c^d^e;K=0xca62c1d6;}const t=(rol(b,5)+F+f+K+w[i])|0;f=e;e=d;d=rol(c,30);c=b;b=t;}const v=[b,c,d,e,f];for(let i=0;i<5;i++)H[i]=(H[i]+v[i])|0;}return hex(H);}\n  const norm=x=>Array.isArray(x)?x.map(norm):(x&&typeof x===\"object\"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,norm(x[k])])):x);\n  return {utf8,bytes,sha256,sha1,git:s=>sha1(\"blob \"+bytes(s)+\"\\0\"+s),canonical:x=>JSON.stringify(x,null,2)+\"\\n\",eq:(a,b)=>JSON.stringify(norm(a))===JSON.stringify(norm(b))};\n})()"
+  },
+  "prefix": "research/checkpoints/serotine94-ten-seventeen-six-20261224/",
+  "input_pins": {
+    "input": {
+      "path": "research/checkpoints/actual196-one-seven-six-two-fourteen-thirteen-fourth/native/INPUT.json",
+      "blob": "9193c1a0656ee8682df4dcebebb202858beaf3a2",
+      "bytes": 85018,
+      "sha256": "b3ce6c48e72faf72aa4b4e125a5f1f53fb82f38f02883cc12a12f7a092ef260b"
+    },
+    "discovery": {
+      "path": null,
+      "blob": "98f180d9814c450593e92ed30f454f863d1c84cf",
+      "bytes": 32997,
+      "sha256": "d759a22fa9dfc652ae48f3708f18db9cfd3ed963f8449efee0e1612315ccbfd8"
+    },
+    "current150": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/intake/c340-original150-append-only-restoration-projection.json",
+      "blob": "3dd62909f4d70216e84504c176382e131fd2d65f",
+      "bytes": 776874,
+      "sha256": "b0bee7046df4a4b08c4eb55dccf3cd25bc24e31229396867995963a5570974b5"
+    },
+    "locator": {
+      "blob": "39823cba1884a669dd0f8c8dc0b629a6e30064a6",
+      "bytes": 5574,
+      "sha256": "cbc68808afc75427119c5f0396bc235f5f61d50d026108e4f97b4e8ee74bae43"
+    },
+    "format": {
+      "path": null,
+      "blob": "cd157c5e6bd27e5391658b650b7bad29e4711284",
+      "bytes": 1488,
+      "sha256": "eeb275475f0977b6e1a46f0ade3104036f65c9becdb2bfd4b461f0267baa459c"
+    },
+    "format_helpers": {
+      "path": null,
+      "blob": "891607461862e87f274d5f7eeea1e990000e3d4e",
+      "bytes": 36711,
+      "sha256": "772e65975ca311c83b81c666dbb87f4add6788a5697cfbbbbe4ffe25c6a03173"
+    },
+    "result": {
+      "path": "research/checkpoints/actual196-one-seven-six-two-fourteen-thirteen-fourth/native/RESULT.json",
+      "blob": "23b84a9284a58f945a0061dc9728b71dc8ee6634",
+      "bytes": 11962,
+      "sha256": "77bcde6689c35823e717234de947bd5b5765b04f09eb7e66bd7359b6601cc4b7"
+    },
+    "catalog150": {
+      "blob": "74799f2dc87a55594ad112e27fae91f3a502127b",
+      "bytes": 162194,
+      "sha256": "b2341a666ca796f0cfff9dd90314a5dc48f017709f01ebf6c2f0ac15a900da4d"
+    },
+    "catalog151": {
+      "blob": "556f1cdda09cfa40cd425e0863e79e22f5ffda5e",
+      "bytes": 65523,
+      "sha256": "41b9c979d3b4f8cac6d1f0a856b706aa5e9c55a5d6f26c152a586ace3ace4a8b"
+    },
+    "catalog152": {
+      "blob": "b67b45152f8942c59d407a9eac4848391a545195",
+      "bytes": 158459,
+      "sha256": "d835ab1430a690900113e7dbe95a1d6f94f4be0e45ea013965e5b90a8cdc873e"
+    },
+    "logical152": {
+      "blob": "9e69ab0fe285c5ab74efb70ab9fc5d2f05c6ab99",
+      "bytes": 33148,
+      "sha256": "37e90e3685cbd5705ccb11bc3ab64d4fe6ddd1ee0492f900e9a610d4ba608df0"
+    },
+    "state152": {
+      "blob": "c96752137f2d2aa7f5962e8230aa6dad8dbc3a02",
+      "bytes": 37739,
+      "sha256": "3a4f707a24eb7b533e74336000de9be48c9feadd242f9b44e464e715d490a754"
+    },
+    "catalog153": {
+      "blob": "1dd40d5c9526d1465f61d4d6cfe210aa2983dbb0",
+      "bytes": 133453,
+      "sha256": "e1053866730aea68d3cc0afcd037d81ed110c0da76947501979917395aa75b5a"
+    },
+    "logical153": {
+      "blob": "8df977b2604f472b4afe8893885de30007892472",
+      "bytes": 12348,
+      "sha256": "c71fad923edb3a528d92a39644143887d7499cad0cc506740f2173ed64347470"
+    },
+    "state153": {
+      "blob": "4849897f4f8c39430a9ac5258233257d95ad95a6",
+      "bytes": 25383,
+      "sha256": "cf3d8b68e922eec6a29e6348d43ca1001ad92738016f2efb27d79b0f8540eea4"
+    },
+    "eighteen_gate": {
+      "blob": "ee8a8c1fa5f11488b63f8db24deafb6efd046bc7",
+      "bytes": 47354,
+      "sha256": "f0cf25efd2155c06b94c7d5e2d0988dcf9727d4ba3e4db4116522224078ff639"
+    },
+    "slice_gate": {
+      "blob": "74912223e3c51d1b499a2bea7eabdccafa28be89",
+      "bytes": 86306,
+      "sha256": "276d08cbd0f27af0b2f0ae68843b84cd908c6e9f5c7067dd1126c3c589c1c1b0"
+    },
+    "joint_gate": {
+      "blob": "fdcd45455a3031ac14c45c0f7fac0592af47b0e4",
+      "bytes": 8400,
+      "sha256": "05ee147aa4c1e44dd0d77b8c022027b1912f59fdbf130ea4e943fa177d56641d"
+    },
+    "first3_transport": {
+      "blob": "3d3abe2278d778904e46178ba4b9f8de247e8fca",
+      "bytes": 2848,
+      "sha256": "4e9d674ce55791dea1c4d915532ecba6c0c51b85fece418b64f33f5d7c217387"
+    },
+    "fourth_transport": {
+      "blob": "adfd571dac691af8569e984ae5edffd17c9514e8",
+      "bytes": 2928,
+      "sha256": "1fda38af46f0eaf3ecf9a148e68231b4bfb901d9d5ebfcfda551914e4786cf34"
+    },
+    "one_transport": {
+      "blob": "0cfd65caad12df53fd7b94d5724635779746c56b",
+      "bytes": 2411,
+      "sha256": "1545d5bcb7fd836263374fb6dc337d7e94d92c84dfbcd0cdbaaac52eeb798df4"
+    },
+    "return_transport": {
+      "blob": "9b159b47af14f4b94829b1bb20185f97aebc4066",
+      "bytes": 30740,
+      "sha256": "141c8ba0ce5ff6ed7f1303bdf530b095e83dd2df13cee9fc1b5c7ecbd9450169"
+    },
+    "gate152_0": {
+      "blob": "db18047a46fbf7e1926dba104a25db85c06f45cd",
+      "bytes": 54959,
+      "sha256": "7620f3862e15b712d86d5c2f87197d24177d6e0dab9895597aa17a6c68a8c16b"
+    },
+    "gate152_1": {
+      "blob": "720d2ca3c33cb4b85c5971d6e10ab4b8fda75cb7",
+      "bytes": 6439,
+      "sha256": "854dfe667e573eecf8728acf0217c071a19d25f4dd7575c7705d4f37c886722f"
+    },
+    "gate152_2": {
+      "blob": "967ba9839efcd38f8158c0e4e4d4e0cc3bda244c",
+      "bytes": 7094,
+      "sha256": "c9d39ca592d45eb1e132aa77be37813673f27a764a3ba669bbd4ae6b52fddfdd"
+    },
+    "gate152_3": {
+      "blob": "9aa86c08a6f6c61dbe10b2b1ce3891a833e1f025",
+      "bytes": 7002,
+      "sha256": "97e8827022b562d2d219108ab48b9f2bde49290d6e71551cf4c359a4deca2bae"
+    },
+    "gate152_4": {
+      "blob": "3b338cbdc406f21da90e65d72f50db8c985390c9",
+      "bytes": 6160,
+      "sha256": "4dd8d8f3469dc618d44986088c7a652bd8f5ff6d38804705b97ca9819555a6b3"
+    },
+    "gate153_0": {
+      "blob": "f54da9828f460ee040d7cc740e0ea8410bf16e75",
+      "bytes": 6979,
+      "sha256": "faffdf50abe024109101f455dd16aa475abb980bcb672882aa2243b877e002e9"
+    },
+    "gate153_1": {
+      "blob": "2d289c5f0509caf0c9299bcacba97b823f06fe1b",
+      "bytes": 6601,
+      "sha256": "8a54255115978a6a1eede83b700169ca0c951ab2b5b82de5802a90c1ba430f55"
+    },
+    "next_transport": {
+      "blob": "cbf7473053581e07e263b5cc6710dd30c86de335",
+      "bytes": 7300,
+      "sha256": "6ca0fb2ebd064f2e8cba66e126af4ef7b522b6d36ec0bfe27e322faefd3a3a3f"
+    },
+    "width_transport": {
+      "blob": "d3e6e6f2fcfe3f68a198799d07db4016fcf9303c",
+      "bytes": 7789,
+      "sha256": "8a728d1ff0275eab11f9473f77cfdef5201eadcb2403dd0c0c541cbabe8c0a42"
+    },
+    "union151": {
+      "path": "research/checkpoints/actual196-thirteen-accepted-provider-admission/PROVIDER_UNION151.json",
+      "blob": "5ed55ea48b5ac3cf956e9887c87ce6db8a70a43b",
+      "bytes": 860800,
+      "sha256": "9360c73163e30d0c73fea8ab5702c37b3b05054d7c496d73cd489badf5fc33b3"
+    },
+    "outer_image_acceptance": {
+      "path": null,
+      "blob": "266ec14d5082b6bec79a285501b5668c9fc9fd88",
+      "bytes": 2612,
+      "sha256": "c1e75268de2ebf35252b4f798de52cfd51b24efba54f5e6ea8ddecd16277ebe1"
+    },
+    "outer_global_acceptance": {
+      "path": null,
+      "blob": "6a1387b7a1d8ea197137852c012cb815a30ee83a",
+      "bytes": 2034,
+      "sha256": "5f09f3eeccf79308ab6b28a88507bc0f618a5c2c5b7907d5fae58eddaa525c89"
+    },
+    "upper_small_acceptance": {
+      "path": null,
+      "blob": "c91e75e98c5c045d52d8f4d99bc2a081f2a5e1b7",
+      "bytes": 2194,
+      "sha256": "aa1bb39d1a380f2803f9be82413496124a3b902f113e243d8efd8a53a12c5115"
+    },
+    "thirteen_result": {
+      "path": "research/checkpoints/actual196-thirteen-six-fifteen-low-second-native/RESULT.json",
+      "blob": "ec261f46f90a27bc7ad09f2fd4123e5a8f8a7b4a",
+      "bytes": 6890,
+      "sha256": "85dee8fed85adb58ee7ec8c5443c66f5881fe5b245407a5004f7895e223f2e24"
+    },
+    "fourth_result": {
+      "path": "research/checkpoints/actual196-pzero-azero-fourth-refinement/native/RESULT.json",
+      "blob": "a027cdf3a568d7ff0454bd67e193cfb39cd8758b",
+      "bytes": 9114,
+      "sha256": "7c2ebf542c8bf55897d725e723dbf3933760cf097b1f81621de1c733ea7d02ad"
+    },
+    "fifth_result": {
+      "path": "research/checkpoints/actual196-pzero-azero-fifth-fourth-profile/native/RESULT.json",
+      "blob": "51a909ab94312f8f64e5fb3ad605d3b0ea5d7b77",
+      "bytes": 9849,
+      "sha256": "781e3df677762747243b60ee499129f4facf5251376231c0e66f6f17e2fab3bb"
+    },
+    "high_fourth_result": {
+      "path": "research/checkpoints/actual196-five-nine-eight-high-fourth-nongrowing/native/RESULT.json",
+      "blob": "e2b3133a70af108a7b10b0b30007f2ff64c19d0d",
+      "bytes": 11821,
+      "sha256": "69f963e096337d5b19e73ebada989a887af4aee0037047b992fa78c9c26234e9"
+    },
+    "legacy18_peer_H": {
+      "path": null,
+      "blob": "e95f29ea06ef150a686a00c4c9bb46582968c303",
+      "bytes": 10723,
+      "sha256": "39cc8c1b06dd3c25dac3c96b547b0fb492c1844fad446c4c5d7e404c29df970c"
+    },
+    "metadata_snapshot": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/intake/c343-M230-original-transport-Git-metadata.json",
+      "blob": "129876dfafbc868df93df75e74a541b5a0456436",
+      "bytes": 585946,
+      "sha256": "e8b296d34501c277106573d7e1b547ee8dbac76585e6f77669af4b84224b892d"
+    },
+    "evidence_outer_stage_01-audit": {
+      "blob": "f1138b904a0086e83d349752a084fa18516edcbe",
+      "bytes": 2760,
+      "sha256": "44d7b62ba742e08c8cb740a5e683cdf0a4f888445a42c0dd4fd7df940ad9ae1f",
+      "path": null
+    },
+    "evidence_outer_stage_01-compile": {
+      "blob": "fa13d64ef5e8328ff0ac74d946c873b686a5dbf6",
+      "bytes": 2776,
+      "sha256": "a9e55afb416ffaffac53bdeb21eabf3cd995c4d846acfaba61f4f882117e887a",
+      "path": null
+    },
+    "evidence_outer_stage_01-replay": {
+      "blob": "88b7c1683cd4829fd136e0a7e759aee7b56c386c",
+      "bytes": 2733,
+      "sha256": "081d5affc88b5e359355c0ab8e8bdcb0914a4d819bc5b7317355ab355a966ded",
+      "path": null
+    },
+    "evidence_outer_stage_02-audit": {
+      "blob": "52e62319cb8daa2df4c670ca4125df7f90a3e8f0",
+      "bytes": 3001,
+      "sha256": "4b7f347d2238b9f591b72a53c080e2bc67973c17b3910d89fa768bd401154103",
+      "path": null
+    },
+    "evidence_outer_stage_02-compile": {
+      "blob": "8de7713c6c7f511172d19b9a1fa70fab9a830c90",
+      "bytes": 3015,
+      "sha256": "b5f2d0cf2e45106396a8b3b81e120e6858737b8ae4e645b5d48140bd9eb26765",
+      "path": null
+    },
+    "evidence_outer_stage_02-replay": {
+      "blob": "803e4f878d97160d0bb0ff25bbca942962ca7a33",
+      "bytes": 2973,
+      "sha256": "305eba56de62ddb2adbfbc16d7562246ec171d81e99abdc386bb820aeef6da8b",
+      "path": null
+    },
+    "evidence_outer_audit_01": {
+      "blob": "63ccf797365afc8ee7323c822c3a3a804edc828a",
+      "bytes": 2399,
+      "sha256": "09545553a2794d5c563afa6fab772d863e3472b5d5c21027439899611dc1095a",
+      "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/ImportedAudit1.lean.txt"
+    },
+    "evidence_outer_audit_02": {
+      "blob": "ce794c7218c811e0f0eb13142023f903d6bc86db",
+      "bytes": 1156,
+      "sha256": "77da3022d2075d2ff2a9d86b3f7aae4ce5a7a3c7c84026a83e8172f5183418c7",
+      "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/ImportedAudit2.lean.txt"
+    },
+    "evidence_upper_stage_05-audit": {
+      "blob": "6f6c82bdd07fc4c1753d42a08cbfc55398d18e79",
+      "bytes": 5546,
+      "sha256": "440766e1e1489d3441b6aeae634b83b668e3212de13f695e47bfc966016c08db",
+      "path": null
+    },
+    "evidence_upper_stage_05-compile": {
+      "blob": "9ab3475f4f0979f3340571666a80259471eddd75",
+      "bytes": 5578,
+      "sha256": "8c233a4a61dd280d75b8ac5d594e441fb7c23d5b8cd7bca9b9dd48f04b56f815",
+      "path": null
+    },
+    "evidence_upper_stage_05-replay": {
+      "blob": "cfee88e6801a170bff45627d58a6a12046647cdb",
+      "bytes": 5527,
+      "sha256": "99f75b2dce2744ecba5e5861203cfe55bf0e242098eec723f93df099208a67ee",
+      "path": null
+    },
+    "evidence_upper_audit_05": {
+      "blob": "ad47cb32e8aae1a864c5b8ba41ce282aeaa234ba",
+      "bytes": 3706,
+      "sha256": "543c3247d3ad7a88cda60da818be779f7558f961cd46d74ae467068bb5de4c25",
+      "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/evidence/run-51988287411-1/original-byte-carrier/members/ImportedAudit5.lean.txt"
+    },
+    "evidence_M230_source": {
+      "blob": "5f04def41e6a23c25d362da26d83514d2db1520f",
+      "bytes": 14559,
+      "sha256": "5164344cf5c7da8401b708da8dea0fc2deb041e7ce0e86a899f63bf8329fb81d",
+      "path": null
+    },
+    "evidence_M230_audit": {
+      "blob": "94a3df0dcdcebe2e1a03beaa5ff3b9014372abf1",
+      "bytes": 4423,
+      "sha256": "e473855479c01d35be4c643e7f8db65ea40c18eb81b84da6c3b92eb9da6322b3",
+      "path": null
+    },
+    "evidence_strict_slice_gate_2": {
+      "blob": "e1d928cc3d05a906d890ad603918dc56117f0bec",
+      "bytes": 1728,
+      "sha256": "7be864448a9fb4afee95bd2800c241d9993808ca45487c42df7a6449ec246e04"
+    },
+    "evidence_strict_slice_gate_3": {
+      "blob": "ddf54490e2a3745438e4f6eabfad6e61c7563771",
+      "bytes": 1729,
+      "sha256": "721f9d882e338e6f6a43e7ba48cbf25a4cdef48ff1ea70c606120876bdc2d676"
+    },
+    "evidence_strict_slice_gate_4": {
+      "blob": "2f5f4210d3ca93f97618f8f59ed45ee89c174866",
+      "bytes": 1728,
+      "sha256": "acc3db5581283af2008a89f77f025f69dee3394edbb6bfc24d67e3e46130c82d"
+    },
+    "evidence_strict_slice_gate_5": {
+      "blob": "fd4adcb84f1c9b7e43684737b05e33298ae19ee6",
+      "bytes": 1730,
+      "sha256": "b3a4c6ea4b9958d28168e2c3e52ed895d7d9f27ad5bca9b39fe52445fce6ea3b"
+    },
+    "evidence_strict_slice_gate_6": {
+      "blob": "e3e1a28268e5232edef166b6bf5f518ee744e921",
+      "bytes": 1729,
+      "sha256": "449476e75e55fff4127c26215d35ecb84387e531afcd78945212accec341f28a"
+    },
+    "evidence_strict_slice_gate_7": {
+      "blob": "bdb673c170f11a0fef8446844c1f89ba50b2af70",
+      "bytes": 1731,
+      "sha256": "d2c5eff65a1e7a3de28369805d0d16d6e3f59d22d6b4b39ee038843e34fae25b"
+    },
+    "evidence_strict_slice_gate_8": {
+      "blob": "ff04aa306d861555776a85c408e4fdded469eea4",
+      "bytes": 1759,
+      "sha256": "7eeedb0689cffc3c9ca427d6b8bac4f6d1e2cc23a2ace174b8d231e17d519186"
+    },
+    "evidence_strict_slice_gate_9": {
+      "blob": "b087b8cefae8900fe71831e52c3d1c8796fa1e3d",
+      "bytes": 1766,
+      "sha256": "7f425094757dfc5caad8c7b59234c25f8c99698ff040b2ddb6c6f622bdd96993"
+    },
+    "evidence_strict_slice_gate_10": {
+      "blob": "95245cb863e4a934cb3723ab140b33e522dd0591",
+      "bytes": 1767,
+      "sha256": "eb2e9e496d2bd06bd23bfccf219136da4d8d0944898787f16cdd2de76411aba3"
+    },
+    "evidence_strict_slice_gate_11": {
+      "blob": "b5d27066af91e498028f4dadb588669e99e95f6d",
+      "bytes": 1735,
+      "sha256": "c9294bd2935dbdd61cb2e837b944f883052c420f46a9b0af6dfb428299e413a9"
+    },
+    "evidence_strict_gate152_0_0": {
+      "blob": "de2e1cf3ebfa5cb954a27a41706ccdaf1f17bcf6",
+      "bytes": 1724,
+      "sha256": "ef95415a0265617f1666ec0831645b9b8156f779f975d041bec9cedb44585510"
+    },
+    "evidence_strict_gate152_0_1": {
+      "blob": "31071d26db5b7fa87f144b876350e1edad38e83a",
+      "bytes": 1720,
+      "sha256": "c3edefac90814c15fe3a3a2c4ac33c9912c451c4304e1ee5b1b24be5fcaf052d"
+    },
+    "evidence_strict_gate152_0_2": {
+      "blob": "f3af47bfdf279d66f264f765aed67079d729944b",
+      "bytes": 1725,
+      "sha256": "62a8451d34a471f0a8e39517712647cc30017783b358f23c6ffd236220ef3246"
+    },
+    "evidence_strict_gate152_0_3": {
+      "blob": "8f7a95ebed78f4c107d3d3d8be864dc9fe6e6067",
+      "bytes": 1727,
+      "sha256": "34ad1686884745d77e6f095770c097256f3dd577882444f4ea689def7566e84d"
+    },
+    "evidence_strict_gate152_0_4": {
+      "blob": "6db0c4bbaa2be6addcc19c86fafe2e3f80416022",
+      "bytes": 1729,
+      "sha256": "d64f4dc61cdb83658d7845efc2ed1dc6788fc19369fa2147e7efa67d5b7224f9"
+    },
+    "evidence_strict_gate152_0_5": {
+      "blob": "0895c3d515c4b3534b885e7dd3b3f702320c8ba4",
+      "bytes": 1722,
+      "sha256": "ce75e3fa1d9c99b3df20763fa090a6a8784a02ba6c1cebcf2287a9a15cb72204"
+    },
+    "evidence_strict_gate152_0_6": {
+      "blob": "facd72218ab176754a4a1220b17b26c22f517947",
+      "bytes": 1718,
+      "sha256": "bb075f17faff169f6f1624223769b15bce80b186dda6e3825d5c16d444c1d13e"
+    },
+    "evidence_strict_gate152_0_7": {
+      "blob": "59d2dd6d0fc8d0eda96351869d88e1e6ac77479c",
+      "bytes": 1722,
+      "sha256": "5e586726800646583d2dd7f945bd7cbda72f70af3900ffd1e4ae8f7b946771d0"
+    },
+    "evidence_log_result_compile_stdout": {
+      "blob": "23754e1eee88b7ffa65817f14e2d1c251503511b",
+      "bytes": 711,
+      "sha256": "c47ff681adf7c4096a228ef188d30b922a0329f4ebec93019018127cf68502a5"
+    },
+    "evidence_log_result_compile_stderr": {
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "evidence_log_result_replay_stdout": {
+      "blob": "ff19611ca36cbe5ae54453cd813f46702865c64d",
+      "bytes": 80,
+      "sha256": "2722a14f30e48327ba8c2fe48aa038333777efe1eba453189de69a57b47573f2"
+    },
+    "evidence_log_result_audit_stdout": {
+      "blob": "b6cd2f161c17fbab4ea228a3354808d963e94d4a",
+      "bytes": 4959,
+      "sha256": "dd408849585e41076ee1b20dc3f6fcf06d87c3a12b541129deb94d59e1ac3703"
+    },
+    "evidence_log_fourth_result_compile_stdout": {
+      "blob": "8a326599631f9afa20782db65dee8e7a45ea46cb",
+      "bytes": 153,
+      "sha256": "1b34d46dddb7b2eba1772d3f9d6ff09834dd88d6a1b7f8c16e82bb6e9c29fd9b"
+    },
+    "evidence_log_fourth_result_replay_stdout": {
+      "blob": "d211b3ef11c5f7391fc7090aab3f7490926a4278",
+      "bytes": 70,
+      "sha256": "9bf7968779a774e24732c7c26b42305c46ce4a182f5801f6a366a235d84f9cc5"
+    },
+    "evidence_log_fourth_result_audit_stdout": {
+      "blob": "b52201887e09a21720ee329cc48c551ccdf80e81",
+      "bytes": 34358,
+      "sha256": "fd9f543db0c814e4ad1e6d2dbc0ffa26c24b4bc5505948bb54358bc735a588d0"
+    },
+    "evidence_log_fifth_result_compile_stdout": {
+      "blob": "518bf01064ddc148129b2ef11bb8cd45d771f0de",
+      "bytes": 158,
+      "sha256": "dbb008818ab58fbf42d452fcbf47e691d26206c03025d7b04f1a877aa54988da"
+    },
+    "evidence_log_fifth_result_replay_stdout": {
+      "blob": "0383d855a2ca9d7f31c1c1f134d5001a2c603af9",
+      "bytes": 72,
+      "sha256": "77f807641065d0ca0b0559678b4de3fe9b100a7b25727b500e2d4758f47fe8a1"
+    },
+    "evidence_log_fifth_result_audit_stdout": {
+      "blob": "bc86cff087e604a4d9324611746c60ee0bebe65e",
+      "bytes": 84807,
+      "sha256": "06ceaeabe8b94b492f5df9dbe86b103b17678e51e771700d3362e8c82f5aef0b"
+    },
+    "evidence_log_high_fourth_result_compile_stdout": {
+      "blob": "41050ac42f3776ad967765c5138ab595495c3c71",
+      "bytes": 347,
+      "sha256": "c32ca7034b1727d2db38c23e6fe5929760d35a002a80d897e451976814146306"
+    },
+    "evidence_log_high_fourth_result_replay_stdout": {
+      "blob": "1447c8a576bf3bb2054b3b31dc76284786f08d71",
+      "bytes": 77,
+      "sha256": "83a4777321b10f1134a4d690ecf92c28db0ddb78282b6fd40cd9be3d5fc5fbdc"
+    },
+    "evidence_log_high_fourth_result_audit_stdout": {
+      "blob": "93f2a8bc9ff14748972dad344d477d9387567247",
+      "bytes": 5645,
+      "sha256": "9181ac5f8f73c55001b47ac36b26c7ae84731db56ebe0eb216d8b2c42aad8eca"
+    },
+    "evidence_log_thirteen_compile": {
+      "blob": "c35002b064cda1f929fb715a8c044ad50e5ab3af",
+      "bytes": 658,
+      "sha256": "91864c1bc07b336f405b45290bbcda62b45dc41aa732b4b4495f9b06387f4175"
+    },
+    "evidence_outer_log_01-audit.log": {
+      "blob": "449995c09e22952379139a63622efba4960bdeff",
+      "bytes": 601,
+      "sha256": "908366a98b90f870be981d8d042641f088b74d4112141c54a97adc4791454b4b"
+    },
+    "evidence_outer_log_01-replay.log": {
+      "blob": "35791862b0c19f5d98f4d284f266b28caba30df5",
+      "bytes": 68,
+      "sha256": "a4ba68dd0cd793d67c3660e9e0cde20d6714791b9a70c8110a32b939ee6ac445"
+    },
+    "evidence_outer_log_02-audit.log": {
+      "blob": "2588852c8114f708dbfeebdad1f81bc2ecb2419d",
+      "bytes": 272,
+      "sha256": "cb64f25e57322bb4bf5966326d8e7689753899fb991f6e1f40a6f79109f14f52"
+    },
+    "evidence_outer_log_02-replay.log": {
+      "blob": "f90f1331ee63debcc03cff80e71ff751dfd483be",
+      "bytes": 67,
+      "sha256": "116b778ae3f4205418be7cadd8c3a8f1f44161840bb26cc011caf537a8d1b0b7"
+    },
+    "evidence_upper_log_05-audit.log": {
+      "blob": "4031486ea2339647a4fb850c57b9061d39af0e69",
+      "bytes": 346,
+      "sha256": "d07c0546f0ba9fc2fc944d9c6aeb58547b477a82abc44c5c430eea48c25a2e9b"
+    },
+    "evidence_upper_log_05-replay.log": {
+      "blob": "9434054a1692a936b0c13f53c00c34f5571279f2",
+      "bytes": 77,
+      "sha256": "0fe707069dedf012ba04a51cf7c76f42000a4ab7d4f42e83de5ddc23792c199f"
+    }
+  },
+  "input_loading": "Fetch only these exact ordinary UTF8 input blobs by immutable SHA; authenticate bytes/Git/SHA256 before parsing. metadata_snapshot is the frozen body of immutable Git directory/tree observations. Never follow any opaque transport/object locator while reproducing this metadata constructor.",
+  "expected_output_pins": {
+    "packet": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/intake/c343-M230-original38-restoration-packet.json",
+      "blob": "b2e74876d9145f0db09632dab836e77f9ca185f4",
+      "bytes": 858956,
+      "sha256": "f3dedee6f8f8a4f140867be4e2cdd0e630bb3b90fd561ef3fe084220c1ebcd0e"
+    },
+    "receipt": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c343-M230-original38-authority-join2495.json",
+      "blob": "9e2b1cb160d0bd0a43c7ddbf0f8ab4a70ee4928a",
+      "bytes": 358212,
+      "sha256": "27d315d09719071a20fe6d26041083393a98a3e8f35c5cd512d31a8ab0e83a1e"
+    }
+  },
+  "checks": 2495,
+  "original_endpoint_calls": 0,
+  "opaque_body_reads": 0,
+  "proof_or_native_invocations": 0,
+  "baseline": "The stored current150 is frozen provenance. This recipe does not assert the live selected-original count or modify that baseline.",
+  "checkpoint": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c343-M230-original-custody-recovery-checkpoint.json",
+    "blob": "fc40fb4d3dd3d03c82642adb599cd1a6b803934c",
+    "bytes": 13683,
+    "sha256": "9dfc0ff056bba0cb569a0e3a59129fe1beb2ea337dc91cf642cbe6be2540180a"
+  },
+  "qualifications": [
+    "The constructor is metadata-only and returns source/object descriptors; it has no network, decoder, process, filesystem or ref operation.",
+    "Source proof reviews and existing original native gates are reused by exact authority, not executed.",
+    "Root exact-byte restoration and current selection remain external."
+  ]
+}
