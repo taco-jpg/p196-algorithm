@@ -1,0 +1,150 @@
+import LiteralSeamStock
+namespace Fusion196.LiteralSeamDichotomy
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.LiteralDeterministicLimit
+open Fusion196.LiteralSixStockTransfer Fusion196.LiteralSixRightRun
+open Fusion196.LiteralCofinalSeamTrace Fusion196.LiteralSeamStock
+open Fusion196.CofinalCounterModes Fusion196.RecurrentNearProfile
+open Native610.StableStockResize
+open Native610.SixTemporalInterior (A toggle toggle_A)
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem seamAt_opposed (X : Seam) (g : Nat→Nat) (hx : A X.left)
+    (he : X.right=toggle X.left) (t : Nat) :
+    (seamAt X g t).right=toggle (seamAt X g t).left := by
+  induction t with
+  | zero => exact he
+  | succ t ih => exact congrArg toggle ih
+
+def seamCatalogue (K : Nat) : List Seam :=
+  (listsUpTo K).flatMap (fun s=>[⟨6,12,s⟩,⟨12,6,s⟩])
+
+theorem seam_catalogue_mem (X : Seam) (K : Nat) (hx : A X.left)
+    (he : X.right=toggle X.left) (hl : X.body.length≤K)
+    (hc : ∀ c∈X.body,c≤18) : X∈seamCatalogue K := by
+  cases X with
+  | mk x y s =>
+    change y=toggle x at he
+    subst y
+    apply List.mem_flatMap.mpr
+    refine ⟨s,listsUpTo_mem K s hl hc,?_⟩
+    rcases hx with h|h
+    · change x=6 at h
+      subst x
+      exact List.mem_cons_self
+    · change x=12 at h
+      subst x
+      exact List.mem_cons_of_mem _ List.mem_cons_self
+
+/-- Bounded widths give one exact full local state recurring at
+arbitrarily late times. Clock is supplied externally, so a repeated
+state alone does NOT establish a repeated future or periodicity. -/
+theorem bounded_seam_recurrent (X : Seam) (g : Nat→Nat)
+    (hx : A X.left) (he : X.right=toggle X.left) (K : Nat)
+    (hwidth : ∀ t,(seamAt X g t).body.length≤K)
+    (hcoeff : ∀ t c,c∈(seamAt X g t).body→c≤18) :
+    ∃ Y∈seamCatalogue K,∀ H,∃ t≥H,seamAt X g t=Y := by
+  have hr : A X.right := he.symm ▸ toggle_A _ hx
+  let P : Seam→Nat→Prop := fun Y H=>∃ t≥H,seamAt X g t=Y
+  apply finite_cofinal (seamCatalogue K) P
+  · intro Y A B hab ⟨t,ht,hte⟩
+    exact ⟨t,by omega,hte⟩
+  · intro H
+    let Y:=seamAt X g H
+    exact ⟨Y,seam_catalogue_mem Y K (seamAt_stable X g hx hr H).1 (seamAt_opposed X g hx he H)
+      (hwidth H) (hcoeff H),H,by omega,rfl⟩
+
+theorem finite_prefix_bound (f : Nat→Nat) (H : Nat) :
+    ∃ K,∀ t,t<H→f t≤K := by
+  induction H with
+  | zero => exact ⟨0,by intro t ht;omega⟩
+  | succ H ih =>
+    obtain ⟨K,hK⟩:=ih
+    refine ⟨max K (f H),?_⟩
+    intro t ht
+    by_cases he : t=H
+    · rw [he]; exact Nat.le_max_right _ _
+    · exact Nat.le_trans (hK t (by omega)) (Nat.le_max_left _ _)
+
+theorem unbounded_cofinal (f : Nat→Nat) (hn : ¬∃ K,∀ t,f t≤K) :
+    ∀ H B,∃ t≥H,B<f t := by
+  intro H B
+  obtain ⟨K,hK⟩:=finite_prefix_bound f H
+  apply Classical.byContradiction
+  intro h
+  apply hn
+  refine ⟨max K B,?_⟩
+  intro t
+  by_cases ht : t<H
+  · exact Nat.le_trans (hK _ ht) (Nat.le_max_left _ _)
+  · have hb : f t≤B := by
+      apply Classical.byContradiction
+      intro hb
+      exact h ⟨t,by omega,by omega⟩
+    exact Nat.le_trans hb (Nat.le_max_right _ _)
+
+/-- Canonicality means an internal run with same label as the
+left reservoir has a genuine differing coefficient before it;
+same label as right reservoir forces a different coefficient
+after it. If labels differ, distinctness needs no marker.
+The argument works for any positive length, including a seam
+that has only one literal homogeneous run. -/
+theorem normalized_internal_separation (Y : Seam) (z L : Nat) (hL : 0<L)
+    (a b : List Nat) (hs : Y.body=a++List.replicate L z++b)
+    (hhead : Y.body.head?≠some Y.left) (htail : Y.body.getLast?≠some Y.right) :
+    (z=Y.left→∃ c∈a,c≠Y.left) ∧
+    (z=Y.right→∃ c∈b,c≠Y.right) := by
+  constructor
+  · intro hz
+    cases a with
+    | nil =>
+      cases L with
+      | zero => omega
+      | succ L => exact False.elim (hhead (by simp [hs,hz,List.replicate_succ]))
+    | cons c a =>
+      refine ⟨c,by simp,?_⟩
+      intro hc
+      exact hhead (by simp [hs,hc])
+  · intro hz
+    have hr := congrArg List.reverse hs
+    have hh : Y.body.reverse.head?≠some Y.right := by simpa using htail
+    have hr' : Y.body.reverse=b.reverse++List.replicate L z++a.reverse := by
+      simpa [List.reverse_append,List.append_assoc] using hr
+    cases hb : b.reverse with
+    | nil =>
+      cases L with
+      | zero => omega
+      | succ L => exact False.elim (hh (by simp [hr',hb,hz,List.replicate_succ]))
+    | cons c r =>
+      refine ⟨c,by
+        have hm : c∈b.reverse := by rw [hb];simp
+        exact List.mem_reverse.mp hm,?_⟩
+      intro hc
+      exact hh (by simp [hr',hb,hc])
+
+/-- Exact width-dichotomy for the coherent supplied-clock trace.
+In the unbounded branch the literal internal subrun can be taken
+at arbitrarily late depths and has a separating witness whenever
+its label equals the corresponding exterior reservoir. -/
+theorem seam_width_dichotomy (X : Seam) (g : Nat→Nat) (hx : A X.left)
+    (he : X.right=toggle X.left) (U R : Nat)
+    (hstock : ∀ t,sixOutsideCount (seamAt X g t).body≤U∧
+      adjacentCount (seamAt X g t).body≤R∧∀ c∈(seamAt X g t).body,c≤18) :
+    (∃ K,∃ Y∈seamCatalogue K,∀ H,∃ t≥H,seamAt X g t=Y) ∨
+    ∀ H L,0<L→∃ t≥H,∃ z a b,(z=6∨z=12)∧
+      (seamAt X g t).body=a++List.replicate L z++b∧
+      (z=(seamAt X g t).left→∃ c∈a,c≠(seamAt X g t).left)∧
+      (z=(seamAt X g t).right→∃ c∈b,c≠(seamAt X g t).right) := by
+  by_cases hb : ∃ K,∀ t,(seamAt X g t).body.length≤K
+  · obtain ⟨K,hK⟩:=hb
+    exact Or.inl ⟨K,bounded_seam_recurrent X g hx he K hK (fun t c hc=>(hstock t).2.2 c hc)⟩
+  · apply Or.inr
+    intro H L hL
+    obtain ⟨t,ht,hw⟩:=unbounded_cofinal (fun t=>(seamAt X g t).body.length) hb (max H 1) (U+(R+1)*(L-1))
+    obtain ⟨z,a,b,hz,hs⟩:=long_six_run_from_width L U R _ (hstock t).1 (hstock t).2.1 hw
+    have hnorm := seamAt_normalized X g (t-1)
+    rw [show t-1+1=t by omega] at hnorm
+    exact ⟨t,by omega,z,a,b,hz,hs,normalized_internal_separation _ z L hL a b hs hnorm.1 hnorm.2⟩
+
+end Fusion196.LiteralSeamDichotomy
