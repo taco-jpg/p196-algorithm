@@ -1,0 +1,65 @@
+name: f86 offline recovery and canonical verification
+on:
+  push:
+    branches: [research/f86-offline-recovery-20261224]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: f86-canonical-cap-verification
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Recreate the reviewed merge and preserve its exact source
+        run: python3 research/checkpoints/f86-offline-20261224/recover.py prepare
+      - name: Install the pinned Lean toolchain
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore authentic build and replay caches
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            lake-${{ hashFiles('lean/lean-toolchain') }}-292d14199e9a60ab09cc84352945e3e558b1d746-51540673681-1
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Check repository tooling catalog and references
+        run: |
+          python3 -B -m unittest discover -s tools -p 'test_*.py'
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+          python3 calculation/new_structures/U44/test_alert_check.py
+      - name: Run unchanged official source-bound verification
+        shell: bash
+        timeout-minutes: 330
+        env:
+          LEAN_NUM_THREADS: "1"
+          KERNEL_REPLAY_JOBS: "1"
+          KERNEL_REPLAY_BATCH_SIZE: "1"
+          KERNEL_REPLAY_BUDGET_MIN: "270"
+        run: |
+          set -euo pipefail
+          python3 tools/verify.py --changed 292d14199e9a60ab09cc84352945e3e558b1d746 --report-json "$RUNNER_TEMP/f86-recovery/verification.json" 2>&1 | tee "$RUNNER_TEMP/f86-recovery/verification.log"
+      - name: Publish the checked source with nonforce semantics
+        run: python3 research/checkpoints/f86-offline-20261224/recover.py publish
+      - name: Preserve exact source and verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f86-offline-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/f86-recovery/*
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve build and replay progress
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
