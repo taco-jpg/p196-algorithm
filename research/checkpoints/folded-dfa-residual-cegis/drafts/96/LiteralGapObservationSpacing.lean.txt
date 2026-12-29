@@ -1,0 +1,73 @@
+import LiteralFiniteGapObservation
+namespace Fusion196.LiteralGapObservationSpacing
+open Fusion196.PrefixHorizon Fusion196.LiteralCofinalSeamTrace Fusion196.LiteralCoherentCutPath
+open Fusion196.LiteralSimultaneousSeamLink Fusion196.LiteralSeamDichotomy Fusion196.RecurrentNearProfile
+open Fusion196.LiteralFiniteGapObservation
+open Native610.SixTemporalInterior (A)
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem flatmap_uniform_length {α β : Type} (xs : List α) (f : α→List β) (n : Nat)
+    (h : ∀ x∈xs,(f x).length=n) : (xs.flatMap f).length=xs.length*n := by
+  induction xs with
+  | nil => simp
+  | cons x xs ih =>
+    have ht:=ih (fun y hy=>h y (by simp [hy]))
+    simp [List.flatMap_cons,h x (by simp),ht,Nat.add_mul,Nat.add_comm]
+
+/-- The actual literal catalogue counts all lengths from 0
+through W over the 19-element original coefficient alphabet. -/
+def gapWordCount : Nat→Nat
+  | 0=>1
+  | W+1=>1+19*gapWordCount W
+
+theorem gap_catalogue_count (W : Nat) : (listsUpTo W).length=gapWordCount W := by
+  induction W with
+  | zero => rfl
+  | succ W ih =>
+    have h:=flatmap_uniform_length (List.range 19) (fun x=>(listsUpTo W).map (List.cons x))
+      (listsUpTo W).length (by simp)
+    simp only [listsUpTo,List.length_cons,gapWordCount]
+    rw [h,List.length_range,ih]
+    omega
+
+theorem phase_gap_catalogue_count (W T : Nat) :
+    (phaseGapCatalogue W T).length=T*(2*gapWordCount W) := by
+  have hs:=flatmap_uniform_length (listsUpTo W) (fun s : List Nat=>([⟨6,12,s⟩,⟨12,6,s⟩] : List Seam))
+    2 (by simp)
+  have hs' : (seamCatalogue W).length=2*gapWordCount W := by
+    unfold seamCatalogue
+    rw [hs,gap_catalogue_count]
+    omega
+  unfold phaseGapCatalogue
+  rw [flatmap_uniform_length _ _ (seamCatalogue W).length (by simp),List.length_range,hs']
+
+/-- For arbitrary late cutoff H and positive spacing L, a
+sufficiently long single coherent finite path contains two
+equal phase-gap observations with their temporal indices
+at least L apart. No assertion of consecutive observations
+or any autonomous periodic separator evolution. -/
+theorem spaced_phase_gap_repeat {row : Row} {X : Seam} {g : Nat→Nat} {p : Place}
+    {D B U R : Nat} (cp : CoherentCutPath row X g p D B U R)
+    (hx : A X.left) (hy : A X.right) (hne : X.left≠X.right)
+    (T H L : Nat) (hT : 0<T) (hL : 0<L)
+    (hD : H+1+(phaseGapCatalogue (U+(R+1)*(B-1)) T).length*L≤D) :
+    ∃ i j : Fin D,H≤i.val∧i.val+L≤j.val∧i.val<j.val∧
+      phaseGapObservation cp T i=phaseGapObservation cp T j := by
+  let cat:=phaseGapCatalogue (U+(R+1)*(B-1)) T
+  let embed (i : Fin (cat.length+1)) : Fin D :=
+    ⟨H+i.val*L,by
+      have hi:=i.isLt
+      have hmul:=Nat.mul_le_mul_right L (show i.val≤cat.length by omega)
+      change H+1+cat.length*L≤D at hD
+      omega⟩
+  obtain ⟨i,j,hij,he⟩:=catalogue_collision cat (cat.length+1)
+    (fun i=>phaseGapObservation cp T (embed i))
+    (fun i=>phase_gap_observation_mem cp hx hy hne T hT (embed i)) (by omega)
+  have hm:=Nat.mul_le_mul_right L (show i.val+1≤j.val by omega)
+  rw [Nat.add_mul, Nat.one_mul] at hm
+  have hl : (embed i).val+L≤(embed j).val := by
+    change H+i.val*L+L≤H+j.val*L;omega
+  exact ⟨embed i,embed j,by change H≤H+i.val*L;omega,hl,by omega,he⟩
+
+end Fusion196.LiteralGapObservationSpacing

@@ -1,0 +1,110 @@
+import LiteralCoherentCutPath
+import LiteralSeamDichotomy
+namespace Fusion196.LiteralFiniteGapObservation
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Fusion196.LiteralCofinalSeamTrace Fusion196.LiteralCoherentCutPath
+open Fusion196.LiteralCoherentPlace Fusion196.LiteralSimultaneousSeamLink Fusion196.LiteralHalfSeam
+open Fusion196.CanonicalRLEUnique Fusion196.RecurrentNearProfile
+open Fusion196.LiteralSeamDichotomy Fusion196.LiteralOpposedLossBudget Fusion196.LiteralOpposedLossMajority
+open Native610.OppositeVirtual
+open Native610.SixTemporalInterior (A toggle)
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem catalogue_collision {α : Type} (cat : List α) (D : Nat)
+    (f : Fin D→α) (hmem : ∀ i,f i∈cat) (hD : cat.length<D) :
+    ∃ i j : Fin D,i.val<j.val∧f i=f j := by
+  classical
+  apply Classical.byContradiction
+  intro hn
+  have codes (i : Fin D) : ∃ k : Fin cat.length,cat.get k=f i :=
+    List.get_of_mem (hmem i)
+  let code (i : Fin D) : Fin cat.length := Classical.choose (codes i)
+  have hinj (i j : Fin D) (he : code i=code j) : i=j := by
+    have hi:=Classical.choose_spec (codes i)
+    have hj:=Classical.choose_spec (codes j)
+    change cat.get (code i)=f i at hi
+    change cat.get (code j)=f j at hj
+    have hf : f i=f j:=hi.symm.trans ((congrArg cat.get he).trans hj)
+    by_cases h : i.val<j.val
+    · exact False.elim (hn ⟨i,j,h,hf⟩)
+    by_cases h' : j.val<i.val
+    · exact False.elim (hn ⟨j,i,h',hf.symm⟩)
+    exact Fin.ext (by omega)
+  have hle:=fin_injective_le D cat.length code hinj
+  omega
+
+/-- Every observed literal gap comes from the actual original
+physical row at the selected depth. Its coefficients lie in
+the original alphabet 0,...,18, not a new abstract alphabet. -/
+theorem coherent_gap_coefficients {row : Row} {X : Seam} {g : Nat→Nat} {p : Place}
+    {D B U R : Nat} (cp : CoherentCutPath row X g p D B U R)
+    (t : Nat) (ht : 0<t) (hd : t≤D) :
+    ∀ c∈renderRuns (cp.cut t ht hd).gap,c≤18 := by
+  intro c hc
+  let s:=renderRuns (cp.cut t ht hd).gap
+  let a:=cutPosAt X g p B t (cp.cut t ht hd)
+  have h:=cp.physical t ht hd
+  change HalfSep row t a _ _ _ _ s at h
+  change c∈s at hc
+  obtain ⟨i,hi,he⟩:=List.mem_iff_getElem.mp hc
+  have hval:=h.1.2.2.2.1 i hi
+  rw [List.getElem?_eq_getElem hi,Option.getD_some,he] at hval
+  rw [←hval]
+  exact (rowOrbit row t).ok.2.2.1 _ (by have :=h.1.2.1;omega)
+
+noncomputable def gapObservation {row : Row} {X : Seam} {g : Nat→Nat} {p : Place}
+    {D B U R : Nat} (cp : CoherentCutPath row X g p D B U R) (i : Fin D) : List Nat :=
+  renderRuns (cp.cut (i.val+1) (by omega) (by have :=i.isLt;omega)).gap
+
+theorem gap_observation_mem {row : Row} {X : Seam} {g : Nat→Nat} {p : Place}
+    {D B U R : Nat} (cp : CoherentCutPath row X g p D B U R) (i : Fin D) :
+    gapObservation cp i∈listsUpTo (U+(R+1)*(B-1)) := by
+  have hi:=i.isLt
+  exact listsUpTo_mem _ _ (cp.width (i.val+1) (by omega) (by omega))
+    (coherent_gap_coefficients cp (i.val+1) (by omega) (by omega))
+
+theorem coherent_gap_repeat {row : Row} {X : Seam} {g : Nat→Nat} {p : Place}
+    {D B U R : Nat} (cp : CoherentCutPath row X g p D B U R)
+    (hD : (listsUpTo (U+(R+1)*(B-1))).length<D) :
+    ∃ i j : Fin D,i.val<j.val∧gapObservation cp i=gapObservation cp j :=
+  catalogue_collision _ D (gapObservation cp) (gap_observation_mem cp) hD
+
+/-- Retain both original endpoint labels and a supplied phase
+residue in addition to the gap word. This is an observation,
+not a closed-state descriptor for subsequent separator arithmetic. -/
+noncomputable def phaseGapObservation {row : Row} {X : Seam} {g : Nat→Nat} {p : Place}
+    {D B U R : Nat} (cp : CoherentCutPath row X g p D B U R) (T : Nat) (i : Fin D) : Nat×Seam :=
+  ((i.val+1)%T,⟨(seamAt X g (i.val+1)).left,(seamAt X g (i.val+1)).right,gapObservation cp i⟩)
+
+def phaseGapCatalogue (W T : Nat) : List (Nat×Seam) :=
+  (List.range T).flatMap (fun r=>(seamCatalogue W).map (fun s=>(r,s)))
+
+theorem phase_gap_observation_mem {row : Row} {X : Seam} {g : Nat→Nat} {p : Place}
+    {D B U R : Nat} (cp : CoherentCutPath row X g p D B U R)
+    (hx : A X.left) (hy : A X.right) (hne : X.left≠X.right)
+    (T : Nat) (hT : 0<T) (i : Fin D) :
+    phaseGapObservation cp T i∈phaseGapCatalogue (U+(R+1)*(B-1)) T := by
+  let t:=i.val+1
+  have hi:=i.isLt
+  have hs:=seamAt_stable X g hx hy t
+  have he:=seamAt_opposed X g hx (opposed_label_toggle _ _ hx hy hne) t
+  apply List.mem_flatMap.mpr
+  refine ⟨t%T,List.mem_range.mpr (Nat.mod_lt _ hT),?_⟩
+  apply List.mem_map.mpr
+  refine ⟨⟨(seamAt X g t).left,(seamAt X g t).right,gapObservation cp i⟩,?_,rfl⟩
+  exact seam_catalogue_mem _ _ hs.1 he (cp.width t (by dsimp [t];omega) (by dsimp [t];omega))
+    (coherent_gap_coefficients cp t (by dsimp [t];omega) (by dsimp [t];omega))
+
+/-- Pigeonhole only: two actual observations on the same finite
+coherent trace share exact literal gap, endpoint labels and phase
+residue. It does NOT say the subsequent original moving cut is
+determined by this observation. -/
+theorem phase_gap_repeat {row : Row} {X : Seam} {g : Nat→Nat} {p : Place}
+    {D B U R : Nat} (cp : CoherentCutPath row X g p D B U R)
+    (hx : A X.left) (hy : A X.right) (hne : X.left≠X.right)
+    (T : Nat) (hT : 0<T) (hD : (phaseGapCatalogue (U+(R+1)*(B-1)) T).length<D) :
+    ∃ i j : Fin D,i.val<j.val∧phaseGapObservation cp T i=phaseGapObservation cp T j :=
+  catalogue_collision _ D (phaseGapObservation cp T) (phase_gap_observation_mem cp hx hy hne T hT) hD
+
+end Fusion196.LiteralFiniteGapObservation
