@@ -1,0 +1,5 @@
+# Original T14 one-clock correlated prefix obstruction
+Native #790. For prescribed clock 00010001000101, unique scalar initial head1 and exact closed head trajectory 1,2,5,10,1,2,5,10,1,3,7,14,5,10,1. All 19 initial second-symbol extensions have empty closed correlated path fiber, axiom-free. Original physical prefix lift extends to any return period and any actual legal normalized left cap width (stable background fills short cap). Exact T14 cyclic reanchor excludes all rotations of this clock. Exact conditional T14 G4 both-positive fused gains (1,1), Q mod3=2. No full T14 census or all-period, right/center/sep, actual196 claim. 
+Dependencies prior immutable 850b7ee7ba9815cb7ac1d61ec2b8ab9c6baf1983, exact original physical modules. Strict Lean4.19.0 source -j1 -DwarningAsError=true and same-object official lean4checker replay exit0. Nine principal printed endpoints, permitted axioms only.
+Source SHA256 704b42b3e9f0828834a68a6e40044b4122dcc3f0352902c8ba899fffe40cbb86.
+Compressed object SHA256 987fa85e207fe214331ebf7b2dc62e33004beb6e4da5f3dff4b4de3d2599d9f2.
