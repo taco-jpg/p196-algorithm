@@ -1,0 +1,16 @@
+import OriginalNon9CutBadHorizon
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check OriginalProtectivePrefix
+#print axioms OriginalProtectivePrefix
+#check originalProtectivePrefix_not_finiteBad
+#print axioms originalProtectivePrefix_not_finiteBad
+#check original_shared_prefix_horizon_at
+#print axioms original_shared_prefix_horizon_at
+#check original_actual_cut_nonbad_through
+#print axioms original_actual_cut_nonbad_through
+#check OriginalAllNineWindow
+#print axioms OriginalAllNineWindow
+#check original_no_barrier_all_nine
+#print axioms original_no_barrier_all_nine
+#check original_actual_bad_cut_gap_or_nines
+#print axioms original_actual_bad_cut_gap_or_nines
