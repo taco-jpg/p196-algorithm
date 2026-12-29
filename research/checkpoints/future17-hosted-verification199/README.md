@@ -1,0 +1,11 @@
+# Single hosted verification of the shared future-return lemma
+
+This disabled preparation preserves the exact Foundation-only source, its complete17-argument literal audit, pinned runtime inventory, workflow, runner, source reviews and corrected control history. ACTIVATION.json is intentionally absent. A fresh actual Root516 native-task claim and a separate activation commit are required to start the one-target job.
+
+The source-only lemma is FourteenTwoNinesFutureReturn.same_fourteen_two_nines_future_return. Its compile output has two ordered queries; the full literal audit has four. The official checker is built from exact Lean4Checker commit e11f65c651edd58d68ba260015d2bfde5102cd7f and replays the same leaf object with its default kernel path. Source hashes, runtime bindings, literal output, process results, time/resource measurements and complete raw failure evidence are retained.
+
+The selected Root executor is unavailable. Another worker physically verified the retained48-object cache, but no native worker accepted the small verification request. The hosted route therefore permits one explicit Foundation reconstruction and default replay if it cannot use an exact cache object. Those are repeated provider verification stages with zero new mathematical credit. The prior three-module f8 grant remains expired and unactivated; the unknown70705 remainder remains unknown. This preparation changes no canonical proof registry or axiom policy.
+
+The workflow uses only the existing p196-custody/f86-v163-recovery branch and triggers only on ACTIVATION.json. Resource limits are8GiB,600CPU/wall seconds per process,oneCPU and14minutes for the job. Tooling files have512MiB size ceiling; proof outputs and logs retain64MiB. Source review has not executed Python or Lean; actual hosted success must be observed before accepting any new proof object. P196 remains undecided.
+
+The independent control reviewer passed50 current source/binding checks and12 source assessments on final runner46e55ec35b5bb596876959a4b7b9c0482096ac40/workflowf9529c6313f2249a91b78a4458ffa0604b59b44b. Both identified task-identity and preactivation-failure issues are corrected, with full preimages preserved. Current source/resource review and the independent control peer remain distinct from actual execution.
