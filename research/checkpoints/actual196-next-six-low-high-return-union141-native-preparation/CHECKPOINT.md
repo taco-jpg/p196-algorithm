@@ -1,11 +1,9 @@
-# Exact six-module retry over admitted141
+# Current exact8 runtime preparation
 
-The current prepared source uses the repaired NineFifteenOneTenIncoming and the five unattempted suffix modules, in their original order:6 modules,15 complete endpoints,18 native stages. The original first2 accepted modules are import-only.
+Current authority: CURRENT_EIGHT_STATUS.json, CONTROL_REVIEW_CONTRACT.json and next-eight-preparation/. The historical directory name preserves cache-prefix coupling and reviewed transport/restoration mechanisms.
 
-The complete139 provider rows remain literal; Root admission844d binds the accepted pair through descriptor9d04 and carrier64c9. All141 project projections are regenerated, with147 nodes/287 P196 edges,740 cache leaves and111 physical legacy destinations.
+The pending8 order is M192,C189,corrected M190,M191,M193,measured NineSevenSixteen repair,OneSixFourteenNine,TwoEightHighThird. There are19 full endpoints and24 future native stages over literal141 accepted providers. All8 distinct current genuine reports are bound; all8 Lean sources and8 audits are unedited.
 
-This author packet is source-only. No controller, installer, native proof, transcript parser, original endpoint, archive or ref operation has run. Future execution identity, current non-author controls and Root freeze remain pending. The fresh fixed-six parser must be bound before activation.
+DATA67df60ca0ab027af91621f014ff2bbade68fa145 has45 complete readbacks,151/0 returned data checks and757 exact cache leaf bindings. Executed352299 is preserved by22 reversible controller frames,3 workflow name frames and one cache-count line.
 
-## Current schema correction
-
-The independent reviewer found that e5b213 retained the previous next-eight schema in source_review_contract.py. That source is rejected for activation. The current exact successor changes only this schema literal and its controller/role pins; every validation guard and all mathematical source/type bodies remain unchanged. PROGRAM_DELTA and schema-repair/SOURCE_CORRECTION record the full current inverse; custody/READY_PROGRAM_DELTA remains the historical412186-to-e5b213 step.
+Current source/binding and two independent controls precede any Root-owned freeze/activation. Older reports describe earlier cohorts only. Native acceptance remains pending; P196 remains UNDECIDED.
