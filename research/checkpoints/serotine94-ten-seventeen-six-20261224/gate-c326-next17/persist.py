@@ -85,7 +85,7 @@ def main():
     raw=(HERE/"gate_manifest.json").read_bytes()
     require(sha(raw)==os.environ["P196_EXPECTED_MANIFEST_SHA256"],"Pinned manifest changed")
     manifest=json.loads(raw)
-    require(manifest["schema"]=="P196_C322_REMAINING14_SINGLE_ARCHIVE_ACTUAL_V1","Exact c322 manifest")
+    require(manifest["schema"]=="P196_C326_NEXT17_ORIGINAL134_ACTUAL_V1","Exact c326 manifest")
     require(manifest["finite_branch"]==BRANCH,"Manifest finite ref mismatch")
     require(manifest["evidence_prefix"]==PREFIX,"Exact new evidence prefix")
     for row in manifest["files"]:
