@@ -1,0 +1,18 @@
+import HCParityRiskCheck15
+import HCParityRiskCheck16
+import HCParityReplacementCheck7
+import HCParityReplacementCheck8
+import HCParityReplacementCheck9
+import HCParityReplacementCheck10
+#check Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data.hcParityRiskCheck15
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data.hcParityRiskCheck15
+#check Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data.hcParityRiskCheck16
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data.hcParityRiskCheck16
+#check Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data.hcParityreplacementCheck7
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data.hcParityreplacementCheck7
+#check Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data.hcParityreplacementCheck8
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data.hcParityreplacementCheck8
+#check Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data.hcParityreplacementCheck9
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data.hcParityreplacementCheck9
+#check Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data.hcParityreplacementCheck10
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data.hcParityreplacementCheck10
