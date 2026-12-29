@@ -58,7 +58,7 @@ theorem zero_crop_rejected_parent_fiber {depth k : Nat}
   rw [hr,hcrop]
   simp only [P196.FinitePrefixSuccessors.successors,
     P196.FinitePrefixSuccessors.cellCandidates,
-    List.take_left,List.drop_left,if_pos rfl,List.flatMap_cons,
+    List.take_left,List.drop_left,if_pos rfl,ite_true,ite_false,List.flatMap_cons,
     List.flatMap_nil,List.append_nil,List.filterMap_cons,List.filterMap_nil,
     h0,h1]
 

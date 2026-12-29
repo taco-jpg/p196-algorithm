@@ -102,7 +102,7 @@ theorem one_crop_two_parent_rejections_no_successors {depth k : Nat}
   rw [hr,hcrop]
   simp only [P196.FinitePrefixSuccessors.successors,
     P196.FinitePrefixSuccessors.cellCandidates,
-    List.take_left,List.drop_left,if_pos rfl,if_neg (by decide : ¬(1=0))]
+    List.take_left,List.drop_left,if_pos rfl,ite_true,ite_false,if_neg (by decide : ¬(1=0))]
   apply filterMap_binary_nil
   intro W hW
   obtain ⟨z,hz,rfl⟩ := List.mem_map.mp hW

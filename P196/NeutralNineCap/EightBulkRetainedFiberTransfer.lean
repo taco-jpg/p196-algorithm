@@ -116,7 +116,7 @@ private theorem zero_crop_successor_lookup {depth k : Nat}
     simpa only [candidateSuccessors,liftDomain,liftCache,liftVertex,
       parent_join,hr,hcrop,P196.FinitePrefixSuccessors.successors,
       P196.FinitePrefixSuccessors.cellCandidates,List.take_left,
-      List.drop_left,if_pos rfl,List.flatMap_cons,List.flatMap_nil,
+      List.drop_left,if_pos rfl,ite_true,ite_false,List.flatMap_cons,List.flatMap_nil,
       List.append_nil] using hu
   obtain ⟨q,hq,hlookup⟩ := List.mem_filterMap.mp hs
   simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
@@ -215,7 +215,7 @@ theorem one_crop_retained_fiber_complete {depth k : Nat}
       (F.known (D.vertex (kept j)).phase)
       (F.known (D.vertex (kept j)).phase++(Q++[a])) 1 := by
     simp only [P196.FinitePrefixSuccessors.cellCandidates,List.take_left,
-      List.drop_left,if_pos rfl,if_neg (by decide : ¬(1=0))]
+      List.drop_left,if_pos rfl,ite_true,ite_false,if_neg (by decide : ¬(1=0))]
     exact List.mem_map.mpr ⟨z,List.mem_range.mpr (by omega),rfl⟩
   have hs : ((Q++[a])++[z],d)∈P196.FinitePrefixSuccessors.successors
       (F.known (D.vertex (kept j)).phase)
@@ -269,7 +269,16 @@ def parent450 : Fin RetainedTreeRecovered.Depth5.retainedCount :=
 private theorem parent450_vertex (hI : D2Inverse) :
     (domain5 hI).vertex (kept5 hI parent450)=
       ⟨clock 1,[10,2,11,14,6],1⟩ := by
-  rfl
+  simp only [parent450,
+    domain5,domain4,domain3,liftDomain,liftVertex,bitFin,
+    fiberCell,fiberBit,kept5,kept4,kept3,
+    RetainedTreeRecovered.Depth5.keptFor,
+    RetainedTreeRecovered.Depth5.treeFor,
+    RetainedTreeRecovered.Depth4.keptFor,
+    RetainedTreeRecovered.Depth4.treeFor,
+    RetainedTreeRecovered.Depth3.keptFor,
+    RetainedTreeRecovered.Depth3.treeFor] <;>
+    decide +kernel
 
 /-- Every surviving original child of parent290 enters fibers0..2 over
 parent450. This uses one symbolic scalar formula, not three new finite

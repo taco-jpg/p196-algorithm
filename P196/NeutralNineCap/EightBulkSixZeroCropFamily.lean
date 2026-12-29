@@ -106,7 +106,7 @@ theorem zero_crop_small_scalar_no_successors {depth k : Nat}
     lift_lookup_none_of_parent D keepLookup _ Q a 1 0 hQ (by omega) hmiss
   simp only [candidateSuccessors,liftDomain,liftCache,liftVertex,parent_join]
   rw [hr,hcrop]
-  simp only [P196.FinitePrefixSuccessors.successors,
+  simp [P196.FinitePrefixSuccessors.successors,
     P196.FinitePrefixSuccessors.cellCandidates,
     List.take_left,List.drop_left,if_pos rfl,List.flatMap_cons,
     List.flatMap_nil,List.append_nil,List.filterMap_cons,List.filterMap_nil,
@@ -116,6 +116,20 @@ theorem zero_crop_small_scalar_no_successors {depth k : Nat}
 def parent290 : Fin RetainedTreeRecovered.Depth5.retainedCount :=
   ⟨290,by decide⟩
 
+private theorem parent290_vertex (hI : D2Inverse) :
+    (domain5 hI).vertex (kept5 hI parent290)=
+      ⟨⟨0,by decide⟩,[0,11,18,14,1],0⟩ := by
+  simp only [parent290,
+    domain5,domain4,domain3,liftDomain,liftVertex,bitFin,
+    fiberCell,fiberBit,kept5,kept4,kept3,
+    RetainedTreeRecovered.Depth5.keptFor,
+    RetainedTreeRecovered.Depth5.treeFor,
+    RetainedTreeRecovered.Depth4.keptFor,
+    RetainedTreeRecovered.Depth4.treeFor,
+    RetainedTreeRecovered.Depth3.keptFor,
+    RetainedTreeRecovered.Depth3.treeFor] <;>
+    decide +kernel
+
 /-- The source is not rejected during generation: its exact retained inverse
 is consumed, and its canonical candidate index is exposed. -/
 theorem parent290_present (hI : D2Inverse) :
@@ -124,36 +138,60 @@ theorem parent290_present (hI : D2Inverse) :
     (joinIndex parent290 ⟨0,by decide⟩).val=5510 ∧
     (domain6 hI).vertex (joinIndex parent290 ⟨0,by decide⟩)=
       ⟨⟨0,by decide⟩,[0,11,18,14,1,0],0⟩ := by
-  exact ⟨rfl,inverse5 hI parent290,rfl,rfl⟩
-
-private theorem parent290_vertex (hI : D2Inverse) :
-    (domain5 hI).vertex (kept5 hI parent290)=
-      ⟨⟨0,by decide⟩,[0,11,18,14,1],0⟩ := by
-  rfl
+  refine ⟨rfl,inverse5 hI parent290,rfl,?_⟩
+  change liftVertex (domain5 hI) (kept5 hI)
+    (joinIndex parent290 ⟨0,by decide⟩)=_
+  simp only [liftVertex,parent_join,fiber_join,bitFin,
+    parent290_vertex,fiberCell,fiberBit] <;> rfl
 
 private theorem parent290_raw (hI : D2Inverse) :
     (cache5 hI).raw (kept5 hI parent290)=
       (cache5 hI).known ⟨0,by decide⟩++[10,2,11,14,6] := by
-  rfl
+  simp only [(cache5 hI).raw_eq,parent290_vertex,
+    (cache5 hI).known_eq] <;> decide +kernel
 
 private theorem parent290_ports (hI : D2Inverse) :
     (ports5 hI).lowExit (kept5 hI parent290)=0 ∧
     (ports5 hI).lastCoefficient (kept5 hI parent290)=1 := by
-  exact ⟨rfl,rfl⟩
+  simp only [(ports5 hI).lowExit_eq,(ports5 hI).lastCoefficient_eq,
+    parent290_vertex] <;> decide +kernel
 
 /-- The single concrete missing parent is candidate8011. Inlet1 instead
 has candidate8012 and is retained, so it is not silently discarded. -/
 private theorem target_parent_lookup_split (hI : D2Inverse) :
     (domain5 hI).lookup ⟨clock 1,[10,2,11,14,6],0⟩=
-        some ⟨8011,by decide⟩ ∧
+        some ⟨8011,by change 8011<382470; decide⟩ ∧
     (domain5 hI).lookup ⟨clock 1,[10,2,11,14,6],1⟩=
-        some ⟨8012,by decide⟩ := by
-  exact ⟨rfl,rfl⟩
+        some ⟨8012,by change 8012<382470; decide⟩ := by
+  have hv :
+      (domain5 hI).vertex ⟨8011,by change 8011<382470; decide⟩=
+        ⟨clock 1,[10,2,11,14,6],0⟩ ∧
+      (domain5 hI).vertex ⟨8012,by change 8012<382470; decide⟩=
+        ⟨clock 1,[10,2,11,14,6],1⟩ := by
+    simp only [
+    domain5,domain4,domain3,liftDomain,liftVertex,bitFin,
+    fiberCell,fiberBit,kept5,kept4,kept3,
+    RetainedTreeRecovered.Depth5.keptFor,
+    RetainedTreeRecovered.Depth5.treeFor,
+    RetainedTreeRecovered.Depth4.keptFor,
+    RetainedTreeRecovered.Depth4.treeFor,
+    RetainedTreeRecovered.Depth3.keptFor,
+    RetainedTreeRecovered.Depth3.treeFor] <;>
+      decide +kernel
+  constructor
+  · simpa only [hv.1] using
+      (domain5 hI).inverse ⟨8011,by change 8011<382470; decide⟩
+  · simpa only [hv.2] using
+      (domain5 hI).inverse ⟨8012,by change 8012<382470; decide⟩
 
 private theorem target_parent_retained_split (hI : D2Inverse) :
-    candidateLookup5 hI ⟨8011,by decide⟩=none ∧
-    candidateLookup5 hI ⟨8012,by decide⟩=some ⟨450,by decide⟩ := by
-  exact ⟨rfl,rfl⟩
+    candidateLookup5 hI ⟨8011,by change 8011<382470; decide⟩=none ∧
+    candidateLookup5 hI ⟨8012,by change 8012<382470; decide⟩=
+      some ⟨450,by decide⟩ := by
+  change RetainedTreeRecovered.Depth5.candidateLookup ⟨8011,by decide⟩=none ∧
+    RetainedTreeRecovered.Depth5.candidateLookup ⟨8012,by decide⟩=
+      some ⟨450,by decide⟩
+  decide +kernel
 
 private theorem target8011_missing (hI : D2Inverse) :
     retainedTarget (domain5 hI) (candidateLookup5 hI)
@@ -204,7 +242,9 @@ theorem source5510_count16 (hI : D2Inverse) :
     omega
   rw [hn]
   unfold sourceCheck6
-  rw [checkAt,dif_pos (joinIndex parent290 e).isLt]
+  have hi : (joinIndex parent290 e).val<(domain6 hI).count :=
+    (joinIndex parent290 e).isLt
+  rw [checkAt,dif_pos hi]
   change (candidateSuccessors (domain6 hI) (cache6 hI)
     (joinIndex parent290 e)).all _=true
   rw [parent290_children_no_successors hI e he]
