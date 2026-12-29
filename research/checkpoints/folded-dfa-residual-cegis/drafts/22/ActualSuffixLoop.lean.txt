@@ -1,0 +1,100 @@
+import LocalGapCompression
+
+namespace Fusion196.ActualSuffixLoop
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Native610.CarryCycle
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder
+open Fusion196.ActualSpatialResidual Fusion196.ActualTailTrack Fusion196.NearCenterTrack
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- A strip with at least the entire carry×DFA key count in edge
+length repeats a key. The chosen endpoints are actual positions,
+not merely equal emitted-prefix DFA states. -/
+theorem repeated_actual_key {N : Nat} (M : DFA N) (t a d : Nat)
+    (hbound : a+d≤half t) (hwide : (keys N).length≤d) :
+    ∃ i j, a≤i ∧ i<j ∧ j≤a+d ∧ keyAt M t i=keyAt M t j := by
+  classical
+  let f : Fin (d+1)→Key N := fun i => keyAt M t (a+i.val)
+  have hf : ∀ i, f i∈keys N := by
+    intro i
+    apply (keys_mem _).mpr
+    exact Native610.FiberSplice.actual_cut_mem _ _ _ (orbit t).ok (by have := i.isLt; unfold half at hbound; omega)
+  let g : Fin (d+1)→Fin (keys N).length := fun i =>
+    Classical.choose (List.mem_iff_get.mp (hf i))
+  have hg : ∀ i, (keys N).get (g i)=f i := fun i =>
+    Classical.choose_spec (List.mem_iff_get.mp (hf i))
+  by_cases h : ∃ i j : Fin (d+1), i<j ∧ f i=f j
+  · obtain ⟨i,j,hij,he⟩ := h
+    change i.val<j.val at hij
+    exact ⟨a+i.val,a+j.val,by omega,by omega,by have := j.isLt; omega,he⟩
+  · have hinj : ∀ i j, g i=g j → i=j := by
+      intro i j he
+      have hfij : f i=f j := by rw [←hg i,←hg j,he]
+      by_cases hij : i=j
+      · exact hij
+      · have hne : i.val≠j.val := fun hh => hij (Fin.ext hh)
+        by_cases hh : i.val<j.val
+        · exact False.elim (h ⟨i,j,hh,hfij⟩)
+        · exact False.elim (h ⟨j,i,by change j.val<i.val; omega,hfij.symm⟩)
+    have hle := fin_injective_le (d+1) (keys N).length g hinj
+    omega
+
+/-- The repeated-key strip creates a true carry×source-DFA loop;
+both the physical input and output blocks remain literal actual
+slices. Deleting the block preserves EVERY residual at the endpoints. -/
+theorem repeated_actual_loop {N : Nat} (M : DFA N) (t a d : Nat)
+    (hbound : a+d≤half t) (hwide : (keys N).length≤d) :
+    ∃ i j, a≤i ∧ i<j ∧ j≤a+d ∧ keyAt M t i=keyAt M t j ∧
+      Walk (keyAt M t i).1 (inputSlice t i (j-i)) (emitSlice t i (j-i)) (keyAt M t i).1 ∧
+      M.run (keyAt M t i).2 (inputSlice t i (j-i))=(keyAt M t i).2 := by
+  obtain ⟨i,j,hai,hij,hjb,hk⟩ := repeated_actual_key M t a d hbound hwide
+  have he : i+(j-i)=j := by omega
+  have hw := actual_segment_walk t i (j-i) (by omega)
+  have hr := segment_dfa_run M t i (j-i)
+  rw [he] at hw hr
+  change Walk (keyAt M t i).1 _ _ (keyAt M t j).1 at hw
+  rw [←hk] at hw hr
+  exact ⟨i,j,hai,hij,hjb,hk,hw,hr⟩
+
+/-- A literal actual loop can be deleted from the emitted successor
+while preserving its original acceptance, even when the matched
+keys occur far from the terminal or the emitted block includes no six.
+This is a legitimate virtual suffix shortening, not a claim the
+shortened successor is itself on the numeric orbit. -/
+theorem delete_actual_loop {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩)
+    (t i j : Nat) (hi : i<j) (hj : j≤half t)
+    (hk : keyAt M t i=keyAt M t j) :
+    OutputResidual M (keyAt M t i) (tailWord (t+1) j) ∧
+      M.accepts ⟨(orbit (t+1)).word.pairs.take i++(tailWord (t+1) j).pairs,
+        (tailWord (t+1) j).center⟩ := by
+  have hpos := actual_cut_residual M hc hseed t j hj
+  rw [←hk] at hpos
+  refine ⟨hpos,closed_output_residual_order M hc _ _ _
+    (outLE_refl M _) (actual_prefix_witness M t i (by omega)) _ hpos⟩
+
+/-- Bounded-width terminal strip of size K always contains a
+carry×DFA-neutral deletable block PROVIDED that that strip exists.
+Thus a fixed virtual compression step needs no near-center six
+supply. It still cannot force a specified six-tail or move any
+particular separating residual across a distinct key. -/
+theorem terminal_strip_deletion {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (t : Nat)
+    (hwide : (keys N).length≤half t) :
+    ∃ i j, nearCut (keys N).length t≤i ∧ i<j ∧ j≤half t ∧
+      keyAt M t i=keyAt M t j ∧
+      OutputResidual M (keyAt M t i) (tailWord (t+1) j) ∧
+      M.accepts ⟨(orbit (t+1)).word.pairs.take i++(tailWord (t+1) j).pairs,
+        (tailWord (t+1) j).center⟩ := by
+  obtain ⟨i,j,hi,hij,hj,hk⟩ := repeated_actual_key M t
+    (nearCut (keys N).length t) (keys N).length (by unfold nearCut; omega) (Nat.le_refl _)
+  have hj' : j≤half t := by unfold nearCut at hj; omega
+  exact ⟨i,j,hi,hij,hj',hk,delete_actual_loop M hc hseed t i j hij hj' hk⟩
+
+#print axioms repeated_actual_key
+#print axioms repeated_actual_loop
+#print axioms delete_actual_loop
+#print axioms terminal_strip_deletion
+end Fusion196.ActualSuffixLoop

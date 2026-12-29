@@ -1,0 +1,90 @@
+import RecurrentSixSeparator
+
+namespace Fusion196.SixDistanceControl
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.ClosedProductivePrefix Fusion196.ClosedMixedCountercontrol
+open Fusion196.ChargedMinImagePower
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- New constant-carry control: after two outer cells, both the six
+emitter and non-six padding are C self-loops. This is NOT the alternating
+A/B synthetic loop used in the earlier contiguous-terminal control. -/
+def paddedIn (n d : Nat) : Word :=
+  ⟨[3,13]++List.replicate n 12++List.replicate d 18,none⟩
+def paddedOut (n d : Nat) : Word :=
+  ⟨[7,7]++List.replicate n 6++List.replicate d 18,none⟩
+
+private theorem edge_one {s t : State} {x y : Nat} (hs : s∈Table.states)
+    (ht : Transition s x t) (hy : emit s x t.high=y) : Walk s [x] [y] t := by
+  have he := Table.transition_complete s t x hs ht
+  rw [hy] at he
+  exact .cons he (.nil _)
+
+private theorem wp_singleton (x n : Nat) : wp [x] n=List.replicate n x := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [wp_succ,ih,←List.replicate_succ']
+
+theorem padded_physical (n d : Nat) :
+    TailLink (initial 0) (paddedIn n d) (paddedOut n d) := by
+  have h1 : Walk (initial 0) [3] [7] A :=
+    edge_one (Table.starts_mem 0 (by decide)) (by decide +kernel) (by decide +kernel)
+  have h2 : Walk A [13] [7] C := edge_one A_mem (by decide +kernel) (by decide +kernel)
+  have h6 : Walk C [12] [6] C := edge_one C_mem (by decide +kernel) (by decide +kernel)
+  have h8 : Walk C [18] [18] C := edge_one C_mem (by decide +kernel) (by decide +kernel)
+  have hp : Walk (initial 0) [3,13] [7,7] C := walk_append h1 h2
+  have hw := walk_append (walk_append hp (walk_power h6 n)) (walk_power h8 d)
+  simp only [wp_singleton] at hw
+  refine ⟨C,(paddedOut n d).pairs,⟨C,none,none,none⟩,hw,
+    Table.terminal_complete C none C_mem (by decide +kernel),rfl,rfl,?_,rfl⟩
+  simp
+
+/-- Every fixed terminal-window size d can be made entirely free of
+six, even when the same row contains n arbitrary six cells. Both
+parameters independent, physical initial and terminal are exact. -/
+theorem padded_window (n d : Nat) :
+    (paddedOut n d).pairs.drop ((paddedOut n d).pairs.length-d)=List.replicate d 18 := by
+  unfold paddedOut
+  simp only [List.length_append,List.length_cons,List.length_nil,List.length_replicate]
+  have he : 0+1+1+n+d-d=([7,7]++List.replicate n 6).length := by simp; omega
+  rw [he]
+  exact List.drop_left
+
+theorem padded_no_six_near (n d : Nat) :
+    6 ∉ (paddedOut n d).pairs.drop ((paddedOut n d).pairs.length-d) := by
+  rw [padded_window]
+  simp
+
+/-- The supported head7/no-extra/none bad-cap selection is preserved,
+and arbitrarily many sixes occur before the arbitrarily large
+non-six terminal window, at a fixed physical cut/control port. -/
+theorem padded_six_count (n d : Nat) :
+    (paddedOut n d).pairs.count 6=n := by
+  simp [paddedOut,List.count_append,List.count_replicate]
+
+theorem arbitrary_six_without_terminal_supply (n d : Nat) :
+    ∃ u v : Word, TailLink (initial 0) u v ∧
+      v.pairs.head?=some 7 ∧ v.center=none ∧
+      n≤v.pairs.count 6 ∧ d≤v.pairs.length ∧
+      6∉v.pairs.drop (v.pairs.length-d) := by
+  exact ⟨paddedIn n d,paddedOut n d,padded_physical n d,rfl,rfl,
+    by simp [padded_six_count],by simp [paddedOut]; omega,padded_no_six_near n d⟩
+
+/-- The padding is HIGH, so this control is not an all-low row
+immediately excluded by the one-step all-low criterion. The cap is
+the exact original supported no-extra table class. -/
+theorem padded_has_high (n d : Nat) (hd : 0<d) :
+    18∈(paddedOut n d).pairs := by
+  simp [paddedOut,show d≠0 by omega]
+
+theorem padded_supported_cap : Native610.SixCapTable.depth 7 none=some 0 := by decide +kernel
+
+#print axioms padded_has_high
+#print axioms padded_supported_cap
+#print axioms padded_physical
+#print axioms padded_window
+#print axioms padded_no_six_near
+#print axioms padded_six_count
+#print axioms arbitrary_six_without_terminal_supply
+end Fusion196.SixDistanceControl

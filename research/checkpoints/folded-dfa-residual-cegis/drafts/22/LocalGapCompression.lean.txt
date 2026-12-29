@@ -1,0 +1,142 @@
+import RecurrentSixSeparator
+
+namespace Fusion196.LocalGapCompression
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Native610.CarryCycle
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder Fusion196.SpatialResidual
+open Fusion196.ActualSpatialResidual Fusion196.ActualTailTrack Fusion196.NearCenterTrack
+open Fusion196.SixExactGap Fusion196.RecurrentSixSeparator
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- A rightmost negative position before a positive endpoint. No
+carry/color alignment or word-length assertion is involved. -/
+theorem last_negative (P : Nat→Prop) (a b : Nat) (hab : a<b)
+    (ha : ¬P a) (hb : P b) :
+    ∃ i, a≤i ∧ i<b ∧ ¬P i ∧ ∀ j, i<j → j≤b → P j := by
+  classical
+  induction b generalizing a with
+  | zero => omega
+  | succ b ih =>
+    by_cases hp : P b
+    · have ha' : a<b := by
+        by_cases he : a=b
+        · subst a; contradiction
+        · omega
+      obtain ⟨i,hai,hib,hni,hpos⟩ := ih a ha' ha hp
+      refine ⟨i,hai,by omega,hni,?_⟩
+      intro j hij hj
+      by_cases h : j≤b
+      · exact hpos j hij h
+      · have he : j=b+1 := by omega
+        simpa [he] using hb
+    · exact ⟨b,by omega,by omega,hp,fun j hj hJ => by
+        have he : j=b+1 := by omega
+        simpa [he] using hb⟩
+
+/-- Every exact separating spatial gap gives a *single actual edge*
+where the very same suffix becomes positive; prepending that edge's
+actual emitted letter makes it positive already at the previous key.
+The rest of the skipped interval after this edge is positive too.
+Thus no physically selected six needs to occur at the separating edge. -/
+theorem adjacent_last_gap {N : Nat} (M : DFA N) (t a b : Nat)
+    (hab : a<b) (hb : b≤half t) (v : Word)
+    (ha : ¬OutputResidual M (keyAt M t a) v)
+    (hy : OutputResidual M (keyAt M t b) v) :
+    ∃ i, a≤i ∧ i<b ∧
+      ¬OutputResidual M (keyAt M t i) v ∧
+      OutputResidual M (keyAt M t (i+1)) v ∧
+      OutputResidual M (keyAt M t i) ⟨(actualEdge t i).output::v.pairs,v.center⟩ ∧
+      (∀ j, i<j → j≤b → OutputResidual M (keyAt M t j) v) := by
+  obtain ⟨i,hai,hib,hni,hpos⟩ := last_negative
+    (fun j => OutputResidual M (keyAt M t j) v) a b hab ha hy
+  have hp : OutputResidual M (keyAt M t (i+1)) v := hpos _ (by omega) (by omega)
+  have hi : i<(orbit t).size/2 := by unfold half at hb; omega
+  exact ⟨i,hai,hib,hni,hp,between_prepend M _ _ _ (actual_between M t i hi) v hp,hpos⟩
+
+/-- Exact terminal anchoring: if the separator is positive at the last
+carry key, a negative earlier cut gives either a one-edge transition
+inside any prescribed terminal window, or positivity at EVERY cut
+of that window. This is weaker than requiring actual six selections
+inside that window, and does not assert the transition is near-center. -/
+theorem anchored_terminal_window {N : Nat} (M : DFA N) (t a d : Nat)
+    (ha : a<half t) (v : Word)
+    (hn : ¬OutputResidual M (keyAt M t a) v)
+    (hp : OutputResidual M (keyAt M t (half t)) v) :
+    (∃ i, nearCut d t≤i ∧ a≤i ∧ i<half t ∧
+      ¬OutputResidual M (keyAt M t i) v ∧
+      OutputResidual M (keyAt M t (i+1)) v ∧
+      OutputResidual M (keyAt M t i) ⟨(actualEdge t i).output::v.pairs,v.center⟩) ∨
+    (∀ j, nearCut d t≤j → j≤half t → OutputResidual M (keyAt M t j) v) := by
+  obtain ⟨i,hai,hib,hni,hyi,hpre,hrest⟩ :=
+    adjacent_last_gap M t a (half t) ha (Nat.le_refl _) v hn hp
+  by_cases hi : nearCut d t≤i
+  · exact Or.inl ⟨i,hi,hai,hib,hni,hyi,hpre⟩
+  · exact Or.inr (fun j hj hJ => hrest j (by omega) hJ)
+
+/-- In the exponent-zero case the physical original terminal really
+anchors the identical literal six-tail separator. -/
+theorem zero_six_anchor {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩)
+    (t : Nat) (e c : Option Nat) (he : terminalOut t=sixTail 0 e c) :
+    OutputResidual M (keyAt M t (half t)) (sixTail 0 e c) := by
+  rw [←he]
+  exact actual_terminal_residual M hc hseed t
+
+/-- Terminal sign transfer without anchoring: either sign constant on
+the entire window, or a switch of one of the two orientations there.
+This also applies to positive exponents whose terminal membership is
+unknown. A switch of the descending orientation has the same literal
+witness but cannot use the one-letter prepend conclusion. -/
+theorem terminal_window_switch {N : Nat} (M : DFA N) (t d : Nat) (v : Word) :
+    (∀ j, nearCut d t≤j → j≤half t → OutputResidual M (keyAt M t j) v) ∨
+    (∀ j, nearCut d t≤j → j≤half t → ¬OutputResidual M (keyAt M t j) v) ∨
+    (∃ i, nearCut d t≤i ∧ i<half t ∧
+      ((OutputResidual M (keyAt M t i) v ∧ ¬OutputResidual M (keyAt M t (i+1)) v) ∨
+       (¬OutputResidual M (keyAt M t i) v ∧ OutputResidual M (keyAt M t (i+1)) v))) := by
+  classical
+  let P := fun j => OutputResidual M (keyAt M t j) v
+  by_cases H : P (half t)
+  · by_cases ha : ∀ j, nearCut d t≤j → j≤half t → P j
+    · exact Or.inl ha
+    · have hex : ∃ j, nearCut d t≤j ∧ j≤half t ∧ ¬P j := by
+        apply Classical.byContradiction
+        intro hn
+        apply ha
+        intro j hj hJ
+        apply Classical.byContradiction
+        intro hjn
+        exact hn ⟨j,hj,hJ,hjn⟩
+      obtain ⟨a,ha,hA,hna⟩ := hex
+      have hab : a<half t := by
+        by_cases he : a=half t
+        · rw [he] at hna
+          exact False.elim (hna H)
+        · omega
+      obtain ⟨i,hi,hb,hni,hpos⟩ := last_negative P a (half t) hab hna H
+      exact Or.inr (Or.inr ⟨i,by omega,hb,Or.inr ⟨hni,hpos _ (by omega) (by omega)⟩⟩)
+  · by_cases ha : ∀ j, nearCut d t≤j → j≤half t → ¬P j
+    · exact Or.inr (Or.inl ha)
+    · have hex : ∃ j, nearCut d t≤j ∧ j≤half t ∧ P j := by
+        apply Classical.byContradiction
+        intro hn
+        apply ha
+        intro j hj hJ hp
+        exact hn ⟨j,hj,hJ,hp⟩
+      obtain ⟨a,ha,hA,hpa⟩ := hex
+      have hab : a<half t := by
+        by_cases he : a=half t
+        · rw [he] at hpa
+          exact False.elim (H hpa)
+        · omega
+      obtain ⟨i,hi,hb,hni,hpos⟩ := last_negative (fun j => ¬P j) a (half t) hab (fun h => h hpa) H
+      exact Or.inr (Or.inr ⟨i,by omega,hb,Or.inl
+        ⟨Classical.byContradiction hni,hpos _ (by omega) (by omega)⟩⟩)
+
+#print axioms last_negative
+#print axioms adjacent_last_gap
+#print axioms anchored_terminal_window
+#print axioms zero_six_anchor
+#print axioms terminal_window_switch
+end Fusion196.LocalGapCompression
