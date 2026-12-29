@@ -1,0 +1,16 @@
+import OriginalNon9PrefixCut
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check LiteralCarryPrefix
+#print axioms LiteralCarryPrefix
+#check literalCarryPrefix_length
+#print axioms literalCarryPrefix_length
+#check literalCarryPrefix_consume
+#print axioms literalCarryPrefix_consume
+#check literalCarryPrefix_high_back
+#print axioms literalCarryPrefix_high_back
+#check literalCarryPrefix_output_eq
+#print axioms literalCarryPrefix_output_eq
+#check original_non9_head_high
+#print axioms original_non9_head_high
+#check original_link_common_non9_prefix
+#print axioms original_link_common_non9_prefix
