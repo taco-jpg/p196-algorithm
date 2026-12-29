@@ -1,0 +1,366 @@
+import OrbitCuts
+
+/-! A single actual cut and arbitrarily long trajectories with a repeated
+block. The block changes every step but has fixed positive length. -/
+namespace Fusion196.OrbitCuts
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 4000000
+
+variable {s t u v : State} {x y z : List Nat}
+
+theorem Segment.length_eq (h : Segment s x y t) : y.length = x.length := by
+  induction h with
+  | nil => rfl
+  | cons _ _ ih => simp only [List.length_cons, ih]
+
+theorem Segment.splitAt {a b : List Nat} (h : Segment s (a ++ b) y t) :
+    ∃ m l r, Segment s a l m ∧ Segment m b r t := by
+  induction a generalizing s y with
+  | nil => exact ⟨s,[],y,.nil _,h⟩
+  | cons x a ih =>
+    rw [List.cons_append] at h
+    cases h with
+    | cons e tail =>
+      obtain ⟨m,l,r,hl,hr⟩ := ih tail
+      exact ⟨m,_,r,.cons e hl,hr⟩
+
+def bits (s : State) : Prop := s.low ≤ 1 ∧ s.high ≤ 1
+
+theorem edge_data {a : Nat} (e : Transition s a t) :
+    t.low = (a+s.low)/10 ∧ t.overflow = s.overflow ∧ t.started = true ∧
+    t.delay = (if t.overflow = 0 then -1 else Int.ofNat ((a+t.high)%10)) := by
+  have hl := congrArg State.low e.2.2.2.2
+  have hg := congrArg State.overflow e.2.2.2.2
+  have hs := congrArg State.started e.2.2.2.2
+  have hd := congrArg State.delay e.2.2.2.2
+  refine ⟨hl,hg,hs,?_⟩
+  rw [hg]
+  exact hd
+
+theorem Segment.bounds (h : Segment s x y t) (hb : bits s) :
+    bits t ∧ t.overflow = s.overflow ∧ (x ≠ [] → t.started = true) := by
+  induction h with
+  | nil => exact ⟨hb,rfl,fun hn => False.elim (hn rfl)⟩
+  | @cons s u t a xs ys e tail ih =>
+    obtain ⟨hl,hg,hs,_⟩ := edge_data e
+    have hb' : bits u := ⟨by have hq := e.1; have hl' := hb.1; omega, e.2.2.1⟩
+    obtain ⟨bt,gt,st⟩ := ih hb'
+    refine ⟨bt,gt.trans hg,fun _ => ?_⟩
+    by_cases he : xs = []
+    · subst xs
+      cases tail
+      exact hs
+    · exact st he
+
+/-- Equal input blocks preserve both directed carry orders. Only the
+incoming carry from the right is needed for the very last delayed digit. -/
+theorem Segment.compare (h : Segment s x y t) (h' : Segment u x z v) :
+    (s.low ≤ u.low → t.low ≤ v.low) ∧
+    (t.high ≤ v.high → s.high ≤ u.high) ∧
+    (x ≠ [] → t.high = v.high → t.overflow = v.overflow → t.delay = v.delay) := by
+  induction h generalizing u z with
+  | nil =>
+    cases h'
+    exact ⟨id,id,fun hnil => False.elim (hnil rfl)⟩
+  | @cons s m t a xs ys e tail ih =>
+    cases h' with
+    | @cons _ m' _ _ _ _ e' tail' =>
+      obtain ⟨lo,hi,last⟩ := ih tail'
+      refine ⟨fun he => lo ?_,fun he => ?_,fun _ he hg => ?_⟩
+      · rw [(edge_data e).1,(edge_data e').1]
+        omega
+      · have hh := hi he
+        rw [← e.2.2.2.1, ← e'.2.2.2.1]
+        omega
+      · by_cases hx : xs = []
+        · subst xs
+          cases tail
+          cases tail'
+          rw [(edge_data e).2.2.2,(edge_data e').2.2.2,he,hg]
+        · exact last hx he hg
+
+theorem bit_chain (a b c : Nat) (ha : a ≤ 1) (hb : b ≤ 1) (hc : c ≤ 1)
+    (f : a ≤ b → b ≤ c) (g : b ≤ a → c ≤ b) : b = c := by omega
+
+theorem three_equal {z' : List Nat} (hx : x ≠ []) (hs : bits s)
+    (e : Segment s x y t) (f : Segment t x z u) (g : Segment u x z' v) :
+    t = u := by
+  obtain ⟨ht,_,st⟩ := e.bounds hs
+  obtain ⟨hu,gu,su⟩ := f.bounds ht
+  have hv := (g.bounds hu).1
+  have hl := bit_chain _ _ _ hs.1 ht.1 hu.1 (e.compare f).1 (f.compare e).1
+  have hh := bit_chain _ _ _ hv.2 hu.2 ht.2 (g.compare f).2.1 (f.compare g).2.1
+  have hd := (e.compare f).2.2 hx hh.symm gu.symm
+  have ht' := st hx
+  have hu' := su hx
+  cases t
+  cases u
+  simp only [State.mk.injEq]
+  exact ⟨gu.symm,hl,hh.symm,hd,ht'.trans hu'.symm⟩
+
+structure Band where
+  left : List Nat
+  block : List Nat
+  right : List Nat
+  cen : Option Nat
+
+def Band.word (a : Band) (k : Nat) : Word :=
+  ⟨a.left ++ copies a.block k ++ a.right,a.cen⟩
+
+def Real (w : Word) : Prop := ∃ L q, Admissible L q ∧ foldPrefix L q = w
+
+def Link (a b : Band) : Prop :=
+  b.block.length = a.block.length ∧
+  b.left.length = a.left.length + a.block.length ∧
+  (b.right.length = a.block.length + a.right.length ∨
+    b.right.length = a.block.length + a.right.length + 1) ∧
+  (∀ k, Step (a.word (k+2)) (b.word k)) ∧
+  ∃ s : State, Segment s a.block b.block s
+
+def delayed (s : State) : Nat :=
+  if s.overflow = 0 then 0 else s.delay.toNat
+
+theorem edge_balance {a : Nat} (e : Transition s a t) :
+    emit s a t.high + t.low + s.high + delayed t + 9 * (t.low + s.high) =
+    2*a + s.low + t.high + delayed s := by
+  obtain ⟨hl,hg,_,hd⟩ := edge_data e
+  have hh := e.2.2.2.1
+  have tn (z : Nat) : (Int.ofNat z).toNat = z := rfl
+  by_cases he : s.overflow = 0
+  · simp only [emit,delayed,hg,he,ite_true]
+    omega
+  · simp only [emit,delayed,hd,hg,he,ite_false,tn]
+    omega
+
+/-- Both carry directions telescope. The delay belongs to the right
+boundary on input and the left boundary on output. -/
+theorem Segment.balance (h : Segment s x y t) :
+    ∃ c : Nat, y.sum + t.low + s.high + delayed t + 9*c =
+      2*x.sum + s.low + t.high + delayed s := by
+  induction h with
+  | nil =>
+    exact ⟨0,by simp only [List.sum_nil] <;> omega⟩
+  | @cons s m t a xs ys e _ ih =>
+    obtain ⟨c,hc⟩ := ih
+    have he := edge_balance e
+    refine ⟨c + (m.low+s.high),?_⟩
+    simp only [List.sum_cons]
+    omega
+
+theorem cycle_budget {a b : Band} (h : Link a b) :
+    ∃ c : Nat, b.block.sum + 9*c = 2*a.block.sum := by
+  obtain ⟨_,hseg⟩ := h.2.2.2.2
+  obtain ⟨c,hc⟩ := hseg.balance
+  exact ⟨c,by omega⟩
+
+theorem accumulated (f : Nat → Band) (h : ∀ d, Link (f d) (f (d+1)))
+    (d n : Nat) :
+    ∃ c : Nat, (f (d+n)).block.sum + 9*c = 2^n * (f d).block.sum := by
+  induction n with
+  | zero => exact ⟨0,by simp⟩
+  | succ n ih =>
+    obtain ⟨c,hc⟩ := ih
+    obtain ⟨u,hu⟩ := cycle_budget (h (d+n))
+    refine ⟨2*c+u,?_⟩
+    change (f (d+n+1)).block.sum + 9*(2*c+u) = 2^(n+1)*(f d).block.sum
+    rw [Nat.pow_succ,Nat.mul_comm (2^n) 2,Nat.mul_assoc,← hc]
+    omega
+
+theorem six_residues (f : Nat → Band) (h : ∀ d, Link (f d) (f (d+1)))
+    (d : Nat) : (f (d+6)).block.sum % 9 = (f d).block.sum % 9 := by
+  obtain ⟨c,hc⟩ := accumulated f h d 6
+  rw [show 2^6 = 64 by decide] at hc
+  omega
+
+theorem exact_six (f : Nat → Band) (h : ∀ d, Link (f d) (f (d+1)))
+    (d : Nat) (hu : (f d).block.sum % 3 ≠ 0)
+    (k : Nat) (hk : 0 < k) (hk' : k < 6) :
+    (f (d+k)).block.sum % 9 ≠ (f d).block.sum % 9 := by
+  obtain ⟨c,hc⟩ := accumulated f h d k
+  have : k=1 ∨ k=2 ∨ k=3 ∨ k=4 ∨ k=5 := by omega
+  rcases this with rfl | rfl | rfl | rfl | rfl
+  · rw [show 2^1 = 2 by decide] at hc
+    omega
+  · rw [show 2^2 = 4 by decide] at hc
+    omega
+  · rw [show 2^3 = 8 by decide] at hc
+    omega
+  · rw [show 2^4 = 16 by decide] at hc
+    omega
+  · rw [show 2^5 = 32 by decide] at hc
+    omega
+
+theorem copies_tail (x : List Nat) (k : Nat) : copies x (k+1) = copies x k ++ x := by
+  induction k with
+  | zero => simp [copies]
+  | succ k ih =>
+    change x ++ copies x (k+1) = (x ++ copies x k) ++ x
+    rw [ih, List.append_assoc]
+
+/-- Three copies suffice to determine one temporal step on every exponent.
+The first and last copies join the two exterior pieces. -/
+theorem three_copy (a : Band) (hx : a.block ≠ []) (hr : Real (a.word 3)) :
+    ∃ b, Link a b := by
+  obtain ⟨L,q,ha,hf⟩ := hr
+  let p := actualState L q
+  have hp : Accepts L q p := actual_accepts L q ha
+  have hinput : part q 0 (L/2) =
+      a.left ++ (a.block ++ (a.block ++ (a.block ++ a.right))) := by
+    have hi := congrArg Word.pairs hf
+    change part q 0 (L/2) = a.left ++ copies a.block 3 ++ a.right at hi
+    simpa only [copies, List.append_assoc, List.nil_append] using hi
+  have hcen : inputCenter L q = a.cen := congrArg Word.center hf
+  have hall := segment_at hp 0 (L/2) (by omega)
+  rw [hinput, Nat.zero_add] at hall
+  obtain ⟨s,l,_,hs,rest⟩ := hall.splitAt
+  obtain ⟨t,y,_,ht,rest'⟩ := rest.splitAt
+  obtain ⟨u,z,_,hu,rest''⟩ := rest'.splitAt
+  obtain ⟨v,y',r,hv,hr'⟩ := rest''.splitAt
+  have hb : bits (p 0) := by
+    obtain ⟨g,hg,he⟩ := hp.1
+    rw [he]
+    exact ⟨Nat.zero_le _,hg⟩
+  have he := three_equal hx (hs.bounds hb).1 ht hu hv
+  subst u
+  have ht' : Terminal (p (L/2)) a.cen := by rw [← hcen]; exact hp.2.2
+  let extra := (terminalExtra (p (L/2)) a.cen).toList
+  let b : Band := ⟨l ++ y,z,y' ++ r ++ extra,terminalCenter (p (L/2)) a.cen⟩
+  refine ⟨b,hu.length_eq,?_,?_,?_,t,hu⟩
+  · change (l ++ y).length = a.left.length + a.block.length
+    rw [List.length_append, hs.length_eq, ht.length_eq]
+  · have hext : extra.length = 0 ∨ extra.length = 1 := by
+      unfold extra
+      cases terminalExtra (p (L/2)) a.cen <;> simp
+    change (y' ++ r ++ extra).length = _ ∨ (y' ++ r ++ extra).length = _
+    rw [List.length_append,List.length_append,hv.length_eq,hr'.length_eq]
+    omega
+  · intro k
+    have path := (((hs.join ht).join (hu.pump k)).join hv).join hr'
+    have hh := path.finish hp.1 a.cen ht'
+    unfold Band.word
+    rw [show copies a.block (k+2) = a.block ++ copies a.block (k+1) by rfl,
+      copies_tail a.block k]
+    simpa only [b,extra,List.append_assoc] using hh
+
+theorem Step.real_right {w w' : Word} (h : Step w w') : Real w' := by
+  obtain ⟨L,q,ha,_,he⟩ := h
+  exact ⟨_,_,NormalizationBridge.admissible_next q L ha,he⟩
+
+def evolve {α : Type} (a : α) (f : α → α) : Nat → α
+  | 0 => a
+  | d+1 => f (evolve a f d)
+
+theorem unfold_band (a : Band) (hx : a.block ≠ []) (hr : Real (a.word 3)) :
+    ∃ f : Nat → Band, f 0 = a ∧ ∀ d, Link (f d) (f (d+1)) := by
+  let T := {b : Band // b.block ≠ [] ∧ Real (b.word 3)}
+  have go (b : T) : ∃ c : T, Link b.val c.val := by
+    obtain ⟨c,hc⟩ := three_copy b.val b.property.1 b.property.2
+    have hx' : c.block ≠ [] := by
+      intro he
+      have hh := hc.1
+      rw [he, List.length_nil] at hh
+      exact b.property.1 (List.length_eq_zero_iff.mp hh.symm)
+    exact ⟨⟨c,hx',(hc.2.2.2.1 3).real_right⟩,hc⟩
+  let start : T := ⟨a,hx,hr⟩
+  let update : T → T := fun b => Classical.choose (go b)
+  refine ⟨fun d => (evolve start update d).val,?_,?_⟩
+  · change (evolve start update 0).val = a
+    rw [evolve]
+  · intro d
+    change Link (evolve start update d).val (evolve start update (d+1)).val
+    rw [evolve]
+    exact Classical.choose_spec (go (evolve start update d))
+
+variable {N : Nat}
+
+theorem all_rows (M : DFA N) (hc : Closed M) (f : Nat → Band)
+    (h : ∀ d, Link (f d) (f (d+1))) (ha : ∀ k, M.accepts ((f 0).word k)) :
+    ∀ d k, M.accepts ((f d).word k) := by
+  intro d
+  induction d with
+  | zero => exact ha
+  | succ d ih => exact fun k => ((h d).2.2.2.1 k).accept M hc (ih (k+2))
+
+theorem dimensions (f : Nat → Band) (h : ∀ d, Link (f d) (f (d+1))) (d : Nat) :
+    (f d).block.length = (f 0).block.length ∧
+    (f d).left.length = (f 0).left.length + d * (f 0).block.length ∧
+    (f 0).right.length + d * (f 0).block.length ≤ (f d).right.length ∧
+    (f d).right.length ≤ (f 0).right.length + d * (f 0).block.length + d := by
+  induction d with
+  | zero => simp
+  | succ d ih =>
+    obtain ⟨hb,hl,hr,_⟩ := h d
+    rw [Nat.succ_mul]
+    omega
+
+/-- One fixed, nonempty block in the actual orbit suffices at all temporal
+heights. Every sequence of k+2m copies at its start has the legal trajectory
+prescribed by these same bands until it reaches m with k copies. -/
+theorem single_cut (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩)
+    (n a b : Nat) (ha : 0 < a) (ht : 8 * (a + N * 40 + b) ≤ n+11) :
+    ∃ f : Nat → Band,
+      (f 0).word 1 = row n ∧
+      a ≤ (f 0).left.length ∧ b ≤ (f 0).right.length ∧
+      0 < (f 0).block.length ∧ (f 0).block.length ≤ N * 40 ∧
+      (∀ d, Link (f d) (f (d+1))) ∧
+      (∀ d k, M.accepts ((f d).word k)) ∧
+      ∀ d k, ∃ L q, Admissible L q ∧ foldPrefix L q = (f d).word (k+2) ∧
+        ¬ BadWord L q ∧
+        foldPrefix (nextWidth q L) (nextColumns q L) = (f (d+1)).word k := by
+  have ht' : 8 * (a + N * 40^1 + b) ≤ n+11 := by simpa using ht
+  obtain ⟨i,j,h1,h2,h3,h4,he,hp⟩ := find_cuts M n a b 1 ha ht'
+  have hj : j ≤ W n/2 := by omega
+  let x : Band := ⟨part (Q n) 0 i,part (Q n) i (j-i),part (Q n) j (W n/2-j),
+    inputCenter (W n) (Q n)⟩
+  have hx : x.block ≠ [] := by
+    intro e
+    have hlen := congrArg List.length e
+    simp only [x,part_length,List.length_nil] at hlen
+    omega
+  have hw (k : Nat) : splice i j k (row n) = x.word k := by
+    have e := alter_part (Q n) i j (W n/2) k (by omega) hj []
+    simp only [List.append_nil] at e
+    exact congrArg (fun l => Word.mk l (inputCenter (W n) (Q n))) e
+  have hreal : Real (x.word 3) := by
+    rw [← hw]
+    obtain ⟨L,q,hq,hf,_⟩ :=
+      splice_step (W n) (Q n) (legal n) i j 3 (by omega) hj (hp 0 (by decide))
+    exact ⟨L,q,hq,hf⟩
+  obtain ⟨f,hf,hlink⟩ := unfold_band x hx hreal
+  have hfirst (k : Nat) : M.accepts ((f 0).word k) := by
+    rw [hf, ← hw]
+    exact splice_accept M _ _ i j k (by omega) hj he (accepted M hc hseed n)
+  have hacc := all_rows M hc f hlink hfirst
+  refine ⟨f,?_,?_,?_,?_,?_,hlink,hacc,
+    fun d k => ((hlink d).2.2.2.1 k).safe M hs (hacc d (k+2))⟩
+  · rw [hf]
+    have ep := part_three (Q n) (W n/2) i j (by omega) hj
+    change x.word 1 = ⟨part (Q n) 0 (W n/2),inputCenter (W n) (Q n)⟩
+    simp only [ep,x,Band.word,copies,List.append_nil]
+  · simpa only [hf,x,part_length] using h1
+  · simp only [hf,x,part_length]
+    omega
+  · simp only [hf,x,part_length]
+    omega
+  · simp only [Nat.pow_one] at h3
+    simp only [hf,x,part_length]
+    omega
+
+#print axioms cycle_budget
+#print axioms accumulated
+#print axioms exact_six
+#print axioms six_residues
+#print axioms three_equal
+#print axioms three_copy
+#print axioms unfold_band
+#print axioms dimensions
+#print axioms single_cut
+
+end Fusion196.OrbitCuts
