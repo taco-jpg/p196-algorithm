@@ -1,0 +1,165 @@
+import OpposedFusionClockBudget
+namespace Fusion196.OpposedT8Scalar
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts Fusion196.UnaryExponentPeriod
+open Fusion196.LiteralNormalizedLeft
+open Fusion196.OpposedOuterFusion (Left LeftCondition FusionCondition leftSample clock)
+open Fusion196.OpposedFusionCharge (growthStock netA netB chargeAt)
+open Fusion196.OpposedFusionClockBudget (headAt clockAt trace_head_step)
+open Fusion196.OuterSeparatorFusion (stock)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+set_option maxHeartbeats 1200000
+
+/-- Only legal positive scalar heads. This is a necessary original
+projection, not a claim that every allowed head path has a global
+literal cap continuation. -/
+def scalarNext (g h : Nat) : List Nat :=
+  if 0<h ∧ h≤18 then
+    if g=0 ∧ h≤9 then [2*h,2*h+1].filter (fun k=>decide (k≤18))
+    else if g=1 ∧ 9≤h then [h%10+1] else []
+  else []
+
+def walkHeads : List Nat→Nat→List Nat
+  | [],h=>[h]
+  | g::gs,h=>(scalarNext g h).flatMap (walkHeads gs)
+
+def headStarts (w : List Nat) : List Nat :=
+  ((List.range 18).map (fun h=>h+1)).filter (fun h=>decide (h∈walkHeads w h))
+
+def binaryWords : Nat→List (List Nat)
+  | 0=>[[]]
+  | n+1=>(binaryWords n).map (List.cons 0)++(binaryWords n).map (List.cons 1)
+
+def clockCandidates : List (List Nat) := (binaryWords 8).filter (fun w=>decide (w.sum=4))
+
+def cyclicSimple (w : List Nat) : Bool :=
+  (List.range w.length).all (fun i=>
+    let v := (w++w).drop i
+    decide (v.take 5≠[0,0,0,0,0] ∧ v.take 4≠[1,1,1,1] ∧ v.take 5≠[1,1,0,0,1]))
+
+def simpleCandidates : List (List Nat) := clockCandidates.filter cyclicSimple
+
+def scalarCandidates : List (List Nat) := clockCandidates.filter (fun w=>!(headStarts w).isEmpty)
+
+def filteredCandidates : List (List Nat) := simpleCandidates.filter (fun w=>!(headStarts w).isEmpty)
+
+def alt01 : List Nat := [0,1,0,1,0,1,0,1]
+def alt10 : List Nat := [1,0,1,0,1,0,1,0]
+
+theorem candidate_count : clockCandidates.length=70 := by decide +kernel
+theorem simple_count : simpleCandidates.length=42 := by decide +kernel
+theorem scalar_exact : scalarCandidates=[alt01,alt10] := by decide +kernel
+theorem filtered_exact : filteredCandidates=[alt01,alt10] := by decide +kernel
+theorem alt_head_exact : headStarts alt01=[8,9] ∧ headStarts alt10=[17,18] := by decide +kernel
+
+def clockPath (q : Left) (j : Nat) : Nat→List Nat
+  | 0=>[]
+  | n+1=>clockAt q j::clockPath q (j+1) n
+
+theorem clockPath_length (q : Left) (j n : Nat) : (clockPath q j n).length=n := by
+  induction n generalizing j with
+  | zero => rfl
+  | succ n ih => simp [clockPath,ih]
+
+theorem clockPath_append (q : Left) (j n : Nat) :
+    clockPath q j (n+1)=clockPath q j n++[clockAt q (j+n)] := by
+  induction n generalizing j with
+  | zero => simp [clockPath]
+  | succ n ih =>
+    change clockAt q j::clockPath q (j+1) (n+1)=
+      (clockAt q j::clockPath q (j+1) n)++[clockAt q (j+(n+1))]
+    rw [ih]
+    simp [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm]
+
+theorem clockPath_sum (q : Left) (n : Nat) :
+    (clockPath q 0 n).sum=stock (clockAt q) n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [clockPath_append,Native610.StableStockResize.sum_append_local,ih,stock];simp
+
+theorem clockPath_binary (q : Left)
+    (h : Physical ((leftSample q).word 1) ∧ (q.2=6∨q.2=12)) (j n : Nat) :
+    clockPath q j n∈binaryWords n := by
+  induction n generalizing j with
+  | zero => simp [clockPath,binaryWords]
+  | succ n ih =>
+    have hbit := (trace_head_step q h j).2.2.1
+    have hc : clockAt q j=0∨clockAt q j=1 := by omega
+    simp only [clockPath,binaryWords,List.mem_append]
+    rcases hc with h0|h1
+    · exact Or.inl (List.mem_map.mpr ⟨_,ih (j+1),by rw [h0]⟩)
+    · exact Or.inr (List.mem_map.mpr ⟨_,ih (j+1),by rw [h1]⟩)
+
+theorem actual_scalarNext (q : Left)
+    (h : Physical ((leftSample q).word 1) ∧ (q.2=6∨q.2=12)) (j : Nat) :
+    headAt q (j+1)∈scalarNext (clockAt q j) (headAt q j) := by
+  obtain ⟨hp,hb,hg,hf,hw⟩ := trace_head_step q h j
+  have hnext := (trace_head_step q h (j+1)).2.1
+  unfold scalarNext
+  rw [if_pos ⟨hp,hb⟩]
+  have hc : clockAt q j=0∨clockAt q j=1 := by omega
+  rcases hc with hc|hc
+  · obtain ⟨ha,b,hb,he⟩ := hf hc
+    rw [if_pos ⟨hc,ha⟩]
+    simp only [List.mem_filter,decide_eq_true_eq,List.mem_cons,List.not_mem_nil,or_false]
+    exact ⟨by omega,hnext⟩
+  · obtain ⟨ha,he⟩ := hw hc
+    rw [if_neg (by omega : ¬(clockAt q j=0 ∧ headAt q j≤9)),if_pos ⟨hc,ha⟩]
+    simp [he]
+
+theorem actual_walk (q : Left)
+    (h : Physical ((leftSample q).word 1) ∧ (q.2=6∨q.2=12)) (j n : Nat) :
+    headAt q (j+n)∈walkHeads (clockPath q j n) (headAt q j) := by
+  induction n generalizing j with
+  | zero => simp [clockPath,walkHeads]
+  | succ n ih =>
+    change headAt q (j+(n+1))∈(scalarNext (clockAt q j) (headAt q j)).flatMap
+      (walkHeads (clockPath q (j+1) n))
+    exact List.mem_flatMap.mpr ⟨_,actual_scalarNext q h j,by simpa [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using ih (j+1)⟩
+
+theorem returning_scalar (q : Left) (h : LeftCondition q 8) (hG : growthStock q 8=4) :
+    clockPath q 0 8∈scalarCandidates ∧ headAt q 0∈headStarts (clockPath q 0 8) := by
+  have hphys : Physical ((leftSample q).word 1) ∧ (q.2=6∨q.2=12) := ⟨h.2.1,h.2.2.1⟩
+  have hword := clockPath_binary q hphys 0 8
+  have hsum := clockPath_sum q 8
+  change (clockPath q 0 8).sum=growthStock q 8 at hsum
+  have hcan : clockPath q 0 8∈clockCandidates := List.mem_filter.mpr ⟨hword,by exact decide_eq_true_eq.mpr (hsum.trans hG)⟩
+  have hw := actual_walk q hphys 0 8
+  change headAt q 8∈walkHeads (clockPath q 0 8) (headAt q 0) at hw
+  have hret : headAt q 8=headAt q 0 := by unfold headAt;rw [h.2.2.2];rfl
+  rw [hret] at hw
+  have hh := trace_head_step q hphys 0
+  have hs : headAt q 0∈headStarts (clockPath q 0 8) := by
+    unfold headStarts
+    apply List.mem_filter.mpr
+    refine ⟨List.mem_map.mpr ⟨headAt q 0-1,List.mem_range.mpr (by omega),by omega⟩,
+      decide_eq_true_eq.mpr hw⟩
+  refine ⟨List.mem_filter.mpr ⟨hcan,?_⟩,hs⟩
+  cases he : headStarts (clockPath q 0 8) with
+  | nil => rw [he] at hs; contradiction
+  | cons a as => simp
+
+theorem actual_T8_G4_alternating (q : Left) (h : LeftCondition q 8) (hG : growthStock q 8=4) :
+    (clockPath q 0 8=alt01 ∧ (headAt q 0=8∨headAt q 0=9)) ∨
+    (clockPath q 0 8=alt10 ∧ (headAt q 0=17∨headAt q 0=18)) := by
+  obtain ⟨hc,hh⟩ := returning_scalar q h hG
+  rw [scalar_exact] at hc
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at hc
+  rcases hc with hc|hc
+  · rw [hc,alt_head_exact.1] at hh
+    simp only [List.mem_cons,List.not_mem_nil,or_false] at hh
+    exact Or.inl ⟨hc,hh⟩
+  · rw [hc,alt_head_exact.2] at hh
+    simp only [List.mem_cons,List.not_mem_nil,or_false] at hh
+    exact Or.inr ⟨hc,hh⟩
+
+#print axioms candidate_count
+#print axioms simple_count
+#print axioms scalar_exact
+#print axioms filtered_exact
+#print axioms alt_head_exact
+#print axioms actual_walk
+#print axioms actual_T8_G4_alternating
+end Fusion196.OpposedT8Scalar
