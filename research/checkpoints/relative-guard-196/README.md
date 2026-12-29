@@ -10,7 +10,7 @@ For each transducer state this uses K·N² relation entries instead of the direc
 
 ## Exact mathematical scope
 
-All theorem names are in `Fusion196.Relative`. The imported [terminal saturation](../../../lean/P196/FoldedDFAMonitor/TerminalSaturation/Least.lean), [Horn completeness](../../../lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ProductWitness.lean), [Boolean completeness](../../../lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/CanonicalCertificate.lean) and [actual seed soundness](../../../lean/P196/FoldedDFAMonitor/Actual196Certificate.lean) are unchanged.
+Except for the three provider sources, all theorem names are in `Fusion196.Relative`. The imported [terminal saturation](../../../lean/P196/FoldedDFAMonitor/TerminalSaturation/Least.lean), [Horn completeness](../../../lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ProductWitness.lean), [Boolean completeness](../../../lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/CanonicalCertificate.lean) and [actual seed soundness](../../../lean/P196/FoldedDFAMonitor/Actual196Certificate.lean) are unchanged.
 
 - [RelativeMask](RelativeMask.lean.in) defines the guarded relation on learner cells. Every edge and forbidden cell uses one admissible physical input satisfying the whole guard. `completion_iff_separated` characterizes existence of a shared learner mask by disjointness of required and forbidden cells. `decimal_of_separated` needs an independent proof of guard stability and that disjointness. It works for nonregular predicates too. This statement leaves their implementation open.
 - [RelativeProduct](RelativeProduct.lean.in) uses the product index g·N + a. `product_completion_iff` is an iff for the original Boolean checker on that precise product. The learner's final mask is independent of g. No converse for arbitrary product masks is asserted.
@@ -86,13 +86,31 @@ Along the prefixes of one physical row, mode 0 occurs initially. There is at mos
 
 Here each cell contains the learner state and the full optional center. Different incoming and outgoing representatives can share a cell. This is not evidence of a palindrome on the actual 196 trajectory. `conflict18_iff_no_mask` varies the learner finals with the transition graph fixed. The first source attempt had a binder syntax error, preserved in the [diagnostic](evidence/attempts/Filter18Routes1/compile.log).
 
+## Conflicts at arbitrarily large widths
+
+[Filter18Tail](Filter18Tail.lean.in) joins an exact, finite collection of early folded words to a guarded tail language via a product with a width counter. The early collection is closed up to a specified last word, with safety checked on every earlier word. For the tail only, a learner must separate the last word from bad cells on guard-admitted rows of at least the chosen width. The two parts may overlap in width.
+
+[Filter18Cofinal](Filter18Cofinal.lean.in) calls an arc cofinal if its given two cells arise from guarded physical inputs of arbitrarily large width. The bad-cell test similarly requires arbitrarily large forbidden representatives. At a sufficiently large cutoff these tests coincide with asking for any one representative above the cutoff. The first proof of stabilization uses finiteness of the set of cells.
+
+[Filter18Eventually](Filter18Eventually.lean.in) specializes this to the literal orbit. `Clear196 t` means that steps 1 through t inclusive have no palindrome. For every N-state learner M, `no_finite_iff_eventual` asks that from some time onward, for every t with `Clear196 t`, the cell of the actual folded word at time t has a simple conflict with fewer than 11N cofinal arcs and a cofinal bad cell at its end. The theorem proves this statement for all learners equivalent to the original all-size DFA impossibility. `late_actual_failure` also gives the corresponding necessary condition at **every** clear t with each width at least the actual width at t, assuming impossibility. Conversely, `solution_of_late_escape` derives existence of a passing original finite DFA from a single fixed learner escaping the cofinal conflicts at arbitrarily late clear times. No such learner has been supplied. Cofinality allows gaps in widths. The physical representatives of successive arcs can be different even at a shared cell.
+
+The three [provider sources](providers) are derived from [PR 535](https://github.com/taco-jpg/p196-algorithm/tree/e78b125a0bd8e810766dc9f1ad650938cb63b1b3/research/checkpoints/physical-width-196/variable). The PrefixBank source is the provider's compiled revision with fixes to index_hit and bank_recognizes. The original [command and hash record](evidence/PrefixBank/original-compile.json) matches that source and object. Only its pending checker replay and imported audit were run here. FoldFields is unchanged. OrbitBank preserves the successor fact before destructuring it, following the [first diagnostic](evidence/attempts/OrbitBank1/compile.log). These supporting declarations retain their original namespaces. The [first Filter18Eventually diagnostic](evidence/attempts/Filter18Eventually1/compile.log) records two missing reflexivity proofs.
+
+For those modules also set JOIN_PROVIDER to an absolute directory containing DistantAlias, GuardedRows and ExactJoin from [PR 513](https://github.com/taco-jpg/p196-algorithm/tree/932fb4fc90d646b990b7976878b008b74fd811e0/research/checkpoints/actual196-exact-cell-joins/objects). From that objects directory use the following command.
+
+```sh
+for name in DistantAlias GuardedRows ExactJoin; do
+  base64 -d "$name.olean.gz.b64" | gzip -dc > "$JOIN_PROVIDER/$name.olean"
+done
+```
+
 ## Evidence and reproduction
 
-Base `24312e308a8bac32b6d3105f1531c98e688690c3`. The active tree's [accepted source record](../../../docs/VERIFICATION.md) covers the imports. The fresh environment required the 29 imported objects to be built once with Lake. No accepted dependency was kernel-replayed here. Lean 4.19.0 (6caaee842e94) compiled all sixteen new modules. Official lean4checker v4.19.0 (`e11f65c651edd58d68ba260015d2bfde5102cd7f`) replayed each corresponding object. Fresh imports checked 106 endpoint types and axiom sets, all contained in propext, Classical.choice and Quot.sound. Original stdout, timings, compressed objects, source hashes and exact declarations are under [evidence](evidence/receipt.json). All three stages exited zero for every listed proof. Those runs are separate from any main-tree integration gates.
+Base `24312e308a8bac32b6d3105f1531c98e688690c3`. The active tree's [accepted source record](../../../docs/VERIFICATION.md) covers the imports. The fresh environment required the 29 imported objects to be built once with Lake. No accepted dependency was kernel-replayed here. All 22 modules were compiled with Lean 4.19.0 (6caaee842e94), including the original PrefixBank compile preserved above. Official lean4checker v4.19.0 (`e11f65c651edd58d68ba260015d2bfde5102cd7f`) replayed each corresponding object. Fresh imports checked 143 endpoint types and axiom sets, all contained in propext, Classical.choice and Quot.sound. Original stdout, timings, compressed objects, source hashes and exact declarations are under [evidence](evidence/receipt.json). All three stages exited zero for every listed proof. Those runs are separate from any main-tree integration gates.
 
 With the pinned Lean and checker, use the following from the repository root. The Lake command is unnecessary with matching prebuilt dependencies. Set CHECKER to the absolute path of the pinned checker. The replay script works in an isolated temporary directory and compares the imported declarations with the recorded axiom sets.
 
 ```sh
-(cd lean && lake build P196.FoldedDFAMonitor.NativeEncodingCompleteness.CanonicalCertificate P196.FoldedDFAMonitor.TerminalSaturation.Least P196.Agent105InverseBoundaries.Agent105WidthSupport9df76b)
+(cd lean && lake build P196.FoldedDFAMonitor.NativeEncodingCompleteness.CanonicalCertificate P196.FoldedDFAMonitor.TerminalSaturation.Least P196.Agent105InverseBoundaries.Agent105WidthSupport9df76b P196.Agent105InverseBoundaries.Agent105CrossWidth9df76b P196.Drafts.Agent12FixedTarget.FixedTarget)
 bash research/checkpoints/relative-guard-196/replay.sh
 ```
