@@ -4,13 +4,15 @@
 
 ## Checked components
 
-The 17 audited declarations compiled with Lean 4.19.0, passed independent kernel replay and passed an axiom check after fresh import. Each archived source has the same Git blob as its CI input. The individual receipts include immutable commits, source and object SHA-256 hashes, job links, commands, declarations and log excerpts. Some shared jobs also tested drafts that failed. Only the individual successes below are claimed.
+The 27 audited declarations compiled with Lean 4.19.0, passed independent kernel replay and passed an axiom check after fresh import. Each archived source has the same Git blob as its CI input. The individual receipts include immutable commits, source and object SHA-256 hashes, job links, commands, declarations and log excerpts. Some shared jobs also tested drafts that failed. Only the individual successes below are claimed.
 
 | Module | What it proves | Audited declarations | Receipt |
 |---|---|---:|---|
 | [GrowthDecoder](verified/GrowthDecoder.lean.in) | All growing folded preimages, including runs of 9 | 5 | [162237612400](evidence/162237612400.json) |
 | [GrowthInverse](verified/GrowthInverse.lean.in) | Non-neutral growth, legal three-step hits and the time 3 and 8 exclusions | 9 | [162237612400](evidence/162237612400.json) |
 | [PreimageClosure](verified/PreimageClosure.lean.in) | Regular inverse closure and saturation under equal successors | 3 | [162237612400](evidence/162237612400.json) |
+| [GrowthMasks](verified/GrowthMasks.lean.in) | The 72 time-16 blocks and adaptive collisions | 5 | [162240824442](evidence/162240824442.json) |
+| [FlatDecoder](verified/FlatDecoder.lean.in) | Two required output nines of the same parity for a flat collision | 5 | [162240824442](evidence/162240824442.json) |
 
 ## How the inverse works
 
@@ -25,6 +27,10 @@ When q contains no 9 and starts at 10 or above, put zᵢ = qᵢ − 9⌊qᵢ/10�
 
 PreimageClosure takes a finite machine M to a finite machine that accepts each legal q exactly when q avoids immediate Bad and the successor belongs to M. If M is closed and safe with the seed, so is the new machine. Therefore one can require equal acceptance on every pair of immediately safe legal rows with the same next fold without changing the existence question. The construction also works for any prescribed finite number of iterations.
 
+At time 16 the accepted prefix is [16], with common suffix [18,14,1] and center 0. Take either [8,7,7] or [8,4,6,3,7,7] and independently add 0 or 9 to every letter. This gives 72 blocks. Inserting any nonempty concatenation after [16] is impossible for a return to the same state. Each short block emits [15,15,14] at the inner cut, each long one emits [15,12,10,9,10,14], and both restore the same boundary value. The resulting time-17 word is rejected by Fusion196.Mixed.rejected7 in the checked MixedProducts module. The adaptive_masks theorem also handles a distinct nonempty product chosen at each reachable state.
+
+When two distinct legal folded inputs of the same width have the same full successor without growth, every changed carry at j is bracketed by two output nines at positions of the same parity. Even width requires at least two nines in the independent half. In odd width [1,9,10] with center 0 and [1,14,9] with center 10 both give [3,9,0] with center 2, so one independent nine can suffice.
+
 ## Reproduction
 
 The baseline is [2243e27c](https://github.com/taco-jpg/p196-algorithm/tree/2243e27cd9d8ec477c9c900cb7fc1a2daecdb008). The verification workflow read only the referenced import closure. Reproduce with the source names stripped of the final .in, the exact top-level peer pins in each linked CI manifest and the commands in each receipt. The original DFA, accepts, Closed and Safe definitions are unchanged. The allowed axioms are propext, Classical.choice and Quot.sound.
@@ -38,6 +44,6 @@ node diagnostics/masks.mjs
 
 ## Continuation
 
-The drafts for GrowthMasks, FlatDecoder, GrowthNines, InverseRoutes await complete verification. Earlier unsuccessful source versions remain in drafts for provenance.
+The drafts for GrowthNines, InverseRoutes await complete verification. Earlier unsuccessful source versions remain in drafts for provenance.
 
 A fixed bound on the palindrome horizon cannot by itself force an unbounded family of common-suffix distinctions while the real orbit avoids those horizons. The next unresolved obligation is to derive an unbounded obstruction from actual acceptance and lawful substitutions, or to supply a concrete machine passing the original checker. The inverse equations can generate candidates for those routes without guessing a whole forward trajectory.
