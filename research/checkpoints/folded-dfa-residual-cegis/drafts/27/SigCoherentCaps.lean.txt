@@ -1,0 +1,273 @@
+import SigCompactCaps
+
+namespace Fusion196.SigCoherentCaps
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder
+open Fusion196.ActualSpatialResidual Fusion196.ActualTailTrack
+open Fusion196.CompactBandCaps Fusion196.JointTemporalCaps Fusion196.CoherentTemporalCaps
+open Fusion196.SigCompactCaps
+open Fusion196.UniformCapImage
+open Native610.SixUniformAlternative Native610.SixSpacetime Native610.SixTemporalInterior Native610.AlternatingHead
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Exact signature-preserved cap occurrences at ONE literal actual
+spatial cut for the entire time prefix. Both original carry ports
+are uniform at their original phase, including overflow. -/
+def SigAligned {N : Nat} (M : DFA N) (ps : List (CapProfile N)) (t b m : Nat) : Prop :=
+  0<b ∧ ∀ k, k<ps.length → ∃ P g, ps[k]?=some P ∧ (g=0∨g=1) ∧
+    P.first.1=uniformState g (phase k) ∧ P.last.1=uniformState g (phase k) ∧
+    SigCapAt M P (t+k) b m (phase (k+1))
+
+def SigGood {N : Nat} (M : DFA N) (ps : List (CapProfile N)) : Prop :=
+  ∀ B L, ∃ t b m, B≤t ∧ L≤m ∧ SigAligned M ps t b m
+
+theorem sig_aligned_prefix {N : Nat} {M : DFA N} {ps qs : List (CapProfile N)}
+    (hp : List.IsPrefix ps qs) {t b m : Nat} (h : SigAligned M qs t b m) :
+    SigAligned M ps t b m := by
+  obtain ⟨r,hr⟩ := hp
+  subst qs
+  refine ⟨h.1,?_⟩
+  intro k hk
+  obtain ⟨P,g,hP,hg,hf,hl,hocc⟩ := h.2 k (by simp; omega)
+  rw [List.getElem?_append_left hk] at hP
+  exact ⟨P,g,hP,hg,hf,hl,hocc⟩
+
+theorem sig_good_prefix {N : Nat} {M : DFA N} {ps qs : List (CapProfile N)}
+    (hp : List.IsPrefix ps qs) (h : SigGood M qs) : SigGood M ps := by
+  intro B L
+  obtain ⟨t,b,m,ht,hm,hocc⟩ := h B L
+  exact ⟨t,b,m,ht,hm,sig_aligned_prefix hp hocc⟩
+
+/-- Choose the independent but signature-preserving exteriors at
+each literal row of the SAME actual fixed-space uniform rectangle.
+No simultaneous multi-time loop erasure is assumed or needed. -/
+theorem sig_aligned_rect {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (t a D m : Nat) (h : ConeRect t a D m) :
+    ∃ ps∈tuples (sigCapProfiles N) (D+1), ps.length=D+1 ∧ SigAligned M ps t (rectCut a D) m := by
+  classical
+  have H : ∀ k : Fin (D+1), ∃ P∈sigCapProfiles N,
+      SigCapAt M P (t+k.val) (rectCut a D) m (phase (k.val+1)) := by
+    intro k
+    have hk : k.val≤D := by have := k.isLt; omega
+    have hb := rect_cut_bounds t a D m k.val h hk
+    exact compact_sig_at M hc hseed _ _ _ _ hb.1 hb.2
+      (rect_uniform_emitted t a D m k.val h hk)
+  let f : Fin (D+1)→CapProfile N := fun k => Classical.choose (H k)
+  let ps := List.ofFn f
+  have hf : ∀ k, f k∈sigCapProfiles N ∧
+      SigCapAt M (f k) (t+k.val) (rectCut a D) m (phase (k.val+1)) :=
+    fun k => Classical.choose_spec (H k)
+  have hl : ps.length=D+1 := by simp [ps]
+  have hm : ∀ P∈ps, P∈sigCapProfiles N := by
+    intro P hP
+    obtain ⟨k,rfl⟩ := List.mem_ofFn.mp hP
+    exact (hf k).1
+  refine ⟨ps,tuple_mem _ _ _ hl hm,hl,by unfold rectCut; omega,?_⟩
+  intro k hk
+  let i : Fin (D+1) := ⟨k,by omega⟩
+  have hD : k≤D := by omega
+  have hocc := (hf i).2
+  have hports := rect_uniform_ports t a D m k h hD
+  have hfirst := congrArg Prod.fst hocc.firstKey
+  have hlast := congrArg Prod.fst hocc.lastKey
+  refine ⟨f i,over (t+k),?_,over_bit _,hfirst.symm.trans hports.1,
+    hlast.symm.trans hports.2,hocc⟩
+  apply List.getElem?_eq_some_iff.mpr
+  exact ⟨by rw [hl]; omega,by simp only [ps,List.getElem_ofFn,i]⟩
+
+private theorem finite_unbounded {α : Type} (xs : List α) (P : α→Nat→Prop)
+    (h : ∀ B, ∃ x∈xs, ∃ t, B≤t ∧ P x t) :
+    ∃ x∈xs, ∀ B, ∃ t, B≤t ∧ P x t := by
+  classical
+  induction xs with
+  | nil =>
+    obtain ⟨x,hx,_,_,_⟩ := h 0
+    simp at hx
+  | cons x xs ih =>
+    by_cases hx : ∀ B : Nat, ∃ t, B≤t ∧ P x t
+    · exact ⟨x,List.mem_cons_self,hx⟩
+    · have hA : ∃ A : Nat, ∀ t, A≤t → ¬P x t := by
+        apply Classical.byContradiction
+        intro hn
+        apply hx
+        intro B
+        apply Classical.byContradiction
+        intro hb
+        exact hn ⟨B,fun t ht hp => hb ⟨t,ht,hp⟩⟩
+      obtain ⟨A,hA⟩ := hA
+      have ht : ∀ B, ∃ y∈xs, ∃ t, B≤t ∧ P y t := by
+        intro B
+        obtain ⟨y,hy,t,ht,hp⟩ := h (max A B)
+        rcases List.mem_cons.mp hy with rfl | hy
+        · exact False.elim (hA t (by omega) hp)
+        · exact ⟨y,hy,t,by omega,hp⟩
+      obtain ⟨y,hy,hco⟩ := ih ht
+      exact ⟨y,List.mem_cons_of_mem _ hy,hco⟩
+
+theorem arbitrary_sig_good {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) (D : Nat) :
+    ∃ ps, ps.length=D+1 ∧ (∀ P∈ps, P∈sigCapProfiles N) ∧ SigGood M ps := by
+  let Q : List (CapProfile N)→Nat→Prop := fun ps B =>
+    ∃ t b, B≤t ∧ SigAligned M ps t b B
+  have h : ∀ B : Nat, ∃ ps∈tuples (sigCapProfiles N) (D+1), ∃ m, B≤m ∧ Q ps m := by
+    intro B
+    obtain ⟨t,a,ht,hrect⟩ := long_six_rectangle hL B D B
+    obtain ⟨ps,hps,_,hocc⟩ := sig_aligned_rect M hc hseed t a D B hrect
+    exact ⟨ps,hps,B,Nat.le_refl _,t,rectCut a D,ht,hocc⟩
+  obtain ⟨ps,hps,hco⟩ := finite_unbounded _ Q h
+  have hcat := tuple_all _ _ _ hps
+  refine ⟨ps,hcat.1,hcat.2,?_⟩
+  intro B L
+  obtain ⟨m,hm,t,b,ht,hocc⟩ := hco (max B L)
+  exact ⟨t,b,m,by omega,by omega,hocc⟩
+
+/-- Generic finite-prefix compactness with cofinal-realization
+predicate G. This separates the finite branching argument from
+the specific physical cap choice, only using exact prefix restriction. -/
+def Deep {α : Type} (xs : List α) (G : List α→Prop) (p : List α) : Prop :=
+  ∀ E, ∃ qs, List.IsPrefix p qs ∧ E≤qs.length ∧ (∀ x∈qs, x∈xs) ∧ G qs
+
+theorem deep_extend_generic {α : Type} (xs : List α) (G : List α→Prop) (p : List α)
+    (h : Deep xs G p) : ∃ x∈xs, Deep xs G (p++[x]) := by
+  let W : α→Nat→Prop := fun x E =>
+    ∃ qs, List.IsPrefix (p++[x]) qs ∧ E≤qs.length ∧ (∀ y∈qs, y∈xs) ∧ G qs
+  have hw : ∀ E, ∃ x∈xs, ∃ j, E≤j ∧ W x j := by
+    intro E
+    obtain ⟨qs,⟨r,hr⟩,hl,hm,hg⟩ := h (max E (p.length+1))
+    cases r with
+    | nil =>
+      simp at hr
+      subst qs
+      omega
+    | cons x r =>
+      have hx : x∈xs := hm x (by rw [←hr]; simp)
+      refine ⟨x,hx,E,Nat.le_refl _,qs,⟨r,?_⟩,by omega,hm,hg⟩
+      simpa only [List.append_assoc,List.singleton_append] using hr
+  obtain ⟨x,hx,hco⟩ := finite_unbounded _ W hw
+  refine ⟨x,hx,?_⟩
+  intro E
+  obtain ⟨j,hj,qs,hpr,hl,hm,hg⟩ := hco E
+  exact ⟨qs,hpr,by omega,hm,hg⟩
+
+structure DeepNode {α : Type} (xs : List α) (G : List α→Prop) where
+  word : List α
+  deep : Deep xs G word
+
+noncomputable def extendNode {α : Type} (xs : List α) (G : List α→Prop)
+    (p : DeepNode xs G) : DeepNode xs G :=
+  ⟨p.word++[Classical.choose (deep_extend_generic xs G p.word p.deep)],
+    (Classical.choose_spec (deep_extend_generic xs G p.word p.deep)).2⟩
+
+noncomputable def nodeChain {α : Type} (xs : List α) (G : List α→Prop)
+    (h : Deep xs G []) : Nat→DeepNode xs G
+  | 0 => ⟨[],h⟩
+  | d+1 => extendNode xs G (nodeChain xs G h d)
+
+theorem node_step {α : Type} (xs : List α) (G : List α→Prop)
+    (h : Deep xs G []) (d : Nat) :
+    ∃ x∈xs, (nodeChain xs G h (d+1)).word=(nodeChain xs G h d).word++[x] := by
+  let p := nodeChain xs G h d
+  let hd := deep_extend_generic xs G p.word p.deep
+  exact ⟨Classical.choose hd,(Classical.choose_spec hd).1,rfl⟩
+
+theorem node_length {α : Type} (xs : List α) (G : List α→Prop)
+    (h : Deep xs G []) (d : Nat) : (nodeChain xs G h d).word.length=d := by
+  induction d with
+  | zero => rfl
+  | succ d ih =>
+    obtain ⟨x,_,he⟩ := node_step xs G h d
+    rw [he,List.length_append,ih]
+    rfl
+
+theorem node_good {α : Type} (xs : List α) (G : List α→Prop)
+    (h : Deep xs G []) (hp : ∀ p q, List.IsPrefix p q → G q → G p) (d : Nat) :
+    G (nodeChain xs G h d).word := by
+  obtain ⟨qs,hpr,_,_,hg⟩ := (nodeChain xs G h d).deep 0
+  exact hp _ _ hpr hg
+
+theorem sig_empty_deep {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) :
+    Deep (sigCapProfiles N) (SigGood M) [] := by
+  intro E
+  obtain ⟨ps,hl,hm,hg⟩ := arbitrary_sig_good M hc hseed hL E
+  exact ⟨ps,⟨ps,rfl⟩,by omega,hm,hg⟩
+
+noncomputable def sigChain {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) : Nat→List (CapProfile N) :=
+  fun d => (nodeChain (sigCapProfiles N) (SigGood M) (sig_empty_deep M hc hseed hL) d).word
+
+/-- One coherent signature-preserving cap vector. Every finite time
+prefix is jointly realized cofinally with a shared literal cut and
+arbitrarily wide band, exact terminal records, uniform ports, and
+signature preserved to the actual output suffix. No single infinite
+actual occurrence is claimed. -/
+theorem coherent_sig_caps {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) (d : Nat) :
+    (sigChain M hc hseed hL d).length=d ∧ SigGood M (sigChain M hc hseed hL d) ∧
+      ∃ P∈sigCapProfiles N, sigChain M hc hseed hL (d+1)=sigChain M hc hseed hL d++[P] := by
+  exact ⟨node_length _ _ _ _,node_good _ _ _ (fun p q hp hq => sig_good_prefix hp hq) _,
+    node_step _ _ _ _⟩
+
+/-- For every adjacent pair in the coherent signature-preserved vector
+the next original uniform carry port is necessarily feasible for the
+previous compact right cap. This follows from a real actual occurrence
+and the exact same signature of its literal unread tail. -/
+theorem sig_aligned_next_feasible {N : Nat} (M : DFA N)
+    (ps : List (CapProfile N)) (t b m k : Nat) (hA : SigAligned M ps t b m)
+    (hk : k+1<ps.length) (P Q : CapProfile N) (hp : ps[k]?=some P) (hq : ps[k+1]?=some Q) :
+    Feasible Q.last.1 P.right := by
+  obtain ⟨P',g,hp',hg,hpf,hpl,hP⟩ := hA.2 k (by omega)
+  obtain ⟨Q',g',hq',hg',hqf,hql,hQ⟩ := hA.2 (k+1) hk
+  rw [hp] at hp'
+  rw [hq] at hq'
+  have he := Option.some.inj hp'
+  have he' := Option.some.inj hq'
+  subst P'
+  subst Q'
+  rw [show t+(k+1)=t+k+1 by omega] at hQ
+  exact signature_cap_feasible_next M P Q (t+k) b m _ _ g' _ hP hQ hg' (phase_A _) hql
+
+/-- The original deterministic next cap image is always defined
+physically at each finite-prefix adjacent pair; its crossed word
+is accepted cofinally by original Closed. The cap image need NOT
+equal the separately selected next cap. -/
+theorem sig_aligned_eval_cross {N : Nat} (M : DFA N) (hc : Closed M)
+    (ps : List (CapProfile N)) (t b m k : Nat) (hA : SigAligned M ps t b m)
+    (hk : k+1<ps.length) (P Q : CapProfile N) (hp : ps[k]?=some P) (hq : ps[k+1]?=some Q) :
+    let v := capEval Q.last.1 P.right.pairs P.right.center
+    TailLink Q.last.1 P.right v ∧
+      M.accepts ⟨Q.left++List.replicate m (phase (k+2))++v.pairs,v.center⟩ := by
+  obtain ⟨P',g,hp',hg,hpf,hpl,hP⟩ := hA.2 k (by omega)
+  obtain ⟨Q',g',hq',hg',hqf,hql,hQ⟩ := hA.2 (k+1) hk
+  rw [hp] at hp'
+  rw [hq] at hq'
+  have he := Option.some.inj hp'
+  have he' := Option.some.inj hq'
+  subst P'
+  subst Q'
+  rw [show t+(k+1)=t+k+1 by omega] at hQ
+  have hf := signature_cap_feasible_next M P Q (t+k) b m _ _ g' _ hP hQ hg' (phase_A _) hql
+  have hm : Q.last.1∈Table.states := by
+    rw [hql]
+    exact (Table.edge_sound _ (uniform_edge_mem g' _ hg' (phase_A _))).1
+  have hs : Q.last.1.started=true := by rw [hql]; rfl
+  let v := capEval Q.last.1 P.right.pairs P.right.center
+  have hv : TailLink Q.last.1 P.right v :=
+    cap_eval_physical Q.last.1 hm hs P.right.pairs P.right.center hf
+  exact ⟨hv,(sig_adjacent_cross M hc P Q (t+k) b m _ _ hP hQ v hv).2.2⟩
+
+#print axioms sig_aligned_prefix
+#print axioms sig_good_prefix
+#print axioms sig_aligned_rect
+#print axioms arbitrary_sig_good
+#print axioms deep_extend_generic
+#print axioms node_step
+#print axioms node_length
+#print axioms node_good
+#print axioms sig_empty_deep
+#print axioms coherent_sig_caps
+#print axioms sig_aligned_next_feasible
+#print axioms sig_aligned_eval_cross
+end Fusion196.SigCoherentCaps

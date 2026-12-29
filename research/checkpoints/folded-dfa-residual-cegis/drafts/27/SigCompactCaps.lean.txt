@@ -1,0 +1,186 @@
+import SignaturePreservingTrace
+
+namespace Fusion196.SigCompactCaps
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Native610.CarryCycle
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder Fusion196.PortResidualTransport
+open Fusion196.ActualSpatialResidual Fusion196.ActualTailTrack Fusion196.NearCenterTrack
+open Fusion196.SixExactGap Fusion196.ExactKeyShortening Fusion196.CompactBandCaps Fusion196.RecurrentNearProfile
+open Fusion196.JointTemporalCaps Fusion196.UniformCapFeasibility Fusion196.UniformCapImage Fusion196.SignaturePreservingTrace
+open Native610.SixUniformAlternative Native610.SixSpacetime Native610.SixTemporalInterior Native610.AlternatingHead
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Actual original next-row unread tail equals literal remaining
+emitted pairs followed by the exact actual terminal extra AND center. -/
+theorem literal_tail_records (t b : Nat) (hb : b≤half t) :
+    tailWord (t+1) b=⟨emitSlice t b (half t-b)++(terminalOut t).pairs,(terminalOut t).center⟩ := by
+  have hd : b+(half t-b)≤half t := by omega
+  have hslice := emit_slice_eq t b (half t-b) hd
+  have hdrop : ((emitSlice t 0 (half t)).drop b).length=half t-b := by
+    simp [emitSlice]
+  rw [actual_output_pairs,List.drop_append_of_le_length (by simp [emitSlice]; omega)] at hslice
+  rw [List.take_append_of_le_length (by rw [hdrop]; omega),List.take_of_length_le (by rw [hdrop]; omega)] at hslice
+  have hp : (tailWord (t+1) b).pairs=emitSlice t b (half t-b)++(terminalOut t).pairs := by
+    unfold tailWord
+    rw [actual_output_pairs,List.drop_append_of_le_length (by simp [emitSlice]; omega),hslice]
+  have hc : (tailWord (t+1) b).center=(terminalOut t).center := actual_output_center t
+  cases h : tailWord (t+1) b with
+  | mk xs c =>
+    rw [h] at hp hc
+    simp only at hp hc
+    rw [hp,hc]
+
+/-- Enhanced finite cap profile: right cap length ≤2K, actual
+terminal records preserved and exact FIRST-non9/center signature
+identical to the actual next-row suffix. -/
+structure SigCapAt {N : Nat} (M : DFA N) (P : CapProfile N) (t a m x : Nat) : Prop where
+  positiveCut : 0<a
+  bandBound : a+m≤half t
+  band : emitSlice t a m=List.replicate m x
+  firstKey : keyAt M t a=P.first
+  lastKey : keyAt M t (a+m)=P.last
+  head : P.left.head?=some (actualEdge t 0).output
+  leftBound : P.left.length≤(keys N).length
+  rightBound : P.right.pairs.length≤2*(keys N).length
+  rightRecords : ∃ r, r.Sublist (emitSlice t (a+m) (half t-(a+m))) ∧
+    P.right=⟨r++(terminalOut t).pairs,(terminalOut t).center⟩
+  signatureEq : signature P.right.pairs P.right.center=
+    signature (tailWord (t+1) (a+m)).pairs (tailWord (t+1) (a+m)).center
+  leftPositive : PrefixWitness M P.first.1 P.first.2 P.left
+  rightPositive : OutputResidual M P.last P.right
+  bandPositive : OutputResidual M P.first ⟨List.replicate m x++P.right.pairs,P.right.center⟩
+  accepted : M.accepts ⟨P.left++List.replicate m x++P.right.pairs,P.right.center⟩
+
+def sigCapProfiles (N : Nat) : List (CapProfile N) :=
+  (keys N).flatMap (fun a => (keys N).flatMap (fun b =>
+    (listsUpTo (keys N).length).flatMap (fun p =>
+      (wordsUpTo (2*(keys N).length)).map (fun s => ⟨a,b,p,s⟩))))
+
+private theorem word_mem_bound (n : Nat) (w : Word) (hl : w.pairs.length≤n)
+    (hb : ∀ x∈w.pairs, x≤18) (hc : ∀ x, w.center=some x → x≤18) :
+    w∈wordsUpTo n := by
+  apply List.mem_flatMap.mpr
+  refine ⟨w.pairs,listsUpTo_mem _ _ hl hb,?_⟩
+  apply List.mem_map.mpr
+  refine ⟨w.center,?_,?_⟩
+  · cases he : w.center with
+    | none => simp [centers]
+    | some x => exact List.mem_cons_of_mem _ (List.mem_map.mpr
+        ⟨x,List.mem_range.mpr (by have := hc x he; omega),rfl⟩)
+  · cases w
+    rfl
+
+theorem actual_sig_short_trace {N : Nat} (M : DFA N) (t b : Nat) (hb : b≤half t) :
+    ∃ zs ks, KeyTrace M (keyAt M t b) (keyAt M t (half t)) zs ks ∧
+      zs.Sublist (emitSlice t b (half t-b)) ∧ zs.length+1≤2*(keys N).length ∧
+      signature (zs++(terminalOut t).pairs) (terminalOut t).center =
+        signature (tailWord (t+1) b).pairs (tailWord (t+1) b).center := by
+  obtain ⟨ks,h⟩ := actual_trace M t b (half t-b) (by omega)
+  rw [show b+(half t-b)=half t by omega] at h
+  have hvalid : ValidKey (keyAt M t b) :=
+    Native610.FiberSplice.actual_cut_mem _ _ _ (orbit t).ok hb
+  obtain ⟨zs,ls,hz,hsub,hlen,hsig⟩ := trace_shorten_signature h hvalid
+    (terminalOut t).pairs (terminalOut t).center
+  rw [literal_tail_records t b hb]
+  exact ⟨zs,ls,hz,hsub,hlen,hsig⟩
+
+/-- Signature-preserving compression of entire actual uniform band
+exteriors. The right cap has at most (2K-1) physically emitted cells
+plus at most one exact terminal extra, so total ≤2K. -/
+theorem compact_sig_at {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (t a m x : Nat)
+    (ha : 0<a) (hb : a+m≤half t) (hband : emitSlice t a m=List.replicate m x) :
+    ∃ P∈sigCapProfiles N, SigCapAt M P t a m x := by
+  obtain ⟨p,ps,hp,hps,hpl,hhead⟩ := actual_head_short_trace M t a ha (by omega)
+  obtain ⟨r,rs,hr,hrs,hrl,hsig⟩ := actual_sig_short_trace M t (a+m) hb
+  obtain ⟨bs,hbpath⟩ := actual_trace M t a m hb
+  rw [hband] at hbpath
+  let s : Word := ⟨r++(terminalOut t).pairs,(terminalOut t).center⟩
+  let P : CapProfile N := ⟨keyAt M t a,keyAt M t (a+m),p,s⟩
+  have hterminal := actual_terminal_residual M hc hseed t
+  have hv : OutputResidual M (keyAt M t (a+m)) s := trace_prepend hr (terminalOut t) hterminal
+  have hv' := trace_prepend hbpath s hv
+  have hpre := extend_prefix hp [] (actual_initial_prefix M t)
+  simp only [List.nil_append,Nat.zero_add] at hpre
+  have hacc := closed_output_residual_order M hc _ _ p (outLE_refl M _) hpre _ hv'
+  have hpk : keyAt M t a∈keys N := (keys_mem _).mpr
+    (Native610.FiberSplice.actual_cut_mem _ _ _ (orbit t).ok (by unfold half at hb; omega))
+  have hbk : keyAt M t (a+m)∈keys N := (keys_mem _).mpr
+    (Native610.FiberSplice.actual_cut_mem _ _ _ (orbit t).ok hb)
+  have hpm : p∈listsUpTo (keys N).length := listsUpTo_mem _ _ hpl
+    (fun y hy => emitted_label_bound t 0 a (by omega) y (hps.subset hy))
+  have hsl : s.pairs.length≤2*(keys N).length := by
+    have htc := terminal_cap_bound t
+    simp only [s,List.length_append]
+    omega
+  have hlegal := residual_legal M (keyAt M t (a+m)) s hv
+  have hsc : ∀ y, s.center=some y → y≤18 := by
+    intro y hy
+    have hcv := hlegal.2
+    rw [hy] at hcv
+    have hh : y<19 := hcv.1
+    omega
+  have hs := word_mem_bound _ s hsl hlegal.1 hsc
+  refine ⟨P,List.mem_flatMap.mpr ⟨_,hpk,List.mem_flatMap.mpr ⟨_,hbk,
+      List.mem_flatMap.mpr ⟨p,hpm,List.mem_map.mpr ⟨s,hs,rfl⟩⟩⟩⟩,?_⟩
+  exact ⟨ha,hb,hband,rfl,rfl,hhead,hpl,hsl,⟨r,hrs,rfl⟩,hsig,hpre,hv,hv',
+    by simpa only [List.append_assoc] using hacc⟩
+
+/-- Eliminate the infeasible branch for signature-preserved caps.
+The actual literal next-row unread suffix completes the NEXT actual
+uniform port. Its signature is preserved by the compact cap, which
+is legal by its positive original residual. Hence the compact cap
+itself physically completes that identical next port. -/
+theorem signature_cap_feasible_next {N : Nat} (M : DFA N)
+    (P Q : CapProfile N) (t a m x y g z : Nat)
+    (hP : SigCapAt M P t a m x) (hQ : SigCapAt M Q (t+1) a m y)
+    (hg : g=0∨g=1) (hz : A z)
+    (hport : Q.last.1=uniformState g z) :
+    Feasible Q.last.1 P.right := by
+  have hreal : Feasible (stateAt (t+1) (a+m)) (tailWord (t+1) (a+m)) :=
+    ⟨_,actual_tail_link (t+1) (a+m) hQ.bandBound⟩
+  have hk := congrArg Prod.fst hQ.lastKey
+  change stateAt (t+1) (a+m)=Q.last.1 at hk
+  rw [hk,hport] at hreal
+  have hreal' : Feasible (uniformState g z)
+      ⟨(tailWord (t+1) (a+m)).pairs,(tailWord (t+1) (a+m)).center⟩ := by
+    simpa using hreal
+  have hsig := ((uniform_feasible_iff g z hg hz _ _).mp hreal').2
+  rw [←hP.signatureEq] at hsig
+  rw [hport]
+  exact (uniform_feasible_iff g z hg hz _ _).mpr
+    ⟨residual_legal M P.last P.right hP.rightPositive,hsig⟩
+
+/-- The physically feasible next image of the shortened cap is
+deterministic. The next actual left cap and whole actual band can
+be combined with that image under original Closed. -/
+theorem sig_adjacent_cross {N : Nat} (M : DFA N) (hc : Closed M)
+    (P Q : CapProfile N) (t a m x y : Nat)
+    (hP : SigCapAt M P t a m x) (hQ : SigCapAt M Q (t+1) a m y)
+    (v : Word) (hv : TailLink Q.last.1 P.right v) :
+    OutputResidual M Q.last v ∧
+    OutputResidual M Q.first ⟨List.replicate m y++v.pairs,v.center⟩ ∧
+    M.accepts ⟨Q.left++List.replicate m y++v.pairs,v.center⟩ := by
+  let p := (orbit (t+1)).word.pairs.take (a+m)
+  let q := (orbit (t+2)).word.pairs.take (a+m)
+  have hst : Stage M P.last Q.last p q := by
+    rw [←hP.lastKey,←hQ.lastKey]
+    exact actual_stage M t (a+m) hP.bandBound
+  have hvs : VirtualStage M P.last Q.last p q :=
+    ⟨P.last,outLE_refl M _,hst⟩
+  have hin := stage_input_transfer M hc P.last Q.last p q hvs P.right hP.rightPositive ⟨v,hv⟩
+  have hright : OutputResidual M Q.last v := ⟨P.right,hv,hin.1⟩
+  obtain ⟨ks,htrace⟩ := actual_trace M (t+1) a m hQ.bandBound
+  rw [hQ.firstKey,hQ.lastKey,hQ.band] at htrace
+  have hfulln := trace_prepend htrace v hright
+  have hacc := closed_output_residual_order M hc _ _ Q.left (outLE_refl M _) hQ.leftPositive _ hfulln
+  exact ⟨hright,hfulln,by simpa only [List.append_assoc] using hacc⟩
+
+#print axioms literal_tail_records
+#print axioms actual_sig_short_trace
+#print axioms compact_sig_at
+#print axioms signature_cap_feasible_next
+#print axioms sig_adjacent_cross
+end Fusion196.SigCompactCaps

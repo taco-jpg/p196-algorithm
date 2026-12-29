@@ -1,0 +1,125 @@
+import SigCoherentCaps
+
+namespace Fusion196.SigCapForcedCross
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate (Closed)
+open Fusion196.PrefixHorizon Native610.CarryCycle
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder Fusion196.PortPeriodicLength
+open Fusion196.PortWidthFiber Fusion196.ActualRouteClock
+open Fusion196.ActualSpatialResidual Fusion196.CompactBandCaps Fusion196.CoherentCapWidth
+open Fusion196.SigCompactCaps Fusion196.SigCoherentCaps Fusion196.UniformCapImage
+open Native610.SixUniformAlternative Native610.SixSpacetime
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Exact width telescope of hypothetical literal links between the
+selected signature-preserved right caps, at any interval of the
+coherent vector. Original actual growth must be paid at every step. -/
+theorem sig_width_clock {N : Nat} (M : DFA N) (ps : List (CapProfile N))
+    (t b m s d : Nat) (h : SigAligned M ps t b m)
+    (hd : s+d<ps.length) (P Q : CapProfile N) (hp : ps[s]?=some P)
+    (hq : ps[s+d]?=some Q)
+    (hl : ∀ k, s≤k → k<s+d → ∀ R S : CapProfile N, ps[k]?=some R →
+      ps[k+1]?=some S → TailLink S.last.1 R.right S.right) :
+    width Q.right+(orbit (t+s+1)).size=width P.right+(orbit (t+s+d+1)).size := by
+  induction d generalizing Q with
+  | zero =>
+    simp only [Nat.add_zero] at hq
+    rw [hp] at hq
+    have he := Option.some.inj hq
+    subst Q
+    simp
+  | succ d ih =>
+    obtain ⟨R,g,hr,hg,hf,hlast,hR⟩ := h.2 (s+d) (by omega)
+    have hprev := ih (by omega) R hr (fun k hks hk X Y hx hy => hl k hks (by omega) X Y hx hy)
+    have hq' : ps[s+d+1]?=some Q := by simpa only [Nat.add_assoc] using hq
+    have hstep := tail_width_exact (hl (s+d) (by omega) (by omega) R Q hr hq')
+    obtain ⟨Q',g',hq'',hg',hf',hl',hQ⟩ := h.2 (s+d+1) (by omega)
+    rw [hq'] at hq''
+    have he := Option.some.inj hq''
+    subst Q'
+    rw [←hQ.lastKey] at hstep
+    have hwidth := orbit_growth_clock (t+(s+d+1)) (b+m)
+    change width Q.right=width R.right+growth (stateAt (t+(s+d+1)) (b+m)) at hstep
+    rw [show t+(s+d+1)=t+s+d+1 by omega] at hwidth hstep
+    rw [show t+s+(d+1)+1=t+s+d+1+1 by omega]
+    omega
+
+/-- The marked-edge cap compression uses ≤2K pairs, hence decimal
+width≤4K+1. Since actual growth occurs every five steps, within
+H=5(4K+2) chronological indices a literal selected-cap mismatch is
+unavoidable. -/
+def sigHorizon (N : Nat) : Nat := 5*(4*(keys N).length+2)
+
+theorem sig_cap_mismatch {N : Nat} (M : DFA N) (ps : List (CapProfile N))
+    (t b m s : Nat) (h : SigAligned M ps t b m)
+    (hd : s+sigHorizon N<ps.length) :
+    ∃ k, s≤k ∧ k<s+sigHorizon N ∧ ∃ P Q : CapProfile N,
+      ps[k]?=some P ∧ ps[k+1]?=some Q ∧ ¬TailLink Q.last.1 P.right Q.right := by
+  classical
+  apply Classical.byContradiction
+  intro hn
+  have hl : ∀ k, s≤k → k<s+sigHorizon N → ∀ P Q : CapProfile N, ps[k]?=some P →
+      ps[k+1]?=some Q → TailLink Q.last.1 P.right Q.right := by
+    intro k hks hk P Q hp hq
+    apply Classical.byContradiction
+    intro hbad
+    exact hn ⟨k,hks,hk,P,Q,hp,hq,hbad⟩
+  obtain ⟨P,g,hp,hg,hpf,hpl,hP⟩ := h.2 s (by omega)
+  obtain ⟨Q,g',hq,hg',hqf,hql,hQ⟩ := h.2 (s+sigHorizon N) hd
+  have hclock := sig_width_clock M ps t b m s (sigHorizon N) h hd P Q hp hq hl
+  have hbound := hQ.rightBound
+  have hw : width Q.right≤4*(keys N).length+1 := by
+    have := centerBit_le Q.right.center
+    unfold width
+    omega
+  have hg := uniform_growth_lower (t+s+1) (4*(keys N).length+2)
+  change (orbit (t+s+1)).size+(4*(keys N).length+2)≤
+    (orbit (t+s+1+sigHorizon N)).size at hg
+  rw [show t+s+1+sigHorizon N=t+s+sigHorizon N+1 by omega] at hg
+  omega
+
+/-- Main strengthened consequence: the Infeasible branch is GONE.
+In every bounded interval of the signature-preserving coherent cap
+vector there is a pair of fixed adjacent profiles whose deterministic
+physical right-cap image differs from the next chosen cap. Original
+Closed forces the DIFFERENT crossed-cap uniform band family accepted
+cofinally with exact next compact left cap. The feasible output cap
+length is ≤2K+1. No blanket claim crossed families are bad. -/
+theorem sig_coherent_forced_cross {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) (s : Nat) :
+    let ps := sigChain M hc hseed hL (s+sigHorizon N+1)
+    ∃ k, s≤k ∧ k<s+sigHorizon N ∧ ∃ P Q : CapProfile N,
+      ps[k]?=some P ∧ ps[k+1]?=some Q ∧
+      let v := capEval Q.last.1 P.right.pairs P.right.center
+      TailLink Q.last.1 P.right v ∧ v≠Q.right ∧ v.pairs.length≤2*(keys N).length+1 ∧
+      ∀ B L, ∃ t b m, B≤t ∧ L≤m ∧ SigAligned M ps t b m ∧
+        M.accepts ⟨Q.left++List.replicate m (phase (k+2))++v.pairs,v.center⟩ := by
+  classical
+  let ps := sigChain M hc hseed hL (s+sigHorizon N+1)
+  obtain ⟨hlen,hG,_⟩ := coherent_sig_caps M hc hseed hL (s+sigHorizon N+1)
+  obtain ⟨t,b,m,_,_,hA⟩ := hG 0 0
+  obtain ⟨k,hks,hk,P,Q,hp,hq,hn⟩ := sig_cap_mismatch M ps t b m s hA (by rw [hlen]; omega)
+  let v := capEval Q.last.1 P.right.pairs P.right.center
+  have hc0 := sig_aligned_eval_cross M hc ps t b m k hA (by rw [hlen]; omega) P Q hp hq
+  have hv : TailLink Q.last.1 P.right v := hc0.1
+  have hne : v≠Q.right := by
+    intro he
+    rw [he] at hv
+    exact hn hv
+  obtain ⟨P',g,hp',hg,hpf,hpl,hP⟩ := hA.2 k (by rw [hlen]; omega)
+  rw [hp] at hp'
+  have he := Option.some.inj hp'
+  subst P'
+  have hvl := (tail_length_band hv).2
+  have hb := hP.rightBound
+  refine ⟨k,hks,hk,P,Q,hp,hq,hv,hne,by change v.pairs.length≤2*(keys N).length+1; omega,?_⟩
+  intro B L
+  obtain ⟨t',b',m',ht',hm',hA'⟩ := hG B L
+  have he := sig_aligned_eval_cross M hc ps t' b' m' k hA' (by rw [hlen]; omega) P Q hp hq
+  exact ⟨t',b',m',ht',hm',hA',he.2⟩
+
+#print axioms sig_width_clock
+#print axioms sig_cap_mismatch
+#print axioms sig_coherent_forced_cross
+end Fusion196.SigCapForcedCross

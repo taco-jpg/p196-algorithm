@@ -1,0 +1,118 @@
+import UniformCoherentCaps
+
+namespace Fusion196.SignaturePreservingTrace
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder Fusion196.SpatialResidual
+open Fusion196.ExactKeyShortening Fusion196.UniformCapFeasibility
+set_option autoImplicit false
+set_option Elab.async false
+
+def AllNine (xs : List Nat) : Prop := ∀ x∈xs, x=9
+
+theorem allnine_or_first (xs : List Nat) :
+    AllNine xs ∨ ∃ p q r, AllNine p ∧ q≠9 ∧ xs=p++q::r := by
+  induction xs with
+  | nil => exact Or.inl (by simp [AllNine])
+  | cons x xs ih =>
+    by_cases hx : x=9
+    · rcases ih with hn | ⟨p,q,r,hp,hq,he⟩
+      · apply Or.inl
+        intro y hy
+        rcases List.mem_cons.mp hy with rfl|hy
+        · exact hx
+        · exact hn y hy
+      · refine Or.inr ⟨x::p,q,r,?_,hq,?_⟩
+        · intro y hy
+          rcases List.mem_cons.mp hy with rfl|hy
+          · exact hx
+          · exact hp y hy
+        · simp only [List.cons_append,he]
+    · exact Or.inr ⟨[],x,xs,by simp [AllNine],hx,rfl⟩
+
+theorem signature_nine_prefix (p r : List Nat) (c : Option Nat) (hp : AllNine p) :
+    signature (p++r) c=signature r c := by
+  induction p with
+  | nil => rfl
+  | cons x p ih =>
+    have hx := hp x List.mem_cons_self
+    have hp' : AllNine p := fun y hy => hp y (List.mem_cons_of_mem _ hy)
+    simp only [List.cons_append,signature,hx,if_pos rfl]
+    exact ih hp'
+
+theorem signature_first (p r : List Nat) (q : Nat) (c : Option Nat)
+    (hp : AllNine p) (hq : q≠9) :
+    signature (p++q::r) c=some (q/10) := by
+  rw [signature_nine_prefix p (q::r) c hp]
+  simp [signature,hq]
+
+theorem trace_join {N : Nat} {M : DFA N} {a b c : Key N}
+    {xs ys : List Nat} {ls ms : List (Key N)}
+    (h : KeyTrace M a b xs ls) (h' : KeyTrace M b c ys ms) :
+    ∃ ks, KeyTrace M a c (xs++ys) ks := by
+  induction h with
+  | nil a => exact ⟨ms,h'⟩
+  | @cons a b c' y zs ks he ht ih =>
+    obtain ⟨ns,hn⟩ := ih h'
+    exact ⟨a::ns,.cons he hn⟩
+
+/-- Split an exact key trace at a retained, explicitly marked
+emitted edge. Prefix and suffix still have their original interface
+keys; the marked original edge is not approximated. -/
+theorem trace_split_mark {N : Nat} {M : DFA N} {a b : Key N}
+    (p r : List Nat) (q : Nat) {ks : List (Key N)}
+    (h : KeyTrace M a b (p++q::r) ks) :
+    ∃ u v : Key N, ∃ ls ms,
+      KeyTrace M a u p ls ∧ EdgeBetween M u v q ∧ KeyTrace M v b r ms := by
+  induction p generalizing a ks with
+  | nil =>
+    change KeyTrace M a b (q::r) ks at h
+    cases h with
+    | @cons a v b q r ms he ht => exact ⟨a,v,[a],ms,.nil _,he,ht⟩
+  | cons x p ih =>
+    change KeyTrace M a b (x::(p++q::r)) ks at h
+    cases h with
+    | @cons a b' b x zs ks' he ht =>
+      obtain ⟨u,v,ls,ms,hp,hq,hr⟩ := ih ht
+      exact ⟨u,v,a::ls,ms,.cons he hp,hq,hr⟩
+
+/-- Signature-preserving exact loop erasure. If the trace emits
+nothing but nine, ordinary shortening preserves that fact. Otherwise
+retain its literal FIRST non-nine original edge, shorten independently
+on either side and then rejoin. Terminal suffix e and center c are
+external records retained verbatim. Bound: at most 2K-1 emitted
+cells, including the marked edge, where K=|carry×source DFA|. -/
+theorem trace_shorten_signature {N : Nat} {M : DFA N} {a b : Key N}
+    {ys : List Nat} {ks : List (Key N)} (h : KeyTrace M a b ys ks)
+    (ha : ValidKey a) (e : List Nat) (c : Option Nat) :
+    ∃ zs ls, KeyTrace M a b zs ls ∧ zs.Sublist ys ∧
+      zs.length+1≤2*(keys N).length ∧
+      signature (zs++e) c=signature (ys++e) c := by
+  rcases allnine_or_first ys with hy | ⟨p,q,r,hp,hq,he⟩
+  · obtain ⟨zs,ls,hz,hsub,hlen⟩ := trace_shorten h ha
+    have hzn : AllNine zs := fun x hx => hy x (hsub.subset hx)
+    exact ⟨zs,ls,hz,hsub,by omega,
+      (signature_nine_prefix zs e c hzn).trans (signature_nine_prefix ys e c hy).symm⟩
+  · subst ys
+    obtain ⟨u,v,ls,ms,hl,hmark,hr⟩ := trace_split_mark p r q h
+    have hmark0 := hmark
+    obtain ⟨x,hx,_⟩ := hmark0
+    have hv : ValidKey v := (Table.edge_sound _ hx).2.1
+    obtain ⟨p',pl,hp',hps,hplen⟩ := trace_shorten hl ha
+    obtain ⟨r',rl,hr',hrs,hrlen⟩ := trace_shorten hr hv
+    obtain ⟨ks',hjoin⟩ := trace_join hp' (KeyTrace.cons hmark hr')
+    have hsub : (p'++q::r').Sublist (p++q::r) := hps.append (hrs.cons₂ _)
+    have hp'n : AllNine p' := fun z hz => hp z (hps.subset hz)
+    refine ⟨p'++q::r',ks',hjoin,hsub,?_,?_⟩
+    · simp only [List.length_append,List.length_cons]
+      omega
+    · rw [List.append_assoc,List.cons_append,List.append_assoc,List.cons_append]
+      exact (signature_first p' (r'++e) q c hp'n hq).trans
+        (signature_first p (r++e) q c hp hq).symm
+
+#print axioms allnine_or_first
+#print axioms signature_nine_prefix
+#print axioms signature_first
+#print axioms trace_join
+#print axioms trace_split_mark
+#print axioms trace_shorten_signature
+end Fusion196.SignaturePreservingTrace
