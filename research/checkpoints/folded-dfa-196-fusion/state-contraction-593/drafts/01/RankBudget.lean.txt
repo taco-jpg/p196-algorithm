@@ -1,0 +1,191 @@
+import ProductiveRank
+
+/-!
+Weighted rank loss for antichains of marked states in the action of a
+return word. Marks may have predecessors. Chains of compatible overlapping
+contexts add their losses independently.
+-/
+namespace Fusion196.RankBudget
+open Agent107.FoldedDFA Agent107.FoldedTransducer
+open Agent104.DFASafety.FinitePrefixCertificate Fusion196.ProductiveRank
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+
+variable {N r k : Nat} {M : DFA N} {u x : Block}
+
+def Marks (M : DFA N) (u x : Block) (k : Nat) : Prop :=
+  ∃ g : Fin k → Fin N, (∀ i, Image M u (g i)) ∧
+    ∀ i j n, M.run (g i) (copies x n) = g j → n = 0 ∧ i = j
+
+private theorem cat (M : DFA N) (q : Fin N) (x : Block) (a b : Nat) :
+    M.run (M.run q (copies x a)) (copies x b) = M.run q (copies x (a+b)) := by
+  rw [copies_add,DFA.run_append]
+
+private theorem endpoint_loop (M : DFA N) (q : Fin N) (x : Block) :
+    ∃ t, 0 < t ∧ M.run (M.run q (copies x N)) (copies x t) = M.run q (copies x N) := by
+  apply Classical.byContradiction
+  intro hn
+  let f : Fin (N+1) → Fin N := fun i => M.run q (copies x i.val)
+  have neq (i j : Fin (N+1)) (h : i.val < j.val) : f i ≠ f j := by
+    intro he
+    apply hn
+    refine ⟨j.val-i.val,by omega,?_⟩
+    have hx := congrArg (fun t => M.run t (copies x (N-i.val))) he
+    change M.run (M.run q (copies x i.val)) (copies x (N-i.val)) =
+      M.run (M.run q (copies x j.val)) (copies x (N-i.val)) at hx
+    rw [cat,cat,show i.val + (N-i.val) = N by omega,
+      show j.val + (N-i.val) = N + (j.val-i.val) by omega] at hx
+    rw [cat]
+    exact hx.symm
+  have hi : ∀ i j, f i = f j → i = j := by
+    intro i j he
+    have h1 : ¬ i.val < j.val := fun h => neq i j h he
+    have h2 : ¬ j.val < i.val := fun h => neq j i h he.symm
+    exact Fin.ext (by omega)
+  have := fin_injective_le _ _ f hi
+  omega
+
+/-- Follow predecessors until finding an element of Im(u) outside Im(u x).
+A nonperiodic mark cannot have arbitrarily deep predecessors. -/
+theorem source {q : Fin N} (hq : Image M u q)
+    (hn : ∀ t, 0 < t → M.run q (copies x t) ≠ q) :
+    ∃ (a : Fin N) (d : Nat), M.run (M.run a u) (copies x d) = q ∧
+      ∀ b : Fin N, M.run b (u ++ x) ≠ M.run a u := by
+  apply Classical.byContradiction
+  intro h
+  have pred : ∀ d : Nat, ∃ a, M.run (M.run a u) (copies x d) = q := by
+    intro d
+    induction d with
+    | zero =>
+      obtain ⟨p,hp⟩ := hq
+      exact ⟨p,hp⟩
+    | succ d ih =>
+      obtain ⟨a,ha⟩ := ih
+      have hx : ∃ b, M.run b (u ++ x) = M.run a u := by
+        apply Classical.byContradiction
+        intro hnone
+        exact h ⟨a,d,ha,fun b hb => hnone ⟨b,hb⟩⟩
+      obtain ⟨b,hb⟩ := hx
+      refine ⟨b,?_⟩
+      rw [show d+1=1+d by omega,copies_add,DFA.run_append]
+      change M.run (M.run (M.run b u) x) (copies x d) = q
+      rw [← DFA.run_append M b u x,hb,ha]
+  obtain ⟨a,ha⟩ := pred N
+  obtain ⟨t,ht,he⟩ := endpoint_loop M (M.run a u) x
+  rw [ha] at he
+  exact hn t ht he
+
+private theorem combine (M : DFA N) (u : Block)
+    (f : Fin r → Fin N) (g : Fin k → Fin N)
+    (hf : ∀ i j, M.run (f i) u = M.run (f j) u → i = j)
+    (hg : ∀ i j, M.run (g i) u = M.run (g j) u → i = j)
+    (sep : ∀ i j, M.run (f i) u ≠ M.run (g j) u) :
+    RankGE M u (r+k) := by
+  let a : Fin (r+k) → Fin N := fun i =>
+    if h : i.val < r then f ⟨i.val,h⟩ else g ⟨i.val-r,by omega⟩
+  refine ⟨a,?_⟩
+  intro i j he
+  by_cases hi : i.val < r <;> by_cases hj : j.val < r
+  · simp only [a,dif_pos hi,dif_pos hj] at he
+    exact Fin.ext (congrArg Fin.val (hf _ _ he))
+  · simp only [a,dif_pos hi,dif_neg hj] at he
+    exact False.elim (sep _ _ he)
+  · simp only [a,dif_neg hi,dif_pos hj] at he
+    exact False.elim (sep _ _ he.symm)
+  · simp only [a,dif_neg hi,dif_neg hj] at he
+    have hv : i.val-r = j.val-r := congrArg Fin.val (hg _ _ he)
+    exact Fin.ext (by omega)
+
+/-- Each independent mark costs a separate state in this rank loss. -/
+theorem weighted_drop (hret : ∃ a : Block, u ++ x = a ++ u)
+    (hmark : Marks M u x k) (hr : RankGE M (u ++ x) r) : RankGE M u (r+k) := by
+  obtain ⟨z,hz⟩ := hret
+  obtain ⟨f,hf⟩ := hr
+  obtain ⟨g,hg,hm⟩ := hmark
+  have hs (i : Fin k) : ∃ (a : Fin N) (d : Nat), M.run (M.run a u) (copies x d) = g i ∧
+      ∀ b : Fin N, M.run b (u ++ x) ≠ M.run a u := by
+    apply source (hg i)
+    intro t ht he
+    have := (hm i i t he).1
+    omega
+  let a (i : Fin k) := Classical.choose (hs i)
+  let d (i : Fin k) := Classical.choose (Classical.choose_spec (hs i))
+  have hd (i : Fin k) : M.run (M.run (a i) u) (copies x (d i)) = g i ∧
+      ∀ b : Fin N, M.run b (u ++ x) ≠ M.run (a i) u :=
+    Classical.choose_spec (Classical.choose_spec (hs i))
+  have eq (i : Fin r) : M.run (M.run (f i) z) u = M.run (f i) (u ++ x) := by
+    rw [hz,DFA.run_append]
+  have ord (i j : Fin k) (hle : d i ≤ d j)
+      (he : M.run (a i) u = M.run (a j) u) : i = j := by
+    refine (hm i j (d j - d i) ?_).2
+    rw [← (hd i).1,cat, Nat.add_sub_of_le hle,he,(hd j).1]
+  apply combine M u (fun i => M.run (f i) z) a
+  · intro i j he
+    rw [eq,eq] at he
+    exact hf i j he
+  · intro i j he
+    by_cases hle : d i ≤ d j
+    · exact ord i j hle he
+    · exact (ord j i (by omega) he.symm).symm
+  · intro i j he
+    rw [eq] at he
+    exact (hd j).2 (f i) he
+
+/-- Larger contexts need only contain the preceding return as a factor. -/
+inductive Layers (M : DFA N) : Block → Nat → Prop where
+  | base (v : Block) : Layers M v 0
+  | extend {v u x : Block} {r k : Nat} :
+      (∃ a : Block, u ++ x = a ++ u) → Marks M u x k →
+      Occurs (u ++ x) v → Layers M v r → Layers M u (r+k)
+
+theorem layers_rank (h : Layers M u k) : RankGE M u (1+k) := by
+  induction h with
+  | base v =>
+    exact ⟨fun _ => M.start,fun i j _ => Fin.ext (by omega)⟩
+  | extend hr hm ho _ ih =>
+    rw [← Nat.add_assoc]
+    exact weighted_drop hr hm (rank_factor ho ih)
+
+theorem layers_bound (h : Layers M u k) : 1+k ≤ N := rank_bound (layers_rank h)
+
+structure Cut where
+  pre : Block
+  tail : Block
+  center : Option Nat
+
+def test (u x : Block) (a b : Cut) (n : Nat) : Word :=
+  ⟨a.pre ++ u ++ copies x n ++ b.tail,b.center⟩
+
+/-- Arithmetic witnesses, including off-diagonal tests at zero copies. -/
+theorem marks_of_tests (a : Fin k → Cut)
+    (hp : ∀ i, M.accepts (test u x (a i) (a i) 0))
+    (hn : ∀ i j n, ¬ (n = 0 ∧ i = j) → ¬ M.accepts (test u x (a i) (a j) n)) :
+    Marks M u x k := by
+  refine ⟨fun i => M.run (M.run M.start (a i).pre) u, fun _ => ⟨_,rfl⟩,?_⟩
+  intro i j n he
+  apply Classical.byContradiction
+  intro h
+  apply hn i j n h
+  have ht := hp j
+  simp only [DFA.accepts,test,copies,DFA.run_append,DFA.run_nil] at ht ⊢
+  rw [he]
+  exact ht
+
+theorem no_dfa_of_unbounded_layers
+    (h : ∀ (n : Nat) (A : DFA n), Closed A → Safe A → A.accepts ⟨[7],some 18⟩ →
+      ∀ k, ∃ u, Layers A u k) :
+    ∀ (n : Nat) (A : DFA n), Closed A → Safe A → ¬ A.accepts ⟨[7],some 18⟩ := by
+  intro n A hc hs ha
+  obtain ⟨v,hv⟩ := h n A hc hs ha n
+  have := layers_bound hv
+  omega
+
+#print axioms source
+#print axioms weighted_drop
+#print axioms layers_rank
+#print axioms layers_bound
+#print axioms marks_of_tests
+#print axioms no_dfa_of_unbounded_layers
+
+end Fusion196.RankBudget
