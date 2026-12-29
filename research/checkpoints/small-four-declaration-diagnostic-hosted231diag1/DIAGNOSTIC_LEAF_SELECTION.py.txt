@@ -1,0 +1,47 @@
+        diagnostic_objects = self.work / "diagnostic_objects"
+        diagnostic_objects.mkdir(exist_ok=False)
+        require(len(TARGETS) == 1, "Diagnostic must contain exactly one target")
+        spec = TARGETS[0]
+        module = spec["module"]
+        component = self.report["modules"][0]
+        component["status"] = "RUNNING_DIAGNOSTIC_ONLY"
+        component["stage_offset"] = len(self.report["stages"])
+        component["default_replay_status"] = "UNRUN_BY_DIAGNOSTIC_POLICY"
+        component["full_literal_audit_status"] = "UNRUN_BY_DIAGNOSTIC_POLICY"
+        component["accepted"] = False
+        marker = source_root / DIAGNOSTIC_POLICY["marker_file"]
+        source_stat = source_root.stat()
+        require(source_root.is_dir() and not source_root.is_symlink() and
+                source_stat.st_uid == os.getuid(), "Diagnostic cwd is not an owned fresh directory")
+        require(not os.path.lexists(marker), "Diagnostic marker must be absent before launch")
+        self.report["diagnostic_prelaunch"] = {
+            "fresh_source_cwd": str(source_root), "cwd_created_exclusively_this_attempt": True,
+            "cwd_uid": source_stat.st_uid, "marker_absent": True,
+            "marker_path": str(marker), "observed_unix_ns": time.time_ns()}
+        target = diagnostic_objects / (module + ".marked.olean")
+        require(not os.path.lexists(target), "Diagnostic object path is not fresh")
+        protected = [*self.source_paths, *self.provider_paths, *native_paths]
+        self.save()
+        try:
+            self.stage("01_" + module + "_diagnostic_compile", "leaf", "compile",
+                       [*strict, "-o", str(target), module + ".lean"],
+                       source_root, env, spec["source_queries"], protected)
+            require(target.is_file() and not target.is_symlink(),
+                    "Diagnostic compile produced no regular marked object")
+            component["diagnostic_object"] = {**fingerprint(target),
+                "diagnostic_only": True, "component_accepted": False, "reuse_allowed": False}
+            component["source_query_outputs"] = len(spec["source_queries"])
+            component["audit_query_outputs"] = 0
+            component["status"] = "DIAGNOSTIC_COMPILE_PASS_PENDING_FINAL_BINDINGS"
+            self.report["diagnostic_compile_completed"] = True
+        except BaseException as error:
+            component["status"] = "DIAGNOSTIC_COMPILE_FAILED_ZERO_ADMITTED"
+            component["failure_type"], component["failure"] = type(error).__name__, str(error)
+            self.save()
+            raise
+        finally:
+            self.capture_diagnostic_marker(source_root)
+        self.report["status"] = "DIAGNOSTIC_ONLY_PENDING_FINAL_BINDINGS"
+        self.save()
+        return
+

@@ -1,0 +1,89 @@
+    def capture_diagnostic_marker(self, source_root):
+        path = source_root / DIAGNOSTIC_POLICY["marker_file"]
+        result = {
+            "path": str(path), "capture_attempted": True,
+            "maximum_preserved_bytes": DIAGNOSTIC_POLICY["marker_max_bytes"],
+            "present": None, "whole_file_preserved": False,
+            "truncated": False, "partial_record": None,
+            "last_complete_expected_record": None,
+            "hotspot_or_cause_inferred": False}
+        fd = None
+        try:
+            try:
+                fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
+            except FileNotFoundError:
+                result.update(status="MISSING", present=False,
+                              qualification="No progress location or internal cause inferred.")
+            if fd is not None:
+                before = os.fstat(fd)
+                require(stat.S_ISREG(before.st_mode) and before.st_uid == os.getuid(),
+                        "Diagnostic marker is not an owned regular file")
+                chunks, read_bytes = [], 0
+                limit = DIAGNOSTIC_POLICY["marker_max_bytes"]
+                while read_bytes < limit + 1:
+                    chunk = os.read(fd, limit + 1 - read_bytes)
+                    if not chunk:
+                        break
+                    chunks.append(chunk)
+                    read_bytes += len(chunk)
+                after = os.fstat(fd)
+                raw_read = b"".join(chunks)
+                raw = raw_read[:limit]
+                stable = all(getattr(before, key) == getattr(after, key) for key in
+                             ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_mode"))
+                truncated = len(raw_read) > limit or before.st_size > limit or after.st_size > limit
+                whole = stable and not truncated and len(raw) == before.st_size
+                destination = self.evidence / "diagnostic" / DIAGNOSTIC_POLICY["marker_file"]
+                exact_write(destination, raw)
+                split = raw.split(b"\n")
+                complete_lines = split[:-1]
+                partial = split[-1]
+                matched = 0
+                for index, line in enumerate(complete_lines):
+                    if index >= len(DIAGNOSTIC_MARKER_RECORDS) or line != DIAGNOSTIC_MARKER_RECORDS[index].encode("utf-8"):
+                        break
+                    matched += 1
+                status = ("CHANGED_DURING_CAPTURE" if not stable else
+                          "BOUNDED_PREFIX_TRUNCATED" if truncated else
+                          "PRESERVED_PARTIAL_RECORD" if partial else
+                          "PRESERVED_EMPTY" if not raw else "PRESERVED_COMPLETE_RECORDS")
+                result.update(
+                    status=status, present=True, original_size_before=before.st_size,
+                    original_size_after=after.st_size, stable_during_capture=stable,
+                    whole_file_preserved=whole, truncated=truncated,
+                    preserved_path=str(destination.relative_to(self.evidence)),
+                    preserved_identity={"bytes": len(raw), "sha256": sha_bytes(raw),
+                                        "git_blob_sha1": git_blob_sha1(raw)},
+                    identity_scope="WHOLE_FILE" if whole else "PRESERVED_BOUNDED_BYTES_ONLY",
+                    base64=base64.b64encode(raw).decode("ascii"),
+                    complete_line_count=len(complete_lines),
+                    exact_expected_complete_prefix_count=matched,
+                    unexpected_complete_records=len(complete_lines) != matched,
+                    partial_record=bool(partial), partial_record_bytes=len(partial),
+                    last_complete_expected_record=(json.loads(DIAGNOSTIC_MARKER_RECORDS[matched - 1])
+                                                   if matched else None),
+                    all_expected_records_observed=(whole and not partial and
+                                                   matched == len(DIAGNOSTIC_MARKER_RECORDS) ==
+                                                   len(complete_lines)),
+                    qualification="Raw bounded bytes, including any incomplete final record, are preserved without normalization. A marker records command progress only; no cause, tactic hotspot or component acceptance is inferred.")
+        except BaseException as error:
+            result.update(status="CAPTURE_FAILED", error_type=type(error).__name__,
+                          error=str(error), qualification="Capture failure does not replace the actual compile result.")
+            if isinstance(error, StoppedBySignal):
+                raise
+        finally:
+            if fd is not None:
+                try:
+                    os.close(fd)
+                except OSError as error:
+                    result["close_error"] = {"type": type(error).__name__, "message": str(error)}
+            self.report["diagnostic_marker"] = result
+            try:
+                atomic_json(self.evidence / "diagnostic/MARKER_CAPTURE.json", result)
+                self.save()
+            except BaseException as error:
+                self.report["diagnostic_marker_capture_write_error"] = {
+                    "type": type(error).__name__, "message": str(error)}
+                if isinstance(error, StoppedBySignal):
+                    raise
+
