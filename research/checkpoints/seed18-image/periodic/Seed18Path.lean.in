@@ -1,0 +1,98 @@
+import Seed18Period
+
+/-! Arbitrarily many decimal steps can alternate with edits by blocks of
+    18 pairs. The edited histories are distinguished from actual orbits. -/
+namespace Fusion196.Seed18Image
+open Lychrel196 DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent107.FoldedDFA.Encoding
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Agent104.DFASafety.NativeEncodingCompleteness
+open Fusion196.TerminalSaturation Fusion196.Loops
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- The least set starting at the actual fold of 196 and closed under
+    physical steps and addition or removal of any multiple of p pairs. -/
+inductive History (p : Nat) : Word → Prop where
+  | initial : History p seed
+  | advance (L : Nat) (q : Nat → Nat) (ha : Admissible L q)
+      (h : History p (foldPrefix L q)) :
+      History p (foldPrefix (nextWidth q L) (nextColumns q L))
+  | insert (xs ys : List Nat) (c : Option Nat) (d : Nat) (hd : p ∣ d)
+      (h : History p ⟨xs ++ ys, c⟩) :
+      History p ⟨xs ++ (List.replicate d 18 ++ ys), c⟩
+  | erase (xs ys : List Nat) (c : Option Nat) (d : Nat) (hd : p ∣ d)
+      (h : History p ⟨xs ++ (List.replicate d 18 ++ ys), c⟩) :
+      History p ⟨xs ++ ys, c⟩
+
+def CollisionTest (p : Nat) : Prop :=
+  ∃ L q, Admissible L q ∧ History p (foldPrefix L q) ∧ BadWord L q
+
+theorem history_accepted {N : Nat} (M : DFA N) (hc : Closed M)
+    (hs : M.accepts seed) {p : Nat} (per : ∀ d, p ∣ d → Periodic M d)
+    {w : Word} (hw : History p w) : M.accepts w := by
+  induction hw with
+  | initial => exact hs
+  | advance L q ha _ ih => exact hc L q ha ih
+  | insert xs ys c d hd _ ih => exact (per d hd xs ys c).mpr ih
+  | erase xs ys c d hd _ ih => exact (per d hd xs ys c).mp ih
+
+theorem history_box {p r s : Nat} (hr : p ∣ r) (hs : p ∣ s) :
+    History p (insertedSeed r s) := by
+  have inner := History.insert [7] [] (some 18) s hs History.initial
+  simp only [List.append_nil] at inner
+  exact History.insert [] (7 :: List.replicate s 18) (some 18) r hr inner
+
+/-- Total safety of a controlled closure implies ordinary all-time safety
+    after any admissible endpoint of any one of its histories. -/
+theorem history_value {p : Nat} (h : ¬ CollisionTest p)
+    (L : Nat) (q : Nat → Nat) (ha : Admissible L q) (hw : History p (foldPrefix L q)) :
+    IsLychrel (value q L) := by
+  let A : Nat → (Nat → Nat) → Prop := fun n a => Admissible n a ∧ History p (foldPrefix n a)
+  exact symbolic_language_seed_sound A
+    (fun n a hn => ⟨NormalizationBridge.admissible_next a n hn.1, History.advance n a hn.1 hn.2⟩)
+    (fun n a hn bad => h ⟨n,a,hn.1,hn.2,bad⟩) L q ha ⟨ha,hw⟩
+
+/-- The ordinary grid conclusion also follows from a nonregular closure,
+    with the same divisor and no finite-machine hypothesis. -/
+theorem history_ordinary {p : Nat} (h : ¬ CollisionTest p)
+    (r s : Nat) (hr : p ∣ r) (hs : p ∣ s) : IsLychrel (numeral r s) := by
+  have hd := numeral_canonical r s
+  have ht := history_value h _ _ (NormalizationBridge.canonical_admissible _ _ _ hd)
+    (by rw [numeral_fold]; exact history_box hr hs)
+  have he := step_eq_word_value _ _ (columnSum (digits r s) (size r s)) _ hd (fun _ _ => rfl)
+  rw [← he] at ht
+  intro t
+  cases t with
+  | zero => exact numeral_not_palindrome r s
+  | succ t => rw [← orbit_from_step]; exact ht t
+
+theorem cover_implies_controlled (h : Cover) (p : Nat) (hp : 0 < p) :
+    CollisionTest p := by
+  apply Classical.byContradiction
+  intro hn
+  obtain ⟨r,s,t,_,hr,hs,ht⟩ := h p hp
+  exact history_ordinary hn r s hr hs t ht
+
+theorem history_separation {N : Nat} (M : DFA N) (hc : Closed M)
+    (hs : Safe M) (ha : M.accepts seed) (hi : injectiveLetter M 18) (b : Nat) :
+    ∃ p : Nat, b < p ∧ ¬ CollisionTest p := by
+  obtain ⟨p,hp,h⟩ := common_period M hi b
+  refine ⟨p,hp,?_⟩
+  rintro ⟨L,q,had,hw,hb⟩
+  exact hs L q had (history_accepted M hc ha (fun d hd => identity_periodic M (h d hd)) hw) hb
+
+theorem bare_noninjective_of_controlled {N : Nat} (B : BooleanDFA N)
+    (raw : Fin N → MonitorState → Bool) (rb : State → Fin N → Fin N → Bool)
+    (pass : checkBooleanCertificate196 B raw rb = true)
+    (h : ∀ p : Nat, 0 < p → CollisionTest p) : ¬ injectiveLetter B.toDFA 18 := by
+  intro hi
+  simp only [checkBooleanCertificate196, Bool.and_eq_true, and_assoc] at pass
+  obtain ⟨ho,hs,hh,h0⟩ := pass
+  obtain ⟨p,hp,hp'⟩ := history_separation B.toDFA
+    ((closed_iff_exists_boolean_horn _).mpr ⟨rb,hh⟩)
+    (safety_rows_sound B raw hs ((checkOneHot_iff B).mp ho))
+    ((checkActual196Seed_iff B).mp h0) hi 0
+  exact hp' (h p hp)
+
+end Fusion196.Seed18Image
