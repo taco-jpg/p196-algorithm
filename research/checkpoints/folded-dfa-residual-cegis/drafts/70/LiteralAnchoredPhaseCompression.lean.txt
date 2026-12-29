@@ -1,0 +1,133 @@
+import LiteralPhaseJointTimeInjective
+namespace Fusion196.LiteralAnchoredPhaseCompression
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitPorts Fusion196.LiteralLimitLedger
+open Fusion196.LiteralStableNormalize Fusion196.LiteralNormalizedTrimLedger
+open Fusion196.LiteralNormalizedTrimEndpoints Fusion196.LiteralGrowthTrimPalette Fusion196.LiteralGrowthTrimSuffix
+open Fusion196.LiteralNormalizedLeft Fusion196.LiteralTwoPhaseLengthReflect
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Flat output equal to the toggled stable core, with both outgoing
+bits equal to the stable port, determines its exact source symbol
+and both incoming bits. -/
+theorem flat_stable_backstep (x a : Nat) {u v : State}
+    (hx : x=6∨x=12) (h : Transition u a v) (hg : u.overflow=0)
+    (hl : u.low≤1) (hvl : v.low=x/10) (hvh : v.high=x/10)
+    (he : emit u a v.high=toggleSix x) :
+    a=x ∧ u.low=x/10 ∧ u.high=x/10 := by
+  have ha := h.1
+  have hlo := congrArg State.low h.2.2.2.2
+  change v.low=(a+u.low)/10 at hlo
+  have hhi := h.2.2.2.1
+  change (a+v.high)/10=u.high at hhi
+  rw [hvl] at hlo
+  rw [hvh] at hhi he
+  rcases hx with rfl|rfl <;> simp [emit,hg,toggleSix] at he hlo hhi ⊢ <;> omega
+
+theorem flat_segment_suffix (x : Nat) (hx : x=6∨x=12)
+    (r : List Nat) {ys : List Nat} {t : State}
+    (h : Segment (initial 0) r.reverse ys t)
+    (hl : t.low=x/10) (hh : t.high=x/10) (k : Nat)
+    (hk : k≤(stripHead (toggleSix x) ys.reverse).1) :
+    k≤r.length ∧ ∀ a∈r.take k,a=x := by
+  induction k generalizing r ys t with
+  | zero => simp
+  | succ k ih =>
+    cases r with
+    | nil =>
+      simp only [List.reverse_nil] at h
+      cases h
+      simp [stripHead] at hk
+    | cons a r =>
+      rw [List.reverse_cons] at h
+      obtain ⟨u,zs,hpre,htr,hout⟩ := segment_snoc h
+      have hg := segment_overflow_same hpre
+      change u.overflow=0 at hg
+      have hlu := segment_end_low_bit hpre (by decide)
+      rw [hout,List.reverse_append] at hk
+      simp only [List.reverse_cons,List.reverse_nil,List.nil_append,List.singleton_append] at hk
+      by_cases he : emit u a t.high=toggleSix x
+      · have hb := flat_stable_backstep x a hx htr hg hlu hl hh he
+        simp [stripHead,he] at hk
+        have hr := ih r hpre hb.2.1 hb.2.2 (by omega)
+        refine ⟨by simpa using Nat.succ_le_succ hr.1,?_⟩
+        intro b hbmem
+        simp only [List.take_succ_cons,List.mem_cons] at hbmem
+        rcases hbmem with heq|htail
+        · exact heq.trans hb.1
+        · exact hr.2 b htail
+      · simp [stripHead,he] at hk
+
+theorem flat_trim_suffix (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (hg : sampleOverflow C=0) (k : Nat)
+    (hk : k+1≤leftTrim C) :
+    k≤C.left.length ∧ ∀ a∈C.left.reverse.take k,a=C.symbol := by
+  have h := (advance_port_segments C hp hs).1
+  rw [hg] at h
+  have hr : (C.symbol::C.left.reverse).reverse=C.left++[C.symbol] := by simp
+  rw [←hr] at h
+  have ht := (advance_cert C hp hs).toggle
+  have hk' : k+1≤(stripHead (toggleSix C.symbol) (advance C).left.reverse).1 := by
+    simpa [leftTrim,ht] using hk
+  have hz := flat_segment_suffix C.symbol hs _ h rfl rfl (k+1) hk'
+  simpa [List.take_succ_cons] using hz
+
+theorem short_norm_forces_palette (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (B : Nat) (h : (normLeftUpdate (C.left,C.symbol)).1.length≤B) :
+    (sampleOverflow C=0 ∧
+      C.left.length-B≤C.left.length ∧ ∀ a∈C.left.reverse.take (C.left.length-B),a=C.symbol) ∨
+    (sampleOverflow C=1 ∧ C.left.length+1-B≤C.left.length ∧
+      ∀ a∈C.left.reverse.take (C.left.length+1-B),Palette C.symbol a) := by
+  have he := norm_left_length_balance C hp hs
+  have hb := sample_overflow_bit C hp
+  by_cases h0 : sampleOverflow C=0
+  · left
+    refine ⟨h0,by omega,?_⟩
+    by_cases hs' : C.left.length≤B
+    · simp [Nat.sub_eq_zero_of_le hs']
+    · exact (flat_trim_suffix C hp hs h0 _ (by omega)).2
+  · right
+    have h1 : sampleOverflow C=1 := by omega
+    exact ⟨h1,(growth_trim_ge_iff C hp hs h1 _).mp (by omega)⟩
+
+/-- Exact cofinal consequence at a supplied phase, not necessarily
+the current anchored phase. The opposite normalization has full
+length, and an arbitrarily long literal suffix is in that phase's
+palette. Flat is the smaller alphabet consisting of x alone. -/
+theorem anchored_short_one_phase (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d B x : Nat) (hx : x=6∨x=12)
+    (h : (normLeftUpdate ((capAt C d).left,x)).1.length≤B)
+    (hd : B<C.left.length+d+1) :
+    (normLeftUpdate ((capAt C d).left,toggleSix x)).1.length=C.left.length+d+1 ∧
+      ∀ a∈(capAt C d).left.reverse.take (C.left.length+d-B),Palette x a := by
+  have hP := (capAt_physical_stable C hp hs d).1
+  obtain ⟨h6,h12⟩ := left_phase_caps_physical _ hP
+  have hlen := (capAt_lengths C hp hs d).1
+  have hm := two_phase_norm_length_max _ h6 h12
+  rw [hlen] at hm
+  let D := leftPhaseCap (capAt C d).left x
+  have hpD : Physical (D.word 1) := by
+    rcases hx with h|h <;> subst x <;> assumption
+  have hD : StableSix D := hx
+  have hnorm : (normLeftUpdate (D.left,D.symbol)).1.length≤B := h
+  have hleft : D.left.length=C.left.length+d := hlen
+  refine ⟨?_,?_⟩
+  · rcases hx with rfl|rfl <;> simp [toggleSix] <;> omega
+  · rcases short_norm_forces_palette D hpD hD B hnorm with hf|hg
+    · rw [←hleft]
+      intro a ha
+      exact Or.inl (hf.2.2 a ha)
+    · rw [←hleft]
+      intro a ha
+      have hsub : D.left.length-B≤D.left.length+1-B := by omega
+      have hpal := (paletteCount_ge_iff x (D.left.length+1-B) D.left.reverse).mpr ⟨by simpa using hg.2.1,hg.2.2⟩
+      exact ((paletteCount_ge_iff x (D.left.length-B) D.left.reverse).mp (by omega)).2 a ha
+
+#print axioms flat_stable_backstep
+#print axioms flat_segment_suffix
+#print axioms flat_trim_suffix
+#print axioms short_norm_forces_palette
+#print axioms anchored_short_one_phase
+end Fusion196.LiteralAnchoredPhaseCompression
