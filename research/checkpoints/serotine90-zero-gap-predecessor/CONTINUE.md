@@ -1,3 +1,13 @@
+# Checkpoint491 native continuation
+
+The new active workflow .github/workflows/serotine90-incoming-continuation.yml verifies ONLY core066b201f, selectedFourth2a116, witnessf149, in that order. Look up the push run by the resulting491commit. Runner6d71f7fb/manifest841bc9ba/reviewa2d63ec1. Before newLean it copies acceptedpair8ea946ca/b7b4fd4d toGitblobs and reports a durablecustodymanifest. Capture and commit those originalobjects without recompilation. Firstfailurestops andpreserves evidence. Acceptedoldworkflow neednotrerun. NoPASSassumeduntilactualrunrecords.
+
+New574selected7967bd6c/auditc908b22a, originalc63cbfa1 and privatehelperrepaircd35009c retained. Originalprivategrowthheadlemma omitted reverse-terminalpremise; fixedsource adds it fromsameq. Publiccontractunchanged. Native0, focusedpeerpending. Notpartof491CI3.
+
+Strongerlocal000witnessinprogress: same574/10149/164ancestry, actual000+terminal100 andallterminalcoefficients<=6,firstpal9,mod99phases108..117,widthbounds; native_route authors, canonical_predecessors reviews. Source/evidencepending; no actual196membership. Do notpromote JSfindingbeforeLean.
+
+Downstream4modulequeue remains87c0307e,933bc3a2,b06ce027,b4ffefff. incoming_review recovers exactacceptedobjectclosure fromb4557fbc/c77a531; noacceptedproviderrebuild. See priorstateb06ccf29/recovery6e1e3556 and checkpoint490actualfiles.
+
 # Continue Root179 after checkpoint490
 
 Read STATE.json and publication/Checkpoint490Recovery.json. Reuse logicalSerotine179 with stablejoin request in recovery; never publishsession. Helpers and rawbyteutility are pinned there. Priorstate4.2MB and oldactualwork remain at predecessor9fe31c1a.
