@@ -1,0 +1,397 @@
+{
+  "schema": "p196-firsthigh-reflection-exact-data-input223-v1",
+  "module": "P196.Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore",
+  "mode": "full",
+  "claim": {
+    "task": {
+      "taskId": "p196-manager803-firsthighreflection96d4-full7-91",
+      "agentNumber": 803,
+      "owner": "bowen",
+      "fence": 1,
+      "expiresAt": 1798556978952,
+      "status": "active",
+      "resultEventId": null,
+      "updatedAt": 1798556078952
+    }
+  },
+  "source": "import P196.Direct196Nongrowth.KFourUnitFourReflectedMinimumCore\n\n/-!\nUniform order information from the SAME FirstHighCut 和 full Q reflection.\nThis module adds no selected source bit, prefix automaton, or room premise\nto the existing actual interface. SOURCE_ONLY_UNCOMPILED.\n-/\nnamespace Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore\n\nopen Lychrel196 DecimalDigits FoldedDecimal\nopen Direct196Nongrowth.KFourUnitFourEarlierHighCore\nopen Direct196Nongrowth.KFourUnitFourReflectedMinimumCore\n\nset_option autoImplicit false\nset_option Elab.async false\n\n/-- An odd Q coefficient in the low P prefix forces the reflected inner\nP carry to one. The existing reflected-suffix theorem then fixes every\nlater Q coefficient before the SAME first high. -/\ntheorem first_high_odd_locks_suffix\n    (P Q Z Y A : Nat → Nat) (K a m i j : Nat)\n    (hR : FourStepRows P Q Z Y A K)\n    (hFirst : FirstHighCut P K a m)\n    (hi : i < m) (hOdd : Q i % 2 = 1)\n    (hij : i < j) (hjm : j < m) :\n    Q j = 9 := by\n  have hiK : i < K := Nat.lt_trans hi hFirst.valid\n  have hLow := hFirst.low_carries i (by omega)\n  have hNext := hFirst.low_carries (i + 1) (by omega)\n  have hBit := carry_bounded P K hR.p_admissible.2.2.1\n    (K - 1 - i) (by omega)\n  have hEquation := next_column_no_overflow P K i hiK\n    hR.p_admissible.2.2.2.1 hR.p_nongrowth\n  rw [hR.pw_columns i hiK, hLow, hNext] at hEquation\n  have hInner : carry P (K - 1 - i) = 1 := by omega\n  have hIndex : K - (i + 1) = K - 1 - i := by omega\n  have hBack : carry P (K - (i + 1)) = 1 := by\n    rw [hIndex]\n    exact hInner\n  have hSuffix := first_high_reflected_suffix P Q Z Y A K a m (i + 1)\n    hR hFirst hBack\n  exact (hSuffix j (by omega) hjm).2.1\n\n/-- Full Q reflection reverses the preceding prefix restriction.\nAll indices remain indices of the supplied Q row. -/\ntheorem first_high_reflected_odd_locks_prefix\n    (P Q Z Y A : Nat → Nat) (K a m i j : Nat)\n    (hR : FourStepRows P Q Z Y A K)\n    (hFirst : FirstHighCut P K a m)\n    (hi : i < K) (hj : j < K) (hji : j < i)\n    (hRight : K - 1 - m < j) (hOdd : Q i % 2 = 1) :\n    Q j = 9 := by\n  have hmK := hFirst.valid\n  have hMirrorI : K - 1 - i < m := by omega\n  have hMirrorJ : K - 1 - j < m := by omega\n  have hMirrorOrder : K - 1 - i < K - 1 - j := by omega\n  have hReflectI := hR.w_admissible.2.2.2.1 i hi\n  have hReflectJ := hR.w_admissible.2.2.2.1 j hj\n  have hOddMirror : Q (K - 1 - i) % 2 = 1 := by\n    rw [← hReflectI]\n    exact hOdd\n  have hNine := first_high_odd_locks_suffix P Q Z Y A K a m\n    (K - 1 - i) (K - 1 - j) hR hFirst hMirrorI hOddMirror\n    hMirrorOrder hMirrorJ\n  exact hReflectJ.trans hNine\n\n/-- Two adjacent departures from the nine suffix locate the SAME\nfirst high and its reflected location. Equality is retained. -/\ntheorem first_high_turn_bounds\n    (P Q Z Y A : Nat → Nat) (K a m i : Nat)\n    (hR : FourStepRows P Q Z Y A K)\n    (hFirst : FirstHighCut P K a m) (hi : i + 1 < K) :\n    (Q i % 2 = 1 → Q (i + 1) ≠ 9 → m ≤ i + 1) ∧\n    (Q i ≠ 9 → Q (i + 1) % 2 = 1 → i + m + 1 ≤ K) := by\n  constructor\n  · intro hOdd hNotNine\n    by_contra hNot\n    have hNextBefore : i + 1 < m := by omega\n    have hNine := first_high_odd_locks_suffix P Q Z Y A K a m\n      i (i + 1) hR hFirst (by omega) hOdd (by omega) hNextBefore\n    exact hNotNine hNine\n  · intro hNotNine hOdd\n    by_contra hNot\n    have hmK := hFirst.valid\n    have hRight : K - 1 - m < i := by omega\n    have hNine := first_high_reflected_odd_locks_prefix P Q Z Y A K a m\n      (i + 1) i hR hFirst hi (by omega) (by omega) hRight hOdd\n    exact hNotNine hNine\n\n/-- This statement uses the first three Q coefficients of the recorded\nfour-edge witness. No completion to an actual symmetric tuple is claimed. -/\ntheorem four_edge_q_window_location\n    (P Q Z Y A : Nat → Nat) (K a m b : Nat)\n    (hR : FourStepRows P Q Z Y A K)\n    (hFirst : FirstHighCut P K a m) (hRoom : b + 2 < K)\n    (hQ0 : Q b = 9) (hQ1 : Q (b + 1) = 0)\n    (hQ2 : Q (b + 2) = 9) :\n    m ≤ b + 1 ∧ b + m + 2 ≤ K := by\n  have hFirstTurn := first_high_turn_bounds P Q Z Y A K a m b\n    hR hFirst (by omega)\n  have hOdd0 : Q b % 2 = 1 := by rw [hQ0]; decide\n  have hNot1 : Q (b + 1) ≠ 9 := by rw [hQ1]; decide\n  have hLeft := hFirstTurn.1 hOdd0 hNot1\n  have hSecondTurn := first_high_turn_bounds P Q Z Y A K a m (b + 1)\n    hR hFirst (by omega)\n  have hOdd2 : Q (b + 1 + 1) % 2 = 1 := by\n    have h : Q (b + 2) % 2 = 1 := by rw [hQ2]; decide\n    simpa only [Nat.add_assoc, Nat.reduceAdd] using h\n  have hRight := hSecondTurn.2 hNot1 hOdd2\n  exact ⟨hLeft, by omega⟩\n\n/-- In the existing s+2=j and m<j arm, the same diagnostic Q window\nrequires extra global room. Every guard is explicit and conditional. -/\ntheorem same_last_cut_q_window_room\n    (P Q Z Y A : Nat → Nat) (K a m s j : Nat)\n    (hR : FourStepRows P Q Z Y A K)\n    (hFirst : FirstHighCut P K a m)\n    (hRoom : s + 9 < K) (hAt : s + 2 = j) (hmj : m < j)\n    (hQ0 : Q (s + 7) = 9) (hQ1 : Q (s + 8) = 0)\n    (hQ2 : Q (s + 9) = 9) :\n    m + j + 7 ≤ K ∧ 2 * m + 8 ≤ K := by\n  have hOne : Q (s + 7 + 1) = 0 := by\n    simpa only [Nat.add_assoc, Nat.reduceAdd] using hQ1\n  have hTwo : Q (s + 7 + 2) = 9 := by\n    simpa only [Nat.add_assoc, Nat.reduceAdd] using hQ2\n  have hLocation := four_edge_q_window_location P Q Z Y A K a m (s + 7)\n    hR hFirst (by omega) hQ0 hOne hTwo\n  have hRight := hLocation.2\n  exact ⟨by omega, by omega⟩\n\n/-- Uniform nonlocal constraints absent from a position-free necessary\nentry relation. This predicate selects no new row or first-high witness. -/\ndef FirstHighReflectionConstraint (Q : Nat → Nat) (K m : Nat) : Prop :=\n  (∀ i j, i < j → j < m → Q i % 2 = 1 → Q j = 9) ∧\n  (∀ i j, j < i → i < K → K - 1 - m < j → Q i % 2 = 1 → Q j = 9) ∧\n  (∀ i, i + 1 < K →\n    (Q i % 2 = 1 → Q (i + 1) ≠ 9 → m ≤ i + 1) ∧\n    (Q i ≠ 9 → Q (i + 1) % 2 = 1 → i + m + 1 ≤ K))\n\ntheorem first_high_reflection_constraint\n    (P Q Z Y A : Nat → Nat) (K a m : Nat)\n    (hR : FourStepRows P Q Z Y A K)\n    (hFirst : FirstHighCut P K a m) :\n    FirstHighReflectionConstraint Q K m := by\n  constructor\n  · intro i j hij hjm hOdd\n    exact first_high_odd_locks_suffix P Q Z Y A K a m i j\n      hR hFirst (by omega) hOdd hij hjm\n  · constructor\n    · intro i j hji hi hRight hOdd\n      exact first_high_reflected_odd_locks_prefix P Q Z Y A K a m i j\n        hR hFirst hi (by omega) hji hRight hOdd\n    · intro i hi\n      exact first_high_turn_bounds P Q Z Y A K a m i hR hFirst hi\n\n#print axioms first_high_odd_locks_suffix\n#print axioms first_high_reflected_odd_locks_prefix\n#print axioms first_high_turn_bounds\n#print axioms four_edge_q_window_location\n#print axioms same_last_cut_q_window_room\n#print axioms FirstHighReflectionConstraint\n#print axioms first_high_reflection_constraint\n\nend Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore\n",
+  "audit": "import P196.Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore\n\nopen Lychrel196 DecimalDigits FoldedDecimal\nopen Direct196Nongrowth.KFourUnitFourEarlierHighCore\nopen Direct196Nongrowth.KFourUnitFourReflectedMinimumCore\nopen Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore\nset_option autoImplicit false\nset_option Elab.async false\n\nexample\n    (P Q Z Y A : Nat → Nat) (K a m i j : Nat)\n    (hR : FourStepRows P Q Z Y A K)\n    (hFirst : FirstHighCut P K a m)\n    (hi : i < m) (hOdd : Q i % 2 = 1)\n    (hij : i < j) (hjm : j < m) :\n    Q j = 9 := by\n  exact @Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.first_high_odd_locks_suffix P Q Z Y A K a m i j hR hFirst hi hOdd hij hjm\n\n#print axioms Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.first_high_odd_locks_suffix\n\nexample\n    (P Q Z Y A : Nat → Nat) (K a m i j : Nat)\n    (hR : FourStepRows P Q Z Y A K)\n    (hFirst : FirstHighCut P K a m)\n    (hi : i < K) (hj : j < K) (hji : j < i)\n    (hRight : K - 1 - m < j) (hOdd : Q i % 2 = 1) :\n    Q j = 9 := by\n  exact @Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.first_high_reflected_odd_locks_prefix P Q Z Y A K a m i j hR hFirst hi hj hji hRight hOdd\n\n#print axioms Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.first_high_reflected_odd_locks_prefix\n\nexample\n    (P Q Z Y A : Nat → Nat) (K a m i : Nat)\n    (hR : FourStepRows P Q Z Y A K)\n    (hFirst : FirstHighCut P K a m) (hi : i + 1 < K) :\n    (Q i % 2 = 1 → Q (i + 1) ≠ 9 → m ≤ i + 1) ∧\n    (Q i ≠ 9 → Q (i + 1) % 2 = 1 → i + m + 1 ≤ K) := by\n  exact @Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.first_high_turn_bounds P Q Z Y A K a m i hR hFirst hi\n\n#print axioms Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.first_high_turn_bounds\n\nexample\n    (P Q Z Y A : Nat → Nat) (K a m b : Nat)\n    (hR : FourStepRows P Q Z Y A K)\n    (hFirst : FirstHighCut P K a m) (hRoom : b + 2 < K)\n    (hQ0 : Q b = 9) (hQ1 : Q (b + 1) = 0)\n    (hQ2 : Q (b + 2) = 9) :\n    m ≤ b + 1 ∧ b + m + 2 ≤ K := by\n  exact @Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.four_edge_q_window_location P Q Z Y A K a m b hR hFirst hRoom hQ0 hQ1 hQ2\n\n#print axioms Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.four_edge_q_window_location\n\nexample\n    (P Q Z Y A : Nat → Nat) (K a m s j : Nat)\n    (hR : FourStepRows P Q Z Y A K)\n    (hFirst : FirstHighCut P K a m)\n    (hRoom : s + 9 < K) (hAt : s + 2 = j) (hmj : m < j)\n    (hQ0 : Q (s + 7) = 9) (hQ1 : Q (s + 8) = 0)\n    (hQ2 : Q (s + 9) = 9) :\n    m + j + 7 ≤ K ∧ 2 * m + 8 ≤ K := by\n  exact @Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.same_last_cut_q_window_room P Q Z Y A K a m s j hR hFirst hRoom hAt hmj hQ0 hQ1 hQ2\n\n#print axioms Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.same_last_cut_q_window_room\n\nexample\n    (P Q Z Y A : Nat → Nat) (K a m : Nat)\n    (hR : FourStepRows P Q Z Y A K)\n    (hFirst : FirstHighCut P K a m) :\n    FirstHighReflectionConstraint Q K m := by\n  exact @Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.first_high_reflection_constraint P Q Z Y A K a m hR hFirst\n\n#print axioms Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.first_high_reflection_constraint\n\nexample (Q : Nat → Nat) (K m : Nat) :\n    FirstHighReflectionConstraint Q K m ↔\n    ((∀ i j, i < j → j < m → Q i % 2 = 1 → Q j = 9) ∧\n     (∀ i j, j < i → i < K → K - 1 - m < j → Q i % 2 = 1 → Q j = 9) ∧\n     (∀ i, i + 1 < K →\n       (Q i % 2 = 1 → Q (i + 1) ≠ 9 → m ≤ i + 1) ∧\n       (Q i ≠ 9 → Q (i + 1) % 2 = 1 → i + m + 1 ≤ K))) := by\n  rfl\n\n#print axioms Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.FirstHighReflectionConstraint\n",
+  "selected": {
+    "source": "96d42d14848c172a9ba3b365460550623ea9447e",
+    "audit": "9c84755fc2aaeccb31aa07cdfe9b97e4d5ed0b26"
+  },
+  "direct_imports": [
+    "P196.Direct196Nongrowth.KFourUnitFourReflectedMinimumCore"
+  ],
+  "support_records": [
+    {
+      "path": "/tmp/p196-manager803-firsthigh223/providers/sources/P196/Foundations/LychrelDigitSums.lean",
+      "bytes": 218799,
+      "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+      "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "extension": "lean",
+      "destination": "objects/P196/Foundations/LychrelDigitSums.lean"
+    },
+    {
+      "path": "/tmp/p196-manager803-firsthigh223/providers/objects/P196/Foundations/LychrelDigitSums.olean",
+      "bytes": 13922984,
+      "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+      "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "extension": "olean",
+      "destination": "objects/P196/Foundations/LychrelDigitSums.olean"
+    },
+    {
+      "path": "/tmp/p196-manager803-firsthigh223/providers/sources/P196/Direct196Nongrowth/KFourUnitFourEarlierHighCore.lean",
+      "bytes": 13451,
+      "sha256": "32b09e7e5ead852192eb01a24212f657992ca7c63754c6b0107c2c0f84593f85",
+      "git_blob": "ea464280bd6bcd71cfea9cefc756315f19febfe7",
+      "module": "P196.Direct196Nongrowth.KFourUnitFourEarlierHighCore",
+      "extension": "lean",
+      "destination": "objects/P196/Direct196Nongrowth/KFourUnitFourEarlierHighCore.lean"
+    },
+    {
+      "path": "/tmp/p196-manager803-firsthigh223/providers/objects/P196/Direct196Nongrowth/KFourUnitFourEarlierHighCore.olean",
+      "bytes": 2083504,
+      "sha256": "8880f0aa1192c9c2e2a36d01804ce7b58e65999fbec21d44dd301b15e5ca393d",
+      "git_blob": "20d5fe086327f9ccdf766e0c4ec42c78810af8cc",
+      "module": "P196.Direct196Nongrowth.KFourUnitFourEarlierHighCore",
+      "extension": "olean",
+      "destination": "objects/P196/Direct196Nongrowth/KFourUnitFourEarlierHighCore.olean"
+    },
+    {
+      "path": "/tmp/p196-manager803-firsthigh223/providers/objects/P196/Direct196Nongrowth/KFourUnitFourEarlierHighCore.ilean",
+      "bytes": 41817,
+      "sha256": "535f07b48c9c95998b759976c4c0a361c44d5681c018511a469d593ec9185a51",
+      "git_blob": "5c60409adde2ac9ae4dd15ec5b1105dde54f8ea3",
+      "module": "P196.Direct196Nongrowth.KFourUnitFourEarlierHighCore",
+      "extension": "ilean",
+      "destination": "objects/P196/Direct196Nongrowth/KFourUnitFourEarlierHighCore.ilean"
+    },
+    {
+      "path": "/tmp/p196-manager803-firsthigh223/providers/sources/P196/Direct196Nongrowth/KFourUnitFourReflectedMinimumCore.lean",
+      "bytes": 15655,
+      "sha256": "69e10bbfb43e7db0dae94a6dbb8361bfb095133d12e2cbe581ebf5617c3bcc21",
+      "git_blob": "af8426b39703d87194ef5e5894fde135b4456449",
+      "module": "P196.Direct196Nongrowth.KFourUnitFourReflectedMinimumCore",
+      "extension": "lean",
+      "destination": "objects/P196/Direct196Nongrowth/KFourUnitFourReflectedMinimumCore.lean"
+    },
+    {
+      "path": "/tmp/p196-manager803-firsthigh223/providers/objects/P196/Direct196Nongrowth/KFourUnitFourReflectedMinimumCore.olean",
+      "bytes": 1533792,
+      "sha256": "40b006b1d8bb44a63a5a9b262b9feffffc506476ba03b48745ba9e716a8eba28",
+      "git_blob": "cb71d3afacf9e63609584b62c6e3e1ed440a94e9",
+      "module": "P196.Direct196Nongrowth.KFourUnitFourReflectedMinimumCore",
+      "extension": "olean",
+      "destination": "objects/P196/Direct196Nongrowth/KFourUnitFourReflectedMinimumCore.olean"
+    },
+    {
+      "path": "/tmp/p196-manager803-firsthigh223/providers/objects/P196/Direct196Nongrowth/KFourUnitFourReflectedMinimumCore.ilean",
+      "bytes": 60257,
+      "sha256": "9f97e32a35e9fe3157435517247c77b9654f8415ebb58a5b80de6aa1f34de68d",
+      "git_blob": "0e74366979dbbc2e9a7d65b07e660d0954d79795",
+      "module": "P196.Direct196Nongrowth.KFourUnitFourReflectedMinimumCore",
+      "extension": "ilean",
+      "destination": "objects/P196/Direct196Nongrowth/KFourUnitFourReflectedMinimumCore.ilean"
+    }
+  ],
+  "support_files": 8,
+  "source_nodes": 4,
+  "source_edges": 3,
+  "peer_review_blob": "193e7dcd2887fc837151d612bbcb93de748fe5f5",
+  "peer_receipt_blob": "14c17513e7e04fde12393d2504ddcf1813696b80",
+  "handoff_blob": "d1506bcfc1b74e8f3da6ed54ab1e4d6e53313cec",
+  "expected": [
+    "Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.first_high_odd_locks_suffix",
+    "Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.first_high_reflected_odd_locks_prefix",
+    "Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.first_high_turn_bounds",
+    "Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.four_edge_q_window_location",
+    "Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.same_last_cut_q_window_room",
+    "Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.first_high_reflection_constraint",
+    "Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.FirstHighReflectionConstraint"
+  ],
+  "compile_expected": [
+    "Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.first_high_odd_locks_suffix",
+    "Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.first_high_reflected_odd_locks_prefix",
+    "Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.first_high_turn_bounds",
+    "Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.four_edge_q_window_location",
+    "Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.same_last_cut_q_window_room",
+    "Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.FirstHighReflectionConstraint",
+    "Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.first_high_reflection_constraint"
+  ],
+  "arities": [
+    16,
+    17,
+    12,
+    15,
+    18,
+    10
+  ],
+  "audit_example_arities": [
+    16,
+    17,
+    12,
+    15,
+    18,
+    10,
+    3
+  ],
+  "combined_audit_examples": 7,
+  "total_audit_arguments": 91,
+  "prior_native_history": {
+    "schema": "p196-firsthigh-Root-scoped-history223-v1",
+    "source": {
+      "bytes": 6894,
+      "sha256": "0151cfd39a41cee8f87d56a7e1162978fb0de7c1e53fb8a76a5db0364732a2dc",
+      "git_blob": "96d42d14848c172a9ba3b365460550623ea9447e"
+    },
+    "module": "P196.Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore",
+    "Root_authority": {
+      "bytes": 3244,
+      "sha256": "c32df91554ea6656561992a3914353e69616762ced1eab52952f8a860bb7d532",
+      "git_blob": "2bcdad4ee1027e327e144fb67d43a7a3e4dac150"
+    },
+    "Root_known_selected_scope_native_calls": 0,
+    "charged_active_seconds": 0,
+    "charged_cleanup_seconds": 0,
+    "foreign_or_unrecovered_history": "UNKNOWN",
+    "provider_and_other_scope_debits_reset": false
+  },
+  "charged_active_before": 0,
+  "charged_cleanup_before": 0,
+  "reuse_products": [],
+  "foundation_ilean_omission": {
+    "carrier": "100ca623673080b45c636e855a9bd762545a6be3",
+    "import_semantics_review": "3fd6c77166677811029688e728dd5136de06a192",
+    "available_extensions": [
+      "lean",
+      "olean"
+    ],
+    "parent_rebuild_calls": 0
+  },
+  "accepted_providers": {
+    "EarlierHigh": {
+      "admission": {
+        "bytes": 11865,
+        "sha256": "008c8600854391bdc9fa0029ed2465b90304710f46d2fd0356bb0e17e72b8430",
+        "git_blob": "6c80f0593f93d6d8a39f78a40bb437269266af0b"
+      },
+      "actual": {
+        "bytes": 21002,
+        "sha256": "9d2dc04206cc75503f40f51f94fb9b798a4e31675d470bcfd3c0e6411628dca5",
+        "git_blob": "f8c4f681373bc45719fef65651e515bc494c6a8d"
+      },
+      "complete_payload_carrier": {
+        "bytes": 2388151,
+        "sha256": "0d78269fa528a2bc1ca9e3be8c1b11a57191246cf57bfc2c08faba1cfc29e398",
+        "git_blob": "0b017ad5a9bb6d381113574f20630e3b22780a2c"
+      },
+      "selected_pair": [
+        {
+          "member_suffix": "objects/P196/Direct196Nongrowth/KFourUnitFourEarlierHighCore.olean",
+          "identity": {
+            "bytes": 2083504,
+            "sha256": "8880f0aa1192c9c2e2a36d01804ce7b58e65999fbec21d44dd301b15e5ca393d",
+            "git_blob": "20d5fe086327f9ccdf766e0c4ec42c78810af8cc"
+          }
+        },
+        {
+          "member_suffix": "objects/P196/Direct196Nongrowth/KFourUnitFourEarlierHighCore.ilean",
+          "identity": {
+            "bytes": 41817,
+            "sha256": "535f07b48c9c95998b759976c4c0a361c44d5681c018511a469d593ec9185a51",
+            "git_blob": "5c60409adde2ac9ae4dd15ec5b1105dde54f8ea3"
+          }
+        }
+      ],
+      "prior_costs": {
+        "observed_native_calls": 3,
+        "stages": [
+          {
+            "id": "01",
+            "kind": "compile",
+            "status": "PASS",
+            "active_seconds": 15.376857266994193,
+            "cleanup_seconds": 0.0006944130000192672
+          },
+          {
+            "id": "02",
+            "kind": "official_default_replay",
+            "status": "PASS",
+            "active_seconds": 6.455416823999258,
+            "cleanup_seconds": 0.0006933359982213005
+          },
+          {
+            "id": "03",
+            "kind": "full_imported_audit",
+            "status": "PASS",
+            "active_seconds": 0.6643603080010507,
+            "cleanup_seconds": 0.00044207398605067283
+          }
+        ],
+        "active_seconds": 22.4966343989945,
+        "cleanup_seconds": 0.0018298229842912406,
+        "prior_selected_scope_native_calls": 0,
+        "source_data_activity": "NONZERO_TOTAL_UNKNOWN",
+        "foreign_activity": "UNKNOWN_NOT_ASSERTED_ABSENT",
+        "parent_or_other_scope_cost_reset": false,
+        "original_Nine_attempt": "UNKNOWN_NOT_ZERO_NOT_RETRIED"
+      },
+      "prior_costs_reset": false
+    },
+    "ReflectedMinimum": {
+      "admission": {
+        "bytes": 10006,
+        "sha256": "fc2953cc484690a861a14e03289e305676d19f32c2a1147dc06e337b096c3b09",
+        "git_blob": "721c2501249fb33ca5c2d441f3208521053e756b"
+      },
+      "actual": {
+        "bytes": 25568,
+        "sha256": "4cbff7e94143905553cf387e8c25485837a41c4723bcf6ff24f39e1faed65ad6",
+        "git_blob": "316ea21dd27172280ab4971f339a9bcf442d1d6b"
+      },
+      "complete_payload_carrier": {
+        "git_blob": "13800d8339038dbdffa45ecbf206b6ca7434fc5b",
+        "bytes": 1843740,
+        "sha256": "c8fa9317c11aa649b6ab6e48e38182db6fad6a02ba7ba0e725873125161946f9"
+      },
+      "selected_pair": [
+        {
+          "member_suffix": "objects/P196/Direct196Nongrowth/KFourUnitFourReflectedMinimumCore.olean",
+          "identity": {
+            "bytes": 1533792,
+            "sha256": "40b006b1d8bb44a63a5a9b262b9feffffc506476ba03b48745ba9e716a8eba28",
+            "git_blob": "cb71d3afacf9e63609584b62c6e3e1ed440a94e9"
+          }
+        },
+        {
+          "member_suffix": "objects/P196/Direct196Nongrowth/KFourUnitFourReflectedMinimumCore.ilean",
+          "identity": {
+            "bytes": 60257,
+            "sha256": "9f97e32a35e9fe3157435517247c77b9654f8415ebb58a5b80de6aa1f34de68d",
+            "git_blob": "0e74366979dbbc2e9a7d65b07e660d0954d79795"
+          }
+        }
+      ],
+      "prior_successful_active": 129.38979547498457,
+      "prior_successful_cleanup": 0.002604773995699361,
+      "older_unknown_execution": {
+        "controller_exit": 137,
+        "launches": null,
+        "active": null,
+        "cleanup": null,
+        "cause": null,
+        "execution_credit": 0,
+        "whole_family_actual_bound": null,
+        "disposition": "UNKNOWN_PRESERVED_SEPARATE_FROM_SUCCESSFUL_EXPLICIT_RECOVERY"
+      },
+      "prior_costs_reset": false
+    },
+    "Foundation": {
+      "accepted_context_provenance": [
+        {
+          "kind": "EXACT_ACCEPTED_SMALL_CONTEXT",
+          "admission": "4dab00b974a3801285bd7112fed191db5af9d5f8"
+        },
+        {
+          "kind": "EXACT_ACCEPTED_SMALL_CONTEXT",
+          "admission": "4dab00b974a3801285bd7112fed191db5af9d5f8"
+        },
+        {
+          "kind": "EXACT_ACCEPTED_FIRSTMIXED_CONTEXT",
+          "admission": "a91ad7f6344a1b424acf299a106fed461377e594"
+        },
+        {
+          "kind": "EXACT_ACCEPTED_FIRSTMIXED_CONTEXT",
+          "admission": "a91ad7f6344a1b424acf299a106fed461377e594"
+        }
+      ],
+      "explicit_ilean_omission": {
+        "carrier": "100ca623673080b45c636e855a9bd762545a6be3",
+        "import_semantics_review": "3fd6c77166677811029688e728dd5136de06a192",
+        "available_extensions": [
+          "lean",
+          "olean"
+        ],
+        "parent_rebuild_calls": 0
+      },
+      "latest_saved_support_observation": {
+        "bytes": 393116,
+        "sha256": "fdbf0826d0e4b1349ed2f3b83c6477168086f2cb441ea2ce77dead9a0862e17b",
+        "git_blob": "dd6a2127370253a854b2a6bd1d6da25d3f199007"
+      },
+      "source_and_olean": [
+        {
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2"
+        },
+        {
+          "bytes": 13922984,
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3"
+        }
+      ]
+    }
+  },
+  "dependency_inventory": {
+    "bytes": 30726,
+    "sha256": "0d75b48ff3805a07db3f4da83d1fcec781e193612d63cfa97d0d96762e1b7f2b",
+    "git_blob": "e857e21ee96c858e7dca8689e21b49c0c2c32cae",
+    "repository": "taco-jpg/p196-algorithm",
+    "create_acknowledged": true,
+    "literal_readback": true,
+    "create_response_error": null,
+    "create_attempts": 1
+  },
+  "preparation_scope": {
+    "authority": {
+      "bytes": 3244,
+      "sha256": "c32df91554ea6656561992a3914353e69616762ced1eab52952f8a860bb7d532",
+      "git_blob": "2bcdad4ee1027e327e144fb67d43a7a3e4dac150"
+    },
+    "worker": 295,
+    "work_root": "/tmp/p196-manager803-firsthigh223",
+    "target": "/tmp/p196-manager803-firsthigh223/firsthigh-reflection-native223",
+    "authorized_calls": {
+      "PREPARE": 1,
+      "MODEL": 0,
+      "native": 0,
+      "provider_rebuilds": 0
+    },
+    "native_authority": false
+  },
+  "control_binding": {
+    "RUN": {
+      "bytes": 20452,
+      "sha256": "277265c57fc5850c7e8a3c7abdef98c1b456f5d1b43f14b31c4018d803e1f184",
+      "git_blob": "246f108857da995346bda6a721d13d5d8c14c2d3"
+    },
+    "capture": {
+      "bytes": 4334,
+      "sha256": "15380f4f53d7ebc2a056c4387577a8b362eb5624c5b248f395cf4ba47111a59b",
+      "git_blob": "9272cdf646fbea257a3fc087d69cda17bfc14ba6"
+    },
+    "principal_review": "0d69bb70bc89a5d6265825f432d279cc3be0c566",
+    "native_control_changes": 0
+  },
+  "execution_protocol": "DURABLE_ACKNOWLEDGED_STAGE_V1",
+  "prospective_bounds": {
+    "module_active_seconds": 450,
+    "module_cleanup_seconds": 5,
+    "replay_seconds": 180,
+    "sampled_group_rss_bytes": 3221225472,
+    "address_space_bytes": 8589934592
+  },
+  "source_and_audit_edits": 0,
+  "source_body_unchanged": true,
+  "current_native_ready": false,
+  "native_grant": null,
+  "ACT": null,
+  "prelaunch": null,
+  "stage_authorizations": null,
+  "original29": "UNBOUND",
+  "P196": "UNDECIDED"
+}
