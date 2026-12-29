@@ -23,3 +23,13 @@ lean -D Elab.async=false -D warningAsError=true -j1 NAMEAudit.lean
 ```
 
 This checks only the new modules and their imported endpoints. Repository-wide publication gates and main integration are separate.
+
+## Arbitrary windows
+
+[Window.lean](P196/TemporalCarry/Window.lean) uses the ordinary row lemma and the existing unbounded width bounds. Write u for the number of stable widths in the N observed steps and v for the number of growths. Set T₀ = 0 and Tᵢ₊₁ = (2+9gᵢ)Tᵢ + Rᵢ. Then
+
+    x(N+1) + 99 T_N = 2^u 11^v x(1).
+
+Consequently a streaming calculation from the single pair (2+9gᵢ, Rᵢ mod M) at each clock recovers x(N+1) mod M whenever M divides 2^u 11^v. No initial value enters the calculation. For M = 2^a 11^b the uniform bounds are N ≥ 2a + 2 when a is positive and N ≥ 4b + 1 when b is positive. The bounds follow directly from the established width potentials and integrality. In particular `decode196` uses the N rows beginning at any clock s to recover the residue at s+N+1 modulo 22^k when N ≥ 4k+1. Neither the width nor the growth pattern is fixed in advance.
+
+The [eight imported endpoint checks](WindowAudit.lean) passed. See [original compile and replay](logs/Window-01) and [original axiom audit](logs/Window-02). The only dependencies are subsets of `propext`, `Classical.choice`, `Quot.sound`. The source SHA-256 is `fbc076c11ceccc34b988fa3a34872cdf221c8e4fcf6f4afb06db8e784f3a4443`, with object SHA-256 `07e3b74bdc924e3cd334ed989258ab6b8465ffaa24bef1bdaeee4ddbf70e25ea`. Compile in the order Row, Window. The original Row checkpoint is `19408900cdc248b5138bd97c76dac102623e3109`.
