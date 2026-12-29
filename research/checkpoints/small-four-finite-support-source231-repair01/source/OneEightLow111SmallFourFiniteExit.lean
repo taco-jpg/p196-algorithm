@@ -415,7 +415,7 @@ private theorem small_four_repair_nonhead
     (P : Nat → Nat) (W i small : Nat)
     (choices : small=2 ∨ small=3)
     (matched : Matched P W i small)
-    (bit : carry P (W-i)≤1) : P i≠10 := by
+    (_bit : carry P (W-i)≤1) : P i≠10 := by
   have value := matched.1
   omega
 
@@ -459,7 +459,7 @@ private theorem small_four_repair_not_lower (small u : Nat)
   omega
 
 private theorem small_four_repair_not_upper (small u : Nat)
-    (choices : small=2 ∨ small=3) (nine : u=9)
+    (_choices : small=2 ∨ small=3) (nine : u=9)
     (emission : u=small+10) : False := by
   omega
 
