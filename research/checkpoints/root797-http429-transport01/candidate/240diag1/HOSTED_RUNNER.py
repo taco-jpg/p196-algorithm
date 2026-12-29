@@ -1003,7 +1003,7 @@ def validate_activation(activation, script_path):
             isinstance(task["fence"], int) and not isinstance(task["fence"], bool) and task["fence"] >= 1 and
             task["taskId"] == activation["approved_task_id"] and task["status"] == "active" and
             task["resultEventId"] is None, "Wrong current Root claim")
-    require(task["taskId"] == DIAGNOSTIC_TASK_ID and task["fence"] == 2,
+    require(task["taskId"] == DIAGNOSTIC_TASK_ID and task["fence"] == 3,
             "Wrong separately owned diagnostic scope or fence")
     require(isinstance(task["expiresAt"], int) and int(time.time() * 1000) < task["expiresAt"],
             "Current Root lease has expired")
