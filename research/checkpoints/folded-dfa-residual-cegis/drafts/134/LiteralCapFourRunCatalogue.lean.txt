@@ -1,0 +1,99 @@
+import LiteralCapFourRunShape
+namespace Fusion196.LiteralCapFourRunCatalogue
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA Fusion196.PrefixHorizon
+open Fusion196.PhysicalLanguage Fusion196.LiteralDeterministicLimit Fusion196.LiteralStableNormalize Fusion196.CanonicalRLEUnique Fusion196.RecurrentNearProfile Fusion196.LiteralCapFourCatalogueBound Fusion196.LiteralCapFourRunShape Native610.StableStockResize
+open Agent107.FoldedDFA.Encoding Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- At most 19*(W+1) possible literal run descriptors; a zero descriptor
+is harmless extra slack, not used by the actual canonical witnesses. -/
+def capRunOptions (W : Nat) : List Run :=
+  (List.range 19).flatMap (fun x=>(List.range (W+1)).map (fun n=>(x,n)))
+
+def capExteriorLists (W : Nat) : List (List Run) :=
+  []::((capRunOptions W).map (fun r=>[r])++(capRunOptions W).flatMap (fun r=>(capRunOptions W).map (fun s=>[r,s])))
+
+/-- Compact catalogue: at most two exterior canonical runs in total,
+three possible splits between left/right caps, true center slot and
+stable6/12 marked label. Includes extra illegal descriptors only for
+an easy upper bound; actual members are linked to genuine physical rows. -/
+def capRunCatalogue (W : Nat) : List LimitCap :=
+  (capExteriorLists W).flatMap (fun rs=>(List.range 3).flatMap (fun i=>
+    centers.flatMap (fun c=>[6,12].map (fun x=>
+      (⟨renderRuns (rs.take i),x,⟨renderRuns (rs.drop i),c⟩⟩ : LimitCap)))))
+
+theorem cap_run_option_mem (W : Nat) (r : Run) (hx : r.1≤18) (hw : r.2≤W) :
+    r∈capRunOptions W := by
+  exact List.mem_flatMap.mpr ⟨r.1,List.mem_range.mpr (by omega),List.mem_map.mpr ⟨r.2,List.mem_range.mpr (by omega),by cases r;rfl⟩⟩
+
+theorem cap_exterior_mem (W : Nat) (rs : List Run) (hn : rs.length≤2)
+    (h : ∀ r∈rs,r.1≤18∧r.2≤W) : rs∈capExteriorLists W := by
+  cases rs with
+  | nil => exact List.mem_cons_self
+  | cons r rs =>
+    have hr:=h r List.mem_cons_self
+    have hR:=cap_run_option_mem W r hr.1 hr.2
+    cases rs with
+    | nil =>
+      exact List.mem_cons_of_mem _ (List.mem_append.mpr (Or.inl (List.mem_map.mpr ⟨r,hR,rfl⟩)))
+    | cons s rs =>
+      have hz : rs=[] := by apply List.length_eq_zero_iff.mp;simp only [List.length_cons] at hn;omega
+      subst rs
+      have hs:=h s (by simp)
+      have hS:=cap_run_option_mem W s hs.1 hs.2
+      exact List.mem_cons_of_mem _ (List.mem_append.mpr (Or.inr (List.mem_flatMap.mpr ⟨r,hR,List.mem_map.mpr ⟨s,hS,rfl⟩⟩)))
+
+/-- Every reachable canonical normalized cap with a large positive
+actual reservoir and full adjacency≤4 lies in the compact run catalogue. -/
+theorem actual_cap_run_catalogue_mem (C : LimitCap) (t m W : Nat)
+    (hm : 0<m) (hs : StableSix C) (hc : CanonicalCore C)
+    (he : (orbit t).word=C.word m)
+    (ha : adjacentCount (fullCoefficients (orbit t).word)≤4)
+    (hW : C.left.length+C.right.pairs.length≤W) : C∈capRunCatalogue W := by
+  obtain ⟨a,b,ha',hb',hA,hB,hlen,hdata⟩:=actual_cap_four_exterior_runs C t m W hm hc he ha hW
+  have hExt : a++b∈capExteriorLists W := cap_exterior_mem W (a++b) (by simpa using hlen) hdata
+  have hk : a.length∈List.range 3 := List.mem_range.mpr (by omega)
+  have hp : Physical (C.word m) := he ▸ physical_of_fold (orbit t).ok
+  have hcenter : C.right.center∈centers := by
+    have h:=hp.2.1
+    change CenterValid C.right.center at h
+    cases hc0 : C.right.center with
+    | none => simp [centers]
+    | some c => rw [hc0] at h;exact List.mem_cons_of_mem _ (List.mem_map.mpr ⟨c,List.mem_range.mpr h.1,rfl⟩)
+  have hx : C.symbol∈[6,12] := by rcases hs with h|h <;> simp [h]
+  have htake : (a++b).take a.length=a := by simp
+  have hdrop : (a++b).drop a.length=b := by simp
+  unfold capRunCatalogue
+  refine List.mem_flatMap.mpr ⟨a++b,hExt,List.mem_flatMap.mpr ⟨a.length,hk,List.mem_flatMap.mpr ⟨C.right.center,hcenter,List.mem_map.mpr ⟨C.symbol,hx,?_⟩⟩⟩⟩
+  rw [htake,hdrop,hA,hB]
+
+/-- Run descriptor count exactly polynomial in pair-cap budget. -/
+theorem cap_run_options_length (W : Nat) : (capRunOptions W).length=19*(W+1) := by
+  unfold capRunOptions
+  have h:=flatmap_const_length (List.range 19) (fun x=>(List.range (W+1)).map (fun n=>(x,n))) (W+1) (fun _ _=>by simp)
+  simpa using h
+
+theorem cap_exterior_lists_length (W : Nat) :
+    (capExteriorLists W).length=1+(19*(W+1))+(19*(W+1))*(19*(W+1)) := by
+  unfold capExteriorLists
+  have h:=flatmap_const_length (capRunOptions W) (fun r=>(capRunOptions W).map (fun s=>[r,s])) (capRunOptions W).length (fun _ _=>by simp)
+  simp only [List.length_cons,List.length_append,List.length_map]
+  rw [h,cap_run_options_length]
+  omega
+
+/-- Compact catalogue cardinality is at most quadratic in the cap-pair
+budget (in fact exact before duplicate removal). -/
+theorem cap_run_catalogue_length (W : Nat) :
+    (capRunCatalogue W).length=120*(1+(19*(W+1))+(19*(W+1))*(19*(W+1))) := by
+  unfold capRunCatalogue
+  have hinner (rs : List Run) (i : Nat) : (centers.flatMap (fun c=>[6,12].map (fun x=>(⟨renderRuns (rs.take i),x,⟨renderRuns (rs.drop i),c⟩⟩ : LimitCap)))).length=40 := by
+    have h:=flatmap_const_length centers (fun c=>[6,12].map (fun x=>(⟨renderRuns (rs.take i),x,⟨renderRuns (rs.drop i),c⟩⟩ : LimitCap))) 2 (fun _ _=>by simp)
+    simpa [centers] using h
+  have hmid (rs : List Run) : ((List.range 3).flatMap (fun i=>centers.flatMap (fun c=>[6,12].map (fun x=>(⟨renderRuns (rs.take i),x,⟨renderRuns (rs.drop i),c⟩⟩ : LimitCap))))).length=120 := by
+    have h:=flatmap_const_length (List.range 3) (fun i=>centers.flatMap (fun c=>[6,12].map (fun x=>(⟨renderRuns (rs.take i),x,⟨renderRuns (rs.drop i),c⟩⟩ : LimitCap)))) 40 (fun i _=>hinner rs i)
+    simpa using h
+  have hout:=flatmap_const_length (capExteriorLists W) (fun rs=>(List.range 3).flatMap (fun i=>centers.flatMap (fun c=>[6,12].map (fun x=>(⟨renderRuns (rs.take i),x,⟨renderRuns (rs.drop i),c⟩⟩ : LimitCap))))) 120 (fun rs _=>hmid rs)
+  rw [hout,cap_exterior_lists_length,Nat.mul_comm]
+
+end Fusion196.LiteralCapFourRunCatalogue
