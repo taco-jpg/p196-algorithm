@@ -1,0 +1,73 @@
+import StateContraction
+import P196.FoldedDFAMonitor.ForcedTransitionCollisions.Letters
+import P196.FoldedDFAMonitor.NativeEncodingCompleteness.CanonicalCertificate
+
+/-! Consequences of the original all-size noninjectivity witnesses for a
+least-size certificate. No existence of such a certificate is asserted. -/
+
+namespace Fusion196.StateContraction
+open Agent107.FoldedDFA Agent107.FoldedDFA.Encoding
+open Agent104.DFASafety.NativeEncodingCompleteness
+open Fusion196.TerminalSaturation
+set_option autoImplicit false
+set_option Elab.async false
+
+variable {N : Nat} {M : DFA N}
+
+theorem letter_collision (hm : Pass M) (x : Nat) (hx : x < 18) :
+    ∃ p q : Fin N, p ≠ q ∧ M.step p x = M.step q x := by
+  obtain ⟨raw, rb, hh⟩ := boolean_certificate_complete M hm.1 hm.2.1 hm.2.2
+  have hc := Fusion196.Loops.forced_collisions (booleanOfDFA M) raw rb hh x hx
+  apply Classical.byContradiction
+  intro hn
+  apply hc
+  intro p q he
+  rw [booleanOfDFA_step M _ _ (by omega), booleanOfDFA_step M _ _ (by omega)] at he
+  exact Classical.byContradiction fun hne => hn ⟨p,q,hne,he⟩
+
+/-- Every one of the 18 letters has a distinct-state collision and a single
+finite list of tests. Every passing reassignment changes from true to false
+on some test. No test needs or can use that letter as its first symbol.
+Different letters may pick different pairs. -/
+theorem simultaneous_letter_tests (hm : Minimal M) (x : Nat) (hx : x < 18) :
+    ∃ p q : Fin N, p ≠ q ∧ M.step p x = M.step q x ∧
+      ∃ v es, Walk M p q v es ∧ Forbidden M v ∧
+      (∀ e ∈ es, ∃ s, Bounded s ∧ (∀ t, s ≠ x :: t) ∧ ∃ c, CenterValid c ∧
+       (e = ((M.run p s,c),(M.run q s,c)) ∨ e = ((M.run q s,c),(M.run p s,c)))) ∧
+      (∀ f, Pass (setFinal M f) → ∃ e ∈ es, Separates f e) := by
+  obtain ⟨p,q,hne,hxq⟩ := letter_collision hm.1 x hx
+  obtain ⟨v,es,hw,hb⟩ := minimal_blocked hm hne
+  refine ⟨p,q,hne,hxq,v,es,hw,hb,?_,walk_separates hw hb⟩
+  intro e he
+  obtain ⟨s,hs,c,hc,hd,ho⟩ := walk_tests hw e he
+  refine ⟨s,hs,?_,c,hc,ho⟩
+  intro t ht
+  exact exclude_coalescing s hd [x] t ht hxq
+
+/-- Every passing machine has a no-larger witness meeting the simultaneous
+separation requirement on all 18 letters. -/
+theorem small_rigid_witness (hm : Pass M) :
+    ∃ k, k ≤ N ∧ ∃ A : DFA k, Minimal A ∧
+      ∀ x : Nat, x < 18 → ∃ p q : Fin k, p ≠ q ∧ A.step p x = A.step q x ∧
+        ∀ f, Pass (setFinal A f) →
+          ∃ s, Bounded s ∧ (∀ t, s ≠ x :: t) ∧ ∃ c, CenterValid c ∧
+            f (A.run p s) c ≠ f (A.run q s) c := by
+  obtain ⟨k,hk,A,hA⟩ := minimum_exists hm
+  refine ⟨k,hk,A,hA,?_⟩
+  intro x hx
+  obtain ⟨p,q,hne,hxq,_,es,_,_,ht,ha⟩ := simultaneous_letter_tests hA x hx
+  refine ⟨p,q,hne,hxq,?_⟩
+  intro f hf
+  obtain ⟨e,he,hsep⟩ := ha f hf
+  obtain ⟨s,hs,hn,c,hc,ho⟩ := ht e he
+  refine ⟨s,hs,hn,c,hc,?_⟩
+  intro h
+  rcases ho with ho | ho <;> subst e
+  · exact (by decide : true ≠ false) (hsep.1.symm.trans (h.trans hsep.2))
+  · exact (by decide : true ≠ false) (hsep.1.symm.trans (h.symm.trans hsep.2))
+
+#print axioms letter_collision
+#print axioms simultaneous_letter_tests
+#print axioms small_rigid_witness
+
+end Fusion196.StateContraction
