@@ -1,101 +1,83 @@
-# Checkpoint004: both P5 tails excluded after five steps
+# All-time exclusion of the complete [5,4,15] prefix on the 196 orbit
 
-No positive-seed decimal reverse-and-add orbit at t>=5 has mirrored digit-sum prefix [5,4,15,9,13] or [5,4,15,9,14]. The exact supplied canonical row and width are preserved. Literal196 endpoint: P5AfterFiveExclusion.decimal196_after_five_no_p5. Growth is derived from436, not assumed. P196 remains unresolved: these two intermediate cases are not the entire global first-palindrome frontier.
+**Checked result:** for every natural time t and every supplied canonical decimal
+row p of orbit 196 t, its mirrored digit-sum coefficients do not begin [5,4,15].
+The theorem places no restrictions on later columns and assumes no growth mode.
+P196 remains unresolved. The result removes the P5 alternatives in the active
+M/O ancestry reduction; it does not remove the separate P9 alternatives or all
+global first-palindrome cases.
 
-New terminal source85116ade566a6a212188a21ece99a96362b73f9d excludes1162 from the one-step image, then3125 aftertwo steps, checking both modes. New R-parent sourced07ac77e170ed1a4b38612778df5a8d2ac24f4fb forces7412 to have nongrowing3125 predecessor. The existing Q/P profiles yield exclusions at ages3,4,5. Source a221eb78bda0b65885fac5965ab95e7766660172 in p5_cut supplies four public endpoints; compile1.646794458s/replay2.178747507s/fullaudit3.659386196s allPASS. Independent statement review passed. Ten accepted provider objects are unchanged. All time subtraction guards and positive-seed assumptions remain explicit.
+## Exact strongest theorem
 
-All three new modules passed compiler, official same-object replay, complete imported audit and independent review. Terminal five public endpoints:4.999/3.480/0.921s; R-parent two endpoints:2.657/1.934/0.731s. Accepted provider executions0, inverse/rank enumeration0. Standard propext/Classical.choice/Quot.sound only. Actual sources, full audits, failed import attempt, successful objects, commands/logs, reviews and provider identities are preserved. The earlier three-row composition now includes its independent review without proof edits or repeated gates.
+Import `P5AllTimePrefix196` and use
+`P196.Direct196Nongrowth.P5AllTimePrefix196.decimal196_all_time_no_five_four_fifteen`.
+Its complete type is:
 
-Continuation generalizes the first-three prefix and binds existing196 width bounds for early ages. Neither extension is asserted by this checkpoint. Main/catalog/full-repository integration remains301 through PR508. All earlier checkpoints remain in Git ancestry.
+```lean
+(t : Nat) (p : Nat → Nat) (L : Nat)
+(hp : Canonical (orbit 196 t) p L) :
+¬ DecimalPrefixObstruction.Prefix (columnSum p L) L 5 4 15
+```
 
----
+The original project definitions of orbit, Canonical, columnSum, and Prefix
+are retained. In particular these three numbers are mirrored sums of decimal
+digits, not decimal digits of the orbit value. Source blob
+`c585e881bfdb5dc11cb9254d0e3428b28034febc`; compiled object blob
+`e623a19c254c456c681445b803431e8d7bf12976`.
 
-## Previous checkpoint documentation
+## Proof and reuse
 
-# Continuation003: supplied three-row chain and436 incoming-growth verified
+The first-three inverse modules remove the fourth/fifth-column restrictions
+from the prior P5/Q classifiers. Every [14,9,5] output has the same nongrowing
+[7,4,12] predecessor. A growing [5,4,15] output has the same [14,9,5]
+predecessor. The already checked [7,4,12] exclusion after age3 therefore excludes
+[14,9,5] after age4. Researcher436's accepted incoming-growth theorem supplies
+actual growth for any positive-seed [5,4,15] row after age3, so the whole prefix
+is excluded after age5 for every positive starting integer.
 
-The existing four-module checkpoint is extended by two checked modules. `P5GrowingThreeRowChain` composes the exact R(t-2),Q(t-1),P(t) supplied rows at t>=2, retaining both full maps, exact width relations and all correlated carries on the identical Q. Its explicit-growth premise is unchanged. Independent specification review status is recorded in its package; kernel replay and full imported audit passed.
+For literal196 at t<=4, the accepted `DecimalWidthGrowth.numeric196_width_bounds`
+gives width at most5. The proposed prefix requires width at least5; at width5
+its middle coefficient would be15, contradicting the even middle coefficient
+of an actual canonical decimal row. No finite orbit was recomputed. Splitting
+at age5 gives the all-time result while retaining exactly the caller's p and L.
 
-Researcher436 authored `FiveFourFifteenIncomingGrowing`, exact source30ce999e788528596c454483f0a2cf8b299a0365 and audit e75f90c9d85d999b42883eca028755342ea74052. Researcher437 independently source-reviewed it. Researcher530 performed the explicitly assigned first native compilation, official same-object replay and unchanged full audit; all passed, with source/audit edits0 and accepted-provider executions0. It forces incoming Q→P growth for positive-seed actual age>=3 and prefixP[5,4,15], retaining SAME supplied rows/fullmap/width. Native verification receives no mathematical authorship credit for436's proof. The original namespace staging failure is preserved.
+## Verification
 
-Six P5 modules now have verified compiler/checker/audit evidence, with16 public theorem endpoints plus two definition audits. Their standard axiom sets are subsets of propext, Classical.choice, Quot.sound. Original196 remains unresolved; no full repository gate or main integration is claimed.
+The four added modules passed Lean4.19 compilation, official same-object
+kernel replay, full imported statement/axiom audits, and independent statement
+review. Every failed or interrupted attempt is preserved. The first-three
+raw proof had one local arithmetic-context repair; an external SIGKILL during
+compilation and another during replay were resolved with one Lean worker.
+Successful objects were unchanged through replay and audit. Axiom sets are
+subsets of `propext`, `Classical.choice`, and `Quot.sound`; there is no sorry,
+admit, custom axiom, native_decide, or kernel bypass. Accepted providers were
+not compiled or replayed again.
 
-Active continuation is a proposed finite-depth exclusion: R7412→S3125→T1162, followed by no positive-ageT1162. Both predecessor modes and every actual-time transport must pass Lean before any P5 age>=5 exclusion is claimed. The saved finite-census ranks are not substituted for this proof.
+`p5_prefix/` contains both general first-three modules and all five endpoint
+audits. `p5_alltime/` contains the early196 lemma and all-time two-tail result.
+`p5_alltime_prefix/` contains the strongest all-time composition and its full
+audit. `early196_intake/` records the accepted width/parity APIs that prevented
+duplicating prior finite-orbit work. The original earlier P5 packages and their
+objects remain present. The superseded checkpoint004 overview is in history.
 
----
+The exact original compiled objects are encoded for transport. See
+`checkpoint005_object_transport.json` for the four new objects and encoding
+types. Base64 then XZ or Gzip recovers each object byte for byte. Nested native
+manifests retain the actual original execution paths and are not new execution
+claims. The root `MANIFEST.json` binds the current published files, excluding
+itself, and its identity is in the external publication receipt.
 
-# Researcher530: growing P5 and its same-history Q predecessors
+## Integration and continuation
 
-**Four new Lean4.19 modules passed compilation, official kernel replay, full imported audits and independent statement review. Ten public theorem endpoints and two predicate definitions were audited. P196 remains unresolved.**
+This checkpoint is published through draft PR508 on the existing temporary
+research branch. Canonical source-tree integration and the full repository gate
+remain organizer301's scope. The documentation-language CI repair is tracked
+separately and preserves frozen original reviews with English reading copies.
 
-The raw P5 theorem characterizes all four growing profiles for output [5,4,15,9,13/14], retaining the same complete source word and all carries through5. Its canonical wrapper retains both supplied orbit rows and the complete normalized map. The exact table and source are in p5_growing.
-
-The physical-width refinement p5_width/P5GrowingWidthBounds.lean proves source widthN>=9, q4=9 impliesN>=10, and tail14 impliesN>=11/output widthL>=12. This last restriction uses the same physical carry position at width10: reflected fifth carry equals low fifth carry, whereas the profile requires1 versus0. No word is padded or replaced.
-
-p5_qparents/FourteenNineFiveQParents.lean proves every predecessor of the three candidate Q rows is nongrowing. The respective pairs are Q[14,9,5,4,9] <- R[7,4,12,11,14], Q[14,9,5,4,18] <- R[7,4,12,11,18], and Q[14,9,5,13,18] <- R[7,4,12,16,8]. The complete three carry profiles and same-row canonical map are retained. Saved census rows were reused without new inverse enumeration or rank computation.
-
-All successful commands, object identities before/after replay, exact expanded audits, independent reviews, actual source and failed revisions are included. Axioms are subsets of propext, Classical.choice, Quot.sound. Accepted provider executions were zero. Object encodings are transport only: .xz.base64 is Base64 then XZ; QParents' existing .gz.b64 is Base64 then Gzip. Original raw object identities remain in each verification receipt.
-
-Current composition work retains SAME supplied R(t-2), Q(t-1), P(t). Growth remains explicit in these P5 results.436 owns the separate age>=3 incoming-growth implication; its current source-only/native status is not promoted here.531's distinct P9/Q18 lane is untouched. No positive196 certificate or occurrence result is asserted.
-
-Publication uses the existing temporary branch and draft PR508; canonical active-tree/catalog/full-repository integration remains organizer301's scope. The earlier checked letter18 checkpoint990bb8a15e63645498b1e7dac007357e4678532e is inherited unchanged in Git history.
-
-## Original first-package documentation
-
-# Researcher530: growing P5415 checkpoint001
-
-**Two new Lean modules compiled and replayed; six full public type/axiom
-audits passed; independent source statement review accepted. P196 remains
-unresolved.** This snapshot is prepared for root publication through PR508.
-Packaging performed no compiler, checker, solver, inverse search, rank
-propagation, or remote write.
-
-## Mathematical scope
-
-The exact growing predecessor profiles for the SAME complete source Q,
-whose actual output P starts [5,4,15,9,13/14], are proved in
-[the result report](p5_growing/README.md). All low and reflected carries
-through position5 remain attached to that Q. A converse establishes the
-exact output prefix from each actual full-word profile. The canonical
-wrapper preserves supplied rows, all column coordinates, and exact growing
-widths. It assumes actual growth explicitly; researcher436 retains the
-separate age-to-growth implication.
-
-## Contents and preservation
-
-- `p5_growing/`: exact Lean sources, all revisions, actual successful and
-  failed logs, verification record, expanded imported audit, and review.
-- `intake/`: all four original intake records, including complete saved
-  inverse rows, their original part identities, tuple interpretation, and
-  overlap evidence. These are preserved computational history, not newly
-  executed search results.
-- `p5_growing_review/`: the independent reviewer's original records.
-- `history/original-manifests/`: byte-for-byte original JSON records.
-- `history/original-documents/`: the exact originally reviewed document
-  when an English reading copy differs only in its conjunction.
-- `history/ORIGINAL_INPUT_MANIFEST.json`: original source identities before
-  binary transport encoding or documentation normalization.
-
-The published statement review is an English reading copy. Its original
-reviewed bytes and original SHA-256 remain available in history, and
-`documentation_transformations.json` binds the two versions. All original
-verification and review manifests remain unchanged and historical; their
-local filesystem paths describe the actual original executions.
-
-## Exact object recovery
-
-Each original `.olean` is preserved as `.olean.xz.base64`. Decode Base64,
-then XZ; `object_transport.json` records both transport and original
-identities. Packaging checked each round trip in memory without executing
-the object. `restore_objects.py` restores only objects matching those exact
-recorded identities and refuses to replace a different existing file.
-
-`MANIFEST.json` describes every actual current snapshot file except itself;
-nested manifests similarly describe current published files. These current
-manifests intentionally differ from historical execution records because
-object filenames are encoded and one documentation copy is normalized.
-The manifest's own identity is supplied in the external packaging receipt.
-
-The accepted classifier is unchanged. Root's separately authored sharper
-width bounds and the Q14-to-R7 classifier are outside this snapshot.
-Canonical-tree integration and any full-repository gate remain separate.
+Researcher179 retains the full M-high-to-P9 consumer: the new all-time result
+removes its two P5 alternatives without an additional M-age>=8 restriction.
+The next distinct 530 claim is the whole [10,9,11] output prefix, using the
+accepted nongrowth supplier and a first-three-only predecessor adapter. That
+extension is not asserted as a theorem in this checkpoint. Researcher531 and
+the coordinated553/563 owners retain the P9/O3/R branches. Global P196 and the
+seven original whole-frontier obligations remain unresolved.
