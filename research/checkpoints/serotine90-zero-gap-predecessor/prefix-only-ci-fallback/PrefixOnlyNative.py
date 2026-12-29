@@ -3,7 +3,7 @@
 
 This file never edits Git branches, workflows, the accepted source tree,
 or a replay ledger. Provider objects are authenticated and imported intact.
-Activation belongs to Root after the native owners release this exact scope.
+Activation belongs to the Root-owned first-native claim for these exact two new modules.
 """
 import argparse
 import hashlib
@@ -134,6 +134,9 @@ def main():
             "log": identity(output),
         })
         receipts.append(record)
+        print("P196_STAGE_RECEIPT " + json.dumps(record, sort_keys=True), flush=True)
+        if target and not stage.endswith("-official-replay"):
+            print(output.decode("utf-8", errors="replace"), flush=True)
         write_json(out / "logs" / (stage + ".json"), record)
         write_json(out / "STAGES.json", receipts)
         if target:
@@ -177,7 +180,7 @@ def main():
             raise RuntimeError("Wrong CI branch for this two-module scope")
         result["source_commit"] = actual_commit
         result["source_ref"] = actual_ref
-        command("fetch-donor-commit", ["git", "fetch", "--no-tags", "--depth=1", "origin", M["historical_donor_commit"]])
+        command("fetch-donor-commit", ["git", "fetch", "--filter=blob:none", "--no-tags", "--depth=1", "origin", M["historical_donor_commit"]])
         archives = {}
         for archive in M["archives"]:
             data = git_bytes(M["historical_donor_commit"] + ":" + archive["path"])
@@ -314,6 +317,7 @@ def main():
             write_json(out / "RESULT.json", result)
         provider_unchanged()
         result["status"] = "PASS_TWO_NEW_MODULES"
+        print("P196_TARGET_ACCEPTANCE " + json.dumps(result["modules"], sort_keys=True), flush=True)
         result["conjecture_status"] = "P196 is not resolved by these conditional physical inverse lemmas"
     except BaseException as exc:
         result["status"] = "FAILED_OR_INTERRUPTED"
@@ -323,6 +327,7 @@ def main():
     finally:
         result["finished_at_unix"] = time.time()
         write_json(out / "RESULT.json", result)
+        print("P196_FINAL_RESULT " + json.dumps(result, sort_keys=True), flush=True)
         sums = {}
         for path in sorted(out.rglob("*")):
             if path.is_file() and path.name != "SHA256SUMS.json":

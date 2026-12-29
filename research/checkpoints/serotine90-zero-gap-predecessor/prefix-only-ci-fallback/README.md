@@ -1,3 +1,11 @@
+# Root179 selected first-native activation
+
+Checkpoint489 installs one isolated workflow on the existing research branch for exactly Earlier000OneSixFourIncoming and Earlier000TenFourteenNineIncoming. Native manager599 released these two first invocations inSerotine16582; Root holds the matching taskf1. All older000 supplier jobs remain with531. Final runnera7843f27/workflow6f40a594/manifesta8106383 have independent static reviewaaaa6d85. No target outcome is inferred from deployment: inspect the workflow run and its exact RESULT.json/logs.
+
+The original preparation below and Index.json are historical; their exact original files are retained at commitdeb1856b7a358f4282e323896a83c66181c41b39. Selected runner and activation metadata supersede their execution instructions. Accepted Foundation/Prefix objects are imported without recompilation/replay. The workflow triggers only on changes to its own file, has no schedule, and cannot mutate repository refs.
+
+---
+
 # Prefix-only CI fallback — unexecuted template
 
 **Status: NOT_EXECUTED_NOT_DEPLOYED.** No workflow was installed, no job was launched, no branch was changed, and no native command was run during this preparation.
