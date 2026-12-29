@@ -21,7 +21,7 @@ OUT = Path(os.environ["RUNNER_TEMP"]) / "p196-2fda-checkpoint160"
 OUT.mkdir(parents=True, exist_ok=True)
 BRANCH = "research/2fda-checkpoint160-publication"
 ORIGINAL_BASE = "2243e27cd9d8ec477c9c900cb7fc1a2daecdb008"
-FROZEN_PREPARATION = "5bed0136267da03d9fae2141b96615e78862aebd"
+FROZEN_PREPARATION = "ef65ebbc65ef8cb7f6727cc8a9779ccfbccd93ff"
 PREFIX = "research/checkpoints/2fda-native-symbolic/checkpoint160_continuation"
 WORKFLOW = ".github/workflows/research-2fda-checkpoint160-publication.yml"
 DRIVER = ".github/scripts/publish-2fda-checkpoint160.py"
@@ -34,10 +34,12 @@ STATE = {
     "branch": BRANCH,
     "original_base": ORIGINAL_BASE,
     "frozen_preparation": FROZEN_PREPARATION,
-    "native_pairs": 3,
-    "native_public_endpoints": 40,
-    "actual_orbit_public_endpoints": 33,
-    "generic_counterexample_endpoints": 7,
+    "native_pairs": 4,
+    "native_public_endpoints": 26,
+    "actual_orbit_public_endpoints": 20,
+    "generic_counterexample_endpoints": 0,
+    "local_carry_support_endpoints": 2,
+    "finite_diagnostic_endpoints": 4,
     "new_canonical_admissions": 0,
     "native_proof_invocations": 0,
     "raw_object_decodes": 0,
