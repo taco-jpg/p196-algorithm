@@ -1,0 +1,209 @@
+import CanonicalEntryScan
+import ZeroGainCollapse
+namespace Fusion196.PositiveGainBoundary
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts Fusion196.UnaryExponentPeriod
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralStableNormalize
+open Fusion196.LiteralNormalizedCycle Fusion196.LiteralFixedDepthImage
+open Fusion196.TwoReservoirPort Fusion196.ZeroGainCollapse
+open Fusion196.CanonicalEntryScan
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem middle_lookup (l r : List Nat) (x m i : Nat)
+    (hlo : l.length≤i) (hhi : i<l.length+m) :
+    (l++List.replicate m x++r)[i]?=some x := by
+  simp only [List.append_assoc]
+  rw [List.getElem?_append_right hlo, List.getElem?_append_left (by simp;omega)]
+  simp [List.getElem?_replicate,show i-l.length<m by omega]
+
+/-- A single stable band cannot contain a different intervening
+separator coefficient. The proof needs no canonicality or phase
+assumption on the proposed single core. Its symbol may be arbitrary.
+Only the first separator coefficient needs to differ from the two
+marked equal core symbols. -/
+theorem two_word_not_single (C : TwoCap) (D : LimitCap) (m n k : Nat)
+    (hne : C.sep≠[]) (hs : C.sep.head?≠some C.symbol)
+    (hm : D.left.length<m) (hn : D.right.pairs.length<n) :
+    C.word m n ≠ D.word k := by
+  intro he
+  have hp := congrArg Word.pairs he
+  change C.left++List.replicate m C.symbol++C.sep++List.replicate n C.symbol++C.right.pairs =
+    D.left++List.replicate k D.symbol++D.right.pairs at hp
+  have hlen := congrArg List.length hp
+  simp only [List.length_append,List.length_replicate] at hlen
+  let i := C.left.length+m-1
+  let j := C.left.length+m
+  have hi : D.left.length≤i := by dsimp [i];omega
+  have hj : j<D.left.length+k := by dsimp [j];omega
+  have htargetI := middle_lookup D.left D.right.pairs D.symbol k i hi (by dsimp [i,j] at *;omega)
+  have htargetJ := middle_lookup D.left D.right.pairs D.symbol k j (by dsimp [i,j] at *;omega) hj
+  have hsourceI := middle_lookup C.left (C.sep++List.replicate n C.symbol++C.right.pairs)
+    C.symbol m i (by dsimp [i];omega) (by dsimp [i];omega)
+  have hsourceJ : (C.left++List.replicate m C.symbol++C.sep++List.replicate n C.symbol++C.right.pairs)[j]?=C.sep.head? := by
+    simp only [List.append_assoc]
+    rw [List.getElem?_append_right (by dsimp [j];omega)]
+    rw [List.getElem?_append_right (by simp;dsimp [j];omega)]
+    have hz : j-C.left.length-m=0 := by dsimp [j];omega
+    rw [List.length_replicate,hz]
+    cases h : C.sep with
+    | nil => exact False.elim (hne h)
+    | cons a as => rfl
+  have hpI := congrArg (fun z : List Nat=>z[i]?) hp
+  have hpJ := congrArg (fun z : List Nat=>z[j]?) hp
+  simp only [List.append_assoc] at hpI hsourceI htargetI
+  rw [hsourceI,htargetI] at hpI
+  change _[j]?=_[j]? at hpJ
+  rw [hsourceJ,htargetJ] at hpJ
+  exact hs (hpJ.trans hpI.symm)
+
+/-- Fixed opening physical exponents plus independent nonnegative
+net stock after each complete period. No numerical seed assumed. -/
+theorem two_period_iterates (P : Nat→Phase) (E : Nat→EdgeData) (T : Nat)
+    (h : TwoCycle P E T) (a b q : Nat) :
+    wordAt (q*T) ((P 0).cap.word ((P 0).minA+a) ((P 0).minB+b)) =
+      (P 0).cap.word ((P 0).minA+(a+q*stockA P E T))
+        ((P 0).minB+(b+q*stockB P E T)) := by
+  induction q with
+  | zero => simp [wordAt]
+  | succ q ih =>
+    rw [Nat.succ_mul,wordAt_add,ih,two_cycle_exact_return P E T h]
+    simp only [Nat.succ_mul,Nat.add_assoc]
+
+/-- Explicit uniform eventual exclusion of *every* exponent and
+even a different core label for any supplied fixed one-core cap. -/
+theorem positive_gain_eventual_exclusion (P : Nat→Phase) (E : Nat→EdgeData) (T : Nat)
+    (h : TwoCycle P E T) (hsep : separated (P 0).cap)
+    (ha : 0<stockA P E T) (hb : 0<stockB P E T)
+    (a b q : Nat) (D : LimitCap)
+    (hq : max D.left.length D.right.pairs.length<q) :
+    ∀ k,wordAt (q*T) ((P 0).cap.word ((P 0).minA+a) ((P 0).minB+b)) ≠ D.word k := by
+  intro k
+  rw [two_period_iterates P E T h]
+  have hA : q≤q*stockA P E T := by
+    simpa using Nat.mul_le_mul_left q (show 1≤stockA P E T by omega)
+  have hB : q≤q*stockB P E T := by
+    simpa using Nat.mul_le_mul_left q (show 1≤stockB P E T by omega)
+  have hl := Nat.le_max_left D.left.length D.right.pairs.length
+  have hr := Nat.le_max_right D.left.length D.right.pairs.length
+  exact two_word_not_single _ _ _ _ _ hsep.1 hsep.2.1 (by omega) (by omega)
+
+private theorem left_neighbor_lookup (l r : List Nat) (x m : Nat) (hl : 0<l.length) :
+    (l++List.replicate m x++r)[l.length-1]?=l.reverse.head? := by
+  simp only [List.append_assoc]
+  rw [List.getElem?_append_left (by omega),List.head?_reverse,List.getLast?_eq_getElem?]
+
+/-- Two intersecting true maximal stable bands of the same literal
+word are the same complete record, even if their supplied labels
+were initially allowed to differ. -/
+theorem maximal_overlap_unique (A B : LimitCap) (m n : Nat)
+    (ha : StableSix A) (hb : StableSix B) (hca : CanonicalCore A) (hcb : CanonicalCore B)
+    (hm : 0<m) (hn : 0<n) (he : A.word m=B.word n)
+    (hinter1 : A.left.length<B.left.length+n)
+    (hinter2 : B.left.length<A.left.length+m) : A=B ∧ m=n := by
+  have hp := congrArg Word.pairs he
+  change A.left++List.replicate m A.symbol++A.right.pairs =
+    B.left++List.replicate n B.symbol++B.right.pairs at hp
+  let i := max A.left.length B.left.length
+  have hlookupA := middle_lookup A.left A.right.pairs A.symbol m i
+    (by dsimp [i];omega) (by dsimp [i];omega)
+  have hlookupB := middle_lookup B.left B.right.pairs B.symbol n i
+    (by dsimp [i];omega) (by dsimp [i];omega)
+  rw [hp,hlookupB] at hlookupA
+  have hx := Option.some.inj hlookupA.symm
+  have hstarts : A.left.length=B.left.length := by
+    by_cases hne : A.left.length=B.left.length
+    · exact hne
+    exfalso
+    have hlt : A.left.length<B.left.length ∨ B.left.length<A.left.length := by omega
+    rcases hlt with hlt|hlt
+    · have hh := middle_lookup A.left A.right.pairs A.symbol m (B.left.length-1)
+        (by omega) (by omega)
+      rw [hp,left_neighbor_lookup B.left B.right.pairs B.symbol n (by omega),hx] at hh
+      exact hcb.1 hh
+    · have hh := middle_lookup B.left B.right.pairs B.symbol n (A.left.length-1)
+        (by omega) (by omega)
+      rw [←hp,left_neighbor_lookup A.left A.right.pairs A.symbol m (by omega),←hx] at hh
+      exact hca.1 hh
+  have hA := maximalEntryAt_complete A m ha hca hm
+  have hB := maximalEntryAt_complete B n hb hcb hn
+  rw [he,hstarts] at hA
+  exact Prod.mk.inj (Option.some.inj (hA.symm.trans hB))
+
+/-- Both marked reservoirs of a separated physical pattern are
+genuine distinct canonical stable run records (not artificial
+cuts within one homogeneous run). -/
+theorem two_true_maximal (C : TwoCap) (m n : Nat)
+    (hs : Stable C) (hsep : separated C) (hm : 0<m) (hn : 0<n) :
+    (freeze true C n,m)∈maximalEntries (C.word m n) ∧
+    (freeze false C m,n)∈maximalEntries (C.word m n) ∧
+    freeze true C n≠freeze false C m := by
+  have hA : (freeze true C n).word m=C.word m n := freeze_word true C m n
+  have hB : (freeze false C m).word n=C.word m n := freeze_word false C n m
+  refine ⟨(maximalEntries_exact _ _ _).mpr ⟨hs,freeze_canonical _ _ _ hsep,hm,hA.symm⟩,
+    (maximalEntries_exact _ _ _).mpr ⟨hs,freeze_canonical _ _ _ hsep,hn,hB.symm⟩,?_⟩
+  intro he
+  have hh := congrArg (fun D : LimitCap=>D.left.length) he
+  simp [freeze] at hh
+  omega
+
+/-- Every other maximal stable run lies wholly inside one of the
+three fixed finite pieces, so its length is at most their maximum.
+This sharpened statement is independent of the two stored exponents. -/
+theorem other_maximal_bound (C : TwoCap) (m n : Nat)
+    (hs : Stable C) (hsep : separated C) (hm : 0<m) (hn : 0<n)
+    (D : LimitCap) (k : Nat) (hD : (D,k)∈maximalEntries (C.word m n))
+    (hneA : D≠freeze true C n) (hneB : D≠freeze false C m) :
+    k≤max C.left.length (max C.sep.length C.right.pairs.length) := by
+  let A := freeze true C n
+  let B := freeze false C m
+  have hA : A.word m=C.word m n := freeze_word true C m n
+  have hB : B.word n=C.word m n := freeze_word false C n m
+  obtain ⟨hds,hdc,hk,he⟩ := (maximalEntries_exact _ _ _).mp hD
+  have hdisA : D.left.length+k≤A.left.length ∨ A.left.length+m≤D.left.length := by
+    by_cases h : D.left.length+k≤A.left.length ∨ A.left.length+m≤D.left.length
+    · exact h
+    exfalso
+    have hh := maximal_overlap_unique D A k m hds hs hdc (freeze_canonical _ _ _ hsep)
+      hk hm (he.symm.trans hA.symm) (by omega) (by omega)
+    exact hneA hh.1
+  have hdisB : D.left.length+k≤B.left.length ∨ B.left.length+n≤D.left.length := by
+    by_cases h : D.left.length+k≤B.left.length ∨ B.left.length+n≤D.left.length
+    · exact h
+    exfalso
+    have hh := maximal_overlap_unique D B k n hds hs hdc (freeze_canonical _ _ _ hsep)
+      hk hn (he.symm.trans hB.symm) (by omega) (by omega)
+    exact hneB hh.1
+  have hlen := congrArg (fun W : Word=>W.pairs.length) he
+  simp [TwoCap.word,LimitCap.word,bandFamily] at hlen
+  simp [A,B,freeze] at hdisA hdisB
+  omega
+
+/-- No finite union of fixed one-core families covers these period
+iterates cofinally. This is a language-representation obstruction,
+not a general DFA or even all one-core-orbit nonexistence theorem. -/
+theorem positive_gain_finite_union_exclusion (P : Nat→Phase) (E : Nat→EdgeData) (T : Nat)
+    (h : TwoCycle P E T) (hsep : separated (P 0).cap)
+    (ha : 0<stockA P E T) (hb : 0<stockB P E T) (a b : Nat) (ds : List LimitCap) :
+    ∃ Q,∀ q≥Q,∀ D∈ds,∀ k,
+      wordAt (q*T) ((P 0).cap.word ((P 0).minA+a) ((P 0).minB+b)) ≠ D.word k := by
+  induction ds with
+  | nil => exact ⟨0,by simp⟩
+  | cons D ds ih =>
+    obtain ⟨Q,hQ⟩ := ih
+    refine ⟨max Q (max D.left.length D.right.pairs.length+1),?_⟩
+    intro q hq F hf k
+    simp only [List.mem_cons] at hf
+    rcases hf with rfl|hf
+    · exact positive_gain_eventual_exclusion P E T h hsep ha hb a b q F (by omega) k
+    · exact hQ q (by omega) F hf k
+
+#print axioms two_word_not_single
+#print axioms two_period_iterates
+#print axioms positive_gain_eventual_exclusion
+#print axioms maximal_overlap_unique
+#print axioms two_true_maximal
+#print axioms other_maximal_bound
+#print axioms positive_gain_finite_union_exclusion
+end Fusion196.PositiveGainBoundary
