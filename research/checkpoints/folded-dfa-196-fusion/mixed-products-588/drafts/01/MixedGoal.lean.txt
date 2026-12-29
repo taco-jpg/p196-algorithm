@@ -1,0 +1,94 @@
+import MixedAction
+import OrbitRoute
+
+/-!
+# A uniform mixed-insertion formulation of the original question
+
+A challenge only tests strictly lengthening edits. At one actual clock
+it requires the very same legal switched input and remaining profile path
+for every order and every multiplicity. The ray and its witnessing clocks
+are chosen simultaneously for all state counts. No instance of the whole
+challenge is presumed or obtained unconditionally.
+-/
+namespace Fusion196.MixedRay
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UniversalProfiles (Same Future RealHit Obstruction no_finite_dfa_196_iff_first excludes)
+open Fusion196.OrbitCuts (row Q W grows_add)
+open Fusion196.OrbitRoute (NoFinite actual every_tail)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+
+variable {P : Nat → Block} {k m n d : Nat}
+
+theorem longer (h : Ray P) (ha : Timed P m n)
+    {r t : Nat} (htr : t < r) (hr : r ≤ m) (xs : List Index) (d : Nat) :
+    (row (n+d)).pairs.length < (edit P r t xs (row (n+d))).pairs.length := by
+  have h1 := (h.lower hr _ ha.1.1).bound
+  have h2 := h.grows t r htr
+  have h3 := grows_add n d
+  have hw : (row (n+d)).pairs.length = W (n+d)/2 := by
+    change (List.ofFn (fun i : Fin (W (n+d)/2) => Q (n+d) i.val)).length = _
+    rw [List.length_ofFn]
+  have he : (P r).length ≤ (row (n+d)).pairs.length := by omega
+  simp only [edit,List.length_append,List.length_take,List.length_drop,Nat.min_eq_left he]
+  omega
+
+def Contest (P : Nat → Block) (m n : Nat) : Prop :=
+  Timed P m n ∧ ∀ k, 0 < k → k < m → ∀ d, d ≤ k →
+    ∃ L q, Admissible L q ∧
+      (BadWord L q ∨ Future k (foldPrefix (nextWidth q L) (nextColumns q L))) ∧
+      ∀ r t, k ≤ t → t < r → r ≤ m → ∀ xs : List Index, (∀ x ∈ xs, Fits k m x) →
+        (row (n+d)).pairs.length < (edit P r t xs (row (n+d))).pairs.length ∧
+        Same k (edit P r t xs (row (n+d))) (foldPrefix L q)
+
+def Challenge : Prop := ∃ P, Ray P ∧ ∀ m, Often (Contest P m)
+
+theorem all_edits (hn : NoFinite) (hh : ¬ RealHit) : Challenge := by
+  obtain ⟨P,h,hg⟩ := timed_grid
+  refine ⟨P,h,?_⟩
+  intro m l
+  obtain ⟨n,hl,ha⟩ := hg m l
+  refine ⟨n,hl,ha,?_⟩
+  intro k hk _ d hd
+  obtain ⟨L,q,had,tail,he⟩ := shared h ha hk hd (every_tail hn hh k hk _)
+  refine ⟨L,q,had,tail,?_⟩
+  intro r t ht htr hr xs hx
+  exact ⟨longer h ha htr hr xs d,he r t (by omega) hr ht (by omega) xs hx⟩
+
+/-- Reversing the inference needs one strictly lengthening edit at depth k. -/
+theorem one_edit (hg : Challenge) (hk : 0 < k) : Obstruction k := by
+  obtain ⟨P,h,hm⟩ := hg
+  obtain ⟨n,_,ha,hc⟩ := hm (k+1) 0
+  obtain ⟨L,q,had,tail,he⟩ := hc k hk (Nat.lt_succ_self _) k (Nat.le_refl _)
+  have empty : ∀ x ∈ ([] : List Index), Fits k (k+1) x := by simp
+  have hs := (he (k+1) k (Nat.le_refl _) (Nat.lt_succ_self _) (Nat.le_refl _) [] empty).2
+  have hw := preserves h ha hk (Nat.le_refl _) (Nat.le_succ k) (Nat.le_refl _)
+    (Nat.le_refl _) (Nat.le_succ k) empty
+  have hz : Same k (row (n+k)) (foldPrefix L q) :=
+    ⟨hw.1.symm.trans hs.1,hw.2.symm.trans hs.2⟩
+  have hf : Future k (row (n+k)) := by
+    rcases tail with hb | ht
+    · exact .halt L q had hb hz
+    · exact .edge L q had hz ht
+  exact hf.from_path ((actual _).path k)
+
+theorem no_finite_iff_mixed :
+    (∀ (N : Nat) (M : DFA N), Closed M → Safe M → ¬ M.accepts ⟨[7],some 18⟩) ↔
+    RealHit ∨ Challenge := by
+  constructor
+  · intro hn
+    by_cases hh : RealHit
+    · exact Or.inl hh
+    exact Or.inr (all_edits hn hh)
+  · rintro (hh | hg)
+    · exact no_finite_dfa_196_iff_first.mpr (Or.inl hh)
+    intro N M hc hs seed
+    exact excludes (one_edit hg M.positive) M hc hs seed
+
+#print axioms longer
+#print axioms all_edits
+#print axioms one_edit
+#print axioms no_finite_iff_mixed
+end Fusion196.MixedRay
