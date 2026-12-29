@@ -1,0 +1,1 @@
+Partial only: shard11 verifies complete dense old6 coverage and seven more dense old22 gates. 12 modules/17 endpoints, cumulative140/175 modules and399 endpoints. Final coverage and eventual theorem remain pending. Original source custody a41b8f0f9798e7a8ad258d332b2ccea7b6997f2f.
