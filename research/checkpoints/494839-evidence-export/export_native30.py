@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Evidence-only export of one completed native37 run. No proof execution."""
+"""Evidence-only export of one completed native38 run. No proof execution."""
 import base64
 import hashlib
 import json
@@ -18,19 +18,19 @@ import zipfile
 
 REPO = "taco-jpg/p196-algorithm"
 BRANCH = "research/494839-cp126-source-progress"
-NATIVE_RUN = 52579175207
-NATIVE_JOB = 162691261970
-NATIVE_HEAD = "825fc3b7cbaa3801a725aa5a02d0abe9467763f8"
+NATIVE_RUN = 52612242753
+NATIVE_JOB = 162805203726
+NATIVE_HEAD = "7bf4e8df0f3d274e940fd1f813470730aa516af3"
 NATIVE_WORKFLOW_ID = 472486473
 NATIVE_WORKFLOW_PATH = ".github/workflows/research-494839-native311-once.yml"
 NATIVE_ATTEMPT = 1
-ARTIFACT_ID = 18172101069
-ARTIFACT_NAME = "p196-494839-native311-52579175207-1"
-ARTIFACT_BYTES = 12215239
-ARTIFACT_SHA256 = "786a737ea3ffa792551b90c8894bb2604c2c5fd57c2462f94c0028b7fe46f3c0"
+ARTIFACT_ID = 18186110252
+ARTIFACT_NAME = "p196-494839-native311-52612242753-1"
+ARTIFACT_BYTES = 15915343
+ARTIFACT_SHA256 = "cecc5832cc67109a81196cadb698dca4c0fd83e6eff7aaded450f56e72985f27"
 CONTROL_DIR = "research/checkpoints/494839-evidence-export"
 ACTIVATION_PATH = CONTROL_DIR + "/ACTIVATE.json"
-CHECKPOINT = "research/checkpoints/494839-native37-evidence-52579175207"
+CHECKPOINT = "research/checkpoints/494839-native38-evidence-52612242753"
 EXPORT_WORKFLOW = "P196 494839 native30 evidence export"
 API = "https://api.github.com"
 MAX_ENTRIES = 10000
@@ -390,11 +390,11 @@ def publish_checkpoint(head, expected_parent, original_count, original_bytes,
         "publication_rule": "One added checkpoint; exact activation parent; ordinary non-force push",
     })
     (BUNDLE / "README.md").write_text(
-        "# Native37 original evidence\n\n"
+        "# Native38 original evidence\n\n"
         "This checkpoint preserves the exact artifact ZIP, raw job log, raw API metadata, "
         "extracted original files, and their SHA256/Git-blob index.\n\n"
-        "Run52579175207 / job162691261970 / attempt1 / "
-        "head825fc3b7cbaa3801a725aa5a02d0abe9467763f8.\n\n"
+        "Run52612242753 / job162805203726 / attempt1 / "
+        "head7bf4e8df0f3d274e940fd1f813470730aa516af3.\n\n"
         "Evidence capture only: no proof or accepted provider was executed. "
         "Source dispositions and mathematical acceptance require a separate review of "
         "the original receipts and logs.\n", encoding="utf-8")
@@ -428,7 +428,7 @@ def publish_checkpoint(head, expected_parent, original_count, original_bytes,
         "GIT_COMMITTER_NAME": "github-actions[bot]",
         "GIT_COMMITTER_EMAIL": "41898282+github-actions[bot]@users.noreply.github.com",
     }
-    message = ("P196: preserve native37 original evidence without proof replay\n").encode()
+    message = ("P196: preserve native38 original evidence without proof replay\n").encode()
     commit = git(["commit-tree", tree, "-p", head], input_bytes=message, extra_env=author)
     require(HEX40.fullmatch(commit), "Invalid candidate evidence commit")
     changed = [p for p in git(["diff-tree", "--no-commit-id", "--name-status",
@@ -490,12 +490,12 @@ def main():
     (BUNDLE / "metadata").mkdir(exist_ok=True)
     (BUNDLE / "metadata" / "export_activation.json").write_bytes(activation_bytes)
     verify_native_metadata()
-    archive = BUNDLE / "native37_original_artifact.zip"
+    archive = BUNDLE / "native38_original_artifact.zip"
     archive_pin = download("/repos/" + REPO + "/actions/artifacts/"
                            + str(ARTIFACT_ID) + "/zip", archive, ARTIFACT_BYTES)
     require(archive_pin == {"bytes": ARTIFACT_BYTES, "sha256": ARTIFACT_SHA256},
             "Downloaded original artifact does not match its frozen bytes/SHA256")
-    logfile = BUNDLE / "native37_original.log"
+    logfile = BUNDLE / "native38_original.log"
     log_pin = download("/repos/" + REPO + "/actions/jobs/"
                        + str(NATIVE_JOB) + "/logs", logfile, MAX_LOG_BYTES)
     require(log_pin["bytes"] > 0, "Original job log is empty")
