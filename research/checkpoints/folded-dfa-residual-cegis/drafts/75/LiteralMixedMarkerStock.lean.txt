@@ -1,0 +1,157 @@
+import LiteralMixedPaletteBounded
+import StableStockTransfer
+namespace Fusion196.LiteralMixedMarkerStock
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger
+open Fusion196.LiteralGrowthTrimPalette Fusion196.LiteralNormalizedLeft
+open Fusion196.LiteralMixedPaletteReverse Fusion196.LiteralMixedPaletteBounded
+open Fusion196.LiteralFlatMarkerAncestry Fusion196.LiteralOneCopyEnvelope
+open Native610.StableAlphabetLocalization Native610.StableStockResize
+set_option autoImplicit false
+set_option Elab.async false
+
+def markerCount (x : Nat) (q : List Nat) : Nat :=
+  (q.filter fun a=>decide (a=marker (toggleSix x))).length
+
+/-- Each actual output marker requires one input outside the
+larger original stable alphabet {0,6,12,18}, not merely outside
+the two positive alternating labels. -/
+theorem marker_input_outside (x l : Nat) (hx : x=6∨x=12) :
+    ¬Stable (markerBase x+10*l) := by
+  rcases hx with rfl|rfl <;> simp [Stable,markerBase] <;> omega
+
+theorem mixed_marker_count_le_outside (x : Nat) (hx : x=6∨x=12)
+    (q : List Nat) (p : Nat×Nat) :
+    markerCount x q≤outsideCount (mixedBackWord x q p) := by
+  have hn : marker (toggleSix x)≠toggleSix x := by rcases hx with rfl|rfl <;> decide
+  induction q generalizing p with
+  | nil => simp [markerCount,outsideCount,mixedBackWord]
+  | cons a q ih =>
+    have h := ih (mixedBackPort x a p)
+    by_cases he : a=marker (toggleSix x)
+    · have hout : ¬Stable (mixedBackLetter x a p) := by
+        rw [he]
+        simp only [mixedBackLetter,hn,if_false]
+        exact marker_input_outside x p.1 hx
+      rw [he] at hout
+      simp [markerCount,outsideCount,mixedBackWord,he,hout] at h ⊢
+      omega
+    · by_cases hs : Stable (mixedBackLetter x a p)
+      · simpa [markerCount,outsideCount,mixedBackWord,he,hs] using h
+      · simp [markerCount,outsideCount,mixedBackWord,he,hs] at h ⊢
+        omega
+
+/-- A binary palette changes labels at most twice per marker.
+The head marker is explicitly charged, allowing a sharp
+induction even when a marker lies at the boundary. -/
+theorem palette_adjacent_marker_charge (x : Nat) (hx : x=6∨x=12)
+    (q : List Nat) (hq : ∀ a∈q,Palette (toggleSix x) a) :
+    adjacentCount q+(if q.head?=some (marker (toggleSix x)) then 1 else 0)≤2*markerCount x q := by
+  have hn : marker (toggleSix x)≠toggleSix x := by rcases hx with rfl|rfl <;> decide
+  induction q with
+  | nil => simp [adjacentCount,markerCount]
+  | cons a q ih =>
+    cases q with
+    | nil =>
+      by_cases he : a=marker (toggleSix x) <;> simp [adjacentCount,markerCount,he]
+    | cons b q =>
+      have ha := hq a (by simp)
+      have hb := hq b (by simp)
+      have htail := ih (fun z hz=>hq z (by simp [hz]))
+      rcases ha with ha|ha <;> rcases hb with hb|hb <;>
+        simp [ha,hb,adjacentCount,markerCount,hn,Ne.symm hn] at htail ⊢ <;> omega
+
+theorem outside_count_append (a b : List Nat) :
+    outsideCount (a++b)=outsideCount a+outsideCount b := by
+  simp [outsideCount,List.filter_append]
+
+theorem outside_count_reverse (a : List Nat) : outsideCount a.reverse=outsideCount a := by
+  simp [outsideCount,List.filter_reverse]
+
+/-- The mirrored original full folded word contributes at least
+twice the outside-stable stock of its literal left cap. -/
+theorem full_stock_mirrored_left (C : LimitCap) (j : Nat) :
+    2*outsideCount C.left≤outsideCount (fullCoefficients (C.word j)) := by
+  unfold LimitCap.word
+  rw [full_band]
+  repeat rw [outside_count_append]
+  rw [outside_count_reverse C.left]
+  omega
+
+/-- Whenever the exact flat→growth compressed residual exists,
+the entire absorbed palette (including stable anchor) has marker
+and label-change counts bounded by original predecessor stock. -/
+theorem flat_growth_marker_stock (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C)
+    (hg0 : sampleOverflow C=0) (hg1 : sampleOverflow (advance C)=1)
+    (B : Nat)
+    (hB : (normLeftUpdate ((advance C).left,(advance C).symbol)).1.length≤B)
+    (hshort : B<(advance C).left.length+1) :
+    ∃ u p q tail,
+      (advance C).left.reverse=toggleSix C.symbol::q++tail ∧
+      (∀ a∈q,Palette (toggleSix C.symbol) a) ∧
+      Segment (initial 0) p tail.reverse u ∧
+      C.left.reverse=mixedBackWord C.symbol q (C.symbol/10,C.symbol/10)++p.reverse ∧
+      (u.low,u.high)=mixedBackPorts C.symbol q (C.symbol/10,C.symbol/10) ∧
+      p.length+1≤B ∧
+      q.length+1=paletteCount (advance C).symbol (advance C).left.reverse ∧
+      markerCount C.symbol q≤outsideCount C.left ∧
+      adjacentCount (toggleSix C.symbol::q)≤2*outsideCount C.left := by
+  obtain ⟨u,p,q,tail,he,hq,hseg,hword,hport,_,hplen,hcount⟩ :=
+    flat_then_growth_bounded_residual C hp hs hg0 hg1 B hB hshort
+  have hstock := mixed_marker_count_le_outside C.symbol hs q (C.symbol/10,C.symbol/10)
+  have hOut : markerCount C.symbol q≤outsideCount C.left := by
+    have h := congrArg outsideCount hword
+    rw [outside_count_reverse,outside_count_append] at h
+    omega
+  have hyn : toggleSix C.symbol≠marker (toggleSix C.symbol) := by rcases hs with h|h <;> rw [h] <;> decide
+  have hpal : ∀ a∈toggleSix C.symbol::q,Palette (toggleSix C.symbol) a := by
+    intro a ha; rcases List.mem_cons.mp ha with he|he
+    · exact Or.inl he
+    · exact hq a he
+  have ha := palette_adjacent_marker_charge C.symbol hs _ hpal
+  simp [markerCount,hyn] at ha
+  have hAdj : adjacentCount (toggleSix C.symbol::q)≤2*outsideCount C.left := by
+    change markerCount C.symbol q≤outsideCount C.left at hOut
+    unfold markerCount at hOut
+    omega
+  exact ⟨u,p,q,tail,he,hq,hseg,hword,hport,hplen,hcount,hOut,hAdj⟩
+
+/-- Conditional exact synchronized-stock bridge; does NOT infer
+synchronization solely from actual orbit bounded target/defect. -/
+theorem synchronized_virtual_marker_bound (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C) (M S R : Nat)
+    (hwin : ∀ D,Synchronized C D M S R)
+    (d B : Nat)
+    (hg0 : sampleOverflow (capAt C d)=0)
+    (hg1 : sampleOverflow (capAt C (d+1))=1)
+    (hB : (normLeftUpdate ((capAt C (d+1)).left,(capAt C (d+1)).symbol)).1.length≤B)
+    (hshort : B<(capAt C (d+1)).left.length+1) :
+    ∃ q tail,
+      (capAt C (d+1)).left.reverse=toggleSix (capAt C d).symbol::q++tail ∧
+      (∀ a∈q,Palette (toggleSix (capAt C d).symbol) a) ∧
+      q.length+1=paletteCount (capAt C (d+1)).symbol (capAt C (d+1)).left.reverse ∧
+      2*markerCount (capAt C d).symbol q≤S ∧
+      adjacentCount (toggleSix (capAt C d).symbol::q)≤S := by
+  let D := capAt C d
+  have hd := capAt_physical_stable C hp hs d
+  obtain ⟨u,p,q,tail,he,hq,_,_,_,_,hcount,hmarker,hadj⟩ :=
+    flat_growth_marker_stock D hd.1 hd.2 hg0 hg1 B hB hshort
+  have hstock := uniform_virtual_stock C hp hs M S R hwin d 2 (by omega)
+  have hfull := full_stock_mirrored_left D 2
+  have hOut : outsideCount (fullCoefficients (D.word 2))≤S := hstock.2.2.1
+  refine ⟨q,tail,he,hq,hcount,?_,?_⟩
+  · change 2*markerCount D.symbol q≤S; omega
+  · change adjacentCount (toggleSix D.symbol::q)≤S; omega
+
+#print axioms marker_input_outside
+#print axioms mixed_marker_count_le_outside
+#print axioms palette_adjacent_marker_charge
+#print axioms outside_count_append
+#print axioms outside_count_reverse
+#print axioms full_stock_mirrored_left
+#print axioms flat_growth_marker_stock
+#print axioms synchronized_virtual_marker_bound
+end Fusion196.LiteralMixedMarkerStock
