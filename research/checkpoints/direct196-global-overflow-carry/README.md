@@ -1,6 +1,6 @@
 # Decimal 196 and an overflow first hit with a nongrowing parent
 
-**The original conjecture is open.** This is a checked, inactive, two-module checkpoint rooted at main `24312e308a8bac32b6d3105f1531c98e688690c3`. Both modules use the namespace `P196.Direct196Overflow.CarryPartition`. They address the common unbounded interior of the A and B branches of `Direct196Nongrowth.FirstHitReduction` at that main revision. They retain a given canonical pair, without any independent choice of its interior coefficients. They do not eliminate an entire branch.
+**The original conjecture is open.** This inactive checkpoint starts with two checked modules rooted at main `24312e308a8bac32b6d3105f1531c98e688690c3`. Both modules use the namespace `P196.Direct196Overflow.CarryPartition`. They address the common unbounded interior of the A and B branches of `Direct196Nongrowth.FirstHitReduction` at that main revision. They retain a given canonical pair, without any independent choice of its interior coefficients. They do not eliminate an entire branch.
 
 ## Scope and proof
 
@@ -13,7 +13,7 @@ Take any t≥1. Supply canonical p,d for the literal orbit of 196 at times t−1
 
 ## Evidence and reuse
 
-The only external project import is `P196.Foundations.LychrelDigitSums`. The original source SHA256 is `ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57`, [original object](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/63f80c5d3211e3835241337b7622593246519fb3) SHA256 `a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4`. [Inherited receipt](../serotine1-nongrowth/foundation_reuse.json). No provider process ran. The checker is leanprover/lean4checker v4.19.0 at `e11f65c651edd58d68ba260015d2bfde5102cd7f`, using default same-object replay. Every imported audit repeats the literal types with all arguments. Only propext, Classical.choice and Quot.sound appear.
+For Extensions 1 through 6 the only external project import is `P196.Foundations.LychrelDigitSums`. The original source SHA256 is `ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57`, [original object](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/63f80c5d3211e3835241337b7622593246519fb3) SHA256 `a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4`. [Inherited receipt](../serotine1-nongrowth/foundation_reuse.json). No provider process ran. The checker is leanprover/lean4checker v4.19.0 at `e11f65c651edd58d68ba260015d2bfde5102cd7f`, using default same-object replay. Every imported audit repeats the literal types with all arguments. Only propext, Classical.choice and Quot.sound appear.
 
 | Module | First revision | Accepted compile, replay and audit in seconds | Endpoints |
 |---|---|---|---|
@@ -56,8 +56,14 @@ In particular the orientation 5,6 and the alternative q(k−1),q(k)=15,5 are bot
 
 The [first attempt](logs/EvenGrowingCenter-01) was killed, and the [second](logs/EvenGrowingCenter-02) failed on two arithmetic implications missing the old emitted-digit bound. Both exact failures are preserved. The explicit output bounds and an arithmetic split were then added. [Four endpoints](logs/EvenGrowingCenter-03) passed strict compile, same-object replay and imported audit in 24.959, 16.225 and 2.553 seconds. [Two ordinary endpoints](logs/EvenCenterOrbit-01) passed in 13.259, 4.661 and 20.764 seconds. All six use only the three standard axioms. No old proof was rerun.
 
-## Extension 5. Pending central-nine proof
+## Extension 5. Transport across an arbitrary run of nines
 
-The current accepted scope remains the preceding six modules. [NineTransport](P196/Direct196Overflow/NineTransport.lean.txt) is awaiting the full imported audit and command receipts. [NineCenter](P196/Direct196Overflow/NineCenter.lean.txt) is an uncompiled successor draft. Both remain outside the active build. The proposed claim is as follows.
+In [NineTransport](P196/Direct196Overflow/NineTransport.lean.txt) define F(i) = s(i) + a(i) + 10 c(i) for the older growing row, using the same delay, low carry and reflected carry as Extension 3. At each physical cut, `flux_balance` gives
 
-At every physical cut write F_i for delayed high digit plus low carry plus ten times the reflected carry of the growing row r. Then F_i+F_(i+1) should equal q(i) plus eleven times the sum of the two next carries. Over a run q(i)=9 this alternates F modulo 11. In the even-width q with central value 9, the left opening 5,15 is expected to force the older center r(k) to 4 or 14 depending on parity of the number of nines strictly between 15 and the center. The proposed argument uses the even coefficient of the odd older row at its center. The two extreme states at the opening are distinguished by the same Profile ports used above. These statements are provisional at this commit.
+    F(i) + F(i+1) = q(i) + 11 (a(i+1) + c(i+1)).
+
+In particular, `flux_nines` proves the alternating mod-11 relation for every length run of 9s. The theorem `run_from_ones` finds the actual left opening 5,15 followed by a possibly empty run of 9s before any adjacent pair of upper ports. At such an opening i, `five_fifteen_flux` restricts F(i) to 0 or 6, with exact carry and delay constraints in the latter branch. The [first attempt](logs/NineTransport-01) is retained. [Four public endpoints](logs/NineTransport-02) passed compilation, replay and full imported audit in 32.906, 9.744 and 676.756 seconds, with only propext, Classical.choice and Quot.sound. Object SHA256 `f98dcb3e6a32b7e60c2624e3ec3fb99daa57040b7e9efb6c901dde8a048d45bd`.
+
+## Pending sources
+
+[NineCenter](P196/Direct196Overflow/NineCenter.lean.txt) proposes parity-dependent 4 or 14 at the older center of a central run ending with 9. [CenterDecoder](P196/Direct196Overflow/CenterDecoder.lean.txt) proposes a target-only decoder for arbitrary growing odd sources. Both are unverified at this checkpoint. The latter additionally imports [InteriorTrace from PR 524](https://github.com/taco-jpg/p196-algorithm/tree/335cffd3d30bc9285684c576775276b1119fe8da/research/checkpoints), original [xz object](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/644edcb00676808da1aa304f0879690116886ccd) with uncompressed SHA256 `944888b14eb90d02b7ecac69337ee744aeec8e479b97ab5f3f4b8e1a935a8033`.
