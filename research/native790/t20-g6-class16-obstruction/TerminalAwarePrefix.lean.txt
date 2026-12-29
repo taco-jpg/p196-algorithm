@@ -1,0 +1,75 @@
+import TwentyG6RemainingFive
+namespace Fusion196.TerminalAwarePrefix
+open Fusion196.TenPrefixLift (outputs)
+open Fusion196.TenPrefixTrajectories
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Same exact correlated prefix replay, but enforce the target
+at the leaf before constructing nonclosing full trajectories. -/
+def closedReplay : List Nat→Path→List Nat→List Nat→List Path
+  | [],[],p,t=>if p=t then [[p]] else []
+  | g::gs,s::ss,p,t=>
+    ((outputs g p).filter (fun u=>decide (u.take s.length=s))).flatMap
+      (fun u=>(closedReplay gs ss u t).map (List.cons p))
+  | _,_,_,_=>[]
+
+theorem replay_nonempty (gs : List Nat) (ss : Path) (p : List Nat) (r : Path)
+    (hr : r∈replayRows gs ss p) : r≠[] := by
+  cases gs <;> cases ss <;> simp [replayRows] at hr
+  · subst r;simp
+  · obtain ⟨u,hu,rs,hrs,rfl⟩ := hr;simp
+
+theorem mem_closedReplay (gs : List Nat) (ss : Path) (p t : List Nat) (r : Path) :
+    r∈closedReplay gs ss p t ↔ r∈replayRows gs ss p∧r.getLast?=some t := by
+  induction gs generalizing ss p r with
+  | nil =>
+    cases ss with
+    | nil => by_cases he : p=t <;> simp [closedReplay,replayRows,he] <;> intro hh <;> subst r <;> simp_all
+    | cons s ss => simp [closedReplay,replayRows]
+  | cons g gs ih =>
+    cases ss with
+    | nil => simp [closedReplay,replayRows]
+    | cons s ss =>
+      constructor
+      · intro hm
+        obtain ⟨u,hu,hm⟩ := List.mem_flatMap.mp hm
+        obtain ⟨v,hv,he⟩ := List.mem_map.mp hm
+        subst r
+        obtain ⟨hv1,hv2⟩ := (ih ss u v).mp hv
+        refine ⟨List.mem_flatMap.mpr ⟨u,hu,List.mem_map.mpr ⟨v,hv1,rfl⟩⟩,?_⟩
+        cases v with
+        | nil => simp at hv2
+        | cons v vs => simpa only [List.getLast?_cons_cons] using hv2
+      · rintro ⟨hm,ht⟩
+        obtain ⟨u,hu,hm⟩ := List.mem_flatMap.mp hm
+        obtain ⟨v,hv,he⟩ := List.mem_map.mp hm
+        subst r
+        have hv2 : v.getLast?=some t := by
+          cases v with
+          | nil => exact False.elim ((replay_nonempty gs ss u [] hv) rfl)
+          | cons v vs => simpa only [List.getLast?_cons_cons] using ht
+        exact List.mem_flatMap.mpr ⟨u,hu,List.mem_map.mpr ⟨v,(ih ss u v).mpr ⟨hv,hv2⟩,rfl⟩⟩
+
+def closedExtend (gs : List Nat) (short : Path) : List Path :=
+  match short with
+  | []=>[]
+  | s::ss=>(List.range 19).flatMap (fun a=>
+    let p:=s++[a]
+    closedReplay gs ss p p)
+
+theorem mem_closedExtend (gs : List Nat) (short r : Path) :
+    r∈closedExtend gs short ↔ r∈extendOne gs short := by
+  cases short with
+  | nil => simp [closedExtend,extendOne]
+  | cons s ss =>
+    simp only [closedExtend,extendOne,List.mem_flatMap,List.mem_filter,decide_eq_true_eq]
+    constructor
+    · rintro ⟨a,ha,hr⟩
+      exact ⟨a,ha,(mem_closedReplay gs ss (s++[a]) _ r).mp hr⟩
+    · rintro ⟨a,ha,hr⟩
+      exact ⟨a,ha,(mem_closedReplay gs ss (s++[a]) _ r).mpr hr⟩
+
+#print axioms mem_closedReplay
+#print axioms mem_closedExtend
+end Fusion196.TerminalAwarePrefix

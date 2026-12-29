@@ -1,0 +1,1 @@
+Initial direct TwentyG6Class16Tables combined original replay equality compile exited137 (Killed). No accepted original object. Staged terminal-aware equivalence and checked finite gates are authoritative.
