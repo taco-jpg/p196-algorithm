@@ -1,0 +1,388 @@
+import PrefixHorizon
+
+/-!
+Consequences for literal growing witnesses. The suffix, both prefixes and
+the first bad time must be simultaneously unbounded, even after an arbitrary
+finite colouring. A separate result imposes exact delays inside each
+closed regular language containing the actual seed.
+-/
+namespace Fusion196.PrefixHorizon
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 1500000
+
+variable {K N : Nat}
+
+theorem range_mem {n : Nat} (i : Fin n) : i ∈ List.finRange n :=
+  List.mem_ofFn.mpr ⟨i,rfl⟩
+
+def pairReader (M : DFA N) (D : DFA K) : Reader (Fin N × Fin K) where
+  root := (M.start, D.start)
+  step := fun z x => (M.step z.1 x, D.step z.2 x)
+  pool := cross (List.finRange N) (List.finRange K)
+  startIn := cross_in (range_mem _) (range_mem _)
+  stay := fun _ _ _ => cross_in (range_mem _) (range_mem _)
+
+theorem pair_run (M : DFA N) (D : DFA K) (a : Fin N) (b : Fin K) (xs : List Nat) :
+    xs.foldl (pairReader M D).step (a,b) = (M.run a xs, D.run b xs) := by
+  induction xs generalizing a b with
+  | nil => rfl
+  | cons x xs ih => exact ih (M.step a x) (D.step b x)
+
+theorem intersect (M : DFA N) (D : DFA K) :
+    ∃ (k : Nat) (B : DFA k), ∀ w, B.accepts w ↔ M.accepts w ∧ D.accepts w := by
+  let out : Fin N × Fin K → Option Nat → Bool :=
+    fun z c => M.final z.1 c && D.final z.2 c
+  refine ⟨_, machine (pairReader M D) out, ?_⟩
+  intro w
+  rw [machine_accepts]
+  change out (w.pairs.foldl (pairReader M D).step (M.start,D.start)) w.center = true ↔ _
+  rw [pair_run]
+  exact Bool.and_eq_true_iff
+
+/-- For each fixed h the *only* possible failure of the depth-h filter
+    restricted to a closed guard is a first bad time h+1 within that guard. -/
+theorem guarded_escape
+    (hno : ∀ (n : Nat) (B : DFA n), Closed B → Safe B → ¬ B.accepts ⟨[7],some 18⟩)
+    (M : DFA N) (hc : Closed M) (ha : M.accepts seed)
+    (h : Nat) (clean : Clear h (width seed) (columns seed)) :
+    ∃ L q, Admissible L q ∧ M.accepts (foldPrefix L q) ∧ Clear h L q ∧
+      Hit (h+1) L q := by
+  obtain ⟨k,D,hd⟩ := horizon_dfa h
+  obtain ⟨n,B,hb⟩ := intersect M D
+  apply Classical.byContradiction
+  intro none
+  apply hno n B
+  · intro L q hq hy
+    obtain ⟨hm,hf⟩ := (hb _).mp hy
+    have good := (hd _ _ hq).mp hf
+    refine (hb _).mpr ⟨hc L q hq hm,
+      (hd _ _ (NormalizationBridge.admissible_next q L hq)).mpr ?_⟩
+    intro i hi
+    by_cases he : i = h
+    · subst i
+      exact fun hit => none ⟨L,q,hq,hm,good,hit⟩
+    · exact good (i+1) (by omega)
+  · intro L q hq hy
+    exact (hd _ _ hq).mp ((hb _).mp hy).2 0 (Nat.zero_le h)
+  · have hs := (hd _ _ (ready_admissible seed_ready)).mpr clean
+    rw [ready_fold seed_ready] at hs
+    exact (hb seed).mpr ⟨ha,hs⟩
+
+/-- A measured wrong completion can never be the very same folded input
+    as a real orbit point, unless the real orbit hits. -/
+def Avoids : Prop := ∀ n i, ¬ Hit i (orbit n).size (orbit n).col
+
+theorem apart (ha : Avoids) (v : Row) (i : Nat) (hi : Hit i v.size v.col) (n : Nat) :
+    (orbit n).word ≠ v.word := by
+  intro he
+  obtain ⟨_,_,hm⟩ := suffix_observer i
+  cases hv : v.word with
+  | mk xs c =>
+    have eq := hm [] [] rfl xs c _ _ _ _ (orbit n).ok v.ok (he.trans hv) hv i (Nat.le_refl i)
+    exact ha n i (eq.mpr hi)
+
+/-- Simultaneous finite tests on the family index. -/
+theorem same_tests {X : Type} (R : Nat → X → Prop) (xs : List X) :
+    ∀ {m : Nat} (f : Nat → Fin m), ∃ a b, a < b ∧ f a = f b ∧
+      ∀ x ∈ xs, R a x ↔ R b x := by
+  classical
+  induction xs with
+  | nil =>
+    intro m f
+    apply Classical.byContradiction
+    intro none
+    let g : Fin (m+1) → Fin m := fun j => f j.val
+    have hle := fin_injective_le _ _ g (by
+      intro i j he
+      have h₁ : ¬ i.val < j.val := fun h => none ⟨_,_,h,he,by simp⟩
+      have h₂ : ¬ j.val < i.val := fun h => none ⟨_,_,h,he.symm,by simp⟩
+      exact Fin.ext (by omega))
+    omega
+  | cons x xs ih =>
+    intro m f
+    let g : Nat → Fin (2*m) := fun j =>
+      ⟨2*(f j).val + (if R j x then 1 else 0), by
+        have := (f j).isLt
+        split <;> omega⟩
+    obtain ⟨a,b,hab,hg,hs⟩ := ih g
+    have he := congrArg Fin.val hg
+    change 2*(f a).val + (if R a x then 1 else 0) =
+      2*(f b).val + (if R b x then 1 else 0) at he
+    have hf : f a = f b ∧ (R a x ↔ R b x) := by
+      by_cases hl : R a x <;> by_cases hr : R b x <;>
+        simp only [hl,hr,ite_true,ite_false] at he
+      · exact ⟨Fin.ext (by omega), iff_of_true hl hr⟩
+      · omega
+      · omega
+      · exact ⟨Fin.ext (by omega), iff_of_false hl hr⟩
+    refine ⟨a,b,hab,hf.1,?_⟩
+    intro y hy
+    rcases List.mem_cons.mp hy with rfl | h
+    · exact hf.2
+    · exact hs y h
+
+def shorts : Nat → List (List Nat)
+  | 0 => [[]]
+  | w+1 => [] :: (List.range 19).flatMap (fun x => (shorts w).map (List.cons x))
+
+theorem short_mem (w : Nat) (xs : List Nat) (hw : xs.length ≤ w)
+    (hx : ∀ x ∈ xs, x < 19) : xs ∈ shorts w := by
+  induction w generalizing xs with
+  | zero =>
+    have : xs = [] := by cases xs <;> simp_all
+    subst xs
+    exact List.mem_cons_self
+  | succ w ih =>
+    cases xs with
+    | nil => exact List.mem_cons_self
+    | cons x xs =>
+      refine List.mem_cons_of_mem _ (List.mem_flatMap.mpr
+        ⟨x,List.mem_range.mpr (hx _ List.mem_cons_self),
+          List.mem_map.mpr ⟨xs,ih xs (Nat.le_of_succ_le_succ hw) ?_,rfl⟩⟩)
+      exact fun y hy => hx y (List.mem_cons_of_mem _ hy)
+
+theorem legal_parts (v : Row) (p s : List Nat) (c : Option Nat)
+    (he : v.word = ⟨p ++ s,c⟩) :
+    (∀ x ∈ p, x < 19) ∧ (∀ x ∈ s, x < 19) ∧ c ∈ centerSymbols := by
+  have h : ∀ x ∈ v.word.pairs, x < 19 := by
+    intro x hx
+    obtain ⟨i,rfl⟩ := List.mem_ofFn.mp hx
+    have := v.ok.2.2.1 i.val (by have := i.isLt; omega)
+    omega
+  have hc : v.word.center ∈ centerSymbols := MonitorProof.center_valid_mem _
+    (MonitorProof.admissible_inputCenter_valid _ _ v.ok)
+  rw [he] at h hc
+  exact ⟨fun x hx => h x (List.mem_append.mpr (Or.inl hx)),
+    fun x hx => h x (List.mem_append.mpr (Or.inr hx)), hc⟩
+
+inductive Question (K : Nat) where
+  | front (p : List Nat)
+  | back (s : List Nat) (c : Option Nat)
+  | mark (u : Fin K)
+
+def queries (K w : Nat) : List (Question K) :=
+  ((shorts w).map Question.front) ++
+  ((cross (shorts w) centerSymbols).map (fun z => Question.back z.1 z.2)) ++
+  ((List.finRange K).map Question.mark)
+
+def answer (P : Nat → List Nat) (color : Nat → Fin K) (j : Nat) : Question K → Prop
+  | .front p => P j = p
+  | .back s c => ∃ n, (orbit n).word = ⟨P j ++ s,c⟩
+  | .mark u => color j = u
+
+def Hard (w h : Nat) (p r : List Nat) : Prop :=
+  ∃ v : Row, ∃ n i s c,
+    (orbit n).word = ⟨p ++ s,c⟩ ∧ v.word = ⟨r ++ s,c⟩ ∧
+    Hit i v.size v.col ∧ Clear h v.size v.col ∧ h < i ∧
+    w < p.length ∧ w < r.length ∧ w < s.length
+
+theorem hard_of_same (P : Nat → List Nat) (color : Nat → Fin K) (a b w h : Nat)
+    (ha : Avoids)
+    (hs : ∀ x ∈ queries K w, answer P color a x ↔ answer P color b x)
+    (hh : ∀ s c L q J u, Admissible L q → Admissible J u →
+      foldPrefix L q = ⟨P a ++ s,c⟩ → foldPrefix J u = ⟨P b ++ s,c⟩ →
+      ∀ i, i ≤ h → (Hit i L q ↔ Hit i J u))
+    (hw : Separates (P a) (P b)) : Hard w h (P a) (P b) := by
+  obtain ⟨v,n,i,s,c,ep,er,hit⟩ := hw
+  have neq : P a ≠ P b := by
+    intro he
+    rw [he] at ep
+    exact apart ha v i hit n (ep.trans er.symm)
+  have clean : Clear h v.size v.col := fun j hj hb =>
+    ha n j ((hh s c _ _ _ _ (orbit n).ok v.ok ep er j hj).mpr hb)
+  have late : ¬ i ≤ h := fun hi => clean i hi hit
+  obtain ⟨lp,ls,lc⟩ := legal_parts _ _ _ _ ep
+  obtain ⟨lr,_,_⟩ := legal_parts _ _ _ _ er
+  have front (t : List Nat) (ht : t ∈ shorts w) : P a = t ↔ P b = t :=
+    hs (.front t) (List.mem_append.mpr (Or.inl (List.mem_append.mpr
+      (Or.inl (List.mem_map.mpr ⟨t,ht,rfl⟩)))))
+  refine ⟨v,n,i,s,c,ep,er,hit,clean,by omega,?_,?_,?_⟩
+  · apply Nat.lt_of_not_ge
+    intro he
+    exact neq ((front _ (short_mem w _ he lp)).mp rfl).symm
+  · apply Nat.lt_of_not_ge
+    intro he
+    exact neq ((front _ (short_mem w _ he lr)).mpr rfl)
+  · apply Nat.lt_of_not_ge
+    intro he
+    have hmem : Question.back s c ∈ queries K w :=
+      List.mem_append.mpr (Or.inl (List.mem_append.mpr (Or.inr
+        (List.mem_map.mpr ⟨(s,c),cross_in (short_mem w _ he ls) lc,rfl⟩))))
+    obtain ⟨t,et⟩ := (hs _ hmem).mp ⟨n,ep⟩
+    exact apart ha v i hit t (et.trans er.symm)
+
+/-- The two selected indices may be required to have the same colour for
+    an arbitrary finite colouring. This includes any finite DFA product
+    and any fixed list of extra observations. -/
+theorem long_common_suffix (P : Nat → List Nat) (hp : Clique P) (ha : Avoids)
+    (w h : Nat) (color : Nat → Fin K) :
+    ∃ a b, a < b ∧ color a = color b ∧
+      (Hard w h (P a) (P b) ∨ Hard w h (P b) (P a)) := by
+  obtain ⟨N,M,hm⟩ := suffix_observer h
+  obtain ⟨a,b,hab,he,hs⟩ := same_tests (answer P color) (queries K w)
+    (fun j => M.run M.start (P j))
+  have hc : Question.mark (color b) ∈ queries K w :=
+    List.mem_append.mpr (Or.inr (List.mem_map.mpr ⟨color b,range_mem _,rfl⟩))
+  refine ⟨a,b,hab,(hs _ hc).mpr rfl,?_⟩
+  rcases hp a b hab with hw | hw
+  · exact Or.inl (hard_of_same P color a b w h ha hs (hm _ _ he) hw)
+  · exact Or.inr (hard_of_same P color b a w h ha
+      (fun x hx => (hs x hx).symm) (hm _ _ he.symm) hw)
+
+#print axioms guarded_escape
+#print axioms long_common_suffix
+end Fusion196.PrefixHorizon
+
+
+/-!
+An explicit guard and an ordinary arithmetic consequence of the no-DFA
+target. The conditional implication does not assert that target, nor the
+existence of any integer that never reaches a palindrome.
+-/
+namespace Fusion196.PrefixHorizon
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open DecimalMass DecimalUnboundedMass DecimalWidthGrowth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 1500000
+
+def residue : DFA 3 where
+  positive := by decide
+  step := fun a x => ⟨(a.val+2*x)%3, Nat.mod_lt _ (by decide)⟩
+  final := fun a c => decide ((a.val+c.getD 0)%3 ≠ 0)
+
+theorem residue_run (q : Nat → Nat) (k : Nat) :
+    (residue.run residue.start (takeQ q k)).val = 2*wordSum q k % 3 := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    unfold takeQ at *
+    rw [DFA.run_ofFn_succ, wordSum]
+    change ((residue.run _ _).val + 2*q k) % 3 = _
+    rw [ih]
+    omega
+
+theorem folded_mass (L : Nat) (q : Nat → Nat) (ha : Admissible L q) :
+    wordSum q L = 2*wordSum q (L/2) + (inputCenter L q).getD 0 := by
+  have hr : wordSum (fun i => q (L/2 + L%2 + i)) (L/2) = wordSum q (L/2) := by
+    refine Eq.trans (wordSum_congr _ (reflected q (L/2)) _ ?_) (wordSum_reflected _ _)
+    intro i hi
+    change q (L/2 + L%2 + i) = q (L/2 - 1 - i)
+    rw [ha.2.2.2.1 _ (show L/2 + L%2 + i < L by omega)]
+    congr 1
+    omega
+  have hs := wordSum_split q (L/2 + L%2) (L/2)
+  rw [show L/2 + L%2 + L/2 = L by omega, hr, wordSum_split] at hs
+  rcases (show L%2=0 ∨ L%2=1 by omega) with hm | hm <;>
+    simp [hm, wordSum, inputCenter] at hs ⊢ <;> omega
+
+theorem residue_accepts (L : Nat) (q : Nat → Nat) (ha : Admissible L q) :
+    residue.accepts (foldPrefix L q) ↔ wordSum q L % 3 ≠ 0 := by
+  change decide (((residue.run residue.start (takeQ q (L/2))).val +
+    (inputCenter L q).getD 0)%3 ≠ 0) = true ↔ _
+  rw [decide_eq_true_eq, residue_run, folded_mass L q ha]
+  omega
+
+theorem mass_balance (L : Nat) (q : Nat → Nat) :
+    wordSum (nextColumns q L) (nextWidth q L) + 18*carryCount q L =
+    2*wordSum q L := by
+  have h := wordSum_output q L
+  by_cases hh : carry q L = 0
+  · have he : nextColumns q L = columnSum (output q) L := by
+      funext i
+      simp only [nextColumns, if_pos hh]
+    rw [he, nextWidth, if_pos hh, wordSum_columns]
+    omega
+  · have he : nextColumns q L = columnSum (extended q L) (L+1) := by
+      funext i
+      simp only [nextColumns, if_neg hh]
+    rw [he, nextWidth, if_neg hh, wordSum_columns, wordSum_extended]
+    omega
+
+theorem residue_closed : Closed residue := by
+  intro L q hq ha
+  have h := (residue_accepts L q hq).mp ha
+  apply (residue_accepts _ _ (NormalizationBridge.admissible_next q L hq)).mpr
+  have := mass_balance L q
+  omega
+
+theorem residue_seed : residue.accepts seed := by rfl
+
+theorem value_mod_three (d : Nat → Nat) (L : Nat) :
+    value d L % 3 = wordSum d L % 3 := by
+  have hp : ∀ k : Nat, 10^k % 3 = 1 := by
+    intro k
+    induction k with
+    | zero => rfl
+    | succ k ih => rw [Nat.pow_succ, Nat.mul_mod, ih]
+  induction L with
+  | zero => rfl
+  | succ L ih =>
+    have h : d L * 10^L % 3 = d L % 3 := by
+      rw [Nat.mul_mod, hp, Nat.mul_one, Nat.mod_mod]
+    rw [value, wordSum, Nat.add_mod, ih, h, ← Nat.add_mod]
+
+theorem ordinary_hit (i n : Nat) (d q : Nat → Nat) (L : Nat)
+    (hc : Canonical n d L) (hr : ∀ j, j < L → columnSum d L j = q j) :
+    Hit i L q ↔ Lychrel196.Palindrome (Lychrel196.orbit n (i+1)) := by
+  induction i generalizing n d q L with
+  | zero =>
+    have ha := NormalizationBridge.canonical_admissible _ _ _ hc
+    have hq := NormalizationBridge.admissible_congr L _ _ ha hr
+    have eq := foldPrefix_congr L _ _ hr
+    have test : BadWord L q ↔ BadWord L (columnSum d L) := by
+      rw [← monitor_badWord_correspondence L _ hq, ← monitor_badWord_correspondence L _ ha]
+      exact iff_of_eq (congrArg (fun w : Word =>
+        badTerminal (runMonitor w.pairs) w.center = true) eq.symm)
+    change BadWord L q ↔ Lychrel196.Palindrome (Lychrel196.step n)
+    rw [test, ← hc.2.2.2]
+    exact (step_palindrome_iff d L hc.1 hc.2.1 hc.2.2.1).symm
+  | succ i ih =>
+    obtain ⟨e,he,hs⟩ := representation_next n d q L hc hr
+    rw [Hit, ih _ _ _ _ he hs, Lychrel196.orbit_from_step]
+
+theorem literal_hit (i : Nat) : Hit i (width seed) (columns seed) ↔
+    Lychrel196.Palindrome (Lychrel196.orbit 196 (i+1)) := by
+  have hc : Canonical 196 digits196 3 := by
+    refine ⟨by decide, ?_, by decide, by decide⟩
+    intro j hj
+    rcases (show j=0 ∨ j=1 ∨ j=2 by omega) with rfl | rfl | rfl <;> decide
+  apply ordinary_hit i 196 digits196 (columns seed) 3 hc
+  intro j hj
+  rcases (show j=0 ∨ j=1 ∨ j=2 by omega) with rfl | rfl | rfl <;> decide
+
+/-- If the no-DFA conclusion holds, then for every h either the ordinary
+    196 trajectory hits on steps 1..h+1, or some positive integer prime
+    to three reaches its first positive-time palindrome at step h+2. -/
+theorem every_delay_or_real_hit
+    (hno : ∀ (n : Nat) (B : DFA n), Closed B → Safe B → ¬ B.accepts ⟨[7],some 18⟩)
+    (h : Nat) :
+    (∃ i, i ≤ h ∧ Lychrel196.Palindrome (Lychrel196.orbit 196 (i+1))) ∨
+    (∃ n, 0 < n ∧ n % 3 ≠ 0 ∧ Lychrel196.Palindrome (Lychrel196.orbit n (h+2)) ∧
+      ∀ i, i ≤ h → ¬ Lychrel196.Palindrome (Lychrel196.orbit n (i+1))) := by
+  by_cases early : ∃ i, i ≤ h ∧ Lychrel196.Palindrome (Lychrel196.orbit 196 (i+1))
+  · exact Or.inl early
+  have clean : Clear h (width seed) (columns seed) :=
+    fun i hi hb => early ⟨i,hi,(literal_hit i).mp hb⟩
+  obtain ⟨L,q,ha,hm,hs,hb⟩ :=
+    guarded_escape hno residue residue_closed residue_seed h clean
+  obtain ⟨n,d,hn,hc,hr⟩ := valid_word_realizable q L
+    ha.1 ha.2.1 ha.2.2.1 ha.2.2.2.1 ha.2.2.2.2
+  have hmod := (residue_accepts _ _ ha).mp hm
+  rw [← wordSum_congr _ _ _ hr, wordSum_columns] at hmod
+  have hz : n % 3 ≠ 0 := by
+    rw [← hc.2.2.2, value_mod_three]
+    omega
+  exact Or.inr ⟨n,hn,hz,(ordinary_hit _ _ _ _ _ hc hr).mp hb,
+    fun i hi hp => hs i hi ((ordinary_hit i _ _ _ _ hc hr).mpr hp)⟩
+
+#print axioms residue_closed
+#print axioms ordinary_hit
+#print axioms every_delay_or_real_hit
+end Fusion196.PrefixHorizon
