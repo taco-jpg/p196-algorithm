@@ -117,8 +117,20 @@ def download(endpoint, destination, max_bytes):
         part.replace(destination)
         return {"bytes": size, "sha256": digest.hexdigest()}
     except urllib.error.HTTPError as error:
+        api_message = None
+        try:
+            body = error.read(8193)
+            value = json.loads(body) if len(body) <= 8192 else {}
+            if isinstance(value, dict) and isinstance(value.get("message"), str):
+                api_message = " ".join(value["message"].split())
+                if TOKEN:
+                    api_message = api_message.replace(TOKEN, "[REDACTED]")
+                api_message = api_message[:512]
+        except Exception:
+            pass
         EVENTS.append({"endpoint": endpoint, "status": error.code,
                        "headers": safe_headers(error.headers),
+                       "api_message": api_message,
                        "elapsed_seconds": time.monotonic() - started})
         raise EvidenceError("GitHub HTTP failure at frozen endpoint: " + endpoint
                             + " (status " + str(error.code) + ")") from None
@@ -460,7 +472,8 @@ if __name__ == "__main__":
         failure = {"status": "EVIDENCE_EXPORT_FAILED", "error_type": type(error).__name__,
                    "message": safe_message, "native_run_id": NATIVE_RUN,
                    "compiler_or_provider_invocations": 0,
-                   "source_dispositions": "NOT_ASSESSED"}
+                   "source_dispositions": "NOT_ASSESSED",
+                   "transport_events": EVENTS}
         dump(OUT / "EVIDENCE_EXPORT_FAILURE.json", failure)
         dump(OUT / "TRANSPORT_EVENTS.json", EVENTS)
         print("P196_EVIDENCE_SUMMARY " + json.dumps(failure, sort_keys=True))
