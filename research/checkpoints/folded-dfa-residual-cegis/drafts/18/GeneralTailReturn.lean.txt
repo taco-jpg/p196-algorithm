@@ -1,0 +1,149 @@
+import TwoFlatReturn
+import ThreeFlatReturn
+import ActualCrossPortControls
+
+namespace Fusion196.GeneralTailReturn
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder Fusion196.PortResidualTransport
+open Fusion196.PortWidthFiber Fusion196.TwoFlatReturn Fusion196.ActualCrossPortControls
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- A route of original suffix links of arbitrary finite duration. -/
+inductive TailRoute : Word → List State → Word → Prop where
+  | nil (u : Word) : TailRoute u [] u
+  | cons {s : State} {ss : List State} {u v z : Word}
+      (h : TailLink s u v) (ht : TailRoute v ss z) : TailRoute u (s::ss) z
+
+theorem route_width {u z : Word} {ss : List State} (h : TailRoute u ss z) :
+    PortWidthFiber.width z=PortWidthFiber.width u+(ss.map growth).sum := by
+  induction h with
+  | nil => simp
+  | cons h ht ih =>
+    have H := tail_width_exact h
+    simp only [List.map_cons,List.sum_cons]
+    omega
+
+private theorem sum_zero_of_mem {α : Type} (f : α → Nat) {xs : List α}
+    (h : (xs.map f).sum=0) {x : α} (hx : x∈xs) : f x=0 := by
+  induction xs with
+  | nil => simp at hx
+  | cons a xs ih =>
+    simp only [List.map_cons,List.sum_cons] at h
+    rcases List.mem_cons.mp hx with rfl | hx
+    · omega
+    · exact ih (by omega) hx
+
+/-- Exact return at ANY finite positive horizon forbids every growth
+port, not just the two-layer return considered previously. -/
+theorem return_all_flat {u : Word} {ss : List State} (h : TailRoute u ss u) :
+    ∀ s∈ss, s.overflow=0 := by
+  have H := route_width h
+  have hz : (ss.map growth).sum=0 := by omega
+  intro s hs
+  have hg := sum_zero_of_mem growth hz hs
+  unfold growth at hg
+  by_cases ho : s.overflow=0
+  · exact ho
+  · simp [ho] at hg
+
+/-- The target-key list is the chronological list of virtual physical
+prefix stages. The source/output-state distinction is maintained by
+the original VirtualStage definition. -/
+inductive VirtualRoute {N : Nat} (M : DFA N) :
+    Key N → Word → List (Key N) → Key N → Word → Prop where
+  | nil (a : Key N) (u : Word) : VirtualRoute M a u [] a u
+  | cons {a b c : Key N} {p q : List Nat} {u v z : Word} {ks : List (Key N)}
+      (h : VirtualStage M a b p q) (ht : TailLink b.1 u v)
+      (hr : VirtualRoute M b v ks c z) : VirtualRoute M a u (b::ks) c z
+
+theorem virtual_route_tail {N : Nat} (M : DFA N) {a b : Key N}
+    {u v : Word} {ks : List (Key N)} (h : VirtualRoute M a u ks b v) :
+    TailRoute u (ks.map Prod.fst) v := by
+  induction h with
+  | nil => exact .nil _
+  | cons h ht hr ih => exact .cons ht ih
+
+theorem virtual_route_transfer {N : Nat} (M : DFA N) (hc : Closed M)
+    {a b : Key N} {u v : Word} {ks : List (Key N)}
+    (h : VirtualRoute M a u ks b v) (hu : OutputResidual M a u) :
+    OutputResidual M b v := by
+  induction h with
+  | nil => exact hu
+  | cons h ht hr ih =>
+    exact ih (stage_output_transfer M hc _ _ _ _ h _ ⟨_,hu,ht⟩)
+
+theorem virtual_route_end_mem {N : Nat} (M : DFA N) {a b : Key N}
+    {u v : Word} {ks : List (Key N)} (h : VirtualRoute M a u ks b v)
+    (hne : a≠b) : b∈ks := by
+  induction h with
+  | nil => exact False.elim (hne rfl)
+  | @cons a b c p q u v z ks h ht hr ih =>
+    by_cases hb : b=c
+    · subst c
+      exact List.mem_cons_self
+    · exact List.mem_cons_of_mem _ (ih hb)
+
+/-- A growth target key cannot be reached by exact same-suffix return
+from any different key, irrespective of duration or substitutions. -/
+theorem growth_target_no_return {N : Nat} (M : DFA N) (a b : Key N)
+    (hne : a≠b) (hg : b.1.overflow≠0) (u : Word) (ks : List (Key N)) :
+    ¬ VirtualRoute M a u ks b u := by
+  intro h
+  have ht := virtual_route_tail M h
+  have hm := virtual_route_end_mem M h hne
+  exact hg (return_all_flat ht b.1 (List.mem_map.mpr ⟨b,hm,rfl⟩))
+
+/-- Strengthened general repair condition: the return may land in a
+DIFFERENT flat residual key, whose residual is contained in the
+original earlier key. This avoids impossible exact growth-target
+returns. No equality of carry or source DFA states is required. -/
+theorem return_then_order_conflict {N : Nat} (M : DFA N) (hc : Closed M)
+    {a b c : Key N} {u : Word} {ks : List (Key N)}
+    (hu : OutputResidual M a u) (hnot : ¬OutputResidual M b u)
+    (h : VirtualRoute M a u ks c u) (hle : OutLE M c b) : False :=
+  hnot (hle u (virtual_route_transfer M hc h hu))
+
+/-- More generally the route may grow, provided its SOURCE is a
+different accepted smaller-width predecessor and its final suffix is
+the required separating witness. Width monotonicity is explicit. -/
+theorem predecessor_route_conflict {N : Nat} (M : DFA N) (hc : Closed M)
+    {a b c : Key N} {u v : Word} {ks : List (Key N)}
+    (hu : OutputResidual M a u) (hnot : ¬OutputResidual M b v)
+    (h : VirtualRoute M a u ks c v) (hle : OutLE M c b) :
+    PortWidthFiber.width v=PortWidthFiber.width u+((ks.map Prod.fst).map growth).sum ∧ False :=
+  ⟨route_width (virtual_route_tail M h),hnot (hle v (virtual_route_transfer M hc h hu))⟩
+
+/-- The exact time92 separating suffix [3] none from the checked actual
+cross-port control is NOT a two-time physical return word. -/
+theorem actual92_suffix_no_two_return (s t : State) (v : Word) :
+    ¬ (TailLink s ⟨[3],none⟩ v ∧ TailLink t v ⟨[3],none⟩) := by
+  rintro ⟨h1,h2⟩
+  obtain ⟨_,_,_,_,hx,_,_⟩ := two_tail_return_constant h1 h2
+  have hw := hx 3 (by simp)
+  unfold label at hw
+  omega
+
+/-- Stronger actual limitation: because the earlier time92 port grows,
+there is NO exact same-suffix virtual return into that actual key at
+ANY finite positive duration. The earlier/later residual separation
+is an exact actual fact from ActualCrossPortControls, not an example
+invented for this obstruction. -/
+theorem actual92_no_direct_return {N : Nat} (M : DFA N) (ks : List (Key N)) :
+    ¬ VirtualRoute M (end92,M.run M.start full92) ⟨[3],none⟩ ks
+      (early92,M.run M.start pre92) ⟨[3],none⟩ := by
+  apply growth_target_no_return M
+  · intro he
+    exact actual92_distinct_ports ((congrArg Prod.fst he).symm)
+  · change early92.overflow≠0
+    decide +kernel
+
+#print axioms route_width
+#print axioms return_all_flat
+#print axioms virtual_route_transfer
+#print axioms growth_target_no_return
+#print axioms return_then_order_conflict
+#print axioms predecessor_route_conflict
+#print axioms actual92_suffix_no_two_return
+#print axioms actual92_no_direct_return
+end Fusion196.GeneralTailReturn

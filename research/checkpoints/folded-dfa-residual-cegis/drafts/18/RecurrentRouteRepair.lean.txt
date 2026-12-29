@@ -1,0 +1,47 @@
+import GeneralTailReturn
+import RecurrentSpatialGap
+
+namespace Fusion196.RecurrentRouteRepair
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PortResidualOrder Fusion196.RecurrentSpatialGap Fusion196.GeneralTailReturn
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Updated exact cofinal criterion. A separating suffix may be repaired
+by ANY finite original virtual route from an already accepted suffix,
+possibly of strictly smaller width. The target key of that route may
+differ from the earlier actual key, provided the target residual is
+contained in it. This is the necessary relaxation when the earlier
+actual key has growth, as happens in the exact time92 control.
+
+The route and containment are genuine missing sufficient conditions;
+neither follows from cofinal chronological token occurrence alone. -/
+theorem recurrent_route_conflict {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hsup : CofinalRawSelection)
+    (hrepair : ∀ (k l : Key N) (v : Word),
+      (∀ B : Nat, ∃ t, B≤t ∧ GapOccurs M k l t) →
+      OutputResidual M l v → ¬OutputResidual M k v →
+      ∃ (a c : Key N) (u : Word) (ks : List (Key N)),
+        OutputResidual M a u ∧ VirtualRoute M a u ks c v ∧ OutLE M c k) :
+    False := by
+  obtain ⟨k,l,_,_,hocc,v,hy,hx⟩ := recurrent_separating_gap M hc hs hseed hsup
+  obtain ⟨a,c,u,ks,hu,hr,hle⟩ := hrepair k l v hocc hy hx
+  exact hx (hle v (virtual_route_transfer M hc hr hu))
+
+/-- Special case where the fixed separating suffix itself returns at
+some finite horizon to an auxiliary key. No same-key return is required. -/
+theorem recurrent_auxiliary_return_conflict {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hsup : CofinalRawSelection)
+    (hrepair : ∀ (k l : Key N) (v : Word),
+      (∀ B : Nat, ∃ t, B≤t ∧ GapOccurs M k l t) →
+      OutputResidual M l v → ¬OutputResidual M k v →
+      ∃ (c : Key N) (ks : List (Key N)), VirtualRoute M l v ks c v ∧ OutLE M c k) :
+    False := by
+  apply recurrent_route_conflict M hc hs hseed hsup
+  intro k l v hocc hy hx
+  obtain ⟨c,ks,hr,hle⟩ := hrepair k l v hocc hy hx
+  exact ⟨l,c,v,ks,hy,hr,hle⟩
+
+#print axioms recurrent_route_conflict
+#print axioms recurrent_auxiliary_return_conflict
+end Fusion196.RecurrentRouteRepair

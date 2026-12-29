@@ -1,0 +1,200 @@
+import PortWidthFiber
+
+namespace Fusion196.TwoFlatReturn
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.ClosedProductivePrefix Fusion196.PortWidthFiber
+set_option autoImplicit false
+set_option Elab.async false
+
+def label (s t : State) : Nat := 12*s.low+6*t.low
+
+theorem state_bits {s : State} (hs : s∈Table.states) : s.low≤1 ∧ s.high≤1 := by
+  have h : Table.states.all (fun s => decide (s.low≤1 ∧ s.high≤1))=true := by decide +kernel
+  exact of_decide_eq_true ((List.all_eq_true.mp h) s hs)
+
+/-- The full width must be unchanged on a two-layer exact suffix return,
+therefore both physical ports are flat. -/
+theorem return_flat {s t : State} {u v : Word}
+    (h : TailLink s u v) (h' : TailLink t v u) :
+    s.overflow=0 ∧ t.overflow=0 := by
+  have he := two_tail_width_exact h h'
+  have hg : growth s=0 ∧ growth t=0 := by omega
+  unfold growth at hg
+  constructor
+  · by_cases h : s.overflow=0
+    · exact h
+    · simp [h] at hg
+  · by_cases h : t.overflow=0
+    · exact h
+    · simp [h] at hg
+
+/-- Exact return at the terminal center forces balanced inward carries
+in both layers, and a nonempty center must be the indicated constant. -/
+theorem terminal_pair_balanced (s t : State) (c d : Option Nat)
+    (hs : s∈Table.states) (ht : t∈Table.states)
+    (hfs : s.overflow=0) (hft : t.overflow=0)
+    (hc : Terminal s c) (hd : Terminal t d)
+    (he : terminalCenter s c=d) (he' : terminalCenter t d=c) :
+    s.low=s.high ∧ t.low=t.high ∧ (c=none ∨ c=some (label s t)) := by
+  obtain ⟨hsl,hsh⟩ := state_bits hs
+  obtain ⟨htl,hth⟩ := state_bits ht
+  cases c with
+  | none =>
+    have hd0 : d=none := by simpa [terminalCenter,hfs] using he.symm
+    rw [hd0] at hd
+    exact ⟨hc.2,hd.2,Or.inl rfl⟩
+  | some c =>
+    have hd0 : d=some (2*((c+s.low)%10)) := by simpa [terminalCenter,hfs] using he.symm
+    rw [hd0] at hd he'
+    have h1 : c≤18 ∧ c%2=0 ∧ (c+s.low)/10=s.high := hc.2
+    have h2 : 2*((c+s.low)%10)≤18 ∧ (2*((c+s.low)%10))%2=0 ∧
+      (2*((c+s.low)%10)+t.low)/10=t.high := hd.2
+    have h3 : 2*((2*((c+s.low)%10)+t.low)%10)=c := by
+      simpa [terminalCenter,hft] using he'
+    have hs0 : s.low=0 ∨ s.low=1 := by omega
+    have hs1 : s.high=0 ∨ s.high=1 := by omega
+    have ht0 : t.low=0 ∨ t.low=1 := by omega
+    have ht1 : t.high=0 ∨ t.high=1 := by omega
+    have hbal : s.low=s.high ∧ t.low=t.high := by
+      rcases hs0 with h0|h0 <;> rcases hs1 with h1'|h1' <;>
+      rcases ht0 with h2'|h2' <;> rcases ht1 with h3'|h3' <;> omega
+    refine ⟨hbal.1,hbal.2,Or.inr ?_⟩
+    congr 1
+    unfold label
+    omega
+
+/-- Two matched physical edges at flat ports, returning x after x→y→x,
+cannot enter a balanced carry-pair class from outside. Their letter
+labels are uniquely fixed by the balanced target class. -/
+theorem balanced_predecessor {s a t b : State} {x y : Nat}
+    (hs : s.overflow=0) (ht : t.overflow=0)
+    (h1 : (⟨s,x,y,a⟩ : Table.Edge)∈Table.edges)
+    (h2 : (⟨t,y,x,b⟩ : Table.Edge)∈Table.edges)
+    (ha : a.low=a.high) (hb : b.low=b.high) :
+    s.low=s.high ∧ t.low=t.high ∧ s.low=a.low ∧ t.low=b.low ∧
+    x=label a b ∧ y=label b a := by
+  have H1 := Table.edge_sound _ h1
+  have H2 := Table.edge_sound _ h2
+  obtain ⟨hsl,hsh⟩ := state_bits H1.1
+  obtain ⟨hal,hah⟩ := state_bits H1.2.1
+  obtain ⟨htl,hth⟩ := state_bits H2.1
+  obtain ⟨hbl,hbh⟩ := state_bits H2.2.1
+  have hx := H1.2.2.1.1
+  have hy := H2.2.2.1.1
+  change s.low≤1 at hsl
+  change s.high≤1 at hsh
+  change a.low≤1 at hal
+  change a.high≤1 at hah
+  change t.low≤1 at htl
+  change t.high≤1 at hth
+  change b.low≤1 at hbl
+  change b.high≤1 at hbh
+  change x≤18 at hx
+  change y≤18 at hy
+  have hxl := congrArg State.low H1.2.2.1.2.2.2.2
+  have hyl := congrArg State.low H2.2.2.1.2.2.2.2
+  change a.low=(x+s.low)/10 at hxl
+  change b.low=(y+t.low)/10 at hyl
+  have hxh : (x+a.high)/10=s.high := H1.2.2.1.2.2.2.1
+  have hyh : (y+b.high)/10=t.high := H2.2.2.1.2.2.2.1
+  have he1 := H1.2.2.2
+  have he2 := H2.2.2.2
+  change y=emit s x a.high at he1
+  change x=emit t y b.high at he2
+  simp [emit,hs] at he1
+  simp [emit,ht] at he2
+  have ha0 : a.low=0 ∨ a.low=1 := by omega
+  have hb0 : b.low=0 ∨ b.low=1 := by omega
+  have hsha : s.high=a.low := by rcases ha0 with h0|h0 <;> omega
+  have hthb : t.high=b.low := by rcases hb0 with h0|h0 <;> omega
+  have hs0 : s.low=0 ∨ s.low=1 := by omega
+  have ht0 : t.low=0 ∨ t.low=1 := by omega
+  have hbal : s.low=a.low ∧ t.low=b.low := by
+    rcases ha0 with h0|h0 <;> rcases hb0 with h1'|h1' <;>
+    rcases hs0 with h2'|h2' <;> rcases ht0 with h3'|h3' <;> omega
+  refine ⟨hbal.1.trans hsha.symm,hbal.2.trans hthb.symm,hbal.1,hbal.2,?_,?_⟩
+  · unfold label
+    omega
+  · unfold label
+    omega
+
+/-- Backward induction through original walks, no bound on the suffix
+length. Terminal balance propagates unchanged through every letter. -/
+theorem balanced_walks {s t a b : State} {xs ys : List Nat}
+    (h1 : Walk s xs ys a) (h2 : Walk t ys xs b)
+    (hs : s.overflow=0) (ht : t.overflow=0)
+    (ha : a.low=a.high) (hb : b.low=b.high) :
+    s.low=s.high ∧ t.low=t.high ∧ s.low=a.low ∧ t.low=b.low ∧
+    (∀ x∈xs, x=label a b) ∧ (∀ y∈ys, y=label b a) := by
+  induction h1 generalizing t with
+  | nil s =>
+    cases h2
+    exact ⟨ha,hb,rfl,rfl,by simp,by simp⟩
+  | @cons s s' a x y xs ys h1 htail ih =>
+    cases h2 with
+    | @cons t t' b _ _ _ _ h2 htail' =>
+      have hsf := congrArg State.overflow ((Table.edge_sound _ h1).2.2.1.2.2.2.2)
+      have htf := congrArg State.overflow ((Table.edge_sound _ h2).2.2.1.2.2.2.2)
+      change s'.overflow=s.overflow at hsf
+      change t'.overflow=t.overflow at htf
+      obtain ⟨hs',ht',hsa,htb,hxs,hys⟩ := ih htail' (hsf.trans hs) (htf.trans ht) ha
+      obtain ⟨hsb,htbal,hss,htt,hx,hy⟩ := balanced_predecessor hs ht h1 h2 hs' ht'
+      refine ⟨hsb,htbal,hss.trans hsa,htt.trans htb,?_,?_⟩
+      · intro z hz
+        rcases List.mem_cons.mp hz with rfl | hz
+        · simpa [label,hsa,htb] using hx
+        · exact hxs z hz
+      · intro z hz
+        rcases List.mem_cons.mp hz with rfl | hz
+        · simpa [label,hsa,htb] using hy
+        · exact hys z hz
+
+/-- Complete original exact two-time return classification, necessary
+for ALL suffix lengths. In particular mixed periodic token suffixes
+can never return exactly in two physical steps. -/
+theorem two_tail_return_constant {s t : State} {u v : Word}
+    (h : TailLink s u v) (h' : TailLink t v u) :
+    s.overflow=0 ∧ t.overflow=0 ∧ s.low=s.high ∧ t.low=t.high ∧
+    (∀ x∈u.pairs, x=label s t) ∧ (∀ y∈v.pairs, y=label t s) ∧
+    (u.center=none ∨ u.center=some (label s t)) := by
+  obtain ⟨hs,ht⟩ := return_flat h h'
+  obtain ⟨a,ys,r,h1,hr,hrs,hrc,hvp,hvc⟩ := h
+  obtain ⟨b,zs,r',h2,hr',hrs',hrc',hup,huc⟩ := h'
+  have hfa := (walk_overflow h1).trans hs
+  have hfb := (walk_overflow h2).trans ht
+  have hR := Table.terminal_sound r hr
+  have hR' := Table.terminal_sound r' hr'
+  rw [hrs,hrc] at hR
+  rw [hrs',hrc'] at hR'
+  have hextra : r.extra=none := by rw [hR.2.2.1]; simp [terminalExtra,hfa]
+  have hX : r'.extra=none := by rw [hR'.2.2.1]; simp [terminalExtra,hfb]
+  have he1 : terminalCenter a u.center=v.center := hR.2.2.2.symm.trans hvc.symm
+  have he2 : terminalCenter b v.center=u.center := hR'.2.2.2.symm.trans huc.symm
+  obtain ⟨ha,hb,hc⟩ := terminal_pair_balanced a b u.center v.center hR.1 hR'.1
+    hfa hfb hR.2.1 hR'.2.1 he1 he2
+  have hy : v.pairs=ys := by simpa [hextra] using hvp
+  have hz : u.pairs=zs := by simpa [hX] using hup
+  rw [←hy] at h1
+  rw [←hz] at h2
+  obtain ⟨hsl,htl,hsa,htb,hxs,hys⟩ := balanced_walks h1 h2 hs ht ha hb
+  refine ⟨hs,ht,hsl,htl,?_,?_,?_⟩
+  · intro x hx
+    simpa [label,hsa,htb] using hxs x hx
+  · intro y hy
+    simpa [label,hsa,htb] using hys y hy
+  · simpa [label,hsa,htb] using hc
+
+theorem mixed_suffix_no_two_return {s t : State} {u v : Word}
+    (h : ∃ x∈u.pairs, ∃ y∈u.pairs, x≠y) :
+    ¬ (TailLink s u v ∧ TailLink t v u) := by
+  rintro ⟨h1,h2⟩
+  obtain ⟨_,_,_,_,hh,_,_⟩ := two_tail_return_constant h1 h2
+  obtain ⟨x,hx,y,hy,hne⟩ := h
+  exact hne ((hh x hx).trans (hh y hy).symm)
+
+#print axioms terminal_pair_balanced
+#print axioms balanced_predecessor
+#print axioms balanced_walks
+#print axioms two_tail_return_constant
+#print axioms mixed_suffix_no_two_return
+end Fusion196.TwoFlatReturn
