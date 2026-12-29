@@ -23,3 +23,14 @@ lean -D Elab.async=false -D warningAsError=true -j1 -o P196/Direct196Overflow/Pa
 lean4checker P196.Direct196Overflow.ParentMass
 lean -D Elab.async=false -D warningAsError=true -j1 ParentMassAudit.lean
 ```
+
+## Scalar elimination on the original 196 orbit
+
+Let P, D and T be the ordinary digit sums at s, s+1 and s+2. Write W for the decimal width at s. The new [ParentFilter](P196/Direct196Overflow/ParentFilter.lean.txt) uses the original 196 orbit at every natural s.
+
+* `actual196_deficits` applies both exact parent laws to arbitrary canonical witnesses at s and s+1 under 11T = 4D and the original Clear scan. Width equality and the previous carry are derived internally.
+* `Feasible P D W` means that some natural H,K satisfy D = 11H, P = 10H + 9K, H + K ≤ floor(W/2), and H is even when W is even. Here K counts pairs of coefficient nines. `actual196_feasible` proves necessity for the exceptional arm.
+* `feasible_bounds` gives 10D ≤ 11P ≤ 99 floor(W/2) + D and P ≤ 10 floor(W/2), with an extra unit of loss when W is 2 modulo 4. A strict lower inequality has gap at least 99.
+* `actual196_outside` proves that if Feasible fails, the row at s+2 is a palindrome exactly when T = 2D. `actual196_large_parent` gives the same equivalence whenever P > 10 floor(W/2). Both are local and need no prior nonhit history.
+
+The original [failed import](logs/ParentFilter-01) and [successful evidence](logs/ParentFilter-02) include exact commands. Use the same three invocations above with ParentFilter in place of ParentMass, after importing the original ParentMass object and the checked [#517](https://github.com/taco-jpg/p196-algorithm/commit/d1d4d41a4dc9ad45354ccc0fb0168f4b6eb0970f) Ratio and Windows, [#521](https://github.com/taco-jpg/p196-algorithm/commit/1b1ab0a81b18da773300dfebfc8fc62e134833f5) BinaryFrontier and its earlier dependencies. The compile, replay and [six-declaration audit](logs/ParentFilter-02/audit.log) exited zero using only the standard allowed axioms. The earlier draft directory is historical.
