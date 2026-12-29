@@ -1,0 +1,143 @@
+import ActualTailTrack
+
+namespace Fusion196.ExactSelectedGap
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Native610.CarryCycle
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder Fusion196.SpatialResidual
+open Fusion196.ActualSpatialResidual Fusion196.ActualTailTrack
+set_option autoImplicit false
+set_option Elab.async false
+
+structure Mark where
+  left : Nat
+  right : Nat
+  rest : List Nat
+
+/-- A gap together with the LITERAL retained output suffix starting
+immediately after that gap. For a gap before index i, rest includes i.
+For the final gap, rest=[] and the actual remaining tail is kept. -/
+def marks (a b : Nat) : List Nat→List Mark
+  | [] => [⟨a,b,[]⟩]
+  | i::xs => ⟨a,i,i::xs⟩::marks (i+1) b xs
+
+def selectedTail (t : Nat) (xs : List Nat) (v : Word) : Word :=
+  ⟨xs.map (fun i => (actualEdge t i).output)++v.pairs,v.center⟩
+
+theorem mark_sublist (a b : Nat) (xs : List Nat) (r : Mark) (hr : r∈marks a b xs) :
+    r.rest.Sublist xs := by
+  induction xs generalizing a with
+  | nil =>
+    simp [marks] at hr
+    subst r
+    exact List.Sublist.refl []
+  | cons i xs ih =>
+    simp only [marks,List.mem_cons] at hr
+    rcases hr with rfl | hr
+    · exact List.Sublist.refl _
+    · exact (ih (i+1) hr).cons _
+
+theorem mark_bounds {a b : Nat} {xs : List Nat} (h : Chronological a b xs)
+    (r : Mark) (hr : r∈marks a b xs) :
+    a≤r.left ∧ r.left≤r.right ∧ r.right≤b := by
+  induction h with
+  | @nil a b hab =>
+    simp [marks] at hr
+    subst r
+    exact ⟨Nat.le_refl _,hab,Nat.le_refl _⟩
+  | @cons a b i xs hai hib hh ih =>
+    simp only [marks,List.mem_cons] at hr
+    rcases hr with rfl | hr
+    · exact ⟨Nat.le_refl _,hai,Nat.le_of_lt hib⟩
+    · have H := ih hr
+      exact ⟨by omega,H.2⟩
+
+/-- Backward induction from the *particular* positive terminal/suffix
+witness, not order comparison of arbitrary residual languages.
+
+Either the literal selected output completion is already in the
+initial residual, or a gap has an exact separating witness consisting
+of its LITERAL retained suffix followed by that terminal/suffix word.
+No carry alignment or DFA equality is required. -/
+theorem exact_backward_gap {N : Nat} (M : DFA N) (t : Nat)
+    {a b : Nat} {xs : List Nat} (h : Chronological a b xs) (hb : b≤half t)
+    (v : Word) (hv : OutputResidual M (keyAt M t b) v) :
+    OutputResidual M (keyAt M t a) (selectedTail t xs v) ∨
+    ∃ r∈marks a b xs,
+      OutputResidual M (keyAt M t r.right) (selectedTail t r.rest v) ∧
+      ¬OutputResidual M (keyAt M t r.left) (selectedTail t r.rest v) := by
+  classical
+  induction h with
+  | @nil a b hab =>
+    have he : selectedTail t [] v=v := by cases v; rfl
+    by_cases ha : OutputResidual M (keyAt M t a) v
+    · exact Or.inl (by rwa [he])
+    · refine Or.inr ⟨⟨a,b,[]⟩,by simp [marks],?_,?_⟩
+      · rwa [he]
+      · rwa [he]
+  | @cons a b i xs hai hib ht ih =>
+    rcases ih hb hv with hp | ⟨r,hr,hy,hx⟩
+    · have hi : i<half t := by omega
+      have hbetween := actual_between M t i hi
+      have hy := between_prepend M _ _ _ hbetween (selectedTail t xs v) hp
+      change OutputResidual M (keyAt M t i) (selectedTail t (i::xs) v) at hy
+      by_cases ha : OutputResidual M (keyAt M t a) (selectedTail t (i::xs) v)
+      · exact Or.inl ha
+      · exact Or.inr ⟨⟨a,i,i::xs⟩,by simp [marks],hy,ha⟩
+    · exact Or.inr ⟨r,by simp [marks,hr],hy,hx⟩
+
+/-- Exact rejected selected-output gap, extending the earlier generic
+OutLE failure result: now the separator has a concrete emitted suffix
+shape. The endpoint may be ANY actual cut, giving a literal
+near-center suffix rather than requiring the final cap. -/
+theorem rejected_selected_exact_gap {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩)
+    (t b : Nat) (xs : List Nat) (hch : Chronological 0 b xs)
+    (hb : b≤half t) (hn : ¬M.accepts (selectedTail t xs (tailWord (t+1) b))) :
+    ∃ r∈marks 0 b xs,
+      OutputResidual M (keyAt M t r.right) (selectedTail t r.rest (tailWord (t+1) b)) ∧
+      ¬OutputResidual M (keyAt M t r.left) (selectedTail t r.rest (tailWord (t+1) b)) := by
+  rcases exact_backward_gap M t hch hb _ (actual_cut_residual M hc hseed t b hb) with h | h
+  · exact False.elim (hn (by
+      have ha := closed_output_residual_order M hc _ _ [] (outLE_refl M _)
+        (actual_initial_prefix M t) _ h
+      simpa using ha))
+  · exact h
+
+/-- The gap before the actual first edge is trivial: its endpoints
+are both keyAt t 0. Hence if the first retained edge is 0, a
+separating literal suffix contains only the retained BODY, not head. -/
+theorem nonhead_gap_sublist {N : Nat} (M : DFA N) (t b : Nat) (xs : List Nat)
+    (v : Word) (r : Mark) (hr : r∈marks 0 b (0::xs))
+    (hy : OutputResidual M (keyAt M t r.right) (selectedTail t r.rest v))
+    (hx : ¬OutputResidual M (keyAt M t r.left) (selectedTail t r.rest v)) :
+    r.rest.Sublist xs := by
+  simp only [marks,List.mem_cons] at hr
+  rcases hr with rfl | hm
+  · exact False.elim (hx hy)
+  · exact mark_sublist 1 b xs r hm
+
+/-- When a prefix's ordered residual path really is available, a
+rejected completion with a positive actual near-center unread tail
+separates the earlier end key directly from that near-center key.
+Only the final gap is left to diagnose. -/
+theorem negative_prefix_gap {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩)
+    (t a b : Nat) (ys : List Nat)
+    (hp : OrderedPath M (keyAt M t 0) (keyAt M t a) ys)
+    (hb : b≤half t)
+    (hn : ¬M.accepts ⟨ys++(tailWord (t+1) b).pairs,(tailWord (t+1) b).center⟩) :
+    OutputResidual M (keyAt M t b) (tailWord (t+1) b) ∧
+    ¬OutputResidual M (keyAt M t a) (tailWord (t+1) b) := by
+  have hpos := actual_cut_residual M hc hseed t b hb
+  refine ⟨hpos,?_⟩
+  intro hneg
+  have ha := path_forced_accepted M hc (actual_initial_prefix M t) hp _ hneg
+  exact hn (by simpa using ha)
+
+#print axioms mark_sublist
+#print axioms mark_bounds
+#print axioms exact_backward_gap
+#print axioms rejected_selected_exact_gap
+#print axioms nonhead_gap_sublist
+#print axioms negative_prefix_gap
+end Fusion196.ExactSelectedGap

@@ -1,0 +1,402 @@
+import SixExactGap
+import RecurrentNearProfile
+
+namespace Fusion196.RecurrentSixSeparator
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Native610.CarryCycle
+open Fusion196.ClosedProductivePrefix Fusion196.ClosedMixedCountercontrol Fusion196.ChargedMinImagePower
+open Fusion196.PortResidualOrder Fusion196.ActualSpatialResidual
+open Fusion196.ActualTailTrack Fusion196.NearCenterTrack Fusion196.RecurrentNearProfile
+open Fusion196.SixExactGap Fusion196.AdvancedSpatialTime Fusion196.PortWidthFiber Fusion196.ActualRouteClock
+open Native610.TemporalSplice
+open Native610.SixFullChronology Native610.SixWeakChronology Native610.SixCapTable
+open Native610.SixCapRecurrence Native610.SixAlternative
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem cofinal_finite_predicate {α : Type} (xs : List α) (P : α→Nat→Prop)
+    (h : ∀ B : Nat, ∃ x∈xs, ∃ t, B≤t ∧ P x t) :
+    ∃ x∈xs, ∀ B : Nat, ∃ t, B≤t ∧ P x t := by
+  classical
+  induction xs with
+  | nil =>
+    obtain ⟨x,hx,_,_,_⟩ := h 0
+    simp at hx
+  | cons x xs ih =>
+    by_cases hx : ∀ B : Nat, ∃ t, B≤t ∧ P x t
+    · exact ⟨x,List.mem_cons_self,hx⟩
+    · have hA : ∃ A : Nat, ∀ t, A≤t → ¬P x t := by
+        apply Classical.byContradiction
+        intro hn
+        apply hx
+        intro B
+        apply Classical.byContradiction
+        intro hb
+        exact hn ⟨B,fun t ht hp => hb ⟨t,ht,hp⟩⟩
+      obtain ⟨A,hA⟩ := hA
+      have ht : ∀ B : Nat, ∃ y∈xs, ∃ t, B≤t ∧ P y t := by
+        intro B
+        obtain ⟨y,hy,t,ht,hp⟩ := h (max A B)
+        rcases List.mem_cons.mp hy with rfl | hy
+        · exact False.elim (hA t (by omega) hp)
+        · exact ⟨y,hy,t,by omega,hp⟩
+      obtain ⟨y,hy,hco⟩ := ih ht
+      exact ⟨y,List.mem_cons_of_mem _ hy,hco⟩
+
+def sixGapProfiles (N m : Nat) : List ((Key N×Key N)×Nat) :=
+  (keys N).flatMap (fun k => (keys N).flatMap (fun l =>
+    (List.range (m+1)).map (fun j => ((k,l),j))))
+
+def SixGapOccurs {N : Nat} (M : DFA N) (m : Nat) (e c : Option Nat)
+    (k l : Key N) (j t : Nat) : Prop :=
+  ∃ a b : Nat, a<b ∧ b≤half t ∧ j≤m ∧
+    keyAt M t a=k ∧ keyAt M t b=l ∧
+    OutputResidual M l (sixTail j e c) ∧ ¬OutputResidual M k (sixTail j e c)
+
+/-- From one fixed supported rejected six code occurring by exact
+full weak chronology arbitrarily late, get a fixed exact
+(carry,source DFA) key pair AND a fixed six-body exponent j≤m
+recurring at the actual gap. No unbounded arbitrary separating
+suffix is chosen. The actual extra pair is fixed and preserved. -/
+theorem cofinal_literal_six_gap {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (h m : Nat) (e c : Option Nat)
+    (hbad : ¬M.accepts (sixFullWord h m e c))
+    (hsup : ∀ B : Nat, ∃ t, B≤t ∧ actualExtra t=e ∧
+      FullWeakChrono t (sixFullWord h m e c)) :
+    ∃ k l : Key N, ∃ j≤m,
+      OutputResidual M l (sixTail j e c) ∧ ¬OutputResidual M k (sixTail j e c) ∧
+      ∀ B : Nat, ∃ t, B≤t ∧ SixGapOccurs M m e c k l j t := by
+  let P : (Key N×Key N)×Nat → Nat → Prop := fun p t =>
+    SixGapOccurs M m e c p.1.1 p.1.2 p.2 t
+  have h' : ∀ B : Nat, ∃ p∈sixGapProfiles N m, ∃ t, B≤t ∧ P p t := by
+    intro B
+    obtain ⟨t,ht,he,hw⟩ := hsup B
+    obtain ⟨a,b,j,hab,hb,hj,hy,hx⟩ := full_six_literal_separator M hc hseed t h m e c he hw hbad
+    let k := keyAt M t a
+    let l := keyAt M t b
+    have hk : k∈keys N := (keys_mem k).mpr
+      (Native610.FiberSplice.actual_cut_mem _ _ _ (orbit t).ok (by unfold half at hb; omega))
+    have hl : l∈keys N := (keys_mem l).mpr
+      (Native610.FiberSplice.actual_cut_mem _ _ _ (orbit t).ok hb)
+    refine ⟨((k,l),j),?_,t,ht,⟨a,b,hab,hb,hj,rfl,rfl,hy,hx⟩⟩
+    exact List.mem_flatMap.mpr ⟨k,hk,List.mem_flatMap.mpr ⟨l,hl,
+      List.mem_map.mpr ⟨j,List.mem_range.mpr (by omega),rfl⟩⟩⟩
+  obtain ⟨⟨⟨k,l⟩,j⟩,_,hco⟩ := cofinal_finite_predicate (sixGapProfiles N m) P h'
+  obtain ⟨t,_,a,b,_,_,hj,_,_,hy,hx⟩ := hco 0
+  exact ⟨k,l,j,hj,hy,hx,hco⟩
+
+/-- Supported no-extra caps instantiate the cofinal literal six gap
+using only the MINIMUM padded length, not arbitrarily many retained
+labels. Thus the exact repeated distinguishing suffix has j at most
+2*(k+2). The missing input is actual head/center/extra synchronization. -/
+theorem cofinal_supported_no_extra_gap {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (h k : Nat) (c : Option Nat)
+    (hh : 1≤h) (hH : h≤18)
+    (hC : c=none ∨ ∃ x, c=some x ∧ x≤18 ∧ x%2=0) (hk : depth h c=some k)
+    (hsup : ∀ B : Nat, ∃ t, B≤t ∧ actualHead t=h ∧ actualCap t=c ∧
+      actualExtra t=none ∧ 2*(k+2)+1≤(emittedSixList t).length) :
+    ∃ a b : Key N, ∃ j≤2*(k+2),
+      OutputResidual M b (sixTail j none c) ∧ ¬OutputResidual M a (sixTail j none c) ∧
+      ∀ B : Nat, ∃ t, B≤t ∧ SixGapOccurs M (2*(k+2)) none c a b j t := by
+  have hn := padded_rejected_unconditional M hc hs h c k 0 hh hH hC hk
+  apply cofinal_literal_six_gap M hc hseed h (2*(k+2)) none c
+  · simpa [sixFullWord] using hn
+  · intro B
+    obtain ⟨t,ht,hhead,hcap,he,hcount⟩ := hsup B
+    have ⟨hw,_⟩ := actual_rejected_six_no_extra M hc hs t h k 0 c
+      (actual_half_pos t) hhead hcap hh hH hC hk he (by simpa using hcount)
+    exact ⟨t,ht,he,by simpa [sixFullWord] using hw⟩
+
+/-- Supported growth-added extra caps likewise yield bounded recurrent
+literal separators with the exact extra coefficient retained. -/
+theorem cofinal_supported_extra_gap {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (h x k : Nat)
+    (hm : (h,x,k)∈Native610.SixTerminalExtra.cases)
+    (hsup : ∀ B : Nat, ∃ t, B≤t ∧ actualHead t=h ∧ actualCap t=none ∧
+      actualExtra t=some x ∧ 2*(k+1)+1≤(emittedSixList t).length) :
+    ∃ a b : Key N, ∃ j≤2*(k+1),
+      OutputResidual M b (sixTail j (some x) none) ∧ ¬OutputResidual M a (sixTail j (some x) none) ∧
+      ∀ B : Nat, ∃ t, B≤t ∧ SixGapOccurs M (2*(k+1)) (some x) none a b j t := by
+  have hn := Native610.SixTerminalExtra.rejected M hc hs h x k 0 hm
+  rw [Native610.SixTerminalExtra.literal_family] at hn
+  apply cofinal_literal_six_gap M hc hseed h (2*(k+1)) (some x) none
+  · simpa [sixFullWord] using hn
+  · intro B
+    obtain ⟨t,ht,hhead,hcap,he,hcount⟩ := hsup B
+    have ⟨hw,_⟩ := actual_rejected_six_extra M hc hs t h x k 0
+      (actual_half_pos t) hhead hcap he hm (by simpa using hcount)
+    exact ⟨t,ht,he,by simpa [sixFullWord] using hw⟩
+
+structure NearGapProfile (N : Nat) where
+  dist : Nat
+  neg : Key N
+  pos : Key N
+  literal : Word
+  count : Nat
+
+def nearGapProfiles (N d m : Nat) : List (NearGapProfile N) :=
+  (List.range (d+1)).flatMap (fun d' => (keys N).flatMap (fun a =>
+    (profiles N d').flatMap (fun p =>
+      (List.range (m+1)).map (fun j => ⟨d',a,p.1,p.2,j⟩))))
+
+def NearGapOccurs {N : Nat} (M : DFA N) (d m : Nat) (e c : Option Nat)
+    (P : NearGapProfile N) (t : Nat) : Prop :=
+  ∃ a : Nat, a<nearCut P.dist t ∧ P.dist≤d ∧ P.count≤m ∧
+    (a=1 ∨ nearCut d t≤a) ∧ keyAt M t a=P.neg ∧
+    actualProfile M P.dist t=(P.pos,P.literal) ∧
+    OutputResidual M P.pos (sixTail P.count e c) ∧
+    ¬OutputResidual M P.neg (sixTail P.count e c)
+
+/-- The genuinely sufficient terminal-window incidence hypothesis:
+retain the head and m six labels all within the final d input pair
+cells of the actual row, with exact original terminal cap, rather
+than merely many six labels anywhere. -/
+def CofinalNearSix (d h m : Nat) (e c : Option Nat) : Prop :=
+  ∀ B : Nat, ∃ t, B≤t ∧ ∃ xs : List Nat,
+    (0::xs).Pairwise (·<·) ∧ (∀ i∈0::xs, i<half t) ∧ (∀ i∈xs, nearCut d t≤i) ∧
+    (0::xs).map (fun i => (actualEdge t i).output)++(actualExtra t).toList=
+      (sixFullWord h m e c).pairs ∧ actualCap t=c ∧ actualExtra t=e
+
+/-- Terminal-window six supply forces a fixed recurring POSITIVE
+near-center profile (literal actual suffix and key) carrying an exact
+pure-six+cap alternate output residual, with fixed separating earlier
+key and bounded exponent. This is the exact bridge needed to use
+near-center recurrent advanced routes for a specific rejected language.
+
+The negative endpoint is either cut1 after the head or also within the
+same bounded terminal window. No assumption that the alternate
+separator equals the accepted literal suffix. -/
+theorem cofinal_near_six_gap {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (d h m : Nat) (e c : Option Nat)
+    (hn : ¬M.accepts (sixFullWord h m e c))
+    (hsup : CofinalNearSix d h m e c) :
+    ∃ P : NearGapProfile N, P.dist≤d ∧ P.count≤m ∧
+      OutputResidual M P.pos P.literal ∧
+      OutputResidual M P.pos (sixTail P.count e c) ∧
+      ¬OutputResidual M P.neg (sixTail P.count e c) ∧
+      ∀ B : Nat, ∃ t, B≤t ∧ NearGapOccurs M d m e c P t := by
+  have hs : ∀ B : Nat, ∃ P∈nearGapProfiles N d m, ∃ t, B≤t ∧ NearGapOccurs M d m e c P t := by
+    intro B
+    obtain ⟨t,ht,xs,hsort,hbound,hnear,hout,hcap,he⟩ := hsup B
+    obtain ⟨a,b,j,hab,hb,hbn,han,hj,hy,hx⟩ :=
+      near_window_six_separator M hc hseed t d h m e c xs hsort hbound hnear hout hcap he hn
+    let d' := half t-b
+    have hd : d'≤d := by unfold d' nearCut at *; omega
+    have hcut : nearCut d' t=b := by unfold nearCut d'; omega
+    let k := keyAt M t a
+    let l := keyAt M t b
+    let v := nearWitness d' t
+    let P : NearGapProfile N := ⟨d',k,l,v,j⟩
+    have hk : k∈keys N := (keys_mem k).mpr
+      (Native610.FiberSplice.actual_cut_mem _ _ _ (orbit t).ok (by unfold half at hb; omega))
+    have hp : (l,v)∈profiles N d' := by
+      have H := actual_profile_mem M d' t
+      unfold actualProfile at H
+      rw [hcut] at H
+      exact H
+    have hocc : NearGapOccurs M d m e c P t := by
+      refine ⟨a,?_,hd,hj,han,rfl,?_,hy,hx⟩
+      · change a<nearCut d' t
+        rwa [hcut]
+      · change actualProfile M d' t=(l,v)
+        unfold actualProfile
+        rw [hcut]
+    exact ⟨P,List.mem_flatMap.mpr ⟨d',List.mem_range.mpr (by omega),
+      List.mem_flatMap.mpr ⟨k,hk,List.mem_flatMap.mpr ⟨(l,v),hp,
+        List.mem_map.mpr ⟨j,List.mem_range.mpr (by omega),rfl⟩⟩⟩⟩,
+      t,ht,hocc⟩
+  obtain ⟨P,_,hco⟩ := cofinal_finite_predicate (nearGapProfiles N d m) (NearGapOccurs M d m e c) hs
+  obtain ⟨t,_,a,_,hd,hj,_,_,hp,hy,hx⟩ := hco 0
+  have hpos := near_positive M hc hseed P.dist t
+  have hk := congrArg Prod.fst hp
+  have hv := congrArg Prod.snd hp
+  change keyAt M t (nearCut P.dist t)=P.pos at hk
+  change nearWitness P.dist t=P.literal at hv
+  rw [hk,hv] at hpos
+  exact ⟨P,hd,hj,hpos,hy,hx,hco⟩
+
+/-- Exact physical countercontrol to inferring a CONTIGUOUS terminal
+six band merely from arbitrarily many chronological six labels.
+The source contains high13, follows a real flat alternating A/B loop,
+and has legal terminal. Output h=7, body six^(2n), then a final7,
+center none. The h7/no-extra/none cap is in the supported bad table,
+but no nonempty literal terminal suffix consists entirely of sixes.
+This is a physical synthetic family, NOT an actual196 recurrence. -/
+private theorem control_edge {s t : State} {x y : Nat} (hs : s∈Table.states)
+    (ht : Transition s x t) (hy : emit s x t.high=y) : Walk s [x] [y] t := by
+  have he := Table.transition_complete s t x hs ht
+  rw [hy] at he
+  exact .cons he (.nil _)
+
+def controlIn (n : Nat) : Word := ⟨([3]++wp [13,2] n)++[13],none⟩
+def controlOut (n : Nat) : Word := ⟨([7]++wp [6,6] n)++[7],none⟩
+
+theorem control_physical (n : Nat) : TailLink (initial 0) (controlIn n) (controlOut n) := by
+  have hp : Walk (initial 0) [3] [7] A :=
+    control_edge (Table.starts_mem 0 (by decide)) (by decide +kernel) (by decide +kernel)
+  have h1 : Walk A [13] [6] B := control_edge A_mem (by decide +kernel) (by decide +kernel)
+  have h2 : Walk B [2] [6] A := control_edge B_mem (by decide +kernel) (by decide +kernel)
+  have ht : Walk A [13] [7] C := control_edge A_mem (by decide +kernel) (by decide +kernel)
+  have hw := walk_append (walk_append hp (walk_power (walk_append h1 h2) n)) ht
+  refine ⟨C,([7]++wp [6,6] n)++[7],⟨C,none,none,none⟩,hw,
+    Table.terminal_complete C none C_mem (by decide +kernel),rfl,rfl,?_,rfl⟩
+  simp [controlOut]
+
+theorem control_six_count (n : Nat) : wp [6,6] n=List.replicate (2*n) 6 := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [wp_succ,ih,Nat.mul_succ,replicate_add']
+    rfl
+
+theorem control_no_terminal_six (n j : Nat) (hj : 0<j) :
+    ¬ ∃ p : List Nat, (controlOut n).pairs=p++List.replicate j 6 := by
+  rintro ⟨p,hp⟩
+  have H := congrArg List.getLast? hp
+  have hl : (controlOut n).pairs.getLast?=some 7 := by
+    change (([7]++wp [6,6] n)++[7]).getLast?=some 7
+    rw [List.getLast?_append]
+    rfl
+  have hr : (p++List.replicate j 6).getLast?=some 6 := by
+    simp [List.getLast?_replicate,show j≠0 by omega]
+  rw [hl,hr] at H
+  contradiction
+
+theorem control_chrono_not_terminal (n : Nat) :
+    TailLink (initial 0) (controlIn n) (controlOut n) ∧
+    (controlOut n).pairs=(7::List.replicate (2*n) 6)++[7] ∧
+    (∀ j : Nat, 0<j → ¬ ∃ p : List Nat, (controlOut n).pairs=p++List.replicate j 6) :=
+  ⟨control_physical n,by simp [controlOut,control_six_count],control_no_terminal_six n⟩
+
+private def leftModes (d : Nat) : List (Option (Nat×Word)) :=
+  none::(List.range (d+1)).flatMap (fun d' => (wordsUpTo (d'+1)).map (fun w => some (d',w)))
+
+private def ModeOccurs {N : Nat} (M : DFA N) (d m : Nat) (e c : Option Nat)
+    (P : NearGapProfile N) (mode : Option (Nat×Word)) (t : Nat) : Prop :=
+  NearGapOccurs M d m e c P t ∧
+    match mode with
+    | none => keyAt M t 1=P.neg
+    | some (d',w) => d'≤d ∧ actualProfile M d' t=(P.neg,w)
+
+/-- If the negative endpoint is itself in the terminal window
+cofinally, then BOTH actual literal profiles recur simultaneously,
+together with the fixed alternate separating suffix. Its negative-side
+literal witness cannot equal that alternate suffix. Otherwise the
+negative endpoint is the fixed head cut1 cofinally. -/
+theorem cofinal_near_left_dichotomy {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (d m : Nat) (e c : Option Nat) (P : NearGapProfile N)
+    (hco : ∀ B : Nat, ∃ t, B≤t ∧ NearGapOccurs M d m e c P t) :
+    (∀ B : Nat, ∃ t, B≤t ∧ NearGapOccurs M d m e c P t ∧ keyAt M t 1=P.neg) ∨
+    (∃ d'≤d, ∃ w : Word, OutputResidual M P.neg w ∧ w≠sixTail P.count e c ∧
+      ∀ B : Nat, ∃ t, B≤t ∧ NearGapOccurs M d m e c P t ∧ actualProfile M d' t=(P.neg,w)) := by
+  have h : ∀ B : Nat, ∃ mode∈leftModes d, ∃ t, B≤t ∧ ModeOccurs M d m e c P mode t := by
+    intro B
+    obtain ⟨t,ht,hocc⟩ := hco B
+    have hkeep := hocc
+    obtain ⟨a,ha,hd,hj,hal,hk,hp,hy,hx⟩ := hocc
+    rcases hal with he | hnear
+    · have hk' : keyAt M t 1=P.neg := by rwa [he] at hk
+      exact ⟨none,by simp [leftModes],t,ht,hkeep,hk'⟩
+    · let d' := half t-a
+      have hab : a≤half t := by have h := nearCut_le P.dist t; omega
+      have hdd : d'≤d := by unfold d' nearCut at *; omega
+      have hcut : nearCut d' t=a := by unfold nearCut d'; omega
+      let w := nearWitness d' t
+      have hprof : actualProfile M d' t=(P.neg,w) := by unfold actualProfile; rw [hcut,hk]
+      have hmem : some (d',w)∈leftModes d := by
+        apply List.mem_cons_of_mem
+        apply List.mem_flatMap.mpr
+        exact ⟨d',List.mem_range.mpr (by omega),List.mem_map.mpr ⟨w,near_witness_mem d' t,rfl⟩⟩
+      exact ⟨some (d',w),hmem,t,ht,hkeep,hdd,hprof⟩
+  obtain ⟨mode,_,hm⟩ := cofinal_finite_predicate (leftModes d) (ModeOccurs M d m e c P) h
+  cases mode with
+  | none => exact Or.inl hm
+  | some mode =>
+    obtain ⟨d',w⟩ := mode
+    obtain ⟨t,_,hocc,hd,hprof⟩ := hm 0
+    obtain ⟨a,_,_,_,_,_,_,_,hx⟩ := hocc
+    have hpos := near_positive M hc hseed d' t
+    have hk := congrArg Prod.fst hprof
+    have hw := congrArg Prod.snd hprof
+    change keyAt M t (nearCut d' t)=P.neg at hk
+    change nearWitness d' t=w at hw
+    rw [hk,hw] at hpos
+    refine Or.inr ⟨d',hd,w,hpos,fun he => hx (he ▸ hpos),?_⟩
+    intro B
+    obtain ⟨t,ht,ho,_,hp⟩ := hm B
+    exact ⟨t,ht,ho,hp⟩
+
+/-- Occurrences of the same near-gap profile can be chosen arbitrarily
+far apart in literal cut advance. The ACTUAL literal positive
+witness then follows a complete original AdvancedRoute returning to
+the same key and word while whole next-row growth equals twice the
+advance. The alternate six witness is positive at that key but the
+theorem does not silently advance it using the literal witness path. -/
+theorem cofinal_near_gap_actual_return {N : Nat} (M : DFA N)
+    (d m : Nat) (e c : Option Nat) (P : NearGapProfile N)
+    (hco : ∀ B : Nat, ∃ t, B≤t ∧ NearGapOccurs M d m e c P t) :
+    ∀ B A : Nat, ∃ t k : Nat, B≤t ∧
+      A≤nearCut P.dist (t+k)-nearCut P.dist t ∧
+      NearGapOccurs M d m e c P t ∧ NearGapOccurs M d m e c P (t+k) ∧
+      AdvancedRoute M P.pos P.literal (actualKeys M (nearCut P.dist) (t+1) k)
+        (nearCut P.dist (t+k)-nearCut P.dist t) P.pos P.literal ∧
+      (orbit (t+k+1)).size=(orbit (t+1)).size+
+        2*(nearCut P.dist (t+k)-nearCut P.dist t) := by
+  intro B A
+  obtain ⟨t,ht,hocc⟩ := hco B
+  have hkeep := hocc
+  obtain ⟨a,_,_,_,_,_,hp,_,_⟩ := hocc
+  obtain ⟨T,hT⟩ := orbit_width_unbounded (2*(nearCut P.dist t+A+P.dist+1))
+  have hcut : nearCut P.dist t+A≤nearCut P.dist T := by
+    change nearCut P.dist t+A≤(orbit T).size/2-P.dist
+    omega
+  obtain ⟨u,hu,hocc'⟩ := hco (max T t)
+  have hkeep' := hocc'
+  obtain ⟨a',_,_,_,_,_,hp',_,_⟩ := hocc'
+  let k := u-t
+  have he : t+k=u := Nat.add_sub_of_le (by omega)
+  have hm := nearCut_mono P.dist T (u-T)
+  rw [Nat.add_sub_of_le (by omega : T≤u)] at hm
+  have ha : A≤nearCut P.dist (t+k)-nearCut P.dist t := by rw [he]; omega
+  have hk := congrArg Prod.fst hp
+  have hv := congrArg Prod.snd hp
+  have hk' : keyAt M (t+k) (nearCut P.dist (t+k))=P.pos := by
+    rw [he]; exact congrArg Prod.fst hp'
+  have hv' : nearWitness P.dist (t+k)=P.literal := by rw [he]; exact congrArg Prod.snd hp'
+  have hr := near_route M P.dist t k
+  have hc := near_return_half_drift M P.dist t k (hv.trans hv'.symm)
+  change keyAt M t (nearCut P.dist t)=P.pos at hk
+  change nearWitness P.dist t=P.literal at hv
+  rw [hk,hv,hk',hv'] at hr
+  exact ⟨t,k,ht,ha,hkeep,by rw [he]; exact hkeep',hr,hc⟩
+
+/-- Exact width consistency test for any candidate alternate six
+suffix route using the SAME actual near-cut advance ledger. Matching
+literal positive profiles cancel the growth charge, so the alternate
+suffix width MUST be preserved too. This arithmetic criterion does
+not prove the alternate route feasible. -/
+theorem alternate_width_on_actual_return {N : Nat} (M : DFA N) (d t k : Nat)
+    (a b : Key N) (u v : Word)
+    (hmatch : nearWitness d t=nearWitness d (t+k))
+    (hr : AdvancedRoute M a u (actualKeys M (nearCut d) (t+1) k)
+      (nearCut d (t+k)-nearCut d t) b v) :
+    PortWidthFiber.width v=PortWidthFiber.width u := by
+  have H := advanced_route_width M hr
+  have hclock := actual_key_clock M (nearCut d) (t+1) k
+  have hret := near_return_half_drift M d t k hmatch
+  rw [show t+k+1=t+1+k by omega] at hret
+  omega
+
+#print axioms cofinal_near_left_dichotomy
+#print axioms cofinal_near_gap_actual_return
+#print axioms alternate_width_on_actual_return
+#print axioms control_physical
+#print axioms control_six_count
+#print axioms control_no_terminal_six
+#print axioms control_chrono_not_terminal
+#print axioms cofinal_literal_six_gap
+#print axioms cofinal_supported_no_extra_gap
+#print axioms cofinal_supported_extra_gap
+#print axioms cofinal_near_six_gap
+end Fusion196.RecurrentSixSeparator

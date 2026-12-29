@@ -1,0 +1,221 @@
+import ExactSelectedGap
+import SixFullChronology
+import NearCenterTrack
+
+namespace Fusion196.SixExactGap
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Native610.CarryCycle
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder Fusion196.ActualSpatialResidual
+open Fusion196.ActualTailTrack Fusion196.ExactSelectedGap Fusion196.NearCenterTrack
+open Native610.SixWeakChronology Native610.SixCapRecurrence Native610.SixCapTable
+open Native610.SixFullChronology Native610.SixAlternative
+set_option autoImplicit false
+set_option Elab.async false
+
+def sixTail (j : Nat) (e c : Option Nat) : Word := ⟨List.replicate j 6++e.toList,c⟩
+def sixFullWord (h m : Nat) (e c : Option Nat) : Word := ⟨h::List.replicate m 6++e.toList,c⟩
+
+private theorem word_eq {u v : Word} (hp : u.pairs=v.pairs) (hc : u.center=v.center) : u=v := by
+  cases u
+  cases v
+  simp_all
+
+theorem terminal_tail_eq (t : Nat) : tailWord (t+1) (half t)=terminalOut t := by
+  apply word_eq
+  · change (orbit (t+1)).word.pairs.drop (half t)=(terminalOut t).pairs
+    rw [actual_output_pairs]
+    have hl : (emitSlice t 0 (half t)).length=half t := by simp [emitSlice]
+    calc
+      (emitSlice t 0 (half t)++(terminalOut t).pairs).drop (half t) =
+          (emitSlice t 0 (half t)++(terminalOut t).pairs).drop (emitSlice t 0 (half t)).length := by rw [hl]
+      _ = (terminalOut t).pairs := List.drop_left
+  · exact actual_output_center t
+
+theorem sorted_chronological (a b : Nat) (xs : List Nat) (hab : a≤b)
+    (hs : xs.Pairwise (·<·)) (hmin : ∀ i∈xs, a≤i) (hmax : ∀ i∈xs, i<b) :
+    Chronological a b xs := by
+  induction xs generalizing a with
+  | nil => exact .nil hab
+  | cons i xs ih =>
+    have hi := hmin i List.mem_cons_self
+    have hj := hmax i List.mem_cons_self
+    exact .cons hi hj (ih (i+1) (by omega) (List.pairwise_cons.mp hs).2
+      (fun j hj => by have hh := (List.pairwise_cons.mp hs).1 j hj; omega)
+      (fun j hj => hmax j (List.mem_cons_of_mem _ hj)))
+
+theorem mark_right_or_end (a b : Nat) (xs : List Nat) (r : Mark) (hr : r∈marks a b xs) :
+    r.right∈xs ∨ r.right=b := by
+  induction xs generalizing a with
+  | nil =>
+    simp [marks] at hr
+    subst r
+    exact Or.inr rfl
+  | cons i xs ih =>
+    simp only [marks,List.mem_cons] at hr
+    rcases hr with rfl | hr
+    · exact Or.inl List.mem_cons_self
+    · exact (ih (i+1) hr).imp (List.mem_cons_of_mem _) id
+
+theorem mark_left_or_previous (a b : Nat) (xs : List Nat) (r : Mark) (hr : r∈marks a b xs) :
+    r.left=a ∨ ∃ i∈xs, r.left=i+1 := by
+  induction xs generalizing a with
+  | nil =>
+    simp [marks] at hr
+    subst r
+    exact Or.inl rfl
+  | cons i xs ih =>
+    simp only [marks,List.mem_cons] at hr
+    rcases hr with rfl | hr
+    · exact Or.inl rfl
+    · rcases ih (i+1) hr with he | ⟨j,hj,he⟩
+      · exact Or.inr ⟨i,List.mem_cons_self,he⟩
+      · exact Or.inr ⟨j,List.mem_cons_of_mem _ hj,he⟩
+
+/-- Exact #610 full chronological code interface, including original
+terminal extra. Extract the particular selected BODY suffix rather
+than an arbitrary distinguishing word. The nontrivial gap is after
+retaining the first actual edge, so its right endpoint is one of
+the retained six labels or the true terminal. Its left endpoint is
+one plus the previous retained index, or exactly1 after the head. -/
+theorem full_six_literal_mark {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩)
+    (t h m : Nat) (e c : Option Nat) (xs : List Nat)
+    (hsort : (0::xs).Pairwise (·<·))
+    (hbound : ∀ i∈0::xs, i<half t)
+    (hout : (0::xs).map (fun i => (actualEdge t i).output)++(actualExtra t).toList=
+      (sixFullWord h m e c).pairs)
+    (hcap : actualCap t=c) (hextra : actualExtra t=e)
+    (hn : ¬ M.accepts (sixFullWord h m e c)) :
+    ∃ r∈marks 1 (half t) xs, r.left<r.right ∧ r.right≤half t ∧ r.rest.length≤m ∧
+      (r.right∈xs ∨ r.right=half t) ∧
+      (r.left=1 ∨ ∃ i∈xs, r.left=i+1) ∧
+      OutputResidual M (keyAt M t r.right) (sixTail r.rest.length e c) ∧
+      ¬OutputResidual M (keyAt M t r.left) (sixTail r.rest.length e c) := by
+  have hch := sorted_chronological 0 (half t) (0::xs) (by omega) hsort
+    (fun i _ => by omega) hbound
+  have hbad : ¬M.accepts (selectedTail t (0::xs) (tailWord (t+1) (half t))) := by
+    rw [terminal_tail_eq]
+    have heq : selectedTail t (0::xs) (terminalOut t)=sixFullWord h m e c := by
+      exact word_eq hout hcap
+    rwa [heq]
+  obtain ⟨r,hr,hy,hx⟩ := rejected_selected_exact_gap M hc hseed t (half t) _ hch
+    (Nat.le_refl _) hbad
+  rw [terminal_tail_eq] at hy hx
+  have hsub := nonhead_gap_sublist M t (half t) xs (terminalOut t) r hr hy hx
+  have hrest : r∈marks 1 (half t) xs := by
+    simp only [marks,List.mem_cons] at hr
+    rcases hr with rfl | hr
+    · exact False.elim (hx hy)
+    · exact hr
+  have hmap : (0::xs).map (fun i => (actualEdge t i).output)=h::List.replicate m 6 := by
+    rw [hextra] at hout
+    exact (List.append_left_inj e.toList).mp hout
+  have hbody := (List.cons.inj hmap).2
+  have hlabels : r.rest.map (fun i => (actualEdge t i).output)=List.replicate r.rest.length 6 := by
+    apply map_const_replicate
+    intro i hi
+    have hm : (actualEdge t i).output∈xs.map (fun j => (actualEdge t j).output) :=
+      List.mem_map.mpr ⟨i,hsub.subset hi,rfl⟩
+    rw [hbody] at hm
+    exact (List.mem_replicate.mp hm).2
+  have hlen : xs.length=m := by simpa using congrArg List.length hbody
+  have hrlen := hsub.length_le
+  have hb := mark_bounds hch r (List.mem_cons_of_mem _ hrest)
+  have hlt : r.left<r.right := by
+    by_cases heq : r.left=r.right
+    · exact False.elim (hx (by rwa [heq]))
+    · omega
+  have hext : (terminalOut t).pairs=e.toList := congrArg Option.toList hextra
+  change (terminalOut t).center=c at hcap
+  have hshape : selectedTail t r.rest (terminalOut t)=sixTail r.rest.length e c := by
+    simp [selectedTail,sixTail,hlabels,hext,hcap]
+  rw [hshape] at hy hx
+  exact ⟨r,hrest,hlt,hb.2.2,by omega,mark_right_or_end _ _ _ _ hrest,
+    mark_left_or_previous _ _ _ _ hrest,hy,hx⟩
+
+theorem full_six_literal_separator {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (t h m : Nat) (e c : Option Nat)
+    (hextra : actualExtra t=e)
+    (hw : FullWeakChrono t (sixFullWord h m e c))
+    (hn : ¬M.accepts (sixFullWord h m e c)) :
+    ∃ a b j : Nat, a<b ∧ b≤half t ∧ j≤m ∧
+      OutputResidual M (keyAt M t b) (sixTail j e c) ∧
+      ¬OutputResidual M (keyAt M t a) (sixTail j e c) := by
+  obtain ⟨xs,hsort,hbound,hout,hcap⟩ := hw
+  obtain ⟨r,_,hlt,hb,hj,_,_,hy,hx⟩ := full_six_literal_mark M hc hseed t h m e c xs
+    hsort hbound hout hcap hextra hn
+  exact ⟨r.left,r.right,r.rest.length,hlt,hb,hj,hy,hx⟩
+
+/-- The #610 supported no-extra cap table gives an exact pure-six
+separating suffix with j at most the padded body count. -/
+theorem supported_no_extra_separator {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩)
+    (t h k n : Nat) (c : Option Nat) (hhalf : 0<half t)
+    (hhead : actualHead t=h) (hcap : actualCap t=c)
+    (hh : 1≤h) (hH : h≤18)
+    (hC : c=none ∨ ∃ x, c=some x ∧ x≤18 ∧ x%2=0)
+    (hk : depth h c=some k) (hextra : actualExtra t=none)
+    (hcount : n+2*(k+2)+1≤(emittedSixList t).length) :
+    ∃ a b j : Nat, a<b ∧ b≤half t ∧ j≤n+2*(k+2) ∧
+      OutputResidual M (keyAt M t b) (sixTail j none c) ∧
+      ¬OutputResidual M (keyAt M t a) (sixTail j none c) := by
+  have ⟨hw,hn⟩ := actual_rejected_six_no_extra M hc hs t h k n c
+    hhalf hhead hcap hh hH hC hk hextra hcount
+  exact full_six_literal_separator M hc hseed t h _ none c hextra
+    (by simpa [sixFullWord] using hw) (by simpa [sixFullWord] using hn)
+
+/-- The #610 supported 47 extra caps give exact six-body plus literal
+right-cap suffix, without omitting the growth-added pair. -/
+theorem supported_extra_separator {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩)
+    (t h a k n : Nat) (hhalf : 0<half t) (hhead : actualHead t=h)
+    (hcenter : actualCap t=none) (hextra : actualExtra t=some a)
+    (hm : (h,a,k)∈Native610.SixTerminalExtra.cases)
+    (hcount : n+2*(k+1)+1≤(emittedSixList t).length) :
+    ∃ i b j : Nat, i<b ∧ b≤half t ∧ j≤n+2*(k+1) ∧
+      OutputResidual M (keyAt M t b) (sixTail j (some a) none) ∧
+      ¬OutputResidual M (keyAt M t i) (sixTail j (some a) none) := by
+  have ⟨hw,hn⟩ := actual_rejected_six_extra M hc hs t h a k n hhalf hhead hcenter hextra hm hcount
+  exact full_six_literal_separator M hc hseed t h _ (some a) none hextra
+    (by simpa [sixFullWord] using hw) (by simpa [sixFullWord] using hn)
+
+/-- Terminal-window localization of the EXACT separating gap. All six
+positions lie in the final d actual pair cells; then the positive
+gap endpoint lies in this window (including terminal), and the
+negative endpoint either is cut1 or also lies in this window.
+No assumption that the literal actual unread suffix is pure-six. -/
+theorem near_window_six_separator {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩)
+    (t d h m : Nat) (e c : Option Nat) (xs : List Nat)
+    (hsort : (0::xs).Pairwise (·<·)) (hbound : ∀ i∈0::xs, i<half t)
+    (hnear : ∀ i∈xs, nearCut d t≤i)
+    (hout : (0::xs).map (fun i => (actualEdge t i).output)++(actualExtra t).toList=
+      (sixFullWord h m e c).pairs)
+    (hcap : actualCap t=c) (hextra : actualExtra t=e)
+    (hn : ¬M.accepts (sixFullWord h m e c)) :
+    ∃ a b j : Nat, a<b ∧ b≤half t ∧ nearCut d t≤b ∧
+      (a=1 ∨ nearCut d t≤a) ∧ j≤m ∧
+      OutputResidual M (keyAt M t b) (sixTail j e c) ∧
+      ¬OutputResidual M (keyAt M t a) (sixTail j e c) := by
+  obtain ⟨r,_,hlt,hb,hj,hr,hl,hy,hx⟩ := full_six_literal_mark M hc hseed t h m e c xs
+    hsort hbound hout hcap hextra hn
+  have hbn : nearCut d t≤r.right := by
+    rcases hr with hr | hr
+    · exact hnear _ hr
+    · rw [hr]
+      exact nearCut_le d t
+  have han : r.left=1 ∨ nearCut d t≤r.left := by
+    rcases hl with hl | ⟨i,hi,he⟩
+    · exact Or.inl hl
+    · have H := hnear _ hi
+      exact Or.inr (by omega)
+  exact ⟨r.left,r.right,r.rest.length,hlt,hb,hbn,han,hj,hy,hx⟩
+
+#print axioms terminal_tail_eq
+#print axioms full_six_literal_mark
+#print axioms full_six_literal_separator
+#print axioms supported_no_extra_separator
+#print axioms supported_extra_separator
+#print axioms near_window_six_separator
+end Fusion196.SixExactGap
