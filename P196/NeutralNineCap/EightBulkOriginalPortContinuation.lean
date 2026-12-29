@@ -65,6 +65,11 @@ macro "existingPortContinuationInterior" : term =>
     `P196.NeutralNineCap.EightBulkObservedPhysicalTransition
     `NeutralNineCap.EightBulkObservedPhysicalTransition.actual_next_interior))
 
+private theorem original_reverse_output_eq (q : Nat→Nat) (L i : Nat) :
+    existingPortContinuationReverseOutput q L i =
+      (q i+carry q (L-(i+1)))%10 := by
+  rfl
+
 private theorem cells_getD (f : Nat→Nat) (s n i : Nat) (hi : i<n) :
     (cells f s n).getD i 0=f (s+i) := by
   induction n generalizing s i with
@@ -149,7 +154,7 @@ private theorem interior_output_tail (L : Nat) (q : Nat→Nat)
     intro i hi
     have he := existingPortContinuationInterior L q hAd (j+1+i)
       (by omega) (by omega)
-    simpa only [output,existingPortContinuationReverseOutput,hg0,ite_true]
+    simpa only [output,original_reverse_output_eq,hg0,ite_true]
       using he.symm
   · rw [hg1]
     change (output q j+highA t.val)::
@@ -170,7 +175,7 @@ private theorem interior_output_tail (L : Nat) (q : Nat→Nat)
     have hp : j+1+i-1=j+i := by omega
     have hs : j+i+1=j+1+i := by omega
     rw [hp] at he
-    simpa only [output,existingPortContinuationReverseOutput,hs,
+    simpa only [output,original_reverse_output_eq,hs,
       hg1,Nat.one_ne_zero,ite_false] using he.symm
 
 /-- The original source ports and the two branch-specific physical
@@ -234,7 +239,7 @@ theorem original_ports_and_boundary_digits_force_next_collar
         rw [hidx] at he
         have he' : nextColumns q L j=
             output q j+existingPortContinuationReverseOutput q L j := by
-          simpa only [output,existingPortContinuationReverseOutput] using he
+          simpa only [output,original_reverse_output_eq] using he
         rw [he',hloB,hhiB]
         simpa only [hg0,ite_true] using hboundary
       · have he := FoldedDecimal.folded_emission_overflow q L j
@@ -252,6 +257,8 @@ theorem original_ports_and_boundary_digits_force_next_collar
     change cells (nextColumns q L) j 8=word (next t.val) at hbulk
     intro i hi
     have he := congrArg (fun A : List Nat=>A.getD i 0) hbulk
+    change (cells (nextColumns q L) j 8).getD i 0 =
+      (word (next t.val)).getD i 0 at he
     rw [cells_getD (nextColumns q L) j 8 i hi] at he
     simpa only [hc0,Nat.add_zero] using he
   · have htail1 : interiorOutput t.val=
@@ -269,6 +276,8 @@ theorem original_ports_and_boundary_digits_force_next_collar
     have htarget := hrow.trans hbulk
     intro i hi
     have he := congrArg (fun A : List Nat=>A.getD i 0) htarget
+    change (cells (nextColumns q L) (j+1) 8).getD i 0 =
+      (word (next t.val)).getD i 0 at he
     rw [cells_getD (nextColumns q L) (j+1) 8 i hi] at he
     simpa only [hc1] using he
 

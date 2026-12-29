@@ -144,6 +144,7 @@ private theorem history_step (T : Nat) (H : PhysicalHistory T)
     intro i hi
     have he : H.cut (s+1)+8+i=H.cut (s+1)+(8+i) := by omega
     simpa only [he] using (H.column_step s hs (8+i) (by omega)).symm
+  dsimp only [EightBulkTwoColumnGraph.clock] at edge
   rw [hprefix] at edge
   exact edge
 

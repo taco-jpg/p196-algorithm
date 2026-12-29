@@ -1,0 +1,219 @@
+{
+  "schema": "p196.root193.width-tracking-candidate-author.v1",
+  "status": "SOURCE_ONLY_UNCOMPILED_PEER_PENDING",
+  "module": "P196.NeutralNineCap.EightBulkWidthTrackingCandidate",
+  "canonical_source_path": "P196/NeutralNineCap/EightBulkWidthTrackingCandidate.lean",
+  "source": {
+    "git_blob_sha": "b18442666b70280316179552b14dbe2dfab3eb27",
+    "bytes": 6419,
+    "sha256": "85f210b93038aeaf9cca68f115caf950322229870354dafeb0eeb789174befb2"
+  },
+  "complete_source": "import P196.NeutralNineCap.EightBulkOuterMarginCompatibility\n\n/-! Construct the next observed E8 candidate from the original\nphysical carry ports and exact outer-margin compatibility. The accepted\ncollar-location theorem supplies its room condition; no target candidate\nor target observation is assumed. Persistence of the physical boundary\nconditions and actual196 entry remain separate obligations. -/\nnamespace NeutralNineCap.EightBulkWidthTrackingCandidate\n\nopen DecimalDigits FoldedDecimal\nopen NeutralNineCap.EightBulkRotation\nopen NeutralNineCap.EightBulkPrefixLift\nopen NeutralNineCap.EightBulkGapCollarCandidates\nopen NeutralNineCap.EightBulkObservedPhysicalTransition\nopen NeutralNineCap.EightBulkPhysicalPrefixEdge\nopen NeutralNineCap.EightBulkOriginalPortContinuation\nopen NeutralNineCap.EightBulkOuterMarginCompatibility\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 20000\n\n/-- Both next margin widths and the next literal candidate are derived.\nThe candidate advances by the original zero/one crop, while the gap grows\nby the actual global overflow. The original finite physical edge and\nprefix Step refer to that same candidate and same successor row. -/\ntheorem original_boundaries_force_width_tracking_candidate\n    (L : Nat) (q : Nat→Nat)\n    (a m n x y : Nat) (gap : List Nat)\n    (t : Fin 304) (c : Fin (gap.length+1))\n    (hAd : Admissible L q)\n    (hm : 8≤m) (hn : 9≤n) (hfit : m≤a)\n    (hend : a+gap.length+n≤L)\n    (hx : x=6 ∨ x=12) (hy : y=6 ∨ y=12)\n    (hleft : ∀ i,a-m≤i→i<a→q i=x)\n    (hgap : ∀ i,i<gap.length→q (a+i)=gap.getD i 0)\n    (hright : ∀ i,a+gap.length≤i→i<a+gap.length+n→q i=y)\n    (hsource : IsCandidate x y gap t.val c)\n    (hlow : carry q (a-1+c.val)=lowIn t.val)\n    (hhigh : carry q (L-(a-1+c.val+8))=highIn t.val)\n    (hclock : carry q L=(rightFrameAt t.val).highLeft0.length)\n    (hwrap : (rightFrameAt t.val).targetLeft.length=1 →\n      nextColumns q L (a-1+c.val+8)=vPrev t.val)\n    (hdelay : (rightFrameAt t.val).targetLeft.length=0 → carry q L=1 →\n      extended q L (L-(a-1+c.val))=highA t.val)\n    (hflat : carry q L=0 →\n      carry q (a-m)=x/10 ∧ carry q (L-a)=x/10 ∧\n      carry q (a+gap.length)=y/10 ∧\n      carry q (L-(a+gap.length+n))=y/10)\n    (hgrowth : carry q L=1 →\n      0<a-m ∧ a+gap.length+n<L ∧\n      (q (a-m-1)=x ∨ q (a-m-1)=27-2*x) ∧\n      (q (a+gap.length+n)=y ∨ q (a+gap.length+n)=27-2*y)) :\n    let g := carry q L\n    let G := widthTrackingGap x y gap g\n    G.length=gap.length+g ∧\n    a+G.length+n≤nextWidth q L ∧\n    (∀ i,a-m≤i→i<a→nextColumns q L i=18-x) ∧\n    (∀ i,i<G.length→nextColumns q L (a+i)=G.getD i 0) ∧\n    (∀ i,a+G.length≤i→i<a+G.length+n→nextColumns q L i=18-y) ∧\n    ∃ c' : Fin (G.length+1),\n      c'.val=c.val+(rightFrameAt t.val).targetLeft.length ∧\n      IsCandidate (18-x) (18-y) G (t.val+1) c' ∧\n      CandidatePhysicalEdge t x y gap c (18-x) (18-y) G c' g ∧\n      Step t (candidateTail x y gap c)\n        (candidateTail (18-x) (18-y) G c')\n        (observedHigh x y gap (c.val+15)) := by\n  let g := carry q L\n  let G := widthTrackingGap x y gap g\n  change G.length=gap.length+g ∧\n    a+G.length+n≤nextWidth q L ∧\n    (∀ i,a-m≤i→i<a→nextColumns q L i=18-x) ∧\n    (∀ i,i<G.length→nextColumns q L (a+i)=G.getD i 0) ∧\n    (∀ i,a+G.length≤i→i<a+G.length+n→nextColumns q L i=18-y) ∧\n    ∃ c' : Fin (G.length+1),\n      c'.val=c.val+(rightFrameAt t.val).targetLeft.length ∧\n      IsCandidate (18-x) (18-y) G (t.val+1) c' ∧\n      CandidatePhysicalEdge t x y gap c (18-x) (18-y) G c' g ∧\n      Step t (candidateTail x y gap c)\n        (candidateTail (18-x) (18-y) G c')\n        (observedHigh x y gap (c.val+15))\n  have hs : c.val+6≤gap.length := hsource.1\n  have hcrop : (rightFrameAt t.val).targetLeft.length<2 := by\n    simpa only [rightFrameAt,PeriodicCapGluing.rightFrame,List.length_replicate]\n      using (existingPhysicalObservedSchedule t).2.2.2\n  have hsrc : ∀ i,i<8→\n      q (a-1+c.val+i)=(word t.val).getD i 0 := by\n    intro i hi\n    have he := existingPhysicalObservedGapCell q a m n x y gap\n      (by omega) (by omega) hfit hleft hgap hright (c.val+i) (by omega)\n    have hidx : a-1+(c.val+i)=a-1+c.val+i := by omega\n    rw [hidx] at he\n    exact he.trans (hsource.2 ⟨i,hi⟩)\n  have hcollar := original_ports_and_boundary_digits_force_next_collar\n    L q (a-1+c.val) t hAd (by omega) hsrc hlow hhigh hclock hwrap hdelay\n  have hwclock : word (next t.val)=word (t.val+1) := by\n    simpa only [Nat.mod_eq_of_lt t.isLt] using existingPrefixNextWordClock t.val\n  have hcollar' : ∀ i,i<8→\n      nextColumns q L\n        (a-1+c.val+(rightFrameAt t.val).targetLeft.length+i)=\n          (word (t.val+1)).getD i 0 := by\n    intro i hi\n    rw [←hwclock]\n    exact hcollar i hi\n  have hobs := outer_compatibility_preserves_margin_widths_and_tracks_growth\n    L q a m n x y gap hAd hm hn hfit hend hx hy\n    hleft hgap hright hflat hgrowth\n  change G.length=gap.length+g ∧\n    m≤a ∧ a+G.length+n≤nextWidth q L ∧\n    (∀ i,a-m≤i→i<a→nextColumns q L i=18-x) ∧\n    (∀ i,i<G.length→nextColumns q L (a+i)=G.getD i 0) ∧\n    (∀ i,a+G.length≤i→i<a+G.length+n→nextColumns q L i=18-y) at hobs\n  obtain ⟨hlen,hfitQ,hendQ,hleftQ,hgapQ,hrightQ⟩ := hobs\n  obtain ⟨c',hc',hcoord,_⟩ :=\n    actual_collar_has_observed_candidate\n      (nextColumns q L) a m n (18-x) (18-y) G\n      (a-1+c.val+(rightFrameAt t.val).targetLeft.length) (t.val+1)\n      hm (by omega) hfitQ hleftQ hgapQ hrightQ\n      (by omega) (by rw [hlen];omega) hcollar'\n  have hposition : a-1+c'.val=\n      a-1+c.val+(rightFrameAt t.val).targetLeft.length := hcoord.symm\n  have hshift : c'.val=c.val+(rightFrameAt t.val).targetLeft.length := by omega\n  have hphysical := actual_candidate_physical_edge\n    L q a m n x y gap a m n (18-x) (18-y) G t c c'\n    hAd hm hn hfit hend hx hy hleft hgap hright\n    hm (by omega) hfitQ hendQ hleftQ hgapQ hrightQ hsource hc' hposition\n  have hstep := observed_candidate_prefix_step\n    L q a m n x y gap a m n (18-x) (18-y) G t c c'\n    hAd hm hn hfit hend hx hy hleft hgap hright\n    hm (by omega) hfitQ hendQ hleftQ hgapQ hrightQ hsource hc' hposition\n  exact ⟨hlen,hendQ,hleftQ,hgapQ,hrightQ,c',hshift,hc',hphysical.1,hstep⟩\n\nend NeutralNineCap.EightBulkWidthTrackingCandidate\n",
+  "endpoint": "NeutralNineCap.EightBulkWidthTrackingCandidate.original_boundaries_force_width_tracking_candidate",
+  "consumed_suppliers": [
+    {
+      "name": "IsCandidate",
+      "source": {
+        "git_blob_sha": "32f8781deb1d6084b229956c60163c5ac612a6fb",
+        "bytes": 8450,
+        "sha256": "85cca8ecf60c2832cc8dff1b3a4a88a4f54a7474749ed4a828934fe68f590231"
+      },
+      "utf8_start": 1110,
+      "body": "def IsCandidate (x y : Nat) (gap : List Nat) (t : Nat)\n    (c : Fin (gap.length+1)) : Prop :=\n  c.val+6≤gap.length ∧\n    ∀ i : Fin 8,gapCell x y gap (c.val+i.val)=(word t).getD i.val 0\n",
+      "body_pin": {
+        "git_blob": "829d696b39bd08497713565f2022341ed4e33964",
+        "bytes": 191,
+        "sha256": "c00f6581a14e08be3cf1cceb9699f909a25eefff9efbe7a83cfd3c3b31c43d74"
+      }
+    },
+    {
+      "name": "actual_gap_cell",
+      "source": {
+        "git_blob_sha": "32f8781deb1d6084b229956c60163c5ac612a6fb",
+        "bytes": 8450,
+        "sha256": "85cca8ecf60c2832cc8dff1b3a4a88a4f54a7474749ed4a828934fe68f590231"
+      },
+      "utf8_start": 1815,
+      "body": "private theorem actual_gap_cell\n    (q : Nat→Nat) (a m n x y : Nat) (gap : List Nat)\n    (hm : 1≤m) (hn : 8≤n) (hfit : m≤a)\n    (hleft : ∀ i,a-m≤i→i<a→q i=x)\n    (hgap : ∀ i,i<gap.length→q (a+i)=gap.getD i 0)\n    (hright : ∀ i,a+gap.length≤i→i<a+gap.length+n→q i=y)\n    (i : Nat) (hi : i<gap.length+9) :\n    q (a-1+i)=gapCell x y gap i := by\n  unfold gapCell\n  split\n  next hz =>\n    have he : a-1+i=a-1 := by omega\n    rw [he]\n    exact hleft _ (by omega) (by omega)\n  next hz =>\n    split\n    next hmid =>\n      have he : a-1+i=a+(i-1) := by omega\n      rw [he]\n      exact hgap _ (by omega)\n    next hfar =>\n      exact hright _ (by omega) (by omega)\n\n/-- Every literal E8 collar overlapping the selected gap has a\nfinite relative position determined by the rich observation.\nIt consumes at most one constant cell at either end. The same\nposition reconstructs all fifteen source-window coefficients.\nThis theorem supplies no collar when the premise has none. -/",
+      "body_pin": {
+        "git_blob": "75465b8da45f0b3e7031daee7a63716efdb143c6",
+        "bytes": 992,
+        "sha256": "148f71c158581fa191cd940df5d0198470a0d57d54109fae22c5e1bd51ca0f82"
+      }
+    },
+    {
+      "name": "actual_collar_has_observed_candidate",
+      "source": {
+        "git_blob_sha": "32f8781deb1d6084b229956c60163c5ac612a6fb",
+        "bytes": 8450,
+        "sha256": "85cca8ecf60c2832cc8dff1b3a4a88a4f54a7474749ed4a828934fe68f590231"
+      },
+      "utf8_start": 2808,
+      "body": "theorem actual_collar_has_observed_candidate\n    (q : Nat→Nat) (a m n x y : Nat) (gap : List Nat) (j t : Nat)\n    (hm : 8≤m) (hn : 8≤n) (hfit : m≤a)\n    (hleft : ∀ i,a-m≤i→i<a→q i=x)\n    (hgap : ∀ i,i<gap.length→q (a+i)=gap.getD i 0)\n    (hright : ∀ i,a+gap.length≤i→i<a+gap.length+n→q i=y)\n    (hoverLeft : a<j+8) (hoverRight : j<a+gap.length)\n    (hcollar : ∀ i,i<8→q (j+i)=(word t).getD i 0) :\n    ∃ c : Fin (gap.length+1),\n      IsCandidate x y gap t c ∧ j=a-1+c.val ∧\n      ∀ i,i<15→q (j+i)=gapCell x y gap (c.val+i) := by\n  have hlo : a≤j+1 := by\n    apply Classical.byContradiction\n    intro hbad\n    have h0 := hcollar 0 (by decide)\n    have h1 := hcollar 1 (by decide)\n    simp only [Nat.add_zero] at h0\n    have hl0 := hleft j (by omega) (by omega)\n    have hl1 := hleft (j+1) (by omega) (by omega)\n    exact word_first_two_ne t\n      (h0.symm.trans (hl0.trans (hl1.symm.trans h1)))\n  have hhi : j+8≤a+gap.length+1 := by\n    apply Classical.byContradiction\n    intro hbad\n    have h6 := hcollar 6 (by decide)\n    have h7 := hcollar 7 (by decide)\n    have hr6 := hright (j+6) (by omega) (by omega)\n    have hr7 := hright (j+7) (by omega) (by omega)\n    exact word_last_two_ne t\n      (h6.symm.trans (hr6.trans (hr7.symm.trans h7)))\n  let c : Nat := j+1-a\n  have hc : c+6≤gap.length := by dsimp [c];omega\n  have hclt : c<gap.length+1 := by omega\n  have hcoord : j=a-1+c := by dsimp [c];omega\n  have hwindow : ∀ i,i<15→q (j+i)=gapCell x y gap (c+i) := by\n    intro i hi\n    have he : j+i=a-1+(c+i) := by omega\n    rw [he]\n    exact actual_gap_cell q a m n x y gap (by omega) hn hfit\n      hleft hgap hright (c+i) (by omega)\n  refine ⟨⟨c,hclt⟩,⟨hc,?_⟩,hcoord,hwindow⟩\n  intro i\n  exact (hwindow i.val (by have :=i.isLt;omega)).symm.trans\n    (hcollar i.val i.isLt)\n\n/-- A deterministic digit scan with an explicit, derived initial\ncarry. It is used only to express the rich observation's carries. -/",
+      "body_pin": {
+        "git_blob": "790b1cdffbe1215b24b5e61cb2e940bc24c1ea1b",
+        "bytes": 1969,
+        "sha256": "ccdac874870df8ef8f88f3bf46680bc668af42fbee6b2cf274ef27732ca3c95a"
+      }
+    },
+    {
+      "name": "schedule_table",
+      "source": {
+        "git_blob_sha": "0a3382c02ccafa8d5950f59f9f9c2bfdf196f0ec",
+        "bytes": 11974,
+        "sha256": "a8da7b3a81ad22cc3192a34be3062fe664f06ac54ce4046577f1aa7b003d70ce"
+      },
+      "utf8_start": 4837,
+      "body": "private theorem schedule_table : ∀ t : Fin 304,\n    phase (next t.val)%2=1-phase t.val%2 ∧\n    shift (next t.val)=(shift t.val+(tableFrame (t.val%76)).targetLeft.length)%8 ∧\n    (tableFrame (t.val%76)).highLeft0.length=1-phase t.val%2 ∧\n    (tableFrame (t.val%76)).targetLeft.length<2 := by\n  decide +kernel\n",
+      "body_pin": {
+        "git_blob": "b177fa35932c0280947951f1b9b12f2260a7fa3f",
+        "bytes": 316,
+        "sha256": "56bc98a9c61b2dcce4e7af881b97b63fe0fec843218288fed15e4d14e503f018"
+      }
+    },
+    {
+      "name": "next_word_clock",
+      "source": {
+        "git_blob_sha": "313a6804361ade3997ef4b06e9e03fb0581b3b4c",
+        "bytes": 4828,
+        "sha256": "f6f108681056af31b9ff084caa42a74c454aa6b7dcef959b14a3100995ab6ab4"
+      },
+      "utf8_start": 2637,
+      "body": "private theorem next_word_clock (t : Nat) :\n    word (EightBulkRotation.next (t%304))=word (t+1) := by\n  have hn : EightBulkRotation.next (t%304)=(t+1)%304 := by\n    unfold EightBulkRotation.next\n    omega\n  rw [hn]\n  exact word_clock (t+1)\n",
+      "body_pin": {
+        "git_blob": "eb2c386fced50fbeabc881cd07c7e2d332e5179b",
+        "bytes": 241,
+        "sha256": "25814df557930f7d4c6dd26ba9fbd67128f7485281915f3e7470f5befd2c193b"
+      }
+    },
+    {
+      "name": "original_ports_and_boundary_digits_force_next_collar",
+      "source": {
+        "git_blob_sha": "b483a88cc385751d4a97cdde2b3cda5d2fc0b337",
+        "bytes": 13657,
+        "sha256": "fa325c1206458cdf9c637a263d48ccbcc11d7de3d67d673b9b6d30bc80d78172"
+      },
+      "utf8_start": 7930,
+      "body": "theorem original_ports_and_boundary_digits_force_next_collar\n    (L : Nat) (q : Nat→Nat) (j : Nat) (t : Fin 304)\n    (hAd : Admissible L q) (hfit : j+8≤L)\n    (hsource : ∀ i,i<8→q (j+i)=(word t.val).getD i 0)\n    (hlow : carry q j=lowIn t.val)\n    (hhigh : carry q (L-(j+8))=highIn t.val)\n    (hclock : carry q L=(rightFrameAt t.val).highLeft0.length)\n    (hwrap : (rightFrameAt t.val).targetLeft.length=1 →\n      nextColumns q L (j+8)=vPrev t.val)\n    (hdelay : (rightFrameAt t.val).targetLeft.length=0 → carry q L=1 →\n      extended q L (L-j)=highA t.val) :\n    ∀ i,i<8 →\n      nextColumns q L (j+(rightFrameAt t.val).targetLeft.length+i)=\n        (word (next t.val)).getD i 0 := by\n  have hscans := original_port_scans L q j t.val hAd hfit hsource hlow hhigh\n  have htail := interior_output_tail L q j t hAd hfit\n    hscans.1 hscans.2 hclock\n  have hc : (rightFrameAt t.val).targetLeft.length<2 := by\n    simpa only [rightFrameAt,PeriodicCapGluing.rightFrame,List.length_replicate]\n      using (existingPortContinuationSchedule t).2.2.2\n  have hbulk :\n      (interiorOutput t.val).rotateLeft (rightFrameAt t.val).targetLeft.length=\n        word (next t.val) := by\n    simpa only [rightFrameAt,PeriodicCapGluing.rightFrame,List.length_replicate]\n      using original_bulk_step t\n  have hcases : (rightFrameAt t.val).targetLeft.length=0 ∨\n      (rightFrameAt t.val).targetLeft.length=1 := by omega\n  rcases hcases with hc0|hc1\n  · have hloB : output q j=lowB t.val := by\n      unfold lowB\n      rw [hscans.1]\n      rfl\n    have hhiB : existingPortContinuationReverseOutput q L j=highB t.val := by\n      unfold highB\n      rw [hscans.2]\n      rfl\n    have hglen : (tableFrame (t.val%76)).highLeft0.length=carry q L := by\n      simpa only [rightFrameAt,PeriodicCapGluing.rightFrame,List.length_replicate]\n        using hclock.symm\n    have hboundary :\n        lowB t.val+(if carry q L=0 then highB t.val else highA t.val)=\n          vFirst t.val := by\n      have he := original_boundary_coefficient t\n      have hc0' : (tableFrame (t.val%76)).targetLeft.length=0 := by\n        simpa only [rightFrameAt,PeriodicCapGluing.rightFrame,\n          List.length_replicate] using hc0\n      simpa only [hglen,hc0',ite_true] using he\n    have hhead : nextColumns q L j=vFirst t.val := by\n      have hb := carry_bounded q L hAd.2.2.1 L (by omega)\n      have hg : carry q L=0 ∨ carry q L=1 := by omega\n      rcases hg with hg0|hg1\n      · have he := FoldedDecimal.folded_emission_no_overflow q L j\n          (by omega) hAd.2.2.2.1 hg0\n        have hidx : L-1-j=L-(j+1) := by omega\n        rw [hidx] at he\n        have he' : nextColumns q L j=\n            output q j+existingPortContinuationReverseOutput q L j := by\n          simpa only [output,original_reverse_output_eq] using he\n        rw [he',hloB,hhiB]\n        simpa only [hg0,ite_true] using hboundary\n      · have he := FoldedDecimal.folded_emission_overflow q L j\n          (by omega) hg1\n        change nextColumns q L j=output q j+extended q L (L-j) at he\n        rw [he,hloB,hdelay hc0 hg1]\n        simpa only [hg1,Nat.one_ne_zero,ite_false] using hboundary\n    have hrow : cells (nextColumns q L) j 8=interiorOutput t.val := by\n      rw [htail]\n      simp only [hc0,ite_true]\n      change nextColumns q L j::cells (nextColumns q L) (j+1) 7=\n        vFirst t.val::cells (nextColumns q L) (j+1) 7\n      rw [hhead]\n    rw [hc0,←hrow] at hbulk\n    change cells (nextColumns q L) j 8=word (next t.val) at hbulk\n    intro i hi\n    have he := congrArg (fun A : List Nat=>A.getD i 0) hbulk\n    change (cells (nextColumns q L) j 8).getD i 0 =\n      (word (next t.val)).getD i 0 at he\n    rw [cells_getD (nextColumns q L) j 8 i hi] at he\n    simpa only [hc0,Nat.add_zero] using he\n  · have htail1 : interiorOutput t.val=\n        vPrev t.val::cells (nextColumns q L) (j+1) 7 := by\n      simpa only [hc1,Nat.one_ne_zero,ite_false] using htail\n    rw [hc1,htail1] at hbulk\n    change cells (nextColumns q L) (j+1) 7++[vPrev t.val]=\n      word (next t.val) at hbulk\n    have hrow := existingPortContinuationCellsAdd (nextColumns q L) (j+1) 7 1\n    have hidx : j+1+7=j+8 := by omega\n    rw [hidx] at hrow\n    change cells (nextColumns q L) (j+1) 8=\n      cells (nextColumns q L) (j+1) 7++[nextColumns q L (j+8)] at hrow\n    rw [hwrap hc1] at hrow\n    have htarget := hrow.trans hbulk\n    intro i hi\n    have he := congrArg (fun A : List Nat=>A.getD i 0) htarget\n    change (cells (nextColumns q L) (j+1) 8).getD i 0 =\n      (word (next t.val)).getD i 0 at he\n    rw [cells_getD (nextColumns q L) (j+1) 8 i hi] at he\n    simpa only [hc1] using he\n\n/-- A physical prefix Step with the target-collar hypothesis replaced\nby the sufficient original-port and boundary conditions above. -/",
+      "body_pin": {
+        "git_blob": "2428e29315805c650d16364ab0ca61794df2dec9",
+        "bytes": 4744,
+        "sha256": "a3961ea85c7056cd2cc95e57e32ce5b05d05d1a5755cb640cd1699ffdd6ca0e2"
+      }
+    },
+    {
+      "name": "widthTrackingGap",
+      "source": {
+        "git_blob_sha": "9e18660e12856bae194f18f093d3176bc243a104",
+        "bytes": 12828,
+        "sha256": "9a4321923b765257a383d3d6685dbfaeda8b258305e75401d1a77922dd44aeb5"
+      },
+      "utf8_start": 8607,
+      "body": "def widthTrackingGap (x y : Nat) (gap : List Nat) (g : Nat) : List Nat :=\n  cells (observedOutput x y gap g) 1 (gap.length+g)\n\n/-- A same-row observation recurrence preserving BOTH original margin\nwidths. In nongrowth the four original boundary ports are required.\nIn growth two original outside coefficients are checked, at lo-1 and\nhi; both coordinates must exist. The next global overflow and recurrence\nof these boundary conditions remain separate obligations. -/",
+      "body_pin": {
+        "git_blob": "9aee41aa369ea06c167caf58bae996995e67c8fe",
+        "bytes": 467,
+        "sha256": "3070a7ad0802edc6f4503f6f034b6822d9e3cebed79596781d69f677fc530858"
+      }
+    },
+    {
+      "name": "outer_compatibility_preserves_margin_widths_and_tracks_growth",
+      "source": {
+        "git_blob_sha": "9e18660e12856bae194f18f093d3176bc243a104",
+        "bytes": 12828,
+        "sha256": "9a4321923b765257a383d3d6685dbfaeda8b258305e75401d1a77922dd44aeb5"
+      },
+      "utf8_start": 9075,
+      "body": "theorem outer_compatibility_preserves_margin_widths_and_tracks_growth\n    (L : Nat) (q : Nat→Nat) (a m n x y : Nat) (gap : List Nat)\n    (hAd : Admissible L q)\n    (hm : 8≤m) (hn : 9≤n) (hfit : m≤a)\n    (hend : a+gap.length+n≤L)\n    (hx : x=6 ∨ x=12) (hy : y=6 ∨ y=12)\n    (hleft : ∀ i,a-m≤i→i<a→q i=x)\n    (hgap : ∀ i,i<gap.length→q (a+i)=gap.getD i 0)\n    (hright : ∀ i,a+gap.length≤i→i<a+gap.length+n→q i=y)\n    (hflat : carry q L=0 →\n      carry q (a-m)=x/10 ∧ carry q (L-a)=x/10 ∧\n      carry q (a+gap.length)=y/10 ∧\n      carry q (L-(a+gap.length+n))=y/10)\n    (hgrowth : carry q L=1 →\n      0<a-m ∧ a+gap.length+n<L ∧\n      (q (a-m-1)=x ∨ q (a-m-1)=27-2*x) ∧\n      (q (a+gap.length+n)=y ∨ q (a+gap.length+n)=27-2*y)) :\n    let g := carry q L\n    let G := widthTrackingGap x y gap g\n    G.length=gap.length+g ∧\n    m≤a ∧ a+G.length+n≤nextWidth q L ∧\n    (∀ i,a-m≤i→i<a→nextColumns q L i=18-x) ∧\n    (∀ i,i<G.length→nextColumns q L (a+i)=G.getD i 0) ∧\n    (∀ i,a+G.length≤i→i<a+G.length+n→nextColumns q L i=18-y) := by\n  let g := carry q L\n  let G := widthTrackingGap x y gap g\n  change G.length=gap.length+g ∧\n    m≤a ∧ a+G.length+n≤nextWidth q L ∧\n    (∀ i,a-m≤i→i<a→nextColumns q L i=18-x) ∧\n    (∀ i,i<G.length→nextColumns q L (a+i)=G.getD i 0) ∧\n    (∀ i,a+G.length≤i→i<a+G.length+n→nextColumns q L i=18-y)\n  have hgbit : carry q L≤1 := carry_bounded q L hAd.2.2.1 L (by omega)\n  have hgb : g≤1 := hgbit\n  have hwidth : nextWidth q L=L+g := by\n    by_cases hg0 : carry q L=0\n    · simp only [nextWidth,hg0,ite_true,g,Nat.add_zero]\n    · have hg1 : carry q L=1 := by omega\n      simp only [nextWidth,hg0,ite_false,g,hg1]\n  have hlen : G.length=gap.length+g :=\n    existingNextObservedCellsLength (observedOutput x y gap g) 1 (gap.length+g)\n  have hleftQ : ∀ i,a-m≤i→i<a→nextColumns q L i=18-x := by\n    by_cases hg0 : carry q L=0\n    · have hports := hflat hg0\n      exact nongrowth_outer_ports_preserve_whole_margin\n        L q (a-m) a x hAd (by omega) (by omega) hx hleft\n        hg0 hports.1 hports.2.1\n    · have hg1 : carry q L=1 := by omega\n      have hb := hgrowth hg1\n      exact (growth_whole_margin_iff_original_outer_neighbor\n        L q (a-m) a x hAd hb.1 (by omega) (by omega) hx hleft hg1).mpr\n          hb.2.2.1\n  have hrightQ : ∀ i,a+gap.length+g≤i→i<a+gap.length+g+n→\n      nextColumns q L i=18-y := by\n    intro i hi hj\n    by_cases hg0 : carry q L=0\n    · have hgv : g=0 := hg0\n      have hports := hflat hg0\n      exact nongrowth_outer_ports_preserve_whole_margin L q\n        (a+gap.length) (a+gap.length+n) y hAd (by omega) hend hy hright\n        hg0 hports.2.2.1 hports.2.2.2 i (by omega) (by omega)\n    · have hg1 : carry q L=1 := by omega\n      have hgv : g=1 := hg1\n      have hb := hgrowth hg1\n      have h := (growth_right_shifted_margin_iff_original_outer_cell\n        L q (a+gap.length) (a+gap.length+n) y hAd (by omega)\n        hb.2.1 hy hright hg1).mpr hb.2.2.2\n      exact h i (by omega) (by omega)\n  have hout := actual_observed_buffer_output L q a m n x y gap\n    hAd hm hn hfit hend hx hy hleft hgap hright\n  refine ⟨hlen,hfit,?_,hleftQ,?_,?_⟩\n  · rw [hlen,hwidth]\n    omega\n  · intro i hi\n    have hib : i<gap.length+g := by simpa only [hlen] using hi\n    have he := existingNextObservedCellsGetD (observedOutput x y gap g)\n      1 (gap.length+g) i hib\n    change G.getD i 0=observedOutput x y gap g (1+i) at he\n    rw [he]\n    have hcoord : a+i=a-1+(1+i) := by omega\n    rw [hcoord]\n    exact hout (1+i) (by omega)\n  · intro i hi hj\n    rw [hlen] at hi hj\n    exact hrightQ i (by omega) (by omega)\n",
+      "body_pin": {
+        "git_blob": "aa3076f3bc4457005103502cae6f71b78fb92a52",
+        "bytes": 3699,
+        "sha256": "133be9b5fbb217e62c4feb74010e5ec2c786c9d7f3bd980b310d582558721071"
+      }
+    },
+    {
+      "name": "actual_candidate_physical_edge",
+      "source": {
+        "git_blob_sha": "cdd0392d792972a36e6b75d4f6129f3f9ccd5c0b",
+        "bytes": 9518,
+        "sha256": "c8e749a2f88e744e6bdd0c39fdf34d110d6406489e5f9bb90ca165355657c4e4"
+      },
+      "utf8_start": 6083,
+      "body": "theorem actual_candidate_physical_edge\n    (L : Nat) (q : Nat→Nat)\n    (a m n x y : Nat) (gap : List Nat)\n    (a' m' n' x' y' : Nat) (gap' : List Nat)\n    (t : Fin 304)\n    (c : Fin (gap.length+1)) (c' : Fin (gap'.length+1))\n    (hAd : Admissible L q)\n    (hm : 8≤m) (hn : 9≤n) (hfit : m≤a)\n    (hend : a+gap.length+n≤L)\n    (hx : x=6 ∨ x=12) (hy : y=6 ∨ y=12)\n    (hleft : ∀ i,a-m≤i→i<a→q i=x)\n    (hgap : ∀ i,i<gap.length→q (a+i)=gap.getD i 0)\n    (hright : ∀ i,a+gap.length≤i→i<a+gap.length+n→q i=y)\n    (hm' : 8≤m') (hn' : 8≤n') (hfit' : m'≤a')\n    (hend' : a'+gap'.length+n'≤nextWidth q L)\n    (hleft' : ∀ i,a'-m'≤i→i<a'→nextColumns q L i=x')\n    (hgap' : ∀ i,i<gap'.length→\n      nextColumns q L (a'+i)=gap'.getD i 0)\n    (hright' : ∀ i,a'+gap'.length≤i→i<a'+gap'.length+n'→\n      nextColumns q L i=y')\n    (hsource : IsCandidate x y gap t.val c)\n    (htarget : IsCandidate x' y' gap' (t.val+1) c')\n    (hposition : a'-1+c'.val=\n      a-1+c.val+(rightFrameAt t.val).targetLeft.length) :\n    CandidatePhysicalEdge t x y gap c x' y' gap' c' (carry q L) ∧\n    (∀ i : Fin 7,gapCell x y gap (c.val+8+i.val)≤18) ∧\n    (∀ i : Fin 7,gapCell x' y' gap' (c'.val+8+i.val)≤18) ∧\n    observedHigh x y gap (c.val+15)≤1 := by\n  have hcrop := crop_bound t\n  have hs := hsource.1\n  have ht := htarget.1\n  have hout := actual_observed_buffer_output L q a m n x y gap hAd\n    hm hn hfit hend hx hy hleft hgap hright\n  refine ⟨?_,?_,?_,?_⟩\n  · intro i\n    have hi := i.isLt\n    calc\n      observedOutput x y gap (carry q L) (c.val+i.val) =\n          nextColumns q L (a-1+(c.val+i.val)) :=\n        (hout (c.val+i.val) (by omega)).symm\n      _ = croppedGapCell x' y' gap' c'.val\n          (rightFrameAt t.val).targetLeft.length i.val := by\n        unfold croppedGapCell\n        split\n        next hbefore =>\n          have he : a-1+(c.val+i.val)=a'-1+c'.val-1 := by omega\n          rw [he]\n          exact actual_previous_gap_cell (nextColumns q L)\n            a' m' n' x' y' gap' (by omega) hn' hfit'\n            hleft' hgap' hright' c'.val (by omega)\n        next hafter =>\n          have he : a-1+(c.val+i.val)=\n              a'-1+(c'.val+(i.val-(rightFrameAt t.val).targetLeft.length)) := by\n            omega\n          rw [he]\n          exact existingPhysicalObservedGapCell (nextColumns q L)\n            a' m' n' x' y' gap' (by omega) hn' hfit'\n            hleft' hgap' hright'\n            (c'.val+(i.val-(rightFrameAt t.val).targetLeft.length)) (by omega)\n  · intro i\n    have hi := i.isLt\n    have he := existingPhysicalObservedGapCell q a m n x y gap\n      (by omega) (by omega) hfit hleft hgap hright\n      (c.val+8+i.val) (by omega)\n    rw [←he]\n    exact hAd.2.2.1 _ (by omega)\n  · intro i\n    have hi := i.isLt\n    have he := existingPhysicalObservedGapCell (nextColumns q L)\n      a' m' n' x' y' gap' (by omega) hn' hfit'\n      hleft' hgap' hright' (c'.val+8+i.val) (by omega)\n    rw [←he]\n    exact (NormalizationBridge.admissible_next q L hAd).2.2.1 _ (by omega)\n  · have hh := (actual_observed_buffer_carries L q a m n x y gap\n      hAd hm hn hfit hend hx hy hleft hgap hright)\n      (c.val+15) (by omega)\n    unfold observedHigh\n    rw [←hh.2]\n    exact carry_bounded q L hAd.2.2.1 _ (by omega)\n\n#print axioms actual_observed_buffer_output\n#print axioms actual_candidate_physical_edge\n",
+      "body_pin": {
+        "git_blob": "18eca087c729cf314ca2808a26c3d3d529ad50b1",
+        "bytes": 3379,
+        "sha256": "5f525797d7810f4d75baae837e0bd4498b001cb154ff4be8367b7eb8099c299f"
+      }
+    },
+    {
+      "name": "observed_candidate_prefix_step",
+      "source": {
+        "git_blob_sha": "a82a1f4bbdcb81cb984f6fbfa54e55a7723dadf0",
+        "bytes": 23760,
+        "sha256": "d1e0a6e8e0bb9005ce51c14f0ca92951ae4530bc97b36bcf610448971c68785f"
+      },
+      "utf8_start": 20170,
+      "body": "theorem observed_candidate_prefix_step\n    (L : Nat) (q : Nat→Nat)\n    (a m n x y : Nat) (gap : List Nat)\n    (a' m' n' x' y' : Nat) (gap' : List Nat)\n    (t : Fin 304)\n    (c : Fin (gap.length+1)) (c' : Fin (gap'.length+1))\n    (hAd : Admissible L q)\n    (hm : 8≤m) (hn : 9≤n) (hfit : m≤a)\n    (hend : a+gap.length+n≤L)\n    (hx : x=6 ∨ x=12) (hy : y=6 ∨ y=12)\n    (hleft : ∀ i,a-m≤i→i<a→q i=x)\n    (hgap : ∀ i,i<gap.length→q (a+i)=gap.getD i 0)\n    (hright : ∀ i,a+gap.length≤i→i<a+gap.length+n→q i=y)\n    (hm' : 8≤m') (hn' : 8≤n') (hfit' : m'≤a')\n    (hend' : a'+gap'.length+n'≤nextWidth q L)\n    (hleft' : ∀ i,a'-m'≤i→i<a'→nextColumns q L i=x')\n    (hgap' : ∀ i,i<gap'.length→nextColumns q L (a'+i)=gap'.getD i 0)\n    (hright' : ∀ i,a'+gap'.length≤i→i<a'+gap'.length+n'→\n      nextColumns q L i=y')\n    (hsource : IsCandidate x y gap t.val c)\n    (htarget : IsCandidate x' y' gap' (t.val+1) c')\n    (hposition : a'-1+c'.val=\n      a-1+c.val+(rightFrameAt t.val).targetLeft.length) :\n    Step t (candidateTail x y gap c) (candidateTail x' y' gap' c')\n      (observedHigh x y gap (c.val+15)) := by\n  have hs := hsource.1\n  have ht := htarget.1\n  have hwclock : word (next t.val)=word (t.val+1) := by\n    simpa only [Nat.mod_eq_of_lt t.isLt] using existingPrefixNextWordClock t.val\n  have hsrc : ∀ i,i<8→\n      q (a-1+c.val+i)=(word t.val).getD i 0 := by\n    intro i hi\n    have he := existingPhysicalObservedGapCell q a m n x y gap\n      (by omega) (by omega) hfit hleft hgap hright (c.val+i) (by omega)\n    have hidx : a-1+(c.val+i)=a-1+c.val+i := by omega\n    rw [hidx] at he\n    exact he.trans (hsource.2 ⟨i,hi⟩)\n  have htar : ∀ i,i<8→\n      nextColumns q L\n        (a-1+c.val+(rightFrameAt t.val).targetLeft.length+i)=\n        (word (next t.val)).getD i 0 := by\n    intro i hi\n    rw [←hposition,hwclock]\n    have he := existingPhysicalObservedGapCell (nextColumns q L)\n      a' m' n' x' y' gap' (by omega) hn' hfit'\n      hleft' hgap' hright' (c'.val+i) (by omega)\n    have hidx : a'-1+(c'.val+i)=a'-1+c'.val+i := by omega\n    rw [hidx] at he\n    exact he.trans (htarget.2 ⟨i,hi⟩)\n  have edge := actual_collar_prefix_step L q (a-1+c.val) t hAd\n    (by omega) (by omega) hsrc htar\n  have hP : cells q (a-1+c.val+8) 7=candidateTail x y gap c := by\n    unfold candidateTail\n    apply cells_congr\n    intro i hi\n    have he := existingPhysicalObservedGapCell q a m n x y gap\n      (by omega) (by omega) hfit hleft hgap hright (c.val+8+i) (by omega)\n    have hidx : a-1+(c.val+8+i)=a-1+c.val+8+i := by omega\n    simpa only [hidx] using he\n  have hQ :\n      cells (nextColumns q L)\n        (a-1+c.val+(rightFrameAt t.val).targetLeft.length+8) 7=\n        candidateTail x' y' gap' c' := by\n    rw [←hposition]\n    unfold candidateTail\n    apply cells_congr\n    intro i hi\n    have he := existingPhysicalObservedGapCell (nextColumns q L)\n      a' m' n' x' y' gap' (by omega) hn' hfit'\n      hleft' hgap' hright' (c'.val+8+i) (by omega)\n    have hidx : a'-1+(c'.val+8+i)=a'-1+c'.val+8+i := by omega\n    simpa only [hidx] using he\n  have hb := (actual_observed_buffer_carries L q a m n x y gap\n    hAd hm hn hfit hend hx hy hleft hgap hright) (c.val+15) (by omega)\n  have hidx : a-1+(c.val+15)=a-1+c.val+15 := by omega\n  have hB : carry q (L-(a-1+c.val+15))=observedHigh x y gap (c.val+15) := by\n    simpa only [hidx,observedHigh] using hb.2\n  rw [hP,hQ,hB] at edge\n  exact edge\n\n#print axioms actual_collar_prefix_step\n#print axioms observed_candidate_prefix_step\n",
+      "body_pin": {
+        "git_blob": "92ed4f01a7d8eaebf04124f86aa849703abc2de3",
+        "bytes": 3542,
+        "sha256": "a7a43251e8d9c9cac4cf7bb31d19bada444607c55cd4daf93c3f12d37531c8b5"
+      }
+    }
+  ],
+  "new_argument": {
+    "source_room": "c.val+6<=gap.length comes from the original IsCandidate.",
+    "target_observation": "OuterMarginCompatibility supplies the complete successor observation with the same a,m,n and width w+g.",
+    "target_collar": "OriginalPortContinuation supplies the actual target collar at j+crop without a target-collar premise.",
+    "overlap": "a<j+crop+8 and j+crop<a+(w+g) follow from m>=8, m<=a, c+6<=w, crop<2 and nonnegative g.",
+    "reuse": "Accepted actual_collar_has_observed_candidate derives the full target IsCandidate including room; no last-two table, location theorem, or finite census is reproved.",
+    "coordinate": "The unique relative target position is c'=c+crop by cancellation in j+crop=a-1+c'.",
+    "joins": "Accepted physical edge plus newly originally verified PrefixEdge are applied to the same successor row, candidate and original high carry."
+  },
+  "dependency_status": {
+    "gap_candidate": "ACCEPTED_PHYSICAL111",
+    "rotation": "ACCEPTED_PHYSICAL111",
+    "two_column": "ACCEPTED_PHYSICAL111",
+    "observed_transition": "ACCEPTED_PHYSICAL111",
+    "prefix_edge": "ORIGINAL_PASS_AWAITING_COMPLETE_ROOT_ADMISSION",
+    "original_ports": "OBSERVED_FAILURE_REPAIR_B483_SOURCE_ONLY",
+    "outer_margin": "SOURCE_ONLY_UNCOMPILED"
+  },
+  "checks": [
+    {
+      "name": "one public endpoint",
+      "pass": true
+    },
+    {
+      "name": "no proof holes, native_decide or axiom declarations",
+      "pass": true
+    },
+    {
+      "name": "complete defining source pins for all ten consumed declarations",
+      "pass": true
+    },
+    {
+      "name": "next candidate is existentially concluded, not assumed",
+      "pass": true
+    },
+    {
+      "name": "no temporal persistence claim",
+      "pass": true
+    },
+    {
+      "name": "same actual q, actual nextColumns and actual overflow throughout",
+      "pass": true
+    },
+    {
+      "name": "zero/one crop bound reused from accepted schedule",
+      "pass": true
+    }
+  ],
+  "new_native_attempts": 0,
+  "accepted_proof_repetitions": 0,
+  "new_finite_census": 0,
+  "HeadRigid7": "UNRESOLVED",
+  "actual196_entry": "UNRESOLVED",
+  "P196": "UNDECIDED"
+}
