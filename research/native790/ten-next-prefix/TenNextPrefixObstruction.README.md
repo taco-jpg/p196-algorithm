@@ -1,0 +1,5 @@
+# Original T10 correlated prefix obstruction: 0010101001
+Native #790. Unique scalar initial head4; exact temporal closed head path 4,8,16,7,15,6,12,3,6,13,4. Exact correlated prefix trajectory counts for widths 1,2,3,4: 1,4,4,0. Each gate checks 19 initial next coefficient choices with real carry and original row transitions. No cap-width scan. The original all-width physical prefix lift and prior ten-period reanchor prove no legal returning original normalized left state under the target or any rotation, including 0010010101. No other-period/right/sep/actual-orbit claim.
+Dependencies prior immutable 1a4679665b46b11bd3231955cde8be3e6e2f0470 including TenLastPrefixObstruction and earlier original physical modules. Strict Lean4.19.0 compile -j1 -DwarningAsError=true and same-object official lean4checker replay both exit0. Eight printed principal endpoints and eight individual finite gates. Only allowed axioms.
+Source SHA256 cf59193e60bda283c1ff8927a0a3db8f08a185a2e46b3316f842c0353c942381.
+Compressed object SHA256 961ab38550a4a0d97933e78f3181ea5f8d806cadd2ac856d88177fe1d26f4be1.
