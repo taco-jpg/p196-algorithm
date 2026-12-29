@@ -1,0 +1,195 @@
+import GrowthInverse
+import MixedProducts
+
+/-!
+Independent lifts of the two actual time-16 return blocks.
+The shared suffix is [18,14,1] with center 0.
+-/
+namespace Fusion196.GrowthMasks
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.GrowthInverse Fusion196.Mixed
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+def sums : Nat → List Nat → List Nat
+  | z, [] => [z]
+  | z, x :: xs => (z + rho x) :: sums (rho x) xs
+
+def incoming (z : Nat) (u : Nat → Nat) (i : Nat) :=
+  (if i = 0 then z else rho (u (i-1))) + rho (u i)
+
+theorem sums_read (p z : Nat) (xs : List Nat) :
+    List.ofFn (fun i : Fin (xs.length+2) =>
+      incoming z (readPair p xs (some 0)) i.val) = sums z (p :: xs) := by
+  induction xs generalizing p z with
+  | nil => simp [List.ofFn_succ, incoming, readPair, sums, rho]
+  | cons x xs ih =>
+    rw [List.length_cons, List.ofFn_succ]
+    change (z + rho p) :: List.ofFn (fun i : Fin (xs.length+2) =>
+      incoming z (readPair p (x :: xs) (some 0)) (i.val+1)) =
+      (z + rho p) :: sums (rho p) (x :: xs)
+    rw [← ih x (rho p)]
+    congr 2
+    funext i
+    cases i with
+    | mk j hj => cases j <;> rfl
+
+theorem reg_read (p : Nat) (xs : List Nat)
+    (h : ∀ x ∈ p :: xs, regular x) (i : Nat) :
+    regular (readPair p xs (some 0) i) := by
+  induction xs generalizing p i with
+  | nil =>
+    cases i with
+    | zero => exact h p List.mem_cons_self
+    | succ i => change regular 0; decide
+  | cons x xs ih =>
+    cases i with
+    | zero => exact h p List.mem_cons_self
+    | succ i => exact ih x (fun a ha => h a (List.mem_cons_of_mem p ha)) i
+
+/-- Exact folded successor for any regular odd source with zero center. -/
+theorem odd_step (p : Nat) (xs : List Nat) (hp : 10 ≤ p)
+    (h : ∀ x ∈ p :: xs, regular x) :
+    ∃ L q, Growing L q ∧ foldPrefix L q = ⟨p :: xs,some 0⟩ ∧
+      foldPrefix (L+1) (nextColumns q L) = ⟨sums 0 (p :: xs),none⟩ := by
+  let n := xs.length+1
+  let L := 2*n+1
+  let u := readPair p xs (some 0)
+  let q := symmetrize L u
+  have hp0 : q 0 = p := by
+    change symmetrize L u 0 = p
+    simp [symmetrize, u, readPair]
+  have hn : 0 < L := Nat.zero_lt_succ _
+  have near : ∀ i, i ≤ n → q i = u i := by
+    intro i hi
+    change symmetrize L u i = _
+    rw [symmetrize_eq_min, Nat.min_eq_left (by dsimp [L]; omega)]
+  have reg : ∀ i, regular (q i) := by
+    intro i
+    change regular (symmetrize L u i)
+    rw [symmetrize_eq_min]
+    exact reg_read p xs h _
+  have hu : u n = 0 := read_odd p xs 0
+  have g : Growing L q := by
+    refine ⟨⟨hn,by omega,fun i _ => (reg i).1,symmetrize_symmetric L u,?_⟩,
+      by omega, fun i _ => (reg i).2⟩
+    intro i hi he
+    have hi' : i = n := by dsimp [L] at he; omega
+    rw [hi', near n (Nat.le_refl _), hu]
+  refine ⟨L,q,g,?_,?_⟩
+  · change foldPrefix L (symmetrize L u) = _
+    rw [foldPrefix_symmetrize]
+    unfold foldPrefix inputCenter
+    rw [show L/2 = n by dsimp [L]; omega, if_neg (show L%2 ≠ 0 by dsimp [L]; omega), hu]
+    exact congrArg (fun ys => Word.mk ys (some 0)) (read_pairs p xs (some 0))
+  · unfold foldPrefix inputCenter
+    rw [show (L+1)/2 = xs.length+2 by dsimp [L,n]; omega,
+      if_pos (show (L+1)%2 = 0 by dsimp [L]; omega), ← sums_read p 0 xs]
+    congr 2
+    funext i
+    have hi : i.val ≤ n := by have ht := i.isLt; dsimp [n]; omega
+    have hL : i.val < L := by dsimp [L]; omega
+    rw [g.formula _ (by omega)]
+    by_cases hz : i.val = 0
+    · simp [adjacent, incoming, hz, hp0, u, readPair]
+    simp only [adjacent, incoming, hz, Nat.ne_of_lt hL, if_false,
+      near (i.val-1) (by omega), near i.val hi] <;> rfl
+
+inductive Token where
+  | short (a b c : Bool)
+  | long (a b c d e f : Bool)
+
+def label : Token → Bool
+  | .short .. => false
+  | .long .. => true
+
+def choose (x : Nat) (b : Bool) := if b then x+9 else x
+
+def block : Token → List Nat
+  | .short a b c => [choose 8 a,choose 7 b,choose 7 c]
+  | .long a b c d e f => [choose 8 a,choose 4 b,choose 6 c,choose 3 d,choose 7 e,choose 7 f]
+
+theorem choose_rho (x : Nat) (b : Bool) (h : 1 ≤ x ∧ x ≤ 8) :
+    rho (choose x b) = x := by
+  cases b <;> simp [choose,rho] <;> omega
+
+theorem block_ok (t : Token) : ∀ x ∈ block t, regular x := by
+  have hgood (x : Nat) (b : Bool) (hx : 1 ≤ x) (ht : x ≤ 8) :
+      regular (choose x b) := by
+    cases b <;> simp [regular,choose] <;> omega
+  intro x hx
+  cases t with
+  | short a b c =>
+    simp only [block, List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl <;> exact hgood _ _ (by decide) (by decide)
+  | long a b c d e f =>
+    simp only [block, List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;> exact hgood _ _ (by decide) (by decide)
+
+theorem block_step (t : Token) (ys : List Nat) :
+    sums 7 (block t ++ ys) = gen7 (label t) ++ sums 7 ys := by
+  cases t <;> simp only [block, label, List.cons_append, List.nil_append, sums,
+    choose_rho 8 _ (by decide), choose_rho 7 _ (by decide), choose_rho 6 _ (by decide),
+    choose_rho 4 _ (by decide), choose_rho 3 _ (by decide)] <;> rfl
+
+theorem encoded_step (xs : List Token) :
+    sums 0 (16 :: (encode block xs ++ [18,14,1])) =
+      [7] ++ (encode gen7 (xs.map label) ++ [16,14,6,1]) := by
+  have haux : sums 7 (encode block xs ++ [18,14,1]) =
+      encode gen7 (xs.map label) ++ [16,14,6,1] := by
+    induction xs with
+    | nil => rfl
+    | cons t ts ih =>
+      rw [encode, List.append_assoc, block_step, ih, List.map_cons, encode, List.append_assoc]
+  change 7 :: sums 7 (encode block xs ++ [18,14,1]) = _
+  rw [haux] <;> rfl
+
+variable {N : Nat} {M : DFA N}
+
+theorem rejected_masks (hc : Closed M) (hs : Safe M) (xs : List Token) (hne : xs ≠ []) :
+    ¬ M.accepts ⟨[16] ++ (encode block xs ++ [18,14,1]), some 0⟩ := by
+  have reg : ∀ x ∈ encode block xs, regular x := by
+    clear hne
+    induction xs with
+    | nil => simp [encode]
+    | cons t ts ih =>
+      intro x hx
+      rw [encode] at hx
+      exact (List.mem_append.mp hx).elim (block_ok t x) (ih x)
+  have h : ∀ x ∈ 16 :: (encode block xs ++ [18,14,1]), regular x := by
+    intro x hx
+    rcases List.mem_cons.mp hx with rfl | ht
+    · decide
+    rcases List.mem_append.mp ht with ht | ht
+    · exact reg x ht
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+    rcases ht with rfl | rfl | rfl <;> decide
+  obtain ⟨L,q,g,fold,step⟩ := odd_step 16 _ (by decide) h
+  intro ha
+  have he : M.accepts (foldPrefix L q) := by rw [fold]; exact ha
+  have ht := hc L q g.legal he
+  rw [g.width, step, encoded_step] at ht
+  exact rejected7 hc hs (xs.map label) (by simpa using hne) ht
+
+theorem no_return_masks (hc : Closed M) (hs : Safe M) (seed : M.accepts ⟨[7],some 18⟩)
+    (xs : List Token) (hne : xs ≠ []) :
+    M.run (M.run M.start [16]) (encode block xs) ≠ M.run M.start [16] :=
+  no_mixed_return [16] [18,14,1] (some 0) block
+    (initial_accept M hc seed _ (by decide +kernel)) (rejected_masks hc hs) xs hne
+
+theorem adaptive_masks (hc : Closed M) (hs : Safe M) (seed : M.accepts ⟨[7],some 18⟩)
+    (f : Fin N → List Token) (hf : ∀ p, f p ≠ []) :
+    ∃ p r : Fin N, Reaches M block (M.run M.start [16]) p ∧
+      Reaches M block (M.run M.start [16]) r ∧ p ≠ r ∧
+      M.run p (encode block (f p)) = M.run r (encode block (f r)) :=
+  policy_collision M block _ (no_return_masks hc hs seed) f hf
+
+#print axioms odd_step
+#print axioms encoded_step
+#print axioms rejected_masks
+#print axioms no_return_masks
+#print axioms adaptive_masks
+end Fusion196.GrowthMasks
