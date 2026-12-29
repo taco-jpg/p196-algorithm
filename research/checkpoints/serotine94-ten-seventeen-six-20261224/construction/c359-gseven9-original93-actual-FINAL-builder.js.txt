@@ -1,0 +1,151 @@
+(function finalizeG9Actual(A,U){
+const checks=[],ck=(label,ok)=>{checks.push({label,pass:!!ok});if(!ok)throw Error(label);};
+const P=A.prefix,clone=x=>JSON.parse(JSON.stringify(x)),repo="taco-jpg/p196-algorithm";
+const safePath=p=>typeof p==="string"&&!p.startsWith("/")&&!p.includes("\\")&&p.split("/").every(s=>s&&s!=="."&&s!=="..");
+const pinOK=p=>p&&safePath(p.path)&&/^[0-9a-f]{40}$/.test(p.blob)&&Number.isSafeInteger(p.bytes)&&p.bytes>=0&&/^[0-9a-f]{64}$/.test(p.sha256);
+const make=(value,path)=>{const raw=U.canonical(value);return {pin:{path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)},raw};};
+function box(b,label){ck("complete ordinary box "+label,b&&pinOK(b.pin)&&typeof b.raw==="string"&&U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);return b;}
+const B=A.boxes,O=A.assembly_outputs;
+ck("fixed7 FINAL ordinary boxes",U.eq(Object.keys(B).sort(),["old_manifest","handoff","proposal","contract","DATA","workflow_template","publisher"].sort()));
+for(const [key,b]of Object.entries(B))box(b,key);
+ck("fixed4 actual outputs",U.eq(Object.keys(O).sort(),["assembly","manifest","workflow","report"].sort()));
+for(const [key,b]of Object.entries(O))box(b,key);
+ck("fixed prefix",P==="research/checkpoints/serotine94-ten-seventeen-six-20261224/");
+const H=JSON.parse(B.handoff.raw),Q=JSON.parse(B.proposal.raw),C=JSON.parse(B.contract.raw),D=JSON.parse(B.DATA.raw),oldM=JSON.parse(B.old_manifest.raw),M=JSON.parse(O.manifest.raw),Plan=JSON.parse(O.assembly.raw),R=JSON.parse(O.report.raw);
+ck("exact frozen H",B.handoff.pin.blob==="2934728f162998194f4552c2026ea0fb661b4aba"&&B.handoff.pin.bytes===62594&&B.handoff.pin.sha256==="a7b36fc0445929e3af3a9734f4c3eddaf903b22c5bb13b72d1ddef6f280ddc9f");
+ck("frozen ordinary input bindings",U.eq(H.constructed_output_pins.proposal,B.proposal.pin)&&U.eq(H.selected_output_pins.contract,B.contract.pin)&&U.eq(H.input_pins.oldManifest,B.old_manifest.pin)&&U.eq(H.selected_output_pins.workflow,B.workflow_template.pin)&&U.eq(H.selected_output_pins.publisher,B.publisher.pin));
+const expectedAssembler={path:P+"construction/c359-gseven9-original93-actual-assembler.js.txt",blob:"ef888d91f67e2fcd82ff0204eb108e3ba4dec8b4",bytes:14041,sha256:"eb6e1724ba09c96350c3455c7d09aeb90a3700ebda3ca7775aca83a7e2077676"};
+ck("exact actual assembler",U.eq(A.assembler_pin,expectedAssembler)&&U.eq(Plan.assembler,expectedAssembler)&&U.eq(R.assembler,expectedAssembler));
+ck("FINAL program pin shape",pinOK(A.finalizer_pin));
+const S=H.selected_output_pins,inputs={old_manifest:B.old_manifest.pin,handoff:B.handoff.pin,proposal:B.proposal.pin,contract:S.contract,binding:S.binding,registry:S.registry,selection:S.selection,context:S.context,wrapper:S.wrapper,publisher:S.publisher,workflow:S.workflow,conservation:S.conservation,constructor:H.constructor,DATA:B.DATA.pin};
+ck("actual14 input pin set exact",U.eq(R.input_pins,inputs));
+ck("positive Root DATA",D.schema===C.required_independent_DATA_schema&&D.reviewer==="root"&&D.genuine_independent_DATA===true&&D.whole_DATA===true&&D.all_checks_pass===true&&Number.isSafeInteger(D.check_count)&&D.check_count>0&&U.eq(D.blocking_findings,[])&&U.eq(D.subject_corrections,[]));
+const dataExact={reviewed_handoff:B.handoff.pin,reviewed_constructor:H.constructor,reviewed_proposal:B.proposal.pin,reviewed_wrapper:S.wrapper,reviewed_contract:S.contract,reviewed_recovery_binding:S.binding,reviewed_output_pins:S,scope:Q.scope};
+for(const [k,v]of Object.entries(dataExact))ck("Root DATA exact "+k,U.eq(D[k],v));
+ck("actual author positive and correctly attributed",R.schema==="R94_C359_GSEVEN9_ACTUAL_AUTHOR_CHECKS_V1"&&R.executor==="root"&&R.all_checks_pass===true&&R.check_count===R.checks.length&&R.checks.every(r=>r.pass===true));
+ck("actual author exact output pins",U.eq(R.outputs,{assembly:O.assembly.pin,manifest:O.manifest.pin,workflow:O.workflow.pin}));
+ck("actual plan schema and original scope",Plan.schema==="R94_C359_GSEVEN9_ACTUAL_ASSEMBLY_V1"&&Plan.executor==="root"&&U.eq(Plan.scope,Q.scope)&&U.eq(R.scope,Q.scope)&&U.eq(M.scope,Q.scope));
+ck("explicit parent and source checkpoint",U.eq(Plan.parent,A.parent)&&U.eq(R.parent,A.parent)&&U.eq(M.parent,A.parent)&&U.eq(Plan.source_checkpoint,A.source_checkpoint)&&U.eq(R.source_checkpoint,A.source_checkpoint)&&U.eq(M.source_checkpoint,A.source_checkpoint));
+for(const [label,m]of Object.entries({parent:A.parent,source_checkpoint:A.source_checkpoint}))ck("Git identity "+label,m&&/^[0-9a-f]{40}$/.test(m.commit)&&/^[0-9a-f]{40}$/.test(m.tree));
+ck("plan selected authority",U.eq(Plan.preparation,B.handoff.pin)&&U.eq(Plan.proposal,B.proposal.pin)&&U.eq(Plan.constructor,H.constructor)&&U.eq(Plan.independent_DATA,B.DATA.pin)&&U.eq(Plan.old_manifest,B.old_manifest.pin));
+ck("exact invocation extras",Array.isArray(A.extra_pins)&&U.eq(Plan.explicit_root_extras,A.extra_pins));
+ck("exact actual output paths",O.assembly.pin.path===P+"construction/c359-gseven9-original93-actual-assembly.json"&&O.manifest.pin.path===Q.manifest_output_path&&O.workflow.pin.path===Q.workflow.path&&O.report.pin.path===P+"construction/c359-gseven9-original93-actual-author.json");
+const pins=new Map(),norm=p=>({path:p.path,blob:p.blob,bytes:p.bytes,sha256:p.sha256});
+function add(p,label){ck("desired pin shape "+label,pinOK(p));const n=norm(p);if(pins.has(p.path))ck("exact duplicate desired pin "+p.path,U.eq(pins.get(p.path),n));else pins.set(p.path,n);}
+ck("whole892 old file prefix",oldM.files.length===892&&U.eq(oldM.files,Q.old_file_prefix)&&U.eq(M.files.slice(0,892),oldM.files)&&U.canonical(oldM)===B.old_manifest.raw);
+for(const p of oldM.files)add(p,"old literal file");
+for(const p of Q.required_current_files)add(p,"current required file");
+function collect(v){if(!v||typeof v!=="object")return;if(pinOK(v)){add(norm(v),"H pin");return;}for(const x of Object.values(v))collect(x);}
+collect(H);
+for(const p of Object.values(inputs))add(p,"actual input");
+add(A.assembler_pin,"assembler");
+for(const p of A.extra_pins){ck("inert invocation extra path "+p.path,p.path.startsWith(P)&&!p.path.startsWith(P+"gate-"));add(p,"explicit invocation extra");}
+const aliases=Q.runtime_aliases.map(r=>({path:r.path,blob:r.source.blob,bytes:r.source.bytes,sha256:r.source.sha256}));
+for(const p of aliases)add(p,"runtime alias");
+const oldPaths=new Set(oldM.files.map(p=>p.path)),sort=a=>a.sort((x,y)=>x.path<y.path?-1:x.path>y.path?1:0);
+const beforePlan=sort([...pins.values()].filter(p=>!oldPaths.has(p.path)));
+ck("plan complete additions before itself",U.eq(Plan.new_file_pins_before_assembly,beforePlan)&&U.eq(Plan.operative_aliases,aliases)&&U.eq(R.operative_aliases,aliases));
+ck("acyclic plan manifest workflow graph",!pins.has(O.assembly.pin.path)&&!pins.has(O.manifest.pin.path)&&!pins.has(O.workflow.pin.path));
+add(O.assembly.pin,"assembly");
+const expectedFiles=[...oldM.files.map(clone),...sort([...pins.values()].filter(p=>!oldPaths.has(p.path)))];
+ck("complete actual manifest file table exact",U.eq(M.files,expectedFiles)&&new Set(M.files.map(p=>p.path)).size===M.files.length);
+const assertions=[{pointer:"/schema",equals:D.schema},{pointer:"/reviewer",equals:D.reviewer},{pointer:"/genuine_independent_DATA",equals:true},{pointer:"/whole_DATA",equals:true},{pointer:"/all_checks_pass",equals:true},{pointer:"/check_count",equals:D.check_count},{pointer:"/blocking_findings",equals:[]},{pointer:"/subject_corrections",equals:[]},...Object.entries(dataExact).map(([field,value])=>({pointer:"/"+field,equals:value}))];
+for(const [field,value]of Object.entries(Q.exact_manifest_updates))ck("exact frozen manifest update "+field,U.eq(M[field],value));
+ck("current Root DATA manifest authority",U.eq(M.independent_DATA,{pin:B.DATA.pin,assertions}));
+ck("exact selected source authority",U.eq(M.source_authorities,C.source_review_authorities)&&U.eq(Plan.source_authorities,C.source_review_authorities));
+ck("exact assembly plan binding",U.eq(M.actual_assembly,O.assembly.pin));
+ck("exact current DATA metadata",U.eq(M.current_repair_control_DATA,B.DATA.pin));
+ck("historical measured repair preserved",U.eq(M.measured_native_source_repair,{historical:oldM.measured_native_source_repair,current_pending_source:C.current_pending_source_repair,historical_record_status:"PRESERVED_HISTORY_NOT_CURRENT_SOURCE_SELECTION"}));
+ck("exact current residual preparation",U.eq(M.current_residual_preparation,{handoff:B.handoff.pin,proposal:B.proposal.pin,constructor:H.constructor,scope:Q.scope,accepted_removed:oldM.targets[0].module,first_pending_source_repair:C.current_pending_source_repair,all_eight_later_targets_literal:true,all_nine_audits_literal:true,current_DATA:B.DATA.pin}));
+ck("exact current provenance",U.eq(M.provenance,{historical_gseven10:oldM.provenance,previous_actual_manifest:B.old_manifest.pin,current_preparation:B.handoff.pin,current_independent_DATA:B.DATA.pin,exact_runtime_scope:"9/17/133 with93 restore-only originals; dependency-aware pending-target continuation uses the independently reviewed scheduler; no accepted proof process.",future_partial_admission:C.scheduler.future_partial_intake}));
+for(const field of Q.retained_manifest_fields)ck("retained old manifest field "+field,U.eq(M[field],oldM[field]));
+const changed=[...new Set([...Object.keys(Q.exact_manifest_updates),"independent_DATA","files","parent","source_checkpoint","source_authorities","actual_assembly","current_repair_control_DATA","measured_native_source_repair","current_residual_preparation","provenance"])];
+const inverse=clone(M);for(const key of changed){if(Object.prototype.hasOwnProperty.call(oldM,key))inverse[key]=clone(oldM[key]);else delete inverse[key];}
+ck("whole old manifest byte inverse",U.canonical(inverse)===B.old_manifest.raw);
+ck("author inverse declaration exact",U.eq(R.old_manifest_inverse,{input:B.old_manifest.pin,restore_fields_from_input:changed,remove_new_fields:changed.filter(k=>!Object.prototype.hasOwnProperty.call(oldM,k)),complete_byte_inverse:true}));
+const marker=Q.workflow.unique_placeholder;
+ck("single frozen workflow marker",B.workflow_template.raw.split(marker).length===2);
+ck("whole workflow forward and inverse",O.workflow.raw===B.workflow_template.raw.replace(marker,O.manifest.pin.sha256)&&O.workflow.raw.replace(O.manifest.pin.sha256,marker)===B.workflow_template.raw);
+const watchSection=O.workflow.raw.slice(O.workflow.raw.indexOf("    paths:\n"),O.workflow.raw.indexOf("\npermissions:")),watches=[...watchSection.matchAll(/^      - '([^']+)'$/gm)].map(m=>m[1]);
+const expectedWatches=[P+"gate-c357-gseven9/**",...C.targets.flatMap(t=>[t.source.path,t.audit.path]),Q.workflow.path];
+ck("exact18 ordered watches and gate/workflow triggers",U.eq(watches,expectedWatches)&&watches.length===20&&new Set(watches).size===20&&U.eq(Plan.workflow_watch_requirements,watches)&&U.eq(R.workflow_watch_requirements,watches));
+ck("frozen publisher schema and evidence prefix",B.publisher.raw.includes('PREFIX="'+M.evidence_prefix+'"')&&B.publisher.raw.includes('require(manifest["schema"]=="'+M.schema+'"'));
+ck("frozen publisher destination",Plan.operative_publisher===P+"gate-c357-gseven9/persist.py"&&R.operative_publisher===Plan.operative_publisher&&aliases.some(p=>p.path===Plan.operative_publisher&&p.blob===S.publisher.blob&&p.bytes===S.publisher.bytes&&p.sha256===S.publisher.sha256));
+add(O.manifest.pin,"actual manifest");add(O.workflow.pin,"rendered workflow");add(O.report.pin,"external actual author report");
+ck("explicit inert postmanifest array",Array.isArray(A.post_manifest_pins));
+const postPaths=new Set();for(const p of A.post_manifest_pins){ck("fresh inert postmanifest path "+p.path,p.path.startsWith(P)&&!p.path.startsWith(P+"gate-")&&!pins.has(p.path)&&!postPaths.has(p.path));postPaths.add(p.path);add(p,"declared postmanifest");}
+
+ck("FINAL and activation outputs remain external",!pins.has(P+"reviews/c359-gseven9-original93-actual-FINAL.json")&&!pins.has(P+"construction/c359-gseven9-original93-activation-PREPARATION.json"));
+const inspectTrees=(function verifyG9CandidateTrees(T,U){
+const checks=[],ck=(label,ok)=>{checks.push({label,pass:!!ok});if(!ok)throw Error(label);};
+const sha=x=>typeof x==="string"&&/^[0-9a-f]{40}$/.test(x),safe=p=>typeof p==="string"&&!p.startsWith("/")&&!p.includes("\\")&&p.split("/").every(s=>s&&s!=="."&&s!=="..");
+const pinOK=p=>p&&safe(p.path)&&sha(p.blob)&&Number.isSafeInteger(p.bytes)&&p.bytes>=0&&/^[0-9a-f]{64}$/.test(p.sha256);
+const MD=T.metadata,repo=T.repository_full_name;
+ck("repository exact",repo==="taco-jpg/p196-algorithm");
+ck("parent and candidate identities",sha(T.parent.commit)&&sha(T.parent.tree)&&sha(T.candidate.commit)&&sha(T.candidate.tree)&&T.parent.commit!==T.candidate.commit);
+function meta(b,kind,id){
+ ck("ordinary metadata bytes "+kind+" "+id,b&&pinOK(b.pin)&&typeof b.raw==="string"&&U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);
+ ck("metadata request identity "+kind+" "+id,b.request&&b.request.repository_full_name===repo&&b.request.kind===kind&&(kind==="ref"?b.request.ref===id:b.request.object_sha===id));
+ const x=JSON.parse(b.raw);if(kind!=="ref")ck("metadata response object "+kind+" "+id,x.sha===id);return x;
+}
+const parent=meta(MD.parent_commit,"commit",T.parent.commit),candidate=meta(MD.candidate_commit,"commit",T.candidate.commit);
+ck("actual parent tree",parent.tree&&parent.tree.sha===T.parent.tree);
+ck("actual candidate tree and sole parent",candidate.tree&&candidate.tree.sha===T.candidate.tree&&Array.isArray(candidate.parents)&&candidate.parents.length===1&&candidate.parents[0].sha===T.parent.commit);
+const refName="refs/heads/"+T.finite_branch,ref=meta(MD.current_ref,"ref",refName);
+ck("fresh ref observation explicitly recorded",MD.current_ref.fresh_after_candidate_creation===true&&typeof MD.current_ref.observed_at==="string"&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/.test(MD.current_ref.observed_at));
+ck("actual finite ref remains exact parent",ref.ref===refName&&ref.object&&ref.object.type==="commit"&&ref.object.sha===T.parent.commit);
+ck("complete nonrecursive tree input array",Array.isArray(MD.trees)&&MD.trees.length>0);
+const trees=new Map(),metadataPins=[MD.parent_commit.pin,MD.candidate_commit.pin,MD.current_ref.pin];
+for(const b of MD.trees){
+ ck("tree SHA request",b.request&&sha(b.request.object_sha));const id=b.request.object_sha,x=meta(b,"tree",id);
+ ck("complete nonrecursive metadata "+id,b.request.recursive===false&&x.truncated===false&&Array.isArray(x.tree)&&!trees.has(id));
+ const entries=new Map();
+ for(const e of x.tree){
+  ck("tree entry shape "+id+"/"+e.path,typeof e.path==="string"&&e.path.length>0&&!e.path.includes("/")&&!e.path.includes("\\")&&e.path!=="."&&e.path!==".."&&!entries.has(e.path)&&sha(e.sha)&&["tree","blob","commit"].includes(e.type));
+  ck("tree entry mode "+id+"/"+e.path,e.type==="tree"?e.mode==="040000":e.type==="commit"?e.mode==="160000":["100644","100755","120000"].includes(e.mode));
+  if(e.type==="blob")ck("blob metadata size "+id+"/"+e.path,Number.isSafeInteger(e.size)&&e.size>=0);
+  entries.set(e.path,e);
+ }
+ trees.set(id,{entries,pin:b.pin});metadataPins.push(b.pin);
+}
+const used=new Set(),diff=[],equal={entries:0},active=new Set();
+function getTree(id){ck("required complete tree present "+id,trees.has(id));used.add(id);return trees.get(id).entries;}
+function small(e){return e?{type:e.type,mode:e.mode,sha:e.sha,...(e.type==="blob"?{size:e.size}:{})}:null;}
+function walk(path,o,n,depth){
+ ck("tree traversal bounded "+path,depth<=256);
+ if(o&&n&&o.type===n.type&&o.mode===n.mode&&o.sha===n.sha){equal.entries++;return;}
+ if(o?.type==="tree"||n?.type==="tree"){
+  ck("no file/directory type substitution "+path,(!o||o.type==="tree")&&(!n||n.type==="tree"));
+  const key=(o?.sha||"-")+"|"+(n?.sha||"-");ck("acyclic changed tree route "+path,!active.has(key));active.add(key);
+  const before=o?getTree(o.sha):new Map(),after=n?getTree(n.sha):new Map(),names=[...new Set([...before.keys(),...after.keys()])].sort();
+  for(const name of names)walk(path?path+"/"+name:name,before.get(name)||null,after.get(name)||null,depth+1);
+  active.delete(key);return;
+ }
+ diff.push({path,status:!o?"ADD":!n?"DEL":"MOD",before:small(o),after:small(n)});
+}
+walk("",{type:"tree",mode:"040000",sha:T.parent.tree},{type:"tree",mode:"040000",sha:T.candidate.tree},0);
+diff.sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+ck("candidate complete diff is nonempty add-only",diff.length>0&&diff.every(d=>d.status==="ADD"));
+const wanted=new Map();
+for(const p of T.expected_pins){ck("expected physical pin "+p.path,pinOK(p)&&!wanted.has(p.path));wanted.set(p.path,p);}
+for(const d of diff){const p=wanted.get(d.path);ck("every changed leaf exact declared file "+d.path,p&&d.after?.type==="blob"&&d.after.mode==="100644"&&d.after.sha===p.blob&&d.after.size===p.bytes);}
+function lookup(root,path){let id=root;const parts=path.split("/");for(let i=0;i<parts.length;i++){const e=getTree(id).get(parts[i]);ck("candidate expected path present "+parts.slice(0,i+1).join("/"),!!e);if(i===parts.length-1)return e;ck("candidate path ancestor is tree "+parts.slice(0,i+1).join("/"),e.type==="tree"&&e.mode==="040000");id=e.sha;}throw Error("empty path");}
+const bindings=[];
+for(const p of [...wanted.values()].sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0)){
+ const e=lookup(T.candidate.tree,p.path);ck("exact candidate file mode blob size "+p.path,e.type==="blob"&&e.mode==="100644"&&e.sha===p.blob&&e.size===p.bytes);
+ bindings.push({path:p.path,mode:e.mode,type:e.type,blob:e.sha,bytes:e.size,sha256:p.sha256});
+}
+return {schema:"R94_C359_G9_FRESH_GIT_TREE_VERIFICATION_V1",all_checks_pass:true,check_count:checks.length,checks,repository_full_name:repo,parent:T.parent,candidate:T.candidate,finite_ref:refName,fresh_ref_observed_at:MD.current_ref.observed_at,current_ref_sha:ref.object.sha,metadata_input_pins:metadataPins,complete_tree_objects:trees.size,used_tree_objects:used.size,used_tree_shas:[...used].sort(),equal_direct_entries_skipped:equal.entries,complete_diff:diff,diff_counts:{ADD:diff.length,MOD:0,DEL:0},exact_candidate_file_bindings:bindings,expected_file_count:bindings.length,all_expected_pins_bound:true,all_changed_subtrees_complete:true,no_unexpected_leaf:true,opaque_body_acquisitions:0,ref_actions:0};
+});
+ck("candidate identity supplied",A.candidate&&/^[0-9a-f]{40}$/.test(A.candidate.commit)&&/^[0-9a-f]{40}$/.test(A.candidate.tree));
+const desired=sort([...pins.values()]);
+const git=inspectTrees({repository_full_name:"taco-jpg/p196-algorithm",parent:A.parent,candidate:A.candidate,finite_branch:M.finite_branch,expected_pins:desired,metadata:A.metadata},U);
+ck("complete fresh Git verification",git.all_checks_pass&&git.all_expected_pins_bound&&git.no_unexpected_leaf&&git.diff_counts.MOD===0&&git.diff_counts.DEL===0);
+ck("candidate has a frozen workflow trigger",git.complete_diff.some(d=>d.path.startsWith(P+"gate-c357-gseven9/")||expectedWatches.includes(d.path)));
+ck("actual report counts exact",R.old_file_count===892&&R.actual_file_count===M.files.length&&R.metadata_added_file_count===M.files.length-892&&R.accepted_originals===93);
+const allChecks=[...checks,...git.checks.map(r=>({label:"Git: "+r.label,pass:r.pass}))];
+const receiptValue={schema:"R94_C359_GSEVEN9_ACTUAL_FINAL_V1",author:"boundary_physical",executor:"root",status:"ACTUAL_CANDIDATE_METADATA_FINAL_PASS_NO_ACTIVATION",all_checks_pass:true,check_count:allChecks.length,checks:allChecks,blocking_findings:[],subject_corrections:[],reviewed_preparation:B.handoff.pin,reviewed_DATA:B.DATA.pin,reviewed_assembler:A.assembler_pin,finalizer:A.finalizer_pin,scope:Q.scope,parent:A.parent,source_checkpoint:A.source_checkpoint,candidate:A.candidate,actual_outputs:Object.fromEntries(Object.entries(O).map(([k,b])=>[k,b.pin])),input_pins:Object.fromEntries(Object.entries(B).map(([k,b])=>[k,b.pin])),extra_pins:A.extra_pins,post_manifest_pins:A.post_manifest_pins,desired_candidate_files:desired,git,manifest_inverse:R.old_manifest_inverse,workflow_byte_render_exact:true,selected_code_unchanged:true,source_and_audit_watches:C.targets.flatMap(t=>[t.source.path,t.audit.path]),workflow_watch_requirements:expectedWatches,workflow_destination:Q.workflow.path,publisher_destination:Plan.operative_publisher,manifest_destination:Q.manifest_output_path,strict_partial_intake_policy:C.scheduler.future_partial_intake,attribution:{selected_control_DATA:"Root genuine independent DATA is reused; no prior review program rerun.",actual_assembler_and_FINAL:"BoundaryPhysical authors; Root executes exact pure functions with complete inputs and fresh Git metadata.",fresh_metadata:"Git response request identities and raw bytes are bound; Root is responsible for the recorded fresh ref acquisition.",native:"NOT_RUN_BY_THIS_FUNCTION"},original_endpoint_calls:0,opaque_body_acquisitions:0,accepted_proof_reexecutions:0,ref_actions:0};
+const receipt=make(receiptValue,P+"reviews/c359-gseven9-original93-actual-FINAL.json");
+const activationValue={schema:"R94_C359_GSEVEN9_ROOT_ACTIVATION_PREPARATION_V1",owner:"root",status:"PREPARED_NOT_ACTIVATED",repository_full_name:repo,ref:"refs/heads/"+M.finite_branch,expected_old_commit:A.parent.commit,expected_old_tree:A.parent.tree,candidate_commit:A.candidate.commit,candidate_tree:A.candidate.tree,candidate_sole_parent:A.parent.commit,force:false,final_receipt:receipt.pin,root_DATA:B.DATA.pin,workflow:O.workflow.pin,publisher_alias:aliases.find(p=>p.path===Plan.operative_publisher),manifest:O.manifest.pin,source_and_audit_watches:C.targets.flatMap(t=>[t.source.path,t.audit.path]),workflow_watch_requirements:expectedWatches,exact_diff_counts:git.diff_counts,required_next_action:"Root must reread the finite ref and candidate sole-parent/tree immediately before any nonforce compare-and-swap. Abort on drift; this function performs no ref action.",original_log_custody_owner:"root",native_status:"NOT_RUN_BY_THIS_FUNCTION",partial_admission_rule:C.scheduler.future_partial_intake,canonical_active_integration:M.canonical_active_integration,external_activation_gate:M.external_activation_gate,ref_actions:0};
+return {receipt,activation:make(activationValue,P+"construction/c359-gseven9-original93-activation-PREPARATION.json")};
+})

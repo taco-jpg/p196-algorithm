@@ -1,0 +1,44 @@
+(function runG9TreeMetadataModels(U,verify){
+const repo="taco-jpg/p196-algorithm",branch="research/serotine94-ten-seventeen-one-verify-20261224",clone=x=>JSON.parse(JSON.stringify(x));
+const id=n=>U.sha1("EXPLICIT_SYNTHETIC_G9_METADATA_MODEL_"+n);
+const file=(path,raw)=>({path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)});
+const oldFile=file("keep/existing.txt","existing synthetic content\n"),newFile=file("new/new.txt","new synthetic content\n");
+const tree=(name,rows)=>({sha:id(name),truncated:false,tree:rows});
+const blobRow=(name,p,mode="100644")=>({path:name,type:"blob",mode,sha:p.blob,size:p.bytes});
+const treeRow=(name,n)=>({path:name,type:"tree",mode:"040000",sha:id(n)});
+function box(kind,identity,value,extra={}){const raw=U.canonical(value);return {pin:file("metadata-model/"+kind+"-"+U.git(raw)+".json",raw),raw,request:{repository_full_name:repo,kind,...(kind==="ref"?{ref:identity}:{object_sha:identity}),...(kind==="tree"?{recursive:false}:{})},...extra};}
+function model(){
+ const parent={commit:id("parent-commit"),tree:id("parent-tree")},candidate={commit:id("candidate-commit"),tree:id("candidate-tree")};
+ return {repository_full_name:repo,parent,candidate,finite_branch:branch,expected_pins:[oldFile,newFile],metadata:{
+ parent_commit:box("commit",parent.commit,{sha:parent.commit,tree:{sha:parent.tree},parents:[]}),
+ candidate_commit:box("commit",candidate.commit,{sha:candidate.commit,tree:{sha:candidate.tree},parents:[{sha:parent.commit}]}),
+ current_ref:box("ref","refs/heads/"+branch,{ref:"refs/heads/"+branch,object:{type:"commit",sha:parent.commit}},{observed_at:"2026-12-24T23:00:00Z",fresh_after_candidate_creation:true}),
+ trees:[box("tree",id("parent-tree"),tree("parent-tree",[treeRow("keep","keep-tree")])),box("tree",id("candidate-tree"),tree("candidate-tree",[treeRow("keep","keep-tree"),treeRow("new","new-tree")])),box("tree",id("keep-tree"),tree("keep-tree",[blobRow("existing.txt",oldFile)])),box("tree",id("new-tree"),tree("new-tree",[blobRow("new.txt",newFile)]))] }};
+}
+function replaceJSON(b,fn){const x=JSON.parse(b.raw);fn(x);return box(b.request.kind,b.request.kind==="ref"?b.request.ref:b.request.object_sha,x,{...(b.observed_at?{observed_at:b.observed_at,fresh_after_candidate_creation:b.fresh_after_candidate_creation}:{})});}
+function alterTree(a,name,fn){const i=a.metadata.trees.findIndex(b=>b.request.object_sha===id(name));if(i<0)throw Error("missing model tree");a.metadata.trees[i]=replaceJSON(a.metadata.trees[i],fn);}
+const cases=[
+ ["unexpected added leaf",a=>alterTree(a,"new-tree",x=>x.tree.push(blobRow("unlisted.txt",file("unused","unexpected\n")))),"every changed leaf exact declared file"],
+ ["wrong selected blob",a=>{a.expected_pins[1]={...a.expected_pins[1],blob:id("wrong-blob")};},"every changed leaf exact declared file"],
+ ["wrong selected bytes",a=>{a.expected_pins[1]={...a.expected_pins[1],bytes:a.expected_pins[1].bytes+1};},"every changed leaf exact declared file"],
+ ["unexpected executable mode",a=>alterTree(a,"new-tree",x=>x.tree[0].mode="100755"),"every changed leaf exact declared file"],
+ ["truncated metadata",a=>alterTree(a,"parent-tree",x=>x.truncated=true),"complete nonrecursive metadata"],
+ ["missing changed subtree",a=>{a.metadata.trees=a.metadata.trees.filter(b=>b.request.object_sha!==id("new-tree"));},"required complete tree present"],
+ ["missing equal subtree needed by expected files",a=>{a.metadata.trees=a.metadata.trees.filter(b=>b.request.object_sha!==id("keep-tree"));},"required complete tree present"],
+ ["undeclared deletion",a=>alterTree(a,"candidate-tree",x=>x.tree=x.tree.filter(e=>e.path!=="keep")),"candidate complete diff is nonempty add-only"],
+ ["undeclared modification",a=>{alterTree(a,"candidate-tree",x=>x.tree[0].sha=id("changed-keep"));a.metadata.trees.push(box("tree",id("changed-keep"),tree("changed-keep",[blobRow("existing.txt",file("keep/existing.txt","changed\n"))])));},"candidate complete diff is nonempty add-only"],
+ ["wrong sole parent",a=>{a.metadata.candidate_commit=replaceJSON(a.metadata.candidate_commit,x=>x.parents=[{sha:id("wrong-parent")}]);},"actual candidate tree and sole parent"],
+ ["merge candidate",a=>{a.metadata.candidate_commit=replaceJSON(a.metadata.candidate_commit,x=>x.parents.push({sha:id("second-parent")}));},"actual candidate tree and sole parent"],
+ ["finite ref drift",a=>{a.metadata.current_ref=replaceJSON(a.metadata.current_ref,x=>x.object.sha=id("drift"));},"actual finite ref remains exact parent"],
+ ["missing fresh ref observation",a=>{a.metadata.current_ref.fresh_after_candidate_creation=false;},"fresh ref observation explicitly recorded"],
+ ["recursive response used",a=>{a.metadata.trees[0].request.recursive=true;},"complete nonrecursive metadata"],
+ ["metadata raw tampering",a=>{a.metadata.candidate_commit.raw+=" ";},"ordinary metadata bytes"],
+ ["missing required candidate path",a=>{a.expected_pins.push(file("keep/missing.txt","missing\n"));},"candidate expected path present"],
+ ["duplicate expected path",a=>{a.expected_pins.push(clone(a.expected_pins[0]));},"expected physical pin"]
+];
+const positive=verify(model(),U);
+if(!positive.all_checks_pass||positive.diff_counts.ADD!==1||positive.expected_file_count!==2||positive.equal_direct_entries_skipped!==1)throw Error("positive model");
+const results=[{name:"complete addition plus unchanged expected file",pass:true,result:{diff_counts:positive.diff_counts,expected_file_count:positive.expected_file_count,complete_tree_objects:positive.complete_tree_objects,all_expected_pins_bound:positive.all_expected_pins_bound}}];
+for(const [name,mutate,expected]of cases){const a=model();mutate(a);let message=null;try{verify(a,U);}catch(e){message=String(e.message||e);}const pass=typeof message==="string"&&message.startsWith(expected);results.push({name,pass,rejected:message,required_error_prefix:expected});if(!pass)throw Error("model failure "+name+" "+message);}
+return {schema:"R94_C359_G9_METADATA_SYNTHETIC_MODEL_RESULT_V1",kind:"SYNTHETIC_ORDINARY_METADATA_MODELS_ONLY",all_checks_pass:results.every(r=>r.pass),check_count:results.length,checks:results,actual_candidate_verified:false,actual_assembler_invocations:0,Root_DATA_fabricated:false,actual_Git_reads:0,native_calls:0,ref_actions:0,original_endpoint_calls:0};
+})

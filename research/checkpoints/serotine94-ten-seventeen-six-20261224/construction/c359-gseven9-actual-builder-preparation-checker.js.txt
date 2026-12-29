@@ -1,0 +1,55 @@
+(function checkG9ActualBuilderPreparation(A,U){
+const checks=[],ck=(label,pass)=>{checks.push({label,pass:!!pass});if(!pass)throw Error(label);};
+const B=A.boxes,G=A.programs;
+const pinOK=p=>p&&typeof p.path==="string"&&/^[0-9a-f]{40}$/.test(p.blob)&&Number.isSafeInteger(p.bytes)&&/^[0-9a-f]{64}$/.test(p.sha256),norm=p=>({path:p.path,blob:p.blob,bytes:p.bytes,sha256:p.sha256});
+function identity(b,label){ck("complete ordinary input "+label,pinOK(b.pin)&&U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);}
+ck("13 actual pre-DATA inputs",U.eq(Object.keys(B).sort(),["old_manifest","handoff","proposal","contract","binding","registry","selection","context","wrapper","publisher","workflow","conservation","constructor"].sort()));
+for(const [k,b]of Object.entries(B))identity(b,k);
+for(const [k,b]of Object.entries(G))identity(b,"program "+k);
+identity(A.conservation,"whole source conservation");identity(A.model_result,"saved synthetic model result");
+const H=JSON.parse(B.handoff.raw),Q=JSON.parse(B.proposal.raw),C=JSON.parse(B.contract.raw),M=JSON.parse(B.old_manifest.raw),Binding=JSON.parse(B.binding.raw),V=JSON.parse(B.conservation.raw),X=JSON.parse(B.context.raw);
+ck("exact H",B.handoff.pin.blob==="2934728f162998194f4552c2026ea0fb661b4aba"&&B.handoff.pin.bytes===62594&&B.handoff.pin.sha256==="a7b36fc0445929e3af3a9734f4c3eddaf903b22c5bb13b72d1ddef6f280ddc9f");
+ck("old manifest path exact",U.eq(H.input_pins.oldManifest,B.old_manifest.pin)&&U.eq(Q.previous_actual_manifest,B.old_manifest.pin));
+ck("complete selected9 set",U.eq(Object.keys(H.selected_output_pins).sort(),["context","selection","binding","contract","registry","conservation","wrapper","publisher","workflow"].sort()));
+for(const k of Object.keys(H.selected_output_pins))ck("selected "+k,U.eq(H.selected_output_pins[k],B[k].pin)&&U.eq(Q.selected_output_pins[k],B[k].pin));
+ck("constructor and proposal exact",U.eq(H.constructor,B.constructor.pin)&&U.eq(H.constructed_output_pins.proposal,B.proposal.pin));
+ck("source authority schema exact",U.eq(C.source_review_authorities,Q.source_authorities));
+ck("scope exact",U.eq(H.scope,Q.scope)&&U.eq(C.scope,Q.scope)&&U.eq(Binding.scope,Q.scope));
+ck("scope9/17/133/93",Q.scope.target_modules===9&&Q.scope.theorem_endpoints===17&&Q.scope.full_explicit_inputs===133&&Q.scope.selected_restore_only_originals===93);
+ck("target residual inverse",U.eq([{...C.targets[0],source:M.targets[1].source},...C.targets.slice(1)],M.targets.slice(1)));
+ck("all9 audits literal",U.eq(C.targets.map(t=>t.audit),M.targets.slice(1).map(t=>t.audit)));
+ck("old prefix892",M.files.length===892&&U.eq(M.files,Q.old_file_prefix)&&U.canonical(M)===B.old_manifest.raw);
+ck("whole frozen metadata inverse flag",V.whole_old_metadata_inverses_exact&&V.old92_runtime_module_records_literal&&V.all_eight_later_targets_literal&&V.all_nine_audits_literal);
+ck("source context102/174",X.nodes.length===102&&X.project_edges.length===174&&U.eq(X.pending_topological_order,C.targets.map(t=>t.module)));
+ck("mandatory scheduler authority",U.eq(Binding.scheduler_review,C.scheduler.independent_review)&&U.eq(C.scheduler.independent_review,Q.scheduler_source_authority));
+ck("current DATA absent honestly",A.DATA===null&&A.parent===null&&A.candidate===null);
+const map=new Map();function add(p,label){ck("pin shape "+label,pinOK(p));p=norm(p);if(map.has(p.path))ck("same path exact "+p.path,U.eq(map.get(p.path),p));else map.set(p.path,p);}
+for(const p of M.files)add(p,"old");for(const p of Q.required_current_files)add(p,"required");
+function collect(v){if(!v||typeof v!=="object")return;if(pinOK(v)){add(v,"handoff");return;}for(const x of Object.values(v))collect(x);}
+collect(H);for(const b of Object.values(B))add(b.pin,"static input");
+for(const a of Q.runtime_aliases)add({...norm(a.source),path:a.path},"alias");
+const K=JSON.parse(A.conservation.raw);
+ck("source conservation exact programs",U.eq(K.historical_assembler,G.old_assembler.pin)&&U.eq(K.selected_assembler,G.assembler.pin)&&K.complete_historical_source===G.old_assembler.raw&&K.complete_selected_source===G.assembler.raw);
+let forward=G.old_assembler.raw;
+for(const e of K.positional_edits){ck("forward span "+e.label,forward.slice(e.offset,e.offset+e.before.length)===e.before);forward=forward.slice(0,e.offset)+e.after+forward.slice(e.offset+e.before.length);}
+ck("whole source forward exact",forward===G.assembler.raw);
+for(const e of [...K.positional_edits].reverse()){ck("inverse span "+e.label,forward.slice(e.offset,e.offset+e.after.length)===e.after);forward=forward.slice(0,e.offset)+e.before+forward.slice(e.offset+e.after.length);}
+ck("whole source inverse exact",forward===G.old_assembler.raw);
+for(const k of ["assembler","finalizer","tree_helper","model_program"])ck("syntax parse only "+k,typeof eval(G[k].raw)==="function");
+ck("tree helper embedded literally",G.finalizer.raw.includes("const inspectTrees="+G.tree_helper.raw+";"));
+identity(A.finalizer_revision,"FINAL external guard source inverse");
+const F=JSON.parse(A.finalizer_revision.raw);
+ck("selected FINAL source revision exact",U.eq(F.after,G.finalizer.pin)&&F.new_complete_source===G.finalizer.raw&&U.git(F.old_complete_source)===F.before.blob&&U.bytes(F.old_complete_source)===F.before.bytes&&U.sha256(F.old_complete_source)===F.before.sha256);
+ck("whole FINAL guard forward and inverse",F.old_complete_source.split(F.unique_edit.before).length===2&&F.old_complete_source.replace(F.unique_edit.before,F.unique_edit.after)===F.new_complete_source&&F.new_complete_source.replace(F.unique_edit.after,F.unique_edit.before)===F.old_complete_source);
+ck("selected FINAL metadata joins",U.eq(K.new_separate_FINAL_builder,G.finalizer.pin)&&U.eq(K.selected_FINAL_external_guard,A.finalizer_revision.pin));
+ck("exact assembler pin embedded in FINAL",G.finalizer.raw.includes('blob:"'+G.assembler.pin.blob+'"')&&G.finalizer.raw.includes('sha256:"'+G.assembler.pin.sha256+'"'));
+ck("generic caller-selected current parent",G.assembler.raw.includes("parent:clone(A.parent)")&&G.finalizer.raw.includes("parent:A.parent,candidate:A.candidate"));
+const P=A.prefix,watches=C.targets.flatMap(t=>[t.source.path,t.audit.path]),section=B.workflow.raw.slice(B.workflow.raw.indexOf("    paths:\n"),B.workflow.raw.indexOf("\npermissions:")),actualWatches=[...section.matchAll(/^      - '([^']+)'$/gm)].map(m=>m[1]);
+ck("exact18 ordered source audit watches",watches.length===18&&new Set(watches).size===18&&U.eq(actualWatches,[P+"gate-c357-gseven9/**",...watches,Q.workflow.path]));
+ck("workflow and publisher destinations",Q.workflow.path===".github/workflows/serotine94-c357-gseven9.yml"&&Q.manifest_output_path===P+"gate-c357-gseven9/gate_manifest.json"&&Q.runtime_aliases[1].path===P+"gate-c357-gseven9/persist.py");
+ck("one exact manifest marker",Q.workflow.unique_placeholder==="__G9_MANIFEST_SHA256__"&&B.workflow.raw.split(Q.workflow.unique_placeholder).length===2);
+ck("publisher schema and prefix frozen",B.publisher.raw.includes('PREFIX="'+C.evidence_prefix+'"')&&B.publisher.raw.includes('manifest["schema"]=="'+C.actual_schema+'"'));
+const models=eval(G.model_program.raw)(U,eval(G.tree_helper.raw));
+ck("18 synthetic metadata models exact saved result",models.all_checks_pass&&models.check_count===18&&U.canonical(models)===A.model_result.raw);
+return {schema:"R94_C359_GSEVEN9_ACTUAL_BUILDER_PREPARATION_AUTHOR_V1",author:"boundary_physical",status:"PURE_SOURCE_AND_STATIC_INPUT_PREPARATION_PASS_NOT_ACTUAL",all_checks_pass:true,check_count:checks.length,checks,input_pins:Object.fromEntries(Object.entries(B).map(([k,b])=>[k,b.pin])),program_pins:Object.fromEntries(Object.entries(G).map(([k,b])=>[k,b.pin])),whole_source_conservation:A.conservation.pin,source_edit_count:K.positional_edits.length,static_file_pin_count:map.size,scope:Q.scope,synthetic_metadata_models:{pin:A.model_result.pin,checks:18,actual_candidate_verified:false},required_pending_inputs:{DATA:null,parent:null,source_checkpoint:null,extra_pins:null,candidate:null,fresh_Git_metadata:null},required_DATA_schema:C.required_independent_DATA_schema,required_DATA_reviewer:"root",required_DATA_fields:C.required_independent_DATA_fields,actual_assembler_invocations:0,actual_FINAL_invocations:0,old_author_program_reexecutions:0,accepted_proof_reexecutions:0,Python_calls:0,Lean_calls:0,native_calls:0,original_endpoint_calls:0,opaque_body_acquisitions:0,ref_actions:0};
+})

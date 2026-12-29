@@ -1,0 +1,61 @@
+(function verifyG9CandidateTrees(T,U){
+const checks=[],ck=(label,ok)=>{checks.push({label,pass:!!ok});if(!ok)throw Error(label);};
+const sha=x=>typeof x==="string"&&/^[0-9a-f]{40}$/.test(x),safe=p=>typeof p==="string"&&!p.startsWith("/")&&!p.includes("\\")&&p.split("/").every(s=>s&&s!=="."&&s!=="..");
+const pinOK=p=>p&&safe(p.path)&&sha(p.blob)&&Number.isSafeInteger(p.bytes)&&p.bytes>=0&&/^[0-9a-f]{64}$/.test(p.sha256);
+const MD=T.metadata,repo=T.repository_full_name;
+ck("repository exact",repo==="taco-jpg/p196-algorithm");
+ck("parent and candidate identities",sha(T.parent.commit)&&sha(T.parent.tree)&&sha(T.candidate.commit)&&sha(T.candidate.tree)&&T.parent.commit!==T.candidate.commit);
+function meta(b,kind,id){
+ ck("ordinary metadata bytes "+kind+" "+id,b&&pinOK(b.pin)&&typeof b.raw==="string"&&U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);
+ ck("metadata request identity "+kind+" "+id,b.request&&b.request.repository_full_name===repo&&b.request.kind===kind&&(kind==="ref"?b.request.ref===id:b.request.object_sha===id));
+ const x=JSON.parse(b.raw);if(kind!=="ref")ck("metadata response object "+kind+" "+id,x.sha===id);return x;
+}
+const parent=meta(MD.parent_commit,"commit",T.parent.commit),candidate=meta(MD.candidate_commit,"commit",T.candidate.commit);
+ck("actual parent tree",parent.tree&&parent.tree.sha===T.parent.tree);
+ck("actual candidate tree and sole parent",candidate.tree&&candidate.tree.sha===T.candidate.tree&&Array.isArray(candidate.parents)&&candidate.parents.length===1&&candidate.parents[0].sha===T.parent.commit);
+const refName="refs/heads/"+T.finite_branch,ref=meta(MD.current_ref,"ref",refName);
+ck("fresh ref observation explicitly recorded",MD.current_ref.fresh_after_candidate_creation===true&&typeof MD.current_ref.observed_at==="string"&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/.test(MD.current_ref.observed_at));
+ck("actual finite ref remains exact parent",ref.ref===refName&&ref.object&&ref.object.type==="commit"&&ref.object.sha===T.parent.commit);
+ck("complete nonrecursive tree input array",Array.isArray(MD.trees)&&MD.trees.length>0);
+const trees=new Map(),metadataPins=[MD.parent_commit.pin,MD.candidate_commit.pin,MD.current_ref.pin];
+for(const b of MD.trees){
+ ck("tree SHA request",b.request&&sha(b.request.object_sha));const id=b.request.object_sha,x=meta(b,"tree",id);
+ ck("complete nonrecursive metadata "+id,b.request.recursive===false&&x.truncated===false&&Array.isArray(x.tree)&&!trees.has(id));
+ const entries=new Map();
+ for(const e of x.tree){
+  ck("tree entry shape "+id+"/"+e.path,typeof e.path==="string"&&e.path.length>0&&!e.path.includes("/")&&!e.path.includes("\\")&&e.path!=="."&&e.path!==".."&&!entries.has(e.path)&&sha(e.sha)&&["tree","blob","commit"].includes(e.type));
+  ck("tree entry mode "+id+"/"+e.path,e.type==="tree"?e.mode==="040000":e.type==="commit"?e.mode==="160000":["100644","100755","120000"].includes(e.mode));
+  if(e.type==="blob")ck("blob metadata size "+id+"/"+e.path,Number.isSafeInteger(e.size)&&e.size>=0);
+  entries.set(e.path,e);
+ }
+ trees.set(id,{entries,pin:b.pin});metadataPins.push(b.pin);
+}
+const used=new Set(),diff=[],equal={entries:0},active=new Set();
+function getTree(id){ck("required complete tree present "+id,trees.has(id));used.add(id);return trees.get(id).entries;}
+function small(e){return e?{type:e.type,mode:e.mode,sha:e.sha,...(e.type==="blob"?{size:e.size}:{})}:null;}
+function walk(path,o,n,depth){
+ ck("tree traversal bounded "+path,depth<=256);
+ if(o&&n&&o.type===n.type&&o.mode===n.mode&&o.sha===n.sha){equal.entries++;return;}
+ if(o?.type==="tree"||n?.type==="tree"){
+  ck("no file/directory type substitution "+path,(!o||o.type==="tree")&&(!n||n.type==="tree"));
+  const key=(o?.sha||"-")+"|"+(n?.sha||"-");ck("acyclic changed tree route "+path,!active.has(key));active.add(key);
+  const before=o?getTree(o.sha):new Map(),after=n?getTree(n.sha):new Map(),names=[...new Set([...before.keys(),...after.keys()])].sort();
+  for(const name of names)walk(path?path+"/"+name:name,before.get(name)||null,after.get(name)||null,depth+1);
+  active.delete(key);return;
+ }
+ diff.push({path,status:!o?"ADD":!n?"DEL":"MOD",before:small(o),after:small(n)});
+}
+walk("",{type:"tree",mode:"040000",sha:T.parent.tree},{type:"tree",mode:"040000",sha:T.candidate.tree},0);
+diff.sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+ck("candidate complete diff is nonempty add-only",diff.length>0&&diff.every(d=>d.status==="ADD"));
+const wanted=new Map();
+for(const p of T.expected_pins){ck("expected physical pin "+p.path,pinOK(p)&&!wanted.has(p.path));wanted.set(p.path,p);}
+for(const d of diff){const p=wanted.get(d.path);ck("every changed leaf exact declared file "+d.path,p&&d.after?.type==="blob"&&d.after.mode==="100644"&&d.after.sha===p.blob&&d.after.size===p.bytes);}
+function lookup(root,path){let id=root;const parts=path.split("/");for(let i=0;i<parts.length;i++){const e=getTree(id).get(parts[i]);ck("candidate expected path present "+parts.slice(0,i+1).join("/"),!!e);if(i===parts.length-1)return e;ck("candidate path ancestor is tree "+parts.slice(0,i+1).join("/"),e.type==="tree"&&e.mode==="040000");id=e.sha;}throw Error("empty path");}
+const bindings=[];
+for(const p of [...wanted.values()].sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0)){
+ const e=lookup(T.candidate.tree,p.path);ck("exact candidate file mode blob size "+p.path,e.type==="blob"&&e.mode==="100644"&&e.sha===p.blob&&e.size===p.bytes);
+ bindings.push({path:p.path,mode:e.mode,type:e.type,blob:e.sha,bytes:e.size,sha256:p.sha256});
+}
+return {schema:"R94_C359_G9_FRESH_GIT_TREE_VERIFICATION_V1",all_checks_pass:true,check_count:checks.length,checks,repository_full_name:repo,parent:T.parent,candidate:T.candidate,finite_ref:refName,fresh_ref_observed_at:MD.current_ref.observed_at,current_ref_sha:ref.object.sha,metadata_input_pins:metadataPins,complete_tree_objects:trees.size,used_tree_objects:used.size,used_tree_shas:[...used].sort(),equal_direct_entries_skipped:equal.entries,complete_diff:diff,diff_counts:{ADD:diff.length,MOD:0,DEL:0},exact_candidate_file_bindings:bindings,expected_file_count:bindings.length,all_expected_pins_bound:true,all_changed_subtrees_complete:true,no_unexpected_leaf:true,opaque_body_acquisitions:0,ref_actions:0};
+})

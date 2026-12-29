@@ -1,0 +1,84 @@
+(function assembleG9Actual(A,U){
+const checks=[],ck=(label,ok)=>{checks.push({label,pass:!!ok});if(!ok)throw Error(label);};
+const B=A.boxes,P=A.prefix,clone=x=>JSON.parse(JSON.stringify(x));
+const make=(raw,path)=>({pin:{path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)},raw});
+function validPin(p){return p&&typeof p.path==="string"&&!p.path.startsWith("/")&&!p.path.includes("\\")&&p.path.split("/").every(s=>s&&s!=="."&&s!=="..")&&/^[0-9a-f]{40}$/.test(p.blob)&&Number.isSafeInteger(p.bytes)&&p.bytes>=0&&/^[0-9a-f]{64}$/.test(p.sha256);}
+for(const [name,b]of Object.entries(B))ck("complete actual ordinary input "+name,validPin(b.pin)&&U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);
+ck("fourteen fixed actual boxes",U.eq(Object.keys(B).sort(),["old_manifest","handoff","proposal","contract","binding","registry","selection","context","wrapper","publisher","workflow","conservation","constructor","DATA"].sort()));
+const M=JSON.parse(B.old_manifest.raw),H=JSON.parse(B.handoff.raw),Q=JSON.parse(B.proposal.raw),C=JSON.parse(B.contract.raw),D=JSON.parse(B.DATA.raw),V=JSON.parse(B.conservation.raw),Binding=JSON.parse(B.binding.raw),Selection=JSON.parse(B.selection.raw),Context=JSON.parse(B.context.raw);
+ck("preparation schemas",H.schema==="R94_C357_GSEVEN9_ORIGINAL93_COMPLETE_PREPARATION_HANDOFF_V1"&&Q.schema==="R94_C357_GSEVEN9_ORIGINAL93_ASSEMBLY_PREPARATION_V1");
+ck("frozen handoff selected identity",B.handoff.pin.blob==="2934728f162998194f4552c2026ea0fb661b4aba"&&B.handoff.pin.bytes===62594&&B.handoff.pin.sha256==="a7b36fc0445929e3af3a9734f4c3eddaf903b22c5bb13b72d1ddef6f280ddc9f");
+ck("old manifest exact preparation binding",U.eq(Q.previous_actual_manifest,B.old_manifest.pin)&&U.eq(H.input_pins.oldManifest,B.old_manifest.pin));
+ck("constructor exact preparation binding",U.eq(H.constructor,B.constructor.pin));
+ck("proposal exact handoff binding",U.eq(H.constructed_output_pins.proposal,B.proposal.pin));
+const selected=["context","selection","binding","contract","registry","conservation","wrapper","publisher","workflow"];
+for(const name of selected)ck("selected actual output "+name,U.eq(H.selected_output_pins[name],B[name].pin)&&U.eq(Q.selected_output_pins[name],B[name].pin));
+ck("source targets and authority exact",U.eq(C.targets,Selection.targets)&&U.eq(C.source_review_authorities,Q.source_authorities)&&U.eq(C.targets,Q.exact_manifest_updates.targets));
+ck("scope complete9/17/133/93",U.eq(H.scope,Q.scope)&&U.eq(C.scope,Q.scope)&&U.eq(Binding.scope,Q.scope)&&Q.scope.target_modules===9&&Q.scope.theorem_endpoints===17&&Q.scope.full_explicit_inputs===133&&Q.scope.selected_restore_only_originals===93);
+ck("genuine Root DATA schema",D.schema===C.required_independent_DATA_schema&&D.reviewer==="root"&&D.genuine_independent_DATA===true&&D.whole_DATA===true);
+ck("positive independent DATA",D.all_checks_pass===true&&Number.isSafeInteger(D.check_count)&&D.check_count>0&&U.eq(D.blocking_findings,[])&&U.eq(D.subject_corrections,[]));
+const exact={reviewed_handoff:B.handoff.pin,reviewed_constructor:B.constructor.pin,reviewed_proposal:B.proposal.pin,reviewed_wrapper:B.wrapper.pin,reviewed_contract:B.contract.pin,reviewed_recovery_binding:B.binding.pin,reviewed_output_pins:H.selected_output_pins,scope:Q.scope};
+for(const [field,value]of Object.entries(exact))ck("genuine DATA exact "+field,U.eq(D[field],value));
+ck("old target exact residual source overlay",U.eq([{...C.targets[0],source:M.targets[1].source},...C.targets.slice(1)],M.targets.slice(1)));
+ck("all9 audits unchanged",U.eq(C.targets.map(r=>r.audit),M.targets.slice(1).map(r=>r.audit)));
+ck("current restored originals separated",Binding.module_members.length===93&&Binding.selected_original_order.length===93&&C.targets.every(t=>!Binding.selected_original_order.includes(t.module)));
+ck("current source context counts",Context.nodes.length===102&&Context.project_edges.length===174&&Context.pending_topological_order.length===9&&U.eq(Context.pending_topological_order,C.targets.map(t=>t.module)));
+ck("mandatory scheduler source authority",U.eq(Binding.scheduler_review,C.scheduler.independent_review)&&U.eq(C.scheduler.independent_review,Q.scheduler_source_authority)&&C.scheduler.future_partial_intake===Q.future_partial_admission);
+ck("whole control conservation",V.whole_old_metadata_inverses_exact===true&&V.old92_runtime_module_records_literal===true&&V.all_eight_later_targets_literal===true&&V.all_nine_audits_literal===true);
+ck("all frozen publication destinations",Q.manifest_output_path===P+"gate-c357-gseven9/gate_manifest.json"&&Q.workflow.path===".github/workflows/serotine94-c357-gseven9.yml"&&C.evidence_prefix===P+"evidence/c357-gseven9");
+ck("old manifest canonical serialization",U.canonical(M)===B.old_manifest.raw);
+ck("complete old892 file array",M.files.length===892&&Q.old_file_prefix_count===892&&U.eq(Q.old_file_prefix,M.files));
+for(const [name,p]of Object.entries({parent:A.parent,source_checkpoint:A.source_checkpoint}))ck("fixed "+name+" metadata",p&&/^[0-9a-f]{40}$/.test(p.commit)&&/^[0-9a-f]{40}$/.test(p.tree));
+ck("assembler pin",validPin(A.assembler_pin));
+const fileMap=new Map();for(const row of M.files){ck("old manifest file identity shape "+row.path,validPin(row)&&!fileMap.has(row.path));fileMap.set(row.path,clone(row));}
+function add(p,label){ck("required file pin "+label,validPin(p));if(fileMap.has(p.path))ck("exact existing path "+p.path,U.eq(fileMap.get(p.path),p));else fileMap.set(p.path,clone(p));}
+ck("complete84 required current files",Q.required_current_files.length===84);for(const p of Q.required_current_files)add(p,"preparation");
+function collect(value){if(!value||typeof value!=="object")return;if(validPin(value)){add({path:value.path,blob:value.blob,bytes:value.bytes,sha256:value.sha256},"handoff");return;}for(const v of Object.values(value))collect(v);}
+collect(H);
+for(const b of Object.values(B))add(b.pin,"actual input");
+add(A.assembler_pin,"assembler");
+for(const p of A.extra_pins||[]){ck("inert root extra path "+p.path,p.path.startsWith(P)&&!p.path.startsWith(P+"gate-"));add(p,"explicit root extra");}
+const operativeAliases=Q.runtime_aliases.map(row=>({path:row.path,blob:row.source.blob,bytes:row.source.bytes,sha256:row.source.sha256}));
+ck("exact four selected operative aliases",operativeAliases.length===4&&U.eq(operativeAliases.map(p=>p.path),["run_gate.py","persist.py","dependency-carriers.json","target-registry.json"].map(n=>P+"gate-c357-gseven9/"+n)));
+for(const row of Q.runtime_aliases){ck("runtime alias source selected "+row.path,Object.values(H.selected_output_pins).some(p=>U.eq(p,row.source)));add({path:row.path,blob:row.source.blob,bytes:row.source.bytes,sha256:row.source.sha256},"operative alias "+row.path);}
+const manifestPath=Q.manifest_output_path,workflowPath=Q.workflow.path;
+ck("acyclic manifest absent from input map",!fileMap.has(manifestPath));
+ck("acyclic new workflow absent from input map",!fileMap.has(workflowPath));
+const oldPaths=new Set(M.files.map(r=>r.path)),additions=[...fileMap.values()].filter(r=>!oldPaths.has(r.path)).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+const watches=C.targets.flatMap(t=>[t.source.path,t.audit.path]),workflowWatchSection=B.workflow.raw.slice(B.workflow.raw.indexOf("    paths:\n"),B.workflow.raw.indexOf("\npermissions:"));
+const declaredWatches=[...workflowWatchSection.matchAll(/^      - '([^']+)'$/gm)].map(m=>m[1]);
+ck("exact ordered18 source audit watches",watches.length===18&&new Set(watches).size===18&&U.eq(declaredWatches,[P+"gate-c357-gseven9/**",...watches,workflowPath]));
+const planValue={schema:"R94_C359_GSEVEN9_ACTUAL_ASSEMBLY_V1",executor:"root",preparation:B.handoff.pin,proposal:B.proposal.pin,constructor:B.constructor.pin,assembler:A.assembler_pin,independent_DATA:B.DATA.pin,old_manifest:B.old_manifest.pin,parent:clone(A.parent),source_checkpoint:clone(A.source_checkpoint),scope:Q.scope,whole892_old_file_rows_literal:true,old_file_count:M.files.length,new_file_pins_before_assembly:additions,explicit_root_extras:clone(A.extra_pins||[]),operative_aliases:operativeAliases,operative_manifest:manifestPath,operative_workflow:workflowPath,operative_publisher:P+"gate-c357-gseven9/persist.py",workflow_watch_requirements:declaredWatches,source_authorities:clone(C.source_review_authorities),scheduler_source_authority:clone(C.scheduler.independent_review),future_partial_admission:C.scheduler.future_partial_intake,reference_order:"plan -> manifest -> rendered workflow",native:"NOT_RUN",original_endpoint_calls:0,accepted_proof_reexecutions:0,ref_actions:0,p196:"UNRESOLVED"};
+const plan=make(U.canonical(planValue),P+"construction/c359-gseven9-original93-actual-assembly.json");
+ck("assembly path fresh",!fileMap.has(plan.pin.path));add(plan.pin,"acyclic assembly");
+const current=clone(M);
+const assertions=[{pointer:"/schema",equals:D.schema},{pointer:"/reviewer",equals:D.reviewer},{pointer:"/genuine_independent_DATA",equals:true},{pointer:"/whole_DATA",equals:true},{pointer:"/all_checks_pass",equals:true},{pointer:"/check_count",equals:D.check_count},{pointer:"/blocking_findings",equals:[]},{pointer:"/subject_corrections",equals:[]},...Object.entries(exact).map(([field,value])=>({pointer:"/"+field,equals:value}))];
+for(const [key,value]of Object.entries(Q.exact_manifest_updates))current[key]=clone(value);
+current.independent_DATA={pin:B.DATA.pin,assertions};
+current.files=[...M.files.map(clone),...[...fileMap.values()].filter(r=>!oldPaths.has(r.path)).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0)];
+current.parent=clone(A.parent);current.source_checkpoint=clone(A.source_checkpoint);
+current.source_authorities=clone(C.source_review_authorities);current.actual_assembly=plan.pin;
+current.current_repair_control_DATA=B.DATA.pin;
+current.measured_native_source_repair={historical:clone(M.measured_native_source_repair),current_pending_source:clone(C.current_pending_source_repair),historical_record_status:"PRESERVED_HISTORY_NOT_CURRENT_SOURCE_SELECTION"};
+current.current_residual_preparation={handoff:B.handoff.pin,proposal:B.proposal.pin,constructor:B.constructor.pin,scope:Q.scope,accepted_removed:M.targets[0].module,first_pending_source_repair:clone(C.current_pending_source_repair),all_eight_later_targets_literal:true,all_nine_audits_literal:true,current_DATA:B.DATA.pin};
+current.provenance={historical_gseven10:clone(M.provenance),previous_actual_manifest:B.old_manifest.pin,current_preparation:B.handoff.pin,current_independent_DATA:B.DATA.pin,exact_runtime_scope:"9/17/133 with93 restore-only originals; dependency-aware pending-target continuation uses the independently reviewed scheduler; no accepted proof process.",future_partial_admission:C.scheduler.future_partial_intake};
+for(const field of Q.retained_manifest_fields)ck("whole literal actual field "+field,U.eq(current[field],M[field]));
+ck("literal old file array prefix",U.eq(current.files.slice(0,M.files.length),M.files));
+ck("all actual file paths unique",new Set(current.files.map(r=>r.path)).size===current.files.length);
+ck("runtime target source equals selected repair",U.eq(current.targets[0].source,C.current_pending_source_repair.after));
+ck("current schema exact frozen contract",current.schema===C.actual_schema&&current.schema===Q.actual_schema);
+const changed=[...new Set([...Object.keys(Q.exact_manifest_updates),"independent_DATA","files","parent","source_checkpoint","source_authorities","actual_assembly","current_repair_control_DATA","measured_native_source_repair","current_residual_preparation","provenance"])];
+const inverse=clone(current);for(const key of changed){if(Object.prototype.hasOwnProperty.call(M,key))inverse[key]=clone(M[key]);else delete inverse[key];}
+ck("complete old manifest byte inverse",U.canonical(inverse)===B.old_manifest.raw);
+const manifest=make(U.canonical(current),manifestPath),marker=Q.workflow.unique_placeholder;
+ck("one exact workflow digest marker",B.workflow.raw.split(marker).length===2);
+const workflow=make(B.workflow.raw.replace(marker,manifest.pin.sha256),workflowPath);
+ck("whole rendered workflow inverse",workflow.raw.replace(manifest.pin.sha256,marker)===B.workflow.raw);
+ck("publisher schema and evidence prefix exact",B.publisher.raw.includes('PREFIX="'+current.evidence_prefix+'"')&&B.publisher.raw.includes('require(manifest["schema"]=="'+current.schema+'"'));
+ck("actual assembly manifest reference exact",U.eq(current.actual_assembly,plan.pin));
+const reportValue={schema:"R94_C359_GSEVEN9_ACTUAL_AUTHOR_CHECKS_V1",executor:"root",all_checks_pass:true,check_count:checks.length,checks,input_pins:Object.fromEntries(Object.entries(B).map(([k,b])=>[k,b.pin])),assembler:A.assembler_pin,parent:A.parent,source_checkpoint:A.source_checkpoint,scope:Q.scope,outputs:{assembly:plan.pin,manifest:manifest.pin,workflow:workflow.pin},old_manifest_inverse:{input:B.old_manifest.pin,restore_fields_from_input:changed,remove_new_fields:changed.filter(k=>!Object.prototype.hasOwnProperty.call(M,k)),complete_byte_inverse:true},old_file_count:M.files.length,actual_file_count:current.files.length,metadata_added_file_count:current.files.length-M.files.length,source_fields_changed:1,accepted_originals:93,workflow_watch_requirements:declaredWatches,operative_aliases:operativeAliases,operative_manifest:manifest.pin,operative_workflow:workflow.pin,operative_publisher:P+"gate-c357-gseven9/persist.py",reference_order:"plan -> manifest -> workflow",actual_Git_candidate:"NOT_CREATED_BY_THIS_PURE_FUNCTION",native:"NOT_RUN",original_endpoint_calls:0,accepted_proof_reexecutions:0,ref_actions:0};
+const report=make(U.canonical(reportValue),P+"construction/c359-gseven9-original93-actual-author.json");
+const expectedCandidatePins=[...current.files,manifest.pin,workflow.pin,report.pin].sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+if(new Set(expectedCandidatePins.map(p=>p.path)).size!==expectedCandidatePins.length)throw Error("duplicate desired candidate path");
+return {assembly:plan,manifest,workflow,report,expected_candidate_pins:expectedCandidatePins};
+})
