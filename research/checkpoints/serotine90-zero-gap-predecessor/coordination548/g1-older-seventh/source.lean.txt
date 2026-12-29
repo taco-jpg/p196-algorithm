@@ -1,0 +1,133 @@
+import P196.Direct196Nongrowth.Earlier000TenElevenGrowingAncestorFifth
+import P196.Actual196BSecondNongrowingRootOneGrowingRestriction
+
+/-! SOURCE_ONLY_UNCOMPILED.
+Continue the SAME growing B -> S edge with S4=12, S5=11 and S6=9.
+The existing generic balance is applied at (A,B)=(3,8), then (8,1).
+The existing output bound at A=1 gives S7<=11. No new inverse
+classification, ordinaryB4 assumption or native acceptance is claimed. -/
+namespace P196.Direct196Nongrowth.Earlier000TenOneNineOlderSeventh
+
+open DecimalDigits FoldedDecimal NormalizationBridge OverflowCarryNormalization
+open P196.Direct196Nongrowth.Earlier000TenElevenGrowingAncestorFifth
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 400000
+
+def TwelveElevenNineOlderPorts (b s : Nat → Nat) (H : Nat) : Prop :=
+  b 5 = 8 + 9 * carry b (H - 5) ∧
+  carry b 6 = carry b (H - 5) ∧
+  b 6 = 1 + 9 * carry b (H - 6) ∧
+  carry b 7 = carry b (H - 6) ∧
+  s 7 ≤ 11
+
+theorem growing_twelve_eleven_nine_seventh_upper
+    (b s : Nat → Nat) (H J : Nat)
+    (hb : Admissible H b) (hH : 8 ≤ H) (hJH : J = H + 1)
+    (hGrow : carry b H = 1)
+    (hMap : ∀ i, i < J → nextColumns b H i = s i)
+    (hPorts : TenElevenGrowingPorts b H)
+    (hS4 : s 4 = 12) (hS5 : s 5 = 11) (hS6 : s 6 = 9) :
+    TenElevenGrowingPorts b H ∧ TwelveElevenNineOlderPorts b s H := by
+  have hSaved := hPorts
+  obtain ⟨_hS3, _hSRange, _hB3, _hLow4, _hLow3, _hConditional,
+    hB4Raw, hLow5, _hBack3, hBack4, _hBoundary, _hLo, _hHi⟩ := hPorts
+  have hHJ : H < J := by
+    rw [hJH]
+    exact Nat.lt_succ_self H
+  have h4H : 4 < H := Nat.lt_of_lt_of_le (by decide : 4 < 8) hH
+  have h5H : 5 < H := Nat.lt_of_lt_of_le (by decide : 5 < 8) hH
+  have h6H : 6 < H := Nat.lt_of_lt_of_le (by decide : 6 < 8) hH
+  have h7H : 7 < H := Nat.lt_of_lt_of_le (by decide : 7 < 8) hH
+  have h4J : 4 < J := Nat.lt_trans h4H hHJ
+  have h5J : 5 < J := Nat.lt_trans h5H hHJ
+  have h6J : 6 < J := Nat.lt_trans h6H hHJ
+  have h7J : 7 < J := Nat.lt_trans h7H hHJ
+  have hOut4 : nextColumns b H 4 = 12 := (hMap 4 h4J).trans hS4
+  have hB4 : b 4 = 3 + 9 * carry b (H - 4) := by
+    simpa only [hOut4, Nat.reduceSub] using hB4Raw
+  have hBit4 := carry_bounded b H hb.2.2.1 (H - 4) (Nat.sub_le H 4)
+  have hBit5 := carry_bounded b H hb.2.2.1 (H - 5) (Nat.sub_le H 5)
+  have hBit6 := carry_bounded b H hb.2.2.1 (H - 6) (Nat.sub_le H 6)
+  have hBit7 := carry_bounded b H hb.2.2.1 (H - 7) (Nat.sub_le H 7)
+  have hPrevious5 : SevenColumn.carry (3 + 9 * carry b (H - 4))
+      (carry b (H - 5)) = carry b (H - 4) := by
+    simpa only [SevenColumn.carry, hB4] using hBack4.symm
+  have hDelay5 : extended b H (H - 5) =
+      (b 4 + carry b (H - 5)) % 10 := by
+    simpa only [Nat.sub_sub, Nat.reduceAdd] using
+      folded_delay_update b H 4 h4H hb.2.2.2.1
+  have hEmit5 : 3 + 8 =
+      SevenColumn.lowDigit (b 5) (carry b (H - 4)) +
+      SevenColumn.lowDigit (3 + 9 * carry b (H - 4)) (carry b (H - 5)) := by
+    simpa only [SevenColumn.lowDigit, hS5, hDelay5, hLow5, hB4,
+      Nat.reduceAdd] using
+      (hMap 5 h5J).symm.trans (folded_emission_overflow b H 5 h5H hGrow)
+  have hReverse5 : SevenColumn.carry (b 5) (carry b (H - 6)) =
+      carry b (H - 5) := by
+    simpa only [SevenColumn.carry, Nat.sub_sub, Nat.reduceAdd] using
+      (folded_carry_transition b H 5 h5H hb.2.2.2.1).2.symm
+  have hBalance5 :=
+    Actual196BSecondNongrowingRootOneGrowingRestriction.growing_source_balance
+      3 8 (carry b (H - 4)) (b 5) (carry b (H - 5)) (carry b (H - 6))
+      (by decide) (by decide) (Nat.lt_succ_of_le hBit4)
+      (Nat.lt_succ_of_le (hb.2.2.1 5 h5H))
+      (Nat.lt_succ_of_le hBit5) (Nat.lt_succ_of_le hBit6)
+      hPrevious5 hEmit5 hReverse5
+  have hB5 : b 5 = 8 + 9 * carry b (H - 5) := hBalance5.1
+  have hLow6 : carry b 6 = carry b (H - 5) := by
+    change (b 5 + carry b 5) / 10 = carry b (H - 5)
+    rw [hLow5]
+    exact hBalance5.2
+  have hPrevious6 : SevenColumn.carry (8 + 9 * carry b (H - 5))
+      (carry b (H - 6)) = carry b (H - 5) := by
+    simpa only [hB5] using hReverse5
+  have hDelay6 : extended b H (H - 6) =
+      (b 5 + carry b (H - 6)) % 10 := by
+    simpa only [Nat.sub_sub, Nat.reduceAdd] using
+      folded_delay_update b H 5 h5H hb.2.2.2.1
+  have hEmit6 : 8 + 1 =
+      SevenColumn.lowDigit (b 6) (carry b (H - 5)) +
+      SevenColumn.lowDigit (8 + 9 * carry b (H - 5)) (carry b (H - 6)) := by
+    simpa only [SevenColumn.lowDigit, hS6, hDelay6, hLow6, hB5,
+      Nat.reduceAdd] using
+      (hMap 6 h6J).symm.trans (folded_emission_overflow b H 6 h6H hGrow)
+  have hReverse6 : SevenColumn.carry (b 6) (carry b (H - 7)) =
+      carry b (H - 6) := by
+    simpa only [SevenColumn.carry, Nat.sub_sub, Nat.reduceAdd] using
+      (folded_carry_transition b H 6 h6H hb.2.2.2.1).2.symm
+  have hBalance6 :=
+    Actual196BSecondNongrowingRootOneGrowingRestriction.growing_source_balance
+      8 1 (carry b (H - 5)) (b 6) (carry b (H - 6)) (carry b (H - 7))
+      (by decide) (by decide) (Nat.lt_succ_of_le hBit5)
+      (Nat.lt_succ_of_le (hb.2.2.1 6 h6H))
+      (Nat.lt_succ_of_le hBit6) (Nat.lt_succ_of_le hBit7)
+      hPrevious6 hEmit6 hReverse6
+  have hB6 : b 6 = 1 + 9 * carry b (H - 6) := hBalance6.1
+  have hLow7 : carry b 7 = carry b (H - 6) := by
+    change (b 6 + carry b 6) / 10 = carry b (H - 6)
+    rw [hLow6]
+    exact hBalance6.2
+  have hPrevious7 : SevenColumn.carry (1 + 9 * carry b (H - 6))
+      (carry b (H - 7)) = carry b (H - 6) := by
+    simpa only [hB6] using hReverse6
+  have hDelay7 : extended b H (H - 7) =
+      (b 6 + carry b (H - 7)) % 10 := by
+    simpa only [Nat.sub_sub, Nat.reduceAdd] using
+      folded_delay_update b H 6 h6H hb.2.2.2.1
+  have hEmit7 : s 7 =
+      SevenColumn.lowDigit (b 7) (carry b (H - 6)) +
+      SevenColumn.lowDigit (1 + 9 * carry b (H - 6)) (carry b (H - 7)) := by
+    simpa only [SevenColumn.lowDigit, hDelay7, hLow7, hB6] using
+      (hMap 7 h7J).symm.trans (folded_emission_overflow b H 7 h7H hGrow)
+  have hBounds :=
+    Actual196BSecondNongrowingRootOneGrowingRestriction.growing_output_bounds
+      1 (carry b (H - 6)) (s 7) (b 7) (carry b (H - 7))
+      (Nat.lt_succ_of_le hBit6) (Nat.lt_succ_of_le hBit7) hPrevious7 hEmit7
+  exact ⟨hSaved, hB5, hLow6, hB6, hLow7,
+    by simpa only [Nat.reduceAdd] using hBounds.2⟩
+
+#print axioms growing_twelve_eleven_nine_seventh_upper
+end P196.Direct196Nongrowth.Earlier000TenOneNineOlderSeventh

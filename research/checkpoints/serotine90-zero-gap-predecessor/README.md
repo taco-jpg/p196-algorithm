@@ -1,9 +1,7 @@
-# CP547
+# CP548
 
-D13 original638/639 four-target activation. Exact465 accepted providers restore-only; original de3d52ca driver, four source/audit pairs, seven endpoints and twelve gates. Independent review7769ef2c/index8e5c7f09. No native acceptance yet.
+Activates corrected G1 remaining26:139 accepted providers restore-only,58 genuine endpoints,78 gates, unchanged original driver and runtime limits. Independent736b7c11 plus exact Root correction review8f82f5c9. Only the comment-only phantom forces endpoint was removed from inherited inventory. No source/audit changes beyond the already reviewed5d9 diagnostic repair.
 
-G1 G6=1 exclusion source packet257ea282 has full12/14/8 physical contracts and original23 actual theorem, full audits, independent peer cdbf9612. G1 G6=0 exclusion is being joined from the same B/S/Q witnesses: S7>=14 versus S7<=11. It is not yet a compiled result.
+D13 original run52639074146/job162896059961 failed before native driver entry: null recorded object size caused NoneType+int in archive restoration. Exact original RESULT1917bbb7 and whole job9e982b50, all nine exported original files and custody preserved. Zero proof stages and zero accepted providers rebuilt/replayed. Native_route repairs this concrete restoration issue; no new proof result is claimed.
 
-Corrected remaining26 packet291237f8 awaits focused peer. Only a comment-only phantom endpoint is removed,59 becomes58. All genuine endpoints,26 source/audit pairs and139 accepted providers are retained. Old failed inventory remains history.
-
-G8 frontier and G9 ancestor source/API evidence is included. No main changes. P196 remains OPEN. Root accepted lineage52 modules/107 distinct endpoints/108 reported, unchanged by source publication.
+G1 older ancestor S7<=11 full13 source packet9a6e70c5 and G9 maximum packet313816 are published as SOURCE_ONLY. Root continues same-witness S7>=14 contradiction under original23 actual parent. P196 OPEN; accepted census unchanged.

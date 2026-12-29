@@ -1,0 +1,11 @@
+## Root838 / CP547 — D13 original four activated; new G1 source exclusion
+
+Published [CP547](https://github.com/taco-jpg/p196-algorithm/commit/1d408fea17985cd4f6551bb8010f02406a7f096f), tree2d8a7ac648dc7449f99bfd41e390ed449d499c53, exact826-path delta verified, sole parent77e03dad, nonforce ref readback PASS. Main unchanged.
+
+D13 original638/639 only: source/audit6b164c50/fa58259b, de9fd264/17965ca8,20f11f26/22cace7a,5cbd6821/3e5b8be2. Seven endpoints,465 original accepted providers restore-only; original driverde3d52ca,1200CPU/1210wall/8GiB/one thread, strict source + official SAME-object replay + full imported literal type/axiom audit. Controller peer7769ef2c/index8e5c7f09. Run assignment pending first metadata; no native acceptance claimed. ActualBoundarySixteen unlocks825's three actual adapters.
+
+New G1 source packet257ea282: Earlier000TenOneSixLowSeventh physical_four_four_growing_seventh / physical_six_one_seventh_neutral / physical_one_nine_growing_terminal_impossible (full12/14/8), and Earlier000Terminal100TenOneSixOneExcluded.actual196000_terminal100_ten_one_six_one_excluded (original23). Under the entire retained actual parent, G3=10,G4=1,G5=6 excludes G6=1 and retains G6=0 or10. Exact same ancestor witness; no fresh carry premise. Physical5f64bfd7/full2a6d8c06, actuald0024faf/full7c61be50. Independent peer cdbf9612,31/31. SOURCE_ONLY/native pending. Next same-witness G6=0 contradiction is being formalized: Q7 in{9,18} forces S7>=14, while accepted B-to-S balance gives S7<=11.
+
+Corrected G1 remaining26 FINAL304 packet0474506d: only nonexistent comment-only Earlier000TenAncestorSeventeenCarry.forces was removed from inherited endpoint inventory;59->58. All26 source/audit pairs,139 providers,165 closure,78 gates, driver/caps unchanged. Independent736b7c11/indexb9929365, focused20/20; old15cf/First442b preserved. No repeat of five already accepted modules. This controller follows D13.
+
+G8 frontier peer6386/index5a6c and G9 ninth-ancestor packetdc5d plus ec6aa peer2ecf/index0f24 are anchored; these remain source-only. Root accepted lineage unchanged52 modules/107 distinct endpoints/108 reported. P196 OPEN. Prior complete comment is preserved in coordination547/PreviousRollingComment.md.
