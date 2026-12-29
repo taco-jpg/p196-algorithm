@@ -1,0 +1,141 @@
+import Seed18Orbit
+import P196.FoldedDFAMonitor.TerminalSaturation.Least
+
+/-! A six-state regular guard on the actual folded-word alphabet.
+    Every physical successor passes it. No learner assumptions are needed. -/
+namespace Fusion196.Seed18Image
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate Fusion196.TerminalSaturation
+set_option autoImplicit false
+set_option Elab.async false
+
+def head (x : Nat) : Fin 6 :=
+  if x % 2 = 1 then
+    if x = 9 then 5 else if x = 7 then 2 else 3
+  else if 10 < x then 1 else 5
+
+def second (x : Nat) : Fin 6 := if x = 18 then 4 else 5
+
+def filter18 : DFA 6 where
+  positive := by decide
+  step i x := match i.val with
+    | 0 => head x
+    | 1 => if x % 2 = 1 then 3 else 1
+    | 2 => second x
+    | 3 => second x
+    | 4 => 4
+    | _ => 5
+  final i c := if i = 4 then false else if i = 3 then decide (c ≠ some 18) else true
+
+/-- State 2 keeps the literal seed admissible at its centre. A further
+    18 pair is still rejected. -/
+theorem seed_pass : filter18.accepts seed := by rfl
+
+private inductive Track (y : Nat → Nat) (W : Nat) : Nat → Fin 6 → Prop
+  | start : Track y W 0 0
+  | even {i : Nat} (h : 10 < y 0) (hp : ∀ j, j < i → y j % 2 = 0) :
+      Track y W i 1
+  | watch {i : Nat} {a : Fin 6} (ha : a = 2 ∨ a = 3)
+      (hn : 2*i < W → y i ≠ 18) : Track y W i a
+  | clear {i : Nat} : Track y W i 5
+
+private theorem track_step (q : Nat → Nat) (L : Nat) (ha : Admissible L q)
+    (i : Nat) (a : Fin 6) (hi : i < nextWidth q L / 2)
+    (h : Track (nextColumns q L) (nextWidth q L) i a) :
+    Track (nextColumns q L) (nextWidth q L) (i+1)
+      (filter18.step a (nextColumns q L i)) := by
+  let y := nextColumns q L
+  let W := nextWidth q L
+  cases h with
+  | start =>
+    change Track y W 1 (head (y 0))
+    unfold head
+    split
+    · rename_i ho
+      split
+      · exact .clear
+      · rename_i hx
+        have hn : 2*1 < W → y 1 ≠ 18 := by
+          intro hw
+          dsimp only [W] at hw
+          exact first_odd_barrier q L 0 ha (by omega) (by omega)
+            (by intro j hj; omega) ho (Or.inl ⟨rfl, hx⟩)
+        split
+        · exact .watch (Or.inl rfl) hn
+        · exact .watch (Or.inr rfl) hn
+    · rename_i he
+      split
+      · rename_i hx
+        refine .even hx ?_
+        intro j hj
+        have hj0 : j = 0 := by omega
+        subst j
+        omega
+      · exact .clear
+  | even hx hp =>
+    change Track y W (i+1) (if y i % 2 = 1 then 3 else 1)
+    split
+    · rename_i ho
+      refine .watch (Or.inr rfl) ?_
+      intro hw
+      dsimp only [W] at hw
+      exact first_odd_barrier q L i ha (by omega) (by omega) hp ho (Or.inr hx)
+    · rename_i he
+      refine .even hx ?_
+      intro j hj
+      by_cases hji : j < i
+      · exact hp j hji
+      · have hji' : j = i := by omega
+        subst j
+        omega
+  | watch hs hn =>
+    have ht : filter18.step a (y i) = second (y i) := by
+      rcases hs with rfl | rfl <;> rfl
+    change Track y W (i+1) (filter18.step a (y i))
+    rw [ht]
+    unfold second
+    rw [if_neg (hn (by omega))]
+    exact .clear
+  | clear => exact .clear
+
+private theorem track_run (q : Nat → Nat) (L : Nat) (ha : Admissible L q)
+    (i : Nat) (hi : i ≤ nextWidth q L / 2) :
+    Track (nextColumns q L) (nextWidth q L) i
+      (filter18.run filter18.start
+        (List.ofFn (fun j : Fin i => nextColumns q L j.val))) := by
+  induction i with
+  | zero =>
+    rw [List.ofFn_zero, DFA.run_nil]
+    exact .start
+  | succ i ih =>
+    rw [DFA.run_ofFn_succ]
+    exact track_step q L ha i _ (by omega) (ih (by omega))
+
+private theorem finish_track (y : Nat → Nat) (W : Nat) (a : Fin 6)
+    (h : Track y W (W/2) a) :
+    filter18.final a (inputCenter W y) = true := by
+  generalize hk : W / 2 = i at h
+  cases h with
+  | start => rfl
+  | even => rfl
+  | clear => rfl
+  | watch hs hn =>
+    rcases hs with rfl | rfl
+    · rfl
+    · change decide (inputCenter W y ≠ some 18) = true
+      apply decide_eq_true
+      unfold inputCenter
+      split
+      · simp
+      · rw [hk, ne_eq, Option.some.injEq]
+        exact hn (by omega)
+
+theorem accepts_image (q : Nat → Nat) (L : Nat) (ha : Admissible L q) :
+    filter18.accepts (foldPrefix (nextWidth q L) (nextColumns q L)) :=
+  finish_track _ _ _ (track_run q L ha _ (Nat.le_refl _))
+
+theorem filter_closed : Closed filter18 := by
+  intro L q ha _
+  exact accepts_image q L ha
+
+end Fusion196.Seed18Image

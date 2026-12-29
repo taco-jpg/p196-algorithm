@@ -1,0 +1,103 @@
+import GuardLogic
+namespace Fusion196.Image
+open DecimalDigits FoldedDecimal Lychrel196 DecimalWidthGrowth DecimalQuantitativeMass NormalizationBridge OverflowNormalizationCertificate
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate Fusion196.Padded
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 5000000
+set_option maxRecDepth 20000
+
+theorem filter_seed : filter528.accepts ⟨[7],some 18⟩ := by
+  unfold DFA.accepts
+  decide +kernel
+
+theorem filter_not_safe : ¬ Safe filter528 := by
+  intro h
+  apply ready_bad_rejected filter528 h (w:=⟨[1],none⟩) (by decide +kernel) (by decide +kernel)
+  unfold DFA.accepts
+  decide +kernel
+
+theorem filter_sink (x : Nat) : filter528.step 9 x = 9 := by
+  by_cases h : x < 19
+  · exact (show ∀ i : Fin 19, filter528.step 9 i.val = 9 by decide +kernel) ⟨x,h⟩
+  · have he : cell 9 (x+1) = 9 := by
+      unfold cell
+      rw [List.getD_eq_getElem?_getD,List.getElem?_eq_none]
+      · rfl
+      · have h0 : (rows.getD (9 : Fin 30).val []).length = 20 := by decide +kernel
+        rw [h0]
+        omega
+    apply Fin.ext
+    change cell 9 (x+1) % 30 = 9
+    rw [he]
+
+theorem filter_zero (xs : List Nat) (c : Option Nat) :
+    ¬ filter528.accepts ⟨1::0::0::xs,c⟩ := by
+  have he : filter528.run 9 xs = 9 := by
+    induction xs with
+    | nil => rfl
+    | cons x xs ih => rwa [DFA.run_cons,filter_sink]
+  change ¬filter528.final (filter528.run 9 xs) c = true
+  rw [he]
+  exact Bool.false_ne_true
+
+theorem filter_both (n : Nat) :
+    ¬ filter528.accepts (fsnE.word n) ∧ ¬ filter528.accepts (efoC.word n) :=
+  ⟨filter_zero (0 :: (List.replicate n 0 ++ fsnE.post)) _,
+   filter_zero (0 :: (List.replicate n 0 ++ efoC.post)) _⟩
+
+theorem filter_fork :
+    filter528.run filter528.start (target 10) ≠ filter528.run filter528.start (target 15) ∧
+    filter528.accepts ⟨target 10 ++ [16,14,9,10,7,2,9,8,1,2],none⟩ ∧
+    ¬ filter528.accepts ⟨target 15 ++ [16,14,9,10,7,2,9,8,1,2],none⟩ := by
+  unfold DFA.accepts
+  decide +kernel
+
+private theorem seed_can : Canonical 196 digits196 3 := by
+  refine ⟨by decide, ?_, by decide, by decide⟩
+  intro i hi
+  have he : i=0 ∨ i=1 ∨ i=2 := by omega
+  rcases he with rfl | rfl | rfl <;> decide
+
+def Guarded (P : Word → Prop) (L : Nat) (q : Nat → Nat) : Prop :=
+  Admissible L q ∧ filter528.accepts (foldPrefix L q) ∧ P (foldPrefix L q)
+
+theorem guarded_seed (P : Word → Prop) (hs : P ⟨[7],some 18⟩) :
+    RepresentedBy (Guarded P) 196 :=
+  ⟨3,columnSum digits196 3,digits196,seed_can,fun _ _ => rfl,
+    canonical_admissible _ _ _ seed_can,filter_seed,hs⟩
+
+/-- Closure of a candidate is only needed on words satisfying the proven filter. -/
+theorem guarded_closed (P : Word → Prop)
+    (hc : ∀ L q, Guarded P L q → P (foldPrefix (nextWidth q L) (nextColumns q L)))
+    (L : Nat) (q : Nat → Nat) (h : Guarded P L q) :
+    Guarded P (nextWidth q L) (nextColumns q L) :=
+  ⟨NormalizationBridge.admissible_next q L h.1, filter_closed L q h.1 h.2.1,hc L q h⟩
+
+theorem filter_orbit (t : Nat) :
+    RepresentedBy (Guarded (fun _ => True)) (orbit 196 t) := by
+  induction t with
+  | zero => exact guarded_seed _ trivial
+  | succ t ih =>
+    exact representedBy_closed _ (guarded_closed _ (fun _ _ _ => trivial)) _ ih
+
+/-- No limitation on the form of the remaining monitor. -/
+theorem decimal196_of_guarded (P : Word → Prop) (hs : P ⟨[7],some 18⟩)
+    (hc : ∀ L q, Guarded P L q → P (foldPrefix (nextWidth q L) (nextColumns q L)))
+    (hb : ∀ L q, Guarded P L q → ¬ BadWord L q) : Decimal196Conjecture := by
+  have ht := representedBy_step_lychrel (Guarded P) (guarded_closed P hc) hb 196
+    (guarded_seed P hs)
+  change IsLychrel 196
+  intro k
+  cases k with
+  | zero => decide +kernel
+  | succ k => simpa only [orbit_from_step] using ht k
+
+#print axioms filter_seed
+#print axioms filter_not_safe
+#print axioms filter_both
+#print axioms filter_fork
+#print axioms filter_orbit
+#print axioms decimal196_of_guarded
+end Fusion196.Image

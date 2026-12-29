@@ -1,5 +1,5 @@
 # Adjacent-ones canonical roots and three-column histories: exact counts
-**LEAN-VERIFIED.** Converts the root-count claim in [Agent12AdjacentOnesFamilyNoGo.md](../reports/Agent12AdjacentOnesFamilyNoGo.md) section 2 and the all-repetition theorem in [Agent12ThreeColumnAllK.md](../reports/Agent12ThreeColumnAllK.md).
+**LEAN-VERIFIED.** Converts the root-count claim in [Agent12AdjacentOnesFamilyNoGo.md](../reports/obstructions/overflow-schedules/repeated-adjacent-overflows-exterior-exclusion.md) section 2 and the all-repetition theorem in [Agent12ThreeColumnAllK.md](../reports/obstructions/overflow-schedules/repeated-11000-three-column-rigidity.md).
 For every `r,k>=1`, the time-rooted decimal schedule `(11 0^r)^k` has exactly `2^k` closed canonical-root carry histories when `r=3`, and zero otherwise.
 For every `k>=1`, `(11000)^k` has exactly `4^k` time-closed first-three-spatial-column histories, before any fourth-column requirement.
 Every counted history retains all coefficients, chosen carries, and derived outgoing carry/digit ports in the original time interval.

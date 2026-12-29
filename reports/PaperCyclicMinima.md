@@ -2,7 +2,7 @@
 
 ## Source and definitions
 
-The source is [REPORT_208](REPORT_208.md), section4.2. For a signed gain function `a` and positive period `P`, `rotated a P i k = a ((i+k)%P)`. The function `leastAt` is the already verified `Agent205.CyclicGuards.reserve`, applied to this rotated gain sequence, the constant floor2, and prefixes of lengths0 throughP-1. It is exactly the paper's `2 + max (-S_i(k))`; the existing reserve theorem supplies its maximum characterization. No separate sum or maximum semantics replace that source theorem.
+The source is [REPORT_208](certificates/return-guards/satisfiability-and-thresholds-paper.md), section4.2. For a signed gain function `a` and positive period `P`, `rotated a P i k = a ((i+k)%P)`. The function `leastAt` is the already verified `Agent205.CyclicGuards.reserve`, applied to this rotated gain sequence, the constant floor2, and prefixes of lengths0 throughP-1. It is exactly the paper's `2 + max (-S_i(k))`; the existing reserve theorem supplies its maximum characterization. No separate sum or maximum semantics replace that source theorem.
 
 ## Minimality and feasibility
 

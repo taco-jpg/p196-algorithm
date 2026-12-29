@@ -1,0 +1,55 @@
+{
+  "Seed18Orbit.1.compile.json": {
+    "cmd": [
+      "lean",
+      "-j1",
+      "-o",
+      "Seed18Orbit.olean",
+      "Seed18Orbit.lean"
+    ],
+    "exit": 1,
+    "object_sha256": null,
+    "output": "Seed18Orbit.lean:46:6: error: type mismatch, term\n  hv\nafter simplification has type\n  q (r + 1) = (7 :: 18 :: List.replicate s 18)[r + 1 - r] : Prop\nbut is expected to have type\n  q (r + 1) = 18 : Prop\nSeed18Orbit.lean:99:41: error: tactic 'decide' failed for proposition\n  DecimalQuantitativeMass.decimalLength 196 = 3\nsince its 'Decidable' instance\n  instDecidableEqNat (DecimalQuantitativeMass.decimalLength 196) 3\ndid not reduce to 'isTrue' or 'isFalse'.\n\nReduction got stuck at the 'Decidable' instance\n  match h : (DecimalQuantitativeMass.decimalLength 196).beq 3 with\n  | true => isTrue \u22ef\n  | false => isFalse \u22ef\n",
+    "seconds": 3.6838683070000116,
+    "source_sha256": "92048362e9e1718aa27e1996d3d132f74e035f499803236c6c6b9d8cca0ee645"
+  },
+  "Seed18Orbit.1.lean.in": "import Seed18Ports\nimport P196.Agent107FoldedTransducer.Agent107TransducerOutput\nimport P196.Agent105InverseBoundaries.Agent105WidthSupport9df76b\n\n/-! Exact image obstruction at both cuts of the folded seed of 196. -/\nnamespace Fusion196.Seed18Image\nopen DecimalDigits FoldedDecimal Lychrel196 Agent107.FoldedTransducer\nopen Agent105WidthSupport9df76b\nset_option autoImplicit false\nset_option Elab.async false\n\n/-- Two independent nonnegative insertion counts around the sole pair 7.\n    The original centre 18 is retained, including when s = 0. -/\ndef insertedSeed (r s : Nat) : Word :=\n  \u27e8List.replicate r 18 ++ 7 :: List.replicate s 18, some 18\u27e9\n\ntheorem inserted_spec (q : Nat \u2192 Nat) (L r s : Nat)\n    (h : foldPrefix L q = insertedSeed r s) :\n    L = 2 * (r + 1 + s) + 1 \u2227 (\u2200 i, i < r \u2192 q i = 18) \u2227\n      q r = 7 \u2227 q (r+1) = 18 := by\n  have hp := congrArg Word.pairs h\n  have hc := congrArg Word.center h\n  simp only [foldPrefix, insertedSeed, inputCenter] at hp hc\n  have hw := congrArg List.length hp\n  simp only [List.length_ofFn, List.length_append, List.length_replicate,\n    List.length_cons] at hw\n  have hodd : L % 2 \u2260 0 := by\n    intro he\n    simp [he] at hc\n  rw [if_neg hodd, Option.some.injEq] at hc\n  have H : \u2200 i, i < L/2 \u2192\n      some (q i) = (List.replicate r 18 ++ 7 :: List.replicate s 18)[i]? := by\n    intro i hi\n    rw [\u2190 hp, List.getElem?_eq_getElem (by simpa using hi)]\n    simp\n  refine \u27e8by omega, ?_, ?_, ?_\u27e9\n  \u00b7 intro i hi\n    have hv := H i (by omega)\n    simpa [List.getElem?_append, hi] using hv\n  \u00b7 have hv := H r (by omega)\n    simpa [List.getElem?_append] using hv\n  \u00b7 cases s with\n    | zero => rwa [show r + 1 = L / 2 by omega]\n    | succ s =>\n      have hv := H (r+1) (by omega)\n      simpa [List.getElem?_append, List.replicate_succ (n := s)] using hv\n\ntheorem no_folded_parent (q : Nat \u2192 Nat) (L r s : Nat)\n    (ha : Admissible L q) :\n    foldPrefix (nextWidth q L) (nextColumns q L) \u2260 insertedSeed r s := by\n  intro he\n  obtain \u27e8hw, hp, h7, h18\u27e9 := inserted_spec _ _ _ _ he\n  apply first_odd_barrier q L r ha (by omega) (by omega) _ _ _ h18\n  \u00b7 intro j hj\n    rw [hp j hj]\n  \u00b7 rw [h7]\n  \u00b7 by_cases hr : r = 0\n    \u00b7 subst r\n      exact Or.inl \u27e8rfl, by omega\u27e9\n    \u00b7 right\n      have := hp 0 (by omega)\n      omega\n\ntheorem no_step_image (n : Nat) (hn : 0 < n)\n    (d : Nat \u2192 Nat) (W r s : Nat) (hd : Canonical (step n) d W) :\n    foldPrefix W (columnSum d W) \u2260 insertedSeed r s := by\n  obtain \u27e8e, L, he\u27e9 := canonical_exists n hn\n  let q := columnSum e L\n  have ha : Admissible L q := NormalizationBridge.canonical_admissible n e L he\n  obtain \u27e8f, hf, hrep\u27e9 := representation_next n e q L he (fun _ _ => rfl)\n  have hw := canonical_width_unique hd hf\n  subst W\n  have heq := canonical_digits_unique hd hf\n  have hC : \u2200 i, i < nextWidth q L \u2192\n      columnSum d (nextWidth q L) i = nextColumns q L i := by\n    intro i hi\n    rw [\u2190 hrep i hi]\n    simp only [columnSum, reflected, heq i hi, heq (nextWidth q L - 1 - i) (by omega)]\n  rw [foldPrefix_congr _ _ _ hC]\n  exact no_folded_parent q L r s ha\n\n/-- For every positive starting value and all positive times, even the\n    unpadded seed word is outside the full physical image. -/\ntheorem positive_orbit_excluded (n : Nat) (hn : 0 < n) (t : Nat)\n    (d : Nat \u2192 Nat) (W r s : Nat) (hd : Canonical (orbit n (t+1)) d W) :\n    foldPrefix W (columnSum d W) \u2260 insertedSeed r s :=\n  no_step_image (orbit n t) (orbit_positive n hn t) d W r s hd\n\n/-- At every time of the literal 196 orbit the entire two-parameter\n    language has one possible match, the seed itself. -/\ntheorem actual196_only_initial (t : Nat) (d : Nat \u2192 Nat) (W r s : Nat)\n    (hd : Canonical (orbit 196 t) d W)\n    (he : foldPrefix W (columnSum d W) = insertedSeed r s) :\n    t = 0 \u2227 r = 0 \u2227 s = 0 := by\n  cases t with\n  | succ t => exact (positive_orbit_excluded 196 (by decide) t d W r s hd he).elim\n  | zero =>\n    have hw := DecimalQuantitativeMass.decimalLength_of_canonical 196 d W hd\n    have hW : W = 3 := hw.symm.trans (by decide +kernel)\n    have := (inserted_spec _ _ _ _ he).1\n    omega\n\nend Fusion196.Seed18Image\n",
+  "Seed18Orbit.2.audit.json": {
+    "cmd": [
+      "lean",
+      "-j1",
+      "Seed18OrbitAudit.lean"
+    ],
+    "exit": 0,
+    "object_sha256": "fa0a7eff5384680583bd184fe45cd2b7a52b991464b05aaeb36af53f9b27b908",
+    "output": "'Fusion196.Seed18Image.inserted_spec' depends on axioms: [propext, Quot.sound]\n'Fusion196.Seed18Image.no_folded_parent' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Fusion196.Seed18Image.no_step_image' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Fusion196.Seed18Image.positive_orbit_excluded' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Fusion196.Seed18Image.actual196_only_initial' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+    "seconds": 1.5377973059999022,
+    "source_sha256": "370c315622e60fc8635b249496fcd3664f5d2babeb9e4f21a63b2e4c431c7c23"
+  },
+  "Seed18Orbit.2.compile.json": {
+    "cmd": [
+      "lean",
+      "-j1",
+      "-o",
+      "Seed18Orbit.olean",
+      "Seed18Orbit.lean"
+    ],
+    "exit": 0,
+    "object_sha256": "fa0a7eff5384680583bd184fe45cd2b7a52b991464b05aaeb36af53f9b27b908",
+    "output": "",
+    "seconds": 4.2854375490001075,
+    "source_sha256": "370c315622e60fc8635b249496fcd3664f5d2babeb9e4f21a63b2e4c431c7c23"
+  },
+  "Seed18Orbit.2.replay.json": {
+    "cmd": [
+      "/workspace/scratch/2887b1584c99/decimal-relative/.work/lean4checker/.lake/build/bin/lean4checker",
+      "-v",
+      "Seed18Orbit"
+    ],
+    "exit": 0,
+    "object_sha256": "fa0a7eff5384680583bd184fe45cd2b7a52b991464b05aaeb36af53f9b27b908",
+    "output": "replaying Seed18Orbit\n",
+    "seconds": 5.447806885000091,
+    "source_sha256": "370c315622e60fc8635b249496fcd3664f5d2babeb9e4f21a63b2e4c431c7c23"
+  }
+}

@@ -1,6 +1,6 @@
 # Exact finite decision for general uniform-translation templates
 
-**LEAN-VERIFIED.** Completes [REPORT_201](../reports/REPORT_201.md), Theorem201.6, for every r>=1, B>=0, H>=1 and D>=0.
+**LEAN-VERIFIED.** Completes [REPORT_201](../reports/certificates/bounded-templates/decidability-paper.md), Theorem201.6, for every r>=1, B>=0, H>=1 and D>=0.
 The literal mirrored templates retain all0..18 coefficients, bounded fixed blocks, every independent positive run, symmetric/even centers and positive exteriors.
 Actual carry normalization gives a fixed affine segment list, including terminal overflow and zero-length tails, with the exact source width balance.
 Verified arithmetic formulas decide actual uniform translation and next-output nonpalindromicity on their entire guarded orthants, with both directions proved.
