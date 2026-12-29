@@ -1,0 +1,160 @@
+import LiteralFlowCaps
+import LiteralCapResidueEnvelope
+import PeriodicProgressionConflict
+import PhysicalLanguage
+
+namespace Fusion196.LiteralCapConflict
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.PeriodicProgressionConflict
+open Periodic677 Fusion196.RLEFlowPath Fusion196.RLEFlowPumpWeights Fusion196.LiteralFlowCaps
+open Fusion196.WholeRLECofinal Fusion196.CofinalCounterModes Fusion196.SixRLEAlternatingPath
+open Fusion196.LiteralCapResidueEnvelope Fusion196.PhysicalLanguage
+open Native610.RunLengthControl
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Checked bad periodic exponent progression cannot intersect a
+literal accepted actual-offset progression L+N!*k. The offset L
+is actual maximal-run baseline, not assumed canonical N+r. -/
+theorem literal_offset_certificate_conflict {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (p : List Nat) (x : Nat) (s : Word) (L a d : Nat) (hd : 0<d)
+    (hacc : ∀ k, M.accepts (bandFamily p x s (L+commonPeriod N*k)))
+    (ports : Ports) (v : Pattern) (rs : List (Ports×Pattern))
+    (hcheck : chainCheck (progressionPattern p x s a d) ((ports,v)::rs)=true)
+    (hres : ∃ j<commonPeriod N, (a+d*j)%commonPeriod N=L%commonPeriod N) : False := by
+  obtain ⟨k,j,he⟩ := (progression_intersection_iff a d L (commonPeriod N) hd
+    (common_period_pos N)).mpr hres
+  have ha := hacc k
+  rw [he] at ha
+  exact certified_progression_rejects M hc hs p x s a d ports v rs hcheck j ha
+
+/-- Necessary condition on ANY fixed literal selected original
+source caps. Their entire actual-offset progression is accepted;
+a checked rejected arithmetic progression at any compatible residue
+is impossible. At phase6 the caps cannot all be low; at phase12
+their residues mod10 cannot all be ≤3. Actual cofinal occurrence
+of either sufficient rejection envelope remains a separate task. -/
+theorem source_literal_cap_rejection_exclusion {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (A : Layer) (t : Nat) (n : Nat→Nat)
+    (h : WholeOccurs N A.code t n) (hr : Realizes A.modes n (max N 2))
+    (i : Nat) (hv : Vary A i) :
+    ∃ p : List Nat, ∃ s : Word, ∃ L x : Nat, InputSlot A i x ∧ 0<L ∧
+      sourceWord A.code.cells n A.code.terminal=bandFamily p x s L ∧
+      (∀ k, bumpedSource N A n i k=bandFamily p x s (L+commonPeriod N*k) ∧
+        M.accepts (bandFamily p x s (L+commonPeriod N*k))) ∧
+      (x=6 → ¬ ((∀ z∈p,z≤9) ∧ AllCoefficientLow s)) ∧
+      (x=12 → ¬ ((∀ z∈p,z%10≤3) ∧ AllResidueLow s)) ∧
+      ∀ a d, 0<d → ∀ (ports : Ports) (v : Pattern) (rs : List (Ports×Pattern)),
+        chainCheck (progressionPattern p x s a d) ((ports,v)::rs)=true →
+          ¬∃ j<commonPeriod N, (a+d*j)%commonPeriod N=L%commonPeriod N := by
+  have hN : 0<N := by have := M.start.isLt; omega
+  obtain ⟨p,s,L,x,hx,hL,he,hfamily⟩ := source_literal_caps N hN A t n h hr i hv
+  have hacc : ∀ k, M.accepts (bandFamily p x s (L+commonPeriod N*k)) := by
+    intro k
+    have ha := (bumped_layer_step M hc hseed A t n h hr i k).1
+    rwa [hfamily k] at ha
+  refine ⟨p,s,L,x,hx,hL,he,fun k=>⟨hfamily k,hacc k⟩,?_,?_,?_⟩
+  · intro hx hlow
+    obtain ⟨hin,hstep,hout⟩ := bumped_layer_step M hc hseed A t n h hr i 0
+    rw [hfamily 0,hx,Nat.mul_zero,Nat.add_zero] at hin hstep
+    exact six_caps_low_rejected M hs p s _ L hlow.1 hlow.2 hstep hin
+  · intro hx hlow
+    obtain ⟨hin,hstep,hout⟩ := bumped_layer_step M hc hseed A t n h hr i 0
+    rw [hfamily 0,hx,Nat.mul_zero,Nat.add_zero] at hin hstep
+    exact twelve_caps_residue_rejected M hc hs p s _ L hlow.1 hlow.2 hstep hin
+  · intro a d hd ports v rs hcheck hres
+    exact literal_offset_certificate_conflict M hc hs p x s L a d hd hacc ports v rs hcheck hres
+
+/-- The full original target cap, including terminal extra within
+its literal maximal group or cap, also yields exact accepted
+progression residue exclusion. -/
+theorem target_literal_cap_rejection_exclusion {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (A : Layer) (t : Nat) (n : Nat→Nat)
+    (h : WholeOccurs N A.code t n) (hr : Realizes A.modes n (max N 2))
+    (i : Nat) (hv : Vary A i) :
+    ∃ p : List Nat, ∃ s : Word, ∃ L x : Nat,
+      (∃ c, A.code.cells[i]?=some c ∧ c.edge.output=x) ∧ 0<L ∧
+      targetWord A.code.cells n A.code.terminal=bandFamily p x s L ∧
+      (∀ k, bumpedTarget N A n i k=bandFamily p x s (L+commonPeriod N*k) ∧
+        M.accepts (bandFamily p x s (L+commonPeriod N*k))) ∧
+      ∀ a d, 0<d → ∀ (ports : Ports) (v : Pattern) (rs : List (Ports×Pattern)),
+        chainCheck (progressionPattern p x s a d) ((ports,v)::rs)=true →
+          ¬∃ j<commonPeriod N, (a+d*j)%commonPeriod N=L%commonPeriod N := by
+  have hN : 0<N := by have := M.start.isLt; omega
+  obtain ⟨p,s,L,x,hx,hL,he,hfamily⟩ := target_literal_caps N hN A t n h hr i hv
+  have hacc : ∀ k, M.accepts (bandFamily p x s (L+commonPeriod N*k)) := by
+    intro k
+    have ha := (bumped_layer_step M hc hseed A t n h hr i k).2.2
+    rwa [hfamily k] at ha
+  refine ⟨p,s,L,x,hx,hL,he,fun k=>⟨hfamily k,hacc k⟩,?_⟩
+  intro a d hd ports v rs hcheck hres
+  exact literal_offset_certificate_conflict M hc hs p x s L a d hd hacc ports v rs hcheck hres
+
+/-- Low crossed prefix/suffix gives an original physical folded
+word and BadWord, with a positive head and original valid center.
+No extra assumption on a crossed original orbit occurrence. -/
+theorem low_cross_state_separation {N : Nat} (M : DFA N) (hs : Safe M)
+    (u v : List Nat) (s : Word)
+    (hhead : 0<u.head?.getD 0) (hu : ∀ x∈u,x≤9)
+    (hlo : AllCoefficientLow s) (hcenter : Agent107.FoldedDFA.Encoding.CenterValid s.center)
+    (ha : M.accepts ⟨v++s.pairs,s.center⟩) :
+    M.run M.start u≠M.run M.start v := by
+  intro he
+  let w : Word := ⟨u++s.pairs,s.center⟩
+  have hacc : M.accepts w := by
+    change M.final (M.run M.start (u++s.pairs)) s.center=true
+    rw [DFA.run_append,he,←DFA.run_append]
+    exact ha
+  have hall : ∀ x∈w.pairs,x≤9 := by
+    intro x hx
+    rcases List.mem_append.mp hx with hx|hx
+    · exact hu x hx
+    · exact hlo.1 x hx
+  have hp : Physical w := by
+    cases u with
+    | nil => simp at hhead
+    | cons a us =>
+      have hapos : 0<a := by simpa using hhead
+      refine ⟨?_,hcenter,by simp [w]⟩
+      change 0<a ∧ a≤18 ∧ ∀ x∈us++s.pairs,x≤18
+      refine ⟨hapos,by have := hu a (by simp); omega,?_⟩
+      intro x hx
+      have hh := hall x (List.mem_cons_of_mem _ hx)
+      omega
+  obtain ⟨L,q,hAd,hfold⟩ := (physical_iff_foldable w).mp hp
+  have hbad : FoldedDecimal.BadWord L q := by
+    apply Or.inl
+    apply fold_property L q hAd (fun x=>x≤9)
+    · rw [hfold]; exact hall
+    · rw [hfold]; exact hlo.2
+  rw [←hfold] at hacc
+  exact hs L q hAd hacc hbad
+
+/-- Crossed low-cap sufficient distinction for six phase: a low
+positive left prefix including a nonempty six core cannot share
+the same DFA state as any accepted prefix (of any core length)
+whose suffix and center are low and physically valid. -/
+theorem six_cross_cap_state_separation {N : Nat} (M : DFA N) (hs : Safe M)
+    (p q : List Nat) (L K : Nat) (s : Word)
+    (hhead : 0<(p++List.replicate L 6).head?.getD 0)
+    (hp : ∀ x∈p,x≤9) (hlo : AllCoefficientLow s)
+    (hcenter : Agent107.FoldedDFA.Encoding.CenterValid s.center)
+    (ha : M.accepts (bandFamily q 6 s K)) :
+    M.run M.start (p++List.replicate L 6)≠M.run M.start (q++List.replicate K 6) := by
+  have hu : ∀ x∈p++List.replicate L 6,x≤9 := by
+    intro x hx
+    rcases List.mem_append.mp hx with hx|hx
+    · exact hp x hx
+    · have he := (List.mem_replicate.mp hx).2
+      omega
+  have ha' : M.accepts ⟨(q++List.replicate K 6)++s.pairs,s.center⟩ := by
+    simpa [bandFamily] using ha
+  exact low_cross_state_separation M hs _ _ s hhead hu hlo hcenter ha'
+
+#print axioms literal_offset_certificate_conflict
+#print axioms source_literal_cap_rejection_exclusion
+#print axioms target_literal_cap_rejection_exclusion
+#print axioms low_cross_state_separation
+#print axioms six_cross_cap_state_separation
+end Fusion196.LiteralCapConflict

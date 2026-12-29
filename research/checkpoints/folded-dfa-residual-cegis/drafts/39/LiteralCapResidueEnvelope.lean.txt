@@ -1,0 +1,184 @@
+import SixRLEFiniteFlow
+
+namespace Fusion196.LiteralCapResidueEnvelope
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.OrbitCuts Fusion196.UnaryExponentPeriod
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Recover a pointwise property of the exact full symmetric
+coefficient row from the literal folded pair and center labels. -/
+theorem fold_property (L : Nat) (q : Nat→Nat) (h : Admissible L q) (P : Nat→Prop)
+    (hp : ∀ x∈(foldPrefix L q).pairs,P x)
+    (hc : ∀ x, (foldPrefix L q).center=some x → P x) :
+    ∀ i, i<L → P (q i) := by
+  intro i hi
+  by_cases hleft : i<L/2
+  · exact hp (q i) (List.mem_ofFn.mpr ⟨⟨i,hleft⟩,rfl⟩)
+  · by_cases hright : L-1-i<L/2
+    · rw [h.2.2.2.1 i hi]
+      exact hp _ (List.mem_ofFn.mpr ⟨⟨L-1-i,hright⟩,rfl⟩)
+    · have hmid : i=L/2 := by omega
+      have hpar : L%2≠0 := by omega
+      apply hc
+      simp [foldPrefix,inputCenter,hpar,hmid]
+
+/-- Carry-aware output residue bound (one incoming unit at most),
+including residue9 where the mod wrap can only reduce the digit. -/
+theorem output_residue_bound (L : Nat) (q : Nat→Nat) (h : Admissible L q)
+    (i : Nat) (hi : i<L) : output q i≤q i%10+1 := by
+  have hb := carry_bounded q L h.2.2.1 i (by omega)
+  unfold output
+  rw [Nat.add_mod]
+  have hm := Nat.mod_le (q i%10+carry q i%10) 10
+  have hc := Nat.mod_le (carry q i) 10
+  omega
+
+/-- A phase-independent sufficient arithmetic rejection criterion:
+if all original symmetric coefficients have residue modulo10 ≤3,
+then every output digit ≤4 (overflow digit ≤1), hence the entire
+NEXT folded column row ≤8. Original BadWord at next step, uniformly
+all widths. This does not assert every arbitrary cap has the property. -/
+theorem low_residue_next_bad (L : Nat) (q : Nat→Nat) (h : Admissible L q)
+    (hr : ∀ i, i<L → q i%10≤3) : BadWord (nextWidth q L) (nextColumns q L) := by
+  have ho : ∀ i, i<L → output q i≤4 := by
+    intro i hi
+    have hb := output_residue_bound L q h i hi
+    have hr' := hr i hi
+    omega
+  have he : ∀ i, i<L+1 → extended q L i≤4 := by
+    intro i hi
+    by_cases hj : i<L
+    · rw [extended,if_pos hj]; exact ho i hj
+    · rw [extended,if_neg hj]
+      have hc := carry_bounded q L h.2.2.1 L (by omega)
+      omega
+  apply Or.inl
+  intro i hi
+  by_cases hflat : carry q L=0
+  · simp only [nextWidth,hflat,if_true] at hi
+    simp only [nextColumns,hflat,if_true,columnSum,reflected]
+    have hleft := ho i hi
+    have hright := ho (L-1-i) (by omega)
+    omega
+  · simp only [nextWidth,hflat,if_false] at hi
+    simp only [nextColumns,hflat,if_false,columnSum,reflected]
+    have hleft := he i hi
+    have hright := he (L+1-1-i) (by omega)
+    omega
+
+/-- Growth-only sharper sufficient envelope. Adjacent original
+residues summing to ≤7 imply next mirrored output digits sum≤9.
+The new overflow/head pair separately requires head residue≤8.
+Allows a residue6 or7 next to low cap residue, unlike flat
+residue≤3 criterion. Valid for arbitrary admissible width. -/
+theorem growth_adjacent_residue_next_bad (L : Nat) (q : Nat→Nat) (h : Admissible L q)
+    (hg : carry q L≠0)
+    (hh : q 0%10≤8)
+    (ha : ∀ i, 0<i → i<L → q i%10+q (i-1)%10≤7) :
+    BadWord (nextWidth q L) (nextColumns q L) := by
+  apply Or.inl
+  intro i hi
+  simp only [nextWidth,hg,if_false] at hi
+  simp only [nextColumns,hg,if_false,columnSum,reflected]
+  have hL := h.1
+  have hcarry := carry_bounded q L h.2.2.1 L (by omega)
+  by_cases hi0 : i=0
+  · subst i
+    have h0 : output q 0=q 0%10 := by simp [output,carry]
+    rw [show L+1-1-0=L by omega,extended,if_pos hL,h0,extended,if_neg (by omega)]
+    omega
+  · by_cases hiL : i=L
+    · subst i
+      have h0 : output q 0=q 0%10 := by simp [output,carry]
+      rw [show L+1-1-L=0 by omega,extended,if_neg (by omega),extended,if_pos hL,h0]
+      omega
+    · have hi' : i<L := by omega
+      have hj : L+1-1-i<L := by omega
+      have hsym := h.2.2.2.1 (L+1-1-i) hj
+      have hindex : L-1-(L+1-1-i)=i-1 := by omega
+      rw [hindex] at hsym
+      have h1 := output_residue_bound L q h i hi'
+      have h2 := output_residue_bound L q h (L+1-1-i) hj
+      rw [hsym] at h2
+      have hsum := ha i (by omega) hi'
+      rw [extended,if_pos hi',extended,if_pos hj]
+      omega
+
+def AllResidueLow (w : Word) : Prop :=
+  (∀ x∈w.pairs,x%10≤3) ∧ ∀ x, w.center=some x → x%10≤3
+
+def AllCoefficientLow (w : Word) : Prop :=
+  (∀ x∈w.pairs,x≤9) ∧ ∀ x, w.center=some x → x≤9
+
+/-- Sufficient direct rejection of an exact physical source whose
+literal folded coefficients are all low. Uses original Step
+admissible witness, NOT any reconstruction of unprovided digits. -/
+theorem physical_low_rejected {N : Nat} (M : DFA N) (hs : Safe M) {w v : Word}
+    (hstep : Step w v) (hlo : AllCoefficientLow w) : ¬M.accepts w := by
+  intro ha
+  obtain ⟨L,q,hAd,hfold,hnext⟩ := hstep
+  rw [←hfold] at hlo ha
+  exact hs L q hAd ha (Or.inl (fold_property L q hAd (fun x=>x≤9) hlo.1 hlo.2))
+
+/-- Uniform one-step-before-bad residue criterion for any exact
+physical source. Original Closed accepts next; original Safe
+forbids the all-low next coefficient word. -/
+theorem physical_residue_rejected {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    {w v : Word} (hstep : Step w v) (hlo : AllResidueLow w) : ¬M.accepts w := by
+  intro ha
+  obtain ⟨L,q,hAd,hfold,hnext⟩ := hstep
+  rw [←hfold] at hlo ha
+  have hr := fold_property L q hAd (fun x=>x%10≤3) hlo.1 hlo.2
+  have hbad := low_residue_next_bad L q hAd hr
+  exact hs _ _ (NormalizationBridge.admissible_next q L hAd) (hc L q hAd ha) hbad
+
+/-- Fixed literal caps sufficient for rejection at an alternating
+12 phase: every cap pair/center has decimal residue≤3. The entire
+12-run satisfies it for EVERY natural exponent, even arbitrarily
+large independently pumped exponents. No blanket cap rejection. -/
+theorem twelve_caps_residue_rejected {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (p : List Nat) (s v : Word) (L : Nat)
+    (hp : ∀ x∈p,x%10≤3) (hs' : AllResidueLow s)
+    (hstep : Step (bandFamily p 12 s L) v) : ¬ M.accepts (bandFamily p 12 s L) := by
+  apply physical_residue_rejected M hc hs hstep
+  constructor
+  · intro x hx
+    change x∈p++List.replicate L 12++s.pairs at hx
+    rcases List.mem_append.mp hx with hx|hx
+    · rcases List.mem_append.mp hx with hx|hx
+      · exact hp x hx
+      · have he := (List.mem_replicate.mp hx).2
+        omega
+    · exact hs'.1 x hx
+  · exact hs'.2
+
+/-- Fixed literal caps sufficient for direct rejection at six
+phase: all noncore coefficients (including center) ≤9. This is
+uniform in exponent and does not require the next phase cap. -/
+theorem six_caps_low_rejected {N : Nat} (M : DFA N) (hs : Safe M)
+    (p : List Nat) (s v : Word) (L : Nat)
+    (hp : ∀ x∈p,x≤9) (hs' : AllCoefficientLow s)
+    (hstep : Step (bandFamily p 6 s L) v) : ¬ M.accepts (bandFamily p 6 s L) := by
+  apply physical_low_rejected M hs hstep
+  constructor
+  · intro x hx
+    change x∈p++List.replicate L 6++s.pairs at hx
+    rcases List.mem_append.mp hx with hx|hx
+    · rcases List.mem_append.mp hx with hx|hx
+      · exact hp x hx
+      · have he := (List.mem_replicate.mp hx).2
+        omega
+    · exact hs'.1 x hx
+  · exact hs'.2
+
+#print axioms fold_property
+#print axioms output_residue_bound
+#print axioms low_residue_next_bad
+#print axioms growth_adjacent_residue_next_bad
+#print axioms physical_low_rejected
+#print axioms physical_residue_rejected
+#print axioms twelve_caps_residue_rejected
+#print axioms six_caps_low_rejected
+end Fusion196.LiteralCapResidueEnvelope

@@ -1,0 +1,79 @@
+import LiteralFlowCaps
+
+namespace Fusion196.LiteralCapOffset
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.PrefixHorizon Fusion196.ActualTailTrack Fusion196.ActualSpatialResidual
+open Fusion196.RLEFlowPath Fusion196.WholeRLECofinal Fusion196.RLEActualAlignmentAdapter
+open Fusion196.RLEFlowLedger Fusion196.ActualRouteClock Native610.RunLengthControl Native610.CarryCycle
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Full physical width of the two literal caps, excluding the
+selected symmetric pair run, and including the original center. -/
+def capWidth (p : List Nat) (s : Word) : Nat :=
+  2*(p.length+s.pairs.length)+s.center.toList.length
+
+theorem literal_band_width (p : List Nat) (x : Nat) (s : Word) (L : Nat) :
+    width (bandFamily p x s L)=2*L+capWidth p s := by
+  rw [physical_width_pair_formula]
+  simp only [bandFamily,capWidth,List.length_append,List.length_replicate]
+  omega
+
+theorem original_width_eq_port (w : Word) :
+    width w=Fusion196.PortWidthFiber.width w := by
+  rw [physical_width_pair_formula]
+  unfold Fusion196.PortWidthFiber.width Fusion196.PortWidthFiber.centerBit
+  cases w.center <;> simp
+
+theorem actual_original_width (t : Nat) : width (orbit t).word=(orbit t).size := by
+  rw [original_width_eq_port,actual_word_width]
+
+/-- Exact arithmetic balance on literal cap widths and selected
+maximal-run exponents across one original physical time layer.
+The original overflow bit g is the total full width drift;
+a symmetric shared N!*k bump contributes 2*N!*k to BOTH sides,
+so this equality is independent of the virtual period choice. -/
+theorem literal_cap_offset_balance {N : Nat} (A : Layer) (t : Nat) (n : Nat→Nat)
+    (h : WholeOccurs N A.code t n)
+    (p q : List Nat) (s r : Word) (x y L K : Nat)
+    (hi : sourceWord A.code.cells n A.code.terminal=bandFamily p x s L)
+    (ho : targetWord A.code.cells n A.code.terminal=bandFamily q y r K) :
+    2*K+capWidth q r=2*L+capWidth p s+A.code.g := by
+  have hsrc := occurrence_source_exact A t n h
+  have htgt := occurrence_target_exact A t n h
+  have hws := congrArg width (hi.symm.trans hsrc)
+  have hwt := congrArg width (ho.symm.trans htgt)
+  rw [literal_band_width,actual_original_width] at hws hwt
+  have hw := orbit_growth_clock t 0
+  rw [h.root] at hw
+  have hg : Fusion196.PortWidthFiber.growth (initial A.code.g)=A.code.g := by
+    unfold Fusion196.PortWidthFiber.growth initial
+    have hbit := h.rootBit
+    by_cases he : A.code.g=0
+    · simp [he]
+    · have he' : A.code.g=1 := by omega
+      simp [he']
+  rw [hg] at hw
+  omega
+
+/-- In particular, equal full cap width on both sides of a
+single actual physical Step forces flat branch and identical
+selected maximal-run exponent. Any growth must be paid for by
+the literal cap/center width difference and pair exponent shift. -/
+theorem literal_fixed_cap_width_flat {N : Nat} (A : Layer) (t : Nat) (n : Nat→Nat)
+    (h : WholeOccurs N A.code t n)
+    (p q : List Nat) (s r : Word) (x y L K : Nat)
+    (hi : sourceWord A.code.cells n A.code.terminal=bandFamily p x s L)
+    (ho : targetWord A.code.cells n A.code.terminal=bandFamily q y r K)
+    (he : capWidth p s=capWidth q r) : A.code.g=0 ∧ L=K := by
+  have hb := literal_cap_offset_balance A t n h p q s r x y L K hi ho
+  have hg := h.rootBit
+  omega
+
+#print axioms literal_band_width
+#print axioms original_width_eq_port
+#print axioms actual_original_width
+#print axioms literal_cap_offset_balance
+#print axioms literal_fixed_cap_width_flat
+end Fusion196.LiteralCapOffset

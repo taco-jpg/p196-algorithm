@@ -1,0 +1,272 @@
+import SixRLEFiniteFlow
+
+namespace Fusion196.LiteralFlowCaps
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.UnaryExponentPeriod Fusion196.WholeRLEGrid Fusion196.CofinalCounterModes Fusion196.WholeRLECofinal
+open Fusion196.WholeRLEGroups Fusion196.WholeRLETargetGroups Fusion196.RLEFlowPath
+open Fusion196.RLEFlowPumpWeights Fusion196.RLEFlowPumpMatch Fusion196.RLEActualAlignmentAdapter
+open Fusion196.SixRLEAlternatingPath Native610.RunLengthStrip Native610.RunLengthAffine
+open Native610.RunLengthControl Native610.RunLengthTarget
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Every slot is in the group with its ORIGINAL block label,
+not merely some group sharing its coefficient value. -/
+theorem group_slot_label (mask : Nat→Bool) (bs : List Block) (g : Group)
+    (hg : g∈group mask bs) (i : Nat) (hi : i∈g.2) :
+    (g.1,i)∈bs := by
+  induction bs generalizing g with
+  | nil => simp [group] at hg
+  | cons b bs ih =>
+    rcases b with ⟨x,j⟩
+    cases hm : mask j
+    · have hg' : g∈group mask bs := by simpa [group,hm] using hg
+      exact List.mem_cons_of_mem _ (ih g hg' hi)
+    · simp only [group,hm,if_true] at hg
+      cases htail : group mask bs with
+      | nil =>
+        simp only [htail,List.mem_singleton] at hg
+        subst g
+        simp at hi
+        subst i
+        exact List.mem_cons_self
+      | cons q gs =>
+        rcases q with ⟨y,is⟩
+        simp only [htail] at hg
+        by_cases he : x=y
+        · subst y
+          simp only [if_pos rfl] at hg
+          rcases List.mem_cons.mp hg with rfl|hg
+          · rcases List.mem_cons.mp hi with rfl|hi
+            · exact List.mem_cons_self
+            · exact List.mem_cons_of_mem _ (ih (x,is) (by rw [htail]; simp) hi)
+          · exact List.mem_cons_of_mem _ (ih g (by rw [htail]; exact List.mem_cons_of_mem _ hg) hi)
+        · simp only [he,if_false] at hg
+          rcases List.mem_cons.mp hg with rfl|hg
+          · simp at hi
+            subst i
+            exact List.mem_cons_self
+          · exact List.mem_cons_of_mem _ (ih g (by rwa [htail]) hi)
+
+theorem indexed_label_at (label : Table.Edge→Nat) (cs : List Cell) (k i x : Nat)
+    (hi : i<cs.length) (h : (x,k+i)∈indexed label cs k) : x=label cs[i].edge := by
+  induction cs generalizing k i with
+  | nil => simp at hi
+  | cons c cs ih =>
+    simp only [indexed,List.mem_cons] at h
+    cases i with
+    | zero =>
+      rcases h with h|h
+      · exact congrArg Prod.fst h
+      · have hh := indexed_slot_bounds label cs (k+1) (k+0) (List.mem_map.mpr ⟨_,h,rfl⟩)
+        omega
+    | succ i =>
+      rcases h with h|h
+      · have hh := congrArg Prod.snd h
+        simp at hh
+      · have h' : (x,k+1+i)∈indexed label cs (k+1) := by simpa [Nat.add_assoc,Nat.add_left_comm,Nat.add_comm] using h
+        exact ih (k+1) i (by simp at hi; omega) h'
+
+theorem input_group_label (A : Layer) (g : Group) (hg : g∈inGroups A) (i : Nat)
+    (hi : i∈g.2) (hb : i<A.code.cells.length) : g.1=A.code.cells[i].edge.input := by
+  have hm := group_slot_label _ _ g hg i hi
+  exact indexed_label_at Table.Edge.input A.code.cells 0 i g.1 hb (by simpa using hm)
+
+theorem target_group_label (A : Layer) (g : Group) (hg : g∈outGroups A) (i : Nat)
+    (hi : i∈g.2) (hb : i<A.code.cells.length) : g.1=A.code.cells[i].edge.output := by
+  have hm := group_slot_label _ _ g hg i hi
+  unfold targetBlocks at hm
+  rcases List.mem_append.mp hm with hm|hm
+  · exact indexed_label_at Table.Edge.output A.code.cells 0 i g.1 hb (by simpa using hm)
+  · obtain ⟨x,hx,he⟩ := List.mem_map.mp hm
+    have h' := congrArg Prod.snd he
+    change A.code.cells.length=i at h'
+    omega
+
+theorem eval_groups_append (w : Nat→Nat) (gs qs : List Group) :
+    evalGroups w (gs++qs)=evalGroups w gs++evalGroups w qs := by
+  induction gs with
+  | nil => rfl
+  | cons g gs ih => cases g; simp [evalGroups,ih,List.append_assoc]
+
+theorem eval_groups_congr_mass (gs : List Group) (w v : Nat→Nat)
+    (h : ∀ g∈gs,(g.2.map w).sum=(g.2.map v).sum) :
+    evalGroups w gs=evalGroups v gs := by
+  induction gs with
+  | nil => rfl
+  | cons g gs ih =>
+    cases g with
+    | mk x is =>
+      have hhead := h (x,is) List.mem_cons_self
+      have htail := ih (fun q hq=>h q (List.mem_cons_of_mem _ hq))
+      simpa [evalGroups,hhead,htail]
+
+theorem split_group_mem (gs : List Group) (g : Group) (h : g∈gs) :
+    ∃ p s, gs=p++g::s := by
+  induction gs with
+  | nil => simp at h
+  | cons q gs ih =>
+    rcases List.mem_cons.mp h with rfl|h
+    · exact ⟨[],gs,rfl⟩
+    · obtain ⟨p,s,he⟩ := ih h
+      exact ⟨q::p,s,by simp [he]⟩
+
+/-- Exact literal cap representation of one variable group:
+every other group renders exactly its BASELINE word. The selected
+positive adjacent-distinct canonical group remains the full maximal
+run (adjacent groups distinct). Caps are not shortened. -/
+theorem render_single_group_delta (gs p s : List Group) (g : Group) (j d : Nat)
+    (hs : gs=p++g::s) (hf : ((gs.map Prod.snd).flatten).Nodup) (hj : j∈g.2)
+    (w v : Nat→Nat)
+    (hd : ∀ q∈gs,(q.2.map v).sum=(q.2.map w).sum+(if j∈q.2 then d else 0)) :
+    evalGroups v gs=evalGroups w p++List.replicate ((g.2.map w).sum+d) g.1++evalGroups w s := by
+  rw [hs] at hf
+  have hf' : (((p.map Prod.snd).flatten++g.2)++(s.map Prod.snd).flatten).Nodup := by
+    simpa [List.map_append,List.flatten_append,List.append_assoc] using hf
+  have hparts := List.pairwise_append.mp hf'
+  have hpno : ∀ q∈p,j∉q.2 := by
+    intro q hq hjq
+    have hmem : j∈(p.map Prod.snd).flatten :=
+      List.mem_flatten.mpr ⟨q.2,List.mem_map.mpr ⟨q,hq,rfl⟩,hjq⟩
+    have hm' : j∈(p.map Prod.snd).flatten++g.2 := List.mem_append_left _ hmem
+    have hparts' := List.pairwise_append.mp hparts.1
+    exact hparts'.2.2 j hmem j hj rfl
+  have hsno : ∀ q∈s,j∉q.2 := by
+    intro q hq hjq
+    have hmem : j∈(s.map Prod.snd).flatten :=
+      List.mem_flatten.mpr ⟨q.2,List.mem_map.mpr ⟨q,hq,rfl⟩,hjq⟩
+    exact hparts.2.2 j (List.mem_append_right _ hj) j hmem rfl
+  have hpre := eval_groups_congr_mass p v w (by
+    intro q hq
+    have hq' : q∈gs := by rw [hs]; exact List.mem_append_left _ hq
+    simpa [hpno q hq] using hd q hq')
+  have hpost := eval_groups_congr_mass s v w (by
+    intro q hq
+    have hq' : q∈gs := by rw [hs]; exact List.mem_append_right _ (List.mem_cons_of_mem _ hq)
+    simpa [hsno q hq] using hd q hq')
+  have hg : g∈gs := by rw [hs]; exact List.mem_append_right _ List.mem_cons_self
+  have hmid := hd g hg
+  simp only [if_pos hj] at hmid
+  rw [hs,eval_groups_append,hpre]
+  cases g with
+  | mk x is =>
+    simp only [evalGroups,hmid,hpost,List.append_assoc]
+
+/-- Literal source caps for the selected varying slot. The actual
+baseline source is exactly the cap+run word at exponent L; every
+bump of that SAME original witness preserves the literal caps and
+increases just that maximal run by N!*k. -/
+theorem source_literal_caps (N : Nat) (hN : 0<N) (A : Layer) (t : Nat)
+    (n : Nat→Nat) (h : WholeOccurs N A.code t n) (hr : Realizes A.modes n (max N 2))
+    (i : Nat) (hv : Vary A i) :
+    ∃ p : List Nat, ∃ s : Word, ∃ L x : Nat,
+      InputSlot A i x ∧ 0<L ∧
+      sourceWord A.code.cells n A.code.terminal=bandFamily p x s L ∧
+      ∀ k, bumpedSource N A n i k=bandFamily p x s (L+commonPeriod N*k) := by
+  have hi := varying_bound A i hv
+  obtain ⟨g,hg,hig⟩ := varying_in_group A i hv
+  obtain ⟨pre,post,hsplit⟩ := split_group_mem _ g hg
+  let w := actualWeights A.code n
+  let p := evalGroups w pre
+  let s : Word := ⟨evalGroups w post,A.code.terminal.center⟩
+  let L := (g.2.map w).sum
+  have hgA := actual_grouping N A.code A.modes t n A.lengthEq h
+    (realizes_mono _ _ _ _ (by omega) hr) Table.Edge.input
+  have hx := input_group_label A g hg i hig hi
+  refine ⟨p,s,L,g.1,⟨_,List.getElem?_eq_getElem hi,hx.symm⟩,hgA.2.2.1 g hg,?_,?_⟩
+  · have he : evalGroups w (inGroups A)=expand Table.Edge.input A.code.cells n := hgA.1
+    have hmid : evalGroups w (g::post)=List.replicate L g.1++evalGroups w post := by
+      cases g
+      rfl
+    rw [hsplit,eval_groups_append,hmid] at he
+    have he' : expand Table.Edge.input A.code.cells n=p++List.replicate L g.1++s.pairs := by
+      symm
+      simpa [p,s,List.append_assoc] using he
+    change (⟨expand Table.Edge.input A.code.cells n,A.code.terminal.center⟩ : Word)=_
+    rw [he']
+    rfl
+  · intro k
+    let v := familyCounts N A.code A.modes (addMultiplier (originalMultipliers N n) i k)
+    have hF := family_grouping N hN A.code A.modes t n
+      (addMultiplier (originalMultipliers N n) i k) A.lengthEq h hr Table.Edge.input
+    have hrecover : familyCounts N A.code A.modes (originalMultipliers N n)=w :=
+      funext (recover_actual_counts N A t n h hr)
+    have hd : ∀ q∈inGroups A,(q.2.map v).sum=(q.2.map w).sum+
+        (if i∈q.2 then commonPeriod N*k else 0) := by
+      intro q hq
+      have hh := source_group_bump N A (originalMultipliers N n) i k q.2 hv
+        (grouped_member_nodup _ (in_slots_nodup A) q hq)
+      rw [hrecover] at hh
+      by_cases hqi : i∈q.2 <;> simpa [v,hqi] using hh
+    have he := render_single_group_delta (inGroups A) pre post g i (commonPeriod N*k)
+      hsplit (in_slots_nodup A) hig w v hd
+    have hF' : evalGroups v (inGroups A)=expand Table.Edge.input A.code.cells v := hF.1
+    change (⟨expand Table.Edge.input A.code.cells v,A.code.terminal.center⟩ : Word)=_
+    rw [←hF',he]
+    rfl
+
+/-- Exact target caps, with original terminal extra included in the
+maximal group partition. It is either within the fixed caps or the
+baseline group length, and never itself bumped. -/
+theorem target_literal_caps (N : Nat) (hN : 0<N) (A : Layer) (t : Nat)
+    (n : Nat→Nat) (h : WholeOccurs N A.code t n) (hr : Realizes A.modes n (max N 2))
+    (i : Nat) (hv : Vary A i) :
+    ∃ p : List Nat, ∃ s : Word, ∃ L x : Nat,
+      (∃ c, A.code.cells[i]?=some c ∧ c.edge.output=x) ∧ 0<L ∧
+      targetWord A.code.cells n A.code.terminal=bandFamily p x s L ∧
+      ∀ k, bumpedTarget N A n i k=bandFamily p x s (L+commonPeriod N*k) := by
+  have hi := varying_bound A i hv
+  obtain ⟨g,hg,hig⟩ := varying_out_group A i hv
+  obtain ⟨pre,post,hsplit⟩ := split_group_mem _ g hg
+  let w := fullActualWeights A.code n
+  let p := evalGroups w pre
+  let s : Word := ⟨evalGroups w post,A.code.terminal.outputCenter⟩
+  let L := (g.2.map w).sum
+  have hgA := full_actual_grouping N A.code A.modes t n A.lengthEq h
+    (realizes_mono _ _ _ _ (by omega) hr)
+  have hx := target_group_label A g hg i hig hi
+  refine ⟨p,s,L,g.1,⟨_,List.getElem?_eq_getElem hi,hx.symm⟩,hgA.2.2.1 g hg,?_,?_⟩
+  · have he : evalGroups w (outGroups A)=(targetWord A.code.cells n A.code.terminal).pairs := hgA.1
+    have hmid : evalGroups w (g::post)=List.replicate L g.1++evalGroups w post := by
+      cases g
+      rfl
+    rw [hsplit,eval_groups_append,hmid] at he
+    have he' : (targetWord A.code.cells n A.code.terminal).pairs=p++List.replicate L g.1++s.pairs := by
+      symm
+      simpa [p,s,List.append_assoc] using he
+    change (⟨(targetWord A.code.cells n A.code.terminal).pairs,A.code.terminal.outputCenter⟩ : Word)=_
+    rw [he']
+    rfl
+  · intro k
+    let v := fullFamilyWeights N A.code A.modes (addMultiplier (originalMultipliers N n) i k)
+    have hF := full_family_grouping N hN A.code A.modes t n
+      (addMultiplier (originalMultipliers N n) i k) A.lengthEq h hr
+    have hrecover : fullFamilyWeights N A.code A.modes (originalMultipliers N n)=w :=
+      funext (recover_full_actual_weights N A t n h hr)
+    have hd : ∀ q∈outGroups A,(q.2.map v).sum=(q.2.map w).sum+
+        (if i∈q.2 then commonPeriod N*k else 0) := by
+      intro q hq
+      have hh := target_group_bump N A (originalMultipliers N n) i k q.2 hv
+        (grouped_member_nodup _ (out_slots_nodup A) q hq)
+      rw [hrecover] at hh
+      by_cases hqi : i∈q.2 <;> simpa [v,hqi] using hh
+    have he := render_single_group_delta (outGroups A) pre post g i (commonPeriod N*k)
+      hsplit (out_slots_nodup A) hig w v hd
+    have hF' : evalGroups v (outGroups A)=(bumpedTarget N A n i k).pairs := hF.1
+    have hcenter : (bumpedTarget N A n i k).center=s.center := rfl
+    have hpair := hF'.symm.trans he
+    change (⟨(bumpedTarget N A n i k).pairs,A.code.terminal.outputCenter⟩ : Word)=_
+    rw [hpair]
+    rfl
+
+#print axioms group_slot_label
+#print axioms indexed_label_at
+#print axioms input_group_label
+#print axioms target_group_label
+#print axioms eval_groups_append
+#print axioms eval_groups_congr_mass
+#print axioms split_group_mem
+#print axioms render_single_group_delta
+#print axioms source_literal_caps
+#print axioms target_literal_caps
+end Fusion196.LiteralFlowCaps
