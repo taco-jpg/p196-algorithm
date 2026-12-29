@@ -1,0 +1,60 @@
+import Class3TwoSupportData
+namespace Fusion196.Class3TwoSupportShift
+open Fusion196.Class3BackCriterion (g)
+open Fusion196.Class3BackInitialData (s5)
+open Fusion196.Class3TwoSupportData
+open Fusion196.ColumnBoundaryRing
+open Fusion196.ColumnBoundaryTwoSupport
+set_option autoImplicit false
+set_option Elab.async false
+
+def shift7 (i : Fin 14) : Fin 14 := ⟨(i.val+7)%14,by omega⟩
+
+theorem shift_invol (i : Fin 14) : shift7 (shift7 i)=i := by
+  apply Fin.ext
+  unfold shift7
+  have := i.isLt
+  simp
+  omega
+
+theorem shift_next (i : Fin 14) : shift7 (next i)=next (shift7 i) := by
+  apply Fin.ext
+  unfold shift7 next
+  simp
+
+theorem shift_clock : ∀ i : Fin 14,g (shift7 i)=g i := by decide +kernel
+theorem shift_seed : ∀ i : Fin 14,sig21 (shift7 i)=sig2 i := by decide +kernel
+
+def shiftCol (a : Col 14) : Col 14 := fun i=>a (shift7 i)
+def shiftBoundary (s : Boundary 14) : Boundary 14 := fun i=>s (shift7 i)
+
+theorem shift_step (s : Boundary 14) (a : Col 14) :
+    step g (shiftBoundary s) (shiftCol a)=shiftBoundary (step g s a) := by
+  funext i
+  unfold step shiftBoundary shiftCol
+  simp only [shift_clock,shift_next]
+
+theorem shift_live (s : Boundary 14) (hl : Live s) : Live (shiftBoundary s) :=
+  fun i=>hl (shift7 i)
+
+theorem seed21_shift : shiftBoundary (s5 21)=s5 2 := by
+  rw [sig_exact21,sig_exact2]
+  exact funext shift_seed
+
+/-- Clock has exact period7, and the two checked literal boundary
+vectors coincide under true cyclic time translation by seven.
+Transfer the local pair certificate without rechecking the same
+edges. This is a signature graph symmetry, not a free change of
+physical phase or a claim of actual seed equality. -/
+theorem no_two_transfer
+    (h : ∀ a b : Col 14,¬(Live (step g (s5 2) a) ∧ Live (step g (step g (s5 2) a) b))) :
+    ∀ a b : Col 14,¬(Live (step g (s5 21) a) ∧ Live (step g (step g (s5 21) a) b)) := by
+  rintro a b ⟨ha,hb⟩
+  apply h (shiftCol a) (shiftCol b)
+  rw [←seed21_shift,shift_step,shift_step]
+  exact ⟨shift_live _ ha,shift_live _ hb⟩
+
+#print axioms shift_clock
+#print axioms shift_seed
+#print axioms no_two_transfer
+end Fusion196.Class3TwoSupportShift

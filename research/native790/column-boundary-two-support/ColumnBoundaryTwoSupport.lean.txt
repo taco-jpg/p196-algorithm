@@ -1,0 +1,153 @@
+import Class3SupportReduction
+namespace Fusion196.ColumnBoundaryTwoSupport
+open Fusion196.ColumnBoundarySignature
+open Fusion196.ColumnBoundaryRing
+open Fusion196.ColumnBoundaryAppend (appendDigit previous)
+open Fusion196.ColumnBoundaryCharge (advance_witness reverseBit_bound reverseBit)
+open Fusion196.ColumnBoundaryBackReach (Back back_finite)
+open Fusion196.ColumnBoundaryBackward (FiniteLive pre_exact Pre)
+open Fusion196.ColumnBoundaryFinite (mem_liveSigs)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+set_option exponentiation.threshold 512
+
+/-- Two candidates at most for one local original row advance.
+Duplicate values are harmless, and both compatible bits are retained. -/
+def fastNext (g : Nat) (s : Sig) (a : Nat) : List Nat :=
+  [appendDigit g s.f s.z a 0,appendDigit g s.f s.z a 1].filter
+    (fun v=>decide (v≤18) && (advance g s a v).live)
+
+theorem fastNext_complete (g : Nat) (s : Sig) (a v : Nat) (hv : v≤18)
+    (h : (advance g s a v).live=true) : v∈fastNext g s a := by
+  obtain ⟨_,he⟩ := advance_witness g s a v _ rfl h
+  let b := reverseBit (advance g s a v)
+  change v=appendDigit g s.f s.z a b at he
+  have hb : b=0∨b=1 := by have := reverseBit_bound (advance g s a v);change b≤1 at this;omega
+  apply List.mem_filter.mpr
+  refine ⟨?_,Bool.and_eq_true_iff.mpr ⟨decide_eq_true_eq.mpr hv,h⟩⟩
+  rcases hb with hb|hb
+  · exact List.mem_cons.mpr (Or.inl (by simpa [hb] using he))
+  · exact List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl (by simpa [hb] using he))))
+
+def pack (a b : Nat) : Nat := 19*a+b
+def unpack (k : Nat) : Nat×Nat := (k/19,k%19)
+
+theorem unpack_pack (a b : Nat) (hb : b<19) : unpack (pack a b)=(a,b) := by
+  unfold unpack pack
+  congr 1 <;> omega
+
+/-- A local pair of temporal edges stacked across precisely two
+prospective spatial columns. Candidate output pairs at most four. -/
+def pairNext (g : Nat) (s : Sig) (k : Nat) : List Nat :=
+  let (a,b):=unpack k
+  (fastNext g s a).flatMap (fun v=>(fastNext g (advance g s a v) b).map (pack v))
+
+theorem pairNext_complete (g : Nat) (s : Sig) (a b v w : Nat)
+    (hb : b<19) (hv : v≤18) (hw : w≤18)
+    (h1 : (advance g s a v).live=true)
+    (h2 : (advance g (advance g s a v) b w).live=true) :
+    pack v w∈pairNext g s (pack a b) := by
+  unfold pairNext
+  rw [unpack_pack a b hb]
+  exact List.mem_flatMap.mpr ⟨v,fastNext_complete _ _ _ _ hv h1,
+    List.mem_map.mpr ⟨w,fastNext_complete _ _ _ _ hw h2,rfl⟩⟩
+
+/-- Bitset domains over the 361 pairs, tested by local implication.
+A certificate may overapproximate support: no valid local pair can
+be removed. No entire 14-row column or physical wider row is built. -/
+def checkEdge (g : Nat) (s : Sig) (D E : Nat) : Bool :=
+  (List.range 361).all (fun k=>!(pairNext g s k).any (fun v=>E.testBit v) || D.testBit k)
+
+def checkChain2 {T : Nat} (g : Fin T→Nat) (s : Boundary T) (i : Fin T) : List Nat→Bool
+  | []=>false
+  | [d]=>decide (d=2^361-1)
+  | d::e::ds=>checkEdge (g i) (s i) d e && checkChain2 g s (next i) (e::ds)
+
+theorem fullMask (k : Nat) (hk : k<361) : (2^361-1).testBit k=true := by
+  rw [Nat.testBit_two_pow_sub_one]
+  simp [hk]
+
+theorem pair_support_sound {T : Nat} (g : Fin T→Nat) (s : Boundary T) (a b : Col T)
+    (i : Fin T) (D E : Nat) (ha : Live (step g s a)) (hb : Live (step g (step g s a) b))
+    (he : checkEdge (g i) (s i) D E=true)
+    (hn : E.testBit (pack (a (next i)).val (b (next i)).val)=true) :
+    D.testBit (pack (a i).val (b i).val)=true := by
+  have hk : pack (a i).val (b i).val<361 := by
+    unfold pack
+    have := (a i).isLt
+    have := (b i).isLt
+    omega
+  have hn' : pack (a (next i)).val (b (next i)).val∈pairNext (g i) (s i) (pack (a i).val (b i).val) := by
+    exact pairNext_complete _ _ _ _ _ _ (b i).isLt
+      (by have := (a (next i)).isLt;omega) (by have := (b (next i)).isLt;omega) (ha i) (hb i)
+  have hex : ((pairNext (g i) (s i) (pack (a i).val (b i).val)).any (fun v=>E.testBit v))=true :=
+    List.any_eq_true.mpr ⟨_,hn',hn⟩
+  have h := List.all_eq_true.mp he _ (List.mem_range.mpr hk)
+  rw [hex] at h
+  exact h
+
+theorem chain2_sound {T : Nat} (g : Fin T→Nat) (s : Boundary T) (a b : Col T)
+    (i : Fin T) (ds : List Nat) (ha : Live (step g s a)) (hb : Live (step g (step g s a) b))
+    (hc : checkChain2 g s i ds=true) :
+    ∃ d,ds.head?=some d ∧ d.testBit (pack (a i).val (b i).val)=true := by
+  induction ds generalizing i with
+  | nil => simp [checkChain2] at hc
+  | cons d ds ih =>
+    cases ds with
+    | nil =>
+      have hd : d=2^361-1 := decide_eq_true_eq.mp hc
+      refine ⟨d,rfl,?_⟩
+      rw [hd]
+      apply fullMask
+      unfold pack
+      have := (a i).isLt
+      have := (b i).isLt
+      omega
+    | cons e es =>
+      obtain ⟨hd,hc'⟩ := Bool.and_eq_true_iff.mp hc
+      obtain ⟨u,hu,hm⟩ := ih (next i) hc'
+      have he : e=u := Option.some.inj hu
+      rw [←he] at hm
+      exact ⟨d,rfl,pair_support_sound g s a b i d e ha hb hd hm⟩
+
+theorem empty_chain2_no_steps {T : Nat} (g : Fin T→Nat) (s : Boundary T) (i : Fin T)
+    (ds : List Nat) (hd : ds.head?=some 0) (hc : checkChain2 g s i ds=true) :
+    ∀ a b : Col T,¬(Live (step g s a) ∧ Live (step g (step g s a) b)) := by
+  rintro a b ⟨ha,hb⟩
+  obtain ⟨d,he,hm⟩ := chain2_sound g s a b i ds ha hb hc
+  rw [hd] at he
+  have hz : d=0 := (Option.some.inj he).symm
+  rw [hz,Nat.zero_testBit] at hm
+  contradiction
+
+/-- Any Back path from s must have a root, one edge, or begin with
+two live steps. Excluding these possibilities excludes all depths,
+not merely paths up to a bounded length. -/
+theorem no_two_steps_no_back {T : Nat} (g : Fin T→Nat) (s target : Boundary T)
+    (hne : s≠target) (hn1 : ¬Pre g s target)
+    (hn2 : ∀ a b : Col T,¬(Live (step g s a) ∧ Live (step g (step g s a) b))) :
+    ¬Back g target s := by
+  intro hback
+  cases hback with
+  | root _ => exact hne rfl
+  | more hp ht =>
+    cases ht with
+    | root _ => exact hn1 hp
+    | more hp2 hu =>
+      have huf := back_finite g _ _ hu
+      have htf := back_finite g _ _ (Back.more hp2 hu)
+      obtain ⟨_,a,ha⟩ := (pre_exact g _ _ htf).mp hp
+      obtain ⟨_,b,hb⟩ := (pre_exact g _ _ huf).mp hp2
+      apply hn2 a b
+      constructor
+      · rw [ha]
+        exact fun i=>((mem_liveSigs _).mp (htf i)).2.2
+      · rw [ha,hb]
+        exact fun i=>((mem_liveSigs _).mp (huf i)).2.2
+
+#print axioms pairNext_complete
+#print axioms chain2_sound
+#print axioms empty_chain2_no_steps
+#print axioms no_two_steps_no_back
+end Fusion196.ColumnBoundaryTwoSupport
