@@ -1,0 +1,141 @@
+import LiteralGrowthPrefixRewrite
+namespace Fusion196.PeriodLeftAlignment
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.OrbitCuts Fusion196.PhysicalLanguage Fusion196.LiteralDeterministicLimit
+open Fusion196.LiteralLimitLedger Fusion196.LiteralBandSegment Fusion196.LiteralLimitPorts Fusion196.LiteralStableNormalize
+open Fusion196.LiteralNormalizedCycle Fusion196.LiteralNormalizedLeft
+open Fusion196.PortTailFunction Fusion196.LiteralSegmentFunctional Fusion196.LiteralNormalizedTrimLedger Fusion196.LiteralGrowthPrefixRewrite
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem stock_mono (C : LimitCap) (i j : Nat) (h : i≤j) :
+    leftTrimStock C i≤leftTrimStock C j := by
+  induction j with
+  | zero =>
+    have hi : i=0 := by omega
+    subst i
+    exact Nat.le_refl _
+  | succ j ih =>
+    by_cases h' : i=j+1
+    · subst i; exact Nat.le_refl _
+    · have hh := ih (by omega)
+      simp only [leftTrimStock]
+      omega
+
+theorem period_trim_bound (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (T i : Nat) (hr : (normAt C T).left=C.left)
+    (hi : i<T) : leftTrim (normAt C i)≤T := by
+  have h := stock_mono C (i+1) T (by omega)
+  rw [left_trim_return_stock C hp hs T hr] at h
+  simp only [leftTrimStock] at h
+  omega
+
+theorem period_offset_exact (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (i j : Nat) :
+    ((normAt C j).left.length : Int)-((normAt C i).left.length : Int) =
+      (j : Int)-(i : Int)-((leftTrimStock C j : Int)-(leftTrimStock C i : Int)) := by
+  have hi := left_trim_stock_balance C hp hs i
+  have hj := left_trim_stock_balance C hp hs j
+  omega
+
+theorem period_width_spread (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (T i j : Nat) (hr : (normAt C T).left=C.left)
+    (hi : i≤T) (hj : j≤T) :
+    (normAt C i).left.length≤(normAt C j).left.length+T := by
+  have hT := left_trim_return_stock C hp hs T hr
+  have hsi := stock_mono C i T hi
+  have hsj := stock_mono C j T hj
+  have h := period_offset_exact C hp hs i j
+  rcases Nat.le_total i j with hle|hle
+  · have hb := stock_mono C i j hle
+    omega
+  · have hb := stock_mono C j i hle
+    omega
+
+theorem prefix_segment_exact (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (k : Nat) (hk : k≤C.left.length)
+    (hn : k≤(normAdvance C).left.length) :
+    ∃ u, Segment (initial (sampleOverflow C)) (C.left.take k)
+      ((normAdvance C).left.take k) u := by
+  have h := (advance_port_segments C hp hs).1
+  have he := List.take_append_drop k C.left
+  have he' : C.left++[C.symbol] =
+      C.left.take k++(C.left.drop k++[C.symbol]) := by rw [←List.append_assoc,he]
+  rw [he'] at h
+  obtain ⟨u,zs,ws,hpre,hpost,hout⟩ := segment_split_prefix h
+  have hz := segment_pair_length hpre
+  have hlen : zs.length=k := by simpa [List.length_take, Nat.min_eq_left hk] using hz
+  have ht := congrArg (List.take k) hout
+  rw [normalized_left_decomp C,List.take_append_of_le_length hn,
+    List.take_append_of_le_length (by omega : k≤zs.length),List.take_of_length_le (by omega : zs.length≤k)] at ht
+  exact ⟨u,ht.symm ▸ hpre⟩
+
+theorem common_prefix_support (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (T i k : Nat) (hr : (normAt C T).left=C.left)
+    (hi : i<T) (hk : k+T≤C.left.length) :
+    ∃ u, Segment (initial (sampleOverflow (normAt C i))) ((normAt C i).left.take k)
+      ((normAt C (i+1)).left.take k) u := by
+  have h0 := period_width_spread C hp hs T 0 i hr (by omega) (by omega)
+  have h1 := period_width_spread C hp hs T 0 (i+1) hr (by omega) (by omega)
+  simp only [normAt] at h0 h1
+  have h := normAt_physical_stable C hp hs i
+  exact prefix_segment_exact _ h.1 h.2 k (by omega) (by omega)
+
+theorem strip_replicate_exact (x t : Nat) (R : List Nat) (h : R.head?≠some x) :
+    stripHead x (List.replicate t x++R)=(t,R) := by
+  induction t with
+  | zero => simpa using stripHead_unchanged x R h
+  | succ t ih =>
+    simp [List.replicate_succ,stripHead,ih]
+
+/-- Original local replay with exact carry and delay. A closed segment
+may be deleted only at the SAME complete transducer state. This is
+a sufficient splice certificate, not a statement that repeated columns
+alone imply a valid cut. -/
+theorem delete_closed_segment {s u t : State} {A B E P Q F : List Nat}
+    (ha : Segment s A P u) (_hb : Segment u B Q u) (he : Segment u E F t) :
+    Segment s (A++E) (P++F) t :=
+  segment_append ha he
+
+theorem port_segment_determines_clock (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (g : Nat) (Y : List Nat)
+    (h : Segment (initial g) (C.left++[C.symbol]) Y (stablePort g C.symbol)) :
+    g=sampleOverflow C ∧ Y=(advance C).left := by
+  have ha := (advance_port_segments C hp hs).1
+  have hh := segment_high h
+  have hh' := segment_high ha
+  have hg : g=sampleOverflow C := by
+    change g=highTrace (C.left++[C.symbol]) (C.symbol/10) at hh
+    change sampleOverflow C=highTrace (C.left++[C.symbol]) (C.symbol/10) at hh'
+    exact hh.trans hh'.symm
+  subst g
+  exact ⟨rfl,(segment_unique_with_high h ha rfl).1⟩
+
+theorem port_segment_normalized (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (g r : Nat) (W : List Nat)
+    (hw : W.reverse.head?≠some (toggleSix C.symbol))
+    (h : Segment (initial g) (C.left++[C.symbol])
+      (W++List.replicate r (toggleSix C.symbol)) (stablePort g C.symbol)) :
+    g=sampleOverflow C ∧ (normAdvance C).left=W ∧ leftTrim C=r := by
+  obtain ⟨hg,he⟩ := port_segment_determines_clock C hp hs g _ h
+  have hx := (advance_cert C hp hs).toggle
+  have hrev := congrArg List.reverse he.symm
+  simp only [List.reverse_append,List.reverse_replicate] at hrev
+  have hh := strip_replicate_exact (toggleSix C.symbol) r W.reverse hw
+  refine ⟨hg,?_,?_⟩
+  · change (stripHead (advance C).symbol (advance C).left.reverse).2.reverse=W
+    rw [hx,hrev,hh,List.reverse_reverse]
+  · unfold leftTrim
+    rw [hx,hrev,hh]
+
+#print axioms strip_replicate_exact
+#print axioms delete_closed_segment
+#print axioms port_segment_determines_clock
+#print axioms port_segment_normalized
+#print axioms stock_mono
+#print axioms period_trim_bound
+#print axioms period_offset_exact
+#print axioms period_width_spread
+#print axioms prefix_segment_exact
+#print axioms common_prefix_support
+end Fusion196.PeriodLeftAlignment
