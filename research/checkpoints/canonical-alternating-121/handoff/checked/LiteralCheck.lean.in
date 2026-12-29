@@ -1,0 +1,136 @@
+import LaterAnchor
+import EightFilter
+
+/-!
+The third base-eleven digit excludes a case with the correct outer
+coefficient on the actual orbit. A second input with the same outer
+coefficient passes the test and still has a nonpalindromic successor.
+-/
+namespace Canonical121
+open DecimalDigits FoldedDecimal Lychrel196 Agent2Exterior
+
+set_option maxRecDepth 30000
+set_option maxHeartbeats 4000000
+
+/-- The hypotheses of both literal checks, including the moment suffix,
+are realized at every time. -/
+theorem actual_eight_window (s : Nat) :
+    ∃ D W K U, Track (orbit 196 s) 8 D W K ∧ tailMoments D W U 4 8 := by
+  obtain ⟨D,W,K,h⟩ := track_exists _ 8 (orbit_positive 196 (by decide) s)
+  exact ⟨D,W,K,fun i => carryMoment (columnSum (D i) (W i)) (W i),h,fun _ _ _ => rfl⟩
+
+private def digitAt (n j : Nat) : Nat := n / 10^j % 10
+
+private theorem rowDigits {n L : Nat} (hl : 0 < L)
+    (hp : 0 < digitAt n (L-1)) (hv : value (digitAt n) L = n) :
+    Canonical n (digitAt n) L := by
+  refine ⟨hl,?_,hp,hv⟩
+  intro i _
+  exact Nat.le_of_lt_succ (Nat.mod_lt _ (by decide : 0 < 10))
+
+private theorem observed {s : Nat} {D : Nat → Nat → Nat} {W : Nat → Nat} {K : Nat → Int}
+    (ht : Track (orbit 196 s) 8 D W K) (i : Nat) (hi : i ≤ 8) {n L : Nat}
+    (hn : orbit 196 (s+i) = n) (hc : Canonical n (digitAt n) L) :
+    W i = L ∧ alt (D i) (W i) = alt (digitAt n) L ∧
+      columnSum (D i) (W i) 0 = columnSum (digitAt n) L 0 := by
+  have hd := ht.1 i hi
+  rw [← LychrelCertificates.orbit_add, hn] at hd
+  obtain ⟨hw,ha⟩ := same_alt hc hd
+  refine ⟨hw,ha,?_⟩
+  rw [hw] at hd ⊢
+  have h := value_injective _ _ L hd.2.1 hc.2.1 (hd.2.2.2.trans hc.2.2.2.symm)
+  have hl := hc.1
+  simp only [columnSum,reflected,h 0 hl,h (L-1-0) (by omega)]
+
+/-- Under the physical width tests the odd case is exactly the
+ordinary moment congruence on the final two actual numbers. -/
+theorem eight_odd_iff (s : Nat) (hs : 2 ≤ s)
+    {D : Nat → Nat → Nat} {W : Nat → Nat} {K U : Nat → Int}
+    (ht : Track (orbit 196 s) 8 D W K) (hu : tailMoments D W U 4 8)
+    (h7 : W 7 = W 8) (h0 : W 0 + 1 < W 7) (h4 : W 4 < W 7) (ho : W 7 % 2 ≠ 0) :
+    EightTest W K U ↔
+      (orbit 196 (s+9) : Int) % 1331 = oddTarget (W 8) (alt (D 8) (W 8)) % 1331 := by
+  have hn : 11 ∣ step (orbit 196 s) := by
+    have hk := AstraModular.orbit_preserves_dvd11 (orbit 196 3) (s-2) (by decide)
+    rw [← LychrelCertificates.orbit_add, show 3+(s-2) = s+1 by omega] at hk
+    exact hk
+  have hv := (prefix_precision ht hn hu (by decide) 8 (by decide)).2.2
+    (by omega) (by omega)
+  rw [← LychrelCertificates.orbit_add, show 8+1 = 9 by rfl] at hv
+  rw [EightTest, if_neg ho, hv,actual196_tail_alt s hs ht]
+  rw [and_iff_right h7, and_iff_right h0, and_iff_right h4, h7]
+
+
+theorem literal425 {D : Nat → Nat → Nat} {W : Nat → Nat} {K U : Nat → Int}
+    (ht : Track (orbit 196 417) 8 D W K) (hu : tailMoments D W U 4 8) :
+    W 8 = 187 ∧ columnSum (D 8) (W 8) 0 = 11 ∧ alt (D 8) (W 8) = -33 ∧
+    orbit 196 426 % 1331 = 176 ∧ oddTarget (W 8) (alt (D 8) (W 8)) % 1331 = 902 ∧
+    orbit 196 426 % 121 = (oddTarget (W 8) (alt (D 8) (W 8)) % 121).toNat ∧
+    ¬ EightTest W K U ∧ ¬ Palindrome (orbit 196 426) := by
+  have h0 := observed (L := 185) ht 0 (by decide) time417
+    (rowDigits (by decide) (by decide) (by decide))
+  have h4 := observed (L := 186) ht 4 (by decide) time421
+    (rowDigits (by decide) (by decide) (by decide))
+  have h7 := observed (L := 187) ht 7 (by decide) time424
+    (rowDigits (by decide) (by decide) (by decide))
+  have h8 := observed (L := 187) ht 8 (by decide) time425
+    (rowDigits (by decide) (by decide) (by decide))
+  have hw := h8.1
+  have ha : alt (D 8) (W 8) = -33 := h8.2.1.trans (by decide)
+  have hh : columnSum (D 8) (W 8) 0 = 11 := h8.2.2.trans (by decide)
+  have eh := eight_odd_iff 417 (by decide) ht hu (h7.1.trans hw.symm)
+    (by rw [h0.1,h7.1] <;> decide) (by rw [h4.1,h7.1] <;> decide) (by rw [h7.1] <;> decide)
+  have htarget : oddTarget (W 8) (alt (D 8) (W 8)) % 1331 = 902 := by
+    rw [ha,hw] <;> decide
+  have hr : orbit 196 426 % 1331 = 176 := by
+    change step (orbit 196 425) % 1331 = _
+    rw [time425] <;> decide
+  have hp : ¬ Palindrome (orbit 196 426) := by
+    change ¬ Palindrome (step (orbit 196 425))
+    rw [time425] <;> decide
+  rw [show 417+9 = 426 by rfl,htarget] at eh
+  refine ⟨hw,hh,ha,hr,htarget,?_,?_,hp⟩
+  · rw [ha,hw]
+    have ht' : (oddTarget 187 (-33) % 121).toNat = 55 := by decide
+    rw [ht']
+    omega
+  · rw [eh]
+    omega
+
+theorem literal485 {D : Nat → Nat → Nat} {W : Nat → Nat} {K U : Nat → Int}
+    (ht : Track (orbit 196 477) 8 D W K) (hu : tailMoments D W U 4 8) :
+    W 8 = 211 ∧ columnSum (D 8) (W 8) 0 = 11 ∧ alt (D 8) (W 8) = -77 ∧
+    orbit 196 486 % 1331 = 693 ∧ oddTarget (W 8) (alt (D 8) (W 8)) % 1331 = 693 ∧
+    orbit 196 486 % 121 = (oddTarget (W 8) (alt (D 8) (W 8)) % 121).toNat ∧
+    EightTest W K U ∧ ¬ Palindrome (orbit 196 486) := by
+  have h0 := observed (L := 209) ht 0 (by decide) time477
+    (rowDigits (by decide) (by decide) (by decide))
+  have h4 := observed (L := 210) ht 4 (by decide) time481
+    (rowDigits (by decide) (by decide) (by decide))
+  have h7 := observed (L := 211) ht 7 (by decide) time484
+    (rowDigits (by decide) (by decide) (by decide))
+  have h8 := observed (L := 211) ht 8 (by decide) time485
+    (rowDigits (by decide) (by decide) (by decide))
+  have hw := h8.1
+  have ha : alt (D 8) (W 8) = -77 := h8.2.1.trans (by decide)
+  have hh : columnSum (D 8) (W 8) 0 = 11 := h8.2.2.trans (by decide)
+  have eh := eight_odd_iff 477 (by decide) ht hu (h7.1.trans hw.symm)
+    (by rw [h0.1,h7.1] <;> decide) (by rw [h4.1,h7.1] <;> decide) (by rw [h7.1] <;> decide)
+  have htarget : oddTarget (W 8) (alt (D 8) (W 8)) % 1331 = 693 := by
+    rw [ha,hw] <;> decide
+  have hr : orbit 196 486 % 1331 = 693 := by
+    change step (orbit 196 485) % 1331 = _
+    rw [time485] <;> decide
+  have hp : ¬ Palindrome (orbit 196 486) := by
+    change ¬ Palindrome (step (orbit 196 485))
+    rw [time485] <;> decide
+  rw [show 477+9 = 486 by rfl,htarget] at eh
+  refine ⟨hw,hh,ha,hr,htarget,?_,?_,hp⟩
+  · rw [ha,hw]
+    have ht' : (oddTarget 211 (-77) % 121).toNat = 88 := by decide
+    rw [ht']
+    omega
+  · rw [eh]
+    omega
+
+end Canonical121
