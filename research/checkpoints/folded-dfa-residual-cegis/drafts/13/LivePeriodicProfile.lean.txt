@@ -1,0 +1,149 @@
+import LivePeriod
+
+namespace Fusion196.LivePeriodicProfile
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate Agent107.FoldedDFA.Encoding
+open Fusion196.ChargedCut (alt stats)
+open Fusion196.ChargedSynchronizer Fusion196.ChargedMinImage Fusion196.ChargedMinImagePower
+open Fusion196.ProjectedConnectorRepair
+open Fusion196.LiveRank Fusion196.LivePeriod
+set_option autoImplicit false
+set_option Elab.async false
+
+def CofinalAccepted {N : Nat} (M : DFA N) (P W S : List Nat) (c : Option Nat) : Prop :=
+  ∀ B : Nat, ∃ n : Nat, B<n ∧ M.accepts ⟨(P++wp W n)++S,c⟩
+
+def PositivePower (W p : List Nat) : Prop := ∃ k : Nat, 0<k ∧ p=wp W k
+
+/-- A cofinal accepted periodic family, e.g. if supplied by the
+carry×DFA selection theorem, gives productivity of every block power.
+No claim cofinality follows from a merely carry-aligned family. -/
+theorem cofinal_powers_live {N : Nat} (M : DFA N) (P W S : List Nat) (c : Option Nat)
+    (h : CofinalAccepted M P W S c) (k : Nat) : 0<liveRank M (wp W k) := by
+  obtain ⟨n,hn,ha⟩ := h k
+  have he : wp W n=wp W k++wp W (n-k) := by
+    rw [←wp_add,show k+(n-k)=n by omega]
+  apply accepted_factor_live M P (wp W k) (wp W (n-k)++S) c
+  simpa only [List.append_assoc,he] using ha
+
+theorem cofinal_minimum_power {N : Nat} (M : DFA N) (P W S : List Nat) (c : Option Nat)
+    (h : CofinalAccepted M P W S c) :
+    ∃ k : Nat, 0<k ∧ MinPositive M (PositivePower W) (wp W k) ∧
+      LivePreserves M (wp W k) (wp W k) ∧
+      LiveInjective M (wp W k) (wp W k) := by
+  obtain ⟨p,hp,_⟩ := exists_min_positive M (PositivePower W) (wp W 1)
+    ⟨1,by decide,rfl⟩ (cofinal_powers_live M P W S c h 1)
+  obtain ⟨k,hk,rfl⟩ := hp.1
+  have hpp : PositivePower W (wp W k++wp W k) := ⟨k+k,by omega,by rw [wp_add]⟩
+  have hl : 0<liveRank M (wp W k++wp W k) := by
+    rw [←wp_add]
+    exact cofinal_powers_live M P W S c h (k+k)
+  obtain ⟨hpres,hinj⟩ := min_positive_square_stable M (PositivePower W) _ hp hpp hl
+  exact ⟨k,hk,hp,hpres,hinj⟩
+
+/-- After reading k copies of the periodic block, a cut is in the live
+image of W^k provided the original entire word is accepted. Both its
+first and its final k-block cuts have genuine productive continuations. -/
+theorem accepted_power_cut_entry {N : Nat} (M : DFA N) (P W S : List Nat)
+    (c : Option Nat) (k n : Nat) (hk : k≤n)
+    (ha : M.accepts ⟨(P++wp W n)++S,c⟩) :
+    LiveImage M (wp W k) (M.run M.start (P++wp W k)) ∧
+    LiveImage M (wp W k) (M.run M.start (P++wp W n)) := by
+  have h1 : wp W n=wp W k++wp W (n-k) := by
+    rw [←wp_add,show k+(n-k)=n by omega]
+  have h2 : wp W n=wp W (n-k)++wp W k := by
+    rw [←wp_add,show n-k+k=n by omega]
+  refine ⟨⟨?_,?_⟩,⟨?_,?_⟩⟩
+  · exact ⟨M.run M.start P,(M.run_append _ _ _).symm⟩
+  · refine ⟨wp W (n-k)++S,c,?_⟩
+    change M.final (M.run M.start ((P++wp W n)++S)) c=true at ha
+    rw [h1] at ha
+    rw [←M.run_append]
+    simpa only [List.append_assoc] using ha
+  · refine ⟨M.run M.start (P++wp W (n-k)),?_⟩
+    rw [←M.run_append,List.append_assoc,←h2]
+  · exact ⟨S,c,by
+      change M.final (M.run M.start ((P++wp W n)++S)) c=true at ha
+      rwa [←M.run_append]⟩
+
+/-- The stable LIVE image is genuinely supplied by any cofinal accepted
+periodic family: a positive block power has neutral even charges and
+idempotent partial action, and every sufficiently long accepted member
+enters its live image at both marked block cuts. The power may contain
+HIGH symbols. This is not an all-low repair theorem. -/
+theorem cofinal_neutral_live_image {N : Nat} (M : DFA N) (P W S : List Nat) (c : Option Nat)
+    (h : CofinalAccepted M P W S c) :
+    ∃ k : Nat, 0<k ∧
+      0<liveRank M (wp W k) ∧ (wp W k).length%2=0 ∧ (wp W k).sum%9=0 ∧ alt (wp W k)=0 ∧
+      PartialEq M (wp W k) (wp W k++wp W k) ∧
+      (∀ q, LiveImage M (wp W k) q → M.run q (wp W k)=q) ∧
+      ∀ n, k≤n → M.accepts ⟨(P++wp W n)++S,c⟩ →
+        LiveImage M (wp W k) (M.run M.start (P++wp W k)) ∧
+        LiveImage M (wp W k) (M.run M.start (P++wp W n)) := by
+  obtain ⟨j,hj,hmin,hpres,hinj⟩ := cofinal_minimum_power M P W S c h
+  obtain ⟨t,ht,h2,h9,h11,hper,hr,hid⟩ := neutral_partial_power M (wp W j) hpres hinj
+  have he : wp (wp W j) t=wp W (j*t) := wp_compose W j t
+  have hfix : ∀ q, LiveImage M (wp W (j*t)) q → M.run q (wp W (j*t))=q := by
+    intro q hq
+    rw [←he] at hq ⊢
+    exact hper q ((period_image_eq M (wp W j) t ht hper q).mp hq)
+  rw [he] at h2 h9 h11 hr hid
+  refine ⟨j*t,Nat.mul_pos hj ht,cofinal_powers_live M P W S c h _,h2,h9,h11,hid,hfix,?_⟩
+  exact fun n hn ha => accepted_power_cut_entry M P W S c _ n hn ha
+
+theorem run_power_fixed {N : Nat} (M : DFA N) (q : Fin N) (e : List Nat)
+    (h : M.run q e=q) (n : Nat) : M.run q (wp e n)=q := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [wp_succ,M.run_append,ih,h]
+
+/-- A neutral live idempotent period does not by itself imply a safe
+conflict. It DOES suffice when the prefix that enters the live image
+and the period both have state/charge/length-preserving all-low
+repairs, and the final suffix/center are low. This covers a mixed
+period W supplied by a separate carry×DFA theorem, conditionally on
+actual repair supply. -/
+theorem live_period_repair_conflict {N K : Nat} (M : DFA N) (B : DFA K)
+    (f : (Nat × Nat × Nat × Option Nat) → Fin N → Bool)
+    (minLen : Nat) (hm : ChargedFactor M B f minLen) (hsafe : Safe B)
+    (P e S z : List Nat) (c : Option Nat) (h : Nat) (r : List Nat)
+    (hn : 0<h) (hrl : Low (h::r)) (hzl : Low z) (hsl : Low S)
+    (hc : CenterValid c) (hclow : c.getD 0≤9)
+    (hentry : M.run M.start (h::r)=M.run M.start (P++e))
+    (hentryCharge : SameCharge (h::r) (P++e))
+    (heCharge : SameCharge z e)
+    (hLive : LiveImage M e (M.run M.start (P++e)))
+    (hfix : ∀ q, LiveImage M e q → M.run q e=q)
+    (hrepair : M.run (M.run M.start (P++e)) z=M.run M.start (P++e)) :
+    ∀ n : Nat,
+      Foldable ⟨((P++e)++wp e n)++S,c⟩ →
+      minLen≤(((P++e)++wp e n)++S).length →
+      ¬ B.accepts ⟨((P++e)++wp e n)++S,c⟩ := by
+  intro n hfold hmin hacc
+  let w : Word := ⟨((P++e)++wp e n)++S,c⟩
+  let v : Word := ⟨((h::r)++wp z n)++S,c⟩
+  have hvlow : Low v.pairs := low_append _ _ (low_append _ _ hrl (wp_low _ hzl _)) hsl
+  have hvfold : Foldable v := low_foldable h ((r++wp z n)++S) c hn hvlow hc
+  have hstats : stats v=stats w :=
+    charged_word_same _ _ c (same_append _ _ _ _ (same_append _ _ _ _ hentryCharge
+      (same_power _ _ heCharge n)) (same_refl S))
+  have hstate : M.run M.start v.pairs=M.run M.start w.pairs := by
+    change M.run M.start (((h::r)++wp z n)++S)=M.run M.start (((P++e)++wp e n)++S)
+    simp only [M.run_append]
+    have hq := hfix _ hLive
+    -- Use full-prefix identities rather than a global kernel congruence.
+    simp only [M.run_append] at hentry hrepair hq
+    rw [hentry,run_power_fixed M _ z hrepair n,run_power_fixed M _ e hq n]
+  have hvlen : v.pairs.length=w.pairs.length := congrArg Prod.fst hstats
+  have hva : B.accepts v := by
+    apply (hm v hvfold (by rwa [hvlen])).mpr
+    rw [hstats,hstate]
+    exact (hm w hfold hmin).mp hacc
+  exact low_rejected B hsafe h ((r++wp z n)++S) c hn hvlow hc hclow hva
+
+#print axioms cofinal_powers_live
+#print axioms cofinal_minimum_power
+#print axioms accepted_power_cut_entry
+#print axioms cofinal_neutral_live_image
+#print axioms live_period_repair_conflict
+end Fusion196.LivePeriodicProfile

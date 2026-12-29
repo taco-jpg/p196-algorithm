@@ -1,0 +1,309 @@
+import PhysicalResidual
+
+namespace Fusion196.LiveRank
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.ChargedMinImage Fusion196.ChargedMinImagePower
+open Fusion196.ProjectedConnector Fusion196.ProjectedConnectorRank
+open Fusion196.GlobalRank Fusion196.PhysicalRank
+set_option autoImplicit false
+set_option Elab.async false
+
+def Live {N : Nat} (M : DFA N) (q : Fin N) : Prop :=
+  ∃ p : List Nat, ∃ c : Option Nat, M.final (M.run q p) c=true
+
+theorem live_predecessor {N : Nat} (M : DFA N) (q : Fin N) (b : List Nat)
+    (h : Live M (M.run q b)) : Live M q := by
+  obtain ⟨p,c,h⟩ := h
+  exact ⟨b++p,c,by rwa [M.run_append]⟩
+
+theorem dead_cannot_revive {N : Nat} (M : DFA N) (q : Fin N) (b : List Nat)
+    (h : ¬Live M q) : ¬ Live M (M.run q b) :=
+  fun hb => h (live_predecessor M q b hb)
+
+def LiveImage {N : Nat} (M : DFA N) (p : List Nat) (q : Fin N) : Prop :=
+  InImage M p q ∧ Live M q
+
+private def uniq {α : Type} [DecidableEq α] : List α → List α
+  | [] => []
+  | a::xs => let ys := uniq xs; if a∈ys then ys else a::ys
+
+private theorem uniq_mem {α : Type} [DecidableEq α] (xs : List α) (q : α) :
+    q ∈ uniq xs ↔ q ∈ xs := by
+  induction xs with
+  | nil => simp [uniq]
+  | cons a xs ih =>
+    simp only [uniq]
+    by_cases ha : a ∈ uniq xs
+    · rw [if_pos ha]
+      constructor
+      · intro h; exact List.mem_cons_of_mem a (ih.mp h)
+      · intro h
+        rcases List.mem_cons.mp h with rfl | h
+        · exact ha
+        · exact ih.mpr h
+    · rw [if_neg ha]
+      simp only [List.mem_cons,ih]
+
+private theorem uniq_nodup {α : Type} [DecidableEq α] (xs : List α) :
+    (uniq xs).Nodup := by
+  induction xs with
+  | nil => simp [uniq]
+  | cons a xs ih =>
+    simp only [uniq]
+    by_cases ha : a∈uniq xs
+    · rwa [if_pos ha]
+    · rw [if_neg ha]
+      exact List.nodup_cons.mpr ⟨ha,ih⟩
+
+noncomputable def liveList {N : Nat} (M : DFA N) (p : List Nat) : List (Fin N) := by
+  classical
+  exact (uniq (List.ofFn (fun a : Fin N => M.run a p))).filter (fun q => decide (Live M q))
+
+noncomputable def liveRank {N : Nat} (M : DFA N) (p : List Nat) : Nat :=
+  (liveList M p).length
+
+theorem liveList_mem {N : Nat} (M : DFA N) (p : List Nat) (q : Fin N) :
+    q∈liveList M p ↔ LiveImage M p q := by
+  classical
+  unfold liveList LiveImage
+  unfold InImage
+  rw [List.mem_filter,uniq_mem,List.mem_ofFn,decide_eq_true_eq]
+
+theorem liveList_nodup {N : Nat} (M : DFA N) (p : List Nat) : (liveList M p).Nodup := by
+  classical
+  unfold liveList
+  exact List.Nodup.sublist List.filter_sublist (uniq_nodup _)
+
+private theorem nodup_le_subset {α : Type} [BEq α] [LawfulBEq α]
+    (xs ys : List α) (hn : xs.Nodup) (hsub : xs ⊆ ys) :
+    xs.length≤ys.length := by
+  induction xs generalizing ys with
+  | nil => simp
+  | cons a xs ih =>
+    have hp := List.nodup_cons.mp hn
+    have ha : a∈ys := hsub (List.mem_cons_self)
+    have hs : xs ⊆ ys.erase a := by
+      intro b hb
+      have hne : b≠a := by intro h; apply hp.1; simpa only [h] using hb
+      exact (List.mem_erase_of_ne hne).mpr (hsub (List.mem_cons_of_mem a hb))
+    have hlen := ih (ys.erase a) hp.2 hs
+    have herase : (ys.erase a).length=ys.length-1 := by simp [List.length_erase,ha]
+    have hypos : 0<ys.length := List.length_pos_of_mem ha
+    simp only [List.length_cons]
+    omega
+
+theorem liveRank_le_of_image_subset {N : Nat} (M : DFA N) (p q : List Nat)
+    (h : ∀ a, LiveImage M p a → LiveImage M q a) :
+    liveRank M p≤liveRank M q :=
+  nodup_le_subset _ _ (liveList_nodup M p)
+    (fun a ha => (liveList_mem M q a).mpr (h a ((liveList_mem M p a).mp ha)))
+
+theorem liveRank_zero_iff {N : Nat} (M : DFA N) (p : List Nat) :
+    liveRank M p=0 ↔ ∀ a : Fin N, ¬ Live M (M.run a p) := by
+  constructor
+  · intro h a ha
+    have hm : M.run a p ∈ liveList M p := (liveList_mem M p _).mpr ⟨⟨a,rfl⟩,ha⟩
+    have hp := List.length_pos_of_mem hm
+    change (liveList M p).length=0 at h
+    omega
+  · intro h
+    unfold liveRank
+    apply List.length_eq_zero_iff.mpr
+    cases he : liveList M p with
+    | nil => rfl
+    | cons q qs =>
+      have hm : q∈liveList M p := by rw [he]; simp
+      obtain ⟨⟨a,rfl⟩,ha⟩ := (liveList_mem M p q).mp hm
+      exact False.elim (h a ha)
+
+theorem liveRank_pos_iff {N : Nat} (M : DFA N) (p : List Nat) :
+    0<liveRank M p ↔ ∃ a : Fin N, Live M (M.run a p) := by
+  classical
+  constructor
+  · intro h
+    by_cases he : ∃ a : Fin N, Live M (M.run a p)
+    · exact he
+    · have hz := (liveRank_zero_iff M p).mpr (fun a ha => he ⟨a,ha⟩)
+      omega
+  · rintro ⟨a,ha⟩
+    have hm : M.run a p ∈ liveList M p := (liveList_mem M p _).mpr ⟨⟨a,rfl⟩,ha⟩
+    exact List.length_pos_of_mem hm
+
+theorem liveImage_append_preimage {N : Nat} (M : DFA N) (p b : List Nat) (q : Fin N)
+    (hq : LiveImage M (p++b) q) :
+    ∃ a : Fin N, LiveImage M p a ∧ M.run a b=q := by
+  obtain ⟨⟨a,ha⟩,hl⟩ := hq
+  rw [M.run_append] at ha
+  exact ⟨M.run a p,⟨⟨a,rfl⟩,live_predecessor M _ b (ha.symm ▸ hl)⟩,ha⟩
+
+theorem liveRank_append_le {N : Nat} (M : DFA N) (p b : List Nat) :
+    liveRank M (p++b)≤liveRank M p := by
+  have hsub : liveList M (p++b) ⊆ (liveList M p).map (fun q => M.run q b) := by
+    intro q hq
+    obtain ⟨a,ha,he⟩ := liveImage_append_preimage M p b q ((liveList_mem M _ _).mp hq)
+    exact List.mem_map.mpr ⟨a,(liveList_mem M _ _).mpr ha,he⟩
+  have h := nodup_le_subset _ _ (liveList_nodup M (p++b)) hsub
+  simpa only [liveRank,List.length_map] using h
+
+/-- If any live image point dies, the exact positive live rank strictly
+drops. This may be extinction to zero, not a smaller positive image. -/
+theorem live_death_strict {N : Nat} (M : DFA N) (p b : List Nat)
+    (a : Fin N) (ha : LiveImage M p a) (hd : ¬Live M (M.run a b)) :
+    liveRank M (p++b)<liveRank M p := by
+  have ham := (liveList_mem M p a).mpr ha
+  have hsub : liveList M (p++b) ⊆ ((liveList M p).erase a).map (fun q => M.run q b) := by
+    intro q hq
+    have hqi := (liveList_mem M _ _).mp hq
+    obtain ⟨r,hr,he⟩ := liveImage_append_preimage M p b q hqi
+    have hne : r≠a := by
+      intro h
+      apply hd
+      rw [←h,he]
+      exact hqi.2
+    exact List.mem_map.mpr ⟨r,(List.mem_erase_of_ne hne).mpr ((liveList_mem M _ _).mpr hr),he⟩
+  have hle := nodup_le_subset _ _ (liveList_nodup M (p++b)) hsub
+  have hpos := List.length_pos_of_mem ham
+  simp only [List.length_map,List.length_erase,ham,if_true] at hle
+  unfold liveRank
+  omega
+
+theorem live_merge_strict {N : Nat} (M : DFA N) (p b : List Nat)
+    (a r : Fin N) (ha : LiveImage M p a) (hr : LiveImage M p r)
+    (hne : a≠r) (he : M.run a b=M.run r b) :
+    liveRank M (p++b)<liveRank M p := by
+  have ham := (liveList_mem M p a).mpr ha
+  have hrm := (liveList_mem M p r).mpr hr
+  have hsub : liveList M (p++b) ⊆ ((liveList M p).erase a).map (fun q => M.run q b) := by
+    intro q hq
+    obtain ⟨t,ht,htq⟩ := liveImage_append_preimage M p b q ((liveList_mem M _ _).mp hq)
+    by_cases hh : t=a
+    · rw [hh,he] at htq
+      exact List.mem_map.mpr ⟨r,(List.mem_erase_of_ne hne.symm).mpr hrm,htq⟩
+    · exact List.mem_map.mpr ⟨t,(List.mem_erase_of_ne hh).mpr ((liveList_mem M _ _).mpr ht),htq⟩
+  have hle := nodup_le_subset _ _ (liveList_nodup M (p++b)) hsub
+  have hpos := List.length_pos_of_mem ham
+  simp only [List.length_map,List.length_erase,ham,if_true] at hle
+  unfold liveRank
+  omega
+
+def MinPositive {N : Nat} (M : DFA N) (Allowed : List Nat → Prop) (p : List Nat) : Prop :=
+  Allowed p ∧ 0<liveRank M p ∧ ∀ t, Allowed t → 0<liveRank M t → liveRank M p≤liveRank M t
+
+theorem exists_min_positive {N : Nat} (M : DFA N) (Allowed : List Nat → Prop)
+    (p : List Nat) (hp : Allowed p) (hl : 0<liveRank M p) :
+    ∃ e : List Nat, MinPositive M Allowed e ∧ liveRank M e≤liveRank M p := by
+  classical
+  have haux : ∀ k : Nat, ∀ p : List Nat, Allowed p → 0<liveRank M p → liveRank M p=k →
+      ∃ e : List Nat, MinPositive M Allowed e ∧ liveRank M e≤k := by
+    intro k
+    induction k using Nat.strongRecOn with
+    | ind k ih =>
+      intro p hp hl hpk
+      by_cases h : ∃ t : List Nat, Allowed t ∧ 0<liveRank M t ∧ liveRank M t<k
+      · obtain ⟨t,ht,htp,htk⟩ := h
+        obtain ⟨e,he,hle⟩ := ih (liveRank M t) htk t ht htp rfl
+        exact ⟨e,he,by omega⟩
+      · refine ⟨p,⟨hp,hl,?_⟩,by omega⟩
+        intro t ht htp
+        by_cases hle : k≤liveRank M t
+        · omega
+        · exact False.elim (h ⟨t,ht,htp,by omega⟩)
+  exact haux (liveRank M p) p hp hl rfl
+
+def LiveInjective {N : Nat} (M : DFA N) (p b : List Nat) : Prop :=
+  ∀ a r, LiveImage M p a → LiveImage M p r → M.run a b=M.run r b → a=r
+
+def LiveSurvives {N : Nat} (M : DFA N) (p b : List Nat) : Prop :=
+  ∀ a, LiveImage M p a → Live M (M.run a b)
+
+def LivePreserves {N : Nat} (M : DFA N) (p b : List Nat) : Prop :=
+  ∀ a, LiveImage M p a → LiveImage M p (M.run a b)
+
+/-- A minimum POSITIVE live rank does not imply a stable total action:
+a permitted continuation is either extinct, or its action on the
+entire current live image survives and is injective with same rank. -/
+theorem min_positive_append_dichotomy {N : Nat} (M : DFA N)
+    (Allowed : List Nat → Prop) (p b : List Nat)
+    (hp : MinPositive M Allowed p) (hb : Allowed (p++b)) :
+    liveRank M (p++b)=0 ∨
+    (liveRank M (p++b)=liveRank M p ∧ LiveSurvives M p b ∧ LiveInjective M p b) := by
+  classical
+  by_cases hzero : liveRank M (p++b)=0
+  · exact Or.inl hzero
+  · have hpos : 0<liveRank M (p++b) := by omega
+    have hr := hp.2.2 _ hb hpos
+    have hle := liveRank_append_le M p b
+    refine Or.inr ⟨by omega,?_ ,?_⟩
+    · intro a ha
+      by_cases h : Live M (M.run a b)
+      · exact h
+      · have hh := live_death_strict M p b a ha h
+        omega
+    · intro a r ha hr' he
+      by_cases hh : a=r
+      · exact hh
+      · have hz := live_merge_strict M p b a r ha hr' hh he
+        omega
+
+theorem liveImage_suffix_subset {N : Nat} (M : DFA N) (a b : List Nat)
+    (q : Fin N) (h : LiveImage M (a++b) q) : LiveImage M b q := by
+  obtain ⟨⟨r,hr⟩,hl⟩ := h
+  rw [M.run_append] at hr
+  exact ⟨⟨M.run r a,hr⟩,hl⟩
+
+theorem live_equal_card_subset {N : Nat} (M : DFA N) (p q : List Nat)
+    (hsub : ∀ z, LiveImage M p z → LiveImage M q z)
+    (heq : liveRank M p=liveRank M q) :
+    ∀ z, LiveImage M q z → LiveImage M p z := by
+  classical
+  intro z hz
+  by_cases h : LiveImage M p z
+  · exact h
+  · exfalso
+    have hzm := (liveList_mem M q z).mpr hz
+    have hs : liveList M p ⊆ (liveList M q).erase z := by
+      intro r hr
+      have hr' := (liveList_mem M p r).mp hr
+      have hne : r≠z := by intro he; apply h; rwa [←he]
+      exact (List.mem_erase_of_ne hne).mpr ((liveList_mem M q r).mpr (hsub r hr'))
+    have hh := nodup_le_subset _ _ (liveList_nodup M p) hs
+    have hpos := List.length_pos_of_mem hzm
+    simp only [List.length_erase,hzm,if_true] at hh
+    unfold liveRank at heq
+    omega
+
+/-- If a minimum-positive image survives its own square, then the
+whole live image is actually stable under its generator: image equality
+follows from the suffix subset and equal cardinality. -/
+theorem min_positive_square_stable {N : Nat} (M : DFA N)
+    (Allowed : List Nat → Prop) (p : List Nat)
+    (hp : MinPositive M Allowed p) (hpp : Allowed (p++p))
+    (hpos : 0<liveRank M (p++p)) :
+    LivePreserves M p p ∧ LiveInjective M p p := by
+  rcases min_positive_append_dichotomy M Allowed p p hp hpp with hzero | h
+  · omega
+  · refine ⟨?_,h.2.2⟩
+    intro q hq
+    obtain ⟨⟨a,ha⟩,hl⟩ := hq
+    apply liveImage_suffix_subset M p p
+    refine ⟨⟨a,by rw [M.run_append,ha]⟩,?_⟩
+    exact h.2.1 q ⟨⟨a,ha⟩,hl⟩
+
+/-- Every actual accepted factor has positive live rank. In particular
+a valid zero-live-rank word can NEVER occur as a factor of acceptance. -/
+theorem accepted_factor_live {N : Nat} (M : DFA N) (a v b : List Nat) (c : Option Nat)
+    (ha : M.accepts ⟨(a++v)++b,c⟩) : 0<liveRank M v := by
+  apply (liveRank_pos_iff M v).mpr
+  refine ⟨M.run M.start a,⟨b,c,?_⟩⟩
+  change M.final (M.run M.start ((a++v)++b)) c=true at ha
+  simpa only [M.run_append] using ha
+
+#print axioms liveRank_zero_iff
+#print axioms liveRank_append_le
+#print axioms live_death_strict
+#print axioms live_merge_strict
+#print axioms exists_min_positive
+#print axioms min_positive_append_dichotomy
+#print axioms min_positive_square_stable
+#print axioms accepted_factor_live
+end Fusion196.LiveRank

@@ -1,0 +1,205 @@
+import LiveRank
+
+namespace Fusion196.LivePeriod
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ChargedCut (alt)
+open Fusion196.ChargedTail Fusion196.ChargedMinImagePower
+open Fusion196.ProjectedConnector (return_multiple)
+open Fusion196.LiveRank
+set_option autoImplicit false
+set_option Elab.async false
+
+def LivePeriod {N : Nat} (M : DFA N) (p b : List Nat) (k : Nat) : Prop :=
+  ∀ q : Fin N, LiveImage M p q → M.run q (wp b k)=q
+
+theorem preserve_powers {N : Nat} (M : DFA N) (p b : List Nat)
+    (hb : LivePreserves M p b) (k : Nat) : LivePreserves M p (wp b k) := by
+  induction k with
+  | zero => intro q hq; simpa using hq
+  | succ k ih =>
+    intro q hq
+    rw [wp_succ,M.run_append]
+    exact hb _ (ih q hq)
+
+theorem injective_powers {N : Nat} (M : DFA N) (p b : List Nat)
+    (hb : LivePreserves M p b) (hi : LiveInjective M p b) (k : Nat) :
+    LiveInjective M p (wp b k) := by
+  induction k with
+  | zero => intro q r _ _ he; simpa using he
+  | succ k ih =>
+    intro q r hq hr he
+    rw [wp_succ,M.run_append,M.run_append] at he
+    have hpres := preserve_powers M p b hb k
+    exact ih q r hq hr (hi _ _ (hpres q hq) (hpres r hr) he)
+
+/-- Finite recurrence restricted to surviving image states, not dead
+outputs. Requires both preservation and injectivity on the live image. -/
+theorem live_point_period {N : Nat} (M : DFA N) (p b : List Nat)
+    (hb : LivePreserves M p b) (hi : LiveInjective M p b) (q : Fin N)
+    (hq : LiveImage M p q) : ∃ k : Nat, 0<k ∧ M.run q (wp b k)=q := by
+  classical
+  let f (i : Fin (N+1)) := M.run q (wp b i.val)
+  have hex : ∃ i j : Fin (N+1), i<j ∧ f i=f j := by
+    by_cases h : ∃ i j : Fin (N+1), i<j ∧ f i=f j
+    · exact h
+    · have hinj : ∀ i j : Fin (N+1), f i=f j → i=j := by
+        intro i j he
+        by_cases hij : i=j
+        · exact hij
+        · have hh : i<j ∨ j<i := by
+            have hne : i.val≠j.val := fun hval => hij (Fin.ext hval)
+            change i.val<j.val ∨ j.val<i.val
+            omega
+          rcases hh with hh | hh
+          · exact False.elim (h ⟨i,j,hh,he⟩)
+          · exact False.elim (h ⟨j,i,hh,he.symm⟩)
+      have hle := fin_injective_le (N+1) N f hinj
+      omega
+  obtain ⟨i,j,hij,he⟩ := hex
+  let k := j.val-i.val
+  have hk : 0<k := by change i.val<j.val at hij; unfold k; omega
+  have hj : j.val=k+i.val := by change i.val<j.val at hij; unfold k; omega
+  change M.run q (wp b i.val)=M.run q (wp b j.val) at he
+  rw [hj,wp_add,M.run_append] at he
+  have hr := preserve_powers M p b hb k q hq
+  exact ⟨k,hk,(injective_powers M p b hb hi i.val q _ hq hr he).symm⟩
+
+private theorem period_list {N : Nat} (M : DFA N) (p b : List Nat)
+    (hb : LivePreserves M p b) (hi : LiveInjective M p b)
+    (qs : List (Fin N)) (hqs : ∀ a∈qs, LiveImage M p a) :
+    ∃ k : Nat, 0<k ∧ ∀ a∈qs,M.run a (wp b k)=a := by
+  induction qs with
+  | nil => exact ⟨1,by decide,by simp⟩
+  | cons q qs ih =>
+    obtain ⟨a,ha,har⟩ := live_point_period M p b hb hi q (hqs q (by simp))
+    obtain ⟨k,hk,hkr⟩ := ih (fun y hy => hqs y (List.mem_cons_of_mem _ hy))
+    refine ⟨k*a,Nat.mul_pos hk ha,?_⟩
+    intro y hy
+    rcases List.mem_cons.mp hy with rfl | hy
+    · rw [Nat.mul_comm]
+      exact return_multiple M b _ a har k
+    · exact return_multiple M b _ k (hkr y hy) a
+
+theorem exists_live_period {N : Nat} (M : DFA N) (p b : List Nat)
+    (hb : LivePreserves M p b) (hi : LiveInjective M p b) :
+    ∃ k : Nat, 0<k ∧ LivePeriod M p b k := by
+  obtain ⟨k,hk,he⟩ := period_list M p b hb hi (liveList M p)
+    (fun a ha => (liveList_mem M p a).mp ha)
+  exact ⟨k,hk,fun q hq => he q ((liveList_mem M p q).mpr hq)⟩
+
+theorem period_multiple {N : Nat} (M : DFA N) (p b : List Nat)
+    (k : Nat) (h : LivePeriod M p b k) (n : Nat) : LivePeriod M p b (k*n) :=
+  fun q hq => return_multiple M b q k (h q hq) n
+
+theorem period_image_eq {N : Nat} (M : DFA N) (p : List Nat) (k : Nat)
+    (hk : 0<k) (h : LivePeriod M p p k) :
+    ∀ q, LiveImage M (wp p k) q ↔ LiveImage M p q := by
+  intro q
+  constructor
+  · intro hq
+    have he : wp p k=wp p (k-1)++p := by
+      rw [←wp_succ,show k-1+1=k by omega]
+    rw [he] at hq
+    exact liveImage_suffix_subset M _ p q hq
+  · intro hq
+    exact ⟨⟨q,h q hq⟩,hq.2⟩
+
+/-- Partial equality ignores the exact rejecting state, but handles
+extinction exactly: both sides have the same productive domain, and
+every surviving output state agrees. -/
+def PartialEq {N : Nat} (M : DFA N) (a b : List Nat) : Prop :=
+  ∀ q : Fin N,
+    (Live M (M.run q a) ↔ Live M (M.run q b)) ∧
+    (Live M (M.run q a) → M.run q a=M.run q b)
+
+theorem partial_idempotent_of_period {N : Nat} (M : DFA N) (p : List Nat) (k : Nat)
+    (hk : 0<k) (h : LivePeriod M p p k) :
+    PartialEq M (wp p k) (wp p k++wp p k) := by
+  intro q
+  have heq : Live M (M.run q (wp p k)) →
+      M.run (M.run q (wp p k)) (wp p k)=M.run q (wp p k) := by
+    intro hl
+    apply h
+    exact (period_image_eq M p k hk h _).mp ⟨⟨q,rfl⟩,hl⟩
+  refine ⟨⟨?_,?_⟩,?_⟩
+  · intro hl
+    rw [M.run_append,heq hl]
+    exact hl
+  · intro hl
+    rw [M.run_append] at hl
+    exact live_predecessor M _ _ hl
+  · intro hl
+    rw [M.run_append,heq hl]
+
+private theorem sum_append (p q : List Nat) : (p++q).sum=p.sum+q.sum := by
+  induction p with
+  | nil => simp
+  | cons x xs ih => simp only [List.cons_append,List.sum_cons,ih]; omega
+
+theorem wp_sum (p : List Nat) (k : Nat) : (wp p k).sum=k*p.sum := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [wp_succ,sum_append,ih,Nat.succ_mul]
+
+theorem wp_compose (p : List Nat) (k n : Nat) :
+    wp (wp p k) n=wp p (k*n) := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [wp_succ,ih,Nat.mul_succ,wp_add]
+
+theorem even_wp_alt (p : List Nat) (he : p.length%2=0) (k : Nat) :
+    alt (wp p k)=(k*alt p)%11 := by
+  induction k with
+  | zero => simp [alt]
+  | succ k ih =>
+    have hp : (wp p k).length%2=0 := by
+      rw [wp_length,Nat.mul_mod,he]
+      simp
+    rw [wp_succ,alt_append,if_pos hp,ih,Nat.succ_mul]
+    omega
+
+theorem charge_neutral_198 (p : List Nat) :
+    (wp p 198).length%2=0 ∧ (wp p 198).sum%9=0 ∧ alt (wp p 198)=0 := by
+  refine ⟨?_,?_,?_⟩
+  · rw [wp_length]; omega
+  · rw [wp_sum]; omega
+  · have he : (wp p 2).length%2=0 := by rw [wp_length]; omega
+    have h := even_wp_alt (wp p 2) he 99
+    rw [wp_compose] at h
+    change alt (wp p 198) = (99*alt (wp p 2))%11 at h
+    omega
+
+/-- A live-stable word has a positive even, charge-neutral POWER whose
+partial action is idempotent and whose exact live image is unchanged.
+No assertion that an arbitrary CRT repair survives. -/
+theorem neutral_partial_power {N : Nat} (M : DFA N) (p : List Nat)
+    (hp : LivePreserves M p p) (hi : LiveInjective M p p) :
+    ∃ k : Nat, 0<k ∧
+      (wp p k).length%2=0 ∧ (wp p k).sum%9=0 ∧ alt (wp p k)=0 ∧
+      LivePeriod M p p k ∧ liveRank M (wp p k)=liveRank M p ∧
+      PartialEq M (wp p k) (wp p k++wp p k) := by
+  obtain ⟨k,hk,hper⟩ := exists_live_period M p p hp hi
+  let K := k*198
+  have hK : 0<K := Nat.mul_pos hk (by decide)
+  have hper' : LivePeriod M p p K := period_multiple M p p k hper 198
+  have hpow : wp p K=wp (wp p 198) k := by
+    rw [wp_compose]
+    exact congrArg (wp p) (Nat.mul_comm k 198)
+  obtain ⟨hp2,hp9,hp11⟩ := charge_neutral_198 p
+  have hc : (wp p K).length%2=0 ∧ (wp p K).sum%9=0 ∧ alt (wp p K)=0 := by
+    rw [hpow]
+    exact wp_neutral _ hp2 hp9 hp11 k
+  have hr : liveRank M (wp p K)=liveRank M p := by
+    apply Nat.le_antisymm
+    · exact liveRank_le_of_image_subset M _ _ (fun q => (period_image_eq M p K hK hper' q).mp)
+    · exact liveRank_le_of_image_subset M _ _ (fun q => (period_image_eq M p K hK hper' q).mpr)
+  exact ⟨K,hK,hc.1,hc.2.1,hc.2.2,hper',hr,partial_idempotent_of_period M p K hK hper'⟩
+
+#print axioms live_point_period
+#print axioms exists_live_period
+#print axioms period_image_eq
+#print axioms partial_idempotent_of_period
+#print axioms charge_neutral_198
+#print axioms neutral_partial_power
+end Fusion196.LivePeriod

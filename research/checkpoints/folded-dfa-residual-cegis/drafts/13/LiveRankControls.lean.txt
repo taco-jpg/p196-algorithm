@@ -1,0 +1,240 @@
+import LivePeriodicProfile
+
+namespace Fusion196.LiveRankControls
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage Fusion196.PhysicalRank
+open Fusion196.ChargedMinImage Fusion196.ChargedMinImagePower
+open Fusion196.ProjectedConnectorRepair
+open Fusion196.LiveRank Fusion196.LivePeriod Fusion196.LivePeriodicProfile
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Alone, exact physical acceptance, Safe and seed acceptance do not
+prevent productive low words from becoming extinct: this machine
+accepts precisely the seed, and fails Closed at its next successor. -/
+def seedOnly : DFA 3 where
+  positive := by decide
+  step q x := if q=0 ∧ x=7 then 1 else 2
+  final q c := decide (q=1 ∧ c=some 18)
+
+theorem seedOnly_sink (p : List Nat) : seedOnly.run 2 p=2 := by
+  induction p with
+  | nil => rfl
+  | cons x xs ih =>
+    rw [DFA.run_cons]
+    have h : seedOnly.step 2 x=2 := by simp [seedOnly]
+    rw [h,ih]
+
+theorem seedOnly_one_sink (x : Nat) (p : List Nat) :
+    seedOnly.run 1 (x::p)=2 := by
+  rw [DFA.run_cons]
+  have h : seedOnly.step 1 x=2 := by simp [seedOnly]
+  rw [h,seedOnly_sink]
+
+theorem seedOnly_accepts_iff (w : Word) : seedOnly.accepts w ↔ w=⟨[7],some 18⟩ := by
+  constructor
+  · intro ha
+    cases w with
+    | mk p c =>
+      cases p with
+      | nil => simp [DFA.accepts,DFA.start,seedOnly] at ha
+      | cons x xs =>
+        change seedOnly.final (seedOnly.run seedOnly.start (x::xs)) c=true at ha
+        rw [DFA.run_cons] at ha
+        by_cases hx : x=7
+        · have hstep : seedOnly.step seedOnly.start x=1 := by simp [seedOnly,DFA.start,hx]
+          rw [hstep] at ha
+          cases xs with
+          | nil =>
+            have hc : c=some 18 := by simpa [DFA.run_nil,seedOnly] using ha
+            simp [hx,hc]
+          | cons y ys =>
+            rw [seedOnly_one_sink] at ha
+            contradiction
+        · have hstep : seedOnly.step seedOnly.start x=2 := by simp [seedOnly,DFA.start,hx]
+          rw [hstep,seedOnly_sink] at ha
+          contradiction
+  · intro h
+    rw [h]
+    unfold DFA.accepts
+    decide +kernel
+
+theorem seedOnly_physicalOnly : PhysicalOnly seedOnly := by
+  intro w ha
+  rw [(seedOnly_accepts_iff w).mp ha]
+  exact original_seed_foldable
+
+theorem seedOnly_safe : Safe seedOnly := by
+  intro L q had ha
+  apply Fusion196.PhysicalSafeRankControl.control_safe L q had
+  rw [(seedOnly_accepts_iff _).mp ha]
+  exact Fusion196.PhysicalSafeRankControl.control_seed
+
+theorem seedOnly_seed : seedOnly.accepts ⟨[7],some 18⟩ := (seedOnly_accepts_iff _).mpr rfl
+
+theorem seedOnly_not_closed : ¬ Closed seedOnly := by
+  intro hc
+  have hr : Ready ⟨[7],some 18⟩ := by decide +kernel
+  have ha := ready_step_accepted seedOnly hc hr seedOnly_seed
+  have hbad : ¬ seedOnly.accepts (stepWord ⟨[7],some 18⟩) := by
+    unfold DFA.accepts
+    decide +kernel
+  exact hbad ha
+
+theorem seedOnly_live1 : Live seedOnly 1 := ⟨[],some 18,by decide⟩
+
+theorem seedOnly_dead2 : ¬ Live seedOnly 2 := by
+  rintro ⟨s,c,he⟩
+  rw [seedOnly_sink] at he
+  contradiction
+
+theorem seedOnly_liveImage7 (q : Fin 3) : LiveImage seedOnly [7] q ↔ q=1 := by
+  constructor
+  · rintro ⟨⟨a,rfl⟩,hl⟩
+    by_cases h : a=0
+    · subst a; rfl
+    · have he : seedOnly.run a [7]=2 := by simp [seedOnly,h]
+      rw [he] at hl
+      exact False.elim (seedOnly_dead2 hl)
+  · intro h
+    subst q
+    exact ⟨⟨0,rfl⟩,seedOnly_live1⟩
+
+theorem seedOnly_rank7 : liveRank seedOnly [7]=1 := by
+  have hmem (q : Fin 3) : q∈liveList seedOnly [7] ↔ q=1 :=
+    (liveList_mem _ _ _).trans (seedOnly_liveImage7 q)
+  have h : liveList seedOnly [7]=[1] := by
+    have h1 : (1:Fin 3)∈liveList seedOnly [7] := (hmem 1).mpr rfl
+    have hn := liveList_nodup seedOnly [7]
+    cases he : liveList seedOnly [7] with
+    | nil => rw [he] at h1; contradiction
+    | cons a as =>
+      have ha : a=1 := (hmem a).mp (by rw [he]; simp)
+      subst a
+      have hnil : as=[] := by
+        cases as with
+        | nil => rfl
+        | cons x xs =>
+          have hx : x=1 := (hmem x).mp (by rw [he]; simp)
+          subst x
+          rw [he] at hn
+          have hh := (List.nodup_cons.mp hn).1
+          exact False.elim (hh (by simp))
+      rw [hnil]
+  unfold liveRank
+  rw [h]
+  rfl
+
+theorem seedOnly_positive_min : MinPositive seedOnly Low [7] := by
+  have h := seedOnly_rank7
+  refine ⟨by simp [Low],by omega,?_⟩
+  intro t ht hp
+  omega
+
+/-- Every NONEMPTY continuation of the minimum-positive low word [7]
+has live rank zero, including any two-symbol CRT repair. Hence ordinary
+neutral-power lemma without square survival would be false. -/
+theorem seedOnly_extinction (x : Nat) (p : List Nat) :
+    liveRank seedOnly ([7]++x::p)=0 := by
+  apply (liveRank_zero_iff _ _).mpr
+  intro a
+  rw [DFA.run_append]
+  by_cases h : a=0
+  · subst a
+    have he : seedOnly.run 0 [7]=1 := rfl
+    rw [he,seedOnly_one_sink]
+    exact seedOnly_dead2
+  · have he : seedOnly.run a [7]=2 := by simp [seedOnly,h]
+    rw [he,seedOnly_sink]
+    exact seedOnly_dead2
+
+abbrev mixedControl := Fusion196.PhysicalSafeRankControl.control
+
+theorem mixedControl_live2 : Live mixedControl 2 := ⟨[],none,by decide⟩
+theorem mixedControl_dead3 : ¬ Live mixedControl 3 := by
+  rintro ⟨s,c,he⟩
+  rw [Fusion196.PhysicalSafeRankControl.dead_run] at he
+  contradiction
+
+/-- Genuine cofinal period whose body starts LOW but contains a high
+letter, in an exact physical Safe seed machine. Closure is still
+false. Shows cofinal accepted mixed words alone cannot guarantee a
+low counterpart. -/
+theorem mixed_cofinal : CofinalAccepted mixedControl [1] [1,10] [] none := by
+  intro B
+  refine ⟨B+1,by omega,?_⟩
+  have he : ∀ n : Nat, mixedControl.run 1 (wp [1,10] (n+1))=2 := by
+    intro n
+    induction n with
+    | zero => decide +kernel
+    | succ n ih =>
+      rw [wp_succ,DFA.run_append,ih]
+      decide +kernel
+  change mixedControl.final (mixedControl.run mixedControl.start (([1]++wp [1,10] (B+1))++[])) none=true
+  rw [List.append_nil,DFA.run_append]
+  have h1 : mixedControl.run mixedControl.start [1]=1 := by decide
+  rw [h1,he]
+  decide
+
+theorem mixed_live_image (q : Fin 4) : LiveImage mixedControl [1,10] q ↔ q=2 := by
+  constructor
+  · rintro ⟨⟨a,rfl⟩,hl⟩
+    have h : ∀ a : Fin 4, mixedControl.run a [1,10]=2 ∨ mixedControl.run a [1,10]=3 := by decide +kernel
+    rcases h a with h2 | h3
+    · exact h2
+    · rw [h3] at hl
+      exact False.elim (mixedControl_dead3 hl)
+  · intro h
+    subst q
+    exact ⟨⟨2,by decide⟩,mixedControl_live2⟩
+
+/-- The low exact-charge period [2,0] DOES fix the mixed period's
+stable live image, but the low entry is impossible. This isolates the
+missing premise of live_period_repair_conflict even when the period
+itself and precise CRT repair are harmless on the live image. -/
+theorem mixed_repair_preserves :
+    SameCharge [2,0] [1,10] ∧
+    (∀ q, LiveImage mixedControl [1,10] q → mixedControl.run q [1,10]=q) ∧
+    (∀ q, LiveImage mixedControl [1,10] q → mixedControl.run q [2,0]=q) := by
+  refine ⟨?_,?_,?_⟩
+  · unfold SameCharge
+    decide +kernel
+  · intro q hq
+    rw [(mixed_live_image q).mp hq]
+    decide
+  · intro q hq
+    rw [(mixed_live_image q).mp hq]
+    decide
+
+theorem mixed_entry_outside :
+    ¬ LiveImage mixedControl [1,10] (mixedControl.run mixedControl.start [1]) := by
+  intro h
+  have hh := (mixed_live_image _).mp h
+  contradiction
+
+theorem mixed_no_low_entry (p : List Nat) (hp : Low p) :
+    ¬ LiveImage mixedControl [1,10] (mixedControl.run mixedControl.start p) := by
+  intro h
+  have hh := (mixed_live_image _).mp h
+  have hacc : mixedControl.accepts ⟨p,none⟩ := by
+    change mixedControl.final (mixedControl.run mixedControl.start p) none=true
+    rw [hh]
+    decide
+  rcases (Fusion196.PhysicalSafeRankControl.accepted_data _ hacc).2 with h10 | hn
+  · have hh := hp 10 h10
+    omega
+  · contradiction
+
+#print axioms seedOnly_physicalOnly
+#print axioms seedOnly_safe
+#print axioms seedOnly_seed
+#print axioms seedOnly_not_closed
+#print axioms seedOnly_positive_min
+#print axioms seedOnly_extinction
+#print axioms mixed_cofinal
+#print axioms mixed_live_image
+#print axioms mixed_repair_preserves
+#print axioms mixed_entry_outside
+#print axioms mixed_no_low_entry
+end Fusion196.LiveRankControls
