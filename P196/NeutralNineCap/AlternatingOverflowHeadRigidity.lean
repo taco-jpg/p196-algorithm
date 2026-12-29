@@ -38,6 +38,7 @@ theorem three_clock_values_give_pair_head_law
   let Q : Nat→Nat := nextColumns q L
   let L1 := nextWidth q L
   let R : Nat→Nat := nextColumns Q L1
+  have hgrowQ : carry Q L1=1 := hgrow
   have hQ : Admissible L1 Q :=
     NormalizationBridge.admissible_next q L hAd
   have hR : Admissible (nextWidth Q L1) R :=
@@ -68,7 +69,8 @@ theorem three_clock_values_give_pair_head_law
   have hQten : 10≤Q 0 := by omega
   have hdiv : Q 0/10=1 := by omega
   rw [hdiv] at hg
-  exact ⟨hsmall,hb,hfirst,by omega⟩
+  have hpair : R 0+9=2*q 0+carry q (L-1) := by omega
+  exact ⟨hsmall,hb,hfirst,hpair⟩
 
 private theorem recurrence_forces_heads
     (u b : Nat→Nat)

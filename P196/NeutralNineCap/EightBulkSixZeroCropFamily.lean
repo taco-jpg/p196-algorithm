@@ -173,9 +173,9 @@ private theorem target_parent_lookup_split (hI : D2Inverse) :
     (domain5 hI).lookup ⟨clock 1,[10,2,11,14,6],1⟩=
         some ⟨8012,by change 8012<382470; decide⟩ := by
   have hv :
-      (domain5 hI).vertex ⟨8011,by change 8011<382470; decide⟩=
+      (domain5 hI).vertex (⟨8011,by decide⟩ : Fin 382470)=
         ⟨clock 1,[10,2,11,14,6],0⟩ ∧
-      (domain5 hI).vertex ⟨8012,by change 8012<382470; decide⟩=
+      (domain5 hI).vertex (⟨8012,by decide⟩ : Fin 382470)=
         ⟨clock 1,[10,2,11,14,6],1⟩ := by
     simp only [
     domain5,domain4,domain3,liftDomain,liftVertex,bitFin,

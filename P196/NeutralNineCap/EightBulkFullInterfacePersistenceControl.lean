@@ -73,6 +73,7 @@ private theorem source_facts :
     carry controlRow 38=highIn 1 ∧ carry controlRow 56=0 ∧
     carry controlRow 1=0 ∧ carry controlRow 47=0 ∧
     carry controlRow 19=1 ∧ carry controlRow 28=1 := by
+  unfold IsCandidate
   decide +kernel
 
 private theorem row_admissible : Admissible 56 controlRow := by
