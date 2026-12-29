@@ -1,0 +1,156 @@
+import UniversalDeletion
+import OrbitCuts
+
+/-!
+Arbitrary long chains of universal deletion cuts in every sufficiently
+long word, hence in every sufficiently late row of the actual 196 orbit.
+The choice of positions is independent of all k-state machines.
+-/
+namespace Fusion196.UniversalDeletion.Cuts
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.Positive Fusion196.UniversalProfiles (fold_bounded)
+open Fusion196.OrbitCuts (W Q row long legal accepted)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2500000
+set_option maxRecDepth 5000
+
+variable {k m d : Nat}
+
+def Chain (k m d : Nat) (xs : List Letter) : Prop :=
+  ∃ p : Fin m → List Letter,
+    (∀ i, d < (p i).length ∧ ∃ s : List Letter, d ≤ s.length ∧ xs = p i ++ s) ∧
+    ∀ i j : Fin m, i.val < j.val → (p i).length < (p j).length ∧ Smaller k (p i) (p j)
+
+private def Escape (k m d : Nat) (p : List Letter) : Prop :=
+  ∀ n, ∃ s : List Letter, n ≤ s.length ∧ ¬ Chain k m d (p ++ s)
+
+private theorem grows_index {f : Nat → Nat}
+    (h : ∀ i j, i < j → f i < f j) (i : Nat) : i ≤ f i := by
+  induction i with
+  | zero => exact Nat.zero_le _
+  | succ n ih => have := h n (n+1) (by omega); omega
+
+private theorem escape_next (p : List Letter) (hp : Escape k m d p) :
+    ∃ x, Escape k m d (p ++ [x]) := by
+  have hx (i : Nat) : ∃ y : Letter × List Letter, i ≤ y.2.length ∧
+      ¬ Chain k m d ((p ++ [y.1]) ++ y.2) := by
+    obtain ⟨s,hs,hb⟩ := hp (i+1)
+    cases s with
+    | nil => simp at hs
+    | cons x xs =>
+      refine ⟨(x,xs),?_,?_⟩
+      · simpa using hs
+      · simpa only [List.append_assoc,List.singleton_append] using hb
+  let z := fun i => Classical.choose (hx i)
+  obtain ⟨f,hf,he⟩ := subsequence (fin_wqo 19) (fun i => (z i).1)
+  refine ⟨(z (f 0)).1,?_⟩
+  intro n
+  have hs : f (n+1) ≤ (z (f (n+1))).2.length ∧
+      ¬ Chain k m d ((p ++ [(z (f (n+1))).1]) ++ (z (f (n+1))).2) :=
+    Classical.choose_spec (hx (f (n+1)))
+  have hh := grows_index hf (n+1)
+  refine ⟨(z (f (n+1))).2,by omega,?_⟩
+  rw [he 0 (n+1) (by omega)]
+  exact hs.2
+
+theorem uniform_chain (k m d : Nat) :
+    ∃ B, ∀ xs : List Letter, B ≤ xs.length → Chain k m d xs := by
+  apply Classical.byContradiction
+  intro hn
+  have first : Escape k m d [] := by
+    intro n
+    apply Classical.byContradiction
+    intro h
+    exact hn ⟨n,fun xs hx => Classical.byContradiction (fun h' => h ⟨xs,hx,h'⟩)⟩
+  let S := {p : List Letter // Escape k m d p}
+  let next (p : S) : S :=
+    ⟨p.val ++ [Classical.choose (escape_next p.val p.property)],
+      Classical.choose_spec (escape_next p.val p.property)⟩
+  let branch : Nat → S := Nat.rec (motive := fun _ => S) ⟨[],first⟩ (fun _ p => next p)
+  let g := fun i => (branch i).val
+  have step (i : Nat) : ∃ x, g (i+1) = g i ++ [x] :=
+    ⟨Classical.choose (escape_next _ (branch i).property),rfl⟩
+  have len (i : Nat) : (g i).length = i := by
+    induction i with
+    | zero => rfl
+    | succ n ih =>
+      obtain ⟨x,hx⟩ := step n
+      simp only [hx,List.length_append,ih,List.length_cons,List.length_nil]
+  have nest (i j : Nat) (h : i ≤ j) : ∃ s, g j = g i ++ s := by
+    induction h with
+    | refl => exact ⟨[],(List.append_nil _).symm⟩
+    | @step j _ ih =>
+      obtain ⟨s,hs⟩ := ih
+      obtain ⟨x,hx⟩ := step j
+      exact ⟨s ++ [x],by rw [hx,hs,List.append_assoc]⟩
+  obtain ⟨f,hf,ho⟩ := subsequence (smaller_wqo k) g
+  let r := f (m+d+1)
+  obtain ⟨s,hs,hb⟩ := (branch r).property d
+  apply hb
+  refine ⟨fun i => g (f (i.val+d+1)),?_,?_⟩
+  · intro i
+    have hi := grows_index hf (i.val+d+1)
+    have hlt : f (i.val+d+1) < r := hf _ _ (by omega)
+    obtain ⟨a,ha⟩ := nest _ _ (Nat.le_of_lt hlt)
+    change d < (g (f (i.val+d+1))).length ∧
+      ∃ b : List Letter, d ≤ b.length ∧ g r ++ s = g (f (i.val+d+1)) ++ b
+    refine ⟨by rw [len]; omega, a ++ s, by rw [List.length_append]; omega,?_⟩
+    rw [ha,List.append_assoc]
+  · intro i j hij
+    exact ⟨by rw [len,len]; exact hf _ _ (by omega),ho _ _ (by omega)⟩
+
+/-- Any one hit between the selected cuts suffices. The prefix family below
+works at every sufficiently late clock and is chosen before the table. -/
+theorem late_cuts (k m d : Nat) :
+    ∃ B, ∀ t, 8*B ≤ t+11 →
+      ∃ (p s : Fin m → List Nat),
+        (∀ i, d < (p i).length ∧ d ≤ (s i).length ∧ (row t).pairs = p i ++ s i) ∧
+        ∀ i j : Fin m, i.val < j.val → (p i).length < (p j).length ∧
+          (∀ (M : DFA k) (q : Fin k), M.run q (p i) = M.run q (p j)) ∧
+          ∀ M : DFA k, Closed M → Safe M → M.accepts ⟨[7],some 18⟩ →
+            M.accepts ⟨p i ++ s j,(row t).center⟩ ∧
+            ∀ path, checkBadChain ⟨p i ++ s j,(row t).center⟩ path = false := by
+  obtain ⟨B,hB⟩ := uniform_chain k m d
+  refine ⟨B,?_⟩
+  intro t ht
+  let xs := (row t).pairs.map letter
+  have hx : B ≤ xs.length := by
+    dsimp only [xs]
+    rw [List.length_map]
+    change B ≤ (List.ofFn (fun i : Fin (W t/2) => Q t i.val)).length
+    rw [List.length_ofFn]
+    exact long t B ht
+  obtain ⟨p,hp,ho⟩ := hB xs hx
+  let s := fun i => Classical.choose (hp i).2
+  have hs (i : Fin m) : d ≤ (s i).length ∧ xs = p i ++ s i :=
+    Classical.choose_spec (hp i).2
+  have he (i : Fin m) : (row t).pairs = raw (p i) ++ raw (s i) := by
+    have h : raw xs = (row t).pairs := decode_pairs _ (fold_bounded (legal t))
+    rw [← h, (hs i).2]
+    simp only [raw,List.map_append]
+  refine ⟨fun i => raw (p i),fun i => raw (s i),?_,?_⟩
+  · intro i
+    simp only [raw,List.length_map]
+    exact ⟨(hp i).1,(hs i).1,he i⟩
+  · intro i j hij
+    obtain ⟨hlt,horder⟩ := ho i j hij
+    refine ⟨by simpa only [raw,List.length_map] using hlt,fun M q => run_equal M q horder,?_⟩
+    intro M hc hsafe hseed
+    have ha := accepted M hc hseed t
+    have hshort : M.accepts ⟨raw (p i) ++ raw (s j),(row t).center⟩ := by
+      unfold DFA.accepts at ha
+      rw [he j,DFA.run_append] at ha
+      simp only [DFA.accepts,DFA.run_append,run_equal M M.start horder]
+      exact ha
+    refine ⟨hshort,?_⟩
+    intro path
+    change checkBadChain ⟨raw (p i) ++ raw (s j),(row t).center⟩ path = false
+    cases e : checkBadChain ⟨raw (p i) ++ raw (s j),(row t).center⟩ path with
+    | false => rfl
+    | true => exact False.elim (badChain_rejected M hc hsafe _ _ e hshort)
+
+#print axioms uniform_chain
+#print axioms late_cuts
+end Fusion196.UniversalDeletion.Cuts
