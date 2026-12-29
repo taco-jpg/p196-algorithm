@@ -1,0 +1,136 @@
+import P196.Agent107FoldedTransducer.Agent107TransducerGraph
+namespace Fusion196.Forward
+open DecimalDigits FoldedDecimal Lychrel196
+open Agent107.FoldedTransducer
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 5000000
+set_option maxRecDepth 12000
+
+def push (x : Nat) (w : Word) : Word := ⟨x :: w.pairs,w.center⟩
+
+/-- Relation with both ends fixed. Only a genuine terminal may add a pair
+    without consuming a corresponding pair from the input. -/
+inductive Walk : State → Word → Word → Prop where
+  | stop (s : State) (c : Option Nat) (ht : Terminal s c) :
+      Walk s ⟨[],c⟩ ⟨(terminalExtra s c).toList,terminalCenter s c⟩
+  | more (s t : State) (x : Nat) (u v : Word) (he : Transition s x t)
+      (hw : Walk t u v) :
+      Walk s (push x u) (push (emit s x t.high) v)
+
+def Link (u v : Word) : Prop :=
+  ∃ L q, Admissible L q ∧ foldPrefix L q = u ∧
+    foldPrefix (nextWidth q L) (nextColumns q L) = v
+
+def cutIn (q : Nat → Nat) (i n : Nat) (c : Option Nat) : Word :=
+  ⟨List.ofFn (fun j : Fin n => q (i+j.val)),c⟩
+
+def cutOut (q : Nat → Nat) (p : Nat → State) (i n : Nat) (c : Option Nat) : Word :=
+  ⟨List.ofFn (fun j : Fin n => emit (p (i+j.val)) (q (i+j.val)) (p (i+j.val+1)).high)
+    ++ (terminalExtra (p (i+n)) c).toList, terminalCenter (p (i+n)) c⟩
+
+theorem cutIn_succ (q : Nat → Nat) (i n : Nat) (c : Option Nat) :
+    cutIn q i (n+1) c = push (q i) (cutIn q (i+1) n c) := by
+  simp only [cutIn,push,List.ofFn_succ,Fin.val_zero,Fin.val_succ,Nat.add_zero]
+  simp only [Nat.add_comm, Nat.add_assoc, Nat.add_left_comm]
+
+theorem cutOut_succ (q : Nat → Nat) (p : Nat → State) (i n : Nat) (c : Option Nat) :
+    cutOut q p i (n+1) c =
+    push (emit (p i) (q i) (p (i+1)).high) (cutOut q p (i+1) n c) := by
+  simp only [cutOut,push,List.ofFn_succ,Fin.val_zero,Fin.val_succ,Nat.add_zero,List.cons_append]
+  simp only [Nat.add_comm, Nat.add_assoc, Nat.add_left_comm]
+
+theorem suffix_walk (L : Nat) (q : Nat → Nat) (p : Nat → State)
+    (hp : Accepts L q p) (i n : Nat) (he : i+n=L/2) :
+    Walk (p i) (cutIn q i n (inputCenter L q)) (cutOut q p i n (inputCenter L q)) := by
+  induction n generalizing i with
+  | zero =>
+    have ht := hp.2.2
+    rw [← he,Nat.add_zero] at ht
+    simpa [cutIn,cutOut] using Walk.stop (p i) (inputCenter L q) ht
+  | succ n ih =>
+    rw [cutIn_succ,cutOut_succ]
+    exact Walk.more _ _ _ _ _ (hp.2.1 i (by omega)) (ih (i+1) (by omega))
+
+theorem path_walk (L : Nat) (q : Nat → Nat) (p : Nat → State)
+    (hp : Accepts L q p) : Walk (p 0) (foldPrefix L q) (pathOutput L q p) := by
+  simpa only [cutIn,cutOut,foldPrefix,pathOutput,Nat.zero_add] using
+    suffix_walk L q p hp 0 (L/2) (by omega)
+
+def prepend {α : Type} (a : α) (f : Nat → α) : Nat → α
+  | 0 => a
+  | i+1 => f i
+
+theorem center_prepend (L x : Nat) (q : Nat → Nat) :
+    inputCenter (L+2) (prepend x q) = inputCenter L q := by
+  simp only [inputCenter,show (L+2)%2=L%2 by omega,show (L+2)/2=L/2+1 by omega,prepend]
+
+theorem fold_cut (q : Nat → Nat) (L : Nat) :
+    foldPrefix L q = cutIn q 0 (L/2) (inputCenter L q) := by
+  simp only [foldPrefix,cutIn,Nat.zero_add]
+
+theorem out_cut (q : Nat → Nat) (p : Nat → State) (L : Nat) :
+    pathOutput L q p = cutOut q p 0 (L/2) (inputCenter L q) := by
+  simp only [pathOutput,cutOut,Nat.zero_add]
+
+theorem input_prepend (L x : Nat) (q : Nat → Nat) :
+    foldPrefix (L+2) (prepend x q) = push x (foldPrefix L q) := by
+  rw [fold_cut,center_prepend,show (L+2)/2=L/2+1 by omega,cutIn_succ]
+  simp only [cutIn,foldPrefix,Nat.add_comm 1,prepend]
+
+theorem output_prepend (L x : Nat) (q : Nat → Nat) (s : State) (p : Nat → State) :
+    pathOutput (L+2) (prepend x q) (prepend s p) =
+      push (emit s x (p 0).high) (pathOutput L q p) := by
+  rw [out_cut,center_prepend,show (L+2)/2=L/2+1 by omega,cutOut_succ]
+  simp only [cutOut,pathOutput,Nat.add_comm 1,prepend]
+
+theorem reconstruct {s : State} {u v : Word} (hw : Walk s u v) :
+    ∃ (L : Nat) (q : Nat → Nat) (p : Nat → State), p 0 = s ∧
+      (∀ i, i<L/2 → Transition (p i) (q i) (p (i+1))) ∧
+      Terminal (p (L/2)) (inputCenter L q) ∧ foldPrefix L q = u ∧ pathOutput L q p = v := by
+  induction hw with
+  | stop s c ht =>
+    cases c with
+    | none => exact ⟨0,fun _ => 0,fun _ => s,rfl,fun i hi => by omega,ht,rfl,rfl⟩
+    | some x => exact ⟨1,fun _ => x,fun _ => s,rfl,fun i hi => by omega,ht,rfl,rfl⟩
+  | more s t x u v he _ ih =>
+    obtain ⟨L,q,p,hp,htr,ht,rfl,rfl⟩ := ih
+    refine ⟨L+2,prepend x q,prepend s p,rfl,?_,?_,input_prepend _ _ _,?_⟩
+    · intro i hi
+      cases i with
+      | zero => simpa only [prepend,hp] using (show Transition s x (p 0) from hp.symm ▸ he)
+      | succ i => exact htr i (by omega)
+    · rw [center_prepend,show (L+2)/2=L/2+1 by omega]
+      exact ht
+    · rw [output_prepend,hp]
+
+theorem link_iff (u v : Word) :
+    Link u v ↔ ∃ h, h ≤ 1 ∧ Walk (initial h) u v := by
+  constructor
+  · rintro ⟨L,q,ha,rfl,rfl⟩
+    have hp := actual_accepts L q ha
+    obtain ⟨h,hh,h0⟩ := hp.1
+    refine ⟨h,hh,?_⟩
+    rw [←h0,←actual_output L q ha]
+    exact path_walk _ _ _ hp
+  · rintro ⟨h,hh,hw⟩
+    obtain ⟨L,q,p,hp,htr,ht,rfl,rfl⟩ := reconstruct hw
+    have ha : Accepts L q p := ⟨⟨h,hh,hp⟩,htr,ht⟩
+    have hd := reconstructed_admissible L q p ha
+    refine ⟨L,symmetrize L q,hd,foldPrefix_symmetrize L q,?_⟩
+    rw [←accepting_output L _ p hd ((accepts_symmetrize L q p).2 ha)]
+    exact pathOutput_symmetrize _ _ _
+
+theorem real_step {u v : Word} (h : Link u v) :
+    ∃ n L W d e, 0 < n ∧ Canonical n d L ∧ Canonical (step n) e W ∧
+      foldPrefix L (columnSum d L) = u ∧ foldPrefix W (columnSum e W) = v := by
+  obtain ⟨b,hb,hw⟩ := (link_iff _ _).mp h
+  obtain ⟨L,q,p,hp,htr,ht,rfl,rfl⟩ := reconstruct hw
+  obtain ⟨n,d,e,hn,hd,he,_,hin,hout⟩ :=
+    accepting_numeric_realizable L q p ⟨⟨b,hb,hp⟩,htr,ht⟩
+  exact ⟨n,L,_,d,e,hn,hd,he,hin,hout⟩
+
+#print axioms Fusion196.Forward.reconstruct
+#print axioms Fusion196.Forward.link_iff
+#print axioms Fusion196.Forward.real_step
+end Fusion196.Forward

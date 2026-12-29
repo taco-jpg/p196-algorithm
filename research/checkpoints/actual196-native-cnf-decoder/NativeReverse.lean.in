@@ -1,0 +1,76 @@
+import P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseRules
+import P196.FoldedDFAMonitor.NativeEncodingCompleteness.CanonicalCertificate
+
+/-! Pull the native 45-state witness back to the original Horn graph.
+Both canonical initial states use native INIT. Only a started state uses
+the carry block and, in the overflow branch, its delayed digit. -/
+
+namespace Agent104.DFASafety.NativeCNF.Reverse
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent107.FoldedDFA.Encoding
+open NativeVendor NativeEncodingCompleteness FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 50000
+set_option maxHeartbeats 4000000
+
+def code (s : State) : Nat :=
+  if s.started then
+    1 + 22 * s.low + 11 * s.high +
+      (if s.overflow = 0 then 0 else 1 + s.delay.toNat)
+  else 0
+
+theorem state_bound : ∀ s ∈ Table.states, code s < 45 := by
+  decide +kernel
+
+theorem every_edge : ∀ e ∈ Table.edges,
+    (code e.target, e.output) ∈ stepRows (code e.source) e.input := by
+  decide +kernel
+
+theorem every_terminal : ∀ t ∈ Table.terminals,
+    FinishRow.mk t.extra (centerCode t.outputCenter) ∈
+      finishRows (code t.source) (centerCode t.center) := by
+  decide +kernel
+
+theorem slot_code (c : Option Nat) (hc : CenterValid c) : slotCenter (centerCode c) = c :=
+  decodeCenter_code c hc
+
+/-- No assumption that a native witness is least or arises from any
+particular implementation or search. -/
+theorem horn_of_native {N : Nat} (M : DFA N)
+    (rc : Nat → Fin N → Fin N → Prop) (x : Nat → Nat → Fin N → Fin N → Prop)
+    (hn : NativeClosureRows M rc x) :
+    Horn M (fun s => rc (code s)) := by
+  constructor
+  · intro h _
+    exact hn.initial
+  · intro e he a b h
+    have hr := every_edge e he
+    have hi := state_bound e.source (Table.edge_sound e he).1
+    have hq := edge_input_lt e he
+    have ha : stepRows (code e.source) e.input ≠ [] := List.ne_nil_of_mem hr
+    exact hn.edge _ hi _ hq _ hr _ _ _ (hn.input _ hi _ hq ha a b _ h rfl) rfl
+  · intro t ht a b h hf
+    have hi := state_bound t.source (Table.terminal_sound t ht).1
+    have hc := terminal_input_valid t ht
+    have ho := terminal_output_valid t ht
+    have hz := centerCode_lt t.center hc
+    have hf' : M.final a (slotCenter (centerCode t.center)) = true := by
+      rw [slot_code t.center hc]
+      exact hf
+    have hr := hn.terminal _ hi _ hz _ (every_terminal t ht) a b h hf'
+    change M.final (M.run b t.extra.toList) (slotCenter (centerCode t.outputCenter)) = true at hr
+    rwa [slot_code t.outputCenter ho] at hr
+
+theorem closed_iff_native {N : Nat} (M : DFA N) :
+    Closed M ↔ ∃ rc x, NativeClosureRows M rc x := by
+  refine ⟨closed_native_closure_witness M, ?_⟩
+  rintro ⟨rc, x, hn⟩
+  exact horn_next_closed M _ (horn_of_native M rc x hn)
+
+end Agent104.DFASafety.NativeCNF.Reverse
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.state_bound
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.every_edge
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.every_terminal
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.slot_code
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.horn_of_native
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.closed_iff_native
