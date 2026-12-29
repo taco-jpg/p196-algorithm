@@ -1,0 +1,15 @@
+# Actual196 low-prefix propagation
+
+Status at this source checkpoint: SOURCE ONLY. Native compile, original-object kernel replay, imported complete type/definition audit, permitted-axiom check, and distinct source/API review are separate obligations. No theorem in this new packet is yet accepted.
+
+`ElevenSevenLowPropagation.lean` proposes two unrestricted-time statements. For any canonical decimal orbit196 row of width at least5, prefix[5,13,12] is impossible; prefix[11,7,v] is impossible for4<=v<=6. The first statement enumerates the original three-column predecessor list, excludes width4 by reflection, and reuses accepted actual21615 and actual148-middle results. The second uses head11 to force the SAME nongrowing predecessor, then reuses accepted51311 or the first new statement. The prior accepted1173 proof and all its original imports are reused unchanged. The old Slice07/08 restricted four-column histories are credited; no claim is made that those existing results were newly proved.
+
+`FwdW3SevenRemoval.lean` proposes five finite certificates against the exact original4194-node FwdW3 tree: two deletion layers, original count4194, remaining count4187, and five retained predecessor edges. Its audit exposes all bad lists, checker definitions, retained-edge definitions, and recursive counting equations. This finite file establishes neither a forward invariant of the remaining set nor actual occurrence of a retained node. In particular11011 and11110 remain and their required predecessor witnesses survive. There is no P196 resolution.
+
+`propagate.py` reproduces the finite diagnostic from three exactly pinned original tree source files. Its result records the computed predecessor fixed point; that global fixed-point assertion is computational only. The Lean certificate checks the stated layers, count, and selected witnesses, not that global assertion. The previous temporary diagnostic was lost during host reconnection; this script is an explicit reconstruction from the immutable original semantics and reproduces the saved seven-node result.
+
+The two new source modules are disjoint from M193's51313/51317 continuation and Receiver651's71385/87 continuation. Root95 owns native activation and its existing branch. The full accepted import authority is retained in the supplied manifest; no old proof is recompiled or replayed for mathematical credit.
+
+Relevant accepted anchors:1173 original source8d642707a3ac08bf06dcb5cd3b18b0f3bc689fcb, original native commit284b88b03d5fc4da93277bef8d041790ad1329d7; Slice07 source4454e894f875e08e709939e45b5eb3efc4da2276; original FwdW3 tree46db660016cf59b08212b170d08a1fcf6f1dd273 and datae67df34f67fd8800f7549e0733b242be34324fb2/e8fc3151f65252daa0b29411f66444c55aeef128. Existing late-prefix bridge184ab69243849aff1ccc1cf83d5f2e69abb19f5d is credited, not reproved.
+
+The pending10710 module has not yet run natively. M231's interrupted31552 attempt has unknown outcome after loss of its temporary directory; input authority9c5500cef7966bdd677759dcd4ecf27d7e7fc6f5 survives. Its source is not consumed here.
