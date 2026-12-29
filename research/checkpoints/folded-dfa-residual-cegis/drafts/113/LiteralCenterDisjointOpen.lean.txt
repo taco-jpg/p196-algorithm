@@ -1,0 +1,111 @@
+import LiteralCenterDisjointBudget
+namespace Fusion196.LiteralCenterDisjointOpen
+open Fusion196.PrefixHorizon Fusion196.LiteralCenterChargeEpisode Fusion196.LiteralTerminalGapBudget Fusion196.LiteralHeadExceptionDensity Fusion196.LiteralCenterEpisodeBudget Fusion196.LiteralCenterOpenBudget Fusion196.LiteralCenterDisjointBudget Fusion196.LiteralSuffixCenterHorizon Native610.OppositeVirtual
+open Agent104.DFASafety.FinitePrefixCertificate Fusion196.LiteralMirrorStock Fusion196.LiteralSixStockTransfer Fusion196.LiteralReversalSignature Native610.StableStockResize
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem zero_head_block_length (row : Row) (t L : Nat) (h : ∀ d<L,headException row (t+d)=0) : L≤2 := by
+  by_cases hh : L≤2
+  · exact hh
+  · have ht:=head_exception_three row t
+    have h0:=h 0 (by omega)
+    have h1:=h 1 (by omega)
+    have h2:=h 2 (by omega)
+    simp only [Nat.add_zero] at h0
+    omega
+
+/-- Arbitrary finite window under the physical head/center disjointness
+premise. A nonzero clipped episode costs at least one observed boundary
+loss; at most one unit slack at each clipped end. If no zero occurs,
+there are at most two observations. -/
+theorem disjoint_arbitrary_charge_budget (outside : Bool) (row : Row) (t K : Nat)
+    (hdisj : ∀ d≤K,charge outside row (t+d)=1→headException row (t+d)=0) :
+    timeSum (fun d=>charge outside row (t+d)) (K+1)≤timeSum (fun d=>terminalLoss row (t+d)) K+2 := by
+  let e (d : Nat):=charge outside row (t+d)
+  let f (d : Nat):=terminalLoss row (t+d)
+  change timeSum e (K+1)≤timeSum f K+2
+  by_cases hz : ∃ a≤K,e a=0
+  · obtain ⟨r,hr,hzero⟩:=hz
+    obtain ⟨a,ha,hza,hpre⟩:=first_zero_exists e r hzero
+    obtain ⟨L,hL,hzb,hpost⟩:=first_zero_exists (fun j=>e (K-j)) (K-r) (by simpa [show K-(K-r)=r by omega] using hzero)
+    let b:=K-L
+    have hb : a≤b := by dsimp [b];omega
+    have hzb' : e b=0 := hzb
+    have hpa (d : Nat) (hd : d<a) : e d=1 := charge_nonzero_one outside row (t+d) (hpre d hd)
+    have hpb (d : Nat) (hd : d<L) : e (b+1+d)=1 := by
+      apply charge_nonzero_one
+      have hh:=hpost (L-1-d) (by omega)
+      have he : K-(L-1-d)=b+1+d := by dsimp [b];omega
+      rw [he] at hh
+      exact hh
+    have hla : a≤2 := zero_head_block_length row t a (fun d hd=>hdisj d (by omega) (hpa d hd))
+    have hlb : L≤2 := zero_head_block_length row (t+b+1) L (fun d hd=>by simpa [Nat.add_assoc] using hdisj (b+1+d) (by dsimp [b];omega) (hpb d hd))
+    have hleft : a≤timeSum f a+1 := by
+      by_cases ha0 : a=0
+      · omega
+      · have hlast : f (a-1)=1 := charge_changes_bad outside row (t+(a-1)) (by
+          have h1:=hpa (a-1) (by omega)
+          change charge outside row (t+(a-1))=1 at h1
+          rw [h1,show t+(a-1)+1=t+a by omega]
+          exact fun he=>by change charge outside row (t+a)=0 at hza;omega)
+        have hh : timeSum f a=timeSum f (a-1)+1 := by
+          calc
+            timeSum f a=timeSum f (a-1+1) := congrArg (timeSum f) (by omega)
+            _ = _ := by rw [timeSum,hlast]
+        omega
+    let g (d : Nat):=f (b+d)
+    have hright : L≤timeSum g L+1 := by
+      by_cases hL0 : L=0
+      · omega
+      · have hfirst : g 0=1 := by
+          apply charge_changes_bad outside row (t+b)
+          have hn:=hpb 0 (by omega)
+          change charge outside row (t+(b+1+0))=1 at hn
+          rw [show t+(b+1+0)=t+b+1 by omega] at hn
+          change charge outside row (t+b)=0 at hzb'
+          omega
+        have hg : timeSum g 1=1 := by simp [timeSum,hfirst]
+        have hf:=time_sum_prefix g 1 L (by omega)
+        omega
+    have mid := disjoint_closed_charge_budget outside row (t+a) (b-a)
+      (fun d hd=>by simpa [Nat.add_assoc] using hdisj (a+d) (by dsimp [b] at *;omega))
+      hza (by rw [show t+a+(b-a)=t+b by omega];exact hzb')
+    have mid' : timeSum (fun j=>e (a+j)) (b-a+1)≤timeSum (fun j=>f (a+j)) (b-a) := by simpa [e,f,Nat.add_assoc] using mid
+    have sa : timeSum e a=a := by simpa using time_sum_eq_constant e a 1 hpa
+    have sb : timeSum (fun j=>e (b+1+j)) L=L := by simpa using time_sum_eq_constant (fun j=>e (b+1+j)) L 1 hpb
+    have se : timeSum e (K+1)=timeSum e a+timeSum (fun j=>e (a+j)) (b-a+1)+timeSum (fun j=>e (b+1+j)) L := by
+      have he : K+1=(b+1)+L := by dsimp [b];omega
+      rw [he,time_sum_split]
+      have hbe : b+1=a+(b-a+1) := by omega
+      rw [hbe,time_sum_split]
+    have sf : timeSum f K=timeSum f a+timeSum (fun j=>f (a+j)) (b-a)+timeSum g L := by
+      have he : K=b+L := by dsimp [b];omega
+      rw [he,time_sum_split]
+      have hbe : b=a+(b-a) := by omega
+      rw [hbe,time_sum_split]
+      simp only [←hbe,g]
+    rw [se,sf,sa,sb]
+    omega
+  · have hpos (d : Nat) (hd : d<K+1) : e d=1 :=
+      charge_nonzero_one outside row (t+d) (fun hz0=>hz ⟨d,by omega,hz0⟩)
+    have hl:=zero_head_block_length row t (K+1) (fun d hd=>hdisj d (by omega) (hpos d hd))
+    have hs : timeSum e (K+1)=K+1 := by simpa using time_sum_eq_constant e (K+1) 1 hpos
+    omega
+
+/-- Two direct original physical gates, without asserting either gate
+holds on the 196 orbit. -/
+theorem low_outside_charge_budget (row : Row) (t K : Nat)
+    (hw : ∀ d≤K,0<(rowOrbit row (t+d)).size/2)
+    (hu : ∀ d≤K,sixOutsideCount (fullCoefficients (rowOrbit row (t+d)).word)≤2) :
+    timeSum (fun d=>charge true row (t+d)) (K+1)≤timeSum (fun d=>terminalLoss row (t+d)) K+2 :=
+  disjoint_arbitrary_charge_budget true row t K (fun d hd=>low_outside_disjoint row (t+d) (hw d hd) (hu d hd))
+
+theorem saturated_mismatch_charge_budget (row : Row) (t B K R : Nat)
+    (hw : ∀ d≤K,0<(rowOrbit row (t+d)).size/2)
+    (hj : ∀ d≤K,R/2≤(rowSignature row (t+d) B).length)
+    (hr : ∀ d≤K,adjacentCount (fullCoefficients (rowOrbit row (t+d)).word)≤R) :
+    timeSum (fun d=>charge false row (t+d)) (K+1)≤timeSum (fun d=>terminalLoss row (t+d)) K+2 :=
+  disjoint_arbitrary_charge_budget false row t K (fun d hd=>saturated_mismatch_disjoint row (t+d) B R (hw d hd) (hj d hd) (hr d hd))
+
+end Fusion196.LiteralCenterDisjointOpen
