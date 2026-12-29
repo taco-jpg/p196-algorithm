@@ -1,0 +1,207 @@
+{
+  "schema": "P196_NATIVE37_CONTROLLER_EXACT_INVERSE_V1",
+  "status": "SOURCE_COMPARISON_NOT_EXECUTION",
+  "baseline": {
+    "git_blob": "dab77f69ae832503845df4575efd5d8d2625b2ea",
+    "bytes": 143635,
+    "sha256": "837bf98d7e5303ca6adb1f8b352767a4c53df2c86f50dd5a92f012f0951ff47e"
+  },
+  "successor": {
+    "git_blob": "2b7166c22aa643c4d616a19182e336b1337f671c",
+    "bytes": 151464,
+    "sha256": "c1fbc63e208548896a9842a7ba770615df4e4f5cede935463b25b80486c9d278"
+  },
+  "operations": [
+    {
+      "reason": "Exact local-only pinned blob transport",
+      "before": "def get_blob(pin):\n    key=pin[\"git_blob\"]\n    if key in BLOB_CACHE:\n        return check(BLOB_CACHE[key],pin,\"Cached Git payload\")\n    data=checkout_blob(pin)\n    if data is not None:\n        return remember_blob(key,data)\n    p=api(API+\"/git/blobs/\"+key)\n    require(p.get(\"sha\")==key and p.get(\"encoding\")==\"base64\",\"API blob identity\")\n    data=check(base64.b64decode(\"\".join(p[\"content\"].split()),validate=True),pin,\"Git payload\")\n    return remember_blob(key,data)\n",
+      "after": "def get_blob(pin):\n    key=pin[\"git_blob\"]\n    if key in BLOB_CACHE:\n        return check(BLOB_CACHE[key],pin,\"Cached Git payload\")\n    data=checkout_blob(pin)\n    require(data is not None,\"Required pinned blob is absent from local checkout: \"+key)\n    return remember_blob(key,data)\n"
+    },
+    {
+      "reason": "Exact existing26-part archive with unchanged62 accepted provider records",
+      "before": "def legacy_objects(m):\n    a=m[\"partial_artifact\"]\n    meta=api(API+\"/actions/runs/\"+str(a[\"run_id\"])+\"/artifacts?per_page=100\")\n    found=[x for x in meta[\"artifacts\"] if x[\"id\"]==a[\"artifact_id\"]]\n    require(len(found)==1 and not found[0][\"expired\"],\"Original artifact unavailable\")\n    require(found[0][\"size_in_bytes\"]==a[\"zip\"][\"bytes\"],\"Artifact metadata size\")\n    require(found[0][\"digest\"]==\"sha256:\"+a[\"zip\"][\"sha256\"],\"Artifact digest\")\n    outer=OUT.parent/(\"native311-partial-\"+os.environ[\"GITHUB_RUN_ID\"]+\".zip\")\n    download(API+\"/actions/artifacts/\"+str(a[\"artifact_id\"])+\"/zip\",outer,a[\"zip\"],True)\n    inner=outer.with_suffix(\".tar.zst\")\n    with zipfile.ZipFile(outer) as zf:\n        names=[x for x in zf.infolist() if Path(x.filename).name==a[\"inner_name\"]]\n        require(len(names)==1,\"Unique inner archive\")\n        with zf.open(names[0]) as src,inner.open(\"xb\") as dst: shutil.copyfileobj(src,dst)\n    check(inner.read_bytes(),a[\"inner\"],\"Partial inner archive\")\n    wanted={r[\"provider\"][\"member\"]:r for r in m[\"providers\"] if r[\"provider\"][\"kind\"]==\"original_partial_archive_member\"}\n    objects={};p=subprocess.Popen([\"zstd\",\"-d\",\"-q\",\"-c\",str(inner)],stdout=subprocess.PIPE)\n    try:\n        with tarfile.open(fileobj=p.stdout,mode=\"r|\") as tf:\n            for member in tf:\n                if member.name not in wanted: continue\n                row=wanted[member.name]\n                require(member.isfile() and member.size==row[\"object\"][\"bytes\"],\"Original member\")\n                require(row[\"module\"] not in objects,\"Duplicate member\")\n                with tf.extractfile(member) as f: data=f.read(row[\"object\"][\"bytes\"]+1)\n                objects[row[\"module\"]]=check(data,row[\"object\"],row[\"module\"])\n    finally: p.stdout.close()\n    require(p.wait()==0 and len(objects)==len(wanted),\"Missing original object\")\n    return objects\n",
+      "after": "def legacy_objects(m):\n    a=m[\"legacy_checkout_archive\"]\n    require(a[\"encoding\"]==\"concatenate_exact_raw_git_blob_bytes_in_index_order\",\n            \"Exact local archive encoding\")\n    parts=a[\"parts\"]\n    require(len(parts)==26 and [x[\"index\"] for x in parts]==list(range(26)),\n            \"Exact ordered archive parts\")\n    require(sum(x[\"bytes\"] for x in parts)==a[\"zip\"][\"bytes\"],\n            \"Archive parts total\")\n    mapping=json.loads(get_blob(a[\"equality_map\"]))\n    cache=json.loads(get_blob(a[\"cache_manifest\"]))\n    legacy=[r for r in m[\"providers\"]\n            if r[\"provider\"][\"kind\"]==\"original_partial_archive_member\"]\n    wanted={r[\"provider\"][\"member\"]:r for r in legacy}\n    mapped={r[\"module\"]:r for r in mapping[\"members\"]}\n    require(len(legacy)==len(wanted)==len(mapped)==len(mapping[\"members\"])==\n            a[\"required_member_count\"]==62,\"Exact legacy member set\")\n    require(set(mapped)=={r[\"module\"] for r in legacy},\"Mapped legacy modules\")\n    require(sum(r[\"object\"][\"bytes\"] for r in legacy)==a[\"required_member_bytes\"]==\n            mapping[\"current_raw_object_bytes\"],\"Exact legacy byte total\")\n    for row in legacy:\n        item=mapped[row[\"module\"]]\n        member=row[\"provider\"][\"member\"]\n        require(item[\"source\"]==row[\"source\"] and item[\"object\"]==row[\"object\"] and\n                item[\"current_provider\"]==row[\"provider\"] and\n                item[\"current_destination\"]==row[\"destination\"] and\n                item[\"checkout_archive_member\"]==member,\n                \"Unchanged accepted legacy identity\")\n        archived=cache[\"files\"][member]\n        require(archived==item[\"checkout_member\"] and\n                archived[\"archive_type\"]==\"regular\" and\n                archived[\"bytes\"]==row[\"object\"][\"bytes\"] and\n                archived[\"sha256\"]==row[\"object\"][\"sha256\"],\n                \"Exact old archive member equality\")\n    outer=OUT.parent/(\"native311-legacy-checkout-\"+os.environ[\"GITHUB_RUN_ID\"]+\".zip\")\n    with outer.open(\"xb\") as dst:\n        for pin in parts:\n            dst.write(get_blob(pin))\n    check(outer.read_bytes(),a[\"zip\"],\"Joined local legacy ZIP\")\n    inner=outer.with_suffix(\".tar.zst\")\n    with zipfile.ZipFile(outer) as zf:\n        names=[x for x in zf.infolist() if Path(x.filename).name==a[\"inner_name\"]]\n        require(len(names)==1 and not names[0].is_dir() and\n                names[0].file_size==a[\"inner\"][\"bytes\"],\"Unique bounded inner archive\")\n        with zf.open(names[0]) as src,inner.open(\"xb\") as dst:\n            shutil.copyfileobj(src,dst)\n    check(inner.read_bytes(),a[\"inner\"],\"Local legacy inner archive\")\n    objects={};p=subprocess.Popen([\"zstd\",\"-d\",\"-q\",\"-c\",str(inner)],stdout=subprocess.PIPE)\n    try:\n        with tarfile.open(fileobj=p.stdout,mode=\"r|\") as tf:\n            for member in tf:\n                if member.name not in wanted: continue\n                row=wanted[member.name]\n                require(member.isfile() and member.size==row[\"object\"][\"bytes\"],\"Original member\")\n                require(row[\"module\"] not in objects,\"Duplicate member\")\n                with tf.extractfile(member) as f: data=f.read(row[\"object\"][\"bytes\"]+1)\n                objects[row[\"module\"]]=check(data,row[\"object\"],row[\"module\"])\n    finally: p.stdout.close()\n    require(p.wait()==0 and len(objects)==len(wanted),\"Missing original object\")\n    return objects\n"
+    },
+    {
+      "reason": "Replace live-history API with explicit immutable Root observation and current run-number gate",
+      "before": "    runs=api(API+\"/actions/workflows/\"+WORKFLOW+\"/runs?branch=\"+urllib.parse.quote(BRANCH,safe=\"\")+\"&per_page=100\")\n    previous_id=52565551826\n    require(activation.get(\"previous_original_run\")==previous_id,\"Frozen native35 zero-entry outcome\")\n    require(runs.get(\"total_count\")==36,\"Unexpected prior/concurrent run\")\n    require({x[\"id\"] for x in runs[\"workflow_runs\"]}=={52448870767,52449393743,52450382738,52451662678,52453517585,52454353619,52455611212,52456871301,52457346703,52458786426,52462276985,52466842427,52469849803,52471788093,52473992723,52475480902,52477368336,52479801166,52484520640,52488167979,52489589763,52491845197,52494890566,52498090387,52499500782,52501595173,52503979098,52509862283,52513015862,52518922243,52531279701,52539383127,52545275889,52550708305,previous_id,int(os.environ[\"GITHUB_RUN_ID\"])},\"Run identities\")\n    previous=api(API+\"/actions/runs/\"+str(previous_id))\n    require(previous[\"status\"]==\"completed\" and previous[\"conclusion\"]==\"failure\" and previous[\"run_attempt\"]==1,\"Previous terminal outcome\")\n    require(previous[\"head_sha\"]==\"1ca0de427deb88ba4c7652e1ddb84565b11c224c\",\"Previous source identity\")\n",
+      "after": "    previous=offline_history_observation(raw,activation,root)\n    previous_id=52565551826\n"
+    },
+    {
+      "reason": "Insert offline-history helper with exact executing workflow and push revision binding",
+      "before": "def guard(raw,activation):",
+      "after": "def offline_history_observation(raw, activation, root):\n    observation_raw=get_blob(activation[\"offline_history_pin\"])\n    observation=json.loads(observation_raw)\n    require(observation[\"schema\"]==\"P196_ROOT_OFFLINE_HISTORY_OBSERVATION_V1\" and\n            observation[\"status\"]==\"ROOT_AUTHENTICATED_IMMUTABLE_SNAPSHOT_NOT_LIVE\" and\n            observation[\"root_authorized_control_observation\"] is True,\n            \"Explicit offline control authority\")\n    require(observation[\"repository\"]==REPO and observation[\"branch\"]==BRANCH and\n            observation[\"workflow\"]==WORKFLOW,\"Offline observation lane\")\n    require(observation[\"manifest_sha256\"]==sha(raw) and\n            observation[\"target_git_blobs\"]==TARGETS,\"Observed exact selection\")\n    check(Path(__file__).read_bytes(),observation[\"controller\"],\n          \"Observed exact successor controller\")\n    require(observation[\"workflow_source\"]=={\"git_blob\":\"43e4ca494fd5633f25ac987198f709c9295eaa31\",\"bytes\":1106,\"sha256\":\"3ce7376a23d8c468c1936c97cf9f4b9110ee4b47bbc3f602dcfca4446c319056\"},\n            \"Unchanged serialized workflow source\")\n    check((root/\".github\"/\"workflows\"/WORKFLOW).read_bytes(),\n          observation[\"workflow_source\"],\"Observed exact workflow\")\n    require(observation[\"live_history_claimed\"] is False and\n            observation[\"api_retry_performed\"] is False,\n            \"Snapshot is not a live API response\")\n    require(os.environ.get(\"GITHUB_WORKFLOW_REF\")==REPO+\"/.github/workflows/\"+WORKFLOW+\"@refs/heads/\"+BRANCH,\n            \"Executing workflow identity for observed run number\")\n    require(os.environ.get(\"GITHUB_WORKFLOW_SHA\")==os.environ[\"GITHUB_SHA\"],\n            \"Executing workflow revision is the current push\")\n    history=observation[\"historical_run_ids\"]\n    expected={52448870767,52449393743,52450382738,52451662678,52453517585,52454353619,52455611212,52456871301,52457346703,52458786426,52462276985,52466842427,52469849803,52471788093,52473992723,52475480902,52477368336,52479801166,52484520640,52488167979,52489589763,52491845197,52494890566,52498090387,52499500782,52501595173,52503979098,52509862283,52513015862,52518922243,52531279701,52539383127,52545275889,52550708305,52565551826,52572850179}\n    require(len(history)==36 and set(history)==expected,\n            \"Archived native34 history plus observed originals35/36\")\n    previous35=observation[\"native35_observation\"]\n    previous36=observation[\"native36_observation\"]\n    require(previous35[\"id\"]==52565551826 and previous35[\"run_number\"]==35 and\n            previous36[\"id\"]==52572850179 and previous36[\"run_number\"]==36 and\n            previous35[\"workflow_id\"]==previous36[\"workflow_id\"]==472486473,\n            \"Actual observed recent workflow identities\")\n    require(observation[\"expected_next_run_number\"]==previous36[\"run_number\"]+1 and\n            int(os.environ[\"GITHUB_RUN_NUMBER\"])==observation[\"expected_next_run_number\"],\n            \"No intervening workflow run since observation\")\n    require(int(os.environ[\"GITHUB_RUN_ID\"]) not in expected,\n            \"Fresh current run identity\")\n    require(observation[\"concurrency_group\"]==\"p196-494839-native311-originals\" and\n            observation[\"cancel_in_progress\"] is False,\n            \"Reviewed serialized workflow\")\n    for previous in (previous35,previous36):\n        require(previous[\"status\"]==\"completed\" and previous[\"conclusion\"]==\"failure\" and\n                previous[\"run_attempt\"]==1,\"Observed original terminal outcome\")\n    require(previous35[\"head_sha\"]==\"1ca0de427deb88ba4c7652e1ddb84565b11c224c\",\n            \"Observed native35 source identity\")\n    require(activation.get(\"previous_original_run\")==52572850179,\n            \"Native36 is the immediate original predecessor\")\n    index_raw=get_blob({\"git_blob\":\"88ec9b78077e8e7fdaef892246d471fbb360e286\",\"bytes\":1617,\"sha256\":\"b23a9f1c0b1a8f665bae61700e261531402592c652168f0d9cbe8456c63aeea0\"})\n    index=json.loads(index_raw)\n    files={x[\"path\"]:x for x in index[\"files\"]}\n    required={\"originals/CONTROLLER_FAILURE.json\",\n              \"originals/transport/event_000001.json\",\n              \"ORIGINAL_JOB_LOG.txt\",\"ARTIFACT_METADATA.json\"}\n    require(index[\"file_count\"]==len(index[\"files\"])==len(files)==4 and\n            set(files)==required,\"Exact native36 zero-entry evidence\")\n    require(index[\"run_id\"]==52572850179 and index[\"job_id\"]==162669193796 and\n            index[\"activation\"]==previous36[\"head_sha\"]==\n            \"04a653db5e367a56cd4e89054ed139ed04a6ed24\",\"Native36 evidence identity\")\n    require(index[\"selected_source_count\"]==87 and\n            index[\"consumed_sources\"]==[] and index[\"provider_invocations\"]==0 and\n            index[\"source_invocations\"]==0 and index[\"ordered_axiom_audits\"]==0,\n            \"Native36 no runtime/provider/source acceptance\")\n    require(index[\"quota_reset_unix\"]==1798568195 and\n            index[\"automatic_retry_allowed\"] is False,\"Original native36 quota record\")\n    failure_raw=get_blob(files[\"originals/CONTROLLER_FAILURE.json\"])\n    failure=json.loads(failure_raw)\n    require(failure[\"error_type\"]==\"HTTPError\" and\n            failure[\"automatic_retry_allowed\"] is False and\n            failure[\"consumed_sources\"]==[],\"Original native36 zero consumption\")\n    require({\"file\":\"controller.py\",\"function\":\"guard\",\"line\":247} in failure[\"frames\"] and\n            not any(x[\"function\"] in (\"restore\",\"install_runtime\",\"invoke\")\n                    for x in failure[\"frames\"]),\"Native36 stopped at first history read\")\n    original_controller=get_blob({\"git_blob\":\"dab77f69ae832503845df4575efd5d8d2625b2ea\",\"bytes\":143635,\"sha256\":\"837bf98d7e5303ca6adb1f8b352767a4c53df2c86f50dd5a92f012f0951ff47e\"})\n    require(original_controller.decode(\"utf-8\").splitlines()[246].strip().startswith(\n            \"runs=api(\"),\"Exact original native36 failure site\")\n    event_raw=get_blob(files[\"originals/transport/event_000001.json\"])\n    event=json.loads(event_raw)\n    require(event[\"kind\"]==\"HTTP_ERROR\" and event[\"http_status\"]==403 and\n            event[\"rate_limit_resource\"]==\"core\" and event[\"rate_limit_remaining\"]==\"0\" and\n            event[\"rate_limit_reset\"]==\"1798568195\" and event[\"automatic_retry\"] is False and\n            event[\"host\"]==\"api.github.com\" and\n            event[\"path\"]==\"/repos/\"+REPO+\"/actions/workflows/\"+WORKFLOW+\"/runs\",\n            \"Original native36 transport outcome\")\n    original_manifest=json.loads(get_blob({\"git_blob\":\"5971a5873d0adbf95be1724e0c9555284b62ad9a\",\"bytes\":1788785,\"sha256\":\"f0044d9dd25f6d0eb9a39f2640ee886775980e2dff759fe3e8118a5682270cec\"}))\n    require(len(original_manifest[\"subjects\"])==87 and\n            json.loads(raw)[\"subjects\"][:87]==original_manifest[\"subjects\"],\n            \"All87 never-invoked native36 subjects retained\")\n    (OUT/\"OFFLINE_HISTORY_OBSERVATION.json\").write_bytes(observation_raw)\n    (OUT/\"PREVIOUS_NATIVE36_CONTROLLER_FAILURE.json\").write_bytes(failure_raw)\n    (OUT/\"PREVIOUS_NATIVE36_TRANSPORT_EVENT.json\").write_bytes(event_raw)\n    return previous35\n\ndef guard(raw,activation):"
+    },
+    {
+      "reason": "Frozen exact100 source identities",
+      "before": "TARGETS=[\"0de87b6dbfeefc71d460666a47f3d759c56490ee\",\"f15bc18ad02f6289c623b4766378932dd2a17c75\",\"a827e3018f9ea26f54790d947e17d64ef6bf5424\",\"44c5c1f61ea598a8276a17188430e7311824f687\",\"cd1091899526ed81c80228377c907edaa445545f\",\"0553d804ea634dc07f400ff08bf13a7d4074f86f\",\"1a2db44468c7f6a0e17885924be48c4381ed53d4\",\"3f0f13726f23ca08c203ca7002dd503ef31e59c9\",\"d8ccfcba0945cbf886bb552c844eda7476059742\",\"81114c4d72e0154eeb8c296503ecd005f8dc4c5e\",\"2cc7b7329de2c4147e32a35edb41058e6c04ce5e\",\"237b73e2e2fe48367837f9c2fe41094a1433a331\",\"d258c19da360645f98f43f5eee4ca6b96e3cea7f\",\"c30f96e9c1b2d93b2444fc2065db22683bbb4c15\",\"5357217d35dff0c88b0274d024d8514d20c334d0\",\"403f01c159aa3f6f5a35b3c4eca6b0ca4b147d54\",\"1502b2db747728d4da060f33cb2493eb199bd677\",\"0f53fb9e878240f1a10253e34499437def415c9f\",\"195a4508193c1d5229b41c2d06df949196b78fd9\",\"7969e4b3ae6b7f153a3d4f52059886ed40caf395\",\"80d0b28325e768dddc6bc58be26ac361cf67213e\",\"106bebc56c33f2d3c3d32b4ef30512ecc8a713c4\",\"cb1502805f2451fb9e944cd037aa7c1da419714e\",\"1d7f4371e2a251735de596708622c25d710d7ca3\",\"71dc55584982d148bc72c22fb7341d5dbdcfdf9f\",\"47f625d393fc6c27e225d106977009bde2af9b90\",\"dfc30bf81207a894f3cb23133530fbdf867e4c96\",\"6e0fdeb1cf179b8d487e8b6e9083d9da6eccf1cb\",\"edfb8d85203f511557150100d821cdec054e874d\",\"fa47cb6cb29b048d6ca6b3a3e7de2b8168d7c926\",\"5abb34ba5de370d59dd2f658be5fd2fed50e1f52\",\"1c65d84b622133640c2ceb53d62b7fb7d18c1ba8\",\"907175e74b4192ade7ed1549f452c228998e18b2\",\"77a8698c59e27a301539d292dfb09e54714daa9a\",\"a8acec73ac451590c0a39b6dba8104bdd763f946\",\"7d312e32f3dd64fdff04cf178d4d91e994a194e5\",\"6e9aa6dfee817fc9ac54ddabd3e33df203cd4cf5\",\"af61db80054c377878b0b523b54481516cd89f95\",\"87ce215d124222ef3b4fc9c6ad9e54f0fe4ad894\",\"1633b01f73f8cd64f15832c15794f1f8a1bf918b\",\"e30f459fd2a0d68b35ac4c26fc87499c447bb0ed\",\"448be55d6032bf404de7f5273636a2689e085381\",\"6dbd2af54b4ff61ab4b9fefb5cfba6ecf64cf7eb\",\"c6f30122c110ebc3fad23a68e05fdbd5cbea08b1\",\"01963388245a8b79597dcb5bb65540c30054fbda\",\"e9119fe2a0dbab38e77b8bea78ba838eee1b6cf8\",\"caf3be5b61577357c91f3784881a33abb5d4df43\",\"ce284effdbe5d4670d5566e78860057d9b86454e\",\"c9b449820405ba691c1cb174c12b5d866b952c28\",\"b540378d04c9753d8852113e796a8a69af655b1f\",\"08c31a101b933dab1c31415959b97d48bc1a63f1\",\"1eb05fa254be1cf375df4165434624de3358547a\",\"a41c38ab13ac6c4ca6f85a2139e805e1f9951ed7\",\"52c4601296cd9cb65f806767aa4ca534c69ca04f\",\"1bcdaaac0e85262b0651f7ee403c80385e74b0a9\",\"b56eae63dbfcc00b31aafedbc573ff71be0d2807\",\"bd72665e8e20d3da0b41ad61fd7d90f0857dbac4\",\"b7679b20478b00e1ab134889138fa6b800090eaa\",\"1eca960bce6a5fc982366989b43d88d7313b2bd1\",\"f9a66867815c0ed104c5b2aad7f59cf640aab96a\",\"624ba8a401ec33b11612fe04c35784f9ec895ba4\",\"0df252aaf1bdb10085d9ea40315d92f246250ca4\",\"14d135926726a0e8a6e3b77ac62e21d9740c4a29\",\"4c3c18a465200433dd2561c4358481a7eb66dfa8\",\"11c51b3d3cbf0e49fe065c5a4959f85e4eb792db\",\"39fc7cfde67647ef79f76eba9d2d1c7d18d0ce7e\",\"edb998358f6add9ac5f50b020859792019c77ace\",\"d4f20b8de1335cd9a7e406fa45ab37a2ec107f05\",\"c41bb4d4594783fbaebe1881bd734279070a64c5\",\"b7a89d27dd3da32a4b66344723906153fc64b2c0\",\"ae74d2dd69b6eb4458d03f77b77ccfd4cf21f369\",\"cfdd552dbd51da5b29a9c2c13d33c979efb84e53\",\"772534acf91161587b7ac2369be8e08aea32ea4b\",\"445ad999841378df4690e7d760318dc232346526\",\"c97574c14dde0c832d4120f2303a2fa990299ff8\",\"d694eba328b59b573d425015dc9e88ae939028a7\",\"034c1392a01fbe6acfd5a43af75f48f495eb68e0\",\"327f51494c977356c4c725dbd02046af287330b3\",\"3d1c93f527c8fae1bc6b8347d972af3472148203\",\"6ffdbcb6f6382f30975d91b79c817bd126c6a3bd\",\"4f4e90fc14551b591ea3471412eb2b1d18b0cfe9\",\"b4d95c977885db1de50eeb488ec31b3852e355fb\",\"bc14d327f94e1756a9197def6dc7890faa54a606\",\"cb04e6f08192a056295d7fac8cfc3f9ffa8748c6\",\"cbfa53269333f4d50d341515a6330047f97dfaf2\",\"f90bac160bb19bcedee0c430e79848d0df080570\",\"4620967fac385f7e3d68b014aa264049251aafd9\"]",
+      "after": "TARGETS=[\"0de87b6dbfeefc71d460666a47f3d759c56490ee\",\"f15bc18ad02f6289c623b4766378932dd2a17c75\",\"a827e3018f9ea26f54790d947e17d64ef6bf5424\",\"44c5c1f61ea598a8276a17188430e7311824f687\",\"cd1091899526ed81c80228377c907edaa445545f\",\"0553d804ea634dc07f400ff08bf13a7d4074f86f\",\"1a2db44468c7f6a0e17885924be48c4381ed53d4\",\"3f0f13726f23ca08c203ca7002dd503ef31e59c9\",\"d8ccfcba0945cbf886bb552c844eda7476059742\",\"81114c4d72e0154eeb8c296503ecd005f8dc4c5e\",\"2cc7b7329de2c4147e32a35edb41058e6c04ce5e\",\"237b73e2e2fe48367837f9c2fe41094a1433a331\",\"d258c19da360645f98f43f5eee4ca6b96e3cea7f\",\"c30f96e9c1b2d93b2444fc2065db22683bbb4c15\",\"5357217d35dff0c88b0274d024d8514d20c334d0\",\"403f01c159aa3f6f5a35b3c4eca6b0ca4b147d54\",\"1502b2db747728d4da060f33cb2493eb199bd677\",\"0f53fb9e878240f1a10253e34499437def415c9f\",\"195a4508193c1d5229b41c2d06df949196b78fd9\",\"7969e4b3ae6b7f153a3d4f52059886ed40caf395\",\"80d0b28325e768dddc6bc58be26ac361cf67213e\",\"106bebc56c33f2d3c3d32b4ef30512ecc8a713c4\",\"cb1502805f2451fb9e944cd037aa7c1da419714e\",\"1d7f4371e2a251735de596708622c25d710d7ca3\",\"71dc55584982d148bc72c22fb7341d5dbdcfdf9f\",\"47f625d393fc6c27e225d106977009bde2af9b90\",\"dfc30bf81207a894f3cb23133530fbdf867e4c96\",\"6e0fdeb1cf179b8d487e8b6e9083d9da6eccf1cb\",\"edfb8d85203f511557150100d821cdec054e874d\",\"fa47cb6cb29b048d6ca6b3a3e7de2b8168d7c926\",\"5abb34ba5de370d59dd2f658be5fd2fed50e1f52\",\"1c65d84b622133640c2ceb53d62b7fb7d18c1ba8\",\"907175e74b4192ade7ed1549f452c228998e18b2\",\"77a8698c59e27a301539d292dfb09e54714daa9a\",\"a8acec73ac451590c0a39b6dba8104bdd763f946\",\"7d312e32f3dd64fdff04cf178d4d91e994a194e5\",\"6e9aa6dfee817fc9ac54ddabd3e33df203cd4cf5\",\"af61db80054c377878b0b523b54481516cd89f95\",\"87ce215d124222ef3b4fc9c6ad9e54f0fe4ad894\",\"1633b01f73f8cd64f15832c15794f1f8a1bf918b\",\"e30f459fd2a0d68b35ac4c26fc87499c447bb0ed\",\"448be55d6032bf404de7f5273636a2689e085381\",\"6dbd2af54b4ff61ab4b9fefb5cfba6ecf64cf7eb\",\"c6f30122c110ebc3fad23a68e05fdbd5cbea08b1\",\"01963388245a8b79597dcb5bb65540c30054fbda\",\"e9119fe2a0dbab38e77b8bea78ba838eee1b6cf8\",\"caf3be5b61577357c91f3784881a33abb5d4df43\",\"ce284effdbe5d4670d5566e78860057d9b86454e\",\"c9b449820405ba691c1cb174c12b5d866b952c28\",\"b540378d04c9753d8852113e796a8a69af655b1f\",\"08c31a101b933dab1c31415959b97d48bc1a63f1\",\"1eb05fa254be1cf375df4165434624de3358547a\",\"a41c38ab13ac6c4ca6f85a2139e805e1f9951ed7\",\"52c4601296cd9cb65f806767aa4ca534c69ca04f\",\"1bcdaaac0e85262b0651f7ee403c80385e74b0a9\",\"b56eae63dbfcc00b31aafedbc573ff71be0d2807\",\"bd72665e8e20d3da0b41ad61fd7d90f0857dbac4\",\"b7679b20478b00e1ab134889138fa6b800090eaa\",\"1eca960bce6a5fc982366989b43d88d7313b2bd1\",\"f9a66867815c0ed104c5b2aad7f59cf640aab96a\",\"624ba8a401ec33b11612fe04c35784f9ec895ba4\",\"0df252aaf1bdb10085d9ea40315d92f246250ca4\",\"14d135926726a0e8a6e3b77ac62e21d9740c4a29\",\"4c3c18a465200433dd2561c4358481a7eb66dfa8\",\"11c51b3d3cbf0e49fe065c5a4959f85e4eb792db\",\"39fc7cfde67647ef79f76eba9d2d1c7d18d0ce7e\",\"edb998358f6add9ac5f50b020859792019c77ace\",\"d4f20b8de1335cd9a7e406fa45ab37a2ec107f05\",\"c41bb4d4594783fbaebe1881bd734279070a64c5\",\"b7a89d27dd3da32a4b66344723906153fc64b2c0\",\"ae74d2dd69b6eb4458d03f77b77ccfd4cf21f369\",\"cfdd552dbd51da5b29a9c2c13d33c979efb84e53\",\"772534acf91161587b7ac2369be8e08aea32ea4b\",\"445ad999841378df4690e7d760318dc232346526\",\"c97574c14dde0c832d4120f2303a2fa990299ff8\",\"d694eba328b59b573d425015dc9e88ae939028a7\",\"034c1392a01fbe6acfd5a43af75f48f495eb68e0\",\"327f51494c977356c4c725dbd02046af287330b3\",\"3d1c93f527c8fae1bc6b8347d972af3472148203\",\"6ffdbcb6f6382f30975d91b79c817bd126c6a3bd\",\"4f4e90fc14551b591ea3471412eb2b1d18b0cfe9\",\"b4d95c977885db1de50eeb488ec31b3852e355fb\",\"bc14d327f94e1756a9197def6dc7890faa54a606\",\"cb04e6f08192a056295d7fac8cfc3f9ffa8748c6\",\"cbfa53269333f4d50d341515a6330047f97dfaf2\",\"f90bac160bb19bcedee0c430e79848d0df080570\",\"4620967fac385f7e3d68b014aa264049251aafd9\",\"34b80a9ea226e5ba56d2f9c4830ffdd148bdd1c6\",\"3bb3673488d8d669ddc43cbbc31d43991212d402\",\"7e82910c741a76b22e954f09d0373bc9d4aae303\",\"381df59ee385f2884c449817ad7942445ba06d6c\",\"ae738a4bb9d274b9566e01d13e3d38dff0809566\",\"91b04a46f24db89abce40f3c7c24bc7fd3dc0634\",\"610f704376d4931d817b119d899d488a8aed06d1\",\"020e1a843ba2de8d2e999312839afc0128ff0fc4\",\"3e999cfb57c0796a6f5a836e3f9bc4fc82cb1e65\",\"4f61ea9ffdf41f7882c23175bfd1d97c2d183a78\",\"aca162b8f8e97f7aef34f65f701c6080e688a551\",\"5beac557cb99799e3fccefd239cfa88135800613\",\"5d2ca05f04bbaf56b4bcf9b4688aa8e1fb28d579\"]"
+    },
+    {
+      "reason": "Frozen100 count",
+      "before": "FROZEN_TARGET_COUNT=87",
+      "after": "FROZEN_TARGET_COUNT=100"
+    },
+    {
+      "reason": "Version docstring",
+      "before": "\"\"\"Native36: preserve Native35 zero-entry evidence; restore accepted objects; invoke only unconsumed sources.\"\"\"",
+      "after": "\"\"\"Native37: preserve original zero-entry evidence; restore accepted local Git objects; invoke only unconsumed sources.\"\"\""
+    },
+    {
+      "reason": "Activation version",
+      "before": "\"ROOT_ACTIVATE_NATIVE36_CONTINUATION\"",
+      "after": "\"ROOT_ACTIVATE_NATIVE37_CONTINUATION\""
+    },
+    {
+      "reason": "Target diagnostic version",
+      "before": "\"Only the Root-frozen native36 subjects\"",
+      "after": "\"Only the Root-frozen native37 subjects\""
+    },
+    {
+      "reason": "Count diagnostic version",
+      "before": "\"Root must freeze the native36 target count\"",
+      "after": "\"Root must freeze the native37 target count\""
+    }
+  ],
+  "reverse_order_recovers_baseline_exactly": true,
+  "preserved_function_bodies": [
+    {
+      "name": "require",
+      "identical": true,
+      "sha256": "650ef527d58ea9dec00184081e9ad17eadc2b468dbca14b86006956402bdd965"
+    },
+    {
+      "name": "sha",
+      "identical": true,
+      "sha256": "a8b57be447894f6c5e977a8fd97eb55870b73b5e8e2202552ed7dda44471ae4b"
+    },
+    {
+      "name": "blobsha",
+      "identical": true,
+      "sha256": "119a9c94d5084e211b46655c5337293814822cc891d21fe04877d75c5d76fed3"
+    },
+    {
+      "name": "check",
+      "identical": true,
+      "sha256": "67af382aad207637c90b76400457e5911aabad2b671934111791e200dc0abf46"
+    },
+    {
+      "name": "save",
+      "identical": true,
+      "sha256": "0c1407b76e6a481a8fd59fe69e5df46730f6bf822a22c92336c599fe9789b45d"
+    },
+    {
+      "name": "transport_event",
+      "identical": true,
+      "sha256": "3aaad8fc3568b0f8b5249a24d3fe0066bceb34fe4b85768a58721b1970e0d9d9"
+    },
+    {
+      "name": "request",
+      "identical": true,
+      "sha256": "765a2f506a4a1d465439acc5f9656bb03a19afbf97eea22fdef71d81e9121252"
+    },
+    {
+      "name": "api",
+      "identical": true,
+      "sha256": "938eb21e40cc7ec2fe45f077a8f9dbd2c5b748a3c1620afdc8f739c75801543a"
+    },
+    {
+      "name": "remember_blob",
+      "identical": true,
+      "sha256": "fad52a19902888b1dc4a57cf65e99d21ad8d5fb771db76f8da3e6aec46acbd13"
+    },
+    {
+      "name": "checkout_blob",
+      "identical": true,
+      "sha256": "f2b7892e475c5908082deb8a27239c447e3a65699611a5d5c07b3470b8ccb0a0"
+    },
+    {
+      "name": "download",
+      "identical": true,
+      "sha256": "b6a7fba0aeda157808f906e305ef304b25c9283a86358c2dc3a9b662fd893289"
+    },
+    {
+      "name": "git",
+      "identical": true,
+      "sha256": "c5ea391786a95a95eb732baa67a9b93306fa4a82aff80a46bac4c536331c645d"
+    },
+    {
+      "name": "install_runtime",
+      "identical": true,
+      "sha256": "54648576a249eeaf0539926f84bd284bbff231c9da1bb5b99dbec89814ceca15"
+    },
+    {
+      "name": "official_sdk_modules",
+      "identical": true,
+      "sha256": "d68f44ddf9a0852e2bd53acf5ce60de0c0e562d00eb4322bfd7acf0dfb372c22"
+    },
+    {
+      "name": "strings",
+      "identical": true,
+      "sha256": "7e6a99362c4a4ce160380efb9a8240753f5657882d88384c636ed7af99d505df"
+    },
+    {
+      "name": "gzip_object",
+      "identical": true,
+      "sha256": "26b91e3fead548235d79d60ba670252bb96704a9fdf8afc463f58b47a6fd5df0"
+    },
+    {
+      "name": "zlib_object",
+      "identical": true,
+      "sha256": "6f51bf1a7f08bc37201efd5822eb8ab4a21dcbf341b672c8f19eee469d6ffcc6"
+    },
+    {
+      "name": "imports_of",
+      "identical": true,
+      "sha256": "70b6fb275200d41af8dc39989ccee1d4ab8a878b61a52636cb3cd9e6d6a6d547"
+    },
+    {
+      "name": "accepted_receipt_record",
+      "identical": true,
+      "sha256": "4dbdb363b45d87acd432a3ced5d4a61ea98b96be2d6e5a2500b071c6b2763887"
+    },
+    {
+      "name": "restore",
+      "identical": true,
+      "sha256": "8b277b8d53cdd02654d9b10c083a17508140caf2cabed031b1dbfbcdce31851a"
+    },
+    {
+      "name": "audits",
+      "identical": true,
+      "sha256": "e7dd2b090d1754ac4f8cae515ba40fbdfa9100e873c67be0c3eba5beffb880b5"
+    },
+    {
+      "name": "invoke",
+      "identical": true,
+      "sha256": "5307b3485b794d7b882bdd42192e453fcff0d766e0209e47f641a24fd114bbd9"
+    },
+    {
+      "name": "emit_cloud_files",
+      "identical": true,
+      "sha256": "0e2b90527049c918d9e4fa37d611455bcf73b388b126dc87d0ae92948e6f903a"
+    }
+  ],
+  "changed_functions": [
+    "get_blob",
+    "legacy_objects",
+    "guard",
+    "main"
+  ],
+  "added_functions": [
+    "offline_history_observation"
+  ],
+  "compiler_invocations": 0,
+  "accepted_provider_invocations": 0,
+  "accepted_kernel_replays": 0,
+  "live_history_equivalence_claimed": false,
+  "peer_finding_correction": {
+    "finding": "Run numbers are per workflow; source-file identity alone did not bind the executing workflow.",
+    "correction": "Exact GITHUB_WORKFLOW_REF and same-push GITHUB_WORKFLOW_SHA are now required.",
+    "pre_correction_controller": {
+      "git_blob": "2e0657e412b643b5b07aeda0c993074d6d33fcf2",
+      "bytes": 151147,
+      "sha256": "bc2d1f740a69f4924ae25cf276f01ab5e62d60d21fe8eab9eee6620d4ed66e95"
+    },
+    "source_or_provider_changes": 0
+  }
+}

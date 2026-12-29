@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Native36: preserve Native35 zero-entry evidence; restore accepted objects; invoke only unconsumed sources."""
+"""Native37: preserve original zero-entry evidence; restore accepted local Git objects; invoke only unconsumed sources."""
 import base64, gzip, hashlib, json, os, re, resource, shutil, signal
 import subprocess, sys, tarfile, time, traceback, urllib.error, urllib.parse, urllib.request, zipfile
 from pathlib import Path
 REPO="taco-jpg/p196-algorithm"
 BRANCH="research/494839-cp126-source-progress"
 WORKFLOW="research-494839-native311-once.yml"
-TARGETS=["0de87b6dbfeefc71d460666a47f3d759c56490ee","f15bc18ad02f6289c623b4766378932dd2a17c75","a827e3018f9ea26f54790d947e17d64ef6bf5424","44c5c1f61ea598a8276a17188430e7311824f687","cd1091899526ed81c80228377c907edaa445545f","0553d804ea634dc07f400ff08bf13a7d4074f86f","1a2db44468c7f6a0e17885924be48c4381ed53d4","3f0f13726f23ca08c203ca7002dd503ef31e59c9","d8ccfcba0945cbf886bb552c844eda7476059742","81114c4d72e0154eeb8c296503ecd005f8dc4c5e","2cc7b7329de2c4147e32a35edb41058e6c04ce5e","237b73e2e2fe48367837f9c2fe41094a1433a331","d258c19da360645f98f43f5eee4ca6b96e3cea7f","c30f96e9c1b2d93b2444fc2065db22683bbb4c15","5357217d35dff0c88b0274d024d8514d20c334d0","403f01c159aa3f6f5a35b3c4eca6b0ca4b147d54","1502b2db747728d4da060f33cb2493eb199bd677","0f53fb9e878240f1a10253e34499437def415c9f","195a4508193c1d5229b41c2d06df949196b78fd9","7969e4b3ae6b7f153a3d4f52059886ed40caf395","80d0b28325e768dddc6bc58be26ac361cf67213e","106bebc56c33f2d3c3d32b4ef30512ecc8a713c4","cb1502805f2451fb9e944cd037aa7c1da419714e","1d7f4371e2a251735de596708622c25d710d7ca3","71dc55584982d148bc72c22fb7341d5dbdcfdf9f","47f625d393fc6c27e225d106977009bde2af9b90","dfc30bf81207a894f3cb23133530fbdf867e4c96","6e0fdeb1cf179b8d487e8b6e9083d9da6eccf1cb","edfb8d85203f511557150100d821cdec054e874d","fa47cb6cb29b048d6ca6b3a3e7de2b8168d7c926","5abb34ba5de370d59dd2f658be5fd2fed50e1f52","1c65d84b622133640c2ceb53d62b7fb7d18c1ba8","907175e74b4192ade7ed1549f452c228998e18b2","77a8698c59e27a301539d292dfb09e54714daa9a","a8acec73ac451590c0a39b6dba8104bdd763f946","7d312e32f3dd64fdff04cf178d4d91e994a194e5","6e9aa6dfee817fc9ac54ddabd3e33df203cd4cf5","af61db80054c377878b0b523b54481516cd89f95","87ce215d124222ef3b4fc9c6ad9e54f0fe4ad894","1633b01f73f8cd64f15832c15794f1f8a1bf918b","e30f459fd2a0d68b35ac4c26fc87499c447bb0ed","448be55d6032bf404de7f5273636a2689e085381","6dbd2af54b4ff61ab4b9fefb5cfba6ecf64cf7eb","c6f30122c110ebc3fad23a68e05fdbd5cbea08b1","01963388245a8b79597dcb5bb65540c30054fbda","e9119fe2a0dbab38e77b8bea78ba838eee1b6cf8","caf3be5b61577357c91f3784881a33abb5d4df43","ce284effdbe5d4670d5566e78860057d9b86454e","c9b449820405ba691c1cb174c12b5d866b952c28","b540378d04c9753d8852113e796a8a69af655b1f","08c31a101b933dab1c31415959b97d48bc1a63f1","1eb05fa254be1cf375df4165434624de3358547a","a41c38ab13ac6c4ca6f85a2139e805e1f9951ed7","52c4601296cd9cb65f806767aa4ca534c69ca04f","1bcdaaac0e85262b0651f7ee403c80385e74b0a9","b56eae63dbfcc00b31aafedbc573ff71be0d2807","bd72665e8e20d3da0b41ad61fd7d90f0857dbac4","b7679b20478b00e1ab134889138fa6b800090eaa","1eca960bce6a5fc982366989b43d88d7313b2bd1","f9a66867815c0ed104c5b2aad7f59cf640aab96a","624ba8a401ec33b11612fe04c35784f9ec895ba4","0df252aaf1bdb10085d9ea40315d92f246250ca4","14d135926726a0e8a6e3b77ac62e21d9740c4a29","4c3c18a465200433dd2561c4358481a7eb66dfa8","11c51b3d3cbf0e49fe065c5a4959f85e4eb792db","39fc7cfde67647ef79f76eba9d2d1c7d18d0ce7e","edb998358f6add9ac5f50b020859792019c77ace","d4f20b8de1335cd9a7e406fa45ab37a2ec107f05","c41bb4d4594783fbaebe1881bd734279070a64c5","b7a89d27dd3da32a4b66344723906153fc64b2c0","ae74d2dd69b6eb4458d03f77b77ccfd4cf21f369","cfdd552dbd51da5b29a9c2c13d33c979efb84e53","772534acf91161587b7ac2369be8e08aea32ea4b","445ad999841378df4690e7d760318dc232346526","c97574c14dde0c832d4120f2303a2fa990299ff8","d694eba328b59b573d425015dc9e88ae939028a7","034c1392a01fbe6acfd5a43af75f48f495eb68e0","327f51494c977356c4c725dbd02046af287330b3","3d1c93f527c8fae1bc6b8347d972af3472148203","6ffdbcb6f6382f30975d91b79c817bd126c6a3bd","4f4e90fc14551b591ea3471412eb2b1d18b0cfe9","b4d95c977885db1de50eeb488ec31b3852e355fb","bc14d327f94e1756a9197def6dc7890faa54a606","cb04e6f08192a056295d7fac8cfc3f9ffa8748c6","cbfa53269333f4d50d341515a6330047f97dfaf2","f90bac160bb19bcedee0c430e79848d0df080570","4620967fac385f7e3d68b014aa264049251aafd9"]
-FROZEN_TARGET_COUNT=87
+TARGETS=["0de87b6dbfeefc71d460666a47f3d759c56490ee","f15bc18ad02f6289c623b4766378932dd2a17c75","a827e3018f9ea26f54790d947e17d64ef6bf5424","44c5c1f61ea598a8276a17188430e7311824f687","cd1091899526ed81c80228377c907edaa445545f","0553d804ea634dc07f400ff08bf13a7d4074f86f","1a2db44468c7f6a0e17885924be48c4381ed53d4","3f0f13726f23ca08c203ca7002dd503ef31e59c9","d8ccfcba0945cbf886bb552c844eda7476059742","81114c4d72e0154eeb8c296503ecd005f8dc4c5e","2cc7b7329de2c4147e32a35edb41058e6c04ce5e","237b73e2e2fe48367837f9c2fe41094a1433a331","d258c19da360645f98f43f5eee4ca6b96e3cea7f","c30f96e9c1b2d93b2444fc2065db22683bbb4c15","5357217d35dff0c88b0274d024d8514d20c334d0","403f01c159aa3f6f5a35b3c4eca6b0ca4b147d54","1502b2db747728d4da060f33cb2493eb199bd677","0f53fb9e878240f1a10253e34499437def415c9f","195a4508193c1d5229b41c2d06df949196b78fd9","7969e4b3ae6b7f153a3d4f52059886ed40caf395","80d0b28325e768dddc6bc58be26ac361cf67213e","106bebc56c33f2d3c3d32b4ef30512ecc8a713c4","cb1502805f2451fb9e944cd037aa7c1da419714e","1d7f4371e2a251735de596708622c25d710d7ca3","71dc55584982d148bc72c22fb7341d5dbdcfdf9f","47f625d393fc6c27e225d106977009bde2af9b90","dfc30bf81207a894f3cb23133530fbdf867e4c96","6e0fdeb1cf179b8d487e8b6e9083d9da6eccf1cb","edfb8d85203f511557150100d821cdec054e874d","fa47cb6cb29b048d6ca6b3a3e7de2b8168d7c926","5abb34ba5de370d59dd2f658be5fd2fed50e1f52","1c65d84b622133640c2ceb53d62b7fb7d18c1ba8","907175e74b4192ade7ed1549f452c228998e18b2","77a8698c59e27a301539d292dfb09e54714daa9a","a8acec73ac451590c0a39b6dba8104bdd763f946","7d312e32f3dd64fdff04cf178d4d91e994a194e5","6e9aa6dfee817fc9ac54ddabd3e33df203cd4cf5","af61db80054c377878b0b523b54481516cd89f95","87ce215d124222ef3b4fc9c6ad9e54f0fe4ad894","1633b01f73f8cd64f15832c15794f1f8a1bf918b","e30f459fd2a0d68b35ac4c26fc87499c447bb0ed","448be55d6032bf404de7f5273636a2689e085381","6dbd2af54b4ff61ab4b9fefb5cfba6ecf64cf7eb","c6f30122c110ebc3fad23a68e05fdbd5cbea08b1","01963388245a8b79597dcb5bb65540c30054fbda","e9119fe2a0dbab38e77b8bea78ba838eee1b6cf8","caf3be5b61577357c91f3784881a33abb5d4df43","ce284effdbe5d4670d5566e78860057d9b86454e","c9b449820405ba691c1cb174c12b5d866b952c28","b540378d04c9753d8852113e796a8a69af655b1f","08c31a101b933dab1c31415959b97d48bc1a63f1","1eb05fa254be1cf375df4165434624de3358547a","a41c38ab13ac6c4ca6f85a2139e805e1f9951ed7","52c4601296cd9cb65f806767aa4ca534c69ca04f","1bcdaaac0e85262b0651f7ee403c80385e74b0a9","b56eae63dbfcc00b31aafedbc573ff71be0d2807","bd72665e8e20d3da0b41ad61fd7d90f0857dbac4","b7679b20478b00e1ab134889138fa6b800090eaa","1eca960bce6a5fc982366989b43d88d7313b2bd1","f9a66867815c0ed104c5b2aad7f59cf640aab96a","624ba8a401ec33b11612fe04c35784f9ec895ba4","0df252aaf1bdb10085d9ea40315d92f246250ca4","14d135926726a0e8a6e3b77ac62e21d9740c4a29","4c3c18a465200433dd2561c4358481a7eb66dfa8","11c51b3d3cbf0e49fe065c5a4959f85e4eb792db","39fc7cfde67647ef79f76eba9d2d1c7d18d0ce7e","edb998358f6add9ac5f50b020859792019c77ace","d4f20b8de1335cd9a7e406fa45ab37a2ec107f05","c41bb4d4594783fbaebe1881bd734279070a64c5","b7a89d27dd3da32a4b66344723906153fc64b2c0","ae74d2dd69b6eb4458d03f77b77ccfd4cf21f369","cfdd552dbd51da5b29a9c2c13d33c979efb84e53","772534acf91161587b7ac2369be8e08aea32ea4b","445ad999841378df4690e7d760318dc232346526","c97574c14dde0c832d4120f2303a2fa990299ff8","d694eba328b59b573d425015dc9e88ae939028a7","034c1392a01fbe6acfd5a43af75f48f495eb68e0","327f51494c977356c4c725dbd02046af287330b3","3d1c93f527c8fae1bc6b8347d972af3472148203","6ffdbcb6f6382f30975d91b79c817bd126c6a3bd","4f4e90fc14551b591ea3471412eb2b1d18b0cfe9","b4d95c977885db1de50eeb488ec31b3852e355fb","bc14d327f94e1756a9197def6dc7890faa54a606","cb04e6f08192a056295d7fac8cfc3f9ffa8748c6","cbfa53269333f4d50d341515a6330047f97dfaf2","f90bac160bb19bcedee0c430e79848d0df080570","4620967fac385f7e3d68b014aa264049251aafd9","34b80a9ea226e5ba56d2f9c4830ffdd148bdd1c6","3bb3673488d8d669ddc43cbbc31d43991212d402","7e82910c741a76b22e954f09d0373bc9d4aae303","381df59ee385f2884c449817ad7942445ba06d6c","ae738a4bb9d274b9566e01d13e3d38dff0809566","91b04a46f24db89abce40f3c7c24bc7fd3dc0634","610f704376d4931d817b119d899d488a8aed06d1","020e1a843ba2de8d2e999312839afc0128ff0fc4","3e999cfb57c0796a6f5a836e3f9bc4fc82cb1e65","4f61ea9ffdf41f7882c23175bfd1d97c2d183a78","aca162b8f8e97f7aef34f65f701c6080e688a551","5beac557cb99799e3fccefd239cfa88135800613","5d2ca05f04bbaf56b4bcf9b4688aa8e1fb28d579"]
+FROZEN_TARGET_COUNT=100
 OFFICIAL_SDK_MODULES=("Std","Lean")
 NATIVE35_INDEX_PIN={"git_blob":"3bcd6f08697844365b83dec01f8d7adf44fd4460","bytes":2100,"sha256":"92f8e6783da8da4e18bf52cfba71cd31e2feccd7a11f32396d6ee74843a7639b"}
 NATIVE35_FAILURE_PIN={"git_blob":"237fb8043bccbae47104f1bf953dbe79d03a06b0","bytes":1101,"sha256":"df2e12e483714d2906b6286a633e6c5d202791e7442ed715a4a42bfcb2c4ed4d"}
@@ -211,11 +211,7 @@ def get_blob(pin):
     if key in BLOB_CACHE:
         return check(BLOB_CACHE[key],pin,"Cached Git payload")
     data=checkout_blob(pin)
-    if data is not None:
-        return remember_blob(key,data)
-    p=api(API+"/git/blobs/"+key)
-    require(p.get("sha")==key and p.get("encoding")=="base64","API blob identity")
-    data=check(base64.b64decode("".join(p["content"].split()),validate=True),pin,"Git payload")
+    require(data is not None,"Required pinned blob is absent from local checkout: "+key)
     return remember_blob(key,data)
 def download(url,path,pin,auth=False):
     total=0;h=hashlib.sha256()
@@ -227,6 +223,100 @@ def download(url,path,pin,auth=False):
         dst.flush();os.fsync(dst.fileno())
     require(total==pin["bytes"] and h.hexdigest()==pin["sha256"],"Download identity")
 def git(*args): return subprocess.check_output(["git",*args],cwd=HERE,text=True).strip()
+def offline_history_observation(raw, activation, root):
+    observation_raw=get_blob(activation["offline_history_pin"])
+    observation=json.loads(observation_raw)
+    require(observation["schema"]=="P196_ROOT_OFFLINE_HISTORY_OBSERVATION_V1" and
+            observation["status"]=="ROOT_AUTHENTICATED_IMMUTABLE_SNAPSHOT_NOT_LIVE" and
+            observation["root_authorized_control_observation"] is True,
+            "Explicit offline control authority")
+    require(observation["repository"]==REPO and observation["branch"]==BRANCH and
+            observation["workflow"]==WORKFLOW,"Offline observation lane")
+    require(observation["manifest_sha256"]==sha(raw) and
+            observation["target_git_blobs"]==TARGETS,"Observed exact selection")
+    check(Path(__file__).read_bytes(),observation["controller"],
+          "Observed exact successor controller")
+    require(observation["workflow_source"]=={"git_blob":"43e4ca494fd5633f25ac987198f709c9295eaa31","bytes":1106,"sha256":"3ce7376a23d8c468c1936c97cf9f4b9110ee4b47bbc3f602dcfca4446c319056"},
+            "Unchanged serialized workflow source")
+    check((root/".github"/"workflows"/WORKFLOW).read_bytes(),
+          observation["workflow_source"],"Observed exact workflow")
+    require(observation["live_history_claimed"] is False and
+            observation["api_retry_performed"] is False,
+            "Snapshot is not a live API response")
+    require(os.environ.get("GITHUB_WORKFLOW_REF")==REPO+"/.github/workflows/"+WORKFLOW+"@refs/heads/"+BRANCH,
+            "Executing workflow identity for observed run number")
+    require(os.environ.get("GITHUB_WORKFLOW_SHA")==os.environ["GITHUB_SHA"],
+            "Executing workflow revision is the current push")
+    history=observation["historical_run_ids"]
+    expected={52448870767,52449393743,52450382738,52451662678,52453517585,52454353619,52455611212,52456871301,52457346703,52458786426,52462276985,52466842427,52469849803,52471788093,52473992723,52475480902,52477368336,52479801166,52484520640,52488167979,52489589763,52491845197,52494890566,52498090387,52499500782,52501595173,52503979098,52509862283,52513015862,52518922243,52531279701,52539383127,52545275889,52550708305,52565551826,52572850179}
+    require(len(history)==36 and set(history)==expected,
+            "Archived native34 history plus observed originals35/36")
+    previous35=observation["native35_observation"]
+    previous36=observation["native36_observation"]
+    require(previous35["id"]==52565551826 and previous35["run_number"]==35 and
+            previous36["id"]==52572850179 and previous36["run_number"]==36 and
+            previous35["workflow_id"]==previous36["workflow_id"]==472486473,
+            "Actual observed recent workflow identities")
+    require(observation["expected_next_run_number"]==previous36["run_number"]+1 and
+            int(os.environ["GITHUB_RUN_NUMBER"])==observation["expected_next_run_number"],
+            "No intervening workflow run since observation")
+    require(int(os.environ["GITHUB_RUN_ID"]) not in expected,
+            "Fresh current run identity")
+    require(observation["concurrency_group"]=="p196-494839-native311-originals" and
+            observation["cancel_in_progress"] is False,
+            "Reviewed serialized workflow")
+    for previous in (previous35,previous36):
+        require(previous["status"]=="completed" and previous["conclusion"]=="failure" and
+                previous["run_attempt"]==1,"Observed original terminal outcome")
+    require(previous35["head_sha"]=="1ca0de427deb88ba4c7652e1ddb84565b11c224c",
+            "Observed native35 source identity")
+    require(activation.get("previous_original_run")==52572850179,
+            "Native36 is the immediate original predecessor")
+    index_raw=get_blob({"git_blob":"88ec9b78077e8e7fdaef892246d471fbb360e286","bytes":1617,"sha256":"b23a9f1c0b1a8f665bae61700e261531402592c652168f0d9cbe8456c63aeea0"})
+    index=json.loads(index_raw)
+    files={x["path"]:x for x in index["files"]}
+    required={"originals/CONTROLLER_FAILURE.json",
+              "originals/transport/event_000001.json",
+              "ORIGINAL_JOB_LOG.txt","ARTIFACT_METADATA.json"}
+    require(index["file_count"]==len(index["files"])==len(files)==4 and
+            set(files)==required,"Exact native36 zero-entry evidence")
+    require(index["run_id"]==52572850179 and index["job_id"]==162669193796 and
+            index["activation"]==previous36["head_sha"]==
+            "04a653db5e367a56cd4e89054ed139ed04a6ed24","Native36 evidence identity")
+    require(index["selected_source_count"]==87 and
+            index["consumed_sources"]==[] and index["provider_invocations"]==0 and
+            index["source_invocations"]==0 and index["ordered_axiom_audits"]==0,
+            "Native36 no runtime/provider/source acceptance")
+    require(index["quota_reset_unix"]==1798568195 and
+            index["automatic_retry_allowed"] is False,"Original native36 quota record")
+    failure_raw=get_blob(files["originals/CONTROLLER_FAILURE.json"])
+    failure=json.loads(failure_raw)
+    require(failure["error_type"]=="HTTPError" and
+            failure["automatic_retry_allowed"] is False and
+            failure["consumed_sources"]==[],"Original native36 zero consumption")
+    require({"file":"controller.py","function":"guard","line":247} in failure["frames"] and
+            not any(x["function"] in ("restore","install_runtime","invoke")
+                    for x in failure["frames"]),"Native36 stopped at first history read")
+    original_controller=get_blob({"git_blob":"dab77f69ae832503845df4575efd5d8d2625b2ea","bytes":143635,"sha256":"837bf98d7e5303ca6adb1f8b352767a4c53df2c86f50dd5a92f012f0951ff47e"})
+    require(original_controller.decode("utf-8").splitlines()[246].strip().startswith(
+            "runs=api("),"Exact original native36 failure site")
+    event_raw=get_blob(files["originals/transport/event_000001.json"])
+    event=json.loads(event_raw)
+    require(event["kind"]=="HTTP_ERROR" and event["http_status"]==403 and
+            event["rate_limit_resource"]=="core" and event["rate_limit_remaining"]=="0" and
+            event["rate_limit_reset"]=="1798568195" and event["automatic_retry"] is False and
+            event["host"]=="api.github.com" and
+            event["path"]=="/repos/"+REPO+"/actions/workflows/"+WORKFLOW+"/runs",
+            "Original native36 transport outcome")
+    original_manifest=json.loads(get_blob({"git_blob":"5971a5873d0adbf95be1724e0c9555284b62ad9a","bytes":1788785,"sha256":"f0044d9dd25f6d0eb9a39f2640ee886775980e2dff759fe3e8118a5682270cec"}))
+    require(len(original_manifest["subjects"])==87 and
+            json.loads(raw)["subjects"][:87]==original_manifest["subjects"],
+            "All87 never-invoked native36 subjects retained")
+    (OUT/"OFFLINE_HISTORY_OBSERVATION.json").write_bytes(observation_raw)
+    (OUT/"PREVIOUS_NATIVE36_CONTROLLER_FAILURE.json").write_bytes(failure_raw)
+    (OUT/"PREVIOUS_NATIVE36_TRANSPORT_EVENT.json").write_bytes(event_raw)
+    return previous35
+
 def guard(raw,activation):
     require(os.environ.get("GITHUB_REPOSITORY")==REPO,"Repository")
     require(os.environ.get("GITHUB_REF_NAME")==BRANCH,"Branch")
@@ -235,7 +325,7 @@ def guard(raw,activation):
     require(activation.get("target_git_blobs")==TARGETS,"Activation targets")
     require(activation.get("manifest_sha256")==sha(raw),"Activation manifest")
     require(activation.get("root_authorized_original") is True,"Root activation")
-    require(activation.get("status")=="ROOT_ACTIVATE_NATIVE36_CONTINUATION","Inactive")
+    require(activation.get("status")=="ROOT_ACTIVATE_NATIVE37_CONTINUATION","Inactive")
     require(time.time()>=NATIVE33_QUOTA_RESET,"Original native33 recorded quota window must have elapsed")
     require(time.time()>=NATIVE35_QUOTA_RESET,"Original native35 recorded quota window must have elapsed")
     head=git("rev-parse","HEAD")
@@ -244,14 +334,8 @@ def guard(raw,activation):
     root=Path(git("rev-parse","--show-toplevel"))
     changed=git("diff-tree","--no-commit-id","--name-only","-r",head).splitlines()
     require(changed==[str((HERE/"ACTIVATE.json").relative_to(root))],"Only activation may change")
-    runs=api(API+"/actions/workflows/"+WORKFLOW+"/runs?branch="+urllib.parse.quote(BRANCH,safe="")+"&per_page=100")
+    previous=offline_history_observation(raw,activation,root)
     previous_id=52565551826
-    require(activation.get("previous_original_run")==previous_id,"Frozen native35 zero-entry outcome")
-    require(runs.get("total_count")==36,"Unexpected prior/concurrent run")
-    require({x["id"] for x in runs["workflow_runs"]}=={52448870767,52449393743,52450382738,52451662678,52453517585,52454353619,52455611212,52456871301,52457346703,52458786426,52462276985,52466842427,52469849803,52471788093,52473992723,52475480902,52477368336,52479801166,52484520640,52488167979,52489589763,52491845197,52494890566,52498090387,52499500782,52501595173,52503979098,52509862283,52513015862,52518922243,52531279701,52539383127,52545275889,52550708305,previous_id,int(os.environ["GITHUB_RUN_ID"])},"Run identities")
-    previous=api(API+"/actions/runs/"+str(previous_id))
-    require(previous["status"]=="completed" and previous["conclusion"]=="failure" and previous["run_attempt"]==1,"Previous terminal outcome")
-    require(previous["head_sha"]=="1ca0de427deb88ba4c7652e1ddb84565b11c224c","Previous source identity")
     native35_index_raw=get_blob(NATIVE35_INDEX_PIN)
     native35_index=json.loads(native35_index_raw)
     require(native35_index.get("file_count")==4 and len(native35_index["files"])==4,"Exact native35 zero-entry evidence size")
@@ -931,21 +1015,52 @@ def official_sdk_modules(lean,m):
     return set(OFFICIAL_SDK_MODULES)
 
 def legacy_objects(m):
-    a=m["partial_artifact"]
-    meta=api(API+"/actions/runs/"+str(a["run_id"])+"/artifacts?per_page=100")
-    found=[x for x in meta["artifacts"] if x["id"]==a["artifact_id"]]
-    require(len(found)==1 and not found[0]["expired"],"Original artifact unavailable")
-    require(found[0]["size_in_bytes"]==a["zip"]["bytes"],"Artifact metadata size")
-    require(found[0]["digest"]=="sha256:"+a["zip"]["sha256"],"Artifact digest")
-    outer=OUT.parent/("native311-partial-"+os.environ["GITHUB_RUN_ID"]+".zip")
-    download(API+"/actions/artifacts/"+str(a["artifact_id"])+"/zip",outer,a["zip"],True)
+    a=m["legacy_checkout_archive"]
+    require(a["encoding"]=="concatenate_exact_raw_git_blob_bytes_in_index_order",
+            "Exact local archive encoding")
+    parts=a["parts"]
+    require(len(parts)==26 and [x["index"] for x in parts]==list(range(26)),
+            "Exact ordered archive parts")
+    require(sum(x["bytes"] for x in parts)==a["zip"]["bytes"],
+            "Archive parts total")
+    mapping=json.loads(get_blob(a["equality_map"]))
+    cache=json.loads(get_blob(a["cache_manifest"]))
+    legacy=[r for r in m["providers"]
+            if r["provider"]["kind"]=="original_partial_archive_member"]
+    wanted={r["provider"]["member"]:r for r in legacy}
+    mapped={r["module"]:r for r in mapping["members"]}
+    require(len(legacy)==len(wanted)==len(mapped)==len(mapping["members"])==
+            a["required_member_count"]==62,"Exact legacy member set")
+    require(set(mapped)=={r["module"] for r in legacy},"Mapped legacy modules")
+    require(sum(r["object"]["bytes"] for r in legacy)==a["required_member_bytes"]==
+            mapping["current_raw_object_bytes"],"Exact legacy byte total")
+    for row in legacy:
+        item=mapped[row["module"]]
+        member=row["provider"]["member"]
+        require(item["source"]==row["source"] and item["object"]==row["object"] and
+                item["current_provider"]==row["provider"] and
+                item["current_destination"]==row["destination"] and
+                item["checkout_archive_member"]==member,
+                "Unchanged accepted legacy identity")
+        archived=cache["files"][member]
+        require(archived==item["checkout_member"] and
+                archived["archive_type"]=="regular" and
+                archived["bytes"]==row["object"]["bytes"] and
+                archived["sha256"]==row["object"]["sha256"],
+                "Exact old archive member equality")
+    outer=OUT.parent/("native311-legacy-checkout-"+os.environ["GITHUB_RUN_ID"]+".zip")
+    with outer.open("xb") as dst:
+        for pin in parts:
+            dst.write(get_blob(pin))
+    check(outer.read_bytes(),a["zip"],"Joined local legacy ZIP")
     inner=outer.with_suffix(".tar.zst")
     with zipfile.ZipFile(outer) as zf:
         names=[x for x in zf.infolist() if Path(x.filename).name==a["inner_name"]]
-        require(len(names)==1,"Unique inner archive")
-        with zf.open(names[0]) as src,inner.open("xb") as dst: shutil.copyfileobj(src,dst)
-    check(inner.read_bytes(),a["inner"],"Partial inner archive")
-    wanted={r["provider"]["member"]:r for r in m["providers"] if r["provider"]["kind"]=="original_partial_archive_member"}
+        require(len(names)==1 and not names[0].is_dir() and
+                names[0].file_size==a["inner"]["bytes"],"Unique bounded inner archive")
+        with zf.open(names[0]) as src,inner.open("xb") as dst:
+            shutil.copyfileobj(src,dst)
+    check(inner.read_bytes(),a["inner"],"Local legacy inner archive")
     objects={};p=subprocess.Popen(["zstd","-d","-q","-c",str(inner)],stdout=subprocess.PIPE)
     try:
         with tarfile.open(fileobj=p.stdout,mode="r|") as tf:
@@ -1183,10 +1298,10 @@ def emit_cloud_files(folder):
 
 def main():
     raw=(HERE/"RESTORE_MANIFEST.json").read_bytes();m=json.loads(raw)
-    require([x["source"]["git_blob"] for x in m["subjects"]]==TARGETS,"Only the Root-frozen native36 subjects")
+    require([x["source"]["git_blob"] for x in m["subjects"]]==TARGETS,"Only the Root-frozen native37 subjects")
     require(m["limits"]=={"timeout_seconds":1200,"address_space_bytes":6442450944,"jobs":1},"Unchanged limits")
     require(m["provider_count"]==755,"Frozen accepted cone")
-    require(type(FROZEN_TARGET_COUNT) is int and FROZEN_TARGET_COUNT>0,"Root must freeze the native36 target count")
+    require(type(FROZEN_TARGET_COUNT) is int and FROZEN_TARGET_COUNT>0,"Root must freeze the native37 target count")
     require(len(TARGETS)==FROZEN_TARGET_COUNT and len(set(TARGETS))==FROZEN_TARGET_COUNT,"Unique source identities")
     planned={r["module"] for r in m["providers"]}|set(OFFICIAL_SDK_MODULES)
     require(not set(TARGETS)&{r["source"]["git_blob"] for r in m["providers"]},"No accepted source reentry")
