@@ -1,0 +1,6 @@
+function assembleQ14Native03Inputs(T){
+ const p=r=>JSON.parse(T[r]);
+ return{configuration:p("configuration"),sourceText:T.source,sourceAPIText:T.sourceAPI,planText:T.preparedPlan,freezeText:T.actualFreeze,staging:p("actualStaging"),required:p("baselineRequired"),inherited:p("inherited"),
+ baseline:{outer:p("baseline_outer"),outerText:T.baseline_outer,workflowText:T.baseline_workflow,api:p("baselineAPI"),apiText:T.baselineAPI,runtime:p("baselineRuntime"),runtimeText:T.baselineRuntime,source_contract:p("baselineSourceContract"),sourceContractText:T.baselineSourceContract,call_contract:p("baselineCallContract"),callContractText:T.baselineCallContract},
+ texts:T,actualAdmission:p("actualAdmission"),sourceAdoption:p("sourceAdoption"),sourceDependencies:p("sourceDependencies"),acceptedInputPlan:p("acceptedInputPlan"),actualChanged:p("actualChanged"),actualValidation:p("actualValidation"),actualCommitRecord:p("actualCommitRecord"),originalPublication:p("originalPublication"),originalGuard:p("originalGuard"),namespace:p("namespace"),graftAudit:p("graftAudit")};
+}
