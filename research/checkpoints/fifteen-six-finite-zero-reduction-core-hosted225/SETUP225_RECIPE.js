@@ -1,0 +1,31 @@
+function setup225(base,source,held,H){
+ const files={},json=x=>JSON.stringify(x,null,2)+"\n",pin=H.fingerprint;
+ const module="OneEightLow111FifteenSixFiniteZeroReduction",parents=["OneEightLow111FifteenSixReduction","OneEightLow111TripleNineFiniteRun"];
+ for(const k of ["HOSTED_RUNNER.py","HOSTED_WORKFLOW.yml.txt","ACTIVATION.TEMPLATE.json","INPUT_BINDINGS.json","ACCEPTED_OBJECT_IDENTITIES_50.json","CLOSED_ACCEPTED_OBJECT_MANIFEST.json","SOURCE_IMPORT_CLOSURE.json","PRESERVED_HISTORY.json","CURRENT_ACCOUNTING_OBSERVATION.json","QUERY_INVENTORY.json","COUNT_JOIN_EVIDENCE.json"])files["reference/baseline223/"+k]=base[k];
+ for(const [file,key] of [["DESCRIPTOR.json","baseline_descriptor"],["WHOLE_READBACK.json","baseline_readback"],["INDEPENDENT_CONTROL_REVIEW.json","control223_main"],["CONTROL_PEER_COMPLETE.json","control223_descriptor"],["CONTROL_PEER_READBACK.json","control223_readback"],["ACTUAL_ACTIVATION.json","actual223_activation"]])files["reference/baseline223/"+file]=held[key];
+ for(const k of ["STANDARD_LIBRARY_PINS.json","PUBLIC_EVIDENCE_EXPORT.py","reference/SHARED_LEAF_FAILURE_EXCERPT.py","reference/approved_helper/ROOT_INDEPENDENT_HELPER_REVIEW.json","reference/HASH_HELPERS.js","METADATA_INVERSE_REFERENCE.js"])files[k]=base[k];
+ for(const [k,v]of Object.entries(base))if(k.startsWith("accepted208/"))files[k]=v;
+ files["source/"+module+".lean.txt"]=source["candidate/source/"+module+".lean"];
+ files["source/"+module+"Audit.lean.txt"]=source["candidate/source/"+module+"Audit.lean"];
+ files["reference/source_peer/INDEPENDENT_SOURCE_REVIEW.json"]=source["INDEPENDENT_SOURCE_REVIEW.json"];
+ files["reference/source_peer/PEER_COMPLETE.json"]=held.source_descriptor;files["reference/source_peer/PEER_READBACK.json"]=held.source_readback;
+ for(const k of ["SOURCE_HANDOFF.json","EXACT_RESULT_STRENGTHENING.json"])files["reference/source_author/"+k]=source["candidate/"+k];
+ const newRows=[],newIds=[];
+ for(const [n,name,commit,prefix,admission,receipt,transport]of [
+ [221,parents[0],"34a3b0cd8b1764b392ee2e79b79e4b1bd36594b5","research/checkpoints/fifteen-six-reduction-native221-admitted",base["reference/baseline221/ROOT_COMPONENT_ADMISSION.json"],base["reference/baseline221/LEAN_VERIFICATION.redacted.json"],held.actual221_transport],
+ [223,parents[1],"7f55e0c09096c1017da45fc74bfd2b56ee433984","research/checkpoints/triple-nine-finite-run-native223-admitted",held.actual223_admission,held.actual223_receipt,held.actual223_transport]]){
+  if([admission,receipt,transport].some(x=>typeof x!=="string"))throw Error("Missing parent"+n);
+  const a=JSON.parse(admission),tr=JSON.parse(transport),obj=a.actual_generated_object,ap={commit,path:prefix+"/ROOT_COMPONENT_ADMISSION.json",...pin(admission)},rp={commit,path:prefix+"/LEAN_VERIFICATION.redacted.json",...pin(receipt),raw_preserved:true};
+  files["accepted"+n+"/ROOT_COMPONENT_ADMISSION.json"]=admission;files["accepted"+n+"/LEAN_VERIFICATION.redacted.json"]=receipt;files["accepted"+n+"/OBJECT_TRANSPORT.json"]=transport;
+  files["accepted"+n+"/source/"+name+".lean.txt"]=source["candidate/reference/"+name+".lean"];
+  files["accepted"+n+"/source/"+name+"Audit.lean.txt"]=source["candidate/reference/"+name+"Audit.lean"];
+  newIds.push({path:"objects/"+name+".olean",resolved_path:null,exists:null,...obj,symlink:false,unchanged_during_read:null,expected:{bytes:obj.bytes,sha256:obj.sha256,git_blob_sha1:obj.git_blob_sha1},binding_match:true,module:name,baseline_path:null,status:"ROOT_ADMITTED_ORIGINAL_GENERATED_PROVIDER",identity_scope:"Original admitted native"+n+" object; no fresh physical-presence or original48 claim.",root_admission:ap,actual_receipt:rp});
+  newRows.push({module:name,encoding:"base64",parts:tr.parts.map(p=>({...p,commit})),expected_object:{module:name,...obj},compressed_object:null,admission:{...ap,status:"ADMITTED_COMPILE_DEFAULT_SAME_OBJECT_REPLAY_FULL_LITERAL_AUDIT",actual_receipt:rp},provenance:{kind:"original_Root_admitted_native"+n+"_object",native_run_id:a.native.run_id,original_member:"objects/"+name+".olean",transport:{commit,path:prefix+"/OBJECT_TRANSPORT.json",...pin(transport)},original48_member:false}});
+ }
+ const oi=JSON.parse(base["ACCEPTED_OBJECT_IDENTITIES_50.json"]);
+ const ids={schema:"p196-sole225-exact52-accepted-object-identities-v1",status:"DISABLED_REMOTE_PROVIDER_IDENTITY_MAP",complete:true,original50_custody:pin(base["ACCEPTED_OBJECT_IDENTITIES_50.json"]),original50_records_unchanged:true,original48_custody:oi.original48_custody,original48_records_unchanged:true,objects:[...oi.objects,...newIds],unresolved:[],qualification:"All50 old rows retained; only admitted221/223 appended. No fresh physical presence or original48 status is asserted."};
+ files["ACCEPTED_OBJECT_IDENTITIES_52.json"]=json(ids);
+ const selected=[...JSON.parse(base["SOURCE_IMPORT_CLOSURE.json"]).topological_order,...parents],ns="P196.Research."+module,name="same_matched_six_fifteen_current_six_finite_zero_reduction",sp=pin(files["source/"+module+".lean.txt"]),ap=pin(files["source/"+module+"Audit.lean.txt"]);
+ const target={module,source_origin_handoff:"adc7bba69ca6fecbf354356ff019b79a800b2e1a",source_origin_commit:"639ce0e959e83207c854ccc2e16450db324fade3",source_review_commit:"15ebbc12dc48c9d2ba211ca95d84a3b58fb03944",source_review_blob:"5786e4f00eddd5fab152221d6e6294e954139011",source_peer_descriptor:"88d031d1ba82066958eb124262d03c183bad1a13",source_peer_readback:"125d9aaf043a9911cf4115a3ada8c796f3e32ea5",source_review_scope:"Root-authored original18/full18; Cap137/13 genuine peer reused. Earlier parent-pending observations remain historical.",source_pin:[sp.bytes,sp.sha256],source_git_sha1:sp.git_blob_sha1,source_imports:parents,source_commands:["#check "+name,"#print axioms "+name],source_queries:[["check",ns+"."+name],["axioms",ns+"."+name]],audit_pin:[ap.bytes,ap.sha256],audit_git_sha1:ap.git_blob_sha1,audit_imports:[module],audit_commands:["#check literal_"+name,"#print axioms literal_"+name],audit_queries:[["check",ns+"LiteralAudit.literal_"+name],["axioms",ns+"LiteralAudit.literal_"+name]],literal_declarations:1};
+ return {files,target,selected,newRows,newIds};
+}
