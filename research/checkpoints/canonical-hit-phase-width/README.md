@@ -1,10 +1,38 @@
 # Canonical hit phase and width
 
-## Checkpoint 1
+## Checkpoint 2
 
-Based on main `24312e308a8bac32b6d3105f1531c98e688690c3`. All files in this packet are outside the active build. The verified part at this cut is the finite potential table only. The transfer to actual columns is in progress. P196 remains open.
+For every positive canonical decimal input, at any starting width L and duration k, let W be the actual output width at k and V the finite potential on the first two pair sums. Use zero for a missing second coefficient at width one. On the actual k additions count
 
-`P196.HitPhaseWidth.PairBudget.finite_table` checks all 18 × 19 × 2 choices of a positive head a, a second pair sum b (both at most 18), and binary interior carry e. It verifies
+* E, the number of source times outside the eleven pairs below,
+* F, the number of palindromic outputs without growth,
+* G, the number of palindromic outputs with growth.
+
+Theorem `P196.HitPhaseWidth.canonical_budget` proves
+
+    34 W + E + F + 21 G + V(end) ≤ 34 L + 17 k + V(start).
+
+The eleven pairs are (8,b) for b in {11,12,13,14,16} and (17,b) for b in {3,4,5,6,8,13}. The bound counts arbitrary visits and continues through earlier palindromes. The accompanying `Trace` preserves the positive leading digit and all indexed canonical columns and carries through the terminal carry at each time.
+
+`hit_budget` retains an arbitrary specified hit including its actual final carry. `saturated_return` proves that if 2W = 2L + k and V(end) ≥ V(start), all k sources belong to the eleven pairs and every output at times 1 through k is nonpalindromic. Returning to both initial pair sums is sufficient. Time zero is unrestricted. No claim that such intervals cover the 196 orbit is made. **P196 remains open.**
+
+## Evidence
+
+The three modules passed strict Lean compilation, official lean4checker replay and separate imported axiom audits, 13 named endpoints in all. All reported axioms are drawn from `propext`, `Classical.choice`, `Quot.sound`. See the exact JSON outputs in `logs` and the retained first Physical failure in `failures`. The repair replaces one single-digit definitional reduction with simplification and closes two numerical goals. No statement was weakened. These modules are outside the active build.
+
+After preparing the empty scratch directory described below, run each command in order.
+
+```
+python3 gate.py PairBudget
+python3 gate.py Physical
+python3 gate.py Run
+```
+
+Do not copy the archived logs or failures into the scratch directory. The gate skips a stage with a pre-existing completed log. A fresh directory produces independent logs.
+
+## Finite certificate
+
+Original table checkpoint [c2bcbb05](https://github.com/taco-jpg/p196-algorithm/commit/c2bcbb050ffd3aab8a4ff90fe5fa1063421078f8), on base `24312e308a8bac32b6d3105f1531c98e688690c3`. `P196.HitPhaseWidth.PairBudget.finite_table` checks all 18 × 19 × 2 choices of a positive head a, a second pair sum b (both at most 18), and binary interior carry e. It verifies
 
     34 g + E + candidate + V(next) ≤ 17 + V(a,b),   V(a,b) ≤ 59.
 
