@@ -1,70 +1,33 @@
-# Checkpoint162: checked actual-orbit exclusions and continuation
+# Checkpoint162: verified original first-hit research
 
-Decimal196 and the complete actual first-hit k1 statement remain open. This snapshot accepts original native results through attempt015. Guarded native017 checks the unchanged fifteen candidates from native016 after a donor-download correction. No Lean proof ran in native016.
+Decimal196 and the complete actual first-hit k1 case remain open. The current acceptance boundary is native attempts001–021 plus global003. It contains 109 accepted source/object pairs and 520 exported interfaces: 108 newly checked pairs with 516 interfaces, plus one four-interface historical cache recovery. These are artifact and interface counts, not counts of independent mathematical discoveries. Two complete historical compatibility modules and eight further historical interfaces carry no novelty credit; duplicate011 carries no additional credit.
 
 ## Verified mathematical changes
 
-The original b0 branch is excluded. Under the unchanged original history hypotheses for the actual prefix `[9,9,11,5+9*z]`, the remaining case has `z=0` and source bit `b=1`, with the same predecessor `[4,14,15,2]`. This restricts that original history, not all possible first-hit histories. See the [original result](attempt010/full-originals/cap-four-nine-twelve-exclusion/result.json).
+The original NineNineEleven family is excluded with its original assumptions. For every actual canonical orbit word of width at least7 and bit `z<2`, the column-sum prefix `[9,9,11,5+9*z]` is impossible. Both original source-bit histories are covered. The b1 branch retains the same E-to-A-to-B witnesses and reaches the now-excluded original r0 history. No new age, reachability or universal entrance premise was added. See the [complete source](attempt021/full-originals/cap-original-nine-nine-eleven-exclusion/source.lean.txt) and [original three-stage result](attempt021/full-originals/cap-original-nine-nine-eleven-exclusion/result.json).
 
-The complete supplied original r1 history is excluded. The same canonical E row with prefix `[14,16,17,9]` grows to A with prefix `[5,12,15,8]`, and that same A nongrows to B with prefix `[11,5,11,18]`. The fifth-column equations force A's fifth coefficient to equal 9 and E's to equal 18. Both possible fourth coefficients of E's same nongrowing predecessor conflict with its forced-growing fifth bound. The theorem preserves the original width-at-least-five hypothesis, exact clocks, widths, full maps and carry ports. It derives the stronger width bound. The original b1-to-E entrance, r0 exclusion and their exact composition are still candidates in this snapshot. See the [r1 original result](attempt013/full-originals/cap-eone-original-history/result.json) and [complete source](attempt013/full-originals/cap-eone-original-history/source.lean.txt).
+This contradiction propagates through the retained actual TenNineOne history. The prefix `[10,9,1,7+9*r]` is impossible for actual canonical width at least5 and `r<2`. Its supplied OneZeroElevenEight histories are also excluded with their existing width guards. See the [complete source](attempt021/full-originals/cap-ten-nine-one-exclusion/source.lean.txt) and [original result](attempt021/full-originals/cap-ten-nine-one-exclusion/result.json).
 
-The repaired general fifth-column theorem excludes the actual prefix `[9,9,13,2+9*a,7+9*k]` under its explicit width and bit hypotheses. Two inherited interfaces in that module receive zero new mathematical credit. Its [original result](attempt013/full-originals/cap-nine-nine-thirteen-fifth-obstruction/result.json) and complete source are retained.
+Global003 joins the original incoming k1 record to the complete stronger first-hit frontier. Starting from the original late first-hit assumptions, it obtains the SAME FirstHitSegment and retains all other existing cases, including k2, k3, strong-k4, both overflow arms and the nonfull family. This is a verified reduction of the original problem, not a solution of that problem. The proof introduces no universal Fourteen entrance premise. Its [source](global003/full-originals/native/global-incoming-entry-frontier/source.lean.txt), [native result](global003/result.json), [summary](global003/summary.json) and [accepted object index](global003/accepted-objects-index.json) preserve the exact proof boundary.
 
-The construction lane has checked the repaired SAME-Q and third-zero histories, including the actual `[10,0,11]` obstruction at widths at least 4. The original row witnesses and all reverse projections are retained. Explicit growing residuals remain open. A downstream missing import was rejected by strict compilation; its exact failed source, log and blocked descendants remain preserved.
+The remaining accepted native020–021 changes refine actual predecessor histories with their original witnesses, clocks, widths and carry maps. These include the actual `[3,2,v]` obstruction, original r0 exclusion, and the exact FiveFamily ancestry. The [complete current acceptance table](accepted-through021-global003.json) records every source, object transport, original result and exported theorem.
 
-The finite certificate reaches step6144 through twelve accepted checkpoint blocks. Later prepared blocks and any infinite-orbit conclusion are unaccepted.
+## Execution and preservation
 
-## Acceptance and attribution
+Every accepted new result passed Lean4.19 with warnings treated as errors, official replay of the same object and a fresh imported axiom audit. Allowed axioms are exactly `propext`, `Classical.choice` and `Quot.sound`; several projections use none. Accepted parent proofs were reused from exact objects, without parent compilation or replay.
 
-The [acceptance table](native-acceptance.json) records 68 accepted source/object pairs and 339 public export entries: 67 newly checked module artifacts with 335 export entries, plus one historical cache recovery with four. Counts include arithmetic helpers, history projections and attributed compatibility interfaces. They are not counts of independent exclusions or new mathematical results.
+Global003 restored all195 original parent pairs. The two unavailable standalone historical object locators were replaced with exact members of the preserved original strongentry003 archive; source/object bytes and native authorities were unchanged. All292 formerly unbound Git identities were filled only after the original bytes were physically restored. Global001 and global002 failures remain retained beside the successful originals.
 
-Attempt013 accepted seven modules and 32 exports. Five exported interfaces receive zero new mathematical credit: three historical R5 compatibility endpoints and two inherited fifth-obstruction interfaces. Static R5/R6/R7/R8 fragments and structural copies remain attributed; compiling compatibility code does not establish novelty.
+Native021 accepted11 pairs and56 interfaces. Its sole strict failure was an unused retained hypothesis in SixFiveFourthRestriction; the minimal source repair preserves the original statement and was queued in native022.
 
-Only `propext`, `Classical.choice` and `Quot.sound` are allowed in accepted results. Failed compilations, recovery `sorryAx` in error output, blocked descendants, source reviews and finite experiments are never promoted to accepted theorems. Each accepted object's exact bytes remain unchanged through official replay and imported audit.
+Native022 stopped in the duplicate guard before any Lean invocation because the runner's GitHub API allowance was explicitly zero. Its nine sources and42 exports remain unexecuted. The [zero-Lean failure record](attempt022/zero-lean-failure.json), [original guard receipt](attempt022/deduplication.json) and [full job log](attempt022/job.log) retain the failure. The guard was not weakened. Local recovery inspected existing runtime and proof objects only:187 of275 exact objects were found,88 were absent, and40 ancillary checker archive members were absent. No local proof was run or reserved. See the [runtime preflight](local023/preflight-runtime.json) and [existing-object preflight](local023/preflight-existing-objects.json).
 
-| Primary attempt | Passed modules | Passed exports | Strict failures | Blocked |
-|---|---:|---:|---:|---:|
-| 009 | 8 | 23 | 5 | 8 |
-| 010 | 10 | 63 | 3 | 3 |
-| 011 | 10 | 63 | 1 | 1 |
-| 012 | 3 | 11 | 2 | 1 |
-| 013 | 7 | 32 | 3 | 6 |
-| 015 | 5 | 22 | 3 | 7 |
+All126 original native021 text files and all71 original global002–003 text files are public. Their [native inventory](attempt021/full-original-text-index.json) and [global inventory](global002-003-full-original-text-index.json) bind every retained byte. Exact original ZIP files, including failed attempts, are separately preserved in Library. Raw accepted object identities are not substitutes for their downloadable original transports.
 
-## Unexpected duplicate execution
+## Current boundary and continuation
 
-A second run of the unchanged native011 commit repeated 31 native stages: three for each of ten accepted targets and one failed strict compilation. All ten repeated raw objects are byte-for-byte identical to the primary objects. The cause is not established. The primary run remains the acceptance authority; the duplicate earns zero credit.
+The finite actual-orbit certificate remains6144 steps in12 blocks; no universal conclusion follows from that finite bound. The owned canonical registry remains261, with zero new canonical admissions in this publication. The complete current state is [LIVE105](LIVE105.json); [pointer checks](live105-pointer-checks.json) verify exact preservation of unrelated issue text and the paused automation.
 
-The complete duplicate ZIP is retained in Library. The [incident report](../checkpoint162_native/unexpected-duplicate011/incident.json) and all changed original UTF8 members are retained publicly. Earlier immutable records remain intact. Any blanket claim that no source was subsequently rerun is superseded by this correction.
+Source-only second17 and deeper actual-history refinements are explicitly unaccepted until their first strict build, same-object replay and imported audit pass. Previously accepted proofs must not be rerun. Research continues on the original first-hit assumptions, retaining every genuine incoming mode and the same actual witnesses.
 
-Starting with native013, a fail-closed guard checks the exact workflow and commit before runtime restoration or proof execution. It skips repeated run attempts and any commit with an earlier run of the same workflow. Native013's [original guard record](attempt013/full-originals/deduplication.json) shows one original run and no prior matching run. This does not disable historical workflow revisions.
-
-## Preservation and reproduction
-
-Current and failed sources, original strict/replay/imported-audit outputs, exact repairs, accepted object transports and peer reviews are preserved. The [original ZIP custody index](original-artifacts.json) records complete archive hashes and Library identifiers. Full original text members for attempts009 through015 are in their attempt directories. Archived Lean files use `.lean.txt` to keep preservation separate from canonical module registration; complete executable sources are also saved in Library archives.
-
-Accepted dependencies are restored from exact existing transports. They are not rebuilt for publication. Temporary-file recovery after a host reconnect restores saved originals without rerunning proofs.
-
-Canonical publication retains all seven repository gates: catalog generation and checking, references, checkpoint auditing, preservation auditing, documentation language and changed-file verification against fresh main. The owned registry count remains 261 with zero new canonical admissions. The existing continuation branch is retained.
-
-## Latest checked mathematical continuation
-
-Native015 proves that an actual canonical orbit row of width at least four cannot have column-sum prefix `[10,9,11]`. It treats both incoming modes of the same `[5,4,15]` predecessor. The original `[1,1,2,u]` history therefore has equal carry bits zero and retains the exact earlier `[10,0,2,C]` row. Its original clocks, digit maps, carries and reverse history projection remain part of the theorem. See the [original obstruction result](attempt015/full-originals/construction-ten-nine-eleven-obstruction/result.json) and [same-history result](attempt015/full-originals/construction-one-one-two-zero-history/result.json).
-
-Native015 accepted five module artifacts and 22 export entries. Three R6 compatibility exports are attributed historical interfaces and receive zero new mathematical credit. Three source files failed strict compilation; seven dependent modules never ran. Their full errors and repairs are retained.
-
-## Current continuation
-
-Native017 checks the exact original b1-to-E bridge, repaired r0 fifth equations, complete supplied r0 exclusion, original `[9,9,11,5+9*z]` composition, and its `[10,9,1,7+9*r]` consequence. It also checks the retained SAME `[4,4,10,D]`, `[10,0,2,C]` and `[13,0,9,C]` histories. The15 candidates have68 public export entries and reuse234 accepted parents; all five accepted015 targets are omitted. These candidates remain unaccepted until their own strict build, unchanged-object replay and imported audit pass.
-
-A separate source candidate joins the supplied k=1 first-hit witness directly into the complete stronger first-hit frontier. It retains every overflow branch, k2/k3 case and the complete stronger k4 record. Its exact historical185-provider context plus ten modern k1 providers is being prepared separately: the conflicting historical ShortBoundary and Finite110 objects must not be replaced with the other current context. This is a source-only composition, not a proof excluding the complete frontier.
-
-## Preserved execution and publication repairs
-
-Attempt014 executed no Lean stages: its fail-closed guard retained an HTTPError before runtime restoration. Guard revision19969 adds bounded status-aware retries while preserving the same duplicate-execution decision.
-
-Attempt016 also executed no Lean stages. Its configuration correctly selected donor015, but the workflow still downloaded donor013. The exact materialization identity check stopped immediately. The repaired native017 workflow selects the configured229-pair donor; all source bytes and the complete configuration remain unchanged. The full original failed materialization, workflow and ZIP are retained.
-
-Publication007 stopped on two expected identity records containing an extra status field; their complete original bytes were unchanged. Publication008 verified all1608 frozen files, passed both catalog gates, then identified13 relative links in historical READMEs that had moved into a subdirectory. Those link destinations now account for the extra directory. The complete original README bodies and the exact13-link delta are preserved in the [reference repair](publication008/reference-repair.json). No repository gate or mathematical premise changed.
-
-The [latest saved checkpoint](LIVE101.json) binds the exact continuation. The automation remains paused.
+Publication010 uses the same seven whole-repository gates as publication009. The publication workflow freezes full file identities, merges current main without overwriting foreign source changes, regenerates the canonical catalog, checks references, checkpoint preservation and documentation language, and runs changed-file verification. It retains the single existing owned continuation branch. Proof checks and object decoding are not repeated by publication.
