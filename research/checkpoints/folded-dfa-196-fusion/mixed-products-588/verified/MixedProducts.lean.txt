@@ -1,0 +1,388 @@
+import P196.FoldedDFAMonitor.ForcedTransitionCollisions.Loops
+import P196.FoldedDFAMonitor.NativeEncodingCompleteness.SafetyWitness
+
+/-!
+# Arbitrary products of distinct inserted words
+
+A band has two fixed ends and one generator word for each label. A gate
+checks the fixed ends and an independent literal transducer loop for each
+generator at a common cut. The order of the labels is unrestricted.
+
+The applications are at times 15, 16 and 17 of the original 196 orbit.
+Each uses generators of lengths 3 and 6. The first and last labels account
+for distinct boundary carries. No assertion about global nonexistence
+of a DFA follows from this particular four-step obstruction.
+-/
+
+namespace Fusion196.Mixed
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent107.FoldedDFA.Encoding
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Agent104.DFASafety.NativeEncodingCompleteness
+open Fusion196.Loops
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 3500000
+
+variable {N : Nat} {M : DFA N} {α : Type}
+
+def encode (b : α → List Nat) : List α → List Nat
+  | [] => []
+  | i :: is => b i ++ encode b is
+
+theorem encode_append (b : α → List Nat) (u v : List α) :
+    encode b (u ++ v) = encode b u ++ encode b v := by
+  induction u with
+  | nil => rfl
+  | cons i is ih => simp only [List.cons_append, encode, ih, List.append_assoc]
+
+structure Band (α : Type) where
+  pre : List Nat
+  block : α → List Nat
+  post : List Nat
+  cen : Option Nat
+
+def Band.word (a : Band α) (xs : List α) : Word :=
+  ⟨a.pre ++ (encode a.block xs ++ a.post), a.cen⟩
+
+structure Gate (α : Type) where
+  flag : Nat
+  mid : State
+  last : State
+  left : List Nat
+  loop : α → List Nat
+  right : List Nat
+  emitted : List Nat
+
+def Connects (a b : Band α) (g : Gate α) : Prop :=
+  (decide (g.flag ≤ 1) &&
+    walk (initial g.flag) g.mid a.pre b.pre g.left &&
+    walk g.mid g.last a.post g.emitted g.right &&
+    decide (Terminal g.last a.cen) &&
+    decide (b.post = g.emitted ++ (terminalExtra g.last a.cen).toList) &&
+    decide (b.cen = terminalCenter g.last a.cen)) = true ∧
+  ∀ i, walk g.mid g.mid (a.block i) (b.block i) (g.loop i) = true
+
+def EndsLow (a : Band α) : Prop :=
+  (route .m0 .m1 a.pre && route .m1 .m1 a.post &&
+    decide (CenterValid a.cen) && badTerminal .m1 a.cen) = true ∧
+  ∀ i, route .m1 .m1 (a.block i) = true
+
+inductive Refuted : Band α → Prop
+  | stop (a : Band α) (e : EndsLow a) : Refuted a
+  | via (a b : Band α) (g : Gate α) (e : Connects a b g)
+      (rest : Refuted b) : Refuted a
+
+theorem propagate (hc : Closed M) (a b : Band α) (g : Gate α) (e : Connects a b g)
+    (xs : List α) (ha : M.accepts (a.word xs)) : M.accepts (b.word xs) := by
+  have h := productReachable_horn M hc
+  obtain ⟨fixed, cycles⟩ := e
+  simp only [Bool.and_eq_true, decide_eq_true_eq, and_assoc] at fixed
+  obtain ⟨hf, hl, hr, ht, hp, hz⟩ := fixed
+  obtain ⟨hs, hin⟩ := walk_ok h _ _ _ _ _ hl _ _
+    (Table.starts_mem g.flag hf) (h.starts g.flag hf)
+  have loop (ys : List α) (i j : Fin N) (hi : ProductReachable M g.mid i j) :
+      ProductReachable M g.mid (M.run i (encode a.block ys))
+        (M.run j (encode b.block ys)) := by
+    induction ys generalizing i j with
+    | nil => exact hi
+    | cons y ys ih =>
+      simp only [encode, DFA.run_append]
+      exact ih _ _ (walk_ok h _ _ _ _ _ (cycles y) i j hs hi).2
+  obtain ⟨hs', hout⟩ := walk_ok h _ _ _ _ _ hr _ _ hs (loop xs _ _ hin)
+  have term := h.terminals _ (Table.terminal_complete _ _ hs' ht) _ _ hout
+  simp only [DFA.accepts, Band.word, hp, hz, DFA.run_append] at ha ⊢
+  exact term ha
+
+theorem follow (s t : MonitorState) (xs : List Nat) (e : route s t xs = true)
+    (i : Fin N) (hi : MonitorReachable M i s) : MonitorReachable M (M.run i xs) t := by
+  induction xs generalizing s i with
+  | nil =>
+    simp [route] at e
+    subst t
+    exact hi
+  | cons x xs ih =>
+    simp only [route, Bool.and_eq_true] at e
+    exact ih _ e.2 _ (monitor_product_edge M i s x hi e.1.1)
+
+theorem reject_low (hs : Safe M) (a : Band α) (e : EndsLow a) (xs : List α) :
+    ¬ M.accepts (a.word xs) := by
+  obtain ⟨fixed, cycles⟩ := e
+  simp only [Bool.and_eq_true, decide_eq_true_eq, and_assoc] at fixed
+  obtain ⟨hl, hr, hv, hb⟩ := fixed
+  have loop (ys : List α) (i : Fin N) (hi : MonitorReachable M i .m1) :
+      MonitorReachable M (M.run i (encode a.block ys)) .m1 := by
+    induction ys generalizing i with
+    | nil => exact hi
+    | cons y ys ih =>
+      rw [encode, DFA.run_append]
+      exact ih _ (follow _ _ _ (cycles y) i hi)
+  have h := follow _ _ _ hr _ (loop xs _ (follow _ _ _ hl _ (monitor_product_initial M)))
+  have hf := monitor_product_terminal M hs _ _ _ h hv hb
+  intro ha
+  simp only [DFA.accepts, Band.word, DFA.run_append] at ha
+  rw [hf] at ha
+  contradiction
+
+theorem reject (hc : Closed M) (hs : Safe M) {a : Band α} (e : Refuted a)
+    (xs : List α) : ¬ M.accepts (a.word xs) := by
+  induction e with
+  | stop a low => exact reject_low hs a low xs
+  | via a b g edge _ ih => exact fun ha => ih (propagate hc a b g edge xs ha)
+
+/-- States accessible using any finite sequence of the generator words. -/
+def Reaches (M : DFA N) (b : α → List Nat) (q p : Fin N) : Prop :=
+  ∃ xs : List α, M.run q (encode b xs) = p
+
+/-- No positive mixed return forces a collision even when the choice
+of nonempty sequence is allowed to depend on the entire current state.
+Both colliding states are reached from the specified root. -/
+theorem policy_collision (M : DFA N) (b : α → List Nat) (q : Fin N)
+    (hn : ∀ xs : List α, xs ≠ [] → M.run q (encode b xs) ≠ q)
+    (f : Fin N → List α) (hf : ∀ p, f p ≠ []) :
+    ∃ p r : Fin N, Reaches M b q p ∧ Reaches M b q r ∧ p ≠ r ∧
+      M.run p (encode b (f p)) = M.run r (encode b (f r)) := by
+  let step := fun p : Fin N => M.run p (encode b (f p))
+  let visit : Nat → Fin N := Nat.rec q (fun _ p => step p)
+  have reach (n : Nat) : Reaches M b q (visit n) := by
+    induction n with
+    | zero => exact ⟨[], rfl⟩
+    | succ n ih =>
+      obtain ⟨xs, hx⟩ := ih
+      refine ⟨xs ++ f (visit n), ?_⟩
+      rw [encode_append, DFA.run_append, hx] <;> rfl
+  have pos (n : Nat) : visit (n + 1) ≠ visit 0 := by
+    obtain ⟨xs, hx⟩ := reach n
+    have hne : xs ++ f (visit n) ≠ [] := by
+      cases xs with
+      | nil => exact hf _
+      | cons x xs => simp
+    have h := hn _ hne
+    rw [encode_append, DFA.run_append, hx] at h
+    exact h
+  apply Classical.byContradiction
+  intro no
+  have inj (i j : Nat) (eq : visit i = visit j) : i = j := by
+    induction i generalizing j with
+    | zero =>
+      cases j with
+      | zero => rfl
+      | succ j => exact False.elim (pos j eq.symm)
+    | succ i ih =>
+      cases j with
+      | zero => exact False.elim (pos i eq)
+      | succ j =>
+        apply congrArg Nat.succ
+        apply ih
+        apply Classical.byContradiction
+        intro diff
+        exact no ⟨visit i, visit j, reach i, reach j, diff, eq⟩
+  have bound := fin_injective_le (N + 1) N (fun i => visit i.val)
+    (fun i j e => Fin.ext (inj i.val j.val e))
+  omega
+
+def gen8 (i : Bool) : List Nat := if i then [4,6,13,1,8,8] else [4,8,8]
+
+def row0 (i k : Bool) : Band Bool :=
+  ⟨[8] ++ gen8 i, gen8, gen8 k ++ [9,7,0], some 10⟩
+
+def link0 (i k : Bool) : Gate Bool :=
+  ⟨0, ⟨0,0,0,-1,true⟩, ⟨0,0,1,-1,true⟩,
+    (if i then [0,0,1,0,0,0,0] else [0,0,0,0]),
+    (fun j => (if j then [0,1,0,0,0,0] else [0,0,0])),
+    (if k then [0,1,0,0,0,0,0,0,1] else [0,0,0,0,0,1]),
+    (if k then [8,13,6,3,16,16,18,14,1] else [8,16,16,18,14,1])⟩
+
+def gen16 (i : Bool) : List Nat := if i then [8,13,6,3,16,16] else [8,16,16]
+
+def row1 (i k : Bool) : Band Bool :=
+  ⟨[16] ++ gen16 i, gen16, gen16 k ++ [18,14,1], some 0⟩
+
+def link1 (i k : Bool) : Gate Bool :=
+  ⟨1, ⟨1,1,0,6,true⟩, ⟨1,0,0,1,true⟩,
+    (if i then [0,1,0,0,1,1,0] else [0,1,1,0]),
+    (fun j => (if j then [1,0,0,1,1,0] else [1,1,0])),
+    (if k then [1,0,0,1,1,1,1,0,0] else [1,1,1,1,0,0]),
+    (if k then [15,12,10,9,10,14,16,14,6] else [15,15,14,16,14,6])⟩
+
+def gen7 (i : Bool) : List Nat := if i then [15,12,10,9,10,14] else [15,15,14]
+
+def row2 (i k : Bool) : Band Bool :=
+  ⟨[7] ++ gen7 i, gen7, gen7 k ++ [16,14,6,1], none⟩
+
+def link2 (i k : Bool) : Gate Bool :=
+  ⟨0, ⟨0,1,1,-1,true⟩, ⟨0,0,0,-1,true⟩,
+    (if i then [1,1,1,1,1,1,1] else [1,1,1,1]),
+    (fun j => (if j then [1,1,1,1,1,1] else [1,1,1])),
+    (if k then [1,1,1,1,1,1,1,0,0,0] else [1,1,1,1,0,0,0]),
+    (if k then [12,6,2,0,2,10,14,9,13,2] else [12,12,10,14,9,13,2])⟩
+
+def row3 (i k : Bool) : Band Bool :=
+  ⟨(if i then [15,11,6,2,0,2,10] else [15,11,12,10]),
+    (fun j => (if j then [12,6,2,0,2,10] else [12,12,10])),
+    (if k then [12,6,2,0,2,10,14,9,13,2] else [12,12,10,14,9,13,2]), none⟩
+
+def link3 (i k : Bool) : Gate Bool :=
+  ⟨1, ⟨1,1,1,1,true⟩, ⟨1,0,0,2,true⟩,
+    (if i then [1,0,0,0,0,1,1] else [1,1,1,1]),
+    (fun j => (if j then [0,0,0,0,1,1] else [1,1,1])),
+    (if k then [0,0,0,0,1,1,1,1,0,0] else [1,1,1,1,1,0,0]),
+    (if k then [4,9,8,2,2,3,6,5,4,6] else [4,6,4,6,5,4,6])⟩
+
+def row4 (i k : Bool) : Band Bool :=
+  ⟨(if i then [6,8,8,8,2,2,3] else [6,8,5,4]),
+    (fun j => (if j then [4,9,8,2,2,3] else [4,6,4])),
+    (if k then [4,9,8,2,2,3,6,5,4,6] else [4,6,4,6,5,4,6]), some 4⟩
+
+def singletonTail (i : Bool) : List Word :=
+  if i then
+    [⟨[16,8,13,6,3,16,16,18,14,1], some 0⟩,
+     ⟨[7,15,12,10,9,10,14,16,14,6,1], none⟩,
+     ⟨[15,11,6,2,0,2,10,14,9,13,2], none⟩,
+     ⟨[6,8,8,8,2,2,3,6,5,4,6], some 4⟩]
+  else
+    [⟨[16,8,16,16,18,14,1], some 0⟩,
+     ⟨[7,15,15,14,16,14,6,1], none⟩,
+     ⟨[15,11,12,10,14,9,13,2], none⟩,
+     ⟨[6,8,5,4,6,5,4,6], some 4⟩]
+
+theorem checked2 (i k : Bool) : Refuted (row2 i k) := by
+  refine .via _ (row3 i k) (link2 i k) ?_ ?_
+  · constructor
+    · cases i <;> cases k <;> decide +kernel
+    · intro j
+      cases i <;> cases k <;> cases j <;> decide +kernel
+  refine .via _ (row4 i k) (link3 i k) ?_ ?_
+  · constructor
+    · cases i <;> cases k <;> decide +kernel
+    · intro j
+      cases i <;> cases k <;> cases j <;> decide +kernel
+  refine .stop _ ?_
+  constructor
+  · cases i <;> cases k <;> decide +kernel
+  · intro j
+    cases i <;> cases k <;> cases j <;> decide +kernel
+
+theorem checked16 (i k : Bool) : Refuted (row1 i k) := by
+  refine .via _ (row2 i k) (link1 i k) ?_ (checked2 i k)
+  · constructor
+    · cases i <;> cases k <;> decide +kernel
+    · intro j
+      cases i <;> cases k <;> cases j <;> decide +kernel
+
+theorem checked8 (i k : Bool) : Refuted (row0 i k) := by
+  refine .via _ (row1 i k) (link0 i k) ?_ (checked16 i k)
+  constructor
+  · cases i <;> cases k <;> decide +kernel
+  · intro j
+    cases i <;> cases k <;> cases j <;> decide +kernel
+
+private theorem split_last (xs : List α) (hne : xs ≠ []) :
+    ∃ ys : List α, ∃ k : α, xs = ys ++ [k] := by
+  induction xs with
+  | nil => contradiction
+  | cons i xs ih =>
+    by_cases h : xs = []
+    · subst xs
+      exact ⟨[], i, rfl⟩
+    obtain ⟨ys, k, rfl⟩ := ih h
+    exact ⟨i :: ys, k, rfl⟩
+
+theorem reject_mixed (hc : Closed M) (hs : Safe M)
+    (p s : List Nat) (c : Option Nat) (b : α → List Nat)
+    (one : ∀ i, ¬ M.accepts ⟨p ++ (b i ++ s), c⟩)
+    (many : ∀ i k, Refuted (⟨p ++ b i, b, b k ++ s, c⟩ : Band α))
+    (xs : List α) (hne : xs ≠ []) : ¬ M.accepts ⟨p ++ (encode b xs ++ s), c⟩ := by
+  cases xs with
+  | nil => contradiction
+  | cons i xs =>
+    by_cases h : xs = []
+    · subst xs
+      simpa only [encode, List.append_nil] using one i
+    obtain ⟨ys, k, rfl⟩ := split_last xs h
+    simpa only [Band.word, encode, encode_append, List.append_nil, List.append_assoc]
+      using reject hc hs (many i k) ys
+
+theorem rejected8 (hc : Closed M) (hs : Safe M) (xs : List Bool) (hne : xs ≠ []) :
+    ¬ M.accepts ⟨[8] ++ (encode gen8 xs ++ [9,7,0]), some 10⟩ := by
+  refine reject_mixed hc hs [8] [9,7,0] (some 10) gen8 ?_ checked8 xs hne
+  intro i
+  apply badChain_rejected M hc hs _ (singletonTail i)
+  cases i <;> decide +kernel
+
+theorem rejected16 (hc : Closed M) (hs : Safe M) (xs : List Bool) (hne : xs ≠ []) :
+    ¬ M.accepts ⟨[16] ++ (encode gen16 xs ++ [18,14,1]), some 0⟩ := by
+  refine reject_mixed hc hs [16] [18,14,1] (some 0) gen16 ?_ checked16 xs hne
+  intro i
+  apply badChain_rejected M hc hs _ (singletonTail i).tail
+  cases i <;> decide +kernel
+
+theorem rejected7 (hc : Closed M) (hs : Safe M) (xs : List Bool) (hne : xs ≠ []) :
+    ¬ M.accepts ⟨[7] ++ (encode gen7 xs ++ [16,14,6,1]), none⟩ := by
+  refine reject_mixed hc hs [7] [16,14,6,1] none gen7 ?_ checked2 xs hne
+  intro i
+  apply badChain_rejected M hc hs _ (singletonTail i).tail.tail
+  cases i <;> decide +kernel
+
+theorem no_mixed_return (p s : List Nat) (c : Option Nat) (b : α → List Nat)
+    (ha : M.accepts ⟨p ++ s, c⟩)
+    (hr : ∀ xs : List α, xs ≠ [] → ¬ M.accepts ⟨p ++ (encode b xs ++ s), c⟩)
+    (xs : List α) (hne : xs ≠ []) :
+    M.run (M.run M.start p) (encode b xs) ≠ M.run M.start p := by
+  intro he
+  apply hr xs hne
+  simp only [DFA.accepts, DFA.run_append, he] at ha ⊢
+  exact ha
+
+variable (hc : Closed M) (hs : Safe M) (hseed : M.accepts ⟨[7], some 18⟩)
+include hc hs hseed
+
+theorem no_return8 (xs : List Bool) (hne : xs ≠ []) :
+    M.run (M.run M.start [8]) (encode gen8 xs) ≠ M.run M.start [8] :=
+  no_mixed_return [8] [9,7,0] (some 10) gen8
+    (initial_accept M hc hseed _ (by decide +kernel)) (rejected8 hc hs) xs hne
+
+theorem no_return16 (xs : List Bool) (hne : xs ≠ []) :
+    M.run (M.run M.start [16]) (encode gen16 xs) ≠ M.run M.start [16] :=
+  no_mixed_return [16] [18,14,1] (some 0) gen16
+    (initial_accept M hc hseed _ (by decide +kernel)) (rejected16 hc hs) xs hne
+
+theorem no_return7 (xs : List Bool) (hne : xs ≠ []) :
+    M.run (M.run M.start [7]) (encode gen7 xs) ≠ M.run M.start [7] :=
+  no_mixed_return [7] [16,14,6,1] none gen7
+    (initial_accept M hc hseed _ (by decide +kernel)) (rejected7 hc hs) xs hne
+
+theorem adaptive8 (f : Fin N → List Bool) (hf : ∀ p, f p ≠ []) :
+    ∃ p r : Fin N, Reaches M gen8 (M.run M.start [8]) p ∧
+      Reaches M gen8 (M.run M.start [8]) r ∧ p ≠ r ∧
+      M.run p (encode gen8 (f p)) = M.run r (encode gen8 (f r)) :=
+  policy_collision M gen8 _ (no_return8 hc hs hseed) f hf
+
+theorem adaptive16 (f : Fin N → List Bool) (hf : ∀ p, f p ≠ []) :
+    ∃ p r : Fin N, Reaches M gen16 (M.run M.start [16]) p ∧
+      Reaches M gen16 (M.run M.start [16]) r ∧ p ≠ r ∧
+      M.run p (encode gen16 (f p)) = M.run r (encode gen16 (f r)) :=
+  policy_collision M gen16 _ (no_return16 hc hs hseed) f hf
+
+theorem adaptive7 (f : Fin N → List Bool) (hf : ∀ p, f p ≠ []) :
+    ∃ p r : Fin N, Reaches M gen7 (M.run M.start [7]) p ∧
+      Reaches M gen7 (M.run M.start [7]) r ∧ p ≠ r ∧
+      M.run p (encode gen7 (f p)) = M.run r (encode gen7 (f r)) :=
+  policy_collision M gen7 _ (no_return7 hc hs hseed) f hf
+
+#print axioms checked2
+#print axioms rejected7
+#print axioms no_return7
+#print axioms adaptive7
+#print axioms propagate
+#print axioms reject
+#print axioms policy_collision
+#print axioms reject_mixed
+#print axioms rejected8
+#print axioms rejected16
+#print axioms no_return8
+#print axioms no_return16
+#print axioms adaptive8
+#print axioms adaptive16
+end Fusion196.Mixed
