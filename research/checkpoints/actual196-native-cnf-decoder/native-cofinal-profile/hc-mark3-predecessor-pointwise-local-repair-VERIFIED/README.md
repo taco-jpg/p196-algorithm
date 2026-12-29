@@ -1,0 +1,7 @@
+# Predecessor local rank and pointwise rejection
+
+For the actual flip-on-3 group, the previously checked alternate cofinal original edges from packed295996/slot0 into packed308852/slot4 preserve the group and parity. The third local rank patch raises only the predecessor group1 rank to 5, keeping group0 at 2 and preserving both earlier patches. The exact alternate edge descends 2→1 for group0 and 5→4 for group1. Among precisely the two already checked destination edges with downstream repaired ranks fixed (4 and 7), the minimum group1 predecessor rank is 5. No assertion that there are no other possible original edges.
+
+The generic theorem action_pointwise_reject strengthens a cofinal exclusion: when the physical cell/group/parity fiber is cofinally realizable and cofinally accepted words are impossible under TailActionRefines at B, every word in the fiber of length at least B is rejected, with no physical assumption on that word. Applying the exact earlier predecessor and alternate path exclusions gives h3p_pred_alt_pointwise_reject: under original Closed/Safe/seed and eventual HC+actual group+parity factorization at B, every word in either of the selected full-HC cells at length at least B is rejected, all group/parity states. Thus no new cutoff or unproved global group-specific rank cover is needed.
+
+Original Lean 4.19.0 strict source build and unchanged object official replay passed; seven fresh imported signature/axiom audits (six theorems, one definition) passed, allowed axioms only. No unrestricted DFA or actual196 conclusion.
