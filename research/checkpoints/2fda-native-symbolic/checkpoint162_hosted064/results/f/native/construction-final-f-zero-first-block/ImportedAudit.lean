@@ -1,0 +1,3 @@
+import P196.Actual196FiveFamilyFinalFZeroFirstBlock
+#check @Actual196FiveFamilyFinalFZeroHistory.actual_final_f_zero_first_block
+#print axioms Actual196FiveFamilyFinalFZeroHistory.actual_final_f_zero_first_block
