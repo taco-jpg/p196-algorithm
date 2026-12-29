@@ -1,0 +1,51 @@
+name: P196 future17 evidence preservation
+on:
+  push:
+    branches:
+      - p196-custody/f86-v163-recovery
+    paths:
+      - research/checkpoints/future17-native199-export/EXPORT_ACTIVATION.json
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: p196-future17-evidence-export-root516
+  cancel-in-progress: false
+jobs:
+  preserve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Preserve the completed native evidence without rerunning Lean
+        timeout-minutes: 5
+        env:
+          P196_EXPORT_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -u - <<'PY'
+          import hashlib,json,os,re,urllib.request
+          repo="taco-jpg/p196-algorithm"
+          sha=os.environ["GITHUB_SHA"]
+          assert os.environ["GITHUB_REPOSITORY"]==repo
+          assert os.environ["GITHUB_REF_NAME"]=="p196-custody/f86-v163-recovery"
+          assert os.environ["GITHUB_EVENT_NAME"]=="push"
+          assert os.environ["GITHUB_RUN_ATTEMPT"]=="1"
+          assert re.fullmatch("[0-9a-f]{40}",sha)
+          prefix="https://raw.githubusercontent.com/"+repo+"/"+sha+"/research/checkpoints/future17-native199-export/"
+          def fetch(name,limit):
+              with urllib.request.urlopen(prefix+name,timeout=30) as r:
+                  data=r.read(limit+1)
+              assert len(data)<=limit
+              return data
+          activation=json.loads(fetch("EXPORT_ACTIVATION.json",10000))
+          expected="2bbcc1d248fd9e52d745cb6af450f9fe34b114053e795448e235cfea07e4000f"
+          assert activation["enabled"] is True
+          assert activation["exporter_sha256"]==expected
+          assert activation["native_run_id"]==52454016810
+          assert activation["artifact_id"]==18116851525
+          assert activation["native_rerun_performed"] is False
+          source=fetch("EXPORT_COMPLETED_ARTIFACT.py",20000)
+          assert hashlib.sha256(source).hexdigest()==expected
+          exec(compile(source,"EXPORT_COMPLETED_ARTIFACT.py","exec"),{"__name__":"__main__"})
+          PY
