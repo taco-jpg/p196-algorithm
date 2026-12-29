@@ -1,0 +1,150 @@
+import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core
+
+/-!
+Flat inverse collisions at arbitrary width. A first unequal incoming carry
+requires two output nines of the same parity on opposite sides of the cut.
+In even width their images in the independent half are distinct.
+-/
+namespace Fusion196.FlatDecoder
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 3000000
+
+def Same (q r : Nat → Nat) (i : Nat) := carry q i = carry r i
+
+structure Joint (L : Nat) (q r : Nat → Nat) : Prop where
+  left : Admissible L q
+  right : Admissible L r
+  lflat : carry q L = 0
+  rflat : carry r L = 0
+  eq : ∀ i, i < L → nextColumns q L i = nextColumns r L i
+
+variable {L : Nat} {q r : Nat → Nat}
+
+theorem Joint.symm_out (h : Joint L q r) (i : Nat) (hi : i < L) :
+    nextColumns q L i = nextColumns q L (L-1-i) := by
+  have hd := NormalizationBridge.admissible_next _ _ h.left
+  rw [show nextWidth q L = L by simp [nextWidth,h.lflat]] at hd
+  exact hd.2.2.2.1 i hi
+
+/-- The parity of the normalized pair determines whether the incoming
+    carries are equal. The two differences therefore agree by reflection. -/
+theorem Joint.mirror (h : Joint L q r) (i : Nat) (hi : i < L) :
+    Same q r i ↔ Same q r (L-1-i) := by
+  have a := next_column_no_overflow q L i hi h.left.2.2.2.1 h.lflat
+  have b := next_column_no_overflow r L i hi h.right.2.2.2.1 h.rflat
+  rw [← h.eq i hi] at b
+  have a1 := carry_bounded q L h.left.2.2.1 i (by omega)
+  have a2 := carry_bounded q L h.left.2.2.1 (L-1-i) (by omega)
+  have b1 := carry_bounded r L h.right.2.2.1 i (by omega)
+  have b2 := carry_bounded r L h.right.2.2.1 (L-1-i) (by omega)
+  unfold Same
+  constructor <;> intro he <;> omega
+
+theorem flat_regular (h : Admissible L q) (hf : carry q L = 0)
+    (i : Nat) (hi : i < L) (hn : nextColumns q L i ≠ 9) :
+    carry q (i+1) = carry q (L-i) := by
+  have he := next_column_no_overflow q L i hi h.2.2.2.1 hf
+  have a := carry_bounded q L h.2.2.1 i (by omega)
+  have b := carry_bounded q L h.2.2.1 (L-1-i) (by omega)
+  obtain ⟨hl,hr⟩ := folded_carry_transition q L i hi h.2.2.2.1
+  omega
+
+theorem Joint.advance (h : Joint L q r) (i : Nat) (hi : i < L)
+    (hn : nextColumns q L i ≠ 9) :
+    Same q r (i+1) ↔ Same q r (L-i) := by
+  have hn' : nextColumns r L i ≠ 9 := by rwa [← h.eq i hi]
+  unfold Same
+  rw [flat_regular h.left h.lflat i hi hn, flat_regular h.right h.rflat i hi hn']
+
+/-- A difference can first arise only at an output 9. Between such positions
+    each parity of the carry differences propagates independently. -/
+theorem Joint.prior (h : Joint L q r) (j : Nat) (hj : j ≤ L) (hd : ¬ Same q r j) :
+    ∃ i, i < j ∧ nextColumns q L i = 9 ∧ (i+1)%2 = j%2 := by
+  induction j using Nat.strongRecOn with
+  | ind j ih =>
+    cases j with
+    | zero => exact False.elim (hd rfl)
+    | succ i =>
+      have hi : i < L := hj
+      by_cases hn : nextColumns q L i = 9
+      · exact ⟨i,Nat.lt_succ_self _,hn,rfl⟩
+      have hv : ¬ Same q r (L-i) := fun he => hd ((h.advance i hi hn).mpr he)
+      by_cases hz : i = 0
+      · subst i
+        rw [Nat.sub_zero] at hv
+        exact False.elim (hv (h.lflat.trans h.rflat.symm))
+      have hm := h.mirror (i-1) (by omega)
+      rw [show L-1-(i-1)=L-i by omega] at hm
+      obtain ⟨k,hk,h9,he⟩ := ih (i-1) (by omega) (by omega) (fun hh => hv (hm.mp hh))
+      exact ⟨k,by omega,h9,by omega⟩
+
+theorem Joint.bracket (h : Joint L q r) (j : Nat) (hj : j < L) (hd : ¬ Same q r j) :
+    ∃ i k, i < j ∧ j < k ∧ k < L ∧ nextColumns q L i = 9 ∧
+      nextColumns q L k = 9 ∧ i%2 = k%2 := by
+  obtain ⟨i,hi,h9,he⟩ := h.prior j (by omega) hd
+  have hh : ¬ Same q r (L-1-j) := fun hs => hd ((h.mirror j hj).mpr hs)
+  obtain ⟨t,ht,ht9,htp⟩ := h.prior (L-1-j) (by omega) hh
+  exact ⟨i,L-1-t,hi,by omega,by omega,h9,(h.symm_out t (by omega)).symm.trans ht9,
+    by omega⟩
+
+theorem Joint.reconstruct (h : Joint L q r) (hs : ∀ i, i < L → Same q r i) :
+    ∀ i, i < L → q i = r i := by
+  have all : ∀ i, i ≤ L → Same q r i := by
+    intro i hi
+    by_cases he : i = L
+    · subst i
+      exact h.lflat.trans h.rflat.symm
+    exact hs i (by omega)
+  intro i hi
+  have a := next_column_no_overflow q L i hi h.left.2.2.2.1 h.lflat
+  have b := next_column_no_overflow r L i hi h.right.2.2.2.1 h.rflat
+  unfold Same at all
+  rw [h.eq i hi, all (i+1) (by omega), all (L-i) (by omega),
+      all i (by omega), all (L-1-i) (by omega)] at a
+  omega
+
+theorem Joint.two_nines (h : Joint L q r) (hne : foldPrefix L q ≠ foldPrefix L r) :
+    ∃ i k, i < k ∧ k < L ∧ nextColumns q L i = 9 ∧ nextColumns q L k = 9 ∧
+      i%2 = k%2 := by
+  apply Classical.byContradiction
+  intro hn
+  apply hne
+  apply foldPrefix_congr
+  apply h.reconstruct
+  intro j hj
+  apply Classical.byContradiction
+  intro hd
+  obtain ⟨i,k,hi,hk,ht,a,b,c⟩ := h.bracket j hj hd
+  exact hn ⟨i,k,Nat.lt_trans hi hk,ht,a,b,c⟩
+
+theorem Joint.two_half_nines (h : Joint L q r) (even : L%2 = 0)
+    (hne : foldPrefix L q ≠ foldPrefix L r) :
+    ∃ i k, i < L/2 ∧ k < L/2 ∧ i ≠ k ∧
+      nextColumns q L i = 9 ∧ nextColumns q L k = 9 := by
+  have refl : ∀ i, i < L → nextColumns q L i = 9 →
+      nextColumns q L (min i (L-1-i)) = 9 := by
+    intro i hi he
+    by_cases hs : i ≤ L-1-i
+    · rwa [Nat.min_eq_left hs]
+    rw [Nat.min_eq_right (by omega), ← h.symm_out i hi]
+    exact he
+  obtain ⟨i,k,hi,hk,a,b,c⟩ := h.two_nines hne
+  exact ⟨min i (L-1-i),min k (L-1-k),by omega,by omega,by omega,
+    refl i (by omega) a,refl k hk b⟩
+
+/-- A single independent nine really can be ambiguous in odd width. -/
+theorem odd_example :
+    Ready ⟨[1,9,10],some 0⟩ ∧ Ready ⟨[1,14,9],some 10⟩ ∧
+    stepWord ⟨[1,9,10],some 0⟩ = ⟨[3,9,0],some 2⟩ ∧
+    stepWord ⟨[1,14,9],some 10⟩ = ⟨[3,9,0],some 2⟩ := by decide +kernel
+
+#print axioms Joint.mirror
+#print axioms Joint.bracket
+#print axioms Joint.two_nines
+#print axioms Joint.two_half_nines
+#print axioms odd_example
+end Fusion196.FlatDecoder
