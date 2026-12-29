@@ -1,0 +1,689 @@
+import LiteralGrowthPrefixExecutable
+import TwoHeadDiagnostic
+
+namespace Native790.TwoHeadSmallPreimage
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger Fusion196.LiteralLimitPorts
+open Fusion196.LiteralStableNormalize Fusion196.LiteralNormalizedLeft Fusion196.LiteralNormalizedCycle
+open Fusion196.LiteralNormalizedTrimLedger Fusion196.LiteralNormalizedTrimCriterion Fusion196.LiteralNormalizedTrimEndpoints
+open Fusion196.LiteralGrowthTrimPalette Fusion196.LiteralGrowthTrimSuffix
+open Fusion196.LiteralGrowthPrefixRewrite Fusion196.LiteralGrowthPrefixClock
+open Fusion196.LiteralGrowthPrefixAlias Fusion196.LiteralGrowthPrefixExecutable
+open Fusion196.LiteralGrowthCarry Fusion196.LiteralGrowthReject
+open Native790.TwoHeadDiagnostic
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Exact LARGE-source preimage of normalized left length at most
+two: the source must be on growth and every coefficient except
+possibly the first belongs to its own phase palette. This includes
+arbitrarily long literal suffixes; no finite width scan is used. -/
+theorem small_target_iff_growth_tail (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (hc : CanonicalCore C) (hl : 2<C.left.length) :
+    (normAdvance C).left.length≤2 ↔
+      sampleOverflow C=1 ∧ ∀ a∈C.left.drop 1,Palette C.symbol a := by
+  constructor
+  · intro hn
+    have hg := (descent_to_two_needs_growth C hp hs hc hl hn).1
+    have htrim := (descent_to_two_needs_growth C hp hs hc hl hn).2
+    have hh := (growth_trim_ge_iff C hp hs hg (C.left.length-1)).mp htrim
+    rw [List.take_reverse,show C.left.length-(C.left.length-1)=1 by omega] at hh
+    exact ⟨hg,fun a ha=>hh.2 a (List.mem_reverse.mpr ha)⟩
+  · rintro ⟨hg,ht⟩
+    have hh : C.left.length-1≤leftTrim C := by
+      apply (growth_trim_ge_iff C hp hs hg _).mpr
+      refine ⟨by omega,?_⟩
+      rw [List.take_reverse,show C.left.length-(C.left.length-1)=1 by omega]
+      exact fun a ha=>ht a (List.mem_reverse.mp ha)
+    have hbal := left_trim_balance C hp hs
+    omega
+
+/-- With a literal first and second coefficient the necessary
+actual growth is exactly the reset clock condition a+b/10≥10.
+Thus the large preimage class is a simple regular tail language
+plus a two-letter original carry guard. -/
+theorem small_target_two_port_iff (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (hc : CanonicalCore C)
+    (a b : Nat) (B : List Nat) (he : C.left=a::b::B) (hB : 0<B.length) :
+    (normAdvance C).left.length≤2 ↔
+      Palette C.symbol b ∧ (∀ z∈B,Palette C.symbol z) ∧ 10≤a+b/10 := by
+  have hl : 2<C.left.length := by rw [he];simp;omega
+  obtain ⟨_,_,hbound,_,_⟩ := band_legal_one C.left C.symbol C.right 1 (by omega) hp
+  have ha : a≤18 := hbound a (by rw [he];simp)
+  rw [small_target_iff_growth_tail C hp hs hc hl]
+  constructor
+  · rintro ⟨hg,ht⟩
+    have hb : Palette C.symbol b := ht b (by rw [he];simp)
+    have htail : ∀ z∈B,Palette C.symbol z := fun z hz=>ht z (by rw [he];simp [hz])
+    have hclock := sample_clock_prefix C hp hs [a] b B (by simpa using he) hb
+    change sampleOverflow C=(a+b/10)/10 at hclock
+    rw [hg] at hclock
+    exact ⟨hb,htail,by omega⟩
+  · rintro ⟨hb,ht,hg⟩
+    have hclock := sample_clock_prefix C hp hs [a] b B (by simpa using he) hb
+    change sampleOverflow C=(a+b/10)/10 at hclock
+    have hbnd := palette_bound C.symbol b hs hb
+    refine ⟨by rw [hclock];omega,?_⟩
+    intro z hz
+    rw [he] at hz
+    have hmem : z=b∨z∈B := by simpa using hz
+    rcases hmem with rfl|hm
+    · exact hb
+    · exact ht z hm
+
+/-- If the source head is non-palette, the exact two-output
+formula comes from the original one-letter prefix path and the
+first palette coefficient. There is no arbitrary suffix effect. -/
+theorem nonpalette_head_image (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (hg : sampleOverflow C=1)
+    (a b : Nat) (B : List Nat) (he : C.left=a::b::B)
+    (ha : ¬Palette C.symbol a) (hb : Palette C.symbol b)
+    (hB : ∀ z∈B,Palette C.symbol z) :
+    (normAdvance C).left=[a%10+1,(b+a/10)%10+(a+b/10)%10] := by
+  have hA : BeforePalette C.symbol [a] := by
+    intro z hz
+    have heq : a=z := by simpa using hz
+    subst z
+    exact ha
+  obtain ⟨u,zs,hseg,hu,hout⟩ :=
+    growth_normalized_prefix C hp hs hg [a] b B (by simpa using he) hA hb hB
+  cases hseg with
+  | cons e htail =>
+    cases htail
+    have heq := growth_boundary_snoc_formula a b e hu rfl
+    rw [hout,heq]
+    simp [emit,initial]
+
+/-- Entire palette source on growth maps to a singleton. Its
+first palette letter must have high carry one; the remaining
+literal suffix is irrelevant. -/
+theorem all_palette_head_image (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (hg : sampleOverflow C=1)
+    (a : Nat) (B : List Nat) (he : C.left=a::B)
+    (ha : Palette C.symbol a) (hB : ∀ z∈B,Palette C.symbol z) :
+    (C.symbol=6 ∧ a=15 ∧ (normAdvance C).left=[6]) ∨
+    (C.symbol=12 ∧ a=12 ∧ (normAdvance C).left=[3]) := by
+  have hclock := sample_clock_prefix C hp hs [] a B (by simpa using he) ha
+  change sampleOverflow C=a/10 at hclock
+  have hA : BeforePalette C.symbol [] := by simp [BeforePalette]
+  obtain ⟨u,zs,hseg,hu,hout⟩ :=
+    growth_normalized_prefix C hp hs hg [] a B (by simpa using he) hA ha hB
+  cases hseg
+  have ha' : a/10=1 := hclock.symm.trans hg
+  rcases hs with h6|h12
+  · have ha'' : a=6∨a=15 := by simpa [Palette,marker,h6] using ha
+    have heq : a=15 := by rcases ha'' with rfl|rfl <;> omega
+    subst a
+    exact Or.inl ⟨h6,rfl,by simpa [growthBoundaryEmit,initial] using hout⟩
+  · have ha'' : a=12∨a=3 := by simpa [Palette,marker,h12] using ha
+    have heq : a=12 := by rcases ha'' with rfl|rfl <;> omega
+    subst a
+    exact Or.inr ⟨h12,rfl,by simpa [growthBoundaryEmit,initial] using hout⟩
+
+/-- Exact images of a large source landing at length 1 or 2.
+The boundary-nine case genuinely differs from the high-head
+alias cases; it cannot simply be erased. -/
+theorem small_target_images (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (hc : CanonicalCore C)
+    (a b : Nat) (B : List Nat) (he : C.left=a::b::B) (hB : 0<B.length)
+    (hn : (normAdvance C).left.length≤2) :
+    (C.symbol=6 ∧ (normAdvance C).left=[6]) ∨
+    (C.symbol=12 ∧ (normAdvance C).left=[3]) ∨
+    (C.symbol=6∧a=9∧(normAdvance C).left=[10,5]) ∨
+    (C.symbol=12∧a=9∧(normAdvance C).left=[10,2]) ∨
+    (C.symbol=6∧10≤a∧a≤18∧a≠15∧(normAdvance C).left=[a-9,a-3]) ∨
+    (C.symbol=12∧10≤a∧a≤18∧a≠12∧(normAdvance C).left=[a-9,a-6]) := by
+  obtain ⟨hb,ht,hg⟩ := (small_target_two_port_iff C hp hs hc a b B he hB).mp hn
+  have hl : 2<C.left.length := by rw [he];simp;omega
+  have hG := (descent_to_two_needs_growth C hp hs hc hl hn).1
+  by_cases hpa : Palette C.symbol a
+  · rcases all_palette_head_image C hp hs hG a (b::B) he hpa
+      (fun z hz=>by rcases List.mem_cons.mp hz with rfl|hz;exact hb;exact ht z hz) with h|h
+    · exact Or.inl ⟨h.1,h.2.2⟩
+    · exact Or.inr (Or.inl ⟨h.1,h.2.2⟩)
+  · have hformula := nonpalette_head_image C hp hs hG a b B he hpa hb ht
+    obtain ⟨_,_,hbound,_,_⟩ := band_legal_one C.left C.symbol C.right 1 (by omega) hp
+    have ha : a≤18 := hbound a (by rw [he];simp)
+    rcases hs with h6|h12
+    · have hb' : b=6∨b=15 := by simpa [Palette,marker,h6] using hb
+      have hne : a≠15 := by intro heq;apply hpa;right;simpa [marker,h6] using heq
+      by_cases h9 : a=9
+      · subst a
+        have hb15 : b=15 := by rcases hb' with rfl|rfl <;> omega
+        subst b
+        exact Or.inr (Or.inr (Or.inl ⟨h6,rfl,by simpa using hformula⟩))
+      · have ha10 : 10≤a := by rcases hb' with rfl|rfl <;> omega
+        have heq : (normAdvance C).left=[a-9,a-3] := by
+          rw [hformula]
+          rcases hb' with rfl|rfl <;> simp only [List.cons.injEq, and_true] <;> constructor <;> omega
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h6,ha10,ha,hne,heq⟩))))
+    · have hb' : b=12∨b=3 := by simpa [Palette,marker,h12] using hb
+      have hne : a≠12 := by intro heq;apply hpa;left;exact heq.trans h12.symm
+      by_cases h9 : a=9
+      · subst a
+        have hb12 : b=12 := by rcases hb' with rfl|rfl <;> omega
+        subst b
+        exact Or.inr (Or.inr (Or.inr (Or.inl ⟨h12,rfl,by simpa using hformula⟩)))
+      · have ha10 : 10≤a := by rcases hb' with rfl|rfl <;> omega
+        have heq : (normAdvance C).left=[a-9,a-6] := by
+          rw [hformula]
+          rcases hb' with rfl|rfl <;> simp only [List.cons.injEq, and_true] <;> constructor <;> omega
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨h12,ha10,ha,hne,heq⟩))))
+
+
+/-- Split the literal REVERSE list at the first nonpalette symbol.
+The result gives a maximal palette prefix exactly, with no
+assumption on the earlier literal prefix. -/
+theorem reverse_palette_split (x : Nat) (r : List Nat) :
+    ∃ B A,r=B++A ∧ (∀ a∈B,Palette x a) ∧
+      (∀ a,A.head?=some a→¬Palette x a) := by
+  induction r with
+  | nil => exact ⟨[],[],rfl,by simp,by simp⟩
+  | cons a r ih =>
+    by_cases h : Palette x a
+    · obtain ⟨B,A,he,hB,hA⟩ := ih
+      exact ⟨a::B,A,by rw [he];rfl,fun z hz=>by
+        rcases List.mem_cons.mp hz with rfl|hz
+        · exact h
+        · exact hB z hz,hA⟩
+    · exact ⟨[],a::r,rfl,by simp,fun z hz=>by
+        have he : a=z := by simpa using hz
+        subst z
+        exact h⟩
+
+theorem segment_growth_delay_bound {s t : State} {p ys : List Nat}
+    (h : Segment s p ys t) (hg : s.overflow=1) (hd : s.delay.toNat≤9) :
+    t.delay.toNat≤9 := by
+  induction h with
+  | nil => exact hd
+  | @cons s u t x p ys e htail ih =>
+    have he := e.2.2.2.2
+    have hgu : u.overflow=1 := by rw [he];simpa [nextState] using hg
+    have hdu : u.delay.toNat≤9 := by
+      rw [he]
+      simp [nextState,hg]
+      omega
+    exact ih hgu hdu
+
+/-- A growth normalized output never ENDS in the next phase's
+marker symbol, whether the old palette suffix is empty or long.
+This is a local necessary barrier to a second consecutive growth
+collapse, not a full reachability invariant. -/
+theorem growth_last_range (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (hg : sampleOverflow C=1) (hl : 0<C.left.length) :
+    ∃ z,(normAdvance C).left.reverse.head?=some z ∧
+      (C.symbol=6→5≤z∧z≤16) ∧ (C.symbol=12→2≤z∧z≤13) := by
+  cases hre : C.left.reverse with
+  | nil =>
+    have hh : C.left.reverse.length=0 := congrArg List.length hre
+    rw [List.length_reverse] at hh
+    omega
+  | cons a r =>
+    have he : C.left=r.reverse++[a] := by
+      have hh := congrArg List.reverse hre
+      simpa using hh
+    by_cases hpa : Palette C.symbol a
+    · obtain ⟨R,A,hRA,hpal,hA⟩ := reverse_palette_split C.symbol C.left.reverse
+      cases hR : R with
+      | nil =>
+        have hAa := hA a (by rw [hR,List.nil_append,hre] at hRA;simp [←hRA])
+        exact (hAa hpa).elim
+      | cons z zs =>
+        have hne : R.reverse≠[] := by
+          intro hz
+          have hh := congrArg List.length hz
+          rw [hR] at hh
+          simp at hh
+        cases hb : R.reverse with
+        | nil => exact (hne hb).elim
+        | cons b B =>
+          have hde : C.left=A.reverse++b::B := by
+            have hh := congrArg List.reverse hRA
+            simpa [List.reverse_append,hb] using hh
+          have hbefore : BeforePalette C.symbol A.reverse := by
+            intro y hy
+            apply hA y
+            simpa using hy
+          have hpal' : ∀ y∈b::B,Palette C.symbol y := by
+            intro y hy
+            apply hpal
+            apply List.mem_reverse.mp
+            rw [hb]
+            exact hy
+          obtain ⟨u,ws,hseg,hu,hout⟩ := growth_normalized_prefix C hp hs hg A.reverse b B hde
+            hbefore (hpal' b (by simp)) (fun y hy=>hpal' y (by simp [hy]))
+          have hlow := segment_end_low_bit hseg (by simp [initial])
+          have hdelay := segment_growth_delay_bound hseg rfl (by decide)
+          have hbp := hpal' b (by simp)
+          refine ⟨growthBoundaryEmit u b,by simp [hout,List.reverse_append],?_⟩
+          constructor
+          · intro h6
+            have hbc : b=6∨b=15 := by simpa [Palette,marker,h6] using hbp
+            unfold growthBoundaryEmit
+            rcases hbc with rfl|rfl <;> omega
+          · intro h12
+            have hbc : b=12∨b=3 := by simpa [Palette,marker,h12] using hbp
+            unfold growthBoundaryEmit
+            rcases hbc with rfl|rfl <;> omega
+    · have hzero : leftTrim C=0 := by
+        rw [growth_trim_palette_exact C hp hs hg,hre]
+        have hn : ¬(a=C.symbol∨a=marker C.symbol) := hpa
+        simp [paletteCount,hn]
+      have hnorm := normalized_left_decomp C
+      rw [hzero] at hnorm
+      simp at hnorm
+      obtain ⟨u,zs,hseg,hlo,hgu,ha,hout⟩ := last_two_original C hp hs r.reverse a he
+      refine ⟨endLast u.overflow a C.symbol u.low,by rw [←hnorm,hout];simp [List.reverse_append],?_⟩
+      rw [hgu,hg]
+      have hcarry : (a+u.low)/10≤1 := by omega
+      have hb : (a+u.low)/10=0∨(a+u.low)/10=1 := by omega
+      constructor
+      · intro h6
+        rcases hb with hbit|hbit <;> simp [endLast,h6,hbit] <;> omega
+      · intro h12
+        rcases hb with hbit|hbit <;> simp [endLast,h12,hbit] <;> omega
+
+theorem growth_last_not_next_marker (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (hg : sampleOverflow C=1) (hl : 0<C.left.length) :
+    (normAdvance C).left.reverse.head?≠some (marker (toggleSix C.symbol)) := by
+  obtain ⟨z,hz,h6,h12⟩ := growth_last_range C hp hs hg hl
+  rw [hz]
+  simp only [ne_eq,Option.some.injEq]
+  rcases hs with hx|hx
+  · have hh := h6 hx
+    simp [hx,marker,toggleSix]
+    omega
+  · have hh := h12 hx
+    simp [hx,marker,toggleSix]
+    omega
+
+/-- A reentry from a large cap cannot be preceded by another
+growth: the dangerous predecessor must end with its own marker
+because it is canonical and has an all-palette tail. -/
+theorem two_step_reentry_requires_flat_then_growth (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C)
+    (hmid : 2<(normAdvance C).left.length)
+    (hfinal : (normAdvance (normAdvance C)).left.length≤2) :
+    sampleOverflow C=0 ∧ sampleOverflow (normAdvance C)=1 := by
+  have hmidp := norm_advance_physical_stable C hp hs
+  obtain ⟨hg,hpal⟩ := (small_target_iff_growth_tail (normAdvance C) hmidp.1 hmidp.2.1 hmidp.2.2 hmid).mp hfinal
+  have hbit := sample_overflow_bit C hp
+  refine ⟨?_,hg⟩
+  by_cases he : sampleOverflow C=0
+  · exact he
+  · have h1 : sampleOverflow C=1 := by omega
+    have hbal := left_trim_balance C hp hs
+    have hl : 0<C.left.length := by omega
+    have hn := growth_last_not_next_marker C hp hs h1 hl
+    have hcanon := hmidp.2.2.1
+    have hsymbol := (advance_cert C hp hs).toggle
+    change (normAdvance C).symbol=toggleSix C.symbol at hsymbol
+    cases hre : (normAdvance C).left.reverse with
+    | nil =>
+      have hh : (normAdvance C).left.reverse.length=0 := congrArg List.length hre
+      rw [List.length_reverse] at hh
+      omega
+    | cons a r =>
+      have hh : (normAdvance C).left=r.reverse++[a] := by
+        have hx := congrArg List.reverse hre
+        simpa using hx
+      have hlen : 1≤r.reverse.length := by
+        have heqLen := congrArg List.length hh
+        change (normAdvance C).left.length=(r.reverse++[a]).length at heqLen
+        simp only [List.length_append,List.length_cons,List.length_nil] at heqLen
+        omega
+      have hm : a∈(normAdvance C).left.drop 1 := by
+        rw [hh]
+        cases hrv : r.reverse with
+        | nil => rw [hrv] at hlen;simp at hlen
+        | cons z s => simp
+      have hpa := hpal a hm
+      have hne : a≠(normAdvance C).symbol := by
+        intro heq
+        apply hcanon
+        simp [hre,heq]
+      have heq : a=marker (normAdvance C).symbol := hpa.resolve_left hne
+      rw [hsymbol] at heq
+      exact (hn (by simp [hre,heq])).elim
+
+
+/-- Exact original flat-step route to the next phase marker at
+the last normalized left letter. It must trim its last stable
+output once, and the old final symbol and actual low bit have
+the unique indicated values. No independently chosen carry. -/
+theorem flat_special_predecessor (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (hc : CanonicalCore C) (hg : sampleOverflow C=0)
+    (p : List Nat) (a z : Nat) (he : C.left=p++[a])
+    (hz : (C.symbol=6∧(z=3∨z=17))∨(C.symbol=12∧(z=15∨z=1)))
+    (hmark : (normAdvance C).left.reverse.head?=some z) :
+    ∃ u zs,Segment (initial 0) p zs u ∧ u.low≤1 ∧ leftTrim C=1 ∧
+      ((C.symbol=6∧z=3∧a=1∧u.low=1)∨(C.symbol=6∧z=17∧a=8∧u.low=1)∨
+       (C.symbol=12∧z=15∧a=17∧u.low=0)∨(C.symbol=12∧z=1∧a=10∧u.low=0)) := by
+  obtain ⟨u,zs,hseg,hlo,hgu,ha,hout⟩ := last_two_original C hp hs p a he
+  obtain ⟨v,ws,hv,hvl,hvg,hflat,_⟩ := canonical_endpoint_trim C hp hs hc p a he
+  have hle := (hflat hg).2
+  have htrim1 : 1≤leftTrim C := by
+    by_cases hzero : leftTrim C=0
+    · have hnorm := normalized_left_decomp C
+      rw [hzero] at hnorm
+      simp at hnorm
+      rw [←hnorm,hout,List.reverse_append] at hmark
+      simp only [List.reverse_cons,List.reverse_nil,List.nil_append,List.cons_append,List.head?_cons,Option.some.injEq] at hmark
+      rw [hgu,hg] at hmark
+      have hcarry : (a+u.low)/10≤1 := by omega
+      rcases hs with h6|h12
+      · simp [endLast,h6] at hmark
+        simp [h6] at hz
+        have hcarry : (a+u.low)/10≤1 := by omega
+        have hcbit : (a+u.low)/10=0∨(a+u.low)/10=1 := by omega
+        rcases hcbit with hcbit|hcbit <;> simp [hcbit] at hmark <;> omega
+      · simp [endLast,h12] at hmark
+        simp [h12] at hz
+        have hcarry : (a+u.low)/10≤1 := by omega
+        have hcbit : (a+u.low)/10=0∨(a+u.low)/10=1 := by omega
+        rcases hcbit with hcbit|hcbit <;> simp [hcbit] at hmark <;> omega
+    · omega
+  have htrim : leftTrim C=1 := by omega
+  have hEnd := (trim_one_iff_of_last_two C u zs a hout hp hs).mp htrim1
+  rw [hgu,hg] at hEnd
+  have hcarry := (flat_trim_one a C.symbol u.low hs ha hlo).mp hEnd
+  have hnorm := normalized_left_decomp C
+  rw [hout,htrim,(advance_cert C hp hs).toggle,hgu,hg,hEnd] at hnorm
+  have hnorm' : (zs++[endPrevious 0 a C.symbol u.low u.delay.toNat])++[toggleSix C.symbol] =
+      (normAdvance C).left++[toggleSix C.symbol] := by simpa [List.append_assoc] using hnorm
+  have hprefix := List.append_cancel_right hnorm'
+  rw [←hprefix,List.reverse_append] at hmark
+  simp only [List.reverse_cons,List.reverse_nil,List.nil_append,List.cons_append,List.head?_cons,Option.some.injEq] at hmark
+  refine ⟨u,zs,by rwa [hg] at hseg,hlo,htrim,?_⟩
+  rcases hs with h6|h12
+  · simp [endPrevious,h6] at hmark hcarry hz
+    rcases hz with rfl|rfl
+    · exact Or.inl ⟨h6,rfl,by omega,by omega⟩
+    · exact Or.inr (Or.inl ⟨h6,rfl,by omega,by omega⟩)
+  · simp [endPrevious,h12] at hmark hcarry hz
+    rcases hz with rfl|rfl
+    · exact Or.inr (Or.inr (Or.inl ⟨h12,rfl,by omega,by omega⟩))
+    · exact Or.inr (Or.inr (Or.inr ⟨h12,rfl,by omega,by omega⟩))
+
+
+theorem flat_marker_predecessor (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (hc : CanonicalCore C) (hg : sampleOverflow C=0)
+    (p : List Nat) (a : Nat) (he : C.left=p++[a])
+    (hmark : (normAdvance C).left.reverse.head?=some (marker (toggleSix C.symbol))) :
+    ∃ u zs,Segment (initial 0) p zs u ∧ u.low≤1 ∧ leftTrim C=1 ∧
+      ((C.symbol=6∧a=1∧u.low=1)∨(C.symbol=12∧a=17∧u.low=0)) := by
+  have hz : (C.symbol=6∧(marker (toggleSix C.symbol)=3∨marker (toggleSix C.symbol)=17))∨
+      (C.symbol=12∧(marker (toggleSix C.symbol)=15∨marker (toggleSix C.symbol)=1)) := by
+    rcases hs with hx|hx <;> simp [hx,toggleSix,marker]
+  obtain ⟨u,zs,hseg,hlo,htrim,hgate⟩ :=
+    flat_special_predecessor C hp hs hc hg p a _ he hz hmark
+  refine ⟨u,zs,hseg,hlo,htrim,?_⟩
+  rcases hgate with ⟨h6,_,ha,hu⟩|⟨h6,hz,_,_⟩|⟨h12,_,ha,hu⟩|⟨h12,hz,_,_⟩
+  · exact Or.inl ⟨h6,ha,hu⟩
+  · simp [h6,toggleSix,marker] at hz
+  · exact Or.inr ⟨h12,ha,hu⟩
+  · simp [h12,toggleSix,marker] at hz
+
+/-- Any two-step return from >2 at the intermediate row to ≤2
+must cross this exact causal flat endpoint gate, then growth.
+This strongly narrows the remaining reachability problem; it
+does not establish that these gates cannot be visited. -/
+theorem two_step_collapse_endpoint (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (hc : CanonicalCore C)
+    (hmid : 2<(normAdvance C).left.length)
+    (hfinal : (normAdvance (normAdvance C)).left.length≤2) :
+    sampleOverflow C=0 ∧ sampleOverflow (normAdvance C)=1 ∧
+    ∃ p a u zs,C.left=p++[a]∧Segment (initial 0) p zs u∧u.low≤1∧leftTrim C=1∧
+      ((C.symbol=6∧a=1∧u.low=1)∨(C.symbol=12∧a=17∧u.low=0)) := by
+  obtain ⟨hg,hg'⟩ := two_step_reentry_requires_flat_then_growth C hp hs hmid hfinal
+  have hmidp := norm_advance_physical_stable C hp hs
+  obtain ⟨_,hpal⟩ := (small_target_iff_growth_tail (normAdvance C) hmidp.1 hmidp.2.1 hmidp.2.2 hmid).mp hfinal
+  have hbal := left_trim_balance C hp hs
+  have hl : 0<C.left.length := by omega
+  have hmark : (normAdvance C).left.reverse.head?=some (marker (toggleSix C.symbol)) := by
+    have hsymbol := (advance_cert C hp hs).toggle
+    change (normAdvance C).symbol=toggleSix C.symbol at hsymbol
+    cases hre : (normAdvance C).left.reverse with
+    | nil =>
+      have hh : (normAdvance C).left.reverse.length=0 := congrArg List.length hre
+      rw [List.length_reverse] at hh
+      omega
+    | cons a r =>
+      have hh : (normAdvance C).left=r.reverse++[a] := by
+        have hx := congrArg List.reverse hre
+        simpa using hx
+      have hlen : 1≤r.reverse.length := by
+        have heqLen := congrArg List.length hh
+        change (normAdvance C).left.length=(r.reverse++[a]).length at heqLen
+        simp only [List.length_append,List.length_cons,List.length_nil] at heqLen
+        omega
+      have hm : a∈(normAdvance C).left.drop 1 := by
+        rw [hh]
+        cases hrv : r.reverse with
+        | nil => rw [hrv] at hlen;simp at hlen
+        | cons z s => simp
+      have hpa := hpal a hm
+      have hcanon := hmidp.2.2.1
+      have hne : a≠(normAdvance C).symbol := by intro heq;apply hcanon;simp [hre,heq]
+      have hae : a=marker (normAdvance C).symbol := hpa.resolve_left hne
+      rw [hsymbol] at hae
+      simp [hae]
+  cases hre : C.left.reverse with
+  | nil =>
+    have hh : C.left.reverse.length=0 := congrArg List.length hre
+    rw [List.length_reverse] at hh
+    omega
+  | cons a r =>
+    have he : C.left=r.reverse++[a] := by
+      have hh := congrArg List.reverse hre
+      simpa using hh
+    obtain ⟨u,zs,hseg,hlo,ht,hgate⟩ := flat_marker_predecessor C hp hs hc hg r.reverse a he hmark
+    exact ⟨hg,hg',r.reverse,a,u,zs,he,hseg,hlo,ht,hgate⟩
+
+
+/-- Explicit arbitrarily long legal virtual source family with
+literal one-step collapse to two symbols. It is NOT asserted to
+be reachable from any two-symbol initial state. -/
+def longControl (n : Nat) : LimitCap := ⟨10::15::List.replicate (n+1) 15,6,⟨[],none⟩⟩
+
+theorem longControl_physical (n : Nat) : Physical ((longControl n).word 1) := by
+  simp [Physical,PrefixValid,longControl,LimitCap.word,Fusion196.UnaryExponentPeriod.bandFamily,
+    Agent107.FoldedDFA.Encoding.CenterValid,List.mem_replicate]
+
+theorem longControl_canonical (n : Nat) : CanonicalCore (longControl n) := by
+  unfold CanonicalCore longControl
+  simp only [List.reverse_cons,List.reverse_replicate]
+  rw [List.replicate_succ]
+  simp
+
+theorem longControl_image (n : Nat) :
+    (longControl n).left.length=n+3 ∧ (normAdvance (longControl n)).left=[1,7] := by
+  let C := longControl n
+  have hp := longControl_physical n
+  have hs : StableSix C := Or.inl rfl
+  have hc := longControl_canonical n
+  have he : C.left=10::15::List.replicate (n+1) 15 := rfl
+  have hB : ∀ z∈List.replicate (n+1) 15,Palette C.symbol z := by
+    intro z hz
+    have he := List.eq_of_mem_replicate hz
+    subst z
+    exact Or.inr rfl
+  have hclock := sample_clock_prefix C hp hs [10] 15 (List.replicate (n+1) 15) he (Or.inr rfl)
+  have hg : sampleOverflow C=1 := hclock
+  have hformula := nonpalette_head_image C hp hs hg 10 15 _ he (by simp [C,longControl,Palette,marker]) (Or.inr rfl) hB
+  exact ⟨by simp [C,longControl,Nat.add_assoc],by simpa using hformula⟩
+
+/-- A concrete legal two-step countercontrol to the tempting
+invariant "large and palette-tail-free implies no reentry".
+Flat produces a dangerous palette-rich tail; its next growth
+collapses to length two. Not an identified descendant of a
+two-symbol start, so not a counterexample to THAT reachability
+hypothesis. -/
+def flatGrowthControl : LimitCap := ⟨[6,16,1],6,⟨[],none⟩⟩
+
+theorem flatGrowth_ready : Ready (flatGrowthControl.word 1) := by decide
+
+theorem flatGrowth_canonical : CanonicalCore flatGrowthControl := by simp [CanonicalCore,flatGrowthControl]
+
+theorem flatGrowth_tail_free :
+    ¬Palette flatGrowthControl.symbol (1:Nat) := by simp [Palette,marker,flatGrowthControl]
+
+theorem flatGrowth_exact :
+    sampleOverflow flatGrowthControl=0 ∧
+    leftState (normAt flatGrowthControl 1)=([13,12,3],12) ∧
+    sampleOverflow (normAt flatGrowthControl 1)=1 ∧
+    leftState (normAt flatGrowthControl 2)=([4,7],6) := by decide
+
+/-- Even actual autonomous descendants of a two-head start can
+shrink after leaving width two. This is a countercontrol to
+plain width monotonicity, not to the narrower no-reentry claim. -/
+theorem genuine_two_head_shrink :
+    ([7,10],6)∈starts ∧
+      leftAt ([7,10],6) 6=([13,6,7,15,15],6) ∧
+      leftAt ([7,10],6) 7=([4,10,13,13],12) := by
+  refine ⟨(starts_exact _).mpr ⟨7,10,by decide,by decide,by decide,by decide,Or.inl rfl,rfl⟩,?_⟩
+  decide
+
+
+/-- Sharper temporal obstruction: the collapse from a large left
+cap to at most two must be preceded by TWO consecutive flats,
+whenever both predecessor times are present. Growth output last
+range excludes the special flat-input endpoints 1 and 17.
+No claim that these two-flat gates are unreachable. -/
+theorem three_step_collapse_requires_two_flats (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C)
+    (hmid : 2<(normAdvance (normAdvance C)).left.length)
+    (hfinal : (normAdvance (normAdvance (normAdvance C))).left.length≤2) :
+    sampleOverflow C=0 ∧ sampleOverflow (normAdvance C)=0 ∧
+      sampleOverflow (normAdvance (normAdvance C))=1 := by
+  let E := normAdvance C
+  have hE := norm_advance_physical_stable C hp hs
+  obtain ⟨he0,he1,p,a,u,zs,hleft,hseg,hlo,htrim,hgate⟩ :=
+    two_step_collapse_endpoint E hE.1 hE.2.1 hE.2.2 hmid hfinal
+  refine ⟨?_,he0,he1⟩
+  have hbit := sample_overflow_bit C hp
+  by_cases hg : sampleOverflow C=0
+  · exact hg
+  · have hg1 : sampleOverflow C=1 := by omega
+    have hbal := left_trim_balance C hp hs
+    have hbal' := left_trim_balance E hE.1 hE.2.1
+    change 2<(normAdvance E).left.length at hmid
+    change E.left.length+leftTrim C=C.left.length+1 at hbal
+    have hl : 0<C.left.length := by omega
+    obtain ⟨z,hz,h6,h12⟩ := growth_last_range C hp hs hg1 hl
+    change E.left.reverse.head?=some z at hz
+    have heq : a=z := by
+      rw [hleft,List.reverse_append] at hz
+      simpa using hz
+    have hsym := (advance_cert C hp hs).toggle
+    change E.symbol=toggleSix C.symbol at hsym
+    rcases hgate with ⟨he6,ha,_⟩|⟨he12,ha,_⟩
+    · have hx : C.symbol=12 := by
+        rcases hs with hx|hx
+        · simp [hx,toggleSix,he6] at hsym
+        · exact hx
+      have hrange := h12 hx
+      omega
+    · have hx : C.symbol=6 := by
+        rcases hs with hx|hx
+        · exact hx
+        · simp [hx,toggleSix,he12] at hsym
+      have hrange := h6 hx
+      omega
+
+
+/-- The two flat precursors are not arbitrary. Their exact final
+coefficient / incoming low-bit pairs are either
+(8,1)→(17,0)→marker15 (starting phase6), or
+(10,0)→(1,1)→marker3 (starting phase12).
+This is a two-column temporal seam obligation for any reentry. -/
+theorem three_step_collapse_exact_gate (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C) (hc : CanonicalCore C)
+    (hmid : 2<(normAdvance (normAdvance C)).left.length)
+    (hfinal : (normAdvance (normAdvance (normAdvance C))).left.length≤2) :
+    ∃ p a u zs p' a' u' zs',
+      C.left=p++[a] ∧ Segment (initial 0) p zs u ∧
+      (normAdvance C).left=p'++[a'] ∧ Segment (initial 0) p' zs' u' ∧
+      leftTrim C=1 ∧ leftTrim (normAdvance C)=1 ∧
+      ((C.symbol=6∧a=8∧u.low=1∧a'=17∧u'.low=0)∨
+       (C.symbol=12∧a=10∧u.low=0∧a'=1∧u'.low=1)) := by
+  let E := normAdvance C
+  have hE := norm_advance_physical_stable C hp hs
+  obtain ⟨hg,hg',hg''⟩ := three_step_collapse_requires_two_flats C hp hs hmid hfinal
+  obtain ⟨_,_,p',a',u',zs',he,hseg',hlo',ht',hgate⟩ :=
+    two_step_collapse_endpoint E hE.1 hE.2.1 hE.2.2 hmid hfinal
+  have hbal := left_trim_balance C hp hs
+  have hbal' := left_trim_balance E hE.1 hE.2.1
+  change 2<(normAdvance E).left.length at hmid
+  change E.left.length+leftTrim C=C.left.length+1 at hbal
+  have hl : 0<C.left.length := by omega
+  have hsymbol := (advance_cert C hp hs).toggle
+  change E.symbol=toggleSix C.symbol at hsymbol
+  have hz : (C.symbol=6∧(a'=3∨a'=17))∨(C.symbol=12∧(a'=15∨a'=1)) := by
+    rcases hgate with ⟨h6,ha,_⟩|⟨h12,ha,_⟩
+    · right
+      refine ⟨?_,Or.inr ha⟩
+      rcases hs with hx|hx
+      · simp [hx,toggleSix,h6] at hsymbol
+      · exact hx
+    · left
+      refine ⟨?_,Or.inr ha⟩
+      rcases hs with hx|hx
+      · exact hx
+      · simp [hx,toggleSix,h12] at hsymbol
+  have hmark : (normAdvance C).left.reverse.head?=some a' := by
+    change E.left.reverse.head?=some a'
+    rw [he,List.reverse_append]
+    simp
+  cases hre : C.left.reverse with
+  | nil =>
+    have hh : C.left.reverse.length=0 := congrArg List.length hre
+    rw [List.length_reverse] at hh
+    omega
+  | cons a r =>
+    have hleft : C.left=r.reverse++[a] := by
+      have hh := congrArg List.reverse hre
+      simpa using hh
+    obtain ⟨u,zs,hseg,hlo,htrim,hgate'⟩ :=
+      flat_special_predecessor C hp hs hc hg r.reverse a a' hleft hz hmark
+    refine ⟨r.reverse,a,u,zs,p',a',u',zs',hleft,hseg,he,hseg',htrim,ht',?_⟩
+    rcases hgate with ⟨h6,ha',hlo'⟩|⟨h12,ha',hlo'⟩
+    · right
+      rcases hgate' with ⟨hx,hz,ha,hlo⟩|⟨hx,hz,ha,hlo⟩|⟨hx,hz,ha,hlo⟩|⟨hx,hz,ha,hlo⟩
+      · omega
+      · omega
+      · omega
+      · exact ⟨hx,ha,hlo,ha',hlo'⟩
+    · left
+      rcases hgate' with ⟨hx,hz,ha,hlo⟩|⟨hx,hz,ha,hlo⟩|⟨hx,hz,ha,hlo⟩|⟨hx,hz,ha,hlo⟩
+      · omega
+      · exact ⟨hx,ha,hlo,ha',hlo'⟩
+      · omega
+      · omega
+
+#print axioms small_target_iff_growth_tail
+#print axioms small_target_two_port_iff
+#print axioms nonpalette_head_image
+#print axioms all_palette_head_image
+#print axioms small_target_images
+#print axioms reverse_palette_split
+#print axioms segment_growth_delay_bound
+#print axioms growth_last_range
+#print axioms growth_last_not_next_marker
+#print axioms two_step_reentry_requires_flat_then_growth
+#print axioms flat_special_predecessor
+#print axioms flat_marker_predecessor
+#print axioms two_step_collapse_endpoint
+#print axioms longControl_physical
+#print axioms longControl_canonical
+#print axioms longControl_image
+#print axioms flatGrowth_ready
+#print axioms flatGrowth_canonical
+#print axioms flatGrowth_tail_free
+#print axioms flatGrowth_exact
+#print axioms genuine_two_head_shrink
+#print axioms three_step_collapse_requires_two_flats
+#print axioms three_step_collapse_exact_gate
+end Native790.TwoHeadSmallPreimage
