@@ -237,7 +237,7 @@ def load_binding(path):
     require(binding.get("runtime_contract", {}).get("compiler_policy") == compiler_policy()
             and binding.get("cache_epoch") == policy_guard.CACHE_EPOCH
             and type(binding.get("compiler_policy_execution")) is dict
-            and binding["compiler_policy_execution"].get("mode") == policy_guard.MODE
+            and binding["compiler_policy_execution"].get("mode") in (policy_guard.MODE, policy_guard.PROGRESS_MODE)
             and binding["compiler_policy_execution"] == policy_guard.execution_contract(
                 source, binding["compiler_policy_execution"].get("mode")),
             "Complete current source or explicit compiler policy differs")

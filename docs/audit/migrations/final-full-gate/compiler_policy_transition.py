@@ -256,9 +256,9 @@ def authorize(binding_path, *, minimum_remaining_seconds=0):
             and auth.get("status") == expected_status
             and auth.get("executor") == "301"
             and auth.get("assembly_task") == "p196-final-physical-migration-union-assembly-20261225"
-            and auth.get("assembly_fence") == 23
+            and auth.get("assembly_fence") == 26
             and auth.get("transport_task") == "p196-final-immutable-base-transport-closure-20261225"
-            and auth.get("transport_fence") == 25 and auth.get("mode") == mode
+            and auth.get("transport_fence") == 28 and auth.get("mode") == mode
             and auth.get("binding") == binding_pin and auth.get("candidate") == candidate
             and auth.get("source_state_sha256") == fingerprint(binding["source"])
             and auth.get("expected_counts") == binding["source"]["counts"]
