@@ -1,0 +1,66 @@
+import MixedTime
+
+/-! The two block sums in a mixed trajectory have an exact joint residue
+period of 18 whenever the short block has sum prime to 3. -/
+namespace Fusion196.MixedTime
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 5000000
+
+def pairResidue (a : Duo) : Nat × Nat :=
+  ((a.block false).sum % 9, (a.block true).sum % 9)
+
+def jump (p : Nat × Nat) : Nat × Nat :=
+  (2 * p.1 % 9, 2 * (p.2 + 2 * p.1) % 9)
+
+def jumps (p : Nat × Nat) : Nat → Nat × Nat
+  | 0 => p
+  | n+1 => jump (jumps p n)
+
+theorem one_jump {a b : Duo} (h : Advances a b) :
+    pairResidue b = jump (pairResidue a) := by
+  obtain ⟨u,v,hu,hv⟩ := balance h
+  apply Prod.ext <;> simp only [jump,pairResidue] <;> omega
+
+theorem many_jumps (f : Nat → Duo) (h : ∀ d, Advances (f d) (f (d+1)))
+    (n k : Nat) : pairResidue (f (n+k)) = jumps (pairResidue (f n)) k := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    change pairResidue (f (n+k+1)) = jump (jumps (pairResidue (f n)) k)
+    rw [one_jump (h (n+k)),ih]
+
+/-- Exhaustion of the 81 possible residue pairs for the two-generator map. -/
+theorem modular_cycle :
+    ∀ i ∈ List.range 9, ∀ j ∈ List.range 9,
+      jumps (i,j) 18 = (i,j) ∧
+      (i%3 ≠ 0 → ∀ k ∈ List.range 17, jumps (i,j) (k+1) ≠ (i,j)) := by
+  decide +kernel
+
+theorem joint_period (f : Nat → Duo) (h : ∀ d, Advances (f d) (f (d+1)))
+    (n : Nat) :
+    pairResidue (f (n+18)) = pairResidue (f n) ∧
+    (((f n).block false).sum % 3 ≠ 0 →
+      ∀ k, 0 < k → k < 18 → pairResidue (f (n+k)) ≠ pairResidue (f n)) := by
+  let i := ((f n).block false).sum % 9
+  let j := ((f n).block true).sum % 9
+  have hi : i ∈ List.range 9 := List.mem_range.mpr (Nat.mod_lt _ (by decide))
+  have hj : j ∈ List.range 9 := List.mem_range.mpr (Nat.mod_lt _ (by decide))
+  obtain ⟨h18,hsmall⟩ := modular_cycle i hi j hj
+  constructor
+  · rw [many_jumps f h]
+    exact h18
+  · intro hu k hk hk'
+    have hi' : i%3 ≠ 0 := by dsimp [i]; omega
+    cases k with
+    | zero => omega
+    | succ k =>
+      rw [many_jumps f h]
+      exact hsmall hi' k (List.mem_range.mpr (by omega))
+
+#print axioms one_jump
+#print axioms many_jumps
+#print axioms modular_cycle
+#print axioms joint_period
+end Fusion196.MixedTime
