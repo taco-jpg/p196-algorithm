@@ -66,6 +66,14 @@ The threshold may depend on T. This result does not decide whether a positive re
 
 The two [original checked objects](objects/guard-stability.zip) are 624652 bytes compressed with SHA-256 `1108ffeff4a0fac45f9454c57371b25a9ebeb3057f91cc22000ae0156b29eb58`. For standalone checking, restore the previous modules, copy the successful guard source from the pending folder as `.work/check/ExitGuard.lean` and the successful stability and audit sources from the check folder, dropping the final .in. Use the commands at the top of the individual logs, one stage at a time. This revision used one low-priority Lean thread with a 35-second CPU and 100-second wall limit per stage after acquiring the shared build lock.
 
+## Joint history of actual terminal and guarded states
+
+[ExitHistory](check/ExitHistory.lean.in) uses exact canonical reversal and the existing small-multiple lemma twice. At a fixed clock the palindrome test on all sufficiently large widths reduces to equality between the slab polynomial and its flipped polynomial. This remains valid with a zero units digit. The separate guard predicate quantifies over every exponent, and `X07GuardBridge.guarded_nonpal` excludes a simultaneous hit.
+
+The endpoint `joint_history` shows that both event flags agree at every positive clock through T once k and l exceed a threshold depending on T. Consequently `first_event_alternatives` gives either a common first clock t≥25 of one common kind for all sufficiently large widths or absence of either kind of event on a width tail for each finite horizon. This result alone does not distinguish the alternatives.
+
+[Strict compiler](log/ExitHistory-0f90bbe39d5a-resume/compile.log), [same-object replay](log/ExitHistory-0f90bbe39d5a-resume/replay.log) and [11 imported checks](log/ExitHistoryAudit-f7185b86086a-resume/audit.log) passed. Both endpoints use propext, Classical.choice and Quot.sound. See [exact pins](pins/ExitHistory.json) and the [original object](objects/history.zip), 227329 bytes compressed with SHA-256 `348cead194f2f7d3a707c3074f4d0867f1d21b788d459984f53d3a55cf9b49f7`. Import ExitPalindrome, ExitGuard and ExitStability before this file.
+
 ## Verification and reproduction
 
 All sources here are excluded from the active build. For a standalone check, use Linux Lean 4.19.0 (6caaee842e94) with Std and [lean4checker e11f65c6](https://github.com/leanprover/lean4checker/commit/e11f65c651edd58d68ba260015d2bfde5102cd7f). No custom axiom, proof placeholder or native decision procedure is used. The repository-wide gates and main integration are separate.
