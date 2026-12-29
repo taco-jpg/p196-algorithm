@@ -1,0 +1,38 @@
+(function reviewStrictLintR1(boxes,U,L){
+const checks=[];const ck=(name,pass)=>{checks.push({name,pass:!!pass});if(!pass){const e=new Error(name);e.complete_check_results=checks;throw e;}};
+for(const [name,b] of Object.entries(boxes)){ck(name+" bytes",U.bytes(b.raw)===b.pin.bytes);ck(name+" Git",U.git(b.raw)===b.pin.blob);ck(name+" SHA",U.sha256(b.raw)===b.pin.sha256);}
+const C=JSON.parse(boxes.conservation.raw),old=C.complete_old_source,now=boxes.source.raw,audit=boxes.audit.raw;
+ck("exact R1 conservation schema",C.schema==="R94_C340_THREE_MEASURED_LINT_REPAIR_V1");
+ck("root author",C.author==="root");ck("three spans",C.complete_spans.length===3);
+ck("whole selected body",C.complete_new_source===now);
+for(const [name,raw,p] of [["R0",old,C.old_source],["R1",now,C.new_source]]){ck(name+" bytes",U.bytes(raw)===p.bytes);ck(name+" Git",U.git(raw)===p.blob);ck(name+" SHA",U.sha256(raw)===p.sha256);}
+ck("source pin exact",U.eq(boxes.source.pin,C.new_source));ck("audit pin exact",U.eq(boxes.audit.pin,C.unchanged_audit));
+const expected=[
+["private theorem nine_after_one_zero_high\n    (X Q : Nat) (boundX : X ≤ 18)","private theorem nine_after_one_zero_high\n    (X Q : Nat) (_boundX : X ≤ 18)"],
+["    change g 0 / 10 = 1\n    rw [headG]\n    decide\n","    change g 0 / 10 = 1\n    rw [headG]\n"],
+["    change f 0 / 10 = 1\n    rw [headF]\n    decide\n","    change f 0 / 10 = 1\n    rw [headF]\n"]];
+let forward=old,inverse=now,outOld=old,outNew=now;
+for(let i=0;i<3;i++){const s=C.complete_spans[i];ck("span"+i+" exact before",s.before===expected[i][0]);ck("span"+i+" exact after",s.after===expected[i][1]);ck("span"+i+" before unique",forward.split(s.before).length===2);ck("span"+i+" after unique",inverse.split(s.after).length===2);forward=forward.replace(s.before,s.after);outOld=outOld.replace(s.before,"<SPAN:"+i+">");outNew=outNew.replace(s.after,"<SPAN:"+i+">");}
+for(const s of [...C.complete_spans].reverse())inverse=inverse.replace(s.after,s.before);
+ck("whole forward exact",forward===now);ck("whole inverse exact",inverse===old);ck("marked outside literal",outOld===outNew);
+ck("net21 byte deletion",U.bytes(old)-U.bytes(now)===21);
+const A=L.declarations(old),B=L.declarations(now);ck("all16 declarations retained",U.eq(Object.keys(A),Object.keys(B))&&Object.keys(A).length===16);
+const changed=["nine_after_one_zero_high","nongrowing_source_profile","growing_source_profile"];
+for(const name of Object.keys(A)){ck(name+" kind/visibility",A[name].kind===B[name].kind&&A[name].private===B[name].private);if(!changed.includes(name))ck(name+" whole body literal",A[name].full===B[name].full);else if(name!=="nine_after_one_zero_high")ck(name+" header literal",A[name].type===B[name].type);}
+const headerEnd=A.nine_after_one_zero_high.full.indexOf(":= by"),newHeaderEnd=B.nine_after_one_zero_high.full.indexOf(":= by");
+ck("private renamed binder",A.nine_after_one_zero_high.private===true&&B.nine_after_one_zero_high.private===true);
+ck("renamed bound type literal",A.nine_after_one_zero_high.type.replace("(boundX :","(_boundX :")===B.nine_after_one_zero_high.type);
+ck("private scalar proof literal",A.nine_after_one_zero_high.full.slice(headerEnd)===B.nine_after_one_zero_high.full.slice(newHeaderEnd));
+ck("renamed binder unused in proof",!L.scrub(B.nine_after_one_zero_high.full.slice(newHeaderEnd)).includes("boundX"));
+ck("headG supplied ten",B.nongrowing_source_profile.full.includes("have headG : g 0 = 10 := by"));
+ck("headF supplied eleven",B.growing_source_profile.full.includes("have headF : f 0 = 11 := by"));
+ck("source options literal",now.match(/^set_option .*$/gm).join("\n")===old.match(/^set_option .*$/gm).join("\n"));
+ck("imports literal",now.match(/^import .*$/gm).join("\n")===old.match(/^import .*$/gm).join("\n"));
+ck("selected import exact",audit.startsWith("import P196.Direct196Nongrowth.TwoTenEighteenEightTwoOlderIncoming\n"));
+const examples=[...audit.matchAll(/\bexample\s*([\s\S]*?):=\s*([\s\S]*?)(?=\n\nexample|\n\n#print|$)/g)];
+ck("two imported full examples",examples.length===2);
+C.failed_target.interfaces.forEach((p,i)=>{const short=p.public_endpoint.split(".").pop();ck(short+" public header",L.norm(B[short].type.slice(B[short].type.indexOf("(")))===L.norm(p.complete_public_type));ck(short+" imported type",L.norm(examples[i][1])===L.norm(p.complete_public_type));ck(short+" ordered application",L.norm(examples[i][2])===L.norm(p.ordered_application));ck(short+" qualified query",audit.split(p.axiom_query).length===2);});
+ck("full13/7 input counts",U.eq(C.failed_target.interfaces.map(x=>x.full_explicit_input_count),[13,7]));
+ck("policy flags unchanged",C.public_types_changed===false&&C.proof_mathematics_changed===false&&C.strict_policy_changed===false);
+return {schema:"R94_C340_TWO_TEN_EIGHTEEN_STRICT_LINT_INDEPENDENT_DELTA_V1",reviewer:"boundary_physical",genuine_independent_source_delta:true,whole_original_source_reproof:false,all_checks_pass:true,check_count:checks.length,complete_check_results:checks,subject_source:boxes.source.pin,subject_audit:boxes.audit.pin,conservation:boxes.conservation.pin,old_source:C.old_source,scope:{strict_lint_edits:3,full_endpoints:2,explicit_inputs:20,retained_declarations:16,modified_private_declarations:3},blocking_findings:[],subject_corrections:[],assessments:[{subject:"private binder",pass:true,assessment:"The only identifier change marks the existing unused private hypothesis with an underscore; its proposition and all callers remain literal."},{subject:"first redundant tactic",pass:true,assessment:"After change to g0/10=1, rw by the existing headG=10 closes the numeral equality by definitional reduction; removing the following decide removes the reported no-goal tactic only."},{subject:"second redundant tactic",pass:true,assessment:"The analogous existing headF=11 rewrites the goal to11/10=1 and closes it; the trailing decide is redundant."},{subject:"public and physical retention",pass:true,assessment:"Every public definition, theorem type and theorem body, both whole imported audits, all imports/options and all source bytes outside the declared spans are literal."}],outside:{bytes:U.bytes(outOld),sha256:U.sha256(outOld)},native:"NOT_RUN",Lean:"NOT_RUN",accepted_proof_replays:0,original_endpoint_calls:0,opaque_acquisitions:0,refs_changed:false,measured_error_provenance:C.original_console,console_body_independently_read:false};
+})

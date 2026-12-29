@@ -1,0 +1,44 @@
+(function reviewForwardContext(B,U){
+const checks=[],ck=(id,p)=>{checks.push({id,pass:!!p});if(!p)throw Error(id);},J=k=>JSON.parse(B[k].raw),norm=p=>({blob:p.blob||p.git_blob_sha,bytes:p.bytes,sha256:p.sha256}),same=(a,b)=>!!a&&!!b&&U.eq(norm(a),norm(b));
+for(const[k,b]of Object.entries(B))ck("input:"+k,U.git(b.raw)===norm(b.pin).blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);
+const H=J("handoff"),C=J("context"),P=J("parent"),V=J("provider"),S=J("sourcePeer"),VP=J("providerPeer"),BP=J("parentPeer"),K=J("conservation"),I=J("interfaces"),T=J("contract");
+ck("author-separated",C.author==="verification_route"&&C.metadata_author==="verification_route"&&C.source_author==="root");
+ck("context-selected",same(H.artifacts.context,B.context.pin));
+ck("parent-reviewed",same(C.parent_context,B.parent.pin)&&same(BP.subjects.context,B.parent.pin)&&BP.all_checks_pass);
+ck("source-peer-external",S.genuine_independent_source_review&&S.all_checks_pass&&S.reviewer==="verification_route");
+ck("provider-peer-external",VP.genuine_independent_provider_review&&VP.all_checks_pass&&same(VP.selected_subjects.provider149,B.provider.pin));
+ck("counts",C.nodes.length===96&&C.project_edges.length===162&&C.external_import_edges.length===3&&C.accepted_original_records.length===90&&C.pending_topological_order.length===6);
+for(const[k,count]of Object.entries(K.array_prefix_lengths))ck("parent-array:"+k,U.eq(C[k].slice(0,count),P[k]));
+ck("parent-originals-literal",U.eq(C.accepted_original_records,P.accepted_original_records));
+ck("parent-toolchain-literal",U.eq(C.external_import_edges,P.external_import_edges));
+const inv={};for(const k of K.old_key_order)inv[k]=k in K.array_prefix_lengths?C[k].slice(0,K.array_prefix_lengths[k]):k in K.changed_top_level_preimages?K.changed_top_level_preimages[k]:C[k];
+ck("whole95-inverse",U.canonical(inv)===B.parent.raw&&same(K.old_context,B.parent.pin));
+const by=new Map(C.nodes.map(n=>[n.module,n])),mem=new Map(V.module_members.map(n=>[n.module,n])),top=new Map(C.topological_order.map((m,i)=>[m,i])),ek=e=>e.from+" -> "+e.to;
+ck("unique96",by.size===96&&top.size===96&&C.nodes.every(n=>top.has(n.module)));
+const actual=new Set(C.project_edges.map(ek)),expected=new Set(C.nodes.flatMap(n=>n.direct_imports.filter(d=>d.startsWith("P196.")).map(to=>ek({from:n.module,to}))));
+ck("imports-exhaustive",actual.size===162&&expected.size===162&&[...actual].every(e=>expected.has(e)));
+for(const e of C.project_edges)ck("DAG:"+ek(e),by.has(e.from)&&by.has(e.to)&&top.get(e.to)<top.get(e.from));
+const bodies=new Map();
+for(const n of C.nodes)if(typeof n.complete_source==="string")bodies.set(n.module,{pin:n.source,raw:n.complete_source});
+for(const o of C.original_api_body_overlays){ck("overlay-original:"+o.module,mem.has(o.module)&&by.has(o.module));if(bodies.has(o.module))ck("overlay-identical:"+o.module,bodies.get(o.module).raw===o.complete_source);bodies.set(o.module,{pin:o.source,raw:o.complete_source});}
+for(const[m,b]of bodies){ck("body-pin:"+m,U.git(b.raw)===norm(b.pin).blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);ck("body-imports:"+m,U.eq([...b.raw.matchAll(/^import\s+([^\r\n]+)$/gm)].flatMap(x=>x[1].trim().split(/\s+/)),by.get(m).direct_imports));}
+ck("body-counts",bodies.size===39&&C.counts.total_complete_source_bodies===39&&C.counts.metadata_only_original_nodes===57);
+ck("provider149",V.selected_original_count===149&&C.current149_original_source_object_join.records.length===90);
+const joins=new Map(C.current149_original_source_object_join.records.map(j=>[j.module,j]));
+for(const o of C.accepted_original_records){const r=mem.get(o.module),n=by.get(o.module),j=joins.get(o.module);ck("original-tuple:"+o.module,!!r&&same(n.source,r.source)&&o.source.bytes===r.source.bytes&&o.source.sha256===r.source.sha256&&o.object.bytes===r.object.bytes&&o.object.sha256===r.object.sha256);ck("transport:"+o.module,!!j&&U.eq(j.complete_current_member,r)&&j.source_bytes_unchanged&&j.object_bytes_unchanged);}
+const F=C.current_FwdW3_complete_dependency_closure,seen=new Set();function visit(m){if(seen.has(m))return;const n=by.get(m);ck("closure-node:"+m,!!n&&mem.has(m)&&bodies.has(m));seen.add(m);for(const d of n.direct_imports)if(d.startsWith("P196."))visit(d);}visit("P196.Agent124ForwardInvariant.A124W3Final");
+ck("closure25",seen.size===25&&F.nodes.length===25&&F.nodes.every(m=>seen.has(m)));
+ck("closure40",F.project_edges.length===40&&U.eq(F.project_edges,C.project_edges.filter(e=>seen.has(e.from)&&seen.has(e.to))));
+ck("closure-no-recompute",F.lookup_and_closure_execution==="NOT_RUN"&&F.new_original_nodes===0);
+const n=C.nodes.at(-1),a=n.pending_audit;
+ck("new-root",n.module===C.root&&C.root===H.module&&same(n.source,H.artifacts.source)&&same(a.source,H.artifacts.audit));
+ck("new-source-peer",same(S.subjects.source,n.source)&&same(S.subjects.audit,a.source));
+ck("audit-body",U.git(a.complete_source)===a.source.blob&&U.bytes(a.complete_source)===a.source.bytes&&U.sha256(a.complete_source)===a.source.sha256);
+ck("native-pending",n.original===null&&n.native==="NOT_RUN"&&C.native==="NOT_RUN");
+ck("full0-full11",I.endpoints.length===2&&U.eq(I.endpoints.map(e=>e.full_inputs),[0,11])&&T.scope.new_explicit_inputs===11);
+for(const e of I.endpoints){ck("declaration:"+e.name,n.complete_source.includes(e.complete_declaration));ck("audit-type:"+e.name,a.complete_source.includes(e.complete_audit_type));ck("application:"+e.name,a.complete_source.includes(e.complete_application));ck("axioms:"+e.name,a.complete_source.includes(e.axiom_query));}
+ck("explicit-membership",n.complete_source.includes("(mem : Agent124.Forward.Mem Agent124.FwdW3.fset [v 0, v 1, v 2])")&&C.current_source_scope.SAME_membership_required===true&&C.current_source_scope.actual_time_membership_proved===false);
+ck("no-new-choice",C.current_source_scope.new_canonical_choices===0&&!n.complete_source.includes("canonical_exists"));
+ck("no-reexecution",C.accepted_proof_replays===0&&C.original_endpoint_calls===0&&C.opaque_acquisitions===0);
+return{schema:"R94_C341_C_ONE_OLDER_FORWARD_INDEPENDENT_CONTEXT_V1",reviewer:"root",metadata_author:"verification_route",source_author:"root",genuine_independent_context_review:true,genuine_independent_source_review:false,status:"PASS_NEW_CONTEXT_DELTA_NATIVE_PENDING",all_checks_pass:true,check_count:checks.length,checks,assessments:[{topic:"Attribution",finding:"Root independently reviews VR's new metadata delta. Root authored the Lean source; VR109 remains its separate source/API authority."},{topic:"Conservation",finding:"Whole95 inverse, all90 original tuples and current149 transport joins are exact."},{topic:"Dependency completeness",finding:"The25-node FwdW3 closure was already in95. Complete source custody is now present without recomputing an accepted closure or proof."},{topic:"Statement scope",finding:"The full11 theorem retains explicit SAME-v membership. This context supplies no actual membership, extra witness or native acceptance."}],input_pins:Object.fromEntries(Object.entries(B).map(([k,b])=>[k,b.pin])),subjects:{context:B.context.pin,source:n.source,audit:a.source},source_authority:B.sourcePeer.pin,provider_authority:B.providerPeer.pin,parent_authority:B.parentPeer.pin,accepted_proof_replays:0,prior_peer_reexecutions:0,native:"NOT_RUN",original_endpoint_calls:0,opaque_acquisitions:0,p196:"UNRESOLVED"};
+})
