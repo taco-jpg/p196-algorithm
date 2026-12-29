@@ -1,0 +1,100 @@
+import P196.Direct196Nongrowth.GrowingTenPreimages
+import P196.Direct196Nongrowth.GrowingTenFamilyOrbit
+
+/-! Realized preimages and their exact numeric first-hit times. -/
+namespace P196.Direct196Nongrowth.GrowingTenParentOrbit
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open P196.Direct196Nongrowth.GrowingTenFamily
+open P196.Direct196Nongrowth.GrowingTenPreimages
+open P196.Direct196Nongrowth.GrowingTenFamilyOrbit
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 520000
+set_option maxRecDepth 10000
+
+/-- Use any supplied representation of the physical parent. The times
+one through five are excluded, whether or not time zero was palindromic. -/
+theorem shifted_hit (j n M : Nat) (d v : Nat → Nat) (hj : 3 ≤ j)
+    (hd : Canonical n d M) (hv : ∀ i, i < M → columnSum d M i = v i)
+    (hw : nextWidth v M = 2*j+2)
+    (hm : ∀ i, i < 2*j+2 → nextColumns v M i = R j i) :
+    (∀ t, 1 ≤ t → t < 6 → ¬Palindrome (orbit n t)) ∧ Palindrome (orbit n 6) := by
+  obtain ⟨e,he,hrep⟩ := representation_next n d v M hd hv
+  rw [hw] at he hrep
+  obtain ⟨hn,hp⟩ := first_five j hj (step n) e he (fun i hi => (hrep i hi).trans (hm i hi))
+  constructor
+  · intro t ht ht6
+    rw [show t=1+(t-1) by omega,LychrelCertificates.orbit_add]
+    exact hn (t-1) (by omega)
+  · exact hp
+
+/-- Literal 196 consequence, conditional on a supplied parent row. -/
+theorem supplied196 (j t M : Nat) (d v : Nat → Nat) (hj : 3 ≤ j)
+    (hd : Canonical (orbit 196 t) d M) (hv : ∀ i, i < M → columnSum d M i = v i)
+    (hw : nextWidth v M = 2*j+2)
+    (hm : ∀ i, i < 2*j+2 → nextColumns v M i = R j i) :
+    (carry v M = 0 ∨ (carry v M = 1 ∧ (2*j+2)%4 = 0)) ∧
+    (∀ k, 1 ≤ k → k < 6 → ¬Palindrome (orbit 196 (t+k))) ∧
+    Palindrome (orbit 196 (t+6)) := by
+  have ha := admissible_congr M _ v (canonical_admissible _ _ _ hd) hv
+  have hb := (parent_flags j (carry v M) hj).mp ⟨M,v,ha,rfl,hw,hm⟩
+  obtain ⟨hn,hp⟩ := shifted_hit j _ M d v hj hd hv hw hm
+  refine ⟨by omega,?_,?_⟩
+  · intro k hk hk6
+    rw [LychrelCertificates.orbit_add]
+    exact hn k hk hk6
+  · rw [LychrelCertificates.orbit_add]
+    exact hp
+
+private theorem realize_six (j M b i : Nat) (v : Nat → Nat) (hj : 3 ≤ j)
+    (ha : Admissible M v) (hc : carry v M = b) (hw : nextWidth v M = 2*j+2)
+    (hm : ∀ k, k < 2*j+2 → nextColumns v M k = R j k)
+    (hi : i < M) (ho : v i % 2 = 1) :
+    ∃ n d, 0 < n ∧ Canonical n d M ∧ (∀ k, k < M → columnSum d M k = v k) ∧
+      carry v M = b ∧ nextWidth v M = 2*j+2 ∧
+      (∀ k, k < 2*j+2 → nextColumns v M k = R j k) ∧
+      (∀ t, t < 6 → ¬Palindrome (orbit n t)) ∧ Palindrome (orbit n 6) := by
+  obtain ⟨n,d,hn,hd,hv⟩ := valid_word_realizable v M ha.1 ha.2.1 ha.2.2.1 ha.2.2.2.1 ha.2.2.2.2
+  obtain ⟨hneg,hpos⟩ := shifted_hit j n M d v hj hd hv hw hm
+  refine ⟨n,d,hn,hd,hv,hc,hw,hm,?_,hpos⟩
+  intro t ht
+  by_cases hz : t=0
+  · subst t
+    change ¬Palindrome n
+    intro hp
+    rw [← hd.2.2.2] at hp
+    have hs := (palindrome_value_iff d M hd.2.1 (Or.inr hd.2.2.1)).mp hp i hi
+    have h := hv i hi
+    rw [columnSum, reflected, ← hs] at h
+    omega
+  · exact hneg t (by omega) ht
+
+/-- Exactly the same growth flags are achievable with literal first hit
+six, where the quantifier is over arbitrary initial positive numbers. -/
+theorem realized_flags (j b : Nat) (hj : 3 ≤ j) :
+    (∃ M v n d, 0 < n ∧ Canonical n d M ∧ (∀ k, k < M → columnSum d M k = v k) ∧
+      carry v M = b ∧ nextWidth v M = 2*j+2 ∧
+      (∀ k, k < 2*j+2 → nextColumns v M k = R j k) ∧
+      (∀ t, t < 6 → ¬Palindrome (orbit n t)) ∧ Palindrome (orbit n 6)) ↔
+    b = 0 ∨ (b = 1 ∧ j%2 = 1) := by
+  constructor
+  · rintro ⟨M,v,n,d,_,hd,hv,hc,hw,hm,_⟩
+    exact (parent_flags j b hj).mp
+      ⟨M,v,admissible_congr M _ v (canonical_admissible _ _ _ hd) hv,hc,hw,hm⟩
+  · rintro (h|⟨h,ho⟩) <;> subst b
+    · obtain ⟨ha,hc,hm⟩ := flat_preimage j hj
+      have hodd : flat j j = 17 := by rw [flat, if_neg (by omega), if_pos (Or.inl rfl)]
+      exact ⟨_,_,realize_six j _ 0 j _ hj ha hc
+        (by simp only [nextWidth,hc,if_true]) hm (by omega) (by rw [hodd])⟩
+    · obtain ⟨ha,hc,hm⟩ := tall_preimage j hj ho
+      have hodd : tall j 1 = 9 := by rw [tall, if_neg (by omega), if_neg (by decide)]
+      exact ⟨_,_,realize_six j _ 1 1 _ hj ha hc
+        (by simp only [nextWidth,hc,Nat.one_ne_zero,if_false]) hm (by omega) (by rw [hodd])⟩
+
+#print axioms shifted_hit
+#print axioms supplied196
+#print axioms realized_flags
+
+end P196.Direct196Nongrowth.GrowingTenParentOrbit
