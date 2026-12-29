@@ -1,0 +1,89 @@
+import LiteralImageExact
+namespace Fusion196.LiteralThreeCopyCheck
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.LiteralGrowthCheck Fusion196.LiteralGrowthReject
+open Fusion196.LiteralImageExact Fusion196.LiteralBandSegment
+open Fusion196.LiteralCapResidueEnvelope Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.PrefixHorizon
+set_option autoImplicit false
+set_option Elab.async false
+
+def allLowCheck (w : Word) : Bool :=
+  w.pairs.all (fun a=>decide (a≤9)) && decide (w.center.getD 0≤9)
+
+theorem allLowCheck_iff (w : Word) : allLowCheck w=true ↔ AllCoefficientLow w := by
+  unfold allLowCheck AllCoefficientLow
+  simp only [Bool.and_eq_true,List.all_eq_true,decide_eq_true_eq]
+  cases hc : w.center <;> simp [hc]
+
+/-- A finite original check on THREE copies, exact for all-low
+next image for EVERY physical positive source exponent ≥3. -/
+def checkThreeImage (p : List Nat) (x : Nat) (s : Word) : Bool :=
+  decide (Ready (bandFamily p x s 1)) &&
+    allLowCheck (stepWord (bandFamily p x s 3))
+
+theorem checkThreeImage_iff (p : List Nat) (x : Nat) (s : Word) (m : Nat) (hm : 3≤m) :
+    checkThreeImage p x s=true ↔
+    Physical (bandFamily p x s 1) ∧ AllCoefficientLow (stepWord (bandFamily p x s m)) := by
+  simp only [checkThreeImage,Bool.and_eq_true,decide_eq_true_eq,allLowCheck_iff]
+  constructor
+  · intro h
+    have hp := physical_of_fold (ready_admissible h.1)
+    rw [ready_fold h.1] at hp
+    exact ⟨hp,(three_copy_all_low_iff p x s m hm hp).mpr h.2⟩
+  · intro h
+    exact ⟨ready_of_physical _ h.1,(three_copy_all_low_iff p x s m hm h.1).mp h.2⟩
+
+theorem one_step_all_low_rejected {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    {w v : Word} (h : Step w v) (hl : AllCoefficientLow v) : ¬M.accepts w := by
+  obtain ⟨L,q,hAd,hfold,hout⟩ := h
+  intro ha
+  rw [←hfold] at ha
+  rw [←hout] at hl
+  have hnext := NormalizationBridge.admissible_next q L hAd
+  exact hs _ _ hnext (hc L q hAd ha)
+    (Or.inl (fold_property _ _ hnext (fun a=>a≤9) hl.1 hl.2))
+
+theorem checked_three_image_rejects {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (p : List Nat) (x : Nat) (s : Word) (m : Nat) (hm : 3≤m)
+    (hcheck : checkThreeImage p x s=true) : ¬M.accepts (bandFamily p x s m) := by
+  have h := (checkThreeImage_iff p x s m hm).mp hcheck
+  obtain ⟨u,y,v,he⟩ := literal_band_exact_step p x s h.1
+  have hstep := he (m-2)
+  rw [show m-2+2=m by omega] at hstep
+  have hout := step_eq_stepWord hstep
+  rw [←hout] at h
+  exact one_step_all_low_rejected M hc hs hstep h.2
+
+/-- For arbitrarily sourced literal caps, an accepted suffix
+crossed into a three-copy all-low family distinguishes DFA states.
+No requirement of actual crossed occurrence or same input label. -/
+theorem crossed_three_image_distinguishes {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (p q : List Nat) (x y : Nat) (s : Word) (m n : Nat) (hm : 3≤m)
+    (hcheck : checkThreeImage p x s=true) (ha : M.accepts (bandFamily q y s n)) :
+    M.run M.start (p++List.replicate m x)≠M.run M.start (q++List.replicate n y) := by
+  have hb := checked_three_image_rejects M hc hs p x s m hm hcheck
+  have ha' : M.accepts ⟨(q++List.replicate n y)++s.pairs,s.center⟩ := ha
+  have hb' : ¬M.accepts ⟨(p++List.replicate m x)++s.pairs,s.center⟩ := hb
+  exact (common_suffix_distinguishes M _ _ _ _ ha' hb').symm
+
+theorem actual_three_image_exclusion {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (t : Nat)
+    (p : List Nat) (x : Nat) (s : Word) (m : Nat) (hm : 3≤m)
+    (he : (orbit t).word=bandFamily p x s m) :
+    checkThreeImage p x s=false := by
+  cases hh : checkThreeImage p x s with
+  | false => rfl
+  | true =>
+    have ha := orbit_accepted M hc hseed t
+    rw [he] at ha
+    exact False.elim (checked_three_image_rejects M hc hs p x s m hm hh ha)
+
+#print axioms allLowCheck_iff
+#print axioms checkThreeImage_iff
+#print axioms one_step_all_low_rejected
+#print axioms checked_three_image_rejects
+#print axioms crossed_three_image_distinguishes
+#print axioms actual_three_image_exclusion
+end Fusion196.LiteralThreeCopyCheck

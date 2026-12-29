@@ -1,0 +1,138 @@
+import LiteralBandSegment
+namespace Fusion196.LiteralImageExact
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.LiteralGrowthCarry
+open Fusion196.LiteralGrowthCheck Fusion196.LiteralGrowthReject
+open Fusion196.LiteralBandSegment Fusion196.OrbitCuts Fusion196.PhysicalLanguage
+open Fusion196.LiteralCapResidueEnvelope
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- The original existential physical Step is the canonical
+stored full-coefficient update. No extra transition relation. -/
+theorem step_eq_stepWord {w v : Word} (h : Step w v) : v=stepWord w := by
+  obtain ⟨L,q,hAd,hfold,hout⟩ := h
+  have hwidth := full_fold_width L q
+  rw [hfold] at hwidth
+  let r := columns w
+  have hqr : ∀ i<L,q i=r i := by
+    intro i hi
+    rw [←full_fold_columns L q hAd i hi,hfold]
+  have hcarry := carry_congr_upto q r L hqr L (by omega)
+  have hn : nextWidth q L=nextWidth r L := by simp [nextWidth,hcarry]
+  have hncols : ∀ i<nextWidth q L, nextColumns q L i=nextColumns r L i := by
+    intro i hi
+    by_cases hg : carry q L=0
+    · have hg' : carry r L=0 := hcarry.symm.trans hg
+      have hi' : i<L := by simpa [nextWidth,hg] using hi
+      simp only [nextColumns,hg,hg',if_true,columnSum,reflected]
+      rw [output_congr_upto q r L hqr i hi',output_congr_upto q r L hqr (L-1-i) (by omega)]
+    · have hg' : carry r L≠0 := by rwa [←hcarry]
+      simp only [nextColumns,hg,hg',if_false,columnSum,reflected]
+      rw [extended_congr_upto q r L hqr,extended_congr_upto q r L hqr]
+  rw [←hout]
+  unfold stepWord
+  rw [hwidth]
+  change foldPrefix (nextWidth q L) (nextColumns q L)=foldPrefix (nextWidth r L) (nextColumns r L)
+  rw [←hn]
+  exact foldPrefix_congr _ _ _ hncols
+
+theorem all_low_band_iff (p : List Nat) (x : Nat) (s : Word) (m : Nat) :
+    AllCoefficientLow (bandFamily p x s m) ↔
+    (∀ a∈p,a≤9) ∧ (m=0∨x≤9) ∧ AllCoefficientLow s := by
+  constructor
+  · intro h
+    refine ⟨fun a ha=>h.1 a (by simp [bandFamily,ha]),?_,?_,h.2⟩
+    · by_cases hm : m=0
+      · exact Or.inl hm
+      · exact Or.inr (h.1 x (by simp [bandFamily,List.mem_replicate,hm]))
+    · intro a ha
+      exact h.1 a (by simp [bandFamily,ha])
+  · intro h
+    refine ⟨?_,h.2.2.2⟩
+    intro a ha
+    change a∈p++List.replicate m x++s.pairs at ha
+    rcases List.mem_append.mp ha with ha|ha
+    · rcases List.mem_append.mp ha with ha|ha
+      · exact h.1 a ha
+      · obtain ⟨hm,he⟩ := List.mem_replicate.mp ha
+        rcases h.2.1 with hzero|hx
+        · omega
+        · omega
+    · exact h.2.2.1 a ha
+
+theorem exact_step_family (p : List Nat) (x : Nat) (s : Word)
+    (h : Physical (bandFamily p x s 1)) :
+    ∃ u : List Nat, ∃ y : Nat, ∃ v : Word, ∀ k : Nat,
+      stepWord (bandFamily p x s (k+2))=bandFamily u y v k := by
+  obtain ⟨u,y,v,he⟩ := literal_band_exact_step p x s h
+  exact ⟨u,y,v,fun k=>(step_eq_stepWord (he k)).symm⟩
+
+/-- EXACT all-low one-step image character, for EVERY source
+exponent at least three, checking only the literal three-copy
+source. Two copies are not in general sufficient (control below). -/
+theorem three_copy_all_low_iff (p : List Nat) (x : Nat) (s : Word) (m : Nat)
+    (hm : 3≤m) (h : Physical (bandFamily p x s 1)) :
+    AllCoefficientLow (stepWord (bandFamily p x s m)) ↔
+      AllCoefficientLow (stepWord (bandFamily p x s 3)) := by
+  obtain ⟨u,y,v,he⟩ := exact_step_family p x s h
+  have h1 := he (m-2)
+  rw [show m-2+2=m by omega] at h1
+  rw [h1,show 3=1+2 by omega,he 1,all_low_band_iff,all_low_band_iff]
+  have hm' : m-2≠0 := by omega
+  simp [hm']
+
+/-- The exact two-copy test can be extended if the single emitted
+selfloop letter is also low. This isolates precisely the missing
+middle image coefficient from the two-copy baseline. -/
+theorem exact_low_two_and_middle (p : List Nat) (x : Nat) (s : Word)
+    (h : Physical (bandFamily p x s 1)) :
+    ∃ y : Nat, ∀ m : Nat, 3≤m →
+      (AllCoefficientLow (stepWord (bandFamily p x s m)) ↔
+      AllCoefficientLow (stepWord (bandFamily p x s 2)) ∧ y≤9) := by
+  obtain ⟨u,y,v,he⟩ := exact_step_family p x s h
+  refine ⟨y,?_⟩
+  intro m hm
+  have h1 := he (m-2)
+  rw [show m-2+2=m by omega] at h1
+  rw [h1,show 2=0+2 by omega,he 0,all_low_band_iff,all_low_band_iff]
+  have hm' : m-2≠0 := by omega
+  simp [hm',and_assoc,and_left_comm]
+  constructor
+  · rintro ⟨hy,hu,hv⟩
+    exact ⟨hv,hu,hy⟩
+  · rintro ⟨hv,hu,hy⟩
+    exact ⟨hy,hu,hv⟩
+
+/-- Small exact flat-branch countercontrol: two copies yield
+all-low next, three yield an interior coefficient10. -/
+theorem threshold_two_image :
+    stepWord (bandFamily [1] 14 ⟨[],some 0⟩ 2)=⟨[3,9,9],some 2⟩ := by decide +kernel
+
+theorem threshold_three_image :
+    stepWord (bandFamily [1] 14 ⟨[],some 0⟩ 3)=⟨[3,9,10,9],some 2⟩ := by decide +kernel
+
+theorem threshold_two_physical :
+    Physical (bandFamily [1] 14 ⟨[],some 0⟩ 1) := by
+  have hr : Ready (bandFamily [1] 14 ⟨[],some 0⟩ 1) := by decide +kernel
+  have hp := physical_of_fold (ready_admissible hr)
+  rw [ready_fold hr] at hp
+  exact hp
+
+theorem threshold_two_sharp :
+    AllCoefficientLow (stepWord (bandFamily [1] 14 ⟨[],some 0⟩ 2)) ∧
+      ¬AllCoefficientLow (stepWord (bandFamily [1] 14 ⟨[],some 0⟩ 3)) := by
+  rw [threshold_two_image,threshold_three_image]
+  simp [AllCoefficientLow]
+
+#print axioms threshold_two_sharp
+#print axioms step_eq_stepWord
+#print axioms all_low_band_iff
+#print axioms exact_step_family
+#print axioms three_copy_all_low_iff
+#print axioms exact_low_two_and_middle
+#print axioms threshold_two_image
+#print axioms threshold_three_image
+#print axioms threshold_two_physical
+end Fusion196.LiteralImageExact

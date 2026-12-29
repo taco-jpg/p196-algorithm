@@ -1,0 +1,64 @@
+import LiteralGrowthCheck
+
+namespace Fusion196.LiteralMiddleSelfloop
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.LiteralGrowthCarry
+open Fusion196.LiteralGrowthCheck Fusion196.LiteralOneCopyEnvelope
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Every legal decimal coefficient acts idempotently on carry
+bits, INCLUDING the neutral9 (where the bit is preserved). -/
+theorem carry_step_idempotent (x b : Nat) (hx : x≤18) (hb : b≤1) :
+    carryStep (carryStep b x) x=carryStep b x := by
+  unfold carryStep
+  omega
+
+theorem double_column_carry (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)
+    (i x : Nat) (hi : i+1<L) (h1 : q i=x) (h2 : q (i+1)=x) :
+    carry q (i+2)=carry q (i+1) := by
+  have hb := carry_bounded q L hAd.2.2.1 i (by omega)
+  have hx := hAd.2.2.1 i (by omega)
+  rw [h1] at hx
+  simp only [show i+2=i+1+1 by omega,carry,h1,h2]
+  exact carry_step_idempotent x _ hx hb
+
+/-- Adjacent inner cuts of a literal homogeneous triple have
+identical original carry-state/overflow/started/delay. At x=9 the
+two directional bits need NOT coincide with each other, but each
+is constant along the homogeneous triple. -/
+theorem triple_middle_selfloop (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)
+    (i x : Nat) (hi : 0<i) (hj : i+1<L/2)
+    (hl : q (i-1)=x) (hm : q i=x) (hr : q (i+1)=x) :
+    actualState L q i=actualState L q (i+1) := by
+  have hlo := double_column_carry L q hAd (i-1) x (by omega) hl (by
+    simpa only [show i-1+1=i by omega] using hm)
+  rw [show i-1+2=i+1 by omega,show i-1+1=i by omega] at hlo
+  have hrr : q (L-i-2)=x := by
+    have he := hAd.2.2.2.1 (i+1) (by omega)
+    rw [show L-1-(i+1)=L-i-2 by omega] at he
+    exact he.symm.trans hr
+  have hrm : q (L-i-1)=x := by
+    have he := hAd.2.2.2.1 i (by omega)
+    rw [show L-1-i=L-i-1 by omega] at he
+    exact he.symm.trans hm
+  have hrl : q (L-i)=x := by
+    have he := hAd.2.2.2.1 (i-1) (by omega)
+    rw [show L-1-(i-1)=L-i by omega] at he
+    exact he.symm.trans hl
+  have hhi := double_column_carry L q hAd (L-i-2) x (by omega) hrr (by
+    simpa only [show L-i-2+1=L-i-1 by omega] using hrm)
+  rw [show L-i-2+2=L-i by omega,show L-i-2+1=L-(i+1) by omega] at hhi
+  have hdelay : extended q L (L-i)=extended q L (L-(i+1)) := by
+    rw [extended,if_pos (by omega),extended,if_pos (by omega),output,output,
+      hrl,show L-(i+1)=L-i-1 by omega,hrm]
+    rw [show L-i-1=L-(i+1) by omega, hhi]
+  simp only [actualState]
+  rw [hlo,hhi,hdelay]
+  simp [hi,show 0<i+1 by omega]
+
+#print axioms carry_step_idempotent
+#print axioms double_column_carry
+#print axioms triple_middle_selfloop
+end Fusion196.LiteralMiddleSelfloop
