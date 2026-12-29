@@ -1,0 +1,215 @@
+import P196.FoldedDFAMonitor.FortyFourStateLowerBound.Orbit
+import P196.FoldedDFAMonitor.NativeEncodingCompleteness.SafetyWitness
+
+/-! Two independent insertions at the actual time-two word [6,13], center none.
+The first block starts high. Its remaining symbols and the whole second block
+are independently chosen from 0..3 and 10..12. Both blocks are nonempty. -/
+
+namespace Fusion196.TwoCuts
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Agent104.DFASafety.NativeEncodingCompleteness
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 3500000
+
+variable {N : Nat} {M : DFA N}
+
+def score (x : Nat) := x % 10 + x / 10
+def small (x : Nat) : Prop := x ≤ 3 ∨ (10 ≤ x ∧ x ≤ 12)
+
+-- p records the preceding symbol. The initial position uses p=0.
+private def cell (started : Bool) (p b : Nat) : State :=
+  ⟨1, p/10, b, Int.ofNat (p%10 + b), started⟩
+
+private def Port (M : DFA N) (i : Fin N) (started : Bool) (p b : Nat) : Prop :=
+  cell started p b ∈ Table.states ∧
+    ∃ j, ProductReachable M (cell started p b) i j ∧
+      MonitorReachable M j (if started then .m1 else .m0)
+
+private theorem begin_port (M : DFA N) : Port M M.start false 0 1 :=
+  ⟨Table.starts_mem 1 (by decide), M.start,
+    product_initial M 1 (by decide), monitor_product_initial M⟩
+
+private theorem advance {i : Fin N} {started : Bool} {p x b : Nat}
+    (hr : Port M i started p (x/10)) (hp : p ≤ 18)
+    (hx : x ≤ 18) (hn : x ≠ 9) (hb : b ≤ 1)
+    (ho : started = false → 10 ≤ x) (hlo : score p + score x ≤ 9) :
+    Port M (M.step i x) true x b := by
+  obtain ⟨hs, j, hr, hm⟩ := hr
+  have hl : (x + p/10)/10 = x/10 := by omega
+  have hd : (x + b)%10 = x%10 + b := by omega
+  have ht : Transition (cell started p (x/10)) x (cell true x b) := by
+    refine ⟨hx, fun h => by have := ho h; omega, hb, ?_, ?_⟩
+    · change (x + b)/10 = x/10
+      omega
+    · simp [cell, nextState, hl, hd]
+  have he : emit (cell started p (x/10)) x (cell true x b).high = score p + score x := by
+    simp [cell, emit, score]
+    omega
+  have hv := product_edge M _ (Table.transition_complete _ _ _ hs ht) i j hr
+  change ProductReachable M (cell true x b) (M.step i x)
+    (M.step j (emit (cell started p (x/10)) x (cell true x b).high)) at hv
+  rw [he] at hv
+  refine ⟨Table.states_closed _ _ _ hs ht, M.step j (score p + score x), hv, ?_⟩
+  cases started with
+  | false =>
+    have hpos := ho rfl
+    have hvalid : pairAllowed true (score p + score x) = true := by
+      simp [pairAllowed]
+      unfold score at hlo ⊢
+      omega
+    have hstep := monitor_product_edge M j .m0 (score p + score x) hm hvalid
+    rw [monitorStep_m0, if_pos hlo] at hstep
+    exact hstep
+  | true =>
+    have hvalid : pairAllowed false (score p + score x) = true := by
+      simp [pairAllowed]
+      omega
+    have hstep := monitor_product_edge M j .m1 (score p + score x) hm hvalid
+    rw [monitorStep_m1, if_pos hlo] at hstep
+    exact hstep
+
+-- Every list here has an implicit terminal 13.
+private def high : List Nat → Nat
+  | [] => 1
+  | x :: _ => x / 10
+
+def Smooth (p : Nat) : List Nat → Prop
+  | [] => score p + score 13 ≤ 9
+  | x :: xs => x ≤ 18 ∧ x ≠ 9 ∧ score p + score x ≤ 9 ∧ Smooth x xs
+
+private theorem high_bound {p : Nat} {xs : List Nat} (h : Smooth p xs) : high xs ≤ 1 := by
+  cases xs with
+  | nil => exact Nat.le_refl 1
+  | cons x xs =>
+    change x ≤ 18 ∧ x ≠ 9 ∧ score p + score x ≤ 9 ∧ Smooth x xs at h
+    have hx := h.1
+    change x / 10 ≤ 1
+    omega
+
+private theorem smooth_end (hc : Closed M) (hs : Safe M)
+    (xs : List Nat) (p : Nat) (i : Fin N) (hp : p ≤ 18)
+    (h : Smooth p xs) (hr : Port M i true p (high xs)) :
+    M.final (M.run i (xs ++ [13])) none ≠ true := by
+  induction xs generalizing p i with
+  | nil =>
+    have hend : Port M (M.step i 13) true 13 1 :=
+      advance (x := 13) hr hp (by decide) (by decide) (by decide) (by simp) h
+    obtain ⟨hmem, j, hreach, hm⟩ := hend
+    intro hy
+    have hgood : M.final j (some 8) = true :=
+      product_terminal M hc _ (Table.terminal_complete _ none hmem (by decide))
+        _ _ hreach hy
+    have hbad := monitor_product_terminal M hs j .m1 (some 8) hm (by decide) (by decide)
+    rw [hbad] at hgood
+    contradiction
+  | cons x xs ih =>
+    change x ≤ 18 ∧ x ≠ 9 ∧ score p + score x ≤ 9 ∧ Smooth x xs at h
+    obtain ⟨hx, hn, hlo, ht⟩ := h
+    exact ih x (M.step i x) hx ht
+      (advance (x := x) hr hp hx hn (high_bound ht) (by simp) hlo)
+
+theorem smooth_reject (hc : Closed M) (hs : Safe M) (x : Nat) (xs : List Nat)
+    (hx : 10 ≤ x) (hu : x ≤ 18) (h : Smooth x xs) :
+    ¬ M.accepts ⟨x :: (xs ++ [13]), none⟩ := by
+  have hb : x/10 = 1 := by omega
+  have hstart : Port M M.start false 0 (x/10) := by
+    rw [hb]
+    exact begin_port M
+  exact smooth_end hc hs xs x (M.step M.start x) hu h
+    (advance hstart (by decide) hu (by omega) (high_bound h)
+      (fun _ => hx) (by unfold score; omega))
+
+private theorem small_prefix (xs ys : List Nat) (p : Nat) (hp : small p)
+    (hx : ∀ x ∈ xs, small x)
+    (hy : ∀ a, small a → Smooth a ys) :
+    Smooth p (xs ++ ys) := by
+  induction xs generalizing p with
+  | nil => exact hy p hp
+  | cons x xs ih =>
+    have hx' := hx x List.mem_cons_self
+    have ht := ih x hx' (fun a ha => hx a (List.mem_cons_of_mem x ha))
+    refine ⟨?_, ?_, ?_, ht⟩ <;> unfold small at hx' hp <;> try unfold score
+    all_goals omega
+
+def Packet (u : List Nat) : Prop := u ≠ [] ∧ ∀ x ∈ u, small x
+def Front (u : List Nat) : Prop :=
+  Packet u ∧ ∃ x xs, u = x :: xs ∧ 10 ≤ x
+
+/-- Independent arbitrary nonempty blocks on both sides of 6. -/
+theorem rectangle (hc : Closed M) (hs : Safe M) (u v : List Nat)
+    (hu : Front u) (hv : Packet v) :
+    ¬ M.accepts ⟨(u ++ (6 :: v)) ++ [13], none⟩ := by
+  obtain ⟨⟨_, hu⟩, x, xs, rfl, hfirst⟩ := hu
+  have hx := hu x List.mem_cons_self
+  cases v with
+  | nil => exact False.elim (hv.1 rfl)
+  | cons y ys =>
+    have hy := hv.2 y List.mem_cons_self
+    apply smooth_reject hc hs x (xs ++ (6 :: y :: ys)) hfirst
+      (by unfold small at hx; omega)
+    apply small_prefix xs _ x hx (fun a ha => hu a (List.mem_cons_of_mem x ha))
+    intro a ha
+    have hlast : Smooth y ys := by
+      have ht := small_prefix ys [] y hy (fun b hb => hv.2 b (List.mem_cons_of_mem y hb))
+        (by intro b hb; change score b + score 13 ≤ 9; unfold small at hb; unfold score; omega)
+      rwa [List.append_nil] at ht
+    refine ⟨by decide, by decide, ?_, ?_, ?_, ?_, hlast⟩ <;>
+      unfold small at hy ha <;> try unfold score
+    all_goals omega
+
+theorem rectangle_separates (hc : Closed M) (hs : Safe M)
+    (seed : M.accepts ⟨[7], some 18⟩)
+    (u v : List Nat) (hu : Front u) (hv : Packet v) :
+    M.run M.start (u ++ (6 :: v)) ≠ M.step M.start 6 := by
+  have ha : M.accepts ⟨[6,13], none⟩ :=
+    initial_accept M hc seed _ (by decide +kernel)
+  exact Ne.symm (common_suffix_distinguishes M [6] (u ++ (6 :: v)) [13] none
+    ha (rectangle hc hs u v hu hv))
+
+def copies (u : List Nat) : Nat → List Nat
+  | 0 => []
+  | n+1 => u ++ copies u n
+
+private theorem copies_small {u : List Nat} (hu : Packet u) (n : Nat) :
+    ∀ x ∈ copies u n, small x := by
+  induction n with
+  | zero => simp [copies]
+  | succ n ih =>
+    intro x hx
+    rw [copies] at hx
+    exact (List.mem_append.mp hx).elim (hu.2 x) (ih x)
+
+theorem packet_copies {u : List Nat} (hu : Packet u) (n : Nat) :
+    Packet (copies u (n+1)) := by
+  refine ⟨?_, copies_small hu _⟩
+  cases u with
+  | nil => exact False.elim (hu.1 rfl)
+  | cons x xs => simp [copies]
+
+theorem front_copies {u : List Nat} (hu : Front u) (n : Nat) :
+    Front (copies u (n+1)) := by
+  obtain ⟨hp, x, xs, rfl, hx⟩ := hu
+  exact ⟨packet_copies hp n, x, xs ++ copies (x :: xs) n, rfl, hx⟩
+
+def Recurrent (M : DFA N) (q : Fin N) (u : List Nat) : Prop :=
+  ∃ k, M.run q (copies u (k+1)) = q
+
+/-- Uniform in both blocks, their lengths and their independent periods. -/
+theorem incompatible_returns (hc : Closed M) (hs : Safe M)
+    (seed : M.accepts ⟨[7], some 18⟩)
+    (u v : List Nat) (hu : Front u) (hv : Packet v) :
+    Recurrent M M.start u → ¬ Recurrent M (M.step M.start 6) v := by
+  rintro ⟨m, hm⟩ ⟨n, hn⟩
+  apply rectangle_separates hc hs seed _ _ (front_copies hu m) (packet_copies hv n)
+  rw [DFA.run_append, hm, DFA.run_cons, hn]
+
+#print axioms smooth_reject
+#print axioms rectangle
+#print axioms rectangle_separates
+#print axioms packet_copies
+#print axioms front_copies
+#print axioms incompatible_returns
+end Fusion196.TwoCuts
