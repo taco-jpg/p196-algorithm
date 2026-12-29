@@ -1,0 +1,31 @@
+return function review(i){
+ const p=i.plan,s=JSON.parse(p.legacy_subset.utf8),h=i.helper,merge=i.provider_merge;
+ const n=x=>({git_blob:x.git_blob??x.blob,sha256:x.sha256,bytes:x.bytes}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),checks=[];
+ function add(name,pass){checks.push({name,pass:!!pass});}
+ const modern=new Map(p.modern_donor.providers.map(x=>[x.module,x])),legacy=new Map(s.rows.map(x=>[x.module,x])),hist=new Map(i.legacy_materialization.rows.map(x=>[x.module,x]));
+ const overlap=s.rows.filter(x=>modern.has(x.module)),added=s.rows.filter(x=>!modern.has(x.module)),union=new Set([...modern.keys(),...legacy.keys()]);
+ add("exact_37_110_1_109_146_counts",modern.size===37&&legacy.size===110&&overlap.length===1&&added.length===109&&union.size===146&&merge.providers.length===146);
+ add("all110_bound_to_original176_materialization",i.legacy_materialization.rows.length===176&&s.rows.every(x=>{const y=hist.get(x.module);return y&&eq(n(x.source),n(y.source))&&eq(n(x.object),n(y.object))&&eq(x.imports,y.imports);}));
+ add("legacy_original_materialization_identity_and_zero_proof_rebuilds",i.legacy_materialization.status==="PASSED"&&eq(i.legacy_materialization.configuration,s.configuration)&&i.legacy_materialization.provider_compilations===0&&i.legacy_materialization.provider_replays===0);
+ add("single_foundation_overlap_all_three_fields_identical",overlap[0].module==="P196.Foundations.LychrelDigitSums"&&overlap.every(x=>{const y=modern.get(x.module);return eq(n(x.source),n(y.source))&&eq(n(x.object),n(y.object))&&eq(x.imports,y.imports);}));
+ add("all37_modern_bindings_from_current_reviewed_manifest",i.modern_manifest.providers.length===37&&i.modern_manifest.providers.every(x=>{const y=modern.get(x.module);return y&&eq(n(x.source),n(y.source))&&eq(n(x.object),n(y.object))&&eq(x.imports,y.imports)&&x.source.artifact_path===y.source_member&&x.object.artifact_path===y.object_member;}));
+ add("modern37_receipt_is36_inherited_plus_one_three_gate_acceptance",i.modern_result.accepted_providers.length===36&&i.modern_result.modules.length===1&&["compile","official_replay","imported_full_audit"].every(k=>i.modern_result.modules[0][k]==="PASS"));
+ add("merge_keeps_literal_modern37_bindings",eq(merge.providers.slice(0,37),i.modern_manifest.providers));
+ add("only109_exact_legacy_additions",eq(merge.providers.slice(37).map(x=>x.module),added.map(x=>x.module))&&merge.providers.slice(37).every(x=>{const y=legacy.get(x.module);return eq(n(x.source),n(y.source))&&eq(n(x.object),n(y.object))&&eq(x.imports,y.imports)&&x.raw_authentication_required===true&&x.new_git_publication_claim===false;}));
+ let seen=new Set(["Std"]),topological=true;for(const x of s.rows){if(!x.imports.every(y=>seen.has(y)))topological=false;seen.add(x.module);}
+ add("legacy_topological_closure_is_exact",topological&&[...modern.values(),...legacy.values()].every(x=>x.imports.every(y=>union.has(y)||y==="Std")));
+ let available=new Set(union),targetsBound=true;for(const t of p.incoming_targets){if(!t.imports.every(x=>available.has(x))||!eq(t.audit_imports,[t.module]))targetsBound=false;available.add(t.module);}
+ add("five_targets_nine_endpoints_imports_bound",p.incoming_targets.length===5&&p.incoming_targets.reduce((z,t)=>z+t.endpoints.length,0)===9&&targetsBound);
+ add("runtime_checker_limits_and_allowed_axioms_unchanged",["toolchain","lean_version_exact","checker","runtime_pins","limits","allowed_axioms"].every(k=>eq(p.native_gates_preserved[k],i.modern_manifest[k])));
+ const pin={git_blob:i.expected_plan.git_blob,sha256:i.expected_plan.sha256,bytes:i.expected_plan.bytes};
+ add("helper_binds_exact_plan_before_parsing",h.includes("EXPECTED_PLAN = "+JSON.stringify(pin))&&h.indexOf('exact(plan_raw, EXPECTED_PLAN')<h.indexOf("plan = json.loads(plan_raw)"));
+ add("raw_authentication_of_every_pair_precedes_any_admission",h.indexOf('state["status"] = "AUTHENTICATED_BEFORE_ADMISSION"')<h.indexOf('with dest.open("xb")')&&h.indexOf('for row in subset["rows"]:')<h.indexOf('state["status"] = "AUTHENTICATED_BEFORE_ADMISSION"'));
+ add("helper_rechecks_both_donor_receipts_raw_files_and_imports",["legacy original materialization","modern37 accepted result","legacy raw ","modern donor ","Legacy raw source imports differ"].every(x=>h.includes(x)));
+ add("existing_modern_restoration_is_required_before_merge",h.includes('"already restored modern object "')&&h.includes('"already restored modern source "'));
+ add("every_output_is_no_overwrite_and_protected",h.includes('with dest.open("xb")')&&h.includes('dest.chmod(0o444)')&&h.includes('protected.append((dest, normalize(row[kind])))')&&h.includes('len(protected) != 218'));
+ add("no_old_provider_execution_network_credential_or_git_route",!/^import (?:subprocess|urllib|requests|os|sys|gzip|zlib|base64)|\b(?:eval|exec|compile)\(/m.test(h)&&!h.includes("subprocess.")&&!h.includes("urlopen("));
+ add("failed_restore_cannot_return_ready_state",h.includes('state["no_native_stage_may_follow"] = True')&&h.includes('state["status"] = "FAILED"')&&h.includes("        raise\n"));
+ add("restoration_claim_is_not_new_Lean_acceptance",h.includes("No new theorem acceptance; all copied providers are previously accepted.")&&h.includes('"native_invocations": 0'));
+ add("only_frozen_subset_is_copied_not_all176",h.includes("for module in additions:")&&h.includes('pair = authenticated[module]')&&!h.includes("copytree"));
+ return {schema:"p196.incoming14-legacy-restoration-author-static-review.v1",status:"METADATA_AND_SOURCE_REVIEW_NOT_EXECUTION",checks,passed:checks.filter(x=>x.pass).length,total:checks.length,helper_invocations:0,python_parser_invocations:0,raw_artifact_downloads:0,native_invocations:0};
+};

@@ -1,21 +1,31 @@
-# Root179 checkpoint500
+# Root179 checkpoint501
 
 P196 remains unresolved.
 
-## Accepted result
+## Established
 
-Run52473765046/job162331425273 accepted Earlier000OneSixFifteenFourthBound b4b2a7ee: admissible output[1,6,15] has fourth<=9; output[1,6,15,17] is impossible. Both endpoints passed compilation, official unchanged-object kernel replay and full imported audit; only propext/Quot.sound. Objecte8600260,247184B. There are37 accepted donor objects; accepted proofs were not repeated.
+CI21 run52476421704 at bea0ab4e accepted five additional modules /17 endpoints through15 original compile, official unchanged-object replay, 和 full imported-audit gates. The accepted closure is42. Exact original logs, RESULT, original observations 和 acceptance are in native-twentyone/.
 
-The next S-six sourcebcea4ecd failed two private omega quotient goals. Exact original evidence is preserved under native-eighteen/. Selected7108dbaf changes only those two private bodies; eight public contracts/proofs and the complete imported audit remain unchanged. Independent repair review12/12.
+The accepted results exclude the three-step [5,7,4,11,18,2] prefix, force sixth>=8 for the growing [5,7,4,11,18] case, exclude nongrowing574 ancestry, 和 retain the SAME actual terminal fourth map. Full statements, object identities, commands 和 axiom reports remain in Acceptance.json. No global first-palindrome exclusion follows yet.
 
-## Current native continuation
+## Exact continuation
 
-incoming-twentyone-blob-cache-ci/Preparation.json binds21 modules/44 endpoints/63 new gates,37 accepted objects and46 input bodies. Author28/28 and independent16/16 reviews passed. The active run must still be observed. The four appended modules preserve SAME actual rows, reduce S3 to<=12, link terminal fourth groups to U3 and match D2=1 to(11,3,13,13) or(12,4,14,G3 in14..16), with complete incoming ports. These are necessary conditions, not an occurrence or closure proof.
+The sixth source f907933b failed one width-normalization goal. General574-width-repair preserves original source/log 和 selects78ba62ec: the already available inverse theorem's exact width conjunct replaces one failing simplifier line. All three public statements 和 full audit are unchanged; independent review passed10/10.
 
-## Saved uncompiled work
+incoming-sixteen-blob-cache-ci contains45 reviewed input files plus preparation:16 original remaining modules,27 endpoints,48 new gates. Restore42 accepted source/object pairs without compilation/replay. Preserve the old8 artifact-only 和7 Git-publication custody records. The exact workflow is activated only on this isolated research branch.
 
-fourteen-third/ retains SAME r,c,e and full maps, adding C2=10+5a+2b,lowC3=1,backC3=0. fourteen-older-ports/ adds SAME E0=12,E1=7+2a+9delta,E2=3+3a+2b+9epsilon,a<=delta<=1. Independent source reviews passed; native provider admission remains pending.
+## Saved new mathematical work
 
-s12-incoming-fourth/ preserves the initial incomplete fourth-column source. output-nine/ contains full Lean scalar/physical drafts: G3=9 allows exactly(U3,V3,R3)=(9,9,9),(12,4,9),(13,6,14),(14,9,9), with exact carry bits. Independent review and SAME actual attachment are pending. D2=1 inward profiles continue separately.
+output-nine/: exact four inward G3=9 profiles; specialized terminal coordinates; full22 SAME actual attachment with whole prior contract retained. Independent peers complete; native pending.
 
-STATE.json and RECOVERY.json bind every current artifact and assignment. New accepted objects remain artifact-held; earlier eight artifact-only copies and seven Git-publication receipts retain their original custody. No global P196 result is claimed. Continue after checkpointing.
+high-fourth-ports/: D2=1 exact inward profiles 和 fifth-column inequalities. Full9/22 interfaces, independent peer complete; native pending.
+
+fifteen-fifth/: full scalar9/physical10 proof of U4 in{4,9}, V4=9,R4=18,G4 in{17,18}, conditional on SAMEU4>=4. Actual-history attachment awaits the reusable Q3=4 growing lower bound.
+
+fourteen-fifth-incomplete/: actual saved scalar proof 和 explicit pending G14 contradiction; no actual exclusion credited.
+
+s12-fourth/ 和 s12-delayed-lower/: exact older boundary cases, source/audits/peers, plus saved delayed-lower refinement. Actual delayed-lower attachment remains pending.
+
+legacy110-restoration/: original37 和 current42 donor preparation, exact110-provider raw restoration helper,151-provider binding, seven pending incoming14/S12 targets, independent custody review. Actual raw artifact authentication 和 full runnable-controller integration remain required before native admission.
+
+STATE.json 和 RECOVERY.json contain precise pins, assignments, failure status 和 continuation. All new Lean sources remain in research/checkpoints, outside the verified main source tree. Publication is an intermediate checkpoint.
