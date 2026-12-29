@@ -1,0 +1,925 @@
+import P196.Direct196Nongrowth.KFourGrowingNineLowObstruction
+import P196.Direct196Nongrowth.KFourUnitFourEarlierHighActual
+import P196.Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore
+import P196.Direct196Nongrowth.KFourUnitFourMiddleTerminalCore
+
+/-!
+SAME zero-third first-high/terminal coupling.
+This successor does not alter the original29 caller or any prior source.
+SOURCE_ONLY_UNCOMPILED: no Lean invocation has been performed for this file.
+The odd-Q/00 orientation is treated conditionally; the other orientations,
+short gaps, and the full original196 obligation remain explicit.
+-/
+namespace Direct196Nongrowth.KFourUnitFourZeroThirdFinalLow
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap
+open Direct196Nongrowth.FourEntryStrong
+open Direct196Nongrowth.FullProfiledFrontier
+open Direct196Nongrowth.KFourPositiveSecondCore
+open Direct196Nongrowth.KFourPositiveContinuationCore
+open Direct196Nongrowth.KFourPositiveExitResetCore
+open Direct196Nongrowth.KFourUnitFourPositiveInteriorCore
+open Direct196Nongrowth.KFourUnitFourPositiveInterior
+open Direct196Nongrowth.KFourUnitFourExitSix
+open Direct196Nongrowth.KFourUnitFourCoupledExitCore
+open Direct196Nongrowth.KFourPositiveResetCore
+open Direct196Nongrowth.KFourUnitFourCoupledExits
+open Direct196Nongrowth.KFourUnitFourSmallCouplingCore
+open Direct196Nongrowth.KFourUnitFourSmallCouplings
+open Direct196Nongrowth.KFourUnitFourReverseDepartureCore
+open Direct196Nongrowth.KFourUnitFourReverseNormalForm
+open Direct196Nongrowth.KFourUnitFourReverseContinuationCore
+open Direct196Nongrowth.KFourUnitFourReverseContinuation
+open Direct196Nongrowth.KFourUnitFourPreviousImageCore
+open Direct196Nongrowth.KFourUnitFourReturnPhysicalAncestry
+open Direct196Nongrowth.KFourUnitFourPreviousImageActual
+open Direct196Nongrowth.KFourUnitFourEarlierImageCore
+open Direct196Nongrowth.KFourUnitFourEarlierImageActual
+open Direct196Nongrowth.KFourUnitFourEarlierHighCore
+open Direct196Nongrowth.KFourUnitFourEarlierHighActual
+open Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore
+open Direct196Nongrowth.KFourUnitFourMiddleTerminalCore
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem nine_zero_ports_between
+    (q : Nat → Nat) (K a b : Nat) (hq : Admissible K q)
+    (hab : a ≤ b) (hbK : b ≤ K)
+    (hBand : ∀ i, a ≤ i → i < b → q i = 9)
+    (hLow : carry q a = 0) (hBack : carry q (K - a) = 0) :
+    ∀ i, a ≤ i → i ≤ b →
+      carry q i = 0 ∧ carry q (K - i) = 0 := by
+  have hStep : ∀ n, a + n ≤ b →
+      carry q (a + n) = 0 ∧ carry q (K - (a + n)) = 0 := by
+    intro n
+    induction n with
+    | zero =>
+      intro _hn
+      simpa only [Nat.add_zero] using And.intro hLow hBack
+    | succ n ih =>
+      intro hn
+      have hPrev := ih (by omega)
+      have hi : a + n < K := by omega
+      have hNine := hBand (a + n) (by omega) (by omega)
+      have hL : carry q (a + n + 1) = 0 := by
+        change (q (a + n) + carry q (a + n)) / 10 = 0
+        rw [hNine, hPrev.1]
+      have hEquation :=
+        (folded_carry_transition q K (a + n) hi hq.2.2.2.1).2
+      have hBit := carry_bounded q K hq.2.2.1
+        (K - 1 - (a + n)) (by omega)
+      rw [hNine, hPrev.2] at hEquation
+      have hInner : carry q (K - 1 - (a + n)) = 0 := by omega
+      have hIndex : K - (a + n + 1) = K - 1 - (a + n) := by omega
+      have hB : carry q (K - (a + n + 1)) = 0 := by
+        rw [hIndex]
+        exact hInner
+      simpa only [Nat.succ_eq_add_one, Nat.add_assoc] using And.intro hL hB
+  intro i hai hib
+  have hIndex : a + (i - a) = i := by omega
+  have h := hStep (i - a) (by omega)
+  simpa only [hIndex] using h
+
+private theorem nongrowing_eighteen_center
+    (q r : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hNG : carry q L = 0)
+    (hMap : ∀ k, k < L → nextColumns q L k = r k)
+    (hi0 : 0 < i) (hi1 : i + 1 < L)
+    (hPrevious : q (i - 1) = 18) (hCurrent : q i = 18)
+    (hNext : q (i + 1) = 18) : r i = 18 := by
+  have hBand : EighteenBand q (i - 1) (1 + 2) := by
+    intro k hLower hUpper
+    have hCases : k = i - 1 ∨ k = i ∨ k = i + 1 := by omega
+    rcases hCases with rfl | rfl | rfl
+    · exact hPrevious
+    · exact hCurrent
+    · exact hNext
+  have h := nongrowing_eighteen_band q r L (i - 1) 1 hq hNG hMap
+    (by omega) hBand
+  exact h i (by omega) (by omega)
+
+/-- The original literal final_low field supplies the complete word
+constraint used below. This is a projection of the supplied actual record,
+not a replacement terminal premise. -/
+theorem actual_final_low_context
+    (t L W : Nat) (d e g : Nat → Nat)
+    (hF : StrongFourFirstHit t L W d e g) :
+    LowWordContext (columnSum e L) L := by
+  have ha := NormalizationBridge.canonical_admissible _ _ _
+    hF.full.profiled.run.start
+  have hcar := hF.full.profiled.run.literal_carries t L 4 d e
+  have h0 : carry (columnSum e L) L = 0 := hcar.1
+  have h1 : carry (row1 (columnSum e L) L) L = 0 :=
+    hcar.2.1 (by decide)
+  have h2 : carry (row2 (columnSum e L) L) L = 0 :=
+    hcar.2.2.1 (by decide)
+  have hFinal : ∀ i, i < L → row3 (columnSum e L) L i ≤ 9 := by
+    intro i hi
+    have h := hF.full.profiled.final_low i hi
+    have z1 : carry (nextColumns (columnSum e L) L) L = 0 := h1
+    simpa only [row3, row2, row1, OverflowCarryNormalization.iterPairs,
+      nextWidth, h0, z1, if_true, Nat.reduceSub] using h
+  exact ⟨ha, h0, h1, h2, hFinal⟩
+
+private theorem actual_rows_from_ports
+    (t L W U V : Nat) (d e g b x : Nat → Nat)
+    (hF : StrongFourFirstHit t L W d e g)
+    (hb : Canonical (orbit 196 (t - 5)) b U)
+    (hwidth : nextWidth (columnSum b U) U = W)
+    (hcolumns : ∀ i, i < W → nextColumns (columnSum b U) U i = columnSum g W i)
+    (hmodes : PreviousDomain (columnSum b U) U)
+    (hx : Canonical (orbit 196 (t - 6)) x V)
+    (hXB : step (orbit 196 (t - 6)) = orbit 196 (t - 5))
+    (h0 : columnSum b U 0 = 5)
+    (hUV : U = V + 1)
+    (hGrowth : carry (columnSum x V) V = 1) :
+    CoupledRows (columnSum x V) (columnSum b U)
+      (columnSum g W) (columnSum e L) V U := by
+  have hNG : carry (columnSum b U) U = 0 := by
+    rcases hmodes with hng | hg
+    · exact hng.1
+    · have hSource := hg.2.1
+      omega
+  have hUW : U = W := by
+    simpa only [nextWidth, hNG, if_true] using hwidth
+  subst W
+  have hL : U + 1 = L := hF.incoming_width
+  subst L
+  have hAB := canonical_step_digits
+    (orbit 196 (t - 6)) (orbit 196 (t - 5)) V U x b hx hb hXB
+  exact {
+    incoming_admissible := NormalizationBridge.canonical_admissible _ _ _ hx
+    incoming_growing := hGrowth
+    width := hUV
+    incoming_columns := hAB.columns
+    outgoing := {
+      source_admissible := NormalizationBridge.canonical_admissible _ _ _ hb
+      middle_admissible := NormalizationBridge.canonical_admissible _ _ _ hF.incoming
+      source_nongrowing := hNG
+      middle_growing := hF.incoming_carry
+      source_columns := hcolumns
+      middle_columns := hF.incoming_columns
+    }
+    final_low := actual_final_low_context t (U + 1) U d e g hF
+  }
+
+/-- The existing odd-lock theorem is consumed without repeating its
+first-high proof. In the actual 00 Q orientation, every sufficiently
+interior column of this SAME finite suffix is A18. The endpoints are
+explicit and no relation to the old later-high k is assumed. -/
+theorem odd_zero_ports_force_eighteen_band
+    (P Q Z Y A : Nat → Nat) (K m j : Nat)
+    (hRows : FourStepRows P Q Z Y A K)
+    (hFirst : FirstHighCut P K 3 m)
+    (hBefore : j < m) (hOdd : Q j % 2 = 1)
+    (hLow : carry Q (j + 1) = 0)
+    (hBack : carry Q (K - (j + 1)) = 0) :
+    ∀ i, j + 4 ≤ i → i + 2 < m → A i = 18 := by
+  have hmK := hFirst.valid
+  have hNine : ∀ i, j + 1 ≤ i → i < m → Q i = 9 := by
+    intro i hji him
+    exact first_high_odd_locks_suffix P Q Z Y A K 3 m j i
+      hRows hFirst hBefore hOdd (by omega) him
+  have hPorts := nine_zero_ports_between Q K (j + 1) m
+    hRows.w_admissible (by omega) (by omega) hNine hLow hBack
+  have hZ : ∀ i, j + 2 ≤ i → i < m → Z i = 18 := by
+    intro i hji him
+    have hi0 : 0 < i := by omega
+    have hiK : i < K := by omega
+    have hCurrent := hNine i (by omega) him
+    have hPrevious := hNine (i - 1) (by omega) (by omega)
+    have hLowI := (hPorts i (by omega) (by omega)).1
+    have hLowNext := (hPorts (i + 1) (by omega) (by omega)).1
+    have hBackI := (hPorts i (by omega) (by omega)).2
+    have hBackPrevious := (hPorts (i - 1) (by omega) (by omega)).2
+    have hIndex : K - (i - 1) = K - i + 1 := by omega
+    rw [hIndex] at hBackPrevious
+    have h := next_column_overflow_interior Q K i hi0 hiK
+      hRows.w_admissible.2.2.2.1 hRows.w_growth
+    rw [hRows.wz_columns i (by omega), hCurrent, hPrevious,
+      hLowI, hLowNext, hBackI, hBackPrevious] at h
+    omega
+  have hY : ∀ i, j + 3 ≤ i → i + 1 < m → Y i = 18 := by
+    intro i hji him
+    exact nongrowing_eighteen_center Z Y (K + 1) i
+      hRows.z_admissible hRows.z_nongrowth hRows.zy_columns
+      (by omega) (by omega)
+      (hZ (i - 1) (by omega) (by omega))
+      (hZ i (by omega) (by omega))
+      (hZ (i + 1) (by omega) (by omega))
+  intro i hji him
+  exact nongrowing_eighteen_center Y A (K + 1) i
+    hRows.y_admissible hRows.y_nongrowth hRows.ya_columns
+    (by omega) (by omega)
+    (hY (i - 1) (by omega) (by omega))
+    (hY i (by omega) (by omega))
+    (hY (i + 1) (by omega) (by omega))
+
+/-- In the true odd-Q/00 orientation, a gap of at least thirteen columns
+would supply seven SAME A18 columns. The original terminal-low supplier
+rejects that interval; no order between m and the old later-high k is used. -/
+theorem odd_zero_ports_terminal_gap
+    (P Q Z Y A B G E : Nat → Nat) (K V U m j : Nat)
+    (hRows : FourStepRows P Q Z Y A K)
+    (hFirst : FirstHighCut P K 3 m)
+    (hC : CoupledRows A B G E V U) (hVK : V = K + 1)
+    (hBefore : j < m) (hOdd : Q j % 2 = 1)
+    (hLow : carry Q (j + 1) = 0)
+    (hBack : carry Q (K - (j + 1)) = 0) : m ≤ j + 12 := by
+  by_cases hBound : m ≤ j + 12
+  · exact hBound
+  · have hLong : j + 13 ≤ m := by omega
+    have hmK := hFirst.valid
+    have hBand := odd_zero_ports_force_eighteen_band P Q Z Y A K m j
+      hRows hFirst hBefore hOdd hLow hBack
+    have hNo := no_long_eighteen_band A B G E V U (j + 4) 1 hC
+      (by decide) (by omega)
+    exact False.elim (hNo (by
+      intro i hLower hUpper
+      exact hBand i hLower (by omega)))
+
+/-- Exact old existential fields, plus the derived SAME CoupledRows and
+conditional odd-Q/00 gap bound. The full third-cell disjunction remains. -/
+def OriginalZeroThirdFinalLow (t L W U V R M : Nat)
+    (e g b x z y : Nat → Nat) : Prop :=
+  ∃ (w : Nat → Nat) (K : Nat) (v : Nat → Nat) (J : Nat),
+    EarlierRowsRetained t R z w K v J ∧
+    FourStepRows (columnSum v J) (columnSum w K) (columnSum z R)
+      (columnSum y M) (columnSum x V) K ∧
+    CoupledRows (columnSum x V) (columnSum b U)
+      (columnSum g W) (columnSum e L) V U ∧
+    ∃ m, FirstHighCut (columnSum v J) K 3 m ∧
+      w m = columnSum v J m - 10 ∧
+      w (K - 1 - m) = columnSum v J m - 10 + carry (columnSum v J) (K - 1 - m) ∧
+      columnSum w K m = 2 * (columnSum v J m - 10) +
+        carry (columnSum v J) (K - 1 - m) ∧
+      ((columnSum v J (m - 1) ≤ 8 ∧ carry (columnSum v J) (K - m + 1) = 0 ∧
+          columnSum w K (m - 1) = 2 * columnSum v J (m - 1) + 1) ∨
+        (columnSum v J (m - 1) = 9 ∧ carry (columnSum v J) (K - m + 1) = 1 ∧
+          columnSum w K (m - 1) = 9)) ∧
+      (columnSum z R m +
+          10 * (carry (columnSum w K) (m + 1) + carry (columnSum w K) (K - m + 1)) =
+        2 * (columnSum v J m - 10) + carry (columnSum v J) (K - 1 - m) +
+          columnSum w K (m - 1) + carry (columnSum w K) m +
+          carry (columnSum w K) (K - m)) ∧
+      (columnSum w K 2 = 0 → 4 ≤ m) ∧
+      (columnSum w K 2 = 9 → m = 3) ∧
+      (columnSum e L 1 = 1 →
+        ∃ j k,
+          RetainedDepartureAt (columnSum x V) (columnSum b U)
+            (columnSum g W) (columnSum e L) (columnSum y M) (columnSum z R) V U j k ∧
+          EarlierHighAlternatives (columnSum v J) (columnSum w K) (columnSum z R) K j k ∧
+          (columnSum w K 2 = 9 → m ≤ j ∧ m < k) ∧
+          (columnSum w K 2 = 0 → j < m →
+            columnSum w K j % 2 = 1 →
+            carry (columnSum w K) (j + 1) = 0 →
+            carry (columnSum w K) (K - (j + 1)) = 0 →
+            m ≤ j + 12))
+
+theorem same_supplied_zero_third_final_low
+    (t L W U V R M : Nat) (d e g b x z y : Nat → Nat)
+    (hF : StrongFourFirstHit t L W d e g)
+    (hb : Canonical (orbit 196 (t - 5)) b U)
+    (hwidth : nextWidth (columnSum b U) U = W)
+    (hcolumns : ∀ i, i < W → nextColumns (columnSum b U) U i = columnSum g W i)
+    (hmodes : PreviousDomain (columnSum b U) U)
+    (hx : Canonical (orbit 196 (t - 6)) x V)
+    (hz : Canonical (orbit 196 (t - 8)) z R)
+    (hy : Canonical (orbit 196 (t - 7)) y M)
+    (hZY : step (orbit 196 (t - 8)) = orbit 196 (t - 7))
+    (hYX : step (orbit 196 (t - 7)) = orbit 196 (t - 6))
+    (hXB : step (orbit 196 (t - 6)) = orbit 196 (t - 5))
+    (h0 : columnSum b U 0 = 5) (h1 : columnSum b U 1 = 4)
+    (h2 : columnSum b U 2 = 9)
+    (hp : RetainedIncomingPorts U V R M b x z y) :
+    ((((columnSum e L 1 = 1 →
+      ReverseContinuedIncomingInteriorRestriction (columnSum x V) (columnSum b U)
+        (columnSum g W) (columnSum e L) (columnSum y M) (columnSum z R) V U) ∧
+    OriginalPreviousImage t R M z y) ∧
+    OriginalEarlierImage t R z) ∧
+    OriginalEarlierHigh t L W U V R M e g b x z y) ∧
+    OriginalZeroThirdFinalLow t L W U V R M e g b x z y := by
+  have hOld := same_supplied_earlier_high
+    t L W U V R M d e g b x z y hF hb hwidth hcolumns hmodes
+    hx hz hy hZY hYX hXB h0 h1 h2 hp
+  obtain ⟨w, K, v, J, hKeep, hRows, m, hFirst,
+    hLowDigit, hHighDigit, hPair, hPrevious, hGrowing,
+    hZeroPosition, hNinePosition, hJK⟩ := hOld.2
+  have hC := actual_rows_from_ports t L W U V d e g b x
+    hF hb hwidth hcolumns hmodes hx hXB h0 hp.1.1.1 hp.1.1.2.2.1
+  have hVK : V = K + 1 := by
+    have hRM : R = M := hp.2.1
+    have hMV : M = V := hp.1.2.1
+    have hRK : R = K + 1 := by
+      obtain ⟨_hw, _hWZ, _hWMap, hWPrefix, hWg, _hRest⟩ := hKeep
+      rcases hWPrefix with hng | hg
+      · have hNoGrowth := hng.2.1
+        omega
+      · exact hg.1
+    omega
+  refine ⟨hOld, w, K, v, J, hKeep, hRows, hC, m, hFirst,
+    hLowDigit, hHighDigit, hPair, hPrevious, hGrowing,
+    hZeroPosition, hNinePosition, ?_⟩
+  intro he
+  obtain ⟨j, k, hTail, hAlternatives, hNineOrder⟩ := hJK he
+  refine ⟨j, k, hTail, hAlternatives, hNineOrder, ?_⟩
+  intro _hZero hBefore hOdd hLow hBack
+  exact odd_zero_ports_terminal_gap
+    (columnSum v J) (columnSum w K) (columnSum z R)
+    (columnSum y M) (columnSum x V) (columnSum b U)
+    (columnSum g W) (columnSum e L) K V U m j
+    hRows hFirst hC hVK hBefore hOdd hLow hBack
+
+
+
+/- The following additive refinement uses the exact zero-third incoming
+ports at column 3. It does not assert m <= j or settle later departures. -/
+
+private theorem entry_backward (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hi : i < L) :
+    backCarry q L i = (q i + backCarry q L (i + 1)) / 10 := by
+  have h := (folded_carry_transition q L i hi hq.2.2.2.1).2
+  have ix : L - (i + 1) = L - 1 - i := by omega
+  simpa only [backCarry, ix] using h
+
+private theorem entry_ng_balance (q r : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hi : i < L) (hNG : carry q L = 0)
+    (hMap : ∀ k, k < L → nextColumns q L k = r k) :
+    r i + 10 * (carry q (i + 1) + backCarry q L i) =
+      2 * q i + carry q i + backCarry q L (i + 1) := by
+  have h := next_column_no_overflow q L i hi hq.2.2.2.1 hNG
+  have ix : L - (i + 1) = L - 1 - i := by omega
+  simpa only [hMap i hi, backCarry, ix] using h
+
+private theorem entry_growing_balance (q r : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hi0 : 0 < i) (hi : i < L)
+    (hG : carry q L = 1)
+    (hMap : ∀ k, k < L + 1 → nextColumns q L k = r k) :
+    r i + 10 * (carry q (i + 1) + backCarry q L (i - 1)) =
+      q i + q (i - 1) + carry q i + backCarry q L i := by
+  have h := next_column_overflow_interior q L i hi0 hi hq.2.2.2.1 hG
+  have ix : L - (i - 1) = L - i + 1 := by omega
+  simpa only [hMap i (by omega), backCarry, ix] using h
+
+private theorem six_forces_y_thirteen (y l b : Nat)
+    (_hy : y ≤ 18) (hb : b ≤ 1)
+    (hL : l = y / 10) (hB : 1 = (y + b) / 10)
+    (hEq : 6 + 10 * (l + 1) = 2 * y + b) :
+    y = 13 ∧ l = 1 ∧ b = 0 := by
+  have hy10 : 10 ≤ y := by
+    by_contra hNot
+    have hy9 : y ≤ 9 := by omega
+    have hl0 : l = 0 := by omega
+    omega
+  have hl1 : l = 1 := by omega
+  exact ⟨by omega, hl1, by omega⟩
+
+private theorem thirteen_forces_z_six (z l b : Nat)
+    (_hz : z ≤ 18) (hb : b ≤ 1)
+    (hL : l = (z + 1) / 10) (hB : 0 = (z + b) / 10)
+    (hEq : 13 + 10 * l = 2 * z + 1 + b) :
+    z = 6 ∧ l = 0 ∧ b = 0 := by
+  have hz9 : z ≤ 9 := by omega
+  have hz8 : z ≤ 8 := by
+    by_contra hNot
+    have hzEq : z = 9 := by omega
+    have hl1 : l = 1 := by omega
+    omega
+  have hl0 : l = 0 := by omega
+  exact ⟨by omega, hl0, by omega⟩
+
+private theorem z_six_growing_preimages (q l b r : Nat)
+    (hq : q ≤ 18) (_hb : b ≤ 1) (hr : r ≤ 1)
+    (hL : l = q / 10) (hB : b = (q + r) / 10)
+    (hEq : 6 + 10 * l = q + b) :
+    (q = 6 ∧ l = 0 ∧ b = 0) ∨ (q = 15 ∧ l = 1 ∧ b = 1) := by
+  by_cases hSmall : q ≤ 9
+  · have hl0 : l = 0 := by omega
+    have hq8 : q ≤ 8 := by omega
+    have hb0 : b = 0 := by omega
+    exact Or.inl ⟨by omega, hl0, hb0⟩
+  · have hq10 : 10 ≤ q := by omega
+    have hl1 : l = 1 := by omega
+    have hb1 : b = 1 := by omega
+    exact Or.inr ⟨by omega, hl1, hb1⟩
+
+private theorem next_z_small (z y l bz byp : Nat)
+    (_hz : z ≤ 18) (_hy : y ≤ 18) (_hbz : bz ≤ 1) (_hby : byp ≤ 1)
+    (hL : l = z / 10)
+    (hBZ : 0 = (z + bz) / 10) (hBY : 0 = (y + byp) / 10)
+    (hEq : y + 10 * l = 2 * z + bz) : z ≤ 4 := by
+  have hz9 : z ≤ 9 := by omega
+  have hy9 : y ≤ 9 := by omega
+  have hl0 : l = 0 := by omega
+  omega
+
+private theorem after_q_six_lower (q z l b r : Nat)
+    (hq : q ≤ 18) (_hb : b ≤ 1) (hr : r ≤ 1)
+    (hL : l = q / 10) (hB : b = (q + r) / 10)
+    (hEq : z + 10 * l = q + 6 + b) : 5 ≤ z := by
+  by_cases hSmall : q ≤ 9
+  · have hl0 : l = 0 := by omega
+    omega
+  · have hq10 : 10 ≤ q := by omega
+    have hl1 : l = 1 := by omega
+    have hb1 : b = 1 := by omega
+    omega
+
+private theorem after_q_fifteen_lower (q z l b r : Nat)
+    (hq : q ≤ 18) (_hb : b ≤ 1) (_hr : r ≤ 1)
+    (hL : l = (q + 1) / 10) (_hB : b = (q + r) / 10)
+    (hEq : z + 10 * (l + 1) = q + 16 + b) : 5 ≤ z := by
+  by_cases hSmall : q ≤ 8
+  · have hl0 : l = 0 := by omega
+    omega
+  · have hq9 : 9 ≤ q := by omega
+    have hl1 : l = 1 := by omega
+    omega
+
+/-- The complete zero-third entry cannot have A3=6. If it did, the
+two SAME NG equations would force Y3=13, Z3=6 and their next reflected
+ports zero. The next Z/Y cell then gives Z4<=4, whereas the SAME
+growing Q window gives Z4>=5 in both Q3=6 and Q3=15 orientations.
+The supplied valid-index bound is derived from the old zero-third
+alternative in the actual consumer below. -/
+theorem zero_third_entry_ne_six
+    (P Q Z Y A : Nat → Nat) (K : Nat)
+    (hRows : FourStepRows P Q Z Y A K) (hK : 5 ≤ K)
+    (hQ2 : Q 2 = 0) (hQLow : carry Q 3 = 0)
+    (hQB2 : backCarry Q K 2 = 0)
+    (hZLow : carry Z 3 = 1) (hZBack : backCarry Z (K + 1) 3 = 0)
+    (hYLow : carry Y 3 = 0) (hYBack : backCarry Y (K + 1) 3 = 1) :
+    A 3 ≠ 6 := by
+  intro hSix
+  have y3 := entry_ng_balance Y A (K + 1) 3 hRows.y_admissible
+    (by omega) hRows.y_nongrowth hRows.ya_columns
+  have yb3 := entry_backward Y (K + 1) 3 hRows.y_admissible (by omega)
+  have yl3 : carry Y 4 = (Y 3 + carry Y 3) / 10 := by rfl
+  have yb4 := backCarry_bounded Y (K + 1) 4 hRows.y_admissible.2.2.1
+  rw [hSix, hYLow, hYBack] at y3
+  rw [hYBack] at yb3
+  rw [hYLow] at yl3
+  obtain ⟨hy13, _hyLow4, hyBack4⟩ :=
+    six_forces_y_thirteen (Y 3) (carry Y 4) (backCarry Y (K + 1) 4)
+      (hRows.y_admissible.2.2.1 3 (by omega)) yb4
+      (by simpa only [Nat.add_zero] using yl3)
+      (by simpa only [Nat.reduceAdd] using yb3)
+      (by simpa only [Nat.reduceAdd, Nat.add_zero] using y3)
+  have z3 := entry_ng_balance Z Y (K + 1) 3 hRows.z_admissible
+    (by omega) hRows.z_nongrowth hRows.zy_columns
+  have zb3 := entry_backward Z (K + 1) 3 hRows.z_admissible (by omega)
+  have zl3 : carry Z 4 = (Z 3 + carry Z 3) / 10 := by rfl
+  have zb4 := backCarry_bounded Z (K + 1) 4 hRows.z_admissible.2.2.1
+  rw [hy13, hZLow, hZBack] at z3
+  rw [hZBack] at zb3
+  rw [hZLow] at zl3
+  obtain ⟨hz6, hzLow4, hzBack4⟩ :=
+    thirteen_forces_z_six (Z 3) (carry Z 4) (backCarry Z (K + 1) 4)
+      (hRows.z_admissible.2.2.1 3 (by omega)) zb4 zl3
+      (by simpa only [Nat.reduceAdd] using zb3)
+      (by simpa only [Nat.reduceAdd, Nat.add_zero] using z3)
+  have q3 := entry_growing_balance Q Z K 3 hRows.w_admissible
+    (by decide) (by omega) hRows.w_growth hRows.wz_columns
+  have qb3 := entry_backward Q K 3 hRows.w_admissible (by omega)
+  have ql3 : carry Q 4 = (Q 3 + carry Q 3) / 10 := by rfl
+  have qb3b := backCarry_bounded Q K 3 hRows.w_admissible.2.2.1
+  have qb4b := backCarry_bounded Q K 4 hRows.w_admissible.2.2.1
+  have q3' : 6 + 10 * carry Q 4 = Q 3 + backCarry Q K 3 := by
+    simpa only [Nat.reduceSub, Nat.reduceAdd, hz6, hQB2, hQ2,
+      hQLow, Nat.add_zero] using q3
+  rw [hQLow] at ql3
+  have hCases := z_six_growing_preimages (Q 3) (carry Q 4)
+    (backCarry Q K 3) (backCarry Q K 4)
+    (hRows.w_admissible.2.2.1 3 (by omega)) qb3b qb4b
+    (by simpa only [Nat.add_zero] using ql3)
+    (by simpa only [Nat.reduceAdd] using qb3) q3'
+  have z4 := entry_ng_balance Z Y (K + 1) 4 hRows.z_admissible
+    (by omega) hRows.z_nongrowth hRows.zy_columns
+  have zb4eq := entry_backward Z (K + 1) 4 hRows.z_admissible (by omega)
+  have yb4eq := entry_backward Y (K + 1) 4 hRows.y_admissible (by omega)
+  have zl4 : carry Z 5 = (Z 4 + carry Z 4) / 10 := by rfl
+  rw [hzLow4, hzBack4] at z4
+  rw [hzBack4] at zb4eq
+  rw [hyBack4] at yb4eq
+  rw [hzLow4] at zl4
+  have hz4small := next_z_small (Z 4) (Y 4) (carry Z 5)
+    (backCarry Z (K + 1) 5) (backCarry Y (K + 1) 5)
+    (hRows.z_admissible.2.2.1 4 (by omega))
+    (hRows.y_admissible.2.2.1 4 (by omega))
+    (backCarry_bounded Z (K + 1) 5 hRows.z_admissible.2.2.1)
+    (backCarry_bounded Y (K + 1) 5 hRows.y_admissible.2.2.1)
+    (by simpa only [Nat.add_zero] using zl4)
+    (by simpa only [Nat.reduceAdd] using zb4eq)
+    (by simpa only [Nat.reduceAdd] using yb4eq)
+    (by simpa only [Nat.reduceAdd, Nat.add_zero] using z4)
+  have q4 := entry_growing_balance Q Z K 4 hRows.w_admissible
+    (by decide) (by omega) hRows.w_growth hRows.wz_columns
+  have qb4eq := entry_backward Q K 4 hRows.w_admissible (by omega)
+  have ql4 : carry Q 5 = (Q 4 + carry Q 4) / 10 := by rfl
+  have hq4 := hRows.w_admissible.2.2.1 4 (by omega)
+  have qb5b := backCarry_bounded Q K 5 hRows.w_admissible.2.2.1
+  have hz4large : 5 ≤ Z 4 := by
+    rcases hCases with ⟨hQ, hL, hB⟩ | ⟨hQ, hL, hB⟩
+    · rw [hL] at ql4
+      apply after_q_six_lower (Q 4) (Z 4) (carry Q 5)
+        (backCarry Q K 4) (backCarry Q K 5) hq4 qb4b qb5b
+        (by simpa only [Nat.add_zero] using ql4)
+        (by simpa only [Nat.reduceAdd] using qb4eq)
+      simpa only [Nat.reduceSub, Nat.reduceAdd, hQ, hL, hB, Nat.add_zero] using q4
+    · rw [hL] at ql4
+      apply after_q_fifteen_lower (Q 4) (Z 4) (carry Q 5)
+        (backCarry Q K 4) (backCarry Q K 5) hq4 qb4b qb5b ql4
+        (by simpa only [Nat.reduceAdd] using qb4eq)
+      have hq4' := q4
+      simp only [Nat.reduceSub, Nat.reduceAdd, hQ, hL, hB] at hq4'
+      omega
+  omega
+
+
+/-- The complete preceding actual result is retained first. The added
+universal clause refines every SAME retained tuple supplied by that
+result; no new existential witness or caller premise is chosen.
+In its zero-third arm A3=6 is impossible. If the existing departure is
+j=3, its literal emission balance also excludes E3=3 and E3=4.
+This does not force j=3, m<=j, or the zero-third alternative. -/
+theorem same_supplied_zero_third_initial_six
+    (t L W U V R M : Nat) (d e g b x z y : Nat → Nat)
+    (hF : StrongFourFirstHit t L W d e g)
+    (hb : Canonical (orbit 196 (t - 5)) b U)
+    (hwidth : nextWidth (columnSum b U) U = W)
+    (hcolumns : ∀ i, i < W → nextColumns (columnSum b U) U i = columnSum g W i)
+    (hmodes : PreviousDomain (columnSum b U) U)
+    (hx : Canonical (orbit 196 (t - 6)) x V)
+    (hz : Canonical (orbit 196 (t - 8)) z R)
+    (hy : Canonical (orbit 196 (t - 7)) y M)
+    (hZY : step (orbit 196 (t - 8)) = orbit 196 (t - 7))
+    (hYX : step (orbit 196 (t - 7)) = orbit 196 (t - 6))
+    (hXB : step (orbit 196 (t - 6)) = orbit 196 (t - 5))
+    (h0 : columnSum b U 0 = 5) (h1 : columnSum b U 1 = 4)
+    (h2 : columnSum b U 2 = 9)
+    (hp : RetainedIncomingPorts U V R M b x z y) :
+    (((((columnSum e L 1 = 1 →
+      ReverseContinuedIncomingInteriorRestriction (columnSum x V) (columnSum b U)
+        (columnSum g W) (columnSum e L) (columnSum y M) (columnSum z R) V U) ∧
+    OriginalPreviousImage t R M z y) ∧
+    OriginalEarlierImage t R z) ∧
+    OriginalEarlierHigh t L W U V R M e g b x z y) ∧
+    OriginalZeroThirdFinalLow t L W U V R M e g b x z y) ∧
+    (∀ (w : Nat → Nat) (K : Nat) (v : Nat → Nat) (J : Nat),
+      EarlierRowsRetained t R z w K v J →
+      FourStepRows (columnSum v J) (columnSum w K) (columnSum z R)
+        (columnSum y M) (columnSum x V) K →
+      columnSum w K 2 = 0 →
+      columnSum x V 3 ≠ 6 ∧
+      (∀ j k,
+        RetainedDepartureAt (columnSum x V) (columnSum b U)
+          (columnSum g W) (columnSum e L) (columnSum y M)
+          (columnSum z R) V U j k →
+        j = 3 → columnSum e L 3 ≠ 3 ∧ columnSum e L 3 ≠ 4)) := by
+  have hOld := same_supplied_zero_third_final_low
+    t L W U V R M d e g b x z y hF hb hwidth hcolumns hmodes
+    hx hz hy hZY hYX hXB h0 h1 h2 hp
+  have hSelected := hOld.1.1.1.2.selected_old_third
+  refine ⟨hOld, ?_⟩
+  intro w K v J hKeep hRows hZero
+  obtain ⟨_hw, _hWZ, _hWMap, hWPrefix, hWg, _hZ9, _hv, _hVW,
+    _hVMap, _hVPrefix, hCoupled, _hHigh, _hNotW, _hNotV⟩ := hKeep
+  have hRK : R = K + 1 := by
+    rcases hWPrefix with hng | hg
+    · have hng0 := hng.2.1
+      omega
+    · exact hg.1
+  have hRM : R = M := hp.2.1
+  have hMK : M = K + 1 := by omega
+  obtain ⟨_hMV, _hYng, _hx0, _hxlast, _hx1, _hxhigh, _hY0, _hY1,
+    _hYlow1, _hYlow2, _hYback1, _hYback2, hYback, hYcases⟩ := hp.1.2
+  have hYLow : carry (columnSum y M) 3 = 0 := by
+    rcases hYcases with hNine | hFourteen
+    · exact hNine.2.1
+    · have hY2 := hSelected.1
+      have hY14 := hFourteen.1
+      omega
+  have hYBack : backCarry (columnSum y M) (K + 1) 3 = 1 := by
+    change carry (columnSum y M) (K + 1 - 3) = 1
+    rw [← hMK]
+    exact hYback
+  have hZLow : carry (columnSum z R) 3 = 1 := hSelected.2.2.1
+  have hZBack : backCarry (columnSum z R) (K + 1) 3 = 0 := by
+    change carry (columnSum z R) (K + 1 - 3) = 0
+    rw [← hRK]
+    exact hSelected.2.2.2.1
+  have hSix : columnSum x V 3 ≠ 6 := by
+    rcases hCoupled with hZeroPorts | hNinePorts
+    · obtain ⟨hK6, _hQ2, _hP2, _hPLow, _hPBack, _hw2, _hwh2,
+        hQLow, hQB2, _hQB3, _hz2, _hzh2⟩ := hZeroPorts
+      exact zero_third_entry_ne_six
+        (columnSum v J) (columnSum w K) (columnSum z R)
+        (columnSum y M) (columnSum x V) K hRows (by omega)
+        hZero hQLow hQB2 hZLow hZBack hYLow hYBack
+    · have hQ9 := hNinePorts.2.1
+      omega
+  refine ⟨hSix, ?_⟩
+  intro j k hTail hj
+  subst j
+  obtain ⟨_hj, _hju, _hleft, _hBband, _hEband, _hCut, _hExit,
+    _hjk, _hk, _hhalf, _hlarge, _hAband, _hIncoming, _hA4, _hA8,
+    _hAnext, _hB, hBalance, _hRest⟩ := hTail
+  have hBbit := backCarry_bounded (columnSum b U) U 4
+    (NormalizationBridge.canonical_admissible _ _ _ hb).2.2.1
+  constructor
+  · intro hE3
+    have hA6 : columnSum x V 3 = 6 := by omega
+    exact hSix hA6
+  · intro hE4
+    have hA6 : columnSum x V 3 = 6 := by omega
+    exact hSix hA6
+
+
+private theorem seven_forces_y_thirteen (y l b : Nat)
+    (_hy : y ≤ 18) (hb : b ≤ 1)
+    (hL : l = y / 10) (hB : 1 = (y + b) / 10)
+    (hEq : 7 + 10 * (l + 1) = 2 * y + b) :
+    y = 13 ∧ l = 1 ∧ b = 1 := by
+  have hy10 : 10 ≤ y := by
+    by_contra hNot
+    have hy9 : y ≤ 9 := by omega
+    have hl0 : l = 0 := by omega
+    omega
+  have hl1 : l = 1 := by omega
+  exact ⟨by omega, hl1, by omega⟩
+
+/-- At the SAME zero-third entry with A3=7, the upper Q3=15 orientation
+cannot continue with Q4=9. The true A/B ports force the complete
+GrowingNineLowCut at5. Its existing finite endpoint theorem includes
+5=K; this proof adds no caller room beyond the displayed valid indices. -/
+theorem zero_third_upper_nine_impossible
+    (P Q Z Y A B G E : Nat → Nat) (K V U : Nat)
+    (hRows : FourStepRows P Q Z Y A K)
+    (hC : CoupledRows A B G E V U) (hVK : V = K + 1) (hK : 5 ≤ K)
+    (hYLow : carry Y 3 = 0) (hYBack : backCarry Y (K + 1) 3 = 1)
+    (hZLow : carry Z 3 = 1) (hZBack : backCarry Z (K + 1) 3 = 0)
+    (hQLow : carry Q 3 = 0)
+    (hALow : carry A 3 = 1) (hA7 : A 3 = 7)
+    (hQ15 : Q 3 = 15) (hQ9 : Q 4 = 9)
+    (hBBack : backCarry B U 4 = 0) : False := by
+  have hUV := hC.width
+  have y3 := entry_ng_balance Y A (K + 1) 3 hRows.y_admissible
+    (by omega) hRows.y_nongrowth hRows.ya_columns
+  have yb3 := entry_backward Y (K + 1) 3 hRows.y_admissible (by omega)
+  have yl3 : carry Y 4 = (Y 3 + carry Y 3) / 10 := by rfl
+  have yb4 := backCarry_bounded Y (K + 1) 4 hRows.y_admissible.2.2.1
+  rw [hA7, hYLow, hYBack] at y3
+  rw [hYBack] at yb3
+  rw [hYLow] at yl3
+  obtain ⟨hy13, hyLow4, hyBack4⟩ :=
+    seven_forces_y_thirteen (Y 3) (carry Y 4) (backCarry Y (K + 1) 4)
+      (hRows.y_admissible.2.2.1 3 (by omega)) yb4
+      (by simpa only [Nat.add_zero] using yl3)
+      (by simpa only [Nat.reduceAdd] using yb3)
+      (by simpa only [Nat.reduceAdd, Nat.add_zero] using y3)
+  have z3 := entry_ng_balance Z Y (K + 1) 3 hRows.z_admissible
+    (by omega) hRows.z_nongrowth hRows.zy_columns
+  have zb3 := entry_backward Z (K + 1) 3 hRows.z_admissible (by omega)
+  have zl3 : carry Z 4 = (Z 3 + carry Z 3) / 10 := by rfl
+  have zb4 := backCarry_bounded Z (K + 1) 4 hRows.z_admissible.2.2.1
+  rw [hy13, hZLow, hZBack] at z3
+  rw [hZBack] at zb3
+  rw [hZLow] at zl3
+  obtain ⟨_hz6, hzLow4, hzBack4⟩ :=
+    thirteen_forces_z_six (Z 3) (carry Z 4) (backCarry Z (K + 1) 4)
+      (hRows.z_admissible.2.2.1 3 (by omega)) zb4 zl3
+      (by simpa only [Nat.reduceAdd] using zb3)
+      (by simpa only [Nat.reduceAdd, Nat.add_zero] using z3)
+  have hQL4 : carry Q 4 = 1 := by
+    change (Q 3 + carry Q 3) / 10 = 1
+    simp only [hQ15, hQLow, Nat.reduceAdd, Nat.reduceDiv]
+  have hQL5 : carry Q 5 = 1 := by
+    change (Q 4 + carry Q 4) / 10 = 1
+    simp only [hQ9, hQL4, Nat.reduceAdd, Nat.reduceDiv]
+  have qb3 := entry_backward Q K 3 hRows.w_admissible (by omega)
+  have qb4 := backCarry_bounded Q K 4 hRows.w_admissible.2.2.1
+  have hQB3 : backCarry Q K 3 = 1 := by
+    rw [hQ15] at qb3
+    omega
+  have q4 := entry_growing_balance Q Z K 4 hRows.w_admissible
+    (by decide) (by omega) hRows.w_growth hRows.wz_columns
+  have hZ4 : Z 4 = 5 + backCarry Q K 4 := by
+    simp only [Nat.reduceSub, Nat.reduceAdd, hQ15, hQ9,
+      hQL4, hQL5, hQB3] at q4
+    omega
+  have hz4lo : 5 ≤ Z 4 := by omega
+  have hz4hi : Z 4 ≤ 6 := by omega
+  have hZL5 : carry Z 5 = 0 := by
+    have h : carry Z 5 = (Z 4 + carry Z 4) / 10 := by rfl
+    rw [hzLow4] at h
+    omega
+  have z4 := entry_ng_balance Z Y (K + 1) 4 hRows.z_admissible
+    (by omega) hRows.z_nongrowth hRows.zy_columns
+  have zb5 := backCarry_bounded Z (K + 1) 5 hRows.z_admissible.2.2.1
+  have hY4 : Y 4 = 2 * Z 4 + backCarry Z (K + 1) 5 := by
+    simpa only [Nat.reduceAdd, hZL5, hzBack4, hzLow4, Nat.add_zero,
+      Nat.zero_add, Nat.mul_zero] using z4
+  have hy4lo : 10 ≤ Y 4 := by omega
+  have hy4hi : Y 4 ≤ 13 := by omega
+  have hYL5 : carry Y 5 = 1 := by
+    have h : carry Y 5 = (Y 4 + carry Y 4) / 10 := by rfl
+    rw [hyLow4] at h
+    omega
+  have y4 := entry_ng_balance Y A (K + 1) 4 hRows.y_admissible
+    (by omega) hRows.y_nongrowth hRows.ya_columns
+  have yb5 := backCarry_bounded Y (K + 1) 5 hRows.y_admissible.2.2.1
+  have hA4eq : A 4 + 20 = 2 * Y 4 + 1 + backCarry Y (K + 1) 5 := by
+    simpa only [Nat.reduceAdd, hyLow4, hyBack4, hYL5,
+      Nat.reduceMul] using y4
+  have ha4small : A 4 ≤ 8 := by omega
+  have aB5 := backCarry_bounded A V 5 hC.incoming_admissible.2.2.1
+  have aL4 : carry A 4 = 0 := by
+    change (A 3 + carry A 3) / 10 = 0
+    simp only [hA7, hALow, Nat.reduceAdd, Nat.reduceDiv]
+  have aL5 : carry A 5 = 0 := by
+    have h : carry A 5 = (A 4 + carry A 4) / 10 := by rfl
+    rw [aL4] at h
+    omega
+  have ab4 := entry_backward A V 4 hC.incoming_admissible (by omega)
+  have aB4 : backCarry A V 4 = 0 := by omega
+  have ab3 := entry_backward A V 3 hC.incoming_admissible (by omega)
+  have aB3 : backCarry A V 3 = 0 := by
+    rw [hA7, aB4] at ab3
+    omega
+  have hABmap : ∀ i, i < V + 1 → nextColumns A V i = B i := by
+    intro i hi
+    exact hC.incoming_columns i (by omega)
+  have a4 := entry_growing_balance A B V 4 hC.incoming_admissible
+    (by decide) (by omega) hC.incoming_growing hABmap
+  have hB4 : B 4 = A 4 + 7 := by
+    simpa only [Nat.reduceSub, Nat.reduceAdd, aL5, aB3, hA7, aL4,
+      aB4, Nat.add_zero, Nat.zero_add, Nat.mul_zero] using a4
+  have bb4 := entry_backward B U 4 hC.outgoing.source_admissible (by omega)
+  rw [hBBack] at bb4
+  have hb4small : B 4 ≤ 9 := by omega
+  have ha4two : A 4 ≤ 2 := by omega
+  have hz4five : Z 4 = 5 := by omega
+  have hzB5 : backCarry Z (K + 1) 5 = 0 := by omega
+  have hQB4 : backCarry Q K 4 = 0 := by omega
+  have qb4eq := entry_backward Q K 4 hRows.w_admissible (by omega)
+  have qb5 := backCarry_bounded Q K 5 hRows.w_admissible.2.2.1
+  have hQB5 : backCarry Q K 5 = 0 := by
+    rw [hQB4, hQ9] at qb4eq
+    omega
+  have hCut :
+      Direct196Nongrowth.KFourGrowingNineLowObstruction.GrowingNineLowCut
+        Q Z K 5 := {
+    previous := by simpa only [Nat.reduceSub] using hQ9
+    q_low := hQL5
+    q_back := hQB5
+    z_low := hZL5
+    z_back := hzB5
+  }
+  exact Direct196Nongrowth.KFourGrowingNineLowObstruction.growing_nine_low_cut_impossible
+    Q Z K 5 hRows.w_admissible hRows.z_admissible hRows.w_growth
+    hRows.wz_columns (by decide) (by omega) hCut
+
+/-- The old result and its existing existential tuple remain first.
+Only the SAME zero-third, j=3, A3=7, Q3=15 arm is refined. Its next
+Q coefficient is not nine, so any retained FirstHighCut is at most4.
+The old zero-third minimum bound then leaves m=4; m<=j is not claimed.
+No original29 input or earlier result field is changed. -/
+theorem same_supplied_zero_third_upper_nine
+    (t L W U V R M : Nat) (d e g b x z y : Nat → Nat)
+    (hF : StrongFourFirstHit t L W d e g)
+    (hb : Canonical (orbit 196 (t - 5)) b U)
+    (hwidth : nextWidth (columnSum b U) U = W)
+    (hcolumns : ∀ i, i < W → nextColumns (columnSum b U) U i = columnSum g W i)
+    (hmodes : PreviousDomain (columnSum b U) U)
+    (hx : Canonical (orbit 196 (t - 6)) x V)
+    (hz : Canonical (orbit 196 (t - 8)) z R)
+    (hy : Canonical (orbit 196 (t - 7)) y M)
+    (hZY : step (orbit 196 (t - 8)) = orbit 196 (t - 7))
+    (hYX : step (orbit 196 (t - 7)) = orbit 196 (t - 6))
+    (hXB : step (orbit 196 (t - 6)) = orbit 196 (t - 5))
+    (h0 : columnSum b U 0 = 5) (h1 : columnSum b U 1 = 4)
+    (h2 : columnSum b U 2 = 9)
+    (hp : RetainedIncomingPorts U V R M b x z y) :
+    ((((((columnSum e L 1 = 1 →
+      ReverseContinuedIncomingInteriorRestriction (columnSum x V) (columnSum b U)
+        (columnSum g W) (columnSum e L) (columnSum y M) (columnSum z R) V U) ∧
+    OriginalPreviousImage t R M z y) ∧
+    OriginalEarlierImage t R z) ∧
+    OriginalEarlierHigh t L W U V R M e g b x z y) ∧
+    OriginalZeroThirdFinalLow t L W U V R M e g b x z y) ∧
+    (∀ (w : Nat → Nat) (K : Nat) (v : Nat → Nat) (J : Nat),
+      EarlierRowsRetained t R z w K v J →
+      FourStepRows (columnSum v J) (columnSum w K) (columnSum z R)
+        (columnSum y M) (columnSum x V) K →
+      columnSum w K 2 = 0 →
+      columnSum x V 3 ≠ 6 ∧
+      (∀ j k,
+        RetainedDepartureAt (columnSum x V) (columnSum b U)
+          (columnSum g W) (columnSum e L) (columnSum y M)
+          (columnSum z R) V U j k →
+        j = 3 → columnSum e L 3 ≠ 3 ∧ columnSum e L 3 ≠ 4))) ∧
+    (∀ (w : Nat → Nat) (K : Nat) (v : Nat → Nat) (J : Nat),
+      EarlierRowsRetained t R z w K v J →
+      FourStepRows (columnSum v J) (columnSum w K) (columnSum z R)
+        (columnSum y M) (columnSum x V) K →
+      columnSum w K 2 = 0 →
+      ∀ j k,
+        RetainedDepartureAt (columnSum x V) (columnSum b U)
+          (columnSum g W) (columnSum e L) (columnSum y M)
+          (columnSum z R) V U j k →
+        j = 3 → columnSum x V 3 = 7 → columnSum w K 3 = 15 →
+        columnSum w K 4 ≠ 9 ∧
+          (∀ m, FirstHighCut (columnSum v J) K 3 m → m ≤ 4)) := by
+  have hOld := same_supplied_zero_third_initial_six
+    t L W U V R M d e g b x z y hF hb hwidth hcolumns hmodes
+    hx hz hy hZY hYX hXB h0 h1 h2 hp
+  have hBase := hOld.1
+  have hSelected := hBase.1.1.1.2.selected_old_third
+  have hUV : U = V + 1 := hp.1.1.1
+  have hGrowth : carry (columnSum x V) V = 1 := hp.1.1.2.2.1
+  have hC := actual_rows_from_ports t L W U V d e g b x
+    hF hb hwidth hcolumns hmodes hx hXB h0 hUV hGrowth
+  refine ⟨hOld, ?_⟩
+  intro w K v J hKeep hRows hZero j k hTail hj hA7 hQ15
+  subst j
+  obtain ⟨_hw, _hWZ, _hWMap, hWPrefix, hWg, _hZ9, _hv, _hVW,
+    _hVMap, _hVPrefix, hCoupled, _hHigh, _hNotW, _hNotV⟩ := hKeep
+  have hRK : R = K + 1 := by
+    rcases hWPrefix with hng | hg
+    · have hng0 := hng.2.1
+      omega
+    · exact hg.1
+  have hRM : R = M := hp.2.1
+  have hMV : M = V := hp.1.2.1
+  have hMK : M = K + 1 := by omega
+  have hVK : V = K + 1 := by omega
+  obtain ⟨_hMV, _hYng, _hx0, _hxlast, _hx1, _hxhigh, _hY0, _hY1,
+    _hYlow1, _hYlow2, _hYback1, _hYback2, hYback, hYcases⟩ := hp.1.2
+  have hYLow : carry (columnSum y M) 3 = 0 := by
+    rcases hYcases with hNine | hFourteen
+    · exact hNine.2.1
+    · have hY2 := hSelected.1
+      have hY14 := hFourteen.1
+      omega
+  have hYBack : backCarry (columnSum y M) (K + 1) 3 = 1 := by
+    change carry (columnSum y M) (K + 1 - 3) = 1
+    rw [← hMK]
+    exact hYback
+  have hZLow : carry (columnSum z R) 3 = 1 := hSelected.2.2.1
+  have hZBack : backCarry (columnSum z R) (K + 1) 3 = 0 := by
+    change carry (columnSum z R) (K + 1 - 3) = 0
+    rw [← hRK]
+    exact hSelected.2.2.2.1
+  obtain ⟨_hj, _hju, _hleft, _hBband, _hEband, _hCut, _hExit,
+    _hjk, _hk, _hhalf, _hlarge, _hAband, hIncoming, _hA4, _hA8,
+    _hAnext, _hB, _hBalance, _hEmission, _hTripleCut, _hLowBand,
+    _hGuard, _hNotSix, hNotSeven, _hRest⟩ := hTail
+  have hBbit := backCarry_bounded (columnSum b U) U 4
+    hC.outgoing.source_admissible.2.2.1
+  have hBnotOne : backCarry (columnSum b U) U 4 ≠ 1 := by
+    intro hOne
+    exact hNotSeven ⟨hA7, hOne⟩
+  have hBBack : backCarry (columnSum b U) U 4 = 0 := by omega
+  have hNotNine : columnSum w K 4 ≠ 9 := by
+    intro hQ9
+    rcases hCoupled with hZeroPorts | hNinePorts
+    · obtain ⟨hK6, _hQ2, _hP2, _hPLow, _hPBack, _hw2, _hwh2,
+        hQLow, _hQB2, _hQB3, _hz2, _hzh2⟩ := hZeroPorts
+      exact zero_third_upper_nine_impossible
+        (columnSum v J) (columnSum w K) (columnSum z R)
+        (columnSum y M) (columnSum x V) (columnSum b U)
+        (columnSum g W) (columnSum e L) K V U hRows hC hVK
+        (by omega) hYLow hYBack hZLow hZBack hQLow
+        hIncoming.low hA7 hQ15 hQ9 hBBack
+    · have hQ2Nine := hNinePorts.2.1
+      omega
+  refine ⟨hNotNine, ?_⟩
+  intro m hFirst
+  by_contra hNot
+  have hAfter : 4 < m := by omega
+  have hOdd : columnSum w K 3 % 2 = 1 := by
+    simp only [hQ15, Nat.reduceMod]
+  have hQ9 := first_high_odd_locks_suffix
+    (columnSum v J) (columnSum w K) (columnSum z R)
+    (columnSum y M) (columnSum x V) K 3 m 3 4
+    hRows hFirst (by omega) hOdd (by decide) hAfter
+  exact hNotNine hQ9
+
+#print axioms zero_third_upper_nine_impossible
+#print axioms same_supplied_zero_third_upper_nine
+
+#print axioms zero_third_entry_ne_six
+#print axioms same_supplied_zero_third_initial_six
+
+#print axioms actual_final_low_context
+#print axioms odd_zero_ports_force_eighteen_band
+#print axioms odd_zero_ports_terminal_gap
+#print axioms same_supplied_zero_third_final_low
+#print axioms OriginalZeroThirdFinalLow
+#print axioms Direct196Nongrowth.KFourUnitFourMiddleTerminalCore.nongrowing_eighteen_band
+#print axioms Direct196Nongrowth.KFourUnitFourMiddleTerminalCore.no_long_eighteen_band
+#print axioms Direct196Nongrowth.KFourUnitFourFirstHighReflectionConstraintCore.first_high_odd_locks_suffix
+#print axioms Direct196Nongrowth.KFourUnitFourEarlierHighActual.same_supplied_earlier_high
+
+end Direct196Nongrowth.KFourUnitFourZeroThirdFinalLow
