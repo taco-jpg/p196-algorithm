@@ -1,0 +1,53 @@
+(function(I,U){
+ const checks=[];const check=(name,ok,evidence)=>{checks.push({name,pass:!!ok,evidence});if(!ok)throw Error(name);};
+ for(const [name,f] of Object.entries(I.files)){
+   check(name+"_bytes",U.bytes(f.raw)===f.pin.bytes,{bytes:f.pin.bytes});
+   check(name+"_git_blob",U.git(f.raw)===f.pin.blob,{blob:f.pin.blob});
+   check(name+"_sha256",U.sha256(f.raw)===f.pin.sha256,{sha256:f.pin.sha256});
+ }
+ const s=I.files.source.raw,a=I.files.audit.raw,f=I.files.foundation.raw,p=I.files.palindrome.raw,forward=I.files.forward.raw;
+ const imports=[...s.matchAll(/^import ([^\n]+)$/gm)].map(m=>m[1]);
+ check("exact_two_imports",U.eq(imports,["P196.Agent124ForwardInvariant.Agent124Forward","P196.Agent104P620Witness.PalindromeBridge"]),imports);
+ for(const r of I.original_rows){
+   const key=r.module.endsWith("Agent124Forward")?"forward":r.module.endsWith("PalindromeBridge")?"palindrome":"foundation";
+   check("original_source_"+key,r.record.source.sha256===I.files[key].pin.sha256&&r.record.source.bytes===I.files[key].pin.bytes,{module:r.module,context:I.original_context,json_pointer:"/accepted_original_records/"+r.record_index});
+   check("original_object_"+key,!!r.record.object?.sha256&&r.record.object.bytes>0,{module:r.module,object:r.record.object});
+ }
+ check("no_source_holes",!/\b(sorry|admit|axiom)\b/.test(s),{restricted_pattern:"sorry|admit|axiom"});
+ check("no_external_decision_or_io",!/\b(native_decide|unsafe|IO|run_tac)\b/.test(s),{native_or_external_execution:false});
+ check("canonical_definition",f.includes("0 < L ∧ (∀ i, i < L → d i ≤ 9) ∧ 0 < d (L - 1) ∧ value d L = n"),"exact imported Canonical definition");
+ check("canonical_unique_type",p.includes("L = W ∧ ∀ i, i < L → d i = e i"),"exact accepted width/digit uniqueness");
+ check("orbit_step_orientation",f.includes("orbit (step n) k = orbit n (k + 1)"),"exact accepted orbit_from_step");
+ check("orbit_add_orientation",f.includes("orbit n (a + b) = orbit (orbit n a) b"),"exact accepted orbit_add");
+ check("row_canonical_four_fields",s.includes("refine ⟨by omega, ?_, hh.2.1, hh.2.2.1⟩")&&s.includes("unfold digits\n    omega"),"positive width, digit bounds, lead, value");
+ check("row_unique_same_n",s.includes("SevenColumnKernel.PalindromeBridge.canonical_unique hc hcan"),"same numeral n");
+ check("row_substitutes_only_width",s.includes("subst L\n  have hzero"),"hwidth : L = W");
+ check("row_two_reflected_indices",s.includes("heq (W - 1 - 0) (by omega)")&&s.includes("heq (W - 1 - 1) (by omega)"),"2 <= W supplies both index bounds");
+ check("row_returns_both_head_exclusions",s.includes("rw [hzero, hone]\n  exact hh.2.2.2"),"same representation heads");
+ check("chain_checks_next_exact_step",s.includes("decide (m = n) && rowCheck m L && checkChain (step m) rest"),"numeric step m, no physical substitute");
+ check("chain_boolean_projection",s.includes("have hm : m = n := of_decide_eq_true h.1.1")&&s.includes("rowCheck_sound n L h.1.2")&&s.includes("ih (step n) h.2 k hk'"),"three Boolean components");
+ check("chain_recursive_transport",s.includes("rw [orbit_from_step] at hs\n          exact hs"),"k successor matches original orbit");
+ function rows(name,next){const i=s.indexOf("private def "+name);const j=s.indexOf(next,i+1);if(i<0||j<0)throw Error("row delimiters");return [...s.slice(i,j).matchAll(/\((\d+), (\d+)\)/g)].map(m=>({literal:m[1],width:m[2]}));}
+ const early=rows("earlyRows","private def lateRows"),late=rows("lateRows","set_option maxRecDepth");
+ const n100=forward.match(/def N100\s*:\s*Nat\s*:=\s*(\d+)/)?.[1];
+ check("early_literal_count",early.length===100,{count:early.length});
+ check("late_literal_count",late.length===48,{count:late.length});
+ check("first_early_literal",early[0]?.literal==="196",{first:early[0]});
+ check("late_start_accepted_N100",late[0]?.literal===n100,{first:late[0],N100:n100});
+ check("accepted_N100_theorem",forward.includes("theorem orbit196_100 : orbit 196 100 = N100"),"existing accepted theorem reused");
+ check("private_certificates_only_kernel_decide",(s.match(/decide \+kernel/g)||[]).length===2&&s.includes("checkChain 196 earlyRows = true")&&s.includes("checkChain Agent124.Forward.N100 lateRows = true"),"two new finite certificates, not executed by reviewer");
+ check("full2_early_window",s.includes("checkChain_sound earlyRows 196 earlyRows_checked t")&&s.includes("(by change t < 100; exact hsmall)"),"0 <= t < 100");
+ check("full2_late_time_identity",s.includes("t = 100 + (t - 100)")&&s.includes("rw [LychrelCertificates.orbit_add, Agent124.Forward.orbit196_100]"),"100 <= t < 148");
+ check("full2_late_window",s.includes("(by change t - 100 < 48; omega)"),"48 rows cover times100..147");
+ const h2="theorem actual196_head_safe_before148 (t : Nat) (ht : t < 148) :\n    HeadSafe (orbit 196 t)";
+ const h5="theorem actual_two_nine_or_five_fourteen_clock148\n    (t L : Nat) (d : Nat → Nat) (hc : Canonical (orbit 196 t) d L)\n    (head : (columnSum d L 0 = 2 ∧ columnSum d L 1 = 9) ∨\n      (columnSum d L 0 = 5 ∧ columnSum d L 1 = 14)) : 148 ≤ t";
+ check("full2_exact_header",s.includes(h2),{arity:2});
+ check("full5_exact_header",s.includes(h5),{arity:5});
+ check("full5_same_canonical_word",s.includes("actual196_head_safe_before148 t (by omega) d L hc"),"same t,L,d,hc");
+ check("full5_all_four_contradictions",["exact h0 hp.1","exact h1 hp.2"].every(x=>(s.match(new RegExp(x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"g"))||[]).length===2),"both head families, both disjuncts");
+ check("audit_import_exact",a.startsWith("import P196.Direct196Nongrowth.EarlyTwoNineFiveFourteenClock\n"),"selected subject module");
+ check("audit_full2_application",a.includes("actual196_head_safe_before148 t ht"),"all2 explicit arguments");
+ check("audit_full5_application",a.includes("actual_two_nine_or_five_fourteen_clock148 t L d hc head"),"all5 explicit arguments");
+ check("audit_queries_exact",(a.match(/^#print axioms /gm)||[]).length===2&&a.includes("#print axioms Direct196Nongrowth.EarlyTwoNineFiveFourteenClock.actual196_head_safe_before148")&&a.includes("#print axioms Direct196Nongrowth.EarlyTwoNineFiveFourteenClock.actual_two_nine_or_five_fourteen_clock148"),"ordered full2/full5 queries");
+ return {checks,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),static_rows:{early_count:early.length,late_count:late.length,first_early:early[0],first_late:late[0],late_start_matches_accepted_N100:true,numeric_steps_recomputed:false,head_checks_executed:false}};
+})

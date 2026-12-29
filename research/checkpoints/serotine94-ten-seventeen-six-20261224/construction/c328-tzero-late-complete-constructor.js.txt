@@ -1,0 +1,100 @@
+(function(I,U){
+"use strict";
+const B="research/checkpoints/serotine94-ten-seventeen-six-20261224/";
+const M="P196.Direct196Nongrowth.CanonicalTailZeroZeroFiveFourteenLate";
+const C="P196.Direct196Nongrowth.EarlyTwoNineFiveFourteenClock";
+const checks=[],check=(id,ok,evidence)=>{checks.push({id,pass:!!ok,evidence});if(!ok)throw Error(id);};
+const pin=(path,raw)=>({path:B+path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)});
+const same=(a,b)=>a.blob===b.blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+for(const[k,x]of Object.entries(I))check("input."+k,U.git(x.raw)===x.pin.blob&&U.bytes(x.raw)===x.pin.bytes&&U.sha256(x.raw)===x.pin.sha256,x.pin);
+const P=JSON.parse(I.parent_context.raw),PH=JSON.parse(I.clock_peer.raw),R=JSON.parse(I.clock_inputs.raw);
+const s=I.source.raw,a=I.audit.raw,old=I.parent_source.raw;
+const imports=t=>[...t.matchAll(/^import\s+(\S+)\s*$/gm)].map(m=>m[1]);
+function decl(t,name){let i=t.indexOf("def "+name+"\n");if(i<0)throw Error(name);let m=t.slice(i+4).match(/\n(?:private theorem|theorem|def|end)\b/);return t.slice(i,m?i+4+m.index:t.length).trimEnd()+"\n";}
+function hdr(t,name){let i=t.indexOf("theorem "+name),j=t.indexOf(":= by",i);if(i<0||j<i)throw Error(name);return t.slice(i,j).trimEnd();}
+function args(h){let a=[],d=0,start=0;for(let i=h.indexOf("(");i<h.length;i++){if(h[i]==="("){if(d===0)start=i;d++;}else if(h[i]===")"){d--;if(d===0)a.push(...h.slice(start+1,i).split(":")[0].trim().split(/\s+/));}else if(h[i]===":"&&d===0)break;}return a;}
+
+function ep(src,audit,module,name,count){const h=hdr(src,name),xs=args(h),full=module.replace(/^P196\./,"")+"."+name;
+const starts=[...audit.matchAll(/^example\b/gm)].map(m=>m.index),es=starts.map((i,j)=>audit.slice(i,starts[j+1]??audit.length).trimEnd()+"\n"),e=es.filter(x=>x.includes("#print axioms "+full));
+check("arity."+name,xs.length===count,xs);check("audit.example."+name,e.length===1);
+check("audit.type."+name,e[0].split(":=")[0].replace(/^example/,"theorem "+name).replace(/\s+/g," ").trim()===h.replace(/\s+/g," ").trim());
+check("audit.call."+name,e[0].replace(/\s+/g," ").includes(name+" "+xs.join(" ")));
+return{module,public_endpoint:full,full_explicit_inputs:xs,full_explicit_input_count:count,complete_public_type:h,complete_example_and_queries:e[0]};}
+const endpoints=[ep(s,a,M,"actual_five_fourteen_four_nine_two_older_late",4),ep(s,a,M,"actual196_correlated_tail_zero_zero_tzero_late_history",10)];
+const ce=[ep(I.clock_source.raw,I.clock_audit.raw,C,"actual196_head_safe_before148",2),ep(I.clock_source.raw,I.clock_audit.raw,C,"actual_two_nine_or_five_fourteen_clock148",5)];
+check("parent.source",same(P.selected_source,I.parent_source.pin));
+check("parent.audit",same(P.selected_audit,I.parent_audit.pin));
+check("imports",U.eq(imports(s),["P196.Direct196Nongrowth.CanonicalTailZeroZeroFiveFourteenOlder",C]));
+check("clock.peer",same(PH.subject_source,I.clock_source.pin)&&same(PH.subject_audit,I.clock_audit.pin)&&PH.genuine_independent_review);
+check("no.holes",!(/\b(sorry|admit|axiom|unsafe|native_decide)\b/.test(s)));
+check("no.new.choices",!s.includes("previous_columns")&&!s.includes("Classical.choose"));
+
+const names=[
+["CanonicalFiveFourteenFourNineTwoOlderData","CanonicalFiveFourteenFourNineLateTwoOlderData"],
+["CanonicalTwoNineNineTZeroOlderData","CanonicalTwoNineNineTZeroLateData"],
+["CanonicalTailZeroZeroTZeroOlderBoundaryData","CanonicalTailZeroZeroTZeroLateBoundaryData"],
+["ActualCorrelatedTailZeroZeroTZeroOlderHistoryData","ActualCorrelatedTailZeroZeroTZeroLateHistoryData"]];
+const inverses=names.map(([oldName,newName])=>{const before=decl(old,oldName),after=decl(s,newName);let left=0,right=0;while(left<before.length&&left<after.length&&before[left]===after[left])left++;while(right<before.length-left&&right<after.length-left&&before[before.length-1-right]===after[after.length-1-right])right++;
+const oldSpan=before.slice(left,before.length-right),newSpan=after.slice(left,after.length-right);
+check("definition.forward."+newName,before.slice(0,left)+newSpan+before.slice(before.length-right)===after);
+check("definition.inverse."+oldName,after.slice(0,left)+oldSpan+after.slice(after.length-right)===before);
+return{old_name:oldName,new_name:newName,complete_old:before,complete_new:after,replacement:{offset:left,old:oldSpan,new:newSpan},whole_forward_exact:true,whole_inverse_exact:true};});
+check("generic.whole.first",inverses[0].complete_new.includes("CanonicalFiveFourteenFourNineTwoOlderData t V q ∧ 148 ≤ t ∧"));
+check("ata.whole.first",inverses[1].complete_new.includes("CanonicalTwoNineNineTZeroOlderData time a LA H J V ∧"));
+check("boundary.whole.first",inverses[2].complete_new.includes("CanonicalTailZeroZeroTZeroOlderBoundaryData time dU w z y LU LW LZ LY V ∧"));
+check("history.whole.first",inverses[3].complete_new.includes("ActualCorrelatedTailZeroZeroTZeroOlderHistoryData time dT dU dV LT LU LV U V ∧"));
+check("generic.all.old.conditions",["101 ≤ t → FiveFourteenLateCover","101 ≤ t → ActualFiveFourteenHistory","102 ≤ t → TwoSeventeenSmallLateCover","102 ≤ t → ActualTwoSeventeenSmallHistory"].every(x=>inverses[0].complete_new.includes(x)));
+
+let expected=inverses[0].complete_old.replace("def "+names[0][0],"def "+names[0][1]).replace(" : Prop :=\n"," : Prop :=\n  CanonicalFiveFourteenFourNineTwoOlderData t V q ∧ 148 ≤ t ∧\n").trimEnd()+" ∧\n  FiveFourteenLateCover (columnSum h LH) LH ∧\n  ActualFiveFourteenHistory t V q ∧\n  TwoSeventeenSmallLateCover (columnSum k LK) LK ∧\n  ActualTwoSeventeenSmallHistory (t - 1) LH h\n";
+check("generic.literal.old.payload",expected===inverses[0].complete_new);
+expected=inverses[1].complete_old.replace("def "+names[1][0],"def "+names[1][1]).replace("CanonicalTwoNineNineVZeroFifthColumnData time a LA H J V ∧","CanonicalTwoNineNineTZeroOlderData time a LA H J V ∧").replace("CanonicalFiveFourteenFourNineTwoOlderData (time - 45) LG g))\n","CanonicalFiveFourteenFourNineTwoOlderData (time - 45) LG g) ∧\n    (V = 0 → carry (columnSum c LC) 3 = 1 → 193 ≤ time) ∧\n    (V = 0 → carry (columnSum c LC) 3 = 1 →\n     carry (columnSum g LG) 3 = 0 →\n      CanonicalFiveFourteenFourNineLateTwoOlderData (time - 45) LG g))\n");
+check("ata.literal.old.payload",expected===inverses[1].complete_new);
+expected=inverses[2].complete_old.replace("def "+names[2][0],"def "+names[2][1]).replace("CanonicalTailZeroZeroFourthBoundaryData time dU w z y LU LW LZ LY V ∧","CanonicalTailZeroZeroTZeroOlderBoundaryData time dU w z y LU LW LZ LY V ∧").trimEnd()+" ∧\n  (carry (columnSum a LA) LA = 0 →\n   carry (columnSum a LA) 3 = 0 →\n    CanonicalTwoNineNineTZeroLateData time a LA\n      (carry (columnSum dU LU) (LU - 2))\n      (carry (columnSum y LY) (LY - 2)) V)\n";
+check("boundary.literal.old.payload",expected===inverses[2].complete_new);
+
+expected=inverses[3].complete_old.replace("def "+names[3][0],"def "+names[3][1]).replace("ActualCorrelatedTailZeroZeroForwardFourthHistoryData time dT dU dV LT LU LV U V ∧","ActualCorrelatedTailZeroZeroTZeroOlderHistoryData time dT dU dV LT LU LV U V ∧").trimEnd()+" ∧\n  (carry (columnSum w LW) LW = 0 →\n   carry (columnSum dU LU) (LU - 1) = 0 → U = 0 →\n   CanonicalTailZeroZeroTZeroLateBoundaryData time dU w z y LU LW LZ LY V)\n";
+check("history.literal.old.payload",expected===inverses[3].complete_new);
+const oldH=hdr(old,"actual196_correlated_tail_zero_zero_tzero_older_history"),newH=endpoints[1].complete_public_type;
+check("full10.exact.original.input",oldH.slice(oldH.indexOf("("),oldH.lastIndexOf(" :"))===newH.slice(newH.indexOf("("),newH.lastIndexOf(" :")));
+const arrays=["nodes","project_edges","external_import_edges","topological_order","pending_topological_order","accepted_original_records","original_api_body_overlays","accepted_original_custody_additions","external_source_authorities"];
+const meta=Object.fromEntries(Object.entries(P).filter(([k])=>!arrays.includes(k)));
+function node(module,source,audit,es,authority){return{module,source:source.pin,complete_source:source.raw,direct_imports:imports(source.raw),classification:"PENDING_SOURCE_FULL_AUDIT",original:null,authority,pending_audit:{pin:audit.pin,complete_text:audit.raw,kind:"THEOREM_TYPE_AUDIT",endpoints:es},parent_record_locator:null,source_variant:null};}
+const newNodes=[node(C,I.clock_source,I.clock_audit,ce,{independent_source_review:I.clock_peer.pin,finite_decisions_executed:false}),node(M,I.source,I.audit,endpoints,null)];
+const nodes=[...P.nodes,...newNodes],edges=[...P.project_edges,...newNodes.flatMap(n=>n.direct_imports.map(to=>({from:n.module,to})))];
+const topo=[...P.topological_order,C,M],pending=[...P.pending_topological_order,C,M],positions=new Map(topo.map((m,i)=>[m,i]));
+check("topology.unique",new Set(topo).size===topo.length);
+check("topology.edges",edges.every(e=>positions.has(e.from)&&positions.has(e.to)&&positions.get(e.to)<positions.get(e.from)));
+
+const addedOverlays=[["forward","P196.Agent124ForwardInvariant.Agent124Forward"],["palindrome","P196.Agent104P620Witness.PalindromeBridge"]].map(([key,module])=>{const file=R.files[key],n=P.nodes.find(x=>x.module===module),r=P.accepted_original_records.find(x=>x.module===module);check("overlay.source."+key,same(n.source,file.pin)&&same(r.source,file.pin));check("overlay.body."+key,U.git(file.raw)===file.pin.blob&&U.bytes(file.raw)===file.pin.bytes&&U.sha256(file.raw)===file.pin.sha256);return{module,source:file.pin,complete_source:file.raw,existing_original_descriptor:r,original_proof_reexecution:false};});
+const overlays=[...P.original_api_body_overlays,...addedOverlays],overlayNames=new Set(overlays.map(x=>x.module));
+const counts={project_nodes:nodes.length,project_edges:edges.length,external_toolchain_edges:P.external_import_edges.length,complete_node_source_bodies:nodes.filter(n=>typeof n.complete_source==="string").length,complete_original_api_body_overlays:overlays.length,total_complete_source_bodies:nodes.filter(n=>typeof n.complete_source==="string").length+overlays.length,metadata_only_original_nodes:nodes.filter(n=>n.original!==null&&typeof n.complete_source!=="string"&&!overlayNames.has(n.module)).length,historical_original_records:P.accepted_original_records.length,historical_pending_modules_in_literal_context:pending.length,complete_pending_audits:nodes.filter(n=>n.pending_audit).length,new_authored_modules:1,new_imported_pending_clock_modules:1,new_public_endpoints:2,new_explicit_inputs:14,new_clock_endpoints:2,new_clock_explicit_inputs:7};
+check("counts",counts.project_nodes===133&&counts.project_edges===224&&counts.historical_original_records===105&&pending.length===28,counts);
+
+const ctx={schema:"R94_C328_TZERO_LATE_COMPLETE133_CONTEXT_V1",author:"proof_inventory",status:"SOURCE_ONLY_NOT_RUN",root:M,selected_source:I.source.pin,selected_audit:I.audit.pin,counts,parent_context:I.parent_context.pin,parent_handoff:I.parent_handoff.pin,parent_key_order:Object.keys(P),parent_array_lengths:Object.fromEntries(arrays.map(k=>[k,P[k].length])),parent_literal_metadata:meta,nodes,project_edges:edges,external_import_edges:P.external_import_edges,topological_order:topo,pending_topological_order:pending,accepted_original_records:P.accepted_original_records,original_api_body_overlays:overlays,accepted_original_custody_additions:P.accepted_original_custody_additions,external_source_authorities:[...P.external_source_authorities,{module:C,source:I.clock_source.pin,handoff:I.clock_peer.pin,historical_parent_authority_slot_unchanged:true}],required_selected_source_overlay:P.required_selected_source_overlay,runtime_qualification:P.runtime_qualification,unconditional_history_gap:P.unconditional_history_gap,new_canonical_choices:0,new_physical_edges:0,new_caller_premises:0,late_membership_clocks:{head_clock:148,same_g_original_clock:193,both_g_bits_clock:true,T0_same_h_k_late_covers_unconditional_inside_existing_guards:true},native:"NOT_RUN",Lean_execution:"NOT_RUN",original_endpoint_calls:0,opaque_acquisitions:0,accepted_proof_replays:0,controls_changed:false,refs_changed:false};
+const recovered={};for(const k of ctx.parent_key_order)recovered[k]=arrays.includes(k)?ctx[k].slice(0,ctx.parent_array_lengths[k]):ctx.parent_literal_metadata[k];
+check("whole.parent.byte.inverse",U.canonical(recovered)===I.parent_context.raw,I.parent_context.pin);
+for(const k of arrays)check("literal.parent."+k,U.eq(P[k],ctx[k].slice(0,P[k].length)),P[k].length);
+const contextRaw=U.canonical(ctx),cp=pin("construction/c328-tzero-late-complete133-context.json",contextRaw);
+
+const interfaces={schema:"R94_C328_TZERO_LATE_FULL4_10_INTERFACES_V1",module:M,source:I.source.pin,audit:I.audit.pin,endpoints,complete_imported_audit:a,complete_result_predicates:inverses.map(x=>({name:x.new_name,complete_definition:x.complete_new})),complete_parent_predicates:inverses.map(x=>({name:x.old_name,complete_definition:x.complete_old})),clock_supplier:{source:I.clock_source.pin,audit:I.clock_audit.pin,endpoints:ce,independent_review:I.clock_peer.pin},clock_map:ctx.late_membership_clocks,scope:"Unchanged original full10 caller; SAME old witnesses. The generic full4 retains all old h/k fields and discharges exact101/102 conditions from148. The original guarded g at time-45 yields193 for both g bits.",native:"NOT_RUN"};
+const ir=U.canonical(interfaces),ip=pin("construction/c328-tzero-late-full4-10-interfaces.json",ir);
+const oldOverlayNames=new Set(P.original_api_body_overlays.map(x=>x.module)),oldActualMeta=P.nodes.filter(n=>n.original!==null&&typeof n.complete_source!=="string"&&!oldOverlayNames.has(n.module)).length;
+const conservation={schema:"R94_C328_TZERO_LATE_COMPLETE_CONSERVATION_V1",author:"proof_inventory",parent_context:I.parent_context.pin,selected_context:cp,old_source:I.parent_source.pin,selected_source:I.source.pin,selected_audit:I.audit.pin,complete_definition_inverses:inverses,whole_parent_inverse:{key_order:ctx.parent_key_order,array_lengths:ctx.parent_array_lengths,bytes:U.bytes(U.canonical(recovered)),blob:U.git(U.canonical(recovered)),sha256:U.sha256(U.canonical(recovered)),pass:true},all_original_records_literal:true,all_parent_nodes_edges_audits_literal:true,parent_descriptive_count_qualification:{reported_metadata_only:P.counts.metadata_only_original_nodes,computed_after_all_parent_api_overlays:oldActualMeta,parent_field_preserved_literal:true,successor_count_recomputed:counts.metadata_only_original_nodes},old_proofs_rewritten:false,new_choices:0,new_edges:0,new_caller_premises:0,native:"NOT_RUN"};
+const cr=U.canonical(conservation),cons=pin("construction/c328-tzero-late-complete-conservation.json",cr);
+
+const assessments=[
+{id:"old-caller",finding:"The full10 input is exactly the old original ForwardFourth history; the source calls the unchanged selected52be endpoint once."},
+{id:"same-words",finding:"Every w/z/y/x/a/b/c/d/e/f/g witness, width, map and existing guard is copied in the same order. No predecessor constructor is called."},
+{id:"clock148",finding:"The generic full4 uses the original canQ and the two head fields from its exact Prefix5/14/4. No caller clock is added."},
+{id:"late-h-k",finding:"The same h/k fields and all four historical conditional records are retained. Their arguments101<=t and102<=t follow from148<=t."},
+{id:"clock193",finding:"The existing forcedGrowth payload fixes SAME canonical g at time-45 with head5/14 for either third-carry bit. The imported clock gives148<=time-45 and hence193<=time."},
+{id:"guard-boundary",finding:"The193 conclusion stays under existing bNG,V0,low3c1 and upstream original guards. The late h/k result additionally retains the existing low3g0 guard."},
+{id:"parent-inverse",finding:"All131 old node records,220 project edges,105 original records and all old pending audits are literal. The entire parent JSON reproduces byte-for-byte."},
+{id:"native-boundary",finding:"Source text and metadata checks only. Root's finite decisions and this adapter remain uncompiled; no new acceptance, original acquisition or proof replay is claimed."}];
+check("all.checks.pass",checks.every(x=>x.pass));
+const author={schema:"R94_C328_TZERO_LATE_AUTHOR_V1",author:"proof_inventory",status:"AUTHOR_PASS_SOURCE_ONLY",genuine_independent_review:false,source:I.source.pin,audit:I.audit.pin,context:cp,interfaces:ip,conservation:cons,all_checks_pass:true,check_count:checks.length,assessment_count:assessments.length,checks,assessments,blocking_findings:[],subject_corrections:[],input_pins:Object.fromEntries(Object.entries(I).map(([k,x])=>[k,x.pin])),native:"NOT_RUN",Lean_execution:"NOT_RUN",accepted_proof_replays:0,original_endpoint_calls:0,opaque_acquisitions:0};
+const ar=U.canonical(author),ap=pin("construction/c328-tzero-late-author.json",ar);
+const contract={schema:"R94_C328_TZERO_LATE_FULL4_10_CONTRACT_V1",author:"proof_inventory",status:"SOURCE_ONLY_NOT_RUN",module:M,source:I.source.pin,audit:I.audit.pin,context:cp,interfaces:ip,conservation:cons,author_execution:ap,endpoints,counts,clock_map:ctx.late_membership_clocks,unconditional_history_gap:P.unconditional_history_gap,independent_new_source_review:null,new_choices:0,new_caller_premises:0,native:"NOT_RUN",controls_changed:false,refs_changed:false};
+const kr=U.canonical(contract);
+return{outputs:{context:{pin:cp,raw:contextRaw},interfaces:{pin:ip,raw:ir},conservation:{pin:cons,raw:cr},author:{pin:ap,raw:ar},contract:{pin:pin("contracts/c328-tzero-late-full4-10.json",kr),raw:kr}},check_count:checks.length,assessment_count:assessments.length,counts};
+})

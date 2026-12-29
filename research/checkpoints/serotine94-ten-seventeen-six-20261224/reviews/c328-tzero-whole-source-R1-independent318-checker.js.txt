@@ -1,0 +1,234 @@
+function reviewTZeroWholeSourceR1({boxes},U){
+  const checks=[];
+  const check=(label,pass,evidence={})=>checks.push({label,pass:!!pass,evidence});
+  const eq=(a,b)=>U.eq(a,b),norm=s=>s.replace(/\s+/g," ").trim(),count=(s,t)=>s.split(t).length-1;
+  const json=k=>JSON.parse(boxes[k].raw),byBlob=new Map(Object.values(boxes).map(b=>[b.pin.blob,b]));
+  const pinEq=(a,b)=>!!a&&!!b&&a.blob===b.blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+  const stripComments=s=>s.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,"");
+  function declaration(s,name,kind="def"){
+    const m=new RegExp("^(?:private )?"+kind+" "+name+"\\b","m").exec(s);if(!m)return null;
+    const rest=s.slice(m.index),e=/\n(?=(?:private )?(?:def|theorem|lemma|abbrev|structure|inductive)\b|end\s)/.exec(rest);
+    return (e?rest.slice(0,e.index):rest).trimEnd()+"\n";
+  }
+  function publicType(s,name){const d=declaration(s,name,"theorem");if(!d)return null;const i=d.indexOf(":=");return i<0?null:d.slice(0,i).trim();}
+  function explicitNames(type){
+    const a=type.slice(type.indexOf("\n")),out=[];let start=-1,depth=0;
+    for(let i=0;i<a.length;i++){const c=a[i];if(c==="("){if(depth++===0)start=i+1;}else if(c===")"){if(--depth===0){const b=a.slice(start,i),p=b.indexOf(":");if(p>=0)out.push(...b.slice(0,p).trim().split(/\s+/));}}else if(c===":"&&depth===0)break;}
+    return out;
+  }
+  for(const[k,b]of Object.entries(boxes)){
+    check(k+":complete UTF8 byte count",U.bytes(b.raw)===b.pin.bytes,{expected:b.pin.bytes});
+    check(k+":Git blob",U.git(b.raw)===b.pin.blob,{expected:b.pin.blob});
+    check(k+":SHA256",U.sha256(b.raw)===b.pin.sha256,{expected:b.pin.sha256});
+  }
+  const S=boxes.source.raw,O=boxes.old_source.raw,A=boxes.audit.raw,I=json("interfaces"),H=json("handoff"),K=json("contract"),C=json("conservation"),R=json("repair_conservation");
+  check("historical source is exact52be",boxes.old_source.pin.blob==="52be3c2b359c5fa6958b787d43247fe95bf09fdc");
+  check("selected source is exact4c7c",boxes.source.pin.blob==="4c7c7ec6c40187a8810f00f38bd434fd1b61c435");
+  check("complete selected source in repair inverse",R.complete_new_source===S);
+  check("complete original source in repair inverse",R.complete_old_source===O);
+  check("complete unchanged audit in repair inverse",R.complete_audit===A);
+  check("repair old pin exact",pinEq(R.old_source,boxes.old_source.pin));
+  check("repair new pin exact",pinEq(R.new_source,boxes.source.pin));
+  check("repair audit pin exact",pinEq(R.unchanged_audit,boxes.audit.pin));
+  check("repair span old unique",count(O,R.span.before)===1);
+  check("repair span selected unique",count(S,R.span.after)===1);
+  check("repair exact forward",O.replace(R.span.before,R.span.after)===S);
+  check("repair exact inverse",S.replace(R.span.after,R.span.before)===O);
+  check("repair exactly one namespace insertion",R.span.after===R.span.before.replace("FoldedDecimal ","FoldedDecimal NormalizationBridge ")&&U.bytes(S)===U.bytes(O)+20);
+  const namespaceStart="namespace Direct196Nongrowth.CanonicalTailZeroZeroFiveFourteenOlder";
+  check("all declarations and proofs literal across repair",S.slice(S.indexOf(namespaceStart))===O.slice(O.indexOf(namespaceStart)));
+  check("Foundation declaring source exact",pinEq(R.declaring_source,boxes.foundation.pin));
+  check("Foundation owns canonical_admissible",boxes.foundation.raw.includes("namespace NormalizationBridge\n")&&boxes.foundation.raw.includes("theorem canonical_admissible (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : Admissible L (columnSum d L) := by"));
+  check("selected namespace is opened before declarations",S.indexOf("open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge DecimalPrefixObstruction")<S.indexOf(namespaceStart));
+  check("two canonical admissibility applications retained",count(S,":= canonical_admissible ")===2);
+  check("historical handoff source preserved",pinEq(H.artifacts.source,boxes.old_source.pin)&&pinEq(I.source,boxes.old_source.pin)&&pinEq(K.source,boxes.old_source.pin));
+  check("historical handoff audit preserved",pinEq(H.artifacts.audit,boxes.audit.pin)&&pinEq(I.audit,boxes.audit.pin)&&pinEq(K.audit,boxes.audit.pin));
+  check("complete audit literal in interfaces",I.complete_imported_audit===A);
+  check("exact source imports",eq(S.match(/^import .+$/gm),[
+    "import P196.Direct196Nongrowth.TwoTenEighteenEightFifthColumn",
+    "import P196.Direct196Nongrowth.CanonicalTailZeroZeroForwardFourth",
+    "import P196.Direct196Nongrowth.FiveFourteenFourNineFourthIncoming",
+    "import P196.Direct196Nongrowth.TwoSeventeenSmallIncoming"
+  ]));
+  check("one full imported audit module",eq(A.match(/^import .+$/gm),["import P196.Direct196Nongrowth.CanonicalTailZeroZeroFiveFourteenOlder"]));
+  check("autoImplicit false source and audit",S.includes("set_option autoImplicit false")&&A.includes("set_option autoImplicit false"));
+  check("asynchronous elaboration disabled",S.includes("set_option Elab.async false"));
+  check("no added resource option",!/\bset_option\s+(?:maxHeartbeats|maxRecDepth)/.test(stripComments(S)));
+  check("no sorry admit unsafe native_decide or new axiom",!/\b(?:sorry|admit|unsafe|native_decide|axiom)\b/.test(stripComments(S)));
+  check("four result predicates",I.complete_result_predicates.length===4);
+  for(const d of I.complete_result_predicates){
+    check("complete result predicate:"+d.name,S.includes(d.complete_definition));
+    check("exact definition boundary:"+d.name,declaration(S,d.name)?.trimEnd()===d.complete_definition.trimEnd());
+  }
+  check("sixteen owning definitions",I.owning_definitions.length===16);
+  for(const d of I.owning_definitions){
+    const b=byBlob.get(d.source.blob),raw=b?.raw||"";
+    check("owner identity:"+d.definition,pinEq(d.source,b?.pin));
+    check("complete owner definition:"+d.definition,raw.includes(d.complete_definition));
+    check("owner declaration boundary:"+d.definition,declaration(raw,d.definition)?.trimEnd()===d.complete_definition.trimEnd());
+  }
+  check("thirteen exact supplier public types",I.supplier_public_types.length===13);
+  for(const d of I.supplier_public_types){
+    const b=byBlob.get(d.source.blob);
+    check("supplier source:"+d.theorem,pinEq(d.source,b?.pin));
+    check("whole supplier type:"+d.theorem,publicType(b?.raw||"",d.theorem)===d.complete_public_type);
+  }
+  const expected=[
+    {name:"actual_five_fourteen_four_nine_two_older",args:["t","V","q","canQ","age","fit","prefixQ","fourthQ"]},
+    {name:"actual196_correlated_tail_zero_zero_tzero_older_history",args:["time","dT","dU","dV","LT","LU","LV","U","V","data"]}
+  ];
+  check("two public theorem declarations",eq([...S.matchAll(/^theorem (\S+)/gm)].map(m=>m[1]),expected.map(e=>e.name)));
+  check("two complete full audits",count(A,"\nexample\n")===2&&(A.match(/^#print axioms /gm)||[]).length===2);
+  for(let i=0;i<expected.length;i++){
+    const e=expected[i],d=I.endpoints[i],type=publicType(S,e.name);
+    check("full public type:"+e.name,type===d.complete_public_type);
+    check("full explicit argument order:"+e.name,eq(explicitNames(type),e.args)&&eq(d.full_explicit_inputs,e.args));
+    check("full explicit arity:"+e.name,d.full_explicit_input_count===e.args.length);
+    check("complete audit span:"+e.name,A.includes(d.complete_example_and_queries));
+    const span=d.complete_example_and_queries,at=span.indexOf(":="),auditType=span.slice(0,at).replace(/^example/,"theorem "+e.name).trim();
+    check("audited type equals public type:"+e.name,norm(auditType)===norm(type));
+    const application=span.slice(at+2,span.indexOf("#print axioms")).trim();
+    check("ordered whole audit application:"+e.name,norm(application)===e.name+" "+e.args.join(" "));
+    check("qualified axiom query:"+e.name,span.includes("#print axioms Direct196Nongrowth.CanonicalTailZeroZeroFiveFourteenOlder."+e.name));
+  }
+  check("combined full8/full10 arity",I.endpoints.reduce((n,e)=>n+e.full_explicit_input_count,0)===18);
+  check("exact original full10 caller",K.exact_original_caller===publicType(S,expected[1].name));
+  check("three complete carrier inverses",C.complete_definition_inverses.length===3);
+  let spanCount=0;
+  for(const d of C.complete_definition_inverses){
+    const owner=byBlob.get(d.source.blob);let f=d.old,b=d.selected;spanCount+=d.spans.length;
+    check("literal previous carrier:"+d.old_name,owner?.raw.includes(d.old));
+    check("literal selected carrier:"+d.new_name,S.includes(d.selected));
+    check("previous carrier bytes:"+d.old_name,U.bytes(d.old)===d.old_bytes&&U.sha256(d.old)===d.old_sha256);
+    check("selected carrier bytes:"+d.new_name,U.bytes(d.selected)===d.selected_bytes&&U.sha256(d.selected)===d.selected_sha256);
+    for(let i=0;i<d.spans.length;i++){const p=d.spans[i];check("unique carrier forward span:"+d.new_name+":"+i,count(f,p.old)===1);f=f.replace(p.old,p.new);}
+    for(let i=d.spans.length-1;i>=0;i--){const p=d.spans[i];check("unique carrier inverse span:"+d.new_name+":"+i,count(b,p.new)===1);b=b.replace(p.new,p.old);}
+    check("whole carrier forward:"+d.new_name,f===d.selected);
+    check("whole carrier inverse:"+d.new_name,b===d.old);
+  }
+  check("nine carrier edit spans",spanCount===9);
+  check("whole old caller predicates retained as first fields",S.includes("  CanonicalTwoNineNineVZeroFifthColumnData time a LA H J V ∧")&&S.includes("  CanonicalTailZeroZeroFourthBoundaryData time dU w z y LU LW LZ LY V ∧")&&S.includes("  ActualCorrelatedTailZeroZeroForwardFourthHistoryData time dT dU dV LT LU LV U V ∧"));
+  const generic=declaration(S,expected[0].name,"theorem"),attach=declaration(S,"attach_tzero_older","theorem"),outer=declaration(S,expected[1].name,"theorem");
+  const snippets=[
+    ["h selected once on supplied q","Direct196Overflow.ZeroGapASecondActual.previous_columns t V q (by omega) canQ"],
+    ["k selected once on same h","Direct196Overflow.ZeroGapASecondActual.previous_columns\n      (t - 1) LH h (by omega) canH"],
+    ["exact k time rewrite","have earlierTime : (t - 1) - 1 = t - 2 := by omega\n  rw [earlierTime] at canK"],
+    ["h admissibility from same canonical word","canonical_admissible (orbit 196 (t - 1)) h LH canH"],
+    ["k admissibility from same canonical word","canonical_admissible (orbit 196 (t - 2)) k LK canK"],
+    ["h width preservation","have sameH : LH = V := hWidth.symm.trans widthH"],
+    ["k width preservation","have sameK : LK = LH := kWidth.symm.trans widthK"],
+    ["h emitted fourth from same map","(columnsH 3 (by omega)).trans fourthQ"],
+    ["h whole cover and fourth specialization","physical_five_fourteen_four_nine_fourth\n    (columnSum h LH) LH coverH fourH thirdH fourthH"],
+    ["h complete nongrowing ports exposed","⟨nongrowingH, hWidth, hHead, hSecond, hLowOne, hLowTwo,\n      hHighOne, hHighTwo, hThirdPorts⟩"],
+    ["h third from exact retained field","⟨by omega, hHead, hSecond, dataH.2.2.1⟩"],
+    ["k emitted third from same map","(columnsK 2 (by omega)).trans prefixH.2.2.2"],
+    ["k whole ports projection","rcases coverK.2.2.2.2.2.2 with"],
+    ["k exact emitted row split","rcases exactThirdRowsK with ten | eleven\n    · rcases ten with ⟨tenValue, emitted⟩\n      exact ⟨tenValue, by omega⟩\n    · rcases eleven with ⟨_, emitted⟩\n      omega"],
+    ["h physical edge orientation","⟨widthH.symm, fun i hi => (columnsH i hi).symm⟩"],
+    ["k physical edge orientation","⟨widthK.symm, fun i hi => (columnsK i hi).symm⟩"],
+    ["h late bound remains implication","have lateH : 101 ≤ t → FiveFourteenLateCover (columnSum h LH) LH := by"],
+    ["k late bound remains implication","have lateK : 102 ≤ t → TwoSeventeenSmallLateCover (columnSum k LK) LK := by"],
+    ["h late call retains same h","late_five_fourteen_incoming (t - 1) LH h canH\n      (by omega) headH secondH"],
+    ["k late call retains same k","late_two_seventeen_small_incoming (t - 2) LK k canK\n      (by omega) headK secondK (by omega)"],
+    ["actual h packet reuses h","⟨canQ, by omega, prefixQ.2.1, prefixQ.2.2.1,\n      h, LH, canH, widthH, columnsH, lateH late⟩"],
+    ["actual k packet reuses k","refine ⟨canH, by omega, prefixH.2.1, prefixH.2.2.1, ?_,\n      k, LK, ?_, widthK, columnsK, lateK late⟩"],
+    ["all generic fields returned","dataH, prefixH, coverK, prefixK, exactThirdK.2, lateH, actualH, lateK, actualK⟩"]
+  ];
+  for(const[label,snippet]of snippets)check(label,generic.includes(snippet));
+  check("exactly two direct predecessor calls",count(S,"Direct196Overflow.ZeroGapASecondActual.previous_columns")===2);
+  check("no new canonical choice in carrier or actual attachment",!/\b(?:canonical_exists|Classical\.choose|previous_columns)\b/.test(attach+outer));
+  const attachSnippets=[
+    ["whole fifth carrier saved","have wholeData := data"],
+    ["same outer b and c returned","refine ⟨wholeData, b, c, LB, LC, canB, canC, clockB, clockC,\n    edgeB, edgeC, haB, haC, ageB, ageC, growingBranch, ?_⟩"],
+    ["all old d/e/f/g retained","forward, smallForces, zeroRows, zeroOne, large, incoming, twoOlder,\n    forcedGrowth, fifthColumn, ?_⟩"],
+    ["all three existing branch guards","intro zeroV oneThirdC zeroThirdG"],
+    ["same forced-growth packet","have ports := (forcedGrowth zeroV oneThirdC).2.2"],
+    ["same g prefix specialization","simpa only [zeroThirdG, Nat.mul_zero, Nat.add_zero] using prefixG"],
+    ["same g fourth specialization","simpa only [zeroThirdG, Nat.sub_zero] using fourthG"],
+    ["supplier applies to retained g","actual_five_fourteen_four_nine_two_older\n    (time - 45) LG g canG (by omega) (by omega) prefixGFour fourthGNine"]
+  ];
+  for(const[label,snippet]of attachSnippets)check(label,attach.includes(snippet));
+  const outerSnippets=[
+    ["whole old history saved","have wholeData := data"],
+    ["same w/z/y carrier block","refine ⟨wholeData, w, z, y, LW, LZ, LY, canW, canZ, canY,\n    clockW, clockZ, clockY, edgeW, edgeZ, edgeY, haW, haZ, haY,\n    profile, lateForward, zeroBoundary, ?_⟩"],
+    ["original U0 guards retained","intro nongrowingW zeroA zeroU"],
+    ["same conditional boundary","have boundary := zeroBoundary nongrowingW zeroA zeroU"],
+    ["whole boundary saved","have wholeBoundary := boundary"],
+    ["same x/a block retained","refine ⟨wholeBoundary, clockForty, incomingZ, incomingY, x, a, LX, LA,\n    canX, canA, clockX, clockA, edgeX, edgeA, haX, haA, incomingX,\n    incomingA, atA, ?_⟩"],
+    ["same A zero guards","intro nongrowingA zeroThirdA"],
+    ["same tail-bit field","have tailBit := (atA nongrowingA zeroThirdA).1"]
+  ];
+  for(const[label,snippet]of outerSnippets)check(label,outer.includes(snippet));
+  const chain=[
+    ["actual_two_nine_nine_vzero_fourth_structure","tailBit","vzero"],
+    ["actual_two_nine_nine_vzero_incoming","vzero","incoming"],
+    ["actual_two_nine_nine_vzero_two_older","incoming","twoOlder"],
+    ["actual_two_nine_nine_vzero_forced_f_growth","twoOlder","forced"],
+    ["actual_two_nine_nine_vzero_fifth_column","forced","fifth"],
+    ["attach_tzero_older","fifth",null]
+  ];
+  for(const[name,arg]of chain)check("same a/clock/parameters supplier chain:"+name,outer.includes(name+"\n    time a LA (carry (columnSum dU LU) (LU - 2))\n    (carry (columnSum y LY) (LY - 2)) V "+arg));
+  const gdef=I.owning_definitions.find(d=>d.definition==="TwoTenEighteenEightGrowingSourceData").complete_definition;
+  check("existing width supplies generic fit",gdef.includes("8 ≤ LF")&&gdef.includes("LF = LG"));
+  check("existing clock supplies two predecessors",I.owning_definitions[0].complete_definition.includes("53 ≤ time"));
+  check("generic carrier retains canonical input and all hypotheses",I.complete_result_predicates[0].complete_definition.includes("Canonical (orbit 196 t) q V ∧ 2 ≤ t ∧ 5 ≤ V ∧\n  Prefix (columnSum q V) V 5 14 4 ∧ columnSum q V 3 = 9 ∧"));
+  check("late thresholds not public caller premises",!expected.some(e=>/100 ≤|101 ≤|102 ≤|146 ≤|147 ≤/.test(publicType(S,e.name))));
+  check("no unconditional old actual100 membership claim",I.clock_map.stronger_clocks_proved===false&&eq(I.clock_map.missing_for_unconditional_late_membership,[146,147]));
+  check("exact predecessor clock substitutions",I.clock_map.g_time==="time-45"&&I.clock_map.h_time==="time-46"&&I.clock_map.k_time==="time-47");
+  check("clock146 equivalent to generic101 at time45",146-45===101&&146-46===100);
+  check("clock147 equivalent to generic102 at time45",147-45===102&&147-47===100);
+  for(const[key,module,sourceBlob]of[
+    ["five_fourteen_projection","P196.Direct196Nongrowth.FiveFourteenIncoming","66405ae13b7b3b12ac6f26e7b91e21ddbce2ff84"],
+    ["two_seventeen_projection","P196.Direct196Nongrowth.TwoSeventeenSmallIncoming","990f7c341b592ce83bb3c2d7db018ae7854d28ec"]
+  ]){
+    const p=json(key),b=byBlob.get(sourceBlob),r=p.record;
+    check("exact selected accepted supplier source:"+module,p.expected_source_git===sourceBlob&&r.source.bytes===b.pin.bytes&&r.source.sha256===b.pin.sha256);
+    check("existing supplier object metadata complete:"+module,Number.isSafeInteger(r.object.bytes)&&r.object.bytes>0&&/^[0-9a-f]{64}$/.test(r.object.sha256));
+    check("original archive retained:"+module,!!p.archive&&r.source.archive_id===r.object.archive_id);
+    check("original RAW authority retained:"+module,Array.isArray(p.raw_intakes)&&p.raw_intakes.length>0);
+    check("original acceptance retained:"+module,!!p.whole_individual_acceptance);
+    check("no new rebuild/replay/admission in projection:"+module,p.accepted_source_rebuilds===0&&p.accepted_object_replays===0&&p.original_job_endpoint_calls===0&&p.current134_provider_modified===false&&p.new_target_acceptance===false);
+    check("two direct supports are unchanged:"+module,byBlob.get(sourceBlob).raw.includes("import P196.Direct196Overflow.ForwardPrefix\nimport P196.Direct196Overflow.ZeroGapASecondActual"));
+  }
+  const B=json("BP169"),P=json("PI66");
+  check("existing genuine BP169 pass consumed",B.all_checks_pass===true&&B.check_count===169&&B.reviewer==="/root/boundary_physical");
+  check("BP169 exact fifth source",pinEq(B.source||B.subject?.source,byBlob.get("a878e3d65065be4c8df5837b1789f31e9b404244")?.pin));
+  check("existing genuine PI66 pass consumed",P.all_checks_pass===true&&P.check_count===66&&P.reviewer==="/root/proof_inventory");
+  check("PI66 exact fourth source",pinEq(P.source,byBlob.get("ef879a4617aea6f93b14154d8ada7875357b5eb1")?.pin));
+  check("historical parent graph not relabeled accepted",H.runtime_qualification.includes("not a runtime selection")&&H.native==="NOT_RUN");
+  const assessments=[
+    {topic:"Whole new public API",assessment:"The generic theorem keeps exactly eight explicit inputs, including the actual canonical q and its fourth coefficient. The actual theorem keeps exactly ten explicit inputs and consumes the entire pre-existing history as one data argument."},
+    {topic:"Namespace resolution",assessment:"The original two bare canonical_admissible calls lacked the declaring namespace. The selected single NormalizationBridge open resolves both calls; all declarations, proofs, predicates and the imported audit remain byte-identical."},
+    {topic:"First predecessor",assessment:"previous_columns selects h once from the supplied q at t. Its canonical proof and entire emitted-column map are reused by the cover, fourth specialization, physical edge and optional actual-history record."},
+    {topic:"First width",assessment:"nextWidth is at most LH+1, so input width at least5 gives LH at least4. The accepted fourth-nine classification supplies nongrowth and nextWidth=LH, yielding LH=V and hence LH at least5."},
+    {topic:"Second predecessor",assessment:"previous_columns selects k once from the same h at t-1. Age at least2 justifies both positive times and the explicit rewrite (t-1)-1=t-2."},
+    {topic:"Second width",assessment:"The target h has width at least5; nextWidth bound gives LK at least4. The accepted two-seventeen ports supply nongrowth and nextWidth=LK, so LK=LH and both widths remain at least5."},
+    {topic:"Exact third row",assessment:"The same emitted third is1. In the supplied exact row disjunction, the ten row gives k2=10 and reflected third1; the eleven row would emit2+reflectedThird and is impossible over Nat."},
+    {topic:"Physical transitions",assessment:"The returned PhysicalStep width and column equalities use the documented orientation of the accepted previous_columns map. No unrelated canonical representation is substituted."},
+    {topic:"Conditional late records",assessment:"The h supplier is called only under101<=t, at t-1>=100. The k supplier is called only under102<=t, at t-2>=100. Their actual-history packets retain the same selected h and k."},
+    {topic:"Whole generic result",assessment:"The output retains canQ, age, fit, prefix and fourth equality, then both chosen witnesses, their canonical proofs, clocks, physical edges, admissibility, width equalities, complete supplier packets, prefixes and guarded late records."},
+    {topic:"Carrier conservation",assessment:"Three exact nine-span definition transformations replace the first historical carrier with the complete previous carrier and append the new conditional result. Every other old field and all witness ordering are conserved."},
+    {topic:"Inner T0 guard",assessment:"The new inner implication requires the existing V=0, lowThird(c)=1 and lowThird(g)=0 guards. The existing forced-growth packet is applied to the same d/e/f/g, giving the exact g prefix5,14,4 and fourth9."},
+    {topic:"Existing age and width only",assessment:"The retained time>=53 and LF>=8 with LF=LG suffice for the helper at time-45 and widthLG. No new age, width, first-hit or ancestry premise is introduced."},
+    {topic:"Outer history",assessment:"The full10 theorem retains the whole original history first, reuses its same w/z/y block, keeps the w nongrowth/reflected-carry-zero/U-zero guards, then retains the same x/a block and a nongrowth/third-carry-zero guards."},
+    {topic:"Supplier composition",assessment:"The existing VZero, incoming, two-older, forced-growth and fifth-column APIs compose on the same time,a,LA,H,J,V parameters. Their proofs are consumed without reproof; no independent witnesses are equated."},
+    {topic:"Late clock limitation",assessment:"At the original history clock, the h and k late records still require time>=146 and time>=147 respectively. This source proves neither bound and does not claim unconditional late membership."},
+    {topic:"Existing original custody",assessment:"The exact accepted514/217 source hashes match the literal original restoration projections, which retain their object/archive/RAW/acceptance metadata. This review does not materialize or replay those originals."},
+    {topic:"Verification boundary",assessment:"All new source bodies, two whole audit types and owning supplier APIs were read. This is a source/API review, with no Lean/native execution or full131-context author reproduction; actual native sufficiency remains pending."}
+  ];
+  const blocking=checks.filter(c=>!c.pass).map(c=>({label:c.label,evidence:c.evidence}));
+  return {
+    schema:"R94_C328_TZERO_WHOLE_SOURCE_R1_INDEPENDENT_REVIEW_V1",reviewer:"/root/verification_route",source_author:"/root/proof_inventory",
+    status:blocking.length?"SOURCE_REVIEW_FINDINGS":"SOURCE_API_REVIEW_PASS_NATIVE_PENDING",
+    genuine_independent_source_API_review:true,whole_new_source_review:true,whole_parent_proof_review:false,whole131_context_reproduction:false,
+    source:boxes.source.pin,historical_source:boxes.old_source.pin,audit:boxes.audit.pin,reviewed_handoff:boxes.handoff.pin,interfaces:boxes.interfaces.pin,contract:boxes.contract.pin,
+    namespace_repair_conservation:boxes.repair_conservation.pin,check_count:checks.length,source_API_assessment_count:assessments.length,all_checks_pass:blocking.length===0,checks,
+    assessments,blocking_findings:blocking,selected_subject_corrections:[],resolved_subject_findings:[{finding:"Missing NormalizationBridge open for two canonical_admissible calls",finding_author:"/root/verification_route",source_author_repair:"/root/proof_inventory",old_source:boxes.old_source.pin,selected_source:boxes.source.pin,conservation:boxes.repair_conservation.pin,audit_unchanged:true}],
+    full_public_interfaces:I.endpoints,complete_result_predicates:I.complete_result_predicates,complete_carrier_inverses:C.complete_definition_inverses,complete_selected_source:S,complete_imported_audit:A,
+    owning_API_pins:I.supplier_public_types.map(x=>({module:x.module,theorem:x.theorem,source:x.source})),
+    input_pins:Object.fromEntries(Object.entries(boxes).map(([k,b])=>[k,b.pin])),
+    reused_external_authorities:[{scope:"Unchanged fifth-column parent",receipt:boxes.BP169.pin,checks_not_reexecuted:169},{scope:"Unchanged fourth-nine specialization",receipt:boxes.PI66.pin,checks_not_reexecuted:66}],
+    runtime_qualification:"Historical context and peer labels remain literal; selected source is an explicit namespace-only overlay. Current17 acceptance is not inferred. Full native compile/same-object replay/imported audit remains required.",
+    native:"NOT_RUN",Lean_execution:"NOT_RUN",accepted_proof_reexecutions:0,original_endpoint_calls:0,opaque_acquisitions:0,controls_changed:false,refs_changed:false,frozen17_changed:false
+  };
+}

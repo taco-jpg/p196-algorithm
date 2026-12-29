@@ -1,0 +1,28 @@
+function lookupSelectedFwdW3(dataSources,treeSource,queries){
+  const defs={};
+  function parseTree(src){
+    const tokens=src.match(/\(|\)|\.node|\.empty|leaf\d+|\d+/g)||[];
+    if(tokens.join("")!==src.replace(/\s/g,""))throw Error("Unrecognized tree syntax");
+    let pos=0;
+    function walk(){
+      const t=tokens[pos++];
+      if(t===".empty")return null;
+      if(t==="("){if(tokens[pos++]!==".node")throw Error("Expected node");
+        const key=Number(tokens[pos++]),rank=Number(tokens[pos++]);
+        const left=walk(),right=walk();if(tokens[pos++]!==")")throw Error("Expected close");
+        return{key,rank,left,right};}
+      if(/^leaf\d+$/.test(t)){if(!(t in defs))throw Error("Missing leaf");return defs[t];}
+      throw Error("Bad tree token "+t);
+    }
+    const tree=walk();if(pos!==tokens.length)throw Error("Unused tree input");return tree;
+  }
+  for(const raw of dataSources){for(const line of raw.split("\n")){
+    const m=line.match(/^def (leaf\d+) : CodeTree := (.*)$/);if(m)defs[m[1]]=parseTree(m[2]);
+  }}
+  if(Object.keys(defs).length!==16)throw Error("Expected16 literal leaves");
+  const match=treeSource.match(/^def fset : CodeTree := (.*)$/m);
+  if(!match)throw Error("Missing fset");const tree=parseTree(match[1]);
+  return queries.map(word=>{const code=word.reduce((a,d)=>19*a+d,1);let n=tree;const path=[];
+    while(n){path.push(n.key);if(code===n.key)return{word,code,result:{some:n.rank},path};n=code<n.key?n.left:n.right;}
+    return{word,code,result:null,path};});
+}

@@ -1,0 +1,39 @@
+function(I,U){
+const checks=[];
+function check(name,ok,detail=null){checks.push({name,pass:!!ok,detail});if(!ok)throw Error(name);}
+function identity(name,x){check(name+".bytes",U.bytes(x.raw)===x.pin.bytes);check(name+".git",U.git(x.raw)===x.pin.blob);check(name+".sha256",U.sha256(x.raw)===x.pin.sha256);}
+identity("old_source",I.old_source);identity("audit",I.audit);identity("saved_diagnostic",I.saved_diagnostic);
+check("patch_count",I.patches.length===8);
+let selected=I.old_source.raw;
+for(const s of I.patches){const at=s.offset_before_application;check("forward."+s.label,selected.slice(at,at+s.before.length)===s.before);selected=selected.slice(0,at)+s.after+selected.slice(at+s.before.length);}
+identity("selected_source",{raw:selected,pin:I.expected_selected_source});
+let reversed=selected;
+for(const s of [...I.patches].reverse()){const at=s.offset_before_application;check("inverse."+s.label,reversed.slice(at,at+s.after.length)===s.after);reversed=reversed.slice(0,at)+s.before+reversed.slice(at+s.after.length);}
+check("whole_source_inverse",reversed===I.old_source.raw);
+const marker="def CanonicalTwoNineNineNongrowingFiftyClockData";
+const oldAt=I.old_source.raw.indexOf(marker),newAt=selected.indexOf(marker);
+check("public_marker_unique",oldAt>=0&&newAt>=0&&selected.indexOf(marker,newAt+1)<0);
+check("complete_public_suffix_literal",selected.slice(newAt)===I.old_source.raw.slice(oldAt));
+const headerLines=x=>(x.match(/^(?:import|open|namespace|end|set_option).*$/gm)||[]);
+check("imports_namespaces_options_literal",U.eq(headerLines(selected),headerLines(I.old_source.raw)));
+const publicNames=x=>(x.match(/^(?:def|theorem)\s+\S+/gm)||[]);
+check("public_declarations_literal",U.eq(publicNames(selected),publicNames(I.old_source.raw))&&publicNames(selected).length===2);
+check("audit_no_mutation",I.audit.raw.includes("example")&&I.audit.raw.includes("#print axioms Direct196Nongrowth.CanonicalTwoNineNineNongrowingFiftyClock.actual_two_nine_nine_nongrowing_fifty_clock"));
+check("scalar_literal",selected.includes(I.private_scalar));
+check("scalar_single_insertion",selected.split("private theorem width_six_growing_third_impossible").length===2);
+check("scalar_existing_port_mapping",selected.includes("(p 2) (carry p 5) (carry p 3) (carry p 4)\n        bound highBit highTwoBit lowLaw highLaw emitted"));
+check("orientation_edits_two",I.patches.filter(x=>x.label.startsWith("width_orientation.")).length===2);
+check("simp_edits_four",I.patches.filter(x=>x.label.startsWith("simp_")).length===4);
+check("no_proof_holes",!/(?:^|\s)(?:sorry|admit|axiom)(?:\s|$)/m.test(selected));
+check("no_linter_relaxation",!(selected.match(/^set_option.*linter.*false.*$/gm)||[]).length);
+const diagnosticLines=I.saved_diagnostic.raw.split("\n");
+const observed=[];
+for(const line of I.expected_diagnostic_lines){const re=new RegExp("CanonicalTwoNineNineNongrowingFiftyClock\\.lean:"+line+":\\d+: error:");const found=diagnosticLines.filter(x=>re.test(x));check("saved_diagnostic."+line,found.length===1);observed.push({line,exact_message:found[0]});}
+check("native_not_run",I.status.native==="NOT_RUN"&&I.status.original_endpoint_calls===0);
+check("audit_full6_scope",I.audit.raw.includes("(time : Nat) (a : Nat → Nat) (LA H J : Nat)")&&I.audit.raw.includes("(data : CanonicalTwoNineNineNongrowingWidthClockData time a LA H J)"));
+check("scope_no_public_premise_change",selected.slice(newAt)===I.old_source.raw.slice(oldAt));
+const sourcePin=I.expected_selected_source;
+const conservation={schema:"R94_C329_FIFTY_CLOCK_PROOF_R1_CONSERVATION_V1",author:"proof_inventory",old_source:I.old_source,selected_source:{pin:sourcePin,raw:selected},unchanged_audit:I.audit,ordered_edits:I.patches,inverse_order:"Reverse ordered_edits and replace at offset_before_application",whole_inverse:{exact:true,old_source_git:U.git(reversed),old_source_bytes:U.bytes(reversed),old_source_sha256:U.sha256(reversed)},public_suffix:{old_offset:oldAt,new_offset:newAt,raw:selected.slice(newAt),byte_identical:true},measured_failure:{saved_original:I.saved_diagnostic.pin,context:I.native_context,diagnostics:observed},repair_classification:{type_errors:"Two private width equalities use the symmetric edge equality.",lint_errors:"Four measured unnecessarySimpa terms use simp, with options unchanged.",omega_failure:"The existing normalized carry equations are passed to a closed scalar lemma, avoiding the large physical context and raw reflected-index expressions.",mathematical_premise_change:false},scalar_argument:{inputs:"X=p2, B=carry p5, R=carry p3, S=carry p4; existing bounds and normalized lowLaw/highLaw/emitted.",zero_case:"B=0 forces S=1, X=9 and R=0; highStep then forces S=0.",one_case:"B=1 bounds the second remainder by8 and the first by9, contradicting sum18.",external_support:I.external_support},status:I.status};
+const author={schema:"R94_C329_FIFTY_CLOCK_PROOF_R1_AUTHOR_CHECK_V1",author:"proof_inventory",genuine_independent_review:false,subjects:{old_source:I.old_source.pin,selected_source:sourcePin,audit:I.audit.pin,saved_diagnostic:I.saved_diagnostic.pin},scope:{modules:1,endpoints:1,full_explicit_inputs:6,public_interface_changed:false,audit_changed:false,edits:8},check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),blocking_findings:[],checks,external_scalar_support:I.external_support,unresolved:"Lean compilation, official replay and imported audit for this selected source remain NOT_RUN; external source review is separate.",status:I.status};
+return {source:selected,conservation:U.canonical(conservation),author:U.canonical(author)};
+}

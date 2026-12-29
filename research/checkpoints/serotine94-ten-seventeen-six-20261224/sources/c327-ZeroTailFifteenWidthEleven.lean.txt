@@ -1,0 +1,468 @@
+import P196.Prefix10171.Branch1279.PhysicalTransport
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+The complete SAME variable-width physical chain has original g width at least11.
+Only the remaining center coefficient at widths8,9,10 is finite.
+The certificate uses ordinary decide on original carry/nextColumns semantics.
+No fixed-width witness predicate, canonical choice, numeric orbit fact, or
+previous full-word search is used by the theorem.
+-/
+
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+
+namespace Direct196Nongrowth.ZeroTailFifteenWidthEleven
+
+private def rowAt : List Nat → Nat → Nat
+  | [], _ => 0
+  | q :: _, 0 => q
+  | _ :: qs, i + 1 => rowAt qs i
+
+private def tabulate (n : Nat) (f : Nat → Nat) : List Nat :=
+  match n with
+  | 0 => []
+  | n + 1 => f 0 :: tabulate n (fun i => f (i + 1))
+
+private theorem tabulate_length (n : Nat) (f : Nat → Nat) :
+    (tabulate n f).length = n := by
+  induction n generalizing f with
+  | zero => rfl
+  | succ n ih => simp only [tabulate, List.length_cons, ih]
+
+private theorem at_tabulate (n : Nat) (f : Nat → Nat) (i : Nat)
+    (hi : i < n) : rowAt (tabulate n f) i = f i := by
+  induction n generalizing f i with
+  | zero => omega
+  | succ n ih =>
+    cases i with
+    | zero => rfl
+    | succ i =>
+      exact ih (fun j => f (j + 1)) i (by omega)
+
+private theorem at_append_left (xs ys : List Nat) (i : Nat)
+    (hi : i < xs.length) : rowAt (xs ++ ys) i = rowAt xs i := by
+  induction xs generalizing i with
+  | nil => simp only [List.length_nil] at hi; omega
+  | cons q qs ih =>
+    cases i with
+    | zero => rfl
+    | succ i =>
+      exact ih i (by simpa only [List.length_cons, Nat.succ_lt_succ_iff] using hi)
+
+private theorem at_append_boundary (xs ys : List Nat) :
+    rowAt (xs ++ ys) xs.length = rowAt ys 0 := by
+  induction xs with
+  | nil => rfl
+  | cons q qs ih => exact ih
+
+/-- Compute output digits once, carrying the supplied initial port. -/
+private def digitsFrom (q : Nat → Nat) (n k c : Nat) : List Nat × Nat :=
+  match n with
+  | 0 => ([], c)
+  | n + 1 =>
+    let tail := digitsFrom q n (k + 1) ((q k + c) / 10)
+    ((q k + c) % 10 :: tail.1, tail.2)
+
+private theorem digitsFrom_correct (q : Nat → Nat) (n k : Nat) :
+    (digitsFrom q n k (carry q k)).1.length = n ∧
+    (digitsFrom q n k (carry q k)).2 = carry q (k + n) ∧
+    ∀ i, i < n →
+      rowAt (digitsFrom q n k (carry q k)).1 i = output q (k + i) := by
+  induction n generalizing k with
+  | zero =>
+    refine ⟨rfl, ?_, ?_⟩
+    · simp only [digitsFrom, Nat.add_zero]
+    · intro i hi
+      omega
+  | succ n ih =>
+    have tail := ih (k + 1)
+    have step : (q k + carry q k) / 10 = carry q (k + 1) := rfl
+    simp only [digitsFrom, step]
+    refine ⟨?_, ?_, ?_⟩
+    · simpa only [List.length_cons] using congrArg Nat.succ tail.1
+    · have index : k + 1 + n = k + (n + 1) := by omega
+      exact tail.2.1.trans (congrArg (carry q) index)
+    · intro i hi
+      cases i with
+      | zero => simp only [rowAt, Nat.add_zero, output]
+      | succ i =>
+        have eq := tail.2.2 i (by omega)
+        simpa only [rowAt, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using eq
+
+private def outputRow (xs : List Nat) : List Nat :=
+  let d := digitsFrom (rowAt xs) xs.length 0 0
+  if d.2 = 0 then d.1 else d.1 ++ [d.2]
+
+private theorem outputRow_correct (xs : List Nat) :
+    (outputRow xs).length = nextWidth (rowAt xs) xs.length ∧
+    ∀ i, i < (outputRow xs).length →
+      rowAt (outputRow xs) i = extended (rowAt xs) xs.length i := by
+  let d := digitsFrom (rowAt xs) xs.length 0 0
+  have hd := digitsFrom_correct (rowAt xs) xs.length 0
+  have lenD : d.1.length = xs.length := hd.1
+  have endD : d.2 = carry (rowAt xs) xs.length := by
+    simpa only [Nat.zero_add] using hd.2.1
+  have digitD : ∀ i, i < xs.length → rowAt d.1 i = output (rowAt xs) i := by
+    intro i hi
+    simpa only [Nat.zero_add] using hd.2.2 i hi
+  by_cases zero : carry (rowAt xs) xs.length = 0
+  · have dzero : d.2 = 0 := endD.trans zero
+    have rowEq : outputRow xs = d.1 := by
+      change (if d.2 = 0 then d.1 else d.1 ++ [d.2]) = d.1
+      exact if_pos dzero
+    refine ⟨?_, ?_⟩
+    · simpa only [rowEq, nextWidth, zero, if_true] using lenD
+    · intro i hi
+      have fit : i < xs.length := by simpa only [rowEq, lenD] using hi
+      rw [rowEq, digitD i fit]
+      simp only [extended, fit, if_true]
+  · have dnonzero : d.2 ≠ 0 := by intro h; exact zero (endD.symm.trans h)
+    have rowEq : outputRow xs = d.1 ++ [d.2] := by
+      change (if d.2 = 0 then d.1 else d.1 ++ [d.2]) = d.1 ++ [d.2]
+      exact if_neg dnonzero
+    have rowLen : (outputRow xs).length = xs.length + 1 := by
+      simp only [rowEq, List.length_append, List.length_cons, List.length_nil, lenD]
+    refine ⟨?_, ?_⟩
+    · simpa only [nextWidth, zero, if_false] using rowLen
+    · intro i hi
+      by_cases fit : i < xs.length
+      · rw [rowEq, at_append_left d.1 [d.2] i (by omega), digitD i fit]
+        simp only [extended, fit, if_true]
+      · have index : i = xs.length := by omega
+        subst i
+        rw [rowEq, ← lenD, at_append_boundary]
+        simpa only [rowAt, extended, Nat.lt_irrefl, if_false, lenD] using endD
+
+private def nextRow (xs : List Nat) : List Nat :=
+  let ys := outputRow xs
+  tabulate ys.length (fun i => rowAt ys i + rowAt ys (ys.length - 1 - i))
+
+private theorem nextRow_physical (xs : List Nat) :
+    PhysicalStep (rowAt xs) (rowAt (nextRow xs)) xs.length (nextRow xs).length := by
+  have out := outputRow_correct xs
+  have lengthNext : (nextRow xs).length = (outputRow xs).length := by
+    exact tabulate_length _ _
+  refine ⟨lengthNext.trans out.1, ?_⟩
+  intro i hi
+  have fit : i < (outputRow xs).length := by omega
+  have mirrorFit : (outputRow xs).length - 1 - i < (outputRow xs).length := by omega
+  have direct := out.2 i fit
+  have mirror := out.2 ((outputRow xs).length - 1 - i) mirrorFit
+  have row :
+      rowAt (nextRow xs) i =
+      extended (rowAt xs) xs.length i +
+        extended (rowAt xs) xs.length ((outputRow xs).length - 1 - i) := by
+    exact (at_tabulate _ _ i fit).trans (congrArg₂ Nat.add direct mirror)
+  by_cases zero : carry (rowAt xs) xs.length = 0
+  · have width : (outputRow xs).length = xs.length := by
+      simpa only [nextWidth, zero, if_true] using out.1
+    have firstFit : i < xs.length := by omega
+    have secondFit : xs.length - 1 - i < xs.length := by omega
+    simpa only [width, nextColumns, zero, if_true, columnSum, reflected,
+      extended, firstFit, secondFit] using row
+  · have width : (outputRow xs).length = xs.length + 1 := by
+      simpa only [nextWidth, zero, if_false] using out.1
+    simpa only [width, nextColumns, zero, if_false, columnSum, reflected] using row
+
+private def Represents (q : Nat → Nat) (L : Nat) (xs : List Nat) : Prop :=
+  L = xs.length ∧ ∀ i, i < L → q i = rowAt xs i
+
+private theorem step_represents
+    (q r : Nat → Nat) (W N : Nat) (xs : List Nat)
+    (same : Represents q W xs) (edge : PhysicalStep q r W N) :
+    Represents r N (nextRow xs) := by
+  rcases same with ⟨rfl, same⟩
+  have exactStep := nextRow_physical xs
+  have endEq := carry_congr_upto q (rowAt xs) xs.length same xs.length (by omega)
+  have widthEq : nextWidth q xs.length = nextWidth (rowAt xs) xs.length := by
+    simp only [nextWidth, endEq]
+  have targetWidth : N = (nextRow xs).length :=
+    edge.1.trans (widthEq.trans exactStep.1.symm)
+  refine ⟨targetWidth, ?_⟩
+  intro i hi
+  have columnEq : nextColumns q xs.length i = nextColumns (rowAt xs) xs.length i := by
+    by_cases zero : carry q xs.length = 0
+    · have targetZero : carry (rowAt xs) xs.length = 0 := endEq.symm.trans zero
+      have oldWidth : N = xs.length := by
+        simpa only [nextWidth, zero, if_true] using edge.1
+      have firstFit : i < xs.length := by omega
+      have secondFit : xs.length - 1 - i < xs.length := by omega
+      simp only [nextColumns, zero, targetZero, if_true, columnSum, reflected]
+      exact congrArg₂ Nat.add
+        (output_congr_upto q (rowAt xs) xs.length same i firstFit)
+        (output_congr_upto q (rowAt xs) xs.length same (xs.length - 1 - i) secondFit)
+    · have targetNonzero : carry (rowAt xs) xs.length ≠ 0 := by
+        intro h
+        exact zero (endEq.trans h)
+      simp only [nextColumns, zero, targetNonzero, if_false, columnSum, reflected]
+      exact congrArg₂ Nat.add
+        (extended_congr_upto q (rowAt xs) xs.length same i)
+        (extended_congr_upto q (rowAt xs) xs.length same (xs.length + 1 - 1 - i))
+  exact (edge.2 i hi).trans (columnEq.trans ((exactStep.2 i (by omega)).symm))
+
+/-- All conditions below refer to the original supplied words and widths. -/
+def ZeroTailFifteenWidthPorts
+    (T : Nat) (g f e d c b a x y z w : Nat → Nat)
+    (LG LF LE LD LC LB LA LX LY LZ LW : Nat) : Prop :=
+  T ≤ 1 ∧
+  Prefix g LG 5 14 (4 + 5 * T) ∧ g 3 = 9 - T ∧
+  Prefix f LF 11 8 9 ∧ f 3 = 18 ∧
+  Prefix e LE 2 10 18 ∧ e 3 = 8 ∧
+  Prefix d LD 5 1 17 ∧ d 3 = 18 ∧
+  Prefix c LC 10 3 15 ∧ c 3 = 18 ∧
+  Prefix b LB 1 4 9 ∧ b 3 = 15 ∧
+  Prefix a LA 2 9 9 ∧ Prefix x LX 5 9 9 ∧
+  Prefix y LY 10 18 18 ∧ Prefix z LZ 1 10 18 ∧ Prefix w LW 3 1 18 ∧
+  carry g LG = 0 ∧ carry f LF = 1 ∧
+  carry e LE = 0 ∧ carry d LD = 0 ∧ carry c LC = 1 ∧
+  carry b LB = 0 ∧ carry a LA = 0 ∧ carry x LX = 0 ∧
+  carry y LY = 1 ∧ carry z LZ = 0 ∧
+  carry g 3 = T ∧ carry g (LG - 4) = T ∧
+  carry e (LE - 4) = 1 ∧ carry d (LD - 4) = 1 ∧
+  carry c 3 = 1 ∧ carry a 3 = 0 ∧
+  y 3 ≤ 5 ∧ carry w (LW - 3) = 0
+
+structure ZeroTailFifteenWidthHistory
+    (T : Nat) (g f e d c b a x y z w : Nat → Nat)
+    (LG LF LE LD LC LB LA LX LY LZ LW : Nat) : Prop where
+  lowerG : 8 ≤ LG
+  admissibleG : Admissible LG g
+  admissibleF : Admissible LF f
+  admissibleE : Admissible LE e
+  admissibleD : Admissible LD d
+  admissibleC : Admissible LC c
+  admissibleB : Admissible LB b
+  admissibleA : Admissible LA a
+  admissibleX : Admissible LX x
+  admissibleY : Admissible LY y
+  admissibleZ : Admissible LZ z
+  admissibleW : Admissible LW w
+  edgeG : PhysicalStep g f LG LF
+  edgeF : PhysicalStep f e LF LE
+  edgeE : PhysicalStep e d LE LD
+  edgeD : PhysicalStep d c LD LC
+  edgeC : PhysicalStep c b LC LB
+  edgeB : PhysicalStep b a LB LA
+  edgeA : PhysicalStep a x LA LX
+  edgeX : PhysicalStep x y LX LY
+  edgeY : PhysicalStep y z LY LZ
+  edgeZ : PhysicalStep z w LZ LW
+  ports : ZeroTailFifteenWidthPorts T g f e d c b a x y z w LG LF LE LD LC LB LA LX LY LZ LW
+
+private def shortSeed (K T X : Nat) : List Nat :=
+  match K with
+  | 0 => [5, 14, 4 + 5 * T, 9 - T, 9 - T, 4 + 5 * T, 14, 5]
+  | 1 => [5, 14, 4 + 5 * T, 9 - T, X, 9 - T, 4 + 5 * T, 14, 5]
+  | _ => [5, 14, 4 + 5 * T, 9 - T, X, X, 9 - T, 4 + 5 * T, 14, 5]
+
+private theorem shortSeed_represents
+    (g : Nat → Nat) (LG T : Nat)
+    (ha : Admissible LG g) (lower : 8 ≤ LG) (upper : LG ≤ 10)
+    (prefix : Prefix g LG 5 14 (4 + 5 * T)) (fourth : g 3 = 9 - T) :
+    Represents g LG (shortSeed (LG - 8) T (g 4)) := by
+  have sizes : LG = 8 ∨ LG = 9 ∨ LG = 10 := by omega
+  rcases prefix with ⟨_, first, second, third⟩
+  rcases sizes with rfl | rfl | rfl
+  all_goals
+    refine ⟨by decide, ?_⟩
+    intro i hi
+    have mirror := ha.2.2.2.1 i hi
+    have indices : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨
+        i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 := by omega
+    rcases indices with rfl | rfl | rfl | rfl | rfl | rfl |
+      rfl | rfl | rfl | rfl <;>
+      simp only [shortSeed, rowAt, Nat.reduceSub] at mirror ⊢ <;> omega
+
+/-- Exactly three widths, two carry bits, and one bounded center coefficient. -/
+private def SmallCenterPorts (K T X : Nat) : Prop :=
+  let g := shortSeed K T X
+  let f := nextRow g
+  let e := nextRow f
+  let d := nextRow e
+  let c := nextRow d
+  let b := nextRow c
+  let a := nextRow b
+  let x := nextRow a
+  let y := nextRow x
+  let z := nextRow y
+  let w := nextRow z
+  ZeroTailFifteenWidthPorts T (rowAt g) (rowAt f) (rowAt e) (rowAt d) (rowAt c) (rowAt b) (rowAt a) (rowAt x) (rowAt y) (rowAt z) (rowAt w)
+    g.length f.length e.length d.length c.length b.length a.length x.length y.length z.length w.length
+
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 10000 in
+private theorem small_center_obstruction :
+    ∀ K : Fin 3, ∀ T : Fin 2, ∀ X : Fin 19,
+    (K.val = 1 → X.val % 2 = 0) →
+    ¬ SmallCenterPorts K.val T.val X.val := by
+  unfold SmallCenterPorts ZeroTailFifteenWidthPorts Prefix
+  decide
+
+private theorem step_width_lower
+    (q r : Nat → Nat) (W N : Nat) (edge : PhysicalStep q r W N) :
+    W ≤ N := by
+  rw [edge.1, nextWidth]
+  split <;> omega
+
+theorem physical_zero_tail_fifteen_width_eleven
+    (T : Nat) (g f e d c b a x y z w : Nat → Nat)
+    (LG LF LE LD LC LB LA LX LY LZ LW : Nat)
+    (data : ZeroTailFifteenWidthHistory T g f e d c b a x y z w LG LF LE LD LC LB LA LX LY LZ LW) :
+    ZeroTailFifteenWidthHistory T g f e d c b a x y z w LG LF LE LD LC LB LA LX LY LZ LW ∧
+    11 ≤ LG := by
+  refine ⟨data, ?_⟩
+  by_cases large : 11 ≤ LG
+  · exact large
+  have upper : LG ≤ 10 := by omega
+  have fitG : 8 ≤ LG := data.lowerG
+  have ports := data.ports
+  have bitT : T ≤ 1 := ports.1
+  have prefixG : Prefix g LG 5 14 (4 + 5 * T) := ports.2.1
+  have fourthG : g 3 = 9 - T := ports.2.2.1
+  have centerBound : g 4 ≤ 18 := data.admissibleG.2.2.1 4 (by omega)
+  let K : Fin 3 := ⟨LG - 8, by omega⟩
+  let TT : Fin 2 := ⟨T, by omega⟩
+  let X : Fin 19 := ⟨g 4, by omega⟩
+  let gs := shortSeed K.val TT.val X.val
+  let fs := nextRow gs
+  let es := nextRow fs
+  let ds := nextRow es
+  let cs := nextRow ds
+  let bs := nextRow cs
+  let as := nextRow bs
+  let xs := nextRow as
+  let ys := nextRow xs
+  let zs := nextRow ys
+  let ws := nextRow zs
+  have sameG : Represents g LG gs :=
+    shortSeed_represents g LG T data.admissibleG data.lowerG upper prefixG fourthG
+  have sameF : Represents f LF fs :=
+    step_represents g f LG LF gs sameG data.edgeG
+  have sameE : Represents e LE es :=
+    step_represents f e LF LE fs sameF data.edgeF
+  have sameD : Represents d LD ds :=
+    step_represents e d LE LD es sameE data.edgeE
+  have sameC : Represents c LC cs :=
+    step_represents d c LD LC ds sameD data.edgeD
+  have sameB : Represents b LB bs :=
+    step_represents c b LC LB cs sameC data.edgeC
+  have sameA : Represents a LA as :=
+    step_represents b a LB LA bs sameB data.edgeB
+  have sameX : Represents x LX xs :=
+    step_represents a x LA LX as sameA data.edgeA
+  have sameY : Represents y LY ys :=
+    step_represents x y LX LY xs sameX data.edgeX
+  have sameZ : Represents z LZ zs :=
+    step_represents y z LY LZ ys sameY data.edgeY
+  have sameW : Represents w LW ws :=
+    step_represents z w LZ LW zs sameZ data.edgeZ
+  have fitF : 8 ≤ LF :=
+    Nat.le_trans fitG (step_width_lower g f LG LF data.edgeG)
+  have fitE : 8 ≤ LE :=
+    Nat.le_trans fitF (step_width_lower f e LF LE data.edgeF)
+  have fitD : 8 ≤ LD :=
+    Nat.le_trans fitE (step_width_lower e d LE LD data.edgeE)
+  have fitC : 8 ≤ LC :=
+    Nat.le_trans fitD (step_width_lower d c LD LC data.edgeD)
+  have fitB : 8 ≤ LB :=
+    Nat.le_trans fitC (step_width_lower c b LC LB data.edgeC)
+  have fitA : 8 ≤ LA :=
+    Nat.le_trans fitB (step_width_lower b a LB LA data.edgeB)
+  have fitX : 8 ≤ LX :=
+    Nat.le_trans fitA (step_width_lower a x LA LX data.edgeA)
+  have fitY : 8 ≤ LY :=
+    Nat.le_trans fitX (step_width_lower x y LX LY data.edgeX)
+  have fitZ : 8 ≤ LZ :=
+    Nat.le_trans fitY (step_width_lower y z LY LZ data.edgeY)
+  have fitW : 8 ≤ LW :=
+    Nat.le_trans fitZ (step_width_lower z w LZ LW data.edgeZ)
+  have evenCenter : K.val = 1 → X.val % 2 = 0 := by
+    intro one
+    have lengthNine : LG = 9 := by
+      change LG - 8 = 1 at one
+      omega
+    exact data.admissibleG.2.2.2.2 4 (by omega) (by omega)
+  have carryG := carry_congr_upto g (rowAt gs) LG sameG.2
+  have carryF := carry_congr_upto f (rowAt fs) LF sameF.2
+  have carryE := carry_congr_upto e (rowAt es) LE sameE.2
+  have carryD := carry_congr_upto d (rowAt ds) LD sameD.2
+  have carryC := carry_congr_upto c (rowAt cs) LC sameC.2
+  have carryB := carry_congr_upto b (rowAt bs) LB sameB.2
+  have carryA := carry_congr_upto a (rowAt as) LA sameA.2
+  have carryX := carry_congr_upto x (rowAt xs) LX sameX.2
+  have carryY := carry_congr_upto y (rowAt ys) LY sameY.2
+  have carryZ := carry_congr_upto z (rowAt zs) LZ sameZ.2
+  have carryW := carry_congr_upto w (rowAt ws) LW sameW.2
+  have finitePorts : SmallCenterPorts K.val TT.val X.val := by
+    change ZeroTailFifteenWidthPorts TT.val (rowAt gs) (rowAt fs) (rowAt es) (rowAt ds) (rowAt cs) (rowAt bs) (rowAt as) (rowAt xs) (rowAt ys) (rowAt zs) (rowAt ws)
+      gs.length fs.length es.length ds.length cs.length bs.length as.length xs.length ys.length zs.length ws.length
+    change ZeroTailFifteenWidthPorts T (rowAt gs) (rowAt fs) (rowAt es) (rowAt ds) (rowAt cs) (rowAt bs) (rowAt as) (rowAt xs) (rowAt ys) (rowAt zs) (rowAt ws)
+      gs.length fs.length es.length ds.length cs.length bs.length as.length xs.length ys.length zs.length ws.length
+    unfold ZeroTailFifteenWidthPorts Prefix at ports ⊢
+    simp only [
+      sameG.2 0 (by omega),
+      sameG.2 1 (by omega),
+      sameG.2 2 (by omega),
+      sameG.2 3 (by omega),
+      sameF.2 0 (by omega),
+      sameF.2 1 (by omega),
+      sameF.2 2 (by omega),
+      sameF.2 3 (by omega),
+      sameE.2 0 (by omega),
+      sameE.2 1 (by omega),
+      sameE.2 2 (by omega),
+      sameE.2 3 (by omega),
+      sameD.2 0 (by omega),
+      sameD.2 1 (by omega),
+      sameD.2 2 (by omega),
+      sameD.2 3 (by omega),
+      sameC.2 0 (by omega),
+      sameC.2 1 (by omega),
+      sameC.2 2 (by omega),
+      sameC.2 3 (by omega),
+      sameB.2 0 (by omega),
+      sameB.2 1 (by omega),
+      sameB.2 2 (by omega),
+      sameB.2 3 (by omega),
+      sameA.2 0 (by omega),
+      sameA.2 1 (by omega),
+      sameA.2 2 (by omega),
+      sameA.2 3 (by omega),
+      sameX.2 0 (by omega),
+      sameX.2 1 (by omega),
+      sameX.2 2 (by omega),
+      sameX.2 3 (by omega),
+      sameY.2 0 (by omega),
+      sameY.2 1 (by omega),
+      sameY.2 2 (by omega),
+      sameY.2 3 (by omega),
+      sameZ.2 0 (by omega),
+      sameZ.2 1 (by omega),
+      sameZ.2 2 (by omega),
+      sameZ.2 3 (by omega),
+      sameW.2 0 (by omega),
+      sameW.2 1 (by omega),
+      sameW.2 2 (by omega),
+      sameW.2 3 (by omega),
+      carryG LG (by omega),
+      carryF LF (by omega),
+      carryE LE (by omega),
+      carryD LD (by omega),
+      carryC LC (by omega),
+      carryB LB (by omega),
+      carryA LA (by omega),
+      carryX LX (by omega),
+      carryY LY (by omega),
+      carryZ LZ (by omega),
+      carryG 3 (by omega), carryG (LG - 4) (by omega),
+      carryE (LE - 4) (by omega), carryD (LD - 4) (by omega),
+      carryC 3 (by omega), carryA 3 (by omega),
+      carryW (LW - 3) (by omega)] at ports
+    simpa only [sameG.1, sameF.1, sameE.1, sameD.1, sameC.1, sameB.1, sameA.1, sameX.1, sameY.1, sameZ.1, sameW.1] using ports
+  exact False.elim (small_center_obstruction K TT X evenCenter finitePorts)
+
+end Direct196Nongrowth.ZeroTailFifteenWidthEleven

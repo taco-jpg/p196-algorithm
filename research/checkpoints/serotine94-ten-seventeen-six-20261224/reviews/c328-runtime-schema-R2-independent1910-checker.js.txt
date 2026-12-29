@@ -1,0 +1,128 @@
+function reviewC328RuntimeSchemaR2(input,U){
+"use strict";
+const b=input.boxes,CHECKS=[];
+function norm(x){return Array.isArray(x)?x.map(norm):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,norm(x[k])])):x}
+const eq=(a,b)=>JSON.stringify(norm(a))===JSON.stringify(norm(b));
+function ck(label,pass,evidence){const r={label,pass:!!pass};if(evidence!==undefined)r.evidence=evidence;CHECKS.push(r)}
+const tuple=(a,b)=>!!a&&!!b&&a.bytes===b.bytes&&a.sha256===b.sha256&&(!(a.blob||a.git_blob_sha)||!(b.blob||b.git_blob_sha)||(a.blob||a.git_blob_sha)===(b.blob||b.git_blob_sha));
+function raw(k){const x=b[k];if(!x||typeof x.raw!=="string")throw Error("Missing "+k);ck("Input "+k,U.bytes(x.raw)===x.pin.bytes&&U.git(x.raw)===(x.pin.blob||x.pin.git_blob_sha)&&U.sha256(x.raw)===x.pin.sha256,x.pin);return x.raw}
+const j=k=>JSON.parse(raw(k)),BMraw=raw("before_manifest"),Mraw=raw("manifest"),BPraw=raw("before_publisher"),Pub=raw("publisher"),BW=raw("before_workflow"),WF=raw("workflow"),W=raw("wrapper"),Core=raw("core_runner"),BM=JSON.parse(BMraw),M=JSON.parse(Mraw),C=j("conservation"),D=j("DATA"),K=j("contract"),B=j("binding"),P=j("provider134"),S=j("saved124"),O=j("old_manifest"),OB=j("old_binding"),Reg=j("registry"),RI=j("runtime_identity"),RD=j("runtime_download"),CI=j("checker_identity"),BP45=j("BP45");
+const gate="research/checkpoints/serotine94-ten-seventeen-six-20261224/gate-c326-next17/",files=new Map(M.files.map(r=>[r.path,r]));
+function file(p,l){ck(l+" file tuple",!!p&&files.has(p.path)&&tuple(files.get(p.path),p))}
+function pointer(d,p){for(const s of p.slice(1).split("/"))d=d[s.replace(/~1/g,"/").replace(/~0/g,"~")];return d}
+
+ck("Root repair author/schema",C.author==="/root"&&C.schema==="R94_C328_RUNTIME_SCHEMA_REPAIR_CONSERVATION_V1");
+for(const k of["manifest","publisher","workflow"]){ck("Selected "+k,tuple(C.selected[k],b[k].pin));ck("Previous "+k,tuple(C.previous[k],b["before_"+k].pin))}
+ck("Publisher single exact span inverse",BPraw.split(C.publisher_span.before).length===2&&Pub.split(C.publisher_span.after).length===2&&BPraw.replace(C.publisher_span.before,C.publisher_span.after)===Pub&&Pub.replace(C.publisher_span.after,C.publisher_span.before)===BPraw);
+ck("Workflow single digest inverse",BW.split(U.sha256(BMraw)).length===2&&WF.split(U.sha256(Mraw)).length===2&&BW.replace(U.sha256(BMraw),U.sha256(Mraw))===WF&&WF.replace(U.sha256(Mraw),U.sha256(BMraw))===BW);
+const oldfiles=new Map(BM.files.map(r=>[r.path,r])),adds=M.files.filter(r=>!oldfiles.has(r.path)),mods=M.files.filter(r=>oldfiles.has(r.path)&&!eq(r,oldfiles.get(r.path)));
+ck("Only publisher tuple modification and one provenance append",adds.length===1&&adds[0].path===C.selected.publisher.path&&tuple(adds[0],C.selected.publisher)&&mods.length===1&&mods[0].path===gate+"persist.py"&&tuple(mods[0],C.selected.publisher));
+ck("Historical file order literal",eq(M.files.filter(r=>oldfiles.has(r.path)).map(r=>r.path),BM.files.map(r=>r.path))&&M.files.length===BM.files.length+1);
+ck("Conservation actual file counts",C.old_file_count===BM.files.length&&C.new_file_count===M.files.length);
+const inv=JSON.parse(JSON.stringify(M));inv.independent_DATA=inv.independent_DATA.pin;inv.files=inv.files.filter(r=>oldfiles.has(r.path)).map(r=>r.path===gate+"persist.py"?oldfiles.get(r.path):r);delete inv.runtime_schema_repair;
+ck("Complete old manifest byte inverse and key order",U.canonical(inv)===BMraw);
+ck("Only three top-level field differences",eq([...new Set([...Object.keys(BM),...Object.keys(M)])].filter(k=>!eq(BM[k],M[k])).sort(),["files","independent_DATA","runtime_schema_repair"].sort()));
+for(const k of["targets","execution","contract","recovery_binding","base_commit","finite_branch","runtime","policy","source_parser","historical","source_authorities","original_admission","actual_assembly","provenance"])ck("Literal retained "+k,eq(M[k],BM[k]));
+ck("Both measured old failures retained",!BM.independent_DATA.pin&&tuple(BM.independent_DATA,b.DATA.pin)&&BPraw.includes('manifest["schema"]=="P196_C322_REMAINING14_SINGLE_ARCHIVE_ACTUAL_V1"'));
+ck("R2 authority actual shape",M.independent_DATA.pin&&Array.isArray(M.independent_DATA.assertions)&&M.independent_DATA.assertions.length===8&&new Set(M.independent_DATA.assertions.map(r=>r.pointer)).size===8);
+ck("R2 authority literal receipt/assertions",eq(M.independent_DATA.pin,BM.independent_DATA)&&eq(M.independent_DATA.assertions,C.assertions)&&tuple(M.independent_DATA.pin,b.DATA.pin));
+file(M.independent_DATA.pin,"DATA");
+for(const r of M.independent_DATA.assertions)ck("Executable DATA pointer "+r.pointer,eq(pointer(D,r.pointer),r.equals),r);
+ck("Post-read DATA flags",D.genuine_independent_DATA===true&&D.whole_DATA===true&&D.all_checks_pass===true&&eq(D.blocking_findings,[])&&eq(D.subject_corrections,[]));
+ck("Post-read DATA scope",eq(D.scope,K.scope));
+ck("Post-read DATA wrapper tuple",tuple(D.reviewed_wrapper,files.get(gate+"run_gate.py"))&&tuple(b.wrapper.pin,files.get(gate+"run_gate.py")));
+ck("Post-read DATA contract/binding equality",eq(D.reviewed_contract,M.contract)&&eq(D.reviewed_recovery_binding,M.recovery_binding));
+ck("Publisher actual schema equality",Pub.includes('require(manifest["schema"]=="'+M.schema+'","Exact c326 manifest")'));
+ck("Source-only authority qualification",M.runtime_schema_repair.prior_source_reviews_are_not_runtime_compatibility_proofs===true&&M.runtime_schema_repair.new_theorem_credit===0);
+
+ck("Runtime file-map uniqueness",files.size===M.files.length);
+for(const p of M.files)ck("Runtime pin shape "+p.path,typeof p.path==="string"&&!p.path.startsWith("/")&&!p.path.includes("\\")&&!p.path.split("/").some(x=>["",".",".."].includes(x))&&/^[0-9a-f]{40}$/.test(p.blob)&&Number.isInteger(p.bytes)&&p.bytes>=0&&/^[0-9a-f]{64}$/.test(p.sha256));
+for(const p of[M.contract,M.recovery_binding,M.source_parser])file(p,"Mandatory input");
+ck("Policy is checked by historical identity and active-tree base, without a file-map lookup",eq(M.policy,O.policy)&&M.policy.path==="AGENTS.md"&&Core.includes('for name in ["AGENTS.md","tools/verify.py","tools/lean_source.py",".github/workflows/verify.yml"]:')&&Core.includes('assert (ROOT/name).read_bytes()==original,name'));
+ck("17 targets /24 endpoints /216 inputs and execution join",eq(M.targets,K.targets)&&eq(M.execution,K.execution)&&M.targets.length===17&&M.targets.reduce((n,r)=>n+r.endpoints.length,0)===24&&M.targets.reduce((n,r)=>n+r.full_explicit_inputs,0)===216);
+for(const k of["base_commit","finite_branch","runtime","policy","source_parser"])ck("Historical14 "+k,eq(M[k],O[k]));
+for(const rows of Object.values(M.historical.all_alias_groups))for(const[k,p]of Object.entries(rows))file(p,"Historical "+k);
+for(let i=0;i<M.targets.length;i++){const t=M.targets[i],s=K.source_authorities[i];file(t.source,t.module+" source");file(t.audit,t.module+" audit");ck(t.module+" authority schema",s.module===t.module&&eq(s.source,t.source)&&eq(s.audit,t.audit)&&s.pin&&Array.isArray(s.assertions)&&s.assertions.length>0);file(s.pin,t.module+" authority")}
+ck("Binding actual134 scope/schema",B.schema==="P196_C326_ORIGINAL134_SINGLE_ARCHIVE_BINDING_V1"&&B.status==="READY_EXACT134_ORIGINALS_NO_REBUILD"&&B.actual_admission_bound===true&&eq(B.required_pending_bindings,[])&&eq(B.scope,K.scope)&&B.accepted_original_count===134&&B.historical_original_count===124&&B.new_original_count===10);
+for(const[n,s]of Object.entries(B.authorities)){ck("Original authority "+n,s.pin&&Array.isArray(s.assertions)&&s.assertions.length>0&&new Set(s.assertions.map(r=>r.pointer)).size===s.assertions.length);file(s.pin,"Original "+n)}
+ck("No accepted proof rerun",B.accepted_source_rebuilds===0&&B.accepted_object_replays===0&&B.original_endpoint_calls===0&&P.old_original_rebuilds===0&&P.old_original_replays===0&&P.independent_intake===null);
+const A=B.archive;
+ck("Single8-part archive identity",A.format==="tar.gz"&&A.parent==null&&A.bytes===31357794&&A.sha256==="fd193d1b58276c9161fa7217774404715c3aa2243a13c3b5c1f36fcd4df9409b"&&A.parts.length===8&&new Set(A.parts.map(r=>r.path)).size===8);
+let off=0;for(let i=0;i<A.parts.length;i++){const p=A.parts[i];ck("Archive part offset "+i,p.index===i&&p.offset===off);file(p,"Archive part "+i);off+=p.bytes}ck("Archive total",off===A.bytes&&A.bytes<95000000);
+const members=new Map(B.module_members.map(r=>[r.module,r])),imports=new Map(K.graph.nodes.map(r=>[r.module,r.imports]));
+ck("Original selected order, roots and graph",eq(B.selected_original_order,K.graph.accepted_topological_order)&&eq(B.requested_roots,K.graph.requested_roots)&&eq(B.module_members.map(r=>r.module),B.selected_original_order)&&members.size===134&&imports.size===151&&K.graph.project_edges.length===252);
+ck("Provider exact current binding",eq(P.archive,A)&&eq(P.module_members,B.module_members)&&eq(P.new_originals,B.new_originals)&&eq(P.selected_original_order,B.selected_original_order)&&eq(P.requested_roots,B.requested_roots));
+ck("Provider exact134 record keys",eq(Object.keys(P.original_records).sort(),[...B.selected_original_order].sort()));
+ck("Two preserved traces",B.module_members.filter(r=>r.trace!=null).length===2);
+for(const[m,r]of Object.entries(P.original_records)){const t=members.get(m);ck(m+" original route/import identity",tuple(r.source,t.source)&&tuple(r.object,t.object)&&eq(r.direct_imports,imports.get(m))&&r.source_recompiled===false&&r.object_replayed===false);for(const k of["source","object"])ck(m+" "+k+" member reader shape",t[k].archive_id===A.id&&typeof t[k].member==="string"&&!t[k].member.startsWith("/")&&!t[k].member.split("/").some(x=>["",".",".."].includes(x))&&Number.isInteger(t[k].bytes)&&t[k].bytes>=0&&t[k].bytes<67108864&&/^[0-9a-f]{64}$/.test(t[k].sha256))}
+
+ck("Saved124 member/ordinary identity",tuple(B.historical124.intake,b.saved124.pin)&&tuple(B.historical124.intake,B.historical124.intake_member)&&B.historical124.intake_member.archive_id===A.id);
+ck("Saved124 status/no-rerun shape",S.status==="EXACT_ORIGINAL_BYTES_VALIDATED_BEFORE_RESTORE"&&S.accepted_dependency_rebuilds===0&&S.accepted_dependency_replays===0&&S.replay_ledger_written===false);
+ck("Saved124 exact module sets",eq(Object.keys(S.module_bindings).sort(),[...OB.selected_original_order].sort())&&eq([...S.selected_modules].sort(),[...OB.selected_original_order].sort())&&Object.keys(S.module_bindings).length===124);
+ck("Saved124 archive/clock joins",eq(S.single_recovered_archive,OB.archive)&&eq(S.historical123_intake,OB.historical123.intake)&&S.new_clock_original===OB.clock.module&&S.accepted_clock_recompiled===false&&S.accepted_clock_replayed===false);
+const pm=new Map(OB.module_members.map(r=>[r.module,r]));
+for(const[m,r]of Object.entries(S.module_bindings)){const o=P.original_records[m],t=pm.get(m);
+if(m===OB.clock.module){ck("Clock complete normalization",o.acceptance_kind==="C321_ORIGINAL_STRICT_CLOCK_TARGET"&&r.acceptance_kind==="RAW_OFFICIAL_CHECKER_RECEIPTS"&&eq(r.original_raw_receipt.complete_original_provider_record,o)&&eq(r.original_schema_binding,r.original_raw_receipt));ck("Clock acceptance/flags",eq(r.original_raw_receipt.acceptance,OB.clock.acceptance)&&r.original_raw_receipt.status==="passed"&&r.original_raw_receipt.new_native_acceptance===false&&r.original_raw_receipt.source_recompiled===false&&r.original_raw_receipt.object_replayed===false)}
+else ck(m+" literal normalized historical row",eq(o,r));
+ck(m+" previous route/flags",r.source_recompiled===false&&r.object_replayed===false&&eq(r.direct_imports,imports.get(m))&&tuple(r.source,t.source)&&tuple(r.object,t.object)&&tuple(r.source,o.source)&&tuple(r.object,o.object));
+ck(m+" previous trace shape",t.trace==null?(r.original_trace==null&&r.original_accepted_key==null):(tuple(r.original_trace,t.trace)&&r.original_accepted_key!=null))}
+for(const k of["preflight","postcheck"]){const d=j("old124_"+k);ck("Historical124 "+k,d.status==="passed"&&tuple(B.historical124[k],b["old124_"+k].pin)&&tuple(B.historical124[k],B.historical124[k+"_member"])&&B.historical124[k+"_member"].archive_id===A.id)}
+ck("Original runtime identity shape",eq(RI.files,{"bin/lean":O.runtime.compiler_sha256,"lib/lean/libleanshared.so":O.runtime.libleanshared_sha256})&&RI.version==="Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)");
+ck("Original runtime archive shape",RD.archive_bytes===343842845&&RD.archive_sha256==="6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe");
+ck("Original checker identity shape",CI.source_commit===M.runtime.checker_source_commit&&CI.toolchain===M.runtime.toolchain&&/^[0-9a-f]{64}$/.test(CI.executable_sha256)&&Number.isInteger(CI.executable_bytes));
+for(const[n,k]of[["runtime_identity_member","runtime_identity"],["runtime_download_member","runtime_download"],["official_checker_member","checker_identity"]])ck(n+" archived tuple",B[n].archive_id===A.id&&tuple(B[n],b[k].pin));
+const newRows={};
+ck("Ten originals preserve actual order",B.new_originals.length===10&&eq(B.new_originals.map(r=>r.module),O.targets.slice(0,10).map(t=>t.module)));
+for(let i=0;i<B.new_originals.length;i++){const r=B.new_originals[i],t=O.targets[i],m=t.module,tr=B.new_original_transport[m],ac=j("acceptance_"+m);
+ck(m+" target acceptance source/audit joins",r.module===m&&!S.module_bindings[m]&&eq(r.source,t.source)&&eq(r.audit,t.audit)&&eq(r.endpoints,t.endpoints)&&r.full_explicit_inputs===t.full_explicit_inputs&&tuple(r.acceptance,b["acceptance_"+m].pin)&&tuple(r.acceptance,tr.acceptance_member));
+ck(m+" original acceptance shape",ac.status==="passed"&&ac.verification_scope==="TARGET_ONLY"&&ac.source_commit==="eee96ae444b7662ac67bd3025813059fcc303487"&&String(ac.run_id)==="52507737231"&&String(ac.attempt)==="1"&&ac.module===m&&ac.same_object_preserved===true&&ac.target_lake_trace==null&&ac.canonical_accepted_module_key==null&&ac.accepted_dependency_rebuilds===0&&ac.accepted_dependency_replays===0);
+ck(m+" acceptance metadata joins",eq(ac.source,t.source)&&eq(ac.imported_audit_source,t.audit)&&eq(ac.endpoints,t.endpoints)&&ac.original_dependency_intake_sha256===B.historical124.intake.sha256&&tuple(ac.object,r.object)&&eq(ac.official_checker,CI));
+ck(m+" original member identities",tuple(tr.source_member,t.source)&&tuple(tr.audit_member,t.audit)&&tuple(tr.object_member,r.object)&&tuple(tr.audit_object_member,ac.audit_object));
+for(const k of["acceptance_member","source_member","object_member","audit_member","audit_object_member"])ck(m+" "+k+" archive reader",tr[k].archive_id===A.id&&typeof tr[k].member==="string"&&tr[k].bytes<67108864);
+const names=["compile-"+t.name,"official-replay-"+t.name,"imported-type-audit-"+t.name];
+ck(m+" three stage keys",eq(Object.keys(tr.stages).sort(),[...names].sort()));
+
+for(const name of names){const p=tr.stages[name],v=j("record_"+name),log=raw("log_"+name);
+ck(name+" receipt/log identity",tuple(p.record,b["record_"+name].pin)&&tuple(p.log,b["log_"+name].pin)&&tuple(p.record,ac.actual_stage_receipts[name+".json"])&&tuple(p.log,ac.actual_stage_receipts[name+".log"])&&p.record.archive_id===A.id&&p.log.archive_id===A.id);
+ck(name+" strict pass/resource metadata",v.status==="passed"&&v.returncode===0&&!v.timeout&&!Object.prototype.hasOwnProperty.call(v,"launch_error")&&v.wall_seconds_limit===1200&&v.address_space_bytes===8589934592&&v.stack_bytes===67108864&&Array.isArray(v.cpu_affinity)&&v.cpu_affinity.length===1);
+ck(name+" log hash/length",v.log_bytes===U.bytes(log)&&v.log_sha256===U.sha256(log));
+const cmd=v.command;ck(name+" command shape",Array.isArray(cmd)&&cmd.every(x=>typeof x==="string"));
+ck(name+" exact command read predicates",name.startsWith("official-replay-")?(cmd.length===2&&cmd[1]===m):(["-j1","-s65536","-DwarningAsError=true","-DautoImplicit=false","-DElab.async=false"].every(x=>cmd.includes(x))&&cmd.includes("-o")&&cmd.some(x=>x.startsWith("--root="))));
+if(name.startsWith("imported-type-audit-")){const text=log.split("\n ").join(" "),observed={};let valid=true;
+for(const ep of t.endpoints){const head="'"+ep+"'",pos=text.indexOf(head);if(pos<0||text.indexOf(head,pos+head.length)>=0){valid=false;continue}const tail=text.slice(pos+head.length);let ax;
+if(tail.startsWith(" depends on axioms: ["))ax=tail.slice(21,tail.indexOf("]")).split(",").map(x=>x.trim()).filter(Boolean);
+else if(tail.startsWith(" does not depend on any axioms"))ax=[];else{valid=false;ax=[]}
+if(ax.some(x=>!["propext","Classical.choice","Quot.sound"].includes(x)))valid=false;observed[ep]=ax;}
+const printed=text.split("\n").filter(x=>x.startsWith("'")&&(x.includes(" depends on axioms:")||x.includes(" does not depend on any axioms")));
+ck(name+" exact audited endpoint/axiom shape",valid&&printed.length===t.endpoints.length&&eq(observed,ac.observed_axioms));}}
+const orig=P.original_records[m];
+ck(m+" original strict provider receipt",orig.acceptance_kind==="C324_ORIGINAL_STRICT_TARGET"&&eq(orig.original_raw_receipt,ac)&&eq(orig.original_acceptance_pin,r.acceptance)&&eq(orig.direct_imports,t.imports)&&orig.source_recompiled===false&&orig.object_replayed===false&&orig.original_trace==null&&tuple(orig.source,r.source)&&tuple(orig.object,r.object));
+const receipt={status:"passed",module:m,acceptance_kind:"RAW_OFFICIAL_CHECKER_RECEIPTS",acceptance:r.acceptance,provider:B.authorities.provider.pin,source:r.source,object:r.object,imported_audit_source:r.audit,full_theorem_endpoints:r.endpoints.length,full_explicit_inputs:r.full_explicit_inputs,genuine_original_intake:B.authorities.independent_intake,source_recompiled:false,object_replayed:false,new_native_acceptance:false,trace_restored:false,complete_original_provider_record:orig};
+newRows[m]={source:r.source,object:r.object,original_trace:null,direct_imports:t.imports,original_report_id:null,original_accepted_key:null,acceptance_kind:"RAW_OFFICIAL_CHECKER_RECEIPTS",original_raw_receipt:receipt,original_compiled_cache_provenance:null,original_schema_binding:receipt,source_recompiled:false,object_replayed:false};}
+const all={...S.module_bindings,...newRows};
+ck("Normalized134 exact module set",eq(Object.keys(all).sort(),[...B.selected_original_order].sort()));
+ck("Normalized124 whole row inverse",Object.keys(S.module_bindings).every(m=>eq(all[m],S.module_bindings[m])));
+for(const[m,r]of Object.entries(all)){ck(m+" core dependency reader shape",r.source&&r.object&&Object.prototype.hasOwnProperty.call(r,"original_trace")&&Object.prototype.hasOwnProperty.call(r,"original_accepted_key")&&typeof r.acceptance_kind==="string"&&(r.original_trace!=null||r.original_accepted_key==null));if(r.original_trace==null&&r.acceptance_kind!=="LEGACY_ORIGINAL_ACCEPTED")ck(m+" core nonnull raw receipt",r.original_raw_receipt!=null);const t=members.get(m);ck(m+" final materialization tuples",tuple(r.source,t.source)&&tuple(r.object,t.object)&&eq(r.direct_imports,imports.get(m)))}
+const reached=new Set,active=new Set;function visit(m){if(reached.has(m))return;if(active.has(m))throw Error("cycle");active.add(m);for(const d of all[m].direct_imports){if(d.startsWith("P196.")){if(!all[d])throw Error("missing original "+d);visit(d)}else ck(m+" external "+d,["Init","Lean","Std"].includes(d.split(".")[0]));}active.delete(m);reached.add(m)}for(const m of B.requested_roots)visit(m);
+ck("Original134 exact requested-root closure",eq([...reached].sort(),Object.keys(all).sort()));
+const seen=new Set([...B.selected_original_order,"Std","Lean"]);for(const t of M.targets){ck(t.module+" pending topological import closure",t.imports.every(d=>seen.has(d))&&!B.selected_original_order.includes(t.module));seen.add(t.module)}
+
+ck("Registry module/root/endpoints schema",Reg.verification_scope==="TARGET_ONLY"&&Reg.active_registry_modified===false&&eq(Reg.modules,M.targets.map(t=>t.module))&&eq(Reg.roots,Reg.modules)&&eq(Reg.endpoints,M.targets.flatMap(t=>t.endpoints))&&eq(Reg.endpoint_modules,Object.fromEntries(M.targets.flatMap(t=>t.endpoints.map(e=>[e,t.module]))))&&Reg.full_explicit_inputs===216);
+ck("Core context bound before selected stages",W.includes('OLD.MANIFEST,OLD.DEPS,OLD.TARGETS=MANIFEST,{"archives":[BINDING["archive"]]},TARGETS')&&W.includes('OLD.ARCHIVES={}')&&W.includes('c326_binding()\n        with current_context():'));
+ck("Core helper functions retained",["check_dependencies","runtime","official_checker","proof_environment","audit_axioms","source_parser","archive_index","read_member","run"].every(n=>Core.includes("def "+n+"(")));
+ck("Original archive/member hashing remains mandatory",Core.includes('data=b"".join(parts);match(data,row,ident)')&&Core.includes('match(data,pin,name,archived=True)')&&W.includes('identity(data,row[kind],module+" original "+kind)'));
+ck("Proof process resource caps retained",Core.includes('def run(name,cmd,cwd=ROOT,timeout=1200,environment=None):')&&Core.includes('(8*1024**3,)*2')&&Core.includes('(64*1024**2,)*2')&&Core.includes('os.sched_setaffinity(0,{min(os.sched_getaffinity(0))})'));
+ck("Three strict selected stages and same object retained",W.includes('run("compile-"+name')&&W.includes('run("official-replay-"+name')&&W.includes('run("imported-type-audit-"+name')&&W.includes('match(object_path.read_bytes(),object_pin,module+" same-object official replay")')&&W.includes('match(object_path.read_bytes(),object_pin,module+" same object after imported audit")'));
+ck("17 new native processes /24 full audited examples",W.includes('"fresh_target_compilations":17,"fresh_target_official_replays":17')&&W.includes('"fresh_target_imported_audit_processes":17,"explicit_imported_type_examples":24')&&W.includes('"full_explicit_audit_arguments":216'));
+ck("Workflow exact digest/packet/base",WF.includes("P196_EXPECTED_MANIFEST_SHA256: "+U.sha256(Mraw))&&WF.includes("P196_PACKET: "+gate.slice(0,-1))&&WF.includes("BASE_COMMIT: "+M.base_commit));
+ck("All34 source/audit watches literal",M.targets.every(t=>WF.includes("- '"+t.source.path+"'")&&WF.includes("- '"+t.audit.path+"'")));
+ck("Workflow five named stages and terminal24",["preflight","restore","official_checker","verify","collect"].every(s=>WF.includes('$P196_PACKET/run_gate.py" '+s))&&WF.includes('acceptance["endpoint_count"]==24')&&WF.includes('acceptance["canonical_verifier_invoked"] is False'));
+ck("Workflow publication/upload always routed",WF.includes("if: always() && steps.binding.outcome == 'success'")&&WF.includes('run: python3 -B "$P196_PACKET/persist.py"')&&WF.includes("actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"));
+ck("Publisher finitebranch/prefix match",Pub.includes('BRANCH="'+M.finite_branch+'"')&&Pub.includes('PREFIX="'+M.evidence_prefix+'"'));
+for(const n of["run_gate.py","persist.py","dependency-carriers.json","target-registry.json"])ck("Publisher current control exists "+n,files.has(gate+n));
+ck("Publisher current exact input tuples",tuple(files.get(gate+"persist.py"),b.publisher.pin)&&tuple(files.get(gate+"run_gate.py"),b.wrapper.pin));
+ck("Publisher sole-parent and no-force guards literal",Pub.includes('==[published,SOURCE]')&&Pub.includes('git(["push","origin","HEAD:refs/heads/"+BRANCH],authenticated=True)')&&!Pub.includes('"--force"'));
+ck("Publisher no proof execution",!Pub.includes("lean4checker")&&Pub.includes('"new_proof_processes":0'));
+const findings=CHECKS.filter(r=>!r.pass);
+return {schema:"R94_C328_RUNTIME_SCHEMA_R2_GENUINE_SOURCE_REVIEW_V1",reviewer:"verification_route",repair_author:"/root",baseline_controller_author:"verification_route",genuine_independent_repair_review:true,baseline_functional_audit_attribution:"AUTHOR_READ_SITE_DIAGNOSTIC_NOT_NEW_INDEPENDENT_PEER_CREDIT",status:findings.length?"CONCRETE_FINDINGS":"PASS_SOURCE_READ_SITE_SCHEMAS_NATIVE_PENDING",check_count:CHECKS.length,all_checks_pass:findings.length===0,complete_check_results:CHECKS,blocking_findings:findings,subject_corrections:[],reviewed_manifest:b.manifest.pin,reviewed_publisher:b.publisher.pin,reviewed_workflow:b.workflow.pin,reviewed_conservation:b.conservation.pin,unchanged_wrapper:b.wrapper.pin,scope:K.scope,normalization:{old124_rows_literal:true,new10_runtime_raw_rows:Object.keys(newRows),complete_new10_sha256:U.sha256(U.canonical(newRows)),combined134: Object.keys(all).length,root_closure:reached.size},reused_authority:{DATA701:b.DATA.pin,provider134:b.provider134.pin,bounded_BP45:b.BP45.pin},input_pins:Object.fromEntries(Object.entries(b).map(([k,v])=>[k,v.pin])),limitations:["No Python gate, Lean/compiler/checker, archive/object materializer, original endpoint, or ref action was executed.","Exact saved ordinary metadata and all30 stage records/10 audit logs were checked for the runtime read-site shapes; no old proof or intake program was rerun.","Native archive/member bytes, actual filesystem materialization and proof results remain native gates.","Old authority programs before the measured DATA read are consumed with their previous exact source/DATA/native status; no new independent credit is claimed for this author's baseline."],native:"NOT_RUN",original_endpoint_calls:0,opaque_acquisitions:0,refs_changed:false,controls_changed:false};
+}
