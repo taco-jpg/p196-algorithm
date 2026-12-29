@@ -1,0 +1,258 @@
+def SmallLow110Survivor (base q : Nat) : Prop :=
+  (base=1 ∧ (q=3 ∨ q=4 ∨ q=5 ∨ q=8)) ∨
+  (base=2 ∧ (q=12 ∨ q=13 ∨ q=14))
+
+def SmallLow110SurvivingAt
+    (P U : Nat → Nat) (W L i base : Nat) : Prop :=
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  i<W ∧ (base=1 ∨ base=2) ∧ Matched P W i base ∧ U i=6+base ∧
+    carry U i=1 ∧ carry T i=1 ∧ carry R i=0 ∧
+    SmallLow110Survivor base (Q i)
+
+def SmallLow110SurvivingEntry
+    (P U : Nat → Nat) (W L i : Nat) : Prop :=
+  ∃ base,SmallLow110SurvivingAt P U W L i base
+
+def SmallMatchedNextRange
+    (P U : Nat → Nat) (W j base lower upper : Nat) : Prop :=
+  ∃ returnedBase,lower≤returnedBase ∧ returnedBase≤upper ∧
+    Matched P W j returnedBase ∧ U j=base+returnedBase
+
+def SmallLow011SelectedRows (U : Nat → Nat) (L j : Nat) : Prop :=
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let a := carry U (L-(j+1))
+  let b := carry T (L-(j+1))
+  let c := carry R (L-(j+1))
+  carry U j=0 ∧ carry T j=1 ∧ carry R j=1 ∧
+    a≤1 ∧ b≤1 ∧ c≤1 ∧
+    T j=U j%10+(U j+a)%10 ∧
+    R j=(T j+1)%10+(T j+b)%10 ∧
+    Q j=(R j+1)%10+(R j+c)%10 ∧
+    carry U (L-j)=(U j+a)/10 ∧
+    carry T (L-j)=(T j+b)/10 ∧
+    carry R (L-j)=(R j+c)/10
+
+def SmallLow110NextSupport
+    (P U : Nat → Nat) (W L i : Nat) : Prop :=
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let j := i+1
+  ∃ base,SmallLow110SurvivingAt P U W L i base ∧ j<W ∧
+    SmallLow011SelectedRows U L j ∧
+    (Q i=3 → SmallMatchedNextRange P U W j base 1 3) ∧
+    (Q i=4 → SmallMatchedNextRange P U W j base 3 6) ∧
+    (Q i=5 → SmallMatchedNextRange P U W j base 6 8) ∧
+    (Q i=8 → Matched P W j 8 ∧ U j=9 ∧ T j=9 ∧ R j=0 ∧
+      (Q j=1 ∨ Q j=2)) ∧
+    (Q i=12 → SmallMatchedNextRange P U W j base 2 5) ∧
+    (Q i=13 → SmallMatchedNextRange P U W j base 5 7) ∧
+    (Q i=14 →
+      ((∃ returnedBase,7≤returnedBase ∧ returnedBase≤9 ∧
+        Matched P W j returnedBase ∧ U j=2+returnedBase) ∨
+       (UpperMismatch P W j ∧ U j=12)))
+
+def SevenLow011Entry
+    (P U : Nat → Nat) (W L i base : Nat) : Prop :=
+  let T := nextColumns U L
+  let R := nextColumns T L
+  i<W ∧ (base=5 ∨ base=6) ∧ Matched P W i base ∧ U i=7 ∧
+    carry U i=0 ∧ carry T i=1 ∧ carry R i=1 ∧ carry R (L-i)=0
+
+def SevenLowerFourSupport
+    (P U : Nat → Nat) (W L i base : Nat) : Prop :=
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let j := i+1
+  SevenLow011Entry P U W L i base ∧ base=5 ∧ j+1<W ∧
+    T i=14 ∧ R i=9 ∧ Q i=9 ∧
+    carry U (L-j)=0 ∧ carry T (L-j)=0 ∧ carry R (L-j)=0 ∧
+    LowerMismatch P W j ∧ U j=4 ∧ T j=9 ∧ R j=9 ∧ Q j=9 ∧
+    carry U j=0 ∧ carry T j=1 ∧ carry R j=1 ∧
+    carry U (L-(j+1))=1 ∧ carry T (L-(j+1))=0 ∧
+    carry R (L-(j+1))=0 ∧
+    carry U (j+1)=0 ∧ carry T (j+1)=1 ∧ carry R (j+1)=1
+
+def SmallPairAt (P : Nat → Nat) (W i small : Nat) : Prop :=
+  ∃ base,(base=small ∨ base+small=9) ∧ Matched P W i base
+
+def SmallPairNineFrame
+    (P U : Nat → Nat) (W L i small : Nat) : Prop :=
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  i<W ∧ (small=2 ∨ small=3) ∧ SmallPairAt P W i small ∧
+    U i=9 ∧ T i=9 ∧ R i=0 ∧
+    carry U i=0 ∧ carry T i=1 ∧ carry R i=0 ∧
+    carry U (L-(i+1))=1 ∧ carry T (L-(i+1))=1 ∧
+    Q i=carry R (L-(i+1)) ∧ carry R (L-(i+1))≤1
+
+def SmallPairNineEdge (P : Nat → Nat) (W i small : Nat) : Prop :=
+  ∃ base nextBase,(base=small ∨ base+small=9) ∧ base+nextBase=9 ∧
+    Matched P W i base ∧ Matched P W (i+1) nextBase
+
+def SmallPairHighExit
+    (P U : Nat → Nat) (W L i small : Nat) : Prop :=
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let j := i+1
+  let a := carry U (L-(j+1))
+  let b := carry T (L-(j+1))
+  let c := carry R (L-(j+1))
+  j+1<W ∧
+  ∃ base,base+small=9 ∧ Matched P W i base ∧
+    14≤U j ∧ U j≤17 ∧
+    carry U j=0 ∧ carry T j=1 ∧ carry R j=0 ∧
+    carry U (L-j)=1 ∧ carry T (L-j)=1 ∧
+    a≤1 ∧ b≤1 ∧ c≤1 ∧
+    T j+20=2*U j+a ∧
+    R j=(T j+1)%10+(T j+b)%10 ∧
+    Q j=R j%10+(R j+c)%10 ∧
+    (U j+a)/10=1 ∧ (T j+b)/10=1 ∧
+    carry R (L-j)=(R j+c)/10 ∧
+    ((∃ nextBase,small+5≤nextBase ∧ nextBase≤9 ∧
+        Matched P W j nextBase ∧ U j=base+nextBase) ∨
+      (UpperMismatch P W j ∧ U j=base+10)) ∧
+    (Q i=1 → small=2 ∧ UpperMismatch P W j ∧ U j=17)
+
+def SmallPairFirstHighExit
+    (P U : Nat → Nat) (W L start small : Nat) : Prop :=
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  ∃ finish,start≤finish ∧ finish+2<W ∧
+    (∀ s,start≤s → s≤finish → SmallPairNineFrame P U W L s small) ∧
+    (∀ s,start≤s → s<finish → SmallPairNineEdge P W s small ∧ Q s=0) ∧
+    SmallPairHighExit P U W L finish small ∧
+    Q finish=(R (finish+1)+carry R (L-((finish+1)+1)))/10
+
+def SmallFourLow011Entry
+    (P U : Nat → Nat) (W L i small : Nat) : Prop :=
+  let T := nextColumns U L
+  let R := nextColumns T L
+  i<W ∧ (small=2 ∨ small=3) ∧ Matched P W i small ∧ U i=4 ∧
+    carry U i=0 ∧ carry T i=1 ∧ carry R i=1 ∧ carry T (L-i)=1
+
+def SmallFourFiniteSupport
+    (P U : Nat → Nat) (W L i small : Nat) : Prop :=
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  SmallFourLow011Entry P U W L i small ∧
+    T i=9 ∧ R i=0 ∧ Q i=1 ∧
+    carry U (L-(i+1))=1 ∧ carry T (L-(i+1))=1 ∧
+    carry R (L-(i+1))=0 ∧
+    SmallPairNineFrame P U W L (i+1) small ∧
+    (∃ nextBase,nextBase+small=9 ∧ Matched P W (i+1) nextBase) ∧
+    SmallPairFirstHighExit P U W L (i+1) small
+
+def FourMiddleLow011Entry
+    (P U : Nat → Nat) (W L i base : Nat) : Prop :=
+  let T := nextColumns U L
+  let R := nextColumns T L
+  i<W ∧ (base=4 ∨ base=5) ∧ Matched P W i base ∧ U i=base+1 ∧
+    carry U i=0 ∧ carry T i=1 ∧ carry R i=1
+
+def FourMiddleNextRows (U : Nat → Nat) (L j : Nat) : Prop :=
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let a := carry U (L-(j+1))
+  let b := carry T (L-(j+1))
+  let c := carry R (L-(j+1))
+  carry U j=0 ∧ carry T j=1 ∧ carry R j=0 ∧
+    a≤1 ∧ b≤1 ∧ c≤1 ∧
+    T j=U j%10+(U j+a)%10 ∧
+    R j=(T j+1)%10+(T j+b)%10 ∧
+    Q j=R j%10+(R j+c)%10 ∧
+    carry U (L-j)=(U j+a)/10 ∧
+    carry T (L-j)=(T j+b)/10 ∧
+    carry R (L-j)=(R j+c)/10
+
+def FourMiddleNextPhase
+    (P U : Nat → Nat) (W j base : Nat) : Prop :=
+  (∃ nextBase,nextBase≤9 ∧ Matched P W j nextBase ∧ U j=base+nextBase) ∨
+  (LowerMismatch P W j ∧ U j+1=base) ∨
+  (UpperMismatch P W j ∧ U j=base+10)
+
+def FourMiddleMinimum
+    (P U : Nat → Nat) (W L i base : Nat) : Prop :=
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let j := i+1
+  j+1<W ∧
+    carry U (L-j)=0 ∧ carry T (L-j)=0 ∧ carry R (L-j)=0 ∧
+    U j=4 ∧ T j=9 ∧ R j=9 ∧ Q j=18 ∧
+    carry U j=0 ∧ carry T j=1 ∧ carry R j=0 ∧
+    carry U (L-(j+1))=1 ∧ carry T (L-(j+1))=0 ∧
+    carry R (L-(j+1))=0 ∧
+    carry U (j+1)=0 ∧ carry T (j+1)=1 ∧ carry R (j+1)=0 ∧
+    ((base=4 ∧ Matched P W j 0) ∨
+      (base=5 ∧ LowerMismatch P W j))
+
+def FourMiddleMaximum
+    (P U : Nat → Nat) (W L i base : Nat) : Prop :=
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let j := i+1
+  let a := carry U (L-(j+1))
+  let b := carry T (L-(j+1))
+  let c := carry R (L-(j+1))
+  j+1<W ∧
+    carry U (L-j)=1 ∧ carry T (L-j)=1 ∧ carry R (L-j)=0 ∧
+    carry U j=0 ∧ carry T j=1 ∧ carry R j=0 ∧
+    carry U (j+1)=U j/10 ∧ carry T (j+1)=1 ∧ carry R (j+1)=0 ∧
+    ((T j=9 ∧ R j=0 ∧ Q j=c ∧ (Q j=0 ∨ Q j=1) ∧ a=1 ∧ b=1 ∧
+      ((∃ nextBase,nextBase≤9 ∧ base+nextBase=9 ∧
+          Matched P W j nextBase ∧ U j=9) ∨
+        (base=4 ∧ UpperMismatch P W j ∧ U j=14) ∨
+        (base=5 ∧ Matched P W j 9 ∧ U j=14))) ∨
+      (base=5 ∧ UpperMismatch P W j ∧ U j=15 ∧
+        T j=10+a ∧ R j=1+2*a+b ∧ Q j=2+4*a+2*b+c))
+
+def FourMiddleSupport
+    (P U : Nat → Nat) (W L i base : Nat) : Prop :=
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let j := i+1
+  let a := carry U (L-j)
+  let b := carry T (L-j)
+  let c := carry R (L-j)
+  FourMiddleLow011Entry P U W L i base ∧ j<W ∧
+    a≤1 ∧ b≤1 ∧ c≤1 ∧
+    T i=2*U i+a ∧ R i+20=2*T i+1+b ∧
+    Q i+29=8*base+4*a+2*b+c ∧
+    carry U (L-i)=0 ∧ carry T (L-i)=1 ∧ carry R (L-i)=0 ∧
+    3≤U j ∧ U j≤15 ∧ FourMiddleNextRows U L j ∧
+    FourMiddleNextPhase P U W j base ∧
+    (base=4 → 3≤Q i ∧ Q i≤9) ∧
+    (base=5 → 11≤Q i ∧ Q i≤17) ∧
+    (Q i+29=8*base → FourMiddleMinimum P U W L i base) ∧
+    (Q i+23=8*base → FourMiddleMaximum P U W L i base)
+
+def FourCompleteSuccessor
+    (P U : Nat → Nat) (W L i : Nat) : Prop :=
+  let j := i+1
+  SmallMatchedNextRange P U W j 1 3 5 ∧
+    ((Matched P W j 3 ∧ U j=4 ∧ SmallFourFiniteSupport P U W L j 3) ∨
+     (Matched P W j 4 ∧ U j=5 ∧ FourMiddleSupport P U W L j 4) ∨
+     (Matched P W j 5 ∧ U j=6 ∧ FourMiddleSupport P U W L j 5))
+
+def Matched (A : Nat → Nat) (V i base : Nat) : Prop :=
+  A i = base + 9 * carry A (V - i) ∧
+  carry A (i + 1) = carry A (V - i)
+
+def LowerMismatch (A : Nat → Nat) (V i : Nat) : Prop :=
+  A i = 9 ∧ carry A (i + 1) = 1 ∧ carry A (V - i) = 0
+
+def UpperMismatch (A : Nat → Nat) (V i : Nat) : Prop :=
+  A i = 9 ∧ carry A (i + 1) = 0 ∧ carry A (V - i) = 1
