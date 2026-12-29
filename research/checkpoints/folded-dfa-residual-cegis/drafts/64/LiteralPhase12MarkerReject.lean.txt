@@ -1,0 +1,136 @@
+import LiteralOffsetBodyLengthClasses
+namespace Fusion196.LiteralPhase12MarkerReject
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts Fusion196.UnaryExponentPeriod
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger Fusion196.LiteralLimitPorts
+open Fusion196.LiteralCapDecoupling Fusion196.LiteralNormalizedCycle
+open Fusion196.LiteralGrowthPrefixRewrite Fusion196.LiteralOffsetBodyTrace Fusion196.LiteralOffsetBodyAlias
+open Fusion196.LiteralThreeCopyBadWord Fusion196.LiteralFixedDepthImage Fusion196.LiteralImageExact
+open Fusion196.LiteralGrowthReject Fusion196.LiteralGrowthCheck Fusion196.LiteralPhaseAliasImmediate
+set_option autoImplicit false
+set_option Elab.async false
+
+def markerLowOutput (a n : Nat) : List Nat :=
+  [1,a+1]++List.replicate n (2*a)++[a+3]
+
+/-- The complete anchored LEFT output of head10 and arbitrary
+marker body at supplied phase12. The true original overflow is1,
+independently of the physically legal right continuation. -/
+theorem head10_marker_phase12_left (C : LimitCap) (hp : Physical (C.word 1))
+    (hx : C.symbol=12) (a q : Nat) (r : List Nat)
+    (he : C.left=[10]++q::r) (ha : 1≤a) (ha' : a≤8)
+    (hq : OffsetLetter a q) (hr : OffsetBody a r) :
+    sampleOverflow C=1 ∧ (advance C).left=markerLowOutput a r.length := by
+  have hs : StableSix C := Or.inr hx
+  have hclock := offset_body_clock [] 10 a 12 q r (Or.inr rfl) ha ha' (by decide) (by decide) hq hr
+  have hg := sample_overflow_left_clock C hp hs
+  rw [he,hx] at hg
+  change sampleOverflow C=leftClock ([]++[10]++q::r) 12 at hg
+  rw [hclock] at hg
+  change sampleOverflow C=1 at hg
+  obtain ⟨s,z,hseg,_,hout⟩ := growth_offset_body_exact C hp hs hg [] 10 a q r
+    (by simpa using he) ha ha' hq hr (by decide)
+  cases hseg
+  have ha1 : (a+1)%10=a+1 := Nat.mod_eq_of_lt (by omega)
+  refine ⟨hg,?_⟩
+  simp [growthBoundaryEmit,initial,hx,markerLowOutput,ha1] at hout ⊢
+  rw [show 2+(a+1)=a+3 by omega] at hout
+  exact hout
+
+/-- Exact original Step for every core exponent k+2, with ENTIRE
+terminal right output given by original rightUpdate at true growth
+port. No right-cap matching or center assumption is silently dropped. -/
+theorem phase12_marker_exact_step (C : LimitCap) (hp : Physical (C.word 1))
+    (hx : C.symbol=12) (a q : Nat) (r : List Nat)
+    (he : C.left=[10]++q::r) (ha : 1≤a) (ha' : a≤8)
+    (hq : OffsetLetter a q) (hr : OffsetBody a r) (k : Nat) :
+    Step (C.word (k+2)) (bandFamily (markerLowOutput a r.length) 6
+      (rightUpdate C.right 12 1) k) := by
+  have hs : StableSix C := Or.inr hx
+  obtain ⟨hg,hleft⟩ := head10_marker_phase12_left C hp hx a q r he ha ha' hq hr
+  have hright := advance_right_update C hp hs
+  rw [←sample_overflow_left_clock C hp hs,hg,hx] at hright
+  have hsym : (advance C).symbol=6 := by rw [(advance_cert C hp hs).toggle,hx]; rfl
+  let D : LimitCap := ⟨markerLowOutput a r.length,6,rightUpdate C.right 12 1⟩
+  have hEq : advance C=D := (sameCap_iff _ _).mp (by simp [sameCap,D,hleft,hsym,hright])
+  have h := (advance_cert C hp hs).lift k
+  rw [hEq] at h
+  exact h
+
+theorem marker_low_output_all_low (a n : Nat) (ha : 1≤a) (ha' : a≤4) :
+    ∀ z∈markerLowOutput a n,z≤9 := by
+  intro z hz
+  unfold markerLowOutput at hz
+  rcases List.mem_append.mp hz with hz|hz
+  · rcases List.mem_append.mp hz with hz|hz
+    · have he : z=1∨z=a+1 := by simpa using hz
+      omega
+    · have he := (List.mem_replicate.mp hz).2
+      omega
+  · have he := List.mem_singleton.mp hz
+    omega
+
+/-- Exact one-step original BadWord criterion for the output
+family, including zero retained bulk copies k=0. Because actual
+head is1, the 0/11 forbidden branch is impossible. The fixed
+left and all remaining 6 copies are low when a≤4, so the full
+original BadWord test is equivalent to the actual right cap
+(including center) being all low. -/
+theorem phase12_marker_target_bad_iff (a n k : Nat) (R : Word)
+    (ha : 1≤a) (ha' : a≤4) :
+    FiniteBad (bandFamily (markerLowOutput a n) 6 R k) ↔ RightLow R := by
+  have hhead : columns (bandFamily (markerLowOutput a n) 6 R k) 0=1 := rfl
+  unfold FiniteBad
+  rw [hhead]
+  simp only [Nat.reduceEqDiff,false_and,or_false]
+  rw [full_pred_iff _ (fun z=>z≤9)]
+  change ((∀ z∈markerLowOutput a n++List.replicate k 6++R.pairs,z≤9) ∧
+    (∀ a,R.center=some a→a≤9)) ↔ RightLow R
+  constructor
+  · intro h
+    exact ⟨fun z hz=>h.1 z (by simp [hz]),h.2⟩
+  · intro h
+    refine ⟨?_,h.2⟩
+    intro z hz
+    rcases List.mem_append.mp hz with hz|hz
+    · rcases List.mem_append.mp hz with hz|hz
+      · exact marker_low_output_all_low a n ha ha' z hz
+      · have hEq := (List.mem_replicate.mp hz).2
+        omega
+    · exact h.1 z hz
+
+/-- Parameter-uniform ORIGINAL rejection criterion for arbitrary
+matching right continuation with all-low true image under phase12
+growth. It is enough for exact original Closed+Safe. No actual
+196 occurrence or source acceptance is asserted. -/
+theorem phase12_marker_rejected_of_rightLow {N : Nat} (M : DFA N)
+    (hclosed : Closed M) (hsafe : Safe M)
+    (C : LimitCap) (hp : Physical (C.word 1))
+    (hx : C.symbol=12) (a q : Nat) (r : List Nat)
+    (he : C.left=[10]++q::r) (ha : 1≤a) (ha' : a≤4)
+    (hq : OffsetLetter a q) (hr : OffsetBody a r)
+    (hR : RightLow (rightUpdate C.right 12 1)) (k : Nat) :
+    ¬M.accepts (C.word (k+2)) := by
+  have hstep := phase12_marker_exact_step C hp hx a q r he ha (by omega) hq hr k
+  have hpS := (band_legal_one C.left C.symbol C.right (k+2) (by omega) hp).1
+  have hpT := step_target_physical hstep
+  have hbad := (phase12_marker_target_bad_iff a r.length k _ ha ha').mpr hR
+  intro hacc
+  have hnext := ready_step_accepted M hclosed (ready_of_physical _ hpS) hacc
+  change M.accepts (stepWord (C.word (k+2))) at hnext
+  rw [←step_eq_stepWord hstep] at hnext
+  exact ready_bad_rejected M hsafe (ready_of_physical _ hpT) hbad hnext
+
+/-- Exact even/empty right terminal update for growth from stable12.
+It includes both the final emitted pair and the actual new center. -/
+theorem phase12_even_empty_right_image : rightUpdate ⟨[],none⟩ 12 1=⟨[6],some 6⟩ := by
+  decide +kernel
+
+#print axioms head10_marker_phase12_left
+#print axioms phase12_marker_exact_step
+#print axioms marker_low_output_all_low
+#print axioms phase12_marker_target_bad_iff
+#print axioms phase12_marker_rejected_of_rightLow
+#print axioms phase12_even_empty_right_image
+end Fusion196.LiteralPhase12MarkerReject
