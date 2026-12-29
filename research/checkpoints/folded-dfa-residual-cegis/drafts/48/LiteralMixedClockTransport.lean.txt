@@ -1,0 +1,147 @@
+import LiteralLimitRectangle
+namespace Fusion196.LiteralMixedClockTransport
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger
+open Fusion196.LiteralLimitPorts Fusion196.LiteralCapDecoupling
+open Fusion196.LiteralFixedDepthImage Fusion196.LiteralLimitRectangle
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- The deterministic symbolic cap evolution composes by exact
+time addition. This does not imply actual finite-word recurrence. -/
+theorem capAt_add (C : LimitCap) (d j : Nat) :
+    capAt (capAt C d) j=capAt C (d+j) := by
+  induction j with
+  | zero => simp [capAt]
+  | succ j ih =>
+    change advance (capAt (capAt C d) j)=advance (capAt C (d+j))
+    rw [ih]
+
+theorem crossed_cap_physical_stable (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e : Nat) :
+    Physical ((crossedCap C d e).word 1) ∧ StableSix (crossedCap C d e) :=
+  ⟨mixed_cap_physical (capAt C d) (capAt C e)
+    (capAt_physical_stable C hp hs d).1 (capAt_physical_stable C hp hs e).1,
+    (capAt_physical_stable C hp hs d).2⟩
+
+/-- Starting the crossed cap with the left side from depth d forces
+the ENTIRE future left side, stable phase and physical overflow
+clock to equal the original virtual trajectory d+j, no matter which
+legal right cap from depth e is supplied. -/
+theorem crossed_future_left_clock (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e j : Nat) :
+    (capAt (crossedCap C d e) j).left=(capAt C (d+j)).left ∧
+    (capAt (crossedCap C d e) j).symbol=(capAt C (d+j)).symbol ∧
+    sampleOverflow (capAt (crossedCap C d e) j)=sampleOverflow (capAt C (d+j)) := by
+  have hcross := crossed_cap_physical_stable C hp hs d e
+  have hd := capAt_physical_stable C hp hs d
+  have h := capAt_left_autonomous (crossedCap C d e) (capAt C d)
+    hcross.1 hd.1 hcross.2 hd.2 rfl rfl j
+  rwa [capAt_add] at h
+
+/-- A right cap driven by the original LEFT clock tail starting at
+virtual time d. The supplied right cap is independent of that tail. -/
+def rightDriven (C : LimitCap) (d : Nat) (s : Word) : Nat→Word
+  | 0 => s
+  | j+1 => rightUpdate (rightDriven C d s j) (capAt C (d+j)).symbol
+      (sampleOverflow (capAt C (d+j)))
+
+theorem crossed_future_right_driven (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e j : Nat) :
+    (capAt (crossedCap C d e) j).right=rightDriven C d (capAt C e).right j := by
+  have hcross := crossed_cap_physical_stable C hp hs d e
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    let A := capAt (crossedCap C d e) j
+    have hA := capAt_physical_stable (crossedCap C d e) hcross.1 hcross.2 j
+    have hleft := crossed_future_left_clock C hp hs d e j
+    change (advance A).right=rightUpdate (rightDriven C d (capAt C e).right j)
+      (capAt C (d+j)).symbol (sampleOverflow (capAt C (d+j)))
+    rw [advance_right_update A hA.1 hA.2,←sample_overflow_left_clock A hA.1 hA.2]
+    change rightUpdate (capAt (crossedCap C d e) j).right
+      (capAt (crossedCap C d e) j).symbol (sampleOverflow (capAt (crossedCap C d e) j))=_
+    rw [ih,hleft.2.1,hleft.2.2]
+
+/-- Explicit mixed-clock profile: original left side at d+j,
+right side initialized from e and driven by d's tail. -/
+def mixedClockProfile (C : LimitCap) (d e j : Nat) : LimitCap :=
+  ⟨(capAt C (d+j)).left,(capAt C (d+j)).symbol,rightDriven C d (capAt C e).right j⟩
+
+theorem mixed_clock_profile_eq (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e j : Nat) :
+    capAt (crossedCap C d e) j=mixedClockProfile C d e j := by
+  have hl := crossed_future_left_clock C hp hs d e j
+  have hr := crossed_future_right_driven C hp hs d e j
+  unfold mixedClockProfile
+  rw [←hl.1,←hl.2.1,←hr]
+
+theorem mixed_clock_physical_stable (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e j : Nat) :
+    Physical ((mixedClockProfile C d e j).word 1) ∧ StableSix (mixedClockProfile C d e j) := by
+  rw [←mixed_clock_profile_eq C hp hs d e j]
+  have hcross := crossed_cap_physical_stable C hp hs d e
+  exact capAt_physical_stable _ hcross.1 hcross.2 j
+
+/-- Exact original physical Step at EACH future mixed-clock
+symbolic profile, from finite exponent k+2 to finite exponent k. -/
+theorem mixed_clock_step (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e j k : Nat) :
+    Step ((mixedClockProfile C d e j).word (k+2))
+      ((mixedClockProfile C d e (j+1)).word k) := by
+  rw [←mixed_clock_profile_eq C hp hs d e j,←mixed_clock_profile_eq C hp hs d e (j+1)]
+  have hcross := crossed_cap_physical_stable C hp hs d e
+  exact (capAt_advance_cert _ hcross.1 hcross.2 j).lift k
+
+theorem mixed_clock_exact_lift (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e j k : Nat) :
+    wordAt j ((crossedCap C d e).word (k+2*j))=(mixedClockProfile C d e j).word k := by
+  rw [←mixed_clock_profile_eq C hp hs d e j]
+  have hcross := crossed_cap_physical_stable C hp hs d e
+  exact capAt_exact_lift _ hcross.1 hcross.2 j k
+
+/-- Same phase initially yields same alternating symbol along both
+tails, regardless of the overflow histories. -/
+theorem shifted_phase_agrees (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e : Nat)
+    (hx : (capAt C d).symbol=(capAt C e).symbol) (j : Nat) :
+    (capAt C (d+j)).symbol=(capAt C (e+j)).symbol := by
+  induction j with
+  | zero => exact hx
+  | succ j ih =>
+    change (capAt C (d+j+1)).symbol=(capAt C (e+j+1)).symbol
+    rw [(capAt_advance_cert C hp hs (d+j)).toggle,
+      (capAt_advance_cert C hp hs (e+j)).toggle,ih]
+
+/-- Exact negative control for the mixed clock: if the original
+overflow tails agree through j, and the initial phases agree,
+then the right cap at j is just original symbolic right at e+j.
+Only clock mismatches can change that right trajectory. -/
+theorem right_driven_agrees_if_clock_agrees (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e : Nat)
+    (hx : (capAt C d).symbol=(capAt C e).symbol) (j : Nat)
+    (hclock : ∀ t<j,sampleOverflow (capAt C (d+t))=sampleOverflow (capAt C (e+t))) :
+    rightDriven C d (capAt C e).right j=(capAt C (e+j)).right := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    have hE := capAt_physical_stable C hp hs (e+j)
+    change rightUpdate (rightDriven C d (capAt C e).right j)
+      (capAt C (d+j)).symbol (sampleOverflow (capAt C (d+j)))=(advance (capAt C (e+j))).right
+    rw [ih (fun t ht=>hclock t (by omega)),shifted_phase_agrees C hp hs d e hx j,
+      hclock j (by omega),advance_right_update _ hE.1 hE.2,
+      sample_overflow_left_clock _ hE.1 hE.2]
+
+#print axioms capAt_add
+#print axioms crossed_cap_physical_stable
+#print axioms crossed_future_left_clock
+#print axioms crossed_future_right_driven
+#print axioms mixed_clock_profile_eq
+#print axioms mixed_clock_physical_stable
+#print axioms mixed_clock_step
+#print axioms mixed_clock_exact_lift
+#print axioms shifted_phase_agrees
+#print axioms right_driven_agrees_if_clock_agrees
+end Fusion196.LiteralMixedClockTransport

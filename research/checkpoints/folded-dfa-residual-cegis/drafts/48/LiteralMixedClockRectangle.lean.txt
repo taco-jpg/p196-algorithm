@@ -1,0 +1,111 @@
+import LiteralMixedClockTransport
+namespace Fusion196.LiteralMixedClockRectangle
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralGrowthReject Fusion196.LiteralGrowthCheck
+open Fusion196.LiteralFixedDepthCheck Fusion196.LiteralDeterministicLimit
+open Fusion196.LiteralLinearSafe Fusion196.LiteralLimitAnchor Fusion196.LiteralLimitRectangle
+open Fusion196.LiteralMixedClockTransport Fusion196.CompactLinearSafe Fusion196.CompactBandCaps
+open Native610.SixUniformAlternative
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Every matched-color crossed mixed-clock continuation is
+original BadWord-free at EACH future one-copy symbolic profile.
+LinearBadFree is genuinely forced by unbounded accepted exponents
+of the crossed family, not assumed for the mismatched growth clock. -/
+theorem matched_mixed_never_bad {N : Nat} (M : DFA N) (hc : Closed M) (hsafe : Safe M)
+    (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (r : Nat) (hr : r<commonPeriod N) (hA : AnchorAccept M C r)
+    (d e j : Nat) (heq : limitColor M C d=limitColor M C e) :
+    ¬FiniteBad ((mixedClockProfile C d e j).word 1) := by
+  have hlin := (crossed_anchor_linear M hc hsafe C hp hs r hr hA d e heq).1
+  have hcross := crossed_cap_physical_stable C hp hs d e
+  rw [←mixed_clock_profile_eq C hp hs d e j]
+  exact capAt_never_bad _ hcross.2 hlin j
+
+/-- The same original source residue r controls acceptance at EVERY
+future mixed-clock virtual depth j, with total time shift d+j.
+No actual finite orbit crossing is required: original Closed is
+applied to each entire finite physical virtual lift separately. -/
+theorem matched_mixed_anchor_accept {N : Nat} (M : DFA N) (hc : Closed M)
+    (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (r : Nat) (hA : AnchorAccept M C r)
+    (d e j m : Nat) (heq : limitColor M C d=limitColor M C e)
+    (hm : N≤m) (hr : offsetResidue N (m+2*(d+j))=r) :
+    M.accepts ((mixedClockProfile C d e j).word m) := by
+  have hres : offsetResidue N (m+2*j+2*d)=r := by
+    rw [show m+2*j+2*d=m+2*(d+j) by omega]
+    exact hr
+  have ha := crossed_anchor_accept M C hp hs r hA d e (m+2*j) heq (by omega) hres
+  have hcross := crossed_cap_physical_stable C hp hs d e
+  have hN : 0<N := by have h := M.start.isLt; omega
+  have hphys := (band_legal_one (crossedCap C d e).left (crossedCap C d e).symbol
+    (crossedCap C d e).right (m+2*j) (by omega) hcross.1).1
+  have hword := wordAt_accepted M hc _ (ready_of_physical _ hphys) ha j
+  change M.accepts (Fusion196.LiteralFixedDepthImage.wordAt j ((crossedCap C d e).word (m+2*j))) at hword
+  rwa [mixed_clock_exact_lift C hp hs d e j m] at hword
+
+/-- A cofinal rectangle of right caps from e driven by the
+autonomous original left-clock tails d. Each mixed continuation
+has physical legality, exact original Step lifts at ALL finite
+depths, no original BadWord at one-copy, and original DFA acceptance
+on the ONE shifted residue at every time. Still no one finite word
+claimed to realize all times, no actual occurrence. -/
+def MixedClockRectangle {N : Nat} (M : DFA N) (C : LimitCap) : Prop :=
+  ∃ r<commonPeriod N, AnchorAccept M C r ∧ ∃ c : LimitColor N,
+    (∀ B, ∃ d,B≤d ∧ limitColor M C d=c) ∧
+    ∀ d e, limitColor M C d=c → limitColor M C e=c →
+      ∀ j, Physical ((mixedClockProfile C d e j).word 1) ∧
+        StableSix (mixedClockProfile C d e j) ∧
+        ¬FiniteBad ((mixedClockProfile C d e j).word 1) ∧
+        (∀ k, Step ((mixedClockProfile C d e j).word (k+2))
+          ((mixedClockProfile C d e (j+1)).word k)) ∧
+        (∀ m,N≤m → offsetResidue N (m+2*(d+j))=r → M.accepts ((mixedClockProfile C d e j).word m))
+
+theorem cofinal_rectangle_mixed_clock {N : Nat} (M : DFA N) (hc : Closed M) (hsafe : Safe M)
+    (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (hrect : CofinalCrossRectangle M C) : MixedClockRectangle M C := by
+  obtain ⟨r,hr,hA,c,hco,hcross⟩ := hrect
+  refine ⟨r,hr,hA,c,hco,?_⟩
+  intro d e hd he j
+  have heq := hd.trans he.symm
+  have hphys := mixed_clock_physical_stable C hp hs d e j
+  exact ⟨hphys.1,hphys.2,matched_mixed_never_bad M hc hsafe C hp hs r hr hA d e j heq,
+    mixed_clock_step C hp hs d e j,fun m hm hr'=>matched_mixed_anchor_accept M hc C hp hs r hA d e j m heq hm hr'⟩
+
+/-- The matching-color rectangle contains pairs arbitrarily far
+apart in symbolic time. No finite time offset cap assumption. -/
+theorem mixed_clock_arbitrary_gap {N : Nat} (M : DFA N) (C : LimitCap)
+    (hrect : MixedClockRectangle M C) :
+    ∃ r<commonPeriod N, ∃ c : LimitColor N,
+      ∀ B G, ∃ d e, B≤d ∧ d+G≤e ∧ limitColor M C d=c ∧ limitColor M C e=c ∧
+      ∀ j, ¬FiniteBad ((mixedClockProfile C d e j).word 1) := by
+  obtain ⟨r,hr,_,c,hco,hrect⟩ := hrect
+  refine ⟨r,hr,c,?_⟩
+  intro B G
+  obtain ⟨d,hd,hcd⟩ := hco B
+  obtain ⟨e,he,hce⟩ := hco (d+G)
+  exact ⟨d,e,hd,he,hcd,hce,fun j=>(hrect d e hcd hce j).2.2.1⟩
+
+/-- Conditional original LongSix supplies a single compact initial
+profile and cofinal mixed-clock rectangle from the hypothetical
+seed-containing original DFA. No original cofinal BadWord witness
+or finite DFA contradiction is claimed. -/
+theorem cofinal_compact_mixed_clock {N : Nat} (M : DFA N) (hc : Closed M) (hsafe : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) :
+    ∃ P∈capProfiles N, (∀ B L, ∃ t m,B≤t ∧ L≤m ∧ CompactBandOccurs M P t m) ∧
+      MixedClockRectangle M ⟨P.left,6,P.right⟩ := by
+  obtain ⟨P,hP,hco,hrect⟩ := cofinal_compact_cross_rectangle M hc hsafe hseed hL
+  obtain ⟨t,m,_,hm,hocc⟩ := hco 0 1
+  have hp := physical_one_of_positive_band P.left 6 P.right m (by omega)
+    (compact_occurrence_physical M P t m hocc)
+  exact ⟨P,hP,hco,cofinal_rectangle_mixed_clock M hc hsafe ⟨P.left,6,P.right⟩ hp (Or.inl rfl) hrect⟩
+
+#print axioms matched_mixed_never_bad
+#print axioms matched_mixed_anchor_accept
+#print axioms cofinal_rectangle_mixed_clock
+#print axioms mixed_clock_arbitrary_gap
+#print axioms cofinal_compact_mixed_clock
+end Fusion196.LiteralMixedClockRectangle
