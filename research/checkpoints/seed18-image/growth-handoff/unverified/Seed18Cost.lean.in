@@ -1,0 +1,109 @@
+import Seed18Edit
+
+/-! Growth-sensitive obstruction for every controlled suffix ending bad.
+    Only actual advances consume time. Edits may be arbitrarily numerous. -/
+namespace Fusion196.Seed18Image
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open RunAncestry
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- A suffix taking t physical advances, of which g grow, before the
+    tested bad row. A bad row produces a palindrome at the next step. -/
+inductive ToBad (p : Nat) : Word → Nat → Nat → Prop where
+  | stop (L : Nat) (q : Nat → Nat) (ha : Admissible L q) (hb : BadWord L q) :
+      ToBad p (foldPrefix L q) 0 0
+  | advance (L : Nat) (q : Nat → Nat) (ha : Admissible L q) {t g : Nat}
+      (h : ToBad p (foldPrefix (nextWidth q L) (nextColumns q L)) t g) :
+      ToBad p (foldPrefix L q) (t+1) (g+carry q L)
+  | insert (xs ys : List Nat) (c : Option Nat) (d : Nat) (hd : p ∣ d) {t g : Nat}
+      (h : ToBad p ⟨xs ++ (List.replicate d 18 ++ ys), c⟩ t g) :
+      ToBad p ⟨xs ++ ys, c⟩ t g
+  | erase (xs ys : List Nat) (c : Option Nat) (d : Nat) (hd : p ∣ d) {t g : Nat}
+      (h : ToBad p ⟨xs ++ ys, c⟩ t g) :
+      ToBad p ⟨xs ++ (List.replicate d 18 ++ ys), c⟩ t g
+
+theorem descendant_loss_bound {q : Nat → Nat} {L a z : Nat} (ha : Admissible L q) :
+    let d := descendant q L 18 a z
+    z-a ≤ d.2 - d.1 + (2-carry q L) := by
+  let d := descendant q L 18 a z
+  change z-a ≤ d.2 - d.1 + (2-carry q L)
+  have hc := carry_le_one q L ha L (Nat.le_refl _)
+  by_cases ho : carry q L = 0
+  · simp only [d, descendant, if_pos ho]
+    split <;> split <;> omega
+  · simp only [d, descendant, if_neg ho]
+    omega
+
+private theorem backwards_cap (q : Nat → Nat) (L p b : Nat) (ha : Admissible L q)
+    (h : Cap p b (nextWidth q L) (nextColumns q L)) :
+    Cap p (b + (2-carry q L)) L q := by
+  intro a z hr
+  have hh := descendant_step q L 18 a z ha (Or.inr rfl) hr
+  let d := descendant q L 18 a z
+  have ht : d.2 - d.1 + carry q L ≤ z-a := hh.2.2.2.2
+  have hd : z-a ≤ d.2 - d.1 + (2-carry q L) := descendant_loss_bound ha
+  have hl : (d.2 - d.1) % p ≤ b := by
+    by_cases he : d.1 < d.2
+    · exact h d.1 d.2 (hh.2.1 he)
+    · rw [Nat.sub_eq_zero_of_le (Nat.le_of_not_gt he), Nat.zero_mod]
+      omega
+  have hm := Nat.mod_le ((d.2 - d.1) % p + (z - a - (d.2 - d.1))) p
+  rw [Nat.mod_add_mod, Nat.add_sub_of_le (show d.2 - d.1 ≤ z-a by omega)] at hm
+  omega
+
+theorem suffix_cost {p t g : Nat} {w : Word} (h : ToBad p w t g) :
+    g ≤ t ∧ RunBound p (2*t-g) w := by
+  induction h with
+  | stop L q ha hb =>
+    refine ⟨Nat.le_refl _,(runBound_iff_cap ha _ _).mpr ?_⟩
+    intro a z hr
+    have h18 := hr.2.2.1 a (Nat.le_refl _) hr.1
+    have hi := Nat.lt_of_lt_of_le hr.1 hr.2.1
+    rcases hb with h | ⟨_,h⟩ <;> have := h a hi <;> omega
+  | @advance L q ha t g _ ih =>
+    have hc := carry_le_one q L ha L (Nat.le_refl _)
+    obtain ⟨hg,hw⟩ := ih
+    refine ⟨by omega,(runBound_iff_cap ha _ _).mpr ?_⟩
+    rw [show 2*(t+1)-(g+carry q L) = 2*t-g+(2-carry q L) by omega]
+    exact backwards_cap q L _ _ ha
+      ((runBound_iff_cap (NormalizationBridge.admissible_next q L ha) _ _).mp hw)
+  | insert xs ys c d hd _ ih => exact ⟨ih.1,(runBound_edit p _ d hd xs ys c).mp ih.2⟩
+  | erase xs ys c d hd _ ih => exact ⟨ih.1,(runBound_edit p _ d hd xs ys c).mpr ih.2⟩
+
+theorem run_residue_cost {p t g L : Nat} {q : Nat → Nat} (ha : Admissible L q)
+    (h : ToBad p (foldPrefix L q) t g) {a z : Nat} (hr : MaximalRun q L 18 a z) :
+    (z-a) % p + g ≤ 2*t := by
+  obtain ⟨hg,hw⟩ := suffix_cost h
+  have := (runBound_iff_cap ha _ _).mp hw a z hr
+  omega
+
+theorem collision_iff_suffix (p : Nat) :
+    CollisionTest p ↔ ∃ t g, ToBad p Fusion196.TerminalSaturation.seed t g := by
+  constructor
+  · rintro ⟨L,q,ha,hw,hb⟩
+    have lift {w : Word} (hr : History p w) :
+        (∃ t g, ToBad p w t g) → ∃ t g, ToBad p Fusion196.TerminalSaturation.seed t g := by
+      induction hr with
+      | initial => exact id
+      | advance L q ha _ ih =>
+        rintro ⟨t,g,h⟩
+        exact ih ⟨_,_,ToBad.advance L q ha h⟩
+      | insert xs ys c d hd _ ih =>
+        rintro ⟨t,g,h⟩
+        exact ih ⟨_,_,ToBad.insert xs ys c d hd h⟩
+      | erase xs ys c d hd _ ih =>
+        rintro ⟨t,g,h⟩
+        exact ih ⟨_,_,ToBad.erase xs ys c d hd h⟩
+    exact lift hw ⟨0,0,ToBad.stop L q ha hb⟩
+  · rintro ⟨t,g,h⟩
+    have lift {w : Word} {u v : Nat} (h' : ToBad p w u v) :
+        History p w → CollisionTest p := by
+      induction h' with
+      | stop L q ha hb => exact fun hw => ⟨L,q,ha,hw,hb⟩
+      | advance L q ha _ ih => exact fun hw => ih (History.advance L q ha hw)
+      | insert xs ys c d hd _ ih => exact fun hw => ih (History.insert xs ys c d hd hw)
+      | erase xs ys c d hd _ ih => exact fun hw => ih (History.erase xs ys c d hd hw)
+    exact lift h History.initial
+
+end Fusion196.Seed18Image

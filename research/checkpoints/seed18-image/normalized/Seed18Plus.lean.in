@@ -1,0 +1,86 @@
+import Seed18Prune
+import Seed18Grid
+import P196.FoldedDFAMonitor.NativeEncodingCompleteness.CanonicalCertificate
+
+/-! Exact additive normalization at the original Boolean certificate
+    interface. The two clashing states are reached and distinguished by
+    the seed centre. No injectivity hypothesis on the old machine. -/
+namespace Fusion196.Seed18Image
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent107.FoldedDFA.Encoding Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Agent104.DFASafety.NativeEncodingCompleteness
+open Fusion196.TerminalSaturation Fusion196.Loops
+set_option autoImplicit false
+set_option Elab.async false
+
+variable {N : Nat}
+
+/-- A collision on 18 detected by two fixed accessible prefixes, with
+    different answers at one and the same valid centre. -/
+def SeedCollision (M : DFA N) : Prop :=
+  let a := M.run M.start [7]
+  let b := M.run M.start [7,18]
+  M.final a (some 18) = true ∧ M.final b (some 18) = false ∧
+  M.step a 18 = M.step b 18
+
+theorem seed_collision_not_injective (M : DFA N) (h : SeedCollision M) :
+    ¬ injectiveLetter M 18 := by
+  intro hi
+  obtain ⟨ha,hb,he⟩ := h
+  rw [hi _ _ he] at ha
+  rw [ha] at hb
+  exact Bool.false_ne_true hb.symm
+
+theorem boolean_seed_collision (M : DFA N) (ha : M.accepts seed) :
+    SeedCollision (booleanOfDFA (prune M)).toDFA := by
+  let P := prune M
+  change (booleanOfDFA P).toDFA.final ((booleanOfDFA P).toDFA.run P.start [7])
+      (some 18) = true ∧
+    (booleanOfDFA P).toDFA.final ((booleanOfDFA P).toDFA.run P.start [7,18])
+      (some 18) = false ∧
+    (booleanOfDFA P).toDFA.step ((booleanOfDFA P).toDFA.run P.start [7]) 18 =
+      (booleanOfDFA P).toDFA.step ((booleanOfDFA P).toDFA.run P.start [7,18]) 18
+  rw [booleanOfDFA_run P P.start [7] (by simp),
+    booleanOfDFA_run P P.start [7,18] (by intro x hx; simp at hx; omega),
+    booleanOfDFA_final P _ _ (by decide), booleanOfDFA_final P _ _ (by decide),
+    booleanOfDFA_step P _ 18 (by decide), booleanOfDFA_step P _ 18 (by decide)]
+  exact ⟨ha, rfl, rfl⟩
+
+/-- Every original passing N-state certificate admits an N+3 certificate
+    with an explicit reachable collision at 18, the old 0..17 result,
+    and identical decisions on the entire physical successor image. -/
+theorem normalize_plus_three (B : BooleanDFA N)
+    (raw : Fin N → MonitorState → Bool) (rb : State → Fin N → Fin N → Bool)
+    (pass : checkBooleanCertificate196 B raw rb = true) :
+    ∃ C : BooleanDFA (N+3), ∃ raw' rb',
+      checkBooleanCertificate196 C raw' rb' = true ∧
+      SeedCollision C.toDFA ∧
+      (∀ x, x ≤ 18 → ¬ injectiveLetter C.toDFA x) ∧
+      (∀ w : Word, (∀ x ∈ w.pairs, x < 19) → CenterValid w.center →
+        (C.toDFA.accepts w ↔ B.toDFA.accepts w ∧ ¬ cylinder w)) ∧
+      (∀ L q, Admissible L q →
+        (C.toDFA.accepts (foldPrefix (nextWidth q L) (nextColumns q L)) ↔
+         B.toDFA.accepts (foldPrefix (nextWidth q L) (nextColumns q L)))) := by
+  simp only [checkBooleanCertificate196, Bool.and_eq_true, and_assoc] at pass
+  obtain ⟨ho,hs,hh,hi⟩ := pass
+  have hc : Closed B.toDFA := (closed_iff_exists_boolean_horn _).mpr ⟨rb,hh⟩
+  have hsafe := safety_rows_sound B raw hs ((checkOneHot_iff B).mp ho)
+  have h0 : B.toDFA.accepts seed := (checkActual196Seed_iff B).mp hi
+  let P := prune B.toDFA
+  obtain ⟨a,b,hp⟩ := boolean_certificate_complete P
+    (prune_closed _ hc) (prune_safe _ hsafe) (prune_seed _ h0)
+  have hz := boolean_seed_collision B.toDFA h0
+  refine ⟨booleanOfDFA P,a,b,hp,hz,?_,?_,?_⟩
+  · intro x hx
+    by_cases h : x < 18
+    · exact forced_collisions _ _ _ hp x h
+    · have : x = 18 := by omega
+      subst x
+      exact seed_collision_not_injective _ hz
+  · intro w hw hc'
+    exact (booleanOfDFA_accepts P w hw hc').trans (prune_iff _ w)
+  · intro L q ha
+    exact (booleanOfDFA_admissible_accepts P _ _
+      (NormalizationBridge.admissible_next q L ha)).trans (prune_image_iff B.toDFA q L ha)
+
+end Fusion196.Seed18Image

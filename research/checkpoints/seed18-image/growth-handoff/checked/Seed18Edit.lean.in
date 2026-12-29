@@ -1,0 +1,91 @@
+import Seed18Scan
+
+/-! An edit at any folded cut is two edits of the full symmetric word.
+    This includes cuts touching a run through the centre. -/
+namespace Fusion196.Seed18Image
+open Agent107.FoldedTransducer Agent104.DFASafety.FinitePrefixCertificate
+open DecimalDigits FoldedDecimal
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem scan_shift (p b d : Nat) (hd : p ∣ d) (k : Nat) (xs : List Nat) :
+    Scan p b (k+d) xs ↔ Scan p b k xs := by
+  have hmod (j : Nat) : (j+d) % p = j % p := by
+    rw [Nat.add_mod, Nat.mod_eq_zero_of_dvd hd, Nat.add_zero, Nat.mod_mod]
+  induction xs generalizing k with
+  | nil => simp only [Scan, hmod]
+  | cons x xs ih =>
+    by_cases hx : x = 18
+    · simp only [Scan, if_pos hx, show k+d+1 = k+1+d by omega, ih (k+1)]
+    · simp only [Scan, if_neg hx, hmod]
+
+private theorem scan_rep (p b d k : Nat) (xs : List Nat) :
+    Scan p b k (List.replicate d 18 ++ xs) ↔ Scan p b (k+d) xs := by
+  induction d generalizing k with
+  | zero => simp
+  | succ d ih =>
+    rw [List.replicate_succ, List.cons_append, Scan, if_pos rfl,
+      ih (k+1), show k+1+d = k+(d+1) by omega]
+
+theorem scan_edit (p b d : Nat) (hd : p ∣ d) (xs ys : List Nat) (k : Nat) :
+    Scan p b k (xs ++ (List.replicate d 18 ++ ys)) ↔ Scan p b k (xs ++ ys) := by
+  induction xs generalizing k with
+  | nil => exact (scan_rep p b d k ys).trans (scan_shift p b d hd k ys)
+  | cons x xs ih =>
+    by_cases hx : x = 18
+    · simp only [List.cons_append, Scan, if_pos hx, ih (k+1)]
+    · simp only [List.cons_append, Scan, if_neg hx, ih 0]
+
+def RunBound (p b : Nat) (w : Word) : Prop := Scan p b 0 (fullCoefficients w)
+
+theorem runBound_edit (p b d : Nat) (hd : p ∣ d) (xs ys : List Nat) (c : Option Nat) :
+    RunBound p b ⟨xs ++ (List.replicate d 18 ++ ys), c⟩ ↔ RunBound p b ⟨xs ++ ys,c⟩ := by
+  let mid := ys ++ c.toList ++ ys.reverse
+  have h := (scan_edit p b d hd xs (mid ++ (List.replicate d 18 ++ xs.reverse)) 0).trans
+    (by simpa only [List.append_assoc] using scan_edit p b d hd (xs ++ mid) xs.reverse 0 :
+      Scan p b 0 (xs ++ (mid ++ (List.replicate d 18 ++ xs.reverse))) ↔
+      Scan p b 0 (xs ++ (mid ++ xs.reverse)))
+  simpa only [RunBound,fullCoefficients,List.reverse_append,List.reverse_replicate,
+    List.append_assoc,mid] using h
+
+theorem full_fold {L : Nat} {q : Nat → Nat} (ha : Admissible L q) :
+    fullCoefficients (foldPrefix L q) = List.ofFn fun i : Fin L => q i.val := by
+  let xs := List.ofFn fun i : Fin (L/2) => q i.val
+  let ys := (inputCenter L q).toList
+  have hx : xs.length = L/2 := List.length_ofFn
+  have hy : ys.length = L%2 := by
+    unfold ys inputCenter
+    split
+    · simp <;> omega
+    · simp <;> omega
+  change xs ++ ys ++ xs.reverse = _
+  apply List.ext_getElem
+  · rw [List.length_append, List.length_append, List.length_reverse, hx, hy, List.length_ofFn]
+    omega
+  · intro i hi hj
+    have hiL : i < L := by simpa using hj
+    rw [List.getElem_ofFn]
+    by_cases hl : i < (xs ++ ys).length
+    · rw [List.getElem_append_left hl]
+      by_cases h : i < xs.length
+      · rw [List.getElem_append_left h]
+        unfold xs
+        rw [List.getElem_ofFn]
+      · rw [List.getElem_append_right (Nat.le_of_not_gt h)]
+        rw [List.length_append] at hl
+        have hi' : i = L/2 := by omega
+        have hm : L % 2 ≠ 0 := by omega
+        simp [ys,inputCenter,hm,hx,hi']
+    · rw [List.getElem_append_right (Nat.le_of_not_gt hl), List.getElem_reverse]
+      rw [List.length_append] at hl
+      unfold xs
+      rw [List.getElem_ofFn]
+      simp only [List.length_append, List.length_ofFn, hy]
+      rw [show L/2 - 1 - (i - (L/2 + L%2)) = L-1-i by omega]
+      exact (ha.2.2.2.1 i hiL).symm
+
+theorem runBound_iff_cap {L : Nat} {q : Nat → Nat} (ha : Admissible L q) (p b : Nat) :
+    RunBound p b (foldPrefix L q) ↔ Cap p b L q := by
+  rw [RunBound,full_fold ha,scan_iff_cap]
+
+end Fusion196.Seed18Image

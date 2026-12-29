@@ -1,0 +1,60 @@
+import Seed18Numeral
+import P196.FoldedDFAMonitor.NativeEncodingCompleteness.ProductWitness
+
+/-! A physical divisibility test for the unguarded injective-18 question. -/
+namespace Fusion196.Seed18Image
+open Lychrel196 DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent107.FoldedDFA.Encoding
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.TerminalSaturation Fusion196.Loops
+open Agent104.DFASafety.NativeEncodingCompleteness
+set_option autoImplicit false
+set_option Elab.async false
+
+variable {N : Nat}
+
+/-- Actual ordinary seeds, with explicit time-zero and all positive times.
+    Both independent periods can exceed any prescribed bound. -/
+theorem ordinary_grid (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (ha : M.accepts seed) (hi : injectiveLetter M 18) (R S : Nat) :
+    ∃ p q, R < p ∧ S < q ∧ ∀ i j : Nat,
+      IsLychrel (numeral (i*p) (j*q)) := by
+  obtain ⟨p,q,hp,hq,hgrid⟩ := unreachable_grid M ha hi R S
+  exact ⟨p,q,hp,hq,fun i j => numeral_of_accepted M hc hs _ _ (hgrid i j).1⟩
+
+/-- A common divisor may be arbitrarily large. No terminal time or
+    finite search radius is specified. -/
+theorem divisibility_box (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (ha : M.accepts seed) (hi : injectiveLetter M 18) (R : Nat) :
+    ∃ k, R < k ∧ ∀ r s, k ∣ r → k ∣ s → IsLychrel (numeral r s) := by
+  obtain ⟨p,q,hp,hq,hgrid⟩ := ordinary_grid M hc hs ha hi R 0
+  refine ⟨p*q, Nat.lt_of_lt_of_le hp (Nat.le_mul_of_pos_right p hq), ?_⟩
+  intro r s hr hs'
+  have hpr : p ∣ r := Nat.dvd_trans (Nat.dvd_mul_right p q) hr
+  have hqs : q ∣ s := Nat.dvd_trans (Nat.dvd_mul_left q p) hs'
+  obtain ⟨i,rfl⟩ := hpr
+  obtain ⟨j,rfl⟩ := hqs
+  rw [Nat.mul_comm p i, Nat.mul_comm q j]
+  exact hgrid i j
+
+/-- Each prescribed divisor need only have ONE terminating nontrivial pair
+    of multiples. The pair and the terminal time may all vary together. -/
+def Cover : Prop :=
+  ∀ k : Nat, 0 < k → ∃ r s t : Nat, 0 < r+s ∧ k ∣ r ∧ k ∣ s ∧
+    Palindrome (orbit (numeral r s) t)
+
+theorem bare_noninjective_of_cover (B : BooleanDFA N)
+    (raw : Fin N → MonitorState → Bool) (rb : State → Fin N → Fin N → Bool)
+    (pass : checkBooleanCertificate196 B raw rb = true) (h : Cover) :
+    ¬ injectiveLetter B.toDFA 18 := by
+  intro hi
+  simp only [checkBooleanCertificate196, Bool.and_eq_true, and_assoc] at pass
+  obtain ⟨ho,hs,hh,h0⟩ := pass
+  have hc : Closed B.toDFA := (closed_iff_exists_boolean_horn _).mpr ⟨rb,hh⟩
+  have hsafe := safety_rows_sound B raw hs ((checkOneHot_iff B).mp ho)
+  obtain ⟨k,hk,hbox⟩ := divisibility_box B.toDFA hc hsafe
+    ((checkActual196Seed_iff B).mp h0) hi 0
+  obtain ⟨r,s,t,_,hr,hs',ht⟩ := h k hk
+  exact hbox r s hr hs' t ht
+
+end Fusion196.Seed18Image
