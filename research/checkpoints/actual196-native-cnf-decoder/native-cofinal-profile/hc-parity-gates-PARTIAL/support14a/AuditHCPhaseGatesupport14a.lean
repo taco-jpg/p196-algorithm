@@ -1,0 +1,6 @@
+import HCParitySupportHCheck17A
+import HCParitySupportHCheck17B
+#check Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data.hcParitysupporthCheck17A
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data.hcParitysupporthCheck17A
+#check Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data.hcParitysupporthCheck17B
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data.hcParitysupporthCheck17B
