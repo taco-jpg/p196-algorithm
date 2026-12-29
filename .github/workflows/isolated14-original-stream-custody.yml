@@ -1,0 +1,174 @@
+name: Preserve one exact isolated14 original ZIP by bounded streaming
+on:
+  push:
+    branches: [maintenance/subject-migration-evidence-custody-52548706410-18155058712-isolated14-stream-control2]
+    paths:
+      - .github/workflows/isolated14-original-stream-custody.yml
+      - controls/collect_isolated14_zip.py
+      - controls/stream_archive.py
+      - controls/test_stream_custody.py
+      - controls/request.json
+      - controls/source-manifest.json
+      - controls/independent-source-review.json
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: p196-isolated14-stream-${{ github.ref }}
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash --noprofile --norc -e -o pipefail {0}
+jobs:
+  collect:
+    if: >-
+      github.repository_id == '1417407400' &&
+      github.actor_id == '128518157' &&
+      github.event_name == 'push' &&
+      github.event.created == false &&
+      github.event.before == '682d49d01b369983335b0ed353319161e884b9f0' &&
+      github.event.deleted == false &&
+      github.event.forced == false &&
+      github.event.after == github.sha &&
+      github.run_attempt == 1 &&
+      github.ref == 'refs/heads/maintenance/subject-migration-evidence-custody-52548706410-18155058712-isolated14-stream-control2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - name: Exact isolated seven-file controller checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Authenticate all complete source and the separately selected INPUT
+        timeout-minutes: 2
+        run: |
+          python3 -I -B - <<'PY'
+          import ast, hashlib, importlib.util, json, os, pathlib, stat
+          root = pathlib.Path.cwd()
+          def body(relative):
+              path = root / relative
+              info = path.lstat()
+              assert stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and info.st_size <= 2097152
+              assert not path.is_symlink() and all(not p.is_symlink() for p in path.parents)
+              raw = path.read_bytes()
+              assert len(raw) == info.st_size
+              return raw
+          def identity(raw):
+              return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                      "git_blob": hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+          manifest = json.loads(body("controls/source-manifest.json"))
+          assert manifest["activation"] == "ROOT_BOUND_AFTER_INDEPENDENT_REVIEW"
+          expected = {".github/workflows/isolated14-original-stream-custody.yml",
+                      "controls/collect_isolated14_zip.py", "controls/stream_archive.py",
+                      "controls/test_stream_custody.py", "controls/request.json",
+                      "controls/independent-source-review.json"}
+          assert set(manifest["files"]) == expected
+          for name, pin in manifest["files"].items():
+              raw = body(name)
+              assert identity(raw) == pin
+              if name.endswith(".py"):
+                  ast.parse(raw.decode("utf-8"), filename=name)
+          spec = importlib.util.spec_from_file_location("selected_custody", root/"controls/collect_isolated14_zip.py")
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          request = module.strict_json(body("controls/request.json"))
+          assert request["enabled"] is True and request["authorization"]["authorizer_task"] == "/root"
+          assert request["authorization"]["current_executor"] == "830"
+          assert (request["authorization"]["assembly_fence"], request["authorization"]["current_fence"],
+                  request["authorization"]["organization_fence"]) == (33, 35, 39)
+          module.bind_input(request)
+          module.check_grant(request, module.JOB_SECONDS)
+          assert request["branch"] == module.BRANCH and request["control_parent"] == module.PARENT
+          assert request["authorization"]["initial_transfer"] == module.INITIAL_TRANSFER_CONTEXT
+          review = module.strict_json(body("controls/independent-source-review.json"))
+          assert review["subject"] == {
+              "source": identity(body(module.SOURCE)), "workflow": identity(body(module.WORKFLOW)),
+              "tests": identity(body(module.TEST)), "stream_engine": identity(body(module.STREAM_SOURCE)),
+              "input": identity(module.encode(request["input"]))}
+          assert request["independent_source_review"] == identity(body(module.REVIEW))
+          print("Whole source, syntax and exact INPUT closed; original ZIP/LOG requests are still zero.")
+          PY
+      - name: Twenty-seven owned streaming and custody fixtures
+        timeout-minutes: 2
+        run: |
+          mkdir -m 0700 "$RUNNER_TEMP/p196-isolated14-custody-streams"
+          set +e
+          timeout --signal=TERM --kill-after=5s 60s \
+            python3 -I -B controls/test_stream_custody.py \
+            --collector controls/collect_isolated14_zip.py --engine controls/stream_archive.py \
+            >"$RUNNER_TEMP/p196-isolated14-custody-streams/fixtures.stdout" \
+            2>"$RUNNER_TEMP/p196-isolated14-custody-streams/fixtures.stderr"
+          code=$?
+          printf '%s\n' "$code" >"$RUNNER_TEMP/p196-isolated14-custody-streams/fixtures.exit"
+          cat "$RUNNER_TEMP/p196-isolated14-custody-streams/fixtures.stdout"
+          cat "$RUNNER_TEMP/p196-isolated14-custody-streams/fixtures.stderr" >&2
+          exit "$code"
+      - name: Claim once and stream the one exact original ZIP
+        timeout-minutes: 36
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          timeout --signal=TERM --kill-after=10s 2130s \
+            python3 -I -B -u controls/collect_isolated14_zip.py \
+            --request "$GITHUB_WORKSPACE/controls/request.json" \
+            --manifest "$GITHUB_WORKSPACE/controls/source-manifest.json" \
+            --output "$RUNNER_TEMP/p196-original-evidence-custody" \
+            >"$RUNNER_TEMP/p196-isolated14-custody-streams/collector.stdout" \
+            2>"$RUNNER_TEMP/p196-isolated14-custody-streams/collector.stderr"
+          code=$?
+          printf '%s\n' "$code" >"$RUNNER_TEMP/p196-isolated14-custody-streams/collector.exit"
+          cat "$RUNNER_TEMP/p196-isolated14-custody-streams/collector.stdout"
+          exit "$code"
+      - name: Recheck the whole same-access original staging
+        id: opaque_original
+        if: always()
+        timeout-minutes: 3
+        run: |
+          timeout --signal=TERM --kill-after=5s 170s \
+            python3 -I -B controls/collect_isolated14_zip.py --describe-opaque-backup
+      - name: Preserve the exact original ZIP at the same access level
+        if: always() && steps.opaque_original.outputs.ready == 'true'
+        timeout-minutes: 20
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ steps.opaque_original.outputs.artifact_name }}
+          path: |
+            ${{ runner.temp }}/p196-isolated14-opaque-original-backup/original.zip
+            ${{ runner.temp }}/p196-isolated14-opaque-original-backup/custody.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: ${{ steps.opaque_original.outputs.retention_days }}
+          include-hidden-files: false
+      - name: Preserve complete bounded review and failure metadata
+        if: always()
+        timeout-minutes: 3
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/p196-isolated14-custody-streams"
+          set +e
+          timeout --signal=TERM --kill-after=10s 170s \
+            python3 -I -B controls/collect_isolated14_zip.py --backup-only \
+            >"$RUNNER_TEMP/p196-isolated14-custody-streams/backup.stdout" \
+            2>"$RUNNER_TEMP/p196-isolated14-custody-streams/backup.stderr"
+          code=$?
+          printf '%s\n' "$code" >"$RUNNER_TEMP/p196-isolated14-custody-streams/backup.exit"
+          exit "$code"
+      - name: Upload metadata and true outer exits even on failure
+        if: always()
+        timeout-minutes: 5
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: isolated14-custody-metadata-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-isolated14-custody-metadata-backup
+            ${{ runner.temp }}/p196-isolated14-custody-streams
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+          include-hidden-files: false
