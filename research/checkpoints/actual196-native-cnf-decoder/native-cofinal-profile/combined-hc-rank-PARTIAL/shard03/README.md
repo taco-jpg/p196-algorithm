@@ -1,0 +1,1 @@
+Partial only: shard03 verifies 12 further H graph-check modules and 48 endpoints. Total 44/175 modules and 66 endpoints checked. Final combined eventual rank theorem not yet proved. Exact source-only custody a41b8f0f9798e7a8ad258d332b2ccea7b6997f2f.
