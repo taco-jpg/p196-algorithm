@@ -1,0 +1,164 @@
+import LiteralCapFourStockBridge
+import LiteralCapFourCofinalCaps
+namespace Fusion196.LiteralCapFourWindowSupply
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA Fusion196.PrefixHorizon
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts Fusion196.ActualTailTrack Fusion196.LiteralDeterministicLimit Fusion196.LiteralStableNormalize Fusion196.CompactLinearSafe Fusion196.CofinalCounterModes Fusion196.LiteralActualBandQualification Fusion196.LiteralSixStockTransfer Fusion196.LiteralMirrorStock Fusion196.LiteralCapFourPointBound Fusion196.LiteralQualifierCapFourHorizon Fusion196.LiteralCapFourPairShape Fusion196.LiteralPhysicalStableCone Fusion196.CanonicalRLEUnique Fusion196.LiteralChainInterval Fusion196.LiteralProtectedRunIndex Fusion196.LiteralMaximalCofinalRuns Native610.OppositeVirtual Native610.StableStockResize
+open Native610.RunLengthStrip Native610.RunLengthTotalDrift Fusion196.LiteralReversalSignature
+open Native610.SixTemporalInterior (A)
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Arbitrarily late, arbitrarily long genuine cap4 windows. Unlike
+eventual cap4 this permits arbitrarily many cap violations in between. -/
+def CapFourWindowsCofinal : Prop :=
+  ∀ H,∃ t≥H,∀ d≤H,adjacentCount (fullCoefficients (orbit (t+d)).word)≤4
+
+/-- Stronger useful premise: the stock bound is required only on the
+SAME genuine cofinal windows. Global eventual outside stock is not needed. -/
+def CapFourStockWindowsCofinal (U : Nat) : Prop :=
+  ∀ H,∃ t≥H,∀ d≤H,adjacentCount (fullCoefficients (orbit (t+d)).word)≤4∧
+    sixOutsideCount (fullCoefficients (orbit (t+d)).word)≤2*U
+
+/-- One fixed literal cap, simultaneous actual large exponent, late entry,
+and a shared future cap4 window of each requested finite horizon. -/
+def CapFourCapWindows (C : LimitCap) (U : Nat) : Prop :=
+  ∀ H,∃ t m,H≤t∧H≤m∧(orbit t).word=C.word m∧
+    ∀ d≤H,adjacentCount (fullCoefficients (orbit (t+d)).word)≤4∧
+      sixOutsideCount (fullCoefficients (orbit (t+d)).word)≤2*U
+
+/-- Standard sum of run lengths bound, with no canonical hypothesis. -/
+theorem render_length_le (rs : List Run) (L : Nat) (h : ∀ r∈rs,r.2≤L) :
+    (renderRuns rs).length≤rs.length*L := by
+  induction rs with
+  | nil => simp [renderRuns]
+  | cons r rs ih =>
+    have hh:=ih (fun r hr=>h r (List.mem_cons_of_mem _ hr))
+    have hr:=h r List.mem_cons_self
+    cases r with
+    | mk x n =>
+      simp only [renderRuns,List.length_append,List.length_replicate,List.length_cons,Nat.add_mul,Nat.one_mul]
+      omega
+
+/-- A large actual row with cap4 and q<2 at threshold3 has a large
+canonical stable run, with uniformly bounded exterior by the exact
+pointwise singleton bound. The row is used only at this one time. -/
+theorem large_reset_canonical_cap (t H U : Nat)
+    (hlarge : 3*max H (max 3 (U+1))<(orbit t).size/2)
+    (hq : actualQualifiers t 3<2)
+    (hu : sixOutsideCount (fullCoefficients (orbit t).word)≤2*U)
+    (ha : adjacentCount (fullCoefficients (orbit t).word)≤4) :
+    ∃ C m, Physical (C.word 1)∧StableSix C∧CanonicalCore C∧
+      C.left.length+C.right.pairs.length≤5*max 3 (U+1)∧H≤m∧(orbit t).word=C.word m := by
+  let L:=max H (max 3 (U+1))
+  let rs:=chosenRLE (orbit t).word.pairs
+  have hs:=chosen_rle_spec (orbit t).word.pairs
+  have hn:=canonical_count_bound _ rs (adjacentCount (orbit t).word.pairs) hs.1 hs.2 (by omega)
+  rw [full_adjacent_exact] at ha
+  have hN : rs.length≤3 := by omega
+  have hlen : (renderRuns rs).length=(orbit t).size/2 := by
+    rw [hs.2];simp [Row.word,foldPrefix]
+  have hi : ∃ i : Fin rs.length,L≤rs[i.val].2 := by
+    classical
+    by_cases he : ∃ i : Fin rs.length,L≤rs[i.val].2
+    · exact he
+    · have hsmall (r : Run) (hr : r∈rs) : r.2≤L := by
+        obtain ⟨i,hi,he'⟩:=List.mem_iff_getElem.mp hr
+        by_cases hh : L≤rs[i].2
+        · exact False.elim (he ⟨⟨i,hi⟩,hh⟩)
+        · rw [←he'];omega
+      have hbound:=render_length_le rs L hsmall
+      have hmul:=Nat.mul_le_mul_right L hN
+      rw [hlen] at hbound
+      change 3*L<(orbit t).size/2 at hlarge
+      omega
+  obtain ⟨i,hi⟩:=hi
+  have hb:=indexed_canonical_band (orbit t) 0 i.val i.isLt
+  change BandAt (orbit t) 0 (runOffset rs i.val) rs[i.val].2 rs[i.val].1 at hb
+  obtain ⟨p,s,hp,he⟩:=band_literal_factor (orbit t) 0 _ _ _ hb
+  change (orbit t).word.pairs=p++List.replicate rs[i.val].2 rs[i.val].1++s at he
+  have hx : A rs[i.val].1 := by
+    by_cases hh : A rs[i.val].1
+    · exact hh
+    · have h6 : rs[i.val].1≠6 := by unfold A at hh;omega
+      have h12 : rs[i.val].1≠12 := by unfold A at hh;omega
+      have hstock:=hu
+      rw [full_outside_exact,he] at hstock
+      repeat rw [six_outside_append] at hstock
+      have hrep : sixOutsideCount (List.replicate rs[i.val].2 rs[i.val].1)=rs[i.val].2 := by simp [sixOutsideCount,h6,h12]
+      rw [hrep] at hstock
+      dsimp [L] at hi
+      omega
+  let C : LimitCap:=⟨p,rs[i.val].1,⟨s,(orbit t).word.center⟩⟩
+  have hword : (orbit t).word=C.word rs[i.val].2 := by
+    unfold C LimitCap.word
+    cases hh : (orbit t).word with
+    | mk ps ctr => simp [hh,Fusion196.UnaryExponentPeriod.bandFamily] at he ⊢;exact he
+  have hphys : Physical (C.word 1) := by
+    apply physical_one_of_positive_band _ _ _ rs[i.val].2 (by dsimp [L] at hi;omega)
+    change Physical (C.word rs[i.val].2)
+    rw [←hword]
+    exact physical_of_fold (orbit t).ok
+  let E:=normalize C
+  let m:=rs[i.val].2+absorbed C
+  have hEword : (orbit t).word=E.word m := hword.trans (normalize_word C _)
+  have hcan:=normalize_canonical C
+  have hU : max 3 (U+1)≤m := by dsimp [L] at hi;dsimp [m];omega
+  have hA : adjacentCount (fullCoefficients (orbit t).word)≤4 := by rw [full_adjacent_exact];exact ha
+  have hbound:=pointwise_canonical_bound E t m U 4 hU hcan hEword hq hu hA
+  exact ⟨E,m,normalize_physical C hphys,hx,hcan,hbound,by dsimp [L] at hi;dsimp [m];omega,hEword⟩
+
+/-- Actual arbitrarily long cap4 windows with bounded synchronized outside stock
+imply ONE fixed canonical cap with synchronized finite-window supply.
+The exact actual width growth guarantees long enough reservoir at the
+reset; no separate cofinal-band or eventual-cap4 assumption. -/
+theorem cofinal_windows_fixed_cap (U : Nat)
+    (hw : CapFourStockWindowsCofinal U) :
+    ∃ C,Physical (C.word 1)∧StableSix C∧CanonicalCore C∧
+      C.left.length+C.right.pairs.length≤5*max 3 (U+1)∧CapFourCapWindows C U := by
+  let V:=5*max 3 (U+1)
+  let P : LimitCap→Nat→Prop:=fun C H=>CanonicalCore C∧C.left.length+C.right.pairs.length≤V∧
+    ∃ t m,H≤t∧H≤m∧(orbit t).word=C.word m∧∀ d≤H,adjacentCount (fullCoefficients (orbit (t+d)).word)≤4∧sixOutsideCount (fullCoefficients (orbit (t+d)).word)≤2*U
+  have hmain (H : Nat) : ∃ C∈catalogue V,P C H := by
+    let L:=max H (max 3 (U+1))
+    let K:=max (H+6) (10*(3*L+1))
+    obtain ⟨t,ht,hwin⟩:=hw K
+    have hcap (d : Nat) (hd : d≤6) : adjacentCount (fullCoefficients (rowOrbit (orbit t) (0+d)).word)≤4 := by
+      rw [actual_shift,Nat.zero_add]
+      exact (hwin d (by dsimp [K];omega)).1
+    obtain ⟨r,hr,hq⟩:=qualifier_loss_six_window (orbit t) 0 3 (by decide) hcap
+    have hrq : actualQualifiers (t+r) 3<2 := by
+      unfold rowSignature at hq
+      rw [actual_shift,Nat.zero_add] at hq
+      simpa [actualQualifiers,rowSignature,rowOrbit] using hq
+    have hwidth:=half_growth_tenths 0 (t+r)
+    have hlarge : 3*max H (max 3 (U+1))<(orbit (t+r)).size/2 := by
+      unfold half at hwidth
+      rw [Nat.zero_add] at hwidth
+      dsimp [K] at ht
+      change 3*L<(orbit (t+r)).size/2
+      omega
+    obtain ⟨C,m,hp,hs,hc,hb,hm,he⟩:=large_reset_canonical_cap (t+r) H U hlarge hrq
+      (hwin r (by dsimp [K];omega)).2 (hwin r (by dsimp [K];omega)).1
+    refine ⟨C,bounded_cap_mem V C hb hp hs,hc,hb,t+r,m,by dsimp [K] at ht;omega,hm,he,?_⟩
+    intro d hd
+    rw [Nat.add_assoc]
+    exact hwin (r+d) (by dsimp [K];omega)
+  have hmono (C : LimitCap) (B D : Nat) (h : B≤D) (hd : P C D) : P C B := by
+    obtain ⟨hc,hb,t,m,ht,hm,he,hwin⟩:=hd
+    exact ⟨hc,hb,t,m,by omega,by omega,he,fun d hdd=>hwin d (by omega)⟩
+  obtain ⟨C,hmem,hco⟩:=finite_cofinal (catalogue V) P hmono hmain
+  have hl:=catalogue_legal V C hmem
+  exact ⟨C,hl.1,hl.2,(hco 0).1,(hco 0).2.1,fun H=>(hco H).2.2⟩
+
+/-- Eventual stock plus arbitrarily long cap4 windows supplies the
+weaker simultaneous stock-window premise by moving the actual start. -/
+theorem eventual_outside_cofinal_stock_windows (T U : Nat)
+    (hw : CapFourWindowsCofinal)
+    (hu : ∀ t≥T,sixOutsideCount (fullCoefficients (orbit t).word)≤2*U) :
+    CapFourStockWindowsCofinal U := by
+  intro H
+  obtain ⟨t,ht,hwin⟩:=hw (max T H)
+  exact ⟨t,by omega,fun d hd=>⟨hwin d (by omega),hu (t+d) (by omega)⟩⟩
+
+end Fusion196.LiteralCapFourWindowSupply
