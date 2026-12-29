@@ -101,4 +101,6 @@ The exact source pins are the intake lines in the logs. The [initial shared run]
 
 [The fifth run](evidence/162240824442.log) checked all six ProductCut endpoints. The sparse 37-entry contradiction needs only `propext`. The link from the archived product program to these 37 entries is a separate arithmetic replay.
 
-ChargedCut and LateChargedCut are staged separately for compilation, replay and audit. No active-source catalog update, full build or main publication is claimed.
+[The sixth run](evidence/162243251090.log) repeated ProductCut and checked all four ChargedCut endpoints. Both modules need at most `propext`. All 22 distinct audited endpoints so far passed. The 45-edge register check is an exact sparse implication, and its table extraction remains separately reproducible.
+
+LateChargedCut awaits its separate compilation, replay and audit. No active-source catalog update, full build or main publication is claimed.
