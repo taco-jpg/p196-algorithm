@@ -1,0 +1,123 @@
+import ZeroTrace
+
+/-! A single time-indexed invariant retains the physical row and the
+four successive predecessor classes leading to a high three-zero event. -/
+namespace DecimalZeroProfile
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+
+def Row (t i : Nat) : Prop :=
+  ∃ L d, 4 < L ∧ Canonical (orbit 196 t) d L ∧ code (front (columnSum d L)) = i
+
+def History (t i : Nat) : Prop :=
+  4 ≤ t ∧ i ≠ 1 ∧ (2 ≤ i → i ≤ 6 →
+    10 ≤ t+i ∧ ∀ j, i+j ≤ 6 → Row (t-j) (i+j))
+
+def Traced (t : Nat) : Prop :=
+  ∃ L d, 4 < L ∧ Canonical (orbit 196 t) d L ∧
+    History t (code (front (columnSum d L)))
+
+theorem history_step {t i j : Nat} (h : History t i) (he : Link i j)
+    (hr : Row (t+1) j) : History (t+1) j := by
+  obtain ⟨ht,hbad,hh⟩ := h
+  unfold Link at he
+  refine ⟨by omega,by omega,?_⟩
+  intro hj hj'
+  by_cases h6 : j = 6
+  · refine ⟨by omega,?_⟩
+    intro k hk
+    have hk0 : k = 0 := by omega
+    subst k
+    exact hr
+  have hji : i = j+1 := by omega
+  obtain ⟨hmin,hseq⟩ := hh (by omega) (by omega)
+  refine ⟨by omega,?_⟩
+  intro k hk
+  cases k with
+  | zero => exact hr
+  | succ k =>
+    rw [show t+1-(k+1)=t-k by omega,show j+(k+1)=i+k by omega]
+    exact hseq k (by omega)
+
+theorem traced_step {t : Nat} (h : Traced t) : Traced (t+1) := by
+  obtain ⟨L,d,hw,hd,hh⟩ := h
+  let q := columnSum d L
+  have ha : Admissible L q := canonical_admissible _ _ _ hd
+  have hu := ha.2.2.1
+  have he := code_link (p:=front q) ha.2.1 (hu 0 (by omega)) (hu 1 (by omega))
+      (hu 2 (by omega)) (hu 3 (by omega)) (carry_bounded q L hu (L-4) (by omega))
+  rw [four_projection ha hw] at he
+  obtain ⟨d',hd',hrep⟩ := representation_next _ d q L hd (fun _ _ => rfl)
+  have hw' : 4 < nextWidth q L := by unfold nextWidth; split <;> omega
+  refine ⟨_,_,hw',hd',?_⟩
+  have hp : front (columnSum d' (nextWidth q L)) = front (nextColumns q L) := by
+    simp only [front,hrep 0 (by omega),hrep 1 (by omega),hrep 2 (by omega),hrep 3 (by omega)]
+  rw [hp]
+  exact history_step hh he ⟨_,_,hw',hd',congrArg code hp⟩
+
+/-- The class of the actual initial width-five row is zero. -/
+theorem trace_base : Traced 4 ∧ orbit 196 4 % 10 ≠ 0 := by
+  let d : Nat → Nat := fun i => 13783/10^i % 10
+  have h : orbit 196 4 = 13783 := by
+    change step (orbit 196 3) = 13783
+    rw [first_steps.2.2]
+    decide +kernel
+  refine ⟨⟨5,d,by decide,?_,?_⟩,?_⟩
+  · rw [h]
+    exact ⟨by decide,fun i _ => by dsimp only [d]; omega,by decide +kernel,by decide +kernel⟩
+  · have hc : code (front (columnSum d 5)) = 0 := by decide +kernel
+    rw [hc]
+    exact ⟨by decide,by decide,by omega⟩
+  · rw [h]
+    decide
+
+theorem actual196_trace (t : Nat) (ht : 4 ≤ t) : Traced t := by
+  induction ht with
+  | refl => exact trace_base.1
+  | step _ ih => exact traced_step ih
+
+private theorem high_code {x y L : Nat} {d e : Nat → Nat}
+    (ph : Physical x y L 3 d e) (hb : carry (columnSum d L) (L-1) = 1) :
+    code (front (columnSum d L)) = 2 := by
+  have h := ph.frame.source
+  have h0 := h.2.1
+  have h1 := h.2.2.1 1 (by decide) (by decide)
+  have h2 := h.2.2.1 2 (by decide) (by decide)
+  have hc := ph.frame.cut
+  have hm := ph.frame.bounded
+  have hv : ∀ i : Fin 9, code ⟨10,9,9,i.val+10⟩ = 2 := by decide +kernel
+  have hcode := hv ⟨columnSum d L 3 - 10,by omega⟩
+  simp only [front,h0,h1,h2]
+  simp only [Nat.sub_add_cancel (show 10 ≤ columnSum d L 3 by omega)] at hcode
+  exact hcode
+
+theorem actual196_three_trace (t : Nat) (hz : ExactZeros (orbit 196 t) 3) :
+    ∃ L d e, 4 < t ∧ 4 < L ∧
+      Physical (orbit 196 (t-1)) (orbit 196 t) L 3 d e ∧
+      (carry (columnSum d L) (L-1) = 1 →
+        9 ≤ t ∧ ∀ j, j ≤ 4 → Row (t-1-j) (2+j)) := by
+  have ht : 4 < t := by
+    by_cases hh : 4 < t
+    · exact hh
+    have hu := Nat.mod_eq_zero_of_dvd (Nat.dvd_trans (by decide : 10 ∣ 10^3) hz.1)
+    rcases (by omega : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4) with
+      rfl | rfl | rfl | rfl | rfl
+    · exact False.elim ((by decide : 196 % 10 ≠ 0) hu)
+    · rw [first_steps.1] at hu
+      omega
+    · rw [first_steps.2.1] at hu
+      omega
+    · rw [first_steps.2.2] at hu
+      omega
+    · exact False.elim (trace_base.2 hu)
+  cases t with
+  | zero => omega
+  | succ t =>
+    obtain ⟨L,d,hw,hd,hh⟩ := actual196_trace t (by omega)
+    have ph := physical_step hd (by decide : 2 ≤ 3) hz
+    refine ⟨L,d,_,ht,hw,ph,?_⟩
+    intro hb
+    rw [high_code ph hb] at hh
+    obtain ⟨ht',hseq⟩ := hh.2.2 (by decide) (by decide)
+    exact ⟨by omega,fun j hj => hseq j (by omega)⟩
+
+end DecimalZeroProfile

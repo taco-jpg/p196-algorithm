@@ -1,0 +1,103 @@
+import ZeroDecode
+
+/-! The earlier zero and the six immediately preceding nonpalindromes
+at a high-bit event with exactly three trailing zeros. -/
+namespace DecimalZeroProfile
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+
+theorem head_units {t a b c lo hi : Nat} (h : ActualHead t a b c lo hi) :
+    orbit 196 (t+1) % 10 = 0 ↔ a = 10 := by
+  obtain ⟨L,d,hw,hd,h0,h1,_⟩ := h
+  have hs : Seen (orbit 196 t) a b :=
+    ⟨L,columnSum d L,d,hd,fun _ _ => rfl,h0,by
+      rw [P196.HitPhaseWidth.second,if_pos (by omega : 1 < L)]
+      exact h1⟩
+  exact units_iff hs
+
+theorem head_no_hit {t a b c lo hi : Nat} (h : ActualHead t a b c lo hi)
+    (ha : a ≠ 11) (hot : 10 ≤ a ∨ 10 ≤ b ∨ 10 ≤ c ∨ 10 ≤ lo) :
+    ¬ Palindrome (orbit 196 (t+1)) := by
+  obtain ⟨L,d,hw,hd,h0,h1,h2,h3,_⟩ := h
+  have htest := step_palindrome_iff d L hd.1 hd.2.1 hd.2.2.1
+  rw [hd.2.2.2] at htest
+  intro hp
+  rcases htest.mp hp with hsmall|hlarge
+  · have hA := hsmall 0 (by omega)
+    have hB := hsmall 1 (by omega)
+    have hC := hsmall 2 (by omega)
+    have hD := hsmall 3 (by omega)
+    omega
+  · have h11 := hlarge.1
+    omega
+
+theorem five_before {t : Nat} (h : ActualHead t 10 14 9 3 4) :
+    ¬ Palindrome (orbit 196 t) ∧ ExactZeros (orbit 196 (t+1)) 1 := by
+  have hu := (head_units h).mpr rfl
+  obtain ⟨L,d,hw,hd,h0,h1,h2,_⟩ := h
+  constructor
+  · intro hp
+    rw [← hd.2.2.2,palindrome_value_iff d L hd.2.1 (Or.inr hd.2.2.1)] at hp
+    have he := hp 2 (by omega)
+    unfold columnSum reflected at h2
+    omega
+  · refine ⟨Nat.dvd_of_mod_eq_zero hu,?_⟩
+    have ha := canonical_admissible _ _ _ hd
+    have hg : carry (columnSum d L) L = 1 := by
+      have ht := (folded_carry_transition _ _ 0 hd.1 ha.2.2.2.1).2
+      simp only [Nat.sub_zero] at ht
+      have := carry_bounded _ _ ha.2.2.1 L (by omega)
+      omega
+    have hn := canonical_next_overflow _ _ _ hd hg
+    intro hz
+    have he := ((suffix_iff hn 2).mp hz).2 1 (by decide)
+    simp [extended,show 1 < L by omega,output,carry,h0,h1] at he
+
+def PastThree (t : Nat) : Prop :=
+  9 ≤ t ∧ ExactZeros (orbit 196 (t-4)) 1 ∧
+  (∀ j, 0 < j → j ≤ 3 → orbit 196 (t-j) % 10 ≠ 0) ∧
+  (∀ j, j ≤ 5 → ¬ Palindrome (orbit 196 (t-j)))
+
+theorem actual196_three_past (t : Nat) (hz : ExactZeros (orbit 196 t) 3) :
+    ∃ L d e, Physical (orbit 196 (t-1)) (orbit 196 t) L 3 d e ∧
+      (carry (columnSum d L) (L-1) = 1 → PastThree t) := by
+  obtain ⟨L,d,e,_,_,ph,h⟩ := actual196_three_predecessors t hz
+  refine ⟨L,d,e,ph,?_⟩
+  intro hb
+  obtain ⟨ht,h1,h2,h3,h4,h5⟩ := h hb
+  obtain ⟨h5np,h4z⟩ := five_before h5
+  rw [show t-5+1=t-4 by omega] at h4z
+  refine ⟨ht,h4z,?_,?_⟩
+  · intro j hj hj' he
+    rcases (by omega : j=1 ∨ j=2 ∨ j=3) with rfl | rfl | rfl
+    · rw [show t-1=t-2+1 by omega] at he
+      have := (head_units h2).mp he
+      omega
+    · rw [show t-2=t-3+1 by omega] at he
+      have := (head_units h3).mp he
+      omega
+    · rw [show t-3=t-4+1 by omega] at he
+      have := (head_units h4).mp he
+      omega
+  · intro j hj
+    rcases (by omega : j=0 ∨ j=1 ∨ j=2 ∨ j=3 ∨ j=4 ∨ j=5) with
+      rfl|rfl|rfl|rfl|rfl|rfl
+    · rw [show t-0=t-1+1 by omega]
+      exact head_no_hit h1 (by decide) (by decide)
+    · rw [show t-1=t-2+1 by omega]
+      exact head_no_hit h2 (by decide) (by decide)
+    · rw [show t-2=t-3+1 by omega]
+      exact head_no_hit h3 (by decide) (by decide)
+    · rw [show t-3=t-4+1 by omega]
+      exact head_no_hit h4 (by decide) (by decide)
+    · rw [show t-4=t-5+1 by omega]
+      exact head_no_hit h5 (by decide) (by decide)
+    · exact h5np
+
+/-- A hit after exactly three zeros requires a single zero exactly
+four steps before that three-zero row. -/
+theorem actual196_three_hit_requires (t : Nat) (hz : ExactZeros (orbit 196 t) 3)
+    (hp : Palindrome (orbit 196 (t+1))) : PastThree t := by
+  obtain ⟨L,d,e,ph,h⟩ := actual196_three_past t hz
+  exact h (((clipped_iff ph.now (by decide) ph.frame).mp hp).1)
+
+end DecimalZeroProfile
