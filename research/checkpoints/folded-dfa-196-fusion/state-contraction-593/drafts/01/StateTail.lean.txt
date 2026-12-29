@@ -1,0 +1,276 @@
+import StateContraction
+
+/-! State separation after ignoring finitely many short words.
+We minimize among machines that agree with a fixed machine on *all*
+sufficiently long bounded words. This is a distinct size problem from
+minimizing among full seeded invariants. -/
+namespace Fusion196.StateContraction.Tail
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent107.FoldedDFA.Encoding Agent104.DFASafety
+open Agent104.DFASafety.FinitePrefixCertificate Agent104.DFASafety.MonitorProof
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1000000
+
+variable {N J K : Nat}
+
+def Same (M : DFA N) (A : DFA J) : Prop :=
+  ∃ w : Nat, ∀ s : List Nat, Bounded s → w ≤ s.length → ∀ c, CenterValid c →
+    (M.accepts ⟨s,c⟩ ↔ A.accepts ⟨s,c⟩)
+
+def Least (M : DFA N) : Prop :=
+  ∀ j, j < N → ∀ A : DFA j, ¬ Same M A
+
+def Early (M : DFA N) (q : Fin N) (k : Nat) : Prop :=
+  ∀ s : List Nat, Bounded s → M.run M.start s = q → s.length < k
+
+def Avoid (M : DFA N) (p q : Fin N) : Prop :=
+  ∀ s : List Nat, Bounded s → M.run p s ≠ q
+
+def LongAgree (M : DFA N) (p q : Fin N) (h : Nat) : Prop :=
+  ∀ s : List Nat, Bounded s → h ≤ s.length → ∀ c, CenterValid c →
+    M.final (M.run p s) c = M.final (M.run q s) c
+
+private theorem append_ok {s t : List Nat} (hs : Bounded s) (ht : Bounded t) :
+    Bounded (s ++ t) := by
+  intro x hx
+  rcases List.mem_append.mp hx with ha | ha
+  · exact hs x ha
+  · exact ht x ha
+
+private theorem left_ok {s u v : List Nat} (hs : Bounded s) (he : s = u ++ v) :
+    Bounded u := by
+  subst s
+  exact fun x hx => hs x (List.mem_append.mpr (Or.inl hx))
+
+variable {M : DFA N} {p q : Fin N}
+
+/-- An early state, if actually visited, cannot have a nonempty loop. -/
+theorem no_loop (hq : Early M q K) {s : List Nat}
+    (hs : Bounded s) (he : M.run M.start s = q)
+    (u : List Nat) (hu : Bounded u) (hp : 0 < u.length) : M.run q u ≠ q := by
+  intro hl
+  have grow : ∀ n : Nat, ∃ v : List Nat, Bounded v ∧ M.run M.start v = q ∧ n ≤ v.length := by
+    intro n
+    induction n with
+    | zero => exact ⟨s,hs,he,Nat.zero_le _⟩
+    | succ n ih =>
+      obtain ⟨v,hv,he',hw⟩ := ih
+      exact ⟨v ++ u,append_ok hv hu,by rw [DFA.run_append,he',hl],
+        by rw [List.length_append]; omega⟩
+  obtain ⟨v,hv,he',hw⟩ := grow K
+  exact Nat.not_lt_of_ge hw (hq v hv he')
+
+/-- Removing q in favor of p includes the case q = start. -/
+private structure Maps (M : DFA (N+1)) (p q : Fin (N+1)) where
+  down : Fin (N+1) → Fin N
+  up : Fin N → Fin (N+1)
+  init : (down M.start).val = 0
+  act : ∀ i, up (down i) = if i = q then p else i
+
+private theorem maps_exist {M : DFA (N+1)} {p q : Fin (N+1)} (hne : p ≠ q) :
+    Nonempty (Maps M p q) := by
+  let a := min p.val q.val
+  let b := max p.val q.val
+  have hab : a < b := by dsimp [a,b]; omega
+  have hb : b ≤ N := by dsimp [b]; omega
+  let down : Fin (N+1) → Fin N := fun i =>
+    ⟨if i.val < b then i.val else if i.val = b then a else i.val - 1,
+     by
+       split
+       · omega
+       · split <;> omega⟩
+  let up : Fin N → Fin (N+1) := fun i =>
+    ⟨if i.val = a then p.val else if i.val < b then i.val else i.val + 1,
+     by
+       split
+       · omega
+       · split <;> omega⟩
+  refine ⟨⟨down,up,?_,?_⟩⟩
+  · change (if 0 < b then 0 else if 0 = b then a else 0 - 1) = 0
+    rw [if_pos (by omega)]
+  · intro i
+    have hpq : (a = p.val ∧ b = q.val) ∨ (a = q.val ∧ b = p.val) := by
+      dsimp [a,b]
+      omega
+    apply Fin.ext
+    dsimp only [down, up]
+    by_cases hi : i.val < b
+    · rw [if_pos hi]
+      by_cases he : i.val = a
+      · rw [if_pos he]
+        split <;> omega
+      · rw [if_neg he, if_pos hi]
+        split <;> omega
+    · rw [if_neg hi]
+      by_cases he : i.val = b
+      · rw [if_pos he, if_pos rfl]
+        split <;> omega
+      · rw [if_neg he, if_neg (by omega : i.val-1 ≠ a), if_neg (by omega : ¬ i.val-1 < b)]
+        split <;> omega
+
+private def smaller {M : DFA (N+1)} {p q : Fin (N+1)} (h : p ≠ q) (d : Maps M p q) :
+    DFA N where
+  positive := by omega
+  step i x := d.down (M.step (d.up i) x)
+  final i c := M.final (d.up i) c
+
+private theorem compare_runs {M : DFA (N+1)} {p q : Fin (N+1)}
+    (hne : p ≠ q) (d : Maps M p q) (ha : LongAgree M p q K)
+    (s : List Nat) (hs : Bounded s) (i : Fin (N+1))
+    (hg : ∀ a b, s = a ++ b → M.run i a = q → K ≤ b.length ∧ Avoid M p q)
+    (c : Option Nat) (hc : CenterValid c) :
+    (smaller hne d).final ((smaller hne d).run (d.down i) s) c =
+      M.final (M.run i s) c := by
+  induction s generalizing i with
+  | nil =>
+    change M.final (d.up (d.down i)) c = M.final i c
+    rw [d.act]
+    split
+    · rename_i he
+      subst i
+      exact ha [] hs (hg [] [] rfl rfl).1 c hc
+    · rfl
+  | cons x xs ih =>
+    have ht : Bounded xs := fun y hy => hs y (List.mem_cons_of_mem _ hy)
+    have e : M.final (M.run (d.up (d.down i)) (x :: xs)) c =
+        M.final (M.run i (x :: xs)) c := by
+      rw [d.act]
+      split
+      · rename_i he
+        subst i
+        exact ha _ hs (hg [] _ rfl rfl).1 c hc
+      · rfl
+    apply Eq.trans _ e
+    rw [DFA.run_cons, DFA.run_cons]
+    apply ih ht (M.step (d.up (d.down i)) x)
+    intro a b he hr
+    have he' : x :: xs = (x :: a) ++ b := by simp only [he,List.cons_append]
+    change M.run (d.up (d.down i)) (x :: a) = q at hr
+    rw [d.act] at hr
+    by_cases hi : i = q
+    · rw [if_pos hi] at hr
+      exact False.elim ((hg [] _ rfl hi).2 _ (left_ok hs he') hr)
+    · rw [if_neg hi] at hr
+      exact hg _ _ he' hr
+
+/-- No assumption is made on the sizes of the two state indices relative
+to each other. If q is unreachable, the guard is vacuous. -/
+theorem remove_early {M : DFA (N+1)} {p q : Fin (N+1)} (hne : p ≠ q)
+    (hq : Early M q K) (hguard : ∀ t, Bounded t → M.run M.start t = q → Avoid M p q)
+    {h : Nat} (ha : LongAgree M p q h) : ∃ A : DFA N, Same M A := by
+  obtain ⟨d⟩ := maps_exist (M := M) hne
+  have hs : (smaller hne d).start = d.down M.start := Fin.ext d.init.symm
+  refine ⟨smaller hne d,K+h,?_⟩
+  intro s hb hw c hc
+  change M.final (M.run M.start s) c = true ↔
+    (smaller hne d).final ((smaller hne d).run (smaller hne d).start s) c = true
+  have hg : ∀ a b, s = a ++ b → M.run M.start a = q → h ≤ b.length ∧ Avoid M p q := by
+    intro a b he hr
+    have ht := left_ok hb he
+    have := hq a ht hr
+    rw [he, List.length_append] at hw
+    exact ⟨by omega,hguard a ht hr⟩
+  rw [hs,compare_runs hne d ha s hb M.start hg c hc]
+
+private theorem remove_wrong_order {M : DFA (N+1)} {p q : Fin (N+1)}
+    (hne : p ≠ q) (hq : Early M q K) (u : List Nat) (hu : Bounded u)
+    (hr : M.run p u = q) {h : Nat} (ha : LongAgree M p q h) :
+    ∃ A : DFA N, Same M A := by
+  have hp : Early M p K := by
+    intro s hs he
+    have := hq (s ++ u) (append_ok hs hu) (by rw [DFA.run_append, he, hr])
+    rw [List.length_append] at this
+    omega
+  have hz : 0 < u.length := by
+    cases u with
+    | nil => exact False.elim (hne hr)
+    | cons x xs => simp
+  refine remove_early (h := h) (Ne.symm hne) hp ?_ (fun s hs hn c hc => (ha s hs hn c hc).symm)
+  intro t ht he v hv hq'
+  apply no_loop hp ht he (u ++ v) (append_ok hu hv) (by rw [List.length_append]; omega)
+  rw [DFA.run_append,hr,hq']
+
+/-- Every state with bounded access lengths must be distinguishable
+from every other state by arbitrarily long *bounded-letter* suffixes. -/
+theorem early_separation (hl : Least M) (hne : p ≠ q) (hq : Early M q K) (h : Nat) :
+    ∃ s, Bounded s ∧ h ≤ s.length ∧ ∃ c, CenterValid c ∧
+      M.final (M.run p s) c ≠ M.final (M.run q s) c := by
+  cases N with
+  | zero => exact Fin.elim0 p
+  | succ n =>
+    apply Classical.byContradiction
+    intro hn
+    have ha : LongAgree M p q h := by
+      intro s hs ht c hc
+      exact Classical.byContradiction fun he => hn ⟨s,hs,ht,c,hc,he⟩
+    by_cases hx : ∃ u, Bounded u ∧ M.run p u = q
+    · obtain ⟨u,hu,hr⟩ := hx
+      obtain ⟨A,hA⟩ := remove_wrong_order hne hq u hu hr ha
+      exact hl n (by omega) A hA
+    · have hv : Avoid M p q := fun s hs he => hx ⟨s,hs,he⟩
+      obtain ⟨A,hA⟩ := remove_early hne hq (fun _ _ _ => hv) ha
+      exact hl n (by omega) A hA
+
+theorem same_trans {A : DFA J} {B : DFA K} (ha : Same M A) (hb : Same A B) : Same M B := by
+  obtain ⟨u,hu⟩ := ha
+  obtain ⟨v,hv⟩ := hb
+  refine ⟨u+v,?_⟩
+  intro s hs hw c hc
+  exact (hu s hs (by omega) c hc).trans (hv s hs (by omega) c hc)
+
+theorem least_exists (M : DFA N) :
+    ∃ k, k ≤ N ∧ ∃ A : DFA k, Same M A ∧ Least A := by
+  induction N using Nat.strongRecOn with
+  | ind n ih =>
+    by_cases hm : Least M
+    · exact ⟨n,Nat.le_refl _,M,⟨0,fun _ _ _ _ _ => Iff.rfl⟩,hm⟩
+    · have hx : ∃ j, j < n ∧ ∃ B : DFA j, Same M B := by
+        apply Classical.byContradiction
+        intro hn
+        exact hm (fun j hj B hb => hn ⟨j,hj,B,hb⟩)
+      obtain ⟨j,hj,B,hb⟩ := hx
+      obtain ⟨k,hk,A,ha,hl⟩ := ih j hj B
+      exact ⟨k,by omega,A,same_trans hb ha,hl⟩
+
+/-- A least machine for the eventual language of an original invariant
+inherits closure and safety at sufficiently large widths. In particular
+it accepts every sufficiently wide folded word accepted by the original.
+It need not accept the literal seed. -/
+theorem large_width_reduction (hm : Pass M) :
+    ∃ k, k ≤ N ∧ ∃ A : DFA k, Least A ∧
+      ∃ w : Nat, ∀ L r, Admissible L r → w ≤ L →
+      (A.accepts (foldPrefix L r) ↔ M.accepts (foldPrefix L r)) ∧
+      (A.accepts (foldPrefix L r) → ¬ BadWord L r ∧
+        A.accepts (foldPrefix (nextWidth r L) (nextColumns r L))) := by
+  obtain ⟨k,hk,A,⟨h,he⟩,hl⟩ := least_exists M
+  have eq (L : Nat) (r : Nat → Nat) (ha : Admissible L r) (hw : 2*h ≤ L) :
+      A.accepts (foldPrefix L r) ↔ M.accepts (foldPrefix L r) := by
+    have hb : Bounded (foldPrefix L r).pairs := by
+      intro x hx
+      obtain ⟨i,rfl⟩ := List.mem_ofFn.mp hx
+      have hi : i.val < L := by have := i.isLt; omega
+      have := ha.2.2.1 i.val hi
+      omega
+    have hw' : h ≤ (foldPrefix L r).pairs.length := by
+      simp only [foldPrefix,List.length_ofFn]
+      omega
+    exact (he _ hb hw' _ (admissible_inputCenter_valid L r ha)).symm
+  refine ⟨k,hk,A,hl,2*h,?_⟩
+  intro L r ha hw
+  refine ⟨eq L r ha hw,?_⟩
+  intro ht
+  have hs := (eq L r ha hw).mp ht
+  have hw' : 2*h ≤ nextWidth r L := by
+    unfold nextWidth
+    omega
+  exact ⟨hm.2.1 L r ha hs, (eq _ _ (NormalizationBridge.admissible_next r L ha) hw').mpr
+    (hm.1 L r ha hs)⟩
+
+#print axioms no_loop
+#print axioms remove_early
+#print axioms early_separation
+#print axioms same_trans
+#print axioms least_exists
+#print axioms large_width_reduction
+end Fusion196.StateContraction.Tail
