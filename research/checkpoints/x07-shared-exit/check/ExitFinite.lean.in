@@ -1,0 +1,48 @@
+import P196.PaperX07Predecessors.DecimalBridge
+
+namespace X07SharedExit
+open Lychrel196
+
+def input (k : Nat) := (10^k-1) * (88*10^(k-2)+22)
+
+def NoReturn (k x : Nat) : Prop :=
+  ∀ m q : Nat, k < m → 0 < q → x ≠ (10^m - 1)*q
+
+def test (k x : Nat) : Bool :=
+  decide (x < 10^84-1) && (List.range (84-(k+1))).all
+    fun j => decide (x % (10^(k+1+j)-1) ≠ 0)
+
+theorem test_sound (k x : Nat) (h : test k x = true) : NoReturn k x := by
+  simp only [test, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
+    List.mem_range] at h
+  intro m q hkm hq he
+  by_cases hm : m < 84
+  · have hne := h.2 (m-(k+1)) (by omega)
+    rw [show k+1+(m-(k+1)) = m by omega] at hne
+    exact hne (Nat.mod_eq_zero_of_dvd ⟨q,he⟩)
+  · have hp := Nat.pow_le_pow_right (by decide : 0 < 10) (show 84 ≤ m by omega)
+    have hle := Nat.mul_le_mul_left (10^m-1) (show 1 ≤ q by omega)
+    rw [Nat.mul_one] at hle
+    omega
+
+def trail (k x : Nat) : List Nat → Bool
+  | [] => true
+  | y :: ys => decide (step x = y) && test k y && trail k y ys
+
+theorem trail_sound (k x : Nat) (ys : List Nat) (h : trail k x ys = true) :
+    ∀ t, 0 < t → t ≤ ys.length → NoReturn k (orbit x t) := by
+  induction ys generalizing x with
+  | nil => intro t ht hu; simp only [List.length_nil] at hu; omega
+  | cons y ys ih =>
+    simp only [trail, Bool.and_eq_true, decide_eq_true_eq] at h
+    intro t ht hu
+    obtain ⟨j,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : t ≠ 0)
+    rw [← orbit_from_step,h.1.1]
+    cases j with
+    | zero => exact test_sound _ _ h.1.2
+    | succ j =>
+      simp only [List.length_cons] at hu
+      exact ih y h.2 (j+1) (by omega) (by omega)
+
+end X07SharedExit
+
