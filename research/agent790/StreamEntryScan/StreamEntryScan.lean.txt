@@ -1,0 +1,305 @@
+import CompactEntryScan
+namespace Fusion196.StreamEntryScan
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Fusion196.LiteralDeterministicLimit
+open Fusion196.LiteralFixedDepthImage Fusion196.LiteralImageExact
+open Fusion196.LiteralNormalizedCycle Fusion196.PeriodClockEntry
+open Fusion196.CanonicalEntryScan Fusion196.CompactEntryScan
+open Native790.BasinSeparator Native790.UniformCycleDFA
+set_option autoImplicit false
+set_option Elab.async false
+
+def traceOK (T : Nat) (s : Option ClockTrace) (C : LimitCap) : Bool :=
+  match s with
+  | none=>true
+  | some q=>decide (clockTrace C T=q)
+
+def traceMatches (T : Nat) (s : Option ClockTrace) (C : LimitCap) : Prop :=
+  ∀ q,s=some q→clockTrace C T=q
+
+theorem traceOK_iff (T : Nat) (s : Option ClockTrace) (C : LimitCap) :
+    traceOK T s C=true ↔ traceMatches T s C := by
+  cases s <;> simp [traceOK,traceMatches]
+
+/-- Use the supplied original word and accumulated prefix flag,
+rather than calculating orbit and all previous rows from scratch. -/
+def rowEntries (T : Nat) (s : Option ClockTrace) (w : Word) (safe : Bool) :
+    List EntryCandidate :=
+  if safe then
+    ((materializedEligible T w).filter (fun a=>!skipKnown T a.1 && checkUniformCycle a.1 T)).filter
+      (fun a=>traceOK T s a.1)
+  else []
+
+theorem rowEntries_actual (T e : Nat) (s : Option ClockTrace) :
+    rowEntries T s (orbit e).word (prefixSafe e)=
+      (compactEntrySearch T e).filter (fun a=>traceOK T s a.1) := by
+  unfold rowEntries compactEntrySearch
+  cases prefixSafe e <;> rfl
+
+theorem prefixSafe_succ (e : Nat) :
+    prefixSafe (e+1)=(prefixSafe e && decide (¬FiniteBad (orbit e).word)) := by
+  unfold prefixSafe
+  rw [List.range_succ,List.all_append]
+  simp
+
+theorem orbit_word_next (e : Nat) :
+    (orbit (e+1)).word=stepWord (orbit e).word :=
+  step_eq_stepWord (actual_step e)
+
+/-- Inclusive horizon: process current row and n subsequent rows.
+Exactly n original word updates, sharing one flag update at each
+transition; no repeated wordAt or previous-prefix search. Count
+field records only original orbit updates, not full checker cost. -/
+def scanFrom (T : Nat) (s : Option ClockTrace) (e : Nat) (w : Word) (safe : Bool) :
+    Nat→List TimedEntry×Nat
+  | 0=>((rowEntries T s w safe).map (fun a=>(e,a)),0)
+  | n+1=>
+    let r:=scanFrom T s (e+1) (stepWord w) (safe && decide (¬FiniteBad w)) n
+    ((rowEntries T s w safe).map (fun a=>(e,a))++r.1,r.2+1)
+
+def referenceFrom (T : Nat) (s : Option ClockTrace) (e n : Nat) : List TimedEntry :=
+  (List.range' e (n+1)).flatMap (fun j=>
+    ((compactEntrySearch T j).filter (fun a=>traceOK T s a.1)).map (fun a=>(j,a)))
+
+theorem scanFrom_count (T : Nat) (s : Option ClockTrace) (e : Nat) (w : Word)
+    (safe : Bool) (n : Nat) : (scanFrom T s e w safe n).2=n := by
+  induction n generalizing e w safe with
+  | zero => rfl
+  | succ n ih =>
+    simp only [scanFrom]
+    rw [ih (e+1) (stepWord w) (safe && decide (¬FiniteBad w))]
+
+theorem scanFrom_actual (T : Nat) (s : Option ClockTrace) (e n : Nat) :
+    (scanFrom T s e (orbit e).word (prefixSafe e) n).1=referenceFrom T s e n := by
+  induction n generalizing e with
+  | zero =>
+    simp [scanFrom,referenceFrom,List.range'_succ,rowEntries_actual]
+  | succ n ih =>
+    simp only [scanFrom,referenceFrom,List.range'_succ,List.flatMap_cons]
+    rw [rowEntries_actual,←orbit_word_next,←prefixSafe_succ,ih]
+    rfl
+
+def streamScan (T H : Nat) (s : Option ClockTrace := none) : List TimedEntry×Nat :=
+  scanFrom T s 0 seed true H
+
+def referenceScanThrough (T H : Nat) (s : Option ClockTrace) : List TimedEntry :=
+  (List.range (H+1)).flatMap (fun j=>
+    ((compactEntrySearch T j).filter (fun a=>traceOK T s a.1)).map (fun a=>(j,a)))
+
+theorem streamScan_count (T H : Nat) (s : Option ClockTrace) :
+    (streamScan T H s).2=H :=
+  scanFrom_count T s 0 seed true H
+
+theorem streamScan_ordered (T H : Nat) (s : Option ClockTrace) :
+    (streamScan T H s).1=referenceScanThrough T H s := by
+  change (scanFrom T s 0 (orbit 0).word (prefixSafe 0) H).1=_
+  rw [scanFrom_actual,referenceFrom,referenceScanThrough,List.range_eq_range']
+
+theorem referenceScanThrough_exact (T H e : Nat) (s : Option ClockTrace)
+    (C : LimitCap) (m : Nat) :
+    (e,(C,m))∈referenceScanThrough T H s ↔
+      e≤H ∧ UniformCycle C T ∧ Entry C T e m ∧ traceMatches T s C := by
+  constructor
+  · intro h
+    obtain ⟨d,hd,hm⟩ := List.mem_flatMap.mp h
+    obtain ⟨a,ha,he⟩ := List.mem_map.mp hm
+    obtain ⟨rfl,rfl⟩ := Prod.mk.inj he
+    obtain ⟨hentry,htrace⟩ := List.mem_filter.mp ha
+    obtain ⟨hC,hm⟩ := (compactEntrySearch_exact _ _ _ _).mp hentry
+    exact ⟨by have := List.mem_range.mp hd;omega,hC,hm,(traceOK_iff T s C).mp htrace⟩
+  · rintro ⟨he,hC,hm,ht⟩
+    exact List.mem_flatMap.mpr ⟨e,List.mem_range.mpr (by omega),
+      List.mem_map.mpr ⟨(C,m),List.mem_filter.mpr
+        ⟨(compactEntrySearch_exact T e C m).mpr ⟨hC,hm⟩,(traceOK_iff T s C).mpr ht⟩,rfl⟩⟩
+
+theorem streamScan_exact (T H e : Nat) (s : Option ClockTrace) (C : LimitCap) (m : Nat) :
+    (e,(C,m))∈(streamScan T H s).1 ↔
+      e≤H ∧ UniformCycle C T ∧ Entry C T e m ∧ traceMatches T s C := by
+  rw [streamScan_ordered,referenceScanThrough_exact]
+
+/-- Once the recorded prefix flag is false, every subsequent row
+also has false flag. It is therefore sound to halt immediately. -/
+theorem scanFrom_unsafe (T : Nat) (s : Option ClockTrace) (e : Nat) (w : Word) (n : Nat) :
+    (scanFrom T s e w false n).1=[] := by
+  induction n generalizing e w with
+  | zero => rfl
+  | succ n ih =>
+    simp [scanFrom,rowEntries,ih]
+
+/-- Early-exit first witness search. If prefix unsafe, stop;
+if current row has a witness, return it without updating the
+orbit again. If neither applies, exactly one step to next row. -/
+def firstFrom (T : Nat) (s : Option ClockTrace) (e : Nat) (w : Word) (safe : Bool) :
+    Nat→Option TimedEntry×Nat
+  | 0=>((rowEntries T s w safe).head?.map (fun a=>(e,a)),0)
+  | n+1=>
+    if !safe then (none,0) else
+      match (rowEntries T s w safe).head? with
+      | some a=>(some (e,a),0)
+      | none=>
+        let r:=firstFrom T s (e+1) (stepWord w) (safe && decide (¬FiniteBad w)) n
+        (r.1,r.2+1)
+
+theorem firstFrom_count (T : Nat) (s : Option ClockTrace) (e : Nat) (w : Word)
+    (safe : Bool) (n : Nat) : (firstFrom T s e w safe n).2≤n := by
+  induction n generalizing e w safe with
+  | zero => simp [firstFrom]
+  | succ n ih =>
+    simp only [firstFrom]
+    split
+    · omega
+    · split
+      · omega
+      · have h := ih (e+1) (stepWord w) (safe && decide (¬FiniteBad w))
+        omega
+
+theorem firstFrom_head (T : Nat) (s : Option ClockTrace) (e : Nat) (w : Word)
+    (safe : Bool) (n : Nat) :
+    (firstFrom T s e w safe n).1=(scanFrom T s e w safe n).1.head? := by
+  induction n generalizing e w safe with
+  | zero => simp [firstFrom,scanFrom,List.head?_map]
+  | succ n ih =>
+    cases safe with
+    | false =>
+      rw [scanFrom_unsafe]
+      rfl
+    | true =>
+      simp only [firstFrom,Bool.not_true,Bool.false_eq_true,if_false,scanFrom,List.head?_append,List.head?_map]
+      cases he : (rowEntries T s w true).head? with
+      | none =>
+        simp only [Option.map_none,Option.none_or]
+        exact ih (e+1) (stepWord w) (true && decide (¬FiniteBad w))
+      | some a => rfl
+
+def streamFirst (T H : Nat) (s : Option ClockTrace := none) : Option TimedEntry×Nat :=
+  firstFrom T s 0 seed true H
+
+theorem streamFirst_count (T H : Nat) (s : Option ClockTrace) :
+    (streamFirst T H s).2≤H :=
+  firstFrom_count T s 0 seed true H
+
+theorem streamFirst_head (T H : Nat) (s : Option ClockTrace) :
+    (streamFirst T H s).1=(referenceScanThrough T H s).head? := by
+  rw [streamFirst,firstFrom_head,←streamScan_ordered]
+  rfl
+
+theorem streamFirst_sound (T H e : Nat) (s : Option ClockTrace) (C : LimitCap) (m : Nat)
+    (h : (streamFirst T H s).1=some (e,(C,m))) :
+    e≤H ∧ UniformCycle C T ∧ Entry C T e m ∧ traceMatches T s C := by
+  rw [streamFirst_head] at h
+  obtain ⟨xs,hxs⟩ := List.head?_eq_some_iff.mp h
+  have hm : (e,(C,m))∈referenceScanThrough T H s := by rw [hxs];exact List.mem_cons_self
+  exact (referenceScanThrough_exact T H e s C m).mp hm
+
+theorem streamFirst_none_iff (T H : Nat) (s : Option ClockTrace) :
+    (streamFirst T H s).1=none ↔
+      ¬∃ e≤H,∃ C m,UniformCycle C T ∧ Entry C T e m ∧ traceMatches T s C := by
+  rw [streamFirst_head,List.head?_eq_none_iff,List.eq_nil_iff_forall_not_mem]
+  constructor
+  · intro h
+    rintro ⟨e,he,C,m,hC,hm,ht⟩
+    exact h (e,(C,m)) ((referenceScanThrough_exact T H e s C m).mpr ⟨he,hC,hm,ht⟩)
+  · intro h a ha
+    exact h ⟨a.1,((referenceScanThrough_exact T H _ s _ _).mp ha).1,
+      a.2.1,a.2.2,((referenceScanThrough_exact _ _ _ _ _ _).mp ha).2⟩
+
+theorem rowTimes_ordered (e : Nat) (xs : List EntryCandidate) :
+    (xs.map (fun a=>(e,a))).Pairwise (fun a b : TimedEntry=>a.1≤b.1) := by
+  rw [List.pairwise_map]
+  induction xs with
+  | nil => simp
+  | cons a xs ih => exact List.Pairwise.cons (fun _ _=>Nat.le_refl e) ih
+
+theorem referenceFrom_lower (T : Nat) (s : Option ClockTrace) (e n : Nat)
+    (a : TimedEntry) (h : a∈referenceFrom T s e n) : e≤a.1 := by
+  obtain ⟨j,hj,hm⟩ := List.mem_flatMap.mp h
+  obtain ⟨b,_,rfl⟩ := List.mem_map.mp hm
+  exact (List.mem_range'_1.mp hj).1
+
+theorem referenceFrom_ordered (T : Nat) (s : Option ClockTrace) (e n : Nat) :
+    (referenceFrom T s e n).Pairwise (fun a b : TimedEntry=>a.1≤b.1) := by
+  induction n generalizing e with
+  | zero =>
+    simp only [referenceFrom,List.range'_succ,List.range'_zero,List.flatMap_cons,List.flatMap_nil,List.append_nil]
+    apply rowTimes_ordered
+  | succ n ih =>
+    simp only [referenceFrom,List.range'_succ,List.flatMap_cons]
+    apply List.pairwise_append.mpr
+    refine ⟨rowTimes_ordered _ _,ih (e+1),?_⟩
+    intro a ha b hb
+    obtain ⟨q,_,rfl⟩ := List.mem_map.mp ha
+    have h := referenceFrom_lower T s (e+1) n b hb
+    omega
+
+theorem streamFirst_earliest (T H e e' : Nat) (s : Option ClockTrace)
+    (C D : LimitCap) (m n : Nat)
+    (h : (streamFirst T H s).1=some (e,(C,m))) (he' : e'≤H)
+    (hD : UniformCycle D T) (hn : Entry D T e' n) (ht : traceMatches T s D) : e≤e' := by
+  rw [streamFirst_head] at h
+  obtain ⟨xs,hxs⟩ := List.head?_eq_some_iff.mp h
+  have ho := referenceFrom_ordered T s 0 H
+  change (referenceFrom T s 0 H).Pairwise (fun a b : TimedEntry=>a.1≤b.1) at ho
+  have href : referenceFrom T s 0 H=referenceScanThrough T H s := by
+    simp only [referenceFrom,referenceScanThrough,List.range_eq_range']
+  rw [href,hxs] at ho
+  have hm := (referenceScanThrough_exact T H e' s D n).mpr ⟨he',hD,hn,ht⟩
+  rw [hxs] at hm
+  rcases List.mem_cons.mp hm with he|hm
+  · have ht' := congrArg Prod.fst he
+    omega
+  · exact (List.pairwise_cons.mp ho).1 (e',(D,n)) hm
+
+theorem firstFrom_updates_to_witness (T : Nat) (s : Option ClockTrace) (e : Nat)
+    (w : Word) (safe : Bool) (n d : Nat) (a : EntryCandidate)
+    (h : (firstFrom T s e w safe n).1=some (d,a)) :
+    d=e+(firstFrom T s e w safe n).2 := by
+  induction n generalizing e w safe with
+  | zero =>
+    simp only [firstFrom,Nat.add_zero] at h ⊢
+    cases he : (rowEntries T s w safe).head? with
+    | none => simp [he] at h
+    | some b =>
+      simp [he] at h
+      exact h.1.symm
+  | succ n ih =>
+    simp only [firstFrom] at h ⊢
+    split at h
+    · contradiction
+    · rename_i hs
+      simp only [if_neg hs]
+      split at h
+      · rename_i b hb
+        have he := congrArg Prod.fst (Option.some.inj h)
+        omega
+      · rename_i hb
+        have hh := ih (e+1) (stepWord w) (safe && decide (¬FiniteBad w)) h
+        omega
+
+theorem streamFirst_updates_to_witness (T H e : Nat) (s : Option ClockTrace)
+    (a : EntryCandidate) (h : (streamFirst T H s).1=some (e,a)) :
+    (streamFirst T H s).2=e := by
+  simpa [streamFirst] using (firstFrom_updates_to_witness T s 0 seed true H e a h).symm
+
+#print axioms referenceFrom_ordered
+#print axioms streamFirst_earliest
+#print axioms firstFrom_updates_to_witness
+#print axioms streamFirst_updates_to_witness
+#print axioms traceOK_iff
+#print axioms rowEntries_actual
+#print axioms prefixSafe_succ
+#print axioms orbit_word_next
+#print axioms scanFrom_count
+#print axioms scanFrom_actual
+#print axioms streamScan_count
+#print axioms streamScan_ordered
+#print axioms referenceScanThrough_exact
+#print axioms streamScan_exact
+#print axioms scanFrom_unsafe
+#print axioms firstFrom_count
+#print axioms firstFrom_head
+#print axioms streamFirst_count
+#print axioms streamFirst_head
+#print axioms streamFirst_sound
+#print axioms streamFirst_none_iff
+end Fusion196.StreamEntryScan

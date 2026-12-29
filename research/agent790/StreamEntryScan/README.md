@@ -1,0 +1,8 @@
+# StreamEntryScan
+21 principal checked original Lean4.19.0 declarations, strict -j1 -DwarningAsError=true; official lean4checker same-object replay exit0. Allowed axioms only. Dependency CompactEntryScan 0bbac73df08b3fe09af598aea5d828ba2e261225 and original providers. Not independent dependency rebuild.
+
+Inclusive actual horizon H: streamScan starts original seed and true prefix flag, advances each next row exactly once via original stepWord (orbit_word_next); next flag = old && !FiniteBad(current), exactly original prefixSafe of next time. Current row uses compact eligible marks/materialization and full original checker, optionally exact supplied phase/overflow/gain trace. Exact ordered equality to reference chronological flatMap of compactEntrySearch for rows 0..H and trace filter, complete literal entry semantics. Counted original folded orbit updates exactly H; prefix flag updated once at each transition (short-circuit if false). No recomputation of past orbit or prefix inside stream. Count excludes all full cycle checks, materialization, word sizes and arithmetic cost.
+
+Early streamFirst stops immediately on known unsafe prefix or first current-row match; exact head of reference ordered output, sound+complete none result for this finite horizon/period/optional trace, earliest actual entry time theorem. Count <=H and if witness at e, exactly e source orbit updates. No actual finite scan executed or new witness/entry. No bound on H/T, global 196 outcome, or all-T negative assertion.
+
+Source SHA256 4312aa455042bdeaab2d944e6a6eacbd98d9a9bf39a29e0db47d24f2fa8b9444; gzip object SHA256 f2b72253c7be009e9e17d086f68460bcd79341e1442d82610de190c0eb20037d.
