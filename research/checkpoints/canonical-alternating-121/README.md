@@ -1,4 +1,4 @@
-# Six alternating carry sums on the ordinary 196 orbit
+# Signed carry sums and the residue modulo 121 on the ordinary 196 orbit
 
 **Lean checked. P196 remains undecided.** These independent modules are outside the active build and are ready for review. All paths in the verification record are relative to the isolated compiler directory. Use the exact source and object hashes in [the manifest](evidence/manifest.json).
 
@@ -30,14 +30,31 @@ This uses the already checked divisibility of the endpoint in [the even-width ga
 
 Theorem `actual196_five` gives the ordinary iterate at s+6 modulo 121 as 22 T times the sign (−1) raised to W(5). Thus 121 divides it **exactly when 11 divides T**. The sign and K(5) are unnecessary for divisibility. Theorem `oldest_contribution` shows how truncation of K(0) changes T. Its contribution is 16 K(0) when W(1) through W(5) have the same parity, and zero otherwise.
 
-The [first 150-second attempt](evidence/FiveWeights-1/result.log) timed out with no compiler diagnostic. Its source is retained alongside the log. The same proof passed the [longer strict check, replay and six imported audits](evidence/FiveWeights.log). Append FiveWeights to the loop below, using the same imports as CarryMemory. This is the checked successor to the proposed FiveWeights file in the earlier pending snapshot. The other two proposals in that snapshot remain unverified at this revision.
+The [first 150-second attempt](evidence/FiveWeights-1/result.log) timed out with no compiler diagnostic. Its source is retained alongside the log. The same proof passed the [longer strict check, replay and six imported audits](evidence/FiveWeights.log). Append FiveWeights to the loop below, using the same imports as CarryMemory. This is the checked successor to the proposed FiveWeights file in the earlier pending snapshot. The two remaining proposals were checked below.
+
+## Width-dependent memory and an even overflow criterion
+
+[AdaptiveWidth](AdaptiveWidth.lean.in) treats every actual window starting at s ≥ 2. Use the canonical inputs at s through s+r. For each i from 0 to r−1 take the current signed sum K(i) and the two widths W(i), W(i+1). Initialize X to zero, then set
+
+```
+X ← (−1)^W(i+1) · 22 · K(i) + (2X if W(i+1) = W(i) else 0).
+```
+
+Let a be the outer column sum of the input at s+r. As soon as r + lowerPotential(a) > 4, `actual196_adaptive` gives W(0) < W(r) and X congruent to the ordinary iterate at s+r+1 modulo 121. The proof sums the checked lower potential inequality over this very window. Growth at least once erases the unknown initial value. Only the signed observations **strictly before** the final input occur in X. The first attempt failed during rewriting in [erase_initial](evidence/AdaptiveWidth-1/result.log). See the [successful run](evidence/AdaptiveWidth.log).
+
+[ThreeTerms](ThreeTerms.lean.in) takes r=3 when a=5. Keep K(2), add 2K(1) if W(3)=W(2), and add 4K(0) only when W(3)=W(2)=W(1). Call this sum T. Theorem `head_five_iff` gives x(s+4) ≡ (−1)^W(3) · 22 T modulo 121. Divisibility by 121 is equivalent to T ≡ 0 modulo 11. Theorem `actual196_even_three` then requires W(0) < W(3) and 11 dividing T for **any** palindrome at s+5 reached through overflow at s+4 with W(3)=W(4) even. It infers a=5 using the existing whole profile. [First diagnostic](evidence/ThreeTerms-1/result.log) and [successful verification](evidence/ThreeTerms.log) are retained.
+
+## What goes wrong under truncation
+
+* [SharpWindow](SharpWindow.lean.in) gives a general impossibility theorem. Positive seeds 1004509 and 1005499 are divisible by 11, match the 196 iterate at time 8 modulo 99, avoid palindromes through six steps, and have the same six widths and the same last five signed sums. The residues after six steps are 99 and 0. No function of those shared observations can even decide divisibility by 121 for all such seeds. [Checked on the first attempt](evidence/SharpWindow.log). No orbit membership is assumed for these two seeds.
+* [CriticalMemory](CriticalMemory.lean.in) treats the actual 196 orbit. When W(1)=W(5) is even, the correction to 22 times the shortened weight is 16 times the actual second iterate modulo 121. At s=260 these widths are both 116. The actual residue at 266 is **44**, while deleting K(0) yields **77**. The theorem refutes that deletion on the orbit. It leaves open what another decoder could recover. The intermediate decimal anchors use kernel reduction in blocks of twenty. [First diagnostic](evidence/CriticalMemory-1/result.log) and [successful verification](evidence/CriticalMemory.log) are retained.
 
 ## Verification
 
 Base commit `24312e308a8bac32b6d3105f1531c98e688690c3`. Shared matching objects for the two imports and their dependencies were read only. With Lean 4.19.0, prepare the pinned imports in the base tree via `cd lean && lake build P196.Foundations.LychrelDigitSums P196.PaperMod11.Words` if they are unavailable. In a separate directory put each `.lean.in` file under its name without the final `.in`. Place the checker pinned in the manifest on PATH. Use the current directory and that base build directory as LEAN_PATH. Run the following with LEAN_NUM_THREADS=1.
 
 ```sh
-for module in Alternating121 CarryMemory
+for module in Alternating121 CarryMemory EvenHit FiveWeights AdaptiveWidth ThreeTerms SharpWindow CriticalMemory
 do
   lean -DwarningAsError=true -DElab.async=false -j1 -o "$module.olean" "$module.lean"
   lean4checker "$module"
@@ -45,5 +62,5 @@ do
 done
 ```
 
-The [first log](evidence/Alternating121.log) and [second log](evidence/CarryMemory.log) record actual commands, timings, identities, exits and all imported axiom outputs. Both checked on the first proof attempt. All 16 public theorems have only the standard axioms listed in the manifest. Original replayed objects are preserved as Base64-encoded gzip files under evidence. Decode with `base64 -d < file.olean.gz.b64 | gzip -dc > file.olean` and verify the resulting hash before reuse.
+The [first log](evidence/Alternating121.log) and [second log](evidence/CarryMemory.log) record actual commands, timings, identities, exits and all imported axiom outputs. Both checked on the first proof attempt. All 46 public theorems in the eight modules have only standard axioms, individually listed in the manifest. The manifest includes object hashes for every module. The first six modules also have compressed objects under evidence for use by other proofs. Decode with `base64 -d < file.olean.gz.b64 | gzip -dc > file.olean` and verify the resulting hash before reuse.
 
