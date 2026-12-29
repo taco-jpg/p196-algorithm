@@ -46,4 +46,4 @@ The module is unchanged from `604dbd21869b1f067195cdcb18400773ca7f4f94`. All thr
 
 ## Scope
 
-The source in GrowingTenFamily is still a proposed construction. The membership and lower bound above do not assert that 196 reaches a listed row or rule out other growth histories. All modules remain outside the active build.
+The [paired-center realization](FAMILY.md) shows that the width bound is attained by general starting integers. None of these statements determines whether a row in this family occurs on the orbit of 196. All modules remain outside the active build.
