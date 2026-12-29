@@ -1,0 +1,367 @@
+import ProductiveRank
+import UniversalProfiles
+import P196.CarryCountGrowth.CarryCountGrowth
+
+/-!
+A uniform cycle with a coefficient at least nine. The same short
+templates work simultaneously for all k-state transition tables.
+-/
+namespace Fusion196.HighCycle
+open DecimalDigits FoldedDecimal DecimalMass DecimalUnboundedMass
+open OverflowCarryNormalization Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ProductiveRank
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 6000
+set_option maxHeartbeats 3000000
+
+def high (x : Nat) := if 9 ≤ x then 1 else 0
+
+def mass (f : Nat → Nat) : Block → Nat
+  | [] => 0
+  | x :: xs => f x + mass f xs
+
+theorem mass_app (f : Nat → Nat) (x y : Block) :
+    mass f (x ++ y) = mass f x + mass f y := by
+  induction x with
+  | nil => simp [mass]
+  | cons a x ih => simp only [List.cons_append,mass,ih,Nat.add_assoc]
+
+theorem mass_fold (f q : Nat → Nat) (k : Nat) :
+    mass f (List.ofFn (fun i : Fin k => q i.val)) = wordSum (fun i => f (q i)) k := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [ofFn_append_last,mass_app]
+    change mass f (List.ofFn (fun i : Fin k => q i.val)) + (f (q k) + 0) =
+      wordSum (fun i => f (q i)) k + f (q k)
+    rw [ih,Nat.add_zero]
+
+theorem high_le (x : Nat) : high x ≤ 1 := by
+  unfold high
+  split <;> omega
+
+theorem carry_le_high (q : Nat → Nat) (L : Nat) (hb : ∀ i, i < L → q i ≤ 18) :
+    carryCount q L ≤ wordSum (fun i => high (q i)) L := by
+  unfold carryCount
+  induction L with
+  | zero => exact Nat.le_refl _
+  | succ L ih =>
+    have hs := ih (fun i hi => hb i (by omega))
+    have h := carry_bounded q (L+1) hb L (by omega)
+    have hq := hb L (by omega)
+    change wordSum (fun i => carry q (i+1)) L + (q L + carry q L) / 10 ≤
+      wordSum (fun i => high (q i)) L + high (q L)
+    by_cases he : 9 ≤ q L
+    · rw [high,if_pos he]
+      omega
+    · rw [high,if_neg he]
+      omega
+
+/-- Indicator version of the mirror calculation used by OrbitMass. -/
+theorem mirror (q : Nat → Nat) (L : Nat) (ha : Admissible L q) :
+    wordSum (fun i => high (q i)) L ≤ 2 * wordSum (fun i => high (q i)) (L/2) + 1 := by
+  let r := L/2
+  let g := fun i => high (q i)
+  have he : wordSum (fun i => g (L-r+i)) r = wordSum g r := by
+    apply Eq.trans _ (wordSum_reflected g r)
+    apply wordSum_congr
+    intro i hi
+    have ht : L-r+i < L := by dsimp [r] at *; omega
+    change high (q (L-r+i)) = high (q (r-1-i))
+    rw [ha.2.2.2.1 _ ht,show L-1-(L-r+i) = r-1-i by dsimp [r] at *; omega]
+  have h := wordSum_split g (L-r) r
+  rw [he,Nat.sub_add_cancel (show r ≤ L by dsimp [r]; omega)] at h
+  have hv : L-r=r ∨ L-r=r+1 := by dsimp [r]; omega
+  change wordSum g L ≤ 2 * wordSum g r + 1
+  rcases hv with h1|h1
+  · rw [h1] at h
+    omega
+  · have hq : g r ≤ 1 := high_le _
+    rw [h1] at h
+    have hi : wordSum g (r+1) = wordSum g r + g r := rfl
+    omega
+
+theorem heavy_after (B start : Nat) :
+    ∃ t, start ≤ t ∧ B < mass high (atTime t).pairs := by
+  obtain ⟨t,ht,hc⟩ := CarryCountGrowth.outgoingCarryCount_196_unbounded_after (2*B+1) start
+  have h0 : Canonical 196 DecimalWidthGrowth.digits196 3 := by
+    refine ⟨by decide, ?_, by decide, by decide⟩
+    intro i hi
+    have he : i=0 ∨ i=1 ∨ i=2 := by omega
+    rcases he with rfl | rfl | rfl <;> decide
+  have hr : ∀ i, i < 3 → columnSum DecimalWidthGrowth.digits196 3 i = initialColumns i := by
+    intro i hi
+    have he : i=0 ∨ i=1 ∨ i=2 := by omega
+    rcases he with rfl | rfl | rfl <;> decide
+  obtain ⟨e,he,hq⟩ := iterPairs_representation 196 _ _ 3 t h0 hr
+  let L := (iterPairs initialColumns 3 t).1
+  let q := (iterPairs initialColumns 3 t).2
+  have ha := NormalizationBridge.canonical_admissible _ e L he
+  rw [CarryCountGrowth.outgoingCarryCount_of_canonical _ e L he] at hc
+  have h1 := carry_le_high (columnSum e L) L ha.2.2.1
+  have h2 := mirror _ _ ha
+  have h3 : wordSum (fun i => high (columnSum e L i)) (L/2) =
+      wordSum (fun i => high (q i)) (L/2) :=
+    wordSum_congr _ _ _ (fun i hi => congrArg high (hq i (show i < L by omega)))
+  refine ⟨t,ht,?_⟩
+  change B < mass high (List.ofFn (fun i : Fin (L/2) => q i.val))
+  rw [mass_fold]
+  omega
+
+private theorem marked_cut (f : Nat → Nat) (hf : ∀ x, f x ≤ 1)
+    (w : Block) (i : Nat) (hi : i < mass f w) :
+    ∃ a x z, w = a ++ (x::z) ∧ f x = 1 ∧ mass f a = i := by
+  induction w generalizing i with
+  | nil => simp [mass] at hi
+  | cons x w ih =>
+    rw [mass] at hi
+    by_cases he : i < f x
+    · have := hf x
+      exact ⟨[],x,w,rfl,by omega,by simp [mass]; omega⟩
+    obtain ⟨a,b,z,h,hb,ha⟩ := ih (i-f x) (by omega)
+    exact ⟨x::a,b,z,by rw [h,List.cons_append],hb,by rw [mass,ha]; omega⟩
+
+private theorem ordered_prefix (f : Nat → Nat) (a b r s : Block)
+    (he : a ++ r = b ++ s) (hm : mass f a < mass f b) :
+    ∃ t, b = a ++ t ∧ r = t ++ s ∧ t ≠ [] := by
+  induction a generalizing b with
+  | nil =>
+    refine ⟨b,rfl,he,?_⟩
+    intro hb
+    subst b
+    omega
+  | cons x a ih =>
+    cases b with
+    | nil => simp [mass] at hm
+    | cons y b =>
+      simp only [List.cons_append,List.cons.injEq] at he
+      obtain ⟨rfl,he⟩ := he
+      rw [mass,mass] at hm
+      obtain ⟨t,ht,hr,hn⟩ := ih b he (by omega)
+      exact ⟨t,by rw [ht,List.cons_append],hr,hn⟩
+
+theorem collision {K : Nat} (c : Block → Fin K) (f : Nat → Nat) (hf : ∀ x, f x ≤ 1)
+    (w : Block) (hw : K < mass f w) :
+    ∃ a x b z, w = a ++ (x::b) ++ z ∧ f x = 1 ∧ c a = c (a ++ (x::b)) := by
+  have pick (i : Fin (K+1)) := marked_cut f hf w i.val (by omega)
+  let p := fun i => Classical.choose (pick i)
+  let g : Fin (K+1) → Fin K := fun i => c (p i)
+  apply Classical.byContradiction
+  intro hn
+  have forbid (i j : Fin (K+1)) (hij : i.val < j.val) (he : g i = g j) : False := by
+    have hi : ∃ x z, w = p i ++ (x::z) ∧ f x = 1 ∧ mass f (p i) = i.val :=
+      Classical.choose_spec (pick i)
+    have hj : ∃ x z, w = p j ++ (x::z) ∧ f x = 1 ∧ mass f (p j) = j.val :=
+      Classical.choose_spec (pick j)
+    obtain ⟨x,u,hi,hx,hmi⟩ := hi
+    obtain ⟨y,v,hj,_,hmj⟩ := hj
+    obtain ⟨t,ht,hu,hnil⟩ := ordered_prefix f (p i) (p j) (x::u) (y::v)
+      (hi.symm.trans hj) (by omega)
+    cases t with
+    | nil => exact hnil rfl
+    | cons b bs =>
+      rw [List.cons_append] at hu
+      have hb : x = b := (List.cons.inj hu).1
+      subst b
+      exact hn ⟨p i,x,bs,y::v,by rw [hj,ht],hx,by rw [← ht]; exact he⟩
+  have hh := fin_injective_le _ _ g (by
+    intro i j he
+    have hi : ¬ i.val < j.val := fun h => forbid i j h he
+    have hj : ¬ j.val < i.val := fun h => forbid j i h he.symm
+    exact Fin.ext (by omega))
+  omega
+
+def Legal (w : Block) := ∀ x ∈ w, x < 19
+
+private theorem legal_app (x y : Block) : Legal (x ++ y) ↔ Legal x ∧ Legal y := by
+  simp only [Legal,List.mem_append]
+  constructor
+  · intro h
+    exact ⟨fun a ha => h a (Or.inl ha),fun a ha => h a (Or.inr ha)⟩
+  · intro h a ha
+    exact ha.elim (h.1 a) (h.2 a)
+
+private theorem ones (w : Block) : mass (fun _ => 1) w = w.length := by
+  induction w with
+  | nil => rfl
+  | cons x w ih => rw [mass,ih,List.length_cons,Nat.add_comm]
+
+variable {K : Nat} (c : Block → Fin K)
+
+def Compatible : Prop := ∀ u v, c u = c v → ∀ w, c (u ++ w) = c (v ++ w)
+
+theorem short (h : Compatible c) (p w : Block) (hw : Legal w) :
+    ∃ v : Block, v.length ≤ K ∧ Legal v ∧ c (p ++ v) = c (p ++ w) := by
+  have aux : ∀ n, ∀ u : Block, u.length ≤ n → Legal u →
+      ∃ v : Block, v.length ≤ K ∧ Legal v ∧ c (p ++ v) = c (p ++ u) := by
+    intro n
+    induction n with
+    | zero =>
+      intro u hu hg
+      exact ⟨u,by omega,hg,rfl⟩
+    | succ n ih =>
+      intro u hu hg
+      by_cases he : u.length ≤ K
+      · exact ⟨u,he,hg,rfl⟩
+      obtain ⟨a,x,b,z,rfl,_,hc⟩ := collision (K := K) (fun v => c (p ++ v))
+        (fun _ => 1) (fun _ => Nat.le_refl _) u (by rw [ones]; omega)
+      simp only [legal_app] at hg
+      have hz : Legal (a ++ z) := (legal_app _ _).mpr ⟨hg.1.1,hg.2⟩
+      have hl : (a ++ z).length ≤ n := by
+        simp only [List.length_append,List.length_cons] at hu ⊢
+        omega
+      obtain ⟨v,hv,gv,hq⟩ := ih (a ++ z) hl hz
+      refine ⟨v,hv,gv,hq.trans ?_⟩
+      simpa only [List.append_assoc] using h _ _ hc z
+  exact aux w.length w (Nat.le_refl _) hw
+
+structure Template (K : Nat) where
+  first : Nat
+  left : Block
+  pivot : Nat
+  body : Block
+  tail : Block
+  hfirst : 0 < first ∧ first < 19
+  hpivot : 9 ≤ pivot ∧ pivot < 19
+  legal : Legal left ∧ Legal body ∧ Legal tail
+  small : left.length ≤ K ∧ body.length ≤ K ∧ tail.length ≤ K
+
+def Template.expand (u : Template K) (n : Nat) : Block :=
+  (u.first::u.left) ++ copies (u.pivot::u.body) n ++ u.tail
+
+theorem Template.legal_expand (u : Template K) (n : Nat) : Legal (u.expand n) := by
+  have hp : Legal (u.first::u.left) := by
+    intro a ha
+    rcases List.mem_cons.mp ha with rfl | h
+    · exact u.hfirst.2
+    · exact u.legal.1 _ h
+  have hb : Legal (u.pivot::u.body) := by
+    intro a ha
+    rcases List.mem_cons.mp ha with rfl | h
+    · exact u.hpivot.2
+    · exact u.legal.2.1 _ h
+  have hl : Legal (copies (u.pivot::u.body) n) := by
+    induction n with
+    | zero => simp [copies,Legal]
+    | succ n ih => rw [copies]; exact (legal_app _ _).mpr ⟨ih,hb⟩
+  exact (legal_app _ _).mpr ⟨(legal_app _ _).mpr ⟨hp,hl⟩,u.legal.2.2⟩
+
+theorem compress_cycle (h : Compatible c) (a : Nat) (w : Block) (ha : 0 < a)
+    (hg : Legal (a::w)) (hm : K < mass high w) :
+    ∃ u : Template K, ∀ n, c (u.expand n) = c (a::w) := by
+  obtain ⟨p,x,b,z,rfl,hx,hloop⟩ := collision (K := K)
+    (fun v => c (a::v)) high high_le w hm
+  have hgood : Legal (p ++ (x::b) ++ z) := fun _ h => hg _ (List.mem_cons_of_mem _ h)
+  simp only [legal_app] at hgood
+  have hx' : 9 ≤ x := by unfold high at hx; split at hx <;> omega
+  have hb : Legal b := fun _ h => hgood.1.2 _ (List.mem_cons_of_mem _ h)
+  obtain ⟨p',hlp,hgp,hp⟩ := short c h [a] p hgood.1.1
+  obtain ⟨b',hlb,hgb,hb'⟩ := short c h ((a::p) ++ [x]) b hb
+  obtain ⟨z',hlz,hgz,hz⟩ := short c h (a::p) z hgood.2
+  let u : Template K := ⟨a,p',x,b',z',⟨ha,hg _ List.mem_cons_self⟩,
+    ⟨hx',hgood.1.2 _ List.mem_cons_self⟩,⟨hgp,hgb,hgz⟩,⟨hlp,hlb,hlz⟩⟩
+  have he : c ((a::p) ++ (x::b')) = c (a::p) := by
+    simp only [List.append_assoc,List.cons_append,List.nil_append] at hb' ⊢
+    exact hb'.trans hloop.symm
+  have iterateEq : ∀ n, c ((a::p') ++ copies (x::b') n) = c (a::p) := by
+    intro n
+    induction n with
+    | zero => simpa [copies] using hp
+    | succ n ih =>
+      rw [copies,← List.append_assoc]
+      exact (h _ _ ih _).trans he
+  refine ⟨u,?_⟩
+  intro n
+  have eq := ((h _ _ (iterateEq n) z').trans hz).trans (h _ _ hloop z)
+  simpa only [Template.expand,u,List.cons_append] using eq
+
+theorem high_template (h : Compatible c) (start : Nat) :
+    ∃ t, start ≤ t ∧ Legal (atTime t).pairs ∧
+      ∃ u : Template K, ∀ n, c (u.expand n) = c (atTime t).pairs := by
+  obtain ⟨t,ht,hb⟩ := heavy_after (K+1) start
+  let L := (iterPairs initialColumns 3 t).1
+  let q := (iterPairs initialColumns 3 t).2
+  have ha : Admissible L q := CarryHistory.iterPairs_admissible initialColumns 3 t initial_ok
+  have hg : Legal (atTime t).pairs := UniversalProfiles.fold_bounded ha
+  refine ⟨t,ht,hg,?_⟩
+  have hl : 0 < L/2 := by
+    apply Classical.byContradiction
+    intro h
+    have hz : L/2 = 0 := by omega
+    change K+1 < mass high (List.ofFn (fun i : Fin (L/2) => q i.val)) at hb
+    rw [mass_fold,hz] at hb
+    simp [wordSum] at hb
+  have hhead : (atTime t).pairs.head? = some (q 0) := by
+    change (List.ofFn (fun i : Fin (L/2) => q i.val)).head? = some (q 0)
+    generalize L / 2 = n at hl ⊢
+    cases n with
+    | zero => omega
+    | succ n => rw [List.ofFn_succ]; rfl
+  cases hw : (atTime t).pairs with
+  | nil => simp [hw] at hhead
+  | cons a w =>
+    rw [hw] at hg hb hhead
+    have he : a = q 0 := Option.some.inj hhead
+    apply compress_cycle c h a w (by rw [he]; exact ha.2.1) hg
+    rw [mass] at hb
+    have := high_le a
+    omega
+
+/-- One short nontrivial family for all transitions of a fixed size,
+from any late enough part of the actual orbit. -/
+theorem all_tables (k : Nat) (hk : 0 < k) :
+    ∃ B : Nat, ∀ start : Nat, ∃ t, start ≤ t ∧ ∃ u : Template B,
+      ∀ n, ∀ M : DFA k, ∀ i : Fin k,
+        M.run i (u.expand n) = M.run i (atTime t).pairs := by
+  obtain ⟨fs,hfs⟩ := UniversalProfiles.listed_profile k hk
+  let F := UniversalProfiles.profile k
+  have codes : ∀ w : Block, ∃ i : Fin fs.length, fs.get i = F w :=
+    fun w => List.get_of_mem (hfs _)
+  let enc := fun w => Classical.choose (codes w)
+  have code (w : Block) : fs.get (enc w) = F w := Classical.choose_spec (codes w)
+  have sound {p q : Block} (he : enc p = enc q) : F p = F q :=
+    (code p).symm.trans ((congrArg fs.get he).trans (code q))
+  have compat : Compatible enc := by
+    intro p q he w
+    have hf : F (p ++ w) = F (q ++ w) := by
+      have h1 := sound he
+      unfold F UniversalProfiles.profile at h1 ⊢
+      rw [List.foldl_append,List.foldl_append,h1]
+    have hchoose : ∀ z : UniversalProfiles.Profile k, ∃ i : Fin fs.length, fs.get i = z :=
+      fun z => List.get_of_mem (hfs _)
+    have hp : enc (p ++ w) = Classical.choose (hchoose (F (p ++ w))) := rfl
+    have hq : enc (q ++ w) = Classical.choose (hchoose (F (q ++ w))) := rfl
+    rw [hp,hq,hf]
+  refine ⟨fs.length,?_⟩
+  intro start
+  obtain ⟨t,ht,hg,u,hu⟩ := high_template enc compat start
+  refine ⟨t,ht,u,?_⟩
+  intro n M i
+  rw [← UniversalProfiles.eval_run M _ (u.legal_expand n),
+    ← UniversalProfiles.eval_run M _ hg]
+  exact congrFun (congrFun (sound (hu n)) _) _
+
+theorem all_accept (k : Nat) (hk : 0 < k) :
+    ∃ B : Nat, ∀ start : Nat, ∃ t, start ≤ t ∧ ∃ u : Template B,
+      ∀ n, ∀ M : DFA k, Closed M → M.accepts ⟨[7],some 18⟩ →
+        M.accepts ⟨u.expand n,(atTime t).center⟩ := by
+  obtain ⟨B,hB⟩ := all_tables k hk
+  refine ⟨B,?_⟩
+  intro start
+  obtain ⟨t,ht,u,hu⟩ := hB start
+  refine ⟨t,ht,u,?_⟩
+  intro n M hc hi
+  have ha := accepted_atTime hc hi t
+  simp only [DFA.accepts] at ha ⊢
+  rwa [hu n M M.start]
+
+#print axioms heavy_after
+#print axioms collision
+#print axioms short
+#print axioms compress_cycle
+#print axioms high_template
+#print axioms all_tables
+#print axioms all_accept
+end Fusion196.HighCycle
