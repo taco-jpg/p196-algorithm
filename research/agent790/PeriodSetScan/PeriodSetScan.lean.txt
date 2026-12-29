@@ -1,0 +1,426 @@
+import TaggedEntryScan
+import SingletonHorizon
+namespace Fusion196.PeriodSetScan
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Fusion196.PhysicalLanguage Fusion196.LiteralDeterministicLimit
+open Fusion196.LiteralNormalizedCycle Fusion196.LiteralNormalizedCycleLedger
+open Fusion196.PeriodClockEntry Fusion196.CanonicalEntryScan Fusion196.CompactEntryScan Fusion196.StreamEntryScan
+open Fusion196.TaggedEntryScan
+open Native790.UniformCycleDFA Native790.BasinSeparator Native790.SingletonDFAConverse
+set_option autoImplicit false
+set_option Elab.async false
+
+abbrev PeriodEntry := Nat×EntryCandidate
+
+/-- Compute compact marks only once for this actual row. Periods
+are evaluated in the caller's supplied order, then maximal run
+records in source order. No independent period-wise orbit scan. -/
+def entriesWithMarks (T : Nat) (s : Option ClockTrace) (w : Word) (marks : List Mark) :
+    List EntryCandidate :=
+  ((((marks.filter (fun a=>decide (2*T+1≤a.len))).map (materialize w)).filter
+    (fun a=>!skipKnown T a.1 && checkUniformCycle a.1 T))).filter
+      (fun a=>traceOK T s a.1)
+
+def periodEntries (Ps : List Nat) (s : Option ClockTrace) (w : Word) : List PeriodEntry :=
+  let marks := compactMarks w
+  Ps.flatMap (fun T=>(entriesWithMarks T s w marks).map (fun a=>(T,a)))
+
+theorem entriesWithMarks_eq (T : Nat) (s : Option ClockTrace) (w : Word) :
+    entriesWithMarks T s w (compactMarks w)=rowEntries T s w true := rfl
+
+theorem periodEntries_order (Ps : List Nat) (s : Option ClockTrace) (w : Word) :
+    periodEntries Ps s w=Ps.flatMap (fun T=>(rowEntries T s w true).map (fun a=>(T,a))) := by
+  unfold periodEntries
+  simp only [entriesWithMarks_eq]
+
+def SetEntryEvent (Ps : List Nat) (s : Option ClockTrace) (e : Nat) : Prop :=
+  ∃ T∈Ps,EntryEvent T s e
+
+def SetNoEvent (Ps : List Nat) (s : Option ClockTrace) (e : Nat) : Prop :=
+  ¬FiniteBad (orbit e).word ∧ ¬SetEntryEvent Ps s e
+
+theorem periodEntries_members (Ps : List Nat) (s : Option ClockTrace) (e T : Nat)
+    (C : LimitCap) (m : Nat) (hp : prefixSafe e=true) :
+    (T,(C,m))∈periodEntries Ps s (orbit e).word ↔
+      T∈Ps ∧ UniformCycle C T ∧ Entry C T e m ∧ traceMatches T s C := by
+  rw [periodEntries_order]
+  constructor
+  · intro h
+    obtain ⟨q,hq,hm⟩ := List.mem_flatMap.mp h
+    obtain ⟨a,ha,he⟩ := List.mem_map.mp hm
+    obtain ⟨rfl,rfl⟩ := Prod.mk.inj he
+    exact ⟨hq,(rowEntries_members _ e s C m hp).mp ha⟩
+  · rintro ⟨hT,hC,he,ht⟩
+    exact List.mem_flatMap.mpr ⟨T,hT,List.mem_map.mpr
+      ⟨(C,m),(rowEntries_members T e s C m hp).mpr ⟨hC,he,ht⟩,rfl⟩⟩
+
+theorem periodEntries_none (Ps : List Nat) (s : Option ClockTrace) (e : Nat)
+    (hp : prefixSafe e=true) :
+    (periodEntries Ps s (orbit e).word).head?=none ↔ ¬SetEntryEvent Ps s e := by
+  rw [List.head?_eq_none_iff,List.eq_nil_iff_forall_not_mem]
+  constructor
+  · intro h
+    rintro ⟨T,hT,C,m,hC,he,ht⟩
+    exact h (T,(C,m)) ((periodEntries_members Ps s e T C m hp).mpr ⟨hT,hC,he,ht⟩)
+  · intro h a ha
+    obtain ⟨hT,hC,he,ht⟩ := (periodEntries_members Ps s e a.1 a.2.1 a.2.2 hp).mp ha
+    exact h ⟨a.1,hT,a.2.1,a.2.2,hC,he,ht⟩
+
+theorem no_set_simultaneous (Ps : List Nat) (s : Option ClockTrace) (e : Nat) :
+    ¬(FiniteBad (orbit e).word ∧ SetEntryEvent Ps s e) := by
+  rintro ⟨hb,T,_,C,m,hC,he,_⟩
+  exact entry_event_nonbad T e m C hC he hb
+
+inductive SetOutcome where
+  | badRow (d : Nat)
+  | entryRow (e T : Nat) (C : LimitCap) (m : Nat)
+  | noEvent
+
+def tagSetAt (Ps : List Nat) (s : Option ClockTrace) (e : Nat) (w : Word) :
+    Option SetOutcome :=
+  if decide (FiniteBad w) then some (.badRow e)
+  else (periodEntries Ps s w).head?.map (fun a=>.entryRow e a.1 a.2.1 a.2.2)
+
+theorem tagSetAt_none (Ps : List Nat) (s : Option ClockTrace) (e : Nat)
+    (hp : prefixSafe e=true) :
+    tagSetAt Ps s e (orbit e).word=none ↔ SetNoEvent Ps s e := by
+  unfold tagSetAt SetNoEvent
+  by_cases hb : FiniteBad (orbit e).word
+  · simp [hb]
+  · simp only [decide_eq_false_iff_not.mpr hb,Bool.false_eq_true,if_false,hb,not_false_eq_true,true_and]
+    cases he : (periodEntries Ps s (orbit e).word).head? with
+    | none => simp [(periodEntries_none Ps s e hp).mp he]
+    | some a =>
+      obtain ⟨xs,hxs⟩ := List.head?_eq_some_iff.mp he
+      have hm : a∈periodEntries Ps s (orbit e).word := by rw [hxs];exact List.mem_cons_self
+      have h1 := (periodEntries_members Ps s e a.1 a.2.1 a.2.2 hp).mp hm
+      have hh : SetEntryEvent Ps s e := ⟨a.1,h1.1,a.2.1,a.2.2,h1.2⟩
+      simp [hh]
+
+def SetSpec (Ps : List Nat) (s : Option ClockTrace) (e n : Nat) : SetOutcome→Prop
+  | .badRow d=>e≤d ∧ d≤e+n ∧ FirstFoldHit d ∧
+    (∀ j,e≤j→j<d→SetNoEvent Ps s j)
+  | .entryRow d T C m=>e≤d ∧ d≤e+n ∧ T∈Ps∧UniformCycle C T ∧ Entry C T d m ∧ traceMatches T s C ∧
+    (periodEntries Ps s (orbit d).word).head?=some (T,(C,m)) ∧
+    (∀ j,e≤j→j<d→SetNoEvent Ps s j)
+  | .noEvent=>∀ j,e≤j→j≤e+n→SetNoEvent Ps s j
+
+theorem tagSetAt_some (Ps : List Nat) (s : Option ClockTrace) (e n : Nat)
+    (hp : prefixSafe e=true) (r : SetOutcome) (h : tagSetAt Ps s e (orbit e).word=some r) :
+    SetSpec Ps s e n r := by
+  unfold tagSetAt at h
+  by_cases hb : FiniteBad (orbit e).word
+  · simp [hb] at h
+    subst r
+    exact ⟨by omega,by omega,⟨hb,(prefixSafe_iff e).mp hp⟩,by intro j h1 h2;omega⟩
+  · simp [hb] at h
+    cases he : (periodEntries Ps s (orbit e).word).head? with
+    | none => simp [he] at h
+    | some a =>
+      simp [he] at h
+      obtain ⟨q,C,m,ha,hb'⟩ := h
+      subst a
+      subst r
+      obtain ⟨xs,hxs⟩ := List.head?_eq_some_iff.mp he
+      have hm : (q,(C,m))∈periodEntries Ps s (orbit e).word := by rw [hxs];exact List.mem_cons_self
+      obtain ⟨hq,hC,hentry,ht⟩ := (periodEntries_members Ps s e q C m hp).mp hm
+      exact ⟨by omega,by omega,hq,hC,hentry,ht,he,by intro j h1 h2;omega⟩
+
+theorem extend_set_spec (Ps : List Nat) (s : Option ClockTrace) (e n : Nat) (r : SetOutcome)
+    (he : SetNoEvent Ps s e) (h : SetSpec Ps s (e+1) n r) : SetSpec Ps s e (n+1) r := by
+  cases r with
+  | badRow d =>
+    obtain ⟨hlo,hhi,hbad,hpre⟩ := h
+    refine ⟨by omega,by omega,hbad,?_⟩
+    intro j hj hj'
+    by_cases hEq : j=e
+    · exact hEq ▸ he
+    · exact hpre j (by omega) hj'
+  | entryRow d T C m =>
+    obtain ⟨hlo,hhi,hT,hC,hentry,ht,hh,hpre⟩ := h
+    refine ⟨by omega,by omega,hT,hC,hentry,ht,hh,?_⟩
+    intro j hj hj'
+    by_cases hEq : j=e
+    · exact hEq ▸ he
+    · exact hpre j (by omega) hj'
+  | noEvent =>
+    intro j hj hj'
+    by_cases hEq : j=e
+    · exact hEq ▸ he
+    · exact h j (by omega) (by omega)
+
+/-- One folded orbit shared across all supplied periods. Count
+actual stepWord updates only, not per-period checker cost. -/
+def taggedSetFrom (Ps : List Nat) (s : Option ClockTrace) (e : Nat) (w : Word) :
+    Nat→SetOutcome×Nat
+  | 0=>((tagSetAt Ps s e w).getD .noEvent,0)
+  | n+1=>
+    match tagSetAt Ps s e w with
+    | some r=>(r,0)
+    | none=>
+      let r:=taggedSetFrom Ps s (e+1) (stepWord w) n
+      (r.1,r.2+1)
+
+theorem taggedSetFrom_count (Ps : List Nat) (s : Option ClockTrace) (e : Nat) (w : Word) (n : Nat) :
+    (taggedSetFrom Ps s e w n).2≤n := by
+  induction n generalizing e w with
+  | zero => simp [taggedSetFrom]
+  | succ n ih =>
+    simp only [taggedSetFrom]
+    split
+    · omega
+    · have h := ih (e+1) (stepWord w)
+      omega
+
+theorem taggedSetFrom_spec (Ps : List Nat) (s : Option ClockTrace) (e n : Nat)
+    (hp : prefixSafe e=true) :
+    SetSpec Ps s e n (taggedSetFrom Ps s e (orbit e).word n).1 := by
+  induction n generalizing e with
+  | zero =>
+    simp only [taggedSetFrom]
+    cases h : tagSetAt Ps s e (orbit e).word with
+    | none =>
+      intro j hj hj'
+      have he : j=e := by omega
+      subst j
+      exact (tagSetAt_none Ps s e hp).mp h
+    | some r => exact tagSetAt_some Ps s e 0 hp r h
+  | succ n ih =>
+    simp only [taggedSetFrom]
+    cases h : tagSetAt Ps s e (orbit e).word with
+    | some r => exact tagSetAt_some Ps s e (n+1) hp r h
+    | none =>
+      have he := (tagSetAt_none Ps s e hp).mp h
+      have hnext : prefixSafe (e+1)=true := by rw [prefixSafe_succ,hp];simp [he.1]
+      rw [←orbit_word_next]
+      exact extend_set_spec Ps s e n _ he (ih (e+1) hnext)
+
+def taggedSet (Ps : List Nat) (H : Nat) (s : Option ClockTrace := none) : SetOutcome×Nat :=
+  taggedSetFrom Ps s 0 seed H
+
+theorem taggedSet_spec (Ps : List Nat) (H : Nat) (s : Option ClockTrace) :
+    SetSpec Ps s 0 H (taggedSet Ps H s).1 :=
+  taggedSetFrom_spec Ps s 0 H rfl
+
+theorem taggedSet_count (Ps : List Nat) (H : Nat) (s : Option ClockTrace) :
+    (taggedSet Ps H s).2≤H :=
+  taggedSetFrom_count Ps s 0 seed H
+
+theorem set_bad_numeric (Ps : List Nat) (H d : Nat) (s : Option ClockTrace)
+    (h : (taggedSet Ps H s).1=.badRow d) :
+    d≤H ∧ FirstPositiveHit (d+1) ∧ ∀ j<d,¬SetEntryEvent Ps s j := by
+  have hs := taggedSet_spec Ps H s
+  rw [h] at hs
+  obtain ⟨_,hb,hfirst,he⟩ := hs
+  exact ⟨by omega,(first_hit_index d).mp hfirst,fun j hj=>(he j (by omega) hj).2⟩
+
+theorem set_entry_checker (Ps : List Nat) (H e T : Nat) (s : Option ClockTrace) (C : LimitCap) (m : Nat)
+    (h : (taggedSet Ps H s).1=.entryRow e T C m) :
+    e≤H ∧ T∈Ps ∧ Checker (cycleDFA C T e) ∧ traceMatches T s C ∧
+      (periodEntries Ps s (orbit e).word).head?=some (T,(C,m)) ∧ ∀ j<e,SetNoEvent Ps s j := by
+  have hs := taggedSet_spec Ps H s
+  rw [h] at hs
+  obtain ⟨_,hb,hT,hC,hm,ht,hh,he⟩ := hs
+  exact ⟨by omega,hT,cycleDFA_checker C T e m hC hm,ht,hh,fun j hj=>he j (by omega) hj⟩
+
+theorem set_none_iff (Ps : List Nat) (H : Nat) (s : Option ClockTrace) :
+    (taggedSet Ps H s).1=.noEvent ↔
+      (∀ k,0<k→k≤H+1→¬Lychrel196.Palindrome (Lychrel196.orbit 196 k)) ∧
+        (∀ j≤H,¬SetEntryEvent Ps s j) := by
+  constructor
+  · intro he
+    have hs := taggedSet_spec Ps H s
+    rw [he] at hs
+    exact ⟨(prefix_nonbad_iff_no_positive_palindrome (H+1)).mp
+      (fun d hd=>(hs d (by omega) (by omega)).1),fun j hj=>(hs j (by omega) (by omega)).2⟩
+  · rintro ⟨hbad,hentry⟩
+    have hs := taggedSet_spec Ps H s
+    cases he : (taggedSet Ps H s).1 with
+    | noEvent => rfl
+    | badRow d =>
+      rw [he] at hs
+      obtain ⟨_,hhi,hfirst,_⟩ := hs
+      exact False.elim (hbad (d+1) (by omega) (by omega) ((first_hit_index d).mp hfirst).2.1)
+    | entryRow e T C m =>
+      rw [he] at hs
+      obtain ⟨_,hhi,hT,hC,he',ht,_,_⟩ := hs
+      exact False.elim (hentry e (by omega) ⟨T,hT,C,m,hC,he',ht⟩)
+
+/-- All positive even periods at most Q, in increasing order.
+Period zero and odd periods cannot pass original recurrence. -/
+def evenPeriods (Q : Nat) : List Nat :=
+  (List.range (Q+1)).filter (fun q=>decide (0<q∧q%2=0))
+
+theorem evenPeriods_exact (Q T : Nat) :
+    T∈evenPeriods Q ↔ 0<T ∧ T≤Q ∧ T%2=0 := by
+  simp only [evenPeriods,List.mem_filter,List.mem_range,decide_eq_true_eq]
+  omega
+
+theorem uniformCycle_even (C : LimitCap) (T : Nat) (h : UniformCycle C T) : T%2=0 :=
+  normalized_return_period_even C h.1 h.2.1 T h.2.2.2.1
+
+theorem evenPeriods_ordered (Q : Nat) : (evenPeriods Q).Pairwise (fun a b=>a≤b) := by
+  unfold evenPeriods
+  apply List.Pairwise.filter
+  apply List.pairwise_iff_getElem.mpr
+  intro i j hi hj hij
+  simp only [List.getElem_range]
+  omega
+
+theorem periodEntries_sorted (Ps : List Nat) (s : Option ClockTrace) (w : Word)
+    (hp : Ps.Pairwise (fun a b=>a≤b)) :
+    (periodEntries Ps s w).Pairwise (fun a b : PeriodEntry=>a.1≤b.1) := by
+  rw [periodEntries_order]
+  induction Ps with
+  | nil => simp
+  | cons T Ps ih =>
+    obtain ⟨hfirst,hrest⟩ := List.pairwise_cons.mp hp
+    rw [List.flatMap_cons,List.pairwise_append]
+    refine ⟨rowTimes_ordered T _,ih hrest,?_⟩
+    intro a ha b hb
+    obtain ⟨x,_,rfl⟩ := List.mem_map.mp ha
+    obtain ⟨q,hq,hb'⟩ := List.mem_flatMap.mp hb
+    obtain ⟨y,_,rfl⟩ := List.mem_map.mp hb'
+    exact hfirst q hq
+
+/-- For ascending even periods, the deterministic period tie-break
+is the smallest admissible tested period at the selected row. -/
+theorem even_period_tie_min (Q H e T T' : Nat) (s : Option ClockTrace)
+    (C D : LimitCap) (m n : Nat)
+    (h : (taggedSet (evenPeriods Q) H s).1=.entryRow e T C m)
+    (hT' : T'∈evenPeriods Q) (hD : UniformCycle D T') (he : Entry D T' e n)
+    (ht : traceMatches T' s D) : T≤T' := by
+  have hs := taggedSet_spec (evenPeriods Q) H s
+  rw [h] at hs
+  obtain ⟨_,_,_,hC,hm,_,hhead,_⟩ := hs
+  have hp := (prefixSafe_iff e).mpr hm.2.2
+  have hmem := (periodEntries_members (evenPeriods Q) s e T' D n hp).mpr ⟨hT',hD,he,ht⟩
+  obtain ⟨xs,hxs⟩ := List.head?_eq_some_iff.mp hhead
+  have hsorted := periodEntries_sorted (evenPeriods Q) s (orbit e).word (evenPeriods_ordered Q)
+  rw [hxs] at hsorted hmem
+  rcases List.mem_cons.mp hmem with hEq|hm'
+  · have heq := congrArg Prod.fst hEq
+    omega
+  · exact (List.pairwise_cons.mp hsorted).1 (T',(D,n)) hm'
+
+open Fusion196.LiteralStableNormalize Fusion196.ActualTailTrack Fusion196.CofinalCounterModes Native610.RunLengthDrift Native610.RunLengthTotalDrift Native610.RunLengthSignedEquivariance Native610.NonExtremeSupply Native610.TemporalSplice Native610.StableDomainBound Native610.RunLengthAncestry Native610.RunLengthWindow
+open Native610.TargetLocalization Native610.StableAlphabetLocalization
+open Native610.StableStockResize Native610.SixExteriorGrowth
+open Native790.SingletonHorizon Fusion196.RecurrentNearProfile
+
+def singletonQ (M L0 : Nat) : Nat := K (U M (max L0 1))
+
+/-- Retain the sharper q≤Q field from the exact existing
+actual_cap_short_return provider. No new arithmetic recurrence
+or horizon argument: this is the earlier theorem's composition
+with its period bound kept rather than projected away. -/
+theorem singleton_return_with_period_bound (B B0 M L0 : Nat)
+    (ht : ∀ t,B≤t→(targetSites t).length≤M)
+    (hd : ∀ t,B≤t→(defectSites t).length≤M)
+    (hOne : ∀ t,B0≤t→¬∃ f : Fin 2→Nat,FamilyAt t L0 f) :
+    ∃ C q t m,0<q∧q≤singletonQ M L0∧t+q≤Horizon B B0 M L0∧
+      Physical (C.word 1)∧StableSix C∧CanonicalCore C∧normAt C q=C∧2*q≤gainStock C q∧
+      2*q+1≤m∧(orbit t).word=C.word m := by
+  let L := max L0 1
+  let A := startTime B B0 M L
+  let D := span B B0 M L
+  let Q := K (U M L)
+  have hL : 0<L := by dsimp [L];omega
+  have hOne' : ∀ t,B0≤t→¬∃ f : Fin 2→Nat,FamilyAt t L f := by
+    intro t ht ⟨f,hf⟩
+    exact hOne t ht ⟨f,family_mono t L L0 f hf (Nat.le_max_left _ _)⟩
+  obtain ⟨k,hk,a,d,hm,hW,hrest,hx⟩ := bounded_time_six_or_twelve B B0 M L hL ht hd hOne'
+  change k≤D at hk
+  change MaxAt (A+k) a d at hm
+  change W M L≤d at hW
+  have hB : B+6≤A+k := by dsimp [A,startTime];omega
+  have hB0 : B0≤A+k := by dsimp [A,startTime];omega
+  have hlarge : 2*Q+L+1≤d := by
+    unfold W at hW
+    dsimp [Q]
+    omega
+  have h3 : 3≤d := by
+    have hh : R M+1≤W M L := Nat.le_max_left _ _
+    unfold R at hh
+    omega
+  obtain ⟨C,m,hp,hs,hc,hdm,he,hbound⟩ := actual_positive_cap B B0 M L (A+k) a d
+    ht hd hOne' hB hB0 hm (by omega) h3 hx
+  obtain ⟨E,q,t,n,hq,ht0,hT,hp',hs',hc',hret,hgain,hn,he'⟩ := actual_cap_short_return B B0 M L
+    (A+k) Q C m ht hd hOne' hB hB0 hp hs hc (by omega) he (catalogue_bound (U M L))
+  have hh : Horizon B B0 M L0=A+D+Q := rfl
+  exact ⟨E,q,t,n,hq,by change q≤Q;omega,by rw [hh];omega,hp',hs',hc',hret,hgain,hn,he'⟩
+
+/-- The explicitly bounded singleton branch cannot yield no event
+on this finite period set and source horizon. H is the earlier
+positive numerical cutoff; inclusive source rows stop at H−1.
+This computes no enormous prefix here and assumes neither premise. -/
+theorem singleton_set_no_none (B B0 M L0 : Nat)
+    (ht : ∀ t,B≤t→(targetSites t).length≤M)
+    (hd : ∀ t,B≤t→(defectSites t).length≤M)
+    (hOne : ∀ t,B0≤t→¬∃ f : Fin 2→Nat,FamilyAt t L0 f) :
+    (taggedSet (evenPeriods (singletonQ M L0)) (Horizon B B0 M L0-1) none).1≠.noEvent := by
+  intro hnone
+  let H := Horizon B B0 M L0
+  obtain ⟨C,q,t,m,hq,hQ,hH,hp,hs,hc,hret,hgain,hm,he⟩ :=
+    singleton_return_with_period_bound B B0 M L0 ht hd hOne
+  have hHpos : 0<H := by dsimp [H];omega
+  obtain ⟨hnum,hentry⟩ := (set_none_iff (evenPeriods (singletonQ M L0)) (H-1) none).mp hnone
+  have hpre := (prefix_nonbad_iff_no_positive_palindrome H).mpr
+    (fun k hk hK=>hnum k hk (by omega))
+  have hcert := actual_prefix_DFA_consumer C q t m hp hs hq hret hgain hm he
+    (fun d hd=>hpre d (by omega))
+  have hC := (checkUniformCycle_iff C q).mp hcert.1
+  have hE := (checkEntry_iff C q t m).mp hcert.2.1
+  have hqmem := (evenPeriods_exact (singletonQ M L0) q).mpr ⟨hq,hQ,uniformCycle_even C q hC⟩
+  exact hentry t (by omega) ⟨q,hqmem,C,m,hC,hE,by simp [traceMatches]⟩
+
+/-- A usable tagged dichotomy at the prescribed finite H/Q.
+The bounds are theorem parameters, not an assertion of tractability
+or concrete truth of the eventual singleton hypotheses. -/
+theorem singleton_set_tagged_decision (B B0 M L0 : Nat)
+    (ht : ∀ t,B≤t→(targetSites t).length≤M)
+    (hd : ∀ t,B≤t→(defectSites t).length≤M)
+    (hOne : ∀ t,B0≤t→¬∃ f : Fin 2→Nat,FamilyAt t L0 f) :
+    (∃ d, (taggedSet (evenPeriods (singletonQ M L0)) (Horizon B B0 M L0-1) none).1=.badRow d ∧
+      d+1≤Horizon B B0 M L0 ∧ FirstPositiveHit (d+1)) ∨
+    (∃ e T C m,(taggedSet (evenPeriods (singletonQ M L0)) (Horizon B B0 M L0-1) none).1=.entryRow e T C m ∧
+      e<Horizon B B0 M L0 ∧ T≤singletonQ M L0 ∧ Checker (cycleDFA C T e)) := by
+  let H := Horizon B B0 M L0
+  let Ps := evenPeriods (singletonQ M L0)
+  have hnone := singleton_set_no_none B B0 M L0 ht hd hOne
+  obtain ⟨C,q,t,m,hq,_,hH,_,_,_,_,_,_,_⟩ := singleton_return_with_period_bound B B0 M L0 ht hd hOne
+  have hpos : 0<H := by dsimp [H];omega
+  cases he : (taggedSet Ps (H-1) none).1 with
+  | noEvent => exact False.elim (hnone he)
+  | badRow d =>
+    obtain ⟨hD,hfirst,_⟩ := set_bad_numeric Ps (H-1) d none he
+    exact Or.inl ⟨d,rfl,by omega,hfirst⟩
+  | entryRow e T E n =>
+    obtain ⟨hE,hT,hcheck,_,_,_⟩ := set_entry_checker Ps (H-1) e T none E n he
+    exact Or.inr ⟨e,T,E,n,rfl,by omega,((evenPeriods_exact _ _).mp hT).2.1,hcheck⟩
+
+#print axioms evenPeriods_ordered
+#print axioms periodEntries_sorted
+#print axioms even_period_tie_min
+#print axioms singleton_return_with_period_bound
+#print axioms singleton_set_no_none
+#print axioms singleton_set_tagged_decision
+#print axioms entriesWithMarks_eq
+#print axioms periodEntries_order
+#print axioms periodEntries_members
+#print axioms periodEntries_none
+#print axioms no_set_simultaneous
+#print axioms tagSetAt_none
+#print axioms tagSetAt_some
+#print axioms extend_set_spec
+#print axioms taggedSetFrom_count
+#print axioms taggedSetFrom_spec
+#print axioms taggedSet_spec
+#print axioms taggedSet_count
+#print axioms set_bad_numeric
+#print axioms set_entry_checker
+#print axioms set_none_iff
+#print axioms evenPeriods_exact
+#print axioms uniformCycle_even
+end Fusion196.PeriodSetScan
