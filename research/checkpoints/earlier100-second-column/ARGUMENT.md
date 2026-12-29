@@ -1,0 +1,37 @@
+# Earlier100 second-column cover
+
+## Checked result
+
+`P196.Direct196Nongrowth.Earlier100SecondColumn.physical100_second_profiles` passed Lean4.19.0 compilation, official same-object kernel replay, and a full imported statement/axiom audit. Compile05:10.842926844s; replay06:4.063697553s; audit05:0.750655287s, all exit0. Its four public endpoints use only propext, Classical.choice, and Quot.sound. The accepted Foundation provider was not recompiled or replayed.
+
+Let U be admissible at width L>=2 with U0=11. Set V=nextColumns(U,L), R=nextColumns(V,L+1), G=nextColumns(R,L+1). Assume actual terminal carries1,0,0 and G0 in{10,11}. The theorem retains the complete words and actual carries, proves V0=2,R0=5, and derives exactly sixteen necessary second-column rows. Set a=U1,b=V1,c=R1,g=G0,z=G1,h=carry(U,L-1),k=carry(V,L-1),j=carry(R,L-1).
+
+| a,h | b | c,k | g,z,j |
+|---|---:|---|---|
+| 7,0 or16,1 | 9 | 9,1 | 10,18,0 or11,9,1 |
+| 8,0 or17,1 | 10 | 0,0 | 10,j,j, j=0 or1 |
+| 8,0 or17,1 | 10 | 1,1 | 10,2+j,j, j=0 or1 |
+| 18,1 | 11 | 2,0 | 10,4+j,j, j=0 or1 |
+| 18,1 | 11 | 3,1 | 10,6+j,j, j=0 or1 |
+
+Thus G0=11 forces G1=9,U1 in{7,16},V1=R1=9. G0=10 forces G1<=7 orG1=18. The existing25-head cover would remove G1=2 and7, leaving thirteen rows. `ten_profile_after_head_exclusions` keeps those exclusions explicit and imports no source-only head cover.
+
+## Derivation
+
+With s=carry(U,L-2), the exact equations are h=(a+s)/10; b+10*((a+1)/10+1)=a+12+h; 1=(b+k)/10; c+10*(b/10+1)=2*b+k; g=10+(c+j)/10; z+10*(c/10+(c+j)/10)=2*c+j. Bounds a<=18 ands,k,j<=1 restrict (a,b,h) to(7,9,0),(8,10,0),(16,9,1),(17,10,1),(18,11,1). The remaining equations determine c,g,z for binary k,j. No independent predecessor or carry is substituted for an actual one.
+
+## Scope and unfinished attachment
+
+Researcher533 owns `p196-original-k3-notnine-earlier100-second-column-complete-cover/f1`. Root179/370 confirmed their selected Original24 scopes are distinct; manager365 checked its current365/390/392 registry and graph and found no overlap (14972). Root529 separately treats101.
+
+These are necessary rows, not realizability claims. No whole100 first-hit exclusion, universal Original24 seed supplier, or196 verdict is proved. The literal196/same-iterPairs attachment remains unfinished and is being added separately. Existing `EarlierHistory` is source blob e6f7778cfade2cd59558e5dbd9930fb26b0751e7; the original common frame is4749801f652b40fedc027afc362357cec565e5c9. Their source-only status is unchanged.
+
+## Verification and failures
+
+Accepted source SHA256:61ac74e1b84f497fcd636738928c86bdd28971f499628c75ec5bd798d80bf418. Object SHA256:0bb7c71674c5dba445c2631e43dfbbf89ee8ea03612cf916bfbb98388af2da90. Full audit checks all9 inputs of the physical endpoint and10/10/12 inputs of the corollaries. Reviewer531 independently checked the sixteen cases, SAME-history scope, and accepted repair delta without duplicate execution.
+
+Failed source variants and logs are retained. Compile01 was manually interrupted. Compile02 aborted with stack overflow after114.208284437s, exit-6,512692KiB maximum RSS. Compile03 was interrupted to simplify the scalar proof. Compile04 hit200000 heartbeats after62.224209865s: invoking omega after a five-way disjunction caused unnecessary context expansion; local-let and redundant-tactic errors also appeared. Compile05 fixed these with isolated bit/linear-sum lemmas, solved closed scalar branches, and explicit carry normalization. Exact CPU of manually interrupted runs is unknown. Replay05 failed before checking because the first P196 search-path root shadowed the new module; replay06 used a cohesive local tree and the same object.
+
+The accepted Foundation source SHA256 isca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57; object SHA256 isa36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4. Both were copied unchanged from manager529's accepted runtime. Reproduction needs these under P196/Foundations. `run_stage.py` and per-stage JSON preserve exact commands, bounds, sources, objects, and outcomes.
+
+A proposed numerical first-hit witness9702 was rejected: its orbit reaches59895 at time3, already a palindrome. It cannot witness first hit at time7 despite subsequently reaching639936. No checked result relied on that failed proposal. Every future branch exclusion must retain the no-earlier-palindrome hypothesis.
