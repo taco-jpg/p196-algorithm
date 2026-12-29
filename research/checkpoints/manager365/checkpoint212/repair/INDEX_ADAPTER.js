@@ -1,0 +1,101 @@
+
+return function makeStageCustody212(tools,load,store){
+ const repo="taco-jpg/p196-algorithm",commentId=8044958808;
+ const h=Function(load("manager365ChecksumHelper").content)();
+ const begin="<!-- BEGIN MANAGER365 GENUINEPREFIX212 -->",end="<!-- END MANAGER365 GENUINEPREFIX212 -->";
+ function U(v){while(v?.structuredContent&&typeof v.content!=="string")v=v.structuredContent;return v}
+ function identity(raw){const z=h.ident(raw);return {bytes:z.bytes,sha256:z.sha256,git_blob:z.git_blob}}
+ function check(ok,message){if(!ok)throw Error(message)}
+ async function readBlob(sha){const r=U(await tools.mcp__codex_apps__github_fetch_blob({repository_full_name:repo,blob_sha:sha}));check(typeof r.content==="string","Missing text blob "+sha);check(identity(r.content).git_blob===sha,"Blob identity mismatch "+sha);return r.content}
+ async function publish(raw,label="artifact"){
+  const id=identity(raw),r=U(await tools.mcp__codex_apps__github_create_blob({repository_full_name:repo,content:raw,encoding:"utf-8"}));
+  check(r.sha===id.git_blob,"Create identity mismatch");check(await readBlob(id.git_blob)===raw,"Literal readback mismatch");
+  const pub={...id,literal_readback:true,repository:repo};store("Stage212Published:"+id.git_blob,{raw,id,publication:pub,label});return pub;
+ }
+ async function publishCarrier(raw,label="carrier"){
+  if(raw.length<=1200000)return publish(raw,label);
+  const id=identity(raw),made=U(await tools.mcp__codex_apps__github_create_blob({repository_full_name:repo,content:raw,encoding:"utf-8"}));
+  check(made.sha===id.git_blob,"Whole carrier create mismatch");
+  const chunks=[];let combined="";
+  for(let offset=0;offset<raw.length;offset+=900000){
+   const body=raw.slice(offset,offset+900000),pub=await publish(body,label+" part "+chunks.length);
+   chunks.push({ordinal:chunks.length,offset,characters:body.length,...pub});combined+=load("Stage212Published:"+pub.git_blob).raw;
+  }
+  check(combined===raw&&identity(combined).git_blob===id.git_blob,"Whole reconstructed readback mismatch");
+  const transport=await publish(JSON.stringify({schema:"p196-stage212-complete-carrier-parts-v1",whole:id,parts:chunks,literal_reconstruction:true},null,2)+"\n",label+" transport");
+  const pub={...id,literal_readback:true,repository:repo,readback_method:"complete literal chunk reconstruction",transport};
+  store("Stage212Published:"+id.git_blob,{raw,id,publication:pub,label});return pub;
+ }
+ async function readComment(){
+  const r=U(await tools.mcp__codex_apps__github_fetch({url:"https://api.github.com/repos/"+repo+"/issues/comments/"+commentId}));
+  const v=typeof r.content==="string"?JSON.parse(r.content):r;
+  check(v.id===commentId&&typeof v.body==="string","Comment response mismatch");return v;
+ }
+ function findBlock(body){
+  const a=body.indexOf(begin),b=body.indexOf(end);
+  if(a<0&&b<0)return null;
+  check(a>=0&&b>a&&body.indexOf(begin,a+1)<0&&body.indexOf(end,b+1)<0,"Invalid owned stage span");
+  const text=body.slice(a,b+end.length),m=text.match(/P196_STAGE_INDEX_BLOB=([0-9a-f]{40})/);
+  check(!!m,"Owned index locator missing");return {a,b:b+end.length,text,sha:m[1]};
+ }
+ async function readIndex(){
+  const comment=await readComment(),block=findBlock(comment.body);
+  if(!block)return {comment,index:null,id:null,block:null};
+  const raw=await readBlob(block.sha),index=JSON.parse(raw);
+  check(index.schema==="p196-root365-genuine-prefix-stage-index-v1","Wrong index schema");
+  return {comment,index,id:identity(raw),block};
+ }
+ async function updateIndex(globalACT,event){
+  const before=await readIndex();
+  const repair=event.kind==="EXPLICIT_SOURCE_REPAIR_ACTIVATION";
+  if(before.index && repair){
+   check(before.index.global_ACT.git_blob===event.previous_global_ACT.git_blob,"Repair previous activation mismatch");
+   check(before.index.unresolved_dispatches.length===0,"Unknown dispatch cannot be retried");
+   const last=before.index.acknowledged_stages.at(-1);
+   check(last?.status==="FAILED","Only a recorded failed attempt permits explicit source repair");
+   const prior=JSON.parse(await readBlob(event.previous_result.git_blob));
+   const freshACT=JSON.parse(await readBlob(globalACT.git_blob));
+   check(prior.status==="FAILED_OR_INCOMPLETE"&&prior.activation.git_blob===event.previous_global_ACT.git_blob,"Wrong prior original result");
+   check(prior.cumulative_scope_active_seconds===last.ack.cumulative_active_seconds&&prior.cumulative_scope_cleanup_seconds===last.ack.cumulative_cleanup_seconds,"Prior result/ACK debit mismatch");
+   check(freshACT.module===before.index.module&&freshACT.authorized===true,"Repair target or authority mismatch");
+   check(freshACT.source.git_blob!==prior.source.git_blob&&freshACT.audit.git_blob===prior.audit.git_blob,"Repair must change source and preserve audit");
+   check(freshACT.prior_selected_scope_active===prior.cumulative_scope_active_seconds&&freshACT.prior_selected_scope_cleanup===prior.cumulative_scope_cleanup_seconds,"Source repair cannot erase failed costs");
+   check(!!event.source_inverse?.git_blob&&!!event.independent_source_review?.git_blob,"Repair evidence is required");
+  }else if(before.index)check(before.index.global_ACT.git_blob===globalACT.git_blob,"Different target activation");
+  else check(event.kind==="INITIAL_BINDING","Index must be initialized explicitly");
+  const old=before.index||{schema:"p196-root365-genuine-prefix-stage-index-v1",module:"P196.Direct196Nongrowth.KFourUnitFourGenuinePrefixCore",global_ACT:globalACT,entries:[],acknowledged_stages:[],unresolved_dispatches:[],original29:"UNBOUND",P196:"UNDECIDED"};
+  const next=JSON.parse(JSON.stringify(old));next.previous_index=before.id;next.sequence=old.entries.length;next.entries.push(event);
+  if(repair){
+   next.prior_attempts=(old.prior_attempts||[]).concat([{index:before.id,global_ACT:old.global_ACT,terminal_ack:old.acknowledged_stages.at(-1).ack_identity,original_result:event.previous_result}]);
+   next.global_ACT=globalACT;next.acknowledged_stages=[];next.unresolved_dispatches=[];
+  }
+  if(event.kind==="STAGE_DISPATCH_INTENT"){
+   check(!next.unresolved_dispatches.length,"An earlier dispatch remains unresolved");
+   check(next.acknowledged_stages.every(x=>x.status==="PASS"),"A failed stage blocks subsequent dispatch");
+   check(!next.acknowledged_stages.some(x=>x.stage_id===event.stage_id),"Acknowledged stage cannot repeat");
+   next.unresolved_dispatches.push({stage_id:event.stage_id,authority:event.authority});
+  }
+  if(event.kind==="STAGE_ACK"){
+   check(next.unresolved_dispatches.length===1&&next.unresolved_dispatches[0].stage_id===event.stage_id,"ACK has no unique matching dispatch");
+   const ar=await readBlob(event.ack.git_blob),ack=JSON.parse(ar);
+   check(ack.global_ACT.git_blob===globalACT.git_blob&&ack.stage_id===event.stage_id,"ACK activation mismatch");
+   check(ack.ordinal===next.acknowledged_stages.length,"Nonconsecutive ACK");
+   check(ack.previous_ack?.git_blob===next.acknowledged_stages.at(-1)?.ack_identity.git_blob,"ACK predecessor mismatch");
+   next.acknowledged_stages.push({stage_id:event.stage_id,ordinal:ack.ordinal,status:ack.stage_status,ack_identity:identity(ar),ack,original_stage_result:event.original_stage_result});
+   next.unresolved_dispatches=[];
+  }
+  const raw=JSON.stringify(next,null,2)+"\n",publication=await publish(raw,"durable stage index");
+  const fresh=await readComment(),freshBlock=findBlock(fresh.body);
+  check((freshBlock?.sha||null)===(before.id?.git_blob||null),"Concurrent index change");
+  const state=next.unresolved_dispatches.length?"DISPATCH_UNRESOLVED":next.acknowledged_stages.some(x=>x.status!=="PASS")?"FAILED_STAGE_RETAINED_STOP":next.acknowledged_stages.length===3?"THREE_STAGES_ACKNOWLEDGED_ADMISSION_PENDING":"READY_FOR_NEXT_BOUND_STAGE";
+  const block=begin+"\n### Genuine-prefix verification\n\nP196_STAGE_INDEX_BLOB="+publication.git_blob+"\n\nStatus: "+state+". Acknowledged stages: "+next.acknowledged_stages.length+"/3. Original29: UNBOUND. P196: UNDECIDED.\n\nExact index: https://api.github.com/repos/"+repo+"/git/blobs/"+publication.git_blob+"\n"+end;
+  const wanted=freshBlock?fresh.body.slice(0,freshBlock.a)+block+fresh.body.slice(freshBlock.b):fresh.body+"\n\n"+block;
+  const changed=U(await tools.mcp__codex_apps__github_update_issue_comment({repo_full_name:repo,comment_id:commentId,comment:wanted}));
+  check(!changed.error&&!changed.error_code,"Comment update rejected");
+  const after=await readComment();check(after.body===wanted,"Full comment readback mismatch");
+  const receipt={acknowledged:true,index:publication,comment_id:commentId,comment_updated_at:after.updated_at,comment_body:identity(after.body),foreign_content_preserved:true};
+  store("Stage212CurrentIndex",{raw,id:identity(raw),value:next,receipt});
+  store("Stage212IndexTransaction:"+publication.git_blob,{before_body:fresh.body,after_body:after.body,receipt,event});return receipt;
+ }
+ return {identity,check,readBlob,publish,publishCarrier,readIndex,updateIndex};
+}
