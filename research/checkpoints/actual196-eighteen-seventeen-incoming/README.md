@@ -19,7 +19,9 @@ Reflection and the original admissibility center parity give the width facts.
 
 Open continuation: the `[9,8,11,11]` case permits both nongrowing
 `[4,14,5,5]` and growing `[18,9,1,9]` predecessors. Neither alternative
-is discarded or assumed absent. M193 owns a separate convergence toward1891.
+is discarded or assumed absent by this source. M193's [1,8,9,1] family is
+separate from [18,9,1,9]; the earlier compressed notation suggested an
+incorrect convergence, now corrected in issue505.
 
 The full audit invokes both exact public types with all14 callers and prints
 the original SameNongrowingFourStep definition. The intended verification is
