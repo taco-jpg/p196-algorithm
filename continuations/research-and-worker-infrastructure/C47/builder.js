@@ -1,0 +1,40 @@
+return function build(H,E,I){
+ const O=JSON.parse(I.overlay),P=JSON.parse(I.plan),D=JSON.parse(I.DATA),A=JSON.parse(I.actualAdoption),inventory=JSON.parse(I.inventory),pairs=JSON.parse(I.correspondence).pairs;
+ const ck=E.ck,eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pinEq=(a,b)=>["bytes","sha256","git_blob"].every(k=>a[k]===b[k]);
+ ck("exact Main30 overlay",H.pin(I.overlay).git_blob==="81c3cd3066a43bf90d221120b7ed17b582f6000f");
+ ck("exact C46 predecessor",H.pin(I.plan).git_blob==="64caeb921787c7824166b87d74678ad7922dde93"&&H.pin(I.DATA).git_blob==="20dc6694900b1571380b8d2d9392cb8afb1ec3b0");
+ ck("actual Main30 adoption",A.canonical_candidate_adopted===true&&A.actual.commit==="70fe2462b48557e7d840cc00b4d4f44f39ef744f"&&A.actual.tree===O.after_tree);
+ ck("exact source cut",H.pin(I.inventory).git_blob==="3a2a08ea4cf4d336722bb9cd1d2f06cd9e9407cd"&&inventory.files.length===18886);
+ const baseline=new Map(inventory.files.map(x=>[x.path,x])),joins=[],entries=[];
+ function correspondence(before,after){const p=pairs.find(p=>pinEq(p.before_identity,before)&&pinEq(p.after_identity,after));ck("exact whole correspondence "+before.git_blob,!!p);return p.forward_spans.map(s=>({offset:s.offset_utf8,old:s.before_text,new:s.after_text}));}
+ for(const [i,op]of O.operations.entries()){
+  ck("accepted operation "+i,op.kind==="ADD"||op.kind==="MODIFY");
+  const base=baseline.get(op.path)||null;
+  if(op.kind==="ADD")ck("new path absent original cut "+op.path,base===null);
+  else ck("modified path already differs from original cut",op.path==="tools/README.md"&&base.git_blob==="f706cd013e8ebaac821bbdec5fabb8ea0181b40b"&&op.before.git_blob!==base.git_blob);
+  joins.push({path:op.path,original_source_cut:base,kind:op.kind});
+  let origin=null,spans=[];
+  if(op.origin){const x=op.origin;origin={commit:x.commit,tree:x.tree,path:x.path,identity:{mode:x.mode,bytes:x.bytes,sha256:x.sha256,git_blob:x.git_blob}};if(x.git_blob===op.after.git_blob)ck("literal original "+op.path,pinEq(origin.identity,op.after));else spans=correspondence(origin.identity,op.after);}
+  if(op.kind==="MODIFY"){origin={commit:"882d6de7aac6fd6f26194b287b6a9d2443401ab3",tree:O.before_tree,path:op.path,identity:op.before};spans=correspondence(op.before,op.after);}
+  const isLive=!op.path.startsWith("docs/history/");
+  entries.push({path:op.path,before:op.before,after:op.after,policy:isLive?"live":"historical",immutable:!isLive,origin,source_to_current:spans,source_pointer:"/operations/"+i});
+ }
+ ck("25 entries24 additions",entries.length===25&&entries.filter(x=>x.before===null).length===24);
+ const component={schema:"p196.complete-union-accounting.component-data.v1",status:"INERT_C47_MAIN30_ACTUAL_ADOPTED_STRICT_ARCHIVAL_WORKER_PENDING",author:"/root",slot:47,components:[{name:"C47-worker-storage-evidence-and-hygiene-infrastructure",source:H.pin(I.overlay),entries}],source_context:{SOURCE:H.pin(I.source),Root_SOURCE:H.pin(I.sourceAdoption),Root_ACTUAL:H.pin(I.actualAdoption),independent_ACTUAL:H.pin(I.peerActual),fixed_original_tip:"0e98ea4185081746ee1f4b7587baa9aef97dbb99"},physical_operations:25,logical_operations:25,new_implicit_fallback_tuples:0,required_worker:{predecessor:"75e4fc00e1587e7f717054dc9b149909357fe54e",strict_successor:null,independent_review:null,actual_fixtures:null},native31:null,documentation32:null,final_candidate:null,final_INPUT:null,authority:null,actual_runtime:null,qualification:"Original bodies remain literal or retain exact whole-text correspondence to corrected current guides. Two authored history records have no fabricated preimages. The eight new Python files and twenty-nine tests remain unexecuted in this accounting source."};
+ const componentBody=JSON.stringify(component,null,2)+"\n",candidate={commit:A.actual.commit,tree:A.actual.tree},old=P.counts;
+ const counts={...old,change_records:old.change_records+25,distinct_changed_paths:old.distinct_changed_paths+24,additions:old.additions+24,replacement_operations:old.replacement_operations+1,candidate_files:old.candidate_files+24,physical_leaf_operations:old.physical_leaf_operations+25};
+ ck("39570 derived files",counts.candidate_files===39570);
+ const countProof={schema:"p196.accounting.C47.incremental-count-proof.v1",status:"EXACT_STATIC_SNAPSHOT_DELTA_NOT_FRESH_GLOBAL_CENSUS",source_cut_inventory:H.pin(I.inventory),physical_overlay:H.pin(I.overlay),Root_actual:H.pin(I.actualAdoption),selected_previous_counts:old,joins,delta:{logical:25,physical:25,distinct:24,additions:24,replacements:1,net_modified:0,retirements:0,renames:0,files:24},after:counts,qualification:"All24 additions are absent from the exact original cut. The one modified current guide already differs from its original source-cut identity, so neither the distinct nor net-modified domain increases for that replacement."};
+ const countBody=JSON.stringify(countProof,null,2)+"\n";
+ const append={schema:"p196.accounting.C47.Main30-append.v1",author:"/root",previous_plan:H.pin(I.plan),previous_DATA:H.pin(I.DATA),component:H.pin(componentBody),physical_SOURCE:H.pin(I.source),physical_overlay:H.pin(I.overlay),physical_Root_SOURCE:H.pin(I.sourceAdoption),physical_Root_ACTUAL:H.pin(I.actualAdoption),physical_independent_ACTUAL:H.pin(I.peerActual),count_proof:H.pin(countBody),whole_text_correspondence:H.pin(I.correspondence),candidate,counts,preserved_parts:43,preserved_all_prior_aliases:162,current_parts:44,current_components:45,current_aliases:165,new_implicit_fallback_tuples:0,required_worker_successor:null,native31:null,docs32:null,final_candidate:null,final_INPUT:null,authority:null,actual_map:null,actual_runtime:null};
+ const pe=E.edit(I.plan,"C47-plan");pe.replace(["status"],component.status);pe.replace(["candidate"],candidate);pe.replace(["counts"],counts);pe.replace(["parts"],[...P.parts,H.pin(componentBody)]);pe.append("current_main30_append",append);const plan=pe.finish();
+ const aliases=E.clone(D.request_template.inputs);for(const pin of [plan.after.identity,H.pin(componentBody),H.pin(I.overlay)]){ck("new exact alias "+pin.git_blob,!Object.hasOwn(aliases,pin.git_blob));aliases[pin.git_blob]={file:"objects/"+pin.git_blob+".json",identity:pin};}
+ const de=E.edit(I.DATA,"C47-DATA");de.replace(["status"],component.status);de.replace(["candidate"],candidate);de.replace(["source_plan"],plan.after.identity);de.replace(["request_template","candidate"],candidate);de.replace(["request_template","plan"],plan.after.identity);de.replace(["request_template","inputs"],aliases);de.append("main30_accounting_append",{...append,current_plan:plan.after.identity});const data=de.finish();
+ const pa=JSON.parse(plan.after.complete_utf8),da=JSON.parse(data.after.complete_utf8);
+ ck("44 parts",pa.parts.length===44);P.parts.forEach((x,k)=>ck("old part literal "+k,eq(x,pa.parts[k])));
+ ck("165 aliases",Object.keys(aliases).length===165);for(const k of Object.keys(D.request_template.inputs))ck("old alias literal "+k,eq(da.request_template.inputs[k],D.request_template.inputs[k]));
+ ck("execution authority remains null",da.request_template.execution_authority===null);
+ const sizes=Object.values(aliases).map(x=>x.identity.bytes),fit={schema:"p196.accounting.C47.selected-descriptor-fit.v1",status:"INERT_SELECTED_DESCRIPTORS_ONLY_NOT_COMPLETE_FINAL_RUNTIME_FIT",parts:44,components:45,aliases:165,total_declared_bytes:sizes.reduce((a,b)=>a+b,0),max_declared_bytes:Math.max(...sizes),per_input_limit:33554432,total_limit:335544320,new_implicit_fallback_tuples:0,inherited_implicit_tuples:222,inherited_fixed_contexts:24,current_candidate:candidate,required_worker_successor:null,final_native31:null,final_docs32:null,final_INPUT:null,actual_runtime:null};
+ ck("selected descriptor caps",fit.max_declared_bytes<=fit.per_input_limit&&fit.total_declared_bytes<=fit.total_limit);
+ return{component:componentBody,countProof:countBody,plan,data,fit,checks:E.checks,whole_correspondence:{schema:"p196.accounting.C47.plan-DATA-whole-correspondence.v1",unit:"UTF8 byte offsets; sequential exact JSON value edits",pairs:[plan,data],forward_spans:plan.forward.length+data.forward.length,inverse_spans:plan.inverse.length+data.inverse.length}};
+};
