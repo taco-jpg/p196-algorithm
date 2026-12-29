@@ -1,0 +1,12 @@
+import HCActualSuffixCrossing
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check LiteralBadPath
+#print axioms LiteralBadPath
+#check literalBadPath_rejected
+#print axioms literalBadPath_rejected
+#check permutation_bool_crossing
+#print axioms permutation_bool_crossing
+#check permutation_suffix_action_crossing
+#print axioms permutation_suffix_action_crossing
+#check actual_suffix_crossing
+#print axioms actual_suffix_crossing

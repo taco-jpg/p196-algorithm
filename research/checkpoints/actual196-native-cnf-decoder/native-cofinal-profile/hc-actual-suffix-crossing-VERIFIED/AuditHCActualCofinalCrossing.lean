@@ -1,0 +1,18 @@
+import HCActualCofinalCrossing
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check ActualSuffixCrossSupply
+#print axioms ActualSuffixCrossSupply
+#check ActualCrossDefectAt
+#print axioms ActualCrossDefectAt
+#check actualCrossDefect_mono
+#print axioms actualCrossDefect_mono
+#check actual_crossing_index_exists
+#print axioms actual_crossing_index_exists
+#check defectIndices
+#print axioms defectIndices
+#check defectIndices_all
+#print axioms defectIndices_all
+#check original_cofinal_crossing_fixed_defect
+#print axioms original_cofinal_crossing_fixed_defect
+#check no_original_eventual_prefix_commutation_if_cofinal_crossing
+#print axioms no_original_eventual_prefix_commutation_if_cofinal_crossing
