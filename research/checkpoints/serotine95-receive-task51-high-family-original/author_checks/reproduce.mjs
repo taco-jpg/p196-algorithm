@@ -1,0 +1,12 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+import {createRequire} from "node:module";
+const require=createRequire(import.meta.url),dir=path.dirname(fileURLToPath(import.meta.url));
+const manifest=JSON.parse(fs.readFileSync(path.join(dir,"INPUTS_MANIFEST.json"),"utf8"));
+const bound=JSON.parse(fs.readFileSync(path.join(dir,"ARTIFACT_BINDINGS.json"),"utf8"));
+const names=new Set(["INPUTS_MANIFEST.json","ARTIFACT_BINDINGS.json",...manifest.parts.map(x=>x.path),...Object.keys(bound.files)]);
+const files=Object.fromEntries([...names].map(name=>[name,fs.readFileSync(path.join(dir,name),"utf8")]));
+const result=require("./run_returned_runner.cjs").run(files);
+process.stdout.write(JSON.stringify(result,null,2)+"\n");
+if(result.checks_failed)process.exitCode=1;
