@@ -1,0 +1,150 @@
+function constructFixed12Current283SourceControllers(input,U) {
+"use strict";
+const checks=[],operations=[];
+const ck=(name,ok,evidence=null)=>{checks.push({name,pass:ok===true,evidence});if(ok!==true)throw Error(name);};
+function read(name){const b=input.boxes[name];ck("raw identity:"+name,!!b&&U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);return b;}
+function one(s,before,after,name){ck("unique edit:"+name,s.split(before).length===2);const start=s.indexOf(before);operations.push({name,start,before,after});return s.slice(0,start)+after+s.slice(start+before.length);}
+function bodyEnd(s,start){let cursor=s.indexOf("\n",start)+1,last=cursor;ck("header newline",cursor>0);while(cursor<s.length){const next=s.indexOf("\n",cursor),end=next<0?s.length:next+1,line=s.slice(cursor,next<0?s.length:next);if(line.trim()!==""&&!/^[ \t]/.test(line))break;if(line.trim()!=="")last=end;cursor=end;}return last;}
+function body(s,name){const re=new RegExp("^def "+name+"\\(","m"),m=re.exec(s);ck("function exists:"+name,!!m);return s.slice(m.index,bodyEnd(s,m.index));}
+const basis=read("basis"),runner=read("runner"),workflow=read("workflow"),addition=read("addition");
+const B=JSON.parse(basis.raw),old=runner.raw;
+ck("frozen R1 runner",runner.pin.blob===B.old_runner.blob&&workflow.pin.blob===B.old_workflow.blob);
+ck("historical eleven null slots",Object.keys(B.native_slots).length===11&&Object.values(B.native_slots).every(x=>x===null));
+ck("FINAL external",B.binding_phases.external_post_candidate.join(",")==="actual_candidate_FINAL"&&B.binding_phases.actual_candidate_FINAL_in_READY_or_manifest===false);
+ck("exact targets",B.targets.length===12&&B.targets.reduce((n,x)=>n+x.endpoints.length,0)===24&&B.targets.reduce((n,x)=>n+x.full_explicit_inputs,0)===340);
+ck("addition basis",addition.raw.includes(JSON.stringify(basis.pin)));
+let s=old;
+const targetLine=old.match(/^TARGETS=.*$/m)[0];
+s=one(s,targetLine,"TARGETS="+JSON.stringify(B.target_order),"TARGETS exact12");
+const pf=body(s,"preflight"),reportStart=pf.indexOf('    assert DEPS["reports"]=='),loopStart=pf.indexOf("    for row in modules.values():"),seenStart=pf.indexOf('    seen=set(modules)|{"Std","Lean"}');
+ck("preflight section anchors",reportStart>0&&loopStart>reportStart&&seenStart>loopStart);
+let head=pf.slice(0,reportStart).replace('==9\n','==24\n');
+const middle=String.raw`    old=CANONICAL302_CONTEXT["old_READY"]
+    assert DEPS["reports"]==old["reports"] and len(DEPS["reports"])==2
+    assert len(DEPS["raw_intakes"])==32 and DEPS["raw_intakes"][:31]==old["raw_intakes"]
+    assert DEPS["original_schema_adapter"]==old["original_schema_adapter"]
+    assert DEPS["original_schema_adapter"]["native_proof_execution"] is False
+    assert DEPS["original_schema_adapter"]["metadata_files"]
+    modules={r["module"]:r for r in DEPS["modules"]}
+    assert len(modules)==len(DEPS["modules"])==DEPS["selected_module_count"]==302
+    assert not set(TARGETS)&set(modules)
+    target_toolchain_imports=sorted({m for r in MANIFEST["targets"] for m in r["imports"] if not m.startswith("P196.")})
+    assert target_toolchain_imports==DEPS["target_source_toolchain_imports"]==[]
+    fresh_roots=sorted({m for r in MANIFEST["targets"] for m in r["imports"] if m not in TARGETS and m not in {"Std","Lean"}})
+    assert DEPS["fresh_import_roots"]==fresh_roots
+    assert DEPS["retained_original_restore_roots"]==old["retained_original_restore_roots"]
+    assert DEPS["requested_roots"]==CANONICAL302_CONTEXT["basis"]["roots"]
+    assert len(DEPS["requested_roots"])==91
+    assert sum(r["acceptance_kind"]=="ORIGINAL_CANONICAL_REPORT" for r in modules.values())==2
+    assert sum(r["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS" for r in modules.values())==116
+    assert sum(r["acceptance_kind"]=="LEGACY_ORIGINAL_ACCEPTED" for r in modules.values())==166
+    assert sum(r["acceptance_kind"]=="CACHED_IMMUTABLE_ORIGINALS" for r in modules.values())==18
+    assert set(r["acceptance_kind"] for r in modules.values())=={
+      "ORIGINAL_CANONICAL_REPORT","RAW_OFFICIAL_CHECKER_RECEIPTS",
+      "LEGACY_ORIGINAL_ACCEPTED","CACHED_IMMUTABLE_ORIGINALS"}
+    canonical302_historical283_view()
+`;
+let loop=pf.slice(loopStart,seenStart);
+const fallback='        else:\n            assert row["acceptance_kind"]=="ORIGINAL_COMPILED_IMPORT_CACHE"';
+ck("preflight fallback unique",loop.split(fallback).length===2);
+loop=loop.replace(fallback,String.raw`        elif row["acceptance_kind"]=="CACHED_IMMUTABLE_ORIGINALS":
+            assert row["trace"] is None and row["replay_key"] is None and row["report_id"] is None
+            index=row["legacy18_index"]
+            assert type(index) is int and 0<=index<18
+            assert row==CANONICAL302_CONTEXT["basis"]["legacy_descriptors"][index]
+            assert row["new_proof_acceptance"] is False
+        else:
+            assert row["acceptance_kind"]=="ORIGINAL_COMPILED_IMPORT_CACHE"`);
+let tail=pf.slice(seenStart).replace('"endpoint_count":9,','"endpoint_count":24,');
+s=one(s,pf,head+middle+loop+tail,"preflight exact302 metadata");
+let restore=body(s,"restore"),replacement=restore;
+replacement=replacement.replace("legacy,historical=canonical283_historical279_original_view()","legacy,historical=canonical302_historical283_view()");
+replacement=replacement.replace("    legacy_r1_exact_git_blob_transport(schema_context)\n","    legacy_r1_exact_git_blob_transport(schema_context)\n    legacy18_plan,legacy18_receipt,legacy18_directory=canonical302_legacy18_restore(schema_context)\n");
+replacement=replacement.replace('        if row["acceptance_kind"]=="LEGACY_ORIGINAL_ACCEPTED":\n            source,source_pin=',String.raw`        if row["acceptance_kind"]=="CACHED_IMMUTABLE_ORIGINALS":
+            source,source_pin=canonical298_legacy18_member(row,"source",legacy18_plan,legacy18_receipt,legacy18_directory)
+            object_data,object_pin=canonical298_legacy18_member(row,"object",legacy18_plan,legacy18_receipt,legacy18_directory)
+        elif row["acceptance_kind"]=="LEGACY_ORIGINAL_ACCEPTED":
+            source,source_pin=`);
+replacement=replacement.replace('        else:\n            assert row["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS"\n',String.raw`        elif row["acceptance_kind"]=="CACHED_IMMUTABLE_ORIGINALS":
+            schema_receipt=canonical302_legacy18_custody(row,legacy18_plan,legacy18_receipt)
+        else:
+            assert row["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS"
+`);
+ck("restore four intended additions",replacement.includes("legacy18_plan,legacy18_receipt,legacy18_directory=")&&replacement.includes('canonical298_legacy18_member(row,"object"')&&replacement.includes("schema_receipt=canonical302_legacy18_custody"));
+s=one(s,restore,replacement,"restore legacy18 cached-original route");
+const dep=body(s,"check_dependencies");
+let depNew=dep.replace('    assert intake["status"]=="EXACT_ORIGINAL_BYTES_VALIDATED_BEFORE_RESTORE"\n',String.raw`    assert intake["status"]=="EXACT_ORIGINAL_BYTES_VALIDATED_BEFORE_RESTORE"
+    expected={row["module"]:row for row in DEPS["modules"]}
+    assert set(intake["module_bindings"])==set(expected) and len(expected)==302
+    for name,entry in intake["module_bindings"].items():
+        assert entry["acceptance_kind"]==expected[name]["acceptance_kind"]
+        for label in ["source","object"]:
+            assert all(entry[label][key]==expected[name][label][key] for key in ["bytes","sha256"])
+`);
+depNew=depNew.replace('            else:\n                assert row["original_raw_receipt"] is not None\n',String.raw`            elif row["acceptance_kind"]=="CACHED_IMMUTABLE_ORIGINALS":
+                assert row["original_raw_receipt"] is None
+                binding=row["original_schema_binding"]
+                assert binding["status"]=="EXACT_HISTORICAL_ORIGINAL_BYTES_RESTORED"
+                assert binding["acceptance_kind"]=="CACHED_IMMUTABLE_ORIGINALS"
+                assert binding["module"]==module and binding["new_acceptance"] is False
+                assert binding["source_recompiled"] is False and binding["object_replayed"] is False
+                assert binding["original_source"]==expected[module]["source"]
+                assert binding["original_object"]==expected[module]["object"]
+                assert binding["original_authority"]==expected[module]["original_authority"]
+                assert binding["plan"]==DEPS["canonical302_fixed12"]["legacy18_plan"]
+                material=(OUT/"fixed12-legacy18-original-materialization.json").read_bytes()
+                assert sha(material)==binding["materialization_receipt_sha256"]
+                receipt=canonical298_unique_json(material)
+                assert receipt["status"]=="EXACT18_ORIGINAL_PAIRS_MATERIALIZED_NO_NEW_ACCEPTANCE"
+                assert receipt["modules"]==18 and receipt["member_count"]==36
+                assert receipt["proof_invocations"]==receipt["accepted_source_rebuilds"]==receipt["same_object_replays"]==0
+            else:
+                assert row["original_raw_receipt"] is not None
+`);
+s=one(s,dep,depNew,"check_dependencies exact302 and legacy custody");
+const verify=body(s,"verify"),loopText=B.proof_loop.complete_source;
+ck("old loop literal",verify.includes(loopText)&&U.bytes(loopText)===3310&&U.sha256(loopText)===B.proof_loop.sha256);
+const loopAt=verify.indexOf(loopText),prefix=verify.slice(0,loopAt+loopText.length),suffix=verify.slice(loopAt+loopText.length);
+const newSuffix=suffix.replace(/==9/g,"==24").replace(/"endpoint_count":9/g,'"endpoint_count":24').replace(/"fresh_target_compilations":7/g,'"fresh_target_compilations":12').replace(/"fresh_target_official_replays":7/g,'"fresh_target_official_replays":12').replace(/"explicit_imported_type_audits":9/g,'"explicit_imported_type_audits":24').replace(/"fresh_target_imported_audit_processes":7/g,'"fresh_target_imported_audit_processes":12').replace(/"explicit_imported_type_examples":9/g,'"explicit_imported_type_examples":24');
+s=one(s,verify,prefix+newSuffix,"verify terminal scope only");
+s=one(s,"def preflight():",addition.raw+"def preflight():","new mandatory binding and legacy helpers");
+const oldCall=B.dispatcher.allowed_single_future_entry_span.before;
+s=one(s,B.dispatcher.complete_before,B.dispatcher.complete_before.replace(oldCall,"        canonical302_fixed12_binding()\n"),"sole mandatory dispatcher entry");
+const prefixComment="# Conditional302 source preparation: twelve fresh targets, twenty-four endpoints; original historical header follows unchanged.\n";
+s=one(s,'#!/usr/bin/env python3\n','#!/usr/bin/env python3\n'+prefixComment,"scope annotation without old header change");
+for(const row of B.protected_function_bodies){const text=body(s,row.name);ck("protected:"+row.name,U.bytes(text)===row.bytes&&U.sha256(text)===row.sha256);}
+ck("proof loop exact after all patches",s.includes(loopText)&&s.split(loopText).length===2);
+const dispatcher=s.slice(s.indexOf('if __name__=="__main__":\n')),outside=dispatcher.replace("        canonical302_fixed12_binding()\n","");
+ck("dispatcher outside literal",U.bytes(outside)===B.dispatcher.literal_outside_entry.bytes&&U.sha256(outside)===B.dispatcher.literal_outside_entry.sha256);
+let inverse=s;
+for(const op of [...operations].reverse()){ck("inverse span:"+op.name,inverse.slice(op.start,op.start+op.after.length)===op.after);inverse=inverse.slice(0,op.start)+op.before+inverse.slice(op.start+op.after.length);}
+ck("whole runner inverse",inverse===old);
+const wfOps=[];
+function wrep(text,before,after,name){ck("workflow unique:"+name,text.split(before).length===2);const start=text.indexOf(before);wfOps.push({name,start,before,after});return text.slice(0,start)+after+text.slice(start+before.length);}
+let w=workflow.raw;
+const lines=w.split("\n"),watchIndices=lines.map((l,i)=>l.endsWith(".lean.txt\'")?i:-1).filter(i=>i>=0);
+ck("old14 watches",watchIndices.length===14&&watchIndices.every((v,i)=>i===0||v===watchIndices[i-1]+1));
+const oldWatches=lines.slice(watchIndices[0],watchIndices.at(-1)+1).join("\n");
+const indentation=lines[watchIndices[0]].match(/^[ \t]*-\s*/)[0];
+const newWatches=B.targets.flatMap(t=>[t.source.path,t.audit.path]).map(p=>indentation+"\'"+p+"\'").join("\n");
+w=wrep(w,oldWatches,newWatches,"exact24 source/audit watches");
+const changes=[
+  ["name: P196 R94 direct retained-forward remaining7 modules 9 endpoints","name: P196 R94 canonical fixed12 modules 24 endpoints","workflow title"],
+  ["Validate 7 targets and unchanged active source tree","Validate 12 targets and unchanged active source tree","preflight label"],
+  ["Compile replay and audit 9 endpoints from 7 modules","Compile replay and audit 24 endpoints from 12 modules","verification label"],
+  ['acceptance["endpoint_count"]==9','acceptance["endpoint_count"]==24',"terminal24"]
+];
+for(const [before,after,name] of changes)w=wrep(w,before,after,name);
+ck("workflow marker remains single",w.split("__P196_MANIFEST_SHA256__").length===2);
+let wi=w;for(const op of [...wfOps].reverse()){ck("workflow inverse span:"+op.name,wi.slice(op.start,op.start+op.after.length)===op.after);wi=wi.slice(0,op.start)+op.before+wi.slice(op.after.length+op.start);}
+ck("whole workflow inverse",wi===workflow.raw);
+ck("new watches unique",new Set(B.targets.flatMap(t=>[t.source.path,t.audit.path])).size===24);
+return {runner:s,workflow:w,conservation:{schema:"P196_FIXED12_CURRENT283_CONDITIONAL302_SOURCE_CONSERVATION_V1",
+  old_runner:runner.pin,new_runner_digest:{blob:U.git(s),bytes:U.bytes(s),sha256:U.sha256(s)},
+  old_workflow:workflow.pin,new_workflow_digest:{blob:U.git(w),bytes:U.bytes(w),sha256:U.sha256(w)},
+  complete_old_runner:old,complete_new_runner:s,runner_operations:operations,
+  complete_old_workflow:workflow.raw,complete_new_workflow:w,workflow_operations:wfOps,
+  whole_inverses_exact:true,protected57:B.protected57,protected_function_bodies:B.protected_function_bodies,proof_process_loop:B.proof_loop,
+  historical_null_slots:B.native_slots,Python:"NOT_RUN",native:"NOT_RUN",actual_READY:null,actual_manifest:null,
+  source_matrix_authority:"REUSED_BP240_NOT_REPROVED"},checks};
+}

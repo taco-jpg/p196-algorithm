@@ -1,0 +1,105 @@
+function reviewOneFourNineSource(I,U){
+  const checks=[];const check=(name,pass)=>{checks.push({name,pass:!!pass});};
+  const norm=s=>s.replace(/\s+/g," ").trim();
+  const samePin=(a,b)=>a&&b&&a.blob===b.blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+  const parsed={};
+  for(const [key,box] of Object.entries(I.boxes)){
+    check("authenticated ordinary input "+key,typeof box.raw==="string"&&U.bytes(box.raw)===box.pin.bytes&&U.git(box.raw)===box.pin.blob&&U.sha256(box.raw)===box.pin.sha256);
+    if(!["source","audit","ng_source"].includes(key))parsed[key]=JSON.parse(box.raw);
+  }
+  const H=parsed.handoff,C=parsed.contract,X=parsed.context,NH=parsed.ng_handoff,P=parsed.parent_review,B=parsed.donor_review;
+  const S=I.boxes.source.raw,A=I.boxes.audit.raw,NG=I.boxes.ng_source.raw;
+  const module="P196.Direct196Nongrowth.OneFourNineIncoming";
+  check("fixed source identity",I.boxes.source.pin.blob==="eb7a8429c7c439da2ceab256da0305ebb8f6802e");
+  check("fixed full-input audit identity",I.boxes.audit.pin.blob==="025b149fa4276ac7b3a0888b4003947870949e69");
+  check("root subject identity",H.module===module&&C.module===module&&H.author==="root");
+  check("handoff binds source audit contract",samePin(H.source,I.boxes.source.pin)&&samePin(H.audit,I.boxes.audit.pin)&&samePin(H.contract,I.boxes.contract.pin));
+  check("contract embedded source and audit literal",C.complete_new_source===S&&C.complete_new_audit===A);
+  check("parent packet and handoff literal",samePin(C.parent_packet,NH.packet)&&samePin(C.parent_handoff,I.boxes.ng_handoff.pin));
+  check("parent source exact",samePin(NH.source,I.boxes.ng_source.pin));
+  check("parent genuine independent authority",P.reviewer==="proof_inventory"&&P.genuine_independent_review===true&&P.all_checks_pass===true&&P.check_count===118&&(P.blocking_findings||[]).length===0&&(P.subject_corrections||[]).length===0&&samePin(P.source,I.boxes.ng_source.pin));
+  check("prior BP65 authority separately reused",B.reviewer==="/root/boundary_physical"&&B.genuine_independent_review===true&&B.all_checks_pass===true&&B.check_count===65&&B.source.blob==="696620d895784de0871ba567807a958fbd82c42c");
+  check("historical root pending review label retained",H.independent_source_review===null&&C.independent_review===null);
+  check("no new native credit",H.native.compile==="NOT_RUN"&&H.native.kernel_replay==="NOT_RUN"&&H.native.imported_audit==="NOT_RUN");
+  check("all original authority rows literal",U.eq(C.originals,X.originals)&&U.eq(C.original_authority,X.original_authority)&&C.originals.length===10);
+  const records=[...X.complete_source_context,{module:"P196.Direct196Nongrowth.TwoNineNineNongrowingIncoming",pin:I.boxes.ng_source.pin,complete_text:NG,direct_imports:["P196.Direct196Nongrowth.FiveNineFourEightNineIncoming"]},{module,pin:I.boxes.source.pin,complete_text:S,direct_imports:["P196.Direct196Nongrowth.TwoNineNineNongrowingIncoming"]}];
+  const mods=new Map(records.map(r=>[r.module,r]));
+  const imports=s=>[...s.matchAll(/^import[ \t]+([A-Za-z0-9_.]+)/gm)].map(m=>m[1]);
+  for(const r of records){
+    check("context body and imports "+r.module,U.bytes(r.complete_text)===r.pin.bytes&&U.git(r.complete_text)===r.pin.blob&&U.sha256(r.complete_text)===r.pin.sha256&&U.eq(imports(r.complete_text),r.direct_imports));
+    const d=C.source_context_descriptors.find(x=>x.module===r.module);
+    check("context descriptor "+r.module,samePin(d?.pin,r.pin)&&U.eq(d?.direct_imports,r.direct_imports));
+  }
+  const edges=records.flatMap(r=>r.direct_imports.filter(n=>mods.has(n)).map(n=>({from:r.module,to:n})));
+  const external=[...new Set(records.flatMap(r=>r.direct_imports.filter(n=>!mods.has(n))))];
+  check("complete16 nodes20 edges exact",records.length===16&&edges.length===20&&U.eq(C.literal_import_graph.nodes,records.map(r=>r.module))&&U.eq(C.literal_import_graph.project_edges,edges));
+  check("Std-only external context",U.eq(external,["Std"])&&U.eq(C.literal_import_graph.external_imports,external));
+  const reached=new Set(),active=new Set();let cycle=false;
+  function visit(m){if(active.has(m)){cycle=true;return;}if(reached.has(m))return;active.add(m);reached.add(m);for(const d of mods.get(m).direct_imports)if(mods.has(d))visit(d);active.delete(m);}
+  visit(module);check("all16 reachable without cycles",reached.size===16&&!cycle);
+  function decl(text,name,kind){
+    const re=new RegExp("^(?:private )?"+kind+" "+name+"\\b","m"),m=re.exec(text);if(!m)throw new Error("Missing declaration "+name);
+    const rest=text.slice(m.index),e=/\n(?:def |private theorem |theorem |end )/.exec(rest);
+    return (e?rest.slice(0,e.index):rest).trim();
+  }
+  function fullType(text,name){const d=decl(text,name,"theorem");return norm(d.slice(d.indexOf(name)+name.length,d.indexOf(":=")));}
+  function countExplicit(type){let n=0,depth=0,start=-1;for(let j=0;j<type.length;j++){if(type[j]==="("){if(depth===0)start=j+1;depth++;}else if(type[j]===")"){depth--;if(depth===0){const s=type.slice(start,j),colon=s.indexOf(":");if(colon>=0)n+=s.slice(0,colon).trim().split(/\s+/).filter(Boolean).length;}}}return n;}
+  const names=["physical_one_four_nine_incoming","physical_two_nine_nine_nongrowing_older_profile","physical_fourteen_correlated_tail_zero_zero_nongrowing_older_boundary"],counts=[7,7,25];
+  const examples=A.split(/^example /m).slice(1).map(x=>x.split(/^(?:example |#print axioms )/m)[0].trim());
+  check("exact three public theorem inventory",U.eq([...S.matchAll(/^theorem ([A-Za-z0-9_]+)/gm)].map(m=>m[1]),names)&&examples.length===3);
+  const interfaces=[];
+  for(let j=0;j<names.length;j++){
+    const n=names[j],actual=fullType(S,n),ci=C.complete_new_interfaces[j],ex=examples[j],sep=ex.indexOf(":="),et=norm(ex.slice(0,sep)),application=norm(ex.slice(sep+2));
+    check("full source type "+n,ci.name===n&&actual===norm(ci.type));
+    check("full explicit audit type "+n,et===actual&&countExplicit(actual)===counts[j]&&ci.explicit_inputs===counts[j]&&!/[{}]/.test(actual));
+    check("ordered audit application "+n,application===ci.audit_application&&A.includes("#print axioms Direct196Nongrowth.OneFourNineIncoming."+n));
+    interfaces.push({name:n,type:actual,explicit_inputs:counts[j],audit_application:application,qualified_query:"Direct196Nongrowth.OneFourNineIncoming."+n});
+  }
+  check("all39 explicit inputs retained",U.eq(C.full_explicit_inputs,counts)&&C.total_explicit_inputs===39&&U.eq(H.scope.explicit_inputs,counts)&&H.scope.total_explicit_inputs===39);
+  check("three only qualified axiom queries",([...A.matchAll(/^#print axioms /gm)]).length===3);
+  check("audit imports exact selected module",U.eq(imports(A),[module]));
+  check("source imports exact parent",U.eq(imports(S),["P196.Direct196Nongrowth.TwoNineNineNongrowingIncoming"]));
+  check("strict source and audit options",["set_option autoImplicit false","set_option Elab.async false"].every(x=>S.includes(x)&&A.includes(x)));
+  check("no added unsafe proof mechanism",!/\b(?:sorry|admit|unsafe|axiom)\b/.test(S)&&!/\bby_contra\b/.test(S)&&!/(?:set_option\s+warningAsError\s+false|set_option\s+maxHeartbeats\s+0)/.test(S));
+  const dataNames=["OneFourNineIncomingData","TwoNineNineNongrowingOlderProfileData","FourteenCorrelatedTailZeroZeroNongrowingOlderBoundaryData"];
+  const definitions=dataNames.map(n=>({name:n,complete_text:decl(S,n,"def")}));
+  check("only three new data definitions",U.eq([...S.matchAll(/^def ([A-Za-z0-9_]+)/gm)].map(m=>m[1]),dataNames));
+  const D=definitions[0].complete_text;
+  check("whole15 incoming fields",D.split("∧").length===15&&D.includes("Admissible L p ∧ Admissible N target")&&D.includes("PhysicalStep p target L N ∧ Prefix target N 1 4 9"));
+  check("growth width and correlated prefix retained",D.includes("carry p L = 1 ∧ N = L + 1 ∧ 5 ≤ L")&&D.includes("Prefix p L 10 (3 + 9 * carry p 2) (6 + 9 * carry p 3)"));
+  check("low and reflected carry correlations retained",D.includes("carry p 1 = 1 ∧ carry p 2 ≤ 1 ∧ carry p 3 ≤ 1")&&D.includes("carry p (L - 1) = carry p 2 ∧ carry p (L - 2) = carry p 3"));
+  check("width5 preserved with center restriction",D.includes("carry p (L - 3) ≤ 1 ∧ (L = 5 → carry p 3 = 0)")&&!D.includes("6 ≤ L"));
+  check("whole nongrowing data plus same older edge",norm(definitions[1].complete_text).endsWith("TwoNineNineNongrowingIncomingData p target older L N LO ∧ OneFourNineIncomingData older p LO L"));
+  const guards="carry w LW = 0 → carry u (LU - 1) = 0 → carry r (LR - 1) = 0 → carry a LA = 0 → carry a 2 = 0 → carry b LB = 0 →";
+  check("whole12-word parent and six guards retained",norm(definitions[2].complete_text).includes(norm(guards))&&norm(definitions[2].complete_text).includes("FourteenCorrelatedTailZeroZeroNongrowingBoundaryData r s t u v w z y x a b c LR LS LT LU LV LW LZ LY LX LA LB LC ∧"));
+  check("parent15-field projection positions exact",NG.includes("Admissible L p ∧ Admissible LO older")&&NG.includes("PhysicalStep p target L N ∧ PhysicalStep older p LO L")&&NG.includes("Prefix p L 1 4 9")&&decl(S,names[1],"theorem").includes("rcases data with ⟨_, haOlder, _, olderEdge, _, _, _, _, prefixP,\n    _, _, _, _, _, _⟩"));
+  check("same older full7 call",decl(S,names[1],"theorem").includes("physical_one_four_nine_incoming older p LO L haOlder olderEdge prefixP"));
+  check("same b a c full7 call with all guards",norm(decl(S,names[2],"theorem")).includes("physical_two_nine_nine_nongrowing_older_profile b a c LB LA LC (data.2 nongrowingW zeroA zeroU nongrowingA zeroSecond nongrowingB)"));
+  const donor=mods.get("P196.Direct196Nongrowth.OneTenSeventeenEighteenTwoOlderIncoming");
+  check("emitted_prefix425 copied adapter literal",decl(S,"emitted_prefix","theorem")===decl(donor.complete_text,"emitted_prefix","theorem")&&U.bytes(decl(S,"emitted_prefix","theorem")+"\n")===425&&C.fragment_reuse.new_credit===false);
+  const called=I.called_headers;
+  for(const r of called){
+    check("exact called public header "+r.qualified_name,mods.has(r.module)&&samePin(r.pin,mods.get(r.module).pin)&&mods.get(r.module).complete_text.includes(r.header));
+  }
+  const required=[
+    ["target admissibility exact call","physical_step_admissible p target L N ha edge"],
+    ["target width5 direct reusable API","prefix_width_ge_five target N 1 4 9 haTarget hp"],
+    ["target width5 parity contradiction","haTarget.2.2.2.2 2 (by omega) middle"],
+    ["nongrowth impossible via existing head lower bound","no_overflow_outer_ge_two p L ha nongrowing"],
+    ["total carry bounded","carry_bounded p L ha.2.2.1 L (Nat.le_refl L)"],
+    ["width rewritten before all column indexing","rw [nextWidth, if_neg (by omega : ¬ carry p L = 0)] at width"],
+    ["positive source outer equation","next_column_overflow_outer p L ha.1 growing"],
+    ["second low quotient exact","carry p 2 = (p 1 + 1) / 10"],
+    ["second reflected quotient exact","carry p (L - 1) = (p 1 + carry p (L - 2)) / 10"],
+    ["second target emission exact","4 = (p 1 + 1) % 10 + carry p (L - 1)"],
+    ["third low quotient exact","carry p 3 = (p 2 + carry p 2) / 10"],
+    ["third reflected quotient exact","carry p (L - 2) = (p 2 + carry p (L - 3)) / 10"],
+    ["third target delayed emission exact","(p 2 + carry p 2) % 10 + (3 + 9 * carry p 2 + carry p (L - 2)) % 10"],
+    ["all15 returned in order","⟨ha, haTarget, edge, hp, growing, width, fit, prefixP, lowOne, bitLowTwo, bitLowThree, second.2, third.2, bitThree, widthFive⟩"]
+  ];
+  for(const [name,text]of required)check(name,norm(S).includes(norm(text)));
+  check("source contains no canonical choice or new clock",!/\b(?:choose|Classical\.choose|Canonical|orbit196)\b/.test(S.replace(/\/-[\s\S]*?-\//g,"")));
+  check("two scalar helpers retain quotient and bit premises",["(_boundX : X ≤ 18)","(_low : K = (X + 1) / 10)","(_high : A = (X + B) / 10)","(_low : K = (X + A) / 10)","(_high : B = (X + C) / 10)"].every(x=>S.includes(x)));
+  const all=checks.every(x=>x.pass);
+  return {schema:"R94_C307_ONE_FOUR_NINE_INDEPENDENT_SOURCE_CHECKS_V1",reviewer:"boundary_physical",source_author:"root",genuine_independent_review:true,all_checks_pass:all,check_count:checks.length,complete_check_results:checks,blocking_findings:checks.filter(x=>!x.pass).map(x=>x.name),subject_corrections:[],source:I.boxes.source.pin,audit:I.boxes.audit.pin,subject:I.boxes.contract.pin,full_explicit_inputs:counts,total_explicit_inputs:39,public_interfaces:interfaces,complete_result_definitions:definitions,context:{nodes:16,project_edges:20,original_records:10,source_descriptors:C.source_context_descriptors,literal_import_graph:C.literal_import_graph},called_public_headers:called,external_parent_authority:I.boxes.parent_review.pin,separate_prior_BP65:I.boxes.donor_review.pin,scope:"New OneFourNine source/API plus exact inherited context joins; prior provider proofs and root AUTHOR42 not reexecuted.",native:{compile:"NOT_RUN",kernel_replay:"NOT_RUN",imported_audit:"NOT_RUN"}};
+}

@@ -1,0 +1,62 @@
+function completeEarlier14AuditLocators(I,U){
+ const checks=[];const check=(name,pass)=>{checks.push({name,pass:pass===true});if(pass!==true)throw Error(name);};
+ const identity=(raw,p)=>typeof raw==="string"&&U.git(raw)===p.blob&&U.bytes(raw)===p.bytes&&U.sha256(raw)===p.sha256;
+ check("exact frozen base inventory identity",identity(I.base.raw,I.base.pin)&&I.base.pin.blob==="a0fd0ec70ebb1f67f15215447de8922a943c6e0d");
+ const B=JSON.parse(I.base.raw),N=JSON.parse(I.base.raw);
+ check("base canonical bytes",U.canonical(B)===I.base.raw);
+ check("base three metadata gaps",B.prospective_fresh_targets.length===74&&B.remaining_metadata_gates.missing_audit_locators.length===3&&B.prospective_fresh_targets.filter(t=>t.audit===null).length===3);
+ check("three unique supplied audit rows",I.records.length===3&&new Set(I.records.map(x=>x.module)).size===3);
+ function exampleInputs(raw){
+    const result=[];
+    for(const m of raw.matchAll(/(?:^|\n)example\b/g)){
+      const start=m.index+(raw[m.index]==="\n"?1:0),end=raw.indexOf(":=",start);
+      if(end<0)throw Error("saved audit example assignment missing");
+      const h=raw.slice(start,end).trim();let depth=0,count=0,begin=-1;
+      for(let i=7;i<h.length;i++){const c=h[i];if(c==="("){if(depth===0)begin=i;depth++;}else if(c===")"){depth--;if(depth===0){const g=h.slice(begin+1,i),colon=g.indexOf(":");if(colon>0){const ns=g.slice(0,colon).trim().split(/\s+/);if(!ns.every(n=>/^[a-zA-Z_][a-zA-Z0-9_']*$/.test(n)))throw Error("unhandled saved binder");count+=ns.length;}}}else if(c===":"&&depth===0)break;}
+      result.push({complete_header:h,explicit_inputs:count});
+    }
+    return result;
+  }
+ const patches=[],bound=[];
+ for(const R of I.records){
+  const ix=B.prospective_fresh_targets.findIndex(t=>t.module===R.module),T=B.prospective_fresh_targets[ix];
+  check("missing target exists:"+R.module,ix>=0&&T.audit===null&&B.remaining_metadata_gates.missing_audit_locators.some(x=>x.module===R.module));
+  check("literal source identity:"+R.module,U.eq(T.selected_source,R.source)&&identity(R.complete_source,R.source));
+  check("literal audit identity:"+R.module,identity(R.complete_audit,R.audit));
+  check("exact audit import:"+R.module,R.complete_audit.split("\n").filter(s=>s.startsWith("import ")).join("\n")==="import "+R.module);
+  const ex=exampleInputs(R.complete_audit),qs=[...R.complete_audit.matchAll(/#print axioms ([\w.]+)/g)].map(x=>x[1]);
+  check("typed example query correspondence:"+R.module,ex.length===qs.length&&qs.length>0&&new Set(qs).size===qs.length);
+  for(let i=0;i<qs.length;i++){
+   const q=qs[i],short=q.split(".").pop(),marker="theorem "+short,p=R.complete_source.indexOf(marker),e=R.complete_source.indexOf(":=",p);
+   check("public source header exists:"+q,p>=0&&e>p&&R.complete_source.indexOf(marker,p+marker.length)<0);
+   const header=R.complete_source.slice(p+marker.length,e).replace(/\s+/g," ").trim();
+   const auditHeader=ex[i].complete_header.replace(/^example\b/,"").replace(/\s+/g," ").trim();
+   check("full imported type matches source:"+q,header===auditHeader&&q.startsWith(R.module.replace(/^P196\./,"")+"."));
+  }
+  const endpoints=qs.map((name,i)=>({name,explicit_inputs:ex[i].explicit_inputs}));
+  const meta={source:R.source,audit:R.audit,endpoints,endpoint_count:qs.length,explicit_inputs:endpoints.reduce((s,e)=>s+e.explicit_inputs,0),basis:"existing_exact_audit_locator_completion",pointer:R.context_pointer,metadata_only_extraction:true};
+  patches.push({path:["prospective_fresh_targets",ix,"audit"],before:null,after:meta});
+  N.prospective_fresh_targets[ix].audit=meta;
+  bound.push({module:R.module,source:R.source,audit:R.audit,endpoints,complete_examples:ex,context_pin:R.context_pin,context_pointer:R.context_pointer});
+ }
+ const totals=N.prospective_fresh_targets.reduce((s,t)=>{check("covered audit has exact endpoint sum:"+t.module,t.audit&&t.audit.endpoint_count===t.audit.endpoints.length&&t.audit.explicit_inputs===t.audit.endpoints.reduce((n,e)=>n+e.explicit_inputs,0));return {modules:s.modules+1,endpoints:s.endpoints+t.audit.endpoint_count,explicit_inputs:s.explicit_inputs+t.audit.explicit_inputs};},{modules:0,endpoints:0,explicit_inputs:0});
+ const scope={...B.fresh_scope,covered_imported_audit_modules:totals.modules,covered_endpoint_count:totals.endpoints,covered_explicit_inputs:totals.explicit_inputs,complete_endpoint_count:totals.endpoints,complete_explicit_inputs:totals.explicit_inputs,missing_audit_locator_count:0};
+ patches.push({path:["fresh_scope"],before:B.fresh_scope,after:scope});N.fresh_scope=scope;
+ patches.push({path:["remaining_metadata_gates","missing_audit_locators"],before:B.remaining_metadata_gates.missing_audit_locators,after:[]});N.remaining_metadata_gates.missing_audit_locators=[];
+ N.audit_locator_supplement={schema:"VR_C303_EARLIER14_EXISTING_AUDIT_LOCATOR_COMPLETION_V1",author:"/root/verification_route",base_inventory:I.base.pin,records:bound,counts:totals,original_source_and_audit_bytes_unchanged:true,original_inventory_unchanged:true,whole_parent_author_checks_remain_historical:true,new_source_review:false,new_native_acceptance:false,current7_acceptance:null,executable_controls_created:0};
+ const restore=JSON.parse(JSON.stringify(N));delete restore.audit_locator_supplement;
+ for(const p of patches.slice().reverse()){let o=restore;for(const k of p.path.slice(0,-1))o=o[k];o[p.path[p.path.length-1]]=p.before;}
+ check("complete old inventory byte inverse",U.canonical(restore)===I.base.raw);
+ check("only three target audit fields changed",N.prospective_fresh_targets.every((t,i)=>U.eq({...t,audit:B.prospective_fresh_targets[i].audit},B.prospective_fresh_targets[i])));
+ check("fixed12 target prefix records literal",U.eq(N.prospective_fresh_targets.slice(0,12),B.prospective_fresh_targets.slice(0,12)));
+ check("old restoration classification and graph literal",U.eq(N.classified_records,B.classified_records)&&U.eq(N.operative_topological_order,B.operative_topological_order)&&U.eq(N.operative_project_edges,B.operative_project_edges)&&U.eq(N.restoration_boundary,B.restoration_boundary));
+ check("other top level fields literal",Object.keys(B).filter(k=>!["prospective_fresh_targets","fresh_scope","remaining_metadata_gates"].includes(k)).every(k=>U.eq(N[k],B[k])));
+ check("remaining authority gates literal",U.eq({...N.remaining_metadata_gates,missing_audit_locators:B.remaining_metadata_gates.missing_audit_locators},B.remaining_metadata_gates));
+ check("current7 provider remains null",N.remaining_metadata_gates.current7_original_acceptance===null);
+ const newNames=new Set(bound.map(x=>x.module));
+ const newEndpoints=bound.reduce((n,r)=>n+r.endpoints.length,0),newInputs=bound.reduce((n,r)=>n+r.endpoints.reduce((q,e)=>q+e.explicit_inputs,0),0);
+ check("derived totals rather than assumed",totals.modules===B.prospective_fresh_targets.length&&totals.endpoints===B.fresh_scope.covered_endpoint_count+newEndpoints&&totals.explicit_inputs===B.fresh_scope.covered_explicit_inputs+newInputs);
+ const inventoryRaw=U.canonical(N),inventoryPin={path:I.output_paths.inventory,blob:U.git(inventoryRaw),bytes:U.bytes(inventoryRaw),sha256:U.sha256(inventoryRaw)};
+ const report={schema:"VR_C303_EARLIER14_EXISTING_AUDIT_COMPLETION_AUTHOR_RESULT_V1",author:"/root/verification_route",scope:"Metadata locator and complete imported type correspondence only",base_inventory:I.base.pin,inventory:inventoryPin,three_audit_bindings:bound,patches,additional_property:"audit_locator_supplement",whole_inverse_exact:true,counts:totals,added_metadata:{modules:newNames.size,endpoints:newEndpoints,explicit_inputs:newInputs},check_count:checks.length,checks,all_checks_pass:checks.every(x=>x.pass),current7_native_acceptance:null,new_source_proofs:0,new_audits:0,native:"NOT_RUN",Python:"NOT_RUN",original_endpoint_calls:0,opaque_acquisitions:0,ref_actions:0};
+ return {inventory:{pin:inventoryPin,raw:inventoryRaw},report};
+}

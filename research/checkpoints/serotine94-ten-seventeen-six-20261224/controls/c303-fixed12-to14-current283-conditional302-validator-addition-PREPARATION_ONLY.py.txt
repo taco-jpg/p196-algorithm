@@ -1,0 +1,467 @@
+def canonical298_unique_json(raw):
+    def pairs(items):
+        result={}
+        for key,value in items:
+            if key in result:
+                raise RuntimeError("Duplicate JSON key in fixed12 input")
+            result[key]=value
+        return result
+    return json.loads(raw,object_pairs_hook=pairs)
+
+
+def canonical298_git_bytes(raw,pin,label):
+    assert type(raw) is bytes and type(pin["bytes"]) is int and pin["bytes"]>=0,label
+    match(raw,pin,label)
+    assert re.fullmatch(r"[0-9a-f]{40}",pin["blob"]),label
+    header=b"blob "+str(len(raw)).encode("ascii")+b"\0"
+    assert hashlib.sha1(header+raw).hexdigest()==pin["blob"],label
+    return raw
+
+
+def canonical298_fetch_legacy_cache(plan,api):
+    import base64
+    catalog=plan["physical_fetches"]
+    assert len(catalog)==24 and len({p["blob"] for p in catalog})==24
+    assert sum(p["bytes"] for p in catalog)==12931734
+    cache={};observations=[]
+    for number,pin in enumerate(catalog):
+        assert type(pin["bytes"]) is int and 0<pin["bytes"]<=2097152
+        assert re.fullmatch(r"[0-9a-f]{40}",pin["blob"])
+        assert re.fullmatch(r"[0-9a-f]{64}",pin["sha256"])
+        cap=2*pin["bytes"]+8192
+        observed={"index":number,"expected":pin,"status":"STARTED","phase":"request",
+          "json_response_limit_bytes":cap,"response_body_disclosed":False,
+          "authentication_disclosed":False,"original_endpoint_calls":0}
+        try:
+            with api("git/blobs/"+pin["blob"],"application/vnd.github+json") as stream:
+                headers=getattr(stream,"headers",{})
+                media=headers.get("Content-Type","").split(";",1)[0].strip().lower()
+                observed["media_type"]=media if media in {
+                    "application/json","application/vnd.github+json",
+                    "application/octet-stream","text/plain","text/html"} else "OTHER"
+                encoding=headers.get("Content-Encoding","identity").strip().lower()
+                observed["content_encoding"]=encoding if encoding in {
+                    "identity","gzip","deflate","br"} else "OTHER"
+                status=stream.getcode() if hasattr(stream,"getcode") else None
+                observed["http_status"]=status if type(status) is int and 100<=status<=599 else None
+                observed["phase"]="bounded_read"
+                body=stream.read(cap+1)
+            observed["response_bytes"]=len(body)
+            observed["response_complete"]=len(body)<=cap
+            observed["response_sha256" if len(body)<=cap else "response_prefix_sha256"]=sha(body)
+            assert len(body)<=cap,"Pinned legacy transport JSON exceeds bound"
+            observed["phase"]="json_metadata"
+            document=canonical298_unique_json(body)
+            assert type(document) is dict
+            assert document.get("sha")==pin["blob"] and document.get("size")==pin["bytes"]
+            assert document.get("encoding")=="base64" and type(document.get("content")) is str
+            observed["phase"]="strict_base64"
+            encoded=document["content"].replace("\n","")
+            assert len(encoded)<=4*((pin["bytes"]+2)//3)
+            decoded=base64.b64decode(encoded,validate=True)
+            observed["decoded_bytes"]=len(decoded)
+            observed["decoded_sha256"]=sha(decoded)
+            observed["phase"]="whole_pin"
+            canonical298_git_bytes(decoded,pin,"legacy18 physical cache "+str(number))
+            cache[pin["blob"]]=decoded
+            observed["status"]="EXACT_PINNED_CACHED_BYTES"
+            observations.append(observed)
+        except Exception:
+            observed["status"]="FAILED"
+            observations.append(observed)
+            save("fixed12-legacy18-cache-transport.json",{
+              "status":"FAILED","observations":observations,
+              "cached_inputs_completed":len(cache),"response_bodies_disclosed":False,
+              "tokens_disclosed":False,"original_endpoint_calls":0,
+              "accepted_dependency_rebuilds":0,"accepted_dependency_replays":0})
+            raise RuntimeError("Pinned legacy18 cache transport failed; bounded diagnostic saved") from None
+    assert len(cache)==24 and sum(map(len,cache.values()))==12931734
+    save("fixed12-legacy18-cache-transport.json",{
+      "status":"EXACT24_PINNED_BLOBS_CACHED","observations":observations,
+      "cached_inputs_completed":24,"physical_bytes":12931734,
+      "response_bodies_disclosed":False,"tokens_disclosed":False,
+      "original_endpoint_calls":0,"accepted_dependency_rebuilds":0,
+      "accepted_dependency_replays":0})
+    return cache
+
+
+def canonical302_legacy18_restore(schema_context):
+    selected=DEPS["canonical302_fixed14"]
+    plan_pin=selected["legacy18_plan"]
+    runtime_pin=selected["legacy18_runtime"]
+    plan_bytes=canonical239_exact_bytes(plan_pin,"legacy18 complete frozen plan")
+    plan=canonical298_unique_json(plan_bytes)
+    assert plan["schema"]=="P196_LEGACY18_ORIGINAL_RESTORATION_PLAN_V1"
+    assert plan["counts"]["modules"]==18 and plan["counts"]["members"]==36
+    current={r["module"]:r for r in DEPS["modules"][:283]}
+    assert len(current)==283
+    for boundary in plan["complete_selected_boundary_descriptors"]:
+        assert current[boundary["module"]]==boundary["complete_current_descriptor"]
+    raw=canonical239_exact_bytes(runtime_pin,"unchanged reviewed legacy18 restorer")
+    spec=importlib.util.spec_from_file_location("p196_fixed12_legacy18_restorer",ROOT/relative(runtime_pin["path"]))
+    assert spec is not None and spec.loader is not None
+    runtime=importlib.util.module_from_spec(spec);spec.loader.exec_module(runtime)
+    cache=canonical298_fetch_legacy_cache(plan,schema_context.inputs.api)
+    destination=OUT/"legacy18-original-cache"
+    assert not destination.exists() and not destination.is_symlink()
+    receipt=runtime.restore_legacy18_from_cached_blobs(plan_bytes,plan_pin,cache,destination)
+    assert receipt["schema"]=="P196_LEGACY18_CACHED_ORIGINAL_RESTORATION_RECEIPT_V1"
+    assert receipt["status"]=="EXACT18_ORIGINAL_PAIRS_MATERIALIZED_NO_NEW_ACCEPTANCE"
+    assert receipt["modules"]==18 and receipt["member_count"]==36
+    assert receipt["raw_member_bytes"]==20148707 and receipt["cached_physical_inputs"]==24
+    assert receipt["proof_invocations"]==receipt["accepted_source_rebuilds"]==receipt["same_object_replays"]==0
+    assert receipt["new_native_acceptance"] is False and receipt["current279_preserved"] is True
+    expected=[]
+    for row in plan["modules"]:
+        expected.append({"module":row["module"],"source":row["members"]["source"]["raw"],
+          "object":row["members"]["object"]["raw"],"original_authority":row["original_authority"]})
+    assert receipt["ordered_originals"]==expected
+    assert len({m["path"] for m in receipt["members"]})==36
+    save("fixed12-legacy18-original-materialization.json",receipt)
+    for pin,body in [(plan_pin,plan_bytes),(runtime_pin,raw)]:
+        target=OUT/"actual-controls"/relative(pin["path"])
+        target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(body)
+    return plan,receipt,destination
+
+
+def canonical298_legacy18_member(row,kind,plan,receipt,destination):
+    index=row["legacy18_index"]
+    assert type(index) is int and 0<=index<18
+    old=plan["modules"][index]
+    assert old["module"]==row["module"] and old["imports"]==row["direct_imports"]
+    assert old["original_authority"]==row["original_authority"]
+    member=old["members"][kind]
+    assert member["raw"]==row[kind]
+    path=destination/relative(member["destination"])
+    assert path.is_file() and not path.is_symlink()
+    assert path.resolve(strict=True).is_relative_to(destination.resolve(strict=True))
+    observed=path.stat()
+    assert stat.S_IMODE(observed.st_mode)==0o444 and observed.st_nlink==1
+    raw=path.read_bytes();canonical298_git_bytes(raw,member["raw"],row["module"]+" original "+kind)
+    matches=[m for m in receipt["members"] if m["path"]==member["destination"]]
+    assert len(matches)==1 and all(matches[0][k]==member["raw"][k] for k in ["blob","bytes","sha256"])
+    return raw,member["raw"]
+
+
+def canonical302_legacy18_custody(row,plan,receipt):
+    old=plan["modules"][row["legacy18_index"]]
+    assert row["acceptance_kind"]=="CACHED_IMMUTABLE_ORIGINALS"
+    assert row["new_proof_acceptance"] is False
+    assert row["module"]==old["module"]
+    return {"status":"EXACT_HISTORICAL_ORIGINAL_BYTES_RESTORED",
+      "acceptance_kind":"CACHED_IMMUTABLE_ORIGINALS","module":row["module"],
+      "plan":DEPS["canonical302_fixed14"]["legacy18_plan"],
+      "original_authority":old["original_authority"],
+      "materialization_receipt_sha256":sha((OUT/"fixed12-legacy18-original-materialization.json").read_bytes()),
+      "source_recompiled":False,"object_replayed":False,"new_acceptance":False,
+      "original_source":old["members"]["source"]["raw"],"original_object":old["members"]["object"]["raw"]}
+
+
+CANONICAL302_BASIS_PIN = {"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c303-fixed12-to14-current283-conditional302-controller-basis-PREPARATION_ONLY.json","blob":"df27ecd96d54e651b36a46cb07a130aeeea07068","bytes":511347,"sha256":"02a844e56f5e7b6a643f41fd7410a5833e046a57224fc5f5098767fd9ec31f79"}
+CANONICAL302_CONTEXT = None
+
+
+def canonical298_json(pin,label):
+    return canonical298_unique_json(canonical239_exact_bytes(pin,label))
+
+
+def canonical298_pointer(document,pointer):
+    assert type(pointer) is str and pointer.startswith("/") and len(pointer)<=1024
+    current=document
+    for token in pointer.split("/")[1:]:
+        token=token.replace("~1","/").replace("~0","~")
+        if type(current) is list:
+            assert re.fullmatch(r"0|[1-9][0-9]*",token)
+            current=current[int(token)]
+        else:
+            assert type(current) is dict and token in current
+            current=current[token]
+    return current
+
+
+def canonical298_projection(document,spec,keys):
+    assert type(spec) is dict and set(spec)==set(keys)
+    return {key:canonical298_pointer(document,spec[key]) for key in keys}
+
+
+def canonical298_same_pin(left,right):
+    return all(left[key]==right[key] for key in ["blob","bytes","sha256"])
+
+
+def canonical302_native_metadata(bound,basis):
+    slots=bound["native_slots"]
+    assert set(slots)==set(basis["provider_binding_slots"])
+    required=basis["binding_phases"]["materialization"]+basis["binding_phases"]["preassembly"]
+    absent=[key for key in required if slots[key] is None]
+    if absent:
+        raise RuntimeError("LAUNCH_BLOCKED: fixed14 current283 native bindings missing: "+", ".join(absent))
+    assert slots["actual_candidate_FINAL"] is None and bound["external_candidate_FINAL_required"] is True
+    provider=canonical298_json(slots["accepted_fd443_provider"],"complete original fd443 provider")
+    author_intake=canonical298_json(provider["intake"],"complete root original intake")
+    intake=canonical298_json(slots["accepted_fd443_intake"],"separate genuine original fd443 intake review")
+    raw_adapter=canonical298_json(slots["accepted_fd443_RAW_adapter"],"complete accepted-batch RAW adapter; select fd443 only")
+    accepted=canonical298_json(slots["accepted_fd443_individual_acceptance"],"fd443 original individual acceptance")
+    closure=canonical298_json(slots["closed_original_custody"],"permanently closed saved original custody")
+    evidence=canonical298_json(slots["accepted_fd443_complete_evidence"],"complete actual fd443 evidence binding")
+    data=canonical298_json(slots["independent_selection_DATA"],"genuine fixed14 controller DATA")
+    candidate=slots["accepted_fd443_candidate"]
+    assert type(candidate) is dict and re.fullmatch(r"[0-9a-f]{40}",candidate["sha"])
+    assert re.fullmatch(r"[0-9a-f]{40}",candidate["tree"]["sha"])
+    assert provider["candidate"]==candidate["sha"] and provider["closure"]==slots["closed_original_custody"]
+    assert provider["opaque_archive_bytes_read_by_intake"]==0 and type(author_intake) is dict
+    wanted=basis["required_native_module"];module=wanted["module"]
+    rows=[row for row in provider["modules"] if row["module"]==module]
+    assert len(rows)==1
+    row=rows[0]
+    assert canonical298_same_pin(row["source"],wanted["required_source"])
+    assert canonical298_same_pin(row["imported_audit_source"],wanted["required_imported_audit"])
+    assert row["direct_imports"]==wanted["imports"] and row["endpoints"]==wanted["required_endpoints"]
+    assert row["acceptance"]==slots["accepted_fd443_individual_acceptance"]
+    assert row["same_object_preserved"] is True
+    assert row["official_replay"]==row["imported_full_type_audit"]=="passed"
+    assert row["accepted_dependency_rebuilds"]==row["accepted_dependency_replays"]==0
+    assert accepted["status"]=="passed" and accepted["verification_scope"]=="TARGET_ONLY"
+    assert accepted["module"]==module and accepted["source_commit"]==candidate["sha"]
+    assert str(accepted["run_id"])==str(provider["run_id"]) and str(accepted["attempt"])==str(provider["attempt"])
+    assert canonical298_same_pin(accepted["source"],wanted["required_source"])
+    assert canonical298_same_pin(accepted["imported_audit_source"],wanted["required_imported_audit"])
+    assert all(accepted["object"][key]==row["object"][key] for key in ["bytes","sha256"])
+    assert accepted["endpoints"]==wanted["required_endpoints"]
+    assert set(accepted["observed_axioms"])==set(wanted["required_endpoints"])
+    assert all(set(values)<=ALLOWED for values in accepted["observed_axioms"].values())
+    assert accepted["same_object_preserved"] is True
+    assert accepted["accepted_dependency_rebuilds"]==accepted["accepted_dependency_replays"]==0
+    assert raw_adapter["provider"]==slots["accepted_fd443_provider"] and raw_adapter["intake"]==provider["intake"]
+    all_rows=provider["modules"]
+    names=[entry["module"] for entry in all_rows]
+    old_controls=canonical298_json(basis["current283_controls"],"literal current283 target inventory")
+    old_targets={entry["module"]:entry for entry in old_controls["targets"]}
+    assert len(old_targets)==7 and 1<=len(names)<=7 and len(set(names))==len(names)
+    assert set(names)<=set(old_targets) and module in names
+    assert [entry["module"] for entry in raw_adapter["restoration_descriptors"]]==names
+    for entry,original in zip(raw_adapter["restoration_descriptors"],all_rows):
+        target=old_targets[original["module"]]
+        assert canonical298_same_pin(original["source"],target["source"])
+        assert canonical298_same_pin(original["imported_audit_source"],target["audit"])
+        assert original["direct_imports"]==target["imports"] and original["endpoints"]==target["endpoints"]
+        assert original["same_object_preserved"] is True
+        assert original["official_replay"]==original["imported_full_type_audit"]=="passed"
+        assert original["accepted_dependency_rebuilds"]==original["accepted_dependency_replays"]==0
+        assert entry["module"]==original["module"] and entry["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS"
+        assert entry["direct_imports"]==original["direct_imports"]
+        assert canonical298_same_pin(entry["selected_source"],original["source"])
+        assert canonical298_same_pin(entry["selected_audit"],original["imported_audit_source"])
+        assert entry["original_individual_acceptance"]==original["acceptance"]
+        assert entry["restoration_authority"]==provider["intake"]
+        for label in ["source","object"]:
+            assert all(entry[label][key]==original[label][key] for key in ["bytes","sha256"])
+            assert entry[label]["archive_id"]==raw_adapter["archive"]["id"]
+        assert entry["raw_provenance"]["source_commit"]==candidate["sha"]
+        assert entry["raw_provenance"]["intake_id"]==raw_adapter["raw_intake"]["id"]
+    selected_descriptors=[entry for entry in raw_adapter["restoration_descriptors"] if entry["module"]==module]
+    assert len(selected_descriptors)==1
+    descriptor=selected_descriptors[0]
+    assert descriptor["module"]==module and descriptor["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS"
+    assert descriptor["trace"] is None and descriptor["replay_key"] is None and descriptor["report_id"] is None
+    assert descriptor["direct_imports"]==wanted["imports"]
+    assert canonical298_same_pin(descriptor["selected_source"],wanted["required_source"])
+    assert canonical298_same_pin(descriptor["selected_audit"],wanted["required_imported_audit"])
+    assert descriptor["original_individual_acceptance"]==slots["accepted_fd443_individual_acceptance"]
+    assert descriptor["restoration_authority"]==provider["intake"] and descriptor["registry_admission_claim"] is False
+    for label,original in [("source",row["source"]),("object",row["object"])]:
+        assert all(descriptor[label][key]==original[key] for key in ["bytes","sha256"])
+        assert descriptor[label]["archive_id"]==raw_adapter["archive"]["id"]
+    assert descriptor["raw_provenance"]["source_commit"]==candidate["sha"]
+    assert descriptor["raw_provenance"]["intake_id"]==raw_adapter["raw_intake"]["id"]
+    assert descriptor["raw_provenance"]["summary"]["sha256"]==slots["accepted_fd443_individual_acceptance"]["sha256"]
+    assert raw_adapter["accepted_proof_processes"]==raw_adapter["original_endpoint_calls"]==raw_adapter["opaque_archive_reads"]==0
+    assert raw_adapter["all_checks_pass"] is True
+    maps=bound["native_receipt_projection_map"]
+    assert type(maps) is dict and set(maps)=={"intake","custody","evidence","DATA","provider_counts","RAW_counts"}
+    known=slots["known_original_total_after_fd443"]
+    assert type(known) is int and known==289+len(names)
+    pc=canonical298_projection(provider,maps["provider_counts"],["known","base_selected","registered"])
+    rc=canonical298_projection(raw_adapter,maps["RAW_counts"],["known","selected","registered"])
+    assert pc=={"known":known,"base_selected":283,"registered":331}
+    assert rc=={"known":known,"selected":283+len(names),"registered":331}
+    reviewed=canonical298_projection(intake,maps["intake"],
+      ["reviewer","genuine","passed","blocking_findings","subject_corrections","provider","root_author_intake",
+       "restoration_descriptors","archive","raw_intake_publication","known","selected_before","registered"])
+    assert reviewed["reviewer"] in ["proof_inventory","/root/proof_inventory","verification_route","/root/verification_route"]
+    assert reviewed["genuine"] is True and reviewed["passed"] is True
+    assert reviewed["blocking_findings"]==reviewed["subject_corrections"]==[]
+    assert reviewed["provider"]==slots["accepted_fd443_provider"] and reviewed["root_author_intake"]==provider["intake"]
+    assert reviewed["restoration_descriptors"]==raw_adapter["restoration_descriptors"]
+    assert [r for r in reviewed["restoration_descriptors"] if r["module"]==module]==[descriptor]
+    assert reviewed["archive"]==raw_adapter["archive"] and reviewed["raw_intake_publication"]==raw_adapter["raw_intake"]
+    assert reviewed["known"]==known and reviewed["selected_before"]==283 and reviewed["registered"]==331
+    closed=canonical298_projection(closure,maps["custody"],
+      ["candidate","run_id","job_id","attempt","calls","state","no_reacquisition"])
+    assert closed["candidate"]==candidate["sha"] and closed["calls"]==1
+    assert str(closed["run_id"])==str(provider["run_id"]) and str(closed["job_id"])==str(provider["job_id"])
+    assert str(closed["attempt"])==str(provider["attempt"])
+    assert closed["state"]=="PERMANENTLY_CLOSED_ONE_ORIGINAL" and closed["no_reacquisition"] is True
+    actual=canonical298_projection(evidence,maps["evidence"],["candidate","evidence_commit","evidence_tree","complete","manifest"])
+    assert actual=={"candidate":candidate["sha"],"evidence_commit":provider["evidence_commit"],
+      "evidence_tree":provider["evidence_tree"],"complete":True,"manifest":slots["executed_current283_manifest"]}
+    current=canonical298_projection(data,maps["DATA"],
+      ["reviewer","genuine","passed","blocking_findings","subject_corrections","runner","READY","workflow_template","fresh_modules","endpoints","explicit_inputs","originals"])
+    assert current["reviewer"] in ["/root","root","proof_inventory","/root/proof_inventory","verification_route","/root/verification_route"]
+    assert current["genuine"] is True and current["passed"] is True
+    assert current["blocking_findings"]==current["subject_corrections"]==[]
+    assert current["runner"]==bound["runner"] and current["READY"]==bound["READY"]
+    assert current["workflow_template"]==bound["workflow_template"]
+    assert [current[key] for key in ["fresh_modules","endpoints","explicit_inputs","originals"]]==[14,31,443,302]
+    return provider,raw_adapter,descriptor
+
+
+def canonical302_fixed14_binding():
+    global MANIFEST,DEPS,TARGETS,CANONICAL302_CONTEXT
+    assert canonical298_unique_json((HERE/"gate_manifest.json").read_bytes())==MANIFEST
+    assert canonical298_unique_json((HERE/"dependency-carriers.json").read_bytes())==DEPS
+    basis=canonical298_json(CANONICAL302_BASIS_PIN,"exact fixed14 controller preparation basis")
+    assert basis["schema"]=="P196_FIXED14_CURRENT283_CONDITIONAL302_BASIS_V1"
+    assert all(value is None for value in basis["native_slots"].values())
+    selected=MANIFEST.get("provenance",{}).get("canonical302_fixed14")
+    if type(selected) is not dict or selected.get("binding") is None:
+        raise RuntimeError("LAUNCH_BLOCKED: no complete fixed14 native-provider binding")
+    bound=canonical298_json(selected["binding"],"complete acyclic fixed14 controller binding")
+    assert bound["schema"]=="P196_FIXED14_CURRENT302_BOUND_NATIVE_INPUTS_V1"
+    assert bound["status"]=="EXACT_NATIVE_INPUTS_BOUND_CANDIDATE_FINAL_EXTERNAL"
+    assert bound["basis"]==CANONICAL302_BASIS_PIN
+    provider,raw_adapter,descriptor=canonical302_native_metadata(bound,basis)
+    selection=canonical298_json(basis["selection"],"unchanged fixed14 source selection")
+    old_ready=canonical298_json(basis["old_READY"],"complete immutable prior283 READY")
+    old_manifest=canonical298_json(bound["native_slots"]["executed_current283_manifest"],"exact executed current283 manifest")
+    assert old_manifest["targets"][3]["module"]==basis["required_native_module"]["module"]
+    assert [row["module"] for row in MANIFEST["targets"]]==TARGETS==basis["target_order"]
+    assert MANIFEST["targets"]==basis["targets"]
+    assert len(TARGETS)==len(set(TARGETS))==14
+    assert sum(len(row["endpoints"]) for row in MANIFEST["targets"])==31
+    assert sum(row["full_explicit_inputs"] for row in MANIFEST["targets"])==443
+    assert DEPS["modules"][:283]==old_ready["modules"] and len(old_ready["modules"])==283
+    assert DEPS["modules"][283:301]==basis["legacy_descriptors"]
+    assert DEPS["modules"][301:]==[descriptor]
+    assert DEPS["selected_module_count"]==len(DEPS["modules"])==302
+    assert len({row["module"] for row in DEPS["modules"]})==302
+    assert DEPS["archives"]==old_ready["archives"]+[raw_adapter["archive"]]
+    assert DEPS["raw_intakes"]==old_ready["raw_intakes"]+[raw_adapter["raw_intake"]]
+    assert len(DEPS["archives"])==43 and len(DEPS["raw_intakes"])==32
+    assert DEPS["reports"]==old_ready["reports"] and len(DEPS["reports"])==2
+    assert len({row["id"] for row in DEPS["archives"]})==43
+    assert len({row["id"] for row in DEPS["raw_intakes"]})==32
+    assert DEPS["original_schema_adapter"]==old_ready["original_schema_adapter"]
+    assert DEPS["legacy_original_view"]==old_ready["legacy_original_view"]
+    assert DEPS["original_cache_provenance"]==old_ready["original_cache_provenance"] is None
+    assert DEPS["requested_roots"]==basis["roots"] and len(basis["roots"])==91
+    assert DEPS["selected_target_order"]==TARGETS
+    assert DEPS["fresh_scope"]["modules"]==14 and DEPS["fresh_scope"]["endpoints"]==31
+    assert DEPS["fresh_scope"]["explicit_inputs"]==443
+    assert not DEPS["required_pending_modules"]
+    extension=DEPS["canonical302_fixed14"]
+    assert extension["basis"]==CANONICAL302_BASIS_PIN
+    assert extension["old_READY"]==basis["old_READY"]
+    assert extension["legacy18_plan"]==basis["legacy18_plan"]
+    assert extension["legacy18_runtime"]==basis["legacy18_runtime"]
+    assert extension["fd443_RAW_adapter"]==bound["native_slots"]["accepted_fd443_RAW_adapter"]
+    assert extension["fd443_provider"]==bound["native_slots"]["accepted_fd443_provider"]
+    assert extension["fd443_intake"]==bound["native_slots"]["accepted_fd443_intake"]
+    assert extension["executed_current283_manifest"]==bound["native_slots"]["executed_current283_manifest"]
+    assert extension["known_originals_after_fd443"]==bound["native_slots"]["known_original_total_after_fd443"]
+    assert extension["candidate_FINAL_is_external"] is True
+    expected_graph=basis["source_import_graph"]
+    pairs=[[row["module"],dep] for row in DEPS["modules"] for dep in row["direct_imports"]]
+    pairs += [[row["module"],dep] for row in MANIFEST["targets"] for dep in row["imports"]]
+    assert sorted(pairs)==sorted([[row["from"],row["to"]] for row in expected_graph["edges"]])
+    imports={row["module"]:row["direct_imports"] for row in DEPS["modules"]}
+    reachable=set();todo=list(basis["roots"])
+    while todo:
+        name=todo.pop()
+        if name in reachable: continue
+        assert name in imports and name not in TARGETS
+        reachable.add(name)
+        todo.extend(dep for dep in imports[name] if dep.startswith("P196."))
+    assert reachable==set(imports) and len(reachable)==302
+    assert old_manifest["provenance"]["READY"]==basis["old_READY"]
+    assert old_manifest["provenance"]["current_controls"]==basis["current283_controls"]
+    assert bound["executed_current283_manifest"]==bound["native_slots"]["executed_current283_manifest"]
+    replacement_keys=["path","preparation_status","requested_roots","selected_module_count",
+      "actual_current_kind_counts","previous_active_dependency_descriptor","previous_descriptor_complete_source_readback",
+      "selected_current_control_pins","selected_target_order","fresh_scope","dependency_graph",
+      "conserved_original_restore_roots","fresh_import_roots","selection_review","remaining",
+      "canonical302_original_restoration","canonical302_fixed14"]
+    assert extension["READY_replacement_keys"]==replacement_keys
+    restored=dict(DEPS)
+    restored["modules"]=restored["modules"][:283]
+    restored["archives"]=restored["archives"][:42]
+    restored["raw_intakes"]=restored["raw_intakes"][:31]
+    for key in replacement_keys:
+        if key in old_ready: restored[key]=old_ready[key]
+        else: restored.pop(key)
+    assert restored==old_ready
+    restored_bytes=(json.dumps(restored,ensure_ascii=False,indent=2)+"\n").encode("utf-8")
+    assert restored_bytes==canonical239_exact_bytes(basis["old_READY"],"whole original current283 READY inverse")
+    assert extension["candidate_FINAL_is_external"] is True
+    assert "independent_selection_DATA" not in extension and "actual_candidate_FINAL" not in extension
+    files={row["path"]:row for row in MANIFEST["files"]}
+    assert len(files)==len(MANIFEST["files"])
+    gate=str(HERE.relative_to(ROOT))+"/"
+    for name,pin in [("run_gate.py",bound["runner"]),("dependency-carriers.json",bound["READY"]),("target-registry.json",bound["registry"])]:
+        assert canonical298_same_pin(files[gate+name],pin)
+    canonical239_exact_bytes(bound["runner"],"complete future fixed14 runner")
+    canonical239_exact_bytes(bound["READY"],"complete future original302 READY")
+    registry=canonical298_json(bound["registry"],"complete future fixed14 registry")
+    assert registry["modules"]==TARGETS and registry["executable_selection"] is True
+    template=canonical239_exact_bytes(bound["workflow_template"],"exact future fixed14 workflow template").decode("utf-8")
+    assert template.count("__P196_MANIFEST_SHA256__")==1
+    rendered=template.replace("__P196_MANIFEST_SHA256__",os.environ["P196_EXPECTED_MANIFEST_SHA256"])
+    assert (ROOT/".github/workflows/serotine94-ten-seventeen-one.yml").read_bytes()==rendered.encode("utf-8")
+    execution=MANIFEST["execution"]
+    for key,value in [("native_targets",14),("official_target_replays",14),("explicit_imported_type_examples",31),
+      ("accepted_dependency_modules",302),("full_explicit_audit_arguments",443),("fresh_target_imported_audit_processes",14),
+      ("maximum_address_space_bytes",8589934592),("stack_bytes",67108864),("per_stage_wall_seconds",1200),
+      ("affinity_cpus",1),("lean_threads",1),("accepted_dependency_source_rebuilds",0),
+      ("accepted_dependency_kernel_replays",0),("project_lake_build_commands",0),("canonical_verifier_commands",0)]:
+        assert execution[key]==value,key
+    assert MANIFEST["runtime"]==old_manifest["runtime"]
+    assert MANIFEST["policy"]==basis["fixed_policy"]["policy"]
+    assert MANIFEST["provenance"]["legacy_r1_git_blob_transport"]==old_manifest["provenance"]["legacy_r1_git_blob_transport"]
+    current_manifest,current_deps,current_targets=MANIFEST,DEPS,TARGETS
+    try:
+        MANIFEST,DEPS,TARGETS=old_manifest,old_ready,[row["module"] for row in old_manifest["targets"]]
+        canonical283_remaining7_binding()
+    finally:
+        MANIFEST,DEPS,TARGETS=current_manifest,current_deps,current_targets
+    assert MANIFEST is current_manifest and DEPS is current_deps and TARGETS is current_targets
+    CANONICAL302_CONTEXT={"basis":basis,"bound":bound,"old_READY":old_ready,"old_manifest":old_manifest,
+      "provider":provider,"RAW_adapter":raw_adapter}
+    for pin in [CANONICAL302_BASIS_PIN,selected["binding"],bound["native_slots"]["accepted_fd443_provider"],
+      bound["native_slots"]["accepted_fd443_intake"],bound["native_slots"]["accepted_fd443_RAW_adapter"],
+      bound["native_slots"]["closed_original_custody"],bound["native_slots"]["independent_selection_DATA"]]:
+        raw=canonical239_exact_bytes(pin,"fixed14 evidence control")
+        target=OUT/"actual-controls"/relative(pin["path"])
+        target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(raw)
+    save("fixed14-current302-selection-binding.json",{"status":"EXACT302_ORIGINALS_AND_FIXED14_BOUND",
+      "basis":CANONICAL302_BASIS_PIN,"binding":selected["binding"],
+      "old_READY":basis["old_READY"],"executed_current283_manifest":bound["native_slots"]["executed_current283_manifest"],
+      "selected_originals":302,"base_originals":283,"legacy18":18,"fd443_original":1,
+      "fresh_modules":14,"endpoints":31,"full_explicit_inputs":443,
+      "candidate_FINAL_is_external":True,"accepted_dependency_rebuilds":0,
+      "accepted_dependency_replays":0,"new_legacy_acceptance_claimed":False})
+
+
+def canonical302_historical283_view():
+    global MANIFEST,DEPS,TARGETS
+    assert CANONICAL302_CONTEXT is not None
+    current_manifest,current_deps,current_targets=MANIFEST,DEPS,TARGETS
+    try:
+        MANIFEST=CANONICAL302_CONTEXT["old_manifest"]
+        DEPS=CANONICAL302_CONTEXT["old_READY"]
+        TARGETS=[row["module"] for row in MANIFEST["targets"]]
+        legacy,prior=canonical283_historical279_original_view()
+    finally:
+        MANIFEST,DEPS,TARGETS=current_manifest,current_deps,current_targets
+    assert MANIFEST is current_manifest and DEPS is current_deps and TARGETS is current_targets
+    return legacy,prior
+
+

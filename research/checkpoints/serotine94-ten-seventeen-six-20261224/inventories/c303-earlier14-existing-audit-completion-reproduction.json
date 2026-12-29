@@ -1,0 +1,203 @@
+{
+  "schema": "VR_C303_EARLIER14_EXISTING_AUDIT_COMPLETION_REPRODUCTION_V1",
+  "constructor": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/inventories/c303-earlier14-existing-audit-completion-constructor.js.txt",
+    "blob": "3ff375f85a58a9f5dc0f31529d16e68c330141f6",
+    "bytes": 7900,
+    "sha256": "55522056f66175b7239111f132860d82c44dd853955495b75238959bc2a6594d"
+  },
+  "complete_constructor": "function completeEarlier14AuditLocators(I,U){\n const checks=[];const check=(name,pass)=>{checks.push({name,pass:pass===true});if(pass!==true)throw Error(name);};\n const identity=(raw,p)=>typeof raw===\"string\"&&U.git(raw)===p.blob&&U.bytes(raw)===p.bytes&&U.sha256(raw)===p.sha256;\n check(\"exact frozen base inventory identity\",identity(I.base.raw,I.base.pin)&&I.base.pin.blob===\"a0fd0ec70ebb1f67f15215447de8922a943c6e0d\");\n const B=JSON.parse(I.base.raw),N=JSON.parse(I.base.raw);\n check(\"base canonical bytes\",U.canonical(B)===I.base.raw);\n check(\"base three metadata gaps\",B.prospective_fresh_targets.length===74&&B.remaining_metadata_gates.missing_audit_locators.length===3&&B.prospective_fresh_targets.filter(t=>t.audit===null).length===3);\n check(\"three unique supplied audit rows\",I.records.length===3&&new Set(I.records.map(x=>x.module)).size===3);\n function exampleInputs(raw){\n    const result=[];\n    for(const m of raw.matchAll(/(?:^|\\n)example\\b/g)){\n      const start=m.index+(raw[m.index]===\"\\n\"?1:0),end=raw.indexOf(\":=\",start);\n      if(end<0)throw Error(\"saved audit example assignment missing\");\n      const h=raw.slice(start,end).trim();let depth=0,count=0,begin=-1;\n      for(let i=7;i<h.length;i++){const c=h[i];if(c===\"(\"){if(depth===0)begin=i;depth++;}else if(c===\")\"){depth--;if(depth===0){const g=h.slice(begin+1,i),colon=g.indexOf(\":\");if(colon>0){const ns=g.slice(0,colon).trim().split(/\\s+/);if(!ns.every(n=>/^[a-zA-Z_][a-zA-Z0-9_']*$/.test(n)))throw Error(\"unhandled saved binder\");count+=ns.length;}}}else if(c===\":\"&&depth===0)break;}\n      result.push({complete_header:h,explicit_inputs:count});\n    }\n    return result;\n  }\n const patches=[],bound=[];\n for(const R of I.records){\n  const ix=B.prospective_fresh_targets.findIndex(t=>t.module===R.module),T=B.prospective_fresh_targets[ix];\n  check(\"missing target exists:\"+R.module,ix>=0&&T.audit===null&&B.remaining_metadata_gates.missing_audit_locators.some(x=>x.module===R.module));\n  check(\"literal source identity:\"+R.module,U.eq(T.selected_source,R.source)&&identity(R.complete_source,R.source));\n  check(\"literal audit identity:\"+R.module,identity(R.complete_audit,R.audit));\n  check(\"exact audit import:\"+R.module,R.complete_audit.split(\"\\n\").filter(s=>s.startsWith(\"import \")).join(\"\\n\")===\"import \"+R.module);\n  const ex=exampleInputs(R.complete_audit),qs=[...R.complete_audit.matchAll(/#print axioms ([\\w.]+)/g)].map(x=>x[1]);\n  check(\"typed example query correspondence:\"+R.module,ex.length===qs.length&&qs.length>0&&new Set(qs).size===qs.length);\n  for(let i=0;i<qs.length;i++){\n   const q=qs[i],short=q.split(\".\").pop(),marker=\"theorem \"+short,p=R.complete_source.indexOf(marker),e=R.complete_source.indexOf(\":=\",p);\n   check(\"public source header exists:\"+q,p>=0&&e>p&&R.complete_source.indexOf(marker,p+marker.length)<0);\n   const header=R.complete_source.slice(p+marker.length,e).replace(/\\s+/g,\" \").trim();\n   const auditHeader=ex[i].complete_header.replace(/^example\\b/,\"\").replace(/\\s+/g,\" \").trim();\n   check(\"full imported type matches source:\"+q,header===auditHeader&&q.startsWith(R.module.replace(/^P196\\./,\"\")+\".\"));\n  }\n  const endpoints=qs.map((name,i)=>({name,explicit_inputs:ex[i].explicit_inputs}));\n  const meta={source:R.source,audit:R.audit,endpoints,endpoint_count:qs.length,explicit_inputs:endpoints.reduce((s,e)=>s+e.explicit_inputs,0),basis:\"existing_exact_audit_locator_completion\",pointer:R.context_pointer,metadata_only_extraction:true};\n  patches.push({path:[\"prospective_fresh_targets\",ix,\"audit\"],before:null,after:meta});\n  N.prospective_fresh_targets[ix].audit=meta;\n  bound.push({module:R.module,source:R.source,audit:R.audit,endpoints,complete_examples:ex,context_pin:R.context_pin,context_pointer:R.context_pointer});\n }\n const totals=N.prospective_fresh_targets.reduce((s,t)=>{check(\"covered audit has exact endpoint sum:\"+t.module,t.audit&&t.audit.endpoint_count===t.audit.endpoints.length&&t.audit.explicit_inputs===t.audit.endpoints.reduce((n,e)=>n+e.explicit_inputs,0));return {modules:s.modules+1,endpoints:s.endpoints+t.audit.endpoint_count,explicit_inputs:s.explicit_inputs+t.audit.explicit_inputs};},{modules:0,endpoints:0,explicit_inputs:0});\n const scope={...B.fresh_scope,covered_imported_audit_modules:totals.modules,covered_endpoint_count:totals.endpoints,covered_explicit_inputs:totals.explicit_inputs,complete_endpoint_count:totals.endpoints,complete_explicit_inputs:totals.explicit_inputs,missing_audit_locator_count:0};\n patches.push({path:[\"fresh_scope\"],before:B.fresh_scope,after:scope});N.fresh_scope=scope;\n patches.push({path:[\"remaining_metadata_gates\",\"missing_audit_locators\"],before:B.remaining_metadata_gates.missing_audit_locators,after:[]});N.remaining_metadata_gates.missing_audit_locators=[];\n N.audit_locator_supplement={schema:\"VR_C303_EARLIER14_EXISTING_AUDIT_LOCATOR_COMPLETION_V1\",author:\"/root/verification_route\",base_inventory:I.base.pin,records:bound,counts:totals,original_source_and_audit_bytes_unchanged:true,original_inventory_unchanged:true,whole_parent_author_checks_remain_historical:true,new_source_review:false,new_native_acceptance:false,current7_acceptance:null,executable_controls_created:0};\n const restore=JSON.parse(JSON.stringify(N));delete restore.audit_locator_supplement;\n for(const p of patches.slice().reverse()){let o=restore;for(const k of p.path.slice(0,-1))o=o[k];o[p.path[p.path.length-1]]=p.before;}\n check(\"complete old inventory byte inverse\",U.canonical(restore)===I.base.raw);\n check(\"only three target audit fields changed\",N.prospective_fresh_targets.every((t,i)=>U.eq({...t,audit:B.prospective_fresh_targets[i].audit},B.prospective_fresh_targets[i])));\n check(\"fixed12 target prefix records literal\",U.eq(N.prospective_fresh_targets.slice(0,12),B.prospective_fresh_targets.slice(0,12)));\n check(\"old restoration classification and graph literal\",U.eq(N.classified_records,B.classified_records)&&U.eq(N.operative_topological_order,B.operative_topological_order)&&U.eq(N.operative_project_edges,B.operative_project_edges)&&U.eq(N.restoration_boundary,B.restoration_boundary));\n check(\"other top level fields literal\",Object.keys(B).filter(k=>![\"prospective_fresh_targets\",\"fresh_scope\",\"remaining_metadata_gates\"].includes(k)).every(k=>U.eq(N[k],B[k])));\n check(\"remaining authority gates literal\",U.eq({...N.remaining_metadata_gates,missing_audit_locators:B.remaining_metadata_gates.missing_audit_locators},B.remaining_metadata_gates));\n check(\"current7 provider remains null\",N.remaining_metadata_gates.current7_original_acceptance===null);\n const newNames=new Set(bound.map(x=>x.module));\n const newEndpoints=bound.reduce((n,r)=>n+r.endpoints.length,0),newInputs=bound.reduce((n,r)=>n+r.endpoints.reduce((q,e)=>q+e.explicit_inputs,0),0);\n check(\"derived totals rather than assumed\",totals.modules===B.prospective_fresh_targets.length&&totals.endpoints===B.fresh_scope.covered_endpoint_count+newEndpoints&&totals.explicit_inputs===B.fresh_scope.covered_explicit_inputs+newInputs);\n const inventoryRaw=U.canonical(N),inventoryPin={path:I.output_paths.inventory,blob:U.git(inventoryRaw),bytes:U.bytes(inventoryRaw),sha256:U.sha256(inventoryRaw)};\n const report={schema:\"VR_C303_EARLIER14_EXISTING_AUDIT_COMPLETION_AUTHOR_RESULT_V1\",author:\"/root/verification_route\",scope:\"Metadata locator and complete imported type correspondence only\",base_inventory:I.base.pin,inventory:inventoryPin,three_audit_bindings:bound,patches,additional_property:\"audit_locator_supplement\",whole_inverse_exact:true,counts:totals,added_metadata:{modules:newNames.size,endpoints:newEndpoints,explicit_inputs:newInputs},check_count:checks.length,checks,all_checks_pass:checks.every(x=>x.pass),current7_native_acceptance:null,new_source_proofs:0,new_audits:0,native:\"NOT_RUN\",Python:\"NOT_RUN\",original_endpoint_calls:0,opaque_acquisitions:0,ref_actions:0};\n return {inventory:{pin:inventoryPin,raw:inventoryRaw},report};\n}",
+  "entry": "completeEarlier14AuditLocators(I, integrity)",
+  "integrity_source": "(() => {\n  function bytes(s){let n=0;for(let i=0;i<s.length;){const c=s.codePointAt(i);n+=c<128?1:c<2048?2:c<65536?3:4;i+=c>65535?2:1;}return n;}\n  function put(s,a){let j=0;for(let i=0;i<s.length;){const c=s.codePointAt(i);i+=c>65535?2:1;if(c<128)a[j++]=c;else if(c<2048){a[j++]=192|(c>>6);a[j++]=128|(c&63);}else if(c<65536){a[j++]=224|(c>>12);a[j++]=128|((c>>6)&63);a[j++]=128|(c&63);}else{a[j++]=240|(c>>18);a[j++]=128|((c>>12)&63);a[j++]=128|((c>>6)&63);a[j++]=128|(c&63);}}return a;}\n  function utf8(s){return put(s,new Uint8Array(bytes(s)));}\n  function padded(s){const n=bytes(s),a=put(s,new Uint8Array(Math.ceil((n+9)/64)*64));a[n]=128;const hi=Math.floor(n/536870912),lo=(n*8)>>>0;let j=a.length-8;for(let k=24;k>=0;k-=8)a[j++]=(hi>>>k)&255;for(let k=24;k>=0;k-=8)a[j++]=(lo>>>k)&255;return a;}\n  const K=[],H0=[];for(let p=2;K.length<64;p++){let prime=true;for(let d=2;d*d<=p;d++)if(p%d===0){prime=false;break;}if(prime){if(H0.length<8)H0.push((Math.sqrt(p)%1*4294967296)|0);K.push((Math.cbrt(p)%1*4294967296)|0);}}\n  const hex=h=>Array.from(h,x=>(x>>>0).toString(16).padStart(8,\"0\")).join(\"\");\n  const rr=(x,n)=>(x>>>n)|(x<<(32-n));\n  function sha256(s){const a=padded(s),H=new Int32Array(H0),w=new Int32Array(64);for(let o=0;o<a.length;o+=64){for(let i=0;i<16;i++)w[i]=(a[o+4*i]<<24)|(a[o+4*i+1]<<16)|(a[o+4*i+2]<<8)|a[o+4*i+3];for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rr(x,7)^rr(x,18)^(x>>>3))+w[i-7]+(rr(y,17)^rr(y,19)^(y>>>10)))|0;}let [b,c,d,e,f,g,h,j]=H;for(let i=0;i<64;i++){const t1=(j+(rr(f,6)^rr(f,11)^rr(f,25))+((f&g)^(~f&h))+K[i]+w[i])|0,t2=((rr(b,2)^rr(b,13)^rr(b,22))+((b&c)^(b&d)^(c&d)))|0;j=h;h=g;g=f;f=(e+t1)|0;e=d;d=c;c=b;b=(t1+t2)|0;}const v=[b,c,d,e,f,g,h,j];for(let i=0;i<8;i++)H[i]=(H[i]+v[i])|0;}return hex(H);}\n  const rol=(x,n)=>(x<<n)|(x>>>(32-n));\n  function sha1(s){const a=padded(s),H=new Int32Array([0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0]),w=new Int32Array(80);for(let o=0;o<a.length;o+=64){for(let i=0;i<16;i++)w[i]=(a[o+4*i]<<24)|(a[o+4*i+1]<<16)|(a[o+4*i+2]<<8)|a[o+4*i+3];for(let i=16;i<80;i++)w[i]=rol(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);let [b,c,d,e,f]=H;for(let i=0;i<80;i++){let F,K;if(i<20){F=(c&d)|(~c&e);K=0x5a827999;}else if(i<40){F=c^d^e;K=0x6ed9eba1;}else if(i<60){F=(c&d)|(c&e)|(d&e);K=0x8f1bbcdc;}else{F=c^d^e;K=0xca62c1d6;}const t=(rol(b,5)+F+f+K+w[i])|0;f=e;e=d;d=rol(c,30);c=b;b=t;}const v=[b,c,d,e,f];for(let i=0;i<5;i++)H[i]=(H[i]+v[i])|0;}return hex(H);}\n  const norm=x=>Array.isArray(x)?x.map(norm):(x&&typeof x===\"object\"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,norm(x[k])])):x);\n  return {utf8,bytes,sha256,sha1,git:s=>sha1(\"blob \"+bytes(s)+\"\\0\"+s),canonical:x=>JSON.stringify(x,null,2)+\"\\n\",eq:(a,b)=>JSON.stringify(norm(a))===JSON.stringify(norm(b))};\n})()",
+  "input": {
+    "base_inventory": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/inventories/c301-earlier14-full8-outer16-10-native-critical-PREPARATION_ONLY.json",
+      "blob": "a0fd0ec70ebb1f67f15215447de8922a943c6e0d",
+      "bytes": 1034884,
+      "sha256": "6bbb4b1ed9393a22602a754fbe9a1e9c3f986963ae3800dcb140ef2aa0e2b0e9"
+    },
+    "records": [
+      {
+        "module": "P196.Direct196Nongrowth.OneEightEightFourthBound",
+        "source": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c285-OneEightEightFourthBound.lean.txt",
+          "blob": "f287457fb3861d5e50cec43d50df9d1ec2a7c1f3",
+          "bytes": 2831,
+          "sha256": "cccaf2792ef04ed6b5465a7f9e5e3184cf399a002323c7c751a8da2f6d7fb8a7"
+        },
+        "complete_source": "import P196.Direct196Nongrowth.OneEightSevenBitIncoming\n\n/-!\nSOURCE_ONLY_NOT_RUN.\nReuse the complete incoming classifier on the SAME supplied edge into\n[1,8,8]. Its delayed third digit is at most two, so the fourth target\ncolumn is at most eleven. The width-three source case is handled by\ntarget reflection; no extra width, older edge, or canonical premise is\nintroduced. The whole incoming record is retained.\n-/\nset_option autoImplicit false\nset_option Elab.async false\n\nopen DecimalDigits FoldedDecimal DecimalPrefixObstruction\n  P196.Prefix10171.Branch1279Transport\n  Direct196Nongrowth.OneEightSevenBitIncoming\n\nnamespace Direct196Nongrowth.OneEightEightFourthBound\n\ndef OneEightEightFourthBoundData\n    (s r : Nat → Nat) (LS LR : Nat) : Prop :=\n  OneEightSevenBitIncomingData s r LS LR 1 ∧ r 3 ≤ 11\n\nprivate theorem delayed_third_digit_le_two\n    (Z J : Nat) (zBit : Z ≤ 1) (jBit : J ≤ 1) :\n    (1 + 9 * Z + J) % 10 ≤ 2 := by\n  have cases : Z = 0 ∨ Z = 1 := by omega\n  rcases cases with zero | one\n  · subst Z\n    omega\n  · subst Z\n    omega\n\ntheorem physical_one_eight_eight_fourth_bound\n    (s r : Nat → Nat) (LS LR : Nat)\n    (haS : Admissible LS s) (sr : PhysicalStep s r LS LR)\n    (prefixR : Prefix r LR 1 8 8) :\n    OneEightEightFourthBoundData s r LS LR := by\n  have prefixBit : Prefix r LR 1 8 (7 + 1) := by\n    simpa only [Nat.reduceAdd] using prefixR\n  have incoming := physical_one_eight_seven_bit_incoming\n    s r LS LR 1 haS sr prefixBit (by decide : 1 ≤ 1)\n  have keepIncoming := incoming\n  rcases incoming with\n    ⟨_ha, _sr, _prefix, _eBit, growth, width, fit, prefixS,\n      _lowOne, _lowTwo, _lowThree, _bitOne, bitTwo, bitThree, _corner⟩\n  have haR := physical_step_admissible s r LS LR haS sr\n  refine ⟨keepIncoming, ?_⟩\n  by_cases narrow : LS = 3\n  · have targetWidth : LR = 4 := by omega\n    have reflection := haR.2.2.2.1 0 (by omega)\n    have mirror : r 0 = r 3 := by\n      simpa only [targetWidth, Nat.reduceSub] using reflection\n    have head := prefixR.2.1\n    omega\n  · have fitFour : 3 < LS := by omega\n    have third : s 2 = 1 + 9 * carry s (LS - 2) := prefixS.2.2.2\n    have delayed : (s 2 + carry s (LS - 3)) % 10 ≤ 2 := by\n      rw [third]\n      exact delayed_third_digit_le_two\n        (carry s (LS - 2)) (carry s (LS - 3)) bitTwo bitThree\n    have fourth := physical_fourth_growth s r LS LR sr haS growth fitFour\n    have lowDigit : (s 3 + carry s 3) % 10 ≤ 9 := by omega\n    omega\n\ntheorem physical_no_one_eight_eight_thirteen\n    (s r : Nat → Nat) (LS LR : Nat)\n    (haS : Admissible LS s) (sr : PhysicalStep s r LS LR)\n    (prefixR : Prefix r LR 1 8 8) (fourthR : r 3 = 13) : False := by\n  have bound := physical_one_eight_eight_fourth_bound s r LS LR haS sr prefixR\n  have fourth := bound.2\n  omega\n\nend Direct196Nongrowth.OneEightEightFourthBound\n",
+        "context_pin": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/research/c300-actual-correlated-tail-earlier14-complete-context.json",
+          "bytes": 3405340,
+          "blob": "a37344aa6ae666b656db9f6ff0490deb16ee7f1e",
+          "sha256": "03f460e7b3dded914a8cdc67155a0540204fe2e25bba5ca869c8d04690079e18"
+        },
+        "context_pointer": "/nodes/51",
+        "audit": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c285-OneEightEightFourthBound-full7-8.lean.txt",
+          "blob": "cc581f4fa6112692270e1e745bd975b2865d90d9",
+          "bytes": 1136,
+          "sha256": "48feef78799b6618bc28ec4429f79706369f3981313d70b45c71ef49a9d8d403"
+        },
+        "complete_audit": "import P196.Direct196Nongrowth.OneEightEightFourthBound\nset_option autoImplicit false\nset_option Elab.async false\nopen DecimalDigits FoldedDecimal DecimalPrefixObstruction\n  P196.Prefix10171.Branch1279Transport\n  Direct196Nongrowth.OneEightEightFourthBound\nexample\n    (s r : Nat → Nat) (LS LR : Nat)\n    (haS : Admissible LS s) (sr : PhysicalStep s r LS LR)\n    (prefixR : Prefix r LR 1 8 8) :\n    OneEightEightFourthBoundData s r LS LR := by\n  exact physical_one_eight_eight_fourth_bound s r LS LR haS sr prefixR\nexample\n    (s r : Nat → Nat) (LS LR : Nat)\n    (haS : Admissible LS s) (sr : PhysicalStep s r LS LR)\n    (prefixR : Prefix r LR 1 8 8) (fourthR : r 3 = 13) : False := by\n  exact physical_no_one_eight_eight_thirteen s r LS LR haS sr prefixR fourthR\n#check Direct196Nongrowth.OneEightEightFourthBound.physical_one_eight_eight_fourth_bound\n#check Direct196Nongrowth.OneEightEightFourthBound.physical_no_one_eight_eight_thirteen\n#print axioms Direct196Nongrowth.OneEightEightFourthBound.physical_one_eight_eight_fourth_bound\n#print axioms Direct196Nongrowth.OneEightEightFourthBound.physical_no_one_eight_eight_thirteen\n",
+        "examples": [
+          {
+            "complete_header": "example\n    (s r : Nat → Nat) (LS LR : Nat)\n    (haS : Admissible LS s) (sr : PhysicalStep s r LS LR)\n    (prefixR : Prefix r LR 1 8 8) :\n    OneEightEightFourthBoundData s r LS LR",
+            "explicit_inputs": 7
+          },
+          {
+            "complete_header": "example\n    (s r : Nat → Nat) (LS LR : Nat)\n    (haS : Admissible LS s) (sr : PhysicalStep s r LS LR)\n    (prefixR : Prefix r LR 1 8 8) (fourthR : r 3 = 13) : False",
+            "explicit_inputs": 8
+          }
+        ],
+        "endpoints": [
+          {
+            "name": "Direct196Nongrowth.OneEightEightFourthBound.physical_one_eight_eight_fourth_bound",
+            "explicit_inputs": 7
+          },
+          {
+            "name": "Direct196Nongrowth.OneEightEightFourthBound.physical_no_one_eight_eight_thirteen",
+            "explicit_inputs": 8
+          }
+        ],
+        "endpoint_count": 2,
+        "explicit_inputs": 15
+      },
+      {
+        "module": "P196.Direct196Nongrowth.CanonicalOneTenNineAZeroFourNineFourthCorrelations",
+        "source": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c291-CanonicalOneTenNineAZeroFourNineFourthCorrelations.lean.txt",
+          "blob": "ad14026a8af40e2e1f4df224abc52fd36a48dfad",
+          "bytes": 2410,
+          "sha256": "23c51f03ef10d8ec905482ad2b1c21d6f945eeb4d6645a7a5e2fd084da18fd34"
+        },
+        "complete_source": "import P196.Direct196Nongrowth.OneTenNineAZeroFourNineFourthCorrelations\nimport P196.Direct196Nongrowth.CanonicalOneTenNineAZeroN3FourNine\n\n/-!\nSOURCE_ONLY_NOT_RUN.\nRetain the whole canonical FourNine carrier and attach the physical fourth\ncorrelations on its SAME words. Its existing guarded n3=4-or9 fact discharges\nthe physical branch guard. No canonical choice, physical map or clock is added.\n-/\nset_option autoImplicit false\nset_option Elab.async false\n\nopen Lychrel196 DecimalDigits FoldedDecimal\n  Direct196Nongrowth.OneTenNineNongrowingAZeroFourth\n  Direct196Nongrowth.OneTenNineAZeroFourNineFourthCorrelations\n  Direct196Nongrowth.CanonicalOneTenNineAZeroN3Refinement\n  Direct196Nongrowth.CanonicalOneTenNineAZeroN3FourNine\n\nnamespace Direct196Nongrowth.CanonicalOneTenNineAZeroFourNineFourthCorrelations\n\ndef CanonicalOneTenNineAZeroFourNineFourthData\n    (K : Nat) (k l m n o p q r : Nat → Nat)\n    (LK LL LM LN LO LP LQ LR : Nat) : Prop :=\n  CanonicalOneTenNineAZeroN3FourNineData\n    K k l m n o p q r LK LL LM LN LO LP LQ LR ∧\n  OneTenNineAZeroFourNineFourthData\n    (columnSum k LK) (columnSum l LL) (columnSum m LM) (columnSum n LN)\n    (columnSum o LO) (columnSum p LP) (columnSum q LQ) (columnSum r LR)\n    LK LL LM LN LO LP LQ LR ∧\n  (carry (columnSum n LN) LN = 0 → carry (columnSum n LN) 2 = 0 →\n    carry (columnSum n LN) (LN - 4) = 0 ∧\n    carry (columnSum m LM) (LM - 4) = 0 ∧\n    AZeroFourNineFourthRows (columnSum n LN 3) (columnSum o LO 3)\n      (columnSum p LP 3) (carry (columnSum o LO) (LO - 2))\n      (carry (columnSum o LO) (LO - 3)) (carry (columnSum p LP) (LP - 4)))\n\ntheorem actual196_one_ten_nine_azero_four_nine_fourth\n    (K : Nat) (k l m n o p q r : Nat → Nat)\n    (LK LL LM LN LO LP LQ LR : Nat)\n    (data : CanonicalOneTenNineAZeroN3FourNineData\n      K k l m n o p q r LK LL LM LN LO LP LQ LR) :\n    CanonicalOneTenNineAZeroFourNineFourthData\n      K k l m n o p q r LK LL LM LN LO LP LQ LR := by\n  have correlated := physical_one_ten_nine_azero_four_nine_fourth\n    (columnSum k LK) (columnSum l LL) (columnSum m LM) (columnSum n LN)\n    (columnSum o LO) (columnSum p LP) (columnSum q LQ) (columnSum r LR)\n    LK LL LM LN LO LP LQ LR data.1.1.2.1\n  refine ⟨data, correlated, ?_⟩\n  intro nongrowth aZero\n  exact correlated.2 nongrowth aZero ((data.2 nongrowth aZero).2.1)\n\nend Direct196Nongrowth.CanonicalOneTenNineAZeroFourNineFourthCorrelations\n",
+        "context_pin": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/research/c300-actual-correlated-tail-earlier14-complete-context.json",
+          "bytes": 3405340,
+          "blob": "a37344aa6ae666b656db9f6ff0490deb16ee7f1e",
+          "sha256": "03f460e7b3dded914a8cdc67155a0540204fe2e25bba5ca869c8d04690079e18"
+        },
+        "context_pointer": "/nodes/44",
+        "audit": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c291-CanonicalOneTenNineAZeroFourNineFourthCorrelations-full18.lean.txt",
+          "blob": "fa5c69430256fdb6556dc96ac5bb6ad82d572e4c",
+          "bytes": 835,
+          "sha256": "804c2c8360e65290130dd6b9406013c8f9c6a6688e1f7f2de2f94e742a88049a"
+        },
+        "complete_audit": "import P196.Direct196Nongrowth.CanonicalOneTenNineAZeroFourNineFourthCorrelations\n\nopen Lychrel196 DecimalDigits FoldedDecimal\n  Direct196Nongrowth.CanonicalOneTenNineAZeroN3FourNine\n  Direct196Nongrowth.CanonicalOneTenNineAZeroFourNineFourthCorrelations\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample\n    (K : Nat) (k l m n o p q r : Nat → Nat)\n    (LK LL LM LN LO LP LQ LR : Nat)\n    (data : CanonicalOneTenNineAZeroN3FourNineData\n      K k l m n o p q r LK LL LM LN LO LP LQ LR) :\n    CanonicalOneTenNineAZeroFourNineFourthData\n      K k l m n o p q r LK LL LM LN LO LP LQ LR :=\n  actual196_one_ten_nine_azero_four_nine_fourth\n    K k l m n o p q r LK LL LM LN LO LP LQ LR data\n\n#print axioms Direct196Nongrowth.CanonicalOneTenNineAZeroFourNineFourthCorrelations.actual196_one_ten_nine_azero_four_nine_fourth\n",
+        "examples": [
+          {
+            "complete_header": "example\n    (K : Nat) (k l m n o p q r : Nat → Nat)\n    (LK LL LM LN LO LP LQ LR : Nat)\n    (data : CanonicalOneTenNineAZeroN3FourNineData\n      K k l m n o p q r LK LL LM LN LO LP LQ LR) :\n    CanonicalOneTenNineAZeroFourNineFourthData\n      K k l m n o p q r LK LL LM LN LO LP LQ LR",
+            "explicit_inputs": 18
+          }
+        ],
+        "endpoints": [
+          {
+            "name": "Direct196Nongrowth.CanonicalOneTenNineAZeroFourNineFourthCorrelations.actual196_one_ten_nine_azero_four_nine_fourth",
+            "explicit_inputs": 18
+          }
+        ],
+        "endpoint_count": 1,
+        "explicit_inputs": 18
+      },
+      {
+        "module": "P196.Direct196Nongrowth.OneTenNineAZeroFourNineFourthCorrelations",
+        "source": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c291-OneTenNineAZeroFourNineFourthCorrelations.lean.txt",
+          "blob": "f634f047fdf8f69bb9698dc9729e3ff1d88c5706",
+          "bytes": 8225,
+          "sha256": "c5376effb52cfaa6ef104b43b647b99f0478ddfadfc2d135bef89dca94402a7c"
+        },
+        "complete_source": "import P196.Direct196Nongrowth.OneTenNineNongrowingAZeroFourth\n\n/-!\nSOURCE_ONLY_NOT_RUN.\nRefine the SAME p → o → n fourth columns under the existing A0/nongrowing\nguards and the supplied four-or-nine branch. Preserve the complete earlier\ncarrier. The eight rows do not choose any word, width, map or clock.\nThe reflected fourth bits of o and l remain unrestricted by this conclusion.\n-/\nset_option autoImplicit false\nset_option Elab.async false\n\nopen DecimalDigits FoldedDecimal DecimalPrefixObstruction\n  P196.Prefix10171.Branch1279Transport\n  Direct196Nongrowth.OneTenNineThreeOlderIncoming\n  Direct196Nongrowth.OneTenNineFiveOlderRefinement\n  Direct196Nongrowth.OneTenNineGrowingSevenOlderRefinement\n  Direct196Nongrowth.OneTenNineNongrowingSevenOlderRefinement\n  Direct196Nongrowth.OneTenNineNongrowingAZeroFourth\n\nnamespace Direct196Nongrowth.OneTenNineAZeroFourNineFourthCorrelations\n\ndef AZeroFourNineFourthRows (N O P E F HP : Nat) : Prop :=\n  (N = 4 ∧ O = 1 ∧ P = 0 ∧ E = 0 ∧ F = 0 ∧ HP = 0) ∨\n  (N = 4 ∧ O = 10 ∧ P = 4 ∧ E = 0 ∧ F = 1 ∧ HP = 1) ∨\n  (N = 4 ∧ O = 1 ∧ P = 10 ∧ E = 1 ∧ F = 0 ∧ HP = 0) ∨\n  (N = 4 ∧ O = 10 ∧ P = 14 ∧ E = 1 ∧ F = 1 ∧ HP = 1) ∨\n  (N = 9 ∧ O = 6 ∧ P = 2 ∧ E = 0 ∧ F = 0 ∧ HP = 1) ∨\n  (N = 9 ∧ O = 15 ∧ P = 7 ∧ E = 0 ∧ F = 1 ∧ HP = 0) ∨\n  (N = 9 ∧ O = 6 ∧ P = 12 ∧ E = 1 ∧ F = 0 ∧ HP = 1) ∨\n  (N = 9 ∧ O = 15 ∧ P = 17 ∧ E = 1 ∧ F = 1 ∧ HP = 0)\n\ntheorem azero_four_nine_fourth_scalar\n    (N O P E F HP HO HN HM : Nat)\n    (_boundP : P ≤ 18)\n    (bitE : E ≤ 1) (bitF : F ≤ 1) (bitHP : HP ≤ 1)\n    (bitHO : HO ≤ 1) (_bitHN : HN ≤ 1) (_bitHM : HM ≤ 1)\n    (fourOrNine : N = 4 ∨ N = 9)\n    (highP : E = (P + HP) / 10)\n    (highO : F = (O + HO) / 10)\n    (highN : 0 = (N + HN) / 10)\n    (highM : 0 = (9 + HM) / 10)\n    (outP : O = (P + 1) % 10 + (P + HP) % 10)\n    (outO : N = (O + E) % 10 + (3 + 9 * E + F) % 10)\n    (outN : 9 = (N + 1) % 10 + (N + HN) % 10) :\n    HN = 0 ∧ HM = 0 ∧ AZeroFourNineFourthRows N O P E F HP := by\n  have zeroHN : HN = 0 := by\n    rcases fourOrNine with four | nine <;> omega\n  have zeroHM : HM = 0 := by omega\n  refine ⟨zeroHN, zeroHM, ?_⟩\n  have eCases : E = 0 ∨ E = 1 := by omega\n  have fCases : F = 0 ∨ F = 1 := by omega\n  unfold AZeroFourNineFourthRows\n  rcases fourOrNine with rfl | rfl <;>\n    rcases eCases with rfl | rfl <;>\n    rcases fCases with rfl | rfl\n  · have eqO : O = 1 := by omega\n    have eqP : P = 0 := by omega\n    have eqHP : HP = 0 := by omega\n    exact Or.inl ⟨rfl, eqO, eqP, rfl, rfl, eqHP⟩\n  · have eqO : O = 10 := by omega\n    have eqP : P = 4 := by omega\n    have eqHP : HP = 1 := by omega\n    exact Or.inr (Or.inl ⟨rfl, eqO, eqP, rfl, rfl, eqHP⟩)\n  · have eqO : O = 1 := by omega\n    have eqP : P = 10 := by omega\n    have eqHP : HP = 0 := by omega\n    exact Or.inr (Or.inr (Or.inl ⟨rfl, eqO, eqP, rfl, rfl, eqHP⟩))\n  · have eqO : O = 10 := by omega\n    have eqP : P = 14 := by omega\n    have eqHP : HP = 1 := by omega\n    exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, eqO, eqP, rfl, rfl, eqHP⟩)))\n  · have eqO : O = 6 := by omega\n    have eqP : P = 2 := by omega\n    have eqHP : HP = 1 := by omega\n    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, eqO, eqP, rfl, rfl, eqHP⟩))))\n  · have eqO : O = 15 := by omega\n    have eqP : P = 7 := by omega\n    have eqHP : HP = 0 := by omega\n    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, eqO, eqP, rfl, rfl, eqHP⟩)))))\n  · have eqO : O = 6 := by omega\n    have eqP : P = 12 := by omega\n    have eqHP : HP = 1 := by omega\n    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, eqO, eqP, rfl, rfl, eqHP⟩))))))\n  · have eqO : O = 15 := by omega\n    have eqP : P = 17 := by omega\n    have eqHP : HP = 0 := by omega\n    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨rfl, eqO, eqP, rfl, rfl, eqHP⟩)))))))\n\ndef OneTenNineAZeroFourNineFourthData\n    (k l m n o p q r : Nat → Nat) (LK LL LM LN LO LP LQ LR : Nat) : Prop :=\n  OneTenNineNongrowingAZeroFourthData\n    k l m n o p q r LK LL LM LN LO LP LQ LR ∧\n  (carry n LN = 0 → carry n 2 = 0 → (n 3 = 4 ∨ n 3 = 9) →\n    carry n (LN - 4) = 0 ∧ carry m (LM - 4) = 0 ∧\n    AZeroFourNineFourthRows (n 3) (o 3) (p 3)\n      (carry o (LO - 2)) (carry o (LO - 3)) (carry p (LP - 4)))\n\ntheorem physical_one_ten_nine_azero_four_nine_fourth\n    (k l m n o p q r : Nat → Nat) (LK LL LM LN LO LP LQ LR : Nat)\n    (data : OneTenNineNongrowingAZeroFourthData\n      k l m n o p q r LK LL LM LN LO LP LQ LR) :\n    OneTenNineAZeroFourNineFourthData\n      k l m n o p q r LK LL LM LN LO LP LQ LR := by\n  have prior := data.1\n  have five := prior.1.1\n  rcases five with ⟨three, haO, haP, onStep, po, _ngBound, _gBound⟩\n  rcases three with\n    ⟨_haL, haM, haN, _lk, _ml, nm, _prefixK, _lData, mData, nData⟩\n  rcases mData with\n    ⟨_mHa, _mStep, _mTarget, _mBit, _mNG, _mWidth, fitM, _prefixM,\n      _mLowOne, _mLowTwo, _mLowThree, _mHighOne, _mHighTwo, mHighThree⟩\n  rcases nData with ⟨_nHa, _nStep, _nTarget, _nBit, fitN, nCases⟩\n  refine ⟨data, ?_⟩\n  intro nongrowth aZero fourOrNine\n  have profile := data.2.2.2 nongrowth aZero\n  obtain ⟨zeroB, _nineK, nineM, _eighteenL⟩ := profile.2.2.2.1 fourOrNine\n  have nPorts : carry n 3 = 1 ∧ carry n (LN - 3) = 0 := by\n    rcases nCases with ng | g\n    · rcases ng with\n        ⟨_mode, _width, _bitA, _prefixN, _lowOne, lowThree,\n          _highOne, _highTwo, highThree⟩\n      exact ⟨lowThree, highThree.trans aZero⟩\n    · have grows : carry n LN = 1 := g.2.1\n      omega\n  have priorAZero := (prior.2 nongrowth).1 aZero\n  have ports := priorAZero.1\n  have dZero := priorAZero.2.1\n  have prefixO := priorAZero.2.2.1\n  rcases ports.1 with\n    ⟨_widthO, fitO, _oldPrefixO, oG, _oLowOne, _oLowTwo,\n      oLowThree, _dBit, eBit⟩\n  rcases ports with\n    ⟨_grow, _widthP, fitP, pNG, _oldPrefixP, _pLowOne, _pLowTwo,\n      pLowSum, _pHighOne, _pHighTwo, pHighThree, _shortP⟩\n  have pLowThree : carry p 3 = 1 := by omega\n  have mFacts := local_facts m LM 3 haM (by omega)\n  have nFacts := local_facts n LN 3 haN (by omega)\n  have oFacts := local_facts o LO 3 haO (by omega)\n  have pFacts := local_facts p LP 3 haP (by omega)\n  have bitHM : carry m (LM - 4) ≤ 1 := by\n    simpa only [Nat.sub_sub] using mFacts.high_in_le\n  have bitHN : carry n (LN - 4) ≤ 1 := by\n    simpa only [Nat.sub_sub] using nFacts.high_in_le\n  have bitHO : carry o (LO - 4) ≤ 1 := by\n    simpa only [Nat.sub_sub] using oFacts.high_in_le\n  have bitHP : carry p (LP - 4) ≤ 1 := by\n    simpa only [Nat.sub_sub] using pFacts.high_in_le\n  have bitF := carry_bounded o LO haO.2.2.1 (LO - 3) (Nat.sub_le LO 3)\n  have highM : 0 = (9 + carry m (LM - 4)) / 10 := by\n    simpa only [Nat.sub_sub, mHighThree, zeroB, nineM] using mFacts.high_eq\n  have highN : 0 = (n 3 + carry n (LN - 4)) / 10 := by\n    simpa only [Nat.sub_sub, nPorts.2] using nFacts.high_eq\n  have highO : carry o (LO - 3) = (o 3 + carry o (LO - 4)) / 10 := by\n    simpa only [Nat.sub_sub] using oFacts.high_eq\n  have highP : carry o (LO - 2) = (p 3 + carry p (LP - 4)) / 10 := by\n    simpa only [Nat.sub_sub, pHighThree] using pFacts.high_eq\n  have outN : 9 = (n 3 + 1) % 10 + (n 3 + carry n (LN - 4)) % 10 := by\n    simpa only [nineM, nPorts.1] using\n      (physical_fourth_nongrowth n m LN LM nm haN nongrowth (by omega))\n  have outO : n 3 = (o 3 + carry o (LO - 2)) % 10 +\n      (3 + 9 * carry o (LO - 2) + carry o (LO - 3)) % 10 := by\n    simpa only [oLowThree, prefixO.2.2.2, zeroB, Nat.mul_zero, Nat.add_zero] using\n      (physical_fourth_growth o n LO LN onStep haO oG (by omega))\n  have outP : o 3 = (p 3 + 1) % 10 + (p 3 + carry p (LP - 4)) % 10 := by\n    simpa only [pLowThree] using\n      (physical_fourth_nongrowth p o LP LO po haP pNG (by omega))\n  exact azero_four_nine_fourth_scalar\n    (n 3) (o 3) (p 3) (carry o (LO - 2)) (carry o (LO - 3))\n    (carry p (LP - 4)) (carry o (LO - 4)) (carry n (LN - 4))\n    (carry m (LM - 4))\n    pFacts.coefficient_le eBit bitF bitHP bitHO bitHN bitHM fourOrNine\n    highP highO highN highM outP outO outN\n\nend Direct196Nongrowth.OneTenNineAZeroFourNineFourthCorrelations\n",
+        "context_pin": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/research/c300-actual-correlated-tail-earlier14-complete-context.json",
+          "bytes": 3405340,
+          "blob": "a37344aa6ae666b656db9f6ff0490deb16ee7f1e",
+          "sha256": "03f460e7b3dded914a8cdc67155a0540204fe2e25bba5ca869c8d04690079e18"
+        },
+        "context_pointer": "/nodes/53",
+        "audit": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c291-OneTenNineAZeroFourNineFourthCorrelations-full24-17.lean.txt",
+          "blob": "058cd24db45992748316d7cd4eae44f9a4db9863",
+          "bytes": 1585,
+          "sha256": "ec919a28ceadb27870a72cb400ae53df7549cae4115b437b51139dfe083d1ff5"
+        },
+        "complete_audit": "import P196.Direct196Nongrowth.OneTenNineAZeroFourNineFourthCorrelations\n\nopen DecimalDigits FoldedDecimal\n  Direct196Nongrowth.OneTenNineNongrowingAZeroFourth\n  Direct196Nongrowth.OneTenNineAZeroFourNineFourthCorrelations\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample\n    (N O P E F HP HO HN HM : Nat)\n    (_boundP : P ≤ 18)\n    (bitE : E ≤ 1) (bitF : F ≤ 1) (bitHP : HP ≤ 1)\n    (bitHO : HO ≤ 1) (_bitHN : HN ≤ 1) (_bitHM : HM ≤ 1)\n    (fourOrNine : N = 4 ∨ N = 9)\n    (highP : E = (P + HP) / 10)\n    (highO : F = (O + HO) / 10)\n    (highN : 0 = (N + HN) / 10)\n    (highM : 0 = (9 + HM) / 10)\n    (outP : O = (P + 1) % 10 + (P + HP) % 10)\n    (outO : N = (O + E) % 10 + (3 + 9 * E + F) % 10)\n    (outN : 9 = (N + 1) % 10 + (N + HN) % 10) :\n    HN = 0 ∧ HM = 0 ∧ AZeroFourNineFourthRows N O P E F HP :=\n  azero_four_nine_fourth_scalar\n    N O P E F HP HO HN HM _boundP bitE bitF bitHP bitHO _bitHN _bitHM\n    fourOrNine highP highO highN highM outP outO outN\n\nexample\n    (k l m n o p q r : Nat → Nat) (LK LL LM LN LO LP LQ LR : Nat)\n    (data : OneTenNineNongrowingAZeroFourthData\n      k l m n o p q r LK LL LM LN LO LP LQ LR) :\n    OneTenNineAZeroFourNineFourthData\n      k l m n o p q r LK LL LM LN LO LP LQ LR :=\n  physical_one_ten_nine_azero_four_nine_fourth\n    k l m n o p q r LK LL LM LN LO LP LQ LR data\n\n#print axioms Direct196Nongrowth.OneTenNineAZeroFourNineFourthCorrelations.azero_four_nine_fourth_scalar\n#print axioms Direct196Nongrowth.OneTenNineAZeroFourNineFourthCorrelations.physical_one_ten_nine_azero_four_nine_fourth\n",
+        "examples": [
+          {
+            "complete_header": "example\n    (N O P E F HP HO HN HM : Nat)\n    (_boundP : P ≤ 18)\n    (bitE : E ≤ 1) (bitF : F ≤ 1) (bitHP : HP ≤ 1)\n    (bitHO : HO ≤ 1) (_bitHN : HN ≤ 1) (_bitHM : HM ≤ 1)\n    (fourOrNine : N = 4 ∨ N = 9)\n    (highP : E = (P + HP) / 10)\n    (highO : F = (O + HO) / 10)\n    (highN : 0 = (N + HN) / 10)\n    (highM : 0 = (9 + HM) / 10)\n    (outP : O = (P + 1) % 10 + (P + HP) % 10)\n    (outO : N = (O + E) % 10 + (3 + 9 * E + F) % 10)\n    (outN : 9 = (N + 1) % 10 + (N + HN) % 10) :\n    HN = 0 ∧ HM = 0 ∧ AZeroFourNineFourthRows N O P E F HP",
+            "explicit_inputs": 24
+          },
+          {
+            "complete_header": "example\n    (k l m n o p q r : Nat → Nat) (LK LL LM LN LO LP LQ LR : Nat)\n    (data : OneTenNineNongrowingAZeroFourthData\n      k l m n o p q r LK LL LM LN LO LP LQ LR) :\n    OneTenNineAZeroFourNineFourthData\n      k l m n o p q r LK LL LM LN LO LP LQ LR",
+            "explicit_inputs": 17
+          }
+        ],
+        "endpoints": [
+          {
+            "name": "Direct196Nongrowth.OneTenNineAZeroFourNineFourthCorrelations.azero_four_nine_fourth_scalar",
+            "explicit_inputs": 24
+          },
+          {
+            "name": "Direct196Nongrowth.OneTenNineAZeroFourNineFourthCorrelations.physical_one_ten_nine_azero_four_nine_fourth",
+            "explicit_inputs": 17
+          }
+        ],
+        "endpoint_count": 2,
+        "explicit_inputs": 41
+      }
+    ],
+    "output_paths": {
+      "inventory": "research/checkpoints/serotine94-ten-seventeen-six-20261224/inventories/c303-earlier14-native-critical74-audit-complete-PREPARATION_ONLY.json"
+    }
+  },
+  "hydration": "Load only the complete frozen base inventory at its exact pin. Complete three source/audit texts are retained here and independently checked against their exact Git/byte/SHA pins. No READY, manifest, original or opaque body is an input.",
+  "outputs": {
+    "inventory": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/inventories/c303-earlier14-native-critical74-audit-complete-PREPARATION_ONLY.json",
+      "blob": "b94243f2deaf48569f11f6702802a57d0ca46106",
+      "bytes": 1044405,
+      "sha256": "278b4457519aa524ce2648bd61cefaccbb0b5cf6044b09822bc93f0b8f6639ae"
+    },
+    "author_result": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/inventories/c303-earlier14-existing-audit-completion-author111.json",
+      "blob": "5bf192401ffdfe531afccddb6fd2cb53de5671c7",
+      "bytes": 30746,
+      "sha256": "b64c36aa1d525363d9a1fa5ef7f89d83a921ddc8f1b5adf9799c08e4cb2f33c3"
+    }
+  },
+  "recorded_execution": {
+    "check_count": 111,
+    "all_checks_pass": true,
+    "all_two_outputs_exact": true,
+    "whole_inverse_operations": 5,
+    "added_property": "audit_locator_supplement",
+    "count": {
+      "modules": 74,
+      "endpoints": 103,
+      "explicit_inputs": 1161
+    }
+  },
+  "inherited_parser": {
+    "pin": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/inventories/c301-earlier14-native-critical-metadata-constructor.js.txt",
+      "blob": "ab4ba3df9e76bfe8114cc16543d7dcfb945edc09",
+      "bytes": 17222,
+      "sha256": "dced8ac3024b6009d338471e99e544d3ecce19be88f16963ee8df12d2765bb3b"
+    },
+    "name": "exampleInputs",
+    "literal_reuse": true,
+    "new_parser_or_proof_credit": false
+  },
+  "reviewer_boundary": "AUTHOR metadata construction only, no genuine independent source or native review",
+  "actions": {
+    "native": "NOT_RUN",
+    "Python": "NOT_RUN",
+    "new_audits": 0,
+    "original_endpoint_calls": 0,
+    "opaque_acquisitions": 0,
+    "ref_actions": 0,
+    "executable_controls_created": 0
+  }
+}

@@ -1,0 +1,45 @@
+function checkThreeFourNineNativeRepair(I,U){
+ const checks=[];const ck=(name,pass)=>{checks.push({name,pass:pass===true});if(pass!==true)throw Error(name);};
+ const id=(b)=>U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256;
+ ck("exact old source",id(I.old)&&I.old.pin.blob==="bf5f3223bb991323808f7624f9d9122d8f9ad271");
+ ck("exact selected source",id(I.selected));
+ ck("exact unchanged full11 full35 audit",id(I.audit)&&I.audit.pin.blob==="ceac96a06e3af173775ab890d76ae7cf3edef95c");
+ ck("exact measured ordinary diagnostic",id(I.diagnostic)&&I.diagnostic.pin.blob==="143fdda242bceb98f89360a7327c26131e1238ce");
+ let s=I.old.raw;
+ ck("exact three source operations",I.operations.length===3);
+ for(const op of I.operations){ck("unique forward span "+op.name,s.split(op.before).length===2&&s.indexOf(op.before)===op.start);s=s.slice(0,op.start)+op.after+s.slice(op.start+op.before.length);}
+ ck("complete selected forward equality",s===I.selected.raw);
+ for(const op of I.operations.slice().reverse()){ck("inverse span "+op.name,s.slice(op.start,op.start+op.after.length)===op.after);s=s.slice(0,op.start)+op.before+s.slice(op.start+op.after.length);}
+ ck("complete original source byte inverse",s===I.old.raw);
+ function outside(text,key){for(let i=0;i<I.operations.length;i++){const op=I.operations[i];ck("outside unique "+key+" "+i,text.split(op[key]).length===2);text=text.replace(op[key],"__RECORDED_REPAIR_"+i+"__");}return text;}
+ const a=outside(I.old.raw,"before"),b=outside(I.selected.raw,"after");
+ ck("all bytes outside exact three spans literal",a===b);
+ const imports=x=>x.split("\n").filter(l=>l.startsWith("import "));
+ ck("all four project imports literal",imports(I.old.raw).length===4&&U.eq(imports(I.old.raw),imports(I.selected.raw)));
+ ck("strict autoImplicit false literal",I.selected.raw.split("set_option autoImplicit false").length===2);
+ ck("strict async false literal",I.selected.raw.split("set_option Elab.async false").length===2);
+ const publicNames=["physical_two_older_three_four_nine_incoming","physical_eight_older_three_four_nine_incoming"];
+ const header=(s,name)=>{const mark="theorem "+name,start=s.indexOf(mark);return s.slice(start,s.indexOf(":=",start)).trim();};
+ const headers=publicNames.map(name=>({name,header:header(I.old.raw,name)}));
+ for(const h of headers)ck("public full header literal "+h.name,header(I.selected.raw,h.name)===h.header);
+ ck("entire original structures and data definitions literal",I.old.raw.slice(I.old.raw.indexOf("structure ThreeFourNineTwoOlderData"),I.old.raw.indexOf("private theorem emitted_prefix"))===I.selected.raw.slice(I.selected.raw.indexOf("structure ThreeFourNineTwoOlderData"),I.selected.raw.indexOf("private theorem emitted_prefix")));
+ const oldHelperNames=["emitted_prefix","growing_three_outer","growing_four_second","growing_nine_third","nongrowing_nine_second","nongrowing_nine_third"];
+ const declaration=(s,name)=>{const at=s.indexOf("private theorem "+name),tail=s.slice(at),m=/\n(?:private theorem|theorem|set_option maxHeartbeats)/g; m.lastIndex=1;const end=m.exec(tail);return end?tail.slice(0,end.index).trimEnd():tail.trimEnd();};
+ for(const name of oldHelperNames)ck("literal original private proof "+name,declaration(I.old.raw,name)===declaration(I.selected.raw,name));
+ const secondStart=I.old.raw.indexOf("theorem "+publicNames[1]),newSecond=I.selected.raw.indexOf("theorem "+publicNames[1]);
+ ck("whole full35 proof and module tail literal",I.old.raw.slice(secondStart)===I.selected.raw.slice(newSecond));
+ ck("single declaration-local heartbeat option",I.selected.raw.split("set_option maxHeartbeats").length===2&&I.selected.raw.includes("set_option maxHeartbeats 1000000 in\ntheorem "+publicNames[0])&&!I.old.raw.includes("set_option maxHeartbeats"));
+ ck("same firstY premise normalized by Nat.sub_zero",I.selected.raw.includes("have highOneZeroY : carry y (LY - 1) = 0 := by\n      simpa only [Nat.sub_zero] using firstY.2.2\n    simpa only [indexOneY, highOneZeroY] using transitionOneY.2"));
+ ck("exact existing inverse public output",I.inverse_API.includes("q i = a ∧ carry q (i + 1) = 0 ∧ carry q (L - 1 - i) = 0"));
+ ck("same-word existing row facts passed",I.selected.raw.includes("exact nongrowing_y_prefix_rows y LY (carry z (LZ - 1)) (carry z (LZ - 2))\n      fitY firstY.1 bitOne bitTwo secondY.1 thirdY.1"));
+ ck("isolated helper complete text selected once",I.selected.raw.split(I.helper).length===2);
+ ck("isolated helper has no physical map or canonical premise",!I.helper.includes("PhysicalStep")&&!I.helper.includes("Canonical")&&!I.helper.includes("carry "));
+ ck("new private arithmetic binders warning-safe",I.helper.includes("(_fit : 5 ≤ LY)")&&I.helper.includes("(_gBit : G ≤ 1) (_jBit : J ≤ 1)")&&I.helper.includes("(_second : y 1 = 5 * G)")&&I.helper.includes("(_third : y 2 + 10 * G = 14 + 4 * J)"));
+ ck("both measured errors retained",I.diagnostic.raw.includes("carry y (LY - 1) = (y 1 + carry y (LY - 2)) / 10")&&I.diagnostic.raw.includes("maximum number of heartbeats (200000)")&&I.diagnostic.raw.includes("ThreeFourNineTwoOlderIncoming.lean:299:68"));
+ ck("no unsafe holes or nonkernel proof devices introduced",!/(?:^|\n)\s*(?:axiom|unsafe\b)/.test(I.selected.raw)&&!/(?:\bsorry\b|\badmit\b|\bnative_decide\b)/.test(I.selected.raw));
+ const examples=[...I.audit.raw.matchAll(/(?:^|\n)example\b/g)].map(m=>{const start=m.index+(I.audit.raw[m.index]==="\n"?1:0);return I.audit.raw.slice(start,I.audit.raw.indexOf(":=",start)).trim();});
+ ck("two imported complete examples",examples.length===2);
+ for(let i=0;i<examples.length;i++)ck("imported full type identical "+publicNames[i],examples[i].replace(/^example/,"").replace(/\s+/g," ").trim()===headers[i].header.replace("theorem "+publicNames[i],"").replace(/\s+/g," ").trim());
+ ck("exact two old public axiom queries",U.eq([...I.audit.raw.matchAll(/#print axioms ([\w.]+)/g)].map(m=>m[1]),publicNames.map(n=>"Direct196Nongrowth.ThreeFourNineTwoOlderIncoming."+n)));
+ return {schema:"VR_C304_THREE_FOUR_NINE_MEASURED_REPAIR_AUTHOR_V1",author:"/root/verification_route",old_source:I.old.pin,selected_source:I.selected.pin,unchanged_audit:I.audit.pin,measured_diagnostic:I.diagnostic.pin,check_count:checks.length,checks,all_checks_pass:checks.every(c=>c.pass),public_headers:headers,public_endpoints:2,full_explicit_inputs:[11,35],complete_inverse:true,outside:{bytes:U.bytes(a),sha256:U.sha256(a)},local_heartbeat:{before:200000,after:1000000,declaration:publicNames[0],reason:"Measured deterministic default-limit exhaustion at the original row-case elaboration. The row assembly is also isolated; native sufficiency has not been measured."},global_policy:"UNCHANGED_1200_SECONDS_8_GIB_64_MIB_STACK_ONE_CPU_ONE_LEAN_THREAD",native:"NOT_RUN",Lean:"NOT_RUN",Python:"NOT_RUN",original_endpoint_calls:0,opaque_acquisitions:0,ref_actions:0};
+}

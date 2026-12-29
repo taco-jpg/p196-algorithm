@@ -1,0 +1,196 @@
+{
+  "schema": "R94_C307_ONE_FOUR_NINE_INDEPENDENT107_REPRODUCTION_V1",
+  "status": "EXECUTED_EXACT",
+  "entrypoint": "reviewOneFourNineSource({boxes,called_headers},U)",
+  "complete_checker": "function reviewOneFourNineSource(I,U){\n  const checks=[];const check=(name,pass)=>{checks.push({name,pass:!!pass});};\n  const norm=s=>s.replace(/\\s+/g,\" \").trim();\n  const samePin=(a,b)=>a&&b&&a.blob===b.blob&&a.bytes===b.bytes&&a.sha256===b.sha256;\n  const parsed={};\n  for(const [key,box] of Object.entries(I.boxes)){\n    check(\"authenticated ordinary input \"+key,typeof box.raw===\"string\"&&U.bytes(box.raw)===box.pin.bytes&&U.git(box.raw)===box.pin.blob&&U.sha256(box.raw)===box.pin.sha256);\n    if(![\"source\",\"audit\",\"ng_source\"].includes(key))parsed[key]=JSON.parse(box.raw);\n  }\n  const H=parsed.handoff,C=parsed.contract,X=parsed.context,NH=parsed.ng_handoff,P=parsed.parent_review,B=parsed.donor_review;\n  const S=I.boxes.source.raw,A=I.boxes.audit.raw,NG=I.boxes.ng_source.raw;\n  const module=\"P196.Direct196Nongrowth.OneFourNineIncoming\";\n  check(\"fixed source identity\",I.boxes.source.pin.blob===\"eb7a8429c7c439da2ceab256da0305ebb8f6802e\");\n  check(\"fixed full-input audit identity\",I.boxes.audit.pin.blob===\"025b149fa4276ac7b3a0888b4003947870949e69\");\n  check(\"root subject identity\",H.module===module&&C.module===module&&H.author===\"root\");\n  check(\"handoff binds source audit contract\",samePin(H.source,I.boxes.source.pin)&&samePin(H.audit,I.boxes.audit.pin)&&samePin(H.contract,I.boxes.contract.pin));\n  check(\"contract embedded source and audit literal\",C.complete_new_source===S&&C.complete_new_audit===A);\n  check(\"parent packet and handoff literal\",samePin(C.parent_packet,NH.packet)&&samePin(C.parent_handoff,I.boxes.ng_handoff.pin));\n  check(\"parent source exact\",samePin(NH.source,I.boxes.ng_source.pin));\n  check(\"parent genuine independent authority\",P.reviewer===\"proof_inventory\"&&P.genuine_independent_review===true&&P.all_checks_pass===true&&P.check_count===118&&(P.blocking_findings||[]).length===0&&(P.subject_corrections||[]).length===0&&samePin(P.source,I.boxes.ng_source.pin));\n  check(\"prior BP65 authority separately reused\",B.reviewer===\"/root/boundary_physical\"&&B.genuine_independent_review===true&&B.all_checks_pass===true&&B.check_count===65&&B.source.blob===\"696620d895784de0871ba567807a958fbd82c42c\");\n  check(\"historical root pending review label retained\",H.independent_source_review===null&&C.independent_review===null);\n  check(\"no new native credit\",H.native.compile===\"NOT_RUN\"&&H.native.kernel_replay===\"NOT_RUN\"&&H.native.imported_audit===\"NOT_RUN\");\n  check(\"all original authority rows literal\",U.eq(C.originals,X.originals)&&U.eq(C.original_authority,X.original_authority)&&C.originals.length===10);\n  const records=[...X.complete_source_context,{module:\"P196.Direct196Nongrowth.TwoNineNineNongrowingIncoming\",pin:I.boxes.ng_source.pin,complete_text:NG,direct_imports:[\"P196.Direct196Nongrowth.FiveNineFourEightNineIncoming\"]},{module,pin:I.boxes.source.pin,complete_text:S,direct_imports:[\"P196.Direct196Nongrowth.TwoNineNineNongrowingIncoming\"]}];\n  const mods=new Map(records.map(r=>[r.module,r]));\n  const imports=s=>[...s.matchAll(/^import[ \\t]+([A-Za-z0-9_.]+)/gm)].map(m=>m[1]);\n  for(const r of records){\n    check(\"context body and imports \"+r.module,U.bytes(r.complete_text)===r.pin.bytes&&U.git(r.complete_text)===r.pin.blob&&U.sha256(r.complete_text)===r.pin.sha256&&U.eq(imports(r.complete_text),r.direct_imports));\n    const d=C.source_context_descriptors.find(x=>x.module===r.module);\n    check(\"context descriptor \"+r.module,samePin(d?.pin,r.pin)&&U.eq(d?.direct_imports,r.direct_imports));\n  }\n  const edges=records.flatMap(r=>r.direct_imports.filter(n=>mods.has(n)).map(n=>({from:r.module,to:n})));\n  const external=[...new Set(records.flatMap(r=>r.direct_imports.filter(n=>!mods.has(n))))];\n  check(\"complete16 nodes20 edges exact\",records.length===16&&edges.length===20&&U.eq(C.literal_import_graph.nodes,records.map(r=>r.module))&&U.eq(C.literal_import_graph.project_edges,edges));\n  check(\"Std-only external context\",U.eq(external,[\"Std\"])&&U.eq(C.literal_import_graph.external_imports,external));\n  const reached=new Set(),active=new Set();let cycle=false;\n  function visit(m){if(active.has(m)){cycle=true;return;}if(reached.has(m))return;active.add(m);reached.add(m);for(const d of mods.get(m).direct_imports)if(mods.has(d))visit(d);active.delete(m);}\n  visit(module);check(\"all16 reachable without cycles\",reached.size===16&&!cycle);\n  function decl(text,name,kind){\n    const re=new RegExp(\"^(?:private )?\"+kind+\" \"+name+\"\\\\b\",\"m\"),m=re.exec(text);if(!m)throw new Error(\"Missing declaration \"+name);\n    const rest=text.slice(m.index),e=/\\n(?:def |private theorem |theorem |end )/.exec(rest);\n    return (e?rest.slice(0,e.index):rest).trim();\n  }\n  function fullType(text,name){const d=decl(text,name,\"theorem\");return norm(d.slice(d.indexOf(name)+name.length,d.indexOf(\":=\")));}\n  function countExplicit(type){let n=0,depth=0,start=-1;for(let j=0;j<type.length;j++){if(type[j]===\"(\"){if(depth===0)start=j+1;depth++;}else if(type[j]===\")\"){depth--;if(depth===0){const s=type.slice(start,j),colon=s.indexOf(\":\");if(colon>=0)n+=s.slice(0,colon).trim().split(/\\s+/).filter(Boolean).length;}}}return n;}\n  const names=[\"physical_one_four_nine_incoming\",\"physical_two_nine_nine_nongrowing_older_profile\",\"physical_fourteen_correlated_tail_zero_zero_nongrowing_older_boundary\"],counts=[7,7,25];\n  const examples=A.split(/^example /m).slice(1).map(x=>x.split(/^(?:example |#print axioms )/m)[0].trim());\n  check(\"exact three public theorem inventory\",U.eq([...S.matchAll(/^theorem ([A-Za-z0-9_]+)/gm)].map(m=>m[1]),names)&&examples.length===3);\n  const interfaces=[];\n  for(let j=0;j<names.length;j++){\n    const n=names[j],actual=fullType(S,n),ci=C.complete_new_interfaces[j],ex=examples[j],sep=ex.indexOf(\":=\"),et=norm(ex.slice(0,sep)),application=norm(ex.slice(sep+2));\n    check(\"full source type \"+n,ci.name===n&&actual===norm(ci.type));\n    check(\"full explicit audit type \"+n,et===actual&&countExplicit(actual)===counts[j]&&ci.explicit_inputs===counts[j]&&!/[{}]/.test(actual));\n    check(\"ordered audit application \"+n,application===ci.audit_application&&A.includes(\"#print axioms Direct196Nongrowth.OneFourNineIncoming.\"+n));\n    interfaces.push({name:n,type:actual,explicit_inputs:counts[j],audit_application:application,qualified_query:\"Direct196Nongrowth.OneFourNineIncoming.\"+n});\n  }\n  check(\"all39 explicit inputs retained\",U.eq(C.full_explicit_inputs,counts)&&C.total_explicit_inputs===39&&U.eq(H.scope.explicit_inputs,counts)&&H.scope.total_explicit_inputs===39);\n  check(\"three only qualified axiom queries\",([...A.matchAll(/^#print axioms /gm)]).length===3);\n  check(\"audit imports exact selected module\",U.eq(imports(A),[module]));\n  check(\"source imports exact parent\",U.eq(imports(S),[\"P196.Direct196Nongrowth.TwoNineNineNongrowingIncoming\"]));\n  check(\"strict source and audit options\",[\"set_option autoImplicit false\",\"set_option Elab.async false\"].every(x=>S.includes(x)&&A.includes(x)));\n  check(\"no added unsafe proof mechanism\",!/\\b(?:sorry|admit|unsafe|axiom)\\b/.test(S)&&!/\\bby_contra\\b/.test(S)&&!/(?:set_option\\s+warningAsError\\s+false|set_option\\s+maxHeartbeats\\s+0)/.test(S));\n  const dataNames=[\"OneFourNineIncomingData\",\"TwoNineNineNongrowingOlderProfileData\",\"FourteenCorrelatedTailZeroZeroNongrowingOlderBoundaryData\"];\n  const definitions=dataNames.map(n=>({name:n,complete_text:decl(S,n,\"def\")}));\n  check(\"only three new data definitions\",U.eq([...S.matchAll(/^def ([A-Za-z0-9_]+)/gm)].map(m=>m[1]),dataNames));\n  const D=definitions[0].complete_text;\n  check(\"whole15 incoming fields\",D.split(\"∧\").length===15&&D.includes(\"Admissible L p ∧ Admissible N target\")&&D.includes(\"PhysicalStep p target L N ∧ Prefix target N 1 4 9\"));\n  check(\"growth width and correlated prefix retained\",D.includes(\"carry p L = 1 ∧ N = L + 1 ∧ 5 ≤ L\")&&D.includes(\"Prefix p L 10 (3 + 9 * carry p 2) (6 + 9 * carry p 3)\"));\n  check(\"low and reflected carry correlations retained\",D.includes(\"carry p 1 = 1 ∧ carry p 2 ≤ 1 ∧ carry p 3 ≤ 1\")&&D.includes(\"carry p (L - 1) = carry p 2 ∧ carry p (L - 2) = carry p 3\"));\n  check(\"width5 preserved with center restriction\",D.includes(\"carry p (L - 3) ≤ 1 ∧ (L = 5 → carry p 3 = 0)\")&&!D.includes(\"6 ≤ L\"));\n  check(\"whole nongrowing data plus same older edge\",norm(definitions[1].complete_text).endsWith(\"TwoNineNineNongrowingIncomingData p target older L N LO ∧ OneFourNineIncomingData older p LO L\"));\n  const guards=\"carry w LW = 0 → carry u (LU - 1) = 0 → carry r (LR - 1) = 0 → carry a LA = 0 → carry a 2 = 0 → carry b LB = 0 →\";\n  check(\"whole12-word parent and six guards retained\",norm(definitions[2].complete_text).includes(norm(guards))&&norm(definitions[2].complete_text).includes(\"FourteenCorrelatedTailZeroZeroNongrowingBoundaryData r s t u v w z y x a b c LR LS LT LU LV LW LZ LY LX LA LB LC ∧\"));\n  check(\"parent15-field projection positions exact\",NG.includes(\"Admissible L p ∧ Admissible LO older\")&&NG.includes(\"PhysicalStep p target L N ∧ PhysicalStep older p LO L\")&&NG.includes(\"Prefix p L 1 4 9\")&&decl(S,names[1],\"theorem\").includes(\"rcases data with ⟨_, haOlder, _, olderEdge, _, _, _, _, prefixP,\\n    _, _, _, _, _, _⟩\"));\n  check(\"same older full7 call\",decl(S,names[1],\"theorem\").includes(\"physical_one_four_nine_incoming older p LO L haOlder olderEdge prefixP\"));\n  check(\"same b a c full7 call with all guards\",norm(decl(S,names[2],\"theorem\")).includes(\"physical_two_nine_nine_nongrowing_older_profile b a c LB LA LC (data.2 nongrowingW zeroA zeroU nongrowingA zeroSecond nongrowingB)\"));\n  const donor=mods.get(\"P196.Direct196Nongrowth.OneTenSeventeenEighteenTwoOlderIncoming\");\n  check(\"emitted_prefix425 copied adapter literal\",decl(S,\"emitted_prefix\",\"theorem\")===decl(donor.complete_text,\"emitted_prefix\",\"theorem\")&&U.bytes(decl(S,\"emitted_prefix\",\"theorem\")+\"\\n\")===425&&C.fragment_reuse.new_credit===false);\n  const called=I.called_headers;\n  for(const r of called){\n    check(\"exact called public header \"+r.qualified_name,mods.has(r.module)&&samePin(r.pin,mods.get(r.module).pin)&&mods.get(r.module).complete_text.includes(r.header));\n  }\n  const required=[\n    [\"target admissibility exact call\",\"physical_step_admissible p target L N ha edge\"],\n    [\"target width5 direct reusable API\",\"prefix_width_ge_five target N 1 4 9 haTarget hp\"],\n    [\"target width5 parity contradiction\",\"haTarget.2.2.2.2 2 (by omega) middle\"],\n    [\"nongrowth impossible via existing head lower bound\",\"no_overflow_outer_ge_two p L ha nongrowing\"],\n    [\"total carry bounded\",\"carry_bounded p L ha.2.2.1 L (Nat.le_refl L)\"],\n    [\"width rewritten before all column indexing\",\"rw [nextWidth, if_neg (by omega : ¬ carry p L = 0)] at width\"],\n    [\"positive source outer equation\",\"next_column_overflow_outer p L ha.1 growing\"],\n    [\"second low quotient exact\",\"carry p 2 = (p 1 + 1) / 10\"],\n    [\"second reflected quotient exact\",\"carry p (L - 1) = (p 1 + carry p (L - 2)) / 10\"],\n    [\"second target emission exact\",\"4 = (p 1 + 1) % 10 + carry p (L - 1)\"],\n    [\"third low quotient exact\",\"carry p 3 = (p 2 + carry p 2) / 10\"],\n    [\"third reflected quotient exact\",\"carry p (L - 2) = (p 2 + carry p (L - 3)) / 10\"],\n    [\"third target delayed emission exact\",\"(p 2 + carry p 2) % 10 + (3 + 9 * carry p 2 + carry p (L - 2)) % 10\"],\n    [\"all15 returned in order\",\"⟨ha, haTarget, edge, hp, growing, width, fit, prefixP, lowOne, bitLowTwo, bitLowThree, second.2, third.2, bitThree, widthFive⟩\"]\n  ];\n  for(const [name,text]of required)check(name,norm(S).includes(norm(text)));\n  check(\"source contains no canonical choice or new clock\",!/\\b(?:choose|Classical\\.choose|Canonical|orbit196)\\b/.test(S.replace(/\\/-[\\s\\S]*?-\\//g,\"\")));\n  check(\"two scalar helpers retain quotient and bit premises\",[\"(_boundX : X ≤ 18)\",\"(_low : K = (X + 1) / 10)\",\"(_high : A = (X + B) / 10)\",\"(_low : K = (X + A) / 10)\",\"(_high : B = (X + C) / 10)\"].every(x=>S.includes(x)));\n  const all=checks.every(x=>x.pass);\n  return {schema:\"R94_C307_ONE_FOUR_NINE_INDEPENDENT_SOURCE_CHECKS_V1\",reviewer:\"boundary_physical\",source_author:\"root\",genuine_independent_review:true,all_checks_pass:all,check_count:checks.length,complete_check_results:checks,blocking_findings:checks.filter(x=>!x.pass).map(x=>x.name),subject_corrections:[],source:I.boxes.source.pin,audit:I.boxes.audit.pin,subject:I.boxes.contract.pin,full_explicit_inputs:counts,total_explicit_inputs:39,public_interfaces:interfaces,complete_result_definitions:definitions,context:{nodes:16,project_edges:20,original_records:10,source_descriptors:C.source_context_descriptors,literal_import_graph:C.literal_import_graph},called_public_headers:called,external_parent_authority:I.boxes.parent_review.pin,separate_prior_BP65:I.boxes.donor_review.pin,scope:\"New OneFourNine source/API plus exact inherited context joins; prior provider proofs and root AUTHOR42 not reexecuted.\",native:{compile:\"NOT_RUN\",kernel_replay:\"NOT_RUN\",imported_audit:\"NOT_RUN\"}};\n}\n",
+  "checker": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c307-one-four-nine-independent107-checker.js.txt",
+    "blob": "abd019a5b7250a71a2c06bb3c671892e6b543407",
+    "bytes": 12899,
+    "sha256": "112a7facd76faf521de0e4c5fbaf4c624259a58f31019fa09573453e3aef21ce"
+  },
+  "complete_integrity_helper": "((() => {\n  function bytes(s){let n=0;for(let i=0;i<s.length;){const c=s.codePointAt(i);n+=c<128?1:c<2048?2:c<65536?3:4;i+=c>65535?2:1;}return n;}\n  function put(s,a){let j=0;for(let i=0;i<s.length;){const c=s.codePointAt(i);i+=c>65535?2:1;if(c<128)a[j++]=c;else if(c<2048){a[j++]=192|(c>>6);a[j++]=128|(c&63);}else if(c<65536){a[j++]=224|(c>>12);a[j++]=128|((c>>6)&63);a[j++]=128|(c&63);}else{a[j++]=240|(c>>18);a[j++]=128|((c>>12)&63);a[j++]=128|((c>>6)&63);a[j++]=128|(c&63);}}return a;}\n  function utf8(s){return put(s,new Uint8Array(bytes(s)));}\n  function padded(s){const n=bytes(s),a=put(s,new Uint8Array(Math.ceil((n+9)/64)*64));a[n]=128;const hi=Math.floor(n/536870912),lo=(n*8)>>>0;let j=a.length-8;for(let k=24;k>=0;k-=8)a[j++]=(hi>>>k)&255;for(let k=24;k>=0;k-=8)a[j++]=(lo>>>k)&255;return a;}\n  const K=[],H0=[];for(let p=2;K.length<64;p++){let prime=true;for(let d=2;d*d<=p;d++)if(p%d===0){prime=false;break;}if(prime){if(H0.length<8)H0.push((Math.sqrt(p)%1*4294967296)|0);K.push((Math.cbrt(p)%1*4294967296)|0);}}\n  const hex=h=>Array.from(h,x=>(x>>>0).toString(16).padStart(8,\"0\")).join(\"\");\n  const rr=(x,n)=>(x>>>n)|(x<<(32-n));\n  function sha256(s){const a=padded(s),H=new Int32Array(H0),w=new Int32Array(64);for(let o=0;o<a.length;o+=64){for(let i=0;i<16;i++)w[i]=(a[o+4*i]<<24)|(a[o+4*i+1]<<16)|(a[o+4*i+2]<<8)|a[o+4*i+3];for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rr(x,7)^rr(x,18)^(x>>>3))+w[i-7]+(rr(y,17)^rr(y,19)^(y>>>10)))|0;}let [b,c,d,e,f,g,h,j]=H;for(let i=0;i<64;i++){const t1=(j+(rr(f,6)^rr(f,11)^rr(f,25))+((f&g)^(~f&h))+K[i]+w[i])|0,t2=((rr(b,2)^rr(b,13)^rr(b,22))+((b&c)^(b&d)^(c&d)))|0;j=h;h=g;g=f;f=(e+t1)|0;e=d;d=c;c=b;b=(t1+t2)|0;}const v=[b,c,d,e,f,g,h,j];for(let i=0;i<8;i++)H[i]=(H[i]+v[i])|0;}return hex(H);}\n  const rol=(x,n)=>(x<<n)|(x>>>(32-n));\n  function sha1(s){const a=padded(s),H=new Int32Array([0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0]),w=new Int32Array(80);for(let o=0;o<a.length;o+=64){for(let i=0;i<16;i++)w[i]=(a[o+4*i]<<24)|(a[o+4*i+1]<<16)|(a[o+4*i+2]<<8)|a[o+4*i+3];for(let i=16;i<80;i++)w[i]=rol(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);let [b,c,d,e,f]=H;for(let i=0;i<80;i++){let F,K;if(i<20){F=(c&d)|(~c&e);K=0x5a827999;}else if(i<40){F=c^d^e;K=0x6ed9eba1;}else if(i<60){F=(c&d)|(c&e)|(d&e);K=0x8f1bbcdc;}else{F=c^d^e;K=0xca62c1d6;}const t=(rol(b,5)+F+f+K+w[i])|0;f=e;e=d;d=rol(c,30);c=b;b=t;}const v=[b,c,d,e,f];for(let i=0;i<5;i++)H[i]=(H[i]+v[i])|0;}return hex(H);}\n  const norm=x=>Array.isArray(x)?x.map(norm):(x&&typeof x===\"object\"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,norm(x[k])])):x);\n  return {utf8,bytes,sha256,sha1,git:s=>sha1(\"blob \"+bytes(s)+\"\\0\"+s),canonical:x=>JSON.stringify(x,null,2)+\"\\n\",eq:(a,b)=>JSON.stringify(norm(a))===JSON.stringify(norm(b))};\n})())",
+  "input_pins": {
+    "handoff": {
+      "blob": "c3334b0f79df40e21c23b251b57d769e4c678a77",
+      "bytes": 4580,
+      "sha256": "6d5cbc51960c92b5bec2626080dcca8ab5cf2f3585f3e5784990092fe324c7b3",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c307-one-four-nine-complete-handoff.json"
+    },
+    "contract": {
+      "blob": "0eef7de6e9bb98acfcc8989ed844bd0a668943d1",
+      "bytes": 238066,
+      "sha256": "e760c77dfae7355caf0020314688d8508c42696ced2b3295cf7864074c827775",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/contracts/c307-one-four-nine-complete-continuation.json"
+    },
+    "source": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c307-OneFourNineIncoming.lean.txt",
+      "blob": "eb7a8429c7c439da2ceab256da0305ebb8f6802e",
+      "bytes": 8523,
+      "sha256": "af617ca809015cfde626dbece8f1c69b5ca9ffdca171b2c3ebfa95dc0d2025da"
+    },
+    "audit": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c307-OneFourNineIncoming-full7-7-25.lean.txt",
+      "blob": "025b149fa4276ac7b3a0888b4003947870949e69",
+      "bytes": 1627,
+      "sha256": "567050ba78b07b9351c22504aaa512841756b8a04f9dac9bf0a7f59994e134b7"
+    },
+    "ng_handoff": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c306-two-nine-nine-nongrowing-complete-handoff.json",
+      "blob": "66295ad3f16ff2c71ff4da44db441b64875230e9",
+      "bytes": 5109,
+      "sha256": "d2429b2a25c7594265624acee017cfc2a27a5a7f6b770beb6fa41e1302e3f966"
+    },
+    "ng_source": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c306-TwoNineNineNongrowingIncoming.lean.txt",
+      "blob": "5317c9e30fbacab7be428116e65db43c6475477e",
+      "bytes": 7144,
+      "sha256": "6f7c3f785c9c657cf7a5d14ee757aa04243e687abd1099a3005e30f350b86fb2"
+    },
+    "context": {
+      "blob": "3dca961730c1700f6ee900c8922925acf3d6557a",
+      "bytes": 630151,
+      "sha256": "53b6469d0d372a106f1411a148e8693c4b5f112537bc5860069c377e0c962292",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c303-five-nine-four-eight-nine-complete-context.json"
+    },
+    "parent_review": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c307-two-nine-nine-nongrowing-independent118.json",
+      "blob": "50e9b4e339840c5953c2509fbac5e74cb60092fa",
+      "bytes": 83228,
+      "sha256": "6a634364e4f2a521ba7726d9e463011c03e14f28a72add69baa6b31a793b4462"
+    },
+    "donor_review": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c258-two-nine-even-third-older-growth-independent65.json",
+      "blob": "3e6f158ef69103332847e7a054810c46c68f303b",
+      "bytes": 147890,
+      "sha256": "4ec9224519e839c84e170031d5e24e728f1bde15cb47d1afd8f8a5a5da78f053"
+    }
+  },
+  "arguments": {
+    "called_headers": [
+      {
+        "name": "prefix_width_ge_five",
+        "module": "P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction",
+        "pin": {
+          "blob": "bddb63494cb05566e4013ecc37bb0ad00c35c7d6",
+          "bytes": 11637,
+          "sha256": "16c980f7c35972080a9e03e614b763f89082cf1f0da95492be0f5573ef62b1da"
+        },
+        "header": "theorem prefix_width_ge_five (q : Nat → Nat) (L a b c : Nat)\n    (ha : Admissible L q) (hp : Prefix q L a b c) (hac : a ≠ c) (hbc : b ≠ c) :\n    5 ≤ L",
+        "qualified_name": "DecimalPrefixObstruction.prefix_width_ge_five"
+      },
+      {
+        "name": "physical_step_admissible",
+        "module": "P196.Prefix10171.Branch1279.PhysicalTransport",
+        "pin": {
+          "blob": "fa2367d6e8d02d4acb5a703be2ccc028b67414ec",
+          "bytes": 6475,
+          "sha256": "19c626fedf31702ac33e034f0308a0a398a2a5aebf48682315763206f7970d6c",
+          "path": "research/checkpoints/serotine89-prefix10171/branch1279/PhysicalTransport.lean.txt"
+        },
+        "header": "theorem physical_step_admissible\n    (q r : Nat → Nat) (W N : Nat)\n    (ha : Admissible W q) (hs : PhysicalStep q r W N) :\n    Admissible N r",
+        "qualified_name": "P196.Prefix10171.Branch1279Transport.physical_step_admissible"
+      },
+      {
+        "name": "carry_bounded",
+        "module": "P196.Foundations.LychrelDigitSums",
+        "pin": {
+          "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "header": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1",
+        "qualified_name": "DecimalDigits.carry_bounded"
+      },
+      {
+        "name": "no_overflow_outer_ge_two",
+        "module": "P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction",
+        "pin": {
+          "blob": "bddb63494cb05566e4013ecc37bb0ad00c35c7d6",
+          "bytes": 11637,
+          "sha256": "16c980f7c35972080a9e03e614b763f89082cf1f0da95492be0f5573ef62b1da"
+        },
+        "header": "theorem no_overflow_outer_ge_two (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hc : carry q L = 0) : 2 ≤ nextColumns q L 0",
+        "qualified_name": "DecimalPrefixObstruction.no_overflow_outer_ge_two"
+      },
+      {
+        "name": "folded_carry_transition",
+        "module": "P196.Foundations.LychrelDigitSums",
+        "pin": {
+          "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "header": "theorem folded_carry_transition (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j)) :\n    carry q (i + 1) = (q i + carry q i) / 10 ∧\n    carry q (L - i) = (q i + carry q (L - 1 - i)) / 10",
+        "qualified_name": "FoldedDecimal.folded_carry_transition"
+      },
+      {
+        "name": "next_column_overflow_outer",
+        "module": "P196.Foundations.LychrelDigitSums",
+        "pin": {
+          "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "header": "theorem next_column_overflow_outer (q : Nat → Nat) (L : Nat)\n    (hL : 0 < L) (hc : carry q L = 1) :\n    nextColumns q L 0 + 10 * carry q 1 = q 0 + 1",
+        "qualified_name": "FoldedDecimal.next_column_overflow_outer"
+      },
+      {
+        "name": "folded_delay_update",
+        "module": "P196.Foundations.LychrelDigitSums",
+        "pin": {
+          "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "header": "theorem folded_delay_update (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j)) :\n    extended q L (L - (i + 1)) =\n      (q i + carry q (L - 1 - i)) % 10",
+        "qualified_name": "FoldedDecimal.folded_delay_update"
+      },
+      {
+        "name": "folded_emission_overflow",
+        "module": "P196.Foundations.LychrelDigitSums",
+        "pin": {
+          "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "header": "theorem folded_emission_overflow (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hc : carry q L = 1) :\n    nextColumns q L i =\n      (q i + carry q i) % 10 + extended q L (L - i)",
+        "qualified_name": "FoldedDecimal.folded_emission_overflow"
+      }
+    ]
+  },
+  "expected_output": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c307-one-four-nine-independent107-execution.json",
+    "blob": "42054eb3ba88bc47a433753cfd692acf0a2a7168",
+    "bytes": 34249,
+    "sha256": "6d6427cff8f33b701ae17cbb8c2a8606ade9b9acb78058d9bd2c37a8b7878a40"
+  },
+  "reproduction_instructions": [
+    "Read every input as ordinary UTF8 and retain its exact pin.",
+    "Supply each input as {pin,raw}; the checker authenticates raw and derives all JSON values itself.",
+    "Evaluate complete_integrity_helper and complete_checker, call the declared entrypoint with the pinned boxes and literal called_headers.",
+    "Serialize the returned result with U.canonical and compare all bytes, Git blob identity and SHA256 to expected_output."
+  ],
+  "exact_reexecution": {
+    "pass": true,
+    "check_count": 107,
+    "complete_result_literal": true
+  },
+  "reviewer_only_correction": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c307-one-four-nine-independent107-reviewer-conservation.json",
+    "blob": "37f819042acf040a83cab0302a6abb61578035ec",
+    "bytes": 99853,
+    "sha256": "cf524b1f069600209470aa90bffe61cb37bb8a35f6a2fb63873461fe05db354c"
+  },
+  "native": {
+    "compile": "NOT_RUN",
+    "kernel_replay": "NOT_RUN",
+    "imported_audit": "NOT_RUN"
+  },
+  "actions": {
+    "refs": false,
+    "native": false,
+    "original_endpoint": false,
+    "opaque_payload": false
+  }
+}
