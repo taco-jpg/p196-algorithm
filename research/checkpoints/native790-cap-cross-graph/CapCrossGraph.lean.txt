@@ -1,0 +1,945 @@
+import LiteralLimitRectangle
+import LiteralLimitLedger
+import ProfiniteObstruction
+
+namespace Native790.CapCrossGraph
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.PhysicalLanguage
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger
+open Fusion196.LiteralLimitAnchor Fusion196.LiteralLimitRectangle
+open Fusion196.LiteralLinearSafe Fusion196.LiteralFixedDepthCheck Fusion196.LiteralFixedDepthImage
+open Fusion196.LiteralGrowthCheck Fusion196.LiteralGrowthReject
+open Fusion196.CompactBandCaps Fusion196.CompactLinearSafe
+open Native610.SixUniformAlternative
+open Native790.ProfiniteObstruction
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Threshold-compatible finite bad test, independent of DFA or
+anchor residue. A positive hit outside the linear horizon alone
+does NOT qualify for this unconditional edge. -/
+def CrossHit (C : LimitCap) (d e : Nat) : Prop :=
+  ∃ D, checkFixedDepth (crossedCap C d e).left (crossedCap C d e).symbol
+    (crossedCap C d e).right D=true
+
+def CrossEdge (C : LimitCap) (d e : Nat) : Prop :=
+  d≠e ∧ (CrossHit C d e ∨ CrossHit C e d)
+
+theorem crossEdge_symm (C : LimitCap) (d e : Nat) (h : CrossEdge C d e) :
+    CrossEdge C e d := ⟨h.1.symm,h.2.symm⟩
+
+theorem crossHit_witness (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (d e : Nat) :
+    CrossHit C d e ↔
+      ∃ m j,2*j+1≤m ∧ FiniteBad (wordAt j ((crossedCap C d e).word m)) := by
+  have hphys : Physical ((crossedCap C d e).word 1) :=
+    mixed_cap_physical (capAt C d) (capAt C e)
+      (capAt_physical_stable C hp hs d).1 (capAt_physical_stable C hp hs e).1
+  constructor
+  · rintro ⟨D,hD⟩
+    have hcheck := (checkFixedDepth_iff (crossedCap C d e).left (crossedCap C d e).symbol
+      (crossedCap C d e).right D (2*D+1) (by omega)).mp hD
+    obtain ⟨j,hj,hbad⟩ := hcheck.2
+    exact ⟨2*D+1,j,by omega,hbad⟩
+  · rintro ⟨m,j,hm,hj⟩
+    exact ⟨j,(checkFixedDepth_iff (crossedCap C d e).left (crossedCap C d e).symbol
+      (crossedCap C d e).right j m hm).mpr ⟨hphys,j,by omega,hj⟩⟩
+
+/-- Stronger anchor-specific directed edge: a finite exact original
+BadWord at ANY later time is allowed, provided its source exponent
+belongs to the SAME anchored residue actually accepted by the
+hypothetical DFA (left depth d). -/
+def AnchorHit (N r : Nat) (C : LimitCap) (d e : Nat) : Prop :=
+  CrossHit C d e ∨ ∃ m j,N≤m ∧ 0<m ∧ offsetResidue N (m+2*d)=r ∧
+    FiniteBad (wordAt j ((crossedCap C d e).word m))
+
+def AnchorEdge (N r : Nat) (C : LimitCap) (d e : Nat) : Prop :=
+  d≠e ∧ (AnchorHit N r C d e ∨ AnchorHit N r C e d)
+
+theorem anchorEdge_symm (N r : Nat) (C : LimitCap) (d e : Nat) (h : AnchorEdge N r C d e) :
+    AnchorEdge N r C e d := ⟨h.1.symm,h.2.symm⟩
+
+theorem finiteBad_rejected_ready {N : Nat} (M : DFA N) (hs : Safe M) (w : Word)
+    (hr : Ready w) (hb : FiniteBad w) : ¬M.accepts w := by
+  intro ha
+  have he := hr.2.2.2.2.2
+  have hh : M.accepts (foldPrefix (width w) (columns w)) := by rwa [he]
+  exact hs _ _ (ready_admissible hr) hh (finiteBad_sound hb)
+
+theorem sameColor_no_anchorHit {N : Nat} (M : DFA N) (hc : Closed M) (hsafe : Safe M)
+    (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (r : Nat) (hr : r<commonPeriod N) (hA : AnchorAccept M C r)
+    (d e : Nat) (heq : limitColor M C d=limitColor M C e) :
+    ¬AnchorHit N r C d e := by
+  obtain ⟨hlin,hacc⟩ := crossed_anchor_linear M hc hsafe C hp hs r hr hA d e heq
+  intro hh
+  rcases hh with ⟨D,hD⟩|⟨m,j,hm,hpos,hres,hbad⟩
+  · rw [hlin.2.1 D] at hD; contradiction
+  · have hphys : Physical ((crossedCap C d e).word m) :=
+      (band_legal_one (crossedCap C d e).left (crossedCap C d e).symbol
+       (crossedCap C d e).right m hpos hlin.1).1
+    have hready := ready_of_physical _ hphys
+    exact finiteBad_rejected_ready M hsafe _ (wordAt_ready _ hready j) hbad
+      (wordAt_accepted M hc _ hready (hacc m hm hres) j)
+
+theorem full_color_proper {N : Nat} (M : DFA N) (hc : Closed M) (hsafe : Safe M)
+    (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (r : Nat) (hr : r<commonPeriod N) (hA : AnchorAccept M C r)
+    (d e : Nat) (hedge : AnchorEdge N r C d e) :
+    limitColor M C d≠limitColor M C e := by
+  intro he
+  rcases hedge.2 with h|h
+  · exact sameColor_no_anchorHit M hc hsafe C hp hs r hr hA d e he h
+  · exact sameColor_no_anchorHit M hc hsafe C hp hs r hr hA e d he.symm h
+
+/-- Even stronger reduction of time/phase color. If 4 divides N!,
+the time residue 2d mod N! already determines parity; using d mod
+(N!/2) suffices. For 2|N! but 4∤N!, d mod N! suffices; otherwise
+2N! is a safe joint period. -/
+def timePeriod (N : Nat) : Nat :=
+  if 4∣commonPeriod N then commonPeriod N/2
+  else if 2∣commonPeriod N then commonPeriod N else 2*commonPeriod N
+
+theorem timePeriod_props (N : Nat) :
+    0<timePeriod N ∧ 2∣timePeriod N ∧ commonPeriod N∣2*timePeriod N := by
+  have hp:=common_period_pos N
+  unfold timePeriod
+  split
+  · rename_i h
+    obtain ⟨k,hk⟩ := h
+    have hkpos : 0<k := by omega
+    have hhalf : commonPeriod N/2=2*k := by omega
+    rw [hhalf]
+    refine ⟨by omega,⟨k,by omega⟩,1,?_⟩
+    omega
+  · split
+    · rename_i h
+      exact ⟨hp,h,2,by omega⟩
+    · exact ⟨by omega,⟨commonPeriod N,rfl⟩,4,by omega⟩
+
+theorem timePeriod_large (N : Nat) (hN : 4≤N) : timePeriod N=commonPeriod N/2 := by
+  unfold timePeriod
+  rw [if_pos (common_period_dvd N 4 (by decide) hN)]
+
+theorem small_time_periods : timePeriod 1=2 ∧ timePeriod 2=2 ∧ timePeriod 3=6 := by decide
+
+theorem timePeriod_fields (N d e : Nat) (h : d%timePeriod N=e%timePeriod N) :
+    d%2=e%2 ∧ (2*d)%commonPeriod N=(2*e)%commonPeriod N := by
+  have hp:=timePeriod_props N
+  have hd := Nat.mod_mod_of_dvd d hp.2.1
+  have he := Nat.mod_mod_of_dvd e hp.2.1
+  refine ⟨hd.symm.trans ((congrArg (fun t=>t%2) h).trans he),?_⟩
+  obtain ⟨k,hk⟩ := hp.2.2
+  have hD := Nat.mod_add_div d (timePeriod N)
+  have hE := Nat.mod_add_div e (timePeriod N)
+  have h1 : 2*d=2*(d%timePeriod N)+commonPeriod N*(k*(d/timePeriod N)) := by
+    calc
+      2*d=2*(d%timePeriod N+timePeriod N*(d/timePeriod N)) := by rw [hD]
+      _=2*(d%timePeriod N)+(2*timePeriod N)*(d/timePeriod N) := by
+        rw [Nat.mul_add,Nat.mul_assoc]
+      _=_ := by rw [hk,Nat.mul_assoc]
+  have h2 : 2*e=2*(e%timePeriod N)+commonPeriod N*(k*(e/timePeriod N)) := by
+    calc
+      2*e=2*(e%timePeriod N+timePeriod N*(e/timePeriod N)) := by rw [hE]
+      _=2*(e%timePeriod N)+(2*timePeriod N)*(e/timePeriod N) := by
+        rw [Nat.mul_add,Nat.mul_assoc]
+      _=_ := by rw [hk,Nat.mul_assoc]
+  rw [h1,h2,h,Nat.add_comm (2*(e%timePeriod N)),Nat.mul_add_mod,
+    Nat.add_comm (2*(e%timePeriod N)),Nat.mul_add_mod]
+
+/-- Compressed global color, one prefix DFA state times one common
+time residue. All cap symbols obey the deterministic parity toggle. -/
+def compressedColor {N : Nat} (M : DFA N) (C : LimitCap) (d : Nat) :
+    Fin N×Fin (timePeriod N) :=
+  ⟨M.run M.start (capAt C d).left,⟨d%timePeriod N,Nat.mod_lt _ (timePeriod_props N).1⟩⟩
+
+theorem compressed_same_full {N : Nat} (M : DFA N) (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C) (d e : Nat)
+    (h : compressedColor M C d=compressedColor M C e) :
+    limitColor M C d=limitColor M C e := by
+  have hq:=congrArg Prod.fst h
+  have ht:=congrArg (fun c : Fin N×Fin (timePeriod N)=>c.2.val) h
+  have hh:=timePeriod_fields N d e ht
+  have hx : (capAt C d).symbol=(capAt C e).symbol := by
+    rw [capAt_symbol_parity C hp hs d,capAt_symbol_parity C hp hs e,hh.1]
+  apply Prod.ext
+  · exact hq
+  · apply Prod.ext
+    · change decide ((capAt C d).symbol=6)=decide ((capAt C e).symbol=6)
+      rw [hx]
+    · exact Fin.ext hh.2
+
+def colorCount (N : Nat) := N*timePeriod N
+
+/-- Packed original finite color type for chromatic certificates. -/
+def graphColor {N : Nat} (M : DFA N) (C : LimitCap) (d : Nat) : Fin (colorCount N) :=
+  pack (compressedColor M C d).1 (compressedColor M C d).2
+
+theorem graphColor_proper {N : Nat} (M : DFA N) (hc : Closed M) (hsafe : Safe M)
+    (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (r : Nat) (hr : r<commonPeriod N) (hA : AnchorAccept M C r)
+    (d e : Nat) (hedge : AnchorEdge N r C d e) :
+    graphColor M C d≠graphColor M C e := by
+  intro he
+  have h1:=congrArg (leftProj (timePeriod_props N).1) he
+  have h2:=congrArg (rightProj (timePeriod_props N).1) he
+  unfold graphColor at h1 h2
+  rw [left_pack,left_pack] at h1
+  rw [right_pack,right_pack] at h2
+  exact full_color_proper M hc hsafe C hp hs r hr hA d e hedge
+    (compressed_same_full M C hp hs d e (Prod.ext h1 h2))
+
+theorem colorCount_large (N : Nat) (hN : 4≤N) : colorCount N=N*(commonPeriod N/2) := by
+  unfold colorCount;rw [timePeriod_large N hN]
+
+theorem colorCount_small : colorCount 1=2 ∧ colorCount 2=4 ∧ colorCount 3=18 := by decide
+
+/-- Global proper colorability is stronger than existence of a
+cofinal independent set. The latter is the sole consequence of
+a single cofinal rectangle; our anchor provider gives all colors. -/
+def ProperColor (K : Nat) (E : Nat→Nat→Prop) (f : Nat→Fin K) : Prop :=
+  ∀ d e,E d e→f d≠f e
+
+def CofinalIndependent (E : Nat→Nat→Prop) : Prop :=
+  ∃ S : Nat→Prop, (∀ B,∃ d,B≤d ∧ S d) ∧ ∀ d e,S d→S e→¬E d e
+
+theorem finite_color_cofinal_independent (K : Nat) (E : Nat→Nat→Prop)
+    (f : Nat→Fin K) (h : ProperColor K E f) : CofinalIndependent E := by
+  let P := fun (c : Fin K) (B : Nat)=>∃ d,B≤d ∧ f d=c
+  have hm : ∀ c B D,B≤D→P c D→P c B := by
+    rintro c B D hb ⟨d,hd,he⟩
+    exact ⟨d,by omega,he⟩
+  have hs : ∀ B,∃ c∈List.finRange K,P c B :=
+    fun B=>⟨f B,fin_mem_finRange _,B,by omega,rfl⟩
+  obtain ⟨c,_,hco⟩ := Fusion196.CofinalCounterModes.finite_cofinal _ P hm hs
+  exact ⟨fun d=>f d=c,hco,fun d e hd he hed=>h d e hed (hd.trans he.symm)⟩
+
+theorem anchor_cofinal_independent {N : Nat} (M : DFA N) (hc : Closed M) (hsafe : Safe M)
+    (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (r : Nat) (hr : r<commonPeriod N) (hA : AnchorAccept M C r) :
+    CofinalIndependent (AnchorEdge N r C) :=
+  finite_color_cofinal_independent _ _ (graphColor M C) (graphColor_proper M hc hsafe C hp hs r hr hA)
+
+theorem anchor_clique_bound {N : Nat} (M : DFA N) (hc : Closed M) (hsafe : Safe M)
+    (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (r : Nat) (hr : r<commonPeriod N) (hA : AnchorAccept M C r)
+    (V : Nat) (v : Fin V→Nat)
+    (hclique : ∀ i j,i≠j→AnchorEdge N r C (v i) (v j)) :
+    V≤colorCount N := by
+  apply fin_injective_le V (colorCount N) (fun i=>graphColor M C (v i))
+  intro i j he
+  by_cases h : i=j
+  · exact h
+  · exact (graphColor_proper M hc hsafe C hp hs r hr hA _ _ (hclique i j h) he).elim
+
+/-- Abstract control: infinite independent even vertices coexist
+with arbitrarily high chromatic finite odd cliques. Hence merely
+cofinal monochromatic absence does NOT imply global colorability. -/
+def ToyEdge (d e : Nat) : Prop := d≠e ∧ d%2=1 ∧ e%2=1
+
+theorem toy_cofinal_independent : CofinalIndependent ToyEdge := by
+  refine ⟨fun d=>d%2=0,?_,?_⟩
+  · intro B;exact ⟨2*B,by omega,by omega⟩
+  · intro d e hd he h
+    unfold ToyEdge at h
+    omega
+
+theorem toy_not_finite_colorable (K : Nat) :
+    ¬∃ f : Nat→Fin K,ProperColor K ToyEdge f := by
+  rintro ⟨f,h⟩
+  have hinj : ∀ i j : Fin (K+1),f (2*i.val+1)=f (2*j.val+1)→i=j := by
+    intro i j he
+    by_cases hij : i=j
+    · exact hij
+    · have hne : i.val≠j.val := fun z=>hij (Fin.ext z)
+      exact (h _ _ ⟨by omega,by omega,by omega⟩ he).elim
+  have hh:=fin_injective_le (K+1) K (fun i=>f (2*i.val+1)) hinj
+  omega
+
+/-- Original LongSix implies existence of a fixed compact cap and
+one residue whose ENTIRE anchor graph admits a proper color with
+the explicit compressed bound (and thus a cofinal independent set).
+No claim that any arithmetic edge occurs. -/
+theorem longSix_graph_colored {N : Nat} (M : DFA N) (hc : Closed M) (hsafe : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) :
+    ∃ P∈capProfiles N, ∃ r<commonPeriod N,
+      AnchorAccept M ⟨P.left,6,P.right⟩ r ∧
+      ProperColor (colorCount N) (AnchorEdge N r ⟨P.left,6,P.right⟩) (graphColor M ⟨P.left,6,P.right⟩) := by
+  obtain ⟨P,hP,hl,hco⟩ := cofinal_compact_linear_safe M hc hsafe hseed hL
+  let C : LimitCap := ⟨P.left,6,P.right⟩
+  have hp : Physical (C.word 1) := hl.1
+  have hs : StableSix C := Or.inl rfl
+  have hacc : ∀ L,∃ m,L≤m ∧ M.accepts (C.word m) := by
+    intro L
+    obtain ⟨t,m,_,hm,hocc⟩ := hco 0 L
+    obtain ⟨a,_,_,_,_,_,_,_,_,_,ha⟩ := hocc
+    exact ⟨m,hm,ha⟩
+  obtain ⟨r,hr,hA⟩ := unbounded_accepted_one_anchor M hc C hp hs hacc
+  exact ⟨P,hP,r,hr,hA,graphColor_proper M hc hsafe C hp hs r hr hA⟩
+
+theorem longSix_no_N_of_no_coloring (N : Nat) (hL : LongSix)
+    (h : ∀ P∈capProfiles N,∀ r<commonPeriod N,
+      ¬∃ f : Nat→Fin (colorCount N),ProperColor (colorCount N) (AnchorEdge N r ⟨P.left,6,P.right⟩) f) :
+    ¬∃ M : DFA N,Closed M∧Safe M∧M.accepts ⟨[7],some 18⟩ := by
+  rintro ⟨M,hc,hs,hseed⟩
+  obtain ⟨P,hP,r,hr,hA,hcolor⟩ := longSix_graph_colored M hc hs hseed hL
+  exact h P hP r hr ⟨_,hcolor⟩
+
+theorem longSix_no_N_of_no_cofinal_independent (N : Nat) (hL : LongSix)
+    (h : ∀ P∈capProfiles N,∀ r<commonPeriod N,
+      ¬CofinalIndependent (AnchorEdge N r ⟨P.left,6,P.right⟩)) :
+    ¬∃ M : DFA N,Closed M∧Safe M∧M.accepts ⟨[7],some 18⟩ :=
+  longSix_no_N_of_no_coloring N hL (fun P hP r hr ⟨f,hf⟩=>
+    h P hP r hr (finite_color_cofinal_independent _ _ f hf))
+
+/-- Finite graph certificate: vertices are explicit virtual depths;
+each edge records a direction and either a fixed-depth threshold
+test or a source exponent on the anchor progression with a literal
+finite bad time. -/
+structure EdgeRecord where
+  i : Nat
+  j : Nat
+  reverse : Bool
+  anchored : Bool
+  exponent : Nat
+  horizon : Nat
+
+def oriented (vs : List Nat) (a : EdgeRecord) : Nat×Nat :=
+  if a.reverse then (vs.getD a.j 0,vs.getD a.i 0)
+  else (vs.getD a.i 0,vs.getD a.j 0)
+
+def checkRecord (N r : Nat) (C : LimitCap) (vs : List Nat) (a : EdgeRecord) : Bool :=
+  let de := oriented vs a
+  let c := crossedCap C de.1 de.2
+  decide (a.i<vs.length ∧ a.j<vs.length ∧ de.1≠de.2) &&
+  if a.anchored then
+    decide (N≤a.exponent ∧ 0<a.exponent ∧ offsetResidue N (a.exponent+2*de.1)=r) &&
+    decide (FiniteBad (wordAt a.horizon (c.word a.exponent)))
+  else checkFixedDepth c.left c.symbol c.right a.horizon
+
+theorem checkRecord_sound (N r : Nat) (C : LimitCap) (vs : List Nat) (a : EdgeRecord)
+    (h : checkRecord N r C vs a=true) :
+    a.i<vs.length ∧ a.j<vs.length ∧ AnchorEdge N r C (vs.getD a.i 0) (vs.getD a.j 0) := by
+  unfold checkRecord at h
+  simp only [Bool.and_eq_true,decide_eq_true_eq] at h
+  obtain ⟨⟨hi,hj,hne⟩,hh⟩ := h
+  have hd : AnchorHit N r C (oriented vs a).1 (oriented vs a).2 := by
+    by_cases ha : a.anchored=true
+    · simp only [ha,if_true,Bool.and_eq_true,decide_eq_true_eq] at hh
+      exact Or.inr ⟨a.exponent,a.horizon,hh.1.1,hh.1.2.1,hh.1.2.2,hh.2⟩
+    · have hf : a.anchored=false := by
+        cases hcf : a.anchored with
+        | false => rfl
+        | true => exact (ha hcf).elim
+      simp only [hf,Bool.false_eq_true,if_false] at hh
+      exact Or.inl ⟨a.horizon,hh⟩
+  have hf : AnchorEdge N r C (oriented vs a).1 (oriented vs a).2 :=
+    ⟨hne,Or.inl hd⟩
+  refine ⟨hi,hj,?_⟩
+  unfold oriented at hf
+  cases ha : a.reverse
+  · simpa [ha] using hf
+  · exact (anchorEdge_symm N r C _ _ (by simpa [ha] using hf))
+
+/-- Completeness of local edge-record representation; no actual
+edge claimed here. Every semantic anchor edge between listed
+vertices can be encoded by one verified finite witness. -/
+theorem checkRecord_complete (N r : Nat) (C : LimitCap) (vs : List Nat) (i j : Nat)
+    (hi : i<vs.length) (hj : j<vs.length)
+    (h : AnchorEdge N r C (vs.getD i 0) (vs.getD j 0)) :
+    ∃ a, a.i=i ∧ a.j=j ∧ checkRecord N r C vs a=true := by
+  rcases h with ⟨hne,(⟨D,hD⟩|⟨m,D,hm,hp,hr,hb⟩)|(⟨D,hD⟩|⟨m,D,hm,hp,hr,hb⟩)⟩
+  · refine ⟨⟨i,j,false,false,0,D⟩,rfl,rfl,?_⟩
+    simp [checkRecord,oriented,hi,hj]
+    simpa [hi,hj] using And.intro hne hD
+  · refine ⟨⟨i,j,false,true,m,D⟩,rfl,rfl,?_⟩
+    simp [checkRecord,oriented,hi,hj,hm,hp]
+    simpa [hi,hj] using And.intro hne (And.intro hr hb)
+  · refine ⟨⟨i,j,true,false,0,D⟩,rfl,rfl,?_⟩
+    simp [checkRecord,oriented,hi,hj]
+    simpa [hi,hj] using And.intro hne.symm hD
+  · refine ⟨⟨i,j,true,true,m,D⟩,rfl,rfl,?_⟩
+    simp [checkRecord,oriented,hi,hj,hm,hp]
+    simpa [hi,hj] using And.intro hne.symm (And.intro hr hb)
+
+def colorAssignments (K V : Nat) : List (List Nat) := vecPool (List.range K) V
+
+def assignmentConflict (cs : List Nat) (es : List EdgeRecord) : Bool :=
+  es.any (fun a=>decide (cs.getD a.i 0=cs.getD a.j 0))
+
+/-- Independent exhaustive finite chromatic check. Each candidate
+K-color assignment must exhibit a listed monochromatic edge.
+This is a verifier, not a proposed huge enumeration/search. -/
+def checkNoColor (K V : Nat) (es : List EdgeRecord) : Bool :=
+  (colorAssignments K V).all (fun cs=>assignmentConflict cs es)
+
+theorem vecPool_spec {Q : Type} (pool : List Q) (V : Nat) (xs : List Q)
+    (h : xs∈vecPool pool V) : xs.length=V ∧ ∀ x∈xs,x∈pool := by
+  induction V generalizing xs with
+  | zero =>
+    have he : xs=[] := by simpa [vecPool] using h
+    subst xs;simp
+  | succ V ih =>
+    obtain ⟨x,hx,ht⟩ := List.mem_flatMap.mp h
+    obtain ⟨ys,hy,rfl⟩ := List.mem_map.mp ht
+    obtain ⟨hlen,hmem⟩ := ih ys hy
+    exact ⟨by simp [hlen],fun z hz=>by rcases List.mem_cons.mp hz with rfl|hz;exact hx;exact hmem z hz⟩
+
+def FiniteProper (K V : Nat) (es : List EdgeRecord) (f : Fin V→Fin K) : Prop :=
+  ∀ a∈es, ∀ (hi : a.i<V) (hj : a.j<V),f ⟨a.i,hi⟩≠f ⟨a.j,hj⟩
+
+theorem assignment_of_color (K V : Nat) (f : Fin V→Fin K) :
+    List.ofFn (fun i=>(f i).val)∈colorAssignments K V := by
+  have h : ∀ x∈List.ofFn (fun i : Fin V=>(f i).val),x∈List.range K := by
+    intro x hx
+    obtain ⟨i,rfl⟩ := List.mem_ofFn.mp hx
+    exact List.mem_range.mpr (f i).isLt
+  have hh := vecPool_mem (List.range K) _ h
+  simpa [colorAssignments] using hh
+
+theorem color_getD (K V : Nat) (f : Fin V→Fin K) (i : Nat) (hi : i<V) :
+    (List.ofFn (fun j=>(f j).val)).getD i 0=(f ⟨i,hi⟩).val := by
+  have hh : i<(List.ofFn (fun j=>(f j).val)).length := by simpa
+  rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem hh,Option.getD_some,List.getElem_ofFn]
+
+theorem checkNoColor_sound (K V : Nat) (es : List EdgeRecord)
+    (hvalid : ∀ a∈es,a.i<V ∧ a.j<V) (h : checkNoColor K V es=true) :
+    ¬∃ f : Fin V→Fin K,FiniteProper K V es f := by
+  rintro ⟨f,hf⟩
+  let cs := List.ofFn (fun i=>(f i).val)
+  have hh := (List.all_eq_true.mp h) cs (assignment_of_color K V f)
+  obtain ⟨a,ha,he⟩ := List.any_eq_true.mp hh
+  obtain ⟨hi,hj⟩ := hvalid a ha
+  change decide (cs.getD a.i 0=cs.getD a.j 0)=true at he
+  have he' := of_decide_eq_true he
+  change (List.ofFn (fun i=>(f i).val)).getD a.i 0=(List.ofFn (fun i=>(f i).val)).getD a.j 0 at he'
+  rw [color_getD K V f a.i hi,color_getD K V f a.j hj] at he'
+  exact hf a ha hi hj (Fin.ext he')
+
+theorem checkNoColor_complete (K V : Nat) (es : List EdgeRecord)
+    (_hvalid : ∀ a∈es,a.i<V ∧ a.j<V)
+    (h : ¬∃ f : Fin V→Fin K,FiniteProper K V es f) :
+    checkNoColor K V es=true := by
+  classical
+  apply List.all_eq_true.mpr
+  intro cs hcs
+  obtain ⟨hlen,hmem⟩ := vecPool_spec (List.range K) V cs hcs
+  let f (i : Fin V) : Fin K :=
+    ⟨cs[i.val]'(by rw [hlen];exact i.isLt),List.mem_range.mp (hmem _ (List.getElem_mem _))⟩
+  by_cases hc : assignmentConflict cs es=true
+  · exact hc
+  · exfalso
+    apply h
+    refine ⟨f,?_⟩
+    intro a ha hi hj he
+    apply hc
+    apply List.any_eq_true.mpr
+    refine ⟨a,ha,?_⟩
+    apply decide_eq_true
+    have hh:=congrArg Fin.val he
+    change cs[a.i]'(by rw [hlen];exact hi)=cs[a.j]'(by rw [hlen];exact hj) at hh
+    rw [List.getD_eq_getElem?_getD,List.getD_eq_getElem?_getD,
+      List.getElem?_eq_getElem (by rw [hlen];exact hi),List.getElem?_eq_getElem (by rw [hlen];exact hj)]
+    exact hh
+
+theorem checkNoColor_exact (K V : Nat) (es : List EdgeRecord)
+    (hvalid : ∀ a∈es,a.i<V ∧ a.j<V) :
+    checkNoColor K V es=true ↔ ¬∃ f : Fin V→Fin K,FiniteProper K V es f :=
+  ⟨checkNoColor_sound K V es hvalid,checkNoColor_complete K V es hvalid⟩
+
+structure GraphCertificate where
+  vertices : List Nat
+  edges : List EdgeRecord
+
+def verifyGraph (N r : Nat) (C : LimitCap) (G : GraphCertificate) : Bool :=
+  G.edges.all (checkRecord N r C G.vertices) &&
+    checkNoColor (colorCount N) G.vertices.length G.edges
+
+theorem verifyGraph_obstruction (N r : Nat) (C : LimitCap) (G : GraphCertificate)
+    (h : verifyGraph N r C G=true) :
+    ¬∃ f : Nat→Fin (colorCount N),ProperColor (colorCount N) (AnchorEdge N r C) f := by
+  rintro ⟨f,hf⟩
+  unfold verifyGraph at h
+  simp only [Bool.and_eq_true] at h
+  obtain ⟨he,hc⟩ := h
+  have hvalid : ∀ a∈G.edges,a.i<G.vertices.length ∧ a.j<G.vertices.length := by
+    intro a ha
+    have hh:=checkRecord_sound N r C G.vertices a (List.all_eq_true.mp he a ha)
+    exact ⟨hh.1,hh.2.1⟩
+  apply checkNoColor_sound _ _ _ hvalid hc
+  let g : Fin G.vertices.length→Fin (colorCount N) := fun i=>f (G.vertices.getD i.val 0)
+  refine ⟨g,?_⟩
+  intro a ha hi hj
+  exact hf _ _ (checkRecord_sound N r C G.vertices a (List.all_eq_true.mp he a ha)).2.2
+
+/-- Finite per-anchor certificates can be supplied for each compact
+profile and each possible initial anchor residue. A verified family
+excludes EXACT N under the original LongSix branch. -/
+def verifyAllProfiles (N : Nat) (cert : CapProfile N→Nat→GraphCertificate) : Bool :=
+  (capProfiles N).all (fun P=>(List.range (commonPeriod N)).all (fun r=>
+    verifyGraph N r ⟨P.left,6,P.right⟩ (cert P r)))
+
+theorem verifyAllProfiles_no_N (N : Nat) (hL : LongSix)
+    (cert : CapProfile N→Nat→GraphCertificate) (h : verifyAllProfiles N cert=true) :
+    ¬∃ M : DFA N,Closed M∧Safe M∧M.accepts ⟨[7],some 18⟩ := by
+  apply longSix_no_N_of_no_coloring N hL
+  intro P hP r hr
+  exact verifyGraph_obstruction N r _ _ (List.all_eq_true.mp (List.all_eq_true.mp h P hP) r (List.mem_range.mpr hr))
+
+/-- Graph certificate completeness for any abstract finite
+non-K-colorable induced subgraph, not only a supplied clique.
+This is a mathematical existence theorem using classical choices
+of already-proven arithmetic edge witnesses, not a search claim. -/
+def InducedProper (N r : Nat) (C : LimitCap) (vs : List Nat)
+    (f : Fin vs.length→Fin (colorCount N)) : Prop :=
+  ∀ i j, AnchorEdge N r C (vs.getD i.val 0) (vs.getD j.val 0) → f i≠f j
+
+noncomputable def pickRecord (N r : Nat) (C : LimitCap) (vs : List Nat)
+    (ij : Fin vs.length×Fin vs.length) : Option EdgeRecord := by
+  classical
+  exact if h : AnchorEdge N r C (vs.getD ij.1.val 0) (vs.getD ij.2.val 0) then
+    some (Classical.choose (checkRecord_complete N r C vs ij.1.val ij.2.val ij.1.isLt ij.2.isLt h))
+    else none
+
+theorem pickRecord_sound (N r : Nat) (C : LimitCap) (vs : List Nat)
+    (ij : Fin vs.length×Fin vs.length) (a : EdgeRecord)
+    (h : pickRecord N r C vs ij=some a) :
+    a.i=ij.1.val ∧ a.j=ij.2.val ∧ checkRecord N r C vs a=true := by
+  classical
+  unfold pickRecord at h
+  split at h
+  · rename_i he
+    have hh:=Classical.choose_spec (checkRecord_complete N r C vs ij.1.val ij.2.val ij.1.isLt ij.2.isLt he)
+    have hEq:=Option.some.inj h
+    rwa [hEq] at hh
+  · contradiction
+
+theorem pickRecord_complete (N r : Nat) (C : LimitCap) (vs : List Nat)
+    (ij : Fin vs.length×Fin vs.length)
+    (h : AnchorEdge N r C (vs.getD ij.1.val 0) (vs.getD ij.2.val 0)) :
+    ∃ a,pickRecord N r C vs ij=some a := by
+  unfold pickRecord
+  rw [dif_pos h]
+  exact ⟨_,rfl⟩
+
+noncomputable def inducedEdges (N r : Nat) (C : LimitCap) (vs : List Nat) : List EdgeRecord :=
+  (Native790.DepthResidualColor.poolProd (List.finRange vs.length) (List.finRange vs.length)).filterMap
+    (pickRecord N r C vs)
+
+theorem inducedEdges_verified (N r : Nat) (C : LimitCap) (vs : List Nat) :
+    ∀ a∈inducedEdges N r C vs,checkRecord N r C vs a=true := by
+  intro a ha
+  obtain ⟨ij,_,he⟩ := List.mem_filterMap.mp ha
+  exact (pickRecord_sound N r C vs ij a he).2.2
+
+theorem inducedEdges_cover (N r : Nat) (C : LimitCap) (vs : List Nat)
+    (i j : Fin vs.length) (h : AnchorEdge N r C (vs.getD i.val 0) (vs.getD j.val 0)) :
+    ∃ a∈inducedEdges N r C vs,a.i=i.val ∧ a.j=j.val := by
+  obtain ⟨a,ha⟩ := pickRecord_complete N r C vs (i,j) h
+  have hh:=pickRecord_sound N r C vs (i,j) a ha
+  exact ⟨a,List.mem_filterMap.mpr ⟨(i,j),Native790.DepthResidualColor.poolProd_mem _ _ _ _
+    (fin_mem_finRange i) (fin_mem_finRange j),ha⟩,hh.1,hh.2.1⟩
+
+theorem finite_induced_high_chromatic_certificate (N r : Nat) (C : LimitCap) (vs : List Nat)
+    (h : ¬∃ f : Fin vs.length→Fin (colorCount N),InducedProper N r C vs f) :
+    ∃ G : GraphCertificate, G.vertices=vs ∧ verifyGraph N r C G=true := by
+  let es := inducedEdges N r C vs
+  have he : ∀ a∈es,checkRecord N r C vs a=true := inducedEdges_verified N r C vs
+  have hval : ∀ a∈es,a.i<vs.length∧a.j<vs.length := fun a ha=>
+    let hh:=checkRecord_sound N r C vs a (he a ha);⟨hh.1,hh.2.1⟩
+  have hn : ¬∃ f : Fin vs.length→Fin (colorCount N),FiniteProper (colorCount N) vs.length es f := by
+    rintro ⟨f,hf⟩
+    apply h
+    refine ⟨f,?_⟩
+    intro i j hj
+    obtain ⟨a,ha,hi,hj'⟩ := inducedEdges_cover N r C vs i j hj
+    have hh:=hf a ha (hval a ha).1 (hval a ha).2
+    have hi' : (⟨a.i,(hval a ha).1⟩ : Fin vs.length)=i := Fin.ext hi
+    have hj'' : (⟨a.j,(hval a ha).2⟩ : Fin vs.length)=j := Fin.ext hj'
+    rwa [hi',hj''] at hh
+  refine ⟨⟨vs,es⟩,rfl,?_⟩
+  unfold verifyGraph
+  simp only
+  rw [Bool.and_eq_true]
+  exact ⟨List.all_eq_true.mpr he,checkNoColor_complete _ _ _ hval hn⟩
+
+/-- Oversized actual-index clique is a special finite certificate;
+a proof of arbitrary high chromatic finite graph is not required
+to be reduced to a clique. -/
+theorem finite_clique_certificate (N r : Nat) (C : LimitCap) (vs : List Nat)
+    (hsize : colorCount N<vs.length)
+    (hclique : ∀ i j : Fin vs.length,i≠j→AnchorEdge N r C (vs.getD i.val 0) (vs.getD j.val 0)) :
+    ∃ G : GraphCertificate,G.vertices=vs ∧ verifyGraph N r C G=true := by
+  apply finite_induced_high_chromatic_certificate
+  rintro ⟨f,hf⟩
+  have hinj : ∀ i j,f i=f j→i=j := by
+    intro i j he
+    by_cases h : i=j
+    · exact h
+    · exact (hf i j (hclique i j h) he).elim
+  have hh:=fin_injective_le _ _ f hinj
+  omega
+
+/-- Exact allowable time/phase constraint for sharing a prefix
+state. On this compatibility subgraph only N prefix colors are
+needed, not the global N*timePeriod bound. Cross-time edges without
+this condition cannot be used as prefix-state inequalities. -/
+def Compatible (N d e : Nat) : Prop :=
+  d%2=e%2 ∧ (2*d)%commonPeriod N=(2*e)%commonPeriod N
+
+instance (N d e : Nat) : Decidable (Compatible N d e) := by unfold Compatible;infer_instance
+
+def CompatibleEdge (N r : Nat) (C : LimitCap) (d e : Nat) : Prop :=
+  Compatible N d e ∧ AnchorEdge N r C d e
+
+theorem symbol_same_iff_parity (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C) (d e : Nat) :
+    (capAt C d).symbol=(capAt C e).symbol ↔ d%2=e%2 := by
+  rw [capAt_symbol_parity C hp hs d,capAt_symbol_parity C hp hs e]
+  constructor
+  · intro he
+    rcases hs with hs|hs
+    · rw [hs] at he
+      simp [toggleSix] at he
+      split at he <;> split at he <;> omega
+    · rw [hs] at he
+      simp [toggleSix] at he
+      split at he <;> split at he <;> omega
+  · intro h;rw [h]
+
+theorem compatible_prefix_proper {N : Nat} (M : DFA N) (hc : Closed M) (hsafe : Safe M)
+    (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (r : Nat) (hr : r<commonPeriod N) (hA : AnchorAccept M C r) :
+    ProperColor N (CompatibleEdge N r C) (fun d=>M.run M.start (capAt C d).left) := by
+  intro d e hed hq
+  obtain ⟨⟨hpde,ht⟩,hed⟩ := hed
+  have hx := (symbol_same_iff_parity C hp hs d e).mpr hpde
+  have he : limitColor M C d=limitColor M C e := by
+    apply Prod.ext
+    · exact hq
+    · apply Prod.ext
+      · change decide ((capAt C d).symbol=6)=decide ((capAt C e).symbol=6)
+        rw [hx]
+      · exact Fin.ext ht
+  exact full_color_proper M hc hsafe C hp hs r hr hA d e hed he
+
+theorem same_time_period_compatible (N d e : Nat) (h : d%timePeriod N=e%timePeriod N) :
+    Compatible N d e := timePeriod_fields N d e h
+
+theorem longSix_compatible_colored {N : Nat} (M : DFA N) (hc : Closed M) (hsafe : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) :
+    ∃ P∈capProfiles N,∃ r<commonPeriod N,
+      ProperColor N (CompatibleEdge N r ⟨P.left,6,P.right⟩)
+        (fun d=>M.run M.start (capAt ⟨P.left,6,P.right⟩ d).left) := by
+  obtain ⟨P,hP,hl,hco⟩ := cofinal_compact_linear_safe M hc hsafe hseed hL
+  let C : LimitCap := ⟨P.left,6,P.right⟩
+  have hp : Physical (C.word 1) := hl.1
+  have hs : StableSix C := Or.inl rfl
+  have hacc : ∀ L,∃ m,L≤m ∧ M.accepts (C.word m) := by
+    intro L
+    obtain ⟨t,m,_,hm,hocc⟩ := hco 0 L
+    obtain ⟨a,_,_,_,_,_,_,_,_,_,ha⟩ := hocc
+    exact ⟨m,hm,ha⟩
+  obtain ⟨r,hr,hA⟩ := unbounded_accepted_one_anchor M hc C hp hs hacc
+  exact ⟨P,hP,r,hr,compatible_prefix_proper M hc hsafe C hp hs r hr hA⟩
+
+/-- A clique of N+1 compatible depths, in particular within one
+fixed timePeriod residue, suffices to defeat an anchored N-state
+candidate. No cofinal actual edge family is asserted. -/
+theorem compatible_clique_bound {N : Nat} (M : DFA N) (hc : Closed M) (hsafe : Safe M)
+    (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (r : Nat) (hr : r<commonPeriod N) (hA : AnchorAccept M C r)
+    (V : Nat) (v : Fin V→Nat)
+    (hclique : ∀ i j,i≠j→CompatibleEdge N r C (v i) (v j)) :
+    V≤N := by
+  apply fin_injective_le _ _ (fun i=>M.run M.start (capAt C (v i)).left)
+  intro i j he
+  by_cases h : i=j
+  · exact h
+  · exact (compatible_prefix_proper M hc hsafe C hp hs r hr hA _ _ (hclique i j h) he).elim
+
+def verifyCompatibleGraph (N r : Nat) (C : LimitCap) (G : GraphCertificate) : Bool :=
+  G.edges.all (fun a=>checkRecord N r C G.vertices a &&
+    decide (Compatible N (G.vertices.getD a.i 0) (G.vertices.getD a.j 0))) &&
+    checkNoColor N G.vertices.length G.edges
+
+theorem verifyCompatible_obstruction (N r : Nat) (C : LimitCap) (G : GraphCertificate)
+    (h : verifyCompatibleGraph N r C G=true) :
+    ¬∃ f : Nat→Fin N,ProperColor N (CompatibleEdge N r C) f := by
+  rintro ⟨f,hf⟩
+  unfold verifyCompatibleGraph at h
+  simp only [Bool.and_eq_true] at h
+  obtain ⟨he,hc⟩ := h
+  have hv (a : EdgeRecord) (ha : a∈G.edges) :
+      a.i<G.vertices.length ∧ a.j<G.vertices.length ∧
+        CompatibleEdge N r C (G.vertices.getD a.i 0) (G.vertices.getD a.j 0) := by
+    have hh:=List.all_eq_true.mp he a ha
+    simp only [Bool.and_eq_true,decide_eq_true_eq] at hh
+    obtain ⟨hi,hj,hed⟩ := checkRecord_sound N r C G.vertices a hh.1
+    exact ⟨hi,hj,hh.2,hed⟩
+  apply checkNoColor_sound _ _ _ (fun a ha=>⟨(hv a ha).1,(hv a ha).2.1⟩) hc
+  refine ⟨fun i=>f (G.vertices.getD i.val 0),?_⟩
+  intro a ha hi hj
+  exact hf _ _ (hv a ha).2.2
+
+def verifyCompatibleAll (N : Nat) (cert : CapProfile N→Nat→GraphCertificate) : Bool :=
+  (capProfiles N).all (fun P=>(List.range (commonPeriod N)).all (fun r=>
+    verifyCompatibleGraph N r ⟨P.left,6,P.right⟩ (cert P r)))
+
+theorem verifyCompatibleAll_no_N (N : Nat) (hL : LongSix)
+    (cert : CapProfile N→Nat→GraphCertificate) (h : verifyCompatibleAll N cert=true) :
+    ¬∃ M : DFA N,Closed M∧Safe M∧M.accepts ⟨[7],some 18⟩ := by
+  rintro ⟨M,hc,hs,hseed⟩
+  obtain ⟨P,hP,r,hr,hcolor⟩ := longSix_compatible_colored M hc hs hseed hL
+  exact verifyCompatible_obstruction N r _ _
+    (List.all_eq_true.mp (List.all_eq_true.mp h P hP) r (List.mem_range.mpr hr)) ⟨_,hcolor⟩
+
+def InducedCompatibleProper (N r : Nat) (C : LimitCap) (vs : List Nat)
+    (f : Fin vs.length→Fin N) : Prop :=
+  ∀ i j,CompatibleEdge N r C (vs.getD i.val 0) (vs.getD j.val 0)→f i≠f j
+
+noncomputable def compatibleRecords (N r : Nat) (C : LimitCap) (vs : List Nat) :=
+  (inducedEdges N r C vs).filter (fun a=>decide (Compatible N (vs.getD a.i 0) (vs.getD a.j 0)))
+
+theorem compatibleRecords_verified (N r : Nat) (C : LimitCap) (vs : List Nat)
+    (a : EdgeRecord) (h : a∈compatibleRecords N r C vs) :
+    checkRecord N r C vs a=true ∧ Compatible N (vs.getD a.i 0) (vs.getD a.j 0) := by
+  obtain ⟨ha,hc⟩ := List.mem_filter.mp h
+  exact ⟨inducedEdges_verified N r C vs a ha,of_decide_eq_true hc⟩
+
+theorem compatibleRecords_cover (N r : Nat) (C : LimitCap) (vs : List Nat)
+    (i j : Fin vs.length) (h : CompatibleEdge N r C (vs.getD i.val 0) (vs.getD j.val 0)) :
+    ∃ a∈compatibleRecords N r C vs,a.i=i.val∧a.j=j.val := by
+  obtain ⟨a,ha,hi,hj⟩ := inducedEdges_cover N r C vs i j h.2
+  refine ⟨a,List.mem_filter.mpr ⟨ha,?_⟩,hi,hj⟩
+  apply decide_eq_true
+  rw [hi,hj]
+  exact h.1
+
+theorem finite_compatible_high_chromatic_certificate (N r : Nat) (C : LimitCap) (vs : List Nat)
+    (h : ¬∃ f : Fin vs.length→Fin N,InducedCompatibleProper N r C vs f) :
+    ∃ G : GraphCertificate,G.vertices=vs ∧ verifyCompatibleGraph N r C G=true := by
+  let es := compatibleRecords N r C vs
+  have he : ∀ a∈es,checkRecord N r C vs a=true ∧ Compatible N (vs.getD a.i 0) (vs.getD a.j 0) :=
+    fun a ha=>compatibleRecords_verified N r C vs a ha
+  have hval : ∀ a∈es,a.i<vs.length∧a.j<vs.length := fun a ha=>
+    let hh:=checkRecord_sound N r C vs a (he a ha).1;⟨hh.1,hh.2.1⟩
+  have hn : ¬∃ f : Fin vs.length→Fin N,FiniteProper N vs.length es f := by
+    rintro ⟨f,hf⟩
+    apply h
+    refine ⟨f,?_⟩
+    intro i j hed
+    obtain ⟨a,ha,hi,hj⟩ := compatibleRecords_cover N r C vs i j hed
+    have hh:=hf a ha (hval a ha).1 (hval a ha).2
+    have hi' : (⟨a.i,(hval a ha).1⟩ : Fin vs.length)=i := Fin.ext hi
+    have hj' : (⟨a.j,(hval a ha).2⟩ : Fin vs.length)=j := Fin.ext hj
+    rwa [hi',hj'] at hh
+  refine ⟨⟨vs,es⟩,rfl,?_⟩
+  unfold verifyCompatibleGraph
+  simp only [Bool.and_eq_true]
+  refine ⟨List.all_eq_true.mpr (fun a ha=>?_),
+    checkNoColor_complete _ _ _ hval hn⟩
+  simp only [Bool.and_eq_true,decide_eq_true_eq]
+  exact he a ha
+
+theorem finite_compatible_clique_certificate (N r : Nat) (C : LimitCap) (vs : List Nat)
+    (hsize : N<vs.length)
+    (hclique : ∀ i j : Fin vs.length,i≠j→CompatibleEdge N r C (vs.getD i.val 0) (vs.getD j.val 0)) :
+    ∃ G : GraphCertificate,G.vertices=vs∧verifyCompatibleGraph N r C G=true := by
+  apply finite_compatible_high_chromatic_certificate
+  rintro ⟨f,hf⟩
+  have hinj : ∀ i j,f i=f j→i=j := by
+    intro i j he
+    by_cases h : i=j
+    · exact h
+    · exact (hf i j (hclique i j h) he).elim
+  have hh:=fin_injective_le _ _ f hinj
+  omega
+
+/-- Countable graph compactness: if every finite initial depth
+set admits a K-coloring, a global K-coloring exists. This uses the
+checked finite tower/cofinal pruning, so the cofinal-independent
+obstruction can itself be converted to some finite graph witness
+without asserting a computable bound on the vertex indices. -/
+def GoodColoring (K : Nat) (E : Nat→Nat→Prop) (V : Nat) (xs : List Nat) : Prop :=
+  xs.length=V ∧ (∀ x∈xs,x<K) ∧
+  ∀ i j,i<V→j<V→E i j→xs.getD i 0≠xs.getD j 0
+
+theorem goodColoring_mem (K : Nat) (E : Nat→Nat→Prop) (V : Nat) (xs : List Nat)
+    (h : GoodColoring K E V xs) : xs∈vecPool (List.range K) V := by
+  rw [←h.1]
+  exact vecPool_mem _ _ (fun x hx=>List.mem_range.mpr (h.2.1 x hx))
+
+theorem take_getD (xs : List Nat) (V i : Nat) (hi : i<V) :
+    (xs.take V).getD i 0=xs.getD i 0 := by
+  rw [List.getD_eq_getElem?_getD,List.getElem?_take,if_pos hi,List.getD_eq_getElem?_getD]
+
+theorem goodColoring_take (K : Nat) (E : Nat→Nat→Prop) (V : Nat) (xs : List Nat)
+    (h : GoodColoring K E (V+1) xs) : GoodColoring K E V (xs.take V) := by
+  refine ⟨by rw [List.length_take,h.1];omega,?_,?_⟩
+  · intro x hx
+    exact h.2.1 x ((List.take_sublist V xs).subset hx)
+  · intro i j hi hj he
+    rw [take_getD xs V i hi,take_getD xs V j hj]
+    exact h.2.2 i j (by omega) (by omega) he
+
+def colorTower (K : Nat) (E : Nat→Nat→Prop) : Tower (List Nat) where
+  pool V := vecPool (List.range K) V
+  good V := GoodColoring K E V
+  down V xs := xs.take V
+  good_mem _V _xs h := goodColoring_mem _ _ _ _ h
+  maps_good _V _xs h := goodColoring_take _ _ _ _ h
+
+theorem tower_color_agrees (f : Nat→List Nat)
+    (h : ∀ V,(f (V+1)).take V=f V) (i V : Nat) (hi : i<V) :
+    (f V).getD i 0=(f (i+1)).getD i 0 := by
+  have hm : ∀ k,(f (i+1+k)).getD i 0=(f (i+1)).getD i 0 := by
+    intro k
+    induction k with
+    | zero => rfl
+    | succ k ih =>
+      rw [show i+1+(k+1)=i+1+k+1 by omega]
+      have he := take_getD (f (i+1+k+1)) (i+1+k) i (by omega)
+      rw [h (i+1+k)] at he
+      exact he.symm.trans ih
+  obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le (show i+1≤V by omega)
+  exact hm k
+
+theorem all_prefix_colorable_global (K : Nat) (E : Nat→Nat→Prop)
+    (h : ∀ V,∃ f : Fin V→Fin K,∀ i j,E i.val j.val→f i≠f j) :
+    ∃ f : Nat→Fin K,ProperColor K E f := by
+  have hg : ∀ V,∃ xs,GoodColoring K E V xs := by
+    intro V
+    obtain ⟨f,hf⟩ := h V
+    refine ⟨List.ofFn (fun i=>(f i).val),by simp,?_,?_⟩
+    · intro x hx
+      obtain ⟨i,rfl⟩ := List.mem_ofFn.mp hx
+      exact (f i).isLt
+    · intro i j hi hj he hh
+      rw [color_getD K V f i hi,color_getD K V f j hj] at hh
+      exact hf ⟨i,hi⟩ ⟨j,hj⟩ he (Fin.ext hh)
+  obtain ⟨f,hgood,hco⟩ := tower_inverse_limit (colorTower K E) hg
+  have hpoint (i : Nat) : (f (i+1)).getD i 0<K := by
+    have hh := hgood (i+1)
+    change GoodColoring K E (i+1) (f (i+1)) at hh
+    have hi : i<(f (i+1)).length := by rw [hh.1];omega
+    rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem hi,Option.getD_some]
+    exact hh.2.1 _ (List.getElem_mem _)
+  let g (i : Nat) : Fin K := ⟨(f (i+1)).getD i 0,hpoint i⟩
+  refine ⟨g,?_⟩
+  intro i j he heq
+  let V := max i j+1
+  have hi : i<V := by dsimp [V];omega
+  have hj : j<V := by dsimp [V];omega
+  have h1 := tower_color_agrees f hco i V hi
+  have h2 := tower_color_agrees f hco j V hj
+  have hh := hgood V
+  change GoodColoring K E V (f V) at hh
+  exact hh.2.2 i j hi hj he (h1.trans ((congrArg Fin.val heq).trans h2.symm))
+
+theorem no_global_color_finite_prefix (K : Nat) (E : Nat→Nat→Prop)
+    (h : ¬∃ f : Nat→Fin K,ProperColor K E f) :
+    ∃ V,¬∃ f : Fin V→Fin K,∀ i j,E i.val j.val→f i≠f j := by
+  classical
+  apply Classical.byContradiction
+  intro hn
+  apply h
+  apply all_prefix_colorable_global
+  intro V
+  apply Classical.byContradiction
+  intro hv
+  exact hn ⟨V,hv⟩
+
+/-- In particular no cofinal independent set (the cofinal rectangle
+failure) entails some finite certificate for each fixed K. No
+finite bound on such bad witnesses or their depth indices proved. -/
+theorem no_cofinal_independent_finite_prefix (K : Nat) (E : Nat→Nat→Prop)
+    (h : ¬CofinalIndependent E) :
+    ∃ V,¬∃ f : Fin V→Fin K,∀ i j,E i.val j.val→f i≠f j :=
+  no_global_color_finite_prefix K E (fun ⟨f,hf⟩=>h (finite_color_cofinal_independent K E f hf))
+
+theorem compatible_cofinal_failure_certificate (N r : Nat) (C : LimitCap)
+    (h : ¬CofinalIndependent (CompatibleEdge N r C)) :
+    ∃ G : GraphCertificate,verifyCompatibleGraph N r C G=true := by
+  obtain ⟨V,hV⟩ := no_cofinal_independent_finite_prefix N (CompatibleEdge N r C) h
+  let vs := List.range V
+  have hs : vs.length=V := List.length_range
+  have he : ¬∃ f : Fin vs.length→Fin N,InducedCompatibleProper N r C vs f := by
+    rintro ⟨f,hf⟩
+    apply hV
+    let g (i : Fin V) : Fin N := f (Fin.cast hs.symm i)
+    refine ⟨g,?_⟩
+    intro i j hed
+    have hi : vs.getD i.val 0=i.val := by
+      unfold vs
+      rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem (by rw [List.length_range];exact i.isLt)]
+      simp
+    have hj : vs.getD j.val 0=j.val := by
+      unfold vs
+      rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem (by rw [List.length_range];exact j.isLt)]
+      simp
+    apply hf (Fin.cast hs.symm i) (Fin.cast hs.symm j)
+    change CompatibleEdge N r C (vs.getD i.val 0) (vs.getD j.val 0)
+    rw [hi,hj]
+    exact hed
+  obtain ⟨G,_,hG⟩ := finite_compatible_high_chromatic_certificate N r C vs he
+  exact ⟨G,hG⟩
+
+#print axioms goodColoring_mem
+#print axioms take_getD
+#print axioms goodColoring_take
+#print axioms tower_color_agrees
+#print axioms all_prefix_colorable_global
+#print axioms no_global_color_finite_prefix
+#print axioms no_cofinal_independent_finite_prefix
+#print axioms compatible_cofinal_failure_certificate
+#print axioms compatibleRecords_verified
+#print axioms compatibleRecords_cover
+#print axioms finite_compatible_high_chromatic_certificate
+#print axioms finite_compatible_clique_certificate
+#print axioms symbol_same_iff_parity
+#print axioms compatible_prefix_proper
+#print axioms same_time_period_compatible
+#print axioms longSix_compatible_colored
+#print axioms compatible_clique_bound
+#print axioms verifyCompatible_obstruction
+#print axioms verifyCompatibleAll_no_N
+#print axioms pickRecord_sound
+#print axioms pickRecord_complete
+#print axioms inducedEdges_verified
+#print axioms inducedEdges_cover
+#print axioms finite_induced_high_chromatic_certificate
+#print axioms finite_clique_certificate
+#print axioms checkRecord_sound
+#print axioms checkRecord_complete
+#print axioms vecPool_spec
+#print axioms assignment_of_color
+#print axioms color_getD
+#print axioms checkNoColor_sound
+#print axioms checkNoColor_complete
+#print axioms checkNoColor_exact
+#print axioms verifyGraph_obstruction
+#print axioms verifyAllProfiles_no_N
+#print axioms finite_color_cofinal_independent
+#print axioms anchor_cofinal_independent
+#print axioms anchor_clique_bound
+#print axioms toy_cofinal_independent
+#print axioms toy_not_finite_colorable
+#print axioms longSix_graph_colored
+#print axioms longSix_no_N_of_no_coloring
+#print axioms longSix_no_N_of_no_cofinal_independent
+#print axioms crossEdge_symm
+#print axioms crossHit_witness
+#print axioms anchorEdge_symm
+#print axioms finiteBad_rejected_ready
+#print axioms sameColor_no_anchorHit
+#print axioms full_color_proper
+#print axioms timePeriod_props
+#print axioms timePeriod_large
+#print axioms small_time_periods
+#print axioms timePeriod_fields
+#print axioms compressed_same_full
+#print axioms graphColor_proper
+#print axioms colorCount_large
+#print axioms colorCount_small
+end Native790.CapCrossGraph
