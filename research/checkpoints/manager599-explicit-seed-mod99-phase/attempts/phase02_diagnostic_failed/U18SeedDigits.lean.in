@@ -1,0 +1,240 @@
+import P196.Foundations.LychrelDigitSums
+namespace P196.Direct196Nongrowth.U18Explicit599
+open DecimalDigits Lychrel196
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 200000
+
+#eval do
+  let out ← IO.getStdout
+  out.putStrLn "ELABORATING seedWidth"
+  out.flush
+def seedWidth (n : Nat) : Nat := 22+2*n
+/-- Ordinary decimal word1499, then n+7 eights, n+7 sevens, then5300. -/
+#eval do
+  let out ← IO.getStdout
+  out.putStrLn "ELABORATING seedDigits"
+  out.flush
+def seedDigits (n i : Nat) : Nat :=
+  if i<2 then 0 else if i=2 then 3 else if i=3 then 5
+  else if i<n+11 then 7 else if i<2*n+18 then 8
+  else if i<2*n+20 then 9 else if i=2*n+20 then 4
+  else if i=2*n+21 then 1 else 0
+#eval do
+  let out ← IO.getStdout
+  out.putStrLn "ELABORATING seed"
+  out.flush
+def seed (n : Nat) : Nat := value (seedDigits n) (seedWidth n)
+
+#eval do
+  let out ← IO.getStdout
+  out.putStrLn "ELABORATING digits_bounded"
+  out.flush
+private theorem digits_bounded (n i : Nat) : seedDigits n i≤9 := by
+  unfold seedDigits
+  repeat first | omega | split
+#eval do
+  let out ← IO.getStdout
+  out.putStrLn "ELABORATING leading_one"
+  out.flush
+private theorem leading_one (n : Nat) :
+    seedDigits n (seedWidth n-1)=1 := by
+  unfold seedDigits seedWidth
+  repeat first | omega | split
+
+#eval do
+  let out ← IO.getStdout
+  out.putStrLn "ELABORATING canonical_seed"
+  out.flush
+theorem canonical_seed (n : Nat) :
+    Canonical (seed n) (seedDigits n) (seedWidth n) := by
+  refine ⟨by unfold seedWidth; omega,?_,?_,rfl⟩
+  · intro i _
+    exact digits_bounded n i
+  · rw [leading_one]
+    decide
+
+#eval do
+  let out ← IO.getStdout
+  out.putStrLn "ELABORATING seed_positive"
+  out.flush
+theorem seed_positive (n : Nat) : 0<seed n := by
+  exact value_positive (seedDigits n) (seedWidth n)
+    (canonical_seed n).1 (canonical_seed n).2.2.1
+
+
+#eval do
+  let out ← IO.getStdout
+  out.putStrLn "ELABORATING pairWeight"
+  out.flush
+private def pairWeight (r k : Nat) : Nat :=
+  if k=0 then 0 else if k=1 then 53 else if k<r+5 then 77
+  else if k=r+5 then 87 else if k<2*r+9 then 88
+  else if k=2*r+9 then 99 else if k=2*r+10 then 14 else 0
+
+#eval do
+  let out ← IO.getStdout
+  out.putStrLn "ELABORATING pairTotal"
+  out.flush
+private def pairTotal (r k : Nat) : Nat :=
+  53 * min (k-1) 1 + 77 * min (k-2) (r+3) +
+  87 * min (k-(r+5)) 1 + 88 * min (k-(r+6)) (r+3) +
+  99 * min (k-(2*r+9)) 1 + 14 * min (k-(2*r+10)) 1
+
+#eval do
+  let out ← IO.getStdout
+  out.putStrLn "ELABORATING pair_digits"
+  out.flush
+private theorem pair_digits (r k : Nat) :
+    seedDigits (2*r) (2*k) + 10*seedDigits (2*r) (2*k+1) =
+      pairWeight r k := by
+  unfold seedDigits pairWeight
+  repeat first | omega | split
+
+#eval do
+  let out ← IO.getStdout
+  out.putStrLn "ELABORATING pairTotal_succ"
+  out.flush
+private theorem pairTotal_succ (r k : Nat) :
+    pairTotal r (k+1) = pairTotal r k + pairWeight r k := by
+  unfold pairTotal pairWeight
+  repeat first | omega | split
+
+#eval do
+  let out ← IO.getStdout
+  out.putStrLn "ELABORATING value_pairs_mod99"
+  out.flush
+private theorem value_pairs_mod99 (r k : Nat) :
+    value (seedDigits (2*r)) (2*k) % 99 = pairTotal r k % 99 := by
+  induction k with
+  | zero => simp [value, pairTotal]
+  | succ k ih =>
+    have h0 : 10^(2*k)%99=1 := by
+      rw [AstraModular.ten_pow_mod99]
+      have hp : (2*k)%2=0 := by omega
+      simp [hp]
+    have h1 : 10^(2*k+1)%99=10 := by
+      rw [AstraModular.ten_pow_mod99]
+      have hp : (2*k+1)%2≠0 := by omega
+      simp [hp]
+    rw [show 2*(k+1)=(2*k+1)+1 by omega, value, value]
+    rw [pairTotal_succ, ← pair_digits]
+    simp only [Nat.add_mod, Nat.mul_mod, h0, h1, Nat.mod_mod,
+      Nat.mul_one, Nat.reduceMod, ih]
+    omega
+
+/-- Exact modulo99 phase for the even-index explicit decimal family. -/
+#eval do
+  let out ← IO.getStdout
+  out.putStrLn "ELABORATING seed_mod99"
+  out.flush
+theorem seed_mod99 (r : Nat) :
+    seed (2*r) % 99 = (55+66*r)%99 := by
+  have hw : seedWidth (2*r)=2*(2*r+11) := by unfold seedWidth; omega
+  unfold seed
+  rw [hw, value_pairs_mod99]
+  unfold pairTotal
+  omega
+
+
+#eval do
+  let out ← IO.getStdout
+  out.putStrLn "ELABORATING orbit_mod9_power"
+  out.flush
+private theorem orbit_mod9_power (n k : Nat) :
+    orbit n k % 9 = (2^k*n)%9 := by
+  induction k with
+  | zero => simp [orbit]
+  | succ k ih =>
+    rw [orbit, step_mod9, Nat.mul_mod, ih]
+    simp only [Nat.pow_succ, Nat.mul_mod, Nat.mod_mod,
+      Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
+
+#eval do
+  let out ← IO.getStdout
+  out.putStrLn "ELABORATING orbit_eight_mod9"
+  out.flush
+private theorem orbit_eight_mod9 (n k : Nat) :
+    orbit n (k+8)%9 = (4*(orbit n k))%9 := by
+  rw [orbit_mod9_power, Nat.pow_add]
+  simp only [Nat.mul_mod, orbit_mod9_power, Nat.reducePow, Nat.reduceMod,
+    Nat.mod_mod, Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
+
+#eval do
+  let out ← IO.getStdout
+  out.putStrLn "ELABORATING actual_phase_mod9"
+  out.flush
+private theorem actual_phase_mod9 (r : Nat) :
+    orbit 196 (38+8*r)%9 = (1+3*r)%9 := by
+  induction r with
+  | zero =>
+    rw [orbit_mod9_power]
+    decide
+  | succ r ih =>
+    rw [show 38+8*(r+1)=(38+8*r)+8 by omega, orbit_eight_mod9]
+    rw [Nat.mul_mod, ih]
+    omega
+
+#eval do
+  let out ← IO.getStdout
+  out.putStrLn "ELABORATING mod99_of_mod9_and11"
+  out.flush
+private theorem mod99_of_mod9_and11 (a b : Nat)
+    (h9 : a%9=b%9) (ha : a%11=0) (hb : b%11=0) :
+    a%99=b%99 := by
+  have a9 : (a%99)%9=a%9 := Nat.mod_mod_of_dvd a (by decide)
+  have b9 : (b%99)%9=b%9 := Nat.mod_mod_of_dvd b (by decide)
+  have a11 : (a%99)%11=0 := by
+    rw [Nat.mod_mod_of_dvd a (by decide : 11∣99),ha]
+  have b11 : (b%99)%11=0 := by
+    rw [Nat.mod_mod_of_dvd b (by decide : 11∣99),hb]
+  have al := Nat.mod_lt a (by decide : 0<99)
+  have bl := Nat.mod_lt b (by decide : 0<99)
+  omega
+
+/-- The explicit seeds have the exact modulo99 phase of the indicated196 ages. -/
+#eval do
+  let out ← IO.getStdout
+  out.putStrLn "ELABORATING seed_phase_matches196"
+  out.flush
+theorem seed_phase_matches196 (r : Nat) :
+    seed (2*r)%99 = orbit 196 (38+8*r)%99 := by
+  have h9 := actual_phase_mod9 r
+  have h11 := AstraModular.orbit_mod11_eq_zero_of_six_le
+    196 (38+8*r) (by decide) (by omega)
+  have h9' : (orbit 196 (38+8*r)%99)%9=(1+3*r)%9 := by
+    simpa only [Nat.mod_mod_of_dvd _ (by decide : 9∣99)] using h9
+  have h11' : (orbit 196 (38+8*r)%99)%11=0 := by
+    simpa only [Nat.mod_mod_of_dvd _ (by decide : 11∣99)] using h11
+  have hb := Nat.mod_lt (orbit 196 (38+8*r)) (by decide : 0<99)
+  rw [seed_mod99]
+  omega
+
+/-- Exact modulo99 alignment persists along the two actual numeric orbits. -/
+#eval do
+  let out ← IO.getStdout
+  out.putStrLn "ELABORATING all_orbit_phases_match196"
+  out.flush
+theorem all_orbit_phases_match196 (r t : Nat) :
+    orbit (seed (2*r)) t %99 = orbit 196 (38+8*r+t)%99 := by
+  have hs11 : seed (2*r)%11=0 := by
+    have h := congrArg (fun x => x%11) (seed_phase_matches196 r)
+    simp only [Nat.mod_mod_of_dvd _ (by decide : 11∣99)] at h
+    rw [h]
+    exact AstraModular.orbit_mod11_eq_zero_of_six_le
+      196 (38+8*r) (by decide) (by omega)
+  induction t with
+  | zero => simpa only [orbit, Nat.add_zero] using seed_phase_matches196 r
+  | succ t ih =>
+    have h9 := congrArg (fun x => x%9) ih
+    simp only [Nat.mod_mod_of_dvd _ (by decide : 9∣99)] at h9
+    apply mod99_of_mod9_and11
+    · simp only [Nat.add_succ, orbit, step_mod9, Nat.mul_mod, h9]
+    · exact Nat.mod_eq_zero_of_dvd
+        (AstraModular.orbit_preserves_dvd11 (seed (2*r)) (t+1)
+          (Nat.dvd_of_mod_eq_zero hs11))
+    · exact AstraModular.orbit_mod11_eq_zero_of_six_le
+        196 (38+8*r+(t+1)) (by decide) (by omega)
+
+end P196.Direct196Nongrowth.U18Explicit599
