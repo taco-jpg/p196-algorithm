@@ -1,0 +1,265 @@
+import OrbitMass
+import FirstDivergence
+
+/-!
+Reduction using only the concrete 196 orbit. Under a universal exclusion and
+in the absence of an actual hit, every literal row retains a quotient route
+to Bad for every positive k. Arbitrarily large blocks can be deleted or
+repeated with the same quotient endpoints across any prescribed duration.
+-/
+
+namespace Fusion196.OrbitRoute
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Agent104.DFASafety.DFAStatePadding
+open Fusion196.TerminalSaturation Fusion196.UniversalProfiles Fusion196.OrbitCuts
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 3500000
+
+def NoFinite : Prop := ∀ (N : Nat) (M : DFA N), Closed M → Safe M →
+    ¬ M.accepts ⟨[7], some 18⟩
+
+theorem actual (i : Nat) : Genuine i (OrbitCuts.row i) := by
+  induction i with
+  | zero => rw [show OrbitCuts.row 0 = seed by decide +kernel]; exact .init
+  | succ i ih => exact .advance (W i) (Q i) ih (legal i)
+
+theorem functional {L J : Nat} {q r : Nat → Nat}
+    (ha : Admissible L q) (hb : Admissible J r)
+    (he : foldPrefix L q = foldPrefix J r) :
+    foldPrefix (nextWidth q L) (nextColumns q L) =
+      foldPrefix (nextWidth r J) (nextColumns r J) := by
+  have hw := congrArg UniversalProfiles.digits he
+  rw [digits_fold,digits_fold] at hw
+  subst J
+  have hc : inputCenter L q = inputCenter L r := congrArg Word.center he
+  have hpairs : List.ofFn (fun i : Fin (L/2) => q i.val) =
+      List.ofFn (fun i : Fin (L/2) => r i.val) := congrArg Word.pairs he
+  have hqr (i : Nat) (hi : i < L/2) : q i = r i := by
+    have ht := congrArg (fun xs : List Nat => xs[i]?) hpairs
+    have h1 : i < (List.ofFn (fun j : Fin (L/2) => q j.val)).length := by
+      simpa only [List.length_ofFn] using hi
+    have h2 : i < (List.ofFn (fun j : Fin (L/2) => r j.val)).length := by
+      simpa only [List.length_ofFn] using hi
+    rw [List.getElem?_eq_getElem h1,List.getElem?_eq_getElem h2] at ht
+    simpa only [List.getElem_ofFn,Option.some.injEq] using ht
+  let p := actualState L q
+  have hp : Accepts L q p := actual_accepts _ _ ha
+  have hr : Accepts L r p := by
+    refine ⟨hp.1,?_,?_⟩
+    · intro i hi
+      rw [← hqr _ hi]
+      exact hp.2.1 i hi
+    · rw [← hc]
+      exact hp.2.2
+  rw [← accepting_output L q p ha hp, ← accepting_output L r p hb hr]
+  have hout : part (emissions q p) 0 (L/2) = part (emissions r p) 0 (L/2) := by
+    unfold part
+    congr 1
+    funext j
+    simp only [Nat.add_zero,emissions,hqr _ j.isLt]
+  change Word.mk (part (emissions q p) 0 (L/2) ++ (terminalExtra (p (L/2)) (inputCenter L q)).toList)
+      (terminalCenter (p (L/2)) (inputCenter L q)) =
+    Word.mk (part (emissions r p) 0 (L/2) ++ (terminalExtra (p (L/2)) (inputCenter L r)).toList)
+      (terminalCenter (p (L/2)) (inputCenter L r))
+  rw [hout,hc]
+
+variable {k K N : Nat}
+def Sees (k : Nat) (M : DFA N) : Prop := ∀ u v, cell M u = cell M v → Same k u v
+
+theorem smaller_same (M : DFA N) (hm : Sees k M) (hN : N ≤ K)
+    {u v : Word} (hu : BoundedLetters u) (hv : BoundedLetters v) (he : Same K u v) : Same k u v := by
+  have hp : (pad M hN).run (liftState hN M.start) u.pairs =
+      (pad M hN).run (liftState hN M.start) v.pairs := by
+    rw [← eval_run (pad M hN) _ hu, ← eval_run (pad M hN) _ hv, he.1]
+  rw [run_pad,run_pad] at hp
+  have eq : M.run M.start u.pairs = M.run M.start v.pairs := Fin.ext (congrArg Fin.val hp)
+  apply hm
+  unfold cell
+  rw [eq,he.2]
+
+theorem smaller_future (M : DFA N) (hm : Sees k M) (hN : N ≤ K)
+    {w : Word} (hw : BoundedLetters w) (hf : Future K w) : Future k w := by
+  induction hf with
+  | halt L q ha hb he => exact .halt L q ha hb (smaller_same M hm hN hw (fold_bounded ha) he)
+  | edge L q ha he _ ih =>
+    exact .edge L q ha (smaller_same M hm hN hw (fold_bounded ha) he)
+      (ih (fold_bounded (NormalizationBridge.admissible_next q L ha)))
+
+theorem every_tail (hn : NoFinite) (hh : ¬ RealHit) (k : Nat) (hk : 0 < k) (n : Nat) :
+    Future k (OrbitCuts.row n) := by
+  obtain ⟨N,M,hm⟩ := universal_observer k hk
+  let P := N+n+10
+  have bad : Obstruction P := by
+    apply Classical.byContradiction
+    intro h
+    obtain ⟨d,D,hc,hs,hseed⟩ := certificate_of_gap P (by dsimp [P]; omega) h
+    exact hn d D hc hs hseed
+  obtain ⟨w,hw,L,q,ha,hb,he⟩ := bad
+  have h0 : Future P seed := path_future hw (.halt L q ha hb he)
+  have follow (i : Nat) (hi : i ≤ n) : Future P (OrbitCuts.row i) := by
+    induction i with
+    | zero => rw [show OrbitCuts.row 0 = seed by decide +kernel]; exact h0
+    | succ i ih =>
+      have hg := actual i
+      have hbnd := hg.length.1
+      have hl : (OrbitCuts.row i).pairs.length+2 < P := by
+        have hx := hg.length.2
+        unfold UniversalProfiles.digits at hx
+        dsimp only [P]
+        omega
+      cases ih (by omega) with
+      | halt J r had hr hswitch =>
+        have heq := hswitch.short hbnd (fold_bounded had) hl
+        rw [heq] at hg
+        exact False.elim (hh ⟨i,J,r,hg,had,hr⟩)
+      | edge J r had hswitch tail =>
+        have heq := hswitch.short hbnd (fold_bounded had) hl
+        have ht : OrbitCuts.row (i+1) = foldPrefix (nextWidth r J) (nextColumns r J) :=
+          functional (legal i) had heq
+        rw [ht]
+        exact tail
+  exact smaller_future M hm (show N ≤ P by dsimp only [P]; omega)
+    (actual n).length.1 (follow n (Nat.le_refl _))
+
+theorem splice_cell (M : DFA N) (n i j z : Nat)
+    (hij : i ≤ j) (hj : j ≤ W n/2) (he : before M n i = before M n j) :
+    cell M (splice i j z (OrbitCuts.row n)) = cell M (OrbitCuts.row n) := by
+  have hu : part (Q n) 0 j = part (Q n) 0 i ++ part (Q n) i (j-i) := by
+    simpa only [Nat.zero_add, Nat.add_sub_of_le hij] using part_add (Q n) 0 i (j-i)
+  unfold before at he
+  rw [hu, M.run_append] at he
+  have h0 := alter_part (Q n) i j (W n/2) z hij hj []
+  simp only [List.append_nil] at h0
+  apply Prod.ext
+  · change M.run M.start (alter i j z (part (Q n) 0 (W n/2))) =
+      M.run M.start (part (Q n) 0 (W n/2))
+    rw [h0, part_three (Q n) _ i j hij hj, M.run_append, M.run_append,
+      run_copies M _ _ he.symm, M.run_append, M.run_append, ← he]
+  · rfl
+
+theorem pack_injective {r a b x y : Nat} (ha : a < r) (hb : b < r)
+    (h : a+r*x = b+r*y) : a = b ∧ x = y := by
+  have hx : ¬ x < y := by
+    intro ht
+    have hh := Nat.mul_le_mul_left r ht
+    rw [Nat.mul_succ] at hh
+    omega
+  have hy : ¬ y < x := by
+    intro ht
+    have hh := Nat.mul_le_mul_left r ht
+    rw [Nat.mul_succ] at hh
+    omega
+  have he : x = y := by omega
+  subst y
+  omega
+
+theorem joint (M : DFA N) (start h B : Nat) :
+    ∃ n i j, start ≤ n ∧ 0 < i ∧ i < j ∧ j ≤ W n/2 ∧
+      before M n i = before M n j ∧ before M (n+h) i = before M (n+h) j ∧
+      (∀ d, d < h → port (n+d) i = port (n+d) j) ∧
+      ∀ d, d ≤ h → B < (part (Q (n+d)) i (j-i)).sum := by
+  let R := N*40^h
+  obtain ⟨n,hn,hm⟩ := large_last start h ((2^h*B+18)*(R*N))
+  have hw := grows_add n h
+  let key (i : Nat) := OrbitCuts.profile M n i h + R*(before M (n+h) i).val
+  have key_lt (i : Nat) (hi : 0 < i) (ht : i ≤ W n/2) : key i < R*N := by
+    have h1 : OrbitCuts.profile M n i h < R := profile_bound M n i h hi ht
+    have h2 := Nat.mul_le_mul_left R (before M (n+h) i).isLt
+    rw [Nat.mul_succ] at h2
+    dsimp only [key]
+    omega
+  obtain ⟨i,j,hi,hij,hj,he,hk⟩ :=
+    large_collision (Q (n+h)) (2^h*B) hm
+      (fun i hi => (legal (n+h)).2.2.1 i (by omega)) key key_lt
+  dsimp only [key] at he
+  obtain ⟨h1,h2⟩ := pack_injective (r := R)
+    (profile_bound M n i h hi (by omega)) (profile_bound M n j h (by omega) hj) he
+  obtain ⟨hb,hp⟩ := profile_eq M n i j h hi hij hj h1
+  refine ⟨n,i,j,hn,hi,hij,hj,hb,Fin.ext h2,hp,?_⟩
+  let f (d : Nat) := (part (Q (n+d)) i (j-i)).sum
+  have ht (d : Nat) (hd : d < h) : f (d+1) ≤ 2*f d := by
+    have hw' := grows_add n d
+    obtain ⟨c,hc⟩ := row_balance (n+d) i j (by omega) (by omega) (hp d hd)
+    change (part (Q (n+d+1)) i (j-i)).sum ≤ 2 * (part (Q (n+d)) i (j-i)).sum
+    omega
+  intro d hd
+  change B < f d
+  apply Nat.lt_of_not_ge
+  intro hle
+  have hu := Nat.le_trans (later f h ht d hd) (Nat.mul_le_mul_left (2^h) hle)
+  exact (Nat.not_le_of_lt hk) hu
+
+theorem retarget {u v : Word} (h : Same k u v) (hg : Future k v) : Future k u := by
+  cases hg with
+  | halt L q ha hb he => exact .halt L q ha hb ⟨h.1.trans he.1,h.2.trans he.2⟩
+  | edge L q ha he t => exact .edge L q ha ⟨h.1.trans he.1,h.2.trans he.2⟩ t
+
+/-- A single common continuation for all nontrivial multiplicities. The
+middle h transitions have no substitution anywhere. -/
+def StripChallenge (k start h B : Nat) : Prop :=
+  ∃ n i j w, start ≤ n ∧ 0 < i ∧ i < j ∧ j ≤ W n/2 ∧
+    (∀ d, d ≤ h → B < (part (Q (n+d)) i (j-i)).sum) ∧
+    Future k w ∧ ∀ m : Nat, m ≠ 1 →
+      Same k (OrbitCuts.row n) (splice i j m (OrbitCuts.row n)) ∧
+      (∀ d, d < h → Step (splice i j m (OrbitCuts.row (n+d))) (splice i j m (OrbitCuts.row (n+d+1)))) ∧
+      Same k (splice i j m (OrbitCuts.row (n+h))) w
+
+theorem challenge (hno : NoFinite) (hh : ¬ RealHit) (k : Nat) (hk : 0 < k)
+    (start h B : Nat) : StripChallenge k start h B := by
+  obtain ⟨N,M,hm⟩ := universal_observer k hk
+  obtain ⟨n,i,j,hn,hi,hij,hj,he,hend,hp,hb⟩ := joint M start h B
+  refine ⟨n,i,j,OrbitCuts.row (n+h),hn,hi,hij,hj,hb,every_tail hno hh k hk (n+h),?_⟩
+  intro m _
+  refine ⟨hm _ _ (splice_cell M n i j m (by omega) hj he).symm,?_,?_⟩
+  · intro d hd
+    have hw := grows_add n d
+    exact splice_step _ _ (legal (n+d)) i j m (by omega) (by omega) (hp d hd)
+  · have hw := grows_add n h
+    exact hm _ _ (splice_cell M (n+h) i j m (by omega) (by omega) hend)
+
+theorem use_deletion {start h B : Nat} (hc : StripChallenge k start h B) : Obstruction k := by
+  obtain ⟨n,i,j,w,_,_,_,_,_,hf,all⟩ := hc
+  obtain ⟨hi,steps,he⟩ := all 0 (by decide)
+  let f (d : Nat) := splice i j 0 (OrbitCuts.row (n+d))
+  have back (d : Nat) (hd : d ≤ h) (ht : Future k (f d)) : Future k (f 0) := by
+    induction d with
+    | zero => exact ht
+    | succ d ih =>
+      obtain ⟨L,q,ha,hin,hout⟩ := steps d (by omega)
+      have hi' : foldPrefix L q = f d := hin
+      have ho' : foldPrefix (nextWidth q L) (nextColumns q L) = f (d+1) := hout
+      apply ih (by omega)
+      rw [← hi']
+      rw [← ho'] at ht
+      exact .edge L q ha ⟨rfl,rfl⟩ ht
+  have h0 := back h (Nat.le_refl _) (retarget he hf)
+  exact (retarget hi h0).from_path ((actual n).path k)
+
+theorem no_finite_iff_strips :
+    NoFinite ↔ RealHit ∨ ∀ k, 0 < k → ∀ start h B, StripChallenge k start h B := by
+  constructor
+  · intro hno
+    by_cases hh : RealHit
+    · exact Or.inl hh
+    · exact Or.inr (challenge hno hh)
+  · rintro (hh | hc)
+    · exact no_finite_dfa_196_iff_first.mpr (Or.inl hh)
+    · intro N M hclosed hsafe
+      exact excludes (use_deletion (hc N M.positive 0 0 0)) M hclosed hsafe
+
+#print axioms actual
+#print axioms functional
+#print axioms smaller_future
+#print axioms every_tail
+#print axioms splice_cell
+#print axioms joint
+#print axioms retarget
+#print axioms challenge
+#print axioms use_deletion
+#print axioms no_finite_iff_strips
+end Fusion196.OrbitRoute
