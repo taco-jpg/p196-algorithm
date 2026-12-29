@@ -1,0 +1,64 @@
+function assembleNext26Original142({boxes,extraPins=[],builderPin,invocationPin},U){
+ const checks=[];function ok(l,v){checks.push({label:l,pass:!!v});if(!v)throw Error(l);}function eq(l,a,b){ok(l,U.eq(a,b));}
+ function clean(p){return {path:p.path,blob:p.blob||p.git_blob_sha||p.git_blob,bytes:p.bytes,sha256:p.sha256};}
+ function valid(p,l){const q=clean(p);ok(l+" pin",typeof q.path==="string"&&!q.path.startsWith("/")&&!q.path.split("/").some(x=>!x||x==="."||x==="..")&&/^[a-f0-9]{40}$/.test(q.blob)&&Number.isInteger(q.bytes)&&q.bytes>=0&&/^[a-f0-9]{64}$/.test(q.sha256));return q;}
+ function read(k,parse=true){const b=boxes[k];ok(k+" box",!!b&&typeof b.raw==="string");const p=valid(b.pin,k);eq(k+" bytes",U.bytes(b.raw),p.bytes);eq(k+" Git",U.git(b.raw),p.blob);eq(k+" SHA256",U.sha256(b.raw),p.sha256);return parse?JSON.parse(b.raw):b.raw;}
+ function ptr(x,p){if(!p)return x;for(const k of p.slice(1).split("/"))x=x[k.replace(/~1/g,"/").replace(/~0/g,"~")];return x;}
+ const H=read("H"),P=read("proposal"),C=read("controls"),M0=read("oldM"),K=read("contract"),B=read("binding"),R=read("registry"),D=read("DATA"),PARENT=read("parent_binding"),W=read("wrapper",false),PUB=read("publisher",false),WF=read("workflow",false);
+ eq("exact12 boxes",Object.keys(boxes).sort(),["H","proposal","controls","oldM","contract","binding","registry","DATA","parent_binding","wrapper","publisher","workflow"].sort());
+ const PB={commit:PARENT.parent_commit,tree:PARENT.parent_tree};
+ eq("H selected",boxes.H.pin.blob,"70048ed5fc7b5f48217d25c8f925995cabcd7ae0");eq("proposal selected",boxes.proposal.pin.blob,"54280a4c8feb7442dd55a39904aa19d8e022d090");eq("controls selected",boxes.controls.pin.blob,"bcf183102e572cc51d078ea66dd6f0eef711ba48");
+ eq("fixed parent commit",PB.commit,"0954e4fc5adc772eed54a0d12280b02419d9bb27");eq("fixed parent tree",PB.tree,"93dcd4a09c6f9d70e2622fab2ef71a5b70e872a4");
+ eq("parent binding schema",PARENT.schema,"R94_C330_NEXT26_ACTUAL_PARENT333_BINDING_V1");eq("parent binding exact",boxes.parent_binding.pin.blob,"7400c04b7238cd76075ee819160300d1b1d25dc9");
+ eq("parent current success",PARENT.status,"PASS");eq("parent current metadata",PARENT.genuine_current_tree_read,true);eq("parent complete listings",PARENT.complete_nonrecursive_Git_tree_metadata,true);eq("parent conflicts",PARENT.conflicts,[]);
+ eq("parent expected333",PARENT.expected_runtime_pins,P.manifest_template.files);eq("parent counts",PARENT.counts,{expected:333,existing_exact:329,absent:4,conflicts:0});
+ const managed=PARENT.same_existing.map((p,i)=>valid(p,"exact existing "+i)).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+ eq("329 unique known runtime paths",new Set(managed.map(p=>p.path)).size,329);
+ const absent=new Set(PARENT.absent_new_gate_aliases.map(p=>p.path));
+ eq("exact four absent aliases",PARENT.absent_new_gate_aliases.map(clean).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0),Object.values(P.current_aliases).map(clean).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0));
+ for(const p of managed){const r=PARENT.physical_rows[p.path];ok("fresh physical old runtime "+p.path,r&&r.mode==="100644"&&r.type==="blob"&&r.sha===p.blob&&r.size===p.bytes);}
+ const parentMap=new Map(managed.map(p=>[p.path,p])),physical=[],parentKnown=managed;
+ const selected=H.selected_output_pins;
+ for(const k of ["proposal","controls","wrapper","binding","contract","registry","publisher","workflow"])eq("selected complete output "+k,clean(boxes[k].pin),clean(selected[k]));
+ eq("controls output bindings",C.outputs_before_controls,Object.fromEntries(Object.entries(selected).filter(([k])=>k!=="controls")));
+ eq("whole immutable oldM",clean(P.old_manifest),clean(boxes.oldM.pin));eq("oldM identity",U.git(boxes.oldM.raw),"99f4b55c6823524b58e33364871343fc3f5934e3");
+ eq("scope same",K.scope,H.scope);eq("binding scope",B.scope,H.scope);eq("proposal scope",P.scope,H.scope);eq("targets same",P.manifest_template.targets,K.targets);
+ eq("26/39/342/142",[K.targets.length,K.targets.reduce((n,t)=>n+t.endpoints.length,0),K.targets.reduce((n,t)=>n+t.full_explicit_inputs,0),B.accepted_original_count],[26,39,342,142]);
+ eq("DATA schema",D.schema,"R94_C329_NEXT26_ORIGINAL142_GENUINE_DATA_V1");ok("genuine independent reviewer",typeof D.reviewer==="string"&&!["verification_route","/root/verification_route"].includes(D.reviewer));
+ for(const k of ["genuine_independent_DATA","whole_DATA","all_checks_pass"])eq("positive DATA "+k,D[k],true);
+ eq("DATA blocking",D.blocking_findings,[]);eq("DATA corrections",D.subject_corrections,[]);ok("DATA real check count",Number.isInteger(D.check_count)&&D.check_count>0);eq("DATA exact scope",D.scope,H.scope);
+ for(const [k,p]of Object.entries({reviewed_handoff:boxes.H.pin,reviewed_constructor:H.constructor,reviewed_proposal:boxes.proposal.pin,reviewed_wrapper:boxes.wrapper.pin,reviewed_contract:boxes.contract.pin,reviewed_recovery_binding:boxes.binding.pin}))eq("DATA "+k,clean(D[k]),clean(p));
+ eq("DATA all9 output pins",D.reviewed_output_pins,selected);
+ eq("runtime333",P.runtime_file_count,333);eq("runtime count",P.manifest_template.files.length,333);eq("runtime hash",U.sha256(U.canonical(P.manifest_template.files)),P.runtime_file_table_sha256);
+ const known=new Map(parentMap),requested=new Map();const ignoredEqual=[];
+ function add(p,label){const q=valid(p,label);if(known.has(q.path)){eq("existing exact "+q.path,known.get(q.path),q);ignoredEqual.push(q.path);}else{known.set(q.path,q);requested.set(q.path,q);}return q;}
+ for(const p of M0.files){const q=clean(p);eq("literal old runtime at parent "+p.path,parentMap.get(p.path),q);}
+ const historical={...P.historical_aliases};for(const [group,pins]of Object.entries(P.older_alias_groups))for(const[k,p]of Object.entries(pins))historical[group+"_"+k]=p;
+ for(const[k,p]of Object.entries(historical))eq("old alias preserved "+k,parentMap.get(p.path),clean(p));
+ for(const p of P.manifest_template.files)add(p,"frozen current runtime");
+ for(const [k,p]of Object.entries(P.current_aliases)){eq("current alias component "+k,[p.bytes,p.sha256],[({runner:boxes.wrapper,READY:boxes.binding,registry:boxes.registry,persist:boxes.publisher})[k].pin.bytes,({runner:boxes.wrapper,READY:boxes.binding,registry:boxes.registry,persist:boxes.publisher})[k].pin.sha256]);add(p,"current alias "+k);}
+ for(const [k,b]of Object.entries(boxes))add(b.pin,"actual fixed input "+k);
+ add(builderPin,"actual builder");add(invocationPin,"frozen actual invocation");for(const p of extraPins)add(p,"explicit preservation extra");
+ const baseFiles=new Map(P.manifest_template.files.map(p=>[p.path,clean(p)]));
+ for(const p of [boxes.H.pin,boxes.proposal.pin,boxes.controls.pin,boxes.DATA.pin,builderPin,invocationPin])baseFiles.set(p.path,clean(p));
+ const baseRuntime=[...baseFiles.values()].sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+ const plan={schema:"P196_C330_NEXT26_ORIGINAL142_ACTUAL_ASSEMBLY_PLAN_V1",author:"/root/verification_route",scope:H.scope,parent:{commit:PB.commit,tree:PB.tree,binding:boxes.parent_binding.pin,existing_runtime_count:managed.length,known_runtime_table_sha256:U.sha256(U.canonical(managed)),absent_current_gate_aliases:PARENT.absent_new_gate_aliases,full_repository_census_claimed:false},input_pins:Object.fromEntries(Object.entries(boxes).map(([k,b])=>[k,b.pin])),builder:builderPin,frozen_invocation:invocationPin,selected_outputs:selected,genuine_DATA:boxes.DATA.pin,whole_historical_manifest_pin:boxes.oldM.pin,whole_historical_manifest_raw:boxes.oldM.raw,historical_manifest_physically_unchanged:true,historical_aliases:historical,current_aliases:P.current_aliases,current_runtime_before_plan:baseRuntime,explicit_preservation_extras:extraPins,candidate_pre_output_entries:[...requested.values()].sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0),acyclic_exclusions:[P.actual_paths.assembly,P.actual_paths.manifest,P.actual_paths.manifest_alias,P.actual_paths.workflow,P.actual_paths.workflow_alias],native:"NOT_RUN",ref_actions:0,original_endpoint_calls:0};
+ function pin(path,s){return {path,blob:U.git(s),bytes:U.bytes(s),sha256:U.sha256(s)};}
+ const assemblyRaw=U.canonical(plan),assemblyPin=pin(P.actual_paths.assembly,assemblyRaw);add(assemblyPin,"actual assembly plan");baseFiles.set(assemblyPin.path,assemblyPin);
+ const manifest=JSON.parse(JSON.stringify(P.manifest_template));
+ manifest.independent_DATA={pin:boxes.DATA.pin,assertions:["schema","reviewer","genuine_independent_DATA","whole_DATA","all_checks_pass","check_count","blocking_findings","subject_corrections","scope","reviewed_handoff","reviewed_constructor","reviewed_proposal","reviewed_wrapper","reviewed_contract","reviewed_recovery_binding","reviewed_output_pins"].map(k=>({pointer:"/"+k,equals:D[k]}))};
+ manifest.files=[...baseFiles.values()].sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);manifest.parent={commit:PB.commit,tree:PB.tree,binding:boxes.parent_binding.pin};manifest.source_checkpoint=PB.source_checkpoint||{commit:PB.commit,tree:PB.tree};manifest.actual_assembly=assemblyPin;
+ manifest.provenance={producer_handoff:boxes.H.pin,selected_controls:boxes.controls.pin,proposal:boxes.proposal.pin,actual_builder:builderPin,frozen_actual_invocation:invocationPin,whole_historical_manifest:boxes.oldM.pin,all_historical_aliases_literal:true,restore142_only:true,target_acceptance:null};
+ eq("actual scope schema",manifest.schema,"P196_C329_NEXT26_ORIGINAL142_ACTUAL_V1");ok("publisher accepts current schema",PUB.includes('manifest["schema"]=="'+manifest.schema+'"'));eq("current original provider",manifest.original_admission,K.original_admission);
+ for(const k of ["base_commit","finite_branch","runtime","policy","source_parser"])eq("literal runtime "+k,manifest[k],M0[k]);
+ const manifestRaw=U.canonical(manifest),manifestPin=pin(P.actual_paths.manifest,manifestRaw),manifestAlias={...manifestPin,path:P.actual_paths.manifest_alias};add(manifestPin,"actual manifest source");add(manifestAlias,"actual manifest alias");
+ eq("one workflow digest slot",WF.split("__ACTUAL_MANIFEST_SHA256__").length,2);const workflowRaw=WF.replace("__ACTUAL_MANIFEST_SHA256__",manifestPin.sha256),workflowPin=pin(P.actual_paths.workflow,workflowRaw),workflowAlias={...workflowPin,path:P.actual_paths.workflow_alias};add(workflowPin,"actual workflow source");add(workflowAlias,"actual workflow alias");
+ for(const p of manifest.files)eq("actual runtime physical binding "+p.path,known.get(p.path),clean(p));
+ for(const k of Object.keys(P.current_aliases))eq("new alias selected "+k,known.get(P.current_aliases[k].path),clean(P.current_aliases[k]));
+ const additions=[...requested.values()].sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0),after=[...known.values()].sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+ eq("whole known parent inverse",after.filter(p=>!requested.has(p.path)),parentKnown);
+ const managedPaths=new Set(managed.map(p=>p.path));eq("whole known-runtime parent inverse",after.filter(p=>managedPaths.has(p.path)),managed);
+ eq("historical wholeM inverse",U.git(plan.whole_historical_manifest_raw),boxes.oldM.pin.blob);
+ ok("no known historical replacement",additions.every(p=>!parentMap.has(p.path)));eq("known count",after.length,parentKnown.length+additions.length);
+ return {schema:"R94_C330_NEXT26_ACTUAL_CONSTRUCTOR_RESULT_V1",author:"/root/verification_route",all_checks_pass:checks.every(r=>r.pass),check_count:checks.length,checks,output_raw:{assembly:assemblyRaw,manifest:manifestRaw,workflow:workflowRaw},output_pins:{assembly:assemblyPin,manifest:manifestPin,workflow:workflowPin},new_aliases:{...P.current_aliases,manifest:manifestAlias,workflow:workflowAlias},candidate_entries:additions,known_absent_gate_entries:additions.filter(p=>absent.has(p.path)),entries_requiring_actual_parent_comparison:additions.filter(p=>!absent.has(p.path)),actual_change_counts:null,required_final_rule:"Every proposed entry must be absent ADD or already identical at the exact parent; any MOD or DEL blocks activation. The333 runtime binding does not claim a full repository census.",known_runtime_parent_count:parentKnown.length,known_overlay_count:after.length,known_overlay_table_sha256:U.sha256(U.canonical(after)),full_repository_census_claimed:false,actual_runtime_file_count:manifest.files.length,metadata_construction_only:true,native:"NOT_RUN",ref_actions:0,original_endpoint_calls:0};
+}

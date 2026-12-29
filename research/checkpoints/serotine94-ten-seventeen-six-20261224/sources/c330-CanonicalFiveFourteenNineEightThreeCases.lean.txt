@@ -1,0 +1,125 @@
+import P196.Direct196Nongrowth.FiveFourteenNineEightFourthIncoming
+import P196.Direct196Nongrowth.TwoSeventeenFourFourExclusion
+import P196.Direct196Nongrowth.FourteenEighteenZeroEightExclusion
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Retain the accepted actual 5/14 history, its SAME predecessor and the complete
+five-case fourth-column refinement. The two imported canonical exclusions
+remove exactly [2,17,4,4] and [14,18,0,8]. Both calls use the SAME predecessor.
+Its width is proved at least five before either call; the growing width-four
+case is excluded by reflection. No earlier witness is chosen in this module.
+-/
+
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.FiveFourteenIncoming
+  Direct196Nongrowth.FiveFourteenNineEightFourthIncoming
+  Direct196Nongrowth.TwoSeventeenFourFourExclusion
+  Direct196Nongrowth.FourteenEighteenZeroEightExclusion
+
+namespace Direct196Nongrowth.CanonicalFiveFourteenNineEightThreeCases
+
+def FiveFourteenNineEightThreeCases (p : Nat → Nat) (L : Nat) : Prop :=
+  (FiveFourteenNongrowingCase p L ∧
+    Prefix p L 2 17 9 ∧
+    p 2 = 9 ∧ carry p 3 = 1 ∧ carry p (L - 3) = 0 ∧
+    p 3 = 3 ∧ carry p 4 = 0 ∧ carry p (L - 4) = 1) ∨
+  (FiveFourteenGrowingCase p L ∧
+    Prefix p L 14 18 0 ∧
+    p 2 = 0 ∧ carry p 3 = 0 ∧ carry p (L - 3) = 1 ∧
+    p 3 = 17 ∧ carry p 4 = 1) ∨
+  (FiveFourteenGrowingCase p L ∧
+    Prefix p L 14 18 9 ∧
+    p 2 = 9 ∧ carry p 3 = 1 ∧ carry p (L - 3) = 1 ∧
+    p 3 = 17 ∧ carry p 4 = 1)
+
+def ActualFiveFourteenNineEightThreeCaseHistory
+    (t V : Nat) (q : Nat → Nat) : Prop :=
+  ActualFiveFourteenHistory t V q ∧
+  101 ≤ t ∧ 5 ≤ V ∧
+  Prefix (columnSum q V) V 5 14 9 ∧ columnSum q V 3 = 8 ∧
+  ∃ (h : Nat → Nat) (LH : Nat),
+  Canonical (orbit 196 (t - 1)) h LH ∧
+  (t - 1) + 1 = t ∧ 100 ≤ t - 1 ∧
+  nextWidth (columnSum h LH) LH = V ∧
+  (∀ i, i < V →
+    nextColumns (columnSum h LH) LH i = columnSum q V i) ∧
+  PhysicalStep (columnSum h LH) (columnSum q V) LH V ∧
+  Admissible LH (columnSum h LH) ∧
+  FiveFourteenLateCover (columnSum h LH) LH ∧
+  FiveFourteenNineEightFourthData (columnSum h LH) LH ∧
+  5 ≤ LH ∧
+  FiveFourteenNineEightThreeCases (columnSum h LH) LH
+
+theorem actual_five_fourteen_nine_eight_three_cases
+    (t V : Nat) (q : Nat → Nat)
+    (can : Canonical (orbit 196 t) q V) (age : 101 ≤ t) (fit : 5 ≤ V)
+    (prefixData : Prefix (columnSum q V) V 5 14 9)
+    (fourth : columnSum q V 3 = 8) :
+    ActualFiveFourteenNineEightThreeCaseHistory t V q := by
+  have older := actual_five_fourteen_history t V q can age
+    prefixData.2.1 prefixData.2.2.1
+  have wholeOlder := older
+  rcases older with
+    ⟨_canQ, _fitQ, _headQ, _secondQ, h, LH, canH, widthH, columnsH, lateH⟩
+  have haH : Admissible LH (columnSum h LH) := lateH.1.1
+  have clockH : (t - 1) + 1 = t := by omega
+  have edgeH : PhysicalStep (columnSum h LH) (columnSum q V) LH V :=
+    ⟨widthH.symm, fun i hi => (columnsH i hi).symm⟩
+  have fitFour : 4 ≤ LH := by
+    have widthEquation := widthH
+    unfold nextWidth at widthEquation
+    split at widthEquation <;> omega
+  have thirdH : nextColumns (columnSum h LH) LH 2 = 9 :=
+    (columnsH 2 (by omega)).trans prefixData.2.2.2
+  have fourthH : nextColumns (columnSum h LH) LH 3 = 8 :=
+    (columnsH 3 (by omega)).trans fourth
+  have completeFourth := physical_five_fourteen_nine_eight_fourth
+    (columnSum h LH) LH lateH.1 fitFour thirdH fourthH
+  have fitFive : 5 ≤ LH := by
+    rcases completeFourth.2 with nongrowing | growing
+    · have sameWidth : V = LH := edgeH.1.trans nongrowing.1.2.1
+      omega
+    · have headH : columnSum h LH 0 = 14 := growing.1.2.2.1
+      have atZero := haH.2.2.2.1 0 (by omega)
+      have fourthCases : columnSum h LH 3 = 8 ∨ columnSum h LH 3 = 17 := by
+        rcases growing.2 with first | second | third
+        · exact Or.inl first.2.2.2.1
+        · exact Or.inr second.2.2.2.1
+        · exact Or.inr third.2.2.2.1
+      have notFour : LH ≠ 4 := by
+        intro sizeFour
+        have reflected : columnSum h LH 0 = columnSum h LH 3 := by
+          simpa only [sizeFour, Nat.reduceSub] using atZero
+        rcases fourthCases with valueEight | valueSeventeen <;> omega
+      omega
+  have threeCases : FiveFourteenNineEightThreeCases (columnSum h LH) LH := by
+    rcases completeFourth.2 with nongrowing | growing
+    · rcases nongrowing with ⟨mode, first | second⟩
+      · have forbidden : Prefix (columnSum h LH) LH 2 17 4 :=
+          ⟨by omega, mode.2.2.1, mode.2.2.2.1, first.1⟩
+        exact False.elim (actual_two_seventeen_four_four_impossible
+          (t - 1) LH h fitFive canH (by omega) forbidden first.2.2.2.1)
+      · have goodPrefix : Prefix (columnSum h LH) LH 2 17 9 :=
+          ⟨by omega, mode.2.2.1, mode.2.2.2.1, second.1⟩
+        exact Or.inl ⟨mode, goodPrefix, second⟩
+    · rcases growing with ⟨mode, first | second | third⟩
+      · have forbidden : Prefix (columnSum h LH) LH 14 18 0 :=
+          ⟨by omega, mode.2.2.1, mode.2.2.2.1, first.1⟩
+        exact False.elim (actual_fourteen_eighteen_zero_eight_impossible
+          (t - 1) LH h fitFive canH (by omega) forbidden first.2.2.2.1)
+      · have goodPrefix : Prefix (columnSum h LH) LH 14 18 0 :=
+          ⟨by omega, mode.2.2.1, mode.2.2.2.1, second.1⟩
+        exact Or.inr (Or.inl ⟨mode, goodPrefix, second⟩)
+      · have goodPrefix : Prefix (columnSum h LH) LH 14 18 9 :=
+          ⟨by omega, mode.2.2.1, mode.2.2.2.1, third.1⟩
+        exact Or.inr (Or.inr ⟨mode, goodPrefix, third⟩)
+  exact ⟨wholeOlder, age, fit, prefixData, fourth, h, LH, canH, clockH,
+    by omega, widthH, columnsH, edgeH, haH, lateH, completeFourth,
+    fitFive, threeCases⟩
+
+end Direct196Nongrowth.CanonicalFiveFourteenNineEightThreeCases
