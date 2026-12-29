@@ -1,0 +1,27 @@
+return function bind(records,H,C,W,context){
+ const old=Object.fromEntries(records.map(r=>[r.path,r])), changed=[], out={};
+ function once(s,a,b){if(s.split(a).length!==2)throw Error("Expected unique literal "+a);return s.replace(a,b);}
+ function put(path,body){const prior=old[path];if(!prior)throw Error("No predecessor "+path);const p=H.pin(body);out[path]={path,identity:p,complete_utf8:body};changed.push(W.pair(path,prior.complete_utf8,body));return p;}
+ function read(path){return JSON.parse(old[path].complete_utf8);}
+ const helper=put("source/collect_native_zip.py",once(old["source/collect_native_zip.py"].complete_utf8,'CURRENT_EXECUTOR, CURRENT_FENCE = "301", 27','CURRENT_EXECUTOR, CURRENT_FENCE = "301", 28'));
+ let wf=old["source/original-evidence-custody.yml"].complete_utf8;wf=once(wf,'assert request["authorization"]["current_fence"] == 27','assert request["authorization"]["current_fence"] == 28');wf=once(wf,'assert request["authorization"]["assembly_fence"] == 25','assert request["authorization"]["assembly_fence"] == 26');
+ const workflow=put("source/original-evidence-custody.yml",wf),ownership={assembly_fence:26,executor:"301",transport_fence:28};
+ let req=read("templates/request.json");req.authorization.assembly_fence=26;req.authorization.current_fence=28;put("templates/request.json",C(req));
+ let rr=read("templates/Root-review.json");rr.subject.source=helper;rr.subject.workflow=workflow;rr.qualification=once(rr.qualification,"Current assembly25/transport27.","Current assembly26/transport28.");put("templates/Root-review.json",C(rr));
+ let cm=read("templates/control-manifest.json");cm.files["controls/collect_native_zip.py"]=helper;cm.files[".github/workflows/original-evidence-custody.yml"]=workflow;put("templates/control-manifest.json",C(cm));
+ let ren=read("rendering-contract.json");ren.fixed_workflow=workflow;ren.helper_unchanged=helper;const rendering=put("rendering-contract.json",C(ren));
+ const historicalQualifier="All exact predecessor bytes and original budgets remain historical. The current successor changes only the collector's current fence constant and workflow/request ownership literals to Root301 assembly26/transport28. All22 tests remain exact; this distinct frozen FULL target has no issued acquisition authority.";
+ let contract=read("contract.json");contract.author_task="/root";contract.current_ownership=ownership;contract.current_predecessor.qualification=historicalQualifier;contract.helper_delta="Exactly CURRENT_FENCE changes from27 to28 to match Root301's newly reclaimed transport lease. All function declarations, all22 tests, source/readback/authority/archive/privacy/CRC/call/custody predicates and bounds remain literal.";contract.workflow_delta="Relative to accepted frozen FULL workflow3fefa450, exactly the current transport fence27 becomes28 and assembly fence25 becomes26. Frozen producer IDs, all eight terminal placeholder occurrences,22-test command and every other workflow byte remain literal.";contract.sources.helper=helper;contract.sources.workflow=workflow;contract.rendering=rendering;const contractPin=put("contract.json",C(contract));
+ let recipe=read("instantiation-recipe.json");recipe.author_task="/root";recipe.current_ownership=ownership;recipe.current_predecessor.qualification=historicalQualifier;recipe.source=helper;recipe.workflow=workflow;recipe.contract=contractPin;recipe.rendering=rendering;
+ for(const p of Object.keys(recipe.templates))if(out[p])recipe.templates[p]=out[p].identity;
+ recipe.binding_order=recipe.binding_order.map(s=>s.replace("Fresh-check Root301 assembly25/transport27","Fresh-check Root301 assembly26/transport28").replace("current25/27 and exact full64 profile","current26/28 and exact full64 profile"));
+ const recipePin=put("instantiation-recipe.json",C(recipe));
+ let manifest=read("source-manifest.json");manifest.author_task="/root";manifest.assembly_fence=26;manifest.transport_fence=28;manifest.current_predecessor.qualification=historicalQualifier;manifest.helper=helper;manifest.workflow=workflow;manifest.contract=contractPin;manifest.rendering=rendering;manifest.recipe=recipePin;for(const p of Object.keys(manifest.templates))if(out[p])manifest.templates[p]=out[p].identity;
+ manifest.source_change_scope[0]="Exactly the current transport-fence constant27 becomes28; all33 function declarations and all22 owned test methods are unchanged.";
+ manifest.source_change_scope[1]="Exactly the workflow transport27 and assembly25 assertions become28 and26. All frozen FULL literals and eight inert terminal placeholders remain unchanged.";
+ manifest.source_change_scope[3]="All whole-archive, failed-custody, original-call, authority, privacy and per-file predicates remain unchanged apart from the current ownership constant.";
+ const manifestPin=put("source-manifest.json",C(manifest));
+ const tests=old["source/test_original_custody.py"], input=old["templates/input.json"], opaque=old["templates/opaque-original-backup.json"], roles=old["full-role-expectations.json"];
+ for(const r of [tests,input,opaque,roles])out[r.path]=r;
+ return {records:Object.values(out),pairs:changed,current:{helper,workflow,tests:tests.identity,input:input.identity,opaque:opaque.identity,roles:roles.identity,request_template:out["templates/request.json"].identity,Root_review_template:out["templates/Root-review.json"].identity,control_manifest_template:out["templates/control-manifest.json"].identity,rendering,contract:contractPin,recipe:recipePin,manifest:manifestPin},ownership,context};
+};

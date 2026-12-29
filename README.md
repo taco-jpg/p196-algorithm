@@ -1,23 +1,23 @@
-# P196 repository reorganization — recoverable checkpoint
+# P196 repository reorganization — recoverable continuation
 
-P196 remains **UNDECIDED**. This checkpoint preserves ongoing reorganization; it is not final publication to `main`.
+P196 remains **UNDECIDED**. This custody checkpoint is not completed publication to `main`.
 
-## Accepted physical candidate
+## Actual physical candidate
 
-The subject-organized candidate is `4484a6335a61317435be771e4fcc3ce866cb22dc`, tree `f3f1db631da397c1462cc22e37b61eaea5733d15`. The Main25 physical migration and independent actual-tree review are accepted. Its 37,413 tracked-file count is derived from accepted deltas, not a fresh final census.
+Commit `165cb7644f71f44442ee4ee873865cae72bef1c1`, tree `deaf2d756d29a5ac2cc872097273618b3742bdcb`.
 
-## Current execution evidence
+Main26's315 physical operations and78 raw directory nodes have independent SOURCE and ACTUAL acceptance. The generator's old agent-numbered path is physically absent; unchanged source now uses `generate_forward_invariant_census.py`, its three callers are updated, and executable permissions are preserved. Its distinct ACTUAL review also passes. The37,725-file figure is derived from exact deltas, not a fresh census.
 
-Preparation controller `771b9cbaa1b53ff042792ba38d4f4a3b6e47e0dc`, run `52410852814`, attempt 1, passed the 20 focused and 16 checkpoint tests and its sole preparation worker. It exported 251 selected paths through 258 complete preservation rows. The before and prepared censuses are byte-identical. The map is proposed and unapplied; final accounting acceptance is pending. Saved original custody `49bc5a8f38d9555b20c22ed072b9881b79941b3e` is retained as a parent of this checkpoint.
+## Continuing work
 
-C38 fixed-Main25 accounting SOURCE and the exact final capture/context SOURCE have independent PASS reviews and Root source adoption. Their later final INPUT, candidate, authority, and runtime remain unbound. The generator integration successor requires its own review and actual tests.
+Main27 has a complete fixed9637-to55f14 original intake:367 whole source versions and22,709,232 bytes. Prior519 is sealing its physical subject migration against the actual candidate above. Root301 alone applies canonical changes and publishes main. Union owns final accounting and actual context fit. Portable owns current-FULL docs32 and exact map-reader/Final11 compatibility sources.
 
-## Active ownership
+Preparation771 DATA is accepted only as preparation; its143,283,167-byte map is unapplied. The canonical128MiB reader is source-reviewed to the existing worker160MiB maximum with all other validation predicates and47 test names preserved. Three host reads of that same map require the same narrow repair; unrelated limits remain literal. Actual application, Python execution and final-map validation remain pending.
 
-Organizer 301 owns canonical and main publication. Portable authors Main26 and documentation binding; Union reviews actual preparation DATA and Main26; Prior authors the remaining generator rename and narrow accounting support. Researchers continue on their owned refs. Never modify automation `Automation_a15a4b0f9740819180b231eff52adb6a`.
+FULL52378968694 remains in progress at the saved observation. Current26/28 original collector SOURCE passes independent review but carries no new collection authority. Native acceptance, official replay, current docs binding, final map installation, final gates, main publication and published-tree inspection remain required.
 
-## Outstanding work
+## Recovery
 
-Finish Main26 physical migration and independent actual review, the generator rename, documentation and native bindings, complete fresh native verification, final accounting and rendered output gates, Final11, and independent final-tree review. Then publish with a guarded nonforce update and inspect the published `main` tree.
+Read the latest-continuation fields in `CHECKPOINT.json`. All7,353 prior artifacts remain exact;116 are added; zero are discarded. The actual physical candidate is an explicit custody parent. Older selected scopes and reading orders are historical.
 
-All prior recovery artifacts are preserved exactly. The complete `CHECKPOINT.json` records current identities, historical failures, provenance, bounded evidence custody, and explicit incomplete gates. The local executor remains offline and must not be reprobed.
+Local executor: **OFFLINE — NEVER REPROBE**. Never mutate protected automation `Automation_a15a4b0f9740819180b231eff52adb6a`. Continue the same logical Serotine organizer301 and renew its exact current leases. Continue the task after this checkpoint.
