@@ -1,0 +1,1 @@
+Partial only: shard07 verifies C graph checks9–20, 12 modules/48 endpoints. Total 92/175 modules and254 endpoints exact. H graph complete; C graph, coverage and final theorem remain incomplete. Exact original source custody a41b8f0f9798e7a8ad258d332b2ccea7b6997f2f.
