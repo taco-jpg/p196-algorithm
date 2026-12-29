@@ -1,0 +1,352 @@
+import MixedProducts
+import OrbitBands
+
+/-!
+# Mixed words through unboundedly many physical updates
+
+Let B and D mark two adjacent intervals between equal cuts. At every
+temporal row every word on two generators is accepted. A single physical
+test P C B C C S, with C = B D B, suffices to transport the whole language
+to the next row. This does not require a non-nine symbol in either block.
+The next pair of generators has lengths |B| and |D| + 2 |B|. The generators
+are allowed to commute, and no distinctness of the encoded words is assumed.
+-/
+
+namespace Fusion196.MixedTime
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.OrbitCuts
+open Fusion196.Mixed (encode)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 4000000
+
+abbrev Duo := Fusion196.Mixed.Band Bool
+abbrev Block := List Nat
+
+def pair (b d : Block) (j : Bool) := if j then d else b
+
+def frame (b d : Block) := (b ++ d) ++ b
+
+def expand : List Bool → List Bool
+  | [] => []
+  | false :: xs => false :: expand xs
+  | true :: xs => false :: true :: false :: expand xs
+
+def surround (xs : List Bool) :=
+  [false,true,false] ++ (expand xs ++ [false,true,false])
+
+theorem expand_eq (b : Bool → Block) (xs : List Bool) :
+    encode b (expand xs) = encode (pair (b false) (frame (b false) (b true))) xs := by
+  induction xs with
+  | nil => rfl
+  | cons i xs ih =>
+    cases i <;> simp only [expand, encode, ih, pair, frame, List.append_assoc] <;> rfl
+
+theorem surround_eq (a : Duo) (xs : List Bool) :
+    let c := frame (a.block false) (a.block true)
+    (a.word (surround xs)).pairs =
+      (a.pre ++ c) ++ (encode (pair (a.block false) c) xs ++ (c ++ a.post)) := by
+  simp only [Fusion196.Mixed.Band.word, surround, Fusion196.Mixed.encode_append,
+    expand_eq, encode, frame, List.append_nil, List.append_assoc]
+
+variable {N : Nat} {s t u v : State} {b d x y z : Block}
+
+/-- The standalone B in C B C must be a loop. -/
+theorem enclosed (hb : b ≠ []) (hs : bits s) (l : Segment s (frame b d) x t)
+    (m : Segment t b y u) (r : Segment u (frame b d) z v) : t = u := by
+  unfold frame at l r
+  obtain ⟨w,_,_,lw,wt⟩ := l.splitAt
+  rw [List.append_assoc] at r
+  obtain ⟨p,_,_,up,_⟩ := r.splitAt
+  exact three_equal hb (lw.bounds hs).1 wt m up
+
+theorem mix (hb : Segment s b x s) (hd : Segment s d y s) (xs : List Bool) :
+    Segment s (encode (pair b d) xs) (encode (pair x y) xs) s := by
+  induction xs with
+  | nil => exact .nil _
+  | cons i xs ih =>
+    cases i with
+    | false => exact hb.join ih
+    | true => exact hd.join ih
+
+def Advances (a e : Duo) : Prop :=
+  (e.block false).length = (a.block false).length ∧
+  (e.block true).length = (a.block true).length + 2 * (a.block false).length ∧
+  (∃ m : State, Segment m (a.block false) (e.block false) m ∧
+    Segment m (frame (a.block false) (a.block true)) (e.block true) m) ∧
+  ∀ xs, Step (a.word (surround xs)) (e.word xs)
+
+/-- Use a single path with C, B, C, C in that order. Removing the B loop
+leaves three consecutive Cs, with a C loop at the very same cut. -/
+theorem transport (a : Duo) (hb : a.block false ≠ [])
+    (hr : Real (a.word (surround [false,true]))) : ∃ e, Advances a e := by
+  obtain ⟨L,q,ha,hf⟩ := hr
+  let p := actualState L q
+  have hp : Accepts L q p := actual_accepts L q ha
+  let c := frame (a.block false) (a.block true)
+  have hi : part q 0 (L/2) =
+      a.pre ++ (c ++ (a.block false ++ (c ++ (c ++ a.post)))) := by
+    have he := (congrArg Word.pairs hf).trans (surround_eq a [false,true])
+    change part q 0 (L/2) = _ at he
+    change part q 0 (L/2) =
+      (a.pre ++ c) ++ ((a.block false ++ (c ++ [])) ++ (c ++ a.post)) at he
+    simpa only [List.append_nil, List.append_assoc] using he
+  have hall := segment_at hp 0 (L/2) (by omega)
+  rw [hi,Nat.zero_add] at hall
+  obtain ⟨s,l,_,hl,e1⟩ := hall.splitAt
+  obtain ⟨t,x,_,hx,e2⟩ := e1.splitAt
+  obtain ⟨u,y,_,hy,e3⟩ := e2.splitAt
+  obtain ⟨v,z,_,hz,e4⟩ := e3.splitAt
+  obtain ⟨w,h,r,hh,hr⟩ := e4.splitAt
+  have hp0 : bits (p 0) := by
+    obtain ⟨g,hg,he⟩ := hp.1
+    rw [he]
+    exact ⟨Nat.zero_le _,hg⟩
+  have hs := (hl.bounds hp0).1
+  have he : t = u := enclosed hb hs hx hy hz
+  subst u
+  have hc : c ≠ [] := by simp [c,frame,hb]
+  have he' : t = v := three_equal hc hs hx hz hh
+  subst v
+  have hcen : inputCenter L q = a.cen := congrArg Word.center hf
+  have ht : Terminal (p (L/2)) a.cen := by rw [← hcen]; exact hp.2.2
+  let extra := (terminalExtra (p (L/2)) a.cen).toList
+  let e : Duo := ⟨l ++ x, pair y z, (h ++ r) ++ extra, terminalCenter (p (L/2)) a.cen⟩
+  refine ⟨e,hy.length_eq,?_,⟨t,hy,hz⟩,?_⟩
+  · change z.length = _
+    rw [hz.length_eq]
+    simp only [c, frame, List.length_append]
+    omega
+  · intro xs
+    have path := (((hl.join hx).join (mix hy hz xs)).join hh).join hr
+    have ho := path.finish hp.1 a.cen ht
+    change Step ⟨(a.word (surround xs)).pairs,a.cen⟩ (e.word xs)
+    rw [surround_eq]
+    simpa only [e, Fusion196.Mixed.Band.word, extra, c, List.append_assoc] using ho
+
+def Viable (M : DFA N) (a : Duo) : Prop :=
+  a.block false ≠ [] ∧ ∀ xs, Real (a.word xs) ∧ M.accepts (a.word xs)
+
+theorem onward {M : DFA N} (hc : Closed M) (a : Duo) (ha : Viable M a) :
+    ∃ e, Advances a e ∧ Viable M e := by
+  obtain ⟨e,h⟩ := transport a ha.1 (ha.2 _).1
+  have he : e.block false ≠ [] := by
+    intro hz
+    have hl := h.1
+    rw [hz, List.length_nil] at hl
+    exact ha.1 (List.length_eq_zero_iff.mp hl.symm)
+  exact ⟨e,h,he,fun xs =>
+    ⟨(h.2.2.2 xs).real_right,(h.2.2.2 xs).accept M hc (ha.2 _).2⟩⟩
+
+theorem orbit {M : DFA N} (hc : Closed M) (a : Duo) (ha : Viable M a) :
+    ∃ f : Nat → Duo, f 0 = a ∧ (∀ r, Viable M (f r)) ∧
+      ∀ r, Advances (f r) (f (r+1)) := by
+  let T := {e : Duo // Viable M e}
+  have next (e : T) : ∃ z : T, Advances e.val z.val := by
+    obtain ⟨z,h,hz⟩ := onward hc e.val e.property
+    exact ⟨⟨z,hz⟩,h⟩
+  let g : Nat → T := Nat.rec (motive := fun _ => T)
+    ⟨a,ha⟩ (fun _ e => Classical.choose (next e))
+  refine ⟨fun r => (g r).val,?_,?_,?_⟩
+  · change (g 0).val = a
+    rfl
+  · exact fun r => (g r).property
+  · intro r
+    exact Classical.choose_spec (next (g r))
+
+theorem sizes (f : Nat → Duo) (h : ∀ r, Advances (f r) (f (r+1))) (r : Nat) :
+    ((f r).block false).length = ((f 0).block false).length ∧
+    ((f r).block true).length = ((f 0).block true).length +
+      r * (2 * ((f 0).block false).length) := by
+  induction r with
+  | zero => simp
+  | succ r ih =>
+    refine ⟨(h r).1.trans ih.1,?_⟩
+    have hh := (h r).2.1
+    rw [ih.2,ih.1,Nat.add_assoc] at hh
+    rw [Nat.succ_mul]
+    exact hh
+
+theorem balance {a e : Duo} (h : Advances a e) :
+    ∃ i j : Nat, (e.block false).sum + 9*i = 2*(a.block false).sum ∧
+      (e.block true).sum + 9*j = 2*((a.block true).sum + 2*(a.block false).sum) := by
+  obtain ⟨m,hb,hd⟩ := h.2.2.1
+  obtain ⟨i,hi⟩ := hb.balance
+  obtain ⟨j,hj⟩ := hd.balance
+  simp only [frame,List.sum_append] at hj
+  exact ⟨i,j,by omega,by omega⟩
+
+/-- Three equal colors among 2R+1 positions. -/
+theorem three_cuts (R : Nat) (g : Fin (2*R+1) → Fin R) :
+    ∃ i j k : Fin (2*R+1), i.val < j.val ∧ j.val < k.val ∧ g i = g j ∧ g j = g k := by
+  classical
+  apply Classical.byContradiction
+  intro no
+  let seen (i : Fin (2*R+1)) := ∃ j : Fin (2*R+1), j.val < i.val ∧ g j = g i
+  let code (i : Fin (2*R+1)) : Fin (2*R) :=
+    ⟨if seen i then (g i).val + R else (g i).val,by
+      have := (g i).isLt
+      split <;> omega⟩
+  have sep (i j : Fin (2*R+1)) (hij : i.val < j.val) (he : code i = code j) : False := by
+    have h := congrArg Fin.val he
+    have hi := (g i).isLt
+    have hj := (g j).isLt
+    change (if seen i then (g i).val + R else (g i).val) =
+      (if seen j then (g j).val + R else (g j).val) at h
+    have heq : g i = g j := Fin.ext (by
+      by_cases ha : seen i <;> by_cases hb : seen j <;> simp [ha,hb] at h <;> omega)
+    have hv : seen j := ⟨i,hij,heq⟩
+    have hu : seen i := by
+      apply Classical.byContradiction
+      intro hne
+      rw [if_neg hne,if_pos hv] at h
+      omega
+    obtain ⟨p,hp,hg⟩ := hu
+    exact no ⟨p,i,j,hp,hij,hg,heq⟩
+  have hle := fin_injective_le _ _ code (by
+    intro i j he
+    have h : ¬ i.val < j.val := fun h => sep i j h he
+    have h' : ¬ j.val < i.val := fun h' => sep j i h' he.symm
+    exact Fin.ext (by omega))
+  omega
+
+theorem twice (M : DFA N) (n a z : Nat) (ha : 0 < a)
+    (ht : 8*(a + 2*(N*40) + z) ≤ n+11) :
+    ∃ i j k : Nat, a ≤ i ∧ i < j ∧ j < k ∧ k ≤ a + 2*(N*40) ∧ k + z ≤ W n/2 ∧
+      before M n i = before M n j ∧ before M n j = before M n k ∧
+      port n i = port n j ∧ port n j = port n k := by
+  have hw := long n _ ht
+  let g : Fin (2*(N*40)+1) → Fin (N*40) := fun r =>
+    ⟨profile M n (a+r.val) 1, by
+      have he : r.val < 2*(N*40)+1 := r.isLt
+      simpa only [Nat.pow_one] using
+        profile_bound M n (a+r.val) 1 (by omega) (by omega)⟩
+  obtain ⟨i,j,k,hij,hjk,h1,h2⟩ := three_cuts (N*40) g
+  have hk : k.val < 2*(N*40)+1 := k.isLt
+  have hi : profile M n (a+i.val) 1 = profile M n (a+j.val) 1 := congrArg Fin.val h1
+  have hj : profile M n (a+j.val) 1 = profile M n (a+k.val) 1 := congrArg Fin.val h2
+  obtain ⟨fi,pi⟩ := profile_eq M n _ _ _ (by omega) (by omega) (by omega) hi
+  obtain ⟨fj,pj⟩ := profile_eq M n _ _ _ (by omega) (by omega) (by omega) hj
+  exact ⟨a+i.val,a+j.val,a+k.val,by omega,by omega,by omega,by omega,by omega,
+    fi,fj,pi 0 (by decide),pj 0 (by decide)⟩
+
+theorem run_mix (M : DFA N) (q : Fin N) (hb : M.run q b = q)
+    (hd : M.run q d = q) (xs : List Bool) :
+    M.run q (encode (pair b d) xs) = q := by
+  induction xs with
+  | nil => rfl
+  | cons i xs ih =>
+    cases i <;> rw [encode, DFA.run_append]
+    · change M.run (M.run q b) _ = _
+      rwa [hb]
+    · change M.run (M.run q d) _ = _
+      rwa [hd]
+
+theorem assemble (M : DFA N) (hc : Closed M) (hseed : M.accepts ⟨[7],some 18⟩)
+    (n i j k : Nat) (hij : i < j) (hjk : j < k) (hk : k ≤ W n/2)
+    (fi : before M n i = before M n j) (fj : before M n j = before M n k)
+    (pi : port n i = port n j) (pj : port n j = port n k) :
+    ∃ a : Duo, Viable M a ∧ a.word [false,true] = row n ∧
+      a.pre.length = i ∧ (a.block false).length = j-i ∧
+      (a.block true).length = k-j ∧ a.post.length = W n/2-k := by
+  let p := part (Q n) 0 i
+  let b := part (Q n) i (j-i)
+  let d := part (Q n) j (k-j)
+  let r := part (Q n) k (W n/2-k)
+  let a : Duo := ⟨p,pair b d,r,inputCenter (W n) (Q n)⟩
+  have eq1 : part (Q n) 0 j = p ++ b := by
+    simpa only [p,b,Nat.zero_add,Nat.add_sub_of_le (Nat.le_of_lt hij)]
+      using part_add (Q n) 0 i (j-i)
+  have eq2 : part (Q n) 0 k = part (Q n) 0 j ++ d := by
+    simpa only [d,Nat.zero_add,Nat.add_sub_of_le (Nat.le_of_lt hjk)]
+      using part_add (Q n) 0 j (k-j)
+  have eq3 : part (Q n) 0 (W n/2) = part (Q n) 0 k ++ r := by
+    simpa only [r,Nat.zero_add,Nat.add_sub_of_le hk] using part_add (Q n) 0 k (W n/2-k)
+  have orig : a.word [false,true] = row n := by
+    change Word.mk (p ++ ((b ++ (d ++ [])) ++ r)) _ =
+      Word.mk (part (Q n) 0 (W n/2)) _
+    rw [eq3,eq2,eq1]
+    simp only [List.append_nil,List.append_assoc]
+  have h1 : M.run (M.run M.start p) b = M.run M.start p := by
+    rw [← DFA.run_append,← eq1]
+    exact fi.symm
+  have h2 : M.run (M.run M.start p) d = M.run M.start p := by
+    change M.run (before M n i) d = before M n i
+    rw [fi]
+    unfold before
+    rw [← DFA.run_append,← eq2]
+    exact fj.symm
+  have acc : M.accepts (a.word [false,true]) := by
+    rw [orig]
+    exact accepted M hc hseed n
+  have hp : Accepts (W n) (Q n) (port n) := actual_accepts _ _ (legal n)
+  have lp := segment_at hp 0 i (by omega)
+  have lb := segment_at hp i (j-i) (by omega)
+  have ld := segment_at hp j (k-j) (by omega)
+  have lr := segment_at hp k (W n/2-k) (by omega)
+  rw [Nat.zero_add] at lp
+  rw [Nat.add_sub_of_le (Nat.le_of_lt hij),← pi] at lb
+  rw [Nat.add_sub_of_le (Nat.le_of_lt hjk),← pj,← pi] at ld
+  rw [Nat.add_sub_of_le hk,← pj,← pi] at lr
+  have hb : b ≠ [] := by
+    intro he
+    have := congrArg List.length he
+    simp only [b,part_length,List.length_nil] at this
+    omega
+  refine ⟨a,⟨hb,?_⟩,orig,part_length _ _ _,part_length _ _ _,part_length _ _ _,part_length _ _ _⟩
+  intro xs
+  constructor
+  · have path := lp.join ((mix lb ld xs).join lr)
+    obtain ⟨L,q,ha,hf,_⟩ := path.finish hp.1 _ hp.2.2
+    exact ⟨L,q,ha,hf⟩
+  · change M.accepts ⟨p ++ (encode (pair b d) xs ++ r),_⟩
+    change M.accepts ⟨p ++ (encode (pair b d) [false,true] ++ r),_⟩ at acc
+    simp only [DFA.accepts,DFA.run_append,run_mix M _ h1 h2] at acc ⊢
+    exact acc
+
+/-- The same two intervals at one actual row support all future heights.
+For each time and each finite label string the indicated arithmetic input
+is legal and safe. The update consumes a fixed padding for that string. -/
+theorem mixed_heights (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (n a z : Nat) (ha : 0 < a)
+    (ht : 8*(a + 2*(N*40) + z) ≤ n+11) :
+    ∃ f : Nat → Duo,
+      (f 0).word [false,true] = row n ∧
+      a ≤ (f 0).pre.length ∧ z ≤ (f 0).post.length ∧
+      0 < ((f 0).block false).length ∧ 0 < ((f 0).block true).length ∧
+      ((f 0).block false).length + ((f 0).block true).length ≤ 2*(N*40) ∧
+      (∀ r, Viable M (f r)) ∧ (∀ r, Advances (f r) (f (r+1))) ∧
+      ∀ r xs, ∃ L q, Admissible L q ∧ foldPrefix L q = (f r).word (surround xs) ∧
+        ¬ BadWord L q ∧
+        foldPrefix (nextWidth q L) (nextColumns q L) = (f (r+1)).word xs := by
+  obtain ⟨i,j,k,hi,hij,hjk,hk,hw,fi,fj,pi,pj⟩ := twice M n a z ha ht
+  obtain ⟨v,hv,hr,hp,hb,hd,htail⟩ :=
+    assemble M hc hseed n i j k hij hjk (by omega) fi fj pi pj
+  obtain ⟨f,hf,good,h⟩ := orbit hc v hv
+  refine ⟨f,?_,?_,?_,?_,?_,?_,good,h,fun r xs =>
+    ((h r).2.2.2 xs).safe M hs ((good r).2 _).2⟩
+  · rwa [hf]
+  · rw [hf,hp]
+    exact hi
+  · rw [hf,htail]
+    omega
+  · rw [hf,hb]
+    omega
+  · rw [hf,hd]
+    omega
+  · rw [hf,hb,hd]
+    omega
+
+#print axioms enclosed
+#print axioms transport
+#print axioms orbit
+#print axioms sizes
+#print axioms balance
+#print axioms twice
+#print axioms assemble
+#print axioms mixed_heights
+end Fusion196.MixedTime
