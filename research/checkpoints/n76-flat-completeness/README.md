@@ -12,6 +12,16 @@ The checked equivalence `flat_iff_original` relates `First228 Q ∧ Width64 Q` t
 
 `root_determines_all` proves something stronger than uniqueness for a given Q. Two FlatRows valuations agreeing on qCells at row 0 agree on every cell with index below 44232. The original deterministic successor fixes the rest of the words and the digit bounds fix carries in opposite directions. `encoded_unique` gives the concrete representative. No claim of uniqueness beyond the addressed block is made. The optional attempt to import the wider CountFlux chain for a root-only width hypothesis timed out on CarryCountCuts at 220 seconds, without any Lean diagnostic. The current proofs need only the explicit width predicate, so no such provider was used.
 
+## Seven paired rows and one directional trace
+
+For two original First228 streams at offsets congruent modulo 76, start at any odd source row. Seven complete low/high carry pairs agreeing between them force equal lengths and coordinate differences divisible by 16 on the next row (`seven_modulus`). If the streams differ, some coefficient at that row differs by exactly 16 and its two outgoing carries both disagree, in the same direction (`seven_or_opposite`, `opposite_breaks_both`). This uses the actual coefficient bound 18. Thus either one of the two full traces on the eighth row, together with the seven pairs, determines the entire periodic seam (`fifteen_traces`). The comparison is valid across 227→0. The theorem `arbitrary_start` ignores any initial even row.
+
+The width-64 corollary `key_determines_all` compares FlatRows assignments on the 15 corresponding addressed carry blocks alone. Equality there suffices for equality at all 44,232 addresses.
+
+## Necessary disagreement count
+
+At every width, if `First228 Q` and `Q 0 ≠ Q 76`, compare the four full traces at source rows 2i+1 and 2i+2 with the corresponding traces one lap later. At least one such packet differs in any four consecutive positions, including wrap. At a common residue modulo 38 the three cyclic comparisons have weight 0, 2 or 3. The proof of `circular_thirty` uses the extra weight in the four windows containing any 2, or divisibility by 3 if no 2 occurs. The result `thirty_lap_disagreements` gives at least 30 unequal packet comparisons out of 114. This is a lower bound on packets, with no assertion of attainability or exclusion.
+
 ## Reproduction
 
 Use Lean 4.19.0 and lean4checker e11f65c651edd58d68ba260015d2bfde5102cd7f. The 78 source hashes in `evidence/providers.json` match the two-part [accepted manifest](https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8066199865) (SHA256 087b3a11e0f254d3ebf512191b39817cde390b26bd0913c5bc2e40cc86de46e3), at [c3443630](https://github.com/taco-jpg/p196-algorithm/commit/c34436304d7a1da2db78d7c9bfd31ba70d5b3d4d), including CroppedStep, IntegerRows, FrozenVector and FlatValuation. Seventy prior object and source pairs were hash checked and used read-only. The five missing import objects and the three affected by an older WidthFourFrames proof were compiled from the exact pinned source, with no replay of accepted providers. Full import logs and the unsupported initial memory option are in `evidence/imports.json`. No original query or artifact intake was repeated.
@@ -21,14 +31,14 @@ Set `LIB` to the absolute import root holding the matching objects and `LEAN_PAT
 ```sh
 export LEAN_PATH="$LIB"
 mkdir -p "$LIB/P196/N76LiteralBridge"
-for name in TraceRealization AddressedRealization PackedPhysical RootDetermination; do
+for name in TraceRealization AddressedRealization PackedPhysical RootDetermination SevenModulus OppositeOutlets ShortHistory AddressKey CircularThirty ThirtyPackets; do
   (cd src && lean -j1 -o "$LIB/P196/N76LiteralBridge/$name.olean" "P196/N76LiteralBridge/$name.lean") &&
   (cd src && lean4checker "P196.N76LiteralBridge.$name") &&
   (cd audit && lean -j1 "$name.lean") || exit 1
 done
 ```
 
-The logs record the Lean and checker output. A silent checker exited 0. Compiler, checker and imported audit were run once on the successful source and same object. Diagnostic attempts are retained outside the active sources. The local checks are distinct from any repository-wide gate or independent acceptance.
+The logs record the Lean and checker output. The six shorter-history and packet modules have timings in `evidence/short-runs.json` and source and object hashes in their individual receipts. The initial OppositeOutlets run reached the 300-second limit. The repaired sources passed under the shared single-job lock. A silent checker exited 0. Compiler, checker and imported audit were run once on the successful source and same object. Diagnostic attempts are retained outside the active sources. The local checks are distinct from any repository-wide gate or independent acceptance.
 
 ## Scope
 
