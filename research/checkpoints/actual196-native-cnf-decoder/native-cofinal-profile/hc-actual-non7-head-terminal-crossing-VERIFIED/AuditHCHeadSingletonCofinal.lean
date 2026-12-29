@@ -1,0 +1,10 @@
+import HCHeadSingletonCofinal
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check non7_growth_head_literal_bad
+#print axioms non7_growth_head_literal_bad
+#check non7_growth_head_all_finals_false
+#print axioms non7_growth_head_all_finals_false
+#check non7_growth_head_distinct_every_actual
+#print axioms non7_growth_head_distinct_every_actual
+#check original_cofinal_non7_head_all_terminal_disjoint
+#print axioms original_cofinal_non7_head_all_terminal_disjoint
