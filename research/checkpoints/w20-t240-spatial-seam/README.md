@@ -207,3 +207,29 @@ done
 ```
 
 Successful receipts are aa01/aa02/[aa03](evidence/attempts/aa03/output.log) and ab04/ab05/[ab06](evidence/attempts/ab06/output.log). The first ab01 elaboration is preserved. There are now 91 imported endpoint audits, all within the three standard axioms.
+
+## A single bounded representative for a growing decimal residue
+
+[Residue](W20Spatial/Residue.lean.in) proves `matched_prefix` and `matched_residues` for one synchronized deletion. For any positive reserve q, time n and chosen nonnegative m, put
+
+```text
+P(q,n,m) = 39 + 20q + 18 + floor((n+3)/4) + m.
+```
+
+At a matched pair u < v with m ≤ u and 2v+2 ≤ length(F 1), deletion preserves the first P(q,n,m) raw coefficients of the full word for every n. The proof uses the original physical excision theorem simultaneously on each run. Evaluating the raw coefficients modulo 10^P then transfers that equality to the actual decimal integers, with carries included.
+
+[Representative](W20Spatial/Representative.lean.in) iterates this result. For any supplied InnerCycle F and m ≥ 0, one passing C of length at most 2(m+24704^60)+1, with the original parity, preserves these residues at **every** positive reserve and every time. Specifically use the two seeds from F 0 and recovered C 0 in the same phase-zero template at reserve q. The residue at time n of their ordinary decimal orbits agrees modulo 10^P(q,n,m). The seeds may differ. Equality of the higher digits is not asserted. The same C works simultaneously for all times and reserves.
+
+`residue_property_iff` restricts any predicate on cycles stable under this agreement to trials at the bounded length. It does not decide an arbitrary predicate. These theorems are conditional and supply no witness for the underlying return.
+
+Use the same rec0 verification environment after RecLimit.
+
+```sh
+for name in Residue Representative; do
+  lean -j1 -DwarningAsError=true -o "$work/build/W20Spatial/$name.olean" "W20Spatial/$name.lean" &&
+  "$LEAN4CHECKER" "W20Spatial.$name" &&
+  lean -j1 -DwarningAsError=true "Audit$name.lean" || exit 1
+done
+```
+
+The successful receipts ac01/ac02/[ac03](evidence/attempts/ac03/output.log) and ad01/ad02/[ad03](evidence/attempts/ad03/output.log) add six imported audits, for 97 in total under the three standard axioms.
