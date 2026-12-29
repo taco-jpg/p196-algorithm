@@ -1,0 +1,182 @@
+import GrowthDecoder
+
+/-!
+Runs of nines in a growing target force a two-periodic code.
+For a complete target of nines the legal inverse letters alternate
+between two explicit sets, with a single forbidden adjacent pair.
+-/
+namespace Fusion196.GrowthNines
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate Fusion196.GrowthDecoder
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 3000000
+
+variable {L : Nat} {q : Nat → Nat}
+
+theorem period_two (h : Admissible L q) (g : carry q L = 1)
+    (i : Nat) (hi : i+2 < L)
+    (a : nextColumns q L (i+1) = 9) (b : nextColumns q L (i+2) = 9) :
+    code L q (i+2) = code L q i := by
+  change code L q (i+1+1) = code L q i
+  have u := code_step h g i (by omega)
+  have v := code_step h g (i+1) hi
+  have t := (local_code h i (by omega)).1
+  rw [a] at u
+  rw [b] at v
+  unfold GrowthDecoder.flip at u v
+  split at u <;> try split at u
+  all_goals split at v <;> try split at v
+  all_goals omega
+
+def valueAt (i : Nat) := if i%2 = 0 then 10 else 1
+
+theorem complement (i : Nat) :
+    valueAt (i+1) + GrowthDecoder.flip (valueAt i) = 11 := by
+  by_cases h : i%2 = 0
+  · simp [valueAt,GrowthDecoder.flip,h,show (i+1)%2 = 1 by omega]
+  · simp [valueAt,GrowthDecoder.flip,h,show (i+1)%2 = 0 by omega]
+
+structure Alternating (L : Nat) (q : Nat → Nat) : Prop where
+  head : q 0 = 18
+  even : ∀ i, i < L → i%2 = 0 → q i = 9 ∨ q i = 18
+  odd : ∀ i, i < L → i%2 = 1 → q i = 0 ∨ q i = 9
+  gap : ∀ i, i+1 < L → q i = 9 → q (i+1) ≠ 9
+
+theorem pattern_of_nines (h : Admissible L q) (g : carry q L = 1)
+    (hy : ∀ i, i < L+1 → nextColumns q L i = 9) : Alternating L q := by
+  have v : ∀ i, i < L → code L q i = valueAt i := by
+    intro i hi
+    induction i with
+    | zero =>
+      rw [code_first h g, hy 0 (by omega)]
+      rfl
+    | succ i ih =>
+      have step := code_step h g i hi
+      rw [hy (i+1) (by omega), ih (by omega)] at step
+      exact Nat.add_right_cancel (step.trans (complement i).symm)
+  have row : ∀ i, i < L → q i + 1 = valueAt i + 9*carry q (i+1) := by
+    intro i hi
+    obtain ⟨_,he,opp⟩ := local_code h i hi
+    have hh := (local_code h (L-1-i) (by omega)).2.1
+    rw [opp, ← h.2.2.2.1 i hi, show L-(L-1-i)=i+1 by omega,
+      show L-1-i+1=L-i by omega] at hh
+    rw [v i hi] at he hh
+    have hf : GrowthDecoder.flip (valueAt i) = valueAt i := by
+      unfold valueAt
+      split <;> rfl
+    rw [hf] at hh
+    omega
+  have hhead : q 0 = 18 := by
+    have hc := next_column_overflow_outer q L h.1 g
+    rw [hy 0 (by omega)] at hc
+    have ht := h.2.1
+    have hb := h.2.2.1 0 h.1
+    have hi := (folded_carry_transition q L 0 h.1 h.2.2.2.1).2
+    have hr := carry_bounded q L h.2.2.1 (L-1-0) (by have := h.1; omega)
+    rw [Nat.sub_zero,g] at hi
+    omega
+  refine ⟨hhead,?_,?_,?_⟩
+  · intro i hi he
+    have t := row i hi
+    have hb := h.2.2.1 i hi
+    simp only [valueAt,he,if_true] at t
+    omega
+  · intro i hi he
+    have t := row i hi
+    have hb := h.2.2.1 i hi
+    have hbit := carry_bounded q L h.2.2.1 (i+1) (by omega)
+    simp [valueAt,he] at t
+    omega
+  · intro i hi hi9 hj9
+    have a := row i (by omega)
+    have b := row (i+1) hi
+    have hc := carry_bounded q L h.2.2.1 (i+1) (by omega)
+    rw [carry, hj9] at b
+    rw [hi9] at a
+    unfold valueAt at a b
+    split at a <;> split at b <;> omega
+
+theorem nines_of_pattern (h : Admissible L q) (p : Alternating L q) :
+    carry q L = 1 ∧ ∀ i, i < L+1 → nextColumns q L i = 9 := by
+  have hlen := h.1
+  have last : q (L-1) = 18 := by simpa [p.head] using (h.2.2.2.1 0 hlen).symm
+  have ho : L%2 = 1 := by
+    by_cases hodd : (L-1)%2 = 1
+    · have ht := p.odd (L-1) (by omega) hodd
+      omega
+    omega
+  have g : carry q L = 1 := by
+    have hc := carry_bounded q L h.2.2.1 (L-1) (by omega)
+    have he := (folded_carry_transition q L (L-1) (by omega) h.2.2.2.1).1
+    rw [show L-1+1=L by omega,last] at he
+    omega
+  have row : ∀ i, i < L → q i + 1 = valueAt i + 9*carry q (i+1) := by
+    intro i hi
+    have hb := carry_bounded q L h.2.2.1 i (by omega)
+    have ctl := (folded_carry_transition q L i hi h.2.2.2.1).1
+    unfold valueAt
+    by_cases hz : i = 0
+    · subst i
+      rw [p.head] at ctl ⊢
+      simp only [Nat.zero_mod, if_true]
+      omega
+    have hprev := (folded_carry_transition q L (i-1) (by omega) h.2.2.2.1).1
+    rw [show i-1+1=i by omega] at hprev
+    have hbit := carry_bounded q L h.2.2.1 (i-1) (by omega)
+    have gap : q (i-1) = 9 → q i ≠ 9 := by
+      simpa only [show i-1+1=i by omega] using p.gap (i-1) (by omega)
+    split
+    · have he := p.even i hi (by omega)
+      have h1 := p.odd (i-1) (by omega) (by omega)
+      omega
+    · have he := p.odd i hi (by omega)
+      have h1 := p.even (i-1) (by omega) (by omega)
+      omega
+  have v : ∀ i, i < L → code L q i = valueAt i := by
+    intro i hi
+    have he := row i hi
+    have hh := row (L-1-i) (by omega)
+    have hp : valueAt (L-1-i) = valueAt i := by
+      unfold valueAt
+      rw [show (L-1-i)%2 = i%2 by omega]
+    rw [hp,← h.2.2.2.1 i hi,show L-1-i+1=L-i by omega] at hh
+    have hem := (local_code h i hi).2.1
+    omega
+  have out0 := code_first h g
+  rw [v 0 hlen,show valueAt 0 = 10 by rfl] at out0
+  refine ⟨g,?_⟩
+  intro i hi
+  by_cases he : i = L
+  · subst i
+    have ha := NormalizationBridge.admissible_next _ _ h
+    rw [show nextWidth q L = L+1 by simp [nextWidth,g]] at ha
+    have hs := ha.2.2.2.1 0 (by omega)
+    rw [show L+1-1-0=L by omega] at hs
+    omega
+  cases i with
+  | zero => omega
+  | succ i =>
+    have hi' : i+1 < L := by omega
+    have step := code_step h g i hi'
+    rw [v (i+1) hi',v i (by omega),complement] at step
+    omega
+
+theorem growing_nines_iff (h : Admissible L q) :
+    (carry q L = 1 ∧ ∀ i, i < L+1 → nextColumns q L i = 9) ↔ Alternating L q :=
+  ⟨fun z => pattern_of_nines h z.1 z.2, nines_of_pattern h⟩
+
+theorem rejected {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (h : Admissible L q) (p : Alternating L q) :
+    ¬ M.accepts (foldPrefix L q) := by
+  intro ha
+  obtain ⟨g,hy⟩ := nines_of_pattern h p
+  have a := hc L q h ha
+  have b := NormalizationBridge.admissible_next _ _ h
+  rw [show nextWidth q L = L+1 by simp [nextWidth,g]] at a b
+  exact hs _ _ b a (Or.inl fun i hi => Nat.le_of_eq (hy i hi))
+
+#print axioms period_two
+#print axioms growing_nines_iff
+#print axioms rejected
+end Fusion196.GrowthNines
