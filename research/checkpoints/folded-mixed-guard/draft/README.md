@@ -1,6 +1,6 @@
-# Additional mixed-word obligations under review
+# Source freeze at 95ca383f
 
-Source freeze only. The verified [five-module checkpoint](../GUARDS.md) remains at `78a8817c49a1b304c5fe20204c09e563c5a45d96`. P196 remains open. These drafts remain outside the active build. No assertion in this directory carries a successful Lean verdict at this revision.
+The original record follows. The [successful MixedShort audit](../SHORT.md) now resolves its original pending status. The verified [five-module checkpoint](../GUARDS.md) remains at `78a8817c49a1b304c5fe20204c09e563c5a45d96`. P196 remains open. These drafts remain outside the active build. At the time of the original freeze no submission in this directory had a completed audit.
 
 - [MixedShort](MixedShort.lean.in) attempts a learner-only cut for the intersection of the literal eight-state width guard and the six-state image guard. Proposed boundary condition at exactly two pairs with no center is intentionally weaker. At the time of capture the single Lean invocation had produced the [initial log](first-invocation.log) only. Its outcome remains pending.
 - [MixedWeight](MixedWeight.lean.in) proposes a bounded integer label in 0 through 10 per state. Eligible letters exclude 9 and letters above 18. The proposed weight of x is its decimal residue plus its decimal quotient. A transition is tested if its weight plus the current label is at most nine. The first pair 15 has weight six. This draft aims to prove exact equivalence with a variable adjacent-pair rejection language.
