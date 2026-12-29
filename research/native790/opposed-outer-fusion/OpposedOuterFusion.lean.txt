@@ -1,0 +1,525 @@
+import MixedPeriodTwo
+import OuterSeparatorFusion
+import LiteralNormalizedLeft
+namespace Fusion196.OpposedOuterFusion
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.OrbitCuts Fusion196.PhysicalLanguage Fusion196.UnaryExponentPeriod
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitPorts Fusion196.LiteralLimitLedger
+open Fusion196.LiteralStableNormalize Fusion196.LiteralNormalizedCycle Fusion196.LiteralBandSegment
+open Fusion196.LiteralNormalizedTrimLedger Fusion196.LiteralGrowthPrefixRewrite
+open Fusion196.LiteralGrowthReject Fusion196.LiteralGrowthCheck Fusion196.LiteralCapDecoupling
+open Fusion196.LiteralNormalizedLeft Fusion196.MixedReservoirPort
+open Fusion196.TwoReservoirPort (EdgeData stable_port_loop checkSegment checkSegment_iff)
+open Fusion196.OuterSeparatorFusion (rightTrim normalized_right_decomp rightWitness rightWitness_exists rightWitness_sound stock scheduledMin scheduledMin_two scheduledMin_return scheduledMin_step defaultEdge)
+set_option autoImplicit false
+set_option Elab.async false
+
+abbrev Left := List Nat×Nat
+
+/-- Left projection: actual autonomous clock, independent of the
+right cap and separator. Opposing right phase is its toggle. -/
+def clock (q : Left) : Nat := leftClock q.1 q.2
+def rightPhase (q : Left) : Nat := toggleSix q.2
+
+def leftSample (q : Left) : LimitCap := ⟨q.1,q.2,⟨[],none⟩⟩
+def rightSample (q : Left) (R : Word) : LimitCap :=
+  ⟨dummyLeft (clock q),rightPhase q,R⟩
+
+def rightNext (q : Left) (R : Word) : Word :=
+  let raw := rightUpdate R (rightPhase q) (clock q)
+  ⟨(stripHead (toggleSix (rightPhase q)) raw.pairs).2,raw.center⟩
+
+def rightAt (q : Left) (R : Word) : Nat→Word
+  | 0=>R
+  | j+1=>rightNext (leftAt q j) (rightAt q R j)
+
+def mixedCap (q : Left) (R : Word) (S : List Nat) : TwoCap :=
+  ⟨q.1,q.2,S,rightPhase q,R⟩
+
+theorem left_clock_exact (q : Left) (hp : Physical ((leftSample q).word 1)) (hs : q.2=6∨q.2=12) :
+    sampleOverflow (leftSample q)=clock q :=
+  sample_overflow_left_clock _ hp hs
+
+theorem right_clock_exact (q : Left) (R : Word) (hp : Physical ((rightSample q R).word 1))
+    (hg : clock q≤1) (hs : q.2=6∨q.2=12) :
+    sampleOverflow (rightSample q R)=clock q := by
+  have hz : StableSix (rightSample q R) := by
+    rcases hs with h|h <;> simp [StableSix,rightSample,rightPhase,toggleSix,h]
+  rw [sample_overflow_left_clock _ hp hz]
+  exact dummy_left_clock _ _ hg hz
+
+theorem right_next_exact (q : Left) (R : Word) (hp : Physical ((rightSample q R).word 1))
+    (hs : q.2=6∨q.2=12) :
+    (normAdvance (rightSample q R)).right=rightNext q R := by
+  have hz : StableSix (rightSample q R) := by
+    rcases hs with h|h <;> simp [StableSix,rightSample,rightPhase,toggleSix,h]
+  unfold normAdvance normalize rightNext
+  rw [(advance_cert _ hp hz).toggle]
+  rfl
+
+theorem left_right_phase (q : Left) (hs : q.2=6∨q.2=12) :
+    Stable (mixedCap q ⟨[],none⟩ []) ∧ q.2≠rightPhase q ∧
+      rightPhase (normLeftUpdate q)=toggleSix (rightPhase q) := by
+  rcases hs with h|h <;> simp [Stable,mixedCap,rightPhase,normLeftUpdate,toggleSix,h]
+
+/-- Legal separate one-sided proposals remain legal along the
+autonomous/forced exterior iteration. The dummy left used for
+right evaluation is never claimed to equal the real left cap. -/
+theorem exterior_physical (q : Left) (R : Word)
+    (hL : Physical ((leftSample q).word 1)) (hR : Physical ((rightSample q R).word 1))
+    (hs : q.2=6∨q.2=12) (j : Nat) :
+    Physical ((leftSample (leftAt q j)).word 1) ∧
+    Physical ((rightSample (leftAt q j) (rightAt q R j)).word 1) ∧
+    ((leftAt q j).2=6∨(leftAt q j).2=12) := by
+  induction j with
+  | zero => exact ⟨hL,hR,hs⟩
+  | succ j ih =>
+    obtain ⟨hl,hr,hx⟩ := ih
+    let a := leftAt q j
+    let b := rightAt q R j
+    change a.2=6∨a.2=12 at hx
+    have hln := norm_advance_physical_stable (leftSample a) hl hx
+    have hleft := normAdvance_left_project (leftSample a) hl hx
+    have he : leftSample (normLeftUpdate a)=⟨(normAdvance (leftSample a)).left,
+      (normAdvance (leftSample a)).symbol,⟨[],none⟩⟩ := by
+      change leftState (normAdvance (leftSample a))=normLeftUpdate a at hleft
+      unfold leftSample leftState at *
+      rw [←hleft]
+    have hxp : (normLeftUpdate a).2=6∨(normLeftUpdate a).2=12 := by
+      change toggleSix a.2=6∨toggleSix a.2=12
+      rcases hx with h|h <;> simp [toggleSix,h]
+    have hz : StableSix (rightSample a b) := (left_right_phase a hx).1.2
+    have hrn := norm_advance_physical_stable (rightSample a b) hr hz
+    have hright := right_next_exact a b hr hx
+    have heR : rightSample (normLeftUpdate a) (rightNext a b)=
+      ⟨dummyLeft (clock (normLeftUpdate a)),(normAdvance (rightSample a b)).symbol,
+        (normAdvance (rightSample a b)).right⟩ := by
+      change (⟨dummyLeft (clock (normLeftUpdate a)),rightPhase (normLeftUpdate a),rightNext a b⟩ : LimitCap)=_
+      rw [←hright,(left_right_phase a hx).2.2]
+      congr 1
+      exact (advance_cert _ hr hz).toggle.symm
+    change Physical ((leftSample (normLeftUpdate a)).word 1) ∧
+      Physical ((rightSample (normLeftUpdate a) (rightNext a b)).word 1) ∧ _
+    rw [he,heR]
+    exact ⟨empty_right_physical _ hln.1,dummy_left_physical _ hrn.1 _,hxp⟩
+
+/-- Physical union of the two independently legal samples with any
+bounded separator. The true left head and true right center are
+retained. No condition on the dummy prefix or discarded center. -/
+theorem mixed_physical (q : Left) (R : Word) (S : List Nat)
+    (hL : Physical ((leftSample q).word 1)) (hR : Physical ((rightSample q R).word 1))
+    (hS : ∀ a∈S,a≤18) : Physical ((mixedCap q R S).word 1 1) := by
+  obtain ⟨_,hx,hl,_,_⟩ := band_legal_one (leftSample q).left (leftSample q).symbol (leftSample q).right 1 (by omega) hL
+  obtain ⟨_,hz,_,hr,_⟩ := band_legal_one (rightSample q R).left (rightSample q R).symbol (rightSample q R).right 1 (by omega) hR
+  have hp : PrefixValid (q.1++[q.2]) := by simpa [leftSample,LimitCap.word,bandFamily] using hL.1
+  refine ⟨?_,hR.2.1,?_⟩
+  · change PrefixValid (q.1++[q.2]++S++[rightPhase q]++R.pairs)
+    cases h : q.1 with
+    | nil =>
+      rw [h] at hp
+      change 0<q.2 ∧ q.2≤18 ∧ (∀ a∈S++[rightPhase q]++R.pairs,a≤18)
+      refine ⟨hp.1,hx,?_⟩
+      intro a ha
+      simp only [List.mem_append,List.mem_singleton] at ha
+      rcases ha with (ha|rfl)|ha
+      · exact hS _ ha
+      · exact hz
+      · exact hr _ ha
+    | cons a as =>
+      rw [h] at hp
+      change 0<a ∧ a≤18 ∧ (∀ v∈as++[q.2]++S++[rightPhase q]++R.pairs,v≤18)
+      refine ⟨hp.1,hp.2.1,?_⟩
+      intro v hv
+      simp only [List.mem_append,List.mem_singleton] at hv
+      rcases hv with (((hv|rfl)|hv)|rfl)|hv
+      · exact hl v (by simp [leftSample,h,hv])
+      · exact hx
+      · exact hS _ hv
+      · exact hz
+      · exact hr _ hv
+  · intro h
+    have hh := congrArg List.length h
+    simp [mixedCap,TwoCap.word] at hh
+
+
+def SeparatorLink (q : Left) (S S' : List Nat) (b c : Nat) : Prop :=
+  Segment (stablePort (clock q) q.2)
+    (q.2::S++[rightPhase q])
+    (List.replicate b (toggleSix q.2)++S'++List.replicate c (toggleSix (rightPhase q)))
+    (stablePort (clock q) (rightPhase q))
+
+def checkSeparatorLink (q : Left) (S S' : List Nat) (b c : Nat) : Bool :=
+  checkSegment (stablePort (clock q) q.2)
+    (q.2::S++[rightPhase q])
+    (List.replicate b (toggleSix q.2)++S'++List.replicate c (toggleSix (rightPhase q)))
+    (stablePort (clock q) (rightPhase q))
+
+theorem checkSeparatorLink_iff (q : Left) (S S' : List Nat) (b c : Nat) :
+    checkSeparatorLink q S S' b c=true ↔ SeparatorLink q S S' b c :=
+  checkSegment_iff _ _ _ _
+
+/-- Exact alternative local prefilter without enumerating carries:
+the growth branch includes its original extra leading toggle. -/
+theorem separator_link_raw (q : Left) (S S' : List Nat) (b c : Nat)
+    (hg : clock q≤1) (hx : q.2=6∨q.2=12) (hS : ∀ a∈S,a≤18) :
+    SeparatorLink q S S' b c ↔
+      List.replicate b (toggleSix q.2)++S'++List.replicate c (toggleSix (rightPhase q))=
+      List.replicate (clock q) (toggleSix q.2)++
+        Native610.OppositePatch.separatorRaw q.2 (rightPhase q) S (clock q) := by
+  have hp := Fusion196.MixedPeriodTwo.padded_port_segment (clock q) q.2 (rightPhase q) S hg hx
+    (left_right_phase q hx).1.2 hS
+  constructor
+  · intro h
+    exact (Fusion196.LiteralSegmentFunctional.segment_unique_with_high h hp rfl).1
+  · intro he
+    unfold SeparatorLink
+    rw [he]
+    exact hp
+
+def leftAbsorb (q : Left) : Nat := leftTrim (leftSample q)
+def rightAbsorb (q : Left) (R : Word) : Nat := rightTrim (rightSample q R)
+
+def fusedEdge (q : Left) (R : Word) (b c r s : Nat) (t : State) (ys : List Nat) : EdgeData :=
+  { g:=clock q
+    inA:=r-1
+    inB:=1
+    inC:=1
+    inD:=s-1
+    outA:=leftAbsorb q+(r-2)
+    outB:=b
+    outC:=c
+    outD:=(s-2)+rightAbsorb q R
+    t:=t
+    tailOut:=List.replicate (s-2) (toggleSix (rightPhase q))++ys }
+
+theorem fusedEdge_valid (q : Left) (R : Word)
+    (hL : Physical ((leftSample q).word 1)) (hR : Physical ((rightSample q R).word 1))
+    (hx : q.2=6∨q.2=12) (S S' : List Nat) (b c r s : Nat) (hr : 2≤r) (hs : 2≤s)
+    (hsep : SeparatorLink q S S' b c) (t : State) (ys : List Nat)
+    (hRseg : Segment (stablePort (sampleOverflow (rightSample q R)) (rightPhase q))
+      (rightPhase q::R.pairs) ys t)
+    (ht : Terminal t R.center)
+    (hout : (advance (rightSample q R)).right=⟨ys++(terminalExtra t R.center).toList,terminalCenter t R.center⟩) :
+    LinkValid (mixedCap q R S) (mixedCap (normLeftUpdate q) (rightNext q R) S')
+      (fusedEdge q R b c r s t ys) := by
+  have hgl := left_clock_exact q hL hx
+  have hg : clock q≤1 := hgl ▸ sample_overflow_bit (leftSample q) hL
+  have hgr := right_clock_exact q R hR hg hx
+  have hz : StableSix (rightSample q R) := (left_right_phase q hx).1.2
+  have hyl := (advance_cert (leftSample q) hL hx).toggle
+  have hyr := (advance_cert (rightSample q R) hR hz).toggle
+  have hleft := (advance_port_segments (leftSample q) hL hx).1
+  have hproj := normAdvance_left_project (leftSample q) hL hx
+  have hleftcap : (normAdvance (leftSample q)).left=(normLeftUpdate q).1 := congrArg Prod.fst hproj
+  rw [normalized_left_decomp,hyl,hleftcap,hgl] at hleft
+  have hleft' : Segment (initial (clock q)) (q.1++[q.2])
+      ((normLeftUpdate q).1++List.replicate (leftAbsorb q) (toggleSix q.2)) (stablePort (clock q) q.2) := hleft
+  rw [hgr] at hRseg
+  obtain ⟨hloopL,hemL⟩ := stable_port_loop (clock q) q.2 hg hx
+  obtain ⟨hloopR,hemR⟩ := stable_port_loop (clock q) (rightPhase q) hg hz
+  have hl := segment_repeat hloopL (r-2)
+  have hrr := segment_repeat hloopR (s-2)
+  rw [hemL] at hl
+  rw [hemR] at hrr
+  have hA := segment_append hleft' hl
+  have hC := segment_append hrr hRseg
+  have hright := normalized_right_decomp (rightSample q R)
+  rw [hyr,hout,right_next_exact q R hR hx] at hright
+  have hcenter := congrArg Word.center hout
+  change (normAdvance (rightSample q R)).right.center=terminalCenter t R.center at hcenter
+  rw [right_next_exact q R hR hx] at hcenter
+  have hphaseL : (normLeftUpdate q).2=toggleSix q.2 := rfl
+  have hphaseR := (left_right_phase q hx).2.2
+  unfold LinkValid fusedEdge mixedCap
+  simp only
+  refine ⟨hg,⟨hx,hz⟩,⟨hphaseL,hphaseR⟩,?_,?_,?_,ht,?_,hcenter.symm⟩
+  · rw [hphaseL]
+    have hin : (q.1++[q.2])++List.replicate (r-2) q.2=q.1++List.replicate (r-1) q.2 := by
+      rw [List.append_assoc,List.singleton_append,←List.replicate_succ,show r-2+1=r-1 by omega]
+    rw [hin,List.append_assoc,List.replicate_append_replicate] at hA
+    exact hA
+  · rw [hphaseL,hphaseR]
+    simpa only [SeparatorLink,List.replicate_succ,List.replicate_zero,List.singleton_append,List.append_assoc] using hsep
+  · have hin : List.replicate (s-2) (rightPhase q)++rightPhase q::R.pairs=
+        List.replicate (s-1) (rightPhase q)++R.pairs := by
+      rw [←List.singleton_append,←List.append_assoc,←List.replicate_succ',show s-2+1=s-1 by omega]
+    rwa [hin] at hC
+  · rw [hphaseR,List.append_assoc]
+    change List.replicate (s-2) (toggleSix (rightPhase q))++(ys++(terminalExtra t R.center).toList)=_
+    change ys++(terminalExtra t R.center).toList=
+      List.replicate (rightAbsorb q R) (toggleSix (rightPhase q))++(rightNext q R).pairs at hright
+    rw [hright,←List.append_assoc,List.replicate_append_replicate]
+
+def makeFusedEdge (q : Left) (R : Word) (b c r s : Nat) : Option EdgeData :=
+  (rightWitness (rightSample q R)).map (fun a=>fusedEdge q R b c r s a.1 a.2)
+
+theorem makeFusedEdge_valid (q : Left) (R : Word)
+    (hL : Physical ((leftSample q).word 1)) (hR : Physical ((rightSample q R).word 1)) (hx : q.2=6∨q.2=12)
+    (S S' : List Nat) (b c r s : Nat) (hr : 2≤r) (hs : 2≤s) (hsep : SeparatorLink q S S' b c) :
+    ∃ E : EdgeData,makeFusedEdge q R b c r s=some E ∧
+      LinkValid (mixedCap q R S) (mixedCap (normLeftUpdate q) (rightNext q R) S') E ∧
+      E.inA+E.inB=r ∧ E.inC+E.inD=s ∧
+      E.outA+E.outB=r-2+leftAbsorb q+b ∧ E.outC+E.outD=s-2+c+rightAbsorb q R := by
+  have hz : StableSix (rightSample q R) := (left_right_phase q hx).1.2
+  obtain ⟨t,ys,hW⟩ := rightWitness_exists (rightSample q R) hR hz
+  obtain ⟨hRseg,ht,hout⟩ := rightWitness_sound _ _ _ hW
+  let E := fusedEdge q R b c r s t ys
+  refine ⟨E,by simp [makeFusedEdge,hW,E],fusedEdge_valid q R hL hR hx S S' b c r s hr hs hsep t ys hRseg ht hout,?_⟩
+  dsimp [E,fusedEdge]
+  omega
+
+
+def gainA (q : Left) (b : Nat→Nat) (j : Nat) : Nat :=
+  leftAbsorb (leftAt q j)+b j
+
+def gainB (q : Left) (R : Word) (c : Nat→Nat) (j : Nat) : Nat :=
+  c j+rightAbsorb (leftAt q j) (rightAt q R j)
+
+def scheduledPhase (q : Left) (R : Word) (S : Nat→List Nat) (b c : Nat→Nat)
+    (T j : Nat) : Phase :=
+  ⟨mixedCap (leftAt q j) (rightAt q R j) (S j),
+    scheduledMin (gainA q b) T j,scheduledMin (gainB q R c) T j⟩
+
+def scheduledEdge (q : Left) (R : Word) (b c : Nat→Nat) (T j : Nat) : EdgeData :=
+  (makeFusedEdge (leftAt q j) (rightAt q R j) (b j) (c j)
+    (scheduledMin (gainA q b) T j) (scheduledMin (gainB q R c) T j)).getD defaultEdge
+
+/-- Independent traces. Left return and clock, separator return and
+left stock test, then right return and right stock test. There is no
+outer low/nonbad condition because opposite stable slots include 12. -/
+def LeftCondition (q : Left) (T : Nat) : Prop :=
+  0<T ∧ Physical ((leftSample q).word 1) ∧ (q.2=6∨q.2=12) ∧ leftAt q T=q
+
+def SeparatorCondition (q : Left) (S : Nat→List Nat) (b c : Nat→Nat) (T : Nat) : Prop :=
+  S T=S 0 ∧ (∀ j<T,(∀ a∈S j,a≤18) ∧
+    SeparatorLink (leftAt q j) (S j) (S (j+1)) (b j) (c j)) ∧ 2*T≤stock (gainA q b) T
+
+def RightCondition (q : Left) (R : Word) (c : Nat→Nat) (T : Nat) : Prop :=
+  Physical ((rightSample q R).word 1) ∧ rightAt q R T=R ∧ 2*T≤stock (gainB q R c) T
+
+def FusionCondition (q : Left) (R : Word) (S : Nat→List Nat) (b c : Nat→Nat) (T : Nat) : Prop :=
+  LeftCondition q T ∧ SeparatorCondition q S b c T ∧ RightCondition q R c T
+
+theorem scheduled_edge_exact (q : Left) (R : Word) (S : Nat→List Nat) (b c : Nat→Nat) (T : Nat)
+    (h : FusionCondition q R S b c T) (j : Nat) (hj : j<T) :
+    LinkValid (scheduledPhase q R S b c T j).cap (scheduledPhase q R S b c T (j+1)).cap
+      (scheduledEdge q R b c T j) ∧
+    (scheduledEdge q R b c T j).inA+(scheduledEdge q R b c T j).inB=(scheduledPhase q R S b c T j).minA ∧
+    (scheduledEdge q R b c T j).inC+(scheduledEdge q R b c T j).inD=(scheduledPhase q R S b c T j).minB ∧
+    (scheduledEdge q R b c T j).outA+(scheduledEdge q R b c T j).outB=
+      (scheduledPhase q R S b c T j).minA-2+gainA q b j ∧
+    (scheduledEdge q R b c T j).outC+(scheduledEdge q R b c T j).outD=
+      (scheduledPhase q R S b c T j).minB-2+gainB q R c j := by
+  obtain ⟨hL,hS,hR⟩ := h
+  let a := leftAt q j
+  let B := rightAt q R j
+  let r := scheduledMin (gainA q b) T j
+  let s := scheduledMin (gainB q R c) T j
+  obtain ⟨hl,hr,hx⟩ := exterior_physical q R hL.2.1 hR.1 hL.2.2.1 j
+  obtain ⟨E,hE,hvalid,hA,hB,hoA,hoB⟩ := makeFusedEdge_valid a B hl hr hx (S j) (S (j+1))
+    (b j) (c j) r s (scheduledMin_two _ _ _) (scheduledMin_two _ _ _) (hS.2.1 j hj).2
+  have he : scheduledEdge q R b c T j=E := by
+    unfold scheduledEdge
+    change (makeFusedEdge a B (b j) (c j) r s).getD defaultEdge=E
+    rw [hE];rfl
+  rw [he]
+  exact ⟨hvalid,hA,hB,by change E.outA+E.outB=r-2+(leftAbsorb a+b j);omega,
+    by change E.outC+E.outD=s-2+(c j+rightAbsorb a B);omega⟩
+
+theorem fusion_scheduled_cycle (q : Left) (R : Word) (S : Nat→List Nat) (b c : Nat→Nat) (T : Nat)
+    (h : FusionCondition q R S b c T) :
+    TwoCycle (scheduledPhase q R S b c T) (scheduledEdge q R b c T) T := by
+  obtain ⟨hL,hS,hR⟩ := h
+  refine ⟨hL.1,?_,?_⟩
+  · unfold scheduledPhase
+    rw [hL.2.2.2,hR.2.1,hS.1,scheduledMin_return _ _ hL.1,scheduledMin_return _ _ hL.1]
+    rfl
+  · intro j hj
+    let a := leftAt q j
+    let B := rightAt q R j
+    obtain ⟨hl,hr,hx⟩ := exterior_physical q R hL.2.1 hR.1 hL.2.2.1 j
+    have hA := scheduledMin_two (gainA q b) T j
+    have hB := scheduledMin_two (gainB q R c) T j
+    have hstable : Stable (mixedCap a B (S j)) := (left_right_phase a hx).1
+    have hne : (mixedCap a B (S j)).symbol≠(mixedCap a B (S j)).rightSymbol :=
+      (left_right_phase a hx).2.1
+    have hphase : PhaseSafe (scheduledPhase q R S b c T j) :=
+      ⟨by change 0<scheduledMin (gainA q b) T j;omega,
+       by change 0<scheduledMin (gainB q R c) T j;omega,
+       mixed_physical a B (S j) hl hr (hS.2.1 j hj).1,hstable,
+       MixedPeriodTwo.opposed_nonbad _ hstable hne 1 1 (by omega) (by omega)⟩
+    obtain ⟨hv,hiA,hiB,hoA,hoB⟩ := scheduled_edge_exact q R S b c T ⟨hL,hS,hR⟩ j hj
+    refine ⟨hphase,hv,hiA.symm,hiB.symm,?_,?_⟩
+    · rw [hoA]
+      exact scheduledMin_step (gainA q b) T j hj hS.2.2
+    · rw [hoB]
+      exact scheduledMin_step (gainB q R c) T j hj hR.2.2
+
+def checkLeft (q : Left) (T : Nat) : Bool :=
+  decide (0<T ∧ Ready ((leftSample q).word 1) ∧ (q.2=6∨q.2=12) ∧ leftAt q T=q)
+
+def checkSeparator (q : Left) (S : Nat→List Nat) (b c : Nat→Nat) (T : Nat) : Bool :=
+  decide (S T=S 0) &&
+  (List.range T).all (fun j=>decide (∀ a∈S j,a≤18) &&
+    checkSeparatorLink (leftAt q j) (S j) (S (j+1)) (b j) (c j)) &&
+  decide (2*T≤stock (gainA q b) T)
+
+def checkRight (q : Left) (R : Word) (c : Nat→Nat) (T : Nat) : Bool :=
+  decide (Ready ((rightSample q R).word 1) ∧ rightAt q R T=R ∧ 2*T≤stock (gainB q R c) T)
+
+theorem checkLeft_iff (q : Left) (T : Nat) : checkLeft q T=true ↔ LeftCondition q T := by
+  simp only [checkLeft,LeftCondition,decide_eq_true_eq]
+  constructor
+  · rintro ⟨ht,hp,hs,hr⟩
+    have hh := physical_of_fold (ready_admissible hp)
+    rw [ready_fold hp] at hh
+    exact ⟨ht,hh,hs,hr⟩
+  · rintro ⟨ht,hp,hs,hr⟩
+    exact ⟨ht,ready_of_physical _ hp,hs,hr⟩
+
+theorem checkSeparator_iff (q : Left) (S : Nat→List Nat) (b c : Nat→Nat) (T : Nat) :
+    checkSeparator q S b c T=true ↔ SeparatorCondition q S b c T := by
+  simp only [checkSeparator,SeparatorCondition,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true,
+    List.mem_range,checkSeparatorLink_iff,and_assoc]
+
+theorem checkRight_iff (q : Left) (R : Word) (c : Nat→Nat) (T : Nat) :
+    checkRight q R c T=true ↔ RightCondition q R c T := by
+  simp only [checkRight,RightCondition,decide_eq_true_eq]
+  constructor
+  · rintro ⟨hp,hr,hs⟩
+    have hh := physical_of_fold (ready_admissible hp)
+    rw [ready_fold hp] at hh
+    exact ⟨hh,hr,hs⟩
+  · rintro ⟨hp,hr,hs⟩
+    exact ⟨ready_of_physical _ hp,hr,hs⟩
+
+def checkFusion (q : Left) (R : Word) (S : Nat→List Nat) (b c : Nat→Nat) (T : Nat) : Bool :=
+  checkLeft q T && (checkSeparator q S b c T && checkRight q R c T)
+
+theorem checkFusion_iff (q : Left) (R : Word) (S : Nat→List Nat) (b c : Nat→Nat) (T : Nat) :
+    checkFusion q R S b c T=true ↔ FusionCondition q R S b c T := by
+  simp only [checkFusion,FusionCondition,Bool.and_eq_true,checkLeft_iff,checkSeparator_iff,checkRight_iff]
+
+/-- No right candidate is evaluated until the independent left and
+separator checks pass. The resulting filter is exact for the supplied
+separable certificate class, not exhaustive of all original DFAs. -/
+def filterRight (q : Left) (Rs : List Word) (S : Nat→List Nat) (b c : Nat→Nat) (T : Nat) : List Word :=
+  if checkLeft q T && checkSeparator q S b c T then Rs.filter (fun R=>checkRight q R c T) else []
+
+theorem filterRight_exact (q : Left) (Rs : List Word) (R : Word) (S : Nat→List Nat)
+    (b c : Nat→Nat) (T : Nat) :
+    R∈filterRight q Rs S b c T ↔ R∈Rs ∧ FusionCondition q R S b c T := by
+  unfold filterRight
+  split
+  · rename_i hp
+    simp only [Bool.and_eq_true,checkLeft_iff,checkSeparator_iff] at hp
+    simp only [List.mem_filter,checkRight_iff,FusionCondition,hp.1,hp.2,true_and]
+  · rename_i hp
+    simp only [Bool.and_eq_true,checkLeft_iff,checkSeparator_iff] at hp
+    simp only [List.not_mem_nil,false_iff]
+    intro hh
+    exact hp ⟨hh.2.1,hh.2.2.1⟩
+
+theorem checked_fusion_cycle (q : Left) (R : Word) (S : Nat→List Nat) (b c : Nat→Nat) (T : Nat)
+    (h : checkFusion q R S b c T=true) :
+    checkTwoCycle (scheduledPhase q R S b c T) (scheduledEdge q R b c T) T=true :=
+  (checkTwoCycle_iff _ _ _).mpr (fusion_scheduled_cycle q R S b c T ((checkFusion_iff _ _ _ _ _ _).mp h))
+
+theorem checked_fusion_DFA (q : Left) (R : Word) (S : Nat→List Nat) (b c : Nat→Nat) (T entry m n : Nat)
+    (h : checkFusion q R S b c T=true)
+    (he : Fusion196.MixedReservoirDFA.checkEntry (scheduledPhase q R S b c T) entry m n=true) :
+    Native790.BasinSeparator.Checker (Fusion196.MixedReservoirDFA.cycleDFA (scheduledPhase q R S b c T) T entry) :=
+  Fusion196.MixedReservoirDFA.checked_two_cycle_DFA _ _ T entry m n (checked_fusion_cycle q R S b c T h) he
+
+
+private theorem schedule_inner (G : Nat→Nat) (T j : Nat) (hj : j+1<T) :
+    scheduledMin G T j-2+G j=scheduledMin G T (j+1) := by
+  unfold scheduledMin
+  rw [if_pos (by omega : j<T),if_pos hj,stock]
+  omega
+
+private theorem schedule_last (G : Nat→Nat) (T : Nat) (hT : 0<T) :
+    scheduledMin G T (T-1)-2+G (T-1)-scheduledMin G T T=stock G T-2*T := by
+  unfold scheduledMin
+  rw [if_pos (by omega : T-1<T),if_neg (by omega : ¬T<T)]
+  have hstock : stock G T=stock G (T-1)+G (T-1) := by
+    conv => lhs; rw [show T=T-1+1 by omega,stock]
+  rw [hstock]
+  omega
+
+/-- Exact independent PERIOD stock gains, not merely lower bounds
+from schedule inequalities. Each intermediate extra is zero; all
+surplus is paid on the final threshold reset. -/
+theorem scheduled_period_stock (q : Left) (R : Word) (S : Nat→List Nat) (b c : Nat→Nat) (T : Nat)
+    (h : FusionCondition q R S b c T) :
+    stockA (scheduledPhase q R S b c T) (scheduledEdge q R b c T) T=stock (gainA q b) T-2*T ∧
+    stockB (scheduledPhase q R S b c T) (scheduledEdge q R b c T) T=stock (gainB q R c) T-2*T := by
+  let P := scheduledPhase q R S b c T
+  let E := scheduledEdge q R b c T
+  have hT := h.1.1
+  have hstock (j : Nat) (hj : j<T) : stockA P E j=0 ∧ stockB P E j=0 := by
+    induction j with
+    | zero => exact ⟨rfl,rfl⟩
+    | succ j ih =>
+      obtain ⟨ha,hb⟩ := ih (by omega)
+      obtain ⟨_,_,_,hA,hB⟩ := scheduled_edge_exact q R S b c T h j (by omega)
+      have hA' : extraGainA (P (j+1)) (E j)=0 := by
+        unfold extraGainA
+        change (E j).outA+(E j).outB-(P (j+1)).minA=0
+        rw [hA]
+        change scheduledMin (gainA q b) T j-2+gainA q b j-scheduledMin (gainA q b) T (j+1)=0
+        rw [schedule_inner _ _ _ hj,Nat.sub_self]
+      have hB' : extraGainB (P (j+1)) (E j)=0 := by
+        unfold extraGainB
+        change (E j).outC+(E j).outD-(P (j+1)).minB=0
+        rw [hB]
+        change scheduledMin (gainB q R c) T j-2+gainB q R c j-scheduledMin (gainB q R c) T (j+1)=0
+        rw [schedule_inner _ _ _ hj,Nat.sub_self]
+      simp [stockA,stockB,ha,hb,hA',hB']
+  obtain ⟨ha,hb⟩ := hstock (T-1) (by omega)
+  obtain ⟨_,_,_,hA,hB⟩ := scheduled_edge_exact q R S b c T h (T-1) (by omega)
+  have ht : T-1+1=T := by omega
+  have hA' : extraGainA (P T) (E (T-1))=stock (gainA q b) T-2*T := by
+    unfold extraGainA
+    change (E (T-1)).outA+(E (T-1)).outB-(P T).minA=_
+    rw [hA]
+    change scheduledMin (gainA q b) T (T-1)-2+gainA q b (T-1)-scheduledMin (gainA q b) T T=_
+    exact schedule_last _ _ hT
+  have hB' : extraGainB (P T) (E (T-1))=stock (gainB q R c) T-2*T := by
+    unfold extraGainB
+    change (E (T-1)).outC+(E (T-1)).outD-(P T).minB=_
+    rw [hB]
+    change scheduledMin (gainB q R c) T (T-1)-2+gainB q R c (T-1)-scheduledMin (gainB q R c) T T=_
+    exact schedule_last _ _ hT
+  have hfinalA : stockA P E T=stockA P E (T-1)+extraGainA (P T) (E (T-1)) := by
+    conv => lhs;rw [←ht,stockA,ht]
+  have hfinalB : stockB P E T=stockB P E (T-1)+extraGainB (P T) (E (T-1)) := by
+    conv => lhs;rw [←ht,stockB,ht]
+  rw [hfinalA,hfinalB,ha,hb,hA',hB',Nat.zero_add,Nat.zero_add]
+  exact ⟨rfl,rfl⟩
+
+theorem fused_exact_return (q : Left) (R : Word) (S : Nat→List Nat) (b c : Nat→Nat) (T a d : Nat)
+    (h : FusionCondition q R S b c T) :
+    Fusion196.LiteralFixedDepthImage.wordAt T ((mixedCap q R (S 0)).word (2*T+2+a) (2*T+2+d))=
+    (mixedCap q R (S 0)).word (2*T+2+(a+(stock (gainA q b) T-2*T)))
+      (2*T+2+(d+(stock (gainB q R c) T-2*T))) := by
+  have hc := fusion_scheduled_cycle q R S b c T h
+  have hr := two_cycle_exact_return _ _ T hc a d
+  obtain ⟨hA,hB⟩ := scheduled_period_stock q R S b c T h
+  rw [hA,hB] at hr
+  simpa [scheduledPhase,scheduledMin,stock,leftAt,rightAt,h.1.1] using hr
+
+#print axioms exterior_physical
+#print axioms mixed_physical
+#print axioms separator_link_raw
+#print axioms fusedEdge_valid
+#print axioms makeFusedEdge_valid
+#print axioms scheduled_edge_exact
+#print axioms fusion_scheduled_cycle
+#print axioms checkFusion_iff
+#print axioms filterRight_exact
+#print axioms checked_fusion_DFA
+#print axioms scheduled_period_stock
+#print axioms fused_exact_return
+end Fusion196.OpposedOuterFusion
