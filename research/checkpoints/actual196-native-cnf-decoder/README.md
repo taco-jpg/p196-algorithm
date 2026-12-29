@@ -48,6 +48,10 @@ This is draft research outside the active build. No canonical registry integrati
 
 ## Pending mixed-cut extension
 
-The [first row source](pending/MixedRows.lean.in) and [projection source](pending/MixedProjection.lean.in) are unverified development snapshots. The shared host is under heavy load. A single-threaded Lean run for the first source is pending. The second depends on that result.
+The [first row source](pending/MixedRows.lean.in) and [projection source](pending/MixedProjection.lean.in) are unverified development snapshots. The shared host is under heavy load. The initial single-threaded MixedRows compiler exited by timeout at 450.251 seconds, peak child RSS 363108 KiB, without a verdict. An isolated bounded retry is pending. The second source depends on the first one.
 
 They aim to encode [the five-letter cut](https://github.com/taco-jpg/p196-algorithm/blob/0f32e7e4323f4103666ddb2500efed7c20fd0eae/research/checkpoints/folded-mixed-guard/README.md) using one fresh ID per state and the unchanged old numeric labels. The intended theorem would extend each model, preserve every original atom, and justify selected-clause LRAT refutations. The first six modules above remain the checked boundary.
+
+## Pending transition simplification
+
+The separate [Relaxed](pending/Relaxed.lean.in) draft aims to eliminate every transition-distinctness clause, leaving transition totality untouched. Its target is that every simultaneous deterministic subchoice of a satisfying transition relation passes with all other atom values unchanged. [CutThinning](pending/CutThinning.lean.in) aims to transport the same auxiliary cut through each such choice. These drafts are awaiting their own Lean runs. Neither target is asserted here.
