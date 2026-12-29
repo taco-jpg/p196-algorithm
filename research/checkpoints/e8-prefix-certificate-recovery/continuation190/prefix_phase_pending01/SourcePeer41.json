@@ -1,0 +1,479 @@
+{
+  "schema": "p196.e8.arbitrary-phase-prefix-window.independent-source-review.v1",
+  "status": "CLOSED_SOURCE_INTERFACE_REVIEW_NATIVE_PENDING",
+  "reviewer": "recovered_spatial",
+  "selected": {
+    "module": "P196.NeutralNineCap.EightBulkPrefixPhaseWindow",
+    "body": "import P196.NeutralNineCap.EightBulkActualWindowClosure\n\n/-! Finite E8 prefix closure at an arbitrary clock phase.\nEach original edge retains its own inlet. Endpoint clock equality and\nendpoint prefix equality suffice; phase zero is not assumed.\nHeadRigid remains explicit. Pending native Lean 4.19.0 verification. -/\nnamespace NeutralNineCap.EightBulkPrefixPhaseWindow\n\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen RenewalPrefixBarrier N76UniformCapGluing N76LiteralBridge\nopen NeutralNineCap.EightBulkRotation NeutralNineCap.EightBulkCuts\nopen NeutralNineCap.EightBulkWidth NeutralNineCap.EightBulkPrefixLift\nopen NeutralNineCap.EightBulkPrefixReturn\nopen NeutralNineCap.EightBulkPrefixWindow\nopen NeutralNineCap.EightBulkActualWindowPrefix\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 1000\n\ntheorem arbitrary_phase_closed_prefix_heads (depth s k : Nat)\n    (P : Nat → List Nat) (b : Nat → Nat)\n    (hrigid : HeadRigid depth) (hk : 0<k)\n    (hrow : ∀ t, t<304*k →\n      (P (s+t)).length=depth ∧ bounded (P (s+t)) ∧ b (s+t)≤1)\n    (hstep : ∀ t, t<304*k →\n      Step (EightBulkTwoColumnGraph.clock (s+t))\n        (P (s+t)) (P (s+t+1)) (b (s+t)))\n    (hclose : P (s+304*k)=P s) :\n    ∀ t, t<304*k →\n      (P (s+t)).headD 0=(word (s+t)).headD 0 := by\n  let n := 304*k\n  let r := s%304\n  let off := n-r\n  have hn : 0<n := by dsimp [n]; omega\n  have hr : r<304 := Nat.mod_lt _ (by decide)\n  have hrn : r≤n := by dsimp [n]; omega\n  have hoff : off+r=n := Nat.sub_add_cancel hrn\n  have hsdiv : r+304*(s/304)=s := Nat.mod_add_div s 304\n  have hzero : (s+off)%304=0 := by\n    have he : s+off=304*(s/304)+304*k := by\n      have hn' : n=304*k := rfl\n      omega\n    rw [he]\n    omega\n  have hdvd : 304∣n := ⟨k,rfl⟩\n  let Q : Nat → List Nat := fun t => P (s+(off+t)%n)\n  let B : Nat → Nat := fun t => b (s+(off+t)%n)\n  have hclock (t : Nat) :\n      EightBulkTwoColumnGraph.clock (s+(off+t)%n) =\n        EightBulkTwoColumnGraph.clock t := by\n    apply Fin.ext\n    change (s+(off+t)%n)%304=t%304\n    calc\n      (s+(off+t)%n)%304 =\n          (s%304+((off+t)%n)%304)%304 := Nat.add_mod _ _ _\n      _ = (s%304+(off+t)%304)%304 := by\n        rw [Nat.mod_mod_of_dvd (off+t) hdvd]\n      _ = (s+(off+t))%304 := (Nat.add_mod _ _ _).symm\n      _ = (s+off+t)%304 := by rw [Nat.add_assoc]\n      _ = t%304 := by\n        rw [Nat.add_mod,hzero,Nat.zero_add,Nat.mod_mod]\n  have hwalk : PeriodicPrefixWalk depth k Q B := by\n    refine ⟨?_,?_,?_⟩\n    · intro t\n      exact hrow ((off+t)%n) (Nat.mod_lt _ hn)\n    · intro t\n      let j := (off+t)%n\n      have hj : j<n := Nat.mod_lt _ hn\n      have he : Step (EightBulkTwoColumnGraph.clock (s+j))\n          (P (s+j)) (P (s+(j+1))) (b (s+j)) := by\n        simpa only [Nat.add_assoc] using hstep j hj\n      have hc : EightBulkTwoColumnGraph.clock (s+j) =\n          EightBulkTwoColumnGraph.clock t := hclock t\n      have hm : (j+1)%n=(off+(t+1))%n := by\n        change (((off+t)%n)+1)%n=(off+(t+1))%n\n        rw [← Nat.add_assoc]\n        simp only [Nat.add_mod,Nat.mod_mod]\n      have htarg : P (s+(j+1))=P (s+(off+(t+1))%n) := by\n        by_cases hlast : j+1=n\n        · have hz : (off+(t+1))%n=0 := by\n            rw [hlast,Nat.mod_self] at hm\n            exact hm.symm\n          rw [hlast,hz,Nat.add_zero]\n          exact hclose\n        · have hlt : j+1<n := by omega\n          have hh : j+1=(off+(t+1))%n := by\n            simpa only [Nat.mod_eq_of_lt hlt] using hm\n          exact congrArg (fun u => P (s+u)) hh\n      rw [hc,htarg] at he\n      simpa only [Q,B,j] using he\n    · intro t\n      have hm : (off+(t+304*k))%n=(off+t)%n := by\n        change (off+(t+n))%n=(off+t)%n\n        rw [← Nat.add_assoc,Nat.add_mod,Nat.mod_self,Nat.add_zero,Nat.mod_mod]\n      constructor\n      · simpa only [Q] using congrArg (fun u => P (s+u)) hm\n      · simpa only [B] using congrArg (fun u => b (s+u)) hm\n  intro t ht\n  have hindex : (off+(r+t))%n=t := by\n    rw [← Nat.add_assoc,hoff]\n    simp only [Nat.add_mod,Nat.mod_self,Nat.zero_add,Nat.mod_mod,\n      Nat.mod_eq_of_lt ht]\n  have hword : word (r+t)=word (s+t) := by\n    calc\n      word (r+t)=word ((r+t)%304) := (existingPrefixWordClock _).symm\n      _ = word ((s+t)%304) := by\n        apply congrArg word\n        simp only [r,Nat.add_mod,Nat.mod_mod]\n      _ = word (s+t) := existingPrefixWordClock _\n  have hh := hrigid k Q B hk hwalk (r+t)\n  change (P (s+(off+(r+t))%n)).headD 0=(word (r+t)).headD 0 at hh\n  rw [hindex,hword] at hh\n  exact hh\n\ntheorem equal_clock_prefix_heads (depth s e : Nat)\n    (P : Nat → List Nat) (b : Nat → Nat)\n    (hrigid : HeadRigid depth) (hse : s<e) (hclock : s%304=e%304)\n    (hrow : ∀ t, t<e →\n      (P t).length=depth ∧ bounded (P t) ∧ b t≤1)\n    (hstep : ∀ t, t<e →\n      Step (EightBulkTwoColumnGraph.clock t) (P t) (P (t+1)) (b t))\n    (hclose : P e=P s) :\n    ∀ t, s≤t → t<e → (P t).headD 0=(word t).headD 0 := by\n  have hmod : (e-s)%304=0 := by omega\n  have hdiv := Nat.mod_add_div (e-s) 304\n  have hmul : 304*((e-s)/304)=e-s := by omega\n  have hk : 0<(e-s)/304 := by omega\n  have hend : s+304*((e-s)/304)=e := by omega\n  have hh := arbitrary_phase_closed_prefix_heads depth s ((e-s)/304)\n    P b hrigid hk\n    (fun t ht => hrow (s+t) (by omega))\n    (fun t ht => hstep (s+t) (by omega))\n    (by simpa only [hend] using hclose)\n  intro t hst hte\n  have he := hh (t-s) (by omega)\n  have ht : s+(t-s)=t := by omega\n  simpa only [ht] using he\n\ntheorem equal_clock_actual_window_heads (s e : Nat)\n    (R : Nat → List Nat) (hrigid : HeadRigid 7)\n    (hse : s<e) (hclock : s%304=e%304)\n    (hwidth : ∀ t, t≤e → 7≤(R t).length)\n    (hbound : ∀ t, t≤e → bounded (R t))\n    (hwindow : ∀ t, t<e →\n      (frameWindow (rightFrameAt t) (word t++R t)).take 15 =\n        ((rightFrameAt t).targetLeft++word (t+1)++R (t+1)).take 15)\n    (hprefix : (R e).take 7=(R s).take 7) :\n    ∀ t, s≤t → t<e → (R t).headD 0=(word t).headD 0 := by\n  have hdata := finite_actual_window_prefix_trace e R hwidth hbound hwindow\n  have hrow : ∀ t, t<e →\n      ((R t).take 7).length=7 ∧ bounded ((R t).take 7) ∧\n      exitCarry ((R t).drop 7).reverse (rightFrameAt t).highIn≤1 := by\n    intro t ht\n    have h := hdata.1 t (Nat.le_of_lt ht)\n    exact ⟨h.1,h.2.1,h.2.2.1⟩\n  have hh := equal_clock_prefix_heads 7 s e\n    (fun t => (R t).take 7)\n    (fun t => exitCarry ((R t).drop 7).reverse (rightFrameAt t).highIn)\n    hrigid hse hclock hrow hdata.2 hprefix\n  intro t hst hte\n  exact ((hdata.1 t (Nat.le_of_lt hte)).2.2.2).symm.trans (hh t hst hte)\n\n#print axioms arbitrary_phase_closed_prefix_heads\n#print axioms equal_clock_prefix_heads\n#print axioms equal_clock_actual_window_heads\n\nend NeutralNineCap.EightBulkPrefixPhaseWindow\n",
+    "pin": {
+      "git_blob_sha": "9dead2cfba12512d045ad739c16fd02f530a93f6",
+      "bytes": 6871,
+      "sha256": "c670bb37f89cb62ee3463bfb70affaa1f5e882b7f64cc0dbc3c9fc800e5d731b"
+    }
+  },
+  "previous": {
+    "body": "import P196.NeutralNineCap.EightBulkActualWindowClosure\n\n/-! Finite E8 prefix closure at an arbitrary clock phase.\nEach original edge retains its own inlet. Endpoint clock equality and\nendpoint prefix equality suffice; phase zero is not assumed.\nHeadRigid remains explicit. Pending native Lean 4.19.0 verification. -/\nnamespace NeutralNineCap.EightBulkPrefixPhaseWindow\n\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen RenewalPrefixBarrier N76UniformCapGluing N76LiteralBridge\nopen NeutralNineCap.EightBulkRotation NeutralNineCap.EightBulkCuts\nopen NeutralNineCap.EightBulkWidth NeutralNineCap.EightBulkPrefixLift\nopen NeutralNineCap.EightBulkPrefixReturn\nopen NeutralNineCap.EightBulkPrefixWindow\nopen NeutralNineCap.EightBulkActualWindowPrefix\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 1000\n\ntheorem arbitrary_phase_closed_prefix_heads (depth s k : Nat)\n    (P : Nat → List Nat) (b : Nat → Nat)\n    (hrigid : HeadRigid depth) (hk : 0<k)\n    (hrow : ∀ t, t<304*k →\n      (P (s+t)).length=depth ∧ bounded (P (s+t)) ∧ b (s+t)≤1)\n    (hstep : ∀ t, t<304*k →\n      Step (EightBulkTwoColumnGraph.clock (s+t))\n        (P (s+t)) (P (s+t+1)) (b (s+t)))\n    (hclose : P (s+304*k)=P s) :\n    ∀ t, t<304*k →\n      (P (s+t)).headD 0=(word (s+t)).headD 0 := by\n  let n := 304*k\n  let r := s%304\n  let off := n-r\n  have hn : 0<n := by dsimp [n]; omega\n  have hr : r<304 := Nat.mod_lt _ (by decide)\n  have hrn : r≤n := by dsimp [n]; omega\n  have hoff : off+r=n := Nat.sub_add_cancel hrn\n  have hsdiv : r+304*(s/304)=s := Nat.mod_add_div s 304\n  have hzero : (s+off)%304=0 := by\n    have he : s+off=304*(s/304)+304*k := by\n      have hn' : n=304*k := rfl\n      omega\n    rw [he]\n    omega\n  have hdvd : 304∣n := ⟨k,rfl⟩\n  let Q : Nat → List Nat := fun t => P (s+(off+t)%n)\n  let B : Nat → Nat := fun t => b (s+(off+t)%n)\n  have hclock (t : Nat) :\n      EightBulkTwoColumnGraph.clock (s+(off+t)%n) =\n        EightBulkTwoColumnGraph.clock t := by\n    apply Fin.ext\n    change (s+(off+t)%n)%304=t%304\n    calc\n      (s+(off+t)%n)%304 =\n          (s%304+((off+t)%n)%304)%304 := Nat.add_mod _ _ _\n      _ = (s%304+(off+t)%304)%304 := by\n        rw [Nat.mod_mod_of_dvd (off+t) hdvd]\n      _ = (s+(off+t))%304 := (Nat.add_mod _ _ _).symm\n      _ = (s+off+t)%304 := by rw [Nat.add_assoc]\n      _ = t%304 := by\n        rw [Nat.add_mod,hzero,Nat.zero_add,Nat.mod_mod]\n  have hwalk : PeriodicPrefixWalk depth k Q B := by\n    refine ⟨?_,?_,?_⟩\n    · intro t\n      exact hrow ((off+t)%n) (Nat.mod_lt _ hn)\n    · intro t\n      let j := (off+t)%n\n      have hj : j<n := Nat.mod_lt _ hn\n      have he : Step (EightBulkTwoColumnGraph.clock (s+j))\n          (P (s+j)) (P (s+(j+1))) (b (s+j)) := by\n        simpa only [Nat.add_assoc] using hstep j hj\n      have hc : EightBulkTwoColumnGraph.clock (s+j) =\n          EightBulkTwoColumnGraph.clock t := hclock t\n      have hm : (j+1)%n=(off+(t+1))%n := by\n        simp only [j,Nat.add_mod,Nat.mod_mod,Nat.add_assoc]\n      have htarg : P (s+(j+1))=P (s+(off+(t+1))%n) := by\n        by_cases hlast : j+1=n\n        · have hz : (off+(t+1))%n=0 := by\n            rw [hlast,Nat.mod_self] at hm\n            exact hm.symm\n          rw [hlast,hz,Nat.add_zero]\n          exact hclose\n        · have hlt : j+1<n := by omega\n          have hh : j+1=(off+(t+1))%n := by\n            simpa only [Nat.mod_eq_of_lt hlt] using hm\n          exact congrArg (fun u => P (s+u)) hh\n      rw [hc,htarg] at he\n      simpa only [Q,B,j] using he\n    · intro t\n      have hm : (off+(t+304*k))%n=(off+t)%n := by\n        change (off+(t+n))%n=(off+t)%n\n        rw [← Nat.add_assoc,Nat.add_mod,Nat.mod_self,Nat.add_zero,Nat.mod_mod]\n      constructor\n      · simpa only [Q] using congrArg (fun u => P (s+u)) hm\n      · simpa only [B] using congrArg (fun u => b (s+u)) hm\n  intro t ht\n  have hindex : (off+(r+t))%n=t := by\n    rw [← Nat.add_assoc,hoff]\n    simp only [Nat.add_mod,Nat.mod_self,Nat.zero_add,Nat.mod_mod,\n      Nat.mod_eq_of_lt ht]\n  have hword : word (r+t)=word (s+t) := by\n    calc\n      word (r+t)=word ((r+t)%304) := (existingPrefixWordClock _).symm\n      _ = word ((s+t)%304) := by\n        apply congrArg word\n        simp only [r,Nat.add_mod,Nat.mod_mod]\n      _ = word (s+t) := existingPrefixWordClock _\n  have hh := hrigid k Q B hk hwalk (r+t)\n  change (P (s+(off+(r+t))%n)).headD 0=(word (r+t)).headD 0 at hh\n  rw [hindex,hword] at hh\n  exact hh\n\ntheorem equal_clock_prefix_heads (depth s e : Nat)\n    (P : Nat → List Nat) (b : Nat → Nat)\n    (hrigid : HeadRigid depth) (hse : s<e) (hclock : s%304=e%304)\n    (hrow : ∀ t, t<e →\n      (P t).length=depth ∧ bounded (P t) ∧ b t≤1)\n    (hstep : ∀ t, t<e →\n      Step (EightBulkTwoColumnGraph.clock t) (P t) (P (t+1)) (b t))\n    (hclose : P e=P s) :\n    ∀ t, s≤t → t<e → (P t).headD 0=(word t).headD 0 := by\n  have hmod : (e-s)%304=0 := by omega\n  have hdiv := Nat.mod_add_div (e-s) 304\n  have hmul : 304*((e-s)/304)=e-s := by omega\n  have hk : 0<(e-s)/304 := by omega\n  have hend : s+304*((e-s)/304)=e := by omega\n  have hh := arbitrary_phase_closed_prefix_heads depth s ((e-s)/304)\n    P b hrigid hk\n    (fun t ht => hrow (s+t) (by omega))\n    (fun t ht => hstep (s+t) (by omega))\n    (by simpa only [hend] using hclose)\n  intro t hst hte\n  have he := hh (t-s) (by omega)\n  have ht : s+(t-s)=t := by omega\n  simpa only [ht] using he\n\ntheorem equal_clock_actual_window_heads (s e : Nat)\n    (R : Nat → List Nat) (hrigid : HeadRigid 7)\n    (hse : s<e) (hclock : s%304=e%304)\n    (hwidth : ∀ t, t≤e → 7≤(R t).length)\n    (hbound : ∀ t, t≤e → bounded (R t))\n    (hwindow : ∀ t, t<e →\n      (frameWindow (rightFrameAt t) (word t++R t)).take 15 =\n        ((rightFrameAt t).targetLeft++word (t+1)++R (t+1)).take 15)\n    (hprefix : (R e).take 7=(R s).take 7) :\n    ∀ t, s≤t → t<e → (R t).headD 0=(word t).headD 0 := by\n  have hdata := finite_actual_window_prefix_trace e R hwidth hbound hwindow\n  have hrow : ∀ t, t<e →\n      ((R t).take 7).length=7 ∧ bounded ((R t).take 7) ∧\n      exitCarry ((R t).drop 7).reverse (rightFrameAt t).highIn≤1 := by\n    intro t ht\n    have h := hdata.1 t (Nat.le_of_lt ht)\n    exact ⟨h.1,h.2.1,h.2.2.1⟩\n  have hh := equal_clock_prefix_heads 7 s e\n    (fun t => (R t).take 7)\n    (fun t => exitCarry ((R t).drop 7).reverse (rightFrameAt t).highIn)\n    hrigid hse hclock hrow hdata.2 hprefix\n  intro t hst hte\n  exact ((hdata.1 t (Nat.le_of_lt hte)).2.2.2).symm.trans (hh t hst hte)\n\n#print axioms arbitrary_phase_closed_prefix_heads\n#print axioms equal_clock_prefix_heads\n#print axioms equal_clock_actual_window_heads\n\nend NeutralNineCap.EightBulkPrefixPhaseWindow\n",
+    "pin": {
+      "git_blob_sha": "8e094b036e6d10ac02594c05065534fb965615ff",
+      "bytes": 6809,
+      "sha256": "d3d1e6910c0a11a4e85582324e2e6f4d0616fafaac7570c31553d6ff6017829a"
+    }
+  },
+  "exact_correction": {
+    "body": "{\n  \"schema\": \"p196.root190.phase-source-normalization.v1\",\n  \"prior\": {\n    \"git_blob_sha\": \"8e094b036e6d10ac02594c05065534fb965615ff\",\n    \"bytes\": 6809,\n    \"sha256\": \"d3d1e6910c0a11a4e85582324e2e6f4d0616fafaac7570c31553d6ff6017829a\"\n  },\n  \"selected\": {\n    \"git_blob_sha\": \"9dead2cfba12512d045ad739c16fd02f530a93f6\",\n    \"bytes\": 6871,\n    \"sha256\": \"c670bb37f89cb62ee3463bfb70affaa1f5e882b7f64cc0dbc3c9fc800e5d731b\"\n  },\n  \"exact_replacement\": {\n    \"before\": \"      have hm : (j+1)%n=(off+(t+1))%n := by\\n        simp only [j,Nat.add_mod,Nat.mod_mod,Nat.add_assoc]\",\n    \"after\": \"      have hm : (j+1)%n=(off+(t+1))%n := by\\n        change (((off+t)%n)+1)%n=(off+(t+1))%n\\n        rw [← Nat.add_assoc]\\n        simp only [Nat.add_mod,Nat.mod_mod]\"\n  },\n  \"inverse_exact\": true,\n  \"public_statements_unchanged\": true,\n  \"native_error_observed\": false,\n  \"native_invocations\": 0,\n  \"reason\": \"Expose associativity before distributing modular addition in successor index identity; peer-requested preventive proof normalization.\"\n}\n",
+    "pin": {
+      "git_blob_sha": "aa4c62ca080a74865eb1b3e5a225ba0e0143700c",
+      "bytes": 1038,
+      "sha256": "bd1ee7228f0d814b69e8f0ba48a248d3b5bbbcdfedfe5c83b15ef2bd09bea866"
+    }
+  },
+  "complete_own_declarations": [
+    {
+      "name": "arbitrary_phase_closed_prefix_heads",
+      "body": "theorem arbitrary_phase_closed_prefix_heads (depth s k : Nat)\n    (P : Nat → List Nat) (b : Nat → Nat)\n    (hrigid : HeadRigid depth) (hk : 0<k)\n    (hrow : ∀ t, t<304*k →\n      (P (s+t)).length=depth ∧ bounded (P (s+t)) ∧ b (s+t)≤1)\n    (hstep : ∀ t, t<304*k →\n      Step (EightBulkTwoColumnGraph.clock (s+t))\n        (P (s+t)) (P (s+t+1)) (b (s+t)))\n    (hclose : P (s+304*k)=P s) :\n    ∀ t, t<304*k →\n      (P (s+t)).headD 0=(word (s+t)).headD 0 := by\n  let n := 304*k\n  let r := s%304\n  let off := n-r\n  have hn : 0<n := by dsimp [n]; omega\n  have hr : r<304 := Nat.mod_lt _ (by decide)\n  have hrn : r≤n := by dsimp [n]; omega\n  have hoff : off+r=n := Nat.sub_add_cancel hrn\n  have hsdiv : r+304*(s/304)=s := Nat.mod_add_div s 304\n  have hzero : (s+off)%304=0 := by\n    have he : s+off=304*(s/304)+304*k := by\n      have hn' : n=304*k := rfl\n      omega\n    rw [he]\n    omega\n  have hdvd : 304∣n := ⟨k,rfl⟩\n  let Q : Nat → List Nat := fun t => P (s+(off+t)%n)\n  let B : Nat → Nat := fun t => b (s+(off+t)%n)\n  have hclock (t : Nat) :\n      EightBulkTwoColumnGraph.clock (s+(off+t)%n) =\n        EightBulkTwoColumnGraph.clock t := by\n    apply Fin.ext\n    change (s+(off+t)%n)%304=t%304\n    calc\n      (s+(off+t)%n)%304 =\n          (s%304+((off+t)%n)%304)%304 := Nat.add_mod _ _ _\n      _ = (s%304+(off+t)%304)%304 := by\n        rw [Nat.mod_mod_of_dvd (off+t) hdvd]\n      _ = (s+(off+t))%304 := (Nat.add_mod _ _ _).symm\n      _ = (s+off+t)%304 := by rw [Nat.add_assoc]\n      _ = t%304 := by\n        rw [Nat.add_mod,hzero,Nat.zero_add,Nat.mod_mod]\n  have hwalk : PeriodicPrefixWalk depth k Q B := by\n    refine ⟨?_,?_,?_⟩\n    · intro t\n      exact hrow ((off+t)%n) (Nat.mod_lt _ hn)\n    · intro t\n      let j := (off+t)%n\n      have hj : j<n := Nat.mod_lt _ hn\n      have he : Step (EightBulkTwoColumnGraph.clock (s+j))\n          (P (s+j)) (P (s+(j+1))) (b (s+j)) := by\n        simpa only [Nat.add_assoc] using hstep j hj\n      have hc : EightBulkTwoColumnGraph.clock (s+j) =\n          EightBulkTwoColumnGraph.clock t := hclock t\n      have hm : (j+1)%n=(off+(t+1))%n := by\n        change (((off+t)%n)+1)%n=(off+(t+1))%n\n        rw [← Nat.add_assoc]\n        simp only [Nat.add_mod,Nat.mod_mod]\n      have htarg : P (s+(j+1))=P (s+(off+(t+1))%n) := by\n        by_cases hlast : j+1=n\n        · have hz : (off+(t+1))%n=0 := by\n            rw [hlast,Nat.mod_self] at hm\n            exact hm.symm\n          rw [hlast,hz,Nat.add_zero]\n          exact hclose\n        · have hlt : j+1<n := by omega\n          have hh : j+1=(off+(t+1))%n := by\n            simpa only [Nat.mod_eq_of_lt hlt] using hm\n          exact congrArg (fun u => P (s+u)) hh\n      rw [hc,htarg] at he\n      simpa only [Q,B,j] using he\n    · intro t\n      have hm : (off+(t+304*k))%n=(off+t)%n := by\n        change (off+(t+n))%n=(off+t)%n\n        rw [← Nat.add_assoc,Nat.add_mod,Nat.mod_self,Nat.add_zero,Nat.mod_mod]\n      constructor\n      · simpa only [Q] using congrArg (fun u => P (s+u)) hm\n      · simpa only [B] using congrArg (fun u => b (s+u)) hm\n  intro t ht\n  have hindex : (off+(r+t))%n=t := by\n    rw [← Nat.add_assoc,hoff]\n    simp only [Nat.add_mod,Nat.mod_self,Nat.zero_add,Nat.mod_mod,\n      Nat.mod_eq_of_lt ht]\n  have hword : word (r+t)=word (s+t) := by\n    calc\n      word (r+t)=word ((r+t)%304) := (existingPrefixWordClock _).symm\n      _ = word ((s+t)%304) := by\n        apply congrArg word\n        simp only [r,Nat.add_mod,Nat.mod_mod]\n      _ = word (s+t) := existingPrefixWordClock _\n  have hh := hrigid k Q B hk hwalk (r+t)\n  change (P (s+(off+(r+t))%n)).headD 0=(word (r+t)).headD 0 at hh\n  rw [hindex,hword] at hh\n  exact hh",
+      "header": "theorem arbitrary_phase_closed_prefix_heads (depth s k : Nat)\n    (P : Nat → List Nat) (b : Nat → Nat)\n    (hrigid : HeadRigid depth) (hk : 0<k)\n    (hrow : ∀ t, t<304*k →\n      (P (s+t)).length=depth ∧ bounded (P (s+t)) ∧ b (s+t)≤1)\n    (hstep : ∀ t, t<304*k →\n      Step (EightBulkTwoColumnGraph.clock (s+t))\n        (P (s+t)) (P (s+t+1)) (b (s+t)))\n    (hclose : P (s+304*k)=P s) :\n    ∀ t, t<304*k →\n      (P (s+t)).headD 0=(word (s+t)).headD 0"
+    },
+    {
+      "name": "equal_clock_prefix_heads",
+      "body": "theorem equal_clock_prefix_heads (depth s e : Nat)\n    (P : Nat → List Nat) (b : Nat → Nat)\n    (hrigid : HeadRigid depth) (hse : s<e) (hclock : s%304=e%304)\n    (hrow : ∀ t, t<e →\n      (P t).length=depth ∧ bounded (P t) ∧ b t≤1)\n    (hstep : ∀ t, t<e →\n      Step (EightBulkTwoColumnGraph.clock t) (P t) (P (t+1)) (b t))\n    (hclose : P e=P s) :\n    ∀ t, s≤t → t<e → (P t).headD 0=(word t).headD 0 := by\n  have hmod : (e-s)%304=0 := by omega\n  have hdiv := Nat.mod_add_div (e-s) 304\n  have hmul : 304*((e-s)/304)=e-s := by omega\n  have hk : 0<(e-s)/304 := by omega\n  have hend : s+304*((e-s)/304)=e := by omega\n  have hh := arbitrary_phase_closed_prefix_heads depth s ((e-s)/304)\n    P b hrigid hk\n    (fun t ht => hrow (s+t) (by omega))\n    (fun t ht => hstep (s+t) (by omega))\n    (by simpa only [hend] using hclose)\n  intro t hst hte\n  have he := hh (t-s) (by omega)\n  have ht : s+(t-s)=t := by omega\n  simpa only [ht] using he",
+      "header": "theorem equal_clock_prefix_heads (depth s e : Nat)\n    (P : Nat → List Nat) (b : Nat → Nat)\n    (hrigid : HeadRigid depth) (hse : s<e) (hclock : s%304=e%304)\n    (hrow : ∀ t, t<e →\n      (P t).length=depth ∧ bounded (P t) ∧ b t≤1)\n    (hstep : ∀ t, t<e →\n      Step (EightBulkTwoColumnGraph.clock t) (P t) (P (t+1)) (b t))\n    (hclose : P e=P s) :\n    ∀ t, s≤t → t<e → (P t).headD 0=(word t).headD 0"
+    },
+    {
+      "name": "equal_clock_actual_window_heads",
+      "body": "theorem equal_clock_actual_window_heads (s e : Nat)\n    (R : Nat → List Nat) (hrigid : HeadRigid 7)\n    (hse : s<e) (hclock : s%304=e%304)\n    (hwidth : ∀ t, t≤e → 7≤(R t).length)\n    (hbound : ∀ t, t≤e → bounded (R t))\n    (hwindow : ∀ t, t<e →\n      (frameWindow (rightFrameAt t) (word t++R t)).take 15 =\n        ((rightFrameAt t).targetLeft++word (t+1)++R (t+1)).take 15)\n    (hprefix : (R e).take 7=(R s).take 7) :\n    ∀ t, s≤t → t<e → (R t).headD 0=(word t).headD 0 := by\n  have hdata := finite_actual_window_prefix_trace e R hwidth hbound hwindow\n  have hrow : ∀ t, t<e →\n      ((R t).take 7).length=7 ∧ bounded ((R t).take 7) ∧\n      exitCarry ((R t).drop 7).reverse (rightFrameAt t).highIn≤1 := by\n    intro t ht\n    have h := hdata.1 t (Nat.le_of_lt ht)\n    exact ⟨h.1,h.2.1,h.2.2.1⟩\n  have hh := equal_clock_prefix_heads 7 s e\n    (fun t => (R t).take 7)\n    (fun t => exitCarry ((R t).drop 7).reverse (rightFrameAt t).highIn)\n    hrigid hse hclock hrow hdata.2 hprefix\n  intro t hst hte\n  exact ((hdata.1 t (Nat.le_of_lt hte)).2.2.2).symm.trans (hh t hst hte)",
+      "header": "theorem equal_clock_actual_window_heads (s e : Nat)\n    (R : Nat → List Nat) (hrigid : HeadRigid 7)\n    (hse : s<e) (hclock : s%304=e%304)\n    (hwidth : ∀ t, t≤e → 7≤(R t).length)\n    (hbound : ∀ t, t≤e → bounded (R t))\n    (hwindow : ∀ t, t<e →\n      (frameWindow (rightFrameAt t) (word t++R t)).take 15 =\n        ((rightFrameAt t).targetLeft++word (t+1)++R (t+1)).take 15)\n    (hprefix : (R e).take 7=(R s).take 7) :\n    ∀ t, s≤t → t<e → (R t).headD 0=(word t).headD 0"
+    }
+  ],
+  "complete_consumed_suppliers": [
+    {
+      "module": "P196.NeutralNineCap.EightBulkPrefixReturn",
+      "name": "PeriodicPrefixWalk",
+      "kind": "decl",
+      "source": {
+        "git_blob": "d9d910d40e54e265f9a87f77bb008f715fedd4d5",
+        "bytes": 6514,
+        "sha256": "8d1b8670e4026ec80ba6a77670fccb326f3e5e214b3f79d92f91c6511f639033"
+      },
+      "body": "def PeriodicPrefixWalk (depth k : Nat) (P : Nat → List Nat) (b : Nat → Nat) : Prop :=\n  (∀ t, (P t).length=depth ∧ bounded (P t) ∧ b t≤1) ∧\n  (∀ t, Step (EightBulkTwoColumnGraph.clock t) (P t) (P (t+1)) (b t)) ∧\n  (∀ t, P (t+304*k)=P t ∧ b (t+304*k)=b t)\n\n/-- The exact remaining finite-certificate obligation. It is not assumed\nby the physical projection theorem and is not established in this file. -/"
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkPrefixReturn",
+      "name": "HeadRigid",
+      "kind": "decl",
+      "source": {
+        "git_blob": "d9d910d40e54e265f9a87f77bb008f715fedd4d5",
+        "bytes": 6514,
+        "sha256": "8d1b8670e4026ec80ba6a77670fccb326f3e5e214b3f79d92f91c6511f639033"
+      },
+      "body": "def HeadRigid (depth : Nat) : Prop :=\n  ∀ k P b, 0<k → PeriodicPrefixWalk depth k P b →\n    ∀ t, (P t).headD 0=(word t).headD 0"
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkPrefixLift",
+      "name": "Step",
+      "kind": "decl",
+      "source": {
+        "git_blob_sha": "b2488d310e0272f36b6c6b79cdc6d5fa9030d902",
+        "bytes": 6053,
+        "sha256": "0bdf7547747c10fc9feca1832bc7f44d1f185aef148cfa147942117b113d777d"
+      },
+      "body": "def Step (t : Fin 304) (P Q : List Nat) (b : Nat) : Prop :=\n  prefixFrame (rightFrameAt t.val) (word t.val++P) b =\n    ((rightFrameAt t.val).targetLeft++\n      word (EightBulkRotation.next t.val)++Q).take (8+P.length)"
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkPrefixLift",
+      "name": "existingPrefixWordClock",
+      "kind": "macro",
+      "source": {
+        "git_blob_sha": "b2488d310e0272f36b6c6b79cdc6d5fa9030d902",
+        "bytes": 6053,
+        "sha256": "0bdf7547747c10fc9feca1832bc7f44d1f185aef148cfa147942117b113d777d"
+      },
+      "body": "macro \"existingPrefixWordClock\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `P196.NeutralNineCap.EightBulkTwoColumnGraph\n    `NeutralNineCap.EightBulkTwoColumnGraph.word_clock))"
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkTwoColumnGraph",
+      "name": "clock",
+      "kind": "decl",
+      "source": {
+        "git_blob_sha": "313a6804361ade3997ef4b06e9e03fb0581b3b4c",
+        "bytes": 4828,
+        "sha256": "f6f108681056af31b9ff084caa42a74c454aa6b7dcef959b14a3100995ab6ab4"
+      },
+      "body": "def clock (t : Nat) : Fin 304 :=\n  ⟨t%304,Nat.mod_lt _ (by decide)⟩\n\n/-- The next bit is deliberately absent from this one-edge equation.\nBoth source cells use the same source bit. Every original crop stays. -/"
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkTwoColumnGraph",
+      "name": "word_clock",
+      "kind": "decl",
+      "source": {
+        "git_blob_sha": "313a6804361ade3997ef4b06e9e03fb0581b3b4c",
+        "bytes": 4828,
+        "sha256": "f6f108681056af31b9ff084caa42a74c454aa6b7dcef959b14a3100995ab6ab4"
+      },
+      "body": "private theorem word_clock (t : Nat) : word (t%304)=word t := by\n  simp only [word,EightBulkRotation.shift,EightBulkRotation.phase,Nat.mod_mod]"
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkActualWindowPrefix",
+      "name": "finite_actual_window_prefix_trace",
+      "kind": "decl",
+      "source": {
+        "git_blob_sha": "67af7bebe5e506a77072d5bcb3ee39541a48d87f",
+        "bytes": 4607,
+        "sha256": "33117326dca04bb4d961acdc40a2a755f714029fb4f3b483c8b64455fa640561"
+      },
+      "body": "theorem finite_actual_window_prefix_trace (n : Nat) (R : Nat -> List Nat)\n    (hwidth : forall t, t <= n -> 7 <= (R t).length)\n    (hbound : forall t, t <= n -> bounded (R t))\n    (hwindow : forall t, t < n ->\n      (frameWindow (rightFrameAt t) (word t ++ R t)).take 15 =\n        ((rightFrameAt t).targetLeft ++ word (t+1) ++ R (t+1)).take 15) :\n    (forall t, t <= n ->\n      ((R t).take 7).length = 7 /\\\n      bounded ((R t).take 7) /\\\n      exitCarry ((R t).drop 7).reverse (rightFrameAt t).highIn <= 1 /\\\n      ((R t).take 7).headD 0 = (R t).headD 0) /\\\n    (forall t, t < n ->\n      Step (EightBulkTwoColumnGraph.clock t) ((R t).take 7)\n        ((R (t+1)).take 7)\n        (exitCarry ((R t).drop 7).reverse (rightFrameAt t).highIn)) := by\n  constructor\n  · intro t ht\n    refine ⟨?_, ?_, ?_, ?_⟩\n    · simp only [List.length_take, Nat.min_eq_left (hwidth t ht)]\n    · intro x hx\n      exact hbound t ht x (List.mem_of_mem_take hx)\n    · exact exit_bound _ _\n        (table_shape (t%76) (Nat.mod_lt _ (by decide))).highIn\n        (fun x hx => hbound t ht x\n          (List.mem_of_mem_drop (List.mem_reverse.mp hx)))\n    · cases (R t) <;> rfl\n  · intro t ht\n    exact (actual_window_seven_step_iff t (R t) (R (t+1))\n      (hwidth t (by omega)) (hwidth (t+1) (by omega))).mpr (hwindow t ht)"
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkRotation",
+      "name": "word",
+      "kind": "decl",
+      "source": {
+        "git_blob": "0a3382c02ccafa8d5950f59f9f9c2bfdf196f0ec",
+        "bytes": 11974,
+        "sha256": "a8da7b3a81ad22cc3192a34be3062fe664f06ac54ce4046577f1aa7b003d70ce"
+      },
+      "body": "def word (t : Nat) : List Nat :=\n  (if phase t%2=0 then eightEven else eightOdd).rotateLeft (shift t)"
+    }
+  ],
+  "whole_original_sources": [
+    {
+      "module": "P196.NeutralNineCap.EightBulkPrefixReturn",
+      "body": "import P196.NeutralNineCap.EightBulkPrefixLift\nimport P196.NeutralNineCap.EightBulkWidth\n\n/-! Complete physical returns give periodic walks in the exact prefix relation.\nThe original 304*k closing edge, every independent physical row, and the\nreverse carry of the same omitted source tail are retained. No graph census\nor head-rigidity hypothesis is proved by this transport module. -/\nnamespace NeutralNineCap.EightBulkPrefixReturn\n\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N76UniformCapGluing N76LiteralBridge\nopen NeutralNineCap.EightBulkRotation NeutralNineCap.EightBulkCuts\nopen NeutralNineCap.EightBulkWidth NeutralNineCap.EightBulkPrefixLift\n\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 1000\nset_option profiler true\nset_option trace.profiler.threshold 1\n\ndef periodicRow (period : Nat) (R : Nat → List Nat) (t : Nat) : List Nat :=\n  R (t%period)\n\ndef prefixRow (depth period : Nat) (R : Nat → List Nat) (t : Nat) : List Nat :=\n  (periodicRow period R t).take depth\n\ndef omittedCarry (depth period : Nat) (R : Nat → List Nat) (t : Nat) : Nat :=\n  exitCarry ((periodicRow period R t).drop depth).reverse (rightFrameAt t).highIn\n\n/-- This relation records a whole finite-period walk, not just one lap.\nThe target inlet is the inlet of its own actual row when that row is used\nas a source. Every edge uses the same two prefix functions. -/\ndef PeriodicPrefixWalk (depth k : Nat) (P : Nat → List Nat) (b : Nat → Nat) : Prop :=\n  (∀ t, (P t).length=depth ∧ bounded (P t) ∧ b t≤1) ∧\n  (∀ t, Step (EightBulkTwoColumnGraph.clock t) (P t) (P (t+1)) (b t)) ∧\n  (∀ t, P (t+304*k)=P t ∧ b (t+304*k)=b t)\n\n/-- The exact remaining finite-certificate obligation. It is not assumed\nby the physical projection theorem and is not established in this file. -/\ndef HeadRigid (depth : Nat) : Prop :=\n  ∀ k P b, 0<k → PeriodicPrefixWalk depth k P b →\n    ∀ t, (P t).headD 0=(word t).headD 0\n\nprivate theorem cut_zero_return (k : Nat) (R : Nat → List Nat)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R) :\n    ReturningRightCapsAt (304*k) 0 R := by\n  intro t ht\n  have ha := h t ht\n  rw [existingEightCutWordNext t] at ha\n  simpa only [right_frame_time,wordAt_time,cutShift,Nat.mul_zero,\n    Nat.zero_mod,Nat.add_zero] using ha\n\nprivate theorem periodic_edge (k : Nat) (R : Nat → List Nat)\n    (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R) (t : Nat) :\n    Accept (rightFrameAt t)\n      (word t++periodicRow (304*k) R t)\n      (word (t+1)++periodicRow (304*k) R (t+1)) := by\n  let j := t%(304*k)\n  have hj : j<304*k := Nat.mod_lt _ (by omega)\n  have hc : j%304=t%304 :=\n    Nat.mod_mod_of_dvd t (show 304∣304*k from ⟨k,rfl⟩)\n  have hcn : (j+1)%304=(t+1)%304 := by\n    simp only [Nat.add_mod,Nat.mod_mod,hc]\n  have hs : (j+1)%(304*k)=(t+1)%(304*k) := by\n    simp only [j,Nat.add_mod,Nat.mod_mod]\n  have ha := h j hj\n  rw [existingEightCutWordNext j] at ha\n  have hf := existingEightCutFrameCongr j t hc\n  have hw := existingEightCutWordCongr j t hc\n  have hwn := existingEightCutWordCongr (j+1) (t+1) hcn\n  simpa only [hf,hw,hwn,hs,periodicRow,j] using ha\n\nprivate theorem periodic_width (k : Nat) (R : Nat → List Nat)\n    (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R) (t : Nat) :\n    (periodicRow (304*k) R t).length=(R 0).length :=\n  returning_right_caps_width (304*k) 0 R (cut_zero_return k R h)\n    (t%(304*k)) (Nat.mod_lt _ (by omega))\n\nprivate theorem frame_high_bound (t : Nat) : (rightFrameAt t).highIn≤1 := by\n  exact (table_shape (t%76) (Nat.mod_lt _ (by decide))).highIn\n\n/-- The actual omitted tail supplies a binary inlet at every row. The\nsource coefficient bounds come from complete physical acceptance. -/\ntheorem returning_prefix_walk (depth k : Nat) (R : Nat → List Nat)\n    (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (hdepth : depth≤(R 0).length) :\n    PeriodicPrefixWalk depth k (prefixRow depth (304*k) R)\n      (omittedCarry depth (304*k) R) := by\n  have hlen (t : Nat) : (prefixRow depth (304*k) R t).length=depth := by\n    simp only [prefixRow,List.length_take,periodic_width k R hk h t,\n      Nat.min_eq_left hdepth]\n  refine ⟨?_,?_,?_⟩\n  · intro t\n    have ha := periodic_edge k R hk h t\n    refine ⟨hlen t,?_,?_⟩\n    · intro x hx\n      exact ha.1 x (List.mem_append_right _ (List.mem_of_mem_take hx))\n    · exact exit_bound _ _ (frame_high_bound t)\n        (fun x hx => ha.1 x (List.mem_append_right _\n          (List.mem_of_mem_drop (List.mem_reverse.mp hx))))\n  · intro t\n    have ha := periodic_edge k R hk h t\n    apply EightBulkPrefixLift.actual_prefix_step t\n      (prefixRow depth (304*k) R t) (prefixRow depth (304*k) R (t+1))\n      ((periodicRow (304*k) R t).drop depth)\n      ((periodicRow (304*k) R (t+1)).drop depth)\n      (omittedCarry depth (304*k) R t)\n    · rw [hlen t,hlen (t+1)]\n    · simpa only [prefixRow,List.take_append_drop] using ha\n    · rfl\n  · intro t\n    have hm : (t+304*k)%(304*k)=t%(304*k) := by\n      simp only [Nat.add_mod,Nat.mod_self,Nat.add_zero,Nat.mod_mod]\n    have hp : (304*k)%304=0 := by\n      simp only [Nat.mul_mod,Nat.mod_self,Nat.zero_mul,Nat.zero_mod]\n    have hc : (t+304*k)%304=t%304 := by\n      simp only [Nat.add_mod,hp,Nat.add_zero,Nat.mod_mod]\n    have hf := existingEightCutFrameCongr (t+304*k) t hc\n    constructor\n    · simp only [prefixRow,periodicRow,hm]\n    · simp only [omittedCarry,periodicRow,hm,hf]\n\nprivate theorem head_take (depth : Nat) (hpos : 0<depth) (W : List Nat) :\n    (W.take depth).headD 0=W.headD 0 := by\n  cases depth with\n  | zero => omega\n  | succ d => cases W <;> rfl\n\n/-- A future verified finite-graph head certificate applies to every\nphysical row of an arbitrary positive multi-lap return of sufficient\nwidth. The certificate itself remains an explicit premise. -/\ntheorem returning_heads_of_prefix_rigidity (depth : Nat) (hpos : 0<depth)\n    (hrigid : HeadRigid depth) (k : Nat) (R : Nat → List Nat)\n    (hk : 0<k) (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (hdepth : depth≤(R 0).length) :\n    ∀ t, t<304*k → (R t).headD 0=(word t).headD 0 := by\n  intro t ht\n  have hh := hrigid k _ _ hk (returning_prefix_walk depth k R hk h hdepth) t\n  simpa only [prefixRow,periodicRow,Nat.mod_eq_of_lt ht,head_take depth hpos] using hh\n\n#print axioms returning_prefix_walk\n#print axioms returning_heads_of_prefix_rigidity\nend NeutralNineCap.EightBulkPrefixReturn\n",
+      "pin": {
+        "git_blob": "d9d910d40e54e265f9a87f77bb008f715fedd4d5",
+        "bytes": 6514,
+        "sha256": "8d1b8670e4026ec80ba6a77670fccb326f3e5e214b3f79d92f91c6511f639033"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkPrefixLift",
+      "body": "import P196.NeutralNineCap.EightBulkTwoColumnGraph\nimport Lean.PrivateName\n\n/-! Exact finite-prefix projection for the original eight-band clock.\nThe omitted-tail inlet is shared by all displayed cells. Erasing a final\ndisplayed cell absorbs that SAME coefficient into the reverse inlet.\nNo graph census or physical cap existence is asserted.\n-/\nnamespace NeutralNineCap.EightBulkPrefixLift\n\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen RenewalPrefixBarrier NeutralNineCap.EightBulkRotation\n\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 20000\n\nmacro \"existingPrefixWordLength\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `P196.NeutralNineCap.EightBulkTwoColumnGraph\n    `NeutralNineCap.EightBulkTwoColumnGraph.word_length))\nmacro \"existingPrefixWordClock\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `P196.NeutralNineCap.EightBulkTwoColumnGraph\n    `NeutralNineCap.EightBulkTwoColumnGraph.word_clock))\nmacro \"existingPrefixFrameClock\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `P196.NeutralNineCap.EightBulkTwoColumnGraph\n    `NeutralNineCap.EightBulkTwoColumnGraph.frame_clock))\nmacro \"existingPrefixNextWordClock\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `P196.NeutralNineCap.EightBulkTwoColumnGraph\n    `NeutralNineCap.EightBulkTwoColumnGraph.next_word_clock))\n\ndef Step (t : Fin 304) (P Q : List Nat) (b : Nat) : Prop :=\n  prefixFrame (rightFrameAt t.val) (word t.val++P) b =\n    ((rightFrameAt t.val).targetLeft++\n      word (EightBulkRotation.next t.val)++Q).take (8+P.length)\n\ninstance (t : Fin 304) (P Q : List Nat) (b : Nat) :\n    Decidable (Step t P Q b) := by\n  unfold Step\n  infer_instance\n\n/-- Reuse the complete-window prefix theorem twice. The temporary highIn\nfield is a calculation device; no modified-frame acceptance is assumed. -/\ntheorem prefixFrame_take_append (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame) (P T : List Nat) (b : Nat) :\n    (prefixFrame f (P++T) b).take P.length =\n      prefixFrame f P (exitCarry T.reverse b) := by\n  let g : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame := { f with highIn := b }\n  have hfull := take_window_prefix g (P++T) []\n  simp only [List.append_nil,List.reverse_nil,exitCarry] at hfull\n  change (frameWindow g (P++T)).take (P++T).length =\n    prefixFrame f (P++T) b at hfull\n  have hshort := take_window_prefix g P T\n  change (frameWindow g (P++T)).take P.length =\n    prefixFrame f P (exitCarry T.reverse b) at hshort\n  have hh := congrArg (List.take P.length) hfull\n  have hlen : P.length≤(P++T).length := by\n    simp only [List.length_append]\n    omega\n  rw [List.take_take,Nat.min_eq_left hlen,hshort] at hh\n  exact hh.symm\n\n/-- Every complete actual edge projects at any displayed prefix depth.\nBoth tails are arbitrary, including empty lists. The inlet belongs to\nthe SAME omitted source tail, and the target crop remains unchanged. -/\ntheorem actual_prefix_step (t : Nat) (P Q T U : List Nat) (b : Nat)\n    (hlen : P.length=Q.length)\n    (ha : Accept (rightFrameAt t)\n      (word t++(P++T)) (word (t+1)++(Q++U)))\n    (hb : exitCarry T.reverse (rightFrameAt t).highIn=b) :\n    Step (EightBulkTwoColumnGraph.clock t) P Q b := by\n  have hp := take_window_prefix (rightFrameAt t) (word t++P) T\n  rw [List.append_assoc,ha.2.2.1,hb] at hp\n  have hs : (word t++P).length=8+P.length := by\n    simp only [List.length_append,existingPrefixWordLength]\n  rw [hs] at hp\n  have he : (rightFrameAt t).targetLeft++(word (t+1)++(Q++U))++\n      (rightFrameAt t).targetRight =\n      ((rightFrameAt t).targetLeft++word (t+1)++Q)++\n        (U++(rightFrameAt t).targetRight) := by\n    simp only [List.append_assoc]\n  rw [he,List.take_append_of_le_length (by\n    simp only [List.length_append,existingPrefixWordLength]\n    omega)] at hp\n  change prefixFrame (rightFrameAt (t%304)) (word (t%304)++P) b =\n    ((rightFrameAt (t%304)).targetLeft++\n      word (EightBulkRotation.next (t%304))++Q).take (8+P.length)\n  rw [existingPrefixFrameClock t,existingPrefixWordClock t,\n    existingPrefixNextWordClock t]\n  exact hp.symm\n\n/-- A deeper edge projects to the preceding depth using its actual\nlast displayed coefficient. The independent next inlet is unchanged by\nthis statement and is bound only when the next row becomes a source. -/\ntheorem erase_last_cell (t : Fin 304) (P Q : List Nat) (z Z d : Nat)\n    (hlen : P.length=Q.length)\n    (h : Step t (P++[z]) (Q++[Z]) d) :\n    Step t P Q ((z+d)/10) := by\n  unfold Step at h ⊢\n  have hleft :\n      (prefixFrame (rightFrameAt t.val) (word t.val++(P++[z])) d).take\n        (8+P.length) =\n      prefixFrame (rightFrameAt t.val) (word t.val++P) ((z+d)/10) := by\n    have hh := prefixFrame_take_append (rightFrameAt t.val)\n      (word t.val++P) [z] d\n    simpa only [List.append_assoc,List.length_append,existingPrefixWordLength,\n      List.reverse_cons,List.reverse_nil,exitCarry] using hh\n  have hh := congrArg (List.take (8+P.length)) h\n  rw [hleft,List.take_take,Nat.min_eq_left (by\n    simp only [List.length_append,List.length_cons,List.length_nil]\n    omega)] at hh\n  have he : (rightFrameAt t.val).targetLeft++\n      word (EightBulkRotation.next t.val)++(Q++[Z]) =\n      ((rightFrameAt t.val).targetLeft++\n        word (EightBulkRotation.next t.val)++Q)++[Z] := by\n    simp only [List.append_assoc]\n  rw [he,List.take_append_of_le_length (by\n    simp only [List.length_append,existingPrefixWordLength]\n    omega)] at hh\n  exact hh\n\n/-- The depth-two instance is exactly the previously checked graph\nrelation, including its independently supplied target state bit. -/\ntheorem two_cell_step_iff (t : Fin 304)\n    (s s' : EightBulkTwoColumnGraph.State) :\n    Step t [s.x.val,s.y.val] [s'.x.val,s'.y.val] s.b.val ↔\n      EightBulkTwoColumnGraph.Step t s s' := by\n  rfl\n\n#print axioms prefixFrame_take_append\n#print axioms actual_prefix_step\n#print axioms erase_last_cell\n#print axioms two_cell_step_iff\n\nend NeutralNineCap.EightBulkPrefixLift\n",
+      "pin": {
+        "git_blob_sha": "b2488d310e0272f36b6c6b79cdc6d5fa9030d902",
+        "bytes": 6053,
+        "sha256": "0bdf7547747c10fc9feca1832bc7f44d1f185aef148cfa147942117b113d777d"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkTwoColumnGraph",
+      "body": "import P196.NeutralNineCap.EightBulkRotation\nimport P196.N152CarrySeparation.RenewalPrefixBarrier\n\n/-! A necessary two-cell prefix graph for the original304-clock eight band.\nThe source reverse bit is shared by the complete prefix normalization.\nThe target bit is independent until that target becomes a source. The\nactual target crop is retained, so a moving crop may leave the second\ntarget coefficient unobserved. No cyclic count or cap existence is proved.\n-/\nnamespace NeutralNineCap.EightBulkTwoColumnGraph\n\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen RenewalPrefixBarrier NeutralNineCap.EightBulkRotation\nopen NeutralNineCap.FrontierZeroCycle\n\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 20000\n\nstructure State where\n  x : Fin 19\n  y : Fin 19\n  b : Fin 2\n  deriving DecidableEq\n\ndef clock (t : Nat) : Fin 304 :=\n  ⟨t%304,Nat.mod_lt _ (by decide)⟩\n\n/-- The next bit is deliberately absent from this one-edge equation.\nBoth source cells use the same source bit. Every original crop stays. -/\ndef Step (t : Fin 304) (s s' : State) : Prop :=\n  prefixFrame (rightFrameAt t.val) (word t.val++[s.x.val,s.y.val]) s.b.val =\n    ((rightFrameAt t.val).targetLeft++word (EightBulkRotation.next t.val)++\n      [s'.x.val,s'.y.val]).take 10\n\ninstance (t : Fin 304) (s s' : State) : Decidable (Step t s s') := by\n  unfold Step\n  infer_instance\n\n/- This is the elementary length proof already used by\nEightBulkWidth.wordAt_length, specialized to word. Keeping it private\navoids importing the separate all-cut width/return interface. -/\nprivate theorem word_length (t : Nat) : (word t).length=8 := by\n  have hl : (if EightBulkRotation.phase t%2=0 then eightEven else eightOdd).length=8 := by\n    split <;> rfl\n  have hsmall : ¬ (8:Nat)≤1 := by decide\n  simp only [word,List.rotateLeft,hl,hsmall,ite_false,List.length_append,\n    List.length_drop,List.length_take]\n  omega\n\nprivate theorem word_clock (t : Nat) : word (t%304)=word t := by\n  simp only [word,EightBulkRotation.shift,EightBulkRotation.phase,Nat.mod_mod]\n\nprivate theorem frame_clock (t : Nat) : rightFrameAt (t%304)=rightFrameAt t := by\n  have h76 : (t%304)%76=t%76 := by omega\n  have hn : EightBulkRotation.next (t%304)=EightBulkRotation.next t := by\n    unfold EightBulkRotation.next\n    omega\n  simp only [EightBulkRotation.rightFrameAt,EightBulkRotation.lowIn,\n    EightBulkRotation.highA,EightBulkRotation.highWord,EightBulkRotation.highIn,\n    EightBulkRotation.vPrev,word,EightBulkRotation.shift,EightBulkRotation.phase,\n    hn,h76,Nat.mod_mod]\n\nprivate theorem next_word_clock (t : Nat) :\n    word (EightBulkRotation.next (t%304))=word (t+1) := by\n  have hn : EightBulkRotation.next (t%304)=(t+1)%304 := by\n    unfold EightBulkRotation.next\n    omega\n  rw [hn]\n  exact word_clock (t+1)\n\nprivate theorem take_target_ten (L W : List Nat) (hW : W.length=8)\n    (x y : Nat) (U V : List Nat) :\n    (L++(W++(x::y::U))++V).take 10=(L++W++[x,y]).take 10 := by\n  have he : L++(W++(x::y::U))++V=(L++W++[x,y])++(U++V) := by\n    simp only [List.append_assoc,List.cons_append,List.nil_append]\n  rw [he,List.take_append_of_le_length (by\n    simp only [List.length_append,List.length_cons,List.length_nil,hW]\n    omega)]\n\n/-- Every complete actual edge with two displayed source and target cells\nprojects to Step at its true304-clock phase. T and U are arbitrary actual\ntails, including empty lists. The source bit is exactly the reverse exit\nof that SAME T under the actual physical high inlet. The target bit is\nnot asserted by this edge and must be bound when the target is used as a\nsource. This implication does not impose one-lap closure or any return. -/\ntheorem actual_prefix_step (t : Nat) (s s' : State) (T U : List Nat)\n    (ha : Accept (rightFrameAt t)\n      (word t++(s.x.val::s.y.val::T))\n      (word (t+1)++(s'.x.val::s'.y.val::U)))\n    (hb : exitCarry T.reverse (rightFrameAt t).highIn=s.b.val) :\n    Step (clock t) s s' := by\n  have he : (word t++[s.x.val,s.y.val])++T=word t++(s.x.val::s.y.val::T) := by\n    simp only [List.append_assoc,List.cons_append,List.nil_append]\n  have hp := take_window_prefix (rightFrameAt t) (word t++[s.x.val,s.y.val]) T\n  rw [he,ha.2.2.1] at hp\n  have hl : (word t++[s.x.val,s.y.val]).length=10 := by\n    simp only [List.length_append,List.length_cons,List.length_nil,word_length]\n  rw [hl,take_target_ten _ _ (word_length (t+1)) _ _ _ _,hb] at hp\n  change prefixFrame (rightFrameAt (t%304))\n      (word (t%304)++[s.x.val,s.y.val]) s.b.val =\n    ((rightFrameAt (t%304)).targetLeft++\n      word (EightBulkRotation.next (t%304))++[s'.x.val,s'.y.val]).take 10\n  rw [frame_clock t,word_clock t,next_word_clock t]\n  exact hp.symm\n\n#print axioms actual_prefix_step\n\nend NeutralNineCap.EightBulkTwoColumnGraph\n",
+      "pin": {
+        "git_blob_sha": "313a6804361ade3997ef4b06e9e03fb0581b3b4c",
+        "bytes": 4828,
+        "sha256": "f6f108681056af31b9ff084caa42a74c454aa6b7dcef959b14a3100995ab6ab4"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkPrefixWindow",
+      "body": "import P196.NeutralNineCap.EightBulkPrefixReturn\n\n/-! Exact periodization of a finite E8 prefix window.\nOnly endpoint prefix equality is used. Source inlets are copied from\nthe original window; no equality of endpoint inlets or whole caps is assumed.\nThis source is pending native Lean 4.19.0 verification. -/\nnamespace NeutralNineCap.EightBulkPrefixWindow\n\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N76UniformCapGluing N76LiteralBridge\nopen NeutralNineCap.EightBulkRotation NeutralNineCap.EightBulkCuts\nopen NeutralNineCap.EightBulkWidth NeutralNineCap.EightBulkPrefixLift\nopen NeutralNineCap.EightBulkPrefixReturn\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 1000\n\ntheorem closed_prefix_window_periodic (depth k : Nat)\n    (P : Nat → List Nat) (b : Nat → Nat) (hk : 0<k)\n    (hrow : ∀ t, t<304*k →\n      (P t).length=depth ∧ bounded (P t) ∧ b t≤1)\n    (hstep : ∀ t, t<304*k →\n      Step (EightBulkTwoColumnGraph.clock t) (P t) (P (t+1)) (b t))\n    (hclose : P (304*k)=P 0) :\n    PeriodicPrefixWalk depth k (periodicRow (304*k) P)\n      (fun t => b (t%(304*k))) := by\n  have hclock (t : Nat) :\n      EightBulkTwoColumnGraph.clock (t%(304*k)) =\n        EightBulkTwoColumnGraph.clock t := by\n    apply Fin.ext\n    exact Nat.mod_mod_of_dvd t (show 304∣304*k from ⟨k,rfl⟩)\n  refine ⟨?_,?_,?_⟩\n  · intro t\n    exact hrow (t%(304*k)) (Nat.mod_lt _ (by omega))\n  · intro t\n    let j := t%(304*k)\n    have hj : j<304*k := Nat.mod_lt _ (by omega)\n    have he := hstep j hj\n    have hc : EightBulkTwoColumnGraph.clock j =\n        EightBulkTwoColumnGraph.clock t := hclock t\n    have hm : (j+1)%(304*k)=(t+1)%(304*k) := by\n      simp only [j,Nat.add_mod,Nat.mod_mod]\n    have htarg : P (j+1)=P ((t+1)%(304*k)) := by\n      by_cases hlast : j+1=304*k\n      · have hz : (t+1)%(304*k)=0 := by\n          rw [hlast,Nat.mod_self] at hm\n          exact hm.symm\n        rw [hlast,hz]\n        exact hclose\n      · have hlt : j+1<304*k := by omega\n        have hh : j+1=(t+1)%(304*k) := by\n          simpa only [Nat.mod_eq_of_lt hlt] using hm\n        exact congrArg P hh\n    rw [hc,htarg] at he\n    simpa only [periodicRow,j] using he\n  · intro t\n    have hm : (t+304*k)%(304*k)=t%(304*k) := by\n      simp only [Nat.add_mod,Nat.mod_self,Nat.add_zero,Nat.mod_mod]\n    constructor\n    · simp only [periodicRow,hm]\n    · exact congrArg b hm\n\ntheorem closed_prefix_window_heads (depth k : Nat)\n    (P : Nat → List Nat) (b : Nat → Nat)\n    (hrigid : HeadRigid depth) (hk : 0<k)\n    (hrow : ∀ t, t<304*k →\n      (P t).length=depth ∧ bounded (P t) ∧ b t≤1)\n    (hstep : ∀ t, t<304*k →\n      Step (EightBulkTwoColumnGraph.clock t) (P t) (P (t+1)) (b t))\n    (hclose : P (304*k)=P 0) :\n    ∀ t, t<304*k → (P t).headD 0=(word t).headD 0 := by\n  intro t ht\n  have hh := hrigid k _ _ hk\n    (closed_prefix_window_periodic depth k P b hk hrow hstep hclose) t\n  simpa only [periodicRow,Nat.mod_eq_of_lt ht] using hh\n\ntheorem aligned_closed_window_heads (depth s k : Nat)\n    (P : Nat → List Nat) (b : Nat → Nat)\n    (hrigid : HeadRigid depth) (hs : s%304=0) (hk : 0<k)\n    (hrow : ∀ t, t<304*k →\n      (P (s+t)).length=depth ∧ bounded (P (s+t)) ∧ b (s+t)≤1)\n    (hstep : ∀ t, t<304*k →\n      Step (EightBulkTwoColumnGraph.clock (s+t))\n        (P (s+t)) (P (s+t+1)) (b (s+t)))\n    (hclose : P (s+304*k)=P s) :\n    ∀ t, t<304*k →\n      (P (s+t)).headD 0=(word (s+t)).headD 0 := by\n  have hmod (t : Nat) : (s+t)%304=t%304 := by\n    simp only [Nat.add_mod,hs,Nat.zero_add,Nat.mod_mod]\n  have hclock (t : Nat) :\n      EightBulkTwoColumnGraph.clock (s+t) =\n        EightBulkTwoColumnGraph.clock t := by\n    apply Fin.ext\n    exact hmod t\n  have hlocal : ∀ t, t<304*k →\n      Step (EightBulkTwoColumnGraph.clock t)\n        (P (s+t)) (P (s+(t+1))) (b (s+t)) := by\n    intro t ht\n    have he := hstep t ht\n    simpa only [hclock t,Nat.add_assoc] using he\n  have hp0 : (fun t => P (s+t)) (304*k) =\n      (fun t => P (s+t)) 0 := by\n    simpa only [Nat.add_zero] using hclose\n  have hh := closed_prefix_window_heads depth k\n    (fun t => P (s+t)) (fun t => b (s+t))\n    hrigid hk hrow hlocal hp0\n  intro t ht\n  have hw : word (s+t)=word t := by\n    calc\n      word (s+t) = word ((s+t)%304) :=\n        (existingPrefixWordClock (s+t)).symm\n      _ = word (t%304) := congrArg word (hmod t)\n      _ = word t := existingPrefixWordClock t\n  exact (hh t ht).trans (congrArg (fun W : List Nat => W.headD 0) hw).symm\n\ntheorem repeated_aligned_prefix_heads (depth i j : Nat)\n    (P : Nat → List Nat) (b : Nat → Nat)\n    (hrigid : HeadRigid depth) (hij : i<j)\n    (hrow : ∀ t, t<304*j →\n      (P t).length=depth ∧ bounded (P t) ∧ b t≤1)\n    (hstep : ∀ t, t<304*j →\n      Step (EightBulkTwoColumnGraph.clock t) (P t) (P (t+1)) (b t))\n    (hclose : P (304*j)=P (304*i)) :\n    ∀ t, t<304*(j-i) →\n      (P (304*i+t)).headD 0=(word (304*i+t)).headD 0 := by\n  refine aligned_closed_window_heads depth (304*i) (j-i) P b\n    hrigid ?_ (by omega) ?_ ?_ ?_\n  · simp only [Nat.mul_mod,Nat.mod_self,Nat.zero_mul,Nat.zero_mod]\n  · intro t ht\n    exact hrow (304*i+t) (by omega)\n  · intro t ht\n    exact hstep (304*i+t) (by omega)\n  · have hb : 304*i+304*(j-i)=304*j := by omega\n    simpa only [hb] using hclose\n\ntheorem wrong_head_no_aligned_prefix_return (depth i j : Nat)\n    (P : Nat → List Nat) (b : Nat → Nat)\n    (hrigid : HeadRigid depth) (hij : i<j)\n    (hrow : ∀ t, t<304*j →\n      (P t).length=depth ∧ bounded (P t) ∧ b t≤1)\n    (hstep : ∀ t, t<304*j →\n      Step (EightBulkTwoColumnGraph.clock t) (P t) (P (t+1)) (b t))\n    (hbad : (P (304*i)).headD 0≠(word (304*i)).headD 0) :\n    P (304*j)≠P (304*i) := by\n  intro hclose\n  have hh := repeated_aligned_prefix_heads depth i j P b\n    hrigid hij hrow hstep hclose 0 (by omega)\n  exact hbad (by simpa only [Nat.add_zero] using hh)\n\n#print axioms closed_prefix_window_periodic\n#print axioms closed_prefix_window_heads\n#print axioms aligned_closed_window_heads\n#print axioms repeated_aligned_prefix_heads\n#print axioms wrong_head_no_aligned_prefix_return\n\nend NeutralNineCap.EightBulkPrefixWindow\n",
+      "pin": {
+        "git_blob_sha": "844082527968b23c681ce52f64f3e96ef26496b2",
+        "bytes": 6271,
+        "sha256": "a52fec4a8adb63f999136af800bf3cce6133ac7053142c928976b286c8a5d42e"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkActualWindowPrefix",
+      "body": "import P196.NeutralNineCap.EightBulkPrefixReturn\n\n/-! Exact finite-window interface for the original E8 prefix relation.\nOnly the displayed window is required. Its targetLeft crop, original\n304-phase frame and the reverse carry of the SAME omitted source tail\nare retained. No right-cap return or Native625 incidence is assumed or\nestablished. Finite-state cycle extraction is a separate theorem.\n-/\nnamespace NeutralNineCap.EightBulkActualWindowPrefix\n\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen RenewalPrefixBarrier N76UniformCapGluing N76LiteralBridge\nopen NeutralNineCap.EightBulkRotation NeutralNineCap.EightBulkPrefixLift\n\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 1000\n\n/-- The exact seven-prefix edge is equivalent to the first fifteen\ncoefficients of the original framed window. The target crop is still\npresent; the source inlet is calculated from the actual omitted tail.\nNeither complete Accept guards nor a complete target/right return are\npremises. -/\ntheorem actual_window_seven_step_iff (t : Nat) (R Z : List Nat)\n    (hR : 7 <= R.length) (hZ : 7 <= Z.length) :\n    Step (EightBulkTwoColumnGraph.clock t) (R.take 7) (Z.take 7)\n      (exitCarry (R.drop 7).reverse (rightFrameAt t).highIn) <->\n    (frameWindow (rightFrameAt t) (word t ++ R)).take 15 =\n      ((rightFrameAt t).targetLeft ++ word (t+1) ++ Z).take 15 := by\n  have hRlen : (R.take 7).length = 7 := by\n    simp only [List.length_take, Nat.min_eq_left hR]\n  have hZlen : (Z.take 7).length = 7 := by\n    simp only [List.length_take, Nat.min_eq_left hZ]\n  have hp := take_window_prefix (rightFrameAt t)\n    (word t ++ R.take 7) (R.drop 7)\n  rw [List.append_assoc, List.take_append_drop] at hp\n  have hlen : (word t ++ R.take 7).length = 15 := by\n    simp only [List.length_append, existingPrefixWordLength, hRlen, Nat.reduceAdd]\n  rw [hlen] at hp\n  have ht :\n      ((rightFrameAt t).targetLeft ++ word (t+1) ++ Z).take 15 =\n      ((rightFrameAt t).targetLeft ++ word (t+1) ++ Z.take 7).take 15 := by\n    calc\n      _ = (((rightFrameAt t).targetLeft ++ word (t+1) ++ Z.take 7) ++\n          Z.drop 7).take 15 := by\n        simp only [List.append_assoc, List.take_append_drop]\n      _ = _ := List.take_append_of_le_length (by\n        simp only [List.length_append, existingPrefixWordLength, hZlen]\n        omega)\n  change\n    (prefixFrame (rightFrameAt (t%304)) (word (t%304) ++ R.take 7)\n        (exitCarry (R.drop 7).reverse (rightFrameAt t).highIn) =\n      ((rightFrameAt (t%304)).targetLeft ++\n        word (EightBulkRotation.next (t%304)) ++ Z.take 7).take\n          (8+(R.take 7).length)) <-> _\n  rw [existingPrefixFrameClock t, existingPrefixWordClock t,\n    existingPrefixNextWordClock t, hRlen]\n  rw [hp, ht]\n\n/-- A finite actual E8 window trace supplies every well-formed prefix\nstate and every exact Step needed by a separate cycle-extraction\nargument. Endpoint prefix equality, omitted-carry equality, and a full\nphysical return are not needed here. The displayed head is the actual\nhead, so a wrong-head hypothesis is preserved without translation. -/\ntheorem finite_actual_window_prefix_trace (n : Nat) (R : Nat -> List Nat)\n    (hwidth : forall t, t <= n -> 7 <= (R t).length)\n    (hbound : forall t, t <= n -> bounded (R t))\n    (hwindow : forall t, t < n ->\n      (frameWindow (rightFrameAt t) (word t ++ R t)).take 15 =\n        ((rightFrameAt t).targetLeft ++ word (t+1) ++ R (t+1)).take 15) :\n    (forall t, t <= n ->\n      ((R t).take 7).length = 7 /\\\n      bounded ((R t).take 7) /\\\n      exitCarry ((R t).drop 7).reverse (rightFrameAt t).highIn <= 1 /\\\n      ((R t).take 7).headD 0 = (R t).headD 0) /\\\n    (forall t, t < n ->\n      Step (EightBulkTwoColumnGraph.clock t) ((R t).take 7)\n        ((R (t+1)).take 7)\n        (exitCarry ((R t).drop 7).reverse (rightFrameAt t).highIn)) := by\n  constructor\n  · intro t ht\n    refine ⟨?_, ?_, ?_, ?_⟩\n    · simp only [List.length_take, Nat.min_eq_left (hwidth t ht)]\n    · intro x hx\n      exact hbound t ht x (List.mem_of_mem_take hx)\n    · exact exit_bound _ _\n        (table_shape (t%76) (Nat.mod_lt _ (by decide))).highIn\n        (fun x hx => hbound t ht x\n          (List.mem_of_mem_drop (List.mem_reverse.mp hx)))\n    · cases (R t) <;> rfl\n  · intro t ht\n    exact (actual_window_seven_step_iff t (R t) (R (t+1))\n      (hwidth t (by omega)) (hwidth (t+1) (by omega))).mpr (hwindow t ht)\n\n#print axioms actual_window_seven_step_iff\n#print axioms finite_actual_window_prefix_trace\n\nend NeutralNineCap.EightBulkActualWindowPrefix\n",
+      "pin": {
+        "git_blob_sha": "67af7bebe5e506a77072d5bcb3ee39541a48d87f",
+        "bytes": 4607,
+        "sha256": "33117326dca04bb4d961acdc40a2a755f714029fb4f3b483c8b64455fa640561"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkActualWindowClosure",
+      "body": "import P196.NeutralNineCap.EightBulkPrefixWindow\nimport P196.NeutralNineCap.EightBulkActualWindowPrefix\n\n/-! Composition of the exact physical-window adapter and prefix-only\nperiodization. HeadRigid 7 remains an explicit premise. No whole-cap\nreturn, endpoint-inlet equality, or Native625 incidence is asserted.\nPending native Lean 4.19.0 verification. -/\nnamespace NeutralNineCap.EightBulkActualWindowClosure\n\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen RenewalPrefixBarrier N76UniformCapGluing N76LiteralBridge\nopen NeutralNineCap.EightBulkRotation NeutralNineCap.EightBulkPrefixLift\nopen NeutralNineCap.EightBulkPrefixReturn\nopen NeutralNineCap.EightBulkPrefixWindow\nopen NeutralNineCap.EightBulkActualWindowPrefix\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 1000\n\ntheorem closed_actual_prefix_window_heads (k : Nat) (R : Nat → List Nat)\n    (hrigid : HeadRigid 7) (hk : 0<k)\n    (hwidth : ∀ t, t≤304*k → 7≤(R t).length)\n    (hbound : ∀ t, t≤304*k → bounded (R t))\n    (hwindow : ∀ t, t<304*k →\n      (frameWindow (rightFrameAt t) (word t++R t)).take 15 =\n        ((rightFrameAt t).targetLeft++word (t+1)++R (t+1)).take 15)\n    (hprefix : (R (304*k)).take 7=(R 0).take 7) :\n    ∀ t, t<304*k → (R t).headD 0=(word t).headD 0 := by\n  have hdata := finite_actual_window_prefix_trace (304*k) R\n    hwidth hbound hwindow\n  have hrow : ∀ t, t<304*k →\n      ((R t).take 7).length=7 ∧ bounded ((R t).take 7) ∧\n      exitCarry ((R t).drop 7).reverse (rightFrameAt t).highIn≤1 := by\n    intro t ht\n    have h := hdata.1 t (Nat.le_of_lt ht)\n    exact ⟨h.1,h.2.1,h.2.2.1⟩\n  have hh := closed_prefix_window_heads 7 k\n    (fun t => (R t).take 7)\n    (fun t => exitCarry ((R t).drop 7).reverse (rightFrameAt t).highIn)\n    hrigid hk hrow hdata.2 hprefix\n  intro t ht\n  exact ((hdata.1 t (Nat.le_of_lt ht)).2.2.2).symm.trans (hh t ht)\n\ntheorem repeated_actual_prefix_window_heads (i j : Nat)\n    (R : Nat → List Nat) (hrigid : HeadRigid 7) (hij : i<j)\n    (hwidth : ∀ t, t≤304*j → 7≤(R t).length)\n    (hbound : ∀ t, t≤304*j → bounded (R t))\n    (hwindow : ∀ t, t<304*j →\n      (frameWindow (rightFrameAt t) (word t++R t)).take 15 =\n        ((rightFrameAt t).targetLeft++word (t+1)++R (t+1)).take 15)\n    (hprefix : (R (304*j)).take 7=(R (304*i)).take 7) :\n    ∀ t, t<304*(j-i) →\n      (R (304*i+t)).headD 0=(word (304*i+t)).headD 0 := by\n  have hdata := finite_actual_window_prefix_trace (304*j) R\n    hwidth hbound hwindow\n  have hrow : ∀ t, t<304*j →\n      ((R t).take 7).length=7 ∧ bounded ((R t).take 7) ∧\n      exitCarry ((R t).drop 7).reverse (rightFrameAt t).highIn≤1 := by\n    intro t ht\n    have h := hdata.1 t (Nat.le_of_lt ht)\n    exact ⟨h.1,h.2.1,h.2.2.1⟩\n  have hh := repeated_aligned_prefix_heads 7 i j\n    (fun t => (R t).take 7)\n    (fun t => exitCarry ((R t).drop 7).reverse (rightFrameAt t).highIn)\n    hrigid hij hrow hdata.2 hprefix\n  intro t ht\n  have htime : 304*i+t≤304*j := by omega\n  exact ((hdata.1 (304*i+t) htime).2.2.2).symm.trans (hh t ht)\n\n#print axioms closed_actual_prefix_window_heads\n#print axioms repeated_actual_prefix_window_heads\n\nend NeutralNineCap.EightBulkActualWindowClosure\n",
+      "pin": {
+        "git_blob_sha": "032a8a26c5eaa9c56760b0bbb6b38e7788465916",
+        "bytes": 3339,
+        "sha256": "cc3e2a6e70cde38f47c0b8ebc5e684422128ee67efd158976b446d5e451e4a68"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkRotation",
+      "path": "lean/P196/NeutralNineCap/EightBulkRotation.lean",
+      "commit": "891e8add8e0bda0de635221919747221e6e26210",
+      "body": "import P196.NeutralNineCap.FrontierZeroCycle\nimport P196.UniformCapGluing.First228\nimport P196.PeriodicCapGluing.Core\n\n/-! The concrete eight-cell alternating bulk under the original physical\nframe clock and target crops. The interface conclusion is conditional on\ntwo complete accepted caps; no such cap is constructed here.\n-/\nnamespace NeutralNineCap.EightBulkRotation\n\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N76UniformCapGluing N76LiteralBridge\nopen NeutralNineCap.FrontierZeroCycle\n\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\ndef phase (t : Nat) : Nat := t%304\ndef shift (t : Nat) : Nat := (10*phase t/76)%8\ndef next (t : Nat) : Nat := (t+1)%304\n\ndef word (t : Nat) : List Nat :=\n  (if phase t%2=0 then eightEven else eightOdd).rotateLeft (shift t)\n\ndef lowIn (t : Nat) : Nat :=\n  (if phase t%2=0 then [1,0,1,0,0,0,1,1] else [0,1,0,1,1,1,0,0]).getD (shift t) 0\n\ndef highIn (t : Nat) : Nat :=\n  (if phase t%2=0 then [0,1,0,0,0,1,1,0] else [1,0,1,1,1,0,0,0]).getD (shift t) 0\n\ndef lowWord (t : Nat) : List Nat := digits (word t) (lowIn t)\ndef highWord (t : Nat) : List Nat := (digits (word t).reverse (highIn t)).reverse\ndef lowB (t : Nat) : Nat := (lowWord t).headD 0\ndef highB (t : Nat) : Nat := (highWord t).headD 0\ndef highA (t : Nat) : Nat := (highWord t).getLast?.getD 0\ndef vFirst (t : Nat) : Nat := (word (next t)).headD 0\ndef vPrev (t : Nat) : Nat := (word (next t)).getLast?.getD 0\n\ndef interiorOutput (t : Nat) : List Nat :=\n  List.zipWith (·+·) (lowWord t)\n    (if (tableFrame (t%76)).highLeft0.length=0 then highWord t\n     else highA t::(highWord t).dropLast)\n\n/- The finite normalizer tables are indexed only by the16 distinct\nparity/rotation pairs. The304 physical clock schedule reuses these facts. -/\nprivate def tile (p r : Nat) : List Nat :=\n  (if p=0 then eightEven else eightOdd).rotateLeft r\nprivate def tileLowIn (p r : Nat) : Nat :=\n  (if p=0 then [1,0,1,0,0,0,1,1] else [0,1,0,1,1,1,0,0]).getD r 0\nprivate def tileHighIn (p r : Nat) : Nat :=\n  (if p=0 then [0,1,0,0,0,1,1,0] else [1,0,1,1,1,0,0,0]).getD r 0\nprivate def tileLowWord (p r : Nat) : List Nat := digits (tile p r) (tileLowIn p r)\nprivate def tileHighWord (p r : Nat) : List Nat :=\n  (digits (tile p r).reverse (tileHighIn p r)).reverse\nprivate def tileOutput (p r : Nat) : List Nat :=\n  List.zipWith (·+·) (tileLowWord p r)\n    (if 1-p=0 then tileHighWord p r\n     else (tileHighWord p r).getLast?.getD 0::(tileHighWord p r).dropLast)\n\nprivate theorem port_table : ∀ p : Fin 2, ∀ r : Fin 8,\n    (tile p.val r.val).length=8 ∧ tileLowIn p.val r.val≤1 ∧\n    tileHighIn p.val r.val≤1 ∧\n    (∀ x ∈ tile p.val r.val, x≤18) ∧\n    (∀ c : Fin 2,\n      exitCarry (tile p.val r.val) c.val=tileLowIn p.val r.val ∧\n      exitCarry (tile p.val r.val).reverse c.val=tileHighIn p.val r.val ∧\n      (digits (tile p.val r.val).reverse c.val).reverse=\n        (tileHighWord p.val r.val).headD 0::\n          ((digits (tile p.val r.val).reverse c.val).reverse).tail) ∧\n    tileLowWord p.val r.val=(tileLowWord p.val r.val).headD 0::\n      (tileLowWord p.val r.val).tail ∧\n    tileHighWord p.val r.val=(tileHighWord p.val r.val).dropLast++\n      [(tileHighWord p.val r.val).getLast?.getD 0] ∧\n    tile p.val r.val=(tile p.val r.val).headD 0::(tile p.val r.val).tail := by\n  decide +kernel\n\nprivate theorem port_facts (t : Nat) :\n    (word t).length=8 ∧ lowIn t≤1 ∧ highIn t≤1 ∧\n    (∀ x ∈ word t, x≤18) ∧\n    (∀ c : Fin 2,\n      exitCarry (word t) c.val=lowIn t ∧\n      exitCarry (word t).reverse c.val=highIn t ∧\n      (digits (word t).reverse c.val).reverse=\n        highB t::((digits (word t).reverse c.val).reverse).tail) ∧\n    lowWord t=lowB t::(lowWord t).tail ∧\n    highWord t=(highWord t).dropLast++[highA t] ∧\n    word t=(word t).headD 0::(word t).tail := by\n  let p : Fin 2 := ⟨phase t%2,Nat.mod_lt _ (by decide)⟩\n  let r : Fin 8 := ⟨shift t,Nat.mod_lt _ (by decide)⟩\n  simpa only [tile,tileLowIn,tileHighIn,tileLowWord,tileHighWord,\n    word,lowIn,highIn,lowWord,highWord,lowB,highB,highA,p,r] using port_table p r\n\nprivate theorem step_table : ∀ p : Fin 2, ∀ r : Fin 8, ∀ m : Fin 2,\n    (tileOutput p.val r.val).rotateLeft m.val=\n      tile (1-p.val) ((r.val+m.val)%8) ∧\n    (tileLowWord p.val r.val).headD 0+\n      (if 1-p.val=0 then (tileHighWord p.val r.val).headD 0\n       else (tileHighWord p.val r.val).getLast?.getD 0)=\n      (if m.val=0 then (tile (1-p.val) ((r.val+m.val)%8)).headD 0\n       else (tile (1-p.val) ((r.val+m.val)%8)).getLast?.getD 0) := by\n  decide +kernel\n\n/-- Only natural-number scheduling is checked across the304 physical steps;\nnormalization facts are shared through the16 port and32 crop cases above. -/\nprivate theorem schedule_table : ∀ t : Fin 304,\n    phase (next t.val)%2=1-phase t.val%2 ∧\n    shift (next t.val)=(shift t.val+(tableFrame (t.val%76)).targetLeft.length)%8 ∧\n    (tableFrame (t.val%76)).highLeft0.length=1-phase t.val%2 ∧\n    (tableFrame (t.val%76)).targetLeft.length<2 := by\n  decide +kernel\n\nprivate theorem next_word (t : Fin 304) :\n    word (next t.val)=tile (1-phase t.val%2)\n      ((shift t.val+(tableFrame (t.val%76)).targetLeft.length)%8) := by\n  unfold word\n  rw [(schedule_table t).1,(schedule_table t).2.1]\n  rfl\n\nprivate theorem step_facts (t : Fin 304) :\n    (interiorOutput t.val).rotateLeft (tableFrame (t.val%76)).targetLeft.length=\n      word (next t.val) ∧\n    lowB t.val+(if (tableFrame (t.val%76)).highLeft0.length=0 then highB t.val else highA t.val)=\n      (if (tableFrame (t.val%76)).targetLeft.length=0 then vFirst t.val else vPrev t.val) := by\n  let p : Fin 2 := ⟨phase t.val%2,Nat.mod_lt _ (by decide)⟩\n  let r : Fin 8 := ⟨shift t.val,Nat.mod_lt _ (by decide)⟩\n  let m : Fin 2 := ⟨(tableFrame (t.val%76)).targetLeft.length,(schedule_table t).2.2.2⟩\n  have h := step_table p r m\n  change (tileOutput (phase t.val%2) (shift t.val)).rotateLeft\n      (tableFrame (t.val%76)).targetLeft.length=\n      tile (1-phase t.val%2) ((shift t.val+(tableFrame (t.val%76)).targetLeft.length)%8) ∧\n    (tileLowWord (phase t.val%2) (shift t.val)).headD 0+\n      (if 1-phase t.val%2=0 then (tileHighWord (phase t.val%2) (shift t.val)).headD 0\n       else (tileHighWord (phase t.val%2) (shift t.val)).getLast?.getD 0)=\n      (if (tableFrame (t.val%76)).targetLeft.length=0 then\n        (tile (1-phase t.val%2) ((shift t.val+(tableFrame (t.val%76)).targetLeft.length)%8)).headD 0\n       else (tile (1-phase t.val%2) ((shift t.val+(tableFrame (t.val%76)).targetLeft.length)%8)).getLast?.getD 0) at h\n  rw [← next_word t] at h\n  simpa only [interiorOutput,lowB,highB,highA,vFirst,vPrev,lowWord,highWord,\n    lowIn,highIn,word,tileOutput,tileLowWord,tileHighWord,tile,tileLowIn,tileHighIn,\n    (schedule_table t).2.2.1] using h\n\n/-- The clock and every target crop have been retained, including303→0.\nThis is a bulk interior statement, not acceptance at a physical exterior. -/\ntheorem original_bulk_step (t : Fin 304) :\n    (interiorOutput t.val).rotateLeft (tableFrame (t.val%76)).targetLeft.length=\n      word (next t.val) := (step_facts t).1\n\ntheorem original_boundary_coefficient (t : Fin 304) :\n    lowB t.val+(if (tableFrame (t.val%76)).highLeft0.length=0 then highB t.val else highA t.val)=\n      (if (tableFrame (t.val%76)).targetLeft.length=0 then vFirst t.val else vPrev t.val) :=\n  (step_facts t).2\n\n/-- The low bulk port used by the full physical right-cap frame is binary. -/\ntheorem low_in_le (t : Nat) : lowIn t≤1 := (port_facts t).2.1\n\n/-- The full reverse scan through any bounded physical suffix resets to the\nactual bulk port; the incoming exterior bit remains arbitrary and binary. -/\ntheorem right_collar_high_exit (t : Nat) (R : List Nat) (b : Nat)\n    (hR : bounded R) (hb : b≤1) :\n    exitCarry (word t++R).reverse b=highIn t := by\n  have hRr : bounded R.reverse := by simpa only [bounded,List.mem_reverse] using hR\n  have he := exit_bound R.reverse b hb hRr\n  rw [List.reverse_append,exit_append]\n  exact ((port_facts t).2.2.2.2.1 ⟨exitCarry R.reverse b,by omega⟩).2.1\n\ntheorem whole_lap_returns :\n    shift 76=2 ∧ shift 152=4 ∧ shift 228=6 ∧ shift 304=0 ∧\n    word 76≠word 0 ∧ word 152≠word 0 ∧ word 228≠word 0 ∧ word 304=word 0 := by\n  decide +kernel\n\ntheorem spatial_eight_primitive : ∀ r : Fin 8, r.val≠0 →\n    eightEven.rotateLeft r.val≠eightEven := by decide +kernel\n\nprivate theorem collar_interfaces (f : CapFrame) (P R : List Nat) (t : Fin 304)\n    (hf : Shape f) (hP : bounded P) (hR : bounded R) :\n    exitCarry (P++word t.val) f.lowIn=lowIn t.val ∧\n    exitCarry (word t.val++R).reverse f.highIn=highIn t.val ∧\n    (∃ D, digits (word t.val++R) (lowIn t.val)=lowB t.val::D) ∧\n    (∃ D, (digits (word t.val++R).reverse f.highIn).reverse=highB t.val::D) ∧\n    (∃ D, (digits (P++word t.val).reverse (highIn t.val)).reverse=D++[highA t.val]) := by\n  obtain ⟨_,_,_,_,hports,hlo,hhi,_⟩ := port_facts t.val\n  have hbP := exit_bound P f.lowIn hf.lowIn hP\n  have hRr : bounded R.reverse := by simpa only [bounded,List.mem_reverse] using hR\n  have hbR := exit_bound R.reverse f.highIn hf.highIn hRr\n  refine ⟨?_,?_,?_,?_,?_⟩\n  · rw [exit_append]\n    exact (hports ⟨exitCarry P f.lowIn,by omega⟩).1\n  · rw [List.reverse_append,exit_append]\n    exact (hports ⟨exitCarry R.reverse f.highIn,by omega⟩).2.1\n  · rw [digits_append]\n    change ∃ D, lowWord t.val++_=lowB t.val::D\n    rw [hlo]\n    exact ⟨_,rfl⟩\n  · simp only [List.reverse_append,digits_append,List.reverse_append]\n    have hhead := (hports ⟨exitCarry R.reverse f.highIn,by omega⟩).2.2\n    rw [hhead]\n    exact ⟨_,rfl⟩\n  · simp only [List.reverse_append,digits_append,List.reverse_append]\n    change ∃ D, _++highWord t.val=D++[highA t.val]\n    rw [hhi]\n    exact ⟨_,(List.append_assoc _ _ _).symm⟩\n\ndef leftFrameAt (t : Nat) : CapFrame :=\n  PeriodicCapGluing.leftFrame (tableFrame (t%76))\n    (highIn t) (lowB t) (highB t) (vFirst t)\n\ndef rightFrameAt (t : Nat) : CapFrame :=\n  PeriodicCapGluing.rightFrame (tableFrame (t%76))\n    (lowIn t) (highA t) (vPrev t)\n\n/-- Concrete use of the already proved generic factorization. All ports\ncome from the actual eight-cell normalizers, and every physical guard in\nthe original frame remains in one of the two complete cap checks. -/\ntheorem collar_accept_iff (t : Fin 304) (P R P' R' : List Nat)\n    (hP : bounded P) (hR : bounded R) (hlen : P.length=P'.length) :\n    Accept (tableFrame (t.val%76))\n      ((P++word t.val)++(word t.val++R))\n      ((P'++word (next t.val))++(word (next t.val)++R')) ↔\n    Accept (leftFrameAt t.val) (P++word t.val) (P'++word (next t.val)) ∧\n    Accept (rightFrameAt t.val) (word t.val++R) (word (next t.val)++R') := by\n  have hf := table_shape (t.val%76) (Nat.mod_lt _ (by decide))\n  obtain ⟨hA,hB,hDR,hHR,hHL⟩ := collar_interfaces _ P R t hf hP hR\n  have hW := (port_facts t.val).1\n  have hZ := (port_facts (next t.val)).1\n  have hnext : word (next t.val)=vFirst t.val::(word (next t.val)).tail :=\n    (port_facts (next t.val)).2.2.2.2.2.2.2\n  have hZB : ∃ Z, word (next t.val)++R'=vFirst t.val::Z := by\n    rw [hnext]\n    exact ⟨_,rfl⟩\n  exact PeriodicCapGluing.accept_iff (tableFrame (t.val%76))\n    (P++word t.val) (word t.val++R) (P'++word (next t.val)) (word (next t.val)++R')\n    (lowIn t.val) (highIn t.val) (lowB t.val) (highB t.val) (highA t.val)\n    (vFirst t.val) (vPrev t.val) hf.highLeft hf.highRight hf.highSum hf.targetSum\n    hA hB hDR hHR hHL hZB\n    (by simp only [List.length_append,hW,hZ,hlen]) (original_boundary_coefficient t)\n\n#print axioms original_bulk_step\n#print axioms original_boundary_coefficient\n#print axioms whole_lap_returns\n#print axioms spatial_eight_primitive\n#print axioms low_in_le\n#print axioms right_collar_high_exit\n#print axioms collar_accept_iff\nend NeutralNineCap.EightBulkRotation\n",
+      "pin": {
+        "git_blob": "0a3382c02ccafa8d5950f59f9f9c2bfdf196f0ec",
+        "bytes": 11974,
+        "sha256": "a8da7b3a81ad22cc3192a34be3062fe664f06ac54ce4046577f1aa7b003d70ce"
+      }
+    }
+  ],
+  "retained_fixed3_author": {
+    "git_blob_sha": "91ea71e0a2485e00c7667f1db69da50f4e594564",
+    "bytes": 284060,
+    "sha256": "8bc8ab0529bc345f3d1f21dbfb1d07d5511caefb85f20197c69fc017c41c4f0a"
+  },
+  "retained_source_reviews": {
+    "actual_window": {
+      "git_blob": "16874379dbd31239e11e799b9d9aa87ea6ceabda",
+      "bytes": 135734,
+      "sha256": "e81be7e5f8b6358e15e50750aef2fc6e902669de806054c9179e2c5c00e85b7c"
+    },
+    "joint": {
+      "git_blob": "c776cb854dc52c309d3420e68e24c482277e6e96",
+      "bytes": 28458,
+      "sha256": "534ae538da14e5e8a39411dd606cf8362d6272203af8733bf829393a64140e78"
+    },
+    "prior_generic_inspection": {
+      "git_blob": "5fc1d4664911a0ab37dad0eb93b938f5f7ce8e50",
+      "bytes": 112937,
+      "sha256": "8fd45b2358c4aa9eee1b91b45203eee412f4d858670fb59e62636ad508f83b7c"
+    }
+  },
+  "fixed3_native_status": {
+    "run": "52585709960",
+    "publication_commit": "c3e2ddaa56a3a3b71bf07a1cf3c1dcdf7e2cc601",
+    "status": "Producer PASS and Periodic-reported original479-check audit; Root owns separate admission. This receipt does not repeat or grant native credit.",
+    "repeated_stage_checks": 0
+  },
+  "checks": [
+    {
+      "name": "Complete identity selected",
+      "result": "PASS"
+    },
+    {
+      "name": "Complete identity previous",
+      "result": "PASS"
+    },
+    {
+      "name": "Complete identity correction",
+      "result": "PASS"
+    },
+    {
+      "name": "Complete identity P196.NeutralNineCap.EightBulkPrefixReturn",
+      "result": "PASS"
+    },
+    {
+      "name": "Complete identity P196.NeutralNineCap.EightBulkPrefixLift",
+      "result": "PASS"
+    },
+    {
+      "name": "Complete identity P196.NeutralNineCap.EightBulkTwoColumnGraph",
+      "result": "PASS"
+    },
+    {
+      "name": "Complete identity P196.NeutralNineCap.EightBulkPrefixWindow",
+      "result": "PASS"
+    },
+    {
+      "name": "Complete identity P196.NeutralNineCap.EightBulkActualWindowPrefix",
+      "result": "PASS"
+    },
+    {
+      "name": "Complete identity P196.NeutralNineCap.EightBulkActualWindowClosure",
+      "result": "PASS"
+    },
+    {
+      "name": "Complete identity P196.NeutralNineCap.EightBulkRotation",
+      "result": "PASS"
+    },
+    {
+      "name": "Exact single old region",
+      "result": "PASS"
+    },
+    {
+      "name": "Exact single new region",
+      "result": "PASS"
+    },
+    {
+      "name": "Whole forward derivative",
+      "result": "PASS"
+    },
+    {
+      "name": "Whole inverse derivative",
+      "result": "PASS"
+    },
+    {
+      "name": "Whole selected declaration arbitrary_phase_closed_prefix_heads",
+      "result": "PASS"
+    },
+    {
+      "name": "Unchanged full header arbitrary_phase_closed_prefix_heads",
+      "result": "PASS"
+    },
+    {
+      "name": "Whole selected declaration equal_clock_prefix_heads",
+      "result": "PASS"
+    },
+    {
+      "name": "Unchanged full header equal_clock_prefix_heads",
+      "result": "PASS"
+    },
+    {
+      "name": "Whole selected declaration equal_clock_actual_window_heads",
+      "result": "PASS"
+    },
+    {
+      "name": "Unchanged full header equal_clock_actual_window_heads",
+      "result": "PASS"
+    },
+    {
+      "name": "Other whole declaration unchanged equal_clock_prefix_heads",
+      "result": "PASS"
+    },
+    {
+      "name": "Other whole declaration unchanged equal_clock_actual_window_heads",
+      "result": "PASS"
+    },
+    {
+      "name": "Complete exact supplier PeriodicPrefixWalk",
+      "result": "PASS"
+    },
+    {
+      "name": "Complete exact supplier HeadRigid",
+      "result": "PASS"
+    },
+    {
+      "name": "Complete exact supplier Step",
+      "result": "PASS"
+    },
+    {
+      "name": "Complete exact supplier existingPrefixWordClock",
+      "result": "PASS"
+    },
+    {
+      "name": "Complete exact supplier clock",
+      "result": "PASS"
+    },
+    {
+      "name": "Complete exact supplier word_clock",
+      "result": "PASS"
+    },
+    {
+      "name": "Complete exact supplier finite_actual_window_prefix_trace",
+      "result": "PASS"
+    },
+    {
+      "name": "Complete exact supplier word",
+      "result": "PASS"
+    },
+    {
+      "name": "Exact sole imported module",
+      "result": "PASS"
+    },
+    {
+      "name": "Private macro names exact original module and theorem",
+      "result": "PASS"
+    },
+    {
+      "name": "Correct successor association exposed before modular distribution",
+      "result": "PASS"
+    },
+    {
+      "name": "All three public imported-type audit commands retained",
+      "result": "PASS"
+    },
+    {
+      "name": "No placeholders custom axioms or unchecked native evaluation",
+      "result": "PASS"
+    },
+    {
+      "name": "Every endpoint retains explicit HeadRigid",
+      "result": "PASS"
+    },
+    {
+      "name": "Actual consumer retains same source-tail inlet",
+      "result": "PASS"
+    },
+    {
+      "name": "Actual consumer retains endpoint prefix equality only",
+      "result": "PASS"
+    },
+    {
+      "name": "Equal-clock consumer retains exact phase equality",
+      "result": "PASS"
+    },
+    {
+      "name": "No phase-zero endpoint premise introduced",
+      "result": "PASS"
+    },
+    {
+      "name": "Option limits and imports unchanged",
+      "result": "PASS"
+    }
+  ],
+  "check_count": 41,
+  "source_findings": [
+    {
+      "id": "phase01",
+      "result": "SOURCE_REVIEW_PASS",
+      "detail": "n=304*k is positive; r=s%304 lies below304 and hence below or equal n. Thus off=n-r is defined without underflow and off+r=n."
+    },
+    {
+      "id": "phase02",
+      "result": "SOURCE_REVIEW_PASS",
+      "detail": "The quotient identity for s proves (s+off)%304=0, including r=0 where off=n and modulo n selects the original start."
+    },
+    {
+      "id": "phase03",
+      "result": "SOURCE_REVIEW_PASS",
+      "detail": "Q and B use the same original index s+(off+t)%n. The source inlet is copied from that exact edge, without requiring endpoint inlet equality."
+    },
+    {
+      "id": "phase04",
+      "result": "SOURCE_REVIEW_PASS",
+      "detail": "304 divides n. The original source clock at s+(off+t)%n equals the canonical clock t by modulo transport and the zero-phase shift."
+    },
+    {
+      "id": "phase05",
+      "result": "CORRECTED_SOURCE_REVIEW_PASS",
+      "detail": "The successor congruence now first exposes off+(t+1)=(off+t)+1, then uses the same modulo-add identity as the retained accepted periodization supplier. This is a preventive source correction; no native failure was observed."
+    },
+    {
+      "id": "phase06",
+      "result": "SOURCE_REVIEW_PASS",
+      "detail": "The nonfinal edge target uses j+1<n. The single original wrap uses P(s+n)=P s. No whole-cap return or fabricated closing edge is assumed."
+    },
+    {
+      "id": "phase07",
+      "result": "SOURCE_REVIEW_PASS",
+      "detail": "Both Q and B are periodic with period n by the same modular index; each remains an original finite-window value."
+    },
+    {
+      "id": "phase08",
+      "result": "SOURCE_REVIEW_PASS",
+      "detail": "Applying HeadRigid at r+t recovers original index t because off+r=n and t<n. This works even when r+t is beyond the first period because HeadRigid quantifies over every natural time."
+    },
+    {
+      "id": "phase09",
+      "result": "SOURCE_REVIEW_PASS",
+      "detail": "The exact private word_clock supplier identifies word(r+t) and word(s+t); only their304 residues are used."
+    },
+    {
+      "id": "phase10",
+      "result": "SOURCE_REVIEW_PASS",
+      "detail": "s<e and s%304=e%304 imply e-s is a positive304 multiple. The second endpoint restricts the SAME P,b trace to [s,e), preserving every source bound and edge."
+    },
+    {
+      "id": "phase11",
+      "result": "SOURCE_REVIEW_PASS",
+      "detail": "The actual-window endpoint instantiates P(t)=(R t).take7 and b(t) with the exact reverse exit of the omitted source tail. Its targetLeft crop is supplied by the existing finite_actual_window_prefix_trace interface."
+    },
+    {
+      "id": "phase12",
+      "result": "SOURCE_REVIEW_PASS",
+      "detail": "Actual endpoint equality is only of the seven-prefixes, and the existing take-head equality returns the SAME actual R(t) head."
+    },
+    {
+      "id": "phase13",
+      "result": "SOURCE_REVIEW_PASS",
+      "detail": "HeadRigid remains an explicit premise in every endpoint. The source proves no global E8 incidence, Native625 edge map, bad-head frequency, or P196 resolution."
+    }
+  ],
+  "source_finding_count": 13,
+  "remaining_corrections": [],
+  "qualification": "This is an independent source/interface review of the corrected phase02 source, not Lean verification. All three new theorems remain uncompiled in this lane.",
+  "operations": {
+    "native_invocations": 0,
+    "accepted_source_recompile": 0,
+    "accepted_proof_replay": 0,
+    "finite_scalar_enumerations": 0,
+    "original_log_or_archive_requests": 0,
+    "binary_body_reads": 0,
+    "reference_mutations": 0
+  },
+  "P196": "UNRESOLVED"
+}
