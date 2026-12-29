@@ -1,0 +1,14 @@
+import HCParityUnaryObstruction
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check unary_length_add_eq
+#print axioms unary_length_add_eq
+#check unary_length_eventually_periodic
+#print axioms unary_length_eventually_periodic
+#check eventual_period_multiple
+#print axioms eventual_period_multiple
+#check eventual_periodic_equal_residue
+#print axioms eventual_periodic_equal_residue
+#check no_original_hc_finite_unary_memory
+#print axioms no_original_hc_finite_unary_memory
+#check original_mod_fixed_semantic_actions
+#print axioms original_mod_fixed_semantic_actions
