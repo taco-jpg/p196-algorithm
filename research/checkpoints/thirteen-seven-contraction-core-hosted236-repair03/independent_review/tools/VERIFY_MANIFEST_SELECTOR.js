@@ -1,0 +1,9 @@
+function correct236r3ManifestSelector(actual,previous,currentInputs,baselineInputs,H){
+ const P=H.fingerprint,eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pinEq=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob_sha1===b.git_blob_sha1,A=JSON.parse(actual),B=JSON.parse(previous),I=JSON.parse(currentInputs),BI=JSON.parse(baselineInputs),rows=[];
+ const check=(name,pass)=>rows.push({name,pass:!!pass});
+ check("exact current236 manifest and executed baseline pin",pinEq(P(actual),I.pins.closed36)&&pinEq(P(actual),BI.pins.closed36)&&A.objects.length===36);
+ check("all36 actual carrier rows identical to previously inspected shared rows",eq(A.objects,B.objects));
+ check("all accepted import edges identical to previously inspected shared edges",eq(A.accepted_imports,B.accepted_imports));
+ check("manifest target is sole current mathematical module",eq(A.target_order,["OneEightLow111ThirteenSevenContraction"]));
+ return{schema:"p196-236repair03-reviewer-manifest-selector-correction-v1",status:rows.every(r=>r.pass)?"PASS":"FAIL",initial_manifest:P(previous),current_manifest:P(actual),reason:"The initial reviewer input selected the sibling238 manifest, which has the same36 carrier rows and accepted imports but different target/provenance/qualification metadata. The current236 index supplies the exact80762-byte6e8f53f5 manifest shared with actual236r2. This corrects only the reviewer fixture; no candidate change.",retained_initial_passing:737,prior_passes_rerun:0,initial_failed_selector:"unchanged whole36 manifest",rows,passed:rows.filter(r=>r.pass).length,failed:rows.filter(r=>!r.pass).length,native:0,old_suite:0};
+}
