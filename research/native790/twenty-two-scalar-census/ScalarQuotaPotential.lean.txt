@@ -1,0 +1,77 @@
+import TightClockObstruction
+namespace Fusion196.ScalarQuotaPotential
+open Fusion196.FourteenScalarWalk (walkWords mem_walkWords)
+open Fusion196.OpposedT8Scalar (binaryWords walkHeads scalarNext)
+open Fusion196.ScalarHeadPotential (level edge_potential)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+
+theorem scalar_start_legal (g h t : Nat) (hm : t∈scalarNext g h) : h≤18 := by
+  unfold scalarNext at hm
+  split at hm
+  · omega
+  · contradiction
+
+/-- Potential budget on arbitrary abstract scalar paths. This is
+necessary for actual physical paths, but no physical converse. -/
+theorem walk_budget (n h t : Nat) (w : List Nat)
+    (hw : w∈binaryWords n) (ht : t∈walkHeads w h) :
+    level h+n≤level t+4*w.sum := by
+  induction n generalizing h w with
+  | zero =>
+    cases w with
+    | nil => simp [walkHeads] at ht;subst t;simp
+    | cons g w => simp [binaryWords] at hw
+  | succ n ih =>
+    cases w with
+    | nil => simp [binaryWords] at hw
+    | cons g w =>
+      have hw' : (g=0∨g=1) ∧ w∈binaryWords n := by
+        simp only [binaryWords,List.mem_append,List.mem_map] at hw
+        rcases hw with ⟨v,hv,he⟩|⟨v,hv,he⟩ <;> cases he <;> simp [hv]
+      obtain ⟨a,ha,ht'⟩ := List.mem_flatMap.mp ht
+      have hp := edge_potential h g a (scalar_start_legal g h a ha) (by omega) ha
+      have hb := ih a w hw'.2 ht'
+      simp only [List.sum_cons]
+      omega
+
+/-- Exact scalar quota walk pruned by the endpoint potential at
+every recursive state. No valid closed path can be lost. -/
+def budgetWalk : Nat→Nat→Nat→Nat→List (List Nat)
+  | 0,k,h,t=>
+    if level h≤level t+4*k then (if k=0∧h=t then [[]] else []) else []
+  | n+1,k,h,t=>
+    if level h+(n+1)≤level t+4*k then
+      ([0,1].filter (fun g=>decide (g≤k))).flatMap (fun g=>
+        (scalarNext g h).flatMap (fun z=>(budgetWalk n (k-g) z t).map (List.cons g)))
+    else []
+
+theorem impossible_budget_empty (n k h t : Nat) (hb : ¬level h+n≤level t+4*k) :
+    walkWords n k h t=[] := by
+  cases he : walkWords n k h t with
+  | nil => rfl
+  | cons w ws =>
+    have hm : w∈walkWords n k h t := by rw [he];simp
+    obtain ⟨hw,hs,ht⟩ := (mem_walkWords n k h t w).mp hm
+    have hp := walk_budget n h t w hw ht
+    rw [hs] at hp
+    exact False.elim (hb hp)
+
+theorem budgetWalk_eq_walkWords (n k h t : Nat) :
+    budgetWalk n k h t=walkWords n k h t := by
+  induction n generalizing k h with
+  | zero =>
+    by_cases hb : level h+0≤level t+4*k
+    · simp only [budgetWalk,Nat.add_zero,show level h≤level t+4*k from hb,if_true,walkWords]
+    · have he := impossible_budget_empty 0 k h t hb
+      unfold budgetWalk
+      rw [if_neg (by simpa using hb),he]
+  | succ n ih =>
+    by_cases hb : level h+(n+1)≤level t+4*k
+    · simp only [budgetWalk,hb,if_true,walkWords,ih]
+    · rw [budgetWalk,if_neg hb,impossible_budget_empty (n+1) k h t hb]
+
+#print axioms walk_budget
+#print axioms budgetWalk_eq_walkWords
+end Fusion196.ScalarQuotaPotential
