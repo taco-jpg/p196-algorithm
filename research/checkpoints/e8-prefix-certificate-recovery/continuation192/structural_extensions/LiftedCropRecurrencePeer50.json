@@ -1,0 +1,1758 @@
+{
+  "schema": "p196.lifted-crop-recurrence.independent-source-review.v1",
+  "status": "CLOSED_SOURCE_ONLY_NO_CORRECTION",
+  "subject": {
+    "git_blob": "20af16e2dda3fb13d76e5170ed243bc70f930fe6",
+    "bytes": 5151,
+    "sha256": "bd817d13a1328951923e87baa736bcbbb4e338f7cb7832801258d5d4bd85559a"
+  },
+  "canonical_module": "P196.NeutralNineCap.EightBulkLiftedCropRecurrence",
+  "canonical_source_path": "P196/NeutralNineCap/EightBulkLiftedCropRecurrence.lean",
+  "complete_source": "import P196.NeutralNineCap.EightBulkSixZeroCropFamily\n\n/-! All-depth target-parent recurrences for the original canonical lift.\nAt crop0 the appended scalar is erased into the parent inlet. At crop1 it\nremains in the parent cells, while the free target cell supplies the inlet.\nNo finite source predicate, rank table, graph, or physical history is evaluated.\nThe exact source04 supplier remains subject to its independent native gate. -/\nnamespace NeutralNineCap.EightBulkLiftedCropRecurrence\n\nopen NeutralNineCap.EightBulkFiniteCertificate\nopen NeutralNineCap.EightBulkCanonicalDomain\nopen NeutralNineCap.EightBulkLiftedRawCache\nopen NeutralNineCap.EightBulkSixZeroCropFamily\nopen NeutralNineCap.EightBulkTwoColumnGraph\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 2000\n\nmacro \"existingCropEraseSnoc\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkSixZeroCropFamily\n    `NeutralNineCap.EightBulkSixZeroCropFamily.erase_snoc))\n\nmacro \"existingCropLookupNone\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkSixZeroCropFamily\n    `NeutralNineCap.EightBulkSixZeroCropFamily.lift_lookup_none_of_parent))\n\n/-- At zero crop the same appended scalar determines the parent inlet. -/\ntheorem zero_crop_target_parent {depth : Nat} (t : Fin 304)\n    (Q : List Nat) (a b : Nat) (hQ : Q.length=depth) :\n    eraseLast depth ⟨t,Q++[a],b⟩=⟨t,Q,(a+b)/10⟩ :=\n  existingCropEraseSnoc t Q a b hQ\n\n/-- At one crop the appended scalar remains as the final parent cell. -/\ntheorem one_crop_target_parent {depth : Nat} (t : Fin 304)\n    (Q : List Nat) (a z b : Nat) (hQ : Q.length+1=depth) :\n    eraseLast depth ⟨t,(Q++[a])++[z],b⟩=\n      ⟨t,Q++[a],(z+b)/10⟩ := by\n  have hl : (Q++[a]).length=depth := by\n    simpa only [List.length_append,List.length_cons,List.length_nil,\n      Nat.add_zero] using hQ\n  exact existingCropEraseSnoc t (Q++[a]) z b hl\n\nprivate theorem filterMap_binary_nil {α β : Type}\n    (xs : List α) (f : α×Nat → Option β)\n    (hf : ∀ x ∈ xs, f (x,0)=none ∧ f (x,1)=none) :\n    (xs.flatMap (fun x => [(x,0),(x,1)])).filterMap f=[] := by\n  revert hf\n  induction xs with\n  | nil =>\n      intro hf\n      rfl\n  | cons x xs ih =>\n      intro hf\n      have hx := hf x (by simp)\n      have ht : ∀ y ∈ xs, f (y,0)=none ∧ f (y,1)=none := by\n        intro y hy\n        exact hf y (List.mem_cons_of_mem x hy)\n      simp only [List.flatMap_cons,List.filterMap_append,List.filterMap_cons,\n        List.filterMap_nil,hx.1,hx.2,List.nil_append]\n      exact ih ht\n\n/-- Both rejected parent inlets remove all38 original cropped targets,\nuniformly in depth and in the source child. The parent cell a stays\nexplicit; a zero-crop lookup fact cannot be applied to different cells. -/\ntheorem one_crop_two_parent_rejections_no_successors {depth k : Nat}\n    (D : Domain depth) (F : ExactCache D) (S : SourcePorts D)\n    (kept : Fin k → Fin D.count)\n    (keepLookup : Fin D.count → Option (Fin k))\n    (keepInverse : ∀ j, keepLookup (kept j)=some j)\n    (j : Fin k) (e : Fin 19) (Q : List Nat)\n    (hQ : Q.length+1=depth)\n    (hraw : F.raw (kept j)=F.known (D.vertex (kept j)).phase++Q)\n    (hcrop : F.crop (D.vertex (kept j)).phase=1)\n    (hmiss0 : retainedTarget D keepLookup\n      ⟨clock ((D.vertex (kept j)).phase.val+1),\n        Q++[childScalar D S kept j e],0⟩=none)\n    (hmiss1 : retainedTarget D keepLookup\n      ⟨clock ((D.vertex (kept j)).phase.val+1),\n        Q++[childScalar D S kept j e],1⟩=none) :\n    candidateSuccessors (liftDomain D kept keepLookup keepInverse)\n      (liftCache D F S kept keepLookup keepInverse) (joinIndex j e)=[] := by\n  let a := childScalar D S kept j e\n  have hl : (Q++[a]).length=depth := by\n    simpa only [List.length_append,List.length_cons,List.length_nil,\n      Nat.add_zero] using hQ\n  have hr : liftedRaw D F S kept (joinIndex j e)=\n      F.known (D.vertex (kept j)).phase++(Q++[a]) := by\n    simp only [liftedRaw,parent_join,fiber_join,childScalar,a,hraw,\n      List.append_assoc]\n  have hm (z b : Nat) (hz : z<19) (hb : b≤1) :\n      liftLookup D keepLookup\n        ⟨clock ((D.vertex (kept j)).phase.val+1),(Q++[a])++[z],b⟩=none := by\n    have hbit : (z+b)/10=0 ∨ (z+b)/10=1 := by omega\n    rcases hbit with h0 | h1\n    · exact existingCropLookupNone D keepLookup _ (Q++[a]) z b 0 hl h0 hmiss0\n    · exact existingCropLookupNone D keepLookup _ (Q++[a]) z b 1 hl h1 hmiss1\n  simp only [candidateSuccessors,liftDomain,liftCache,liftVertex,parent_join]\n  rw [hr,hcrop]\n  simp only [P196.FinitePrefixSuccessors.successors,\n    P196.FinitePrefixSuccessors.cellCandidates,\n    List.take_left,List.drop_left,if_pos rfl,if_neg (by decide : ¬(1=0))]\n  apply filterMap_binary_nil\n  intro W hW\n  obtain ⟨z,hz,rfl⟩ := List.mem_map.mp hW\n  have hz' : z<19 := List.mem_range.mp hz\n  exact ⟨hm z 0 hz' (by decide),hm z 1 hz' (by decide)⟩\n\n#print axioms zero_crop_target_parent\n#print axioms one_crop_target_parent\n#print axioms one_crop_two_parent_rejections_no_successors\nend NeutralNineCap.EightBulkLiftedCropRecurrence\n",
+  "author": {
+    "pin": {
+      "git_blob": "3549e50afa5dbc29da7272e99fef25cbadebe219",
+      "bytes": 50544,
+      "sha256": "935ab0a3c407621d705dae67849f7b5dad4105915a82078cde1be2945eb4aed9"
+    },
+    "complete_body": {
+      "schema": "p196.lifted-crop-recurrence.source-author.v1",
+      "status": "SOURCE_ONLY_UNCOMPILED_PENDING_BASE_BA68_NATIVE",
+      "source": {
+        "name": "EightBulkLiftedCropRecurrence_Source01.lean",
+        "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/d6_zero_crop_family01/EightBulkLiftedCropRecurrence_Source01.lean",
+        "pin": {
+          "git_blob": "20af16e2dda3fb13d76e5170ed243bc70f930fe6",
+          "bytes": 5151,
+          "sha256": "bd817d13a1328951923e87baa736bcbbb4e338f7cb7832801258d5d4bd85559a"
+        },
+        "full_readback_verified": true
+      },
+      "canonical_source_path": "P196/NeutralNineCap/EightBulkLiftedCropRecurrence.lean",
+      "complete_source": "import P196.NeutralNineCap.EightBulkSixZeroCropFamily\n\n/-! All-depth target-parent recurrences for the original canonical lift.\nAt crop0 the appended scalar is erased into the parent inlet. At crop1 it\nremains in the parent cells, while the free target cell supplies the inlet.\nNo finite source predicate, rank table, graph, or physical history is evaluated.\nThe exact source04 supplier remains subject to its independent native gate. -/\nnamespace NeutralNineCap.EightBulkLiftedCropRecurrence\n\nopen NeutralNineCap.EightBulkFiniteCertificate\nopen NeutralNineCap.EightBulkCanonicalDomain\nopen NeutralNineCap.EightBulkLiftedRawCache\nopen NeutralNineCap.EightBulkSixZeroCropFamily\nopen NeutralNineCap.EightBulkTwoColumnGraph\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 2000\n\nmacro \"existingCropEraseSnoc\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkSixZeroCropFamily\n    `NeutralNineCap.EightBulkSixZeroCropFamily.erase_snoc))\n\nmacro \"existingCropLookupNone\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkSixZeroCropFamily\n    `NeutralNineCap.EightBulkSixZeroCropFamily.lift_lookup_none_of_parent))\n\n/-- At zero crop the same appended scalar determines the parent inlet. -/\ntheorem zero_crop_target_parent {depth : Nat} (t : Fin 304)\n    (Q : List Nat) (a b : Nat) (hQ : Q.length=depth) :\n    eraseLast depth ⟨t,Q++[a],b⟩=⟨t,Q,(a+b)/10⟩ :=\n  existingCropEraseSnoc t Q a b hQ\n\n/-- At one crop the appended scalar remains as the final parent cell. -/\ntheorem one_crop_target_parent {depth : Nat} (t : Fin 304)\n    (Q : List Nat) (a z b : Nat) (hQ : Q.length+1=depth) :\n    eraseLast depth ⟨t,(Q++[a])++[z],b⟩=\n      ⟨t,Q++[a],(z+b)/10⟩ := by\n  have hl : (Q++[a]).length=depth := by\n    simpa only [List.length_append,List.length_cons,List.length_nil,\n      Nat.add_zero] using hQ\n  exact existingCropEraseSnoc t (Q++[a]) z b hl\n\nprivate theorem filterMap_binary_nil {α β : Type}\n    (xs : List α) (f : α×Nat → Option β)\n    (hf : ∀ x ∈ xs, f (x,0)=none ∧ f (x,1)=none) :\n    (xs.flatMap (fun x => [(x,0),(x,1)])).filterMap f=[] := by\n  revert hf\n  induction xs with\n  | nil =>\n      intro hf\n      rfl\n  | cons x xs ih =>\n      intro hf\n      have hx := hf x (by simp)\n      have ht : ∀ y ∈ xs, f (y,0)=none ∧ f (y,1)=none := by\n        intro y hy\n        exact hf y (List.mem_cons_of_mem x hy)\n      simp only [List.flatMap_cons,List.filterMap_append,List.filterMap_cons,\n        List.filterMap_nil,hx.1,hx.2,List.nil_append]\n      exact ih ht\n\n/-- Both rejected parent inlets remove all38 original cropped targets,\nuniformly in depth and in the source child. The parent cell a stays\nexplicit; a zero-crop lookup fact cannot be applied to different cells. -/\ntheorem one_crop_two_parent_rejections_no_successors {depth k : Nat}\n    (D : Domain depth) (F : ExactCache D) (S : SourcePorts D)\n    (kept : Fin k → Fin D.count)\n    (keepLookup : Fin D.count → Option (Fin k))\n    (keepInverse : ∀ j, keepLookup (kept j)=some j)\n    (j : Fin k) (e : Fin 19) (Q : List Nat)\n    (hQ : Q.length+1=depth)\n    (hraw : F.raw (kept j)=F.known (D.vertex (kept j)).phase++Q)\n    (hcrop : F.crop (D.vertex (kept j)).phase=1)\n    (hmiss0 : retainedTarget D keepLookup\n      ⟨clock ((D.vertex (kept j)).phase.val+1),\n        Q++[childScalar D S kept j e],0⟩=none)\n    (hmiss1 : retainedTarget D keepLookup\n      ⟨clock ((D.vertex (kept j)).phase.val+1),\n        Q++[childScalar D S kept j e],1⟩=none) :\n    candidateSuccessors (liftDomain D kept keepLookup keepInverse)\n      (liftCache D F S kept keepLookup keepInverse) (joinIndex j e)=[] := by\n  let a := childScalar D S kept j e\n  have hl : (Q++[a]).length=depth := by\n    simpa only [List.length_append,List.length_cons,List.length_nil,\n      Nat.add_zero] using hQ\n  have hr : liftedRaw D F S kept (joinIndex j e)=\n      F.known (D.vertex (kept j)).phase++(Q++[a]) := by\n    simp only [liftedRaw,parent_join,fiber_join,childScalar,a,hraw,\n      List.append_assoc]\n  have hm (z b : Nat) (hz : z<19) (hb : b≤1) :\n      liftLookup D keepLookup\n        ⟨clock ((D.vertex (kept j)).phase.val+1),(Q++[a])++[z],b⟩=none := by\n    have hbit : (z+b)/10=0 ∨ (z+b)/10=1 := by omega\n    rcases hbit with h0 | h1\n    · exact existingCropLookupNone D keepLookup _ (Q++[a]) z b 0 hl h0 hmiss0\n    · exact existingCropLookupNone D keepLookup _ (Q++[a]) z b 1 hl h1 hmiss1\n  simp only [candidateSuccessors,liftDomain,liftCache,liftVertex,parent_join]\n  rw [hr,hcrop]\n  simp only [P196.FinitePrefixSuccessors.successors,\n    P196.FinitePrefixSuccessors.cellCandidates,\n    List.take_left,List.drop_left,if_pos rfl,if_neg (by decide : ¬(1=0))]\n  apply filterMap_binary_nil\n  intro W hW\n  obtain ⟨z,hz,rfl⟩ := List.mem_map.mp hW\n  have hz' : z<19 := List.mem_range.mp hz\n  exact ⟨hm z 0 hz' (by decide),hm z 1 hz' (by decide)⟩\n\n#print axioms zero_crop_target_parent\n#print axioms one_crop_target_parent\n#print axioms one_crop_two_parent_rejections_no_successors\nend NeutralNineCap.EightBulkLiftedCropRecurrence\n",
+      "own_declarations": [
+        {
+          "module": "P196.NeutralNineCap.EightBulkLiftedCropRecurrence",
+          "source_pin": {
+            "git_blob": "20af16e2dda3fb13d76e5170ed243bc70f930fe6",
+            "bytes": 5151,
+            "sha256": "bd817d13a1328951923e87baa736bcbbb4e338f7cb7832801258d5d4bd85559a"
+          },
+          "kind": "macro",
+          "visibility": "public",
+          "name": "existingCropEraseSnoc",
+          "char_start": 842,
+          "char_end": 1040,
+          "byte_start": 842,
+          "byte_end": 1040,
+          "header": "macro \"existingCropEraseSnoc\" : term =>",
+          "body": "macro \"existingCropEraseSnoc\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkSixZeroCropFamily\n    `NeutralNineCap.EightBulkSixZeroCropFamily.erase_snoc))\n\n"
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkLiftedCropRecurrence",
+          "source_pin": {
+            "git_blob": "20af16e2dda3fb13d76e5170ed243bc70f930fe6",
+            "bytes": 5151,
+            "sha256": "bd817d13a1328951923e87baa736bcbbb4e338f7cb7832801258d5d4bd85559a"
+          },
+          "kind": "macro",
+          "visibility": "public",
+          "name": "existingCropLookupNone",
+          "char_start": 1040,
+          "char_end": 1329,
+          "byte_start": 1040,
+          "byte_end": 1329,
+          "header": "macro \"existingCropLookupNone\" : term =>",
+          "body": "macro \"existingCropLookupNone\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkSixZeroCropFamily\n    `NeutralNineCap.EightBulkSixZeroCropFamily.lift_lookup_none_of_parent))\n\n/-- At zero crop the same appended scalar determines the parent inlet. -/\n"
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkLiftedCropRecurrence",
+          "source_pin": {
+            "git_blob": "20af16e2dda3fb13d76e5170ed243bc70f930fe6",
+            "bytes": 5151,
+            "sha256": "bd817d13a1328951923e87baa736bcbbb4e338f7cb7832801258d5d4bd85559a"
+          },
+          "kind": "theorem",
+          "visibility": "public",
+          "name": "zero_crop_target_parent",
+          "char_start": 1329,
+          "char_end": 1604,
+          "byte_start": 1329,
+          "byte_end": 1612,
+          "header": "theorem zero_crop_target_parent {depth : Nat} (t : Fin 304)\n    (Q : List Nat) (a b : Nat) (hQ : Q.length=depth) :\n    eraseLast depth ⟨t,Q++[a],b⟩=⟨t,Q,(a+b)/10⟩",
+          "body": "theorem zero_crop_target_parent {depth : Nat} (t : Fin 304)\n    (Q : List Nat) (a b : Nat) (hQ : Q.length=depth) :\n    eraseLast depth ⟨t,Q++[a],b⟩=⟨t,Q,(a+b)/10⟩ :=\n  existingCropEraseSnoc t Q a b hQ\n\n/-- At one crop the appended scalar remains as the final parent cell. -/\n"
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkLiftedCropRecurrence",
+          "source_pin": {
+            "git_blob": "20af16e2dda3fb13d76e5170ed243bc70f930fe6",
+            "bytes": 5151,
+            "sha256": "bd817d13a1328951923e87baa736bcbbb4e338f7cb7832801258d5d4bd85559a"
+          },
+          "kind": "theorem",
+          "visibility": "public",
+          "name": "one_crop_target_parent",
+          "char_start": 1604,
+          "char_end": 1982,
+          "byte_start": 1612,
+          "byte_end": 1998,
+          "header": "theorem one_crop_target_parent {depth : Nat} (t : Fin 304)\n    (Q : List Nat) (a z b : Nat) (hQ : Q.length+1=depth) :\n    eraseLast depth ⟨t,(Q++[a])++[z],b⟩=\n      ⟨t,Q++[a],(z+b)/10⟩",
+          "body": "theorem one_crop_target_parent {depth : Nat} (t : Fin 304)\n    (Q : List Nat) (a z b : Nat) (hQ : Q.length+1=depth) :\n    eraseLast depth ⟨t,(Q++[a])++[z],b⟩=\n      ⟨t,Q++[a],(z+b)/10⟩ := by\n  have hl : (Q++[a]).length=depth := by\n    simpa only [List.length_append,List.length_cons,List.length_nil,\n      Nat.add_zero] using hQ\n  exact existingCropEraseSnoc t (Q++[a]) z b hl\n\n"
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkLiftedCropRecurrence",
+          "source_pin": {
+            "git_blob": "20af16e2dda3fb13d76e5170ed243bc70f930fe6",
+            "bytes": 5151,
+            "sha256": "bd817d13a1328951923e87baa736bcbbb4e338f7cb7832801258d5d4bd85559a"
+          },
+          "kind": "theorem",
+          "visibility": "private",
+          "name": "filterMap_binary_nil",
+          "char_start": 1982,
+          "char_end": 2813,
+          "byte_start": 1998,
+          "byte_end": 2849,
+          "header": "private theorem filterMap_binary_nil {α β : Type}\n    (xs : List α) (f : α×Nat → Option β)\n    (hf : ∀ x ∈ xs, f (x,0)=none ∧ f (x,1)=none) :\n    (xs.flatMap (fun x => [(x,0),(x,1)])).filterMap f=[]",
+          "body": "private theorem filterMap_binary_nil {α β : Type}\n    (xs : List α) (f : α×Nat → Option β)\n    (hf : ∀ x ∈ xs, f (x,0)=none ∧ f (x,1)=none) :\n    (xs.flatMap (fun x => [(x,0),(x,1)])).filterMap f=[] := by\n  revert hf\n  induction xs with\n  | nil =>\n      intro hf\n      rfl\n  | cons x xs ih =>\n      intro hf\n      have hx := hf x (by simp)\n      have ht : ∀ y ∈ xs, f (y,0)=none ∧ f (y,1)=none := by\n        intro y hy\n        exact hf y (List.mem_cons_of_mem x hy)\n      simp only [List.flatMap_cons,List.filterMap_append,List.filterMap_cons,\n        List.filterMap_nil,hx.1,hx.2,List.nil_append]\n      exact ih ht\n\n/-- Both rejected parent inlets remove all38 original cropped targets,\nuniformly in depth and in the source child. The parent cell a stays\nexplicit; a zero-crop lookup fact cannot be applied to different cells. -/\n"
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkLiftedCropRecurrence",
+          "source_pin": {
+            "git_blob": "20af16e2dda3fb13d76e5170ed243bc70f930fe6",
+            "bytes": 5151,
+            "sha256": "bd817d13a1328951923e87baa736bcbbb4e338f7cb7832801258d5d4bd85559a"
+          },
+          "kind": "theorem",
+          "visibility": "public",
+          "name": "one_crop_two_parent_rejections_no_successors",
+          "char_start": 2813,
+          "char_end": 4899,
+          "byte_start": 2849,
+          "byte_end": 4968,
+          "header": "theorem one_crop_two_parent_rejections_no_successors {depth k : Nat}\n    (D : Domain depth) (F : ExactCache D) (S : SourcePorts D)\n    (kept : Fin k → Fin D.count)\n    (keepLookup : Fin D.count → Option (Fin k))\n    (keepInverse : ∀ j, keepLookup (kept j)=some j)\n    (j : Fin k) (e : Fin 19) (Q : List Nat)\n    (hQ : Q.length+1=depth)\n    (hraw : F.raw (kept j)=F.known (D.vertex (kept j)).phase++Q)\n    (hcrop : F.crop (D.vertex (kept j)).phase=1)\n    (hmiss0 : retainedTarget D keepLookup\n      ⟨clock ((D.vertex (kept j)).phase.val+1),\n        Q++[childScalar D S kept j e],0⟩=none)\n    (hmiss1 : retainedTarget D keepLookup\n      ⟨clock ((D.vertex (kept j)).phase.val+1),\n        Q++[childScalar D S kept j e],1⟩=none) :\n    candidateSuccessors (liftDomain D kept keepLookup keepInverse)\n      (liftCache D F S kept keepLookup keepInverse) (joinIndex j e)=[]",
+          "body": "theorem one_crop_two_parent_rejections_no_successors {depth k : Nat}\n    (D : Domain depth) (F : ExactCache D) (S : SourcePorts D)\n    (kept : Fin k → Fin D.count)\n    (keepLookup : Fin D.count → Option (Fin k))\n    (keepInverse : ∀ j, keepLookup (kept j)=some j)\n    (j : Fin k) (e : Fin 19) (Q : List Nat)\n    (hQ : Q.length+1=depth)\n    (hraw : F.raw (kept j)=F.known (D.vertex (kept j)).phase++Q)\n    (hcrop : F.crop (D.vertex (kept j)).phase=1)\n    (hmiss0 : retainedTarget D keepLookup\n      ⟨clock ((D.vertex (kept j)).phase.val+1),\n        Q++[childScalar D S kept j e],0⟩=none)\n    (hmiss1 : retainedTarget D keepLookup\n      ⟨clock ((D.vertex (kept j)).phase.val+1),\n        Q++[childScalar D S kept j e],1⟩=none) :\n    candidateSuccessors (liftDomain D kept keepLookup keepInverse)\n      (liftCache D F S kept keepLookup keepInverse) (joinIndex j e)=[] := by\n  let a := childScalar D S kept j e\n  have hl : (Q++[a]).length=depth := by\n    simpa only [List.length_append,List.length_cons,List.length_nil,\n      Nat.add_zero] using hQ\n  have hr : liftedRaw D F S kept (joinIndex j e)=\n      F.known (D.vertex (kept j)).phase++(Q++[a]) := by\n    simp only [liftedRaw,parent_join,fiber_join,childScalar,a,hraw,\n      List.append_assoc]\n  have hm (z b : Nat) (hz : z<19) (hb : b≤1) :\n      liftLookup D keepLookup\n        ⟨clock ((D.vertex (kept j)).phase.val+1),(Q++[a])++[z],b⟩=none := by\n    have hbit : (z+b)/10=0 ∨ (z+b)/10=1 := by omega\n    rcases hbit with h0 | h1\n    · exact existingCropLookupNone D keepLookup _ (Q++[a]) z b 0 hl h0 hmiss0\n    · exact existingCropLookupNone D keepLookup _ (Q++[a]) z b 1 hl h1 hmiss1\n  simp only [candidateSuccessors,liftDomain,liftCache,liftVertex,parent_join]\n  rw [hr,hcrop]\n  simp only [P196.FinitePrefixSuccessors.successors,\n    P196.FinitePrefixSuccessors.cellCandidates,\n    List.take_left,List.drop_left,if_pos rfl,if_neg (by decide : ¬(1=0))]\n  apply filterMap_binary_nil\n  intro W hW\n  obtain ⟨z,hz,rfl⟩ := List.mem_map.mp hW\n  have hz' : z<19 := List.mem_range.mp hz\n  exact ⟨hm z 0 hz' (by decide),hm z 1 hz' (by decide)⟩\n\n"
+        }
+      ],
+      "complete_direct_consumed_suppliers": [
+        {
+          "module": "P196.NeutralNineCap.EightBulkCanonicalDomain",
+          "source_pin": {
+            "git_blob": "8d0db7f89c17918b72adf97ac65780a447f8553e",
+            "bytes": 7059,
+            "sha256": "81398abb995ce2618d269a6fb4667ac330e87cec91af9951a675f4e39cf86b89"
+          },
+          "kind": "def",
+          "visibility": "public",
+          "name": "parentIndex",
+          "char_start": 586,
+          "char_end": 680,
+          "byte_start": 586,
+          "byte_end": 684,
+          "header": "def parentIndex {k : Nat} (i : Fin (19*k)) : Fin k",
+          "body": "def parentIndex {k : Nat} (i : Fin (19*k)) : Fin k :=\n  ⟨i.val/19,by have hi:=i.isLt; omega⟩\n\n"
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkCanonicalDomain",
+          "source_pin": {
+            "git_blob": "8d0db7f89c17918b72adf97ac65780a447f8553e",
+            "bytes": 7059,
+            "sha256": "81398abb995ce2618d269a6fb4667ac330e87cec91af9951a675f4e39cf86b89"
+          },
+          "kind": "def",
+          "visibility": "public",
+          "name": "fiberIndex",
+          "char_start": 680,
+          "char_end": 773,
+          "byte_start": 684,
+          "byte_end": 781,
+          "header": "def fiberIndex {k : Nat} (i : Fin (19*k)) : Fin 19",
+          "body": "def fiberIndex {k : Nat} (i : Fin (19*k)) : Fin 19 :=\n  ⟨i.val%19,Nat.mod_lt _ (by decide)⟩\n\n"
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkCanonicalDomain",
+          "source_pin": {
+            "git_blob": "8d0db7f89c17918b72adf97ac65780a447f8553e",
+            "bytes": 7059,
+            "sha256": "81398abb995ce2618d269a6fb4667ac330e87cec91af9951a675f4e39cf86b89"
+          },
+          "kind": "def",
+          "visibility": "public",
+          "name": "joinIndex",
+          "char_start": 773,
+          "char_end": 901,
+          "byte_start": 781,
+          "byte_end": 913,
+          "header": "def joinIndex {k : Nat} (j : Fin k) (e : Fin 19) : Fin (19*k)",
+          "body": "def joinIndex {k : Nat} (j : Fin k) (e : Fin 19) : Fin (19*k) :=\n  ⟨19*j.val+e.val,by have hj:=j.isLt; have he:=e.isLt; omega⟩\n\n"
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkCanonicalDomain",
+          "source_pin": {
+            "git_blob": "8d0db7f89c17918b72adf97ac65780a447f8553e",
+            "bytes": 7059,
+            "sha256": "81398abb995ce2618d269a6fb4667ac330e87cec91af9951a675f4e39cf86b89"
+          },
+          "kind": "theorem",
+          "visibility": "public",
+          "name": "parent_join",
+          "char_start": 901,
+          "char_end": 1076,
+          "byte_start": 913,
+          "byte_end": 1088,
+          "header": "theorem parent_join {k : Nat} (j : Fin k) (e : Fin 19) :\n    parentIndex (joinIndex j e)=j",
+          "body": "theorem parent_join {k : Nat} (j : Fin k) (e : Fin 19) :\n    parentIndex (joinIndex j e)=j := by\n  apply Fin.ext\n  change (19*j.val+e.val)/19=j.val\n  have he:=e.isLt\n  omega\n\n"
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkCanonicalDomain",
+          "source_pin": {
+            "git_blob": "8d0db7f89c17918b72adf97ac65780a447f8553e",
+            "bytes": 7059,
+            "sha256": "81398abb995ce2618d269a6fb4667ac330e87cec91af9951a675f4e39cf86b89"
+          },
+          "kind": "theorem",
+          "visibility": "public",
+          "name": "fiber_join",
+          "char_start": 1076,
+          "char_end": 1249,
+          "byte_start": 1088,
+          "byte_end": 1261,
+          "header": "theorem fiber_join {k : Nat} (j : Fin k) (e : Fin 19) :\n    fiberIndex (joinIndex j e)=e",
+          "body": "theorem fiber_join {k : Nat} (j : Fin k) (e : Fin 19) :\n    fiberIndex (joinIndex j e)=e := by\n  apply Fin.ext\n  change (19*j.val+e.val)%19=e.val\n  have he:=e.isLt\n  omega\n\n"
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkCanonicalDomain",
+          "source_pin": {
+            "git_blob": "8d0db7f89c17918b72adf97ac65780a447f8553e",
+            "bytes": 7059,
+            "sha256": "81398abb995ce2618d269a6fb4667ac330e87cec91af9951a675f4e39cf86b89"
+          },
+          "kind": "def",
+          "visibility": "public",
+          "name": "liftVertex",
+          "char_start": 1542,
+          "char_end": 1815,
+          "byte_start": 1558,
+          "byte_end": 1837,
+          "header": "def liftVertex {depth k : Nat} (D : Domain depth)\n    (kept : Fin k → Fin D.count) (i : Fin (19*k)) : Vertex",
+          "body": "def liftVertex {depth k : Nat} (D : Domain depth)\n    (kept : Fin k → Fin D.count) (i : Fin (19*k)) : Vertex :=\n  let p := D.vertex (kept (parentIndex i))\n  let b := bitFin D (kept (parentIndex i))\n  let e := fiberIndex i\n  ⟨p.phase,p.cells++[fiberCell b e],fiberBit b e⟩\n\n"
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkCanonicalDomain",
+          "source_pin": {
+            "git_blob": "8d0db7f89c17918b72adf97ac65780a447f8553e",
+            "bytes": 7059,
+            "sha256": "81398abb995ce2618d269a6fb4667ac330e87cec91af9951a675f4e39cf86b89"
+          },
+          "kind": "def",
+          "visibility": "public",
+          "name": "eraseLast",
+          "char_start": 1815,
+          "char_end": 1932,
+          "byte_start": 1837,
+          "byte_end": 1958,
+          "header": "def eraseLast (depth : Nat) (s : Vertex) : Vertex",
+          "body": "def eraseLast (depth : Nat) (s : Vertex) : Vertex :=\n  ⟨s.phase,s.cells.take depth,(s.cells.getD depth 0+s.bit)/10⟩\n\n"
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkCanonicalDomain",
+          "source_pin": {
+            "git_blob": "8d0db7f89c17918b72adf97ac65780a447f8553e",
+            "bytes": 7059,
+            "sha256": "81398abb995ce2618d269a6fb4667ac330e87cec91af9951a675f4e39cf86b89"
+          },
+          "kind": "def",
+          "visibility": "public",
+          "name": "liftLookup",
+          "char_start": 3124,
+          "char_end": 3606,
+          "byte_start": 3158,
+          "byte_end": 3646,
+          "header": "def liftLookup {depth k : Nat} (D : Domain depth)\n    (keptLookup : Fin D.count → Option (Fin k)) (s : Vertex) :\n    Option (Fin (19*k))",
+          "body": "def liftLookup {depth k : Nat} (D : Domain depth)\n    (keptLookup : Fin D.count → Option (Fin k)) (s : Vertex) :\n    Option (Fin (19*k)) :=\n  match D.lookup (eraseLast depth s) with\n  | none => none\n  | some p =>\n    match keptLookup p with\n    | none => none\n    | some j =>\n      let e := 2*(s.cells.getD depth 0)+s.bit-19*(D.vertex p).bit\n      if he : e<19 then some (joinIndex j ⟨e,he⟩) else none\n\n/-- Complete domain lookup inversion is symbolic, independent of rank data. -/\n"
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkCanonicalDomain",
+          "source_pin": {
+            "git_blob": "8d0db7f89c17918b72adf97ac65780a447f8553e",
+            "bytes": 7059,
+            "sha256": "81398abb995ce2618d269a6fb4667ac330e87cec91af9951a675f4e39cf86b89"
+          },
+          "kind": "def",
+          "visibility": "public",
+          "name": "liftDomain",
+          "char_start": 5546,
+          "char_end": 6089,
+          "byte_start": 5614,
+          "byte_end": 6163,
+          "header": "def liftDomain {depth k : Nat} (D : Domain depth)\n    (kept : Fin k → Fin D.count)\n    (keptLookup : Fin D.count → Option (Fin k))\n    (keep_inverse : ∀ j, keptLookup (kept j)=some j) : Domain (depth+1) where\n  count",
+          "body": "def liftDomain {depth k : Nat} (D : Domain depth)\n    (kept : Fin k → Fin D.count)\n    (keptLookup : Fin D.count → Option (Fin k))\n    (keep_inverse : ∀ j, keptLookup (kept j)=some j) : Domain (depth+1) where\n  count := 19*k\n  vertex := liftVertex D kept\n  lookup := liftLookup D keptLookup\n  inverse := liftLookup_vertex D kept keptLookup keep_inverse\n  shape := liftVertex_shape D kept\n\n/-- Every bounded same-carry extension of every retained parent is covered.\nNo assertion that an arbitrary parent is retained is hidden in this lemma. -/\n"
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkLiftedRawCache",
+          "source_pin": {
+            "git_blob": "5d63a5882bf5598927660a968ea6156b9a88b0a2",
+            "bytes": 6484,
+            "sha256": "458a0e3b06bddb51d12036062f89f4f1b37617dd94b5657d8ef5320c1268108f"
+          },
+          "kind": "structure",
+          "visibility": "public",
+          "name": "SourcePorts",
+          "char_start": 1127,
+          "char_end": 1583,
+          "byte_start": 1127,
+          "byte_end": 1591,
+          "header": "structure SourcePorts {depth : Nat} (D : Domain depth) where",
+          "body": "structure SourcePorts {depth : Nat} (D : Domain depth) where\n  lowExit : Fin D.count → Nat\n  lastCoefficient : Fin D.count → Nat\n  lowExit_eq : ∀ i, lowExit i=\n    exitCarry (word (D.vertex i).phase.val++(D.vertex i).cells)\n      (lowIn (D.vertex i).phase.val)\n  lastCoefficient_eq : ∀ i, lastCoefficient i=\n    (word (D.vertex i).phase.val++(D.vertex i).cells).reverse.headD 0\n\n/-- A total initializer; no literal table or external evaluation is used. -/\n"
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkLiftedRawCache",
+          "source_pin": {
+            "git_blob": "5d63a5882bf5598927660a968ea6156b9a88b0a2",
+            "bytes": 6484,
+            "sha256": "458a0e3b06bddb51d12036062f89f4f1b37617dd94b5657d8ef5320c1268108f"
+          },
+          "kind": "def",
+          "visibility": "public",
+          "name": "appendedScalar",
+          "char_start": 2137,
+          "char_end": 2282,
+          "byte_start": 2145,
+          "byte_end": 2290,
+          "header": "def appendedScalar (p : Vertex) (low last z d : Nat) : Nat",
+          "body": "def appendedScalar (p : Vertex) (low last z d : Nat) : Nat :=\n  (z+low)%10+\n    (if 1-phase p.phase.val%2=0 then (z+d)%10 else (last+p.bit)%10)\n\n"
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkLiftedRawCache",
+          "source_pin": {
+            "git_blob": "5d63a5882bf5598927660a968ea6156b9a88b0a2",
+            "bytes": 6484,
+            "sha256": "458a0e3b06bddb51d12036062f89f4f1b37617dd94b5657d8ef5320c1268108f"
+          },
+          "kind": "def",
+          "visibility": "public",
+          "name": "liftedRaw",
+          "char_start": 2282,
+          "char_end": 2792,
+          "byte_start": 2290,
+          "byte_end": 2802,
+          "header": "def liftedRaw {depth k : Nat} (D : Domain depth) (F : ExactCache D)\n    (S : SourcePorts D) (kept : Fin k → Fin D.count)\n    (i : Fin (19*k)) : List Nat",
+          "body": "def liftedRaw {depth k : Nat} (D : Domain depth) (F : ExactCache D)\n    (S : SourcePorts D) (kept : Fin k → Fin D.count)\n    (i : Fin (19*k)) : List Nat :=\n  let j := kept (parentIndex i)\n  let p := D.vertex j\n  let b := bitFin D j\n  let e := fiberIndex i\n  F.raw j++[appendedScalar p (S.lowExit j) (S.lastCoefficient j)\n    (fiberCell b e) (fiberBit b e)]\n\n/-- The child raw equality is symbolic for EVERY canonical child. It does\nnot assume any saved raw slot, representative map or normalization census. -/\n"
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkLiftedRawCache",
+          "source_pin": {
+            "git_blob": "5d63a5882bf5598927660a968ea6156b9a88b0a2",
+            "bytes": 6484,
+            "sha256": "458a0e3b06bddb51d12036062f89f4f1b37617dd94b5657d8ef5320c1268108f"
+          },
+          "kind": "def",
+          "visibility": "public",
+          "name": "liftCache",
+          "char_start": 4162,
+          "char_end": 4779,
+          "byte_start": 4178,
+          "byte_end": 4801,
+          "header": "def liftCache {depth k : Nat} (D : Domain depth) (F : ExactCache D)\n    (S : SourcePorts D) (kept : Fin k → Fin D.count)\n    (keptLookup : Fin D.count → Option (Fin k))\n    (keep_inverse : ∀ j, keptLookup (kept j)=some j) :\n    ExactCache (liftDomain D kept keptLookup keep_inverse) where\n  raw",
+          "body": "def liftCache {depth k : Nat} (D : Domain depth) (F : ExactCache D)\n    (S : SourcePorts D) (kept : Fin k → Fin D.count)\n    (keptLookup : Fin D.count → Option (Fin k))\n    (keep_inverse : ∀ j, keptLookup (kept j)=some j) :\n    ExactCache (liftDomain D kept keptLookup keep_inverse) where\n  raw := liftedRaw D F S kept\n  known := F.known\n  crop := F.crop\n  raw_eq := liftedRaw_eq D F S kept\n  known_eq := F.known_eq\n  crop_eq := F.crop_eq\n  crop_bound := F.crop_bound\n\n/-- Exact scalar metadata for another extension. The low exit absorbs the\nnew coefficient once, and the actual last coefficient is the new cell. -/\n"
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkFiniteCertificate",
+          "source_pin": {
+            "git_blob": "c304fd4d48e526f24106e899901be90c3dac82d8",
+            "bytes": 4552,
+            "sha256": "94a394d3abedf1f5bde2039b3e55e282c02613114e8f2a63169f2db540831e91"
+          },
+          "kind": "structure",
+          "visibility": "public",
+          "name": "Vertex",
+          "char_start": 833,
+          "char_end": 929,
+          "byte_start": 833,
+          "byte_end": 929,
+          "header": "structure Vertex where",
+          "body": "structure Vertex where\n  phase : Fin 304\n  cells : List Nat\n  bit : Nat\n  deriving DecidableEq\n\n"
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkFiniteCertificate",
+          "source_pin": {
+            "git_blob": "c304fd4d48e526f24106e899901be90c3dac82d8",
+            "bytes": 4552,
+            "sha256": "94a394d3abedf1f5bde2039b3e55e282c02613114e8f2a63169f2db540831e91"
+          },
+          "kind": "structure",
+          "visibility": "public",
+          "name": "Domain",
+          "char_start": 1226,
+          "char_end": 1630,
+          "byte_start": 1228,
+          "byte_end": 1646,
+          "header": "structure Domain (depth : Nat) where",
+          "body": "structure Domain (depth : Nat) where\n  count : Nat\n  vertex : Fin count → Vertex\n  lookup : Vertex → Option (Fin count)\n  inverse : ∀ i, lookup (vertex i)=some i\n  shape : ∀ i, (vertex i).cells.length=depth ∧\n    bounded (vertex i).cells ∧ (vertex i).bit≤1\n\n/-- Target geometry is independent of the sixteen source-normalization\nclasses. No cached or native value is trusted without these equalities. -/\n"
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkFiniteCertificate",
+          "source_pin": {
+            "git_blob": "c304fd4d48e526f24106e899901be90c3dac82d8",
+            "bytes": 4552,
+            "sha256": "94a394d3abedf1f5bde2039b3e55e282c02613114e8f2a63169f2db540831e91"
+          },
+          "kind": "structure",
+          "visibility": "public",
+          "name": "ExactCache",
+          "char_start": 1630,
+          "char_end": 2109,
+          "byte_start": 1646,
+          "byte_end": 2141,
+          "header": "structure ExactCache {depth : Nat} (D : Domain depth) where",
+          "body": "structure ExactCache {depth : Nat} (D : Domain depth) where\n  raw : Fin D.count → List Nat\n  known : Fin 304 → List Nat\n  crop : Fin 304 → Nat\n  raw_eq : ∀ i, raw i=prefixFrame (rightFrameAt (D.vertex i).phase.val)\n    (word (D.vertex i).phase.val++(D.vertex i).cells) (D.vertex i).bit\n  known_eq : ∀ t, known t=(rightFrameAt t.val).targetLeft++\n    word (EightBulkRotation.next t.val)\n  crop_eq : ∀ t, crop t=(rightFrameAt t.val).targetLeft.length\n  crop_bound : ∀ t, crop t≤1\n\n"
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkFiniteCertificate",
+          "source_pin": {
+            "git_blob": "c304fd4d48e526f24106e899901be90c3dac82d8",
+            "bytes": 4552,
+            "sha256": "94a394d3abedf1f5bde2039b3e55e282c02613114e8f2a63169f2db540831e91"
+          },
+          "kind": "def",
+          "visibility": "public",
+          "name": "candidateSuccessors",
+          "char_start": 2109,
+          "char_end": 2673,
+          "byte_start": 2141,
+          "byte_end": 2709,
+          "header": "def candidateSuccessors {depth : Nat} (D : Domain depth) (F : ExactCache D)\n    (i : Fin D.count) : List (Fin D.count)",
+          "body": "def candidateSuccessors {depth : Nat} (D : Domain depth) (F : ExactCache D)\n    (i : Fin D.count) : List (Fin D.count) :=\n  (P196.FinitePrefixSuccessors.successors\n    (F.known (D.vertex i).phase) (F.raw i) (F.crop (D.vertex i).phase)).filterMap\n    (fun q => D.lookup\n      ⟨EightBulkTwoColumnGraph.clock ((D.vertex i).phase.val+1),q.1,q.2⟩)\n\n/-- Every actual relation edge between decoded vertices appears in the\ncomplete finite successor list, including the true moving crop and either\nnext-row inlet. No quadratic pair enumeration or SCC premise is needed. -/\n"
+        },
+        {
+          "module": "P196.FinitePrefixSuccessors",
+          "source_pin": {
+            "git_blob": "ed53e5e94fa3b8c7d34a3084e64451adac727862",
+            "bytes": 2850,
+            "sha256": "16d687ccae01225b2fa6417f561b3733ba643fee5b7c5b91a40b9a637e08740b"
+          },
+          "kind": "def",
+          "visibility": "public",
+          "name": "cellCandidates",
+          "char_start": 317,
+          "char_end": 552,
+          "byte_start": 317,
+          "byte_end": 552,
+          "header": "def cellCandidates (known raw : List Nat) (crop : Nat) : List (List Nat)",
+          "body": "def cellCandidates (known raw : List Nat) (crop : Nat) : List (List Nat) :=\n  if raw.take known.length=known then\n    if crop=0 then [raw.drop known.length]\n    else (List.range 19).map (fun z => raw.drop known.length++[z])\n  else []\n\n"
+        },
+        {
+          "module": "P196.FinitePrefixSuccessors",
+          "source_pin": {
+            "git_blob": "ed53e5e94fa3b8c7d34a3084e64451adac727862",
+            "bytes": 2850,
+            "sha256": "16d687ccae01225b2fa6417f561b3733ba643fee5b7c5b91a40b9a637e08740b"
+          },
+          "kind": "def",
+          "visibility": "public",
+          "name": "successors",
+          "char_start": 552,
+          "char_end": 770,
+          "byte_start": 552,
+          "byte_end": 771,
+          "header": "def successors (known raw : List Nat) (crop : Nat) : List (List Nat × Nat)",
+          "body": "def successors (known raw : List Nat) (crop : Nat) : List (List Nat × Nat) :=\n  (cellCandidates known raw crop).flatMap (fun Q => [(Q,0),(Q,1)])\n\n/-- The moving case retains the unobserved final target coefficient. -/\n"
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkSixZeroCropFamily",
+          "source_pin": {
+            "git_blob": "ba68c7b204d3ec23fe2ef57ded575ae7b8bf9613",
+            "bytes": 9350,
+            "sha256": "9f53f60493ae6b9a31c8ce377d8da3434ee9f9adf20c26aea6f0f77ed1717175"
+          },
+          "kind": "def",
+          "visibility": "public",
+          "name": "retainedTarget",
+          "char_start": 1618,
+          "char_end": 1903,
+          "byte_start": 1618,
+          "byte_end": 1905,
+          "header": "def retainedTarget {depth k : Nat} (D : Domain depth)\n    (keepLookup : Fin D.count → Option (Fin k)) (s : Vertex) :\n    Option (Fin k)",
+          "body": "def retainedTarget {depth k : Nat} (D : Domain depth)\n    (keepLookup : Fin D.count → Option (Fin k)) (s : Vertex) :\n    Option (Fin k) :=\n  match D.lookup s with\n  | none => none\n  | some p => keepLookup p\n\n/-- The same exact appended scalar used by the accepted lifted raw cache. -/\n"
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkSixZeroCropFamily",
+          "source_pin": {
+            "git_blob": "ba68c7b204d3ec23fe2ef57ded575ae7b8bf9613",
+            "bytes": 9350,
+            "sha256": "9f53f60493ae6b9a31c8ce377d8da3434ee9f9adf20c26aea6f0f77ed1717175"
+          },
+          "kind": "def",
+          "visibility": "public",
+          "name": "childScalar",
+          "char_start": 1903,
+          "char_end": 2208,
+          "byte_start": 1905,
+          "byte_end": 2212,
+          "header": "def childScalar {depth k : Nat} (D : Domain depth) (S : SourcePorts D)\n    (kept : Fin k → Fin D.count) (j : Fin k) (e : Fin 19) : Nat",
+          "body": "def childScalar {depth k : Nat} (D : Domain depth) (S : SourcePorts D)\n    (kept : Fin k → Fin D.count) (j : Fin k) (e : Fin 19) : Nat :=\n  appendedScalar (D.vertex (kept j))\n    (S.lowExit (kept j)) (S.lastCoefficient (kept j))\n    (fiberCell (bitFin D (kept j)) e)\n    (fiberBit (bitFin D (kept j)) e)\n\n"
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkSixZeroCropFamily",
+          "source_pin": {
+            "git_blob": "ba68c7b204d3ec23fe2ef57ded575ae7b8bf9613",
+            "bytes": 9350,
+            "sha256": "9f53f60493ae6b9a31c8ce377d8da3434ee9f9adf20c26aea6f0f77ed1717175"
+          },
+          "kind": "theorem",
+          "visibility": "private",
+          "name": "erase_snoc",
+          "char_start": 2208,
+          "char_end": 2616,
+          "byte_start": 2212,
+          "byte_end": 2634,
+          "header": "private theorem erase_snoc {depth : Nat} (t : Fin 304)\n    (Q : List Nat) (a b : Nat) (hQ : Q.length=depth) :\n    eraseLast depth ⟨t,Q++[a],b⟩=⟨t,Q,(a+b)/10⟩",
+          "body": "private theorem erase_snoc {depth : Nat} (t : Fin 304)\n    (Q : List Nat) (a b : Nat) (hQ : Q.length=depth) :\n    eraseLast depth ⟨t,Q++[a],b⟩=⟨t,Q,(a+b)/10⟩ := by\n  have ht : (Q++[a]).take depth=Q := List.take_left' hQ\n  have hg : (Q++[a]).getD depth 0=a := by\n    rw [←hQ]\n    exact existingFamilyAppendGetD Q a\n  change (⟨t,(Q++[a]).take depth,\n    ((Q++[a]).getD depth 0+b)/10⟩ : Vertex)=_\n  rw [ht,hg]\n\n"
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkSixZeroCropFamily",
+          "source_pin": {
+            "git_blob": "ba68c7b204d3ec23fe2ef57ded575ae7b8bf9613",
+            "bytes": 9350,
+            "sha256": "9f53f60493ae6b9a31c8ce377d8da3434ee9f9adf20c26aea6f0f77ed1717175"
+          },
+          "kind": "theorem",
+          "visibility": "private",
+          "name": "lift_lookup_none_of_parent",
+          "char_start": 2616,
+          "char_end": 3397,
+          "byte_start": 2634,
+          "byte_end": 3429,
+          "header": "private theorem lift_lookup_none_of_parent {depth k : Nat}\n    (D : Domain depth) (keepLookup : Fin D.count → Option (Fin k))\n    (t : Fin 304) (Q : List Nat) (a b c : Nat)\n    (hQ : Q.length=depth) (hc : (a+b)/10=c)\n    (hm : retainedTarget D keepLookup ⟨t,Q,c⟩=none) :\n    liftLookup D keepLookup ⟨t,Q++[a],b⟩=none",
+          "body": "private theorem lift_lookup_none_of_parent {depth k : Nat}\n    (D : Domain depth) (keepLookup : Fin D.count → Option (Fin k))\n    (t : Fin 304) (Q : List Nat) (a b c : Nat)\n    (hQ : Q.length=depth) (hc : (a+b)/10=c)\n    (hm : retainedTarget D keepLookup ⟨t,Q,c⟩=none) :\n    liftLookup D keepLookup ⟨t,Q++[a],b⟩=none := by\n  unfold liftLookup\n  rw [erase_snoc t Q a b hQ,hc]\n  cases hp : D.lookup ⟨t,Q,c⟩ with\n  | none => simp only [hp]\n  | some p =>\n      have hk : keepLookup p=none := by\n        simpa only [retainedTarget,hp] using hm\n      simp only [hp,hk]\n\n/-- One rejected target-parent inlet eliminates both binary targets for\nevery child whose appended scalar is at most eight. All original cache,\ncrop, retained-source, and canonical-domain premises remain explicit. -/\n"
+        }
+      ],
+      "base_current_source": {
+        "name": "EightBulkSixZeroCropFamily_Source04.lean",
+        "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/d6_zero_crop_family01/EightBulkSixZeroCropFamily_Source04.lean",
+        "pin": {
+          "git_blob": "ba68c7b204d3ec23fe2ef57ded575ae7b8bf9613",
+          "bytes": 9350,
+          "sha256": "9f53f60493ae6b9a31c8ce377d8da3434ee9f9adf20c26aea6f0f77ed1717175"
+        },
+        "full_readback_verified": true
+      },
+      "complete_base_current_source": "import P196.NeutralNineCap.EightBulkDepthChainProduction.Depth6\n\n/-!\nA lower-depth lookup rejection eliminates an entire zero-crop child family.\nThe source parent remains an actual retained vertex, and every child index\nbelongs to the original production domain. Neither a saved CSR nor any\nrank/out value is evaluated. The scalar-nine boundary is deliberately absent\nfrom the one-inlet lemma: its two target bits project to different parents.\n\nThe concrete family below uses retained depth-five ordinal 290, candidate\n3593. Its sixteen source indices are [5510,5526), beyond the separately\nselected [2112,5184) native blocks. This file is source-only until its own\nstrict, same-object replay, and imported-type/axiom gates succeed.\n-/\nnamespace NeutralNineCap.EightBulkSixZeroCropFamily\n\nopen P196.FiniteRankCertificate P196.PackedRankData\nopen NeutralNineCap.EightBulkFiniteCertificate\nopen NeutralNineCap.EightBulkCanonicalDomain\nopen NeutralNineCap.EightBulkLiftedRawCache\nopen NeutralNineCap.EightBulkDepthChainProduction\nopen NeutralNineCap.EightBulkTwoColumnGraph\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 2000\n\n/-- Existing accepted list-coordinate identity; no supplier is recompiled. -/\nmacro \"existingFamilyAppendGetD\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkCanonicalDomain\n    `NeutralNineCap.EightBulkCanonicalDomain.append_getD))\n\n/-- A target vertex is first decoded in the parent domain, then tested in\nthe parent's retained set. This is not a test of the source's retention. -/\ndef retainedTarget {depth k : Nat} (D : Domain depth)\n    (keepLookup : Fin D.count → Option (Fin k)) (s : Vertex) :\n    Option (Fin k) :=\n  match D.lookup s with\n  | none => none\n  | some p => keepLookup p\n\n/-- The same exact appended scalar used by the accepted lifted raw cache. -/\ndef childScalar {depth k : Nat} (D : Domain depth) (S : SourcePorts D)\n    (kept : Fin k → Fin D.count) (j : Fin k) (e : Fin 19) : Nat :=\n  appendedScalar (D.vertex (kept j))\n    (S.lowExit (kept j)) (S.lastCoefficient (kept j))\n    (fiberCell (bitFin D (kept j)) e)\n    (fiberBit (bitFin D (kept j)) e)\n\nprivate theorem erase_snoc {depth : Nat} (t : Fin 304)\n    (Q : List Nat) (a b : Nat) (hQ : Q.length=depth) :\n    eraseLast depth ⟨t,Q++[a],b⟩=⟨t,Q,(a+b)/10⟩ := by\n  have ht : (Q++[a]).take depth=Q := List.take_left' hQ\n  have hg : (Q++[a]).getD depth 0=a := by\n    rw [←hQ]\n    exact existingFamilyAppendGetD Q a\n  change (⟨t,(Q++[a]).take depth,\n    ((Q++[a]).getD depth 0+b)/10⟩ : Vertex)=_\n  rw [ht,hg]\n\nprivate theorem lift_lookup_none_of_parent {depth k : Nat}\n    (D : Domain depth) (keepLookup : Fin D.count → Option (Fin k))\n    (t : Fin 304) (Q : List Nat) (a b c : Nat)\n    (hQ : Q.length=depth) (hc : (a+b)/10=c)\n    (hm : retainedTarget D keepLookup ⟨t,Q,c⟩=none) :\n    liftLookup D keepLookup ⟨t,Q++[a],b⟩=none := by\n  unfold liftLookup\n  rw [erase_snoc t Q a b hQ,hc]\n  cases hp : D.lookup ⟨t,Q,c⟩ with\n  | none => simp only [hp]\n  | some p =>\n      have hk : keepLookup p=none := by\n        simpa only [retainedTarget,hp] using hm\n      simp only [hp,hk]\n\n/-- One rejected target-parent inlet eliminates both binary targets for\nevery child whose appended scalar is at most eight. All original cache,\ncrop, retained-source, and canonical-domain premises remain explicit. -/\ntheorem zero_crop_small_scalar_no_successors {depth k : Nat}\n    (D : Domain depth) (F : ExactCache D) (S : SourcePorts D)\n    (kept : Fin k → Fin D.count)\n    (keepLookup : Fin D.count → Option (Fin k))\n    (keepInverse : ∀ j, keepLookup (kept j)=some j)\n    (j : Fin k) (e : Fin 19) (Q : List Nat)\n    (hQ : Q.length=depth)\n    (hraw : F.raw (kept j)=F.known (D.vertex (kept j)).phase++Q)\n    (hcrop : F.crop (D.vertex (kept j)).phase=0)\n    (hsmall : childScalar D S kept j e≤8)\n    (hmiss : retainedTarget D keepLookup\n      ⟨clock ((D.vertex (kept j)).phase.val+1),Q,0⟩=none) :\n    candidateSuccessors (liftDomain D kept keepLookup keepInverse)\n      (liftCache D F S kept keepLookup keepInverse) (joinIndex j e)=[] := by\n  let a := childScalar D S kept j e\n  have ha : a≤8 := hsmall\n  have hr : liftedRaw D F S kept (joinIndex j e)=\n      F.known (D.vertex (kept j)).phase++(Q++[a]) := by\n    simp only [liftedRaw,parent_join,fiber_join,childScalar,a,hraw,\n      List.append_assoc]\n  have h0 : liftLookup D keepLookup\n      ⟨clock ((D.vertex (kept j)).phase.val+1),Q++[a],0⟩=none :=\n    lift_lookup_none_of_parent D keepLookup _ Q a 0 0 hQ (by omega) hmiss\n  have h1 : liftLookup D keepLookup\n      ⟨clock ((D.vertex (kept j)).phase.val+1),Q++[a],1⟩=none :=\n    lift_lookup_none_of_parent D keepLookup _ Q a 1 0 hQ (by omega) hmiss\n  simp only [candidateSuccessors,liftDomain,liftCache,liftVertex,parent_join]\n  rw [hr,hcrop]\n  simp only [P196.FinitePrefixSuccessors.successors,\n    P196.FinitePrefixSuccessors.cellCandidates,\n    List.take_left,List.drop_left,if_pos rfl,List.flatMap_cons,\n    List.flatMap_nil,List.append_nil,List.filterMap_cons,List.filterMap_nil,\n    h0,h1]\n\n/-- This retained ordinal is part of the original depth-five literal tree. -/\ndef parent290 : Fin RetainedTreeRecovered.Depth5.retainedCount :=\n  ⟨290,by decide⟩\n\n/-- The source is not rejected during generation: its exact retained inverse\nis consumed, and its canonical candidate index is exposed. -/\ntheorem parent290_present (hI : D2Inverse) :\n    (kept5 hI parent290).val=3593 ∧\n    candidateLookup5 hI (kept5 hI parent290)=some parent290 ∧\n    (joinIndex parent290 ⟨0,by decide⟩).val=5510 ∧\n    (domain6 hI).vertex (joinIndex parent290 ⟨0,by decide⟩)=\n      ⟨⟨0,by decide⟩,[0,11,18,14,1,0],0⟩ := by\n  exact ⟨rfl,inverse5 hI parent290,rfl,rfl⟩\n\nprivate theorem parent290_vertex (hI : D2Inverse) :\n    (domain5 hI).vertex (kept5 hI parent290)=\n      ⟨⟨0,by decide⟩,[0,11,18,14,1],0⟩ := by\n  rfl\n\nprivate theorem parent290_raw (hI : D2Inverse) :\n    (cache5 hI).raw (kept5 hI parent290)=\n      (cache5 hI).known ⟨0,by decide⟩++[10,2,11,14,6] := by\n  rfl\n\nprivate theorem parent290_ports (hI : D2Inverse) :\n    (ports5 hI).lowExit (kept5 hI parent290)=0 ∧\n    (ports5 hI).lastCoefficient (kept5 hI parent290)=1 := by\n  exact ⟨rfl,rfl⟩\n\n/-- The single concrete missing parent is candidate8011. Inlet1 instead\nhas candidate8012 and is retained, so it is not silently discarded. -/\nprivate theorem target_parent_lookup_split (hI : D2Inverse) :\n    (domain5 hI).lookup ⟨clock 1,[10,2,11,14,6],0⟩=\n        some ⟨8011,by decide⟩ ∧\n    (domain5 hI).lookup ⟨clock 1,[10,2,11,14,6],1⟩=\n        some ⟨8012,by decide⟩ := by\n  exact ⟨rfl,rfl⟩\n\nprivate theorem target_parent_retained_split (hI : D2Inverse) :\n    candidateLookup5 hI ⟨8011,by decide⟩=none ∧\n    candidateLookup5 hI ⟨8012,by decide⟩=some ⟨450,by decide⟩ := by\n  exact ⟨rfl,rfl⟩\n\nprivate theorem target8011_missing (hI : D2Inverse) :\n    retainedTarget (domain5 hI) (candidateLookup5 hI)\n      ⟨clock 1,[10,2,11,14,6],0⟩=none := by\n  simp only [retainedTarget,(target_parent_lookup_split hI).1,\n    (target_parent_retained_split hI).1]\n\nprivate theorem parent290_small_scalar (hI : D2Inverse)\n    (e : Fin 19) (he : e.val<16) :\n    childScalar (domain5 hI) (ports5 hI) (kept5 hI) parent290 e≤8 := by\n  have hb : bitFin (domain5 hI) (kept5 hI parent290)=⟨0,by decide⟩ := by\n    apply Fin.ext\n    change ((domain5 hI).vertex (kept5 hI parent290)).bit=0\n    rw [parent290_vertex]\n  unfold childScalar\n  rw [parent290_vertex,(parent290_ports hI).1,(parent290_ports hI).2,hb]\n  dsimp [appendedScalar,fiberCell,fiberBit,EightBulkRotation.phase]\n  simp only [Nat.zero_add,Nat.add_zero]\n  omega\n\n/-- All sixteen are actual canonical source indices; only their targets\nare removed. No rank or direction table is consulted. -/\ntheorem parent290_children_no_successors (hI : D2Inverse)\n    (e : Fin 19) (he : e.val<16) :\n    candidateSuccessors (domain6 hI) (cache6 hI)\n      (joinIndex parent290 e)=[] := by\n  apply zero_crop_small_scalar_no_successors\n    (domain5 hI) (cache5 hI) (ports5 hI) (kept5 hI)\n    (candidateLookup5 hI) (inverse5 hI) parent290 e [10,2,11,14,6]\n  · rfl\n  · simpa only [parent290_vertex] using parent290_raw hI\n  · rw [parent290_vertex]\n    rfl\n  · exact parent290_small_scalar hI e he\n  · simpa only [parent290_vertex,Nat.zero_add] using target8011_missing hI\n\n/-- A structural sixteen-index production certificate. The same universal\nD2 inverse and original sourceCheck6 occur in this public type. -/\ntheorem source5510_count16 (hI : D2Inverse) :\n    ValidRange (sourceCheck6 hI) 5510 16 := by\n  intro n hlo hhi\n  let e : Fin 19 := ⟨n-5510,by omega⟩\n  have he : e.val<16 := by\n    dsimp only [e]\n    omega\n  have hn : n=(joinIndex parent290 e).val := by\n    change n=19*290+(n-5510)\n    omega\n  rw [hn]\n  unfold sourceCheck6\n  rw [checkAt,dif_pos (joinIndex parent290 e).isLt]\n  change (candidateSuccessors (domain6 hI) (cache6 hI)\n    (joinIndex parent290 e)).all _=true\n  rw [parent290_children_no_successors hI e he]\n  rfl\n\n#print axioms zero_crop_small_scalar_no_successors\n#print axioms parent290_present\n#print axioms parent290_children_no_successors\n#print axioms source5510_count16\nend NeutralNineCap.EightBulkSixZeroCropFamily\n",
+      "base_normalization": {
+        "name": "D6ZeroCropFamilyNormalization04.json",
+        "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/d6_zero_crop_family01/D6ZeroCropFamilyNormalization04.json",
+        "pin": {
+          "git_blob": "c8366c1ac7c91a48e667608864436255994beb4f",
+          "bytes": 44300,
+          "sha256": "8901ea97cf018387a147ed2c60fa9202cf5cb39bb85b6ff1f69bfd0c84bf5697"
+        },
+        "full_readback_verified": true
+      },
+      "complete_original_supplier_index": {
+        "name": "D6ZeroCropFamilySourceIndex01.json",
+        "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/d6_zero_crop_family01/D6ZeroCropFamilySourceIndex01.json",
+        "pin": {
+          "git_blob": "de285c247d175447a308d797721c0f132f115754",
+          "bytes": 14561,
+          "sha256": "b8a7f3583fc9f9ebf5f2acc573203093ae925d6b806679b685720ba5634fab87"
+        },
+        "full_readback_verified": true
+      },
+      "accepted_dependency_closure": {
+        "name": "D6ZeroCropFamilyExact448Closure01.json",
+        "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/d6_zero_crop_family01/D6ZeroCropFamilyExact448Closure01.json",
+        "pin": {
+          "git_blob": "558b00da84784d0b55270a84443a6234fc5ce736",
+          "bytes": 1153355,
+          "sha256": "4df6e5608078286bd7f23c88a153dac506b3a8c79137c691646fac83ef664f8b"
+        },
+        "full_readback_verified": true
+      },
+      "dependency_policy": "Exact448 accepted modules plus new current ba68. Base native acceptance pending; no accepted provider change.",
+      "proof_summary": [
+        "Crop0 sends Q++[a],b to parent Q,(a+b)/10.",
+        "Crop1 sends (Q++[a])++[z],b to parent Q++[a],(z+b)/10.",
+        "Original z<19 and b<=1 make the quotient0 or1. Two exact parent rejections remove all38 targets by structural list induction, not38 finite decisions.",
+        "Original source inverse, cache, raw-prefix, clock, crop, length and lookup premises remain explicit."
+      ],
+      "mathematical_limits": [
+        "Missing parent facts remain necessary and may depend on a in the cropped case.",
+        "No invariant rejection set across retained depths or physical history is asserted.",
+        "No new finite coverage, HeadRigid result, or P196 conclusion."
+      ],
+      "checks": {
+        "passed": 18,
+        "failed": 0,
+        "rows": [
+          {
+            "id": "current_identity",
+            "pass": true
+          },
+          {
+            "id": "one_import",
+            "pass": true
+          },
+          {
+            "id": "six_declarations",
+            "pass": true
+          },
+          {
+            "id": "three_public",
+            "pass": true
+          },
+          {
+            "id": "exact_suppliers",
+            "pass": true
+          },
+          {
+            "id": "both_parent_inlets",
+            "pass": true
+          },
+          {
+            "id": "binary_quotient",
+            "pass": true
+          },
+          {
+            "id": "all_depth",
+            "pass": true
+          },
+          {
+            "id": "one_actual_scalar",
+            "pass": true
+          },
+          {
+            "id": "explicit_retained_inverse",
+            "pass": true
+          },
+          {
+            "id": "no_finite_predicate",
+            "pass": true
+          },
+          {
+            "id": "zero_projection",
+            "pass": true
+          },
+          {
+            "id": "one_projection",
+            "pass": true
+          },
+          {
+            "id": "free_cell_and_bit",
+            "pass": true
+          },
+          {
+            "id": "length_explicit",
+            "pass": true
+          },
+          {
+            "id": "crop_explicit",
+            "pass": true
+          },
+          {
+            "id": "raw_explicit",
+            "pass": true
+          },
+          {
+            "id": "two_aliases",
+            "pass": true
+          }
+        ]
+      },
+      "native_calls": 0,
+      "source_predicate_evaluations": 0,
+      "old_proof_replays": 0,
+      "ref_mutations": 0
+    },
+    "full_readback_verified": true
+  },
+  "reused_base_source_review": {
+    "name": "SixZeroCropFamilyIndependentSourceReview01.json",
+    "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/d6_zero_crop_family_peer01/SixZeroCropFamilyIndependentSourceReview01.json",
+    "pin": {
+      "git_blob": "70fa76e7f6a91a76ea61a41466339531a5978e78",
+      "bytes": 1544999,
+      "sha256": "653311c070c52266971d3048efcd900b029820f25f838f0174959a89a3831dae"
+    },
+    "full_readback_verified": true
+  },
+  "reused_positive_import_audit": {
+    "artifact": {
+      "name": "PrivateNamePhysicalD6ImportAudit01.json",
+      "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/source_collar_continuation_peer01/PrivateNamePhysicalD6ImportAudit01.json",
+      "pin": {
+        "git_blob": "25322cc2334aac30c0c621d4b543d7fd32d74b07",
+        "bytes": 12045,
+        "sha256": "2c43bc191f113f0da23fc19f208b5fd9e9c7bb9447264ef4b24a6b40e492916a"
+      },
+      "full_readback_verified": true
+    },
+    "complete_body": {
+      "schema": "p196.physical-and-d6.private-name-import-audit.v1",
+      "status": "POSITIVE_SOURCE_IMPORT_PATHS_CHECKED_ORIGINAL97CA_FAILURE_RETAINED",
+      "records": [
+        {
+          "module": "P196.NeutralNineCap.EightBulkSourceCollarContinuationControl",
+          "source": {
+            "git_blob": "97ca86198e07896e6696683f764bbf54f271cd8d",
+            "bytes": 6000,
+            "sha256": "d122f38480b870dd32643d42352b035d82f203aca4b556d1ece55af74f231307"
+          },
+          "private_name_macros": true,
+          "verified_positive_import_path": null
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkAllShiftedCollarControl",
+          "source": {
+            "git_blob": "f76ce6008a1b86d2ab369faa806c5f5fe0748064",
+            "bytes": 4742,
+            "sha256": "40827b103e5c25914d822dc1a6cc4b8444e35cb2d280c3315b46773acb61084a"
+          },
+          "private_name_macros": true,
+          "verified_positive_import_path": null
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkPhysicalCollarClock",
+          "source": {
+            "git_blob": "e5c195760f7b617b075fdd676a8288b175b4a1a0",
+            "bytes": 8491,
+            "sha256": "61d055514cec84eb8a3773202bc7b8cfd3a78a93f1e0797c8d20c7642357e07c"
+          },
+          "private_name_macros": true,
+          "verified_positive_import_path": [
+            "P196.NeutralNineCap.EightBulkPhysicalCollarClock",
+            "P196.NeutralNineCap.EightBulkPrefixReturn",
+            "P196.NeutralNineCap.EightBulkPrefixLift",
+            "Lean.PrivateName"
+          ]
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkObservedPhysicalTransition",
+          "source": {
+            "git_blob": "cdd0392d792972a36e6b75d4f6129f3f9ccd5c0b",
+            "bytes": 9518,
+            "sha256": "c8e749a2f88e744e6bdd0c39fdf34d110d6406489e5f9bb90ca165355657c4e4"
+          },
+          "private_name_macros": true,
+          "verified_positive_import_path": [
+            "P196.NeutralNineCap.EightBulkObservedPhysicalTransition",
+            "P196.NeutralNineCap.EightBulkPrefixLift",
+            "Lean.PrivateName"
+          ]
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkPhysicalPrefixEdge",
+          "source": {
+            "git_blob": "7397e1e7e54cc9570ce7b00f86c9818cf62c54d2",
+            "bytes": 23636,
+            "sha256": "c834f5a2a91591a07949d371dca4bc8530cf4e5ee9a503db285d5d50634e3d8a"
+          },
+          "private_name_macros": true,
+          "verified_positive_import_path": [
+            "P196.NeutralNineCap.EightBulkPhysicalPrefixEdge",
+            "P196.NeutralNineCap.EightBulkObservedPhysicalTransition",
+            "P196.NeutralNineCap.EightBulkPrefixLift",
+            "Lean.PrivateName"
+          ]
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkFinitePhysicalHistory",
+          "source": {
+            "git_blob": "3571b104e60903ecf2fdb3a1e3517b9aa481cda4",
+            "bytes": 9419,
+            "sha256": "9a745443a4720a3a54c5f4c082bb4b46ef0365be896fb4a71986d3cbc7305244"
+          },
+          "private_name_macros": true,
+          "verified_positive_import_path": [
+            "P196.NeutralNineCap.EightBulkFinitePhysicalHistory",
+            "P196.NeutralNineCap.EightBulkPhysicalPrefixEdge",
+            "P196.NeutralNineCap.EightBulkObservedPhysicalTransition",
+            "P196.NeutralNineCap.EightBulkPrefixLift",
+            "Lean.PrivateName"
+          ]
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkSixZeroCropFamily",
+          "source": {
+            "git_blob": "ba68c7b204d3ec23fe2ef57ded575ae7b8bf9613",
+            "bytes": 9350,
+            "sha256": "9f53f60493ae6b9a31c8ce377d8da3434ee9f9adf20c26aea6f0f77ed1717175"
+          },
+          "private_name_macros": true,
+          "verified_positive_import_path": [
+            "P196.NeutralNineCap.EightBulkSixZeroCropFamily",
+            "P196.NeutralNineCap.EightBulkDepthChainProduction.Depth6",
+            "P196.NeutralNineCap.EightBulkDepthChainProduction.Depth5",
+            "P196.NeutralNineCap.EightBulkDepthChainProduction.Depth4",
+            "P196.NeutralNineCap.EightBulkDepthChainProduction.Depth3",
+            "P196.NeutralNineCap.EightBulkDepthTwoProduction",
+            "P196.NeutralNineCap.EightBulkBaseDomainCache",
+            "P196.NeutralNineCap.EightBulkBaseDomain",
+            "P196.NeutralNineCap.EightBulkFiniteCertificate",
+            "P196.NeutralNineCap.EightBulkPrefixLift",
+            "Lean.PrivateName"
+          ]
+        }
+      ],
+      "complete_path_sources": [
+        {
+          "module": "P196.NeutralNineCap.EightBulkPhysicalCollarClock",
+          "pin": {
+            "git_blob": "e5c195760f7b617b075fdd676a8288b175b4a1a0",
+            "bytes": 8491,
+            "sha256": "61d055514cec84eb8a3773202bc7b8cfd3a78a93f1e0797c8d20c7642357e07c"
+          },
+          "imports": [
+            "P196.NeutralNineCap.EightBulkPrefixReturn",
+            "P196.Foundations.LychrelDigitSums"
+          ]
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkPrefixReturn",
+          "pin": {
+            "git_blob": "d9d910d40e54e265f9a87f77bb008f715fedd4d5",
+            "bytes": 6514,
+            "sha256": "8d1b8670e4026ec80ba6a77670fccb326f3e5e214b3f79d92f91c6511f639033"
+          },
+          "imports": [
+            "P196.NeutralNineCap.EightBulkPrefixLift",
+            "P196.NeutralNineCap.EightBulkWidth"
+          ]
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkPrefixLift",
+          "pin": {
+            "git_blob": "b2488d310e0272f36b6c6b79cdc6d5fa9030d902",
+            "bytes": 6053,
+            "sha256": "0bdf7547747c10fc9feca1832bc7f44d1f185aef148cfa147942117b113d777d"
+          },
+          "imports": [
+            "P196.NeutralNineCap.EightBulkTwoColumnGraph",
+            "Lean.PrivateName"
+          ]
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkObservedPhysicalTransition",
+          "pin": {
+            "git_blob": "cdd0392d792972a36e6b75d4f6129f3f9ccd5c0b",
+            "bytes": 9518,
+            "sha256": "c8e749a2f88e744e6bdd0c39fdf34d110d6406489e5f9bb90ca165355657c4e4"
+          },
+          "imports": [
+            "P196.NeutralNineCap.EightBulkGapCollarCandidates",
+            "P196.NeutralNineCap.EightBulkPrefixLift"
+          ]
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkPhysicalPrefixEdge",
+          "pin": {
+            "git_blob": "7397e1e7e54cc9570ce7b00f86c9818cf62c54d2",
+            "bytes": 23636,
+            "sha256": "c834f5a2a91591a07949d371dca4bc8530cf4e5ee9a503db285d5d50634e3d8a"
+          },
+          "imports": [
+            "P196.NeutralNineCap.EightBulkObservedPhysicalTransition",
+            "P196.NeutralNineCap.EightBulkPhysicalCollarClock"
+          ]
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkFinitePhysicalHistory",
+          "pin": {
+            "git_blob": "3571b104e60903ecf2fdb3a1e3517b9aa481cda4",
+            "bytes": 9419,
+            "sha256": "9a745443a4720a3a54c5f4c082bb4b46ef0365be896fb4a71986d3cbc7305244"
+          },
+          "imports": [
+            "P196.NeutralNineCap.EightBulkPhysicalPrefixEdge",
+            "P196.NeutralNineCap.EightBulkSparseBadBlocks"
+          ]
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkSixZeroCropFamily",
+          "pin": {
+            "git_blob": "ba68c7b204d3ec23fe2ef57ded575ae7b8bf9613",
+            "bytes": 9350,
+            "sha256": "9f53f60493ae6b9a31c8ce377d8da3434ee9f9adf20c26aea6f0f77ed1717175"
+          },
+          "imports": [
+            "P196.NeutralNineCap.EightBulkDepthChainProduction.Depth6"
+          ]
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkDepthChainProduction.Depth6",
+          "pin": {
+            "git_blob": "e3a5fef79cc5394db0c67c76f30908e2f495ebe9",
+            "bytes": 2909,
+            "sha256": "e5d56f84778fe356e9e0a074064d9a1cfc389f3dde8028dfd9446efa5160b735"
+          },
+          "imports": [
+            "P196.NeutralNineCap.EightBulkDepthChainProduction.Depth5",
+            "P196.NeutralNineCap.RetainedTreeRecovered.Depth6"
+          ]
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkDepthChainProduction.Depth5",
+          "pin": {
+            "git_blob": "46d4dbaf61028f4c8006a07bd956909901d33dad",
+            "bytes": 2909,
+            "sha256": "61c0a05358d261ea09aee1d74cc0aa5ada3e34de18de4b424883e31f258bedc2"
+          },
+          "imports": [
+            "P196.NeutralNineCap.EightBulkDepthChainProduction.Depth4",
+            "P196.NeutralNineCap.RetainedTreeRecovered.Depth5"
+          ]
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkDepthChainProduction.Depth4",
+          "pin": {
+            "git_blob": "0306bfcc5adca7864946856afad52365d106b12a",
+            "bytes": 2808,
+            "sha256": "100d226a5b260c9a29a746599762c9a55bbc9ca92c0a7c7218a98cd8678e62b7"
+          },
+          "imports": [
+            "P196.NeutralNineCap.EightBulkDepthChainProduction.Depth3",
+            "P196.NeutralNineCap.RetainedTreeRecovered.Depth4"
+          ]
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkDepthChainProduction.Depth3",
+          "pin": {
+            "git_blob": "033322f3451d542a5dd956af62c58ad0a8c43a28",
+            "bytes": 3648,
+            "sha256": "8fad50294bb2d515c5ee19a22b3d89be8beef2a9365893bca960ddc37c5622f4"
+          },
+          "imports": [
+            "P196.NeutralNineCap.EightBulkDepthTwoProduction",
+            "P196.NeutralNineCap.RetainedTreeRecovered.Depth3"
+          ]
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkDepthTwoProduction",
+          "pin": {
+            "git_blob": "11a84859a0374cec69779144241a894d3b12146b",
+            "bytes": 4684,
+            "sha256": "556a4bf505cd3932eebf7f9c3642466615f3d6b9279a9f2cbf6fad6eaccfedc4"
+          },
+          "imports": [
+            "P196.NeutralNineCap.EightBulkBaseDomainCache",
+            "P196.NeutralNineCap.RankDataRecovered.Depth2",
+            "P196.PackedRankData",
+            "P196.CertifiedKeptRank"
+          ]
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkBaseDomainCache",
+          "pin": {
+            "git_blob": "45b0d170d9feb121efb40968ed6e194f8083969a",
+            "bytes": 2502,
+            "sha256": "50a57b768e0d7bec01230b4d50bd5839bf257398514b03f154530f6857c8364d"
+          },
+          "imports": [
+            "P196.NeutralNineCap.EightBulkBaseDomain",
+            "P196.NeutralNineCap.EightBulkBaseRawCache",
+            "P196.NeutralNineCap.EightBulkLiftedRawCache"
+          ]
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkBaseDomain",
+          "pin": {
+            "git_blob": "da24e88d1ed69d52859123e4150fc31a30b75474",
+            "bytes": 2507,
+            "sha256": "71a899030f1eae73bb109bd4a0169fd1159d211b9389df5a100afd3e24b57f3d"
+          },
+          "imports": [
+            "P196.NeutralNineCap.EightBulkFiniteCertificate"
+          ]
+        },
+        {
+          "module": "P196.NeutralNineCap.EightBulkFiniteCertificate",
+          "pin": {
+            "git_blob": "c304fd4d48e526f24106e899901be90c3dac82d8",
+            "bytes": 4552,
+            "sha256": "94a394d3abedf1f5bde2039b3e55e282c02613114e8f2a63169f2db540831e91"
+          },
+          "imports": [
+            "P196.FiniteRankCertificate",
+            "P196.FinitePrefixSuccessors",
+            "P196.NeutralNineCap.EightBulkPrefixLift"
+          ]
+        }
+      ],
+      "exact_terminal_private_import": {
+        "module": "P196.NeutralNineCap.EightBulkPrefixLift",
+        "source": {
+          "git_blob": "b2488d310e0272f36b6c6b79cdc6d5fa9030d902",
+          "bytes": 6053,
+          "sha256": "0bdf7547747c10fc9feca1832bc7f44d1f185aef148cfa147942117b113d777d"
+        },
+        "imports": [
+          "P196.NeutralNineCap.EightBulkTwoColumnGraph",
+          "Lean.PrivateName"
+        ]
+      },
+      "original97ca": {
+        "source": {
+          "git_blob": "97ca86198e07896e6696683f764bbf54f271cd8d",
+          "bytes": 6000,
+          "sha256": "d122f38480b870dd32643d42352b035d82f203aca4b556d1ece55af74f231307"
+        },
+        "status": "ROOT_OBSERVED_STRICT_FAILURE_UNKNOWN_Lean.mkPrivateNameCore",
+        "root_log": "1c274b7790b6205993e0a850f325101d0885be16",
+        "do_not_infer_from_partial_graph": "A null path in this bounded source map alone is not a full closure-absence proof. Root's actual original elaboration error is retained separately.",
+        "prospective_fix": "Spatial owns explicit import Lean.PrivateName and the separate FoldedDecimal emission qualification."
+      },
+      "allplacement": {
+        "source": {
+          "git_blob": "f76ce6008a1b86d2ab369faa806c5f5fe0748064",
+          "bytes": 4742,
+          "sha256": "40827b103e5c25914d822dc1a6cc4b8444e35cb2d280c3315b46773acb61084a"
+        },
+        "status": "CURRENT_IMPORT_REQUIRES_BASE97ca; after its explicit Lean.PrivateName import repair, the same f76ce source inherits that module. No source mutation made."
+      },
+      "operations": {
+        "native_calls": 0,
+        "accepted_replays": 0,
+        "provider_reacquisition": 0,
+        "ref_mutations": 0
+      }
+    }
+  },
+  "scope": {
+    "own_declarations": 6,
+    "public_endpoints": 3,
+    "complete_consumed_suppliers": 23,
+    "independent_checks": 50,
+    "findings": 13,
+    "mathematical_correction": false
+  },
+  "checks": [
+    {
+      "name": "Current exact source",
+      "pass": true,
+      "evidence": {
+        "git_blob": "20af16e2dda3fb13d76e5170ed243bc70f930fe6",
+        "bytes": 5151,
+        "sha256": "bd817d13a1328951923e87baa736bcbbb4e338f7cb7832801258d5d4bd85559a"
+      }
+    },
+    {
+      "name": "Exact current ba68 supplier",
+      "pass": true,
+      "evidence": {
+        "git_blob": "ba68c7b204d3ec23fe2ef57ded575ae7b8bf9613",
+        "bytes": 9350,
+        "sha256": "9f53f60493ae6b9a31c8ce377d8da3434ee9f9adf20c26aea6f0f77ed1717175"
+      }
+    },
+    {
+      "name": "Canonical module path",
+      "pass": true,
+      "evidence": "P196/NeutralNineCap/EightBulkLiftedCropRecurrence.lean"
+    },
+    {
+      "name": "Own declaration:existingCropEraseSnoc",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "20af16e2dda3fb13d76e5170ed243bc70f930fe6",
+          "bytes": 5151,
+          "sha256": "bd817d13a1328951923e87baa736bcbbb4e338f7cb7832801258d5d4bd85559a"
+        },
+        "body_pin": {
+          "git_blob": "23d71bc897548740daebeecddb86fde271cffe1d",
+          "bytes": 198,
+          "sha256": "ee8fd58df054165d2d0270efdaec3794105cd1095a0b52b6c6ecc426b0daa938"
+        }
+      }
+    },
+    {
+      "name": "Own declaration:existingCropLookupNone",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "20af16e2dda3fb13d76e5170ed243bc70f930fe6",
+          "bytes": 5151,
+          "sha256": "bd817d13a1328951923e87baa736bcbbb4e338f7cb7832801258d5d4bd85559a"
+        },
+        "body_pin": {
+          "git_blob": "fb251a7dcd11dd1c271c42b507065450696a03d8",
+          "bytes": 289,
+          "sha256": "922281cf3bf34a9a8407cf4e619daede6abb12834903935df63284adc97c38d8"
+        }
+      }
+    },
+    {
+      "name": "Own declaration:zero_crop_target_parent",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "20af16e2dda3fb13d76e5170ed243bc70f930fe6",
+          "bytes": 5151,
+          "sha256": "bd817d13a1328951923e87baa736bcbbb4e338f7cb7832801258d5d4bd85559a"
+        },
+        "body_pin": {
+          "git_blob": "99ce854e2d52752fc4584677e8ac7589cc0139a2",
+          "bytes": 283,
+          "sha256": "7e6de587c1f68489583e12bfe7c73ce9bdd38bd24a1ccca55788a83fcb5c50b9"
+        }
+      }
+    },
+    {
+      "name": "Own declaration:one_crop_target_parent",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "20af16e2dda3fb13d76e5170ed243bc70f930fe6",
+          "bytes": 5151,
+          "sha256": "bd817d13a1328951923e87baa736bcbbb4e338f7cb7832801258d5d4bd85559a"
+        },
+        "body_pin": {
+          "git_blob": "19095e0f2be53eb592e1454e8af4f5d8eb9e5fd6",
+          "bytes": 386,
+          "sha256": "18b7d82fb6ade50f43ac1a631e510707c7cbeb78d531317cf5a28c9a9365487b"
+        }
+      }
+    },
+    {
+      "name": "Own declaration:filterMap_binary_nil",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "20af16e2dda3fb13d76e5170ed243bc70f930fe6",
+          "bytes": 5151,
+          "sha256": "bd817d13a1328951923e87baa736bcbbb4e338f7cb7832801258d5d4bd85559a"
+        },
+        "body_pin": {
+          "git_blob": "7c6730e1e2204f5d52044921642925505791a01b",
+          "bytes": 851,
+          "sha256": "deb87cd485f615b35bc55c57a12cd71ac144db41de9c7badf602375ac53d92e2"
+        }
+      }
+    },
+    {
+      "name": "Own declaration:one_crop_two_parent_rejections_no_successors",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "20af16e2dda3fb13d76e5170ed243bc70f930fe6",
+          "bytes": 5151,
+          "sha256": "bd817d13a1328951923e87baa736bcbbb4e338f7cb7832801258d5d4bd85559a"
+        },
+        "body_pin": {
+          "git_blob": "b608ffac2af7ccb2eb7589da59ee3797d1e28674",
+          "bytes": 2119,
+          "sha256": "ffcf046bee68d98fb0402dc88ca9fea4a209531090404b5b974ad3ec163beae9"
+        }
+      }
+    },
+    {
+      "name": "Complete direct supplier:P196.NeutralNineCap.EightBulkCanonicalDomain.parentIndex",
+      "pass": true,
+      "evidence": {
+        "source_pin": {
+          "git_blob": "8d0db7f89c17918b72adf97ac65780a447f8553e",
+          "bytes": 7059,
+          "sha256": "81398abb995ce2618d269a6fb4667ac330e87cec91af9951a675f4e39cf86b89"
+        },
+        "body_pin": {
+          "git_blob": "b3d04c0c182d76436b8d5739ab05079b6cd6372a",
+          "bytes": 98,
+          "sha256": "92930e0bde093e8bbf767a871782c031220b20c0755fda6b07e8ba62f6cb58ae"
+        }
+      }
+    },
+    {
+      "name": "Complete direct supplier:P196.NeutralNineCap.EightBulkCanonicalDomain.fiberIndex",
+      "pass": true,
+      "evidence": {
+        "source_pin": {
+          "git_blob": "8d0db7f89c17918b72adf97ac65780a447f8553e",
+          "bytes": 7059,
+          "sha256": "81398abb995ce2618d269a6fb4667ac330e87cec91af9951a675f4e39cf86b89"
+        },
+        "body_pin": {
+          "git_blob": "1c67abdde3012743d5fd818fd665290883a96e92",
+          "bytes": 97,
+          "sha256": "0fe3f39147b3d4d762f09f716103b866f6cebde3bc3a7272435e5aa24c5b4827"
+        }
+      }
+    },
+    {
+      "name": "Complete direct supplier:P196.NeutralNineCap.EightBulkCanonicalDomain.joinIndex",
+      "pass": true,
+      "evidence": {
+        "source_pin": {
+          "git_blob": "8d0db7f89c17918b72adf97ac65780a447f8553e",
+          "bytes": 7059,
+          "sha256": "81398abb995ce2618d269a6fb4667ac330e87cec91af9951a675f4e39cf86b89"
+        },
+        "body_pin": {
+          "git_blob": "80a35e697df658ffb18dff10856cf940bc06811c",
+          "bytes": 132,
+          "sha256": "0fc6f941b3dbee605a8732bde3ce1dc298d4553259d44966773daa734110c05f"
+        }
+      }
+    },
+    {
+      "name": "Complete direct supplier:P196.NeutralNineCap.EightBulkCanonicalDomain.parent_join",
+      "pass": true,
+      "evidence": {
+        "source_pin": {
+          "git_blob": "8d0db7f89c17918b72adf97ac65780a447f8553e",
+          "bytes": 7059,
+          "sha256": "81398abb995ce2618d269a6fb4667ac330e87cec91af9951a675f4e39cf86b89"
+        },
+        "body_pin": {
+          "git_blob": "80da808395325094f00cc94c072aba12ba108513",
+          "bytes": 175,
+          "sha256": "bdb8b054672475a6befb2e349756d2e8517f195e53be0dd476018d56a9e6b0ff"
+        }
+      }
+    },
+    {
+      "name": "Complete direct supplier:P196.NeutralNineCap.EightBulkCanonicalDomain.fiber_join",
+      "pass": true,
+      "evidence": {
+        "source_pin": {
+          "git_blob": "8d0db7f89c17918b72adf97ac65780a447f8553e",
+          "bytes": 7059,
+          "sha256": "81398abb995ce2618d269a6fb4667ac330e87cec91af9951a675f4e39cf86b89"
+        },
+        "body_pin": {
+          "git_blob": "d9fd4a46c113d2d875a38f7a30eb69da6060c37c",
+          "bytes": 173,
+          "sha256": "c1c8e64d80f44bd9b3eec0e49668f9db939cafff5f5e425b657149ca04c87d1d"
+        }
+      }
+    },
+    {
+      "name": "Complete direct supplier:P196.NeutralNineCap.EightBulkCanonicalDomain.liftVertex",
+      "pass": true,
+      "evidence": {
+        "source_pin": {
+          "git_blob": "8d0db7f89c17918b72adf97ac65780a447f8553e",
+          "bytes": 7059,
+          "sha256": "81398abb995ce2618d269a6fb4667ac330e87cec91af9951a675f4e39cf86b89"
+        },
+        "body_pin": {
+          "git_blob": "37ecdf1ce06ae3c709cb133b50c229c85364a7cb",
+          "bytes": 279,
+          "sha256": "fd395c70affc7f3b4ebfe5f5fea45e79c4dc0f44bca22561d5eb4dded33e7927"
+        }
+      }
+    },
+    {
+      "name": "Complete direct supplier:P196.NeutralNineCap.EightBulkCanonicalDomain.eraseLast",
+      "pass": true,
+      "evidence": {
+        "source_pin": {
+          "git_blob": "8d0db7f89c17918b72adf97ac65780a447f8553e",
+          "bytes": 7059,
+          "sha256": "81398abb995ce2618d269a6fb4667ac330e87cec91af9951a675f4e39cf86b89"
+        },
+        "body_pin": {
+          "git_blob": "b84a68bf9e3f245f2522f386eb1b4495e8b3657a",
+          "bytes": 121,
+          "sha256": "ee0faa516b7e0fb91c54bec46c364073ec637be32d838654acb0a3e1cf15a31f"
+        }
+      }
+    },
+    {
+      "name": "Complete direct supplier:P196.NeutralNineCap.EightBulkCanonicalDomain.liftLookup",
+      "pass": true,
+      "evidence": {
+        "source_pin": {
+          "git_blob": "8d0db7f89c17918b72adf97ac65780a447f8553e",
+          "bytes": 7059,
+          "sha256": "81398abb995ce2618d269a6fb4667ac330e87cec91af9951a675f4e39cf86b89"
+        },
+        "body_pin": {
+          "git_blob": "3cc699cbe54e0db4dce6204a1b51a4b3a09f8acd",
+          "bytes": 488,
+          "sha256": "78cf7b3fbeae8eaa4ebefa0dfdd5255b45f5cc3d3c2854a76c93112e6c329033"
+        }
+      }
+    },
+    {
+      "name": "Complete direct supplier:P196.NeutralNineCap.EightBulkCanonicalDomain.liftDomain",
+      "pass": true,
+      "evidence": {
+        "source_pin": {
+          "git_blob": "8d0db7f89c17918b72adf97ac65780a447f8553e",
+          "bytes": 7059,
+          "sha256": "81398abb995ce2618d269a6fb4667ac330e87cec91af9951a675f4e39cf86b89"
+        },
+        "body_pin": {
+          "git_blob": "70e3532ca47942379aa49d56aaf917d2310a6224",
+          "bytes": 549,
+          "sha256": "dc31137e8690b83b5ae46f3f259becc805d3156a1ff13a35fbab656b7d93fca4"
+        }
+      }
+    },
+    {
+      "name": "Complete direct supplier:P196.NeutralNineCap.EightBulkLiftedRawCache.SourcePorts",
+      "pass": true,
+      "evidence": {
+        "source_pin": {
+          "git_blob": "5d63a5882bf5598927660a968ea6156b9a88b0a2",
+          "bytes": 6484,
+          "sha256": "458a0e3b06bddb51d12036062f89f4f1b37617dd94b5657d8ef5320c1268108f"
+        },
+        "body_pin": {
+          "git_blob": "f6599e5f92a0a9c28d563151d5c01548faffbe53",
+          "bytes": 464,
+          "sha256": "ebdd3e67a8d028a308f530c2cbbacbe8a231dab20aca0dafacffafd62035fce6"
+        }
+      }
+    },
+    {
+      "name": "Complete direct supplier:P196.NeutralNineCap.EightBulkLiftedRawCache.appendedScalar",
+      "pass": true,
+      "evidence": {
+        "source_pin": {
+          "git_blob": "5d63a5882bf5598927660a968ea6156b9a88b0a2",
+          "bytes": 6484,
+          "sha256": "458a0e3b06bddb51d12036062f89f4f1b37617dd94b5657d8ef5320c1268108f"
+        },
+        "body_pin": {
+          "git_blob": "c590c4fdba510e1f6f7013eb5f2e2d4acf88df3a",
+          "bytes": 145,
+          "sha256": "b12e458cfd769815da6cca4cc5dcc6650150e029ed23a5b6b9e2e365927a9ac7"
+        }
+      }
+    },
+    {
+      "name": "Complete direct supplier:P196.NeutralNineCap.EightBulkLiftedRawCache.liftedRaw",
+      "pass": true,
+      "evidence": {
+        "source_pin": {
+          "git_blob": "5d63a5882bf5598927660a968ea6156b9a88b0a2",
+          "bytes": 6484,
+          "sha256": "458a0e3b06bddb51d12036062f89f4f1b37617dd94b5657d8ef5320c1268108f"
+        },
+        "body_pin": {
+          "git_blob": "b6ce098b970d9e16d06f24965f99778bfbdce88f",
+          "bytes": 512,
+          "sha256": "6525058a3a1bd0e3b62f1abfd7dc7cd5a625fd4724293a0d553823eb38190ec2"
+        }
+      }
+    },
+    {
+      "name": "Complete direct supplier:P196.NeutralNineCap.EightBulkLiftedRawCache.liftCache",
+      "pass": true,
+      "evidence": {
+        "source_pin": {
+          "git_blob": "5d63a5882bf5598927660a968ea6156b9a88b0a2",
+          "bytes": 6484,
+          "sha256": "458a0e3b06bddb51d12036062f89f4f1b37617dd94b5657d8ef5320c1268108f"
+        },
+        "body_pin": {
+          "git_blob": "92145c3fc72efcf2f2dc363e3b547ff1f5b5c07a",
+          "bytes": 623,
+          "sha256": "d47e33dbd36414f061ad3220952a8c0cabba3914db6b9c662c8e787130c9f02e"
+        }
+      }
+    },
+    {
+      "name": "Complete direct supplier:P196.NeutralNineCap.EightBulkFiniteCertificate.Vertex",
+      "pass": true,
+      "evidence": {
+        "source_pin": {
+          "git_blob": "c304fd4d48e526f24106e899901be90c3dac82d8",
+          "bytes": 4552,
+          "sha256": "94a394d3abedf1f5bde2039b3e55e282c02613114e8f2a63169f2db540831e91"
+        },
+        "body_pin": {
+          "git_blob": "ad616681047a742821e903b76dbef4226409676e",
+          "bytes": 96,
+          "sha256": "3bd13782a08dbbe1e6fa753fe5fdddb9420474498279924704e3408f7f14e073"
+        }
+      }
+    },
+    {
+      "name": "Complete direct supplier:P196.NeutralNineCap.EightBulkFiniteCertificate.Domain",
+      "pass": true,
+      "evidence": {
+        "source_pin": {
+          "git_blob": "c304fd4d48e526f24106e899901be90c3dac82d8",
+          "bytes": 4552,
+          "sha256": "94a394d3abedf1f5bde2039b3e55e282c02613114e8f2a63169f2db540831e91"
+        },
+        "body_pin": {
+          "git_blob": "be17e98b22007bd62438dea31996cd09151b68d8",
+          "bytes": 418,
+          "sha256": "f594e28a35d49c9eb186d479538fe1af8ada4b1a56c5a2a1766fe647b54d68e3"
+        }
+      }
+    },
+    {
+      "name": "Complete direct supplier:P196.NeutralNineCap.EightBulkFiniteCertificate.ExactCache",
+      "pass": true,
+      "evidence": {
+        "source_pin": {
+          "git_blob": "c304fd4d48e526f24106e899901be90c3dac82d8",
+          "bytes": 4552,
+          "sha256": "94a394d3abedf1f5bde2039b3e55e282c02613114e8f2a63169f2db540831e91"
+        },
+        "body_pin": {
+          "git_blob": "209716d6afee264dc7601694a1c279fcb0ac7a53",
+          "bytes": 495,
+          "sha256": "457fa6272d8f71673eac23df5a4d0fa8ebcce51de65c27698a87c35c6a884fc1"
+        }
+      }
+    },
+    {
+      "name": "Complete direct supplier:P196.NeutralNineCap.EightBulkFiniteCertificate.candidateSuccessors",
+      "pass": true,
+      "evidence": {
+        "source_pin": {
+          "git_blob": "c304fd4d48e526f24106e899901be90c3dac82d8",
+          "bytes": 4552,
+          "sha256": "94a394d3abedf1f5bde2039b3e55e282c02613114e8f2a63169f2db540831e91"
+        },
+        "body_pin": {
+          "git_blob": "d2abb6dcc3e0a671bd64a836ab5f41d6193965fa",
+          "bytes": 568,
+          "sha256": "837151eba888e252f8e49cfb2dbdf531bd79b88cf8252240fdcdba933d9ebf66"
+        }
+      }
+    },
+    {
+      "name": "Complete direct supplier:P196.FinitePrefixSuccessors.cellCandidates",
+      "pass": true,
+      "evidence": {
+        "source_pin": {
+          "git_blob": "ed53e5e94fa3b8c7d34a3084e64451adac727862",
+          "bytes": 2850,
+          "sha256": "16d687ccae01225b2fa6417f561b3733ba643fee5b7c5b91a40b9a637e08740b"
+        },
+        "body_pin": {
+          "git_blob": "90ddaf589f19a087a2f5c0b0728f7049b10659b3",
+          "bytes": 235,
+          "sha256": "608c01d723698705b1e3d0ff84ccb05de3fc3815b01de108fe899064975280ee"
+        }
+      }
+    },
+    {
+      "name": "Complete direct supplier:P196.FinitePrefixSuccessors.successors",
+      "pass": true,
+      "evidence": {
+        "source_pin": {
+          "git_blob": "ed53e5e94fa3b8c7d34a3084e64451adac727862",
+          "bytes": 2850,
+          "sha256": "16d687ccae01225b2fa6417f561b3733ba643fee5b7c5b91a40b9a637e08740b"
+        },
+        "body_pin": {
+          "git_blob": "6529ff374b1a0e036fd9847a65044ed3d3feba0f",
+          "bytes": 219,
+          "sha256": "d95c504047397104416be5d8da8f8a0925806f2f8a2905b7934b6f4b300aa87a"
+        }
+      }
+    },
+    {
+      "name": "Complete direct supplier:P196.NeutralNineCap.EightBulkSixZeroCropFamily.retainedTarget",
+      "pass": true,
+      "evidence": {
+        "source_pin": {
+          "git_blob": "ba68c7b204d3ec23fe2ef57ded575ae7b8bf9613",
+          "bytes": 9350,
+          "sha256": "9f53f60493ae6b9a31c8ce377d8da3434ee9f9adf20c26aea6f0f77ed1717175"
+        },
+        "body_pin": {
+          "git_blob": "ebfa2ef2efd2ff99fee2fa0157a6e857537564b2",
+          "bytes": 287,
+          "sha256": "83f0c717662616891cf3fae51ce68690320ce166cb01e0d4e881b8a0c62f05e1"
+        }
+      }
+    },
+    {
+      "name": "Complete direct supplier:P196.NeutralNineCap.EightBulkSixZeroCropFamily.childScalar",
+      "pass": true,
+      "evidence": {
+        "source_pin": {
+          "git_blob": "ba68c7b204d3ec23fe2ef57ded575ae7b8bf9613",
+          "bytes": 9350,
+          "sha256": "9f53f60493ae6b9a31c8ce377d8da3434ee9f9adf20c26aea6f0f77ed1717175"
+        },
+        "body_pin": {
+          "git_blob": "4c0a3662507de6c3b67098cceab36c2464198177",
+          "bytes": 307,
+          "sha256": "90cf8ad094fcd85f03aed3722cbf72a6114f456edcd470a8907d278d2156abf4"
+        }
+      }
+    },
+    {
+      "name": "Complete direct supplier:P196.NeutralNineCap.EightBulkSixZeroCropFamily.erase_snoc",
+      "pass": true,
+      "evidence": {
+        "source_pin": {
+          "git_blob": "ba68c7b204d3ec23fe2ef57ded575ae7b8bf9613",
+          "bytes": 9350,
+          "sha256": "9f53f60493ae6b9a31c8ce377d8da3434ee9f9adf20c26aea6f0f77ed1717175"
+        },
+        "body_pin": {
+          "git_blob": "fde6d9a1be0ded4d6819f03acbd44bb79af37641",
+          "bytes": 422,
+          "sha256": "5bba486e140f1e33f9088458a078679082793266a4bd85134c7d73e269da0bfb"
+        }
+      }
+    },
+    {
+      "name": "Complete direct supplier:P196.NeutralNineCap.EightBulkSixZeroCropFamily.lift_lookup_none_of_parent",
+      "pass": true,
+      "evidence": {
+        "source_pin": {
+          "git_blob": "ba68c7b204d3ec23fe2ef57ded575ae7b8bf9613",
+          "bytes": 9350,
+          "sha256": "9f53f60493ae6b9a31c8ce377d8da3434ee9f9adf20c26aea6f0f77ed1717175"
+        },
+        "body_pin": {
+          "git_blob": "d6e0ac9ca7c7264c1bf70611a2cb7b6e565a5b06",
+          "bytes": 795,
+          "sha256": "ddc61728ab5bdc8d51267fea8b9ad4fccdfb4c436e13ce739e22ec74bc3f273c"
+        }
+      }
+    },
+    {
+      "name": "Full public header:zero_crop_target_parent",
+      "pass": true,
+      "evidence": "theorem zero_crop_target_parent {depth : Nat} (t : Fin 304)\n    (Q : List Nat) (a b : Nat) (hQ : Q.length=depth) :\n    eraseLast depth ⟨t,Q++[a],b⟩=⟨t,Q,(a+b)/10⟩"
+    },
+    {
+      "name": "Full public header:one_crop_target_parent",
+      "pass": true,
+      "evidence": "theorem one_crop_target_parent {depth : Nat} (t : Fin 304)\n    (Q : List Nat) (a z b : Nat) (hQ : Q.length+1=depth) :\n    eraseLast depth ⟨t,(Q++[a])++[z],b⟩=\n      ⟨t,Q++[a],(z+b)/10⟩"
+    },
+    {
+      "name": "Full public header:one_crop_two_parent_rejections_no_successors",
+      "pass": true,
+      "evidence": "theorem one_crop_two_parent_rejections_no_successors {depth k : Nat}\n    (D : Domain depth) (F : ExactCache D) (S : SourcePorts D)\n    (kept : Fin k → Fin D.count)\n    (keepLookup : Fin D.count → Option (Fin k))\n    (keepInverse : ∀ j, keepLookup (kept j)=some j)\n    (j : Fin k) (e : Fin 19) (Q : List Nat)\n    (hQ : Q.length+1=depth)\n    (hraw : F.raw (kept j)=F.known (D.vertex (kept j)).phase++Q)\n    (hcrop : F.crop (D.vertex (kept j)).phase=1)\n    (hmiss0 : retainedTarget D keepLookup\n      ⟨clock ((D.vertex (kept j)).phase.val+1),\n        Q++[childScalar D S kept j e],0⟩=none)\n    (hmiss1 : retainedTarget D keepLookup\n      ⟨clock ((D.vertex (kept j)).phase.val+1),\n        Q++[childScalar D S kept j e],1⟩=none) :\n    candidateSuccessors (liftDomain D kept keepLookup keepInverse)\n      (liftCache D F S kept keepLookup keepInverse) (joinIndex j e)=[]"
+    },
+    {
+      "name": "Exact private macro:existingCropEraseSnoc",
+      "pass": true,
+      "evidence": {
+        "alias": "existingCropEraseSnoc",
+        "target": "erase_snoc"
+      }
+    },
+    {
+      "name": "Exact private macro:existingCropLookupNone",
+      "pass": true,
+      "evidence": {
+        "alias": "existingCropLookupNone",
+        "target": "lift_lookup_none_of_parent"
+      }
+    },
+    {
+      "name": "Sole direct import is the unchanged current family module",
+      "pass": true,
+      "evidence": [
+        "import P196.NeutralNineCap.EightBulkSixZeroCropFamily"
+      ]
+    },
+    {
+      "name": "Six own declarations contain exactly three public theorem endpoints",
+      "pass": true,
+      "evidence": [
+        {
+          "name": "existingCropEraseSnoc",
+          "kind": "macro",
+          "visibility": "public"
+        },
+        {
+          "name": "existingCropLookupNone",
+          "kind": "macro",
+          "visibility": "public"
+        },
+        {
+          "name": "zero_crop_target_parent",
+          "kind": "theorem",
+          "visibility": "public"
+        },
+        {
+          "name": "one_crop_target_parent",
+          "kind": "theorem",
+          "visibility": "public"
+        },
+        {
+          "name": "filterMap_binary_nil",
+          "kind": "theorem",
+          "visibility": "private"
+        },
+        {
+          "name": "one_crop_two_parent_rejections_no_successors",
+          "kind": "theorem",
+          "visibility": "public"
+        }
+      ]
+    },
+    {
+      "name": "Exactly three axiom-print requests match the public endpoints",
+      "pass": true,
+      "evidence": [
+        "#print axioms zero_crop_target_parent",
+        "#print axioms one_crop_target_parent",
+        "#print axioms one_crop_two_parent_rejections_no_successors"
+      ]
+    },
+    {
+      "name": "Zero-crop erasure uses the appended scalar in the inlet",
+      "pass": true,
+      "evidence": "The same Q, a, b and depth occur on both sides."
+    },
+    {
+      "name": "One-crop erasure retains the appended scalar in parent cells",
+      "pass": true,
+      "evidence": "Only the free final z is erased."
+    },
+    {
+      "name": "Both missing-parent premises use the same actual appended scalar",
+      "pass": true,
+      "evidence": "No zero-crop parent premise substitutes for the cropped cells."
+    },
+    {
+      "name": "Exact cache, source ports, retained inverse and raw/crop premises remain explicit",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "name": "Target inlet reduction uses only bounded z and binary b",
+      "pass": true,
+      "evidence": "0≤z+b≤19 gives a binary quotient."
+    },
+    {
+      "name": "Original mapped range and both inlet targets are retained",
+      "pass": true,
+      "evidence": "All 19 final-cell choices with both original inlet values."
+    },
+    {
+      "name": "List induction proves filter-map elimination without finite source decisions",
+      "pass": true,
+      "evidence": "The three basic decide terms prove only literal crop/bit facts."
+    },
+    {
+      "name": "Resource options remain the source author options",
+      "pass": true,
+      "evidence": null
+    },
+    {
+      "name": "PrivateName positive import path is independently retained",
+      "pass": true,
+      "evidence": {
+        "name": "PrivateNamePhysicalD6ImportAudit01.json",
+        "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/source_collar_continuation_peer01/PrivateNamePhysicalD6ImportAudit01.json",
+        "pin": {
+          "git_blob": "25322cc2334aac30c0c621d4b543d7fd32d74b07",
+          "bytes": 12045,
+          "sha256": "2c43bc191f113f0da23fc19f208b5fd9e9c7bb9447264ef4b24a6b40e492916a"
+        },
+        "full_readback_verified": true
+      }
+    },
+    {
+      "name": "No source execution or accepted-proof replay is recorded in the author",
+      "pass": true,
+      "evidence": {
+        "native_calls": 0,
+        "source_predicate_evaluations": 0,
+        "old_proof_replays": 0,
+        "ref_mutations": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "topic": "Exact current subject",
+      "finding": "The reviewed 5,151-byte source is the frozen 20af module. Its six declarations and three public theorem headers match the complete author packet. The currently running input was not altered."
+    },
+    {
+      "topic": "Zero-crop parent",
+      "finding": "The first projection applies the exact ba68 erase_snoc supplier to Q++[a]. The resulting parent contains Q and inlet (a+b)/10, with the original length equality."
+    },
+    {
+      "topic": "One-crop parent",
+      "finding": "The second projection derives length(Q++[a])=depth from length(Q)+1=depth, then erases only z. The scalar a remains in the parent cells Q++[a]."
+    },
+    {
+      "topic": "Actual lifted raw trace",
+      "finding": "The hraw premise and parent_join/fiber_join identities rewrite the same child at joinIndex j e to the original known prefix followed by Q++[childScalar D S kept j e]. The crop premise is exactly one."
+    },
+    {
+      "topic": "Same-parent hypotheses",
+      "finding": "Both retainedTarget rejections refer to the same next clock and the same cells Q++[childScalar D S kept j e]. The proof does not replace them with a fact about Q alone."
+    },
+    {
+      "topic": "Binary quotient",
+      "finding": "For each original free target cell z<19 and binary b≤1, the natural quotient (z+b)/10 is zero or one. The corresponding unchanged lift_lookup_none_of_parent supplier applies in each branch."
+    },
+    {
+      "topic": "Original successor list",
+      "finding": "The consumed cellCandidates and successors definitions retain the original 19 possible final cells and both binary inlets. The list proof consumes their mapped membership witnesses directly."
+    },
+    {
+      "topic": "List elimination",
+      "finding": "filterMap_binary_nil proves the generic flatMap/filterMap claim by induction. Its head and tail hypotheses cover both inlet entries for every original list member; no finite source predicate is evaluated."
+    },
+    {
+      "topic": "Canonical retained source",
+      "finding": "The theorem retains ExactCache, SourcePorts, the kept-source map, keepLookup inverse, same source index, and original child scalar. No retained-target claim is inferred from a merely local arithmetic possibility."
+    },
+    {
+      "topic": "Private macro availability",
+      "finding": "Both aliases target the current ba68 private declarations. The separately verified positive import chain reaches PrefixLift, which explicitly imports Lean.PrivateName; availability is not attributed to Std."
+    },
+    {
+      "topic": "Scope of structural result",
+      "finding": "The result is a generic conditional empty-successor theorem. It does not assert that the two missing-parent premises hold for parent290, whose inlet-one target is retained, or establish a new finite-range certificate."
+    },
+    {
+      "topic": "Dependency qualification",
+      "finding": "The ba68 source-level review is reused. Its original native result was not re-executed or inferred here. The author-supplied 448-provider projection is retained as author metadata, without a new minimal-closure claim."
+    },
+    {
+      "topic": "Proof-method boundary",
+      "finding": "The only decide occurrences in this source establish literal crop/bit facts. The review performs no sourceCheck, rank-table, graph, kernel, Lean, checker, or original native-stage execution."
+    }
+  ],
+  "native_qualification": {
+    "reported_active_run": 52618136737,
+    "source_unchanged": true,
+    "original_native_result_audited_here": false,
+    "accepted_theorem_credit": 0,
+    "new_finite_index_credit": 0
+  },
+  "dependency_qualification": {
+    "current_ba68_source": {
+      "name": "EightBulkSixZeroCropFamily_Source04.lean",
+      "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/d6_zero_crop_family01/EightBulkSixZeroCropFamily_Source04.lean",
+      "pin": {
+        "git_blob": "ba68c7b204d3ec23fe2ef57ded575ae7b8bf9613",
+        "bytes": 9350,
+        "sha256": "9f53f60493ae6b9a31c8ce377d8da3434ee9f9adf20c26aea6f0f77ed1717175"
+      },
+      "full_readback_verified": true
+    },
+    "author_448_projection_reviewed_here": false,
+    "sufficient_closed_514_restore": {
+      "git_blob": "a3e69730f26ba7da9cbf5a823fc98877fca1f992",
+      "bytes": 417902,
+      "sha256": "e20465c64a19cc5642e39b2bafe2fd0d0306b8a3856db3759241b55c34a3ef69"
+    },
+    "restore_selection_owned_by_root": true
+  },
+  "operations": {
+    "source_generation": 0,
+    "predicate_evaluation": 0,
+    "native_invocations": 0,
+    "accepted_replays": 0,
+    "binary_acquisition": 0,
+    "original_actions_requests": 0,
+    "ref_mutations": 0
+  },
+  "publication_preflight": {
+    "first_attempt": "REJECTED_BEFORE_DISPATCH",
+    "reason": "Missing required trailing slash on the ordinary artifact prefix.",
+    "create_intent_created": false,
+    "source_or_review_correction": false
+  }
+}

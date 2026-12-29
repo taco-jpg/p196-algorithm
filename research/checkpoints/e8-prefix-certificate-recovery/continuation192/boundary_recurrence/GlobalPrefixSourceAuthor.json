@@ -1,0 +1,138 @@
+{
+  "schema": "p196.root192.global-prefix-reset.source-author.v1",
+  "status": "SOURCE_ONLY_NATIVE_PENDING",
+  "module": "P196.NeutralNineCap.EightBulkGlobalPrefixReset",
+  "source": {
+    "pin": {
+      "git_blob_sha": "3de6003c0abfe0f2e1df1a796ce86427188f87cd",
+      "bytes": 6694,
+      "sha256": "aabecea90a8b7ae8636a21844ef07bf83e06c7167dc043f790a5aebe621ac8bc"
+    },
+    "text": "import Lean.PrivateName\nimport P196.NeutralNineCap.EightBulkExteriorPortReset\n\n/-! A finite source-emission prefix determines the next global carry\nwhen its reverse scan resets both binary exterior inlets. This closes\nthe separate clock component of a single physical E8 interface step.\nNo persistence of the reset conditions is asserted. -/\nnamespace NeutralNineCap.EightBulkGlobalPrefixReset\n\nopen DecimalDigits FoldedDecimal\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen NeutralNineCap.EightBulkRotation\nopen NeutralNineCap.EightBulkPrefixLift\nopen NeutralNineCap.EightBulkPhysicalPrefixEdge\nopen NeutralNineCap.EightBulkOriginalPortContinuation\nopen NeutralNineCap.EightBulkExteriorPortReset\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 20000\n\nmacro \"existingGlobalPrefixSourceEmission\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkExteriorPortReset\n    `NeutralNineCap.EightBulkExteriorPortReset.source_emission_eq))\nmacro \"existingGlobalPrefixResetAtBinary\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.EightBulkExteriorPortReset\n    `NeutralNineCap.EightBulkExteriorPortReset.reset_at_binary))\n\n/-- The next row is symmetric. Its last n coefficients therefore scan\nas the reverse of its first n source emissions. Either possible carry\nbefore this suffix is eliminated by the finite reset premise. -/\ntheorem source_prefix_reset_forces_next_global_carry\n    (L : Nat) (q : Nat→Nat) (n b : Nat)\n    (hAd : Admissible L q) (hfit : n≤L)\n    (hreset : ResetsTo (cells (sourceEmission L q) 0 n).reverse b) :\n    carry (nextColumns q L) (nextWidth q L)=b := by\n  let Q : Nat→Nat := nextColumns q L\n  let L' : Nat := nextWidth q L\n  have hQ : Admissible L' Q := NormalizationBridge.admissible_next q L hAd\n  have hwidth : L≤L' := by\n    dsimp only [L',nextWidth]\n    split <;> omega\n  have hcells : cells (sourceEmission L q) 0 n=cells Q 0 n := by\n    apply existingPortContinuationCellsCongr\n    intro i hi\n    exact existingGlobalPrefixSourceEmission L q hAd (0+i) (by omega)\n  rw [hcells] at hreset\n  have hb := carry_bounded Q L' hQ.2.2.1 (L'-(0+n)) (by omega)\n  have he := (existingPortContinuationReverse L' Q hQ 0 n (by omega)).1\n  have hr := existingGlobalPrefixResetAtBinary\n    (cells Q 0 n).reverse b (carry Q (L'-(0+n))) hreset hb\n  simpa only [Nat.sub_zero] using he.symm.trans hr\n\n/-- The accepted outer-small and outer-large theorems give the\none-coefficient specialization. The neutral value9 remains excluded. -/\ntheorem nonneutral_leading_emission_determines_next_global_carry\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hne : sourceEmission L q 0≠9) :\n    carry (nextColumns q L) (nextWidth q L)=sourceEmission L q 0/10 := by\n  have hQ := NormalizationBridge.admissible_next q L hAd\n  have he := existingGlobalPrefixSourceEmission L q hAd 0 hAd.1\n  have ha : sourceEmission L q 0≤18 := by\n    rw [he]\n    exact hQ.2.2.1 0 hQ.1\n  by_cases hs : sourceEmission L q 0≤8\n  · have hs' : nextColumns q L 0≤8 := by\n      rw [←he]\n      exact hs\n    rw [NormalizationBridge.outer_small_no_overflow\n      (nextColumns q L) (nextWidth q L) hQ hs']\n    omega\n  · have hl : 10≤sourceEmission L q 0 := by omega\n    have hl' : 10≤nextColumns q L 0 := by\n      rw [←he]\n      exact hl\n    rw [OverflowNormalizationNine.outer_large_overflow\n      (nextColumns q L) (nextWidth q L) hQ hl']\n    omega\n\n/-- A reset to the prescribed next E8 frame supplies the next global\nclock without assuming that next-time carry as a premise. -/\ntheorem source_prefix_reset_forces_next_frame\n    (L : Nat) (q : Nat→Nat) (n : Nat) (t : Fin 304)\n    (hAd : Admissible L q) (hfit : n≤L)\n    (hreset : ResetsTo (cells (sourceEmission L q) 0 n).reverse\n      (rightFrameAt (next t.val)).highLeft0.length) :\n    carry (nextColumns q L) (nextWidth q L)=\n      (rightFrameAt (next t.val)).highLeft0.length := by\n  exact source_prefix_reset_forces_next_global_carry L q n\n    (rightFrameAt (next t.val)).highLeft0.length hAd hfit hreset\n\n/-- One actual next collar, prefix edge, both incoming ports and its\nglobal clock follow from the same original row. The three finite\nreset conditions are source-emission tests. Their recurrence is a\nseparate obligation and is not included in this conclusion. -/\ntheorem original_ports_and_three_resets_force_next_interface\n    (L : Nat) (q : Nat→Nat) (j : Nat) (t : Fin 304)\n    (leftLength rightLength outerLength : Nat)\n    (hAd : Admissible L q) (hpos : 0<j) (hfit : j+15≤L)\n    (hsource : ∀ i,i<8→q (j+i)=(word t.val).getD i 0)\n    (hlow : carry q j=lowIn t.val)\n    (hhigh : carry q (L-(j+8))=highIn t.val)\n    (hclock : carry q L=(rightFrameAt t.val).highLeft0.length)\n    (hwrap : (rightFrameAt t.val).targetLeft.length=1 →\n      nextColumns q L (j+8)=vPrev t.val)\n    (hdelay : (rightFrameAt t.val).targetLeft.length=0 → carry q L=1 →\n      extended q L (L-j)=highA t.val)\n    (hleftFit : leftLength≤j+(rightFrameAt t.val).targetLeft.length)\n    (hrightFit : j+(rightFrameAt t.val).targetLeft.length+8+rightLength≤L)\n    (hleftReset :\n      ResetsTo\n        (cells (sourceEmission L q)\n          (j+(rightFrameAt t.val).targetLeft.length-leftLength) leftLength)\n        (lowIn (next t.val)))\n    (hrightReset :\n      ResetsTo\n        (cells (sourceEmission L q)\n          (j+(rightFrameAt t.val).targetLeft.length+8) rightLength).reverse\n        (highIn (next t.val)))\n    (houterFit : outerLength≤L)\n    (houterReset : ResetsTo\n      (cells (sourceEmission L q) 0 outerLength).reverse\n      (rightFrameAt (next t.val)).highLeft0.length) :\n    (∀ i,i<8 →\n      nextColumns q L (j+(rightFrameAt t.val).targetLeft.length+i)=\n        (word (next t.val)).getD i 0) ∧\n    Step t (cells q (j+8) 7)\n      (cells (nextColumns q L)\n        (j+(rightFrameAt t.val).targetLeft.length+8) 7)\n      (carry q (L-(j+15))) ∧\n    carry (nextColumns q L) (j+(rightFrameAt t.val).targetLeft.length)=\n        lowIn (next t.val) ∧\n    carry (nextColumns q L)\n        (nextWidth q L-(j+(rightFrameAt t.val).targetLeft.length+8))=\n      highIn (next t.val) ∧\n    carry (nextColumns q L) (nextWidth q L)=\n      (rightFrameAt (next t.val)).highLeft0.length := by\n  obtain ⟨hc,hs,hl,hr⟩ :=\n    original_ports_and_exterior_resets_force_next_interface\n      L q j t leftLength rightLength hAd hpos hfit hsource hlow hhigh\n      hclock hwrap hdelay hleftFit hrightFit hleftReset hrightReset\n  exact ⟨hc,hs,hl,hr,source_prefix_reset_forces_next_frame\n    L q outerLength t hAd houterFit houterReset⟩\n\nend NeutralNineCap.EightBulkGlobalPrefixReset\n"
+  },
+  "endpoints": [
+    "NeutralNineCap.EightBulkGlobalPrefixReset.source_prefix_reset_forces_next_global_carry",
+    "NeutralNineCap.EightBulkGlobalPrefixReset.nonneutral_leading_emission_determines_next_global_carry",
+    "NeutralNineCap.EightBulkGlobalPrefixReset.source_prefix_reset_forces_next_frame",
+    "NeutralNineCap.EightBulkGlobalPrefixReset.original_ports_and_three_resets_force_next_interface"
+  ],
+  "single_qualifier_correction": {
+    "old_source": {
+      "git_blob_sha": "f639d2ba83dd5bc687b65cfc6bae8e2b0629839f",
+      "bytes": 6688,
+      "sha256": "dbc9cff02841d2e46aaa1ceb20960b09793f26750732b85f2d7c227f1ab592e2"
+    },
+    "new_source": {
+      "git_blob_sha": "3de6003c0abfe0f2e1df1a796ce86427188f87cd",
+      "bytes": 6694,
+      "sha256": "aabecea90a8b7ae8636a21844ef07bf83e06c7167dc043f790a5aebe621ac8bc"
+    },
+    "exact_single_qualifier_replacement": [
+      "NormalizationBridge.outer_large_overflow",
+      "OverflowNormalizationNine.outer_large_overflow"
+    ],
+    "exact_inverse": true,
+    "public_types_unchanged": true,
+    "native_attempts_before_correction": 0,
+    "reason": "Accepted Foundation theorem is defined in OverflowNormalizationNine; outer_small remains NormalizationBridge."
+  },
+  "suppliers": [
+    {
+      "module": "P196.NeutralNineCap.EightBulkExteriorPortReset",
+      "pin": {
+        "git_blob_sha": "e8c1d44b22c1f4140dced0aa27829cfa82268d94",
+        "bytes": 8424,
+        "sha256": "b2b4908149ae29f7573619b9307fedfa95dc7ab475c49878fc72dc80a115244a"
+      },
+      "status": "ORIGINAL_NATIVE_PENDING",
+      "declarations": [
+        {
+          "name": "sourceEmission",
+          "text": "def sourceEmission (L : Nat) (q : Nat→Nat) (i : Nat) : Nat :=\n  output q i+\n    (if carry q L=0 then (q i+carry q (L-(i+1)))%10\n     else extended q L (L-i))\n\n/-- The finite strip sends either binary exterior inlet to the same\nspecified port. No actual exterior inlet is an argument. -/"
+        },
+        {
+          "name": "ResetsTo",
+          "text": "def ResetsTo (A : List Nat) (b : Nat) : Prop :=\n  exitCarry A 0=b ∧ exitCarry A 1=b\n"
+        },
+        {
+          "name": "source_emission_eq",
+          "text": "private theorem source_emission_eq (L : Nat) (q : Nat→Nat)\n    (hAd : Admissible L q) (i : Nat) (hi : i<L) :\n    sourceEmission L q i=nextColumns q L i := by\n  by_cases hg : carry q L=0\n  · have he := FoldedDecimal.folded_emission_no_overflow q L i hi\n      hAd.2.2.2.1 hg\n    have hidx : L-1-i=L-(i+1) := by omega\n    simpa only [sourceEmission,output,hg,ite_true,hidx] using he.symm\n  · have hb := carry_bounded q L hAd.2.2.1 L (by omega)\n    have hg1 : carry q L=1 := by omega\n    have he := FoldedDecimal.folded_emission_overflow q L i hi hg1\n    simpa only [sourceEmission,output,hg,ite_false] using he.symm\n"
+        },
+        {
+          "name": "reset_at_binary",
+          "text": "private theorem reset_at_binary (A : List Nat) (b c : Nat)\n    (hreset : ResetsTo A b) (hc : c≤1) : exitCarry A c=b := by\n  have hcases : c=0 ∨ c=1 := by omega\n  rcases hcases with h0|h1\n  · simpa only [h0] using hreset.1\n  · simpa only [h1] using hreset.2\n\n/-- A single exterior coefficient below9 or above9 is already a reset.\nExactly9 is intentionally not covered, because it preserves the inlet. -/"
+        },
+        {
+          "name": "original_ports_and_exterior_resets_force_next_interface",
+          "text": "theorem original_ports_and_exterior_resets_force_next_interface\n    (L : Nat) (q : Nat→Nat) (j : Nat) (t : Fin 304)\n    (leftLength rightLength : Nat)\n    (hAd : Admissible L q) (hpos : 0<j) (hfit : j+15≤L)\n    (hsource : ∀ i,i<8→q (j+i)=(word t.val).getD i 0)\n    (hlow : carry q j=lowIn t.val)\n    (hhigh : carry q (L-(j+8))=highIn t.val)\n    (hclock : carry q L=(rightFrameAt t.val).highLeft0.length)\n    (hwrap : (rightFrameAt t.val).targetLeft.length=1 →\n      nextColumns q L (j+8)=vPrev t.val)\n    (hdelay : (rightFrameAt t.val).targetLeft.length=0 → carry q L=1 →\n      extended q L (L-j)=highA t.val)\n    (hleftFit : leftLength≤j+(rightFrameAt t.val).targetLeft.length)\n    (hrightFit : j+(rightFrameAt t.val).targetLeft.length+8+rightLength≤L)\n    (hleftReset :\n      ResetsTo\n        (cells (sourceEmission L q)\n          (j+(rightFrameAt t.val).targetLeft.length-leftLength) leftLength)\n        (lowIn (next t.val)))\n    (hrightReset :\n      ResetsTo\n        (cells (sourceEmission L q)\n          (j+(rightFrameAt t.val).targetLeft.length+8) rightLength).reverse\n        (highIn (next t.val))) :\n    (∀ i,i<8 →\n      nextColumns q L (j+(rightFrameAt t.val).targetLeft.length+i)=\n        (word (next t.val)).getD i 0) ∧\n    Step t (cells q (j+8) 7)\n      (cells (nextColumns q L)\n        (j+(rightFrameAt t.val).targetLeft.length+8) 7)\n      (carry q (L-(j+15))) ∧\n    carry (nextColumns q L) (j+(rightFrameAt t.val).targetLeft.length)=\n        lowIn (next t.val) ∧\n    carry (nextColumns q L)\n        (nextWidth q L-(j+(rightFrameAt t.val).targetLeft.length+8))=\n      highIn (next t.val) := by\n  refine ⟨original_ports_and_boundary_digits_force_next_collar L q j t hAd\n    (by omega) hsource hlow hhigh hclock hwrap hdelay,?_,?_⟩\n  · exact original_ports_and_boundary_digits_force_prefix_step L q j t hAd\n      hpos hfit hsource hlow hhigh hclock hwrap hdelay\n  · exact exterior_resets_force_next_ports L q j t leftLength rightLength\n      hAd hleftFit hrightFit hleftReset hrightReset\n"
+        }
+      ]
+    },
+    {
+      "module": "P196.NeutralNineCap.EightBulkPhysicalPrefixEdge",
+      "pin": {
+        "git_blob": "a82a1f4bbdcb81cb984f6fbfa54e55a7723dadf0",
+        "bytes": 23760,
+        "sha256": "d1e0a6e8e0bb9005ce51c14f0ca92951ae4530bc97b36bcf610448971c68785f"
+      },
+      "status": "CORRECTED_ORIGINAL_NATIVE_PENDING",
+      "declarations": [
+        {
+          "name": "cells",
+          "text": "def cells (f : Nat→Nat) (s : Nat) : Nat→List Nat\n  | 0 => []\n  | n+1 => f s::cells f (s+1) n\n"
+        },
+        {
+          "name": "cells_congr",
+          "text": "private theorem cells_congr (f g : Nat→Nat) (s t n : Nat)\n    (h : ∀ i,i<n→f (s+i)=g (t+i)) :\n    cells f s n=cells g t n := by\n  induction n generalizing s t with\n  | zero => rfl\n  | succ n ih =>\n    have hh : f s=g t := by simpa only [Nat.add_zero] using h 0 (by omega)\n    have ht : ∀ i,i<n→f (s+1+i)=g (t+1+i) := by\n      intro i hi\n      have hs : s+1+i=s+(i+1) := by omega\n      have ht : t+1+i=t+(i+1) := by omega\n      rw [hs,ht]\n      exact h (i+1) (by omega)\n    change f s::cells f (s+1) n=g t::cells g (t+1) n\n    rw [hh,ih (s+1) (t+1) ht]\n"
+        },
+        {
+          "name": "actual_reverse_cells",
+          "text": "private theorem actual_reverse_cells (L : Nat) (q : Nat→Nat)\n    (hAd : Admissible L q) (s n : Nat) (hfit : s+n≤L) :\n    exitCarry (cells q s n).reverse (carry q (L-(s+n)))=carry q (L-s) ∧\n    (digits (cells q s n).reverse (carry q (L-(s+n)))).reverse=\n      cells (reverseOutput q L) s n := by\n  apply reverse_cells q (fun i=>carry q (L-i)) s n\n  intro i hi hj\n  have hidx : L-i=(L-(i+1))+1 := by omega\n  have hs := hAd.2.2.2.1 i (by omega)\n  have he : L-1-i=L-(i+1) := by omega\n  rw [he] at hs\n  rw [hidx]\n  change (q (L-(i+1))+carry q (L-(i+1)))/10=\n    (q i+carry q (L-(i+1)))/10\n  rw [←hs]\n\n/-- New initial-scan interface. This is not the already established\nopposite-clock or E8 port table: the correctly placed first target\ncoefficient forces equality only of the two outgoing low carries.\nIt does not force equality of the incoming low ports themselves. -/"
+        }
+      ]
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "pin": {
+        "git_blob_sha": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "status": "ACCEPTED111_REUSED",
+      "declarations": [
+        {
+          "name": "admissible_next",
+          "text": "theorem admissible_next (q : Nat → Nat) (L : Nat) (ha : Admissible L q) :\n    Admissible (nextWidth q L) (nextColumns q L) := by\n  obtain ⟨n,d,_,hc,hr⟩ := valid_word_realizable q L ha.1 ha.2.1 ha.2.2.1 ha.2.2.2.1 ha.2.2.2.2\n  obtain ⟨e,he,hr'⟩ := representation_next n d q L hc hr\n  exact admissible_congr _ _ _ (canonical_admissible _ _ _ he) hr'\n"
+        },
+        {
+          "name": "outer_small_no_overflow",
+          "text": "theorem outer_small_no_overflow (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hsmall : q 0 ≤ 8) : carry q L=0 := by\n  have hp := carry_bounded q L ha.2.2.1 (L-1) (by omega)\n  have he : L=L-1+1 := by have := ha.1; omega\n  have hs := ha.2.2.2.1 0 ha.1\n  simp only [Nat.sub_zero] at hs\n  have hf : carry q L = (q (L-1) + carry q (L-1))/10 := by\n    exact (congrArg (carry q) he).trans (by rfl)\n  rw [hf, ←hs]\n  omega\n\n"
+        },
+        {
+          "name": "outer_large_overflow",
+          "text": "theorem outer_large_overflow (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hlarge : 10 ≤ q 0) : carry q L = 1 := by\n  have hp := carry_bounded q L ha.2.2.1 (L-1) (by omega)\n  have he : L=L-1+1 := by have := ha.1; omega\n  have hs := ha.2.2.2.1 0 ha.1\n  simp only [Nat.sub_zero] at hs\n  have hf : carry q L = (q (L-1) + carry q (L-1))/10 := by\n    exact (congrArg (carry q) he).trans (by rfl)\n  have hq := ha.2.2.1 0 ha.1\n  rw [hf, ←hs]\n  omega\n"
+        }
+      ]
+    }
+  ],
+  "accepted_restore": {
+    "git_blob_sha": "d90ba13dc3af3473a9c46c2515b8caac0d48da79",
+    "bytes": 122902,
+    "sha256": "15c567e196eac65761fbb62742a4bdf42b71663a11c96ef6b2c49e0614244485"
+  },
+  "pending_dependency_cohort": {
+    "activation": "eb6fe5896186c11bdf8d4f0dc1189f44330401dc",
+    "run": 52620181824
+  },
+  "scope": [
+    "Finite reverse prefix reset removes the unknown carry before the mirrored suffix.",
+    "All emissions, symmetry and carries belong to the same original row and its actual successor.",
+    "The one-coefficient corollary reuses the two established outer-coefficient theorems and excludes neutral9.",
+    "The combined conclusion adds next global clock to the established source-port/three-reset physical interface.",
+    "No next global carry is assumed, and no reset recurrence, actual196 entry or all-time result is concluded."
+  ],
+  "native_calls": 0,
+  "accepted_compile": 0,
+  "accepted_replay": 0,
+  "P196": "UNDECIDED"
+}
