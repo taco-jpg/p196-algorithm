@@ -1,0 +1,91 @@
+import FamGap
+
+/-! An arithmetic restriction on the spatial pattern and the preceding
+six real signed carry sums. -/
+set_option autoImplicit false
+namespace DecimalFam5
+open Agent107.FoldedTransducer FoldedDecimal DecimalDigits Lychrel196 Canonical121
+open Agent119.EightFamilies
+
+theorem beyond100 {t r : Nat} (hit : orbit 196 t = 55 * (10^(2*r+2)+1)) :
+    100 < t := by
+  have hp : Palindrome (orbit 196 t) := by
+    rw [hit]
+    exact fam_palindrome 5 r (by decide) (by decide)
+  exact Nat.lt_of_not_ge (fun h => no_palindrome_through_100 t h hp)
+
+private theorem residue (o z : Int) (h11 : o % 11 = 0) (he : 2*o = 11-5*z) :
+    o % 55 = 33 ∧ (o ≤ -22 ∨ 33 ≤ o) ∧ (z ≤ -11 ∨ 11 ≤ z) := by
+  have h5 : o % 5 = 3 := by omega
+  have h55 : o % 55 = 33 := by omega
+  omega
+
+private theorem limits (o : Int) {xs : List Nat} {c : Option Nat}
+    (hz : Spaced 14 true xs c) (hfirst : xs = [] ∨ xs.head? = some 14) (h11 : o % 11 = 0) (he : 2*o = 11-5*phase xs) :
+    o % 55 = 33 ∧ (o ≤ -22 ∨ 33 ≤ o) ∧
+    5 ≤ evens xs ∧ 3 * evens xs ≤ xs.length ∧
+    (0 < o → 6 ≤ evens xs) := by
+  obtain ⟨hc,hd,hf⟩ := residue o _ h11 he
+  obtain ⟨hlo,hhi,hx⟩ := hz.gap_bound (by decide)
+  have h0 : orient xs = 1 := by
+    rcases hfirst with h|h
+    · subst xs
+      rfl
+    · cases xs with
+      | nil => rfl
+      | cons a as =>
+          have h14 : a = 14 := Option.some.inj h
+          subst a
+          rfl
+  exact ⟨hc,hd,by omega,by omega,by omega⟩
+
+/-- Uniform elimination of every row with fewer than five positive even
+gaps. Positive alternating digit sum requires at least six such gaps. -/
+theorem orbit_gap_filter (t r : Nat) (hit : orbit 196 t = 55 * (10^(2*r+2)+1))
+    (d : Nat → Nat) (L : Nat) (hc : Canonical (orbit 196 (t-4)) d L) :
+    alt d L % 55 = 33 ∧ (alt d L ≤ -22 ∨ 33 ≤ alt d L) ∧
+    ∃ xs, (atTime (t-4)).pairs = 10 :: xs ∧
+      Spaced 14 true xs (atTime (t-4)).center ∧
+      2 * alt d L = 11 - 5 * phase xs ∧
+      5 ≤ evens xs ∧ 3 * evens xs ≤ xs.length ∧
+      (0 < alt d L → 6 ≤ evens xs) := by
+  have ht := beyond100 hit
+  obtain ⟨xs,hx,hfirst,hz⟩ := orbit_spacing t r hit
+  have hc' := (hz.balance (by decide)).1
+  have hodd : (V (t-4)).1 % 2 ≠ 0 := by
+    intro hh
+    have h0 : (atTime (t-4)).center = none := if_pos hh
+    rw [h0] at hc'
+    simp at hc'
+  have hfold := odd_fold_alt (V_adm (t-4)) hodd
+  change _ = 9 + deviation (atTime (t-4)).pairs (atTime (t-4)).center at hfold
+  rw [hx, deviation, hz.deviation_eq (by decide)] at hfold
+  obtain ⟨u,hu,hrep⟩ := V_rep (t-4)
+  have had := (same_alt hc hu).2
+  rw [← alt_congr hrep, alt_columns,if_neg hodd,had] at hfold
+  have he : 2 * alt d L = 11 - 5*phase xs := by omega
+  have hm : alt d L % 11 = 0 := by
+    rw [alt_mod11, hc.2.2.2]
+    have hm := Nat.mod_eq_zero_of_dvd (orbit196_dvd11 (t-4) (by omega))
+    omega
+  obtain ⟨h55,habs,hnum,hspan,hpos⟩ := limits _ hz hfirst hm he
+  exact ⟨h55,habs,xs,hx,hz,he,hnum,hspan,hpos⟩
+
+/-- The mod-55 filter uses only parity and signed outgoing carry sums in
+the six additions from t−10 through t−5. The time floor is a consequence
+of the existing no-palindrome-through-100 theorem. -/
+theorem prior_six (t r : Nat) (hit : orbit 196 t = 55 * (10^(2*r+2)+1))
+    (W : Nat → Nat) (K : Nat → Int) (hw : Window (orbit 196 (t-10)) W K) :
+    oddCell W K 6 % 55 = 33 ∧ (oddCell W K 6 ≤ -22 ∨ 33 ≤ oddCell W K 6) := by
+  have ht := beyond100 hit
+  obtain ⟨d,hc,_⟩ := V_rep (t-4)
+  have hh := orbit_gap_filter t r hit d _ hc
+  have hstep : Canonical (orbit 196 (t-10+6)) d (V (t-4)).1 := by
+    rw [show t-10+6 = t-4 by omega]
+    exact hc
+  rw [← (actual196_memory (t-10) (by omega) W K hw d _ hstep).1]
+  exact ⟨hh.1,hh.2.1⟩
+
+#print axioms orbit_gap_filter
+#print axioms prior_six
+end DecimalFam5
