@@ -1,0 +1,1 @@
+(function(input){let current=input.baseline;for(const g of input.groups){if(current.slice(g.start_utf16,g.start_utf16+g.before.length)!==g.before)throw Error("Exact positional baseline changed");current=current.slice(0,g.start_utf16)+g.after+current.slice(g.start_utf16+g.before.length);}return current;})

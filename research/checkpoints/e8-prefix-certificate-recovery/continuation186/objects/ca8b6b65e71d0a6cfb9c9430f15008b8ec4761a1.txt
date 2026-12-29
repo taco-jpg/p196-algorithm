@@ -1,0 +1,82 @@
+(function Q14Preparation04RepresentationRecovery(I,G){
+ const checks=[],ck=(name,c)=>checks.push({name,status:c===true?"PASS":"FAIL"});
+ const key=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.type==="blob"?{size:e.size}:{})});
+ const norm=a=>a.map(key).sort((x,y)=>x.path.localeCompare(y.path)),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const {actual:a,whole:w,precreate:p,root_readback:r,parts_index:pi,parts,static_inputs:si,static_checks:sc}=I;
+ ck("frozen subject commit",a.candidate===w.candidate&&w.candidate==="dcee13acd8d647e8f5b4ddb758199a118221e41d");
+ ck("fixed sole ROOT184",w.commit.parents.length===1&&w.commit.parents[0].sha==="4f556474baf9b1323afc3acba468c9c0ee84643c");
+ ck("root complete commit-alias response",a.root_alias.body.truncated===false&&a.root_alias.body.sha===w.candidate);
+ ck("root alias exact requested candidate",a.root_alias.url.endsWith("/git/trees/"+w.candidate));
+ ck("actual root canonical bytes",G.treeHash(a.root_alias.body.tree)===w.plan.tree&&w.commit.tree.sha===w.plan.tree);
+ ck("actual root full preserved entries",eq(norm(a.root_alias.body.tree),norm(w.observed[w.plan.tree].tree)));
+ const byPath=Object.fromEntries(w.plan.nodes.map(n=>[n.path,n]));
+ const represented=new Map([["",w.plan.tree]]);
+ for(const rec of a.contents_records){
+   const n=byPath[rec.path],raw=rec.complete_contents;
+   ck("complete Contents array "+rec.path,Array.isArray(raw)&&rec.truncated===false&&raw.length===n.entries.length);
+   ck("Contents candidate ref "+rec.path,rec.url.endsWith("?ref="+w.candidate));
+   ck("Contents unique actual names "+rec.path,new Set(raw.map(x=>x.name)).size===raw.length);
+   const converted=[];
+   for(const x of raw){
+     const e=n.entries.find(z=>z.path===x.name),ty=x.type==="dir"?"tree":x.type==="file"?"blob":"UNSUPPORTED";
+     ck("actual Contents path "+x.path,x.path===rec.path+"/"+x.name);
+     ck("actual Contents type "+x.path,!!e&&e.type===ty);
+     ck("actual Contents SHA "+x.path,!!e&&e.sha===x.sha);
+     ck("selected mode domain "+x.path,!!e&&((ty==="tree"&&e.mode==="040000")||(ty==="blob"&&["100644","100755"].includes(e.mode))));
+     if(ty==="blob")ck("actual Contents byte size "+x.path,e?.size===x.size);
+     if(!e)continue;converted.push({path:x.name,type:ty,mode:e.mode,sha:x.sha,...(ty==="blob"?{size:x.size}:{})});
+   }
+   ck("mode-aware canonical reconstruction "+rec.path,G.treeHash(converted)===rec.sha&&rec.sha===n.sha);
+   ck("full reconstructed entry equality "+rec.path,eq(norm(converted),norm(rec.reconstructed_entries)));
+   ck("full observed equality "+rec.path,eq(norm(converted),norm(w.observed[n.sha].tree)));
+   represented.set(rec.path,rec.sha);
+ }
+ const recursive=p.complete_predecessor_recursive_metadata;
+ for(const x of recursive){
+   ck("complete saved recursive metadata "+x.path,x.metadata.truncated===false&&x.metadata.sha===x.sha);
+   const direct=x.metadata.tree.filter(e=>!e.path.includes("/"));
+   ck("saved recursive root canonical hash "+x.path,G.treeHash(direct)===x.sha);
+ }
+ for(const rec of a.reused_unchanged_nodes){
+   const root=recursive.find(x=>rec.source_path===x.path||rec.source_path.startsWith(x.path+"/"));
+   ck("reused node exact source authority "+rec.path,!!root&&rec.origin==="FULL_ROOT184_PREDECESSOR_RECURSIVE_METADATA");
+   if(!root)continue;
+   const rel=rec.source_path===root.path?"":rec.source_path.slice(root.path.length+1);
+   const authority=rel?root.metadata.tree.find(e=>e.path===rel):{sha:root.sha,type:"tree",mode:"040000"};
+   ck("reused actual tree identity "+rec.path,authority?.sha===rec.sha&&authority.type==="tree"&&authority.mode==="040000");
+   const prefix=rel?rel+"/":"";
+   const direct=root.metadata.tree.filter(e=>e.path.startsWith(prefix)&&!e.path.slice(prefix.length).includes("/")).map(e=>({...e,path:e.path.slice(prefix.length)}));
+   ck("reused full recursive subtree hash "+rec.path,G.treeHash(direct)===rec.sha);
+   ck("reused complete actual metadata "+rec.path,rec.metadata.truncated===false&&eq(norm(direct),norm(rec.metadata.tree)));
+   ck("reused observed full body "+rec.path,eq(norm(direct),norm(w.observed[rec.sha].tree)));
+   represented.set(rec.path,rec.sha);
+ }
+ ck("complete21 representation coverage",represented.size===21&&w.plan.nodes.every(n=>represented.get(n.path)===n.sha));
+ for(const n of w.plan.nodes){
+   ck("canonical represented node "+n.path,G.treeHash(w.observed[n.sha].tree)===n.sha);
+   if(!n.path)continue;const i=n.path.lastIndexOf("/"),parent=i<0?"":n.path.slice(0,i),name=n.path.slice(i+1),pn=byPath[parent];
+   const e=w.observed[pn.sha].tree.find(x=>x.path===name);
+   ck("actual parent-child chain "+n.path,e?.sha===n.sha&&e.type==="tree"&&e.mode==="040000");
+ }
+ ck("six exact preserved input parts",parts.length===6&&pi.parts.length===6);
+ for(let i=0;i<parts.length;i++){
+   const pin=G.textPin(parts[i]);ck("full part identity "+i,eq(pin,pi.parts[i].pin));
+   ck("exact part character boundaries "+i,parts[i].length===pi.parts[i].end_character-pi.parts[i].start_character);
+ }
+ const joined=parts.join("");ck("whole reconstructed input identity",eq(G.textPin(joined),pi.complete_text_identity));
+ ck("whole input body exactly parsed",eq(JSON.parse(joined),w));
+ ck("no nonexistent standalone whole object",pi.standalone_whole_saved===false&&pi.standalone_whole_remote_claim===false);
+ ck("Root known-body readback exact authority",r.status==="FULL_BODY_IDENTITY_VERIFIED"&&r.blob.git_blob_sha==="0cbceb8c5f3c4e6333fb682e9c074ebe42a36fff"&&r.blob.bytes===414074&&r.blob.sha256==="bb6d0bef9c11e1312df68a57cf55a892cd348c96a3fb071c54986e797ab88fd7");
+ ck("Root readback subject exact",r.candidate===w.candidate&&r.tree===w.plan.tree&&r.sole_parent===w.commit.parents[0].sha);
+ ck("Root readback no recreate or external action",Object.values(r.actions).every(x=>x===0));
+ const result=I.reproduced_checks;ck("exact saved2175 canonical reproduction",eq(G.textPin(JSON.stringify(result,null,2)+"\n"),{git_blob:r.blob.git_blob_sha,sha256:r.blob.sha256,bytes:r.blob.bytes})&&result.passed===2175&&result.failed===0);
+ for(const pin of Object.values(si.ordinary)){
+   ck("reused complete ordinary body "+pin.git_blob,sc.checks.some(x=>x.name==="full UTF8 body "+pin.git_blob&&x.pass===true));
+   for(const f of ["git_blob","sha256","bytes"])ck("reused verified identity "+pin.git_blob+" "+f,sc.checks.some(x=>x.name==="identity "+pin.git_blob+" "+f&&x.pass===true));
+ }
+ ck("reused author static1685 complete",sc.passed===1685&&sc.failed===0&&sc.checks.every(x=>x.pass===true));
+ ck("no candidate recreation",a.tree_recreation===false||a.tree_recreation===0);
+ ck("zero original and opaque and LOCAL",a.original_requests===0&&a.opaque_body_reads===0&&a.LOCAL_reads===0);
+ const failed=checks.filter(x=>x.status==="FAIL").length;
+ return{schema:"p196.q14-preparation04.recovered-complete-representation-checks.v2",status:failed?"FAIL":"PASS",passed:checks.length-failed,failed,checks,candidate:w.candidate,tree:w.plan.tree,counts:{Contents_arrays:a.contents_records.length,reused_nodes:a.reused_unchanged_nodes.length,complete_nodes:represented.size,source_parts:parts.length,inherited_full_ordinary:Object.keys(si.ordinary).length},qualification:"Contents modes come from sealed complete entries and are validated by exact canonical tree identity and actual parent-child chains; raw Contents does not expose mode. Earlier cache-only4282-check output is historical, not asserted reproduced.",actions:{original:0,ownlog:0,opaque:0,LOCAL:0,ref:0,runtime:0}};
+})

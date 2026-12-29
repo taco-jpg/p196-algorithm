@@ -1,0 +1,15 @@
+(function(I){const H=eval(I.hash),T=eval(I.treeUtility),p=JSON.parse(I.prediction),c=I.commit,checks=[];
+const add=(name,pass,detail)=>checks.push({name,pass:!!pass,...(detail===undefined?{}:{detail})});
+const entries=t=>T(t.tree,H).entries;
+add("candidate_sha",c.sha===I.candidate);add("sole_fixed_parent",c.parents.length===1&&c.parents[0].sha===p.fixed_parent.commit);add("exact_root",c.tree.sha===p.predicted_root);
+const actual=new Map(I.actual.map(x=>[x.path,x]));
+for(const n of p.new_nodes){const a=actual.get(n.path);add("complete:"+n.path,!!a&&!a.truncated);add("canonical:"+n.path,!!a&&T(a.tree,H).sha===n.sha);add("count:"+n.path,a?.tree.length===n.tree.length);
+ const got=Object.fromEntries((a?.tree||[]).map(e=>[e.path,e]));for(const e of n.tree){const f=got[e.path];add("entry:"+n.path+"/"+e.path,!!f&&e.mode===f.mode&&e.type===f.type&&e.sha===f.sha);}}
+for(const b of p.base_nodes){add("base_canonical:"+b.path,T(b.tree,H).sha===b.sha);const a=actual.get(b.path),got=Object.fromEntries(a.tree.map(e=>[e.path,e]));for(const e of b.tree){const allow=(b.path===""&&e.path==="research")||(b.path==="research"&&e.path==="checkpoints");if(allow){add("ancestor_changed:"+b.path+"/"+e.path,e.type==="tree"&&got[e.path].type==="tree");}else{const g=got[e.path];add("no_old_change:"+b.path+"/"+e.path,!!g&&e.mode===g.mode&&e.type===g.type&&e.sha===g.sha);}}}
+const leaves=[];const prefix=I.prefix;function walk(path){const t=actual.get(path);if(!t)throw Error("missing node "+path);for(const e of t.tree){const p=path+"/"+e.path;if(e.type==="tree")walk(p);else leaves.push({path:p,mode:e.mode,type:e.type,sha:e.sha});}}walk(prefix);
+add("exact_leaf_count",leaves.length===p.additions.length&&leaves.length===46);
+const expected=new Map(p.additions.map(x=>[x.path,x]));
+for(const l of leaves){const e=expected.get(l.path);add("physical:"+l.path,!!e&&e.sha===l.sha&&e.mode===l.mode&&e.type===l.type);}
+add("single_checkpoint_addition",actual.get("research/checkpoints").tree.length===p.base_nodes.find(x=>x.path==="research/checkpoints").tree.length+1);
+add("no_extra_root_research_entries",actual.get("").tree.length===p.base_nodes.find(x=>x.path==="").tree.length&&actual.get("research").tree.length===p.base_nodes.find(x=>x.path==="research").tree.length);
+return {schema:"p196.e8-late-terminal-double-nine-whole-candidate-checks.v1",status:checks.every(x=>x.pass)?"PASS_COMPLETE_ADDITIVE_CANDIDATE":"FAIL",checks,check_count:checks.length,failed:checks.filter(x=>!x.pass),additions:46,changed_nodes:9,compiled:false,ref_created:false};})

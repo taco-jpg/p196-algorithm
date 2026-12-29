@@ -1,0 +1,145 @@
+{
+  "baseline": "#!/usr/bin/env python3\n\"\"\"Reconstruct one saved original archive and retain its exact fixed result member.\"\"\"\nfrom pathlib import Path, PurePosixPath\nimport argparse,hashlib,json,os,resource,stat,time,zipfile\nARCHIVE_SHA = \"4ce79566da1fd0facaab8c6264f783d3b1c5402c6a0e3467f45a590b69d7b827\"\nARCHIVE_BYTES = 115306552\nMANIFEST_SHA = \"dedde12155b82197f55586dabef94b29a91f9b5857cc1d66ae02532eedac19dd\"\nMANIFEST_BYTES = 9681\nPARTS_DIR = \"reports/research/EightPhaseNineSeventhCarry625Native02/52311659576/original_archives/18059406111\"\nDIRECTORY_REL = \"research/ci/e8_seventh_after_sixth625_intake01_v1/ORIGINAL_ARCHIVE_DIRECTORY.json\"\nDIRECTORY_SHA = \"be02bbf4ce35bf909dad3e7b33e166a9dc675b7900de2893cff16fa645e27cb5\"\nDIRECTORY_BYTES = 652967\nMEMBER = \"result_packet/native_result.zip\"\nMEMBER_SHA = \"1f7508795964a98646cd656a30a5f897003b772a3eafbc28df94b5e8c662af55\"\nMEMBER_BYTES = 26070502\nMEMBER_GIT = \"2dcd378d5566e66864063ac6360e7eb5e98bb411\"\nMEMBER_CRC = 2052139093\nMEMBER_COMPRESSED = 25743442\nMEMBER_REL = \"reports/research/EightPhaseNineSeventhCarry625Native02/52311659576/original_output/result_packet/native_result.zip\"\nCHUNK=4194304\nMEMBER_CAP=64*1024**2\nEXPANDED_CAP=512*1024**2\nENTRY_CAP=10000\ndef sha(p):\n    h=hashlib.sha256()\n    with p.open('rb') as f:\n        for b in iter(lambda:f.read(1048576),b''):h.update(b)\n    return h.hexdigest()\ndef record(p,d):\n    tmp=p.with_name(p.name+'.tmp')\n    with tmp.open('x') as f:json.dump(d,f,indent=2,sort_keys=True);f.write('\\n')\n    tmp.replace(p)\ndef unique(pairs):\n    out={}\n    for key,value in pairs:\n        assert key not in out\n        out[key]=value\n    return out\ndef relative(name):\n    assert isinstance(name,str) and name and '\\\\' not in name and '\\x00' not in name\n    path=PurePosixPath(name)\n    assert not path.is_absolute() and all(x not in ('','.','..') for x in path.parts)\n    assert path.as_posix()==name.rstrip('/')\n    return path\ndef main():\n    if not __debug__: raise RuntimeError('Python optimization is not permitted')\n    parser=argparse.ArgumentParser(description=__doc__)\n    for key in ['repository-root','manifest','manifest-sha256','directory','directory-sha256','output','receipt']:\n        parser.add_argument('--'+key,required=True)\n    args=parser.parse_args()\n    root=Path(args.repository_root).absolute()\n    assert root==root.resolve() and root.is_dir() and not root.is_symlink()\n    mf=Path(args.manifest).absolute();df=Path(args.directory).absolute()\n    out=Path(args.output).absolute();receipt=Path(args.receipt).absolute()\n    assert mf==root/PARTS_DIR/'PARTS.json' and out==root/MEMBER_REL\n    assert df==root/DIRECTORY_REL\n    assert args.manifest_sha256==MANIFEST_SHA and args.directory_sha256==DIRECTORY_SHA\n    for path,size,digest in [(mf,MANIFEST_BYTES,MANIFEST_SHA),(df,DIRECTORY_BYTES,DIRECTORY_SHA)]:\n        assert path==path.resolve() and path.is_file() and not path.is_symlink()\n        assert path.stat().st_size==size and sha(path)==digest\n    manifest=json.loads(mf.read_text(),object_pairs_hook=unique)\n    expected=json.loads(df.read_text(),object_pairs_hook=unique)\n    assert set(manifest)=={'archive_bytes','archive_sha256','artifact_id','parts','recompression'}\n    assert manifest['artifact_id']==18059406111 and manifest['recompression'] is False\n    assert manifest['archive_bytes']==ARCHIVE_BYTES and manifest['archive_sha256']==ARCHIVE_SHA\n    assert expected['schema']=='e8-seventh-saved-original-archive-directory-v1'\n    observation=expected['historical_first_collector_directory_observation']\n    assert observation['artifact_id']==18059406111\n    assert observation['archive_bytes']==ARCHIVE_BYTES and observation['archive_sha256']==ARCHIVE_SHA\n    assert observation['member_count']==1924 and observation['expanded_bytes']==308278462\n    assert observation['maximum_regular_member_bytes']==39635184\n    assert len(manifest['parts'])==28\n    assert out==out.resolve() and receipt==receipt.resolve()\n    assert out.parent.is_dir() and receipt.parent.is_dir() and not receipt.is_relative_to(root)\n    archive=receipt.parent.parent/'saved_originals/original_output.zip'\n    assert archive==archive.resolve() and archive.parent.is_dir()\n    partial=archive.with_name(archive.name+'.partial')\n    member_partial=out.with_name(out.name+'.partial')\n    for path in [out,receipt,archive,partial,member_partial]:\n        assert not os.path.lexists(path)\n    assert partial.parent.stat().st_dev==archive.parent.stat().st_dev\n    paths=[]\n    for i,binding in enumerate(manifest['parts']):\n        assert set(binding)=={'offset','path','bytes','sha256','git_blob_sha'}\n        assert type(binding['offset']) is int and binding['offset']==i*CHUNK\n        assert binding['path']==PARTS_DIR+f'/part-{i:03d}.bin'\n        assert type(binding['bytes']) is int and binding['bytes']==min(CHUNK,ARCHIVE_BYTES-i*CHUNK)\n        assert len(binding['sha256'])==64 and all(x in '0123456789abcdef' for x in binding['sha256'])\n        assert len(binding['git_blob_sha'])==40 and all(x in '0123456789abcdef' for x in binding['git_blob_sha'])\n        path=root/binding['path'];before=path.lstat()\n        assert path==path.resolve() and stat.S_ISREG(before.st_mode) and not path.is_symlink()\n        assert before.st_size==binding['bytes']\n        assert path not in (out,receipt,archive,partial,member_partial)\n        paths.append(path)\n    rec={'status':'RECONSTRUCTION_STARTED','manifest_sha256':MANIFEST_SHA,'directory_sha256':DIRECTORY_SHA,\n         'expected_archive_sha256':ARCHIVE_SHA,'expected_archive_bytes':ARCHIVE_BYTES,\n         'selected_member':MEMBER,'expected_member_sha256':MEMBER_SHA,'expected_member_bytes':MEMBER_BYTES,\n         'producer_sha256':sha(Path(__file__)),'proof_actions':0,'intake_invocations':0,\n         'original_acquisitions':0,'recompression':False}\n    record(receipt,rec);started=time.monotonic()\n    os.sched_setaffinity(0,{min(os.sched_getaffinity(0))})\n    resource.setrlimit(resource.RLIMIT_CORE,(0,0))\n    resource.setrlimit(resource.RLIMIT_CPU,(90,90))\n    resource.setrlimit(resource.RLIMIT_AS,(512*1024**2,512*1024**2))\n    try:\n        whole=hashlib.sha256();total=0\n        with partial.open('xb') as target:\n            for path,binding in zip(paths,manifest['parts']):\n                h=hashlib.sha256();n=0\n                part_git=hashlib.sha1(('blob '+str(binding['bytes'])+'\\0').encode('ascii'))\n                before=path.stat()\n                with path.open('rb') as source:\n                    for block in iter(lambda:source.read(1048576),b''):\n                        n+=len(block);assert n<=binding['bytes']\n                        h.update(block);whole.update(block);part_git.update(block);target.write(block)\n                after=path.stat()\n                assert (before.st_dev,before.st_ino,before.st_mode,before.st_size,before.st_mtime_ns,before.st_ctime_ns)==(after.st_dev,after.st_ino,after.st_mode,after.st_size,after.st_mtime_ns,after.st_ctime_ns)\n                assert n==binding['bytes'] and h.hexdigest()==binding['sha256']\n                assert part_git.hexdigest()==binding['git_blob_sha']\n                total+=n\n            target.flush();os.fsync(target.fileno())\n        assert total==ARCHIVE_BYTES and whole.hexdigest()==ARCHIVE_SHA\n        assert sha(mf)==MANIFEST_SHA and sha(df)==DIRECTORY_SHA and not os.path.lexists(archive)\n        partial.replace(archive)\n        rec.update(status='EXACT_OUTER_ARCHIVE_RECONSTRUCTED',archive_sha256=whole.hexdigest(),archive_bytes=total,\n                   original_parts=28,outer_original_retained=str(archive))\n        record(receipt,rec)\n        with zipfile.ZipFile(archive) as source:\n            infos=source.infolist()\n            names=[info.filename for info in infos]\n            assert len(infos)==len(set(names))==1924 and len(infos)<=ENTRY_CAP\n            assert sum(info.file_size for info in infos)==308278462<=EXPANDED_CAP\n            observed=[]\n            for info in infos:\n                relative(info.filename)\n                assert not info.flag_bits&1\n                mode=info.external_attr>>16\n                if info.is_dir():\n                    assert stat.S_ISDIR(mode) and info.file_size==0\n                else:\n                    assert stat.S_ISREG(mode) and 0<=info.file_size<=MEMBER_CAP\n                observed.append({'bytes':info.file_size,'compressed_bytes':info.compress_size,\n                    'crc32':info.CRC,'directory':info.is_dir(),'name':info.filename,'original_zip_mode':oct(mode)})\n            assert observed==observation['members']\n            assert max((info.file_size for info in infos if not info.is_dir()),default=0)==39635184\n            selected=[info for info in infos if info.filename==MEMBER]\n            assert len(selected)==1\n            info=selected[0]\n            assert not info.is_dir() and info.file_size==MEMBER_BYTES and info.compress_size==MEMBER_COMPRESSED\n            assert info.CRC==MEMBER_CRC and info.external_attr>>16==0o100644\n            value=hashlib.sha256();git_value=hashlib.sha1(('blob '+str(MEMBER_BYTES)+'\\0').encode('ascii'));count=0\n            with source.open(info) as incoming,member_partial.open('xb') as target:\n                for block in iter(lambda:incoming.read(1048576),b''):\n                    count+=len(block);assert count<=MEMBER_BYTES\n                    target.write(block);value.update(block);git_value.update(block)\n                target.flush();os.fsync(target.fileno())\n            assert count==MEMBER_BYTES and value.hexdigest()==MEMBER_SHA and git_value.hexdigest()==MEMBER_GIT\n        assert sha(archive)==ARCHIVE_SHA and sha(mf)==MANIFEST_SHA and sha(df)==DIRECTORY_SHA\n        assert not os.path.lexists(out)\n        member_partial.replace(out)\n        rec.update(status='EXACT_SAVED_ORIGINAL_AND_RESULT_MEMBER_RECONSTRUCTED',\n            member_bytes=count,member_sha256=value.hexdigest(),member_git_blob_sha=git_value.hexdigest(),\n            selected_member_crc32=MEMBER_CRC,outer_directory_entries=1924,\n            outer_expanded_bytes=308278462,inner_archive_expanded=False,original_parts_unchanged=True)\n    except BaseException as error:\n        rec.update(status='FAILED_NO_GATE',error_type=type(error).__name__);raise\n    finally:\n        rec['seconds']=time.monotonic()-started;record(receipt,rec)\n    print(json.dumps(rec,sort_keys=True))\nif __name__=='__main__':main()\n",
+  "upper_groups": [
+    {
+      "id": "ARCHIVE_SHA",
+      "before": "ARCHIVE_SHA = \"4ce79566da1fd0facaab8c6264f783d3b1c5402c6a0e3467f45a590b69d7b827\"",
+      "after": "ARCHIVE_SHA = \"9228c3728092a2fb277f6824fd2f0e94a729718d2bb07070d224ef74441ffee1\"",
+      "count": 1
+    },
+    {
+      "id": "ARCHIVE_BYTES",
+      "before": "ARCHIVE_BYTES = 115306552",
+      "after": "ARCHIVE_BYTES = 119517847",
+      "count": 1
+    },
+    {
+      "id": "MANIFEST_SHA",
+      "before": "MANIFEST_SHA = \"dedde12155b82197f55586dabef94b29a91f9b5857cc1d66ae02532eedac19dd\"",
+      "after": "MANIFEST_SHA = \"4e73c98b0a9ca4fb36e9cd5d320d13a63c807d14487cafbefe08bfca06e6cf00\"",
+      "count": 1
+    },
+    {
+      "id": "MANIFEST_BYTES",
+      "before": "MANIFEST_BYTES = 9681",
+      "after": "MANIFEST_BYTES = 9905",
+      "count": 1
+    },
+    {
+      "id": "PARTS_DIR",
+      "before": "PARTS_DIR = \"reports/research/EightPhaseNineSeventhCarry625Native02/52311659576/original_archives/18059406111\"",
+      "after": "PARTS_DIR = \"reports/research/EightUpperTailTenSixth625Native03/52387992084/original_archives/18089732637\"",
+      "count": 1
+    },
+    {
+      "id": "DIRECTORY_REL",
+      "before": "DIRECTORY_REL = \"research/ci/e8_seventh_after_sixth625_intake01_v1/ORIGINAL_ARCHIVE_DIRECTORY.json\"",
+      "after": "DIRECTORY_REL = \"research/ci/e8_upper_seventh_common625_intake01_v1/UPPER_ORIGINAL_ARCHIVE_DIRECTORY.json\"",
+      "count": 1
+    },
+    {
+      "id": "DIRECTORY_SHA",
+      "before": "DIRECTORY_SHA = \"be02bbf4ce35bf909dad3e7b33e166a9dc675b7900de2893cff16fa645e27cb5\"",
+      "after": "DIRECTORY_SHA = \"f89fcb7353b0c73a67d519df3a8915956b19f96c651b17815aeb4aedeb32eed7\"",
+      "count": 1
+    },
+    {
+      "id": "DIRECTORY_BYTES",
+      "before": "DIRECTORY_BYTES = 652967",
+      "after": "DIRECTORY_BYTES = 644790",
+      "count": 1
+    },
+    {
+      "id": "MEMBER_SHA",
+      "before": "MEMBER_SHA = \"1f7508795964a98646cd656a30a5f897003b772a3eafbc28df94b5e8c662af55\"",
+      "after": "MEMBER_SHA = \"b9becd4a8bc65bbbba630477bda01fd0f06b1d798731ff4fcd7578744d5d7294\"",
+      "count": 1
+    },
+    {
+      "id": "MEMBER_BYTES",
+      "before": "MEMBER_BYTES = 26070502",
+      "after": "MEMBER_BYTES = 28137556",
+      "count": 1
+    },
+    {
+      "id": "MEMBER_GIT",
+      "before": "MEMBER_GIT = \"2dcd378d5566e66864063ac6360e7eb5e98bb411\"",
+      "after": "MEMBER_GIT = \"76634dd709e72966c1d673b0acd5dd7f379f3e18\"",
+      "count": 1
+    },
+    {
+      "id": "MEMBER_CRC",
+      "before": "MEMBER_CRC = 2052139093",
+      "after": "MEMBER_CRC = 2993163172",
+      "count": 1
+    },
+    {
+      "id": "MEMBER_COMPRESSED",
+      "before": "MEMBER_COMPRESSED = 25743442",
+      "after": "MEMBER_COMPRESSED = 27779686",
+      "count": 1
+    },
+    {
+      "id": "MEMBER_REL",
+      "before": "MEMBER_REL = \"reports/research/EightPhaseNineSeventhCarry625Native02/52311659576/original_output/result_packet/native_result.zip\"",
+      "after": "MEMBER_REL = \"reports/research/EightUpperTailTenSixth625Native03/52387992084/original_output/result_packet/native_result.zip\"",
+      "count": 1
+    },
+    {
+      "id": "artifact_id",
+      "before": "==18059406111",
+      "after": "==18089732637",
+      "count": 2
+    },
+    {
+      "id": "directory_schema",
+      "before": "e8-seventh-saved-original-archive-directory-v1",
+      "after": "e8-upper-saved-original-archive-directory-v1",
+      "count": 1
+    },
+    {
+      "id": "member_count",
+      "before": "==1924",
+      "after": "==1922",
+      "count": 2
+    },
+    {
+      "id": "receipt_member_count",
+      "before": "outer_directory_entries=1924",
+      "after": "outer_directory_entries=1922",
+      "count": 1
+    },
+    {
+      "id": "expanded_bytes",
+      "before": "==308278462",
+      "after": "==317107642",
+      "count": 2
+    },
+    {
+      "id": "receipt_expanded_bytes",
+      "before": "outer_expanded_bytes=308278462",
+      "after": "outer_expanded_bytes=317107642",
+      "count": 1
+    },
+    {
+      "id": "part_count",
+      "before": "==28",
+      "after": "==29",
+      "count": 1
+    },
+    {
+      "id": "receipt_parts",
+      "before": "original_parts=28",
+      "after": "original_parts=29",
+      "count": 1
+    }
+  ],
+  "seventh_groups": [
+    {
+      "id": "directory_alias",
+      "before": "DIRECTORY_REL = \"research/ci/e8_seventh_after_sixth625_intake01_v1/ORIGINAL_ARCHIVE_DIRECTORY.json\"",
+      "after": "DIRECTORY_REL = \"research/ci/e8_upper_seventh_common625_intake01_v1/SEVENTH_ORIGINAL_ARCHIVE_DIRECTORY.json\"",
+      "count": 1
+    }
+  ]
+}

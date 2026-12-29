@@ -1,0 +1,90 @@
+function VerifyC10Source(I,G){
+ const checks=[],certificates=[],add=(name,pass,detail)=>checks.push({name,pass:Boolean(pass),...(detail===undefined?{}:{detail})});
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),sum=(a,b)=>[a[0]+b[0],a[1]+b[1]],quo=a=>[Math.floor(a[0]/10),Math.floor(a[1]/10)];
+ const rem=a=>Math.floor(a[0]/10)===Math.floor(a[1]/10)?[a[0]%10,a[1]%10]:[0,9];
+ const subset=(a,b)=>b[0]<=a[0]&&a[1]<=b[1];
+ const parse=eval("("+I.declaration_parser+")"),parseClaims=eval("("+I.claim_parser+")"),own=parse(I.source),byName=Object.fromEntries(own.map(d=>[d.name,d]));
+ add("complete current source identity",same(G.textPin(I.source),I.source_pin));
+ add("complete exact provider identity",same(G.textPin(I.provider),I.provider_pin));
+ add("complete deterministic source generation",eval("("+I.generator+")")(I.design)===I.source);
+ add("exact single Boundary import",same([...I.source.matchAll(/^import (.+)$/gm)].map(m=>m[1]),[I.design.only_import]));
+ add("seventeen complete declarations",own.length===17);
+ add("one exact public endpoint",same(own.filter(d=>!d.private).map(d=>d.name),["returning_phase_thirteen_ten_corner_impossible"]));
+ add("no extra proof axiom or suppression",!/\b(?:sorry|admit|axiom|native_decide|unsafe)\b/.test(I.source.replace(/^#print axioms.*$/gm,""))&&!/set_option/.test(I.source));
+ const scalarNames=["small_carry_zero","middle_carry_one","odd_four_range","nine_ten_even_split","odd_three_range","odd_eleven_twelve_range","even_seven_eight_range","odd_sixteen_seventeen_range","even_thirteen_sixteen_range","even_zero_small","odd_eight_range","even_sixteen_seventeen_range"];
+ for(const d of own)add(d.name+" omega isolation",/\bomega\b/.test(d.body)===scalarNames.includes(d.name));
+ const scalar=[
+ ["small_carry_zero",quo(sum([0,8],[0,1])),[0,0]],
+ ["middle_carry_one",quo(sum([10,18],[0,1])),[1,1]],
+ ["odd_four_range",sum(rem(sum([4,4],[0,1])),rem([5,5])),[9,10]],
+ ["odd_three_range",sum(rem(sum([3,3],[0,1])),rem([4,4])),[7,8]],
+ ["odd_eleven_twelve_range",sum(rem(sum([11,12],[0,1])),rem(sum([11,12],[1,1]))),[3,6]],
+ ["even_seven_eight_range",sum(rem([9,9]),rem([7,8])),[16,17]],
+ ["odd_sixteen_seventeen_range",sum(rem(sum([16,17],[0,1])),rem(sum([16,17],[1,1]))),[13,16]],
+ ["even_thirteen_sixteen_range",sum(rem([10,10]),rem(sum([13,16],[1,1]))),[4,7]],
+ ["odd_eight_range",sum(rem(sum([8,8],[0,1])),rem([8,8])),[16,17]],
+ ["even_sixteen_seventeen_range",sum(rem([13,13]),rem(sum([16,17],[1,1]))),[10,11]]
+ ];
+ for(const [name,derived,claimed]of scalar)add(name+" analytic interval",subset(derived,claimed),{derived,claimed,method:"monotone interval arithmetic; no assignment enumeration"});
+ const splitA9=sum(rem(sum([2,2],quo(sum([9,9],[0,1])))),rem([9,9]));
+ const splitA10=sum(rem(sum([2,2],quo(sum([10,10],[0,1])))),rem([10,10]));
+ add("nine_ten_even_split complete two quotient regions",same(splitA9,[11,12])&&same(splitA10,[3,3]),{a9:splitA9,a10:splitA10,integer_a_inclusive:[9,10],conclusion:[3,11,12]});
+ add("even_zero_small exact remainder identity",byName.even_zero_small.header.includes("(0 + 0) % 10 + (a + 0) % 10 = a")&&8<10,{proof:"0 mod10=0; 0<=a<=8 gives a mod10=a."});
+ const runs=[
+ {name:"phase_thirteen_to_fifteen",initial:{A_13_0:[4,4],A_13_1:[11,11],A_13_2:[3,3],A_13_3:[7,7],A_13_4:[7,7],A_13_5:[5,5]}},
+ {name:"phase_fifteen_three_impossible",initial:{A_15_1:[3,3],A_15_2:[9,9],A_15_3:[12,12],A_15_4:[10,10],A_15_5:[6,6]}},
+ {name:"phase_fifteen_eleven_twelve_impossible",initial:{A_15_1:[11,12],A_15_2:[9,9],A_15_3:[12,12],A_15_4:[10,10],A_15_5:[6,6]}}
+ ];
+ const finalEnvs={};
+ for(const run of runs){
+  const env={...run.initial},val=(k,u,i)=>{const key=k+"_"+u+"_"+i;if(env[key])return env[key];if(k==="L")return[0,1];throw Error("unproved read "+run.name+" "+key);};
+  const aa=(u,i)=>val("A",u,i),ll=(u,i)=>val("L",u,i),hh=(u,i)=>val("H",u,i);
+  for(const c of parseClaims(byName[run.name])){
+   const header=c.text.slice(c.text.indexOf(":")+1,c.text.indexOf(":=")).replace(/\s+/g," ").trim();
+   const eq=/^([ALH]) (\d+) (\d+) = (\d+)$/.exec(header),range=/^(\d+) ≤ ([ALH]) (\d+) (\d+) ∧ \2 \3 \4 ≤ (\d+)$/.exec(header),alias=/^([ALH]) (\d+) (\d+) = ([ALH]) (\d+) (\d+)$/.exec(header);
+   const disj=c.name==="h151"&&run.name==="phase_thirteen_to_fifteen";
+   if(!eq&&!range&&!alias&&!disj)throw Error("unrecognized source claim "+run.name+" "+c.name+" "+header);
+   const target=eq?{k:eq[1],u:+eq[2],i:+eq[3],bound:[+eq[4],+eq[4]]}:range?{k:range[2],u:+range[3],i:+range[4],bound:[+range[1],+range[5]]}:alias?{k:alias[1],u:+alias[2],i:+alias[3],bound:val(alias[4],+alias[5],+alias[6])}:{k:"A",u:15,i:1,bound:[3,12],union:[[3,3],[11,12]]};
+   let rule,from,computed,m;
+   if(target.k==="H"&&(m=/tr\.high_end (\d+)/.exec(c.text))){rule="high_end";from={u:+m[1],i:6};computed=[I.high_ends[m[1]],I.high_ends[m[1]]];}
+   else if(target.k!=="A"&&(m=/tr\.(high|low) (\d+) (\d+)/.exec(c.text))){rule=m[1];from={u:+m[2],i:+m[3]};computed=rule==="high"?quo(sum(aa(from.u,from.i),hh(from.u,from.i+1))):quo(sum(aa(from.u,from.i),ll(from.u,from.i)));}
+   else if(target.k==="A"&&(m=/tr\.(odd|even) (\d+) \(by decide\) (\d+)/.exec(c.text))){rule=m[1];from={u:+m[2],i:+m[3]};computed=rule==="odd"?sum(rem(sum(aa(from.u,from.i),ll(from.u,from.i))),rem(sum(aa(from.u,from.i),hh(from.u,from.i+1)))):sum(rem(sum(aa(from.u,from.i),ll(from.u,from.i))),rem(sum(aa(from.u,from.i-1),hh(from.u,from.i))));}
+   else if((m=/tr\.crop15 (\d+)/.exec(c.text))){rule="crop15";from={u:15,i:+m[1]};computed=sum(rem(sum(aa(15,from.i+1),ll(15,from.i+1))),rem(sum(aa(15,from.i+1),hh(15,from.i+2))));}
+   else if(/tr\.pad15\b/.test(c.text)){rule="pad15";from={u:15,i:5};computed=sum([10,10],ll(15,6));}
+   else if(c.name==="h171"&&run.name==="phase_fifteen_eleven_twelve_impossible"&&c.text.includes("simpa only [h171eq] using h160")){rule="previous_exact_alias";from={u:16,i:0};computed=aa(16,0);}
+   else throw Error("missing exact attachment "+run.name+" "+c.name);
+   if(disj){
+    add(run.name+"."+c.name+" actual correlated low substitution",c.text.includes("rw [tr.low 14 0 (by decide)]")&&same(aa(14,0),[9,10])&&same(aa(14,1),[2,2])&&same(hh(14,1),[0,0]),{actual_A140:aa(14,0),actual_low14_0:ll(14,0)});
+    computed=[3,12];
+   }
+   if(alias)add(run.name+"."+c.name+" exact variable equality",c.text.includes("exact even_zero_small (A 16 0)")&&same(aa(16,1),[0,0])&&same(ll(16,1),[0,0])&&same(hh(16,1),[0,0])&&aa(16,0)[1]<=8,{identity:"(0+0)%10+(a+0)%10=a"});
+   const dest=rule==="high_end"?["H",from.u,6]:rule==="high"?["H",from.u,from.i]:rule==="low"?["L",from.u,from.i+1]:rule==="pad15"?["A",16,5]:rule==="previous_exact_alias"?["A",17,1]:["A",from.u+1,from.i];
+   add(run.name+"."+c.name+" exact field/index",same(dest,[target.k,target.u,target.i]),{rule,from,dest,target});
+   add(run.name+"."+c.name+" sound interval",subset(computed,target.bound),{computed,claimed:target.bound,union:target.union??null});
+   const domain=rule==="odd"?[13,17,19].includes(from.u)&&from.i<=5:rule==="even"?[14,16,18,20].includes(from.u)&&from.i>=1&&from.i<=5:rule==="crop15"?from.i<=4:["pad15","high_end","previous_exact_alias"].includes(rule)?true:from.i<=5;
+   add(run.name+"."+c.name+" exact field domain",domain,{rule,from});
+   if(!subset(computed,target.bound))throw Error("source arithmetic mismatch "+run.name+" "+c.name);
+   env[target.k+"_"+target.u+"_"+target.i]=target.bound;
+   certificates.push({theorem:run.name,name:c.name,header,rule,from,computed,target,full_attachment:c.text});
+  }
+  finalEnvs[run.name]=env;
+ }
+ add("all177 typed actual scan/output claims",certificates.length===177);
+ const A=finalEnvs.phase_fifteen_three_impossible,B=finalEnvs.phase_fifteen_eleven_twelve_impossible;
+ add("first branch exact forbidden tail",[A.A_21_4[0],A.A_21_4[1],A.A_21_5[0],A.A_21_5[1]].join(",")==="9,9,5,5");
+ add("second branch exact forbidden bounds",same(B.A_21_4,[10,11])&&same(B.A_21_5,[7,7]));
+ const providers=parse(I.provider),pd=Object.fromEntries(providers.map(d=>[d.name,d]));
+ add("last5 penultimate supplier exact contract",pd.tail_last_five_penult_le_eight.header.includes("(last : A 21 5=5)")&&pd.tail_last_five_penult_le_eight.header.includes("A 21 4≤8"));
+ add("last7 penultimate supplier exact contract",pd.tail_last_seven_penult_le_nine.header.includes("(last : A 21 5=7)")&&pd.tail_last_seven_penult_le_nine.header.includes("A 21 4≤9"));
+ add("first branch contradiction uses supplier",byName.phase_fifteen_three_impossible.body.includes("tail_last_five_penult_le_eight A L H tr h215")&&9>8);
+ add("second branch contradiction uses supplier",byName.phase_fifteen_eleven_twelve_impossible.body.includes("tail_last_seven_penult_le_nine A L H tr h215")&&10>9);
+ const join=byName.trace_phase_thirteen_ten_corner_impossible.body;
+ add("all three phase15 branches consumed",join.includes("rcases h151 with h3 | h11 | h12")&&join.includes("phase_fifteen_three_impossible A L H tr h3")&&(join.match(/phase_fifteen_eleven_twelve_impossible A L H tr/g)||[]).length===2);
+ const ep=byName.returning_phase_thirteen_ten_corner_impossible.body;
+ for(let i=0;i<6;i++)add("same actual phase13 cap attachment "+i,ep.includes("cell_eq 13 "+i+" (by decide)"),{tail_index:i,cap_distance:6-i});
+ add("same actual trace and full witness",ep.includes("actual_tail_trace k R hk h hw")&&ep.includes("actual_tail_cap k R hw u i hi")&&ep.includes("(hk : 0 < k)")&&ep.includes("ReturningRightCaps (304*k) R")&&ep.includes("(hw : 6 ≤ (R 0).length)"));
+ add("exact six-cell public start",I.design.actual_start.values.every((v,i)=>ep.includes("capCell k R 13 "+(6-i)+" = "+v)));
+ add("all omega calls isolated12", (I.source.match(/\n  omega/g)||[]).length===12);
+ add("no native or finite census execution",I.design.compiler_runs===0&&I.design.finite_census===false);
+ return{schema:"p196.e8-c10-actual-corner.full-analytic-source-author-checks.v1",status:checks.every(c=>c.pass)?"PASS":"FAIL",passed:checks.filter(c=>c.pass).length,failed:checks.filter(c=>!c.pass).length,checks,claim_certificates:certificates,scalar_interval_certificates:scalar,two_quotient_region_certificate:{a9:splitA9,a10:splitA10},final_branches:{first:{penult:A.A_21_4,last:A.A_21_5},second:{penult:B.A_21_4,last:B.A_21_5}},qualification:"Analytic interval and exact source/field binding only. No assignment census, Lean compilation, accepted-provider reproof, native gate, or performance claim."};
+}

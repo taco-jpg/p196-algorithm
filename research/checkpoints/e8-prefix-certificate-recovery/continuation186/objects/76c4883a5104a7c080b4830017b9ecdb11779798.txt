@@ -1,0 +1,65 @@
+function VerifyBridges(I,G){
+ const checks=[],certificates=[],add=(n,p,d)=>checks.push({name:n,pass:!!p,detail:d}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const parse=eval("("+I.parser+")"),claims=eval("("+I.claim_parser+")"),sum=(a,b)=>[a[0]+b[0],a[1]+b[1]],q=a=>[Math.floor(a[0]/10),Math.floor(a[1]/10)],r=a=>Math.floor(a[0]/10)===Math.floor(a[1]/10)?[a[0]%10,a[1]%10]:[0,9],sub=(a,b)=>b[0]<=a[0]&&a[1]<=b[1];
+ add("C12 complete source",eq(G.textPin(I.base),I.base_pin));add("C10 complete source",eq(G.textPin(I.current),I.current_pin));
+ let s=I.base;
+ for(const g of I.inverse.groups){for(const e of g.regions)add("forward "+g.label+" "+e.before_start,s.slice(e.before_start,e.before_start+e.before.length)===e.before);for(const e of [...g.regions].sort((a,b)=>b.before_start-a.before_start))s=s.slice(0,e.before_start)+e.after+s.slice(e.before_start+e.before.length);}
+ add("complete24group forward",s===I.current&&I.inverse.groups.length===24);
+ for(const g of [...I.inverse.groups].reverse()){for(const e of g.regions)add("reverse "+g.label+" "+e.after_start,s.slice(e.after_start,e.after_start+e.after.length)===e.after);for(const e of [...g.regions].sort((a,b)=>b.after_start-a.after_start))s=s.slice(0,e.after_start)+e.before+s.slice(e.after_start+e.after.length);}
+ add("complete inverse",s===I.base);
+ const configs=[{tag:"C12",text:I.base,first:12,next:5,corner:"TwelveCorner",trace:"trace_twelve_corner_to_phase_thirteen",pairs:[[9,1],[10,0],[10,1],[14,1],[15,0]],Bs:[0,1,2,10,11],out0:[5,7],out1:15},{tag:"C10",text:I.current,first:10,next:1,corner:"TenCorner",trace:"trace_ten_corner_to_phase_thirteen",pairs:[[11,0],[15,1]],Bs:[3,12],out0:[4,4],out1:11}],by={},results={};
+ for(const C of configs){
+  const ds=parse(C.text);by[C.tag]=Object.fromEntries(ds.map(d=>[d.name,d]));const D=by[C.tag];
+  add(C.tag+" eight declarations",ds.length===8);
+  const pairs=[...D[C.corner].body.matchAll(/z=(\d+) ∧ c=(\d+)/g)].map(m=>[+m[1],+m[2]]);
+  add(C.tag+" exact corner disjunction",eq(pairs,C.pairs));
+  const image=pairs.map(([z,c])=>({z,c,carry:Math.floor((z+c)/10),B:(z+c)%10+(z+1)%10}));
+  add(C.tag+" actual entering quotient1",image.every(x=>x.carry===1),image);
+  add(C.tag+" exact B image",eq([...new Set(image.map(x=>x.B))].sort((a,b)=>a-b),C.Bs),image);
+  const first=C.Bs.map(B=>({B,low:q([B,B+1]),value:sum(r(sum([C.next,C.next],q([B,B+1]))),r([B,B]))}));
+  add(C.tag+" next-first scalar implication",first.every(x=>sub(x.value,C.out0)),first);
+  add(C.tag+" source quotient retained",D.corner_low.header.includes("(z+c)/10=1")&&D.corner_next_left.header.includes("B=(z+c)%10+(z+1)%10"));
+  add(C.tag+" low-zero scalar implication",eq(q([C.next,C.next+1]),[0,0])&&D[C.tag==="C12"?"five_low_zero":"one_low_zero"].header.includes("("+C.next+"+c)/10=0"));
+  const E={};[C.first,9,6,6,2,5].forEach((v,i)=>E["A_11_"+i]=[v,v]);
+  const V=(k,u,i)=>{const key=k+"_"+u+"_"+i;if(E[key])return E[key];if(k==="L")return[0,1];throw Error("unproved "+key);},A=(u,i)=>V("A",u,i),L=(u,i)=>V("L",u,i),H=(u,i)=>V("H",u,i);
+  const base=new Map(certificates.filter(c=>c.tag==="C12").map(c=>[c.name,c]));
+  for(const c of claims(D[C.trace])){
+   const h=c.text.slice(c.text.indexOf(":")+1,c.text.indexOf(":=")).replace(/\s+/g," ").trim();
+   if(c.name==="hB"){add(C.tag+" actual high11(0) substitution",c.text.includes("corner_next_left z c B corner")&&c.text.includes("[h110]")&&eq(H(11,0),[1,1]));continue;}
+   const e=/^([ALH]) (\d+) (\d+)\s*=\s*(\d+)$/.exec(h),b=/^(\d+)≤([ALH]) (\d+) (\d+) ∧ \2 \3 \4≤(\d+)$/.exec(h);
+   if(!e&&!b)throw Error("header "+h);
+   const t=e?{k:e[1],u:+e[2],i:+e[3],bound:[+e[4],+e[4]]}:{k:b[2],u:+b[3],i:+b[4],bound:[+b[1],+b[5]]};
+   let rule,u,i,value,inputs=[],m;
+   if(c.name==="l110"){rule="left_low11";u=11;i=0;value=[1,1];add(C.tag+" scalar-to-actual low11",c.text.includes("left_low11.trans (corner_low z c corner)"));}
+   else if(c.name==="out0"){rule="first_step12";u=12;i=0;value=[Math.min(...first.map(x=>x.value[0])),Math.max(...first.map(x=>x.value[1]))];add(C.tag+" actual predecessor step12",c.text.includes("left_low12")&&c.text.includes("first_step12")&&c.text.includes("[b0,h120,Nat.add_zero]")&&eq(A(12,0),[C.next,C.next])&&eq(H(12,0),[0,0]));}
+   else if((m=/tr\.high_end (\d+)/.exec(c.text))){rule="high_end";u=+m[1];i=6;value=[u===11?0:1,u===11?0:1];}
+   else if((m=/tr\.(high|low) (\d+) (\d+)/.exec(c.text))){rule=m[1];u=+m[2];i=+m[3];inputs=rule==="high"?[A(u,i),H(u,i+1)]:[A(u,i),L(u,i)];value=q(sum(...inputs));}
+   else if((m=/tr\.(odd|even) (\d+) \(by decide\) (\d+)/.exec(c.text))){rule=m[1];u=+m[2];i=+m[3];inputs=rule==="odd"?[A(u,i),L(u,i),A(u,i),H(u,i+1)]:[A(u,i),L(u,i),A(u,i-1),H(u,i)];value=sum(r(sum(inputs[0],inputs[1])),r(sum(inputs[2],inputs[3])));}
+   else throw Error("rule "+c.name);
+   const dest=rule==="high_end"?["H",u,6]:rule==="high"?["H",u,i]:rule==="low"?["L",u,i+1]:rule==="left_low11"?["L",11,0]:["A",u+1,i];
+   const old=base.get(c.name),reused=C.tag==="C10"&&old&&old.attachment===c.text&&eq(old.inputs,inputs)&&eq(old.value,value)&&eq(old.target,t);
+   if(reused)add("C10 "+c.name+" exact base attachment reuse",true);
+   else{add(C.tag+" "+c.name+" field/index",eq(dest,[t.k,t.u,t.i]),{rule,u,i,t});add(C.tag+" "+c.name+" implication",sub(value,t.bound),{inputs,value,claimed:t.bound});add(C.tag+" "+c.name+" domain",rule==="odd"?u===11&&i<=5:rule==="even"?u===12&&1<=i&&i<=5:["high_end","left_low11","first_step12"].includes(rule)||i<=5);}
+   if(!eq(dest,[t.k,t.u,t.i])||!sub(value,t.bound))throw Error("claim "+C.tag+" "+c.name);
+   E[t.k+"_"+t.u+"_"+t.i]=t.bound;certificates.push({tag:C.tag,name:c.name,rule,u,i,inputs,value,target:t,attachment:c.text,reused});
+  }
+  results[C.tag]={phase12:Array.from({length:6},(_,i)=>E["A_12_"+i]),phase13:Array.from({length:6},(_,i)=>E["A_13_"+i]),corner_images:image,first_intervals:first};
+ }
+ const ep12=parse(I.base).at(-1).body,ep10=parse(I.current).at(-1).body;
+ const region=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b));
+ add("actual_left_cap complete body unchanged",by.C12.actual_left_cap.body===by.C10.actual_left_cap.body);
+ add("four real actual scan/edge equations unchanged",region(ep12,"  have hlow11","  have start")===region(ep10,"  have hlow11","  have start"));
+ add("entire actual adapter normalized exact",region(ep12,"  have hw6","  have start").replaceAll("TwelveCorner","TenCorner")===region(ep10,"  have hw6","  have start"));
+ for(const[tag,ep]of [["C12",ep12],["C10",ep10]]){
+  for(const[role,part]of [["positive k","(hk : 0<k)"],["same304k","ReturningRightCaps (304*k) R"],["width7","(hw : 7≤(R 0).length)"],["left anchor","let j := 1+(R 0).length"],["next anchor","have hj : j+1=2+(R 0).length"],["predecessor","have hprev : 2+(R 0).length-1=j"],["source width","(Q u).length=8+(R 0).length"],["actual low bound","existingPhaseElevenLowBound (Q 12) (hedge 12).1"],["actual low11","existingPhaseElevenLowSucc (Q 11)"],["actual low12","existingPhaseElevenLowSucc (Q 12)"],["actual odd11","right_cap_interior_step 11 j"],["actual even12","right_cap_interior_step 12 (2+(R 0).length)"],["same actualtrace","actual_tail_trace k R hk h hw6"]])add(tag+" "+role,ep.includes(part));
+  add(tag+" even index0 not assumed from TailTrace",!ep.includes("tr.even 12 (by decide) 0"));
+  for(let i=0;i<6;i++)add(tag+" actual cap attachment "+i,ep.includes("actual_tail_cap k R hw6 11 "+i+" (by decide)")&&ep.includes("actual_tail_cap k R hw6 13 "+i+" (by decide)"));
+ }
+ const left=by.C12.actual_left_cap.body;
+ add("seventh actual Nat-index contract",left.includes("(hw : 7≤(R 0).length)")&&left.includes("(word u).length=8")&&left.includes("1+(R 0).length=(word u).length+((R 0).length-7)")&&left.includes("existingPhaseElevenAppendGet"));
+ add("C12 exact callee arguments",ep12.includes("apply returning_phase_thirteen_twelve_corner_impossible k R hk h hw6")&&ep12.includes("using out0.1")&&ep12.includes("using out0.2")&&I.c12_header.includes("5 ≤ capCell k R 13 6")&&I.c12_header.includes("capCell k R 13 5 = 15"));
+ add("C10 exact callee arguments",ep10.includes("apply returning_phase_thirteen_ten_corner_impossible k R hk h hw6")&&ep10.includes("using out0")&&!ep10.includes("using out0.1")&&I.c10_header.includes("capCell k R 13 6 = 4")&&I.c10_header.includes("capCell k R 13 5 = 11"));
+ add("source options unchanged",eq(I.base.match(/^set_option.*$/gm),I.current.match(/^set_option.*$/gm)));
+ add("no added axiom/sorry",!/\b(sorry|admit|axiom|native_decide|unsafe)\b/.test((I.base+I.current).replace(/^#print axioms.*$/gm,"")));
+ return{schema:"p196.phase11-seventh-corners.bounded-independent-source-review.v1",status:checks.every(c=>c.pass)?"PASS":"FAIL",passed:checks.filter(c=>c.pass).length,failed:checks.filter(c=>!c.pass).length,checks,claim_certificates:certificates,results,reused_C10_attachments:certificates.filter(c=>c.tag==="C10"&&c.reused).length,qualification:"Review of the two new Root bridge sources only. Existing provider proofs and old censuses are reused, not rerun; no Lean/native/custody acceptance is claimed."};
+}

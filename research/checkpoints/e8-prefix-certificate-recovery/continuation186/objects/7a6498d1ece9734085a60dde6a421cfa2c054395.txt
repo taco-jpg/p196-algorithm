@@ -1,0 +1,186 @@
+private theorem actual_tail_trace
+    (k : Nat) (R : Nat → List Nat) (hk : 0<k)
+    (h : EightBulkMass.ReturningRightCaps (304*k) R)
+    (hw : 6≤(R 0).length) :
+    TailTrace (tailCell k R) (tailLow k R) (tailHigh k R) := by
+  let Q := fun u => fullRow k R u
+  let j := 2+(R 0).length
+  let A := fun u i => cell (Q u) (j+i)
+  let L := fun u i => lowAt (Q u) (rightFrameAt u).lowIn (j+i)
+  let H := fun u i => highAt (Q u) (rightFrameAt u).highIn (j+i)
+  have hedge (u : Nat) : Accept (rightFrameAt u) (Q u) (Q (u+1)) :=
+    existingPhaseElevenEdge k R hk h u
+  have hlen (u : Nat) : (Q u).length=j+6 := by
+    have hb0 := (existingPhaseElevenPorts u).1
+    have hr := existingPhaseElevenWidth k R hk h u
+    simpa only [Q,fullRow,List.length_append,hb0,hr,j] using
+      (existingCarry06AnchorLength 2 (R 0).length 6 (by decide))
+  have hL (u i : Nat) : L u i≤1 :=
+    existingPhaseElevenLowBound (Q u) (hedge u).1 (rightFrameAt u).lowIn
+      (j+i) (low_in_le u)
+  have hlow (u i : Nat) (hi : i≤5) :
+      L u (i+1)=(A u i+L u i)/10 := by
+    have hh := existingPhaseElevenLowSucc (Q u) (rightFrameAt u).lowIn (j+i)
+      (by rw [hlen] <;> exact existingCarry06TailLt j 5 i hi)
+    simpa only [A,L,Nat.add_assoc] using hh
+  have hhigh (u i : Nat) (hi : i≤5) :
+      H u i=(A u i+H u (i+1))/10 := by
+    have hh := existingPhaseElevenHighSucc (Q u) (rightFrameAt u).highIn (j+i)
+      (by rw [hlen] <;> exact existingCarry06TailLt j 5 i hi)
+    simpa only [A,H,Nat.add_assoc] using hh
+  have hhighEnd (u : Nat) : H u 6=(rightFrameAt u).highIn := by
+    change exitCarry ((Q u).drop (j+6)).reverse (rightFrameAt u).highIn=_
+    rw [←hlen u,List.drop_length] <;> rfl
+  have hlowEnd (u : Nat) : L u 6=exitCarry (Q u) (rightFrameAt u).lowIn := by
+    change exitCarry ((Q u).take (j+6)) (rightFrameAt u).lowIn=_
+    rw [←hlen u,List.take_length]
+  have hlast (u : Nat) : (Q u).reverse.headD 0=A u 5 :=
+    existingPhaseNineRefinementReverseHead (Q u) (j+5) (by rw [hlen])
+  have hodd (u : Nat) (hu : u=11 ∨ u=13 ∨ u=17 ∨ u=19 ∨ u=21 ∨ u=23)
+      (i : Nat) (hi : i≤5) :
+      A (u+1) i=(A u i+L u i)%10+(A u i+H u (i+1))%10 := by
+    have crop : (rightFrameAt u).targetLeft.length=0 := by
+      rcases hu with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+    have parity : ¬u%2=0 := by
+      rcases hu with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    have hs := right_cap_interior_step u (j+i) (Q u) (Q (u+1))
+      (hedge u) (existingCarry06AnchorPositive 2 (R 0).length i (by decide))
+      (by rw [hlen] <;> exact existingCarry06TailLt j 5 i hi)
+      (by rw [crop] <;> exact Nat.zero_le _)
+      (by rw [crop,Nat.sub_zero,hlen] <;> exact existingCarry06TailLt j 5 i hi)
+    simpa only [A,L,H,cell,crop,Nat.sub_zero,parity,ite_false,Nat.add_assoc] using hs
+  have heven (u : Nat) (hu : u=12 ∨ u=14 ∨ u=16 ∨ u=18 ∨ u=20)
+      (i : Nat) (hi : 1≤i) (hi5 : i≤5) :
+      A (u+1) i=(A u i+L u i)%10+(A u (i-1)+H u i)%10 := by
+    have crop : (rightFrameAt u).targetLeft.length=0 := by
+      rcases hu with rfl | rfl | rfl | rfl | rfl <;> rfl
+    have parity : u%2=0 := by
+      rcases hu with rfl | rfl | rfl | rfl | rfl <;> decide
+    have hj : j+i-1=j+(i-1) := existingCarry06PredecessorIndex j i hi
+    have hs := right_cap_interior_step u (j+i) (Q u) (Q (u+1))
+      (hedge u) (existingCarry06AnchorPositive 2 (R 0).length i (by decide))
+      (by rw [hlen] <;> exact existingCarry06TailLt j 5 i hi5)
+      (by rw [crop] <;> exact Nat.zero_le _)
+      (by rw [crop,Nat.sub_zero,hlen] <;> exact existingCarry06TailLt j 5 i hi5)
+    simpa only [A,L,H,cell,crop,Nat.sub_zero,parity,ite_true,hj] using hs
+  have crop15 (i : Nat) (hi : i≤4) :
+      A 16 i=(A 15 (i+1)+L 15 (i+1))%10+
+        (A 15 (i+1)+H 15 (i+2))%10 := by
+    have crop : (rightFrameAt 15).targetLeft.length=1 := rfl
+    have parity : ¬15%2=0 := by decide
+    have hj : j+(i+1)-1=j+i :=
+      existingCarry06PredecessorIndex j (i+1) (Nat.succ_pos i)
+    have hs := right_cap_interior_step 15 (j+(i+1)) (Q 15) (Q 16)
+      (hedge 15) (existingCarry06AnchorPositive 2 (R 0).length (i+1) (by decide))
+      (by rw [hlen] <;> exact existingCarry06TailLt j 5 (i+1) (Nat.succ_le_succ hi))
+      (by rw [crop]
+           exact existingCarry06AnchorPositive 2 (R 0).length (i+1) (by decide))
+      (by rw [crop,hj,hlen] <;> exact existingCarry06TailLt j 5 i (Nat.le_trans hi (by decide : 4≤5)))
+    simpa only [A,L,H,cell,crop,hj,parity,ite_false,Nat.add_assoc] using hs
+  have raw16 : A 16 5=10+L 15 6 := by
+    have he : exitCarry (Q 15) (rightFrameAt 15).lowIn≤1 :=
+      exit_bound (Q 15) (rightFrameAt 15).lowIn (low_in_le 15) (hedge 15).1
+    have fhi : (rightFrameAt 15).highIn=0 := rfl
+    have fl0 : (rightFrameAt 15).lowHead0=[5] := rfl
+    have fl1 : (rightFrameAt 15).lowHead1=[6] := rfl
+    have fh0 : (rightFrameAt 15).highLeft0=[] := rfl
+    have fh1 : (rightFrameAt 15).highLeft1=[] := rfl
+    have fr0 : (rightFrameAt 15).highRight0=[5] := rfl
+    have fr1 : (rightFrameAt 15).highRight1=[5] := rfl
+    have hpad : (if exitCarry (Q 15) (rightFrameAt 15).lowIn=0
+        then (rightFrameAt 15).lowHead0 else (rightFrameAt 15).lowHead1)=
+        [5+exitCarry (Q 15) (rightFrameAt 15).lowIn] := by
+      rcases bit_cases _ he with hb | hb
+      · simpa only [hb,ite_true,Nat.add_zero] using fl0
+      · simpa only [hb,Nat.one_ne_zero,ite_false] using fl1
+    have hwin : frameWindow (rightFrameAt 15) (Q 15)=
+        window (Q 15) (rightFrameAt 15).lowIn 0
+          [5+exitCarry (Q 15) (rightFrameAt 15).lowIn] [] [5] := by
+      simp only [frameWindow,hpad,fh0,fh1,fr0,fr1,fhi,ite_self]
+    have hraw : (frameWindow (rightFrameAt 15) (Q 15)).getD (Q 15).length 0=
+        10+exitCarry (Q 15) (rightFrameAt 15).lowIn := by
+      rw [hwin]
+      have hh := existingPhaseNineRefinementOddRaw (Q 15) (rightFrameAt 15).lowIn 0
+        (5+exitCarry (Q 15) (rightFrameAt 15).lowIn) 5
+      exact hh.trans (existingCarry06RawFive (exitCarry (Q 15) (rightFrameAt 15).lowIn))
+    have hout := (hedge 15).2.2.1
+    change frameWindow (rightFrameAt 15) (Q 15)=
+      (rightFrameAt 15).targetLeft++Q 16++[] at hout
+    have hc : (rightFrameAt 15).targetLeft.length=1 := rfl
+    have hj : (rightFrameAt 15).targetLeft.length+(j+5)=(Q 15).length := by
+      rw [hc,hlen]
+      exact existingCarry06CropLength j 5
+    have hm := existingPhaseElevenMiddleGet (rightFrameAt 15).targetLeft (Q 16) []
+      (j+5) (by rw [hlen] <;> exact existingCarry06TailLt j 5 5 (by decide))
+    rw [hj] at hm
+    have hh := congrArg (fun W : List Nat => W.getD (Q 15).length 0) hout
+    have ht : (frameWindow (rightFrameAt 15) (Q 15)).getD (Q 15).length 0=A 16 5 :=
+      hh.trans hm
+    rw [hlowEnd]
+    exact ht.symm.trans hraw
+  have raw23 : A 23 5=L 22 6+(A 22 5+1)%10 := by
+    have he : exitCarry (Q 22) (rightFrameAt 22).lowIn≤1 :=
+      exit_bound (Q 22) (rightFrameAt 22).lowIn (low_in_le 22) (hedge 22).1
+    have hQ : Q 22≠[] := length_six_nonempty (Q 22) j (hlen 22)
+    have fhi : (rightFrameAt 22).highIn=1 := rfl
+    have fl0 : (rightFrameAt 22).lowHead0=[0] := rfl
+    have fl1 : (rightFrameAt 22).lowHead1=[1] := rfl
+    have fh0 : (rightFrameAt 22).highLeft0=[highA 22] := rfl
+    have fh1 : (rightFrameAt 22).highLeft1=[highA 22] := rfl
+    have fr0 : (rightFrameAt 22).highRight0=[] := rfl
+    have fr1 : (rightFrameAt 22).highRight1=[] := rfl
+    have hpad : (if exitCarry (Q 22) (rightFrameAt 22).lowIn=0
+        then (rightFrameAt 22).lowHead0 else (rightFrameAt 22).lowHead1)=
+        [exitCarry (Q 22) (rightFrameAt 22).lowIn] := by
+      rcases bit_cases _ he with hb | hb
+      · simpa only [hb,ite_true] using fl0
+      · simpa only [hb,Nat.one_ne_zero,ite_false] using fl1
+    have hwin : frameWindow (rightFrameAt 22) (Q 22)=
+        window (Q 22) (rightFrameAt 22).lowIn 1
+          [exitCarry (Q 22) (rightFrameAt 22).lowIn] [highA 22] [] := by
+      simp only [frameWindow,hpad,fh0,fh1,fr0,fr1,fhi,ite_self]
+    have hraw : (frameWindow (rightFrameAt 22) (Q 22)).getD (Q 22).length 0=
+        exitCarry (Q 22) (rightFrameAt 22).lowIn+(A 22 5+1)%10 := by
+      rw [hwin]
+      have hh := q18LateEvenRaw (Q 22)
+        [exitCarry (Q 22) (rightFrameAt 22).lowIn] []
+        (rightFrameAt 22).lowIn 1 (highA 22) hQ
+        (by intro hn; cases hn)
+      simpa only [drop_head_get,hlast 22] using hh
+    have hout := (hedge 22).2.2.1
+    change frameWindow (rightFrameAt 22) (Q 22)=
+      (rightFrameAt 22).targetLeft++Q 23++[] at hout
+    have hc : (rightFrameAt 22).targetLeft.length=1 := rfl
+    have hj : (rightFrameAt 22).targetLeft.length+(j+5)=(Q 22).length := by
+      rw [hc,hlen]
+      exact existingCarry06CropLength j 5
+    have hm := existingPhaseElevenMiddleGet (rightFrameAt 22).targetLeft (Q 23) []
+      (j+5) (by rw [hlen] <;> exact existingCarry06TailLt j 5 5 (by decide))
+    rw [hj] at hm
+    have hh := congrArg (fun W : List Nat => W.getD (Q 22).length 0) hout
+    have ht : (frameWindow (rightFrameAt 22) (Q 22)).getD (Q 22).length 0=A 23 5 :=
+      hh.trans hm
+    rw [hlowEnd]
+    exact ht.symm.trans hraw
+  have exit21 : L 21 6=0 := by
+    rw [hlowEnd]
+    exact existingPhaseNineRefinementOddExit (rightFrameAt 21) (Q 21) (Q 22) 5
+      (low_in_le 21) (hedge 21) (by rw [hlen,hlen])
+      ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
+  have exit23 : L 23 6=0 := by
+    rw [hlowEnd]
+    exact existingPhaseNineRefinementOddExit (rightFrameAt 23) (Q 23) (Q 24) 5
+      (low_in_le 23) (hedge 23) (by rw [hlen,hlen])
+      ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
+  have term24 : 5=L 24 6+(A 24 5+1)%10 := by
+    have ht := NeutralNineCap.EightBulkEvenTerminalBoundary.even_edge_last_output
+      24 (periodicRow (304*k) R 24) (Q 25)
+      (by rw [existingPhaseElevenWidth k R hk h 24]
+          exact Nat.lt_of_lt_of_le (by decide : 0<6) hw)
+      (hedge 24) (by rfl) (by rfl)
+      (by change (Q 24).length=(Q 25).length; rw [hlen,hlen])
+    change 5=0+exitCarry (Q 24) (rightFrameAt 24).lowIn+
+      ((Q 24).reverse.headD 0+1)%10 at ht
+    simpa only [Nat.zero_add,←hlowEnd 24,hlast 24] using ht
+  change TailTrace A L H
+  exact ⟨hL,hlow,hhigh,hhighEnd,hodd,heven,crop15,raw16,raw23,exit21,exit23,term24⟩

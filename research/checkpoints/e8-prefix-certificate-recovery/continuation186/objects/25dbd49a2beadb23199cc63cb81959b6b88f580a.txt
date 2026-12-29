@@ -1,0 +1,18 @@
+function buildRoot186Registry(base,groups,rootBodies,aliases){
+ const records=JSON.parse(JSON.stringify(base.records)),byKey=new Map(records.map(r=>[r.key,r])),byBlob=new Map(),newPaths=new Map(),prefix="research/checkpoints/e8-prefix-certificate-recovery/continuation186";
+ const pin=p=>({git_blob:p.git_blob||p.git_blob_sha,bytes:p.bytes,sha256:p.sha256});
+ for(const r of records){const p=pin(r.pin);if(!byBlob.has(p.git_blob))byBlob.set(p.git_blob,{pin:p,paths:[...r.paths]});else{const q=byBlob.get(p.git_blob);if(q.pin.bytes!==p.bytes||q.pin.sha256!==p.sha256)throw Error("baseline pin collision");for(const x of r.paths)if(!q.paths.includes(x))q.paths.push(x);}}
+ function add(group,p0,roles,provenance,custody){
+  const p=pin(p0);if(!/^[a-f0-9]{40}$/.test(p.git_blob)||!/^[a-f0-9]{64}$/.test(p.sha256)||!Number.isInteger(p.bytes))throw Error("incomplete ordinary pin "+group);
+  let physical=byBlob.get(p.git_blob);
+  if(physical&&(physical.pin.bytes!==p.bytes||physical.pin.sha256!==p.sha256))throw Error("ordinary identity collision "+p.git_blob);
+  if(!physical){const path=prefix+"/objects/"+p.git_blob+".txt";physical={pin:p,paths:[path]};byBlob.set(p.git_blob,physical);newPaths.set(path,{path,type:"blob",mode:"100644",sha:p.git_blob,bytes:p.bytes});}
+  const k=group+":"+p.git_blob;
+  if(byKey.has(k)){const r=byKey.get(k);r.roles=[...new Set([...r.roles,...roles])];r.provenance_paths=[...new Set([...(r.provenance_paths||[]),...provenance])];return;}
+  const r={group,key:k,paths:[...physical.paths],pin:p,roles:[...new Set(roles)],provenance_paths:[...new Set(provenance)],custody};records.push(r);byKey.set(k,r);
+ }
+ for(const g of groups)for(const row of g.rows){if(row.opaque||row.kind==="opaque"||row.computed_whole)throw Error("nonordinary row in explicit ordinary inventory");const p=row.pin||row;add(g.group,p,row.roles||[row.role||row.preservation_filename||"ordinary"],[row.path,row.candidate_path,row.preservation_path,...(row.paths||[]),...(row.candidate_paths||[])].filter(Boolean),g.custody);}
+ for(const row of rootBodies)add(row.group,row.pin,[row.key],[],row.custody);
+ for(const a of aliases){const p=pin(a.pin),physical=byBlob.get(p.git_blob);if(!physical||physical.pin.bytes!==p.bytes||physical.pin.sha256!==p.sha256)throw Error("alias unknown");if(newPaths.has(a.path)&&newPaths.get(a.path).sha!==p.git_blob)throw Error("alias conflict");newPaths.set(a.path,{path:a.path,type:"blob",mode:"100644",sha:p.git_blob,bytes:p.bytes});for(const r of records)if(r.pin.git_blob===p.git_blob&&!r.paths.includes(a.path))r.paths.push(a.path);}
+ records.sort((a,b)=>a.key.localeCompare(b.key));return{registry:{schema:"p196.e8.root186.complete-member-role-registry.v1",parent_commit:"4ff6021ec98c59a0db15620f02784de97136b50d",parent_records:base.records.length,records,record_count:records.length,unique_ordinary_bodies:byBlob.size,unique_ordinary_bytes:[...byBlob.values()].reduce((n,r)=>n+r.pin.bytes,0),custody_qualification:"Inherited records retain prior custody. New author inventories are explicitly attributed to their complete author readbacks; Root complete-body readbacks are separately labeled. No opaque original is represented as a full ordinary body.",unknown_previous_runtime_registry:"Earlier uncheckpointed Root186 cache remains only partly recovered; no complete recovery claim."},new_entries:[...newPaths.values()].sort((a,b)=>a.path.localeCompare(b.path))};
+}

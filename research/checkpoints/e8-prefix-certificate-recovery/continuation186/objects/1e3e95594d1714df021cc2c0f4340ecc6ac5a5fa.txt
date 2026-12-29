@@ -1,0 +1,14 @@
+(function PlanAdditiveCandidate(base,trees,files,treeHash,H){
+ const trie={dirs:{},files:{}},nodes=[],checks=[];
+ for(const row of files){const p=row.path.split("/");let d=trie;for(const part of p.slice(0,-1)){if(d.files[part])throw Error("directory conflict");d.dirs[part]??={dirs:{},files:{}};d=d.dirs[part];}const name=p.at(-1);if(d.files[name]||d.dirs[name])throw Error("duplicate path "+row.path);d.files[name]=row;}
+ function visit(d,oldSha,path){
+  const old=oldSha?trees[oldSha]:null;if(oldSha&&!old)throw Error("missing complete parent "+path+" "+oldSha);
+  if(old&&(old.truncated||treeHash(old.tree,H).sha!==oldSha))throw Error("invalid parent "+path);
+  const entries=old?old.tree.map(e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha})):[],map=new Map(entries.map(e=>[e.path,e]));
+  for(const [name,row]of Object.entries(d.files)){if(map.has(name))throw Error("overwrite "+path+"/"+name);map.set(name,{path:name,mode:"100644",type:"blob",sha:row.git_blob});checks.push({id:"fresh_blob:"+row.path,pass:true});}
+  for(const [name,child]of Object.entries(d.dirs)){const previous=map.get(name);if(previous&&previous.type!=="tree")throw Error("non-tree ancestor");const next=visit(child,previous?.sha||null,path?path+"/"+name:name);map.set(name,{path:name,mode:"040000",type:"tree",sha:next});}
+  const canonical=treeHash([...map.values()],H),node={path,before:oldSha||null,after:canonical.sha,entries:canonical.entries,entry_count:canonical.entry_count,changed_children:Object.keys(d.dirs).sort(),added_files:Object.keys(d.files).sort()};
+  nodes.push(node);return canonical.sha;
+ }
+ const root=visit(trie,base.tree,"");return{schema:"p196.late-terminal-three-preparation01.complete-additive-prediction.v1",fixed_parent:base,predicted_tree:root,files:files.map(({key,remote_known,...r})=>r),nodes,check_count:checks.length,checks,no_overwrites:true,no_deletions:true,no_unlisted_changes:true,opaque_body_reads:0};
+})

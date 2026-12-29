@@ -1,0 +1,39 @@
+function verifyQ13Native02Canonical(base,actual,graft,runtime,G){
+ const checks=[],check=(id,ok,detail={})=>checks.push({id,pass:!!ok,...detail}),norm=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const currentByPath=new Map(actual.changed_nodes.map(n=>[n.path,n.sha])),nodes=actual.metadata_nodes,add=base.additions;
+ const expectedPaths=new Set([""]);for(const a of add){const parts=a.path.split("/");parts.pop();while(parts.length){expectedPaths.add(parts.join("/"));parts.pop();}}
+ check("commit.exact.subject",actual.candidate_commit.sha===actual.candidate);
+ check("commit.exact.tree",actual.candidate_commit.tree.sha===actual.tree);
+ check("commit.sole.fixed.parent",actual.candidate_commit.parents.length===1&&actual.candidate_commit.parents[0].sha===base.parent.commit);
+ check("parent.exact",base.parent_commit.sha===base.parent.commit&&base.parent_commit.tree.sha===base.parent.tree);
+ check("changed.paths.exact",eq([...currentByPath.keys()].sort(),[...expectedPaths].sort()));
+ check("root.metadata.binding",currentByPath.get("")===actual.tree);
+ for(const [sha,n]of Object.entries(base.parent_nodes)){check("parent.node."+sha+".complete",n.sha===sha&&n.truncated===false);check("parent.node."+sha+".hash",G.treeHash(n.tree)===sha);}
+ for(const [sha,n]of Object.entries(nodes)){check("actual.node."+sha+".complete",n.sha===sha&&n.truncated===false);check("actual.node."+sha+".hash",G.treeHash(n.tree)===sha);check("actual.node."+sha+".unique",new Set(n.tree.map(e=>e.path)).size===n.tree.length&&n.tree.every(e=>!e.path.includes("/")));}
+ function oldNode(path){let sha=base.parent.tree;if(!path)return base.parent_nodes[sha];for(const seg of path.split("/")){const node=base.parent_nodes[sha];if(!node)throw Error("Missing complete parent metadata: "+path);const e=node.tree.find(x=>x.path===seg);if(!e)return null;if(e.type!=="tree")throw Error("Old path crosses a leaf: "+path);sha=e.sha;}return base.parent_nodes[sha]??null;}
+ for(const [path,sha]of currentByPath){const n=nodes[sha],old=oldNode(path),prefix=path?path+"/":"",direct=add.filter(a=>a.path.startsWith(prefix)&&!a.path.slice(prefix.length).includes("/")),children=[...currentByPath].filter(([p])=>p!==""&&p.startsWith(prefix)&&!p.slice(prefix.length).includes("/")),expected=new Map((old?.tree??[]).map(e=>[e.path,norm(e)]));
+  if(path){const p=path.lastIndexOf("/"),pp=p<0?"":path.slice(0,p),name=p<0?path:path.slice(p+1),entry=nodes[currentByPath.get(pp)]?.tree.find(x=>x.path===name);check("connection."+path,entry?.type==="tree"&&entry.sha===sha&&entry.mode==="040000");}
+  for(const a of direct){const name=a.path.slice(prefix.length);check("no.overwrite."+a.path,!expected.has(name));expected.set(name,norm({...a,path:name}));}
+  for(const [p,childSha]of children){const name=p.slice(prefix.length),oldEntry=expected.get(name);check("directory.kind."+p,!oldEntry||oldEntry.type==="tree");expected.set(name,{path:name,mode:"040000",type:"tree",sha:childSha});}
+  check("complete.names."+path,eq([...expected.keys()].sort(),n.tree.map(e=>e.path).sort()));
+  for(const e of n.tree)check("exact.entry."+path+"/"+e.path,eq(norm(e),expected.get(e.path)));
+ }
+ for(const [i,a]of add.entries()){const slash=a.path.lastIndexOf("/"),pp=slash<0?"":a.path.slice(0,slash),name=slash<0?a.path:a.path.slice(slash+1),e=nodes[currentByPath.get(pp)]?.tree.find(x=>x.path===name);check("addition."+i+".identity",e?.sha===a.sha&&e.type===a.type&&e.mode===a.mode);if(a.type==="blob")check("addition."+i+".bytes",e?.size===a.size);}
+ const g=add.filter(x=>x.type==="tree");check("graft.single.exact",g.length===1&&g[0].sha===graft.graft&&graft.graft===graft.recursive.sha);
+ check("graft.complete.directory",graft.recursive.truncated===false&&graft.file_count===375&&graft.canonical_nodes===35);
+ const groups={},ids={"":graft.graft};for(const e of graft.recursive.tree){const slash=e.path.lastIndexOf("/"),pp=slash<0?"":e.path.slice(0,slash),name=slash<0?e.path:e.path.slice(slash+1);(groups[pp]??=[]).push({...e,path:name});if(e.type==="tree")ids[e.path]=e.sha;}
+ for(const [path,sha]of Object.entries(ids))check("graft.exact.node."+path,G.treeHash(groups[path]??[])===sha);
+ for(const [i,e]of graft.recursive.tree.filter(e=>e.type==="blob").entries())check("graft.leaf."+i,e.mode==="100644"&&/^[a-f0-9]{40}$/.test(e.sha)&&e.size>=0);
+ check("runtime.complete107",runtime.rows.length===107&&actual.runtime_resolution.rows.length===107&&actual.runtime_resolution.missing.length===0);
+ check("runtime.exact.root",actual.runtime_resolution.root===actual.tree);
+ const seenPaths=new Set();
+ for(const [i,r]of runtime.rows.entries()){let sha=actual.tree,e;const segs=r.path.split("/");for(let j=0;j<segs.length;j++){const n=nodes[sha];if(!n)throw Error("Missing physical metadata at "+r.path);e=n.tree.find(x=>x.path===segs[j]);if(j<segs.length-1){if(e?.type!=="tree")throw Error("Missing physical directory "+r.path);sha=e.sha;}}
+  check("physical."+i+".identity",e?.sha===r.pin.git_blob&&e.type==="blob"&&e.mode==="100644");check("physical."+i+".bytes",e?.size===r.pin.bytes);check("physical."+i+".unique",!seenPaths.has(r.path));seenPaths.add(r.path);
+  const resolved=actual.runtime_resolution.rows.find(x=>x.path===r.path);check("physical."+i+".resolver",resolved?.git_blob===e.sha&&resolved.bytes===e.size&&resolved.parent_tree===sha);
+ }
+ check("scope.ordinary76",add.filter(x=>x.type==="blob"&&!x.opaque).length===76);
+ check("scope.opaque1",add.filter(x=>x.type==="blob"&&x.opaque).length===1);
+ check("scope.changed14",currentByPath.size===14);
+ check("scope.no.refs.or.runtime",actual.author_actions.ref_actions===0&&actual.author_actions.runtime_actions===0&&actual.author_actions.original_requests===0&&actual.author_actions.ownlog_requests===0&&actual.author_actions.opaque_reads===0&&actual.author_actions.LOCAL_reads===0);
+ return{schema:"p196.e8.q13-native02-complete-canonical-physical-checks.v1",status:checks.every(x=>x.pass)?"PASS_COMPLETE_CANDIDATE_AND_RUNTIME_BINDINGS":"FAIL",candidate:actual.candidate,tree:actual.tree,parent:base.parent,checks,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,ordinary_additions:76,opaque_aliases:1,graft_files:375,changed_nodes:14,physical_runtime_paths:107,original_graft_metadata_method:"Reused exact complete Root-audited metadata; no opaque/original reads",native_acceptance:null};
+}

@@ -1,0 +1,247 @@
+function BuildC10Source(I){
+ const a=[],put=s=>a.push(s),hi={13:0,14:0,15:0,16:1,17:0,18:0,19:0,20:1};
+ const h=(u,i)=>"h"+u+i,hl=(u,i)=>"hl"+u+i,hh=(u,i)=>"hh"+u+i;
+ function high(u,min,row){
+  put(`  have ${hh(u,6)} : H ${u} 6 = ${hi[u]} := by\n    have hb := tr.high_end ${u}\n    change H ${u} 6 = ${hi[u]} at hb\n    exact hb`);
+  let c=hi[u];for(let i=5;i>=min;i--){if(!Number.isInteger(row[i]))throw Error("nonconstant high source");c=Math.floor((row[i]+c)/10);put(`  have ${hh(u,i)} : H ${u} ${i} = ${c} := by\n    simpa [${h(u,i)}, ${hh(u,i+1)}] using tr.high ${u} ${i} (by decide)`);}
+ }
+ function lowSmall(u,i,upper){put(`  have ${hl(u,i+1)} : L ${u} ${i+1} = 0 :=\n    (tr.low ${u} ${i} (by decide)).trans\n      (small_carry_zero (A ${u} ${i}) (L ${u} ${i}) ${upper} (tr.low_bound ${u} ${i}))`);}
+ function lowMiddle(u,i,lower,upper){put(`  have ${hl(u,i+1)} : L ${u} ${i+1} = 1 :=\n    (tr.low ${u} ${i} (by decide)).trans\n      (middle_carry_one (A ${u} ${i}) (L ${u} ${i}) ${lower} ${upper} (tr.low_bound ${u} ${i}))`);}
+ function low(u,i,val){put(`  have ${hl(u,i+1)} : L ${u} ${i+1} = ${val} := by\n    simpa [${h(u,i)}, ${hl(u,i)}] using tr.low ${u} ${i} (by decide)`);}
+ function outCell(u,i,val,kind){
+  const v=u+1;let refs,call;
+  if(kind==="odd"){refs=[h(u,i),hl(u,i),hh(u,i+1)];call=`tr.odd ${u} (by decide) ${i} (by decide)`;}
+  else if(kind==="even"){refs=[h(u,i),hl(u,i),h(u,i-1),hh(u,i)];call=`tr.even ${u} (by decide) ${i} (by decide) (by decide)`;}
+  else{refs=[h(u,i+1),hl(u,i+1),hh(u,i+2)];call=`tr.crop15 ${i} (by decide)`;}
+  put(`  have ${h(v,i)} : A ${v} ${i} = ${val} := by\n    simpa [${refs.join(", ")}] using ${call}`);
+ }
+ put(`import ${I.only_import}
+
+namespace ${I.namespace}
+
+open NeutralNineCap.EightBulkLateTerminalBoundary
+
+/-- These arithmetic helpers contain only their displayed scalar variables.
+No complete return or scan history is passed to omega. -/
+private theorem small_carry_zero (a x : Nat)
+    (ha : a ≤ 8) (hx : x ≤ 1) : (a + x) / 10 = 0 := by
+  omega
+
+private theorem middle_carry_one (a x : Nat)
+    (ha : 10 ≤ a) (ha' : a ≤ 18) (hx : x ≤ 1) :
+    (a + x) / 10 = 1 := by
+  omega
+
+private theorem odd_four_range (x : Nat) (hx : x ≤ 1) :
+    9 ≤ (4 + x) % 10 + (4 + 1) % 10 ∧
+    (4 + x) % 10 + (4 + 1) % 10 ≤ 10 := by
+  omega
+
+private theorem nine_ten_even_split (a x : Nat)
+    (ha : 9 ≤ a) (ha' : a ≤ 10) (hx : x ≤ 1) :
+    (2 + (a + x) / 10) % 10 + a % 10 = 3 ∨
+    (2 + (a + x) / 10) % 10 + a % 10 = 11 ∨
+    (2 + (a + x) / 10) % 10 + a % 10 = 12 := by
+  omega
+
+private theorem odd_three_range (x : Nat) (hx : x ≤ 1) :
+    7 ≤ (3 + x) % 10 + (3 + 1) % 10 ∧
+    (3 + x) % 10 + (3 + 1) % 10 ≤ 8 := by
+  omega
+
+private theorem odd_eleven_twelve_range (a x : Nat)
+    (ha : 11 ≤ a) (ha' : a ≤ 12) (hx : x ≤ 1) :
+    3 ≤ (a + x) % 10 + (a + 1) % 10 ∧
+    (a + x) % 10 + (a + 1) % 10 ≤ 6 := by
+  omega
+
+private theorem even_seven_eight_range (a : Nat)
+    (ha : 7 ≤ a) (ha' : a ≤ 8) :
+    16 ≤ (9 + 0) % 10 + (a + 0) % 10 ∧
+    (9 + 0) % 10 + (a + 0) % 10 ≤ 17 := by
+  omega
+
+private theorem odd_sixteen_seventeen_range (a x : Nat)
+    (ha : 16 ≤ a) (ha' : a ≤ 17) (hx : x ≤ 1) :
+    13 ≤ (a + x) % 10 + (a + 1) % 10 ∧
+    (a + x) % 10 + (a + 1) % 10 ≤ 16 := by
+  omega
+
+private theorem even_thirteen_sixteen_range (a : Nat)
+    (ha : 13 ≤ a) (ha' : a ≤ 16) :
+    4 ≤ (9 + 1) % 10 + (a + 1) % 10 ∧
+    (9 + 1) % 10 + (a + 1) % 10 ≤ 7 := by
+  omega
+
+private theorem even_zero_small (a : Nat) (ha : a ≤ 8) :
+    (0 + 0) % 10 + (a + 0) % 10 = a := by
+  omega
+
+private theorem odd_eight_range (x : Nat) (hx : x ≤ 1) :
+    16 ≤ (8 + x) % 10 + (8 + 0) % 10 ∧
+    (8 + x) % 10 + (8 + 0) % 10 ≤ 17 := by
+  omega
+
+private theorem even_sixteen_seventeen_range (a : Nat)
+    (ha : 16 ≤ a) (ha' : a ≤ 17) :
+    10 ≤ (12 + 1) % 10 + (a + 1) % 10 ∧
+    (12 + 1) % 10 + (a + 1) % 10 ≤ 11 := by
+  omega
+
+private theorem phase_thirteen_to_fifteen
+    (A L H : Nat → Nat → Nat) (tr : TailTrace A L H)
+    (h130 : A 13 0 = 4) (h131 : A 13 1 = 11)
+    (h132 : A 13 2 = 3) (h133 : A 13 3 = 7)
+    (h134 : A 13 4 = 7) (h135 : A 13 5 = 5) :
+    (A 15 1 = 3 ∨ A 15 1 = 11 ∨ A 15 1 = 12) ∧
+    A 15 2 = 9 ∧ A 15 3 = 12 ∧ A 15 4 = 10 ∧ A 15 5 = 6 := by`);
+ high(13,1,[4,11,3,7,7,5]);
+ lowSmall(13,0,"(by rw [h130]; decide)");
+ for(const [i,v] of [[1,1],[2,0],[3,0],[4,0]])low(13,i,v);
+ put(`  have h140 : 9 ≤ A 14 0 ∧ A 14 0 ≤ 10 := by\n    rw [tr.odd 13 (by decide) 0 (by decide), h130, hh131]\n    exact odd_four_range (L 13 0) (tr.low_bound 13 0)`);
+ for(const [i,v] of [[1,2],[2,7],[3,14],[4,14],[5,10]])outCell(13,i,v,"odd");
+ high(14,1,[null,2,7,14,14,10]);
+ lowSmall(14,1,"(by rw [h141]; decide)");
+ for(const [i,v] of [[2,0],[3,1],[4,1]])low(14,i,v);
+ put(`  have h151 : A 15 1 = 3 ∨ A 15 1 = 11 ∨ A 15 1 = 12 := by
+    rw [tr.even 14 (by decide) 1 (by decide) (by decide)]
+    simp only [h141, hh141]
+    rw [tr.low 14 0 (by decide)]
+    exact nine_ten_even_split (A 14 0) (L 14 0) h140.1 h140.2 (tr.low_bound 14 0)`);
+ for(const [i,v] of [[2,9],[3,12],[4,10],[5,6]])outCell(14,i,v,"even");
+ put(`  exact ⟨h151, h152, h153, h154, h155⟩
+
+private theorem phase_fifteen_three_impossible
+    (A L H : Nat → Nat → Nat) (tr : TailTrace A L H)
+    (h151 : A 15 1 = 3) (h152 : A 15 2 = 9)
+    (h153 : A 15 3 = 12) (h154 : A 15 4 = 10)
+    (h155 : A 15 5 = 6) : False := by`);
+ high(15,2,[null,3,9,12,10,6]);
+ lowSmall(15,1,"(by rw [h151]; decide)");
+ for(const [i,v] of [[2,0],[3,1],[4,1],[5,0]])low(15,i,v);
+ put(`  have h160 : 7 ≤ A 16 0 ∧ A 16 0 ≤ 8 := by\n    rw [tr.crop15 0 (by decide), h151, hh152]\n    exact odd_three_range (L 15 1) (tr.low_bound 15 1)`);
+ for(const [i,v] of [[1,9],[2,5],[3,1],[4,13]])outCell(15,i,v,"crop");
+ put(`  have h165 : A 16 5 = 10 := by\n    simpa [hl156] using tr.pad15`);
+ high(16,1,[null,9,5,1,13,10]);
+ lowSmall(16,0,"h160.2");
+ for(const [i,v] of [[1,0],[2,0],[3,0],[4,1]])low(16,i,v);
+ put(`  have h171 : 16 ≤ A 17 1 ∧ A 17 1 ≤ 17 := by
+    rw [tr.even 16 (by decide) 1 (by decide) (by decide)]
+    simp only [h161, hl161, hh161]
+    exact even_seven_eight_range (A 16 0) h160.1 h160.2`);
+ for(const [i,v] of [[2,14],[3,6],[4,5],[5,5]])outCell(16,i,v,"even");
+ high(17,2,[null,null,14,6,5,5]);
+ lowMiddle(17,1,"(Nat.le_trans (by decide) h171.1)","(Nat.le_trans h171.2 (by decide))");
+ for(const [i,v] of [[2,1],[3,0],[4,0]])low(17,i,v);
+ put(`  have h181 : 13 ≤ A 18 1 ∧ A 18 1 ≤ 16 := by
+    rw [tr.odd 17 (by decide) 1 (by decide), hh172]
+    exact odd_sixteen_seventeen_range (A 17 1) (L 17 1) h171.1 h171.2 (tr.low_bound 17 1)`);
+ for(const [i,v] of [[2,9],[3,13],[4,10],[5,10]])outCell(17,i,v,"odd");
+ high(18,2,[null,null,9,13,10,10]);
+ lowMiddle(18,1,"(Nat.le_trans (by decide) h181.1)","(Nat.le_trans h181.2 (by decide))");
+ for(const [i,v] of [[2,1],[3,1],[4,1]])low(18,i,v);
+ put(`  have h192 : 4 ≤ A 19 2 ∧ A 19 2 ≤ 7 := by
+    rw [tr.even 18 (by decide) 2 (by decide) (by decide)]
+    simp only [h182, hl182, hh182]
+    exact even_thirteen_sixteen_range (A 18 1) h181.1 h181.2`);
+ for(const [i,v] of [[3,4],[4,5],[5,2]])outCell(18,i,v,"even");
+ high(19,4,[null,null,null,4,5,2]);
+ lowSmall(19,2,"(Nat.le_trans h192.2 (by decide))");
+ for(const [i,v] of [[3,0],[4,0]])low(19,i,v);
+ for(const [i,v] of [[3,8],[4,10],[5,4]])outCell(19,i,v,"odd");
+ high(20,4,[null,null,null,8,10,4]);
+ lowSmall(20,3,"(by rw [h203]; decide)");low(20,4,1);
+ outCell(20,4,9,"even");outCell(20,5,5,"even");
+ put(`  have bound := tail_last_five_penult_le_eight A L H tr h215
+  have bad : (9 : Nat) ≤ 8 := by simpa only [h214] using bound
+  exact (by decide : ¬ ((9 : Nat) ≤ 8)) bad
+
+private theorem phase_fifteen_eleven_twelve_impossible
+    (A L H : Nat → Nat → Nat) (tr : TailTrace A L H)
+    (h151lo : 11 ≤ A 15 1) (h151hi : A 15 1 ≤ 12)
+    (h152 : A 15 2 = 9) (h153 : A 15 3 = 12)
+    (h154 : A 15 4 = 10) (h155 : A 15 5 = 6) : False := by`);
+ high(15,2,[null,null,9,12,10,6]);
+ lowMiddle(15,1,"(Nat.le_trans (by decide) h151lo)","(Nat.le_trans h151hi (by decide))");
+ for(const [i,v] of [[2,1],[3,1],[4,1],[5,0]])low(15,i,v);
+ put(`  have h160 : 3 ≤ A 16 0 ∧ A 16 0 ≤ 6 := by
+    rw [tr.crop15 0 (by decide), hh152]
+    exact odd_eleven_twelve_range (A 15 1) (L 15 1) h151lo h151hi (tr.low_bound 15 1)`);
+ for(const [i,v] of [[1,0],[2,6],[3,1],[4,13]])outCell(15,i,v,"crop");
+ put(`  have h165 : A 16 5 = 10 := by\n    simpa [hl156] using tr.pad15`);
+ high(16,1,[null,0,6,1,13,10]);
+ lowSmall(16,0,"(Nat.le_trans h160.2 (by decide))");
+ for(const [i,v] of [[1,0],[2,0],[3,0],[4,1]])low(16,i,v);
+ put(`  have h171eq : A 17 1 = A 16 0 := by
+    rw [tr.even 16 (by decide) 1 (by decide) (by decide), h161, hl161, hh161]
+    exact even_zero_small (A 16 0) (Nat.le_trans h160.2 (by decide))
+  have h171 : 3 ≤ A 17 1 ∧ A 17 1 ≤ 6 := by
+    simpa only [h171eq] using h160`);
+ for(const [i,v] of [[2,6],[3,7],[4,5],[5,5]])outCell(16,i,v,"even");
+ high(17,3,[null,null,6,7,5,5]);
+ lowSmall(17,1,"(Nat.le_trans h171.2 (by decide))");
+ for(const [i,v] of [[2,0],[3,0],[4,0]])low(17,i,v);
+ for(const [i,v] of [[2,12],[3,14],[4,10],[5,10]])outCell(17,i,v,"odd");
+ high(18,3,[null,null,12,14,10,10]);
+ lowMiddle(18,2,"(by rw [h182]; decide)","(by rw [h182]; decide)");
+ for(const [i,v] of [[3,1],[4,1]])low(18,i,v);
+ for(const [i,v] of [[3,8],[4,6],[5,2]])outCell(18,i,v,"even");
+ high(19,4,[null,null,null,8,6,2]);
+ lowSmall(19,3,"(by rw [h193]; decide)");low(19,4,0);
+ put(`  have h203 : 16 ≤ A 20 3 ∧ A 20 3 ≤ 17 := by
+    rw [tr.odd 19 (by decide) 3 (by decide), h193, hh194]
+    exact odd_eight_range (L 19 3) (tr.low_bound 19 3)`);
+ for(const [i,v] of [[4,12],[5,4]])outCell(19,i,v,"odd");
+ high(20,4,[null,null,null,null,12,4]);
+ lowMiddle(20,3,"(Nat.le_trans (by decide) h203.1)","(Nat.le_trans h203.2 (by decide))");low(20,4,1);
+ put(`  have h214 : 10 ≤ A 21 4 ∧ A 21 4 ≤ 11 := by
+    rw [tr.even 20 (by decide) 4 (by decide) (by decide)]
+    simp only [h204, hl204, hh204]
+    exact even_sixteen_seventeen_range (A 20 3) h203.1 h203.2`);
+ outCell(20,5,7,"even");
+ put(`  have bound := tail_last_seven_penult_le_nine A L H tr h215
+  have bad : (10 : Nat) ≤ 9 := Nat.le_trans h214.1 bound
+  exact (by decide : ¬ ((10 : Nat) ≤ 9)) bad
+
+private theorem trace_phase_thirteen_ten_corner_impossible
+    (A L H : Nat → Nat → Nat) (tr : TailTrace A L H)
+    (h130 : A 13 0 = 4) (h131 : A 13 1 = 11)
+    (h132 : A 13 2 = 3) (h133 : A 13 3 = 7)
+    (h134 : A 13 4 = 7) (h135 : A 13 5 = 5) : False := by
+  rcases phase_thirteen_to_fifteen A L H tr h130 h131 h132 h133 h134 h135 with
+    ⟨h151, h152, h153, h154, h155⟩
+  rcases h151 with h3 | h11 | h12
+  · exact phase_fifteen_three_impossible A L H tr h3 h152 h153 h154 h155
+  · exact phase_fifteen_eleven_twelve_impossible A L H tr
+      (by rw [h11]; decide) (by rw [h11]; decide) h152 h153 h154 h155
+  · exact phase_fifteen_eleven_twelve_impossible A L H tr
+      (by rw [h12]; decide) (by rw [h12]; decide) h152 h153 h154 h155
+
+/-- A genuine six-cell phase13 corner of the SAME return is impossible.
+No relation is imposed on any unlisted entering low carry. -/
+theorem returning_phase_thirteen_ten_corner_impossible
+    (k : Nat) (R : Nat → List Nat) (hk : 0 < k)
+    (h : EightBulkMass.ReturningRightCaps (304*k) R)
+    (hw : 6 ≤ (R 0).length)
+    (h6 : capCell k R 13 6 = 4) (h5 : capCell k R 13 5 = 11)
+    (h4 : capCell k R 13 4 = 3) (h3 : capCell k R 13 3 = 7)
+    (h2 : capCell k R 13 2 = 7) (h1 : capCell k R 13 1 = 5) :
+    False := by
+  have tr := actual_tail_trace k R hk h hw
+  have cell_eq (u i : Nat) (hi : i ≤ 5) :
+      tailCell k R u i = capCell k R u (6-i) :=
+    actual_tail_cap k R hw u i hi
+  exact trace_phase_thirteen_ten_corner_impossible
+    (tailCell k R) (tailLow k R) (tailHigh k R) tr
+    (by simpa only [cell_eq 13 0 (by decide)] using h6)
+    (by simpa only [cell_eq 13 1 (by decide)] using h5)
+    (by simpa only [cell_eq 13 2 (by decide)] using h4)
+    (by simpa only [cell_eq 13 3 (by decide)] using h3)
+    (by simpa only [cell_eq 13 4 (by decide)] using h2)
+    (by simpa only [cell_eq 13 5 (by decide)] using h1)
+
+#print axioms returning_phase_thirteen_ten_corner_impossible
+
+end ${I.namespace}`);
+ return a.join("\n")+"\n";
+}

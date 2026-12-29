@@ -1,0 +1,13 @@
+(function ExcludedCProjection(input){
+ const summaries=[],complete=[],failures=[];
+ function scan(a,inlet,highEnd){const L=[inlet],H=Array(a.length+1);for(let i=0;i<a.length;i++)L.push(Math.floor((a[i]+L[i])/10));H[a.length]=highEnd;for(let i=a.length-1;i>=0;i--)H[i]=Math.floor((a[i]+H[i+1])/10);return{L,H};}
+ function step(a,q,f){const{L,H}=scan(a,q,f.highIn);let next;if(f.transition==="odd"||f.transition.startsWith("crop_odd"))next=a.map((v,i)=>(v+L[i])%10+(v+H[i+1])%10);else next=a.slice(1).map((v,i)=>(v+L[i+1])%10+(a[i]+H[i+1])%10);if(f.transition.startsWith("crop_odd"))next.push(10+L[a.length]);return{row:next,L,H};}
+ for(const[C,s]of input.initial_pairs){
+  if(Math.floor((C+s)/10)!==1)throw Error("invalid seed");
+  let states=[{row:[C,9,6,6,2,5],inlets:""}],stages=[];
+  for(const f of input.frames){let next=[],edges=new Map();for(const state of states)for(const q of f.phase===11?[s]:[0,1]){const r=step(state.row,q,f),key=JSON.stringify([state.row,q]),allowed=f.phase!==12||r.L[1]===0;if(!edges.has(key))edges.set(key,{source:state.row,inlet:q,low:r.L,high:r.H,target:r.row,allowed,reason:allowed?"ADMITTED":"FIFTH_LOW12_NOT_ZERO"});if(!allowed)continue;if(r.row.some(v=>v<0||v>18)||r.L.some(v=>v>1)||r.H.some(v=>v>1))throw Error("invalid finite row bound");next.push({row:r.row,inlets:state.inlets+q});}states=next;stages.push({phase:f.phase,assignments:states.length,complete_transition_edges:[...edges.values()],distinct_targets:[...new Map(states.map(x=>[JSON.stringify(x.row),x.row])).values()]});}
+  const terminal=[...new Map(states.map(x=>[JSON.stringify(x.row),x.row])).values()],lasts=[...new Set(states.map(x=>x.row.at(-1)))].sort((a,b)=>a-b),counter=states.filter(x=>x.row.at(-1)<8||x.row.at(-1)>10);
+  summaries.push({C,s,assignments:states.length,terminal_rows:terminal,last_values:lasts,failed:counter.length});complete.push({C,s,stages,all_final_assignments:states});for(const x of counter)failures.push({C,s,...x});
+ }
+ return{schema:"p196.q18-phase11-sixcell-excludedC.cached-full-projection-result.v2",status:failures.length?"COUNTEREXAMPLES_TO_UNGUARDED_PROJECTION":"PASS_UNGUARDED_PROJECTION_REQUIRES_ACTUAL_ATTACHMENT",summaries,complete_transition_graphs_and_all_assignments:complete,failed_paths:failures.length,first_failure:failures[0]||null,assignment_count:summaries.reduce((n,x)=>n+x.assignments,0),terminal_guards_used:false,actual_trace_attachment_proved:false,lean_compiled:false,network_calls:0};
+})

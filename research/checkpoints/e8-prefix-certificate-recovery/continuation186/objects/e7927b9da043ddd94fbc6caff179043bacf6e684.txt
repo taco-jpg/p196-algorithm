@@ -1,0 +1,32 @@
+function BuildC10SourceCandidate(I,G){
+ const normalize=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha,...(e.size===undefined?{}:{size:e.size})});
+ const bases={"":I.parent.root,"research":I.parent.research,"research/checkpoints":I.parent.checkpoints};
+ const trie={};const seen=new Set();
+ for(const f of I.files){
+  if(!f.path.startsWith(I.prefix+"/")||seen.has(f.path))throw Error("out of scope or duplicate path "+f.path);seen.add(f.path);
+  const ps=f.path.split("/");let n=trie;
+  for(let i=0;i<ps.length-1;i++){if(n[ps[i]]?.leaf)throw Error("path collision");n=n[ps[i]]??={};}
+  n[ps.at(-1)]={leaf:f};
+ }
+ const nodes=[];
+ function build(path,n){
+  const base=bases[path],map=new Map((base?.tree??[]).map(e=>[e.path,normalize(e)])),delta=[];
+  for(const [name,item] of Object.entries(n)){
+   const old=map.get(name),full=path?path+"/"+name:name;
+   let entry;
+   if(item.leaf){
+    if(old)throw Error("leaf overwrite "+full);
+    const f=item.leaf;entry={path:name,mode:f.mode,type:"blob",sha:f.pin.git_blob,size:f.pin.bytes};
+   }else{
+    if(old&&(!bases[full]||old.type!=="tree"||old.sha!==bases[full].sha))throw Error("unbound existing subtree "+full);
+    const child=build(full,item);entry={path:name,mode:"040000",type:"tree",sha:child.sha};
+   }
+   map.set(name,entry);delta.push(entry);
+  }
+  const entries=Array.from(map.values()).sort((a,b)=>a.path.localeCompare(b.path)),sha=G.treeHash(entries);
+  const node={path,sha,old_sha:base?.sha??null,entries,delta_entries:delta};
+  nodes.push(node);return node;
+ }
+ const root=build("",trie);
+ return{schema:"p196.e8-c10-actual-corner.exact-additive-source-tree-plan.v1",fixed_parent:I.parent.commit.sha,fixed_parent_tree:I.parent.root.sha,prefix:I.prefix,files:I.files,nodes,tree:root.sha,additions:I.files.length,changed_nodes:nodes.length,overwrites:0,deletions:0};
+}

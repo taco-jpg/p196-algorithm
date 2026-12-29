@@ -1,0 +1,113 @@
+(function(I){
+ const H=eval(I.hash),P=eval(I.parser),checks=[];
+ const add=(name,pass,detail)=>checks.push({name,pass:!!pass,...(detail===undefined?{}:{detail})});
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const api=JSON.parse(I.api),dep=JSON.parse(I.dependencies),map=JSON.parse(I.map),required=JSON.parse(I.required);
+ const own={};for(const key of ["Boundary","DoubleNine"]){
+  const row=api.source_modules.find(x=>x.key===key),src=I[key],ds=P(src,row.module,H,H);own[key]=ds;
+  add(key+":full_source_identity",eq(H.textPin(src),row.source));
+  add(key+":whole_declaration_array",eq(ds,row.declarations));
+  add(key+":exact_imports",eq([...src.matchAll(/^import (.+)$/gm)].map(x=>x[1]),row.imports));
+  add(key+":exact_options",eq([...src.matchAll(/^set_option .+$/gm)].map(x=>x[0]),row.options));
+  add(key+":one_namespace",(src.match(/^namespace /gm)||[]).length===1&&(src.match(/^end /gm)||[]).length===1);
+  add(key+":uncompiled",src.includes("SOURCE_ONLY_UNCOMPILED"));
+  add(key+":no_unproved_commands",!/^(?:axiom|opaque)\s|\b(?:sorry|admit|native_decide)\b/m.test(src));
+  add(key+":no_Q13_Q18_imports",row.imports.every(m=>!/(?:Thirteen|EighteenSeventh)/.test(m)));
+  const pubs=ds.filter(d=>d.kind==="theorem"&&!d.private);
+  add(key+":exact_print_order",eq([...src.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1]),pubs.map(d=>d.name)));
+  add(key+":all_prints_within_namespace",src.indexOf("#print axioms")<src.lastIndexOf("\nend "));
+  add(key+":unique_names",new Set(ds.map(x=>x.qualified_name)).size===ds.length);
+  for(const d of ds){
+   add(key+":"+d.name+":full_body",src.slice(d.start_utf16,d.end_utf16)===d.text);
+   add(key+":"+d.name+":header",src.slice(d.header_start_utf16,d.header_end_utf16)===d.header);
+   add(key+":"+d.name+":body_pin",eq(H.textPin(d.text),d.complete_body_computed_pin));
+   add(key+":"+d.name+":header_pin",eq(H.textPin(d.header),d.complete_header_computed_pin));
+   add(key+":"+d.name+":utf8",H.utf8(src.slice(0,d.start_utf16)).length===d.start_utf8&&H.utf8(src.slice(0,d.end_utf16)).length===d.end_utf8);
+  }
+  add(key+":public_type_inventory",eq(pubs.map(d=>d.header),row.endpoints.map(d=>d.full_header)));
+ }
+ add("own_declarations_51",own.Boundary.length===30&&own.DoubleNine.length===21);
+ add("public_theorems_12",api.source_modules.reduce((a,s)=>a+s.endpoints.length,0)===12);
+ const pc={};for(const pr of api.accepted_provider_files){
+  const s=I["provider:"+pr.key];add("provider:"+pr.key+":full_identity",eq(H.textPin(s),pr.source));pc[pr.module]={source:s,decls:P(s,pr.module,H,H)};
+  add("provider:"+pr.key+":accepted_source",map[pr.module]?.source_sha256===pr.source.sha256);
+  add("provider:"+pr.key+":logical_member",!!dep.accepted_logical.records[pr.module]);
+ }
+ for(const r of api.direct_supplier_regions){
+  const found=pc[r.module].decls.find(d=>d.qualified_name===r.qualified_name&&d.kind===r.kind);
+  add("direct:"+r.qualified_name+":full_body",!!found&&found.text===r.text);
+  add("direct:"+r.qualified_name+":header",!!found&&found.header===r.header);
+  add("direct:"+r.qualified_name+":full_offsets",!!found&&found.start_utf16===r.start_utf16&&found.end_utf16===r.end_utf16);
+ }
+ for(const a of api.inherited_macro_bindings){
+  const d=a.local?own.Boundary.find(d=>d.name===a.alias):pc[a.module].decls.find(d=>d.kind==="macro"&&d.name===a.alias);
+  add("macro:"+a.alias+":full_body",!!d&&d.text===(a.local?a.region.text:a.text));
+  const qs=[...(d?.text||"").matchAll(/`([A-Za-z0-9_.]+)/g)].map(x=>x[1]),t=api.macro_targets.find(t=>t.alias===a.alias);
+  add("macro:"+a.alias+":literal_target",!!t&&eq(qs,[t.target_module,t.target_name]));
+  const fd=pc[t.target_module].decls.find(x=>x.qualified_name===t.target_name);
+  add("macro:"+a.alias+":target_header",!!fd&&fd.header===t.target_region.header);
+  add("macro:"+a.alias+":target_complete_body",!!fd&&fd.text===t.target_region.text&&fd.private===true);
+ }
+ add("map625",Object.keys(map).length===625);
+ add("historical_required105",Object.keys(required.records).length===105);
+ for(const [m,r]of Object.entries(required.records))add("required105:"+m,eq(r,map[m]));
+ const states={},dfs=[],external=new Set();function visit(m){if(/^(?:Lean|Std)(?:\.|$)/.test(m)){external.add(m);return;}if(states[m]===2)return;if(states[m]===1)throw Error("cycle "+m);if(!map[m])throw Error("absent "+m);states[m]=1;for(const d of map[m].imports||[])visit(d);states[m]=2;dfs.push(m);}
+ visit("P196.NeutralNineCap.EightBulkPhaseNineCarryRefinement");
+ add("exact104_DFS",dfs.length===104&&eq(dfs,dep.accepted_logical.order));
+ add("external_modules",eq([...external].sort(),dep.accepted_logical.external_modules.slice().sort()));
+ for(const m of dfs){
+  add("full_record:"+m,eq(dep.accepted_logical.records[m],map[m]));
+  for(const d of map[m].imports||[])if(!/^(?:Lean|Std)(?:\.|$)/.test(d))add("topology:"+m+"<-"+d,dfs.indexOf(d)<dfs.indexOf(m));
+ }
+ add("pending_source_order",eq(dep.cohort_order,[...dfs,...api.source_modules.map(s=>s.module)]));
+ add("prospective_Boundary_edge",eq(dep.new_sources[1].pending_internal_imports,[api.source_modules[0].module]));
+ add("no_pending_Q13_Q18",dep.q13_q18_prerequisites.length===0);
+ for(const n of dep.new_sources)for(const k of ["compiled_object","actual_source_commit","actual_source_tree","actual_source_plan","source_bundle","strict_result","native_admission"])add(n.module+":null_"+k,n[k]===null);
+ add("actual_root_map_identity",JSON.parse(I.admission).actual_input.map.git_blob===H.textPin(I.map).git_blob);
+ const comp=JSON.parse(I.components),assembled=eval(I.assembler)(comp);
+ for(const k of ["Boundary","DoubleNine"])add("full_source_assembly:"+k,assembled[k]===I[k]);
+ const hist=JSON.parse(I.history);
+ for(const c of hist.exact_visibility_inverse.changes){
+  add("visibility:"+c.name+":before",eq(H.textPin(c.before),c.before_pin));
+  add("visibility:"+c.name+":after",eq(H.textPin(c.after),c.after_pin));
+  add("visibility:"+c.name+":exact_remove_private",c.before.replace(/^private /gm,"")===c.after);
+ }
+ for(const c of hist.exact_crop22_inverse.changes){
+  add("crop22:"+c.label+":before_pin",eq(H.textPin(c.before),c.before_pin));
+  add("crop22:"+c.label+":after_pin",eq(H.textPin(c.after),c.after_pin));
+  add("crop22:"+c.label+":current_body",own.Boundary.some(x=>x.name===c.label&&x.text===c.after));
+ }
+ const apiTrace=own.Boundary.find(x=>x.name==="TailTrace").text;
+ add("trace13fields",(apiTrace.match(/^  [a-z_0-9]+ :/gm)||[]).length===13);
+ add("trace_crop22_exact",apiTrace.includes("A 23 i=(A 22 (i+1)+L 22 (i+1))%10+\n      (A 22 i+H 22 (i+1))%10"));
+ add("trace_bound_no_zero_left",apiTrace.includes("low_bound : ∀ u i, L u i≤1")&&!apiTrace.includes("L u 0=0"));
+ const at=own.Boundary.find(x=>x.name==="actual_tail_trace").text;
+ for(const needle of ["let j := 2+(R 0).length","(hw : 6≤(R 0).length)","(hk : 0<k)","ReturningRightCaps (304*k) R","have crop15","have crop22","have raw16","have raw23","have exit21","have exit23","have term24","existingPhaseNineRefinementOddRaw","q18LateEvenRaw","even_edge_last_output"])add("actual_adapter:"+needle,at.includes(needle));
+ add("adapter_constructor13",at.includes("⟨hL,hlow,hhigh,hhighEnd,hodd,heven,crop15,crop22,raw16,raw23,exit21,exit23,term24⟩"));
+ add("actual_adapter_no_omega",!/\bomega\b/.test(at));
+ for(const d of own.Boundary.filter(x=>x.name.startsWith("returning_")).concat(own.DoubleNine.filter(x=>x.name.startsWith("returning_")))){
+  for(const p of ["(hk : 0<k)","ReturningRightCaps (304*k) R","6≤(R 0).length"])add(d.name+":scope:"+p,d.header.includes(p));
+ }
+ const db=own.DoubleNine.find(x=>x.name==="returning_phase_eleven_double_nine_impossible");
+ for(const p of ["capCell k R 11 6=9","capCell k R 11 5=9","capCell k R 11 4=6","capCell k R 11 3=6","capCell k R 11 2=2","capCell k R 11 1=5","(2+(R 0).length)=1","(2+(R 0).length)=0",": False"])add("double_nine_scope:"+p,db.header.includes(p));
+ const f=JSON.parse(I.finiteOutput),fi=JSON.parse(I.finiteInput);
+ add("saved_projection_exact_start",eq(f.start,{phase:11,tail:[9,9,6,6,2,5],low11:1,low12:0}));
+ add("saved_projection_308_cases",f.layers.reduce((a,l)=>a+l.cases.length,0)===308);
+ add("saved_projection_empty24",f.layers.at(-1).t===24&&f.final_witnesses.length===0);
+ add("saved_projection_not_reexecuted",true,"Only immutable identity and structural output bindings are reviewed; original evaluator is not invoked.");
+ const frameBody=pc["P196.N76WidthFourExclusion.WidthFourFrames"].decls.find(d=>d.name==="frames").text;
+ const parsed=[...frameBody.matchAll(/\{([^{}]*)\}/g)].map((m,t)=>{const r={t};for(const z of m[1].matchAll(/([A-Za-z0-9_]+)\s*:=\s*(\[[^\]]*\]|true|false|\d+)/g))r[z[1]]=JSON.parse(z[2]);return r;});
+ add("all76_frame_literals",parsed.length===76&&fi.frames.length===76);
+ for(let t=0;t<76;t++)add("frame_literal:"+t,H.canon(parsed[t])===H.canon(fi.frames[t]));
+ const focus=eval(I.focusedEvaluator)(),expected=JSON.parse(I.focusedOutput);
+ add("focused87_exact_output",eq(focus,expected)&&focus.check_count===87&&focus.failed.length===0);
+ for(const c of focus.checks)add("focused:"+c.label+":"+c.input.join(","),c.pass);
+ const term=eval(I.terminalEvaluator)(),te=JSON.parse(I.terminalOutput);
+ add("new_terminal_exact_output",eq(term,te)&&term.examined===304&&term.accepted.length===16&&term.check_count===20&&term.failed.length===0);
+ for(let i=0;i<term.checks.length;i++)add("terminal:"+i+":"+term.checks[i].label,term.checks[i].pass);
+ const rootDecl=P(I.rootArithmetic,"RootArithmetic",H,H).find(d=>d.name==="phases_twenty_one_to_twenty_four");
+ const curDecl=own.Boundary.find(d=>d.name==="terminal_classification_arithmetic");
+ add("root_arithmetic_exact_name_only",rootDecl.text.replace(/^theorem phases_twenty_one_to_twenty_four/,"private theorem terminal_classification_arithmetic")===curDecl.text);
+ add("old_uncreated_body_not_claimed",hist.old_cache_only_unit.remote_created===false&&hist.old_cache_only_unit.whole_inverse_claimed===false);
+ return {schema:"p196.e8-late-terminal-double-nine-author-checks.v1",status:checks.every(x=>x.pass)?"PASS_STATIC_SOURCE_ONLY_UNCOMPILED":"FAIL",checks,check_count:checks.length,failed:checks.filter(x=>!x.pass),kernel_execution:false,python_execution:false,old_census_reexecution:false};
+})

@@ -1,0 +1,7 @@
+function assembleQ13Native02StaticInput(inventory,metadata,ordinaryByGit,G){
+ const same=(a,b)=>a.git_blob===b.git_blob&&a.sha256===b.sha256&&a.bytes===b.bytes;
+ const requireText=(pin)=>{const text=ordinaryByGit[pin.git_blob];if(typeof text!=="string"||!same(G.textPin(text),pin))throw Error("Missing or incorrect complete ordinary body: "+pin.git_blob);return text;};
+ const bodies={};
+ for(const row of inventory.rows){let text;if(row.reconstruction){const index=JSON.parse(requireText(row.reconstruction.index));let position=0;text=index.parts.map((part,i)=>{if(part.index!==i||part.start_utf16!==position)throw Error("Part order/offset mismatch");const pin={git_blob:part.pin.git_blob_sha,sha256:part.pin.sha256,bytes:part.pin.bytes};const value=requireText(pin);position=part.end_utf16;if(value.length!==part.end_utf16-part.start_utf16)throw Error("Part span mismatch");return value;}).join("");if(!same(G.textPin(text),row.record.pin))throw Error("Reconstructed whole identity mismatch");if(index.whole_remote_object_not_created!==true)throw Error("Expected explicit no-standalone qualification");}else text=requireText(row.record.pin);bodies[row.role]={...row.record,text};}
+ return{bodies,parent:metadata.parent,baseline_runtime:metadata.baseline_runtime,inherited_runtime:metadata.inherited_runtime,namespace_lease:metadata.namespace_lease,forbidden_actions:metadata.forbidden_actions};
+}

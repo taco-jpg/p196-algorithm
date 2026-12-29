@@ -1,0 +1,101 @@
+(input)=>{
+  const out=[];
+  const add=s=>out.push(s);
+  const list=xs=>"["+xs.join(", ")+"]";
+  const rows=(u)=>input.states[String(u)];
+  add("import "+input.provider.module+"\n\nnamespace "+input.namespace+"\n\nopen "+input.provider.namespace+"\n\nset_option autoImplicit false\n\n/-\nSource-only consumer of a pending actual-row provider.\nThe six-cell data, SAME returning witness, positive 304*k period, width bound,\nphase11 carry and phase12 fifth-low equality are retained explicitly.\nNo terminal or exit condition is used before the phase21 range conclusion.\nFinite state lists are exact projections of the frozen 3,328-assignment evidence;\nevery transition below is checked separately by kernel reduction when compiled.\nThis source has not yet been compiled or admitted.\n-/");
+  add("private theorem bit_cases (q : Nat) (hq : q ≤ 1) : q = 0 ∨ q = 1 := by\n  omega");
+  for(const n of [6,5,4,3,2]) add("private def row"+n+" (A : Nat → Nat → Nat) (u : Nat) : List Nat :=\n  "+list(Array.from({length:n},(_,i)=>"A u "+(6-n+i))));
+  const operators=[
+    {name:"odd6",n:6,kind:"odd"},
+    {name:"even6After",n:6,kind:"even_after"},
+    {name:"odd5",n:5,kind:"odd"},
+    {name:"even5",n:5,kind:"even"},
+    {name:"crop4",n:4,kind:"crop"},
+    {name:"odd4",n:4,kind:"odd"},
+    {name:"even4",n:4,kind:"even"},
+    {name:"odd3",n:3,kind:"odd"},
+    {name:"even3",n:3,kind:"even"}
+  ];
+  for(const op of operators){
+    const n=op.n,lines=["private def "+op.name+" (v : List Nat) (q"+(op.kind==="crop"?"":" h")+" : Nat) : List Nat :="];
+    for(let i=0;i<n;i++) lines.push("  let a"+i+" := v.getD "+i+" 0");
+    const start=op.kind==="even_after"?1:0;
+    lines.push("  let l"+start+" := q");
+    const lowLast=op.kind==="crop"?n:n-1;
+    for(let i=start;i<lowLast;i++) lines.push("  let l"+(i+1)+" := (a"+i+" + l"+i+") / 10");
+    lines.push("  let r"+n+" := "+(op.kind==="crop"?"0":"h"));
+    for(let i=n-1;i>=1;i--) lines.push("  let r"+i+" := (a"+i+" + r"+(i+1)+") / 10");
+    const terms=[];
+    if(op.kind==="even"||op.kind==="even_after"){
+      for(let i=1;i<n;i++)terms.push("(a"+i+" + l"+i+") % 10 + (a"+(i-1)+" + r"+i+") % 10");
+    }else{
+      for(let i=0;i<n;i++)terms.push("(a"+i+" + l"+i+") % 10 + (a"+i+" + r"+(i+1)+") % 10");
+      if(op.kind==="crop")terms.push("10 + l"+n);
+    }
+    lines.push("  "+list(terms));add(lines.join("\n"));
+  }
+  for(let u=12;u<=21;u++) add("private def states"+u+" : List (List Nat) :=\n  ["+rows(u).map(list).join(",\n   ")+"]");
+  add("private theorem seed12_identity (C s : Nat) (hc : (C + s) / 10 = 1) :\n    odd6 [C, 9, 6, 6, 2, 5] s 0 =\n      [(C + s) % 10 + C % 10, 9, 13, 12, 4, 10] := by\n  simp only [odd6, hc] <;> rfl");
+  add("private theorem seed12_mem (C s : Nat) (hs : s ≤ 1)\n    (hb : C = 11 ∨ C = 13 ∨ C = 14 ∨ (C = 12 ∧ s = 0)) :\n    [(C + s) % 10 + C % 10, 9, 13, 12, 4, 10] ∈ states12 := by\n  rcases hb with h11 | h13 | h14 | ⟨h12, hzero⟩\n  · subst C\n    rcases bit_cases s hs with rfl | rfl <;> decide\n  · subst C\n    rcases bit_cases s hs with rfl | rfl <;> decide\n  · subst C\n    rcases bit_cases s hs with rfl | rfl <;> decide\n  · subst C\n    subst s\n    decide");
+  const steps=[
+    {u:11,n:6,m:6,kind:"odd",op:"odd6",hi:0,start:0,outStart:0},
+    {u:12,n:6,m:5,kind:"even",op:"even6After",hi:1,start:1,outStart:1,after:true},
+    {u:13,n:5,m:5,kind:"odd",op:"odd5",hi:0,start:1,outStart:1},
+    {u:14,n:5,m:4,kind:"even",op:"even5",hi:0,start:1,outStart:2},
+    {u:15,n:4,m:5,kind:"crop",op:"crop4",hi:0,start:2,outStart:1},
+    {u:16,n:5,m:4,kind:"even",op:"even5",hi:1,start:1,outStart:2},
+    {u:17,n:4,m:4,kind:"odd",op:"odd4",hi:0,start:2,outStart:2},
+    {u:18,n:4,m:3,kind:"even",op:"even4",hi:0,start:2,outStart:3},
+    {u:19,n:3,m:3,kind:"odd",op:"odd3",hi:0,start:3,outStart:3},
+    {u:20,n:3,m:2,kind:"even",op:"even3",hi:1,start:3,outStart:4}
+  ];
+  for(const st of steps){
+    const u=st.u,n=st.n,m=st.m;
+    const lines=["private theorem actual_step"+u+" (A L H : Nat → Nat → Nat)\n    (tr : TailTrace A L H) :\n    row"+m+" A "+(u+1)+" = "+st.op+" (row"+n+" A "+u+") (L "+u+" "+st.start+")"+(st.kind==="crop"?"":" "+st.hi)+" := by"];
+    const names=[];
+    for(let i=st.outStart;i<=5;i++){
+      const nm="o"+i;names.push(nm);
+      if(st.kind==="crop"){
+        lines.push(i===5?"  have "+nm+" := tr.pad15":"  have "+nm+" := tr.crop15 "+i+" (by decide)");
+      }else if(st.kind==="odd") lines.push("  have "+nm+" := tr.odd "+u+" (by decide) "+i+" (by decide)");
+      else lines.push("  have "+nm+" := tr.even "+u+" (by decide) "+i+" (by decide) (by decide)");
+    }
+    const lowEnd=st.kind==="crop"?5:4;
+    for(let i=st.start;i<=lowEnd;i++){const nm="l"+i;names.push(nm);lines.push("  have "+nm+" := tr.low "+u+" "+i+" (by decide)");}
+    const highStart=st.kind==="crop"?3:(st.kind==="odd"?st.start+1:st.outStart);
+    for(let i=highStart;i<=5;i++){const nm="r"+i;names.push(nm);lines.push("  have "+nm+" := tr.high "+u+" "+i+" (by decide)");}
+    lines.push("  have hend := tr.high_end "+u);
+    lines.push("  change H "+u+" 6 = "+st.hi+" at hend");
+    names.push("hend");
+    lines.push("  simp only ["+[...new Set(["row"+m,"row"+n,st.op,...names])].join(", ")+"] <;> rfl");
+    add(lines.join("\n"));
+  }
+  for(const st of steps.filter(s=>s.u>=12)){
+    const u=st.u,hasQ=u!==12, q=hasQ?"q":"0";
+    const lines=["private theorem closed_step"+u+" (v : List Nat)"+(hasQ?" (q : Nat) (hq : q ≤ 1)":"")+"\n    (hv : v ∈ states"+u+") :\n    "+st.op+" v "+q+(st.kind==="crop"?"":" "+st.hi)+" ∈ states"+(u+1)+" := by",
+      "  simp only [states"+u+", List.mem_cons, List.mem_singleton] at hv",
+      "  rcases hv with "+rows(u).map(()=>"rfl").join(" | ")];
+    if(hasQ)lines.push("  all_goals\n    rcases bit_cases q hq with rfl | rfl <;> decide");else lines.push("  all_goals decide");
+    add(lines.join("\n"));
+  }
+  add("private theorem final_range (v : List Nat) (hv : v ∈ states21) :\n    8 ≤ v.getD 1 0 ∧ v.getD 1 0 ≤ 10 := by\n  simp only [states21, List.mem_cons, List.mem_singleton] at hv\n  rcases hv with "+rows(21).map(()=>"rfl").join(" | ")+"\n  all_goals decide");
+  const chain=["private theorem abstract_range (A L H : Nat → Nat → Nat)\n    (tr : TailTrace A L H) (C : Nat)\n    (hrow : row6 A 11 = [C, 9, 6, 6, 2, 5])\n    (hcarry : (C + L 11 0) / 10 = 1)\n    (hnext : L 12 1 = 0)\n    (hbad : C = 11 ∨ C = 13 ∨ C = 14 ∨ (C = 12 ∧ L 11 0 = 0)) :\n    8 ≤ A 21 5 ∧ A 21 5 ≤ 10 := by",
+    "  have m12 : row6 A 12 ∈ states12 := by\n    rw [actual_step11 A L H tr, hrow, seed12_identity C (L 11 0) hcarry]\n    exact seed12_mem C (L 11 0) (tr.low_bound 11 0) hbad"];
+  for(const st of steps.filter(s=>s.u>=12)){
+    const u=st.u;
+    chain.push("  have m"+(u+1)+" : row"+st.m+" A "+(u+1)+" ∈ states"+(u+1)+" := by\n    rw [actual_step"+u+" A L H tr"+(u===12?", hnext":"")+"]\n    exact closed_step"+u+" (row"+st.n+" A "+u+")"+(u===12?"":" (L "+u+" "+st.start+") (tr.low_bound "+u+" "+st.start+")")+" m"+u);
+  }
+  chain.push("  simpa only [row2] using final_range (row2 A 21) m21");add(chain.join("\n"));
+  const publicArgs="    (k : Nat) (R : Nat → List Nat) (hk : 0 < k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (hw : 6 ≤ (R 0).length) (C : Nat)\n    (hC : capCell k R 11 6 = C)\n    (h9 : capCell k R 11 5 = 9)\n    (h6a : capCell k R 11 4 = 6)\n    (h6b : capCell k R 11 3 = 6)\n    (h2 : capCell k R 11 2 = 2)\n    (h5 : capCell k R 11 1 = 5)\n    (hcarry : (C + tailLow k R 11 0) / 10 = 1)\n    (hnext : tailLow k R 12 1 = 0)\n    (hbad : C = 11 ∨ C = 13 ∨ C = 14 ∨\n      (C = 12 ∧ tailLow k R 11 0 = 0))";
+  const p=["theorem returning_phase_eleven_sixth_excluded_values_range\n"+publicArgs+" :\n    8 ≤ capCell k R 21 1 ∧ capCell k R 21 1 ≤ 10 := by"];
+  const vals=["C","9","6","6","2","5"],hyps=["hC","h9","h6a","h6b","h2","h5"];
+  for(let i=0;i<6;i++)p.push("  have c"+i+" : tailCell k R 11 "+i+" = "+vals[i]+" :=\n    (actual_tail_cap k R hw 11 "+i+" (by decide)).trans "+hyps[i]);
+  p.push("  have hrow : row6 (tailCell k R) 11 = [C, 9, 6, 6, 2, 5] := by\n    simp only [row6, c0, c1, c2, c3, c4, c5]");
+  p.push("  have hh := abstract_range (tailCell k R) (tailLow k R) (tailHigh k R)\n    (actual_tail_trace k R hk h hw) C hrow hcarry hnext hbad");
+  p.push("  have last : tailCell k R 21 5 = capCell k R 21 1 :=\n    actual_tail_cap k R hw 21 5 (by decide)");
+  p.push("  simpa only [last] using hh");add(p.join("\n"));
+  add("theorem returning_phase_eleven_sixth_excluded_values_impossible\n"+publicArgs+" : False := by\n  have hh := returning_phase_eleven_sixth_excluded_values_range k R hk h hw C\n    hC h9 h6a h6b h2 h5 hcarry hnext hbad\n  exact returning_phase_twenty_one_last_eight_to_ten_impossible k R hk h hw hh.1 hh.2");
+  add("end "+input.namespace);
+  return out.join("\n\n")+"\n";
+}

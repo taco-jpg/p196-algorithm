@@ -1,0 +1,43 @@
+function VerifyC10SourceCandidate(I,G){
+ const checks=[],add=(name,pass,detail)=>checks.push({name,pass:Boolean(pass),...(detail===undefined?{}:{detail})});
+ const normalize=es=>es.map(e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha})).sort((a,b)=>a.path.localeCompare(b.path));
+ const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b),actual=I.actual_nodes;
+ add("selected commit tree",I.commit.tree.sha===I.plan.tree);
+ add("exact sole parent",I.commit.parents.length===1&&I.commit.parents[0].sha===I.plan.fixed_parent);
+ add("actual commit identity",I.commit.sha===I.candidate);
+ for(const n of I.plan.nodes){
+  const got=actual[n.path];
+  add("complete node "+n.path,got&&got.truncated===false);
+  add("canonical node "+n.path,got&&G.treeHash(got.tree)===n.sha);
+  add("complete entries "+n.path,got&&equal(normalize(got.tree),normalize(n.entries)));
+  if(n.old_sha){
+   const old=I.parent_nodes[n.path];
+   add("complete old node "+n.path,old&&old.truncated===false&&G.treeHash(old.tree)===n.old_sha);
+   const changed=new Set(n.delta_entries.map(e=>e.path));
+   for(const e of old.tree)if(!changed.has(e.path)){
+    const v=got.tree.find(x=>x.path===e.path);
+    add("unchanged parent entry "+n.path+"/"+e.path,v&&equal(normalize([v]),normalize([e])));
+   }
+  }
+ }
+ function at(path){
+  const ps=path.split("/");let prefix="",sha=I.plan.tree;
+  for(let i=0;i<ps.length;i++){
+   const node=actual[prefix];if(!node||G.treeHash(node.tree)!==sha)return null;
+   const e=node.tree.find(x=>x.path===ps[i]);if(!e)return null;
+   if(i===ps.length-1)return e;
+   if(e.type!=="tree")return null;sha=e.sha;prefix=prefix?prefix+"/"+ps[i]:ps[i];
+  }return null;
+ }
+ for(const f of I.plan.files){
+  const e=at(f.path);
+  add("leaf blob "+f.path,e&&e.type==="blob"&&e.sha===f.pin.git_blob);
+  add("leaf mode "+f.path,e&&e.mode===f.mode);
+  add("leaf exact bytes "+f.path,e&&e.size===f.pin.bytes);
+ }
+ add("scope exact checkpoint",I.plan.files.every(f=>f.path.startsWith(I.plan.prefix+"/")));
+ add("additive counts exact",I.plan.additions===I.plan.files.length&&I.plan.changed_nodes===I.plan.nodes.length&&I.plan.overwrites===0&&I.plan.deletions===0);
+ add("source-only no runtime map",I.packet.status==="SOURCE_ONLY_UNCOMPILED"&&I.packet.actual_runtime_map===null);
+ add("no ref/runtime/original actions",Object.values(I.packet.actions).every(x=>x===0));
+ return{schema:"p196.e8-c10-actual-corner.actual-canonical-source-checks.v1",status:checks.every(c=>c.pass)?"PASS":"FAIL",candidate:I.candidate,tree:I.plan.tree,sole_parent:I.plan.fixed_parent,passed:checks.filter(c=>c.pass).length,failed:checks.filter(c=>!c.pass).length,checks,counts:{additions:I.plan.additions,changed_nodes:I.plan.changed_nodes,overwrites:0,deletions:0},no_detached_snapshot:true};
+}
