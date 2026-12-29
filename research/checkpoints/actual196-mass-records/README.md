@@ -2,6 +2,8 @@
 
 Research checkpoint against main `24312e308a8bac32b6d3105f1531c98e688690c3`. These source copies are outside the active build. P196 remains open.
 
+See the [stopped handoff and unverified OrbitCover draft](pending/README.md) for the remaining return obligation.
+
 ## Forward renewal by physical pair sums
 
 `P196/MassRecords/Twin.lean.txt` starts a constructive certificate. For a pair of adjacent physical column sums x,y, `mark j x y` guarantees at least one sum of ten or more after j width-preserving additions. Both incoming carry bits beyond the two cells may be chosen independently at each step. The position of the pair may differ by phase.
