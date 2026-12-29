@@ -1,0 +1,156 @@
+import EightStableTailCriterion
+namespace Fusion196.StableColumnPorts
+open Fusion196.TenPrefixLift (digits trial)
+set_option autoImplicit false
+set_option Elab.async false
+
+def A (p : List Nat) (i : Nat) : Nat := p[i]?.getD 0
+def F (p : List Nat) (i : Nat) : Nat := (digits 0 (p.take i)).1
+def R (p : List Nat) (b i : Nat) : Nat := (digits b (p.drop i).reverse).1
+def f (p : List Nat) (i : Nat) : Nat := (A p i+F p i)%10
+def r (p : List Nat) (b i : Nat) : Nat := (A p i+R p b (i+1))%10
+def D (p : List Nat) (b i : Nat) : Nat := if i=0 then 1 else r p b (i-1)
+
+theorem digits_append (c : Nat) (p q : List Nat) :
+    digits c (p++q)=((digits (digits c p).1 q).1,
+      (digits c p).2++(digits (digits c p).1 q).2) := by
+  induction p generalizing c with
+  | nil => cases h : digits c q <;> simp [digits,h]
+  | cons a p ih => simp [digits,ih]
+
+theorem digits_length (c : Nat) (p : List Nat) : (digits c p).2.length=p.length := by
+  induction p generalizing c with
+  | nil => rfl
+  | cons a p ih => simp [digits,ih]
+
+theorem digits_bound (c : Nat) (p : List Nat) (hc : c≤1) (hp : ∀ a∈p,a≤18) :
+    (digits c p).1≤1 := by
+  induction p generalizing c with
+  | nil => exact hc
+  | cons a p ih =>
+    have ha := hp a (by simp)
+    exact ih ((a+c)/10) (by omega) (fun z hz=>hp z (by simp [hz]))
+
+theorem A_bound (p : List Nat) (hp : ∀ a∈p,a≤18) (i : Nat) : A p i≤18 := by
+  unfold A
+  cases he : p[i]? with
+  | none => simp
+  | some a =>
+    obtain ⟨hi,ha⟩ := List.getElem?_eq_some_iff.mp he
+    exact hp a (List.mem_iff_getElem.mpr ⟨i,hi,ha⟩)
+
+theorem F_bound (p : List Nat) (hp : ∀ a∈p,a≤18) (i : Nat) : F p i≤1 :=
+  digits_bound 0 _ (by omega) (fun a ha=>hp a (List.mem_of_mem_take ha))
+
+theorem R_bound (p : List Nat) (b : Nat) (hb : b≤1) (hp : ∀ a∈p,a≤18) (i : Nat) : R p b i≤1 :=
+  digits_bound b _ hb (fun a ha=>hp a (List.mem_of_mem_drop (List.mem_reverse.mp ha)))
+
+theorem D_bound (p : List Nat) (b i : Nat) : D p b i≤9 := by
+  unfold D
+  split
+  · decide
+  · unfold r;omega
+
+theorem F_next (p : List Nat) (i : Nat) (hi : i<p.length) :
+    F p (i+1)=(A p i+F p i)/10 := by
+  unfold F A
+  rw [List.take_succ_eq_append_getElem hi,digits_append]
+  rw [List.getElem?_eq_getElem hi]
+  rfl
+
+theorem R_prev (p : List Nat) (b i : Nat) (hi : i<p.length) :
+    R p b i=(A p i+R p b (i+1))/10 := by
+  unfold R A
+  rw [List.drop_eq_getElem_cons hi,List.reverse_cons,digits_append,List.getElem?_eq_getElem hi]
+  rfl
+
+theorem forward_digit (p : List Nat) (c i : Nat) (hi : i<p.length) :
+    (digits c p).2[i]?=some ((A p i+(digits c (p.take i)).1)%10) := by
+  have he : p=p.take i++p[i]::p.drop (i+1) := by rw [←List.drop_eq_getElem_cons hi,List.take_append_drop]
+  have happ := congrArg (fun z : List Nat=>(digits c z).2[i]?) he
+  change (digits c p).2[i]?=(digits c (p.take i++p[i]::p.drop (i+1))).2[i]? at happ
+  rw [digits_append] at happ
+  rw [happ]
+  rw [List.getElem?_append_right (by rw [digits_length,List.length_take];omega)]
+  rw [digits_length,List.length_take,Nat.min_eq_left (by omega),Nat.sub_self]
+  simp [digits,A,List.getElem?_eq_getElem hi]
+
+theorem reverse_digit (p : List Nat) (b i : Nat) (hi : i<p.length) :
+    (digits b p.reverse).2[p.length-1-i]?=some (r p b i) := by
+  have hh : p.length-1-i<p.reverse.length := by simp;omega
+  rw [forward_digit p.reverse b _ hh]
+  unfold A r R
+  rw [List.getElem?_reverse (by omega),List.take_reverse]
+  rw [show p.length-1-(p.length-1-i)=i by omega,
+      show p.length-(p.length-1-i)=i+1 by omega]
+  rfl
+
+/-- Exact per-column arithmetic for a full correlated prefix trial.
+A growth row consumes the previous spatial column's reverse digit,
+with the original root extra 1 in the first column. -/
+theorem trial_ports (p u : List Nat) (g b : Nat) (_hg : g≤1)
+    (ht : trial g b p=some u) :
+    u.length=p.length ∧ R p b 0=g ∧
+      (∀ i<p.length,A u i=f p i+(if g=0 then r p b i else D p b i)) := by
+  by_cases hroot : (digits b p.reverse).1=g
+  · simp only [trial,hroot,if_true] at ht
+    have hu := Option.some.inj ht
+    subst u
+    refine ⟨by simp,by simpa [R] using hroot,?_⟩
+    intro i hi
+    unfold A
+    rw [List.getElem?_eq_getElem (by simpa using hi),List.getElem_ofFn]
+    simp only [Option.getD_some]
+    have hf := forward_digit p 0 i hi
+    unfold A at hf
+    rw [hf]
+    change _=f p i+_
+    unfold f F
+    by_cases he : g=0
+    · simp only [he,if_true]
+      rw [reverse_digit p b i hi]
+      rfl
+    · simp only [he,if_false]
+      by_cases hz : i=0
+      · simp [hz,D,A]
+      · simp only [hz,if_false,D]
+        rw [show p.length-i=p.length-1-(i-1) by omega,reverse_digit p b (i-1) (by omega)]
+        rfl
+  · simp [trial,hroot] at ht
+
+theorem root_ports (p : List Nat) (b : Nat) : F p 0=0 ∧ D p b 0=1 := by
+  simp [F,D,digits]
+
+theorem last_two_coeff (p : List Nat) (x : Nat) (h : ∃ v,p=v++[x,x]) :
+    2≤p.length ∧ A p (p.length-2)=x ∧ A p (p.length-1)=x := by
+  obtain ⟨v,rfl⟩ := h
+  have he : (v++[x,x]).length=v.length+2 := by simp
+  unfold A
+  rw [he,show v.length+2-2=v.length by omega,show v.length+2-1=v.length+1 by omega]
+  rw [List.getElem?_append_right (by omega),List.getElem?_append_right (by omega)]
+  simp [show v.length+1-v.length=1 by omega]
+
+/-- The cut BETWEEN the two trailing stable symbols is exactly the
+homogeneous port, including the delayed digit used at a growth row. -/
+theorem stable_middle_port (p : List Nat) (x b : Nat) (hb : b≤1)
+    (hp : ∀ a∈p,a≤18) (hx : x=6∨x=12) (ht : ∃ v,p=v++[x,x]) :
+    F p (p.length-1)=x/10 ∧ R p b (p.length-1)=x/10 ∧
+    D p b (p.length-1)=(x+x/10)%10 := by
+  obtain ⟨hlen,ha,hz⟩ := last_two_coeff p x ht
+  have hf := F_next p (p.length-2) (by omega)
+  rw [show p.length-2+1=p.length-1 by omega,ha] at hf
+  have hfb := F_bound p hp (p.length-2)
+  have hr := R_prev p b (p.length-1) (by omega)
+  rw [show p.length-1+1=p.length by omega,hz] at hr
+  have hrb := R_bound p b hb hp p.length
+  have hf' : F p (p.length-1)=x/10 := by rcases hx with rfl|rfl <;> omega
+  have hr' : R p b (p.length-1)=x/10 := by rcases hx with rfl|rfl <;> omega
+  refine ⟨hf',hr',?_⟩
+  unfold D
+  rw [if_neg (by omega),show p.length-1-1=p.length-2 by omega]
+  unfold r
+  rw [ha,show p.length-2+1=p.length-1 by omega,hr']
+
+#print axioms trial_ports
+#print axioms stable_middle_port
+end Fusion196.StableColumnPorts
