@@ -1,0 +1,149 @@
+{
+  "name": "P196 CP162 first hosted066 exact source slices",
+  "on": {
+    "push": {
+      "branches": [
+        "research/2fda-checkpoint162-native"
+      ],
+      "paths": [
+        "research/checkpoints/2fda-native-symbolic/checkpoint162_hosted066/launch.json"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "p196-2fda-hosted066-first-native",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "native": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 300,
+      "permissions": {
+        "contents": "read",
+        "actions": "read"
+      },
+      "strategy": {
+        "fail-fast": false,
+        "max-parallel": 4,
+        "matrix": {
+          "include": [
+            {
+              "slice": "q",
+              "keys": "[\"five-family-four-nine-fifteen-balances\",\"five-family-four-nine-fifteen-actual\",\"five-family-four-nine-fifteen-history\",\"five-family-first-port-reuse\",\"five-family-second-port-reuse\",\"five-family-fourteen-arm-balances\",\"five-family-fourteen-arm-fifth-balances\",\"five-family-fourteen-arm-actual\",\"five-family-fourteen-arm-history\",\"five-family-final-e-balances\",\"five-family-final-e-actual\",\"five-family-final-e-history\"]"
+            },
+            {
+              "slice": "middle",
+              "keys": "[\"three-four-nine-eight-growing\",\"three-four-nine-eight-nongrowing\",\"three-four-nine-eight-return\"]"
+            }
+          ]
+        }
+      },
+      "env": {
+        "LEAN_NUM_THREADS": "1",
+        "P196_PACKET": "research/checkpoints/2fda-native-symbolic/checkpoint162_hosted066",
+        "P196_SLICE": "${{ matrix.slice }}",
+        "P196_SELECTED_KEYS": "${{ matrix.keys }}"
+      },
+      "steps": [
+        {
+          "name": "Checkout exact staged Git wire inputs",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "fetch-depth": 1,
+            "persist-credentials": false,
+            "sparse-checkout": "/research/checkpoints/2fda-native-symbolic/checkpoint162_hosted066/\n/.github/workflows/2fda-checkpoint162-hosted066.yml",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "name": "Verify first-run lease and all original loader pins",
+          "id": "preflight",
+          "timeout-minutes": 15,
+          "shell": "bash",
+          "run": "python3 - <<'PY'\nimport hashlib,os\nfrom pathlib import Path\nraw=(Path(os.environ[\"P196_PACKET\"])/\"controls.json\").read_bytes()\np={\"blob\":\"171b6c54607ec7aa70abde5db695a13b8d928559\",\"sha256\":\"e21dc83ba17a3031582733b0fe77829d74ecfcb1cd392aca5ca4f33a5e148c14\",\"bytes\":6203}\nassert len(raw)==p[\"bytes\"] and hashlib.sha256(raw).hexdigest()==p[\"sha256\"]\nassert hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()==p[\"blob\"]\nPY\npython3 \"$P196_PACKET/hosted066_preflight.py\""
+        },
+        {
+          "name": "Download existing exact Lean419 tools",
+          "if": "${{ steps.preflight.outcome == 'success' }}",
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "name": "p196-native-runtime-51633588102-1",
+            "repository": "taco-jpg/p196-algorithm",
+            "run-id": 51633588102,
+            "github-token": "${{ github.token }}",
+            "path": "${{ runner.temp }}/p196-runtime-download"
+          }
+        },
+        {
+          "name": "Restore pinned tools without rebuilding",
+          "id": "runtime",
+          "if": "${{ success() && steps.preflight.outcome == 'success' }}",
+          "timeout-minutes": 20,
+          "env": {
+            "P196_RUNTIME_DOWNLOAD": "${{ runner.temp }}/p196-runtime-download"
+          },
+          "run": "python3 \"$P196_PACKET/runtime_bootstrap.py\""
+        },
+        {
+          "name": "Restore existing accepted objects from staged wire",
+          "id": "materialize",
+          "if": "${{ steps.runtime.outcome == 'success' }}",
+          "timeout-minutes": 25,
+          "env": {
+            "GIT_NO_LAZY_FETCH": "1"
+          },
+          "run": "python3 \"$P196_PACKET/native162_driver.py\" materialize"
+        },
+        {
+          "name": "Run only this slice through all three original gates",
+          "id": "native",
+          "if": "${{ steps.materialize.outcome == 'success' }}",
+          "timeout-minutes": 195,
+          "env": {
+            "GIT_NO_LAZY_FETCH": "1"
+          },
+          "shell": "bash",
+          "run": "python3 - <<'PY'\nimport json,os,subprocess,sys\nfrom pathlib import Path\nroot=Path(os.environ[\"P196_PACKET\"])\nout=Path(os.environ[\"RUNNER_TEMP\"])/\"p196-2fda-native162\"/\"evidence\"\nselected=json.loads(os.environ[\"P196_SELECTED_KEYS\"])\npassed=True\nfor key in selected:\n    process=subprocess.run([sys.executable,str(root/\"native162_driver.py\"),\"target\",key],check=False)\n    path=out/key/\"result.json\"\n    result=json.loads(path.read_bytes()) if path.exists() else {\"status\":\"UNSTARTED\"}\n    print(json.dumps({\"slice\":os.environ[\"P196_SLICE\"],\"target\":key,\"driver_exit\":process.returncode,\"status\":result[\"status\"]}),flush=True)\n    if process.returncode or result[\"status\"]!=\"PASSED\":\n        passed=False\n        for log in sorted((out/key).glob(\"*.log\")):\n            raw=log.read_bytes()\n            print(\"CP162_HOSTED066_ORIGINAL_LOG_BEGIN \"+key+\"/\"+log.name,flush=True)\n            if len(raw)<=250000:print(raw.decode(\"utf-8\"),flush=True)\n            else:\n                print(raw[:120000].decode(\"utf-8\",errors=\"replace\"),flush=True)\n                print(\"MIDDLE OMITTED FROM CONSOLE ONLY; COMPLETE ORIGINAL PRESERVED IN ARTIFACT\",flush=True)\n                print(raw[-120000:].decode(\"utf-8\",errors=\"replace\"),flush=True)\n            print(\"CP162_HOSTED066_ORIGINAL_LOG_END \"+key+\"/\"+log.name,flush=True)\nsummary={\"schema\":\"p196.hosted066.slice-summary.v1\",\"slice\":os.environ[\"P196_SLICE\"],\"selected\":selected,\"status\":\"PASSED\" if passed else \"INCOMPLETE_OR_FAILED\",\"native_provider_repetitions\":0,\"actual196_resolved\":False}\n(out/\"slice-summary.json\").write_text(json.dumps(summary,indent=2)+\"\\n\")\nprint(json.dumps(summary),flush=True)\nsys.exit(0 if passed else 1)\nPY"
+        },
+        {
+          "name": "Preserve complete original native evidence",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "p196-2fda-hosted066-native-${{ matrix.slice }}-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/p196-2fda-native162/evidence",
+            "if-no-files-found": "warn",
+            "retention-days": 90
+          },
+          "id": "native_archive"
+        },
+        {
+          "name": "Verify and emit original evidence for connected publication",
+          "id": "export",
+          "if": "${{ always() && steps.preflight.outcome == 'success' }}",
+          "timeout-minutes": 25,
+          "env": {
+            "P196_NATIVE_ARTIFACT_OUTCOME": "${{ steps.native_archive.outcome }}",
+            "P196_NATIVE_ARTIFACT_ID": "${{ steps.native_archive.outputs.artifact-id }}"
+          },
+          "run": "python3 \"$P196_PACKET/hosted066_export.py\""
+        },
+        {
+          "name": "Preserve exact exported transport and inline emission receipt",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "p196-2fda-hosted066-export-${{ matrix.slice }}-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/p196-hosted066-export",
+            "if-no-files-found": "warn",
+            "retention-days": 90
+          }
+        }
+      ]
+    }
+  }
+}
