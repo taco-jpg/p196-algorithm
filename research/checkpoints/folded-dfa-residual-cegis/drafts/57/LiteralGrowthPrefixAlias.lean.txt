@@ -1,0 +1,131 @@
+import LiteralGrowthPrefixClock
+namespace Fusion196.LiteralGrowthPrefixAlias
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger
+open Fusion196.LiteralStableNormalize Fusion196.LiteralSegmentFunctional
+open Fusion196.LiteralNormalizedTrimEndpoints Fusion196.LiteralGrowthTrimPalette
+open Fusion196.LiteralGrowthPrefixRewrite Fusion196.LiteralGrowthPrefixClock
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem growth_boundary_snoc_formula (a b : Nat) {s u : State}
+    (h : Transition s a u) (hu : u.high=b/10) (hg : s.overflow=1) :
+    growthBoundaryEmit u b=(b+(a+s.low)/10)%10+(a+b/10)%10 := by
+  have he : u=nextState s a (b/10) := by rw [←hu]; exact h.2.2.2.2
+  rw [he]
+  simp [growthBoundaryEmit,nextState,hg]
+  rw [←Int.natCast_add]
+  rfl
+
+/-- With two different first palette symbols and same preceding
+low bit, the last surviving growth output is equal exactly when
+the preceding source coefficient is NOT nine. At nine the
+wraparound of the delayed digit breaks the cancellation. -/
+theorem boundary_switch_residue_iff (x b c a l : Nat)
+    (hx : x=6∨x=12) (hb : Palette x b) (hc : Palette x c)
+    (hne : b≠c) (ha : a≤18) (hl : l≤1) :
+    ((b+(a+l)/10)%10+(a+b/10)%10=(c+(a+l)/10)%10+(a+c/10)%10) ↔ a≠9 := by
+  have hbit : (a+l)/10≤1 := by omega
+  have hbc : (a+l)/10=0∨(a+l)/10=1 := by omega
+  rcases hx with rfl|rfl
+  · change b=6∨b=15 at hb
+    change c=6∨c=15 at hc
+    rcases hb with rfl|rfl <;> rcases hc with rfl|rfl <;> try contradiction
+    all_goals rcases hbc with h0|h0 <;> simp [h0] <;> omega
+  · change b=12∨b=3 at hb
+    change c=12∨c=3 at hc
+    rcases hb with rfl|rfl <;> rcases hc with rfl|rfl <;> try contradiction
+    all_goals rcases hbc with h0|h0 <;> simp [h0] <;> omega
+
+/-- Same earlier literal A but switch first palette letter.
+For growth paths ending at the exact b/10 and c/10 ports,
+the FULL retained output agrees iff the last letter of A is
+not nine. This compares all prior emitted coefficients,
+not just the terminal symbol. -/
+theorem growth_prefix_switch_snoc_iff (x b c a : Nat) (A : List Nat)
+    {u v : State} {zs ws : List Nat}
+    (hx : x=6∨x=12) (hb : Palette x b) (hc : Palette x c) (hne : b≠c)
+    (h : Segment (initial 1) (A++[a]) zs u)
+    (h' : Segment (initial 1) (A++[a]) ws v)
+    (hu : u.high=b/10) (hv : v.high=c/10) :
+    zs++[growthBoundaryEmit u b]=ws++[growthBoundaryEmit v c] ↔ a≠9 := by
+  obtain ⟨s,z,hz,ha,he⟩ := segment_snoc h
+  obtain ⟨t,w,hw,ha',he'⟩ := segment_snoc h'
+  have hgs := segment_overflow_same hz
+  have hgt := segment_overflow_same hw
+  change s.overflow=1 at hgs
+  change t.overflow=1 at hgt
+  have hl := segment_end_low_bit hz (by simp [initial])
+  have heqlo := (segment_low hz).trans (segment_low hw).symm
+  have hbu := growth_boundary_snoc_formula a b ha hu hgs
+  have hcv := growth_boundary_snoc_formula a c ha' hv hgt
+  rw [←heqlo] at hcv
+  have hres : growthBoundaryEmit u b=growthBoundaryEmit v c ↔ a≠9 := by
+    rw [hbu,hcv]
+    exact boundary_switch_residue_iff x b c a s.low hx hb hc hne ha.1 hl
+  constructor
+  · intro hh
+    have ht := congrArg (fun w : List Nat=>w.reverse.head?) hh
+    have heq : growthBoundaryEmit u b=growthBoundaryEmit v c := by
+      simpa [List.reverse_append] using ht
+    exact hres.mp heq
+  · intro hn
+    have hbc := palette_distinct_highs x b c hx hb hc hne
+    have hreset : (a+b/10)/10=(a+c/10)/10 := by
+      have ha' := ha.1
+      rcases hbc with ⟨h0,h1⟩|⟨h1,h0⟩ <;> rw [h0,h1] <;> omega
+    have hsh := ha.2.2.2.1
+    have hth := ha'.2.2.2.1
+    rw [hu] at hsh
+    rw [hv] at hth
+    have hsame : s.high=t.high := hsh.symm.trans (hreset.trans hth)
+    obtain ⟨hzw,hst⟩ := segment_unique_with_high hz hw hsame
+    have hem : emit s a u.high=emit t a v.high := by
+      rw [←hst]
+      simp [emit,hgs]
+    rw [he,he',hzw,hem,hres.mpr hn]
+
+/-- Exact two-first-symbol classification for original growth
+normalized images of two arbitrary legal caps. Both growth bits
+must be 1 (their feasibility is characterized separately by
+distinct_first_clock_iff). Different first palette symbols
+coalesce precisely when the fixed maximal pre-palette boundary
+does not end in nine. -/
+theorem growth_distinct_first_alias_iff (C D : LimitCap)
+    (hc : Physical (C.word 1)) (hd : Physical (D.word 1))
+    (hsc : StableSix C) (hsd : StableSix D)
+    (hgC : sampleOverflow C=1) (hgD : sampleOverflow D=1)
+    (hx : C.symbol=D.symbol) (A : List Nat) (b c : Nat) (B E : List Nat)
+    (heC : C.left=A++b::B) (heD : D.left=A++c::E)
+    (hA : BeforePalette C.symbol A) (hb : Palette C.symbol b)
+    (hc' : Palette C.symbol c) (hne : b≠c)
+    (hB : ∀ a∈B,Palette C.symbol a) (hE : ∀ a∈E,Palette C.symbol a) :
+    (normAdvance C).left=(normAdvance D).left ↔ A.reverse.head?≠some 9 := by
+  obtain ⟨u,zs,hu,hub,he⟩ := growth_normalized_prefix C hc hsc hgC A b B heC hA hb hB
+  have hAD : BeforePalette D.symbol A := by rwa [←hx]
+  have hcD : Palette D.symbol c := by rwa [←hx]
+  have hED : ∀ a∈E,Palette D.symbol a := by rwa [←hx]
+  obtain ⟨v,ws,hv,hvc,he'⟩ := growth_normalized_prefix D hd hsd hgD A c E heD hAD hcD hED
+  rw [he,he']
+  cases hrev : A.reverse with
+  | nil =>
+    have hnil : A=[] := by
+      have h := congrArg List.reverse hrev
+      simpa using h
+    have hnon := (distinct_first_clock_iff C D hc hd hsc hsd hx A b c B E heC heD hb hc' hne).mp (hgC.trans hgD.symm)
+    rw [hnil] at hnon
+    simp at hnon
+  | cons a p =>
+    have hsnoc : A=p.reverse++[a] := by
+      have h := congrArg List.reverse hrev
+      simpa using h
+    rw [hsnoc] at hu hv
+    rw [growth_prefix_switch_snoc_iff C.symbol b c a p.reverse hsc hb hc' hne hu hv hub hvc]
+    simp
+
+#print axioms growth_boundary_snoc_formula
+#print axioms boundary_switch_residue_iff
+#print axioms growth_prefix_switch_snoc_iff
+#print axioms growth_distinct_first_alias_iff
+end Fusion196.LiteralGrowthPrefixAlias

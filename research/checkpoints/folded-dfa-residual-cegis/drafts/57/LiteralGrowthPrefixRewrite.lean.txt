@@ -1,0 +1,140 @@
+import LiteralGrowthTrimSuffix
+namespace Fusion196.LiteralGrowthPrefixRewrite
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger Fusion196.LiteralLimitPorts
+open Fusion196.LiteralStableNormalize Fusion196.LiteralNormalizedTrimLedger
+open Fusion196.LiteralNormalizedTrimEndpoints Fusion196.LiteralGrowthTrimPalette Fusion196.LiteralGrowthTrimSuffix
+open Fusion196.LiteralSegmentFunctional Fusion196.LiteralGrowthCarry
+set_option autoImplicit false
+set_option Elab.async false
+
+def BeforePalette (x : Nat) (A : List Nat) : Prop :=
+  ∀ a, A.reverse.head?=some a → ¬Palette x a
+
+theorem palette_count_append_all (x : Nat) (B A : List Nat)
+    (h : ∀ a∈B,Palette x a) :
+    paletteCount x (B++A)=B.length+paletteCount x A := by
+  induction B with
+  | nil => simp
+  | cons b B ih =>
+    have hb : b=x∨b=marker x := h b (by simp)
+    have ht := ih (fun a ha=>h a (by simp [ha]))
+    simp [paletteCount,hb,ht,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm]
+
+theorem before_palette_count_zero (x : Nat) (A : List Nat) (h : BeforePalette x A) :
+    paletteCount x A.reverse=0 := by
+  cases he : A.reverse with
+  | nil => rfl
+  | cons a r =>
+    have hn : ¬(a=x∨a=marker x) := h a (by simp [he])
+    simp [paletteCount,hn]
+
+theorem palette_suffix_exact (x : Nat) (A : List Nat) (b : Nat) (B : List Nat)
+    (hA : BeforePalette x A) (hb : Palette x b) (hB : ∀ a∈B,Palette x a) :
+    paletteCount x (A++b::B).reverse=B.length+1 := by
+  rw [List.reverse_append]
+  have hB' : ∀ a∈(b::B).reverse,Palette x a := by
+    intro a ha
+    have ha' : a∈b::B := List.mem_reverse.mp ha
+    rcases List.mem_cons.mp ha' with rfl|ha'
+    · exact hb
+    · exact hB a ha'
+  rw [palette_count_append_all _ _ _ hB',before_palette_count_zero _ _ hA]
+  simp
+
+theorem segment_split_prefix {s t : State} {A B ys : List Nat}
+    (h : Segment s (A++B) ys t) :
+    ∃ u zs ws, Segment s A zs u ∧ Segment u B ws t ∧ ys=zs++ws := by
+  induction A generalizing s ys with
+  | nil => exact ⟨s,[],ys,.nil s,h,rfl⟩
+  | cons a A ih =>
+    cases h with
+    | cons e htail =>
+      obtain ⟨u,zs,ws,hpre,hpost,he⟩ := ih htail
+      exact ⟨u,_,ws,.cons e hpre,hpost,by rw [he]; rfl⟩
+
+theorem segment_pair_length {s t : State} {p ys : List Nat} (h : Segment s p ys t) :
+    ys.length=p.length := by
+  induction h with
+  | nil => rfl
+  | cons e htail ih => simp [ih]
+
+theorem normalized_left_decomp (C : LimitCap) :
+    (advance C).left=(normAdvance C).left++List.replicate (leftTrim C) (advance C).symbol := by
+  have h := congrArg List.reverse (stripHead_decomp (advance C).symbol (advance C).left.reverse)
+  simpa [normAdvance,normalize,leftTrim,List.reverse_append] using h
+
+def growthBoundaryEmit (u : State) (b : Nat) : Nat := (b+u.low)%10+u.delay.toNat
+
+/-- Exact normalized left output through an entire growth palette
+suffix. The retained output is precisely the original A path
+plus the first removed source palette letter's original output.
+The remaining suffix has no hidden effect on this prefix. -/
+theorem growth_normalized_prefix (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (hg : sampleOverflow C=1)
+    (A : List Nat) (b : Nat) (B : List Nat) (he : C.left=A++b::B)
+    (hA : BeforePalette C.symbol A) (hb : Palette C.symbol b)
+    (hB : ∀ a∈B,Palette C.symbol a) :
+    ∃ u zs, Segment (initial 1) A zs u ∧ u.high=b/10 ∧
+      (normAdvance C).left=zs++[growthBoundaryEmit u b] := by
+  have h := (advance_port_segments C hp hs).1
+  rw [hg,he,List.append_assoc] at h
+  obtain ⟨u,zs,ws,hpre,hpost,hout⟩ := segment_split_prefix h
+  cases hpost with
+  | @cons _ v _ _ _ rest hstep htail =>
+    have hv := hstep.2.2.1
+    have hh := hstep.2.2.2.1
+    have hu : u.high=b/10 := hh.symm.trans (palette_high_reset C.symbol b v.high hs hb hv)
+    have hgu := segment_overflow_same hpre
+    change u.overflow=1 at hgu
+    have hout' : (advance C).left=zs++[growthBoundaryEmit u b]++rest := by
+      rw [hout]
+      simp [emit,hgu,growthBoundaryEmit]
+    have hlen := segment_pair_length hpre
+    have hn := growth_trim_left_length C hp hs hg
+    rw [he,palette_suffix_exact _ _ _ _ hA hb hB] at hn
+    simp at hn
+    have hnorm : (normAdvance C).left.length=A.length+1 := by omega
+    refine ⟨u,zs,hpre,hu,?_⟩
+    have ht := congrArg (List.take (A.length+1)) hout'
+    rw [normalized_left_decomp C,List.take_append_of_le_length (by omega),List.take_of_length_le (by omega)] at ht
+    rw [List.take_append_of_le_length (by simp [hlen]),List.take_of_length_le (by simp [hlen])] at ht
+    exact ht
+
+theorem growth_prefix_functional (A : List Nat) (b : Nat)
+    {u v : State} {zs ws : List Nat}
+    (h : Segment (initial 1) A zs u) (h' : Segment (initial 1) A ws v)
+    (hu : u.high=b/10) (hv : v.high=b/10) :
+    zs++[growthBoundaryEmit u b]=ws++[growthBoundaryEmit v b] := by
+  obtain ⟨he,hs⟩ := segment_unique_with_high h h' (hu.trans hv.symm)
+  rw [he,hs]
+
+/-- Arbitrary palette suffix length and marker pattern after its
+first letter give literal identical normalized left images at
+a fixed growth step, regardless of the right caps. -/
+theorem growth_same_first_alias (C D : LimitCap)
+    (hc : Physical (C.word 1)) (hd : Physical (D.word 1))
+    (hsc : StableSix C) (hsd : StableSix D)
+    (hgC : sampleOverflow C=1) (hgD : sampleOverflow D=1)
+    (hx : C.symbol=D.symbol) (A : List Nat) (b : Nat) (B E : List Nat)
+    (heC : C.left=A++b::B) (heD : D.left=A++b::E)
+    (hA : BeforePalette C.symbol A) (hb : Palette C.symbol b)
+    (hB : ∀ a∈B,Palette C.symbol a) (hE : ∀ a∈E,Palette C.symbol a) :
+    (normAdvance C).left=(normAdvance D).left := by
+  obtain ⟨u,zs,hu,hub,he⟩ := growth_normalized_prefix C hc hsc hgC A b B heC hA hb hB
+  rw [hx] at hA hb hE
+  obtain ⟨v,ws,hv,hvb,he'⟩ := growth_normalized_prefix D hd hsd hgD A b E heD hA hb hE
+  rw [he,he']
+  exact growth_prefix_functional A b hu hv hub hvb
+
+#print axioms palette_count_append_all
+#print axioms before_palette_count_zero
+#print axioms palette_suffix_exact
+#print axioms segment_split_prefix
+#print axioms segment_pair_length
+#print axioms normalized_left_decomp
+#print axioms growth_normalized_prefix
+#print axioms growth_prefix_functional
+#print axioms growth_same_first_alias
+end Fusion196.LiteralGrowthPrefixRewrite

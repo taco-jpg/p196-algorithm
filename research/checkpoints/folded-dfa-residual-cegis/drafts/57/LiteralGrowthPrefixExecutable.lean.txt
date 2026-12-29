@@ -1,0 +1,80 @@
+import LiteralGrowthPrefixAlias
+namespace Fusion196.LiteralGrowthPrefixExecutable
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger
+open Fusion196.LiteralGrowthReject Fusion196.LiteralStableNormalize Fusion196.UnaryExponentPeriod
+open Fusion196.LiteralNormalizedLeft Fusion196.LiteralGrowthTrimPalette
+open Fusion196.LiteralGrowthPrefixRewrite Fusion196.LiteralGrowthPrefixClock
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Replace the complete maximal palette suffix by its first letter,
+and choose an empty dummy right cap. This is a finite executable
+test profile, itself a physical original word. -/
+def shortenedPaletteCap (C : LimitCap) (A : List Nat) (b : Nat) : LimitCap :=
+  ⟨A++[b],C.symbol,⟨[],none⟩⟩
+
+theorem shortened_palette_physical (C : LimitCap) (hp : Physical (C.word 1))
+    (A : List Nat) (b : Nat) (B : List Nat) (he : C.left=A++b::B) :
+    Physical ((shortenedPaletteCap C A b).word 1) := by
+  have hpre := hp.1
+  change PrefixValid (C.left++[C.symbol]++C.right.pairs) at hpre
+  rw [he] at hpre
+  obtain ⟨_,hx,hl,_,_⟩ := band_legal_one C.left C.symbol C.right 1 (by omega) hp
+  rw [he] at hl
+  refine ⟨?_,by simp [shortenedPaletteCap,LimitCap.word,bandFamily,
+    Agent107.FoldedDFA.Encoding.CenterValid],?_⟩
+  · change PrefixValid (A++[b]++[C.symbol]++[])
+    rw [List.append_nil]
+    cases A with
+    | nil =>
+      change 0<b ∧ b≤18 ∧ ∀ a∈[C.symbol],a≤18
+      change 0<b ∧ b≤18 ∧ ∀ a∈B++[C.symbol]++C.right.pairs,a≤18 at hpre
+      exact ⟨hpre.1,hpre.2.1,by simp [hx]⟩
+    | cons a A =>
+      change 0<a ∧ a≤18 ∧ ∀ d∈A++[b]++[C.symbol],d≤18
+      change 0<a ∧ a≤18 ∧ ∀ d∈A++b::B++[C.symbol]++C.right.pairs,d≤18 at hpre
+      refine ⟨hpre.1,hpre.2.1,?_⟩
+      intro d hd
+      have hd' : d∈A∨d=b∨d=C.symbol := by simpa using hd
+      rcases hd' with hd'|rfl|rfl
+      · exact hl d (by simp [hd'])
+      · exact hl d (by simp)
+      · exact hx
+  · intro hnil
+    have h := congrArg List.length hnil
+    simp [shortenedPaletteCap,LimitCap.word,bandFamily] at h
+
+/-- EXACT executable full normalized left rewrite and original
+overflow bit: replacing an arbitrarily long maximal palette
+suffix by its first literal symbol is an exact one-step alias.
+The full next left state is obtained by the already checked
+autonomous left update on that shortened finite word. -/
+theorem growth_shortened_palette_exact (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (hg : sampleOverflow C=1)
+    (A : List Nat) (b : Nat) (B : List Nat) (he : C.left=A++b::B)
+    (hA : BeforePalette C.symbol A) (hb : Palette C.symbol b)
+    (hB : ∀ a∈B,Palette C.symbol a) :
+    sampleOverflow C=sampleOverflow (shortenedPaletteCap C A b) ∧
+    leftState (normAdvance C)=normLeftUpdate (A++[b],C.symbol) := by
+  let D := shortenedPaletteCap C A b
+  have hD := shortened_palette_physical C hp A b B he
+  have hsD : StableSix D := hs
+  have hdx : C.symbol=D.symbol := rfl
+  have hdleft : D.left=A++b::[] := rfl
+  have hclock := same_first_clock_alias C D hp hD hs hsD hdx A b B [] he hdleft hb
+  have hgD := hclock.symm.trans hg
+  have hleft := growth_same_first_alias C D hp hD hs hsD hg hgD hdx A b B [] he hdleft hA hb hB
+    (by simp)
+  have hsym : (normAdvance C).symbol=(normAdvance D).symbol := by
+    change (advance C).symbol=(advance D).symbol
+    rw [(advance_cert C hp hs).toggle,(advance_cert D hD hsD).toggle,hdx]
+  have hstate : leftState (normAdvance C)=leftState (normAdvance D) := by
+    exact Prod.ext hleft hsym
+  refine ⟨hclock,?_⟩
+  rw [hstate,normAdvance_left_project D hD hsD]
+  rfl
+
+#print axioms shortened_palette_physical
+#print axioms growth_shortened_palette_exact
+end Fusion196.LiteralGrowthPrefixExecutable

@@ -1,0 +1,109 @@
+import LiteralGrowthPrefixRewrite
+namespace Fusion196.LiteralGrowthPrefixClock
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger Fusion196.LiteralLimitPorts
+open Fusion196.LiteralGrowthReject Fusion196.LiteralGrowthCarry
+open Fusion196.LiteralGrowthTrimPalette Fusion196.LiteralGrowthPrefixRewrite
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem palette_bound (x b : Nat) (hx : x=6∨x=12) (hb : Palette x b) : b≤18 := by
+  rcases hx with rfl|rfl <;> rcases hb with rfl|hb <;> simp [marker] at * <;> omega
+
+theorem palette_distinct_highs (x b c : Nat) (hx : x=6∨x=12)
+    (hb : Palette x b) (hc : Palette x c) (hne : b≠c) :
+    (b/10=0∧c/10=1)∨(b/10=1∧c/10=0) := by
+  rcases hx with rfl|rfl
+  · change b=6∨b=15 at hb
+    change c=6∨c=15 at hc
+    rcases hb with rfl|rfl <;> rcases hc with rfl|rfl <;> simp_all
+  · change b=12∨b=3 at hb
+    change c=12∨c=3 at hc
+    rcases hb with rfl|rfl <;> rcases hc with rfl|rfl <;> simp_all
+
+/-- Any legal continuation after first palette letter has no effect
+on the original overflow clock: that first letter resets the
+backward carry to b/10, independently of the continuation. -/
+theorem palette_clock_prefix (A : List Nat) (b x : Nat) (B : List Nat)
+    (hx : x=6∨x=12) (hb : Palette x b) (hB : ∀ a∈B,a≤18) :
+    leftClock (A++b::B) x=A.reverse.foldl carryStep (b/10) := by
+  have hB' : ∀ a∈B.reverse,a≤18 := fun a ha=>hB a (List.mem_reverse.mp ha)
+  have hbit : x/10≤1 := by rcases hx with rfl|rfl <;> decide
+  have hcarry := carry_foldl_bit B.reverse (x/10) hbit hB'
+  unfold leftClock
+  rw [List.reverse_append,List.foldl_append,List.reverse_cons,List.foldl_append]
+  change A.reverse.foldl carryStep (carryStep (B.reverse.foldl carryStep (x/10)) b)=_
+  rw [carryStep,palette_high_reset x b _ hx hb hcarry]
+
+theorem foldl_carry_zero_one_eq_iff (A : List Nat) (hA : ∀ a∈A,a≤18) :
+    A.foldl carryStep 0=A.foldl carryStep 1 ↔ ∃ a∈A,a≠9 := by
+  induction A with
+  | nil => simp
+  | cons a A ih =>
+    have ha := hA a (by simp)
+    have htail := fun b (hb : b∈A)=>hA b (by simp [hb])
+    by_cases he : a=9
+    · subst a
+      change A.foldl carryStep 0=A.foldl carryStep 1 ↔ _
+      simpa using ih htail
+    · have hc : carryStep 0 a=carryStep 1 a := by
+        unfold carryStep
+        omega
+      rw [List.foldl_cons,List.foldl_cons,hc]
+      simp [he]
+
+/-- Clock formula on ORIGINAL legal cap C. The suffix after the
+first palette coefficient may be arbitrary legal coefficients;
+maximality is needed only for the normalized output identity. -/
+theorem sample_clock_prefix (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (A : List Nat) (b : Nat) (B : List Nat)
+    (he : C.left=A++b::B) (hb : Palette C.symbol b) :
+    sampleOverflow C=A.reverse.foldl carryStep (b/10) := by
+  obtain ⟨_,_,hl,_,_⟩ := band_legal_one C.left C.symbol C.right 1 (by omega) hp
+  have hB : ∀ a∈B,a≤18 := by
+    intro a ha
+    exact hl a (by rw [he]; simp [ha])
+  rw [sample_overflow_left_clock C hp hs,he,palette_clock_prefix A b C.symbol B hs hb hB]
+
+theorem same_first_clock_alias (C D : LimitCap)
+    (hc : Physical (C.word 1)) (hd : Physical (D.word 1))
+    (hsc : StableSix C) (hsd : StableSix D)
+    (hx : C.symbol=D.symbol) (A : List Nat) (b : Nat) (B E : List Nat)
+    (heC : C.left=A++b::B) (heD : D.left=A++b::E)
+    (hb : Palette C.symbol b) : sampleOverflow C=sampleOverflow D := by
+  have hbD : Palette D.symbol b := by rwa [←hx]
+  rw [sample_clock_prefix C hc hsc A b B heC hb,sample_clock_prefix D hd hsd A b E heD hbD]
+
+/-- If changing the FIRST palette letter between the two options,
+the original overflow bit agrees iff the earlier prefix contains
+a non-nine coefficient (which kills the changed high carry).
+Empty prefix or all-nine prefix yields opposite overflow bits. -/
+theorem distinct_first_clock_iff (C D : LimitCap)
+    (hc : Physical (C.word 1)) (hd : Physical (D.word 1))
+    (hsc : StableSix C) (hsd : StableSix D)
+    (hx : C.symbol=D.symbol) (A : List Nat) (b c : Nat) (B E : List Nat)
+    (heC : C.left=A++b::B) (heD : D.left=A++c::E)
+    (hb : Palette C.symbol b) (hc' : Palette C.symbol c) (hne : b≠c) :
+    sampleOverflow C=sampleOverflow D ↔ ∃ a∈A,a≠9 := by
+  obtain ⟨_,_,hl,_,_⟩ := band_legal_one C.left C.symbol C.right 1 (by omega) hc
+  have hA : ∀ a∈A.reverse,a≤18 := by
+    intro a ha
+    exact hl a (by rw [heC]; simp [List.mem_reverse.mp ha])
+  have hp := palette_distinct_highs C.symbol b c hsc hb hc' hne
+  have hcD : Palette D.symbol c := by rwa [←hx]
+  rw [sample_clock_prefix C hc hsc A b B heC hb,sample_clock_prefix D hd hsd A c E heD hcD]
+  rcases hp with ⟨h0,h1⟩|⟨h1,h0⟩
+  · rw [h0,h1,foldl_carry_zero_one_eq_iff _ hA]
+    simp
+  · rw [h1,h0,eq_comm,foldl_carry_zero_one_eq_iff _ hA]
+    simp
+
+#print axioms palette_bound
+#print axioms palette_distinct_highs
+#print axioms palette_clock_prefix
+#print axioms foldl_carry_zero_one_eq_iff
+#print axioms sample_clock_prefix
+#print axioms same_first_clock_alias
+#print axioms distinct_first_clock_iff
+end Fusion196.LiteralGrowthPrefixClock
