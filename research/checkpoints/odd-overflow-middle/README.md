@@ -1,6 +1,6 @@
 # Odd middle before a decimal overflow hit
 
-**Theorem checked. P196 remains open.** These isolated proof sources and receipts are outside the active build. A draft PR allows review of the proof and its exact providers before integration.
+**Five endpoints checked. P196 remains open.** These isolated proof sources and receipts are outside the active build. A draft PR allows review of the proof and its exact providers before integration.
 
 ## Both earlier widths
 
@@ -35,7 +35,7 @@ All earlier failures are retained in logs. Attempt 01 saw a split import root. A
 
 ## Verification inputs and method
 
-- Original main [24312e30](https://github.com/taco-jpg/p196-algorithm/commit/24312e308a8bac32b6d3105f1531c98e688690c3) supplies P196.Foundations.LychrelDigitSums and P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction. The latter is a roster check for the planned numeric attachment and is not imported by joint_middle. Original foundation object Git blob 63f80c5d3211e3835241337b7622593246519fb3.
+- Original main [24312e30](https://github.com/taco-jpg/p196-algorithm/commit/24312e308a8bac32b6d3105f1531c98e688690c3) supplies P196.Foundations.LychrelDigitSums and P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction. The latter is a roster check for the numeric attachment and is not imported by joint_middle. Original foundation object Git blob 63f80c5d3211e3835241337b7622593246519fb3.
 - [CarryPartition and StrideCounts](https://github.com/taco-jpg/p196-algorithm/tree/6f1f09910515d74116577088beb8ae2c4bbd231b/research/checkpoints/direct196-global-overflow-carry/P196/Direct196Overflow) and [CanonicalGap](https://github.com/taco-jpg/p196-algorithm/tree/87a23d2c7ad99e94b36859b6b467bb1bcbb070e1/research/checkpoints/direct196-global-overflow-carry/P196/Direct196Overflow) are the frozen PR511 objects.
 - [BinaryCode](https://github.com/taco-jpg/p196-algorithm/tree/6841863081ef26ca2a00bcbd75fe730a79d83881/research/checkpoints/direct196-overflow-binary-code/P196/Direct196Overflow) is the original PR521 object.
 - Lean 4.19.0 and official lean4checker at e11f65c651edd58d68ba260015d2bfde5102cd7f. The [driver](verify.py) checks tool and object SHA-256. No provider recompile or replay occurred.
@@ -59,6 +59,19 @@ There is no upper bound on the interval length. For equal widths simultaneous_ze
 
 [Attempt 01](logs/OddProfileBand-01) passed strict compile in 6.936 s, same-object replay in 4.100677 s and the [full imported audit](OddProfileBandAudit.lean.txt) in 0.830431 s. Only propext, Classical.choice and Quot.sound. The source SHA-256 is `30d8d4ebbc2d9c7b9ab9668dd1a04dd35be73faa4d2c638c58406fe8fd38d086`. The object SHA-256 is `cb3e621c5f04afcb8501e639c8b88839a375400a433ddda7f8cd3e6fd5107a9e`. The xz blob is `87d3d66336d32bf1ff08b00620f3278f99e58a65`. With the checked OddProfile object in place, run `python3 verify.py OddProfileBand`. The original run used an external single-module advisory lock.
 
-## Literal orbit work in progress
+## Checked literal-orbit selection
 
-[OddProfileOrbit](P196/Direct196Overflow/OddProfileOrbit.lean.txt) is an unverified draft. The goal is to derive the three previous canonical rows, select r(j)=4 or 14 according to the earlier width when q ends in [0,5,10] at its middle, and remove an assumed older nongrowing bit. Its added providers are [BinaryOrbit and BinaryFrontier](https://github.com/taco-jpg/p196-algorithm/tree/4042e0ea190d9470201d4530478916e248465f96/research/checkpoints/direct196-overflow-binary-code/P196/Direct196Overflow) from PR521 and the original main PrefixObstruction. Earlier successful objects are reused. The [first attempt](logs/OddProfileOrbit-01) selected the earlier nextWidth equality during substitution and failed compilation. The present source names the intended width equations for substitution and supplies the carry bound explicitly. Verification is pending.
+[OddProfile.select_middle and OddProfile.actual196_odd_middle](P196/Direct196Overflow/OddProfileOrbit.lean.txt) supply the stronger result on the ordinary 196 orbit. Assume only a canonical d of width 2j+1 at time t, its final carry 1, and a palindrome at t+1. The result derives t≥100, j≥3, canonical digits three steps back, both full earlier transition maps, the common profile and the joint classification. No earlier width, growth bit, first-hit premise or special outer prefix is supplied.
+
+Write s, r, q for the pair sums at t−3, t−2, t−1 in that order. When q(j)=10 and q(j−2)=0 the coefficient q(j−1) must be 5. The earlier width now selects **one central value**.
+
+- Width 2j+1 for r forces r at j−2 through j to be 9, 12, 4. Its five carries at j−2 through j+2 are 1, 1, 1, 0, 1.
+- Width 2j for r forces r(j−1)=r(j)=14. Also r(0)=14, s has width 2j, and its final carry is zero.
+
+The second case follows because an earlier growing output cannot have outer coefficient 14. The checked older-edge exclusion thus applies without any assumption on that previous carry. The nongrowing case instead uses the simultaneous-zero equations directly. The zero-band theorem is independently stronger for long intervals and does not need s.
+
+[Attempt 02](logs/OddProfileOrbit-02) passed strict compile in 3.240686 s, official replay in 2.199862 s and the [two complete imported statement audits](OddProfileOrbitAudit.lean.txt) in 1.040897 s. Both endpoints depend only on propext, Classical.choice and Quot.sound. Source SHA-256 `7ba1e239329e82b0737babd34e3573f2d7359e7c03cbf8911b3a258d919681b3`. Object SHA-256 `26a61adf16c09e94d4b3c14251db56c9df708f497a11e44f1d82640759a74e66`. The xz blob is `577d1c597a2c5be2604d22a050d8c018f9be2455`. The [first attempt](logs/OddProfileOrbit-01) selected the other width equality during substitution. The repaired proof names the intended width equations explicitly, normalizes the reflected index and supplies a carry bound.
+
+The extra providers are [BinaryOrbit and BinaryFrontier](https://github.com/taco-jpg/p196-algorithm/tree/4042e0ea190d9470201d4530478916e248465f96/research/checkpoints/direct196-overflow-binary-code/P196/Direct196Overflow) from PR521 and original main PrefixObstruction. The proof uses BinaryCore.previous_zero, CarryPartition.actual196_profile, representation_next and DecimalPrefixObstruction.canonical_columns_agree. With OddProfile and OddProfileCut in place, run `python3 verify.py OddProfileOrbit`. The original successful run used an external single-module advisory lock.
+
+The result is necessary. It gives no guarantee that an actual hit occurs, that this central pattern must occur at a hit, or that either remaining width case is reachable. No all-time branch is closed.
