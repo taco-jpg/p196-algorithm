@@ -1,0 +1,16 @@
+import HCActualDeepEntry
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check ActualGrowthFullStateCofinal
+#print axioms ActualGrowthFullStateCofinal
+#check actualGrowthFullStateCofinal_accepts_none
+#print axioms actualGrowthFullStateCofinal_accepts_none
+#check actual_growth_full_tail
+#print axioms actual_growth_full_tail
+#check ActualDeepGrowthEntryFiber
+#print axioms ActualDeepGrowthEntryFiber
+#check actualDeepGrowthEntryFiber_mono
+#print axioms actualDeepGrowthEntryFiber_mono
+#check actual_growth_deep_entry_or_tail
+#print axioms actual_growth_deep_entry_or_tail
+#check original_growth_deep_entry_or_accepting_prefix_tail
+#print axioms original_growth_deep_entry_or_accepting_prefix_tail
