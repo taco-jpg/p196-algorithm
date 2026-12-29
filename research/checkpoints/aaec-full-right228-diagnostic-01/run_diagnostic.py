@@ -54,6 +54,20 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
 
 
+def commit_parents(commit):
+    require(isinstance(commit, str) and re.fullmatch(r"[0-9a-f]{40}", commit), "invalid commit identity")
+    raw = subprocess.check_output(["git", "--no-replace-objects", "cat-file", "commit", commit],
+                                  cwd=ROOT)
+    actual = hashlib.sha1(b"commit " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+    require(actual == commit, "immutable commit object hash mismatch")
+    header, separator, _ = raw.partition(b"\n\n")
+    require(separator == b"\n\n", "missing commit header separator")
+    parents = [line[7:].decode("ascii") for line in header.split(b"\n")
+               if line.startswith(b"parent ")]
+    require(all(re.fullmatch(r"[0-9a-f]{40}", parent) for parent in parents), "invalid raw parent header")
+    return parents
+
+
 def run_process(out, label, command, timeout):
     stage = out / label
     stage.mkdir(exist_ok=False)
@@ -109,7 +123,7 @@ def run_process(out, label, command, timeout):
 
 
 def check_payload(manifest):
-    require(manifest["schema"] == "P196.FullRight228.DiagnosticInput.RepositoryContinuation.v2",
+    require(manifest["schema"] == "P196.FullRight228.DiagnosticInput.RawParents.v3",
             "Wrong repository-continuation manifest schema")
     require(manifest["branch"] == BRANCH and manifest["workflow_path"] == WORKFLOW, "Input scope changed")
     require(manifest["widths"] == WIDTHS and manifest["rotation"] == 0, "Query scope changed")
@@ -911,7 +925,7 @@ def verify_rank_acceptance(manifest, out):
     return receipt
 
 
-def check_repository_continuation(manifest, head, manifest_path, supervisor_path):
+def check_repository_continuation58(manifest, head, manifest_path, supervisor_path):
     spec = json.loads(r'''{
   "schema": "P196.FullRight228.RepositoryContinuation.v1",
   "repository_parent_commit": "f650b229653b634447a151672d0909807ecaf0b0",
@@ -1025,10 +1039,9 @@ def check_repository_continuation(manifest, head, manifest_path, supervisor_path
             and manifest["parent_tree"] == spec["repository_parent_tree"]
             and spec["expected_ref"] == parent,
             "Repository parent or expected-ref lease differs")
-    require(git("rev-list", "--parents", "-n", "1", head).split() == [head, parent],
+    require(commit_parents(head) == [parent],
             "Continuation is not a sole child of the exact original57 tip")
-    require(git("rev-list", "--parents", "-n", "1", parent).split()
-            == [parent, historical_parent]
+    require(commit_parents(parent) == [historical_parent]
             and git("rev-parse", parent + "^{tree}") == spec["repository_parent_tree"],
             "Exact original57 repository parent differs")
     name = manifest_path.relative_to(ROOT).as_posix()
@@ -1121,6 +1134,423 @@ def check_repository_continuation(manifest, head, manifest_path, supervisor_path
                  "sole_parent": historical_parent}] + manifest["ancestry"]}
 
 
+def ensure_required_ancestry_objects(out, manifest):
+    required = json.loads(r'''[
+  {
+    "commit": "8c3a06203e5cf451cfe298a58ce9d857162d638b",
+    "tree": "fd1a11d5bca6315cc33722625536f16adb40023d",
+    "sole_parent": "f650b229653b634447a151672d0909807ecaf0b0"
+  },
+  {
+    "commit": "f650b229653b634447a151672d0909807ecaf0b0",
+    "tree": "555b013e5cd613bd871910b56fdef5245626dc70",
+    "sole_parent": "2abd332cc2ea0f5480895d6433c9cce3d549adfc"
+  },
+  {
+    "commit": "2abd332cc2ea0f5480895d6433c9cce3d549adfc",
+    "tree": "056db3321e7806d6aa341b0e5f97e515756d22eb",
+    "sole_parent": "cfc35253b64e3978dc55c76f2201425e57928719"
+  },
+  {
+    "commit": "cfc35253b64e3978dc55c76f2201425e57928719",
+    "tree": "f5894d68af05885cb2259b3fd9b605c7cdc3cb7d",
+    "sole_parent": "08e4815adf15954541dbc01d8cbba5417b6c515c"
+  },
+  {
+    "commit": "08e4815adf15954541dbc01d8cbba5417b6c515c",
+    "tree": "ebd81d6a76e9cb2988437f8048a318206f92f8a3",
+    "sole_parent": "f1c69d73ca14ed1e3b71a13303725cb13de00ffa"
+  },
+  {
+    "commit": "f1c69d73ca14ed1e3b71a13303725cb13de00ffa",
+    "tree": "455360d5dc164b1bda61cc398331697ff6e98d49",
+    "sole_parent": "0ae6850990d02357db94db86282372b9fbede8d1"
+  },
+  {
+    "commit": "0ae6850990d02357db94db86282372b9fbede8d1",
+    "tree": "b2f177e74a311223e198be860f4b916ae8a360cd",
+    "sole_parent": null
+  }
+]''')
+    require(manifest["parent_commit"] == required[0]["commit"]
+            and manifest["parent_tree"] == required[0]["tree"]
+            and manifest["ancestry"] == required[2:-1]
+            and manifest["baseline_commit"] == required[-1]["commit"]
+            and manifest["baseline_tree"] == required[-1]["tree"]
+            and manifest["repository_continuation"]["required_commit_objects"] == required,
+            "Required immutable ancestry object contract changed")
+    env = dict(os.environ, GIT_NO_LAZY_FETCH="1", GIT_TERMINAL_PROMPT="0")
+    missing = []
+    for row in required:
+        commit = row["commit"]
+        require(re.fullmatch(r"[0-9a-f]{40}", commit) is not None,
+                "Unsafe required commit identity")
+        probe = subprocess.run(
+            ["git", "--no-replace-objects", "cat-file", "-e", commit + "^{commit}"],
+            cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+            timeout=30, check=False)
+        if probe.returncode != 0:
+            missing.append(commit)
+    command = (["git", "--no-replace-objects", "-c", "protocol.version=2",
+                "fetch", "--no-tags", "--no-recurse-submodules", "--depth=1",
+                "origin"] + missing) if missing else []
+    plan = {
+        "schema": "P196.FullRight228.RequiredAncestryObjectPlan.v1",
+        "status": "INTENDED_NOT_YET_INVOKED" if missing else "ALL_REQUIRED_OBJECTS_PRESENT",
+        "required": required, "missing_before": missing, "command": command,
+        "maximum_fetch_processes": 1, "timeout_seconds": 120,
+        "automatic_retry": False, "repository_ref_changes": False,
+        "canonical_history_fetch_unchanged": True, "accepted_Lean_claim": False}
+    save(out / "REQUIRED_ANCESTRY_PLAN.json", plan)
+    print(json.dumps({"record": "REQUIRED_ANCESTRY_PLAN.json",
+                      "identity": identity(out / "REQUIRED_ANCESTRY_PLAN.json"),
+                      "value": plan}, sort_keys=True), flush=True)
+    fetch_receipt = (run_process(out, "required_ancestry_fetch", command, 120)
+                     if missing else None)
+    observed = []
+    for row in required:
+        commit = row["commit"]
+        require(git("--no-replace-objects", "cat-file", "-t", commit) == "commit",
+                "Required ancestry object is not a commit")
+        parents = commit_parents(commit)
+        require(row["sole_parent"] is None or parents == [row["sole_parent"]],
+                "Required immutable ancestry ordered parents differ")
+        require(git("--no-replace-objects", "cat-file", "-t",
+                    commit + "^{tree}") == "tree"
+                and git("--no-replace-objects", "rev-parse",
+                        commit + "^{tree}") == row["tree"],
+                "Required immutable ancestry tree differs")
+        observed.append({"commit": commit, "tree": row["tree"],
+                         "raw_parents": parents,
+                         "present_before": commit not in missing})
+    result = {
+        "schema": "P196.FullRight228.RequiredAncestryObjects.v1",
+        "status": "PASS_ALL_EXACT_IMMUTABLE_OBJECTS",
+        "objects": observed, "fetched_exact_commits": missing,
+        "fetch_processes": 1 if missing else 0,
+        "plan": identity(out / "REQUIRED_ANCESTRY_PLAN.json"),
+        "fetch_receipt": identity(out / "required_ancestry_fetch/receipt.json")
+                         if fetch_receipt is not None else None,
+        "automatic_retry": False, "accepted_Lean_claim": False}
+    save(out / "REQUIRED_ANCESTRY_OBJECTS.json", result)
+    return result
+
+
+def check_repository_continuation(manifest, head, manifest_path, supervisor_path):
+    spec = json.loads(r'''{
+  "schema": "P196.FullRight228.RepositoryContinuation.RawParents.v3",
+  "repository_parent_commit": "8c3a06203e5cf451cfe298a58ce9d857162d638b",
+  "repository_parent_tree": "fd1a11d5bca6315cc33722625536f16adb40023d",
+  "repository_parent_sole_parent": "f650b229653b634447a151672d0909807ecaf0b0",
+  "expected_ref": "8c3a06203e5cf451cfe298a58ce9d857162d638b",
+  "historical_input_parent_commit": "2abd332cc2ea0f5480895d6433c9cce3d549adfc",
+  "historical_input_parent_tree": "056db3321e7806d6aa341b0e5f97e515756d22eb",
+  "parent_manifest": {
+    "sha256": "16c2553dd55ba22c1b0a8baac4308912a5042a5b440bf61490713b7ee9d9e895",
+    "bytes": 211353,
+    "git_blob": "4464ee6f8976d331248b4326eb1ea9dbaf450234"
+  },
+  "parent_supervisor": {
+    "sha256": "26e3c50e1418bf0f5283ded208259e7381a6bdd207a11e3f33806aed8d561d4f",
+    "bytes": 89388,
+    "git_blob": "7d2697b85e40e83bd66c33343bdb0000de6a29f0"
+  },
+  "parent_workflow": {
+    "git_blob": "741ce77b9e1a9d3eaa3a2b0adb199db94aae4a78",
+    "sha256": "0fcd296ab9906765edd1773b9090edae1b4381c47712a5fd24819c6cd8d3d699",
+    "bytes": 1355
+  },
+  "predecessor_repository_continuation": {
+    "schema": "P196.FullRight228.RepositoryContinuation.v1",
+    "repository_parent_commit": "f650b229653b634447a151672d0909807ecaf0b0",
+    "repository_parent_tree": "555b013e5cd613bd871910b56fdef5245626dc70",
+    "repository_parent_sole_parent": "2abd332cc2ea0f5480895d6433c9cce3d549adfc",
+    "expected_ref": "f650b229653b634447a151672d0909807ecaf0b0",
+    "historical_input_parent_commit": "2abd332cc2ea0f5480895d6433c9cce3d549adfc",
+    "historical_input_parent_tree": "056db3321e7806d6aa341b0e5f97e515756d22eb",
+    "historical_ancestry_scope": "The unchanged manifest.ancestry binds the four historical originals through the historical input parent.",
+    "parent_manifest": {
+      "sha256": "cff59aeee2c3c874ed5610698ef29e26b6341e8995e120770bc05a14f209093e",
+      "bytes": 206110,
+      "git_blob": "63478129579dc7749d6a76f446c81e310214fff1"
+    },
+    "parent_supervisor": {
+      "sha256": "1d066ed570af8e1500b5cb50c0eb0c43c1baa28851d9c1043c7e32b617191701",
+      "bytes": 76908,
+      "git_blob": "3915d1509a4c6d397f40c5e8aa1a3b0dd518fdf5"
+    },
+    "parent_workflow": {
+      "sha256": "b588dc04c35917658945eb8653f5a8a3a1c8b47fefae631e06d54e1d60eb53fb",
+      "bytes": 1355,
+      "git_blob": "53ac560ef749668939e28e3aa457c22ac8699a7d"
+    },
+    "archival_native_manifest": {
+      "old_path": "research/checkpoints/aaec-full-right228-diagnostic-01/rank_acceptance/evidence/native_manifest.json",
+      "new_path": "research/checkpoints/aaec-full-right228-diagnostic-01/rank_acceptance/evidence/native_manifest.json.raw",
+      "pin": {
+        "sha256": "4aca8efe404002c4743590fd15313d1de00c8c547e7e0c33eae54c00fb144ae3",
+        "bytes": 554713,
+        "git_blob": "79be25a427c2f240fcdd2390675dcfbbf3d0d569"
+      }
+    },
+    "archival_admission": {
+      "sha256": "95696af67b2580d0fb02ab2af6d6e7a93d01bfca5a02ac53fe9c4ddcd2e9aef4",
+      "bytes": 9566,
+      "git_blob": "fc8c2ab263a048900e5f0efb64a763c2001fb503"
+    },
+    "archival_requirement": {
+      "sha256": "04f27133bd2809c7a488b5ff8b7bcba151e5330dab092feed4454edf01f5acd4",
+      "bytes": 12491,
+      "git_blob": "50d43c801b7b1260f1c26fa431c9457acab58741"
+    },
+    "archival_component": {
+      "sha256": "70c55606912506fe2ce5f1d42e88d97b5fca2122ee233e6417cdf35673ba586f",
+      "bytes": 5678,
+      "git_blob": "d096f87197623e333e60230edbd7cdd71211740c"
+    },
+    "archival_gate_validation": {
+      "sha256": "68d56ca1d61a7c7f1787ca5c6193f1b8b360169b44bb1f11ba37901ce76db422",
+      "bytes": 15394,
+      "git_blob": "0c171c9c4dfadb26c8442d3e4c1b503c22ac30b8"
+    },
+    "closed_original57": {
+      "candidate": "f650b229653b634447a151672d0909807ecaf0b0",
+      "run_id": 52400486494,
+      "job_id": 162087362548,
+      "workflow_id": 470612629,
+      "event": "push",
+      "attempt": 1,
+      "terminal": {
+        "sha256": "e972ce041eebce5ddf8053b1afe8c22bb26255976b18647ee4dc847a807640da",
+        "bytes": 12666,
+        "git_blob": "350f7bb0812e9d2b2a21171c4fbde681d2fad6c5"
+      },
+      "index": {
+        "sha256": "e8ce1137dd57817f42b6ab3a0775e0b6d16128d085f7eae2cc08dc83549e4666",
+        "bytes": 11454,
+        "git_blob": "13bc82436800be4980d7967858dd40a2bd599314"
+      },
+      "five_records": {
+        "sha256": "f20d00e40fbbd5363e568ac993b4940707230f25053842373d55aeb312e9d9e9",
+        "bytes": 41068,
+        "git_blob": "a15ef77eb34b808c22c6d0257146e5016031c253"
+      },
+      "custody": {
+        "sha256": "f1fe90094c4d96eebbd5569e779d2508b7f10b798775e5d315085bc7d4d5c7b9",
+        "bytes": 8336,
+        "git_blob": "bfede1420af77025656eed620c2787dff02bbad8"
+      },
+      "complete_raw_output_routes": {
+        "sha256": "b94028cc1283cbfde0d6f0cb1f9871bec68e08bbe97a10694c34675f6155d0e7",
+        "bytes": 68081,
+        "git_blob": "6d260453617d49d5ea299feaf5f8e4c860e64026"
+      },
+      "outcome": "FAILURE_BEFORE_SOLVER_UNDECIDED",
+      "solver_queries": 0,
+      "artifact_GET_spent": true
+    },
+    "rank55_native_manifest_raw_unchanged": true,
+    "ref_update_mode": "nonforced_exact_parent_continuation",
+    "automatic_retry": false,
+    "retained_diagnostic_baseline_commit": "0ae6850990d02357db94db86282372b9fbede8d1",
+    "retained_diagnostic_baseline_tree": "b2f177e74a311223e198be860f4b916ae8a360cd",
+    "model_and_scientific_evidence_unchanged": true
+  },
+  "closed_original58": {
+    "candidate": "8c3a06203e5cf451cfe298a58ce9d857162d638b",
+    "run_id": 52418378437,
+    "job_id": 162147716597,
+    "workflow_id": 470612629,
+    "event": "push",
+    "attempt": 1,
+    "terminal": {
+      "sha256": "d91d3dd39a1f45bff211c72f8fee662a0116c813448c33a556b95d6c2a2d54bd",
+      "bytes": 9832,
+      "git_blob": "fd0652a0520e94a5a5148da7f6abe8e1c3ab99f0"
+    },
+    "index": {
+      "sha256": "2e87e94688d0f4f1eafe178bf5f9a7919e561a52896cae1a0a0ca0315690e3b4",
+      "bytes": 17757,
+      "git_blob": "9e8d4af3a27c4ebe8034e863d7f5c203ba60fa27"
+    },
+    "five_records": {
+      "sha256": "e0001868bfd888b32cfa109b16ce2db33bc3446a2a95e6af32424999b8f055e4",
+      "bytes": 37901,
+      "git_blob": "e1f59dd201a44daba8d644fd93acf8f6d1062d90"
+    },
+    "custody": {
+      "sha256": "b10884f8e88e4a7c7c2eca7a0a51351ad54f6127a82dbb2d17d12f883add8dd9",
+      "bytes": 8378,
+      "git_blob": "77b3129efc2c5c06315eb7313fbdcd2bf754d3bd"
+    },
+    "materialization": {
+      "sha256": "1c3377a7de7baf2c94455ac322426d523d2a7b26299b2275daa6a47ce7c11e3d",
+      "bytes": 11048,
+      "git_blob": "3ee4a220929db4563ce8352cef6e6d6e832e0a1e"
+    },
+    "output_reader_peer": {
+      "sha256": "f96dacc744d3d7d5c128861837b41af7fe498c9000e51fc855d4782831a64855",
+      "bytes": 1851,
+      "git_blob": "5c0da7f3b9b5cee88b9e7778fdc5c63cd84ec67a"
+    },
+    "outcome": "FAILURE_BEFORE_SOLVER_UNDECIDED",
+    "solver_queries": 0,
+    "artifact_GET_spent": true
+  },
+  "required_commit_objects": [
+    {
+      "commit": "8c3a06203e5cf451cfe298a58ce9d857162d638b",
+      "tree": "fd1a11d5bca6315cc33722625536f16adb40023d",
+      "sole_parent": "f650b229653b634447a151672d0909807ecaf0b0"
+    },
+    {
+      "commit": "f650b229653b634447a151672d0909807ecaf0b0",
+      "tree": "555b013e5cd613bd871910b56fdef5245626dc70",
+      "sole_parent": "2abd332cc2ea0f5480895d6433c9cce3d549adfc"
+    },
+    {
+      "commit": "2abd332cc2ea0f5480895d6433c9cce3d549adfc",
+      "tree": "056db3321e7806d6aa341b0e5f97e515756d22eb",
+      "sole_parent": "cfc35253b64e3978dc55c76f2201425e57928719"
+    },
+    {
+      "commit": "cfc35253b64e3978dc55c76f2201425e57928719",
+      "tree": "f5894d68af05885cb2259b3fd9b605c7cdc3cb7d",
+      "sole_parent": "08e4815adf15954541dbc01d8cbba5417b6c515c"
+    },
+    {
+      "commit": "08e4815adf15954541dbc01d8cbba5417b6c515c",
+      "tree": "ebd81d6a76e9cb2988437f8048a318206f92f8a3",
+      "sole_parent": "f1c69d73ca14ed1e3b71a13303725cb13de00ffa"
+    },
+    {
+      "commit": "f1c69d73ca14ed1e3b71a13303725cb13de00ffa",
+      "tree": "455360d5dc164b1bda61cc398331697ff6e98d49",
+      "sole_parent": "0ae6850990d02357db94db86282372b9fbede8d1"
+    },
+    {
+      "commit": "0ae6850990d02357db94db86282372b9fbede8d1",
+      "tree": "b2f177e74a311223e198be860f4b916ae8a360cd",
+      "sole_parent": null
+    }
+  ],
+  "required_object_hydration": {
+    "source": "exact reviewed immutable original and parent commit SHA list only",
+    "missing_only": true,
+    "fetch_depth": 1,
+    "maximum_fetch_processes": 1,
+    "fetch_timeout_seconds": 120,
+    "automatic_retry": false,
+    "repository_refs_modified": false,
+    "canonical_history_fetch_unchanged": true
+  },
+  "raw_parent_component": {
+    "sha256": "7d13c6c141ddfdd580314ffad5b648ce4359d0861190266c70ff9375017abe85",
+    "bytes": 1835,
+    "git_blob": "36c4e48f70816c279de478fd40a6c605a0fb7f41"
+  },
+  "raw_parent_semantics": "git --no-replace-objects cat-file commit; rehash complete raw commit; read ordered parent headers only",
+  "rank55_native_manifest_raw_unchanged": true,
+  "ref_update_mode": "nonforced_exact_parent_continuation",
+  "automatic_retry": false,
+  "retained_diagnostic_baseline_commit": "0ae6850990d02357db94db86282372b9fbede8d1",
+  "retained_diagnostic_baseline_tree": "b2f177e74a311223e198be860f4b916ae8a360cd",
+  "model_and_scientific_evidence_unchanged": true
+}''')
+    delta = json.loads(r'''{
+  "research/checkpoints/aaec-full-right228-diagnostic-01/diagnostic_input.json": "M",
+  "research/checkpoints/aaec-full-right228-diagnostic-01/run_diagnostic.py": "M",
+  ".github/workflows/research-aaec-full-right228-diagnostic.yml": "M"
+}''')
+    require(manifest.get("repository_continuation") == spec,
+            "Raw-parent continuation descriptor differs")
+    parent = spec["repository_parent_commit"]
+    predecessor = spec["repository_parent_sole_parent"]
+    require(manifest["parent_commit"] == parent
+            and manifest["parent_tree"] == spec["repository_parent_tree"]
+            and spec["expected_ref"] == parent,
+            "Exact original58 parent or expected-ref lease differs")
+    require(commit_parents(head) == [parent]
+            and commit_parents(parent) == [predecessor]
+            and git("--no-replace-objects", "rev-parse", parent + "^{tree}")
+                == spec["repository_parent_tree"],
+            "Continuation is not the exact sole child of original58")
+    name = manifest_path.relative_to(ROOT).as_posix()
+    supervisor_name = supervisor_path.relative_to(ROOT).as_posix()
+    raw = subprocess.check_output(
+        ["git", "--no-replace-objects", "cat-file", "blob", parent + ":" + name], cwd=ROOT)
+    def blob_pin(body):
+        return {"sha256": hashlib.sha256(body).hexdigest(), "bytes": len(body),
+                "git_blob": hashlib.sha1(b"blob " + str(len(body)).encode()
+                                        + b"\0" + body).hexdigest()}
+    require(blob_pin(raw) == spec["parent_manifest"],
+            "Exact original58 manifest bytes differ")
+    previous = json.loads(raw)
+    prior_supervisor = subprocess.check_output(
+        ["git", "--no-replace-objects", "cat-file", "blob",
+         parent + ":" + supervisor_name], cwd=ROOT)
+    require(blob_pin(prior_supervisor) == spec["parent_supervisor"]
+            and previous["schema"] == "P196.FullRight228.DiagnosticInput.RepositoryContinuation.v2"
+            and previous["parent_commit"] == predecessor
+            and previous["repository_continuation"]
+                == spec["predecessor_repository_continuation"]
+            and previous["baseline_commit"] == spec["retained_diagnostic_baseline_commit"]
+            and previous["baseline_tree"] == spec["retained_diagnostic_baseline_tree"]
+            and previous["supervisor"] == spec["parent_supervisor"],
+            "Frozen original58 source or historical scientific basis differs")
+    class RetainedSupervisor:
+        def read_bytes(self):
+            return prior_supervisor
+        def relative_to(self, root):
+            require(root is ROOT, "Historical supervisor root differs")
+            return supervisor_path.relative_to(ROOT)
+    prior_result = check_repository_continuation58(
+        previous, parent, manifest_path, RetainedSupervisor())
+    supervisor_pin = blob_pin(supervisor_path.read_bytes())
+    expected = json.loads(raw)
+    expected["schema"] = "P196.FullRight228.DiagnosticInput.RawParents.v3"
+    expected["parent_commit"] = parent
+    expected["parent_tree"] = spec["repository_parent_tree"]
+    expected["expected_parent_delta"] = delta
+    expected["repository_continuation"] = spec
+    expected["future_activation_preconditions"]["expected_branch_head"] = parent
+    expected["supervisor"] = supervisor_pin
+    expected["payload"][supervisor_name] = supervisor_pin
+    require(manifest == expected,
+            "Raw-parent continuation contains an unreviewed manifest field change")
+    prior_bindings = dict(previous["payload"])
+    prior_bindings[name] = spec["parent_manifest"]
+    prior_bindings[WORKFLOW] = spec["parent_workflow"]
+    require(len(prior_bindings) == 195 and len(manifest["payload"]) == 193,
+            "Complete original58 input count differs")
+    for path, pin in sorted(prior_bindings.items()):
+        require(not path.startswith("/") and ".." not in Path(path).parts,
+                "Unsafe original58 input path")
+        body = subprocess.check_output(
+            ["git", "--no-replace-objects", "cat-file", "blob", parent + ":" + path], cwd=ROOT)
+        require(blob_pin(body) == pin, "Original58 input bytes differ: " + path)
+        if path not in delta:
+            require(manifest["payload"].get(path) == pin
+                    and (ROOT / path).read_bytes() == body,
+                    "Unchanged original58 input differs: " + path)
+    require(set(manifest["payload"]) | {name, WORKFLOW} == set(prior_bindings),
+            "Raw-parent continuation adds or removes an input path")
+    changed = {}
+    for line in git("diff", "--name-status", "--no-renames", parent, head).splitlines():
+        status, path = line.split("\t")
+        require(status == "M" and path not in changed,
+                "Unexpected original58-parent path change")
+        changed[path] = status
+    require(changed == delta == manifest["expected_parent_delta"],
+            "Exact original58-parent delta differs")
+    return {"parent": parent, "parent_tree": spec["repository_parent_tree"],
+            "actual_parent_delta": changed, "preserved_parent_input_files": prior_bindings,
+            "reviewed_repository_ancestry": [
+                {"commit": parent, "tree": spec["repository_parent_tree"],
+                 "sole_parent": predecessor}] + prior_result["reviewed_repository_ancestry"],
+            "preserved_previous_continuation": prior_result}
+
+
 def prepare(out):
     require(platform.system() == "Linux" and platform.machine() == "x86_64",
             "This input is pinned to Linux x86_64")
@@ -1144,12 +1574,13 @@ def prepare(out):
             "Supervisor hash differs from the workflow binding")
     manifest = json.loads(manifest_path.read_bytes())
     payload = check_payload(manifest)
-    parents = git("rev-list", "--parents", "-n", "1", "HEAD").split()
+    required_ancestry_objects = ensure_required_ancestry_objects(out, manifest)
+    parents = commit_parents(head)
     continuation = check_repository_continuation(manifest, head, manifest_path, supervisor_path)
     repository_parent = continuation["parent"]
     parent = manifest["historical_input_parent_commit"]
     baseline = manifest["baseline_commit"]
-    require(parents == [head, repository_parent], "Not the sole closed-original reviewed input")
+    require(parents == [repository_parent], "Not the sole closed-original reviewed input")
     ancestry = manifest["ancestry"]
     require(len(ancestry) == 4
             and len({node["commit"] for node in ancestry}) == 4
@@ -1162,8 +1593,7 @@ def prepare(out):
             and ancestry[3]["sole_parent"] == baseline,
             "Reviewed original ancestry chain differs")
     for node in ancestry:
-        require(git("rev-list", "--parents", "-n", "1", node["commit"]).split()
-                == [node["commit"], node["sole_parent"]],
+        require(commit_parents(node["commit"]) == [node["sole_parent"]],
                 "An original does not have its exact sole reviewed parent")
         require(git("rev-parse", node["commit"] + "^{tree}") == node["tree"],
                 "Reviewed original tree mismatch")
@@ -1366,7 +1796,7 @@ def prepare(out):
     with (out / "original_event.json").open("xb") as handle:
         handle.write(event_raw)
     save(out / "SOURCE_PREFLIGHT.json", {
-        "schema": "P196.FullRight228.SourcePreflight.RepositoryContinuation.v2",
+        "schema": "P196.FullRight228.SourcePreflight.RawParents.v3",
         "status": "PASS_ORIGINAL_INPUT_NO_QUERY_INVOKED", "head": head,
         "sole_parent": repository_parent, "parent_tree": manifest["parent_tree"],
         "historical_input_parent_commit": parent,
@@ -1380,6 +1810,8 @@ def prepare(out):
         "reviewed_ancestry": ancestry,
         "reviewed_repository_ancestry": continuation["reviewed_repository_ancestry"],
         "repository_continuation": manifest["repository_continuation"],
+        "required_ancestry_objects": required_ancestry_objects,
+        "required_ancestry_objects_file": identity(out / "REQUIRED_ANCESTRY_OBJECTS.json"),
         "preserved_repository_parent_input_files": continuation["preserved_parent_input_files"],
         "prior_parent_delta": prior_delta,
         "older_parent_delta": older_delta,
