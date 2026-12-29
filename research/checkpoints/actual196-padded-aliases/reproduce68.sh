@@ -30,7 +30,7 @@ while read -r m s o h; do
   [[ "$(git hash-object "$root/$m.olean")" == "$o" ]]
   echo "$h  $root/$m.olean" | sha256sum --check -
 done < "$src/SUPPLIERS.txt"
-export LEAN_PATH="$root:$work"
+export LEAN_PATH="$work:$root"
 for m in PaddedAliases ImagePrefix ImagePadding ImageFork GuardRows GuardTable GuardLogic Guard196 ForwardPath BackReader FoldedRank ForwardTower BamCheck CollisionLayer ShortCuts PrefixBarrier ShortGuard MicroTable CombinedCuts MicroProof Alias68 SevenBarrier FirstTwo Width68; do
   cp "$src/$m.lean.in" "$m.lean"
   if [[ "$m" == Width68 ]]; then bash stage68.sh Upper68; fi
