@@ -1,0 +1,129 @@
+import ColumnBoundaryTail
+namespace Fusion196.ColumnBoundaryAcceptance
+open Fusion196.ColumnBoundarySignature
+open Fusion196.ColumnBoundaryRing
+open Fusion196.ColumnBoundaryTail
+open Fusion196.StableTailCycle (trimState)
+open Fusion196.LiteralDeterministicLimit (toggleSix)
+open Fusion196.PhysicalLanguage (PrefixValid)
+open Fusion196.OpposedOuterFusion (LeftCondition clock)
+open Fusion196.LiteralNormalizedLeft (leftAt)
+set_option autoImplicit false
+set_option Elab.async false
+
+def Accept {T : Nat} (g x : Fin T→Nat) (s : Boundary T) (cs : List (Col T)) : Prop :=
+  ∃ ds a,cs=ds++[a] ∧ tailReady x (run g s ds) a ∧ Live (step g (run g s ds) a)
+
+theorem grow_append {T : Nat} (p : RowRing T) (cs ds : List (Col T)) :
+    grow p (cs++ds)=grow (grow p cs) ds := by
+  induction cs generalizing p with
+  | nil => rfl
+  | cons a cs ih => exact ih (extend p a)
+
+theorem grow_nonempty {T : Nat} (p : RowRing T) (cs : List (Col T)) (hp : ∀ t,p t≠[]) :
+    ∀ t,grow p cs t≠[] := by
+  induction cs generalizing p with
+  | nil => exact hp
+  | cons a cs ih => exact ih (extend p a) (extend_nonempty p a)
+
+theorem extend_legal {T : Nat} (p : RowRing T) (a : Col T)
+    (hp : ∀ t,PrefixValid (p t) ∧ p t≠[]) :
+    ∀ t,PrefixValid (extend p a t) ∧ extend p a t≠[] := by
+  intro t
+  obtain ⟨hv,hn⟩ := hp t
+  cases he : p t with
+  | nil => exact False.elim (hn he)
+  | cons z zs =>
+    rw [he] at hv
+    change PrefixValid (p t++[(a t).val]) ∧ _
+    rw [he]
+    refine ⟨⟨hv.1,hv.2.1,?_⟩,extend_nonempty p a t⟩
+    intro v hm
+    rcases List.mem_append.mp hm with hm|hm
+    · exact hv.2.2 _ hm
+    · have he := List.mem_singleton.mp hm
+      rw [he]
+      have := (a t).isLt
+      omega
+
+theorem grow_legal {T : Nat} (p : RowRing T) (cs : List (Col T))
+    (hp : ∀ t,PrefixValid (p t) ∧ p t≠[]) :
+    ∀ t,PrefixValid (grow p cs t) ∧ grow p cs t≠[] := by
+  induction cs generalizing p with
+  | nil => exact hp
+  | cons a cs ih => exact ih (extend p a) (extend_legal p a hp)
+
+theorem grow_length {T : Nat} (p : RowRing T) (cs : List (Col T)) (t : Fin T) :
+    (grow p cs t).length=(p t).length+cs.length := by
+  induction cs generalizing p with
+  | nil => simp [grow]
+  | cons a cs ih =>
+    change (grow (extend p a) cs t).length=_
+    rw [ih]
+    simp [extend]
+    omega
+
+/-- For every nonempty column suffix, the finite boundary acceptance
+condition is EXACTLY original linked output and a two-cell literal
+stable terminal suffix in every temporal row. -/
+theorem acceptance_exact {T : Nat} (g x : Fin T→Nat) (p : RowRing T) (cs : List (Col T))
+    (hp : ∀ t,p t≠[]) (hcs : cs≠[]) :
+    Accept g x (boundary g p) cs ↔
+      Linked g (grow p cs) ∧ (∀ t,∃ b,grow p cs t=b++[x t,x t]) := by
+  cases he : cs.getLast? with
+  | none => exact False.elim (hcs (List.getLast?_eq_none_iff.mp he))
+  | some a =>
+    obtain ⟨ds,hds⟩ := List.getLast?_eq_some_iff.mp he
+    subst cs
+    have hne := grow_nonempty p ds hp
+    rw [grow_append]
+    change Accept g x (boundary g p) (ds++[a]) ↔
+      Linked g (extend (grow p ds) a) ∧ (∀ t,∃ b,extend (grow p ds) a t=b++[x t,x t])
+    rw [linked_extension_iff g (grow p ds) a hne,←tail_ready_iff g x (grow p ds) a hne,boundary_run g p ds hp]
+    constructor
+    · rintro ⟨es,b,he,hr,hl⟩
+      have hb := congrArg (fun l : List (Col T)=>l.getLast?) he
+      simp [List.getLast?_append] at hb
+      subst b
+      have hd := List.append_cancel_right he
+      subst es
+      exact ⟨hl,hr⟩
+    · rintro ⟨hl,hr⟩
+      exact ⟨ds,a,rfl,hr,hl⟩
+
+/-- Equal finite boundary vectors give the same terminalizable
+suffixes, including the fixed absolute temporal phase vector. -/
+theorem terminal_future_indistinguishable {T : Nat} (g x : Fin T→Nat) (p q : RowRing T)
+    (cs : List (Col T)) (hp : ∀ t,p t≠[]) (hq : ∀ t,q t≠[]) (hc : cs≠[])
+    (he : boundary g p=boundary g q) :
+    (Linked g (grow p cs)∧∀ t,∃ b,grow p cs t=b++[x t,x t]) ↔
+      (Linked g (grow q cs)∧∀ t,∃ b,grow q cs t=b++[x t,x t]) := by
+  rw [←acceptance_exact g x p cs hp hc,←acceptance_exact g x q cs hq hc,he]
+
+/-- A passing finite boundary continuation gives a genuine original
+legal normalized cap return, under only row validity/equal length
+and the supplied alternating phase vector. No such continuation is
+asserted, searched, or inferred from the nonempty width5 prefix table. -/
+theorem passing_continuation14 (g x : Fin 14→Nat) (p : RowRing 14) (cs : List (Col 14)) (n : Nat)
+    (hx : ∀ t,x t=6∨x t=12) (hphase : ∀ t,x (next t)=toggleSix (x t))
+    (hp : ∀ t,PrefixValid (p t)∧p t≠[]∧(p t).length=n)
+    (ha : Accept g x (boundary g p) cs) :
+    let q:=trimState (x ⟨0,by decide⟩) (grow p cs ⟨0,by decide⟩)
+    LeftCondition q 14 ∧ ∀ j<14,clock (leftAt q j)=lift14 g j := by
+  have hc : cs≠[] := by
+    rintro rfl
+    obtain ⟨ds,a,he,_,_⟩ := ha
+    simp at he
+  have hl := (acceptance_exact g x p cs (fun t=>(hp t).2.1) hc).mp ha
+  have hvalid := grow_legal p cs (fun t=>⟨(hp t).1,(hp t).2.1⟩)
+  apply terminal_ring14 g x (grow p cs) (n+cs.length-1) hx hphase _ hl.1
+  intro t
+  have hlen := grow_length p cs t
+  rw [(hp t).2.2] at hlen
+  have hpos : 0<(grow p cs t).length := List.length_pos_iff.mpr (hvalid t).2
+  exact ⟨(hvalid t).1,by omega,hl.2 t⟩
+
+#print axioms acceptance_exact
+#print axioms terminal_future_indistinguishable
+#print axioms passing_continuation14
+end Fusion196.ColumnBoundaryAcceptance

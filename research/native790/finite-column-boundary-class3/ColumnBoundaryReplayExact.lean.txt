@@ -1,0 +1,122 @@
+import ColumnBoundaryReplay
+namespace Fusion196.ColumnBoundaryReplayExact
+open Fusion196.ColumnBoundaryReplay
+open Fusion196.ColumnBoundarySignature
+open Fusion196.TenPrefixLift (outputs trial)
+open Fusion196.StableTailReset (outputs_sound)
+open Fusion196.StableColumnPorts (trial_ports A f r D)
+open Fusion196.TenPrefixTrajectories (Path)
+open Fusion196.TerminalAwarePrefix (closedReplay closedExtend)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+
+theorem output_length_bound (g : Nat) (p u : List Nat) (hg : g≤1) (h : u∈outputs g p) :
+    u.length=p.length ∧ ∀ v∈u,v≤18 := by
+  obtain ⟨b,_,ht⟩ := outputs_sound _ _ _ h
+  obtain ⟨hlen,_,hcol⟩ := trial_ports p u g b hg ht
+  refine ⟨hlen,?_⟩
+  intro v hv
+  obtain ⟨i,hi,he⟩ := List.mem_iff_getElem.mp hv
+  have hi' : i<p.length := by rwa [hlen] at hi
+  have hc := hcol i hi'
+  unfold A at hc
+  rw [List.getElem?_eq_getElem hi,he] at hc
+  simp only [Option.getD_some] at hc
+  unfold f at hc
+  have h1 : (Fusion196.StableColumnPorts.A p i+Fusion196.StableColumnPorts.F p i)%10≤9 := by omega
+  have h2 : (if g=0 then r p b i else D p b i)≤9 := by
+    split
+    · unfold r;omega
+    · exact Fusion196.StableColumnPorts.D_bound _ _ _
+  omega
+
+theorem take_extension (p v : List Nat) (h : v.length=p.length+1) (ht : v.take p.length=p) :
+    ∃ a,v=p++[a] := by
+  obtain ⟨q,a,hq⟩ := Fusion196.ColumnBoundaryRing.nonempty_split v (by intro hz;rw [hz] at h;simp at h)
+  have hl : q.length=p.length := by rw [hq] at h;simp at h;omega
+  rw [hq,←hl,List.take_left] at ht
+  exact ⟨a,hq.trans (by rw [ht])⟩
+
+/-- Same-length nonempty original temporal prefixes and legal clock. -/
+def Good (gs : List Nat) (p : Path) (n : Nat) : Prop :=
+  p.length=gs.length+1 ∧ (∀ g∈gs,g≤1) ∧ ∀ u∈p,u.length=n ∧ u≠[]
+
+/-- Exact original closed replay recovered from the compressed column
+transfer. Output order may differ; all actual literal witnesses and
+all compatible reverse carries are retained. -/
+theorem replay_exact (gs : List Nat) (p : List Nat) (ps : Path) (a b : Nat) (target : List Nat) (r : Path)
+    (ha : a≤18) (good : Good gs (p::ps) p.length) :
+    r∈closedReplay gs ps (p++[a]) (target++[b]) ↔
+      ∃ c∈colReplay gs (pathSigs gs (p::ps)) a b,
+        (p::ps).getLast?=some target ∧ r=reconstruct (p::ps) c := by
+  induction gs generalizing p ps a r with
+  | nil =>
+    have hps : ps=[] := by
+      obtain ⟨hl,_,_⟩ := good
+      cases ps <;> simp_all
+    subst ps
+    have he : p++[a]=target++[b] ↔ p=target∧a=b := by
+      constructor
+      · intro h
+        have hv := congrArg (fun l : List Nat=>l.getLastD 0) h
+        have hab : a=b := by simpa [List.getLastD_eq_getLast?,List.getLast?_append] using hv
+        subst b
+        exact ⟨List.append_cancel_right h,rfl⟩
+      · rintro ⟨rfl,rfl⟩;rfl
+    by_cases hp : p=target <;> by_cases hab : a=b <;>
+      simp [closedReplay,pathSigs,colReplay,reconstruct,he,hp,hab]
+  | cons g gs ih =>
+    cases ps with
+    | nil => simp [Good] at good
+    | cons u ps =>
+      obtain ⟨hlen,hclock,hrows⟩ := good
+      have hp : p≠[] := (hrows p (by simp)).2
+      have hu : u.length=p.length := (hrows u (by simp)).1
+      have hg : g≤1 := hclock g (by simp)
+      have good' : Good gs (u::ps) u.length := by
+        refine ⟨by simp at hlen ⊢;omega,fun v hv=>hclock v (by simp [hv]),?_⟩
+        intro v hv
+        have h := hrows v (List.mem_cons.mpr (Or.inr hv))
+        exact ⟨h.1.trans hu.symm,h.2⟩
+      constructor
+      · intro hr
+        obtain ⟨v,hv,hr⟩ := List.mem_flatMap.mp hr
+        obtain ⟨rs,hrs,rfl⟩ := List.mem_map.mp hr
+        obtain ⟨hvo,hvt⟩ := List.mem_filter.mp hv
+        have hvlen := (output_length_bound _ _ _ hg hvo).1
+        have hvlen' : v.length=u.length+1 := by simp at hvlen;omega
+        obtain ⟨z,rfl⟩ := take_extension u v hvlen' (decide_eq_true_eq.mp hvt)
+        have hz : z≤18 := (output_length_bound _ _ _ hg hvo).2 z (by simp)
+        have hnext := (nextValues_iff g p u a z hp ha).mpr ⟨hz,hvo⟩
+        obtain ⟨c,hc,ht,hrc⟩ := (ih u ps z rs hz good').mp hrs
+        refine ⟨a::c,?_,?_,?_⟩
+        · exact List.mem_flatMap.mpr ⟨z,hnext,List.mem_map.mpr ⟨c,hc,rfl⟩⟩
+        · simpa only [List.getLast?_cons_cons] using ht
+        · simp [reconstruct,hrc]
+      · rintro ⟨c,hc,ht,rfl⟩
+        obtain ⟨v,hv,hc'⟩ := List.mem_flatMap.mp hc
+        obtain ⟨cs,hcs,rfl⟩ := List.mem_map.mp hc'
+        obtain ⟨hvb,hvo⟩ := (nextValues_iff g p u a v hp ha).mp hv
+        have ht' : (u::ps).getLast?=some target := by simpa only [List.getLast?_cons_cons] using ht
+        have hr' := (ih u ps v (reconstruct (u::ps) cs) hvb good').mpr ⟨cs,hcs,ht',rfl⟩
+        exact List.mem_flatMap.mpr ⟨u++[v],List.mem_filter.mpr ⟨hvo,decide_eq_true_eq.mpr List.take_left⟩,
+          List.mem_map.mpr ⟨_,hr',rfl⟩⟩
+
+theorem closed_columns_exact (gs : List Nat) (p : List Nat) (ps : Path) (r : Path)
+    (good : Good gs (p::ps) p.length) (hclosed : (p::ps).getLast?=some p) :
+    r∈closedExtend gs (p::ps) ↔
+      r∈(columns gs (pathSigs gs (p::ps))).map (reconstruct (p::ps)) := by
+  constructor
+  · intro h
+    obtain ⟨a,ha,hr⟩ := List.mem_flatMap.mp h
+    obtain ⟨c,hc,_,he⟩ := (replay_exact gs p ps a a p r (by have := List.mem_range.mp ha;omega) good).mp hr
+    exact List.mem_map.mpr ⟨c,List.mem_flatMap.mpr ⟨a,ha,hc⟩,he.symm⟩
+  · intro h
+    obtain ⟨c,hc,he⟩ := List.mem_map.mp h
+    obtain ⟨a,ha,hc⟩ := List.mem_flatMap.mp hc
+    exact List.mem_flatMap.mpr ⟨a,ha,(replay_exact gs p ps a a p r (by have := List.mem_range.mp ha;omega) good).mpr ⟨c,hc,hclosed,he.symm⟩⟩
+
+#print axioms replay_exact
+#print axioms closed_columns_exact
+end Fusion196.ColumnBoundaryReplayExact

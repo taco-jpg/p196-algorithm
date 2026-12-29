@@ -1,0 +1,89 @@
+import ColumnBoundarySignature
+namespace Fusion196.ColumnBoundaryRing
+open Fusion196.ColumnBoundarySignature
+open Fusion196.TenPrefixLift (outputs)
+open Fusion196.StableColumnPorts (digits_bound)
+set_option autoImplicit false
+set_option Elab.async false
+
+abbrev Boundary (T : Nat) := Fin T→Sig
+abbrev Col (T : Nat) := Fin T→Fin 19
+abbrev RowRing (T : Nat) := Fin T→List Nat
+def next {T : Nat} (t : Fin T) : Fin T := ⟨(t.val+1)%T,Nat.mod_lt _ (by have := t.isLt;omega)⟩
+
+def boundary {T : Nat} (g : Fin T→Nat) (p : RowRing T) : Boundary T :=
+  fun t=>signature (g t) (p t) (p (next t))
+
+def step {T : Nat} (g : Fin T→Nat) (s : Boundary T) (a : Col T) : Boundary T :=
+  fun t=>advance (g t) (s t) (a t).val (a (next t)).val
+
+def extend {T : Nat} (p : RowRing T) (a : Col T) : RowRing T := fun t=>p t++[(a t).val]
+
+def Live {T : Nat} (s : Boundary T) : Prop := ∀ t,(s t).live=true
+def Linked {T : Nat} (g : Fin T→Nat) (p : RowRing T) : Prop := ∀ t,p (next t)∈outputs (g t) (p t)
+
+theorem nonempty_split (p : List Nat) (h : p≠[]) : ∃ q z,p=q++[z] := by
+  cases he : p.getLast? with
+  | none => exact False.elim (h (List.getLast?_eq_none_iff.mp he))
+  | some z => obtain ⟨q,hq⟩ := List.getLast?_eq_some_iff.mp he; exact ⟨q,z,hq⟩
+
+theorem boundary_live_iff {T : Nat} (g : Fin T→Nat) (p : RowRing T) :
+    Live (boundary g p) ↔ Linked g p := by
+  constructor
+  · intro h t;exact (signature_live _ _ _).mp (h t)
+  · intro h t;exact (signature_live _ _ _).mpr (h t)
+
+theorem boundary_step {T : Nat} (g : Fin T→Nat) (p : RowRing T) (a : Col T)
+    (hp : ∀ t,p t≠[]) : boundary g (extend p a)=step g (boundary g p) a := by
+  funext t
+  obtain ⟨q,z,hq⟩ := nonempty_split (p t) (hp t)
+  change signature (g t) (p t++[(a t).val]) (p (next t)++[(a (next t)).val]) =
+    advance (g t) (signature (g t) (p t) (p (next t))) (a t).val (a (next t)).val
+  rw [hq]
+  exact advance_exact _ _ _ _ _ _ (by have := (a t).isLt;omega)
+
+theorem linked_extension_iff {T : Nat} (g : Fin T→Nat) (p : RowRing T) (a : Col T)
+    (hp : ∀ t,p t≠[]) : Linked g (extend p a) ↔ Live (step g (boundary g p) a) := by
+  rw [←boundary_step g p a hp,boundary_live_iff]
+
+/-- Subsequent extension depends only on the finite signature, not on
+discarded literal prefix history. All temporal rows and their labels
+remain indexed in the same absolute ring, including the wrap edge. -/
+theorem boundary_indistinguishable {T : Nat} (g : Fin T→Nat) (p q : RowRing T) (a : Col T)
+    (hp : ∀ t,p t≠[]) (hq : ∀ t,q t≠[]) (h : boundary g p=boundary g q) :
+    boundary g (extend p a)=boundary g (extend q a) ∧
+      (Linked g (extend p a) ↔ Linked g (extend q a)) := by
+  have he : boundary g (extend p a)=boundary g (extend q a) := by
+    rw [boundary_step g p a hp,boundary_step g q a hq,h]
+  refine ⟨he,?_⟩
+  rw [←boundary_live_iff g (extend p a),←boundary_live_iff g (extend q a),he]
+
+def grow {T : Nat} (p : RowRing T) : List (Col T)→RowRing T
+  | []=>p
+  | a::as=>grow (extend p a) as
+
+def run {T : Nat} (g : Fin T→Nat) (s : Boundary T) : List (Col T)→Boundary T
+  | []=>s
+  | a::as=>run g (step g s a) as
+
+theorem extend_nonempty {T : Nat} (p : RowRing T) (a : Col T) (t : Fin T) : extend p a t≠[] := by simp [extend]
+
+theorem boundary_run {T : Nat} (g : Fin T→Nat) (p : RowRing T) (as : List (Col T))
+    (hp : ∀ t,p t≠[]) : boundary g (grow p as)=run g (boundary g p) as := by
+  induction as generalizing p with
+  | nil => rfl
+  | cons a as ih =>
+    change boundary g (grow (extend p a) as)=run g (step g (boundary g p) a) as
+    rw [ih (extend p a) (extend_nonempty p a),boundary_step g p a hp]
+
+theorem future_indistinguishable {T : Nat} (g : Fin T→Nat) (p q : RowRing T) (as : List (Col T))
+    (hp : ∀ t,p t≠[]) (hq : ∀ t,q t≠[]) (h : boundary g p=boundary g q) :
+    Linked g (grow p as) ↔ Linked g (grow q as) := by
+  rw [←boundary_live_iff g (grow p as),←boundary_live_iff g (grow q as),boundary_run g p as hp,boundary_run g q as hq,h]
+
+#print axioms boundary_step
+#print axioms linked_extension_iff
+#print axioms boundary_indistinguishable
+#print axioms boundary_run
+#print axioms future_indistinguishable
+end Fusion196.ColumnBoundaryRing

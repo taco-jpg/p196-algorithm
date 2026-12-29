@@ -1,0 +1,101 @@
+import ColumnBoundaryRing
+namespace Fusion196.ColumnBoundaryFinite
+open Fusion196.ColumnBoundarySignature
+open Fusion196.ColumnBoundaryRing
+open Fusion196.TenPrefixLift (digits)
+open Fusion196.StableColumnPorts (digits_bound)
+set_option autoImplicit false
+set_option Elab.async false
+
+def liveSigs : List Sig :=
+  ([0,1] : List Nat).flatMap (fun f=>(List.range 19).flatMap (fun z=>[⟨f,z,true,false⟩,⟨f,z,false,true⟩,⟨f,z,true,true⟩]))
+
+theorem liveSigs_count : liveSigs.length=114 := by decide +kernel
+
+theorem mem_liveSigs (s : Sig) : s∈liveSigs ↔ s.f≤1 ∧ s.z≤18 ∧ s.live=true := by
+  cases s with
+  | mk f z u v =>
+    cases u <;> cases v <;>
+      simp [liveSigs,Sig.live,List.mem_flatMap, List.mem_range] <;> omega
+
+theorem legal_signature (g : Nat) (p u : List Nat) (hp : p≠[])
+    (ha : ∀ a∈p,a≤18) (hl : u∈Fusion196.TenPrefixLift.outputs g p) :
+    signature g p u∈liveSigs := by
+  apply (mem_liveSigs _).mpr
+  refine ⟨digits_bound 0 p (by omega) ha,?_,(signature_live _ _ _).mpr hl⟩
+  obtain ⟨q,z,hq⟩ := nonempty_split p hp
+  subst p
+  have hz : (q++[z]).getLastD 0=z := by simp [List.getLastD_eq_getLast?,List.getLast?_append]
+  change (q++[z]).getLastD 0≤18
+  rw [hz]
+  exact ha z (by simp)
+
+/-- Entire temporal boundary vector, in absolute time order. This is
+the finite state set, not a generated Cartesian search. -/
+def vectorSigs : Nat→List (List Sig)
+  | 0=>[[]]
+  | n+1=>liveSigs.flatMap (fun s=>(vectorSigs n).map (List.cons s))
+
+theorem vector_count (n : Nat) : (vectorSigs n).length=114^n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    simp only [vectorSigs,List.length_flatMap,List.length_map]
+    have h : ∀ xs : List Sig, (xs.map (fun _=>(vectorSigs n).length)).sum=xs.length*(vectorSigs n).length := by
+      intro xs
+      induction xs with
+      | nil => simp
+      | cons a xs hi => simp [hi,Nat.succ_mul,Nat.add_comm]
+    rw [h,liveSigs_count,ih,Nat.pow_succ,Nat.mul_comm]
+
+theorem vector_mem (n : Nat) (l : List Sig) :
+    l∈vectorSigs n ↔ l.length=n ∧ ∀ s∈l,s∈liveSigs := by
+  induction n generalizing l with
+  | zero => cases l <;> simp [vectorSigs]
+  | succ n ih =>
+    cases l with
+    | nil => simp [vectorSigs,List.mem_flatMap,List.mem_map]
+    | cons s ss =>
+      simp only [vectorSigs,List.mem_flatMap,List.mem_map,List.cons.injEq]
+      constructor
+      · rintro ⟨a,ha,v,hv,rfl,rfl⟩
+        obtain ⟨hl,hm⟩ := (ih v).mp hv
+        refine ⟨by simp [hl],?_⟩
+        intro b hb
+        rcases List.mem_cons.mp hb with rfl|hb
+        · exact ha
+        · exact hm b hb
+      · rintro ⟨hl,hm⟩
+        exact ⟨s,hm s (by simp),ss,(ih ss).mpr ⟨by simp at hl;omega,fun b hb=>hm b (by simp [hb])⟩,rfl,rfl⟩
+
+def encode {T : Nat} (s : Boundary T) : List Sig := List.ofFn s
+
+theorem encode_injective {T : Nat} (s t : Boundary T) (h : encode s=encode t) : s=t := by
+  funext i
+  have hh := congrArg (fun xs : List Sig=>xs[i.val]?) h
+  change (List.ofFn s)[i.val]?=(List.ofFn t)[i.val]? at hh
+  have hs : i.val<(List.ofFn s).length := by simp
+  have ht : i.val<(List.ofFn t).length := by simp
+  rw [List.getElem?_eq_getElem hs,List.getElem?_eq_getElem ht,List.getElem_ofFn,List.getElem_ofFn] at hh
+  simp only [Option.some.injEq] at hh
+  exact hh
+
+theorem actual_boundary_finite {T : Nat} (g : Fin T→Nat) (p : RowRing T)
+    (hp : ∀ t,p t≠[]) (hb : ∀ t a,a∈p t→a≤18) (hl : Linked g p) :
+    encode (boundary g p)∈vectorSigs T := by
+  apply (vector_mem _ _).mpr
+  refine ⟨by simp [encode],?_⟩
+  intro s hs
+  obtain ⟨i,hi,he⟩ := List.mem_iff_getElem.mp hs
+  have hi' : i<T := by simpa [encode] using hi
+  have he' : boundary g p ⟨i,hi'⟩=s := by simpa [encode] using he
+  rw [←he']
+  exact legal_signature _ _ _ (hp _) (hb _) (hl _)
+
+#print axioms liveSigs_count
+#print axioms mem_liveSigs
+#print axioms vector_count
+#print axioms vector_mem
+#print axioms encode_injective
+#print axioms actual_boundary_finite
+end Fusion196.ColumnBoundaryFinite

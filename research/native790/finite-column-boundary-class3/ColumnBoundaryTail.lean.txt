@@ -1,0 +1,78 @@
+import ColumnBoundaryFinite
+namespace Fusion196.ColumnBoundaryTail
+open Fusion196.ColumnBoundarySignature
+open Fusion196.ColumnBoundaryRing
+open Fusion196.StableTailCycle (TailPath terminal_return trimState)
+open Fusion196.LiteralDeterministicLimit (toggleSix)
+open Fusion196.OpposedOuterFusion (LeftCondition clock)
+open Fusion196.PhysicalLanguage (PrefixValid)
+open Fusion196.LiteralNormalizedLeft (leftAt)
+set_option autoImplicit false
+set_option Elab.async false
+
+def tailReady {T : Nat} (x : Fin T→Nat) (s : Boundary T) (a : Col T) : Prop :=
+  ∀ t,(s t).z=x t ∧ (a t).val=x t
+
+theorem suffix_pair_iff (p : List Nat) (a x : Nat) (hp : p≠[]) :
+    (∃ b,p++[a]=b++[x,x]) ↔ p.getLastD 0=x ∧ a=x := by
+  constructor
+  · rintro ⟨b,hb⟩
+    have he := congrArg (fun l : List Nat=>l.getLastD 0) hb
+    have ha : a=x := by simpa [List.getLastD_eq_getLast?,List.getLast?_append] using he
+    subst a
+    have hc : p=b++[x] := List.append_cancel_right (by simpa [List.append_assoc] using hb)
+    exact ⟨by simp [hc,List.getLastD_eq_getLast?,List.getLast?_append],rfl⟩
+  · rintro ⟨hz,rfl⟩
+    obtain ⟨q,z,hq⟩ := nonempty_split p hp
+    have he : z=a := by simpa [hq,List.getLastD_eq_getLast?,List.getLast?_append] using hz
+    subst z
+    exact ⟨q,by simp [hq,List.append_assoc]⟩
+
+/-- Closure is tested on a transition: the previous last column and
+the newly appended column must BOTH match the absolute temporal
+phase vector. No extra unbounded history is required. -/
+theorem tail_ready_iff {T : Nat} (g x : Fin T→Nat) (p : RowRing T) (a : Col T)
+    (hp : ∀ t,p t≠[]) :
+    tailReady x (boundary g p) a ↔ ∀ t,∃ b,extend p a t=b++[x t,x t] := by
+  unfold tailReady
+  constructor
+  · intro h t
+    exact (suffix_pair_iff (p t) _ _ (hp t)).mpr (h t)
+  · intro h t
+    exact (suffix_pair_iff (p t) _ _ (hp t)).mp (h t)
+
+def lift14 {α : Type} (f : Fin 14→α) (j : Nat) : α := f ⟨j%14,by omega⟩
+
+theorem next_lift (j : Nat) : next (⟨j%14,by omega⟩ : Fin 14)=⟨(j+1)%14,by omega⟩ := by
+  apply Fin.ext
+  simp [next]
+
+/-- Original legal cap return follows from a linked row ring with
+legal uniform padded rows and two matching terminal stable columns.
+The actual phase vector is supplied, not chosen independently per
+row. This theorem does not assert such a ring exists. -/
+theorem terminal_ring14 (g x : Fin 14→Nat) (p : RowRing 14) (n : Nat)
+    (hx : ∀ t,x t=6∨x t=12) (hphase : ∀ t,x (next t)=toggleSix (x t))
+    (hvalid : ∀ t,PrefixValid (p t) ∧ (p t).length=n+1 ∧ ∃ b,p t=b++[x t,x t])
+    (hl : Linked g p) :
+    let q:=trimState (x ⟨0,by decide⟩) (p ⟨0,by decide⟩)
+    LeftCondition q 14 ∧ ∀ j<14,clock (leftAt q j)=lift14 g j := by
+  have htail : TailPath 14 n (lift14 p) (lift14 x) (lift14 g) := by
+    refine ⟨by omega,by simp [lift14],by simp [lift14],?_,?_⟩
+    · intro j _
+      let t : Fin 14:=⟨j%14,by omega⟩
+      exact ⟨hx t,(hvalid t).1,(hvalid t).2.1,(hvalid t).2.2⟩
+    · intro j _
+      let t : Fin 14:=⟨j%14,by omega⟩
+      have hp := hphase t
+      have he := hl t
+      change x (next t)=toggleSix (x t) at hp
+      change p (next t)∈Fusion196.TenPrefixLift.outputs (g t) (p t) at he
+      rw [show next t=⟨(j+1)%14,by omega⟩ from next_lift j] at hp he
+      exact ⟨hp,he⟩
+  obtain ⟨hq,_,hc⟩ := terminal_return 14 n (lift14 p) (lift14 x) (lift14 g) htail
+  exact ⟨hq,hc⟩
+
+#print axioms tail_ready_iff
+#print axioms terminal_ring14
+end Fusion196.ColumnBoundaryTail

@@ -1,0 +1,67 @@
+import FourteenG6Class18Candidates
+namespace Fusion196.ColumnBoundaryAppend
+open Fusion196.TenPrefixLift (digits trial)
+open Fusion196.StableColumnPorts (digits_append digits_length)
+set_option autoImplicit false
+set_option Elab.async false
+
+def previous (a b : Nat) : Nat := (a+b)/10
+
+def appendDigit (g f z a b : Nat) : Nat :=
+  (a+f)%10 + if g=0 then (a+b)%10 else (z+previous a b)%10
+
+/-- Exact extension by one physical coefficient: the entering reverse
+carry at the OLD cut is determined by the appended source coefficient
+and the entering carry at the NEW cut. Growth consumes the last old
+reverse digit, rather than the newly appended reverse digit. -/
+theorem trial_append (g b a z : Nat) (p : List Nat) :
+    trial g b ((p++[z])++[a]) =
+    (trial g (previous a b) (p++[z])).map (fun u=>u++[appendDigit g (digits 0 (p++[z])).1 z a b]) := by
+  let q:=p++[z]
+  have hq : q.length=p.length+1 := by simp [q]
+  have hf := digits_append 0 q [a]
+  have hr : digits b (q++[a]).reverse =
+      ((digits (previous a b) q.reverse).1,(a+b)%10::(digits (previous a b) q.reverse).2) := by
+    simp [List.reverse_append,digits,previous]
+  change trial g b (q++[a])=(trial g (previous a b) q).map (fun u=>u++[appendDigit g (digits 0 q).1 z a b])
+  unfold trial
+  rw [hf,hr]
+  by_cases hg : (digits (previous a b) q.reverse).1=g
+  · simp only [hg,if_true,Option.map_some]
+    congr 1
+    apply List.ext_getElem
+    · simp
+    · intro i hi hj
+      simp only [List.length_ofFn,List.length_append,List.length_singleton] at hi
+      simp only [List.getElem_ofFn]
+      have hfLen : (digits 0 q).2.length=q.length := digits_length 0 q
+      have hrLen : (digits (previous a b) q.reverse).2.length=q.length := by rw [digits_length,List.length_reverse]
+      by_cases hiq : i<q.length
+      · have hright : i<(List.ofFn (fun j : Fin q.length=>
+            (digits 0 q).2[j.val]?.getD 0+
+              if g=0 then (digits (previous a b) q.reverse).2[q.length-1-j.val]?.getD 0
+              else if j.val=0 then 1 else (digits (previous a b) q.reverse).2[q.length-j.val]?.getD 0)).length := by simpa using hiq
+        rw [List.getElem_append_left hright,List.getElem_ofFn]
+        rw [List.getElem?_append_left (by omega)]
+        by_cases hg0 : g=0
+        · simp only [hg0,if_true,List.length_append,List.length_singleton]
+          rw [show q.length+1-1-i=(q.length-1-i)+1 by omega,List.getElem?_cons_succ]
+        · simp only [hg0,if_false,List.length_append,List.length_singleton]
+          by_cases hi0 : i=0
+          · simp [hi0]
+          · rw [if_neg hi0,if_neg hi0,show q.length+1-i=(q.length-i)+1 by omega,List.getElem?_cons_succ]
+      · have he : i=q.length := by omega
+        subst i
+        rw [List.getElem?_append_right (by omega)]
+        simp only [hfLen,Nat.sub_self,digits,List.getElem?_cons_zero,Option.getD_some]
+        rw [List.getElem_append_right (by simp)]
+        simp only [List.length_ofFn,Nat.sub_self,List.getElem_cons_zero]
+        unfold appendDigit
+        by_cases hg0 : g=0
+        · simp [hg0]
+        · have hqn : q.length≠0 := by omega
+          simp only [hg0,if_false,List.length_append,List.length_singleton,hqn,show q.length+1-q.length=1 by omega,List.getElem?_cons_succ]
+          simp [q,List.reverse_append,digits,previous]
+  · simp [hg]
+#print axioms trial_append
+end Fusion196.ColumnBoundaryAppend

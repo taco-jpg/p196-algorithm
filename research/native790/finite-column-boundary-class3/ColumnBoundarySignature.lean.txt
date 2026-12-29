@@ -1,0 +1,98 @@
+import ColumnBoundaryAppend
+namespace Fusion196.ColumnBoundarySignature
+open Fusion196.ColumnBoundaryAppend (previous appendDigit trial_append)
+open Fusion196.TenPrefixLift (digits trial outputs outputs_complete)
+open Fusion196.StableTailReset (outputs_sound)
+open Fusion196.StableColumnPorts (digits_append digits_bound)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- All compatible incoming reverse carry choices retained. -/
+structure Sig where
+  f : Nat
+  z : Nat
+  ok0 : Bool
+  ok1 : Bool
+deriving DecidableEq, Repr
+
+def Sig.live (s : Sig) : Bool := s.ok0 || s.ok1
+def Sig.allowed (s : Sig) (b : Nat) : Bool :=
+  if b=0 then s.ok0 else if b=1 then s.ok1 else false
+
+def signature (g : Nat) (p u : List Nat) : Sig :=
+  ⟨(digits 0 p).1,p.getLastD 0,decide (trial g 0 p=some u),decide (trial g 1 p=some u)⟩
+
+def advance (g : Nat) (s : Sig) (a v : Nat) : Sig :=
+  ⟨(a+s.f)/10,a,
+   s.allowed (previous a 0) && decide (v=appendDigit g s.f s.z a 0),
+   s.allowed (previous a 1) && decide (v=appendDigit g s.f s.z a 1)⟩
+
+theorem signature_allowed (g b : Nat) (p u : List Nat) (hb : b≤1) :
+    (signature g p u).allowed b=true ↔ trial g b p=some u := by
+  have he : b=0∨b=1 := by omega
+  rcases he with rfl|rfl <;> simp [signature,Sig.allowed]
+
+theorem signature_live (g : Nat) (p u : List Nat) :
+    (signature g p u).live=true ↔ u∈outputs g p := by
+  constructor
+  · intro h
+    rcases Bool.or_eq_true_iff.mp h with h0|h1
+    · exact outputs_complete g 0 p u (by omega) (decide_eq_true_eq.mp h0)
+    · exact outputs_complete g 1 p u (by omega) (decide_eq_true_eq.mp h1)
+  · intro h
+    obtain ⟨b,hb,ht⟩ := outputs_sound _ _ _ h
+    have he : b=0∨b=1 := by omega
+    rcases he with rfl|rfl
+    · exact Bool.or_eq_true_iff.mpr (Or.inl (decide_eq_true_eq.mpr ht))
+    · exact Bool.or_eq_true_iff.mpr (Or.inr (decide_eq_true_eq.mpr ht))
+
+theorem appended_trial_iff (g b a v z : Nat) (p u : List Nat) :
+    trial g b ((p++[z])++[a])=some (u++[v]) ↔
+      trial g (previous a b) (p++[z])=some u ∧ v=appendDigit g (digits 0 (p++[z])).1 z a b := by
+  rw [trial_append]
+  cases he : trial g (previous a b) (p++[z]) with
+  | none => simp
+  | some t =>
+    simp only [Option.map,Option.some.injEq]
+    constructor
+    · intro h
+      have hl := congrArg List.length h
+      simp only [List.length_append,List.length_singleton] at hl
+      have hh := congrArg (fun l : List Nat=>l.take t.length) h
+      change (t++[_]).take t.length=(u++[v]).take t.length at hh
+      have ht : t.length=u.length := by omega
+      rw [List.take_left,ht,List.take_left] at hh
+      subst t
+      have hv := congrArg (fun l : List Nat=>l.getLastD 0) h
+      simp [List.getLastD_eq_getLast?,List.getLast?_append] at hv
+      exact ⟨rfl,hv.symm⟩
+    · rintro ⟨rfl,rfl⟩
+      rfl
+
+theorem advance_exact (g a v z : Nat) (p u : List Nat) (ha : a≤18) :
+    signature g ((p++[z])++[a]) (u++[v]) =
+      advance g (signature g (p++[z]) u) a v := by
+  let s:=signature g (p++[z]) u
+  have hf : s.f=(digits 0 (p++[z])).1 := rfl
+  have hz : s.z=z := by simp [s,signature,List.getLastD_eq_getLast?,List.getLast?_append]
+  have hf' : (digits 0 ((p++[z])++[a])).1=(a+s.f)/10 := by rw [digits_append];rfl
+  have hz' : ((p++[z])++[a]).getLastD 0=a := by simp [List.getLastD_eq_getLast?,List.getLast?_append]
+  change Sig.mk _ _ _ _ = advance g s a v
+  unfold advance
+  rw [hf',hz']
+  congr 1
+  · apply Bool.eq_iff_iff.mpr
+    simp only [decide_eq_true_eq,Bool.and_eq_true]
+    rw [appended_trial_iff]
+    change _ ↔ (signature g (p++[z]) u).allowed (previous a 0)=true ∧ v=appendDigit g s.f s.z a 0
+    rw [signature_allowed g (previous a 0) (p++[z]) u (by unfold previous;omega),hf,hz]
+  · apply Bool.eq_iff_iff.mpr
+    simp only [decide_eq_true_eq,Bool.and_eq_true]
+    rw [appended_trial_iff]
+    change _ ↔ (signature g (p++[z]) u).allowed (previous a 1)=true ∧ v=appendDigit g s.f s.z a 1
+    rw [signature_allowed g (previous a 1) (p++[z]) u (by unfold previous;omega),hf,hz]
+
+#print axioms signature_live
+#print axioms appended_trial_iff
+#print axioms advance_exact
+end Fusion196.ColumnBoundarySignature
