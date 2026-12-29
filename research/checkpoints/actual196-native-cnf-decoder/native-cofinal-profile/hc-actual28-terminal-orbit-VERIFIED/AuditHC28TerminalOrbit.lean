@@ -1,0 +1,26 @@
+import HC28TerminalOrbit
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check gc28BlockOrbit
+#print axioms gc28BlockOrbit
+#check gc28BlockOrbit_start
+#print axioms gc28BlockOrbit_start
+#check gc28BlockOrbit_closed
+#print axioms gc28BlockOrbit_closed
+#check gc28BlockOrbit_reject_terminal
+#print axioms gc28BlockOrbit_reject_terminal
+#check gc28Actual_terminal_outside
+#print axioms gc28Actual_terminal_outside
+#check gcActual1_word
+#print axioms gcActual1_word
+#check gc28Orbit_start_outside
+#print axioms gc28Orbit_start_outside
+#check gc28Orbit_actual8_outside
+#print axioms gc28Orbit_actual8_outside
+#check gc28Orbit_actual28_image_outside
+#print axioms gc28Orbit_actual28_image_outside
+#check gc28Orbit_actual28_final_outside
+#print axioms gc28Orbit_actual28_final_outside
+#check gc28_block_action_nonalias
+#print axioms gc28_block_action_nonalias
+#check original_gc28_orbit_constraints
+#print axioms original_gc28_orbit_constraints
