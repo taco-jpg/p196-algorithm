@@ -22,9 +22,9 @@ import urllib.request
 import zipfile
 import zlib
 
-EXPECTED_INPUT_TEXT = "{\n  \"schema\": \"p196.full-failure-log-custody.input.v1\",\n  \"repository\": \"taco-jpg/p196-algorithm\",\n  \"repository_id\": 1417407400,\n  \"branch\": \"maintenance/subject-migration-final-full301-f23-f25-r1\",\n  \"workflow_path\": \".github/workflows/subject-migration-final.yml\",\n  \"control_parent\": \"f86836344f75839b765a1b4fa9ccc18110de7d73\",\n  \"producer\": {\n    \"run_id\": 52593138768,\n    \"attempt\": 1,\n    \"job_id\": 162739530587,\n    \"job_name\": \"native\",\n    \"head\": \"772a923d3164cf2282b31a2e232bd77743b14d4b\",\n    \"tree\": \"06221435a0eb6553e4815dbc5bbb0c72d5781fea\",\n    \"run_conclusion\": \"failure\",\n    \"job_conclusion\": \"failure\",\n    \"expected_steps\": [\n      {\n        \"number\": 1,\n        \"name\": \"Set up job\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 2,\n        \"name\": \"Initialize original evidence and job-local runtime\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 3,\n        \"name\": \"Check out immutable control source\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 4,\n        \"name\": \"Authenticate controller before execution\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 5,\n        \"name\": \"Run finite synthetic compiler-policy boundary tests\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 6,\n        \"name\": \"Check out the exact final integrated candidate\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 7,\n        \"name\": \"Restore only the exact original same-policy build cache\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 8,\n        \"name\": \"Authenticate complete source and restored build progress\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 9,\n        \"name\": \"Install elan for the job-local pinned toolchain\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 10,\n        \"name\": \"Prepare official compiler and bounded kernel checker\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 11,\n        \"name\": \"Recheck exact source and runtime before the full phase\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 12,\n        \"name\": \"Run the actual complete final verifier\",\n        \"status\": \"completed\",\n        \"conclusion\": \"failure\"\n      },\n      {\n        \"number\": 13,\n        \"name\": \"Check all five complete literal type and axiom audits freshly\",\n        \"status\": \"completed\",\n        \"conclusion\": \"skipped\"\n      },\n      {\n        \"number\": 14,\n        \"name\": \"Bind original full report to unchanged final source\",\n        \"status\": \"completed\",\n        \"conclusion\": \"skipped\"\n      },\n      {\n        \"number\": 15,\n        \"name\": \"Guard progress preservation after success or failure\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 16,\n        \"name\": \"Save exact current source-bound progress after the attempted FULL\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 17,\n        \"name\": \"Preserve actual step outcomes\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 18,\n        \"name\": \"Preserve original report, receipts and raw logs\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 35,\n        \"name\": \"Post Check out the exact final integrated candidate\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 36,\n        \"name\": \"Post Check out immutable control source\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 37,\n        \"name\": \"Complete job\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      }\n    ]\n  },\n  \"artifact\": {\n    \"id\": 18178959629,\n    \"name\": \"final-integrated-migration-52593138768-1\",\n    \"bytes\": 6646032,\n    \"sha256\": \"201554815d5b4a4815cb087cb654bdeb3cc03f0d6277fb4e3ec9ab92206555a9\",\n    \"created_at\": \"2026-12-29T20:26:01Z\",\n    \"expires_at\": \"2027-01-28T20:26:00Z\"\n  },\n  \"historical_original_log\": {\n    \"git_blob\": \"316b89d77c5c3033cc6fdceb028d40424d814996\",\n    \"bytes\": 606981,\n    \"sha256\": \"2c2d62bb1b76e4af3bb2a901f142f66f595a995e604542214c7e117c444eafa9\"\n  },\n  \"original_budget\": {\n    \"prior_zip\": 0,\n    \"new_zip_max\": 1,\n    \"prior_log\": 1,\n    \"new_log_max\": 0,\n    \"cumulative_zip_max\": 1,\n    \"cumulative_log_max\": 1,\n    \"retries\": 0\n  },\n  \"diagnostic_roles\": {\n    \"required\": [\n      \"canonical-verification.json\",\n      \"canonical-verification.log\"\n    ],\n    \"optional\": [\n      \"final-verification.json\",\n      \"job-outcomes.json\"\n    ],\n    \"stdout_stderr\": \"Original run_phase.py merged stderr into its complete .log; no separate stderr is invented.\"\n  },\n  \"limits\": {\n    \"archive_bytes\": 8388608,\n    \"entries\": 128,\n    \"member_bytes\": 16777216,\n    \"expanded_bytes\": 67108864,\n    \"diagnostics_bytes\": 16777216,\n    \"metadata_response_bytes\": 1048576,\n    \"metadata_gets\": 8,\n    \"original_zip_gets\": 1,\n    \"signed_delivery_gets\": 1,\n    \"http_timeout_seconds\": 30,\n    \"delivery_seconds\": 90,\n    \"work_seconds\": 480,\n    \"total_seconds\": 540,\n    \"CPU_seconds\": 180,\n    \"address_space_bytes\": 1073741824,\n    \"stack_bytes\": 67108864,\n    \"output_file_bytes\": 33554432,\n    \"application_log_bytes\": 32505856,\n    \"job_log_bytes\": 33554432,\n    \"raw_chunk_bytes\": 24576,\n    \"minimum_free_bytes\": 268435456,\n    \"metadata_total_bytes\": 262144,\n    \"inventory_bytes\": 262144,\n    \"receipt_bytes\": 65536,\n    \"max_carrier_files\": 10,\n    \"max_local_output_files\": 12\n  },\n  \"native_acceptance\": false,\n  \"current_root_source_review\": null,\n  \"current_independent_source_review\": null,\n  \"authority\": null\n}\n"
+EXPECTED_INPUT_TEXT = "{\n  \"schema\": \"p196.full-failure-log-custody.input.v1\",\n  \"repository\": \"taco-jpg/p196-algorithm\",\n  \"repository_id\": 1417407400,\n  \"branch\": \"maintenance/subject-migration-final-full301-f23-f25-r1\",\n  \"workflow_path\": \".github/workflows/subject-migration-final.yml\",\n  \"control_parent\": \"3a7e04886ae988a51a3f3a8ed32e81fb836f179f\",\n  \"producer\": {\n    \"run_id\": 52593138768,\n    \"attempt\": 1,\n    \"job_id\": 162739530587,\n    \"job_name\": \"native\",\n    \"head\": \"772a923d3164cf2282b31a2e232bd77743b14d4b\",\n    \"tree\": \"06221435a0eb6553e4815dbc5bbb0c72d5781fea\",\n    \"run_conclusion\": \"failure\",\n    \"job_conclusion\": \"failure\",\n    \"expected_steps\": [\n      {\n        \"number\": 1,\n        \"name\": \"Set up job\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 2,\n        \"name\": \"Initialize original evidence and job-local runtime\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 3,\n        \"name\": \"Check out immutable control source\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 4,\n        \"name\": \"Authenticate controller before execution\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 5,\n        \"name\": \"Run finite synthetic compiler-policy boundary tests\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 6,\n        \"name\": \"Check out the exact final integrated candidate\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 7,\n        \"name\": \"Restore only the exact original same-policy build cache\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 8,\n        \"name\": \"Authenticate complete source and restored build progress\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 9,\n        \"name\": \"Install elan for the job-local pinned toolchain\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 10,\n        \"name\": \"Prepare official compiler and bounded kernel checker\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 11,\n        \"name\": \"Recheck exact source and runtime before the full phase\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 12,\n        \"name\": \"Run the actual complete final verifier\",\n        \"status\": \"completed\",\n        \"conclusion\": \"failure\"\n      },\n      {\n        \"number\": 13,\n        \"name\": \"Check all five complete literal type and axiom audits freshly\",\n        \"status\": \"completed\",\n        \"conclusion\": \"skipped\"\n      },\n      {\n        \"number\": 14,\n        \"name\": \"Bind original full report to unchanged final source\",\n        \"status\": \"completed\",\n        \"conclusion\": \"skipped\"\n      },\n      {\n        \"number\": 15,\n        \"name\": \"Guard progress preservation after success or failure\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 16,\n        \"name\": \"Save exact current source-bound progress after the attempted FULL\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 17,\n        \"name\": \"Preserve actual step outcomes\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 18,\n        \"name\": \"Preserve original report, receipts and raw logs\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 35,\n        \"name\": \"Post Check out the exact final integrated candidate\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 36,\n        \"name\": \"Post Check out immutable control source\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      },\n      {\n        \"number\": 37,\n        \"name\": \"Complete job\",\n        \"status\": \"completed\",\n        \"conclusion\": \"success\"\n      }\n    ]\n  },\n  \"artifact\": {\n    \"id\": 18178959629,\n    \"name\": \"final-integrated-migration-52593138768-1\",\n    \"bytes\": 6646032,\n    \"sha256\": \"201554815d5b4a4815cb087cb654bdeb3cc03f0d6277fb4e3ec9ab92206555a9\",\n    \"created_at\": \"2026-12-29T20:26:01Z\",\n    \"expires_at\": \"2027-01-28T20:26:00Z\"\n  },\n  \"historical_original_log\": {\n    \"git_blob\": \"316b89d77c5c3033cc6fdceb028d40424d814996\",\n    \"bytes\": 606981,\n    \"sha256\": \"2c2d62bb1b76e4af3bb2a901f142f66f595a995e604542214c7e117c444eafa9\"\n  },\n  \"original_budget\": {\n    \"prior_zip\": 0,\n    \"new_zip_max\": 1,\n    \"prior_log\": 1,\n    \"new_log_max\": 0,\n    \"cumulative_zip_max\": 1,\n    \"cumulative_log_max\": 1,\n    \"retries\": 0\n  },\n  \"diagnostic_roles\": {\n    \"required\": [\n      \"canonical-verification.json\",\n      \"canonical-verification.log\"\n    ],\n    \"optional\": [\n      \"final-verification.json\",\n      \"job-outcomes.json\"\n    ],\n    \"stdout_stderr\": \"Original run_phase.py merged stderr into its complete .log; no separate stderr is invented.\"\n  },\n  \"limits\": {\n    \"archive_bytes\": 8388608,\n    \"entries\": 128,\n    \"member_bytes\": 16777216,\n    \"expanded_bytes\": 67108864,\n    \"diagnostics_bytes\": 16777216,\n    \"metadata_response_bytes\": 1048576,\n    \"metadata_gets\": 8,\n    \"original_zip_gets\": 1,\n    \"signed_delivery_gets\": 1,\n    \"http_timeout_seconds\": 30,\n    \"delivery_seconds\": 90,\n    \"work_seconds\": 480,\n    \"total_seconds\": 540,\n    \"CPU_seconds\": 180,\n    \"address_space_bytes\": 1073741824,\n    \"stack_bytes\": 67108864,\n    \"output_file_bytes\": 33554432,\n    \"application_log_bytes\": 32505856,\n    \"job_log_bytes\": 33554432,\n    \"raw_chunk_bytes\": 24576,\n    \"minimum_free_bytes\": 268435456,\n    \"metadata_total_bytes\": 262144,\n    \"inventory_bytes\": 262144,\n    \"receipt_bytes\": 65536,\n    \"max_carrier_files\": 10,\n    \"max_local_output_files\": 12\n  },\n  \"native_acceptance\": false,\n  \"current_root_source_review\": null,\n  \"current_independent_source_review\": null,\n  \"authority\": null\n}\n"
 INPUT = json.loads(EXPECTED_INPUT_TEXT)
-INPUT_PIN = {"bytes":6105,"sha256":"21343fda91fb19face85ca1b5b0d60b1f88305d4554248cc07132141fc7e9404","git_blob":"c308c04bf4e9f56e2c31ecf2e8aeedd75c7243e3"}
+INPUT_PIN = {"bytes":6105,"sha256":"5f0bb67bdfd767a011a10c0088f06bf655c3e9ed2f945de0574e3ea4455abed8","git_blob":"c5dc1ed2c1370aa476322b68c9541b26b3526e32"}
 REPOSITORY = INPUT["repository"]
 API = "https://api.github.com/repos/" + REPOSITORY
 MARKER = "P196-FULL-CUSTODY-V1 "
@@ -361,6 +361,64 @@ def http_response_evidence(response, label, authenticated):
             "content_encoding": {"kind": kind,
                 "utf8_identity": identity(encoding.encode("utf-8")) if isinstance(encoding, str) else None}}
 
+def metadata_rejection_evidence(response, remaining_bytes):
+    # Rejected bytes are never metadata admission and are never echoed.
+    rates = {}
+    for header, key in (("X-RateLimit-Limit", "limit"),
+                        ("X-RateLimit-Remaining", "remaining"),
+                        ("X-RateLimit-Used", "used"),
+                        ("X-RateLimit-Reset", "reset"),
+                        ("Retry-After", "retry_after")):
+        value = response.headers.get(header)
+        rates[key] = (int(value) if isinstance(value, str)
+                      and re.fullmatch("[0-9]{1,16}", value)
+                      and int(value) <= 9007199254740991 else None)
+    read_limit = min(4097, max(0, remaining_bytes))
+    body = {"read_limit": read_limit, "identity": None, "complete": False,
+            "classification": "TOTAL_BUDGET_EXHAUSTED"}
+    if read_limit:
+        try:
+            raw = response.read(read_limit)
+        except Exception:
+            body["classification"] = "READ_FAILED"
+        else:
+            if type(raw) is not bytes or len(raw) > read_limit:
+                body["classification"] = "INVALID_READ_RESULT"
+            else:
+                body["identity"] = identity(raw)
+                body["complete"] = len(raw) < read_limit
+                if not body["complete"] or len(raw) > 4096:
+                    body["classification"] = "BOUNDED_PREFIX_ONLY"
+                elif response.headers.get("Content-Encoding", "identity") != "identity":
+                    body["classification"] = "ENCODED_BODY_NOT_PARSED"
+                else:
+                    try:
+                        value = parse_json(raw)
+                    except (Stop, ValueError, UnicodeError, RecursionError):
+                        body["classification"] = "INVALID_JSON"
+                    else:
+                        message = value.get("message") if isinstance(value, dict) else None
+                        body["classification"] = "JSON_WITHOUT_MESSAGE"
+                        if isinstance(message, str):
+                            message = message.lower()
+                            body["classification"] = "OTHER_JSON_MESSAGE"
+                            if message.startswith("api rate limit exceeded"):
+                                body["classification"] = "PRIMARY_RATE_LIMIT_MESSAGE"
+                            elif message.startswith("you have exceeded a secondary rate limit"):
+                                body["classification"] = "SECONDARY_RATE_LIMIT_MESSAGE"
+                            elif message == "resource not accessible by integration":
+                                body["classification"] = "INTEGRATION_ACCESS_MESSAGE"
+                            elif message == "resource not accessible by personal access token":
+                                body["classification"] = "TOKEN_ACCESS_MESSAGE"
+                            elif message == "bad credentials":
+                                body["classification"] = "CREDENTIALS_REJECTED_MESSAGE"
+                            elif message == "requires authentication":
+                                body["classification"] = "AUTHENTICATION_REQUIRED_MESSAGE"
+                            elif message == "not found":
+                                body["classification"] = "NOT_FOUND_MESSAGE"
+    return {"schema": "p196.full-failure-log-custody.metadata-rejection.v1",
+            "rate_limits": rates, "body": body}
+
 class Reader:
     def __init__(self, root, grant_raw, helper_raw, env):
         self.root, self.env = root, env
@@ -376,6 +434,7 @@ class Reader:
         self.opener = urllib.request.build_opener(NoRedirect())
         self.metadata_count = self.metadata_bytes = self.original_count = self.delivery_count = 0
         self.metadata, self.http = [], []
+        self.metadata_error = None
         branch = urllib.parse.quote(INPUT["branch"], safe="/")
         self.ref_url = API + "/git/ref/heads/" + branch
         self.urls = [
@@ -426,6 +485,11 @@ class Reader:
         self.metadata_count += 1
         response = self.once(url, True, label)
         try:
+            if response.code != 200:
+                self.metadata_error = metadata_rejection_evidence(response,
+                    INPUT["limits"]["metadata_total_bytes"] - self.metadata_bytes)
+                observed = self.metadata_error["body"]["identity"]
+                self.metadata_bytes += observed["bytes"] if observed is not None else 0
             require(response.code == 200, "METADATA_HTTP_STATUS")
             require(response.headers.get("Content-Encoding", "identity") == "identity",
                     "METADATA_CONTENT_ENCODING")
@@ -662,9 +726,10 @@ def synthetic_tests():
             if encoding is not None:
                 self.headers["Content-Encoding"] = encoding
         def read(self, maximum):
-            require(maximum == INPUT["limits"]["metadata_response_bytes"] + 1, "TEST_METADATA_READ_BOUND")
+            require(maximum == INPUT["limits"]["metadata_response_bytes"] + 1
+                    or 1 <= maximum <= 4097, "TEST_METADATA_READ_BOUND")
             self.reads += 1
-            return self.body
+            return self.body[:maximum]
         def close(self):
             self.closed = True
     class MetadataOpener:
@@ -700,7 +765,8 @@ def synthetic_tests():
                     and len(reader.metadata) == 1
                     and reader.metadata[0]["identity"] == identity(response.body), "TEST_METADATA_SUCCESS")
         else:
-            require(result is None and response.reads == 0 and reader.metadata == [], "TEST_METADATA_REJECTION")
+            require(result is None and response.reads == (1 if code != 200 else 0)
+                    and reader.metadata == [], "TEST_METADATA_REJECTION")
         return reader.http[0]
     def metadata_status_failure():
         evidence = metadata_case(403, "identity", "METADATA_HTTP_STATUS")
@@ -724,6 +790,145 @@ def synthetic_tests():
     ok("metadata_encoding_failure_keeps_evidence", metadata_encoding_failure)
     ok("metadata_identity_and_absent_success", metadata_identity_success)
     ok("metadata_unknown_encoding_is_not_echoed", metadata_unknown_encoding_redaction)
+    def rejection_case(body, headers=None, remaining=None, read_failure=False, encoding=None):
+        reader = object.__new__(Reader)
+        reader.start, reader.expires = time.monotonic(), time.time() + 900
+        reader.token = "owned-diagnostic-synthetic-token"
+        reader.urls = [API + "/git/commits/" + "1" * 40]
+        reader.ref_url, reader.zip_url = reader.urls[0], reader.urls[0] + "/unused"
+        reader.http, reader.metadata, reader.metadata_error = [], [], None
+        reader.metadata_count = reader.original_count = reader.delivery_count = 0
+        available = INPUT["limits"]["metadata_total_bytes"] if remaining is None else remaining
+        reader.metadata_bytes = INPUT["limits"]["metadata_total_bytes"] - available
+        class RejectedResponse(MetadataResponse):
+            def read(self, maximum):
+                if read_failure:
+                    self.reads += 1
+                    raise OSError("owned-diagnostic-synthetic-token https://private.invalid/")
+                return super().read(maximum)
+        response = RejectedResponse(403, encoding)
+        response.body = body
+        response.headers.update(headers or {})
+        reader.opener = MetadataOpener(response, reader.urls[0], reader.token)
+        downloads = []
+        def forbidden_download():
+            downloads.append(True)
+            raise AssertionError("ORIGINAL_BEFORE_AUTHENTICATION")
+        reader.download = forbidden_download
+        failure = None
+        try:
+            reader.collect()
+        except Stop as error:
+            failure = str(error)
+        require(failure == "METADATA_HTTP_STATUS" and response.closed
+                and reader.metadata_count == 1 and reader.opener.calls == 1
+                and reader.metadata == [] and not downloads
+                and reader.original_count == 0 and reader.delivery_count == 0,
+                "TEST_REJECTED_METADATA_NO_ORIGINAL")
+        require(response.reads == (1 if available > 0 else 0)
+                and reader.metadata_bytes <= INPUT["limits"]["metadata_total_bytes"]
+                and reader.metadata_error["body"]["read_limit"] == min(4097, available)
+                and len(encode(reader.metadata_error)) <= 1536, "TEST_REJECTION_DIAGNOSTIC_BOUND")
+        return reader, response
+
+    def rejection_primary_and_rates():
+        raw = b'{"message":"API rate limit exceeded for an unretained address.","documentation_url":"https://private.invalid/token","status":"403"}'
+        reader, response = rejection_case(raw, {"X-RateLimit-Limit": "5000",
+            "X-RateLimit-Remaining": "0", "X-RateLimit-Used": "5000",
+            "X-RateLimit-Reset": "1234567890", "Retry-After": "60"})
+        evidence = reader.metadata_error
+        require(evidence["rate_limits"] == {"limit": 5000, "remaining": 0, "used": 5000,
+                "reset": 1234567890, "retry_after": 60}
+                and evidence["body"]["identity"] == identity(raw)
+                and evidence["body"]["complete"] is True
+                and evidence["body"]["classification"] == "PRIMARY_RATE_LIMIT_MESSAGE"
+                and b"private.invalid" not in encode(evidence), "TEST_PRIMARY_DIAGNOSTIC")
+
+    def rejection_classes_and_privacy():
+        messages = [
+            ("You have exceeded a secondary rate limit. Do not echo details.", "SECONDARY_RATE_LIMIT_MESSAGE"),
+            ("Resource not accessible by integration", "INTEGRATION_ACCESS_MESSAGE"),
+            ("Resource not accessible by personal access token", "TOKEN_ACCESS_MESSAGE"),
+            ("Bad credentials", "CREDENTIALS_REJECTED_MESSAGE"),
+            ("Requires authentication", "AUTHENTICATION_REQUIRED_MESSAGE"),
+            ("Not Found", "NOT_FOUND_MESSAGE"),
+            ("Bearer owned-diagnostic-synthetic-token https://private.invalid/", "OTHER_JSON_MESSAGE")]
+        for message, expected in messages:
+            raw = encode({"message": message, "secret": "owned-diagnostic-synthetic-token",
+                          "documentation_url": "https://private.invalid/"})
+            reader, response = rejection_case(raw)
+            rendered = encode(reader.metadata_error)
+            require(reader.metadata_error["body"]["classification"] == expected
+                    and reader.metadata_error["body"]["identity"] == identity(raw)
+                    and b"owned-diagnostic-synthetic-token" not in rendered
+                    and b"private.invalid" not in rendered and b"Bearer" not in rendered,
+                    "TEST_FIXED_CLASS_NO_PRIVATE_TEXT")
+
+    def rejection_numeric_bounds():
+        headers = {"X-RateLimit-Limit": "-1", "X-RateLimit-Remaining": "1.0",
+            "X-RateLimit-Used": "1, 2", "X-RateLimit-Reset": "9007199254740992",
+            "Retry-After": "Bearer owned-diagnostic-synthetic-token",
+            "X-Unreviewed": "https://private.invalid/"}
+        reader, response = rejection_case(b"{}", headers)
+        require(all(value is None for value in reader.metadata_error["rate_limits"].values())
+                and len(reader.metadata_error["rate_limits"]) == 5
+                and b"owned-diagnostic-synthetic-token" not in encode(reader.metadata_error)
+                and b"private.invalid" not in encode(reader.metadata_error), "TEST_NUMERIC_ONLY")
+        reader, response = rejection_case(b"{}", {"X-RateLimit-Limit": "9007199254740991",
+            "X-RateLimit-Remaining": "0000", "Retry-After": "1" * 17})
+        require(reader.metadata_error["rate_limits"]["limit"] == 9007199254740991
+                and reader.metadata_error["rate_limits"]["remaining"] == 0
+                and reader.metadata_error["rate_limits"]["retry_after"] is None, "TEST_NUMERIC_FINITE")
+
+    def rejection_prefix_bound():
+        raw = b'{"message":"API rate limit exceeded"}' + b" " * 5000
+        reader, response = rejection_case(raw)
+        require(reader.metadata_error["body"]["identity"] == identity(raw[:4097])
+                and reader.metadata_error["body"]["complete"] is False
+                and reader.metadata_error["body"]["classification"] == "BOUNDED_PREFIX_ONLY",
+                "TEST_PREFIX_NEVER_COMPLETE_OR_CLASSIFIED")
+
+    def rejection_encoded_invalid_json():
+        raw = b'{"message":"Bad credentials"}'
+        reader, response = rejection_case(raw, encoding="gzip")
+        require(reader.metadata_error["body"]["identity"] == identity(raw)
+                and reader.metadata_error["body"]["classification"] == "ENCODED_BODY_NOT_PARSED",
+                "TEST_NO_DECOMPRESSION")
+        for raw in [b'{"message":', b'{"message":"one","message":"two"}', b"\xff", b'{"message":NaN}']:
+            reader, response = rejection_case(raw)
+            require(reader.metadata_error["body"]["classification"] == "INVALID_JSON",
+                    "TEST_INVALID_JSON_NOT_INTERPRETED")
+        reader, response = rejection_case(b'{"synthetic":true}')
+        require(reader.metadata_error["body"]["classification"] == "JSON_WITHOUT_MESSAGE",
+                "TEST_JSON_WITHOUT_MESSAGE")
+
+    def rejection_read_failure_closes():
+        reader, response = rejection_case(b"unused", read_failure=True)
+        require(reader.metadata_error["body"]["classification"] == "READ_FAILED"
+                and reader.metadata_error["body"]["identity"] is None
+                and reader.metadata_error["body"]["complete"] is False
+                and b"owned-diagnostic-synthetic-token" not in encode(reader.metadata_error)
+                and b"private.invalid" not in encode(reader.metadata_error), "TEST_READ_FAILURE_REDACTED")
+
+    def rejection_total_budget():
+        raw = b'{"message":"Bad credentials"}'
+        reader, response = rejection_case(raw, remaining=3)
+        require(reader.metadata_error["body"]["identity"] == identity(raw[:3])
+                and reader.metadata_error["body"]["classification"] == "BOUNDED_PREFIX_ONLY"
+                and reader.metadata_bytes == INPUT["limits"]["metadata_total_bytes"],
+                "TEST_SHARED_METADATA_BUDGET")
+        reader, response = rejection_case(raw, remaining=0)
+        require(reader.metadata_error["body"]["identity"] is None
+                and reader.metadata_error["body"]["classification"] == "TOTAL_BUDGET_EXHAUSTED",
+                "TEST_ZERO_BUDGET_NO_BODY_READ")
+
+    ok("rejection_rate_fields_and_primary", rejection_primary_and_rates)
+    ok("rejection_json_classes_and_privacy", rejection_classes_and_privacy)
+    ok("rejection_numeric_header_bounds", rejection_numeric_bounds)
+    ok("rejection_body_prefix_bound", rejection_prefix_bound)
+    ok("rejection_encoded_or_invalid_json", rejection_encoded_invalid_json)
+    ok("rejection_read_failure_closes", rejection_read_failure_closes)
+    ok("rejection_total_budget_and_no_original", rejection_total_budget)
     print("P196-FULL-CUSTODY-TESTS " + json.dumps({"schema": "p196.full-failure-log-custody.synthetic-tests.v1",
         "helper": identity(read_regular(Path(__file__).resolve(strict=True), 256 * 1024)), "input": INPUT_PIN,
         "tests": results, "count": len(results), "failed": 0, "original_requests": 0,
@@ -778,6 +983,8 @@ def main():
         "partial_log_is_not_complete": True, "native_acceptance": False}
     if collector is not None and error_code in ("METADATA_HTTP_STATUS", "METADATA_CONTENT_ENCODING"):
         terminal["last_metadata_response"] = collector.http[-1] if collector.http else None
+        if error_code == "METADATA_HTTP_STATUS":
+            terminal["rejected_metadata_diagnostics"] = collector.metadata_error
     try:
         terminal_raw = encode(terminal)
         require(len(terminal_raw) <= 4096, "TERMINAL_RECEIPT_BOUND")
