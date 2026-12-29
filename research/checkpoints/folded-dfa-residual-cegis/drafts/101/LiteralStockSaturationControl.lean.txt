@@ -1,0 +1,104 @@
+import LiteralHierarchySaturation
+import LiteralThresholdShrinkControl
+namespace Fusion196.LiteralStockSaturationControl
+open Agent107.FoldedTransducer Agent107.FoldedDFA Fusion196.PhysicalLanguage Fusion196.PrefixHorizon
+open Fusion196.LiteralCofinalSeamRealization Fusion196.LiteralCofinalSeamTrace Fusion196.LiteralHalfSeam Fusion196.LiteralSimultaneousSeamLink
+open Fusion196.LiteralReanchorPhysical Fusion196.LiteralHierarchySaturation Fusion196.LiteralCoherentPlace
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralCanonicalCountConcat Fusion196.LiteralChainInterval
+open Fusion196.LiteralOpposedAlternations Fusion196.LiteralOpposedChain Fusion196.LiteralOpposedFrameCut
+open Fusion196.LiteralSixStockTransfer Fusion196.LiteralRightDomainBound Native610.StableStockResize Native610.OppositeVirtual
+open Native610.SixTemporalInterior (A toggle)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 6000
+set_option maxHeartbeats 800000
+
+def controlSeam (m : Nat) : Seam := ⟨6,12,List.replicate (m+1) 12++List.replicate (m+1) 6⟩
+def controlPlace (m : Nat) : Place := ⟨m+2,m+1,m+1⟩
+def controlWord (m : Nat) : Word :=
+  ⟨[1]++List.replicate (m+1) 6++(controlSeam m).body++List.replicate (m+1) 12,none⟩
+
+theorem control_physical (m : Nat) : Physical (controlWord m) := by
+  simp [controlWord,controlSeam,Physical,PrefixValid,Agent107.FoldedDFA.Encoding.CenterValid,List.mem_replicate]
+
+def controlRow (m : Nat) : Row := wordRow (controlWord m) (control_physical m)
+
+theorem control_placed (m : Nat) : Placed (controlRow m) 0 (controlSeam m) (controlPlace m) := by
+  have he : (rowOrbit (controlRow m) 0).word.pairs=[1]++List.replicate (m+1) 6++(controlSeam m).body++List.replicate (m+1) 12++[] := by
+    change (wordRow (controlWord m) (control_physical m)).word.pairs=_
+    rw [word_row_fold]
+    simp [controlWord]
+  have hh:=half_factor_converse (controlRow m) 0 [1] [] (controlSeam m).body 6 12 (m+1) (m+1) he
+  change HalfSep (controlRow m) 0 (1+(m+1)) 6 12 (m+1) (m+1) (controlSeam m).body at hh
+  rw [show 1+(m+1)=m+2 by omega] at hh
+  exact hh
+
+theorem control_runs (m : Nat) : chosenRLE (controlSeam m).body=[(12,m+1),(6,m+1)] := by
+  apply canonical_render_injective
+  · exact (chosen_rle_spec _).1
+  · simp [Canonical,RunSeparated]
+  · rw [(chosen_rle_spec _).2]
+    simp [controlSeam,renderRuns]
+
+/-- Arbitrarily large physical starting margins and only one exceptional
+coefficient, four changes globally. Yet three long-label switches persist
+at any tested threshold B≤m+1. No carry, virtual sequence or nonphysical word
+is substituted for the original physical source. -/
+theorem control_parametric (m B : Nat) (hb : B≤m+1) :
+    sixOutsideCount (rowOrbit (controlRow m) 0).word.pairs=1∧
+    adjacentCount (rowOrbit (controlRow m) 0).word.pairs=4∧
+    gapSwitch B (controlSeam m).left (controlSeam m).right (chosenRLE (controlSeam m).body)=3 := by
+  have he : (rowOrbit (controlRow m) 0).word.pairs=(controlWord m).pairs :=
+    congrArg Word.pairs (word_row_fold (controlWord m) (control_physical m))
+  rw [he]
+  refine ⟨?_,?_,?_⟩
+  · simp only [controlWord,controlSeam,six_outside_append,six_outside_replicate 6 _ (Or.inl rfl),six_outside_replicate 12 _ (Or.inr rfl)]
+    decide
+  · let d:=List.replicate (m+1) 12
+    let c:=List.replicate (m+1) 6
+    have h4 : adjacentCount d=0 := by
+      have hh:=adjacent_replicate_prefix 12 m [] (by simp)
+      simpa [d] using hh
+    have h3 : adjacentCount (c++d)=1 := by
+      change adjacentCount (List.replicate (m+1) 6++d)=1
+      rw [adjacent_replicate_prefix 6 m d (by simp [d,List.replicate_succ])]
+      have hd : d≠[] := by simp [d,List.replicate_succ]
+      simp [hd,h4]
+    have h2 : adjacentCount (d++(c++d))=2 := by
+      change adjacentCount (List.replicate (m+1) 12++(c++d))=2
+      rw [adjacent_replicate_prefix 12 m (c++d) (by simp [c,List.replicate_succ])]
+      have hn : c++d≠[] := by simp [c,List.replicate_succ]
+      simp [hn,h3]
+    have h1 : adjacentCount (c++(d++(c++d)))=3 := by
+      change adjacentCount (List.replicate (m+1) 6++(d++(c++d)))=3
+      rw [adjacent_replicate_prefix 6 m (d++(c++d)) (by simp [d,List.replicate_succ])]
+      have hn : d++(c++d)≠[] := by simp [d,List.replicate_succ]
+      simp [hn,h2]
+    change adjacentCount ([1]++c++(d++c)++d)=4
+    simp only [List.append_assoc]
+    rw [show [1]=List.replicate (0+1) 1 by rfl,adjacent_replicate_prefix 1 0 _ (by simp [c,List.replicate_succ])]
+    have hn : c++(d++(c++d))≠[] := by simp [c,List.replicate_succ]
+    simp [hn,h1]
+  · rw [control_runs]
+    change gapSwitch B 6 12 [(12,m+1),(6,m+1)]=3
+    have h1 : qualifies B (12,m+1):=⟨Or.inr rfl,hb⟩
+    have h2 : qualifies B (6,m+1):=⟨Or.inl rfl,hb⟩
+    simp [gapSwitch,long_labels_cons,h1,h2,longLabels,switchesFrom,jump]
+
+/-- Genuine one-step physical finite countercontrol at B=2,K=1,D=1.
+The reserve 9 holds; actual original stock and adjacency bounds hold at
+both times. The exact initial same-frame saturation already fails. -/
+theorem control_one_step :
+    (∀ t≤1,sixOutsideCount (rowOrbit (controlRow 11) t).word.pairs≤20∧adjacentCount (rowOrbit (controlRow 11) t).word.pairs≤20)∧
+    2+2*1+2*1+3≤(controlPlace 11).leftMargin∧2+2*1+2*1+3≤(controlPlace 11).rightMargin∧
+    gapSwitch 2 (controlSeam 11).left (controlSeam 11).right (chosenRLE (controlSeam 11).body)≠jump (controlSeam 11).left (controlSeam 11).right := by
+  refine ⟨?_,by decide,by decide,?_⟩
+  · intro t ht
+    have he : t=0∨t=1 := by omega
+    rcases he with h0|h1
+    · rw [h0];decide
+    · rw [h1];decide
+  · rw [(control_parametric 11 2 (by omega)).2.2]
+    decide
+
+end Fusion196.LiteralStockSaturationControl

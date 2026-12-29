@@ -1,0 +1,70 @@
+import LiteralHierarchyPhysicalCollision
+import LiteralZeroExtraGap
+namespace Fusion196.LiteralHierarchySaturation
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralUniqueOpposedCut Fusion196.LiteralOpposedAlternations Fusion196.LiteralOpposedFrameCut
+open Fusion196.LiteralCofinalSeamTrace Fusion196.LiteralHalfSeam Fusion196.LiteralSimultaneousSeamLink Fusion196.LiteralCoherentPlace
+open Fusion196.LiteralChainInterval Fusion196.LiteralOpposedChain Fusion196.LiteralZeroExtraGap
+open Fusion196.PrefixHorizon Fusion196.LiteralHierarchyPhysicalWindow Fusion196.LiteralHierarchyPhysicalCollision
+open Fusion196.LiteralSixStockTransfer Fusion196.LiteralRightDomainBound Native610.OppositeVirtual Native610.StableStockResize
+open Native610.SixTemporalInterior (A toggle)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Endpoint labels are retained while increasing the threshold only deletes
+interior long stable labels. Deleting observed entries cannot add switches. -/
+theorem gap_switch_threshold_mono (B b x y : Nat) (rs : List Run) (hb : B≤b) :
+    gapSwitch b x y rs≤gapSwitch B x y rs := by
+  unfold gapSwitch
+  exact switches_from_sublist _ _ ((switches_long_mono rs B b hb).append (List.Sublist.refl [y])) x
+
+theorem saturation_upward (B b x y : Nat) (rs : List Run) (hb : B≤b)
+    (hs : gapSwitch B x y rs=jump x y) : gapSwitch b x y rs=jump x y := by
+  have h1:=gap_switch_threshold_mono B b x y rs hb
+  have h2:=gap_switch_ge b x y rs
+  omega
+
+/-- The entire finite range of thresholds has exactly the same saturation
+requirement as its lowest threshold. No dependence on carry here. -/
+theorem saturation_range_iff (B K x y : Nat) (rs : List Run) :
+    (∀ b,B≤b→b≤B+2*K→gapSwitch b x y rs=jump x y) ↔ gapSwitch B x y rs=jump x y := by
+  constructor
+  · intro h;exact h B (by omega) (by omega)
+  · intro h b hb _;exact saturation_upward B b x y rs hb h
+
+private theorem same_prefix_switch (x : Nat) (a : Nat) (rs : List Nat) :
+    switchesFrom x (List.replicate a x++rs)=switchesFrom x rs := by
+  induction a with
+  | zero => rfl
+  | succ a ih => simp [List.replicate_succ,switchesFrom,jump,ih]
+
+/-- Exact checkable combinatorial condition: with opposed outer labels,
+the filtered list has all left labels before all right labels. Arbitrary
+short or nonstable inner runs are allowed. Stock alone does not enforce it. -/
+theorem opposed_saturation_iff (B x y : Nat) (rs : List Run) (hne : x≠y) :
+    gapSwitch B x y rs=jump x y ↔ ∃ a b,longLabels B rs=List.replicate a x++List.replicate b y := by
+  constructor
+  · intro h
+    simpa [hne] using no_extra_turn_label_form B x y rs h
+  · rintro ⟨a,b,h⟩
+    unfold gapSwitch
+    rw [h]
+    simp only [List.append_assoc,same_prefix_switch]
+    cases b with
+    | zero => simp [switchesFrom]
+    | succ b => simp [List.replicate_succ,switchesFrom,same_prefix_switch,jump]
+
+/-- Original finite physical hierarchy requires only lowest-threshold
+saturation at each genuine row. This is equivalent to all higher levels
+but not implied by the stock/adjacency/margin hypotheses. -/
+theorem physical_hierarchy_min_saturation (row : Row) (X : Seam) (p : Place) (D B K U R : Nat)
+    (hB : 0<B) (hx : A X.left) (hy : A X.right) (hne : X.left≠X.right)
+    (hp : Placed row 0 X p) (hm : B+2*K+2*D+3≤p.leftMargin) (hn : B+2*K+2*D+3≤p.rightMargin)
+    (hhead : X.body.head?≠some X.left) (htail : X.body.getLast?≠some X.right)
+    (hstock : ∀ t≤D,sixOutsideCount (rowOrbit row t).word.pairs≤U∧adjacentCount (rowOrbit row t).word.pairs≤R)
+    (hsat : ∀ t≤D,let S:=seamAt X (rowOver row) t;gapSwitch B S.left S.right (chosenRLE S.body)=jump S.left S.right) :
+    Nonempty (PhysicalHierarchy row X p D B K U R) := by
+  apply physical_hierarchy_exists row X p D B K U R hB hx hy hne hp hm hn hhead htail hstock
+  intro t ht b hb _
+  exact saturation_upward B b _ _ _ hb (hsat t ht)
+
+end Fusion196.LiteralHierarchySaturation
