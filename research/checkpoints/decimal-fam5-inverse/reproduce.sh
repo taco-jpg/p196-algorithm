@@ -55,3 +55,38 @@ lean "${flags[@]}" FamAudit.lean
 
 lean "${flags[@]}" FamAuditCounts.lean
 
+# Signed arithmetic from the pinned checkpoint in PR #527.
+# Fetch its exact commit into the local object store if missing.
+pin=bb4bb170ed3594390646eb7fd36839dc8b67f94e
+if ! git -C "$base" cat-file -e "$pin^{commit}" 2>/dev/null
+then
+  git -C "$base" fetch --no-tags origin "$pin"
+fi
+cd "$base/lean"
+for m in P196/Drafts/Agent120NeutralBandCalibration/A120Base \
+  P196/Drafts/Agent120NeutralBandCalibration/A120Template \
+  P196/LatticeBand/Band \
+  P196/Drafts/D20261015Agent2ComplementarySearchAlternatingCharge/AlternatingCharge \
+  P196/PaperMod11/Words
+do
+  mkdir -p "$obj/$(dirname "$m")"
+  lean "${flags[@]}" -o "$obj/$m.olean" "$m.lean"
+done
+cd "$obj/work"
+for m in Alternating121 CarryMemory
+do
+  git -C "$base" show "$pin:research/checkpoints/canonical-alternating-121/$m.lean.in" > "$m.lean"
+done
+echo "0a7564ae5dba0938ba1dab195b75b17f902b620c030ae770b2e87f89333f25ff  Alternating121.lean" | sha256sum -c -
+echo "5931ec69989c25c1c3ab59b09a9b52bef983a0ecdb2306737d9c5666326db408  CarryMemory.lean" | sha256sum -c -
+for m in Alternating121 CarryMemory
+do
+  lean "${flags[@]}" -o "$obj/$m.olean" "$m.lean"
+done
+for m in FamGap FamOdd
+do
+  lean "${flags[@]}" -o "$obj/$m.olean" "$m.lean"
+  sha256sum "$m.lean" "$obj/$m.olean"
+  lean4checker "$m"
+done
+lean "${flags[@]}" FamAuditGap.lean
