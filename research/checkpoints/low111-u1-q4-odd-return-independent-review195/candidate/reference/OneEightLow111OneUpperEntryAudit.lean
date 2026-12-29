@@ -1,0 +1,87 @@
+import OneEightLow111OneUpperEntry
+open DecimalDigits FoldedDecimal Lychrel196
+open P196.Research.OneEightLow111OneUpperEntry
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+set_option maxHeartbeats 8000000
+
+theorem literal_same_one_upper_entry
+    (P U : Nat → Nat) (W L i : Nat)
+    (hP : Admissible W P) (hU : Admissible L U)
+    (hT : Admissible L (nextColumns U L))
+    (hR : Admissible L (nextColumns (nextColumns U L) L))
+    (hQ : Admissible L (nextColumns (nextColumns (nextColumns U L) L) L))
+    (hB : Admissible (L+1)
+      (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L))
+    (hLW : L=W+1) (hGrowP : carry P W=1)
+    (hPU : ∀ j, j<W+1 → nextColumns P W j=U j)
+    (hP0 : P 0=10)
+    (hcU : carry U L=0)
+    (hcT : carry (nextColumns U L) L=0)
+    (hcR : carry (nextColumns (nextColumns U L) L) L=0)
+    (hcQ : carry (nextColumns (nextColumns (nextColumns U L) L) L) L=1)
+    (hcB : carry
+      (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (L+1)=0)
+    (hcC : carry
+      (nextColumns (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (L+1)) (L+1)=0)
+    (hsmall : ∀ j, j<L+1 →
+      nextColumns
+        (nextColumns (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (L+1)) (L+1) j≤9)
+    (hFuture : nextColumns (nextColumns (nextColumns U L) L) L i=9 ∧
+      carry (nextColumns (nextColumns (nextColumns U L) L) L) i=1 ∧
+      carry (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (i+1)=0 ∧
+      carry (nextColumns (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (L+1)) (i+1)=0)
+    (hExit : ((P i = 1 + 9 * carry P (W - i) ∧
+  carry P (i + 1) = carry P (W - i)) ∧ U (i+1)≠9 ∧
+  (i+2<W ∧
+    (((U (i+1))=0 ∧ (nextColumns U L (i+1))=1+(carry U (L-(i+2))) ∧ (nextColumns (nextColumns U L) L (i+1))=3+2*(carry U (L-(i+2)))+(carry (nextColumns U L) (L-(i+2))) ∧ (nextColumns (nextColumns (nextColumns U L) L) L (i+1))=7+4*(carry U (L-(i+2)))+2*(carry (nextColumns U L) (L-(i+2)))+(carry (nextColumns (nextColumns U L) L) (L-(i+2)))) ∨
+  ((U (i+1))=1 ∧ (carry U (L-(i+2)))=0 ∧ (nextColumns U L (i+1))=3 ∧ (nextColumns (nextColumns U L) L (i+1))=7+(carry (nextColumns U L) (L-(i+2))) ∧ (nextColumns (nextColumns (nextColumns U L) L) L (i+1))=15+2*(carry (nextColumns U L) (L-(i+2)))+(carry (nextColumns (nextColumns U L) L) (L-(i+2)))) ∨
+  ((U (i+1))=1 ∧ (carry U (L-(i+2)))=1 ∧ (carry (nextColumns U L) (L-(i+2)))=0 ∧ (carry (nextColumns (nextColumns U L) L) (L-(i+2)))=0 ∧ (nextColumns U L (i+1))=4 ∧ (nextColumns (nextColumns U L) L (i+1))=9 ∧ (nextColumns (nextColumns (nextColumns U L) L) L (i+1))=9) ∨
+  ((U (i+1))=4 ∧ (carry U (L-(i+2)))=0 ∧ (carry (nextColumns U L) (L-(i+2)))=0 ∧ (carry (nextColumns (nextColumns U L) L) (L-(i+2)))=0 ∧ (nextColumns U L (i+1))=9 ∧ (nextColumns (nextColumns U L) L (i+1))=9 ∧ (nextColumns (nextColumns (nextColumns U L) L) L (i+1))=9) ∨
+  ((U (i+1))=9 ∧ (carry U (L-(i+2)))=0 ∧ (carry (nextColumns U L) (L-(i+2)))=0 ∧ (carry (nextColumns (nextColumns U L) L) (L-(i+2)))=0 ∧ (nextColumns U L (i+1))=9 ∧ (nextColumns (nextColumns U L) L (i+1))=9 ∧ (nextColumns (nextColumns (nextColumns U L) L) L (i+1))=9)) ∧
+    (((U (i+1))=0 ∧ (P (i+1) = 9 ∧ carry P ((i+1) + 1) = 1 ∧ carry P (W - (i+1)) = 0)) ∨
+  ((U (i+1))=1 ∧ (P (i+1) = 0 + 9 * carry P (W - (i+1)) ∧
+  carry P ((i+1) + 1) = carry P (W - (i+1)))) ∨
+  ((U (i+1))=4 ∧ (P (i+1) = 3 + 9 * carry P (W - (i+1)) ∧
+  carry P ((i+1) + 1) = carry P (W - (i+1)))) ∨
+  ((U (i+1))=9 ∧ (P (i+1) = 8 + 9 * carry P (W - (i+1)) ∧
+  carry P ((i+1) + 1) = carry P (W - (i+1))))) ∧
+    carry U (L-(i+2))≤1 ∧ carry (nextColumns U L) (L-(i+2))≤1 ∧ carry (nextColumns (nextColumns U L) L) (L-(i+2))≤1 ∧
+    carry U (i+2)=(U (i+1)+1)/10 ∧
+    carry (nextColumns U L) (i+2)=(nextColumns U L (i+1)+1)/10 ∧
+    carry (nextColumns (nextColumns U L) L) (i+2)=(nextColumns (nextColumns U L) L (i+1)+1)/10 ∧
+    (U (i+1)=9 → (P (i+1) = 8 + 9 * carry P (W - (i+1)) ∧
+  carry P ((i+1) + 1) = carry P (W - (i+1))) ∧ (U (i+1)=9 ∧ nextColumns U L (i+1)=9 ∧
+  nextColumns (nextColumns U L) L (i+1)=9 ∧
+  nextColumns (nextColumns (nextColumns U L) L) L (i+1)=9) ∧
+      carry U (i+2)=1 ∧ carry (nextColumns U L) (i+2)=1 ∧
+      carry (nextColumns (nextColumns U L) L) (i+2)=1 ∧
+      carry U (L-(i+2))=0 ∧ carry (nextColumns U L) (L-(i+2))=0 ∧ carry (nextColumns (nextColumns U L) L) (L-(i+2))=0)) ∧
+  nextColumns (nextColumns (nextColumns U L) L) L (i+1)≠3 ∧ nextColumns (nextColumns (nextColumns U L) L) L (i+1)≠8 ∧
+  nextColumns (nextColumns (nextColumns U L) L) L (i+1)≠12 ∧ nextColumns (nextColumns (nextColumns U L) L) L (i+1)≠17 ∧
+  (U (i+1)=0 ∨ U (i+1)=1 ∨ U (i+1)=4)))
+    (hOne : U (i+1)=1)
+    (hHigh : carry U (L-(i+2))=1) :
+    (P (i+2)=9 ∧ carry P ((i+2)+1)=0 ∧ carry P (W-(i+2))=1) ∧ U (i+2)=10 ∧
+  carry U (L-(i+3))=0 ∧
+  nextColumns U L (i+2)=0 ∧
+  nextColumns (nextColumns U L) L (i+2)=carry (nextColumns U L) (L-(i+3)) ∧
+  nextColumns (nextColumns (nextColumns U L) L) L (i+2)=
+    1+2*carry (nextColumns U L) (L-(i+3))+
+      carry (nextColumns (nextColumns U L) L) (L-(i+3)) ∧
+  ((carry (nextColumns U L) (L-(i+3))=0 ∧
+      carry (nextColumns (nextColumns U L) L) (L-(i+3))=0 ∧
+      nextColumns (nextColumns (nextColumns U L) L) L (i+2)=1) ∨
+   (carry (nextColumns U L) (L-(i+3))=0 ∧
+      carry (nextColumns (nextColumns U L) L) (L-(i+3))=1 ∧
+      nextColumns (nextColumns (nextColumns U L) L) L (i+2)=2) ∨
+   (carry (nextColumns U L) (L-(i+3))=1 ∧
+      carry (nextColumns (nextColumns U L) L) (L-(i+3))=1 ∧
+      nextColumns (nextColumns (nextColumns U L) L) L (i+2)=4)) ∧
+  carry U (i+3)=1 ∧ carry (nextColumns U L) (i+3)=0 ∧
+  carry (nextColumns (nextColumns U L) L) (i+3)=0 ∧
+  carry (nextColumns (nextColumns (nextColumns U L) L) L) (i+2)=1 := by
+  exact same_one_upper_entry P U W L i hP hU hT hR hQ hB hLW hGrowP hPU hP0 hcU hcT hcR hcQ hcB hcC hsmall hFuture hExit hOne hHigh
+
+#print axioms literal_same_one_upper_entry
