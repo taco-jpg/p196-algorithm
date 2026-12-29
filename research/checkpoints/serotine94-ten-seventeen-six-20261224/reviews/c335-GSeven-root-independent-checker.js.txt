@@ -1,0 +1,65 @@
+(function(B,H,U){
+const checks=[];function ok(label,value){checks.push({label,pass:!!value});if(!value)throw new Error(label);}
+function pin(raw,p,label){ok(label+" bytes",U.bytes(raw)===p.bytes);ok(label+" SHA256",U.sha256(raw)===p.sha256);if(p.blob)ok(label+" Git blob",U.git(raw)===p.blob);}
+for(const[k,x]of Object.entries(B))pin(x.raw,x.pin,k);
+pin(H.raw,H.pin,"handoff");
+const S=B.source.raw,A=B.audit.raw,C=JSON.parse(B.context.raw),P=JSON.parse(B.parent.raw),K=JSON.parse(B.conservation.raw),I=JSON.parse(B.interfaces.raw),Q=JSON.parse(B.contract.raw),h=JSON.parse(H.raw);
+ok("selected source exact",U.eq(C.selected_source,B.source.pin)&&U.eq(Q.source,B.source.pin)&&U.eq(I.source,B.source.pin)&&U.eq(h.selected_source,B.source.pin));
+ok("selected audit exact",U.eq(C.selected_audit,B.audit.pin)&&U.eq(Q.audit,B.audit.pin)&&U.eq(I.audit,B.audit.pin)&&U.eq(h.selected_audit,B.audit.pin));
+ok("one pending source",C.nodes.length===91&&C.pending_topological_order.length===1&&C.pending_topological_order[0]===C.root);
+ok("ninety old originals",C.accepted_original_records.length===90&&U.eq(C.accepted_original_records,P.accepted_original_records));
+for(let i=0;i<90;i++)ok("literal original node "+i,U.eq(C.nodes[i],P.nodes[i]));
+ok("literal original API overlays",U.eq(C.original_api_body_overlays,P.original_api_body_overlays));
+ok("literal inherited external edges",U.eq(C.external_import_edges,P.external_import_edges));
+const reverse=JSON.parse(B.context.raw);
+for(const e of [...K.context_edits].reverse()){let q=reverse;for(const a of e.path.slice(0,-1))q=q[a];const last=e.path[e.path.length-1];ok("inverse selected path "+JSON.stringify(e.path),U.eq(q[last],e.after));if(e.had_before)q[last]=e.before;else delete q[last];}
+ok("whole91 parent exact inverse",JSON.stringify(reverse,null,2)+"\n"===B.parent.raw);
+ok("whole parent descriptor",U.eq(K.whole_parent,B.parent.pin)&&K.whole_parent_inverse.blob===B.parent.pin.blob&&K.whole_parent_inverse.sha256===B.parent.pin.sha256);
+for(const row of K.private_literal_copy_records){const donor=Object.values(B).find(x=>x.pin.blob===row.donor.blob);ok("literal donor available "+row.donor.blob,!!donor);const old=donor.raw.slice(row.donor_utf16_start,row.donor_utf16_end),now=S.slice(row.selected_utf16_start,row.selected_utf16_end);ok("complete private copy "+row.declaration_names.join(","),old===now&&now===row.complete_literal_fragment&&U.bytes(now)===row.bytes&&U.sha256(now)===row.sha256);ok("copy provenance only "+row.donor.blob,row.import_dependency===false&&row.provenance_only===true);}
+const strip=s=>s.replace(/\/\-[\s\S]*?\-\//g,"").replace(/--[^\n]*/g,"");
+ok("no unsupported selected primitive",!(/\b(sorry|admit|native_decide)\b|^\s*axiom\s/m.test(strip(S))));
+ok("unchanged strict selected options",U.eq([...S.matchAll(/^set_option (.+)$/gm)].map(x=>x[1]),["autoImplicit false","Elab.async false"]));
+const nodes=new Map(C.nodes.map(n=>[n.module,n])),edges=[];
+for(const n of C.nodes){
+ if(n.complete_source){pin(n.complete_source,n.source,"complete body "+n.module);ok("full-body imports "+n.module,U.eq([...n.complete_source.matchAll(/^import (\S+)$/gm)].map(x=>x[1]),n.direct_imports));}
+ for(const d of n.direct_imports)if(nodes.has(d))edges.push({from:n.module,to:d});else ok("Std-only external "+n.module+"/"+d,d==="Std"||d.startsWith("Std."));
+}
+for(const o of C.original_api_body_overlays)pin(o.complete_source,o.source,"literal API overlay "+o.module);
+const sort=a=>a.map(x=>x.from+" -> "+x.to).sort();ok("exact selected156 project edges",edges.length===156&&U.eq(sort(edges),sort(C.project_edges)));
+ok("exact selected3 Std edges",C.external_import_edges.length===3);
+ok("topology all91 unique",C.topological_order.length===91&&new Set(C.topological_order).size===91);
+const order=new Map(C.topological_order.map((x,i)=>[x,i]));for(const e of edges)ok("topology "+e.from+"/"+e.to,order.get(e.to)<order.get(e.from));
+const reach=new Set();function walk(x){if(reach.has(x))return;reach.add(x);for(const d of nodes.get(x).direct_imports)if(nodes.has(d))walk(d);}walk(C.root);ok("whole91 reachable",reach.size===91);
+ok("new root complete source",nodes.get(C.root).complete_source===S&&U.eq(nodes.get(C.root).source,B.source.pin));
+ok("new root imports only established",nodes.get(C.root).direct_imports.every(m=>C.accepted_original_records.some(n=>n.module===m)));
+const expectedNames=[
+["s","r","q","p","n","m","k","h","LS","LR","LQ","LP","LN","LM","LK","LH","haS","haR","haQ","haP","haN","haM","haK","sr","rq","qp","pn","nm","mk","kh","fit","prefixH","fourthH"],
+["t","L","d","fit","can","age","prefixData","fourth"]];
+function binderNames(header){const out=[];let depth=0,start=-1;for(let i=0;i<header.length;i++){if(header[i]==="("){if(depth===0)start=i+1;depth++;}else if(header[i]===")"){depth--;if(depth===0){const b=header.slice(start,i),j=b.indexOf(":");if(j>=0)out.push(...b.slice(0,j).trim().split(/\s+/));}}}return out;}
+ok("two complete interfaces",I.endpoints.length===2&&U.eq(h.endpoint_arities,[33,8]));
+for(let j=0;j<2;j++){const e=I.endpoints[j];ok("exact source header "+e.name,S.includes(e.whole_public_header+" := by"));ok("exact audit example "+e.name,A.includes(e.whole_audit_example));ok("independent binder order "+e.name,U.eq(binderNames(e.whole_public_header),expectedNames[j]));ok("metadata binder order "+e.name,U.eq(e.ordered_inputs.map(x=>x.name),expectedNames[j]));ok("full axiom query "+e.name,A.includes(e.axiom_query));}
+for(const d of I.complete_definitions)ok("complete result definition "+d.split("\n")[0],S.includes(d));
+ok("definitions identical across conservation",U.eq(I.complete_definitions,K.complete_public_definitions));
+ok("public headers identical across conservation",U.eq(I.endpoints.map(e=>e.whole_public_header),K.complete_public_headers));
+ok("all17 physical fields retained",I.retained_physical_fields.length===17&&I.retained_physical_fields.every(x=>I.complete_definitions[0].includes(x)));
+ok("all5 actual fields retained",I.retained_actual_fields.length===5&&I.retained_actual_fields.every(x=>I.complete_definitions[1].includes(x)));
+ok("only seven canonical choices",(S.match(/:= canonical_exists/g)||[]).length===7);
+for(const w of I.canonical_witnesses){ok("same canonical choice "+w.word,S.includes(w.choice_text));ok("same physical edge "+w.word,S.includes(w.edge_application));ok("retained canonical "+w.word,I.complete_definitions[1].includes(w.canonical_fact));}
+ok("five source-case barriers retained",["three_three_large_two_older_impossible","one_ten_fifteen_sixteen_incoming","one_head_second_le_ten","have zeroB : B = 0","have nonzero : 1 ≤ C + D"].every(x=>S.includes(x)));
+ok("all23 private declarations accounted",new Set([...S.matchAll(/^private theorem (\w+)/gm)].map(x=>x[1])).size===K.new_private_declaration_names.length+K.private_literal_copy_records.reduce((n,x)=>n+x.declaration_names.length,0));
+ok("no target outgoing growth premise",!I.endpoints[0].ordered_inputs.some(x=>x.type==="carry h LH = 1"||x.type==="carry h LH = 0"));
+ok("native scope remains pending",C.native==="NOT_RUN"&&Q.native==="NOT_RUN"&&h.native==="NOT_RUN"&&Q.accepted_status===false);
+const assessments=[
+{statement:"The first six private adapters and accepted one-ten scalar are exact disclosed copies.",result:"PASS",qualification:"Existing proofs are reused; no donor proof or prior peer was reexecuted."},
+{statement:"The physical endpoint uses all seven supplied edges on the same eight words.",result:"PASS",qualification:"The result retains every admissibility, edge, target prefix and fourth-column input."},
+{statement:"The B=1 branch is excluded by the same older s/r edges through the three-three-large obstruction.",result:"PASS",qualification:"No independent existential history replaces the supplied branch."},
+{statement:"After B=0, the n/p/q/r rows retain their correlated C/D ports.",result:"PASS",qualification:"The output is a joint existential C/D/E family, not independent column alternatives."},
+{statement:"The oldest s must grow, has prefix10,18,6+C+9E, and forces C+D>=1.",result:"PASS",qualification:"The return does not claim a fourth s column or complete branch exclusion."},
+{statement:"The actual constructor makes exactly seven canonical choices at t-1 through t-7.",result:"PASS",qualification:"All edges use those same choices; age7 justifies each subtraction clock."},
+{statement:"The target h has no assumed outgoing growth status.",result:"PASS",qualification:"Only the seven incoming steps and target prefix14,18,9,17 are classified."},
+{statement:"All90 original providers and all7 body overlays retain the donor context's exact metadata.",result:"PASS",qualification:"This source/context review does not independently reprove those accepted theorems."},
+{statement:"The whole91 parent context is exactly reconstructable from the complete23-edit inverse.",result:"PASS",qualification:"The old pending donor is copy provenance only and is absent from the selected pending order."},
+{statement:"Full33 physical and full8 actual endpoint types are represented by complete imported examples.",result:"PASS",qualification:"Native Lean/official replay/type audits remain required before mathematical acceptance."}
+];
+return{schema:"R94_C335_G_SEVEN_ROOT_INDEPENDENT_SOURCE_CONTEXT_REVIEW_V1",reviewer:"root",source_author:"verification_route",status:"PASS_SOURCE_CONTEXT_NATIVE_PENDING",checks,check_count:checks.length,assessments,assessment_count:assessments.length,subjects:Object.fromEntries(Object.entries(B).map(([k,v])=>[k,v.pin])),handoff:H.pin,whole_parent_inverse:K.whole_parent_inverse,selected_counts:{nodes:91,edges:156,Std:3,originals:90,pending:1,endpoints:2,explicit_inputs:41},native:"NOT_RUN",accepted_proof_replays:0,prior_peer_reexecutions:0,original_endpoint_calls:0,opaque_acquisitions:0,p196:"UNRESOLVED"};
+})

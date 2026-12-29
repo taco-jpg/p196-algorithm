@@ -1,0 +1,56 @@
+(function(B,U){
+const checks=[];function ok(l,v){checks.push({label:l,pass:!!v});if(!v)throw new Error(l);}
+function pin(raw,p,l){ok(l+" bytes",U.bytes(raw)===p.bytes);ok(l+" SHA256",U.sha256(raw)===p.sha256);if(p.blob)ok(l+" blob",U.git(raw)===p.blob);}
+const P=JSON.parse(B.publication.raw),M=JSON.parse(B.manifest.raw),R=P.original_artifact_recovery,T=B.files,old=JSON.parse(T.old144.raw),I=JSON.parse(T["selected-dependency-intake.json"].raw);
+pin(B.publication.raw,B.publication.pin,"published evidence");pin(B.manifest.raw,B.manifest.pin,"original manifest");
+for(const[k,x]of Object.entries(T))pin(x.raw,x.pin,k);
+ok("original source commit",P.source_commit==="c15f261da7977322114821defa530b7782dcd206");
+ok("original run/attempt",P.run_id===52551565985&&P.attempt===1);
+ok("separate recovery source",P.recovery_parent==="3872576d97452ba27c922c2a962f3f3e8856abbc"&&P.recovery_run_id===52556467669);
+ok("original byte recovery success",R.status==="ORIGINAL_BYTES_RECOVERED_WITHOUT_PROOF_PROCESSES"&&R.original_artifact_acquisitions===1&&R.member_count===495);
+ok("no recovery proof processes",R.new_proof_processes===0&&R.original_log_endpoint_calls===0);
+ok("same original ZIP",P.original_artifact_zip.bytes===36913216&&P.original_artifact_zip.sha256==="05a05e8531c6774f9203a10aa5ac7294d5e588e898c2110d7f0909d10d36ed39");
+ok("published evidence archive",P.archive.bytes===36287209&&P.archive.sha256==="c6f35e7d7d3ffd92b3ab2abadc4c364e7250cc0d025f396b354b0abb9851b755");
+ok("partial acceptance only",P.mathematical_acceptance===null&&R.original_partial_acceptances.length===3);
+ok("old144 actual restore",I.status==="EXACT_ORIGINAL_BYTES_VALIDATED_BEFORE_RESTORE"&&I.selected_original_count===144&&Object.keys(I.module_bindings).length===144);
+ok("old144 exact projection",U.eq(I.current144_projection,{...T.old144.pin,path:"research/checkpoints/serotine94-ten-seventeen-six-20261224/intake/c332-original144-append-only-restoration-projection.json"}));
+ok("old144 no proof repetition",I.accepted_dependency_rebuilds===0&&I.accepted_dependency_replays===0);
+ok("old144 provider count",old.module_members.length===144&&old.selected_original_order.length===144);
+for(const row of old.module_members){const x=I.module_bindings[row.module];ok("retained original "+row.module,!!x&&["source","object"].every(k=>x[k].bytes===row[k].bytes&&x[k].sha256===row[k].sha256&&(!row[k].blob||x[k].blob===row[k].blob))&&x.source_recompiled===false&&x.object_replayed===false);}
+const runtime=JSON.parse(T["runtime-identity.json"].raw),official=JSON.parse(T["official-checker-identity.json"].raw);
+ok("Lean4.19 original runtime",runtime.version==="Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)");
+ok("official checker exact source",official.source_commit==="e11f65c651edd58d68ba260015d2bfde5102cd7f"&&official.toolchain==="leanprover/lean4:v4.19.0");
+const available=new Set(old.selected_original_order),newRows=[];let endpointCount=0,stageCount=0;
+function originalMember(path){const parts=path.split("/r94-evidence/");ok("exact original evidence path "+path,parts.length===2);const row=R.original_member_index[parts[1]];ok("preserved original member "+parts[1],!!row);return {member:parts[1],...row};}
+for(let i=0;i<3;i++){
+const a=R.original_partial_acceptances[i],target=M.targets[i],name=target.name,acceptanceName="acceptance-"+name+".json";
+ok("full original acceptance "+name,U.eq(JSON.parse(T[acceptanceName].raw),a));
+ok("selected target identity "+name,a.module===target.module&&U.eq(a.source,target.source)&&U.eq(a.imported_audit_source,target.audit)&&U.eq(a.endpoints,target.endpoints));
+ok("original provenance "+name,a.source_commit===P.source_commit&&String(a.run_id)===String(P.run_id)&&String(a.attempt)==="1");
+ok("original target passed "+name,a.status==="passed"&&a.verification_scope==="TARGET_ONLY"&&a.same_object_preserved===true);
+ok("original dependency custody "+name,a.original_dependency_intake_sha256===U.sha256(T["selected-dependency-intake.json"].raw));
+ok("no accepted proof rerun "+name,a.accepted_dependency_rebuilds===0&&a.accepted_dependency_replays===0);
+ok("same official checker "+name,U.eq(a.official_checker,official));
+const source=T[a.module+":source"].raw,audit=T[a.module+":audit"].raw;
+pin(source,a.source,name+" original source");pin(audit,a.imported_audit_source,name+" full imported audit");
+ok("no unsupported proof primitive "+name,!(/\b(sorry|admit|native_decide)\b|^\s*axiom\s/m.test(source)));
+const imports=[...source.matchAll(/^import (\S+)$/gm)].map(x=>x[1]);ok("complete admitted import closure "+name,imports.every(x=>available.has(x)||x==="Std"||x.startsWith("Std.")));available.add(a.module);
+const stages={};for(const kind of["compile","official-replay","imported-type-audit"]){
+const key=kind+"-"+name,raw=T[key+".json"].raw,log=T[key+".log"].raw,stage=JSON.parse(raw);pin(raw,a.actual_stage_receipts[key+".json"],key+" original receipt");pin(log,a.actual_stage_receipts[key+".log"],key+" original log");
+ok(key+" passed",stage.status==="passed"&&stage.returncode===0&&!stage.timeout);
+ok(key+" strict resources",stage.wall_seconds_limit===1200&&stage.address_space_bytes===8589934592&&stage.stack_bytes===67108864&&stage.cpu_affinity.length===1);
+ok(key+" log match",stage.log_bytes===U.bytes(log)&&stage.log_sha256===U.sha256(log));
+if(kind==="official-replay")ok(key+" exact module",stage.command.length===2&&stage.command[1]===a.module);else ok(key+" strict flags",["-j1","-s65536","-DwarningAsError=true","-DautoImplicit=false","-DElab.async=false"].every(f=>stage.command.includes(f)));
+stages[kind]=stage;stageCount++;
+}
+const cc=stages.compile.command,ac=stages["imported-type-audit"].command,sm=originalMember(cc[cc.length-1]),om=originalMember(cc[cc.indexOf("-o")+1]),am=originalMember(ac[ac.length-1]),ao=originalMember(ac[ac.indexOf("-o")+1]);
+for(const [label,row,p]of[["source",sm,a.source],["object",om,a.object],["audit",am,a.imported_audit_source],["audit object",ao,a.audit_object]])ok(name+" unchanged "+label,row.bytes===p.bytes&&row.sha256===p.sha256);
+const log=T["imported-type-audit-"+name+".log"].raw,axioms=Object.fromEntries([...log.matchAll(/'([^']+)' depends on axioms:\s*\[([\s\S]*?)\]/g)].map(x=>[x[1],x[2].split(",").map(a=>a.trim()).filter(Boolean)]));
+ok("all complete endpoint audits "+name,U.eq(Object.keys(axioms).sort(),[...a.endpoints].sort())&&U.eq(axioms,a.observed_axioms));
+for(const e of a.endpoints){ok("allowed axioms "+e,axioms[e].every(x=>["propext","Classical.choice","Quot.sound"].includes(x)));ok("full source declaration "+e,source.includes("theorem "+e.split(".").pop()));ok("full audit endpoint "+e,audit.includes("#print axioms "+e));}
+endpointCount+=a.endpoints.length;
+newRows.push({module:a.module,source:a.source,object:a.object,audit_source:a.imported_audit_source,audit_object:a.audit_object,source_member:sm.member,object_member:om.member,audit_member:am.member,audit_object_member:ao.member,direct_imports:imports,endpoints:a.endpoints,observed_axioms:axioms,original_acceptance:T[acceptanceName].pin,original_stages:stages,original_source_commit:P.source_commit,original_run:P.run_id,original_attempt:P.attempt,status:"ORIGINAL_NATIVE_ACCEPTED_FOR_REUSE",canonical_active_integration:a.canonical_active_integration});
+}
+ok("three genuinely new originals",available.size===147&&newRows.length===3);ok("four endpoints and nine stages",endpointCount===4&&stageCount===9);
+return{schema:"R94_C334_ROOT_ORIGINAL3_INTAKE_AND_147_ADMISSION_V1",reviewer:"root",status:"ORIGINAL3_NATIVE_INTAKE_PASS_ORIGINAL147_ADMITTED",checks,check_count:checks.length,old_count:144,new_count:3,total_original_count:147,new_endpoints:4,new_explicit_inputs:23,successful_original_stages:9,new_originals:newRows,prior144:T.old144.pin,publication:B.publication.pin,recovery_custody:B.recovery_custody,physical_publication_diff:{ADD:78,MOD:0,DEL:0},mathematical_scope:["For any canonical actual196 term of width8, the outer column sum is not10.","The full6 supplied FiftyOneClock history obtains the full FiftyThreeClock carrier, including conditional nongrowing width and time lower bounds.","The full8 physical and full6 actual forward-fourth results retain their complete supplied histories and their fourth-column alternatives/carry equations."],full_source_and_type_review:"All four public statements and complete imported examples read; these are conditional history theorems except the explicit width8 actual-orbit assertion. No unconditional actual-history constructor is inferred.",prior_proof_reexecutions:0,new_opaque_acquisitions:0,original_job_endpoints:"BOTH_ORIGINAL_PROOF_AND_RECOVERY_ENDPOINTS_CLOSED",canonical_main_integration:"SEPARATE_GATE_REQUIRED_UNCHANGED",p196:"UNRESOLVED"};
+})
