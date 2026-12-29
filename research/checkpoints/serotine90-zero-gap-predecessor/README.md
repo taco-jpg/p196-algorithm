@@ -1,19 +1,25 @@
-# Root179 P196 continuation — checkpoint494
+# Root179 P196 continuation — checkpoint495
 
 P196 remains unresolved.
 
-The first downstream run accepted the complete actual000 predecessor attachment and the physical G2=9-or17 theorem. Both passed compilation, official replay of the same object and full imported audits. Its third target failed a local-alias simplification. The original source, exact failed log, compiler recovery and two successful objects are preserved. Selected repairfc4e89f9 changes one definitional-normalization line, retaining the entire public statement and audit.
+Run52459901390/job162286012233 accepted actual000 fourth bound fc4e89f9 和 terminal100 composition b4ffefff through all six compilation, official unchanged-object replay 和 full imported audit gates. The complete full15/full21 contracts retain the earlier conclusions 和 SAME canonical rows; terminal G2 is forced to9. See native-terminal-composition/Acceptance.json for exact scope 和 receipts.
 
-This checkpoint activates only the six unverified targets through the independently reviewed [resume controller](incoming-downstream-resume-ci/README.md). It restores18 accepted objects, exports only the two newly accepted prefix objects, and never imports the failed object. No accepted module is compiled or replayed again. Native success of this continuation is pending at this commit freeze.
+The next574 incoming module failed a private omega branch. Original7967bd6c, exact506-byte log0832978f 和 all successful evidence are preserved. Selectedb5c9e317 explicitly splits the bounded quotient into0/1. Its entire public theorem 和 audit are unchanged; independent peer6515c95d. Failed compiler error-recovery objects are never accepted.
 
-The three original CI3 objects are now durable Git files under [native-canonical-fourth-witness/objects](native-canonical-fourth-witness/objects), with original custody and acceptance retained.
+## Native continuation
 
-New complete source work, still uncompiled, is preserved in:
-- [earlier000-nine-fourth](earlier000-nine-fourth/Index.json): scalar, SAME physical and full21 actual consequence U3 in{9,12,13,14}, including exact U3=9 ports.
-- [earlier000-terminal100-three-ancestor-witness](earlier000-terminal100-three-ancestor-witness/Index.json): whole paired-word equality, longer literal ancestry and first palindrome10.
-- [seven-column-incoming-obstruction](seven-column-incoming-obstruction/Index.json): no incoming output prefix[2,13,11,15,6,6,0].
-- [growing-high-zero](growing-high-zero/OriginalIndex.json): growing a,b,0 impliesa<=b for b>=11; the false threshold10 claim and a closed counterexample are retained.
-- [seven-prefix-actual-exclusion](seven-prefix-actual-exclusion/OriginalIndex.json): the full[5,7,4,11,13,12,0] cylinder is proposed excluded after two actual steps, with width and exact inverse ports. Independent review is ongoing.
-- [earlier000-ancestor-fourth](earlier000-ancestor-fourth/FirstAndResearch.json): five correlated earlier-ancestor scalar branches and fifth-column carry filters. SAME-row attachment remains outstanding. Existing F5 lookups add no exclusion after these filters.
+One reviewed activation of the existing workflow selects four unfinished modules 和 eight reviewed additions:12 modules,49 public endpoints,36 fresh proof gates. It restores20 accepted objects, exports only the two newly accepted objects, 和 reuses the exact checker. No accepted provider is rebuilt or replayed. Proof limits remain180 CPU seconds/210 wall seconds/8GiB.
 
-Read [STATE.json](STATE.json), [Checkpoint494Recovery.json](publication/Checkpoint494Recovery.json) and [CONTINUE.md](CONTINUE.md). Exact sources, audits, failed attempts and research inputs are preserved outside the verified source tree. Private Serotine session material is excluded.
+Controller42aa4f18; manifest03a7caf5; workflow63ee5f36; authorFirst5d43ffc4; Root review7caf8b95; final index9149763e. The existing branch/workflow/concurrency group are retained. Main 和 scheduled tasks are outside this change.
+
+The selected new sources include the surviving G2=9 fourth-profile classification U3∈{9,12,13,14}, its full physical/actual attachments, the three-ancestor control, the sharp growing a,b,0 bound for b≥11, 和 the two-step exclusion of S prefix[5,7,4,11,13,12,0]. Native acceptance remains pending.
+
+## Further saved research
+
+Reviewed drafts outside this activation attach five earlier-ancestor fourth branches to SAME physical 和 actual histories. A separate terminal scalar requires G3∈{4,5,6,7,9,10,11,13,14,15,16} when D2,D3≤9, retaining14 of21 earlier scalar profiles; its physical map is being formalized.
+
+The new12-row control begins16993919608600→17674611548561→34259123196232, satisfies000/100 with Ghead10,9,9, every terminal coefficient≤7, first local palindrome11, 和 mod9/mod99/weak-width labels22..33. Its15 full endpoints are independently source-reviewed, uncompiled. No actual196 membership is asserted.
+
+The one-six-fifteen draft forces fourth≤9 after output[1,6,15]. Its six-column S574 three-ancestor composition is in progress. Complete sources, audits, finite computations, failures 和 review records are preserved here.
+
+Read STATE.json, CONTINUE.md 和 publication/Checkpoint495Recovery.json. Git-project storage is canonical. No duplicate Library copy is created.

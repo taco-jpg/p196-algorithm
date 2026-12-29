@@ -1,7 +1,11 @@
-# Continue Root179 from checkpoint494
+# Continue Root179 from checkpoint495
 
-Existing branch: research/serotine90-zero-gap-predecessor-20261224. Existing Serotine researcher179; recover its stable session privately. Exact-chain claimf4, six-target native claimf1. Read STATE.json and publication/Checkpoint494Recovery.json, synchronize from the saved cursor and renew active claims.
+Use the existing branch research/serotine90-zero-gap-predecessor-20261224 和 existing Serotine researcher179. Recover its session privately from the saved stable join request; never join a replacement identity. Exact-chain claimf4, native-continuation claimf1. Saved helpers are in publication/Checkpoint495Recovery.json.
 
-Observe the one workflow triggered by this exact commit. Its reviewed controller restores18 accepted objects from run52457493658/artifact18117968493 and checks only repaired ActualFourth, terminal G2=9, corrected574, branch controls, strong fixture, and separate global fixture exclusion. Do not relaunch an accepted target. Capture original logs/result/objects and complete imported audit endpoints. The first failed source remains rejected; selectedfc4 is not accepted until all three native gates pass.
+Observe the single workflow at this commit. Donor run52459901390/artifact18118881828 preserves20 accepted objects. The selected sequence is four unfinished original targets beginning with574 repairb5c9e317, then eight reviewed additions. Capture original job/result/logs/objects/artifact. At first failure repair the actual error 和 resume only unaccepted targets; never repeat accepted gates.
 
-After successful groups, publish exact source/audit/object/command receipts and durable raw objects, update own issue505 comment8070813629, then continue the uncompiled source packets listed in README. Preserve the S-cylinder's universal actual-age scope separately from its one literal fixture; it excludes only that seven-prefix family. Root's new ancestor-fourth scalar still needs its physical SAME-row attachment. All local witnesses and finite lookup results remain separate from the unresolved196 conjecture.
+Latest accepted modules: ActualFourth fc4e89f9/acbec267 和 Terminal100 b4ffefff/ee948118. Acceptance82ec1841, original resultd0ec3014, original job79a1cbc0. Earlier raw objectsdd3d4f66/34287c81 are attached; newest two remain in donor 和 are exported before fresh gates.
+
+Outside this batch: ancestor physical4d5bbe67/audit09ee79e6 和 actual213cbd13/auditd8d5fded, Root peer1a393d87; terminal scalar55e29035/audit3afd44da, peer e7d3f890; four-ancestor control45b2b5a0/audit497967f9, peer43e1e42a; one-six-fifteen bound011dcbe3/audit888224be, peer pending. Incoming_review owns exact terminal fourth map/actual transport. Native_route owns the six-column S574 three-ancestor composition. Canonical_predecessors reviews its suppliers.
+
+Sync from saved Serotine cursor 和 revisit issue505. Update only own comment8070813629. Preserve complete source-only work outside the verified build. Keep computational, source-reviewed, accepted 和 failed evidence distinct. P196 is unresolved.
