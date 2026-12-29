@@ -1,0 +1,28 @@
+# Complete binary codes for a nongrowing step before an overflow palindrome
+
+**P196 remains open.** These checked Lean files are an inactive research checkpoint. Their starting point is main `24312e308a8bac32b6d3105f1531c98e688690c3`. They import the checked [whole-word profile, stride balance and quotient](https://github.com/taco-jpg/p196-algorithm/tree/87a23d2c7ad99e94b36859b6b467bb1bcbb070e1/research/checkpoints/direct196-global-overflow-carry). Each public result belongs to `P196.Direct196Overflow.BinaryCore`.
+
+## The two-way correspondence
+
+For width L, read ports 0 through L+1. A code has form 00 w 00 where w is a nonempty binary palindrome of length L−2 beginning in 1. Forbid 101. At odd L = 2j+1 additionally require port j to vanish. By symmetry this also sets port j+2 to zero. The excluded triple 111 at the middle would require an odd sum of a digit with itself.
+
+The three consecutive bits a,b,z starting at i determine the parent coefficient. Equal endpoints give 10b−a and unequal endpoints give 10b+5. The emitted digit is 0 in the first case and 5+a in the second. Thus the resulting pair sum is 0 or 11. The carry is computed from the input by ordinary decimal addition.
+
+[BinaryCode](P196/Direct196Overflow/BinaryCode.lean.txt) proves the necessity `profile_encodes` using the original carry and symmetry theorems. In the reverse direction `decode_admissible` proves physical admissibility, `decode_carry` and `decode_output` recover the actual row, and `digit_mask` and `decode_profile` establish the complete result. No extension beyond the physical ports is constrained.
+
+This addresses the common terminal condition in [the two remaining overflow branches](https://github.com/taco-jpg/p196-algorithm/blob/24312e308a8bac32b6d3105f1531c98e688690c3/research/checkpoints/serotine11-first-hit/P196/Direct196Nongrowth/FirstHitReduction.lean.txt). The earlier history of an actual 196 row is a separate requirement.
+
+## Verification
+
+Lean 4.19.0 commit `6caaee842e94`, Std, lean4checker `e11f65c651edd58d68ba260015d2bfde5102cd7f`. Reuse the original Foundation object Git blob `63f80c5d3211e3835241337b7622593246519fb3` from the authorized repository and the three packed provider objects in the linked checkpoint. Place these under the corresponding P196 module names below one import root. The original commands, timings, SHA-256 identities and complete output of compilation, replay and endpoint audit are in [logs](logs). The audit files report the exact statement and axioms for every public theorem. Only propext, Classical.choice and Quot.sound occur, sometimes a subset. An empty successful compile log denotes a silent compiler.
+
+The .lean.txt files deliberately remain outside the active build. Unpack any checked .olean.xz under the matching module path to consume a result without replay. For a fresh check in isolation, restore the .lean suffix, place the module under P196/Direct196Overflow and use the matching audit file. Run these commands once per new module, in the order of the sections here, with the pinned binaries on PATH.
+
+```sh
+export LEAN_PATH="$PWD"
+name=BinaryCode
+p=P196/Direct196Overflow/$name
+lean -D Elab.async=false -D warningAsError=true -j1 -o "$p.olean" "$p.lean"
+lean4checker -v "P196.Direct196Overflow.$name"
+lean -D Elab.async=false -D warningAsError=true -j1 "${name}Audit.lean"
+```
