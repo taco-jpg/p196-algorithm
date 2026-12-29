@@ -1,0 +1,465 @@
+{
+  "schema": "p196.root190.workflow-context-correction-independent-review.v1",
+  "status": "CLOSED_NARROW_SOURCE_CONTEXT_CHECK",
+  "prior_review": "ad7e86541690ff959fbff39f40dce88b8177d6a4",
+  "observed_failure": {
+    "source": "Parent Root's observed GitHub validation annotation",
+    "run": 52463579487,
+    "activation_commit": "ab8d84ecaefde9fb73204499d50ab82fb1b1918f",
+    "stage": "WORKFLOW_VALIDATION_BEFORE_JOBS",
+    "annotation": "(Line: 24, Col: 18): Unrecognized named-value: 'runner'. Located at position 1 within expression: runner.temp",
+    "native_stage_acceptance": false
+  },
+  "review_correction": "The earlier exact-binding review did not check context availability at the job env key. This receipt preserves the gap and closes the specific context check without repeating source/provider audits.",
+  "official_reference": {
+    "url": "https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#context-availability",
+    "source_type": "GitHub official documentation, accessed through the web tool",
+    "finding": "The job environment permits matrix but not runner. The remaining job condition uses github; step environment, run, with and condition contexts allow the actual references in this workflow. github.token is placed in step environments, where it is available."
+  },
+  "literal_repair": {
+    "before": "${{ runner.temp }}/p196-root190-${{ matrix.cohort }}",
+    "after": "/tmp/p196-root190-${{ matrix.cohort }}",
+    "occurrences": 1,
+    "whole_inverse_exact": true
+  },
+  "complete_corrected_workflow": "name: Root190 pinned native continuation\non:\n  push:\n    branches: [research/e8-prefix-certificate-recovery-continuation86]\n    paths:\n      - .github/workflows/research-e8-root190-hosted.yml\n      - research/ci/e8_root190_hosted_v1/**\npermissions:\n  contents: write\n  issues: write\nconcurrency:\n  group: e8-root190-hosted-exclusive\n  cancel-in-progress: false\njobs:\n  native:\n    if: github.repository == 'taco-jpg/p196-algorithm' && github.ref == 'refs/heads/research/e8-prefix-certificate-recovery-continuation86'\n    strategy:\n      fail-fast: false\n      matrix:\n        cohort: [root, frontier]\n    runs-on: ubuntu-24.04\n    timeout-minutes: 120\n    env:\n      P196_ROOT: /tmp/p196-root190-${{ matrix.cohort }}\n      P196_PLAN_SHA256: '8a22838de036d33f37f8637cf8ecd3d8fad4a17529a991436d8696f17b89ab47'\n      PYTHONDONTWRITEBYTECODE: '1'\n      LEAN_NUM_THREADS: '1'\n    steps:\n      - name: Fetch exact committed control blobs\n        id: controls\n        timeout-minutes: 3\n        env:\n          GH_TOKEN: ${{ github.token }}\n        shell: bash\n        run: |\n          set -euo pipefail\n          python3 - <<'PY'\n          import base64,hashlib,json,os,pathlib,urllib.request\n          assert os.environ['GITHUB_RUN_ATTEMPT']=='1'\n          assert os.environ['GITHUB_REPOSITORY']=='taco-jpg/p196-algorithm'\n          root=pathlib.Path(os.environ['P196_ROOT'])\n          assert not root.exists()\n          (root/'controls').mkdir(parents=True,mode=0o700)\n          pins=json.loads('''{\"plan.json\":{\"git_blob_sha\":\"3815bcdb7b1d881b45438ea722efe89b109712e8\",\"bytes\":16208,\"sha256\":\"8a22838de036d33f37f8637cf8ecd3d8fad4a17529a991436d8696f17b89ab47\"},\"controller.py\":{\"git_blob_sha\":\"1f340f339821297de04a7336e902c800ec392d75\",\"bytes\":24065,\"sha256\":\"a5dcbae5133bf0a1585b00166fd437f648ac62e74fcf28ef3c8f723ecb390a52\"},\"gate.py\":{\"git_blob_sha\":\"3bdff07b64b33662da2bb5067215b6c1129c69ce\",\"bytes\":8772,\"sha256\":\"56844ec578f64476e6f5b92a9bd61f8b5a1581b7dde06f610d614df577722d8b\"}}''')\n          for name,p in pins.items():\n              sha=p['git_blob_sha']\n              request=urllib.request.Request('https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/'+sha,\n                  headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})\n              with urllib.request.urlopen(request,timeout=60) as response:\n                  raw=response.read(1048577)\n              assert len(raw)<=1048576\n              d=json.loads(raw);assert d['sha']==sha and d['encoding']=='base64'\n              b=base64.b64decode(d['content'])\n              assert len(b)==p['bytes'] and hashlib.sha256(b).hexdigest()==p['sha256']\n              assert hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest()==sha\n              (root/'controls'/name).write_bytes(b)\n          (root/'BOOTSTRAP.json').write_text(json.dumps({'controls':pins,'run_id':os.environ['GITHUB_RUN_ID'],'run_attempt':1,'workflow_commit':os.environ['GITHUB_SHA']},indent=2)+'\\n')\n          PY\n      - name: Restore exact accepted objects and pinned official tools\n        id: prepare\n        timeout-minutes: 35\n        env:\n          GH_TOKEN: ${{ github.token }}\n        shell: bash\n        run: |\n          set -euo pipefail\n          python3 \"$P196_ROOT/controls/controller.py\" prepare --root \"$P196_ROOT\" --plan \"$P196_ROOT/controls/plan.json\" --group \"${{ matrix.cohort }}\"\n      - name: Verify and publish each new module\n        id: gate\n        timeout-minutes: 70\n        env:\n          GH_TOKEN: ${{ github.token }}\n        shell: bash\n        run: |\n          set -euo pipefail\n          python3 \"$P196_ROOT/controls/controller.py\" run --root \"$P196_ROOT\" --plan \"$P196_ROOT/controls/plan.json\" --group \"${{ matrix.cohort }}\"\n      - name: Preserve exact terminal status\n        if: always() && steps.controls.outcome == 'success'\n        id: preserve\n        timeout-minutes: 5\n        env:\n          GH_TOKEN: ${{ github.token }}\n        shell: bash\n        run: |\n          set -euo pipefail\n          python3 \"$P196_ROOT/controls/controller.py\" failure --root \"$P196_ROOT\" --plan \"$P196_ROOT/controls/plan.json\" --group \"${{ matrix.cohort }}\"\n      - name: Retain complete new evidence backup\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        timeout-minutes: 3\n        with:\n          name: root190-native-${{ matrix.cohort }}-${{ github.run_id }}-${{ github.run_attempt }}\n          if-no-files-found: error\n          retention-days: 90\n          compression-level: 1\n          include-hidden-files: true\n          path: |\n            ${{ env.P196_ROOT }}/controls/**\n            ${{ env.P196_ROOT }}/*.json\n            ${{ env.P196_ROOT }}/tool-bootstrap.log\n            ${{ env.P196_ROOT }}/evidence/**\n            ${{ env.P196_ROOT }}/new_objects/**\n            ${{ env.P196_ROOT }}/diagnostic_objects/**\n            ${{ env.P196_ROOT }}/input_sources/**\n",
+  "verification": {
+    "workflow_pin": {
+      "git_blob": "51a13253ee97a32e0450f7a43da7a5d2b544c04a",
+      "bytes": 4949,
+      "sha256": "f8fddc7d89f9ca88c7c9270c972f1149aed97f9890c73185c198b43707feafa1"
+    },
+    "checked_expression_occurrences": 21,
+    "checks": [
+      {
+        "path": "jobs.native.if",
+        "expression": "github.repository == 'taco-jpg/p196-algorithm' && github.ref == 'refs/heads/research/e8-prefix-certificate-recovery-continuation86'",
+        "contexts": [
+          "github"
+        ],
+        "functions": [],
+        "pass": true
+      },
+      {
+        "path": "jobs.native.env.P196_ROOT",
+        "expression": "matrix.cohort",
+        "contexts": [
+          "matrix"
+        ],
+        "functions": [],
+        "pass": true
+      },
+      {
+        "path": "jobs.native.steps.0.env.GH_TOKEN",
+        "expression": "github.token",
+        "contexts": [
+          "github"
+        ],
+        "functions": [],
+        "pass": true
+      },
+      {
+        "path": "jobs.native.steps.1.env.GH_TOKEN",
+        "expression": "github.token",
+        "contexts": [
+          "github"
+        ],
+        "functions": [],
+        "pass": true
+      },
+      {
+        "path": "jobs.native.steps.1.run",
+        "expression": "matrix.cohort",
+        "contexts": [
+          "matrix"
+        ],
+        "functions": [],
+        "pass": true
+      },
+      {
+        "path": "jobs.native.steps.2.env.GH_TOKEN",
+        "expression": "github.token",
+        "contexts": [
+          "github"
+        ],
+        "functions": [],
+        "pass": true
+      },
+      {
+        "path": "jobs.native.steps.2.run",
+        "expression": "matrix.cohort",
+        "contexts": [
+          "matrix"
+        ],
+        "functions": [],
+        "pass": true
+      },
+      {
+        "path": "jobs.native.steps.3.env.GH_TOKEN",
+        "expression": "github.token",
+        "contexts": [
+          "github"
+        ],
+        "functions": [],
+        "pass": true
+      },
+      {
+        "path": "jobs.native.steps.3.run",
+        "expression": "matrix.cohort",
+        "contexts": [
+          "matrix"
+        ],
+        "functions": [],
+        "pass": true
+      },
+      {
+        "path": "jobs.native.steps.3.if",
+        "expression": "always() && steps.controls.outcome == 'success'",
+        "contexts": [
+          "steps"
+        ],
+        "functions": [
+          "always"
+        ],
+        "pass": true
+      },
+      {
+        "path": "jobs.native.steps.4.with.name",
+        "expression": "matrix.cohort",
+        "contexts": [
+          "matrix"
+        ],
+        "functions": [],
+        "pass": true
+      },
+      {
+        "path": "jobs.native.steps.4.with.name",
+        "expression": "github.run_id",
+        "contexts": [
+          "github"
+        ],
+        "functions": [],
+        "pass": true
+      },
+      {
+        "path": "jobs.native.steps.4.with.name",
+        "expression": "github.run_attempt",
+        "contexts": [
+          "github"
+        ],
+        "functions": [],
+        "pass": true
+      },
+      {
+        "path": "jobs.native.steps.4.with.path",
+        "expression": "env.P196_ROOT",
+        "contexts": [
+          "env"
+        ],
+        "functions": [],
+        "pass": true
+      },
+      {
+        "path": "jobs.native.steps.4.with.path",
+        "expression": "env.P196_ROOT",
+        "contexts": [
+          "env"
+        ],
+        "functions": [],
+        "pass": true
+      },
+      {
+        "path": "jobs.native.steps.4.with.path",
+        "expression": "env.P196_ROOT",
+        "contexts": [
+          "env"
+        ],
+        "functions": [],
+        "pass": true
+      },
+      {
+        "path": "jobs.native.steps.4.with.path",
+        "expression": "env.P196_ROOT",
+        "contexts": [
+          "env"
+        ],
+        "functions": [],
+        "pass": true
+      },
+      {
+        "path": "jobs.native.steps.4.with.path",
+        "expression": "env.P196_ROOT",
+        "contexts": [
+          "env"
+        ],
+        "functions": [],
+        "pass": true
+      },
+      {
+        "path": "jobs.native.steps.4.with.path",
+        "expression": "env.P196_ROOT",
+        "contexts": [
+          "env"
+        ],
+        "functions": [],
+        "pass": true
+      },
+      {
+        "path": "jobs.native.steps.4.with.path",
+        "expression": "env.P196_ROOT",
+        "contexts": [
+          "env"
+        ],
+        "functions": [],
+        "pass": true
+      },
+      {
+        "path": "jobs.native.steps.4.if",
+        "expression": "always()",
+        "contexts": [],
+        "functions": [
+          "always"
+        ],
+        "pass": true
+      }
+    ],
+    "failures": [],
+    "qualification": "Narrow context-placement check against official GitHub context availability. No native/Git/action trigger. Workflow publication belongs to Root."
+  },
+  "check_script": "import sys,yaml,re,json,hashlib\nt=sys.argv[1];d=yaml.load(t,Loader=yaml.BaseLoader);job=d['jobs']['native'];out=[]\ndef scan(path,value,allowed,implicit=False):\n xs=[value] if implicit else re.findall(r'\\$\\{\\{(.*?)\\}\\}',value,re.S)\n for e in xs:\n  contexts=sorted(set(re.findall(r'(?<![A-Za-z0-9_.])([A-Za-z_][A-Za-z0-9_]*)\\s*\\.',e)))\n  functions=re.findall(r'\\b([A-Za-z_][A-Za-z0-9_]*)\\s*\\(',e)\n  out.append({'path':path,'expression':e.strip(),'contexts':contexts,'functions':functions,'pass':all(x in allowed for x in contexts) and all(f=='always' for f in functions)})\nscan('jobs.native.if',job['if'],{'github','needs','vars','inputs'},True)\nfor k,v in job['env'].items():scan('jobs.native.env.'+k,v,{'github','needs','strategy','matrix','vars','secrets','inputs'})\nstepallowed={'github','needs','strategy','matrix','job','runner','env','vars','secrets','steps','inputs'}\nfor i,step in enumerate(job['steps']):\n p='jobs.native.steps.'+str(i)\n for field in ['env','with']:\n  for k,v in step.get(field,{}).items():scan(p+'.'+field+'.'+k,v,stepallowed)\n for field in ['run','name']:\n  if field in step:scan(p+'.'+field,step[field],stepallowed)\n if 'if' in step:scan(p+'.if',step['if'],stepallowed-{'secrets'},True)\nb=t.encode()\nprint(json.dumps({'workflow_pin':{'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest(),'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()},'checked_expression_occurrences':len(out),'checks':out,'failures':[x for x in out if not x['pass']],'qualification':'Narrow context-placement check against official GitHub context availability. No native/Git/action trigger. Workflow publication belongs to Root.'}))\n",
+  "reviewer_parser_correction": {
+    "original_result": {
+      "workflow_pin": {
+        "git_blob": "51a13253ee97a32e0450f7a43da7a5d2b544c04a",
+        "bytes": 4949,
+        "sha256": "f8fddc7d89f9ca88c7c9270c972f1149aed97f9890c73185c198b43707feafa1"
+      },
+      "checked_expression_occurrences": 21,
+      "checks": [
+        {
+          "path": "jobs.native.if",
+          "expression": "github.repository == 'taco-jpg/p196-algorithm' && github.ref == 'refs/heads/research/e8-prefix-certificate-recovery-continuation86'",
+          "contexts": [
+            "github"
+          ],
+          "functions": [],
+          "pass": true
+        },
+        {
+          "path": "jobs.native.env.P196_ROOT",
+          "expression": "matrix.cohort",
+          "contexts": [
+            "matrix"
+          ],
+          "functions": [],
+          "pass": true
+        },
+        {
+          "path": "jobs.native.steps.0.env.GH_TOKEN",
+          "expression": "github.token",
+          "contexts": [
+            "github"
+          ],
+          "functions": [],
+          "pass": true
+        },
+        {
+          "path": "jobs.native.steps.1.env.GH_TOKEN",
+          "expression": "github.token",
+          "contexts": [
+            "github"
+          ],
+          "functions": [],
+          "pass": true
+        },
+        {
+          "path": "jobs.native.steps.1.run",
+          "expression": "matrix.cohort",
+          "contexts": [
+            "matrix"
+          ],
+          "functions": [],
+          "pass": true
+        },
+        {
+          "path": "jobs.native.steps.2.env.GH_TOKEN",
+          "expression": "github.token",
+          "contexts": [
+            "github"
+          ],
+          "functions": [],
+          "pass": true
+        },
+        {
+          "path": "jobs.native.steps.2.run",
+          "expression": "matrix.cohort",
+          "contexts": [
+            "matrix"
+          ],
+          "functions": [],
+          "pass": true
+        },
+        {
+          "path": "jobs.native.steps.3.env.GH_TOKEN",
+          "expression": "github.token",
+          "contexts": [
+            "github"
+          ],
+          "functions": [],
+          "pass": true
+        },
+        {
+          "path": "jobs.native.steps.3.run",
+          "expression": "matrix.cohort",
+          "contexts": [
+            "matrix"
+          ],
+          "functions": [],
+          "pass": true
+        },
+        {
+          "path": "jobs.native.steps.3.if",
+          "expression": "always() && steps.controls.outcome == 'success'",
+          "contexts": [
+            "controls",
+            "steps"
+          ],
+          "functions": [
+            "always"
+          ],
+          "pass": false
+        },
+        {
+          "path": "jobs.native.steps.4.with.name",
+          "expression": "matrix.cohort",
+          "contexts": [
+            "matrix"
+          ],
+          "functions": [],
+          "pass": true
+        },
+        {
+          "path": "jobs.native.steps.4.with.name",
+          "expression": "github.run_id",
+          "contexts": [
+            "github"
+          ],
+          "functions": [],
+          "pass": true
+        },
+        {
+          "path": "jobs.native.steps.4.with.name",
+          "expression": "github.run_attempt",
+          "contexts": [
+            "github"
+          ],
+          "functions": [],
+          "pass": true
+        },
+        {
+          "path": "jobs.native.steps.4.with.path",
+          "expression": "env.P196_ROOT",
+          "contexts": [
+            "env"
+          ],
+          "functions": [],
+          "pass": true
+        },
+        {
+          "path": "jobs.native.steps.4.with.path",
+          "expression": "env.P196_ROOT",
+          "contexts": [
+            "env"
+          ],
+          "functions": [],
+          "pass": true
+        },
+        {
+          "path": "jobs.native.steps.4.with.path",
+          "expression": "env.P196_ROOT",
+          "contexts": [
+            "env"
+          ],
+          "functions": [],
+          "pass": true
+        },
+        {
+          "path": "jobs.native.steps.4.with.path",
+          "expression": "env.P196_ROOT",
+          "contexts": [
+            "env"
+          ],
+          "functions": [],
+          "pass": true
+        },
+        {
+          "path": "jobs.native.steps.4.with.path",
+          "expression": "env.P196_ROOT",
+          "contexts": [
+            "env"
+          ],
+          "functions": [],
+          "pass": true
+        },
+        {
+          "path": "jobs.native.steps.4.with.path",
+          "expression": "env.P196_ROOT",
+          "contexts": [
+            "env"
+          ],
+          "functions": [],
+          "pass": true
+        },
+        {
+          "path": "jobs.native.steps.4.with.path",
+          "expression": "env.P196_ROOT",
+          "contexts": [
+            "env"
+          ],
+          "functions": [],
+          "pass": true
+        },
+        {
+          "path": "jobs.native.steps.4.if",
+          "expression": "always()",
+          "contexts": [],
+          "functions": [
+            "always"
+          ],
+          "pass": true
+        }
+      ],
+      "failures": [
+        {
+          "path": "jobs.native.steps.3.if",
+          "expression": "always() && steps.controls.outcome == 'success'",
+          "contexts": [
+            "controls",
+            "steps"
+          ],
+          "functions": [
+            "always"
+          ],
+          "pass": false
+        }
+      ],
+      "qualification": "Narrow context-placement check against official GitHub context availability. No native/Git/action trigger. Workflow publication belongs to Root."
+    },
+    "reason": "The first reviewer regex incorrectly counted controls in steps.controls.outcome as a root context. The corrected selector counts only root names. The workflow source did not change for this correction."
+  },
+  "unchanged": {
+    "controller": "1f340f339821297de04a7336e902c800ec392d75",
+    "gate": "3bdff07b64b33662da2bb5067215b6c1129c69ce",
+    "plan": "3815bcdb7b1d881b45438ea722efe89b109712e8",
+    "accepted_restore": "d6871ac6f3fde1e06d3740863b5390efb2e911c8",
+    "source_modules": 20,
+    "selected_endpoints": 36,
+    "fresh_root_assertion": true,
+    "proof_limits": true
+  },
+  "native_actions": 0,
+  "original_requests": 0,
+  "ref_mutations": 0,
+  "workflow_publication_and_activation_owner": "Root",
+  "P196": "UNDECIDED"
+}

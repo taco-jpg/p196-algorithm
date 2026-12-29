@@ -1,45 +1,29 @@
-# Root190 hosted native continuation
+# Root190 native successor
 
-This is an isolated proof-execution control package on the existing continuation86 branch. P196 is UNDECIDED. No new mathematical acceptance is asserted by the control package.
+P196 is UNDECIDED. The completed first hosted cohort accepted14 modules /24 public endpoints. Together with the preceding11 modules /29 endpoints, the Root190 accepted publications contain25 modules /53 endpoints. These are original positive `ReturningRightCaps (304*k) R` consequences with explicit width 和 stated suffix/carry premises; no actual196 entry or unrestricted First228 closure is claimed.
 
-The frozen plan selects 18 Root modules / 32 endpoints 和 two Frontier modules / four endpoints. All retain the original positive ReturningRightCaps (304*k) hypotheses 和 explicit width conditions. The accepted 117-module closure consists of the previously restored116 pairs plus the original accepted Q13 pair. The Q13 source/object admission is preserved; no accepted proof is compiled or replayed again.
+## Established native result
 
-C14 source06 uses the already accepted Q13 last-three contradiction directly. Its two public statements remain unchanged. C18 is a dependent consumer. The Root cohort includes the actual Late26/Last7/uniform25 consequences, phase17 exclusions, X13 actual transport 和 whole exclusion, C12 consumers, original27/28 boundary bound, 和 the reviewed phase21 zero/two/all-eleven-pair classification.
+Run52464007009 used exact Lean4.19.0 和 the pinned official checker. Both actual binary hashes match the historical accepted binaries. All117 prior source/object pairs were restored exactly. The14 accepted new modules passed strict compilation, independent official replay of the same original object, 和 separate imported endpoint/type/axiom audits. Only propext, Classical.choice, Quot.sound occur. Original objects stayed byte-identical through replay 和 import.
 
-## Execution 和 acceptance
+Complete Root evidence is in commit6b9358c5beee5ec62a945972df09376cdde29790, under `research/checkpoints/e8-prefix-certificate-recovery/continuation190/hosted_native_01/52464007009/root/017-terminal-preservation`. The24 full endpoint audits 和 all42 original stage receipts are preserved there. Root read all28 complete RESULT/import-audit bodies 和 matched them to the frozen source/endpoint plan; no accepted proof was rerun by that audit.
 
-The workflow runs only for this branch 和 changes to this control package or its workflow. Two isolated jobs select the Root 和 Frontier groups. Both refuse workflow run attempts other than1. There is no ref mutation in the runner.
+The accepted mathematical additions include the actual last5/last7 residuals, universal phase25 last5/phase26 last10 profile, actual phase17/phase13 exclusions, C12 upper-inlet restriction, upper-tail transport, original phase16 nine propagation, X13 late-pair lower bound, general seventh-column transport, 和 all eleven necessary phase21 terminal pairs. These remain necessary constraints, without a realizability assertion.
 
-The bootstrap fetches three exact ordinary Git control blobs, verifies their full bytes, SHA256 和 Git identities, 和 records the actual workflow commit. The controller restores the accepted source/object pairs from ordinary published Git blobs. It never requests an Actions artifact or a consumed original.
+Two selected proofs failed compilation: C14source06 used inaccessible imported private structure projections; Late28source02 left arithmetic division cases unresolved. Their four consumers were blocked. All failure logs remain distinct from accepted evidence. The Frontier failure subtree is preserved from commit16731da421dbf97ffb6f4f7eaf878f7e4ca57d76; its57 original files 和25 canonical tree nodes were checked before inclusion.
 
-The compiler comes from the official Lean4.19.0 Linux release asset250981932. Its binary must match the original SHA25692c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023. The checker is built from official lean4checker commit e11f65c651edd58d68ba260015d2bfde5102cd7f, exact tree2153faeae5e2e0fd2a8bc04bde47f0c81174dc20, with that compiler. Its source toolchain 和 empty external-package manifest are checked. The produced checker hash is recorded, together with an explicit comparison to the historical binary hash; no byte identity with that historical build is assumed. Building the official verifier is infrastructure, not a P196 proof action.
+## Current frozen successor
 
-Every selected module requires strict Lean compilation, official kernel replay of the same original object, 和 an imported endpoint/type/axiom audit. Allowed axioms remain propext, Classical.choice, Quot.sound. The object hash must remain unchanged after replay 和 import. Every proof stage retains one CPU, one thread,8GiB address-space,1200CPU-second 和1260wall-second limits. Nonterminal heartbeats retain observed process memory without treating interruption as a mathematical result.
+The new plan selects17 modules /32 endpoints:14 Root modules /27 endpoints 和3 Frontier modules /5 endpoints. It restores131 accepted source/object pairs,262 files,94022667 bytes. All117 old pairs are unchanged; only the14 newly accepted pairs are added. Zero accepted target modules are reselected.
 
-The controller checks each module's actual imported P196 names against accepted modules 和 successful earlier targets. A failed prerequisite blocks only its consumers; independent targets continue. Source strings containing prohibited proof placeholders or new axiom/opaque declarations are rejected by the gate.
+The carryover targets are the two repaired failed proofs 和 their four blocked consumers. C14source07, C18source02, 和 the common phase9-to11 adapter use exact projections of the unchanged accepted Q14 object. All19 projection bindings,207 applications, three whole-source inverses, 和17 theorem headers were independently reviewed. Late28source03 splits the two remaining bounded carry bits, normalizes the actual last coefficient, 和 closes literal terminal contradictions. Its whole inverse, all six headers, 和 the five other bodies match the failed source.
 
-## Durable evidence
+The11 new targets add Spatial's eight reviewed modules for the varying fifth/common phase11/C12 seventh branches, Periodic's two reviewed uniform phase25 和 phase29 profiles, 和 Frontier's common phase9-to11 adapter. Full source pins, imports, endpoints, author packets, independent reviews, 和 failure-derived repairs are under `continuation190/hosted_successor_01`.
 
-After each completed module, the controller publishes exact sources, native commands, full logs, stage receipts, original new objects 和 a manifest as an additive detached Git commit. Each published body is fetched back byte-identically. The complete expected Git tree is computed before creation; the returned tree 和 sole-parent commit are checked. One Issue505 comment per job is updated with exact verification statuses 和 theorem names. No branch, active source catalog, merge, or canonical admission is changed by the jobs.
+## Unchanged proof gate
 
-An always-running terminal preservation step retains failure/partial evidence. An immutable Actions artifact is a backup; accepted dependency objects 和 the large compiler distribution are excluded from that backup. The controller never downloads any artifact. Root owns any later first-download custody if a backup becomes necessary.
+Controller03 `1f340f339821297de04a7336e902c800ec392d75` 和 gate02 `3bdff07b64b33662da2bb5067215b6c1129c69ce` are unchanged. The successor plan is `1159d21d90060e357c74bffd3c1a63a007c4dc76`; workflow06 is `0c1762526fba1cb7f34a1693c9e4167454a70641`. Only the workflow's two plan bindings change from the successfully executed workflow05. The exact inverse was checked. The corrected job environment uses a fresh per-job `/tmp` root; no unsupported runner context remains.
 
-The existing original artifact/workflow-log consumption guards remain in force. Temporary executor unavailability does not reset those guards 和 does not establish permanent deletion. Before this hosted activation, the old Late26v14 receipt path 和 Frontier source04 workspace were checked again after the reconnection context; neither was available, 和 no terminal proof receipt or object was recovered. Both interrupted sources remained unaccepted. The published accepted11 modules /29 endpoints at4df4141 remain intact, as does the pending-source checkpoint2bba6744.
+Every proof stage retains one CPU/thread,8GiB address-space,1200CPU-second 和1260wall-second limits. Failures preserve exact diagnostic objects without admitting them; dependent targets block while independent targets continue. Per-module original sources/logs/receipts/objects are published as detached additive Git commits, with one updated Issue505 comment per cohort. Terminal publication 和 immutable backup preserve partial outcomes. Jobs never change branch refs or the canonical catalog.
 
-## Local verification
-
-The controller 和 gate pass Python syntax checks. The workflow passes YAML parsing 和 its embedded bootstrap passes Python syntax checks. The publisher's complete Git tree computation reproduces the already published31-file tree6423ab9ee03335b721f5b1f9fc44b72b3d338db6 from base061d21eea5f3c74f272a97581183ad1ea3a7e602. The frozen20-module dependency graph is topologically complete against the117 accepted pairs, with zero old modules reselected. These are execution-control checks, not mathematical acceptance.
-
-## Closed execution-control defects
-
-The final controls are controller03 `1f340f339821297de04a7336e902c800ec392d75`, gate02 `3bdff07b64b33662da2bb5067215b6c1129c69ce`, plan03 `3815bcdb7b1d881b45438ea722efe89b109712e8`, 和 workflow05 `51a13253ee97a32e0450f7a43da7a5d2b544c04a`.
-
-R01 preserves original objects from failed replay/import attempts as explicitly unaccepted diagnostic objects. R02 contains driver/parser failures, preserves current receipts, continues independent modules, retains failed-publication paths, 和 terminates only owned process groups with PID/start-tick checks. The gate itself reaps its child when receipt writing fails. No diagnostic object enters the accepted provider set.
-
-Independent derivative closure `ad7e86541690ff959fbff39f40dce88b8177d6a4` reports38 passing control checks, including synthetic failure fixtures 和 actual owned Python-process cleanup tests. The earlier100 source/provider/workflow binding checks remain separate. Root's own three failure fixtures passed; exact code 和 output are retained. No fixture ran Lean, called the Git API, or produced mathematical acceptance.
-
-The final frozen workflow's YAML, inline Python bootstrap, control identities, diagnostic backup path, 和116-minute step budget within the120-minute job budget were checked. A local staging extra newline caused the first byte check to fail; removal restored the exact already published workflow bytes. Both observations are retained. The old native root remains currently unavailable; no original receipt or object was recovered by this preflight.
-
-## GitHub expression-context repair
-
-The first activation run52463579487 failed workflow validation before creating any job. The visible annotation identified `runner.temp` as unavailable in the job-level environment expression. Workflow05 changes exactly that one line to the per-job path `/tmp/p196-root190-${{ matrix.cohort }}`. The root-must-not-exist assertion remains. Controller03, gate02, plan03, all proof sources, limits, control identities, steps, 和 evidence publication remain byte-identical. Exact rejection metadata, the visible annotation, 和 the one-line inverse check are preserved under hosted_controls_01/context_repair_01. No native result is inferred from the rejected run.
+All historical original-artifact consumption guards remain in force. This continuation requests no original artifact 和 recompiles/replays no accepted provider. No new mathematical acceptance follows from this source/control checkpoint alone.
