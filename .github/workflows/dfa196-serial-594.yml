@@ -1,0 +1,103 @@
+name: Folded DFA serial Lean check
+on:
+  push:
+    branches: [ci/dfa196-serial-594]
+    paths: [research/checkpoints/folded-dfa-196-fusion/universal-profiles-594/ci-intake.json]
+permissions: {}
+concurrency:
+  group: dfa196-serial-594
+  cancel-in-progress: false
+jobs:
+  serial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      LEAN_NUM_THREADS: '1'
+      CHECKER_REF: 'e11f65c651edd58d68ba260015d2bfde5102cd7f'
+    steps:
+      - name: Install Lean 4.19 and independent checker on the temporary runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir toolchain checker
+          curl -fsSL --retry 3 https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst |
+            tar --zstd -xf - --strip-components=1 -C toolchain
+          export PATH="$PWD/toolchain/bin:$PATH"
+          echo "$PWD/toolchain/bin" >> "$GITHUB_PATH"
+          lean --version | grep -F 'version 4.19.0'
+          curl -fsSL --retry 3 "https://codeload.github.com/leanprover/lean4checker/tar.gz/$CHECKER_REF" |
+            tar -xz --strip-components=1 -C checker
+          cd checker
+          lake build Lean4Checker lean4checker
+          .lake/build/bin/lean4checker Init.Prelude
+      - name: Read pinned files, check one module at a time and replay in the kernel
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 6291456
+          python3 -u - <<'PY'
+          import hashlib, json, os, pathlib, re, subprocess, time, urllib.request
+          Path = pathlib.Path
+          base = '2243e27cd9d8ec477c9c900cb7fc1a2daecdb008'
+          repo = 'https://raw.githubusercontent.com/taco-jpg/p196-algorithm/'
+          def read(ref, path):
+              assert re.fullmatch('[a-f0-9]{40}', ref)
+              assert re.fullmatch(r'[A-Za-z0-9_./-]+', path) and '..' not in path
+              for attempt in range(5):
+                  try:
+                      with urllib.request.urlopen(repo + ref + '/' + path, timeout=40) as fh:
+                          data = fh.read(2_000_001)
+                      assert len(data) <= 2_000_000
+                      return data
+                  except OSError:
+                      if attempt == 4: raise
+                      time.sleep(2 + 2*attempt)
+          items = json.loads(read(os.environ['GITHUB_SHA'], 'research/checkpoints/folded-dfa-196-fusion/universal-profiles-594/ci-intake.json'))
+          assert 1 <= len(items) <= 12
+          checker = str(Path('checker/.lake/build/bin/lean4checker').resolve())
+          out = Path('modules').resolve()
+          out.mkdir()
+          os.chdir(out)
+          os.environ['LEAN_PATH'] = str(out)
+          seen = {}
+          def compile_module(name, data):
+              assert re.fullmatch(r'[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*', name)
+              if name in seen: return seen[name]
+              assert len(seen) < 110
+              seen[name] = False
+              for dep in re.findall(r'^import\s+(P196\.[\w.]+)', data.decode(), re.M):
+                  if dep not in seen:
+                      compile_module(dep, read(base, 'lean/' + dep.replace('.', '/') + '.lean'))
+                  if not seen[dep]:
+                      print('Unavailable dependency', name, dep)
+                      return False
+              path = Path(name.replace('.', '/')+'.lean')
+              path.parent.mkdir(exist_ok=True, parents=True)
+              path.write_bytes(data)
+              obj = path.with_suffix('.olean')
+              print('SOURCE', name, hashlib.sha256(data).hexdigest(), flush=True)
+              p = subprocess.run(['lean','-j1','-o',str(obj),str(path)], timeout=360)
+              if p.returncode:
+                  print('COMPILE_FAILED', name)
+                  return False
+              print('COMPILED', name, hashlib.sha256(obj.read_bytes()).hexdigest())
+              seen[name] = True
+              return True
+          success = True
+          for item in items:
+              ref, path, name, pin = item
+              assert re.fullmatch('[A-Za-z][A-Za-z0-9_]{1,80}', name)
+              assert path.startswith('research/checkpoints/') and path.endswith(('.lean.txt','.lean'))
+              src = read(ref, path)
+              assert hashlib.sha1(b'blob %d\0'%len(src)+src).hexdigest() == pin
+              assert not re.search(rb'\b(?:sorry|admit|native_decide|axiom|unsafe|run_cmd|initialize)\b|#eval|#run',src)
+              assert name not in seen
+              print('INTAKE', ref, path, name, pin)
+              success = compile_module(name, src) and success
+          for name, ok in seen.items():
+              if not ok: continue
+              p = subprocess.run([checker, name], timeout=300)
+              print('KERNEL', name, p.returncode)
+              success = success and p.returncode == 0
+          assert success
+          PY
