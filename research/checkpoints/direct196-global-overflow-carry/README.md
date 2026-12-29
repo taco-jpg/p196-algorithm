@@ -110,3 +110,15 @@ The [first attempt](logs/ScalarLift-01) omitted v≤18 in the reverse implicatio
 In `ten_iff_mismatch`, f(i+1)=10 detects precisely when the outgoing low carry differs from the incoming reflected carry. This forces r(i)=9. When only f(i)=10, `growing_coefficient` forces r(i)=q(i)+10 below 9 and r(i)+10=q(i) above 9. When both residues avoid 10 that theorem gives the exact equation r(i)+f(i)=q(i)+9 c(i). These statements use the entire actual growing image and do not require a common outer state.
 
 The [first proof attempt](logs/GrowingAmbiguity-01) left the output as an unfolded modular term in one hypothesis. [Specifying the same emitted digit explicitly](logs/GrowingAmbiguity-02) closed all four new endpoints in 13.387, 5.251 and 0.775 seconds. `image_law` uses only propext and Quot.sound. The other three use those and Classical.choice. Only the new module went through the shared verification queue.
+
+## Extension 10. An exact scan with twelve states
+
+[SignedDelay](P196/Direct196Overflow/SignedDelay.lean.txt) retains the sign information lost by the mod-11 residue. Start T(0)=1. At each i<W, compute U(i)=q(i)+2−T(i) and obtain T(i+1) by interchanging 0 with 11 in U(i), fixing the other values. Define D(i)=min(9,max(U(i)−1,0)). These inputs and outputs are evaluated from q alone.
+
+For each whole growing image r→q, `full_scan_eq` proves T(i)=s(i)+a(i)+1−c(i) including both extreme cuts. The theorem `reduced_decode` gives 0≤U(i)≤11 without truncation in its defining subtraction. It proves
+
+    r(i) = D(i) + 9 a(i+1).
+
+For U(i)=0, (a(i+1),c(i))=(1,0). For U(i)=11 the pair is (0,1). Otherwise a(i+1)=c(i). The identity `growing_carry_difference` proves that two parents agree at position i exactly when their outgoing low carries agree. This includes arbitrarily long runs of residual 10. The span of candidate coefficients is now given by a single deterministic word D. Existence of a physically realizable bit choice still requires a converse.
+
+[All three endpoints](logs/SignedDelay-01) passed in 43.270, 9.994 and 1.657 seconds on the first attempt. Only propext, Classical.choice and Quot.sound occur. The object was staged directly on the checked GrowingAmbiguity import.
