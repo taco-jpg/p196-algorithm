@@ -1,0 +1,1 @@
+Partial only: shard02 verifies 16 further modules and 11 endpoints, including highest-density old6/head19 and old22/head19 coverage gates and worst C graph gate. Combined shards01–02 cover all 32 benchmark modules and 18 endpoints; no final combined eventual rank theorem yet. Exact original source-only custody a41b8f0f9798e7a8ad258d332b2ccea7b6997f2f.
