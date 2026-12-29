@@ -1,0 +1,368 @@
+import P196.Foundations.LychrelDigitSums
+
+namespace FoldedDFACompactObstruction
+open Lychrel196
+
+set_option maxRecDepth 16000
+set_option maxHeartbeats 2500000
+
+private theorem iterateAccepted (accept : Nat → Prop)
+    (closed : ∀ n, accept n → accept (step n)) (n : Nat)
+    (start : accept n) (t : Nat) : accept (orbit n t) := by
+  induction t with
+  | zero => exact start
+  | succ t ih => exact closed _ ih
+
+private theorem boundedFuel (digits n acc fuel : Nat)
+    (hn : n < 10^digits) (hf : digits ≤ fuel) :
+    reverseFuel fuel n acc = reverseFuel digits n acc := by
+  induction digits generalizing n acc fuel with
+  | zero =>
+    have hz : n = 0 := by simpa using hn
+    subst n
+    cases fuel <;> rfl
+  | succ k ih =>
+    cases fuel with
+    | zero => omega
+    | succ f =>
+      by_cases h : n = 0
+      · simp [reverseFuel, h]
+      · have small : n / 10 < 10^k := by
+          rw [Nat.pow_succ] at hn
+          omega
+        have enough : k ≤ f := by omega
+        simpa only [reverseFuel, h, if_false] using
+          ih (n / 10) (10 * acc + n % 10) f small enough
+
+private theorem boundedReverse (n k : Nat) (h : n < 10^k) (hn : k ≤ n) :
+    reverse10 n = reverseFuel k n 0 :=
+  boundedFuel k n 0 n h hn
+
+private theorem boundedStep (n k : Nat) (h : n < 10^k) (hn : k ≤ n) :
+    step n = n + reverseFuel k n 0 :=
+  congrArg (n + ·) (boundedReverse n k h hn)
+
+private theorem advance (n t a b : Nat)
+    (start : orbit n t = a) (next : step a = b) :
+    orbit n (t+1) = b := by
+  rw [orbit, start, next]
+
+private theorem resume_10_move_0 :
+    step 100059934900000 = 100069374850001 := by
+  rw [boundedStep 100059934900000 15 (by decide) (by decide)]
+  decide +kernel
+
+private theorem resume_10_move_1 :
+    step 100069374850001 = 200127848810002 := by
+  rw [boundedStep 100069374850001 15 (by decide) (by decide)]
+  decide +kernel
+
+private theorem resume_10_move_2 :
+    step 200127848810002 = 400146697531004 := by
+  rw [boundedStep 200127848810002 15 (by decide) (by decide)]
+  decide +kernel
+
+private theorem resume_10_move_3 :
+    step 400146697531004 = 800282494172008 := by
+  rw [boundedStep 400146697531004 15 (by decide) (by decide)]
+  decide +kernel
+
+private theorem resume_10_move_4 :
+    step 800282494172008 = 1600553988454016 := by
+  rw [boundedStep 800282494172008 15 (by decide) (by decide)]
+  decide +kernel
+
+private theorem resume_10_move_5 :
+    step 1600553988454016 = 7705102882004077 := by
+  rw [boundedStep 1600553988454016 16 (by decide) (by decide)]
+  decide +kernel
+
+private theorem resume_10_move_6 :
+    step 7705102882004077 = 15409105764019154 := by
+  rw [boundedStep 7705102882004077 16 (by decide) (by decide)]
+  decide +kernel
+
+private theorem resume_10_move_7 :
+    step 15409105764019154 = 60600152514209605 := by
+  rw [boundedStep 15409105764019154 17 (by decide) (by decide)]
+  decide +kernel
+
+private theorem resume_10_move_8 :
+    step 60600152514209605 = 111290394039310211 := by
+  rw [boundedStep 60600152514209605 17 (by decide) (by decide)]
+  decide +kernel
+
+private theorem resume_10_move_9 :
+    step 111290394039310211 = 223304324532402322 := by
+  rw [boundedStep 111290394039310211 18 (by decide) (by decide)]
+  decide +kernel
+
+private theorem resume_10_move_10 :
+    step 223304324532402322 = 446508559955805644 := by
+  rw [boundedStep 223304324532402322 18 (by decide) (by decide)]
+  decide +kernel
+
+theorem resume_10_terminates : Palindrome (orbit 100059934900000 11) := by
+  have h0 : orbit 100059934900000 0 = 100059934900000 := rfl
+  have h1 := advance 100059934900000 0 _ _ h0 resume_10_move_0
+  have h2 := advance 100059934900000 1 _ _ h1 resume_10_move_1
+  have h3 := advance 100059934900000 2 _ _ h2 resume_10_move_2
+  have h4 := advance 100059934900000 3 _ _ h3 resume_10_move_3
+  have h5 := advance 100059934900000 4 _ _ h4 resume_10_move_4
+  have h6 := advance 100059934900000 5 _ _ h5 resume_10_move_5
+  have h7 := advance 100059934900000 6 _ _ h6 resume_10_move_6
+  have h8 := advance 100059934900000 7 _ _ h7 resume_10_move_7
+  have h9 := advance 100059934900000 8 _ _ h8 resume_10_move_8
+  have h10 := advance 100059934900000 9 _ _ h9 resume_10_move_9
+  have h11 := advance 100059934900000 10 _ _ h10 resume_10_move_10
+  rw [h11]
+  unfold Palindrome
+  rw [boundedReverse 446508559955805644 18 (by decide) (by decide)]
+  decide +kernel
+
+theorem resume_10 (accept : Nat → Prop)
+    (seed : accept 196)
+    (closed : ∀ n, accept n → accept (step n))
+    (safe : ∀ n, accept n → ¬ Palindrome n)
+    (alias0 : accept (orbit 196 59) → accept 100059934900000)
+    : False := by
+  have h0 := alias0 (iterateAccepted accept closed 196 seed 59)
+  exact safe _ (iterateAccepted accept closed 100059934900000 h0 11) resume_10_terminates
+
+#print axioms resume_10
+
+private theorem resume_11_move_0 :
+    step 100045915000000 = 100046434540001 := by
+  rw [boundedStep 100045915000000 15 (by decide) (by decide)]
+  decide +kernel
+
+private theorem resume_11_move_1 :
+    step 100046434540001 = 200091869180002 := by
+  rw [boundedStep 100046434540001 15 (by decide) (by decide)]
+  decide +kernel
+
+private theorem resume_11_move_2 :
+    step 200091869180002 = 400173837370004 := by
+  rw [boundedStep 200091869180002 15 (by decide) (by decide)]
+  decide +kernel
+
+private theorem resume_11_move_3 :
+    step 400173837370004 = 800247575741008 := by
+  rw [boundedStep 400173837370004 15 (by decide) (by decide)]
+  decide +kernel
+
+private theorem resume_11_move_4 :
+    step 800247575741008 = 1600395151483016 := by
+  rw [boundedStep 800247575741008 15 (by decide) (by decide)]
+  decide +kernel
+
+private theorem resume_11_move_5 :
+    step 1600395151483016 = 7704236667413077 := by
+  rw [boundedStep 1600395151483016 16 (by decide) (by decide)]
+  decide +kernel
+
+private theorem resume_11_move_6 :
+    step 7704236667413077 = 15407384333737154 := by
+  rw [boundedStep 7704236667413077 16 (by decide) (by decide)]
+  decide +kernel
+
+private theorem resume_11_move_7 :
+    step 15407384333737154 = 60581117682107605 := by
+  rw [boundedStep 15407384333737154 17 (by decide) (by decide)]
+  decide +kernel
+
+private theorem resume_11_move_8 :
+    step 60581117682107605 = 111251246353226111 := by
+  rw [boundedStep 60581117682107605 17 (by decide) (by decide)]
+  decide +kernel
+
+private theorem resume_11_move_9 :
+    step 111251246353226111 = 222873599995378222 := by
+  rw [boundedStep 111251246353226111 18 (by decide) (by decide)]
+  decide +kernel
+
+theorem resume_11_terminates : Palindrome (orbit 100045915000000 10) := by
+  have h0 : orbit 100045915000000 0 = 100045915000000 := rfl
+  have h1 := advance 100045915000000 0 _ _ h0 resume_11_move_0
+  have h2 := advance 100045915000000 1 _ _ h1 resume_11_move_1
+  have h3 := advance 100045915000000 2 _ _ h2 resume_11_move_2
+  have h4 := advance 100045915000000 3 _ _ h3 resume_11_move_3
+  have h5 := advance 100045915000000 4 _ _ h4 resume_11_move_4
+  have h6 := advance 100045915000000 5 _ _ h5 resume_11_move_5
+  have h7 := advance 100045915000000 6 _ _ h6 resume_11_move_6
+  have h8 := advance 100045915000000 7 _ _ h7 resume_11_move_7
+  have h9 := advance 100045915000000 8 _ _ h8 resume_11_move_8
+  have h10 := advance 100045915000000 9 _ _ h9 resume_11_move_9
+  rw [h10]
+  unfold Palindrome
+  rw [boundedReverse 222873599995378222 18 (by decide) (by decide)]
+  decide +kernel
+
+theorem resume_11 (accept : Nat → Prop)
+    (seed : accept 196)
+    (closed : ∀ n, accept n → accept (step n))
+    (safe : ∀ n, accept n → ¬ Palindrome n)
+    (alias0 : accept (orbit 196 109) → accept 100045915000000)
+    : False := by
+  have h0 := alias0 (iterateAccepted accept closed 196 seed 109)
+  exact safe _ (iterateAccepted accept closed 100045915000000 h0 10) resume_11_terminates
+
+#print axioms resume_11
+
+private theorem reset_hinted_0_move_0 :
+    step 100045915000000 = 100046434540001 := by
+  rw [boundedStep 100045915000000 15 (by decide) (by decide)]
+  decide +kernel
+
+private theorem reset_hinted_0_move_1 :
+    step 100046434540001 = 200091869180002 := by
+  rw [boundedStep 100046434540001 15 (by decide) (by decide)]
+  decide +kernel
+
+private theorem reset_hinted_0_move_2 :
+    step 200091869180002 = 400173837370004 := by
+  rw [boundedStep 200091869180002 15 (by decide) (by decide)]
+  decide +kernel
+
+private theorem reset_hinted_0_move_3 :
+    step 400173837370004 = 800247575741008 := by
+  rw [boundedStep 400173837370004 15 (by decide) (by decide)]
+  decide +kernel
+
+private theorem reset_hinted_0_move_4 :
+    step 800247575741008 = 1600395151483016 := by
+  rw [boundedStep 800247575741008 15 (by decide) (by decide)]
+  decide +kernel
+
+private theorem reset_hinted_0_move_5 :
+    step 1600395151483016 = 7704236667413077 := by
+  rw [boundedStep 1600395151483016 16 (by decide) (by decide)]
+  decide +kernel
+
+private theorem reset_hinted_0_move_6 :
+    step 7704236667413077 = 15407384333737154 := by
+  rw [boundedStep 7704236667413077 16 (by decide) (by decide)]
+  decide +kernel
+
+private theorem reset_hinted_0_move_7 :
+    step 15407384333737154 = 60581117682107605 := by
+  rw [boundedStep 15407384333737154 17 (by decide) (by decide)]
+  decide +kernel
+
+private theorem reset_hinted_0_move_8 :
+    step 60581117682107605 = 111251246353226111 := by
+  rw [boundedStep 60581117682107605 17 (by decide) (by decide)]
+  decide +kernel
+
+private theorem reset_hinted_0_move_9 :
+    step 111251246353226111 = 222873599995378222 := by
+  rw [boundedStep 111251246353226111 18 (by decide) (by decide)]
+  decide +kernel
+
+theorem reset_hinted_0_terminates : Palindrome (orbit 100045915000000 10) := by
+  have h0 : orbit 100045915000000 0 = 100045915000000 := rfl
+  have h1 := advance 100045915000000 0 _ _ h0 reset_hinted_0_move_0
+  have h2 := advance 100045915000000 1 _ _ h1 reset_hinted_0_move_1
+  have h3 := advance 100045915000000 2 _ _ h2 reset_hinted_0_move_2
+  have h4 := advance 100045915000000 3 _ _ h3 reset_hinted_0_move_3
+  have h5 := advance 100045915000000 4 _ _ h4 reset_hinted_0_move_4
+  have h6 := advance 100045915000000 5 _ _ h5 reset_hinted_0_move_5
+  have h7 := advance 100045915000000 6 _ _ h6 reset_hinted_0_move_6
+  have h8 := advance 100045915000000 7 _ _ h7 reset_hinted_0_move_7
+  have h9 := advance 100045915000000 8 _ _ h8 reset_hinted_0_move_8
+  have h10 := advance 100045915000000 9 _ _ h9 reset_hinted_0_move_9
+  rw [h10]
+  unfold Palindrome
+  rw [boundedReverse 222873599995378222 18 (by decide) (by decide)]
+  decide +kernel
+
+theorem reset_hinted_0 (accept : Nat → Prop)
+    (seed : accept 196)
+    (closed : ∀ n, accept n → accept (step n))
+    (safe : ∀ n, accept n → ¬ Palindrome n)
+    (alias0 : accept (orbit 196 118) → accept 100045915000000)
+    : False := by
+  have h0 := alias0 (iterateAccepted accept closed 196 seed 118)
+  exact safe _ (iterateAccepted accept closed 100045915000000 h0 10) reset_hinted_0_terminates
+
+#print axioms reset_hinted_0
+
+private theorem reset_hinted_1_move_0 :
+    step 100045915000000 = 100046434540001 := by
+  rw [boundedStep 100045915000000 15 (by decide) (by decide)]
+  decide +kernel
+
+private theorem reset_hinted_1_move_1 :
+    step 100046434540001 = 200091869180002 := by
+  rw [boundedStep 100046434540001 15 (by decide) (by decide)]
+  decide +kernel
+
+private theorem reset_hinted_1_move_2 :
+    step 200091869180002 = 400173837370004 := by
+  rw [boundedStep 200091869180002 15 (by decide) (by decide)]
+  decide +kernel
+
+private theorem reset_hinted_1_move_3 :
+    step 400173837370004 = 800247575741008 := by
+  rw [boundedStep 400173837370004 15 (by decide) (by decide)]
+  decide +kernel
+
+private theorem reset_hinted_1_move_4 :
+    step 800247575741008 = 1600395151483016 := by
+  rw [boundedStep 800247575741008 15 (by decide) (by decide)]
+  decide +kernel
+
+private theorem reset_hinted_1_move_5 :
+    step 1600395151483016 = 7704236667413077 := by
+  rw [boundedStep 1600395151483016 16 (by decide) (by decide)]
+  decide +kernel
+
+private theorem reset_hinted_1_move_6 :
+    step 7704236667413077 = 15407384333737154 := by
+  rw [boundedStep 7704236667413077 16 (by decide) (by decide)]
+  decide +kernel
+
+private theorem reset_hinted_1_move_7 :
+    step 15407384333737154 = 60581117682107605 := by
+  rw [boundedStep 15407384333737154 17 (by decide) (by decide)]
+  decide +kernel
+
+private theorem reset_hinted_1_move_8 :
+    step 60581117682107605 = 111251246353226111 := by
+  rw [boundedStep 60581117682107605 17 (by decide) (by decide)]
+  decide +kernel
+
+private theorem reset_hinted_1_move_9 :
+    step 111251246353226111 = 222873599995378222 := by
+  rw [boundedStep 111251246353226111 18 (by decide) (by decide)]
+  decide +kernel
+
+theorem reset_hinted_1_terminates : Palindrome (orbit 100045915000000 10) := by
+  have h0 : orbit 100045915000000 0 = 100045915000000 := rfl
+  have h1 := advance 100045915000000 0 _ _ h0 reset_hinted_1_move_0
+  have h2 := advance 100045915000000 1 _ _ h1 reset_hinted_1_move_1
+  have h3 := advance 100045915000000 2 _ _ h2 reset_hinted_1_move_2
+  have h4 := advance 100045915000000 3 _ _ h3 reset_hinted_1_move_3
+  have h5 := advance 100045915000000 4 _ _ h4 reset_hinted_1_move_4
+  have h6 := advance 100045915000000 5 _ _ h5 reset_hinted_1_move_5
+  have h7 := advance 100045915000000 6 _ _ h6 reset_hinted_1_move_6
+  have h8 := advance 100045915000000 7 _ _ h7 reset_hinted_1_move_7
+  have h9 := advance 100045915000000 8 _ _ h8 reset_hinted_1_move_8
+  have h10 := advance 100045915000000 9 _ _ h9 reset_hinted_1_move_9
+  rw [h10]
+  unfold Palindrome
+  rw [boundedReverse 222873599995378222 18 (by decide) (by decide)]
+  decide +kernel
+
+theorem reset_hinted_1 (accept : Nat → Prop)
+    (seed : accept 196)
+    (closed : ∀ n, accept n → accept (step n))
+    (safe : ∀ n, accept n → ¬ Palindrome n)
+    (alias0 : accept (orbit 196 109) → accept 100045915000000)
+    : False := by
+  have h0 := alias0 (iterateAccepted accept closed 196 seed 109)
+  exact safe _ (iterateAccepted accept closed 100045915000000 h0 10) reset_hinted_1_terminates
+
+#print axioms reset_hinted_1
+
+end FoldedDFACompactObstruction

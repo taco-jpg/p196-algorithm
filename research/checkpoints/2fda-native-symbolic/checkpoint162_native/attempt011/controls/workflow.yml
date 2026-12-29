@@ -1,0 +1,280 @@
+name: P196 CP162 exact native continuation
+'on':
+  push:
+    branches:
+      - research/2fda-checkpoint162-native
+    paths:
+      - 'research/checkpoints/2fda-native-symbolic/checkpoint162_native/native162-inputs.json'
+      - 'research/checkpoints/2fda-native-symbolic/checkpoint162_native/native162_driver.py'
+      - 'research/checkpoints/2fda-native-symbolic/checkpoint162_native/runtime_bootstrap.py'
+      - '.github/workflows/2fda-checkpoint162-native.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-2fda-checkpoint162-native
+  cancel-in-progress: false
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 345
+    env:
+      LEAN_NUM_THREADS: '1'
+      P196_PACKET: 'research/checkpoints/2fda-native-symbolic/checkpoint162_native'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Preserve exact controls and check syntax
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import ast,hashlib,json,os,pathlib,shutil
+          root=pathlib.Path(os.environ["P196_PACKET"])
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"p196-2fda-native162"/"evidence"/"controls"
+          out.mkdir(parents=True)
+          pins={"driver":{"blob":"26cba655829a0c4b45ae26cd4f9b99f78fc19b7a","sha256":"2f9220f983f1939d794334ceb92cad3da5606ed7c759bf344f9ebe535ab56454","bytes":17912},"bootstrap":{"blob":"a68b0543c4ab5930fe340af1bb3f8cf0fe85d1cb","sha256":"9882d095da07f2890bd6909cfd3d9aed1def19fbba409769a45e399ec3eef194","bytes":6570},"inputs":{"blob":"aaf93f0405e54b10deeba4079703e60f8712303d","sha256":"30192492203e2f366cca5ba4363d75262bd0d031b9c23411cfabbff02e2bc7b0","bytes":1250273}}
+          for key,name in [("driver","native162_driver.py"),("bootstrap","runtime_bootstrap.py"),("inputs","native162-inputs.json")]:
+              raw=(root/name).read_bytes();pin=pins[key]
+              assert len(raw)==pin["bytes"] and hashlib.sha256(raw).hexdigest()==pin["sha256"]
+              assert hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()==pin["blob"]
+              if name.endswith(".py"):ast.parse(raw)
+              shutil.copyfile(root/name,out/name)
+          shutil.copyfile(".github/workflows/2fda-checkpoint162-native.yml",out/"workflow.yml.txt")
+          print("EXACT_CONTROLS_AND_PYTHON_SYNTAX_PASS")
+          PY
+      - name: Download existing exact tools-only runtime
+        uses: actions/download-artifact@v4
+        with:
+          name: p196-native-runtime-51633588102-1
+          repository: taco-jpg/p196-algorithm
+          run-id: 51633588102
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/p196-runtime-download
+      - name: Verify and restore exact runtime
+        id: runtime
+        timeout-minutes: 20
+        env:
+          P196_RUNTIME_DOWNLOAD: ${{ runner.temp }}/p196-runtime-download
+        run: python3 "$P196_PACKET/runtime_bootstrap.py"
+      - name: Download 195 exact accepted provider pairs
+        uses: actions/download-artifact@v4
+        with:
+          name: p196-2fda-native162-parents-52475902091-1
+          repository: taco-jpg/p196-algorithm
+          run-id: 52475902091
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/p196-parent-reuse
+      - name: Restore accepted provider pairs without proof execution
+        id: materialize
+        timeout-minutes: 35
+        env:
+          GH_TOKEN: ${{ github.token }}
+          P196_PARENT_REUSE: ${{ runner.temp }}/p196-parent-reuse
+        run: python3 "$P196_PACKET/native162_driver.py" materialize
+      - name: Preserve original provider materialization
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-2fda-native162-parents-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-2fda-native162/parents
+            ${{ runner.temp }}/p196-2fda-native162/evidence/materialization.json
+            ${{ runner.temp }}/p196-2fda-native162/evidence/runtime.json
+            ${{ runner.temp }}/p196-2fda-native162/evidence/runtime-originals
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 90
+      - name: Native gates cap-e-tiny-fifth-obstruction
+        if: ${{ steps.runtime.outcome == 'success' && steps.materialize.outcome == 'success' }}
+        timeout-minutes: 63
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 "$P196_PACKET/native162_driver.py" target cap-e-tiny-fifth-obstruction
+      - name: Preserve original cap-e-tiny-fifth-obstruction outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-2fda-native162-cap-e-tiny-fifth-obstruction-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-2fda-native162/evidence/cap-e-tiny-fifth-obstruction
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 90
+      - name: Native gates construction-twelve-eighteen-five-incoming
+        if: ${{ steps.runtime.outcome == 'success' && steps.materialize.outcome == 'success' }}
+        timeout-minutes: 63
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 "$P196_PACKET/native162_driver.py" target construction-twelve-eighteen-five-incoming
+      - name: Preserve original construction-twelve-eighteen-five-incoming outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-2fda-native162-construction-twelve-eighteen-five-incoming-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-2fda-native162/evidence/construction-twelve-eighteen-five-incoming
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 90
+      - name: Native gates construction-fourteen-two-one-continuation
+        if: ${{ steps.runtime.outcome == 'success' && steps.materialize.outcome == 'success' }}
+        timeout-minutes: 63
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 "$P196_PACKET/native162_driver.py" target construction-fourteen-two-one-continuation
+      - name: Preserve original construction-fourteen-two-one-continuation outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-2fda-native162-construction-fourteen-two-one-continuation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-2fda-native162/evidence/construction-fourteen-two-one-continuation
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 90
+      - name: Native gates construction-sixteen-eighteen-nine-balances
+        if: ${{ steps.runtime.outcome == 'success' && steps.materialize.outcome == 'success' }}
+        timeout-minutes: 63
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 "$P196_PACKET/native162_driver.py" target construction-sixteen-eighteen-nine-balances
+      - name: Preserve original construction-sixteen-eighteen-nine-balances outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-2fda-native162-construction-sixteen-eighteen-nine-balances-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-2fda-native162/evidence/construction-sixteen-eighteen-nine-balances
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 90
+      - name: Native gates construction-sixteen-eighteen-nine-obstruction
+        if: ${{ steps.runtime.outcome == 'success' && steps.materialize.outcome == 'success' }}
+        timeout-minutes: 63
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 "$P196_PACKET/native162_driver.py" target construction-sixteen-eighteen-nine-obstruction
+      - name: Preserve original construction-sixteen-eighteen-nine-obstruction outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-2fda-native162-construction-sixteen-eighteen-nine-obstruction-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-2fda-native162/evidence/construction-sixteen-eighteen-nine-obstruction
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 90
+      - name: Native gates construction-fifteen-twelve-nine-balances
+        if: ${{ steps.runtime.outcome == 'success' && steps.materialize.outcome == 'success' }}
+        timeout-minutes: 63
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 "$P196_PACKET/native162_driver.py" target construction-fifteen-twelve-nine-balances
+      - name: Preserve original construction-fifteen-twelve-nine-balances outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-2fda-native162-construction-fifteen-twelve-nine-balances-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-2fda-native162/evidence/construction-fifteen-twelve-nine-balances
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 90
+      - name: Native gates construction-fifteen-twelve-nine-incoming
+        if: ${{ steps.runtime.outcome == 'success' && steps.materialize.outcome == 'success' }}
+        timeout-minutes: 63
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 "$P196_PACKET/native162_driver.py" target construction-fifteen-twelve-nine-incoming
+      - name: Preserve original construction-fifteen-twelve-nine-incoming outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-2fda-native162-construction-fifteen-twelve-nine-incoming-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-2fda-native162/evidence/construction-fifteen-twelve-nine-incoming
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 90
+      - name: Native gates construction-fifteen-twelve-nine-history
+        if: ${{ steps.runtime.outcome == 'success' && steps.materialize.outcome == 'success' }}
+        timeout-minutes: 63
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 "$P196_PACKET/native162_driver.py" target construction-fifteen-twelve-nine-history
+      - name: Preserve original construction-fifteen-twelve-nine-history outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-2fda-native162-construction-fifteen-twelve-nine-history-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-2fda-native162/evidence/construction-fifteen-twelve-nine-history
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 90
+      - name: Native gates orbit-band-rzero-incoming
+        if: ${{ steps.runtime.outcome == 'success' && steps.materialize.outcome == 'success' }}
+        timeout-minutes: 63
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 "$P196_PACKET/native162_driver.py" target orbit-band-rzero-incoming
+      - name: Preserve original orbit-band-rzero-incoming outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-2fda-native162-orbit-band-rzero-incoming-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-2fda-native162/evidence/orbit-band-rzero-incoming
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 90
+      - name: Native gates orbit-band-narrow-pone
+        if: ${{ steps.runtime.outcome == 'success' && steps.materialize.outcome == 'success' }}
+        timeout-minutes: 63
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 "$P196_PACKET/native162_driver.py" target orbit-band-narrow-pone
+      - name: Preserve original orbit-band-narrow-pone outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-2fda-native162-orbit-band-narrow-pone-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-2fda-native162/evidence/orbit-band-narrow-pone
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 90
+      - name: Native gates cap-band-exact-source
+        if: ${{ steps.runtime.outcome == 'success' && steps.materialize.outcome == 'success' }}
+        timeout-minutes: 63
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 "$P196_PACKET/native162_driver.py" target cap-band-exact-source
+      - name: Preserve original cap-band-exact-source outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-2fda-native162-cap-band-exact-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-2fda-native162/evidence/cap-band-exact-source
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 90
+      - name: Native gates cap-band-outer-correlation
+        if: ${{ steps.runtime.outcome == 'success' && steps.materialize.outcome == 'success' }}
+        timeout-minutes: 63
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 "$P196_PACKET/native162_driver.py" target cap-band-outer-correlation
+      - name: Preserve original cap-band-outer-correlation outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-2fda-native162-cap-band-outer-correlation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-2fda-native162/evidence/cap-band-outer-correlation
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 90
+      - name: Report all original target outcomes
+        if: always()
+        run: python3 "$P196_PACKET/native162_driver.py" summary
+      - name: Preserve complete original controls and outcomes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-2fda-native162-complete-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-2fda-native162/evidence
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90

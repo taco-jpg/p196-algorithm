@@ -1,0 +1,253 @@
+import P196.Actual196SevenNineNineTwelveThirteenGrowingHistory
+
+/-!
+A bounded refinement of the SAME growing source retained by the current
+seven-nine-nine history. The first source bit is forced to zero; when
+its next two bits are zero, the last bit is zero. Five source shapes
+remain. No whole original r1 exclusion is claimed.
+
+The finite rows below are checked against the complete defining inverse
+relation. Their only exits are accepted actual head-one/large-second
+obstructions. Width-five reflection and actual-time descent preserve
+the SAME preceding rows. No finite-iterate absence is used.
+Source-only; Root owns native acceptance.
+-/
+namespace Actual196TwoFourteenOuterOneZero
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open CarryHistory SevenColumnProjection Direct196Overflow
+open OverflowCarryNormalization SevenColumn
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 40000000
+
+private def twelveFamilyRows : List (List Nat) :=
+  [[12,6,8,7,18],
+   [12,15,8,7,9],
+   [6,7,14,3,4],
+   [3,3,17,1,2],
+   [12,15,8,7,18],
+   [6,7,14,3,9],
+   [3,3,17,1,4],
+   [12,15,8,16,18],
+   [12,15,17,7,9],
+   [6,7,18,13,4],
+   [6,7,18,13,9],
+   [12,15,17,7,18],
+   [6,7,18,13,8],
+   [12,15,17,16,18],
+   [6,7,18,17,18]]
+
+private def twelveFamilyTerminal (word : List Nat) : Bool :=
+  decide (word.getD 0 0 = 1 ∧ 11 ≤ word.getD 1 0)
+
+private def twelveFamilyNonreflective (word : List Nat) : Bool :=
+  decide (word.getD 0 0 ≠ word.getD 4 0 ∨
+    word.getD 1 0 ≠ word.getD 3 0 ∨ word.getD 2 0 % 2 ≠ 0)
+
+private def twelveFamilyRowCheck (word : List Nat) : Bool :=
+  twelveFamilyNonreflective word &&
+    (SevenColumn.prefixPredecessors word).all
+      (fun earlier => twelveFamilyTerminal earlier ||
+        decide (earlier ∈ twelveFamilyRows))
+
+private theorem twelveFamilyRows_checked :
+    twelveFamilyRows.all twelveFamilyRowCheck = true := by
+  decide +kernel
+
+private theorem twelve_family_width
+    (q : Nat → Nat) (L : Nat) (ha : Admissible L q) (hL : 5 ≤ L)
+    (hshape : twelveFamilyNonreflective (wordPrefix q 5) = true) :
+    6 ≤ L := by
+  have hnon : q 0 ≠ q 4 ∨ q 1 ≠ q 3 ∨ q 2 % 2 ≠ 0 := by
+    change decide (q 0 ≠ q 4 ∨ q 1 ≠ q 3 ∨ q 2 % 2 ≠ 0) = true at hshape
+    exact of_decide_eq_true hshape
+  by_cases hfive : L = 5
+  · have hzero := ha.2.2.2.1 0 (by omega)
+    have hone := ha.2.2.2.1 1 (by omega)
+    have hzeroFour : q 0 = q 4 := by simpa only [hfive] using hzero
+    have honeThree : q 1 = q 3 := by simpa only [hfive] using hone
+    have heven : q 2 % 2 = 0 := ha.2.2.2.2 2 (by omega) (by omega)
+    rcases hnon with h | h | h
+    · exact False.elim (h hzeroFour)
+    · exact False.elim (h honeThree)
+    · exact False.elim (h heven)
+  · omega
+
+
+
+/-- Every actual occurrence of a table row descends to an earlier table
+row or to an already excluded actual row. The table does not assert
+generic realizability, and no finite-iterate absence is used. -/
+private theorem actual_twelve_family_rows_impossible (t : Nat) :
+    ∀ (L : Nat) (digits : Nat → Nat), 5 ≤ L →
+      Canonical (orbit 196 t) digits L →
+      wordPrefix (columnSum digits L) 5 ∈ twelveFamilyRows →
+      False := by
+  induction t using Nat.strongRecOn with
+  | ind t ih =>
+      intro L digits hL hd hmem
+      have hchecked := (List.all_eq_true.mp twelveFamilyRows_checked)
+        (wordPrefix (columnSum digits L) 5) hmem
+      have hparts := Bool.and_eq_true_iff.mp hchecked
+      have ha : Admissible L (columnSum digits L) :=
+        canonical_admissible _ _ _ hd
+      have hL6 := twelve_family_width (columnSum digits L) L ha hL hparts.1
+      have ht := Actual196FourteenSourceNineReturnSlice.actual_width_four_positive
+        t L digits (by omega) hd
+      obtain ⟨earlier,K,he,hwidth,hcols⟩ :=
+        Direct196Overflow.ZeroGapASecondActual.previous_columns t L digits ht hd
+      let q := columnSum earlier K
+      have hq : Admissible K q := canonical_admissible _ _ _ he
+      change nextWidth q K = L at hwidth
+      change ∀ i, i < L → nextColumns q K i = columnSum digits L i at hcols
+      have hmax : nextWidth q K ≤ K+1 := by
+        unfold nextWidth
+        split <;> omega
+      have hK5 : 5 ≤ K := by omega
+      have hforward : wordPrefix (nextColumns q K) 5 =
+          wordPrefix (columnSum digits L) 5 := by
+        change [nextColumns q K 0,nextColumns q K 1,nextColumns q K 2,
+          nextColumns q K 3,nextColumns q K 4] =
+          [columnSum digits L 0,columnSum digits L 1,columnSum digits L 2,
+            columnSum digits L 3,columnSum digits L 4]
+        rw [hcols 0 (by omega),hcols 1 (by omega),hcols 2 (by omega),
+          hcols 3 (by omega),hcols 4 (by omega)]
+      have hactual := SevenColumnProjection.actual_mem_prefixPredecessors
+        q K 5 hq (by decide) hK5
+      rw [hforward] at hactual
+      have hchoice :
+          (twelveFamilyTerminal (wordPrefix q 5) ||
+            decide (wordPrefix q 5 ∈ twelveFamilyRows)) = true :=
+        (List.all_eq_true.mp hparts.2) (wordPrefix q 5) hactual
+      rcases Bool.or_eq_true_iff.mp hchoice with hterminal | hearlier
+      · have hbad : q 0 = 1 ∧ 11 ≤ q 1 := by
+          change decide (q 0 = 1 ∧ 11 ≤ q 1) = true at hterminal
+          exact of_decide_eq_true hterminal
+        have htprev :=
+          Actual196FourteenSourceNineReturnSlice.actual_width_four_positive
+            (t-1) K earlier (by omega) he
+        exact Actual196FourteenSourceNineReturnSlice.actual_one_large_impossible
+          (t-1) K earlier htprev (by omega) he hbad.1 hbad.2
+      · exact ih (t-1) (by omega) K earlier hK5 he (of_decide_eq_true hearlier)
+
+
+
+private theorem actual_twelve_fifteen_family_impossible
+    (t L b c n : Nat) (digits : Nat → Nat)
+    (hb : b < 2) (hc : c < 2) (hn : n < 2) (hcn : c ≤ n)
+    (hL : 5 ≤ L) (hd : Canonical (orbit 196 t) digits L)
+    (hp : wordPrefix (columnSum digits L) 5 =
+      [12,15,8+9*b,7+9*c,9+9*n]) : False := by
+  apply actual_twelve_family_rows_impossible t L digits hL hd
+  rw [hp]
+  have hbCases : b = 0 ∨ b = 1 := by omega
+  have hcCases : c = 0 ∨ c = 1 := by omega
+  have hnCases : n = 0 ∨ n = 1 := by omega
+  rcases hbCases with rfl | rfl <;>
+    rcases hcCases with rfl | rfl <;>
+    rcases hnCases with rfl | rfl
+  all_goals first | omega | decide +kernel
+
+private theorem actual_twelve_six_eight_seven_eighteen_impossible
+    (t L : Nat) (digits : Nat → Nat) (hL : 5 ≤ L)
+    (hd : Canonical (orbit 196 t) digits L)
+    (hp : wordPrefix (columnSum digits L) 5 = [12,6,8,7,18]) : False := by
+  apply actual_twelve_family_rows_impossible t L digits hL hd
+  rw [hp]
+  decide +kernel
+
+/-- Restrict the very same supplied source bits; no original outer
+parameter is identified with them. The five remaining shapes stay open. -/
+theorem actual_twelve_source_remaining_bits
+    (t L a b c n : Nat) (digits : Nat → Nat)
+    (ha : a < 2) (hb : b < 2) (hc : c < 2) (hn : n < 2) (hcn : c ≤ n)
+    (hL : 5 ≤ L) (hd : Canonical (orbit 196 t) digits L)
+    (hp : wordPrefix (columnSum digits L) 5 =
+      [12,6+9*a,8+9*b,7+9*c,9+9*n]) :
+    a = 0 ∧ (b = 0 ∧ c = 0 → n = 0) := by
+  have ha0 : a = 0 := by
+    by_cases hz : a = 0
+    · exact hz
+    · have ha1 : a = 1 := by omega
+      have hp1 : wordPrefix (columnSum digits L) 5 =
+          [12,15,8+9*b,7+9*c,9+9*n] := by
+        simpa only [ha1,Nat.mul_one,Nat.reduceAdd] using hp
+      exact False.elim
+        (actual_twelve_fifteen_family_impossible t L b c n digits
+          hb hc hn hcn hL hd hp1)
+  refine ⟨ha0,?_⟩
+  rintro ⟨hb0,hc0⟩
+  by_cases hn0 : n = 0
+  · exact hn0
+  · have hn1 : n = 1 := by omega
+    have hfixed : wordPrefix (columnSum digits L) 5 = [12,6,8,7,18] := by
+      simpa only [ha0,hb0,hc0,hn1,Nat.mul_zero,Nat.mul_one,
+        Nat.add_zero,Nat.reduceAdd] using hp
+    exact False.elim
+      (actual_twelve_six_eight_seven_eighteen_impossible t L digits hL hd hfixed)
+structure SevenNineNineTwelveThirteenRemainingHistory
+    (t L : Nat) (digits : Nat → Nat) : Prop where
+  previous : SevenNineNineTwelveThirteenGrowingHistory t L digits
+  canonical : Canonical (orbit 196 t) digits L
+  width : 5 ≤ L
+  «prefix» : wordPrefix (columnSum digits L) 5 = [7,9,9,12,13]
+  earlier :
+    ∃ previous K, Canonical (orbit 196 (t-1)) previous K ∧ K = L ∧
+      nextWidth (columnSum previous K) K = L ∧
+      (∀ i, i < L → nextColumns (columnSum previous K) K i =
+        columnSum digits L i) ∧
+      DecimalDigits.carry (columnSum previous K) K = 0 ∧
+      NoOverflow [7,9,9,12,13] (wordPrefix (columnSum previous K) 5) 0 0 ∧
+      wordPrefix (columnSum previous K) 5 = [3,9,14,15,16] ∧
+      ∃ w H a b c n, Canonical (orbit 196 (t-1-1)) w H ∧ 5 ≤ H ∧ H+1 = K ∧
+        nextWidth (columnSum w H) H = K ∧
+        (∀ i, i < K → nextColumns (columnSum w H) H i = columnSum previous K i) ∧
+        DecimalDigits.carry (columnSum w H) H = 1 ∧
+        OverflowTail [9,14,15,16] (segment (columnSum w H) 1 4) 12 1 1 ∧
+        a < 2 ∧ b < 2 ∧ c < 2 ∧ n < 2 ∧ c ≤ n ∧
+        wordPrefix (columnSum w H) 5 = [12,6+9*a,8+9*b,7+9*c,9+9*n] ∧
+        a = 0 ∧ (b = 0 ∧ c = 0 → n = 0)
+
+
+theorem refine_seven_nine_nine_twelve_thirteen_remaining
+    (t L : Nat) (digits : Nat → Nat)
+    (history : SevenNineNineTwelveThirteenGrowingHistory t L digits) :
+    SevenNineNineTwelveThirteenRemainingHistory t L digits := by
+  obtain ⟨e,K,he,hKL,hw,hcols,hng,hno,hs,w,H,a,b,c,n,hW,hH,hHK,
+    ww,wcols,wg,wtail,ha,hb,hc,hn,hcn,wp⟩ := history.earlier
+  have hbits := actual_twelve_source_remaining_bits
+    (t-1-1) H a b c n w ha hb hc hn hcn hH hW wp
+  exact ⟨history,history.canonical,history.width,history.«prefix»,
+    e,K,he,hKL,hw,hcols,hng,hno,hs,w,H,a,b,c,n,hW,hH,hHK,ww,wcols,
+    wg,wtail,ha,hb,hc,hn,hcn,wp,hbits.1,hbits.2⟩
+
+structure FifteenNineNineTerminalRemainingHistory
+    (t L m : Nat) (digits : Nat → Nat) : Prop where
+  previous : FifteenNineNineTerminalGrowingHistory t L m digits
+  earlier :
+    ∃ e K, Canonical (orbit 196 (t-1)) e K ∧ K = L ∧
+      nextWidth (columnSum e K) K = L ∧
+      (∀ i, i < L → nextColumns (columnSum e K) K i = columnSum digits L i) ∧
+      DecimalDigits.carry (columnSum e K) K = 0 ∧
+      NoOverflow [15,9,9,5,8] (wordPrefix (columnSum e K) 5) 0 0 ∧
+      wordPrefix (columnSum e K) 5 = [7,9,9,12,13] ∧
+      SevenNineNineTwelveThirteenGrowingHistory (t-1) K e ∧
+      SevenNineNineTwelveThirteenRemainingHistory (t-1) K e
+
+
+theorem refine_fifteen_nine_nine_terminal_remaining
+    (t L m : Nat) (digits : Nat → Nat)
+    (history : FifteenNineNineTerminalGrowingHistory t L m digits) :
+    FifteenNineNineTerminalRemainingHistory t L m digits := by
+  obtain ⟨e,K,he,hKL,hw,hcols,hng,hno,hs,hprevious⟩ := history.earlier
+  have hnew := refine_seven_nine_nine_twelve_thirteen_remaining (t-1) K e hprevious
+  exact ⟨history,e,K,he,hKL,hw,hcols,hng,hno,hs,hprevious,hnew⟩
+
+#print axioms actual_twelve_source_remaining_bits
+#print axioms refine_seven_nine_nine_twelve_thirteen_remaining
+#print axioms refine_fifteen_nine_nine_terminal_remaining
+
+end Actual196TwoFourteenOuterOneZero

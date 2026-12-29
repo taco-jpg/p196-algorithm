@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **291 compressed files** with **50,301 entries**, of which **50,187 are regular file members**, including **36,806 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **313 compressed files** with **50,946 entries**, of which **50,832 are regular file members**, including **36,890 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -227,6 +227,21 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [research/checkpoints/494839-fourth53-original-cache/original-artifact.zip](<../research/checkpoints/494839-fourth53-original-cache/original-artifact.zip>) | 28 | 2 | 3,428,543 |
 | [research/checkpoints/494839-fourth53-original-cache/recovered-original-cache-outputs.tar.gz](<../research/checkpoints/494839-fourth53-original-cache/recovered-original-cache-outputs.tar.gz>) | 21 | 2 | 1,929,393 |
 | [research/checkpoints/494839-w20-temporal-cuts/ports-intake/accepted-objects.tar.gz](<../research/checkpoints/494839-w20-temporal-cuts/ports-intake/accepted-objects.tar.gz>) | 13 | 3 | 1,305,262 |
+| [research/checkpoints/actual196-even-middle-verification/delivery/EvenMiddleNongrowingTransport.ilean.gz](<../research/checkpoints/actual196-even-middle-verification/delivery/EvenMiddleNongrowingTransport.ilean.gz>) | 1 | 0 | 10,728 |
+| [research/checkpoints/actual196-even-middle-verification/delivery/EvenMiddleNongrowingTransport.olean.gz](<../research/checkpoints/actual196-even-middle-verification/delivery/EvenMiddleNongrowingTransport.olean.gz>) | 1 | 0 | 386,048 |
+| [research/checkpoints/actual196-o-eleven-verification/original-verified-checkpoint.zip](<../research/checkpoints/actual196-o-eleven-verification/original-verified-checkpoint.zip>) | 31 | 1 | 500,029 |
+| [research/checkpoints/actual196-o-three-p-parents/objects/P196/Direct196Nongrowth/OThreeNongrowingPCuts.ilean.gz](<../research/checkpoints/actual196-o-three-p-parents/objects/P196/Direct196Nongrowth/OThreeNongrowingPCuts.ilean.gz>) | 1 | 0 | 18,955 |
+| [research/checkpoints/actual196-o-three-p-parents/objects/P196/Direct196Nongrowth/OThreeNongrowingPCuts.olean.gz](<../research/checkpoints/actual196-o-three-p-parents/objects/P196/Direct196Nongrowth/OThreeNongrowingPCuts.olean.gz>) | 1 | 0 | 87,648 |
+| [research/checkpoints/actual196-o-three-p-parents/objects/P196/Direct196Nongrowth/OThreeRemainingPParents.ilean.gz](<../research/checkpoints/actual196-o-three-p-parents/objects/P196/Direct196Nongrowth/OThreeRemainingPParents.ilean.gz>) | 1 | 0 | 85,756 |
+| [research/checkpoints/actual196-p5-growing-parents/original-verified-checkpoint.zip](<../research/checkpoints/actual196-p5-growing-parents/original-verified-checkpoint.zip>) | 444 | 53 | 5,237,390 |
+| [research/checkpoints/actual196-p9-growing-grandparents/delivery/P9GrowingQGrandparents.olean.gz](<../research/checkpoints/actual196-p9-growing-grandparents/delivery/P9GrowingQGrandparents.olean.gz>) | 1 | 0 | 553,984 |
+| [research/checkpoints/actual196-p9-profile-limits/delivery/PNineTenTenNineQProfileLimits.ilean.gz](<../research/checkpoints/actual196-p9-profile-limits/delivery/PNineTenTenNineQProfileLimits.ilean.gz>) | 1 | 0 | 17,015 |
+| [research/checkpoints/actual196-p9-profile-limits/delivery/PNineTenTenNineQProfileLimits.olean.gz](<../research/checkpoints/actual196-p9-profile-limits/delivery/PNineTenTenNineQProfileLimits.olean.gz>) | 1 | 0 | 310,104 |
+| [research/checkpoints/actual196-p9-q-classification/rank-cuts/delivery/QGrowingEighteenRankCuts.ilean.gz](<../research/checkpoints/actual196-p9-q-classification/rank-cuts/delivery/QGrowingEighteenRankCuts.ilean.gz>) | 1 | 0 | 46,799 |
+| [research/checkpoints/actual196-p9-q-classification/rank-cuts/delivery/QGrowingEighteenRankCuts.olean.gz](<../research/checkpoints/actual196-p9-q-classification/rank-cuts/delivery/QGrowingEighteenRankCuts.olean.gz>) | 1 | 0 | 233,304 |
+| [research/checkpoints/actual196-p9-q-survivors/delivery/PNineTenTenNineQSurvivors.olean.gz](<../research/checkpoints/actual196-p9-q-survivors/delivery/PNineTenTenNineQSurvivors.olean.gz>) | 1 | 0 | 364,144 |
+| [research/checkpoints/actual196-q-prefix-completions/delivery/QPrefixLocalCompletions.ilean.gz](<../research/checkpoints/actual196-q-prefix-completions/delivery/QPrefixLocalCompletions.ilean.gz>) | 1 | 0 | 49,017 |
+| [research/checkpoints/actual196-q-prefix-completions/delivery/QPrefixLocalCompletions.olean.gz](<../research/checkpoints/actual196-q-prefix-completions/delivery/QPrefixLocalCompletions.olean.gz>) | 1 | 0 | 476,224 |
 | [research/checkpoints/d64b-whole5-twelve856-main-20261223/twelve_edges856/original_artifact.zip](<../research/checkpoints/d64b-whole5-twelve856-main-20261223/twelve_edges856/original_artifact.zip>) | 56 | 3 | 41,530,986 |
 | [research/checkpoints/d64b-whole5-twelve856-main-20261223/whole5/original_artifact.zip](<../research/checkpoints/d64b-whole5-twelve856-main-20261223/whole5/original_artifact.zip>) | 57 | 4 | 34,534,484 |
 | [research/checkpoints/f86-spatial-three-charges-repair-20261224/failed_51598557704/actual_artifact.zip](<../research/checkpoints/f86-spatial-three-charges-repair-20261224/failed_51598557704/actual_artifact.zip>) | 5 | 0 | 621,982 |
@@ -288,6 +303,13 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [research/checkpoints/folded-dfa-196-fusion/trace-refinements/prefix-2/models.jsonl.xz](<../research/checkpoints/folded-dfa-196-fusion/trace-refinements/prefix-2/models.jsonl.xz>) | 1 | 0 | 87,351 |
 | [research/checkpoints/folded-dfa-196-fusion/trace-refinements/prefix-3/models.jsonl.xz](<../research/checkpoints/folded-dfa-196-fusion/trace-refinements/prefix-3/models.jsonl.xz>) | 1 | 0 | 66,379 |
 | [research/checkpoints/folded-dfa-196-fusion/trace-refinements/prefix-4/models.jsonl.xz](<../research/checkpoints/folded-dfa-196-fusion/trace-refinements/prefix-4/models.jsonl.xz>) | 1 | 0 | 31,503 |
+| [research/checkpoints/folded-mixed-guard/objects/MixedArray.olean.gz](<../research/checkpoints/folded-mixed-guard/objects/MixedArray.olean.gz>) | 1 | 0 | 185,880 |
+| [research/checkpoints/folded-mixed-guard/objects/MixedCarry.olean.gz](<../research/checkpoints/folded-mixed-guard/objects/MixedCarry.olean.gz>) | 1 | 0 | 375,176 |
+| [research/checkpoints/folded-mixed-guard/objects/MixedCut.olean.gz](<../research/checkpoints/folded-mixed-guard/objects/MixedCut.olean.gz>) | 1 | 0 | 381,240 |
+| [research/checkpoints/folded-mixed-guard/objects/MixedFilter.olean.gz](<../research/checkpoints/folded-mixed-guard/objects/MixedFilter.olean.gz>) | 1 | 0 | 203,008 |
+| [research/checkpoints/folded-mixed-guard/objects/MixedTransfer.olean.gz](<../research/checkpoints/folded-mixed-guard/objects/MixedTransfer.olean.gz>) | 1 | 0 | 172,848 |
+| [research/checkpoints/letter18-schema-obstruction/original-verified-checkpoint.zip](<../research/checkpoints/letter18-schema-obstruction/original-verified-checkpoint.zip>) | 100 | 12 | 1,376,084 |
+| [research/checkpoints/physical-width-196/evidence.tar.gz](<../research/checkpoints/physical-width-196/evidence.tar.gz>) | 52 | 18 | 1,506,671 |
 | [research/checkpoints/serotine1-nongrowth/continuation2_objects.zip](<../research/checkpoints/serotine1-nongrowth/continuation2_objects.zip>) | 2 | 0 | 261,384 |
 | [research/checkpoints/serotine1-nongrowth/verified_objects.zip](<../research/checkpoints/serotine1-nongrowth/verified_objects.zip>) | 4 | 0 | 1,949,680 |
 | [research/checkpoints/serotine1-nongrowth/verified_sources.zip](<../research/checkpoints/serotine1-nongrowth/verified_sources.zip>) | 6 | 6 | 11,365 |

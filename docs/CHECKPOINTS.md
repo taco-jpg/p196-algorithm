@@ -28,14 +28,14 @@ The original [October open-problem list](../OPEN_PROBLEMS.md#historical-task-lis
 
 | Document | Role and reading rule |
 | --- | --- |
-| [FOCUS_SWARM.md](FOCUS_SWARM.md) | Rooted W9/U3 target, parity corrections and historical candidate comparisons. Its reconciliation adds later T12 bounds. Old ownership and issue-routing instructions are historical. |
-| [GAP_MAP.md](GAP_MAP.md) | October mechanism comparison. Bounds, priorities and missing-work claims belong to that date; consult later result notes. |
-| [LEMMA_GRAPH.md](LEMMA_GRAPH.md) | Dependency graph for the historical target. Conditional arrows retain their hypotheses. |
-| [CELL_LEDGER.md](CELL_LEDGER.md) | Reported search coverage with exact predicates. Its existing December correction closes AC21 ranks 4/16/28, but does not independently re-exhaust all reported rows. Later T12 bounds supersede narrow-centre/seam tasks. |
-| [MORNING_REPORT_T.md](MORNING_REPORT_T.md) | October 29 one-epoch safety and interface-gap summary. The suggested experiment is historical, not a new assignment. |
-| [EPOCH_INVARIANTS.md](EPOCH_INVARIANTS.md) | Scoped necessary conditions, without an accepted returning seam. |
-| [CERT_SPEC_Q01.md](CERT_SPEC_Q01.md) | Conditional clock/length constraints; transfer to another fixture requires proof. |
-| [LITERATURE_tools.md](LITERATURE_tools.md) | Dated literature-to-method notes. Suggested applications are not new theorems. |
+| [FOCUS_SWARM.md](history/boundaries/rooted-w9-u3/regeneration-checkpoint-2026-10-29.md) | Rooted W9/U3 target, parity corrections and historical candidate comparisons. Its reconciliation adds later T12 bounds. Old ownership and issue-routing instructions are historical. |
+| [GAP_MAP.md](history/research/decimal-lychrel-gap-map-2026-10-29.md) | October mechanism comparison. Bounds, priorities and missing-work claims belong to that date; consult later result notes. |
+| [LEMMA_GRAPH.md](history/certificates/decimal-construction-dependencies.md) | Dependency graph for the historical target. Conditional arrows retain their hypotheses. |
+| [CELL_LEDGER.md](history/boundaries/rooted-w9-u3/search-ledger-2026-10-29.md) | Reported search coverage with exact predicates. Its existing December correction closes AC21 ranks 4/16/28, but does not independently re-exhaust all reported rows. Later T12 bounds supersede narrow-centre/seam tasks. |
+| [MORNING_REPORT_T.md](history/boundaries/rooted-w9-u3/checkpoint-2026-10-29-0659.md) | October 29 one-epoch safety and interface-gap summary. The suggested experiment is historical, not a new assignment. |
+| [EPOCH_INVARIANTS.md](history/boundaries/rooted-w9-u3/carry-mass-constraints.md) | Scoped necessary conditions, without an accepted returning seam. |
+| [CERT_SPEC_Q01.md](history/certificates/literal-return-clock-and-growth.md) | Conditional clock/length constraints; transfer to another fixture requires proof. |
+| [LITERATURE_tools.md](history/automata/decimal-full-band-port-tools-2026-10-28.md) | Dated literature-to-method notes. Suggested applications are not new theorems. |
 | [Published organization checkpoint](audit/ORGANIZATION_2026-12-23.md) | Receipt of the published organization pass at `c63dd067`, its publication-CI observation added by `2de0a982`, and the continuation published in `f0226331`. Each observation retains its own source revision and run scope; later recovered files and verification records are linked through the current entry points. |
 
 Each now has a visible historical notice. Original mathematical arguments and reported failures remain in place. The former fixed-q T12 target is further excluded in the scoped [T12NoTemplateReturn result](../results/T12NoTemplateReturn.md); the earlier size bounds do not turn that excluded target into a current search assignment.

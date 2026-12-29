@@ -1,0 +1,110 @@
+import FamPartner
+
+/-! Deterministic recovery from the second ordinary iterate. -/
+set_option autoImplicit false
+namespace DecimalFam5
+open Agent107.FoldedTransducer FoldedDecimal DecimalDigits Lychrel196 Canonical121
+open Agent119.EightFamilies NormalizationBridge
+
+/-- Decode one more original column from its predecessor and the
+corresponding digit of the second iterate. The default values on
+unreachable input pairs do not assert membership. -/
+def readNext (a d : Nat) : Nat :=
+  if a = 10 then 14
+  else if a = 14 then if d = 6 then 10 else 9
+  else if a = 4 then 9
+  else if d = 4 then 4 else if d = 5 then 14 else 9
+
+def recover (d : Nat → Nat) : Nat → Nat
+  | 0 => 10
+  | i+1 => readNext (recover d i) (d (i+1))
+
+/-- Value is evaluated on the recovered column sums, which may exceed
+nine. The original step_eq_word_value theorem justifies this convention. -/
+def middle (d : Nat → Nat) (M : Nat) : Nat := value (recover d) (M-1)
+
+theorem Adj.decode {a b : Nat} (h : Adj a b) (v : Nat) (hv : v ≤ 1) :
+    readNext a (b + (a + (b+v)/10)%10 - 9) = b := by
+  have hu : v = 0 ∨ v = 1 := by omega
+  rcases h with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,h⟩|⟨h,rfl⟩
+  · rcases hu with rfl|rfl <;> decide
+  · rcases hu with rfl|rfl <;> decide
+  · rcases h with rfl|rfl|rfl <;> rcases hu with rfl|rfl <;> decide
+  · rcases h with rfl|rfl <;> rcases hu with rfl|rfl <;> decide
+
+theorem recover_word {q d : Nat → Nat} {L : Nat} (had : Admissible L q)
+    (hout : carry q L = 1) (h0 : q 0 = 10)
+    (ha : ∀ i, i+1 < L → Adj (q i) (q (i+1)))
+    (h : ∀ i, i < L+1 → d i = output (nextColumns q L) i) :
+    ∀ i, i < L → recover d i = q i := by
+  have hs := (complement had hout h0 ha).2.2
+  intro i hi
+  induction i with
+  | zero => exact h0.symm
+  | succ i ih =>
+      have hd := hs i hi
+      rw [← h (i+1) (by omega),reflected_digit had i hi] at hd
+      have he : d (i+1) = q (i+1) +
+          (q i + (q (i+1) + carry q (L-1-(i+1)))/10)%10 - 9 := by omega
+      rw [recover,ih (by omega),he]
+      exact (ha i hi).decode _ (carry_bounded q L had.2.2.1 _ (by omega))
+
+/-- The two symbolic additions produce exactly the canonical digits of
+the ordinary second iterate, with one growth and no second growth. -/
+theorem actual_second {n L : Nat} {u q : Nat → Nat} (hu : Canonical n u L)
+    (hr : ∀ i, i < L → columnSum u L i = q i)
+    (hout : carry q L = 1) (hf : carry (nextColumns q L) (L+1) = 0) :
+    Canonical (step (step n)) (output (nextColumns q L)) (L+1) := by
+  obtain ⟨e,he,hrep⟩ := representation_next n u q L hu hr
+  have hw : nextWidth q L = L+1 := by rw [nextWidth,hout,if_neg (by decide)]
+  rw [hw] at he hrep
+  have hlast := carry_congr_upto _ _ _ hrep (L+1) (by omega)
+  rw [hf] at hlast
+  obtain ⟨hl,hb,hh,hv⟩ := canonical_next_no_overflow _ _ _ he hlast
+  have hg := output_congr_upto _ _ _ hrep
+  refine ⟨hl,fun i _ => output_bounded _ i,?_,?_⟩
+  · rw [← hg _ (by omega)]
+    exact hh
+  · exact (value_congr _ _ _ hg).symm.trans hv
+
+/-- One fixed decoder recovers both the full coefficient row and the
+middle integer. The target digits may be any canonical witness. -/
+theorem recover_two {n L M : Nat} {u q d : Nat → Nat} (hu : Canonical n u L)
+    (hr : ∀ i, i < L → columnSum u L i = q i)
+    (hd : Canonical (step (step n)) d M)
+    (hout : carry q L = 1) (h0 : q 0 = 10)
+    (ha : ∀ i, i+1 < L → Adj (q i) (q (i+1))) :
+    M = L+1 ∧ (∀ i, i < L → recover d i = q i) ∧ middle d M = step n := by
+  have had := admissible_congr _ _ _ (canonical_admissible _ _ _ hu) hr
+  have hf := (complement had hout h0 ha).2.1
+  have h2 := actual_second hu hr hout hf
+  have hw := (same_alt h2 hd).1
+  subst M
+  have h := value_injective _ _ _ hd.2.1 h2.2.1 (hd.2.2.2.trans h2.2.2.2.symm)
+  have hc := recover_word had hout h0 ha h
+  refine ⟨rfl,hc,?_⟩
+  rw [middle,Nat.add_sub_cancel,step_eq_word_value _ _ _ _ hu hr]
+  exact value_congr _ _ _ hc
+
+theorem orbit_recover (t r : Nat) (hit : orbit 196 t = 55 * (10^(2*r+2)+1))
+    (d : Nat → Nat) (M : Nat) (hd : Canonical (orbit 196 (t-2)) d M) :
+    M = (V (t-4)).1+1 ∧
+    (∀ i, i < (V (t-4)).1 → recover d i = (V (t-4)).2 i) ∧
+    middle d M = orbit 196 (t-3) := by
+  have ht := beyond100 hit
+  obtain ⟨xs,hx,hfirst,hz⟩ := orbit_spacing t r hit
+  have had := V_adm (t-4)
+  have hout := (spaced_carries had hx hfirst hz).2.1
+  obtain ⟨h0,ha⟩ := all_neighbors had hx hfirst hz
+  obtain ⟨u,hu,hr⟩ := V_rep (t-4)
+  have h2 : Canonical (step (step (orbit 196 (t-4)))) d M := by
+    rw [show t-2 = t-4+1+1 by omega] at hd
+    exact hd
+  rw [show t-3 = t-4+1 by omega]
+  exact recover_two hu hr h2 hout h0 ha
+
+#print axioms recover_word
+#print axioms actual_second
+#print axioms recover_two
+#print axioms orbit_recover
+end DecimalFam5

@@ -20,6 +20,6 @@ Generated catalogs use the actual repository and existing registries. Update the
 
 ## Historical coordination records
 
-`FOCUS_SWARM.md`, `MORNING_REPORT_T.md`, `GAP_MAP.md`, `LEMMA_GRAPH.md`, `EPOCH_INVARIANTS.md`, `CERT_SPEC_Q01.md` and `CELL_LEDGER.md` preserve earlier models, task ownership and search predicates. Their dates and assumptions help avoid repeated work. They do not override the current checkpoint. A completed ledger cell remains meaningful only for its exact recorded predicate.
+The [topic archive](history/README.md) preserves the earlier search ledger, carry equations, return specifications, dependency graph and literature notes. Its [migration guide](history/README.md#find-a-renamed-source) explains how an old citation resolves to the current paper. Dates and predicates in these records describe the original searches. See the [current checkpoint](CURRENT_STATE.md) for present obligations.
 
 Former issue-room and contributor rules are preserved in the [historical instruction archive](history/AGENTS_2026-10-29.md); current maintenance rules are in [AGENTS.md](../AGENTS.md).

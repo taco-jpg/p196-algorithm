@@ -1,5 +1,5 @@
 # Parametric canonical roots in every base and temporal phase
-**LEAN-VERIFIED.** Converts the mathematical theorem in [Agent16F2ParametricRootFamily](../reports/Agent16F2ParametricRootFamily.md).
+**LEAN-VERIFIED.** Converts the mathematical theorem in [Agent16F2ParametricRootFamily](../reports/nondecimal/rooted-exterior-schedules/power-of-two-overflow-root-family.md).
 For every `r>=1`, base `b>=2` and cyclic rotation of `1 0^r 11 0^(r+1)`, roots exist exactly in bases `4..6` when `r=1`, and `2^(r+1)..2^(r+2)-3` when `r>=2`.
 Every admitted base and rotation has exactly four complete, distinct, time-closed first-column carry histories.
 The proof uses the existing exact `MultiCounterJunction.TStep` and retains each outgoing high carry.
