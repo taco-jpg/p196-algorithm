@@ -1,0 +1,89 @@
+  function stripComments(s) {
+    let out="", i=0, block=0, line=false;
+    while (i<s.length) {
+      if (line) { if(s[i]==="\n"){line=false;out+="\n";} else out+=" "; i++; continue; }
+      if (block) { if(s.slice(i,i+2)==="/-"){block++;out+="  ";i+=2;} else if(s.slice(i,i+2)==="-/"){block--;out+="  ";i+=2;} else {out+=s[i]==="\n"?"\n":" ";i++;} continue; }
+      if(s.slice(i,i+2)==="/-"){block=1;out+="  ";i+=2;continue;}
+      if(s.slice(i,i+2)==="--"){line=true;out+="  ";i+=2;continue;}
+      out+=s[i++];
+    }
+    if(block)throw Error("Unclosed block comment");
+    return out;
+  }
+  const norm=s=>s.replace(/\s+/g,"");
+  function colonAt(s,start) {
+    const pairs={"(":")","[":"]","{":"}"}, stack=[];
+    for(let i=start;i<s.length;i++){
+      const c=s[i];if(pairs[c])stack.push(pairs[c]);else if([")","]","}"].includes(c)){if(stack.pop()!==c)throw Error("Unbalanced binders");}
+      else if(c===":"&&stack.length===0)return i;
+    } throw Error("Missing top-level result colon");
+  }
+  function names(header){
+    const groups=[];let i=0;
+    while(i<header.length){
+      if(/\s/.test(header[i])){i++;continue;}
+      if(header[i]!=="(")throw Error("Unexpected explicit header token");
+      const start=++i;let depth=1;
+      while(i<header.length&&depth){if(header[i]==="(")depth++;if(header[i]===")")depth--;i++;}
+      if(depth)throw Error("Unclosed binder");
+      const inner=header.slice(start,i-1), colon=inner.indexOf(":");
+      if(colon<0)throw Error("Untyped binder");
+      groups.push(...inner.slice(0,colon).trim().split(/\s+/));
+    } return groups;
+  }
+  function theorem(body,name){
+    const s=stripComments(body), re=new RegExp("\\btheorem\\s+"+name+"\\b","g"), ms=[...s.matchAll(re)];
+    if(ms.length!==1)throw Error("Expected unique theorem "+name);
+    const start=ms[0].index+ms[0][0].length, colon=colonAt(s,start), end=s.indexOf(" := by",colon);
+    if(end<0)throw Error("Missing theorem proof delimiter "+name);
+    const print=s.indexOf("\n#print axioms",end);
+    return {header:s.slice(start,colon).trim(),result:s.slice(colon+1,end).trim(),proof:s.slice(end+6,print<0?s.length:print),names:names(s.slice(start,colon))};
+  }
+  function audit(body,name){
+    const s=stripComments(body), m=/\bexample\b/.exec(s);if(!m)throw Error("Missing audit example");
+    const start=m.index+m[0].length,colon=colonAt(s,start),marker=" :=\n  "+name,end=s.indexOf(marker,colon);
+    if(end<0)throw Error("Missing terminal audit application "+name);
+    return {header:s.slice(start,colon).trim(),result:s.slice(colon+1,end).trim(),application:s.slice(end+4,s.indexOf("\n#print",end)).trim(),names:names(s.slice(start,colon))};
+  }
+  function balancedAt(s,start){
+    if(s[start]!=="(")throw Error("Expected parenthesized result");
+    let depth=0;
+    for(let i=start;i<s.length;i++){if(s[i]==="(")depth++;if(s[i]===")"&&--depth===0)return {inner:s.slice(start+1,i),end:i+1};}
+    throw Error("Unbalanced result");
+  }
+  function outerConjunction(s){
+    const a=balancedAt(s,0),tail=s.slice(a.end).trim();if(!tail.startsWith("∧"))throw Error("Missing outer conjunction");
+    const btxt=tail.slice(1).trim(),b=balancedAt(btxt,0);if(b.end!==btxt.length)throw Error("Trailing result after outer conjunction");
+    return [a.inner,b.inner];
+  }
+
+const P={stripComments,colonAt,names};
+function auds(body){const s=P.stripComments(body),o=[];for(const m of s.matchAll(/^example\s*\n/gm)){const start=m.index+m[0].length,colon=P.colonAt(s,start),end=s.indexOf(" := by",colon),next=s.indexOf("\n\n",end+6);if(end<0)throw Error("Missing example proof");o.push({header:s.slice(start,colon).trim(),names:P.names(s.slice(start,colon)),result:s.slice(colon+1,end).trim(),application:s.slice(end+6,next<0?s.length:next).trim()});}return o;}
+function localProof(d){return d.proof.split(/\n(?:(?:private )?theorem |def |#print |end )/)[0];}
+return function check(input){
+ const s=input.source,namesNew=["three_ten_binary_growing_ports","actual196_fourteen_binary_older_growing_ports"],ds=namesNew.map(name=>({name,...theorem(s,name)}));
+ const audits=auds(input.audit).map(d=>({...d,application:d.application.split(/\n#print/)[0].trim()}));
+ const old=theorem(input.providers.third.body,"actual196_fourteen_binary_three_predecessors_third"),actual=outerConjunction(ds[1].result),rp=localProof(ds[0]),ap=localProof(ds[1]),checks=[];
+ function add(name,pass){checks.push({name,pass:!!pass});}
+ add("two_public_endpoints_full12_13",([...s.matchAll(/^theorem /gm)].length===2)&&JSON.stringify(ds.map(d=>d.names.length))==="[12,13]");
+ add("complete_imported_audit_headers_and_results",audits.length===2&&ds.every((d,i)=>d.header===audits[i].header&&d.result===audits[i].result));
+ add("complete_imported_audit_applications",ds.every((d,i)=>norm(audits[i].application)===norm("exact "+input.module+"."+d.name+" "+d.names.join(" "))));
+ add("actual_full13_header_unchanged",ds[1].header===old.header);
+ add("literal_entire_previous_actual_result_retained",actual[0]===old.result);
+ add("same_entire_prior_witness_contract_then_complete_E_ports",actual[1]===input.prior_extra+" ∧\n      ("+input.new_raw_instantiated+")");
+ add("actual_E_result_is_exact_raw_instantiation",input.new_raw_instantiated===ds[0].result.replace(/\bq\b/g,"(columnSum e K)"));
+ add("existing_growing_head_frame_reused",rp.includes(".growing_four_frame")&&rp.includes("have hQ0 : q 0 = 12 := hFrame.1"));
+ add("accepted_physical_interior_supplier_reused_twice",(rp.match(/\.growing_actual_interior_balance\b/g)||[]).length===2&&!/theorem\s+growing_(?:actual_interior|source)_balance/.test(s));
+ add("first_interior_case_exact_A3_B7_p1",rp.includes("q K 1 3 7 1 ha")&&rp.includes("hLow1 hUpper1"));
+ add("third_interior_case_preserves_original_bits",rp.includes("q K 2 (7 + 2 * a) (3 + 3 * a + 2 * b) (carry q (K - 1))")&&rp.includes("hFirst.2.2 hUpper2 (h2.trans (third_target a b))"));
+ add("boundary12_uses_same_inner_physical_carries",rp.includes("twelve_second_edge (q 1) (carry q (K - 1)) (carry q (K - 2))")&&rp.includes("hBack1Bound hBack2Bound hReverse hEmit"));
+ add("actual_uses_same_existing_r_c_e_witnesses",ap.includes("hC2, hBackC3, hLowC3⟩ := hOld.2")&&ap.includes("exact ⟨hOld, r, R, c, C, e, K")&&!/previous_columns|canonical_exists|iterPairs_representation/.test(ap));
+ add("actual_E_maps_all_three_columns_without_new_age_premise",[0,1,2].every(i=>ap.includes("(hMapE "+i+" (active_four C "+i))&&ap.includes("hK4 haBit hbBit hCarryE hE0 hE1 hE2"));
+ add("all_old_actual_maps_and_three_C_ports_returned",ap.includes("hWidthR, hMapR, hWidthC, hMapC, hWidthE, hMapE, hRawR, hRawC,")&&ap.includes("hCarryE, hIterC, hWholeC, hIterE, hWholeE, hC2, hBackC3, hLowC3, hPorts"));
+ add("raw_full11_ports_complete",norm(ds[0].result)===norm("carry q K = 1 ∧ nextWidth q K = K + 1 ∧ q 0 = 12 ∧ carry q 1 = 1 ∧ carry q (K - 1) ≤ 1 ∧ carry q (K - 2) ≤ 1 ∧ a ≤ carry q (K - 1) ∧ q 1 = 7 + 2 * a + 9 * carry q (K - 1) ∧ q 2 = 3 + 3 * a + 2 * b + 9 * carry q (K - 2) ∧ carry q 2 = carry q (K - 1) ∧ carry q 3 = carry q (K - 2)"));
+ add("public_solver_zero_and_no_holes_axioms",ds.every(d=>!/(?:\bomega\b|\baesop\b|\bnative_decide\b)/.test(localProof(d)))&&!/(?:\bsorry\b|\badmit\b|^axiom\s)/m.test(stripComments(s)));
+ add("every_public_axiom_request",ds.every(d=>s.includes("#print axioms "+d.name)&&input.audit.includes("#print axioms "+input.module+"."+d.name)));
+ const supplier=theorem(input.providers.interior.body,"growing_actual_interior_balance");
+ add("accepted_supplier_complete17_API_available",supplier.names.length===17&&norm(supplier.result)===norm("q i = B+9*DecimalDigits.carry q (K-i) ∧ DecimalDigits.carry q (i+1) = DecimalDigits.carry q (K-i)"));
+ return {schema:"p196.fourteen-binary-older-growing-source-comparison.v1",status:"SOURCE_COMPARISON_NOT_LEAN",source:input.source_record,audit:input.audit_record,checks,passed:checks.filter(c=>c.pass).length,total:checks.length,native_invocations:0,provider_reproofs:0};
+};

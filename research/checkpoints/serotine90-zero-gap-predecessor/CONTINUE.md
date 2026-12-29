@@ -1,11 +1,7 @@
-# Continue Root179 from checkpoint499
+# Continue Root179 research
 
-Read STATE.json, RECOVERY.json and incoming-eighteen-blob-cache-ci/Manifest.json. The selected Manifest supersedes historical next-four/next-eleven bindings. Observe the containing commit's original workflow; preparation is not acceptance.
+Read STATE.json and RECOVERY.json, then observe the workflow run for this commit. Current21 runnerd80ec637,manifest324d490f,workflow61357109 restores37 accepted objects and starts the measured S-six repair7108. Never repeat accepted OneSix/FourAncestor proofs.
 
-Accepted36 includes repaired FourAncestorWitness/15endpoints. Never recompile or replay any accepted provider. The original OneSix failure remains rejected; selected b4b2a7ee has only the precise typed-bound repair and unchanged audit. Current18 consists of7unfinished+11reviewed modules,41 endpoints/54 gates.
+Preserve original stdout, complete proof logs, partial acceptance and first failure. Continue from the completed prefix; fix actual Lean errors. Incoming14/Cthird/olderports and S12/G3=9 sources are saved in their dedicated directories. Authenticate110-provider artifact custody before incoming14 native borrowing. Do not treat preliminary drafts as accepted results.
 
-Authenticate actual donor RESULT bytes against the frozen lexical reconstruction, then preserve every original fresh gate log and acceptance. Repair only actual unaccepted failures. No automatic retry. Prior8 artifact-only and7Git custody stay distinct; no new publication copies.
-
-After current18, finish independent Root ancestor review (choose audit50dd0be5 only), native-check upstream link and same-witness D2=1 composition. Incoming14 raw/actual/older-growth source packetdd49c9ab has Root peer262feeba; its110 old providers must be restored from original artifact18122550404 with exact materialization/source/object receipts, without provider proof repeats.
-
-canonical_predecessors owns residual countercontrol inspection; incoming_review owns D2=1 same-witness join; native_route owns C2=10+5a+2b and backC3=0. Coordinate through issue505/comment8070813629 and existing Serotine claims. S3=12/U3=14 remain, D is pre-palindrome, and P196 remains unresolved.
+GitHub505 comment8070813629 is central. Serotine179 owns chain fence4 and continuation fence1; use the saved current lease records. Main is unchanged. P196 remains unresolved. Publish substantive work and continue.

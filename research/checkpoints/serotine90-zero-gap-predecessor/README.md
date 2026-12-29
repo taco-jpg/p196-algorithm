@@ -1,25 +1,21 @@
-# Root179 checkpoint499
+# Root179 checkpoint500
 
-P196 remains unresolved. This checkpoint preserves the original cached-run results, adopts the exact18-target continuation, 和 saves completed incoming14/upstream/ancestor source work outside that native cohort.
+P196 remains unresolved.
 
-## Newly established
+## Accepted result
 
-Run52471674315/job162324596055 accepted Earlier000Terminal100FourAncestorWitness on15 exact public endpoints. Source d301dd35, unchanged audit497967f9, objectf205ae833d97bde6dbabc74ff2099b6f0737ee45,493760B/SHA256e23cdbc12fd34cbfe63ff2c8573cca7248e76b0b08fa49149bf06002394db360. Original compile/replay/imported audit passed in3.471646/0.516611/2.271071s with only permitted axioms. Acceptanceef416c1b and observationsc6bab8f7 preserve all original identities/logs. This finite control supplies no actual196 membership or P196 closure.
+Run52473765046/job162331425273 accepted Earlier000OneSixFifteenFourthBound b4b2a7ee: admissible output[1,6,15] has fourth<=9; output[1,6,15,17] is impossible. Both endpoints passed compilation, official unchanged-object kernel replay and full imported audit; only propext/Quot.sound. Objecte8600260,247184B. There are37 accepted donor objects; accepted proofs were not repeated.
 
-The next OneSixFifteen compile failed two contextual equality transports at74/77. Original be018f2a is retained; error-recovery sorryAx is rejected. Repairb4b2a7ee adds a typed unspecialized bound before the existing5/14 case substitutions. Both full theorem statements, second proof, private lemmas 和 audit888224be remain unchanged. Independent peer3aeb2111 passes12/12; selected repair awaits native acceptance.
+The next S-six sourcebcea4ecd failed two private omega quotient goals. Exact original evidence is preserved under native-eighteen/. Selected7108dbaf changes only those two private bodies; eight public contracts/proofs and the complete imported audit remain unchanged. Independent repair review12/12.
 
-## Current native cohort
+## Current native continuation
 
-incoming-eighteen-blob-cache-ci/ contains exact runner4033c5e5, manifest6b1b5892, workflow649e0fa6, cache8974df96 and preparation3fee8856. Author25/25 和 independent17/17 source checks pass. Forty exact cached inputs select7 unfinished modules plus11 reviewed additions:18 modules/41 endpoints/54 fresh gates. Original36 accepted providers restore from run52471674315/artifact18123572126 without proof repeats. The earlier eight artifact-only receipts and seven actual Git-publication receipts stay separate and unchanged. No new raw publication copies or Git blob API routes.
+incoming-twentyone-blob-cache-ci/Preparation.json binds21 modules/44 endpoints/63 new gates,37 accepted objects and46 input bodies. Author28/28 and independent16/16 reviews passed. The active run must still be observed. The four appended modules preserve SAME actual rows, reduce S3 to<=12, link terminal fourth groups to U3 and match D2=1 to(11,3,13,13) or(12,4,14,G3 in14..16), with complete incoming ports. These are necessary conditions, not an occurrence or closure proof.
 
-The native gate loop, failure capture, checker/runtime/limits/allowed axioms remain unchanged. Activation.json is a pre-push record; the containing commit's actual workflow result must be observed separately. Earlier next-four/next-eleven source bindings are historical; this active Manifest is the authoritative selected dependency mapping, including the OneSix repair.
+## Saved uncompiled work
 
-## Source research outside18
+fourteen-third/ retains SAME r,c,e and full maps, adding C2=10+5a+2b,lowC3=1,backC3=0. fourteen-older-ports/ adds SAME E0=12,E1=7+2a+9delta,E2=3+3a+2b+9epsilon,a<=delta<=1. Independent source reviews passed; native provider admission remains pending.
 
-Incoming14 three-module packetdd49c9ab, independent262feeba, preserves full11/8/13/9/13 contracts. It supplies correlated flat parents for[14,2+9a,2+9b] and forces growth into the same actual[3,10+2a] predecessor without a new age premise. The exact110-provider original raw artifact route is recorded, but Root has not restored/rehashed those binaries.
+s12-incoming-fourth/ preserves the initial incomplete fourth-column source. output-nine/ contains full Lean scalar/physical drafts: G3=9 allows exactly(U3,V3,R3)=(9,9,9),(12,4,9),(13,6,14),(14,9,9), with exact carry bits. Independent review and SAME actual attachment are pending. D2=1 inward profiles continue separately.
 
-Ancestor sourcef0448b8e retains the whole21-input prior result and SAME a/K/e/J/b/H witnesses, adds S3<=12 and the four original remaining branches with equality12 carry ports. Selected audit50dd0be5 checks three complete contracts. Alternate audit8006ca57 is preserved under alternate/, unselected; never run both. Independent Root review remains pending.
-
-Upstream caabd64c/29b84602, peer76b17e17, preserves full12/17/22 contracts and connects non-nine G3 to SAME U3. D2=1 leaves(U3,G3)=(13,13), or U3=14 withG3 in{14,15,16}. Source-only/native0. Its same-witness join with the ancestor result is in development.
-
-S3=12/U3=14 remain; the concrete control is preserved in498. D is pre-palindrome atT, not the palindrome atT+1; the parity shortcut stays rejected. All pending Lean sources use checkpoint .lean.txt files outside the verified source tree. STATE.json and RECOVERY.json preserve actual work, dependencies and failed approaches. Main/default branch is unchanged.
+STATE.json and RECOVERY.json bind every current artifact and assignment. New accepted objects remain artifact-held; earlier eight artifact-only copies and seven Git-publication receipts retain their original custody. No global P196 result is claimed. Continue after checkpointing.
