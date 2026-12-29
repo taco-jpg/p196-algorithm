@@ -1,0 +1,5 @@
+import Center2GroupRank
+#check Agent104.DFASafety.NativeCNF.Reverse.Renewal.TerminalGraph.cofinal_two_hop_bad
+#check Agent104.DFASafety.NativeCNF.Reverse.Renewal.TerminalGraph.mixed_two_hop_group_rank_bad
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.Renewal.TerminalGraph.cofinal_two_hop_bad
+#print axioms Agent104.DFASafety.NativeCNF.Reverse.Renewal.TerminalGraph.mixed_two_hop_group_rank_bad

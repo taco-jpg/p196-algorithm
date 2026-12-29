@@ -1,0 +1,5 @@
+# CHECKED narrow two-hop group-only cofinal rank lemma
+
+Lean4.19 strict compile, official unchanged-object replay, fresh imported both signatures and allowed axioms PASS. `CofinalAtMostTwo`: a cofinal mixed original physical edge to a coarse target, or one exact full original physical cofinal edge then such a mixed edge. `cofinal_two_hop_bad`: if every physically cofinal refined fiber of the final group is bad, both cases yield a genuine finite CofinalBad path. No composition of particular arithmetic input/output words is presumed. `mixed_two_hop_group_rank_bad`: universal per-physical-cofinal-source coverage by such one/two-hop edges to lower GROUP rank suffices, even when the intermediate full target's group rank need not descend. No individual rank table needed.
+
+Concrete center2 group data remain unverified until exact provider and finite gate replay, as explicitly recorded in source-only custody. This is generic conditional arithmetic/control-profile theorem, not unrestricted DFA impossibility or actual196 result.
