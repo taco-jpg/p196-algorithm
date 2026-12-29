@@ -18,6 +18,14 @@ This addresses the common terminal condition in [the two remaining overflow bran
 
 The first attempt left a definitional equality after unfolding the reflected column sum. The accepted version closes it by reflexivity. Both are preserved under logs. To verify this module use name=BinaryOrbit after BinaryCode.
 
+## Exact interior factors
+
+[BinaryEmbedding](P196/Direct196Overflow/BinaryEmbedding.lean.txt) proves `factor_realization`. For every binary u of length k without 101, the padded word 00 1 00 u 00 reverse(u) 00 1 00 has width L=2k+10 and comes from a positive ordinary source followed by clock 01 and a palindrome. The factor is realized at actual incoming carry offset 5 and all k−2 internal triples give exactly the decoded physical coefficients. The construction works for k=0 and k=1 as well.
+
+`isolated_nine_witness` specializes this result to u=00001110000. The earlier input has width 32 and its columns 5 through 13 are [0,0,5,15,9,15,5,0,0]. This demonstrates why an additional ancestor or other constraint is needed to exclude this factor. Compare [the growing-row obstruction](https://github.com/taco-jpg/p196-algorithm/tree/335cffd3d30bc9285684c576775276b1119fe8da/research/checkpoints/overflow-interior-rank). No claim is made that this example is reachable from 196.
+
+Verify BinaryEmbedding after BinaryOrbit.
+
 ## Verification
 
 Lean 4.19.0 commit `6caaee842e94`, Std, lean4checker `e11f65c651edd58d68ba260015d2bfde5102cd7f`. Reuse the original Foundation object Git blob `63f80c5d3211e3835241337b7622593246519fb3` from the authorized repository and the three packed provider objects in the linked checkpoint. Place these under the corresponding P196 module names below one import root. The original commands, timings, SHA-256 identities and complete output of compilation, replay and endpoint audit are in [logs](logs). The audit files report the exact statement and axioms for every public theorem. Only propext, Classical.choice and Quot.sound occur, sometimes a subset. An empty successful compile log denotes a silent compiler.
