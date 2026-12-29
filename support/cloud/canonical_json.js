@@ -1,1 +1,0 @@
-function sort(v){if(Array.isArray(v))return v.map(sort);if(v!==null&&typeof v==="object"){const o={};for(const k of Object.keys(v).sort())o[k]=sort(v[k]);return o;}return v;}return v=>JSON.stringify(sort(v),null,2)+"\n";
