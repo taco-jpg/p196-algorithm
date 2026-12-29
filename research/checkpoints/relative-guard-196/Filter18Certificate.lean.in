@@ -1,0 +1,85 @@
+import LowProjection
+import Seed18Guard
+
+/-! Concrete application to the six-state guard. Both bad patterns are
+accepted by the guard, so only the closure obligation needs its states. -/
+namespace Fusion196.Relative
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.TerminalSaturation
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1000000
+
+open Fusion196.Seed18Image
+variable {N : Nat}
+
+private theorem filter_step_lt (g : Fin 6) (hg : g ≠ 4)
+    (x : Nat) (hx : x < 18) : filter18.step g x ≠ 4 :=
+  (show ∀ a : Fin 6, a ≠ 4 → ∀ i : Fin 18, filter18.step a i.val ≠ 4 by
+    decide +kernel) g hg ⟨x,hx⟩
+
+private theorem filter_terminal (g : Fin 6) (hg : g ≠ 4)
+    (z : Option Nat) (hz : z ≠ some 18) : filter18.final g z = true := by
+  simp [filter18,hg,hz]
+
+theorem filter_covers_low : CoversLow filter18 (fun g => g ≠ 4) := by
+  constructor
+  · decide +kernel
+  · intro g hg x hx
+    exact filter_step_lt g hg x (by omega)
+  · intro g hg c hc
+    apply filter_terminal g hg
+    intro he
+    subst c
+    simp [lowCenters,singletonCenters] at hc
+
+theorem filter_accepts_small (L : Nat) (q : Nat → Nat)
+    (h : ∀ i, i < L → q i < 18) : filter18.accepts (foldPrefix L q) := by
+  have hr (k : Nat) (hk : k ≤ L/2) :
+      filter18.run filter18.start (List.ofFn (fun i : Fin k => q i.val)) ≠ 4 := by
+    induction k with
+    | zero =>
+      rw [List.ofFn_zero,DFA.run_nil]
+      decide +kernel
+    | succ k ih =>
+      rw [DFA.run_ofFn_succ]
+      exact filter_step_lt _ (ih (by omega)) (q k) (h k (by omega))
+  refine filter_terminal _ (hr _ (Nat.le_refl _)) (inputCenter L q) ?_
+  unfold inputCenter
+  split
+  · simp
+  · rw [ne_eq,Option.some.injEq]
+    exact Nat.ne_of_lt (h _ (by omega))
+
+theorem filter_accepts_bad (L : Nat) (q : Nat → Nat) (hb : BadWord L q) :
+    filter18.accepts (foldPrefix L q) := by
+  apply filter_accepts_small
+  intro i hi
+  rcases hb with h | ⟨_,h⟩ <;> have := h i hi <;> omega
+
+theorem filter_safe_iff (M : DFA N) : Safe (cross filter18 M) ↔ Safe M := by
+  constructor
+  · intro hs L q ha hm hb
+    exact hs L q ha ((cross_accepts _ _ _).mpr ⟨filter_accepts_bad L q hb,hm⟩) hb
+  · intro hs L q ha h
+    exact hs L q ha ((cross_accepts _ _ _).mp h).2
+
+def check18 (M : DFA N) (bits : Fin N → Bool) (B : Buckets 6 N) : Bool :=
+  checkProjected filter18 M bits B
+
+theorem check18_sound (M : DFA N) (bits : Fin N → Bool) (B : Buckets 6 N)
+    (h : check18 M bits B = true) : Lychrel196.Decimal196Conjecture :=
+  projected_sound filter18 M filter_closed seed_pass bits B h
+
+theorem check18_iff (M : DFA N) :
+    (∃ bits B, check18 M bits B = true) ↔ CanonicalPass (cross filter18 M) :=
+  projected_iff_canonical filter18 M filter_closed seed_pass filter_covers_low
+
+theorem check18_completion_iff (M : DFA N) :
+    (∃ mask bits B, check18 (setFinal M mask) bits B = true) ↔
+      Separated filter18.accepts M := by
+  simp only [check18_iff]
+  exact product_completion_iff filter18 M filter_closed seed_pass
+
+end Fusion196.Relative

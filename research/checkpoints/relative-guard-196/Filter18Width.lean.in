@@ -1,0 +1,74 @@
+import Filter18Certificate
+import ForbiddenRows
+
+/-! Width reduction on edges whose witness passes the input guard. -/
+namespace Fusion196.Relative
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.TerminalSaturation
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1000000
+
+open Fusion196.Seed18Image Fusion196.PhysicalWidth
+variable {K N : Nat}
+
+def RetainsRows (G : DFA K) (M : DFA N) (bound : Nat) : Prop :=
+  ∀ L q, Admissible L q → G.accepts (foldPrefix L q) →
+    ∃ D r, D < bound ∧ Admissible D r ∧ G.accepts (foldPrefix D r) ∧
+      cell M (foldPrefix D r) = cell M (foldPrefix L q) ∧
+      cell M (PhysicalWidth.output D r) = cell M (PhysicalWidth.output L q)
+
+def PreservesBelow (G : DFA K) (M : DFA N) (bound : Nat) : Prop :=
+  ∀ L q, L < bound → Admissible L q → G.accepts (foldPrefix L q) →
+    M.accepts (foldPrefix L q) → M.accepts (PhysicalWidth.output L q)
+
+private theorem transport_cell (M : DFA N) (w z : Word) (he : cell M w = cell M z) :
+    M.accepts w ↔ M.accepts z := by
+  change M.final (cell M w).1 (cell M w).2 = true ↔
+    M.final (cell M z).1 (cell M z).2 = true
+  rw [he]
+
+theorem dense_retention (G : DFA K) (M : DFA N) :
+    RetainsRows G M (2 * (46 * ((K * N) * N))) := by
+  intro L q ha hg
+  obtain ⟨D,r,lt,had,he,hi,ho⟩ := guarded_row G M L q ha
+  exact ⟨D,r,lt,had,(transport_cell G _ _ he).mpr hg,hi,ho⟩
+
+theorem relative_edge_below (G : DFA K) (M : DFA N) {bound : Nat}
+    (hr : RetainsRows G M bound) (u v : Cell N) :
+    OnEdge G.accepts M u v ↔
+    ∃ L q, L < bound ∧ Admissible L q ∧ G.accepts (foldPrefix L q) ∧
+      u = cell M (foldPrefix L q) ∧ v = cell M (PhysicalWidth.output L q) := by
+  constructor
+  · rintro ⟨L,q,ha,hg,rfl,rfl⟩
+    obtain ⟨D,r,lt,had,hd,hi,ho⟩ := hr L q ha hg
+    exact ⟨D,r,lt,had,hd,hi.symm,ho.symm⟩
+  · rintro ⟨L,q,_,ha,hg,hi,ho⟩
+    exact ⟨L,q,ha,hg,hi,ho⟩
+
+theorem preserves_width_iff (G : DFA K) (M : DFA N) {bound : Nat}
+    (hr : RetainsRows G M bound) :
+    Preserves G.accepts M ↔ PreservesBelow G M bound := by
+  constructor
+  · exact fun h L q _ => h L q
+  · intro h L q ha hg hm
+    obtain ⟨D,r,lt,had,hd,hi,ho⟩ := hr L q ha hg
+    exact (transport_cell M _ _ ho).mp
+      (h D r lt had hd ((transport_cell M _ _ hi).mpr hm))
+
+theorem check18_width_iff (M : DFA N) {bound : Nat}
+    (hr : RetainsRows filter18 M bound) :
+    (∃ bits B, check18 M bits B = true) ↔
+      PreservesBelow filter18 M bound ∧ SafeThrough M (2*N+1) ∧ M.accepts seed := by
+  rw [check18_iff,canonical_pass_iff,cross_closed_iff _ _ filter_closed,
+    filter_safe_iff,safe_iff_width M,preserves_width_iff _ _ hr,cross_accepts]
+  simp only [seed_pass,true_and]
+
+theorem check18_dense_iff (M : DFA N) :
+    (∃ bits B, check18 M bits B = true) ↔
+      PreservesBelow filter18 M (2 * (46 * ((6 * N) * N))) ∧
+      SafeThrough M (2*N+1) ∧ M.accepts seed :=
+  check18_width_iff M (dense_retention filter18 M)
+
+end Fusion196.Relative

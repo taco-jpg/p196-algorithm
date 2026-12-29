@@ -2,6 +2,16 @@
 
 **P196 is open.** This research checkpoint proves equivalence of two finite checks for the same guard and learner, and gives a conditional reduction for an arbitrary independently proved guard. It supplies no passing learner. The sources stay outside the active build pending integration review.
 
+## In progress · learner-only safety for the six-state guard
+
+The previous [58-endpoint proof packet](https://github.com/taco-jpg/p196-algorithm/tree/e368e65eab9d9729b92de1426647bdd8675cfd4d/research/checkpoints/relative-guard-196) and its digests remain the checked reference. The three additional sources below are preserved outside the build. This intermediate record does not add a verified endpoint to the manifest. The prior SHA256SUMS still covers the previous README.
+
+* [LowProjection](LowProjection.lean.in) passed local compilation, replay and imported axiom checks. The logs await packaging.
+* [Filter18Certificate](Filter18Certificate.lean.in) is in compilation after a missing dependency path was corrected. It proposes a learner-only low witness using the guard at [b87abfef](https://github.com/taco-jpg/p196-algorithm/tree/b87abfefb06a12bb51e30252ce2343573190a677/research/checkpoints/seed18-image/guard).
+* [Filter18Width](Filter18Width.lean.in) is unverified. It aims to use the exact [physical row theorem](https://github.com/taco-jpg/p196-algorithm/tree/b7c0c752249cf02e62e820f7801dd00a0774acac/research/checkpoints/physical-width-196) to restrict closure below 552N² and safety through 2N+1.
+
+No successful learner or unconditional P196 result is supplied. The latest verified evidence remains below.
+
 ## What changes for a search
 
 Let `G` be a K-state DFA with a proof that it accepts the literal seed ([7], some 18) and is closed under the physical decimal update. Let `M` be an N-state learner. Require safety on their intersection. For closure, store one input state of G and two states of M, beside the transducer state. Each terminal tests G and M on the input center and tests M after the optional extra output letter. The independent closure proof for G supplies its output test. Dropping G from **both** sides or dropping it from the safety condition is unjustified.
