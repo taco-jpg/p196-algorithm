@@ -1,0 +1,126 @@
+import P196.Foundations.LychrelDigitSums
+
+/-! Backward tests for membership in the forward image of the ordinary
+    decimal step. Every earlier row has its own real overflow and carries.
+    The open inner boundary makes this a necessary condition only. -/
+namespace Fusion196.Image
+open DecimalDigits FoldedDecimal Lychrel196 OverflowNormalizationCertificate
+open NormalizationBridge DecimalQuantitativeMass
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 5000000
+set_option maxRecDepth 12000
+
+def part (q : Nat → Nat) (i : Nat) : Nat → List Nat
+  | 0 => []
+  | k+1 => q i :: part q (i+1) k
+
+theorem part_congr (q r : Nat → Nat) (i k : Nat)
+    (h : ∀ j, i ≤ j → j < i+k → q j = r j) : part q i k = part r i k := by
+  induction k generalizing i with
+  | zero => rfl
+  | succ k ih =>
+    rw [part,part,h i (by omega) (by omega)]
+    exact congrArg (r i :: ·) (ih (i+1) (fun j hj he => h j (by omega) (by omega)))
+
+/-- All candidate prefixes through the original two-carry graph.
+    A missing final carry constraint is a deliberate relaxation. -/
+def pull (h s : Nat) (first : Bool) : List Nat → List (List Nat)
+  | [] => [[]]
+  | y :: ys => (List.range 19).flatMap fun x =>
+      if first && x == 0 then [] else
+      (edge s x h).flatMap fun z =>
+        if z.2 = y then (pull h z.1 false ys).map (x :: ·) else []
+
+def parents (ys : List Nat) : List (List Nat) :=
+  (pull 0 0 true ys) ++ (pull 1 6 true ys)
+
+def viable : Nat → List Nat → Bool
+  | 0, _ => true
+  | d+1, ys => (parents ys).any (viable d)
+
+theorem pull_mem {q : Nat → Nat} {L h : Nat} (ha : Admissible L q)
+    (hh : h=0 ∨ h=1) (hc : carry q L = h)
+    (i k : Nat) (first : Bool) (hi : i+k ≤ L) (hf : first = true → i = 0) :
+    part q i k ∈ pull h (traceState q L h i) first (part (nextColumns q L) i k) := by
+  induction k generalizing i first with
+  | zero => simp [part, pull]
+  | succ k ih =>
+    have hp := ha.2.2.1 i (by omega)
+    have hne : (first && q i == 0) = false := by
+      cases first with
+      | false => rfl
+      | true =>
+        have h0 := hf rfl
+        rw [h0]
+        simp [Nat.ne_of_gt ha.2.1]
+    rw [part, part, pull]
+    apply List.mem_flatMap.mpr
+    refine ⟨q i, List.mem_range.mpr (by omega), ?_⟩
+    simp only [hne, Bool.false_eq_true, if_false]
+    apply List.mem_flatMap.mpr
+    refine ⟨_, edge_trace q L h i ha.2.2.1 ha.2.2.2.1 (by omega) hh hc, ?_⟩
+    simp only [if_true]
+    exact List.mem_map.mpr ⟨_, ih (i+1) false (by omega) (by simp), rfl⟩
+
+theorem parent_mem {q : Nat → Nat} {L k : Nat} (ha : Admissible L q) (hk : k ≤ L) :
+    part q 0 k ∈ parents (part (nextColumns q L) 0 k) := by
+  have hb := carry_bounded q L ha.2.2.1 L (by omega)
+  have hs := pull_mem ha (show carry q L = 0 ∨ carry q L = 1 by omega) rfl
+    0 k true (by omega) (by simp)
+  rw [traceState_initial q L _ rfl] at hs
+  apply List.mem_append.mpr
+  rcases (show carry q L = 0 ∨ carry q L = 1 by omega) with hz|hz
+  · rw [hz] at hs
+    exact Or.inl hs
+  · rw [hz] at hs
+    exact Or.inr hs
+
+/-- A canonical output determines its entire column list, even when the
+    predecessor proof supplied a different digit function. -/
+theorem previous {n : Nat} {d : Nat → Nat} {W k : Nat}
+    (hn : 0 < n) (hc : Canonical (step n) d W) (hw : k+1 ≤ W) :
+    ∃ e L, Canonical n e L ∧ W ≤ L+1 ∧
+      part (columnSum e L) 0 k ∈ parents (part (columnSum d W) 0 k) := by
+  obtain ⟨e,L,he⟩ := canonical_exists n hn
+  let q := columnSum e L
+  obtain ⟨u,hu,hr⟩ := representation_next n e q L he (fun _ _ => rfl)
+  have eq : W = nextWidth q L :=
+    (decimalLength_of_canonical _ d W hc).symm.trans (decimalLength_of_canonical _ _ _ hu)
+  subst W
+  have bound : nextWidth q L ≤ L+1 := by unfold nextWidth; split <;> omega
+  have hEq := value_injective d u (nextWidth q L) hc.2.1 hu.2.1
+    (hc.2.2.2.trans hu.2.2.2.symm)
+  have hs : part (columnSum d (nextWidth q L)) 0 k = part (nextColumns q L) 0 k := by
+    apply part_congr
+    intro j _ hj
+    rw [← hr j (by omega)]
+    unfold columnSum reflected
+    rw [hEq j (by omega), hEq (nextWidth q L-1-j) (by omega)]
+  refine ⟨e,L,he,bound,?_⟩
+  rw [hs]
+  exact parent_mem (canonical_admissible _ _ _ he) (by omega)
+
+theorem orbit_viable {n : Nat} (hn : 0 < n) (depth t k W : Nat) (d : Nat → Nat)
+    (hc : Canonical (orbit n t) d W) (ht : depth ≤ t) (hw : k+depth ≤ W) :
+    viable depth (part (columnSum d W) 0 k) = true := by
+  induction depth generalizing d W t with
+  | zero => rfl
+  | succ a ih =>
+    cases t with
+    | zero => omega
+    | succ t =>
+      obtain ⟨e,L,he,hl,hp⟩ := previous (k:=k) (orbit_positive n hn t) hc (by omega)
+      apply List.any_eq_true.mpr
+      exact ⟨_, hp, ih t L e he (by omega) (by omega)⟩
+
+theorem viable196 (depth t k W : Nat) (d : Nat → Nat)
+    (hc : Canonical (orbit 196 t) d W) (hw : k+depth ≤ W) (ht : depth ≤ t) :
+    viable depth (part (columnSum d W) 0 k) = true :=
+  orbit_viable (by decide : 0 < 196) depth t k W d hc ht hw
+
+#print axioms parent_mem
+#print axioms previous
+#print axioms orbit_viable
+#print axioms viable196
+end Fusion196.Image

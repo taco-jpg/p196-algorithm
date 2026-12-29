@@ -106,3 +106,7 @@ python3 tools/verify.py --changed 0ae6850990d02357db94db86282372b9fbede8d1
 A passing changed-source run covers the selected modules and endpoints. Full-repository compilation and the computational searches have separate scopes.
 
 The records in `evidence/` preserve the original published module identities and are historical verification evidence. The canonical paths in this directory belong to the physical repository migration; their fresh compilation, official kernel replay and axiom audit are pending in this draft. The mathematical statements and all original search artifacts are preserved. The full migration gate is `python3 tools/verify.py` from the repository root.
+
+## Archived guarded-word and width results
+
+[Guarded words, reset obstructions and physical width](source-history/guarded-word-and-width-results/README.md) preserves compact terminal computations, equal-length reset obstructions, mixed-word guards, seed-eighteen entry results, a finite-horizon insertion obstruction and fixed-state width bounds. Every original success, failure and explicit hypothesis remains tied to its archived source and receipts. The archive adds no active Lean module, current kernel-replay credit or positive global certificate.
