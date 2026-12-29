@@ -85,6 +85,46 @@ class RestrictedRedirect(urllib.request.HTTPRedirectHandler):
 
 OPENER = urllib.request.build_opener(RestrictedRedirect())
 
+
+QUOTA_WAIT_USED = False
+MAX_QUOTA_WAIT_SECONDS = 18 * 60
+
+def open_after_one_primary_quota_wait(request, endpoint):
+    global QUOTA_WAIT_USED
+    try:
+        return OPENER.open(request, timeout=120)
+    except urllib.error.HTTPError as error:
+        headers = error.headers
+        reset_text = headers.get("X-RateLimit-Reset", "")
+        retry_text = headers.get("Retry-After", "0")
+        primary = (error.code == 403
+                   and urllib.parse.urlparse(error.geturl()).hostname == "api.github.com"
+                   and headers.get("X-RateLimit-Resource") == "core"
+                   and headers.get("X-RateLimit-Remaining") == "0")
+        if (not primary or QUOTA_WAIT_USED
+                or not reset_text.isdecimal() or not retry_text.isdecimal()):
+            raise
+        wait_seconds = max(int(reset_text) + 2 - time.time(), int(retry_text))
+        if not 0 < wait_seconds <= MAX_QUOTA_WAIT_SECONDS:
+            raise
+        QUOTA_WAIT_USED = True
+        record = {"endpoint": endpoint, "status": error.code,
+                  "headers": safe_headers(headers),
+                  "action": "wait_once_until_primary_quota_reset",
+                  "wait_seconds": wait_seconds,
+                  "compiler_or_provider_invocations": 0}
+        EVENTS.append(record)
+        OUT.mkdir(parents=True, exist_ok=True)
+        dump(OUT / "TRANSPORT_EVENTS.json", EVENTS)
+        print("P196_EVIDENCE_QUOTA_WAIT " + json.dumps(record, sort_keys=True), flush=True)
+        error.close()
+        deadline = time.monotonic() + wait_seconds
+        while time.monotonic() < deadline:
+            time.sleep(min(30, max(0, deadline - time.monotonic())))
+        require(remote_head() == os.environ.get("GITHUB_SHA"),
+                "Remote branch advanced during primary quota wait")
+        return OPENER.open(request, timeout=120)
+
 def download(endpoint, destination, max_bytes):
     require(endpoint.startswith("/repos/" + REPO + "/"),
             "API endpoint is outside the owned repository")
@@ -98,7 +138,7 @@ def download(endpoint, destination, max_bytes):
     part = destination.with_name(destination.name + ".part")
     started = time.monotonic()
     try:
-        with OPENER.open(request, timeout=120) as response:
+        with open_after_one_primary_quota_wait(request, endpoint) as response:
             require(response.status == 200, "Unexpected API/download response status")
             digest = hashlib.sha256()
             size = 0
