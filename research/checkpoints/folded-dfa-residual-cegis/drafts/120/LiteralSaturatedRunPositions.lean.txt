@@ -1,0 +1,81 @@
+import LiteralCenterSaturatedRate
+import LiteralProtectedRunIndex
+namespace Fusion196.LiteralSaturatedRunPositions
+open Fusion196.PrefixHorizon Fusion196.LiteralCenterChargeEpisode Fusion196.LiteralCenterSaturatedStable Fusion196.LiteralCenterParity Fusion196.LiteralMirrorStock Fusion196.LiteralReversalSignature
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralChainInterval Fusion196.LiteralOpposedAlternations Fusion196.LiteralCanonicalCountConcat Fusion196.LiteralMaximalCofinalRuns Fusion196.LiteralProtectedRunIndex Native610.OppositeVirtual Native610.StableStockResize
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Exact full canonical source decomposition at saturated positive
+mismatch: precisely J runs, each stable with length at least B. -/
+theorem saturated_source_runs (row : Row) (t B J : Nat)
+    (hq : J≤(rowSignature row t B).length)
+    (ha : adjacentCount (fullCoefficients (rowOrbit row t).word)≤2*J)
+    (hc : charge false row t=1) :
+    let rs:=chosenRLE (rowOrbit row t).word.pairs
+    Canonical rs∧renderRuns rs=(rowOrbit row t).word.pairs∧rs.length=J∧∀ r∈rs,qualifies B r := by
+  let rs:=chosenRLE (rowOrbit row t).word.pairs
+  let sig:=rowSignature row t B
+  have hspec:=chosen_rle_spec (rowOrbit row t).word.pairs
+  have hcnt:=canonical_count_bound _ rs (adjacentCount (rowOrbit row t).word.pairs) hspec.1 hspec.2 (by omega)
+  have hs:=(saturated_positive_all_stable row t B J hq ha hc).2
+  have hsig : sig.length≤rs.length := by
+    change (longLabels B rs).length≤rs.length
+    unfold longLabels
+    rw [List.length_map]
+    exact List.length_filter_le _ _
+  change J≤sig.length at hq
+  have hlen : rs.length=J := by omega
+  have hfl : (rs.filter (fun r=>decide (qualifies B r))).length=rs.length := by
+    have hh : sig.length=(rs.filter (fun r=>decide (qualifies B r))).length := by simp [sig,rowSignature,longLabels,rs]
+    omega
+  have he:=(List.filter_sublist (p:=fun r : Run=>decide (qualifies B r)) (l:=rs)).eq_of_length hfl
+  refine ⟨hspec.1,hspec.2,hlen,?_⟩
+  intro r hr
+  have hp : r∈rs.filter (fun r=>decide (qualifies B r)) := by rwa [he]
+  exact of_decide_eq_true (List.mem_filter.mp hp).2
+
+/-- A concrete indexed source run is literally present at its canonical
+offset, with exact length and no arbitrary occurrence choice. -/
+theorem render_run_read (rs : List Run) (i : Nat) (hi : i<rs.length)
+    (j : Nat) (hj : j<rs[i].2) :
+    (renderRuns rs)[runOffset rs i+j]?=some rs[i].1 := by
+  induction rs generalizing i with
+  | nil => simp at hi
+  | cons r rs ih =>
+    cases r with
+    | mk x n =>
+      cases i with
+      | zero =>
+        change (List.replicate n x++renderRuns rs)[0+j]?=some x
+        simp only [Nat.zero_add]
+        have hb : j<n := hj
+        rw [List.getElem?_append_left (by simpa using hb),List.getElem?_replicate_of_lt hb]
+      | succ i =>
+        have hi' : i<rs.length := by simpa using hi
+        have hj' : j<rs[i].2 := hj
+        have hr:=ih i hi' hj'
+        have hoff : runOffset ((x,n)::rs) (i+1)=n+runOffset rs i := by simp [runOffset,renderRuns]
+        change (List.replicate n x++renderRuns rs)[runOffset ((x,n)::rs) (i+1)+j]?=some rs[i].1
+        rw [hoff,List.getElem?_append_right (by simp;omega),List.length_replicate,show n+runOffset rs i+j-n=runOffset rs i+j by omega]
+        exact hr
+
+theorem run_offset_end (rs : List Run) : runOffset rs rs.length=(renderRuns rs).length := by
+  simp [runOffset]
+
+theorem canonical_neighbor_labels (rs : List Run) (hc : Canonical rs)
+    (i : Nat) (hi : i+1<rs.length) : rs[i].1≠rs[i+1].1 := by
+  induction rs generalizing i with
+  | nil => simp at hi
+  | cons r rs ih =>
+    cases i with
+    | zero =>
+      cases rs with
+      | nil => simp at hi
+      | cons q qs => exact hc.1.1
+    | succ i =>
+      have hi' : i+1<rs.length := by simp only [List.length_cons] at hi;omega
+      exact ih (canonical_tail hc) i hi'
+
+end Fusion196.LiteralSaturatedRunPositions

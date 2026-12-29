@@ -1,0 +1,58 @@
+import LiteralSaturatedRunPositions
+import LiteralProtectedPhysicalEvolution
+namespace Fusion196.LiteralOrderedPhysicalSlots
+open Fusion196.PrefixHorizon Fusion196.CanonicalRLEUnique Fusion196.LiteralChainInterval Fusion196.LiteralProtectedRunIndex Fusion196.LiteralProtectedStockSlack Fusion196.LiteralPhysicalStableCone Fusion196.LiteralProtectedPhysicalEvolution Fusion196.LiteralMaximalCofinalRuns Native610.OppositeVirtual Native610.StableStockResize
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Ordered literal single-cell witnesses with successive unequal
+labels occupy distinct increasing canonical maximal run slots.
+The witnesses need not themselves be stable, and labels may repeat at
+nonadjacent positions. -/
+theorem ordered_cell_slots (row : Row) (t M : Nat) (p : Nat→Nat)
+    (hb : ∀ j<M,p j<(rowOrbit row t).size/2)
+    (hord : ∀ j,j+1<M→p j<p (j+1))
+    (hne : ∀ j,j+1<M→(rowOrbit row t).col (p j)≠(rowOrbit row t).col (p (j+1))) :
+    M≤(chosenRLE (rowOrbit row t).word.pairs).length := by
+  classical
+  let rs:=chosenRLE (rowOrbit row t).word.pairs
+  have hspec:=chosen_rle_spec (rowOrbit row t).word.pairs
+  have hband (j : Nat) (hj : j<M) : BandAt row t (p j) 1 ((rowOrbit row t).col (p j)) := by
+    refine ⟨by have :=hb j hj;omega,?_⟩
+    intro k hk
+    have h0 : k=0 := by omega
+    simp [h0]
+  have hl (j : Nat) (hj : j<M) := band_located rs hspec.1 (p j) 1 ((rowOrbit row t).col (p j)) (by decide)
+    (by rw [hspec.2];exact word_band_of_physical row t _ _ _ (hband j hj))
+  let f (j : Nat):=if hj : j<M then (Classical.choose (hl j hj)).val else 0
+  have hf (j : Nat) (hj : j<M) : ∃ hfj : f j<rs.length, Located rs (p j) 1 ((rowOrbit row t).col (p j)) ⟨f j,hfj⟩ := by
+    have he : f j=(Classical.choose (hl j hj)).val := by simp [f,hj]
+    exact ⟨by rw [he];exact (Classical.choose (hl j hj)).isLt,by simpa [he] using Classical.choose_spec (hl j hj)⟩
+  have hstep (j : Nat) (hj : j+1<M) : f j+1≤f (j+1) := by
+    obtain ⟨hi,hli⟩:=hf j (by omega)
+    obtain ⟨hj',hlj⟩:=hf (j+1) hj
+    have hh:=located_order rs (p j) (p (j+1)) 1 1 _ _
+      ⟨f j,hi⟩ ⟨f (j+1),hj'⟩ (by decide) (by decide) (by have :=hord j hj;omega) hli hlj
+    have hh':=hh.2 (hne j hj)
+    change f j<f (j+1) at hh'
+    omega
+  by_cases hM : M=0
+  · omega
+  · have hlow:=index_distance f M hstep 0 (M-1) (by omega)
+    have hlast : f (M-1)<rs.length := (hf (M-1) (by omega)).choose
+    change M≤rs.length
+    simp only [Nat.zero_add] at hlow
+    omega
+
+/-- Consequence in original half-adjacency stock. -/
+theorem ordered_cell_adjacency (row : Row) (t M : Nat) (p : Nat→Nat)
+    (hb : ∀ j<M,p j<(rowOrbit row t).size/2)
+    (hord : ∀ j,j+1<M→p j<p (j+1))
+    (hne : ∀ j,j+1<M→(rowOrbit row t).col (p j)≠(rowOrbit row t).col (p (j+1))) :
+    M≤adjacentCount (rowOrbit row t).word.pairs+1 := by
+  have hh:=ordered_cell_slots row t M p hb hord hne
+  have hs:=chosen_rle_spec (rowOrbit row t).word.pairs
+  have hc:=canonical_count_bound _ _ (adjacentCount (rowOrbit row t).word.pairs) hs.1 hs.2 (by omega)
+  omega
+
+end Fusion196.LiteralOrderedPhysicalSlots

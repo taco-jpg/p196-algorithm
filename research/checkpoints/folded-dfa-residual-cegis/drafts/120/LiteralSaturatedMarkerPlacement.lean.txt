@@ -1,0 +1,194 @@
+import LiteralOrderedPhysicalSlots
+import LiteralCenterSaturatedInterface
+namespace Fusion196.LiteralSaturatedMarkerPlacement
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Fusion196.PrefixHorizon
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralChainInterval Fusion196.LiteralCanonicalCountConcat Fusion196.LiteralProtectedRunIndex Fusion196.LiteralPhysicalStableCone Fusion196.LiteralSaturatedRunPositions Fusion196.LiteralOrderedPhysicalSlots
+open Fusion196.LiteralCenterChargeEpisode Fusion196.LiteralCenterSaturatedStable Fusion196.LiteralCenterSaturatedInterface Fusion196.LiteralMirrorStock Fusion196.LiteralReversalSignature Native610.OppositeVirtual Native610.StableStockResize
+open Native610.SixTemporalInterior (A toggle toggle_A growth_local growth_mixed)
+open Native610.PulseAlphabetAncestry (G)
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Growth marker at the RIGHT cell of a literal 6↔12 interface.
+Exact original growth local formula G of the predecessor and current
+pair is 9, not the flat 4/5 or13/14 marker. -/
+theorem growth_opposed_right_marker (row : Row) (t i x y : Nat)
+    (hg : rowOver row t=1) (hi : i+1<(rowOrbit row t).size/2)
+    (hx : A x) (hy : A y) (hne : x≠y)
+    (hxi : (rowOrbit row t).col i=x) (hyi : (rowOrbit row t).col (i+1)=y) :
+    (rowOrbit row (t+1)).col (i+1)=9 := by
+  have hh := growth_local (rowOrbit row t).size (rowOrbit row t).col (rowOrbit row t).ok (i+1)
+    (by omega) (by omega) hg
+    (by simpa [hxi] using hx) (hyi.symm ▸ hy)
+  rw [show i+1-1=i by omega,hxi,hyi,growth_mixed x y hx hy hne] at hh
+  exact hh
+
+/-- Every source run contributes a true surviving central stable cell;
+every source adjacent run pair contributes a true nonstable marker at
+its shared boundary (left cell on flat, right cell on growth). This
+interleaved placement is ordered in the SAME actual target half. -/
+theorem saturated_marker_placement (row : Row) (t B J : Nat)
+    (hB : 3≤B) (hJ : 0<J)
+    (hq : J≤(rowSignature row t B).length)
+    (ha : adjacentCount (fullCoefficients (rowOrbit row t).word)≤2*J)
+    (hc : charge false row t=1) :
+    ∃ p : Nat→Nat,
+      (∀ k<2*J-1,p k<(rowOrbit row (t+1)).size/2)∧
+      (∀ k,k+1<2*J-1→p k<p (k+1))∧
+      (∀ k<2*J-1,A ((rowOrbit row (t+1)).col (p k))↔k%2=0) := by
+  let rs:=chosenRLE (rowOrbit row t).word.pairs
+  have hspec:=saturated_source_runs row t B J hq ha hc
+  change Canonical rs∧renderRuns rs=(rowOrbit row t).word.pairs∧rs.length=J∧∀ r∈rs,qualifies B r at hspec
+  obtain ⟨hcan,hrender,hlen,hall⟩:=hspec
+  let a (j : Nat):=runOffset rs j
+  let r (j : Nat):=rs[j]?.getD (0,0)
+  let x (j : Nat):=(r j).1
+  let n (j : Nat):=(r j).2
+  have hget (j : Nat) (hj : j<J) : ∃ hj' : j<rs.length,r j=rs[j] := by
+    have hj' : j<rs.length := by omega
+    refine ⟨hj',?_⟩
+    simp [r,List.getElem?_eq_getElem hj']
+  have hrun (j : Nat) (hj : j<J) : A (x j)∧B≤n j := by
+    obtain ⟨hj',hr⟩:=hget j hj
+    have h:=hall rs[j] (List.getElem_mem hj')
+    change qualifies B (r j)
+    rwa [hr]
+  have hoff (j : Nat) (hj : j<J) : a (j+1)=a j+n j := by
+    obtain ⟨hj',hr⟩:=hget j hj
+    unfold a n
+    rw [run_offset_step rs j hj',hr]
+  have hopp (j : Nat) (hj : j+1<J) : x j≠x (j+1) := by
+    obtain ⟨hj',hr⟩:=hget j (by omega)
+    obtain ⟨hk',hk⟩:=hget (j+1) hj
+    unfold x
+    rw [hr,hk]
+    exact canonical_neighbor_labels rs hcan j hk'
+  have hcell (j k : Nat) (hj : j<J) (hk : k<n j) :
+      a j+k<(rowOrbit row t).size/2∧(rowOrbit row t).col (a j+k)=x j := by
+    obtain ⟨hj',hr⟩:=hget j hj
+    have hk' : k<rs[j].2 := by simpa [n,hr] using hk
+    have hh:=render_run_read rs j hj' k hk'
+    rw [hrender] at hh
+    change (rowOrbit row t).word.pairs[a j+k]?=some rs[j].1 at hh
+    have hi : a j+k<(rowOrbit row t).word.pairs.length := (List.getElem?_eq_some_iff.mp hh).1
+    change a j+k<(List.ofFn (fun z : Fin ((rowOrbit row t).size/2)=> (rowOrbit row t).col z.val)).length at hi
+    simp only [List.length_ofFn] at hi
+    have hr' := half_index_read (rowOrbit row t) (a j+k) hi
+    refine ⟨hi,?_⟩
+    unfold x
+    rw [hr]
+    exact Option.some.inj (hr'.symm.trans hh)
+  have hs (j : Nat) (hj : j<J) :
+      a j+1<(rowOrbit row (t+1)).size/2∧A ((rowOrbit row (t+1)).col (a j+1)) := by
+    have hqj:=hrun j hj
+    have hband : BandAt row t (a j) 3 (x j) := by
+      refine ⟨by have hh:=(hcell j 2 hj (by omega)).1;omega,?_⟩
+      intro k hk
+      exact (hcell j k hj (by omega)).2
+    have hb:=band_step row t (a j) 1 (x j) hqj.1 hband
+    have hh:=hb.2 0 (by omega)
+    simp only [Nat.add_zero] at hh
+    refine ⟨by have :=hb.1;omega,?_⟩
+    rw [hh]
+    exact toggle_A (x j) hqj.1
+  let g:=rowOver row t
+  let m (j : Nat):=a (j+1)-1+g
+  have hg:=row_over_bit row t
+  have hm (j : Nat) (hj : j+1<J) :
+      m j<(rowOrbit row (t+1)).size/2∧¬A ((rowOrbit row (t+1)).col (m j)) := by
+    have hj0:=hrun j (by omega)
+    have hj1:=hrun (j+1) hj
+    have hstep:=hoff j (by omega)
+    have hleft:=hcell j (n j-1) (by omega) (by omega)
+    rw [show a j+(n j-1)=a (j+1)-1 by omega] at hleft
+    have hright:=hcell (j+1) 0 hj (by omega)
+    simp only [Nat.add_zero] at hright
+    have he : a (j+1)-1+1=a (j+1) := by omega
+    have hw:=row_width_step row t
+    have hne:=hopp j hj
+    rcases hg with hg0|hg1
+    · change g=0 at hg0
+      have hmark:=flat_opposed_left_marker row t (a (j+1)-1) (x j) (x (j+1)) hg0 (by rw [he];exact hright.1) hj0.1 hj1.1 hne hleft.2 (by rw [he];exact hright.2)
+      unfold m
+      rw [hg0,Nat.add_zero]
+      refine ⟨by omega,?_⟩
+      unfold A
+      omega
+    · change g=1 at hg1
+      have hmark:=growth_opposed_right_marker row t (a (j+1)-1) (x j) (x (j+1)) hg1 (by rw [he];exact hright.1) hj0.1 hj1.1 hne hleft.2 (by rw [he];exact hright.2)
+      unfold m
+      rw [hg1,he]
+      rw [he] at hmark
+      refine ⟨by omega,?_⟩
+      rw [hmark]
+      unfold A
+      omega
+  have hbetween (j : Nat) (hj : j+1<J) : a j+1<m j∧m j<a (j+1)+1 := by
+    have hstep:=hoff j (by omega)
+    have hj0:=hrun j (by omega)
+    have hg' : g≤1 := by dsimp [g];rcases hg with h|h <;> omega
+    unfold m
+    omega
+  let p (k : Nat):=if k%2=0 then a (k/2)+1 else m (k/2)
+  refine ⟨p,?_,?_,?_⟩
+  · intro k hk
+    by_cases he : k%2=0
+    · simp [p,he]
+      exact (hs (k/2) (by omega)).1
+    · simp [p,he]
+      exact (hm (k/2) (by omega)).1
+  · intro k hk
+    by_cases he : k%2=0
+    · have ho : (k+1)%2≠0 := by omega
+      have hd : (k+1)/2=k/2 := by omega
+      simp [p,he,ho,hd]
+      exact (hbetween (k/2) (by omega)).1
+    · have ho : (k+1)%2=0 := by omega
+      have hd : (k+1)/2=k/2+1 := by omega
+      simp [p,he,ho,hd]
+      exact (hbetween (k/2) (by omega)).2
+  · intro k hk
+    by_cases he : k%2=0
+    · simp [p,he,(hs (k/2) (by omega)).2]
+    · simp [p,he,(hm (k/2) (by omega)).2]
+
+/-- At least 2J−1 alternating stable/marker canonical target slots
+after one genuine flat or growth. No assumption target mismatch
+positive or target qualifiers maintained. -/
+theorem saturated_target_adjacent_lower (row : Row) (t B J : Nat)
+    (hB : 3≤B) (hJ : 0<J)
+    (hq : J≤(rowSignature row t B).length)
+    (ha : adjacentCount (fullCoefficients (rowOrbit row t).word)≤2*J)
+    (hc : charge false row t=1) :
+    2*J-1≤adjacentCount (rowOrbit row (t+1)).word.pairs+1 := by
+  obtain ⟨p,hb,ho,hs⟩:=saturated_marker_placement row t B J hB hJ hq ha hc
+  apply ordered_cell_adjacency row (t+1) (2*J-1) p hb ho
+  intro k hk he
+  have h1:=hs k (by omega)
+  have h2:=hs (k+1) hk
+  rw [he] at h1
+  by_cases hz : k%2=0
+  · have hh:=h2.mp (h1.mpr hz)
+    omega
+  · have hh:=h1.mp (h2.mpr (by omega))
+    omega
+
+/-- A single positive mismatch at J≥3 saturated width-qualified source
+runs (B≥3) is incompatible with the very next actual full adjacency
+budget ≤2J, even if the target mismatch is zero and no target qualifier
+count is assumed. -/
+theorem saturated_single_mismatch_impossible (row : Row) (t B J : Nat)
+    (hB : 3≤B) (hJ : 3≤J)
+    (hq : J≤(rowSignature row t B).length)
+    (ha0 : adjacentCount (fullCoefficients (rowOrbit row t).word)≤2*J)
+    (ha1 : adjacentCount (fullCoefficients (rowOrbit row (t+1)).word)≤2*J) :
+    charge false row t=0 := by
+  by_cases h : charge false row t=0
+  · exact h
+  · have hc:=Fusion196.LiteralCenterOpenBudget.charge_nonzero_one false row t h
+    have hl:=saturated_target_adjacent_lower row t B J hB (by omega) hq ha0 hc
+    rw [full_adjacent_exact] at ha1
+    omega
+
+end Fusion196.LiteralSaturatedMarkerPlacement
