@@ -1,0 +1,579 @@
+{
+  "actions": {
+    "artifact_access": 0,
+    "checker": 0,
+    "compiler": 0,
+    "host_probe": 0,
+    "intake": 0,
+    "native": 0,
+    "original_endpoint": 0,
+    "provider": 0,
+    "ref_mutation": 0
+  },
+  "baseline_packet": {
+    "bytes": 751517,
+    "git_blob": "38a85bf0e066bb50b046ba93a36727f9040d47b5",
+    "sha256": "cd10261a6cf2fc517cfc3c956c2bf93746dfbfa858406ab88ba64fec09b51c84"
+  },
+  "complete_current_runner": "#!/usr/bin/env python3\n\"\"\"Compile only the repaired FourCell source using391 accepted source/object pairs.\"\"\"\nfrom pathlib import Path, PurePosixPath\nimport argparse\nimport ast\nimport hashlib\nimport importlib.util\nimport json\nimport os\nimport re\nimport shutil\nimport stat\nimport subprocess\nimport sys\nimport zipfile\nsys.dont_write_bytecode = True\nBLOCK = 1024 * 1024\nALLOWED = {\"propext\", \"Classical.choice\", \"Quot.sound\"}\n\ndef require(ok, message):\n    if not ok:\n        raise ValueError(message)\n\ndef digest(path):\n    h = hashlib.sha256()\n    with Path(path).open(\"rb\") as stream:\n        for block in iter(lambda: stream.read(BLOCK), b\"\"):\n            h.update(block)\n    return h.hexdigest()\n\ndef write(path, value):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    path.write_text(json.dumps(value, indent=2, sort_keys=True) + \"\\n\", encoding=\"utf-8\")\n\ndef read(path):\n    return json.loads(path.read_bytes())\n\ndef load_module(path, name):\n    spec = importlib.util.spec_from_file_location(name, path)\n    module = importlib.util.module_from_spec(spec)\n    saved = sys.argv\n    try:\n        sys.argv = [str(path)]\n        spec.loader.exec_module(module)\n    finally:\n        sys.argv = saved\n    return module\n\ndef imports(text):\n    return re.findall(r\"^import[ \\t]+([A-Za-z_][A-Za-z_0-9.']*)[ \\t]*$\", text, re.MULTILINE)\n\ndef memory_available():\n    rows = dict(line.split(\":\", 1) for line in Path(\"/proc/meminfo\").read_text().splitlines())\n    return int(rows[\"MemAvailable\"].split()[0]) * 1024\n\ndef identity(path):\n    return {\"bytes\": path.stat().st_size, \"sha256\": digest(path)}\n\ndef inspect_pairs(root, pairs):\n    found = []\n    for row in pairs:\n        item = {\"module\": row[\"module\"]}\n        for kind, extension in ((\"source\", \".lean\"), (\"object\", \".olean\")):\n            path = root / (row[\"module\"].replace(\".\", \"/\") + extension)\n            require(path.is_file() and not path.is_symlink(), \"Missing accepted file\")\n            require(stat.S_IMODE(path.stat().st_mode) == 0o444, \"Accepted file is writable\")\n            info = identity(path)\n            require(info == {\"bytes\": row[kind + \"_bytes\"], \"sha256\": row[kind + \"_sha256\"]},\n                    \"Accepted bytes changed: \" + row[\"module\"])\n            item[kind] = info\n        found.append(item)\n    return found\n\ndef copy_member(archive, suffix, destination, expected_bytes, expected_sha):\n    matches = [i for i in archive.infolist() if i.filename == suffix or i.filename.endswith(\"/\" + suffix)]\n    require(len(matches) == 1, \"Archive member is missing or ambiguous: \" + suffix)\n    info = matches[0]\n    parts = PurePosixPath(info.filename).parts\n    require(not info.is_dir() and not info.filename.startswith(\"/\") and\n            \"..\" not in parts and \".\" not in parts and \"\\\\\" not in info.filename and\n            not (info.flag_bits & 1), \"Invalid selected archive member\")\n    require(stat.S_IFMT(info.external_attr >> 16) in (0, stat.S_IFREG), \"Nonregular archive member\")\n    require(info.file_size == expected_bytes and not destination.exists(), \"Copy size/destination differs\")\n    destination.parent.mkdir(parents=True, exist_ok=True)\n    h, total = hashlib.sha256(), 0\n    with archive.open(info) as incoming, destination.open(\"xb\") as outgoing:\n        for block in iter(lambda: incoming.read(BLOCK), b\"\"):\n            total += len(block)\n            require(total <= expected_bytes, \"Selected member exceeded pinned size\")\n            h.update(block)\n            outgoing.write(block)\n    require(total == expected_bytes and h.hexdigest() == expected_sha, \"Selected member hash differs\")\n    destination.chmod(0o444)\n    return {\"member\": info.filename, \"bytes\": total, \"sha256\": h.hexdigest(), \"crc32\": info.CRC,\n            \"archive_mode\": info.external_attr >> 16, \"archive_prefix\": info.filename[:-len(suffix)],\n            \"destination\": str(destination)}\n\ndef verify_builder(root, target, plan):\n    folder = root / \"verification\" / target[\"module\"].replace(\".\", \"_\")\n    runs = [p for p in folder.iterdir() if p.is_dir()]\n    require(len(runs) == 1, \"Expected one fresh original builder directory\")\n    receipt_path = runs[0] / \"receipt.json\"\n    rec = read(receipt_path)\n    source = root / (target[\"module\"].replace(\".\", \"/\") + \".lean\")\n    obj = source.with_suffix(\".olean\")\n    require(rec[\"passed\"] is True and rec[\"source_unchanged\"] is True and\n            rec[\"axiom_audit_passed\"] is True, \"Original builder did not pass\")\n    require(rec[\"module\"] == target[\"module\"] and rec[\"source\"] == str(source) and\n            rec[\"source_sha256\"] == target[\"source_sha256\"], \"Original source binding differs\")\n    require(rec[\"lean_sha256\"] == plan[\"runtime\"][\"lean_sha256\"] and\n            rec[\"checker_sha256\"] == plan[\"runtime\"][\"checker_sha256\"], \"Original tool binding differs\")\n    require(digest(source) == digest(Path(rec[\"source_snapshot\"])) == target[\"source_sha256\"] and\n            obj.is_file() and digest(obj) == rec[\"olean_sha256\"], \"Original snapshot/object binding differs\")\n    steps = rec[\"steps\"]\n    require([r[\"name\"] for r in steps] == [\"compile\", \"official_kernel_replay\"] and\n            all(type(r[\"exit_code\"]) is int and r[\"exit_code\"] == 0 for r in steps), \"Both proof stages must pass\")\n    require(steps[0][\"command\"] == [plan[\"runtime\"][\"lean\"], \"-j1\", \"-o\", str(obj), str(source)] and\n            steps[1][\"command\"] == [plan[\"runtime\"][\"checker\"], target[\"module\"]], \"Proof commands differ\")\n    for row in steps:\n        path = Path(row[\"log\"])\n        require(path.parent == runs[0] and digest(path) == row[\"log_sha256\"], \"Original log differs\")\n    log = Path(steps[0][\"log\"]).read_text()\n    audits = [(n, [v.strip() for v in a.split(\",\") if v.strip()])\n              for n, a in re.findall(r\"'([^']+)' depends on axioms: \\[([^]]*)\\]\", log)]\n    audits += [(n, []) for n in re.findall(r\"'([^']+)' does not depend on any axioms\", log)]\n    require(len(audits) == 4 and sorted(n for n, _ in audits) == sorted(target[\"expected_audits\"]) and\n            dict(audits) == rec[\"axioms\"] and all(set(a) <= ALLOWED for _, a in audits), \"Exact axiom audit failed\")\n    return {\"receipt\": rec, \"receipt_sha256\": digest(receipt_path),\n            \"object\": identity(obj), \"source\": identity(source), \"axioms\": dict(audits)}\n\ndef run(packet, work, manifest_sha):\n    require(not work.exists() and work.parent.is_dir(), \"A fresh work directory is required\")\n    work.mkdir(mode=0o700)\n    report = {\"schema\": \"p196-native677-original/v1\", \"status\": \"INITIALIZING\", \"builder_calls\": 0,\n              \"accepted_compile_calls\": 0, \"accepted_replay_calls\": 0, \"old_intake_calls\": 0,\n              \"old_original_log_calls\": 0, \"download_calls\": 0, \"automatic_retry\": False,\n              \"root_intake_pending\": True, \"new_job\": {k: os.environ.get(k) for k in\n              (\"GITHUB_RUN_ID\", \"GITHUB_RUN_ATTEMPT\", \"GITHUB_SHA\", \"GITHUB_REF_NAME\")}}\n    result_path = work / \"evidence\" / \"original_result.json\"\n    code, root, pairs, before = 1, work / \"lean\", None, None\n    try:\n        require(digest(packet / \"MANIFEST.json\") == manifest_sha, \"Manifest differs\")\n        manifest = read(packet / \"MANIFEST.json\")\n        for row in manifest[\"files\"]:\n            path = packet / row[\"path\"]\n            require(path.is_file() and identity(path) == {\"bytes\": row[\"bytes\"], \"sha256\": row[\"sha256\"]},\n                    \"Control file differs: \" + row[\"path\"])\n            if path.suffix == \".py\":\n                ast.parse(path.read_text(), filename=row[\"path\"])\n        plan, pairs, core = read(packet / \"PLAN.json\"), read(packet / \"PAIRS391.json\"), read(packet / \"CORE741.json\")\n        target = plan[\"target\"]\n        require(report[\"new_job\"][\"GITHUB_RUN_ATTEMPT\"] == \"1\" and\n                report[\"new_job\"][\"GITHUB_REF_NAME\"] == plan[\"branch\"] and\n                all(report[\"new_job\"].values()), \"Wrong original run scope\")\n        require(core[\"accepted_count\"] == len(core[\"pairs\"]) == plan[\"accepted_count\"] == 741 and\n                len(pairs) == plan[\"selected_pair_count\"] == 391, \"Catalog/selection count differs\")\n        require(digest(packet / \"CORE741.json\") == plan[\"core\"][\"sha256\"] and\n                digest(packet / \"PAIRS391.json\") == plan[\"selected_pairs\"][\"sha256\"], \"Authority differs\")\n        cmap = {r[\"module\"]: r for r in core[\"pairs\"]}\n        seen = set()\n        for row in pairs:\n            require(re.fullmatch(r\"P196(?:\\.[A-Za-z_][A-Za-z_0-9]*)+\", row[\"module\"]), \"Invalid module name\")\n            require(row[\"module\"] not in seen and all(cmap[row[\"module\"]][k] == row[k]\n                    for k in (\"module\", \"imports\", \"source_sha256\", \"object_sha256\")) and\n                    core[\"pairs\"][row[\"ordinal\"] - 1] == cmap[row[\"module\"]], \"Accepted tuple differs\")\n            require(all(d in seen for d in row[\"imports\"] if d.startswith(\"P196.\")), \"Dependency order differs\")\n            seen.add(row[\"module\"])\n        require(target[\"module\"] not in cmap and\n                all(d in seen for d in target[\"direct_imports\"] if d.startswith(\"P196.\")), \"Only a new target may execute\")\n        source = packet / target[\"source_file\"]\n        require(identity(source) == {\"bytes\": target[\"source_bytes\"], \"sha256\": target[\"source_sha256\"]}, \"New source differs\")\n        source_text = source.read_text()\n        require(imports(source_text) == target[\"direct_imports\"] and\n                not re.search(r\"\\b(?:sorry|admit|axiom|native_decide)\\b\", source_text) and\n                source_text.count(\"\\ntheorem \") == 4 and source_text.count(\"\\n#print axioms \") == 4 and\n                \"set_option maxHeartbeats 4000000\" in source_text and\n                \"set_option autoImplicit false\" in source_text, \"Source scope/policy differs\")\n        require(memory_available() >= plan[\"resources\"][\"pre_install_memory_available_bytes\"] and\n                shutil.disk_usage(\"/dev/shm\").free >= plan[\"resources\"][\"pre_install_tmpfs_free_bytes\"] and\n                shutil.disk_usage(work).free >= plan[\"donor\"][\"size_in_bytes\"] +\n                    sum(r[\"source_bytes\"] + r[\"object_bytes\"] for r in pairs) +\n                    plan[\"runtime\"][\"bytes\"] + plan[\"resources\"][\"pre_install_disk_free_bytes\"],\n                \"Insufficient memory/tmpfs/disk\")\n        report.update(plan_sha256=digest(packet / \"PLAN.json\"), manifest_sha256=manifest_sha,\n                      core_sha256=digest(packet / \"CORE741.json\"), pairs_sha256=digest(packet / \"PAIRS391.json\"),\n                      accepted_count=741, selected_pairs=391, source=identity(source), target=target[\"module\"])\n        write(result_path, report)\n        downloader = load_module(packet / \"historical_inventory_downloader.py\", \"native677_downloader\")\n        archive_path = work / \"original676.zip\"\n        token = os.environ.get(\"P196_GITHUB_TOKEN\", \"\")\n        require(bool(token), \"Artifact authorization is absent\")\n        report[\"download_calls\"] = 1\n        write(result_path, report)\n        report[\"download_status\"] = downloader.download_artifact(\"taco-jpg/p196-algorithm\", plan[\"donor\"], archive_path, token)\n        token = None\n        os.environ.pop(\"P196_GITHUB_TOKEN\", None)\n        os.environ.pop(\"GITHUB_TOKEN\", None)\n        members, runtime_zip = [], work / \"runtime.zip\"\n        with zipfile.ZipFile(archive_path) as archive:\n            require(len(archive.infolist()) <= 10000 and sum(i.file_size for i in archive.infolist()) <= 2 * 1024**3,\n                    \"Unexpected donor expansion\")\n            for row in pairs:\n                for kind, extension in ((\"source\", \".lean\"), (\"object\", \".olean\")):\n                    destination = root / (row[\"module\"].replace(\".\", \"/\") + extension)\n                    item = copy_member(archive, row[kind + \"_member_suffix\"], destination,\n                                       row[kind + \"_bytes\"], row[kind + \"_sha256\"])\n                    item.update(module=row[\"module\"], kind=kind)\n                    members.append(item)\n            rt = plan[\"runtime\"]\n            members.append(copy_member(archive, rt[\"archive_suffix\"], runtime_zip, rt[\"bytes\"], rt[\"sha256\"]))\n        require(len(members) == 783 and len({r[\"archive_prefix\"] for r in members}) == 1, \"Donor selection/prefix differs\")\n        write(work / \"evidence\" / \"copied_members.json\", members)\n        before = inspect_pairs(root, pairs)\n        write(work / \"evidence\" / \"accepted_before.json\", before)\n        report.update(copied_members=783, accepted_pairs=391, donor_sha256=digest(archive_path),\n                      copied_members_sha256=digest(work / \"evidence\" / \"copied_members.json\"))\n        write(result_path, report)\n        require(all(not Path(plan[\"runtime\"][k]).exists() for k in (\"root\", \"manifest\", \"receipt\")),\n                \"Prior runtime evidence already exists\")\n        env = dict(os.environ)\n        env.pop(\"P196_GITHUB_TOKEN\", None)\n        env.pop(\"GITHUB_TOKEN\", None)\n        command = [sys.executable, \"-I\", str(packet / \"install_runtime36.py\"), \"--runtime-zip\", str(runtime_zip)]\n        with (work / \"evidence\" / \"installer.log\").open(\"x\") as log:\n            installed = subprocess.run(command, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=1200)\n        report[\"installer_exit_code\"] = installed.returncode\n        require(installed.returncode == 0, \"Pinned runtime installer failed\")\n        receipt = read(Path(plan[\"runtime\"][\"receipt\"]))\n        require(receipt[\"status\"] == \"PASS_EXACT_PINNED_RUNTIME_INSTALLED_WITHOUT_EXECUTION\" and\n                receipt[\"installation_verified\"] is True and all(receipt[k] == 0 for k in\n                (\"tool_executions\", \"tool_builds\", \"proof_calls\", \"intake_calls\", \"p196_accepted_object_reads\", \"network_calls\")) and\n                receipt[\"installed_entry_count\"] == 5118 and receipt[\"manifest_entry_count\"] == 5116 and\n                receipt[\"regular_file_bytes\"] == plan[\"runtime\"][\"file_bytes\"], \"Runtime receipt differs\")\n        require(digest(Path(plan[\"runtime\"][\"manifest\"])) == plan[\"runtime\"][\"manifest_sha256\"], \"Runtime manifest differs\")\n        for name in (\"lean\", \"checker\"):\n            require(digest(Path(plan[\"runtime\"][name])) == plan[\"runtime\"][name + \"_sha256\"], \"Runtime tool differs\")\n        report[\"runtime_receipt_sha256\"] = digest(Path(plan[\"runtime\"][\"receipt\"]))\n        staged = root / (target[\"module\"].replace(\".\", \"/\") + \".lean\")\n        require(not staged.exists() and not staged.with_suffix(\".olean\").exists(), \"New target already exists\")\n        shutil.copyfile(source, staged)\n        staged.chmod(0o444)\n        builder = load_module(packet / \"trusted_build.py\", \"native677_trusted_builder\")\n        builder.ROOT = root\n        builder.RUNTIME = Path(plan[\"runtime\"][\"root\"])\n        builder.LEAN = Path(plan[\"runtime\"][\"lean\"])\n        builder.CHECKER = Path(plan[\"runtime\"][\"checker\"])\n        builder.ENV = dict(env, LEAN_PATH=str(root), LEAN_SYSROOT=str(builder.RUNTIME / \"lean4\"), LEAN_NUM_THREADS=\"1\")\n        require(memory_available() >= plan[\"resources\"][\"pre_build_memory_available_bytes\"], \"Insufficient real memory\")\n        report[\"builder_calls\"], report[\"status\"] = 1, \"FRESH_TARGET_STARTED\"\n        write(result_path, report)\n        builder.build(target[\"module\"])\n        report[\"verified\"] = verify_builder(root, target, plan)\n        staged.with_suffix(\".olean\").chmod(0o444)\n        require(inspect_pairs(root, pairs) == before, \"Accepted source/object pairs changed\")\n        for name in (\"lean\", \"checker\"):\n            require(digest(Path(plan[\"runtime\"][name])) == plan[\"runtime\"][name + \"_sha256\"], \"Runtime tool changed\")\n        require(digest(staged) == target[\"source_sha256\"] and digest(source) == target[\"source_sha256\"], \"New source changed\")\n        for row in manifest[\"files\"]:\n            require(identity(packet / row[\"path\"]) == {\"bytes\": row[\"bytes\"], \"sha256\": row[\"sha256\"]}, \"Control file changed\")\n        report.update(status=\"PASS_FRESH_FOUR_CELL_COMPILE_REPLAY_FOUR_AUDITS\", accepted_inputs_unchanged=True,\n                      controls_and_tools_unchanged=True, accepted_count_after_remote_run=741)\n        code = 0\n    except BaseException as error:\n        report.update(status=\"FAILED_OR_INCOMPLETE_EVIDENCE_RETAINED\",\n                      error={\"type\": type(error).__name__, \"detail\": str(error)})\n    finally:\n        if report[\"builder_calls\"]:\n            receipts = list((root / \"verification\").glob(\"*/20*/receipt.json\"))\n            if len(receipts) == 1:\n                report[\"original_builder_receipt\"] = read(receipts[0])\n                report[\"original_builder_receipt_sha256\"] = digest(receipts[0])\n        if before is not None:\n            try:\n                after = inspect_pairs(root, pairs)\n                write(work / \"evidence\" / \"accepted_after.json\", after)\n                report[\"accepted_inputs_unchanged\"] = after == before\n                require(after == before, \"Accepted input mutation\")\n            except BaseException as error:\n                report[\"status\"] = \"FAILED_POST_BINDING_EVIDENCE_RETAINED\"\n                report[\"post_error\"] = {\"type\": type(error).__name__, \"detail\": str(error)}\n                code = 2\n        write(result_path, report)\n        print(json.dumps(report, sort_keys=True), flush=True)\n    return code\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--work\", type=Path, required=True)\n    parser.add_argument(\"--manifest-sha\", required=True)\n    args = parser.parse_args()\n    packet = Path(__file__).resolve().parent\n    require(args.work.is_absolute() and \"..\" not in args.work.parts and\n            not args.work.is_symlink() and packet not in args.work.parents, \"Canonical separate work directory required\")\n    return run(packet, args.work, args.manifest_sha)\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+  "complete_functions": 13,
+  "complete_workflow": "name: FFBA repaired four-cell native677\non:\n  push:\n    branches:\n      - research/ffba-head7-current627-20261223\n    paths:\n      - 'research/checkpoints/ffba-left-tail-verified52/native677-four-cell-repair-20261223/**'\n      - '.github/workflows/ffba-native677.yml'\npermissions:\n  contents: read\n  actions: read\nconcurrency:\n  group: ffba-native677-four-cell\n  cancel-in-progress: false\njobs:\n  original:\n    if: github.repository == 'taco-jpg/p196-algorithm' && github.ref == 'refs/heads/research/ffba-head7-current627-20261223' && github.run_attempt == 1\n    runs-on: ubuntu-latest\n    timeout-minutes: 60\n    steps:\n      - name: Checkout exact new proof controls\n        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262\n        with:\n          ref: ${{ github.sha }}\n          fetch-depth: 1\n          persist-credentials: false\n          sparse-checkout: |\n            research/checkpoints/ffba-left-tail-verified52/native677-four-cell-repair-20261223\n      - name: Reuse391 accepted pairs and compile only repaired FourCell\n        timeout-minutes: 45\n        shell: bash\n        env:\n          P196_GITHUB_TOKEN: ${{ github.token }}\n        run: |\n          set -euo pipefail\n          packet=\"$GITHUB_WORKSPACE/research/checkpoints/ffba-left-tail-verified52/native677-four-cell-repair-20261223\"\n          python3 -I \"$packet/run_new.py\" \\\n            --work \"$RUNNER_TEMP/p196_native677_four_cell\" \\\n            --manifest-sha 16f00bd2da4d487da7a98a03b2a204506212d086684752b576d265cf0adb5309\n      - name: Preserve the original evidence and reusable objects\n        if: always()\n        timeout-minutes: 15\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        with:\n          name: p196-native677-four-cell-${{ github.run_id }}-${{ github.run_attempt }}\n          path: |\n            ${{ runner.temp }}/p196_native677_four_cell\n            !${{ runner.temp }}/p196_native677_four_cell/original676.zip\n            ${{ github.workspace }}/research/checkpoints/ffba-left-tail-verified52/native677-four-cell-repair-20261223\n            /dev/shm/p196-native-runtime36-files_manifest.json\n            /dev/shm/p196-native-runtime36-install-receipt.json\n          if-no-files-found: warn\n          include-hidden-files: true\n          compression-level: 0\n          retention-days: 90\n",
+  "control_identities": {
+    "CORE741.json": {
+      "bytes": 324446,
+      "git_blob": "13c3a70867529bede183e6e6691cb2d9e5092473",
+      "sha256": "c14d221c169d0d1a5fdb1252df27455422d90c531d7cd9326252b7b6ecf7ec03"
+    },
+    "FourCell.lean": {
+      "bytes": 17535,
+      "git_blob": "4a32a6a66139a6b4004c9dbeb573499bf185d90b",
+      "sha256": "df9a7728bbbf58a4d1aacbd3563738c5485178dd4666d172fb46be1eb8bccfb8"
+    },
+    "MANIFEST.json": {
+      "bytes": 1773,
+      "git_blob": "99f3349b8cd74798f4a7c9999485d4445bc88602",
+      "sha256": "16f00bd2da4d487da7a98a03b2a204506212d086684752b576d265cf0adb5309"
+    },
+    "PAIRS391.json": {
+      "bytes": 294019,
+      "git_blob": "95989c9e623664f721a44e3f42a435454fa609e2",
+      "sha256": "1f62b0a086dc3a83db91e4d30793978d3dc64be399c22b2f63ad3bd890c2e049"
+    },
+    "PLAN.json": {
+      "bytes": 4374,
+      "git_blob": "4808addcb81f1924246e0285bb86034d994c6c00",
+      "sha256": "33760e88dd3490830ebad2ff2861bb38382642c50f630cbc1dea9e11bc4df307"
+    },
+    "historical_inventory_downloader.py": {
+      "bytes": 19237,
+      "git_blob": "81f4341a476852ff688651c7265bfc33fc511e0c",
+      "sha256": "904ed9a93afd0451d2ce4c894a4738cce52cabbc2d9759cbac70f492dd384fbb"
+    },
+    "install_runtime36.py": {
+      "bytes": 25320,
+      "git_blob": "0316e3cdbda2aa082fce5b9d13103191505a0bb6",
+      "sha256": "90c197db9b646eca087f6818c67297eee556dbf9ba9eee346520de3dfd6e844d"
+    },
+    "run_new.py": {
+      "bytes": 17779,
+      "git_blob": "0046f49a8046dbad9de377fc3d6e07f9bcd619e5",
+      "sha256": "6a7e73757740d7f946bec648b8a78278473dcbfb083a393957f1ec8e998197bd"
+    },
+    "trusted_build.py": {
+      "bytes": 4435,
+      "git_blob": "071931f1d2ada2b3ac3506d76347edf5c3494d50",
+      "sha256": "28f90c67b419bb7fea24973899fc798303a65dd1119b46c562b7faac0beadc00"
+    }
+  },
+  "current_packet": {
+    "bytes": 753900,
+    "git_blob": "46b6bda5bfae7f1354d165cebd6af4fbf8412fb0",
+    "sha256": "d94f8a2feb7a46d3f93278fec08b8e809a70da8d4a5d31d4b3e6aadc63339d17"
+  },
+  "findings": [
+    {
+      "finding": "All391 current accepted tuples and their project dependency order match core741. Selected destinations are module-derived; every source/object is size/hash checked, made0444 and compared before/after, including failure handling. The sole fresh target is absent from core741.",
+      "scope": "Authority and accepted files"
+    },
+    {
+      "finding": "One exact donor676 download, no retry loop. Pinned ZIP size/SHA256, unique suffixes, safe regular unencrypted entries, streaming size/hash bounds and exclusive writes apply to782 proof members plus the saved runtime. All783 must share one observed archive prefix.",
+      "scope": "Archive copy"
+    },
+    {
+      "finding": "The installer/downloader/builder are byte-identical pinned predecessors. load_module replaces argv during import. Runtime receipt/manifest/tools are checked before the sole builder.build call. Builder retains8GiB,1200s CPU/wall, one affinity slot and-j1; real memory/tmpfs/disk guards remain.",
+      "scope": "Runtime and proof execution"
+    },
+    {
+      "finding": "The original receipt must bind the exact new source/snapshot/object, compile and same-object checker commands/logs, tools and exact four fully qualified audits. Only propext,Classical.choice,Quot.sound are permitted. No accepted module is passed to the builder.",
+      "scope": "Receipt and audits"
+    },
+    {
+      "finding": "BaseException captures builder SystemExit. The finally path retains any sole builder receipt and accepted_after evidence. The workflow uploads evidence always, including hidden files, excluding the previously downloaded donor ZIP.",
+      "scope": "Failure evidence"
+    },
+    {
+      "finding": "Owned branch plus new677 paths only; exact github.sha checkout, credentials not persisted, attempt1 checks in workflow and runner, fresh absolute work. Complete Python bodies and YAML inspected. No host AST/runtime execution performed.",
+      "scope": "Workflow and syntax"
+    }
+  ],
+  "observer_history": {
+    "audits": {
+      "initial": "Compared short names against fully qualified Lean output names",
+      "namespace": "UniformCapLeftTailDynamics",
+      "qualified": [
+        "UniformCapLeftTailDynamics.PhaseThirtyFourThirtySixFourCellSources.phase36_eight_six_six_eight_source_prefix",
+        "UniformCapLeftTailDynamics.PhaseThirtyFourThirtySixFourCellSources.phase36_aligned_four_opening_rows",
+        "UniformCapLeftTailDynamics.PhaseThirtyFourThirtySixFourCellSources.phase34_phase36_four_two_eleven_sources",
+        "UniformCapLeftTailDynamics.PhaseThirtyFourThirtySixFourCellSources.returning_phase37_eight_six_six_eight_sources"
+      ],
+      "raw": [
+        "PhaseThirtyFourThirtySixFourCellSources.phase36_eight_six_six_eight_source_prefix",
+        "PhaseThirtyFourThirtySixFourCellSources.phase36_aligned_four_opening_rows",
+        "PhaseThirtyFourThirtySixFourCellSources.phase34_phase36_four_two_eleven_sources",
+        "PhaseThirtyFourThirtySixFourCellSources.returning_phase37_eight_six_six_eight_sources"
+      ]
+    },
+    "corrected_checks": [
+      {
+        "name": "exact four endpoint audits",
+        "pass": true
+      },
+      {
+        "name": "single archive download call",
+        "pass": true
+      }
+    ],
+    "exact_source_unchanged": true,
+    "initial_result": {
+      "checks": [
+        {
+          "name": "complete nine control files",
+          "pass": true
+        },
+        {
+          "name": "complete eight manifest identities",
+          "pass": true
+        },
+        {
+          "name": "current runner exact",
+          "pass": true
+        },
+        {
+          "name": "current workflow exact",
+          "pass": true
+        },
+        {
+          "name": "workflow manifest exact",
+          "pass": true
+        },
+        {
+          "name": "full core741 authority",
+          "pass": true
+        },
+        {
+          "name": "391 selected rows bound",
+          "pass": true
+        },
+        {
+          "name": "all391 exact current accepted tuples",
+          "pass": true
+        },
+        {
+          "name": "all391 project dependency order",
+          "pass": true
+        },
+        {
+          "name": "all782 exact676 member suffixes",
+          "pass": true
+        },
+        {
+          "name": "741 new accepted donor tuple",
+          "pass": true
+        },
+        {
+          "name": "donor artifact exact",
+          "pass": true
+        },
+        {
+          "name": "all391 proof byte total",
+          "pass": true
+        },
+        {
+          "name": "runtime saved transport exact",
+          "pass": true
+        },
+        {
+          "name": "combined selected byte total",
+          "pass": true
+        },
+        {
+          "name": "only repaired target source",
+          "pass": true
+        },
+        {
+          "name": "current target imports literal",
+          "pass": true
+        },
+        {
+          "name": "exact four endpoint audits",
+          "pass": false
+        },
+        {
+          "name": "four complete source bodies",
+          "pass": true
+        },
+        {
+          "name": "source resource options literal",
+          "pass": true
+        },
+        {
+          "name": "unchanged trusted builder",
+          "pass": true
+        },
+        {
+          "name": "unchanged runtime installer",
+          "pass": true
+        },
+        {
+          "name": "unchanged archive downloader",
+          "pass": true
+        },
+        {
+          "name": "single explicit fresh build call",
+          "pass": true
+        },
+        {
+          "name": "single archive download call",
+          "pass": false
+        },
+        {
+          "name": "exact783 opened members",
+          "pass": true
+        },
+        {
+          "name": "fixed8GiB and1200s builder limits",
+          "pass": true
+        },
+        {
+          "name": "singlethread and affinity controls",
+          "pass": true
+        },
+        {
+          "name": "selected bytes plus resource disk guard",
+          "pass": true
+        },
+        {
+          "name": "fresh work and no prior runtime",
+          "pass": true
+        },
+        {
+          "name": "saved current source scope peer",
+          "pass": true
+        },
+        {
+          "name": "Root245 base metadata",
+          "pass": true
+        },
+        {
+          "name": "attempt1 branch guards",
+          "pass": true
+        },
+        {
+          "name": "workflow exact candidate checkout",
+          "pass": true
+        },
+        {
+          "name": "workflow pathfilters only fresh677",
+          "pass": true
+        },
+        {
+          "name": "workflow fresh work literal",
+          "pass": true
+        },
+        {
+          "name": "always preserve original failure evidence",
+          "pass": true
+        },
+        {
+          "name": "accepted before and finally after bindings",
+          "pass": true
+        },
+        {
+          "name": "source and control postbindings",
+          "pass": true
+        },
+        {
+          "name": "runtime tools postbindings",
+          "pass": true
+        },
+        {
+          "name": "same-object replay and four exact audits",
+          "pass": true
+        }
+      ],
+      "failed": 2,
+      "metadata_only": true,
+      "passed": 39,
+      "provider_native_compiler_checker_executions": 0,
+      "python_ast_executions": 0
+    },
+    "retry": {
+      "initial": "Substring exclusion matched automatic_retry false metadata",
+      "observed_retry_lines": [
+        "              \"old_original_log_calls\": 0, \"download_calls\": 0, \"automatic_retry\": False,"
+      ],
+      "single_call": 1
+    }
+  },
+  "owner": "/root/environment_recovery",
+  "qualifications": {
+    "actual_candidate": "Not reviewed here; Root owns actual tree/ref activation and original/intake.",
+    "archive": "No archive opened here; byte/member checks belong to the future pinned execution.",
+    "host": "Root's single fresh probe failed; this agent did not probe.",
+    "python_syntax": "Complete source inspected only; host unavailable, no Python AST or interpreter run. Future pinned runner performs ast.parse preflight.",
+    "source": "FourCell native pending. Accepted741 reused without recompilation or replay."
+  },
+  "result": {
+    "accepted_source_or_prior_validator_replay": 0,
+    "adopted_current_checks": 39,
+    "checks": [
+      {
+        "name": "complete nine control files",
+        "pass": true
+      },
+      {
+        "name": "complete eight manifest identities",
+        "pass": true
+      },
+      {
+        "name": "current runner exact",
+        "pass": true
+      },
+      {
+        "name": "current workflow exact",
+        "pass": true
+      },
+      {
+        "name": "workflow manifest exact",
+        "pass": true
+      },
+      {
+        "name": "full core741 authority",
+        "pass": true
+      },
+      {
+        "name": "391 selected rows bound",
+        "pass": true
+      },
+      {
+        "name": "all391 exact current accepted tuples",
+        "pass": true
+      },
+      {
+        "name": "all391 project dependency order",
+        "pass": true
+      },
+      {
+        "name": "all782 exact676 member suffixes",
+        "pass": true
+      },
+      {
+        "name": "741 new accepted donor tuple",
+        "pass": true
+      },
+      {
+        "name": "donor artifact exact",
+        "pass": true
+      },
+      {
+        "name": "all391 proof byte total",
+        "pass": true
+      },
+      {
+        "name": "runtime saved transport exact",
+        "pass": true
+      },
+      {
+        "name": "combined selected byte total",
+        "pass": true
+      },
+      {
+        "name": "only repaired target source",
+        "pass": true
+      },
+      {
+        "name": "current target imports literal",
+        "pass": true
+      },
+      {
+        "name": "exact four endpoint audits",
+        "pass": true
+      },
+      {
+        "name": "four complete source bodies",
+        "pass": true
+      },
+      {
+        "name": "source resource options literal",
+        "pass": true
+      },
+      {
+        "name": "unchanged trusted builder",
+        "pass": true
+      },
+      {
+        "name": "unchanged runtime installer",
+        "pass": true
+      },
+      {
+        "name": "unchanged archive downloader",
+        "pass": true
+      },
+      {
+        "name": "single explicit fresh build call",
+        "pass": true
+      },
+      {
+        "name": "single archive download call",
+        "pass": true
+      },
+      {
+        "name": "exact783 opened members",
+        "pass": true
+      },
+      {
+        "name": "fixed8GiB and1200s builder limits",
+        "pass": true
+      },
+      {
+        "name": "singlethread and affinity controls",
+        "pass": true
+      },
+      {
+        "name": "selected bytes plus resource disk guard",
+        "pass": true
+      },
+      {
+        "name": "fresh work and no prior runtime",
+        "pass": true
+      },
+      {
+        "name": "saved current source scope peer",
+        "pass": true
+      },
+      {
+        "name": "Root245 base metadata",
+        "pass": true
+      },
+      {
+        "name": "attempt1 branch guards",
+        "pass": true
+      },
+      {
+        "name": "workflow exact candidate checkout",
+        "pass": true
+      },
+      {
+        "name": "workflow pathfilters only fresh677",
+        "pass": true
+      },
+      {
+        "name": "workflow fresh work literal",
+        "pass": true
+      },
+      {
+        "name": "always preserve original failure evidence",
+        "pass": true
+      },
+      {
+        "name": "accepted before and finally after bindings",
+        "pass": true
+      },
+      {
+        "name": "source and control postbindings",
+        "pass": true
+      },
+      {
+        "name": "runtime tools postbindings",
+        "pass": true
+      },
+      {
+        "name": "same-object replay and four exact audits",
+        "pass": true
+      }
+    ],
+    "failed": 0,
+    "fresh_corrections": 2,
+    "metadata_only": true,
+    "passed": 41,
+    "provider_native_compiler_checker_executions": 0,
+    "python_ast_executions": 0
+  },
+  "revision": {
+    "description": "Only redundant accepted-source import parsing removed; pinned source byte identity and catalog import closure remain.",
+    "exact_two_line_inverse_verified": true,
+    "other_seven_files_literal": true
+  },
+  "schema": "p196-native677-concise-independent-operational-review/v1",
+  "scope": {
+    "accepted_count": 741,
+    "archive_bytes": 1238757192,
+    "archive_sha256": "c07032ba72e4cdedcdd4b9e9939f41a23a14d477a849fdaa431d7848be19d805",
+    "artifact_id": 18111411455,
+    "audits": 4,
+    "bodies": 4,
+    "opened_members": 783,
+    "proof_bytes": 335170838,
+    "proof_members": 782,
+    "runtime_bytes": 560416578,
+    "selected_pairs": 391,
+    "source_bytes": 17535,
+    "targets": 1,
+    "total_bytes": 895587416
+  },
+  "source_review": {
+    "binding": {
+      "actual_created": true,
+      "bytes": 7496,
+      "full_readback_exact": true,
+      "git_blob": "1a76999b7053d4008482cd502e9dcd290a0fe90e",
+      "sha256": "597c65a4685ccd6ccb39cfcf5662737649ca81f0a4026c8ca725ebe104c68f3f"
+    },
+    "checks": 234,
+    "index": {
+      "actual_created": true,
+      "bytes": 6651,
+      "full_readback_exact": true,
+      "git_blob": "f4cf089631d002998f52c8eec591d4eeab9ef574",
+      "sha256": "3ff81132ed1b20bc48ee89ad9325c5ca3551af755fe076c3049bac058043ff51"
+    },
+    "receipt": {
+      "actual_created": true,
+      "bytes": 8459,
+      "full_readback_exact": true,
+      "git_blob": "5d29ef92f812616801db72cf94c5d9ea91cdd8ba",
+      "sha256": "3f58e3afacffa1f5f447ac3d2c4d436c3c16a04c9ec870aeb9d2d713a965a8e3"
+    },
+    "reexecutions": 0,
+    "report": {
+      "actual_created": true,
+      "bytes": 11786,
+      "full_readback_exact": true,
+      "git_blob": "5bef9b81d3bbdfda67293c84434d2c3f68b04c92",
+      "sha256": "89d972c5c18462d66b9b198507d490292859e68fb65194e46ffe0f60539c9d80"
+    }
+  },
+  "status": "PASS_41_CURRENT_SOURCE_METADATA_NATIVE_PENDING",
+  "subjects": {
+    "manifest": {
+      "bytes": 1773,
+      "git_blob": "99f3349b8cd74798f4a7c9999485d4445bc88602",
+      "sha256": "16f00bd2da4d487da7a98a03b2a204506212d086684752b576d265cf0adb5309"
+    },
+    "plan": {
+      "bytes": 4374,
+      "git_blob": "4808addcb81f1924246e0285bb86034d994c6c00",
+      "sha256": "33760e88dd3490830ebad2ff2861bb38382642c50f630cbc1dea9e11bc4df307"
+    },
+    "runner": {
+      "bytes": 17779,
+      "git_blob": "0046f49a8046dbad9de377fc3d6e07f9bcd619e5",
+      "sha256": "6a7e73757740d7f946bec648b8a78278473dcbfb083a393957f1ec8e998197bd"
+    },
+    "source": {
+      "bytes": 17535,
+      "git_blob": "4a32a6a66139a6b4004c9dbeb573499bf185d90b",
+      "sha256": "df9a7728bbbf58a4d1aacbd3563738c5485178dd4666d172fb46be1eb8bccfb8"
+    },
+    "workflow": {
+      "bytes": 2337,
+      "git_blob": "9f30157944136d55f26474d2351197b595d5ff3b",
+      "sha256": "4b7bec62e11471c8e8e1e8e46b6b5f27f095aefbf5869cadef55b998ec3018dd"
+    }
+  },
+  "validation": {
+    "corrected_program": "function validate677(packet,H,S){\n const f=packet.files,plan=JSON.parse(f[\"PLAN.json\"]),pairs=JSON.parse(f[\"PAIRS391.json\"]),core=JSON.parse(f[\"CORE741.json\"]),manifest=JSON.parse(f[\"MANIFEST.json\"]),runner=f[\"run_new.py\"],w=packet.workflow,checks=[];\n const add=(name,pass)=>checks.push({name,pass:!!pass}),same=(a,b)=>S(a)===S(b),id=p=>H.id(f[p]);\n add(\"complete nine control files\",Object.keys(f).length===9&&manifest.files.length===8);\n add(\"complete eight manifest identities\",manifest.files.every(r=>typeof f[r.path]===\"string\"&&same(H.id(f[r.path]),{bytes:r.bytes,sha256:r.sha256,git_blob:r.git_blob}))&&new Set(manifest.files.map(r=>r.path)).size===8);\n add(\"current runner exact\",id(\"run_new.py\").git_blob===\"0046f49a8046dbad9de377fc3d6e07f9bcd619e5\");\n add(\"current workflow exact\",H.id(w).git_blob===\"9f30157944136d55f26474d2351197b595d5ff3b\");\n add(\"workflow manifest exact\",w.includes(\"--manifest-sha \"+id(\"MANIFEST.json\").sha256));\n add(\"full core741 authority\",same(id(\"CORE741.json\"),{bytes:324446,sha256:\"c14d221c169d0d1a5fdb1252df27455422d90c531d7cd9326252b7b6ecf7ec03\",git_blob:\"13c3a70867529bede183e6e6691cb2d9e5092473\"})&&core.accepted_count===741&&core.pairs.length===741&&same(plan.core,id(\"CORE741.json\")));\n add(\"391 selected rows bound\",pairs.length===391&&plan.selected_pair_count===391&&same(plan.selected_pairs,id(\"PAIRS391.json\")));\n const names=new Set(),bad=[],order=[];for(const r of pairs){const c=core.pairs[r.ordinal-1];if(!c||names.has(r.module)||![\"module\",\"imports\",\"source_sha256\",\"object_sha256\"].every(k=>same(c[k],r[k])))bad.push(r.module);for(const d of r.imports)if(d.startsWith(\"P196.\")&&!names.has(d))order.push([r.module,d]);names.add(r.module);}\n add(\"all391 exact current accepted tuples\",bad.length===0&&names.size===391);\n add(\"all391 project dependency order\",order.length===0);\n add(\"all782 exact676 member suffixes\",pairs.every(r=>[\"source\",\"object\"].every(k=>r[k+\"_member_suffix\"]===\"p196_native676_common_four_cell/lean/\"+r.module.replaceAll(\".\",\"/\")+(k===\"source\"?\".lean\":\".olean\")&&Number.isInteger(r[k+\"_bytes\"])&&r[k+\"_bytes\"]>0&&/^[0-9a-f]{64}$/.test(r[k+\"_sha256\"]))));\n const last=pairs.at(-1);\n add(\"741 new accepted donor tuple\",last.ordinal===741&&last.module===\"P196.UniformCapLeftTailDynamics.RootEightPhaseThirtyFourThirtySixCommonSources\"&&last.source_bytes===26952&&last.object_bytes===3437120&&last.source_sha256===\"6b781dbc4db6e200535744525cc2a535064269cea6bed83392cf10f8c60ae524\"&&last.object_sha256===\"4bc19ce9c620325a1a3e9d0fec9046f82520b606b470aa4bad77cd279db312bd\");\n add(\"donor artifact exact\",plan.donor.id===18111411455&&plan.donor.size_in_bytes===1238757192&&plan.donor.sha256===\"c07032ba72e4cdedcdd4b9e9939f41a23a14d477a849fdaa431d7848be19d805\");\n add(\"all391 proof byte total\",pairs.reduce((a,r)=>a+r.source_bytes+r.object_bytes,0)===335170838);\n add(\"runtime saved transport exact\",plan.runtime.archive_suffix===\"p196_native676_original674_copy390/runtime/P196_Completion36_Runtime_51818078399.zip\"&&plan.runtime.bytes===560416578&&plan.runtime.sha256===\"52623f15a4f977229e2ee7c4fedd8725fa497917a99cd3ec2ba3a066f51b2d38\");\n add(\"combined selected byte total\",pairs.reduce((a,r)=>a+r.source_bytes+r.object_bytes,0)+plan.runtime.bytes===895587416);\n add(\"only repaired target source\",same(id(\"FourCell.lean\"),{bytes:17535,sha256:\"df9a7728bbbf58a4d1aacbd3563738c5485178dd4666d172fb46be1eb8bccfb8\",git_blob:\"4a32a6a66139a6b4004c9dbeb573499bf185d90b\"})&&plan.target.source_file===\"FourCell.lean\"&&plan.target.source_sha256===id(\"FourCell.lean\").sha256&&plan.target.source_bytes===17535&&!names.has(plan.target.module)&&!core.pairs.some(r=>r.module===plan.target.module));\n const imports=Array.from(f[\"FourCell.lean\"].matchAll(/^import[ \\t]+([A-Za-z_][A-Za-z_0-9.']*)[ \\t]*$/gm),m=>m[1]);\n add(\"current target imports literal\",same(imports,plan.target.direct_imports)&&same(imports,[\"P196.UniformCapLeftTailDynamics.RootEightPhaseThirtyFourThirtySixCommonSources\",\"Lean.PrivateName\"]));\n const audits=Array.from(f[\"FourCell.lean\"].matchAll(/^#print axioms ([A-Za-z_][A-Za-z_0-9.']*)[ \\t]*$/gm),m=>m[1]);\n add(\"exact four endpoint audits\",same(audits.map(n=>\"UniformCapLeftTailDynamics.\"+n),plan.target.expected_audits)&&audits.length===4&&new Set(audits).size===4&&f[\"FourCell.lean\"].indexOf(\"end PhaseThirtyFourThirtySixFourCellSources\")<f[\"FourCell.lean\"].indexOf(\"#print axioms\")&&f[\"FourCell.lean\"].lastIndexOf(\"end UniformCapLeftTailDynamics\")>f[\"FourCell.lean\"].lastIndexOf(\"#print axioms\"));\n add(\"four complete source bodies\",Array.from(f[\"FourCell.lean\"].matchAll(/^theorem /gm)).length===4&&plan.target.theorem_body_count===4&&!/\\b(?:sorry|admit|axiom|native_decide)\\b/.test(f[\"FourCell.lean\"]));\n add(\"source resource options literal\",f[\"FourCell.lean\"].includes(\"set_option maxHeartbeats 4000000\")&&f[\"FourCell.lean\"].includes(\"set_option autoImplicit false\"));\n add(\"unchanged trusted builder\",id(\"trusted_build.py\").git_blob===\"071931f1d2ada2b3ac3506d76347edf5c3494d50\"&&same(id(\"trusted_build.py\"),plan.unchanged_controls.builder));\n add(\"unchanged runtime installer\",id(\"install_runtime36.py\").git_blob===\"0316e3cdbda2aa082fce5b9d13103191505a0bb6\"&&same(id(\"install_runtime36.py\"),plan.unchanged_controls.installer));\n add(\"unchanged archive downloader\",id(\"historical_inventory_downloader.py\").git_blob===\"81f4341a476852ff688651c7265bfc33fc511e0c\"&&same(id(\"historical_inventory_downloader.py\"),plan.unchanged_controls.downloader));\n add(\"single explicit fresh build call\",runner.split('builder.build(target[\"module\"])').length===2&&!runner.includes(\"builder.build(row\"));\n add(\"single archive download call\",runner.split('downloader.download_artifact(').length===2&&runner.includes('\"automatic_retry\": False')&&runner.split(\"\\n\").filter(x=>/retry/.test(x)).length===1);\n add(\"exact783 opened members\",runner.includes(\"len(members) == 783\")&&391*2+1===783);\n add(\"fixed8GiB and1200s builder limits\",f[\"trusted_build.py\"].includes(\"resource.RLIMIT_AS, (8 * 1024**3, 8 * 1024**3)\")&&f[\"trusted_build.py\"].includes(\"resource.RLIMIT_CPU, (1200, 1200)\")&&f[\"trusted_build.py\"].includes(\"preexec_fn=limits, timeout=1200\")&&plan.resources.rlimit_as_bytes===8589934592&&plan.resources.rlimit_cpu_seconds===1200&&plan.resources.subprocess_wall_timeout_seconds===1200);\n add(\"singlethread and affinity controls\",f[\"trusted_build.py\"].includes(\"os.sched_setaffinity(0, {allowed[slot]})\")&&f[\"trusted_build.py\"].includes(\"'-j1'\")&&runner.includes('LEAN_NUM_THREADS=\"1\"')&&plan.resources.lean_threads===1&&plan.resources.cpu_affinity_slots===1);\n add(\"selected bytes plus resource disk guard\",runner.includes('sum(r[\"source_bytes\"] + r[\"object_bytes\"] for r in pairs)')&&plan.resources.pre_install_disk_free_bytes===2147483648);\n add(\"fresh work and no prior runtime\",runner.includes('not work.exists() and work.parent.is_dir()')&&runner.includes('all(not Path(plan[\"runtime\"][k]).exists() for k in (\"root\", \"manifest\", \"receipt\"))'));\n add(\"saved current source scope peer\",plan.target.source_review.peer_checkpoint===\"57424172cbaf1d373d30d774380c874a2a2aa95a\"&&plan.target.source_review.author===\"6a678e3eca252675f83eda3137cfdccc74af23ab\");\n add(\"Root245 base metadata\",plan.base_commit===\"f26e382d68d88af0d71a763439c3636fa156ed5d\");\n add(\"attempt1 branch guards\",runner.includes('GITHUB_RUN_ATTEMPT\"] == \"1\"')&&runner.includes('GITHUB_REF_NAME\"] == plan[\"branch\"]')&&w.includes(\"github.run_attempt == 1\")&&w.includes(plan.branch));\n add(\"workflow exact candidate checkout\",w.includes(\"ref: ${{ github.sha }}\")&&w.includes(\"persist-credentials: false\"));\n add(\"workflow pathfilters only fresh677\",w.includes(\"'research/checkpoints/ffba-left-tail-verified52/native677-four-cell-repair-20261223/**'\")&&w.includes(\"'.github/workflows/ffba-native677.yml'\")&&!w.includes(\"workflow_dispatch\"));\n add(\"workflow fresh work literal\",w.includes('$RUNNER_TEMP/p196_native677_four_cell'));\n add(\"always preserve original failure evidence\",w.includes(\"if: always()\")&&w.includes(\"include-hidden-files: true\")&&runner.includes('except BaseException as error:')&&runner.includes('finally:')&&runner.includes('original_builder_receipt_sha256')&&runner.includes('write(result_path, report)'));\n add(\"accepted before and finally after bindings\",runner.includes('before = inspect_pairs(root, pairs)')&&runner.includes('after = inspect_pairs(root, pairs)')&&runner.includes('require(after == before, \"Accepted input mutation\")'));\n add(\"source and control postbindings\",runner.includes('digest(staged) == target[\"source_sha256\"]')&&runner.includes('identity(packet / row[\"path\"])'));\n add(\"runtime tools postbindings\",runner.includes('for name in (\"lean\", \"checker\"):')&&runner.includes('\"Runtime tool changed\"'));\n add(\"same-object replay and four exact audits\",runner.includes('[\"compile\", \"official_kernel_replay\"]')&&runner.includes('len(audits) == 4')&&runner.includes('dict(audits) == rec[\"axioms\"]')&&runner.includes('digest(obj) == rec[\"olean_sha256\"]'));\n return{checks,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,metadata_only:true,python_ast_executions:0,provider_native_compiler_checker_executions:0};\n}",
+    "initial_program": "function validate677(packet,H,S){\n const f=packet.files,plan=JSON.parse(f[\"PLAN.json\"]),pairs=JSON.parse(f[\"PAIRS391.json\"]),core=JSON.parse(f[\"CORE741.json\"]),manifest=JSON.parse(f[\"MANIFEST.json\"]),runner=f[\"run_new.py\"],w=packet.workflow,checks=[];\n const add=(name,pass)=>checks.push({name,pass:!!pass}),same=(a,b)=>S(a)===S(b),id=p=>H.id(f[p]);\n add(\"complete nine control files\",Object.keys(f).length===9&&manifest.files.length===8);\n add(\"complete eight manifest identities\",manifest.files.every(r=>typeof f[r.path]===\"string\"&&same(H.id(f[r.path]),{bytes:r.bytes,sha256:r.sha256,git_blob:r.git_blob}))&&new Set(manifest.files.map(r=>r.path)).size===8);\n add(\"current runner exact\",id(\"run_new.py\").git_blob===\"0046f49a8046dbad9de377fc3d6e07f9bcd619e5\");\n add(\"current workflow exact\",H.id(w).git_blob===\"9f30157944136d55f26474d2351197b595d5ff3b\");\n add(\"workflow manifest exact\",w.includes(\"--manifest-sha \"+id(\"MANIFEST.json\").sha256));\n add(\"full core741 authority\",same(id(\"CORE741.json\"),{bytes:324446,sha256:\"c14d221c169d0d1a5fdb1252df27455422d90c531d7cd9326252b7b6ecf7ec03\",git_blob:\"13c3a70867529bede183e6e6691cb2d9e5092473\"})&&core.accepted_count===741&&core.pairs.length===741&&same(plan.core,id(\"CORE741.json\")));\n add(\"391 selected rows bound\",pairs.length===391&&plan.selected_pair_count===391&&same(plan.selected_pairs,id(\"PAIRS391.json\")));\n const names=new Set(),bad=[],order=[];for(const r of pairs){const c=core.pairs[r.ordinal-1];if(!c||names.has(r.module)||![\"module\",\"imports\",\"source_sha256\",\"object_sha256\"].every(k=>same(c[k],r[k])))bad.push(r.module);for(const d of r.imports)if(d.startsWith(\"P196.\")&&!names.has(d))order.push([r.module,d]);names.add(r.module);}\n add(\"all391 exact current accepted tuples\",bad.length===0&&names.size===391);\n add(\"all391 project dependency order\",order.length===0);\n add(\"all782 exact676 member suffixes\",pairs.every(r=>[\"source\",\"object\"].every(k=>r[k+\"_member_suffix\"]===\"p196_native676_common_four_cell/lean/\"+r.module.replaceAll(\".\",\"/\")+(k===\"source\"?\".lean\":\".olean\")&&Number.isInteger(r[k+\"_bytes\"])&&r[k+\"_bytes\"]>0&&/^[0-9a-f]{64}$/.test(r[k+\"_sha256\"]))));\n const last=pairs.at(-1);\n add(\"741 new accepted donor tuple\",last.ordinal===741&&last.module===\"P196.UniformCapLeftTailDynamics.RootEightPhaseThirtyFourThirtySixCommonSources\"&&last.source_bytes===26952&&last.object_bytes===3437120&&last.source_sha256===\"6b781dbc4db6e200535744525cc2a535064269cea6bed83392cf10f8c60ae524\"&&last.object_sha256===\"4bc19ce9c620325a1a3e9d0fec9046f82520b606b470aa4bad77cd279db312bd\");\n add(\"donor artifact exact\",plan.donor.id===18111411455&&plan.donor.size_in_bytes===1238757192&&plan.donor.sha256===\"c07032ba72e4cdedcdd4b9e9939f41a23a14d477a849fdaa431d7848be19d805\");\n add(\"all391 proof byte total\",pairs.reduce((a,r)=>a+r.source_bytes+r.object_bytes,0)===335170838);\n add(\"runtime saved transport exact\",plan.runtime.archive_suffix===\"p196_native676_original674_copy390/runtime/P196_Completion36_Runtime_51818078399.zip\"&&plan.runtime.bytes===560416578&&plan.runtime.sha256===\"52623f15a4f977229e2ee7c4fedd8725fa497917a99cd3ec2ba3a066f51b2d38\");\n add(\"combined selected byte total\",pairs.reduce((a,r)=>a+r.source_bytes+r.object_bytes,0)+plan.runtime.bytes===895587416);\n add(\"only repaired target source\",same(id(\"FourCell.lean\"),{bytes:17535,sha256:\"df9a7728bbbf58a4d1aacbd3563738c5485178dd4666d172fb46be1eb8bccfb8\",git_blob:\"4a32a6a66139a6b4004c9dbeb573499bf185d90b\"})&&plan.target.source_file===\"FourCell.lean\"&&plan.target.source_sha256===id(\"FourCell.lean\").sha256&&plan.target.source_bytes===17535&&!names.has(plan.target.module)&&!core.pairs.some(r=>r.module===plan.target.module));\n const imports=Array.from(f[\"FourCell.lean\"].matchAll(/^import[ \\t]+([A-Za-z_][A-Za-z_0-9.']*)[ \\t]*$/gm),m=>m[1]);\n add(\"current target imports literal\",same(imports,plan.target.direct_imports)&&same(imports,[\"P196.UniformCapLeftTailDynamics.RootEightPhaseThirtyFourThirtySixCommonSources\",\"Lean.PrivateName\"]));\n const audits=Array.from(f[\"FourCell.lean\"].matchAll(/^#print axioms ([A-Za-z_][A-Za-z_0-9.']*)[ \\t]*$/gm),m=>m[1]);\n add(\"exact four endpoint audits\",same(audits,plan.target.expected_audits)&&audits.length===4&&new Set(audits).size===4);\n add(\"four complete source bodies\",Array.from(f[\"FourCell.lean\"].matchAll(/^theorem /gm)).length===4&&plan.target.theorem_body_count===4&&!/\\b(?:sorry|admit|axiom|native_decide)\\b/.test(f[\"FourCell.lean\"]));\n add(\"source resource options literal\",f[\"FourCell.lean\"].includes(\"set_option maxHeartbeats 4000000\")&&f[\"FourCell.lean\"].includes(\"set_option autoImplicit false\"));\n add(\"unchanged trusted builder\",id(\"trusted_build.py\").git_blob===\"071931f1d2ada2b3ac3506d76347edf5c3494d50\"&&same(id(\"trusted_build.py\"),plan.unchanged_controls.builder));\n add(\"unchanged runtime installer\",id(\"install_runtime36.py\").git_blob===\"0316e3cdbda2aa082fce5b9d13103191505a0bb6\"&&same(id(\"install_runtime36.py\"),plan.unchanged_controls.installer));\n add(\"unchanged archive downloader\",id(\"historical_inventory_downloader.py\").git_blob===\"81f4341a476852ff688651c7265bfc33fc511e0c\"&&same(id(\"historical_inventory_downloader.py\"),plan.unchanged_controls.downloader));\n add(\"single explicit fresh build call\",runner.split('builder.build(target[\"module\"])').length===2&&!runner.includes(\"builder.build(row\"));\n add(\"single archive download call\",runner.split('downloader.download_artifact(').length===2&&!runner.includes(\"retry\"));\n add(\"exact783 opened members\",runner.includes(\"len(members) == 783\")&&391*2+1===783);\n add(\"fixed8GiB and1200s builder limits\",f[\"trusted_build.py\"].includes(\"resource.RLIMIT_AS, (8 * 1024**3, 8 * 1024**3)\")&&f[\"trusted_build.py\"].includes(\"resource.RLIMIT_CPU, (1200, 1200)\")&&f[\"trusted_build.py\"].includes(\"preexec_fn=limits, timeout=1200\")&&plan.resources.rlimit_as_bytes===8589934592&&plan.resources.rlimit_cpu_seconds===1200&&plan.resources.subprocess_wall_timeout_seconds===1200);\n add(\"singlethread and affinity controls\",f[\"trusted_build.py\"].includes(\"os.sched_setaffinity(0, {allowed[slot]})\")&&f[\"trusted_build.py\"].includes(\"'-j1'\")&&runner.includes('LEAN_NUM_THREADS=\"1\"')&&plan.resources.lean_threads===1&&plan.resources.cpu_affinity_slots===1);\n add(\"selected bytes plus resource disk guard\",runner.includes('sum(r[\"source_bytes\"] + r[\"object_bytes\"] for r in pairs)')&&plan.resources.pre_install_disk_free_bytes===2147483648);\n add(\"fresh work and no prior runtime\",runner.includes('not work.exists() and work.parent.is_dir()')&&runner.includes('all(not Path(plan[\"runtime\"][k]).exists() for k in (\"root\", \"manifest\", \"receipt\"))'));\n add(\"saved current source scope peer\",plan.target.source_review.peer_checkpoint===\"57424172cbaf1d373d30d774380c874a2a2aa95a\"&&plan.target.source_review.author===\"6a678e3eca252675f83eda3137cfdccc74af23ab\");\n add(\"Root245 base metadata\",plan.base_commit===\"f26e382d68d88af0d71a763439c3636fa156ed5d\");\n add(\"attempt1 branch guards\",runner.includes('GITHUB_RUN_ATTEMPT\"] == \"1\"')&&runner.includes('GITHUB_REF_NAME\"] == plan[\"branch\"]')&&w.includes(\"github.run_attempt == 1\")&&w.includes(plan.branch));\n add(\"workflow exact candidate checkout\",w.includes(\"ref: ${{ github.sha }}\")&&w.includes(\"persist-credentials: false\"));\n add(\"workflow pathfilters only fresh677\",w.includes(\"'research/checkpoints/ffba-left-tail-verified52/native677-four-cell-repair-20261223/**'\")&&w.includes(\"'.github/workflows/ffba-native677.yml'\")&&!w.includes(\"workflow_dispatch\"));\n add(\"workflow fresh work literal\",w.includes('$RUNNER_TEMP/p196_native677_four_cell'));\n add(\"always preserve original failure evidence\",w.includes(\"if: always()\")&&w.includes(\"include-hidden-files: true\")&&runner.includes('except BaseException as error:')&&runner.includes('finally:')&&runner.includes('original_builder_receipt_sha256')&&runner.includes('write(result_path, report)'));\n add(\"accepted before and finally after bindings\",runner.includes('before = inspect_pairs(root, pairs)')&&runner.includes('after = inspect_pairs(root, pairs)')&&runner.includes('require(after == before, \"Accepted input mutation\")'));\n add(\"source and control postbindings\",runner.includes('digest(staged) == target[\"source_sha256\"]')&&runner.includes('identity(packet / row[\"path\"])'));\n add(\"runtime tools postbindings\",runner.includes('for name in (\"lean\", \"checker\"):')&&runner.includes('\"Runtime tool changed\"'));\n add(\"same-object replay and four exact audits\",runner.includes('[\"compile\", \"official_kernel_replay\"]')&&runner.includes('len(audits) == 4')&&runner.includes('dict(audits) == rec[\"axioms\"]')&&runner.includes('digest(obj) == rec[\"olean_sha256\"]'));\n return{checks,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,metadata_only:true,python_ast_executions:0,provider_native_compiler_checker_executions:0};\n}",
+    "method": "Adopt39 current passing checks; evaluate only two corrected observer predicates. No old source/proof/validator replay."
+  }
+}
