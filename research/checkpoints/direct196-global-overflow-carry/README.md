@@ -171,3 +171,15 @@ Consequently `actual196_recent_entry` applies to the original hit setting of Ext
 Theorem `ready_iff_half` proves these conditions equivalent to Ready under the given symmetry and positive width. Theorem `ordinary_half_iff` transfers the result to existence of a positive W-digit input whose step has the specified pair sums. **All directed graph implications remain required**. This reduction covers numerical checks alone.
 
 [Two reflection endpoints](logs/ReflectedScan-01) passed in 3.344, 1.755 and 0.581 seconds. [Three half-scan endpoints](logs/HalfScan-01) passed in 2.391, 1.539 and 0.464 seconds. Both first attempts passed. The two reflection identities use only propext and Quot.sound. The other proofs additionally use Classical.choice.
+
+## Extension 15. Decide a prescribed successor, including its digit splitting
+
+[PrefixInverse](P196/Direct196Overflow/PrefixInverse.lean.txt) changes the input from a prescribed mirrored-sum word q to a particular canonical ordinary number m with digits p of width W+1. Take q=columnSum p (W+1), and compute the reduced word D from the scan. Write S(w,i) for the sum of its first i coefficients from the units end. Then `fixed_successor_iff` proves that m has an actual positive W-digit predecessor exactly under the following conditions.
+
+1. The leading digit p(W) is 1.
+2. At every cut i≤W, S(p,i)≤S(D,i).
+3. The single word b(i)=S(D,i)−S(p,i) satisfies the four numerical and bit checks in Extension 11.
+
+The test has no freely chosen bits or existential predecessor. Theorem `prefix_balance` follows by summing the decoded coefficients and applying the checked Foundation identity `wordSum_output`. In `actual_prefix_bits`, the word b recovers the original carries and r(i)=D(i)+9 b(i+1) recovers every original source coefficient. Conversely `split_reconstruction` proves equality at every physical successor digit, including its leading digit. Positivity and ordinary realization follow by the Foundation theorem `valid_word_realizable`. This result does not by itself decide the same-width case.
+
+[All four endpoints](logs/PrefixInverse-01) passed on the first attempt in 1.658, 0.942 and 0.979 seconds. All report only propext, Classical.choice and Quot.sound.
