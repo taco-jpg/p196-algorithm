@@ -1,0 +1,295 @@
+import LiftedHigman
+import PositiveResiduals
+
+/-!
+A deletion-only criterion for the original finite-certificate question.
+Each arithmetic row admits a fresh arbitrary coloring of its cuts.
+The shorter word is specified before the colors. Which blocks to delete
+can depend on the coloring. No insertion or duplication is used.
+-/
+namespace Fusion196.UniversalDeletion
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.Positive Fusion196.DeletionOrder
+open Fusion196.UniversalProfiles (Listed listed_fin fold_bounded)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2500000
+set_option maxRecDepth 5000
+
+variable {k : Nat}
+
+abbrev Letter := Fin 19
+abbrev Node (k : Nat) := Fin k × Letter × Fin k
+
+/-- All decorations of a word by the colors at the two ends of each letter.
+The two outer colors are fixed even when the word is empty. -/
+def paint : Fin k → Fin k → List Letter → List (List (Node k))
+  | p, q, [] => if p = q then [[]] else []
+  | p, q, x :: xs => (List.ofFn (fun i : Fin k => i)).flatMap (fun r =>
+      (paint r q xs).map (fun es => (p,x,r) :: es))
+
+theorem paint_nil (p q : Fin k) (es : List (Node k)) :
+    es ∈ paint p q [] ↔ p = q ∧ es = [] := by
+  by_cases h : p = q <;> simp [paint,h]
+
+theorem paint_cons (p q : Fin k) (x : Letter) (xs : List Letter)
+    (es : List (Node k)) : es ∈ paint p q (x :: xs) ↔
+    ∃ r fs, fs ∈ paint r q xs ∧ es = (p,x,r) :: fs := by
+  rw [paint]
+  constructor
+  · intro h
+    obtain ⟨r,_,hr⟩ := List.mem_flatMap.mp h
+    obtain ⟨fs,hf,he⟩ := List.mem_map.mp hr
+    exact ⟨r,fs,hf,he.symm⟩
+  · rintro ⟨r,fs,hf,rfl⟩
+    exact List.mem_flatMap.mpr ⟨r,List.mem_ofFn.mpr ⟨r,rfl⟩,
+      List.mem_map.mpr ⟨fs,hf,rfl⟩⟩
+
+theorem paint_append (p q : Fin k) (xs ys : List Letter) (es : List (Node k)) :
+    es ∈ paint p q (xs ++ ys) ↔
+    ∃ r a b, a ∈ paint p r xs ∧ b ∈ paint r q ys ∧ es = a ++ b := by
+  induction xs generalizing p es with
+  | nil =>
+    constructor
+    · intro h
+      exact ⟨p,[],es,(paint_nil _ _ _).mpr ⟨rfl,rfl⟩,h,rfl⟩
+    · rintro ⟨r,a,b,ha,hb,rfl⟩
+      obtain ⟨rfl,rfl⟩ := (paint_nil _ _ _).mp ha
+      exact hb
+  | cons x xs ih =>
+    rw [List.cons_append, paint_cons]
+    constructor
+    · rintro ⟨r,fs,hf,rfl⟩
+      obtain ⟨s,a,b,ha,hb,rfl⟩ := (ih r fs).mp hf
+      exact ⟨s,(p,x,r) :: a,b,(paint_cons _ _ _ _ _).mpr ⟨r,a,ha,rfl⟩,hb,rfl⟩
+    · rintro ⟨r,a,b,ha,hb,rfl⟩
+      obtain ⟨s,fs,hf,rfl⟩ := (paint_cons _ _ _ _ _).mp ha
+      exact ⟨s,fs ++ b,(ih s _).mpr ⟨r,fs,b,hf,hb,rfl⟩,rfl⟩
+
+def Smaller (k : Nat) (u v : List Letter) : Prop :=
+  ∀ p q : Fin k, Smyth (paint p q u) (paint p q v)
+
+theorem reflexive (k : Nat) (u : List Letter) : Smaller k u u :=
+  fun _ _ y hy => ⟨y,hy,.refl _⟩
+
+theorem transitive {u v w : List Letter} (a : Smaller k u v) (b : Smaller k v w) :
+    Smaller k u w := by
+  intro p q y hy
+  obtain ⟨z,hz,hzy⟩ := b p q y hy
+  obtain ⟨x,hx,hxz⟩ := a p q z hz
+  exact ⟨x,hx,hxz.trans hzy⟩
+
+theorem append {u v a b : List Letter} (h : Smaller k u v) (e : Smaller k a b) :
+    Smaller k (u ++ a) (v ++ b) := by
+  intro p q es hes
+  obtain ⟨r,x,y,hx,hy,rfl⟩ := (paint_append _ _ _ _ _).mp hes
+  obtain ⟨x',hx',hs⟩ := h p r x hx
+  obtain ⟨y',hy',ht⟩ := e r q y hy
+  exact ⟨x' ++ y',(paint_append _ _ _ _ _).mpr ⟨r,x',y',hx',hy',rfl⟩,hs.append ht⟩
+
+theorem all_wqo {A B : Type} (s : Listed B) (R : B → A → A → Prop)
+    (hr : ∀ b, Wqo (R b)) : Wqo (fun u v => ∀ b, R b u v) := by
+  have aux : ∀ bs : List B, Wqo (fun u v => ∀ b ∈ bs, R b u v) := by
+    intro bs
+    induction bs with
+    | nil => exact fun _ => ⟨0,1,by decide,by simp⟩
+    | cons b bs ih =>
+      intro f
+      obtain ⟨p,hp,h⟩ := subsequence (hr b) f
+      obtain ⟨i,j,hij,ht⟩ := ih (fun n => f (p n))
+      refine ⟨p i,p j,hp _ _ hij,?_⟩
+      intro a ha
+      rcases List.mem_cons.mp ha with he | he
+      · subst a
+        exact h _ _ hij
+      · exact ht a he
+  obtain ⟨bs,hbs⟩ := s
+  intro f
+  obtain ⟨i,j,hij,h⟩ := aux bs f
+  exact ⟨i,j,hij,fun b => h b (hbs b)⟩
+
+theorem listed_pair {A B : Type} (ha : Listed A) (hb : Listed B) : Listed (A × B) := by
+  obtain ⟨xs,hx⟩ := ha
+  obtain ⟨ys,hy⟩ := hb
+  refine ⟨xs.flatMap (fun a => ys.map (fun b => (a,b))),?_⟩
+  rintro ⟨x,y⟩
+  exact List.mem_flatMap.mpr ⟨x,hx x,List.mem_map.mpr ⟨y,hy y,rfl⟩⟩
+
+theorem smaller_wqo (k : Nat) : Wqo (Smaller k) := by
+  unfold Smaller
+  refine all_wqo (listed_fin k) (fun p u v => ∀ q, Smyth (paint p q u) (paint p q v)) ?_
+  intro p
+  refine all_wqo (listed_fin k) (fun q u v => Smyth (paint p q u) (paint p q v)) ?_
+  intro q f
+  have h : Listed (Node k) := listed_pair (listed_fin k)
+    (listed_pair (listed_fin 19) (listed_fin k))
+  exact lifted_wqo h (fun i => paint p q (f i))
+
+def raw (xs : List Letter) := xs.map (fun x => x.val)
+
+def Follows (M : DFA k) (es : List (Node k)) : Prop :=
+  ∀ e ∈ es, M.step e.1 e.2.1.val = e.2.2
+
+theorem run_paint (M : DFA k) (p : Fin k) (xs : List Letter) :
+    ∃ es ∈ paint p (M.run p (raw xs)) xs, Follows M es := by
+  induction xs generalizing p with
+  | nil => exact ⟨[],(paint_nil _ _ _).mpr ⟨rfl,rfl⟩,by simp [Follows]⟩
+  | cons x xs ih =>
+    obtain ⟨es,he,hf⟩ := ih (M.step p x.val)
+    refine ⟨(p,x,M.step p x.val) :: es,
+      (paint_cons _ _ _ _ _).mpr ⟨_,es,he,rfl⟩,?_⟩
+    intro e h
+    rcases List.mem_cons.mp h with h | h
+    · subst e
+      rfl
+    · exact hf e h
+
+theorem paint_run (M : DFA k) (p q : Fin k) (xs : List Letter)
+    (es : List (Node k)) (he : es ∈ paint p q xs) (hf : Follows M es) :
+    M.run p (raw xs) = q := by
+  induction xs generalizing p es with
+  | nil => exact ((paint_nil _ _ _).mp he).1
+  | cons x xs ih =>
+    obtain ⟨r,fs,hs,rfl⟩ := (paint_cons _ _ _ _ _).mp he
+    have hr : M.step p x.val = r := hf _ List.mem_cons_self
+    change M.run (M.step p x.val) (raw xs) = q
+    rw [hr]
+    exact ih r fs hs (fun e h => hf e (List.mem_cons_of_mem _ h))
+
+theorem run_equal (M : DFA k) (p : Fin k) {u v : List Letter} (h : Smaller k u v) :
+    M.run p (raw u) = M.run p (raw v) := by
+  obtain ⟨es,he,hf⟩ := run_paint M p v
+  obtain ⟨fs,hs,hsub⟩ := h _ _ es he
+  exact paint_run M p _ u fs hs (fun e h => hf e (hsub.subset h))
+
+theorem labels (p q : Fin k) (xs : List Letter) (es : List (Node k))
+    (he : es ∈ paint p q xs) : es.map (fun e => e.2.1.val) = raw xs := by
+  induction xs generalizing p es with
+  | nil =>
+    obtain ⟨_,rfl⟩ := (paint_nil _ _ _).mp he
+    rfl
+  | cons x xs ih =>
+    obtain ⟨r,fs,hs,rfl⟩ := (paint_cons _ _ _ _ _).mp he
+    exact congrArg (fun us => x.val :: us) (ih r fs hs)
+
+theorem actual_deletion (hk : 0 < k) {u v : List Letter} (h : Smaller k u v) :
+    List.Sublist (raw u) (raw v) := by
+  let M : DFA k := ⟨hk,fun p _ => p,fun _ _ => false⟩
+  obtain ⟨es,he,_⟩ := run_paint M M.start v
+  obtain ⟨fs,hs,hsub⟩ := h _ _ es he
+  rw [← labels _ _ u fs hs, ← labels _ _ v es he]
+  exact List.Sublist.map (fun e => e.2.1.val) hsub
+
+def letter (n : Nat) : Letter := ⟨n % 19,Nat.mod_lt _ (by decide)⟩
+def slot : Option Nat → Fin 20
+  | none => ⟨19,by decide⟩
+  | some n => ⟨n % 19,by have := Nat.mod_lt n (by decide : 0 < 19); omega⟩
+
+def unpack (xs : List Letter) (c : Fin 20) : Word :=
+  ⟨raw xs, if c.val < 19 then some c.val else none⟩
+
+theorem decode_pairs (xs : List Nat) (hb : ∀ x ∈ xs, x < 19) :
+    raw (xs.map letter) = xs := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    have h := hb x List.mem_cons_self
+    have e := ih (fun y hy => hb y (List.mem_cons_of_mem x hy))
+    change x % 19 :: raw (xs.map letter) = x :: xs
+    rw [Nat.mod_eq_of_lt h,e]
+
+theorem unpack_fold (L : Nat) (q : Nat → Nat) (ha : Admissible L q) :
+    unpack ((foldPrefix L q).pairs.map letter) (slot (foldPrefix L q).center) =
+      foldPrefix L q := by
+  have h := decode_pairs _ (fold_bounded ha)
+  have hq : q (L / 2) < 19 := by
+    have hL := ha.1
+    have := ha.2.2.1 (L / 2) (by omega)
+    omega
+  unfold unpack
+  rw [h]
+  have e : (if (slot (foldPrefix L q).center).val < 19
+      then some (slot (foldPrefix L q).center).val else none) =
+      (foldPrefix L q).center := by
+    change (if (slot (inputCenter L q)).val < 19 then some (slot (inputCenter L q)).val
+      else none) = inputCenter L q
+    unfold inputCenter
+    by_cases he : L % 2 = 0 <;> simp [he,slot,Nat.mod_eq_of_lt hq,hq]
+  rw [e]
+
+/-- Each use of erase quantifies over all colorings of the longer row,
+which can vary independently even between two consecutive erasures. -/
+inductive Reach (k : Nat) : Word → Prop
+  | seed : Reach k ⟨[7],some 18⟩
+  | next (L : Nat) (q : Nat → Nat) (ha : Admissible L q)
+      (h : Reach k (foldPrefix L q)) :
+      Reach k (foldPrefix (nextWidth q L) (nextColumns q L))
+  | erase {u v : List Letter} (c : Fin 20) (hs : Smaller k u v)
+      (h : Reach k (unpack v c)) : Reach k (unpack u c)
+
+def Conflict (k : Nat) : Prop :=
+  ∃ L q, Admissible L q ∧ Reach k (foldPrefix L q) ∧ BadWord L q
+
+theorem all_accepted (M : DFA k) (hc : Closed M) (hi : M.accepts ⟨[7],some 18⟩)
+    {w : Word} (h : Reach k w) : M.accepts w := by
+  induction h with
+  | seed => exact hi
+  | next L q ha _ ih => exact hc L q ha ih
+  | erase c hs _ ih =>
+    simp only [DFA.accepts,unpack] at ih ⊢
+    rwa [run_equal M M.start hs]
+
+theorem conflict_excludes (h : Conflict k) (M : DFA k) (hc : Closed M) (hs : Safe M) :
+    ¬ M.accepts ⟨[7],some 18⟩ := by
+  intro hi
+  obtain ⟨L,q,ha,hr,hb⟩ := h
+  exact hs L q ha (all_accepted M hc hi hr) hb
+
+theorem certificate_of_gap (k : Nat) (h : ¬ Conflict k) :
+    ∃ n, ∃ M : DFA n, Closed M ∧ Safe M ∧ M.accepts ⟨[7],some 18⟩ := by
+  obtain ⟨n,M,hm⟩ := recognize_lower (smaller_wqo k) (fin_wqo 20) letter slot
+    (fun u c => Reach k (unpack u c))
+    (fun _ _ w c h' hv => .erase c (append h' (reflexive k w)) hv)
+    (fun _ _ w c h' hv => .erase c (append (reflexive k w) h') hv)
+  have exact_fold : ∀ L q, Admissible L q →
+      (M.accepts (foldPrefix L q) ↔ Reach k (foldPrefix L q)) := by
+    intro L q ha
+    have e := hm (foldPrefix L q).pairs (foldPrefix L q).center
+    rw [unpack_fold L q ha] at e
+    exact e
+  refine ⟨n,M,?_,?_,(hm [7] (some 18)).mpr ?_⟩
+  · intro L q ha hv
+    exact (exact_fold _ _ (NormalizationBridge.admissible_next q L ha)).mpr
+      (.next L q ha ((exact_fold L q ha).mp hv))
+  · intro L q ha hv hb
+    exact h ⟨L,q,ha,(exact_fold L q ha).mp hv,hb⟩
+  · exact Reach.seed
+
+theorem no_finite_dfa_196_iff_deletions :
+    (∀ (N : Nat) (M : DFA N), Closed M → Safe M →
+      ¬ M.accepts ⟨[7], some 18⟩) ↔ ∀ k, 0 < k → Conflict k := by
+  constructor
+  · intro h k _
+    apply Classical.byContradiction
+    intro hn
+    obtain ⟨n,M,hc,hs,hi⟩ := certificate_of_gap k hn
+    exact h n M hc hs hi
+  · intro h N M hc hs
+    exact conflict_excludes (h N M.positive) M hc hs
+
+#print axioms paint_nil
+#print axioms paint_cons
+#print axioms paint_append
+#print axioms transitive
+#print axioms append
+#print axioms all_wqo
+#print axioms smaller_wqo
+#print axioms run_equal
+#print axioms actual_deletion
+#print axioms unpack_fold
+#print axioms all_accepted
+#print axioms conflict_excludes
+#print axioms certificate_of_gap
+#print axioms no_finite_dfa_196_iff_deletions
+end Fusion196.UniversalDeletion
