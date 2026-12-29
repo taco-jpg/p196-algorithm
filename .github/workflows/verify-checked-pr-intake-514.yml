@@ -1,0 +1,129 @@
+name: Check archived decimal proof intake for 514
+on:
+  push:
+    branches: ['research/531-o9-four-history-20261228']
+    paths: ['.github/workflows/verify-checked-pr-intake-514.yml']
+permissions:
+  contents: write
+jobs:
+  inspect:
+    if: github.repository == 'taco-jpg/p196-algorithm' && github.event.before == 'e8d771d4f29fb955ba7a1fcbdc9bc3dbae33ccef'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      BASE: '21b0a49914020c33ad48952b4e40bec32a4de0bb'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 'cb34ecac9308a0677b00edfa53a42efa52a8fbbf'
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Bind the immutable candidate and original registry
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^{tree})" = '0a639e0baf2db334b1d095cbc55211c900e92e9f'
+          git fetch --no-tags --depth=1 origin "$BASE"
+          git diff --exit-code "$BASE" HEAD -- lean tools .github reproduction
+          git diff --stat "$BASE" HEAD | tail -n 4
+      - name: Fetch the historical source manifests
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          import re
+          import subprocess
+          # Preserve the PhaseMass archive and pre-repair compact21 source identities.
+          commits = {'4d4dd7f7a6b7310187c28fd19a79ecd81b584b27', 'ac6c154bdc8d5c9a4dafc08ffba9e34579f28476'}
+          # Exact historical snapshots required by the retained checkpoint manifests.
+          commits.update({
+              '39e7ef50f24e0034472ea72c41fae81991c9eba7',
+              '3f9c7b11fd03445bef34094afc33fdd6512778e1',
+              '8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7',
+              '9ff57c54751da220f1d2b1bac9e7774ccca7d0e6',
+              'c479ac69d22ef7313c70b64769ce94ab1021c59f',
+              'e879d8e8ca113534f8f0ad56649d1719d42c3b74',
+              'ea713112f7766907e748751b1c599da42edd0c15',
+              'f53d96cfc8711d27bf2c3088667bcd0af26a66ed',
+          })
+          for path in Path('.').rglob('source_manifest.json'):
+              manifest = json.loads(path.read_text())
+              source = manifest.get('verified_source_commit') or manifest.get('source_commit')
+              if source is None:
+                  continue
+              if not isinstance(source, str) or not re.fullmatch(r'[0-9a-f]{40}', source):
+                  raise SystemExit(f'Invalid pinned source commit in {path}')
+              commits.add(source)
+          for source in sorted(commits):
+              subprocess.run(['git', 'fetch', '--no-tags', '--depth=1', 'origin', source], check=True)
+          PY
+      - name: Check proof indices, transport identities and the replay diagnostic guard
+        run: |
+          set -euo pipefail
+          root=research/checkpoints
+          (cd "$root/actual196-padded-aliases" && bash test-stage68.sh && for f in ARRIVAL BARRIER FINAL528 FORWARD GUARD IMAGE; do sha256sum --quiet -c "$f.sha256"; done)
+          bash "$root/folded-dfa-196-fusion/compact-terminal-search/run.sh" quick
+          python3 - <<'PY'
+          import json, gzip, base64, lzma, hashlib
+          from pathlib import Path
+          root=Path('research/checkpoints')
+          a=root/'actual196-p5-growing-parents'
+          load=lambda p:json.loads(p.read_text())
+          index=load(a/'MANIFEST.json')
+          assert len(index)==441
+          for p,ref in index.items():
+              data=(a/p).read_bytes()
+              assert hashlib.sha256(data).hexdigest()==ref['sha256'], p
+              assert len(data)==ref['bytes'], p
+          assert load(a/'CHECKPOINT.json')['additional_audited_definitions']==4
+          mods=load(root/'researcher531/ACCEPTED_MODULES.json')['modules']
+          assert len(mods)==15
+          for m in mods:
+              d=Path(m['receipt']).parent
+              receipt=load(Path(m['receipt']))
+              assert m['audit']==(receipt.get('audit') or receipt['expanded_import_audit'])
+              for name in ['source','audit']:
+                  k=m[name]
+                  assert any(hashlib.sha256(p.read_bytes()).hexdigest()==k['sha256'] for p in d.rglob('*.lean*') if p.is_file()), k
+              module=m['module'].split('.')[-1]
+              parts=sorted(d.rglob(module+'.olean.gz*'))
+              raw=gzip.decompress(b''.join(p.read_bytes() for p in parts))
+              assert hashlib.sha256(raw).hexdigest()==m['object']['sha256'],module
+          print('441 manifest entries, 15 source/audit pairs and 15 assembled objects matched')
+          PY
+      - name: Generate the sole catalog and run maintenance gates
+        run: |
+          set -euo pipefail
+          python3 -B tools/research_catalog.py --write > "$RUNNER_TEMP/write.log"
+          tail -n 5 "$RUNNER_TEMP/write.log"
+          python3 -B -m unittest discover -s tools -p 'test_*.py'
+          python3 -B tools/research_catalog.py --check > "$RUNNER_TEMP/check.log"
+          tail -n 5 "$RUNNER_TEMP/check.log"
+          python3 -B tools/check_documentation_language.py --check
+          python3 -B tools/check_references.py --check
+          python3 -B tools/audit_checkpoints.py --check
+          python3 -B tools/audit_preservation.py --check
+          python3 -B tools/verify.py --changed "$BASE"
+      - name: Record checked catalog blobs without changing any branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B - <<'PY'
+          import sys, os, json, subprocess, urllib.request, base64
+          from pathlib import Path
+          sys.path.insert(0,'tools')
+          from research_catalog import OUTPUTS
+          paths=set(subprocess.check_output(['git','diff','--name-only','HEAD'],text=True).splitlines())
+          assert paths and paths <= set(OUTPUTS),paths
+          assert not subprocess.check_output(['git','ls-files','-o','--exclude-standard'])
+          subprocess.run(['git','add','--',*OUTPUTS],check=True)
+          for p in sorted(paths):
+              data=Path(p).read_bytes()
+              body=json.dumps(dict(encoding='base64',content=base64.b64encode(data).decode('ascii'))).encode('ascii')
+              req=urllib.request.Request('https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs',body,{'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req,timeout=180) as resp:
+                  sha=json.load(resp)['sha']
+              assert sha==subprocess.check_output(['git','rev-parse',':'+p],text=True).strip()
+              print('CATALOG_BLOB',p,sha,flush=True)
+          print('CHECKED_TREE',subprocess.check_output(['git','write-tree'],text=True).strip())
+          PY
