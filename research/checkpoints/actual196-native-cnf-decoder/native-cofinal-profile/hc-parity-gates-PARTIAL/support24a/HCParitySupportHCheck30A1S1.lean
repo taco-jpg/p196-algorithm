@@ -1,0 +1,18 @@
+import HCParitySupportIndexedSelector
+namespace Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 40000
+set_option maxHeartbeats 9000000
+def hcIndexedH1824Codes : List Nat := [22,22,22,22,23,23,23,23,2,2,3,3,52,52,14,14]
+def hcIndexedH1824Code (i : Fin 8) (r : Fin 2) : Nat := hcIndexedH1824Codes[2*i.val+r.val]!
+theorem hcIndexedH1824_check : ∀ (i : Fin 8) (r : Fin 2),
+    HCParitySupportHGate ⟨i.val+1824,by change i.val+1824<1873; have := i.isLt; omega⟩ r ∧
+    HCParityHIndexedSelectGate ⟨i.val+1824,by change i.val+1824<1873; have := i.isLt; omega⟩ r (hcIndexedH1824Code i r) := by decide +kernel
+theorem hcParitysupporthCheck30A1S1 : ∀ (i : Fin 8) (r : Fin 2),
+    HCParityHJointGate ⟨i.val+1824,by change i.val+1824<1873; have := i.isLt; omega⟩ r := by
+  intro i r
+  exact ⟨(hcIndexedH1824_check i r).1,hc_H_indexed_select_sound _ _ _ (hcIndexedH1824_check i r).2⟩
+#print axioms hcIndexedH1824_check
+#print axioms hcParitysupporthCheck30A1S1
+end Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
