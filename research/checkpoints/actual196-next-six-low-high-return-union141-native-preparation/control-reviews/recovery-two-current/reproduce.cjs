@@ -1,0 +1,6 @@
+"use strict";
+const fs=require("fs"),path=require("path"),cp=require("child_process"),{H}=require("./hash_runtime.cjs");
+const dir=__dirname,read=n=>fs.readFileSync(path.join(dir,n),"utf8"),manifest=JSON.parse(read("INPUT_REFERENCES.json")),I={prefix:manifest.prefix,source_commit:manifest.source_commit,source_tree:manifest.source_tree,source_preparation_tree:manifest.source_preparation_tree,files:{},baseline:{},origins:{},bindingFiles:{},metadata:JSON.parse(read("ACTUAL_GIT_METADATA.json"))};
+for(const r of manifest.references){const x=cp.spawnSync("git",["show",r.commit+":"+r.path],{encoding:"utf8",maxBuffer:8*1024*1024});if(x.status!==0)throw Error("Missing exact Git input "+r.group+"/"+r.key);if(JSON.stringify(H(x.stdout))!==JSON.stringify(r.pin))throw Error("Input pin "+r.key);I[r.group][r.key]=r.group==="origins"?{content:x.stdout,origin:{commit:r.commit,path:r.path}}:x.stdout;}
+const d=JSON.parse(I.files["next-two-preparation/RUNTIME_DELTA.json"]);I.frames={controller:d.controller_frames,workflow:d.workflow_frames,cache:d.cache_adapter_frame};
+const result=require("./check_current.cjs").verify(I);process.stdout.write(JSON.stringify(result,null,2)+"\n");if(result.failed)process.exitCode=1;
