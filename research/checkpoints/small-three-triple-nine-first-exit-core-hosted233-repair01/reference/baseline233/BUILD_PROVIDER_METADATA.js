@@ -1,0 +1,58 @@
+function buildSole233Metadata(B,K,E,H){
+const F={...B},J=x=>JSON.stringify(x,null,2)+"\n",P=p=>JSON.parse(B[p]),clone=x=>JSON.parse(JSON.stringify(x)),fp=x=>H.fingerprint(x),module="OneEightLow111SmallThreeTripleNineExit",oldModule="OneEightLow111SmallFourFiniteExit";
+const sourcePath="source/"+module+".lean.txt",auditPath="source/"+module+"Audit.lean.txt";
+delete F["source/"+oldModule+".lean.txt"];delete F["source/"+oldModule+"Audit.lean.txt"];
+for(const p of ["VERIFY_CURRENT_CONTROLS.js","AUTHOR_CONTROL_CHECKS.json","AUTHOR_CONTROL_ASSESSMENTS.json","FILE_MANIFEST.json"])delete F[p];
+F["HOSTED_RUNNER.py"]=K.runner;F["HOSTED_WORKFLOW.yml.txt"]=K.workflow;F[sourcePath]=E.source;F[auditPath]=E.audit;
+F["reference/source_peer/INDEPENDENT_SOURCE_REVIEW.json"]=E.peerMain;
+F["reference/source_peer/PEER_COMPLETE.json"]=E.peerDescriptor;
+F["reference/source_peer/PEER_READBACK.json"]=E.peerReadback;
+F["reference/source_author/SOURCE_HANDOFF.json"]=E.sourceHandoff;
+F["reference/source_author/SOURCE_READBACK.json"]=E.sourceReadback;
+F["reference/reviewed231/CURRENT_CONTROL_REVIEW.json"]=E.control231Main;
+F["reference/reviewed231/PEER_COMPLETE.json"]=E.control231Descriptor;
+F["reference/reviewed231/PEER_READBACK.json"]=E.control231Readback;
+const SA={schema:"p196-sole233-genuine-source-authority-v1",status:"COMPLETE_GENUINE_SOURCE_ONLY_PEER_NATIVE233_PENDING",mathematical_author:"/root/audit_existing",independent_reviewer:"/root/cap_continuation",source:fp(E.source),full_literal_audit:fp(E.audit),source_handoff:fp(E.sourceHandoff),source_readback:fp(E.sourceReadback),peer_main:fp(E.peerMain),peer_descriptor:fp(E.peerDescriptor),peer_readback:fp(E.peerReadback),peer_complete_carrier:E.peerCarrierPin,peer_publication_commit:null,peer_publication_qualification:"Complete immutable peer bodies are sufficient custody; Root owns any subsequent branch publication. No unknown commit is supplied.",comparisons:165,assessments:20,public_arities:[17,17,17],full_literal_arities:[17,17,17],source_outputs:6,audit_outputs:6,full_literals:3,source_audit_changes:0,source_suite_rerun:0,wrapper26_selected:false,parent228_actual_admission:fp(F["accepted228/ROOT_COMPONENT_ADMISSION.json"]),historical_pending_parent_wording_preserved:true,native_authority:false};
+F["CURRENT_SOURCE_AUTHORITY.json"]=J(SA);
+const graph=P("SOURCE_IMPORT_CLOSURE.json");
+graph.schema="p196-sole233-source-import-closure-v1";graph.source=fp(E.source);graph.direct_imports=[E.target.source_imports[0]];
+graph.proof_only_successor={scope_id:"233",source:fp(E.source).git_blob_sha1,public_arities:[17,17,17],full_literal_arities:[17,17,17],source_peer_publication:null,source_peer_blob:fp(E.peerMain).git_blob_sha1,source_changes:0,source_proof_suite_repeated:0};
+graph.qualification="The sole233 target imports exactly the admitted repaired228 module. All36 selected-provider import rows,52 historical identities,72 parts and81,937,768 bytes remain unchanged from reviewed231. Prior graph ancestry metadata remains historical. No229/230/231/232 or original26 wrapper is selected.";
+F["SOURCE_IMPORT_CLOSURE.json"]=J(graph);
+const manifest=P("CLOSED_ACCEPTED_OBJECT_MANIFEST.json");manifest.target_order=[module];manifest.provenance.graph=fp(F["SOURCE_IMPORT_CLOSURE.json"]);
+manifest.qualification="All36 original admitted carrier rows and72 parts are byte-for-JSON-value unchanged from reviewed231. The sole new target is233. Actual repaired228 is restored without provider recompilation/replay; no physical cache presence is asserted.";
+F["CLOSED_ACCEPTED_OBJECT_MANIFEST.json"]=J(manifest);
+const query=P("QUERY_INVENTORY.json");
+query.schema="p196-sole233-exact-native-query-inventory-v1";query.module=module;query.source=fp(E.source);query.audit=fp(E.audit);query.source_imports=E.target.source_imports;query.audit_imports=E.target.audit_imports;query.public_arities=[17,17,17];query.full_literal_arities=[17,17,17];
+query.source_commands=E.target.source_commands;query.source_queries=E.target.source_queries;query.audit_commands=E.target.audit_commands;query.audit_queries=E.target.audit_queries;
+query.compile_gate="Strict source compile: all six ordered outputs";query.full_literal_gate="Complete unchanged25,797-byte audit: all six ordered outputs and three full17 literal contracts";
+F["QUERY_INVENTORY.json"]=J(query);
+const AC=P("CURRENT_PREPARATION_ACCOUNTING.json");AC.schema="p196-sole233-frozen-actual228-accounting-observation-v1";AC.preparation_scope="233";AC.fresh_activation_ledger=null;
+AC.pending_at_preparation={scope:"229",Root_reported_activation_prefix:"d6bee8bb",actual_wrapper_seconds:null,status:"Root reported newly activated sole229; no terminal receipt is held in this preparation.",unknown_cost_not_zero:true};
+AC.qualification="The5779.5967993129926 known lower bound and all prior228/70705 evidence are preserved as a frozen observation, not a current operative ledger. Root must bind every subsequent real event and current claim before233 activation. Exact total remains null; no missing charge is zeroed.";
+F["CURRENT_PREPARATION_ACCOUNTING.json"]=J(AC);
+const actor=P("ROOT_CURRENT_ACTOR_REQUIREMENT.json");actor.schema="p196-sole233-current-root-actor-requirement-v1";F["ROOT_CURRENT_ACTOR_REQUIREMENT.json"]=J(actor);
+const direct={schema:"p196-sole233-reviewed-sibling231-baseline-v1",status:"REVIEWED_TEXT_BASELINE_NOT_ASSERTED_EXECUTED",descriptor:E.control231CandidateDescriptor,carrier:E.control231CandidateCarrier,runner:fp(B["HOSTED_RUNNER.py"]),workflow:fp(B["HOSTED_WORKFLOW.yml.txt"]),inputs:fp(B["INPUT_BINDINGS.json"]),template:fp(B["ACTIVATION.TEMPLATE.json"]),genuine_control_peer:fp(E.control231Main),peer_descriptor:fp(E.control231Descriptor),peer_readback:fp(E.control231Readback),comparisons:509,assessments:16,current233_author_was231_reviewer:true,current233_self_certification:false,actual_executed_engine:"228r1t2",actual_executed_runner:fp(B["reference/baseline228r1/HOSTED_RUNNER.py"]),actual_executed_workflow:fp(B["reference/baseline228r1/HOSTED_WORKFLOW.yml.txt"]),reviewed_transport02_publication:"b4c01d10969fdb29dc44b62874eb674b1fdd73a7",native231_outcome_not_inferred:true};
+F["REVIEWED231_BASELINE.json"]=J(direct);
+const t=P("ACTIVATION.TEMPLATE.json");t.status="DISABLED_SOLE233_CURRENT_CONTROL_PEER_AND_FRESH_ROOT797_REQUIRED";t.approved_runner_sha256=fp(K.runner).sha256;t.approved_workflow_sha256=fp(K.workflow).sha256;t.target_order=[module];t.closed_manifest_pin=[fp(F["CLOSED_ACCEPTED_OBJECT_MANIFEST.json"]).bytes,fp(F["CLOSED_ACCEPTED_OBJECT_MANIFEST.json"]).sha256];t.scope_id="233";
+t.reused_genuine_source_peer={publication:null,main:fp(E.peerMain),descriptor:fp(E.peerDescriptor),readback:fp(E.peerReadback),complete_carrier:E.peerCarrierPin,comparisons:165,assessments:20,source_unchanged:true,audit_unchanged:true,source_suite_repeated:0};
+t.latest_root_accounting_observation=AC;t.activation_instructions="Disabled sole233 first-native proposal. Root must bind a fresh active bowen/797 claim, exact current independent control peer, deduplication and current operative accounting. Restore the36 original admitted providers only; compile/default same-object replay/full literal audit only this target. No earlier source or provider replay.";
+t.reviewed_direct_sibling231=direct;
+F["ACTIVATION.TEMPLATE.json"]=J(t);
+const i=P("INPUT_BINDINGS.json");i.schema="p196-sole233-current-native-input-bindings-v1";i.status="DISABLED_FRESH_GENUINE_CONTROL_REVIEW_AND_ROOT797_AUTHORITY_REQUIRED";i.proposed_root=K.root;i.proposed_workflow=K.workflow_path;i.scope_id="233";i.native_result_schema="p196-small-three-triple-nine-first-exit-native233-result-v1";i.artifact_name_pattern=K.slug+"-native-{run_id}-{run_attempt}";i.ordered_targets=[E.target];
+i.source_scope={generic_only:true,public_arities:[17,17,17],full_literal_arities:[17,17,17],literal_declarations:3,source_outputs:6,audit_outputs:6,total_outputs:12,embedded_examples:0,source_edited:false,audit_edited:false,wrapper26_selected:false,additional_target_selected:false,accepted_parent_queried_or_recompiled:false};
+i.pin_paths.source=sourcePath;i.pin_paths.full_literal_audit=auditPath;
+i.reused_source_peer={publication:null,main:"reference/source_peer/INDEPENDENT_SOURCE_REVIEW.json",descriptor:"reference/source_peer/PEER_COMPLETE.json",readback:"reference/source_peer/PEER_READBACK.json",complete_carrier:E.peerCarrierPin,comparisons:165,assessments:20,source_audit_unchanged:true,source_proof_suite_repeated:0};
+i.accounting=AC;i.reviewed_direct_sibling231=direct;
+i.qualification="Disabled author233 adapter from reviewed231 text, with a complete composite inverse to actual executed228r1t2. Reuse source Cap165/20 without rerun. The36 provider bodies and current797 guard are unchanged. Root owns the new genuine control peer and all actual authority/accounting; no executed231/229 claim is made.";
+i.pin_paths.current_source_authority="CURRENT_SOURCE_AUTHORITY.json";i.pin_paths.source_author_handoff="reference/source_author/SOURCE_HANDOFF.json";i.pin_paths.source_author_readback="reference/source_author/SOURCE_READBACK.json";i.pin_paths.reviewed231_baseline="REVIEWED231_BASELINE.json";i.pin_paths.reviewed231_peer="reference/reviewed231/CURRENT_CONTROL_REVIEW.json";i.pin_paths.reviewed231_peer_descriptor="reference/reviewed231/PEER_COMPLETE.json";i.pin_paths.reviewed231_peer_readback="reference/reviewed231/PEER_READBACK.json";
+for(const[k,path]of Object.entries(i.pin_paths)){if(typeof F[path]!=="string")throw Error("Input pin body missing "+path);i.pins[k]=fp(F[path]);}
+F["INPUT_BINDINGS.json"]=J(i);
+const scope=P("PREPARATION_SCOPE.json");scope.schema="p196-sole233-preparation-scope-v1";scope.author="/root/uniform_gluing";scope.source_author_same_agent_disclosed=false;scope.source_author="/root/audit_existing";scope.source_peer_comparisons=165;scope.source_peer_assessments=20;scope.working_label=233;scope.root=K.root;scope.workflow=K.workflow_path;scope.target=module;scope.public_arities=[17,17,17];scope.full_literal_arities=[17,17,17];scope.qualification="The unchanged233 source has genuine Cap165/20 source authority. Parent228 is actually admitted. Current controls still require a new independent peer and fresh Root797 activation. No231,229 or wrapper is selected.";
+F["PREPARATION_SCOPE.json"]=J(scope);
+F["AUTHOR_OBSERVER_HISTORY.json"]=J({schema:"p196-sole233-author-observer-history-v1",current_observations:[],preserved_231_author_history:"reference/reviewed231/AUTHOR_OBSERVER_HISTORY.json",prior_231_reviewer_history:"reference/reviewed231/PEER_COMPLETE.json",old_suites_rerun:0,native_execution:0});
+F["BUILD_CONTROLLER.js"]=E.buildCode;F["BUILD_PROVIDER_METADATA.js"]=E.buildMetadataCode;
+const baseMap={};for(const [path,body]of Object.entries(B)){if(F[path]===body)baseMap[path]=path;else{const beforePath="reference/reviewed231/"+path;F[beforePath]=body;baseMap[path]=beforePath;}}
+F["BASELINE231_BODY_MAP.json"]=J({schema:"p196-sole233-baseline231-full-body-map-v1",body_count:63,map:baseMap,baseline_descriptor:E.control231CandidateDescriptor,baseline_carrier:E.control231CandidateCarrier,all_whole_preimages_preserved:true,native_execution:0});
+return {files:F,baselineMap:baseMap,sourceAuthority:SA,directBaseline:direct,accounting:AC};
+}
