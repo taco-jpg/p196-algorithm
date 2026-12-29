@@ -1,0 +1,142 @@
+import TenPrefixLift
+namespace Fusion196.TenPrefixTrajectories
+open Fusion196.PhysicalLanguage Fusion196.LiteralNormalizedLeft
+open Fusion196.OpposedOuterFusion (Left LeftCondition leftSample clock)
+open Fusion196.OpposedFusionClockBudget (head headAt clockAt)
+open Fusion196.OpposedFusionCharge (left_trace_physical growthStock)
+open Fusion196.OpposedT8Scalar (clockPath headStarts)
+open Fusion196.OpposedT10HalfPeriod (doubledClock)
+open Fusion196.OpposedT10Scalar (actual_return_summary half_clock_target)
+open Fusion196.TenPrefixLift
+set_option autoImplicit false
+set_option Elab.async false
+
+abbrev Path := List (List Nat)
+
+/-- Extend an ENTIRE temporal prefix trajectory, respecting its
+rowwise projection at every one of the given steps. No collapsing
+different correlated carry paths merely by their initial head. -/
+def replayRows : List Nat→Path→List Nat→List Path
+  | [],[],p=>[[p]]
+  | g::gs,s::ss,p=>
+    ((outputs g p).filter (fun u=>decide (u.take s.length=s))).flatMap
+      (fun u=>(replayRows gs ss u).map (List.cons p))
+  | _,_,_=>[]
+
+def extendOne (gs : List Nat) (short : Path) : List Path :=
+  match short with
+  | []=>[]
+  | s::ss=>(List.range 19).flatMap (fun a=>
+    let p:=s++[a]
+    (replayRows gs ss p).filter (fun rows=>decide (rows.getLast?=some p)))
+
+def extendAll (gs : List Nat) (paths : List Path) : List Path :=
+  paths.flatMap (extendOne gs)
+
+/-- Start from the independently verified scalar initial head1. -/
+def headPaths : List Path :=
+  (replayRows doubledClock (List.replicate 10 []) [1]).filter
+    (fun rows=>decide (rows.getLast?=some [1]))
+
+def rows (q : Left) (n j : Nat) : Nat→Path
+  | 0=>[]
+  | d+1=>capPrefix (leftAt q j) n::rows q n (j+1) d
+
+theorem rows_zero (q : Left) (j d : Nat) : rows q 0 j d=List.replicate d [] := by
+  induction d generalizing j with
+  | zero => rfl
+  | succ d ih => simp [rows,capPrefix,ih,List.replicate_succ]
+
+theorem rows_last (q : Left) (n j d : Nat) :
+    (rows q n j (d+1)).getLast?=some (capPrefix (leftAt q (j+d)) n) := by
+  induction d generalizing j with
+  | zero => simp [rows]
+  | succ d ih =>
+    change (capPrefix (leftAt q j) n::rows q n (j+1) (d+1)).getLast?=_
+    cases d with
+    | zero => simp [rows]
+    | succ d =>
+      change (capPrefix (leftAt q j) n::capPrefix (leftAt q (j+1)) n::rows q n (j+1+1) (d+1)).getLast?=_
+      rw [List.getLast?_cons_cons]
+      have hh := ih (j+1)
+      simpa [rows,Nat.add_assoc,Nat.add_left_comm,Nat.add_comm] using hh
+
+/-- The whole original prefix trajectory is in the extension
+search, thanks to the physical actual shared carry witness from
+capPrefix_step and exact rowwise prefix refinement. -/
+theorem replayRows_actual (q : Left)
+    (h : Physical ((leftSample q).word 1) ∧ (q.2=6∨q.2=12))
+    (n j d : Nat) :
+    rows q (n+1) j (d+1)∈replayRows (clockPath q j d)
+      (rows q n (j+1) d) (capPrefix (leftAt q j) (n+1)) := by
+  induction d generalizing j with
+  | zero => simp [rows,clockPath,replayRows]
+  | succ d ih =>
+    let a := leftAt q j
+    let v := capPrefix (leftAt q (j+1)) (n+1)
+    let p := capPrefix a (n+1)
+    let s := capPrefix (leftAt q (j+1)) n
+    obtain ⟨hp,hx⟩ := left_trace_physical q h.1 h.2 j
+    obtain ⟨b,hb,ht⟩ := capPrefix_step a hp hx (n+1)
+    have hm : v∈outputs (clockAt q j) p := outputs_complete _ b _ _ hb ht
+    obtain ⟨z,hz⟩ := capPrefix_extend (leftAt q (j+1)) n
+    have htake : v.take s.length=s := by
+      change (capPrefix (leftAt q (j+1)) (n+1)).take s.length=s
+      rw [hz]
+      exact List.take_left
+    change (p::rows q (n+1) (j+1) (d+1))∈
+      ((outputs (clockAt q j) p).filter (fun u=>decide (u.take s.length=s))).flatMap
+        (fun u=>(replayRows (clockPath q (j+1) d) (rows q n (j+1+1) d) u).map (List.cons p))
+    exact List.mem_flatMap.mpr ⟨v,List.mem_filter.mpr ⟨hm,decide_eq_true_eq.mpr htake⟩,
+      List.mem_map.mpr ⟨_,ih (j+1),rfl⟩⟩
+
+/-- Every genuine closed prefix trajectory refines the previous
+one, remains in the finite 19-letter extension search, and
+passes the exact literal endpoint equality. -/
+theorem extendOne_actual (q : Left) (h : LeftCondition q 10)
+    (hclock : clockPath q 0 10=doubledClock) (n : Nat) :
+    rows q (n+1) 0 11∈extendOne doubledClock (rows q n 0 11) := by
+  obtain ⟨a,he⟩ := capPrefix_extend q n
+  have ha : a≤18 := capPrefix_legal q h.2.1 (n+1) a (by rw [he];simp)
+  have hp : Physical ((leftSample q).word 1) ∧ (q.2=6∨q.2=12) := ⟨h.2.1,h.2.2.1⟩
+  have hm := replayRows_actual q hp n 0 10
+  rw [hclock] at hm
+  change _∈replayRows doubledClock (rows q n 1 10) (capPrefix q (n+1)) at hm
+  rw [he] at hm
+  change _∈(List.range 19).flatMap (fun a=>
+    (replayRows doubledClock (rows q n 1 10) (capPrefix q n++[a])).filter
+      (fun rs=>decide (rs.getLast?=some (capPrefix q n++[a]))))
+  apply List.mem_flatMap.mpr
+  refine ⟨a,List.mem_range.mpr (by omega),List.mem_filter.mpr ⟨hm,?_⟩⟩
+  apply decide_eq_true_eq.mpr
+  have hh := rows_last q (n+1) 0 10
+  change (rows q (n+1) 0 11).getLast?=some (capPrefix (leftAt q 10) (n+1)) at hh
+  rw [h.2.2.2,he] at hh
+  exact hh
+
+theorem headPaths_actual (q : Left) (h : LeftCondition q 10)
+    (hG : growthStock q 10=4) (hclock : clockPath q 0 10=doubledClock) :
+    rows q 1 0 11∈headPaths := by
+  have hp : Physical ((leftSample q).word 1) ∧ (q.2=6∨q.2=12) := ⟨h.2.1,h.2.2.1⟩
+  have hh := (actual_return_summary q h hG).2
+  rw [hclock] at hh
+  change headAt q 0∈headStarts [0,0,0,1,1,0,0,0,1,1] at hh
+  rw [half_clock_target.2] at hh
+  have hh' : head q=1 := by simpa [headAt,leftAt] using hh
+  have he : capPrefix q 1=[1] := by rw [capPrefix_one,hh']
+  have hr := replayRows_actual q hp 0 0 10
+  rw [hclock,rows_zero] at hr
+  change _∈replayRows doubledClock (List.replicate 10 []) (capPrefix q 1) at hr
+  rw [he] at hr
+  apply List.mem_filter.mpr
+  refine ⟨hr,?_⟩
+  apply decide_eq_true_eq.mpr
+  have hlast := rows_last q 1 0 10
+  change (rows q 1 0 11).getLast?=some (capPrefix (leftAt q 10) 1) at hlast
+  rw [h.2.2.2,he] at hlast
+  exact hlast
+
+#print axioms replayRows_actual
+#print axioms extendOne_actual
+#print axioms headPaths_actual
+end Fusion196.TenPrefixTrajectories

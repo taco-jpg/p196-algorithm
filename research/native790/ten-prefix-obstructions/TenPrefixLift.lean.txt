@@ -1,0 +1,232 @@
+import OpposedT10HalfPeriod
+namespace Fusion196.TenPrefixLift
+open DecimalDigits DecimalMass FoldedDecimal
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts Fusion196.UnaryExponentPeriod
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger
+open Fusion196.LiteralStableNormalize Fusion196.LiteralNormalizedCycle Fusion196.LiteralNormalizedLeft
+open Fusion196.LiteralGrowthCarry Fusion196.LiteralGrowthReject Fusion196.LiteralGrowthCheck
+open Fusion196.LiteralImageExact Fusion196.LiteralBandSegment
+open Fusion196.PrefixHorizon Native610.TemporalSplice RunAncestry
+open Fusion196.OpposedOuterFusion (Left leftSample clock left_clock_exact)
+open Fusion196.OpposedFusionClockBudget (head headAt clockAt)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Linear original carry/digit scan of a finite source prefix.
+The reverse scan starts with ONE supplied boundary carry bit. -/
+def digits : Nat→List Nat→Nat×List Nat
+  | c,[] => (c,[])
+  | c,a::as =>
+    let s := digits ((a+c)/10) as
+    (s.1,((a+c)%10)::s.2)
+
+theorem digits_slice (q : Nat→Nat) (a n : Nat) :
+    digits (carry q a) (inputSlice q a n)=
+      (carry q (a+n),List.ofFn (fun i : Fin n=>output q (a+i.val))) := by
+  induction n generalizing a with
+  | zero => simp [inputSlice,digits]
+  | succ n ih =>
+    simp only [inputSlice,List.ofFn_succ,Fin.val_zero,Fin.val_succ,Nat.add_zero,digits]
+    have hfun : (List.ofFn (fun i : Fin n=>q (a+(i.val+1))))=inputSlice q (a+1) n := by
+      unfold inputSlice
+      congr 1
+      funext i
+      congr 1
+      omega
+    rw [hfun]
+    change ((digits (carry q (a+1)) (inputSlice q (a+1) n)).1,
+      output q a::(digits (carry q (a+1)) (inputSlice q (a+1) n)).2)=_
+    rw [ih]
+    simp [List.ofFn_succ,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm]
+
+theorem reversed_slice (L : Nat) (q : Nat→Nat) (ha : Admissible L q) (n : Nat) (hn : n≤L) :
+    (inputSlice q 0 n).reverse=inputSlice q (L-n) n := by
+  apply List.ext_getElem
+  · simp [inputSlice]
+  · intro i hi hj
+    simp only [List.getElem_reverse,inputSlice,List.length_ofFn,List.getElem_ofFn,Nat.zero_add]
+    have hidx : n-1-i<L := by simp [inputSlice] at hi;omega
+    have hh := ha.2.2.2.1 (n-1-i) hidx
+    rw [show L-1-(n-1-i)=L-n+i by simp [inputSlice] at hi;omega] at hh
+    exact hh
+
+/-- Exact finite prefix trial from an input, overflow bit g and
+one shared reverse entering carry b. Root overflow is checked;
+no independent per-column carry choices. The emitted prefix has
+the original flat pairing or one-cell-shift growth pairing. -/
+def trial (g b : Nat) (p : List Nat) : Option (List Nat) :=
+  let f := digits 0 p
+  let r := digits b p.reverse
+  if r.1=g then some (List.ofFn (fun i : Fin p.length=>
+    f.2[i.val]?.getD 0+
+      if g=0 then r.2[p.length-1-i.val]?.getD 0
+      else if i.val=0 then 1 else r.2[p.length-i.val]?.getD 0))
+  else none
+
+theorem trial_actual (L : Nat) (q : Nat→Nat) (ha : Admissible L q) (n : Nat) (hn : n≤L/2) :
+    trial (carry q L) (carry q (L-n)) (inputSlice q 0 n)=some (inputSlice (nextColumns q L) 0 n) := by
+  have hlen : (inputSlice q 0 n).length=n := by simp [inputSlice]
+  have hf : digits 0 (inputSlice q 0 n)=(carry q n,List.ofFn (fun i : Fin n=>output q i.val)) := by
+    simpa only [carry,Nat.zero_add] using digits_slice q 0 n
+  have hr := digits_slice q (L-n) n
+  rw [show L-n+n=L by omega] at hr
+  unfold trial
+  rw [reversed_slice L q ha n (by omega),hf,hr]
+  simp only [if_pos rfl,if_true]
+  congr 1
+  apply List.ext_getElem
+  · simp [inputSlice,hlen]
+  · intro i hi hj
+    have hi' : i<n := by simpa [inputSlice] using hj
+    simp only [List.getElem_ofFn,inputSlice,Nat.zero_add,hlen,List.length_ofFn]
+    have ho : (List.ofFn (fun j : Fin n=>output q j.val))[i]?.getD 0=output q i := by
+      rw [List.getElem?_eq_getElem (by simp;omega),List.getElem_ofFn];rfl
+    rw [ho]
+    have hb := carry_bounded q L ha.2.2.1 L (Nat.le_refl _)
+    by_cases hg : carry q L=0
+    · simp only [hg,if_true]
+      have hiR : n-1-i<n := by omega
+      rw [List.getElem?_eq_getElem (by simp;omega),List.getElem_ofFn]
+      simp only [Option.getD_some,output]
+      have hidx : L-n+(n-1-i)=L-1-i := by omega
+      rw [hidx]
+      have hsym := ha.2.2.2.1 i (by omega)
+      rw [←hsym]
+      exact (next_no_overflow q L i ha hg (by omega)).symm
+    · have hg1 : carry q L=1 := by omega
+      simp only [hg1,Nat.one_ne_zero,if_false]
+      by_cases hzero : i=0
+      · subst i
+        simp only [if_true,output,carry,Nat.add_zero]
+        exact (next_overflow_zero q L ha hg1).symm
+      · simp only [hzero,if_false]
+        have hiR : n-i<n := by omega
+        rw [List.getElem?_eq_getElem (by simp;omega),List.getElem_ofFn]
+        simp only [Option.getD_some,output]
+        have hidx : L-n+(n-i)=L-i := by omega
+        rw [hidx]
+        have hsym := ha.2.2.2.1 (i-1) (by omega)
+        rw [show L-1-(i-1)=L-i by omega] at hsym
+        rw [←hsym]
+        exact (next_overflow_pos q L i ha hg1 (by omega) (by omega)).symm
+
+
+/-- Prefix at any depth using enough virtual stable copies to
+retain every requested column. This is an original physical
+prefix, not the trimmed cap alone. -/
+def capPrefix (q : Left) (n : Nat) : List Nat :=
+  (q.1++List.replicate n q.2).take n
+
+theorem capPrefix_length (q : Left) (n : Nat) : (capPrefix q n).length=n := by
+  simp [capPrefix]
+
+theorem prefix_take (C : LimitCap) (m n : Nat) (hm : n≤m) :
+    (C.word m).pairs.take n=(C.left++List.replicate n C.symbol).take n := by
+  have he : List.replicate m C.symbol=List.replicate n C.symbol++List.replicate (m-n) C.symbol := by
+    rw [List.replicate_append_replicate,show n+(m-n)=m by omega]
+  change (C.left++List.replicate m C.symbol++C.right.pairs).take n=_
+  rw [he]
+  have hsplit : C.left++(List.replicate n C.symbol++List.replicate (m-n) C.symbol)++C.right.pairs=
+      (C.left++List.replicate n C.symbol)++(List.replicate (m-n) C.symbol++C.right.pairs) := by simp only [List.append_assoc]
+  rw [hsplit,List.take_append_of_le_length (by simp)]
+
+theorem capPrefix_extend (q : Left) (n : Nat) :
+    ∃ a, capPrefix q (n+1)=capPrefix q n++[a] := by
+  have hp : capPrefix q (n+1)=(q.1++List.replicate (n+1) q.2).take (n+1) := rfl
+  have hlen : n<(q.1++List.replicate (n+1) q.2).length := by simp;omega
+  rw [List.take_succ_eq_append_getElem hlen] at hp
+  have ht : (q.1++List.replicate (n+1) q.2).take n=capPrefix q n := by
+    simpa [leftSample,LimitCap.word,bandFamily,capPrefix] using prefix_take (leftSample q) (n+1) n (by omega)
+  rw [ht] at hp
+  exact ⟨_,hp⟩
+
+theorem capPrefix_one (q : Left) : capPrefix q 1=[head q] := by
+  unfold capPrefix head
+  cases h : q.1 <;> simp [h]
+
+theorem capPrefix_legal (q : Left) (hp : Physical ((leftSample q).word 1)) (n : Nat) :
+    ∀ a∈capPrefix q n,a≤18 := by
+  obtain ⟨_,hx,hl,_,_⟩ := band_legal_one (leftSample q).left (leftSample q).symbol (leftSample q).right 1 (by omega) hp
+  intro a ha
+  have hm := List.mem_of_mem_take ha
+  rcases List.mem_append.mp hm with h|h
+  · exact hl a h
+  · have he := (List.mem_replicate.mp h).2
+    exact he ▸ hx
+
+/-- Every original legal normalized left step supplies one exact
+prefix trial with an actual reverse boundary carry bit <=1, even
+when the cap is shorter than n. The source and output are lifted
+through sufficiently many real stable copies. -/
+theorem capPrefix_step (q : Left) (hp : Physical ((leftSample q).word 1))
+    (hx : q.2=6∨q.2=12) (n : Nat) :
+    ∃ b,b≤1 ∧ trial (clock q) b (capPrefix q n)=some (capPrefix (normLeftUpdate q) n) := by
+  let C := leftSample q
+  let w := C.word (n+2)
+  let v := (normAdvance C).word (n+normGain C)
+  have hphys := (band_legal_one C.left C.symbol C.right (n+2) (by omega) hp).1
+  have hr := ready_of_physical w hphys
+  have hAd := ready_admissible hr
+  have hwidth := word_width_formula C (n+2)
+  have hw : n≤width w/2 := by dsimp [w];omega
+  have htrial := trial_actual (width w) (columns w) hAd n hw
+  have hclock := sample_overflow_all_positive C hp (n+2) (by omega)
+  rw [left_clock_exact q hp hx] at hclock
+  change carry (columns w) (width w)=clock q at hclock
+  rw [hclock] at htrial
+  have hin : inputSlice (columns w) 0 n=capPrefix q n := by
+    rw [input_slice_eq (width w) (columns w) 0 n (by omega),ready_fold hr,List.drop_zero]
+    exact prefix_take C (n+2) n (by omega)
+  rw [hin] at htrial
+  have hstep := norm_advance_step C hp hx n
+  have he : v=stepWord w := step_eq_stepWord hstep
+  have hvwidth := word_width_formula (normAdvance C) (n+normGain C)
+  have hvw : n≤width v/2 := by dsimp [v];omega
+  rw [he] at hvw
+  unfold stepWord at hvw
+  rw [full_fold_width] at hvw
+  have hout : inputSlice (nextColumns (columns w) (width w)) 0 n=capPrefix (normLeftUpdate q) n := by
+    rw [input_slice_eq (nextWidth (columns w) (width w)) (nextColumns (columns w) (width w)) 0 n (by omega)]
+    change ((stepWord w).pairs.drop 0).take n=_
+    rw [←he,List.drop_zero]
+    have hh := prefix_take (normAdvance C) (n+normGain C) n (by omega)
+    rw [hh]
+    have hl := normAdvance_left_project C hp hx
+    change leftState (normAdvance C)=normLeftUpdate q at hl
+    rw [←hl]
+    rfl
+  rw [hout] at htrial
+  exact ⟨carry (columns w) (width w-n),carry_bounded _ _ hAd.2.2.1 _ (by omega),htrial⟩
+
+/-- De-duplicate the at most two trial outputs without losing any
+original boundary carry witness. -/
+def outputs (g : Nat) (p : List Nat) : List (List Nat) :=
+  match trial g 0 p,trial g 1 p with
+  | some a,some b => if a=b then [a] else [a,b]
+  | some a,none => [a]
+  | none,some b => [b]
+  | none,none => []
+
+theorem outputs_complete (g b : Nat) (p u : List Nat) (hb : b≤1) (h : trial g b p=some u) :
+    u∈outputs g p := by
+  have hb' : b=0∨b=1 := by omega
+  unfold outputs
+  rcases hb' with rfl|rfl
+  · rw [h]
+    cases he : trial g 1 p with
+    | none => simp
+    | some v => by_cases h : u=v <;> simp [h]
+  · rw [h]
+    cases he : trial g 0 p with
+    | none => simp
+    | some v => by_cases h : v=u <;> simp [h]
+
+#print axioms digits_slice
+#print axioms reversed_slice
+#print axioms trial_actual
+#print axioms capPrefix_extend
+#print axioms capPrefix_step
+#print axioms outputs_complete
+end Fusion196.TenPrefixLift

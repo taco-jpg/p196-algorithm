@@ -1,0 +1,143 @@
+import TenPrefixObstructionTables
+namespace Fusion196.TenPrefixObstruction
+open Fusion196.PhysicalLanguage Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger
+open Fusion196.LiteralNormalizedCycle Fusion196.LiteralNormalizedLeft
+open Fusion196.LiteralCapDecoupling Fusion196.LiteralLimitPorts
+open Fusion196.OpposedOuterFusion (Left LeftCondition leftSample clock)
+open Fusion196.OpposedFusionCharge (growthStock left_trace_physical)
+open Fusion196.OpposedFusionClockBudget (clockAt cyclic_clock_mod)
+open Fusion196.OpposedT8Scalar (clockPath clockPath_sum)
+open Fusion196.OpposedT10HalfPeriod (doubledClock clock5)
+open Fusion196.TenPrefixTrajectories
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- All original left caps, of any width, have liftable physical
+prefixes of width 6 (the stable reservoir fills a short cap).
+There is no closed correlated width-six path for the target.
+Hence no legal canonical or noncanonical autonomous left return
+with this clock and period, regardless of right or separator. -/
+theorem no_target_left_return (q : Left) (h : LeftCondition q 10)
+    (hG : growthStock q 10=4) (hclock : clockPath q 0 10=doubledClock) : False := by
+  have h1 := headPaths_actual q h hG hclock
+  rw [exact1] at h1
+  have h2 : rows q 2 0 11∈extendAll doubledClock paths1 :=
+    List.mem_flatMap.mpr ⟨_,h1,extendOne_actual q h hclock 1⟩
+  rw [exact2] at h2
+  have h3 : rows q 3 0 11∈extendAll doubledClock paths2 :=
+    List.mem_flatMap.mpr ⟨_,h2,extendOne_actual q h hclock 2⟩
+  rw [exact3] at h3
+  have h4 : rows q 4 0 11∈extendAll doubledClock paths3 :=
+    List.mem_flatMap.mpr ⟨_,h3,extendOne_actual q h hclock 3⟩
+  rw [exact4] at h4
+  have h5 : rows q 5 0 11∈extendAll doubledClock paths4 :=
+    List.mem_flatMap.mpr ⟨_,h4,extendOne_actual q h hclock 4⟩
+  rw [exact5] at h5
+  have h6 : rows q 6 0 11∈extendAll doubledClock paths5 :=
+    List.mem_flatMap.mpr ⟨_,h5,extendOne_actual q h hclock 5⟩
+  rw [exact6] at h6
+  contradiction
+
+theorem no_target_left_return_word (q : Left) (h : LeftCondition q 10)
+    (hclock : clockPath q 0 10=doubledClock) : False := by
+  have hg := clockPath_sum q 10
+  rw [hclock] at hg
+  have hG : growthStock q 10=4 := hg.symm
+  exact no_target_left_return q h hG hclock
+
+private theorem leftAt_add (q : Left) (t n : Nat) :
+    leftAt q (t+n)=leftAt (leftAt q t) n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    change normLeftUpdate (leftAt q (t+n))=normLeftUpdate (leftAt (leftAt q t) n)
+    rw [ih]
+
+private theorem clockPath_lookup (q : Left) (j n k : Nat) (hk : k<n) :
+    (clockPath q j n)[k]?=some (clockAt q (j+k)) := by
+  induction n generalizing j k with
+  | zero => omega
+  | succ n ih =>
+    cases k with
+    | zero => simp [clockPath]
+    | succ k =>
+      simp only [clockPath,List.getElem?_cons_succ]
+      rw [ih (j+1) k (by omega)]
+      congr 2
+      omega
+
+private theorem doubledClock_lookup : ∀ i : Fin 10,
+    doubledClock[i.val]?=some (clock5 i.val) := by decide +kernel
+
+/-- Generic reanchor for a five-period clock word at a legal
+period-ten left return. This preserves the possibly changed phase
+and exact literal cap return; no head value guessed. -/
+theorem reanchor_clock5 (f : Nat→Nat) (w : List Nat)
+    (hf : ∀ k,f k=f (k%5)) (hwlen : w.length=10)
+    (hw : ∀ i : Fin 10,w[i.val]?=some (f i.val))
+    (hno : ∀ a,LeftCondition a 10→clockPath a 0 10=w→False)
+    (q : Left) (h : LeftCondition q 10) (r : Nat)
+    (hg : ∀ j<10,clockAt q j=f (j+r)) : False := by
+  let t := (5-r%5)%5
+  let a := leftAt q t
+  have htr : t<5 := by dsimp [t];omega
+  obtain ⟨hp,hx⟩ := left_trace_physical q h.2.1 h.2.2.1 t
+  have hret : leftAt a 10=a := by
+    change leftAt (leftAt q t) 10=leftAt q t
+    rw [←leftAt_add,Nat.add_comm t 10,leftAt_add,h.2.2.2]
+  have hc : LeftCondition a 10 := ⟨by omega,hp,hx,hret⟩
+  have hclock : clockPath a 0 10=w := by
+    apply List.ext_getElem
+    · rw [Fusion196.OpposedT8Scalar.clockPath_length,hwlen]
+    · intro i hi hj
+      have hi' : i<10 := by rwa [Fusion196.OpposedT8Scalar.clockPath_length] at hi
+      have hlook := clockPath_lookup a 0 10 i hi'
+      rw [List.getElem?_eq_getElem hi] at hlook
+      have hlook' := hw ⟨i,hi'⟩
+      rw [List.getElem?_eq_getElem hj] at hlook'
+      apply Option.some.inj
+      rw [hlook,hlook']
+      congr 1
+      change clockAt a (0+i)=f i
+      rw [Nat.zero_add]
+      change clock (leftAt (leftAt q t) i)=f i
+      rw [←leftAt_add]
+      change clockAt q (t+i)=f i
+      rw [cyclic_clock_mod q 10 h,hg ((t+i)%10) (by omega)]
+      rw [hf, hf i]
+      have ht : (((t+i)%10+r)%5)=i%5 := by dsimp [t];omega
+      rw [ht]
+  exact hno a hc hclock
+
+theorem no_rotated_target_left_return (q : Left) (h : LeftCondition q 10) (r : Nat)
+    (hg : ∀ j<10,clockAt q j=clock5 (j+r)) : False :=
+  reanchor_clock5 clock5 doubledClock (by intro k;unfold clock5;simp)
+    (by decide) doubledClock_lookup no_target_left_return_word q h r hg
+
+/-- The same target also cannot be realized as a returning
+full uniform normalized cap with any physical right/center.
+Only the original left projection is used. -/
+theorem no_normalized_outer_target (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (hret : (normAt C 10).left=C.left ∧ (normAt C 10).symbol=C.symbol)
+    (hg : ∀ j<10,sampleOverflow (normAt C j)=clock5 j) : False := by
+  let q := leftState C
+  have hL : LeftCondition q 10 := by
+    refine ⟨by omega,empty_right_physical C hp,hs,?_⟩
+    rw [←normAt_left_project C hp hs]
+    exact Prod.ext hret.1 hret.2
+  apply no_rotated_target_left_return q hL 0
+  intro j hj
+  have hh := normAt_physical_stable C hp hs j
+  have hproj := normAt_left_project C hp hs j
+  have hclock := sample_overflow_left_clock (normAt C j) hh.1 hh.2
+  rw [hg j hj] at hclock
+  have hclock' : clock (leftState (normAt C j))=clock5 j := hclock.symm
+  rw [hproj] at hclock'
+  simpa [clockAt,q] using hclock'
+
+#print axioms no_target_left_return
+#print axioms no_target_left_return_word
+#print axioms reanchor_clock5
+#print axioms no_rotated_target_left_return
+#print axioms no_normalized_outer_target
+end Fusion196.TenPrefixObstruction
