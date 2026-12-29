@@ -1,23 +1,23 @@
-# P196 repository reorganization — recoverable continuation
+# P196 repository reorganization — recoverable state
 
-P196 remains **UNDECIDED**. This custody checkpoint is not completed publication to `main`.
+P196 remains **UNDECIDED**. The complete repository reorganization is **not yet accepted or published to main**.
 
-## Actual physical candidate
+## Current physical candidate
 
-Commit `165cb7644f71f44442ee4ee873865cae72bef1c1`, tree `deaf2d756d29a5ac2cc872097273618b3742bdcb`.
+- Commit: `0c9d5a6953e5751c76f999b7fe3f376455444ce9`
+- Tree: `d306acc2c942cdf5dbdf5d1f24ec2c8b0c12c32f`
+- Main27 actual: `1fc39d9fe8d7c2252476fcdac119b4384e50e58b` / `62b07767baad42ccee2debd334994fafa21cbf7c`, independently accepted373 operations across88 directories, preserving original main through55f14.
+- The current child applies only the reviewed two-file map-reader compatibility change; its complete inverse restoresMain27.
+- Derived count:38,093 files. This is not a final census.
 
-Main26's315 physical operations and78 raw directory nodes have independent SOURCE and ACTUAL acceptance. The generator's old agent-numbered path is physically absent; unchanged source now uses `generate_forward_invariant_census.py`, its three callers are updated, and executable permissions are preserved. Its distinct ACTUAL review also passes. The37,725-file figure is derived from exact deltas, not a fresh census.
+## Verification status
 
-## Continuing work
+FULL run52378968694/attempt1/job162014234564 failed in the18480-second verifier phase. Original progress and evidence were saved; the five fresh audits were skipped. No native success is claimed. Root has created but not activated the exact independently reviewed one-original-ZIP collector controls. The terminal failed result and every actual step remain explicit.
 
-Main27 has a complete fixed9637-to55f14 original intake:367 whole source versions and22,709,232 bytes. Prior519 is sealing its physical subject migration against the actual candidate above. Root301 alone applies canonical changes and publishes main. Union owns final accounting and actual context fit. Portable owns current-FULL docs32 and exact map-reader/Final11 compatibility sources.
-
-Preparation771 DATA is accepted only as preparation; its143,283,167-byte map is unapplied. The canonical128MiB reader is source-reviewed to the existing worker160MiB maximum with all other validation predicates and47 test names preserved. Three host reads of that same map require the same narrow repair; unrelated limits remain literal. Actual application, Python execution and final-map validation remain pending.
-
-FULL52378968694 remains in progress at the saved observation. Current26/28 original collector SOURCE passes independent review but carries no new collection authority. Native acceptance, official replay, current docs binding, final map installation, final gates, main publication and published-tree inspection remain required.
+The current final accounting source, reader and Final11 compatibility sources are preserved. The two proposed fixed owner-row corrections await independent DATA review. The separate14-fixture producer is under independent source review; all actual test and final-input fields remain unbound. Native31, docs32, the final map, all final checks and publication remain open.
 
 ## Recovery
 
-Read the latest-continuation fields in `CHECKPOINT.json`. All7,353 prior artifacts remain exact;116 are added; zero are discarded. The actual physical candidate is an explicit custody parent. Older selected scopes and reading orders are historical.
+Read `CHECKPOINT.json`, especially `latest_continuation`, then its exact immutable artifact references. All7469 previous artifact paths and identities are retained;131 new artifacts are added. This checkpoint additionally preserves the actual canonical candidate and isolated collector control commit as ordered ancestry. Private Serotine sessions are not included.
 
-Local executor: **OFFLINE — NEVER REPROBE**. Never mutate protected automation `Automation_a15a4b0f9740819180b231eff52adb6a`. Continue the same logical Serotine organizer301 and renew its exact current leases. Continue the task after this checkpoint.
+Root301 alone owns canonical and main publication. Current ownership is assembly26/transport28; renew genuine leases before activity. Do not modify automation`Automation_a15a4b0f9740819180b231eff52adb6a`. The local runtime responded after a new user environment context, but the old selected working directory was absent; no local native execution has occurred. Researchers retain their owned branches.

@@ -1,0 +1,609 @@
+{
+  "schema": "p196.final11.fixture-producer.authoring-history.v1",
+  "qualification": "These are unaccepted author drafts and observer corrections, not runtime failures or changes to the four immutable Final11 inputs.",
+  "helper_drafts": [
+    {
+      "bytes": 14443,
+      "sha256": "35cb16d1b25c4fd9c74130c5a1863aa58ae86b77887d260f5eab9071e712d9fb",
+      "git_blob": "8d65b438c2df2b0d36c5d0e4f05df2eda697d252"
+    },
+    {
+      "bytes": 11916,
+      "sha256": "8dbe0026de593ab31139c70e01bc28e597d213f82beab2ecb27453b114aea1a3",
+      "git_blob": "5219713df72063c467855c9c25e93b0d85e29d51"
+    },
+    {
+      "bytes": 6493,
+      "sha256": "10600c208e829ee48636a93f9c886204c0bb04608c6ee174c875d0fde8e42c07",
+      "git_blob": "68905e2f2e08ff9a6e93d2d784dca8cc283bcee8"
+    },
+    {
+      "bytes": 33931,
+      "sha256": "e59313addce0b67b387eef7b5e5eab63cd08b85b455c2881b7423e140a1d964f",
+      "git_blob": "ba1ea935a8d947972dcc518e907211faecef70a0"
+    }
+  ],
+  "complete_helper_pair": {
+    "before": {
+      "identity": {
+        "bytes": 32852,
+        "sha256": "a2f33acdaa03abffa1c552d5d4a04a69932ddd02c7b5c8f049a80c5fd43f2b51",
+        "git_blob": "26fe3556b85920a8630834b4f799ea6d2b3d8d22"
+      },
+      "complete_utf8": "#!/usr/bin/env python3\n\"\"\"One fixed Final11 source-fixture invocation with separate immutable custody.\n\nThe four source files are immutable inputs. This producer never invokes Final11\nmain(), native compilers, canonical tests, caches, or original Actions endpoints.\n\"\"\"\nfrom __future__ import annotations\nimport argparse, base64, datetime as dt, hashlib, json, os, re, resource\nfrom pathlib import Path\nimport signal, stat, subprocess, sys, tempfile, time\nimport urllib.error, urllib.request\n\nREPOSITORY = \"taco-jpg/p196-algorithm\"\nPARENT = \"682d49d01b369983335b0ed353319161e884b9f0\"\nBRANCH = \"maintenance/final11-source-fixtures301-f26-f28-r1\"\nCUSTODY = \"p196-custody/final11-source-fixtures301-f26-f28-r1\"\nACTION = \"RUN_FIXED_FINAL11_SOURCE_FIXTURES_ONCE\"\nOWNER = 301\nOWNERSHIP = {\"assembly\": (\"p196-final-physical-migration-union-assembly-20261225\", 26),\n             \"transport\": (\"p196-final-immutable-base-transport-closure-20261225\", 28)}\nFILES = {\"source-tests/test_final11_fresh_scope.py\":{\"bytes\":28312,\"sha256\":\"2b8289cc5d129093114bdaec2283588d2b4f5ddcc1c7c1712a31e2cdbf26a58a\",\"git_blob\":\"73e0ae183d4651a3fdef8e5b2cc8befc6b9e2de4\"},\"core/controls/final11.py\":{\"bytes\":162653,\"sha256\":\"27eb0615730384e5a499804e99e89e06a0a8be6a8fc84d9864b441e76f4a6a08\",\"git_blob\":\"12408e68b743c31a7ad43954effbf8b2623d8dce\"},\"host/source/host_final11.py\":{\"bytes\":99986,\"sha256\":\"0558313981d15439c4bfe80449c7843f91f8b5a8d7d6558fef2d3ca581c564b3\",\"git_blob\":\"c11f06d333f445acf5dbec788ec0eb69c5f5552b\"},\"core/controls/final11-plan.json\":{\"bytes\":70556,\"sha256\":\"86aa12d443ba4c9dafa565fcb39c12afe94e6dbd3072d55c64af092b9efb7c4f\",\"git_blob\":\"e5ce3db51c0dbc7b9f97d41284c66ef982d2f1d5\"}}\nTEST_NAMES = [\"test_01_actual_plan_is_inert_and_source_pins_join\",\"test_02_all_seven_exact_count_boundaries\",\"test_03_required_final_selectors_and_complete_pins\",\"test_04_exact_original_aliases_match_both_actual_implementations\",\"test_05_extension_donor_ledger_and_old_action_rejected\",\"test_06_missing_or_extra_original_and_stale_role_pin_rejected\",\"test_07_current_source_helper_consumers_and_attempt_join\",\"test_08_zero_credit_and_all_five_audits_required\",\"test_09_retained_constants_and_actual_early_identity_guard\",\"test_10_exact_runtime_limits_and_exports\",\"test_11_whole_phase_log_and_literal_query_rejections\",\"test_12_complete_mathematical_map_and_existing_gate_inventory\",\"test_13_shared_actual_scope_functions_are_literal_equal\",\"test_14_all_five_fresh_audit_sources_survive_final_packaging\"]\nARGV = [\"python3\", \"-I\", \"-B\", \"source-tests/test_final11_fresh_scope.py\", \"-v\"]\nCAPS = {\"wall_seconds\":45, \"cpu_seconds\":45, \"cleanup_seconds\":5,\n        \"address_space_bytes\":1073741824, \"stack_bytes\":67108864,\n        \"stdout_bytes\":1048576, \"stderr_bytes\":1048576}\nMAX_HTTP = 48\nMAX_RESPONSE = 4 * 1024 * 1024\nMAX_EVIDENCE = 16 * 1024 * 1024\nDATA_FILES = (\"tests.stdout\", \"tests.stderr\", \"execution.json\", \"run.stdout\",\n              \"run.stderr\", \"run-outer-exit.json\", \"claim.json\", \"publication-request.json\")\nSOURCE_ROOT = None\nSEED = OUT = None\nAPI_COUNT = 0\nAPI_DEADLINE = None\nAPI_JOURNAL = []\n\ndef need(ok, message):\n    if not ok:\n        raise RuntimeError(message)\n\ndef pin(raw):\n    return {\"bytes\":len(raw), \"sha256\":hashlib.sha256(raw).hexdigest(),\n            \"git_blob\":hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()}\n\ndef strict(raw):\n    def unique(pairs):\n        value = {}\n        for key, item in pairs:\n            need(key not in value, \"Duplicate JSON key\")\n            value[key] = item\n        return value\n    def invalid(_):\n        raise ValueError(\"Nonfinite JSON\")\n    return json.loads(raw, object_pairs_hook=unique, parse_constant=invalid)\n\ndef encoded(value):\n    return (json.dumps(value, sort_keys=True, separators=(\",\",\":\"), ensure_ascii=False) + \"\\n\").encode()\n\ndef exact_pin(value):\n    need(isinstance(value, dict) and set(value) == {\"bytes\",\"sha256\",\"git_blob\"},\n         \"Complete identity required\")\n    need(type(value[\"bytes\"]) is int and value[\"bytes\"] >= 0\n         and re.fullmatch(\"[0-9a-f]{64}\", value[\"sha256\"] or \"\")\n         and re.fullmatch(\"[0-9a-f]{40}\", value[\"git_blob\"] or \"\"), \"Invalid complete identity\")\n    return value\n\ndef read(path, limit):\n    info = path.lstat()\n    need(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and info.st_size <= limit,\n         \"Bounded regular file required\")\n    with path.open(\"rb\") as stream:\n        raw = stream.read(limit + 1)\n    need(len(raw) == info.st_size and len(raw) <= limit, \"Complete bounded read required\")\n    return raw\n\ndef write(path, raw):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with os.fdopen(os.open(path, os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW, 0o600), \"wb\") as stream:\n        stream.write(raw)\n        stream.flush()\n        os.fsync(stream.fileno())\n    need(read(path, len(raw)) == raw, \"Literal local readback differs\")\n\ndef atomic(path, value):\n    raw = encoded(value)\n    fd, temporary = tempfile.mkstemp(prefix=\".\" + path.name + \".\", dir=path.parent)\n    try:\n        with os.fdopen(fd, \"wb\") as stream:\n            stream.write(raw)\n            stream.flush()\n            os.fsync(stream.fileno())\n        need(not path.is_symlink(), \"No symlink receipt replacement\")\n        os.replace(temporary, path)\n    finally:\n        try:\n            os.unlink(temporary)\n        except FileNotFoundError:\n            pass\n\ndef now():\n    return dt.datetime.now(dt.timezone.utc).isoformat().replace(\"+00:00\", \"Z\")\n\ndef instant(value):\n    need(isinstance(value, str) and value.endswith(\"Z\"), \"Strict UTC timestamp required\")\n    result = dt.datetime.fromisoformat(value[:-1] + \"+00:00\")\n    need(result.tzinfo is not None, \"Aware timestamp required\")\n    return result\n\nclass NoRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, *args, **kwargs):\n        raise RuntimeError(\"Git redirect rejected\")\n\ndef api(method, suffix, value=None, allow_missing=False):\n    global API_COUNT\n    need(method in (\"GET\",\"POST\",\"PATCH\") and suffix.startswith(\"/git/\"), \"Only ordinary Git API\")\n    need(\"?\" not in suffix and \"..\" not in suffix and \"\\\\\" not in suffix, \"Fixed Git path required\")\n    need(API_COUNT < MAX_HTTP and time.monotonic() < API_DEADLINE, \"Finite Git budget exhausted\")\n    token = os.environ.get(\"GH_TOKEN\", \"\")\n    need(token and \"\\r\" not in token and \"\\n\" not in token, \"Git credential unavailable\")\n    raw_request = None if value is None else encoded(value)\n    need(raw_request is None or len(raw_request) <= MAX_RESPONSE, \"Bounded Git request required\")\n    request = urllib.request.Request(\"https://api.github.com/repos/\" + REPOSITORY + suffix,\n        data=raw_request, method=method, headers={\"Authorization\":\"Bearer \" + token,\n        \"Accept\":\"application/vnd.github+json\", \"X-GitHub-Api-Version\":\"2022-11-28\",\n        \"Content-Type\":\"application/json\"})\n    API_COUNT += 1\n    row = {\"method\":method, \"path\":suffix, \"request\":None if raw_request is None else pin(raw_request)}\n    try:\n        with urllib.request.build_opener(NoRedirect()).open(request, timeout=min(20, max(0.1, API_DEADLINE-time.monotonic()))) as response:\n            raw = response.read(MAX_RESPONSE + 1)\n            status = response.status\n    except urllib.error.HTTPError as error:\n        raw = error.read(MAX_RESPONSE + 1)\n        status = error.code\n        row.update(status=status, response_identity=pin(raw))\n        API_JOURNAL.append(row)\n        if allow_missing and status == 404:\n            return None\n        raise RuntimeError(\"Git API rejected fixed operation: \" + str(status)) from None\n    need(len(raw) <= MAX_RESPONSE, \"Git response limit exceeded\")\n    row.update(status=status, response_identity=pin(raw))\n    API_JOURNAL.append(row)\n    need(status in (200,201), \"Unexpected Git status\")\n    return strict(raw)\n\ndef blob_get(identity):\n    exact_pin(identity)\n    value = api(\"GET\", \"/git/blobs/\" + identity[\"git_blob\"])\n    need(value.get(\"sha\") == identity[\"git_blob\"] and value.get(\"encoding\") == \"base64\",\n         \"Git blob envelope differs\")\n    raw = base64.b64decode(value[\"content\"].replace(\"\\n\", \"\"), validate=True)\n    need(pin(raw) == identity, \"Complete Git blob readback differs\")\n    return raw\n\ndef blob_put(raw):\n    identity = pin(raw)\n    value = api(\"POST\", \"/git/blobs\", {\"content\":base64.b64encode(raw).decode(), \"encoding\":\"base64\"})\n    need(value.get(\"sha\") == identity[\"git_blob\"], \"Created blob differs\")\n    return identity\n\ndef flat_tree(files):\n    rows = [{\"path\":name, \"mode\":\"100644\", \"type\":\"blob\", \"sha\":value[\"git_blob\"]}\n            for name, value in sorted(files.items())]\n    raw = b\"\".join(b\"100644 \" + row[\"path\"].encode() + b\"\\0\" + bytes.fromhex(row[\"sha\"]) for row in rows)\n    expected = hashlib.sha1(b\"tree \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()\n    value = api(\"POST\", \"/git/trees\", {\"tree\":rows})\n    need(value.get(\"sha\") == expected, \"Created flat tree differs\")\n    actual = api(\"GET\", \"/git/trees/\" + expected)\n    got = [{k:r[k] for k in (\"path\",\"mode\",\"type\",\"sha\")} for r in actual.get(\"tree\",[])]\n    need(actual.get(\"sha\") == expected and not actual.get(\"truncated\") and got == rows,\n         \"Complete flat tree readback differs\")\n    return expected\n\ndef commit_put(tree, parents, message):\n    value = api(\"POST\", \"/git/commits\", {\"tree\":tree, \"parents\":parents, \"message\":message})\n    sha = value.get(\"sha\", \"\")\n    need(re.fullmatch(\"[0-9a-f]{40}\", sha), \"Created commit identity absent\")\n    actual = api(\"GET\", \"/git/commits/\" + sha)\n    need(actual.get(\"sha\") == sha and actual[\"tree\"][\"sha\"] == tree\n         and [p[\"sha\"] for p in actual[\"parents\"]] == parents, \"Actual commit/parents differ\")\n    return sha, actual\n\ndef observed_ref(branch, expected=None, absent=False):\n    value = api(\"GET\", \"/git/ref/heads/\" + branch, allow_missing=absent)\n    if absent:\n        need(value is None, \"Fresh custody branch is required\")\n        return None\n    need(value and value[\"ref\"] == \"refs/heads/\" + branch and value[\"object\"][\"type\"] == \"commit\"\n         and value[\"object\"][\"sha\"] == expected, \"Exact fixed ref changed\")\n    return value\n\ndef approvals():\n    source_raw = read(SEED/\"SOURCE.json\", 65536)\n    input_raw = read(SEED/\"INPUT.json\", 65536)\n    auth_raw = read(SEED/\"AUTHORITY.json\", 131072)\n    source, selected, authority = map(strict, (source_raw,input_raw,auth_raw))\n    seed = strict(read(SEED/\"controller.json\", 1048576))\n    need(source[\"schema\"] == \"p196.final11.fixture-source-review.v1\"\n         and source[\"status\"] == \"PASS_SOURCE_ONLY\" and source[\"reviewer_task\"] == \"/root\"\n         and source[\"action\"] == ACTION and source[\"fixture_files\"] == FILES\n         and source[\"test_names\"] == TEST_NAMES and source[\"actual_execution_accepted\"] is False,\n         \"Genuine exact Root SOURCE review required\")\n    exact_pin(source[\"independent_review\"])\n    need(pin(read(Path(__file__), 131072)) == exact_pin(source[\"helper\"])\n         and pin(read(SEED/\"workflow.yml\", 65536)) == exact_pin(source[\"workflow\"]),\n         \"Reviewed producer code differs\")\n    need(selected[\"schema\"] == \"p196.final11.fixture-input-review.v1\"\n         and selected[\"status\"] == \"PASS_FIXED_FOUR_SOURCE_INPUTS\" and selected[\"reviewer_task\"] == \"/root\"\n         and selected[\"source_review\"] == pin(source_raw) and selected[\"fixture_files\"] == FILES\n         and selected[\"parent\"] == PARENT and selected[\"producer_branch\"] == BRANCH\n         and selected[\"custody_branch\"] == CUSTODY and selected[\"argv\"] == ARGV\n         and selected[\"native_candidate\"] is None, \"Exact Root INPUT review required\")\n    exact_pin(selected[\"parent_actual_review\"])\n    need(authority[\"schema\"] == \"p196.final11.fixture-authority.v1\"\n         and authority[\"status\"] == \"AUTHORIZED_ONCE\" and authority[\"reviewer_task\"] == \"/root\"\n         and authority[\"action\"] == ACTION and authority[\"owner_agent\"] == OWNER\n         and authority[\"source_review\"] == pin(source_raw) and authority[\"input_review\"] == pin(input_raw)\n         and authority[\"parent\"] == PARENT and authority[\"producer_branch\"] == BRANCH\n         and authority[\"custody_branch\"] == CUSTODY and authority[\"argv\"] == ARGV\n         and authority[\"fixture_limits\"] == CAPS and authority[\"attempt\"] == 1\n         and authority[\"native_invocations\"] == 0 and authority[\"original_Actions_requests\"] == 0,\n         \"Fresh finite fixture-only authority required\")\n    moment = dt.datetime.now(dt.timezone.utc)\n    issued, expires = instant(authority[\"issued_at\"]), instant(authority[\"expires_at\"])\n    need(issued <= moment < expires and 0 < (expires-issued).total_seconds() <= 3600,\n         \"Current finite authority window required\")\n    need(set(authority[\"ownership\"]) == set(OWNERSHIP), \"Exact two ownership records required\")\n    for name, (task, fence) in OWNERSHIP.items():\n        lease = authority[\"ownership\"][name]\n        need(lease[\"task\"] == task and lease[\"owner_agent\"] == OWNER and lease[\"fence\"] == fence\n             and lease[\"active\"] is True and instant(lease[\"observed_at\"]) <= moment < instant(lease[\"expires_at\"]),\n             \"Genuine current26/28 ownership required\")\n        exact_pin(lease[\"complete_original_evidence\"])\n    need(seed[\"repository\"] == REPOSITORY and seed[\"branch\"] == BRANCH\n         and seed[\"parent\"] == PARENT and seed[\"attempt\"] == 1\n         and seed[\"commit\"] == os.environ.get(\"GITHUB_SHA\")\n         and seed[\"run_id\"] == int(os.environ[\"GITHUB_RUN_ID\"])\n         and seed[\"source\"] == pin(source_raw) and seed[\"input\"] == pin(input_raw)\n         and seed[\"authority\"] == pin(auth_raw), \"Actual isolated controller joins differ\")\n    event_raw = read(Path(os.environ[\"GITHUB_EVENT_PATH\"]), 1048576)\n    event = strict(event_raw)\n    need(os.environ.get(\"GITHUB_REPOSITORY\") == REPOSITORY\n         and os.environ.get(\"GITHUB_EVENT_NAME\") == \"push\"\n         and os.environ.get(\"GITHUB_RUN_ATTEMPT\") == \"1\"\n         and os.environ.get(\"GITHUB_REF\") == \"refs/heads/\" + BRANCH\n         and event.get(\"created\") is False and event.get(\"deleted\") is False\n         and event.get(\"forced\") is False and event.get(\"before\") == PARENT\n         and event.get(\"after\") == seed[\"commit\"], \"Exact first nonforce update required\")\n    return {\"source_raw\":source_raw.decode(), \"input_raw\":input_raw.decode(),\n            \"authority_raw\":auth_raw.decode(), \"source\":source, \"input\":selected,\n            \"authority\":authority, \"controller\":seed, \"event_raw\":event_raw.decode()}\n\ndef source_snapshot(root):\n    found = {}\n    directory_count = 0\n    for current, dirs, files in os.walk(root, followlinks=False):\n        directory_count += 1\n        need(directory_count <= 32 and len(found) + len(files) <= 32, \"Fixed source layout exceeded\")\n        for name in dirs:\n            need(not (Path(current)/name).is_symlink(), \"Source directory symlink rejected\")\n        for name in files:\n            path = Path(current)/name\n            relative = path.relative_to(root).as_posix()\n            need(relative in FILES, \"Unexpected source file\")\n            raw = read(path, FILES[relative][\"bytes\"])\n            need(stat.S_IMODE(path.lstat().st_mode) == 0o644, \"Exact source file mode required\")\n            found[relative] = {\"mode\":\"100644\", **pin(raw)}\n    need(set(found) == set(FILES), \"All four exact source files required\")\n    for name, expected in FILES.items():\n        need({k:found[name][k] for k in (\"git_blob\",\"bytes\",\"sha256\")} == expected,\n             \"Current complete source identity differs\")\n    return found\n\ndef named_outcomes(raw):\n    text = raw.decode(\"utf-8\", errors=\"strict\")\n    found = []\n    for line in text.splitlines():\n        match = re.fullmatch(r\"(test_[A-Za-z0-9_]+) \\(([^\\r\\n)]+)\\) \\.\\.\\. (.+)\", line)\n        if match:\n            name, scope, outcome = match.groups()\n            need(name in TEST_NAMES and scope in (\"__main__.CurrentFullSourceFixtures\",\n                 \"__main__.CurrentFullSourceFixtures.\" + name), \"Unexpected fixture result identity\")\n            need(outcome == \"ok\", \"Every selected fixture must pass without skip\")\n            found.append(name)\n    summaries = re.findall(r\"(?m)^Ran ([0-9]+) tests in ([0-9]+(?:\\.[0-9]+)?)s$\", text)\n    need(len(found) == 14 and set(found) == set(TEST_NAMES) and len(set(found)) == 14,\n         \"Exactly14 distinct successful owned methods required\")\n    need(len(summaries) == 1 and summaries[0][0] == \"14\", \"Exactly14 reported actual tests required\")\n    need([line for line in text.splitlines() if line.strip()][-1] == \"OK\",\n         \"Unqualified successful unittest terminal required\")\n    need(not re.search(r\"(?im)^(?:FAILED|ERROR:|FAIL:|OK \\()|\\.\\.\\. (?:skipped|expected failure|unexpected success)\", text),\n         \"Failure/error/skip/expected-failure/unexpected-success rejected\")\n    return {\"test_names\":found, \"tests\":14, \"failures\":0, \"errors\":0,\n            \"skips\":0, \"expected_failures\":0, \"unexpected_successes\":0}\n\ndef limits():\n    resource.setrlimit(resource.RLIMIT_AS, (CAPS[\"address_space_bytes\"], CAPS[\"address_space_bytes\"]))\n    resource.setrlimit(resource.RLIMIT_CPU, (CAPS[\"cpu_seconds\"], CAPS[\"cpu_seconds\"]))\n    resource.setrlimit(resource.RLIMIT_STACK, (CAPS[\"stack_bytes\"], CAPS[\"stack_bytes\"]))\n    resource.setrlimit(resource.RLIMIT_FSIZE, (CAPS[\"stdout_bytes\"], CAPS[\"stdout_bytes\"]))\n\ndef group_exists(pid):\n    try:\n        os.killpg(pid, 0)\n        return True\n    except ProcessLookupError:\n        return False\n\ndef kill_group(pid):\n    try:\n        os.killpg(pid, signal.SIGKILL)\n    except ProcessLookupError:\n        pass\n\ndef capture(root):\n    begin = time.monotonic()\n    result = {\"argv\":ARGV, \"cwd\":str(root), \"started_at\":now(), \"finished_at\":None,\n              \"elapsed_seconds\":None, \"returncode\":None, \"runner_status\":\"STARTING\",\n              \"wall_limit_reached\":False, \"output_limit_reached\":False,\n              \"interruption_signal\":None, \"remaining_descendants\":False,\n              \"complete_streams\":False, \"limits\":CAPS, \"outcomes\":None}\n    child_env = {\"PATH\":str(Path(sys.executable).resolve().parent) + os.pathsep + os.defpath,\n                 \"LANG\":\"C.UTF-8\", \"LC_ALL\":\"C.UTF-8\", \"TMPDIR\":str(SEED/\"tmp\")}\n    result[\"environment\"] = child_env\n    process = None\n    interrupted = {\"signal\":None}\n    old_handlers = {}\n    def receive(signum, frame):\n        interrupted[\"signal\"] = interrupted[\"signal\"] or signum\n        if process is not None:\n            kill_group(process.pid)\n    for signum in (signal.SIGINT, signal.SIGTERM):\n        old_handlers[signum] = signal.signal(signum, receive)\n    streams = []\n    try:\n        for name in (\"tests.stdout\",\"tests.stderr\"):\n            streams.append(os.fdopen(os.open(OUT/name, os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW, 0o600), \"wb\"))\n        process = subprocess.Popen(ARGV, cwd=root, env=child_env, stdin=subprocess.DEVNULL,\n             stdout=streams[0], stderr=streams[1], start_new_session=True,\n             close_fds=True, preexec_fn=limits)\n        result[\"pid\"] = process.pid\n        result[\"runner_status\"] = \"RUNNING\"\n        deadline = begin + CAPS[\"wall_seconds\"]\n        while process.poll() is None:\n            if interrupted[\"signal\"] is not None:\n                kill_group(process.pid)\n                break\n            if time.monotonic() >= deadline:\n                result[\"wall_limit_reached\"] = True\n                kill_group(process.pid)\n                break\n            if any((OUT/name).stat().st_size >= CAPS[key] for name,key in\n                   ((\"tests.stdout\",\"stdout_bytes\"),(\"tests.stderr\",\"stderr_bytes\"))):\n                result[\"output_limit_reached\"] = True\n                kill_group(process.pid)\n                break\n            time.sleep(0.02)\n        process.wait(timeout=CAPS[\"cleanup_seconds\"])\n        if group_exists(process.pid):\n            result[\"remaining_descendants\"] = True\n            kill_group(process.pid)\n            cleanup_end = time.monotonic() + CAPS[\"cleanup_seconds\"]\n            while group_exists(process.pid) and time.monotonic() < cleanup_end:\n                time.sleep(0.02)\n            need(not group_exists(process.pid), \"Complete process-group cleanup failed\")\n        result[\"returncode\"] = process.returncode\n        result[\"runner_status\"] = \"EXITED\"\n    except Exception as error:\n        result[\"runner_status\"] = \"CAPTURE_FAILED\"\n        result[\"error\"] = {\"type\":type(error).__name__, \"message\":str(error)[:1024]}\n    finally:\n        if process is not None:\n            kill_group(process.pid)\n            if process.poll() is None:\n                try:\n                    process.wait(timeout=CAPS[\"cleanup_seconds\"])\n                except subprocess.TimeoutExpired:\n                    result[\"runner_status\"] = \"CLEANUP_FAILED\"\n            result[\"returncode\"] = process.returncode\n        for stream in streams:\n            stream.flush()\n            os.fsync(stream.fileno())\n            stream.close()\n        for signum, old in old_handlers.items():\n            signal.signal(signum, old)\n        result[\"interruption_signal\"] = interrupted[\"signal\"]\n        result[\"finished_at\"] = now()\n        result[\"elapsed_seconds\"] = round(time.monotonic()-begin, 6)\n    for name,key in ((\"tests.stdout\",\"stdout_bytes\"),(\"tests.stderr\",\"stderr_bytes\")):\n        raw = read(OUT/name, CAPS[key])\n        result[name] = pin(raw)\n        if len(raw) >= CAPS[key]:\n            result[\"output_limit_reached\"] = True\n    result[\"complete_streams\"] = (result[\"runner_status\"] == \"EXITED\"\n        and result[\"returncode\"] is not None and not result[\"remaining_descendants\"]\n        and not result[\"wall_limit_reached\"] and not result[\"output_limit_reached\"]\n        and result[\"interruption_signal\"] is None)\n    if result[\"complete_streams\"] and result[\"returncode\"] == 0:\n        try:\n            result[\"outcomes\"] = named_outcomes(read(OUT/\"tests.stderr\", CAPS[\"stderr_bytes\"]))\n        except Exception as error:\n            result[\"outcome_error\"] = {\"type\":type(error).__name__, \"message\":str(error)[:1024]}\n    result[\"accepted\"] = bool(result[\"complete_streams\"] and result[\"returncode\"] == 0\n                               and result[\"outcomes\"] is not None)\n    return result\n\ndef durable_claim(controls):\n    observed_ref(BRANCH, controls[\"controller\"][\"commit\"])\n    observed_ref(CUSTODY, absent=True)\n    claim = {\"schema\":\"p196.final11.fixture-invocation-claim.v1\",\n             \"action\":ACTION, \"repository\":REPOSITORY, \"producer\":controls[\"controller\"][\"commit\"],\n             \"producer_tree\":controls[\"controller\"][\"tree\"], \"run_id\":controls[\"controller\"][\"run_id\"],\n             \"attempt\":1, \"source\":pin(controls[\"source_raw\"].encode()),\n             \"input\":pin(controls[\"input_raw\"].encode()), \"authority\":pin(controls[\"authority_raw\"].encode()),\n             \"created_at\":now(), \"status\":\"CLAIMED_BEFORE_TEST_EXECUTION\",\n             \"fixture_files\":FILES, \"argv\":ARGV, \"native\":0, \"canonical_tests\":0}\n    raw = encoded(claim)\n    identity = blob_put(raw)\n    need(blob_get(identity) == raw, \"Claim body full readback differs\")\n    tree = flat_tree({\"claim.json\":identity})\n    commit, provider = commit_put(tree, [], \"Claim one fixed Final11 source-fixture invocation\")\n    value = api(\"POST\", \"/git/refs\", {\"ref\":\"refs/heads/\" + CUSTODY, \"sha\":commit})\n    need(value[\"ref\"] == \"refs/heads/\" + CUSTODY and value[\"object\"][\"sha\"] == commit,\n         \"Fresh durable claim creation differs\")\n    observed_ref(CUSTODY, commit)\n    write(OUT/\"claim.json\", raw)\n    state = {\"commit\":commit, \"tree\":tree, \"body\":identity, \"provider\":provider}\n    write(SEED/\"claim-state.json\", encoded(state))\n    return state\n\ndef run():\n    global SOURCE_ROOT\n    initial = sorted(p.name for p in OUT.iterdir())\n    need(initial == [\"run.stderr\",\"run.stdout\"]\n         and all(read(OUT/name, 0) == b\"\" for name in initial), \"Fresh two empty outer streams required\")\n    record = {\"schema\":\"p196.final11.owned-source-fixture-execution.v1\",\n              \"status\":\"NOT_EXECUTED\", \"started_at\":now(), \"finished_at\":None,\n              \"fixture_files\":FILES, \"expected_names\":TEST_NAMES, \"argv\":ARGV,\n              \"controls\":None, \"claim\":None, \"before\":None, \"after\":None, \"capture\":None,\n              \"producer_python\":sys.version, \"source_unchanged\":False,\n              \"native_execution\":0, \"canonical_tests_executed\":0, \"FULL_acceptance\":False,\n              \"official_replay_acceptance\":False, \"actual_final11_execution\":False,\n              \"test_success\":False, \"publication\":None, \"artifact_upload\":None}\n    atomic(OUT/\"execution.json\", record)\n    try:\n        controls = approvals()\n        record[\"controls\"] = controls\n        SOURCE_ROOT = SEED/\"source\"\n        need(not SOURCE_ROOT.exists() and not SOURCE_ROOT.is_symlink(), \"Fresh isolated source root required\")\n        SOURCE_ROOT.mkdir(mode=0o700)\n        (SEED/\"tmp\").mkdir(mode=0o700)\n        for name, identity in FILES.items():\n            path = SOURCE_ROOT/name\n            raw = blob_get(identity)\n            write(path, raw)\n            path.chmod(0o644)\n        record[\"before\"] = source_snapshot(SOURCE_ROOT)\n        approvals()\n        record[\"claim\"] = durable_claim(controls)\n        record[\"status\"] = \"RUNNING\"\n        atomic(OUT/\"execution.json\", record)\n        record[\"capture\"] = capture(SOURCE_ROOT)\n        record[\"after\"] = source_snapshot(SOURCE_ROOT)\n        record[\"source_unchanged\"] = record[\"before\"] == record[\"after\"]\n        record[\"test_success\"] = bool(record[\"capture\"][\"accepted\"] and record[\"source_unchanged\"])\n        record[\"status\"] = \"PASSED_14_SOURCE_FIXTURES_ONLY\" if record[\"test_success\"] else \"FAILED_SOURCE_FIXTURES\"\n    except Exception as error:\n        record[\"status\"] = \"FAILED_OR_NOT_EXECUTED\"\n        record[\"error\"] = {\"type\":type(error).__name__, \"message\":str(error)[:1024]}\n        print(\"Fixture producer failed: \" + type(error).__name__ + \": \" + str(error)[:1024], file=sys.stderr)\n    finally:\n        for name in (\"tests.stdout\",\"tests.stderr\"):\n            if not (OUT/name).exists():\n                write(OUT/name, b\"\")\n        record[\"finished_at\"] = now()\n        record[\"git_calls_so_far\"] = API_COUNT\n        record[\"git_journal\"] = list(API_JOURNAL)\n        atomic(OUT/\"execution.json\", record)\n        atomic(SEED/\"runtime-state.json\", {\"api_count\":API_COUNT, \"api_journal\":API_JOURNAL})\n    return 0 if record[\"test_success\"] else 1\n\ndef publish():\n    controls = approvals()\n    claim = strict(read(SEED/\"claim-state.json\", 65536))\n    execution_raw = read(OUT/\"execution.json\", 2*1024*1024)\n    execution = strict(execution_raw)\n    need(execution[\"controls\"] == controls and execution[\"claim\"] == claim,\n         \"Fixed invocation/claim controls differ\")\n    need(execution[\"native_execution\"] == 0 and execution[\"canonical_tests_executed\"] == 0\n         and execution[\"FULL_acceptance\"] is False and execution[\"official_replay_acceptance\"] is False,\n         \"Fixture-only evidence scope required\")\n    outer = strict(read(OUT/\"run-outer-exit.json\", 1024))\n    need(set(outer) == {\"exit\"} and type(outer[\"exit\"]) is int and 0 <= outer[\"exit\"] <= 255,\n         \"Actual run-helper outer exit required\")\n    need(not execution[\"test_success\"] or outer[\"exit\"] == 0, \"Successful fixture phase requires true outer0\")\n    if execution[\"capture\"] is not None:\n        for name in (\"tests.stdout\",\"tests.stderr\"):\n            need(pin(read(OUT/name, 1048576)) == execution[\"capture\"][name],\n                 \"Complete immutable fixture stream changed\")\n    expected_before = set(DATA_FILES) - {\"publication-request.json\"}\n    need(set(p.name for p in OUT.iterdir()) == expected_before, \"Exact original evidence files required\")\n    originals = {}\n    for name in sorted(expected_before):\n        limit = 1048576 if name.startswith(\"tests.\") else (2*1048576 if name == \"execution.json\" else 65536)\n        raw = read(OUT/name, limit)\n        originals[name] = pin(raw)\n    request = {\"schema\":\"p196.final11.fixture-publication-request.v1\",\n               \"status\":\"PREPUBLICATION_FIXED_ORIGINALS\", \"source\":pin(controls[\"source_raw\"].encode()),\n               \"input\":pin(controls[\"input_raw\"].encode()), \"authority\":pin(controls[\"authority_raw\"].encode()),\n               \"producer_commit\":controls[\"controller\"][\"commit\"], \"run_id\":controls[\"controller\"][\"run_id\"],\n               \"attempt\":1, \"custody_branch\":CUSTODY, \"required_parent\":claim[\"commit\"],\n               \"originals\":originals, \"fixture_test_success\":execution[\"test_success\"],\n               \"actual_DATA_commit\":None, \"artifact_upload\":None, \"native_credit\":0,\n               \"qualification\":\"This original is created before publication; later Git/provider facts are separate.\"}\n    write(OUT/\"publication-request.json\", encoded(request))\n    files = {name:pin(read(OUT/name, 2*1048576)) for name in DATA_FILES}\n    need(sum(v[\"bytes\"] for v in files.values()) <= MAX_EVIDENCE, \"Complete output bound exceeded\")\n    observed_ref(BRANCH, controls[\"controller\"][\"commit\"])\n    observed_ref(CUSTODY, claim[\"commit\"])\n    for name in DATA_FILES:\n        need(blob_put(read(OUT/name, 2*1048576)) == files[name], \"Exact original publication differs\")\n    tree = flat_tree(files)\n    commit, commit_provider = commit_put(tree, [claim[\"commit\"]],\n        \"Preserve complete Final11 source-fixture output for run \" + str(controls[\"controller\"][\"run_id\"]))\n    value = api(\"PATCH\", \"/git/refs/heads/\" + CUSTODY, {\"sha\":commit, \"force\":False})\n    need(value[\"ref\"] == \"refs/heads/\" + CUSTODY and value[\"object\"][\"sha\"] == commit,\n         \"Sole claim-child custody update differs\")\n    actual_ref = observed_ref(CUSTODY, commit)\n    for name, identity in files.items():\n        need(blob_get(identity) == read(OUT/name, 2*1048576), \"Whole published original readback differs\")\n    result = {\"schema\":\"p196.final11.fixture-publication-result.v1\",\n              \"status\":\"COMPLETE_8_ORIGINALS_PUBLISHED\", \"commit\":commit, \"tree\":tree,\n              \"parents\":[claim[\"commit\"]], \"ref\":CUSTODY, \"files\":files,\n              \"actual_commit_provider\":commit_provider, \"actual_ref_provider\":actual_ref,\n              \"fixture_test_success\":execution[\"test_success\"], \"native_credit\":0,\n              \"git_calls\":API_COUNT, \"git_journal\":API_JOURNAL,\n              \"artifact_upload\":None,\n              \"qualification\":\"Git custody success is separate from the fixed fixture result and from all native/canonical acceptance.\"}\n    atomic(SEED/\"publication-result.json\", result)\n    print(json.dumps({\"status\":result[\"status\"], \"commit\":commit, \"tree\":tree,\n                      \"fixture_test_success\":execution[\"test_success\"], \"native_credit\":0}, sort_keys=True))\n    return 0\n\ndef main():\n    global SEED, OUT, API_COUNT, API_DEADLINE, API_JOURNAL\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"mode\", choices=(\"run\",\"publish\"))\n    parser.add_argument(\"--seed\", type=Path, required=True)\n    args = parser.parse_args()\n    os.umask(0o077)\n    need(os.environ.get(\"GITHUB_RUN_ID\",\"\").isdigit(), \"Actual run identity required\")\n    expected = Path(os.environ[\"RUNNER_TEMP\"])/(\"p196-final11-fixture-\" + os.environ[\"GITHUB_RUN_ID\"] + \"-1\")\n    SEED = args.seed\n    need(SEED.is_absolute() and not SEED.is_symlink() and SEED.resolve() == expected.resolve(),\n         \"Exact fresh owned seed directory required\")\n    need(SEED.stat().st_uid == os.getuid() and stat.S_IMODE(SEED.stat().st_mode) == 0o700,\n         \"Private seed directory required\")\n    OUT = SEED/\"evidence\"\n    need(OUT.is_dir() and not OUT.is_symlink(), \"Private fixed evidence directory required\")\n    controller = strict(read(SEED/\"controller.json\", 1048576))\n    need(controller[\"http_calls\"] == 8, \"Exact eight-read bootstrap required\")\n    API_COUNT = controller[\"http_calls\"]\n    API_JOURNAL = list(controller[\"git_journal\"])\n    resource.setrlimit(resource.RLIMIT_AS, (1073741824,1073741824))\n    resource.setrlimit(resource.RLIMIT_CPU, (60,60))\n    resource.setrlimit(resource.RLIMIT_STACK, (67108864,67108864))\n    API_DEADLINE = time.monotonic() + (90 if args.mode == \"run\" else 180)\n    if args.mode == \"publish\":\n        previous = strict(read(SEED/\"runtime-state.json\", 1048576))\n        API_COUNT = previous[\"api_count\"]\n        API_JOURNAL = previous[\"api_journal\"]\n    try:\n        return run() if args.mode == \"run\" else publish()\n    except Exception as error:\n        detail = {\"schema\":\"p196.final11.fixture-producer-error.v1\", \"mode\":args.mode,\n                  \"type\":type(error).__name__, \"message\":str(error)[:1024],\n                  \"git_calls\":API_COUNT, \"git_journal\":API_JOURNAL, \"native_credit\":0}\n        atomic(SEED/(args.mode + \"-producer-error.json\"), detail)\n        print(\"Fixture producer failed: \" + type(error).__name__ + \": \" + str(error)[:1024], file=sys.stderr)\n        return 1\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n"
+    },
+    "after": {
+      "identity": {
+        "bytes": 34662,
+        "sha256": "0156a4c44bf62388ef504bffadd6ba18150d0d5d466c0a261cf05f4430c77dae",
+        "git_blob": "f7f2ce4e56e140fa1b58ce88b7b723152530e847"
+      },
+      "complete_utf8": "#!/usr/bin/env python3\n\"\"\"One fixed Final11 source-fixture invocation with separate immutable custody.\n\nThe four source files are immutable inputs. This producer never invokes Final11\nmain(), native compilers, canonical tests, caches, or original Actions endpoints.\n\"\"\"\nfrom __future__ import annotations\nimport argparse, base64, datetime as dt, hashlib, json, os, re, resource\nfrom pathlib import Path\nimport signal, stat, subprocess, sys, tempfile, time\nimport urllib.error, urllib.request\n\nREPOSITORY = \"taco-jpg/p196-algorithm\"\nPARENT = \"682d49d01b369983335b0ed353319161e884b9f0\"\nBRANCH = \"maintenance/final11-source-fixtures301-f26-f28-r1\"\nCUSTODY = \"p196-custody/final11-source-fixtures301-f26-f28-r1\"\nACTION = \"RUN_FIXED_FINAL11_SOURCE_FIXTURES_ONCE\"\nOWNER = 301\nOWNERSHIP = {\"assembly\": (\"p196-final-physical-migration-union-assembly-20261225\", 26),\n             \"transport\": (\"p196-final-immutable-base-transport-closure-20261225\", 28)}\nFILES = {\"source-tests/test_final11_fresh_scope.py\":{\"bytes\":28312,\"sha256\":\"2b8289cc5d129093114bdaec2283588d2b4f5ddcc1c7c1712a31e2cdbf26a58a\",\"git_blob\":\"73e0ae183d4651a3fdef8e5b2cc8befc6b9e2de4\"},\"core/controls/final11.py\":{\"bytes\":162653,\"sha256\":\"27eb0615730384e5a499804e99e89e06a0a8be6a8fc84d9864b441e76f4a6a08\",\"git_blob\":\"12408e68b743c31a7ad43954effbf8b2623d8dce\"},\"host/source/host_final11.py\":{\"bytes\":99986,\"sha256\":\"0558313981d15439c4bfe80449c7843f91f8b5a8d7d6558fef2d3ca581c564b3\",\"git_blob\":\"c11f06d333f445acf5dbec788ec0eb69c5f5552b\"},\"core/controls/final11-plan.json\":{\"bytes\":70556,\"sha256\":\"86aa12d443ba4c9dafa565fcb39c12afe94e6dbd3072d55c64af092b9efb7c4f\",\"git_blob\":\"e5ce3db51c0dbc7b9f97d41284c66ef982d2f1d5\"}}\nTEST_NAMES = [\"test_01_actual_plan_is_inert_and_source_pins_join\",\"test_02_all_seven_exact_count_boundaries\",\"test_03_required_final_selectors_and_complete_pins\",\"test_04_exact_original_aliases_match_both_actual_implementations\",\"test_05_extension_donor_ledger_and_old_action_rejected\",\"test_06_missing_or_extra_original_and_stale_role_pin_rejected\",\"test_07_current_source_helper_consumers_and_attempt_join\",\"test_08_zero_credit_and_all_five_audits_required\",\"test_09_retained_constants_and_actual_early_identity_guard\",\"test_10_exact_runtime_limits_and_exports\",\"test_11_whole_phase_log_and_literal_query_rejections\",\"test_12_complete_mathematical_map_and_existing_gate_inventory\",\"test_13_shared_actual_scope_functions_are_literal_equal\",\"test_14_all_five_fresh_audit_sources_survive_final_packaging\"]\nARGV = [\"python3\", \"-I\", \"-B\", \"source-tests/test_final11_fresh_scope.py\", \"-v\"]\nCAPS = {\"wall_seconds\":45, \"cpu_seconds\":45, \"cleanup_seconds\":5,\n        \"address_space_bytes\":1073741824, \"stack_bytes\":67108864,\n        \"stdout_bytes\":1048576, \"stderr_bytes\":1048576}\nMAX_HTTP = 48\nMAX_RESPONSE = 4 * 1024 * 1024\nMAX_EVIDENCE = 16 * 1024 * 1024\nDATA_FILES = (\"tests.stdout\", \"tests.stderr\", \"execution.json\", \"run.stdout\",\n              \"run.stderr\", \"run-outer-exit.json\", \"claim.json\", \"publication-request.json\")\nSOURCE_ROOT = None\nSEED = OUT = None\nAPI_COUNT = 0\nAPI_DEADLINE = None\nAPI_JOURNAL = []\n\ndef need(ok, message):\n    if not ok:\n        raise RuntimeError(message)\n\ndef pin(raw):\n    return {\"bytes\":len(raw), \"sha256\":hashlib.sha256(raw).hexdigest(),\n            \"git_blob\":hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()}\n\ndef strict(raw):\n    def unique(pairs):\n        value = {}\n        for key, item in pairs:\n            need(key not in value, \"Duplicate JSON key\")\n            value[key] = item\n        return value\n    def invalid(_):\n        raise ValueError(\"Nonfinite JSON\")\n    return json.loads(raw, object_pairs_hook=unique, parse_constant=invalid)\n\ndef encoded(value):\n    return (json.dumps(value, sort_keys=True, separators=(\",\",\":\"), ensure_ascii=False) + \"\\n\").encode()\n\ndef exact_pin(value):\n    need(isinstance(value, dict) and set(value) == {\"bytes\",\"sha256\",\"git_blob\"},\n         \"Complete identity required\")\n    need(type(value[\"bytes\"]) is int and value[\"bytes\"] >= 0\n         and re.fullmatch(\"[0-9a-f]{64}\", value[\"sha256\"] or \"\")\n         and re.fullmatch(\"[0-9a-f]{40}\", value[\"git_blob\"] or \"\"), \"Invalid complete identity\")\n    return value\n\ndef read(path, limit):\n    info = path.lstat()\n    need(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and info.st_size <= limit,\n         \"Bounded regular file required\")\n    with path.open(\"rb\") as stream:\n        raw = stream.read(limit + 1)\n    need(len(raw) == info.st_size and len(raw) <= limit, \"Complete bounded read required\")\n    return raw\n\ndef write(path, raw):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with os.fdopen(os.open(path, os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW, 0o600), \"wb\") as stream:\n        stream.write(raw)\n        stream.flush()\n        os.fsync(stream.fileno())\n    need(read(path, len(raw)) == raw, \"Literal local readback differs\")\n\ndef atomic(path, value, *, initial=False):\n    raw = encoded(value)\n    fd, temporary = tempfile.mkstemp(prefix=\".\" + path.name + \".\", dir=path.parent)\n    try:\n        with os.fdopen(fd, \"wb\") as stream:\n            stream.write(raw)\n            stream.flush()\n            os.fsync(stream.fileno())\n        need(not path.is_symlink(), \"No symlink receipt replacement\")\n        if initial:\n            os.link(temporary, path)\n        else:\n            os.replace(temporary, path)\n    finally:\n        try:\n            os.unlink(temporary)\n        except FileNotFoundError:\n            pass\n\ndef now():\n    return dt.datetime.now(dt.timezone.utc).isoformat().replace(\"+00:00\", \"Z\")\n\ndef instant(value):\n    need(isinstance(value, str) and value.endswith(\"Z\"), \"Strict UTC timestamp required\")\n    result = dt.datetime.fromisoformat(value[:-1] + \"+00:00\")\n    need(result.tzinfo is not None, \"Aware timestamp required\")\n    return result\n\nclass NoRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, *args, **kwargs):\n        raise RuntimeError(\"Git redirect rejected\")\n\ndef api(method, suffix, value=None, allow_missing=False):\n    global API_COUNT\n    need(method in (\"GET\",\"POST\",\"PATCH\") and suffix.startswith(\"/git/\"), \"Only ordinary Git API\")\n    need(\"?\" not in suffix and \"..\" not in suffix and \"\\\\\" not in suffix, \"Fixed Git path required\")\n    need(API_COUNT < MAX_HTTP and time.monotonic() < API_DEADLINE, \"Finite Git budget exhausted\")\n    token = os.environ.get(\"GH_TOKEN\", \"\")\n    need(token and \"\\r\" not in token and \"\\n\" not in token, \"Git credential unavailable\")\n    raw_request = None if value is None else encoded(value)\n    need(raw_request is None or len(raw_request) <= MAX_RESPONSE, \"Bounded Git request required\")\n    request = urllib.request.Request(\"https://api.github.com/repos/\" + REPOSITORY + suffix,\n        data=raw_request, method=method, headers={\"Authorization\":\"Bearer \" + token,\n        \"Accept\":\"application/vnd.github+json\", \"X-GitHub-Api-Version\":\"2022-11-28\",\n        \"Content-Type\":\"application/json\"})\n    API_COUNT += 1\n    row = {\"method\":method, \"path\":suffix, \"request\":None if raw_request is None else pin(raw_request)}\n    try:\n        with urllib.request.build_opener(NoRedirect()).open(request, timeout=min(20, max(0.1, API_DEADLINE-time.monotonic()))) as response:\n            raw = response.read(MAX_RESPONSE + 1)\n            status = response.status\n    except urllib.error.HTTPError as error:\n        raw = error.read(MAX_RESPONSE + 1)\n        status = error.code\n        need(len(raw) <= MAX_RESPONSE, \"Git error response limit exceeded\")\n        row.update(status=status, response_identity=pin(raw))\n        API_JOURNAL.append(row)\n        if allow_missing and status == 404:\n            return None\n        raise RuntimeError(\"Git API rejected fixed operation: \" + str(status)) from None\n    need(len(raw) <= MAX_RESPONSE, \"Git response limit exceeded\")\n    row.update(status=status, response_identity=pin(raw))\n    API_JOURNAL.append(row)\n    need(status in (200,201), \"Unexpected Git status\")\n    return strict(raw)\n\ndef blob_get(identity):\n    exact_pin(identity)\n    value = api(\"GET\", \"/git/blobs/\" + identity[\"git_blob\"])\n    need(value.get(\"sha\") == identity[\"git_blob\"] and value.get(\"encoding\") == \"base64\",\n         \"Git blob envelope differs\")\n    raw = base64.b64decode(value[\"content\"].replace(\"\\n\", \"\"), validate=True)\n    need(pin(raw) == identity, \"Complete Git blob readback differs\")\n    return raw\n\ndef blob_put(raw):\n    identity = pin(raw)\n    value = api(\"POST\", \"/git/blobs\", {\"content\":base64.b64encode(raw).decode(), \"encoding\":\"base64\"})\n    need(value.get(\"sha\") == identity[\"git_blob\"], \"Created blob differs\")\n    return identity\n\ndef flat_tree(files):\n    rows = [{\"path\":name, \"mode\":\"100644\", \"type\":\"blob\", \"sha\":value[\"git_blob\"]}\n            for name, value in sorted(files.items())]\n    raw = b\"\".join(b\"100644 \" + row[\"path\"].encode() + b\"\\0\" + bytes.fromhex(row[\"sha\"]) for row in rows)\n    expected = hashlib.sha1(b\"tree \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()\n    value = api(\"POST\", \"/git/trees\", {\"tree\":rows})\n    need(value.get(\"sha\") == expected, \"Created flat tree differs\")\n    actual = api(\"GET\", \"/git/trees/\" + expected)\n    got = [{k:r[k] for k in (\"path\",\"mode\",\"type\",\"sha\")} for r in actual.get(\"tree\",[])]\n    need(actual.get(\"sha\") == expected and not actual.get(\"truncated\") and got == rows,\n         \"Complete flat tree readback differs\")\n    return expected\n\ndef commit_put(tree, parents, message):\n    value = api(\"POST\", \"/git/commits\", {\"tree\":tree, \"parents\":parents, \"message\":message})\n    sha = value.get(\"sha\", \"\")\n    need(re.fullmatch(\"[0-9a-f]{40}\", sha), \"Created commit identity absent\")\n    actual = api(\"GET\", \"/git/commits/\" + sha)\n    need(actual.get(\"sha\") == sha and actual[\"tree\"][\"sha\"] == tree\n         and [p[\"sha\"] for p in actual[\"parents\"]] == parents, \"Actual commit/parents differ\")\n    return sha, actual\n\ndef observed_ref(branch, expected=None, absent=False):\n    value = api(\"GET\", \"/git/ref/heads/\" + branch, allow_missing=absent)\n    if absent:\n        need(value is None, \"Fresh custody branch is required\")\n        return None\n    need(value and value[\"ref\"] == \"refs/heads/\" + branch and value[\"object\"][\"type\"] == \"commit\"\n         and value[\"object\"][\"sha\"] == expected, \"Exact fixed ref changed\")\n    return value\n\ndef approvals():\n    source_raw = read(SEED/\"SOURCE.json\", 65536)\n    input_raw = read(SEED/\"INPUT.json\", 65536)\n    auth_raw = read(SEED/\"AUTHORITY.json\", 131072)\n    source, selected, authority = map(strict, (source_raw,input_raw,auth_raw))\n    seed = strict(read(SEED/\"controller.json\", 1048576))\n    need(source[\"schema\"] == \"p196.final11.fixture-source-review.v1\"\n         and source[\"status\"] == \"PASS_SOURCE_ONLY\" and source[\"reviewer_task\"] == \"/root\"\n         and source[\"action\"] == ACTION and source[\"fixture_files\"] == FILES\n         and source[\"test_names\"] == TEST_NAMES and source[\"actual_execution_accepted\"] is False,\n         \"Genuine exact Root SOURCE review required\")\n    exact_pin(source[\"independent_review\"])\n    need(pin(read(Path(__file__), 131072)) == exact_pin(source[\"helper\"])\n         and pin(read(SEED/\"workflow.yml\", 65536)) == exact_pin(source[\"workflow\"]),\n         \"Reviewed producer code differs\")\n    need(selected[\"schema\"] == \"p196.final11.fixture-input-review.v1\"\n         and selected[\"status\"] == \"PASS_FIXED_FOUR_SOURCE_INPUTS\" and selected[\"reviewer_task\"] == \"/root\"\n         and selected[\"source_review\"] == pin(source_raw) and selected[\"fixture_files\"] == FILES\n         and selected[\"parent\"] == PARENT and selected[\"producer_branch\"] == BRANCH\n         and selected[\"custody_branch\"] == CUSTODY and selected[\"argv\"] == ARGV\n         and selected[\"native_candidate\"] is None, \"Exact Root INPUT review required\")\n    exact_pin(selected[\"parent_actual_review\"])\n    need(authority[\"schema\"] == \"p196.final11.fixture-authority.v1\"\n         and authority[\"status\"] == \"AUTHORIZED_ONCE\" and authority[\"reviewer_task\"] == \"/root\"\n         and authority[\"action\"] == ACTION and authority[\"owner_agent\"] == OWNER\n         and authority[\"source_review\"] == pin(source_raw) and authority[\"input_review\"] == pin(input_raw)\n         and authority[\"parent\"] == PARENT and authority[\"producer_branch\"] == BRANCH\n         and authority[\"custody_branch\"] == CUSTODY and authority[\"argv\"] == ARGV\n         and authority[\"fixture_limits\"] == CAPS and authority[\"attempt\"] == 1\n         and authority[\"native_invocations\"] == 0 and authority[\"original_Actions_requests\"] == 0,\n         \"Fresh finite fixture-only authority required\")\n    moment = dt.datetime.now(dt.timezone.utc)\n    issued, expires = instant(authority[\"issued_at\"]), instant(authority[\"expires_at\"])\n    need(issued <= moment < expires and 0 < (expires-issued).total_seconds() <= 3600,\n         \"Current finite authority window required\")\n    need(set(authority[\"ownership\"]) == set(OWNERSHIP), \"Exact two ownership records required\")\n    for name, (task, fence) in OWNERSHIP.items():\n        lease = authority[\"ownership\"][name]\n        need(lease[\"task\"] == task and lease[\"owner_agent\"] == OWNER and lease[\"fence\"] == fence\n             and lease[\"active\"] is True and instant(lease[\"observed_at\"]) <= moment < instant(lease[\"expires_at\"]),\n             \"Genuine current26/28 ownership required\")\n        exact_pin(lease[\"complete_original_evidence\"])\n    need(seed[\"repository\"] == REPOSITORY and seed[\"branch\"] == BRANCH\n         and seed[\"parent\"] == PARENT and seed[\"attempt\"] == 1\n         and seed[\"commit\"] == os.environ.get(\"GITHUB_SHA\")\n         and seed[\"run_id\"] == int(os.environ[\"GITHUB_RUN_ID\"])\n         and seed[\"source\"] == pin(source_raw) and seed[\"input\"] == pin(input_raw)\n         and seed[\"authority\"] == pin(auth_raw), \"Actual isolated controller joins differ\")\n    event_raw = read(Path(os.environ[\"GITHUB_EVENT_PATH\"]), 1048576)\n    event = strict(event_raw)\n    need(os.environ.get(\"GITHUB_REPOSITORY\") == REPOSITORY\n         and os.environ.get(\"GITHUB_EVENT_NAME\") == \"push\"\n         and os.environ.get(\"GITHUB_RUN_ATTEMPT\") == \"1\"\n         and os.environ.get(\"GITHUB_REF\") == \"refs/heads/\" + BRANCH\n         and event.get(\"created\") is False and event.get(\"deleted\") is False\n         and event.get(\"forced\") is False and event.get(\"before\") == PARENT\n         and event.get(\"after\") == seed[\"commit\"], \"Exact first nonforce update required\")\n    return {\"source_raw\":source_raw.decode(), \"input_raw\":input_raw.decode(),\n            \"authority_raw\":auth_raw.decode(), \"source\":source, \"input\":selected,\n            \"authority\":authority, \"controller\":seed, \"event_raw\":event_raw.decode()}\n\ndef source_snapshot(root):\n    found = {}\n    directory_count = 0\n    observed_directories = set()\n    expected_directories = {\"\", \"source-tests\", \"core\", \"core/controls\", \"host\", \"host/source\"}\n    for current, dirs, files in os.walk(root, followlinks=False):\n        relative_directory = Path(current).relative_to(root).as_posix()\n        observed_directories.add(\"\" if relative_directory == \".\" else relative_directory)\n        need(observed_directories <= expected_directories, \"Unexpected source directory\")\n        directory_count += 1\n        need(directory_count <= 32 and len(found) + len(files) <= 32, \"Fixed source layout exceeded\")\n        for name in dirs:\n            need(not (Path(current)/name).is_symlink(), \"Source directory symlink rejected\")\n        for name in files:\n            path = Path(current)/name\n            relative = path.relative_to(root).as_posix()\n            need(relative in FILES, \"Unexpected source file\")\n            raw = read(path, FILES[relative][\"bytes\"])\n            need(stat.S_IMODE(path.lstat().st_mode) == 0o644, \"Exact source file mode required\")\n            found[relative] = {\"mode\":\"100644\", **pin(raw)}\n    need(observed_directories == expected_directories, \"Exact source directory set required\")\n    need(set(found) == set(FILES), \"All four exact source files required\")\n    for name, expected in FILES.items():\n        need({k:found[name][k] for k in (\"git_blob\",\"bytes\",\"sha256\")} == expected,\n             \"Current complete source identity differs\")\n    return found\n\ndef named_outcomes(raw):\n    text = raw.decode(\"utf-8\", errors=\"strict\")\n    found = []\n    for line in text.splitlines():\n        match = re.fullmatch(r\"(test_[A-Za-z0-9_]+) \\(([^\\r\\n)]+)\\) \\.\\.\\. (.+)\", line)\n        if match:\n            name, scope, outcome = match.groups()\n            need(name in TEST_NAMES and scope in (\"__main__.CurrentFullSourceFixtures\",\n                 \"__main__.CurrentFullSourceFixtures.\" + name), \"Unexpected fixture result identity\")\n            need(outcome == \"ok\", \"Every selected fixture must pass without skip\")\n            found.append(name)\n    summaries = re.findall(r\"(?m)^Ran ([0-9]+) tests in ([0-9]+(?:\\.[0-9]+)?)s$\", text)\n    need(len(found) == 14 and set(found) == set(TEST_NAMES) and len(set(found)) == 14,\n         \"Exactly14 distinct successful owned methods required\")\n    need(len(summaries) == 1 and summaries[0][0] == \"14\", \"Exactly14 reported actual tests required\")\n    need([line for line in text.splitlines() if line.strip()][-1] == \"OK\",\n         \"Unqualified successful unittest terminal required\")\n    need(not re.search(r\"(?im)^(?:FAILED|ERROR:|FAIL:|OK \\()|\\.\\.\\. (?:skipped|expected failure|unexpected success)\", text),\n         \"Failure/error/skip/expected-failure/unexpected-success rejected\")\n    return {\"test_names\":found, \"tests\":14, \"failures\":0, \"errors\":0,\n            \"skips\":0, \"expected_failures\":0, \"unexpected_successes\":0}\n\ndef limits():\n    resource.setrlimit(resource.RLIMIT_AS, (CAPS[\"address_space_bytes\"], CAPS[\"address_space_bytes\"]))\n    resource.setrlimit(resource.RLIMIT_CPU, (CAPS[\"cpu_seconds\"], CAPS[\"cpu_seconds\"]))\n    resource.setrlimit(resource.RLIMIT_STACK, (CAPS[\"stack_bytes\"], CAPS[\"stack_bytes\"]))\n    resource.setrlimit(resource.RLIMIT_FSIZE, (CAPS[\"stdout_bytes\"], CAPS[\"stdout_bytes\"]))\n\ndef group_exists(pid):\n    try:\n        os.killpg(pid, 0)\n        return True\n    except ProcessLookupError:\n        return False\n\ndef kill_group(pid):\n    try:\n        os.killpg(pid, signal.SIGKILL)\n    except ProcessLookupError:\n        pass\n\ndef capture(root):\n    begin = time.monotonic()\n    result = {\"argv\":ARGV, \"cwd\":str(root), \"started_at\":now(), \"finished_at\":None,\n              \"elapsed_seconds\":None, \"returncode\":None, \"runner_status\":\"STARTING\",\n              \"wall_limit_reached\":False, \"output_limit_reached\":False,\n              \"interruption_signal\":None, \"remaining_descendants\":False,\n              \"complete_streams\":False, \"limits\":CAPS, \"outcomes\":None}\n    child_env = {\"PATH\":str(Path(sys.executable).resolve().parent) + os.pathsep + os.defpath,\n                 \"LANG\":\"C.UTF-8\", \"LC_ALL\":\"C.UTF-8\", \"TMPDIR\":str(SEED/\"tmp\")}\n    result[\"environment\"] = child_env\n    process = None\n    interrupted = {\"signal\":None}\n    old_handlers = {}\n    def receive(signum, frame):\n        interrupted[\"signal\"] = interrupted[\"signal\"] or signum\n        if process is not None:\n            kill_group(process.pid)\n    for signum in (signal.SIGINT, signal.SIGTERM):\n        old_handlers[signum] = signal.signal(signum, receive)\n    streams = []\n    cleanup_end = None\n    finalization_errors = []\n    try:\n        for name in (\"tests.stdout\",\"tests.stderr\"):\n            streams.append(os.fdopen(os.open(OUT/name, os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW, 0o600), \"wb\"))\n        process = subprocess.Popen(ARGV, cwd=root, env=child_env, stdin=subprocess.DEVNULL,\n             stdout=streams[0], stderr=streams[1], start_new_session=True,\n             close_fds=True, preexec_fn=limits)\n        result[\"pid\"] = process.pid\n        result[\"runner_status\"] = \"RUNNING\"\n        deadline = begin + CAPS[\"wall_seconds\"]\n        while process.poll() is None:\n            if interrupted[\"signal\"] is not None:\n                kill_group(process.pid)\n                break\n            if time.monotonic() >= deadline:\n                result[\"wall_limit_reached\"] = True\n                kill_group(process.pid)\n                break\n            if any((OUT/name).stat().st_size > CAPS[key] for name,key in\n                   ((\"tests.stdout\",\"stdout_bytes\"),(\"tests.stderr\",\"stderr_bytes\"))):\n                result[\"output_limit_reached\"] = True\n                kill_group(process.pid)\n                break\n            time.sleep(0.02)\n        cleanup_end = time.monotonic() + CAPS[\"cleanup_seconds\"]\n        process.wait(timeout=max(0.001, cleanup_end-time.monotonic()))\n        if group_exists(process.pid):\n            result[\"remaining_descendants\"] = True\n            kill_group(process.pid)\n            while group_exists(process.pid) and time.monotonic() < cleanup_end:\n                time.sleep(0.02)\n            need(not group_exists(process.pid), \"Complete process-group cleanup failed\")\n        result[\"returncode\"] = process.returncode\n        result[\"runner_status\"] = \"EXITED\"\n    except Exception as error:\n        result[\"runner_status\"] = \"CAPTURE_FAILED\"\n        result[\"error\"] = {\"type\":type(error).__name__, \"message\":str(error)[:1024]}\n    finally:\n        if process is not None:\n            kill_group(process.pid)\n            if process.poll() is None:\n                try:\n                    cleanup_end = cleanup_end or (time.monotonic() + CAPS[\"cleanup_seconds\"])\n                    process.wait(timeout=max(0.001, cleanup_end-time.monotonic()))\n                except subprocess.TimeoutExpired:\n                    result[\"runner_status\"] = \"CLEANUP_FAILED\"\n            result[\"returncode\"] = process.returncode\n        for stream in streams:\n            try:\n                stream.flush()\n                os.fsync(stream.fileno())\n            except OSError as error:\n                finalization_errors.append({\"type\":type(error).__name__, \"errno\":error.errno})\n            finally:\n                try:\n                    stream.close()\n                except OSError as error:\n                    finalization_errors.append({\"type\":type(error).__name__, \"errno\":error.errno})\n        for signum, old in old_handlers.items():\n            signal.signal(signum, old)\n        result[\"interruption_signal\"] = interrupted[\"signal\"]\n        result[\"finished_at\"] = now()\n        result[\"elapsed_seconds\"] = round(time.monotonic()-begin, 6)\n    for name,key in ((\"tests.stdout\",\"stdout_bytes\"),(\"tests.stderr\",\"stderr_bytes\")):\n        raw = read(OUT/name, CAPS[key])\n        result[name] = pin(raw)\n        if len(raw) > CAPS[key] or (len(raw) == CAPS[key] and result[\"returncode\"] != 0):\n            result[\"output_limit_reached\"] = True\n    result[\"finalization_errors\"] = finalization_errors\n    result[\"complete_streams\"] = (not finalization_errors and result[\"runner_status\"] == \"EXITED\"\n        and result[\"returncode\"] is not None and not result[\"remaining_descendants\"]\n        and not result[\"wall_limit_reached\"] and not result[\"output_limit_reached\"]\n        and result[\"interruption_signal\"] is None)\n    if result[\"complete_streams\"] and result[\"returncode\"] == 0:\n        try:\n            result[\"outcomes\"] = named_outcomes(read(OUT/\"tests.stderr\", CAPS[\"stderr_bytes\"]))\n        except Exception as error:\n            result[\"outcome_error\"] = {\"type\":type(error).__name__, \"message\":str(error)[:1024]}\n    result[\"accepted\"] = bool(result[\"complete_streams\"] and result[\"returncode\"] == 0\n                               and result[\"outcomes\"] is not None)\n    return result\n\ndef durable_claim(controls):\n    observed_ref(BRANCH, controls[\"controller\"][\"commit\"])\n    observed_ref(CUSTODY, absent=True)\n    claim = {\"schema\":\"p196.final11.fixture-invocation-claim.v1\",\n             \"action\":ACTION, \"repository\":REPOSITORY, \"producer\":controls[\"controller\"][\"commit\"],\n             \"producer_tree\":controls[\"controller\"][\"tree\"], \"run_id\":controls[\"controller\"][\"run_id\"],\n             \"attempt\":1, \"source\":pin(controls[\"source_raw\"].encode()),\n             \"input\":pin(controls[\"input_raw\"].encode()), \"authority\":pin(controls[\"authority_raw\"].encode()),\n             \"created_at\":now(), \"status\":\"CLAIMED_BEFORE_TEST_EXECUTION\",\n             \"fixture_files\":FILES, \"argv\":ARGV, \"native\":0, \"canonical_tests\":0}\n    raw = encoded(claim)\n    identity = blob_put(raw)\n    need(blob_get(identity) == raw, \"Claim body full readback differs\")\n    tree = flat_tree({\"claim.json\":identity})\n    commit, provider = commit_put(tree, [], \"Claim one fixed Final11 source-fixture invocation\")\n    value = api(\"POST\", \"/git/refs\", {\"ref\":\"refs/heads/\" + CUSTODY, \"sha\":commit})\n    need(value[\"ref\"] == \"refs/heads/\" + CUSTODY and value[\"object\"][\"sha\"] == commit,\n         \"Fresh durable claim creation differs\")\n    observed_ref(CUSTODY, commit)\n    write(OUT/\"claim.json\", raw)\n    state = {\"commit\":commit, \"tree\":tree, \"body\":identity, \"provider\":provider}\n    write(SEED/\"claim-state.json\", encoded(state))\n    return state\n\ndef run():\n    global SOURCE_ROOT\n    initial = sorted(p.name for p in OUT.iterdir())\n    need(initial == [\"run.stderr\",\"run.stdout\"]\n         and all(read(OUT/name, 0) == b\"\" for name in initial), \"Fresh two empty outer streams required\")\n    record = {\"schema\":\"p196.final11.owned-source-fixture-execution.v1\",\n              \"status\":\"NOT_EXECUTED\", \"started_at\":now(), \"finished_at\":None,\n              \"fixture_files\":FILES, \"expected_names\":TEST_NAMES, \"argv\":ARGV,\n              \"controls\":None, \"claim\":None, \"before\":None, \"after\":None, \"capture\":None,\n              \"producer_python\":sys.version, \"source_unchanged\":False,\n              \"native_execution\":0, \"canonical_tests_executed\":0, \"FULL_acceptance\":False,\n              \"official_replay_acceptance\":False, \"actual_final11_execution\":False,\n              \"test_success\":False, \"publication\":None, \"artifact_upload\":None}\n    atomic(OUT/\"execution.json\", record, initial=True)\n    try:\n        controls = approvals()\n        record[\"controls\"] = controls\n        SOURCE_ROOT = SEED/\"source\"\n        need(not SOURCE_ROOT.exists() and not SOURCE_ROOT.is_symlink(), \"Fresh isolated source root required\")\n        SOURCE_ROOT.mkdir(mode=0o700)\n        (SEED/\"tmp\").mkdir(mode=0o700)\n        for name, identity in FILES.items():\n            path = SOURCE_ROOT/name\n            raw = blob_get(identity)\n            write(path, raw)\n            path.chmod(0o644)\n        record[\"before\"] = source_snapshot(SOURCE_ROOT)\n        approvals()\n        record[\"claim\"] = durable_claim(controls)\n        record[\"status\"] = \"RUNNING\"\n        atomic(OUT/\"execution.json\", record)\n        current = approvals()\n        remaining = CAPS[\"wall_seconds\"] + CAPS[\"cleanup_seconds\"]\n        moment = dt.datetime.now(dt.timezone.utc)\n        need((instant(current[\"authority\"][\"expires_at\"])-moment).total_seconds() >= remaining\n             and all((instant(row[\"expires_at\"])-moment).total_seconds() >= remaining\n                     for row in current[\"authority\"][\"ownership\"].values()),\n             \"Authority and ownership must cover the entire fixed fixture envelope\")\n        record[\"capture\"] = capture(SOURCE_ROOT)\n        record[\"after\"] = source_snapshot(SOURCE_ROOT)\n        record[\"source_unchanged\"] = record[\"before\"] == record[\"after\"]\n        record[\"test_success\"] = bool(record[\"capture\"][\"accepted\"] and record[\"source_unchanged\"])\n        record[\"status\"] = \"PASSED_14_SOURCE_FIXTURES_ONLY\" if record[\"test_success\"] else \"FAILED_SOURCE_FIXTURES\"\n    except Exception as error:\n        record[\"status\"] = \"FAILED_OR_NOT_EXECUTED\"\n        record[\"error\"] = {\"type\":type(error).__name__, \"message\":str(error)[:1024]}\n        print(\"Fixture producer failed: \" + type(error).__name__ + \": \" + str(error)[:1024], file=sys.stderr)\n    finally:\n        for name in (\"tests.stdout\",\"tests.stderr\"):\n            if not (OUT/name).exists():\n                write(OUT/name, b\"\")\n        record[\"finished_at\"] = now()\n        record[\"git_calls_so_far\"] = API_COUNT\n        record[\"git_journal\"] = list(API_JOURNAL)\n        atomic(OUT/\"execution.json\", record)\n        atomic(SEED/\"runtime-state.json\", {\"api_count\":API_COUNT, \"api_journal\":API_JOURNAL})\n    return 0 if record[\"test_success\"] else 1\n\ndef publish():\n    controls = approvals()\n    claim = strict(read(SEED/\"claim-state.json\", 65536))\n    execution_raw = read(OUT/\"execution.json\", 2*1024*1024)\n    execution = strict(execution_raw)\n    need(execution[\"controls\"] == controls and execution[\"claim\"] == claim,\n         \"Fixed invocation/claim controls differ\")\n    need(execution[\"native_execution\"] == 0 and execution[\"canonical_tests_executed\"] == 0\n         and execution[\"FULL_acceptance\"] is False and execution[\"official_replay_acceptance\"] is False,\n         \"Fixture-only evidence scope required\")\n    outer = strict(read(OUT/\"run-outer-exit.json\", 1024))\n    need(set(outer) == {\"exit\"} and type(outer[\"exit\"]) is int and 0 <= outer[\"exit\"] <= 255,\n         \"Actual run-helper outer exit required\")\n    need(not execution[\"test_success\"] or outer[\"exit\"] == 0, \"Successful fixture phase requires true outer0\")\n    if execution[\"capture\"] is not None:\n        for name in (\"tests.stdout\",\"tests.stderr\"):\n            need(pin(read(OUT/name, 1048576)) == execution[\"capture\"][name],\n                 \"Complete immutable fixture stream changed\")\n    expected_before = set(DATA_FILES) - {\"publication-request.json\"}\n    need(set(p.name for p in OUT.iterdir()) == expected_before, \"Exact original evidence files required\")\n    originals = {}\n    for name in sorted(expected_before):\n        limit = 1048576 if name.startswith(\"tests.\") else (2*1048576 if name == \"execution.json\" else 65536)\n        raw = read(OUT/name, limit)\n        originals[name] = pin(raw)\n    request = {\"schema\":\"p196.final11.fixture-publication-request.v1\",\n               \"status\":\"PREPUBLICATION_FIXED_ORIGINALS\", \"source\":pin(controls[\"source_raw\"].encode()),\n               \"input\":pin(controls[\"input_raw\"].encode()), \"authority\":pin(controls[\"authority_raw\"].encode()),\n               \"producer_commit\":controls[\"controller\"][\"commit\"], \"run_id\":controls[\"controller\"][\"run_id\"],\n               \"attempt\":1, \"custody_branch\":CUSTODY, \"required_parent\":claim[\"commit\"],\n               \"originals\":originals, \"fixture_test_success\":execution[\"test_success\"],\n               \"actual_DATA_commit\":None, \"artifact_upload\":None, \"native_credit\":0,\n               \"qualification\":\"This original is created before publication; later Git/provider facts are separate.\"}\n    write(OUT/\"publication-request.json\", encoded(request))\n    files = {name:pin(read(OUT/name, 2*1048576)) for name in DATA_FILES}\n    need(sum(v[\"bytes\"] for v in files.values()) <= MAX_EVIDENCE, \"Complete output bound exceeded\")\n    observed_ref(BRANCH, controls[\"controller\"][\"commit\"])\n    observed_ref(CUSTODY, claim[\"commit\"])\n    for name in DATA_FILES:\n        need(blob_put(read(OUT/name, 2*1048576)) == files[name], \"Exact original publication differs\")\n    tree = flat_tree(files)\n    commit, commit_provider = commit_put(tree, [claim[\"commit\"]],\n        \"Preserve complete Final11 source-fixture output for run \" + str(controls[\"controller\"][\"run_id\"]))\n    value = api(\"PATCH\", \"/git/refs/heads/\" + CUSTODY, {\"sha\":commit, \"force\":False})\n    need(value[\"ref\"] == \"refs/heads/\" + CUSTODY and value[\"object\"][\"sha\"] == commit,\n         \"Sole claim-child custody update differs\")\n    actual_ref = observed_ref(CUSTODY, commit)\n    for name, identity in files.items():\n        need(blob_get(identity) == read(OUT/name, 2*1048576), \"Whole published original readback differs\")\n    result = {\"schema\":\"p196.final11.fixture-publication-result.v1\",\n              \"status\":\"COMPLETE_8_ORIGINALS_PUBLISHED\", \"commit\":commit, \"tree\":tree,\n              \"parents\":[claim[\"commit\"]], \"ref\":CUSTODY, \"files\":files,\n              \"actual_commit_provider\":commit_provider, \"actual_ref_provider\":actual_ref,\n              \"fixture_test_success\":execution[\"test_success\"], \"native_credit\":0,\n              \"git_calls\":API_COUNT, \"git_journal\":API_JOURNAL,\n              \"artifact_upload\":None,\n              \"qualification\":\"Git custody success is separate from the fixed fixture result and from all native/canonical acceptance.\"}\n    atomic(SEED/\"publication-result.json\", result)\n    print(json.dumps({\"status\":result[\"status\"], \"commit\":commit, \"tree\":tree,\n                      \"fixture_test_success\":execution[\"test_success\"], \"native_credit\":0}, sort_keys=True))\n    return 0\n\ndef main():\n    global SEED, OUT, API_COUNT, API_DEADLINE, API_JOURNAL\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"mode\", choices=(\"run\",\"publish\"))\n    parser.add_argument(\"--seed\", type=Path, required=True)\n    args = parser.parse_args()\n    os.umask(0o077)\n    need(os.environ.get(\"GITHUB_RUN_ID\",\"\").isdigit(), \"Actual run identity required\")\n    expected = Path(os.environ[\"RUNNER_TEMP\"])/(\"p196-final11-fixture-\" + os.environ[\"GITHUB_RUN_ID\"] + \"-1\")\n    SEED = args.seed\n    need(SEED.is_absolute() and not SEED.is_symlink() and SEED.resolve() == expected.resolve(),\n         \"Exact fresh owned seed directory required\")\n    need(SEED.stat().st_uid == os.getuid() and stat.S_IMODE(SEED.stat().st_mode) == 0o700,\n         \"Private seed directory required\")\n    OUT = SEED/\"evidence\"\n    need(OUT.is_dir() and not OUT.is_symlink(), \"Private fixed evidence directory required\")\n    controller = strict(read(SEED/\"controller.json\", 1048576))\n    need(controller[\"http_calls\"] == 8, \"Exact eight-read bootstrap required\")\n    API_COUNT = controller[\"http_calls\"]\n    API_JOURNAL = list(controller[\"git_journal\"])\n    resource.setrlimit(resource.RLIMIT_AS, (1073741824,1073741824))\n    resource.setrlimit(resource.RLIMIT_CPU, (60,60))\n    resource.setrlimit(resource.RLIMIT_STACK, (67108864,67108864))\n    API_DEADLINE = time.monotonic() + (90 if args.mode == \"run\" else 180)\n    if args.mode == \"publish\":\n        previous = strict(read(SEED/\"runtime-state.json\", 1048576))\n        API_COUNT = previous[\"api_count\"]\n        API_JOURNAL = previous[\"api_journal\"]\n    try:\n        return run() if args.mode == \"run\" else publish()\n    except Exception as error:\n        detail = {\"schema\":\"p196.final11.fixture-producer-error.v1\", \"mode\":args.mode,\n                  \"type\":type(error).__name__, \"message\":str(error)[:1024],\n                  \"git_calls\":API_COUNT, \"git_journal\":API_JOURNAL, \"native_credit\":0}\n        atomic(SEED/(args.mode + \"-producer-error.json\"), detail)\n        print(\"Fixture producer failed: \" + type(error).__name__ + \": \" + str(error)[:1024], file=sys.stderr)\n        return 1\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n"
+    },
+    "forward": [
+      {
+        "offset_utf8": 4886,
+        "removed_utf8": "def atomic(path, value):",
+        "inserted_utf8": "def atomic(path, value, *, initial=False):",
+        "before_identity": {
+          "bytes": 32852,
+          "sha256": "a2f33acdaa03abffa1c552d5d4a04a69932ddd02c7b5c8f049a80c5fd43f2b51",
+          "git_blob": "26fe3556b85920a8630834b4f799ea6d2b3d8d22"
+        },
+        "after_identity": {
+          "bytes": 32870,
+          "sha256": "2454aae7ab1376bbea1e8da349487a6fa77af79a1a6adb9abfecca3e7c52a4e5",
+          "git_blob": "b5ef63c624b1c4322d673f6ba100927f7b1719c3"
+        }
+      },
+      {
+        "offset_utf8": 5256,
+        "removed_utf8": "        os.replace(temporary, path)\n",
+        "inserted_utf8": "        if initial:\n            os.link(temporary, path)\n        else:\n            os.replace(temporary, path)\n",
+        "before_identity": {
+          "bytes": 32870,
+          "sha256": "2454aae7ab1376bbea1e8da349487a6fa77af79a1a6adb9abfecca3e7c52a4e5",
+          "git_blob": "b5ef63c624b1c4322d673f6ba100927f7b1719c3"
+        },
+        "after_identity": {
+          "bytes": 32945,
+          "sha256": "dd7cd55a23c360df31de5fe8bcbbd257cd0fd6134edcaf5f63c8b13633b3fdc9",
+          "git_blob": "91ac2bec9796d1e4167d143e10b8b71559f489eb"
+        }
+      },
+      {
+        "offset_utf8": 14579,
+        "removed_utf8": "    directory_count = 0\n    for current, dirs, files in os.walk(root, followlinks=False):",
+        "inserted_utf8": "    directory_count = 0\n    observed_directories = set()\n    expected_directories = {\"\", \"source-tests\", \"core\", \"core/controls\", \"host\", \"host/source\"}\n    for current, dirs, files in os.walk(root, followlinks=False):\n        relative_directory = Path(current).relative_to(root).as_posix()\n        observed_directories.add(\"\" if relative_directory == \".\" else relative_directory)\n        need(observed_directories <= expected_directories, \"Unexpected source directory\")",
+        "before_identity": {
+          "bytes": 32945,
+          "sha256": "dd7cd55a23c360df31de5fe8bcbbd257cd0fd6134edcaf5f63c8b13633b3fdc9",
+          "git_blob": "91ac2bec9796d1e4167d143e10b8b71559f489eb"
+        },
+        "after_identity": {
+          "bytes": 33326,
+          "sha256": "afe6ebca258f49ba59ff85af56a43b2f56fcd0c5ec436c09f5fc4fa17b3d8d5b",
+          "git_blob": "d0d2e4dca74806776a59946e753664c5274123b8"
+        }
+      },
+      {
+        "offset_utf8": 15696,
+        "removed_utf8": "    need(set(found) == set(FILES), \"All four exact source files required\")",
+        "inserted_utf8": "    need(observed_directories == expected_directories, \"Exact source directory set required\")\n    need(set(found) == set(FILES), \"All four exact source files required\")",
+        "before_identity": {
+          "bytes": 33326,
+          "sha256": "afe6ebca258f49ba59ff85af56a43b2f56fcd0c5ec436c09f5fc4fa17b3d8d5b",
+          "git_blob": "d0d2e4dca74806776a59946e753664c5274123b8"
+        },
+        "after_identity": {
+          "bytes": 33420,
+          "sha256": "8c0c798b10463d9cdc8b459f0b4ab4e5b1ef5b3d6d59571671fc5cf373c242aa",
+          "git_blob": "996b76e773d4a8f924ea248e3e46718704d62ad8"
+        }
+      },
+      {
+        "offset_utf8": 19103,
+        "removed_utf8": "    streams = []\n    try:",
+        "inserted_utf8": "    streams = []\n    cleanup_end = None\n    finalization_errors = []\n    try:",
+        "before_identity": {
+          "bytes": 33420,
+          "sha256": "8c0c798b10463d9cdc8b459f0b4ab4e5b1ef5b3d6d59571671fc5cf373c242aa",
+          "git_blob": "996b76e773d4a8f924ea248e3e46718704d62ad8"
+        },
+        "after_identity": {
+          "bytes": 33472,
+          "sha256": "1412c10b6018d6f33508bfcfec209cfc01c26996fd94c2e3530d5e1e248033dc",
+          "git_blob": "95682dedecf2e7b704fe9e1af0a20eb58f137a58"
+        }
+      },
+      {
+        "offset_utf8": 20016,
+        "removed_utf8": "if any((OUT/name).stat().st_size >= CAPS[key]",
+        "inserted_utf8": "if any((OUT/name).stat().st_size > CAPS[key]",
+        "before_identity": {
+          "bytes": 33472,
+          "sha256": "1412c10b6018d6f33508bfcfec209cfc01c26996fd94c2e3530d5e1e248033dc",
+          "git_blob": "95682dedecf2e7b704fe9e1af0a20eb58f137a58"
+        },
+        "after_identity": {
+          "bytes": 33471,
+          "sha256": "1211528fd264e3141c7931bceae5b338eabdc0a1d8f76400c0fea4f271fce0c4",
+          "git_blob": "6f5350d1ab8d5d764dd86894fe74b8cd99252de4"
+        }
+      },
+      {
+        "offset_utf8": 20309,
+        "removed_utf8": "        process.wait(timeout=CAPS[\"cleanup_seconds\"])\n        if group_exists(process.pid):",
+        "inserted_utf8": "        cleanup_end = time.monotonic() + CAPS[\"cleanup_seconds\"]\n        process.wait(timeout=max(0.001, cleanup_end-time.monotonic()))\n        if group_exists(process.pid):",
+        "before_identity": {
+          "bytes": 33471,
+          "sha256": "1211528fd264e3141c7931bceae5b338eabdc0a1d8f76400c0fea4f271fce0c4",
+          "git_blob": "6f5350d1ab8d5d764dd86894fe74b8cd99252de4"
+        },
+        "after_identity": {
+          "bytes": 33553,
+          "sha256": "ffb1c2d721b2cd392c17c40ed287518bfc328d46ac2aa1c88759bde2646364b2",
+          "git_blob": "0392e3000e2890f43ec3ac240d83c80458c82878"
+        }
+      },
+      {
+        "offset_utf8": 20570,
+        "removed_utf8": "            cleanup_end = time.monotonic() + CAPS[\"cleanup_seconds\"]\n            while group_exists",
+        "inserted_utf8": "            while group_exists",
+        "before_identity": {
+          "bytes": 33553,
+          "sha256": "ffb1c2d721b2cd392c17c40ed287518bfc328d46ac2aa1c88759bde2646364b2",
+          "git_blob": "0392e3000e2890f43ec3ac240d83c80458c82878"
+        },
+        "after_identity": {
+          "bytes": 33484,
+          "sha256": "58f6f6dbd24aa5817eae477a0dc334e700cd0fa72d9243dea9b9d84b118d3950",
+          "git_blob": "ffe24f8b26f618c20b97441a184e9011d8d79c5e"
+        }
+      },
+      {
+        "offset_utf8": 21173,
+        "removed_utf8": "                    process.wait(timeout=CAPS[\"cleanup_seconds\"])",
+        "inserted_utf8": "                    cleanup_end = cleanup_end or (time.monotonic() + CAPS[\"cleanup_seconds\"])\n                    process.wait(timeout=max(0.001, cleanup_end-time.monotonic()))",
+        "before_identity": {
+          "bytes": 33484,
+          "sha256": "58f6f6dbd24aa5817eae477a0dc334e700cd0fa72d9243dea9b9d84b118d3950",
+          "git_blob": "ffe24f8b26f618c20b97441a184e9011d8d79c5e"
+        },
+        "after_identity": {
+          "bytes": 33595,
+          "sha256": "b33f004cc52a06ee6fcb29f76e6919e3489b48c54e601669b3b02ec3f534434f",
+          "git_blob": "85ed5c7c53830609fefa87019f62a47550f9227e"
+        }
+      },
+      {
+        "offset_utf8": 21517,
+        "removed_utf8": "        for stream in streams:\n            stream.flush()\n            os.fsync(stream.fileno())\n            stream.close()",
+        "inserted_utf8": "        for stream in streams:\n            try:\n                stream.flush()\n                os.fsync(stream.fileno())\n            except OSError as error:\n                finalization_errors.append({\"type\":type(error).__name__, \"errno\":error.errno})\n            finally:\n                stream.close()",
+        "before_identity": {
+          "bytes": 33595,
+          "sha256": "b33f004cc52a06ee6fcb29f76e6919e3489b48c54e601669b3b02ec3f534434f",
+          "git_blob": "85ed5c7c53830609fefa87019f62a47550f9227e"
+        },
+        "after_identity": {
+          "bytes": 33777,
+          "sha256": "9a2f6af4abeb5fe3a4fff787bcdc8d7eb993e8da8e620f85b41772213c7be6dc",
+          "git_blob": "a42f27e1d9ee316a9850d4251da9033a6e110863"
+        }
+      },
+      {
+        "offset_utf8": 22238,
+        "removed_utf8": "        if len(raw) >= CAPS[key]:\n            result[\"output_limit_reached\"] = True",
+        "inserted_utf8": "        if len(raw) > CAPS[key] or (len(raw) == CAPS[key] and result[\"returncode\"] != 0):\n            result[\"output_limit_reached\"] = True",
+        "before_identity": {
+          "bytes": 33777,
+          "sha256": "9a2f6af4abeb5fe3a4fff787bcdc8d7eb993e8da8e620f85b41772213c7be6dc",
+          "git_blob": "a42f27e1d9ee316a9850d4251da9033a6e110863"
+        },
+        "after_identity": {
+          "bytes": 33833,
+          "sha256": "8f686996a5a696eb70033a2d41456869947612072b32b87efd5509817076c937",
+          "git_blob": "c419d57416d0612a83cddf786aee917e95a6acc8"
+        }
+      },
+      {
+        "offset_utf8": 22378,
+        "removed_utf8": "    result[\"complete_streams\"] = (result[\"runner_status\"] == \"EXITED\"",
+        "inserted_utf8": "    result[\"finalization_errors\"] = finalization_errors\n    result[\"complete_streams\"] = (not finalization_errors and result[\"runner_status\"] == \"EXITED\"",
+        "before_identity": {
+          "bytes": 33833,
+          "sha256": "8f686996a5a696eb70033a2d41456869947612072b32b87efd5509817076c937",
+          "git_blob": "c419d57416d0612a83cddf786aee917e95a6acc8"
+        },
+        "after_identity": {
+          "bytes": 33917,
+          "sha256": "16e23aa64856463a5cead73fcbbb08ff892bd67d3b276e88a7107c9cf47b1d3e",
+          "git_blob": "62eda8e3788bcc2d1afe69b7adfd47696b178c0a"
+        }
+      },
+      {
+        "offset_utf8": 25562,
+        "removed_utf8": "    atomic(OUT/\"execution.json\", record)\n    try:",
+        "inserted_utf8": "    atomic(OUT/\"execution.json\", record, initial=True)\n    try:",
+        "before_identity": {
+          "bytes": 33917,
+          "sha256": "16e23aa64856463a5cead73fcbbb08ff892bd67d3b276e88a7107c9cf47b1d3e",
+          "git_blob": "62eda8e3788bcc2d1afe69b7adfd47696b178c0a"
+        },
+        "after_identity": {
+          "bytes": 33931,
+          "sha256": "e59313addce0b67b387eef7b5e5eab63cd08b85b455c2881b7423e140a1d964f",
+          "git_blob": "ba1ea935a8d947972dcc518e907211faecef70a0"
+        }
+      },
+      {
+        "offset_utf8": 7428,
+        "removed_utf8": "        row.update(status=status, response_identity=pin(raw))\n        API_JOURNAL.append(row)\n        if allow_missing and status == 404:",
+        "inserted_utf8": "        need(len(raw) <= MAX_RESPONSE, \"Git error response limit exceeded\")\n        row.update(status=status, response_identity=pin(raw))\n        API_JOURNAL.append(row)\n        if allow_missing and status == 404:",
+        "before_identity": {
+          "bytes": 33931,
+          "sha256": "e59313addce0b67b387eef7b5e5eab63cd08b85b455c2881b7423e140a1d964f",
+          "git_blob": "ba1ea935a8d947972dcc518e907211faecef70a0"
+        },
+        "after_identity": {
+          "bytes": 34007,
+          "sha256": "e3696948312d068316fc3b2a5e6778c6c1b177bb336c0c953eafc30f57df8724",
+          "git_blob": "3b3b6e311a06319987b521e04e058a4e29e4d055"
+        }
+      },
+      {
+        "offset_utf8": 21846,
+        "removed_utf8": "            finally:\n                stream.close()\n        for signum, old in old_handlers.items():",
+        "inserted_utf8": "            finally:\n                try:\n                    stream.close()\n                except OSError as error:\n                    finalization_errors.append({\"type\":type(error).__name__, \"errno\":error.errno})\n        for signum, old in old_handlers.items():",
+        "before_identity": {
+          "bytes": 34007,
+          "sha256": "e3696948312d068316fc3b2a5e6778c6c1b177bb336c0c953eafc30f57df8724",
+          "git_blob": "3b3b6e311a06319987b521e04e058a4e29e4d055"
+        },
+        "after_identity": {
+          "bytes": 34172,
+          "sha256": "845f74e2893a9298d1442d3293b0a9cd51682074c02fcfa009f71137699181c5",
+          "git_blob": "01e0a7f79ac4fbed94abdcc0e65a2b68c1a647d3"
+        }
+      },
+      {
+        "offset_utf8": 26463,
+        "removed_utf8": "        record[\"status\"] = \"RUNNING\"\n        atomic(OUT/\"execution.json\", record)\n        record[\"capture\"] = capture(SOURCE_ROOT)",
+        "inserted_utf8": "        record[\"status\"] = \"RUNNING\"\n        atomic(OUT/\"execution.json\", record)\n        current = approvals()\n        remaining = CAPS[\"wall_seconds\"] + CAPS[\"cleanup_seconds\"]\n        moment = dt.datetime.now(dt.timezone.utc)\n        need((instant(current[\"authority\"][\"expires_at\"])-moment).total_seconds() >= remaining\n             and all((instant(row[\"expires_at\"])-moment).total_seconds() >= remaining\n                     for row in current[\"authority\"][\"ownership\"].values()),\n             \"Authority and ownership must cover the entire fixed fixture envelope\")\n        record[\"capture\"] = capture(SOURCE_ROOT)",
+        "before_identity": {
+          "bytes": 34172,
+          "sha256": "845f74e2893a9298d1442d3293b0a9cd51682074c02fcfa009f71137699181c5",
+          "git_blob": "01e0a7f79ac4fbed94abdcc0e65a2b68c1a647d3"
+        },
+        "after_identity": {
+          "bytes": 34662,
+          "sha256": "0156a4c44bf62388ef504bffadd6ba18150d0d5d466c0a261cf05f4430c77dae",
+          "git_blob": "f7f2ce4e56e140fa1b58ce88b7b723152530e847"
+        }
+      }
+    ],
+    "inverse": [
+      {
+        "offset_utf8": 26463,
+        "removed_utf8": "        record[\"status\"] = \"RUNNING\"\n        atomic(OUT/\"execution.json\", record)\n        current = approvals()\n        remaining = CAPS[\"wall_seconds\"] + CAPS[\"cleanup_seconds\"]\n        moment = dt.datetime.now(dt.timezone.utc)\n        need((instant(current[\"authority\"][\"expires_at\"])-moment).total_seconds() >= remaining\n             and all((instant(row[\"expires_at\"])-moment).total_seconds() >= remaining\n                     for row in current[\"authority\"][\"ownership\"].values()),\n             \"Authority and ownership must cover the entire fixed fixture envelope\")\n        record[\"capture\"] = capture(SOURCE_ROOT)",
+        "inserted_utf8": "        record[\"status\"] = \"RUNNING\"\n        atomic(OUT/\"execution.json\", record)\n        record[\"capture\"] = capture(SOURCE_ROOT)",
+        "before_identity": {
+          "bytes": 34662,
+          "sha256": "0156a4c44bf62388ef504bffadd6ba18150d0d5d466c0a261cf05f4430c77dae",
+          "git_blob": "f7f2ce4e56e140fa1b58ce88b7b723152530e847"
+        },
+        "after_identity": {
+          "bytes": 34172,
+          "sha256": "845f74e2893a9298d1442d3293b0a9cd51682074c02fcfa009f71137699181c5",
+          "git_blob": "01e0a7f79ac4fbed94abdcc0e65a2b68c1a647d3"
+        }
+      },
+      {
+        "offset_utf8": 21846,
+        "removed_utf8": "            finally:\n                try:\n                    stream.close()\n                except OSError as error:\n                    finalization_errors.append({\"type\":type(error).__name__, \"errno\":error.errno})\n        for signum, old in old_handlers.items():",
+        "inserted_utf8": "            finally:\n                stream.close()\n        for signum, old in old_handlers.items():",
+        "before_identity": {
+          "bytes": 34172,
+          "sha256": "845f74e2893a9298d1442d3293b0a9cd51682074c02fcfa009f71137699181c5",
+          "git_blob": "01e0a7f79ac4fbed94abdcc0e65a2b68c1a647d3"
+        },
+        "after_identity": {
+          "bytes": 34007,
+          "sha256": "e3696948312d068316fc3b2a5e6778c6c1b177bb336c0c953eafc30f57df8724",
+          "git_blob": "3b3b6e311a06319987b521e04e058a4e29e4d055"
+        }
+      },
+      {
+        "offset_utf8": 7428,
+        "removed_utf8": "        need(len(raw) <= MAX_RESPONSE, \"Git error response limit exceeded\")\n        row.update(status=status, response_identity=pin(raw))\n        API_JOURNAL.append(row)\n        if allow_missing and status == 404:",
+        "inserted_utf8": "        row.update(status=status, response_identity=pin(raw))\n        API_JOURNAL.append(row)\n        if allow_missing and status == 404:",
+        "before_identity": {
+          "bytes": 34007,
+          "sha256": "e3696948312d068316fc3b2a5e6778c6c1b177bb336c0c953eafc30f57df8724",
+          "git_blob": "3b3b6e311a06319987b521e04e058a4e29e4d055"
+        },
+        "after_identity": {
+          "bytes": 33931,
+          "sha256": "e59313addce0b67b387eef7b5e5eab63cd08b85b455c2881b7423e140a1d964f",
+          "git_blob": "ba1ea935a8d947972dcc518e907211faecef70a0"
+        }
+      },
+      {
+        "offset_utf8": 25562,
+        "removed_utf8": "    atomic(OUT/\"execution.json\", record, initial=True)\n    try:",
+        "inserted_utf8": "    atomic(OUT/\"execution.json\", record)\n    try:",
+        "before_identity": {
+          "bytes": 33931,
+          "sha256": "e59313addce0b67b387eef7b5e5eab63cd08b85b455c2881b7423e140a1d964f",
+          "git_blob": "ba1ea935a8d947972dcc518e907211faecef70a0"
+        },
+        "after_identity": {
+          "bytes": 33917,
+          "sha256": "16e23aa64856463a5cead73fcbbb08ff892bd67d3b276e88a7107c9cf47b1d3e",
+          "git_blob": "62eda8e3788bcc2d1afe69b7adfd47696b178c0a"
+        }
+      },
+      {
+        "offset_utf8": 22378,
+        "removed_utf8": "    result[\"finalization_errors\"] = finalization_errors\n    result[\"complete_streams\"] = (not finalization_errors and result[\"runner_status\"] == \"EXITED\"",
+        "inserted_utf8": "    result[\"complete_streams\"] = (result[\"runner_status\"] == \"EXITED\"",
+        "before_identity": {
+          "bytes": 33917,
+          "sha256": "16e23aa64856463a5cead73fcbbb08ff892bd67d3b276e88a7107c9cf47b1d3e",
+          "git_blob": "62eda8e3788bcc2d1afe69b7adfd47696b178c0a"
+        },
+        "after_identity": {
+          "bytes": 33833,
+          "sha256": "8f686996a5a696eb70033a2d41456869947612072b32b87efd5509817076c937",
+          "git_blob": "c419d57416d0612a83cddf786aee917e95a6acc8"
+        }
+      },
+      {
+        "offset_utf8": 22238,
+        "removed_utf8": "        if len(raw) > CAPS[key] or (len(raw) == CAPS[key] and result[\"returncode\"] != 0):\n            result[\"output_limit_reached\"] = True",
+        "inserted_utf8": "        if len(raw) >= CAPS[key]:\n            result[\"output_limit_reached\"] = True",
+        "before_identity": {
+          "bytes": 33833,
+          "sha256": "8f686996a5a696eb70033a2d41456869947612072b32b87efd5509817076c937",
+          "git_blob": "c419d57416d0612a83cddf786aee917e95a6acc8"
+        },
+        "after_identity": {
+          "bytes": 33777,
+          "sha256": "9a2f6af4abeb5fe3a4fff787bcdc8d7eb993e8da8e620f85b41772213c7be6dc",
+          "git_blob": "a42f27e1d9ee316a9850d4251da9033a6e110863"
+        }
+      },
+      {
+        "offset_utf8": 21517,
+        "removed_utf8": "        for stream in streams:\n            try:\n                stream.flush()\n                os.fsync(stream.fileno())\n            except OSError as error:\n                finalization_errors.append({\"type\":type(error).__name__, \"errno\":error.errno})\n            finally:\n                stream.close()",
+        "inserted_utf8": "        for stream in streams:\n            stream.flush()\n            os.fsync(stream.fileno())\n            stream.close()",
+        "before_identity": {
+          "bytes": 33777,
+          "sha256": "9a2f6af4abeb5fe3a4fff787bcdc8d7eb993e8da8e620f85b41772213c7be6dc",
+          "git_blob": "a42f27e1d9ee316a9850d4251da9033a6e110863"
+        },
+        "after_identity": {
+          "bytes": 33595,
+          "sha256": "b33f004cc52a06ee6fcb29f76e6919e3489b48c54e601669b3b02ec3f534434f",
+          "git_blob": "85ed5c7c53830609fefa87019f62a47550f9227e"
+        }
+      },
+      {
+        "offset_utf8": 21173,
+        "removed_utf8": "                    cleanup_end = cleanup_end or (time.monotonic() + CAPS[\"cleanup_seconds\"])\n                    process.wait(timeout=max(0.001, cleanup_end-time.monotonic()))",
+        "inserted_utf8": "                    process.wait(timeout=CAPS[\"cleanup_seconds\"])",
+        "before_identity": {
+          "bytes": 33595,
+          "sha256": "b33f004cc52a06ee6fcb29f76e6919e3489b48c54e601669b3b02ec3f534434f",
+          "git_blob": "85ed5c7c53830609fefa87019f62a47550f9227e"
+        },
+        "after_identity": {
+          "bytes": 33484,
+          "sha256": "58f6f6dbd24aa5817eae477a0dc334e700cd0fa72d9243dea9b9d84b118d3950",
+          "git_blob": "ffe24f8b26f618c20b97441a184e9011d8d79c5e"
+        }
+      },
+      {
+        "offset_utf8": 20570,
+        "removed_utf8": "            while group_exists",
+        "inserted_utf8": "            cleanup_end = time.monotonic() + CAPS[\"cleanup_seconds\"]\n            while group_exists",
+        "before_identity": {
+          "bytes": 33484,
+          "sha256": "58f6f6dbd24aa5817eae477a0dc334e700cd0fa72d9243dea9b9d84b118d3950",
+          "git_blob": "ffe24f8b26f618c20b97441a184e9011d8d79c5e"
+        },
+        "after_identity": {
+          "bytes": 33553,
+          "sha256": "ffb1c2d721b2cd392c17c40ed287518bfc328d46ac2aa1c88759bde2646364b2",
+          "git_blob": "0392e3000e2890f43ec3ac240d83c80458c82878"
+        }
+      },
+      {
+        "offset_utf8": 20309,
+        "removed_utf8": "        cleanup_end = time.monotonic() + CAPS[\"cleanup_seconds\"]\n        process.wait(timeout=max(0.001, cleanup_end-time.monotonic()))\n        if group_exists(process.pid):",
+        "inserted_utf8": "        process.wait(timeout=CAPS[\"cleanup_seconds\"])\n        if group_exists(process.pid):",
+        "before_identity": {
+          "bytes": 33553,
+          "sha256": "ffb1c2d721b2cd392c17c40ed287518bfc328d46ac2aa1c88759bde2646364b2",
+          "git_blob": "0392e3000e2890f43ec3ac240d83c80458c82878"
+        },
+        "after_identity": {
+          "bytes": 33471,
+          "sha256": "1211528fd264e3141c7931bceae5b338eabdc0a1d8f76400c0fea4f271fce0c4",
+          "git_blob": "6f5350d1ab8d5d764dd86894fe74b8cd99252de4"
+        }
+      },
+      {
+        "offset_utf8": 20016,
+        "removed_utf8": "if any((OUT/name).stat().st_size > CAPS[key]",
+        "inserted_utf8": "if any((OUT/name).stat().st_size >= CAPS[key]",
+        "before_identity": {
+          "bytes": 33471,
+          "sha256": "1211528fd264e3141c7931bceae5b338eabdc0a1d8f76400c0fea4f271fce0c4",
+          "git_blob": "6f5350d1ab8d5d764dd86894fe74b8cd99252de4"
+        },
+        "after_identity": {
+          "bytes": 33472,
+          "sha256": "1412c10b6018d6f33508bfcfec209cfc01c26996fd94c2e3530d5e1e248033dc",
+          "git_blob": "95682dedecf2e7b704fe9e1af0a20eb58f137a58"
+        }
+      },
+      {
+        "offset_utf8": 19103,
+        "removed_utf8": "    streams = []\n    cleanup_end = None\n    finalization_errors = []\n    try:",
+        "inserted_utf8": "    streams = []\n    try:",
+        "before_identity": {
+          "bytes": 33472,
+          "sha256": "1412c10b6018d6f33508bfcfec209cfc01c26996fd94c2e3530d5e1e248033dc",
+          "git_blob": "95682dedecf2e7b704fe9e1af0a20eb58f137a58"
+        },
+        "after_identity": {
+          "bytes": 33420,
+          "sha256": "8c0c798b10463d9cdc8b459f0b4ab4e5b1ef5b3d6d59571671fc5cf373c242aa",
+          "git_blob": "996b76e773d4a8f924ea248e3e46718704d62ad8"
+        }
+      },
+      {
+        "offset_utf8": 15696,
+        "removed_utf8": "    need(observed_directories == expected_directories, \"Exact source directory set required\")\n    need(set(found) == set(FILES), \"All four exact source files required\")",
+        "inserted_utf8": "    need(set(found) == set(FILES), \"All four exact source files required\")",
+        "before_identity": {
+          "bytes": 33420,
+          "sha256": "8c0c798b10463d9cdc8b459f0b4ab4e5b1ef5b3d6d59571671fc5cf373c242aa",
+          "git_blob": "996b76e773d4a8f924ea248e3e46718704d62ad8"
+        },
+        "after_identity": {
+          "bytes": 33326,
+          "sha256": "afe6ebca258f49ba59ff85af56a43b2f56fcd0c5ec436c09f5fc4fa17b3d8d5b",
+          "git_blob": "d0d2e4dca74806776a59946e753664c5274123b8"
+        }
+      },
+      {
+        "offset_utf8": 14579,
+        "removed_utf8": "    directory_count = 0\n    observed_directories = set()\n    expected_directories = {\"\", \"source-tests\", \"core\", \"core/controls\", \"host\", \"host/source\"}\n    for current, dirs, files in os.walk(root, followlinks=False):\n        relative_directory = Path(current).relative_to(root).as_posix()\n        observed_directories.add(\"\" if relative_directory == \".\" else relative_directory)\n        need(observed_directories <= expected_directories, \"Unexpected source directory\")",
+        "inserted_utf8": "    directory_count = 0\n    for current, dirs, files in os.walk(root, followlinks=False):",
+        "before_identity": {
+          "bytes": 33326,
+          "sha256": "afe6ebca258f49ba59ff85af56a43b2f56fcd0c5ec436c09f5fc4fa17b3d8d5b",
+          "git_blob": "d0d2e4dca74806776a59946e753664c5274123b8"
+        },
+        "after_identity": {
+          "bytes": 32945,
+          "sha256": "dd7cd55a23c360df31de5fe8bcbbd257cd0fd6134edcaf5f63c8b13633b3fdc9",
+          "git_blob": "91ac2bec9796d1e4167d143e10b8b71559f489eb"
+        }
+      },
+      {
+        "offset_utf8": 5256,
+        "removed_utf8": "        if initial:\n            os.link(temporary, path)\n        else:\n            os.replace(temporary, path)\n",
+        "inserted_utf8": "        os.replace(temporary, path)\n",
+        "before_identity": {
+          "bytes": 32945,
+          "sha256": "dd7cd55a23c360df31de5fe8bcbbd257cd0fd6134edcaf5f63c8b13633b3fdc9",
+          "git_blob": "91ac2bec9796d1e4167d143e10b8b71559f489eb"
+        },
+        "after_identity": {
+          "bytes": 32870,
+          "sha256": "2454aae7ab1376bbea1e8da349487a6fa77af79a1a6adb9abfecca3e7c52a4e5",
+          "git_blob": "b5ef63c624b1c4322d673f6ba100927f7b1719c3"
+        }
+      },
+      {
+        "offset_utf8": 4886,
+        "removed_utf8": "def atomic(path, value, *, initial=False):",
+        "inserted_utf8": "def atomic(path, value):",
+        "before_identity": {
+          "bytes": 32870,
+          "sha256": "2454aae7ab1376bbea1e8da349487a6fa77af79a1a6adb9abfecca3e7c52a4e5",
+          "git_blob": "b5ef63c624b1c4322d673f6ba100927f7b1719c3"
+        },
+        "after_identity": {
+          "bytes": 32852,
+          "sha256": "a2f33acdaa03abffa1c552d5d4a04a69932ddd02c7b5c8f049a80c5fd43f2b51",
+          "git_blob": "26fe3556b85920a8630834b4f799ea6d2b3d8d22"
+        }
+      }
+    ],
+    "complete_inverse_exact": true
+  },
+  "source_inputs_unchanged": [
+    {
+      "role": "fixture",
+      "path": "source-tests/test_final11_fresh_scope.py",
+      "mode": "100644",
+      "identity": {
+        "bytes": 28312,
+        "sha256": "2b8289cc5d129093114bdaec2283588d2b4f5ddcc1c7c1712a31e2cdbf26a58a",
+        "git_blob": "73e0ae183d4651a3fdef8e5b2cc8befc6b9e2de4"
+      }
+    },
+    {
+      "role": "core",
+      "path": "core/controls/final11.py",
+      "mode": "100644",
+      "identity": {
+        "bytes": 162653,
+        "sha256": "27eb0615730384e5a499804e99e89e06a0a8be6a8fc84d9864b441e76f4a6a08",
+        "git_blob": "12408e68b743c31a7ad43954effbf8b2623d8dce"
+      }
+    },
+    {
+      "role": "host",
+      "path": "host/source/host_final11.py",
+      "mode": "100644",
+      "identity": {
+        "bytes": 99986,
+        "sha256": "0558313981d15439c4bfe80449c7843f91f8b5a8d7d6558fef2d3ca581c564b3",
+        "git_blob": "c11f06d333f445acf5dbec788ec0eb69c5f5552b"
+      }
+    },
+    {
+      "role": "plan",
+      "path": "core/controls/final11-plan.json",
+      "mode": "100644",
+      "identity": {
+        "bytes": 70556,
+        "sha256": "86aa12d443ba4c9dafa565fcb39c12afe94e6dbd3072d55c64af092b9efb7c4f",
+        "git_blob": "e5ce3db51c0dbc7b9f97d41284c66ef982d2f1d5"
+      }
+    }
+  ],
+  "observer_corrections": [
+    {
+      "kind": "JavaScript checker quoting",
+      "failed_checker": {
+        "bytes": 8257,
+        "sha256": "61c49952646bc86a19a2307a7e889366ad2ec37babd12d98353c38d0298b7217",
+        "git_blob": "4250dd2c2c7c76665d899cd56e5885b84b7c9d9b"
+      },
+      "corrected_checker": {
+        "bytes": 8238,
+        "sha256": "287b438c915ea8c71eeef355639ad6a33ae5f2d3acb858b0051e7db8db2614b1",
+        "git_blob": "aedbca887fb0324013f98927da3734cb26d612ba"
+      },
+      "detail": "The first author checker had one excess escape layer in its regex/string model source; new Function rejected it before any check execution. The producer and fixture source bytes were unaffected."
+    },
+    {
+      "kind": "Static HTTP arithmetic",
+      "failed_count_checker": {
+        "bytes": 8238,
+        "sha256": "287b438c915ea8c71eeef355639ad6a33ae5f2d3acb858b0051e7db8db2614b1",
+        "git_blob": "aedbca887fb0324013f98927da3734cb26d612ba"
+      },
+      "current_checker": {
+        "bytes": 8262,
+        "sha256": "c54ca0af775b3e705282a0547a2d2b38d59f7e478916dede66c84684de1073ae",
+        "git_blob": "5487ccd0bda9435fb57ece27a07386b81ec69feb"
+      },
+      "detail": "The finite route is46 successful Git calls, under unchanged48 cap; the earlier observer expectation48 was wrong. No producer algorithm or budget changed."
+    }
+  ],
+  "optional_reference_correction": {
+    "bytes": 1122,
+    "sha256": "a724bd5735111f6d85803d941b188b5e4911fb71e0ca2799f391c6c48f37555e",
+    "git_blob": "a94aff5103fc46874368546d5e61186dd8e2d619"
+  },
+  "Python_execution": 0,
+  "actual_controls": null,
+  "ref_writes": 0
+}
