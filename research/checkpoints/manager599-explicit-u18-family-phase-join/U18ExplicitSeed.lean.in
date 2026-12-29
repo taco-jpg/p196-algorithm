@@ -1,0 +1,122 @@
+import U18WidthProof
+import U18SeedDigits
+namespace P196.Direct196Nongrowth.U18Explicit599
+open DecimalDigits FoldedDecimal Lychrel196
+open Agent107.FoldedTransducer
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ArithmeticConflict622
+open P196.Direct196Nongrowth.U18WidthFamily599
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 300000
+
+private theorem boundary_digits (n : Nat) :
+    seedDigits n (2*n+18)=9 ∧ seedDigits n (2*n+19)=9 ∧
+    seedDigits n (2*n+20)=4 ∧ seedDigits n (2*n+21)=1 := by
+  refine ⟨?_,?_,?_,?_⟩
+  · unfold seedDigits
+    rw [if_neg (by omega),if_neg (by omega),if_neg (by omega),
+      if_neg (by omega),if_neg (by omega),if_pos (by omega)]
+  · unfold seedDigits
+    rw [if_neg (by omega),if_neg (by omega),if_neg (by omega),
+      if_neg (by omega),if_neg (by omega),if_pos (by omega)]
+  · unfold seedDigits
+    rw [if_neg (by omega),if_neg (by omega),if_neg (by omega),
+      if_neg (by omega),if_neg (by omega),if_neg (by omega),if_pos rfl]
+  · unfold seedDigits
+    rw [if_neg (by omega),if_neg (by omega),if_neg (by omega),
+      if_neg (by omega),if_neg (by omega),if_neg (by omega),
+      if_neg (by omega),if_pos rfl]
+
+private theorem first_pairs (n : Nat) :
+    columnSum (seedDigits n) (seedWidth n) 0=1 ∧
+    columnSum (seedDigits n) (seedWidth n) 1=4 ∧
+    columnSum (seedDigits n) (seedWidth n) 2=12 ∧
+    columnSum (seedDigits n) (seedWidth n) 3=14 := by
+  rcases boundary_digits n with ⟨h18,h19,h20,h21⟩
+  refine ⟨?_,?_,?_,?_⟩
+  · change seedDigits n 0 + seedDigits n (seedWidth n-1-0)=1
+    rw [show seedWidth n-1-0=2*n+21 by unfold seedWidth; omega,h21]
+    rfl
+  · change seedDigits n 1 + seedDigits n (seedWidth n-1-1)=4
+    rw [show seedWidth n-1-1=2*n+20 by unfold seedWidth; omega,h20]
+    rfl
+  · change seedDigits n 2 + seedDigits n (seedWidth n-1-2)=12
+    rw [show seedWidth n-1-2=2*n+19 by unfold seedWidth; omega,h19]
+    rfl
+  · change seedDigits n 3 + seedDigits n (seedWidth n-1-3)=14
+    rw [show seedWidth n-1-3=2*n+18 by unfold seedWidth; omega,h18]
+    rfl
+
+private theorem middle_pair (n i : Nat)
+    (hi : 4≤i) (ht : i<seedWidth n/2) :
+    columnSum (seedDigits n) (seedWidth n) i=15 := by
+  have hw : seedWidth n/2=n+11 := by unfold seedWidth; omega
+  have hl : seedDigits n i=7 := by
+    unfold seedDigits
+    rw [if_neg (by omega),if_neg (by omega),if_neg (by omega),if_pos (by omega)]
+  have hb : n+11≤seedWidth n-1-i ∧ seedWidth n-1-i<2*n+18 := by
+    unfold seedWidth at *
+    omega
+  have hr : seedDigits n (seedWidth n-1-i)=8 := by
+    unfold seedDigits
+    rw [if_neg (by omega),if_neg (by omega),if_neg (by omega),
+      if_neg (by omega),if_pos (by omega)]
+  change seedDigits n i + seedDigits n (seedWidth n-1-i)=15
+  rw [hl,hr]
+
+theorem represents_family (n : Nat) : Represents (seed n) (family n) := by
+  refine ⟨seedWidth n,seedDigits n,canonical_seed n,?_⟩
+  rw [family_shape]
+  have heven : seedWidth n%2=0 := by unfold seedWidth; omega
+  have hhalf : seedWidth n/2=n+11 := by unfold seedWidth; omega
+  simp only [foldPrefix,inputCenter,heven,if_true]
+  congr 1
+  apply List.ext_getElem?
+  intro i
+  by_cases hi : i<seedWidth n/2
+  · simp only [List.getElem?_ofFn,hi,dif_pos]
+    by_cases h4 : i<4
+    · have hs : i=0 ∨ i=1 ∨ i=2 ∨ i=3 := by omega
+      rcases first_pairs n with ⟨h0,h1,h2,h3⟩
+      rcases hs with rfl | rfl | rfl | rfl <;> simp [h0,h1,h2,h3]
+    · have hm := middle_pair n i (by omega) hi
+      have hlen : i-4<n+7 := by omega
+      simp only [hm]
+      rw [List.getElem?_append_right
+        (l₁ := [1,4,12,14]) (l₂ := List.replicate (n+7) 15)
+        (by simp only [List.length_cons,List.length_nil]; omega)]
+      simpa using (List.getElem?_replicate_of_lt (a := 15) hlen).symm
+  · simp only [List.getElem?_ofFn,hi,dif_neg]
+    symm
+    apply List.getElem?_eq_none
+    simp only [List.length_append,List.length_cons,List.length_nil,List.length_replicate]
+    omega
+
+theorem explicit_first_palindrome (n : Nat) :
+    (∀ t : Nat, t<15 → ¬ Palindrome (orbit (seed n) t)) ∧
+      Palindrome (orbit (seed n) 15) := by
+  exact first_palindrome_fifteen (represents_family n)
+
+theorem explicit_eight_ancestor_row (n : Nat) :
+    Represents (orbit (seed n) 8) (u18 n) ∧ width (u18 n)=24+2*n := by
+  exact ⟨all_stages (represents_family n) 8 (by decide),(widths n).2⟩
+
+theorem explicit_all_rows (n : Nat) :
+    ∀ t : Nat, t≤14 →
+      Represents (orbit (seed n) t) ((stage t).word n) := by
+  exact all_stages (represents_family n)
+
+theorem explicit_family_and_phase (r : Nat) :
+    Represents (seed (2*r)) (family (2*r)) ∧
+    (∀ t : Nat, t<15 → ¬ Palindrome (orbit (seed (2*r)) t)) ∧
+    Palindrome (orbit (seed (2*r)) 15) ∧
+    (∀ t : Nat, orbit (seed (2*r)) t %99 =
+      orbit 196 (38+8*r+t)%99) := by
+  exact ⟨represents_family (2*r),
+    (explicit_first_palindrome (2*r)).1,
+    (explicit_first_palindrome (2*r)).2,
+    all_orbit_phases_match196 r⟩
+
+end P196.Direct196Nongrowth.U18Explicit599
