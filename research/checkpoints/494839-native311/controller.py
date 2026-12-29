@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Native11 fresh sources; exact accepted providers restored without replay."""
+"""Native14 fresh sources; exact accepted providers restored without replay."""
 import base64, gzip, hashlib, json, os, re, resource, shutil, signal
 import subprocess, sys, tarfile, time, traceback, urllib.error, urllib.parse, urllib.request, zipfile
 from pathlib import Path
 REPO="taco-jpg/p196-algorithm"
 BRANCH="research/494839-cp126-source-progress"
 WORKFLOW="research-494839-native311-once.yml"
-TARGETS=["10caac69378faf42a25d5a71b788ecd0259f0246","6a58b277b8249a46848c84d29a76b27c4b56a218","d48f058c819cfa1d3e1686eb9f9a00ec4f408c83","aa7029e7c432e6a60ab098bacdd189ad00266a7e","d3c496104071e293f6507dbb5e8fe9a7f60751f1","f9cebfe1e0952169297f178220f3ce8073e4ad6d","128817532e613956ef439cf537da81a374d91716","5cdc6a02e4038badab9a94451be2aca10a75884c","0ec7021c8e536ce039b6b061fab9dc3aacf30b15","9e90419edadb0521195195057cfd9af12ede9a65","4a667458a3c9ba7ba8077672fdb5eaf63a5d3893","1cd27727e5262c5febde08b63f1884ab02f63355","4b8688840ae126599860f38511b2625802ff9c24","313a6df332563ad7a3a2eb38cd328c4dc353a535","9e1cf1bf6a4c71c4f06f8abe9590c01aaa4bb894","afbb4772f0dc761430e1cb172f6a5e0113e92c69","9004027f1b8ad78be75fc46b6a38f4ac13f04397","617764b29d17a64fd11dcae11f87a9cae45af7ac","e4eb622e03a3dd30e4ac896fff268567e5810b3e","18ac2d7c64a770e6f7a2e97e020c68881a1aea2c","8d7bbd4ec21ba47435ae28c8c67a8eac86f4022a","3cc1504ddd27f6c6d02bc6ff8ba150fa976900d1","e766d0971255a234413fdb5f81155f44ac625be9","af6b33b69ae1a7210d94ab27b6be3042ea233e78","4aaf49eca50883e59b34827950865495081b7af9","01cb7534ce901ef4b6a93b51f0225d657a89432a","9f614601198304a94a40640b8d97d49111906322","509fa8126bf0bb2f9c8de6d9c34ee961de347b13","178174638ec2db50a95bd6bcb9489af88bc70788"]
+TARGETS=["10caac69378faf42a25d5a71b788ecd0259f0246","6a58b277b8249a46848c84d29a76b27c4b56a218","d48f058c819cfa1d3e1686eb9f9a00ec4f408c83","aa7029e7c432e6a60ab098bacdd189ad00266a7e","d3c496104071e293f6507dbb5e8fe9a7f60751f1","f9cebfe1e0952169297f178220f3ce8073e4ad6d","128817532e613956ef439cf537da81a374d91716","5cdc6a02e4038badab9a94451be2aca10a75884c","0ec7021c8e536ce039b6b061fab9dc3aacf30b15","9e90419edadb0521195195057cfd9af12ede9a65","4a667458a3c9ba7ba8077672fdb5eaf63a5d3893","1cd27727e5262c5febde08b63f1884ab02f63355","4b8688840ae126599860f38511b2625802ff9c24","313a6df332563ad7a3a2eb38cd328c4dc353a535","9e1cf1bf6a4c71c4f06f8abe9590c01aaa4bb894","afbb4772f0dc761430e1cb172f6a5e0113e92c69","9004027f1b8ad78be75fc46b6a38f4ac13f04397","617764b29d17a64fd11dcae11f87a9cae45af7ac","e4eb622e03a3dd30e4ac896fff268567e5810b3e","18ac2d7c64a770e6f7a2e97e020c68881a1aea2c","8d7bbd4ec21ba47435ae28c8c67a8eac86f4022a","3cc1504ddd27f6c6d02bc6ff8ba150fa976900d1","e766d0971255a234413fdb5f81155f44ac625be9","af6b33b69ae1a7210d94ab27b6be3042ea233e78","4aaf49eca50883e59b34827950865495081b7af9","01cb7534ce901ef4b6a93b51f0225d657a89432a","9f614601198304a94a40640b8d97d49111906322","509fa8126bf0bb2f9c8de6d9c34ee961de347b13","178174638ec2db50a95bd6bcb9489af88bc70788","831e890675ef92f42aa72c0db3badec7d3415990","8754c2af6f45f683cfbf74c7938937166aa14bc7","6b9dbeecffb452f2a7d0fb1314768e0815e60f63","66e8b662f6cbe165d4bf8dc59929ce2d73c5e1f2","a86a0f34fab41a0a0a34beb88dedb5cff11ec1ad"]
 HERE=Path(__file__).resolve().parent
 OUT=Path(os.environ["RUNNER_TEMP"])/"p196-native311-originals"
 OUT.mkdir(parents=True,exist_ok=False)
@@ -130,7 +130,7 @@ def guard(raw,activation):
     require(activation.get("target_git_blobs")==TARGETS,"Activation targets")
     require(activation.get("manifest_sha256")==sha(raw),"Activation manifest")
     require(activation.get("root_authorized_original") is True,"Root activation")
-    require(activation.get("status")=="ROOT_ACTIVATE_NATIVE13_CONTINUATION","Inactive")
+    require(activation.get("status")=="ROOT_ACTIVATE_NATIVE14_CONTINUATION","Inactive")
     head=git("rev-parse","HEAD")
     require(head==os.environ["GITHUB_SHA"],"Checkout identity")
     require(git("show","-s","--format=%P",head).split()==[activation["expected_plan_parent"]],"Parent")
@@ -138,15 +138,15 @@ def guard(raw,activation):
     changed=git("diff-tree","--no-commit-id","--name-only","-r",head).splitlines()
     require(changed==[str((HERE/"ACTIVATE.json").relative_to(root))],"Only activation may change")
     runs=api(API+"/actions/workflows/"+WORKFLOW+"/runs?branch="+urllib.parse.quote(BRANCH,safe="")+"&per_page=100")
-    previous_id=52466842427
-    require(activation.get("previous_original_run")==previous_id,"Frozen native12 pre-entry outcome")
-    require(runs.get("total_count")==13,"Unexpected prior/concurrent run")
-    require({x["id"] for x in runs["workflow_runs"]}=={52448870767,52449393743,52450382738,52451662678,52453517585,52454353619,52455611212,52456871301,52457346703,52458786426,52462276985,previous_id,int(os.environ["GITHUB_RUN_ID"])},"Run identities")
+    previous_id=52469849803
+    require(activation.get("previous_original_run")==previous_id,"Frozen native13 pre-entry outcome")
+    require(runs.get("total_count")==14,"Unexpected prior/concurrent run")
+    require({x["id"] for x in runs["workflow_runs"]}=={52448870767,52449393743,52450382738,52451662678,52453517585,52454353619,52455611212,52456871301,52457346703,52458786426,52462276985,52466842427,previous_id,int(os.environ["GITHUB_RUN_ID"])},"Run identities")
     previous=api(API+"/actions/runs/"+str(previous_id))
     require(previous["status"]=="completed" and previous["conclusion"]=="failure" and previous["run_attempt"]==1,"Previous terminal outcome")
-    require(previous["head_sha"]=="fb92cb0125ae11bb7bcc813c0415274e2abfabe3","Previous source identity")
-    with request(API+"/actions/jobs/162308800288/logs",True) as stream: previous_log=stream.read(8000000)
-    require(blobsha(previous_log)=="fc54e3802481347b9186f4550118e803f8392fb0","Previous original log identity")
+    require(previous["head_sha"]=="3279fd08faeb8e33f3cec910077a7314a8f25445","Previous source identity")
+    previous_log=get_blob({"git_blob":"f385a8b577aee10e56ea1f39ab63c85d2321ca0a","bytes":21885,"sha256":"2a7525cf2301d7e5a712ccd11896b9febab49a75b6c344e06834c6952a4feecf"})
+    require(blobsha(previous_log)=="f385a8b577aee10e56ea1f39ab63c85d2321ca0a","Previous original log identity")
     import zlib
     records=[json.loads(line.split("P196_CLOUD_CHUNK ",1)[1]) for line in previous_log.decode("utf-8").splitlines() if "P196_CLOUD_CHUNK " in line]
     metadata=[json.loads(line.split("P196_CLOUD_FILE ",1)[1]) for line in previous_log.decode("utf-8").splitlines() if "P196_CLOUD_FILE " in line]
@@ -155,14 +155,29 @@ def guard(raw,activation):
     failure_chunks=[r for r in records if r["path"]=="CONTROLLER_FAILURE.json"]
     require(len(failure_chunks)==1 and failure_chunks[0]["index"]==0,"Original pre-entry failure record")
     failure_raw=zlib.decompress(base64.b64decode(failure_chunks[0]["data"],validate=True))
-    require(blobsha(failure_raw)=="47fb8b941e4b2ccefe082b16afea0407a6de425d","Pre-entry failure identity")
+    require(blobsha(failure_raw)=="19e9dd183350d2316e06342b2d8929c167768b9d","Pre-entry failure identity")
     failure=json.loads(failure_raw)
     require(failure.get("error_type")=="HTTPError" and failure.get("consumed_sources")==[],"Exact zero-consumption transport outcome")
-    require(any(x.get("function")=="restore" for x in failure["frames"]),"Failure before target loop")
+    require(any(x.get("function")=="guard" for x in failure["frames"]) and
+            not any(x.get("function") in ("restore","invoke") for x in failure["frames"]),"Failure in guard before restoration")
     (OUT/"PREVIOUS_PREENTRY_FAILURE.json").write_bytes(failure_raw)
-    chunks=[r for r in records if r["path"]=="PREVIOUS_ORIGINAL_BATCH.json"]
-    require(len(chunks)==1 and chunks[0]["index"]==0,"Native11 original batch record")
-    batch_raw=zlib.decompress(base64.b64decode(chunks[0]["data"],validate=True))
+    event_chunks=[r for r in records if r["path"]=="transport/event_000001.json"]
+    require(len(event_chunks)==1 and event_chunks[0]["index"]==0,"Original transport event")
+    event_raw=zlib.decompress(base64.b64decode(event_chunks[0]["data"],validate=True))
+    require(blobsha(event_raw)=="2284f0c9c5256c459d71809df63bb7a7a6225322","Original transport event identity")
+    event=json.loads(event_raw)
+    require(event.get("kind")=="HTTP_ERROR" and event.get("http_status")==403 and
+            event.get("rate_limit_remaining")=="0" and event.get("rate_limit_resource")=="core" and
+            event.get("rate_limit_reset")=="1798528167" and event.get("automatic_retry") is False and
+            event.get("host")=="api.github.com" and
+            event.get("path")=="/repos/"+REPO+"/actions/workflows/"+WORKFLOW+"/runs","Exact observed core-limit outcome")
+    (OUT/"PREVIOUS_TRANSPORT_EVENT.json").write_bytes(event_raw)
+    native12_raw=get_blob({"git_blob":"47fb8b941e4b2ccefe082b16afea0407a6de425d","bytes":1190,"sha256":"576c2df5b07dcb8f7bf0ab66b7de7c43686699ff44a818a2d29cd3dd41b4f1c0"})
+    native12_failure=json.loads(native12_raw)
+    require(native12_failure.get("error_type")=="HTTPError" and native12_failure.get("consumed_sources")==[] and
+            any(x.get("function")=="restore" for x in native12_failure["frames"]),"Preserved native12 zero-consumption history")
+    (OUT/"PREVIOUS_NATIVE12_PREENTRY_FAILURE.json").write_bytes(native12_raw)
+    batch_raw=get_blob({"git_blob":"527612aaace998e37864a4300673a0f06a3b6a15","bytes":51217,"sha256":"61e87d41bb3c24f4eb4f5e49906c66d971a5a9c395a007b322f6ff7dab80afab"})
     require(blobsha(batch_raw)=="527612aaace998e37864a4300673a0f06a3b6a15","Native11 receipt identity")
     batch=json.loads(batch_raw)
     require(batch["uninvoked"]==["d3c496104071e293f6507dbb5e8fe9a7f60751f1","f9cebfe1e0952169297f178220f3ce8073e4ad6d","128817532e613956ef439cf537da81a374d91716","7db90c951b13592a07ff355a966216622f9eccc8","5cdc6a02e4038badab9a94451be2aca10a75884c"],"Exact uninvoked dependents")
@@ -444,10 +459,10 @@ def emit_cloud_files(folder):
 
 def main():
     raw=(HERE/"RESTORE_MANIFEST.json").read_bytes();m=json.loads(raw)
-    require([x["source"]["git_blob"] for x in m["subjects"]]==TARGETS,"Only the twenty-nine frozen subjects")
+    require([x["source"]["git_blob"] for x in m["subjects"]]==TARGETS,"Only the thirty-four frozen subjects")
     require(m["limits"]=={"timeout_seconds":1200,"address_space_bytes":6442450944,"jobs":1},"Unchanged limits")
     require(m["provider_count"]==547,"Frozen accepted cone")
-    require(len(TARGETS)==29 and len(set(TARGETS))==29,"Unique source identities")
+    require(len(TARGETS)==34 and len(set(TARGETS))==34,"Unique source identities")
     planned={r["module"] for r in m["providers"]}
     require(not set(TARGETS)&{r["source"]["git_blob"] for r in m["providers"]},"No accepted source reentry")
     for target in m["subjects"]:
