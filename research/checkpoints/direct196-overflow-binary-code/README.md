@@ -12,6 +12,12 @@ The three consecutive bits a,b,z starting at i determine the parent coefficient.
 
 This addresses the common terminal condition in [the two remaining overflow branches](https://github.com/taco-jpg/p196-algorithm/blob/24312e308a8bac32b6d3105f1531c98e688690c3/research/checkpoints/serotine11-first-hit/P196/Direct196Nongrowth/FirstHitReduction.lean.txt). The earlier history of an actual 196 row is a separate requirement.
 
+## Ordinary arithmetic and the actual orbit
+
+[BinaryOrbit](P196/Direct196Overflow/BinaryOrbit.lean.txt) connects the complete digit row to the actual reverse-and-add function. `canonical_iff` characterizes an ordinary clock 01 and a palindrome after two additions by testing the earlier source against its own padded carry sequence. `realize` constructs a positive integer for every permitted code, with the exact width, input sums, output digits and carry sequence. `actual196_iff` applies to any given canonical 196 row at time s. `supplied196_iff` keeps both supplied canonical rows at times t−1,t of width L and t≥1, and replaces the two carries and the terminal hit by the exact earlier-word test. No existence of such a row on the 196 orbit is asserted.
+
+The first attempt left a definitional equality after unfolding the reflected column sum. The accepted version closes it by reflexivity. Both are preserved under logs. To verify this module use name=BinaryOrbit after BinaryCode.
+
 ## Verification
 
 Lean 4.19.0 commit `6caaee842e94`, Std, lean4checker `e11f65c651edd58d68ba260015d2bfde5102cd7f`. Reuse the original Foundation object Git blob `63f80c5d3211e3835241337b7622593246519fb3` from the authorized repository and the three packed provider objects in the linked checkpoint. Place these under the corresponding P196 module names below one import root. The original commands, timings, SHA-256 identities and complete output of compilation, replay and endpoint audit are in [logs](logs). The audit files report the exact statement and axioms for every public theorem. Only propext, Classical.choice and Quot.sound occur, sometimes a subset. An empty successful compile log denotes a silent compiler.
