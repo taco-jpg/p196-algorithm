@@ -37,7 +37,8 @@ theorem actual196_nine_seventeen_eleven_six_high_selection
     NineSeventeenElevenIncoming.actual196_nine_seventeen_eleven_six_growing_history
       k W d hW hcanon hprefix
   have selected : p=1 := by
-    by_contra notOne
+    apply Classical.byContradiction
+    intro notOne
     have zero : p=0 := by omega
     have head := congrArg (fun xs : List Nat => xs.getD 0 0) word
     have second := congrArg (fun xs : List Nat => xs.getD 1 0) word
