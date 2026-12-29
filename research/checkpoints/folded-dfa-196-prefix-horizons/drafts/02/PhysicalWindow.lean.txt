@@ -1,0 +1,195 @@
+import LongCommonSuffix
+import UniversalProfiles
+
+/-!
+A finite right congruence sees arbitrary prescribed profiles throughout a
+finite physical future. All switches on one path must preserve all those
+observations. The last row has a separately specified first bad time.
+-/
+namespace Fusion196.PhysicalWindow
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UniversalProfiles Fusion196.PrefixHorizon
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 6000
+set_option maxHeartbeats 2000000
+
+variable {A B : Type} {N k h n : Nat}
+
+def readerOf (M : DFA N) : Reader (Fin N) where
+  root := M.start
+  step := M.step
+  pool := List.finRange N
+  startIn := range_mem _
+  stay := fun _ _ _ => range_mem _
+
+def both (r : Reader A) (s : Reader B) : Reader (A × B) where
+  root := (r.root,s.root)
+  step := fun z x => (r.step z.1 x,s.step z.2 x)
+  pool := cross r.pool s.pool
+  startIn := cross_in r.startIn s.startIn
+  stay := by
+    intro z hz x
+    obtain ⟨a,ha,hm⟩ := List.mem_flatMap.mp hz
+    obtain ⟨b,hb,rfl⟩ := List.mem_map.mp hm
+    exact cross_in (r.stay _ ha x) (s.stay _ hb x)
+
+theorem scan_both (r : Reader A) (s : Reader B) (xs : List Nat) :
+    (both r s).scan xs = (r.scan xs,s.scan xs) := by
+  have go : ∀ xs : List Nat, ∀ a b, xs.foldl (both r s).step (a,b) =
+      (xs.foldl r.step a,xs.foldl s.step b) := by
+    intro ys
+    induction ys with
+    | nil => intros; rfl
+    | cons x ys ih =>
+      intro a b
+      exact ih (r.step a x) (s.step b x)
+  exact go xs _ _
+
+theorem split_observe (r : Reader A) (x y : Row)
+    (he : observe (both r (higher r)) x.word = observe (both r (higher r)) y.word) :
+    observe r x.word = observe r y.word ∧
+    observe r x.next.word = observe r y.next.word := by
+  unfold observe at he
+  rw [scan_both,scan_both] at he
+  have obs : observe (higher r) x.word = observe (higher r) y.word :=
+    congrArg (fun z : (A × Frame A) × Option Nat => (z.1.2,z.2)) he
+  have f (v : Row) : finish r (observe (higher r) v.word).1
+      (observe (higher r) v.word).2 = observe r v.next.word :=
+    finish_actual r _ _ v.ok
+  constructor
+  · exact congrArg (fun z : (A × Frame A) × Option Nat => (z.1.1,z.2)) he
+  · rw [← f x,← f y,obs]
+
+def tick (v : Row) : Nat → Row
+  | 0 => v
+  | d+1 => tick v.next d
+
+def Aligned (k h : Nat) (x y : Row) : Prop :=
+  ∀ i, i ≤ h → Same k (tick x i).word (tick y i).word
+
+theorem viewed (k : Nat) (hk : 0 < k) (h : Nat) :
+    ∃ (X : Type) (r : Reader X), ∀ x y : Row,
+      observe r x.word = observe r y.word → Aligned k h x y := by
+  induction h with
+  | zero =>
+    obtain ⟨n,M,hm⟩ := universal_observer k hk
+    refine ⟨Fin n,readerOf M,?_⟩
+    intro x y he i hi
+    have : i = 0 := by omega
+    subst i
+    exact hm _ _ he
+  | succ h ih =>
+    obtain ⟨X,r,hr⟩ := ih
+    refine ⟨X × Frame X,both r (higher r),?_⟩
+    intro x y he i hi
+    obtain ⟨now,later⟩ := split_observe r x y he
+    cases i with
+    | zero => exact hr x y now 0 (Nat.zero_le h)
+    | succ i => exact hr x.next y.next later i (by omega)
+
+theorem trajectory_observer (k : Nat) (hk : 0 < k) (h : Nat) :
+    ∃ (N : Nat) (M : DFA N), ∀ x y : Row,
+      TerminalSaturation.cell M x.word = TerminalSaturation.cell M y.word →
+      Aligned k h x y := by
+  obtain ⟨X,r,hr⟩ := viewed k hk h
+  let out : X → Option Nat → Bool := fun _ _ => false
+  let M := machine r out
+  refine ⟨_,M,?_⟩
+  intro x y he
+  have hruns : M.run M.start x.word.pairs = M.run M.start y.word.pairs :=
+    congrArg Prod.fst he
+  have hd := congrArg (decode r) hruns
+  unfold M at hd
+  rw [run_decode,run_decode] at hd
+  have hc : x.word.center = y.word.center := congrArg Prod.snd he
+  apply hr x y
+  exact Prod.ext hd hc
+
+/-- The natural index counts physical edges. An arbitrary number of
+    simultaneous profile switches is allowed, also at the endpoints. -/
+inductive Route (k h : Nat) (x : Row) : Row → Nat → Prop
+  | start : Route k h x x 0
+  | switch {y z : Row} {n : Nat} (path : Route k h x y n)
+      (equal : Aligned k h y z) : Route k h x z n
+  | update {y : Row} {n : Nat} (path : Route k h x y n) : Route k h x y.next (n+1)
+
+theorem local_agreement {x y : Row} (p : Route k h x y n) :
+    ∀ i, n+i ≤ h → Same k (tick x (n+i)).word (tick y i).word := by
+  induction p with
+  | start =>
+    intro i _
+    rw [Nat.zero_add]
+    exact ⟨rfl,rfl⟩
+  | @switch u v m _ eq ih =>
+    intro i hi
+    have a := ih i hi
+    have b := eq i (by omega)
+    exact ⟨a.1.trans b.1,a.2.trans b.2⟩
+  | @update u m _ ih =>
+    intro i hi
+    rw [show m+1+i = m+(i+1) by omega]
+    exact ih (i+1) (by omega)
+
+theorem route_accepted {x y : Row} (p : Route k h x y n) (M : DFA k)
+    (hc : Closed M) (ha : M.accepts x.word) : M.accepts y.word := by
+  induction p with
+  | start => exact ha
+  | @switch u v _ _ eq ih =>
+    exact transfer M (fold_bounded u.ok) (fold_bounded v.ok)
+      (eq 0 (Nat.zero_le h)) ih
+  | @update u _ _ ih => exact hc _ _ u.ok ih
+
+theorem reachable (M : DFA N)
+    (ho : ∀ x y : Row, TerminalSaturation.cell M x.word =
+      TerminalSaturation.cell M y.word → Aligned k h x y)
+    {c : TerminalSaturation.Cell N} (hf : TerminalSaturation.Forced M c) :
+    ∃ v n, c = TerminalSaturation.cell M (Row.word v) ∧ Route k h (orbit 0) v n := by
+  induction hf with
+  | seedCell =>
+    have e : (orbit 0).word = PrefixHorizon.seed := ready_fold seed_ready
+    exact ⟨orbit 0,0,congrArg (TerminalSaturation.cell M) e.symm,.start⟩
+  | next _ edge ih =>
+    obtain ⟨x,n,he,hx⟩ := ih
+    obtain ⟨L,q,ha,hin,hout⟩ := edge
+    let z : Row := ⟨L,q,ha⟩
+    exact ⟨z.next,n+1,hout,.update (.switch hx (ho x z (he.symm.trans hin)))⟩
+
+def Endpoint (k h g : Nat) : Prop :=
+  ∃ v : Row, ∃ n, Route k h (orbit 0) v n ∧
+    Clear g v.size v.col ∧ Hit (g+1) v.size v.col
+
+theorem no_finite_iff_windows (h g : Nat) :
+    (∀ (N : Nat) (M : DFA N), Closed M → Safe M →
+      ¬ M.accepts ⟨[7],some 18⟩) ↔
+    (¬ Clear g (width PrefixHorizon.seed) (columns PrefixHorizon.seed)) ∨
+    (∀ k : Nat, 0 < k → Endpoint k h g) := by
+  constructor
+  · intro hno
+    by_cases clean : Clear g (width PrefixHorizon.seed) (columns PrefixHorizon.seed)
+    · right
+      intro k hk
+      obtain ⟨N,M,ho⟩ := trajectory_observer k hk h
+      obtain ⟨L,q,hq,hm,hs,hb⟩ := guarded_escape hno
+        (TerminalSaturation.setFinal M (TerminalSaturation.leastMask M))
+        (TerminalSaturation.least_closed M) (TerminalSaturation.least_seed M) g clean
+      let v : Row := ⟨L,q,hq⟩
+      have hf : TerminalSaturation.Forced M (TerminalSaturation.cell M v.word) :=
+        (TerminalSaturation.leastMask_true M _).mp
+          ((TerminalSaturation.accepts_setFinal M _ _).mp hm)
+      obtain ⟨y,n,he,hy⟩ := reachable M ho hf
+      exact ⟨v,n,.switch hy (ho y v he.symm),hs,hb⟩
+    · exact Or.inl clean
+  · intro hpath N M hc hs ha
+    have start := orbit_accepted M hc ha 0
+    rcases hpath with hbad | hall
+    · exact hbad (fun i _ hi => hit_rejected M hc hs i _ _ (orbit 0).ok hi start)
+    · obtain ⟨v,n,p,_,hit⟩ := hall N M.positive
+      exact hit_rejected M hc hs (g+1) _ _ v.ok hit (route_accepted p M hc start)
+
+#print axioms trajectory_observer
+#print axioms local_agreement
+#print axioms route_accepted
+#print axioms no_finite_iff_windows
+end Fusion196.PhysicalWindow
