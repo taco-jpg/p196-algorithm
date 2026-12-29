@@ -1,0 +1,5 @@
+# Current NEXT2 receiving custody
+
+P196 remains UNDECIDED. This packet admits only portable custody of the two modules already natively accepted at52415921890. Receiver52421854270 acquired their original bundle exactly once and published17 selected members. Its sole original log is saved and the workflow is retired. The current156 metadata checks pass; no old Lean proof, replay, transcript parser, or original is rerun. All25 ordinary inputs and25 actual Git leaves are bound. The two opaque objects are checked by their actual Git metadata and previously validated original hashes, without opening their bodies here.
+
+The following additive pool140 is prior138 plus these two accepted modules. Fixed8 uses the separately prepared139=138+Task33 context and remains unchanged. Run node reproduce.cjs from a complete repository checkout to reproduce only the current ordinary-data checks. The script reads no opaque object and invokes no Lean process. Existing mathematical acceptance comes from the saved native result, not these custody checks.
