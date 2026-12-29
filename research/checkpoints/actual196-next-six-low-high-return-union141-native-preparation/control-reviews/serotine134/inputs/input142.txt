@@ -1,0 +1,55 @@
+"use strict";
+function build(I,H,B,P){
+ const clone=x=>JSON.parse(JSON.stringify(x)),json=x=>JSON.stringify(x,null,2)+"\n";
+ const files=clone(I.conditionalFiles),ready=I.readyData,scope=JSON.parse(files["scope.json"]),data=I.dataCommit;
+ const desc=ready.descriptorOrigin,admission=ready.admissionOrigin;
+ scope.status="PREPARED";scope.portable_provider_ready_count=141;scope.source_intake_final=data.sha;scope.actual_data_snapshot=data.sha;scope.actual_data_binding=data.sha;
+ scope.origin_cache_snapshot_binding_pending=false;scope.received_task51_high_family_restoration_binding_pending=false;
+ scope.received_task51_high_family_descriptor=clone(desc);scope.received_task51_high_family_output_final=ready.union.received_output_final;
+ scope.pending141_dependencies=[];scope.task51_high_family_root_custody_admission=clone(admission);
+ scope.provider_append_binding={status:"VERIFIED_ACTUAL_RECEIVED_GIT_CUSTODY",modules:clone(ready.plan.module_order),descriptor:clone(desc),carrier:clone(ready.plan.groups[0].carrier),root_admission:clone(admission)};
+ scope.current_data_qualification="Actual Root-admitted141 custody is bound to this740-address DATA snapshot. Six selected targets retain their complete source/audit/genuine contracts; the accepted first pair is import-only. Future execution identity and current controls remain pending.";
+ files["scope.json"]=json(scope);
+ const cacheBinding=JSON.parse(files["ORIGIN_CACHE_BINDING.json"]);
+ Object.assign(cacheBinding,{snapshot_commit:data.sha,snapshot_tree:data.tree.sha,snapshot_cache_tree:I.cacheTree,manifest_origin:{commit:data.sha,path:I.prefix+"/GIT_ORIGIN_CACHE_MANIFEST.json",...H(ready.files["GIT_ORIGIN_CACHE_MANIFEST.json"])},snapshot_actual_metadata:clone(data),snapshot_cache_path_chain:clone(I.cacheChain),address_count:740,original_api_commit_count:191,opaque_member_count:63,accepted_task51_high_family_included:true,accepted_task51_high_family_transport_pending:false,qualification:"Actual740-address DATA snapshot: all721 prior entries remain literal;19 actual received-pair addresses and Root-admitted141 custody are now bound. Both object bodies remain unread during preparation. All111 physical legacy leaves remain exact."});
+ files["ORIGIN_CACHE_BINDING.json"]=json(cacheBinding);
+ const rf=B.patcher(I.pendingRestorer);
+ const readPin=name=>{const m=I.pendingRestorer.match(new RegExp("^"+name+" = ([^\\n]+)$","m"));if(!m)throw Error("Missing literal installer pin "+name);JSON.parse(m[1]);return{raw:m[1]};};
+ const pp=readPin("PLAN_PIN"),up=readPin("COMPLETE_UNION_PIN");
+ rf.replace(pp.raw,JSON.stringify(H(ready.files["EXTRA_RECEIVED_TASK51_HIGH_FAMILY_PLAN.json"])),"actual accepted-pair restoration plan pin",1);
+ rf.replace(up.raw,JSON.stringify(H(ready.files["PROVIDER_UNION141.json"])),"actual complete141 union pin",1);
+ files["restore_received_task51_high_family.py"]=rf.text;
+ const reader=B.patcher(I.baselineReader);
+ reader.replace(I.baselinePrefix+"/origin-cache",I.prefix+"/origin-cache","current cache prefix",1);
+ reader.replace("ADDRESS_COUNT, ORIGIN_COUNT, OPAQUE_COUNT = 719, 187, 61","ADDRESS_COUNT, ORIGIN_COUNT, OPAQUE_COUNT = 740, 191, 63","actual admitted740-address cache",1);
+ files["git_origin_cache.py"]=reader.text;
+ const pins=clone(I.conditionalInputPins),get=n=>files[n]??ready.files[n]??I.bodies[n];
+ for(const name of Object.keys(pins)){const body=get(name);if(body!==undefined)pins[name]=H(body);}
+ const initial=B.buildController(I.baselineController,scope,pins,H),flag=B.patcher(initial.controller);
+ flag.replace("RECOVERY_INPUTS_READY=False","RECOVERY_INPUTS_READY=True","actual custody DATA recovered; current controls still required",1);
+ const controller=flag.text,frames=[...initial.frames,...flag.frames];files["prepare_next_history_gate.py"]=controller;
+ const topBefore=P.pythonBlocks(I.baselineController),topAfter=P.pythonBlocks(controller),nBefore=topBefore.find(x=>x.name==="NativeGate").text,nAfter=topAfter.find(x=>x.name==="NativeGate").text;
+ const beforeMethods=P.pythonMethods(nBefore),afterMethods=P.pythonMethods(nAfter);
+ const bindings={top_level:topBefore.map((a,i)=>({name:a.name,before:H(a.text),after:H(topAfter[i].text),literal:a.name===topAfter[i].name&&a.text===topAfter[i].text})),methods:beforeMethods.map((a,i)=>({name:a.name,before:H(a.text),after:H(afterMethods[i].text),literal:a.name===afterMethods[i].name&&a.text===afterMethods[i].text}))};
+ const stage=afterMethods.find(x=>x.name==="stage");
+ const installerFrames=P.lineFrames(I.donorRestorer,files["restore_received_task51_high_family.py"]),utilities=["require","sha","pins","no_duplicates","parse","relative","read_pinned","pair_pin","write_new"];
+ const donor=P.pythonBlocks(I.donorRestorer),restorer=P.pythonBlocks(files["restore_received_task51_high_family.py"]);
+ for(const name of utilities)if(donor.find(x=>x.name===name).text!==restorer.find(x=>x.name===name).text)throw Error("Changed installer utility "+name);
+ files["FUNCTION_BINDINGS.json"]=json({schema:"p196-next-six-low-high-return-function-bindings-v1",baseline_source:I.baselineSource,controller:bindings,new_task51_high_family_restorer:{baseline_role:"restore_received_return_frontier_five.py",literal_utilities:utilities,full_inverse_frames:installerFrames.length,ready_pin_frames:rf.frames},literal_stage_pin:H(stage.text),qualification:"Complete source-text forward/inverse and declaration comparisons; no controller, installer, native or parser invocation."});
+ const program=JSON.parse(files["PROGRAM_DELTA.json"]);program.status="SOURCE_READY_CURRENT_CONTROLS_PENDING";program.controller={before:H(I.baselineController),after:H(controller),frames,whole_forward_inverse:true};program.reader={before:H(I.baselineReader),after:H(files["git_origin_cache.py"]),frames:reader.frames};program.disclosure="The conditional412186 draft is preserved. This successor binds actual141 Root custody and740-address DATA, updates99 exact pins and enables only the completed-source latch. Five freeze fields and two non-author controls remain unresolved; no execution is authorized by the author.";
+ files["PROGRAM_DELTA.json"]=json(program);
+ const restorationDelta=JSON.parse(files["RESTORATION_DELTA.json"]);restorationDelta.status="SOURCE_ONLY_ACTUAL_CUSTODY_BOUND";restorationDelta.current_plan_status="VERIFIED_RECEIVED_MEMBERS";restorationDelta.current={path:"restore_received_task51_high_family.py",...H(files["restore_received_task51_high_family.py"])};restorationDelta.frames=installerFrames;restorationDelta.ready_pin_frames=rf.frames;restorationDelta.whole_forward_inverse=true;
+ files["RESTORATION_DELTA.json"]=json(restorationDelta);
+ const contract=JSON.parse(files["CONTROL_REVIEW_CONTRACT.json"]);
+ for(const [role,row]of Object.entries(contract.roles)){const name=row.path.slice(I.prefix.length+1),body=get(name);if(body!==undefined)Object.assign(row,H(body));}
+ contract.status="PENDING_ACTUAL_SOURCE_BINDING_AND_TWO_CURRENT_CONTROLS";contract.actual_data_core=data.sha;contract.actual_installer_core=null;
+ contract.review_requirements=contract.review_requirements.map(x=>x.startsWith("Verify literal719 historical cache")?"Verify all721 conditional cache entries unchanged, plus19 actual received-pair origins. Current cache740 addresses/191 commits/63 opaque members; all111 physical legacy destinations remain exact.":x.startsWith("Only Root freezes")?"Only Root freezes the five scope fields. Actual141 custody is admitted, while future activation/run/job and current non-author controls remain unresolved.":x);
+ files["CONTROL_REVIEW_CONTRACT.json"]=json(contract);
+ const readiness=JSON.parse(files["READINESS.json"]);Object.assign(readiness,{status:"SOURCE_READY_CURRENT_CONTROLS_AND_ROOT_FREEZE_PENDING",actual141_custody_ready:true,actual_origin_cache_ready:true,actual_data_snapshot:data.sha,root_custody_admission:clone(admission),physical_binding_qualification:"All111 exact physical destinations and740 cache leaves authenticated in actual DATA67d3; executable children must preserve them.",qualification:"Actual accepted-pair descriptor/carrier/Root admission is complete. Current source binding, two distinct operational controls, the fixed fresh intake parser and Root freeze remain required. Future native result is unresolved."});files["READINESS.json"]=json(readiness);
+ const restoration=JSON.parse(files["RESTORATION_CONTRACT.json"]);Object.assign(restoration,{status:"ACTUAL141_CUSTODY_SOURCE_BOUND",ready_provider_count:141,descriptor:clone(desc),carrier:clone(ready.plan.groups[0].carrier),root_admission:clone(admission),new_restorer_pin:H(files["restore_received_task51_high_family.py"]),qualification:"Exact139 input plus2 admitted received providers, original139 context, six original receipts and17 selected members. All transport origins are actual; current preparation executes no restoration or proof."});files["RESTORATION_CONTRACT.json"]=json(restoration);
+ const prep=JSON.parse(files["PREPARATION_STATE.json"]);prep.status="SOURCE_READY_UNARMED_CURRENT_CONTROLS_PENDING";prep.scope.retained_ready=141;prep.data_commit=data.sha;prep.root_custody_admission=clone(admission);prep.fresh_intake_parser_status="PREPARATION_REQUIRED_BEFORE_ROOT_ACTIVATION";files["PREPARATION_STATE.json"]=json(prep);
+ const closure=JSON.parse(files["SELECTED_SOURCE_CLOSURE.json"]);closure.status="CURRENT_SOURCE_API_CLOSURE_ACTUAL141_CUSTODY";closure.ready_retained_provider_count=141;closure.additional_import_only=clone(ready.union.providers.slice(139));closure.qualification="The exact six current source/audit/genuine triples are retained. The first2 accepted targets have actual received portable custody and are import-only; no other mathematical source is selected.";files["SELECTED_SOURCE_CLOSURE.json"]=json(closure);
+ files["CHECKPOINT.md"]="# Exact six-module retry over admitted141\n\nThe current prepared source uses the repaired NineFifteenOneTenIncoming and the five unattempted suffix modules, in their original order:6 modules,15 complete endpoints,18 native stages. The original first2 accepted modules are import-only.\n\nThe complete139 provider rows remain literal; Root admission844d binds the accepted pair through descriptor9d04 and carrier64c9. All141 project projections are regenerated, with147 nodes/287 P196 edges,740 cache leaves and111 physical legacy destinations.\n\nThis author packet is source-only. No controller, installer, native proof, transcript parser, original endpoint, archive or ref operation has run. Future execution identity, current non-author controls and Root freeze remain pending. The fresh fixed-six parser must be bound before activation.\n";
+ return {files,scope,cacheBinding,controller,frames,inputPins:pins,roles:contract.roles,contract,bindings,stage:H(stage.text),installerFrames,installerUtilities:utilities.length,readerFrames:reader.frames,controlFiles:initial.controlFiles,executableFiles:initial.executableFiles,targetDescriptorSha:initial.targetDescriptorSha,readyRestorerFrames:rf.frames};
+}
+module.exports={build};
