@@ -1,0 +1,165 @@
+import LiteralSplitMaximalRuns
+namespace Fusion196.LiteralAnchorSplitCriterion
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger
+open Fusion196.LiteralGrowthTrimPalette Fusion196.LiteralGrowthTrimSuffix
+open Fusion196.LiteralMixedPaletteReverse Fusion196.LiteralLongStablePortGate
+open Fusion196.LiteralMixedMarkerStock Fusion196.LiteralStableNormalize
+open Fusion196.LiteralNormalizedTrimLedger Fusion196.LiteralSplitMaximalRuns
+open Fusion196.UnaryExponentPeriod Fusion196.LiteralGrowthReject
+open Native610.StableAlphabetLocalization
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem marker_factor_has_source_separator (x : Nat) (hx : x=6∨x=12)
+    (a : List Nat) (p : Nat×Nat) (hm : marker (toggleSix x)∈a) :
+    ∃ z∈mixedBackWord x a p,z≠x := by
+  have hn : marker (toggleSix x)≠toggleSix x := by rcases hx with rfl|rfl <;> decide
+  induction a generalizing p with
+  | nil => simp at hm
+  | cons b a ih =>
+    rcases List.mem_cons.mp hm with he|he
+    · refine ⟨mixedBackLetter x b p,by simp [mixedBackWord],?_⟩
+      rw [←he]
+      simp only [mixedBackLetter,hn,if_false]
+      have hbad := marker_input_outside x p.1 hx
+      intro h
+      apply hbad
+      rw [h]
+      rcases hx with rfl|rfl <;> decide
+    · obtain ⟨z,hz,hzx⟩ := ih (mixedBackPort x b p) he
+      exact ⟨z,by simp [mixedBackWord,hz],hzx⟩
+
+theorem palette_no_marker_is_replicate (x : Nat) (hx : x=6∨x=12)
+    (a : List Nat) (ha : ∀ z∈a,Palette (toggleSix x) z)
+    (hm : marker (toggleSix x)∉a) :
+    a=List.replicate a.length (toggleSix x) := by
+  induction a with
+  | nil => rfl
+  | cons b a ih =>
+    have hb := ha b (by simp)
+    have hb' : b=toggleSix x := by
+      rcases hb with h|h
+      · exact h
+      · exact False.elim (hm (by simp [h]))
+    have htail := ih (fun z hz=>ha z (by simp [hz])) (by intro h; exact hm (by simp [h]))
+    simp only [List.length_cons,List.replicate_succ]
+    rw [hb',←htail]
+
+theorem cap_word_two_maximal_from_reverse (C : LimitCap) (j T : Nat)
+    (a b : List Nat) (hj : 0<j) (hT : 0<T)
+    (he : C.left.reverse=a++List.replicate T C.symbol++b)
+    (ha : ∃ z∈a,z≠C.symbol) :
+    TwoMaximalRuns (C.word j).pairs C.symbol T j := by
+  have hr : (C.word j).pairs.reverse=C.right.pairs.reverse++List.replicate j C.symbol++a++List.replicate T C.symbol++b := by
+    simp [LimitCap.word,bandFamily,List.reverse_append,List.reverse_replicate,he,List.append_assoc]
+  have ht := split_run_extend C.symbol j T C.right.pairs.reverse a b hj hT ha
+  rw [←hr] at ht
+  simpa using two_maximal_runs_reverse _ _ _ _ ht
+
+theorem cap_word_joined_from_reverse (C : LimitCap) (j T : Nat)
+    (a b : List Nat)
+    (he : C.left.reverse=a++List.replicate T C.symbol++b)
+    (ha : ∀ z∈a,z=C.symbol) :
+    (C.word j).pairs=b.reverse++List.replicate (j+a.length+T) C.symbol++C.right.pairs := by
+  have hr : (C.word j).pairs.reverse=C.right.pairs.reverse++List.replicate j C.symbol++a++List.replicate T C.symbol++b := by
+    simp [LimitCap.word,bandFamily,List.reverse_append,List.reverse_replicate,he,List.append_assoc]
+  rw [same_run_merge _ _ _ _ _ _ ha] at hr
+  simpa [List.reverse_append,List.reverse_replicate,List.append_assoc] using congrArg List.reverse hr
+
+/-- Exact split at a mixed palette factor with a known paired
+long pure source subrun. Marker present: two distinct maximal
+runs in each actual finite physical realization of the anchor.
+Marker absent: the indicated two portions are ONE literal run.
+This is not cofinal incidence of the marker-present branch. -/
+theorem flat_anchor_split_or_join (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C)
+    (T j : Nat) (hT : 0<T) (hj : 0<j)
+    (a b tail p : List Nat)
+    (hpal : ∀ z∈a,Palette (toggleSix C.symbol) z)
+    (he : (advance C).left.reverse=
+      toggleSix C.symbol::(a++List.replicate T (toggleSix C.symbol)++b)++tail)
+    (hsrc : C.left.reverse=
+      mixedBackWord C.symbol a (C.symbol/10,C.symbol/10)++List.replicate T C.symbol++
+        mixedBackWord C.symbol b (C.symbol/10,C.symbol/10)++p.reverse) :
+    let D := advance C
+    Physical (C.word (j+2)) ∧ Physical (D.word j) ∧ Step (C.word (j+2)) (D.word j) ∧
+    (marker (toggleSix C.symbol)∈a →
+      TwoMaximalRuns (C.word (j+2)).pairs C.symbol T (j+2) ∧
+      TwoMaximalRuns (D.word j).pairs D.symbol T j) ∧
+    (marker (toggleSix C.symbol)∉a →
+      (C.word (j+2)).pairs=(mixedBackWord C.symbol b (C.symbol/10,C.symbol/10)++p.reverse).reverse++
+        List.replicate (j+2+a.length+T) C.symbol++C.right.pairs ∧
+      (D.word j).pairs=(b++tail).reverse++List.replicate (j+1+a.length+T) D.symbol++D.right.pairs) := by
+  let D := advance C
+  have hcert := advance_cert C hp hs
+  have hDy : D.symbol=toggleSix C.symbol := hcert.toggle
+  have hstep := hcert.lift j
+  have hphys := (band_legal_one C.left C.symbol C.right (j+2) (by omega) hp).1
+  have hphysD := (band_legal_one D.left D.symbol D.right j hj hcert.physical).1
+  have hsSrc : C.left.reverse=mixedBackWord C.symbol a (C.symbol/10,C.symbol/10)++
+      List.replicate T C.symbol++(mixedBackWord C.symbol b (C.symbol/10,C.symbol/10)++p.reverse) := by
+    simpa [List.append_assoc] using hsrc
+  have hsDst : D.left.reverse=(D.symbol::a)++List.replicate T D.symbol++(b++tail) := by
+    change (advance C).left.reverse=_ 
+    rw [hDy]
+    simpa [List.append_assoc] using he
+  refine ⟨hphys,hphysD,hstep,?_,?_⟩
+  · intro hm
+    have hsource := marker_factor_has_source_separator C.symbol hs a (C.symbol/10,C.symbol/10) hm
+    have hne : marker (toggleSix C.symbol)≠D.symbol := by
+      rw [hDy]
+      rcases hs with h|h <;> rw [h] <;> decide
+    exact ⟨cap_word_two_maximal_from_reverse C _ T _ _ (by omega) hT hsSrc hsource,
+      cap_word_two_maximal_from_reverse D j T _ _ hj hT hsDst
+        ⟨marker (toggleSix C.symbol),by simp [hm],hne⟩⟩
+  · intro hm
+    have ha := palette_no_marker_is_replicate C.symbol hs a hpal hm
+    have hb : mixedBackWord C.symbol a (C.symbol/10,C.symbol/10)=List.replicate a.length C.symbol := by
+      conv => lhs; rw [ha]
+      exact stable_block_at_true_port C.symbol a.length hs
+    have hsrcAll : ∀ z∈mixedBackWord C.symbol a (C.symbol/10,C.symbol/10),z=C.symbol := by
+      rw [hb]
+      intro z hz
+      exact (List.mem_replicate.mp hz).2
+    have hdstAll : ∀ z∈D.symbol::a,z=D.symbol := by
+      intro z hz
+      rcases List.mem_cons.mp hz with hz|hz
+      · exact hz
+      · rw [ha] at hz
+        exact (List.mem_replicate.mp hz).2.trans hDy.symm
+    have h1 := cap_word_joined_from_reverse C (j+2) T _ _ hsSrc hsrcAll
+    have h2 := cap_word_joined_from_reverse D j T _ _ hsDst hdstAll
+    rw [hb,List.length_replicate] at h1
+    exact ⟨h1,by simpa [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using h2⟩
+
+/-- Growth absorbs the entire trailing palette into a literal
+stable suffix of the next original left, hence into the marked
+core in every finite lift. This is exact even if preceding
+palette contained intervening markers and two separate runs. -/
+theorem growth_palette_literal_merger (D : LimitCap)
+    (hp : Physical (D.word 1)) (hs : StableSix D) (hg : sampleOverflow D=1)
+    (K j : Nat) (hK : K≤paletteCount D.symbol D.left.reverse) :
+    ∃ p n, K≤n ∧
+      (advance D).left=p++List.replicate n (toggleSix D.symbol) ∧
+      ((advance D).word j).pairs=p++List.replicate (n+j) (toggleSix D.symbol)++(advance D).right.pairs ∧
+      Step (D.word (j+2)) ((advance D).word j) := by
+  let E := advance D
+  let z := stripHead E.symbol E.left.reverse
+  have hz : z.1=paletteCount D.symbol D.left.reverse := growth_trim_palette_exact D hp hs hg
+  have hEy : E.symbol=toggleSix D.symbol := (advance_cert D hp hs).toggle
+  have hleft : E.left=z.2.reverse++List.replicate z.1 (toggleSix D.symbol) := by
+    have h := congrArg List.reverse (stripHead_decomp E.symbol E.left.reverse)
+    simpa [z,hEy,List.reverse_append,List.reverse_replicate] using h
+  refine ⟨z.2.reverse,z.1,by omega,hleft,?_,(advance_cert D hp hs).lift j⟩
+  change (E.word j).pairs=_
+  simp [LimitCap.word,bandFamily,hleft,hEy,←List.replicate_append_replicate,List.append_assoc,E]
+
+#print axioms marker_factor_has_source_separator
+#print axioms palette_no_marker_is_replicate
+#print axioms cap_word_two_maximal_from_reverse
+#print axioms cap_word_joined_from_reverse
+#print axioms flat_anchor_split_or_join
+#print axioms growth_palette_literal_merger
+end Fusion196.LiteralAnchorSplitCriterion

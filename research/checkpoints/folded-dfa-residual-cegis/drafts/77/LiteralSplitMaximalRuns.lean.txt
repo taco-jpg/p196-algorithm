@@ -1,0 +1,86 @@
+import LiteralSynchronizedLongPalette
+namespace Fusion196.LiteralSplitMaximalRuns
+open Fusion196.LiteralStableNormalize
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Two literal maximal homogeneous runs, with exact left/right
+boundary tests and a nonempty, non-x-ended separating word.
+The two runs have lengths at least m,n. This definition is
+for a literal list, not a claim of occurrence in the actual196 orbit. -/
+def TwoMaximalRuns (xs : List Nat) (x m n : Nat) : Prop :=
+  ∃ (p gap s : List Nat) (i j : Nat),
+    0<i ∧ 0<j ∧ m≤i ∧ n≤j ∧
+    xs=p++List.replicate i x++gap++List.replicate j x++s ∧
+    p.reverse.head?≠some x ∧ gap≠[] ∧ gap.head?≠some x ∧
+    gap.reverse.head?≠some x ∧ s.head?≠some x
+
+theorem split_run_extend (x m n : Nat) (P a Q : List Nat)
+    (hm : 0<m) (hn : 0<n) (ha : ∃ z∈a,z≠x) :
+    TwoMaximalRuns (P++List.replicate m x++a++List.replicate n x++Q) x m n := by
+  let l := stripHead x P.reverse
+  let u := stripHead x a
+  let v := stripHead x u.2.reverse
+  let r := stripHead x Q
+  let gap := v.2.reverse
+  have hP : P=l.2.reverse++List.replicate l.1 x := by
+    have h := congrArg List.reverse (stripHead_decomp x P.reverse)
+    simpa [l,List.reverse_append,List.reverse_replicate] using h
+  have ha1 : a=List.replicate u.1 x++u.2 := stripHead_decomp x a
+  have ha2 : u.2=gap++List.replicate v.1 x := by
+    have h := congrArg List.reverse (stripHead_decomp x u.2.reverse)
+    simpa [gap,v,List.reverse_append,List.reverse_replicate] using h
+  have hQ : Q=List.replicate r.1 x++r.2 := stripHead_decomp x Q
+  have hgap : gap≠[] := by
+    intro hnil
+    obtain ⟨z,hz,hne⟩ := ha
+    rw [ha1,ha2,hnil] at hz
+    simp only [List.nil_append,List.mem_append,List.mem_replicate] at hz
+    rcases hz with h|h <;> omega
+  have hhead : gap.head?≠some x := by
+    have hu := stripHead_remainder x a
+    change u.2.head?≠some x at hu
+    rw [ha2] at hu
+    cases he : gap with
+    | nil => contradiction
+    | cons b bs => simpa [he] using hu
+  refine ⟨l.2.reverse,gap,r.2,l.1+m+u.1,v.1+n+r.1,by omega,by omega,by omega,by omega,?_,?_,hgap,hhead,?_,?_⟩
+  · rw [hP,ha1,ha2,hQ]
+    simp only [←List.replicate_append_replicate,List.append_assoc]
+  · simpa [l] using stripHead_remainder x P.reverse
+  · simpa [gap,v] using stripHead_remainder x u.2.reverse
+  · exact stripHead_remainder x Q
+
+/-- No intervening different coefficient: the indicated two
+blocks are literally ONE homogeneous interval. They could extend
+into their outside contexts. -/
+theorem same_run_merge (x m n : Nat) (P a Q : List Nat)
+    (ha : ∀ z∈a,z=x) :
+    P++List.replicate m x++a++List.replicate n x++Q=
+      P++List.replicate (m+a.length+n) x++Q := by
+  have h : a=List.replicate a.length x := by
+    induction a with
+    | nil => rfl
+    | cons b bs ih =>
+      have hb := ha b (by simp)
+      have hbs := ih (fun z hz=>ha z (by simp [hz]))
+      simp only [List.length_cons,List.replicate_succ]
+      rw [hb,←hbs]
+  rw [h]
+  simp [←List.replicate_append_replicate,List.append_assoc,Nat.add_assoc]
+
+/-- Reversal changes the order of the two certified maximal
+literal runs, not their boundary/maximality semantics. -/
+theorem two_maximal_runs_reverse (xs : List Nat) (x m n : Nat)
+    (h : TwoMaximalRuns xs x m n) : TwoMaximalRuns xs.reverse x n m := by
+  obtain ⟨p,gap,s,i,j,hi,hj,hm,hn,he,hp,hgap,hgl,hgr,hs⟩ := h
+  refine ⟨s.reverse,gap.reverse,p.reverse,j,i,hj,hi,hn,hm,?_,?_,?_,hgr,?_,hp⟩
+  · rw [he]; simp [List.reverse_append,List.reverse_replicate,List.append_assoc]
+  · simpa using hs
+  · intro hz; exact hgap (by simpa using congrArg List.reverse hz)
+  · simpa using hgl
+
+#print axioms two_maximal_runs_reverse
+#print axioms split_run_extend
+#print axioms same_run_merge
+end Fusion196.LiteralSplitMaximalRuns
