@@ -1,0 +1,143 @@
+import LiteralMixedClockRectangle
+namespace Fusion196.LiteralSmallColorRectangle
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.PhysicalLanguage
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLinearSafe
+open Fusion196.LiteralLimitAnchor Fusion196.LiteralLimitRectangle
+open Fusion196.LiteralMixedClockTransport Fusion196.CofinalCounterModes
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- For unbounded crossed acceptance the time residue is
+UNNECESSARY. The right cap carries its own shifted exponent class.
+Only the original DFA left state and stable symbol must agree. -/
+abbrev SmallColor (N : Nat) := Fin N × Bool
+
+def smallColor {N : Nat} (M : DFA N) (C : LimitCap) (d : Nat) : SmallColor N :=
+  ⟨M.run M.start (capAt C d).left,decide ((capAt C d).symbol=6)⟩
+
+def smallColors (N : Nat) : List (SmallColor N) :=
+  (List.finRange N).flatMap (fun q=>[false,true].map (fun b=>(q,b)))
+
+theorem smallColors_length (N : Nat) : (smallColors N).length=2*N := by
+  have h : ∀ xs : List (Fin N),
+      (xs.flatMap (fun q=>[false,true].map (fun b=>(q,b)))).length=2*xs.length := by
+    intro xs
+    induction xs with
+    | nil => rfl
+    | cons q xs ih =>
+      rw [List.flatMap_cons,List.length_append,ih]
+      simp
+      omega
+  unfold smallColors
+  rw [h]
+  simp
+
+theorem smallColor_mem {N : Nat} (M : DFA N) (C : LimitCap) (d : Nat) :
+    smallColor M C d∈smallColors N := by
+  unfold smallColors
+  let c := smallColor M C d
+  refine List.mem_flatMap.mpr ⟨c.1,fin_mem_finRange c.1,?_⟩
+  apply List.mem_map.mpr
+  refine ⟨c.2,?_,rfl⟩
+  cases c.2 <;> simp
+
+theorem cofinal_small_color {N : Nat} (M : DFA N) (C : LimitCap) :
+    ∃ c : SmallColor N,∀ B,∃ d,B≤d ∧ smallColor M C d=c := by
+  let P : SmallColor N→Nat→Prop := fun c B=>∃ d,B≤d ∧ smallColor M C d=c
+  have hmono : ∀ c B D,B≤D → P c D → P c B := by
+    intro c B D hb h
+    obtain ⟨d,hd,he⟩ := h
+    exact ⟨d,by omega,he⟩
+  have h : ∀ B,∃ c∈smallColors N,P c B := by
+    intro B
+    exact ⟨smallColor M C B,smallColor_mem M C B,B,by omega,rfl⟩
+  obtain ⟨c,_,hc⟩ := finite_cofinal (smallColors N) P hmono h
+  exact ⟨c,hc⟩
+
+theorem small_color_fields {N : Nat} (M : DFA N) (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C)
+    (d e : Nat) (heq : smallColor M C d=smallColor M C e) :
+    M.run M.start (capAt C d).left=M.run M.start (capAt C e).left ∧
+      (capAt C d).symbol=(capAt C e).symbol := by
+  have hq := congrArg Prod.fst heq
+  have hb := congrArg Prod.snd heq
+  change M.run M.start (capAt C d).left=M.run M.start (capAt C e).left at hq
+  change decide ((capAt C d).symbol=6)=decide ((capAt C e).symbol=6) at hb
+  have hd := (capAt_physical_stable C hp hs d).2
+  have he := (capAt_physical_stable C hp hs e).2
+  change (capAt C d).symbol=6∨(capAt C d).symbol=12 at hd
+  change (capAt C e).symbol=6∨(capAt C e).symbol=12 at he
+  refine ⟨hq,?_⟩
+  rcases hd with hd|hd <;> rcases he with he|he <;> simp [hd,he] at hb ⊢
+
+/-- Cross left d with right e at its OWN shifted residue (time e).
+The two time colors need not agree. This is stronger than the
+same-exponent symmetric rectangle, and makes no claim the other
+orientation accepts this particular exponent. -/
+theorem small_cross_right_anchor_accept {N : Nat} (M : DFA N) (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C) (r : Nat)
+    (hA : AnchorAccept M C r) (d e m : Nat)
+    (heq : smallColor M C d=smallColor M C e) (hm : N≤m)
+    (hr : offsetResidue N (m+2*e)=r) :
+    M.accepts ((crossedCap C d e).word m) := by
+  obtain ⟨hq,hx⟩ := small_color_fields M C hp hs d e heq
+  have ha := hA e m hm hr
+  change M.accepts (bandFamily (capAt C d).left (capAt C d).symbol (capAt C e).right m)
+  change M.accepts (bandFamily (capAt C e).left (capAt C e).symbol (capAt C e).right m) at ha
+  unfold DFA.accepts bandFamily at *
+  simp only [DFA.run_append] at ha ⊢
+  rwa [hq,hx]
+
+/-- Exact unbounded accepted exponents for each cross even with
+different time residue, hence original LinearBadFree. Physical
+mixed caps already verified independently of matched state. -/
+theorem small_cross_linear {N : Nat} (M : DFA N) (hc : Closed M) (hsafe : Safe M)
+    (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (r : Nat) (hr : r<commonPeriod N) (hA : AnchorAccept M C r)
+    (d e : Nat) (heq : smallColor M C d=smallColor M C e) :
+    LinearBadFree (crossedCap C d e).left (crossedCap C d e).symbol (crossedCap C d e).right := by
+  have hphys := (crossed_cap_physical_stable C hp hs d e).1
+  apply unbounded_accepted_linear_badfree M hc hsafe _ _ _ hphys
+  intro L
+  obtain ⟨m,hm,hres⟩ := shifted_residue_unbounded N r hr e L
+  exact ⟨m,by omega,small_cross_right_anchor_accept M C hp hs r hA d e m heq (by omega) hres⟩
+
+/-- Same 2N color forbids original BadWord at ANY future depth of
+either mixed-clock orientation, not just a fixed-depth observation.
+This is a finite coloring necessity of the virtual mixed-conflict
+graph, without a same output exponent requirement. -/
+theorem small_mixed_never_bad {N : Nat} (M : DFA N) (hc : Closed M) (hsafe : Safe M)
+    (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (r : Nat) (hr : r<commonPeriod N) (hA : AnchorAccept M C r)
+    (d e j : Nat) (heq : smallColor M C d=smallColor M C e) :
+    ¬FiniteBad ((mixedClockProfile C d e j).word 1) := by
+  have hlin := small_cross_linear M hc hsafe C hp hs r hr hA d e heq
+  have hcross := crossed_cap_physical_stable C hp hs d e
+  rw [←mixed_clock_profile_eq C hp hs d e j]
+  exact capAt_never_bad _ hcross.2 hlin j
+
+def MixedConflict (C : LimitCap) (d e : Nat) : Prop :=
+  ∃ j, FiniteBad ((mixedClockProfile C d e j).word 1) ∨
+      FiniteBad ((mixedClockProfile C e d j).word 1)
+
+theorem small_color_separates_conflict {N : Nat} (M : DFA N) (hc : Closed M) (hsafe : Safe M)
+    (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (r : Nat) (hr : r<commonPeriod N) (hA : AnchorAccept M C r)
+    (d e : Nat) (hconf : MixedConflict C d e) :
+    smallColor M C d≠smallColor M C e := by
+  intro heq
+  obtain ⟨j,hbad|hbad⟩ := hconf
+  · exact small_mixed_never_bad M hc hsafe C hp hs r hr hA d e j heq hbad
+  · exact small_mixed_never_bad M hc hsafe C hp hs r hr hA e d j heq.symm hbad
+
+#print axioms smallColors_length
+#print axioms smallColor_mem
+#print axioms cofinal_small_color
+#print axioms small_color_fields
+#print axioms small_cross_right_anchor_accept
+#print axioms small_cross_linear
+#print axioms small_mixed_never_bad
+#print axioms small_color_separates_conflict
+end Fusion196.LiteralSmallColorRectangle
