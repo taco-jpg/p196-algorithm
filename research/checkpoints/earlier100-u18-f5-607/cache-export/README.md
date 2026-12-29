@@ -29,8 +29,9 @@ it is not a new verification claim.
 Version3 proposes exactly this one-provider manifest rebinding. The script is
 unchanged, the closure is still98=85 exports+13 held common providers, and every
 current source hash matches all six passed reports. Its inactive workflow and
-five frozen texts were uploaded and read back exactly. Independent technical
-review is pending; no third activation is claimed by this checkpoint.
+five frozen texts were uploaded and read back exactly. Manager599's independent technical
+review2debdd26 passed. This checkpoint performs one third export-only activation
+with exact prelaunch2a521691. Its actual outcome remains pending.
 
 ## Exact acceptance conditions
 
