@@ -1,0 +1,12 @@
+import HCActualDeepPeriodicTail
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check deepBlockRepeat
+#print axioms deepBlockRepeat
+#check deepBlockRepeat_run
+#print axioms deepBlockRepeat_run
+#check actual_growth_tail_periodic_block
+#print axioms actual_growth_tail_periodic_block
+#check actual_growth_tail_periodic_prefixes
+#print axioms actual_growth_tail_periodic_prefixes
+#check original_growth_deep_entry_or_periodic_safe_prefixes
+#print axioms original_growth_deep_entry_or_periodic_safe_prefixes
