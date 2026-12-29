@@ -1,0 +1,143 @@
+import LiteralMaximalWholeSkeleton
+import LiteralSimultaneousSeamLink
+namespace Fusion196.LiteralRunLayout
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.LiteralDeterministicLimit
+open Fusion196.CanonicalRLEUnique Fusion196.CofinalCounterModes
+open Fusion196.LiteralRunModeGeometry Fusion196.LiteralMaximalCofinalRuns
+open Fusion196.LiteralCofinalRightSkeleton Fusion196.LiteralCofinalSeamTrace
+open Fusion196.LiteralHalfSeam Fusion196.LiteralCofinalSeamRealization
+open Fusion196.LiteralSimultaneousSeamLink
+open Native610.SixTemporalInterior (A)
+set_option autoImplicit false
+set_option Elab.async false
+
+structure Block where
+  core : Run
+  after : List Run
+
+def Block.shape (b : Block) : Nat×List Run := (b.core.1,b.after)
+def Block.word (b : Block) : List Nat := List.replicate b.core.2 b.core.1++renderRuns b.after
+
+def skeletonPlan : List Slot→List Run×List (Nat×List Run)
+  | []=> ([],[])
+  | (x,.fixed n)::sk =>
+    let q:=skeletonPlan sk
+    ((x,n)::q.1,q.2)
+  | (x,.varying)::sk =>
+    let q:=skeletonPlan sk
+    ([],(x,q.1)::q.2)
+
+theorem skeleton_plan_length (sk : List Slot) :
+    (skeletonPlan sk).2.length=varyingCount sk := by
+  induction sk with
+  | nil => rfl
+  | cons s sk ih =>
+    rcases s with ⟨x,m⟩
+    cases m <;> simp [skeletonPlan,varyingCount] at ih ⊢ <;> omega
+
+/-- The selected canonical run list splits into fixed prefix and
+exact sequence of varying cores followed by fixed literal gap
+runs. Only core lengths vary, every gap is literally fixed,
+including the final suffix. -/
+theorem fit_block_layout (sk : List Slot) (rs : List Run) (B : Nat) (h : RunsFit sk rs B) :
+    ∃ bs : List Block,bs.map Block.shape=(skeletonPlan sk).2∧
+      rs=(skeletonPlan sk).1++bs.flatMap (fun b=>b.core::b.after) ∧
+      (∀ b∈bs,B≤b.core.2) := by
+  induction sk generalizing rs with
+  | nil =>
+    cases rs with
+    | nil => exact ⟨[],rfl,rfl,by simp⟩
+    | cons a rs => exact False.elim h
+  | cons s sk ih =>
+    cases rs with
+    | nil => exact False.elim h
+    | cons r rs =>
+      obtain ⟨bs,hshape,hr,hbl⟩:=ih rs h.2.2
+      obtain ⟨x,md⟩:=s
+      obtain ⟨y,n⟩:=r
+      have hxy : x=y:=h.1
+      subst y
+      cases md with
+      | fixed a =>
+        have hn : n=a:=h.2.1
+        subst n
+        exact ⟨bs,hshape,by simp [skeletonPlan,hr],hbl⟩
+      | varying =>
+        have hn : B≤n:=h.2.1
+        let b : Block := ⟨(x,n),(skeletonPlan sk).1⟩
+        refine ⟨b::bs,?_,?_,?_⟩
+        · simp [skeletonPlan,b,Block.shape,hshape]
+        · simp [skeletonPlan,b,hr]
+        · intro q hq
+          rcases List.mem_cons.mp hq with rfl|hq
+          · exact hn
+          · exact hbl q hq
+
+theorem render_block_layout (bs : List Block) :
+    renderRuns (bs.flatMap (fun b=>b.core::b.after))=bs.flatMap Block.word := by
+  induction bs with
+  | nil => rfl
+  | cons b bs ih =>
+    rw [List.flatMap_cons,render_append_runs,ih,List.flatMap_cons]
+    rfl
+
+theorem fit_layout_word (sk : List Slot) (rs : List Run) (B : Nat) (h : RunsFit sk rs B) :
+    ∃ bs : List Block,bs.map Block.shape=(skeletonPlan sk).2∧
+      bs.length=varyingCount sk∧
+      renderRuns rs=renderRuns (skeletonPlan sk).1++bs.flatMap Block.word∧
+      ∀ b∈bs,B≤b.core.2 := by
+  obtain ⟨bs,hs,hr,hbl⟩:=fit_block_layout sk rs B h
+  refine ⟨bs,hs,?_,?_,hbl⟩
+  · rw [←skeleton_plan_length sk,←hs,List.length_map]
+  · rw [hr,render_append_runs,render_block_layout]
+
+def defaultBlock : Block := ⟨(0,0),[]⟩
+def blockAt (bs : List Block) (i : Nat) : Block := bs[i]?.getD defaultBlock
+def layoutSeam (bs : List Block) (i : Nat) : Seam :=
+  ⟨(blockAt bs i).core.1,(blockAt bs (i+1)).core.1,renderRuns (blockAt bs i).after⟩
+def layoutPlace (p : List Nat) (bs : List Block) (i : Nat) : Place :=
+  ⟨p.length+((bs.take i).flatMap Block.word).length+(blockAt bs i).core.2,
+    (blockAt bs i).core.2,(blockAt bs (i+1)).core.2⟩
+
+theorem blockAt_eq (bs : List Block) (i : Nat) (hi : i<bs.length) : blockAt bs i=bs[i] := by
+  simp [blockAt,List.getElem?_eq_getElem hi]
+
+theorem layout_linked (p : List Nat) (bs : List Block) (i : Nat) (hi : i+1<bs.length) :
+    Linked (layoutSeam bs i) (layoutSeam bs (i+1)) (layoutPlace p bs i) (layoutPlace p bs (i+1)) := by
+  refine ⟨rfl,rfl,?_⟩
+  unfold layoutPlace layoutSeam
+  rw [List.take_succ_eq_append_getElem (by omega : i<bs.length),List.flatMap_append,List.flatMap_cons,List.flatMap_nil,List.append_nil]
+  rw [←blockAt_eq bs i (by omega)]
+  simp [Block.word]
+  omega
+
+theorem layout_word_factor (p : List Nat) (bs : List Block) (i : Nat) (hi : i+1<bs.length) :
+    ∃ q : List Nat,p++bs.flatMap Block.word=
+      (p++(bs.take i).flatMap Block.word)++
+      List.replicate (blockAt bs i).core.2 (blockAt bs i).core.1++
+      renderRuns (blockAt bs i).after++
+      List.replicate (blockAt bs (i+1)).core.2 (blockAt bs (i+1)).core.1++q := by
+  have hd:=List.drop_eq_getElem_cons (l:=bs) (i:=i) (by omega)
+  have hd':=List.drop_eq_getElem_cons (l:=bs) (i:=i+1) hi
+  rw [hd',←blockAt_eq bs i (by omega),←blockAt_eq bs (i+1) hi] at hd
+  have he:=List.take_append_drop i bs
+  rw [hd] at he
+  refine ⟨renderRuns (blockAt bs (i+1)).after++(bs.drop (i+1+1)).flatMap Block.word,?_⟩
+  conv => lhs; rw [←he,List.flatMap_append,List.flatMap_cons,List.flatMap_cons]
+  simp [Block.word,List.append_assoc]
+
+/-- Every adjacent pair in the literal selected core layout
+is an original placed seam in the same folded-half starting
+row, with exactly each entire shared varying run as margin. -/
+theorem layout_placed (w : Word) (hp : Physical w) (p : List Nat) (bs : List Block)
+    (he : w.pairs=p++bs.flatMap Block.word) (i : Nat) (hi : i+1<bs.length) :
+    Placed (wordRow w hp) 0 (layoutSeam bs i) (layoutPlace p bs i) := by
+  obtain ⟨q,hq⟩:=layout_word_factor p bs i hi
+  have hword := he.trans hq
+  have hs:=wordRow_half_gap w hp (p++(bs.take i).flatMap Block.word) q
+    (renderRuns (blockAt bs i).after) (blockAt bs i).core.1 (blockAt bs (i+1)).core.1
+    (blockAt bs i).core.2 (blockAt bs (i+1)).core.2 hword
+  simpa [Placed,layoutSeam,layoutPlace] using hs
+
+end Fusion196.LiteralRunLayout

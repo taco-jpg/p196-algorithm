@@ -1,0 +1,89 @@
+import LiteralMaximalSeamFamily
+namespace Fusion196.LiteralMaximalFamilyRecurrence
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Fusion196.PhysicalLanguage
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralStableNormalize
+open Fusion196.LiteralNormalizedLeft Fusion196.LiteralLimitLedger Fusion196.LiteralSixStockTransfer
+open Fusion196.CanonicalRLEUnique Fusion196.CofinalCounterModes Fusion196.LiteralRunModeGeometry
+open Fusion196.LiteralMaximalCofinalRuns Fusion196.LiteralMaximalSeamFamily
+open Fusion196.LiteralCofinalSeamTrace Fusion196.LiteralCofinalSeamRealization
+open Fusion196.LiteralSeamStock Fusion196.LiteralSimultaneousSeamLink Fusion196.LiteralJointSeamReturn
+open Native610.OppositeVirtual Native610.StableStockResize
+open Native610.SixTemporalInterior (A)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- An exact finite common physical witness for the whole seam
+family. Distinctness of selected reservoir slots at later times
+is deliberately NOT conflated with presence of their margins:
+a same-label empty seam may have coalesced. -/
+def FamilyWitness (C : LimitCap) (X : Nat→Seam) (g : Nat→Nat)
+    (K D B d : Nat) : Prop :=
+  ∃ k≥B+2*D+3,∃ hp : Physical ((capAt C d).word k),
+    let row:=wordRow ((capAt C d).word k) hp
+    (∀ t,t<D→rowOver row t=g t)∧
+    (∀ t,t≤D→(rowOrbit row t).word=(capAt C (d+t)).word (k-2*t))∧
+    ∀ t≤D,∃ q : Nat→Place,
+      (∀ j,j<K→Placed row t (seamAt (X j) g t) (q j)∧
+        B+2*(D-t)+3≤(q j).leftMargin∧B+2*(D-t)+3≤(q j).rightMargin)∧
+      ∀ j,j+1<K→
+        (q j).cut+(seamAt (X j) g t).body.length+(B+2*(D-t)+3)≤(q (j+1)).cut∧
+        (∀ a,(q j).cut+(seamAt (X j) g t).body.length≤a→a<(q (j+1)).cut→
+          (rowOrbit row t).col a=(seamAt (X j) g t).right)
+
+theorem family_uniform_seam_stock (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (X : Nat→Seam) (g : Nat→Nat) (K M S R U : Nat)
+    (hwin : ∀ D,SynchronizedSix C D M S R U)
+    (hreal : ∀ D,∃ d,FamilyWitness C X g K D 0 d) :
+    ∀ j,j<K→∀ t,sixOutsideCount (seamAt (X j) g t).body≤U∧
+      adjacentCount (seamAt (X j) g t).body≤R∧∀ c∈(seamAt (X j) g t).body,c≤18 := by
+  intro j hj t
+  obtain ⟨d,k,hk,hpk,hclock,hword,htrace⟩:=hreal t
+  obtain ⟨q,hq,hlink⟩:=htrace t (by omega)
+  have hsep:=(hq j hj).1
+  have hu:=uniform_virtual_six_stock C hp hs M S R U hwin (d+t) (k-2*t)
+  have hstock:=uniform_virtual_stock C hp hs M S R
+    (fun D=>synchronized_six_projects C D M S R U (hwin D)) (d+t) (k-2*t) (by omega)
+  have ha : adjacentCount (fullCoefficients ((capAt C (d+t)).word (k-2*t)))≤R := hstock.2.2.2
+  rw [←hword t (by omega)] at hu ha
+  exact local_seam_stock _ t (q j).cut _ _ (q j).leftMargin (q j).rightMargin _ hsep.1 hu ha
+
+/-- Fixed maximal-K canonical cofinal skeleton and a genuine
+periodic left clock give ONE simultaneously realized local seam
+family. If every member is bounded or becomes an absorbing
+empty same-label seam, the entire finite family has a common
+literal eventual period, a positive multiple of the original
+left period. This is conditional on the explicit boundedness/
+absorption premise, not a claim that maximality alone excludes
+compensating births after other seams merge. -/
+theorem maximal_family_conditional_recurrence (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (M S R U K i T : Nat) (hT : 0<T) (hK : 2≤K)
+    (hret : leftAt (leftState (normalize (capAt C i))) T=leftState (normalize (capAt C i)))
+    (hwin : ∀ D,SynchronizedSix C D M S R U)
+    (hco : CofinalRunCount C K) (hmax : ∀ J,CofinalRunCount C J→J≤K) :
+    ∃ (sk : List Slot) (r : Nat),varyingCount sk=K∧r<T∧
+      let X:=planSeam sk
+      let g:=fun t=>sampleOverflow (capAt C (i+r+t))
+      (∀ t,g (t+T)=g t)∧(∀ t,g t=0∨g t=1)∧
+      (∀ j,j<K-1→∀ t,sixOutsideCount (seamAt (X j) g t).body≤U∧
+        adjacentCount (seamAt (X j) g t).body≤R∧∀ c∈(seamAt (X j) g t).body,c≤18)∧
+      (∀ D B,∃ d≥B,i≤d∧(d-i)%T=r∧FamilyWitness C X g (K-1) D B d)∧
+      ((∀ j,j<K-1→
+        (∃ W,∀ t,(seamAt (X j) g t).body.length≤W)∨
+        ∃ u,(seamAt (X j) g u).right=(seamAt (X j) g u).left∧(seamAt (X j) g u).body=[])
+        → ∃ a q,0<a∧0<q∧∀ j,j<K-1→∀ t,
+          seamAt (X j) g (a+T*q+t)=seamAt (X j) g (a+t)) := by
+  obtain ⟨sk,r,hsk,hr,hper,hbit,hstable,hreal⟩:=
+    cofinal_maximal_seam_family C hp hs M S R U K i T hT hK hret hwin hco hmax
+  let X:=planSeam sk
+  let g:=fun t=>sampleOverflow (capAt C (i+r+t))
+  have hreal' : ∀ D B,∃ d≥B,i≤d∧(d-i)%T=r∧FamilyWitness C X g (K-1) D B d := hreal
+  have hstock:=family_uniform_seam_stock C hp hs X g (K-1) M S R U hwin
+    (by intro D; obtain ⟨d,_,_,_,h⟩:=hreal' D 0; exact ⟨d,h⟩)
+  refine ⟨sk,r,hsk,hr,hper,hbit,hstock,hreal',?_⟩
+  intro hcap
+  exact simultaneous_local_return X g (K-1) T hT hper hbit hstable
+    (fun j hj t c hc=>(hstock j hj t).2.2 c hc) hcap
+
+end Fusion196.LiteralMaximalFamilyRecurrence

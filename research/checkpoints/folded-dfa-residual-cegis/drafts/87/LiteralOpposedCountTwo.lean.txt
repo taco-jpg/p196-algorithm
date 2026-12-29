@@ -1,0 +1,112 @@
+import LiteralMaximalWholeSkeleton
+namespace Fusion196.LiteralOpposedCountTwo
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.LiteralDeterministicLimit Fusion196.LiteralStableNormalize
+open Fusion196.LiteralSixStockTransfer Fusion196.LiteralSixRightPhase Fusion196.LiteralRightEscape
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralRightRunSkeleton
+open Fusion196.LiteralMaximalCofinalRuns
+open Fusion196.UnaryExponentPeriod
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem small_label_run_total (rs : List Run) (x B : Nat)
+    (h : ∀ r∈rs,r.1=x→r.2≤B) :
+    labelCount x (renderRuns rs)≤rs.length*B := by
+  induction rs with
+  | nil => simp [renderRuns,labelCount]
+  | cons r rs ih =>
+    have hr:=ih (fun q hq=>h q (by simp [hq]))
+    rcases r with ⟨y,n⟩
+    simp only [renderRuns,label_count_append,label_count_replicate,List.length_cons,Nat.add_mul]
+    by_cases he : y=x
+    · have hn:=h (y,n) (by simp) he
+      simp [he];omega
+    · simp [he];omega
+
+theorem large_label_has_run (rs : List Run) (x B R : Nat) (hB : 0<B)
+    (hlen : rs.length≤R+1) (hcount : (R+1)*(B-1)<labelCount x (renderRuns rs)) :
+    ∃ r∈rs,r.1=x∧B≤r.2 := by
+  apply Classical.byContradiction
+  intro hn
+  have h : ∀ r∈rs,r.1=x→r.2≤B-1 := by
+    intro r hr he
+    apply Classical.byContradiction
+    intro h'
+    exact hn ⟨r,hr,he,by omega⟩
+  have ht:=small_label_run_total rs x (B-1) h
+  have hm:=Nat.mul_le_mul_right (B-1) hlen
+  omega
+
+theorem distinct_two_long (rs : List Run) (B : Nat) (x y : Run)
+    (hx : x∈rs) (hy : y∈rs) (hne : x.1≠y.1)
+    (hs : (x.1=6∨x.1=12)∧B≤x.2) (ht : (y.1=6∨y.1=12)∧B≤y.2) :
+    2≤longStableCount rs B := by
+  let qs:=rs.filter (fun r=>decide ((r.1=6∨r.1=12)∧B≤r.2))
+  have hp : x∈qs := List.mem_filter.mpr ⟨hx,by simp [hs]⟩
+  have hq : y∈qs := List.mem_filter.mpr ⟨hy,by simp [ht]⟩
+  change 2≤qs.length
+  cases he : qs with
+  | nil => rw [he] at hp; simp at hp
+  | cons a rest =>
+    rw [he] at hp hq
+    cases rest with
+    | nil =>
+      have hx' : x=a := by simpa using hp
+      have hy' : y=a := by simpa using hq
+      exact False.elim (hne (by rw [hx',hy']))
+    | cons b rest => simp
+
+/-- Opposed cofinal right-run supply forces the maximal cofinal
+run count to be at least two, without any assumption that the
+two physical runs match in time. Both stable populations in the
+same word can be made large simultaneously, and bounded adjacency
+then forces a long true maximal run of each different label. -/
+theorem opposed_cofinal_count_two (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (M S R U : Nat) (hwin : ∀ D,SynchronizedSix C D M S R U)
+    (hco : ∀ H L,∃ d≥H,∃ n≥L,RightRelativeRun C d n 1) :
+    CofinalRunCount C 2 := by
+  intro B
+  let L:=(R+1)*B+1
+  obtain ⟨d,hd,n,hn,a,b,he⟩:=hco B L
+  let E:=normalize (capAt C d)
+  let x:=(capAt C d).symbol
+  let y:=toggleSix x
+  let k:=max (B+2) L
+  have hD:=capAt_physical_stable C hp hs d
+  have hx : x=6∨x=12:=hD.2
+  have hy : y=6∨y=12 := by rcases hx with h|h <;> simp [y,toggleSix,h]
+  have hne : x≠y := by rcases hx with h|h <;> simp [y,toggleSix,h]
+  have he' : E.right.pairs=a++List.replicate n y++b := by simpa [E,y,x] using he
+  have hw : ((capAt C d).word k).pairs=E.left++List.replicate (k+absorbed (capAt C d)) x++E.right.pairs := by
+    rw [normalize_word]; rfl
+  obtain ⟨rs,hc,hr,_⟩:=literal_canonical_runs ((capAt C d).word k).pairs
+  have hstock:=original_pairs_stock C hp hs M S R U hwin d k (by dsimp [k];omega)
+  have hlen:=canonical_count_bound _ rs R hc hr hstock.2
+  have hcountx : L≤labelCount x (renderRuns rs) := by
+    rw [hr,hw,label_count_append,label_count_append,label_count_replicate]
+    simp only [if_pos rfl]
+    dsimp [k]
+    omega
+  have hcounty : L≤labelCount y (renderRuns rs) := by
+    rw [hr,hw,he']
+    repeat rw [label_count_append]
+    rw [label_count_replicate y y n]
+    simp
+    dsimp [L] at hn ⊢
+    omega
+  have hL : (R+1)*(max B 1-1)<L := by
+    dsimp [L]
+    have h := Nat.mul_le_mul_left (R+1) (show max B 1-1≤B by omega)
+    omega
+  obtain ⟨rx,hrx,hrxx,hrxn⟩:=large_label_has_run rs x (max B 1) R (by omega) hlen (by omega)
+  obtain ⟨ry,hry,hryy,hryn⟩:=large_label_has_run rs y (max B 1) R (by omega) hlen (by omega)
+  refine ⟨d,hd,k,by dsimp [k];omega,rs,hc,hr,?_⟩
+  exact distinct_two_long rs B rx ry hrx hry (by rw [hrxx,hryy];exact hne)
+    ⟨hrxx.symm ▸ hx,by omega⟩ ⟨hryy.symm ▸ hy,by omega⟩
+theorem opposed_maximal_count (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (M S R U : Nat) (hwin : ∀ D,SynchronizedSix C D M S R U)
+    (hco : ∀ H L,∃ d≥H,∃ n≥L,RightRelativeRun C d n 1) :
+    ∃ K,2≤K∧K≤R+1∧CofinalRunCount C K∧∀ J,CofinalRunCount C J→J≤K := by
+  obtain ⟨K,hb,hK,hmax⟩:=maximal_cofinal_count C hp hs M S R U hwin
+  exact ⟨K,hmax 2 (opposed_cofinal_count_two C hp hs M S R U hwin hco),hb,hK,hmax⟩
+end Fusion196.LiteralOpposedCountTwo

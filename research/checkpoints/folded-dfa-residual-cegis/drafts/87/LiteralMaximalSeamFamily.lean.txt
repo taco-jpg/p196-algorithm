@@ -1,0 +1,188 @@
+import LiteralRunLayout
+import LiteralJointSeamReturn
+namespace Fusion196.LiteralMaximalSeamFamily
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PrefixHorizon Fusion196.PhysicalLanguage Fusion196.LiteralDeterministicLimit
+open Fusion196.LiteralStableNormalize Fusion196.LiteralNormalizedLeft
+open Fusion196.LiteralLimitLedger Fusion196.LiteralSixStockTransfer
+open Fusion196.CanonicalRLEUnique Fusion196.CofinalCounterModes
+open Fusion196.LiteralRunModeGeometry Fusion196.LiteralMaximalCofinalRuns Fusion196.LiteralMaximalWholeSkeleton
+open Fusion196.LiteralRunLayout Fusion196.LiteralCofinalSeamTrace
+open Fusion196.LiteralCofinalSeamRealization Fusion196.LiteralSimultaneousSeamLink
+open Fusion196.LiteralPeriodicSeamClock Fusion196.LiteralSeamStock
+open Fusion196.LiteralMixedClockTransport Fusion196.LiteralGrowthReject
+open Native610.OppositeVirtual
+open Native610.SixTemporalInterior (A)
+set_option autoImplicit false
+set_option Elab.async false
+
+def shapeAt (sk : List Slot) (i : Nat) : Nat×List Run :=
+  (skeletonPlan sk).2[i]?.getD (0,[])
+
+def planSeam (sk : List Slot) (i : Nat) : Seam :=
+  ⟨(shapeAt sk i).1,(shapeAt sk (i+1)).1,renderRuns (shapeAt sk i).2⟩
+
+theorem shape_at_block (sk : List Slot) (bs : List Block) (i : Nat)
+    (hshape : bs.map Block.shape=(skeletonPlan sk).2) (hi : i<bs.length) :
+    (blockAt bs i).shape=shapeAt sk i := by
+  rw [blockAt_eq bs i hi]
+  unfold shapeAt
+  rw [←hshape,List.getElem?_map,List.getElem?_eq_getElem hi]
+  rfl
+
+theorem layout_plan_seam (sk : List Slot) (bs : List Block) (i : Nat)
+    (hshape : bs.map Block.shape=(skeletonPlan sk).2) (hi : i+1<bs.length) :
+    layoutSeam bs i=planSeam sk i := by
+  have h1:=shape_at_block sk bs i hshape (by omega)
+  have h2:=shape_at_block sk bs (i+1) hshape hi
+  unfold layoutSeam planSeam
+  have hpair : ((blockAt bs i).shape,(blockAt bs (i+1)).shape)=(shapeAt sk i,shapeAt sk (i+1)) := by rw [h1,h2]
+  exact congrArg (fun q : (Nat×List Run)×(Nat×List Run)=> (⟨q.1.1,q.2.1,renderRuns q.1.2⟩ : Seam)) hpair
+
+theorem plan_labels_stable (sk : List Slot)
+    (hall : ∀ z,(z,.varying)∈sk→A z) :
+    ∀ b∈(skeletonPlan sk).2,A b.1 := by
+  induction sk with
+  | nil => simp [skeletonPlan]
+  | cons s sk ih =>
+    obtain ⟨x,m⟩:=s
+    have ht:=ih (fun z hz=>hall z (by simp [hz]))
+    cases m with
+    | fixed n => exact ht
+    | varying =>
+      intro b hb
+      rcases List.mem_cons.mp hb with rfl|hb
+      · exact hall x (by simp)
+      · exact ht b hb
+
+theorem layout_stable (sk : List Slot) (bs : List Block)
+    (hall : ∀ z,(z,.varying)∈sk→A z)
+    (hshape : bs.map Block.shape=(skeletonPlan sk).2)
+    (i : Nat) (hi : i+1<bs.length) : A (layoutSeam bs i).left∧A (layoutSeam bs i).right := by
+  have hst:=plan_labels_stable sk hall
+  have h (j : Nat) (hj : j<bs.length) : A (blockAt bs j).core.1 := by
+    have hm : (blockAt bs j).shape∈(skeletonPlan sk).2 := by
+      rw [←hshape,blockAt_eq bs j hj]
+      exact List.mem_map.mpr ⟨_,List.getElem_mem hj,rfl⟩
+    exact hst _ hm
+  exact ⟨h i (by omega),h (i+1) hi⟩
+
+theorem runs_fit_mono (sk : List Slot) (rs : List Run) (A B : Nat)
+    (hAB : A≤B) (hfit : RunsFit sk rs B) : RunsFit sk rs A := by
+  induction sk generalizing rs with
+  | nil => cases rs <;> exact hfit
+  | cons s ss ih =>
+    cases rs with
+    | nil => exact False.elim hfit
+    | cons r rs =>
+      refine ⟨hfit.1,?_,ih rs hfit.2.2⟩
+      rcases s with ⟨x,md⟩
+      cases md with
+      | fixed v => exact hfit.2.1
+      | varying => have h:=hfit.2.1;change B≤r.2 at h;change A≤r.2;omega
+
+/-- Every finite horizon from one cofinal family uses original
+words with large distinguished exponent, SAME periodic clock and
+same complete K−1 local seam controls. The exact ordered shared
+reservoirs persist (possibly coalescing across empty same-label
+seams); no independent local witnesses are composited. -/
+theorem cofinal_maximal_seam_family (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (M S R U K i T : Nat) (hT : 0<T) (hK : 2≤K)
+    (hret : leftAt (leftState (normalize (capAt C i))) T=leftState (normalize (capAt C i)))
+    (hwin : ∀ D,SynchronizedSix C D M S R U)
+    (hco : CofinalRunCount C K) (hmax : ∀ J,CofinalRunCount C J→J≤K) :
+    ∃ (sk : List Slot) (r : Nat),varyingCount sk=K ∧ r<T ∧
+      let X := planSeam sk
+      let g := fun t=>sampleOverflow (capAt C (i+r+t))
+      (∀ t,g (t+T)=g t)∧(∀ t,g t=0∨g t=1)∧
+      (∀ j,j<K-1→A (X j).left∧A (X j).right)∧
+      ∀ D B,∃ d≥B,i≤d∧(d-i)%T=r∧∃ k≥B+2*D+3,∃ hpk : Physical ((capAt C d).word k),
+        let row:=wordRow ((capAt C d).word k) hpk
+        (∀ t,t<D→rowOver row t=g t)∧
+        (∀ t,t≤D→(rowOrbit row t).word=(capAt C (d+t)).word (k-2*t))∧
+        ∀ t≤D,∃ q : Nat→Place,
+          (∀ j,j<K-1→Placed row t (seamAt (X j) g t) (q j)∧
+            B+2*(D-t)+3≤(q j).leftMargin∧B+2*(D-t)+3≤(q j).rightMargin)∧
+          ∀ j,j+1<K-1→
+            (q j).cut+(seamAt (X j) g t).body.length+(B+2*(D-t)+3)≤(q (j+1)).cut∧
+            (∀ a,(q j).cut+(seamAt (X j) g t).body.length≤a→a<(q (j+1)).cut→
+              (rowOrbit row t).col a=(seamAt (X j) g t).right) := by
+  obtain ⟨sk,hsk,hall,hfreq⟩:=maximal_whole_skeleton C hp hs M S R U K hwin hco hmax
+  let P : Nat→Nat→Prop := fun r N=>∃ d≥N,i≤d∧(d-i)%T=r∧∃ k≥N+2,∃ rs : List Run,
+    Canonical rs∧renderRuns rs=((capAt C d).word k).pairs∧RunsFit sk rs N
+  have hmono : ∀ a A B,A≤B→P a B→P a A := by
+    intro a A B h ⟨d,hd,hi,hr,k,hk,rs,hc,he,hfit⟩
+    have hf:=runs_fit_mono sk rs A B h hfit
+    exact ⟨d,by omega,hi,hr,k,by omega,rs,hc,he,hf⟩
+  have hex : ∀ N,∃ r∈List.range T,P r N := by
+    intro N
+    obtain ⟨d,hd,k,hk,rs,hc,he,hfit⟩:=hfreq (max N i)
+    let r:=(d-i)%T
+    have hP : P r (max N i):=⟨d,hd,by omega,rfl,k,hk,rs,hc,he,hfit⟩
+    exact ⟨r,List.mem_range.mpr (Nat.mod_lt _ hT),hmono r N (max N i) (by omega) hP⟩
+  obtain ⟨r,hr,hco'⟩:=finite_cofinal (List.range T) P hmono hex
+  have hrT:=List.mem_range.mp hr
+  let X:=planSeam sk
+  let g:=fun t=>sampleOverflow (capAt C (i+r+t))
+  have hbit (t : Nat) : g t=0∨g t=1 := by
+    have hb:=sample_overflow_bit _ (capAt_physical_stable C hp hs (i+r+t)).1
+    change sampleOverflow (capAt C (i+r+t))=0∨sampleOverflow (capAt C (i+r+t))=1
+    omega
+  have hper (t : Nat) : g (t+T)=g t := by
+    apply left_state_clock_eq C hp hs
+    apply left_state_tail_residue C hp hs i T hT hret _ _ (by omega) (by omega)
+    rw [show i+r+(t+T)-i=(r+t)+T by omega,show i+r+t-i=r+t by omega]
+    simp [Nat.add_mod]
+  have hX (j : Nat) (hj : j<K-1): A (X j).left∧A (X j).right := by
+    obtain ⟨d,hd,k,hk,rs,hc,he,hfit⟩:=hfreq 1
+    obtain ⟨bs,hshape,hbs,hword,hbl⟩:=fit_layout_word sk rs 1 hfit
+    have hj' : j+1<bs.length := by omega
+    change A (planSeam sk j).left∧A (planSeam sk j).right
+    rw [←layout_plan_seam sk bs j hshape hj']
+    exact layout_stable sk bs hall hshape j hj'
+  refine ⟨sk,r,hsk,hrT,hper,hbit,hX,?_⟩
+  intro D B
+  let N:=B+2*D+3
+  obtain ⟨d,hd,hi,hr',k,hk,rs,hc,he,hfit⟩:=hco' N
+  obtain ⟨bs,hshape,hbs,hword,hbl⟩:=fit_layout_word sk rs N hfit
+  have hD:=capAt_physical_stable C hp hs d
+  have hpk : Physical ((capAt C d).word k):=
+    (band_legal_one (capAt C d).left (capAt C d).symbol (capAt C d).right k (by dsimp [N] at hk;omega) hD.1).1
+  let row:=wordRow ((capAt C d).word k) hpk
+  let p:=layoutPlace (renderRuns (skeletonPlan sk).1) bs
+  have hclock (t : Nat) (ht : t<D) : rowOver row t=g t := by
+    rw [show rowOver row t=sampleOverflow (capAt (capAt C d) t) from
+      row_cap_clock (capAt C d) hD.1 hD.2 k t (by dsimp [N] at hk;omega) hpk,capAt_add]
+    exact tail_residue_clock C hp hs i T d r t hT hi hrT hret hr'
+  have hword' (t : Nat) (ht : t≤D) : (rowOrbit row t).word=(capAt C (d+t)).word (k-2*t) := by
+    rw [row_cap_word (capAt C d) hD.1 hD.2 k t (by dsimp [N] at hk;omega) hpk,capAt_add]
+  have hplace (j : Nat) (hj : j<K-1) : Placed row 0 (X j) (p j) := by
+    have hj' : j+1<bs.length := by omega
+    change Placed row 0 (planSeam sk j) (p j)
+    rw [←layout_plan_seam sk bs j hshape hj']
+    exact layout_placed ((capAt C d).word k) hpk _ bs (he.symm.trans hword) j hj'
+  have hmargin (j : Nat) (hj : j<K-1) :
+      B+2*D+3≤(p j).leftMargin∧B+2*D+3≤(p j).rightMargin := by
+    have hj' : j+1<bs.length := by omega
+    have hj0 : j<bs.length := by omega
+    have h1:=hbl bs[j] (List.getElem_mem hj0)
+    have h2:=hbl bs[j+1] (List.getElem_mem hj')
+    change B+2*D+3≤(blockAt bs j).core.2∧B+2*D+3≤(blockAt bs (j+1)).core.2
+    rw [blockAt_eq bs j (by omega),blockAt_eq bs (j+1) hj']
+    exact ⟨h1,h2⟩
+  have hlink (j : Nat) (hj : j+1<K-1) : Linked (X j) (X (j+1)) (p j) (p (j+1)) := by
+    change Linked (planSeam sk j) (planSeam sk (j+1)) (p j) (p (j+1))
+    rw [←layout_plan_seam sk bs j hshape (by omega),←layout_plan_seam sk bs (j+1) hshape (by omega)]
+    exact layout_linked _ bs j (by omega)
+  refine ⟨d,by dsimp [N] at hd;omega,hi,hr',k,by dsimp [N] at hk;omega,hpk,hclock,hword',?_⟩
+  intro t ht
+  obtain ⟨q,hq,hq'⟩:=simultaneous_seam_transport row X g p (K-1) D B
+    (fun j=>by have :=hbit j;omega) hclock hX hplace hmargin hlink t ht
+  refine ⟨q,?_,hq'⟩
+  intro j hj
+  have hh:=hq j hj
+  obtain ⟨h1,h2,h3⟩:=hh.2.1
+  obtain ⟨hm,hn⟩:=hmargin j hj
+  exact ⟨hh.1,by omega,by omega⟩
+
+end Fusion196.LiteralMaximalSeamFamily

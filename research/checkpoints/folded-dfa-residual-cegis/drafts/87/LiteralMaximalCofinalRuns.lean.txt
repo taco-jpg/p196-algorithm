@@ -1,0 +1,163 @@
+import LiteralCofinalPeriodicSeam
+namespace Fusion196.LiteralMaximalCofinalRuns
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage Fusion196.LiteralDeterministicLimit
+open Fusion196.LiteralSixStockTransfer Fusion196.LiteralRightDomainBound
+open Fusion196.CanonicalRLEUnique Fusion196.CofinalCounterModes
+open Fusion196.LiteralRunModeGeometry Fusion196.LiteralRightRunSkeleton
+open Fusion196.RecurrentNearProfile
+open Fusion196.LiteralGrowthReject
+open Native610.StableStockResize
+set_option autoImplicit false
+set_option Elab.async false
+
+def longStableCount (rs : List Run) (B : Nat) : Nat :=
+  (rs.filter fun r=>decide ((r.1=6∨r.1=12)∧B≤r.2)).length
+
+def varyingCount (sk : List Slot) : Nat :=
+  (sk.filter fun r=>match r.2 with | .varying=>true | .fixed _=>false).length
+
+def CofinalRunCount (C : LimitCap) (K : Nat) : Prop :=
+  ∀ B,∃ d≥B,∃ k≥B+2,∃ rs : List Run,Canonical rs∧
+    renderRuns rs=((capAt C d).word k).pairs∧K≤longStableCount rs B
+
+theorem long_stable_mono (rs : List Run) (A B : Nat) (h : A≤B) :
+    longStableCount rs B≤longStableCount rs A := by
+  induction rs with
+  | nil => simp [longStableCount]
+  | cons r rs ih =>
+    simp only [longStableCount,List.filter_cons,List.length_cons,decide_eq_true_eq]
+    by_cases hs : r.1=6∨r.1=12
+    · by_cases hb : B≤r.2
+      · have ha : A≤r.2 := by omega
+        simp [hs,hb,ha,longStableCount] at ih ⊢
+        omega
+      · simp [hs,hb,longStableCount] at ih ⊢
+        split <;> simp_all <;> omega
+    · simp [hs,longStableCount] at ih ⊢
+      exact ih
+
+theorem long_count_le (rs : List Run) (B : Nat) : longStableCount rs B≤rs.length :=
+  List.length_filter_le _ _
+
+theorem original_pairs_stock (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (M S R U : Nat) (hwin : ∀ D,SynchronizedSix C D M S R U)
+    (d k : Nat) (hk : 2≤k) :
+    sixOutsideCount ((capAt C d).word k).pairs≤U ∧
+      adjacentCount ((capAt C d).word k).pairs≤R := by
+  let w:=(capAt C d).word k
+  have hu:=uniform_virtual_six_stock C hp hs M S R U hwin d k
+  have hstock:=uniform_virtual_stock C hp hs M S R
+    (fun D=>synchronized_six_projects C D M S R U (hwin D)) d k hk
+  have ha : adjacentCount (fullCoefficients w)≤R := hstock.2.2.2
+  change sixOutsideCount (fullCoefficients w)≤U at hu
+  change sixOutsideCount w.pairs≤U∧adjacentCount w.pairs≤R
+  unfold fullCoefficients at hu ha
+  repeat rw [six_outside_append] at hu
+  exact ⟨by omega,Nat.le_trans (adjacent_prefix_le w.pairs (w.center.toList++w.pairs.reverse))
+    (by simpa [List.append_assoc] using ha)⟩
+
+/-- Adjacent-change stock bounds the number of true canonical
+runs. Outside6/12 stock alone does NOT bound alternating domains. -/
+theorem canonical_count_bound (xs : List Nat) (rs : List Run) (R : Nat)
+    (hc : Canonical rs) (he : renderRuns rs=xs) (hR : adjacentCount xs≤R) :
+    rs.length≤R+1 := by
+  obtain ⟨ys,hy,hy',hlen⟩:=literal_canonical_runs xs
+  have hEq:=canonical_render_injective rs ys hc hy (he.trans hy'.symm)
+  rw [hEq,hlen]
+  split <;> omega
+
+theorem bounded_maximum (P : Nat→Prop) (N : Nat)
+    (hex : ∃ K,P K) (hb : ∀ K,P K→K≤N) :
+    ∃ K,P K∧∀ J,P J→J≤K := by
+  classical
+  induction N with
+  | zero =>
+    obtain ⟨K,hK⟩:=hex
+    exact ⟨K,hK,fun J hJ=>by have :=hb J hJ;omega⟩
+  | succ N ih =>
+    by_cases h : P (N+1)
+    · exact ⟨N+1,h,hb⟩
+    · exact ih (fun K hK=>by have :=hb K hK; have hn : K≠N+1 := fun e=>h (e▸hK);omega)
+
+/-- A largest cofinal number of divergent stable canonical runs
+exists under genuine synchronized stock. It is bounded by R+1,
+not U+1 (outside6/12). This is a bound on cofinal SLOT COUNT,
+not their lengths or DFA states. -/
+theorem maximal_cofinal_count (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (M S R U : Nat) (hwin : ∀ D,SynchronizedSix C D M S R U) :
+    ∃ K≤R+1,CofinalRunCount C K∧∀ J,CofinalRunCount C J→J≤K := by
+  have hex : CofinalRunCount C 0 := by
+    intro B
+    obtain ⟨rs,hc,he,_⟩:=literal_canonical_runs ((capAt C B).word (B+2)).pairs
+    exact ⟨B,by omega,B+2,by omega,rs,hc,he,by omega⟩
+  have hb (K : Nat) (hK : CofinalRunCount C K) : K≤R+1 := by
+    obtain ⟨d,_,k,hk,rs,hc,he,hcount⟩:=hK 0
+    have hstock:=original_pairs_stock C hp hs M S R U hwin d k (by omega)
+    have hr:=canonical_count_bound _ rs R hc he hstock.2
+    have hl:=long_count_le rs 0
+    omega
+  obtain ⟨K,hK,hmax⟩:=bounded_maximum (CofinalRunCount C) (R+1) ⟨0,hex⟩ hb
+  exact ⟨K,hb K hK,hK,hmax⟩
+
+theorem fit_vary_count_lower (sk : List Slot) (rs : List Run) (B : Nat)
+    (h : RunsFit sk rs B) (hall : ∀ z,(z,.varying)∈sk→z=6∨z=12) :
+    varyingCount sk≤longStableCount rs B := by
+  induction sk generalizing rs with
+  | nil =>
+    cases rs with
+    | nil => simp [varyingCount,longStableCount]
+    | cons a rs => exact False.elim h
+  | cons s sk ih =>
+    cases rs with
+    | nil => exact False.elim h
+    | cons r rs =>
+      have ht:=ih rs h.2.2 (fun z hz=>hall z (by simp [hz]))
+      obtain ⟨x,md⟩:=s
+      obtain ⟨y,n⟩:=r
+      have hxy : x=y := h.1
+      subst y
+      cases md with
+      | fixed a =>
+        simp only [varyingCount,List.filter_cons,Bool.false_eq_true,↓reduceIte]
+        change varyingCount sk≤_
+        simp only [longStableCount,List.filter_cons,decide_eq_true_eq]
+        split <;> simp_all [longStableCount] <;> omega
+      | varying =>
+        have hn : B≤n := h.2.1
+        have hx:=hall x (by simp)
+        simp [varyingCount,longStableCount,hx,hn] at ht ⊢
+        omega
+
+theorem fit_vary_count_exact (sk : List Slot) (rs : List Run) (B : Nat)
+    (h : RunsFit sk rs B) (hall : ∀ z,(z,.varying)∈sk→z=6∨z=12)
+    (hB : fixedTotal sk<B) : longStableCount rs B=varyingCount sk := by
+  induction sk generalizing rs with
+  | nil =>
+    cases rs with
+    | nil => rfl
+    | cons a rs => exact False.elim h
+  | cons s sk ih =>
+    cases rs with
+    | nil => exact False.elim h
+    | cons r rs =>
+      obtain ⟨x,md⟩:=s
+      obtain ⟨y,n⟩:=r
+      have hxy : x=y := h.1
+      subst y
+      cases md with
+      | fixed a =>
+        have hn : n=a := h.2.1
+        have ht:=ih rs h.2.2 (fun z hz=>hall z (by simp [hz])) (by simp [fixedTotal] at hB;omega)
+        have hnot : ¬B≤n := by simp [fixedTotal] at hB;omega
+        simp [longStableCount,varyingCount,hnot] at ht ⊢
+        exact ht
+      | varying =>
+        have hn : B≤n := h.2.1
+        have hx:=hall x (by simp)
+        have ht:=ih rs h.2.2 (fun z hz=>hall z (by simp [hz])) (by simpa [fixedTotal] using hB)
+        simp [longStableCount,varyingCount,hx,hn] at ht ⊢
+        exact ht
+
+end Fusion196.LiteralMaximalCofinalRuns

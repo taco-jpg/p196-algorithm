@@ -1,0 +1,141 @@
+import LiteralSeamCycleLedger
+namespace Fusion196.LiteralSimultaneousSeamLink
+open Fusion196.PrefixHorizon Fusion196.LiteralCofinalSeamTrace Fusion196.LiteralHalfSeam
+open Fusion196.LiteralSeamCycleLedger
+open Native610.OppositeVirtual
+open Native610.SixTemporalInterior (A toggle toggle_A)
+set_option autoImplicit false
+set_option Elab.async false
+
+structure Place where
+  cut : Nat
+  leftMargin : Nat
+  rightMargin : Nat
+
+def Placed (row : Row) (t : Nat) (X : Seam) (p : Place) : Prop :=
+  HalfSep row t p.cut X.left X.right p.leftMargin p.rightMargin X.body
+
+def Linked (X Y : Seam) (a b : Place) : Prop :=
+  X.right=Y.left∧a.rightMargin=b.leftMargin∧
+    a.cut+X.body.length+a.rightMargin=b.cut
+
+def CountTransport (X : Seam) (g : Nat→Nat) (t : Nat) (a b : Place) : Prop :=
+  let c:=countsAt X g 0 t
+  b.cut+t=a.cut+c.growth+c.leftTrim ∧
+  b.leftMargin+2*t=a.leftMargin+c.growth+c.leftTrim ∧
+  b.rightMargin+2*t=a.rightMargin+c.growth+c.rightTrim
+
+theorem count_growth_same (X Y : Seam) (g : Nat→Nat) (start t : Nat) :
+    (countsAt X g start t).growth=(countsAt Y g start t).growth := by
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+    change (countsAt X g start t).growth+g (start+t)=(countsAt Y g start t).growth+g (start+t)
+    rw [ih]
+
+theorem seam_labels_shared (X Y : Seam) (g : Nat→Nat) (h : X.right=Y.left) (t : Nat) :
+    (seamAt X g t).right=(seamAt Y g t).left := by
+  induction t with
+  | zero => exact h
+  | succ t ih => exact congrArg toggle ih
+
+theorem count_transport_unique (X : Seam) (g : Nat→Nat) (t : Nat) (a b c : Place)
+    (hb : CountTransport X g t a b) (hc : CountTransport X g t a c) : b=c := by
+  obtain ⟨hb1,hb2,hb3⟩:=hb
+  obtain ⟨hc1,hc2,hc3⟩:=hc
+  cases b;cases c
+  simp only at hb1 hb2 hb3 hc1 hc2 hc3
+  congr <;> omega
+
+/-- Two adjacent seams initially share ONE entire reservoir.
+Their exact independent local trim ledgers preserve an
+overlapping homogeneous interval between the seams, length at
+least original shared margin−2t. Thus there is no unobserved
+gap between them, and their ordering persists in ONE original
+physical row, even if a same-label seam elsewhere disappears. -/
+theorem shared_reservoir_link (row : Row) (X Y : Seam) (g : Nat→Nat)
+    (t : Nat) (a b a' b' : Place)
+    (hg : ∀ j,g j≤1) (hlink : Linked X Y a b)
+    (hm : 2*t+3≤a.rightMargin)
+    (ha : Placed row t (seamAt X g t) a') (hb : Placed row t (seamAt Y g t) b')
+    (ha' : CountTransport X g t a a') (hb' : CountTransport Y g t b b') :
+    a'.cut+(seamAt X g t).body.length+(a.rightMargin-2*t)≤b'.cut ∧
+    (∀ i,a'.cut+(seamAt X g t).body.length≤i→i<b'.cut→
+      (rowOrbit row t).col i=(seamAt X g t).right) := by
+  obtain ⟨hlabels,hmarg,hcut⟩:=hlink
+  obtain ⟨ha1,ha2,ha3⟩:=ha'
+  obtain ⟨hb1,hb2,hb3⟩:=hb'
+  have hG:=count_growth_same X Y g 0 t
+  have hwidth:=counts_width_ledger X g 0 t hg
+  simp only [Nat.zero_add,seamAt] at hwidth
+  let c:=countsAt X g 0 t
+  let e:=countsAt Y g 0 t
+  let s:=(seamAt X g t).body.length
+  have hEqG : c.growth=e.growth:=hG
+  change s+c.leftTrim+c.rightTrim+c.growth=X.body.length+2*t at hwidth
+  change a'.cut+t=a.cut+c.growth+c.leftTrim at ha1
+  change a'.rightMargin+2*t=a.rightMargin+c.growth+c.rightTrim at ha3
+  change b'.cut+t=b.cut+e.growth+e.leftTrim at hb1
+  change b'.leftMargin+2*t=b.leftMargin+e.growth+e.leftTrim at hb2
+  have hmB:=hb.1.1
+  have hright : a'.cut+s+a'.rightMargin+t=a.cut+X.body.length+a.rightMargin+c.growth := by omega
+  have hleft : b'.cut-b'.leftMargin=b.cut-b.leftMargin+t := by omega
+  have horder : a'.cut+s+(a.rightMargin-2*t)≤b'.cut := by omega
+  have hoverlap : b'.cut-b'.leftMargin≤a'.cut+s+a'.rightMargin := by omega
+  have hshared:=seam_labels_shared X Y g hlabels t
+  refine ⟨horder,?_⟩
+  intro i hi hj
+  by_cases h : i<a'.cut+s+a'.rightMargin
+  · exact ha.1.2.2.2.2 i hi h
+  · exact (hb.1.2.2.1 i (by omega) hj).trans hshared.symm
+
+/-- A finite collection of consecutive seams uses the SAME row,
+same supplied clock and exact transport coordinates. Neighboring
+seams stay connected by a long actual homogeneous shared
+reservoir. Same-label empty seams are allowed here; distinct
+maximal-run survival additionally needs non-absorption. -/
+theorem simultaneous_seam_transport (row : Row) (X : Nat→Seam) (g : Nat→Nat)
+    (p : Nat→Place) (K D B : Nat)
+    (hg : ∀ j,g j≤1) (hclock : ∀ t,t<D→rowOver row t=g t)
+    (hstable : ∀ i,i<K→A (X i).left∧A (X i).right)
+    (hplace : ∀ i,i<K→Placed row 0 (X i) (p i))
+    (hmargin : ∀ i,i<K→B+2*D+3≤(p i).leftMargin∧B+2*D+3≤(p i).rightMargin)
+    (hlink : ∀ i,i+1<K→Linked (X i) (X (i+1)) (p i) (p (i+1))) :
+    ∀ t≤D,∃ q : Nat→Place,
+      (∀ i,i<K→Placed row t (seamAt (X i) g t) (q i)∧
+        CountTransport (X i) g t (p i) (q i)∧
+        2*(D-t)+3≤(q i).leftMargin∧2*(D-t)+3≤(q i).rightMargin)∧
+      ∀ i,i+1<K→
+        (q i).cut+(seamAt (X i) g t).body.length+(B+2*(D-t)+3)≤(q (i+1)).cut ∧
+        (∀ j,(q i).cut+(seamAt (X i) g t).body.length≤j→j<(q (i+1)).cut→
+          (rowOrbit row t).col j=(seamAt (X i) g t).right) := by
+  classical
+  intro t ht
+  have hex : ∀ i : Fin K,∃ q : Place,Placed row t (seamAt (X i.val) g t) q∧
+      CountTransport (X i.val) g t (p i.val) q∧
+      2*(D-t)+3≤q.leftMargin∧2*(D-t)+3≤q.rightMargin := by
+    intro i
+    obtain ⟨hx,hy⟩:=hstable i.val i.isLt
+    obtain ⟨hm,hn⟩:=hmargin i.val i.isLt
+    have hr:=transport_count_ledger row (X i.val) g 0 D (p i.val).cut (p i.val).leftMargin
+      (p i.val).rightMargin hx hy (by simpa using hclock) (by omega) (by omega) (hplace i.val i.isLt) t ht
+    obtain ⟨a,m,n,hm',hn',hs,h1,h2,h3⟩:=hr
+    refine ⟨⟨a,m,n⟩,?_,⟨h1,h2,h3⟩,hm',hn'⟩
+    simpa [Placed] using hs
+  let q : Nat→Place := fun i=>if h:i<K then Classical.choose (hex ⟨i,h⟩) else ⟨0,0,0⟩
+  have hq (i : Nat) (hi : i<K) : Placed row t (seamAt (X i) g t) (q i)∧
+      CountTransport (X i) g t (p i) (q i)∧
+      2*(D-t)+3≤(q i).leftMargin∧2*(D-t)+3≤(q i).rightMargin := by
+    dsimp [q]
+    rw [dif_pos hi]
+    exact Classical.choose_spec (hex ⟨i,hi⟩)
+  refine ⟨q,hq,?_⟩
+  intro i hi
+  have hmi:=(hmargin i (by omega)).2
+  have ha:=hq i (by omega)
+  have hb:=hq (i+1) hi
+  obtain ⟨hlen,hcols⟩:=shared_reservoir_link row (X i) (X (i+1)) g t (p i) (p (i+1))
+    (q i) (q (i+1)) hg (hlink i hi) (by omega) ha.1 hb.1 ha.2.1 hb.2.1
+  exact ⟨by omega,hcols⟩
+
+end Fusion196.LiteralSimultaneousSeamLink

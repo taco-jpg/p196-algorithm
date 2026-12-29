@@ -1,0 +1,123 @@
+import LiteralSameSeamMerger
+import LiteralPeriodicSeamReturn
+namespace Fusion196.LiteralJointSeamReturn
+open Fusion196.CofinalCounterModes Fusion196.RecurrentNearProfile
+open Fusion196.LiteralCofinalSeamTrace Fusion196.LiteralSeamDichotomy
+open Fusion196.LiteralSameSeamMerger Fusion196.LiteralPeriodicSeamReturn
+open Native610.SixTemporalInterior (A toggle toggle_A)
+set_option autoImplicit false
+set_option Elab.async false
+
+def allSeams (W : Nat) : List Seam :=
+  (listsUpTo W).flatMap fun s=>
+    [⟨6,6,s⟩,⟨6,12,s⟩,⟨12,6,s⟩,⟨12,12,s⟩]
+
+def seamVectors (W : Nat) : Nat→List (List Seam)
+  | 0=>[[]]
+  | k+1=>(allSeams W).flatMap fun S=>(seamVectors W k).map (S::·)
+
+theorem all_seams_mem (S : Seam) (W : Nat) (hx : A S.left) (hy : A S.right)
+    (hw : S.body.length≤W) (hc : ∀ c∈S.body,c≤18) : S∈allSeams W := by
+  cases S with
+  | mk x y s =>
+    apply List.mem_flatMap.mpr
+    refine ⟨s,listsUpTo_mem W s hw hc,?_⟩
+    change x=6∨x=12 at hx
+    change y=6∨y=12 at hy
+    rcases hx with h|h <;> rcases hy with h'|h' <;> subst x <;> subst y <;> simp
+
+theorem seam_vectors_mem (W K : Nat) (xs : List Seam) (hK : xs.length=K)
+    (hall : ∀ S∈xs,S∈allSeams W) : xs∈seamVectors W K := by
+  induction K generalizing xs with
+  | zero =>
+    cases xs with
+    | nil => simp [seamVectors]
+    | cons a xs => simp at hK
+  | succ K ih =>
+    cases xs with
+    | nil => simp at hK
+    | cons a as =>
+      apply List.mem_flatMap.mpr
+      refine ⟨a,hall a (by simp),List.mem_map.mpr ⟨as,?_,rfl⟩⟩
+      exact ih as (by simpa using hK) (fun S h=>hall S (by simp [h]))
+
+theorem finite_family_bound (f : Nat→Nat→Nat) (K : Nat)
+    (h : ∀ i,i<K→∃ W,∀ t,f i t≤W) :
+    ∃ W,∀ i,i<K→∀ t,f i t≤W := by
+  induction K with
+  | zero => exact ⟨0,by intro i hi;omega⟩
+  | succ K ih =>
+    obtain ⟨W1,h1⟩:=ih (fun i hi=>h i (by omega))
+    obtain ⟨W2,h2⟩:=h K (by omega)
+    refine ⟨max W1 W2,?_⟩
+    intro i hi t
+    by_cases he : i=K
+    · subst i
+      exact Nat.le_trans (h2 t) (Nat.le_max_right _ _)
+    · exact Nat.le_trans (h1 i (by omega) t) (Nat.le_max_left _ _)
+
+theorem absorbed_seam_bounded (X : Seam) (g : Nat→Nat) (hx : A X.left) (hy : A X.right)
+    (hg : ∀ t,g t=0∨g t=1)
+    (ha : ∃ i,(seamAt X g i).right=(seamAt X g i).left∧(seamAt X g i).body=[]) :
+    ∃ W,∀ t,(seamAt X g t).body.length≤W := by
+  obtain ⟨i,he,hbody⟩:=ha
+  obtain ⟨W,hW⟩:=finite_prefix_bound (fun t=>(seamAt X g t).body.length) i
+  refine ⟨W,?_⟩
+  intro t
+  by_cases ht : t<i
+  · exact hW t ht
+  · have hh:=(same_empty_absorbing X g hx hy hg i he hbody (t-i)).2
+    rw [show i+(t-i)=t by omega] at hh
+    simp [hh]
+
+/-- All fixed finite seams return together over one positive
+multiple of the genuine clock period if each is bounded or
+eventually absorbed. Absorption contributes an empty control,
+not a second distinct maximal run. No global outer cap return. -/
+theorem simultaneous_local_return (X : Nat→Seam) (g : Nat→Nat) (K T : Nat)
+    (hT : 0<T) (hclock : ∀ t,g (t+T)=g t) (hg : ∀ t,g t=0∨g t=1)
+    (hx : ∀ i,i<K→A (X i).left∧A (X i).right)
+    (hcoeff : ∀ i,i<K→∀ t c,c∈(seamAt (X i) g t).body→c≤18)
+    (hcap : ∀ i,i<K→
+      (∃ W,∀ t,(seamAt (X i) g t).body.length≤W)∨
+      ∃ u,(seamAt (X i) g u).right=(seamAt (X i) g u).left∧(seamAt (X i) g u).body=[]) :
+    ∃ a q,0<a∧0<q∧∀ i,i<K→∀ t,
+      seamAt (X i) g (a+T*q+t)=seamAt (X i) g (a+t) := by
+  have hb : ∀ i,i<K→∃ W,∀ t,(seamAt (X i) g t).body.length≤W := by
+    intro i hi
+    rcases hcap i hi with h|h
+    · exact h
+    · exact absorbed_seam_bounded (X i) g (hx i hi).1 (hx i hi).2 hg h
+  obtain ⟨W,hW⟩:=finite_family_bound (fun i t=>(seamAt (X i) g t).body.length) K hb
+  let vec : Nat→List Seam := fun t=>List.ofFn (fun i : Fin K=>seamAt (X i.val) g t)
+  have hmem (t : Nat) : vec t∈seamVectors W K := by
+    apply seam_vectors_mem W K _ (by simp [vec])
+    intro S hS
+    obtain ⟨i,he⟩:=List.mem_ofFn.mp hS
+    rw [←he]
+    obtain ⟨hx',hy'⟩:=seamAt_stable (X i.val) g (hx i.val i.isLt).1 (hx i.val i.isLt).2 t
+    exact all_seams_mem _ W hx' hy' (hW i.val i.isLt t) (hcoeff i.val i.isLt t)
+  let controls := (seamVectors W K).flatMap fun v=>(List.range T).map fun r=>(v,r)
+  let P : List Seam×Nat→Nat→Prop := fun z B=>∃ t≥B,vec t=z.1∧t%T=z.2
+  obtain ⟨z,hz,hfreq⟩:=finite_cofinal controls P
+    (by intro z A B h ⟨t,ht,hv,hr⟩; exact ⟨t,by omega,hv,hr⟩)
+    (by intro B
+        refine ⟨(vec B,B%T),?_,B,by omega,rfl,rfl⟩
+        exact List.mem_flatMap.mpr ⟨vec B,hmem B,List.mem_map.mpr ⟨_,List.mem_range.mpr (Nat.mod_lt _ hT),rfl⟩⟩)
+  obtain ⟨a,ha,hea,hra⟩:=hfreq 1
+  obtain ⟨b,hb',heb,hrb⟩:=hfreq (a+1)
+  have hr:=hra.trans hrb.symm
+  obtain ⟨q,hq,hbq⟩:=same_residue_positive_multiple T a b hT (by omega) hr
+  have hclock' (t : Nat) : g (b+t)=g (a+t) := by
+    rw [periodic_value_mod g T hT hclock (b+t),periodic_value_mod g T hT hclock (a+t)]
+    congr 1
+    rw [Nat.add_mod b t T,Nat.add_mod a t T,hr]
+  refine ⟨a,q,by omega,hq,?_⟩
+  intro i hi t
+  have he:=congrArg (fun xs : List Seam=>xs[i]?) (heb.trans hea.symm)
+  have hve : seamAt (X i) g b=seamAt (X i) g a := by
+    simpa [vec,List.getElem?_ofFn,hi] using he
+  rw [←hbq]
+  exact seam_future_eq (X i) g b a hve hclock' t
+
+end Fusion196.LiteralJointSeamReturn
