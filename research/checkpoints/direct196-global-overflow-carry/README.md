@@ -136,12 +136,19 @@ None of these tests computes the prior row's carries or assumes the desired imag
 
 [The four new endpoints](logs/GrowingChoice-01) passed on the first attempt in 1.503, 0.927 and 0.642 seconds. The carry proof uses only propext and Quot.sound. The three remaining endpoints additionally use Classical.choice.
 
-## Pending graph and orbit application
+## Extension 12. Eliminate the existential bit word
 
-The accepted scope at this checkpoint is the 49 checked endpoints through [GrowingChoice at b9893d68](https://github.com/taco-jpg/p196-algorithm/tree/b9893d684894b4872b762a8d8eefb8f5eda2ca58/research/checkpoints/direct196-global-overflow-carry). These three additional drafts and their proposed literal audits are **unverified**.
+[GrowingPins](P196/Direct196Overflow/GrowingPins.lean.txt) separates the numerical tests, fixed values and directed implications. [GrowingPaths](P196/Direct196Overflow/GrowingPaths.lean.txt) proves the exact graph test `growing_iff_no_conflict`.
 
-* [GrowingPins](P196/Direct196Overflow/GrowingPins.lean.txt) proposes to replace the choice constraints by target-only arithmetic checks, fixed carry bits and directed implications between pairs of cuts.
-* [GrowingPaths](P196/Direct196Overflow/GrowingPaths.lean.txt) proposes to decide existence by checking that no fixed one reaches a fixed zero. The closures of the forced ones and zeros should give the least and greatest growing parents.
-* [GrowingOrbit](P196/Direct196Overflow/GrowingOrbit.lean.txt) proposes to transfer that criterion to ordinary positive decimal predecessors with the exact target pair-sum word. The proposed terminal consequence is a growth entry into the same width among the three clocks before a nongrowth-then-overflow palindrome hit, using the accepted lower-potential inequality.
+* First check `Ready`. Require W>0, q(W)=q(0), T(i)≤q(i)+2 and U(i)≤11 for all i<W. Put j=W−1−i. When U(i) is 0 require D(j)=9. When it is 11 require D(j)=0. Otherwise require D(i)=D(j).
+* Use the W+1 cuts as vertices. Pin 0 to zero and W to one. If D(0)=0 pin vertex 1 to one. At a single center i, pin i+1 to D(i) mod 2. U(i)=0 pins vertices (i+1,W−i) to (1,0) and U(i)=11 pins them to (0,1).
+* Draw i+1→i when D(i)=0. Draw i→i+1 when D(i)=9. For 1≤U(i)≤10 join i+1 and W−i in both directions.
+* A directed path of any length, including zero, from a fixed one to a fixed zero is a contradiction. With `Ready` and **no** such path, a growing parent always exists.
 
-The work is confined to this inactive checkpoint. No earlier-age exclusion or conclusion on decimal 196 is claimed.
+Thus the criterion inspects q and graph reachability alone. The proof uses the reflexive transitive closure of the directed edges. It does not claim a timed executable graph implementation. The theorem `extremal_parents` realizes simultaneous coordinatewise minima and maxima over all complete growing parents, even when they disagree at many cuts. For the minimum use precisely the cuts reachable from fixed ones. For the maximum use the complement of the cuts that can reach fixed zeros.
+
+The [first draft](logs/GrowingPins-01) failed on simplification of a constant minimum, normalization of 0+1 and a substituted index in dependent elimination. The [corrected four endpoints](logs/GrowingPins-02) passed in 8.048, 2.486 and 1.013 seconds. [All five path endpoints](logs/GrowingPaths-01) passed in 1.681, 0.560 and 1.198 seconds. `route_order` uses no axioms. All other audit reports are subsets of propext, Classical.choice and Quot.sound.
+
+## Pending application
+
+[GrowingOrbit](P196/Direct196Overflow/GrowingOrbit.lean.txt) remains an unverified source draft at this commit. The proposal is to use the ordinary decimal realizability theorem and lower-potential inequality on actual 196 rows to locate an obligatory growth entry satisfying the directed path criterion. No additional proof credit is claimed for that source.
