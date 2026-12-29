@@ -1,0 +1,160 @@
+import LongCommonSuffix
+import UniversalProfiles
+
+/-!
+A finite bound for short direct separators and an equivalence involving
+arbitrarily long uninterrupted physical tails of simultaneous obstructions.
+The existence of the required obstructions remains open.
+-/
+namespace Fusion196.PrefixHorizon
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UniversalProfiles
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 1500000
+
+variable {A : Type} (d : Reader A)
+
+theorem length_cross {B : Type} (xs : List A) (ys : List B) :
+    (cross xs ys).length = xs.length * ys.length := by
+  unfold cross
+  induction xs with
+  | nil => simp
+  | cons x xs ih =>
+    rw [List.flatMap_cons, List.length_append, List.length_map, ih, List.length_cons,
+      Nat.succ_mul, Nat.add_comm]
+
+/-- Unminimized reader size. The Fin realization adds a duplicate start. -/
+def capacity : Nat → Nat
+  | 0 => 4
+  | h+1 => 4 * (2 * ((46 * capacity h) * (46 * capacity h)))
+
+theorem higher_count : (higher d).pool.length =
+    4 * (2 * ((46 * d.pool.length) * (46 * d.pool.length))) := by
+  change (cross monitorStates (cross [0,1] (cross (arms d) (arms d)))).length = _
+  simp only [arms, length_cross] <;> rfl
+
+theorem counted_depths (h : Nat) :
+    ∃ (X : Type) (r : Reader X) (test : X → Option Nat → Nat → Bool),
+      r.pool.length = capacity h ∧ ExactDepth r test h := by
+  induction h with
+  | zero =>
+    refine ⟨MonitorState, base, fun m c _ => badTerminal m c, rfl, ?_⟩
+    intro L q hq i hi
+    have : i = 0 := by omega
+    subst i
+    exact monitor_badWord_correspondence L q hq
+  | succ h ih =>
+    obtain ⟨X, r, test, hc, ht⟩ := ih
+    refine ⟨Frame X, higher r, raiseTest r test, ?_, ?_⟩
+    · rw [higher_count, hc, capacity]
+    intro L q hq i hi
+    cases i with
+    | zero =>
+      have hm := (scan_actual r L q hq (L/2) (Nat.le_refl _)).1
+      rw [raiseTest, hm]
+      exact monitor_badWord_correspondence L q hq
+    | succ i =>
+      rw [raiseTest, finish_actual r L q hq]
+      exact ht _ _ (NormalizationBridge.admissible_next q L hq) i (by omega)
+
+theorem counted_horizon_dfa (h : Nat) :
+    ∃ (N : Nat) (M : DFA N), N = capacity h + 1 ∧ ∀ L q, Admissible L q →
+      (M.accepts (foldPrefix L q) ↔ Clear h L q) := by
+  classical
+  obtain ⟨X, r, test, hc, ht⟩ := counted_depths h
+  let out : X → Option Nat → Bool :=
+    fun z c => decide (∀ i, i ≤ h → ¬ test z c i = true)
+  refine ⟨_, machine r out, ?_, ?_⟩
+  · rw [nodes, List.length_cons, hc]
+  intro L q hq
+  rw [machine_accepts]
+  change decide (∀ i, i ≤ h →
+    ¬ test (r.scan (takeQ q (L/2))) (inputCenter L q) i = true) = true ↔ _
+  rw [decide_eq_true_eq]
+  constructor
+  · exact fun hh i hi ei => hh i hi ((ht L q hq i hi).mpr ei)
+  · exact fun hh i hi ei => hh i hi ((ht L q hq i hi).mp ei)
+
+def ShortWitness (h : Nat) (p r : List Nat) : Prop :=
+  ∃ v n i, Witness p r v n i ∧ i ≤ h ∧ Clear h (orbit n).size (orbit n).col
+
+theorem bounded_family (h k : Nat) (P : Fin k → List Nat)
+    (hp : ∀ a b, a ≠ b → ShortWitness h (P a) (P b) ∨ ShortWitness h (P b) (P a)) :
+    k ≤ capacity h + 1 := by
+  obtain ⟨N,M,hN,hm⟩ := counted_horizon_dfa h
+  have differ (p r : List Nat) (hw : ShortWitness h p r) :
+      M.run M.start p ≠ M.run M.start r := by
+    obtain ⟨v,n,i,⟨s,c,ep,er,hit⟩,hi,good⟩ := hw
+    have ha : M.accepts (orbit n).word := (hm _ _ (orbit n).ok).mpr good
+    have hr : ¬ M.accepts v.word := fun hv => (hm _ _ v.ok).mp hv i hi hit
+    rw [ep] at ha
+    rw [er] at hr
+    exact common_suffix_distinguishes M p r s c ha hr
+  rw [← hN]
+  apply fin_injective_le k N (fun j => M.run M.start (P j))
+  intro a b he
+  apply Classical.byContradiction
+  intro hh
+  rcases hp a b hh with hw | hw
+  · exact differ _ _ hw he
+  · exact differ _ _ hw he.symm
+
+/-- A switch common to all k-state tables, followed by h+1 actual
+    transitions with no further change to the row. The final BadWord
+    means a palindrome occurs on the next addition. -/
+def ExactTail (k h : Nat) : Prop :=
+  ∃ w, Path k w ∧ ∃ L q, Admissible L q ∧ Same k w (foldPrefix L q) ∧
+    Clear h L q ∧ Hit (h+1) L q
+
+theorem tail_excludes {k h : Nat} (ht : ExactTail k h) (M : DFA k)
+    (hc : Closed M) (hs : Safe M) (ha : M.accepts ⟨[7],some 18⟩) : False := by
+  obtain ⟨w,hw,L,q,hq,he,_,hit⟩ := ht
+  have hr := path_sound M hc ha hw
+  exact hit_rejected M hc hs (h+1) L q hq hit
+    (transfer M hr.1 (fold_bounded hq) he hr.2)
+
+theorem exact_tail_for_each_table
+    (hno : ∀ (n : Nat) (B : DFA n), Closed B → Safe B → ¬ B.accepts ⟨[7],some 18⟩)
+    (h : Nat) (clean : Clear h (width seed) (columns seed)) (k : Nat) (hk : 0 < k) :
+    ExactTail k h := by
+  obtain ⟨n,M,ho⟩ := universal_observer k hk
+  obtain ⟨L,q,hq,hm,hs,hb⟩ := guarded_escape hno
+    (TerminalSaturation.setFinal M (TerminalSaturation.leastMask M))
+    (TerminalSaturation.least_closed M) (TerminalSaturation.least_seed M) h clean
+  have hf : TerminalSaturation.Forced M (TerminalSaturation.cell M (foldPrefix L q)) :=
+    (TerminalSaturation.leastMask_true M _).mp
+      ((TerminalSaturation.accepts_setFinal M _ _).mp hm)
+  obtain ⟨w,hw,he⟩ := lift_forced M ho hf
+  exact ⟨w,hw,L,q,hq,ho _ _ he.symm,hs,hb⟩
+
+/-- For every prescribed physical horizon this is an exact reformulation
+    of the original question. The cofinal supply of witnesses is unproved. -/
+theorem no_finite_iff_tails (h : Nat) :
+    (∀ (N : Nat) (M : DFA N), Closed M → Safe M →
+      ¬ M.accepts ⟨[7],some 18⟩) ↔
+    (¬ Clear h (width seed) (columns seed)) ∨
+      (∀ n, ∃ k, n ≤ k ∧ ExactTail k h) := by
+  constructor
+  · intro hno
+    by_cases clean : Clear h (width seed) (columns seed)
+    · exact Or.inr (fun n => ⟨n+1,Nat.le_succ n,
+        exact_tail_for_each_table hno h clean (n+1) (Nat.succ_pos n)⟩)
+    · exact Or.inl clean
+  · intro hobs N M hc hs ha
+    rcases hobs with hbad | hmany
+    · apply hbad
+      intro i _ hit
+      have reject := hit_rejected M hc hs i _ _ (ready_admissible seed_ready) hit
+      rw [ready_fold seed_ready] at reject
+      exact reject ha
+    · obtain ⟨k,hk,ht⟩ := hmany N
+      exact DFAStatePadding.no_smaller_of_no_exact (tail_excludes ht) M hk hc hs ha
+
+#print axioms counted_horizon_dfa
+#print axioms bounded_family
+#print axioms exact_tail_for_each_table
+#print axioms no_finite_iff_tails
+end Fusion196.PrefixHorizon
