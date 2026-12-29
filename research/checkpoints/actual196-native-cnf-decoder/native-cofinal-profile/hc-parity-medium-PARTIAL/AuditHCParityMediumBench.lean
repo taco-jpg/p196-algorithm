@@ -1,0 +1,19 @@
+import HCPhaseHArcAll
+import HCParityQuietFastCheck9
+import HCParitySupportHMediumBench
+import HCParitySupportCMediumBench
+import HCParitySupportH64Bench
+import HCParitySupportC64Bench
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check hcPhaseH_arc_all
+#print axioms hcPhaseH_arc_all
+#check hcParityQuietFastCheck9
+#print axioms hcParityQuietFastCheck9
+#check hcParitySupportH_medium_bench
+#print axioms hcParitySupportH_medium_bench
+#check hcParitySupportC_medium_bench
+#print axioms hcParitySupportC_medium_bench
+#check hcParitySupportH64_bench
+#print axioms hcParitySupportH64_bench
+#check hcParitySupportC64_bench
+#print axioms hcParitySupportC64_bench
