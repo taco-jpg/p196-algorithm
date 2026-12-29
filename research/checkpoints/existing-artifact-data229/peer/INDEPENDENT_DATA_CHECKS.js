@@ -1,0 +1,68 @@
+function reviewData229(files,pins,originalWorkflow,H) {
+ const checks=[],add=(id,pass,detail)=>checks.push({id,pass:!!pass,detail}),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),fp=s=>H.fingerprint(s);
+ const current=files["DATA_EXPORTER.py"],old=files["reference/DATA228_EXPORTER.py"],workflow=files["WORKFLOW.yml.txt"],oldWorkflow=files["reference/DATA228_WORKFLOW.yml.txt"],helper=files["PUBLIC_EVIDENCE_EXPORT.py"],delta=JSON.parse(files["EXACT_DATA_DELTA.json"]),template=JSON.parse(files["ACTIVATION.TEMPLATE.json"]),oldTemplate=JSON.parse(files["reference/DATA228_ACTIVATION.TEMPLATE.json"]),fixed=JSON.parse(files["FIXED_ORIGINAL_ARTIFACTS.json"]),prior=JSON.parse(files["reference/DATA228_GENUINE_REVIEW.json"]),hook=JSON.parse(files["reference/ACTUAL_ORIGINAL229_FAILURE_HOOK.json"]);
+ add("candidate14",Object.keys(files).length===14,Object.keys(files));
+ for(const [p,s] of Object.entries(files))add("whole-current-body:"+p,same(fp(s),pins[p]),pins[p]);
+ for(const [kind,path,side] of [["exporter","DATA_EXPORTER.py","current"],["workflow","WORKFLOW.yml.txt","current"],["helper","PUBLIC_EVIDENCE_EXPORT.py","current"],["exporter","reference/DATA228_EXPORTER.py","baseline"],["workflow","reference/DATA228_WORKFLOW.yml.txt","baseline"]])add("delta-pin:"+side+":"+kind,same(fp(files[path]),delta[side][kind]),fp(files[path]));
+ for(const [kind,path] of [["exporter","reference/DATA228_EXPORTER.py"],["workflow","reference/DATA228_WORKFLOW.yml.txt"],["helper","PUBLIC_EVIDENCE_EXPORT.py"],["activation_template","reference/DATA228_ACTIVATION.TEMPLATE.json"]])add("prior-authority:"+kind,same(fp(files[path]),prior.candidate[kind]),fp(files[path]));
+ add("prior-genuine-105-14",prior.independent_comparisons===105&&prior.failed_comparisons===0&&prior.manual_assessments===14,{status:prior.status,rerun:0});
+ add("helper-byte-exact",same(delta.baseline.helper,delta.current.helper)&&same(fp(helper),delta.baseline.helper),"unchanged executed DATA228 helper");
+ const apply=(label,before,after,ops)=>{
+  let v=before;
+  for(const [n,op] of ops.entries()){const count=v.split(op.before).length-1;add(label+":forward-count:"+n,count===op.count,{label:op.label,expected:op.count,actual:count});v=v.split(op.before).join(op.after);}
+  add(label+":whole-forward",v===after,{before:fp(before),after:fp(after)});
+  for(const [n,op] of ops.slice().reverse().entries()){const count=v.split(op.after).length-1;add(label+":inverse-count:"+n,count===op.count,{label:op.label,expected:op.count,actual:count});v=v.split(op.after).join(op.before);}
+  add(label+":whole-inverse",v===before,fp(v));
+ };
+ add("exact-scope-group-counts",delta.worker_operations.length===5&&delta.workflow_operations.length===4,{worker:delta.worker_operations.length,workflow:delta.workflow_operations.length});
+ apply("worker",old,current,delta.worker_operations);apply("workflow",oldWorkflow,workflow,delta.workflow_operations);
+ const specBlock=current.slice(current.indexOf("SPECS = ")+8,current.indexOf("\nHELPER_SHA256"));
+ const specs=JSON.parse(specBlock),s=specs["229"];
+ add("one-fixed-scope",same(Object.keys(specs),["229"]),"no dynamic target selection");
+ add("fixed-spec-file",same(specs,fixed),fixed);
+ add("fixed-spec-activation",same(specs,template.exact_original_specs),"exact template binding");
+ add("fixed-spec-delta",same(s,delta.actual_original_artifact),"same whole expected archive, runner, target and public log");
+ const expected={run_id:52537049352,head:"d6bee8bb0e1cd23720a75573d3d7203a8238cc3d",job_id:162544886203,artifact_id:18151183403,artifact_bytes:1397010,artifact_sha256:"3fefc07fd531e57353609aafc44f8d364be8c09533585bfe8a76a844d9ba01ab",workflow_path:".github/workflows/p196-matched-eight-second-successor-core-accepted.yml",runner_sha256:"43b413bfdb157178566a0854ed194d1c50d5638fb67375fc3a39a54634c022b7",conclusion:"failure"};
+ for(const [k,v] of Object.entries(expected))add("original-identity:"+k,s[k]===v,{expected:v,actual:s[k]});
+ add("sole-original-target",same(s.targets,["OneEightLow111MatchedEightSecondSuccessor"]),s.targets);
+ add("original-workflow-runner-pin",(originalWorkflow.match(new RegExp(s.runner_sha256,"g"))||[]).length===2,"whole original workflow read from exact original head");
+ add("original-workflow-packet",originalWorkflow.includes("P196_PACKET: research/checkpoints/matched-eight-second-successor-core-hosted229")&&originalWorkflow.includes('source=fetch(packet+"/HOSTED_RUNNER.py",200000)'),"original native runner binding");
+ add("original-public-log-path",s.extra_public_log.path==="logs/01_OneEightLow111MatchedEightSecondSuccessor_compile.log",s.extra_public_log.path);
+ add("original-public-log-byte-count",s.extra_public_log.expected_bytes===2278&&hook.source_log_bytes_read===2278&&hook.source_log_bytes_total===2278&&hook.excerpt_truncated===false,"raw bytes are not synthesized from rendered text");
+ add("original-public-log-exact-text",s.extra_public_log.public_text_without_final_line_endings===hook.log_excerpt,{rendered_utf8_bytes:fp(hook.log_excerpt).bytes,raw_expected_bytes:2278});
+ add("actual-hook-failure",hook.returncode===1&&hook.status==="FAILED_ACTUAL_STAGE"&&hook.label==="01_OneEightLow111MatchedEightSecondSuccessor_compile","exact source compile failure");
+ add("leaf-not-whole",hook.charge_scope==="closed_leaf_stage"&&hook.stage_elapsed_seconds==="158.302853161"&&delta.unknown_original_wrapper_charge===null&&delta.failed_leaf_seconds_not_whole==="158.302853161","whole wrapper remains pending; no ledger addition");
+ const changed=Object.keys(template).filter(k=>!same(template[k],oldTemplate[k])).sort();
+ add("template-five-fields",same(changed,["schema","scopes","approved_controller_sha256","approved_workflow_sha256","exact_original_specs"].sort()),changed);
+ const rebuilt={...oldTemplate,schema:"p196-failed-native229-data-activation-v1",scopes:["229"],approved_controller_sha256:fp(current).sha256,approved_workflow_sha256:fp(workflow).sha256,exact_original_specs:specs};
+ add("template-exact-forward",same(rebuilt,template),"five exact metadata assignments");
+ const inverse={...template};for(const k of changed)inverse[k]=oldTemplate[k];
+ add("template-exact-inverse",same(inverse,oldTemplate),"all prior template fields recovered");
+ add("disabled",template.enabled===false&&template.status==="DISABLED_PENDING_GENUINE_DATA_REVIEW_CURRENT_CLAIM_AND_DEDUP",template.status);
+ for(const k of ["activation_id","approved_preparation_commit","current_data_review_pin","task","approved_task_id","deduplication"])add("fresh-field-null:"+k,template[k]===null,k);
+ add("actor797",same(template.required_actual_actor,{owner:"bowen",agentNumber:797}),template.required_actual_actor);
+ for(const k of ["native_runs","provider_runs","git_writes"])add("zero-declared:"+k,template[k]===0,k);
+ add("current-helper-pin",template.approved_helper_sha256===fp(helper).sha256&&current.includes('HELPER_SHA256 = "'+fp(helper).sha256+'"'),fp(helper));
+ add("workflow-current-hashes",(workflow.match(new RegExp(fp(current).sha256,"g"))||[]).length===2&&(workflow.match(new RegExp(fp(helper).sha256,"g"))||[]).length===2,"both fetch/activation assertions");
+ add("workflow-read-permissions",workflow.includes("permissions:\n  contents: read\n  actions: read")&&!workflow.includes("write"),"read-only token permissions");
+ add("workflow-owned-trigger",workflow.includes("branches:\n      - p196-custody/f86-v163-recovery")&&workflow.includes("research/checkpoints/existing-artifact-data229/ACTIVATION.json"),"owned explicit activation path");
+ add("workflow-single-scope",workflow.includes('scope: ["229"]')&&workflow.includes("cancel-in-progress: false"),"single scope and serialized group");
+ add("workflow-current-peer",workflow.includes('review=fetch(packet+"/CURRENT_DATA_REVIEW.json",100000)')&&workflow.includes('activation["current_data_review_pin"]'),"whole current review pin required");
+ add("workflow-current-self-pin",workflow.includes('fetch(".github/workflows/p196-existing-artifact-data229.yml",50000)')&&workflow.includes('activation["approved_workflow_sha256"]'),"exact current workflow");
+ add("current-owned-first-attempt",current.includes('os.environ.get("GITHUB_RUN_ATTEMPT") == "1"')&&current.includes('os.environ.get("GITHUB_EVENT_NAME") == "push"'),"single owned event");
+ add("current-live-task",current.includes('task["agentNumber"] == 797 and task["owner"] == "bowen"')&&current.includes('task["status"] == "active" and task["resultEventId"] is None')&&current.includes('type(task["fence"]) is int and task["fence"] >= 1')&&current.includes('time.time() * 1000 < task["expiresAt"]'),"unchanged actor/task/fence/expiry gates");
+ add("current-task-id",current.includes('task["taskId"] == ACTIVATION["approved_task_id"]')&&current.includes("NONEMPTY_CURRENT_DATA_TASK_ID"),"nonempty exact task ID");
+ add("native-run-only-data",current.includes("tree = ast.parse(native_source.decode")&&current.includes("targets = ast.literal_eval(nodes[0])")&&!/subprocess|Popen|os\.system|os\.exec/.test(current),"authenticated native runner parsed only");
+ add("zero-admitted-gate",current.includes('report["accepted_modules"] == [] and report["component_verified_prefix"] == []'),"no target object transport");
+ add("provider-disjoint",current.includes('not (set(spec["targets"]) & set(provider_modules))'),"no provider export");
+ add("raw-log-original-bytes",current.includes('extra = members[row["path"]]')&&current.includes('base64.b64encode(extra).decode("ascii")'),"original archive bytes only");
+ add("raw-log-receipt-binding",current.includes('identity[key] == matching[0]["log"][key]')&&current.includes('matching[0]["returncode"] == 1')&&current.includes('extra.decode("utf-8").rstrip("\\r\\n") =='),"receipt digest, failed stage and exact public text required");
+ add("redirect-token-separation",current.includes('AUTH = urllib.request.build_opener(NoRedirect())')&&current.includes('redirected = urllib.request.Request(location, headers={"User-Agent": "P196-existing-artifact-DATA229"})'),"no GitHub authorization forwarded to signed storage");
+ add("bounded-zip",current.includes('len(z.infolist()) <= 256')&&current.includes('total + item.file_size <= MAX')&&current.includes('"ZIP_REGULAR_UNIQUE"')&&current.includes('"ZIP_PATH"'),"inherited bounded extraction unchanged");
+ add("data-resource-profile",current.includes("resource.setrlimit(resource.RLIMIT_AS, (1024**3, 1024**3))")&&current.includes("resource.setrlimit(resource.RLIMIT_CPU, (120, 120))")&&current.includes("resource.setrlimit(resource.RLIMIT_FSIZE, (64 * 1024**2, 64 * 1024**2))")&&workflow.includes("timeout-minutes: 5")&&workflow.includes("timeout-minutes: 4"),"inherited DATA envelope");
+ add("cooperative-helper-profile",helper.includes("16 * 1024 * 1024, 600000, 32768")&&helper.includes("deadline = tt.monotonic() + 10.0"),"unchanged prior authority; not rerun");
+ add("helper-failed-stream-distinct",helper.includes('"event": "FAILED"')&&current.includes('P196_DATA229_DONE'),"DONE alone does not establish successful full stream");
+ add("original-number-text-preservation",helper.includes("public_text = text")&&helper.includes("public_text[:start] + replacement + public_text[end:]"),"exact original JSON numeric lexemes retained");
+ add("frozen-accounting-history",delta.original_known_lower_bound==="5779.5967993129926"&&delta.exact_total_seconds===null&&delta.old70705==="INTERRUPTED_UNKNOWN","historical observation retained; current Root ledger bound separately");
+ return {schema:"p196-independent-data229-current-review-data-v1",status:checks.every(c=>c.pass)?"PASS_DISABLED_CURRENT_DATA_CONTROLS":"FAILED",comparisons:checks.length,passed:checks.filter(c=>c.pass).length,failed:checks.filter(c=>!c.pass).length,checks,execution:{candidate_exporter:0,candidate_helper:0,artifact_download:0,python:0,native:0,provider:0,old105_suite:0,author20_suite:0,raw_receipt_JS_parse:0,ref_mutation:0}};
+}
