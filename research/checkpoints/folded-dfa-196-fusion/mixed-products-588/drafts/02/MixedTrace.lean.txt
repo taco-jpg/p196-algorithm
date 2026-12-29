@@ -1,0 +1,207 @@
+import MixedGrid
+
+/-!
+# Arbitrary permutations, deletions and repetitions on a synchronized ray
+
+Use the same ordered list of index pairs at every actual clock n+d.
+For each pair (i,j) insert the row's interval from cut i up to cut j.
+The orientations of distinct intervals, their overlaps and repetitions
+are unrestricted. The fixed left and right cuts may be in either order.
+-/
+
+namespace Fusion196.MixedRay
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.OrbitCuts
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 5000000
+
+abbrev Index := Nat × Nat
+
+def Fits (k m : Nat) (x : Index) : Prop := k ≤ x.1 ∧ x.1 < x.2 ∧ x.2 ≤ m
+
+def piece (P : Nat → Block) (w : Block) (x : Index) : Block :=
+  (w.drop (P x.1).length).take ((P x.2).length - (P x.1).length)
+
+def material (P : Nat → Block) (xs : List Index) (w : Block) :=
+  (xs.map (piece P w)).flatten
+
+def edit (P : Nat → Block) (r t : Nat) (xs : List Index) (w : Word) : Word :=
+  ⟨w.pairs.take (P r).length ++ (material P xs w.pairs ++ w.pairs.drop (P t).length),
+    w.center⟩
+
+variable {P : Nat → Block} {k m n d : Nat}
+
+theorem piece_eq {x : Index} (h : Ray P) (hp : PrefixAt (P m) n) (hx : Fits k m x) :
+    Gap P k (piece P (row n).pairs x) := by
+  obtain ⟨s,hs⟩ := h.lower hx.2.2 _ hp
+  obtain ⟨y,hy⟩ := h.extendsPast _ _ hx.2.1
+  refine ⟨x.1,x.2,hx.1,hx.2.1,?_⟩
+  unfold piece
+  rw [hs,hy,List.append_assoc,List.drop_left,List.length_append,
+    Nat.add_sub_cancel_left,List.take_left]
+
+theorem edit_accepted (h : Ray P) (hA : Aligned P m n)
+    (M : DFA k) (hc : Closed M) (hs : Safe M) (seed : M.accepts ⟨[7],some 18⟩)
+    {r t : Nat} (hr : k ≤ r) (hr' : r ≤ m) (ht : k ≤ t) (ht' : t ≤ m)
+    {xs : List Index} (hx : ∀ x ∈ xs, Fits k m x) :
+    M.accepts (edit P r t xs (row n)) := by
+  obtain ⟨s,he⟩ := h.lower ht' _ hA.1
+  obtain ⟨u,hu⟩ := h.lower hr' _ hA.1
+  have hb : ∀ y ∈ xs.map (piece P (row n).pairs), Gap P k y := by
+    intro y hy
+    obtain ⟨x,hx',rfl⟩ := List.mem_map.mp hy
+    exact piece_eq h hA.1 (hx x hx')
+  have left : (row n).pairs.take (P r).length = P r := by rw [hu,List.take_left]
+  have right : (row n).pairs.drop (P t).length = s := by rw [he,List.drop_left]
+  unfold edit
+  rw [left,right]
+  exact (actual_mix h M hc hs seed r t n hr ht s he _ hb).1
+
+theorem sides (u v : Block) {a : Nat} (h : u.length = a) :
+    (u ++ v).take a = u ∧ (u ++ v).drop a = v := by
+  subst a
+  exact ⟨List.take_left,List.drop_left⟩
+
+theorem split_aux (q : Nat → Nat) (a l : Nat) (ha : a ≤ l) (z : Block) :
+    (part q 0 l ++ z).take a = part q 0 a ∧
+    (part q 0 l ++ z).drop a = part q a (l-a) ++ z := by
+  have he : part q 0 l = part q 0 a ++ part q a (l-a) := by
+    simpa only [Nat.zero_add,Nat.add_sub_of_le ha] using part_add q 0 a (l-a)
+  rw [he,List.append_assoc]
+  exact sides _ _ (part_length q 0 a)
+
+theorem piece_part (q : Nat → Nat) (l : Nat) (z : Block) (x : Index)
+    (hij : (P x.1).length ≤ (P x.2).length) (hj : (P x.2).length ≤ l) :
+    piece P (part q 0 l ++ z) x = part q (P x.1).length ((P x.2).length-(P x.1).length) := by
+  let i := (P x.1).length
+  let j := (P x.2).length
+  unfold piece
+  change ((part q 0 l ++ z).drop i).take (j-i) = part q i (j-i)
+  rw [part_three q l i j hij hj,List.append_assoc (_ ++ _) _ z,List.append_assoc]
+  rw [(sides _ _ (part_length q 0 i)).2]
+  exact (sides _ _ (part_length q i (j-i))).1
+
+theorem Aligned.at_cut (h : Ray P) (hA : Aligned P m n) (hd : d < k)
+    (i : Nat) (hi : k ≤ i) (hi' : i ≤ m) :
+    (P i).length ≤ W (n+d)/2 ∧ port (n+d) (P i).length = port (n+d) (P m).length := by
+  constructor
+  · have hw := (h.lower hi' _ hA.1).bound
+    have hh := grows_add n d
+    omega
+  · by_cases he : i = m
+    · rw [he]
+    exact hA.2 k i m d hi (by omega) (Nat.le_refl _) hd
+
+theorem follow (h : Ray P) (hA : Aligned P m n) (hd : d < k)
+    (xs : List Index) (hx : ∀ x ∈ xs, Fits k m x) (z : Block) :
+    let q := Q (n+d)
+    let l := W (n+d)/2
+    let p := port (n+d)
+    Segment (p (P m).length) (material P xs (part q 0 l ++ []))
+      (material P xs (part (emissions q p) 0 l ++ z)) (p (P m).length) := by
+  let q := Q (n+d)
+  let l := W (n+d)/2
+  let p := port (n+d)
+  have hp : Accepts (W (n+d)) q p := actual_accepts _ _ (legal _)
+  induction xs with
+  | nil => exact .nil _
+  | cons x xs ih =>
+    have hg := hx x List.mem_cons_self
+    obtain ⟨_,hi⟩ := hA.at_cut h hd x.1 hg.1 (Nat.le_trans (Nat.le_of_lt hg.2.1) hg.2.2)
+    obtain ⟨hj,he⟩ := hA.at_cut h hd x.2 (Nat.le_trans hg.1 (Nat.le_of_lt hg.2.1)) hg.2.2
+    have hij := Nat.le_of_lt (h.grows x.1 x.2 hg.2.1)
+    have hm := segment_at hp (P x.1).length ((P x.2).length-(P x.1).length)
+      (by rw [Nat.add_sub_of_le hij]; exact hj)
+    change port (n+d) _ = _ at hi he
+    change Segment (port (n+d) _) _ _ (port (n+d) _) at hm
+    rw [Nat.add_sub_of_le hij,hi,he] at hm
+    have ht := ih (fun y hy => hx y (List.mem_cons_of_mem _ hy))
+    simp only [material,List.map_cons,List.flatten_cons]
+    rw [piece_part _ _ _ x hij hj,piece_part _ _ _ x hij hj]
+    exact hm.join ht
+
+theorem edit_step (h : Ray P) (hA : Aligned P m n) (hd : d < k)
+    {r t : Nat} (hr : k ≤ r) (hr' : r ≤ m) (ht : k ≤ t) (ht' : t ≤ m)
+    {xs : List Index} (hx : ∀ x ∈ xs, Fits k m x) :
+    Step (edit P r t xs (row (n+d))) (edit P r t xs (row (n+d+1))) := by
+  let L := W (n+d)
+  let q := Q (n+d)
+  let p := port (n+d)
+  let l := L/2
+  let c := inputCenter L q
+  let z := (terminalExtra (p l) c).toList
+  let e := emissions q p
+  have ha : Admissible L q := legal (n+d)
+  have hp : Accepts L q p := actual_accepts _ _ ha
+  obtain ⟨hl,he⟩ := hA.at_cut h hd r hr hr'
+  obtain ⟨hu,hv⟩ := hA.at_cut h hd t ht ht'
+  change p _ = p _ at he hv
+  have left := segment_at hp 0 (P r).length (by rw [Nat.zero_add]; exact hl)
+  have mid := follow h hA hd xs hx z
+  have right := segment_at hp (P t).length (l-(P t).length)
+    (by rw [Nat.add_sub_of_le hu]; exact Nat.le_refl _)
+  rw [Nat.zero_add,he] at left
+  rw [Nat.add_sub_of_le hu,hv] at right
+  have all := (left.join (mid.join right)).finish hp.1 c hp.2.2
+  change Step (edit P r t xs (foldPrefix L q))
+    (edit P r t xs (foldPrefix (nextWidth q L) (nextColumns q L)))
+  rw [← actual_output L q ha]
+  change Step
+    (edit P r t xs ⟨part q 0 l,c⟩)
+    (edit P r t xs ⟨part e 0 l ++ z,terminalCenter (p l) c⟩)
+  have il := (split_aux q (P r).length l hl []).1
+  have ir := (split_aux q (P t).length l hu []).2
+  simp only [List.append_nil] at il ir
+  simp only [edit,il,ir,(split_aux e (P r).length l hl z).1,
+    (split_aux e (P t).length l hu z).2]
+  simpa only [q,l,p,L,e,z,List.append_nil,List.append_assoc] using all
+
+theorem through {N : Nat} (h : Ray P) (hA : Aligned P m n)
+    (M : DFA N) (hc : Closed M) (hs : Safe M) (seed : M.accepts ⟨[7],some 18⟩)
+    (hk : N ≤ k)
+    {r t : Nat} (hr : k ≤ r) (hr' : r ≤ m) (ht : k ≤ t) (ht' : t ≤ m)
+    {xs : List Index} (hx : ∀ x ∈ xs, Fits k m x) :
+    (∀ d, d ≤ k → M.accepts (edit P r t xs (row (n+d)))) ∧
+      ∀ d, d < k → ∃ L q, Admissible L q ∧
+        foldPrefix L q = edit P r t xs (row (n+d)) ∧ ¬ BadWord L q ∧
+        foldPrefix (nextWidth q L) (nextColumns q L) = edit P r t xs (row (n+d+1)) := by
+  have ha (d : Nat) (hd : d ≤ k) : M.accepts (edit P r t xs (row (n+d))) := by
+    induction d with
+    | zero =>
+      exact edit_accepted h hA M hc hs seed (Nat.le_trans hk hr) hr'
+        (Nat.le_trans hk ht) ht' (fun x hmem => ⟨Nat.le_trans hk (hx x hmem).1,(hx x hmem).2⟩)
+    | succ d ih =>
+      exact (edit_step h hA (show d < k by omega) hr hr' ht ht' hx).accept M hc
+        (ih (by omega))
+  exact ⟨ha,fun d hd => (edit_step h hA hd hr hr' ht ht' hx).safe M hs (ha d (by omega))⟩
+
+/-- One sequence of cuts, chosen independently of the certificate. The
+same actual rows and all edits work simultaneously for every h and N ≤ h.
+Each selected row supports h through m, with no bound on the number of edits. -/
+theorem common_trace :
+    ∃ P, Ray P ∧ ∀ m, Often (fun n => Aligned P m n ∧
+      ∀ h N, N ≤ h → ∀ M : DFA N, Closed M → Safe M → M.accepts ⟨[7],some 18⟩ →
+      ∀ r t, h ≤ r → r ≤ m → h ≤ t → t ≤ m →
+      ∀ xs : List Index, (∀ x ∈ xs, Fits h m x) →
+      (∀ d, d ≤ h → M.accepts (edit P r t xs (row (n+d)))) ∧
+      ∀ d, d < h → ∃ L q, Admissible L q ∧
+        foldPrefix L q = edit P r t xs (row (n+d)) ∧ ¬ BadWord L q ∧
+        foldPrefix (nextWidth q L) (nextColumns q L) = edit P r t xs (row (n+d+1))) := by
+  obtain ⟨P,h,hg⟩ := grid
+  refine ⟨P,h,?_⟩
+  intro m l
+  obtain ⟨n,hn,hA⟩ := hg m l
+  refine ⟨n,hn,hA,?_⟩
+  intro k N hk M hc hs seed r t hr hr' ht ht' xs hx
+  exact through h hA M hc hs seed hk hr hr' ht ht' hx
+
+#print axioms edit_accepted
+#print axioms follow
+#print axioms edit_step
+#print axioms through
+#print axioms common_trace
+end Fusion196.MixedRay
