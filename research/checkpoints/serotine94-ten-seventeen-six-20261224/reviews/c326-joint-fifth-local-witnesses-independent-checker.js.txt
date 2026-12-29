@@ -1,0 +1,83 @@
+(function reviewJointWitness(I,U){
+ const P={"handoff":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c326-joint-fifth-scalar-complete-handoff.json","blob":"4c05651c4e55c088d15cdb735a2865f3ac1d5539","bytes":9013,"sha256":"c03cee5138cd1cd43de4767f787826d25627e875238b6949279ea93e8a1710d3"},"enumerator":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/calculation/c326-joint-fifth-column.js.txt","blob":"8e5739d1eef5ec6d8345807a236c24371aa9cb96","bytes":1646,"sha256":"4292a56603076250f92abbc0912e50ededea1ae6064c1a18166f1ccf3ca9192c"},"assignments":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/calculation/c326-joint-fifth-column-complete-assignments.json","blob":"d467379403414889f2586a6285184b9ac66cfbca","bytes":515618,"sha256":"583e3a3e5fecc86f98537e309808ee56e105685e5d16b9b2bbd227e5aa2e0585"},"source":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c326-JointFifthLocalWitnesses.lean.txt","blob":"ba79f55482a804e708e33636ee40c2c96d035276","bytes":3327,"sha256":"a020ed7e47ebe7920b950afc2cd8c9824d0ebce87d6ca638acac77aa4df3d815"},"audit":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c326-JointFifthLocalWitnesses-full2.lean.txt","blob":"6d62f1c0e26250112c88af6052fa611fe64c35d9","bytes":362,"sha256":"33d287b9c5f24dacf9ebb38247f40cde7444b916260f8bd5fc42851da87e31fd"},"checker":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/calculation/c326-joint-fifth-complete-reproduction.js.txt","blob":"56b516edf7264b5a154f2582ea97ae367deffdff","bytes":3389,"sha256":"53cfb8bd60c93c5ef9e14ee245061519afcf40a043c30767af0b3ffcc0dba3db"},"result":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/calculation/c326-joint-fifth-complete-reproduction-result.json","blob":"3fc0083cf21f44d6b076023fc87fc4d1fe985fc6","bytes":6005,"sha256":"2b4d0eed629bd0c1439d0838d7aa496ffb27130c6ad5df96645ff412d1aefc07"}},checks=[],findings=[];
+ const ck=(name,pass,detail)=>{checks.push({name,pass:!!pass,...(detail===undefined?{}:{detail})});if(!pass)findings.push(name);};
+ const id=(raw,p)=>typeof raw==="string"&&U.git(raw)===p.blob&&U.bytes(raw)===p.bytes&&U.sha256(raw)===p.sha256;
+ const norm=x=>x.replace(/\s+/g," ").trim();
+ for(const[k,v]of Object.entries(P))ck("exact complete input "+k,id(I[k],v));
+ if(findings.length)throw Error("input identity failed");
+ const H=JSON.parse(I.handoff),s=I.source,a=I.audit,table=JSON.parse(I.assignments),author=JSON.parse(I.result);
+ ck("Std sole import",U.eq(s.match(/^import .+$/gm),["import Std"]));
+ ck("selected audit sole import",U.eq(a.match(/^import .+$/gm),["import "+H.module]));
+ ck("explicit types no holes",s.includes("set_option autoImplicit false")&&!/\b(?:sorry|admit|native_decide)\b|^axiom /m.test(s));
+ ck("no native/cardinality claim",!s.includes("6384")&&!s.includes("#eval"));
+ ck("Row eight natural fields",U.eq([...s.split("structure Row where")[1].split("\n\ndef rowValid")[0].matchAll(/^  (\w+) : Nat$/gm)].map(x=>x[1]),["p3","p4","lo3","lo4","lo5","hi3","hi4","hi5"]));
+ const rowTokens=["r.p3 ≤ 18","r.p4 ≤ 18","r.lo3 ≤ 1","r.lo4 ≤ 1","r.lo5 ≤ 1","r.hi3 ≤ 1","r.hi4 ≤ 1","r.hi5 ≤ 1","r.lo4 = (r.p3 + r.lo3) / 10","r.lo5 = (r.p4 + r.lo4) / 10","r.hi3 = (r.p3 + r.hi4) / 10","r.hi4 = (r.p4 + r.hi5) / 10"];
+ const rowBody=s.split("def rowValid")[1].split("\ndef nongrowing")[0];for(const t of rowTokens)ck("row validity "+t,rowBody.includes(t));
+ const nTokens=["s.p3 = (r.p3 + r.lo3) % 10 + (r.p3 + r.hi4) % 10","s.p4 = (r.p4 + r.lo4) % 10 + (r.p4 + r.hi5) % 10"];
+ const gTokens=["s.p3 = (r.p3 + r.lo3) % 10 + (second + r.hi3) % 10","s.p4 = (r.p4 + r.lo4) % 10 + (r.p3 + r.hi4) % 10"];
+ for(const t of nTokens)ck("nongrowing emission "+t,s.split("def nongrowing")[1].split("def growing")[0].includes(t));
+ for(const t of gTokens)ck("growing emission "+t,s.split("def growing")[1].split("def valid")[0].includes(t));
+ const names=["g","f","e","d","c","b","a","x","y","z","w"],fields=["p3","p4","lo3","lo4","lo5","hi3","hi4","hi5"];
+ ck("exact eleven-row order",s.includes("| [g, f, e, d, c, b, a, x, y, z, w] =>")&&U.eq(H.row_order,names));
+ ck("other lengths rejected",s.includes("| _ => false"));
+ for(const t of ["rows.all rowValid","T ≤ 1","g.p3 = 9 - T","g.lo3 = T","g.hi3 = 0","g.hi4 = T","f.p3 = 18","f.lo3 = 0","f.hi3 = 1","e.p3 = 8","e.lo3 = 1","e.hi3 = 0","e.hi4 = 1","d.p3 = 18","d.lo3 = 1","d.hi3 = 1","d.hi4 = 1","c.p3 = 18","c.lo3 = 1","c.hi3 = 1","b.p3 = 15","b.lo3 = 0","b.hi3 = 1","a.lo3 = 0","a.hi3 = 1","x.lo3 = 0","x.hi3 = 0","y.lo3 = 1","y.hi3 = 0","z.lo3 = 1","z.hi3 = 1","w.lo3 = 1","w.hi3 = 0","y.p3 ≤ 5","(b.hi4 = 1 → a.hi4 = 0)","(y.p3 = 5 → z.hi4 = 0 ∧ w.hi4 = 0)","b.p4 ≤ 14"])ck("profile/guard "+t,s.split("def valid")[1].split("private def zeroRows")[0].includes(t));
+ const edges=[["N",0,1],["G",1,2,9],["N",2,3],["N",3,4],["G",4,5,15],["N",5,6],["N",6,7],["N",7,8],["G",8,9,18],["N",9,10]];
+ for(const[m,i,j,v]of edges)ck("literal edge "+names[i]+"->"+names[j],s.includes((m==="N"?"nongrowing ":"growing "+v+" ")+names[i]+" "+names[j]));
+ const rowValid=r=>fields.every(k=>Number.isInteger(r[k])&&r[k]>=0)&&r.p3<=18&&r.p4<=18&&fields.slice(2).every(k=>r[k]<=1)&&r.lo4===Math.floor((r.p3+r.lo3)/10)&&r.lo5===Math.floor((r.p4+r.lo4)/10)&&r.hi3===Math.floor((r.p3+r.hi4)/10)&&r.hi4===Math.floor((r.p4+r.hi5)/10);
+ const fixedLow=T=>[T,0,1,1,1,0,0,0,1,1,1],fixedHigh=[0,1,0,1,1,1,1,0,0,1,0];
+ const edgeOK=(rows,e)=>{const[m,i,j,p2]=e,r=rows[i],t=rows[j];return t.p3===(r.p3+r.lo3)%10+(m==="N"?(r.p3+r.hi4)%10:(p2+r.hi3)%10)&&t.p4===(r.p4+r.lo4)%10+(m==="N"?(r.p4+r.hi5)%10:(r.p3+r.hi4)%10);};
+ const valid=(T,rs)=>{
+  if((T!==0&&T!==1)||rs.length!==11||!rs.every(rowValid))return false;
+  const [g,f,e,d,c,b,a,x,y,z,w]=rs,lo=fixedLow(T);
+  return rs.every((r,i)=>r.lo3===lo[i]&&r.hi3===fixedHigh[i])&&g.p3===9-T&&g.hi4===T&&f.p3===18&&e.p3===8&&e.hi4===1&&d.p3===18&&d.hi4===1&&c.p3===18&&b.p3===15&&edges.every(e=>edgeOK(rs,e))&&y.p3<=5&&(b.hi4!==1||a.hi4===0)&&(y.p3!==5||(z.hi4===0&&w.hi4===0))&&b.p4<=14;
+ };
+ const witnesses=[0,1].map(T=>{
+  const name=T===0?"zeroRows":"oneRows",part=s.split("private def "+name+" : List Row :=")[1].split("\n\n")[0];
+  const rows=[...part.matchAll(/⟨([0-9,]+)⟩/g)].map(m=>Object.fromEntries(m[1].split(",").map((v,j)=>[fields[j],Number(v)])));
+  ck(name+" exactly eleven complete rows",rows.length===11&&rows.every(r=>Object.keys(r).length===8));
+  for(let i=0;i<rows.length;i++)ck(name+" local carry equations "+names[i],rowValid(rows[i]));
+  for(const e of edges)ck(name+" edge "+names[e[1]]+"->"+names[e[2]],edgeOK(rows,e));
+  ck(name+" complete strengthened validity",valid(T,rows));
+  const compact=[T,...rows.flatMap(r=>[r.p3,r.p4,r.hi5])];ck(name+" exact stored-table membership",table.some(r=>U.eq(r,compact)));
+  return{T,rows};
+ });
+ ck("closed decidable zero certificate",s.includes("private theorem zero_valid : valid 0 zeroRows = true := by decide"));
+ ck("closed decidable one certificate",s.includes("private theorem one_valid : valid 1 oneRows = true := by decide"));
+ const name="both_tail_bits_have_local_solutions",header=s.split("theorem "+name)[1].split(":= by")[0];
+ ck("full2 complete public type",norm("theorem "+name+header)===norm(H.complete_public_type));
+ const ex=a.split("example")[1].split(":=")[0];
+ ck("full2 complete imported type",norm(header)===norm(ex));
+ ck("ordered full2 application",a.includes(name+" T bitT"));
+ ck("qualified axiom query",a.includes("#print axioms "+H.endpoint));
+ ck("bit split proof only",s.includes("have casesT : T = 0 ∨ T = 1 := by omega")&&s.includes("exact ⟨zeroRows, zero_valid⟩")&&s.includes("exact ⟨oneRows, one_valid⟩"));
+ ck("public result has no physical premise/conclusion",!header.includes("PhysicalStep")&&!header.includes("Canonical")&&!header.includes("Admissible"));
+ const decoded=table.map(row=>{
+  const T=row[0],lo=fixedLow(T);
+  return{T,rows:names.map((_,i)=>{const[p3,p4,hi5]=row.slice(1+3*i,4+3*i),lo3=lo[i],lo4=Math.floor((p3+lo3)/10),hi4=Math.floor((p4+hi5)/10);return{p3,p4,lo3,lo4,lo5:Math.floor((p4+lo4)/10),hi3:Math.floor((p3+hi4)/10),hi4,hi5};})};
+ });
+ ck("all compact assignments have exact dimensions",table.every(r=>r.length===34&&r.every(Number.isInteger)));
+ ck("all stored assignments distinct",new Set(table.map(r=>JSON.stringify(r))).size===table.length);
+ ck("all stored assignments satisfy independent predicate",decoded.every(r=>valid(r.T,r.rows)));
+ const counts={T0:decoded.filter(r=>r.T===0).length,T1:decoded.filter(r=>r.T===1).length,total:table.length};
+ ck("exact computational counts",U.eq(counts,{T0:3152,T1:3232,total:6384}));
+ ck("H exact computational counts",U.eq(counts,H.computational_counts));
+ const produced=eval("("+I.enumerator.trim()+")")(),compact=JSON.stringify(produced.results.map(r=>[r.T,...r.rows.flatMap(x=>[x.p3,x.p4,x.hi5])]))+"\n";
+ ck("author enumerator exact whole table",compact===I.assignments);
+ const reproduced=eval(I.checker)(U,{enumerator:I.enumerator,assignments:I.assignments,source:s,audit:a}),reproducedRaw=JSON.stringify(reproduced,null,2)+"\n";
+ ck("author11 complete result reproduced",reproducedRaw===I.result&&reproduced.checks.length===11&&reproduced.all_checks_pass);
+ const diagnostics={counts,max_b4:Math.max(...decoded.map(r=>r.rows[5].p4)),all_d12_high5_zero:decoded.every(r=>r.rows[3].p4!==12||r.rows[3].hi5===0),T1_f4_max:Math.max(...decoded.filter(r=>r.T===1).map(r=>r.rows[1].p4)),T1_e4_max:Math.max(...decoded.filter(r=>r.T===1).map(r=>r.rows[2].p4)),T1_d4_max:Math.max(...decoded.filter(r=>r.T===1).map(r=>r.rows[3].p4))};
+ ck("reported b4 bound computationally present",diagnostics.max_b4===14);
+ ck("reported d12 implication computationally present",diagnostics.all_d12_high5_zero);
+ ck("local model qualifications explicit",H.limitations.some(t=>t.includes("No physical admissibility"))&&H.limitations.some(t=>t.includes("not a Lean cardinality"))&&H.native.status==="NOT_RUN");
+ const assessments=[
+ ["Row semantics","All eight fields are natural numbers. rowValid bounds both coefficients and all six ports, then imposes the two forward and two reflected carry recurrences at indices3 and4."],
+ ["Growing shift","The growing formulas use the preceding coefficient in the reflected term, with fixed second coefficients9,15,18 on f,c,y respectively. The nongrowing formulas use the same column on both sides."],
+ ["Two explicit witnesses","Both literal eleven-row lists satisfy every carry recurrence, all ten edge equations, all fixed ports, y3<=5, both conditional port implications and b4<=14."],
+ ["Kernel proof plausibility","The two private goals are closed Bool equalities over finite transparent definitions and concrete Nat arithmetic. by decide can reduce them directly; the public proof splits the Nat bit with omega. No special axiom or evaluator is introduced."],
+ ["Public interface","The imported full2 example matches the complete theorem type and ordered application. Its only conclusion is existence of a List Row satisfying valid."],
+ ["Complete computational table","The original enumerator reproduces the exact6384-row bytes. An independently written decoder and predicate validate every distinct stored assignment. The exact count remains computational evidence rather than a Lean cardinality theorem."],
+ ["Scope boundary","The scalar relaxation has no word widths, reflected coefficient symmetry, central parity, complete carry histories or actual196 provenance. Its witnesses refute only contradiction of these encoded scalar equations."],
+ ["Attribution","Root authored the source and original enumeration. This is an independent new-source/semantic review; no accepted proof, original intake or native stage was repeated."]
+ ].map(([name,assessment])=>({name,assessment,status:"PASS_SOURCE_REVIEW"}));
+ return{schema:"R94_C326_JOINT_FIFTH_WITNESS_INDEPENDENT_SOURCE_RESULT_V1",reviewer:"/root/boundary_physical",subject_author:"/root",genuine_independent_source_review:true,status:"PASS_SOURCE_AND_COMPUTATIONAL_EVIDENCE_NATIVE_PENDING",all_checks_pass:findings.length===0,check_count:checks.length,checks,assessment_count:assessments.length,assessments,blocking_findings:findings,subject_corrections:[],source_corrections:[],audit_corrections:[],input_pins:P,reviewed_handoff:P.handoff,source:P.source,audit:P.audit,complete_source:s,complete_audit:a,full_public_type:H.complete_public_type,explicit_witnesses:witnesses,computational_diagnostics:diagnostics,author11_reproduction:{exact_complete_result:reproducedRaw===I.result,attribution:"Separate author reproduction, not independent source-proof checks."},native:"NOT_RUN",Lean_execution:"NOT_RUN",accepted_proof_replays:0,original_endpoint_calls:0,opaque_acquisitions:0,controls_changed:false,refs_changed:false,p196:"UNRESOLVED"};
+})

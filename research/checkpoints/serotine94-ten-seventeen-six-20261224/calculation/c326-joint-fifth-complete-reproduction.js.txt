@@ -1,0 +1,34 @@
+(function(U,raw){
+ const run=eval("("+raw.enumerator.trim()+")")();
+ const compact=JSON.stringify(run.results.map(r=>[r.T,...r.rows.flatMap(x=>[x.p3,x.p4,x.hi5])]))+"\n";
+ const fs=["p3","p4","lo3","lo4","lo5","hi3","hi4","hi5"], names=["g","f","e","d","c","b","a","x","y","z","w"];
+ const extracted=[0,1].map(T=>{
+  const name=T===0?"zeroRows":"oneRows";
+  const tail=raw.source.split("private def "+name+" : List Row :=")[1];
+  if(!tail)throw Error("missing "+name);
+  const block=tail.split("\n\n")[0];
+  return {T,rows:[...block.matchAll(/⟨([0-9,]+)⟩/g)].map((m,i)=>Object.fromEntries([["name",names[i]],...m[1].split(",").map((v,j)=>[fs[j],Number(v)])]))};
+ });
+ const same=(r,T)=>run.results.some(s=>s.T===T&&U.eq(s.rows.map(x=>fs.map(k=>x[k])),r.map(x=>fs.map(k=>x[k]))));
+ const checkRows=(rows,T)=>{
+  if(rows.length!==11)return false;
+  const [g,f,e,d,c,b,a,x,y,z,w]=rows;
+  const rowOK=rows.every(r=>r.p3<=18&&r.p4<=18&&fs.slice(2).every(k=>r[k]<=1)&&r.lo4===Math.floor((r.p3+r.lo3)/10)&&r.lo5===Math.floor((r.p4+r.lo4)/10)&&r.hi3===Math.floor((r.p3+r.hi4)/10)&&r.hi4===Math.floor((r.p4+r.hi5)/10));
+  const profile=g.p3===9-T&&g.lo3===T&&g.hi3===0&&g.hi4===T&&f.p3===18&&f.lo3===0&&f.hi3===1&&e.p3===8&&e.lo3===1&&e.hi3===0&&e.hi4===1&&d.p3===18&&d.lo3===1&&d.hi3===1&&d.hi4===1&&c.p3===18&&c.lo3===1&&c.hi3===1&&b.p3===15&&b.lo3===0&&b.hi3===1&&a.lo3===0&&a.hi3===1&&x.lo3===0&&x.hi3===0&&y.lo3===1&&y.hi3===0&&z.lo3===1&&z.hi3===1&&w.lo3===1&&w.hi3===0;
+  const N=(r,s)=>s.p3===(r.p3+r.lo3)%10+(r.p3+r.hi4)%10&&s.p4===(r.p4+r.lo4)%10+(r.p4+r.hi5)%10;
+  const G=(p2,r,s)=>s.p3===(r.p3+r.lo3)%10+(p2+r.hi3)%10&&s.p4===(r.p4+r.lo4)%10+(r.p3+r.hi4)%10;
+  return rowOK&&profile&&N(g,f)&&G(9,f,e)&&N(e,d)&&N(d,c)&&G(15,c,b)&&N(b,a)&&N(a,x)&&N(x,y)&&G(18,y,z)&&N(z,w)&&y.p3<=5&&(b.hi4!==1||a.hi4===0)&&(y.p3!==5||(z.hi4===0&&w.hi4===0))&&b.p4<=14;
+ };
+ const counts=[0,1].map(T=>run.results.filter(x=>x.T===T).length);
+ const checks=[
+ {name:"complete-table-exact",pass:compact===raw.assignments},
+ {name:"exact-counts",pass:U.eq(counts,[3152,3232])},
+ {name:"table-cardinality",pass:run.results.length===6384},
+ {name:"every-computed-row-satisfies-strengthened-relaxation",pass:run.results.every(x=>checkRows(x.rows,x.T))},
+ ...extracted.flatMap(x=>[{name:"Lean-witness-member-"+x.T,pass:same(x.rows,x.T)},{name:"Lean-witness-equations-"+x.T,pass:checkRows(x.rows,x.T)}]),
+ {name:"no-unverified-proof-primitive",pass:!/(^|[^A-Za-z])(sorry|admit|axiom|native_decide)([^A-Za-z]|$)/m.test(raw.source)},
+ {name:"Std-only-import",pass:U.eq(raw.source.split("\n").filter(x=>x.startsWith("import ")),["import Std"])},
+ {name:"full2-imported-application",pass:raw.audit.includes("both_tail_bits_have_local_solutions T bitT")&&raw.audit.includes("#print axioms Direct196Nongrowth.JointFifthLocalWitnesses.both_tail_bits_have_local_solutions")}
+ ];
+ return{schema:"P196_C326_JOINT_FIFTH_SCALAR_REPRODUCTION_V1",status:"COMPUTATIONAL_EVIDENCE_LEAN_SOURCE_NOT_RUN",checks,all_checks_pass:checks.every(x=>x.pass),counts:{T0:counts[0],T1:counts[1],total:run.results.length},complete_table:{bytes:U.bytes(compact),blob:U.git(compact),sha256:U.sha256(compact)},extracted_witnesses:extracted,mathematical_scope:"Existence in a finite scalar relaxation only. No symmetric word, physical Step history, actual orbit, branch exclusion or P196 resolution is asserted.",Lean_execution:"NOT_RUN"};
+})

@@ -1,0 +1,69 @@
+function reviewPhysicalWitnessR1(I,U){
+ const checks=[];function ck(name,pass){checks.push({name,pass:!!pass});if(!pass)throw new Error(name);}
+ function auth(b,p,n){ck(n+" byte length",U.bytes(b.raw)===p.bytes);ck(n+" Git identity",U.git(b.raw)===p.blob);ck(n+" SHA256 identity",U.sha256(b.raw)===p.sha256);}
+ const P=JSON.parse(I.progress.raw),H=JSON.parse(I.handoff.raw),C=P.complete_ports_conservation,s=P.complete_selected_source,a=P.complete_audit;
+ auth(I.progress,I.progress.pin,"saved independent progress");auth(I.handoff,I.handoff.pin,"selected handoff");
+ auth({raw:s},H.artifacts.source,"whole selected source");auth({raw:a},H.artifacts.audit,"whole imported audit");auth({raw:JSON.stringify(P.complete_ports_conservation,null,2)+"\n"},H.artifacts.ports_correction,"whole repair conservation");
+ ck("progress selected source tuple",U.eq(P.source,H.artifacts.source));ck("progress audit tuple",["blob","bytes","sha256"].every(k=>P.audit[k]===H.artifacts.audit[k]));ck("source expected R1 pin",H.artifacts.source.blob==="5b3545fbbddbe7b546ae7eb282bb1b93bbf26dec");
+ ck("repair exactly two private closures",C.spans.length===2);
+ let old=s;for(const [i,e]of C.spans.entries()){ck("repair "+i+" unique selected span",old.split(e.selected).length===2);old=old.replace(e.selected,e.old);}
+ auth({raw:old},H.artifacts.source_before_explicit_unfold,"whole original source inverse");
+ let forward=old;for(const [i,e]of C.spans.entries()){ck("repair "+i+" unique original span",forward.split(e.old).length===2);forward=forward.replace(e.old,e.selected);}
+ ck("whole selected source forward exact",forward===s);ck("public type conserved by repair",!C.public_statements_changed);ck("all witness words conserved by repair",!C.words_changed);ck("imported audit conserved by repair",!C.imported_audit_changed);
+ const norm=t=>t.replace(/\s+/g," ").trim();const fn=(raw,n)=>{const re=new RegExp("^(?:private\\s+)?(?:def|theorem|abbrev) "+n+"\\b","m"),m=re.exec(raw);if(!m)throw Error("definition "+n);const end=raw.indexOf("\n\n",m.index);return raw.slice(m.index,end<0?raw.length:end).trimEnd();};
+ for(const k of ["foundation","transport"])auth(I[k],H.existing_original_support[k],"accepted "+k+" source");
+ ck("sole exact physical import",U.eq([...s.matchAll(/^import ([^\n]+)$/gm)].map(m=>m[1]),["P196.Prefix10171.Branch1279.PhysicalTransport"]));
+ ck("transport sole Foundation import",U.eq([...I.transport.raw.matchAll(/^import ([^\n]+)$/gm)].map(m=>m[1]),["P196.Foundations.LychrelDigitSums"]));
+ ck("Foundation Std import",/^import Std\s*$/m.test(I.foundation.raw));
+ for(const [name,body]of Object.entries(I.context.APIs)){const owner=["PhysicalStep","physical_step_admissible"].includes(name)?I.transport.raw:I.foundation.raw;ck("exact accepted API "+name,fn(owner,name)===body);}
+ const adm="private theorem admissible_of_finite_checks\n    (L : Nat) (q : Nat → Nat)\n    (positive : 0 < L) (head : 0 < q 0)\n    (bound : ∀ i : Fin L, q i.val ≤ 18)\n    (symmetric : ∀ i : Fin L, q i.val = q (L - 1 - i.val))\n    (middle : ∀ i : Fin L, i.val = L - 1 - i.val → q i.val % 2 = 0) :\n    Admissible L q := by\n  exact ⟨positive, head, (fun i hi => bound ⟨i, hi⟩),\n    (fun i hi => symmetric ⟨i, hi⟩),\n    (fun i hi hm => middle ⟨i, hi⟩ hm)⟩";
+ const phy="private theorem physical_of_finite_checks\n    (p q : Nat → Nat) (L M : Nat)\n    (width : M = nextWidth p L)\n    (columns : ∀ i : Fin M, q i.val = nextColumns p L i.val) :\n    PhysicalStep p q L M := by\n  exact ⟨width, fun i hi => columns ⟨i, hi⟩⟩";
+ ck("finite admissibility complete five-component lift",fn(s,"admissible_of_finite_checks")===adm);
+ ck("finite physical exact target-width lift",fn(s,"physical_of_finite_checks")===phy);
+ ck("no new axioms or proof holes",!/\b(sorry|admit|axiom|unsafe|native_decide)\b/.test(s.replace(/\/-[\s\S]*?-\//g,"")));
+ ck("no compiler shortcuts",!/\b(set_option\s+(?:debug|trace)|implemented_by|extern)\b/.test(s));
+ const names=["g","f","e","d","c","b","a","x","y","z","w"],widths=[11,11,12,12,12,13,13,13,13,14,14];
+ ck("fixed widths exact",U.eq(H.fixed_widths,widths));
+ const pdata=fn(s,"PhysicalData");
+ for(let i=0;i<11;i++)ck("PhysicalData admissibility "+names[i],pdata.includes("Admissible "+widths[i]+" "+names[i]+" ∧"));
+ for(let i=0;i<10;i++)ck("PhysicalData SAME edge "+i,pdata.includes("PhysicalStep "+names[i]+" "+names[i+1]+" "+widths[i]+" "+widths[i+1]+" ∧"));
+ ck("PhysicalData final full ports",pdata.endsWith("RetainedPorts T g f e d c b a x y z w"));
+ ck("saved arithmetic pass is explicit",P.independent_numeric_result.all_pass===true);
+ ck("saved arithmetic has both bit branches",U.eq(P.independent_numeric_result.details.map(x=>x.T),[0,1]));
+ for(const D of P.independent_numeric_result.details){
+  const T=D.T;ck("T"+T+" complete eleven rows",D.rows.length===11);ck("T"+T+" complete ten edges",D.edges.length===10);ck("T"+T+" complete eleven ordinary realizations",D.numbers.length===11);ck("T"+T+" all retained ports previously verified",D.ports.all_true===true);
+  for(let j=0;j<11;j++){
+   const n=names[j]+T,body=fn(s,n),rows=[...body.matchAll(/^\s*\|\s*(\d+)\s*=>\s*(\d+)\s*$/gm)].map(m=>[Number(m[1]),Number(m[2])]),Drow=D.rows[j];
+   ck(n+" explicit complete function rows",rows.length===widths[j]&&rows.every((r,i)=>r[0]===i)&&/\| _ => 0$/.test(body));
+   ck(n+" exact saved columns",U.eq(rows.map(r=>r[1]),Drow.columns));
+   ck(n+" saved row name/width",Drow.name===names[j]&&Drow.width===widths[j]);
+   ck(n+" saved full carry lane",Drow.carry.length===widths[j]+1&&Drow.carry[0]===0);
+  }
+  const start=s.indexOf("private theorem data"+T+" "),end=s.indexOf("\n\n",start),body=s.slice(start,end);
+  ck("data"+T+" exact public predicate instantiation",body.startsWith("private theorem data"+T+" : PhysicalData "+T+" "+names.map(n=>n+T).join(" ")+" := by"));
+  ck("data"+T+" initial admissibility finite checks",norm(body).includes("admissible_of_finite_checks 11 g"+T+" (by decide) (by decide) (by decide) (by decide) (by decide)"));
+  for(let j=0;j<10;j++){
+   const p=names[j]+T,q=names[j+1]+T,L=widths[j],M=widths[j+1],ha=j===0?"haG":"ha"+j;
+   ck("data"+T+" edge"+j+" SAME finite-map call",norm(body).includes("physical_of_finite_checks "+p+" "+q+" "+L+" "+M+" (by decide) (by decide)"));
+   ck("data"+T+" edge"+j+" SAME admissibility transport",norm(body).includes("physical_step_admissible "+p+" "+q+" "+L+" "+M+" "+ha+" edge"+j));
+   ck("data"+T+" edge"+j+" saved witness map",D.edges[j].source===names[j]&&D.edges[j].target===names[j+1]&&D.edges[j].source_width===L&&D.edges[j].target_width===M&&D.edges[j].columns_exact===true);
+  }
+  ck("data"+T+" selected explicit ports closure",body.includes("have ports : RetainedPorts "+T+" "+names.map(n=>n+T).join(" ")+" := by unfold RetainedPorts; decide"));
+  ck("data"+T+" complete tuple in order",body.includes("exact ⟨haG, ha1, ha2, ha3, ha4, ha5, ha6, ha7, ha8, ha9, ha10, edge0, edge1, edge2, edge3, edge4, edge5, edge6, edge7, edge8, edge9, ports⟩"));
+ }
+ const publicName="both_tail_bits_have_full_physical_chains",publicBody=fn(s,publicName),type=publicBody.slice(0,publicBody.indexOf(" := by"));
+ ck("public full2 complete type",norm(type)===norm(H.complete_public_type));
+ ck("public full2 exact quantified words",norm(type).includes("∃ g f e d c b a x y z w : Nat → Nat, PhysicalData T g f e d c b a x y z w"));
+ ck("public proof exhaustive bit split",publicBody.includes("have casesT : T = 0 ∨ T = 1 := by omega")&&publicBody.includes("rcases casesT with zeroT | oneT"));
+ for(const t of [0,1])ck("public branch"+t+" full SAME witness tuple",publicBody.includes("exact ⟨"+names.map(n=>n+t).join(", ")+", data"+t+"⟩"));
+ ck("full2 sole exact imported target",a.startsWith("import P196.Direct196Nongrowth.ZeroTailFifteenPhysicalWitnesses\n"));
+ const exam=a.match(/example\s+([\s\S]*?)\s*:=/);ck("imported full2 complete type",!!exam&&norm("theorem "+publicName+" "+exam[1])===norm(type));
+ ck("imported full2 ordered application",a.includes("both_tail_bits_have_full_physical_chains T bitT"));
+ ck("imported full2 sole qualified axiom query",U.eq([...a.matchAll(/^#print axioms (.*)$/gm)].map(m=>m[1]),["Direct196Nongrowth.ZeroTailFifteenPhysicalWitnesses."+publicName]));
+ ck("subject no canonical orbit premise/result",!/\b(Canonical|orbit196|actual196)\b/.test(s.replace(/\/-[\s\S]*?-\//g,"")));
+ ck("handoff excludes orbit occurrence",H.excluded_claims.some(x=>/No orbit196/.test(x)));
+ ck("handoff still native pending",H.native==="NOT_RUN"&&H.status==="SOURCE_ONLY_NATIVE_NOT_RUN");
+ ck("complete two original supplier metadata rows",I.context.authority.modules.length===2);
+ for(const rec of I.context.authority.modules){const b=rec.module==="P196.Foundations.LychrelDigitSums"?I.foundation:I.transport;ck("original source tuple "+rec.module,["blob","bytes","sha256"].every(k=>rec.module_member.source[k]===b.pin[k]));ck("original object retained "+rec.module,!!rec.module_member.object.blob&&!!rec.complete_original_record);}
+ return {schema:"R94_C326_PHYSICAL_WITNESSES_GENUINE_SOURCE_REVIEW_V1",reviewer:"boundary_physical",genuine_independent_review:true,all_checks_pass:checks.every(x=>x.pass),check_count:checks.length,complete_check_results:checks,reviewed_handoff:I.handoff.pin,reviewed_source:H.artifacts.source,reviewed_audit:H.artifacts.audit,progress_reused:I.progress.pin,complete_public_type:H.complete_public_type,scope:{fresh_modules:1,full_endpoints:1,explicit_inputs:2,original_suppliers:2,finite_rows:22,physical_edges:20,complete_retained_port_sets:2},blocking_findings:[],selected_subject_corrections:[],historical_source_correction:{before:H.artifacts.source_before_explicit_unfold,selected:H.artifacts.source,conservation:H.artifacts.ports_correction,kind:"TWO_PRIVATE_EXPLICIT_UNFOLD_LINES",native_failure_observed:false},prior_arithmetic:P.independent_numeric_result,arithmetic_disposition:"Reuse exact independently verified saved22 rows/20 edges/2 ports/22 numeric realizations; no finite search or completed arithmetic rerun in this source seal.",accepted_originals:I.context.authority,API_context:I.context.APIs,native:"NOT_RUN",Lean_execution:"NOT_RUN",accepted_supplier_proof_reviews_repeated:0,accepted_supplier_replays:0,original_endpoint_calls:0,opaque_acquisitions:0,refs_changed:0,controls_changed:0};
+}

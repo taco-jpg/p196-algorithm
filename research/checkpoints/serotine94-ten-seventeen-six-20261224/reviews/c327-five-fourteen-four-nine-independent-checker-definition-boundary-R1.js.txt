@@ -1,0 +1,69 @@
+(function(D,U){
+ const I=D.inputs,checks=[],ck=(name,pass,evidence)=>{checks.push({name,pass:!!pass,...(evidence===undefined?{}:{evidence})});if(!pass)throw Error(name);};
+ const norm=s=>s.replace(/\s+/g," ").trim(),pinEq=(p,q)=>p.blob===q.blob&&p.bytes===q.bytes&&p.sha256===q.sha256;
+ for(const[n,a]of Object.entries(I)){ck(n+": exact complete bytes",U.bytes(a.raw)===a.pin.bytes);ck(n+": exact Git blob",U.git(a.raw)===a.pin.blob);ck(n+": exact SHA256",U.sha256(a.raw)===a.pin.sha256);}
+ const H=JSON.parse(I.handoff.raw),S=I.source.raw,A=I.audit.raw,P=I.accepted_parent.raw,N=JSON.parse(I.acceptance.raw),F=I.foundation.raw;
+ function decl(raw,name,kind="def"){const i=raw.indexOf(kind+" "+name);ck("owning declaration "+name,i>=0);let z=raw.slice(i),j=z.slice(1).search(/\n(?=(?:private\s+)?(?:theorem|def)\b|end\b)/);return(j<0?z:z.slice(0,j+1)).trim()+"\n";}
+ function head(raw,name){const d=decl(raw,name,"theorem");return d.slice(0,d.indexOf(":=")).trim();}
+ const defs=Object.fromEntries(["FiveFourteenIncomingCover","FiveFourteenNongrowingCase","FiveFourteenGrowingCase","FiveFourteenNongrowingThirdPorts"].map(n=>[n,decl(P,n)]));
+ ck("H selected source/audit exact",pinEq(H.artifacts.source,I.source.pin)&&pinEq(H.artifacts.audit,I.audit.pin));
+ ck("H accepted parent exact",pinEq(H.deduplication.existing_cover_source,I.accepted_parent.pin)&&pinEq(H.deduplication.existing_acceptance,I.acceptance.pin));
+ ck("one exact direct import",norm(S.split("\n")[0])==="import P196.Direct196Nongrowth.FiveFourteenIncoming"&&(S.match(/^import /gm)||[]).length===1);
+ ck("one new public theorem",U.eq([...S.matchAll(/^theorem\s+(\S+)/gm)].map(m=>m[1]),["physical_five_fourteen_four_nine_fourth"]));
+ ck("one private scalar and one result predicate",U.eq([...S.matchAll(/^private theorem\s+(\S+)/gm)].map(m=>m[1]),["fourth_nine"])&&U.eq([...S.matchAll(/^def\s+(\S+)/gm)].map(m=>m[1]),["FiveFourteenFourNineFourthData"]));
+ const code=S.replace(/\/-[\s\S]*?-\//g,"");
+ ck("no holes/custom axioms/native tactic",!/\b(sorry|admit|axiom|native_decide|unsafe)\b/.test(code));
+ ck("no canonical choice or hidden orbit premise",!/\b(Canonical|orbit|choose|previous_columns|canonical_exists)\b/.test(code));
+ ck("accepted whole cover retained",S.includes("have wholeCover := cover")&&norm(S).includes("FiveFourteenIncomingCover p L ∧ FiveFourteenNongrowingCase p L ∧"));
+ ck("accepted whole NG case retained",S.includes("have wholeNongrowing := nongrowing")&&S.includes("⟨wholeCover, wholeNongrowing, oneThird, lowThird, highThird,"));
+ ck("cover projection is exact six fields",norm(defs.FiveFourteenIncomingCover)==="def FiveFourteenIncomingCover (p : Nat → Nat) (L : Nat) : Prop := Admissible L p ∧ 3 ≤ L ∧ carry p 0 = 0 ∧ nextColumns p L 0 = 5 ∧ nextColumns p L 1 = 14 ∧ (FiveFourteenNongrowingCase p L ∨ FiveFourteenGrowingCase p L)");
+ ck("NG prefixes/mode/ports preserved",norm(defs.FiveFourteenNongrowingCase).includes("carry p L = 0 ∧ nextWidth p L = L ∧ p 0 = 2 ∧ p 1 = 17 ∧ carry p 1 = 0 ∧ carry p 2 = 1 ∧ carry p (L - 1) = 1 ∧ carry p (L - 2) = 0 ∧ FiveFourteenNongrowingThirdPorts p L"));
+ ck("NG third ports complete",norm(defs.FiveFourteenNongrowingThirdPorts).includes("carry p (L - 3) ≤ 1 ∧ ((p 2 ≤ 8 ∧ carry p 3 = 0 ∧ nextColumns p L 2 = 2 * p 2 + 1 + carry p (L - 3)) ∨ (p 2 = 9 ∧ carry p (L - 3) = 0 ∧ carry p 3 = 1 ∧ nextColumns p L 2 = 9))"));
+ ck("G branch lower-third exact field",norm(defs.FiveFourteenGrowingCase).includes("carry p L = 1 ∧ nextWidth p L = L + 1 ∧ p 0 = 14 ∧ p 1 = 18 ∧ carry p 1 = 1 ∧ carry p 2 = 1 ∧ carry p (L - 1) = 1 ∧ 8 ≤ nextColumns p L 2 ∧"));
+ ck("actual projection counts match",S.includes("⟨ha, _, _, _, _, branches⟩")&&S.includes("⟨zeroOverflow, _, _, _, _, _, _, _, bitThird, thirdCases⟩")&&S.includes("⟨_, _, _, _, _, _, _, lowerThird, _⟩"));
+ ck("third-case elimination uses existing exact rows",S.includes("rcases thirdCases with ordinary | wrapped")&&S.includes("⟨_, lowThird, emittedThird⟩")&&S.includes("⟨_, _, _, emittedThird⟩"));
+ ck("fit4 explicit and every local index supplied",S.includes("(fit : 4 ≤ L)")&&S.includes("have index : L - 1 - 3 = L - 4 := by omega"));
+
+
+ const adm=decl(F,"Admissible").split("\n\n")[0].trim()+"\n",carry=head(F,"carry_bounded"),transition=head(F,"folded_carry_transition"),emission=head(F,"folded_emission_no_overflow");
+ ck("Admissible bound and symmetry projections exact",norm(adm)==="def Admissible (L : Nat) (q : Nat → Nat) : Prop := 0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧ (∀ i, i < L → q i = q (L - 1 - i)) ∧ (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)");
+ ck("carry_bounded signature exact",norm(carry)==="theorem carry_bounded (q : Nat → Nat) (L : Nat) (hq : ∀ i, i < L → q i ≤ 18) : ∀ i, i ≤ L → carry q i ≤ 1");
+ ck("reflected transition signature exact",norm(transition).includes("carry q (i + 1) = (q i + carry q i) / 10 ∧ carry q (L - i) = (q i + carry q (L - 1 - i)) / 10"));
+ ck("nongrowing emission signature exact",norm(emission).includes("(hc : carry q L = 0) : nextColumns q L i = (q i + carry q i) % 10 + (q i + carry q (L - 1 - i)) % 10"));
+ ck("carry bit exact same p/width",S.includes("carry_bounded p L ha.2.2.1 (L - 4) (by omega)"));
+ ck("reflected quotient exact same p/width",norm(S).includes("simpa only [index, highThird] using (folded_carry_transition p L 3 (by omega) ha.2.2.2.1).2"));
+ ck("nongrowing fourth emission exact same p",norm(S).includes("simpa only [index, lowThird, Nat.add_zero] using (folded_emission_no_overflow p L 3 (by omega) ha.2.2.2.1 zeroOverflow)"));
+ ck("fourth equation orientation",S.includes("(fourth.symm.trans emitted)"));
+ ck("scalar has exact stated bounds",norm(S).includes("(X B : Nat) (boundX : X ≤ 18) (bitB : B ≤ 1) (back : 1 = (X + B) / 10) (emission : 9 = X % 10 + (X + B) % 10) : (X = 9 ∨ X = 14) ∧ B = 1"));
+ ck("scalar explicit ordinary/overflow residue split",S.includes("by_cases small : X < 10")&&S.includes("X % 10 = X - 10")&&S.includes("(X + B) % 10 = X + B - 10"));
+ const h=head(S,"physical_five_fourteen_four_nine_fourth"),type=h.replace(/^theorem\s+\S+\s*/,""),ex=A.slice(A.indexOf("example")+7,A.indexOf(":=",A.indexOf("example"))).trim();
+ ck("full6 H/header type exact",norm(h)===norm(H.complete_public_type));
+ ck("full6 audit type exact",norm(type)===norm(ex));
+ ck("full6 audit ordered argument application",norm(A).includes("physical_five_fourteen_four_nine_fourth p L cover fit third fourth"));
+ ck("one audit import/example/query",A.includes("import P196.Direct196Nongrowth.FiveFourteenFourNineFourthIncoming")&&(A.match(/^example /gm)||[]).length===1&&(A.match(/^#print axioms /gm)||[]).length===1&&A.includes("#print axioms "+H.endpoint));
+ const explicit=[...type.matchAll(/\(([^():]+?)\s*:\s*/g)].map(m=>m[1].trim()).filter(x=>!x.includes(" ")); 
+ ck("exact six explicit inputs",U.eq(explicit,["p","L","cover","fit","third","fourth"])&&H.full_explicit_inputs===6);
+ ck("acceptance is actual passed TARGET_ONLY",N.status==="passed"&&N.verification_scope==="TARGET_ONLY"&&N.run_id==="52064136451"&&N.attempt==="1");
+ ck("acceptance exact source binding",pinEq(N.source,I.accepted_parent.pin)&&N.module==="P196.Direct196Nongrowth.FiveFourteenIncoming");
+ ck("existing object identity and same-object flag",N.object.bytes===2057704&&N.object.sha256==="50af510e1a120d73208157f48ff22aea74b305ba534a6528e461a40a21622a74"&&N.same_object_preserved===true);
+ ck("prior endpoint identities exact",U.eq(N.endpoints,H.deduplication.existing_endpoints));
+ ck("observed allowed axiom sets only",Object.values(N.observed_axioms).every(a=>a.every(x=>["propext","Classical.choice","Quot.sound"].includes(x))));
+ ck("saved stage descriptor names exact",U.eq(Object.keys(N.actual_stage_receipts).sort(),["compile-FiveFourteenIncoming.json","compile-FiveFourteenIncoming.log","imported-type-audit-FiveFourteenIncoming.json","imported-type-audit-FiveFourteenIncoming.log","official-replay-FiveFourteenIncoming.json","official-replay-FiveFourteenIncoming.log"].sort()));
+ ck("new module still pending",H.native==="NOT_RUN"&&H.source_peer==="proof_inventory assigned; pending");
+
+
+ const assessments=[
+ ["Accepted cover reuse","The new proof only projects the existing complete cover; it neither reconstructs the cover nor repeats its incoming classification."],
+ ["Growing branch","The eighth growing-case field is emitted-third>=8, directly inconsistent with the caller's exact third4."],
+ ["Nongrowing third","The ordinary row gives4=2*p2+1+H withH<=1. This forcesp2=1 andH=1; the same row provideslow3=0. The wrapped row would emit9."],
+ ["Width/index validity","The explicit4<=L makes column3 valid and supplies L-1-3=L-4. No extra width or ancestor is assumed."],
+ ["Scalar small case","IfX<10,1=(X+B)/10 withB<=1 givesX9/B1. Both output residues then sum9."],
+ ["Scalar large case","IfX>=10, both sums are below20; the equation reduces2X+B=29. B0 is parity-impossible, soX14/B1."],
+ ["Same physical source","All bounds, quotient, emission and retained ports use the exactp,L supplied by the cover; there is no replacement word."],
+ ["Whole result","Both the whole accepted cover and whole nongrowing case are retained, so the sourceprefix[2,17,1] and original low/reflected ports remain."],
+ ["Imported audit","The example repeats the complete six-input type and exact ordered application; its axiom query names the selected public endpoint."],
+ ["Authority limit","The ordinary historical acceptance identifies an existing accepted source/object. This review does not reacquire that object, replay its proof, or independently establish a current restoration route."]
+ ].map(([name,conclusion])=>({name,conclusion,pass:true}));
+ const resultDef=decl(S,"FiveFourteenFourNineFourthData");
+ return{schema:"C327_FIVE_FOURTEEN_FOUR_NINE_INDEPENDENT_REVIEW_V1",reviewer:"/root/proof_inventory",subject_author:"/root",genuine_independent_source_API_review:true,status:"SOURCE_REVIEW_PASS_NATIVE_NOT_RUN",source:I.source.pin,audit:I.audit.pin,subject_handoff:I.handoff.pin,accepted_parent:I.accepted_parent.pin,accepted_parent_receipt:I.acceptance.pin,check_count:checks.length,assessment_count:assessments.length,all_checks_pass:true,checks,assessments,blocking_findings:[],subject_corrections:[],complete_public_type:type,full_explicit_inputs:["p","L","cover","fit","third","fourth"],full_explicit_input_count:6,complete_result:resultDef,owning_definitions:defs,foundation_API:{Admissible:adm,carry_bounded:carry,folded_carry_transition:transition,folded_emission_no_overflow:emission},restoration_qualification:{historical_source_object_acceptance_verified:true,current_descriptor_or_transport_route_verified:false,object_git_blob_in_acceptance:false,no_absence_claim:true},independence:"PI did not author this new source or the accepted514 cover. Prior PI fifth-column sources are not being credited as independent subjects here.",donor_proof_review:false,accepted_proof_replays:0,Lean_execution:"NOT_RUN",native:false,original_endpoint_calls:0,opaque_acquisitions:0,controls_changed:0,refs_changed:0};
+})

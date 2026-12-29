@@ -1,0 +1,60 @@
+import P196.Direct196Nongrowth.FiveFourteenIncoming
+/-! SOURCE_ONLY_NOT_RUN. A fourth-column refinement of the accepted complete
+5/14 incoming cover. No actual196 occurrence or clock-free exclusion. -/
+set_option autoImplicit false
+set_option Elab.async false
+open DecimalDigits FoldedDecimal Direct196Nongrowth.FiveFourteenIncoming
+namespace Direct196Nongrowth.FiveFourteenFourNineFourthIncoming
+
+private theorem fourth_nine (X B : Nat) (boundX : X ≤ 18) (bitB : B ≤ 1)
+    (back : 1 = (X + B) / 10)
+    (emission : 9 = X % 10 + (X + B) % 10) :
+    (X = 9 ∨ X = 14) ∧ B = 1 := by
+  have lower : 10 ≤ X + B := by omega
+  have upper : X + B ≤ 19 := by omega
+  by_cases small : X < 10
+  · exact ⟨Or.inl (by omega), by omega⟩
+  · have lowResidue : X % 10 = X - 10 := by omega
+    have highResidue : (X + B) % 10 = X + B - 10 := by omega
+    exact ⟨Or.inr (by omega), by omega⟩
+
+def FiveFourteenFourNineFourthData (p : Nat → Nat) (L : Nat) : Prop :=
+  FiveFourteenIncomingCover p L ∧ FiveFourteenNongrowingCase p L ∧
+  p 2 = 1 ∧ carry p 3 = 0 ∧ carry p (L - 3) = 1 ∧
+  (p 3 = 9 ∨ p 3 = 14) ∧ carry p (L - 4) = 1
+
+theorem physical_five_fourteen_four_nine_fourth
+    (p : Nat → Nat) (L : Nat)
+    (cover : FiveFourteenIncomingCover p L) (fit : 4 ≤ L)
+    (third : nextColumns p L 2 = 4) (fourth : nextColumns p L 3 = 9) :
+    FiveFourteenFourNineFourthData p L := by
+  have wholeCover := cover
+  rcases cover with ⟨ha, _, _, _, _, branches⟩
+  rcases branches with nongrowing | growing
+  · have wholeNongrowing := nongrowing
+    rcases nongrowing with
+      ⟨zeroOverflow, _, _, _, _, _, _, _, bitThird, thirdCases⟩
+    have thirdData : p 2 = 1 ∧ carry p 3 = 0 ∧ carry p (L - 3) = 1 := by
+      rcases thirdCases with ordinary | wrapped
+      · rcases ordinary with ⟨_, lowThird, emittedThird⟩
+        exact ⟨by omega, lowThird, by omega⟩
+      · rcases wrapped with ⟨_, _, _, emittedThird⟩
+        omega
+    rcases thirdData with ⟨oneThird, lowThird, highThird⟩
+    have index : L - 1 - 3 = L - 4 := by omega
+    have bitFourth := carry_bounded p L ha.2.2.1 (L - 4) (by omega)
+    have back : 1 = (p 3 + carry p (L - 4)) / 10 := by
+      simpa only [index, highThird] using
+        (folded_carry_transition p L 3 (by omega) ha.2.2.2.1).2
+    have emitted : nextColumns p L 3 =
+        p 3 % 10 + (p 3 + carry p (L - 4)) % 10 := by
+      simpa only [index, lowThird, Nat.add_zero] using
+        (folded_emission_no_overflow p L 3 (by omega) ha.2.2.2.1 zeroOverflow)
+    have refined := fourth_nine (p 3) (carry p (L - 4))
+      (ha.2.2.1 3 (by omega)) bitFourth back (fourth.symm.trans emitted)
+    exact ⟨wholeCover, wholeNongrowing, oneThird, lowThird, highThird,
+      refined.1, refined.2⟩
+  · rcases growing with ⟨_, _, _, _, _, _, _, lowerThird, _⟩
+    omega
+
+end Direct196Nongrowth.FiveFourteenFourNineFourthIncoming

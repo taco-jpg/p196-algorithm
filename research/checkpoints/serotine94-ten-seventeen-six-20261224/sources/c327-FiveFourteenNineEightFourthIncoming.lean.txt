@@ -1,0 +1,166 @@
+import P196.Direct196Nongrowth.FiveFourteenIncoming
+/-! SOURCE_ONLY_NOT_RUN. Fourth-column refinement of the accepted complete
+5/14 incoming cover for emitted prefix [5,14,9,8]. Both transition modes
+are retained. No actual196 occurrence or late-prefix membership is asserted. -/
+set_option autoImplicit false
+set_option Elab.async false
+open DecimalDigits FoldedDecimal Direct196Overflow.ForwardPrefix
+open Direct196Nongrowth.FiveFourteenIncoming
+namespace Direct196Nongrowth.FiveFourteenNineEightFourthIncoming
+
+private theorem nongrowing_fourth_eight
+    (X A B : Nat) (boundX : X ≤ 18) (bitA : A ≤ 1) (bitB : B ≤ 1)
+    (back : 0 = (X + B) / 10)
+    (emission : 8 = (X + A) % 10 + (X + B) % 10) :
+    (A = 0 ∧ X = 4 ∧ B = 0) ∨ (A = 1 ∧ X = 3 ∧ B = 1) := by
+  have upper : X + B ≤ 9 := by omega
+  have highResidue : (X + B) % 10 = X + B := Nat.mod_eq_of_lt (by omega)
+  have smallX : X ≤ 9 := by omega
+  by_cases noWrap : X + A < 10
+  · have lowResidue : (X + A) % 10 = X + A := Nat.mod_eq_of_lt noWrap
+    simp only [lowResidue, highResidue] at emission
+    omega
+  · have sumTen : X + A = 10 := by omega
+    simp only [sumTen, Nat.reduceMod, highResidue] at emission
+    omega
+
+private theorem growing_zero_fourth_eight
+    (X A B C : Nat) (boundX : X ≤ 18) (bitA : A ≤ 1) (bitB : B ≤ 1)
+    (low : C = X / 10) (back : A = (X + B) / 10)
+    (emission : 8 + 10 * C = X + A) :
+    (X = 8 ∧ A = 0 ∧ C = 0) ∨ (X = 17 ∧ A = 1 ∧ C = 1) := by
+  by_cases small : X < 10
+  · have cZero : C = 0 := by omega
+    have xBound : X ≤ 8 := by omega
+    have aZero : A = 0 := by omega
+    exact Or.inl ⟨by omega, aZero, cZero⟩
+  · have cOne : C = 1 := by omega
+    have aOne : A = 1 := by omega
+    exact Or.inr ⟨by omega, aOne, cOne⟩
+
+private theorem growing_nine_fourth_eight
+    (X B C : Nat) (boundX : X ≤ 18) (bitB : B ≤ 1)
+    (low : C = (X + 1) / 10) (back : 1 = (X + B) / 10)
+    (emission : 8 + 10 * (C + 1) = X + 11) :
+    X = 17 ∧ C = 1 := by
+  have lower : 9 ≤ X := by omega
+  have cOne : C = 1 := by omega
+  exact ⟨by omega, cOne⟩
+
+def FiveFourteenNineEightNongrowingData (p : Nat → Nat) (L : Nat) : Prop :=
+  FiveFourteenNongrowingCase p L ∧
+  ((p 2 = 4 ∧ carry p 3 = 0 ∧ carry p (L - 3) = 0 ∧
+      p 3 = 4 ∧ carry p 4 = 0 ∧ carry p (L - 4) = 0) ∨
+   (p 2 = 9 ∧ carry p 3 = 1 ∧ carry p (L - 3) = 0 ∧
+      p 3 = 3 ∧ carry p 4 = 0 ∧ carry p (L - 4) = 1))
+
+def FiveFourteenNineEightGrowingData (p : Nat → Nat) (L : Nat) : Prop :=
+  FiveFourteenGrowingCase p L ∧
+  ((p 2 = 0 ∧ carry p 3 = 0 ∧ carry p (L - 3) = 0 ∧
+      p 3 = 8 ∧ carry p 4 = 0) ∨
+   (p 2 = 0 ∧ carry p 3 = 0 ∧ carry p (L - 3) = 1 ∧
+      p 3 = 17 ∧ carry p 4 = 1) ∨
+   (p 2 = 9 ∧ carry p 3 = 1 ∧ carry p (L - 3) = 1 ∧
+      p 3 = 17 ∧ carry p 4 = 1))
+
+def FiveFourteenNineEightFourthData (p : Nat → Nat) (L : Nat) : Prop :=
+  FiveFourteenIncomingCover p L ∧
+  (FiveFourteenNineEightNongrowingData p L ∨
+    FiveFourteenNineEightGrowingData p L)
+
+theorem physical_five_fourteen_nine_eight_fourth
+    (p : Nat → Nat) (L : Nat)
+    (cover : FiveFourteenIncomingCover p L) (fit : 4 ≤ L)
+    (third : nextColumns p L 2 = 9) (fourth : nextColumns p L 3 = 8) :
+    FiveFourteenNineEightFourthData p L := by
+  have wholeCover := cover
+  rcases cover with ⟨ha, _, _, _, _, branches⟩
+  have index : L - 1 - 3 = L - 4 := by omega
+  have backIndex : L - 3 + 1 = L - 2 := by omega
+  have bitFourth := carry_bounded p L ha.2.2.1 (L - 4) (by omega)
+  have lowFourth := (folded_carry_transition p L 3 (by omega) ha.2.2.2.1).1
+  have highFourth : carry p (L - 3) = (p 3 + carry p (L - 4)) / 10 := by
+    simpa only [index] using
+      (folded_carry_transition p L 3 (by omega) ha.2.2.2.1).2
+  rcases branches with nongrowing | growing
+  · have wholeNongrowing := nongrowing
+    rcases nongrowing with
+      ⟨zeroOverflow, _, _, _, _, _, _, _, bitThird, thirdCases⟩
+    have thirdData :
+        (p 2 = 4 ∧ carry p 3 = 0 ∧ carry p (L - 3) = 0) ∨
+        (p 2 = 9 ∧ carry p 3 = 1 ∧ carry p (L - 3) = 0) := by
+      rcases thirdCases with ordinary | wrapped
+      · rcases ordinary with ⟨_, lowThird, emittedThird⟩
+        exact Or.inl ⟨by omega, lowThird, by omega⟩
+      · rcases wrapped with ⟨pThird, highThird, lowThird, _⟩
+        exact Or.inr ⟨pThird, lowThird, highThird⟩
+    have highThird : carry p (L - 3) = 0 := by
+      rcases thirdData with ordinary | wrapped
+      · exact ordinary.2.2
+      · exact wrapped.2.2
+    have back : 0 = (p 3 + carry p (L - 4)) / 10 := by
+      simpa only [highThird] using highFourth
+    have emitted : 8 =
+        (p 3 + carry p 3) % 10 + (p 3 + carry p (L - 4)) % 10 := by
+      simpa only [index, fourth] using
+        (folded_emission_no_overflow p L 3 (by omega) ha.2.2.2.1 zeroOverflow)
+    have values := nongrowing_fourth_eight
+      (p 3) (carry p 3) (carry p (L - 4))
+      (ha.2.2.1 3 (by omega))
+      (carry_bounded p L ha.2.2.1 3 (by omega)) bitFourth back emitted
+    refine ⟨wholeCover, Or.inl ⟨wholeNongrowing, ?_⟩⟩
+    rcases thirdData with ordinary | wrapped
+    · rcases ordinary with ⟨pThird, lowThird, highThird⟩
+      have fourthData : p 3 = 4 ∧ carry p (L - 4) = 0 := by
+        rcases values with first | second <;> omega
+      have lowFourthZero : carry p 4 = 0 := by
+        simpa only [fourthData.1, lowThird, Nat.reduceAdd, Nat.reduceDiv] using lowFourth
+      exact Or.inl ⟨pThird, lowThird, highThird, fourthData.1,
+        lowFourthZero, fourthData.2⟩
+    · rcases wrapped with ⟨pThird, lowThird, highThird⟩
+      have fourthData : p 3 = 3 ∧ carry p (L - 4) = 1 := by
+        rcases values with first | second <;> omega
+      have lowFourthZero : carry p 4 = 0 := by
+        simpa only [fourthData.1, lowThird, Nat.reduceAdd, Nat.reduceDiv] using lowFourth
+      exact Or.inr ⟨pThird, lowThird, highThird, fourthData.1,
+        lowFourthZero, fourthData.2⟩
+  · have wholeGrowing := growing
+    rcases growing with
+      ⟨oneOverflow, _, _, _, _, _, _, _, bitThird, thirdCases⟩
+    have emitted : 8 + 10 * (carry p 4 + carry p (L - 2)) =
+        p 3 + p 2 + carry p 3 + carry p (L - 3) := by
+      simpa only [Nat.reduceAdd, Nat.reduceSub, backIndex, fourth] using
+        (next_column_overflow_interior p L 3 (by decide) (by omega)
+          ha.2.2.2.1 oneOverflow)
+    refine ⟨wholeCover, Or.inr ⟨wholeGrowing, ?_⟩⟩
+    rcases thirdCases with ordinary | wrapped | high
+    · rcases ordinary with ⟨_, highTwo, lowThird, emittedThird⟩
+      have pThird : p 2 = 0 := by omega
+      have low : carry p 4 = p 3 / 10 := by
+        simpa only [lowThird, Nat.add_zero] using lowFourth
+      have law : 8 + 10 * carry p 4 = p 3 + carry p (L - 3) := by
+        simpa only [highTwo, pThird, lowThird, Nat.add_zero] using emitted
+      have values := growing_zero_fourth_eight
+        (p 3) (carry p (L - 3)) (carry p (L - 4)) (carry p 4)
+        (ha.2.2.1 3 (by omega)) bitThird bitFourth low highFourth law
+      rcases values with lowCase | highCase
+      · exact Or.inl ⟨pThird, lowThird, lowCase.2.1, lowCase.1, lowCase.2.2⟩
+      · exact Or.inr (Or.inl ⟨pThird, lowThird, highCase.2.1, highCase.1, highCase.2.2⟩)
+    · rcases wrapped with ⟨pThird, highTwo, lowThird, emittedThird⟩
+      have highThird : carry p (L - 3) = 1 := by omega
+      have low : carry p 4 = (p 3 + 1) / 10 := by
+        simpa only [lowThird] using lowFourth
+      have back : 1 = (p 3 + carry p (L - 4)) / 10 := by
+        simpa only [highThird] using highFourth
+      have highTwoOne : carry p (L - 2) = 1 := highTwo.trans highThird
+      have law : 8 + 10 * (carry p 4 + 1) = p 3 + 11 := by
+        rw [pThird, highTwoOne, lowThird, highThird] at emitted
+        omega
+      have values := growing_nine_fourth_eight
+        (p 3) (carry p (L - 4)) (carry p 4)
+        (ha.2.2.1 3 (by omega)) bitFourth low back law
+      exact Or.inr (Or.inr ⟨pThird, lowThird, highThird, values.1, values.2⟩)
+    · rcases high with ⟨lower, _, _, _, emittedThird⟩
+      omega
+
+end Direct196Nongrowth.FiveFourteenNineEightFourthIncoming

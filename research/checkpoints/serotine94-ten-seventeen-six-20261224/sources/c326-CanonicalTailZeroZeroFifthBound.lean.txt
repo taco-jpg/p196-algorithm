@@ -1,0 +1,85 @@
+import P196.Direct196Nongrowth.CanonicalTailZeroZeroFifteenFourth
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+This consumer keeps the complete SAME original-boundary physical carrier.
+Its already derived reflected-port implication high4(b)=1 -> high4(a)=0,
+together with the retained b->a nongrowth map and b3=15, forces b4<=14.
+No new word, width, clock, edge or carry premise is introduced.
+-/
+
+set_option autoImplicit false
+set_option Elab.async false
+
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.CanonicalTwoNineNineNongrowingForwardFourth
+  Direct196Nongrowth.CanonicalTailZeroZeroFifteenFourth
+
+namespace Direct196Nongrowth.CanonicalTailZeroZeroFifthBound
+
+private theorem nongrowing_fifth_bound_scalar
+    (X Y F I B A : Nat)
+    (boundX : X ≤ 18) (bitB : B ≤ 1)
+    (backB : F = (X + B) / 10)
+    (backA : I = (Y + A) / 10)
+    (emitA : Y = (X + 1) % 10 + (X + B) % 10)
+    (portRestriction : F = 1 → I = 0) :
+    X ≤ 14 := by
+  by_cases bound : X ≤ 14
+  · exact bound
+  · have largeX : 15 ≤ X := by omega
+    have oneF : F = 1 := by omega
+    have zeroI : I = 0 := portRestriction oneF
+    have smallY : Y ≤ 9 := by omega
+    have largeY : 11 ≤ Y := by omega
+    omega
+
+def ZeroTailFifteenFifthBoundData
+    (a b c x y z w : Nat → Nat)
+    (LA LB LC LX LY LZ LW : Nat) : Prop :=
+  ZeroTailFifteenFourthForwardData a b c x y z w LA LB LC LX LY LZ LW ∧
+  b 4 ≤ 14
+
+theorem physical_fifteen_fourth_implies_fifth_bound
+    (a b c x y z w : Nat → Nat)
+    (LA LB LC LX LY LZ LW : Nat)
+    (data : ZeroTailFifteenFourthForwardData
+      a b c x y z w LA LB LC LX LY LZ LW) :
+    ZeroTailFifteenFifthBoundData a b c x y z w LA LB LC LX LY LZ LW := by
+  have wholeData := data
+  rcases data with
+    ⟨forward, _, _, _, _, _, _, fifteenB, _, _, _, _, _, _, _, _,
+      portRestriction, _⟩
+  rcases forward with ⟨older, _, _, _, _, _, _, _, _, lowFourthB⟩
+  rcases older.1 with ⟨haB, _, edgeB, _, _, nongrowingB, widthB, fitB, _⟩
+  have haA := physical_step_admissible b a LB LA haB edgeB
+  have fitA : 5 ≤ LA := by omega
+  have oneLowFourthB : carry b 4 = 1 := by
+    simpa only [fifteenB, Nat.reduceDiv] using lowFourthB
+  have indexB : LB - 1 - 4 = LB - 5 := by omega
+  have indexA : LA - 1 - 4 = LA - 5 := by omega
+  have bitFifthB := carry_bounded b LB haB.2.2.1 (LB - 5) (by omega)
+  have backB : carry b (LB - 4) =
+      (b 4 + carry b (LB - 5)) / 10 := by
+    simpa only [indexB] using
+      (folded_carry_transition b LB 4 (by omega) haB.2.2.2.1).2
+  have backA : carry a (LA - 4) =
+      (a 4 + carry a (LA - 5)) / 10 := by
+    simpa only [indexA] using
+      (folded_carry_transition a LA 4 (by omega) haA.2.2.2.1).2
+  have emitA : a 4 = (b 4 + 1) % 10 +
+      (b 4 + carry b (LB - 5)) % 10 := by
+    calc
+      a 4 = nextColumns b LB 4 := edgeB.2 4 (by omega)
+      _ = (b 4 + 1) % 10 + (b 4 + carry b (LB - 5)) % 10 := by
+        simpa only [oneLowFourthB, indexB] using
+          (folded_emission_no_overflow b LB 4 (by omega)
+            haB.2.2.2.1 nongrowingB)
+  have bound := nongrowing_fifth_bound_scalar
+    (b 4) (a 4) (carry b (LB - 4)) (carry a (LA - 4))
+    (carry b (LB - 5)) (carry a (LA - 5))
+    (haB.2.2.1 4 (by omega)) bitFifthB backB backA emitA portRestriction
+  exact ⟨wholeData, bound⟩
+
+end Direct196Nongrowth.CanonicalTailZeroZeroFifthBound

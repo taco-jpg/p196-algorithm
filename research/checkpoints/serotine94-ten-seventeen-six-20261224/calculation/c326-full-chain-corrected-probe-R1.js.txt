@@ -1,0 +1,26 @@
+function physicalChainProbe(maxWidth){
+ const modes=[0,1,0,0,1,0,0,0,1,0];
+ const wanted=[[5,14,null,null],[11,8,9,18],[2,10,18,8],[5,1,17,18],[10,3,15,18],[1,4,9,15],[2,9,9],[5,9,9],[10,18,18],[1,10,18],[3,1,18]];
+ function step(p){const carry=[0],digits=[];for(let i=0;i<p.length;i++){const v=p[i]+carry[i];digits.push(v%10);carry.push(Math.floor(v/10));}if(carry[p.length])digits.push(carry[p.length]);return{next:digits.map((d,i)=>d+digits[digits.length-1-i]),carry,digits};}
+ const summary=[],witnesses=[];
+ for(let N=8;N<=maxWidth;N++)for(let T=0;T<=1;T++){
+  const half=Math.floor(N/2),prefix=[5,14,4+5*T,9-T];let tested=0,passed=0,first=null;const failures={};
+  const coeff=Array(N).fill(0);for(let i=0;i<4;i++)coeff[i]=coeff[N-1-i]=prefix[i];
+  function test(){tested++;let p=coeff.slice(),rows=[],good=true;
+   for(let k=0;k<=10;k++){
+    if(p.some((v,i)=>v!==p[p.length-1-i]||v>18)||(p.length%2&&p[Math.floor(p.length/2)]%2)){good=false;failures["symmetry-"+k]=(failures["symmetry-"+k]??0)+1;break;}
+    const w=wanted[k];if(w&&w.some((x,i)=>x!==null&&p[i]!==x)){good=false;failures["prefix-"+k]=(failures["prefix-"+k]??0)+1;break;}
+    const st=step(p);rows.push({name:"gfedcbaxyzw"[k],width:p.length,p:p.slice(),carry:st.carry});
+    if(k===0&&(st.carry[3]!==T||st.carry[N-4]!==T)){good=false;failures["g-port"]=(failures["g-port"]??0)+1;break;}
+    if(k===6&&st.carry[3]!==0){good=false;failures["a-port"]=(failures["a-port"]??0)+1;break;}
+    if(k===10&&st.carry[p.length-3]!==0){good=false;failures["w-port"]=(failures["w-port"]??0)+1;break;}
+    if(k<10&&st.carry[p.length]!==modes[k]){good=false;failures["mode-"+k]=(failures["mode-"+k]??0)+1;break;}
+    if(k===10)break;p=st.next;
+   }
+   if(good){passed++;if(!first)first={N,T,rows};}
+  }
+  function fill(i){if(i===half){if(N%2){for(let v=0;v<=18;v+=2){coeff[i]=v;test();}}else test();return;}for(let v=0;v<=18;v++){coeff[i]=coeff[N-1-i]=v;fill(i+1);}}
+  fill(4);summary.push({N,T,tested,passed,failures});if(first)witnesses.push(first);
+ }
+ return {summary,witnesses};
+}
