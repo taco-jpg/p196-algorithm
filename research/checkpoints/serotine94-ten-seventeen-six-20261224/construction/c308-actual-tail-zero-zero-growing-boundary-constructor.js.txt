@@ -1,0 +1,137 @@
+function build(I,U) {
+  const checks=[];
+  function ck(name,pass,detail=null){ checks.push({name,pass:Boolean(pass),detail}); if(!pass) throw Error(name); }
+  function n(s){ return s.replace(/\s+/g," ").trim(); }
+  function im(s){return [...s.matchAll(/^import\s+(\S+)\s*$/gm)].map(x=>x[1]);}
+  function def(s,name){const start=s.indexOf("def "+name);ck("definition found "+name,start>=0);let end=s.length;for(const p of ["\ndef ","\nprivate theorem ","\ntheorem ","\nend "]){const j=s.indexOf(p,start+5);if(j>=0&&j<end)end=j;}return s.slice(start,end).trim();}
+  function head(s,name){const start=s.indexOf("theorem "+name);ck("header found "+name,start>=0);const end=s.indexOf(" := by",start);ck("header boundary "+name,end>start);return s.slice(start,end).trim();}
+  function body(d){return d.slice(d.indexOf(":=")+2).trim();}
+  function identity(name,x){ck(name+" UTF8",U.bytes(x.raw)===x.pin.bytes);ck(name+" Git",U.git(x.raw)===x.pin.blob);ck(name+" SHA256",U.sha256(x.raw)===x.pin.sha256);}
+  for(const [k,v] of Object.entries(I))identity("input "+k,v);
+  const C=JSON.parse(I.context.raw),P=JSON.parse(I.parent_context.raw),F=JSON.parse(I.five_nine_context.raw);
+  const S=I.source.raw,A=I.audit.raw,Q=JSON.parse(I.correction.raw);
+  const module="P196.Direct196Nongrowth.ActualTailZeroZeroGrowingBoundary";
+  const namespace="Direct196Nongrowth.ActualTailZeroZeroGrowingBoundary";
+  const endpoint="actual196_correlated_tail_zero_zero_growing_boundary_history";
+  const rows=C.nodes,by=new Map(rows.map(x=>[x.module,x]));
+  function source(r){return r.selected_complete_text||r.historical_record.complete_text;}
+  function sourcePin(r){return r.selected_source;}
+  ck("context main module",C.module===module);
+  ck("unique module records",by.size===rows.length);
+  for(const r of rows){
+    identity("source "+r.module,{pin:sourcePin(r),raw:source(r)});
+    ck("literal declared imports "+r.module,U.eq(im(source(r)),r.direct_imports));
+    if(r.classification==="ACCEPTED_ORIGINAL_RESTORE_ONLY"){
+      ck("accepted object present "+r.module,!!r.original?.object&&typeof r.original.object.sha256==="string"&&r.original.object.bytes>0);
+      ck("accepted source exact "+r.module,r.original.source.sha256===r.selected_source.sha256&&r.original.source.bytes===r.selected_source.bytes);
+      ck("accepted authority present "+r.module,!!r.authority);
+    } else {
+      ck("pending category "+r.module,r.classification==="PENDING_SOURCE_FULL_AUDIT");
+      ck("pending object absent "+r.module,r.original===null);
+      ck("pending audit present "+r.module,!!r.pending_audit?.pin&&typeof r.pending_audit.complete_text==="string");
+      identity("pending audit "+r.module,{pin:r.pending_audit.pin,raw:r.pending_audit.complete_text});
+      ck("pending audit imports owner "+r.module,im(r.pending_audit.complete_text).includes(r.module));
+    }
+  }
+  const E=rows.flatMap(r=>r.direct_imports.filter(x=>x.startsWith("P196.")).map(to=>({from:r.module,to})));
+  const T=rows.flatMap(r=>r.direct_imports.filter(x=>!x.startsWith("P196.")).map(to=>({from:r.module,to})));
+  ck("project graph exact",U.eq(E,C.project_edges));
+  ck("toolchain graph exact",U.eq(T,C.external_import_edges));
+  ck("no unresolved project imports",E.every(e=>by.has(e.to)));
+  ck("toolchain only Lean and Std",T.every(e=>["Lean","Std"].includes(e.to)));
+  const order=new Map(C.topological_order.map((m,i)=>[m,i]));
+  ck("topological order complete",order.size===rows.length&&rows.every(r=>order.has(r.module)));
+  ck("acyclic dependency order",E.every(e=>order.get(e.to)<order.get(e.from)));
+  ck("counts nodes",C.counts.project_nodes===rows.length);
+  ck("counts edges",C.counts.project_edges===E.length);
+  ck("counts originals",C.counts.accepted_originals===rows.filter(r=>r.classification==="ACCEPTED_ORIGINAL_RESTORE_ONLY").length);
+  ck("counts pending",C.counts.pending_sources===rows.filter(r=>r.classification==="PENDING_SOURCE_FULL_AUDIT").length);
+  const parent=new Map(P.nodes.map(r=>[r.module,r]));
+  for(const r of rows.filter(r=>parent.has(r.module))) ck("literal parent record "+r.module,U.eq(r.historical_record,parent.get(r.module)));
+  const added=rows.filter(r=>!parent.has(r.module));
+  ck("only declared new context nodes",U.eq(added.map(x=>x.module).sort(),C.added_modules.slice().sort()));
+  ck("source selected exactly",source(by.get(module))===S&&U.eq(sourcePin(by.get(module)),I.source.pin));
+  ck("audit selected exactly",by.get(module).pending_audit.complete_text===A&&U.eq(by.get(module).pending_audit.pin,I.audit.pin));
+  const direct=[
+    "P196.Direct196Nongrowth.CanonicalTenNineThreeBOneCZeroAOneTailOlderReturn",
+    "P196.Direct196Nongrowth.TwoNineNineGrowingIncoming",
+    "P196.Direct196Nongrowth.ActualSuppliedTwentySixWidthClock",
+    "P196.Direct196Nongrowth.Earlier100AgePruning"
+  ];
+  ck("four exact direct imports",U.eq(im(S),direct));
+  ck("single new public endpoint",U.eq([...S.matchAll(/^theorem (\w+)/gm)].map(x=>x[1]),[endpoint]));
+  ck("no holes or alternate execution",!/\b(sorry|admit|axiom|unsafe|native_decide|by_contra)\b/.test(S));
+  ck("autoImplicit false",S.includes("set_option autoImplicit false"));
+  ck("async false",S.includes("set_option Elab.async false"));
+  ck("no new heartbeat override",!S.includes("set_option maxHeartbeats"));
+  const H=head(S,endpoint),auditHeader=A.slice(A.indexOf("example")+7,A.indexOf(" :=")).trim();
+  ck("full10 audit type identical",n(H.slice(("theorem "+endpoint).length))===n(auditHeader));
+  const names=["time","dT","dU","dV","LT","LU","LV","U","V","data"];
+  ck("full10 input groups",H.includes("(time : Nat) (dT dU dV : Nat → Nat) (LT LU LV U V : Nat)")&&H.includes("(data : ActualCorrelatedTailOlderHistoryData time dT dU dV LT LU LV U V)"));
+  ck("ordered audit application",n(A).includes(endpoint+" "+names.join(" ")));
+  ck("qualified axiom query",A.includes("#print axioms "+namespace+"."+endpoint));
+  ck("one audit endpoint",A.split("#print axioms ").length===2);
+  const actual=source(by.get(direct[0]));
+  const oldDefinition=def(actual,"ActualCorrelatedTailOlderHistoryData");
+  const newDefinition=def(S,"ActualCorrelatedTailZeroZeroGrowingBoundaryHistoryData");
+  ck("whole original predicate and SAME witnesses retained",n(body(newDefinition)).startsWith("ActualCorrelatedTailOlderHistoryData time dT dU dV LT LU LV U V ∧ "+n(body(oldDefinition))+" ∧"));
+  ck("old late-return implication retained",S.includes("profile, lateForward, ?_"));
+  ck("old A1 U1 branch never applied",!/\blateForward\s+(?:nongrowing|zero|one)/.test(S));
+  ck("new branch exact guards",S.includes("intro nongrowingW zeroA zeroU"));
+  ck("whole correlated two-more carrier reused",S.includes("LT LU LV LW LZ LY U V profile.1"));
+  const choices=[...S.matchAll(/obtain ⟨(\w+), (L\w+), (can\w+)⟩ := canonical_exists/g)].map(m=>({word:m[1],width:m[2],proof:m[3],at:m.index}));
+  ck("exact four canonical choices",U.eq(choices.map(x=>x.word),["x","a","b","c"]));
+  ck("clock40 before x and a",S.indexOf("have clockForty : 40 ≤ time")<choices[0].at&&choices[0].at<choices[1].at);
+  ck("clock44 before b and c",S.indexOf("have clockFortyFour : 44 ≤ time")<choices[2].at&&choices[2].at<choices[3].at);
+  for(const [word,time,width,proof] of [["x",38,"LX","canX"],["a",39,"LA","canA"],["b",40,"LB","canB"],["c",41,"LC","canC"]]){
+    ck("canonical age "+word,S.includes("(orbit 196 (time - "+time+")) (orbit_positive 196 (by decide) (time - "+time+"))"));
+  }
+  for(const call of [
+    "physical_step_of_orbit 196 (time - 38) x y LX LY canX targetForX",
+    "physical_step_of_orbit 196 (time - 39) a x LA LX canA targetForA",
+    "physical_step_of_orbit 196 (time - 40) b a LB LA canB targetForB",
+    "physical_step_of_orbit 196 (time - 41) c b LC LB canC targetForC"
+  ])ck("SAME edge "+call,S.includes(call));
+  ck("existing width bound reused",S.includes("DecimalWidthGrowth.numeric196_width_bounds k"));
+  ck("same canonical width uniqueness",S.includes("have sameWidth : W = L := lengthE.symm.trans lengthD"));
+  ck("age3 excluded by existing first steps",S.includes("rw [Lychrel196.first_steps.2.2]"));
+  ck("decimalLength owning namespace",S.includes("DecimalQuantitativeMass.decimalLength (orbit 196 3) = 4"));
+  ck("short width4 uses low/high overlap",S.includes("have overlap : LA - 3 = 1"));
+  ck("short width5 uses middle parity",S.includes("haA.2.2.2.2 2 (by omega) middle"));
+  ck("existing shifted full5 clock reused",n(S).includes("actual196_width_six_at_minus_twenty_six ((time - 39) + 26) a LA shiftedCanA fitA"));
+  ck("shifted canA exact",S.includes("Canonical (orbit 196 (((time - 39) + 26) - 26)) a LA"));
+  ck("boundary guard conditional",S.includes("intro nongrowingA zeroThirdA"));
+  ck("whole G299 result retained",S.includes("exact ⟨keepIncomingB, zeroSecondB, prefixSeven⟩"));
+  ck("same canB age9 application",n(S).includes("numeric_after_two_head_eleven_second_le_fifteen 196 (time - 40) LB b (by decide) (by omega) fitB canB prefixB.2.1"));
+  ck("growing carry remains conditional",S.includes("intro growingB"));
+  ck("free third carry remains",def(S,"CanonicalTwoNineNineGrowingAgeData").includes("Prefix (columnSum b LB) LB 11 7 (2 + 9 * carry (columnSum b LB) 3)"));
+  ck("prepublication unique correction",Q.span.occurrences===1&&Q.old_complete_source.split(Q.span.before).length===2);
+  ck("prepublication whole forward exact",Q.old_complete_source.replace(Q.span.before,Q.span.after)===S);
+  ck("prepublication whole inverse exact",S.replace(Q.span.after,Q.span.before)===Q.old_complete_source);
+  ck("source correction exact pin",U.eq(Q.selected,I.source.pin));
+  ck("audit unchanged qualification",Q.audit_unchanged===true);
+  const api={
+    schema:"R94_C308_ACTUAL_TAIL_ZERO_ZERO_FULL10_INTERFACE_V1",module,namespace,
+    source:I.source.pin,audit:I.audit.pin,public_endpoint:namespace+"."+endpoint,
+    full_explicit_inputs:names,explicit_input_count:names.length,complete_public_header:H,
+    full_imported_audit:A,
+    complete_result_definitions:[
+      def(S,"CanonicalTwoNineNineGrowingAgeData"),
+      def(S,"CanonicalTailZeroZeroEarlierBoundaryData"),
+      newDefinition
+    ],
+    whole_old_history_definition:oldDefinition,
+    canonical_choices:choices.map(({at,...x})=>x),
+    derived_clocks:[40,44],new_premises:[],native_status:"NOT_RUN"
+  };
+  const result={
+    schema:"R94_C308_ACTUAL_TAIL_ZERO_ZERO_AUTHOR_EXECUTION_V1",author:"proof_inventory",
+    scope:"MECHANICAL_SOURCE_API_CONTEXT_AUTHORITY_BINDING_NOT_NATIVE_PROOF_EXECUTION",
+    subjects:{source:I.source.pin,audit:I.audit.pin,context:I.context.pin},
+    check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),checks,
+    blocking_findings:[],source_corrections:[I.correction.pin],
+    counts:C.counts,public_endpoint_count:1,full_explicit_inputs:[10],
+    Lean_execution:"NOT_RUN",native_execution:"NOT_RUN",original_endpoint_calls:0,opaque_reads:0
+  };
+  return {interfaces:U.canonical(api),author_execution:U.canonical(result)};
+}

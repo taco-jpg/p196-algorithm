@@ -1,0 +1,106 @@
+function buildDirect7Selection(I,U){
+  const checks=[];const check=(name,ok)=>checks.push({name,pass:!!ok});
+  const samePin=(a,b)=>a&&b&&a.blob===b.blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+  const parse=function parseLeanPublicAudit(source,audit){
+ function scrub(text){let out="",depth=0,line=false,str=false,escape=false;for(let i=0;i<text.length;i++){const c=text[i],d=text[i+1];if(line){if(c==="\n"){line=false;out+="\n";}else out+=" ";continue;}if(depth){if(c==="/"&&d==="-"){depth++;out+="  ";i++;}else if(c==="-"&&d==="/"){depth--;out+="  ";i++;}else out+=c==="\n"?"\n":" ";continue;}if(str){out+=c;if(escape)escape=false;else if(c==="\\")escape=true;else if(c==='"')str=false;continue;}if(c==='"'){str=true;out+=c;}else if(c==="/"&&d==="-"){depth=1;out+="  ";i++;}else if(c==="-"&&d==="-"){line=true;out+="  ";i++;}else out+=c;}if(depth||str)throw Error("Unclosed comment or string");return out;}
+ const clean=scrub(source),ca=scrub(audit),norm=x=>x.replace(/\s+/g," ").trim();
+ const declarations=[...clean.matchAll(/^theorem\s+([A-Za-z0-9_]+)/gm)].map(m=>({name:m[1],offset:m.index,end:clean.indexOf(":=",m.index)}));
+ const exs=[...ca.matchAll(/^example\b/gm)].map(m=>m.index);
+ function binders(type){const names=[];let d=0,start=-1;for(let i=0;i<type.length;i++){if(type[i]==="("){if(d===0)start=i+1;d++;}else if(type[i]===")"){d--;if(d===0){const b=type.slice(start,i),colon=b.indexOf(":");if(colon>=0)names.push(...b.slice(0,colon).trim().split(/\s+/).filter(Boolean));}}}return names;}
+ const queries=[...ca.matchAll(/^#print axioms\s+([A-Za-z0-9_.]+)/gm)].map(m=>m[1]);
+ const interfaces=declarations.map((d,i)=>{
+  const type=norm(source.slice(d.offset+"theorem ".length+d.name.length,d.end));
+  const at=exs[i];if(at===undefined)throw Error("Missing audit example "+d.name);
+  const tail=ca.slice(at+"example".length),next=/\n(?:example\b|#check\b|#print\b)/.exec(tail),body=next?tail.slice(0,next.index):tail,cut=body.indexOf(":=");
+  const auditType=norm(body.slice(0,cut)),application=norm(body.slice(cut+2)).replace(/^by\s+exact\s+/,""),tokens=application.split(" ");
+  const args=binders(type),query=queries[i];
+  return {name:d.name,qualified_name:query,type,audit_type:auditType,explicit_input_names:args,explicit_inputs:args.length,audit_application:application,
+    type_equal:type===auditType,application_order:tokens[0].split(".").pop()===d.name&&JSON.stringify(tokens.slice(1))===JSON.stringify(args),
+    qualified_query_exact:query?.split(".").pop()===d.name};
+ });
+ return {imports:[...clean.matchAll(/^import\s+([A-Za-z0-9_.]+)/gm)].map(m=>m[1]),audit_imports:[...ca.matchAll(/^import\s+([A-Za-z0-9_.]+)/gm)].map(m=>m[1]),interfaces,public_count:declarations.length,example_count:exs.length,query_count:queries.length,source_clean:clean};
+},pfx=I.prefix,boxes=I.boxes,json={};
+  check("fixed repository artifact prefix",pfx==="research/checkpoints/serotine94-ten-seventeen-six-20261224/");
+  for(const [name,b]of Object.entries(boxes)){
+    check("whole-byte input "+name,typeof b.raw==="string"&&U.bytes(b.raw)===b.pin.bytes&&U.git(b.raw)===b.pin.blob&&U.sha256(b.raw)===b.pin.sha256);
+    if(!name.startsWith("audit_")&&!name.startsWith("source_"))json[name]=JSON.parse(b.raw);
+  }
+  if(checks.some(x=>!x.pass))throw Error("Input identity failure");
+  const X=json.context,P=json.current_projection,H=json.current_handoff,DATA=json.baseline_DATA;
+  check("fixed current284 projection identity",boxes.current_projection.pin.blob==="a916818b714804abcbc2a7dc7fb65a5a05b608f8");
+  check("fixed complete current284 author handoff",boxes.current_handoff.pin.blob==="24ce4f6d32f33f34d7d0f47915719f7fbb6b4241");
+  check("baseline current284 known290",P.selected_originals===284&&P.known_originals===290&&H.scope.original_modules===284&&H.scope.fresh_modules===6&&H.scope.endpoints===8&&H.scope.explicit_inputs===133);
+  check("handoff binds exact current target projection",H.output_pins.some(x=>x.name==="target_projection"&&samePin(x.pin,boxes.current_projection.pin)));
+  check("external genuine current284 DATA405",DATA.schema==="VR_C306_REMAINING6_CURRENT284_GENUINE_INDEPENDENT_DATA_V1"&&DATA.reviewer==="verification_route"&&DATA.genuine_independent_DATA===true&&DATA.all_checks_pass===true&&DATA.check_count===405&&DATA.blocking_findings.length===0&&DATA.subject_corrections.length===0&&samePin(DATA.reviewed_handoff,boxes.current_handoff.pin));
+  const names=["TwoNineEvenThirdOlderGrowth","ThreeOneSixteenEighteenIncoming","OneTenSeventeenEighteenTwoOlderIncoming","FiveNineFourEightNineIncoming","TwoNineNineNongrowingIncoming","OneFourNineIncoming","TwoNineNineGrowingIncoming"];
+  const expectedCounts=[[8,12],[10,15,17],[10,13,17,21],[13,31],[12,25],[7,7,25],[9,25]];
+  const sourceBlobs=["696620d895784de0871ba567807a958fbd82c42c","6e13590793d4899a87a04c7101ea8cf594ee309e","627ebdebdd66f884907d115e5de61807e9e4c6b3","0eb5380836c90492e411aef971b671221ec5a62e","5317c9e30fbacab7be428116e65db43c6475477e","eb7a8429c7c439da2ceab256da0305ebb8f6802e","cfcaf25567a1903d4bf527a79bcd89fa643319d9"];
+  const auditBlobs=["e8fc29adf77889d848707fbf054f18077b76b014","3c4c110b05733b3b07f4cd9b3a0e42414012523f","2cf6fe49bdd5301d3acb145ab96c9c54b6ec6ab2","ffbc7e144ec0070f30a0492cf4c8446c86f416ed","60e54c7dcdec62fe11b90409cc655134838e05fc","025b149fa4276ac7b3a0888b4003947870949e69","67cc8fd17387eeee425e11c98b912b9e9a854f75"];
+  const baseRows=X.complete_source_context;check("existing fourteen-record context",baseRows.length===14);
+  const sourceMap=new Map(baseRows.map(r=>[r.module,r]));
+  for(const [suffix,slot]of [["TwoNineNineNongrowingIncoming","source_NG"],["OneFourNineIncoming","source_one_four"],["TwoNineNineGrowingIncoming","source_G"]]){
+    const b=boxes[slot],module="P196.Direct196Nongrowth."+suffix;
+    sourceMap.set(module,{module,pin:b.pin,complete_text:b.raw,direct_imports:[...b.raw.matchAll(/^import\s+([A-Za-z0-9_.]+)/gm)].map(m=>m[1])});
+  }
+  const nativeNames=X.originals.map(r=>r.module),nativeSet=new Set(nativeNames),targetNames=names.map(n=>"P196.Direct196Nongrowth."+n);
+  check("ten originals disjoint from seven fresh modules",nativeSet.size===10&&targetNames.every(n=>!nativeSet.has(n))&&new Set([...nativeNames,...targetNames]).size===17);
+  const records=[...nativeNames,...targetNames].map(n=>sourceMap.get(n));
+  check("complete17 source map",records.every(Boolean)&&sourceMap.size===17);
+  for(const r of records)check("source identity/imports "+r.module,U.bytes(r.complete_text)===r.pin.bytes&&U.git(r.complete_text)===r.pin.blob&&U.sha256(r.complete_text)===r.pin.sha256&&U.eq([...r.complete_text.matchAll(/^import\s+([A-Za-z0-9_.]+)/gm)].map(m=>m[1]),r.direct_imports));
+  const allSet=new Set(records.map(r=>r.module)),edges=records.flatMap(r=>r.direct_imports.filter(d=>allSet.has(d)).map(d=>({from:r.module,to:d}))),external=[...new Set(records.flatMap(r=>r.direct_imports.filter(d=>!allSet.has(d))))];
+  check("exact minimal17/21 graph and Std external",edges.length===21&&U.eq(external,["Std"]));
+  const seen=new Set(),active=new Set();let cycle=false;
+  function visit(n){if(active.has(n)){cycle=true;return;}if(seen.has(n))return;seen.add(n);active.add(n);for(const d of sourceMap.get(n).direct_imports)if(allSet.has(d))visit(d);active.delete(n);}
+  targetNames.forEach(visit);check("whole graph reachable and acyclic",seen.size===17&&!cycle);
+  check("fd443 absent from entire minimal graph",!records.some(r=>r.pin.blob==="fd443b5629d5127f93c927581f236114c691aa02"||r.direct_imports.includes("P196.Direct196Nongrowth.OneTenNineThreeOlderIncoming")));
+  const currentMap=new Map(P.complete_original_dependencies.map(r=>[r.module,r])),originals=[],originalJoins=[];
+  for(const old of X.originals){
+    const d=currentMap.get(old.module),prior=old.selected_binding||old.descriptor;
+    check("current original exists "+old.module,!!d&&!!prior);
+    check("original source/object/import/kind literal "+old.module,!!d&&!!prior&&U.eq(d.source,prior.source)&&U.eq(d.object,prior.object)&&U.eq(d.direct_imports,prior.direct_imports)&&d.acceptance_kind===prior.acceptance_kind);
+    check("context matches accepted source "+old.module,!!d&&d.source.bytes===sourceMap.get(old.module).pin.bytes&&d.source.sha256===sourceMap.get(old.module).pin.sha256);
+    if(old.kind==="LITERAL_PARTIAL4_RAW_RESTORATION_DESCRIPTOR")check("complete partial4 descriptor literal "+old.module,U.eq(d,old.descriptor));
+    originals.push(d);originalJoins.push({module:old.module,prior_kind:old.kind,prior_context_record:old,current284_descriptor:d,source_object_import_acceptance_literal:true,full_partial4_descriptor_literal:old.kind==="LITERAL_PARTIAL4_RAW_RESTORATION_DESCRIPTOR"?U.eq(d,old.descriptor):null});
+  }
+  const originalKinds=Object.fromEntries([...new Set(originals.map(r=>r.acceptance_kind))].map(k=>[k,originals.filter(r=>r.acceptance_kind===k).length]));
+  const archiveIds=[...new Set(originals.flatMap(r=>[r.source.archive_id,r.object.archive_id]))].sort();
+  check("all original payloads pinned as metadata",originals.every(r=>r.source.sha256?.length===64&&r.object.sha256?.length===64&&Number.isInteger(r.source.bytes)&&Number.isInteger(r.object.bytes)&&r.source.member&&r.object.member));
+  const targets=[],authorityRows=[],pathAliases=[];
+  for(let i=0;i<names.length;i++){
+    const module=targetNames[i],r=sourceMap.get(module),audit=boxes["audit_"+i],reviewBox=boxes["review_"+i],review=json["review_"+i],api=parse(r.complete_text,audit.raw);
+    check("fixed source/audit "+names[i],r.pin.blob===sourceBlobs[i]&&audit.pin.blob===auditBlobs[i]);
+    check("complete typed audit "+names[i],api.interfaces.every(x=>x.type_equal&&x.application_order&&x.qualified_query_exact)&&api.public_count===api.example_count&&api.public_count===api.query_count&&U.eq(api.interfaces.map(x=>x.explicit_inputs),expectedCounts[i]));
+    check("exact audit import "+names[i],U.eq(api.audit_imports,[module]));
+    check("strict options "+names[i],["set_option autoImplicit false","set_option Elab.async false"].every(s=>r.complete_text.includes(s)&&audit.raw.includes(s)));
+    check("no new admission bypass "+names[i],!/\b(?:sorry|admit|unsafe|axiom)\b/.test(api.source_clean)&&!/(?:warningAsError\s+false|maxHeartbeats\s+0)/.test(api.source_clean));
+    check("source review binds pair "+names[i],samePin(review.source,r.pin)&&samePin(review.audit,audit.pin));
+    let ok=false,assessmentCount=0,checkCount=0;
+    if(i===0){ok=review.schema==="P196_C258_TWO_NINE_EVEN_THIRD_OLDER_GROWTH_GENUINE_REVIEW_V1"&&review.reviewer==="/root/boundary_physical"&&review.genuine_independent_review===true&&review.all_checks_pass===true&&review.blocking_findings.length===0;checkCount=review.check_count;assessmentCount=review.source_assessment_count;}
+    if(i===1){ok=review.schema==="R94_NEW31_ROOT_INDEPENDENT_SOURCE_REVIEW_V1"&&review.reviewer==="root"&&review.author==="proof_inventory"&&review.status==="SOURCE_REVIEW_PASS_NATIVE_NOT_RUN"&&review.checks.every(x=>x.pass)&&review.blocking_source_findings.length===0;checkCount=review.check_count;assessmentCount=review.assessments.length;}
+    if(i===2){ok=review.schema==="R94_NEW31_TWO_OLDER_ROOT_INDEPENDENT_SOURCE_REVIEW_V1"&&review.reviewer==="root"&&review.author==="proof_inventory"&&review.status==="SOURCE_REVIEW_PASS_NATIVE_NOT_RUN"&&review.assessments.every(x=>x.pass)&&review.source_findings.length===0&&review.source_corrections.length===0;assessmentCount=review.assessments.length;}
+    if(i===3){ok=review.schema==="R94_C305_FIVE_NINE_ROOT_SOURCE_REVIEW_V1"&&review.reviewer==="root"&&review.author==="proof_inventory"&&review.all_checks_pass===true&&review.findings.length===0&&review.required_corrections.length===0;checkCount=review.check_count;assessmentCount=review.mathematical_assessments.length;}
+    if(i===4){ok=review.schema==="R94_C307_TWO_NINE_NINE_NONGROWING_GENUINE_INDEPENDENT_REVIEW_V1"&&review.reviewer==="proof_inventory"&&review.genuine_independent_review===true&&review.all_checks_pass===true&&review.blocking_findings.length===0&&review.subject_corrections.length===0;checkCount=review.check_count;assessmentCount=review.source_assessment_count;}
+    if(i===5){ok=review.schema==="R94_C307_ONE_FOUR_NINE_GENUINE_INDEPENDENT_SOURCE_REVIEW_V1"&&review.reviewer==="boundary_physical"&&review.source_author==="root"&&review.genuine_independent_review===true&&review.all_checks_pass===true&&review.blocking_findings.length===0&&review.subject_corrections.length===0;checkCount=review.check_count;assessmentCount=review.source_assessment_count;}
+    if(i===6){ok=review.schema==="R94_C306_TWO_NINE_NINE_GROWING_ROOT_SOURCE_REVIEW_V1"&&review.reviewer==="root"&&review.author==="proof_inventory"&&review.genuine_independent_source_review===true&&review.all_checks_pass===true&&review.findings.length===0&&review.required_corrections.length===0;checkCount=review.check_count;assessmentCount=review.mathematical_assessments.length;}
+    check("concrete independent source authority "+names[i],ok);
+    const sourcePin={...r.pin,path:r.pin.path?.startsWith("six/")?pfx+r.pin.path.slice(4):r.pin.path};
+    if(sourcePin.path!==r.pin.path)pathAliases.push({module,historical_pin:r.pin,materialization_pin:sourcePin,change:"Explicit six/ prefix expansion only; all source identities literal."});
+    const authority={module,pin:reviewBox.pin,ordinary_blob_url:"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/"+reviewBox.pin.blob,reviewer:review.reviewer,source_author:review.source_author||review.author,mechanical_checks:checkCount,source_assessments:assessmentCount,status:"EXISTING_SOURCE_REVIEW_REUSED",native_credit:0};
+    authorityRows.push(authority);
+    targets.push({module,source:sourcePin,audit:audit.pin,direct_imports:r.direct_imports,endpoint_count:api.public_count,explicit_input_count:api.interfaces.reduce((a,b)=>a+b.explicit_inputs,0),full_explicit_inputs:api.interfaces.map(x=>x.explicit_inputs),qualified_endpoints:api.interfaces.map(x=>x.qualified_name),complete_public_interfaces:api.interfaces.map(({type_equal,application_order,qualified_query_exact,...x})=>x),source_authority:authority,native:"NOT_RUN",accepted_original:false});
+  }
+  const endpointCount=targets.reduce((n,r)=>n+r.endpoint_count,0),inputCount=targets.reduce((n,r)=>n+r.explicit_input_count,0);
+  check("exact seven18/277 cohort",targets.length===7&&endpointCount===18&&inputCount===277);
+  check("topological fresh compile order",targets.every((r,i)=>r.direct_imports.every(d=>nativeSet.has(d)||targets.slice(0,i).some(t=>t.module===d))));
+  const watches=targets.flatMap(r=>[r.source.path,r.audit.path]);
+  check("fourteen distinct ordered future watches",watches.length===14&&new Set(watches).size===14&&watches.every(p=>typeof p==="string"&&p.startsWith(pfx)));
+  check("all whole target tuples unchanged",targets.every((r,i)=>r.source.blob===sourceBlobs[i]&&r.audit.blob===auditBlobs[i]));
+  if(checks.some(x=>!x.pass))throw Error(JSON.stringify({schema:"DIRECT7_AUTHOR_FAILURE",failed:checks.filter(x=>!x.pass),complete_check_results:checks}));
+  const make=(name,value)=>{const raw=U.canonical(value),pin={path:pfx+"construction/c307-direct7-current284-"+name+".json",blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)};return{pin,raw};};
+  const contextOutput=make("minimal-context",{schema:"R94_C307_DIRECT7_MINIMAL_CONTEXT_V1",status:"PREPARATION_ONLY",basis_context:boxes.context.pin,basis_current284_projection:boxes.current_projection.pin,source_records:records.map(r=>({module:r.module,pin:r.pin,direct_imports:r.direct_imports,status:nativeSet.has(r.module)?"EXISTING_ORIGINAL_RESTORE_ONLY":"SOURCE_ONLY_NATIVE_NOT_RUN",complete_source_body_locator:baseRows.some(x=>x.module===r.module)?{container:boxes.context.pin,module:r.module}:r.pin})),graph:{project_nodes:records.map(r=>r.module),project_edges:edges,node_count:17,edge_count:21,external_imports:external},original_descriptors:originals,original_join_records:originalJoins,original_kind_counts:originalKinds,required_archive_ids:archiveIds,transport:{all_payloads_unacquired:true,existing_current284_READY:H.output_pins.find(x=>x.name==="READY").pin,policy:"Reuse existing accepted restoration. A selective ten-original active restoration controller is not claimed by this source-selection artifact."},path_aliases:pathAliases});
+  const authorityOutput=make("source-authority-joins",{schema:"R94_C307_DIRECT7_SOURCE_AUTHORITY_JOINS_V1",status:"AUTHOR_METADATA_ONLY_EXISTING_SOURCE_PEERS_REUSED",rows:authorityRows,all_seven_source_audit_pairs_exact:true,baseline_DATA:boxes.baseline_DATA.pin,fresh_source_proof_credit:0,original_proof_repetitions:0,native_claims:0,scope:{modules:7,endpoints:18,explicit_inputs:277}});
+  const selectionValue={schema:"R94_C307_DIRECT7_CURRENT284_SELECTION_PREPARATION_V1",status:"SOURCE_SELECTION_ONLY_NOT_ACTIVE",author:"boundary_physical",scope:{fresh_modules:7,endpoints:18,explicit_inputs:277,minimal_project_nodes:17,minimal_project_edges:21,required_existing_project_originals:10,baseline_selected_originals:284,baseline_known_originals:290,baseline_registered_pool:331},targets,compile_order:targets.map(x=>x.module),ordered_source_audit_watches:watches,minimal_context:contextOutput.pin,source_authorities:authorityOutput.pin,baseline_current284_handoff:boxes.current_handoff.pin,baseline_DATA:boxes.baseline_DATA.pin,current284_originals_preserved:true,fd443_required:false,current6_native_result:null,current6_success_assumed:false,fixed12_fixed14:"Frozen historical preparations unchanged; no provider slot is hydrated by this selection.",future_active_artifacts:{READY:null,runner:null,workflow:null,manifest:null,actual_candidate:null,FINAL:null},runtime_restoration:"Minimal dependency set: ten existing originals. Active restoration/runtime integration is a separate reviewed construction.",native:{compile:"NOT_RUN",kernel_replay:"NOT_RUN",imported_audit:"NOT_RUN"},actions:{native:false,refs:false,original_endpoint:false,opaque_payloads:false},p196:"UNDECIDED"};
+  const selectionOutput=make("selection",selectionValue),outPins={context:contextOutput.pin,authorities:authorityOutput.pin,selection:selectionOutput.pin};
+  const authorOutput=make("author-execution",{schema:"R94_C307_DIRECT7_AUTHOR_EXECUTION_V1",all_checks_pass:true,check_count:checks.length,complete_check_results:checks,input_pins:Object.fromEntries(Object.entries(boxes).map(([k,b])=>[k,b.pin])),output_pins:outPins,scope:selectionValue.scope,source_proof_credit:0,native:"NOT_RUN"});
+  return {outputs:{context:contextOutput,authorities:authorityOutput,selection:selectionOutput,author_execution:authorOutput},check_count:checks.length,all_checks_pass:true,scope:selectionValue.scope};
+}

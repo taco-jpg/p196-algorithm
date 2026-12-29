@@ -1,0 +1,294 @@
+function deriveDirect8EvidenceBindings(evidence,publication,publicationPin,U){
+"use strict";
+const checks=[],check=(label,pass,evidence=null)=>{checks.push({label,pass:pass===true,evidence});if(pass!==true)throw Error(label);};
+const base="research/checkpoints/serotine94-ten-seventeen-one-20261224/evidence/run-52451064500-1/";
+const changes=evidence.tree_binding.changes,actual=new Map(changes.map(r=>[r.path,r]));
+check("129 unique actual evidence additions",changes.length===129&&actual.size===129&&changes.every(r=>r.change==="ADD"&&r.before===null&&r.path.startsWith(base)&&r.after?.mode==="100644"&&r.after.type==="blob"));
+check("same source candidate and completed run",publication.source_commit==="404749763b2482421a4ac7edd6695d8afd8b0150"&&publication.run_id===52451064500&&publication.attempt===1&&evidence.candidate===publication.source_commit&&evidence.run_id===publication.run_id&&evidence.attempt===1);
+const meta=evidence.tree_binding.source_commit_metadata;
+check("exact native evidence parent and tree",meta.sha===evidence.evidence_commit&&meta.tree.sha===evidence.evidence_tree&&meta.parents.length===1&&meta.parents[0].sha===publication.source_commit&&meta.sha==="ca66c8fb7960258a4bdd56960c73f98d6eb29a0e"&&meta.tree.sha==="51ba629b8de6d34beb132ae09bd2596844ae3e27");
+const files=[],seen=new Set(),kinds={single_readable:0,control_parts:0,control_part_manifests:0,archive_parts:0,archive_part_manifests:0,publication:0};
+function add(path,blob,bytes,sha256,kind){
+ check("valid physical evidence pin:"+path,typeof path==="string"&&path.startsWith(base)&&!seen.has(path)&&/^[0-9a-f]{40}$/.test(blob)&&Number.isSafeInteger(bytes)&&bytes>=0&&/^[0-9a-f]{64}$/.test(sha256));
+ const row=actual.get(path);
+ check("exact actual Git metadata:"+path,!!row&&row.after.sha===blob&&row.after.size===bytes);
+ files.push({path,blob,bytes,sha256});seen.add(path);kinds[kind]++;
+}
+function chunks(r,partKind,manifestKind){
+ check("declared concatenated logical metadata:"+r.path,r.storage==="concatenated_chunks"&&r.blob_sha===null&&Array.isArray(r.parts)&&r.parts.length>0&&/^[0-9a-f]{64}$/.test(r.sha256));
+ let offset=0;
+ for(let i=0;i<r.parts.length;i++){
+  const p=r.parts[i];check("ordered contiguous part:"+p.path,p.index===i&&p.offset===offset);
+  add(p.path,p.blob_sha,p.bytes,p.sha256,partKind);offset+=p.bytes;
+ }
+ check("complete logical byte length:"+r.path,offset===r.bytes&&!actual.has(r.path));
+ const m=actual.get(r.parts_manifest_path);
+ check("parts manifest actual size exists:"+r.parts_manifest_path,!!m&&Number.isSafeInteger(m.after.size));
+ add(r.parts_manifest_path,r.parts_manifest_blob_sha,m.after.size,r.parts_manifest_sha256,manifestKind);
+}
+const readable=Object.entries(publication.readable_files);
+check("all104 logical readable file metadata",readable.length===104);
+for(const [name,r]of readable){
+ check("readable logical path:"+name,r.path===base+name);
+ if(r.storage==="single_blob")add(r.path,r.blob_sha,r.bytes,r.sha256,"single_readable");
+ else chunks(r,"control_parts","control_part_manifests");
+}
+chunks(publication.archive,"archive_parts","archive_part_manifests");
+check("PUBLICATION self exact source pin",publicationPin.path===base+"PUBLICATION.json"&&U.git(U.canonical(publication))===publicationPin.blob&&U.bytes(U.canonical(publication))===publicationPin.bytes&&U.sha256(U.canonical(publication))===publicationPin.sha256);
+add(publicationPin.path,publicationPin.blob,publicationPin.bytes,publicationPin.sha256,"publication");
+check("complete exact129 physical coverage",files.length===129&&seen.size===129&&changes.every(r=>seen.has(r.path)));
+check("physical representation counts",U.eq(kinds,{single_readable:102,control_parts:6,control_part_manifests:2,archive_parts:17,archive_part_manifests:1,publication:1}));
+return {schema:"P196_DIRECT8_NATIVE6_EVIDENCE_METADATA_JOIN_V1",files:files.sort((a,b)=>a.path.localeCompare(b.path)),kinds,checks,check_count:checks.length,all_checks_pass:checks.every(r=>r.pass),archive_bodies_read:0,original_endpoint_calls:0,actual_assembly_invoked:false};
+}
+function buildDirect8Runtime10Actual(I,U) {
+"use strict";
+const checks=[],check=(label,pass,evidence=null)=>{checks.push({label,pass:pass===true,evidence});if(pass!==true)throw Error(label);};
+const copy=x=>JSON.parse(JSON.stringify(x));
+const validPath=p=>typeof p==="string"&&!p.startsWith("/")&&!p.includes("\\")&&!p.split("/").some(x=>!x||x==="."||x==="..")&&!/[\r\n]/.test(p);
+function clean(p){const candidates=[p?.blob,p?.git_blob_sha,p?.blob_sha].filter(x=>x!==undefined&&x!==null);check("unambiguous Git pin alias",candidates.length>0&&candidates.every(x=>x===candidates[0]));return {path:p.path,blob:candidates[0],bytes:p.bytes,sha256:p.sha256};}
+const validPin=p=>p&&validPath(p.path)&&/^[0-9a-f]{40}$/.test(p.blob)&&Number.isSafeInteger(p.bytes)&&p.bytes>=0&&/^[0-9a-f]{64}$/.test(p.sha256);
+const contentEqual=(a,b)=>!!a&&!!b&&a.blob===b.blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+const pin=(path,raw)=>({path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)});
+if(!I.boxes?.independent_DATA||!I.expected_DATA_pin)throw Error("PENDING_GENUINE_DIRECT8_RUNTIME10_DATA_NO_OUTPUT_CONSTRUCTION");
+const B=I.boxes,V={},required=["handoff","proposal","controls","selection","READY","runner","workflow_template","old_manifest","previous_assembly","previous_manifest_index","previous_root_result","previous_reproduction","evidence_delta","publication","source_recovery","root111","independent_intake","independent_DATA"];
+check("exact eighteen input boxes",U.eq(Object.keys(B).sort(),required.slice().sort()));
+for(const [name,b]of Object.entries(B)){
+ check("full input identity "+name,validPin(b.pin)&&typeof b.raw==="string"&&U.bytes(b.raw)===b.pin.bytes&&U.git(b.raw)===b.pin.blob&&U.sha256(b.raw)===b.pin.sha256,b.pin);
+ V[name]=["runner","workflow_template"].includes(name)?b.raw:JSON.parse(b.raw);
+}
+const H=V.handoff,P=V.proposal,C=V.controls,S=V.selection,D=V.independent_DATA,READY=V.READY,old=V.old_manifest;
+const previous=V.previous_assembly,parts=V.previous_manifest_index,oldRoot=V.previous_root_result,evidence=V.evidence_delta,publication=V.publication,recovery=V.source_recovery,R=V.root111,N=V.independent_intake;
+const gate="research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/",manifestAlias=gate+"gate_manifest.json",workflowAlias=".github/workflows/serotine94-ten-seventeen-one.yml";
+const scope=H.scope,paths=I.paths,outputs=H.output_pins;
+check("exact frozen H82bc",B.handoff.pin.blob==="82bc70578ab5ca66ddbb082b263812364a787b52"&&H.schema==="P196_DIRECT8_RUNTIME10_COMPLETE_PREPARATION_HANDOFF_V1");
+check("frozen exact twelve outputs",Object.keys(outputs).length===12&&U.eq(outputs.proposal,B.proposal.pin)&&U.eq(outputs.controls,B.controls.pin)&&U.eq(outputs.selection,B.selection.pin)&&U.eq(outputs.READY,B.READY.pin)&&U.eq(outputs.runner,B.runner.pin)&&U.eq(outputs.workflow_template,B.workflow_template.pin));
+check("all source scope joins",U.eq(scope,P.scope)&&U.eq(scope,C.scope)&&U.eq(scope,S.scope)&&scope.fresh_modules===8&&scope.endpoints===21&&scope.explicit_inputs===326&&scope.runtime_originals===10&&scope.archives===6&&scope.raw_intakes===4&&scope.reports===1&&scope.restore_roots===3&&scope.project_nodes===18&&scope.project_edges===22);
+check("historical284 and known290 not runtime counts",scope.historical_selected_originals===284&&scope.historical_known_originals===290&&scope.registered_pool===331&&READY.selected_module_count===10&&READY.historical_provenance.selected_originals===284&&READY.historical_provenance.known_originals===290);
+check("same ten original closure and three roots",READY.modules.length===10&&READY.requested_roots.length===3&&READY.archives.length===6&&READY.raw_intakes.length===4&&READY.reports.length===1&&U.eq(READY.modules.map(r=>r.module),S.runtime_original_modules));
+check("no new current6 object selected",READY.new_current6_originals_selected===0&&S.new_current6_originals_selected===0&&READY.current6_outcome===null&&S.current6_outcome===null);
+check("all selected targets and sources literal",U.eq(P.targets,C.targets)&&U.eq(P.targets,S.targets)&&P.targets.length===8&&P.targets.reduce((n,r)=>n+r.endpoints.length,0)===21&&P.targets.every(r=>!READY.modules.some(x=>x.module===r.module)));
+check("three controls exactly match frozen source",V.runner===C.complete_sources.runner&&V.workflow_template===C.complete_sources.workflow_template&&U.eq(C.selected.runner,B.runner.pin)&&U.eq(C.selected.workflow_template,B.workflow_template.pin));
+
+
+check("exact whole historical M269c",B.old_manifest.pin.blob==="269c630c8e440f7b587236ee04743b0c9a5c34f2"&&B.old_manifest.pin.bytes===8799646&&U.eq(B.old_manifest.pin,P.historical_manifest)&&U.canonical(old)===B.old_manifest.raw);
+check("previous acyclic actual plan bound",B.previous_assembly.pin.blob==="dcb4ea8b6ed9db70345cb7b3598f953405a4e7f5"&&previous.actual_paths.manifest===B.old_manifest.pin.path&&previous.selected_originals===284&&previous.known_originals===290);
+check("previous root1093 exact",B.previous_root_result.pin.blob==="bd457ddeb05a254e922b386a6bb8202fd4c0eb43"&&oldRoot.all_checks_pass===true&&oldRoot.check_count===1093);
+check("whole historical manifest ordinary route exact",B.previous_manifest_index.pin.blob==="ea97b24015baadee1865937d869656bdaed00be0"&&U.eq(parts.whole,B.old_manifest.pin)&&parts.part_count===13);
+check("previous complete reproduction exact",B.previous_reproduction.pin.blob==="4dad53c2ed46a62c4d5519758cb483ca1df40ecc");
+check("fixed actual parent ca66",I.parent.commit==="ca66c8fb7960258a4bdd56960c73f98d6eb29a0e"&&I.parent.tree==="51ba629b8de6d34beb132ae09bd2596844ae3e27"&&I.parent.sole_parent==="404749763b2482421a4ac7edd6695d8afd8b0150");
+check("source checkpoint recovery exact",B.source_recovery.pin.blob==="cd9582c296ab28ba87c402fa467d05ae8eb57de0"&&recovery.parent_evidence_commit===I.parent.commit&&recovery.parent_evidence_tree===I.parent.tree&&recovery.artifacts.length===96);
+check("source checkpoint actual identities",I.source_checkpoint.commit==="d7d12369372787e88d8d2253d654a1ade6b59308"&&I.source_checkpoint.tree==="cbd7b382a4aae190e7f268b0c58a4d0e691e133d"&&I.source_checkpoint.sole_parent===I.parent.commit&&I.source_checkpoint.additions===97&&I.source_checkpoint.modifications===0&&I.source_checkpoint.deletions===0);
+check("root111 exact independent append",B.root111.pin.blob==="2586cc32021b3e9b661167f7002d4ec4d535bb8b"&&R.genuine_independent_selection_review===true&&R.all_checks_pass===true&&R.check_count===111&&R.blocking_findings.length===0&&R.subject_corrections.length===0);
+check("root111 binds frozen selection independently",U.eq(R.reviewed_inputs.handoff,H.selected_source_handoff)&&U.eq(R.reviewed_inputs.selection,H.source_selection)&&U.eq(R.reviewed_inputs.context,S.source_inputs.source_context)&&U.eq(R.reviewed_inputs.authorities,S.source_inputs.source_authorities));
+check("independent native intake615 genuine",B.independent_intake.pin.blob==="5ae654543795d9ed88db85732de4dbbf8d1cfc7c"&&N.genuine_independent_intake===true&&N.genuine_native_acceptance_intake===true&&N.whole_native_intake===true&&N.all_checks_pass===true&&N.check_count===615&&N.blocking_findings.length===0&&N.subject_corrections.length===0);
+check("native intake same candidate parent and actual evidence",N.candidate===I.parent.sole_parent&&N.evidence_commit===I.parent.commit&&N.evidence_tree===I.parent.tree&&N.run_id===52451064500&&N.job_id===162257051344&&N.attempt===1);
+check("known296 authority retained externally",U.eq(N.reviewed_root_intake,B.evidence_delta.pin)&&U.eq(N.counts,evidence.counts)&&U.eq(N.counts,recovery.native6.counts)&&N.counts.selected_after_addition===290&&N.counts.known_after_addition===296&&N.counts.new_native_modules===6&&N.counts.accepted_endpoints===8&&N.counts.accepted_explicit_inputs===133);
+check("complete native provider RAW records retained",U.eq(N.reviewed_provider,recovery.native6.provider)&&U.eq(N.reviewed_RAW_adapter,recovery.native6.RAW)&&N.accepted_module_names.length===6&&N.accepted_module_names.every(m=>!READY.modules.some(r=>r.module===m)));
+check("genuine whole DATA immutable pin",validPin(I.expected_DATA_pin)&&U.eq(B.independent_DATA.pin,I.expected_DATA_pin));
+check("genuine whole DATA flags",D.all_checks_pass===true&&Number.isSafeInteger(D.check_count)&&D.check_count>0&&(D.genuine_independent_DATA===true||(D.genuine_independent_review===true&&D.whole_DATA===true)));
+check("genuine DATA reviewer distinct from controller author",typeof D.reviewer==="string"&&D.reviewer===I.expected_DATA_reviewer&&!["verification_route","/root/verification_route"].includes(D.reviewer));
+check("genuine DATA empty blocking arrays",U.eq(D.blocking_findings,[])&&U.eq(D.subject_corrections,[]));
+const dataOutputs=D.reviewed_output_pins||D.output_pins;
+check("genuine DATA exact twelve output map",U.eq(dataOutputs,outputs));
+if(D.reviewed_output_pins&&D.output_pins)check("DATA output-map aliases agree",U.eq(D.reviewed_output_pins,D.output_pins));
+const dataRows=D.complete_check_results||D.checks;
+check("genuine DATA complete actual check results",Array.isArray(dataRows)&&dataRows.length===D.check_count&&dataRows.every(r=>r.pass===true&&(typeof r.label==="string"||typeof r.name==="string")));
+check("genuine DATA scope exact",U.eq(D.scope,scope));
+check("genuine DATA same forty-one immutable inputs",U.eq(D.input_pins,H.input_pins));
+check("genuine DATA exact receipt and source producer",B.independent_DATA.pin.blob==="bb774f8ab3007a3b63574e104ba0fbebb993a777"&&D.check_count===188&&D.source_producer==="/root/verification_route");
+check("literal old1200/8GiB caps",old.execution.per_stage_wall_seconds===1200&&old.execution.maximum_address_space_bytes===8589934592&&old.execution.stack_bytes===67108864&&old.execution.affinity_cpus===1&&old.execution.lean_threads===1);
+check("literal new caps with precise new counts",P.execution.per_stage_wall_seconds===old.execution.per_stage_wall_seconds&&P.execution.maximum_address_space_bytes===old.execution.maximum_address_space_bytes&&P.execution.stack_bytes===old.execution.stack_bytes&&P.execution.affinity_cpus===old.execution.affinity_cpus&&P.execution.lean_threads===old.execution.lean_threads&&P.execution.accepted_dependency_modules===10&&P.execution.selected_dependency_modules===10&&P.execution.native_targets===8&&P.execution.official_target_replays===8&&P.execution.theorem_endpoints===21&&P.execution.full_explicit_audit_arguments===326&&P.execution.accepted_dependency_source_rebuilds===0&&P.execution.accepted_dependency_kernel_replays===0);
+
+
+const provenanceKeys=["READY","current_controls","source_inventory","scope","selected_source_reviews"];
+check("exact five provenance replacement fields",U.eq(P.changed_provenance_fields,provenanceKeys)&&U.eq(Object.keys(P.provenance_replacements).sort(),provenanceKeys.slice().sort()));
+check("exact four top-level replacement fields",U.eq(P.changed_top_level_fields,["targets","execution","files","provenance"]));
+check("old provenance layer absent",P.new_actual_layer.key==="direct8_runtime10"&&!Object.hasOwn(old.provenance,"direct8_runtime10"));
+const oldProvenance={};
+for(const k of provenanceKeys){check("existing provenance field:"+k,Object.hasOwn(old.provenance,k));oldProvenance[k]=copy(old.provenance[k]);}
+check("actual layer has explicit pending authority slots",P.new_actual_layer.independent_DATA===null&&P.new_actual_layer.old_provenance_preimages===null&&P.new_actual_layer.current6_outcome_assumed===false);
+const parentMap=new Map();
+function parentAdd(p0,label,mustNew=false){
+ const p=clean(p0);check("valid managed parent pin:"+label,validPin(p));
+ const seen=parentMap.get(p.path);
+ check("unambiguous managed parent tuple:"+label,!seen||U.eq(seen,p));
+ if(mustNew)check("declared parent addition absent:"+label,!seen);
+ parentMap.set(p.path,p);
+}
+check("historical M has14555 unique file rows",old.files.length===14555&&new Set(old.files.map(p=>p.path)).size===14555);
+for(const p of old.files)parentAdd(p,p.path);
+check("root1093 binds old M and assembly",U.eq(oldRoot.outputs.manifest,B.old_manifest.pin)&&U.eq(oldRoot.outputs.assembly,B.previous_assembly.pin)&&oldRoot.counts.managed_candidate===14559&&oldRoot.counts.manifest_files===14555);
+const oldWorkflow=clean(oldRoot.outputs.workflow);
+check("previous workflow source exact",oldWorkflow.blob==="c877b3dc4951bea224b9c5a1914728a8b2d765a2"&&oldWorkflow.bytes===11518&&oldWorkflow.sha256==="90f97ae5db0d667eaebd734e9cfa95cea601c3583ffa850da9ab9affe7214458");
+const oldExclusions=[manifestAlias,workflowAlias,B.old_manifest.pin.path,oldWorkflow.path];
+check("previous four exclusions exact",U.eq(previous.manifest_self_exclusions,oldExclusions)&&U.eq(oldRoot.manifest_self_exclusions,oldExclusions)&&oldExclusions.every(p=>!parentMap.has(p)));
+parentAdd(B.old_manifest.pin,"old source manifest",true);
+parentAdd(oldWorkflow,"old source workflow",true);
+parentAdd({...B.old_manifest.pin,path:manifestAlias},"old operative manifest",true);
+parentAdd({...oldWorkflow,path:workflowAlias},"old operative workflow",true);
+check("complete previous managed candidate14559",parentMap.size===14559);
+check("previous manifest13 parts exact",parts.parts.length===13&&new Set(parts.parts.map(p=>p.path)).size===13&&parts.parts.reduce((n,p)=>n+p.bytes,0)===B.old_manifest.pin.bytes);
+const postPins=[...parts.parts,B.previous_manifest_index.pin,B.previous_root_result.pin,B.previous_reproduction.pin];
+check("sixteen declared postmanifest additions",postPins.length===16&&new Set(postPins.map(p=>p.path)).size===16);
+for(const p of postPins)parentAdd(p,"previous inert postmanifest "+p.path,true);
+check("previous candidate with postmanifest14575",parentMap.size===14575);
+const evidenceJoin=deriveDirect8EvidenceBindings(evidence,publication,B.publication.pin,U);
+check("complete native evidence129 metadata joins",evidenceJoin.all_checks_pass===true&&evidenceJoin.files.length===129);
+for(const row of evidenceJoin.checks)checks.push({label:"evidence metadata: "+row.label,pass:row.pass,evidence:row.evidence});
+for(const p of evidenceJoin.files)parentAdd(p,"actual native evidence "+p.path,true);
+check("complete fixed parent14704 managed bindings",parentMap.size===14704);
+const parent=Array.from(parentMap.values()).sort((a,b)=>a.path.localeCompare(b.path)),oldMap=parentMap;
+const aliasProposals=P.operative_aliases.filter(a=>a.selected!==null),operative=P.operative_aliases.map(a=>a.path);
+check("exact five operative paths",U.eq(operative,[gate+"run_gate.py",gate+"dependency-carriers.json",gate+"target-registry.json",manifestAlias,workflowAlias])&&new Set(operative).size===5&&operative.every(p=>oldMap.has(p)));
+check("three actual prep aliases",aliasProposals.length===3&&U.eq(aliasProposals.map(a=>a.selected),[outputs.runner,outputs.READY,outputs.registry]));
+check("old M and W operative preimages",contentEqual(oldMap.get(manifestAlias),B.old_manifest.pin)&&contentEqual(oldMap.get(workflowAlias),oldWorkflow));
+check("three fresh actual output paths",paths&&U.eq(Object.keys(paths).sort(),["assembly","manifest","workflow"])&&new Set(Object.values(paths)).size===3&&Object.values(paths).every(p=>validPath(p)&&p.startsWith("research/checkpoints/serotine94-ten-seventeen-six-20261224/")&&!oldMap.has(p)&&!operative.includes(p)));
+
+
+check("explicit additive extras supplied",Array.isArray(I.extra_pins));
+const extras=new Map();
+function extraAdd(p0,label,mustNew=false){
+ const p=clean(p0);check("valid immutable extra:"+label,validPin(p));
+ check("extra cannot replace output or operative path:"+label,!operative.includes(p.path)&&!Object.values(paths).includes(p.path));
+ const before=oldMap.get(p.path),seen=extras.get(p.path);
+ if(mustNew)check("checkpoint declared addition absent from actual parent:"+label,!before);
+ if(before)check("existing extra retained literally:"+label,U.eq(before,p));
+ else{
+  check("new immutable extra path:"+label,p.path.startsWith("research/checkpoints/"));
+  check("new immutable extra unique tuple:"+label,!seen||U.eq(seen,p));
+  extras.set(p.path,p);
+ }
+}
+const sourcePreservation=[...recovery.artifacts,B.source_recovery.pin];
+check("C310 complete97 exact source additions",sourcePreservation.length===97&&new Set(sourcePreservation.map(p=>p.path)).size===97);
+for(const p of sourcePreservation)extraAdd(p,"C310 "+p.path,true);
+for(const p of I.extra_pins)extraAdd(p,p.path);
+function normalizedRequired(p0){
+ if(p0.path)return clean(p0);
+ const matches=H.required_immutable_mounts.filter(m=>contentEqual(clean({...m.source_pin,path:m.path}),clean({...p0,path:m.path})));
+ check("missing historical locator resolved only by one declared mount",matches.length===1,p0);
+ return clean({...p0,path:matches[0].path});
+}
+const requiredPins=[
+ ...required.map(n=>B[n].pin),...Object.values(outputs),
+ ...Object.values(H.artifacts).map(v=>v.pin),
+ H.constructor,H.reproduction,H.exact_reproduction,H.author_execution,
+ ...Object.values(H.input_pins),...P.immutable_inputs_required,
+ N.reviewed_provider,N.reviewed_RAW_adapter
+];
+for(const p0 of requiredPins){
+ const p=normalizedRequired(p0);
+ check("all selected input and authority paths bound:"+p.path,validPin(p)&&U.eq(oldMap.get(p.path)??extras.get(p.path),p));
+}
+for(const p of P.source_tree_bindings_required)check("target source/audit checkpoint exact:"+p.path,U.eq(oldMap.get(p.path)??extras.get(p.path),p));
+check("construction support explicit",Array.isArray(I.construction_support)&&I.construction_support.length>=2);
+for(const p0 of I.construction_support){const p=clean(p0);check("construction support retained:"+p.path,validPin(p)&&U.eq(oldMap.get(p.path)??extras.get(p.path),p));}
+check("root execution attribution explicit",I.executor==="/root");
+const excluded=[manifestAlias,workflowAlias,paths.manifest,paths.workflow];
+const latestNative={
+ intake:B.independent_intake.pin,root_intake:B.evidence_delta.pin,
+ provider:N.reviewed_provider,RAW:N.reviewed_RAW_adapter,counts:copy(N.counts),
+ selected_original_inventory:290,globally_known_originals:296,
+ runtime_originals_unchanged:10,new_six_runtime_originals_selected:0,
+ interpretation:"Native inventory authority only; the frozen runtime selection and complete historical284 validation remain unchanged."
+};
+const plan={
+ schema:"P196_C311_DIRECT8_RUNTIME10_ACTUAL_ASSEMBLY_PLAN_V1",
+ status:"ACYCLIC_PREMANIFEST_PLAN_ACTUAL_GIT_FINAL_PENDING",
+ author:I.executor,builder_author:"/root/verification_route",
+ parent:copy(I.parent),source_checkpoint:copy(I.source_checkpoint),
+ source_checkpoint_recovery:B.source_recovery.pin,
+ managed_parent_count:parent.length,full_repository_path_census:false,
+ managed_parent_derivation:{
+  old_manifest:B.old_manifest.pin,old_manifest_rows:14555,
+  self_exclusions:oldExclusions,postmanifest_pins:postPins,
+  evidence_delta:B.evidence_delta.pin,publication:B.publication.pin,
+  evidence_physical_bindings:evidenceJoin.files,
+  equation:"14555+4+16+129=14704",metadata_join_checks:evidenceJoin.check_count
+ },
+ full_tree_preservation:"ROOT_FINAL_MUST_BIND_SOLE_PARENT_CA66_AND_ALL_CHANGED_SUBTREES; EVERY_UNLISTED_PARENT_SUBTREE_STAYS_HASH_IDENTICAL.",
+ handoff:B.handoff.pin,proposal:B.proposal.pin,controls:B.controls.pin,
+ independent_DATA:B.independent_DATA.pin,source_selection_independent111:B.root111.pin,
+ latest_independent_native_intake:latestNative,
+ scope:copy(scope),runtime_selected_originals:10,
+ historical_selected_originals:284,historical_known_originals:290,
+ currently_selected_native_inventory:290,currently_known_originals:296,registered_pool:331,
+ targets:copy(P.targets),actual_paths:copy(paths),manifest_self_exclusions:excluded,
+ old_operative_preimages:operative.map(path=>copy(oldMap.get(path))),
+ selected_operative_proposals:copy(aliasProposals),
+ extra_new_bindings:Array.from(extras.values()).sort((a,b)=>a.path.localeCompare(b.path)),
+ construction_support:I.construction_support.map(clean),
+ exact_top_level_replacements:{targets:copy(P.targets),execution:copy(P.execution)},
+ literal_provenance_preimages:oldProvenance,
+ exact_provenance_replacements:copy(P.provenance_replacements),
+ new_layer_key:"direct8_runtime10",
+ inverse:"Remove only direct8_runtime10, restore its five old provenance fields and complete old targets/execution/files. The full old M269c bytes must be reproduced.",
+ actual_manifest_hash_not_in_plan:true,
+ independent_actual_FINAL:"EXTERNAL_POST_CANDIDATE_AUTHORITY_REQUIRED",
+ runtime_caps:"LITERAL_1200_SECONDS_8_GIB_64_MIB_STACK_ONE_CPU_ONE_LEAN_THREAD",
+ native:"NOT_RUN",Python:"NOT_RUN",ref_actions:0,original_endpoint_calls:0,p196:"UNDECIDED"
+};
+
+
+const planRaw=U.canonical(plan),planPin=pin(paths.assembly,planRaw);
+const fileMap=new Map(parent.map(p=>[p.path,copy(p)]));
+fileMap.delete(manifestAlias);fileMap.delete(workflowAlias);
+for(const a of aliasProposals)fileMap.set(a.path,{...clean(a.selected),path:a.path});
+for(const p of extras.values())fileMap.set(p.path,copy(p));
+fileMap.set(planPin.path,planPin);
+const files=Array.from(fileMap.values()).sort((a,b)=>a.path.localeCompare(b.path));
+check("managed parent rows preserved outside five aliases",parent.every(p=>operative.includes(p.path)||U.eq(fileMap.get(p.path),p)));
+check("every old manifest row literal outside three aliases",old.files.every(p=>aliasProposals.some(a=>a.path===p.path)?contentEqual(fileMap.get(p.path),aliasProposals.find(a=>a.path===p.path).selected):U.eq(fileMap.get(p.path),p)));
+check("four self references excluded",excluded.every(p=>!fileMap.has(p))&&fileMap.size===files.length);
+const layer=copy(P.new_actual_layer);
+layer.independent_DATA=clean(B.independent_DATA.pin);
+layer.old_provenance_preimages=copy(oldProvenance);
+layer.actual_assembly=planPin;
+layer.actual_parent=copy(I.parent);
+layer.source_selection_independent111=clean(B.root111.pin);
+layer.latest_independent_native_intake=copy(latestNative);
+const manifest={...old,provenance:{...old.provenance},files,targets:copy(P.targets),execution:copy(P.execution)};
+for(const [k,v]of Object.entries(P.provenance_replacements))manifest.provenance[k]=copy(v);
+manifest.provenance.direct8_runtime10=layer;
+const inverse={...manifest,provenance:{...manifest.provenance},targets:old.targets,execution:old.execution,files:old.files};
+for(const k of provenanceKeys)inverse.provenance[k]=oldProvenance[k];
+delete inverse.provenance.direct8_runtime10;
+check("literal whole M269c inverse",U.canonical(inverse)===B.old_manifest.raw);
+check("all unrelated old top fields literal",Object.keys(old).filter(k=>!["targets","execution","files","provenance"].includes(k)).every(k=>U.eq(manifest[k],old[k])));
+check("all unrelated old provenance fields literal",Object.keys(old.provenance).filter(k=>!provenanceKeys.includes(k)).every(k=>U.eq(manifest.provenance[k],old.provenance[k])));
+check("one new provenance layer and no other top field",Object.keys(manifest.provenance).length===Object.keys(old.provenance).length+1&&Object.keys(manifest).length===Object.keys(old).length);
+const layerInverse=copy(layer);
+delete layerInverse.actual_assembly;delete layerInverse.actual_parent;delete layerInverse.source_selection_independent111;delete layerInverse.latest_independent_native_intake;
+layerInverse.independent_DATA=null;layerInverse.old_provenance_preimages=null;
+check("new actual layer exact preparation inverse",U.eq(layerInverse,P.new_actual_layer));
+check("literal runtime10 READY/execution/source reviews",U.eq(manifest.execution,READY.resource_limits)&&U.eq(manifest.provenance.selected_source_reviews,S.mounted_source_authorities)&&U.eq(manifest.provenance.source_inventory,C.selected.target_projection));
+const runtimePins=[B.selection.pin,B.READY.pin,B.controls.pin,C.code_conservation,B.independent_DATA.pin,...Object.values(C.selected),...Object.values(S.source_inputs),...S.mounted_source_authorities.map(r=>r.runtime_pin),P.historical_READY,P.historical_manifest,...P.targets.flatMap(t=>[t.source,t.audit])];
+for(const p of runtimePins)check("literal actual runtime accessor:"+p.path,U.eq(fileMap.get(p.path),p));
+const manifestRaw=U.canonical(manifest),manifestPin=pin(paths.manifest,manifestRaw);
+check("one workflow digest marker",V.workflow_template.split("__P196_MANIFEST_SHA256__").length===2);
+const workflowRaw=V.workflow_template.replace("__P196_MANIFEST_SHA256__",manifestPin.sha256),workflowPin=pin(paths.workflow,workflowRaw);
+check("workflow complete render inverse",workflowRaw.replace(manifestPin.sha256,"__P196_MANIFEST_SHA256__")===V.workflow_template);
+const complete=files.concat([manifestPin,workflowPin,{...manifestPin,path:manifestAlias},{...workflowPin,path:workflowAlias}]).sort((a,b)=>a.path.localeCompare(b.path));
+const fullMap=new Map(complete.map(p=>[p.path,p])),delta=[];
+check("complete managed candidate count",fullMap.size===complete.length&&complete.length===parent.length+extras.size+3);
+for(const p of complete){const before=oldMap.get(p.path);if(!before||!U.eq(before,p))delta.push({path:p.path,change:before?"MOD":"ADD",before:before??null,after:p});}
+check("only five operative modifications",delta.filter(r=>r.change==="MOD").length===5&&delta.filter(r=>r.change==="MOD").every(r=>operative.includes(r.path)));
+check("no managed deletions",parent.every(p=>fullMap.has(p.path)));
+check("exact extras plus three actual additions",delta.filter(r=>r.change==="ADD").length===extras.size+3);
+check("all five runtime alias contents exact",aliasProposals.every(a=>contentEqual(fullMap.get(a.path),a.selected))&&contentEqual(fullMap.get(manifestAlias),manifestPin)&&contentEqual(fullMap.get(workflowAlias),workflowPin));
+return {
+ schema:"P196_C311_DIRECT8_RUNTIME10_ACTUAL_CONSTRUCTION_OUTPUT_V1",
+ status:"EXACT_BYTES_CONSTRUCTED_ACTUAL_GIT_METADATA_AND_FINAL_PENDING",
+ builder_author:"/root/verification_route",executor:I.executor,
+ outputs:{assembly:{pin:planPin,raw:planRaw},manifest:{pin:manifestPin,raw:manifestRaw},workflow:{pin:workflowPin,raw:workflowRaw}},
+ complete_managed_candidate_bindings:complete,full_repository_path_census:false,delta,
+ counts:{managed_parent:parent.length,source_checkpoint_additions:97,extras:extras.size,manifest_files:files.length,managed_candidate:complete.length,additions:extras.size+3,modifications:5,deletions:0},
+ checks,check_count:checks.length,all_checks_pass:checks.every(r=>r.pass),
+ parent:copy(I.parent),source_checkpoint:copy(I.source_checkpoint),
+ independent_DATA:B.independent_DATA.pin,source_selection_independent111:B.root111.pin,
+ current_native_intake:B.independent_intake.pin,scope:copy(scope),
+ manifest_self_exclusions:excluded,operative_aliases:operative,
+ independent_FINAL_requirements:{actual_sole_parent_ca66:true,actual_commit_tree_and_changed_subtrees:true,complete_managed_bindings:true,all_unlisted_parent_subtrees_literal:true,whole_manifest_inverse:true,workflow_inverse:true,five_operative_aliases:true,postmanifest_inert_artifacts:"Separately enumerate and bind every later receipt/reproduction/ordinary-part file; do not modify operative outputs.",fresh_activation_guard:true},
+ native:"NOT_RUN",Python:"NOT_RUN",ref_actions:0,original_endpoint_calls:0,opaque_acquisitions:0,p196:"UNDECIDED"
+};
+}

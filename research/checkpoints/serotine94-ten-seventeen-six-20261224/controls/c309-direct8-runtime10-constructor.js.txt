@@ -1,0 +1,213 @@
+function buildDirectRuntime10(input,U){
+"use strict";
+const {boxes,prefix,mount_aliases}=input;
+const checks=[];
+const eq=(a,b)=>U.eq(a,b);
+function check(label,pass,evidence=null){checks.push({label,pass:!!pass,evidence});if(!pass)throw Error(label);}
+function box(name){const b=boxes[name];check("input "+name+" full identity",!!b&&typeof b.raw==="string"&&U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256,b?.pin);return b;}
+function obj(name){return JSON.parse(box(name).raw);}
+function pin(raw,path){return {path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)};}
+const outputs={};function emit(name,suffix,value){const raw=typeof value==="string"?value:U.canonical(value);const p=pin(raw,prefix+suffix);outputs[name]={pin:p,raw};return p;}
+function literalPin(a,b){return ["blob","bytes","sha256"].every(k=>a[k]===b[k]);}
+function unique(xs){return new Set(xs).size===xs.length;}
+function normalizePeer(p){
+ if(p.path)return p;
+ const m=mount_aliases.find(m=>literalPin(m.source_pin,p));
+ check("explicit authority mount "+p.blob,!!m&&m.role==="IMMUTABLE_IDENTICAL_BYTE_MOUNT"&&m.path.startsWith("research/checkpoints/serotine94-ten-seventeen-six-20261224/"),m);
+ return {path:m.path,blob:p.blob,bytes:p.bytes,sha256:p.sha256};
+}
+const H=obj("source_handoff"),S=obj("source_selection"),X=obj("source_context"),A=obj("source_authorities");
+const H7=obj("parent7_handoff"),S7=obj("parent7_selection"),X7=obj("parent7_context"),A7=obj("parent7_authorities"),R7=obj("parent7_review");
+const C=obj("baseline_controls"),D=obj("historical_READY"),assembly=obj("baseline_assembly"),F=obj("feasibility"),E=obj("metadata_export");
+const manifestIndex=obj("historical_manifest_index");
+const oldRunner=box("baseline_runner").raw,oldValidator=C.complete_sources.validator,oldWorkflow=C.complete_sources.workflow_template,oldRegistry=C.complete_sources.registry;
+check("input prefix",/^research\/checkpoints\/serotine94-ten-seventeen-six-20261224\/controls\/c309-direct8-runtime10-$/.test(prefix));
+check("full old READY immutable",boxes.historical_READY.pin.blob==="72ac1277e8a29af05aee0dcfdec575a3d178eb12"&&D.modules.length===284&&D.archives.length===43&&D.raw_intakes.length===32&&D.reports.length===2);
+check("known and selected historical counts",C.scope.original_modules===284&&assembly.known_originals===290&&assembly.selected_originals===284&&assembly.registered_pool===331);
+check("baseline exact source",literalPin(boxes.baseline_runner.pin,C.selected.runner)&&oldRunner===C.complete_sources.runner);
+check("historical actual M fixed",manifestIndex.whole.blob==="269c630c8e440f7b587236ee04743b0c9a5c34f2"&&manifestIndex.whole.path===assembly.actual_paths.manifest);
+check("baseline public targets unchanged",eq(assembly.exact_top_level_replacements.targets,C.targets)&&C.targets.length===6);
+const sourceTargets=S.targets,modules=sourceTargets.map(r=>r.module);
+const targets=sourceTargets.map(r=>({module:r.module,name:r.module.split(".").pop(),source:r.source,audit:r.audit,imports:r.direct_imports,endpoints:r.qualified_endpoints,verification_scope:"TARGET_ONLY"}));
+check("direct8 exact counts derived",targets.length===8&&targets.reduce((a,r)=>a+r.endpoints.length,0)===21&&sourceTargets.reduce((a,r)=>a+r.explicit_input_count,0)===326&&unique(modules));
+check("all original seven targets preserved",eq(sourceTargets.slice(0,7),S7.targets)&&S7.targets.length===7);
+check("all direct8 public interfaces",sourceTargets.every(r=>r.endpoint_count===r.qualified_endpoints.length&&r.full_explicit_inputs.reduce((a,b)=>a+b,0)===r.explicit_input_count));
+check("full direct7 root authority",R7.genuine_independent_selection_review===true&&R7.all_checks_pass===true&&R7.check_count===172&&R7.blocking_findings.length===0&&R7.subject_corrections.length===0);
+check("direct7 peer binds exact old selection",literalPin(R7.reviewed_inputs.H,boxes.parent7_handoff.pin)&&literalPin(R7.reviewed_inputs.C,boxes.parent7_context.pin)&&literalPin(R7.reviewed_inputs.S,boxes.parent7_selection.pin)&&literalPin(R7.reviewed_inputs.A,boxes.parent7_authorities.pin));
+const originalNames=X.original_descriptors.map(r=>r.module),fullNames=D.modules.map(r=>r.module);
+check("same exact ten originals",originalNames.length===10&&unique(originalNames)&&eq(X.original_descriptors,X7.original_descriptors));
+const originals=X.original_descriptors.map(r=>{const i=fullNames.indexOf(r.module);check("original literal "+r.module,i>=0&&eq(D.modules[i],r),i);return D.modules[i];});
+check("fresh/original disjoint",modules.every(m=>!originalNames.includes(m)));
+const originalMap=Object.fromEntries(originals.map(r=>[r.module,r]));
+const roots=[...new Set(targets.flatMap(r=>r.imports.filter(m=>m.startsWith("P196.")&&!modules.includes(m))))].sort();
+const reachable=new Set(),pending=roots.slice();while(pending.length){const m=pending.pop();if(reachable.has(m))continue;check("bound import "+m,!!originalMap[m]);reachable.add(m);for(const p of originalMap[m].direct_imports)if(p.startsWith("P196."))pending.push(p);}
+check("ten exact reachable originals",reachable.size===10&&originalNames.every(m=>reachable.has(m))&&roots.length===3);
+check("same feasibility roots",eq(roots,F.runtime_projection.roots)&&F.runtime_projection.closure_count===10&&F.all_checks_pass===true);
+let seen=new Set([...originalNames,"Std","Lean"]);for(const r of targets){check("topological target "+r.module,r.imports.every(m=>seen.has(m)));seen.add(r.module);}
+const archiveNames=new Set(),rawIds=new Set(),reportIds=new Set();
+function visit(x){if(!x||typeof x!=="object")return;if(typeof x.archive_id==="string")archiveNames.add(x.archive_id);if(typeof x.archive==="string")archiveNames.add(x.archive);if(typeof x.intake_id==="string")rawIds.add(x.intake_id);if(typeof x.report_id==="string")reportIds.add(x.report_id);for(const v of Object.values(x))visit(v);}
+for(const r of originals)visit(r);
+const archiveMap=Object.fromEntries(D.archives.map(r=>[r.id,r]));let ap=[...archiveNames];while(ap.length){const id=ap.pop();check("archive bound "+id,!!archiveMap[id]);const p=archiveMap[id].parent;if(p&&!archiveNames.has(p)){archiveNames.add(p);ap.push(p);}}
+const archives=[...archiveNames].sort().map(id=>archiveMap[id]),raws=[...rawIds].sort().map(id=>D.raw_intakes.find(r=>r.id===id)),reports=[...reportIds].sort().map(id=>D.reports.find(r=>r.id===id));
+check("exact 6 archives 4 RAW 1 report",archives.length===6&&raws.length===4&&raws.every(Boolean)&&reports.length===1&&reports[0]?.id==="original-full");
+check("feasibility exact carriers",eq(archives,F.runtime_projection.archives.map(r=>r.row))&&eq(raws,F.runtime_projection.raw_intakes.map(r=>r.row))&&eq(reports,F.runtime_projection.reports.map(r=>r.row)));
+check("gate5 legacy route only",archives.find(r=>r.id==="gate5").original_provider&&!archives.find(r=>r.id==="gate5").parts&&originals.filter(r=>r.acceptance_kind==="LEGACY_ORIGINAL_ACCEPTED").length===1);
+const kinds=Object.fromEntries(["LEGACY_ORIGINAL_ACCEPTED","original_history_native_ledger","ISOLATED_ACCEPTANCE","RAW_OFFICIAL_CHECKER_RECEIPTS","ORIGINAL_CANONICAL_REPORT","ORIGINAL_COMPILED_IMPORT_CACHE"].map(k=>[k,originals.filter(r=>r.acceptance_kind===k).length]));
+check("runtime original kinds",kinds.LEGACY_ORIGINAL_ACCEPTED===1&&kinds.RAW_OFFICIAL_CHECKER_RECEIPTS===8&&kinds.ORIGINAL_CANONICAL_REPORT===1&&Object.values(kinds).reduce((a,b)=>a+b,0)===10);
+const graphNodes=[...originalNames,...modules];
+const graphEdges=[...originals.map(r=>({module:r.module,imports:r.direct_imports})),...targets].flatMap(r=>(r.imports||r.direct_imports).filter(m=>m.startsWith("P196.")).map(m=>({from:r.module,to:m})));
+check("minimal direct8 graph",graphNodes.length===18&&graphEdges.length===22&&graphEdges.every(e=>graphNodes.includes(e.to)));
+const sourceAuthorities=A.rows||A.source_authorities;check("eight source authority joins",sourceAuthorities.length===8&&eq(sourceAuthorities.slice(0,7),A7.rows));
+for(let i=0;i<8;i++){check("source authority literal "+modules[i],eq(sourceAuthorities[i],sourceTargets[i].source_authority)&&sourceAuthorities[i].module===modules[i]);}
+const mountedAuthorities=sourceAuthorities.map(r=>({...r,runtime_pin:normalizePeer(r.pin)}));
+const historicalManifest=manifestIndex.whole;
+const historical={READY:boxes.historical_READY.pin,manifest:historicalManifest,controls:boxes.baseline_controls.pin,runner:boxes.baseline_runner.pin,assembly:boxes.baseline_assembly.pin,selected_originals:284,known_originals:290,registered_pool:331,native6_outcome:null,new_native6_originals_selected:0};
+const scope={fresh_modules:8,endpoints:21,explicit_inputs:326,runtime_originals:10,archives:6,raw_intakes:4,reports:1,restore_roots:3,project_nodes:18,project_edges:22,historical_selected_originals:284,historical_known_originals:290,registered_pool:331};
+const execution={...assembly.exact_top_level_replacements.execution,native_targets:8,official_target_replays:8,explicit_imported_type_examples:21,accepted_dependency_modules:10,selected_dependency_modules:10,full_explicit_audit_arguments:326,theorem_endpoints:21,fresh_target_imported_audit_processes:8};
+check("literal process caps",execution.per_stage_wall_seconds===1200&&execution.maximum_address_space_bytes===8589934592&&execution.stack_bytes===67108864&&execution.affinity_cpus===1&&execution.lean_threads===1);
+
+
+const sourceInputNames=["source_handoff","source_selection","source_context","source_authorities","parent7_handoff","parent7_selection","parent7_context","parent7_authorities","parent7_review","feasibility","metadata_export","baseline_controls","baseline_assembly","historical_manifest_index"];
+const sourceInputs=Object.fromEntries(sourceInputNames.map(n=>[n,normalizePeer(boxes[n].pin)]));
+const literalFields=["verification_scope","accepted_dependency_rebuilds","accepted_dependency_replays","new_replay_ledger","original_cache_provenance","original_schema_adapter","legacy_original_view","fixed_runtime","current_checker_identity","runtime_external_imports","target_source_toolchain_imports"];
+const dependencyGraph={requested_original_roots:roots,original_provider_count:10,original_project_edges:originals.reduce((n,r)=>n+r.direct_imports.filter(p=>p.startsWith("P196.")).length,0),fresh_modules:modules,project_nodes:graphNodes,project_edges:graphEdges,project_node_count:18,project_edge_count:22,external_declared_imports:[...new Set([...originals.flatMap(r=>r.direct_imports),...targets.flatMap(r=>r.imports)].filter(p=>!p.startsWith("P196.")))].sort(),root_policy:"EXACT_DIRECT8_REACHABLE_TEN_ONLY",legacy_metadata_validation_scope:166};
+const selection={schema:"P196_DIRECT8_RUNTIME10_SELECTION_V1",status:"PREPARATION_ONLY",author:"verification_route",scope,historical,source_inputs:sourceInputs,source_target_records:sourceTargets,targets,full_explicit_inputs:sourceTargets.map(r=>r.full_explicit_inputs),source_authorities:sourceAuthorities,mounted_source_authorities:mountedAuthorities,runtime_original_modules:originalNames,requested_roots:roots,archive_ids:archives.map(r=>r.id),raw_intake_ids:raws.map(r=>r.id),report_ids:reports.map(r=>r.id),original_kind_counts:kinds,literal_historical_runtime_fields:literalFields,dependency_graph:dependencyGraph,execution,gate_directory:"research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/",workflow_alias:".github/workflows/serotine94-ten-seventeen-one.yml",authority_mounts:mount_aliases,current6_outcome:null,new_current6_originals_selected:0,full_historical_validation:"canonical284_remaining6_binding under exact historical manifest and READY with try/finally; every earlier original-scope validator remains literal",legacy_transport:"Full166 ordinary metadata and both historical reports validated; only selected Foundation source/object is read through the unchanged lazy adapter and R1 transport.",per_object_checks:"UNCHANGED",source_math_reproved:false,known_total_promoted:false,actual_parent:null,source_checkpoint:null,native:"NOT_RUN",ref_actions:0,original_endpoint_calls:0,opaque_acquisitions:0,p196:"UNRESOLVED"};
+const selectionPin=emit("selection","selection-PREPARATION_ONLY.json",selection);
+const projected={schema:"P196_DIRECT8_RUNTIME10_DEPENDENCIES_V1",status:"READY_EXACT_ORIGINAL_INPUTS",preparation_status:"PREPARATION_ONLY_EXTERNAL_DATA_AND_ACTUAL_FINAL_REQUIRED",selection:selectionPin,historical_provenance:historical,requested_roots:roots,selected_module_count:10,modules:originals,archives,reports,raw_intakes:raws,required_pending_modules:[],actual_current_kind_counts:kinds,selected_target_order:modules,fresh_scope:{modules:8,endpoints:21,full_explicit_inputs:326},fresh_import_roots:roots,retained_original_restore_roots:[],conserved_original_restore_roots:[],dependency_graph:dependencyGraph,resource_limits:execution,binding_contract:"Runtime restores exactly10 already accepted objects. Full284/known290 are separately authenticated historical metadata, not runtime counts. All historical validators run on their original full views. No current6 outcome is consumed or assumed.",current6_outcome:null,new_current6_originals_selected:0,historical_current284_native_scope_preserved:true,actual_new_run:null,actual_new_job:null,actual_new_target_acceptance:null,canonical_active_integration:"BLOCKED_SEPARATE_GATE_REQUIRED",native_launch_ready:false,actions:{native:false,ref:false,original_endpoint_calls:0},p196:"UNRESOLVED"};
+for(const k of literalFields)projected[k]=D[k];
+const readyPin=emit("READY","READY-PREPARATION_ONLY.json",projected);
+const projectionTrace={schema:"P196_DIRECT8_RUNTIME10_EXACT_PROJECTION_TRACE_V1",full_historical_READY:boxes.historical_READY.pin,selected_READY:readyPin,full_historical_bytes_preserved:true,source_module_indices:originalNames.map(m=>fullNames.indexOf(m)),source_archive_indices:archives.map(r=>D.archives.findIndex(x=>x.id===r.id)),source_raw_indices:raws.map(r=>D.raw_intakes.findIndex(x=>x.id===r.id)),source_report_indices:reports.map(r=>D.reports.findIndex(x=>x.id===r.id)),literal_fields:literalFields,full_counts:{modules:284,archives:43,raw_intakes:32,reports:2},runtime_counts:{modules:10,archives:6,raw_intakes:4,reports:1},all_unselected_rows_stay_in_exact_historical_READY:true,inverse:"Authenticate the literal full historical READY, verify every selected-index row and literal field against the projection, then return the identical historical raw bytes. The subset alone is not claimed to reconstruct omitted historical metadata.",historical_python_execution:"NOT_RUN",runtime_restore:"NOT_RUN"};
+const projectionPin=emit("target_projection","target-projection.json",{schema:"P196_DIRECT8_RUNTIME10_TARGET_PROJECTION_V1",scope,targets,source_target_records:sourceTargets,source_authorities:mountedAuthorities,original_descriptors:originals,projection_trace:projectionTrace,historical_provenance:historical,dependency_graph:dependencyGraph,selected_original_count:10,historical_original_count:284,known_originals_at_historical_basis:290,native:"NOT_RUN"});
+const template=box("addition_template").raw;
+check("exact renderer slots",template.split("__DIRECT8_SELECTION_PIN__").length===2&&template.split("__DIRECT8_RUNTIME_PIN__").length===2);
+const addition=template.replace("__DIRECT8_SELECTION_PIN__",JSON.stringify(selectionPin)).replace("__DIRECT8_RUNTIME_PIN__",JSON.stringify(readyPin));
+const templatePin=emit("addition_template","validator-addition-template.py.txt",template);
+const additionPin=emit("addition","validator-addition.py.txt",addition);
+const validator=oldValidator+"\n"+addition;
+const validatorPin=emit("validator","validator.py.txt",validator);
+
+
+function replaceOnce(raw,oldText,newText,label,edits){const start=raw.indexOf(oldText);check("unique span "+label,start>=0&&raw.indexOf(oldText,start+oldText.length)<0);edits.push({label,start,old:oldText,new:newText});return raw.slice(0,start)+newText+raw.slice(start+oldText.length);}
+function forward(raw,edits){for(const e of edits){check("forward indexed "+e.label,raw.slice(e.start,e.start+e.old.length)===e.old);raw=raw.slice(0,e.start)+e.new+raw.slice(e.start+e.old.length);}return raw;}
+function inverse(raw,edits){for(const e of edits.slice().reverse()){check("inverse indexed "+e.label,raw.slice(e.start,e.start+e.new.length)===e.new);raw=raw.slice(0,e.start)+e.old+raw.slice(e.start+e.new.length);}return raw;}
+function extractFunction(raw,name){
+ const start=raw.indexOf("\ndef "+name+"(")+1;check("function exists "+name,start>0);
+ const lines=raw.slice(start).split("\n");let bytes=lines[0].length+1,last=bytes;
+ for(let i=1;i<lines.length;i++){if(lines[i].trim()&&!/^[ \t]/.test(lines[i]))break;bytes+=lines[i].length+1;if(lines[i].trim())last=bytes;}
+ return raw.slice(start,start+last);
+}
+function editPreflight(old){
+ let s=old;
+ s=s.replace('assert sum(len(r["endpoints"]) for r in MANIFEST["targets"])==8','assert sum(len(r["endpoints"]) for r in MANIFEST["targets"])==21');
+ const a=s.indexOf('    assert DEPS["reports"]=='),b=s.indexOf('    assert DEPS["original_schema_adapter"]',a);
+ check("preflight exact report boundary",a>=0&&b>a);
+ s=s.slice(0,a)+'    assert len(DEPS["reports"])==1 and DEPS["reports"][0]["id"]=="original-full" and len(DEPS["raw_intakes"])==4,"Exact runtime10 report and RAW projection required"\n'+s.slice(b);
+ s=s.replace('DEPS["selected_module_count"]==284','DEPS["selected_module_count"]==10');
+ const c=s.indexOf('    retained_roots=['),d=s.indexOf('    for row in modules.values():',c);
+ check("preflight exact roots boundary",c>=0&&d>c);
+ const runtimeRoots=[
+ '    assert DEPS["fresh_import_roots"]==fresh_roots==DEPS["requested_roots"]',
+ '    assert len(DEPS["requested_roots"])==3',
+ '    assert DEPS["retained_original_restore_roots"]==[] and DEPS["conserved_original_restore_roots"]==[]',
+ '    assert sum(r["acceptance_kind"]=="ORIGINAL_CANONICAL_REPORT" for r in modules.values())==1',
+ '    assert sum(r["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS" for r in modules.values())==8',
+ '    assert sum(r["acceptance_kind"]=="ORIGINAL_COMPILED_IMPORT_CACHE" for r in modules.values())==0',
+ '    assert sum(r["acceptance_kind"]=="original_history_native_ledger" for r in modules.values())==0',
+ '    assert sum(r["acceptance_kind"]=="ISOLATED_ACCEPTANCE" for r in modules.values())==0',
+ '    assert sum(r["acceptance_kind"]=="LEGACY_ORIGINAL_ACCEPTED" for r in modules.values())==1',
+ '    direct8_runtime10_legacy_view()',''].join("\n");
+ s=s.slice(0,c)+runtimeRoots+s.slice(d);
+ s=s.replace('"targets":TARGETS,"endpoint_count":8','"targets":TARGETS,"endpoint_count":21');
+ check("preflight per-object checks literal",s.slice(s.indexOf("    for row in modules.values():")).replace('"endpoint_count":21','"endpoint_count":8')===old.slice(old.indexOf("    for row in modules.values():")));
+ return s;
+}
+function editRestore(old){
+ const before=['    legacy,historical=canonical284_historical283_original_view()','    legacy_reports=canonical239_report_legacy_view(DEPS,legacy,reports,MANIFEST)','    schema_context=adapter.prepare(legacy,historical,legacy_reports,original_bytes,audit_axioms,ROOT,relative,match,save)','    legacy_r1_exact_git_blob_transport(schema_context)'].join("\n");
+ check("restore context span unique",old.split(before).length===2);
+ return old.replace(before,'    schema_context=direct8_runtime10_original_context(adapter,reports)');
+}
+function editVerify(old){
+ const i=old.lastIndexOf("    active_tree_unchanged();check_dependencies()");
+ check("verify footer boundary",i>=0);
+ let tail=old.slice(i);
+ tail=tail.replace('for r in accepted)==8','for r in accepted)==21').replace('"endpoint_count":8','"endpoint_count":21').replace('"fresh_target_compilations":6','"fresh_target_compilations":8').replace('"fresh_target_official_replays":6','"fresh_target_official_replays":8').replace('"explicit_imported_type_audits":8','"explicit_imported_type_audits":21').replace('"fresh_target_imported_audit_processes":6','"fresh_target_imported_audit_processes":8').replace('"explicit_imported_type_examples":8','"explicit_imported_type_examples":21');
+ return old.slice(0,i)+tail;
+}
+const runnerEdits=[];let runner=oldRunner;
+runner=replaceOnce(runner,'"""6-module/8-endpoint gate; restore166 legacy,116 RAW and two whole canonical-report originals without proof reruns."""','"""8-module/21-endpoint gate; restore exactly10 originals while validating immutable full284/known290 provenance."""',"runtime docstring",runnerEdits);
+runner=replaceOnce(runner,"TARGETS="+JSON.stringify(C.targets.map(r=>r.module)),"TARGETS="+JSON.stringify(modules),"exact target order",runnerEdits);
+const oldPreflight=extractFunction(oldRunner,"preflight"),newPreflight=editPreflight(oldPreflight);
+runner=replaceOnce(runner,oldPreflight,addition+"\n"+newPreflight,"new binder plus runtime preflight count/root header and receipt",runnerEdits);
+const oldRestore=extractFunction(oldRunner,"restore"),newRestore=editRestore(oldRestore);
+runner=replaceOnce(runner,oldRestore,newRestore,"restore historical metadata context header only",runnerEdits);
+const oldVerify=extractFunction(oldRunner,"verify"),newVerify=editVerify(oldVerify);
+runner=replaceOnce(runner,oldVerify,newVerify,"verify aggregate footer only",runnerEdits);
+runner=replaceOnce(runner,'        canonical284_remaining6_binding()\n        globals()[args.stage]()','        direct8_runtime10_binding()\n        globals()[args.stage]()',"mandatory dispatcher entry",runnerEdits);
+check("whole runner forward",forward(oldRunner,runnerEdits)===runner);
+check("whole runner inverse",inverse(runner,runnerEdits)===oldRunner);
+const runnerPin=emit("runner","runner-PREPARATION_ONLY.py.txt",runner);
+
+
+const workflowEdits=[];let workflow=oldWorkflow;
+workflow=replaceOnce(workflow,"name: P196 R94 direct retained-forward remaining6 modules 8 endpoints","name: P196 R94 direct8 modules 21 endpoints runtime10 originals","workflow title",workflowEdits);
+const oldWatches=C.targets.flatMap(r=>["source","audit"].map(k=>"      - '"+r[k].path+"'")).join("\n");
+const newWatches=targets.flatMap(r=>["source","audit"].map(k=>"      - '"+r[k].path+"'")).join("\n");
+workflow=replaceOnce(workflow,oldWatches,newWatches,"exact ordered16 watches",workflowEdits);
+workflow=replaceOnce(workflow,"Validate 6 targets and unchanged active source tree","Validate 8 targets and unchanged active source tree","preflight label",workflowEdits);
+workflow=replaceOnce(workflow,"Compile replay and audit 8 endpoints from 6 modules","Compile replay and audit 21 endpoints from 8 modules","gate label",workflowEdits);
+workflow=replaceOnce(workflow,'assert acceptance["endpoint_count"]==8 and acceptance["canonical_verifier_invoked"] is False','assert acceptance["endpoint_count"]==21 and acceptance["canonical_verifier_invoked"] is False',"terminal endpoint gate",workflowEdits);
+check("whole workflow forward",forward(oldWorkflow,workflowEdits)===workflow);
+check("whole workflow inverse",inverse(workflow,workflowEdits)===oldWorkflow);
+const workflowPin=emit("workflow_template","workflow-PREPARATION_ONLY.yml.txt",workflow);
+const registry=JSON.parse(oldRegistry);
+registry.schema="p196.r94.direct8-runtime10-target-registry.v1";registry.roots=modules;registry.modules=modules;
+registry.endpoints=targets.flatMap(r=>r.endpoints);registry.endpoint_modules=Object.fromEntries(targets.flatMap(r=>r.endpoints.map(e=>[e,r.module])));
+check("registry exact21",registry.endpoints.length===21&&unique(registry.endpoints)&&registry.allowed_axioms.join(",")==="propext,Classical.choice,Quot.sound");
+const registryPin=emit("registry","target-registry-PREPARATION_ONLY.json",registry);
+const oldFunctions=Array.from(oldRunner.matchAll(/^def ([A-Za-z_]\w*)\(/gm)).map(m=>m[1]);
+const unchanged=oldFunctions.filter(n=>!["preflight","restore","verify"].includes(n));
+check("all65 old functions accounted",oldFunctions.length===65&&unchanged.length===62);
+const protectedBodies=unchanged.map(n=>{const before=extractFunction(oldRunner,n),after=extractFunction(runner,n);check("literal function "+n,before===after);return {name:n,bytes:U.bytes(before),sha256:U.sha256(before),source:before};});
+const proofLoop=F.protected.proof_loop.raw;
+check("literal3310 proof loop",U.bytes(proofLoop)===3310&&U.sha256(proofLoop)==="57eb567646f59dfd1fabed3f99ae82c394cfb71ffc4a162b9bd2e1d6e4724e10"&&oldRunner.split(proofLoop).length===2&&runner.split(proofLoop).length===2);
+const restorePayload=oldRestore.slice(oldRestore.indexOf('    parser=source_parser();bindings='));
+check("whole per-object restoration suffix literal",newRestore.endsWith(restorePayload)&&oldRestore.indexOf('    parser=source_parser();bindings=')>0);
+const functionNameSet=new Set(Array.from(runner.matchAll(/^def ([A-Za-z_]\w*)\(/gm)).map(m=>m[1]));
+check("four new top-level functions only",functionNameSet.size===69&&["direct8_runtime10_historical_views","direct8_runtime10_legacy_view","direct8_runtime10_original_context","direct8_runtime10_binding"].every(n=>functionNameSet.has(n)));
+const outside=(raw,edits,key)=>{for(let i=0;i<edits.length;i++){const span=edits[i][key];check("outside span exists "+i,raw.includes(span));raw=raw.replace(span,"__EXACT_EDIT_"+i+"__");}return raw;};
+const oldRunnerOutside=outside(oldRunner,runnerEdits,"old"),newRunnerOutside=outside(runner,runnerEdits,"new");
+const oldWorkflowOutside=outside(oldWorkflow,workflowEdits,"old"),newWorkflowOutside=outside(workflow,workflowEdits,"new");
+check("whole runner outside literal",oldRunnerOutside===newRunnerOutside);
+check("whole workflow outside literal",oldWorkflowOutside===newWorkflowOutside);
+for(let i=0;i<8;i++){
+ const src=box("source"+i),audit=box("audit"+i),target=sourceTargets[i];
+ check("selected source pin "+i,literalPin(src.pin,target.source));check("selected audit pin "+i,literalPin(audit.pin,target.audit));
+ const imports=t=>Array.from(t.matchAll(/^import\s+([^\n]+)/gm)).flatMap(m=>m[1].trim().split(/\s+/));
+ check("source imports "+i,eq(imports(src.raw),target.direct_imports));
+ check("audit import "+i,eq(imports(audit.raw),[target.module]));
+ const axioms=Array.from(audit.raw.matchAll(/^#print axioms\s+([\w.]+)\s*$/gm)).map(m=>m[1]);
+ check("exact full axiom queries "+i,eq(axioms,target.qualified_endpoints));
+ check("all explicit type examples "+i,Array.from(audit.raw.matchAll(/^example\b/gm)).length===target.endpoint_count);
+ for(const intf of target.complete_public_interfaces){
+  check("complete supplied public interface "+intf.qualified_name,intf.type===intf.audit_type&&intf.explicit_input_names.length===intf.explicit_inputs&&intf.audit_application.includes(intf.name));
+ }
+ const p=box("source_peer"+i);check("source peer pin "+i,literalPin(p.pin,target.source_authority.pin));
+}
+const conservation={schema:"P196_DIRECT8_RUNTIME10_COMPLETE_SOURCE_CONSERVATION_V1",status:"AUTHOR_CHECKED_NATIVE_NOT_RUN",baseline_runner:boxes.baseline_runner.pin,selected_runner:runnerPin,baseline_controls:boxes.baseline_controls.pin,baseline_workflow:C.selected.workflow_template,selected_workflow:workflowPin,baseline_registry:C.selected.registry,selected_registry:registryPin,baseline_validator:C.selected.validator,selected_validator:validatorPin,complete_old_runner:oldRunner,complete_new_runner:runner,runner_edits:runnerEdits,complete_old_workflow:oldWorkflow,complete_new_workflow:workflow,workflow_edits:workflowEdits,complete_old_registry:oldRegistry,complete_new_registry:outputs.registry.raw,complete_old_validator:oldValidator,complete_new_validator:validator,validator_append:addition,projection_trace:projectionTrace,unchanged_function_count:62,protected_function_bodies:protectedBodies,proof_loop:{bytes:3310,sha256:U.sha256(proofLoop),source:proofLoop},per_object_restore_suffix:{bytes:U.bytes(restorePayload),sha256:U.sha256(restorePayload),source:restorePayload},whole_runner_outside:{bytes:U.bytes(oldRunnerOutside),sha256:U.sha256(oldRunnerOutside)},whole_workflow_outside:{bytes:U.bytes(oldWorkflowOutside),sha256:U.sha256(oldWorkflowOutside)},dispatcher:{old:'canonical284_remaining6_binding()',new:'direct8_runtime10_binding()',mandatory_before_every_stage:true},full_historical_metadata_validation:true,full_historical_READY_unchanged:boxes.historical_READY.pin,native:"NOT_RUN",Python:"NOT_RUN",ref_actions:0,opaque_acquisitions:0};
+const conservationPin=emit("conservation","control-conservation.json",conservation);
+
+
+const selected={addition_template:templatePin,addition:additionPin,validator:validatorPin,runner:runnerPin,workflow_template:workflowPin,registry:registryPin,target_projection:projectionPin};
+const controls={schema:"P196_DIRECT8_RUNTIME10_CONTROLS_V1",status:"PREPARATION_ONLY",author:"verification_route",selection:selectionPin,READY:readyPin,scope,targets,execution,selected,complete_sources:{addition_template:template,addition,validator,runner,workflow_template:workflow,registry:outputs.registry.raw},code_conservation:conservationPin,baseline_controls:boxes.baseline_controls.pin,historical_provenance:historical,source_authorities:mountedAuthorities,source_selection:boxes.source_selection.pin,source_context:boxes.source_context.pin,required_immutable_mounts:mount_aliases,original_restoration:{runtime_selected_modules:10,restore_roots:3,archive_groups:6,RAW_rows:4,required_runtime_reports:1,historical_selected_modules:284,known_originals_at_historical_basis:290,legacy_metadata_validation_rows:166,historical_reports:2,original_descriptors_literal:true,accepted_dependency_rebuilds:0,accepted_dependency_replays:0},runtime_caps:C.runtime_caps,policy:C.policy,source_parser:C.source_parser,transport_overlay:C.transport_overlay,transport_basis:C.transport_basis,transport_preservation:C.transport_preservation,current277_module_record_projection_R1:C.current277_module_record_projection_R1,current277_terminal_local_path_R2:C.current277_terminal_local_path_R2,authority_boundary:{whole_DATA:null,actual_candidate_FINAL:null,current6_outcome:null,full_current284_python_validation:"NOT_RUN",runtime10_restoration:"NOT_RUN",source_math_reviews_reused:true,original_proofs_not_repeated:true},native:"NOT_RUN",Python:"NOT_RUN",ref_actions:0,original_endpoint_calls:0,opaque_acquisitions:0,p196:"UNRESOLVED"};
+const controlsPin=emit("controls","controls-PREPARATION_ONLY.json",controls);
+const gate=selection.gate_directory,aliasSpecs=[{path:gate+"run_gate.py",selected:runnerPin},{path:gate+"dependency-carriers.json",selected:readyPin},{path:gate+"target-registry.json",selected:registryPin},{path:gate+"gate_manifest.json",selected:null},{path:selection.workflow_alias,selected:null}];
+const proposal={schema:"P196_DIRECT8_RUNTIME10_ROOT_ASSEMBLY_PROPOSAL_V1",status:"PREPARATION_ONLY",author:"verification_route",scope,selected_controls:controlsPin,selection:selectionPin,READY:readyPin,selected_outputs:{selection:selectionPin,READY:readyPin,...selected,conservation:conservationPin,controls:controlsPin},historical_manifest:historicalManifest,historical_READY:boxes.historical_READY.pin,historical_provenance:historical,targets,execution,source_authorities:mountedAuthorities,actual_parent:null,actual_parent_binding:null,fixed_source_checkpoint:null,independent_DATA:null,independent_FINAL:null,source_tree_bindings_required:targets.flatMap(r=>[r.source,r.audit]),immutable_inputs_required:[...Object.values(sourceInputs),boxes.historical_READY.pin,historicalManifest,...mountedAuthorities.map(r=>r.runtime_pin)],new_mount_aliases:mount_aliases,operative_aliases:aliasSpecs,expected_operative_modifications:5,source_audit_files_must_remain_checkpoint_sources:true,new_actual_layer:{key:"direct8_runtime10",schema:"P196_DIRECT8_RUNTIME10_ACTUAL_LAYER_V1",selection:selectionPin,READY:readyPin,controls:controlsPin,historical_manifest:historicalManifest,historical_READY:boxes.historical_READY.pin,scope,selected_workflow_template:workflowPin,current6_outcome_assumed:false,independent_DATA:null,old_provenance_preimages:null},changed_top_level_fields:["targets","execution","files","provenance"],changed_provenance_fields:["READY","current_controls","source_inventory","scope","selected_source_reviews"],provenance_replacements:{READY:readyPin,current_controls:controlsPin,source_inventory:projectionPin,scope,selected_source_reviews:mountedAuthorities},whole_manifest_inverse:"Remove direct8_runtime10; restore exactly its five literal old provenance preimages, historical targets, historical execution and historical files. Every other top-level and provenance field must equal the complete old actual M269c.",file_preservation:"Preserve every historical manifest file tuple except the three prescribed operative aliases. Preserve every additional actual-parent file, all closed originals, current6 evidence and unrelated sources. M/W self references are excluded; all later inert additions are separately declared.",source_scope:"Exactly the fixed eight fresh source/audit pairs; no canonical consumer or fd443 import selected.",runtime_selection:"Exactly ten objects, three reachable roots, six archive groups, four RAW rows, one runtime report. The complete original284 and known290 are historical, not runtime counts.",historical_metadata_reports:["original-full","incoming-original-full"],resource_policy:"Literal1200-second/8GiB/64MiB-stack/one-CPU/one-thread current scope; no speculative30-second policy.",official_checker_and_axioms:"UNCHANGED",proof_loop:{bytes:3310,sha256:U.sha256(proofLoop)},future74_fixed14:"UNCHANGED_INACTIVE",current6_outcome:null,current6_success_assumed:false,native:"NOT_RUN",Python:"NOT_RUN",actions:{tree:0,commit:0,ref:0,native:0,original_endpoint:0,opaque:0},p196:"UNRESOLVED"};
+const proposalPin=emit("proposal","root-assembly-input-PREPARATION_ONLY.json",proposal);
+check("twelve exact outputs",Object.keys(outputs).length===12);
+check("READY runtime current counts",projected.selected_module_count===10&&projected.historical_provenance.selected_originals===284&&projected.historical_provenance.known_originals===290);
+check("historical READY raw identity still literal",U.git(boxes.historical_READY.raw)===boxes.historical_READY.pin.blob);
+check("closed object closure unchanged",eq(projected.modules,X7.original_descriptors)&&!modules.includes("P196.Direct196Nongrowth.OneTenNineThreeOlderIncoming"));
+check("no current6 assumed result",selection.current6_outcome===null&&projected.current6_outcome===null&&proposal.current6_outcome===null&&selection.new_current6_originals_selected===0);
+const result={schema:"P196_DIRECT8_RUNTIME10_AUTHOR_EXECUTION_V1",author:"verification_route",status:"SOURCE_CONSTRUCTION_AUTHOR_CHECKS_PASS",scope,input_pins:Object.fromEntries(Object.entries(boxes).map(([n,b])=>[n,b.pin])),input_options:{prefix,mount_aliases},check_count:checks.length,all_checks_pass:checks.every(c=>c.pass),complete_check_results:checks,output_pins:Object.fromEntries(Object.entries(outputs).map(([n,b])=>[n,b.pin])),runtime_originals:10,historical_originals:284,known_originals_at_historical_basis:290,source_math_reproved:false,original_proof_reruns:0,Python:"NOT_RUN",native:"NOT_RUN",ref_actions:0,original_endpoint_calls:0,opaque_acquisitions:0};
+return {outputs,result};
+}

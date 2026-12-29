@@ -1,0 +1,272 @@
+import P196.Direct196Nongrowth.OneFourNineIncoming
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Classify the SAME incoming edge into [10,3+9*A,6+9*B] for binary A,B.
+The nongrowing mode has prefix [5,1+5*A,13-10*A+4*B].
+The growing mode forces A=B=0 and prefix [9,13,2+9*low3].
+All ordinary and reflected carry correlations are retained.
+The older consumers keep their entire prior carriers and their supplied edge.
+No canonical word, occurrence, age or additional edge is silently chosen.
+-/
+
+set_option autoImplicit false
+set_option Elab.async false
+
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.OneFourNineIncoming
+  Direct196Nongrowth.TwoNineNineNongrowingIncoming
+
+namespace Direct196Nongrowth.TenThreeTwelveSixFifteenIncoming
+
+def TenThreeTwelveSixFifteenIncomingData
+    (p target : Nat → Nat) (L N A B : Nat) : Prop :=
+  Admissible L p ∧ Admissible N target ∧
+  PhysicalStep p target L N ∧ Prefix target N 10 (3 + 9 * A) (6 + 9 * B) ∧
+  A ≤ 1 ∧ B ≤ 1 ∧ 6 ≤ N ∧
+  ((carry p L = 0 ∧ N = L ∧ 6 ≤ L ∧
+    Prefix p L 5 (1 + 5 * A) (13 - 10 * A + 4 * B) ∧
+    carry p 1 = 0 ∧ carry p 2 = 0 ∧ carry p 3 = 1 - A ∧
+    carry p (L - 1) = 0 ∧ carry p (L - 2) = 1 - A ∧
+    carry p (L - 3) = B) ∨
+   (carry p L = 1 ∧ N = L + 1 ∧ 5 ≤ L ∧ A = 0 ∧ B = 0 ∧
+    Prefix p L 9 13 (2 + 9 * carry p 3) ∧
+    carry p 1 = 0 ∧ carry p 2 = 1 ∧ carry p 3 ≤ 1 ∧
+    carry p (L - 1) = 1 ∧ carry p (L - 2) = carry p 3 ∧
+    carry p (L - 3) ≤ 1 ∧ (L = 5 → carry p 3 = 0)))
+
+def OneFourNineTwoOlderProfileData
+    (p target older : Nat → Nat) (L N LO : Nat) : Prop :=
+  OneFourNineIncomingData p target L N ∧
+  Admissible LO older ∧ PhysicalStep older p LO L ∧
+  TenThreeTwelveSixFifteenIncomingData older p LO L (carry p 2) (carry p 3)
+
+def FourteenCorrelatedTailZeroZeroNongrowingTwoOlderBoundaryData
+    (r s t u v w z y x a b c d : Nat → Nat)
+    (LR LS LT LU LV LW LZ LY LX LA LB LC LD : Nat) : Prop :=
+  FourteenCorrelatedTailZeroZeroNongrowingOlderBoundaryData
+    r s t u v w z y x a b c LR LS LT LU LV LW LZ LY LX LA LB LC ∧
+  Admissible LD d ∧ PhysicalStep d c LD LC ∧
+  (carry w LW = 0 → carry u (LU - 1) = 0 → carry r (LR - 1) = 0 →
+    carry a LA = 0 → carry a 2 = 0 → carry b LB = 0 →
+    OneFourNineTwoOlderProfileData c b d LC LB LD)
+
+private theorem emitted_prefix
+    (p target : Nat → Nat) (L N a b c : Nat)
+    (edge : PhysicalStep p target L N) (hp : Prefix target N a b c) :
+    Prefix (nextColumns p L) (nextWidth p L) a b c := by
+  have width := edge.1
+  have targetFit : 3 ≤ N := hp.1
+  exact ⟨by omega,
+    (edge.2 0 (by omega)).symm.trans hp.2.1,
+    (edge.2 1 (by omega)).symm.trans hp.2.2.1,
+    (edge.2 2 (by omega)).symm.trans hp.2.2.2⟩
+
+private theorem nongrowing_second_scalar
+    (X K H A : Nat) (bitA : A ≤ 1) (_bitH : H ≤ 1)
+    (_low : K = X / 10) (_high : 0 = (X + H) / 10)
+    (_emission : 3 + 9 * A = X % 10 + (X + H) % 10) :
+    X = 1 + 5 * A ∧ K = 0 ∧ H = 1 - A := by
+  have modes : A = 0 ∨ A = 1 := by omega
+  rcases modes with zeroA | oneA <;> exact ⟨by omega, by omega, by omega⟩
+
+private theorem nongrowing_third_scalar
+    (X K H A B : Nat) (_boundX : X ≤ 18)
+    (bitA : A ≤ 1) (bitB : B ≤ 1) (_bitH : H ≤ 1)
+    (_low : K = X / 10) (_high : 1 - A = (X + H) / 10)
+    (_emission : 6 + 9 * B = X % 10 + (X + H) % 10) :
+    X = 13 - 10 * A + 4 * B ∧ K = 1 - A ∧ H = B := by
+  have modesA : A = 0 ∨ A = 1 := by omega
+  have modesB : B = 0 ∨ B = 1 := by omega
+  rcases modesA with zeroA | oneA <;>
+    rcases modesB with zeroB | oneB <;> exact ⟨by omega, by omega, by omega⟩
+
+private theorem growing_head_scalar
+    (X K H : Nat) (_boundX : X ≤ 18) (_bitH : H ≤ 1)
+    (_low : K = X / 10) (_high : 1 = (X + H) / 10)
+    (_emission : 10 + 10 * K = X + 1) :
+    X = 9 ∧ K = 0 ∧ H = 1 := by
+  exact ⟨by omega, by omega, by omega⟩
+
+private theorem growing_second_scalar
+    (X K H A : Nat) (_boundX : X ≤ 18)
+    (_bitA : A ≤ 1) (_bitH : H ≤ 1)
+    (_low : K = X / 10) (_high : 1 = (X + H) / 10)
+    (_emission : 3 + 9 * A = X % 10) :
+    A = 0 ∧ X = 13 ∧ K = 1 := by
+  exact ⟨by omega, by omega, by omega⟩
+
+private theorem growing_third_scalar
+    (X K H C B : Nat) (_boundX : X ≤ 18)
+    (bitH : H ≤ 1) (_bitC : C ≤ 1) (_bitB : B ≤ 1)
+    (_low : K = (X + 1) / 10) (_high : H = (X + C) / 10)
+    (_emission : 6 + 9 * B = (X + 1) % 10 + (13 + H) % 10) :
+    B = 0 ∧ X = 2 + 9 * K ∧ H = K := by
+  have modes : H = 0 ∨ H = 1 := by omega
+  rcases modes with zeroH | oneH <;> exact ⟨by omega, by omega, by omega⟩
+
+theorem physical_ten_three_twelve_six_fifteen_incoming
+    (p target : Nat → Nat) (L N A B : Nat)
+    (ha : Admissible L p) (edge : PhysicalStep p target L N)
+    (hp : Prefix target N 10 (3 + 9 * A) (6 + 9 * B))
+    (bitA : A ≤ 1) (bitB : B ≤ 1) :
+    TenThreeTwelveSixFifteenIncomingData p target L N A B := by
+  have haTarget := physical_step_admissible p target L N ha edge
+  have targetFive := prefix_width_ge_five
+    target N 10 (3 + 9 * A) (6 + 9 * B) haTarget hp (by omega) (by omega)
+  have emitted := emitted_prefix p target L N 10 (3 + 9 * A) (6 + 9 * B) edge hp
+  have zero : carry p 0 = 0 := rfl
+  have totalBit := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)
+  by_cases nongrowing : carry p L = 0
+  · have width := edge.1
+    rw [nextWidth, if_pos nongrowing] at width
+    have fit : 5 ≤ L := by omega
+    have first := even_no_overflow_inverse p L 0 5 ha (by omega)
+      nongrowing zero (by simpa only [Nat.sub_zero] using nongrowing)
+      (by simpa only [Nat.reduceMul] using emitted.2.1)
+    have lowOne : carry p 1 = 0 := first.2.1
+    have highOne : carry p (L - 1) = 0 := by
+      simpa only [Nat.sub_zero] using first.2.2
+    have bitTwo := carry_bounded p L ha.2.2.1 (L - 2) (Nat.sub_le L 2)
+    have bitThree := carry_bounded p L ha.2.2.1 (L - 3) (Nat.sub_le L 3)
+    have indexOne : L - 1 - 1 = L - 2 := by omega
+    have indexTwo : L - 1 - 2 = L - 3 := by omega
+    have transitionOne := folded_carry_transition p L 1 (by omega) ha.2.2.2.1
+    have lowTwoLaw : carry p 2 = p 1 / 10 := by
+      simpa only [lowOne, Nat.add_zero] using transitionOne.1
+    have highTwoLaw : 0 = (p 1 + carry p (L - 2)) / 10 := by
+      simpa only [indexOne, highOne] using transitionOne.2
+    have secondOut : 3 + 9 * A = p 1 % 10 + (p 1 + carry p (L - 2)) % 10 := by
+      simpa only [emitted.2.2.1, lowOne, Nat.add_zero, indexOne] using
+        (folded_emission_no_overflow p L 1 (by omega) ha.2.2.2.1 nongrowing)
+    have second := nongrowing_second_scalar
+      (p 1) (carry p 2) (carry p (L - 2)) A bitA bitTwo
+      lowTwoLaw highTwoLaw secondOut
+    have lowTwo : carry p 2 = 0 := second.2.1
+    have transitionTwo := folded_carry_transition p L 2 (by omega) ha.2.2.2.1
+    have lowThreeLaw : carry p 3 = p 2 / 10 := by
+      simpa only [lowTwo, Nat.add_zero] using transitionTwo.1
+    have highThreeLaw : 1 - A = (p 2 + carry p (L - 3)) / 10 := by
+      simpa only [indexTwo, second.2.2] using transitionTwo.2
+    have thirdOut : 6 + 9 * B = p 2 % 10 + (p 2 + carry p (L - 3)) % 10 := by
+      simpa only [emitted.2.2.2, lowTwo, Nat.add_zero, indexTwo] using
+        (folded_emission_no_overflow p L 2 (by omega) ha.2.2.2.1 nongrowing)
+    have third := nongrowing_third_scalar
+      (p 2) (carry p 3) (carry p (L - 3)) A B
+      (ha.2.2.1 2 (by omega)) bitA bitB bitThree
+      lowThreeLaw highThreeLaw thirdOut
+    have prefixP : Prefix p L 5 (1 + 5 * A) (13 - 10 * A + 4 * B) :=
+      ⟨by omega, first.1, second.1, third.1⟩
+    have fitSix : 6 ≤ L := by
+      by_cases large : 6 ≤ L
+      · exact large
+      · have five : L = 5 := by omega
+        have middle : 2 = L - 1 - 2 := by omega
+        have parity := ha.2.2.2.2 2 (by omega) middle
+        rw [third.1] at parity
+        have modesA : A = 0 ∨ A = 1 := by omega
+        have modesB : B = 0 ∨ B = 1 := by omega
+        rcases modesA with zeroA | oneA <;>
+          rcases modesB with zeroB | oneB <;> omega
+    exact ⟨ha, haTarget, edge, hp, bitA, bitB, by omega,
+      Or.inl ⟨nongrowing, width, fitSix, prefixP, lowOne, lowTwo,
+        third.2.1, highOne, second.2.2, third.2.2⟩⟩
+  · have growing : carry p L = 1 := by omega
+    have width := edge.1
+    rw [nextWidth, if_neg nongrowing] at width
+    have fit : 4 ≤ L := by omega
+    have transitionZero := folded_carry_transition p L 0 (by omega) ha.2.2.2.1
+    have lowOneLaw : carry p 1 = p 0 / 10 := by
+      simpa only [Nat.zero_add, zero, Nat.add_zero] using transitionZero.1
+    have bitOne := carry_bounded p L ha.2.2.1 (L - 1) (Nat.sub_le L 1)
+    have bitTwo := carry_bounded p L ha.2.2.1 (L - 2) (Nat.sub_le L 2)
+    have bitThree := carry_bounded p L ha.2.2.1 (L - 3) (Nat.sub_le L 3)
+    have highOneLaw : 1 = (p 0 + carry p (L - 1)) / 10 := by
+      simpa only [Nat.sub_zero, growing] using transitionZero.2
+    have outer : 10 + 10 * carry p 1 = p 0 + 1 := by
+      simpa only [emitted.2.1] using
+        (next_column_overflow_outer p L ha.1 growing)
+    have first := growing_head_scalar (p 0) (carry p 1)
+      (carry p (L - 1)) (ha.2.2.1 0 (by omega)) bitOne
+      lowOneLaw highOneLaw outer
+    have indexOne : L - 1 - 1 = L - 2 := by omega
+    have indexTwo : L - 1 - 2 = L - 3 := by omega
+    have delayZero := folded_delay_update p L 0 (by omega) ha.2.2.2.1
+    change extended p L (L - 1) = (p 0 + carry p (L - 1)) % 10 at delayZero
+    have transitionOne := folded_carry_transition p L 1 (by omega) ha.2.2.2.1
+    have lowTwoLaw : carry p 2 = p 1 / 10 := by
+      simpa only [first.2.1, Nat.add_zero] using transitionOne.1
+    have highTwoLaw : 1 = (p 1 + carry p (L - 2)) / 10 := by
+      simpa only [indexOne, first.2.2] using transitionOne.2
+    have secondOut : 3 + 9 * A = p 1 % 10 := by
+      simpa only [emitted.2.2.1, first.2.1, delayZero, first.1, first.2.2,
+        Nat.add_zero, Nat.reduceAdd, Nat.reduceMod] using
+        (folded_emission_overflow p L 1 (by omega) growing)
+    have second := growing_second_scalar
+      (p 1) (carry p 2) (carry p (L - 2)) A
+      (ha.2.2.1 1 (by omega)) bitA bitTwo
+      lowTwoLaw highTwoLaw secondOut
+    have transitionTwo := folded_carry_transition p L 2 (by omega) ha.2.2.2.1
+    have lowThreeLaw : carry p 3 = (p 2 + 1) / 10 := by
+      simpa only [second.2.2] using transitionTwo.1
+    have highThreeLaw : carry p (L - 2) = (p 2 + carry p (L - 3)) / 10 := by
+      simpa only [indexTwo] using transitionTwo.2
+    have delayOne := folded_delay_update p L 1 (by omega) ha.2.2.2.1
+    change extended p L (L - 2) = (p 1 + carry p (L - 2)) % 10 at delayOne
+    have thirdOut : 6 + 9 * B =
+        (p 2 + 1) % 10 + (13 + carry p (L - 2)) % 10 := by
+      simpa only [emitted.2.2.2, second.2.2, delayOne, second.2.1] using
+        (folded_emission_overflow p L 2 (by omega) growing)
+    have third := growing_third_scalar
+      (p 2) (carry p 3) (carry p (L - 2)) (carry p (L - 3)) B
+      (ha.2.2.1 2 (by omega)) bitTwo bitThree bitB
+      lowThreeLaw highThreeLaw thirdOut
+    have bitLowThree := carry_bounded p L ha.2.2.1 3 (by omega)
+    have prefixP : Prefix p L 9 13 (2 + 9 * carry p 3) :=
+      ⟨by omega, first.1, second.2.1, third.2.1⟩
+    have fitFive : 5 ≤ L := by
+      by_cases large : 5 ≤ L
+      · exact large
+      · have four : L = 4 := by omega
+        have reflection := ha.2.2.2.1 1 (by omega)
+        have middle : p 1 = p 2 := by simpa only [four] using reflection
+        have secondValue := second.2.1
+        have thirdValue := third.2.1
+        omega
+    have widthFive : L = 5 → carry p 3 = 0 := by
+      intro five
+      have middle : 2 = L - 1 - 2 := by omega
+      have parity := ha.2.2.2.2 2 (by omega) middle
+      rw [third.2.1] at parity
+      omega
+    exact ⟨ha, haTarget, edge, hp, bitA, bitB, by omega,
+      Or.inr ⟨growing, width, fitFive, second.1, third.1, prefixP,
+        first.2.1, second.2.2, bitLowThree, first.2.2, third.2.2,
+        bitThree, widthFive⟩⟩
+
+theorem physical_one_four_nine_two_older_profile
+    (p target older : Nat → Nat) (L N LO : Nat)
+    (data : OneFourNineIncomingData p target L N)
+    (haOlder : Admissible LO older) (olderEdge : PhysicalStep older p LO L) :
+    OneFourNineTwoOlderProfileData p target older L N LO := by
+  refine ⟨data, haOlder, olderEdge, ?_⟩
+  rcases data with ⟨_, _, _, _, _, _, _, prefixP, _, bitA, bitB, _, _, _, _⟩
+  exact physical_ten_three_twelve_six_fifteen_incoming
+    older p LO L (carry p 2) (carry p 3) haOlder olderEdge prefixP bitA bitB
+
+theorem physical_fourteen_correlated_tail_zero_zero_nongrowing_two_older_boundary
+    (r s t u v w z y x a b c d : Nat → Nat)
+    (LR LS LT LU LV LW LZ LY LX LA LB LC LD : Nat)
+    (data : FourteenCorrelatedTailZeroZeroNongrowingOlderBoundaryData
+      r s t u v w z y x a b c LR LS LT LU LV LW LZ LY LX LA LB LC)
+    (haD : Admissible LD d) (edgeD : PhysicalStep d c LD LC) :
+    FourteenCorrelatedTailZeroZeroNongrowingTwoOlderBoundaryData
+      r s t u v w z y x a b c d LR LS LT LU LV LW LZ LY LX LA LB LC LD := by
+  refine ⟨data, haD, edgeD, ?_⟩
+  intro nongrowingW zeroA zeroU nongrowingA zeroSecond nongrowingB
+  have prior := data.2 nongrowingW zeroA zeroU nongrowingA zeroSecond nongrowingB
+  exact physical_one_four_nine_two_older_profile
+    c b d LC LB LD prior.2 haD edgeD
+
+end Direct196Nongrowth.TenThreeTwelveSixFifteenIncoming
