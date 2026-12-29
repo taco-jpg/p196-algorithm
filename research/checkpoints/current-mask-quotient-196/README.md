@@ -2,6 +2,10 @@
 
 Researcher 532 checkpoint, 2026-12-28, America/Los_Angeles. **Decimal P196 remains unresolved.** This extends c7f29e9aa50b85e5cc43a55b23356d12daad488e. Coordination is in issue #505. Main-tree integration is separate.
 
+## Latest accepted increment
+
+The frozen increment now contains 35 unique graph exclusions, including round051. All 46 increment modules and 3 earlier support modules have accepted source/object recovery in RECOVERY_MANIFEST.json. [PROOF_INCREMENT3.md](PROOF_INCREMENT3.md) gives the exact scope. The new time68 obstruction is formally accepted; the remaining capped round046–050 products were also refuted natively and their separate Lean increment is in progress.
+
 ## Checked mathematical results
 
 The generic module `Fusion196.CurrentMaskQuotient` proves that a start/edge/eleven-center preserving projection preserves acceptance for every word over the original nineteen-letter alphabet. It also preserves the original physical closure, safety and literal-196 seed contracts. A mask change requires a fresh projection check.
@@ -26,7 +30,7 @@ All listed accepted modules compiled with pinned Lean 4.19.0, passed official sa
 
 Fresh prefix-tree learning uses exact saved positive, negative and implication samples. Products combine researcher528's checked thirty-state image guard, up to three-step safety, exact short lengths, and finally isolation of 45 short actual orbit prefixes. Earlier products failed. A deeper round051 traversal reached 20,000,003 product states with zero witnesses and exhausted=false; it was inconclusive, not an accepted closure check.
 
-A focused accepted-word probe then refuted that SAME round051 graph after 268 samples. Actual time68 word mlpmkmkgmiciomoqI and alias kodeolkfkqolI share state150361 and center slot8. The canonical representative 9934999599997257101250051 reaches palindrome 44713991868624600642686819931744 after 20 additions. Independent decimal and original-state replay passed. Exact sample rows, 265 closure counterexamples, decimal trace, command, source and continuation are under `native/search/cegis_probe51/`. **This newest refutation is computational and pending Lean at this checkpoint.** It is not a palindrome on the 196 orbit. A dedicated formalizer is deriving its sparse completion exclusion using the already accepted time68 positive endpoint.
+A focused accepted-word probe then refuted that SAME round051 graph after 268 samples. Actual time68 word mlpmkmkgmiciomoqI and alias kodeolkfkqolI share state150361 and center slot8. The canonical representative 9934999599997257101250051 reaches palindrome 44713991868624600642686819931744 after 20 additions. Independent decimal and original-state replay passed. Exact sample rows, 265 closure counterexamples, decimal trace, command, source and continuation are under `native/search/cegis_probe51/`. **This refutation is now Lean verified:** `CurrentMaskRefutations.Deep051.no_completion` and `no_passing_boolean_certificate`, over 28 sparse edges with arbitrary finals. It is not a palindrome on the 196 orbit. The proof reuses the accepted time68 positive endpoint and kernel-checks the 19-step chain to FiniteBad; compile6.73s, replay6.08s, audit1.03s.
 
 The sufficient global target remains an actual instance of `Agent104.DFASafety.checkBooleanCertificate196 B raw rb = true`. None is present.
 
@@ -38,7 +42,7 @@ Extract the archive and run `learner/rebuild_recovery.py RECOVERY_MANIFEST.json 
 
 Install accepted `formal/*.lean.in` files under their original module paths in an isolated pinned checkout; follow recorded compile/replay commands if a compatible accepted-object cache is unavailable. Available compressed objects have exact hash receipts. The compressed runtime provenance records the original cache/source snapshot.
 
-The early round000–030 sparse replacements, the new95–126 continuation and complete337-graph terminal-assignment exclusion are being finalized separately. Superseded full-table drafts are archived under `incomplete/`; they are not admitted. This packet makes no canonical full-repository gate claim. The main writer retains catalog/CI integration.
+The early round000–030 sparse replacements, the new95–126 continuation and complete337-graph terminal-assignment exclusion have now all compiled, passed same-object replay and imported endpoint audits. Superseded full-table drafts are archived under `incomplete/`; they are not admitted. This packet makes no canonical full-repository gate claim. The main writer retains catalog/CI integration.
 
 ## Consumed peer results
 

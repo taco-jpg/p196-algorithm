@@ -1,0 +1,49 @@
+import P196.FoldedDFAMonitor.CurrentMaskRefutationsRound000
+import P196.FoldedDFAMonitor.CurrentMaskInstanceData
+
+/-! Full-table binding for round000. The independently accepted exact337-state
+literal table is imported; only the two used runs are newly kernel checked.
+Every assignment of final bits is excluded. -/
+namespace CurrentMaskRefutations.Original337
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent107.FoldedDFA.Encoding
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.CurrentMaskInstance
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 0
+set_option maxRecDepth 50000
+
+theorem original_collision :
+    original.run original.start Round000.actual.pairs =
+    original.run original.start Round000.bad.pairs := by decide +kernel
+
+def withFinals (finals : Fin 337 → Option Nat → Bool) : DFA 337 :=
+  { original with final := finals }
+
+/-- Altering final bits cannot repair this exact learned transition graph. -/
+theorem no_final_assignment (finals : Fin 337 → Option Nat → Bool)
+    (hc : Closed (withFinals finals)) (hs : Safe (withFinals finals))
+    (seed : (withFinals finals).accepts ⟨[7], some 18⟩) : False := by
+  apply Round000.required_distinction (withFinals finals) hc hs seed
+  exact original_collision
+
+theorem no_passing_boolean_certificate (B : BooleanDFA 337)
+    (raw : Fin 337 → MonitorState → Bool) (rb : State → Fin 337 → Fin 337 → Bool)
+    (same : B.toDFA.step = original.step) : checkBooleanCertificate196 B raw rb ≠ true := by
+  intro pass
+  simp only [checkBooleanCertificate196, Bool.and_eq_true, and_assoc] at pass
+  obtain ⟨ho, hs, hh, hi⟩ := pass
+  have hc := horn_next_closed B.toDFA (fun s a b => rb s a b = true)
+    ((checkHorn_iff B.toDFA rb).mp hh)
+  have safe := safety_rows_sound B raw hs ((checkOneHot_iff B).mp ho)
+  have seed := (checkActual196Seed_iff B).mp hi
+  apply Round000.required_distinction B.toDFA hc safe seed
+  change List.foldl B.toDFA.step B.toDFA.start Round000.actual.pairs =
+    List.foldl B.toDFA.step B.toDFA.start Round000.bad.pairs
+  rw [same]
+  exact original_collision
+
+#print axioms original_collision
+#print axioms no_final_assignment
+#print axioms no_passing_boolean_certificate
+end CurrentMaskRefutations.Original337
