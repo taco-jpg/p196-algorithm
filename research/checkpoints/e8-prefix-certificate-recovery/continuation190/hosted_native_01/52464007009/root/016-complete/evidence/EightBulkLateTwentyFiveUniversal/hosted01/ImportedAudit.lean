@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkLateTwentyFiveUniversal
+#check NeutralNineCap.EightBulkLateTwentyFiveUniversal.returning_late_twenty_five_profile
+#print axioms NeutralNineCap.EightBulkLateTwentyFiveUniversal.returning_late_twenty_five_profile
