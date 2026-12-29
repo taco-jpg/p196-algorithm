@@ -1,0 +1,59 @@
+{
+  "Seed18Plus.1.compile.json": {
+    "cmd": [
+      "lean",
+      "-j1",
+      "-o",
+      "Seed18Plus.olean",
+      "Seed18Plus.lean"
+    ],
+    "exit": 1,
+    "object_sha256": null,
+    "output": "Seed18Plus.lean:32:8: error: unknown constant 'Bool.true_ne_false'\n",
+    "queued_seconds": 85.07069328100033,
+    "seconds": 1.1257110499996088,
+    "source_sha256": "6f957628e744cb02a345feaedbb9501b7816cade6d849f7910407c94e35c7230"
+  },
+  "Seed18Plus.1.lean.in": "import Seed18Prune\nimport Seed18Grid\nimport P196.FoldedDFAMonitor.NativeEncodingCompleteness.CanonicalCertificate\n\n/-! Exact additive normalization at the original Boolean certificate\n    interface. The two clashing states are reached and distinguished by\n    the seed centre. No injectivity hypothesis on the old machine. -/\nnamespace Fusion196.Seed18Image\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent107.FoldedDFA.Encoding Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate\nopen Agent104.DFASafety.NativeEncodingCompleteness\nopen Fusion196.TerminalSaturation Fusion196.Loops\nset_option autoImplicit false\nset_option Elab.async false\n\nvariable {N : Nat}\n\n/-- A collision on 18 detected by two fixed accessible prefixes, with\n    different answers at one and the same valid centre. -/\ndef SeedCollision (M : DFA N) : Prop :=\n  let a := M.run M.start [7]\n  let b := M.run M.start [7,18]\n  M.final a (some 18) = true \u2227 M.final b (some 18) = false \u2227\n  M.step a 18 = M.step b 18\n\ntheorem seed_collision_not_injective (M : DFA N) (h : SeedCollision M) :\n    \u00ac injectiveLetter M 18 := by\n  intro hi\n  obtain \u27e8ha,hb,he\u27e9 := h\n  rw [hi _ _ he] at ha\n  rw [ha] at hb\n  exact Bool.true_ne_false hb\n\ntheorem boolean_seed_collision (M : DFA N) (ha : M.accepts seed) :\n    SeedCollision (booleanOfDFA (prune M)).toDFA := by\n  let P := prune M\n  change (booleanOfDFA P).toDFA.final ((booleanOfDFA P).toDFA.run P.start [7])\n      (some 18) = true \u2227\n    (booleanOfDFA P).toDFA.final ((booleanOfDFA P).toDFA.run P.start [7,18])\n      (some 18) = false \u2227\n    (booleanOfDFA P).toDFA.step ((booleanOfDFA P).toDFA.run P.start [7]) 18 =\n      (booleanOfDFA P).toDFA.step ((booleanOfDFA P).toDFA.run P.start [7,18]) 18\n  rw [booleanOfDFA_run P P.start [7] (by simp),\n    booleanOfDFA_run P P.start [7,18] (by intro x hx; simp at hx; omega),\n    booleanOfDFA_final P _ _ (by decide), booleanOfDFA_final P _ _ (by decide),\n    booleanOfDFA_step P _ 18 (by decide), booleanOfDFA_step P _ 18 (by decide)]\n  exact \u27e8ha, rfl, rfl\u27e9\n\n/-- Every original passing N-state certificate admits an N+3 certificate\n    with an explicit reachable collision at 18, the old 0..17 result,\n    and identical decisions on the entire physical successor image. -/\ntheorem normalize_plus_three (B : BooleanDFA N)\n    (raw : Fin N \u2192 MonitorState \u2192 Bool) (rb : State \u2192 Fin N \u2192 Fin N \u2192 Bool)\n    (pass : checkBooleanCertificate196 B raw rb = true) :\n    \u2203 C : BooleanDFA (N+3), \u2203 raw' rb',\n      checkBooleanCertificate196 C raw' rb' = true \u2227\n      SeedCollision C.toDFA \u2227\n      (\u2200 x, x \u2264 18 \u2192 \u00ac injectiveLetter C.toDFA x) \u2227\n      (\u2200 w : Word, (\u2200 x \u2208 w.pairs, x < 19) \u2192 CenterValid w.center \u2192\n        (C.toDFA.accepts w \u2194 B.toDFA.accepts w \u2227 \u00ac cylinder w)) \u2227\n      (\u2200 L q, Admissible L q \u2192\n        (C.toDFA.accepts (foldPrefix (nextWidth q L) (nextColumns q L)) \u2194\n         B.toDFA.accepts (foldPrefix (nextWidth q L) (nextColumns q L)))) := by\n  simp only [checkBooleanCertificate196, Bool.and_eq_true, and_assoc] at pass\n  obtain \u27e8ho,hs,hh,hi\u27e9 := pass\n  have hc : Closed B.toDFA := (closed_iff_exists_boolean_horn _).mpr \u27e8rb,hh\u27e9\n  have hsafe := safety_rows_sound B raw hs ((checkOneHot_iff B).mp ho)\n  have h0 : B.toDFA.accepts seed := (checkActual196Seed_iff B).mp hi\n  let P := prune B.toDFA\n  obtain \u27e8a,b,hp\u27e9 := boolean_certificate_complete P\n    (prune_closed _ hc) (prune_safe _ hsafe) (prune_seed _ h0)\n  have hz := boolean_seed_collision B.toDFA h0\n  refine \u27e8booleanOfDFA P,a,b,hp,hz,?_,?_,?_\u27e9\n  \u00b7 intro x hx\n    by_cases h : x < 18\n    \u00b7 exact forced_collisions _ _ _ hp x h\n    \u00b7 have : x = 18 := by omega\n      subst x\n      exact seed_collision_not_injective _ hz\n  \u00b7 intro w hw hc'\n    exact (booleanOfDFA_accepts P w hw hc').trans (prune_iff _ w)\n  \u00b7 intro L q ha\n    exact (booleanOfDFA_admissible_accepts P _ _\n      (NormalizationBridge.admissible_next q L ha)).trans (prune_image_iff B.toDFA q L ha)\n\nend Fusion196.Seed18Image\n",
+  "Seed18Plus.3.audit.json": {
+    "cmd": [
+      "lean",
+      "-j1",
+      "Seed18PlusAudit.lean"
+    ],
+    "exit": 0,
+    "object_sha256": "1b8e11fc92d33e1eb6733e3b76806fea5dcd73f05442ea096c49c2c5d0d8f97f",
+    "output": "'Fusion196.Seed18Image.seed_collision_not_injective' does not depend on any axioms\n'Fusion196.Seed18Image.boolean_seed_collision' depends on axioms: [propext, Quot.sound]\n'Fusion196.Seed18Image.normalize_plus_three' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+    "queued_seconds": 4.9483000111649744e-05,
+    "seconds": 0.6483764269996755,
+    "source_sha256": "e0e5341480a579f84d0f021e069e1c528f455a4c84b503606c451d00c72bebdd"
+  },
+  "Seed18Plus.3.compile.json": {
+    "cmd": [
+      "lean",
+      "-j1",
+      "-o",
+      "Seed18Plus.olean",
+      "Seed18Plus.lean"
+    ],
+    "exit": 0,
+    "object_sha256": "1b8e11fc92d33e1eb6733e3b76806fea5dcd73f05442ea096c49c2c5d0d8f97f",
+    "output": "",
+    "queued_seconds": 0.00011256299967499217,
+    "seconds": 0.6330809539995244,
+    "source_sha256": "e0e5341480a579f84d0f021e069e1c528f455a4c84b503606c451d00c72bebdd"
+  },
+  "Seed18Plus.3.replay.json": {
+    "cmd": [
+      "/workspace/scratch/2887b1584c99/decimal-relative/.work/lean4checker/.lake/build/bin/lean4checker",
+      "-v",
+      "Seed18Plus"
+    ],
+    "exit": 0,
+    "object_sha256": "1b8e11fc92d33e1eb6733e3b76806fea5dcd73f05442ea096c49c2c5d0d8f97f",
+    "output": "replaying Seed18Plus\n",
+    "queued_seconds": 3.8735000089218374e-05,
+    "seconds": 0.4168564530000367,
+    "source_sha256": "e0e5341480a579f84d0f021e069e1c528f455a4c84b503606c451d00c72bebdd"
+  }
+}
