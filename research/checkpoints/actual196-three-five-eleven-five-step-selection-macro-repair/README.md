@@ -1,0 +1,3 @@
+# Exact private-name macro correction
+
+SOURCE_ONLY_UNCOMPILED. The previous sourcebe7ff242 remains a historical uncompiled draft. M193's earlier2ab11442 review explicitly withdrew its macro-constructor PASS after reading the installed official Lean4.19 declaration `mkPrivateNameCore (mainModule : Name) (n : Name) : Name`. The function itself adds privateHeader/mainModule/.0. This source changes only the one macro frame to pass the actual complete declaration Name, preserving the whole theorem proof, full public type and6448-byte audit literally. No native failure or acceptance is invented. M193 supplies the narrow superseding review; all mathematical conclusions remain pending native verification.
