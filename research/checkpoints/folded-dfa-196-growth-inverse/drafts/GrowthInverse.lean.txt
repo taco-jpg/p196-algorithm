@@ -1,0 +1,241 @@
+import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core
+
+/-!
+Growth predecessors and common-suffix exclusions for the original 196 DFA.
+All arithmetic uses the original decimal normalization and legal fold.
+-/
+namespace Fusion196.GrowthInverse
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 4000000
+
+/-- Excluding 9 makes the outgoing carry independent of the incoming one. -/
+structure Growing (L : Nat) (q : Nat → Nat) : Prop where
+  legal : Admissible L q
+  head : 10 ≤ q 0
+  regular : ∀ i, i < L → q i ≠ 9
+
+def rho (x : Nat) : Nat := x - 9 * (x / 10)
+
+/-- The old row reduced digit by digit, with a zero just outside either end. -/
+def adjacent (L : Nat) (q : Nat → Nat) (i : Nat) : Nat :=
+  if i = 0 then rho (q 0)
+  else if i = L then rho (q 0)
+  else rho (q (i-1)) + rho (q i)
+
+variable {L : Nat} {q r : Nat → Nat}
+
+theorem Growing.out (g : Growing L q) (i : Nat) (hi : i < L) :
+    carry q (i+1) = q i / 10 := by
+  have hb := g.legal.2.2.1 i hi
+  have hc := carry_bounded q L g.legal.2.2.1 i (by omega)
+  have he := g.regular i hi
+  rw [carry]
+  omega
+
+theorem Growing.grows (g : Growing L q) : carry q L = 1 := by
+  have hp := g.legal.1
+  have h := g.out (L-1) (by omega)
+  have hs := g.legal.2.2.2.1 0 hp
+  have hb := g.legal.2.2.1 0 hp
+  have hx := g.head
+  rw [Nat.sub_zero] at hs
+  rw [show L-1+1 = L by omega, ← hs] at h
+  omega
+
+theorem Growing.width (g : Growing L q) : nextWidth q L = L+1 := by
+  simp [nextWidth, g.grows]
+
+theorem Growing.nextLegal (g : Growing L q) :
+    Admissible (L+1) (nextColumns q L) := by
+  have h := NormalizationBridge.admissible_next q L g.legal
+  rwa [g.width] at h
+
+theorem Growing.first (g : Growing L q) : nextColumns q L 0 = rho (q 0) := by
+  have h := next_column_overflow_outer q L g.legal.1 g.grows
+  have h0 := g.out 0 g.legal.1
+  have hb := g.legal.2.2.1 0 g.legal.1
+  have hx := g.head
+  unfold rho
+  omega
+
+/-- Exact growth normalization at every column, including both boundaries. -/
+theorem Growing.formula (g : Growing L q) (i : Nat) (hi : i < L+1) :
+    nextColumns q L i = adjacent L q i := by
+  unfold adjacent
+  split
+  · rename_i hz
+    subst i
+    exact g.first
+  · rename_i hn
+    split
+    · rename_i he
+      subst i
+      have h := g.nextLegal.2.2.2.1 0 (by omega)
+      rw [show L+1-1-0 = L by omega] at h
+      exact h.symm.trans g.first
+    · rename_i he
+      have hs := g.legal.2.2.2.1
+      have h := next_column_overflow_interior q L i (by omega) (by omega) hs g.grows
+      have h1 := g.out (i-1) (by omega)
+      have h2 := g.out (L-1-i) (by omega)
+      have h3 := g.out (L-i) (by omega)
+      have h4 := g.out i (by omega)
+      have hr := hs (L-i) (by omega)
+      rw [show L-1-(L-i) = i-1 by omega] at hr
+      rw [show i-1+1=i by omega] at h1
+      rw [show L-1-i+1=L-i by omega, ← hs i (by omega)] at h2
+      rw [hr] at h3
+      have hm := g.legal.2.2.1 (i-1) (by omega)
+      have hp := g.legal.2.2.1 i (by omega)
+      unfold rho
+      omega
+
+/-- The reduced row is a complete equality test on these growth images. -/
+theorem growth_fiber (g : Growing L q) (f : Growing L r) :
+    (∀ i, i < L+1 → nextColumns q L i = nextColumns r L i) ↔
+    (∀ i, i < L → rho (q i) = rho (r i)) := by
+  constructor
+  · intro hh i
+    induction i with
+    | zero =>
+      intro _
+      rw [← g.first, ← f.first]
+      exact hh 0 (by omega)
+    | succ i ih =>
+      intro hi
+      have h := hh (i+1) (by omega)
+      rw [g.formula _ (by omega), f.formula _ (by omega)] at h
+      simp only [adjacent, Nat.succ_ne_zero, if_false, Nat.ne_of_lt hi,
+        Nat.add_sub_cancel] at h
+      rw [ih (by omega)] at h
+      exact Nat.add_left_cancel h
+  · intro hh i hi
+    rw [g.formula i hi, f.formula i hi]
+    unfold adjacent
+    by_cases hz : i = 0
+    · simp only [hz, if_true, hh 0 g.legal.1]
+    by_cases he : i = L
+    · rw [if_neg hz, if_neg hz, if_pos he, if_pos he, hh 0 g.legal.1]
+    simp only [hz, he, if_false, hh i (by omega), hh (i-1) (by omega)]
+
+variable {N : Nat} (M : DFA N)
+
+/-- The rejected target may have any finite route to a forbidden row. -/
+theorem lift_rejection (hc : Closed M) (g : Growing L q) (f : Growing L r)
+    (same : ∀ i, i < L → rho (q i) = rho (r i))
+    (reject : ¬ M.accepts (foldPrefix (L+1) (nextColumns r L))) :
+    ¬ M.accepts (foldPrefix L q) := by
+  intro ha
+  have h := hc L q g.legal ha
+  rw [g.width, foldPrefix_congr _ _ _ ((growth_fiber g f).mpr same)] at h
+  exact reject h
+
+def band (x y : Nat) : Prop :=
+  10 ≤ rho x + rho y ∧ rho x + rho y ≤ 13
+
+/-- All internal adjacent reduced sums lie in 10..13. The actual next
+    row has endpoints at most 4 and every interior carry is forced. -/
+theorem two_steps_low (g : Growing L q) (small : rho (q 0) ≤ 4)
+    (bands : ∀ i, 0 < i → i < L → band (q (i-1)) (q i)) :
+    nextWidth (nextColumns q L) (L+1) = L+1 ∧
+    ∀ i, i < L+1 → nextColumns (nextColumns q L) (L+1) i ≤ 9 := by
+  let y := nextColumns q L
+  have last : y L ≤ 4 := by
+    dsimp [y]
+    rw [g.formula L (by omega)]
+    have hn : L ≠ 0 := Nat.ne_of_gt g.legal.1
+    simpa [adjacent, hn] using small
+  have hb : ∀ i, i ≤ L → carry y i ≤ 1 :=
+    fun i hi => carry_bounded y (L+1) g.nextLegal.2.2.1 i (by omega)
+  have flat : carry y (L+1) = 0 := by
+    have ht := hb L (Nat.le_refl _)
+    rw [carry]
+    omega
+  have digit : ∀ i, i < L → output y i ≤ 4 := by
+    intro i hi
+    have hci := hb i (by omega)
+    unfold output
+    by_cases hz : i = 0
+    · subst i
+      have h : y 0 = rho (q 0) := g.first
+      rw [carry]
+      omega
+    have he := Nat.ne_of_lt hi
+    have hit : 10 ≤ y i ∧ y i ≤ 13 := by
+      dsimp [y]
+      rw [g.formula i (by omega)]
+      simpa [adjacent, hz, he, band] using bands i (by omega) (by omega)
+    omega
+  change nextWidth y (L+1) = L+1 ∧ ∀ i, i < L+1 → nextColumns y (L+1) i ≤ 9
+  constructor
+  · simp [nextWidth, flat]
+  · intro i hi
+    simp only [nextColumns, flat, if_true, columnSum, reflected, Nat.add_sub_cancel]
+    have hl : output y L ≤ 5 := by
+      unfold output
+      have ht := hb L (Nat.le_refl _)
+      omega
+    have hp := g.legal.1
+    by_cases hz : i = 0
+    · subst i
+      rw [Nat.sub_zero]
+      have := digit 0 hp
+      omega
+    by_cases he : i = L
+    · subst i
+      rw [Nat.sub_self]
+      have := digit 0 hp
+      omega
+    have ha := digit i (by omega)
+    have hb' := digit (L-i) (by omega)
+    omega
+
+theorem band_rejected (hc : Closed M) (hs : Safe M) (g : Growing L q)
+    (small : rho (q 0) ≤ 4)
+    (bands : ∀ i, 0 < i → i < L → band (q (i-1)) (q i)) :
+    ¬ M.accepts (foldPrefix L q) := by
+  intro ha
+  have h1 := hc L q g.legal ha
+  rw [g.width] at h1
+  have h2 := hc _ _ g.nextLegal h1
+  have legal := NormalizationBridge.admissible_next _ _ g.nextLegal
+  obtain ⟨hw, hb⟩ := two_steps_low g small bands
+  rw [hw] at h2 legal
+  exact hs _ _ legal h2 (Or.inl hb)
+
+theorem band_separates (hc : Closed M) (hs : Safe M) (g : Growing L q)
+    (small : rho (q 0) ≤ 4)
+    (bands : ∀ i, 0 < i → i < L → band (q (i-1)) (q i))
+    (p r s : List Nat) (c : Option Nat)
+    (hp : M.accepts ⟨p ++ s,c⟩) (hr : foldPrefix L q = ⟨r ++ s,c⟩) :
+    M.run M.start p ≠ M.run M.start r := by
+  apply common_suffix_distinguishes M p r s c hp
+  rw [← hr]
+  exact band_rejected M hc hs g small bands
+
+/-- These are genuine positive decimal inputs with a palindrome in three steps. -/
+theorem band_palindrome (g : Growing L q) (small : rho (q 0) ≤ 4)
+    (bands : ∀ i, 0 < i → i < L → band (q (i-1)) (q i)) :
+    ∃ n d, 0 < n ∧ Canonical n d L ∧ (∀ i, i < L → columnSum d L i = q i) ∧
+      Lychrel196.Palindrome (Lychrel196.orbit n 3) := by
+  have a := g.legal
+  obtain ⟨n,d,hn,hcan,hrep⟩ := valid_word_realizable q L a.1 a.2.1 a.2.2.1
+    a.2.2.2.1 a.2.2.2.2
+  refine ⟨n,d,hn,hcan,hrep,?_⟩
+  apply OverflowCarryNormalization.iterPairs_low_palindrome n d q L 2 hcan hrep
+  obtain ⟨hw,hb⟩ := two_steps_low g small bands
+  simp only [OverflowCarryNormalization.iterPairs, g.width, hw]
+  exact hb
+
+#print axioms Growing.formula
+#print axioms growth_fiber
+#print axioms lift_rejection
+#print axioms two_steps_low
+#print axioms band_separates
+#print axioms band_palindrome
+
+end Fusion196.GrowthInverse
