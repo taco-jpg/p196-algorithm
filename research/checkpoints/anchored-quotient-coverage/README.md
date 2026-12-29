@@ -20,14 +20,18 @@ The original failed elaboration and log are retained in [attempts](attempts/) an
 
 The route length bound does not truncate the widths of the physical words on its edges. No concrete refutation or `SoundPins` proof for a saved table is assumed to be available. All three imported audits passed using only the permitted axioms. The original object passed kernel replay.
 
-## Working drafts under review
+## Source history at d28b604c
 
-The [draft sources](drafts/) preserve two independent follow-ups. They are outside the Lean build and have no verification credit here.
+The [draft sources](drafts/) preserve two independent follow-ups. The following records describe their status at the source freeze. Later checked receipts supersede the indicated pending statuses.
 
 * `ArrayTransport` aims to preserve every literal transition and terminal array entry, including center absence and center zero, with the original safety and closure witnesses.
-* `AnchorCheck`, `Quotient45Data`, and `Quotient45` target the concrete k45p72/000 instance with 64 positions. The input is the [literal table](../folded-dfa-196-fusion/shortest-terminal-paths/models/k45p72/000.json) in the order used by [the existing canonicalizer](../folded-dfa-196-fusion/parity-covers/lift.py), together with [the saved cliques](../folded-dfa-196-fusion/anchored-covers/cliques.json). Singleton fibers use their first breadth-first word. The attempted proof calls the existing `Fusion196.row_sound` and [the positive supplier through time 126](https://github.com/taco-jpg/p196-algorithm/blob/3e2df362daf9a5d7d8b3b5a5a27458e30e5729b9/research/checkpoints/current-mask-quotient-196/formal/CurrentMaskRefutationsOrbit126.lean.in). The ten required off-main original objects and sources were recovered from the exact 5,697,212-byte archive and matched the manifest. The shared host is under heavy I/O load and the original missing main imports are still being recovered.
+* `AnchorCheck`, `Quotient45Data`, and `Quotient45` target the concrete k45p72/000 instance with 64 positions. The input is the [literal table](../folded-dfa-196-fusion/shortest-terminal-paths/models/k45p72/000.json) in the order used by [the existing canonicalizer](../folded-dfa-196-fusion/parity-covers/lift.py), together with [the saved cliques](../folded-dfa-196-fusion/anchored-covers/cliques.json). Singleton fibers use their first breadth-first word. The attempted proof calls the existing `Fusion196.row_sound` and [the positive supplier through time 126](https://github.com/taco-jpg/p196-algorithm/blob/3e2df362daf9a5d7d8b3b5a5a27458e30e5729b9/research/checkpoints/current-mask-quotient-196/formal/CurrentMaskRefutationsOrbit126.lean.in). The ten required off-main original objects and sources were recovered from the exact 5,697,212-byte archive and matched the manifest. The original missing main imports were being recovered at the time of this freeze.
 
 [The input map](drafts/inputs.json) records the order and each of the 20 trace selections. The converter takes the original transition array, the k45p72/000 cliques, the Orbit95 source, and the Segment099, 103, 107, 111 and 115 sources in that order. Conversion and external JSON correspondence are separate from kernel checks of literal data.
+
+## Original d and f arrays
+
+[ArrayTransport](proof/ArrayTransport.lean.in) has passed strict compilation, same-object kernel replay and six imported audits. The file is byte-for-byte identical to the original d28b604c draft. `indexed_d` tests the exact transition bit using equality of both slot components and `indexed_f` recovers every original terminal bit. `center_queries` separates absent center (slot 0) from center zero (slot 1). `indexed_run` covers every valid word. The theorem `repack_eq` is equality of the entire original BooleanDFA, with no renaming of the concrete state indices. It uses only `propext` and `Quot.sound`. Under the projection and witness premises, `anchored_arrays` preserves that equality and the very same raw and rb arrays for the literal checker. No numeric CNF numbering convention is assumed.
 
 ## Reproduction
 
@@ -39,6 +43,7 @@ export LEAN_PATH="$PWD/objects:$LEAN_PATH"
 python3 check.py FiberLayout fresh
 python3 check.py AnchoredRows fresh
 python3 check.py BudgetCoverage fresh
+python3 check.py ArrayTransport fresh
 ```
 
 The command compiles the module, replays just its object and audits the formula and axioms of each exported theorem. The checkpoint remains outside the active Lean build. Repository integration, numeric CNF correspondence and individual clique evidence are separate tasks. No passing automaton or conclusion on decimal 196 is claimed.
