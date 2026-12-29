@@ -1,0 +1,85 @@
+import LiteralNextNumericRank
+import LiteralThreeCopyBadWord
+namespace Fusion196.LiteralUniformCycleNumeric
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.LiteralNextNumericRank Fusion196.LiteralFixedDepthImage
+open Fusion196.LiteralNormalizedCycle Fusion196.LiteralDeterministicLimit
+open Fusion196.LiteralImageExact Fusion196.LiteralThreeCopyBadWord Fusion196.OrbitCuts
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- The exact reachable folded symbolic language, not necessarily
+regular or finite. All representations use original Admissible
+and the exact folded Word, so closure holds under original update. -/
+def reachableLanguage (w : Word) (L : Nat) (q : Nat→Nat) : Prop :=
+  Admissible L q ∧ ∃ t : Nat,foldPrefix L q=wordAt t w
+
+theorem reachableLanguage_closed (w : Word) :
+    ∀ L q, reachableLanguage w L q → reachableLanguage w (nextWidth q L) (nextColumns q L) := by
+  intro L q h
+  obtain ⟨hAd,t,he⟩ := h
+  refine ⟨NormalizationBridge.admissible_next q L hAd,t+1,?_⟩
+  have hstep : Step (foldPrefix L q) (foldPrefix (nextWidth q L) (nextColumns q L)) :=
+    ⟨L,q,hAd,rfl,rfl⟩
+  have hout := step_eq_stepWord hstep
+  rw [he] at hout
+  exact hout
+
+theorem reachableLanguage_safe (w : Word)
+    (hs : ∀ t,¬FiniteBad (wordAt t w)) :
+    ∀ L q, reachableLanguage w L q → ¬BadWord L q := by
+  intro L q h hb
+  obtain ⟨hAd,t,he⟩ := h
+  have hfin := (finiteBad_fold_iff L q hAd).mpr hb
+  rw [he] at hfin
+  exact hs t hfin
+
+/-- Exact conditional numerical consequence of an all-time
+original BadWord-free folded trajectory. Original valid-word
+realization gives a positive decimal n producing the literal
+folded source. Original representedBy_step_lychrel then proves
+the NEXT decimal integer has entirely nonpalindromic orbit.
+It does not identify the possibly-palindromic predecessor n as
+a Lychrel, and gives no claim about any unverified concrete input. -/
+theorem ready_badfree_numeric_witness (w : Word) (hr : Ready w)
+    (hs : ∀ t,¬FiniteBad (wordAt t w)) :
+    ∃ n : Nat, 0<n ∧ ∃ d : Nat→Nat, Canonical n d (width w) ∧
+      foldPrefix (width w) (columnSum d (width w))=w ∧ Lychrel196.IsLychrel (Lychrel196.step n) := by
+  obtain ⟨n,d,hn,hcan,hrep⟩ := ready_numeric_realizable w hr
+  have he : foldPrefix (width w) (columnSum d (width w))=w :=
+    (foldPrefix_congr _ _ _ hrep).trans (ready_fold hr)
+  have hmem : RepresentedBy (reachableLanguage w) n := by
+    exact ⟨width w,columns w,d,hcan,hrep,ready_admissible hr,0,ready_fold hr⟩
+  exact ⟨n,hn,d,hcan,he,
+    representedBy_step_lychrel (reachableLanguage w) (reachableLanguage_closed w)
+      (reachableLanguage_safe w hs) n hmem⟩
+
+/-- If a concrete finite uniform-cap cycle passes the exact
+original checker then EVERY sufficiently large starting reservoir
+exponent supplies a positive physical decimal predecessor whose
+NEXT integer is provably a Lychrel. Conditional certificate
+soundness only; no concrete passing cycle or entry from 196. -/
+theorem checked_uniform_cycle_numeric_witness (C : LimitCap) (T : Nat)
+    (hcheck : checkUniformCycle C T=true) (m : Nat) (hm : 2*T+1≤m) :
+    ∃ n : Nat,0<n ∧ ∃ d : Nat→Nat, Canonical n d (width (C.word m)) ∧
+      foldPrefix (width (C.word m)) (columnSum d (width (C.word m)))=C.word m ∧
+      Lychrel196.IsLychrel (Lychrel196.step n) := by
+  have h := checked_uniform_cycle_all_time C T hcheck m hm
+  exact ready_badfree_numeric_witness _ (h 0).1 (fun t=>(h t).2)
+
+/-- Explicit conditional positive decimal Lychrel existence.
+The premise is a PASSING concrete cycle certificate, which
+this module does not produce or assert exists. -/
+theorem checked_uniform_cycle_positive_lychrel (C : LimitCap) (T : Nat)
+    (hcheck : checkUniformCycle C T=true) :
+    ∃ n : Nat,0<n ∧ Lychrel196.IsLychrel n := by
+  obtain ⟨n,hn,d,hcan,_,hly⟩ := checked_uniform_cycle_numeric_witness C T hcheck (2*T+1) (by omega)
+  exact ⟨Lychrel196.step n,by have hlt := canonical_step_strict n d _ hcan; omega,hly⟩
+
+#print axioms reachableLanguage_closed
+#print axioms reachableLanguage_safe
+#print axioms ready_badfree_numeric_witness
+#print axioms checked_uniform_cycle_numeric_witness
+#print axioms checked_uniform_cycle_positive_lychrel
+end Fusion196.LiteralUniformCycleNumeric

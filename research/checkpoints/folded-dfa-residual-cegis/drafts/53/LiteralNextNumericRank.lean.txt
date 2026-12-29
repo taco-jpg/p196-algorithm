@@ -1,0 +1,119 @@
+import LiteralNormalizedCycleLedger
+namespace Fusion196.LiteralNextNumericRank
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PhysicalLanguage Fusion196.LiteralGrowthCarry Fusion196.LiteralGrowthReject Fusion196.LiteralGrowthCheck
+open Fusion196.LiteralFixedDepthImage Fusion196.LiteralFixedDepthCheck
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralNormalizedCycle
+open Fusion196.LiteralNormalizedCycleLedger
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Original positive canonical decimal integer strictly increases
+under reverse-and-add. Reflection value is positive because its
+units digit is the original nonzero leading digit. -/
+theorem canonical_step_strict (n : Nat) (d : Nat→Nat) (L : Nat)
+    (h : Canonical n d L) : n<Lychrel196.step n := by
+  obtain ⟨hL,hd,hlead,hn⟩ := h
+  have hpos : 0<value (reflected d L) L := by
+    obtain ⟨k,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : L≠0)
+    rw [value_shift]
+    have h0 : 0<reflected d k.succ 0 := by simpa [reflected] using hlead
+    omega
+  rw [Lychrel196.step,←hn,reverse10_value d L hd (Or.inr hlead)]
+  omega
+
+/-- The exact NEXT numerical integer encoded by a physical folded
+column word, NOT the current numerical realization. -/
+def nextRank (w : Word) : Nat := value (columns w) (width w)
+
+theorem ready_numeric_realizable (w : Word) (h : Ready w) :
+    ∃ n d, 0<n ∧ Canonical n d (width w) ∧
+      ∀ i<width w, columnSum d (width w) i=columns w i := by
+  have hA := ready_admissible h
+  exact valid_word_realizable _ _ hA.1 hA.2.1 hA.2.2.1 hA.2.2.2.1 hA.2.2.2.2
+
+/-- Every original canonical realization of the same stored full
+column word has the same NEXT integer. No equality of the
+possibly different current integers is inferred. -/
+theorem nextRank_realization (w : Word) (n : Nat) (d : Nat→Nat)
+    (hcan : Canonical n d (width w))
+    (hrep : ∀ i<width w,columnSum d (width w) i=columns w i) :
+    Lychrel196.step n=nextRank w :=
+  step_eq_word_value n d (columns w) (width w) hcan hrep
+
+/-- Strict numerical rank along the exact original canonical
+folded update. Uses original positive numerical realization and
+its NEXT representation, not same-folded-implies-same-current. -/
+theorem nextRank_strict_step (w : Word) (hr : Ready w) :
+    nextRank w<nextRank (stepWord w) := by
+  obtain ⟨n,d,hn,hcan,hrep⟩ := ready_numeric_realizable w hr
+  have hfirst := nextRank_realization w n d hcan hrep
+  obtain ⟨e,hcan2,hrep2⟩ := representation_next n d (columns w) (width w) hcan hrep
+  have hsecond := step_eq_word_value (Lychrel196.step n) e
+      (nextColumns (columns w) (width w)) (nextWidth (columns w) (width w)) hcan2 hrep2
+  have hAdNext := NormalizationBridge.admissible_next (columns w) (width w) (ready_admissible hr)
+  have hrank : nextRank (stepWord w)=value (nextColumns (columns w) (width w))
+      (nextWidth (columns w) (width w)) := by
+    unfold nextRank stepWord
+    rw [full_fold_width]
+    apply value_congr
+    intro i hi
+    exact full_fold_columns _ _ hAdNext i hi
+  have ht := canonical_step_strict (Lychrel196.step n) e _ hcan2
+  rw [hsecond,←hrank,hfirst] at ht
+  exact ht
+
+theorem nextRank_wordAt_ge (w : Word) (hr : Ready w) (d : Nat) :
+    nextRank w+d≤nextRank (wordAt d w) := by
+  induction d with
+  | zero => simp [wordAt]
+  | succ d ih =>
+    have hg := nextRank_strict_step (wordAt d w) (wordAt_ready w hr d)
+    change nextRank w+(d+1)≤nextRank (stepWord (wordAt d w))
+    omega
+
+/-- A positive number of exact physical steps cannot return to the
+literal same folded word: the next-number rank would return,
+contradicting strict numerical increase. -/
+theorem ready_no_literal_return (w : Word) (hr : Ready w) (d : Nat) (hd : 0<d) :
+    wordAt d w≠w := by
+  intro he
+  have hg := nextRank_wordAt_ge w hr d
+  rw [he] at hg
+  omega
+
+/-- Positive normalized literal cap return requires STRICTLY
+positive original overflow stock, not just nonnegative drift.
+Otherwise an arbitrarily large legal finite reservoir returns to
+the identical folded word, which is numerically impossible. -/
+theorem normalized_return_positive_stock (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (T : Nat) (hT : 0<T) (hret : normAt C T=C) :
+    0<normOverflowStock C T := by
+  let m := 2*T+1
+  have hphys := (band_legal_one C.left C.symbol C.right m (by dsimp [m]; omega) hp).1
+  have hr := ready_of_physical _ hphys
+  have he := normalized_return_exact_growth C hp hs T m (by dsimp [m]; omega) hret
+  apply Classical.byContradiction
+  intro h
+  have hz : normOverflowStock C T=0 := by omega
+  rw [hz,Nat.zero_div,Nat.add_zero] at he
+  exact ready_no_literal_return _ hr T hT he
+
+theorem normalized_return_positive_pair_gain (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (T : Nat) (hT : 0<T) (hret : normAt C T=C) :
+    0<gainStock C T-2*T ∧ 2≤normOverflowStock C T := by
+  have hp' := normalized_return_positive_stock C hp hs T hT hret
+  have hs' := normalized_return_stock C hp hs T hret
+  have h := hs'.1
+  omega
+
+#print axioms canonical_step_strict
+#print axioms ready_numeric_realizable
+#print axioms nextRank_realization
+#print axioms nextRank_strict_step
+#print axioms nextRank_wordAt_ge
+#print axioms ready_no_literal_return
+#print axioms normalized_return_positive_stock
+#print axioms normalized_return_positive_pair_gain
+end Fusion196.LiteralNextNumericRank
