@@ -1,0 +1,16 @@
+import ActualCofinalGrowth
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check observationDelta
+#print axioms observationDelta
+#check actual_observation_delta
+#print axioms actual_observation_delta
+#check ActualGrowthPath
+#print axioms ActualGrowthPath
+#check actual_growth_segment
+#print axioms actual_growth_segment
+#check cofinal_vertex_unbounded_growth_walk
+#print axioms cofinal_vertex_unbounded_growth_walk
+#check actual_growth_path_potential
+#print axioms actual_growth_path_potential
+#check no_original_growth_potential
+#print axioms no_original_growth_potential
