@@ -1,29 +1,27 @@
-# Checkpoint519 — actual fifth-column restrictions 和 predecessor inversion
+# P196 checkpoint520
 
-P196 remains OPEN. Snapshot: Main87, epsilon21 modules/39 reported endpoints, 和10 support modules/12 distinct endpoints. Five new main modules are accepted: ordinals9,10,11,12,14. One new raw incoming supplier is accepted. Every accepted theorem has strict Lean4.19.0 compilation, original-object lean4checker replay, 和 a complete imported type/axiom audit, with only propext/Classical.choice/Quot.sound.
+P196 remains OPEN. Main88 is established at this cut; epsilon21 modules/39 axiom reports 和10 additional support modules/12 distinct endpoints are preserved. Every accepted module retains original source, object, strict Lean4.19.0 compile, official same-object replay 和 complete imported type/axiom audit. No accepted provider was rebuilt or replayed.
 
-## Checked mathematics
+## Accepted actual predecessor
 
-Original22 `actual196000_terminal100_twelve_fifth_three` preserves the full contract 和 SAME tuple. Under D2=1 it removes older fifth12, leaving B4=14/15/16; G3=15 selects B4=16. Receipt5e9430fb.
+Earlier000OlderSixNineActual.actual196_six_nine_odd_third_incoming_grows supplies the SAME canonical growing predecessor for an actual196 folded prefix [6,9,3+4*epsilon], with the original width 和 bit inputs. The actual previous time, exact width increment, whole next-column map 和 overflow carry1 are retained.
 
-`physical_s12_fifth_remaining_ports` 和 its actual attachment retain the SAME history, force E4 in{0,9} 和 widthK>=9 for remaining B4=14/15/16. B4=14 further forces widthK>=11 和 exact E3=12,E4=9 carry ports. Receipts15340618 和4b62b484.
+Source eb2dbf5bac59dec2f4bf1226d92388c0f506d92a; full audit1b6b04697028174f2d9c9b495c7137e2017c2db7; accepted receipt d7fd64ceee713d48e8f34672e6a7d720dca9e88b. Original gates30.542/6.185/5.854 seconds all passed. The native520 carrier b28819ffa9aed792d466a77428cfd63a7138fe3e contains the exact original evidence plus three rejected timeout attempts:35 members,171037 bytes, SHA256 de1373103cebf18d53c075a7783b98d3327952fb1c7a9a39fd314a6fdeda49d0.
 
-`six_nine_odd_third_nongrowing_source` gives exact NoOverflow source[3,4,11+2*epsilon] for target[6,9,3+4*epsilon] at supplied zero boundary ports. The original source/object/compile/replay were preserved; only the audit gained `open SevenColumn`. Composite receipt65f8d5e.
+## New source, native acceptance pending
 
-`twelve_eighteen_six_fourth_inverse` derives exact flat predecessor[6,9,3+4*epsilon,1+5*theta+10*epsilon] for output[12,18,6+9*epsilon,3+9*theta], with full carries. Receipta5b33cc4. Its new zero-fifth extension retains everything; with active index4,theta=0,next fifth=0, it adds q4+epsilon=10,ordinary carry5=1,reverse carry5=epsilon, 和 epsilon=0/q4=10 or epsilon=1/q4=9. Receiptbf0aa1e8.
+G3=7 original22 refinement preserves both entire parents 和 SAME ancestors, proving Q4=0,S4=9,U4=3,V4=7 和 exactly correlated G4=10/11 alternatives. Source/API peer b01dc3918f9790723240a4965ca27ed410f95a18 passed24 checks plus12 immutable identities.
 
-## Complete reviewed drafts
+The next original22 consequence gives G4=10 implies D3=9 和 D4=15+2*Eback5+Bback5>=15; G4=11 leaves exactly(D3,D4)=(8,9) or(9,0). Separate global23 consumer0642cf44 adds the genuine next-palindrome hypothesis 和 uses the existing SAME-D all-low interface to remove G4=10. No D4 premise is added to either local contract. Complete Lean sources, full audits 和 author records are attached.
 
-Original22 G16 upper join/B16 exclusion/final G3!=16 have corrected complete audits 和 peer52b1966; original22/25 First 和3 real blockers are preserved. Compact original22 D2!=1 sourcedd42a98d/audita800d6b8 passed peerafde9db2,18/18, using both actual G15/G16 exclusions.
+G3=9 original21 continuation preserves the entire parent 和 exact original flat rows. It finds a first nonnine source column U_j in{12,13,14}, retaining the four-row9 prefix 和 carry state. G_j can still be9; no G9 exclusion follows. The independent review found existing arithmetic98cf643e. Selected thin wrapper a3ebff82 reuses that result; original duplicate1d43 is preserved only under history. Packet58708353 binds this correction. The spatial 和 actual sources remain unchanged.
 
-Original21 G3=6 pair ee40242b/963e109c passed peer681012c2,30/30. SAME Q3=3 growth forces U4>=3; zero reverse ports give V4>=7,R4>=14, contradiction. U4=9 is included. All original headers/whole parents stay literal. These actual closures remain SOURCE_ONLY until native admission.
+Original21 G3=10/11 fifth-range sources 和 full audits are attached; author packet, peer 和 native qualification remain pending at this cut.
 
-## Actual failures 和 repairs
+## Interruption 和 exact recovery
 
-Original16 failed its private bit-modulus omega proof 和 reported sorryAx; it is rejected. Selected e985a629 splits the supplied b<=1 into0/1. Unrun17 selectiona1268678 uses the same valid private split; no17 failure is asserted. Public statements/downstream proofs/audits remain literal.
+The main15 original 和 selected16 attempts timed out210s with empty logs. Minimal imports also showed delays. A marked diagnostic15 used invalid unqualified liftIO; it is rejected, never a selected proof. The RAM runtime-copy attempt was interrupted by environment loss, with no completed mirror or acceptance. Workspace files survived; ephemeral /dev/shm archive-cache targets may require their authorized remote originals. Exact accepted objects remain on workspace.
 
-Original14 hit ENOSPC. Process exit0 accompanied empty object/log/stage JSON, so no compile gate was reusable. Its unchanged-source fresh attempt passed all3 gates. Three owned archive caches were moved byte-identically to private writable cache storage, preserving original paths through symlinks; accepted provider files were untouched. Original13 setup1 was rejected for its then-unaccepted12 import before proof stages. Its corrected original result awaits collection.
+After the executor returned, unchanged15 completed proof elaboration12.402s but strict compilation reported exactly3 unused private binder names. Selected91d7b190 renames only those binders; public theorem, complete proof 和 full audit remain literal. Correction1176a9fa 和 original failure41d026e3 are preserved. The unchanged strict controller now runs attempt main15-older-twelve-eighteen-actual-private-names-v4, session34613. No success is inferred here.
 
-## Evidence 和 recovery
-
-native519/Carrier.json references92 files in a1839922-byte ZIP, SHA256bc0b93717a5c71f6f9c8aad4ba63f0f05f26a13d21ccb8e4528df9daee1eb04f. Join7 ordered base64 parts 和 verify all identities. Main12 final audit/result/logs 和 reviewed controller are separately under native519/main12-audit-resume; its original object is in the carrier. Actual drafts, full audits, failed logs, proof deltas 和 complete recovery state are committed. Accepted-provider rebuild/replay0. No D4 assumption or whole-P196 verdict is introduced.
+STATE.json 和 RECOVERY.json retain complete previous evidence, current dependency order, source/peer records 和 the active native plan. CONTINUE.txt resumes this exact attempt, then the remaining main/incoming/G15/G16/D2 chain 和 low-branch research. This checkpoint is an interruption boundary, not a mathematical endpoint.
