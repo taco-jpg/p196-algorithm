@@ -1,0 +1,35 @@
+return function audit(H,I){
+ const S=JSON.parse(I.source),X=JSON.parse(I.index),O=JSON.parse(I.old),C=JSON.parse(I.consumer),W=JSON.parse(I.correspondence),checks=[];
+ const ck=(label,pass)=>{checks.push({label,pass:!!pass});if(!pass)throw Error(label);},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pin=(a,b)=>["bytes","sha256","git_blob"].every(k=>a[k]===b[k]),bytes=(a,b)=>a.length===b.length&&a.every((x,k)=>x===b[k]);
+ ck("Source/index",pin(H.pin(I.source),X.packet));ck("45 unique records",S.records.length===45&&new Set(S.records.map(x=>x.path)).size===45);
+ const R=new Map(S.records.map(r=>[r.path,r])),B=new Map(O.records.map(r=>[r.path,r])),CB=new Map(C.records.map(r=>[r.identity.git_blob,r.body]));
+ for(const r of S.records)ck("Whole "+r.path,pin(H.pin(r.complete_utf8),r.identity));
+ for(const r of S.required_complete_external_records){const raw={"c4d92f56fe104ead889511d36007de4478c22fb3":I.old,"8531de12e588fabf9b47efa9ed2dc43153a4b2f2":I.consumer,"861176a2877fd5e6e094ea53318e70b70ce753aa":I.correspondence}[r.identity.git_blob];ck("Complete external "+r.role,typeof raw==="string"&&pin(H.pin(raw),r.identity));}
+ let f=0,v=0;
+ for(const p of W.pairs){for(const k of ["before","after"])ck("Whole pair "+p.name+"/"+k,pin(H.pin(p[k].complete_utf8),p[k].identity));const b=B.get("after/"+p.name),a=R.get("after/"+p.name)||R.get("fixture/"+p.name);ck("Authentic before "+p.name,b?b.complete_utf8===p.before.complete_utf8:CB.get(p.before.identity.git_blob)===p.before.complete_utf8);ck("Selected after "+p.name,!!a&&a.complete_utf8===p.after.complete_utf8);
+  for(const dir of ["forward","inverse"]){const from=dir==="forward"?"before":"after",to=dir==="forward"?"after":"before",raw=H.utf8(p[from].complete_utf8),expected=H.utf8(p[to].complete_utf8);let at=0,n=0,parts=[];
+   for(const [k,h] of p[dir].spans.entries()){const old=H.utf8(h.before_utf8),neo=H.utf8(h.after_utf8);ck(p.name+"/"+dir+"/"+k+"/preimage",Number.isInteger(h.before_byte_offset)&&h.before_byte_offset>=at&&bytes(raw.slice(h.before_byte_offset,h.before_byte_offset+old.length),old));const unchanged=raw.slice(at,h.before_byte_offset);parts.push(unchanged,neo);n+=unchanged.length;ck(p.name+"/"+dir+"/"+k+"/coordinate",n===h.after_byte_offset);n+=neo.length;at=h.before_byte_offset+old.length;}
+   parts.push(raw.slice(at));const result=new Uint8Array(parts.reduce((n,x)=>n+x.length,0));let z=0;for(const x of parts){result.set(x,z);z+=x.length;}ck("Complete "+dir+" "+p.name,bytes(result,expected));if(dir==="forward")f+=p[dir].spans.length;else v+=p[dir].spans.length;
+  }
+ }
+ ck("15 pairs/132 each direction",W.pairs.length===15&&f===132&&v===132);
+ const selected=S.records.filter(r=>r.path.startsWith("after/")),changed=selected.filter(r=>B.get(r.path)?.complete_utf8!==r.complete_utf8),literal=selected.filter(r=>B.get(r.path)?.complete_utf8===r.complete_utf8);
+ ck("22 selected/14 changed/8 literal",selected.length===22&&changed.length===14&&literal.length===8);for(const r of changed)ck("Complete changed leaf "+r.path,W.pairs.some(p=>"after/"+p.name===r.path));
+ const before=JSON.parse(B.get("after/core/controls/final11-plan.json").complete_utf8),after=JSON.parse(R.get("after/core/controls/final11-plan.json").complete_utf8);
+ ck("Only native evidence plan field changes",Object.keys(after).length===Object.keys(before).length&&Object.keys(after).filter(k=>!eq(after[k],before[k])).join(",")==="native_evidence");for(const k of Object.keys(before).filter(k=>k!=="native_evidence"))ck("Literal plan "+k,eq(before[k],after[k]));
+ ck("Old92 tools/11 gates",after.python_tool_universe.count===92&&after.phases.length===11);
+ const allow=new Set(["full_producer_manifest","full_producer_contract","full_control_files","full_original_roles","full_optional_original_roles","packager_source_reference","packager_source_manifest_reference","packager_runtime_contract","packager_source_packet","original_role_interface","original_copy_alias_count","producer_materialization_counts","final_binding_boundary","original_copy_alias_maximum","full_execution_mode","progress_mode_boundary"]);
+ for(const k of new Set([...Object.keys(before.native_evidence),...Object.keys(after.native_evidence)]))if(!allow.has(k))ck("Literal native "+k,eq(before.native_evidence[k],after.native_evidence[k]));
+ const ne=after.native_evidence;ck("68 unique originals",ne.full_original_roles.length===68&&new Set(ne.full_original_roles).size===68);ck("Conditional ledger and95/96",eq(ne.full_optional_original_roles,["progress-restored-kernel-replay-ok.json"])&&ne.original_copy_alias_count===95&&ne.original_copy_alias_maximum===96&&ne.full_execution_mode==="same-policy-build-progress");
+ const core=R.get("after/core/controls/final11.py").complete_utf8,consumer=CB.get("b776a52658b2bde8424fa8ea229f0fb2b60bb65f");
+ function fn(raw,name){const start=raw.indexOf("def "+name+"(");ck("Function exists "+name,start>=0);const re=/\n(?=def |class |if __name__)/g;re.lastIndex=start;const next=re.exec(raw);return raw.slice(start,next?next.index:raw.length).trimEnd();}
+ for(const n of ["validate_full_progress_metadata","validate_full_progress","validate_full_current_policy_tests"])ck("Exact accepted validator "+n,fn(core,n)===fn(consumer,n));
+ ck("Old dispatch removed",!core.includes("def validate_full_fresh(")&&!core.includes("validate_full_fresh(actual"));
+ for(const t of ['FULL_MODULES = 7492','and FULL_SOURCE_COUNTS == FULL_PROGRESS_DONOR["source_counts"]','and after.get("fresh_official_kernel_replays") == FULL_MODULES','and after.get("accepted_unchanged_replays") == 0'])ck("Fresh predicate "+t,core.includes(t));
+ const names=t=>[...t.matchAll(/^\s+def (test_\w+)\(/gm)].map(x=>x[1]),oldTests=B.get("after/source-tests/test_final11_fresh_scope.py").complete_utf8,newTests=R.get("after/source-tests/test_final11_fresh_scope.py").complete_utf8,progress=R.get("fixture/source-tests/test_final11_progress_admission.py").complete_utf8;
+ ck("14 owned names retained",names(oldTests).length===14&&eq(names(oldTests),names(newTests)));ck("17 progress methods",names(progress).length===17&&new Set(names(progress)).size===17);
+ for(const [k,v] of Object.entries(S.pending))ck("Unbound "+k,v===null);
+ const manifest=JSON.parse(R.get("source-manifest.json").complete_utf8);for(const [p,id] of Object.entries(manifest.current_source_map))ck("Current map leaf "+p,!!R.get("after/"+p)&&pin(R.get("after/"+p).identity,id));
+ ck("Python unrun preserved",S.checks.current_python===null&&manifest.actual_python===null);
+ return {schema:"p196.root301.Final11-progress-independent-source-evidence.v1",decision:"PASS_SOURCE_ONLY_ACTUAL_PYTHON_AND_FINAL_CLOSURE_PENDING",source:H.pin(I.source),index:H.pin(I.index),whole_correspondence:H.pin(I.correspondence),checks,passed:checks.length,failed:0,pairs:15,forward_spans:f,inverse_spans:v,changed:changed.map(r=>r.path),literal:literal.map(r=>r.path),observer_history:I.history};
+};
