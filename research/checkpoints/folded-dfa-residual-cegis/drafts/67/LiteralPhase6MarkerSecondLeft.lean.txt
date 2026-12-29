@@ -1,0 +1,157 @@
+import LiteralTruncatedMarkerControl
+namespace Fusion196.LiteralPhase6MarkerSecondLeft
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts Fusion196.UnaryExponentPeriod
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitLedger Fusion196.LiteralLimitPorts
+open Fusion196.LiteralCapDecoupling Fusion196.LiteralGrowthCarry Fusion196.LiteralGrowthReject
+open Fusion196.LiteralGrowthPrefixRewrite Fusion196.LiteralOffsetBodyTrace Fusion196.LiteralOffsetBodyAlias
+open Fusion196.LiteralPhaseAliasImmediate
+set_option autoImplicit false
+set_option Elab.async false
+
+def markerSixFirstOutput (a n : Nat) : List Nat :=
+  [1,a+1]++List.replicate n (2*a)++[a+6]
+
+/-- Head10 marker at supplied phase6: true growth and complete
+original first left output (phase12 next), with arbitrary
+physically legal true right. -/
+theorem head10_marker_phase6_left (C : LimitCap) (hp : Physical (C.word 1))
+    (hx : C.symbol=6) (a q : Nat) (r : List Nat)
+    (he : C.left=[10]++q::r) (ha : 1≤a) (ha' : a≤8)
+    (hq : OffsetLetter a q) (hr : OffsetBody a r) :
+    sampleOverflow C=1 ∧ (advance C).left=markerSixFirstOutput a r.length := by
+  have hs : StableSix C := Or.inl hx
+  have hclock := offset_body_clock [] 10 a 6 q r (Or.inl rfl) ha ha' (by decide) (by decide) hq hr
+  have hg := sample_overflow_left_clock C hp hs
+  rw [he,hx] at hg
+  change sampleOverflow C=leftClock ([]++[10]++q::r) 6 at hg
+  rw [hclock] at hg
+  change sampleOverflow C=1 at hg
+  obtain ⟨s,z,hseg,_,hout⟩ := growth_offset_body_exact C hp hs hg [] 10 a q r
+    (by simpa using he) ha ha' hq hr (by decide)
+  cases hseg
+  have ha1 : (a+1)%10=a+1 := Nat.mod_eq_of_lt (by omega)
+  have ha0 : a%10=a := Nat.mod_eq_of_lt (by omega)
+  refine ⟨hg,?_⟩
+  simp [growthBoundaryEmit,initial,hx,markerSixFirstOutput,ha1,ha0] at hout ⊢
+  rwa [Nat.add_comm 6 a] at hout
+
+/-- A true original stable-band cap whose first literal pair is1
+has overflow0, no matter what follows that head or the bulk. -/
+theorem physical_head_one_flat (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (p : List Nat) (he : C.left=1::p) :
+    sampleOverflow C=0 := by
+  obtain ⟨_,_,hl,_,_⟩ := band_legal_one C.left C.symbol C.right 1 (by omega) hp
+  have hbit : C.symbol/10≤1 := by rcases hs with h6|h12 <;> omega
+  have hbound : ∀ a∈p.reverse,a≤18 := by
+    intro a ha
+    exact hl a (by rw [he]; simp [List.mem_reverse.mp ha])
+  have hb := carry_foldl_bit p.reverse (C.symbol/10) hbit hbound
+  rw [sample_overflow_left_clock C hp hs,he]
+  unfold leftClock
+  rw [List.reverse_cons,List.foldl_append]
+  change (1+p.reverse.foldl carryStep (C.symbol/10))/10=0
+  omega
+
+/-- A flat original source coefficient with residue5..8 emits
+strictly greater than9 for either legal incoming carry bit.
+No neighboring arithmetic may evade this local exclusion. -/
+theorem flat_mid_residue_high (q l b : Nat) (_hq : q≤18) (hl : l≤1) (hb : b≤1)
+    (hmid1 : 5≤q%10) (hmid2 : q%10≤8) :
+    9<(q+l)%10+(q+b)%10 := by
+  omega
+
+theorem flat_segment_low_avoids_mid {s t : State} {xs ys : List Nat}
+    (h : Segment s xs ys t) (hg : s.overflow=0) (hl : s.low≤1)
+    (hLow : LowPairs ys) :
+    ∀ q∈xs, ¬(5≤q%10∧q%10≤8) := by
+  induction h with
+  | nil => simp
+  | @cons s u t a p ys htr htail ih =>
+    have hOut := hLow (emit s a u.high) (by simp)
+    rw [emit,if_pos hg] at hOut
+    have hn : ¬(5≤a%10∧a%10≤8) := by
+      intro hm
+      have hhigh := flat_mid_residue_high a s.low u.high htr.1 hl htr.2.2.1 hm.1 hm.2
+      omega
+    have hulo := congrArg State.low htr.2.2.2.2
+    change u.low=(a+s.low)/10 at hulo
+    have hulow : u.low≤1 := by have ha:=htr.1; omega
+    have hug := congrArg State.overflow htr.2.2.2.2
+    change u.overflow=s.overflow at hug
+    have ht := ih (hug.trans hg) hulow (fun y hy=>hLow y (by simp [hy]))
+    intro z hz
+    rcases List.mem_cons.mp hz with rfl|hm
+    · exact hn
+    · exact ht z hm
+
+/-- Every non-exceptional first left marker output contains a
+literal coefficient of residue5..8. This is analytic in the
+arbitrary repetition length n: a1/2 use last; a3/a8 with n>0
+use internal repeated 2a; a4..7 use the second coefficient. -/
+theorem marker_first_mid_witness (a n : Nat) (ha : 1≤a) (ha' : a≤8)
+    (hne : ¬(n=0∧(a=3∨a=8))) :
+    ∃ q∈markerSixFirstOutput a n,5≤q%10∧q%10≤8 := by
+  by_cases h2 : a≤2
+  · exact ⟨a+6,by simp [markerSixFirstOutput],by omega,by omega⟩
+  by_cases h3 : a=3
+  · have hn : n≠0 := fun h=>hne ⟨h,Or.inl h3⟩
+    exact ⟨2*a,by simp [markerSixFirstOutput,List.mem_replicate,hn],by omega,by omega⟩
+  by_cases h7 : a≤7
+  · exact ⟨a+1,by simp [markerSixFirstOutput],by omega,by omega⟩
+  have h8 : a=8 := by omega
+  have hn : n≠0 := fun h=>hne ⟨h,Or.inr h8⟩
+  exact ⟨2*a,by simp [markerSixFirstOutput,List.mem_replicate,hn],by omega,by omega⟩
+
+/-- Exact original second anchored LEFT low criterion for a
+head10 phase6 marker cap. First output has head1, hence next
+step flat. All nonexceptional (a,n) are ruled out analytically
+by one mid-residue source coefficient. The two singleton cases
+are checked exact original finite leftUpdate, no bounded scan. -/
+theorem phase6_marker_second_left_low_iff (C : LimitCap) (hp : Physical (C.word 1))
+    (hx : C.symbol=6) (a q : Nat) (r : List Nat)
+    (he : C.left=[10]++q::r) (ha : 1≤a) (ha' : a≤8)
+    (hq : OffsetLetter a q) (hr : OffsetBody a r) :
+    LowPairs (capAt C 2).left ↔ r.length=0∧(a=3∨a=8) := by
+  let D := advance C
+  have hs : StableSix C := Or.inl hx
+  have hD := advance_cert C hp hs
+  have hpD : Physical (D.word 1) := hD.physical
+  have hsD : StableSix D := hD.stable
+  obtain ⟨hgC,hleft⟩ := head10_marker_phase6_left C hp hx a q r he ha ha' hq hr
+  have hleftD : D.left=markerSixFirstOutput a r.length := hleft
+  have hxD : D.symbol=12 := by
+    change (advance C).symbol=12
+    rw [hD.toggle,hx]
+    rfl
+  have hhead : D.left=1::([a+1]++List.replicate r.length (2*a)++[a+6]) := hleftD
+  have hgD := physical_head_one_flat D hpD hsD _ hhead
+  change LowPairs (advance D).left ↔ _
+  constructor
+  · intro hLow
+    apply Classical.byContradiction
+    intro hne
+    obtain ⟨z,hz,hz1,hz2⟩ := marker_first_mid_witness a r.length ha ha' hne
+    have hseg := (advance_port_segments D hpD hsD).1
+    rw [hgD,hleftD,hxD] at hseg
+    have havoid := flat_segment_low_avoids_mid hseg (by decide) (by decide) hLow
+    exact havoid z (by simp [hz]) ⟨hz1,hz2⟩
+  · rintro ⟨hn,h3|h8⟩
+    · have he := advance_left_update D hpD hsD
+      rw [hleftD,hxD,hn,h3] at he
+      have hval : leftUpdate (markerSixFirstOutput 3 0) 12=[2,9,9,5] := by decide +kernel
+      rw [he,hval]
+      simp [LowPairs]
+    · have he := advance_left_update D hpD hsD
+      rw [hleftD,hxD,hn,h8] at he
+      have hval : leftUpdate (markerSixFirstOutput 8 0) 12=[3,9,9,6] := by decide +kernel
+      rw [he,hval]
+      simp [LowPairs]
+
+#print axioms head10_marker_phase6_left
+#print axioms physical_head_one_flat
+#print axioms flat_mid_residue_high
+#print axioms flat_segment_low_avoids_mid
+#print axioms marker_first_mid_witness
+#print axioms phase6_marker_second_left_low_iff
+end Fusion196.LiteralPhase6MarkerSecondLeft
