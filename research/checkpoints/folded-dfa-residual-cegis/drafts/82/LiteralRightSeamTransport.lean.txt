@@ -1,0 +1,107 @@
+import LiteralRightCentralTransport
+namespace Fusion196.LiteralRightSeamTransport
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitPorts Fusion196.LiteralLimitLedger
+open Fusion196.LiteralStableNormalize Fusion196.LiteralNormalizedCycle Fusion196.LiteralNormalizeCommute
+open Fusion196.LiteralRightCentralTransport Fusion196.LiteralSixRightPhase
+open Fusion196.LiteralSplitMaximalRuns Fusion196.LiteralSixRightRun
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Removing the contiguous marked label at the start of the
+right cap cannot eat a nonempty opposed run, or a same-label run
+behind a genuine non-marked seam. That seam is preserved if the
+run is same-label. -/
+theorem strip_right_preserves_run (x y n : Nat) (hn : 0<n)
+    (p q : List Nat) (hsep : y≠x∨∃ z∈p,z≠x) :
+    ∃ r : List Nat,(stripHead x (p++List.replicate n y++q)).2=r++List.replicate n y++q ∧
+      (y=x→∃ z∈r,z≠x) := by
+  induction p with
+  | nil =>
+    have hne : y≠x := by rcases hsep with h|h; exact h; simp at h
+    cases n with
+    | zero => omega
+    | succ n =>
+      refine ⟨[],?_,fun h=>False.elim (hne h)⟩
+      simp [List.replicate_succ,stripHead,hne]
+  | cons a p ih =>
+    by_cases ha : a=x
+    · have hsep' : y≠x∨∃ z∈p,z≠x := by
+        rcases hsep with he|⟨z,hz,hne⟩
+        · exact Or.inl he
+        · rcases List.mem_cons.mp hz with he|he
+          · exact False.elim (hne (he.trans ha))
+          · exact Or.inr ⟨z,he,hne⟩
+      obtain ⟨r,hr,hsep''⟩ := ih hsep'
+      refine ⟨r,?_,hsep''⟩
+      simpa [ha,stripHead,List.append_assoc] using hr
+    · refine ⟨a::p,?_,fun _=>⟨a,by simp,ha⟩⟩
+      simp [stripHead,ha]
+
+/-- Finite transport through the exact normalized marking:
+a seam condition at every specified untrimmed coordinate is
+necessary only in same-phase case. Opposed phase always survives
+the canonical right trim. No infinite seam recurrence assumed. -/
+theorem finite_normalized_right_run (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C)
+    (x D m : Nat) (hx : x=6∨x=12) (hm : 0<m) (p q : List Nat)
+    (he : C.right.pairs=p++List.replicate (m+2*D) x++q)
+    (hseam : ∀ d≤D,alternatingLabel x d≠(capAt C d).symbol ∨
+      ∃ z∈(capAt C d).right.pairs.take (p.length+2*d),z≠(capAt C d).symbol) :
+    ∀ d≤D,∃ p' q' : List Nat,
+      (normAt (normalize C) d).right.pairs=
+        p'++List.replicate (m+2*(D-d)) (alternatingLabel x d)++q' ∧
+      (alternatingLabel x d=(normAt (normalize C) d).symbol→
+        ∃ z∈p',z≠(normAt (normalize C) d).symbol) := by
+  intro d hd
+  obtain ⟨a,b,hab,ha⟩ := right_run_finite_horizon C hp hs x D m hx p q he d hd
+  have hsep := hseam d hd
+  have htake : (capAt C d).right.pairs.take (p.length+2*d)=a := by
+    rw [hab,←ha,List.append_assoc,List.take_left]
+  rw [htake] at hsep
+  obtain ⟨r,hr,hsep'⟩ := strip_right_preserves_run (capAt C d).symbol (alternatingLabel x d)
+    (m+2*(D-d)) (by omega) a b hsep
+  rw [←normalize_capAt_eq_normAt C hp hs d]
+  refine ⟨r,b,?_,hsep'⟩
+  change (stripHead (capAt C d).symbol (capAt C d).right.pairs).2=_
+  rw [hab]; exact hr
+
+theorem opposite_phase_persists (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C)
+    (x d : Nat) (hx : x=6∨x=12) (hne : x≠C.symbol) :
+    alternatingLabel x d≠(capAt C d).symbol := by
+  rw [capAt_symbol_parity C hp hs d]
+  unfold alternatingLabel
+  by_cases h : d%2=0
+  · simp [h,hne]
+  · simp only [if_neg h]
+    intro he
+    have h' := congrArg toggleSix he
+    rw [toggleSix_involution x hx,toggleSix_involution C.symbol hs] at h'
+    exact hne h'
+
+/-- Opposed phase requires NO extra seam survival hypothesis:
+over any prescribed finite horizon, central descendants remain
+opposite and survive canonical normalization. This is a literal
+subrun statement, not maximal-run Parent genealogy. -/
+theorem opposed_finite_normalized_right_run (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C)
+    (x D m : Nat) (hx : x=6∨x=12) (hm : 0<m) (hne : x≠C.symbol)
+    (p q : List Nat) (he : C.right.pairs=p++List.replicate (m+2*D) x++q) :
+    ∀ d≤D,∃ p' q' : List Nat,
+      (normAt (normalize C) d).right.pairs=
+        p'++List.replicate (m+2*(D-d)) (alternatingLabel x d)++q' ∧
+      alternatingLabel x d≠(normAt (normalize C) d).symbol := by
+  intro d hd
+  obtain ⟨u,v,hu,_⟩ := finite_normalized_right_run C hp hs x D m hx hm p q he
+    (fun e _=>Or.inl (opposite_phase_persists C hp hs x e hx hne)) d hd
+  refine ⟨u,v,hu,?_⟩
+  rw [←normalize_capAt_eq_normAt C hp hs d]
+  exact opposite_phase_persists C hp hs x d hx hne
+
+#print axioms strip_right_preserves_run
+#print axioms finite_normalized_right_run
+#print axioms opposite_phase_persists
+#print axioms opposed_finite_normalized_right_run
+end Fusion196.LiteralRightSeamTransport

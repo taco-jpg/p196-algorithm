@@ -1,0 +1,142 @@
+import LiteralSixRightPhase
+namespace Fusion196.LiteralRightCentralTransport
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitPorts Fusion196.LiteralLimitLedger
+open Fusion196.LiteralGrowthPrefixRewrite Fusion196.LiteralNormalizedTrimEndpoints
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Exact original middle emission in ANY three consecutive
+stable6/12 input letters, with genuine adjacent transitions. -/
+theorem stable_triple_emit (x : Nat) (hx : x=6∨x=12)
+    {s u v t : State} (h1 : Transition s x u) (h2 : Transition u x v)
+    (h3 : Transition v x t) (hl : s.low≤1) :
+    emit u x v.high=toggleSix x := by
+  have hlow := congrArg State.low h1.2.2.2.2
+  change u.low=(x+s.low)/10 at hlow
+  have hh1 := h2.2.2.2.1
+  change (x+v.high)/10=u.high at hh1
+  have hh2 := h3.2.2.2.1
+  change (x+t.high)/10=v.high at hh2
+  have ht := h3.2.2.1
+  have hv := h2.2.2.1
+  have hu : u.high=x/10 := hh1.symm.trans (stable_carry_reset x v.high hx hv)
+  have hv' : v.high=x/10 := hh2.symm.trans (stable_carry_reset x t.high hx ht)
+  have hu' : u=nextState s x (x/10) := by rw [←hu]; exact h1.2.2.2.2
+  have hsEq : nextState s x (x/10)=stablePort s.overflow x := by
+    have hreset : (x+s.low)/10=x/10 := stable_carry_reset x s.low hx hl
+    simp [nextState,stablePort,hreset]
+  rw [hu',hsEq,hv']
+  rcases hx with rfl|rfl <;> by_cases hg : s.overflow=0 <;> simp [emit,stablePort,toggleSix,hg]
+
+/-- A homogeneous run of n+2 literal stable inputs emits n
+known central stable outputs. Both boundary outputs are kept
+verbatim; no terminal carry is guessed. -/
+theorem stable_segment_central (x n : Nat) (hx : x=6∨x=12)
+    {s t : State} {ys : List Nat}
+    (h : Segment s (List.replicate (n+2) x) ys t) (hl : s.low≤1) :
+    ∃ a b,ys=a::List.replicate n (toggleSix x)++[b] := by
+  induction n generalizing s ys t with
+  | zero =>
+    simp only [List.replicate_succ,List.replicate_zero] at h
+    cases h with
+    | cons h1 htail =>
+      cases htail with
+      | cons h2 hn =>
+        cases hn
+        exact ⟨_,_,rfl⟩
+  | succ n ih =>
+    rw [show n+1+2=(n+2)+1 by omega,List.replicate_succ] at h
+    cases h with
+    | @cons _ u _ _ _ zs h1 ht =>
+      have hu := segment_end_low_bit (Segment.cons h1 (Segment.nil _)) hl
+      obtain ⟨a,b,he⟩ := ih ht hu
+      rw [List.replicate_succ,List.replicate_succ] at ht
+      cases ht with
+      | @cons _ v _ _ _ ws h2 ht2 =>
+        cases ht2 with
+        | @cons _ w _ _ _ rs h3 ht3 =>
+          have hm := stable_triple_emit x hx h1 h2 h3 hl
+          have ha : emit u x v.high=a := (List.cons.inj he).1
+          refine ⟨emit s x u.high,b,?_⟩
+          rw [he,←ha,hm]
+          rfl
+
+/-- Exact original right-side central run transport. In the
+anchored unnormalized right cap, the central run loses two
+copies and moves its prefix cut rightwards by exactly two slots
+(one marked boundary output + discarded boundary copy). The
+literal terminal-extra and center are kept. -/
+theorem advance_right_run_central (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C)
+    (x n : Nat) (hx : x=6∨x=12) (p q : List Nat)
+    (he : C.right.pairs=p++List.replicate (n+2) x++q) :
+    ∃ p' q' : List Nat,
+      (advance C).right.pairs=p'++List.replicate n (toggleSix x)++q' ∧
+      p'.length=p.length+2 ∧
+      ∃ t zs, Terminal t C.right.center ∧
+        (advance C).right=⟨zs++(terminalExtra t C.right.center).toList,terminalCenter t C.right.center⟩ := by
+  obtain ⟨t,ys,hseg,ht,hout⟩ := (advance_port_segments C hp hs).2
+  rw [he] at hseg
+  have hi : C.symbol::(p++List.replicate (n+2) x++q)=
+      (C.symbol::p)++(List.replicate (n+2) x++q) := by simp [List.append_assoc]
+  rw [hi] at hseg
+  obtain ⟨u,zs,ws,hpre,hrest,hy⟩ := segment_split_prefix hseg
+  obtain ⟨v,ms,ns,hm,hpost,hw⟩ := segment_split_prefix hrest
+  have hl : u.low≤1 := segment_end_low_bit hpre (by
+    change C.symbol/10≤1; rcases hs with h|h <;> omega)
+  obtain ⟨a,b,hms⟩ := stable_segment_central x n hx hm hl
+  refine ⟨zs++[a],[b]++ns++(terminalExtra t C.right.center).toList,?_,?_,t,ys,ht,hout⟩
+  · rw [hout,hy,hw,hms]; simp [List.append_assoc]
+  · have hlen := segment_pair_length hpre
+    simp at hlen ⊢
+    omega
+
+def alternatingLabel (x d : Nat) : Nat := if d%2=0 then x else toggleSix x
+
+theorem alternating_label_stable (x d : Nat) (hx : x=6∨x=12) :
+    alternatingLabel x d=6∨alternatingLabel x d=12 := by
+  rcases hx with rfl|rfl <;> by_cases h : d%2=0 <;> simp [alternatingLabel,toggleSix,h]
+
+theorem alternating_label_succ (x d : Nat) (hx : x=6∨x=12) :
+    alternatingLabel x (d+1)=toggleSix (alternatingLabel x d) := by
+  unfold alternatingLabel
+  by_cases h : d%2=0
+  · have h' : (d+1)%2≠0 := by omega
+    simp [h,h']
+  · have h' : (d+1)%2=0 := by omega
+    simp [h,h',toggleSix_involution _ hx]
+
+/-- Finite horizon quantitative transport: reserve 2D copies,
+and every original anchored descendant central subrun is at
+the specified exact reverse-independent right position p.len+2d,
+with m+2(D-d) remaining copies. This is pointwise exact
+coordinates on the SAME deterministic capAt path, not choices
+of unrelated later occurrences or a perpetual ancestry. -/
+theorem right_run_finite_horizon (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C)
+    (x D m : Nat) (hx : x=6∨x=12) (p q : List Nat)
+    (he : C.right.pairs=p++List.replicate (m+2*D) x++q) :
+    ∀ d≤D,∃ p' q' : List Nat,
+      (capAt C d).right.pairs=p'++List.replicate (m+2*(D-d)) (alternatingLabel x d)++q' ∧
+      p'.length=p.length+2*d := by
+  intro d hd
+  induction d with
+  | zero => exact ⟨p,q,by simpa [capAt,alternatingLabel] using he,by omega⟩
+  | succ d ih =>
+    obtain ⟨a,b,hab,ha⟩ := ih (by omega)
+    have hD := capAt_physical_stable C hp hs d
+    have he' : (capAt C d).right.pairs=a++List.replicate ((m+2*(D-(d+1)))+2) (alternatingLabel x d)++b := by
+      rw [hab,show m+2*(D-d)=m+2*(D-(d+1))+2 by omega]
+    obtain ⟨p',q',hr,hp',_⟩ := advance_right_run_central _ hD.1 hD.2
+      (alternatingLabel x d) (m+2*(D-(d+1))) (alternating_label_stable x d hx) a b he'
+    exact ⟨p',q',by simpa [capAt,alternating_label_succ x d hx] using hr,by omega⟩
+
+#print axioms stable_triple_emit
+#print axioms stable_segment_central
+#print axioms advance_right_run_central
+#print axioms alternating_label_stable
+#print axioms alternating_label_succ
+#print axioms right_run_finite_horizon
+end Fusion196.LiteralRightCentralTransport

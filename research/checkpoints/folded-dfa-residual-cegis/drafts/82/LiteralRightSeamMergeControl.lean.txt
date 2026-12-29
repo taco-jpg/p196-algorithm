@@ -1,0 +1,97 @@
+import LiteralRightSeamTransport
+namespace Fusion196.LiteralRightSeamMergeControl
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralLimitPorts Fusion196.LiteralLimitLedger
+open Fusion196.LiteralStableNormalize Fusion196.LiteralNormalizedCycle
+open Fusion196.LiteralGrowthCarry Fusion196.LiteralBandSegment Fusion196.LiteralSegmentFunctional
+open Fusion196.UnaryExponentPeriod
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Local same-phase split/merge control. These starting caps
+vary with n and are not a fixed-cap cofinal trajectory, nor
+claimed Safe or actually entered by196. -/
+def rightMergeCap (n : Nat) : LimitCap :=
+  ⟨[10],6,⟨15::List.replicate (n+2) 6,none⟩⟩
+
+theorem right_merge_cap_physical (n : Nat) : Physical ((rightMergeCap n).word 1) := by
+  simp [rightMergeCap,LimitCap.word,bandFamily,Physical,PrefixValid,
+    Agent107.FoldedDFA.Encoding.CenterValid,List.mem_replicate]
+
+theorem right_merge_cap_canonical (n : Nat) : CanonicalCore (rightMergeCap n) := by
+  simp [CanonicalCore,rightMergeCap]
+
+theorem right_merge_cap_growth (n : Nat) : sampleOverflow (rightMergeCap n)=1 := by
+  rw [sample_overflow_left_clock _ (right_merge_cap_physical n) (Or.inl rfl)]
+  simp [rightMergeCap,leftClock,carryStep]
+
+def mergePort1 : State := ⟨1,0,1,7,true⟩
+def mergePort2 : State := ⟨1,1,0,5,true⟩
+
+/-- The displayed actual linked original growth edges swallow
+the literal separator15, not just independently allowed row
+emissions. -/
+theorem right_growth_seam_segment :
+    Segment (stablePort 1 6) [6,15,6] [12,12,12] (stablePort 1 6) := by
+  refine Segment.cons (show Transition (stablePort 1 6) 6 mergePort1 by decide) ?_
+  refine Segment.cons (show Transition mergePort1 15 mergePort2 by decide) ?_
+  exact Segment.cons (show Transition mergePort2 6 (stablePort 1 6) by decide) (Segment.nil _)
+
+theorem right_merge_segment (n : Nat) :
+    Segment (stablePort 1 6) (6::15::List.replicate (n+2) 6)
+      (List.replicate (n+4) 12) (stablePort 1 6) := by
+  have hloop : Transition (stablePort 1 6) 6 (stablePort 1 6) := by decide
+  have h := segment_append right_growth_seam_segment (segment_repeat hloop (n+1))
+  have he : emit (stablePort 1 6) 6 (stablePort 1 6).high=12 := by decide
+  rw [he] at h
+  have hrep : List.replicate (n+4) 12=[12,12,12]++List.replicate (n+1) 12 := by
+    rw [show n+4=3+(n+1) by omega,←List.replicate_append_replicate]
+    rfl
+  rw [hrep,List.replicate_succ]
+  simpa [List.replicate_succ] using h
+
+theorem right_merge_actual_image (n : Nat) :
+    (advance (rightMergeCap n)).right=⟨List.replicate (n+4) 12,some 12⟩ := by
+  let C := rightMergeCap n
+  have hp := right_merge_cap_physical n
+  have hs : StableSix C := Or.inl rfl
+  obtain ⟨t,ys,hseg,ht,hout⟩ := (advance_port_segments C hp hs).2
+  have hg : sampleOverflow C=1 := right_merge_cap_growth n
+  rw [hg] at hseg
+  change Segment (stablePort 1 6) (6::15::List.replicate (n+2) 6) ys t at hseg
+  change Terminal t none at ht
+  have hend : Terminal (stablePort 1 6) none := by decide
+  obtain ⟨hys,ht'⟩ := segment_terminal_unique hseg (right_merge_segment n) ht hend
+  rw [hout,hys,ht']
+  change (⟨List.replicate (n+4) 12++(terminalExtra (stablePort 1 6) none).toList,
+    terminalCenter (stablePort 1 6) none⟩ : Word)=_
+  have hte : terminalExtra (stablePort 1 6) none=none := by decide
+  have htc : terminalCenter (stablePort 1 6) none=some 12 := by decide
+  simp [hte,htc]
+
+/-- The separator disappears after one true growth and canonical
+right trim absorbs the ENTIRE former distinct same-phase domain.
+Even an arbitrarily long initial separated run does not force
+same-phase seam survival over a one-step window. -/
+theorem right_merge_normalized_empty (n : Nat) :
+    (normAdvance (rightMergeCap n)).right.pairs=[] := by
+  have hphase : (advance (rightMergeCap n)).symbol=12 :=
+    (advance_cert _ (right_merge_cap_physical n) (Or.inl rfl)).toggle
+  unfold normAdvance normalize
+  rw [right_merge_actual_image,hphase]
+  change (stripHead 12 (List.replicate (n+4) 12)).2=[]
+  have h (k : Nat) : (stripHead 12 (List.replicate k 12)).2=[] := by
+    induction k with
+    | zero => rfl
+    | succ k ih => simp [List.replicate_succ,stripHead,ih]
+  exact h _
+
+#print axioms right_merge_cap_physical
+#print axioms right_merge_cap_canonical
+#print axioms right_merge_cap_growth
+#print axioms right_growth_seam_segment
+#print axioms right_merge_segment
+#print axioms right_merge_actual_image
+#print axioms right_merge_normalized_empty
+end Fusion196.LiteralRightSeamMergeControl
