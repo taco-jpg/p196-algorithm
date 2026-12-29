@@ -21,3 +21,15 @@ The only external project import is `P196.Foundations.LychrelDigitSums`. The ori
 | StrideCounts | [failed](logs/StrideCounts-01/compile.log) | [4.679, 2.076, 1.191](logs/StrideCounts-02) | [4](logs/StrideCounts-02/audit.log) |
 
 Each logs folder contains the actual commands, absolute environment and exit codes, original logs, checked source snapshots and object hashes. Empty native stdout is intentional. Source and audit files are stored with an additional .txt extension. In a fresh isolated root, remove that extension on the selected Lean copies and supply the above Foundation object in its module path. Set LEAN_PATH to the isolated root. The commands for each new module in dependency order are recorded in compile.json, replay.json and audit.json. The runner is [preserved](gate.py.txt). Compressed accepted objects are provided under P196/Direct196Overflow so consumers can reuse them directly. No main build, registration, official catalog integration or independent review is claimed.
+
+## Extension 2. An exact measurable obstruction at time t
+
+[CanonicalGap](P196/Direct196Overflow/CanonicalGap.lean.txt) consumes the checked CarryPartition object unchanged. Remove the outer two zero ports on each end and read c(2),...,c(L−1) as decimal digits, units first. Call the resulting ordinary value C. The theorem `binary_quotient` proves that C has exactly L−2 digits, is a positive palindrome, and uses only zero and one. Reflection follows by induction from the previously checked column identity.
+
+In `exact_gap`, for n = value d L, summing that identity against powers of ten yields
+
+    n = reverse10 n + 99 C.
+
+Indeed the two port sums have values 100 C and C because the two extreme ports on both ends vanish. At even L, C has even width, hence 11 divides C. The Foundation result `AstraModular.even_width_palindromic_overflow_dvd121` already gives 121 dividing **step n**. Combining sum and difference gives `actual196_even_obstruction` directly on the preceding **n = orbit 196 t**. Both n and its reversal must be divisible by 121, while their difference is divisible by 1089. This applies to the same p,d hypotheses as before plus even L. No divisibility by 121 for all actual orbit values is asserted.
+
+[Original compile, replay, imported audit, all logs and hashes](logs/CanonicalGap-01) passed in 7.735, 3.311 and 1.190 seconds respectively on the first attempt. All three endpoints use only the standard three axioms. No prior target was rebuilt or replayed.
