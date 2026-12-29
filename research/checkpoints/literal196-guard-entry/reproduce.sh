@@ -24,7 +24,7 @@ for name,p in pins['peer'].items():
 PY
 export LEAN_PATH="$work:$P196_OBJECTS"
 cd "$work"
-for mod in WidthFiveEntry AttachTail ShortGuardEight; do
+for mod in WidthFiveEntry AttachTail ShortGuardEight WidthFiveSwitch; do
   cp "$src/$mod.lean.in" "$mod.lean"
   cp "$src/${mod}Audit.lean.in" "${mod}Audit.lean"
   lean -j2 -o "$mod.olean" "$mod.lean"

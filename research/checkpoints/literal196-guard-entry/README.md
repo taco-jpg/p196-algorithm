@@ -1,6 +1,6 @@
 # Entering a tail guard at the first five-digit state of 196
 
-**P196 is open.** Three Lean 4.19.0 modules establish the exact initialization of a proposed guarded search. They remove one documented false path. The outstanding task is a proof that every required learner cell is disjoint from all guarded bad inputs at widths of at least five.
+**P196 is open.** Four Lean 4.19.0 modules establish the exact initialization of a proposed guarded search. They remove one documented false path. The outstanding task is a proof that every required learner cell is disjoint from all guarded bad inputs at widths of at least five.
 
 ## The first five folds
 
@@ -31,6 +31,12 @@ All declarations below are in `Fusion196.Entry`.
 
 `guard8_exact` proves the equivalence on every word. `guard8_seed` and `guard8_closed` supply the two independent guarded-product premises. `guard8_mixed` supplies the center-16 condition for [15] followed by any nonempty list, as requested for the [mixed-word restriction](https://github.com/taco-jpg/p196-algorithm/pull/530). No minimum-state claim is made.
 
+## A false path at the very next width
+
+[WidthFiveSwitch](WidthFiveSwitch.lean.in) tests the proposed width-five substitute from the author of [PR513](https://github.com/taco-jpg/p196-algorithm/pull/513). The genuine source 13783 has fold ([4,11],some 14) and produces 52514. The substitute 10723 has fold ([4,2],some 14), produces 43424 and then the palindrome 85858. The rows agree on width, first-letter cell, center and the next value modulo nine.
+
+`residual_conflict` proves a guarded bad path in the first-letter learner and proves that no consistent six-row bad path exists from 196. The actual 196 sequence never branches this way. More generally `cut_distinct` shows that a learner separated for `installed P` must distinguish [4,11] and [4,2] whenever P admits the substitute and its successor. This is a conditional necessary transition inequality for a learner. It makes no claim that both words belong to an arbitrary strengthened guard.
+
 ## Evidence and reproduction
 
 The base is `24312e308a8bac32b6d3105f1531c98e688690c3`. [providers.json](providers.json) records the unchanged sources and imported objects. All 29 main source and object pins matched the existing join manifest. The four concurrent module sources matched its published checksums. Existing dependencies were used read-only. Compilation, same-object replay by lean4checker v4.19.0 at `e11f65c651edd58d68ba260015d2bfde5102cd7f`, and fresh imported endpoint checks all exited zero. Each audited declaration uses a subset of propext, Classical.choice and Quot.sound.
@@ -40,5 +46,6 @@ The base is `24312e308a8bac32b6d3105f1531c98e688690c3`. [providers.json](provide
 | WidthFiveEntry | [134.9613 s](receipts/WidthFiveEntry.3.compile.log) | [61.4758 s](receipts/WidthFiveEntry.3.replay.log) | [6 endpoints](receipts/WidthFiveEntry.3.audit.log) |
 | AttachTail | [3.4437 s](receipts/AttachTail.1.compile.log) | [2.2859 s](receipts/AttachTail.1.replay.log) | [9 endpoints](receipts/AttachTail.1.audit.log) |
 | ShortGuardEight | [11.5988 s](receipts/ShortGuardEight.2.compile.log) | [2.8448 s](receipts/ShortGuardEight.2.replay.log) | [5 endpoints](receipts/ShortGuardEight.2.audit.log) |
+| WidthFiveSwitch | [498.925 s](receipts/WidthFiveSwitch.1.compile.log) | [24.038 s](receipts/WidthFiveSwitch.1.replay.log) | [8 endpoints](receipts/WidthFiveSwitch.1.audit.log) |
 
 Three failed elaborations are preserved in `attempts/` and `receipts/`. The successful proofs use only the pinned Lean toolchain. Checked objects are gzip-compressed and base64 encoded. To reproduce with the same imports, provide the main object root as `P196_OBJECTS`, the pinned join checkpoint directory as `JOINS`, and the official checker path as `CHECKER`, then run `bash reproduce.sh` here. The new sources stay outside the active build pending review. These are module-level checks, with no full-build claim.
