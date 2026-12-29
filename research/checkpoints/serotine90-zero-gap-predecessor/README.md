@@ -1,53 +1,35 @@
-# CP529 — global-hit interface accepted; G7 continuation
+# P196 CP530 — exact sixth-column constraint accepted
 
-P196 remains OPEN. Frozen acceptance is36 additional modules/67 distinct endpoints,68 reported entries, overlay77. One historical endpoint appears twice in the reported entries. Main94 modules 和 epsilon21 modules/39 endpoints remain unchanged.
+P196 OPEN. Main94 modules 和 epsilon21 modules/39 endpoints unchanged. This cut adds one verified module/two endpoints: additional37 modules,69 distinct endpoints,70 reported entries. Cut:2026-12-29 18:38:42UTC. Previous CP529 a86361bc2cb505dad83771aa8a9c8835195ab498.
 
-## Accepted global-hit interface
+## Accepted mathematics
 
-TerminalFourthLowGlobalInterface.terminal_contract_four_active 和 terminal_fourth_low_of_global_hit are fully verified. The original terminal contract makes column4 active. The literal Palindrome (orbit196(T+1)), SAME canonical D atT 和 final no-overflow imply every active D coefficient≤9.
+`Earlier000SevenSixthFourCandidates.flat_sixth_four_candidates` 和 `physical_flat_sixth_four_candidates` prove U5∈{4,5,6,7} from their exact original flat U/V/R scalar/physical carry conditions. Source6319adc647ddfcee440c8d811fa0379e78a03efa isolates seven small arithmetic contexts; both full13/11 public types 和 unchanged full audit6be7a97745bc0f298519a8184dd0e2737473c401 are preserved. Independent peer e4b2abd1d94a102115d0cdaf192997628534fdb5 passes24/24.
 
-Source4042864bb116ab4ed00c0f053ff4bf8f07789fa2 和 original object98746c994d1178c70e01edfe45b299a3b9a65d14 remain unchanged. Original source compilation1.943608668s 和 official SAME-object replay3.075964767s were reused exactly. Corrected complete audite8a9bba99819d12690c996d5adf9ff9dacad3d82 passed50.586396580s. Receiptc1c56264d2b23d5358c431bb90b0f810a8c4d649 binds all three stages. The audit adds only the required namespace; complete literal contracts remain unchanged. Permitted axioms: propext, Classical.choice, Quot.sound. Original source/object custody is CP528 carrier422e8098; CP529 carrier8cadd709 completes the audit evidence.
+Actual source compile67.080162130s, unchanged official SAME-object checker11.939636870s, complete imported literal type/axiom audit5.956212261s: all exit0. Receiptbf05281d2a771d51c7f28905a955ce4da259c329; objecta03d93f55551369c9846f5e6a299d3837acec9ee. Only propext/Classical.choice/Quot.sound. Carrier750425ed8089e5f7c74944938f46dabf0ef5c73e preserves exact source/object/audit/three original gates; no provider rebuilt or replayed.
 
-## G7 native outcomes
+This result supplies the contradiction lower side for the pending G7 actual ancestry, whose other side derives SAME U5≤2. The complete G7 exclusion remains pending. Earlier source7aba/object001516 remain preserved as the original unaccepted attempt in CP529. Hosted Compact fallback36bec7b6 is suppressed; no activation, parser, controller peer or native execution occurred.
 
-Original global actual source22ffb7af timed out210.141126977s with an empty log, receipt6ed88939. Maximum sampled CPU99.98s 和 RSS189157376B do not identify the failed phase or cause.
+## Exact unresolved GlobalActual
 
-Selected source02ce08f198e4aad06ab9d248c96c9366121194bb changes one arithmetic proof: Nat.sub_lt derives T−3<T directly from8≤T. The public type, full inherited result, imports, options 和 complete audit are identical. Delta2585078c 和 independent peer1246e45f10/10 bind the reversible72-byte edit. The selected attempt g7-global-actual-explicit-age-v2 is running at the frozen cut; collect its existing result.
+Pure source02ce08f198e4aad06ab9d248c96c9366121194bb/full audit7d491ab3a8378b28e32a20a47f12cdcd171fa441 remains unaccepted. Explicit-age compile receipt6a0d01240adee052026e9a88ab6d47832f103a84 timed out210.115742014s with empty log.
 
-Compact source7aba3d614209e9d5d10e9da613ebb5a60ae6d60d compiled160.953561843s, yielding object001516943ccdbd7c7b1ef04a3b271b974457a576,329056B, printed permitted axioms. Its unchanged official checker timed out210.091479718s; full audit was not invoked. Receiptae4d9faf48eee678dfce144e5b995358f3dbb35b records the partial outcome. This module is UNACCEPTED. Preserve the successful compilation 和 exact object. Incoming is investigating a genuinely smaller proof with identical public types/full audit; repeated identical compilation is unnecessary.
+Diagnostic6ce897db printed permitted principal-theorem axioms but the file exited1 because marker BaseIO/IO typing was inconsistent. Receipt695f6297f03feec48998dd827de891a9a6961d16. Corrected typed-marker sourcef2635619 subsequently timed out210.062608435s with no marker output, receipt4ad0f3cfe45f37edef45084b85208946849f5e4b. Empty-log failure causes remain UNKNOWN. Neither diagnostic is an acceptance. Carrierd8c79308a0e7a46e418eefae94c3dc0623c43512 preserves all three original failures, complete logs 和 raw observations.
 
-The compact theorem restricts SAME U5 to4/5/6/7 under the recorded flat carry equations. The pending SevenExcluded consumer combines it with the SAME ancestry bound U5≤2. This dependency is not an admitted G7 exclusion.
+Exact source import traversal selects43 unchanged original providers 和9 unchanged accepted overlay rows from216+78. Context6ae860efbf3bda87aed91ec52190a1c9b505880b; selection0463a4570650c33b020a41105c20de817d3eb8ad; builderf42c5e00. Standard runtime leaves, proofs, audits, driver, checker 和 resource caps remain unchanged. Focused independent control peer pending at cut. This selection is no proof of timeout cause or runtime improvement.
 
-A prior context materialization added one terminal newline. The existing byte guard rejected it before Lean, with zero native invocations. The same authenticated4392-byte context was then materialized exactly at a new path. Native limits remain180CPU/210wall/8GiB.
+## Source mathematics preserved
 
-## Original21 plus next-palindrome G7 wrapper — source only
+Root original21+hpal22 G7 wrapper931d2e00/fullf006 derives D3-low on SAME D, retains the whole original23 parent, independent0776ee5e24/24. Native pending.
 
-Root source931d2e005a7c36a2a705f63bd23c879a2731c3d0 和 full auditf006f6c8a5aeaa1a300e9b8362a6efa29683bc93 define Earlier000Terminal100SevenGlobalExcluded.actual196000_terminal100_seven_global_excluded.
+G9 original21 G4=4→G5=9 packetf990fa5e has independent8fd0e86030/30. New two-ancestor packet4aa264ca gives U/V/R5=8/16/14 和 matched Q4/S4/Q5/S5 arms4/11/4/11 or13/16/13/6, whole original21 parent/witness retained. Full12/14/21 sources/audits 和 author38/38 included; independent peer pending.
 
-The interface is original21+hpal22. The formerly supplied D3≤9 premise follows from accepted NineFourth, final no-overflow, GlobalLow 和4<Z on the SAME D. The draft calls pending original23 SevenExcluded 和 retains its entire result. Exact header/full-audit inverse comparisons pass. Independent peer/native remain pending. This differs from original22=original21+D3≤9; added D4/D5/D6, earliest-hit or alternate-witness assumptions are absent.
+G10 selected four-module packeta071c39e fixes the terminal hGL5 RHS0 (source92bcc6b9). Original peer53/54 failure 和 focused9/9 repair retained; public types/audits unchanged. New four-value packetca0df08c derives forbidden E4=3/8 for G4∈{2,7,11,16} under original G3=10, reuses accepted two_flat_bad_values with derived D4≤9, full8/8/10/23. Peer pending; native0.
 
-## Coordinated source mathematics
+G11 seven-ancestor packet89c86321 has independentb798bf6836/36, preserving SAME seven-row alternatives 和 original23 parent. Native0.
 
-G9 global735b09cc has independent31/31 peerd7b2bea7: G3=9 excludes G4=8/12/17 under original21+hpal22. SAME ordinary carries come from originalD2; D4-low comes from the accepted global interface.
+## Exact original custody
 
-G9 original21 packetf990fa5e derives G3=9,G4=4→G5=9, SAME E4=E5=14,B4=B5=9 和20 correlated ports, reusing accepted dual-nine at original G index5. The whole parent is retained; hpal/D3/D4/D5 premises are absent.
+NormalSixteen original1211952B/object26b51d4b is recoverable from already-published original commite0b285fc: two encoded parts, decoded hashes, gzip/CRC, original source/audit/receipted40835e 和 all three logs match. Index67adb742/bytesa29b0d33; no recompile, replay or replacement carrier. NineOneTwoFour FutureEntry remains SOURCE_ONLY in original queue82f2552a, with null object/receipt/nativefalse. Original37 coordination with633/833 is pending, no extraction at cut.
 
-G10/G4=3 packetfcbc2e06 preserves four complete modules/full audits. Its proposed original23 contradiction compares SAME U6≥8 with terminal reverseE6=1 和 E6≤8. Author58/58; independent/native pending at the cut. Later peer corrections must supersede selected source identities explicitly.
-
-G11 conditional1ed21b4b has independent33/33 peere689cd8a. G3=11,G4=11,G5=7,G6=2 reaches the exact accepted generic nine-tail contradiction on SAME Q at index6.
-
-G11 seventh-ancestor89c86321 retains seven matched (G5,U6,Q6,S6) alternatives:
-(7,5,9,4), (7,6,9,4), (7,7,10,5), (16,7,9,9), (16,7,0,10), (16,8,1,10), (16,9,2,11).
-It retains reverse6/7 correlations 和 the full original23 parent through existing A5/B2 inverse 和 A2 bound. Author42/42; independent/native pending.
-
-Actual Lean bodies, literal audits, arguments, original inputs 和 reviews are preserved. Source review does not confer kernel acceptance.
-
-## Exact recovery
-
-Native carrier8cadd7094e6e4a9b75788132f01e48b11edc069e is132317B/16 members, SHA256814c9ba212a0cf4458d8c69019864b5d721db9a7e2101ce3b96c603b7fa9c829, one ordered base64 part. It contains accepted GlobalLow audit completion 和 the unaccepted compact original object/stages, with exact earlier custody references.
-
-Root797 donor selection still requires full original NormalSixteen/NineOneTwoFour identities. Located FutureEntry remains source-only; public original queue82f2552a is preserved. Main 和 active workflows are unchanged.
-
-CP528 README scalar labels a3/b3 should read a/b: a=3,b=7,x=0. The original Lean statement 和 issue commentary already use the correct variables.
-
-STATE.json 和 RECOVERY.json retain the frozen active attempt, successful-stage preservation rules 和 outstanding obligations. Research continues.
+STATE.json, RECOVERY.json 和 ARTIFACTS530.json retain exact inputs, histories, pending source branches 和 recovery pins. A checkpoint is an intermediate publication. Continue active mathematics.
