@@ -99,3 +99,14 @@ Thus all admissible growing parents of the same target have the same central coe
 No other lift occurs. `growing_cut_test` gives a target-only exclusion and the exact forced weighted value on either outer fringe. Neighboring transitions and center closure are separate requirements for a physical inverse.
 
 The [first attempt](logs/ScalarLift-01) omitted v≤18 in the reverse implication for the upper lift. With f=9, v=19 satisfies the other proposed inequalities but cannot be a sum of two decimal digits. The [corrected six endpoints](logs/ScalarLift-02) passed strict compilation, default same-object replay and full literal imported audit in 4.392, 2.550 and 0.998 seconds using only propext, Classical.choice and Quot.sound. The gate used the same single-module workspace lock and pinned Lean 4.19.0. No older object was rebuilt.
+
+## Extension 9. Every disagreement is exactly nine
+
+[GrowingAmbiguity](P196/Direct196Overflow/GrowingAmbiguity.lean.txt) applies at **every** offset i<W and for both source width parities. Take any two admissible, complete growing images r→q and p→q. Theorem `growing_disagreement` proves that r(i)≠p(i) implies both of the adjacent residuals f(i), f(i+1) differ from 10 and
+
+* r(i) = p(i)+9 with the reflected carries respectively 1 and 0, or
+* p(i) = r(i)+9 with the reflected carries respectively 1 and 0 in that order.
+
+In `ten_iff_mismatch`, f(i+1)=10 detects precisely when the outgoing low carry differs from the incoming reflected carry. This forces r(i)=9. When only f(i)=10, `growing_coefficient` forces r(i)=q(i)+10 below 9 and r(i)+10=q(i) above 9. When both residues avoid 10 that theorem gives the exact equation r(i)+f(i)=q(i)+9 c(i). These statements use the entire actual growing image and do not require a common outer state.
+
+The [first proof attempt](logs/GrowingAmbiguity-01) left the output as an unfolded modular term in one hypothesis. [Specifying the same emitted digit explicitly](logs/GrowingAmbiguity-02) closed all four new endpoints in 13.387, 5.251 and 0.775 seconds. `image_law` uses only propext and Quot.sound. The other three use those and Classical.choice. Only the new module went through the shared verification queue.
