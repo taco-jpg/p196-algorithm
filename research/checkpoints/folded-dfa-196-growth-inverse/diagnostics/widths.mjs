@@ -8,7 +8,7 @@ function audit(){
   }
   function check(x){if(!x)throw Error('identity failure')}
   let out=[];
-  for(let L=1;L<=7;L++){
+  for(let L=1;L<=8;L++){
     let flat=new Map(),k=L>>1,total=0,growing=0,nines=0,repeated=0,rows=0;
     function visit(p){
       if(p.length<k){for(let x=p.length?0:1;x<=18;x++)visit(p.concat(x));return}
