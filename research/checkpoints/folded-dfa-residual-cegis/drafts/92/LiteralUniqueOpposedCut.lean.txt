@@ -1,0 +1,108 @@
+import LiteralZeroExtraGap
+import LiteralLexSeamFamily
+namespace Fusion196.LiteralUniqueOpposedCut
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralCanonicalCountConcat
+open Fusion196.LiteralOpposedAlternations Fusion196.LiteralZeroExtraGap Fusion196.LiteralOpposedChain
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem split_long_label (rs : List Run) (B x : Nat) (u v : List Nat)
+    (he : longLabels B rs=u++x::v) :
+    ∃ p r q,rs=p++r::q∧qualifies B r∧r.1=x∧longLabels B p=u∧longLabels B q=v := by
+  induction rs generalizing u with
+  | nil => simp [longLabels] at he
+  | cons r rs ih =>
+    rw [long_labels_cons] at he
+    by_cases h : qualifies B r
+    · rw [if_pos h] at he
+      cases u with
+      | nil =>
+        have hr := List.cons.inj he
+        exact ⟨[],r,rs,rfl,h,hr.1,rfl,hr.2⟩
+      | cons a u =>
+        have ht:=List.cons.inj he
+        obtain ⟨p,z,q,hp,hz,hzx,hu,hv⟩:=ih u ht.2
+        refine ⟨r::p,z,q,by simp [hp],hz,hzx,?_,hv⟩
+        rw [long_labels_cons,if_pos h,hu,ht.1]
+    · rw [if_neg h] at he
+      obtain ⟨p,z,q,hp,hz,hzx,hu,hv⟩:=ih u he
+      exact ⟨r::p,z,q,by simp [hp],hz,hzx,by rw [long_labels_cons,if_neg h,hu],hv⟩
+
+theorem split_long_unique (B : Nat) (p p' q q' : List Run) (r r' : Run)
+    (he : p++r::q=p'++r'::q') (hr : qualifies B r) (hr' : qualifies B r')
+    (hu : (longLabels B p).length=(longLabels B p').length) :
+    p=p'∧r=r'∧q=q' := by
+  induction p generalizing p' with
+  | nil =>
+    cases p' with
+    | nil =>
+      have h:=List.cons.inj he
+      exact ⟨rfl,h.1,h.2⟩
+    | cons a ps =>
+      have h:=List.cons.inj he
+      have ha : qualifies B a := h.1 ▸ hr
+      rw [long_labels_cons,if_pos ha] at hu
+      simp [longLabels] at hu
+  | cons a ps ih =>
+    cases p' with
+    | nil =>
+      have h:=List.cons.inj he
+      have ha : qualifies B a := h.1.symm ▸ hr'
+      rw [long_labels_cons,if_pos ha] at hu
+      simp [longLabels] at hu
+    | cons a' ps' =>
+      have h:=List.cons.inj he
+      have ha:=h.1
+      subst a'
+      rw [long_labels_cons,long_labels_cons] at hu
+      have hl : (longLabels B ps).length=(longLabels B ps').length := by
+        by_cases hq : qualifies B a
+        · rw [if_pos hq,if_pos hq,List.length_cons,List.length_cons] at hu;omega
+        · rw [if_neg hq,if_neg hq] at hu;exact hu
+      obtain ⟨hp,hr,hq⟩:=ih ps' h.2 hl
+      exact ⟨congrArg (List.cons a) hp,hr,hq⟩
+
+/-- Ordered decomposition at the unique change of the filtered
+long stable run sequence. Prefix/suffix are canonical run lists
+of the same literal interval, not arbitrary label subsequences. -/
+structure OpposedCut (rs : List Run) (B x y : Nat) where
+  pre : List Run
+  left : Run
+  gap : List Run
+  right : Run
+  post : List Run
+  word_eq : rs=pre++left::gap++right::post
+  left_qual : qualifies B left
+  right_qual : qualifies B right
+  left_label : left.1=x
+  right_label : right.1=y
+  pre_labels : longLabels B pre=List.replicate (longLabels B pre).length x
+  gap_labels : longLabels B gap=[]
+  post_labels : longLabels B post=List.replicate (longLabels B post).length y
+
+theorem opposed_cut_exists (rs : List Run) (B x y a b : Nat)
+    (he : longLabels B rs=List.replicate (a+1) x++List.replicate (b+1) y) :
+    Nonempty (OpposedCut rs B x y) := by
+  have hx : List.replicate (a+1) x=List.replicate a x++[x] := by
+    rw [show [x]=List.replicate 1 x by rfl,List.replicate_append_replicate]
+  have he' : longLabels B rs=List.replicate a x++x::List.replicate (b+1) y := by
+    rw [he,hx,List.append_assoc];rfl
+  obtain ⟨p,r,q,hr,hqual,hx,hp,hq⟩:=split_long_label rs B x (List.replicate a x) _ he'
+  have hq' : longLabels B q=[]++y::List.replicate b y := by simpa [List.replicate_succ] using hq
+  obtain ⟨s,z,t,hz,hqualz,hy,hs,ht⟩:=split_long_label q B y [] _ hq'
+  refine ⟨⟨p,r,s,z,t,?_,hqual,hqualz,hx,hy,?_,hs,?_⟩⟩
+  · rw [hr,hz]; simp [List.append_assoc]
+  · rw [hp,List.length_replicate]
+  · rw [ht,List.length_replicate]
+
+theorem opposed_cut_long_labels (rs : List Run) (B x y : Nat) (c : OpposedCut rs B x y) :
+    longLabels B rs=List.replicate ((longLabels B c.pre).length+1) x++
+      List.replicate ((longLabels B c.post).length+1) y := by
+  conv => lhs; rw [c.word_eq]
+  simp only [long_labels_append,long_labels_cons,if_pos c.left_qual,if_pos c.right_qual,c.gap_labels,c.left_label,c.right_label,List.nil_append]
+  conv => lhs; rw [c.pre_labels,c.post_labels]
+  have hx : List.replicate ((longLabels B c.pre).length+1) x=List.replicate (longLabels B c.pre).length x++[x] := by
+    rw [show [x]=List.replicate 1 x by rfl,List.replicate_append_replicate]
+  rw [hx]
+  simp [List.replicate_succ,List.append_assoc]
+end Fusion196.LiteralUniqueOpposedCut

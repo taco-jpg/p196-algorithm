@@ -1,0 +1,101 @@
+import LiteralReanchorBracket
+namespace Fusion196.LiteralReanchorFinal
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralCanonicalCountConcat Fusion196.LiteralCofinalRightSkeleton
+open Fusion196.LiteralOpposedAlternations Fusion196.LiteralOpposedChain Fusion196.LiteralUniqueOpposedCut Fusion196.LiteralOpposedFrameCut
+open Fusion196.LiteralReanchorPhysical Fusion196.LiteralReanchorBounds Fusion196.LiteralNestedReanchor Fusion196.LiteralReanchorBracket
+open Fusion196.LiteralCofinalSeamTrace Fusion196.LiteralHalfSeam Fusion196.LiteralChainInterval
+open Native610.OppositeVirtual
+open Native610.SixTemporalInterior (A toggle)
+open Native610.OppositePatch (separatorRaw)
+open Fusion196.PrefixHorizon
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem selected_inside {rs : List Run} {B x y : Nat} (c : OpposedCut rs B x y) (a m n : Nat) (S : Seam)
+    (he : renderRuns rs=List.replicate m S.left++S.body++List.replicate n S.right)
+    (ha : m≤a) :
+    a-m≤selectedPos a m c-c.left.2∧
+      selectedPos a m c+(renderRuns c.gap).length+c.right.2≤a+S.body.length+n := by
+  have h:=congrArg List.length (cut_render_factor c)
+  rw [he] at h
+  simp only [List.length_append,List.length_replicate] at h
+  unfold selectedPos
+  omega
+
+/-- Original outer frame step preserves the exact interval
+endpoint erosion. This is the coordinate frame, not a claim
+all interior canonical long run margins survive. -/
+theorem outer_frame_step (row : Row) (t a m n : Nat) (S : Seam)
+    (hp : HalfSep row t a S.left S.right m n S.body)
+    (hx : A S.left) (hy : A S.right) (hm : 3≤m) (hn : 3≤n) :
+    ∃ b u v,HalfSep row (t+1) b (seamNext S (rowOver row t)).left (seamNext S (rowOver row t)).right
+      u v (seamNext S (rowOver row t)).body∧
+      b-u=a-m+1∧
+      b+(seamNext S (rowOver row t)).body.length+v=a+S.body.length+n+rowOver row t-1∧
+      m≤u+2∧n≤v+2 := by
+  let g:=rowOver row t
+  let tr:=trimNext S g
+  have he:=tr.property.1
+  have hs:=half_seam_step row t a S.left S.right m n tr.val.1 tr.val.2.1 S.body tr.val.2.2 hx hy hm hn hp he
+  have hg:=row_over_bit row t
+  have hlen:=Native610.OppositeVirtual.separatorRaw_length S.left S.right S.body g (by dsimp [g];omega)
+  rw [he] at hlen
+  simp only [List.length_append,List.length_replicate] at hlen
+  have ha:=hp.1.1
+  refine ⟨a-1+g+tr.val.1,m+g+tr.val.1-2,n+g+tr.val.2.1-2,hs,?_,?_,?_,?_⟩
+  · dsimp only [g] at *;omega
+  · change a-1+g+tr.val.1+tr.val.2.2.length+(n+g+tr.val.2.1-2)=a+S.body.length+n+rowOver row t-1
+    dsimp only [g] at *;omega
+  · omega
+  · omega
+
+/-- The robust B+2 cut's original selected normalized descendant
+is physically contained in the true next outer frame. Therefore
+saturation of that outer frame at B transfers to the selected
+descendant; reanchor at threshold B within the same row. Spatial
+jump and actual two margin lower bounds are explicit. This is
+not yet equality with a separately selected global B interface. -/
+theorem robust_reanchor_in_outer (row : Row) (t a m n B : Nat) (S : Seam)
+    (hp : HalfSep row t a S.left S.right m n S.body)
+    (hx : A S.left) (hy : A S.right) (hne : S.left≠S.right) (hB : 1≤B)
+    (hm : B+2≤m) (hn : B+2≤n)
+    (c : OpposedCut (frameRuns S m n) (B+2) S.left S.right)
+    (hsat : gapSwitch B (seamNext S (rowOver row t)).left (seamNext S (rowOver row t)).right
+      (chosenRLE (seamNext S (rowOver row t)).body)=
+      jump (seamNext S (rowOver row t)).left (seamNext S (rowOver row t)).right) :
+    ∃ (Z : Seam) (b u v : Nat) (d : OpposedCut (frameRuns Z u v) B Z.left Z.right),
+      Z.left=toggle S.left∧Z.right=toggle S.right∧
+      HalfSep row (t+1) b Z.left Z.right u v Z.body∧
+      HalfSep row (t+1) (selectedPos b u d) Z.left Z.right d.left.2 d.right.2 (renderRuns d.gap)∧
+      selectedPos b u d+1≥selectedPos a m c∧
+      selectedPos b u d+(renderRuns d.gap).length≤selectedPos a m c+(renderRuns c.gap).length+1 := by
+  obtain ⟨A0,M,N,hout,hls,hrs,hM,hN⟩:=outer_frame_step row t a m n S hp hx hy (by omega) (by omega)
+  let T:=seamNext S (rowOver row t)
+  have hTL : A T.left := Native610.SixTemporalInterior.toggle_A _ hx
+  have hTR : A T.right := Native610.SixTemporalInterior.toggle_A _ hy
+  have hTne : T.left≠T.right := by
+    change toggle S.left≠toggle S.right
+    rcases hx with h|h <;> rcases hy with h'|h' <;> rw [h,h'] at hne ⊢ <;> first | exact False.elim (hne rfl) | decide
+  have htn : T.body.head?≠some T.left∧T.body.getLast?≠some T.right := (trimNext S (rowOver row t)).property.2
+  have hcanT:=frame_runs_canonical T M N (by omega) (by omega) hTne htn.1 htn.2
+  have hbig:=frame_opposed_eq_gap T B M N hTL hTR (by omega) (by omega)
+  change gapSwitch B T.left T.right (chosenRLE T.body)=jump T.left T.right at hsat
+  rw [hsat,show jump T.left T.right=1 by simp [jump,hTne]] at hbig
+  obtain ⟨b,u,v,Z,hZL,hZR,hZ,hl,hr,hu,hv,hnL,hnR,hwidth,hr',hZls,hZrs⟩:=selected_cut_step row t a m n (B+2) S hp hx hy (by omega) c
+  have hinside:=selected_inside c a m n S (frame_runs_render S m n) hp.1.1
+  have hleft : A0-M≤b-u := by omega
+  have hright : b+Z.body.length+v≤A0+T.body.length+N := by
+    change A0+T.body.length+N=a+S.body.length+n+rowOver row t-1 at hrs
+    omega
+  have hZL' : A Z.left := hZL.symm ▸ Native610.SixTemporalInterior.toggle_A _ hx
+  have hZR' : A Z.right := hZR.symm ▸ Native610.SixTemporalInterior.toggle_A _ hy
+  have hZne : Z.left≠Z.right := by
+    rw [hZL,hZR]
+    exact hTne
+  have hbu : B≤u := by have :=c.left_qual.2;omega
+  have hbv : B≤v := by have :=c.right_qual.2;omega
+  have hcanZ:=frame_runs_canonical Z u v (by omega) (by omega) hZne hnL hnR
+  have hZsat:=nested_saturation row (t+1) A0 M N b u v B T Z hout hZ hleft hright hcanT hcanZ (by omega) hZL' hZR' hZne hbu hbv
+  obtain ⟨d,hd,hlo,hhi⟩:=selected_reanchor_step row t a m n B S hp hx hy hne hB c Z b u v ⟨hZL,hZR⟩ hZ hu hv ⟨hl,hr'⟩ hZsat
+  exact ⟨Z,b,u,v,d,hZL,hZR,hZ,hd,hlo,hhi⟩
+end Fusion196.LiteralReanchorFinal

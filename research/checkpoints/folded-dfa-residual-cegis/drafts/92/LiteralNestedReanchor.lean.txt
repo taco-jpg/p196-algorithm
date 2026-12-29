@@ -1,0 +1,85 @@
+import LiteralReanchorBounds
+import LiteralOpposedConcat
+namespace Fusion196.LiteralNestedReanchor
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralCanonicalCountConcat
+open Fusion196.LiteralOpposedAlternations Fusion196.LiteralOpposedConcat Fusion196.LiteralOpposedChain
+open Fusion196.LiteralUniqueOpposedCut Fusion196.LiteralOpposedFrameCut Fusion196.LiteralReanchorPhysical Fusion196.LiteralReanchorBounds
+open Fusion196.LiteralCofinalSeamTrace Fusion196.LiteralHalfSeam Fusion196.LiteralSeamStock
+open Native610.OppositeVirtual
+open Native610.SixTemporalInterior (A toggle)
+open Native610.OppositePatch (separatorRaw)
+open Fusion196.PrefixHorizon
+open Fusion196.LiteralChainInterval
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem nested_literal_factor (xs p a q r b s : List Nat)
+    (ha : xs=p++a++q) (hb : xs=r++b++s)
+    (hL : p.length≤r.length) (hR : r.length+b.length≤p.length+a.length) :
+    ∃ p' q',a=p'++b++q'∧p'.length=r.length-p.length := by
+  have hlen : r.length-p.length+b.length≤a.length := by omega
+  have h (j : Nat) (hj : j<b.length) : a[r.length-p.length+j]?.getD 0=b[j]?.getD 0 := by
+    have h1 : xs[r.length+j]?.getD 0=a[r.length-p.length+j]?.getD 0 := by
+      rw [ha]
+      simp only [List.append_assoc]
+      rw [List.getElem?_append_right (by omega),List.getElem?_append_left (by omega)]
+      rw [show r.length+j-p.length=r.length-p.length+j by omega]
+    have h2 : xs[r.length+j]?.getD 0=b[j]?.getD 0 := by
+      rw [hb]
+      simp only [List.append_assoc]
+      rw [List.getElem?_append_right (by omega)]
+      rw [show r.length+j-r.length=j by omega,List.getElem?_append_left hj]
+    exact h1.symm.trans h2
+  exact ⟨a.take (r.length-p.length),a.drop (r.length-p.length+b.length),
+    exact_local_factor a b (r.length-p.length) hlen h,by simp;omega⟩
+
+theorem nested_half_frame (row : Row) (t a m n b u v : Nat) (S Y : Seam)
+    (hS : HalfSep row t a S.left S.right m n S.body)
+    (hY : HalfSep row t b Y.left Y.right u v Y.body)
+    (hL : a-m≤b-u) (hR : b+Y.body.length+v≤a+S.body.length+n) :
+    ∃ p q, renderRuns (frameRuns S m n)=p++renderRuns (frameRuns Y u v)++q∧
+      p.length=(b-u)-(a-m) := by
+  obtain ⟨pa,qa,hpa,hea⟩:=half_seam_pairs_factor_exact row t a S.left S.right m n S.body hS
+  obtain ⟨pb,qb,hpb,heb⟩:=half_seam_pairs_factor_exact row t b Y.left Y.right u v Y.body hY
+  have hwa:=frame_runs_render S m n
+  have hwb:=frame_runs_render Y u v
+  have hala : (rowOrbit row t).word.pairs=pa++renderRuns (frameRuns S m n)++qa := by rw [hwa];simpa [List.append_assoc] using hea
+  have halb : (rowOrbit row t).word.pairs=pb++renderRuns (frameRuns Y u v)++qb := by rw [hwb];simpa [List.append_assoc] using heb
+  rw [←hpb,←hpa]
+  apply nested_literal_factor _ pa _ qa pb _ qb hala halb (by omega)
+  rw [hpa,hpb,hwa,hwb]
+  simp only [List.length_append,List.length_replicate]
+  have h1:=hS.1.1
+  have h2:=hY.1.1
+  omega
+
+theorem frame_opposed_eq_gap (S : Seam) (B m n : Nat)
+    (hL : A S.left) (hR : A S.right) (hm : B≤m) (hn : B≤n) :
+    longOpposed B (frameRuns S m n)=gapSwitch B S.left S.right (chosenRLE S.body) := by
+  unfold longOpposed frameRuns
+  rw [long_labels_cons,if_pos (show qualifies B (S.left,m) from ⟨hL,hm⟩),
+    long_labels_append,long_labels_cons,if_pos (show qualifies B (S.right,n) from ⟨hR,hn⟩)]
+  rfl
+
+/-- If an exact physical subframe has both threshold-long opposite
+margins and is contained in a saturated larger original frame,
+then the subframe itself is saturated. No assumption that its
+newly selected interface has the literal same cap identity. -/
+theorem nested_saturation (row : Row) (t a m n b u v B : Nat) (S Y : Seam)
+    (hS : HalfSep row t a S.left S.right m n S.body)
+    (hY : HalfSep row t b Y.left Y.right u v Y.body)
+    (hL : a-m≤b-u) (hR : b+Y.body.length+v≤a+S.body.length+n)
+    (hcanS : Canonical (frameRuns S m n)) (hcanY : Canonical (frameRuns Y u v))
+    (hbig : longOpposed B (frameRuns S m n)≤1)
+    (hx : A Y.left) (hy : A Y.right) (hne : Y.left≠Y.right) (hu : B≤u) (hv : B≤v) :
+    gapSwitch B Y.left Y.right (chosenRLE Y.body)=jump Y.left Y.right := by
+  obtain ⟨p,q,he,_⟩:=nested_half_frame row t a m n b u v S Y hS hY hL hR
+  obtain ⟨cs,hcs,hew,hge⟩:=extend_literal_opposed p (renderRuns (frameRuns Y u v)) q (frameRuns Y u v) B hcanY rfl
+  have hEq:=canonical_render_injective _ _ hcanS hcs (he.trans hew.symm)
+  rw [←hEq] at hge
+  have hsame:=frame_opposed_eq_gap Y B u v hx hy hu hv
+  have hfloor:=gap_switch_ge B Y.left Y.right (chosenRLE Y.body)
+  have hj : jump Y.left Y.right=1 := by simp [jump,hne]
+  omega
+
+end Fusion196.LiteralNestedReanchor

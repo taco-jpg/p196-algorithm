@@ -1,0 +1,90 @@
+import LiteralUniqueOpposedCut
+namespace Fusion196.LiteralOpposedFrameCut
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralCanonicalCountConcat
+open Fusion196.LiteralOpposedAlternations Fusion196.LiteralUniqueOpposedCut
+open Fusion196.LiteralZeroExtraGap Fusion196.LiteralOpposedChain
+open Fusion196.LiteralChainInterval Fusion196.LiteralCofinalSeamTrace
+open Fusion196.LiteralRightRunSkeleton Fusion196.LiteralCofinalRightSkeleton
+open Native610.SixTemporalInterior (A)
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem cut_prefix_length_unique (rs : List Run) (B x y : Nat) (hne : x≠y)
+    (c d : OpposedCut rs B x y) :
+    (longLabels B c.pre).length=(longLabels B d.pre).length := by
+  have hc:=opposed_cut_long_labels rs B x y c
+  have hd:=opposed_cut_long_labels rs B x y d
+  have hh:=congrArg (labelCount x) (hc.symm.trans hd)
+  rw [label_count_append,label_count_append,label_count_replicate,label_count_replicate,
+    label_count_replicate,label_count_replicate] at hh
+  have hne' : y≠x := hne.symm
+  simp [hne',hne] at hh
+  omega
+
+theorem cut_components_unique (rs : List Run) (B x y : Nat) (hne : x≠y)
+    (c d : OpposedCut rs B x y) :
+    c.pre=d.pre∧c.left=d.left∧c.gap=d.gap∧c.right=d.right∧c.post=d.post := by
+  have hp:=cut_prefix_length_unique rs B x y hne c d
+  obtain ⟨hepre,heleft,hetail⟩:=split_long_unique B c.pre d.pre (c.gap++c.right::c.post)
+    (d.gap++d.right::d.post) c.left d.left (by simpa only [List.append_assoc,List.cons_append] using c.word_eq.symm.trans d.word_eq) c.left_qual d.left_qual hp
+  obtain ⟨hegap,heright,hepost⟩:=split_long_unique B c.gap d.gap c.post d.post c.right d.right
+    hetail c.right_qual d.right_qual (by rw [c.gap_labels,d.gap_labels])
+  exact ⟨hepre,heleft,hegap,heright,hepost⟩
+
+noncomputable def frameRuns (S : Seam) (m n : Nat) : List Run :=
+  (S.left,m)::(chosenRLE S.body++[(S.right,n)])
+
+theorem frame_runs_render (S : Seam) (m n : Nat) :
+    renderRuns (frameRuns S m n)=List.replicate m S.left++S.body++List.replicate n S.right := by
+  unfold frameRuns
+  simp only [renderRuns,render_append_runs,(chosen_rle_spec S.body).2,List.append_nil,List.append_assoc]
+
+theorem frame_runs_canonical (S : Seam) (m n : Nat)
+    (hm : 0<m) (hn : 0<n) (hne : S.left≠S.right)
+    (hhead : S.body.head?≠some S.left) (htail : S.body.getLast?≠some S.right) :
+    Canonical (frameRuns S m n) := by
+  have hc:=(chosen_rle_spec S.body).1
+  have he:=(chosen_rle_spec S.body).2
+  have hp : Canonical [(S.left,m)] := canonical_cons_of_head _ [] hm ⟨trivial,by simp⟩ (by simp)
+  have hq : Canonical [(S.right,n)] := canonical_cons_of_head _ [] hn ⟨trivial,by simp⟩ (by simp)
+  have hmid:=canonical_append_of_word_boundary (chosenRLE S.body) [(S.right,n)] hc hq
+    (fun x hx=>by
+      rw [he] at hx
+      intro hh
+      have hre : S.right=x := by simpa [renderRuns,List.head?_replicate,show n≠0 by omega] using hh
+      exact htail (hx.trans (congrArg some hre.symm)))
+  apply canonical_cons_of_head (S.left,m) _ hm hmid
+  intro z hz
+  cases hr : chosenRLE S.body with
+  | nil =>
+    have hz' : (S.right,n)=z := by simpa [hr] using hz
+    rw [←hz']
+    exact hne
+  | cons r rs =>
+    have hz' : r=z := by simpa [hr] using hz
+    rw [←hz']
+    rw [hr] at hc he
+    have hpos:=hc.2 r (by simp)
+    have hh:=render_head r rs hpos
+    rw [he] at hh
+    intro heq
+    exact hhead (hh.trans (congrArg some heq.symm))
+
+theorem frame_cut_exists (S : Seam) (B m n : Nat)
+    (hL : A S.left) (hR : A S.right) (hne : S.left≠S.right)
+    (hm : B≤m) (hn : B≤n)
+    (hsat : gapSwitch B S.left S.right (chosenRLE S.body)=jump S.left S.right) :
+    Nonempty (OpposedCut (frameRuns S m n) B S.left S.right) := by
+  have h:=no_extra_turn_label_form B S.left S.right (chosenRLE S.body) hsat
+  rw [if_neg hne] at h
+  obtain ⟨a,b,he⟩:=h
+  apply opposed_cut_exists _ B S.left S.right a b
+  unfold frameRuns
+  rw [long_labels_cons,if_pos (show qualifies B (S.left,m) from ⟨hL,hm⟩),
+    long_labels_append,he,long_labels_cons,if_pos (show qualifies B (S.right,n) from ⟨hR,hn⟩)]
+  simp only [longLabels,List.filter_nil,List.map_nil]
+  have hy : List.replicate b S.right++[S.right]=List.replicate (b+1) S.right := by
+    rw [show [S.right]=List.replicate 1 S.right by rfl,List.replicate_append_replicate]
+  rw [List.append_assoc,hy]
+  simp [List.replicate_succ]
+end Fusion196.LiteralOpposedFrameCut

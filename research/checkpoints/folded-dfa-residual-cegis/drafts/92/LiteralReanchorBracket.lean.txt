@@ -1,0 +1,103 @@
+import LiteralNestedReanchor
+namespace Fusion196.LiteralReanchorBracket
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralCanonicalCountConcat Fusion196.LiteralCofinalRightSkeleton
+open Fusion196.LiteralOpposedAlternations Fusion196.LiteralOpposedChain Fusion196.LiteralUniqueOpposedCut Fusion196.LiteralOpposedFrameCut
+open Fusion196.LiteralReanchorPhysical Fusion196.LiteralReanchorBounds Fusion196.LiteralNestedReanchor
+open Fusion196.LiteralCofinalSeamTrace Fusion196.LiteralHalfSeam Fusion196.LiteralChainInterval
+open Native610.OppositeVirtual
+open Native610.SixTemporalInterior (A toggle)
+open Native610.OppositePatch (separatorRaw)
+open Fusion196.PrefixHorizon
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem cut_left_margin_bracket (S : Seam) (m n B : Nat)
+    (c : OpposedCut (frameRuns S m n) B S.left S.right) :
+    m≤(renderRuns c.pre).length+c.left.2 := by
+  have h:=c.word_eq
+  cases hp : c.pre with
+  | nil =>
+    rw [hp] at h
+    have he : (S.left,m)=c.left := by
+      simp only [frameRuns,List.nil_append,List.cons_append] at h
+      exact (List.cons.inj h).1
+    have hm:=congrArg Prod.snd he
+    simp [renderRuns];omega
+  | cons r rs =>
+    rw [hp] at h
+    have he : (S.left,m)=r := by
+      simp only [frameRuns,List.cons_append] at h
+      exact (List.cons.inj h).1
+    have hm:=congrArg Prod.snd he
+    cases r
+    simp [renderRuns] at *
+    omega
+
+theorem cut_right_margin_bracket (S : Seam) (m n B : Nat)
+    (c : OpposedCut (frameRuns S m n) B S.left S.right) :
+    n≤c.right.2+(renderRuns c.post).length := by
+  have h:=congrArg List.getLast? c.word_eq
+  have hx : (frameRuns S m n).getLast?=some (S.right,n) := by
+    simp [frameRuns,List.getLast?_cons,List.getLast?_append]
+  rw [hx] at h
+  cases hp : c.post.reverse with
+  | nil =>
+    have hp' : c.post=[] := by simpa using congrArg List.reverse hp
+    rw [hp'] at h
+    simp [List.getLast?_append,List.getLast?_cons,List.append_assoc,List.cons_append] at h
+    have hn:=congrArg Prod.snd h
+    rw [hp'];simp [renderRuns];omega
+  | cons r rs =>
+    have he : c.post=rs.reverse++[r] := by simpa [List.reverse_cons] using congrArg List.reverse hp
+    rw [he] at h
+    simp [List.getLast?_append,List.getLast?_cons,List.append_assoc,List.cons_append] at h
+    have hn:=congrArg Prod.snd h
+    rw [he,render_append_runs]
+    cases r
+    simp [renderRuns] at *
+    omega
+
+theorem cut_inner_bracket (S : Seam) (a m n B : Nat) (ha : m≤a)
+    (c : OpposedCut (frameRuns S m n) B S.left S.right) :
+    a≤selectedPos a m c∧selectedPos a m c+(renderRuns c.gap).length≤a+S.body.length := by
+  have hL:=cut_left_margin_bracket S m n B c
+  have hR:=cut_right_margin_bracket S m n B c
+  have hlen:=congrArg List.length (cut_render_factor c)
+  rw [frame_runs_render] at hlen
+  simp only [List.length_append,List.length_replicate] at hlen
+  unfold selectedPos
+  omega
+
+/-- The selected subframe's boundaries survive in the same
+physical half row, with exact outer erosion. For old threshold
+B+2, new threshold B, both distinguished runs remain long.
+After reanchoring within the transported selected frame, the
+cut jump is bounded by the OLD normalized chosen gap plus one.
+This does not assert that the subframe is the global next cut
+unless its saturation and containing frame are established. -/
+theorem selected_reanchor_step (row : Row) (t a m n B : Nat) (S : Seam)
+    (hp : HalfSep row t a S.left S.right m n S.body)
+    (hx : A S.left) (hy : A S.right) (hne : S.left≠S.right) (hB : 1≤B)
+    (c : OpposedCut (frameRuns S m n) (B+2) S.left S.right)
+    (Z : Seam) (a' u v : Nat)
+    (hZ : Z.left=toggle S.left∧Z.right=toggle S.right)
+    (hnext : HalfSep row (t+1) a' Z.left Z.right u v Z.body)
+    (hU : c.left.2≤u+2) (hV : c.right.2≤v+2)
+    (hs : a'+1≥selectedPos a m c∧a'+Z.body.length≤selectedPos a m c+(renderRuns c.gap).length+1)
+    (hsat : gapSwitch B Z.left Z.right (chosenRLE Z.body)=jump Z.left Z.right) :
+    ∃ d : OpposedCut (frameRuns Z u v) B Z.left Z.right,
+      HalfSep row (t+1) (selectedPos a' u d) Z.left Z.right d.left.2 d.right.2 (renderRuns d.gap)∧
+      selectedPos a' u d+1≥selectedPos a m c∧
+      selectedPos a' u d+(renderRuns d.gap).length≤selectedPos a m c+(renderRuns c.gap).length+1 := by
+  have hL : A Z.left := hZ.1.symm ▸ Native610.SixTemporalInterior.toggle_A _ hx
+  have hR : A Z.right := hZ.2.symm ▸ Native610.SixTemporalInterior.toggle_A _ hy
+  have hne' : Z.left≠Z.right := by
+    rw [hZ.1,hZ.2]
+    rcases hx with h|h <;> rcases hy with h'|h' <;> rw [h,h'] at hne ⊢ <;> first | exact False.elim (hne rfl) | decide
+  have hu : B≤u := by have :=c.left_qual.2;omega
+  have hv : B≤v := by have :=c.right_qual.2;omega
+  obtain ⟨d⟩:=frame_cut_exists Z B u v hL hR hne' hu hv hsat
+  have hd:=selected_physical row (t+1) a' u v B Z hnext d
+  have hb:=cut_inner_bracket Z a' u v B hnext.1.1 d
+  exact ⟨d,hd,by omega,by omega⟩
+end Fusion196.LiteralReanchorBracket
