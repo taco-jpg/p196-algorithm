@@ -35,7 +35,11 @@ Theorem `original_first_frontier` says the original conjecture fails iff there i
 
 `earliest_iff_alternatives`, `earliest_unique` and `binary_locator` certify that s+2 is the unique earliest source of a digit-sum doubling, with the two precise output clocks above. More generally `prefix_iff_no_code` proves that no palindrome through s+2 is equivalent to the scalar prefix through source s+1, restricted to t ≥ 100, and failure of the binary test at s. These are exact logical equivalences. Existence of the displayed witness is open.
 
-The separately preserved `logs/PostHit-00` adjacency draft is unverified. It is outside the active build.
+## The exceptional clock after a hit
+
+`P196/MassRecords/PostHit.lean.txt` now supplies `actual196_posthit`. For an actual source at t whose head pair is 11 and whose pair sums all belong to {0,11}, the next three iterates are palindromes. The fourth is a palindrome exactly when no two consecutive physical pair sums are both 11. In that case the fifth fails. This result concerns the hypothetical continued orbit and supplies no such source.
+
+The earlier draft in `logs/PostHit-00` is superseded by `logs/PostHit-01`. All three stages passed on the latter, including the official replay and imported audit, with only propext, Classical.choice and Quot.sound. This module also uses the unchanged main `lean/P196/PalindromeRuns/Basic.lean`, Git blob 6fd3b47791aa325ae10df81175ac9751a49cd43e. The import-only build of that dependency is recorded in `logs/DependencyBasic-01`. No independent new proof credit is claimed for Basic.
 
 ## Exact test at one ordinary step
 
