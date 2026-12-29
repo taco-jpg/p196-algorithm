@@ -1,0 +1,196 @@
+import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core
+
+/-!
+All growing preimages of a full target y. The 12 values of code include
+both mismatched carry orientations at a neutral 9. The target is normalized
+once, independently of the free bit choices. A Fit checks local equations,
+bounds and the central seam without executing the source successor.
+-/
+namespace Fusion196.GrowthDecoder
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4000
+set_option maxHeartbeats 2500000
+
+def flip (v : Nat) : Nat := if v = 0 then 11 else if v = 11 then 0 else v
+
+def code (L : Nat) (q : Nat → Nat) (i : Nat) :=
+  q i + 1 + carry q (L-i) - 10 * carry q (i+1)
+
+def decode (y : Nat → Nat) : Nat → Nat
+  | 0 => y 0 + 1
+  | i+1 => y (i+1) + 2 - flip (decode y i)
+
+def source (L : Nat) (y b : Nat → Nat) (i : Nat) :=
+  decode y i + 10*b (i+1) - (1 + b (L-i))
+
+variable {L : Nat} {q y b : Nat → Nat}
+
+/-- The opposite code is fixed even when the outgoing carries differ. -/
+theorem local_code (h : Admissible L q) (i : Nat) (hi : i < L) :
+    code L q i ≤ 11 ∧
+    code L q i + 10*carry q (i+1) = q i + 1 + carry q (L-i) ∧
+    code L q (L-1-i) = flip (code L q i) := by
+  have hx := h.2.2.1 i hi
+  have ha := carry_bounded q L h.2.2.1 i (by omega)
+  have hb := carry_bounded q L h.2.2.1 (L-1-i) (by omega)
+  obtain ⟨hl,hr⟩ := folded_carry_transition q L i hi h.2.2.2.1
+  unfold code flip
+  rw [show L-(L-1-i)=i+1 by omega, show L-1-i+1=L-i by omega, ← h.2.2.2.1 i hi]
+  split <;> try split
+  all_goals omega
+
+theorem code_first (h : Admissible L q) (g : carry q L = 1) :
+    code L q 0 = nextColumns q L 0 + 1 := by
+  have ha := (local_code h 0 h.1).2.1
+  have hb := next_column_overflow_outer q L h.1 g
+  rw [Nat.sub_zero, g, show 0+1 = 1 from rfl] at ha
+  omega
+
+theorem code_step (h : Admissible L q) (g : carry q L = 1) (i : Nat)
+    (hi : i+1 < L) :
+    code L q (i+1) + flip (code L q i) = nextColumns q L (i+1) + 2 := by
+  have H := local_code h i (by omega)
+  rw [← H.2.2, show L-1-i = L-(i+1) by omega]
+  have A := (local_code h (i+1) hi).2.1
+  have B := (local_code h (L-(i+1)) (by omega)).2.1
+  have sym := h.2.2.2.1 (L-(i+1)) (by omega)
+  rw [show L-1-(L-(i+1)) = i by omega] at sym
+  rw [sym, show L-(L-(i+1))=i+1 by omega] at B
+  have C := next_column_overflow_interior q L (i+1) (by omega) hi h.2.2.2.1 g
+  rw [Nat.add_sub_cancel] at C
+  omega
+
+theorem decode_actual (h : Admissible L q) (g : carry q L = 1)
+    (hy : ∀ i, i < L+1 → nextColumns q L i = y i) (i : Nat) (hi : i < L) :
+    decode y i = code L q i := by
+  induction i with
+  | zero => rw [decode, code_first h g, hy 0 (by omega)]
+  | succ i ih =>
+    rw [decode, ih (by omega), ← hy (i+1) (by omega)]
+    have hh := code_step h g i hi
+    omega
+
+structure Fit (L : Nat) (y q b : Nat → Nat) : Prop where
+  legal : Admissible L q
+  left : b 0 = 0
+  right : b L = 1
+  bits : ∀ i, i ≤ L → b i ≤ 1
+  digit : ∀ i, i < L → 10*b (i+1) ≤ q i + b i ∧ q i + b i < 10*b (i+1) + 10
+  form : ∀ i, i < L → q i + 1 + b (L-i) = decode y i + 10*b (i+1)
+  inner : ∀ i, i+1 < L → decode y (i+1) + flip (decode y i) = y (i+1) + 2
+  last : y L = y 0
+
+theorem Fit.bits_actual (f : Fit L y q b) : ∀ i, i ≤ L → carry q i = b i := by
+  intro i
+  induction i with
+  | zero => exact fun _ => f.left.symm
+  | succ i ih =>
+    intro hi
+    have hd := f.digit i hi
+    rw [carry, ih (by omega)]
+    omega
+
+theorem Fit.code_eq (f : Fit L y q b) (i : Nat) (hi : i < L) :
+    code L q i = decode y i := by
+  have a := (local_code f.legal i hi).2.1
+  rw [f.bits_actual (i+1) (by omega), f.bits_actual (L-i) (by omega)] at a
+  have r := f.form i hi
+  omega
+
+theorem Fit.normalized (f : Fit L y q b) :
+    carry q L = 1 ∧ ∀ i, i < L+1 → nextColumns q L i = y i := by
+  have g := (f.bits_actual L (Nat.le_refl _)).trans f.right
+  have h0 := code_first f.legal g
+  rw [f.code_eq 0 f.legal.1, decode] at h0
+  have out : nextColumns q L 0 = y 0 := by omega
+  refine ⟨g,?_⟩
+  intro i hi
+  by_cases he : i = L
+  · subst i
+    have adm := NormalizationBridge.admissible_next q L f.legal
+    rw [show nextWidth q L = L+1 by simp [nextWidth,g]] at adm
+    have hs := adm.2.2.2.1 0 (by omega)
+    rw [show L+1-1-0=L by omega] at hs
+    rw [← hs, out, f.last]
+  cases i with
+  | zero => exact out
+  | succ i =>
+    have ht : i+1 < L := by omega
+    have hh := code_step f.legal g i ht
+    rw [f.code_eq _ ht, f.code_eq i (by omega), f.inner i ht] at hh
+    omega
+
+theorem exact_preimage (L : Nat) (y q : Nat → Nat) :
+    (Admissible L q ∧ carry q L = 1 ∧ ∀ i, i < L+1 → nextColumns q L i = y i) ↔
+    ∃ b, Fit L y q b := by
+  constructor
+  · rintro ⟨h,g,hy⟩
+    refine ⟨carry q,h,rfl,g,carry_bounded q L h.2.2.1,?_,?_,?_,?_⟩
+    · intro i _
+      rw [carry]
+      omega
+    · intro i hi
+      rw [decode_actual h g hy i hi]
+      exact (local_code h i hi).2.1.symm
+    · intro i hi
+      rw [decode_actual h g hy (i+1) hi, decode_actual h g hy i (by omega),
+        code_step h g i hi, hy (i+1) (by omega)]
+    · have adm := NormalizationBridge.admissible_next q L h
+      rw [show nextWidth q L = L+1 by simp [nextWidth,g]] at adm
+      have hs := adm.2.2.2.1 0 (by omega)
+      rw [show L+1-1-0=L by omega, hy L (by omega), hy 0 (by omega)] at hs
+      exact hs.symm
+  · rintro ⟨b,f⟩
+    exact ⟨f.legal, f.normalized⟩
+
+theorem Fit.source_eq (f : Fit L y q b) (i : Nat) (hi : i < L) :
+    q i = source L y b i := by
+  have hh := f.form i hi
+  unfold source
+  omega
+
+theorem Fit.canonical (f : Fit L y q b) : Fit L y (source L y b) b := by
+  refine ⟨NormalizationBridge.admissible_congr _ _ _ f.legal f.source_eq,
+    f.left,f.right,f.bits,?_,?_,f.inner,f.last⟩
+  · intro i hi
+    rw [← f.source_eq i hi]
+    exact f.digit i hi
+  · intro i hi
+    rw [← f.source_eq i hi]
+    exact f.form i hi
+
+/-- An exact inverse parameterization at the folded-word interface.
+    The only free parameter on the right is the binary boundary sequence. -/
+theorem folded_preimage (L : Nat) (y : Nat → Nat) (w : Word) :
+    (∃ q, Admissible L q ∧ carry q L = 1 ∧
+      (∀ i, i < L+1 → nextColumns q L i = y i) ∧ foldPrefix L q = w) ↔
+    ∃ b, Fit L y (source L y b) b ∧ foldPrefix L (source L y b) = w := by
+  constructor
+  · rintro ⟨q,h,g,hy,hw⟩
+    obtain ⟨b,f⟩ := (exact_preimage _ _ _).mp ⟨h,g,hy⟩
+    exact ⟨b,f.canonical,(foldPrefix_congr _ _ _ f.source_eq).symm.trans hw⟩
+  · rintro ⟨b,f,hw⟩
+    exact ⟨_,f.legal,f.normalized.1,f.normalized.2,hw⟩
+
+theorem Fit.separates {N : Nat} (M : DFA N) (hc : Closed M)
+    (f : Fit L y q b) (p r s : List Nat) (c : Option Nat)
+    (pos : M.accepts ⟨p ++ s,c⟩) (fold : foldPrefix L q = ⟨r ++ s,c⟩)
+    (neg : ¬ M.accepts (foldPrefix (L+1) y)) :
+    M.run M.start p ≠ M.run M.start r := by
+  apply common_suffix_distinguishes M p r s c pos
+  intro ha
+  rw [← fold] at ha
+  have h := hc L q f.legal ha
+  rw [show nextWidth q L = L+1 by simp [nextWidth,f.normalized.1],
+    foldPrefix_congr _ _ _ f.normalized.2] at h
+  exact neg h
+
+#print axioms local_code
+#print axioms decode_actual
+#print axioms exact_preimage
+#print axioms folded_preimage
+#print axioms Fit.separates
+end Fusion196.GrowthDecoder
