@@ -6,7 +6,7 @@ from pathlib import Path
 REPO="taco-jpg/p196-algorithm"
 BRANCH="research/494839-cp126-source-progress"
 WORKFLOW="research-494839-native311-once.yml"
-TARGETS=["1c87d19b12e8433c3044ee6134d0be0dbf3f3685","92472b0329a8a82676084a74b87c17729d65a429","3d3184b4bf4ff50ce42ac4a9305a9e22929aad61","cf601d6ad9126c0fec535c2ac561de03def6b670","1e246c36715cf1f9565ea056e01339be923e28f2","4d211b10bf2af9861f8bfb585dcc2a9460927b08","9edf9ec624873492785150c9c64ee54c8ea1abe3","bc5d0ece3bd78805b755a918eac63305102119cc","2201b8aa6fb71e5ec9f1a1b0bee9bbc6b8eba1e8","d3c496104071e293f6507dbb5e8fe9a7f60751f1","27b6a3184e74565a4f022ce70f8ad77856b4f0ad","f9cebfe1e0952169297f178220f3ce8073e4ad6d","e01c0cae35336e7b737a96cb6dd94232ac19f8cb","d433a8e0f37bb8f3c080a92cf919f1172cd95628","182d22e5323e1484f35dbf0feafd7312f372c759","85ea286cf243e25e466e3dc5fbce6201653545dd","128817532e613956ef439cf537da81a374d91716","2f9f893612e5ccc6951dcaf78b5241464db5a6a5","3c8a1b31fed03ab3c65e81bf87666b4b449fc24d","7db90c951b13592a07ff355a966216622f9eccc8","6550f68226cbd0ecf620925a2e0eea4175e886fb","5cdc6a02e4038badab9a94451be2aca10a75884c"]
+TARGETS=["10caac69378faf42a25d5a71b788ecd0259f0246","6a58b277b8249a46848c84d29a76b27c4b56a218","d48f058c819cfa1d3e1686eb9f9a00ec4f408c83","aa7029e7c432e6a60ab098bacdd189ad00266a7e","d3c496104071e293f6507dbb5e8fe9a7f60751f1","f9cebfe1e0952169297f178220f3ce8073e4ad6d","128817532e613956ef439cf537da81a374d91716","5cdc6a02e4038badab9a94451be2aca10a75884c","0ec7021c8e536ce039b6b061fab9dc3aacf30b15","9e90419edadb0521195195057cfd9af12ede9a65","4a667458a3c9ba7ba8077672fdb5eaf63a5d3893","1cd27727e5262c5febde08b63f1884ab02f63355","4b8688840ae126599860f38511b2625802ff9c24","313a6df332563ad7a3a2eb38cd328c4dc353a535","9e1cf1bf6a4c71c4f06f8abe9590c01aaa4bb894","afbb4772f0dc761430e1cb172f6a5e0113e92c69","9004027f1b8ad78be75fc46b6a38f4ac13f04397","617764b29d17a64fd11dcae11f87a9cae45af7ac","e4eb622e03a3dd30e4ac896fff268567e5810b3e","18ac2d7c64a770e6f7a2e97e020c68881a1aea2c","8d7bbd4ec21ba47435ae28c8c67a8eac86f4022a","3cc1504ddd27f6c6d02bc6ff8ba150fa976900d1"]
 HERE=Path(__file__).resolve().parent
 OUT=Path(os.environ["RUNNER_TEMP"])/"p196-native311-originals"
 OUT.mkdir(parents=True,exist_ok=False)
@@ -61,7 +61,7 @@ def guard(raw,activation):
     require(activation.get("target_git_blobs")==TARGETS,"Activation targets")
     require(activation.get("manifest_sha256")==sha(raw),"Activation manifest")
     require(activation.get("root_authorized_original") is True,"Root activation")
-    require(activation.get("status")=="ROOT_ACTIVATE_NATIVE11_CONTINUATION","Inactive")
+    require(activation.get("status")=="ROOT_ACTIVATE_NATIVE12_CONTINUATION","Inactive")
     head=git("rev-parse","HEAD")
     require(head==os.environ["GITHUB_SHA"],"Checkout identity")
     require(git("show","-s","--format=%P",head).split()==[activation["expected_plan_parent"]],"Parent")
@@ -69,25 +69,25 @@ def guard(raw,activation):
     changed=git("diff-tree","--no-commit-id","--name-only","-r",head).splitlines()
     require(changed==[str((HERE/"ACTIVATE.json").relative_to(root))],"Only activation may change")
     runs=api(API+"/actions/workflows/"+WORKFLOW+"/runs?branch="+urllib.parse.quote(BRANCH,safe="")+"&per_page=100")
-    previous_id=52458786426
-    require(activation.get("previous_original_run")==previous_id,"Frozen native10")
-    require(runs.get("total_count")==11,"Unexpected prior/concurrent run")
-    require({x["id"] for x in runs["workflow_runs"]}=={52448870767,52449393743,52450382738,52451662678,52453517585,52454353619,52455611212,52456871301,52457346703,previous_id,int(os.environ["GITHUB_RUN_ID"])},"Run identities")
+    previous_id=52462276985
+    require(activation.get("previous_original_run")==previous_id,"Frozen native11")
+    require(runs.get("total_count")==12,"Unexpected prior/concurrent run")
+    require({x["id"] for x in runs["workflow_runs"]}=={52448870767,52449393743,52450382738,52451662678,52453517585,52454353619,52455611212,52456871301,52457346703,52458786426,previous_id,int(os.environ["GITHUB_RUN_ID"])},"Run identities")
     previous=api(API+"/actions/runs/"+str(previous_id))
     require(previous["status"]=="completed" and previous["conclusion"]=="failure" and previous["run_attempt"]==1,"Previous terminal outcome")
-    require(previous["head_sha"]=="d80b5c00b0f614b653eb34367bbf5ec13494c00d","Previous source identity")
-    with request(API+"/actions/jobs/162282370318/logs",True) as stream: previous_log=stream.read(8000000)
-    require(blobsha(previous_log)=="94abd7ebb868b587c1e76ca762eed3d34f079515","Previous original log identity")
+    require(previous["head_sha"]=="3423562b65c8cb511f17e0966ff39d18b83b02bf","Previous source identity")
+    with request(API+"/actions/jobs/162293776112/logs",True) as stream: previous_log=stream.read(8000000)
+    require(blobsha(previous_log)=="cee521953146b664821618082e765d7417f24252","Previous original log identity")
     import zlib
     records=[json.loads(line.split("P196_CLOUD_CHUNK ",1)[1]) for line in previous_log.decode("utf-8").splitlines() if "P196_CLOUD_CHUNK " in line]
     chunks=[r for r in records if r["path"]=="BATCH_RECEIPT.json"]
-    require(len(chunks)==1 and chunks[0]["index"]==0,"Native10 original batch record")
+    require(len(chunks)==1 and chunks[0]["index"]==0,"Native11 original batch record")
     batch_raw=zlib.decompress(base64.b64decode(chunks[0]["data"],validate=True))
-    require(blobsha(batch_raw)=="d61ce58ff8b3f79ffbf2a6334dcbf87f23153415","Native10 receipt identity")
+    require(blobsha(batch_raw)=="527612aaace998e37864a4300673a0f06a3b6a15","Native11 receipt identity")
     batch=json.loads(batch_raw)
-    require(batch["uninvoked"]==["3d3184b4bf4ff50ce42ac4a9305a9e22929aad61","1e246c36715cf1f9565ea056e01339be923e28f2","4d211b10bf2af9861f8bfb585dcc2a9460927b08","9edf9ec624873492785150c9c64ee54c8ea1abe3","bc5d0ece3bd78805b755a918eac63305102119cc"],"Exact uninvoked dependents")
-    require([x["source"]["git_blob"] for x in batch["results"]]==["0e3bb36dac122b2d948b994a36a729c0c6e81083","5cd72b26147107d123cf36db2a93a5a8b4dc10b3","350a70d85398880b3269be1757b05c12d2a79ed8","9090d97ceaa25df750e7a8eeafedbc86b145782e","ca880478bd32a39c147373211af78f3860a397ac","a422886f2bf84cbcef9cb50bf05a756b0e0651e4","2ab5b1018e622b78423b1e609b482173a8b3d7ae","c5b243d1f81d207e6c3a5736a37b99c9eb06245c","16fcaea958a147257e7ec32c9969b9d8fb2f985e","0706471f899ef0f7d73e8dd78e7dfbc73524162b","1888c822ef150c53385afe94c0d32775efe0f1f2","ca2e873280c854fc13cba2d794cdadc51b2b8e92","fe925d0bc652e52c9a32de6db64bc6d801f86538","388c3af47a91336aabe4f437243e04f231a99b78","3a38673e2d350d9f67ed0b47283ee03f04d0739d","8d447c28a7ce15f12ae428edd692de7cdddd64ff","eee8eeddbac841e81b672ee40810e39b5f601335","49bbb03bca40b7d49ccaa57982cd87996d6e6165"],"Complete consumed identities")
-    require([x["status"] for x in batch["results"]]==["PASS","PASS","PASS","PASS","PASS","REJECTED","REJECTED","PASS","PASS","PASS","PASS","PASS","PASS","REJECTED","PASS","PASS","PASS","PASS"],"Exact original outcomes")
+    require(batch["uninvoked"]==["d3c496104071e293f6507dbb5e8fe9a7f60751f1","f9cebfe1e0952169297f178220f3ce8073e4ad6d","128817532e613956ef439cf537da81a374d91716","7db90c951b13592a07ff355a966216622f9eccc8","5cdc6a02e4038badab9a94451be2aca10a75884c"],"Exact uninvoked dependents")
+    require([x["source"]["git_blob"] for x in batch["results"]]==["1c87d19b12e8433c3044ee6134d0be0dbf3f3685","92472b0329a8a82676084a74b87c17729d65a429","3d3184b4bf4ff50ce42ac4a9305a9e22929aad61","cf601d6ad9126c0fec535c2ac561de03def6b670","1e246c36715cf1f9565ea056e01339be923e28f2","4d211b10bf2af9861f8bfb585dcc2a9460927b08","9edf9ec624873492785150c9c64ee54c8ea1abe3","bc5d0ece3bd78805b755a918eac63305102119cc","2201b8aa6fb71e5ec9f1a1b0bee9bbc6b8eba1e8","27b6a3184e74565a4f022ce70f8ad77856b4f0ad","e01c0cae35336e7b737a96cb6dd94232ac19f8cb","d433a8e0f37bb8f3c080a92cf919f1172cd95628","182d22e5323e1484f35dbf0feafd7312f372c759","85ea286cf243e25e466e3dc5fbce6201653545dd","2f9f893612e5ccc6951dcaf78b5241464db5a6a5","3c8a1b31fed03ab3c65e81bf87666b4b449fc24d","6550f68226cbd0ecf620925a2e0eea4175e886fb"],"Complete consumed identities")
+    require([x["status"] for x in batch["results"]]==["PASS","PASS","PASS","PASS","REJECTED","PASS","PASS","PASS","PASS","REJECTED","PASS","PASS","PASS","REJECTED","PASS","PASS","REJECTED"],"Exact original outcomes")
     require(all(x["source"]["git_blob"] not in TARGETS for x in batch["results"]),"No consumed source repeated")
     (OUT/"PREVIOUS_ORIGINAL_BATCH.json").write_bytes(batch_raw)
     save(OUT/"AUTHORIZATION.json",{"owner":"/root","targets":TARGETS,"head":head,
@@ -366,7 +366,7 @@ def main():
     raw=(HERE/"RESTORE_MANIFEST.json").read_bytes();m=json.loads(raw)
     require([x["source"]["git_blob"] for x in m["subjects"]]==TARGETS,"Only the twenty-two frozen subjects")
     require(m["limits"]=={"timeout_seconds":1200,"address_space_bytes":6442450944,"jobs":1},"Unchanged limits")
-    require(m["provider_count"]==475,"Frozen accepted cone")
+    require(m["provider_count"]==508,"Frozen accepted cone")
     require(len(TARGETS)==22 and len(set(TARGETS))==22,"Unique source identities")
     planned={r["module"] for r in m["providers"]}
     require(not set(TARGETS)&{r["source"]["git_blob"] for r in m["providers"]},"No accepted source reentry")
@@ -407,7 +407,7 @@ def main():
             installed.append(record)
             save(OUT/("source_"+str(index))/"INSTALLED_SUPPLIER.json",record)
         emit_cloud_files(OUT/("source_"+str(index)))
-    save(OUT/"BATCH_RECEIPT.json",{"results":results,"selected_source_count":5,
+    save(OUT/"BATCH_RECEIPT.json",{"results":results,"selected_source_count":len(TARGETS),
         "uninvoked":[x["source"]["git_blob"] for x in blocked],"blocked":blocked,
         "installed_new_suppliers":installed,
         "accepted_provider_invocations":0,"automatic_reentry_allowed":False})
