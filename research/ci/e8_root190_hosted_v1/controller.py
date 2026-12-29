@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Pinned hosted preparation, proof gates, and exact Git publication."""
 from pathlib import Path, PurePosixPath
-import argparse,base64,concurrent.futures,hashlib,json,os,re,shutil,signal,subprocess,sys,urllib.request,zlib
+import argparse,base64,concurrent.futures,hashlib,json,os,re,shutil,signal,subprocess,sys,threading,time,urllib.request,zlib
 TOKEN=os.environ.pop("GH_TOKEN","")
 REPO="taco-jpg/p196-algorithm"
 API="https://api.github.com/repos/"+REPO
@@ -19,24 +19,87 @@ def save(p,d):
     t=p.with_suffix(p.suffix+".tmp");t.write_text(json.dumps(d,indent=2,sort_keys=True)+"\n");t.replace(p)
 IMMUTABLE_METADATA={}
 VERIFIED_PUTS={}
-def api(path,data=None):
+PRIMARY_QUOTA_MAX_WAIT=3600
+PRIMARY_QUOTA_MAX_RETRIES=2
+PRIMARY_QUOTA_SLEEP_CHUNK=60
+PRIMARY_QUOTA_ERROR_CAP=4096
+PRIMARY_QUOTA_RECORD_LOCK=threading.Lock()
+def quota_record(event):
+    raw=(json.dumps({"schema":"p196.root190.primary-quota-wait.v1",**event},sort_keys=True,separators=(",",":"))+"\n").encode()
+    with PRIMARY_QUOTA_RECORD_LOCK:
+        with (ROOT/"API_QUOTA_WAIT.jsonl").open("ab") as out:
+            out.write(raw);out.flush();os.fsync(out.fileno())
+def api(path,data=None,method=None):
     assert path.startswith("/") and not path.startswith("//") and "\n" not in path
-    cacheable=data is None and re.fullmatch(r"/git/(?:trees|commits)/[0-9a-f]{40}",path)
+    assert method in (None,"PATCH")
+    request_method=method or ("GET" if data is None else "POST")
+    if method=="PATCH": assert data is not None and re.fullmatch(r"/issues/comments/[1-9][0-9]*",path)
+    cacheable=request_method=="GET" and re.fullmatch(r"/git/(?:trees|commits)/[0-9a-f]{40}",path)
     if cacheable and path in IMMUTABLE_METADATA:
         return json.loads(IMMUTABLE_METADATA[path])
     headers={"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","User-Agent":"p196-root190-pinned-native"}
     if TOKEN: headers["Authorization"]="Bearer "+TOKEN
     body=None if data is None else json.dumps(data,separators=(",",":")).encode()
     if body is not None: headers["Content-Type"]="application/json"
-    req=urllib.request.Request(API+path,data=body,headers=headers)
-    try:
-        with urllib.request.urlopen(req,timeout=120) as response: raw=response.read(2*MAX_BLOB+1)
-    except urllib.error.HTTPError as exc:
-        detail={"http_status":exc.code,
-            "rate_limit_remaining":exc.headers.get("X-RateLimit-Remaining"),
-            "rate_limit_reset":exc.headers.get("X-RateLimit-Reset"),
-            "retry_after":exc.headers.get("Retry-After")}
-        raise RuntimeError("GitHub request failed: "+json.dumps(detail,sort_keys=True)) from None
+    retries=0;waited=0.0
+    request_identity={"method":request_method,"path_sha256":digest(path.encode()),"pid":os.getpid(),"thread":threading.get_ident(),"request_started_monotonic":time.monotonic()}
+    while True:
+        req=urllib.request.Request(API+path,data=body,headers=headers,method=request_method)
+        try:
+            with urllib.request.urlopen(req,timeout=120) as response: raw=response.read(2*MAX_BLOB+1)
+        except urllib.error.HTTPError as exc:
+            response_headers=exc.headers or {}
+            def numeric_header(name):
+                value=response_headers.get(name)
+                return value.strip() if isinstance(value,str) and re.fullmatch(r"[0-9]{1,12}",value.strip()) else None
+            remaining=numeric_header("X-RateLimit-Remaining")
+            reset=numeric_header("X-RateLimit-Reset")
+            retry_after=numeric_header("Retry-After")
+            detail={"http_status":exc.code,"rate_limit_remaining":remaining,"rate_limit_reset":reset,"retry_after":retry_after}
+            primary=False
+            try:
+                if exc.code==403 and remaining=="0" and reset is not None:
+                    error_raw=exc.read(PRIMARY_QUOTA_ERROR_CAP+1)
+                    if len(error_raw)<=PRIMARY_QUOTA_ERROR_CAP:
+                        error_json=json.loads(error_raw)
+                        message=error_json.get("message") if isinstance(error_json,dict) else None
+                        primary=isinstance(message,str) and (message=="API rate limit exceeded" or message.startswith("API rate limit exceeded for "))
+            except Exception:
+                primary=False
+            finally:
+                exc.close()
+            if not primary:
+                raise RuntimeError("GitHub request failed: "+json.dumps(detail,sort_keys=True)) from None
+            now=time.time();reset_epoch=int(reset)
+            reset_delay=reset_epoch+1-now;delay=reset_delay
+            malformed_retry_after=response_headers.get("Retry-After") is not None and retry_after is None
+            if retry_after is not None: delay=max(delay,int(retry_after))
+            event={**request_identity,"http_status":403,"rate_limit_remaining":0,"reset_epoch":reset_epoch,
+                "retry_after_seconds":None if retry_after is None else int(retry_after),"retry_number":retries+1,
+                "observed_epoch":now,"maximum_total_wait_seconds":PRIMARY_QUOTA_MAX_WAIT,
+                "maximum_retry_count":PRIMARY_QUOTA_MAX_RETRIES,"prior_requested_wait_seconds":waited}
+            reason=None
+            if malformed_retry_after: reason="MALFORMED_RETRY_AFTER"
+            elif retries>=PRIMARY_QUOTA_MAX_RETRIES: reason="RETRY_COUNT_BOUND"
+            elif not (0<reset_delay and 0<delay<=PRIMARY_QUOTA_MAX_WAIT-waited): reason="RESET_OR_TOTAL_WAIT_BOUND"
+            if reason is not None:
+                quota_record({**event,"state":"DECLINED","reason":reason})
+                detail["quota_retry_status"]=reason
+                raise RuntimeError("GitHub request failed: "+json.dumps(detail,sort_keys=True)) from None
+            event["requested_wait_seconds"]=delay
+            quota_record({**event,"state":"WAIT_PLANNED"})
+            left=delay;chunk=0
+            while left>0:
+                seconds=min(PRIMARY_QUOTA_SLEEP_CHUNK,left);chunk+=1
+                before=time.monotonic()
+                quota_record({**event,"state":"SLEEP_REQUESTED","chunk":chunk,"seconds":seconds,"started_monotonic":before})
+                time.sleep(seconds)
+                quota_record({**event,"state":"SLEEP_COMPLETED","chunk":chunk,"seconds":seconds,"started_monotonic":before,"finished_monotonic":time.monotonic()})
+                left-=seconds
+            waited+=delay;retries+=1
+            quota_record({**event,"state":"RETRYING","requested_total_wait_seconds":waited,"resumed_epoch":time.time()})
+            continue
+        break
     if len(raw)>2*MAX_BLOB: raise ValueError("API response exceeded fixed cap")
     result=json.loads(raw)
     if cacheable: IMMUTABLE_METADATA[path]=json.dumps(result,separators=(",",":"))
@@ -172,11 +235,10 @@ def publish(label,paths,summary):
         state["comment_create_requested"]=True;save(state_path,state)
         comment=api("/issues/505/comments",{"body":body});state["comment_id"]=comment["id"];save(state_path,state)
     else:
-        req=urllib.request.Request(API+"/issues/comments/"+str(state["comment_id"]),data=json.dumps({"body":body}).encode(),headers={"Accept":"application/vnd.github+json","Authorization":"Bearer "+TOKEN,"Content-Type":"application/json"},method="PATCH")
-        with urllib.request.urlopen(req,timeout=120) as response: response.read()
+        api("/issues/comments/"+str(state["comment_id"]),{"body":body},method="PATCH")
     return state
 def common_paths():
-    names=["JOB.json","SCOPE.json","RUNTIME.json","RESTORE_RECEIPT.json","NATIVE_PLAN.json","SUMMARY.json","PREPARE_FAILURE.json","tool-bootstrap.log","controls/plan.json","controls/controller.py","controls/gate.py","BOOTSTRAP.json","PUBLICATION_STATE.json","PUBLICATION_PENDING.json"]
+    names=["JOB.json","SCOPE.json","RUNTIME.json","RESTORE_RECEIPT.json","NATIVE_PLAN.json","SUMMARY.json","PREPARE_FAILURE.json","tool-bootstrap.log","controls/plan.json","controls/controller.py","controls/gate.py","BOOTSTRAP.json","PUBLICATION_STATE.json","PUBLICATION_PENDING.json","API_QUOTA_WAIT.jsonl"]
     return [ROOT/n for n in names if (ROOT/n).exists()]
 
 def prepare():
