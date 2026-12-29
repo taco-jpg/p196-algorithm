@@ -1,3 +1,17 @@
+# Checkpoint004: both P5 tails excluded after five steps
+
+No positive-seed decimal reverse-and-add orbit at t>=5 has mirrored digit-sum prefix [5,4,15,9,13] or [5,4,15,9,14]. The exact supplied canonical row and width are preserved. Literal196 endpoint: P5AfterFiveExclusion.decimal196_after_five_no_p5. Growth is derived from436, not assumed. P196 remains unresolved: these two intermediate cases are not the entire global first-palindrome frontier.
+
+New terminal source85116ade566a6a212188a21ece99a96362b73f9d excludes1162 from the one-step image, then3125 aftertwo steps, checking both modes. New R-parent sourced07ac77e170ed1a4b38612778df5a8d2ac24f4fb forces7412 to have nongrowing3125 predecessor. The existing Q/P profiles yield exclusions at ages3,4,5. Source a221eb78bda0b65885fac5965ab95e7766660172 in p5_cut supplies four public endpoints; compile1.646794458s/replay2.178747507s/fullaudit3.659386196s allPASS. Independent statement review passed. Ten accepted provider objects are unchanged. All time subtraction guards and positive-seed assumptions remain explicit.
+
+All three new modules passed compiler, official same-object replay, complete imported audit and independent review. Terminal five public endpoints:4.999/3.480/0.921s; R-parent two endpoints:2.657/1.934/0.731s. Accepted provider executions0, inverse/rank enumeration0. Standard propext/Classical.choice/Quot.sound only. Actual sources, full audits, failed import attempt, successful objects, commands/logs, reviews and provider identities are preserved. The earlier three-row composition now includes its independent review without proof edits or repeated gates.
+
+Continuation generalizes the first-three prefix and binds existing196 width bounds for early ages. Neither extension is asserted by this checkpoint. Main/catalog/full-repository integration remains301 through PR508. All earlier checkpoints remain in Git ancestry.
+
+---
+
+## Previous checkpoint documentation
+
 # Continuation003: supplied three-row chain and436 incoming-growth verified
 
 The existing four-module checkpoint is extended by two checked modules. `P5GrowingThreeRowChain` composes the exact R(t-2),Q(t-1),P(t) supplied rows at t>=2, retaining both full maps, exact width relations and all correlated carries on the identical Q. Its explicit-growth premise is unchanged. Independent specification review status is recorded in its package; kernel replay and full imported audit passed.
