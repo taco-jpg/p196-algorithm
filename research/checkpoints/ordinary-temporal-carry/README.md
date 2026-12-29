@@ -49,3 +49,12 @@ The [eight imported endpoint checks](WindowAudit.lean.txt) passed. See [original
 [Recover.lean](P196/TemporalCarry/Recover.lean.txt) implements deterministic recovery from the k-bit key r. Starting with p = 0, choose coefficient 0 if p + 99r is divisible by 2^(i+1) and 11 otherwise. Append the chosen coefficient at place 10^i, update p, and continue for the first half. Reflect those coefficients for the second half. The implementation is total on arbitrary keys. Its soundness assertion applies to masks that pass `Fits`. No candidate search is used.
 
 The original failed divisibility rewrites and their source are preserved in [Recover-01](logs/Recover-01). The fixed [compile and kernel replay](logs/Recover-02) and [imported audit](logs/Recover-03) all returned 0. [Four endpoint contracts](RecoverAudit.lean.txt) include `growing_recover`, which recovers the entire pair-sum word and the ordinary hit integer from the previous carry observations. The largest axiom set is the three permitted axioms. Recover imports Mask from `4a0c4668071219fd9c39c1c44c284bdc12c6b2ad`. SHA-256 values are `92e2ad26e2e52bdad8cea7581ff4674608f59ae2c0e491f880c1ad6655b2fd25` (source) and `f5500b1cff7926cee0d3ddb25177cfaec99e32014c6f8e1366a16d46774a1088` (object).
+
+## Pending extensions
+
+The [Actual source](P196/TemporalCarry/Actual.lean.txt) and the [Physical source](P196/TemporalCarry/Physical.lean.txt) below have **no completed verification receipts yet**. Only the preceding four modules, through [3401f1ed](https://github.com/taco-jpg/p196-algorithm/commit/3401f1edc972e4733d72ea21b352269252b2251f), count as checked. The draft documents the intended interfaces while the shared machine is under load.
+
+* Actual targets a literal clock rejection for a growing hit. Its first build is in progress. The extra input is MaskPopulation from [PR 526](https://github.com/taco-jpg/p196-algorithm/tree/040154817dc83a3d8d1bab8aac8eced7cdca7fe3/research/checkpoints/actual196-mask-population), pinned with its inherited objects in [provider.py](provider.py).
+* Physical targets equality to the ordinary predicted source and the complete mask test, using BinaryMask from [PR 521](https://github.com/taco-jpg/p196-algorithm/tree/4042e0ea190d9470201d4530478916e248465f96/research/checkpoints/direct196-overflow-binary-code). This draft awaits the Actual object.
+
+All original module and audit bytes from the previous checkpoint are retained unchanged with inactive text suffixes. No main-branch changes or claim of the conjecture.
