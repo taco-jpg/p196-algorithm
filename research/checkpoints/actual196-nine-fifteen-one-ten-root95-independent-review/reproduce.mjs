@@ -1,0 +1,11 @@
+import {readFileSync} from "node:fs";
+import {execFileSync} from "node:child_process";
+import {createRequire} from "node:module";
+const require=createRequire(import.meta.url);
+const read=name=>readFileSync(new URL(name,import.meta.url),"utf8");
+const manifest=JSON.parse(read("INPUT_REFERENCES.json"));
+const references=manifest.references.map(r=>({...r,content:execFileSync("git",["show",r.ref+":"+r.path],{encoding:"utf8",maxBuffer:16*1024*1024})}));
+const programs=Object.fromEntries(["COMBINED_REVIEW.json","hash_runtime.cjs","check_source.cjs","check_report.cjs"].map(n=>[n,read(n)]));
+const result=require("./run_returned.cjs")(programs,{references,git:JSON.parse(read("GIT_EVIDENCE.json"))});
+console.log(JSON.stringify({passed:result.passed,failed:result.failed,source_passed:result.source.passed,report_passed:result.report.passed},null,2));
+if(result.failed)process.exitCode=1;
