@@ -31,6 +31,10 @@ This continuation builds on [the checked finite-window result](https://github.co
 
 The labels do not certify orbit membership in a candidate search. A proof that every tested row was already genuine would be an additional premise.
 
+## Pending time-93 audit
+
+The source-only additions in `attempts/Parity93.2.lean.in` and `attempts/Price93.0.lean.in` are **unverified** and excluded from reproduction and the checked count. They test whether keeping 37 of 44 digits fixed, retaining the multiset of the other seven, the paired exterior, the full digit sum and the infinite modulo-99 observation suffices for safety. The second file proposes a sharp edit bound for one parity of the interior. This differs from the main `PrefixPredecessorObstruction` at time 602, which fixes a deeper exterior and total mass but allows the interior distribution to change. The published search only generates a candidate. See `receipts/pending93.md`, the first compiler error and the revised source. The single-thread retry is subject to the shared host queue.
+
 ## Evidence and reproduction
 
 Base `24312e308a8bac32b6d3105f1531c98e688690c3`, Lean 4.19.0 (6caaee842e94), official Lean4Checker `e11f65c651edd58d68ba260015d2bfde5102cd7f`. `provider/RelativeMask.lean.in` is the unmodified concurrent relative-mask provider with source SHA-256 `8636f2bb642bc670ff428bf425866b167490b52f6b0fa13a0f4e4059aece6ac1`. Its exact object is included. The provider was borrowed read-only, without a second replay. See `dependencies.json` for transitive active inputs and original object hashes. Missing prerequisite objects were restored from unchanged sources. Original failed elaborations and the first missing-import layout error remain in `attempts/` and `receipts/`.
