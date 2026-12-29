@@ -1,0 +1,71 @@
+(function LateTerminalThreePreparationMetadata(B,N,S,H,T){
+ const clone=x=>JSON.parse(JSON.stringify(x)),json=x=>JSON.stringify(x,null,2)+"\n",pin=x=>H.textPin(typeof x==="string"?x:json(x));
+ const take=(o,ks)=>Object.fromEntries(ks.map(k=>[k,o[k]]));
+ const api=JSON.parse(S.source_api),deps=JSON.parse(S.source_dependencies),sourcePacket=JSON.parse(S.source_packet),req=JSON.parse(S.required104),adopt=JSON.parse(S.source_root_adoption);
+ const order=api.source_modules.map(x=>x.module),sameCohort=deps.same_cohort_edges,perSource=Object.fromEntries(order.map(n=>[n,104]));
+ if(order.length!==3||api.source_modules.map(x=>x.endpoints.length).join()!=="10,2,1")throw Error("exact 3-source/13-endpoint cohort");
+ if(deps.accepted_logical.count!==104||Object.keys(req.records).length!==104)throw Error("exact 104 records");
+ const evidencePrefix="research/checkpoints/e8-prefix-certificate-recovery/evidence/"+N.cohort;
+ const mapPath=s=>s.split(B.globals.C11).join(N.ci).split(B.globals.INPUT_CHECKPOINT).join(N.checkpoint);
+ const controls=clone(B.globals.SOURCE_CONTROL_BINDINGS).map(x=>({...x,control_path:mapPath(x.control_path)}));
+ const targetBindings={};
+ const targets=api.source_modules.map(row=>{
+  const namespace=row.module.replace(/^P196\./,""),path=N.source_prefix+"/"+row.module.replaceAll(".","/")+".lean";
+  const target={module:row.module,path,sha256:row.source.sha256,bytes:row.source.bytes,imports:row.imports,endpoints:row.endpoints.map(x=>x.name),classification:"NEW_SOURCE_ONLY_PENDING_STRICT_KERNEL_GATE",definition_only:false,options:row.options,new_mathematical_credit:true};
+  targetBindings[row.module]=target;
+  return{...target,git_blob:row.source.git_blob,print_order:row.endpoints.map(x=>x.name.slice(namespace.length+1)),namespace,object_path:"lib/"+row.module.replaceAll(".","/")+".olean",actual_acceptance:false,required_project_dependency_names:Object.keys(req.records).sort(),required_project_dependency_count:104,pending_same_cohort:row.imports.filter(x=>order.includes(x)),intended_types:row.endpoints.map(x=>({endpoint:x.name,name:x.name.slice(namespace.length+1),source_header:x.full_header,statement:x.full_header,statement_pin:x.header_pin}))};
+ });
+ const scope={target_count:3,endpoint_count:13,endpoint_counts:[10,2,1],same_cohort_imports:sameCohort,union_dependency_count:104,original_dependency_count:102,accepted_tail_count:1,accepted_carry_count:1,accepted_sixth_logical_count:0,actual_input_pairs:625,pending_external_source_dependencies:[],all_original_hypotheses_preserved:true,accepted_tail_is_not_target:true,accepted_carry_is_not_target:true,accepted_sixth_is_not_target:true,Q13_Q18_imported:false};
+ const inputBindings=clone(B.input_bindings);
+ const preservedBindingKeys=["input","root_admission","plan","receipt","map","parent","accepted_Sixth","current_controller","current_transport","mandatory_adjacent_providers","transport","complete105","no_input_union","all624_parent_records_unchanged","historical_source_obligation","historical_obligation_resolution"];
+ for(const k of Object.keys(inputBindings))if(!preservedBindingKeys.includes(k))delete inputBindings[k];
+ Object.assign(inputBindings,{schema:"p196.late-terminal-three-sixth625-actual-input-bindings.v1",status:"EXACT_ACTUAL625_INPUT_WITH104_ACCEPTED_LOGICAL_SUPPLIERS_AND_THREE_UNCOMPILED_TARGETS",complete104:pin(S.required104),historical_input_binding:pin(B.input_bindings),historical_input_binding_qualification:"Only actual input, original records, restoration controls and source-only protocol are reused. Historical Fourteen source-specific descriptors remain preserved in the predecessor and are not the selected target authority.",new_targets:order,current_source_revision:"SOURCE01",current_sources:api.source_modules.map(x=>({module:x.module,source:x.source})),source_API:pin(S.source_api),source_dependencies:pin(S.source_dependencies),source_packet:pin(S.source_packet),source_root_adoption:pin(S.source_root_adoption),source_review:pin(S.c12_report),source_review_custody:pin(S.c12_custody),base_source_author:pin(S.base_author),base_source_custody:pin(S.base_custody),complete104_logical:true,historical105_preserved:true,Sixth_is_input_context_not_logical_prerequisite:true,required105_qualification:{historical_schema:JSON.parse(S.required105).schema,historical_target:JSON.parse(S.required105).target,current_targets:order,original_body_unchanged:true,current_source_dependencies:pin(S.source_dependencies),complete_records_equal_actual625:true,serialized_order:"TRUE_DFS_DEPENDENCY_BEFORE_CONSUMER",project_import_edges:159,selected_logical_count:104},actual_source_freeze:null,actual_native:null,runtime_actions:0,original_requests:0,ownlog_requests:0,opaque_reads:0,local_source_gets:0,ref_writes:0});
+ const descriptor={schema:"p196.late-terminal-three-sixth625-closed-source-descriptor.v1",status:"EXACT_THREE_TARGET_SOURCE_COHORT_ROOT_ADOPTED_UNCOMPILED",source_revision:"SOURCE01",preparation_sequence:1,first_for_this_source:true,target_order:order,targets,scope,source_packet:pin(S.source_packet),source_api:pin(S.source_api),source_dependencies:pin(S.source_dependencies),current_source_review:pin(S.c12_report),current_source_checks:pin(S.c12_checks),source_review_custody:pin(S.c12_custody),base_source_author:pin(S.base_author),base_source_checks:pin(S.base_checks),base_source_custody:pin(S.base_custody),root_source_adoption:pin(S.source_root_adoption),root_admission:pin(S.input_admission),historical_runtime_obligation_resolved_by:pin(S.input_admission),historical_complete105:pin(S.required105),complete104:pin(S.required104),C12_interface_inverse:pin(S.c12_inverse),C12_omega_qualification:sourcePacket.C12.Omega_qualification,source_compiled:false,actual_source_freeze:null,native_result:null,actual_object:null,no_Q13_Q18_dependency:true,all_actual_625_records_preserved:true,no_accepted_source_rebuild:true,source_origin:{Boundary_DoubleNine:sourcePacket.Boundary_DoubleNine.source_handoff,C12:sourcePacket.C12.review_handoff},historical_descriptor:pin(B.descriptor)};
+ const evidenceSpec=[
+ ["source_packet","history/COHORT_SOURCE_PACKET.json",S.source_packet],
+ ["source_api","history/COHORT_SOURCE_API.json",S.source_api],
+ ["source_dependencies","history/COHORT_SOURCE_DEPENDENCIES.json",S.source_dependencies],
+ ["base_source_author","reviews/BOUNDARY_DOUBLE_NINE_AUTHOR.json",S.base_author],
+ ["base_source_checks","reviews/BOUNDARY_DOUBLE_NINE_CHECKS.json",S.base_checks],
+ ["base_source_custody","reviews/BOUNDARY_DOUBLE_NINE_CUSTODY.json",S.base_custody],
+ ["source_review","reviews/C12_SOURCE_REVIEW.json",S.c12_report],
+ ["source_checks","reviews/C12_SOURCE_CHECKS.json",S.c12_checks],
+ ["source_review_custody","reviews/C12_SOURCE_CUSTODY.json",S.c12_custody],
+ ["source_interface_inverse","reviews/C12_INTERFACE_INVERSE.json",S.c12_inverse],
+ ["source_root_adoption","reviews/COHORT_ROOT_SOURCE_ADOPTION.json",S.source_root_adoption],
+ ["root_admission","reviews/SIXTH_CARRY625_ROOT_ADMISSION.json",S.input_admission],
+ ["parent_admission","reviews/CARRY624_ROOT_ADMISSION.json",S.parent_admission],
+ ["Sixth_root_proof","reviews/SIXTH_ROOT_PROOF_ACCEPTANCE.json",S.sixth_proof],
+ ["Carry_root_proof","reviews/CARRY_ROOT_PROOF_ACCEPTANCE.json",S.carry_proof],
+ ["Tail_root_proof","reviews/TAIL_ROOT_PROOF_ACCEPTANCE.json",S.tail_proof],
+ ["complete104_binding","dependencies/COMPLETE_ACCEPTED104.json",S.required104],
+ ["complete105_binding","dependencies/HISTORICAL_ACCEPTED105.json",S.required105],
+ ["input_bindings","component/CURRENT_INPUT_BINDINGS.json",json(inputBindings)],
+ ["closed_source_descriptor","specification/COHORT_TARGET_DESCRIPTOR.json",json(descriptor)]
+ ];
+ const ev=evidenceSpec.map(([key,path,text])=>({key,bundle_path:path,path:evidencePrefix+"/"+path.replaceAll("/","__"),...pin(text),text}));
+ const actual=clone(B.globals.STAGING.actual_metadata).map(x=>({...x,path:x.path.split(B.globals.EVIDENCE_PREFIX).join(evidencePrefix)}));
+ const counts={modules:3,restoration_modules:0,new_proof_modules:3,literal_data_modules:0,printed_endpoints:13,restored_endpoints:0,new_endpoints:13};
+ const planScope={...clone(B.globals.EXPECTED_SCOPE),proof_modules:3,printed_endpoints:13,endpoint_counts:[10,2,1],accepted_dependency_count:104,per_source_dependency_counts:perSource,same_cohort_imports:sameCohort,accepted_Sixth_dependency_count:0,requires_accepted_Sixth:false,Sixth_is_actual_input_context:true,no_Q13_Q18_dependency:true};
+ const stage={status:"SOURCE_ONLY_REVIEWED_UNCOMPILED_ACTUAL_SIXTH_CARRY625_BOUND",original_source_commit:B.globals.SOURCE,original_source_tree:B.globals.SOURCE_TREE,original_source_plan_sha256:B.globals.SOURCE_PLAN_SHA,accepted_dependency_modules_sha256:B.globals.ACCEPTED.modules_sha256,accepted_dependency_count:104,accepted_dependency_names:Object.keys(req.records).sort(),original_dependency_count:102,accepted_tail_count:1,accepted_carry_count:1,accepted_sixth_logical_count:0,actual_input_pairs:625,actual_metadata:actual,pending_external_source_dependencies:[],same_cohort_imports:sameCohort,endpoint_counts:[10,2,1],source_control_installations:controls,all104_required_imports_must_equal_actual_restored_map:true,all105_historical_records_preserved:true,no_accepted_proof_repetition:true,all_public_types_preserved:true,current_source_review:{path:ev.find(x=>x.key==="source_review").bundle_path,...pin(S.c12_report)},current_source_checks:{path:ev.find(x=>x.key==="source_checks").bundle_path,...pin(S.c12_checks)},current_source_root_adoption:{path:ev.find(x=>x.key==="source_root_adoption").bundle_path,...pin(S.source_root_adoption)}};
+ const plan=clone(B.proof_plan);
+ delete plan.fourteen_seventh_boundary_carry625_staging;
+ Object.assign(plan,{branch:N.source_branch,target_order:order,modules:targetBindings,target_counts:counts,scope:planScope});
+ if(plan.evidence.length!==465+B.globals.STAGING.evidence_copies.length+3||plan.support_files.length!==30)throw Error("complete baseline original evidence/support counts");
+ plan.evidence=plan.evidence.slice(0,465).concat(ev.map(x=>take(x,["path","sha256","bytes"])),actual.map(x=>take(x,["path","sha256","bytes"])));
+ plan.support_files=plan.support_files.slice(0,21).concat(controls.map(x=>take(x,["path","sha256","bytes"])));
+ plan[N.staging_key]=stage;
+ const planText=json(plan),proofPin=pin(planText);
+ const bundleFiles=api.source_modules.map(x=>({path:"bundle/source/"+x.module.replaceAll(".","/")+".lean",...take(x.source,["sha256","bytes"])})).concat(ev.map(x=>({path:"bundle/"+x.bundle_path,...take(x,["sha256","bytes"])})),[{path:"bundle/proof_plan.json",...take(proofPin,["sha256","bytes"])}]);
+ const staticFiles={...clone(B.static),schema:"e8-late-terminal-three-sixth625-hosted-static-input-files-v1",input_checkpoint_prefix:N.checkpoint,bundle_file_count:bundleFiles.length,bundle_bytes:bundleFiles.reduce((a,x)=>a+x.bytes,0),bundle_files:bundleFiles};
+ const staticPin=pin(staticFiles);
+ const staging={...clone(B.globals.STAGING),input_checkpoint_prefix:N.checkpoint,static_inputs:{path:N.ci+"/STATIC_FILES.json",...take(staticPin,["sha256","bytes"])},source_branch:N.source_branch,source_plan_path:N.new_plan,proof_plan:{path:N.checkpoint+"/bundle/proof_plan.json",...take(proofPin,["sha256","bytes"])},evidence_copies:ev.map(x=>take(x,["bundle_path","path","sha256","bytes"])),actual_metadata:actual,required_project_dependency_count:104,required_project_dependency_names:Object.keys(req.records).sort(),target_count:3,printed_endpoints:13,original_bundle_members:bundleFiles.length,fresh_write_count:3+1+ev.length+actual.length+controls.length,source_modules:order,target_order:order,endpoint_counts:[10,2,1],same_cohort_imports:sameCohort,per_source_project_dependency_counts:perSource,source_control_bindings:controls,source_scope:scope,source_root_adoption_snapshot:adopt};
+ for(const k of ["source_row_checks"])delete staging[k];
+ for(const row of ev)staging[row.key]={path:row.bundle_path,...take(row,["git_blob","sha256","bytes"])};
+ const globals=clone(B.globals);
+ Object.assign(globals,{BRANCH:N.branch,WORKFLOW:N.workflow,SCHEMA:"e8-late-terminal-three-sixth625-source-prepare-plan-v1",C11:N.ci,INPUT_CHECKPOINT:N.checkpoint,STATIC_INPUTS:staging.static_inputs,STAGING:staging,BUNDLE_BINDINGS:bundleFiles,NEW_PLAN:N.new_plan,SOURCE_PREFIX:N.source_prefix,EVIDENCE_PREFIX:evidencePrefix,LOCAL_BRANCH:N.source_branch,COHORT_ID:N.cohort,TARGET_ORDER:order,TARGET_BINDINGS:targetBindings,EXPECTED_COUNTS:counts,EXPECTED_SCOPE:planScope,SOURCE_CONTROL_BINDINGS:controls});
+ globals.HELPERS=JSON.parse(mapPath(JSON.stringify(globals.HELPERS)));
+ const bindings={sourcePacket:pin(S.source_packet),sourceAPI:pin(S.source_api),sourceDependencies:pin(S.source_dependencies),rootSourceAdoption:pin(S.source_root_adoption),required104:pin(S.required104),historicalRequired105:pin(S.required105),sources:api.source_modules.map(x=>({module:x.module,pin:x.source})),actual625:pin(S.input_admission)};
+ const outputs={inputBindings:json(inputBindings),descriptor:json(descriptor),proofPlan:planText,staticFiles:json(staticFiles)};
+ return{outputs,pins:Object.fromEntries(Object.entries(outputs).map(([k,v])=>[k,pin(v)])),globals,evidence:ev,bindings,counts:{target_count:3,endpoint_count:13,logical_dependency_count:104,historical_dependency_count:105,actual_input_pairs:625,evidence_count:ev.length,bundle_file_count:bundleFiles.length,fresh_data_writes:3+1+ev.length+actual.length,source_control_writes:controls.length,fresh_write_count:staging.fresh_write_count,source_declarations:[30,21,8],pending_same_cohort_edges:2},metadata_inverse:{schema:"p196.late-terminal-three-preparation01-source-metadata-inverse.v1",groups:{input_bindings:{before:pin(B.input_bindings),after:pin(inputBindings),changes:T.jsonDelta(B.input_bindings,inputBindings)},descriptor:{before:pin(B.descriptor),after:pin(descriptor),changes:T.jsonDelta(B.descriptor,descriptor)},proof_plan:{before:pin(B.proof_plan),after:proofPin,changes:T.jsonDelta(B.proof_plan,plan)},static_files:{before:pin(B.static),after:staticPin,changes:T.jsonDelta(B.static,staticFiles)}}}};
+})

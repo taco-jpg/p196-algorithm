@@ -1,0 +1,1 @@
+(function ReproduceStaticChecks(indexText,verifierText,texts){const index=JSON.parse(indexText);return JSON.stringify(eval(verifierText)(index,texts),null,2)+"\n";})
