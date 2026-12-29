@@ -1,0 +1,60 @@
+import LiteralOpposedFrameCut
+namespace Fusion196.LiteralCutCanonical
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralCanonicalCountConcat Fusion196.LiteralCofinalRightSkeleton
+open Fusion196.LiteralUniqueOpposedCut
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem canonical_suffix (p q : List Run) (hc : Canonical (p++q)) : Canonical q := by
+  induction p with
+  | nil => exact hc
+  | cons r p ih => exact ih (canonical_tail hc)
+
+theorem canonical_prefix (p q : List Run) (hc : Canonical (p++q)) : Canonical p := by
+  induction p with
+  | nil => exact ⟨trivial,by simp⟩
+  | cons r p ih =>
+    have hp:=ih (canonical_tail hc)
+    apply canonical_cons_of_head r p (hc.2 r (by simp)) hp
+    intro z hz
+    cases p with
+    | nil => simp at hz
+    | cons y ps =>
+      have he : y=z := by simpa using hz
+      rw [←he]
+      exact hc.1.1
+
+theorem cut_gap_canonical {rs : List Run} {B x y : Nat} (c : OpposedCut rs B x y)
+    (hc : Canonical rs) : Canonical c.gap∧(renderRuns c.gap).head?≠some x∧(renderRuns c.gap).getLast?≠some y := by
+  have he : rs=c.pre++c.left::(c.gap++c.right::c.post) := by
+    simpa only [List.append_assoc,List.cons_append] using c.word_eq
+  have ht : Canonical (c.left::(c.gap++c.right::c.post)) :=
+    canonical_suffix c.pre _ (he ▸ hc)
+  have hg:=canonical_prefix c.gap (c.right::c.post) (canonical_tail ht)
+  refine ⟨hg,?_,?_⟩
+  · cases hs : c.gap with
+    | nil => simp [hs,renderRuns]
+    | cons z zs =>
+      have hcan:=ht
+      rw [hs] at hcan
+      have hne : c.left.1≠z.1:=hcan.1.1
+      have hz:=hg.2 z (by simp [hs])
+      rw [render_head z zs hz,←c.left_label]
+      exact fun h=>hne (Option.some.inj h).symm
+  · intro h
+    have hlast:=canonical_render_last c.gap hg
+    rw [h] at hlast
+    have hnon : c.gap≠[] := by intro hnil; simp [hnil,renderRuns] at h
+    have heq:=List.dropLast_concat_getLast hnon
+    let z:=c.gap.getLast hnon
+    have hgap : c.gap=c.gap.dropLast++[z] := heq.symm
+    have hcan : Canonical (z::c.right::c.post) := by
+      have hh:=canonical_tail ht
+      rw [hgap] at hh
+      exact canonical_suffix c.gap.dropLast _ (by simpa [List.append_assoc] using hh)
+    have hz : z.1=y := by
+      have he : c.gap.getLast?=some z := List.getLast?_eq_getLast hnon
+      rw [he] at hlast
+      exact (Option.some.inj hlast).symm
+    exact hcan.1.1 (hz.trans c.right_label.symm)
+end Fusion196.LiteralCutCanonical

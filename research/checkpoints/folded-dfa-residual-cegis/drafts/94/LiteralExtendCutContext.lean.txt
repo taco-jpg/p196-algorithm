@@ -1,0 +1,112 @@
+import LiteralCutCanonical
+import LiteralSaturatedContext
+import LiteralReanchorBounds
+namespace Fusion196.LiteralExtendCutContext
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralCanonicalCountConcat Fusion196.LiteralCofinalRightSkeleton
+open Fusion196.LiteralOpposedAlternations Fusion196.LiteralUniqueOpposedCut Fusion196.LiteralOpposedFrameCut
+open Fusion196.LiteralCutCanonical Fusion196.LiteralSaturatedContext Fusion196.LiteralReanchorBounds
+open Fusion196.LiteralStableNormalize Fusion196.LiteralChainInterval Fusion196.LiteralCofinalSeamTrace
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Extending a literal normalized opposite gap by arbitrary
+exterior words extends the two adjacent maximal runs only.
+If the whole resulting canonical long-label sequence has
+one switch, this extended pair is again the unique selected
+opposing interface. Both inner edge coordinates stay literal. -/
+theorem extend_selected_cut (rs full : List Run) (B x y : Nat) (c : OpposedCut rs B x y)
+    (hc : Canonical rs) (hf : Canonical full) (hne : x≠y) (hB : 0<B)
+    (p q : List Nat) (he : renderRuns full=p++renderRuns rs++q)
+    (hsat : longOpposed B full=1) :
+    ∃ d : OpposedCut full B x y,
+      d.gap=c.gap∧c.left.2≤d.left.2∧c.right.2≤d.right.2∧
+      (renderRuns d.pre).length+d.left.2=p.length+(renderRuns c.pre).length+c.left.2 := by
+  let P:=p++renderRuns c.pre
+  let Q:=renderRuns c.post++q
+  let L:=stripHead x P.reverse
+  let R:=stripHead y Q
+  let m:=c.left.2+L.1
+  let n:=c.right.2+R.1
+  let S : Seam:=⟨x,y,renderRuns c.gap⟩
+  let a:=chosenRLE L.2.reverse
+  let b:=chosenRLE R.2
+  have hP : P=L.2.reverse++List.replicate L.1 x := by
+    have h:=congrArg List.reverse (stripHead_decomp x P.reverse)
+    simpa [L,List.reverse_append,List.reverse_replicate] using h
+  have hQ : Q=List.replicate R.1 y++R.2 := stripHead_decomp y Q
+  have hl:=stripHead_remainder x P.reverse
+  have hr:=stripHead_remainder y Q
+  have hgap:=cut_gap_canonical c hc
+  have hm : 0<m := by have :=c.left_qual.2;dsimp [m];omega
+  have hn : 0<n := by have :=c.right_qual.2;dsimp [n];omega
+  have hcan:=frame_runs_canonical S m n hm hn hne hgap.2.1 hgap.2.2
+  have hframe : frameRuns S m n=(x,m)::(c.gap++[(y,n)]) := by
+    unfold frameRuns
+    have hEq:=canonical_render_injective (chosenRLE (renderRuns c.gap)) c.gap
+      (chosen_rle_spec _).1 hgap.1 (chosen_rle_spec _).2
+    change (x,m)::(chosenRLE (renderRuns c.gap)++[(y,n)])=_
+    rw [hEq]
+  have ha:=(chosen_rle_spec L.2.reverse)
+  have hb:=(chosen_rle_spec R.2)
+  have hare : renderRuns a=L.2.reverse:=ha.2
+  have hbre : renderRuns b=R.2:=hb.2
+  have hRender:=frame_runs_render S m n
+  have hhead : (renderRuns (frameRuns S m n)).head?=some x := by
+    rw [hRender]
+    simp [List.head?_append,List.head?_replicate,show m≠0 by omega,S]
+  have hlast : (renderRuns (frameRuns S m n)).getLast?=some y := by
+    rw [hRender]
+    simp [List.getLast?_append,List.getLast?_replicate,show n≠0 by omega,S]
+  have hcanA:=canonical_append_of_word_boundary a (frameRuns S m n) ha.1 hcan (fun z hz=>by
+    rw [hhead]
+    intro he'
+    have hz': x=z:=Option.some.inj he'
+    rw [ha.2,List.getLast?_reverse] at hz
+    change L.2.head?≠some x at hl
+    exact hl (hz.trans (congrArg some hz'.symm)))
+  have hcanAll:=canonical_append_of_word_boundary (a++frameRuns S m n) b hcanA hb.1 (fun z hz=>by
+    rw [render_append_runs,List.getLast?_append,hlast] at hz
+    have hz': y=z:=by simpa using hz
+    rw [hb.2]
+    change R.2.head?≠some y at hr
+    simpa [←hz'] using hr)
+  let fs:=a++frameRuns S m n++b
+  have hword : renderRuns full=renderRuns fs := by
+    rw [he,cut_render_factor c]
+    change p++(renderRuns c.pre++List.replicate c.left.2 x++renderRuns c.gap++
+      List.replicate c.right.2 y++renderRuns c.post)++q=renderRuns fs
+    have hleft : List.replicate L.1 x++List.replicate c.left.2 x=List.replicate m x := by
+      rw [List.replicate_append_replicate]
+      simp [m,Nat.add_comm]
+    have hright : List.replicate c.right.2 y++List.replicate R.1 y=List.replicate n y := by rw [List.replicate_append_replicate]
+    calc
+      _ = P++List.replicate c.left.2 x++renderRuns c.gap++List.replicate c.right.2 y++Q := by simp [P,Q,List.append_assoc]
+      _ = L.2.reverse++List.replicate m x++renderRuns c.gap++List.replicate n y++R.2 := by
+        rw [hP,hQ]
+        simp only [List.append_assoc,←hleft,←hright]
+      _ = renderRuns fs := by
+        simp only [fs,render_append_runs,hRender,hare,hbre,S,List.append_assoc]
+  have hEq:=canonical_render_injective full fs hf hcanAll hword
+  have hqL : qualifies B (x,m) := ⟨c.left_label ▸ c.left_qual.1,by have :=c.left_qual.2;dsimp [m];omega⟩
+  have hqR : qualifies B (y,n) := ⟨c.right_label ▸ c.right_qual.1,by have :=c.right_qual.2;dsimp [n];omega⟩
+  have hlabels : longLabels B full=longLabels B a++x::y::longLabels B b := by
+    rw [hEq]
+    unfold fs
+    rw [hframe]
+    simp only [List.append_assoc,List.cons_append]
+    simp only [long_labels_append,long_labels_cons,if_pos hqL,if_pos hqR,c.gap_labels,List.nil_append]
+  unfold longOpposed at hsat
+  rw [hlabels] at hsat
+  obtain ⟨hla,hlb⟩:=saturated_context_pure (longLabels B a) (longLabels B b) x y hne hsat
+  let d : OpposedCut full B x y := ⟨a,(x,m),c.gap,(y,n),b,by
+    rw [hEq];unfold fs;rw [hframe];simp [List.append_assoc,List.cons_append],
+    hqL,hqR,rfl,rfl,hla,c.gap_labels,hlb⟩
+  have hplen:=congrArg List.length hP
+  simp only [P,List.length_append,List.length_reverse,List.length_replicate] at hplen
+  refine ⟨d,rfl,by dsimp [d,m];omega,by dsimp [d,n];omega,?_⟩
+  change (renderRuns a).length+m=p.length+(renderRuns c.pre).length+c.left.2
+  rw [ha.2,List.length_reverse]
+  dsimp [m]
+  omega
+
+end Fusion196.LiteralExtendCutContext

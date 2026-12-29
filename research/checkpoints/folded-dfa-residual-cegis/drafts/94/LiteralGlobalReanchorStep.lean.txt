@@ -1,0 +1,103 @@
+import LiteralGlobalCutEmbedding
+import LiteralReanchorUniform
+namespace Fusion196.LiteralGlobalReanchorStep
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralCanonicalCountConcat
+open Fusion196.LiteralUniqueOpposedCut Fusion196.LiteralOpposedAlternations Fusion196.LiteralOpposedChain Fusion196.LiteralOpposedFrameCut
+open Fusion196.LiteralReanchorPhysical Fusion196.LiteralNestedReanchor Fusion196.LiteralReanchorBracket Fusion196.LiteralReanchorFinal
+open Fusion196.LiteralGlobalCutEmbedding Fusion196.LiteralReanchorBounds Fusion196.LiteralCutCanonical
+open Fusion196.LiteralCofinalSeamTrace Fusion196.LiteralHalfSeam Fusion196.LiteralChainInterval
+open Fusion196.PrefixHorizon Fusion196.LiteralSixStockTransfer
+open Native610.OppositeVirtual Native610.StableStockResize
+open Native610.SixTemporalInterior (A toggle)
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem global_cut_bracket_in_nested (row : Row) (t a m n b u v B : Nat) (S Y : Seam)
+    (hS : HalfSep row t a S.left S.right m n S.body)
+    (hY : HalfSep row t b Y.left Y.right u v Y.body)
+    (hL : a-m≤b-u) (hR : b+Y.body.length+v≤a+S.body.length+n)
+    (hcanS : Canonical (frameRuns S m n)) (hcanY : Canonical (frameRuns Y u v))
+    (hbig : longOpposed B (frameRuns S m n)=1)
+    (hx : S.left=Y.left) (hy : S.right=Y.right)
+    (hsx : A S.left) (hsy : A S.right) (hne : S.left≠S.right) (hB : 0<B)
+    (hu : B≤u) (hv : B≤v)
+    (d : OpposedCut (frameRuns S m n) B S.left S.right) :
+    b≤selectedPos a m d∧selectedPos a m d+(renderRuns d.gap).length≤b+Y.body.length := by
+  have hYx : A Y.left := hx ▸ hsx
+  have hYy : A Y.right := hy ▸ hsy
+  have hYne : Y.left≠Y.right := by rw [←hx,←hy];exact hne
+  have hsat:=nested_saturation row t a m n b u v B S Y hS hY hL hR hcanS hcanY (by omega) hYx hYy hYne hu hv
+  obtain ⟨c⟩:=frame_cut_exists Y B u v hYx hYy hYne hu hv hsat
+  have he:=nested_global_cut_eq row t a m n b u v B S Y hS hY hL hR hcanS hcanY hbig hx hy hne hB c d
+  rw [he.1,he.2.1]
+  exact cut_inner_bracket Y b u v B hY.1.1 c
+
+/-- Fixed-threshold GLOBAL outer-frame cut displacement bound.
+Robust B+2 bracket contains both the old B global cut and next
+B global cut after original physical erosion. No claim that the
+future centers, caps, or complete normalized separators return.
+One original shared-clock step, actual physical row identity. -/
+theorem global_reanchor_step (row : Row) (t a m n B U R : Nat) (S : Seam)
+    (hp : HalfSep row t a S.left S.right m n S.body)
+    (hx : A S.left) (hy : A S.right) (hne : S.left≠S.right) (hB : 1≤B)
+    (hm : B+2≤m) (hn : B+2≤n)
+    (hcan : Canonical (frameRuns S m n))
+    (hu : sixOutsideCount (renderRuns (frameRuns S m n))≤U)
+    (hr : adjacentCount (renderRuns (frameRuns S m n))≤R)
+    (hsat0 : gapSwitch B S.left S.right (chosenRLE S.body)=jump S.left S.right)
+    (hsatR : gapSwitch (B+2) S.left S.right (chosenRLE S.body)=jump S.left S.right)
+    (hsat1 : gapSwitch B (seamNext S (rowOver row t)).left (seamNext S (rowOver row t)).right
+      (chosenRLE (seamNext S (rowOver row t)).body)=
+      jump (seamNext S (rowOver row t)).left (seamNext S (rowOver row t)).right) :
+    ∃ b u v,
+      let T:=seamNext S (rowOver row t)
+      HalfSep row (t+1) b T.left T.right u v T.body∧
+      u+2≥m∧v+2≥n∧
+      (∃ d : OpposedCut (frameRuns S m n) B S.left S.right,
+        ∃ e : OpposedCut (frameRuns T u v) B T.left T.right,
+          HalfSep row t (selectedPos a m d) S.left S.right d.left.2 d.right.2 (renderRuns d.gap)∧
+          HalfSep row (t+1) (selectedPos b u e) T.left T.right e.left.2 e.right.2 (renderRuns e.gap)∧
+          selectedPos b u e≤selectedPos a m d+U+(R+1)*(B+1)+1∧
+          selectedPos a m d≤selectedPos b u e+U+(R+1)*(B+1)+1) := by
+  obtain ⟨rc⟩:=frame_cut_exists S (B+2) m n hx hy hne hm hn hsatR
+  obtain ⟨d⟩:=frame_cut_exists S B m n hx hy hne (by omega) (by omega) hsat0
+  have hgap:=cut_gap_canonical rc hcan
+  let Y : Seam:=⟨S.left,S.right,renderRuns rc.gap⟩
+  have hYr := selected_physical row t a m n (B+2) S hp rc
+  have hYcan:=frame_runs_canonical Y rc.left.2 rc.right.2 (by have :=rc.left_qual.2;omega)
+    (by have :=rc.right_qual.2;omega) hne hgap.2.1 hgap.2.2
+  have hins:=selected_inside rc a m n S (frame_runs_render S m n) hp.1.1
+  have hbig0:=frame_opposed_eq_gap S B m n hx hy (by omega) (by omega)
+  rw [hsat0,show jump S.left S.right=1 by simp [jump,hne]] at hbig0
+  have hOldBracket:=global_cut_bracket_in_nested row t a m n (selectedPos a m rc) rc.left.2 rc.right.2 B S Y hp hYr
+    hins.1 hins.2 hcan hYcan hbig0 rfl rfl hx hy hne (by omega)
+    (by have :=rc.left_qual.2;omega) (by have :=rc.right_qual.2;omega) d
+  obtain ⟨b,u,v,hT,hl,hr',hu',hv'⟩:=outer_frame_step row t a m n S hp hx hy (by omega) (by omega)
+  let T:=seamNext S (rowOver row t)
+  have hTL : A T.left := Native610.SixTemporalInterior.toggle_A _ hx
+  have hTR : A T.right := Native610.SixTemporalInterior.toggle_A _ hy
+  have hTne : T.left≠T.right := by
+    change toggle S.left≠toggle S.right
+    rcases hx with h|h <;> rcases hy with h'|h' <;> rw [h,h'] at hne ⊢ <;> first | exact False.elim (hne rfl) | decide
+  have htn : T.body.head?≠some T.left∧T.body.getLast?≠some T.right := (trimNext S (rowOver row t)).property.2
+  have hcanT:=frame_runs_canonical T u v (by omega) (by omega) hTne htn.1 htn.2
+  obtain ⟨e⟩:=frame_cut_exists T B u v hTL hTR hTne (by omega) (by omega) hsat1
+  have hbig1:=frame_opposed_eq_gap T B u v hTL hTR (by omega) (by omega)
+  change gapSwitch B T.left T.right (chosenRLE T.body)=jump T.left T.right at hsat1
+  rw [hsat1,show jump T.left T.right=1 by simp [jump,hTne]] at hbig1
+  obtain ⟨a',m',n',Z,hZL,hZR,hZ,hlo,hhi,hml,hmr,hnL,hnR,hw,hbnd,hZls,hZrs⟩:=selected_cut_step row t a m n (B+2) S hp hx hy (by omega) rc
+  have hleft : b-u≤a'-m' := by omega
+  have hright : a'+Z.body.length+n'≤b+T.body.length+v := by
+    change b+T.body.length+v=a+S.body.length+n+rowOver row t-1 at hr'
+    omega
+  have hZne : Z.left≠Z.right := by rw [hZL,hZR];exact hTne
+  have hcanZ:=frame_runs_canonical Z m' n' (by have :=rc.left_qual.2;omega) (by have :=rc.right_qual.2;omega) hZne hnL hnR
+  have hNewBracket:=global_cut_bracket_in_nested row (t+1) b u v a' m' n' B T Z hT hZ hleft hright hcanT hcanZ hbig1
+    hZL.symm hZR.symm hTL hTR hTne (by omega) (by have :=rc.left_qual.2;omega) (by have :=rc.right_qual.2;omega) e
+  have hW:=cut_gap_width rc hcan U R hu hr
+  rw [show B+2-1=B+1 by omega] at hW
+  refine ⟨b,u,v,hT,hu',hv',d,e,selected_physical row t a m n B S hp d,selected_physical row (t+1) b u v B T hT e,?_,?_⟩
+  all_goals
+    dsimp only [Y] at hOldBracket
+    omega
+end Fusion196.LiteralGlobalReanchorStep

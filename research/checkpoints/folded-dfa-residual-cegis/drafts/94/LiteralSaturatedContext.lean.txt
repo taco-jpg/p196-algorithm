@@ -1,0 +1,47 @@
+import LiteralUniqueOpposedCut
+namespace Fusion196.LiteralSaturatedContext
+open Fusion196.LiteralOpposedAlternations Fusion196.LiteralOpposedChain Fusion196.LiteralZeroExtraGap
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem zero_from_replicate (x : Nat) (v : List Nat) (h : switchesFrom x v=0) :
+    v=List.replicate v.length x := by
+  induction v generalizing x with
+  | nil => rfl
+  | cons a v ih =>
+    change jump x a+switchesFrom a v=0 at h
+    have he : x=a := by
+      by_cases he : x=a
+      · exact he
+      · simp [jump,he] at h
+    subst a
+    have hv:=ih x (by omega)
+    simp only [List.length_cons,List.replicate_succ,←hv]
+
+theorem zero_to_replicate (x : Nat) (u : List Nat) (h : switches (u++[x])=0) :
+    u=List.replicate u.length x := by
+  cases u with
+  | nil => rfl
+  | cons a u =>
+    change switchesFrom a (u++[x])=0 at h
+    have hh:=zero_switch_path a x u h
+    rcases hh with ⟨he,hu⟩
+    subst a
+    simp only [List.length_cons,List.replicate_succ,←hu]
+
+theorem switches_split_transition (u v : List Nat) (x y : Nat) :
+    switches (u++x::y::v)=switches (u++[x])+jump x y+switchesFrom y v := by
+  cases u with
+  | nil => simp [switches,switchesFrom]
+  | cons z zs =>
+    change switchesFrom z (zs++x::y::v)=switchesFrom z (zs++[x])+jump x y+switchesFrom y v
+    rw [switch_append_last]
+    simp [switchesFrom,Nat.add_assoc]
+
+theorem saturated_context_pure (u v : List Nat) (x y : Nat) (hne : x≠y)
+    (h : switches (u++x::y::v)=1) :
+    u=List.replicate u.length x∧v=List.replicate v.length y := by
+  rw [switches_split_transition] at h
+  have hj : jump x y=1 := by simp [jump,hne]
+  exact ⟨zero_to_replicate x u (by omega),zero_from_replicate y v (by omega)⟩
+end Fusion196.LiteralSaturatedContext
