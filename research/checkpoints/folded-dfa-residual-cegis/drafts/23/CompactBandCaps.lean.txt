@@ -1,0 +1,327 @@
+import ExactKeyShortening
+import SixUniformAlternative
+
+namespace Fusion196.CompactBandCaps
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Native610.CarryCycle
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder
+open Fusion196.ActualSpatialResidual Fusion196.ActualTailTrack Fusion196.NearCenterTrack
+open Fusion196.SixExactGap Fusion196.RecurrentNearProfile Fusion196.ExactKeyShortening
+open Native610.SixUniformAlternative
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem actual_short_trace {N : Nat} (M : DFA N) (t a d : Nat) (h : a+d≤half t) :
+    ∃ zs ks, KeyTrace M (keyAt M t a) (keyAt M t (a+d)) zs ks ∧
+      zs.Sublist (emitSlice t a d) ∧ zs.length+1≤(keys N).length := by
+  obtain ⟨ks,ht⟩ := actual_trace M t a d h
+  have ha : ValidKey (keyAt M t a) := Native610.FiberSplice.actual_cut_mem _ _ _
+    (orbit t).ok (by unfold half at h; omega)
+  exact trace_shorten ht ha
+
+/-- For a nonempty exterior prefix, keep its actual first edge
+verbatim and shorten only the remainder. This synchronizes the
+compact left cap with the actual head, without any extra arithmetic
+assumption. Total emitted length is at most K. -/
+theorem actual_head_short_trace {N : Nat} (M : DFA N) (t a : Nat)
+    (ha : 0<a) (hb : a≤half t) :
+    ∃ p ks, KeyTrace M (keyAt M t 0) (keyAt M t a) p ks ∧
+      p.Sublist (emitSlice t 0 a) ∧ p.length≤(keys N).length ∧
+      p.head?=some (actualEdge t 0).output := by
+  obtain ⟨p,ks,hp,hsub,hlen⟩ := actual_short_trace M t 1 (a-1) (by omega)
+  have he : 1+(a-1)=a := by omega
+  rw [he] at hp
+  have h0 := actual_between M t 0 (by unfold half at hb; omega)
+  have ht := KeyTrace.cons h0 hp
+  have hs : emitSlice t 0 a=(actualEdge t 0).output::emitSlice t 1 (a-1) := by
+    cases a with
+    | zero => omega
+    | succ a =>
+      unfold emitSlice
+      rw [List.ofFn_succ]
+      simp only [Fin.val_zero,Fin.val_succ,Nat.zero_add,Nat.add_comm]
+      rfl
+  refine ⟨(actualEdge t 0).output::p,keyAt M t 0::ks,ht,?_,by simpa using hlen,rfl⟩
+  rw [hs]
+  exact hsub.cons₂ _
+
+/-- Extend a genuine physical prefix by a shortened exact key trace.
+No output DFA state equality is needed. -/
+theorem extend_prefix {N : Nat} {M : DFA N} {a b : Key N} {ys : List Nat}
+    {ks : List (Key N)} (h : KeyTrace M a b ys ks) (out : List Nat)
+    (hp : PrefixWitness M a.1 a.2 out) : PrefixWitness M b.1 b.2 (out++ys) := by
+  obtain ⟨h0,xs,hh,hw,hr⟩ := hp
+  obtain ⟨xs',hw',hr'⟩ := trace_walk h
+  exact ⟨h0,xs++xs',hh,walk_append hw hw',by rw [DFA.run_append,hr,hr']⟩
+
+/-- Arbitrarily long interior bands of six are not assumed to be
+terminal. Compress both outside caps independently by chronological
+deletion of exact product loops, retaining the WHOLE real band.
+The original terminal extra and center are kept verbatim. The compact
+right cap is a positive residual at the actual end key, and its
+six-prefixed word positive at the actual start key. -/
+theorem compact_actual_band {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (t a m : Nat) (ha : 0<a) (hb : a+m≤half t)
+    (hband : emitSlice t a m=List.replicate m 6) :
+    ∃ p r : List Nat,
+      p.Sublist (emitSlice t 0 a) ∧
+      r.Sublist (emitSlice t (a+m) (half t-(a+m))) ∧
+      p.length≤(keys N).length ∧ r.length+1≤(keys N).length ∧
+      p.head?=some (actualEdge t 0).output ∧
+      PrefixWitness M (keyAt M t a).1 (keyAt M t a).2 p ∧
+      OutputResidual M (keyAt M t (a+m))
+        ⟨r++(terminalOut t).pairs,(terminalOut t).center⟩ ∧
+      OutputResidual M (keyAt M t a)
+        ⟨List.replicate m 6++r++(terminalOut t).pairs,(terminalOut t).center⟩ ∧
+      M.accepts ⟨p++List.replicate m 6++r++(terminalOut t).pairs,(terminalOut t).center⟩ := by
+  obtain ⟨p,ps,hp,hps,hpl,hhead⟩ := actual_head_short_trace M t a ha (by omega)
+  obtain ⟨r,rs,hr,hrs,hrl⟩ := actual_short_trace M t (a+m) (half t-(a+m)) (by omega)
+  have hsum : a+m+(half t-(a+m))=half t := by omega
+  rw [hsum] at hr
+  obtain ⟨bs,hbpath⟩ := actual_trace M t a m hb
+  rw [hband] at hbpath
+  have hterminal := actual_terminal_residual M hc hseed t
+  have hv := trace_prepend hr (terminalOut t) hterminal
+  have hv' := trace_prepend hbpath _ hv
+  have hpre := extend_prefix hp [] (actual_initial_prefix M t)
+  simp only [List.nil_append,Nat.zero_add] at hpre
+  have hV : OutputResidual M (keyAt M t a)
+      ⟨List.replicate m 6++r++(terminalOut t).pairs,(terminalOut t).center⟩ := by
+    simpa only [List.append_assoc] using hv'
+  have ha := closed_output_residual_order M hc _ _ p (outLE_refl M _) hpre _ hV
+  exact ⟨p,r,hps,hrs,hpl,hrl,hhead,hpre,hv,hV,by simpa only [List.append_assoc] using ha⟩
+
+theorem terminal_cap_bound (t : Nat) : (terminalOut t).pairs.length≤1 := by
+  have h := near_pair_length 0 t
+  have he : nearWitness 0 t=terminalOut t := by
+    unfold nearWitness nearCut
+    simpa using terminal_tail_eq t
+  rwa [he] at h
+
+/-- At most one pair is appended by the true original terminal extra.
+This transfers interior row bands to emitted bands without deleting
+or miscounting the last original cell. -/
+theorem half_growth_one (t : Nat) : half (t+1)≤half t+1 := by
+  have h := congrArg List.length (actual_output_pairs t)
+  rw [actual_pair_length] at h
+  simp only [List.length_append,emitSlice,List.length_ofFn] at h
+  have hb := terminal_cap_bound t
+  omega
+
+theorem emitted_band_of_actual (t a m : Nat) (hb : a+m≤half t)
+    (hs : ∀ j, a≤j → j<a+m → (orbit (t+1)).col j=6) :
+    emitSlice t a m=List.replicate m 6 := by
+  rw [emit_slice_eq t a m hb]
+  have hw : a+m≤half (t+1) := Nat.le_trans hb (half_mono t 1)
+  apply List.ext_getElem
+  · simp only [List.length_take,List.length_drop,List.length_replicate,actual_pair_length]
+    omega
+  · intro i hi hj
+    simp only [List.getElem_take,List.getElem_drop,List.getElem_replicate]
+    have hj' : i<m := by simpa using hj
+    change (List.ofFn (fun i : Fin (half (t+1)) => (orbit (t+1)).col i.val))[a+i]'(by simp; omega)=6
+    rw [List.getElem_ofFn]
+    exact hs (a+i) (by omega) (by omega)
+
+theorem long_six_emitted (hL : LongSix) (B m : Nat) :
+    ∃ t a, B≤t ∧ 0<a ∧ a+m≤half t ∧ emitSlice t a m=List.replicate m 6 := by
+  obtain ⟨u,a,hu,ha,hb,hs⟩ := hL (B+1) (m+1)
+  cases u with
+  | zero => omega
+  | succ t =>
+    have hhalf := half_growth_one t
+    change a+(m+1)<half (t+1) at hb
+    have hbound : a+m≤half t := by omega
+    exact ⟨t,a,by omega,ha,hbound,emitted_band_of_actual t a m hbound
+      (fun j hja hj => hs j hja (by omega))⟩
+
+theorem emitted_label_bound (t a d : Nat) (hb : a+d≤half t)
+    (x : Nat) (hx : x∈emitSlice t a d) : x≤18 := by
+  rw [emit_slice_eq t a d hb] at hx
+  have hx' := List.mem_of_mem_drop (List.mem_of_mem_take hx)
+  have hn : x∈(nearWitness (half t) t).pairs := by
+    simpa [nearWitness,nearCut,tailWord] using hx'
+  exact near_pair_bound (half t) t x hn
+
+theorem terminal_mem_words (t : Nat) : terminalOut t∈wordsUpTo 1 := by
+  have he : nearWitness 0 t=terminalOut t := by
+    unfold nearWitness nearCut
+    simpa using terminal_tail_eq t
+  rw [←he]
+  exact near_witness_mem 0 t
+
+/-- Finite compact cap profile with exact start/end carry×DFA keys. -/
+structure CapProfile (N : Nat) where
+  first : Key N
+  last : Key N
+  left : List Nat
+  right : Word
+
+def capProfiles (N : Nat) : List (CapProfile N) :=
+  (keys N).flatMap (fun a => (keys N).flatMap (fun b =>
+    (listsUpTo (keys N).length).flatMap (fun p =>
+      (wordsUpTo (keys N).length).map (fun s => ⟨a,b,p,s⟩))))
+
+def CompactBandOccurs {N : Nat} (M : DFA N) (P : CapProfile N) (t m : Nat) : Prop :=
+  ∃ a, 0<a ∧ a+m≤half t ∧ emitSlice t a m=List.replicate m 6 ∧
+    keyAt M t a=P.first ∧ keyAt M t (a+m)=P.last ∧
+    P.left.head?=some (actualEdge t 0).output ∧
+    PrefixWitness M P.first.1 P.first.2 P.left ∧
+    OutputResidual M P.last P.right ∧
+    OutputResidual M P.first ⟨List.replicate m 6++P.right.pairs,P.right.center⟩ ∧
+    M.accepts ⟨P.left++List.replicate m 6++P.right.pairs,P.right.center⟩
+
+private theorem word_mem_bound (n : Nat) (w : Word) (hl : w.pairs.length≤n)
+    (hb : ∀ x∈w.pairs, x≤18) (hc : ∀ x, w.center=some x → x≤18) :
+    w∈wordsUpTo n := by
+  apply List.mem_flatMap.mpr
+  refine ⟨w.pairs,listsUpTo_mem _ _ hl hb,?_⟩
+  apply List.mem_map.mpr
+  refine ⟨w.center,?_,?_⟩
+  · cases he : w.center with
+    | none => simp [centers]
+    | some x => exact List.mem_cons_of_mem _ (List.mem_map.mpr
+        ⟨x,List.mem_range.mpr (by have := hc x he; omega),rfl⟩)
+  · cases w
+    rfl
+
+/-- Every literal emitted interior band gives an exact profile in the
+finite K-bounded physical cap enumeration, with same actual start
+and end keys and accepted residuals. -/
+theorem compact_profile_at {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (t a m : Nat) (ha : 0<a)
+    (hb : a+m≤half t) (hband : emitSlice t a m=List.replicate m 6) :
+    ∃ P∈capProfiles N, CompactBandOccurs M P t m := by
+  obtain ⟨p,r,hps,hrs,hpl,hrl,hhead,hpre,hv,hV,hacc⟩ := compact_actual_band M hc hseed t a m ha hb hband
+  let s : Word := ⟨r++(terminalOut t).pairs,(terminalOut t).center⟩
+  let P : CapProfile N := ⟨keyAt M t a,keyAt M t (a+m),p,s⟩
+  have hpk : keyAt M t a∈keys N := (keys_mem _).mpr
+    (Native610.FiberSplice.actual_cut_mem _ _ _ (orbit t).ok (by unfold half at hb; omega))
+  have hbk : keyAt M t (a+m)∈keys N := (keys_mem _).mpr
+    (Native610.FiberSplice.actual_cut_mem _ _ _ (orbit t).ok hb)
+  have hp : p∈listsUpTo (keys N).length := listsUpTo_mem _ _ (by omega)
+    (fun x hx => emitted_label_bound t 0 a (by omega) x (hps.subset hx))
+  have hterminal : nearWitness 0 t=terminalOut t := by
+    unfold nearWitness nearCut
+    simpa using terminal_tail_eq t
+  have hsl : s.pairs.length≤(keys N).length := by
+    have ht := terminal_cap_bound t
+    simp only [s,List.length_append]
+    omega
+  have hsb : ∀ x∈s.pairs, x≤18 := by
+    intro x hx
+    change x∈r++(terminalOut t).pairs at hx
+    rcases List.mem_append.mp hx with hr | ht
+    · exact emitted_label_bound t (a+m) (half t-(a+m)) (by omega) x (hrs.subset hr)
+    · rw [←hterminal] at ht
+      exact near_pair_bound 0 t x ht
+  have hsc : ∀ x, s.center=some x → x≤18 := by
+    intro x hx
+    change (terminalOut t).center=some x at hx
+    rw [←hterminal] at hx
+    exact near_center_bound 0 t x hx
+  have hs := word_mem_bound _ s hsl hsb hsc
+  refine ⟨P,?_,a,ha,hb,hband,rfl,rfl,hhead,hpre,hv,?_,?_⟩
+  · exact List.mem_flatMap.mpr ⟨_,hpk,List.mem_flatMap.mpr ⟨_,hbk,
+      List.mem_flatMap.mpr ⟨p,hp,List.mem_map.mpr ⟨s,hs,rfl⟩⟩⟩⟩
+  · simpa only [P,s,List.append_assoc] using hV
+  · simpa only [P,s,List.append_assoc] using hacc
+
+private theorem cofinal_finite {α : Type} (xs : List α) (P : α→Nat→Prop)
+    (h : ∀ B : Nat, ∃ x∈xs, ∃ t, B≤t ∧ P x t) :
+    ∃ x∈xs, ∀ B : Nat, ∃ t, B≤t ∧ P x t := by
+  classical
+  induction xs with
+  | nil =>
+    obtain ⟨x,hx,_,_,_⟩ := h 0
+    simp at hx
+  | cons x xs ih =>
+    by_cases hx : ∀ B : Nat, ∃ t, B≤t ∧ P x t
+    · exact ⟨x,List.mem_cons_self,hx⟩
+    · have hA : ∃ A : Nat, ∀ t, A≤t → ¬P x t := by
+        apply Classical.byContradiction
+        intro hn
+        apply hx
+        intro B
+        apply Classical.byContradiction
+        intro hb
+        exact hn ⟨B,fun t ht hp => hb ⟨t,ht,hp⟩⟩
+      obtain ⟨A,hA⟩ := hA
+      have ht : ∀ B : Nat, ∃ y∈xs, ∃ t, B≤t ∧ P y t := by
+        intro B
+        obtain ⟨y,hy,t,ht,hp⟩ := h (max A B)
+        rcases List.mem_cons.mp hy with rfl | hy
+        · exact False.elim (hA t (by omega) hp)
+        · exact ⟨y,hy,t,by omega,hp⟩
+      obtain ⟨y,hy,hco⟩ := ih ht
+      exact ⟨y,List.mem_cons_of_mem _ hy,hco⟩
+
+/-- LongSix gives one FIXED compact two-cap profile and exact endpoint
+keys cofinally with arbitrarily long bands. Caps depend on the unknown
+observer and may be nontrivial; no blanket bounded-cap rejection is
+assumed. -/
+theorem cofinal_compact_profile {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) :
+    ∃ P∈capProfiles N, ∀ B L : Nat, ∃ t m, B≤t ∧ L≤m ∧ CompactBandOccurs M P t m := by
+  let Q : CapProfile N→Nat→Prop := fun P B =>
+    ∃ t, B≤t ∧ CompactBandOccurs M P t B
+  have h : ∀ B : Nat, ∃ P∈capProfiles N, ∃ m, B≤m ∧ Q P m := by
+    intro B
+    obtain ⟨t,a,ht,ha,hb,hband⟩ := long_six_emitted hL B B
+    obtain ⟨P,hP,hocc⟩ := compact_profile_at M hc hseed t a B ha hb hband
+    exact ⟨P,hP,B,Nat.le_refl _,t,ht,hocc⟩
+  obtain ⟨P,hP,hco⟩ := cofinal_finite (capProfiles N) Q h
+  refine ⟨P,hP,?_⟩
+  intro B L
+  obtain ⟨m,hm,t,ht,hocc⟩ := hco (max B L)
+  exact ⟨t,m,by omega,by omega,hocc⟩
+
+/-- Sound reduction: it suffices to cover ALL bounded compact cap
+profiles by eventual original rejection, not to prove every physical
+row with an interior six band is bad. The bound is state-dependent. -/
+theorem compact_rejection_suffices {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩)
+    (hbad : ∀ P∈capProfiles N, ∃ L, ∀ m, L≤m →
+      ¬M.accepts ⟨P.left++List.replicate m 6++P.right.pairs,P.right.center⟩) :
+    ¬LongSix := by
+  intro hL
+  obtain ⟨P,hP,hco⟩ := cofinal_compact_profile M hc hseed hL
+  obtain ⟨L,hB⟩ := hbad P hP
+  obtain ⟨t,m,_,hm,hocc⟩ := hco 0 L
+  obtain ⟨a,_,_,_,_,_,_,_,_,_,hacc⟩ := hocc
+  exact hB m hm hacc
+
+/-- Known supported no-extra code cannot be the fixed recurring
+compact cap. Hence further arithmetic or endpoint synchronization
+is genuinely required even after both caps are bounded. -/
+theorem supported_single_head_excluded {N : Nat} (M : DFA N) (hc : Closed M)
+    (hs : Safe M) (P : CapProfile N) (hco : ∀ B L, ∃ t m, B≤t ∧ L≤m ∧ CompactBandOccurs M P t m)
+    (h k : Nat) (hp : P.left=[h]) (hr : P.right.pairs=[])
+    (hh : 1≤h) (hH : h≤18)
+    (hC : P.right.center=none ∨ ∃ x, P.right.center=some x ∧ x≤18 ∧ x%2=0)
+    (hk : Native610.SixCapTable.depth h P.right.center=some k) : False := by
+  obtain ⟨t,m,_,hm,hocc⟩ := hco 0 (2*(k+2))
+  obtain ⟨a,_,_,_,_,_,_,_,_,_,hacc⟩ := hocc
+  rw [hp,hr] at hacc
+  have hbad := Native610.SixWeakChronology.padded_rejected_unconditional M hc hs h P.right.center
+    k (m-2*(k+2)) hh hH hC hk
+  have he : m-2*(k+2)+2*(k+2)=m := by omega
+  rw [he] at hbad
+  exact hbad (by simpa using hacc)
+
+#print axioms compact_profile_at
+#print axioms cofinal_compact_profile
+#print axioms compact_rejection_suffices
+#print axioms supported_single_head_excluded
+#print axioms actual_head_short_trace
+#print axioms actual_short_trace
+#print axioms extend_prefix
+#print axioms compact_actual_band
+#print axioms terminal_cap_bound
+#print axioms half_growth_one
+#print axioms emitted_band_of_actual
+#print axioms long_six_emitted
+#print axioms emitted_label_bound
+#print axioms terminal_mem_words
+end Fusion196.CompactBandCaps

@@ -1,0 +1,132 @@
+import CompactBandCaps
+
+namespace Fusion196.ContiguousBandGap
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Native610.CarryCycle
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder Fusion196.SpatialResidual
+open Fusion196.ActualSpatialResidual Fusion196.ActualTailTrack Fusion196.LocalGapCompression
+open Fusion196.ExactKeyShortening
+set_option autoImplicit false
+set_option Elab.async false
+
+def bandTail (m : Nat) (t : Nat) : Word :=
+  ⟨List.replicate m 6++(terminalOut t).pairs,(terminalOut t).center⟩
+
+def headBandCap (m t : Nat) : Word :=
+  ⟨(actualEdge t 0).output::(bandTail m t).pairs,(bandTail m t).center⟩
+
+/-- The gap of a rejected head + contiguous band + original terminal
+cap is outside the band. More precisely, either the terminal cap
+itself is missing at the band's end, or the entire literal band+cap
+is positive at its start and missing at cut1. There are no artificial
+gaps in the retained interior band. -/
+theorem contiguous_gap_sides {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (t a m : Nat)
+    (ha : 0<a) (hb : a+m≤half t)
+    (hband : emitSlice t a m=List.replicate m 6)
+    (hn : ¬M.accepts (headBandCap m t)) :
+    (¬OutputResidual M (keyAt M t (a+m)) (terminalOut t) ∧
+      OutputResidual M (keyAt M t (half t)) (terminalOut t)) ∨
+    (¬OutputResidual M (keyAt M t 1) (bandTail m t) ∧
+      OutputResidual M (keyAt M t a) (bandTail m t)) := by
+  classical
+  have hterm := actual_terminal_residual M hc hseed t
+  by_cases hpos : OutputResidual M (keyAt M t (a+m)) (terminalOut t)
+  · obtain ⟨ks,hp⟩ := actual_trace M t a m hb
+    rw [hband] at hp
+    have hv : OutputResidual M (keyAt M t a) (bandTail m t) := trace_prepend hp _ hpos
+    refine Or.inr ⟨?_,hv⟩
+    intro h1
+    have h0 := between_prepend M _ _ _ (actual_between M t 0 (by unfold half at hb; omega)) _ h1
+    have hacc := closed_output_residual_order M hc _ _ [] (outLE_refl M _)
+      (actual_initial_prefix M t) _ h0
+    exact hn (by simpa [headBandCap] using hacc)
+  · exact Or.inl ⟨hpos,hterm⟩
+
+/-- A single actual adjacent edge witnesses the failure; its suffix
+is either EXACT terminal cap, in the region after the band, or the
+whole six-band plus cap, in the region before the band. This is
+stronger than arbitrary skipped-gap existence and can be combined
+with terminal anchoring or matching exact key endpoints. -/
+theorem contiguous_adjacent_gap {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (t a m : Nat) (ha : 0<a)
+    (hb : a+m≤half t) (hband : emitSlice t a m=List.replicate m 6)
+    (hn : ¬M.accepts (headBandCap m t)) :
+    ∃ i v, ((a+m≤i ∧ i<half t ∧ v=terminalOut t) ∨
+      (1≤i ∧ i<a ∧ v=bandTail m t)) ∧
+      ¬OutputResidual M (keyAt M t i) v ∧
+      OutputResidual M (keyAt M t (i+1)) v ∧
+      OutputResidual M (keyAt M t i) ⟨(actualEdge t i).output::v.pairs,v.center⟩ := by
+  rcases contiguous_gap_sides M hc hseed t a m ha hb hband hn with ⟨hx,hy⟩ | ⟨hx,hy⟩
+  · have hlt : a+m<half t := by
+      by_cases he : a+m=half t
+      · rw [he] at hx
+        exact False.elim (hx hy)
+      · omega
+    obtain ⟨i,hi,hI,hni,hyi,hpre,_⟩ := adjacent_last_gap M t (a+m) (half t)
+      hlt (Nat.le_refl _) _ hx hy
+    exact ⟨i,terminalOut t,Or.inl ⟨hi,hI,rfl⟩,hni,hyi,hpre⟩
+  · have hlt : 1<a := by
+      by_cases he : a=1
+      · rw [he] at hy
+        exact False.elim (hx hy)
+      · omega
+    obtain ⟨i,hi,hI,hni,hyi,hpre,_⟩ := adjacent_last_gap M t 1 a hlt (by omega) _ hx hy
+    exact ⟨i,bandTail m t,Or.inr ⟨hi,hI,rfl⟩,hni,hyi,hpre⟩
+
+/-- If the actual cut1 key matches the band's start, then the
+separator MUST be the bounded exact terminal cap, located after
+the band. No literal six suffix recurrence is needed for this side. -/
+theorem match_head_forces_terminal_gap {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (t a m : Nat) (ha : 0<a)
+    (hb : a+m≤half t) (hband : emitSlice t a m=List.replicate m 6)
+    (hn : ¬M.accepts (headBandCap m t))
+    (hk : keyAt M t 1=keyAt M t a) :
+    ¬OutputResidual M (keyAt M t (a+m)) (terminalOut t) ∧
+      OutputResidual M (keyAt M t (half t)) (terminalOut t) := by
+  rcases contiguous_gap_sides M hc hseed t a m ha hb hband hn with h | ⟨hx,hy⟩
+  · exact h
+  · rw [hk] at hx
+    exact False.elim (hx hy)
+
+/-- If the actual band-end key matches the terminal key, the only
+possible separator is its whole six-band+cap before the band. -/
+theorem match_terminal_forces_head_gap {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (t a m : Nat) (ha : 0<a)
+    (hb : a+m≤half t) (hband : emitSlice t a m=List.replicate m 6)
+    (hn : ¬M.accepts (headBandCap m t))
+    (hk : keyAt M t (a+m)=keyAt M t (half t)) :
+    ¬OutputResidual M (keyAt M t 1) (bandTail m t) ∧
+      OutputResidual M (keyAt M t a) (bandTail m t) := by
+  rcases contiguous_gap_sides M hc hseed t a m ha hb hband hn with ⟨hx,hy⟩ | h
+  · rw [hk] at hx
+    exact False.elim (hx hy)
+  · exact h
+
+/-- Exact supported no-extra cap specialization: a real contiguous
+six block at the minimal admissible length has the above two
+localized residual alternatives, with no assumed band-end match. -/
+theorem supported_no_extra_sides {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (t a m h k : Nat) (c : Option Nat)
+    (ha : 0<a) (hb : a+m≤half t) (hband : emitSlice t a m=List.replicate m 6)
+    (hm : 2*(k+2)≤m) (hh : 1≤h) (hH : h≤18)
+    (hC : c=none ∨ ∃ x, c=some x ∧ x≤18 ∧ x%2=0)
+    (hk : Native610.SixCapTable.depth h c=some k)
+    (hhead : (actualEdge t 0).output=h) (hterm : terminalOut t=⟨[],c⟩) :
+    (¬OutputResidual M (keyAt M t (a+m)) (terminalOut t) ∧
+      OutputResidual M (keyAt M t (half t)) (terminalOut t)) ∨
+    (¬OutputResidual M (keyAt M t 1) (bandTail m t) ∧
+      OutputResidual M (keyAt M t a) (bandTail m t)) := by
+  have hbad := Native610.SixWeakChronology.padded_rejected_unconditional M hc hs h c k
+    (m-2*(k+2)) hh hH hC hk
+  rw [show m-2*(k+2)+2*(k+2)=m by omega] at hbad
+  apply contiguous_gap_sides M hc hseed t a m ha hb hband
+  simpa [headBandCap,bandTail,hhead,hterm] using hbad
+
+#print axioms contiguous_gap_sides
+#print axioms contiguous_adjacent_gap
+#print axioms match_head_forces_terminal_gap
+#print axioms match_terminal_forces_head_gap
+#print axioms supported_no_extra_sides
+end Fusion196.ContiguousBandGap

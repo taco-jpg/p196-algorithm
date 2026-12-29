@@ -1,0 +1,147 @@
+import ActualSuffixLoop
+
+namespace Fusion196.ExactKeyShortening
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Native610.CarryCycle
+open Fusion196.ClosedProductivePrefix Fusion196.PortResidualOrder Fusion196.SpatialResidual
+open Fusion196.ActualSpatialResidual Fusion196.ActualTailTrack
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Exact carry×source-DFA path. The full chronological list of
+product keys is retained (including BOTH endpoints), as are all
+emitted labels. Every step is an ORIGINAL physical edge. -/
+inductive KeyTrace {N : Nat} (M : DFA N) : Key N→Key N→List Nat→List (Key N)→Prop where
+  | nil (a : Key N) : KeyTrace M a a [] [a]
+  | cons {a b c : Key N} {y : Nat} {ys : List Nat} {ks : List (Key N)}
+      (he : EdgeBetween M a b y) (ht : KeyTrace M b c ys ks) :
+      KeyTrace M a c (y::ys) (a::ks)
+
+theorem trace_length {N : Nat} {M : DFA N} {a b : Key N} {ys : List Nat}
+    {ks : List (Key N)} (h : KeyTrace M a b ys ks) :
+    ks.length=ys.length+1 := by
+  induction h with
+  | nil => rfl
+  | cons he ht ih => simp [ih]
+
+theorem trace_walk {N : Nat} {M : DFA N} {a b : Key N} {ys : List Nat}
+    {ks : List (Key N)} (h : KeyTrace M a b ys ks) :
+    ∃ xs, Walk a.1 xs ys b.1 ∧ M.run a.2 xs=b.2 := by
+  induction h with
+  | nil a => exact ⟨[],.nil _,rfl⟩
+  | @cons a b c y ys ks he ht ih =>
+    obtain ⟨x,hx,hs⟩ := he
+    obtain ⟨xs,hw,hr⟩ := ih
+    exact ⟨x::xs,.cons hx hw,by rw [DFA.run_cons,hs]; exact hr⟩
+
+theorem trace_keys_valid {N : Nat} {M : DFA N} {a b : Key N} {ys : List Nat}
+    {ks : List (Key N)} (h : KeyTrace M a b ys ks) (ha : ValidKey a) :
+    ∀ k∈ks, k∈keys N := by
+  induction h with
+  | nil a =>
+    intro k hk
+    simp only [List.mem_singleton] at hk
+    subst k
+    exact (keys_mem _).mpr ha
+  | @cons a b c y ys ks he ht ih =>
+    obtain ⟨x,hx,_⟩ := he
+    have hb : ValidKey b := (Table.edge_sound _ hx).2.1
+    intro k hk
+    rcases List.mem_cons.mp hk with rfl | hk
+    · exact (keys_mem _).mpr ha
+    · exact ih hb k hk
+
+/-- Dropping a prefix of a trace to a key already occurring in it
+preserves exact physical path and both literal sublists. -/
+theorem trace_drop_to {N : Nat} {M : DFA N} {a b k : Key N} {ys : List Nat}
+    {ks : List (Key N)} (h : KeyTrace M a b ys ks) (hk : k∈ks) :
+    ∃ ys' ks', KeyTrace M k b ys' ks' ∧ ys'.Sublist ys ∧ ks'.Sublist ks := by
+  induction h with
+  | nil a =>
+    simp only [List.mem_singleton] at hk
+    subst k
+    exact ⟨[],[a],.nil _,List.Sublist.refl _,List.Sublist.refl _⟩
+  | @cons a b c y ys ks he ht ih =>
+    rcases List.mem_cons.mp hk with rfl | hk
+    · exact ⟨y::ys,k::ks,.cons he ht,List.Sublist.refl _,List.Sublist.refl _⟩
+    · obtain ⟨zs,ls,hz,hsub,hkey⟩ := ih hk
+      exact ⟨zs,ls,hz,hsub.cons _,hkey.cons _⟩
+
+/-- Loop erasure uses ONLY repeated carry×INPUT-DFA keys and
+chronological edge deletion. It preserves endpoint keys, physical
+validity, and sublist order of emitted letters. -/
+theorem trace_simple {N : Nat} {M : DFA N} {a b : Key N} {ys : List Nat}
+    {ks : List (Key N)} (h : KeyTrace M a b ys ks) :
+    ∃ zs ls, KeyTrace M a b zs ls ∧ zs.Sublist ys ∧ ls.Sublist ks ∧ ls.Nodup := by
+  classical
+  induction h with
+  | nil a => exact ⟨[],[a],.nil _,List.Sublist.refl _,List.Sublist.refl _,by simp⟩
+  | @cons a b c y ys ks he ht ih =>
+    obtain ⟨zs,ls,hz,hsub,hkey,hn⟩ := ih
+    by_cases ha : a∈ls
+    · obtain ⟨ws,ms,hw,hs,hm⟩ := trace_drop_to hz ha
+      exact ⟨ws,ms,hw,(hs.trans hsub).cons _,(hm.trans hkey).cons _,hm.nodup hn⟩
+    · exact ⟨y::zs,a::ls,.cons he hz,hsub.cons₂ _,hkey.cons₂ _,List.nodup_cons.mpr ⟨ha,hn⟩⟩
+
+private theorem nodup_bound {α : Type} [BEq α] [LawfulBEq α]
+    (xs ys : List α) (hn : xs.Nodup) (hsub : xs ⊆ ys) : xs.length≤ys.length := by
+  induction xs generalizing ys with
+  | nil => simp
+  | cons a xs ih =>
+    have hp := List.nodup_cons.mp hn
+    have ha : a∈ys := hsub List.mem_cons_self
+    have hs : xs ⊆ ys.erase a := by
+      intro b hb
+      have hne : b≠a := by intro h; apply hp.1; simpa only [h] using hb
+      exact (List.mem_erase_of_ne hne).mpr (hsub (List.mem_cons_of_mem _ hb))
+    have hlen := ih (ys.erase a) hp.2 hs
+    have he : (ys.erase a).length=ys.length-1 := by simp [List.length_erase,ha]
+    have hy := List.length_pos_of_mem ha
+    simp only [List.length_cons]
+    omega
+
+theorem trace_shorten {N : Nat} {M : DFA N} {a b : Key N} {ys : List Nat}
+    {ks : List (Key N)} (h : KeyTrace M a b ys ks) (ha : ValidKey a) :
+    ∃ zs ls, KeyTrace M a b zs ls ∧ zs.Sublist ys ∧ zs.length+1≤(keys N).length := by
+  classical
+  obtain ⟨zs,ls,hz,hs,_,hn⟩ := trace_simple h
+  have hbound := nodup_bound ls (keys N) hn (trace_keys_valid hz ha)
+  rw [trace_length hz] at hbound
+  exact ⟨zs,ls,hz,hs,hbound⟩
+
+/-- Exact original acceptance can be carried backward through any
+compressed physical product path. -/
+theorem trace_prepend {N : Nat} {M : DFA N} {a b : Key N} {ys : List Nat}
+    {ks : List (Key N)} (h : KeyTrace M a b ys ks)
+    (v : Word) (hv : OutputResidual M b v) :
+    OutputResidual M a ⟨ys++v.pairs,v.center⟩ := by
+  induction h with
+  | nil a => exact hv
+  | cons he ht ih => exact between_prepend M _ _ _ he _ (ih hv)
+
+theorem actual_trace {N : Nat} (M : DFA N) (t a d : Nat) (h : a+d≤half t) :
+    ∃ ks, KeyTrace M (keyAt M t a) (keyAt M t (a+d)) (emitSlice t a d) ks := by
+  induction d generalizing a with
+  | zero => exact ⟨[keyAt M t a],.nil _⟩
+  | succ d ih =>
+    have hi : a<(orbit t).size/2 := by unfold half at h; omega
+    obtain ⟨ks,hk⟩ := ih (a+1) (by omega)
+    have he := actual_between M t a hi
+    have ht := KeyTrace.cons he hk
+    have hsum : a+1+d=a+(d+1) := by omega
+    rw [hsum] at ht
+    refine ⟨keyAt M t a::ks,?_⟩
+    unfold emitSlice
+    rw [List.ofFn_succ]
+    simpa only [emitSlice,Fin.val_zero,Fin.val_succ,Nat.add_zero,Nat.add_assoc,Nat.add_left_comm,Nat.add_comm] using ht
+
+#print axioms trace_length
+#print axioms trace_walk
+#print axioms trace_keys_valid
+#print axioms trace_drop_to
+#print axioms trace_simple
+#print axioms trace_shorten
+#print axioms trace_prepend
+#print axioms actual_trace
+end Fusion196.ExactKeyShortening
