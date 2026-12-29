@@ -19,8 +19,9 @@ async function publishOriginalPairFailure(scope){
   cp.pending_actual_runs=(cp.pending_actual_runs??[]).filter(x=>x.scope!==scope&&x.run_id!==intake.original_run);cp.known_current_lower_bound_seconds=after;cp.p196_status="UNRESOLVED";cp.coordination_cursor=load("root198_serotine_cursor");
   cp.current_data_recovery.pair237240.results??={};cp.current_data_recovery.pair237240.results[scope]={status:intake.status,actual_recovery:intake.data_recovery,intake:H.fingerprint(json(intake)),publication:"SELF_AT_PUBLICATION"};
   cp.current_data_recovery.pair237240.status=["237t1","240diag1"].every(s=>cp["original"+s+"_full_failure_closed"])?"BOTH_ORIGINAL_FAILURES_CLOSED_NO_NEW_NATIVE":"ONE_ORIGINAL_FAILURE_CLOSED_OTHER_PENDING";
-  if(scope==="237t1")cp.original237t1_failed_observation.full_original_receipt_recovered=true;
-  else{cp.diagnostic240_actual_observation.full_receipt_recovered=true;cp.diagnostic240_actual_observation.whole_cost=intake.whole_original_charge_seconds;}
+  if(scope==="237t1"){cp.original237t1_failed_observation.full_original_receipt_recovered=true;cp.original237t1_failed_observation.status="ACTUAL_FAILED_SOURCE_FULL_RECEIPT_CLOSED";cp.original237t1_failed_observation.whole_cost=intake.whole_original_charge_seconds;cp.original237t1_failed_observation.whole_cost_status="EXACT_ORIGINAL_WRAPPER_COST_CLOSED_ONCE";}
+  else{cp.diagnostic240_actual_observation.full_receipt_recovered=true;cp.diagnostic240_actual_observation.whole_cost=intake.whole_original_charge_seconds;cp.diagnostic240_actual_observation.status="ACTUAL_BOUNDED_DIAGNOSTIC_FULL_RECEIPT_CLOSED";}
+  if(cp.original237t1_full_failure_closed){cp.original237t1_failed_observation.status="ACTUAL_FAILED_SOURCE_FULL_RECEIPT_CLOSED";cp.original237t1_failed_observation.whole_cost=cp.original237t1_full_failure_closed.cost.whole_original_charge_seconds;cp.original237t1_failed_observation.whole_cost_status="EXACT_ORIGINAL_WRAPPER_COST_CLOSED_ONCE";}
   files["research/checkpoints/root516-current/CHECKPOINT.json"]=json(cp);files["research/checkpoints/root516-current/ACCOUNTING.json"]=json(ledger);
   files["research/checkpoints/root797-runtime-recovery3/PUBLISH_ORIGINAL_PAIR_FAILURE.js"]=load("root797_publish_original_pair_failure_code")+"\n";
   store(pubKey+"_prepared",{files,root,cost,cp,ledger});
