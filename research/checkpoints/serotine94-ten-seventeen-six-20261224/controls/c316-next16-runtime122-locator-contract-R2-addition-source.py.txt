@@ -1,0 +1,339 @@
+
+def next16_pin_identity(a,b):
+    return all(a[k] == b[k] for k in ("blob","bytes","sha256"))
+
+def next16_assertions(record,checks):
+    for check in checks:
+        value=record
+        for part in check["path"]:
+            value=value[int(part)] if isinstance(value,list) else value[part]
+        if "identity" in check:
+            assert next16_pin_identity(value,check["identity"])
+        if "equals" in check:
+            assert value == check["equals"]
+        if "length" in check:
+            assert isinstance(value,list) and len(value)==check["length"]
+            assert all(row[check["all_field"]]==check["equals_each"] for row in value)
+
+def next16_original_context(adapter,reports):
+    global MANIFEST, DEPS, TARGETS
+    selection,historical_ready,historical_manifest = direct8_runtime10_historical_views()
+    current_manifest,current_deps,current_targets = MANIFEST,DEPS,TARGETS
+    try:
+        MANIFEST,DEPS,TARGETS = historical_manifest,historical_ready,[r["module"] for r in historical_manifest["targets"]]
+        whole_reports = {r["id"]:accepted_report(r) for r in DEPS["reports"]}
+        assert set(whole_reports) == {"original-full","incoming-original-full"}
+        legacy,historical = canonical284_historical283_original_view()
+        legacy_reports = canonical239_report_legacy_view(DEPS,legacy,whole_reports,MANIFEST)
+        schema_context = adapter.prepare(legacy,historical,legacy_reports,original_bytes,audit_axioms,ROOT,relative,match,save)
+        legacy_r1_exact_git_blob_transport(schema_context)
+    finally:
+        MANIFEST,DEPS,TARGETS = current_manifest,current_deps,current_targets
+    assert MANIFEST is current_manifest and DEPS is current_deps and TARGETS is current_targets
+    assert reports == whole_reports
+    save("next16-original-context.json",{
+        "status":"FULL_HISTORICAL_METADATA_VALIDATED_WITH_LAZY_SELECTED_PAYLOADS",
+        "historical_READY":selection["historical"]["READY"],"historical_originals":284,
+        "legacy_metadata_rows":166,"runtime_legacy_modules":sorted(r["module"] for r in DEPS["modules"] if r["acceptance_kind"]=="LEGACY_ORIGINAL_ACCEPTED"),
+        "runtime_originals":122,"runtime_reports":sorted(reports),
+        "historical_report_ids":sorted(whole_reports),"native_proof_execution":False,
+        "accepted_dependency_rebuilds":0,"accepted_dependency_replays":0})
+    return schema_context
+
+def next16_cached_pairs(parser):
+    assert DEPS["schema"]=="P196_C316_NEXT16_RUNTIME122_DEPENDENCIES_V1"
+    adapters=DEPS["cached_original_adapters"]
+    payloads={};receipts={}
+    def load_adapter(name,spec):
+        source=canonical239_exact_bytes(spec["source"],name+" immutable adapter source")
+        current=canonical239_exact_bytes(spec["runtime_source"],name+" mounted adapter source")
+        assert source==current and spec["runtime_source"]["path"].endswith(".py")
+        path=ROOT/relative(spec["runtime_source"]["path"])
+        module_spec=importlib.util.spec_from_file_location("r94_next16_"+name,path)
+        assert module_spec is not None and module_spec.loader is not None
+        module=importlib.util.module_from_spec(module_spec);module_spec.loader.exec_module(module)
+        return module
+    legacy=adapters["legacy12"];module=load_adapter("legacy12",legacy)
+    plan_raw=canonical239_exact_bytes(legacy["plan"],"exact legacy12 plan")
+    plan=json.loads(plan_raw)
+    cache={pin["blob"]:canonical239_exact_bytes(pin,"cached legacy12 original transport") for pin in legacy["mounts"]}
+    assert len(cache)==12 and sum(map(len,cache.values()))==9245452
+    destination=OUT/"next16-legacy12-original-cache"
+    result=module.restore_legacy12_from_cached_blobs(plan_raw,legacy["plan"],cache,destination)
+    assert result["status"]=="EXACT12_ORIGINAL_PAIRS_MATERIALIZED_NO_NEW_ACCEPTANCE"
+    assert result["modules"]==12 and result["member_count"]==24 and result["raw_member_bytes"]==12107719
+    assert result["proof_invocations"]==result["accepted_source_rebuilds"]==result["same_object_replays"]==0
+    assert result["new_native_acceptance"] is False
+    assert [r["module"] for r in plan["modules"]]==legacy["modules"]
+    for row in plan["modules"]:
+        name=row["module"];bodies=[]
+        for kind in ("source","object"):
+            pin=row["members"][kind]["raw"]
+            path=destination/relative(row["members"][kind]["destination"])
+            body,_=module.read_regular(path,pin["bytes"]);module.check_pin(body,pin)
+            bodies.append(body)
+        assert parser.imports(bodies[0].decode("utf-8"))==row["imports"]
+        assert name not in payloads
+        payloads[name]=tuple(bodies)
+        receipts[name]={"status":"passed","module":name,"acceptance_kind":"LEGACY12_CACHED_ORIGINAL",
+            "plan":legacy["plan"],"independent_adapter_review":legacy["independent_review"],
+            "source":row["members"]["source"]["raw"],"object":row["members"]["object"]["raw"],
+            "original_authority":row["original_authority"],"source_recompiled":False,
+            "object_replayed":False,"new_native_acceptance":False,"trace_restored":False}
+    save("next16-legacy12-original-materialization.json",result)
+    hist=adapters["historical533"];module=load_adapter("historical533",hist)
+    plan_raw=canonical239_exact_bytes(hist["plan"],"exact historical533 plan")
+    metadata=canonical239_exact_bytes(hist["metadata"],"complete historical533 ordinary metadata")
+    cache={pin["blob"]:canonical239_exact_bytes(pin,"cached historical533 original object") for pin in hist["mounts"]}
+    assert len(cache)==3
+    bound,result=module.bind_historical533_cached_pairs(plan_raw,hist["plan"],metadata,cache,parser.imports)
+    assert result["status"]=="EXACT_EXISTING_SOURCE_OBJECT_BYTES_BOUND_NO_NEW_PROOF"
+    assert result["source_recompiles"]==result["object_replays"]==result["original_endpoint_calls"]==0
+    assert result["new_native_acceptance"] is False and set(bound)==set(hist["modules"])
+    for row in result["ordered_originals"]:
+        name=row["module"];assert name in bound and name not in payloads
+        payloads[name]=bound[name]
+        receipts[name]={"status":"passed","module":name,"acceptance_kind":"HISTORICAL533_CACHED_ORIGINAL",
+            "plan":hist["plan"],"independent_adapter_review":hist["independent_review"],
+            "source":row["source"],"object":row["object"],"historical_authority":row["historical_authority"],
+            "source_recompiled":False,"object_replayed":False,"new_native_acceptance":False,"trace_restored":False}
+    save("next16-historical533-original-binding.json",result)
+    assert set(payloads)==set(receipts)==set(legacy["modules"])|set(hist["modules"])
+    assert len(payloads)==15
+    return payloads,receipts
+
+def next16_runtime122_binding():
+    global MANIFEST, DEPS, TARGETS
+    selection=canonical239_exact_json(NEXT16_SELECTION_PIN,"exact next16 positive selection")
+    assert selection["schema"]=="P196_C316_NEXT16_RUNTIME122_SELECTION_V1"
+    assert canonical239_exact_json(NEXT16_READY_PIN,"exact runtime122 READY")==DEPS
+    assert DEPS["schema"]=="P196_C316_NEXT16_RUNTIME122_DEPENDENCIES_V1"
+    assert DEPS["binding_contract"]=="Runtime restores exactly122 existing original source/object pairs:107 through the standard archive/RAW/report routes,12 through the reviewed legacy12 cached adapter,and3 through the reviewed historical533 cached adapter. The exact native8 acceptance is bound externally; one required native6 original uses its explicit pair94 overlay. Full284/known290 and separate known296 authorities remain immutable historical metadata. All historical validators run on their original full views. No original source is recompiled or original object replayed. The16 selected modules remain pending until this new native run."
+    scope=selection["scope"]
+    assert scope["fresh_modules"]==16 and scope["endpoints"]==25 and scope["explicit_inputs"]==248
+    assert scope["runtime_originals"]==122 and scope["project_nodes"]==138 and scope["project_edges"]==234
+    assert scope["theorem_endpoints"]==18 and scope["definition_endpoints"]==7
+    assert scope["theorem_inputs"]==146 and scope["definition_inputs"]==102
+    assert scope["global_managed_count"] is None
+    assert DEPS["selection"]==NEXT16_SELECTION_PIN
+    assert MANIFEST["targets"]==selection["targets"] and [r["module"] for r in MANIFEST["targets"]]==TARGETS==DEPS["selected_target_order"]
+    assert len(TARGETS)==len(set(TARGETS))==16
+    assert sum(len(r["endpoints"]) for r in MANIFEST["targets"])==25
+    assert sum(r["full_explicit_inputs"] for r in MANIFEST["targets"])==248
+    assert MANIFEST["execution"]==selection["execution"]==DEPS["resource_limits"]
+    assert MANIFEST["execution"]["per_stage_wall_seconds"]==1200
+    assert MANIFEST["execution"]["maximum_address_space_bytes"]==8589934592
+    assert DEPS["selected_module_count"]==len(DEPS["modules"])==122 and DEPS["required_pending_modules"]==[]
+    assert [r["module"] for r in DEPS["modules"]]==selection["original_module_order"]
+    assert len(DEPS["archives"])==11 and len(DEPS["raw_intakes"])==9 and len(DEPS["reports"])==2
+    assert [r["id"] for r in DEPS["archives"]]==selection["archive_ids"]
+    assert [r["id"] for r in DEPS["raw_intakes"]]==selection["raw_intake_ids"]
+    assert [r["id"] for r in DEPS["reports"]]==selection["report_ids"]
+    assert DEPS["requested_roots"]==selection["requested_roots"] and len(DEPS["requested_roots"])==10
+    frozen=canonical239_exact_json(selection["frozen_conditional_plan"],"literal prior conditional16 plan")
+    restoration=canonical239_exact_json(selection["frozen_restoration_plan"],"literal prior114 restoration plan")
+    expected_targets=json.loads(json.dumps(frozen["targets"]))
+    locators=selection["source_locator_overlays"];assert len(locators)==1
+    locator=locators[0];idx=locator["target_index"]
+    assert idx==1 and locator["field"]=="source"
+    assert locator["module"]=="P196.Direct196Nongrowth.ActualSuppliedTwentySixWidthClock"
+    assert locator["authority_pointer"]==["source"]
+    assert expected_targets[idx]["module"]==locator["module"]
+    assert expected_targets[idx]["source"]==locator["before"]
+    assert set(locator["before"])=={"blob","bytes","sha256"}
+    assert next16_pin_identity(locator["before"],locator["after"])
+    assert locator["source_identity_unchanged"] is True
+    assert locator["source_bytes_changed"] is False and locator["audit_changed"] is False
+    clock_peer=canonical239_exact_json(locator["authority"],"existing exact clock source locator authority")
+    assert clock_peer["source"]==locator["after"]
+    assert clock_peer["all_checks_pass"] is True and clock_peer["check_count"]==40
+    assert locator["after"]["path"]=="research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c259-ActualSuppliedTwentySixWidthClock.lean.txt"
+    expected_targets[idx]["source"]=locator["after"]
+    assert expected_targets==selection["targets"] and frozen["current8_accepted"] is False
+    assert frozen["current8_outcome"] is None and frozen["no_success_assumed"] is True
+    assert selection["source_revision_overlays"]==frozen["source_overlays"]
+    assert len(restoration["existing_standard_originals"])==99
+    assert len(restoration["existing_legacy_originals"])==12 and len(restoration["historical533_originals"])==3
+    new8=canonical239_exact_json(selection["actual_native8_RAW"],"actual accepted8 pair94 RAW")
+    provider=canonical239_exact_json(selection["actual_native8_provider"],"actual accepted8 original provider")
+    native_peer=canonical239_exact_json(selection["actual_native8_independent_intake"],"genuine native8 intake")
+    assert native_peer["all_checks_pass"] is True and native_peer["check_count"]==1293
+    assert new8["independent_intake"]==selection["actual_native8_independent_intake"]
+    assert new8["provider"]==selection["actual_native8_provider"] and len(new8["restoration_descriptors"])==8
+    assert len(provider["modules"])==8
+    n6=canonical239_exact_json(selection["actual_native6_pair94_overlay"],"single native6 complete-acceptance overlay")
+    assert n6["whole_descriptor_inverse_exact"] is True and n6["historical_runner_changed"] is False
+    assert n6["source_object_audit_and_stage_pins_changed"] is False
+    old_desc={r["module"]:r["descriptor"] for r in restoration["existing_standard_originals"]}
+    assert old_desc[n6["required_module"]]==n6["old_descriptor"]
+    expected=dict(old_desc);expected[n6["required_module"]]=n6["selected_descriptor"]
+    slots={r["module"]:r for r in restoration["conditional_current8_slots"]}
+    for row in new8["restoration_descriptors"]:
+        module=row["module"];slot=slots[module]
+        assert module not in expected and row["raw_provenance"]["kind"]=="pair94"
+        assert next16_pin_identity(row["selected_source"],slot["expected_source"])
+        assert next16_pin_identity(row["selected_audit"],slot["expected_audit"])
+        assert row["direct_imports"]==slot["expected_imports"]
+        assert row["raw_provenance"]["endpoints"]==slot["expected_endpoints"]
+        assert row["independent_intake"]==selection["actual_native8_independent_intake"]
+        expected[module]=row
+    current={r["module"]:r for r in DEPS["modules"]}
+    assert len(expected)==107
+    assert all(current[module]==row for module,row in expected.items())
+    assert DEPS["archives"]==restoration["standard_transport_catalog"]["archives"]+[new8["archive"]]
+    raw_rows=list(restoration["standard_transport_catalog"]["raw_intakes"])
+    indices=[i for i,r in enumerate(raw_rows) if r["id"]==n6["old_descriptor"]["raw_provenance"]["intake_id"]]
+    assert len(indices)==1
+    raw_rows[indices[0]]=n6["selected_raw_intake"];raw_rows.append(new8["raw_intake"])
+    assert DEPS["raw_intakes"]==raw_rows and DEPS["reports"]==restoration["standard_transport_catalog"]["reports"]
+
+    legacy=DEPS["cached_original_adapters"]["legacy12"]
+    legacy_plan=canonical239_exact_json(legacy["plan"],"reviewed legacy12 plan")
+    legacy_peer=canonical239_exact_json(legacy["independent_review"],"genuine legacy12 source and metadata review")
+    assert legacy_peer["genuine_independent_review"] is True and legacy_peer["all_checks_pass"] is True
+    assert legacy_peer["check_count"]==349 and legacy_peer["blocking_findings"]==legacy_peer["subject_corrections"]==[]
+    assert next16_pin_identity(legacy_peer["subjects"]["source"],legacy["source"])
+    assert next16_pin_identity(legacy_peer["subjects"]["plan"],legacy["plan"])
+    assert legacy["mounts"]==legacy_plan["runtime_mounts"] and len(legacy["mounts"])==12
+    assert legacy_plan["counts"]["raw_member_bytes"]==12107719
+    for i,row in enumerate(legacy_plan["modules"]):
+        name=row["module"];assert name not in expected
+        expected[name]={"module":name,"acceptance_kind":"LEGACY12_CACHED_ORIGINAL",
+            "source":row["members"]["source"]["raw"],"object":row["members"]["object"]["raw"],
+            "trace":None,"replay_key":None,"report_id":None,"direct_imports":row["imports"],
+            "cached_original":{"family":"legacy12","plan":legacy["plan"],"original_row_index":i,"independent_adapter_review":legacy["independent_review"]},
+            "new_native_acceptance":False}
+    hist=DEPS["cached_original_adapters"]["historical533"]
+    hist_plan=canonical239_exact_json(hist["plan"],"reviewed historical533 plan")
+    hist_peer=canonical239_exact_json(hist["independent_review"],"genuine historical533 source and metadata review")
+    assert hist_peer["genuine_independent_review"] is True and hist_peer["all_checks_pass"] is True
+    assert hist_peer["check_count"]==339 and hist_peer["blocking_findings"]==hist_peer["subject_corrections"]==[]
+    assert next16_pin_identity(hist_peer["subjects"]["source"],hist["source"])
+    assert next16_pin_identity(hist_peer["subjects"]["plan"],hist["plan"])
+    assert len(hist["mounts"])==3
+    assert {p["blob"] for p in hist["mounts"]}=={r["object"]["original_pin"]["blob"] for r in hist_plan["modules"]}
+    for i,row in enumerate(hist_plan["modules"]):
+        name=row["module"];assert name not in expected
+        expected[name]={"module":name,"acceptance_kind":"HISTORICAL533_CACHED_ORIGINAL",
+            "source":row["source"]["original_pin"],"object":row["object"]["original_pin"],
+            "trace":None,"replay_key":None,"report_id":None,"direct_imports":row["imports"],
+            "cached_original":{"family":"historical533","plan":hist["plan"],"metadata":hist["metadata"],
+                "original_row_index":i,"independent_adapter_review":hist["independent_review"]},
+            "historical_record_preserved":True,"new_native_acceptance":False}
+    assert expected==current and len(expected)==122
+    assert [current[m] for m in restoration["conditional_full_restore_order"]]==DEPS["modules"]
+    seen=set();edges=[]
+    for row in DEPS["modules"]:
+        for dep in row["direct_imports"]:
+            if dep.startswith("P196."):
+                assert dep in seen and dep not in TARGETS
+                edges.append({"from":row["module"],"to":dep})
+            else:
+                assert dep.split(".")[0] in {"Init","Lean","Std"}
+        seen.add(row["module"])
+    for row in MANIFEST["targets"]:
+        assert row["module"] not in seen
+        for dep in row["imports"]:
+            if dep.startswith("P196."):
+                assert dep in seen
+                edges.append({"from":row["module"],"to":dep})
+            else:
+                assert dep.split(".")[0] in {"Init","Lean","Std"}
+        seen.add(row["module"])
+    assert len(seen)==138 and len(edges)==234 and edges==DEPS["dependency_graph"]["edges"]
+    reached=set();pending=list(DEPS["requested_roots"])
+    while pending:
+        name=pending.pop()
+        if name in reached:continue
+        assert name in current;reached.add(name)
+        pending.extend(m for m in current[name]["direct_imports"] if m.startswith("P196."))
+    assert reached==set(current)
+    assert len(selection["source_authorities"])==16
+    for target,authority in zip(MANIFEST["targets"],selection["source_authorities"]):
+        assert authority["module"]==target["module"]
+        assert authority["source"]==target["source"] and authority["audit"]==target["audit"]
+        peer=canonical239_exact_json(authority["runtime_pin"],"exact whole source authority "+target["module"])
+        next16_assertions(peer,authority["assertions"])
+        assert authority["new_native_acceptance"] is False and authority["external_overlay_only"] is True
+
+    old_manifest=canonical239_exact_json(selection["baseline"]["manifest"],"whole previously successful native8 manifest")
+    old_ready=canonical239_exact_json(selection["baseline"]["READY"],"literal historical runtime10 READY")
+    assert len(old_ready["modules"])==10 and old_manifest["targets"]==canonical239_exact_json(selection["baseline"]["selection"],"old exact eight selection")["targets"]
+    key="next16_runtime122";assert key not in old_manifest["provenance"]
+    layer=MANIFEST["provenance"][key]
+    assert layer["schema"]=="P196_C316_NEXT16_RUNTIME122_ACTUAL_LAYER_V1"
+    assert layer["selection"]==NEXT16_SELECTION_PIN and layer["READY"]==NEXT16_READY_PIN
+    assert layer["baseline_manifest"]==selection["baseline"]["manifest"] and layer["baseline_READY"]==selection["baseline"]["READY"]
+    assert layer["scope"]==scope
+    controls_pin=layer["controls"]
+    controls=canonical239_exact_json(controls_pin,"exact next16 controls")
+    assert controls["schema"]=="P196_C316_NEXT16_RUNTIME122_CONTROLS_V1"
+    assert controls["selection"]==NEXT16_SELECTION_PIN and controls["READY"]==NEXT16_READY_PIN
+    assert controls["scope"]==scope and controls["targets"]==MANIFEST["targets"]
+    assert controls["execution"]==MANIFEST["execution"] and controls["source_authorities"]==selection["source_authorities"]
+    for name,pin in controls["selected"].items():
+        raw=canonical239_exact_bytes(pin,"exact next16 "+name)
+        if name in controls["complete_sources"]:assert raw.decode("utf-8")==controls["complete_sources"][name]
+    for pin in controls["required_input_pins"]:
+        canonical239_exact_bytes(pin,"next16 required exact input")
+    conservation=canonical239_exact_json(controls["code_conservation"],"next16 complete code conservation")
+    assert conservation["protected_old_function_count"]==70
+    assert conservation["all70_old_function_bodies_literal"] is True
+    assert conservation["proof_loop"]["bytes"]==3310
+    assert conservation["proof_loop"]["sha256"]=="57eb567646f59dfd1fabed3f99ae82c394cfb71ffc4a162b9bd2e1d6e4724e10"
+    assert controls["complete_sources"]["runner"].count(conservation["proof_loop"]["source"])==2
+    data=canonical239_exact_json(layer["independent_DATA"],"genuine whole next16 controller DATA")
+    assert data["all_checks_pass"] is True and type(data["check_count"]) is int and data["check_count"]>0
+    assert data["whole_DATA"] is True
+    assert data.get("genuine_independent_DATA") is True or (data.get("genuine_independent_review") is True and data.get("whole_DATA") is True)
+    assert data["blocking_findings"]==[] and data["subject_corrections"]==[]
+    reviewed=data.get("reviewed_output_pins") or data.get("output_pins")
+    assert reviewed["selection"]==NEXT16_SELECTION_PIN and reviewed["READY"]==NEXT16_READY_PIN
+    assert reviewed["controls"]==controls_pin and reviewed["code_conservation"]==controls["code_conservation"]
+    for name,pin in controls["selected"].items():assert reviewed[name]==pin
+    assert layer["selected_workflow_template"]==controls["selected"]["workflow_template"]
+    assert MANIFEST["provenance"]["READY"]==NEXT16_READY_PIN
+    assert MANIFEST["provenance"]["current_controls"]==controls_pin
+    assert MANIFEST["provenance"]["source_inventory"]==NEXT16_SELECTION_PIN
+    assert MANIFEST["provenance"]["scope"]==scope
+    assert MANIFEST["provenance"]["selected_source_reviews"]==selection["source_authorities"]
+    changed=["READY","current_controls","source_inventory","scope","selected_source_reviews"]
+    assert set(layer["old_provenance_preimages"])==set(changed)
+    recovered=dict(MANIFEST);recovered["provenance"]=dict(MANIFEST["provenance"])
+    del recovered["provenance"][key]
+    for name in changed:
+        assert layer["old_provenance_preimages"][name]==old_manifest["provenance"][name]
+        recovered["provenance"][name]=layer["old_provenance_preimages"][name]
+    recovered["targets"]=old_manifest["targets"]
+    recovered["execution"]=old_manifest["execution"]
+    recovered["files"]=old_manifest["files"]
+    assert recovered==old_manifest
+    files={r["path"]:r for r in MANIFEST["files"]};assert len(files)==len(MANIFEST["files"])
+    gate=selection["gate_directory"]
+    assert next16_pin_identity(files[gate+"run_gate.py"],controls["selected"]["runner"])
+    assert next16_pin_identity(files[gate+"target-registry.json"],controls["selected"]["registry"])
+    assert next16_pin_identity(files[gate+"dependency-carriers.json"],NEXT16_READY_PIN)
+    assert gate+"gate_manifest.json" not in files and selection["workflow_alias"] not in files
+    aliases={gate+"run_gate.py",gate+"target-registry.json",gate+"dependency-carriers.json"}
+    for row in old_manifest["files"]:
+        if row["path"] not in aliases:assert files[row["path"]]==row
+    for pin in [NEXT16_SELECTION_PIN,NEXT16_READY_PIN,controls_pin,controls["code_conservation"],layer["independent_DATA"],
+                selection["baseline"]["manifest"],selection["baseline"]["READY"]]:
+        assert next16_pin_identity(files[pin["path"]],pin)
+    old_manifest_text=json.dumps(old_manifest,sort_keys=True)
+    old_ready_text=json.dumps(old_ready,sort_keys=True)
+    current_manifest,current_deps,current_targets=MANIFEST,DEPS,TARGETS
+    try:
+        MANIFEST,DEPS,TARGETS=old_manifest,old_ready,[r["module"] for r in old_manifest["targets"]]
+        direct8_runtime10_source_repair_R1_binding()
+    finally:
+        MANIFEST,DEPS,TARGETS=current_manifest,current_deps,current_targets
+    assert MANIFEST is current_manifest and DEPS is current_deps and TARGETS is current_targets
+    assert json.dumps(old_manifest,sort_keys=True)==old_manifest_text
+    assert json.dumps(old_ready,sort_keys=True)==old_ready_text
+    save("next16-runtime122-binding.json",{"status":"EXACT122_ORIGINAL_SELECTION_AFTER_FULL_HISTORICAL_VALIDATION",
+        "selection":NEXT16_SELECTION_PIN,"READY":NEXT16_READY_PIN,"controls":controls_pin,"independent_DATA":layer["independent_DATA"],
+        "scope":scope,"actual_native8_independent_intake":selection["actual_native8_independent_intake"],
+        "source_authorities":selection["source_authorities"],"accepted_source_rebuilds":0,"accepted_object_replays":0,
+        "new_mathematical_acceptance_created":False,"canonical_active_integration":"BLOCKED_SEPARATE_GATE_REQUIRED","p196":"UNRESOLVED"})
+

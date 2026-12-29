@@ -1,0 +1,46 @@
+function reproduceNext16Runtime122R2(input,U) {
+  "use strict";
+  const {boxes,programs,expected_outputs,prefix}=input,C=[];
+  function check(label,pass){C.push({label,pass:!!pass});if(!pass)throw Error(label);}
+  function exact(label,b){check(label+" raw",!!b&&typeof b.raw==="string");check(label+" Git",U.git(b.raw)===b.pin.blob);check(label+" bytes",U.bytes(b.raw)===b.pin.bytes);check(label+" SHA256",U.sha256(b.raw)===b.pin.sha256);}
+  check("exact37 external inputs",Object.keys(boxes).length===37);
+  for(const [key,b]of Object.entries(boxes))exact("input "+key,b);
+  for(const [key,b]of Object.entries(programs))exact("program "+key,b);
+  const selection=eval(programs.selection.raw)({boxes,prefix},U);
+  const controllerBoxes={
+    selection:selection.selection,READY:selection.READY,graph:selection.graph,
+    selection_conservation:selection.conservation,selection_result:selection.result,
+    old_runner:boxes.old_runner,old_workflow:boxes.old_workflow,old_registry:boxes.old_registry,
+    manifest_projection:boxes.manifest_projection,runtime_addition:boxes.runtime_addition};
+  const controller=eval(programs.controller.raw)({boxes:controllerBoxes,prefix},U);
+  for(const [phase,out]of [["selection",selection],["controller",controller]]){
+    check(phase+" exact output key set",U.eq(Object.keys(out),Object.keys(expected_outputs[phase])));
+    for(const[name,b]of Object.entries(out)){
+      check(phase+" "+name+" full pin",U.eq(b.pin,expected_outputs[phase][name]));
+      exact(phase+" "+name,b);
+    }
+  }
+  const sr=JSON.parse(selection.result.raw),cr=JSON.parse(controller.result.raw);
+  check("base author798",sr.base_author_check_count===798);
+  check("locator and contract author64",sr.check_count===64&&sr.all_checks_pass===true&&sr.complete_check_results.every(r=>r.pass));
+  check("controller author437",cr.check_count===437&&cr.all_checks_pass===true&&cr.complete_check_results.every(r=>r.pass));
+  const S=JSON.parse(selection.selection.raw),D=JSON.parse(selection.READY.raw),G=JSON.parse(selection.graph.raw),P=JSON.parse(controller.proposal.raw);
+  check("fixed scope16/25/248/122",S.scope.fresh_modules===16&&S.scope.endpoints===25&&S.scope.explicit_inputs===248&&D.modules.length===122);
+  check("full138/234",G.nodes.length===138&&G.project_edges.length===234);
+  check("all32 locator strings",S.targets.every(t=>["source","audit"].every(k=>typeof t[k].path==="string"&&!t[k].path.includes("undefined"))));
+  check("rendered complete32 watches",S.targets.every(t=>["source","audit"].every(k=>controller.workflow_template.raw.includes("      - '"+t[k].path+"'"))));
+  check("no undefined watch",!controller.workflow_template.raw.includes("'undefined'"));
+  check("current122 contract",D.binding_contract.startsWith("Runtime restores exactly122 existing original source/object pairs:"));
+  check("all70 old bodies",JSON.parse(controller.code_conservation.raw).all70_old_function_bodies_literal===true);
+  check("exact12 selected output map including proposal",Object.keys(P.selected_outputs).length===11&&!Object.hasOwn(P.selected_outputs,"proposal"));
+  check("no genuine DATA inferred",P.actual_DATA===null&&P.actual_FINAL===null&&P.actual_candidate===null);
+  check("source and runtime boundary",sr.native==="NOT_RUN"&&cr.native==="NOT_RUN"&&sr.Python==="NOT_RUN"&&cr.Python==="NOT_RUN");
+  return {schema:"P196_C316_NEXT16_RUNTIME122_R2_EXACT_REPRODUCTION_RESULT_V1",executor:"verification_route",
+    independent_review:false,check_count:C.length,all_checks_pass:C.every(r=>r.pass),complete_check_results:C,
+    input_pins:Object.fromEntries(Object.entries(boxes).map(([k,b])=>[k,b.pin])),
+    programs:Object.fromEntries(Object.entries(programs).map(([k,b])=>[k,b.pin])),
+    output_pins:{selection:Object.fromEntries(Object.entries(selection).map(([k,b])=>[k,b.pin])),controller:Object.fromEntries(Object.entries(controller).map(([k,b])=>[k,b.pin]))},
+    author_check_counts:{base_selection:798,locator_contract:64,controller:437},scope:S.scope,
+    all15_outputs_exact:true,selected_control_count:12,Python:"NOT_RUN",native:"NOT_RUN",original_endpoint_calls:0,opaque_reads:0,ref_actions:0};
+}
+reproduceNext16Runtime122R2;

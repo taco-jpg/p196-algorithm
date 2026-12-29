@@ -1,0 +1,90 @@
+function assembleNext16Actual(I,U){
+ const checks=[];function check(n,b){checks.push({check:n,pass:!!b});if(!b)throw Error(n)}
+ const clone=x=>JSON.parse(JSON.stringify(x)),same=(a,b)=>U.eq(a,b),pin=(path,s)=>({path,blob:U.git(s),bytes:U.bytes(s),sha256:U.sha256(s)});
+ function identity(s,p,label){check(label,U.git(s)===p.blob&&U.bytes(s)===p.bytes&&U.sha256(s)===p.sha256)}
+ identity(I.old_manifest_text,I.proposal.baseline_manifest,"complete executed old M");
+ identity(I.proposal_text,I.proposal_pin,"complete selected proposal");
+ check("proposal object bytes",same(JSON.parse(I.proposal_text),I.proposal));
+ identity(I.DATA_text,I.DATA_pin,"complete genuine DATA");
+ identity(I.workflow_template_text,I.proposal.selected_outputs.workflow_template,"selected workflow template");
+ const O=JSON.parse(I.old_manifest_text),P=I.proposal,D=JSON.parse(I.DATA_text);
+ check("fixed actual C318 parent",P.fixed_parent.commit==="1116185989a2d84e402222405c40710f6968e944"&&P.fixed_parent.tree==="b028f97798417bca841eb771f5f665b685093a52");
+ check("whole genuine DATA passes",D.whole_DATA===true&&D.all_checks_pass===true&&(D.genuine_independent_DATA===true||D.genuine_independent_review===true)&&Number.isInteger(D.check_count)&&D.check_count>0);
+ check("no DATA blockers/corrections",same(D.blocking_findings,[])&&same(D.subject_corrections,[]));
+ const reviewed=D.reviewed_output_pins||D.output_pins;
+ for(const[k,p]of Object.entries(P.selected_outputs))check("DATA selected "+k,same(reviewed[k],p));
+ check("old manifest key order",same(Object.keys(O),P.manifest_original_key_order));
+ const nonfiles={};for(const k of Object.keys(O))if(k!=="files")nonfiles[k]=O[k];
+ check("whole nonfiles preimage",same(nonfiles,P.manifest_top_level_preimage));
+ check("old15174 unique files",O.files.length===15174&&new Set(O.files.map(p=>p.path)).size===15174);
+ check("frozen16/25/248",P.manifest_changes.targets.length===16&&P.scope.endpoints===25&&P.scope.explicit_inputs===248&&P.scope.runtime_originals===122);
+ const M=clone(O),ch=P.manifest_changes;
+ M.targets=clone(ch.targets);M.execution=clone(ch.execution);
+ for(const[k,v]of Object.entries(ch.provenance_values))M.provenance[k]=clone(v);
+ check("new layer absent in old",!(ch.new_layer_key in O.provenance));
+ M.provenance[ch.new_layer_key]=clone(ch.new_layer);
+ M.provenance[ch.new_layer_key].independent_DATA=I.DATA_pin;
+
+ check("DATA binds proposal",same(reviewed.proposal,I.proposal_pin));
+ check("DATA binds exactly twelve selected outputs",Object.keys(reviewed).length===12);
+ check("five provenance preimages",same(Object.keys(ch.provenance_values).sort(),Object.keys(ch.new_layer.old_provenance_preimages).sort())&&Object.keys(ch.provenance_values).length===5);
+ for(const k of Object.keys(ch.provenance_values))check("literal preimage "+k,same(ch.new_layer.old_provenance_preimages[k],O.provenance[k]));
+ const aliases=P.operative_aliases,replacements={};
+ for(const k of ["runner","READY","registry"])replacements[aliases[k]]={path:aliases[k],blob:P.selected_outputs[k].blob,bytes:P.selected_outputs[k].bytes,sha256:P.selected_outputs[k].sha256};
+ const oldPaths=new Set(O.files.map(p=>p.path));
+ check("three existing manifest aliases",Object.keys(replacements).every(p=>oldPaths.has(p)));
+ M.files=O.files.map(p=>clone(replacements[p.path]||p));
+ const byPath=new Map(M.files.map(p=>[p.path,p]));
+ const declared=[...Object.values(P.selected_outputs),I.proposal_pin,...P.required_input_pins,...P.cached_original_mounts,...P.helper_source_mounts,I.DATA_pin,I.handoff_pin,I.constructor_pin,...I.auxiliary_pins];
+ const additions=[],uniqueDeclared=new Map();
+ for(const p of declared){
+  check("declared immutable pin "+p.path,typeof p.path==="string"&&/^[0-9a-f]{40}$/.test(p.blob)&&Number.isInteger(p.bytes)&&p.bytes>=0&&/^[0-9a-f]{64}$/.test(p.sha256));
+  const q={path:p.path,blob:p.blob,bytes:p.bytes,sha256:p.sha256};
+  check("no active manifest or workflow self reference "+p.path,p.path!==aliases.manifest&&p.path!==aliases.workflow);
+  const prior=uniqueDeclared.get(p.path);
+  check("declared path agreement "+p.path,!prior||same(prior,q));uniqueDeclared.set(p.path,q);
+  const old=byPath.get(p.path);
+  check("immutable existing path "+p.path,!old||same(old,q));
+  if(!old){M.files.push(q);byPath.set(q.path,q);additions.push(q)}
+ }
+ check("all old nonoperative files literal",O.files.every(p=>replacements[p.path]||same(byPath.get(p.path),p)));
+ check("all current files unique",new Set(M.files.map(p=>p.path)).size===M.files.length);
+ check("no active manifest or workflow in files",!byPath.has(aliases.manifest)&&!byPath.has(aliases.workflow));
+ const inverse=clone(M);
+ delete inverse.provenance[ch.new_layer_key];
+ for(const[k,v]of Object.entries(ch.new_layer.old_provenance_preimages))inverse.provenance[k]=clone(v);
+ inverse.targets=clone(O.targets);inverse.execution=clone(O.execution);inverse.files=clone(O.files);
+ check("whole old manifest inverse",same(inverse,O));
+ check("whole old manifest textual inverse",U.canonical(inverse)===I.old_manifest_text);
+ check("original top level key order",same(Object.keys(M),Object.keys(O)));
+ const manifestText=U.canonical(M),manifestPin=pin(I.output_prefix+"-manifest.json",manifestText);
+ const marker="__P196_MANIFEST_SHA256__";
+ check("exactly one workflow substitution",I.workflow_template_text.split(marker).length===2);
+ const workflowText=I.workflow_template_text.replace(marker,manifestPin.sha256);
+ check("workflow whole inverse",workflowText.replace(manifestPin.sha256,marker)===I.workflow_template_text);
+ const workflowPin=pin(I.output_prefix+"-workflow.yml.txt",workflowText);
+ const operative=[...Object.values(replacements),
+  {path:aliases.manifest,blob:manifestPin.blob,bytes:manifestPin.bytes,sha256:manifestPin.sha256},
+  {path:aliases.workflow,blob:workflowPin.blob,bytes:workflowPin.bytes,sha256:workflowPin.sha256}];
+ check("exact five operative paths",operative.length===5&&new Set(operative.map(p=>p.path)).size===5);
+ const assembly={schema:"P196_C318_NEXT16_ACTUAL_ASSEMBLY_V1",status:"ACTUAL_M_W_ASSEMBLED_NATIVE_NOT_RUN",
+  author:"root",fixed_parent:P.fixed_parent,producer_handoff:I.handoff_pin,selected_proposal:I.proposal_pin,
+  constructor:I.constructor_pin,genuine_DATA:I.DATA_pin,scope:P.scope,manifest:manifestPin,workflow:workflowPin,
+  selected_workflow_template:P.selected_outputs.workflow_template,complete_executed_old_manifest:P.baseline_manifest,
+  old_manifest_files:O.files.length,current_manifest_files:M.files.length,literal_old_nonoperative_files:O.files.length-3,
+  manifest_file_additions:additions,declared_immutable_inputs:[...uniqueDeclared.values()],operative_modifications:operative,
+  old_manifest_whole_inverse_exact:true,old_manifest_textual_inverse_exact:true,workflow_single_digest_inverse_exact:true,
+  old_top_level_order_retained:true,runtime_originals_restore_only:122,accepted_source_rebuilds:0,accepted_object_replays:0,
+  actual_tree_FINAL:"PENDING",ref_actions:0,Python:"NOT_RUN",Lean:"NOT_RUN",native:"NOT_RUN",
+  new_mathematical_acceptance:0,canonical_active_integration:"BLOCKED_SEPARATE_GATE_REQUIRED",p196:"UNRESOLVED"};
+ const assemblyText=U.canonical(assembly),assemblyPin=pin(I.output_prefix+"-assembly.json",assemblyText);
+ const receipt={schema:"P196_C318_NEXT16_ROOT_ASSEMBLY_AUTHOR_RECEIPT_V1",reviewer:"root",genuine_independent_review:false,
+  status:"AUTHOR_CONSTRUCTION_CHECKS_ONLY",all_checks_pass:checks.every(x=>x.pass),check_count:checks.length,checks,
+  outputs:{manifest:manifestPin,workflow:workflowPin,assembly:assemblyPin},
+  whole_old_manifest_inverse:true,old_nonoperative_paths_literal:true,workflow_single_digest_inverse:true,
+  native:"NOT_RUN",new_mathematical_acceptance:0};
+ const receiptText=U.canonical(receipt),receiptPin=pin(I.output_prefix+"-author-receipt.json",receiptText);
+ return {manifest:{text:manifestText,pin:manifestPin},workflow:{text:workflowText,pin:workflowPin},
+  assembly:{text:assemblyText,pin:assemblyPin},receipt:{text:receiptText,pin:receiptPin},
+  operative,declared:[...uniqueDeclared.values()],additions};
+}

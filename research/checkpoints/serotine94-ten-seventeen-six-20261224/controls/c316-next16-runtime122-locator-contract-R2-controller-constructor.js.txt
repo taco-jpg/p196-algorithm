@@ -1,0 +1,182 @@
+function buildNext16Runtime122ControllerR2(input,U) {
+  "use strict";
+  const {boxes,prefix}=input,C=[],B={};
+  function check(label,pass){C.push({label,pass:!!pass});if(!pass)throw Error(label);}
+  const eq=U.eq,clone=x=>JSON.parse(JSON.stringify(x));
+  function raw(k){const b=boxes[k];check("input "+k+" exists",b&&b.pin&&typeof b.raw==="string");check("input "+k+" exact",U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);B[k]=b;return b.raw;}
+  function json(k){return JSON.parse(raw(k));}
+  function output(path,obj){const text=typeof obj==="string"?obj:JSON.stringify(obj,null,2)+"\n";return{pin:{path,blob:U.git(text),bytes:U.bytes(text),sha256:U.sha256(text)},raw:text};}
+  const pin=p=>({path:p.path,blob:p.blob,bytes:p.bytes,sha256:p.sha256});
+  const S=json("selection"),D=json("READY"),G=json("graph"),SC=json("selection_conservation"),SR=json("selection_result");
+  const old=raw("old_runner"),wf=raw("old_workflow"),registry=json("old_registry"),M=json("manifest_projection");
+  const addBody=raw("runtime_addition");
+  check("selection/READY/graph join",eq(D.selection,B.selection.pin)&&eq(G.selection,B.selection.pin)&&eq(G.READY,B.READY.pin));
+  check("selection author798 and locator R1",SR.schema==="P196_C316_NEXT16_EXACT_CLOCK_LOCATOR_CONTRACT_R2_AUTHOR_RESULT_V1"&&SR.base_author_check_count===798&&SR.all_checks_pass===true&&SR.check_count>0&&SR.complete_check_results.every(r=>r.pass));
+  check("scope fixed16/25/248/122",S.targets.length===16&&S.scope.endpoints===25&&S.scope.explicit_inputs===248&&D.modules.length===122);
+  check("whole prior READY inverse",U.git(SC.complete_old_READY)===S.baseline.READY.blob);
+  check("whole conditional plan inverse",U.git(SC.complete_old_conditional_plan)===S.frozen_conditional_plan.blob);
+  check("whole restoration inverse",U.git(SC.complete_old_restoration_plan)===S.frozen_restoration_plan.blob);
+  function body(source,name){
+    const m=new RegExp("^def "+name+"\\(","m").exec(source);check("function "+name+" exists",!!m);
+    const rest=source.slice(m.index),lines=rest.split("\n");let end=1,last=0;
+    for(;end<lines.length;end++){if(lines[end].trim()&&!/^[ \t]/.test(lines[end]))break;if(lines[end].trim())last=end;}
+    return lines.slice(0,last+1).join("\n")+"\n";
+  }
+  function edit(text,before,after,label,edits){
+    check(label+" unique",text.split(before).length===2);
+    const next=text.replace(before,after);check(label+" inverse",next.replace(after,before)===text);
+    edits.push({label,before,after,delta_bytes:U.bytes(after)-U.bytes(before)});return next;
+  }
+  const names=[...old.matchAll(/^def (\w+)\(/gm)].map(m=>m[1]);
+  check("old70 unique functions including prior69 and R1 binder",names.length===70&&new Set(names).size===70);
+  const protectedFunctions=names.map(name=>({name,source:body(old,name)}));
+  const derivatives={};const deltas={};
+  let f=body(old,"preflight"),edits=[];
+  f=edit(f,"def preflight():","def next16_preflight():","preflight name",edits);
+  f=edit(f,'sum(len(r["endpoints"]) for r in MANIFEST["targets"])==21','sum(len(r["endpoints"]) for r in MANIFEST["targets"])==25',"endpoint total",edits);
+  f=edit(f,'assert len(DEPS["reports"])==1 and DEPS["reports"][0]["id"]=="original-full" and len(DEPS["raw_intakes"])==4,"Exact runtime10 report and RAW projection required"',
+    'assert len(DEPS["reports"])==2 and {r["id"] for r in DEPS["reports"]}=={"original-full","incoming-original-full"} and len(DEPS["raw_intakes"])==9,"Exact runtime122 report and RAW projection required"',"report/RAW count",edits);
+  f=edit(f,'==DEPS["selected_module_count"]==10','==DEPS["selected_module_count"]==122',"selected original count",edits);
+  f=edit(f,'len(DEPS["requested_roots"])==3','len(DEPS["requested_roots"])==10',"restore root count",edits);
+  f=edit(f,'sum(r["acceptance_kind"]=="ORIGINAL_CANONICAL_REPORT" for r in modules.values())==1','sum(r["acceptance_kind"]=="ORIGINAL_CANONICAL_REPORT" for r in modules.values())==2',"canonical report kind count",edits);
+  f=edit(f,'sum(r["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS" for r in modules.values())==8','sum(r["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS" for r in modules.values())==22',"RAW kind count",edits);
+  f=edit(f,'sum(r["acceptance_kind"]=="LEGACY_ORIGINAL_ACCEPTED" for r in modules.values())==1',
+    'sum(r["acceptance_kind"]=="LEGACY_ORIGINAL_ACCEPTED" for r in modules.values())==83\n    assert sum(r["acceptance_kind"]=="LEGACY12_CACHED_ORIGINAL" for r in modules.values())==12\n    assert sum(r["acceptance_kind"]=="HISTORICAL533_CACHED_ORIGINAL" for r in modules.values())==3',"cached adapter kind counts",edits);
+  f=edit(f,'        else:\n            assert row["acceptance_kind"]=="ORIGINAL_COMPILED_IMPORT_CACHE"',
+    '        elif row["acceptance_kind"] in {"LEGACY12_CACHED_ORIGINAL","HISTORICAL533_CACHED_ORIGINAL"}:\n            assert row["trace"] is None and row["replay_key"] is None and row["report_id"] is None\n            family=row["cached_original"]["family"]\n            adapter=DEPS["cached_original_adapters"][family]\n            assert row["module"] in adapter["modules"] and row["cached_original"]["plan"]==adapter["plan"]\n            assert row["cached_original"]["independent_adapter_review"]==adapter["independent_review"]\n            assert row["new_native_acceptance"] is False\n            for label in ["source","object"]:\n                assert type(row[label]["bytes"]) is int and row[label]["bytes"]>0\n                assert re.fullmatch(r"[0-9a-f]{40}",row[label]["blob"])\n                assert re.fullmatch(r"[0-9a-f]{64}",row[label]["sha256"])\n        else:\n            assert row["acceptance_kind"]=="ORIGINAL_COMPILED_IMPORT_CACHE"',"custom original descriptor guards",edits);
+  f=edit(f,'"endpoint_count":21','"endpoint_count":25',"preflight receipt endpoint count",edits);
+  derivatives.preflight=f;deltas.preflight=edits;
+  f=body(old,"restore");edits=[];
+  f=edit(f,"def restore():","def next16_restore():","restore name",edits);
+  f=edit(f,'schema_context=direct8_runtime10_original_context(adapter,reports)','schema_context=next16_original_context(adapter,reports)',"historical report context",edits);
+  f=edit(f,'    parser=source_parser();bindings={r["module"]:r for r in DEPS["modules"]}',
+    '    parser=source_parser();bindings={r["module"]:r for r in DEPS["modules"]}\n    cached_payloads,cached_receipts=next16_cached_pairs(parser)',"reviewed cached adapters",edits);
+  f=edit(f,'        if row["acceptance_kind"]=="LEGACY_ORIGINAL_ACCEPTED":\n            source,source_pin=schema_context.read(row,"source")',
+    '        if row["acceptance_kind"] in {"LEGACY12_CACHED_ORIGINAL","HISTORICAL533_CACHED_ORIGINAL"}:\n            assert module in cached_payloads and module in cached_receipts\n            source,object_data=cached_payloads[module]\n            source_pin,object_pin=row["source"],row["object"]\n            match(source,source_pin,module+" cached original source")\n            match(object_data,object_pin,module+" cached original object")\n            assert hashlib.sha1(b"blob "+str(len(source)).encode()+b"\\0"+source).hexdigest()==source_pin["blob"]\n            assert hashlib.sha1(b"blob "+str(len(object_data)).encode()+b"\\0"+object_data).hexdigest()==object_pin["blob"]\n        elif row["acceptance_kind"]=="LEGACY_ORIGINAL_ACCEPTED":\n            source,source_pin=schema_context.read(row,"source")',"exact cached source/object pair",edits);
+  f=edit(f,'        else:\n            assert row["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS"',
+    '        elif row["acceptance_kind"] in {"LEGACY12_CACHED_ORIGINAL","HISTORICAL533_CACHED_ORIGINAL"}:\n            raw_receipt=cached_receipts[module];schema_receipt=raw_receipt\n            assert raw_receipt["status"]=="passed" and raw_receipt["module"]==module\n            assert raw_receipt["acceptance_kind"]==row["acceptance_kind"]\n            assert raw_receipt["source_recompiled"] is False and raw_receipt["object_replayed"] is False\n            assert raw_receipt["new_native_acceptance"] is False and raw_receipt["trace_restored"] is False\n        else:\n            assert row["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS"',"cached original authority receipt",edits);
+  derivatives.restore=f;deltas.restore=edits;
+  f=body(old,"verify");edits=[];
+  f=edit(f,"def verify():","def next16_verify():","verify name",edits);
+  const loopStart=f.indexOf('    for row in MANIFEST["targets"]:'),loopEnd=f.indexOf('    active_tree_unchanged();check_dependencies()',loopStart);
+  const proofLoop=f.slice(loopStart,loopEnd);
+  check("literal3310 proof loop",U.bytes(proofLoop)===3310&&U.sha256(proofLoop)==="57eb567646f59dfd1fabed3f99ae82c394cfb71ffc4a162b9bd2e1d6e4724e10");
+  f=edit(f,'sum(len(r["endpoints"]) for r in accepted)==21','sum(len(r["endpoints"]) for r in accepted)==25',"accepted endpoint total",edits);
+  f=edit(f,'"endpoint_count":21','"endpoint_count":25',"acceptance endpoint count",edits);
+  f=edit(f,'"fresh_target_compilations":8,"fresh_target_official_replays":8,"explicit_imported_type_audits":21',
+    '"fresh_target_compilations":16,"fresh_target_official_replays":16,"explicit_imported_type_audits":25',"proof process totals",edits);
+  f=edit(f,'"fresh_target_imported_audit_processes":8,"explicit_imported_type_examples":21',
+    '"fresh_target_imported_audit_processes":16,"explicit_imported_type_examples":25,\n      "theorem_endpoints":18,"relocated_definition_endpoints":7,"relocated_definition_new_theorem_credit":0,\n      "full_explicit_audit_arguments":248',"full audit and definition credit",edits);
+  check("new loop unchanged",f.slice(f.indexOf('    for row in MANIFEST["targets"]:'),f.indexOf('    active_tree_unchanged();check_dependencies()',f.indexOf('    for row in MANIFEST["targets"]:')))===proofLoop);
+  derivatives.verify=f;deltas.verify=edits;
+  f=body(old,"collect");edits=[];
+  f=edit(f,"def collect():","def next16_collect():","collect name",edits);
+  f=edit(f,'    controls.extend(ROOT/relative(row["path"]) for row in DEPS["raw_intakes"])',
+    '    controls.extend(ROOT/relative(row["path"]) for row in DEPS["raw_intakes"])\n    for spec in DEPS["cached_original_adapters"].values():\n        controls.extend(ROOT/relative(spec[label]["path"]) for label in ["source","runtime_source","plan","independent_review","metadata"] if label in spec)',"capture complete adapter authority",edits);
+  derivatives.collect=f;deltas.collect=edits;
+
+  const constants="# Exact reviewed next16 runtime122 layer; historical functions remain literal.\nNEXT16_SELECTION_PIN = "+JSON.stringify(B.selection.pin)+"\nNEXT16_READY_PIN = "+JSON.stringify(B.READY.pin)+"\n";
+  const additionText=constants+addBody+"\n"+Object.values(derivatives).join("\n")+"\n";
+  const addition=output(prefix+"controls/c316-next16-runtime122-locator-contract-R2-addition.py.txt",additionText);
+  const validator=output(prefix+"controls/c316-next16-runtime122-locator-contract-R2-validator.py.txt","# Source-only new selection and original-binding validator; integrated in the runner before every stage.\n"+constants+addBody);
+  const sourceEdits=[];let runner=old;
+  runner=edit(runner,'"""8-module/21-endpoint gate; restore exactly10 originals while validating immutable full284/known290 provenance."""',
+    '"""16-module/25-endpoint gate; restore exactly122 originals with immutable historical validation and no original proof reruns."""',"operative docstring",sourceEdits);
+  const targetLine=/^TARGETS=.*$/m.exec(runner)[0];
+  runner=edit(runner,targetLine,"TARGETS="+JSON.stringify(S.targets.map(t=>t.module)),"operative target list",sourceEdits);
+  runner=edit(runner,'if __name__=="__main__":',additionText+'if __name__=="__main__":',"append exact new layer",sourceEdits);
+  runner=edit(runner,'        direct8_runtime10_source_repair_R1_binding()\n        globals()[args.stage]()',
+    '        next16_runtime122_binding()\n        {"preflight":next16_preflight,"restore":next16_restore,"official_checker":official_checker,\n         "verify":next16_verify,"collect":next16_collect}[args.stage]()',"mandatory new binding and dispatch",sourceEdits);
+  for(const r of protectedFunctions){check("literal historical body "+r.name,body(runner,r.name)===r.source);r.bytes=U.bytes(r.source);r.sha256=U.sha256(r.source);}
+  check("all70 historical functions retained",protectedFunctions.length===70);
+  check("both proof loops literal",runner.split(proofLoop).length===3);
+  check("old raw binder literal",body(runner,"original_raw_binding")===body(old,"original_raw_binding"));
+  check("old restore literal",body(runner,"restore")===body(old,"restore"));
+  check("old caps literal",body(runner,"run")===body(old,"run")&&body(runner,"runtime")===body(old,"runtime")&&body(runner,"official_checker")===body(old,"official_checker"));
+  let inverse=runner;for(const e of [...sourceEdits].reverse()){check("whole runner reverse "+e.label,inverse.split(e.after).length===2);inverse=inverse.replace(e.after,e.before);}check("whole runner inverse exact",inverse===old);
+  const runnerOutput=output(prefix+"controls/c316-next16-runtime122-locator-contract-R2-runner-PREPARATION_ONLY.py.txt",runner);
+  const workflowEdits=[];let workflow=wf;
+  workflow=edit(workflow,"name: P196 R94 direct8 modules 21 endpoints runtime10 originals","name: P196 R94 next16 modules 25 endpoints runtime122 originals","workflow name",workflowEdits);
+  check("all32 current target locators complete",S.targets.every(t=>["source","audit"].every(k=>typeof t[k].path==="string"&&t[k].path.startsWith(prefix)&&!t[k].path.includes("undefined"))));
+  const oldWatches=M.manifest_top_level.targets.flatMap(t=>[t.source.path,t.audit.path]).map(p=>"      - '"+p+"'\n").join("");
+  const newWatches=S.targets.flatMap(t=>[t.source.path,t.audit.path]).map(p=>"      - '"+p+"'\n").join("");
+  check("unique32 new source/audit paths",new Set(S.targets.flatMap(t=>[t.source.path,t.audit.path])).size===32);
+  workflow=edit(workflow,oldWatches,newWatches,"exact target source/audit watches",workflowEdits);
+  workflow=edit(workflow,"Validate 8 targets and unchanged active source tree","Validate 16 targets and unchanged active source tree","preflight label",workflowEdits);
+  workflow=edit(workflow,"Compile replay and audit 21 endpoints from 8 modules","Compile replay and audit 25 endpoints from 16 modules","gate label",workflowEdits);
+  workflow=edit(workflow,'acceptance["endpoint_count"]==21','acceptance["endpoint_count"]==25',"terminal endpoint assertion",workflowEdits);
+  let oldWorkflow=workflow;for(const e of [...workflowEdits].reverse())oldWorkflow=oldWorkflow.replace(e.after,e.before);
+  check("whole workflow inverse",oldWorkflow===wf);
+  const outside=(s,es,k)=>es.reduce((v,e,i)=>v.replace(e[k],"__EXACT_EDIT_"+i+"__"),s);
+  check("workflow outside literal",outside(wf,workflowEdits,"before")===outside(workflow,workflowEdits,"after"));
+  check("single manifest placeholder",workflow.split("__P196_MANIFEST_SHA256__").length===2);
+  check("separate synthetic transport fixture retained",workflow.includes('python3 -B "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c269-legacy-r1-transport-offline-synthetic-tests.py.txt"'));
+  const workflowOutput=output(prefix+"controls/c316-next16-runtime122-locator-contract-R2-workflow-PREPARATION_ONLY.yml.txt",workflow);
+  const registryNew=clone(registry);
+  Object.assign(registryNew,{schema:"p196.r94.next16-runtime122-target-registry.v1",roots:S.compile_order,modules:S.compile_order,
+    endpoints:S.targets.flatMap(t=>t.endpoints),endpoint_modules:Object.fromEntries(S.targets.flatMap(t=>t.endpoints.map(n=>[n,t.module]))),
+    theorem_endpoints:S.targets.filter(t=>t.kind==="THEOREM_TYPE_AUDIT").flatMap(t=>t.endpoints),
+    relocated_definition_endpoints:S.targets.filter(t=>t.kind==="DEFINITION_TYPE_AUDIT").flatMap(t=>t.endpoints),
+    relocated_definition_new_theorem_credit:0});
+  check("registry exact25 endpoints",registryNew.endpoints.length===25&&new Set(registryNew.endpoints).size===25);
+  check("registry18 theorem7 definition split",registryNew.theorem_endpoints.length===18&&registryNew.relocated_definition_endpoints.length===7);
+  const registryOutput=output(prefix+"controls/c316-next16-runtime122-locator-contract-R2-target-registry-PREPARATION_ONLY.json",registryNew);
+  const protectedPins={};for(const r of protectedFunctions)protectedPins[r.name]={bytes:r.bytes,sha256:r.sha256};
+  const conservation=output(prefix+"controls/c316-next16-runtime122-locator-contract-R2-code-conservation.json",{
+    schema:"P196_C316_NEXT16_RUNTIME122_CODE_CONSERVATION_V1",baseline_runner:pin(B.old_runner.pin),baseline_workflow:pin(B.old_workflow.pin),baseline_registry:pin(B.old_registry.pin),
+    complete_old_runner:old,complete_old_workflow:wf,complete_old_registry:B.old_registry.raw,
+    source_edits:sourceEdits,workflow_edits:workflowEdits,whole_runner_inverse_exact:true,whole_workflow_inverse_exact:true,
+    protected_old_function_count:70,prior_functions_before_R1:69,additional_preserved_R1_function:"direct8_runtime10_source_repair_R1_binding",
+    all70_old_function_bodies_literal:true,protected_function_bodies:protectedPins,
+    operative_function_derivatives:derivatives,operative_derivative_edits:deltas,
+    proof_loop:{source:proofLoop,bytes:3310,sha256:U.sha256(proofLoop),historical_copies:1,operative_copies:1,only_next16_copy_dispatched:true},
+    historical_restore_function_literal:true,old_RAW_pair94_and_partial94_bodies_literal:true,
+    workflow_outside:{bytes:U.bytes(outside(wf,workflowEdits,"before")),sha256:U.sha256(outside(wf,workflowEdits,"before"))},
+    selected:{addition:addition.pin,runner:runnerOutput.pin,workflow_template:workflowOutput.pin,registry:registryOutput.pin,validator:validator.pin},
+    original_limits_literal:true,accepted_provider_compiles:0,accepted_provider_replays:0,Python:"NOT_RUN",native:"NOT_RUN"});
+  const required=new Map();
+  function addPin(p){if(!p?.path)return;const clean=pin(p),old=required.get(clean.path);check("unique required file identity "+clean.path,!old||eq(old,clean));required.set(clean.path,clean);}
+  Object.values(S.input_pins).forEach(addPin);
+  [S.baseline.manifest,S.baseline.READY,B.selection.pin,B.READY.pin,B.graph.pin,B.selection_conservation.pin].forEach(addPin);
+  S.targets.forEach(t=>{addPin(t.source);addPin(t.audit);});
+  S.source_authorities.forEach(a=>addPin(a.runtime_pin));
+  S.runtime_cached_mounts.forEach(addPin);Object.values(S.runtime_helper_aliases).forEach(addPin);
+  const selected={addition:addition.pin,runner:runnerOutput.pin,workflow_template:workflowOutput.pin,registry:registryOutput.pin,validator:validator.pin};
+  const controls=output(prefix+"controls/c316-next16-runtime122-locator-contract-R2-controls-PREPARATION_ONLY.json",{
+    schema:"P196_C316_NEXT16_RUNTIME122_CONTROLS_V1",status:"PREPARATION_SOURCE_AND_SCHEMA_EXECUTED_PYTHON_AND_NATIVE_NOT_RUN",
+    author:"verification_route",scope:S.scope,selection:B.selection.pin,READY:B.READY.pin,graph:B.graph.pin,
+    selection_conservation:B.selection_conservation.pin,targets:S.targets,execution:S.execution,source_authorities:S.source_authorities,
+    selected,code_conservation:conservation.pin,required_input_pins:[...required.values()].sort((a,b)=>a.path.localeCompare(b.path)),
+    complete_sources:{addition:addition.raw,runner:runnerOutput.raw,workflow_template:workflowOutput.raw,validator:validator.raw},
+    baseline:{runner:pin(B.old_runner.pin),workflow:pin(B.old_workflow.pin),registry:pin(B.old_registry.pin),manifest:S.baseline.manifest,READY:S.baseline.READY},
+    historical_original_inventory_unchanged:true,old_provenance_layers_retained:true,genuine_DATA:null,actual_FINAL:null,new_native_run:null,new_native_acceptance:null,
+    no_original_recompiles:true,no_original_replays:true,Python:"NOT_RUN",native:"NOT_RUN",canonical_active_integration:"BLOCKED_SEPARATE_GATE_REQUIRED",p196:"UNRESOLVED"});
+  const oldP=M.manifest_top_level.provenance,changed=["READY","current_controls","source_inventory","scope","selected_source_reviews"];
+  const layer={schema:"P196_C316_NEXT16_RUNTIME122_ACTUAL_LAYER_V1",selection:B.selection.pin,READY:B.READY.pin,controls:controls.pin,
+    baseline_manifest:S.baseline.manifest,baseline_READY:S.baseline.READY,scope:S.scope,independent_DATA:null,
+    selected_workflow_template:workflowOutput.pin,old_provenance_preimages:Object.fromEntries(changed.map(k=>[k,clone(oldP[k])]))};
+  const proposal=output(prefix+"controls/c316-next16-runtime122-locator-contract-R2-root-assembly-input-PREPARATION_ONLY.json",{
+    schema:"P196_C316_NEXT16_RUNTIME122_ROOT_ASSEMBLY_PROPOSAL_V1",status:"GENUINE_DATA_AND_ACTUAL_FINAL_REQUIRED",producer:"verification_route",
+    fixed_parent:{commit:"1116185989a2d84e402222405c40710f6968e944",tree:"b028f97798417bca841eb771f5f665b685093a52"},
+    baseline_manifest:S.baseline.manifest,baseline_manifest_parts_index:S.baseline.manifest_parts_index,
+    scope:S.scope,selection:B.selection.pin,READY:B.READY.pin,graph:B.graph.pin,controls:controls.pin,code_conservation:conservation.pin,
+    selected_outputs:{selection:B.selection.pin,READY:B.READY.pin,graph:B.graph.pin,selection_conservation:B.selection_conservation.pin,...selected,code_conservation:conservation.pin,controls:controls.pin},
+    manifest_top_level_preimage:M.manifest_top_level,manifest_original_key_order:M.top_level_key_order,
+    manifest_changes:{targets:S.targets,execution:S.execution,provenance_values:{READY:B.READY.pin,current_controls:controls.pin,source_inventory:B.selection.pin,scope:S.scope,selected_source_reviews:S.source_authorities},new_layer_key:"next16_runtime122",new_layer:layer},
+    operative_aliases:{runner:S.gate_directory+"run_gate.py",READY:S.gate_directory+"dependency-carriers.json",registry:S.gate_directory+"target-registry.json",manifest:S.gate_directory+"gate_manifest.json",workflow:S.workflow_alias},
+    exact_expected_operative_modifications:5,required_input_pins:[...required.values()].sort((a,b)=>a.path.localeCompare(b.path)),
+    cached_original_mounts:S.runtime_cached_mounts,helper_source_mounts:Object.values(S.runtime_helper_aliases),
+    future_DATA_schema:{genuine_independent_DATA:true,whole_DATA:true,all_checks_pass:true,check_count:"positive integer",blocking_findings:[],subject_corrections:[],reviewed_output_pins:"exact twelve selected output pins, including this proposal"},
+    actual_builder_requirements:["Authenticate complete old manifest bytes and reconstruct its original key order.","Bind genuine DATA to all twelve selected outputs before creating M/W.","Preserve every old manifest field except the explicit targets/execution/provenance/files spans; verify the whole inverse.","Preserve all old nonoperative paths, append only declared immutable inputs and opaque mount identities, and modify exactly five operative aliases.","Mount existing immutable opaque objects by Git identity without provider recompilation or replay.","Render exactly one workflow manifest digest after the actual assembly/M identities are fixed.","Require a genuine actual-tree FINAL before root activation."],
+    actual_DATA:null,actual_FINAL:null,actual_candidate:null,ref_actions:0,native_calls:0,original_endpoint_calls:0});
+  check("proposal has11 pre-self selected controls",Object.keys(JSON.parse(proposal.raw).selected_outputs).length===11);
+  check("new source counts",S.scope.fresh_modules===16&&S.scope.runtime_originals===122);
+  const result=output(prefix+"controls/c316-next16-runtime122-locator-contract-R2-controller-author-result.json",{
+    schema:"P196_C316_NEXT16_RUNTIME122_CONTROLLER_AUTHOR_RESULT_V1",author:"verification_route",check_count:C.length,all_checks_pass:C.every(r=>r.pass),complete_check_results:C,
+    scope:S.scope,input_pins:Object.fromEntries(Object.entries(B).map(([k,b])=>[k,pin(b.pin)])),
+    output_pins:{addition:addition.pin,runner:runnerOutput.pin,workflow_template:workflowOutput.pin,registry:registryOutput.pin,validator:validator.pin,code_conservation:conservation.pin,controls:controls.pin,proposal:proposal.pin},
+    selected_function_count:[...runner.matchAll(/^def (\w+)\(/gm)].length,old_functions_retained:70,old_before_R1:69,proof_loop_bytes:3310,
+    Python:"NOT_RUN",native:"NOT_RUN",opaque_reads:0,original_calls:0,ref_actions:0});
+  return {addition,runner:runnerOutput,workflow_template:workflowOutput,registry:registryOutput,validator,code_conservation:conservation,controls,proposal,result};
+}
+buildNext16Runtime122ControllerR2;
