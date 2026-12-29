@@ -1,0 +1,36 @@
+"use strict";
+module.exports=function checkReport(input,report,sourceChecks){
+ const rows=[],check=(id,pass)=>rows.push({id,pass:!!pass}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const refs=Object.fromEntries(input.refs.map(r=>[r.id,r]));
+ const api=JSON.parse(refs["current/API_BINDINGS.json"].text), c=input.candidate;
+ check("report:schema",report.schema==="p196-independent-source-api-review-v1");
+ check("report:current-pass",report.status==="SOURCE_API_PASS_NATIVE_PENDING"&&report.independent_source_approved===true);
+ check("report:no-native-credit",report.native_acceptance===false&&report.original196_status==="UNDECIDED");
+ check("report:distinct-reviewer",report.reviewer_agent==="/root/native117_retry"&&report.source_author_agent==="/root"&&report.reviewer_agent!==report.source_author_agent);
+ for(const field of ["reviewed_commit","source_origin","audit_origin","source_commit"])check("report:"+field,typeof report[field]==="string"&&report[field]===c.source);
+ check("report:actual-tree",report.source_tree===c.source_tree);
+ check("report:actual-binding",report.author_binding_final===c.final);
+ for(const field of ["module","source","audit","endpoints","full_public_types","full_expanded_types","raw_public_types","raw_expanded_types","argument_order","explicit_argument_counts","calls","source_axiom_commands","audit_axiom_commands"])check("report:api:"+field,eq(report[field],api[field]));
+ check("report:imported-numeric",report.explicit_imported_types===2&&report.full_type_count===2);
+ check("report:whole-expanded-types",report.full_expanded_audit_matches_public_type_byte_for_byte===true);
+ check("report:scope",report.review_scope.kind==="WHOLE_CURRENT_SOURCE_AND_IMPORTED_API"&&report.review_scope.all_declarations===21&&report.review_scope.private_declarations===19);
+ check("report:source-bytes",report.review_scope.complete_current_source_bytes===22418&&report.review_scope.complete_current_audit_bytes===4652);
+ check("report:whole-current-packet",report.review_scope.complete_relevant_current_packet_files===19&&report.review_scope.coordination_file_metadata_only===true);
+ check("report:complete-refs",report.authority_refs.length===input.refs.length&&report.review_scope.complete_ordinary_refs===input.refs.length);
+ for(const r of input.refs){const rr=report.authority_refs.find(x=>x.id===r.id);check("report:ref:"+r.id,!!rr&&eq(rr.origin,r.origin)&&eq(rr.pin,r.pin));}
+ check("report:input-byte-count",report.review_scope.complete_ordinary_input_bytes===input.refs.reduce((n,r)=>n+r.pin.bytes,0));
+ check("report:fresh-checks",report.checks_passed===306&&report.checks_failed===0&&sourceChecks.checks_passed===306&&sourceChecks.checks_failed===0);
+ check("report:all-findings",report.findings.length===16&&report.findings.every(f=>f.id&&f.detail&&f.verdict==="PASS"));
+ check("report:no-blocker",report.blockers.length===0&&report.source_defects.length===0&&report.candidate_changes_requested.length===0&&report.candidate_modified_by_reviewer===false);
+ check("report:earlier-detector-disclosure",report.previous_participation.prior_C188_detector===true&&report.previous_participation.current_source_authored_by_reviewer===false);
+ check("report:author-count-separate",report.author_evidence.source_checks===64&&report.author_evidence.credited_as_independent_checks===0);
+ check("report:diagnostic-not-rerun",report.author_evidence.diagnostic_reexecuted_by_reviewer===false&&report.author_evidence.new_diagnostic_assignments===190&&report.author_evidence.new_diagnostic_eligible===6);
+ check("report:accepted-imports",report.dependencies.direct_accepted_providers.length===2&&report.dependencies.unaccepted_imports.length===0&&report.dependencies.object_bodies_read===0);
+ check("report:donor-approval-superseded",report.dependencies.donor_status==="EARLIER_WHOLE_SOURCE_APPROVAL_SUPERSEDED"&&report.dependencies.donor_whole_approval_reused===false&&report.dependencies.donor_imported===false);
+ check("report:C188-remains-rejected",report.current_source_supersession.old_source_status==="SOURCE_API_BLOCKED remains final"&&report.current_source_supersession.rejected_source==="a0e6aff872003411c1b312fb997e92f8dd615d00");
+ for(const [key,value]of Object.entries(report.operations))check("report:operation:"+key,value===0);
+ check("report:reset-honesty",report.recovery.pre_reset_unpublished_check_counts_credited===0);
+ check("report:no-optional-MJS",report.reproduction.mjs==="NOT_PROVIDED_OR_EXECUTED");
+ check("report:node-not-claimed",report.reproduction.node_cli==="PROVIDED_NOT_EXECUTED");
+ return {schema:"p196-source-review-report-contract-checks-v1",checks_passed:rows.filter(x=>x.pass).length,checks_failed:rows.filter(x=>!x.pass).length,checks:rows};
+};
