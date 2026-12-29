@@ -21,7 +21,7 @@ OUT = Path(os.environ["RUNNER_TEMP"]) / "p196-2fda-checkpoint162"
 OUT.mkdir(parents=True, exist_ok=True)
 BRANCH = "research/2fda-checkpoint162-native"
 ORIGINAL_BASE = "9b8209e865bf78c5108dc6fa548de3c27adde983"
-FROZEN_PREPARATION = "e455b4b24db1ff851acb62beee8045845f9be515"
+FROZEN_PREPARATION = "2d86be75cdda22aaa3e6b467639cca55aac23e5d"
 PREFIX = "research/checkpoints/2fda-native-symbolic/checkpoint162_continuation"
 WORKFLOW = ".github/workflows/research-2fda-checkpoint162-publication.yml"
 DRIVER = ".github/scripts/publish-2fda-checkpoint162.py"
@@ -34,8 +34,8 @@ STATE = {
     "branch": BRANCH,
     "original_base": ORIGINAL_BASE,
     "frozen_preparation": FROZEN_PREPARATION,
-    "native_pairs": 68,
-    "native_public_endpoints": 339,
+    "native_pairs": 109,
+    "native_public_endpoints": 520,
     "finite_checkpoint_blocks": 12,
     "finite_certified_through": 6144,
     "endpoint_scope": "Counts are checked artifact interfaces, including attributed historical compatibility interfaces, arithmetic helpers, history projections and finite checkpoints; they are not counts of new mathematical results.",
@@ -43,7 +43,7 @@ STATE = {
     "additional_historical_interfaces_zero_novelty": 8,
     "legacy_duplicate011_disclosed": True,
     "legacy_duplicate011_new_credit": 0,
-    "new_public_endpoints": 335,
+    "new_public_endpoints": 516,
     "historical_cache_pairs": 1,
     "historical_cache_endpoints": 4,
     "new_canonical_admissions": 0,
@@ -256,7 +256,7 @@ def main():
     message = OUT / "commit-message.txt"
     message.write_text(
         "Archive checkpoint162 native evidence and regenerate the canonical research catalog\n\n"
-        "Preserve 63 checked pairs including one historical cache, 313 newly checked export entries, and exact failed variants.\n"
+        "Preserve 109 checked pairs including one historical cache, 516 newly checked export entries, and exact failed variants.\n"
         "Scope: actual-orbit restrictions, exact history maps, generic arithmetic support and 12 finite checkpoint blocks.\n"
         "Owned registry count remains 261; Decimal196 is open.\n"
         "The unexpected legacy duplicate011 is disclosed with zero additional mathematical credit.\n"
