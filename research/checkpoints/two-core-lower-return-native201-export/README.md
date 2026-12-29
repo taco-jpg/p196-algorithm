@@ -1,17 +1,13 @@
-# Disabled DATA exporter for the two201 lower-return cores
+# Disabled safe HTTP diagnostics repair for exporter201
 
-Fixed target order: OneEightLow111FifteenNineRepeatLower, then OneEightLow111ZeroNineFiniteRun.
+The actual failure was the first GET of native run metadata, at main line97, before artifact download. The saved job log shows HTTP403 but no API body or response headers. Its cause remains unestablished. Root also reports the same first-GET failure for exporter202; this patch changes only201.
 
-This adapter starts from the actually successful200 exporter0eb1053f8ef7d0f7c4f1abb3495255d42b2ec9e6 and workflowab4d63bd2b18ac537cd47d7c87cbebd072bea22e. EXACT_EXPORTER_DELTA.json records nine source substitutions, five workflow substitutions and six template field operations with exact complete forward/inverse bindings.
+The patch preserves safe diagnostic fields in a flushed JSON job-log line: HTTP status, a fixed allowlisted message summary, x-ratelimit-remaining, x-ratelimit-reset and Retry-After. Unknown message text is withheld. Only bounded numeric headers or a strict GMT date form are published; other header values are withheld. Raw body/message, credentials, URLs and other headers are never printed. A 4096-byte error-body prefix is hashed only.
 
-The exact published native runner is fe5b2694c882307969ea251ab540b94e918211ea from commit2059b8c36330a4ceac7aa324f8164761939f91d1. Its schema is p196-two-core-lower-return-hosted-native-result-v1 and its workflow is .github/workflows/p196-two-lower-return-cores-accepted.yml. The reviewed202 remaining-two exporter is separate and untouched.
+At most one additional request is allowed for the entire exporter, and only for GET. A bare403 does not qualify. Recognized rate-limit evidence or a502/503/504 response can qualify; explicit authentication/access-denial messages do not. Required Retry-After and primary reset waits are respected without shortening. Invalid or unavailable required wait data, waits over60 seconds, insufficient remaining240-second budget, POST requests and an already-used retry all stop after safe diagnostics.
 
-All API/authentication, ZIP validation, bounds, raw receipt/object/log preservation, signed resolved-URL token redaction and detached publication logic remain unchanged. Partial failures remain evidence without component admission. Actual receipt bytes and large JSON integers remain intact apart from documented URL-token substitutions with original/published hashes.
+The actual artifact/ZIP/redaction/detached publication logic is unchanged. No permissions, credentials, native limits or provider work are added. The source remains within the original20000-byte bootstrap bound. The workflow changes only the exact exporter SHA; the disabled template changes only its two hash fields. All actual activation/run/artifact fields remain unset.
 
-EXPORT_ACTIVATION.TEMPLATE.json is disabled. Actual run/head/conclusion/artifact/size/digest, preparation approval and unique activation are null. No EXPORT_ACTIVATION.json exists in this proposal. Root binds actual completed native evidence and grants export only after genuine current control review. No native/controller/exporter execution, provider replay/rebuild, ref update or new component admission is part of this preparation.
+Four source regions, one workflow substitution and two template fields have exact full inverses. Original failed source/workflow/template bodies remain in the reference carrier. Diagnostics are retained in job logs; the manifest stores its construction-time snapshot and the final result stores later records too.
 
-Proposed checkpoint: research/checkpoints/two-core-lower-return-native201-export.
-Proposed workflow installation, only after Root review: .github/workflows/p196-two-core-lower-return-evidence-export.yml.
-Preservation destination: research/checkpoints/two-core-lower-return-native201.
-
-The preparation checkpoint contains only inactive workflow text. Its detached Git commit does not move any ref or activate a workflow. The author also authored the200 baseline; this packet claims author DATA observations only, not independent approval.
+This is an unexecuted source proposal requiring genuine Root review and a fresh actual export activation. No source/compiler/controller/exporter code was run. Existing native failures and costs are unchanged. Official rate-limit guidance is linked in the delta; no rate-limit endpoint probe or alternate credential is used.

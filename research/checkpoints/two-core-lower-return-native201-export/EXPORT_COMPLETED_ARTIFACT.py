@@ -2,6 +2,7 @@
 """Preserve one completed native artifact. No proof commands or ref writes."""
 import base64, hashlib, io, json, os, re, stat, time, urllib.error, urllib.parse, urllib.request, zipfile
 from pathlib import PurePosixPath
+from email.utils import parsedate_to_datetime
 REPO="taco-jpg/p196-algorithm"
 BRANCH="p196-custody/f86-v163-recovery"
 RUN=HEAD=ARTIFACT=SIZE=SHA=None
@@ -23,15 +24,94 @@ def raw_json(value):
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,req,fp,code,msg,headers,newurl): return None
 AUTH=urllib.request.build_opener(NoRedirect())
+API_DIAGNOSTICS=[]
+API_RETRY_USED=False
+def api_failure(error,path,method,attempt):
+    global API_RETRY_USED
+    try:
+        with error: body=error.read(4096)
+    except Exception: body=b""
+    try:
+        payload=json.loads(body)
+        message=payload.get("message","") if isinstance(payload,dict) else ""
+    except (ValueError,UnicodeError): message=""
+    if not isinstance(message,str): message=""
+    lower=message.lower()
+    phrases=(("resource not accessible by integration","Resource not accessible by integration"),
+      ("resource not accessible by personal access token","Resource not accessible by personal access token"),
+      ("bad credentials","Bad credentials"),("requires authentication","Requires authentication"),
+      ("secondary rate limit","Secondary rate limit exceeded"),
+      ("api rate limit exceeded","API rate limit exceeded"),("abuse detection","Abuse detection rate limit"),
+      ("service unavailable","Service unavailable"),("bad gateway","Bad gateway"),
+      ("gateway timeout","Gateway timeout"),("not found","Not found"),("forbidden","Forbidden"))
+    safe_message=next((safe for needle,safe in phrases if needle in lower),"Unrecognized API message withheld")
+    headers={}
+    invalid=[]
+    for name in ("x-ratelimit-remaining","x-ratelimit-reset","retry-after"):
+        raw=(error.headers or {}).get(name)
+        pattern=r"[0-9]{1,12}"
+        if name=="retry-after":
+            pattern+=r"|[A-Za-z]{3}, [0-9]{2} [A-Za-z]{3} [0-9]{4} [0-9]{2}:[0-9]{2}:[0-9]{2} GMT"
+        headers[name]=raw if isinstance(raw,str) and re.fullmatch(pattern,raw) else None
+        if raw is not None and headers[name] is None: invalid.append(name)
+    remaining=None if headers["x-ratelimit-remaining"] is None else int(headers["x-ratelimit-remaining"])
+    reset=None if headers["x-ratelimit-reset"] is None else int(headers["x-ratelimit-reset"])
+    denied=any(word in lower for word in ("resource not accessible","bad credentials",
+      "requires authentication","permission denied","access denied"))
+    rate=not denied and error.code in (403,429) and (remaining==0 or error.code==429 or
+      any(word in lower for word in ("secondary rate limit","api rate limit exceeded","abuse detection")))
+    service=not denied and error.code in (502,503,504)
+    waits=[]
+    retry_after=headers["retry-after"]
+    if retry_after is not None:
+        try: waits.append(int(retry_after) if retry_after.isdigit() else
+          max(1,int(parsedate_to_datetime(retry_after).timestamp()-time.time())+1))
+        except (ValueError,TypeError,OverflowError): invalid.append("retry-after")
+    if remaining==0:
+        if reset is None: invalid.append("x-ratelimit-reset")
+        else: waits.append(max(1,reset-int(time.time())+1))
+    delay=max([1]+waits) if waits else 60 if rate else 5
+    reason=("unclassified_http_failure" if not (rate or service) else
+      "mutating_request_not_retried" if method!="GET" else
+      "single_retry_already_used" if API_RETRY_USED or attempt!=0 else
+      "invalid_wait_header" if invalid else
+      "server_wait_exceeds_60_seconds" if delay>60 else
+      "existing_240_second_budget" if time.monotonic()-START+delay+35>=240 else "retry_planned")
+    retry=reason=="retry_planned"
+    record={"event":"http_failure","method":method,"attempt":attempt+1,"status":int(error.code),
+      "safe_message":safe_message,"message_policy":"fixed safe summary only",
+      "body_prefix_bytes":len(body),"body_prefix_sha256":hashlib.sha256(body).hexdigest(),
+      "body_limit_bytes":4096,"safe_headers":headers,"invalid_header_names":invalid,
+      "classification":"rate_limit" if rate else "transient_service" if service else "unclassified",
+      "retry_planned":retry,"retry_wait_seconds":delay if retry else None,"retry_decision":reason}
+    API_DIAGNOSTICS.append(record)
+    print("P196_EXPORT_API_DIAGNOSTIC="+json.dumps(record,sort_keys=True),flush=True)
+    if retry: API_RETRY_USED=True
+    return delay if retry else None
 def api(path,value=None):
-    require(time.monotonic()-START<240,"Exporter time limit")
     require(path.startswith("/") and "?" not in path and ".." not in path,"Unsafe API path")
-    req=urllib.request.Request(API+path,data=None if value is None else json.dumps(value).encode(),
-      headers={"Authorization":"Bearer "+TOKEN,"Accept":"application/vnd.github+json",
-      "X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json","User-Agent":"P196-fixed-artifact-export"})
-    with AUTH.open(req,timeout=30) as response: data=response.read(MAX+1)
-    require(len(data)<=MAX,"Oversized API response")
-    return json.loads(data)
+    method="GET" if value is None else "POST"
+    for attempt in range(2):
+        require(time.monotonic()-START<240,"Exporter time limit")
+        req=urllib.request.Request(API+path,data=None if value is None else json.dumps(value).encode(),
+          headers={"Authorization":"Bearer "+TOKEN,"Accept":"application/vnd.github+json",
+          "X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json","User-Agent":"P196-fixed-artifact-export"})
+        try:
+            with AUTH.open(req,timeout=30) as response: data=response.read(MAX+1)
+        except urllib.error.HTTPError as error:
+            delay=api_failure(error,path,method,attempt)
+            if delay is None: raise RuntimeError("GitHub API request failed; see sanitized diagnostic") from None
+            time.sleep(delay)
+            continue
+        require(len(data)<=MAX,"Oversized API response")
+        result=json.loads(data)
+        if attempt:
+            recovered={"event":"http_retry_recovered","method":method,"attempt":attempt+1}
+            API_DIAGNOSTICS.append(recovered)
+            print("P196_EXPORT_API_DIAGNOSTIC="+json.dumps(recovered,sort_keys=True),flush=True)
+        return result
+    raise RuntimeError("Bounded API retry exhausted")
+
 def fetch_archive():
     req=urllib.request.Request(API+"/actions/artifacts/"+str(ARTIFACT)+"/zip",
       headers={"Authorization":"Bearer "+TOKEN,"Accept":"application/vnd.github+json",
@@ -179,6 +259,7 @@ def main():
       "native_runner_sha256":EXPECTED_NATIVE_RUNNER_SHA256,"target_order":TARGETS,
       "original_artifact_id":ARTIFACT,"original_artifact":{"bytes":SIZE,"sha256":SHA},
       "original_member_count":len(members),"native_rerun_performed":False,"redactions":redactions,
+      "export_api_diagnostics":API_DIAGNOSTICS,
       "receipt_present":sanitized is not None,
       "observed_receipt_status":None if sanitized is None else sanitized["status"],
       "reported_accepted_modules":[] if sanitized is None else sanitized.get("accepted_modules",[]),
@@ -220,6 +301,7 @@ def main():
       "redaction_count":len(redactions),"native_run_conclusion":run["conclusion"],
       "receipt_status":None if sanitized is None else sanitized["status"],
       "reported_accepted_modules":[] if sanitized is None else sanitized.get("accepted_modules",[]),
-      "exporter_admits_no_components":True,"canonical_pool_admission":False,"native_rerun_performed":False}
+      "exporter_admits_no_components":True,"canonical_pool_admission":False,"native_rerun_performed":False,
+      "export_api_diagnostics":API_DIAGNOSTICS}
     print("P196_EXPORT_RESULT="+json.dumps(result,sort_keys=True),flush=True)
 if __name__=="__main__": main()
