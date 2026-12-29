@@ -6,7 +6,7 @@ The actual family [14,6+9b,6+9c,3+9z], with b,c,z bits and its own width at leas
 [7,3+4b,3+4c+10b,1+10c+(5-b)z]
 [3,11+2b,11+5b+2c,5c+2z].
 
-For b=1 the second ancestor begins [3,13]; its exact two-column predecessor is [1,16], contradicting accepted OuterOne second-column bound10. For b=c=z=0, [3,11,11,0] has no original prefix predecessor. Thus b=0 and c=0 implies z=1. Remaining cases: (0,0,1), (0,1,0), (0,1,1).
+For b=1 the second ancestor begins [3,13]. The accepted Slice02.actual_width_five_three supplies its own age bound; accepted Slice02.actual_three_large_impossible then gives the contradiction directly. The previous private derivation through [1,16] is preserved in04453884 and superseded without native execution. For b=c=z=0, [3,11,11,0] has no original prefix predecessor. Thus b=0 and c=0 implies z=1. Remaining cases: (0,0,1), (0,1,0), (0,1,1).
 
 The public composition starts from actual [11,3,5,9] with no added width/time premise. It retains complete existing SAME nongrowing and growing payloads, all original maps/cuts, and adds two SAME nongrowing ancestors and k>=5. Its growing ancestor already has width>=7. Existential binders are reassociated to expose that same ancestor; no arbitrary witness replaces it.
 
