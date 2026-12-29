@@ -1,0 +1,43 @@
+exec(open('class3_four12_cert_diag.py').read().split('best=None')[0])
+from pathlib import Path
+j,n,m=12,47,24
+D=[pdom((j+k)%14,n-k) for k in range(n+1)]
+header='''open Fusion196.Class3BackCriterion (g)
+open Fusion196.Class3Four12Data
+open Fusion196.ColumnBoundaryTwoSupport
+open Fusion196.ColumnBoundaryThreeSupport
+open Fusion196.ColumnBoundaryFourSupport
+open Fusion196.ColumnBoundaryFourPartition
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+set_option exponentiation.threshold 512
+set_option maxHeartbeats 1000000
+'''
+parts=[]
+for l in range(20,25):
+ ks=sorted(19*a+b for a,b in D[l]);p=(j+l)%14
+ for k in range(0,len(ks),2):
+  mod=f'Class3Four12Part{l}_{k}';parts.append(mod)
+  s=f'import Class3Four12Data\nimport ColumnBoundaryFourPartition\nnamespace Fusion196.{mod}\n'+header
+  for u in ks[k:k+2]:
+   expr=f'triplePrePart (g ⟨{p},by decide⟩) (sig12 ⟨{p},by decide⟩) {u} t{l} t{l+1}' if l<m else f'tripleRootPart {u} t{l}'
+   s+=f'theorem part{u} : {expr}=true := by decide +kernel\n#print axioms part{u}\n'
+  s+=f'end Fusion196.{mod}\n';Path(mod+'.lean').write_text(s)
+for l in (20,22,24):
+ mod=f'Class3Four12Triple{l}';sub=range(l,min(m+1,l+2))
+ s=''.join(f'import {p}\n' for p in parts if any(p.startswith(f'Class3Four12Part{u}_') for u in sub))+f'namespace Fusion196.{mod}\n'+header
+ for u in sub:
+  ks=sorted(19*a+b for a,b in D[u]);p=(j+u)%14
+  expr=f'checkTriplePre (g ⟨{p},by decide⟩) (sig12 ⟨{p},by decide⟩) m{u} t{u} t{u+1}' if u<m else f'checkTripleRoot m{u} t{u}'
+  lemma='pre_parts' if u<m else 'root_parts'
+  s+=f'theorem edge{u} : {expr}=true := by\n  apply {lemma}\n  intro k hk\n  have he : activePairs m{u} = {ks} := by decide +kernel\n  rw [he] at hk\n  simp only [List.mem_cons,List.mem_nil_iff,false_or,or_false] at hk\n'
+  # rcases all alternatives
+  s+='  rcases hk with '+ '|'.join('rfl' for _ in ks)+'\n'
+  for k,c in enumerate(ks):s+=f'  · exact Class3Four12Part{u}_{k//2*2}.part{c}\n'
+  s+=f'#print axioms edge{u}\n'
+ s+=f'end Fusion196.{mod}\n';Path(mod+'.lean').write_text(s)
+mods=Path('t14g6_four12_modules.txt').read_text().splitlines()
+i=mods.index('Class3Four12Triple20')
+mods[i:i]=['ColumnBoundaryFourPartition']+parts
+Path('t14g6_four12_modules.txt').write_text('\n'.join(mods)+'\n')
