@@ -1,0 +1,34 @@
+(I,U)=>{
+ const split=(s,tok)=>{let d=0,out=[],a=0;for(let i=0;i<s.length;i++){const c=s[i];if("([{⟨".includes(c))d++;if(")]}⟩".includes(c))d--;if(d===0&&s.slice(i,i+tok.length)===tok){out.push(s.slice(a,i).trim());a=i+tok.length;i+=tok.length-1;}}out.push(s.slice(a).trim());if(d!==0)throw Error("Unbalanced field split");return out;};
+ const parent=I.parent;const decl=U.decl(parent,"ActualFirstJMixedQChain","def");
+ const oi=decl.indexOf("\n    Canonical");if(oi<0)throw Error("Outer body missing");
+ const outerHeader=decl.slice(0,oi);const oldBody=decl.slice(oi).trim();const outerFields=split(oldBody,"∧");
+ const finalExact=parent.match(/  exact ⟨([^\n]+)⟩\n\n#print axioms global_not_nine_fifteen_sixteen_first_j_mixed_q/);
+ if(!finalExact)throw Error("Outer ledger absent");
+ const allOuterNames=finalExact[1].split(",").map(x=>x.trim());const outerWitness=allOuterNames.slice(0,14),outerNames=allOuterNames.slice(14);
+ if(outerFields.length!==outerNames.length)throw Error("Outer ledger count");
+ const last=outerFields.at(-1);const ii=last.indexOf("\n        Canonical");if(ii<0||!last.endsWith(")"))throw Error("Inner body shape");
+ const innerPrefix=last.slice(0,ii);const oldInner=last.slice(ii,-1).trim();const innerFields=split(oldInner,"∧");
+ const innerMatches=[...parent.matchAll(/    exact ⟨(k, C, l, D, m, E, n, F, o, G, p0, H0, q0, I0, [^\n]+)⟩/g)];
+ if(innerMatches.length!==1)throw Error("Inner ledger multiplicity");
+ const allInner=innerMatches[0][1].split(",").map(x=>x.trim());const innerWitness=allInner.slice(0,14),innerNames=allInner.slice(14);
+ if(innerFields.length!==innerNames.length)throw Error("Inner ledger count");
+ const profile="carry (columnSum p0 H0) 7 = 1 ∧\n          carry (columnSum o G) (H0 - 6) = carry (columnSum o G) 7 ∧\n          P196.Direct196Nongrowth.NOPQMixedSixthProfiles.NineProfiles\n            (columnSum p0 H0 6) (columnSum o G 6) (columnSum n F 6)\n            (carry (columnSum p0 H0) (H0 - 7)) (carry (columnSum o G) 7)";
+ const extra="(wordPrefix (columnSum p0 H0) 6 = [8,14,13,9,4,2] →\n          "+profile+")";
+ const modifiedLast=innerPrefix+"\n        ("+oldInner+") ∧\n        "+extra+")";
+ const newDef=outerHeader.replace("ActualFirstJMixedQChain","ActualFirstJBCompatibleChain")+"\n    ("+oldBody+") ∧\n    "+modifiedLast+"\n";
+ const opens=parent.slice(0,parent.indexOf("def ActualFirstJMixedQChain")).split("\n").filter(x=>x.startsWith("open ")||x.startsWith("set_option ")).join("\n");
+ const proof=I.chainProof.replaceAll("@@OLDOUTER@@",outerNames.join(", ")).replaceAll("@@OLDINNER@@",innerNames.join(", ")).replaceAll("@@OUTERW@@",outerWitness.join(", ")).replaceAll("@@INNERW@@",innerWitness.join(", ")).replaceAll("@@BRANCHTYPE@@",modifiedLast).replaceAll("@@PROFILE@@",profile);
+ const sig=U.signature(parent,"global_not_nine_fifteen_sixteen_first_j_mixed_q");
+ const oldUse="ActualFirstJMixedQChain t L p";
+ if(U.count(sig.returnType,oldUse)!==1)throw Error("Global last field uniqueness");
+ const returnType=sig.returnType.replace(oldUse,"("+oldUse+" ∧ ActualFirstJBCompatibleChain t L p)");
+ const eidx=sig.returnType.indexOf("\n      EarlierHistory");if(eidx<0)throw Error("Global inner fields");
+ const globalFields=split(sig.returnType.slice(eidx),"∧");const gn=globalFields.map((_,i)=>"hResult"+i);const lastGlobal=gn.at(-1);
+ const globalTheorem="theorem global_not_nine_fifteen_sixteen_first_j_B_compatible"+sig.binderText+" : "+returnType+" := by\n  obtain ⟨hHead, p, L, hAll⟩ :=\n    Direct196Nongrowth.K3NotNineFifteenSixteenFirstJMixedQ.global_not_nine_fifteen_sixteen_first_j_mixed_q\n      "+sig.names.join(" ")+"\n  obtain ⟨"+gn.join(", ")+"⟩ := hAll\n  refine ⟨hHead, p, L, "+gn.slice(0,-1).join(", ")+", ?_⟩\n  intro hEleven hcU hcT hcR hTwo hFifteen hThird hSixteen hFour\n  exact actual_chain_B_compatibility t L p\n    ("+lastGlobal+" hEleven hcU hcT hcR hTwo hFifteen hThird hSixteen hFour)\n";
+ const ns="Direct196Nongrowth.K3NotNineFifteenSixteenFirstJBCompatibility";
+ const source="import P196.Direct196Nongrowth.K3NotNineFifteenSixteenFirstJMixedQ\nimport P196.Direct196Nongrowth.NOPQRetainedBCompatibility\n\n/-! Additive original8 SAME-history compatibility. The complete old payload and\nboth Q phases are retained. The B-prefix implication derives every physical\ninlet from the existing witnesses; it introduces no original caller premise.\nThe original8 import cone remains source-only. -/\nnamespace "+ns+"\n"+opens+"\nopen Direct196Nongrowth.K3NotNineFifteenSixteenFirstJMixedQ\n\n"+newDef+"\n"+proof+"\n"+globalTheorem+"\nend "+ns+"\n";
+ const names=["actual_chain_B_compatibility","global_not_nine_fifteen_sixteen_first_j_B_compatible"];
+ const audit="import P196.Direct196Nongrowth.K3NotNineFifteenSixteenFirstJBCompatibility\n"+opens+"\nopen Direct196Nongrowth.K3NotNineFifteenSixteenFirstJMixedQ\nopen "+ns+"\n\n"+names.map(n=>{const s=U.signature(source,n);return "example"+s.binderText+" : "+s.returnType+" := by\n  exact "+ns+"."+n+" "+s.names.join(" ")+"\n\n#print axioms "+ns+"."+n+"\n";}).join("\n");
+ return {source,audit,ledger:{outerWitness,outerNames,outerFields,innerWitness,innerNames,innerFields,globalFields,globalNames:gn,oldDef:decl,newDef,modifiedLast,globalOriginalReturn:sig.returnType,globalSelectedReturn:returnType,old_body_grouped_literal:true,old_inner_grouped_literal:true,arities:names.map(n=>({name:n,arity:U.signature(source,n).names.length}))}};
+}

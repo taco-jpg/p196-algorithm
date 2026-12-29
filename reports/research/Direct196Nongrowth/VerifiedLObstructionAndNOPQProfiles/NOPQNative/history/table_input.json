@@ -1,0 +1,40 @@
+{
+  "schema": "support388-NOPQ-retained-B-table-binding-input-v1",
+  "source": "import P196.Direct196Nongrowth.NOPQMixedSixthProfiles\nimport P196.Direct196Nongrowth.FirstJSixColumnImmediatePCuts\nimport P196.Direct196Nongrowth.FirstJSixColumnImmediateOCuts\nimport P196.Direct196Nongrowth.FirstJSixColumnImmediateNCuts\n\n/-! Reuses the retained finite pair data to supply the compiled physical B-row\nprofile. No inverse, rank computation, Q phase, or following carry is assumed. -/\nnamespace P196.Direct196Nongrowth.NOPQRetainedBCompatibility\nopen DecimalDigits FoldedDecimal SevenColumnProjection\nopen P196.Direct196Nongrowth.NOPQMixedSixthProfiles\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n\nprivate theorem checked_B_OP :\n    Direct196Nongrowth.FirstJSixColumnImmediatePCuts.survivingOPPairs.all\n      (fun z => decide (z.2 = [8,14,13,9,4,2] →\n        z.1 = [17,9,7,9,9,5])) = true := by\n  decide +kernel\n\nprivate theorem checked_B_NO :\n    Direct196Nongrowth.FirstJSixColumnImmediateOCuts.survivingNOPairs.all\n      (fun z => decide (z.2 = [17,9,7,9,9,5] →\n        z.1 = [8,7,17,16,18,14])) = true := by\n  decide +kernel\n\nprivate theorem checked_B_MN :\n    Direct196Nongrowth.FirstJSixColumnImmediateNCuts.survivingMNPairs.all\n      (fun z => decide (z.2 = [8,7,17,16,18,14] →\n        z.1 = [16,15,15,14,18,9])) = true := by\n  decide +kernel\n\nprivate theorem retained_B_prefixes\n    (m n o p : List Nat)\n    (hOP : (o,p) ∈ Direct196Nongrowth.FirstJSixColumnImmediatePCuts.survivingOPPairs)\n    (hNO : (n,o) ∈ Direct196Nongrowth.FirstJSixColumnImmediateOCuts.survivingNOPairs)\n    (hMN : (m,n) ∈ Direct196Nongrowth.FirstJSixColumnImmediateNCuts.survivingMNPairs)\n    (hB : p = [8,14,13,9,4,2]) :\n    o = [17,9,7,9,9,5] ∧ n = [8,7,17,16,18,14] ∧\n      m = [16,15,15,14,18,9] := by\n  have hO : o = [17,9,7,9,9,5] :=\n    (of_decide_eq_true ((List.all_eq_true.mp checked_B_OP) (o,p) hOP)) hB\n  have hN : n = [8,7,17,16,18,14] :=\n    (of_decide_eq_true ((List.all_eq_true.mp checked_B_NO) (n,o) hNO)) hO\n  have hM : m = [16,15,15,14,18,9] :=\n    (of_decide_eq_true ((List.all_eq_true.mp checked_B_MN) (m,n) hMN)) hN\n  exact ⟨hO, hN, hM⟩\n\n/-- The retained pair data and SAME maps provide every inlet of the physical\nfull16 theorem. The Q predecessor may have either retained growth phase. -/\ntheorem retained_B_sixth_profiles\n    (p o n m : Nat → Nat) (W : Nat)\n    (hp : Admissible W p) (ho : Admissible W o)\n    (hn : Admissible (W + 1) n) (hW : 6 < W)\n    (hPZero : carry p W = 0) (hOGrow : carry o W = 1)\n    (hNZero : carry n (W + 1) = 0)\n    (hPO : ∀ i, i < W → nextColumns p W i = o i)\n    (hON : ∀ i, i < W + 1 → nextColumns o W i = n i)\n    (hNM : ∀ i, i < W + 1 → nextColumns n (W + 1) i = m i)\n    (hOP : (wordPrefix o 6, wordPrefix p 6) ∈\n      Direct196Nongrowth.FirstJSixColumnImmediatePCuts.survivingOPPairs)\n    (hNO : (wordPrefix n 6, wordPrefix o 6) ∈\n      Direct196Nongrowth.FirstJSixColumnImmediateOCuts.survivingNOPairs)\n    (hMN : (wordPrefix m 6, wordPrefix n 6) ∈\n      Direct196Nongrowth.FirstJSixColumnImmediateNCuts.survivingMNPairs)\n    (hB : wordPrefix p 6 = [8,14,13,9,4,2]) :\n    carry p 7 = 1 ∧ carry o (W - 6) = carry o 7 ∧\n    NineProfiles (p 6) (o 6) (n 6) (carry p (W - 7)) (carry o 7) := by\n  obtain ⟨hO, hN, hM⟩ := retained_B_prefixes\n    (wordPrefix m 6) (wordPrefix n 6) (wordPrefix o 6) (wordPrefix p 6)\n    hOP hNO hMN hB\n  have hp4 : p 4 = 4 :=\n    congrArg (fun w : List Nat => w.getD 4 0) hB\n  have hp5 : p 5 = 2 :=\n    congrArg (fun w : List Nat => w.getD 5 0) hB\n  have ho5 : o 5 = 5 :=\n    congrArg (fun w : List Nat => w.getD 5 0) hO\n  have hn4 : n 4 = 18 :=\n    congrArg (fun w : List Nat => w.getD 4 0) hN\n  have hn5 : n 5 = 14 :=\n    congrArg (fun w : List Nat => w.getD 5 0) hN\n  have hm5 : m 5 = 9 :=\n    congrArg (fun w : List Nat => w.getD 5 0) hM\n  exact sixth_profiles_from_retained_B p o n W hp ho hn hW\n    hPZero hOGrow hNZero\n    (hPO 5 (by omega)) (hPO 6 hW) (hON 6 (by omega))\n    (by simpa only [hm5] using hNM 5 (by omega))\n    ⟨hp4, hp5, ho5, hn4, hn5⟩\n\nend P196.Direct196Nongrowth.NOPQRetainedBCompatibility\n",
+  "audit": "import P196.Direct196Nongrowth.NOPQRetainedBCompatibility\nopen DecimalDigits FoldedDecimal SevenColumnProjection\nopen P196.Direct196Nongrowth.NOPQMixedSixthProfiles\nset_option autoImplicit false\nset_option Elab.async false\n\nexample\n    (p o n m : Nat → Nat) (W : Nat)\n    (hp : Admissible W p) (ho : Admissible W o)\n    (hn : Admissible (W + 1) n) (hW : 6 < W)\n    (hPZero : carry p W = 0) (hOGrow : carry o W = 1)\n    (hNZero : carry n (W + 1) = 0)\n    (hPO : ∀ i, i < W → nextColumns p W i = o i)\n    (hON : ∀ i, i < W + 1 → nextColumns o W i = n i)\n    (hNM : ∀ i, i < W + 1 → nextColumns n (W + 1) i = m i)\n    (hOP : (wordPrefix o 6, wordPrefix p 6) ∈\n      Direct196Nongrowth.FirstJSixColumnImmediatePCuts.survivingOPPairs)\n    (hNO : (wordPrefix n 6, wordPrefix o 6) ∈\n      Direct196Nongrowth.FirstJSixColumnImmediateOCuts.survivingNOPairs)\n    (hMN : (wordPrefix m 6, wordPrefix n 6) ∈\n      Direct196Nongrowth.FirstJSixColumnImmediateNCuts.survivingMNPairs)\n    (hB : wordPrefix p 6 = [8,14,13,9,4,2])  : carry p 7 = 1 ∧ carry o (W - 6) = carry o 7 ∧\n    NineProfiles (p 6) (o 6) (n 6) (carry p (W - 7)) (carry o 7) := by\n  exact P196.Direct196Nongrowth.NOPQRetainedBCompatibility.retained_B_sixth_profiles\n    p o n m W hp ho hn hW hPZero hOGrow hNZero hPO hON hNM hOP hNO hMN hB\n\n#print axioms P196.Direct196Nongrowth.NOPQRetainedBCompatibility.retained_B_sixth_profiles\n",
+  "dependencies": {
+    "physical_selected": {
+      "bytes": 10586,
+      "sha256": "83c56ff48539934bc8fc96426b7888b0272ce5df2a2dc328f1ff6e4c3348b594",
+      "git_blob": "dc82b0a0ac9100eac01dc481ed4a16c386536fc7"
+    },
+    "physical_audit": {
+      "bytes": 1735,
+      "sha256": "a4d581dd72804102a33c865fac170bbe82b3e48f5323f82fb09418707a355e91",
+      "git_blob": "e9fd379261c3d590ed6122c0bffa932cb313a39d"
+    },
+    "original_Q": {
+      "bytes": 49529,
+      "sha256": "d3089eddfe2dc253dfff9b99af6af01244c88284f1be428245d58f1fe879c5fb",
+      "git_blob": "4cdd0fdb845e257f2b85ab60aa8d63721ba401c6"
+    },
+    "P": {
+      "bytes": 17003,
+      "sha256": "337d4b69b97d325bd824d7c6413f8a60db4f9c7572a3cb18f2608fdda233ac4b",
+      "git_blob": "22780ee8dfffdbe4967791f1934aab0d9896124e"
+    },
+    "O": {
+      "bytes": 41245,
+      "sha256": "92c92057a2015d3d70ab4594693473258e6355ac928209fabd2cf6e330bc977d",
+      "git_blob": "206a09fe974e1aacb61783c0268dfa8a1e1fdf17"
+    },
+    "N": {
+      "bytes": 12720,
+      "sha256": "e1b38ceab1e01bc95306d6d38a219e7fcb7a0db01e05ed5f10644b46b4bb2f26",
+      "git_blob": "21f23766e8b69bf4db7072e19c859e2261ab9fff"
+    }
+  },
+  "scope": "Only three finite pair implications and exact full16 caller; no inverse/rank/native/provider replay.",
+  "arity": 19,
+  "author_comparisons": 0
+}

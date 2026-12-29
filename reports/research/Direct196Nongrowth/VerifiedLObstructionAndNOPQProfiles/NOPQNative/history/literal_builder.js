@@ -1,0 +1,1 @@
+(I)=>{if(typeof I.source!=="string"||typeof I.audit!=="string")throw Error("Literal source/audit required");return {source:I.source,audit:I.audit};}
