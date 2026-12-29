@@ -1,0 +1,96 @@
+import LiteralDenseQualifierHead
+namespace Fusion196.LiteralDenseQualifierHorizon
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Fusion196.PrefixHorizon
+open Fusion196.LiteralDenseQualifierHead Fusion196.LiteralQualifierCapFourHorizon Fusion196.LiteralCenterEpisodeExit Fusion196.LiteralPhysicalStableCone Fusion196.LiteralProtectedPhysicalEvolution Fusion196.LiteralReversalSignature Native610.OppositeVirtual Native610.StableStockResize Native610.SeedHeader
+open Native610.SixTemporalInterior (A)
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Any flat dense row under the general threshold loses density within
+exactly two original steps: head6→12/13→3/4, true flat again. -/
+theorem flat_dense_loss_two (row : Row) (t B Q R : Nat) (hB : 3≤B)
+    (hhigh : R+1+R/3<2*Q) (hq : Q≤(rowSignature row t B).length)
+    (hcap : ∀ d≤3,adjacentCount (fullCoefficients (rowOrbit row (t+d)).word)≤2*R)
+    (hg : rowOver row t=0) : (rowSignature row (t+2) B).length<Q := by
+  have hh:=flat_dense_head_six row t B Q R hB hhigh hq (by simpa using hcap 0 (by omega)) (hcap 1 (by omega)) hg
+  obtain ⟨b,hb,he⟩:=row_flat_head_step (rowOrbit row t) hg
+  change (rowOrbit row (t+1)).col 0=2*(rowOrbit row t).col 0+b at he
+  have g1:=large_head_growth row (t+1) (by omega)
+  have he1:=row_growth_head_step (rowOrbit row (t+1)) g1
+  change (rowOrbit row (t+1+1)).col 0=(rowOrbit row (t+1)).col 0%10+1 at he1
+  rw [show t+1+1=t+2 by omega] at he1
+  have g2:=small_head_flat row (t+2) (by omega)
+  by_cases h : Q≤(rowSignature row (t+2) B).length
+  · have hc:=flat_dense_head_six row (t+2) B Q R hB hhigh h (hcap 2 (by omega)) (by simpa [Nat.add_assoc] using hcap 3 (by omega)) g2
+    omega
+  · omega
+
+/-- General finite loss bound. If 2Q>R+1+floor(R/3), Q qualified
+maximal stable runs cannot persist through six consecutive source
+observations under true cap2R on all seven rows. -/
+theorem dense_qualifier_loss_six (row : Row) (t B Q R : Nat) (hB : 3≤B)
+    (hhigh : R+1+R/3<2*Q)
+    (hcap : ∀ d≤6,adjacentCount (fullCoefficients (rowOrbit row (t+d)).word)≤2*R) :
+    ∃ d<6,(rowSignature row (t+d) B).length<Q := by
+  classical
+  by_cases hx : ∀ d<6,Q≤(rowSignature row (t+d) B).length
+  · have hg : ∃ d<4,rowOver row (t+d)=0 := by
+      by_cases hh : ∃ d<4,rowOver row (t+d)=0
+      · exact hh
+      · exact False.elim (no_four_growth row t (fun d hd=>by
+          rcases row_over_bit row (t+d) with h0|h1
+          · exact False.elim (hh ⟨d,hd,h0⟩)
+          · exact h1))
+    obtain ⟨d,hd,hg⟩:=hg
+    have hl:=flat_dense_loss_two row (t+d) B Q R hB hhigh (hx d (by omega))
+      (fun i hi=>by rw [Nat.add_assoc];exact hcap (d+i) (by omega)) hg
+    rw [Nat.add_assoc] at hl
+    have hq:=hx (d+2) (by omega)
+    omega
+  · obtain ⟨d,hd⟩:=Classical.not_forall.mp hx
+    by_cases h : d<6
+    · refine ⟨d,h,?_⟩
+      by_cases hq : Q≤(rowSignature row (t+d) B).length
+      · exact False.elim (hd (fun _=>hq))
+      · omega
+    · exact False.elim (hd (fun hh=>False.elim (h hh)))
+
+/-- Under cap6, three qualified maximal stable runs must be lost at least
+once per six source observations. Two-run persistence is NOT excluded. -/
+theorem cap_six_qualifier_loss (row : Row) (t B : Nat) (hB : 3≤B)
+    (hcap : ∀ d≤6,adjacentCount (fullCoefficients (rowOrbit row (t+d)).word)≤6) :
+    ∃ d<6,(rowSignature row (t+d) B).length<3 :=
+  dense_qualifier_loss_six row t B 3 3 hB (by decide) hcap
+
+/-- A finite ordered alternating protected family above the general
+threshold cannot occur together with the seven-row true cap. Opposite
+cores cannot merge, so the density loss contradicts protection. -/
+theorem protected_dense_qualifier_forbidden (row : Row) (t B J R : Nat) (hB : 3≤B)
+    (hhigh : R+1+R/3<2*J)
+    (a w x : Nat→Nat)
+    (hband : ∀ j<J,BandAt row t (a j) (w j) (x j))
+    (hwidth : ∀ j<J,B+12≤w j) (hstable : ∀ j<J,A (x j))
+    (hord : ∀ i j,i<j→j<J→a i+w i≤a j)
+    (hopp : ∀ j,j+1<J→x j≠x (j+1))
+    (hcap : ∀ d≤6,adjacentCount (fullCoefficients (rowOrbit row (t+d)).word)≤2*R) : False := by
+  have ev:=protected_alternating_evolution row t B 6 J (by omega) a w x hband
+    (fun j hj=>hwidth j hj) hstable hord hopp
+  obtain ⟨d,hd,hl⟩:=dense_qualifier_loss_six row t B J R hB hhigh hcap
+  have hq : J≤(rowSignature row (t+d) B).length := by
+    have hh:=(ev d (by omega)).2.2.1.length_le
+    simpa using hh
+  omega
+
+/-- Explicit cap6 obstruction for three ordered alternating thick source
+cores. No assertion of their actual cofinal supply or eventual cap6. -/
+theorem cap_six_three_protected_forbidden (row : Row) (t : Nat)
+    (a w x : Nat→Nat)
+    (hband : ∀ j<3,BandAt row t (a j) (w j) (x j))
+    (hwidth : ∀ j<3,15≤w j) (hstable : ∀ j<3,A (x j))
+    (hord : ∀ i j,i<j→j<3→a i+w i≤a j)
+    (hopp : ∀ j,j+1<3→x j≠x (j+1))
+    (hcap : ∀ d≤6,adjacentCount (fullCoefficients (rowOrbit row (t+d)).word)≤6) : False :=
+  protected_dense_qualifier_forbidden row t 3 3 3 (by decide) (by decide) a w x hband hwidth hstable hord hopp hcap
+
+end Fusion196.LiteralDenseQualifierHorizon
