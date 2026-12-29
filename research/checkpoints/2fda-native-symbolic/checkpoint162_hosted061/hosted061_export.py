@@ -187,7 +187,8 @@ def hosted_main():
   "run_id":int(os.environ["GITHUB_RUN_ID"]),"run_attempt":int(os.environ["GITHUB_RUN_ATTEMPT"]),
   "slice":os.environ["P196_SLICE"],"selected_keys":json.loads(os.environ["P196_SELECTED_KEYS"]),
   "configuration":expected,"driver":controls["files"]["native162_driver.py"],"exporter":initial_pin(Path(__file__).read_bytes()),
-  "report":report,"files":files,"packets":packets,"new_unique_text_files":len(new),"raw_objects_in_actions_artifact":True,
+  "report":report,"files":files,"packets":packets,"new_unique_text_files":len(new),"raw_object_artifact_step_outcome":os.environ.get("P196_NATIVE_ARTIFACT_OUTCOME","UNKNOWN"),
+  "raw_object_artifact_id":os.environ.get("P196_NATIVE_ARTIFACT_ID",""),
   "provider_recompilations":0,"provider_replays":0,"native_invocations_by_exporter":0}
  manifest_raw=json_bytes(manifest);write_once(publication/"manifest.json",manifest_raw)
  receipt={"schema":"p196.hosted061.git-evidence-publication-receipt.v1","status":"RUNNING","commit":os.environ["GITHUB_SHA"],
