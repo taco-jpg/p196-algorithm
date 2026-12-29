@@ -1,0 +1,270 @@
+import LiteralCapConflict
+import CoherentCapWidth
+
+namespace Native790.LowCrossOccurrence
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.LiteralCapResidueEnvelope Fusion196.LiteralCapConflict Fusion196.PhysicalLanguage
+open Fusion196.PrefixHorizon Fusion196.ActualRouteClock Fusion196.CoherentCapWidth
+open Agent107.FoldedDFA.Encoding
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Every physical accepted cut with an all-low suffix rejects the
+state of every positive all-low prefix, irrespective of length. -/
+theorem residue_cross_state_separation {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (u v : List Nat) (s : Word)
+    (hhead : 0<u.head?.getD 0) (hu : ∀ x∈u,x≤18)
+    (hr : ∀ x∈u,x%10≤3)
+    (hlo : AllResidueLow s) (hb : ∀ x∈s.pairs,x≤18)
+    (hcenter : CenterValid s.center)
+    (ha : M.accepts ⟨v++s.pairs,s.center⟩) :
+    M.run M.start u≠M.run M.start v := by
+  intro he
+  let w : Word := ⟨u++s.pairs,s.center⟩
+  have hacc : M.accepts w := by
+    change M.final (M.run M.start (u++s.pairs)) s.center=true
+    rw [DFA.run_append,he,←DFA.run_append]
+    exact ha
+  have hall : ∀ x∈w.pairs,x≤18 := by
+    intro x hx
+    rcases List.mem_append.mp hx with hx|hx
+    · exact hu x hx
+    · exact hb x hx
+  have hres : AllResidueLow w := by
+    constructor
+    · intro x hx
+      rcases List.mem_append.mp hx with hx|hx
+      · exact hr x hx
+      · exact hlo.1 x hx
+    · exact hlo.2
+  have hp : Physical w := by
+    cases u with
+    | nil => simp at hhead
+    | cons a us =>
+      have hapos : 0<a := by simpa using hhead
+      refine ⟨?_,hcenter,by simp [w]⟩
+      change 0<a ∧ a≤18 ∧ ∀ x∈us++s.pairs,x≤18
+      exact ⟨hapos,hu a (by simp),fun x hx=>hall x (List.mem_cons_of_mem _ hx)⟩
+  obtain ⟨L,q,hAd,hfold⟩ := (physical_iff_foldable w).mp hp
+  have hra := fold_property L q hAd (fun x=>x%10≤3)
+    (by rw [hfold]; exact hres.1) (by rw [hfold]; exact hres.2)
+  rw [←hfold] at hacc
+  exact hs _ _ (NormalizationBridge.admissible_next q L hAd) (hc L q hAd hacc)
+    (low_residue_next_bad L q hAd hra)
+
+/-- On any accepted even-width folded word with a positive head at
+most ten, the literal first cut differs from the literal terminal
+cut: use coefficient-low for heads 1..9, residue-low for 10. -/
+theorem even_word_small_head {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (a : Nat) (p : List Nat) (ha : 0<a) (hb : a≤10)
+    (hacc : M.accepts ⟨a::p,none⟩) :
+    M.run M.start [a]≠M.run M.start (a::p) := by
+  by_cases h : a≤9
+  · apply low_cross_state_separation M hs [a] (a::p) ⟨[],none⟩
+    · simpa using ha
+    · simpa using h
+    · simp [AllCoefficientLow]
+    · simp [CenterValid]
+    · simpa using hacc
+  · have h10 : a=10 := by omega
+    subst a
+    apply residue_cross_state_separation M hc hs [10] (10::p) ⟨[],none⟩
+    · decide
+    · simp
+    · simp
+    · simp [AllResidueLow]
+    · simp
+    · simp [CenterValid]
+    · simpa using hacc
+
+/-- The obstruction really lies after the first folded letter.
+For the exceptional head ten, it is residue-high rather than
+necessarily coefficient-high. The empty suffix is physically legal
+because all words here have the original even center. -/
+theorem even_small_head_obstruction {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (a : Nat) (p : List Nat) (ha : 0<a) (hb : a≤10)
+    (hacc : M.accepts ⟨a::p,none⟩) (hphys : ∀ x∈p,x≤18) :
+    (a≤9 ∧ ∃ x∈p, 10≤x) ∨ (a=10 ∧ ∃ x∈p, 3<x%10) := by
+  classical
+  by_cases h : a≤9
+  · left
+    refine ⟨h,?_⟩
+    apply Classical.byContradiction; intro hn
+    have hp : ∀ x∈p,x≤9 := by
+      intro x hx
+      apply Classical.byContradiction; intro he
+      exact hn ⟨x,hx,by omega⟩
+    have hlow : ∀ x∈a::p,x≤9 := by
+      intro x hx
+      rcases List.mem_cons.mp hx with rfl|hx
+      · exact h
+      · exact hp x hx
+    have hsep := low_cross_state_separation M hs (a::p) (a::p) ⟨[],none⟩
+      (by simpa using ha) hlow (by simp [AllCoefficientLow]) (by simp [CenterValid]) (by simpa using hacc)
+    exact hsep rfl
+  · right
+    have he : a=10 := by omega
+    subst a
+    refine ⟨rfl,?_⟩
+    apply Classical.byContradiction; intro hn
+    have hp : ∀ x∈p,x%10≤3 := by
+      intro x hx
+      apply Classical.byContradiction; intro he
+      exact hn ⟨x,hx,by omega⟩
+    -- The physical coefficient bound must be explicit in this branch.
+    -- An arbitrary accepted virtual word might contain illegal letters.
+    -- Hence the theorem uses only actual rows below.
+    have hbound : ∀ x∈10::p,x≤18 := by
+      intro x hx
+      rcases List.mem_cons.mp hx with rfl|hx
+      · decide
+      · exact hphys x hx
+    have hres : ∀ x∈10::p,x%10≤3 := by
+      intro x hx
+      rcases List.mem_cons.mp hx with rfl|hx
+      · decide
+      · exact hp x hx
+    have hsep := residue_cross_state_separation M hc hs (10::p) (10::p) ⟨[],none⟩
+      (by simp) hbound hres (by simp [AllResidueLow]) (by simp) (by simp [CenterValid]) (by simpa using hacc)
+    exact hsep rfl
+
+/-- A single low rule yields at most two pairwise distinguishable
+cut classes. The distinction graph is bipartite because an accepted
+cut cannot have both low sides. No assumption of same-row cuts. -/
+theorem low_cross_edge_bipartite {I : Type} (pre suf : I → Prop)
+    (h : ∀ i, ¬(pre i ∧ suf i)) {i j : I}
+    (e : (pre i ∧ suf j) ∨ (pre j ∧ suf i)) :
+    (pre i ∧ ¬pre j) ∨ (pre j ∧ ¬pre i) := by
+  rcases e with e|e
+  · exact Or.inl ⟨e.1,fun hp=>h j ⟨hp,e.2⟩⟩
+  · exact Or.inr ⟨e.1,fun hp=>h i ⟨hp,e.2⟩⟩
+
+theorem no_low_cross_triangle {I : Type} (pre suf : I → Prop)
+    (h : ∀ i, ¬(pre i ∧ suf i)) (i j k : I)
+    (eij : (pre i ∧ suf j) ∨ (pre j ∧ suf i))
+    (ejk : (pre j ∧ suf k) ∨ (pre k ∧ suf j))
+    (eki : (pre k ∧ suf i) ∨ (pre i ∧ suf k)) : False := by
+  have a := low_cross_edge_bipartite pre suf h eij
+  have b := low_cross_edge_bipartite pre suf h ejk
+  have c := low_cross_edge_bipartite pre suf h eki
+  rcases a with a|a <;> rcases b with b|b <;> rcases c with c|c <;>
+    first | exact a.2 b.1 | exact a.2 c.1 | exact b.2 a.1 | exact b.2 c.1 | exact c.2 a.1 | exact c.2 b.1
+
+/-- A unit-step nondecreasing width path cannot skip its target. -/
+theorem width_first_cross (f : Nat→Nat)
+    (hf : ∀ t, f (t+1)≤f t+1)
+    (t n W : Nat) (hl : f t<W) (hr : W≤f (t+n)) :
+    ∃ j, j<n ∧ f (t+j)<W ∧ f (t+j+1)=W := by
+  induction n with
+  | zero => simp at hr; omega
+  | succ n ih =>
+    by_cases h : W≤f (t+n)
+    · obtain ⟨j,hj,ha,hb⟩ := ih h
+      exact ⟨j,by omega,ha,hb⟩
+    · have hstep := hf (t+n)
+      rw [show t+(n+1)=t+n+1 by omega] at hr
+      exact ⟨n,by omega,by omega,by omega⟩
+
+theorem growth_head_ten (t : Nat)
+    (hg : (orbit (t+1)).size=(orbit t).size+1) :
+    0<(orbit (t+1)).col 0 ∧ (orbit (t+1)).col 0≤10 := by
+  let r := orbit t
+  have hL : 0<r.size := r.ok.1
+  have hcarry : carry r.col r.size=1 := by
+    have hc := carry_bounded r.col r.size r.ok.2.2.1 r.size (by omega)
+    change nextWidth r.col r.size=r.size+1 at hg
+    unfold nextWidth at hg
+    split at hg <;> omega
+  have hh := next_column_overflow_outer r.col r.size hL hcarry
+  have he : carry r.col 1=r.col 0/10 := by simp [carry]
+  rw [he] at hh
+  have hm := Nat.mod_add_div (r.col 0) 10
+  have hb := Nat.mod_lt (r.col 0) (by decide : 0<10)
+  change 0<nextColumns r.col r.size 0 ∧ nextColumns r.col r.size 0≤10
+  omega
+
+/-- Cofinal genuine even-width growth entries, each with positive
+head at most ten. Each epoch comes with an actual predecessor. -/
+theorem cofinal_even_growth_head (T B : Nat) :
+    ∃ t, T≤t ∧ B≤(orbit (t+1)).size ∧
+      (orbit (t+1)).size%2=0 ∧
+      (orbit (t+1)).size=(orbit t).size+1 ∧
+      0<(orbit (t+1)).col 0 ∧ (orbit (t+1)).col 0≤10 := by
+  let W := 2*((orbit T).size+B+1)
+  have hW : (orbit T).size<W := by dsimp [W]; omega
+  have hbound := uniform_growth_lower T W
+  have hr : W≤(orbit (T+5*W)).size := by omega
+  have hj : ∀ t, (orbit (t+1)).size≤(orbit t).size+1 := by
+    intro t
+    change nextWidth (orbit t).col (orbit t).size≤(orbit t).size+1
+    unfold nextWidth; split <;> omega
+  obtain ⟨j,hj',hbefore,hafter⟩ := width_first_cross (fun t=>(orbit t).size) hj T (5*W) W hW hr
+  have hstep := hj (T+j)
+  have hg : (orbit (T+j+1)).size=(orbit (T+j)).size+1 := by
+    change (orbit (T+j+1)).size=W at hafter
+    change (orbit (T+j)).size<W at hbefore
+    omega
+  refine ⟨T+j,by omega,?_,?_,hg,growth_head_ten (T+j) hg⟩
+  · rw [hafter]
+    dsimp [W]; omega
+  · rw [hafter]
+    dsimp [W]; omega
+
+/-- Exact actual folded row and actual first/terminal cuts.
+No long low caps or arbitrary cofinal distinguishability asserted. -/
+theorem cofinal_actual_cross_pair {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts seed) (T B : Nat) :
+    ∃ t a p, T≤t ∧ B≤(orbit (t+1)).size ∧
+      (orbit (t+1)).word=⟨a::p,none⟩ ∧
+      0<a ∧ a≤10 ∧ M.run M.start [a]≠M.run M.start (a::p) ∧
+      ((a≤9 ∧ ∃ x∈p, 10≤x) ∨ (a=10 ∧ ∃ x∈p, 3<x%10)) := by
+  obtain ⟨t,ht,hb,he,hg,hapos,haten⟩ := cofinal_even_growth_head T (B+2)
+  let r := orbit (t+1)
+  let a := r.col 0
+  have hpos : 0<r.size/2 := by change B+2≤r.size at hb; omega
+  have hsize : r.size/2=(r.size/2-1)+1 := by omega
+  have hlist : ∃ p, r.word.pairs=a::p := by
+    unfold Row.word foldPrefix
+    have h : (List.ofFn (fun i : Fin (r.size/2)=>r.col i.val)).length>0 := by simpa using hpos
+    cases hl : List.ofFn (fun i : Fin (r.size/2)=>r.col i.val) with
+    | nil => simp [hl] at h
+    | cons x p =>
+      have hx : x=a := by
+        have hn : List.ofFn (fun i : Fin (r.size/2)=>r.col i.val)≠[] := by rw [hl]; simp
+        have hh := List.head_ofFn hn
+        simpa [hl,a] using hh
+      exact ⟨p,by rw [hx]⟩
+  obtain ⟨p,hp⟩ := hlist
+  have hcenter : r.word.center=none := by simp [Row.word,foldPrefix,inputCenter,r,he]
+  have hw : r.word=⟨a::p,none⟩ := by
+    cases hword : r.word with
+    | mk pairs center =>
+      rw [hword] at hp hcenter
+      change pairs=a::p at hp
+      change center=none at hcenter
+      subst pairs
+      subst center
+      rfl
+  have hacc := orbit_accepted M hc hseed (t+1)
+  change M.accepts r.word at hacc
+  rw [hw] at hacc
+  have hphys : ∀ x∈p,x≤18 := by
+    intro x hx
+    have hm : x∈r.word.pairs := by rw [hp]; exact List.mem_cons_of_mem _ hx
+    change x∈List.ofFn (fun i : Fin (r.size/2)=>r.col i.val) at hm
+    obtain ⟨j,rfl⟩ := List.mem_ofFn.mp hm
+    exact r.ok.2.2.1 j.val (by have hh := j.isLt; omega)
+  exact ⟨t,a,p,ht,by omega,hw,hapos,haten,even_word_small_head M hc hs a p hapos haten hacc,
+    even_small_head_obstruction M hc hs a p hapos haten hacc hphys⟩
+
+#print axioms even_small_head_obstruction
+#print axioms width_first_cross
+#print axioms growth_head_ten
+#print axioms cofinal_even_growth_head
+#print axioms cofinal_actual_cross_pair
+#print axioms residue_cross_state_separation
+#print axioms even_word_small_head
+#print axioms low_cross_edge_bipartite
+#print axioms no_low_cross_triangle
+end Native790.LowCrossOccurrence
