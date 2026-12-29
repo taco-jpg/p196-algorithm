@@ -1,0 +1,1 @@
+function assembleLateThreeDiagnosticDelta(index,bodies,G){const out={};for(const r of index.inputs){const s=bodies[r.pin.git_blob];if(typeof s!=="string"||JSON.stringify(G.textPin(s))!==JSON.stringify(r.pin))throw Error("Missing or changed full ordinary body "+r.role);out[r.role]=s;}return out;}

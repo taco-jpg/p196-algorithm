@@ -1,0 +1,11 @@
+function deriveLateThreeWrapper(input,G){
+ const operations=[
+  {label:"cohort_description",before:'"""Native invocation for ThirteenLateCarry and two endpoints from the exact admitted Sixth-on-Carry625 forest; all accepted modules are input only."""',after:'"""Native invocation for Boundary, DoubleNine and C12: three modules and thirteen endpoints from the exact admitted Sixth-on-Carry625 forest; all accepted modules are input only."""'},
+  {label:"exact_three_target_order",before:'TARGET_ORDER = [\n    "P196.NeutralNineCap.EightBulkThirteenLateCarry"\n]',after:'TARGET_ORDER = [\n'+input.target_order.map(x=>'    '+JSON.stringify(x)).join(',\n')+'\n]'},
+  {label:"exact_target_count_three",before:'assert type(p["proof"]["target_count"]) is int and p["proof"]["target_count"] == 1',after:'assert type(p["proof"]["target_count"]) is int and p["proof"]["target_count"] == 3'}
+ ];
+ let source=input.baseline_wrapper;const stages=[];
+ for(const op of operations){const at=source.indexOf(op.before);if(at<0||source.indexOf(op.before,at+1)!==-1)throw Error("Nonunique exact wrapper group "+op.label);const before=source;source=source.slice(0,at)+op.after+source.slice(at+op.before.length);stages.push({label:op.label,before:G.textPin(before),after:G.textPin(source),regions:[{baseline_start_utf16:at,current_start_utf16:at,before:op.before,after:op.after}]});}
+ let reverse=source;for(const st of [...stages].reverse()){for(const r of [...st.regions].reverse()){if(reverse.slice(r.current_start_utf16,r.current_start_utf16+r.after.length)!==r.after)throw Error("Wrapper reverse region");reverse=reverse.slice(0,r.current_start_utf16)+r.before+reverse.slice(r.current_start_utf16+r.after.length);}if(G.textPin(reverse).git_blob!==st.before.git_blob)throw Error("Wrapper reverse stage");}if(reverse!==input.baseline_wrapper)throw Error("Wrapper complete inverse");
+ return{source,inverse:{schema:"p196.e8.late-terminal-three-native01-wrapper-exact-inverse.v1",baseline:G.textPin(input.baseline_wrapper),current:G.textPin(source),stages,forward_exact:true,reverse_exact:true,qualification:"Three disclosed fixed cohort literals only. The common() exact-count predicate is the sole changed function body; all other complete functions and resource/gate/transport checks remain exact."}};
+}
