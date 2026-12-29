@@ -1,0 +1,5 @@
+function correct231NestedModuleSelector(F,prior){
+const M=JSON.parse(F["CLOSED_ACCEPTED_OBJECT_MANIFEST.json"]),ID=JSON.parse(F["ACCEPTED_OBJECT_IDENTITIES_52.json"]),fail=prior.failed;
+const checks=fail.map(item=>{const module=item.id.slice("original_object_identity:".length),x=M.objects.find(y=>y.module===module),id=ID.objects.find(y=>y.module===module),e=x.expected_object;return {id:item.id,pass:!!id&&id.module===x.module&&(!Object.hasOwn(e,"module")||e.module===x.module)&&["bytes","sha256","git_blob_sha1","permissions"].every(k=>id[k]===e[k]),correction:"Module identity comes from the actual top-level carrier row and identity row; this historical expected_object record contains no nested module key.",old_nested_module_absent:!Object.hasOwn(e,"module")};});
+return {schema:"p196-independent231-reviewer-selector-amendment-v1",checks,total:checks.length,passed:checks.filter(x=>x.pass).length,old_passed_observations_repeated:0,candidate_edits:0,native_execution:0};
+}
