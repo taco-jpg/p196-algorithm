@@ -147,7 +147,7 @@ function products(read,report,regenerate) {
   }
   report(output);
 }
-module.exports={products};
+module.exports={products,pairProduct,auditProduct};
 if(require.main===module) {
   const fs=require("node:fs"), path=require("node:path");
   products(f=>fs.readFileSync(path.join(__dirname,f),"utf8"),console.log,process.argv[2]==="--regenerate");

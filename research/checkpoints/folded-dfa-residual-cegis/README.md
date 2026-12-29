@@ -49,6 +49,19 @@ The last substitute produces the palindrome `11111111111114655641111111111111`. 
 
 The unrestricted product pass used indices 0 through 190 and up to 16,000 expanded vertices. The wide pass used at least 15 pairs and indices 64 through 190. At 46,080 states the latter was inconclusive under 16,000 and 65,536 discovered vertices. Prioritizing the 18 constant-letter rays from both initial carries before the remaining breadth-first expansion found a failure at 16,000. Separate exact-length trials used a repeated positive first letter and every three-letter tail, checking a possible low alias on the next step. The 8,640-state product had no witness in that screen through time 190 or in the reverse-indexed four-letter screen through time 94. These runs remain in the data with their bounds. The 46,080-state product failed at time 64 on the 73,037th three-tail test.
 
+## Additional arithmetic registers
+
+The [arithmetic search](charged.cjs) gives the outside-in pair word two more registers. The first adds each letter modulo 9. The second alternates addition and subtraction modulo 11, starting with addition. One parity bit suffices to update the second register. The nominal state space of the larger product is now 46,080 × 9 × 11 × 2 = 9,123,840. Only the needed transitions are evaluated.
+
+| Input | Substitute | Length in pairs | Sums | Alternating sums | Base state |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `qqglbdjendnjnjeK` | `mmmmmmmmmmkjmpaK` | 15 | 130 and 166 | 20 and −2 | 10,499 |
+| `dgggggggggebdjgjA` | `bbbbbbbbbbbcfedbA` | 16 | 89 and 26 | −9 and 2 | 46,034 |
+
+The second input follows from the first substitute by one addition. The second substitute produces `11111111111254311345211111111111`. Both registers agree at both switches. The [proof input](drafts/01/ChargedCut.lean.txt) names only 45 base transitions and reuses the actual time-64 result. A mask may also use the exact pair count.
+
+For each positive first letter the source screen repeats it and tries a five-letter tail. It filters the last two letters by solving both residue conditions through a finite lookup of their 361 possibilities. Matching terminal states are followed by one real update. The low screen tests repeated heads from 1 through 9 followed by all five-letter tails in 0 through 9, at the same or next pair count. For the larger product at time 64 the search examined 450,142 residue-compatible sources, retaining 13,207 at the required state. The first matching low input was number 925,432. For the smaller product the same five-tail screen at times 64 through 70 and a six-tail screen at time 64 found no witness. These incomplete searches are kept in [the records](charged.json).
+
 ## Replay and continuation
 
 Run from this directory in the repository using a recent Node.js with BigInt. No package installation is needed.
@@ -60,6 +73,8 @@ node verify.cjs --exact-length
 node verify.cjs --regenerate
 node products.cjs
 node products.cjs --regenerate
+node charged.cjs
+node charged.cjs --regenerate
 ```
 
 The first command independently replays the saved paths and checks the literal graph. The next two audit all selected reverse witnesses. Regeneration runs the discovery procedures again and compares to the saved files. [Execution records](evidence/computation.json) report the actual hosted V8 calls, which invoked the same exported entry points with repository contents in memory.
@@ -72,4 +87,6 @@ To resume the unrestricted search at the next table use `node verify.cjs --resum
 
 The exact source pins are the intake lines in the logs. The [initial shared run](evidence/162231992304.log) stopped before this work on a dependency memory limit. [The second](evidence/162233171834.log) compiled and replayed ResidualSplit. [The third](evidence/162235544327.log) compiled, independently replayed and audited ResidualSplit and CofinalCover, with 3 and 5 endpoints. [The fourth](evidence/162237612400.log) did the same for all 4 ExactLength endpoints. Shared job failures on other inputs are separate. Each passing module used Lean 4.19.0, the original imports at the baseline above, and lean4checker at `e11f65c651edd58d68ba260015d2bfde5102cd7f`. Every reported axiom belongs to `propext`, `Classical.choice`, `Quot.sound`. The source inputs keep the .lean.txt suffix for isolation from the active build.
 
-ProductCut is staged for the next shared compiler and checker run. The arithmetic evidence stands separately. No active-source catalog update, full build or main publication is claimed.
+[The fifth run](evidence/162240824442.log) checked all six ProductCut endpoints. The sparse 37-entry contradiction needs only `propext`. The link from the archived product program to these 37 entries is a separate arithmetic replay.
+
+ChargedCut is queued separately for compilation, replay and audit. No active-source catalog update, full build or main publication is claimed.
