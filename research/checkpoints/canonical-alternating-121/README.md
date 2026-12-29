@@ -24,6 +24,14 @@ For the same window starting at s ≥ 3, suppose the last input and the endpoint
 
 This uses the already checked divisibility of the endpoint in [the even-width gap theorem](https://github.com/taco-jpg/p196-algorithm/commit/87a23d2c7ad99e94b36859b6b467bb1bcbb070e1) and its [profile provider](https://github.com/taco-jpg/p196-algorithm/commit/6f1f09910515d74116577088beb8ae2c4bbd231b). The exact sign theorem imports [the temporal carry code](https://github.com/taco-jpg/p196-algorithm/commit/19408900cdc248b5138bd97c76dac102623e3109). The three source and object pins are in the manifest. Retrieve these original objects at the listed module paths in LEAN_PATH, then append EvenHit to the verification loop below. See [its log](evidence/EvenHit.log) for the independent object replay and imported axiom audit. There is no exclusion of odd width, growing parents or all even profiles.
 
+## Exact reduction to five signed observations
+
+[FiveWeights](FiveWeights.lean.in) removes the last observation from the residue calculation. Put T = 0. For i from 0 through 4, replace T by K(i) plus twice its old value if W(i+1) = W(i), and by K(i) otherwise. Width equality is equivalent here to equality of the two parities, proved in `width_change`. The first update always yields K(0).
+
+Theorem `actual196_five` gives the ordinary iterate at s+6 modulo 121 as 22 T times the sign (−1) raised to W(5). Thus 121 divides it **exactly when 11 divides T**. The sign and K(5) are unnecessary for divisibility. Theorem `oldest_contribution` shows how truncation of K(0) changes T. Its contribution is 16 K(0) when W(1) through W(5) have the same parity, and zero otherwise.
+
+The [first 150-second attempt](evidence/FiveWeights-1/result.log) timed out with no compiler diagnostic. Its source is retained alongside the log. The same proof passed the [longer strict check, replay and six imported audits](evidence/FiveWeights.log). Append FiveWeights to the loop below, using the same imports as CarryMemory. This is the checked successor to the proposed FiveWeights file in the earlier pending snapshot. The other two proposals in that snapshot remain unverified at this revision.
+
 ## Verification
 
 Base commit `24312e308a8bac32b6d3105f1531c98e688690c3`. Shared matching objects for the two imports and their dependencies were read only. With Lean 4.19.0, prepare the pinned imports in the base tree via `cd lean && lake build P196.Foundations.LychrelDigitSums P196.PaperMod11.Words` if they are unavailable. In a separate directory put each `.lean.in` file under its name without the final `.in`. Place the checker pinned in the manifest on PATH. Use the current directory and that base build directory as LEAN_PATH. Run the following with LEAN_NUM_THREADS=1.
