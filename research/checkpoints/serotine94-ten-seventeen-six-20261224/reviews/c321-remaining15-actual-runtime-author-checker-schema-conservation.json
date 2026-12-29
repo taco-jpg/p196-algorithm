@@ -1,0 +1,1997 @@
+{
+  "schema": "P196_C321_RUNTIME_AUTHOR_CHECKER_ONLY_SCHEMA_CORRECTION_V1",
+  "scope": "AUTHOR_CHECKER_ONLY_NO_SUBJECT_CHANGE",
+  "reason": "Match the selected wrapper same_tuple semantics for old archive descriptors that lack Git-blob fields; archive_json/archive_bytes stages consume record/log, while ordinary_record/ordinary_log remain separate metadata locators.",
+  "edits": [
+    {
+      "old": "function pinEq(a,b){return eq(tup(a),tup(b));}",
+      "new": "function pinEq(a,b){return eq(tup(a),tup(b));}\nfunction sameTuple(a,b){const x=tup(a),y=tup(b);return !!x&&!!y&&x.bytes===y.bytes&&x.sha256===y.sha256&&(!x.blob||!y.blob||x.blob===y.blob);}"
+    },
+    {
+      "old": "noFresh&&pinEq(r.source,source)&&pinEq(r.object,object)",
+      "new": "noFresh&&sameTuple(r.source,source)&&sameTuple(r.object,object)"
+    },
+    {
+      "old": "pinEq(r.trace,pm.get(r.module).historical_READY_row.trace)",
+      "new": "sameTuple(r.trace,pm.get(r.module).historical_READY_row.trace)"
+    },
+    {
+      "old": "Object.entries(o).map(([k,p])=>[n+\" \"+k,p])",
+      "new": "Object.entries(o).filter(([k])=>k===\"record\"||k===\"log\").map(([k,p])=>[n+\" \"+k,p])"
+    }
+  ],
+  "old_source": "(function checkActualRemaining15RuntimeJoins(boxes,U){\n\"use strict\";\nconst rows=[],failures=[];\nfunction ck(label,ok,detail){const r={label,pass:!!ok};if(detail!==undefined)r.detail=detail;rows.push(r);if(!ok)failures.push(r);}\nconst eq=U.eq;\nfunction tup(x){return x&&{blob:x.blob||x.git_blob_sha||x.git_blob,bytes:x.bytes,sha256:x.sha256};}\nfunction pinEq(a,b){return eq(tup(a),tup(b));}\nfunction validPath(s){return typeof s===\"string\"&&s.length>0&&!s.startsWith(\"/\")&&!s.includes(\"\\\\\")&&s.split(\"/\").every(x=>x&&x!==\".\"&&x!==\"..\");}\nfunction get(o,p){for(const s of p.split(\"/\").slice(1))o=o[s.replace(/~1/g,\"/\").replace(/~0/g,\"~\")];return o;}\nfunction parsed(n){return JSON.parse(boxes[n].raw);}\nfor(const [n,b] of Object.entries(boxes))ck(\"exact ordinary input \"+n,U.bytes(b.raw)===b.pin.bytes&&U.git(b.raw)===(b.pin.blob||b.pin.git_blob_sha)&&U.sha256(b.raw)===b.pin.sha256);\nconst M=parsed(\"manifest\"),A=parsed(\"assembly\"),R=parsed(\"result\"),B=parsed(\"binding\"),C=parsed(\"contract\"),D=parsed(\"DATA\"),G=parsed(\"registry\"),H=parsed(\"handoff\"),P=parsed(\"provider\"),S=parsed(\"clock_peer\");\nconst W=boxes.workflow.raw,T=boxes.workflow_template.raw,wrapper=boxes.wrapper.raw;\nconst F=new Map(M.files.map(p=>[p.path,p]));\nck(\"90 unique current file-map paths\",M.files.length===90&&F.size===90);\nck(\"all current file pins normalized and typed\",M.files.every(p=>validPath(p.path)&&/^[0-9a-f]{40}$/.test(p.blob)&&Number.isInteger(p.bytes)&&p.bytes>=0&&/^[0-9a-f]{64}$/.test(p.sha256)));\nfunction inFiles(p,label){ck(\"literal file-map join \"+label,!!p&&F.has(p.path)&&pinEq(F.get(p.path),p));}\nconst headerPins={};\nfor(const k of [\"CONTRACT_PIN\",\"HISTORICAL_PINS\"]){\n const line=wrapper.split(\"\\n\").find(s=>s.startsWith(k+\"=json.loads(\"));\n const encoded=line.slice((k+\"=json.loads(\").length,-1);\n headerPins[k]=JSON.parse(JSON.parse(encoded));\n}\ninFiles(headerPins.CONTRACT_PIN,\"wrapper embedded complete contract\");\nck(\"embedded contract exact current contract\",pinEq(headerPins.CONTRACT_PIN,boxes.contract.pin));\nfor(const [k,p] of Object.entries(headerPins.HISTORICAL_PINS))inFiles(p,\"historical \"+k);\ninFiles(M.recovery_binding,\"actual recovery binding\");\nck(\"actual recovery binding equals reviewed binding\",eq(M.recovery_binding,boxes.binding.pin));\nck(\"literal 15 targets and full counts\",eq(M.targets,C.targets)&&M.targets.length===15&&M.targets.reduce((n,r)=>n+r.endpoints.length,0)===18&&M.targets.reduce((n,r)=>n+r.full_explicit_inputs,0)===146);\nck(\"literal execution contract\",eq(M.execution,C.execution));\nck(\"expected public execution counts\",M.execution.native_targets===15&&M.execution.official_target_replays===15&&M.execution.fresh_target_imported_audit_processes===15&&M.execution.explicit_imported_type_examples===18&&M.execution.full_explicit_audit_arguments===146&&M.execution.accepted_dependency_modules===123);\nck(\"accepted proofs remain restore-only\",M.execution.accepted_dependency_source_rebuilds===0&&M.execution.accepted_dependency_kernel_replays===0&&B.accepted_source_rebuilds===0&&B.accepted_object_replays===0);\nck(\"canonical gate remains separate\",M.verification_scope===\"TARGET_ONLY\"&&M.canonical_active_integration===\"BLOCKED_SEPARATE_GATE_REQUIRED\"&&M.execution.canonical_verifier_commands===0&&M.execution.project_lake_build_commands===0);\nck(\"exact retained resource caps\",M.execution.maximum_address_space_bytes===8589934592&&M.execution.stack_bytes===67108864&&M.execution.per_stage_wall_seconds===1200&&M.execution.affinity_cpus===1&&M.execution.lean_threads===1);\nck(\"exact official runtime tuple\",eq(M.runtime,{toolchain:\"leanprover/lean4:v4.19.0\",archive_bytes:343842845,archive_sha256:\"6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe\",compiler_sha256:\"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\",libleanshared_sha256:\"2ab605c74c78f9ba4431a7b5305a4b28a9071d8a826f223eb14fe5530f78e14d\",checker_source_commit:\"e11f65c651edd58d68ba260015d2bfde5102cd7f\"}));\nconst names=M.targets.map(r=>r.module),originals=new Set(B.selected_original_order),seen=new Set([...originals,\"Std\",\"Lean\"]);\nck(\"fresh modules unique and disjoint from123\",new Set(names).size===15&&names.every(n=>!originals.has(n)));\nfor(const r of M.targets){\n inFiles(r.source,r.module+\" source\");inFiles(r.audit,r.module+\" audit\");\n ck(\"topological actual target \"+r.module,r.imports.every(n=>seen.has(n)));seen.add(r.module);\n}\nck(\"whole138-node ordering\",seen.size===140&&eq(C.graph.whole_topological_order.filter(n=>names.includes(n)),names));\nck(\"registry targets and18 endpoints exact\",eq(G.modules,names)&&eq(G.roots,names)&&eq(G.endpoints,M.targets.flatMap(r=>r.endpoints))&&eq(G.endpoint_modules,Object.fromEntries(M.targets.flatMap(r=>r.endpoints.map(e=>[e,r.module]))))&&G.full_explicit_inputs===146&&G.active_registry_modified===false);\nck(\"source authority rows retain target order\",eq(M.source_authorities.map(r=>r.module),names));\nfor(let i=0;i<names.length;i++){\n const q=M.source_authorities[i],r=M.targets[i];\n ck(\"selected source authority tuple \"+r.module,eq(q.source,r.source)&&eq(q.audit,r.audit));\n inFiles(q.review||q.runtime_pin,\"current source authority \"+r.module);\n}\ninFiles(M.source_parser,\"exact source parser\");\nck(\"source parser retained tuple\",M.source_parser.path===\"tools/lean_source.py\"&&M.source_parser.blob===\"e5be91155c1263d12742047dee17bfc1a831b411\");\nconst directPins=[\n [\"root_provider\",B.root_provider],[\"historical_intake\",B.historical_intake],\n [\"historical_preflight\",B.historical_preflight],[\"historical_postcheck\",B.historical_postcheck],\n [\"archive_index\",B.archive_index_pin],[\"recovery\",B.recovery_pin],\n [\"definition acceptance\",B.definition.acceptance],[\"definition provider\",B.definition.provider],\n [\"clock SOURCE65\",C.source_repair.genuine_source_review],[\"whole DATA\",M.independent_DATA.pin]\n];\nfor(const [k,p] of directPins)inFiles(p,k);\nfor(const [k,spec] of Object.entries(B.authorities)){\n inFiles(spec.pin,\"admission authority \"+k);\n const doc=parsed(k);\n ck(\"authority nonempty unique assertions \"+k,spec.assertions.length>0&&new Set(spec.assertions.map(x=>x.pointer)).size===spec.assertions.length);\n for(const a of spec.assertions)ck(\"actual authority assertion \"+k+a.pointer,eq(get(doc,a.pointer),a.equals));\n}\nck(\"DATA exact pin\",eq(M.independent_DATA.pin,boxes.DATA.pin));\nfor(const a of M.independent_DATA.assertions)ck(\"actual DATA assertion \"+a.pointer,eq(get(D,a.pointer),a.equals));\nck(\"genuine DATA scope and subject joins\",D.genuine_independent_DATA===true&&D.whole_DATA===true&&D.all_checks_pass===true&&D.check_count===3066&&eq(D.blocking_findings,[])&&eq(D.subject_corrections,[])&&eq(D.scope,C.scope)&&pinEq(D.reviewed_wrapper,boxes.wrapper.pin)&&eq(D.reviewed_recovery_binding,M.recovery_binding));\nck(\"selected7 unchanged through DATA/H\",eq(D.reviewed_output_pins,H.selected_output_pins));\nck(\"clock65 actual source/audit\",S.genuine_independent_source_review===true&&S.all_checks_pass===true&&S.check_count===65&&eq(S.blocking_findings,[])&&eq(S.source_corrections,[])&&eq(S.source,M.targets[0].source)&&eq(S.audit,M.targets[0].audit));\nck(\"positive123 binding with no unbound slot\",B.status===\"READY_EXACT123_ORIGINALS_NO_REBUILD\"&&B.actual_admission_bound===true&&eq(B.required_pending_bindings,[])&&B.accepted_original_count===123&&B.historical_original_count===122&&B.new_definition_original_count===1&&B.new_definition_theorem_credit===0);\nck(\"provider exact schema and historical null retained\",P.schema===\"P196.R94.C320.recovered123-provider.v1\"&&P.status===\"ACTUAL123_RESTORE_ONLY_BYTES_BOUND\"&&P.proof_reexecutions===0&&P.independent_intake===null&&eq(P.counts,{historical:122,definition:1,total:123,new_theorem_credit:0}));\nck(\"provider historical identity joins\",P.source_commit===C.historical.candidate&&eq(P.old_READY,C.historical.READY)&&eq(P.old_intake,B.historical_intake));\nconst pm=new Map(P.modules.map(r=>[r.module,r]));\nck(\"123 complete provider module set\",pm.size===123&&P.modules.length===123&&eq([...pm.keys()].sort(),[...originals].sort())&&originals.size===123);\nck(\"single archive exact immutable identity\",B.archive.format===\"zip\"&&!B.archive.parent&&B.archive.parts.length===1&&B.archive.bytes===36309576&&B.archive.sha256===\"7e7937cbbe9d7a031626a94bebc373286578aaf2364fb5d3e210a6b40dc3b27b\");\ninFiles(B.archive.parts[0],\"single original ZIP metadata only\");\nck(\"single archive part whole identity\",B.archive.parts[0].bytes===B.archive.bytes&&B.archive.parts[0].sha256===B.archive.sha256&&B.archive.parts[0].blob===\"e28a08f0b30a735a1f8e76f525367468607f488c\");\nck(\"original123 order/roots match contract\",eq(B.selected_original_order,C.graph.accepted_topological_order)&&eq(B.requested_roots,C.graph.requested_roots)&&B.requested_roots.length===9&&eq(B.module_members.map(r=>r.module),B.selected_original_order)&&B.module_members.length===123);\nconst imports=new Map();\nfor(const r of B.module_members){\n const p=pm.get(r.module),legacy=p.kind!==\"ACTUAL_VERIFIED_RELOCATED_DEFINITION_ORIGINAL\";\n const canonical=legacy?p.historical_READY_row:p;\n imports.set(r.module,legacy?canonical.direct_imports:p.direct_imports);\n const noFresh=legacy?p.source_recompiled===false&&p.object_replayed===false&&p.new_mathematical_acceptance===false:p.source_recompiled_in_recovery===false&&p.object_replayed_in_recovery===false&&p.new_theorem_credit===0;\n const source=legacy?canonical.source:p.archive_members.source,object=legacy?canonical.object:p.archive_members.object;\n ck(\"original source/object transport tuple \"+r.module,noFresh&&pinEq(r.source,source)&&pinEq(r.object,object)&&[\"source\",\"object\"].every(k=>r[k].archive_id===B.archive.id&&validPath(r[k].member)));\n}\nck(\"two original trace routes retained\",B.module_members.filter(r=>r.trace).length===2&&B.module_members.filter(r=>r.trace).every(r=>r.trace.archive_id===B.archive.id&&validPath(r.trace.member)&&pinEq(r.trace,pm.get(r.module).historical_READY_row.trace)));\nconst reached=new Set(),active=new Set();let cycle=false,missing=false;\nfunction visit(n){if(reached.has(n))return;if(active.has(n)){cycle=true;return;}if(!imports.has(n)){missing=true;return;}active.add(n);for(const d of imports.get(n))if(d.startsWith(\"P196.\"))visit(d);active.delete(n);reached.add(n);}\nfor(const n of B.requested_roots)visit(n);\nck(\"single archive restores exact reachable123\",!cycle&&!missing&&eq([...reached].sort(),[...originals].sort()));\nck(\"original module order is topological\",B.selected_original_order.every((n,i)=>imports.get(n).filter(d=>d.startsWith(\"P196.\")).every(d=>B.selected_original_order.indexOf(d)<i)));\nck(\"successful definition is retained and excluded from fresh targets\",!names.includes(B.definition.module)&&eq(B.definition.source,C.successful_definition_historical_target.source)&&eq(B.definition.audit,C.successful_definition_historical_target.audit)&&eq(B.definition.imports,C.successful_definition_historical_target.imports)&&B.definition.full_explicit_inputs===102&&B.definition.endpoints.length===7);\nck(\"definition provider pointer is actual full row\",eq(get(P,B.definition.provider_pointer),B.definition.provider_record)&&eq(B.definition.provider_record,pm.get(B.definition.module)));\nfor(const [label,p] of [[\"historical intake\",B.historical_intake_member],[\"historical preflight\",B.historical_preflight_member],[\"historical postcheck\",B.historical_postcheck_member],[\"runtime\",B.runtime_identity_member],[\"runtime download\",B.runtime_download_member],[\"official checker\",B.official_checker_member],...[\"acceptance\",\"source\",\"object\",\"audit\",\"audit_object\"].map(k=>[\"definition \"+k,B.definition[k+\"_member\"]]),...Object.entries(B.definition.stages).flatMap(([n,o])=>Object.entries(o).map(([k,p])=>[n+\" \"+k,p]))]){\n ck(\"archive accessor route \"+label,p.archive_id===B.archive.id&&validPath(p.member)&&Number.isInteger(p.bytes)&&/^[0-9a-f]{64}$/.test(p.sha256));\n}\nconst gate=C.new_gate_directory.replace(/\\/?$/,\"/\");\nconst aliasSources=[[\"run_gate.py\",\"wrapper\"],[\"persist.py\",\"publisher\"],[\"dependency-carriers.json\",\"recovery_binding\"],[\"target-registry.json\",\"registry\"]];\nfor(const [file,role] of aliasSources)ck(\"operative alias \"+file,F.has(gate+file)&&pinEq(F.get(gate+file),H.selected_output_pins[role]));\nck(\"new manifest self excluded from its file map\",!F.has(gate+\"gate_manifest.json\")&&!F.has(C.new_workflow_alias));\nck(\"actual assembly pin matched\",pinEq(M.actual_assembly,boxes.assembly.pin)&&F.has(M.actual_assembly.path)&&pinEq(F.get(M.actual_assembly.path),boxes.assembly.pin));\nck(\"rendered workflow one actual digest\",T.split(\"__P196_MANIFEST_SHA256__\").length===2&&W===T.replace(\"__P196_MANIFEST_SHA256__\",boxes.manifest.pin.sha256)&&W.replace(boxes.manifest.pin.sha256,\"__P196_MANIFEST_SHA256__\")===T);\nck(\"actual workflow terminal18\",W.includes('assert acceptance[\"endpoint_count\"]==18 and acceptance[\"canonical_verifier_invoked\"] is False')&&!W.includes('acceptance[\"endpoint_count\"]==25'));\nconst watch=W.slice(0,W.indexOf(\"jobs:\")).split(\"\\n\").filter(s=>/^\\s+- '/.test(s)).map(s=>s.trim().slice(3,-1));\nconst expectedWatch=[gate+\"**\",...M.targets.flatMap(r=>[r.source.path,r.audit.path]),C.new_workflow_alias];\nck(\"32 exact ordered workflow watches\",watch.length===32&&eq(watch,expectedWatch)&&new Set(watch).size===32);\nconst sparse=W.match(/sparse-checkout: \\|\\n([\\s\\S]*?)\\n\\s+sparse-checkout-cone-mode:/)[1].split(\"\\n\").map(x=>x.trim()).filter(Boolean);\nconst covered=p=>!p.includes(\"/\")||sparse.some(s=>p===s||p.startsWith(s+\"/\"));\nck(\"all90 file-map paths covered by sparse checkout\",M.files.every(p=>covered(p.path)));\nconst cached=H.historical_preservation.cached_pin_qualification;\nck(\"15 historical cache pin paths stay mounted without reads\",cached.count===15&&cached.pins.length===15&&cached.pins.reduce((n,p)=>n+p.bytes,0)===11960548&&cached.pins.every(p=>validPath(p.path)&&covered(p.path)));\nck(\"fixture isolated process before restore\",W.includes('python3 -B \"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c269-legacy-r1-transport-offline-synthetic-tests.py.txt\" \"research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c269-legacy-r1-git-blob-transport.py\"')&&W.indexOf(\"legacy-r1-transport-offline-synthetic-tests.py.txt\")<W.indexOf('\"$P196_PACKET/run_gate.py\" restore'));\nck(\"workflow parses current Python before execution\",W.includes('ast.parse((packet/name).read_text(),filename=name)'));\nck(\"historical validation precedes every stage\",wrapper.includes('        c321_binding()\\n        with current_context():')&&wrapper.includes('    with historical_context():\\n        OLD.next16_runtime122_binding()'));\nck(\"historical restore/verify not dispatched\",!wrapper.includes(\"OLD.restore(\")&&!wrapper.includes(\"OLD.verify(\"));\nck(\"current context restores old globals in finally\",wrapper.includes(\"finally:\\n        (OLD.MANIFEST,OLD.DEPS,OLD.TARGETS,OLD.OUT,OLD.WORK,OLD.SOURCES,OLD.OBJECTS,OLD.AUDITS,OLD.ARCHIVES)=current\"));\nck(\"frozen proof-loop size retained as reviewed\",A.proof_loop_bytes===3310&&pinEq(D.reviewed_wrapper,boxes.wrapper.pin));\nck(\"construction606 is recorded separately\",R.check_count===606&&R.all_checks_pass===true&&R.complete_check_results.length===606&&R.complete_check_results.every(r=>r.pass===true));\nck(\"constructor additions/currentfiles\",R.addition_count===68&&R.modification_count===0&&R.deletion_count===0&&R.current_runtime_files===90&&R.actual_additions.length===68);\nfor(const n of [\"assembly\",\"manifest\",\"workflow\"])ck(\"actual constructed output identity \"+n,pinEq(R.output_pins[n],boxes[n].pin));\nck(\"actual source checkpoint fixed descendant\",M.parent.commit===\"20019652b3ee1c0d40654fface2d87b525df6384\"&&M.parent.tree===\"30da5ed8cf4c9481ed8368ebef890f186c2b7aaa\"&&M.source_checkpoint.sole_parent===\"cf3e7efac94c563bf199c1f0879cf1a22460f6cd\");\nreturn {schema:\"P196_C321_REMAINING15_ACTUAL_RUNTIME_AUTHOR_JOINS_V1\",author:\"verification_route\",scope:C.scope,subject_manifest:boxes.manifest.pin,subject_workflow:boxes.workflow.pin,check_count:rows.length,all_checks_pass:failures.length===0,complete_check_results:rows,blocking_findings:failures,subject_corrections:[],attribution:{kind:\"AUTHOR_RUNTIME_BINDING_CHECK\",independent_DATA:false,independent_FINAL:false,whole_old_manifest_rehydrated:false,root_actual_tree_review:\"EXTERNAL\",preserved_SOURCE65_and_BP1922_and_BP3066:\"EXTERNAL_AUTHORITY_NOT_REPEATED\"},execution:{JavaScript:\"EXECUTED\",Python:\"NOT_RUN\",Lean:\"NOT_RUN\",archive_body_reads:0,object_body_reads:0,original_endpoint_calls:0,ref_actions:0},p196:\"UNRESOLVED\"};\n})",
+  "new_source": "(function checkActualRemaining15RuntimeJoins(boxes,U){\n\"use strict\";\nconst rows=[],failures=[];\nfunction ck(label,ok,detail){const r={label,pass:!!ok};if(detail!==undefined)r.detail=detail;rows.push(r);if(!ok)failures.push(r);}\nconst eq=U.eq;\nfunction tup(x){return x&&{blob:x.blob||x.git_blob_sha||x.git_blob,bytes:x.bytes,sha256:x.sha256};}\nfunction pinEq(a,b){return eq(tup(a),tup(b));}\nfunction sameTuple(a,b){const x=tup(a),y=tup(b);return !!x&&!!y&&x.bytes===y.bytes&&x.sha256===y.sha256&&(!x.blob||!y.blob||x.blob===y.blob);}\nfunction validPath(s){return typeof s===\"string\"&&s.length>0&&!s.startsWith(\"/\")&&!s.includes(\"\\\\\")&&s.split(\"/\").every(x=>x&&x!==\".\"&&x!==\"..\");}\nfunction get(o,p){for(const s of p.split(\"/\").slice(1))o=o[s.replace(/~1/g,\"/\").replace(/~0/g,\"~\")];return o;}\nfunction parsed(n){return JSON.parse(boxes[n].raw);}\nfor(const [n,b] of Object.entries(boxes))ck(\"exact ordinary input \"+n,U.bytes(b.raw)===b.pin.bytes&&U.git(b.raw)===(b.pin.blob||b.pin.git_blob_sha)&&U.sha256(b.raw)===b.pin.sha256);\nconst M=parsed(\"manifest\"),A=parsed(\"assembly\"),R=parsed(\"result\"),B=parsed(\"binding\"),C=parsed(\"contract\"),D=parsed(\"DATA\"),G=parsed(\"registry\"),H=parsed(\"handoff\"),P=parsed(\"provider\"),S=parsed(\"clock_peer\");\nconst W=boxes.workflow.raw,T=boxes.workflow_template.raw,wrapper=boxes.wrapper.raw;\nconst F=new Map(M.files.map(p=>[p.path,p]));\nck(\"90 unique current file-map paths\",M.files.length===90&&F.size===90);\nck(\"all current file pins normalized and typed\",M.files.every(p=>validPath(p.path)&&/^[0-9a-f]{40}$/.test(p.blob)&&Number.isInteger(p.bytes)&&p.bytes>=0&&/^[0-9a-f]{64}$/.test(p.sha256)));\nfunction inFiles(p,label){ck(\"literal file-map join \"+label,!!p&&F.has(p.path)&&pinEq(F.get(p.path),p));}\nconst headerPins={};\nfor(const k of [\"CONTRACT_PIN\",\"HISTORICAL_PINS\"]){\n const line=wrapper.split(\"\\n\").find(s=>s.startsWith(k+\"=json.loads(\"));\n const encoded=line.slice((k+\"=json.loads(\").length,-1);\n headerPins[k]=JSON.parse(JSON.parse(encoded));\n}\ninFiles(headerPins.CONTRACT_PIN,\"wrapper embedded complete contract\");\nck(\"embedded contract exact current contract\",pinEq(headerPins.CONTRACT_PIN,boxes.contract.pin));\nfor(const [k,p] of Object.entries(headerPins.HISTORICAL_PINS))inFiles(p,\"historical \"+k);\ninFiles(M.recovery_binding,\"actual recovery binding\");\nck(\"actual recovery binding equals reviewed binding\",eq(M.recovery_binding,boxes.binding.pin));\nck(\"literal 15 targets and full counts\",eq(M.targets,C.targets)&&M.targets.length===15&&M.targets.reduce((n,r)=>n+r.endpoints.length,0)===18&&M.targets.reduce((n,r)=>n+r.full_explicit_inputs,0)===146);\nck(\"literal execution contract\",eq(M.execution,C.execution));\nck(\"expected public execution counts\",M.execution.native_targets===15&&M.execution.official_target_replays===15&&M.execution.fresh_target_imported_audit_processes===15&&M.execution.explicit_imported_type_examples===18&&M.execution.full_explicit_audit_arguments===146&&M.execution.accepted_dependency_modules===123);\nck(\"accepted proofs remain restore-only\",M.execution.accepted_dependency_source_rebuilds===0&&M.execution.accepted_dependency_kernel_replays===0&&B.accepted_source_rebuilds===0&&B.accepted_object_replays===0);\nck(\"canonical gate remains separate\",M.verification_scope===\"TARGET_ONLY\"&&M.canonical_active_integration===\"BLOCKED_SEPARATE_GATE_REQUIRED\"&&M.execution.canonical_verifier_commands===0&&M.execution.project_lake_build_commands===0);\nck(\"exact retained resource caps\",M.execution.maximum_address_space_bytes===8589934592&&M.execution.stack_bytes===67108864&&M.execution.per_stage_wall_seconds===1200&&M.execution.affinity_cpus===1&&M.execution.lean_threads===1);\nck(\"exact official runtime tuple\",eq(M.runtime,{toolchain:\"leanprover/lean4:v4.19.0\",archive_bytes:343842845,archive_sha256:\"6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe\",compiler_sha256:\"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\",libleanshared_sha256:\"2ab605c74c78f9ba4431a7b5305a4b28a9071d8a826f223eb14fe5530f78e14d\",checker_source_commit:\"e11f65c651edd58d68ba260015d2bfde5102cd7f\"}));\nconst names=M.targets.map(r=>r.module),originals=new Set(B.selected_original_order),seen=new Set([...originals,\"Std\",\"Lean\"]);\nck(\"fresh modules unique and disjoint from123\",new Set(names).size===15&&names.every(n=>!originals.has(n)));\nfor(const r of M.targets){\n inFiles(r.source,r.module+\" source\");inFiles(r.audit,r.module+\" audit\");\n ck(\"topological actual target \"+r.module,r.imports.every(n=>seen.has(n)));seen.add(r.module);\n}\nck(\"whole138-node ordering\",seen.size===140&&eq(C.graph.whole_topological_order.filter(n=>names.includes(n)),names));\nck(\"registry targets and18 endpoints exact\",eq(G.modules,names)&&eq(G.roots,names)&&eq(G.endpoints,M.targets.flatMap(r=>r.endpoints))&&eq(G.endpoint_modules,Object.fromEntries(M.targets.flatMap(r=>r.endpoints.map(e=>[e,r.module]))))&&G.full_explicit_inputs===146&&G.active_registry_modified===false);\nck(\"source authority rows retain target order\",eq(M.source_authorities.map(r=>r.module),names));\nfor(let i=0;i<names.length;i++){\n const q=M.source_authorities[i],r=M.targets[i];\n ck(\"selected source authority tuple \"+r.module,eq(q.source,r.source)&&eq(q.audit,r.audit));\n inFiles(q.review||q.runtime_pin,\"current source authority \"+r.module);\n}\ninFiles(M.source_parser,\"exact source parser\");\nck(\"source parser retained tuple\",M.source_parser.path===\"tools/lean_source.py\"&&M.source_parser.blob===\"e5be91155c1263d12742047dee17bfc1a831b411\");\nconst directPins=[\n [\"root_provider\",B.root_provider],[\"historical_intake\",B.historical_intake],\n [\"historical_preflight\",B.historical_preflight],[\"historical_postcheck\",B.historical_postcheck],\n [\"archive_index\",B.archive_index_pin],[\"recovery\",B.recovery_pin],\n [\"definition acceptance\",B.definition.acceptance],[\"definition provider\",B.definition.provider],\n [\"clock SOURCE65\",C.source_repair.genuine_source_review],[\"whole DATA\",M.independent_DATA.pin]\n];\nfor(const [k,p] of directPins)inFiles(p,k);\nfor(const [k,spec] of Object.entries(B.authorities)){\n inFiles(spec.pin,\"admission authority \"+k);\n const doc=parsed(k);\n ck(\"authority nonempty unique assertions \"+k,spec.assertions.length>0&&new Set(spec.assertions.map(x=>x.pointer)).size===spec.assertions.length);\n for(const a of spec.assertions)ck(\"actual authority assertion \"+k+a.pointer,eq(get(doc,a.pointer),a.equals));\n}\nck(\"DATA exact pin\",eq(M.independent_DATA.pin,boxes.DATA.pin));\nfor(const a of M.independent_DATA.assertions)ck(\"actual DATA assertion \"+a.pointer,eq(get(D,a.pointer),a.equals));\nck(\"genuine DATA scope and subject joins\",D.genuine_independent_DATA===true&&D.whole_DATA===true&&D.all_checks_pass===true&&D.check_count===3066&&eq(D.blocking_findings,[])&&eq(D.subject_corrections,[])&&eq(D.scope,C.scope)&&pinEq(D.reviewed_wrapper,boxes.wrapper.pin)&&eq(D.reviewed_recovery_binding,M.recovery_binding));\nck(\"selected7 unchanged through DATA/H\",eq(D.reviewed_output_pins,H.selected_output_pins));\nck(\"clock65 actual source/audit\",S.genuine_independent_source_review===true&&S.all_checks_pass===true&&S.check_count===65&&eq(S.blocking_findings,[])&&eq(S.source_corrections,[])&&eq(S.source,M.targets[0].source)&&eq(S.audit,M.targets[0].audit));\nck(\"positive123 binding with no unbound slot\",B.status===\"READY_EXACT123_ORIGINALS_NO_REBUILD\"&&B.actual_admission_bound===true&&eq(B.required_pending_bindings,[])&&B.accepted_original_count===123&&B.historical_original_count===122&&B.new_definition_original_count===1&&B.new_definition_theorem_credit===0);\nck(\"provider exact schema and historical null retained\",P.schema===\"P196.R94.C320.recovered123-provider.v1\"&&P.status===\"ACTUAL123_RESTORE_ONLY_BYTES_BOUND\"&&P.proof_reexecutions===0&&P.independent_intake===null&&eq(P.counts,{historical:122,definition:1,total:123,new_theorem_credit:0}));\nck(\"provider historical identity joins\",P.source_commit===C.historical.candidate&&eq(P.old_READY,C.historical.READY)&&eq(P.old_intake,B.historical_intake));\nconst pm=new Map(P.modules.map(r=>[r.module,r]));\nck(\"123 complete provider module set\",pm.size===123&&P.modules.length===123&&eq([...pm.keys()].sort(),[...originals].sort())&&originals.size===123);\nck(\"single archive exact immutable identity\",B.archive.format===\"zip\"&&!B.archive.parent&&B.archive.parts.length===1&&B.archive.bytes===36309576&&B.archive.sha256===\"7e7937cbbe9d7a031626a94bebc373286578aaf2364fb5d3e210a6b40dc3b27b\");\ninFiles(B.archive.parts[0],\"single original ZIP metadata only\");\nck(\"single archive part whole identity\",B.archive.parts[0].bytes===B.archive.bytes&&B.archive.parts[0].sha256===B.archive.sha256&&B.archive.parts[0].blob===\"e28a08f0b30a735a1f8e76f525367468607f488c\");\nck(\"original123 order/roots match contract\",eq(B.selected_original_order,C.graph.accepted_topological_order)&&eq(B.requested_roots,C.graph.requested_roots)&&B.requested_roots.length===9&&eq(B.module_members.map(r=>r.module),B.selected_original_order)&&B.module_members.length===123);\nconst imports=new Map();\nfor(const r of B.module_members){\n const p=pm.get(r.module),legacy=p.kind!==\"ACTUAL_VERIFIED_RELOCATED_DEFINITION_ORIGINAL\";\n const canonical=legacy?p.historical_READY_row:p;\n imports.set(r.module,legacy?canonical.direct_imports:p.direct_imports);\n const noFresh=legacy?p.source_recompiled===false&&p.object_replayed===false&&p.new_mathematical_acceptance===false:p.source_recompiled_in_recovery===false&&p.object_replayed_in_recovery===false&&p.new_theorem_credit===0;\n const source=legacy?canonical.source:p.archive_members.source,object=legacy?canonical.object:p.archive_members.object;\n ck(\"original source/object transport tuple \"+r.module,noFresh&&sameTuple(r.source,source)&&sameTuple(r.object,object)&&[\"source\",\"object\"].every(k=>r[k].archive_id===B.archive.id&&validPath(r[k].member)));\n}\nck(\"two original trace routes retained\",B.module_members.filter(r=>r.trace).length===2&&B.module_members.filter(r=>r.trace).every(r=>r.trace.archive_id===B.archive.id&&validPath(r.trace.member)&&sameTuple(r.trace,pm.get(r.module).historical_READY_row.trace)));\nconst reached=new Set(),active=new Set();let cycle=false,missing=false;\nfunction visit(n){if(reached.has(n))return;if(active.has(n)){cycle=true;return;}if(!imports.has(n)){missing=true;return;}active.add(n);for(const d of imports.get(n))if(d.startsWith(\"P196.\"))visit(d);active.delete(n);reached.add(n);}\nfor(const n of B.requested_roots)visit(n);\nck(\"single archive restores exact reachable123\",!cycle&&!missing&&eq([...reached].sort(),[...originals].sort()));\nck(\"original module order is topological\",B.selected_original_order.every((n,i)=>imports.get(n).filter(d=>d.startsWith(\"P196.\")).every(d=>B.selected_original_order.indexOf(d)<i)));\nck(\"successful definition is retained and excluded from fresh targets\",!names.includes(B.definition.module)&&eq(B.definition.source,C.successful_definition_historical_target.source)&&eq(B.definition.audit,C.successful_definition_historical_target.audit)&&eq(B.definition.imports,C.successful_definition_historical_target.imports)&&B.definition.full_explicit_inputs===102&&B.definition.endpoints.length===7);\nck(\"definition provider pointer is actual full row\",eq(get(P,B.definition.provider_pointer),B.definition.provider_record)&&eq(B.definition.provider_record,pm.get(B.definition.module)));\nfor(const [label,p] of [[\"historical intake\",B.historical_intake_member],[\"historical preflight\",B.historical_preflight_member],[\"historical postcheck\",B.historical_postcheck_member],[\"runtime\",B.runtime_identity_member],[\"runtime download\",B.runtime_download_member],[\"official checker\",B.official_checker_member],...[\"acceptance\",\"source\",\"object\",\"audit\",\"audit_object\"].map(k=>[\"definition \"+k,B.definition[k+\"_member\"]]),...Object.entries(B.definition.stages).flatMap(([n,o])=>Object.entries(o).filter(([k])=>k===\"record\"||k===\"log\").map(([k,p])=>[n+\" \"+k,p]))]){\n ck(\"archive accessor route \"+label,p.archive_id===B.archive.id&&validPath(p.member)&&Number.isInteger(p.bytes)&&/^[0-9a-f]{64}$/.test(p.sha256));\n}\nconst gate=C.new_gate_directory.replace(/\\/?$/,\"/\");\nconst aliasSources=[[\"run_gate.py\",\"wrapper\"],[\"persist.py\",\"publisher\"],[\"dependency-carriers.json\",\"recovery_binding\"],[\"target-registry.json\",\"registry\"]];\nfor(const [file,role] of aliasSources)ck(\"operative alias \"+file,F.has(gate+file)&&pinEq(F.get(gate+file),H.selected_output_pins[role]));\nck(\"new manifest self excluded from its file map\",!F.has(gate+\"gate_manifest.json\")&&!F.has(C.new_workflow_alias));\nck(\"actual assembly pin matched\",pinEq(M.actual_assembly,boxes.assembly.pin)&&F.has(M.actual_assembly.path)&&pinEq(F.get(M.actual_assembly.path),boxes.assembly.pin));\nck(\"rendered workflow one actual digest\",T.split(\"__P196_MANIFEST_SHA256__\").length===2&&W===T.replace(\"__P196_MANIFEST_SHA256__\",boxes.manifest.pin.sha256)&&W.replace(boxes.manifest.pin.sha256,\"__P196_MANIFEST_SHA256__\")===T);\nck(\"actual workflow terminal18\",W.includes('assert acceptance[\"endpoint_count\"]==18 and acceptance[\"canonical_verifier_invoked\"] is False')&&!W.includes('acceptance[\"endpoint_count\"]==25'));\nconst watch=W.slice(0,W.indexOf(\"jobs:\")).split(\"\\n\").filter(s=>/^\\s+- '/.test(s)).map(s=>s.trim().slice(3,-1));\nconst expectedWatch=[gate+\"**\",...M.targets.flatMap(r=>[r.source.path,r.audit.path]),C.new_workflow_alias];\nck(\"32 exact ordered workflow watches\",watch.length===32&&eq(watch,expectedWatch)&&new Set(watch).size===32);\nconst sparse=W.match(/sparse-checkout: \\|\\n([\\s\\S]*?)\\n\\s+sparse-checkout-cone-mode:/)[1].split(\"\\n\").map(x=>x.trim()).filter(Boolean);\nconst covered=p=>!p.includes(\"/\")||sparse.some(s=>p===s||p.startsWith(s+\"/\"));\nck(\"all90 file-map paths covered by sparse checkout\",M.files.every(p=>covered(p.path)));\nconst cached=H.historical_preservation.cached_pin_qualification;\nck(\"15 historical cache pin paths stay mounted without reads\",cached.count===15&&cached.pins.length===15&&cached.pins.reduce((n,p)=>n+p.bytes,0)===11960548&&cached.pins.every(p=>validPath(p.path)&&covered(p.path)));\nck(\"fixture isolated process before restore\",W.includes('python3 -B \"research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c269-legacy-r1-transport-offline-synthetic-tests.py.txt\" \"research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c269-legacy-r1-git-blob-transport.py\"')&&W.indexOf(\"legacy-r1-transport-offline-synthetic-tests.py.txt\")<W.indexOf('\"$P196_PACKET/run_gate.py\" restore'));\nck(\"workflow parses current Python before execution\",W.includes('ast.parse((packet/name).read_text(),filename=name)'));\nck(\"historical validation precedes every stage\",wrapper.includes('        c321_binding()\\n        with current_context():')&&wrapper.includes('    with historical_context():\\n        OLD.next16_runtime122_binding()'));\nck(\"historical restore/verify not dispatched\",!wrapper.includes(\"OLD.restore(\")&&!wrapper.includes(\"OLD.verify(\"));\nck(\"current context restores old globals in finally\",wrapper.includes(\"finally:\\n        (OLD.MANIFEST,OLD.DEPS,OLD.TARGETS,OLD.OUT,OLD.WORK,OLD.SOURCES,OLD.OBJECTS,OLD.AUDITS,OLD.ARCHIVES)=current\"));\nck(\"frozen proof-loop size retained as reviewed\",A.proof_loop_bytes===3310&&pinEq(D.reviewed_wrapper,boxes.wrapper.pin));\nck(\"construction606 is recorded separately\",R.check_count===606&&R.all_checks_pass===true&&R.complete_check_results.length===606&&R.complete_check_results.every(r=>r.pass===true));\nck(\"constructor additions/currentfiles\",R.addition_count===68&&R.modification_count===0&&R.deletion_count===0&&R.current_runtime_files===90&&R.actual_additions.length===68);\nfor(const n of [\"assembly\",\"manifest\",\"workflow\"])ck(\"actual constructed output identity \"+n,pinEq(R.output_pins[n],boxes[n].pin));\nck(\"actual source checkpoint fixed descendant\",M.parent.commit===\"20019652b3ee1c0d40654fface2d87b525df6384\"&&M.parent.tree===\"30da5ed8cf4c9481ed8368ebef890f186c2b7aaa\"&&M.source_checkpoint.sole_parent===\"cf3e7efac94c563bf199c1f0879cf1a22460f6cd\");\nreturn {schema:\"P196_C321_REMAINING15_ACTUAL_RUNTIME_AUTHOR_JOINS_V1\",author:\"verification_route\",scope:C.scope,subject_manifest:boxes.manifest.pin,subject_workflow:boxes.workflow.pin,check_count:rows.length,all_checks_pass:failures.length===0,complete_check_results:rows,blocking_findings:failures,subject_corrections:[],attribution:{kind:\"AUTHOR_RUNTIME_BINDING_CHECK\",independent_DATA:false,independent_FINAL:false,whole_old_manifest_rehydrated:false,root_actual_tree_review:\"EXTERNAL\",preserved_SOURCE65_and_BP1922_and_BP3066:\"EXTERNAL_AUTHORITY_NOT_REPEATED\"},execution:{JavaScript:\"EXECUTED\",Python:\"NOT_RUN\",Lean:\"NOT_RUN\",archive_body_reads:0,object_body_reads:0,original_endpoint_calls:0,ref_actions:0},p196:\"UNRESOLVED\"};\n})",
+  "old_result": {
+    "schema": "P196_C321_REMAINING15_ACTUAL_RUNTIME_AUTHOR_JOINS_V1",
+    "author": "verification_route",
+    "scope": {
+      "fresh_modules": 15,
+      "theorem_endpoints": 18,
+      "full_explicit_inputs": 146,
+      "restore_only_originals": 123,
+      "historical_originals": 122,
+      "successful_relocated_definition_original": 1,
+      "relocated_definition_new_theorem_credit": 0,
+      "project_nodes": 138,
+      "project_edges": 234
+    },
+    "subject_manifest": {
+      "blob": "cdf838c450a9a43d28b5e7a690293a0d26b04e33",
+      "bytes": 151532,
+      "sha256": "4e6c329686e7b178f8abf0237863bc7367f9bd6d6ae875fcda403d3eea08f992"
+    },
+    "subject_workflow": {
+      "blob": "e3b44279aa45208e3c29b71a7a4142da1b84ed62",
+      "bytes": 13962,
+      "sha256": "0e47a4848e37861ee23509719b4461dc7c6dbbe29d60c8ae245ed7871026cc4b"
+    },
+    "check_count": 366,
+    "all_checks_pass": false,
+    "complete_check_results": [
+      {
+        "label": "exact ordinary input manifest",
+        "pass": true
+      },
+      {
+        "label": "exact ordinary input workflow",
+        "pass": true
+      },
+      {
+        "label": "exact ordinary input assembly",
+        "pass": true
+      },
+      {
+        "label": "exact ordinary input result",
+        "pass": true
+      },
+      {
+        "label": "exact ordinary input binding",
+        "pass": true
+      },
+      {
+        "label": "exact ordinary input contract",
+        "pass": true
+      },
+      {
+        "label": "exact ordinary input DATA",
+        "pass": true
+      },
+      {
+        "label": "exact ordinary input registry",
+        "pass": true
+      },
+      {
+        "label": "exact ordinary input wrapper",
+        "pass": true
+      },
+      {
+        "label": "exact ordinary input provider",
+        "pass": true
+      },
+      {
+        "label": "exact ordinary input clock_peer",
+        "pass": true
+      },
+      {
+        "label": "exact ordinary input recovery",
+        "pass": true
+      },
+      {
+        "label": "exact ordinary input root_intake",
+        "pass": true
+      },
+      {
+        "label": "exact ordinary input independent_intake",
+        "pass": true
+      },
+      {
+        "label": "exact ordinary input workflow_template",
+        "pass": true
+      },
+      {
+        "label": "exact ordinary input handoff",
+        "pass": true
+      },
+      {
+        "label": "90 unique current file-map paths",
+        "pass": true
+      },
+      {
+        "label": "all current file pins normalized and typed",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join wrapper embedded complete contract",
+        "pass": true
+      },
+      {
+        "label": "embedded contract exact current contract",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join historical runner",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join historical manifest",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join historical READY",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join historical registry",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join historical workflow",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join historical persist",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join actual recovery binding",
+        "pass": true
+      },
+      {
+        "label": "actual recovery binding equals reviewed binding",
+        "pass": true
+      },
+      {
+        "label": "literal 15 targets and full counts",
+        "pass": true
+      },
+      {
+        "label": "literal execution contract",
+        "pass": true
+      },
+      {
+        "label": "expected public execution counts",
+        "pass": true
+      },
+      {
+        "label": "accepted proofs remain restore-only",
+        "pass": true
+      },
+      {
+        "label": "canonical gate remains separate",
+        "pass": true
+      },
+      {
+        "label": "exact retained resource caps",
+        "pass": true
+      },
+      {
+        "label": "exact official runtime tuple",
+        "pass": true
+      },
+      {
+        "label": "fresh modules unique and disjoint from123",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.ActualSuppliedTwentySixWidthClock source",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.ActualSuppliedTwentySixWidthClock audit",
+        "pass": true
+      },
+      {
+        "label": "topological actual target P196.Direct196Nongrowth.ActualSuppliedTwentySixWidthClock",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.ActualTailZeroZeroGrowingBoundary source",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.ActualTailZeroZeroGrowingBoundary audit",
+        "pass": true
+      },
+      {
+        "label": "topological actual target P196.Direct196Nongrowth.ActualTailZeroZeroGrowingBoundary",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.ElevenSevenTwoElevenIncoming source",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.ElevenSevenTwoElevenIncoming audit",
+        "pass": true
+      },
+      {
+        "label": "topological actual target P196.Direct196Nongrowth.ElevenSevenTwoElevenIncoming",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.FiveThirteenTenFifteenIncoming source",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.FiveThirteenTenFifteenIncoming audit",
+        "pass": true
+      },
+      {
+        "label": "topological actual target P196.Direct196Nongrowth.FiveThirteenTenFifteenIncoming",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.CanonicalTwoNineNineGrowingIncomingChain source",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.CanonicalTwoNineNineGrowingIncomingChain audit",
+        "pass": true
+      },
+      {
+        "label": "topological actual target P196.Direct196Nongrowth.CanonicalTwoNineNineGrowingIncomingChain",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.TwoSixteenFourteenSeventeenIncoming source",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.TwoSixteenFourteenSeventeenIncoming audit",
+        "pass": true
+      },
+      {
+        "label": "topological actual target P196.Direct196Nongrowth.TwoSixteenFourteenSeventeenIncoming",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.CanonicalTwoNineNineNongrowingFourthIncoming source",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.CanonicalTwoNineNineNongrowingFourthIncoming audit",
+        "pass": true
+      },
+      {
+        "label": "topological actual target P196.Direct196Nongrowth.CanonicalTwoNineNineNongrowingFourthIncoming",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.FourteenEightSeventeenIncoming source",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.FourteenEightSeventeenIncoming audit",
+        "pass": true
+      },
+      {
+        "label": "topological actual target P196.Direct196Nongrowth.FourteenEightSeventeenIncoming",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.CanonicalTwoNineNineGrowingFourthIncoming source",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.CanonicalTwoNineNineGrowingFourthIncoming audit",
+        "pass": true
+      },
+      {
+        "label": "topological actual target P196.Direct196Nongrowth.CanonicalTwoNineNineGrowingFourthIncoming",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.CanonicalSevenFourOne source",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.CanonicalSevenFourOne audit",
+        "pass": true
+      },
+      {
+        "label": "topological actual target P196.Direct196Nongrowth.CanonicalSevenFourOne",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.CanonicalSevenFourFive source",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.CanonicalSevenFourFive audit",
+        "pass": true
+      },
+      {
+        "label": "topological actual target P196.Direct196Nongrowth.CanonicalSevenFourFive",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.CanonicalSevenEightEleven source",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.CanonicalSevenEightEleven audit",
+        "pass": true
+      },
+      {
+        "label": "topological actual target P196.Direct196Nongrowth.CanonicalSevenEightEleven",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.CanonicalSevenFourEightFamily source",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.CanonicalSevenFourEightFamily audit",
+        "pass": true
+      },
+      {
+        "label": "topological actual target P196.Direct196Nongrowth.CanonicalSevenFourEightFamily",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.CanonicalTwoNineNineFourthForcedNongrowing source",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.CanonicalTwoNineNineFourthForcedNongrowing audit",
+        "pass": true
+      },
+      {
+        "label": "topological actual target P196.Direct196Nongrowth.CanonicalTwoNineNineFourthForcedNongrowing",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.CanonicalTwoNineNineNongrowingIncomingChain source",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join P196.Direct196Nongrowth.CanonicalTwoNineNineNongrowingIncomingChain audit",
+        "pass": true
+      },
+      {
+        "label": "topological actual target P196.Direct196Nongrowth.CanonicalTwoNineNineNongrowingIncomingChain",
+        "pass": true
+      },
+      {
+        "label": "whole138-node ordering",
+        "pass": true
+      },
+      {
+        "label": "registry targets and18 endpoints exact",
+        "pass": true
+      },
+      {
+        "label": "source authority rows retain target order",
+        "pass": true
+      },
+      {
+        "label": "selected source authority tuple P196.Direct196Nongrowth.ActualSuppliedTwentySixWidthClock",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join current source authority P196.Direct196Nongrowth.ActualSuppliedTwentySixWidthClock",
+        "pass": true
+      },
+      {
+        "label": "selected source authority tuple P196.Direct196Nongrowth.ActualTailZeroZeroGrowingBoundary",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join current source authority P196.Direct196Nongrowth.ActualTailZeroZeroGrowingBoundary",
+        "pass": true
+      },
+      {
+        "label": "selected source authority tuple P196.Direct196Nongrowth.ElevenSevenTwoElevenIncoming",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join current source authority P196.Direct196Nongrowth.ElevenSevenTwoElevenIncoming",
+        "pass": true
+      },
+      {
+        "label": "selected source authority tuple P196.Direct196Nongrowth.FiveThirteenTenFifteenIncoming",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join current source authority P196.Direct196Nongrowth.FiveThirteenTenFifteenIncoming",
+        "pass": true
+      },
+      {
+        "label": "selected source authority tuple P196.Direct196Nongrowth.CanonicalTwoNineNineGrowingIncomingChain",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join current source authority P196.Direct196Nongrowth.CanonicalTwoNineNineGrowingIncomingChain",
+        "pass": true
+      },
+      {
+        "label": "selected source authority tuple P196.Direct196Nongrowth.TwoSixteenFourteenSeventeenIncoming",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join current source authority P196.Direct196Nongrowth.TwoSixteenFourteenSeventeenIncoming",
+        "pass": true
+      },
+      {
+        "label": "selected source authority tuple P196.Direct196Nongrowth.CanonicalTwoNineNineNongrowingFourthIncoming",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join current source authority P196.Direct196Nongrowth.CanonicalTwoNineNineNongrowingFourthIncoming",
+        "pass": true
+      },
+      {
+        "label": "selected source authority tuple P196.Direct196Nongrowth.FourteenEightSeventeenIncoming",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join current source authority P196.Direct196Nongrowth.FourteenEightSeventeenIncoming",
+        "pass": true
+      },
+      {
+        "label": "selected source authority tuple P196.Direct196Nongrowth.CanonicalTwoNineNineGrowingFourthIncoming",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join current source authority P196.Direct196Nongrowth.CanonicalTwoNineNineGrowingFourthIncoming",
+        "pass": true
+      },
+      {
+        "label": "selected source authority tuple P196.Direct196Nongrowth.CanonicalSevenFourOne",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join current source authority P196.Direct196Nongrowth.CanonicalSevenFourOne",
+        "pass": true
+      },
+      {
+        "label": "selected source authority tuple P196.Direct196Nongrowth.CanonicalSevenFourFive",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join current source authority P196.Direct196Nongrowth.CanonicalSevenFourFive",
+        "pass": true
+      },
+      {
+        "label": "selected source authority tuple P196.Direct196Nongrowth.CanonicalSevenEightEleven",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join current source authority P196.Direct196Nongrowth.CanonicalSevenEightEleven",
+        "pass": true
+      },
+      {
+        "label": "selected source authority tuple P196.Direct196Nongrowth.CanonicalSevenFourEightFamily",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join current source authority P196.Direct196Nongrowth.CanonicalSevenFourEightFamily",
+        "pass": true
+      },
+      {
+        "label": "selected source authority tuple P196.Direct196Nongrowth.CanonicalTwoNineNineFourthForcedNongrowing",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join current source authority P196.Direct196Nongrowth.CanonicalTwoNineNineFourthForcedNongrowing",
+        "pass": true
+      },
+      {
+        "label": "selected source authority tuple P196.Direct196Nongrowth.CanonicalTwoNineNineNongrowingIncomingChain",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join current source authority P196.Direct196Nongrowth.CanonicalTwoNineNineNongrowingIncomingChain",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join exact source parser",
+        "pass": true
+      },
+      {
+        "label": "source parser retained tuple",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join root_provider",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join historical_intake",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join historical_preflight",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join historical_postcheck",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join archive_index",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join recovery",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join definition acceptance",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join definition provider",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join clock SOURCE65",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join whole DATA",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join admission authority recovery",
+        "pass": true
+      },
+      {
+        "label": "authority nonempty unique assertions recovery",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion recovery/status",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion recovery/native_source_commit",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion recovery/original_artifact",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion recovery/native_invocations",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion recovery/compiler_invocations",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion recovery/kernel_replay_invocations",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join admission authority root_intake",
+        "pass": true
+      },
+      {
+        "label": "authority nonempty unique assertions root_intake",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion root_intake/schema",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion root_intake/status",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion root_intake/all_checks_pass",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion root_intake/check_count",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion root_intake/blocking_findings",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion root_intake/subject_corrections",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion root_intake/source_corrections",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion root_intake/total_restore_only_providers",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion root_intake/new_theorem_credit",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion root_intake/old_proof_reexecutions",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join admission authority independent_intake",
+        "pass": true
+      },
+      {
+        "label": "authority nonempty unique assertions independent_intake",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion independent_intake/schema",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion independent_intake/reviewer",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion independent_intake/genuine_independent_intake",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion independent_intake/status",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion independent_intake/all_checks_pass",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion independent_intake/check_count",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion independent_intake/assessment_count",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion independent_intake/blocking_findings",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion independent_intake/source_corrections",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion independent_intake/subject_corrections",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion independent_intake/selected_provider",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion independent_intake/reviewed_provider",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion independent_intake/reviewed_root_intake",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion independent_intake/counts",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion independent_intake/accepted_module_names",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion independent_intake/evidence/commit",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion independent_intake/evidence/tree",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion independent_intake/evidence/parent",
+        "pass": true
+      },
+      {
+        "label": "actual authority assertion independent_intake/evidence/counts",
+        "pass": true
+      },
+      {
+        "label": "DATA exact pin",
+        "pass": true
+      },
+      {
+        "label": "actual DATA assertion /reviewer",
+        "pass": true
+      },
+      {
+        "label": "actual DATA assertion /genuine_independent_DATA",
+        "pass": true
+      },
+      {
+        "label": "actual DATA assertion /whole_DATA",
+        "pass": true
+      },
+      {
+        "label": "actual DATA assertion /all_checks_pass",
+        "pass": true
+      },
+      {
+        "label": "actual DATA assertion /check_count",
+        "pass": true
+      },
+      {
+        "label": "actual DATA assertion /blocking_findings",
+        "pass": true
+      },
+      {
+        "label": "actual DATA assertion /subject_corrections",
+        "pass": true
+      },
+      {
+        "label": "actual DATA assertion /scope",
+        "pass": true
+      },
+      {
+        "label": "actual DATA assertion /reviewed_handoff",
+        "pass": true
+      },
+      {
+        "label": "actual DATA assertion /reviewed_wrapper",
+        "pass": true
+      },
+      {
+        "label": "actual DATA assertion /reviewed_recovery_binding",
+        "pass": true
+      },
+      {
+        "label": "actual DATA assertion /reviewed_proposal",
+        "pass": true
+      },
+      {
+        "label": "actual DATA assertion /reviewed_output_pins",
+        "pass": true
+      },
+      {
+        "label": "genuine DATA scope and subject joins",
+        "pass": true
+      },
+      {
+        "label": "selected7 unchanged through DATA/H",
+        "pass": true
+      },
+      {
+        "label": "clock65 actual source/audit",
+        "pass": true
+      },
+      {
+        "label": "positive123 binding with no unbound slot",
+        "pass": true
+      },
+      {
+        "label": "provider exact schema and historical null retained",
+        "pass": true
+      },
+      {
+        "label": "provider historical identity joins",
+        "pass": true
+      },
+      {
+        "label": "123 complete provider module set",
+        "pass": true
+      },
+      {
+        "label": "single archive exact immutable identity",
+        "pass": true
+      },
+      {
+        "label": "literal file-map join single original ZIP metadata only",
+        "pass": true
+      },
+      {
+        "label": "single archive part whole identity",
+        "pass": true
+      },
+      {
+        "label": "original123 order/roots match contract",
+        "pass": true
+      },
+      {
+        "label": "original source/object transport tuple P196.Foundations.LychrelDigitSums",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Prefix10171.Branch1279.PhysicalTransport",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.ThreeElevenFifteenSixOlderIncoming",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.ThreeHeadTwoOlderSecondBound",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.FourteenCorrelatedTwoOlderIncoming",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.FourteenCorrelatedTailIncoming",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.FourteenCorrelatedTailPredecessorPorts",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.FourteenCorrelatedTailOneOlderIncoming",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.ThreeFourFourteenTwoOlderObstruction",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.SixZeroFourteenThreeOlderSteps",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.SixFiveFourEightSixOlderSteps",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.SixZeroEighteenThreeOlderIncoming",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.ThreeFourNineTwoOlderIncoming",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.CorrelatedTailHistoryData",
+        "pass": true
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.ThreeOneSixteenEighteenIncoming",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.OneTenSeventeenEighteenTwoOlderIncoming",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.TwoNineEvenThirdOlderGrowth",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.FiveNineFourEightNineIncoming",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.TwoNineNineGrowingIncoming",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.Earlier100SecondColumn",
+        "pass": true
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.Earlier100Actual196",
+        "pass": true
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.Earlier100AgePruning",
+        "pass": true
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent104P620Witness.PrefixCertificate",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent104P620Witness.PrefixInverse",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent104P620Witness.LongRowsBase",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent104P620Witness.FastInverse",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent104P620Witness.FastRowsBase",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent117P2641.Agent124FastPred",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.ZeroGapA",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.ZeroGapB",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent104P620Witness.ActualPrefix",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.ZeroGapBActual",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.ZeroGapAActual",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent104P620Witness.PalindromeBridge",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent104P620Witness.ShortBoundary",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent104P620Witness.Agent124PrefixK",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.ZeroGapBWhole",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.ZeroGapAWhole",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.ZeroGapAImageWidth",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent117P2641.Agent124PrefixR",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent117P2641.Agent124CodeCert",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent124ForwardInvariant.A124W3Data000",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent124ForwardInvariant.A124W3Data001",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent124ForwardInvariant.A124W3Tree",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent117P2641.Agent124LeadOne",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent117P2641.Agent124PrefixL",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent124ForwardInvariant.Agent124Forward",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent124ForwardInvariant.A124W3Fwd000",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent124ForwardInvariant.A124W3Fwd001",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent124ForwardInvariant.A124W3Fwd002",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent124ForwardInvariant.A124W3Fwd003",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent124ForwardInvariant.A124W3Branch",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent124ForwardInvariant.A124W3Final",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.ForwardPrefix",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix11011",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix1011Fifth",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Boundary",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix10101SixthData",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix10101SixthRows0",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix10101SixthRows1",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix10101SixthRows2",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix10101SixthRows3",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix10101SixthShort",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix10101Sixth",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix1100Sixth",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.DigitBoundary",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.SixthBoundary",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhData",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows0",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows1",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows2",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows3",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows4",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows5",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows6",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows7",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows8",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows9",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows10",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows11",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows12",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows13",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows14",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows15",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhShortBase",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhShortSlices0",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhShortSlices1",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhShortSlices2",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhShortSlices3",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhShortSlices4",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhShortSlices5",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhShortSlices6",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhShortSlices7",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhShortSlices8",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhShortSlices9",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhShort",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001Seventh",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.SeventhBoundary",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.ZeroGapCoverage",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.ZeroGap196",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.ZeroGapBImageWidth",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.ZeroGap196Strong",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.ZeroGapASecond",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.ZeroGapASecondActual",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Actual196BSecondNongrowingElevenAncestryCore",
+        "pass": true
+      },
+      {
+        "label": "original source/object transport tuple P196.Actual196BSecondNongrowingRootOneGrowingRestriction",
+        "pass": true
+      },
+      {
+        "label": "original source/object transport tuple P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness",
+        "pass": true
+      },
+      {
+        "label": "original source/object transport tuple P196.Actual196BSecondNongrowingRootOneLowReturnObstruction",
+        "pass": true
+      },
+      {
+        "label": "original source/object transport tuple P196.Actual196BSecondNongrowingRootOneThreeStepMode",
+        "pass": true
+      },
+      {
+        "label": "original source/object transport tuple P196.Actual196BSecondNongrowingRootOneLowFourStepMode",
+        "pass": true
+      },
+      {
+        "label": "original source/object transport tuple P196.Actual196BSecondNongrowingRootOneLowFourthRowShape",
+        "pass": true
+      },
+      {
+        "label": "original source/object transport tuple P196.Actual196BSecondNongrowingRootOneLowZeroFifthRow",
+        "pass": true
+      },
+      {
+        "label": "original source/object transport tuple P196.Actual196BSecondNongrowingRootOneLowFifthContinuation",
+        "pass": true
+      },
+      {
+        "label": "original source/object transport tuple P196.Actual196BSecondNongrowingRootOneLowFifthFirstPort",
+        "pass": true
+      },
+      {
+        "label": "original source/object transport tuple P196.Actual196FourteenSourceNineReturnSlice01",
+        "pass": true
+      },
+      {
+        "label": "original source/object transport tuple P196.Actual196FourteenSourceNineReturnSlice02",
+        "pass": true
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.OneZeroThirdLower",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.SixteenOneFiveOlderExclusion",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.TwoNineNineNongrowingIncoming",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.OneFourNineIncoming",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.TenThreeTwelveSixFifteenIncoming",
+        "pass": false
+      },
+      {
+        "label": "two original trace routes retained",
+        "pass": false
+      },
+      {
+        "label": "single archive restores exact reachable123",
+        "pass": true
+      },
+      {
+        "label": "original module order is topological",
+        "pass": true
+      },
+      {
+        "label": "successful definition is retained and excluded from fresh targets",
+        "pass": true
+      },
+      {
+        "label": "definition provider pointer is actual full row",
+        "pass": true
+      },
+      {
+        "label": "archive accessor route historical intake",
+        "pass": true
+      },
+      {
+        "label": "archive accessor route historical preflight",
+        "pass": true
+      },
+      {
+        "label": "archive accessor route historical postcheck",
+        "pass": true
+      },
+      {
+        "label": "archive accessor route runtime",
+        "pass": true
+      },
+      {
+        "label": "archive accessor route runtime download",
+        "pass": true
+      },
+      {
+        "label": "archive accessor route official checker",
+        "pass": true
+      },
+      {
+        "label": "archive accessor route definition acceptance",
+        "pass": true
+      },
+      {
+        "label": "archive accessor route definition source",
+        "pass": true
+      },
+      {
+        "label": "archive accessor route definition object",
+        "pass": true
+      },
+      {
+        "label": "archive accessor route definition audit",
+        "pass": true
+      },
+      {
+        "label": "archive accessor route definition audit_object",
+        "pass": true
+      },
+      {
+        "label": "archive accessor route compile-CorrelatedTailHistoryData record",
+        "pass": true
+      },
+      {
+        "label": "archive accessor route compile-CorrelatedTailHistoryData log",
+        "pass": true
+      },
+      {
+        "label": "archive accessor route compile-CorrelatedTailHistoryData ordinary_record",
+        "pass": false
+      },
+      {
+        "label": "archive accessor route compile-CorrelatedTailHistoryData ordinary_log",
+        "pass": false
+      },
+      {
+        "label": "archive accessor route official-replay-CorrelatedTailHistoryData record",
+        "pass": true
+      },
+      {
+        "label": "archive accessor route official-replay-CorrelatedTailHistoryData log",
+        "pass": true
+      },
+      {
+        "label": "archive accessor route official-replay-CorrelatedTailHistoryData ordinary_record",
+        "pass": false
+      },
+      {
+        "label": "archive accessor route official-replay-CorrelatedTailHistoryData ordinary_log",
+        "pass": false
+      },
+      {
+        "label": "archive accessor route imported-type-audit-CorrelatedTailHistoryData record",
+        "pass": true
+      },
+      {
+        "label": "archive accessor route imported-type-audit-CorrelatedTailHistoryData log",
+        "pass": true
+      },
+      {
+        "label": "archive accessor route imported-type-audit-CorrelatedTailHistoryData ordinary_record",
+        "pass": false
+      },
+      {
+        "label": "archive accessor route imported-type-audit-CorrelatedTailHistoryData ordinary_log",
+        "pass": false
+      },
+      {
+        "label": "operative alias run_gate.py",
+        "pass": true
+      },
+      {
+        "label": "operative alias persist.py",
+        "pass": true
+      },
+      {
+        "label": "operative alias dependency-carriers.json",
+        "pass": true
+      },
+      {
+        "label": "operative alias target-registry.json",
+        "pass": true
+      },
+      {
+        "label": "new manifest self excluded from its file map",
+        "pass": true
+      },
+      {
+        "label": "actual assembly pin matched",
+        "pass": true
+      },
+      {
+        "label": "rendered workflow one actual digest",
+        "pass": true
+      },
+      {
+        "label": "actual workflow terminal18",
+        "pass": true
+      },
+      {
+        "label": "32 exact ordered workflow watches",
+        "pass": true
+      },
+      {
+        "label": "all90 file-map paths covered by sparse checkout",
+        "pass": true
+      },
+      {
+        "label": "15 historical cache pin paths stay mounted without reads",
+        "pass": true
+      },
+      {
+        "label": "fixture isolated process before restore",
+        "pass": true
+      },
+      {
+        "label": "workflow parses current Python before execution",
+        "pass": true
+      },
+      {
+        "label": "historical validation precedes every stage",
+        "pass": true
+      },
+      {
+        "label": "historical restore/verify not dispatched",
+        "pass": true
+      },
+      {
+        "label": "current context restores old globals in finally",
+        "pass": true
+      },
+      {
+        "label": "frozen proof-loop size retained as reviewed",
+        "pass": true
+      },
+      {
+        "label": "construction606 is recorded separately",
+        "pass": true
+      },
+      {
+        "label": "constructor additions/currentfiles",
+        "pass": true
+      },
+      {
+        "label": "actual constructed output identity assembly",
+        "pass": true
+      },
+      {
+        "label": "actual constructed output identity manifest",
+        "pass": true
+      },
+      {
+        "label": "actual constructed output identity workflow",
+        "pass": true
+      },
+      {
+        "label": "actual source checkpoint fixed descendant",
+        "pass": true
+      }
+    ],
+    "blocking_findings": [
+      {
+        "label": "original source/object transport tuple P196.Foundations.LychrelDigitSums",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Prefix10171.Branch1279.PhysicalTransport",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.ThreeElevenFifteenSixOlderIncoming",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.ThreeHeadTwoOlderSecondBound",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.FourteenCorrelatedTwoOlderIncoming",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.FourteenCorrelatedTailIncoming",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.FourteenCorrelatedTailPredecessorPorts",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.FourteenCorrelatedTailOneOlderIncoming",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.ThreeFourFourteenTwoOlderObstruction",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.SixZeroFourteenThreeOlderSteps",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.SixFiveFourEightSixOlderSteps",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Actual196NongrowthAdjacency.IncomingPredecessorPrefix",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.SixZeroEighteenThreeOlderIncoming",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.ThreeFourNineTwoOlderIncoming",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.ThreeOneSixteenEighteenIncoming",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.OneTenSeventeenEighteenTwoOlderIncoming",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.TwoNineEvenThirdOlderGrowth",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.FiveNineFourEightNineIncoming",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.TwoNineNineGrowingIncoming",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent104P620Witness.PrefixCertificate",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent104P620Witness.PrefixInverse",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent104P620Witness.LongRowsBase",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent104P620Witness.FastInverse",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent104P620Witness.FastRowsBase",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent117P2641.Agent124FastPred",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.ZeroGapA",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.ZeroGapB",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent104P620Witness.ActualPrefix",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.ZeroGapBActual",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.ZeroGapAActual",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent104P620Witness.PalindromeBridge",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent104P620Witness.ShortBoundary",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent104P620Witness.Agent124PrefixK",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.ZeroGapBWhole",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.ZeroGapAWhole",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.ZeroGapAImageWidth",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent117P2641.Agent124PrefixR",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent117P2641.Agent124CodeCert",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent124ForwardInvariant.A124W3Data000",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent124ForwardInvariant.A124W3Data001",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent124ForwardInvariant.A124W3Tree",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent117P2641.Agent124LeadOne",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent117P2641.Agent124PrefixL",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent124ForwardInvariant.Agent124Forward",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent124ForwardInvariant.A124W3Fwd000",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent124ForwardInvariant.A124W3Fwd001",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent124ForwardInvariant.A124W3Fwd002",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent124ForwardInvariant.A124W3Fwd003",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent124ForwardInvariant.A124W3Branch",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Agent124ForwardInvariant.A124W3Final",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.ForwardPrefix",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix11011",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix1011Fifth",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Boundary",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix10101SixthData",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix10101SixthRows0",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix10101SixthRows1",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix10101SixthRows2",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix10101SixthRows3",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix10101SixthShort",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix10101Sixth",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix1100Sixth",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.DigitBoundary",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.SixthBoundary",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhData",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows0",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows1",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows2",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows3",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows4",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows5",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows6",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows7",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows8",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows9",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows10",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows11",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows12",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows13",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows14",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhRows15",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhShortBase",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhShortSlices0",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhShortSlices1",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhShortSlices2",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhShortSlices3",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhShortSlices4",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhShortSlices5",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhShortSlices6",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhShortSlices7",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhShortSlices8",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhShortSlices9",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001SeventhShort",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.Prefix101001Seventh",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.SeventhBoundary",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.ZeroGapCoverage",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.ZeroGap196",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.ZeroGapBImageWidth",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.ZeroGap196Strong",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.ZeroGapASecond",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Overflow.ZeroGapASecondActual",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.OneZeroThirdLower",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.SixteenOneFiveOlderExclusion",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.TwoNineNineNongrowingIncoming",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.OneFourNineIncoming",
+        "pass": false
+      },
+      {
+        "label": "original source/object transport tuple P196.Direct196Nongrowth.TenThreeTwelveSixFifteenIncoming",
+        "pass": false
+      },
+      {
+        "label": "two original trace routes retained",
+        "pass": false
+      },
+      {
+        "label": "archive accessor route compile-CorrelatedTailHistoryData ordinary_record",
+        "pass": false
+      },
+      {
+        "label": "archive accessor route compile-CorrelatedTailHistoryData ordinary_log",
+        "pass": false
+      },
+      {
+        "label": "archive accessor route official-replay-CorrelatedTailHistoryData ordinary_record",
+        "pass": false
+      },
+      {
+        "label": "archive accessor route official-replay-CorrelatedTailHistoryData ordinary_log",
+        "pass": false
+      },
+      {
+        "label": "archive accessor route imported-type-audit-CorrelatedTailHistoryData ordinary_record",
+        "pass": false
+      },
+      {
+        "label": "archive accessor route imported-type-audit-CorrelatedTailHistoryData ordinary_log",
+        "pass": false
+      }
+    ],
+    "subject_corrections": [],
+    "attribution": {
+      "kind": "AUTHOR_RUNTIME_BINDING_CHECK",
+      "independent_DATA": false,
+      "independent_FINAL": false,
+      "whole_old_manifest_rehydrated": false,
+      "root_actual_tree_review": "EXTERNAL",
+      "preserved_SOURCE65_and_BP1922_and_BP3066": "EXTERNAL_AUTHORITY_NOT_REPEATED"
+    },
+    "execution": {
+      "JavaScript": "EXECUTED",
+      "Python": "NOT_RUN",
+      "Lean": "NOT_RUN",
+      "archive_body_reads": 0,
+      "object_body_reads": 0,
+      "original_endpoint_calls": 0,
+      "ref_actions": 0
+    },
+    "p196": "UNRESOLVED"
+  },
+  "exact_inverse": true,
+  "subject_sources_changed": false
+}

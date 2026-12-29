@@ -1,0 +1,73 @@
+function reviewC321ActualFinal(i,U){
+"use strict";
+const checks=[],check=(label,pass)=>checks.push({label,pass:!!pass});
+const clean=p=>({path:p.path,blob:p.blob??p.git_blob_sha??p.git_blob,bytes:p.bytes,sha256:p.sha256});
+function auth(label,raw,p){check(label+" complete raw bytes",typeof raw==="string"&&U.bytes(raw)===p.bytes);check(label+" Git blob",U.git(raw)===p.blob);check(label+" SHA256",U.sha256(raw)===p.sha256);}
+for(const [k,p]of Object.entries(i.inputPins))auth("actual input "+k,i.raws[k],p);
+for(const [k,p]of Object.entries(i.outputPins))auth("actual output "+k,i.outputs[k],p);
+const M=JSON.parse(i.outputs.manifest),A=JSON.parse(i.outputs.assembly),R=JSON.parse(i.outputs.result),O=JSON.parse(i.raws.old_manifest),basis=JSON.parse(i.raws.parent_basis),table=JSON.parse(i.raws.parent_files),H=JSON.parse(i.raws.handoff),P=JSON.parse(i.raws.proposal),C=JSON.parse(i.raws.controls),K=JSON.parse(i.raws.contract),B=JSON.parse(i.raws.binding),D=JSON.parse(i.raws.DATA),registry=JSON.parse(i.raws.registry);
+const scope={fresh_modules:15,theorem_endpoints:18,full_explicit_inputs:146,restore_only_originals:123,historical_originals:122,successful_relocated_definition_original:1,relocated_definition_new_theorem_credit:0,project_nodes:138,project_edges:234};
+check("candidate commit exact",i.metadata.sha===i.candidate);
+check("candidate actual tree exact",i.metadata.tree.sha===i.tree&&i.diff.new_tree===i.tree);
+check("candidate sole fixed parent",i.metadata.parents.length===1&&i.metadata.parents[0].sha===basis.commit&&basis.commit==="20019652b3ee1c0d40654fface2d87b525df6384");
+check("parent actual tree",i.parentMetadata.sha===basis.commit&&i.parentMetadata.tree.sha===basis.tree&&i.diff.old_tree===basis.tree);
+check("parent descends from leased recovery",i.parentMetadata.parents.length===1&&i.parentMetadata.parents[0].sha===basis.expected_finite_ref&&basis.expected_finite_ref==="cf3e7efac94c563bf199c1f0879cf1a22460f6cd");
+check("finite ref still exact recovery",i.ref.object.sha===basis.expected_finite_ref&&i.ref.ref==="refs/heads/"+basis.finite_branch);
+check("whole tree diff has no modifications or deletions",i.diff.counts.MOD===0&&i.diff.counts.DEL===0);
+const adds=new Map(i.candidatePins.map(p=>[p.path,p]));
+check("unique exact addition inventory",adds.size===i.candidatePins.length&&adds.size===72&&i.diff.changes.length===72&&i.diff.counts.ADD===72);
+for(const d of i.diff.changes){const p=adds.get(d.path);check("actual ADD "+d.path,!!p&&d.kind==="ADD"&&d.old===null&&d.new.type==="blob"&&d.new.mode==="100644"&&d.new.sha===p.blob&&d.new.size===p.bytes);}
+const parent=new Map(table.map(p=>[p.path,clean(p)]));
+check("whole parent table exact count",table.length===15602&&parent.size===15602&&basis.managed_file_count===15602);
+check("whole normalized parent table exact digest",U.sha256(U.canonical(table.map(clean)))===basis.managed_file_table_sha256);
+check("all historical manifest files retained by whole-tree inverse",O.files.every(p=>U.eq(parent.get(p.path),clean(p)))&&i.diff.counts.MOD===0&&i.diff.counts.DEL===0);
+check("every candidate addition absent from whole parent table",i.candidatePins.every(p=>!parent.has(p.path)));
+for(const[k,p]of Object.entries(basis.historical_aliases)){const q=i.physical[p.path];check("literal historical operative alias "+k,U.eq(parent.get(p.path),clean(p))&&q&&q.sha===p.blob&&q.size===p.bytes&&q.mode==="100644"&&q.type==="blob");}
+for(const p of M.files){const q=i.physical[p.path];check("actual current runtime file "+p.path,!!q&&q.sha===p.blob&&q.size===p.bytes&&q.mode==="100644"&&q.type==="blob");}
+check("runtime file count unique",M.files.length===90&&new Set(M.files.map(p=>p.path)).size===90);
+const fm=new Map(M.files.map(p=>[p.path,p]));
+check("every required runtime pin exact",P.required_input_pins.every(p=>U.eq(fm.get(p.path),p)));
+check("assembly current file inventory exact",U.eq(M.files,[...A.current_runtime_input_pins,i.outputPins.assembly]));
+check("actual manifest acyclic",!M.files.some(p=>[i.outputPins.manifest.path,A.new_gate_directory+"gate_manifest.json",i.outputPins.workflow.path,A.new_workflow_alias].includes(p.path)));
+for(const p of [...A.fixed_new_aliases,{...i.outputPins.manifest,path:A.new_gate_directory+"gate_manifest.json"},{...i.outputPins.workflow,path:A.new_workflow_alias}]){check("separate operative ADD "+p.path,U.eq(adds.get(p.path),p));}
+check("current policy exact",U.eq(M.policy,O.policy)&&i.physical[M.policy.path].sha===M.policy.blob);
+for(const k of ["base_commit","finite_branch","runtime","policy","source_parser"])check("literal historical field "+k,U.eq(M[k],O[k]));
+check("pinned official Lean4.19 and checker",M.runtime.toolchain==="leanprover/lean4:v4.19.0"&&M.runtime.checker_source_commit==="e11f65c651edd58d68ba260015d2bfde5102cd7f");
+check("strict stage limits",M.execution.maximum_address_space_bytes===8589934592&&M.execution.stack_bytes===67108864&&M.execution.per_stage_wall_seconds===1200&&M.execution.affinity_cpus===1&&M.execution.lean_threads===1);
+check("target-only no active integration",M.verification_scope==="TARGET_ONLY"&&M.canonical_active_integration==="BLOCKED_SEPARATE_GATE_REQUIRED"&&M.external_activation_gate==="GENUINE_ACTUAL_FINAL_REQUIRED_NO_SELF_REFERENTIAL_RECEIPT");
+check("whole DATA reviewer is independent of assembler",D.reviewer==="/root/boundary_physical"||D.reviewer==="boundary_physical");
+check("whole DATA complete passing3066",D.genuine_independent_DATA===true&&D.whole_DATA===true&&D.all_checks_pass===true&&D.check_count===3066&&D.complete_check_results.length===3066&&D.complete_check_results.every(x=>x.pass));
+check("DATA complete18 source assessments",D.assessment_count===18&&D.source_assessments.length===18&&D.source_assessments.every(x=>x.pass));
+check("no open DATA correction",U.eq(D.blocking_findings,[])&&U.eq(D.subject_corrections,[]));
+check("DATA all concrete selected inputs",U.eq(D.reviewed_handoff,i.inputPins.handoff)&&U.eq(D.reviewed_wrapper,i.inputPins.wrapper)&&U.eq(D.reviewed_recovery_binding,i.inputPins.binding)&&U.eq(D.reviewed_proposal,i.inputPins.proposal)&&U.eq(D.reviewed_output_pins,H.selected_output_pins));
+check("all scope documents exact",U.eq(scope,D.scope)&&U.eq(scope,H.scope)&&U.eq(scope,P.scope)&&U.eq(scope,C.scope)&&U.eq(scope,K.scope)&&U.eq(scope,A.scope)&&U.eq(scope,R.scope));
+check("actual DATA pin bound in manifest",U.eq(M.independent_DATA.pin,i.inputPins.DATA)&&M.independent_DATA.assertions.length===13);
+const pointer=(x,p)=>p.split("/").slice(1).reduce((a,k)=>a[k.replace(/~1/g,"/").replace(/~0/g,"~")],x);
+for(const a of M.independent_DATA.assertions)check("runtime DATA assertion "+a.pointer,U.eq(pointer(D,a.pointer),a.equals));
+check("literal reviewed wrapper and publisher",C.complete_sources.wrapper===i.raws.wrapper&&C.complete_sources.publisher===i.raws.publisher&&C.complete_sources.workflow_template===i.raws.workflow_template);
+check("single actual workflow substitution",i.outputs.workflow===i.raws.workflow_template.replace("__P196_MANIFEST_SHA256__",i.outputPins.manifest.sha256)&&i.raws.workflow_template.split("__P196_MANIFEST_SHA256__").length===2);
+check("terminal18 kept exact",i.outputs.workflow.includes('assert acceptance["endpoint_count"]==18 and acceptance["canonical_verifier_invoked"] is False'));
+check("failure evidence upload retained",i.outputs.workflow.includes("Upload evidence after every outcome")&&i.outputs.workflow.includes("if: always()"));
+check("current15 exact target records",M.targets.length===15&&U.eq(M.targets,K.targets)&&U.eq(M.targets,P.manifest_literal_fields.targets)&&U.eq(M.targets,C.targets));
+const inverse=JSON.parse(JSON.stringify(M.targets));inverse[0].source=K.conservation.target_inverse.before;inverse.unshift(K.successful_definition_historical_target);
+check("whole original16 target inverse exact",U.eq(inverse,O.targets));
+check("selected first clock R1",M.targets[0].source.blob==="6cfffc5572f2be5ea674a5844c0e4a292c65fa2e");
+check("full18 endpoints146 explicit inputs",M.targets.reduce((n,t)=>n+t.endpoints.length,0)===18&&M.targets.reduce((n,t)=>n+t.full_explicit_inputs,0)===146&&registry.endpoints.length===18&&registry.full_explicit_inputs===146);
+check("registry exact fresh target order",U.eq(registry.modules,M.targets.map(t=>t.module))&&registry.active_registry_modified===false);
+check("full target interface records",M.targets.every(t=>t.interfaces.length===t.endpoints.length&&t.interfaces.reduce((n,x)=>n+x.explicit_inputs,0)===t.full_explicit_inputs));
+check("complete source authorities retained",U.eq(M.source_authorities,K.active_source_authorities)&&M.source_authorities.length===15);
+check("accepted123 binding admitted",B.actual_admission_bound===true&&B.status==="READY_EXACT123_ORIGINALS_NO_REBUILD"&&B.accepted_original_count===123&&B.historical_original_count===122&&B.new_definition_original_count===1&&B.module_members.length===123&&B.selected_original_order.length===123&&new Set(B.selected_original_order).size===123);
+check("single unchanged recovered archive",B.archive.parts.length===1&&B.archive.bytes===36309576&&B.archive.sha256==="7e7937cbbe9d7a031626a94bebc373286578aaf2364fb5d3e210a6b40dc3b27b");
+check("zero accepted rebuild/replay/theorem credit",B.accepted_source_rebuilds===0&&B.accepted_object_replays===0&&B.new_definition_theorem_credit===0&&M.execution.accepted_dependency_source_rebuilds===0&&M.execution.accepted_dependency_kernel_replays===0&&M.execution.relocated_definition_new_theorem_credit===0);
+check("actual admission authorities retained",U.eq(M.original_admission.provider,B.root_provider)&&U.eq(M.original_admission.root,B.authorities.root_intake.pin)&&U.eq(M.original_admission.independent,B.authorities.independent_intake.pin)&&M.original_admission.historical_provider_peer_null_retained===true);
+check("whole graph closed",K.graph.whole_topological_order.length===138&&K.graph.accepted_topological_order.length===123&&K.graph.requested_roots.length===9&&K.graph.missing_modules.length===0&&K.graph.cycles.length===0);
+let seen=new Set(B.selected_original_order.concat(["Std","Lean"]));for(const t of M.targets){check("exact topological imports "+t.module,t.imports.every(x=>seen.has(x)));seen.add(t.module);}
+check("complete old validator invoked",i.raws.wrapper.includes("OLD.next16_runtime122_binding()")&&!/OLD\.(?:restore|verify)\(/.test(i.raws.wrapper));
+check("strict compile flags",i.raws.wrapper.includes('"-DwarningAsError=true","-DautoImplicit=false","-DElab.async=false"'));
+check("same-object official replay and final audit",i.raws.wrapper.includes('module+" same-object official replay"')&&i.raws.wrapper.includes('module+" same object after imported audit"')&&i.raws.wrapper.includes('observed=audit_axioms(log,row["endpoints"])'));
+check("new fresh objects mandatory",i.raws.wrapper.includes('assert not object_path.exists(),"Target object must be newly compiled in this attempt"'));
+check("publisher scoped nonforce push",i.raws.publisher.includes('git(["push","origin","HEAD:refs/heads/"+BRANCH],authenticated=True)')&&i.raws.publisher.includes('line.startswith("A\\t"+destination+"/")'));
+check("source-only findings remain unaccepted",A.native==="NOT_RUN"&&R.native==="NOT_RUN"&&M.targets.every(t=>t.native==="NOT_ACCEPTED_BY_THIS_PLAN"));
+const failures=checks.filter(x=>!x.pass);
+return {schema:"P196_C321_REMAINING15_ROOT_GENUINE_ACTUAL_FINAL_V1",reviewer:"/root",genuine_independent_actual_FINAL:true,independence:"The selected assembler and runtime wrapper were authored by verification_route; root operated the constructor and independently reviewed these exact output bytes, concrete Git tree, sole parent, unchanged whole parent, input identities, runtime bounds and gates. BP owns the separate DATA3066 review.",all_checks_pass:failures.length===0,check_count:checks.length,complete_check_results:checks,blocking_findings:failures,subject_corrections:[],candidate:i.candidate,tree:i.tree,parent:basis.commit,parent_tree:basis.tree,expected_finite_ref:basis.expected_finite_ref,finite_branch:basis.finite_branch,scope,actual_diff:i.diff.counts,actual_outputs:i.outputPins,actual_input_pins:i.inputPins,independent_DATA:i.inputPins.DATA,compile_replay_audit_required:true,Python:"NOT_RUN",native:"NOT_RUN",ref_actions:0,original_endpoint_calls:0,p196:"UNRESOLVED"};
+}
