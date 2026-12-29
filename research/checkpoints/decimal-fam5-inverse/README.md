@@ -77,3 +77,17 @@ This part concerns ordinary positive integers, including numbers outside the 196
 The uniqueness direction uses [pull_digits, m4_profile and target_recovery](FamSquare.lean.txt) to derive the neighbor assumptions from the target word. The existence direction [realize_third](FamLift.lean.txt) constructs a complete path of the original Agent107 transducer for every accepted third-ancestor word. Its final center supplies the last output letter. The lifted predecessor can differ from the original one-step witness. [folded_step_eq](FamUnique.lean.txt) proves they have the same next value by recovering the width and both reflected halves from the complete folded word.
 
 [Sixth verification](evidence/sixth/verification.log) records four kernel replays and [eighteen imported endpoints](FamAuditUnique.lean.txt). The accepted attempts are FamRecover 1, FamSquare 1, FamLift 2 and FamUnique 1. [Attempt archive](evidence/sixth/attempts.tar.xz) includes the source hashes and build logs of the additional main transducer imports. [Objects](evidence/sixth/objects.tar.xz) · [checksums](evidence/sixth/verified.sha256) · [commands](reproduce.sh). No bound on the number of iterates of 196 was used to prove the generic equivalence.
+
+## Three-step ancestors and the width-four exception
+
+For the same ordinary target y with canonical digits d of width M, [three_iff](FamThree.lean.txt) proves
+
+```
+(∃ x, 0 < x ∧ step (step (step x)) = y) ↔ 4 < M ∧ HasParent y
+```
+
+The condition M > 4 excludes the empty-middle case. [three_source](FamThree.lean.txt) proves that every such source has width M−1 and M ≥ 8. It also proves that **every** three-step source has the same divisibility by eleven as the unique extendible parent `middle d M`. Thus [three_dvd11_iff](FamThree.lean.txt) adds exactly one further test, `11 ∣ middle d M`, to the right side when x must be divisible by eleven.
+
+The new path [realize_fourth](FamExtra.lean.txt) uses no growth and starts with the three column sums 5, 7, 4. The successive emitted letters are 10, 14, 9. Thereafter a digit 9 is copied, a 4 is produced by 12, and a 14 is produced by 6. The state carries are checked in both directions, including the two permitted terminal centers. The original Agent107 numeric realization theorem turns the path into a positive source. Necessity uses the full fifth-ancestor language.
+
+[Seventh verification](evidence/seventh/verification.log) records two kernel replays and [eight imported endpoints](FamAuditThree.lean.txt). Both modules passed on the first attempt. [Attempts](evidence/seventh/attempts.tar.xz) · [objects](evidence/seventh/objects.tar.xz) · [checksums](evidence/seventh/verified.sha256). This is a statement about the full inverse fiber. It does not decide whether 196 reaches that fiber.

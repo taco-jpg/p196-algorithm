@@ -1,0 +1,125 @@
+import FamExtra
+
+/-! Exact comparison of the first and third inverse depths. -/
+set_option autoImplicit false
+namespace DecimalFam5
+open Agent107.FoldedTransducer FoldedDecimal DecimalDigits Lychrel196 Canonical121
+
+theorem target.even {d : Nat → Nat} {M r : Nat} (ht : target d M r) : M%2 = 0 := by
+  have hc := congrArg Word.center ht
+  change inputCenter M (columnSum d M) = none at hc
+  unfold inputCenter at hc
+  split at hc <;> first | assumption | contradiction
+
+theorem target_lift_three {y M r : Nat} {d : Nat → Nat} (hd : Canonical y d M)
+    (ht : target d M r) (hp : HasParent y) (hl : 4 < M) :
+    ∃ x, 0 < x ∧ step (step (step x)) = y := by
+  obtain ⟨z,hz,hzy⟩ := target_lift hd ht hp
+  obtain ⟨u,L,hu⟩ := canonical_exists _ hz
+  obtain ⟨v,hv,_⟩ := representation_next z u (columnSum u L) L hu (fun _ _ => rfl)
+  have hd' : Canonical (step (step z)) d M := hzy.symm ▸ hd
+  have hw := (target_recovery hu hd' ht).1
+  have hm3 := pull_digits check3 hv hd' ht.accepted
+  have hm4 := pull_digits check4 hu hv hm3
+  have hb : ∀ k ∈ (foldPrefix L (columnSum u L)).pairs, k ≤ 18 := by
+    intro k hk
+    obtain ⟨i,rfl⟩ := List.mem_ofFn.mp hk
+    exact columnSum_bounded _ _ hu.2.1 _ (by have := i.isLt; omega)
+  have hs : 2 ≤ (foldPrefix L (columnSum u L)).pairs.length := by
+    simp only [foldPrefix,List.length_ofFn]
+    omega
+  obtain ⟨n,hn,e,N,he,hfold⟩ := realize_fourth hm4 hs hb
+  have heq := folded_step_eq he hu hfold
+  exact ⟨n,hn,(congrArg step heq).trans hzy⟩
+
+private theorem fifth_shape (i : Nat) (xs : List Nat) (c : Option Nat)
+    (h : m5.read i xs c = true) (hb : ∀ x ∈ xs, x ≤ 18) :
+    c ≠ none ∧ (i = 1 → 3 ≤ xs.length) ∧
+      (i = 2 → 2 ≤ xs.length) ∧ (i = 3 → 1 ≤ xs.length) := by
+  induction xs generalizing i with
+  | nil =>
+      let f : Nat → Option Nat → Bool := fun j d => match j,d with
+        | 4,some 12 => true | 8,some 6 => true | 14,some 2 => true | 15,some 16 => true
+        | _,_ => false
+      change f i c = true at h
+      unfold f at h
+      split at h <;> simp_all
+  | cons a xs ih =>
+      have edge : ∀ j : Fin 4, ∀ x : Fin 19, 1 ≤ j.val →
+          m5.edge j.val x.val ≠ 0 → m5.edge j.val x.val = j.val+1 := by
+        decide +kernel
+      rw [Machine.read] at h
+      obtain ⟨hne,hr⟩ := Bool.and_eq_true_iff.mp h
+      have ha := hb a (by simp)
+      obtain ⟨hc,_,h2,h3⟩ := ih _ hr (fun x hx => hb x (List.mem_cons_of_mem _ hx))
+      have he : 1 ≤ i → i < 4 → m5.edge i a = i+1 := fun h1 h4 =>
+        edge ⟨i,h4⟩ ⟨a,by omega⟩ h1 (bne_iff_ne.mp hne)
+      rw [List.length_cons]
+      exact ⟨hc,by omega,by omega,by omega⟩
+
+private theorem odd_back {x L : Nat} {u : Nat → Nat} (h : Canonical x u L)
+    (ho : L%2 ≠ 0) : 11 ∣ x ↔ 11 ∣ step x := by
+  have hv := AstraModular.step_mod_of_dvd99 11 x u L (by decide) h
+  rw [if_neg ho] at hv
+  constructor
+  · exact AstraModular.step_preserves_dvd11 x
+  · intro hx
+    have hm := Nat.mod_eq_zero_of_dvd hx
+    exact Nat.dvd_of_mod_eq_zero (by omega)
+
+/-- Every three-step source has the same width M−1, with no growth in
+its first step. Divisibility by eleven agrees with the unique extendible
+parent. This holds even for sources other than the constructed one. -/
+theorem three_source {y M r : Nat} {d : Nat → Nat}
+    (hd : Canonical y d M) (ht : target d M r)
+    {x K : Nat} {u : Nat → Nat} (hu : Canonical x u K)
+    (he : step (step (step x)) = y) :
+    8 ≤ M ∧ M = K+1 ∧ (11 ∣ x ↔ 11 ∣ middle d M) := by
+  obtain ⟨a,ha,_⟩ := representation_next x u (columnSum u K) K hu (fun _ _ => rfl)
+  obtain ⟨b,hb,_⟩ := representation_next _ a (columnSum a _) _ ha (fun _ _ => rfl)
+  have hd' : Canonical (step (step (step x))) d M := he.symm ▸ hd
+  obtain ⟨hw,_,hm⟩ := target_recovery ha hd' ht
+  have h5 := pull_digits check5 hu ha
+    (pull_digits check4 ha hb (pull_digits check3 hb hd' ht.accepted))
+  have hbound : ∀ k ∈ (foldPrefix K (columnSum u K)).pairs, k ≤ 18 := by
+    intro k hk
+    obtain ⟨i,rfl⟩ := List.mem_ofFn.mp hk
+    exact columnSum_bounded _ _ hu.2.1 _ (by have := i.isLt; omega)
+  obtain ⟨hc,hpair,_,_⟩ := fifth_shape 1 _ _ h5 hbound
+  have hodd : K%2 ≠ 0 := fun h => hc (if_pos h)
+  have hlen := hpair rfl
+  simp only [foldPrefix,List.length_ofFn] at hlen
+  have heven := ht.even
+  have hstep := (canonical_update hu ha).1
+  have hodd' : nextWidth (columnSum u K) K % 2 ≠ 0 := by omega
+  rw [hm]
+  exact ⟨by omega,by omega,(odd_back hu hodd).trans (odd_back ha hodd')⟩
+
+theorem three_iff {y M r : Nat} {d : Nat → Nat}
+    (hd : Canonical y d M) (ht : target d M r) :
+    (∃ x, 0 < x ∧ step (step (step x)) = y) ↔ 4 < M ∧ HasParent y := by
+  constructor
+  · rintro ⟨x,hx,he⟩
+    obtain ⟨u,K,hu⟩ := canonical_exists _ hx
+    have h := (three_source hd ht hu he).1
+    exact ⟨by omega,step (step x),by unfold step; omega,he⟩
+  · exact fun h => target_lift_three hd ht h.2 h.1
+
+theorem three_dvd11_iff {y M r : Nat} {d : Nat → Nat}
+    (hd : Canonical y d M) (ht : target d M r) :
+    (∃ x, 0 < x ∧ 11 ∣ x ∧ step (step (step x)) = y) ↔
+      4 < M ∧ HasParent y ∧ 11 ∣ middle d M := by
+  constructor
+  · rintro ⟨x,hx,h11,he⟩
+    obtain ⟨u,K,hu⟩ := canonical_exists _ hx
+    obtain ⟨hl,hp⟩ := (three_iff hd ht).mp ⟨x,hx,he⟩
+    exact ⟨hl,hp,(three_source hd ht hu he).2.2.mp h11⟩
+  · rintro ⟨hl,hp,h11⟩
+    obtain ⟨x,hx,he⟩ := target_lift_three hd ht hp hl
+    obtain ⟨u,K,hu⟩ := canonical_exists _ hx
+    exact ⟨x,hx,(three_source hd ht hu he).2.2.mpr h11,he⟩
+
+#print axioms three_source
+#print axioms three_iff
+#print axioms three_dvd11_iff
+end DecimalFam5

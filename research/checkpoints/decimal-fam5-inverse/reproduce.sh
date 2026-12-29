@@ -122,3 +122,11 @@ do
   lean4checker "$m"
 done
 lean "${flags[@]}" FamAuditUnique.lean
+
+for m in FamExtra FamThree
+do
+  lean "${flags[@]}" -o "$obj/$m.olean" "$m.lean"
+  sha256sum "$m.lean" "$obj/$m.olean"
+  lean4checker "$m"
+done
+lean "${flags[@]}" FamAuditThree.lean
