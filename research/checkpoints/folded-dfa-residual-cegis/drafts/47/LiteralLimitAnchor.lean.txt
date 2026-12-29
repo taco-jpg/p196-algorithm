@@ -1,0 +1,74 @@
+import LiteralCapDecoupling
+namespace Fusion196.LiteralLimitAnchor
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.PhysicalLanguage
+open Fusion196.LiteralGrowthReject Fusion196.LiteralGrowthCheck
+open Fusion196.LiteralFixedDepthCheck Fusion196.LiteralDeterministicLimit
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- The SAME initial source residue controls acceptance at every
+virtual depth d, with the exact two-copy-per-step loss accounted
+for by testing total initial exponent m+2d. -/
+def AnchorAccept {N : Nat} (M : DFA N) (C : LimitCap) (r : Nat) : Prop :=
+  ∀ d m, N≤m → offsetResidue N (m+2*d)=r → M.accepts ((capAt C d).word m)
+
+theorem unbounded_accepted_one_anchor {N : Nat} (M : DFA N) (hc : Closed M)
+    (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (hacc : ∀ L : Nat, ∃ m, L≤m ∧ M.accepts (C.word m)) :
+    ∃ r<commonPeriod N, AnchorAccept M C r := by
+  obtain ⟨a,ha,hA⟩ := hacc N
+  let r := offsetResidue N a
+  have hN : 0<N := by have hh := M.start.isLt; omega
+  refine ⟨r,offset_residue_bound N a,?_⟩
+  intro d m hm hr
+  have hsource : M.accepts (C.word (m+2*d)) :=
+    (band_accept_same_residue M C.left C.symbol C.right a (m+2*d) ha (by omega) hr.symm).mp hA
+  have hphys := (band_legal_one C.left C.symbol C.right (m+2*d) (by omega) hp).1
+  have hword := wordAt_accepted M hc (C.word (m+2*d)) (ready_of_physical _ hphys) hsource d
+  rwa [capAt_exact_lift C hp hs d m] at hword
+
+/-- Every anchored residue class at every virtual depth has
+unbounded nonnegative output exponents beyond the original N
+preperiod; no appeal to an assumed modular inverse. -/
+theorem shifted_residue_unbounded (N r : Nat) (hr : r<commonPeriod N)
+    (d L : Nat) : ∃ m, max N L≤m ∧ offsetResidue N (m+2*d)=r := by
+  let P := commonPeriod N
+  let b := max N L+2*d
+  let m := N+r+P*b-2*d
+  have hp : 1≤P := by dsimp [P]; have hh := common_period_pos N; omega
+  have hb : b≤P*b := by
+    have h := Nat.mul_le_mul_right b hp
+    simpa only [Nat.one_mul] using h
+  have hm : max N L≤m := by dsimp [m,b] at *; omega
+  have he : m+2*d=N+r+P*b := by dsimp [m,b] at *; omega
+  refine ⟨m,hm,?_⟩
+  unfold offsetResidue
+  rw [he,show N+r+P*b-N=r+P*b by omega]
+  change (r+P*b)%P=r
+  rw [Nat.add_mod]
+  have hmod : (P*b)%P=0 := by simp
+  rw [hmod,Nat.add_zero,Nat.mod_mod,Nat.mod_eq_of_lt hr]
+
+theorem anchor_accept_unbounded_at {N : Nat} (M : DFA N) (C : LimitCap)
+    (r : Nat) (hr : r<commonPeriod N) (hA : AnchorAccept M C r)
+    (d L : Nat) : ∃ m, max N L≤m ∧ M.accepts ((capAt C d).word m) := by
+  obtain ⟨m,hm,he⟩ := shifted_residue_unbounded N r hr d L
+  exact ⟨m,hm,hA d m (by omega) he⟩
+
+/-- Time colors (2d)%N! align the SAME output exponent residue
+criterion at two depths, not just existence of two independent
+unbounded accepted sets. -/
+theorem shifted_residue_same_time_color (N m d e : Nat) (hm : N≤m)
+    (he : (2*d)%commonPeriod N=(2*e)%commonPeriod N) :
+    offsetResidue N (m+2*d)=offsetResidue N (m+2*e) := by
+  unfold offsetResidue
+  rw [show m+2*d-N=(m-N)+2*d by omega,show m+2*e-N=(m-N)+2*e by omega]
+  rw [Nat.add_mod (m-N) (2*d),Nat.add_mod (m-N) (2*e),he]
+
+#print axioms unbounded_accepted_one_anchor
+#print axioms shifted_residue_unbounded
+#print axioms anchor_accept_unbounded_at
+#print axioms shifted_residue_same_time_color
+end Fusion196.LiteralLimitAnchor

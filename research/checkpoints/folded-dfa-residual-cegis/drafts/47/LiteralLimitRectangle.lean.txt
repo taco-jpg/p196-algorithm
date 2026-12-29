@@ -1,0 +1,193 @@
+import LiteralLimitAnchor
+import CofinalCounterModes
+namespace Fusion196.LiteralLimitRectangle
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.PhysicalLanguage
+open Fusion196.LiteralGrowthReject Fusion196.LiteralDeterministicLimit
+open Fusion196.LiteralLinearSafe Fusion196.LiteralLimitAnchor
+open Fusion196.CofinalCounterModes Fusion196.CompactLinearSafe Fusion196.CompactBandCaps
+open Native610.SixUniformAlternative
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Actual crossed physical legality: the positive left prefix
+and the stable core are from A; right pairs and literal center
+from B. No original matching core label is needed for legality; the
+DFA acceptance proof separately matches labels. No actual crossed occurrence
+or carry-port hypothesis needed for complete folded legality. -/
+theorem mixed_cap_physical (A B : LimitCap)
+    (hA : Physical (A.word 1)) (hB : Physical (B.word 1)) :
+    Physical ((⟨A.left,A.symbol,B.right⟩ : LimitCap).word 1) := by
+  obtain ⟨_,hxa,hpa,_,_⟩ := band_legal_one A.left A.symbol A.right 1 (by omega) hA
+  obtain ⟨_,_,_,hs,_⟩ := band_legal_one B.left B.symbol B.right 1 (by omega) hB
+  have hpre := hA.1
+  change PrefixValid (A.left++[A.symbol]++A.right.pairs) at hpre
+  refine ⟨?_,hB.2.1,?_⟩
+  · change PrefixValid (A.left++[A.symbol]++B.right.pairs)
+    cases he : A.left with
+    | nil =>
+      rw [he] at hpre
+      change 0<A.symbol ∧ A.symbol≤18 ∧ ∀ z∈A.right.pairs,z≤18 at hpre
+      change 0<A.symbol ∧ A.symbol≤18 ∧ ∀ z∈B.right.pairs,z≤18
+      exact ⟨hpre.1,hxa,hs⟩
+    | cons a as =>
+      rw [he] at hpre
+      change 0<a ∧ a≤18 ∧ ∀ b∈as++[A.symbol]++A.right.pairs,b≤18 at hpre
+      change 0<a ∧ a≤18 ∧ ∀ b∈as++[A.symbol]++B.right.pairs,b≤18
+      refine ⟨hpre.1,hpre.2.1,?_⟩
+      intro b hb
+      rcases List.mem_append.mp hb with hb|hb
+      · exact hpre.2.2 b (List.mem_append.mpr (Or.inl hb))
+      · exact hs b hb
+  · intro hh
+    have hl := congrArg List.length hh
+    simp [LimitCap.word,bandFamily] at hl
+
+/-- Finite left DFA color, stable phase, and original time-shift
+residue. The final component aligns the ONE common anchored input
+exponent progression across all matching virtual depths. -/
+abbrev LimitColor (N : Nat) := Fin N × Bool × Fin (commonPeriod N)
+
+def limitColor {N : Nat} (M : DFA N) (C : LimitCap) (d : Nat) : LimitColor N :=
+  ⟨M.run M.start (capAt C d).left,decide ((capAt C d).symbol=6),
+    ⟨(2*d)%commonPeriod N,Nat.mod_lt _ (common_period_pos N)⟩⟩
+
+def allColors (N : Nat) : List (LimitColor N) :=
+  (List.finRange N).flatMap (fun q=>
+    [false,true].flatMap (fun b=>(List.finRange (commonPeriod N)).map (fun r=>(q,b,r))))
+
+theorem fin_mem_finRange {n : Nat} (a : Fin n) : a∈List.finRange n := by
+  apply List.mem_iff_getElem.mpr
+  refine ⟨a.val,by simpa using a.isLt,?_⟩
+  rw [List.getElem_finRange]
+  apply Fin.ext
+  rfl
+
+theorem limitColor_mem {N : Nat} (M : DFA N) (C : LimitCap) (d : Nat) :
+    limitColor M C d∈allColors N := by
+  unfold allColors
+  let c := limitColor M C d
+  refine List.mem_flatMap.mpr ⟨c.1,fin_mem_finRange c.1,?_⟩
+  refine List.mem_flatMap.mpr ⟨c.2.1,?_,?_⟩
+  · cases c.2.1 <;> simp
+  · exact List.mem_map.mpr ⟨c.2.2,fin_mem_finRange c.2.2,rfl⟩
+
+theorem cofinal_limit_color {N : Nat} (M : DFA N) (C : LimitCap) :
+    ∃ c : LimitColor N, ∀ B, ∃ d, B≤d ∧ limitColor M C d=c := by
+  let P : LimitColor N→Nat→Prop := fun c B=>∃ d,B≤d ∧ limitColor M C d=c
+  have hmono : ∀ c B D, B≤D → P c D → P c B := by
+    intro c B D hBD h
+    obtain ⟨d,hd,he⟩ := h
+    exact ⟨d,by omega,he⟩
+  have h : ∀ B, ∃ c∈allColors N, P c B := by
+    intro B
+    exact ⟨limitColor M C B,limitColor_mem M C B,B,by omega,rfl⟩
+  obtain ⟨c,_,hc⟩ := finite_cofinal (allColors N) P hmono h
+  exact ⟨c,hc⟩
+
+/-- A cofinal color match fixes all three relevant original
+interfaces, not just time or symbol independently. -/
+theorem same_limit_color_fields {N : Nat} (M : DFA N) (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C)
+    (d e : Nat) (heq : limitColor M C d=limitColor M C e) :
+    M.run M.start (capAt C d).left=M.run M.start (capAt C e).left ∧
+    (capAt C d).symbol=(capAt C e).symbol ∧
+    (2*d)%commonPeriod N=(2*e)%commonPeriod N := by
+  have hq := congrArg Prod.fst heq
+  have hb := congrArg (fun c : LimitColor N=>c.2.1) heq
+  have ht := congrArg (fun c : LimitColor N=>c.2.2.val) heq
+  change M.run M.start (capAt C d).left=M.run M.start (capAt C e).left at hq
+  change decide ((capAt C d).symbol=6)=decide ((capAt C e).symbol=6) at hb
+  change (2*d)%commonPeriod N=(2*e)%commonPeriod N at ht
+  have hd := (capAt_physical_stable C hp hs d).2
+  have he := (capAt_physical_stable C hp hs e).2
+  change (capAt C d).symbol=6∨(capAt C d).symbol=12 at hd
+  change (capAt C e).symbol=6∨(capAt C e).symbol=12 at he
+  refine ⟨hq,?_,ht⟩
+  rcases hd with hd|hd <;> rcases he with he|he <;> simp [hd,he] at hb ⊢
+
+def crossedCap (C : LimitCap) (d e : Nat) : LimitCap :=
+  ⟨(capAt C d).left,(capAt C d).symbol,(capAt C e).right⟩
+
+/-- Actual original DFA acceptance of a crossed virtual cap at
+EVERY compatible exponent on the common anchored progression. -/
+theorem crossed_anchor_accept {N : Nat} (M : DFA N) (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C) (r : Nat)
+    (hA : AnchorAccept M C r) (d e m : Nat)
+    (heq : limitColor M C d=limitColor M C e)
+    (hm : N≤m) (hr : offsetResidue N (m+2*d)=r) :
+    M.accepts ((crossedCap C d e).word m) := by
+  obtain ⟨hq,hx,ht⟩ := same_limit_color_fields M C hp hs d e heq
+  have hres := (shifted_residue_same_time_color N m d e hm ht).symm.trans hr
+  have ha := hA e m hm hres
+  change M.accepts (bandFamily (capAt C d).left (capAt C d).symbol (capAt C e).right m)
+  change M.accepts (bandFamily (capAt C e).left (capAt C e).symbol (capAt C e).right m) at ha
+  unfold DFA.accepts bandFamily at *
+  simp only [DFA.run_append] at ha ⊢
+  rwa [hq,hx]
+
+/-- Every matched-color crossed cap is physically legal and has
+genuinely unbounded accepted exponents of ONE shifted residue.
+Hence every crossed pair is LinearlyBadFree under original
+Closed/Safe, not just the original diagonal trajectory. -/
+theorem crossed_anchor_linear {N : Nat} (M : DFA N) (hc : Closed M) (hsafe : Safe M)
+    (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (r : Nat) (hr : r<commonPeriod N) (hA : AnchorAccept M C r)
+    (d e : Nat) (heq : limitColor M C d=limitColor M C e) :
+    LinearBadFree (crossedCap C d e).left (crossedCap C d e).symbol (crossedCap C d e).right ∧
+    (∀ m,N≤m → offsetResidue N (m+2*d)=r → M.accepts ((crossedCap C d e).word m)) := by
+  have hphys : Physical ((crossedCap C d e).word 1) :=
+    mixed_cap_physical (capAt C d) (capAt C e)
+      (capAt_physical_stable C hp hs d).1 (capAt_physical_stable C hp hs e).1
+  have hacc (m : Nat) (hm : N≤m) (he : offsetResidue N (m+2*d)=r) :=
+    crossed_anchor_accept M C hp hs r hA d e m heq hm he
+  have hco : ∀ L : Nat, ∃ m,L≤m ∧ M.accepts ((crossedCap C d e).word m) := by
+    intro L
+    obtain ⟨m,hm,he⟩ := shifted_residue_unbounded N r hr d L
+    exact ⟨m,by omega,hacc m (by omega) he⟩
+  exact ⟨unbounded_accepted_linear_badfree M hc hsafe _ _ _ hphys hco,hacc⟩
+
+/-- One residue and one finite color yield a cofinal INFINITE
+crossed virtual rectangle. The row/column depths come from the
+same deterministic limiting trajectory, not necessarily actual
+rows of 196 or actual finite starting words. -/
+def CofinalCrossRectangle {N : Nat} (M : DFA N) (C : LimitCap) : Prop :=
+  ∃ r<commonPeriod N, AnchorAccept M C r ∧ ∃ c : LimitColor N,
+    (∀ B, ∃ d,B≤d ∧ limitColor M C d=c) ∧
+    ∀ d e, limitColor M C d=c → limitColor M C e=c →
+      LinearBadFree (crossedCap C d e).left (crossedCap C d e).symbol (crossedCap C d e).right ∧
+      (∀ m,N≤m → offsetResidue N (m+2*d)=r → M.accepts ((crossedCap C d e).word m))
+
+theorem unbounded_accepted_cross_rectangle {N : Nat} (M : DFA N) (hc : Closed M) (hsafe : Safe M)
+    (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (hacc : ∀ L : Nat, ∃ m,L≤m ∧ M.accepts (C.word m)) :
+    CofinalCrossRectangle M C := by
+  obtain ⟨r,hr,hA⟩ := unbounded_accepted_one_anchor M hc C hp hs hacc
+  obtain ⟨c,hco⟩ := cofinal_limit_color M C
+  exact ⟨r,hr,hA,c,hco,fun d e hd he=>crossed_anchor_linear M hc hsafe C hp hs r hr hA d e (hd.trans he.symm)⟩
+
+/-- Original LongSix plus hypothetical seed-containing Closed/Safe
+DFA entails exact fixed compact profile and its cofinal crossed
+virtual cap rectangle. No claim of actual crossed-word recurrence. -/
+theorem cofinal_compact_cross_rectangle {N : Nat} (M : DFA N) (hc : Closed M) (hsafe : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (hL : LongSix) :
+    ∃ P∈capProfiles N, (∀ B L, ∃ t m,B≤t ∧ L≤m ∧ CompactBandOccurs M P t m) ∧
+      CofinalCrossRectangle M ⟨P.left,6,P.right⟩ := by
+  obtain ⟨P,hP,hl,hco⟩ := cofinal_compact_linear_safe M hc hsafe hseed hL
+  refine ⟨P,hP,hco,unbounded_accepted_cross_rectangle M hc hsafe ⟨P.left,6,P.right⟩ hl.1 (Or.inl rfl) ?_⟩
+  intro L
+  obtain ⟨t,m,_,hm,hocc⟩ := hco 0 L
+  obtain ⟨a,_,_,_,_,_,_,_,_,_,ha⟩ := hocc
+  exact ⟨m,hm,ha⟩
+
+#print axioms mixed_cap_physical
+#print axioms fin_mem_finRange
+#print axioms limitColor_mem
+#print axioms cofinal_limit_color
+#print axioms same_limit_color_fields
+#print axioms crossed_anchor_accept
+#print axioms crossed_anchor_linear
+#print axioms unbounded_accepted_cross_rectangle
+#print axioms cofinal_compact_cross_rectangle
+end Fusion196.LiteralLimitRectangle
