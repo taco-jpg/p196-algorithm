@@ -1,0 +1,16 @@
+import OriginalNon9CutHorizon
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check OriginalSharedPrefix
+#print axioms OriginalSharedPrefix
+#check originalSharedPrefix_mono
+#print axioms originalSharedPrefix_mono
+#check originalSharedPrefix_take
+#print axioms originalSharedPrefix_take
+#check OriginalBarrierWindow
+#print axioms OriginalBarrierWindow
+#check original_shared_prefix_window_step
+#print axioms original_shared_prefix_window_step
+#check original_shared_prefix_horizon
+#print axioms original_shared_prefix_horizon
+#check original_actual_cut_horizon
+#print axioms original_actual_cut_horizon
