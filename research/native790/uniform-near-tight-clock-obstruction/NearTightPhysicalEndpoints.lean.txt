@@ -1,0 +1,115 @@
+import NearTightBlocks
+namespace Fusion196.NearTightPhysicalEndpoints
+open Fusion196.NearTightBlocks
+open Fusion196.PhysicalFirstReturnBlocks (Legal FirstReturn)
+open Fusion196.OpposedOuterFusion (Left)
+open Fusion196.LiteralNormalizedLeft (leftAt)
+open Fusion196.OpposedFusionClockBudget (headAt)
+open Fusion196.OpposedFusionCharge (left_trace_physical)
+open Fusion196.OpposedT8Scalar (clockPath clockPath_length)
+open Fusion196.TenPrefixLift
+open Fusion196.TenPrefixTrajectories
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+
+def secondAt (q : Left) (j : Nat) : Nat := (capPrefix (leftAt q j) 2)[1]!
+
+theorem prefix_two (q : Left) (j : Nat) :
+    capPrefix (leftAt q j) 2=[headAt q j,secondAt q j] := by
+  obtain ⟨a,he⟩ := capPrefix_extend (leftAt q j) 1
+  rw [capPrefix_one] at he
+  change capPrefix (leftAt q j) 2=[headAt q j]++[a] at he
+  have hh : secondAt q j=a := by unfold secondAt;rw [he];rfl
+  rw [hh]
+  exact he
+
+theorem second_legal (q : Left) (hp : Legal q) (j : Nat) : secondAt q j≤18 := by
+  obtain ⟨hphys,hx⟩ := left_trace_physical q hp.1 hp.2 j
+  apply capPrefix_legal (leftAt q j) hphys 2
+  rw [prefix_two];simp
+
+def heads (w : List Nat) : List Path :=
+  (replayRows w (List.replicate w.length []) [1]).filter (fun p=>decide (p.getLast?=some [1]))
+
+def pA : Path := [[1],[2],[5],[10],[1]]
+def pB : Path := [[1],[3],[7],[14],[5],[10],[1]]
+def pC : Path := [[1],[2],[5],[11],[2],[5],[10],[1]]
+def pD : Path := [[1],[2],[5],[11],[2],[5],[11],[2],[5],[10],[1]]
+
+theorem headsA : heads A=[pA] := by decide +kernel
+theorem headsB : heads B=[pB] := by decide +kernel
+theorem headsC : heads C=[pC] := by decide +kernel
+theorem headsD : heads D=[pD] := by decide +kernel
+
+/-- Original correlated width2 trajectories with the fixed width1
+path, retaining only their final second coefficients. No equality
+of initial and terminal second coefficient is imposed. -/
+def ends (w : List Nat) (p : Path) (a : Nat) : List Nat :=
+  (replayRows w p.tail [1,a]).map (fun r=>(r.getLast?.getD [])[1]!)
+
+abbrev RuleA (a b : Nat) : Prop := (a=4∨a=5∨a=6∨a=7)∧b≤10∧(a=4→b=10)
+abbrev RuleB (a b : Nat) : Prop := (a=15∨a=16)∧b≤10
+abbrev RuleC (a b : Nat) : Prop := a=8∧(b=1∨b=2∨b=3∨b=4∨b=10)
+
+theorem gateA : ∀ a : Fin 19,(ends A pA a.val).all (fun b=>decide (RuleA a.val b))=true := by decide +kernel
+theorem gateB : ∀ a : Fin 19,(ends B pB a.val).all (fun b=>decide (RuleB a.val b))=true := by decide +kernel
+theorem gateC : ∀ a : Fin 19,(ends C pC a.val).all (fun b=>decide (RuleC a.val b))=true := by decide +kernel
+theorem gateD : ∀ a : Fin 19,ends D pD a.val=[] := by decide +kernel
+
+theorem actual_end (q : Left) (hp : Legal q) (j d : Nat) (hf : FirstReturn q j d)
+    (w : List Nat) (p : Path) (hw : clockPath q j d=w) (hh : heads w=[p]) :
+    secondAt q (j+d)∈ends w p (secondAt q j) := by
+  have hlen : w.length=d := by rw [←hw,clockPath_length]
+  have hst : capPrefix (leftAt q j) 1=[1] := by rw [capPrefix_one];exact congrArg (fun x=>[x]) hf.2.1
+  have hend : capPrefix (leftAt q (j+d)) 1=[1] := by rw [capPrefix_one];exact congrArg (fun x=>[x]) hf.2.2.1
+  have hr := replayRows_actual q hp 0 j d
+  rw [hw,rows_zero,hst] at hr
+  have hm : rows q 1 j (d+1)∈heads w := by
+    apply List.mem_filter.mpr
+    refine ⟨by rw [hlen];exact hr,decide_eq_true_eq.mpr ?_⟩
+    rw [rows_last,hend]
+  rw [hh] at hm
+  have he : rows q 1 j (d+1)=p := List.mem_singleton.mp hm
+  have ht : rows q 1 (j+1) d=p.tail := by
+    rw [←he];rfl
+  have hr2 := replayRows_actual q hp 1 j d
+  rw [hw,ht,prefix_two,hf.2.1] at hr2
+  apply List.mem_map.mpr
+  refine ⟨rows q 2 j (d+1),hr2,?_⟩
+  rw [rows_last]
+  rfl
+
+/-- Weak endpoint relation sufficient to forbid any non-A closed
+chain; every admitted actual edge is still an exact original prefix. -/
+def Edge (w : List Nat) (a b : Nat) : Prop :=
+  (w=A∧RuleA a b)∨(w=B∧RuleB a b)∨(w=C∧RuleC a b)
+
+theorem actual_edge (q : Left) (hp : Legal q) (j d : Nat)
+    (hf : FirstReturn q j d) (hw : clockPath q j d∈smallBlocks) :
+    Edge (clockPath q j d) (secondAt q j) (secondAt q (j+d)) := by
+  have ha := second_legal q hp j
+  simp only [smallBlocks,List.mem_cons,List.not_mem_nil,or_false] at hw
+  rcases hw with hA|hB|hC|hD
+  · exact Or.inl ⟨hA,decide_eq_true_eq.mp (List.all_eq_true.mp (gateA ⟨secondAt q j,by omega⟩) _ (actual_end q hp j d hf A pA hA headsA))⟩
+  · exact Or.inr (Or.inl ⟨hB,decide_eq_true_eq.mp (List.all_eq_true.mp (gateB ⟨secondAt q j,by omega⟩) _ (actual_end q hp j d hf B pB hB headsB))⟩)
+  · exact Or.inr (Or.inr ⟨hC,decide_eq_true_eq.mp (List.all_eq_true.mp (gateC ⟨secondAt q j,by omega⟩) _ (actual_end q hp j d hf C pC hC headsC))⟩)
+  · have h := actual_end q hp j d hf D pD hD headsD
+    have he := gateD ⟨secondAt q j,by omega⟩
+    change ends D pD (secondAt q j)=[] at he
+    rw [he] at h
+    exact False.elim (List.not_mem_nil h)
+
+#print axioms prefix_two
+#print axioms second_legal
+#print axioms headsA
+#print axioms headsB
+#print axioms headsC
+#print axioms headsD
+#print axioms gateA
+#print axioms gateB
+#print axioms gateC
+#print axioms gateD
+#print axioms actual_end
+#print axioms actual_edge
+end Fusion196.NearTightPhysicalEndpoints

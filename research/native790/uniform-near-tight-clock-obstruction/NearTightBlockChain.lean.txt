@@ -1,0 +1,121 @@
+import NearTightPhysicalEndpoints
+namespace Fusion196.NearTightBlockChain
+open Fusion196.NearTightBlocks
+open Fusion196.NearTightPhysicalEndpoints
+open Fusion196.PhysicalFirstReturnBlocks (Trace Legal)
+set_option autoImplicit false
+set_option Elab.async false
+
+inductive Chain : List (List Nat)→Nat→Nat→Prop
+  | nil (a : Nat) : Chain [] a a
+  | cons {w : List Nat} {ws : List (List Nat)} {a b c : Nat} :
+      Edge w a b→Chain ws b c→Chain (w::ws) a c
+
+theorem edge_end (w : List Nat) (a b : Nat) (he : Edge w a b) : b≤10 := by
+  rcases he with ⟨_,_,hb,_⟩|⟨_,_,hb⟩|⟨_,_,hb⟩ <;> omega
+
+theorem edge_from_ten (w : List Nat) (b : Nat) (he : Edge w 10 b) : False := by
+  rcases he with ⟨_,ha,_,_⟩|⟨_,ha,_⟩|⟨_,ha,_⟩ <;> omega
+
+theorem c_follow (w : List Nat) (b c : Nat) (hb : b=1∨b=2∨b=3∨b=4∨b=10)
+    (he : Edge w b c) : b=4∧c=10 := by
+  rcases he with ⟨_,ha,hc,h4⟩|⟨_,ha,hc⟩|⟨_,ha,hc⟩
+  · have h : b=4 := by omega
+    exact ⟨h,h4 h⟩
+  · omega
+  · omega
+
+theorem chain_append (u v : List (List Nat)) (a b c : Nat)
+    (hu : Chain u a b) (hv : Chain v b c) : Chain (u++v) a c := by
+  induction hu with
+  | nil _ => exact hv
+  | cons he ht ih => exact Chain.cons he (ih hv)
+
+theorem chain_split (u v : List (List Nat)) (a c : Nat) (h : Chain (u++v) a c) :
+    ∃ b,Chain u a b∧Chain v b c := by
+  induction u generalizing a with
+  | nil => exact ⟨a,Chain.nil a,h⟩
+  | cons w u ih =>
+    cases h with
+    | @cons _ _ _ b _ he ht =>
+      obtain ⟨k,hu,hv⟩ := ih b ht
+      exact ⟨k,Chain.cons he hu,hv⟩
+
+theorem chain_end (ws : List (List Nat)) (a b : Nat) (h : Chain ws a b)
+    (hne : ws≠[]) : b≤10 := by
+  induction h with
+  | nil _ => exact False.elim (hne rfl)
+  | @cons w ws a b c he ht ih =>
+    cases ws with
+    | nil => cases ht;exact edge_end w a b he
+    | cons v vs => exact ih (by simp)
+
+/-- A cycle with first edge C cannot close before being forced to
+10, which has no outgoing edge. B cannot appear because every edge
+terminates at ≤10. Therefore any first edge of a nonempty cyclic
+chain must be A. -/
+theorem cycle_first_A (w : List Nat) (ws : List (List Nat)) (a : Nat)
+    (h : Chain (w::ws) a a) : w=A := by
+  have ha := chain_end (w::ws) a a h (by simp)
+  cases h with
+  | @cons w ws a b a he ht =>
+    rcases he with ⟨hA,hA'⟩|⟨hB,hB'⟩|⟨hC,hC'⟩
+    · exact hA
+    · obtain ⟨hb,_⟩ := hB'
+      omega
+    · obtain ⟨ha8,hb⟩ := hC'
+      cases ws with
+      | nil =>
+        cases ht
+        omega
+      | cons v vs =>
+        cases ht with
+        | @cons _ _ _ c _ he' ht' =>
+          obtain ⟨h4,h10⟩ := c_follow v b c hb he'
+          cases vs with
+          | nil => cases ht';omega
+          | cons z zs =>
+            cases ht' with
+            | @cons _ _ _ d _ he'' _ =>
+              rw [h10] at he''
+              exact False.elim (edge_from_ten z d he'')
+
+/-- Rotate a literal chain at any chosen block, preserving exact
+matched endpoints. Hence every block in a closed chain is A. -/
+theorem cycle_all_A (ws : List (List Nat)) (a : Nat) (h : Chain ws a a) :
+    ∀ w∈ws,w=A := by
+  intro w hm
+  obtain ⟨u,v,rfl⟩ := List.mem_iff_append.mp hm
+  obtain ⟨b,hu,hv⟩ := chain_split u (w::v) a a h
+  cases hv with
+  | @cons _ _ _ c _ he ht =>
+    exact cycle_first_A w (v++u) b (Chain.cons he (chain_append v u c a b ht hu))
+
+theorem actual_chain (q : Fusion196.OpposedOuterFusion.Left) (hp : Legal q)
+    (j n : Nat) (bs : List (List Nat)) (ht : Fusion196.PhysicalFirstReturnBlocks.Trace q j n bs)
+    (hm : ∀ b∈bs,b∈smallBlocks) :
+    Chain bs (secondAt q j) (secondAt q (j+n)) := by
+  induction ht with
+  | nil j => exact Chain.nil _
+  | @cons j d n bs hf ht ih =>
+    have he := actual_edge q hp j d hf (hm _ (by simp))
+    have hc := ih (by intro b hb;exact hm b (by simp [hb]))
+    rw [show j+d+n=j+(d+n) by omega] at hc
+    exact Chain.cons he hc
+
+theorem all_A_budget (bs : List (List Nat)) (h : ∀ w∈bs,w=A) :
+    bs.flatten.length=4*bs.flatten.sum := by
+  induction bs with
+  | nil => simp
+  | cons b bs ih =>
+    have he := h b (by simp)
+    have hh := ih (by intro w hw;exact h w (by simp [hw]))
+    rw [he,List.flatten_cons,List.length_append,Native610.StableStockResize.sum_append_local,hh]
+    simp [A]
+    omega
+
+#print axioms cycle_first_A
+#print axioms cycle_all_A
+#print axioms actual_chain
+#print axioms all_A_budget
+end Fusion196.NearTightBlockChain
