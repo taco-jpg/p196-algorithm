@@ -28,6 +28,16 @@ python3 run.py GrowingTenParent audit 02
 
 The three checks passed in 5.997, 3.195 and 0.521 seconds. The imported checks apply all 7, 6, 5 and 4 inputs. The first two theorems and flat_necessary use propext and Quot.sound. Growing_necessary also uses Classical.choice. The first rejected source omitted input bounds from a private arithmetic helper and left a nested quotient unresolved. Both the rejected source and the original log are retained.
 
-## Additional candidates under review
+## Handoff at the owner stop
 
-GrowingTenPreimages has passed compilation and same-object replay. The imported audit was outstanding at this checkpoint. The proposed parent_flags statement would give both directions, using a growing parent at odd j and a nongrowing parent for every j≥3. GrowingTenParentOrbit is a draft to transport this result to actual positive numerals and a conditional supplied 196 parent. Do not count these two modules as fully verified yet. The status of the decimal 196 conjecture is unchanged.
+The physical predecessor proof at `e7175d1ca37cd833bff99f02f90771cf9efddcb8` completed its three original checks. The last already-running check exited successfully. The earlier compile and replay JSON files and both sources are in that commit. The [captured terminal output](logs/GrowingTenPreimages.audit.01.stdout.txt) records the imported audit, its exit 0, unchanged inputs, elapsed seconds, peak KiB and object SHA-256. The full audit JSON was left in the original isolated workspace. No host operation was started to retrieve it after the stop.
+
+```sh
+python3 run.py GrowingTenPreimages compile 01
+python3 run.py GrowingTenPreimages replay 01
+python3 run.py GrowingTenPreimages audit 01
+```
+
+`GrowingTenPreimages.parent_flags` states that for j≥3 an admissible parent with prescribed terminal carry b maps to the entire paired-middle R at the correct width exactly when b=0 or both b=1 and j is odd. The growing construction tall_preimage uses propext and Quot.sound. The flat_preimage and parent_flags endpoints additionally use Classical.choice. This proves a physical predecessor criterion, with no claim that 196 reaches such a row.
+
+**Unverified continuation.** GrowingTenParentOrbit and its separate audit are inactive .lean.in files. The last saved edit only annotates the existential binder types. Neither draft has been run. The open numerical obligation is the transfer to first hit six with the stated growth flags and the conditional supplied-196 consequence. The proposed value and phase restrictions have no checked proof in this checkpoint. Previous run records remain available through the branch ancestry. No registry change, catalog gate, merge or all-time conclusion is claimed. This lane has stopped and is available for reassignment.
