@@ -1,0 +1,122 @@
+import Filter18PolynomialSync
+
+/-! A finite final-layer test using the polynomial retiming threshold.
+The upper layer retains every physical step whose successor stays in the band. -/
+namespace Fusion196.Relative
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Agent104.DFASafety.NativeEncodingCompleteness
+open Fusion196.TerminalSaturation Fusion196.Seed18Image Fusion196.PhysicalWidth
+open Lychrel196 Fusion196.ExactJoin Agent104.DFASafety.MonitorProof
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 2000000
+
+variable {N : Nat}
+
+/-- Crossing an arbitrary count cutoff is exact because each physical step
+increases the pair count by at most one. Repeated counts are allowed. -/
+theorem interval_crossing_at (M : DFA N) (P : Nat → Cell N → Prop) (C H : Nat)
+    (positive : 1 ≤ C) (room : C ≤ H) (init : P 1 (cell M seed))
+    (mask : MaskInterval M P 1 H) :
+    ∃ t, (actual t).L/2 = C ∧ Clear196 t ∧ P ((actual t).L/2) (cell M (actual t).word) := by
+  have starter : (actual 0).L/2 = 1 := rfl
+  have aux (t : Nat) :
+      (∃ i, (actual i).L/2 = C ∧ Clear196 i ∧ P ((actual i).L/2) (cell M (actual i).word)) ∨
+      ((actual t).L/2 ≤ C ∧ Clear196 t ∧ P ((actual t).L/2) (cell M (actual t).word)) := by
+    induction t with
+    | zero =>
+      refine Or.inr ⟨by omega,by intro i hi; omega,?_⟩
+      rw [starter,show (actual 0).word = seed from root_word]
+      exact init
+    | succ t ih =>
+      rcases ih with done | ⟨ht,hc,hi⟩
+      · exact Or.inl done
+      by_cases eq : (actual t).L/2 = C
+      · exact Or.inl ⟨t,eq,hc,hi⟩
+      have lw : 1 ≤ (actual t).L/2 := by
+        have := earlier_width (Nat.zero_le t)
+        omega
+      have ng : (actual (t+1)).L/2 ≤ C := by
+        change nextWidth (actual t).q (actual t).L / 2 ≤ _
+        unfold nextWidth
+        split <;> omega
+      refine Or.inr ⟨ng,?_,?_⟩
+      · intro i hi' hit
+        by_cases e : i = t
+        · subst i
+          exact mask.2 _ _ lw (by omega) (actual t).valid hi ((bad_iff (actual_fits t)).mpr hit)
+        exact hc i (by omega) hit
+      · exact mask.1 _ _ lw (by omega) (actual t).valid
+          (actual_admitted filter18 filter_closed seed_pass t) hi
+  rcases aux (8*C) with done | ⟨ht,hc,hi⟩
+  · exact done
+  have lower : C ≤ (actual (8*C)).L/2 := by
+    have := time_cap (8*C)
+    omega
+  exact ⟨_,Nat.le_antisymm ht lower,hc,hi⟩
+
+def retimeLast (n : Nat) : Nat := retimeCount n + pairPeriod n*n*11 - 1
+
+theorem polynomial_interval_room (M : DFA N) : retimeCount N ≤ retimeLast N := by
+  have a := Nat.mul_pos (show 0 < pairPeriod N from common_pos _) M.positive
+  unfold retimeLast
+  omega
+
+theorem polynomial_tail_interval (M : DFA N) (P : Nat → Cell N → Prop) (t D H : Nat)
+    (clear : Clear196 t) (wide : retimeCount N ≤ (actual t).L/2)
+    (low : D ≤ (actual t).L/2) (high : (actual t).L/2 + pairPeriod N*N*11 ≤ H+1)
+    (init : P ((actual t).L/2) (cell M (actual t).word)) (mask : MaskInterval M P D H) :
+    ∃ n, ∃ A : DFA n, Closed A ∧ Safe A ∧ A.accepts seed := by
+  apply Classical.byContradiction
+  intro hf
+  have hn : ∀ n (A : DFA n), Closed A → Safe A → ¬ A.accepts ⟨[7],some 18⟩ :=
+    fun n A h s h0 => hf ⟨n,A,h,s,h0⟩
+  obtain ⟨k,lt,route⟩ := polynomial_synchronized_failure hn M t wide clear
+  have half : (actual t).word.pairs.length = (actual t).L/2 := by
+    change (foldPrefix (actual t).L (actual t).q).pairs.length = _
+    simp only [foldPrefix,List.length_ofFn]
+  exact interval_excludes M P D H mask route (by omega) (by omega) (by rw [half]; exact init)
+
+theorem polynomial_interval_solution (M : DFA N) (P : Nat → Cell N → Prop)
+    (init : P 1 (cell M seed)) (mask : MaskInterval M P 1 (retimeLast N)) :
+    ∃ n, ∃ A : DFA n, Closed A ∧ Safe A ∧ A.accepts seed := by
+  have positive : 1 ≤ retimeCount N := by
+    have := retime_base N
+    unfold baseCount at this
+    omega
+  obtain ⟨t,ht,hc,hi⟩ := interval_crossing_at M P (retimeCount N) (retimeLast N)
+    positive (polynomial_interval_room M) init mask
+  refine polynomial_tail_interval M P t 1 (retimeLast N) hc (by omega) (by omega) ?_ hi mask
+  unfold retimeLast
+  omega
+
+theorem polynomial_band_solution (M : DFA N) (P : Nat → Cell N → Prop)
+    (init : P 1 (cell M seed)) (mask : BandMask M P 1 (retimeLast N)) :
+    ∃ n, ∃ A : DFA n, Closed A ∧ Safe A ∧ A.accepts seed :=
+  polynomial_interval_solution M P init (band_to_interval M P _ _ mask)
+
+theorem no_finite_iff_polynomial_band :
+    (∀ n (M : DFA n), Closed M → Safe M → ¬ M.accepts ⟨[7],some 18⟩) ↔
+    ∀ n (M : DFA n), ∃ b, b ≤ retimeLast n ∧ CountConflict M 1 (cell M seed) b := by
+  constructor
+  · intro hn n M
+    apply Classical.byContradiction
+    intro h
+    obtain ⟨P,h0,mask⟩ := (band_iff M 1 (retimeLast n) 1 (cell M seed) (Nat.le_refl _)).mpr h
+    obtain ⟨k,A,hc,hs,hseed⟩ := polynomial_band_solution M P h0 mask
+    exact hn k A hc hs hseed
+  · intro h n M hc hs h0
+    obtain ⟨b,hb,route⟩ := h n M
+    exact band_denied M (fun _ u => M.final u.1 u.2 = true) 1 (retimeLast n)
+      ⟨fun L q _ _ => hc L q,fun L q _ _ => hs L q⟩ route (Nat.le_refl _) hb h0
+
+theorem decimal_of_polynomial_band (M : DFA N) (P : Nat → Cell N → Prop)
+    (init : P 1 (cell M seed)) (mask : BandMask M P 1 (retimeLast N)) :
+    Decimal196Conjecture := by
+  obtain ⟨n,A,hc,hs,h0⟩ := polynomial_band_solution M P init mask
+  exact filter18_width_sound A (fun L q _ ha _ => hc L q ha) (fun L q _ => hs L q) h0
+
+end Fusion196.Relative
+
