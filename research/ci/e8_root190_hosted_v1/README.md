@@ -1,11 +1,9 @@
-# Data6/Data7 original literal partitions — native qualification
+# P196 original D4 remaining certificate gate
 
-This activation qualifies the exact150 independently reviewed Lean definition sources:85 Data6 modules 和65 Data7 modules. The original monoliths exhausted the strict1200-CPU limit; the preserved transparent helper partitions reconstruct every original byte. All14 public headers 和10 complete accessor regions remain unchanged.
+This activation covers the exact147011 unverified D4 indices through1299 new targets:1152 finite leaves 和147 typed join facades. The earlier805 admitted modules covering90432 distinct indices are reused.
 
-Source selection, all298 imports, original order, distinct evidence labels 和 accepted-provider restoration are independently closed by970 checks in c93d1331c69af515d9411f172a5bc5a6029c568d. The two jobs are independent. Each restores 只 P196.DeletionRank, P196.FiniteRankCertificate 和 P196.PackedRankData: three previously accepted source/object pairs, six files,673342 bytes. Accepted providers are reused without compilation or replay.
+The20 independent jobs contain the six-target repair of the observed Source072896 memory failure,25 genuinely unattempted original targets, 和 the unchanged1268-row remainder. All selected source pins are fixed in plan.json. Restore221 reuses442 exact source/object descriptors; only two recovered original objects use the already supported zlib-base64 transport. Logical whole-object GETs for those two are forbidden.
 
-The exact reviewed embedded bootstrap, Controller07 和 Gate02 are reused. Startup waits have a shared3600-second bound, chunks at most60 seconds, an unchanged1MiB raw-response cap, explicit primary-quota conditions 和 durable safe evidence. Job185/bootstrap65 minutes are infrastructure bounds; actual mathematical stage limits remain one CPU/thread,8GiB,1200 CPU seconds 和1260 wall seconds. Original Lean4.19.0, strict compilation, official unchanged-object replay 和 a fresh import audit remain required.
+Every new target must pass strict Lean4.19.0 compilation, original official same-object kernel replay, 和 imported endpoint/full-type/axiom audit. Allowed axioms are propext,Classical.choice,Quot.sound. Per-stage CPU1200s,wall1260s,8GiB,one CPU/thread remain unchanged. The enclosing native step is90 minutes 和 job205 minutes, with unchanged bounded quota policy. Controller08 retains already computed canonical tree metadata.
 
-These150 sources define the literal data needed by the original deeper certificate. **They supply zero new theorem endpoints 和 zero finite-index credit.** No native result is assumed by this activation. Original Tree6/production/check6/check7 obligations remain separate. The original Depth5 proof run52501746494 和 D4 run52495191506 continue independently.
-
-The original source bodies already reside in the parent checkpoint data67_partition_pending_01/source. This activation adds the closed control review 和 exact active plan/workflow. P196 remains unresolved.
+Source/control reviews confer no new mathematical acceptance. Full D4,HeadRigid7,actual196 entry 和 P196 remain open until their exact obligations are met. Complete original/current evidence 和 continuity state are under research/checkpoints/e8-prefix-certificate-recovery/continuation190/mixed1299_v3_data86.

@@ -176,7 +176,9 @@ def predicted_additive(base,entries):
             else:
                 before=current.get(name);assert before is None or before["type"]=="tree"
                 current[name]={"path":name,"mode":"040000","type":"tree","sha":walk(before["sha"] if before else None,value)}
-        return tree_hash(list(current.values()))
+        rows=list(current.values());result=tree_hash(rows)
+        IMMUTABLE_METADATA["/git/trees/"+result]=json.dumps({"sha":result,"tree":rows,"truncated":False},separators=(",",":"))
+        return result
     return walk(base,trie)
 parser=argparse.ArgumentParser()
 parser.add_argument("mode",choices=["prepare","run","failure"])
