@@ -1,0 +1,1 @@
+function(raw){if(raw?.isError)throw Error(JSON.stringify(raw.structuredContent||raw.content));let v=raw.structuredContent??raw.content?.find(x=>x.type==="text")?.text;for(let i=0;i<5;i++){if(typeof v==="string"){try{v=JSON.parse(v);continue;}catch{return v;}}if(v&&typeof v.content==="string"){try{v=JSON.parse(v.content);continue;}catch{return v;}}return v;}return v;}
