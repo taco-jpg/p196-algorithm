@@ -1,0 +1,42 @@
+import LiteralOrderedPhysicalSlots
+namespace Fusion196.LiteralPhysicalCellSlot
+open Fusion196.PrefixHorizon Fusion196.CanonicalRLEUnique Fusion196.LiteralChainInterval Fusion196.LiteralProtectedRunIndex Fusion196.LiteralPhysicalStableCone Fusion196.LiteralProtectedPhysicalEvolution Native610.OppositeVirtual
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem cell_slot_exists (row : Row) (t i : Nat) (hi : i<(rowOrbit row t).size/2) :
+    ∃ j : Fin (chosenRLE (rowOrbit row t).word.pairs).length,
+      Located (chosenRLE (rowOrbit row t).word.pairs) i 1 ((rowOrbit row t).col i) j := by
+  have hspec:=chosen_rle_spec (rowOrbit row t).word.pairs
+  have hb : BandAt row t i 1 ((rowOrbit row t).col i) := by
+    refine ⟨by omega,?_⟩
+    intro k hk
+    have he : k=0 := by omega
+    simp [he]
+  apply band_located _ hspec.1 i 1 _ (by decide)
+  rw [hspec.2]
+  exact word_band_of_physical row t i 1 _ hb
+
+noncomputable def cellSlot (row : Row) (t i : Nat) : Nat :=
+  if hi : i<(rowOrbit row t).size/2 then (Classical.choose (cell_slot_exists row t i hi)).val else 0
+
+theorem cell_slot_spec (row : Row) (t i : Nat) (hi : i<(rowOrbit row t).size/2) :
+    ∃ hj : cellSlot row t i<(chosenRLE (rowOrbit row t).word.pairs).length,
+      Located (chosenRLE (rowOrbit row t).word.pairs) i 1 ((rowOrbit row t).col i) ⟨cellSlot row t i,hj⟩ := by
+  have he : cellSlot row t i=(Classical.choose (cell_slot_exists row t i hi)).val := by simp [cellSlot,hi]
+  exact ⟨by rw [he];exact (Classical.choose (cell_slot_exists row t i hi)).isLt,by simpa [he] using Classical.choose_spec (cell_slot_exists row t i hi)⟩
+
+theorem cell_slot_order (row : Row) (t i j : Nat)
+    (hi : i<(rowOrbit row t).size/2) (hj : j<(rowOrbit row t).size/2) (h : i<j) :
+    cellSlot row t i≤cellSlot row t j∧
+    ((rowOrbit row t).col i≠(rowOrbit row t).col j→cellSlot row t i+1≤cellSlot row t j) := by
+  obtain ⟨hi',hli⟩:=cell_slot_spec row t i hi
+  obtain ⟨hj',hlj⟩:=cell_slot_spec row t j hj
+  have hh:=located_order _ i j 1 1 _ _ ⟨cellSlot row t i,hi'⟩ ⟨cellSlot row t j,hj'⟩ (by decide) (by decide) (by omega) hli hlj
+  refine ⟨hh.1,?_⟩
+  intro hne
+  have hw:=hh.2 hne
+  change cellSlot row t i<cellSlot row t j at hw
+  omega
+
+end Fusion196.LiteralPhysicalCellSlot

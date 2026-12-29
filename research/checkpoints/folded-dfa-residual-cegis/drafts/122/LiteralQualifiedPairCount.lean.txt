@@ -1,0 +1,80 @@
+import LiteralCenterEpisodeFee
+import LiteralCanonicalCountConcat
+namespace Fusion196.LiteralQualifiedPairCount
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralCanonicalCountConcat Fusion196.LiteralMaximalCofinalRuns Fusion196.LiteralHeadExceptionDensity Fusion196.LiteralCenterEpisodeBudget Fusion196.LiteralSuffixCenterHorizon
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Binary indicator of the actual indexed qualifying source run.
+Out-of-range optional default is irrelevant inside the counted range. -/
+def qualAt (B : Nat) (rs : List Run) (i : Nat) : Nat :=
+  indicator B (rs[i]?.getD (0,0))
+
+def qualPairAt (B : Nat) (rs : List Run) (i : Nat) : Nat :=
+  qualAt B rs i*qualAt B rs (i+1)
+
+def qualifiedPairCount (B : Nat) (rs : List Run) : Nat :=
+  timeSum (qualPairAt B rs) (rs.length-1)
+
+theorem qual_at_bound (B : Nat) (rs : List Run) (i : Nat) : qualAt B rs i≤1 := by
+  unfold qualAt indicator
+  split <;> omega
+
+theorem qual_at_one_iff (B : Nat) (rs : List Run) (i : Nat) (hi : i<rs.length) :
+    qualAt B rs i=1↔qualifies B rs[i] := by
+  unfold qualAt indicator
+  rw [List.getElem?_eq_getElem hi,Option.getD_some]
+  by_cases h : qualifies B rs[i]
+  · rw [if_pos h];exact ⟨fun _=>h,fun _=>rfl⟩
+  · rw [if_neg h];simp [h]
+
+theorem qual_at_sum (B : Nat) (rs : List Run) : timeSum (qualAt B rs) rs.length=longStableCount rs B := by
+  induction rs with
+  | nil => rfl
+  | cons r rs ih =>
+    rw [List.length_cons,show rs.length+1=1+rs.length by omega,time_sum_split,long_count_cons]
+    have h0 : qualAt B (r::rs) 0=indicator B r := by rfl
+    have hshift : (fun j=>qualAt B (r::rs) (1+j))=qualAt B rs := by
+      funext j
+      rw [show 1+j=j+1 by omega]
+      rfl
+    rw [hshift,ih]
+    simp [timeSum,h0]
+
+/-- Binary adjacent-pair counting lower bound. Among q true qualifying
+runs in an N-run list, at least 2q−N−1 neighboring run pairs both
+qualify. This does not assume the qualifying runs form a contiguous
+block or that separated runs have differing labels. -/
+theorem qualified_pair_count_lower (B : Nat) (rs : List Run) :
+    2*longStableCount rs B≤rs.length+qualifiedPairCount B rs+1 := by
+  by_cases h0 : rs.length=0
+  · have he : rs=[] := List.length_eq_zero_iff.mp h0
+    subst rs
+    simp [longStableCount,qualifiedPairCount,timeSum]
+  · let n:=rs.length-1
+    let f:=qualAt B rs
+    have hpt (i : Nat) : f i+f (i+1)≤1+qualPairAt B rs i := by
+      have h0:=qual_at_bound B rs i
+      have h1:=qual_at_bound B rs (i+1)
+      have h0' : f i=0∨f i=1 := by change qualAt B rs i=0∨qualAt B rs i=1;omega
+      have h1' : f (i+1)=0∨f (i+1)=1 := by change qualAt B rs (i+1)=0∨qualAt B rs (i+1)=1;omega
+      change f i+f (i+1)≤1+f i*f (i+1)
+      rcases h0' with h0|h0 <;> rcases h1' with h1|h1 <;> simp [h0,h1]
+    have hs:=time_sum_le (fun d=>f d+f (d+1)) (fun d=>1+qualPairAt B rs d) n (fun d _=>hpt d)
+    rw [time_sum_add,time_sum_add,time_sum_constant] at hs
+    have hsum:=qual_at_sum B rs
+    change timeSum f rs.length=longStableCount rs B at hsum
+    have hn : rs.length=n+1 := by dsimp [n];omega
+    have hleft : timeSum f n+f n=longStableCount rs B := by rw [hn,timeSum] at hsum;exact hsum
+    have hright : f 0+timeSum (fun d=>f (d+1)) n=longStableCount rs B := by
+      rw [show rs.length=1+n by omega,time_sum_split] at hsum
+      simp [timeSum,Nat.add_comm] at hsum
+      exact hsum
+    have hb0:=qual_at_bound B rs 0
+    have hb1:=qual_at_bound B rs n
+    change f 0≤1 at hb0
+    change f n≤1 at hb1
+    change timeSum f n+timeSum (fun d=>f (d+1)) n≤n*1+qualifiedPairCount B rs at hs
+    omega
+
+end Fusion196.LiteralQualifiedPairCount
