@@ -1,0 +1,122 @@
+import Filter18Sharp
+
+/-! Restrict the guarded Horn certificate to active transducer/guard pairs.
+An omitted dead state is represented by the universal relation. Other
+omitted pairs have the empty relation. Both conventions are checked. -/
+namespace Fusion196.Relative
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Agent104.DFASafety.NativeEncodingCompleteness
+open Fusion196.TerminalSaturation Fusion196.Seed18Image Fusion196.PhysicalWidth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 1500000
+
+variable {N : Nat}
+
+variable {K : Nat}
+
+structure TagPlan (G : DFA K) where
+  tags : State → List (Fin K)
+  dead : Fin K → Bool
+  start : ∀ h, h ≤ 1 → G.start ∈ tags (initial h)
+  step : ∀ e ∈ Table.edges, ∀ g ∈ tags e.source,
+    dead (G.step g e.input) = false → G.step g e.input ∈ tags e.target
+  sink : ∀ g, dead g = true → ∀ x, dead (G.step g x) = true
+  reject : ∀ g, dead g = true → ∀ z, G.final g z = false
+
+def tagKeys (G : DFA K) (P : TagPlan G) : List (State × Fin K) :=
+  Table.states.flatMap fun s => (P.tags s).map fun g => (s,g)
+
+abbrev TagRows (G : DFA K) (P : TagPlan G) (N : Nat) :=
+  Fin (tagKeys G P).length → Fin N → List (Fin N)
+
+def expandRows (G : DFA K) (P : TagPlan G) (T : TagRows G P N) : Buckets K N :=
+  fun s g a => match (tagKeys G P).finIdxOf? (s,g) with
+    | some i => T i a
+    | none => []
+
+def restrictRows (G : DFA K) (P : TagPlan G) (B : Buckets K N) : TagRows G P N :=
+  fun i => B (tagKeys G P)[i].1 (tagKeys G P)[i].2
+
+theorem active_lookup (G : DFA K) (P : TagPlan G) (B : Buckets K N)
+    (s : State) (hs : s ∈ Table.states) (g : Fin K) (hg : g ∈ P.tags s) (a : Fin N) :
+    expandRows G P (restrictRows G P B) s g a = B s g a := by
+  have hmem : (s,g) ∈ tagKeys G P :=
+    List.mem_flatMap.mpr ⟨s,hs,List.mem_map.mpr ⟨g,hg,rfl⟩⟩
+  unfold expandRows
+  cases he : (tagKeys G P).finIdxOf? (s,g) with
+  | none => exact False.elim ((List.finIdxOf?_eq_none_iff.mp he) hmem)
+  | some i =>
+    have hi := (List.finIdxOf?_eq_some_iff.mp he).1
+    change B (tagKeys G P)[i].1 (tagKeys G P)[i].2 a = B s g a
+    rw [hi]
+
+def checkTags (G : DFA K) (M : DFA N) (P : TagPlan G) (T : TagRows G P N) : Bool :=
+  let B := expandRows G P T
+  (([0,1] : List Nat).all fun h =>
+    decide (M.start ∈ B (initial h) G.start M.start)) &&
+  (Table.edges.all fun e => (P.tags e.source).all fun g =>
+    boolImplies (!P.dead (G.step g e.input)) (allFin fun a =>
+      (B e.source g a).all fun b =>
+        decide (M.step b e.output ∈ B e.target (G.step g e.input) (M.step a e.input)))) &&
+  (Table.terminals.all fun r => (P.tags r.source).all fun g => allFin fun a =>
+    boolImplies (G.final g r.center && M.final a r.center)
+      ((B r.source g a).all fun b => M.final (M.run b r.extra.toList) r.outputCenter))
+
+def expandRelation (G : DFA K) (P : TagPlan G) (T : TagRows G P N)
+    (s : State) (g : Fin K) (a b : Fin N) : Prop :=
+  P.dead g = true ∨ (g ∈ P.tags s ∧ b ∈ expandRows G P T s g a)
+
+theorem tag_horn (G : DFA K) (M : DFA N) (P : TagPlan G) (T : TagRows G P N)
+    (h : checkTags G M P T = true) : InputHorn G M (expandRelation G P T) := by
+  simp only [checkTags,Bool.and_eq_true,List.all_eq_true,allFin_iff,boolImplies_iff,
+    Bool.not_eq_true',decide_eq_true_eq] at h
+  constructor
+  · intro j hj
+    exact Or.inr ⟨P.start j hj,h.1.1 j (by simp; omega)⟩
+  · intro e he g a b hb
+    rcases hb with hd | ⟨hg,hb⟩
+    · exact Or.inl (P.sink _ hd _)
+    cases hd : P.dead (G.step g e.input) with
+    | true => exact Or.inl hd
+    | false =>
+      exact Or.inr ⟨P.step _ he _ hg hd,h.1.2 e he g hg hd a b hb⟩
+  · intro r hr g a b hb hG hM
+    rcases hb with hd | ⟨hg,hb⟩
+    · rw [P.reject _ hd _] at hG
+      contradiction
+    exact h.2 r hr g hg a ⟨hG,hM⟩ b hb
+
+theorem tag_restrict (G : DFA K) (M : DFA N) (P : TagPlan G) (B : Buckets K N)
+    (hb : checkBuckets G M B = true) : checkTags G M P (restrictRows G P B) = true := by
+  have ht := (buckets_iff G M B).mp hb
+  simp only [checkTags,Bool.and_eq_true,List.all_eq_true,allFin_iff,boolImplies_iff,
+    Bool.not_eq_true',decide_eq_true_eq]
+  refine ⟨⟨?_,?_⟩,?_⟩
+  · intro j hj
+    have he : j ≤ 1 := by simp at hj; omega
+    have hm : initial j ∈ Table.states := by
+      rcases (show j = 0 ∨ j = 1 by omega) with rfl | rfl <;> decide +kernel
+    rw [active_lookup G P B _ hm _ (P.start j he)]
+    exact ht.starts j he
+  · intro e he g hg hd a b h
+    obtain ⟨hs,htarget,_⟩ := Table.edge_sound e he
+    rw [active_lookup G P B _ hs _ hg] at h
+    rw [active_lookup G P B _ htarget _ (P.step e he g hg hd)]
+    exact ht.edges e he g a b h
+  · rintro r hr g hg a ⟨hG,hM⟩ b h
+    rw [active_lookup G P B _ (Table.terminal_sound r hr).1 _ hg] at h
+    exact ht.terminals r hr g a b h hG hM
+
+theorem tags_preserve_iff (G : DFA K) (M : DFA N) (hg : Closed G) (P : TagPlan G) :
+    Preserves G.accepts M ↔ ∃ T, checkTags G M P T = true := by
+  constructor
+  · intro h
+    obtain ⟨B,hb⟩ := (preserves_iff_buckets G M hg).mp h
+    exact ⟨_,tag_restrict G M P B hb⟩
+  · rintro ⟨T,hT⟩
+    exact (preserves_iff_input_horn G M hg).mpr ⟨_,tag_horn G M P T hT⟩
+
+end Fusion196.Relative

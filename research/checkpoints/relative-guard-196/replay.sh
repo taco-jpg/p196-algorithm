@@ -19,7 +19,7 @@ PY
 work="$(mktemp -d)"
 export LEAN_PATH="$work:$here/../../../lean/.lake/build/lib/lean"
 cd "$work"
-for name in RelativeMask RelativeProduct InputGuardHorn InputCertificate DirectSafety BucketHorn SparseCertificate LowPropagation LowCertificate LowProjection Filter18Certificate Filter18Width Filter18Sharp; do
+for name in RelativeMask RelativeProduct InputGuardHorn InputCertificate DirectSafety BucketHorn SparseCertificate LowPropagation LowCertificate LowProjection Filter18Certificate Filter18Width Filter18Sharp Filter18TagPlan Filter18Ninety; do
   if [ "$name" = LowPropagation ]; then export LEAN_PATH="$LEAN_PATH:$LOW_PROVIDER"; fi
   if [ "$name" = Filter18Certificate ]; then export LEAN_PATH="$LEAN_PATH:$SEED_PROVIDER"; fi
   if [ "$name" = Filter18Width ]; then export LEAN_PATH="$LEAN_PATH:$WIDTH_PROVIDER"; fi
