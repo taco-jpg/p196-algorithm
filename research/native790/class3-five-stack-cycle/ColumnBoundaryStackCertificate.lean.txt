@@ -1,0 +1,112 @@
+import ColumnBoundaryStackCycle
+namespace Fusion196.ColumnBoundaryStackCertificate
+open Fusion196.ColumnBoundarySignature
+open Fusion196.ColumnBoundaryRing
+open Fusion196.ColumnBoundaryStackCycle
+set_option autoImplicit false
+set_option Elab.async false
+
+def checkTrace {T : Nat} (g : Fin T→Nat) (s : Boundary T)
+    (D : Fin T→Domain) (i : Fin T) (a : Tuple) : List Domain→List Domain→Bool
+  | [X],[B]=>X.filter (fun v=>v==a)==B
+  | X::Y::Xs,B::C::Bs=>
+    (forwardLocal (g i) (s i) (D (next i)) X==Y) &&
+    (X.filter (fun u=>(stackNext (g i) (s i) u).any C.contains)==B) &&
+    checkTrace g s D (next i) a (Y::Xs) (C::Bs)
+  | _,_=>false
+
+theorem trace_eq {T : Nat} (g : Fin T→Nat) (s : Boundary T)
+    (D : Fin T→Domain) (i : Fin T) (a : Tuple) (fw bw : List Domain)
+    (h : checkTrace g s D i a fw bw=true) :
+    anchorSupport g s D i (fw.headD []) a (fw.length-1)=bw := by
+  induction fw generalizing i bw with
+  | nil => simp [checkTrace] at h
+  | cons X Xs ih =>
+    cases Xs with
+    | nil =>
+      cases bw with
+      | nil => simp [checkTrace] at h
+      | cons B Bs =>
+        cases Bs with
+        | nil =>
+          change (X.filter (fun v=>v==a)==B)=true at h
+          exact congrArg (fun Z : Domain=>[Z]) (beq_iff_eq.mp h)
+        | cons C Cs => simp [checkTrace] at h
+    | cons Y Ys =>
+      cases bw with
+      | nil => simp [checkTrace] at h
+      | cons B Bs =>
+        cases Bs with
+        | nil => simp [checkTrace] at h
+        | cons C Cs =>
+          change ((forwardLocal (g i) (s i) (D (next i)) X==Y) &&
+            (X.filter (fun u=>(stackNext (g i) (s i) u).any C.contains)==B) &&
+            checkTrace g s D (next i) a (Y::Ys) (C::Cs))=true at h
+          simp only [Bool.and_eq_true_iff] at h
+          obtain ⟨⟨hF,hB⟩,hR⟩ := h
+          have hE := ih (next i) (C::Cs) hR
+          change anchorSupport g s D i X a ((X::Y::Ys).length-1)=B::C::Cs
+          have hlen : (X::Y::Ys).length-1=((Y::Ys).length-1)+1 := by simp
+          rw [hlen]
+          simp only [anchorSupport]
+          rw [beq_iff_eq.mp hF]
+          change anchorSupport g s D (next i) Y a ((Y::Ys).length-1)=C::Cs at hE
+          rw [hE]
+          exact congrArg (fun Z : Domain=>Z::C::Cs) (beq_iff_eq.mp hB)
+
+structure AnchorCert where
+  a : Tuple
+  fw : List Domain
+  bw : List Domain
+  deriving Repr
+
+def checkAnchor (g : Fin 14→Nat) (s : Boundary 14) (D E : Fin 14→Domain)
+    (c : AnchorCert) : Bool :=
+  (c.fw.headD [] == [c.a]) && decide (c.fw.length=15) &&
+  checkTrace g s D anchor13 c.a c.fw c.bw &&
+  (List.finRange 14).all (fun i=>c.bw[slot i]!.all (E i).contains)
+
+theorem anchor_cert_eq (g : Fin 14→Nat) (s : Boundary 14) (D E : Fin 14→Domain)
+    (c : AnchorCert) (h : checkAnchor g s D E c=true) :
+    anchorSupport g s D anchor13 [c.a] c.a 14=c.bw := by
+  unfold checkAnchor at h
+  simp only [Bool.and_eq_true_iff] at h
+  obtain ⟨⟨⟨hhead,hlen⟩,htrace⟩,_⟩ := h
+  have ht := trace_eq g s D anchor13 c.a c.fw c.bw htrace
+  rw [beq_iff_eq.mp hhead,decide_eq_true_eq.mp hlen] at ht
+  exact ht
+
+theorem anchor_cert_bound (g : Fin 14→Nat) (s : Boundary 14) (D E : Fin 14→Domain)
+    (c : AnchorCert) (h : checkAnchor g s D E c=true)
+    (i : Fin 14) (t : Tuple)
+    (ht : t∈(anchorSupport g s D anchor13 [c.a] c.a 14)[slot i]!) : t∈E i := by
+  rw [anchor_cert_eq g s D E c h] at ht
+  have hh := (Bool.and_eq_true_iff.mp h).2
+  have hi : i∈List.finRange 14 := by
+    have hk : i.val<(List.finRange 14).length := by rw [List.length_finRange]; exact i.isLt
+    apply List.mem_iff_getElem.mpr
+    refine ⟨i.val,hk,?_⟩
+    apply Fin.ext
+    simp
+  exact List.contains_iff_mem.mp (List.all_eq_true.mp (List.all_eq_true.mp hh i hi) t ht)
+
+def checkLayer (g : Fin 14→Nat) (s : Boundary 14) (D E : Fin 14→Domain)
+    (cs : List AnchorCert) : Bool :=
+  ((D anchor13)==cs.map AnchorCert.a) && cs.all (checkAnchor g s D E)
+
+theorem layer_cert_bound (g : Fin 14→Nat) (s : Boundary 14) (D E : Fin 14→Domain)
+    (cs : List AnchorCert) (h : checkLayer g s D E cs=true) :
+    ∀ i,∀ t∈cycleSupport g s D i,t∈E i := by
+  intro i t ht
+  obtain ⟨a,ha,ht⟩ := List.mem_flatMap.mp ((mem_uniq _ _).mp ht)
+  obtain ⟨he,hc⟩ := Bool.and_eq_true_iff.mp h
+  rw [beq_iff_eq.mp he] at ha
+  obtain ⟨c,hcm,hca⟩ := List.mem_map.mp ha
+  rw [←hca] at ht
+  exact anchor_cert_bound g s D E c (List.all_eq_true.mp hc _ hcm) i t ht
+
+#print axioms trace_eq
+#print axioms anchor_cert_eq
+#print axioms anchor_cert_bound
+#print axioms layer_cert_bound
+end Fusion196.ColumnBoundaryStackCertificate

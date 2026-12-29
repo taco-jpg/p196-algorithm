@@ -1,0 +1,176 @@
+import Class3ResidualSymmetry
+namespace Fusion196.ColumnBoundaryStackCycle
+open Fusion196.ColumnBoundarySignature
+open Fusion196.ColumnBoundaryRing
+open Fusion196.ColumnBoundaryTwoSupport
+open Fusion196.ColumnBoundaryBackReach
+set_option autoImplicit false
+set_option Elab.async false
+
+abbrev Tuple := List Nat
+abbrev Domain := List Tuple
+def stackNext (g : Nat) (s : Sig) : Tuple→Domain
+  | []=>[[]]
+  | a::as=>(fastNext g s a).flatMap fun v=>
+      (stackNext g (advance g s a v) as).map (v::·)
+def stackLive {T : Nat} (g : Fin T→Nat) (s : Boundary T) : List (Col T)→Prop
+  | []=>True
+  | a::as=>Live (step g s a) ∧ stackLive g (step g s a) as
+def rowStack {T : Nat} (cs : List (Col T)) (i : Fin T) : Tuple :=
+  cs.map fun a=>(a i).val
+
+theorem stack_complete {T : Nat} (g : Fin T→Nat) (s : Boundary T)
+    (cs : List (Col T)) (i : Fin T) (h : stackLive g s cs) :
+    rowStack cs (next i)∈stackNext (g i) (s i) (rowStack cs i) := by
+  induction cs generalizing s with
+  | nil => simp [rowStack,stackNext]
+  | cons a as ih =>
+    obtain ⟨ha,hs⟩ := h
+    exact List.mem_flatMap.mpr ⟨_,fastNext_complete _ _ _ _ (by have := (a (next i)).isLt;omega) (ha i),
+      List.mem_map.mpr ⟨_,ih _ hs,rfl⟩⟩
+
+theorem stackLive_append {T : Nat} (g : Fin T→Nat) (s : Boundary T)
+    (cs ds : List (Col T)) (h : stackLive g s (cs++ds)) : stackLive g s cs := by
+  induction cs generalizing s with
+  | nil => trivial
+  | cons a as ih =>
+    exact ⟨h.1,ih _ h.2⟩
+
+def uniq : Domain→Domain
+  | []=>[]
+  | a::as=>if as.contains a then uniq as else a::uniq as
+
+theorem mem_uniq (x : Tuple) (A : Domain) : x∈uniq A ↔ x∈A := by
+  induction A with
+  | nil => simp [uniq]
+  | cons a as ih =>
+    unfold uniq
+    by_cases h : a∈as
+    · have hb : as.contains a=true := List.contains_iff_mem.mpr h
+      rw [hb,if_pos rfl,ih]
+      simp only [List.mem_cons]
+      exact ⟨Or.inr,fun hx=>hx.elim (fun he=>he ▸ h) id⟩
+    · have hb : as.contains a=false := Bool.eq_false_iff.mpr (fun he=>h (List.contains_iff_mem.mp he))
+      rw [hb,if_neg (by decide)]
+      simp [ih]
+
+def extendDomain (D : Domain) : Domain :=
+  D.flatMap fun a=>(List.range 19).map fun d=>a++[d]
+theorem extend_mem {T : Nat} (cs : List (Col T)) (a : Col T) (i : Fin T) (D : Domain)
+    (h : rowStack cs i∈D) : rowStack (cs++[a]) i∈extendDomain D := by
+  exact List.mem_flatMap.mpr ⟨_,h,List.mem_map.mpr ⟨_,List.mem_range.mpr (a i).isLt,by simp [rowStack]⟩⟩
+
+def forwardLocal (g : Nat) (s : Sig) (D X : Domain) : Domain :=
+  uniq ((X.flatMap (stackNext g s)).filter D.contains)
+theorem forward_mem (g : Nat) (s : Sig) (D X : Domain) (a b : Tuple)
+    (ha : a∈X) (hb : b∈D) (h : b∈stackNext g s a) :
+    b∈forwardLocal g s D X := by
+  apply (mem_uniq _ _).mpr
+  exact List.mem_filter.mpr ⟨List.mem_flatMap.mpr ⟨_,ha,h⟩,List.contains_iff_mem.mpr hb⟩
+
+def timeIter {T : Nat} (i : Fin T) : Nat→Fin T
+  | 0=>i
+  | n+1=>timeIter (next i) n
+
+def Along {T : Nat} (r : Fin T→Tuple) (i : Fin T) : List Domain→Prop
+  | []=>True
+  | X::Xs=>r i∈X ∧ Along r (next i) Xs
+
+def anchorSupport {T : Nat} (g : Fin T→Nat) (s : Boundary T)
+    (D : Fin T→Domain) (i : Fin T) (X : Domain) (a : Tuple) : Nat→List Domain
+  | 0=>[X.filter (fun v=>v==a)]
+  | n+1=>
+    let ys:=anchorSupport g s D (next i) (forwardLocal (g i) (s i) (D (next i)) X) a n
+    X.filter (fun u=>(stackNext (g i) (s i) u).any (ys.headD []).contains)::ys
+
+theorem anchor_nonempty {T : Nat} (g : Fin T→Nat) (s : Boundary T)
+    (D : Fin T→Domain) (i : Fin T) (X : Domain) (a : Tuple) (n : Nat) :
+    anchorSupport g s D i X a n≠[] := by
+  cases n <;> simp [anchorSupport]
+
+theorem along_head {T : Nat} (r : Fin T→Tuple) (i : Fin T) (Xs : List Domain)
+    (h : Along r i Xs) (hn : Xs≠[]) : r i∈Xs.headD [] := by
+  cases Xs with
+  | nil => contradiction
+  | cons X Xs => exact h.1
+
+theorem anchor_sound {T : Nat} (g : Fin T→Nat) (s : Boundary T)
+    (D : Fin T→Domain) (r : Fin T→Tuple) (i : Fin T)
+    (X : Domain) (a : Tuple) (n : Nat)
+    (hD : ∀ j,r j∈D j)
+    (hn : ∀ j,r (next j)∈stackNext (g j) (s j) (r j))
+    (hx : r i∈X) (ha : r (timeIter i n)=a) :
+    Along r i (anchorSupport g s D i X a n) := by
+  induction n generalizing i X with
+  | zero =>
+    refine ⟨List.mem_filter.mpr ⟨hx,?_⟩,trivial⟩
+    exact beq_iff_eq.mpr ha
+  | succ n ih =>
+    let Y:=forwardLocal (g i) (s i) (D (next i)) X
+    let ys:=anchorSupport g s D (next i) Y a n
+    have hy : r (next i)∈Y := forward_mem _ _ _ _ _ _ hx (hD _) (hn i)
+    have hs : Along r (next i) ys := ih (next i) Y hy ha
+    have hh : r (next i)∈ys.headD [] :=
+      along_head _ _ _ hs (anchor_nonempty g s D (next i) Y a n)
+    change r i∈X.filter (fun u=>(stackNext (g i) (s i) u).any (ys.headD []).contains) ∧ Along r (next i) ys
+    exact ⟨List.mem_filter.mpr ⟨hx,List.any_eq_true.mpr ⟨_,hn i,List.contains_iff_mem.mpr hh⟩⟩,hs⟩
+
+theorem along_get {T : Nat} (r : Fin T→Tuple) (i : Fin T) (Xs : List Domain)
+    (h : Along r i Xs) (n : Nat) (hn : n<Xs.length) :
+    r (timeIter i n)∈Xs[n]! := by
+  induction Xs generalizing i n with
+  | nil => simp at hn
+  | cons X Xs ih =>
+    cases n with
+    | zero => exact h.1
+    | succ n => exact ih (next i) h.2 n (by simp at hn;omega)
+
+theorem anchor_length {T : Nat} (g : Fin T→Nat) (s : Boundary T)
+    (D : Fin T→Domain) (i : Fin T) (X : Domain) (a : Tuple) (n : Nat) :
+    (anchorSupport g s D i X a n).length=n+1 := by
+  induction n generalizing i X with
+  | zero => rfl
+  | succ n ih => simp [anchorSupport,ih]
+
+def anchor13 : Fin 14 := ⟨13,by decide⟩
+def slot (i : Fin 14) : Nat := (i.val+1)%14
+
+theorem slot_time (i : Fin 14) : timeIter anchor13 (slot i)=i := by
+  revert i
+  decide +kernel
+theorem anchor_close : timeIter anchor13 14=anchor13 := by decide +kernel
+
+def cycleSupport (g : Fin 14→Nat) (s : Boundary 14) (D : Fin 14→Domain) (i : Fin 14) : Domain :=
+  uniq ((D anchor13).flatMap fun a=>(anchorSupport g s D anchor13 [a] a 14)[slot i]!)
+
+theorem cycle_support_sound (g : Fin 14→Nat) (s : Boundary 14) (D : Fin 14→Domain)
+    (r : Fin 14→Tuple) (hD : ∀ i,r i∈D i)
+    (hn : ∀ i,r (next i)∈stackNext (g i) (s i) (r i))
+    (i : Fin 14) : r i∈cycleSupport g s D i := by
+  let a:=r anchor13
+  have ha : r (timeIter anchor13 14)=a := by rw [anchor_close]
+  have h := anchor_sound g s D r anchor13 [a] a 14 hD hn (by simp [a]) ha
+  have hh := along_get r anchor13 _ h (slot i) (by rw [anchor_length];unfold slot;omega)
+  rw [slot_time] at hh
+  exact (mem_uniq _ _).mpr (List.mem_flatMap.mpr ⟨a,hD _,hh⟩)
+
+/-- Each exact live column stack gives a cyclic temporal path of local
+tuples. Retaining only anchor-closed paths is sound at every depth. -/
+theorem extend_support (g : Fin 14→Nat) (s : Boundary 14) (D E : Fin 14→Domain)
+    (cs : List (Col 14)) (a : Col 14)
+    (hs : stackLive g s (cs++[a])) (hD : ∀ i,rowStack cs i∈D i)
+    (he : ∀ i,∀ t∈cycleSupport g s (fun j=>extendDomain (D j)) i,t∈E i) :
+    ∀ i,rowStack (cs++[a]) i∈E i := by
+  intro i
+  apply he i _
+  exact cycle_support_sound g s _ (rowStack (cs++[a]))
+    (fun j=>extend_mem cs a j _ (hD j))
+    (fun j=>stack_complete g s _ j hs) i
+
+#print axioms stack_complete
+#print axioms stackLive_append
+#print axioms mem_uniq
+#print axioms anchor_sound
+#print axioms cycle_support_sound
+#print axioms extend_support
+end Fusion196.ColumnBoundaryStackCycle

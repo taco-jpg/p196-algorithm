@@ -1,0 +1,51 @@
+import ColumnBoundaryStackFast
+namespace Fusion196.ColumnBoundaryStackFastTrace
+open Fusion196.ColumnBoundarySignature
+open Fusion196.ColumnBoundaryRing
+open Fusion196.ColumnBoundaryStackCycle
+open Fusion196.ColumnBoundaryStackCertificate
+open Fusion196.ColumnBoundaryStackFast
+set_option autoImplicit false
+set_option Elab.async false
+
+def fastTrace {T : Nat} (g : Fin T→Nat) (s : Boundary T)
+    (D : Fin T→Domain) (i : Fin T) (a : Tuple) : List Domain→List Domain→Bool
+  | [X],[B]=>X.filter (fun v=>v==a)==B
+  | X::Y::Xs,B::C::Bs=>
+    (fastForward (g i) (s i) (D (next i)) X==Y) &&
+    (X.filter (fun u=>(stackNext (g i) (s i) u).any C.contains)==B) &&
+    fastTrace g s D (next i) a (Y::Xs) (C::Bs)
+  | _,_=>false
+
+theorem fast_trace_eq {T : Nat} (g : Fin T→Nat) (s : Boundary T)
+    (D : Fin T→Domain) (i : Fin T) (a : Tuple) (fw bw : List Domain) :
+    fastTrace g s D i a fw bw=checkTrace g s (fun j=>extendDomain (D j)) i a fw bw := by
+  induction fw generalizing i bw with
+  | nil => rfl
+  | cons X Xs ih =>
+    cases Xs with
+    | nil => cases bw with
+      | nil => rfl
+      | cons B Bs => cases Bs <;> rfl
+    | cons Y Ys =>
+      cases bw with
+      | nil => rfl
+      | cons B Bs => cases Bs with
+        | nil => rfl
+        | cons C Cs =>
+          simp only [fastTrace,checkTrace,fast_forward_eq,ih]
+
+def fastAnchor (g : Fin 14→Nat) (s : Boundary 14) (D E : Fin 14→Domain)
+    (c : AnchorCert) : Bool :=
+  (c.fw.headD []==[c.a]) && decide (c.fw.length=15) &&
+  fastTrace g s D anchor13 c.a c.fw c.bw &&
+  (List.finRange 14).all (fun i=>c.bw[slot i]!.all (E i).contains)
+
+theorem fast_anchor_eq (g : Fin 14→Nat) (s : Boundary 14) (D E : Fin 14→Domain)
+    (c : AnchorCert) :
+    fastAnchor g s D E c=checkAnchor g s (fun j=>extendDomain (D j)) E c := by
+  simp only [fastAnchor,checkAnchor,fast_trace_eq]
+
+#print axioms fast_trace_eq
+#print axioms fast_anchor_eq
+end Fusion196.ColumnBoundaryStackFastTrace

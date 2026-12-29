@@ -1,0 +1,88 @@
+import ColumnBoundaryStackFastTrace
+namespace Fusion196.ColumnBoundaryStackEmptyTrace
+open Fusion196.ColumnBoundarySignature
+open Fusion196.ColumnBoundaryRing
+open Fusion196.ColumnBoundaryStackCycle
+open Fusion196.ColumnBoundaryStackCertificate
+open Fusion196.ColumnBoundaryStackFast
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- When a tagged anchor cannot close, every backwards support is empty.
+Checking the forward local transfers and the final empty intersection
+suffices; no need to recalculate the same local transfers for backwards
+filters into the empty list. -/
+def emptyTrace {T : Nat} (g : Fin T→Nat) (s : Boundary T)
+    (D : Fin T→Domain) (i : Fin T) (a : Tuple) : List Domain→Bool
+  | []=>false
+  | [X]=>X.filter (fun v=>v==a)==[]
+  | X::Y::Xs=>(fastForward (g i) (s i) (D (next i)) X==Y) &&
+    emptyTrace g s D (next i) a (Y::Xs)
+
+theorem empty_filter (g : Nat) (s : Sig) (X : Domain) :
+    X.filter (fun u=>(stackNext g s u).any ([] : Domain).contains)=[] := by
+  apply List.filter_eq_nil_iff.mpr
+  intro u hu
+  simp only [List.any_eq_true]
+  rintro ⟨v,hv,hmem⟩
+  simp at hmem
+
+theorem empty_trace_sound {T : Nat} (g : Fin T→Nat) (s : Boundary T)
+    (D : Fin T→Domain) (i : Fin T) (a : Tuple) (fw : List Domain)
+    (h : emptyTrace g s D i a fw=true) :
+    checkTrace g s (fun j=>extendDomain (D j)) i a fw (List.replicate fw.length [])=true := by
+  induction fw generalizing i with
+  | nil => simp [emptyTrace] at h
+  | cons X Xs ih =>
+    cases Xs with
+    | nil => exact h
+    | cons Y Ys =>
+      change ((fastForward (g i) (s i) (D (next i)) X==Y) &&
+        emptyTrace g s D (next i) a (Y::Ys))=true at h
+      obtain ⟨hF,hR⟩ := Bool.and_eq_true_iff.mp h
+      have ht := ih (next i) hR
+      have he : List.replicate (X::Y::Ys).length ([] : Domain) =
+        []::[]::List.replicate Ys.length [] := by simp [List.replicate_succ]
+      rw [he]
+      apply Bool.and_eq_true_iff.mpr
+      refine ⟨Bool.and_eq_true_iff.mpr ⟨?_,?_⟩,?_⟩
+      · rwa [←fast_forward_eq]
+      · rw [empty_filter];rfl
+      · simpa only [List.length_cons,List.replicate_succ] using ht
+
+def emptyAnchor (g : Fin 14→Nat) (s : Boundary 14) (D : Fin 14→Domain)
+    (c : AnchorCert) : Bool :=
+  (c.fw.headD []==[c.a]) && decide (c.fw.length=15) &&
+  (c.bw==List.replicate c.fw.length []) &&
+  emptyTrace g s D anchor13 c.a c.fw
+
+theorem empty_anchor_sound (g : Fin 14→Nat) (s : Boundary 14) (D E : Fin 14→Domain)
+    (c : AnchorCert) (h : emptyAnchor g s D c=true) :
+    checkAnchor g s (fun j=>extendDomain (D j)) E c=true := by
+  unfold emptyAnchor at h
+  simp only [Bool.and_eq_true_iff] at h
+  obtain ⟨⟨⟨hhead,hlen⟩,hbw⟩,ht⟩ := h
+  unfold checkAnchor
+  apply Bool.and_eq_true_iff.mpr
+  constructor
+  · exact Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨hhead,hlen⟩,by
+      rw [beq_iff_eq.mp hbw]
+      exact empty_trace_sound g s D anchor13 c.a c.fw ht⟩
+  · rw [beq_iff_eq.mp hbw]
+    apply List.all_eq_true.mpr
+    intro i _
+    have hi : slot i < c.fw.length := by rw [decide_eq_true_eq.mp hlen];unfold slot;omega
+    have hb : slot i < (List.replicate c.fw.length ([] : Domain)).length := by simpa using hi
+    rw [getElem!_pos (List.replicate c.fw.length ([] : Domain)) (slot i) hb,List.getElem_replicate]
+    rfl
+
+theorem empty_all_sound (g : Fin 14→Nat) (s : Boundary 14) (D E : Fin 14→Domain)
+    (cs : List AnchorCert) (h : cs.all (emptyAnchor g s D)=true) :
+    cs.all (checkAnchor g s (fun j=>extendDomain (D j)) E)=true :=
+  List.all_eq_true.mpr (fun c hc=>empty_anchor_sound g s D E c (List.all_eq_true.mp h c hc))
+
+#print axioms empty_filter
+#print axioms empty_trace_sound
+#print axioms empty_anchor_sound
+#print axioms empty_all_sound
+end Fusion196.ColumnBoundaryStackEmptyTrace

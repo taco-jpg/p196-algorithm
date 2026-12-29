@@ -1,0 +1,46 @@
+import ColumnBoundaryStackCertificate
+namespace Fusion196.ColumnBoundaryStackFast
+open Fusion196.ColumnBoundarySignature
+open Fusion196.ColumnBoundaryStackCycle
+set_option autoImplicit false
+set_option Elab.async false
+
+def extendContains (D : Domain) (v : Tuple) : Bool :=
+  match v.getLast? with
+  | none=>false
+  | some a=>D.contains v.dropLast && decide (a<19)
+
+theorem extend_contains_true (D : Domain) (v : Tuple) :
+    extendContains D v=true ↔ v∈extendDomain D := by
+  constructor
+  · intro h
+    cases v with
+    | nil => simp [extendContains] at h
+    | cons x xs =>
+      have hv : x::xs≠[] := by simp
+      unfold extendContains at h
+      rw [List.getLast?_eq_getLast hv] at h
+      obtain ⟨h1,h2⟩ := Bool.and_eq_true_iff.mp h
+      have hh := List.dropLast_concat_getLast hv
+      exact List.mem_flatMap.mpr ⟨_,List.contains_iff_mem.mp h1,
+        List.mem_map.mpr ⟨_,List.mem_range.mpr (decide_eq_true_eq.mp h2),hh⟩⟩
+  · intro h
+    obtain ⟨u,hu,hm⟩ := List.mem_flatMap.mp h
+    obtain ⟨d,hd,rfl⟩ := List.mem_map.mp hm
+    simp [extendContains,List.contains_iff_mem,hu,List.mem_range.mp hd]
+theorem extend_contains_eq (D : Domain) (v : Tuple) :
+    (extendDomain D).contains v=extendContains D v := by
+  rw [Bool.eq_iff_iff,List.contains_iff_mem,extend_contains_true]
+
+def fastForward (g : Nat) (s : Sig) (D X : Domain) : Domain :=
+  uniq ((X.flatMap (stackNext g s)).filter (extendContains D))
+
+theorem fast_forward_eq (g : Nat) (s : Sig) (D X : Domain) :
+    fastForward g s D X=forwardLocal g s (extendDomain D) X := by
+  unfold fastForward forwardLocal
+  have h : (extendDomain D).contains=extendContains D := funext (extend_contains_eq D)
+  rw [h]
+
+#print axioms extend_contains_eq
+#print axioms fast_forward_eq
+end Fusion196.ColumnBoundaryStackFast
