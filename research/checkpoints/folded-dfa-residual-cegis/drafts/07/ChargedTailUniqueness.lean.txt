@@ -1,0 +1,79 @@
+import ChargedTail
+
+/-! Exact multiplicity of low two-symbol charge repair. The decimal
+two-digit code is determined modulo99 by the two stored residues; within
+0..99, only 00/99 collide. This supports exact residual tail enumeration. -/
+namespace Fusion196.ChargedTailUniqueness
+open Fusion196.ChargedCut (alt)
+open Fusion196.ChargedTail
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1200000
+
+/-- A direct CRT identity, no finite table of residue cases. -/
+theorem mod99_by_charges (t : Nat) :
+    (55*(t%9) + 45*(t%11)) % 99 = t%99 := by
+  omega
+
+theorem low_pair_same_charge (u v x y : Nat)
+    (hu : u ≤ 9) (hv : v ≤ 9) (hx : x ≤ 9) (hy : y ≤ 9)
+    (hs : (u+v)%9 = (x+y)%9)
+    (ha : alt [u,v] = alt [x,y]) :
+    (u = x ∧ v = y) ∨
+      (u = 0 ∧ v = 0 ∧ x = 9 ∧ y = 9) ∨
+      (u = 9 ∧ v = 9 ∧ x = 0 ∧ y = 0) := by
+  have h9 : (10*u+v)%9 = (10*x+y)%9 := by omega
+  have huv : v%11=v := by omega
+  have hxy : y%11=y := by omega
+  simp only [alt,Nat.sub_zero,huv,hxy] at ha
+  have h11 : (10*u+v)%11 = (10*x+y)%11 := by omega
+  have h99 : (10*u+v)%99 = (10*x+y)%99 := by
+    rw [← mod99_by_charges (10*u+v), ← mod99_by_charges (10*x+y),h9,h11]
+  clear h9 h11 hs ha huv hxy
+  by_cases A : 10*u+v < 99 <;> by_cases B : 10*x+y < 99
+  · rw [Nat.mod_eq_of_lt A,Nat.mod_eq_of_lt B] at h99
+    omega
+  · have b : 10*x+y=99 := by omega
+    rw [b,Nat.mod_self,Nat.mod_eq_of_lt A] at h99
+    omega
+  · have a : 10*u+v=99 := by omega
+    rw [a,Nat.mod_self,Nat.mod_eq_of_lt B] at h99
+    omega
+  · omega
+
+/-- The same uniqueness holds with arbitrary fixed prefix and suffix
+and either prefix parity. The only distinct low charge-equivalent
+two-letter fillings are the neutral blocks 00 and 99. -/
+theorem low_window_same_charge (p s : List Nat) (u v x y : Nat)
+    (hu : u ≤ 9) (hv : v ≤ 9) (hx : x ≤ 9) (hy : y ≤ 9)
+    (hs : ((p ++ [u,v]) ++ s).sum % 9 = ((p ++ [x,y]) ++ s).sum % 9)
+    (ha : alt ((p ++ [u,v]) ++ s) = alt ((p ++ [x,y]) ++ s)) :
+    (u = x ∧ v = y) ∨
+      (u = 0 ∧ v = 0 ∧ x = 9 ∧ y = 9) ∨
+      (u = 9 ∧ v = 9 ∧ x = 0 ∧ y = 0) := by
+  have hsum (a b : List Nat) : (a ++ b).sum = a.sum + b.sum := by
+    induction a with
+    | nil => simp
+    | cons a as ih => simp only [List.cons_append,List.sum_cons,ih]; omega
+  simp only [hsum,List.sum_cons,List.sum_nil,Nat.add_zero] at hs
+  have hpair : (u+v)%9 = (x+y)%9 := by omega
+  rw [alt_append (p++[u,v]) s,alt_append (p++[x,y]) s] at ha
+  have hp₁ : (p++[u,v]).length%2 = p.length%2 := by
+    simp only [List.length_append,List.length_cons,List.length_nil]; omega
+  have hp₂ : (p++[x,y]).length%2 = p.length%2 := by
+    simp only [List.length_append,List.length_cons,List.length_nil]; omega
+  rw [hp₁,hp₂,alt_append p [u,v],alt_append p [x,y]] at ha
+  have h1 := alt_lt p
+  have h2 := alt_lt s
+  have h3 := alt_lt [u,v]
+  have h4 := alt_lt [x,y]
+  have hpairalt : alt [u,v] = alt [x,y] := by
+    by_cases hp : p.length%2=0
+    · simp only [if_pos hp] at ha; omega
+    · simp only [if_neg hp] at ha; omega
+  exact low_pair_same_charge u v x y hu hv hx hy hpair hpairalt
+
+#print axioms mod99_by_charges
+#print axioms low_pair_same_charge
+#print axioms low_window_same_charge
+end Fusion196.ChargedTailUniqueness
