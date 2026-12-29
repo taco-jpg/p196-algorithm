@@ -1,17 +1,19 @@
-# P196 Root179 checkpoint509
+# P196 Root179 checkpoint510
 
-P196 remains OPEN.
+P196 remains OPEN. Actual code, complete audits, measured failures, successful native logs, independent reviews, 和 continuation data are preserved here.
 
-## Native-established update
+## Native-established results
 
-Main15 run52498154237 on70449f1e restored59 accepted providers, accepted Earlier000Terminal100HighFourthPorts source4423f784/object22ecaa3c through compile, same-object official replay, 和 complete full22 imported audit. Main closure60. Original3 successful proof gates 和 the next failed compile are preserved in native-main15-52498154237. The failure is unknown tactic by_contra in a private G13 scalar proof; the exact source repaira021fa42 uses Classical.byContradiction with unchanged arithmetic, public contracts 和 audit. Peer/native acceptance pending. Accepted provider rebuilds/replays:0.
+Legacy3 run52498868445/job162415351275 onb86ffc7483 passed all9 proof gates for3 modules/5 full endpoints. OlderPorts sourceb90e1149/object6de19c95, S12IncomingFourth1e20ced5/object0b780473, 和 S12ActualIncomingFourth9462aa6c/objectcb39127c each passed Lean4.19 compilation, same-object official replay, 和 complete imported audits with permitted axioms.155 accepted providers were restored without rebuilding/replaying; closure158. Main60 remains independently established; overlapping cohort counts are not additive.
 
-## Mathematical sources preserved
+## New source-reviewed reduction
 
-The new full12 S12 zero-theta source9315b822/audit1674822e retains its entire prior actual result 和 SAME six witnesses. It excludes B4=14; under the remaining profile premise it gives B4=15 or16, E3=3,E4=0, with exact matched/zero carry ports. No epsilon0 claim. This completed source is undergoing independent review; native pending.
+Full22 actual196000_terminal100_twelve_fifth_two, source8adc297a/audita3a211f7, preserves the entire Three parent 和 SAME six predecessors. Under original D2=1, the matched(U4,Q4,S4,B4;backS5,backQ4) tuple is(6,11,5,15;0,1) or(9,14,6,16;1,1). G3=15 forces16; B4=15 forces G3=16. It applies the already reviewed full12 zero-theta cut to the SAME B row at T−9, deriving age/width/head ports from the inherited history. Independent peerc0f9555a20/20. Native pending; this does not settle the D2=0 branch or P196.
 
-The new older-zero-fifth full12/full13 raw/actual sources dcb0ac63/c0b5ef97 retain their complete parents 和 SAME f/K/p/J history. They attach both exact epsilon cases of the flat fifth inverse. No enumeration, accepted-source reproof, or P196 resolution is claimed; independent review/native pending.
+The B15 sixth-tail, older G profiles, 和 S12/F fifth-history draft sources are preserved with precise unfinished review/native obligations. Their full parent results 和 canonical witnesses remain retained. Existing general7-high incoming-growth sourcec7560107 was located, so that proof will be reused after original verification/object custody is recovered.
 
 ## Active continuation
 
-This checkpoint activates the independently reviewed legacy3 continuation:155 restored providers,3 modules,5 endpoints,9 new proof gates. Original109 full admission equality 和 permitted current receipt normalization are preserved. Main14 is being prepared from the exact60 donor and the single G13 repair. STATE.json/RECOVERY.json contain actual code bindings, original failures, complete evidence, current assignments, 和 next proof obligations. All incomplete research stays outside the verified main tree.
+This commit activates independently reviewed main14:60 restored providers,14 modules/21 endpoints/42 new gates. The first source is the exact private G13 tactic repair; other13 sources/audits are unchanged. The next controller will combine authenticated donor identities for the new reductions without accepted-provider replay.
+
+The environment reset cleared in-memory orchestration data, not remote mathematical work. Recovery used existing Git objects without repeating a proof or native run. STATE.json 和 RECOVERY.json bind every current selection, completed result, failed attempt, assignment, 和 outstanding dependency. All incomplete source remains outside the verified main tree.
