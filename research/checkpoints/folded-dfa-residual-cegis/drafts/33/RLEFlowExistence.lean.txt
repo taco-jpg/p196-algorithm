@@ -1,0 +1,82 @@
+import RLEFlowWindow
+
+namespace Fusion196.RLEFlowExistence
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.CofinalCounterModes Fusion196.WholeRLEGrid Fusion196.RLEFlowConservation
+open Fusion196.RLEFlowPath Fusion196.RLEFlowWindow
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem hasVary_slot (ms : List Mode) (h : hasVary ms) : ∃ i, VarAt ms i := by
+  induction ms with
+  | nil => exact False.elim h
+  | cons m ms ih =>
+    cases m with
+    | varying => exact ⟨0,rfl⟩
+    | fixed v =>
+      obtain ⟨i,hi⟩ := ih h
+      exact ⟨i+1,hi⟩
+
+/-- An externally supplied cofinal aligned ACTUAL finite sequence
+already forces a nonempty flowing path, with no separate assumption
+of at least one variable slot: actual width unbounded forces it in
+the first physical row. No second/maximal-run multiplicity claim. -/
+theorem cofinal_flow_exists {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (A : Layer) (ls : List Layer)
+    (hco : ∀ B, ∃ t ns, B≤t ∧ ActualWindow N B t (A::ls) ns) :
+    ∃ i is, Vary A i ∧ SlotPath (A::ls) (i::is) ∧
+      ∀ B k, ∃ t ns, B≤t ∧ ActualWindow N B t (A::ls) ns ∧
+        PumpedChain M k (A::ls) ns (i::is) := by
+  have hfirst : ∀ B, ∃ t n, B≤t ∧ Fusion196.WholeRLECofinal.WholeOccurs N A.code t n ∧
+      Realizes A.modes n B := by
+    intro B
+    obtain ⟨t,ns,ht,hw⟩ := hco B
+    cases hw with
+    | one h hr => exact ⟨t,_,ht,h,hr⟩
+    | cons h hr ha rest => exact ⟨t,_,ht,h,hr⟩
+  have hv := cofinal_has_varying N A.code A.modes A.lengthEq hfirst
+  obtain ⟨i,hi⟩ := hasVary_slot A.modes hv
+  obtain ⟨is,hpath,hpump⟩ := cofinal_finite_flow_pump_of_aligned_supply M hc hseed A ls i hi hco
+  exact ⟨i,is,hi,hpath,hpump⟩
+
+theorem slot_path_first {A : Layer} {ls : List Layer} {i : Nat} {is : List Nat}
+    (h : SlotPath (A::ls) (i::is)) : Vary A i := by
+  cases h with
+  | one hv => exact hv
+  | cons hv hl rest => exact hv
+
+/-- A designated LAST varying slot can also be traced back through
+an entire finite compatible window: counterpart to forward path
+extension. The proof picks predecessors in exact original group
+addresses, not reversed physical digit arithmetic. -/
+theorem backward_slot_path {A : Layer} {ls : List Layer} (h : MatchedWindow (ls++[A]))
+    (i : Nat) (hv : Vary A i) :
+    ∃ is, SlotPath (ls++[A]) (is++[i]) := by
+  induction ls with
+  | nil => exact ⟨[],.one hv⟩
+  | cons B ls ih =>
+    cases ls with
+    | nil =>
+      cases h with
+      | cons h rest =>
+        obtain ⟨j,hj,hlink⟩ := varying_predecessor B A h i hv
+        exact ⟨[j],.cons hj hlink (.one hv)⟩
+    | cons C ls =>
+      cases h with
+      | cons h rest =>
+        obtain ⟨is,his⟩ := ih rest
+        cases is with
+        | nil =>
+          have hlen := slot_path_length his
+          simp at hlen
+        | cons j js =>
+          have hj : Vary C j := slot_path_first his
+          obtain ⟨l,hl,hlink⟩ := varying_predecessor B C h j hj
+          exact ⟨l::j::js,.cons hl hlink his⟩
+
+#print axioms hasVary_slot
+#print axioms cofinal_flow_exists
+#print axioms slot_path_first
+#print axioms backward_slot_path
+end Fusion196.RLEFlowExistence

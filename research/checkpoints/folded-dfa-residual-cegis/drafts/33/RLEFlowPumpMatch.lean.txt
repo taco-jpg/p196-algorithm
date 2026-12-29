@@ -1,0 +1,165 @@
+import RLEFlowPumpWeights
+
+namespace Fusion196.RLEFlowPumpMatch
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Fusion196.ActualSpatialResidual Fusion196.ActualTailTrack
+open Fusion196.CofinalCounterModes Fusion196.WholeRLECofinal Fusion196.WholeRLEGrid
+open Fusion196.WholeRLEGroups Fusion196.WholeRLETargetGroups Fusion196.RLEFlowConservation
+open Fusion196.RLEFlowPath Fusion196.RLEFlowPumpWeights
+open Native610.RunLengthStrip Native610.RunLengthAffine Native610.RunLengthControl Native610.RunLengthTarget
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem in_slots_nodup (A : Layer) : (((inGroups A).map Prod.snd).flatten).Nodup :=
+  grouped_copyless Table.Edge.input A.code.cells (activeMode A.modes)
+
+theorem out_slots_nodup (A : Layer) : (((outGroups A).map Prod.snd).flatten).Nodup := by
+  unfold outGroups
+  rw [grouping_slots]
+  exact (target_slots_nodup A.code.cells A.code.terminal).sublist (List.Sublist.map _ List.filter_sublist)
+
+/-- A nonduplicated physical slot belongs to a UNIQUE group
+address, not just to a unique label or group value. -/
+theorem slot_address_unique (gs : List Group) (hf : ((gs.map Prod.snd).flatten).Nodup)
+    (z z' : Nat) (g q : Group) (hg : gs[z]?=some g) (hq : gs[z']?=some q)
+    (i : Nat) (hi : i∈g.2) (hi' : i∈q.2) : z=z' := by
+  induction gs generalizing z z' with
+  | nil => simp at hg
+  | cons a gs ih =>
+    have hf' : (a.2++(gs.map Prod.snd).flatten).Nodup := hf
+    have hh := List.pairwise_append.mp hf'
+    cases z with
+    | zero =>
+      cases z' with
+      | zero => rfl
+      | succ z' =>
+        have he : a=g := by simpa using hg
+        have hq' : gs[z']?=some q := by simpa using hq
+        have hmem : q∈gs := List.mem_iff_getElem?.mpr ⟨z',hq'⟩
+        have hslot : i∈(gs.map Prod.snd).flatten := List.mem_flatten.mpr
+          ⟨q.2,List.mem_map.mpr ⟨q,hmem,rfl⟩,hi'⟩
+        rw [←he] at hi
+        exact False.elim (hh.2.2 i hi i hslot rfl)
+    | succ z =>
+      cases z' with
+      | zero =>
+        have he : a=q := by simpa using hq
+        have hg' : gs[z]?=some g := by simpa using hg
+        have hmem : g∈gs := List.mem_iff_getElem?.mpr ⟨z,hg'⟩
+        have hslot : i∈(gs.map Prod.snd).flatten := List.mem_flatten.mpr
+          ⟨g.2,List.mem_map.mpr ⟨g,hmem,rfl⟩,hi⟩
+        rw [←he] at hi'
+        exact False.elim (hh.2.2 i hi' i hslot rfl)
+      | succ z' =>
+        exact congrArg Nat.succ (ih hh.2.1 z z' (by simpa using hg) (by simpa using hq))
+
+/-- The chosen path slots are found in exactly the same matched
+group address, and in no other group address. Distinct equal labels
+at separated positions do not create a false match. -/
+theorem link_membership_iff (A B : Layer) (i j : Nat) (hl : SlotLink A B i j)
+    (z : Nat) (g q : Group) (hg : (outGroups A)[z]?=some g) (hq : (inGroups B)[z]?=some q) :
+    i∈g.2 ↔ j∈q.2 := by
+  obtain ⟨z0,g0,q0,hg0,hq0,hi0,hj0⟩ := hl
+  constructor
+  · intro hi
+    have hz := slot_address_unique (outGroups A) (out_slots_nodup A) z z0 g g0 hg hg0 i hi hi0
+    rw [hz,hq0] at hq
+    have he := Option.some.inj hq
+    rw [←he]
+    exact hj0
+  · intro hj
+    have hz := slot_address_unique (inGroups B) (in_slots_nodup B) z z0 q q0 hq hq0 j hj hj0
+    rw [hz,hg0] at hg
+    have he := Option.some.inj hg
+    rw [←he]
+    exact hi0
+
+/-- Literal run-length rendering respects equal labels and equal
+lengths at every common chronological group address. -/
+theorem eval_groups_align (gs qs : List Group) (w v : Nat→Nat)
+    (hlen : gs.length=qs.length)
+    (h : ∀ (z : Nat) (g q : Group), gs[z]?=some g → qs[z]?=some q →
+      g.1=q.1 ∧ (g.2.map w).sum=(q.2.map v).sum) :
+    evalGroups w gs=evalGroups v qs := by
+  induction gs generalizing qs with
+  | nil => cases qs <;> simp_all [evalGroups]
+  | cons g gs ih =>
+    cases qs with
+    | nil => simp at hlen
+    | cons q qs =>
+      have he := h 0 g q (by simp) (by simp)
+      have hlen' : gs.length=qs.length := by simpa using hlen
+      have ht : ∀ (z : Nat) (a b : Group), gs[z]?=some a → qs[z]?=some b →
+          a.1=b.1 ∧ (a.2.map w).sum=(b.2.map v).sum := by
+        intro z a b ha hb
+        exact h (z+1) a b (by simpa using ha) (by simpa using hb)
+      simp only [evalGroups,he.1,he.2,ih qs hlen' ht]
+
+/-- Actual SAME-row seam prerequisite: literal matching positive
+group lengths and labels for the particular adjacent original
+witnesses that will be pumped. No arbitrary occurrence assumed. -/
+structure ActualAlignment (A B : Layer) (n m : Nat→Nat) : Prop where
+  lengthEq : (outGroups A).length=(inGroups B).length
+  exactGroups : ∀ (z : Nat) (g q : Group), (outGroups A)[z]?=some g → (inGroups B)[z]?=some q →
+    g.1=q.1 ∧ (g.2.map (fullActualWeights A.code n)).sum=
+      (q.2.map (actualWeights B.code m)).sum
+
+/-- Adding a common N!*m to one matched variable slot in each
+adjacent original layer produces literally EQUAL middle words.
+Every other maximal group stays unchanged and the original source
+and target terminal centers remain equal. -/
+theorem pumped_seam_equal (N : Nat) (hN : 0<N) (A B : Layer) (t : Nat)
+    (n m : Nat→Nat) (hA : WholeOccurs N A.code t n) (hB : WholeOccurs N B.code (t+1) m)
+    (hrA : Realizes A.modes n (max N 2)) (hrB : Realizes B.modes m (max N 2))
+    (halign : ActualAlignment A B n m)
+    (i j k : Nat) (hi : Vary A i) (hj : Vary B j) (hl : SlotLink A B i j) :
+    bumpedTarget N A n i k=bumpedSource N B m j k := by
+  let a := addMultiplier (originalMultipliers N n) i k
+  let b := addMultiplier (originalMultipliers N m) j k
+  have hga := full_family_grouping N hN A.code A.modes t n a A.lengthEq hA hrA
+  have hgb := family_grouping N hN B.code B.modes (t+1) m b B.lengthEq hB hrB Table.Edge.input
+  have ha : fullFamilyWeights N A.code A.modes (originalMultipliers N n)=
+      fullActualWeights A.code n := funext (recover_full_actual_weights N A t n hA hrA)
+  have hb : familyCounts N B.code B.modes (originalMultipliers N m)=
+      actualWeights B.code m := funext (recover_actual_counts N B (t+1) m hB hrB)
+  have he : evalGroups (fullFamilyWeights N A.code A.modes a) (outGroups A)=
+      evalGroups (familyCounts N B.code B.modes b) (inGroups B) := by
+    apply eval_groups_align _ _ _ _ halign.lengthEq
+    intro z g q hg hq
+    have he' := halign.exactGroups z g q hg hq
+    have hgmem : g∈outGroups A := List.mem_iff_getElem?.mpr ⟨z,hg⟩
+    have hqmem : q∈inGroups B := List.mem_iff_getElem?.mpr ⟨z,hq⟩
+    have hga' := target_group_bump N A (originalMultipliers N n) i k g.2 hi
+      (grouped_member_nodup _ (out_slots_nodup A) g hgmem)
+    have hgb' := source_group_bump N B (originalMultipliers N m) j k q.2 hj
+      (grouped_member_nodup _ (in_slots_nodup B) q hqmem)
+    rw [ha] at hga'
+    rw [hb] at hgb'
+    refine ⟨he'.1,?_⟩
+    change (g.2.map (fullFamilyWeights N A.code A.modes a)).sum=
+      (q.2.map (familyCounts N B.code B.modes b)).sum
+    have him := link_membership_iff A B i j hl z g q hg hq
+    rw [hga',hgb',he'.2]
+    by_cases hi' : i∈g.2
+    · rw [if_pos hi',if_pos (him.mp hi')]
+    · rw [if_neg hi',if_neg (fun hj' => hi' (him.mpr hj'))]
+  have hp : (bumpedTarget N A n i k).pairs=(bumpedSource N B m j k).pairs := by
+    change (targetWord A.code.cells (familyCounts N A.code A.modes a) A.code.terminal).pairs=
+      expand Table.Edge.input B.code.cells (familyCounts N B.code B.modes b)
+    exact hga.1.symm.trans (he.trans hgb.1)
+  have hc : (bumpedTarget N A n i k).center=(bumpedSource N B m j k).center := by
+    change A.code.terminal.outputCenter=B.code.terminal.center
+    rw [hB.sourceCenter,actual_output_center t,←hA.rightEq]
+    rfl
+  cases h1 : bumpedTarget N A n i k
+  cases h2 : bumpedSource N B m j k
+  simp_all
+
+#print axioms in_slots_nodup
+#print axioms out_slots_nodup
+#print axioms slot_address_unique
+#print axioms link_membership_iff
+#print axioms eval_groups_align
+#print axioms pumped_seam_equal
+end Fusion196.RLEFlowPumpMatch

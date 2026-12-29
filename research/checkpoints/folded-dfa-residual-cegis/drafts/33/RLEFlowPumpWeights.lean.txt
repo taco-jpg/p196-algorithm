@@ -1,0 +1,142 @@
+import RLEFlowPath
+
+namespace Fusion196.RLEFlowPumpWeights
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Fusion196.UnaryExponentPeriod Fusion196.WholeRLERetime
+open Fusion196.CofinalCounterModes Fusion196.WholeRLECofinal Fusion196.WholeRLEGrid
+open Fusion196.WholeRLEGroups Fusion196.WholeRLETargetGroups Fusion196.RLEFlowConservation Fusion196.RLEFlowPath
+open Native610.RunLengthStrip Native610.RunLengthAffine Native610.RunLengthControl Native610.RunLengthTarget
+open Fusion196.OrbitCuts
+set_option autoImplicit false
+set_option Elab.async false
+
+def originalMultipliers (N : Nat) (n : Nat→Nat) (i : Nat) : Nat :=
+  (n i-N)/commonPeriod N
+
+def addMultiplier (k : Nat→Nat) (j m i : Nat) : Nat :=
+  k i+(if i=j then m else 0)
+
+/-- Recover the exact actual counter vector at every in-range
+cell from the profile canonical representative and true actual
+multipliers. Fixed coordinates never move. -/
+theorem recover_actual_counts (N : Nat) (A : Layer) (t : Nat) (n : Nat→Nat)
+    (h : WholeOccurs N A.code t n) (hr : Realizes A.modes n (max N 2)) :
+    ∀ i, familyCounts N A.code A.modes (originalMultipliers N n) i=actualWeights A.code n i := by
+  intro i
+  by_cases hi : i<A.code.cells.length
+  · have hi' : i<A.modes.length := by have := A.lengthEq; omega
+    have hmode : A.modes[i]?=some A.modes[i] := List.getElem?_eq_getElem hi'
+    cases hm : A.modes[i] with
+    | fixed v =>
+      rw [hm] at hmode
+      have he := realizes_at_fixed A.modes n (max N 2) i v hr hmode
+      simp [familyCounts,hmode,actualWeights,hi,he]
+    | varying =>
+      rw [hm] at hmode
+      have hg := realizes_at_varying A.modes n (max N 2) i hr hmode
+      have hN : N≤n i := by omega
+      have hn : ¬n i<N := by omega
+      have hc := normVector_at N A.code.cells n i hi
+      rw [h.normEq] at hc
+      simpa [familyCounts,hmode,actualWeights,hi,hc,normCount,hn,originalMultipliers] using
+        (exponent_decompose N (n i) hN).symm
+  · have hmode : A.modes[i]?=none := List.getElem?_eq_none (by have := A.lengthEq; omega)
+    simp [familyCounts,hmode,actualWeights,hi]
+
+theorem recover_full_actual_weights (N : Nat) (A : Layer) (t : Nat) (n : Nat→Nat)
+    (h : WholeOccurs N A.code t n) (hr : Realizes A.modes n (max N 2)) :
+    ∀ i, fullFamilyWeights N A.code A.modes (originalMultipliers N n) i=
+      fullActualWeights A.code n i := by
+  intro i
+  by_cases he : i=A.code.cells.length
+  · simp [fullFamilyWeights,fullActualWeights,he]
+  · simpa [fullFamilyWeights,fullActualWeights,he] using recover_actual_counts N A t n h hr i
+
+theorem mode_multiplier_add (ms : List Mode) (k : Nat→Nat) (j m i : Nat) :
+    modeMultiplier ms (addMultiplier k j m) i=
+      modeMultiplier ms k i+modeMultiplier ms (fun i=>if i=j then m else 0) i := by
+  cases hm : ms[i]? with
+  | none => simp [modeMultiplier,hm]
+  | some c => cases c <;> simp [modeMultiplier,hm,addMultiplier]
+
+theorem mode_sum_add (ms : List Mode) (k : Nat→Nat) (j m : Nat) (is : List Nat) :
+    (is.map (modeMultiplier ms (addMultiplier k j m))).sum=
+      (is.map (modeMultiplier ms k)).sum+
+        (is.map (modeMultiplier ms (fun i=>if i=j then m else 0))).sum := by
+  induction is with
+  | nil => simp
+  | cons i is ih =>
+    simp only [List.map_cons,List.sum_cons]
+    rw [mode_multiplier_add,ih]
+    omega
+
+/-- Add N!*m to the one selected varying slot on top of an arbitrary
+baseline (not just the all-zero multipliers). The whole source group
+length delta is precisely one period contribution iff it contains
+the selected slot. -/
+theorem source_group_bump (N : Nat) (A : Layer) (k : Nat→Nat) (j m : Nat) (is : List Nat)
+    (hj : Vary A j) (hn : is.Nodup) :
+    (is.map (familyCounts N A.code A.modes (addMultiplier k j m))).sum=
+      (is.map (familyCounts N A.code A.modes k)).sum+
+        commonPeriod N*(if j∈is then m else 0) := by
+  have h1 := group_length_affine N A.code A.modes (addMultiplier k j m) is
+  have h0 := group_length_affine N A.code A.modes k is
+  rw [mode_sum_add,isolated_slot_delta A.modes is j m hj hn,Nat.mul_add] at h1
+  omega
+
+theorem target_group_bump (N : Nat) (A : Layer) (k : Nat→Nat) (j m : Nat) (is : List Nat)
+    (hj : Vary A j) (hn : is.Nodup) :
+    (is.map (fullFamilyWeights N A.code A.modes (addMultiplier k j m))).sum=
+      (is.map (fullFamilyWeights N A.code A.modes k)).sum+
+        commonPeriod N*(if j∈is then m else 0) := by
+  have h1 := full_group_length_affine N A.code A.modes A.lengthEq (addMultiplier k j m) is
+  have h0 := full_group_length_affine N A.code A.modes A.lengthEq k is
+  rw [mode_sum_add,isolated_slot_delta A.modes is j m hj hn,Nat.mul_add] at h1
+  omega
+
+def bumpedCounts (N : Nat) (A : Layer) (n : Nat→Nat) (j m : Nat) : Nat→Nat :=
+  familyCounts N A.code A.modes (addMultiplier (originalMultipliers N n) j m)
+
+def bumpedSource (N : Nat) (A : Layer) (n : Nat→Nat) (j m : Nat) : Word :=
+  sourceWord A.code.cells (bumpedCounts N A n j m) A.code.terminal
+
+def bumpedTarget (N : Nat) (A : Layer) (n : Nat→Nat) (j m : Nat) : Word :=
+  targetWord A.code.cells (bumpedCounts N A n j m) A.code.terminal
+
+/-- Each path-selected layer remains an exact original Step with
+both endpoint words accepted. This is a physical resizing of a
+specific accepted original witness, not an actual later orbit row. -/
+theorem bumped_layer_step {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (A : Layer) (t : Nat) (n : Nat→Nat)
+    (h : WholeOccurs N A.code t n) (hr : Realizes A.modes n (max N 2))
+    (j m : Nat) :
+    M.accepts (bumpedSource N A n j m) ∧
+    Step (bumpedSource N A n j m) (bumpedTarget N A n j m) ∧
+    M.accepts (bumpedTarget N A n j m) := by
+  let k := addMultiplier (originalMultipliers N n) j m
+  have hn := selected_norms N A.code A.modes t n k A.lengthEq h hr
+  have ha := actual_profile_retime M hc hseed t A.code.cells n (familyCounts N A.code A.modes k)
+    h.physical h.inputEq (fun i hi=>(hn i hi).symm)
+  rw [←h.rightEq] at ha
+  have hin : M.accepts (sourceWord A.code.cells (familyCounts N A.code A.modes k) A.code.terminal) := by
+    have he := profile_input_run_equal M A.code.cells n (familyCounts N A.code A.modes k)
+      (fun i hi=>(hn i hi).symm) M.start
+    have hactual := orbit_accepted M hc hseed t
+    change M.final (M.run M.start (expand Table.Edge.input A.code.cells (familyCounts N A.code A.modes k)))
+      A.code.terminal.center=true
+    rw [←he,h.inputEq,h.sourceCenter]
+    exact hactual
+  have hp := h.physical
+  rw [h.root,←h.terminalSource] at hp
+  have hstep := profile_step h.rootBit hp h.terminalMember (familyCounts N A.code A.modes k)
+  exact ⟨hin,hstep,ha⟩
+
+#print axioms recover_actual_counts
+#print axioms recover_full_actual_weights
+#print axioms mode_multiplier_add
+#print axioms mode_sum_add
+#print axioms source_group_bump
+#print axioms target_group_bump
+#print axioms bumped_layer_step
+end Fusion196.RLEFlowPumpWeights

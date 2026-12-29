@@ -1,0 +1,191 @@
+import WholeRLETargetGroups
+
+namespace Fusion196.RLEFlowConservation
+open Fusion196.CofinalCounterModes Fusion196.WholeRLEGrid Fusion196.WholeRLEGroups
+open Fusion196.WholeRLECofinal Fusion196.WholeRLETargetGroups Native610.RunLengthAffine
+set_option autoImplicit false
+set_option Elab.async false
+
+def VarAt (ms : List Mode) (i : Nat) : Prop := ms[i]?=some .varying
+
+def HasVar (ms : List Mode) (is : List Nat) : Prop := ∃ i∈is, VarAt ms i
+
+def fixedValue (ms : List Mode) (i : Nat) : Nat :=
+  match ms[i]? with
+  | some (.fixed v) => v
+  | _ => 0
+
+def fixedMass (ms : List Mode) (is : List Nat) : Nat :=
+  (is.map (fixedValue ms)).sum
+
+/-- Each physical group slot is either fixed exactly, or at least the
+same common threshold B. Absent slots have weight zero. -/
+def Guard (ms : List Mode) (w : Nat→Nat) (B : Nat) (is : List Nat) : Prop :=
+  ∀ i∈is, match ms[i]? with
+    | none => w i=0
+    | some (.fixed v) => w i=v
+    | some .varying => B≤w i
+
+theorem fixed_group_mass (ms : List Mode) (is : List Nat) (w : Nat→Nat) (B : Nat)
+    (h : Guard ms w B is) (hn : ¬HasVar ms is) :
+    (is.map w).sum=fixedMass ms is := by
+  unfold fixedMass
+  congr 1
+  apply List.map_congr_left
+  intro i hi
+  have hg := h i hi
+  cases he : ms[i]? with
+  | none => simpa [he,fixedValue] using hg
+  | some c =>
+    cases c with
+    | fixed v => simpa [he,fixedValue] using hg
+    | varying => exact False.elim (hn ⟨i,hi,he⟩)
+
+private theorem member_le_sum (w : Nat→Nat) (is : List Nat) (i : Nat) (hi : i∈is) :
+    w i≤(is.map w).sum := by
+  induction is with
+  | nil => simp at hi
+  | cons j is ih =>
+    simp only [List.map_cons,List.sum_cons]
+    rcases List.mem_cons.mp hi with rfl|hi
+    · omega
+    · have := ih hi
+      omega
+
+theorem varying_group_mass (ms : List Mode) (is : List Nat) (w : Nat→Nat) (B : Nat)
+    (h : Guard ms w B is) (hv : HasVar ms is) : B≤(is.map w).sum := by
+  obtain ⟨i,hi,he⟩ := hv
+  have hh : B≤w i := by
+    change ms[i]?=some .varying at he
+    simpa [he] using h i hi
+  have hm := member_le_sum w is i hi
+  omega
+
+/-- The nonnegative affine mass of an intermediate homogeneous
+group cannot be unbounded on just one side of an exact temporal
+match. Cofinality is on SAME witnesses at arbitrary common B;
+individual subsequences or finite scans do not suffice. -/
+theorem cofinal_group_flow (ms ns : List Mode) (is js : List Nat)
+    (h : ∀ B, ∃ w v : Nat→Nat, Guard ms w B is ∧ Guard ns v B js ∧
+      (is.map w).sum=(js.map v).sum) :
+    HasVar ms is ↔ HasVar ns js := by
+  classical
+  constructor
+  · intro hv
+    apply Classical.byContradiction
+    intro hn
+    obtain ⟨w,v,hw,hv',he⟩ := h (fixedMass ns js+1)
+    have hlarge := varying_group_mass ms is w _ hw hv
+    have hfixed := fixed_group_mass ns js v _ hv' hn
+    omega
+  · intro hv
+    apply Classical.byContradiction
+    intro hn
+    obtain ⟨w,v,hw,hv',he⟩ := h (fixedMass ms is+1)
+    have hlarge := varying_group_mass ns js v _ hv' hv
+    have hfixed := fixed_group_mass ms is w _ hw hn
+    omega
+
+theorem actual_guard (ms : List Mode) (n : Nat→Nat) (B : Nat)
+    (hr : Realizes ms n B) (is : List Nat)
+    (hi : ∀ i∈is,i<ms.length) :
+    Guard ms n B is := by
+  intro i hi'
+  have hb := hi i hi'
+  have hmode : ms[i]?=some ms[i] := List.getElem?_eq_getElem hb
+  cases hm : ms[i] with
+  | fixed v =>
+    rw [hm] at hmode
+    simp only [hmode]
+    exact realizes_at_fixed ms n B i v hr hmode
+  | varying =>
+    rw [hm] at hmode
+    simp only [hmode]
+    exact realizes_at_varying ms n B i hr hmode
+
+/-- Full output mode vector has one fresh literal terminal unit
+coordinate; never a varying slot. -/
+def fullModes (ms : List Mode) : List Mode := ms++[.fixed 1]
+
+theorem full_mode_at_inner (ms : List Mode) (i : Nat) (hi : i<ms.length) :
+    (fullModes ms)[i]?=ms[i]? := by
+  unfold fullModes
+  rw [List.getElem?_append_left hi]
+
+theorem full_mode_at_terminal (ms : List Mode) :
+    (fullModes ms)[ms.length]?=some (.fixed 1) := by
+  simp [fullModes,List.getElem?_append_right]
+
+theorem full_actual_guard (P : StripCode) (ms : List Mode) (n : Nat→Nat) (B : Nat)
+    (hlen : ms.length=P.cells.length) (hr : Realizes ms n B) (is : List Nat)
+    (hi : ∀ i∈is,i≤P.cells.length) :
+    Guard (fullModes ms) (fullActualWeights P n) B is := by
+  intro i hi'
+  have hle := hi i hi'
+  by_cases he : i=P.cells.length
+  · subst i
+    have hm : (fullModes ms)[P.cells.length]?=some (.fixed 1) := by rw [←hlen]; exact full_mode_at_terminal ms
+    simp [hm,fullActualWeights]
+  · have hb : i<ms.length := by omega
+    have hinner := full_mode_at_inner ms i hb
+    have hg := actual_guard ms n B hr [i] (by intro j hj; simp at hj; omega) i List.mem_cons_self
+    rw [hinner]
+    have hlt : i<P.cells.length := by omega
+    simp only [fullActualWeights,he,if_false,actualWeights,hlt,if_true]
+    exact hg
+
+theorem full_var_inner (P : StripCode) (ms : List Mode) (hlen : ms.length=P.cells.length)
+    (i : Nat) (hi : i≤P.cells.length) (h : VarAt (fullModes ms) i) : VarAt ms i := by
+  by_cases he : i=P.cells.length
+  · subst i
+    have hm : (fullModes ms)[P.cells.length]?=some (.fixed 1) := by rw [←hlen]; exact full_mode_at_terminal ms
+    simp [VarAt,hm] at h
+  · unfold VarAt at *
+    rwa [full_mode_at_inner ms i (by omega)] at h
+
+theorem inner_var_full (ms : List Mode) (i : Nat) (h : VarAt ms i) :
+    VarAt (fullModes ms) i := by
+  have hi : i<ms.length := by
+    by_cases hb : i<ms.length
+    · exact hb
+    · have he : ms[i]?=none := List.getElem?_eq_none (by omega)
+      simp [VarAt,he] at h
+  unfold VarAt at *
+  rwa [full_mode_at_inner ms i hi]
+
+/-- Each complete preceding output group including optional terminal
+extra has a variable original physical slot iff the matching next
+input group has one. The terminal unit is provably never the witness. -/
+theorem cofinal_adjacent_group_flow (P Q : StripCode) (ms ns : List Mode)
+    (hlen : ms.length=P.cells.length) (hlen' : ns.length=Q.cells.length)
+    (is js : List Nat)
+    (hi : ∀ i∈is,i≤P.cells.length) (hj : ∀ j∈js,j<Q.cells.length)
+    (h : ∀ B, ∃ n m, Realizes ms n B ∧ Realizes ns m B ∧
+      (is.map (fullActualWeights P n)).sum=(js.map m).sum) :
+    HasVar ms is ↔ HasVar ns js := by
+  have hguard : ∀ B, ∃ w v : Nat→Nat, Guard (fullModes ms) w B is ∧ Guard ns v B js ∧
+      (is.map w).sum=(js.map v).sum := by
+    intro B
+    obtain ⟨n,m,hn,hm,he⟩ := h B
+    exact ⟨_,_,full_actual_guard P ms n B hlen hn is hi,
+      actual_guard ns m B hm js (by intro j hj'; have := hj j hj'; omega),he⟩
+  have hf := cofinal_group_flow (fullModes ms) ns is js hguard
+  constructor
+  · intro h
+    obtain ⟨i,hi',hv⟩ := h
+    exact hf.mp ⟨i,hi',inner_var_full ms i hv⟩
+  · intro h
+    obtain ⟨i,hi',hv⟩ := hf.mpr h
+    exact ⟨i,hi',full_var_inner P ms hlen i (hi i hi') hv⟩
+
+#print axioms fixed_group_mass
+#print axioms varying_group_mass
+#print axioms cofinal_group_flow
+#print axioms actual_guard
+#print axioms full_mode_at_inner
+#print axioms full_mode_at_terminal
+#print axioms full_actual_guard
+#print axioms full_var_inner
+#print axioms inner_var_full
+#print axioms cofinal_adjacent_group_flow
+end Fusion196.RLEFlowConservation

@@ -1,0 +1,193 @@
+import RLEFlowPumpMatch
+
+namespace Fusion196.RLEFlowWindow
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.CofinalCounterModes Fusion196.WholeRLECofinal Fusion196.RLEFlowConservation
+open Fusion196.RLEFlowPath Fusion196.RLEFlowPumpWeights Fusion196.RLEFlowPumpMatch
+open Fusion196.OrbitCuts
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- One particular actual consecutive window supplies exactly
+matching grouped source/target rows with all designated varying
+counters large at the SAME threshold. This is an explicit
+prerequisite, not a derived assertion about the actual orbit. -/
+inductive ActualWindow (N T : Nat) : Nat→List Layer→List (Nat→Nat)→Prop where
+  | nil (t : Nat) : ActualWindow N T t [] []
+  | one {A : Layer} {t : Nat} {n : Nat→Nat}
+      (h : WholeOccurs N A.code t n) (hr : Realizes A.modes n T) :
+      ActualWindow N T t [A] [n]
+  | cons {A B : Layer} {ls : List Layer} {t : Nat} {n m : Nat→Nat} {ns : List (Nat→Nat)}
+      (hA : WholeOccurs N A.code t n) (hrA : Realizes A.modes n T)
+      (halign : ActualAlignment A B n m)
+      (rest : ActualWindow N T (t+1) (B::ls) (m::ns)) :
+      ActualWindow N T t (A::B::ls) (n::m::ns)
+
+theorem actual_window_first {N T t : Nat} {A : Layer} {ls : List Layer} {n : Nat→Nat} {ns : List (Nat→Nat)}
+    (h : ActualWindow N T t (A::ls) (n::ns)) :
+    WholeOccurs N A.code t n ∧ Realizes A.modes n T := by
+  cases h with
+  | one h hr => exact ⟨h,hr⟩
+  | cons h hr ha rest => exact ⟨h,hr⟩
+
+theorem actual_window_mono {N T U t : Nat} {ls : List Layer} {ns : List (Nat→Nat)}
+    (h : ActualWindow N T t ls ns) (hle : U≤T) :
+    ActualWindow N U t ls ns := by
+  induction h with
+  | nil t => exact .nil t
+  | one h hr => exact .one h (realizes_mono _ _ _ _ hle hr)
+  | cons h hr ha rest ih => exact .cons h (realizes_mono _ _ _ _ hle hr) ha ih
+
+/-- The finite chain of EXACT original Step relations after a
+common N!*k increase at one aligned variable slot per time layer.
+Both endpoints at every step are accepted and every seam is
+literal word equality, including original terminal centers. -/
+inductive PumpedChain {N : Nat} (M : DFA N) (k : Nat) :
+    List Layer→List (Nat→Nat)→List Nat→Prop where
+  | nil : PumpedChain M k [] [] []
+  | one {A : Layer} {n : Nat→Nat} {i : Nat}
+      (hin : M.accepts (bumpedSource N A n i k))
+      (hstep : Step (bumpedSource N A n i k) (bumpedTarget N A n i k))
+      (hout : M.accepts (bumpedTarget N A n i k)) :
+      PumpedChain M k [A] [n] [i]
+  | cons {A B : Layer} {ls : List Layer} {n m : Nat→Nat} {ns : List (Nat→Nat)}
+      {i j : Nat} {is : List Nat}
+      (hin : M.accepts (bumpedSource N A n i k))
+      (hstep : Step (bumpedSource N A n i k) (bumpedTarget N A n i k))
+      (hout : M.accepts (bumpedTarget N A n i k))
+      (seam : bumpedTarget N A n i k=bumpedSource N B m j k)
+      (rest : PumpedChain M k (B::ls) (m::ns) (j::is)) :
+      PumpedChain M k (A::B::ls) (n::m::ns) (i::j::is)
+
+/-- For any finite original matched window and any valid varying
+slot path, bump the SAME amount of N!*k through every layer.
+Induction gives all literal intermediate seams and accepted
+original Step transitions, not a collection of unrelated resized
+rows. Virtual chain does not assert actual later occurrence. -/
+theorem pump_actual_window {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (k : Nat)
+    {t : Nat} {ls : List Layer} {ns : List (Nat→Nat)} {is : List Nat}
+    (ha : ActualWindow N (max N 2) t ls ns)
+    (hp : SlotPath ls is) : PumpedChain M k ls ns is := by
+  have hN : 0<N := by have := M.start.isLt; omega
+  induction ha generalizing is with
+  | nil t =>
+    cases hp
+    exact .nil
+  | @one A t n h hr =>
+    cases hp with
+    | @one _ i hv =>
+      obtain ⟨hin,hs,hout⟩ := bumped_layer_step M hc hseed A t n h hr i k
+      exact .one hin hs hout
+  | @cons A B ls t n m ns hA hrA hAlign rest ih =>
+    cases hp with
+    | @cons _ _ _ i j is hv hlink hrest =>
+      have hB := actual_window_first rest
+      have hvarB : Vary B j := by cases hrest <;> assumption
+      obtain ⟨hin,hs,hout⟩ := bumped_layer_step M hc hseed A t n hA hrA i k
+      have hseam := pumped_seam_equal N hN A B t n m hA hB.1 hrA hB.2 hAlign i j k hv hvarB hlink
+      exact .cons hin hs hout hseam (ih hrest)
+
+inductive WordRoute {N : Nat} (M : DFA N) : Word→List Word→Prop where
+  | nil {w : Word} (h : M.accepts w) : WordRoute M w []
+  | cons {u v : Word} {ws : List Word}
+      (ha : M.accepts u) (h : Step u v) (rest : WordRoute M v ws) :
+      WordRoute M u (v::ws)
+
+/-- A PumpedChain actually supplies exactly one consecutive WordRoute
+of the same finite length, from its first bumped source. -/
+theorem pumped_word_route {N : Nat} {M : DFA N} {k : Nat}
+    {A : Layer} {ls : List Layer} {n : Nat→Nat} {ns : List (Nat→Nat)} {i : Nat} {is : List Nat}
+    (h : PumpedChain M k (A::ls) (n::ns) (i::is)) :
+    ∃ ws : List Word, ws.length=ls.length+1 ∧ WordRoute M (bumpedSource N A n i k) ws := by
+  induction ls generalizing A n ns i is with
+  | nil =>
+    cases h with
+    | one hin hs hout =>
+      exact ⟨[_],rfl,.cons hin hs (.nil hout)⟩
+  | cons B ls ih =>
+    cases h with
+    | cons hin hs hout seam rest =>
+      obtain ⟨ws,hlen,hroute⟩ := ih rest
+      rw [←seam] at hroute
+      exact ⟨_::ws,by simp [hlen,Nat.add_assoc],.cons hin hs hroute⟩
+
+/-- Keep one fixed finite path across the SAME cofinal profile
+window, then for every epoch threshold B and bump amount k obtain
+an exact accepted original Step route through resized witnesses.
+The cofinal compatible sequence prerequisite is explicitly
+external: this theorem provides flow transport, not extraction. -/
+theorem cofinal_finite_flow_pump {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (A : Layer) (ls : List Layer) (i : Nat)
+    (hm : MatchedWindow (A::ls)) (hv : Vary A i)
+    (hco : ∀ B, ∃ t ns, B≤t ∧ ActualWindow N B t (A::ls) ns) :
+    ∃ is, SlotPath (A::ls) (i::is) ∧
+      ∀ B k, ∃ t ns, B≤t ∧ ActualWindow N B t (A::ls) ns ∧
+        PumpedChain M k (A::ls) ns (i::is) := by
+  obtain ⟨is,hpath⟩ := forward_slot_path hm i hv
+  refine ⟨is,hpath,?_⟩
+  intro B k
+  obtain ⟨t,ns,ht,hw⟩ := hco (max B (max N 2))
+  have hw' := actual_window_mono hw (U:=B) (by omega)
+  have hp := pump_actual_window M hc hseed k (actual_window_mono hw (U:=max N 2) (by omega)) hpath
+  exact ⟨t,ns,by omega,hw',hp⟩
+
+/-- A supplied cofinal SAME-actual aligned window automatically
+gives every pairwise cofinal flow matching condition. This is a
+logical consequence of the supplied window, not an extraction of
+actual cofinal profiles or an additional matching assumption. -/
+theorem matched_window_of_aligned_supply (N : Nat) (ls : List Layer)
+    (hco : ∀ B, ∃ t ns, B≤t ∧ ActualWindow N B t ls ns) : MatchedWindow ls := by
+  induction ls with
+  | nil => exact .nil
+  | cons A ls ih =>
+    cases ls with
+    | nil => exact .one A
+    | cons B ls =>
+      have htail : ∀ C, ∃ t ns, C≤t ∧ ActualWindow N C t (B::ls) ns := by
+        intro C
+        obtain ⟨t,ns,ht,hw⟩ := hco C
+        cases hw with
+        | cons hA hrA ha rest => exact ⟨t+1,_,by omega,rest⟩
+      have hmatch : AdjacentMatch A B := by
+        obtain ⟨t,ns,ht,hw⟩ := hco 0
+        cases hw with
+        | cons hA hrA ha rest =>
+          refine ⟨ha.lengthEq,fun z g q hg hq=>(ha.exactGroups z g q hg hq).1,?_⟩
+          intro z g q hg hq C
+          obtain ⟨t',ns',ht',hw'⟩ := hco C
+          cases hw' with
+          | @cons _ _ _ _ n m ns hA' hrA' ha' rest' =>
+            have hB' := actual_window_first rest'
+            have he := (ha'.exactGroups z g q hg hq).2
+            have hq' : q∈inGroups B := List.mem_iff_getElem?.mpr ⟨z,hq⟩
+            have hwgt : q.2.map (Fusion196.WholeRLEGroups.actualWeights B.code m)=q.2.map m := by
+              apply List.map_congr_left
+              intro j hj
+              have hlt := in_group_bounds B q hq' j hj
+              simp [Fusion196.WholeRLEGroups.actualWeights,hlt]
+            rw [hwgt] at he
+            exact ⟨n,m,hrA',hB'.2,he⟩
+      exact .cons hmatch (ih htail)
+
+/-- Main conditional consumer for an externally proved cofinal
+aligned actual RLE profile sequence: no separately supplied
+cofinal pairwise matching promise is required. -/
+theorem cofinal_finite_flow_pump_of_aligned_supply {N : Nat} (M : DFA N) (hc : Closed M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (A : Layer) (ls : List Layer) (i : Nat)
+    (hv : Vary A i)
+    (hco : ∀ B, ∃ t ns, B≤t ∧ ActualWindow N B t (A::ls) ns) :
+    ∃ is, SlotPath (A::ls) (i::is) ∧
+      ∀ B k, ∃ t ns, B≤t ∧ ActualWindow N B t (A::ls) ns ∧
+        PumpedChain M k (A::ls) ns (i::is) :=
+  cofinal_finite_flow_pump M hc hseed A ls i (matched_window_of_aligned_supply N (A::ls) hco) hv hco
+
+#print axioms matched_window_of_aligned_supply
+#print axioms cofinal_finite_flow_pump_of_aligned_supply
+#print axioms actual_window_first
+#print axioms actual_window_mono
+#print axioms pump_actual_window
+#print axioms pumped_word_route
+#print axioms cofinal_finite_flow_pump
+end Fusion196.RLEFlowWindow

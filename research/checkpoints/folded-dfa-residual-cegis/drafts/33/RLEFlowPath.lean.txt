@@ -1,0 +1,207 @@
+import RLEFlowConservation
+
+namespace Fusion196.RLEFlowPath
+open Agent107.FoldedTransducer
+open Fusion196.CofinalCounterModes Fusion196.WholeRLECofinal Fusion196.WholeRLEGrid
+open Fusion196.WholeRLEGroups Fusion196.WholeRLETargetGroups Fusion196.RLEFlowConservation
+open Native610.RunLengthStrip Native610.RunLengthAffine Native610.RunLengthTarget
+set_option autoImplicit false
+set_option Elab.async false
+
+structure Layer where
+  code : StripCode
+  modes : List Mode
+  lengthEq : modes.length=code.cells.length
+
+def inGroups (A : Layer) : List Group :=
+  group (activeMode A.modes) (indexed Table.Edge.input A.code.cells 0)
+
+def outGroups (A : Layer) : List Group :=
+  group (fullMask A.code A.modes) (targetBlocks A.code.cells A.code.terminal)
+
+/-- A physical lane in a layer is a variable original input edge
+slot. The fresh terminal unit is not such a slot. -/
+def Vary (A : Layer) (i : Nat) : Prop := VarAt A.modes i
+
+theorem varying_bound (A : Layer) (i : Nat) (h : Vary A i) : i<A.code.cells.length := by
+  obtain ⟨hi,_⟩ := List.getElem?_eq_some_iff.mp h
+  have he := A.lengthEq
+  omega
+
+theorem indexed_has_slot (label : Table.Edge→Nat) (cs : List Cell)
+    (k i : Nat) (hlo : k≤i) (hhi : i<k+cs.length) :
+    ∃ b∈indexed label cs k, b.2=i := by
+  induction cs generalizing k with
+  | nil => simp at hhi; omega
+  | cons c cs ih =>
+    by_cases he : i=k
+    · subst i
+      exact ⟨(label c.edge,k),by simp [indexed],rfl⟩
+    · obtain ⟨b,hb,hbi⟩ := ih (k+1) (by omega) (by simp at hhi; omega)
+      exact ⟨b,by simp [indexed,hb],hbi⟩
+
+theorem group_slot_from_block (mask : Nat→Bool) (bs : List Block) (b : Block)
+    (hb : b∈bs) (ha : mask b.2=true) :
+    ∃ g∈group mask bs, b.2∈g.2 := by
+  have hm : b.2∈((bs.filter (fun b=>mask b.2)).map Prod.snd) :=
+    List.mem_map.mpr ⟨b,List.mem_filter.mpr ⟨hb,ha⟩,rfl⟩
+  rw [←grouping_slots] at hm
+  obtain ⟨is,his,hi⟩ := List.mem_flatten.mp hm
+  obtain ⟨g,hg,hge⟩ := List.mem_map.mp his
+  exact ⟨g,hg,by rw [hge]; exact hi⟩
+
+theorem group_slot_into_block (mask : Nat→Bool) (bs : List Block) (g : Group)
+    (hg : g∈group mask bs) (i : Nat) (hi : i∈g.2) :
+    ∃ b∈bs,b.2=i := by
+  have hm : i∈((group mask bs).map Prod.snd).flatten :=
+    List.mem_flatten.mpr ⟨g.2,List.mem_map.mpr ⟨g,hg,rfl⟩,hi⟩
+  rw [grouping_slots] at hm
+  obtain ⟨b,hb,hbi⟩ := List.mem_map.mp hm
+  exact ⟨b,(List.mem_filter.mp hb).1,hbi⟩
+
+theorem in_group_bounds (A : Layer) (g : Group) (hg : g∈inGroups A)
+    (i : Nat) (hi : i∈g.2) : i<A.code.cells.length := by
+  obtain ⟨b,hb,hbi⟩ := group_slot_into_block _ _ g hg i hi
+  have hh := indexed_slot_bounds Table.Edge.input A.code.cells 0 b.2
+    (List.mem_map.mpr ⟨b,hb,rfl⟩)
+  omega
+
+theorem out_group_bounds (A : Layer) (g : Group) (hg : g∈outGroups A)
+    (i : Nat) (hi : i∈g.2) : i≤A.code.cells.length := by
+  obtain ⟨b,hb,hbi⟩ := group_slot_into_block _ _ g hg i hi
+  unfold targetBlocks at hb
+  rcases List.mem_append.mp hb with hb|hb
+  · have hh := indexed_slot_bounds Table.Edge.output A.code.cells 0 b.2
+      (List.mem_map.mpr ⟨b,hb,rfl⟩)
+    omega
+  · obtain ⟨x,hx,hxe⟩ := List.mem_map.mp hb
+    have h := congrArg Prod.snd hxe
+    change A.code.cells.length=b.2 at h
+    omega
+
+theorem varying_in_group (A : Layer) (i : Nat) (hv : Vary A i) :
+    ∃ g∈inGroups A,i∈g.2 := by
+  have hi := varying_bound A i hv
+  obtain ⟨b,hb,hbi⟩ := indexed_has_slot Table.Edge.input A.code.cells 0 i (by omega) (by omega)
+  have hm : activeMode A.modes b.2=true := by
+    rw [hbi]; change A.modes[i]?=some .varying at hv; simp [activeMode,hv]
+  obtain ⟨g,hg,h⟩ := group_slot_from_block _ _ b hb hm
+  exact ⟨g,hg,by simpa [hbi] using h⟩
+
+theorem varying_out_group (A : Layer) (i : Nat) (hv : Vary A i) :
+    ∃ g∈outGroups A,i∈g.2 := by
+  have hi := varying_bound A i hv
+  obtain ⟨b,hb,hbi⟩ := indexed_has_slot Table.Edge.output A.code.cells 0 i (by omega) (by omega)
+  have hneq : i≠A.code.cells.length := by omega
+  have hm : fullMask A.code A.modes b.2=true := by
+    rw [hbi]; change A.modes[i]?=some .varying at hv; simp [fullMask,hneq,activeMode,hv]
+  obtain ⟨g,hg,h⟩ := group_slot_from_block _ (targetBlocks A.code.cells A.code.terminal)
+    b (List.mem_append_left _ hb) hm
+  exact ⟨g,hg,by simpa [hbi] using h⟩
+
+/-- Exact cofinal adjacent group matching prerequisite. The equality
+of row group lengths must hold on the SAME cofinal original
+witnesses with simultaneously varying counters; it is not inferred
+from matching labels or arbitrary profile occurrence.
+The independent temporal profile extraction is external. -/
+structure AdjacentMatch (A B : Layer) : Prop where
+  lengthEq : (outGroups A).length=(inGroups B).length
+  labels : ∀ (z : Nat) (g h : Group), (outGroups A)[z]?=some g → (inGroups B)[z]?=some h → g.1=h.1
+  cofinalMass : ∀ (z : Nat) (g h : Group), (outGroups A)[z]?=some g → (inGroups B)[z]?=some h →
+    ∀ T, ∃ n m, Realizes A.modes n T ∧ Realizes B.modes m T ∧
+      (g.2.map (fullActualWeights A.code n)).sum=(h.2.map m).sum
+
+/-- Chosen slot in A emits into the same physical maximal group
+address as the chosen slot read in B. This preserves chronology;
+the input and output partitions within one layer can differ. -/
+def SlotLink (A B : Layer) (i j : Nat) : Prop :=
+  ∃ (z : Nat) (g h : Group), (outGroups A)[z]?=some g ∧ (inGroups B)[z]?=some h ∧ i∈g.2 ∧ j∈h.2
+
+theorem matched_group_var (A B : Layer) (h : AdjacentMatch A B)
+    (z : Nat) (g q : Group) (hg : (outGroups A)[z]?=some g) (hq : (inGroups B)[z]?=some q) :
+    HasVar A.modes g.2 ↔ HasVar B.modes q.2 := by
+  have hg' : g∈outGroups A := List.mem_iff_getElem?.mpr ⟨z,hg⟩
+  have hq' : q∈inGroups B := List.mem_iff_getElem?.mpr ⟨z,hq⟩
+  exact cofinal_adjacent_group_flow A.code B.code A.modes B.modes A.lengthEq B.lengthEq
+    g.2 q.2 (out_group_bounds A g hg') (in_group_bounds B q hq') (h.cofinalMass z g q hg hq)
+
+/-- Every varying original slot can continue to a varying NEXT
+slot; no finite reservoir can absorb a cofinally unbounded group. -/
+theorem varying_successor (A B : Layer) (h : AdjacentMatch A B) (i : Nat)
+    (hv : Vary A i) : ∃ j, Vary B j ∧ SlotLink A B i j := by
+  obtain ⟨g,hg,hi⟩ := varying_out_group A i hv
+  obtain ⟨z,hgz⟩ := List.mem_iff_getElem?.mp hg
+  obtain ⟨hz,_⟩ := List.getElem?_eq_some_iff.mp hgz
+  have hz' : z<(inGroups B).length := by have := h.lengthEq; omega
+  let q := (inGroups B)[z]
+  have hq : (inGroups B)[z]?=some q := List.getElem?_eq_getElem hz'
+  obtain ⟨j,hj,hv'⟩ := (matched_group_var A B h z g q hgz hq).mp ⟨i,hi,hv⟩
+  exact ⟨j,hv',z,g,q,hgz,hq,hi,hj⟩
+
+/-- Symmetric chronological predecessor theorem: every varying
+next input slot must descend from a varying previous output slot. -/
+theorem varying_predecessor (A B : Layer) (h : AdjacentMatch A B) (j : Nat)
+    (hv : Vary B j) : ∃ i, Vary A i ∧ SlotLink A B i j := by
+  obtain ⟨q,hq,hj⟩ := varying_in_group B j hv
+  obtain ⟨z,hqz⟩ := List.mem_iff_getElem?.mp hq
+  obtain ⟨hz,_⟩ := List.getElem?_eq_some_iff.mp hqz
+  have hz' : z<(outGroups A).length := by have := h.lengthEq; omega
+  let g := (outGroups A)[z]
+  have hg : (outGroups A)[z]?=some g := List.getElem?_eq_getElem hz'
+  obtain ⟨i,hi,hv'⟩ := (matched_group_var A B h z g q hg hqz).mpr ⟨j,hj,hv⟩
+  exact ⟨i,hv',z,g,q,hg,hqz,hi,hj⟩
+
+/-- Finite temporal window with one matching prerequisite at each
+successive time. No requirement that it repeats or represents an
+infinite original actual run. -/
+inductive MatchedWindow : List Layer→Prop where
+  | nil : MatchedWindow []
+  | one (A : Layer) : MatchedWindow [A]
+  | cons {A B : Layer} {ls : List Layer}
+      (h : AdjacentMatch A B) (rest : MatchedWindow (B::ls)) :
+      MatchedWindow (A::B::ls)
+
+inductive SlotPath : List Layer→List Nat→Prop where
+  | nil : SlotPath [] []
+  | one {A : Layer} {i : Nat} (hv : Vary A i) : SlotPath [A] [i]
+  | cons {A B : Layer} {ls : List Layer} {i j : Nat} {is : List Nat}
+      (hv : Vary A i) (h : SlotLink A B i j) (rest : SlotPath (B::ls) (j::is)) :
+      SlotPath (A::B::ls) (i::j::is)
+
+theorem slot_path_length {ls : List Layer} {is : List Nat} (h : SlotPath ls is) :
+    is.length=ls.length := by
+  induction h with
+  | nil => rfl
+  | one => rfl
+  | cons hv h rest ih => simp_all
+
+/-- Every chosen first varying slot extends across an arbitrary
+finite compatible window, one variable slot per original time step.
+This proves finite path existence, not an infinite periodic
+trajectory. -/
+theorem forward_slot_path {A : Layer} {ls : List Layer} (h : MatchedWindow (A::ls))
+    (i : Nat) (hv : Vary A i) :
+    ∃ is, SlotPath (A::ls) (i::is) := by
+  induction ls generalizing A i with
+  | nil => exact ⟨[],.one hv⟩
+  | cons B ls ih =>
+    cases h with
+    | cons h rest =>
+      obtain ⟨j,hj,hlink⟩ := varying_successor A B h i hv
+      obtain ⟨is,his⟩ := ih rest j hj
+      exact ⟨j::is,.cons hv hlink his⟩
+
+#print axioms varying_bound
+#print axioms indexed_has_slot
+#print axioms group_slot_from_block
+#print axioms group_slot_into_block
+#print axioms in_group_bounds
+#print axioms out_group_bounds
+#print axioms varying_in_group
+#print axioms varying_out_group
+#print axioms matched_group_var
+#print axioms varying_successor
+#print axioms varying_predecessor
+#print axioms slot_path_length
+#print axioms forward_slot_path
+end Fusion196.RLEFlowPath
