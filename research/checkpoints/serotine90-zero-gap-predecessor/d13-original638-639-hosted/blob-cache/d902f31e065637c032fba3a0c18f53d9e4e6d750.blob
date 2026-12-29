@@ -1,0 +1,110 @@
+import Init.Data.Fin.Basic
+import P196.UniformSixRelaxationProbe.OddCutMemory
+
+/-!
+An exact nineteen-element parametrization of one fourth-port fibre.
+
+For the fixed binary quotient b, the pair (v,k) retains both the fourth
+coefficient and its own preceding inlet. The inverse is explicit, so
+the finite existential equivalence requires no choice or enumeration.
+
+The nineteen-pair count, code bound, and code injectivity were already
+published by d13 in issue 481, comment 8039282027. The imported OddCutMemory
+module preserves those attributed source lemmas. This extension supplies
+the closed-form decoder, its explicit inverse, and exact finite coverage;
+it does not claim the earlier arithmetic or odd-cut argument as new.
+
+This describes one port fibre only. It supplies no path, physical cap,
+hidden fifth-column dynamics, graph census, or new boundary-witness proof.
+-/
+
+namespace UniformSixRelaxationProbe.StationaryFourthFibre
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- The exact nineteen pairs with low quotient b. -/
+def fibre (b : Fin 2) (i : Fin 19) : Nat × Nat :=
+  (9*b.val+(i.val+b.val)/2, (i.val+b.val)%2)
+
+/-- Every enumerated pair satisfies the original coefficient, inlet,
+and quotient conditions. -/
+theorem fibre_bounded_quotient (b : Fin 2) (i : Fin 19) :
+    (fibre b i).1 ≤ 18 ∧ (fibre b i).2 ≤ 1 ∧
+      ((fibre b i).1+(fibre b i).2)/10 = b.val := by
+  have hb := b.isLt
+  have hi := i.isLt
+  dsimp only [fibre]
+  refine ⟨?_, ?_, ?_⟩ <;> omega
+
+private theorem fibre_code (b : Fin 2) (i : Fin 19) :
+    2*(fibre b i).1+(fibre b i).2 = 19*b.val+i.val := by
+  dsimp only [fibre]
+  omega
+
+/-- Distinct finite indices give distinct original pairs. -/
+theorem fibre_injective (b : Fin 2) (i j : Fin 19)
+    (h : fibre b i = fibre b j) : i = j := by
+  have hc :
+      2*(fibre b i).1+(fibre b i).2 =
+        2*(fibre b j).1+(fibre b j).2 :=
+    congrArg (fun pair : Nat × Nat => 2*pair.1+pair.2) h
+  rw [fibre_code b i, fibre_code b j] at hc
+  apply Fin.eq_of_val_eq
+  omega
+
+/-- The explicit inverse index. The original quotient condition makes
+the subtraction exact and bounds the resulting index below nineteen. -/
+def indexOf (b : Fin 2) (v k : Nat)
+    (hv : v ≤ 18) (hk : k ≤ 1) (hq : (v+k)/10 = b.val) : Fin 19 :=
+  ⟨2*v+k-19*b.val, by
+    have hbound := OddCutMemory.pair_code_bound v k b.val hv hk hq.symm
+    omega⟩
+
+/-- Decoding the explicit inverse recovers the same original pair. -/
+theorem fibre_indexOf (b : Fin 2) (v k : Nat)
+    (hv : v ≤ 18) (hk : k ≤ 1) (hq : (v+k)/10 = b.val) :
+    fibre b (indexOf b v k hv hk hq) = (v,k) := by
+  have hbound := OddCutMemory.pair_code_bound v k b.val hv hk hq.symm
+  have hcode :
+      2*(fibre b (indexOf b v k hv hk hq)).1 +
+        (fibre b (indexOf b v k hv hk hq)).2 = 2*v+k := by
+    rw [fibre_code b (indexOf b v k hv hk hq)]
+    dsimp only [indexOf]
+    omega
+  have hk' := (fibre_bounded_quotient b (indexOf b v k hv hk hq)).2.1
+  obtain ⟨hv', hk''⟩ := OddCutMemory.pair_code_injective
+    (fibre b (indexOf b v k hv hk hq)).1
+    (fibre b (indexOf b v k hv hk hq)).2 v k hk' hk hcode
+  exact Prod.ext hv' hk''
+
+/-- Every bounded original pair with the fixed quotient occurs. -/
+theorem fibre_surjective (b : Fin 2) (v k : Nat)
+    (hv : v ≤ 18) (hk : k ≤ 1) (hq : (v+k)/10 = b.val) :
+    ∃ i : Fin 19, fibre b i = (v,k) :=
+  ⟨indexOf b v k hv hk hq, fibre_indexOf b v k hv hk hq⟩
+
+/-- An arbitrary predicate on the original pair has a bounded witness
+exactly when it holds at one of the nineteen explicit fibre indices. -/
+theorem exists_fibre_iff (b : Fin 2) (P : Nat × Nat → Prop) :
+    (∃ v k : Nat,
+      v ≤ 18 ∧ k ≤ 1 ∧ (v+k)/10 = b.val ∧ P (v,k)) ↔
+    ∃ i : Fin 19, P (fibre b i) := by
+  constructor
+  · rintro ⟨v,k,hv,hk,hq,hP⟩
+    refine ⟨indexOf b v k hv hk hq, ?_⟩
+    rw [fibre_indexOf b v k hv hk hq]
+    exact hP
+  · rintro ⟨i,hP⟩
+    obtain ⟨hv,hk,hq⟩ := fibre_bounded_quotient b i
+    exact ⟨(fibre b i).1, (fibre b i).2, hv, hk, hq, hP⟩
+
+#print axioms fibre_bounded_quotient
+#print axioms fibre_injective
+#print axioms fibre_indexOf
+#print axioms fibre_surjective
+#print axioms exists_fibre_iff
+
+end UniformSixRelaxationProbe.StationaryFourthFibre

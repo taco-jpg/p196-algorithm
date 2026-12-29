@@ -1,0 +1,238 @@
+import P196.UniformSixRelaxationProbe.StationaryThreeTwoPhysical
+import P196.UniformSixRelaxationProbe.StationaryLetterTwoAcceptedCheck
+
+/-! SOURCE02. Direct actual 3 -> 2 exclusion. This consumer does not depend
+on the separate inward-state module. It uses the exact accepted pair and
+the exported accepted StationaryLetterTwo proof constant, then only the
+actual three front steps and the physical K-2 update. No finite table is
+evaluated, no third block is assumed, and the Window is unchanged. -/
+namespace UniformSixRelaxationProbe.StationaryThreeTwoExcluded
+open Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift
+open N228Construction N76UniformTwoCap N76PhysicalBridge N76UniformCapGluing
+open SpatialFourRigidity.PeriodFree
+open StationaryTripleCycle StationaryFourteenScalar
+open StationarySparseReference (Window)
+open StationaryThreeTwoPhysical (ObservedBlock)
+open FinitePhysicalTripleProjection (actualRow phase6)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 30000
+set_option maxHeartbeats 8000000
+
+private theorem carry_bounds {p : Phase} {a : Row} (h : Valid p a) :
+    lowWCarry a<=1 ∧ lowZCarry a<=1 ∧ lowXCarry a<=1 := by
+  have hw:=h.1
+  have hz:=h.2.1
+  have hv:=h.2.2.2.1
+  have hi:=h.2.2.2.2.1
+  have c : lowWCarry a<=1 := by unfold lowWCarry; omega
+  have d : lowZCarry a<=1 := by unfold lowZCarry; omega
+  have e : lowXCarry a<=1 := by unfold lowXCarry; omega
+  exact ⟨c,d,e⟩
+
+private theorem second_z (z d : Nat) (hz : z<=18) (hd : d<=1)
+    (eq : 12=(17+(z+d)/10)%10+(z+1)%10) : z=4 ∨ z=13 := by
+  have bound : (z+d)/10<=1 := by omega
+  have choices : (z+d)/10=0 ∨ (z+d)/10=1 := by omega
+  rcases choices with q | q <;> rw [q] at eq <;> omega
+
+private theorem first_from_four (z d : Nat) (_hz : z<=18) (hd : d<=1)
+    (low : (z+d)/10=1) (eq : 4=(z+d)%10+z%10) : z=12 ∧ d=0 := by
+  omega
+
+private theorem before_nine (z d : Nat) (_hz : z<=18) (hd : d<=1)
+    (low : (z+d)/10=0) (eq : 9=(z+d)%10+(z+1)%10) :
+    (z=4 ∨ z=9) ∧ d=0 := by omega
+
+private theorem before_seventeen (z w c : Nat) (hz : z=4 ∨ z=9)
+    (_hw : w<=18) (hc : c<=1) (low : (w+c)/10=0)
+    (eq : 17=(w+c)%10+(w+(z+1)/10)%10) :
+    w=8 ∧ (z=4 → c=1) ∧ (z=9 → c=0) := by
+  rcases hz with hz | hz <;> rw [hz] at eq <;> omega
+
+private theorem four_middle (w c : Nat) (hw : w<=18) (hc : c<=1)
+    (eq : 4=(4+(w+c)/10)%10+w%10) : w=0 := by
+  have bound : (w+c)/10<=1 := by omega
+  have choices : (w+c)/10=0 ∨ (w+c)/10=1 := by omega
+  rcases choices with q | q <;> rw [q] at eq <;> omega
+
+private theorem nine_middle (w c : Nat) (hw : w<=18) (hc : c<=1)
+    (eq : 9=(4+(w+c)/10)%10+w%10) : w=5 ∨ w=14 := by
+  have bound : (w+c)/10<=1 := by omega
+  have choices : (w+c)/10=0 ∨ (w+c)/10=1 := by omega
+  rcases choices with q | q <;> rw [q] at eq <;> omega
+
+private theorem nine_predecessor (w v i : Nat) (hv : v<=18) (hi : i<=1)
+    (hw : w=5 ∨ w=14)
+    (eq : 8=(w+(v+i)/10)%10+(v+w/10)%10) : v=3 ∨ v=12 := by
+  have bound : (v+i)/10<=1 := by omega
+  have choices : (v+i)/10=0 ∨ (v+i)/10=1 := by omega
+  rcases hw with hw | hw <;> rw [hw] at eq <;>
+    rcases choices with q | q <;> rw [q] at eq <;> omega
+
+private theorem nine_needs_eighteen (u l v : Nat) (hu : u<=18) (hl : l<=1)
+    (carry : 1=(u+l)/10) (hv : v=9 ∨ v=10) (eq : v=(u+1)%10) : u=18 := by
+  omega
+
+private theorem odd_one_no_eighteen (u l : Nat) (hu : u<=18) (hl : l<=1)
+    (carry : 1=(u+l)/10) (eq : 18=(u+l)%10+u%10) : False := by omega
+
+private theorem prefix_non_fourteen (a b c : Row)
+    (ab : Step ⟨1,by decide⟩ a b) (bc : Step ⟨2,by decide⟩ b c)
+    (xa : a.x=8) (xb : b.x=17) (xc : c.x=12) : a.z≠14 := by
+  have aa:=carry_bounds ab.1
+  have bb:=carry_bounds bc.1
+  have ex2 : 12=(17+(b.z+lowZCarry b)/10)%10+(b.z+1)%10 := by
+    simpa [nextX,highXCarry,uniform,lowXCarry,xb,xc] using bc.2.2.2.2
+  have zb:=second_z b.z (lowZCarry b) bc.1.2.1 bb.2.1 ex2
+  intro za
+  have ez1 : b.z=(14+lowZCarry a)%10+4 := by
+    simpa [nextZ,highXCarry,uniform,xa,za] using ab.2.2.2.1
+  have carryBound:=aa.2.1
+  omega
+
+private theorem scalar_exclusion (a b c d e : Cell)
+    (ab : Step ⟨1,by decide⟩ a.row b.row)
+    (bc : Step ⟨2,by decide⟩ b.row c.row)
+    (cd : Step ⟨3,by decide⟩ c.row d.row)
+    (bb : Box b) (cb : Box c) (db : Box d)
+    (bcv : Even b c) (cdv : Odd c d) (dev : Even d e)
+    (xa : a.row.x=8) (xb : b.row.x=17) (xc : c.row.x=12) (xd : d.row.x=5)
+    (zb : b.row.z=4) (zd : d.row.z=9) (wd : d.row.w=17)
+    (vd : d.row.v=0 ∨ (d.row.v=9 ∧ d.row.inlet=1))
+    (ev : e.row.v=9 ∨ e.row.v=10) : False := by
+  have ca:=carry_bounds ab.1
+  have cc:=carry_bounds cd.1
+  have cbound:=carry_bounds bc.1
+  have ex1 : 17=(8+lowXCarry a.row)%10+8 := by
+    simpa [nextX,uniform,xa,xb] using ab.2.2.2.2
+  have axBound:=ca.2.2
+  have la : lowXCarry a.row=1 := by omega
+  have ez1 : 4=(a.row.z+lowZCarry a.row)%10+a.row.z%10 := by
+    simpa [nextZ,highXCarry,uniform,xa,zb] using ab.2.2.2.1
+  obtain ⟨za,da⟩:=first_from_four a.row.z (lowZCarry a.row)
+    ab.1.2.1 ca.2.1 la ez1
+  have ex3 : 5=(12+lowXCarry c.row)%10+3 := by
+    simpa [nextX,uniform,xc,xd] using cd.2.2.2.2
+  have cxBound:=cc.2.2
+  have lc : lowXCarry c.row=0 := by omega
+  have ez3 : 9=(c.row.z+lowZCarry c.row)%10+(c.row.z+1)%10 := by
+    simpa [nextZ,highXCarry,uniform,xc,zd] using cd.2.2.2.1
+  obtain ⟨zcOptions,dc⟩:=before_nine c.row.z (lowZCarry c.row)
+    cd.1.2.1 cc.2.1 lc ez3
+  have ew3 : 17=(c.row.w+lowWCarry c.row)%10+(c.row.w+(c.row.z+1)/10)%10 := by
+    simpa [nextW,highZCarry,highXCarry,uniform,xc,wd] using cd.2.2.1
+  obtain ⟨wc,_c4,c9⟩:=before_seventeen c.row.z c.row.w (lowWCarry c.row)
+    zcOptions cd.1.1 cc.1 dc ew3
+  have ez2 : c.row.z=(4+(b.row.w+lowWCarry b.row)/10)%10+b.row.w%10 := by
+    simpa [nextZ,highZCarry,highXCarry,uniform,lowZCarry,xb,zb] using bc.2.2.2.1
+  have zc : c.row.z=9 := by
+    rcases zcOptions with z4 | z9
+    · have eq : 4=(4+(b.row.w+lowWCarry b.row)/10)%10+b.row.w%10 := by
+        rw [z4] at ez2; exact ez2
+      have wb:=four_middle b.row.w (lowWCarry b.row) bc.1.1 cbound.1 eq
+      have ew : 0=(a.row.w+lowWCarry a.row)%10+(a.row.w+1)%10 := by
+        simpa [nextW,highZCarry,highXCarry,uniform,xa,za,wb] using ab.2.2.1
+      have aw:=ab.1.1
+      have ac:=ca.1
+      unfold lowZCarry at da
+      omega
+    · exact z9
+  have clow : lowWCarry c.row=0 := c9 zc
+  have eq : 9=(4+(b.row.w+lowWCarry b.row)/10)%10+b.row.w%10 := by
+    rw [zc] at ez2; exact ez2
+  have wb:=nine_middle b.row.w (lowWCarry b.row) bc.1.1 cbound.1 eq
+  have ew2 : 8=(b.row.w+(b.row.v+b.row.inlet)/10)%10+(b.row.v+b.row.w/10)%10 := by
+    simpa [nextW,highWCarry,highZCarry,highXCarry,uniform,lowWCarry,xb,zb,wc]
+      using bc.2.2.1
+  have vp:=nine_predecessor b.row.w b.row.v b.row.inlet
+    bc.1.2.2.2.1 bc.1.2.2.2.2.1 wb ew2
+  have lower : 2<=c.row.v := by
+    have q:=bcv.vstep
+    have bound:=bb.cv
+    rcases vp with qv | qv <;> rw [qv] at q <;> omega
+  have ch : c.h=0 := cb.low wc
+  have dh : d.h=1 := db.high wd
+  have oddV : d.row.v=(c.row.v+c.row.inlet)%10+c.row.v%10 := by
+    have q:=cdv.vstep
+    rw [ch] at q
+    simpa only [Nat.add_zero] using q
+  have cBound:=cd.1.2.2.2.1
+  have ciBound:=cd.1.2.2.2.2.1
+  have dn : d.row.v=9 ∧ d.row.inlet=1 := by
+    rcases vd with zero | nine
+    · rw [zero] at oddV
+      unfold lowWCarry at clow
+      omega
+    · exact nine
+  have cv : c.row.v=4 ∧ c.row.inlet=1 := by
+    rw [dn.1] at oddV
+    unfold lowWCarry at clow
+    omega
+  have deEq : e.row.v=(d.u+1)%10 := by
+    simpa [hv,dn.1,dn.2,dh] using dev.vstep
+  have dc : 1=(d.u+d.l)/10 := by rw [←db.carry,dn.2]
+  have du : d.u=18 := nine_needs_eighteen d.u d.l e.row.v db.ub db.lb dc ev deEq
+  have carry : 1=(c.u+c.l)/10 := by rw [←cb.carry,cv.2]
+  have oddU : 18=(c.u+c.l)%10+c.u%10 := by
+    simpa [hv,cv.1,ch,du] using cdv.ustep
+  exact odd_one_no_eighteen c.u c.l cb.ub cb.lb carry oddU
+
+private theorem at_step {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (t j : Nat) (hj : t+j<n) :
+    Step (phase6 (s+t+j)) (actualRow (edge228 Q) (s+t+j) K)
+      (actualRow (edge228 Q) (s+t+(j+1)) K) := by
+  have hs:=StationarySingleReference.single_projection (edge228 Q)
+    (First228Fields.first228_column_laws Q h.cap (s+n+1)) s n K (Nat.le_refl _)
+    (by have q:=h.width; omega) (fun k hk => by have q:=h.margin k hk; omega) h.right
+  simpa only [Nat.add_assoc] using hs (t+j) hj
+
+private theorem phase_at (s t j p : Nat) (hp : (s+t)%6=1)
+    (hj : (1+j)%6=p) (hb : p<6) : phase6 (s+t+j)=⟨p,hb⟩ := by
+  apply Fin.ext
+  change (s+t+j)%6=p
+  omega
+
+theorem physical_three_two_excluded {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (t : Nat)
+    (hp : (s+t)%6=1) (hl : 4<=t) (hr : t+16<=n)
+    (three : ObservedBlock Q s t K ⟨3,by decide⟩)
+    (two : ObservedBlock Q s (t+6) K ⟨2,by decide⟩) : False := by
+  let c:=fun j => StationaryWallStep.extended Q (s+t+j) K
+  have tail:=StationaryThreeTwoPhysical.physical_tail h t hp hl hr three two
+  have fork:=StationaryThreeTwoPhysical.physical_left_fork h t hp hl hr three two
+  have s0:=at_step h t 0 (by omega)
+  have s1:=at_step h t 1 (by omega)
+  have s2:=at_step h t 2 (by omega)
+  rw [phase_at s t 0 1 hp (by decide) (by decide)] at s0
+  rw [phase_at s t 1 2 hp (by decide) (by decide)] at s1
+  rw [phase_at s t 2 3 hp (by decide) (by decide)] at s2
+  have x0 : (c 0).row.x=8 := three ⟨0,by decide⟩
+  have x1 : (c 1).row.x=17 := three ⟨1,by decide⟩
+  have x2 : (c 2).row.x=12 := three ⟨2,by decide⟩
+  have x3 : (c 3).row.x=5 := three ⟨3,by decide⟩
+  have za : (c 0).row.z≠14 := prefix_non_fourteen _ _ _ s0 s1 x0 x1 x2
+  have zb : (c 1).row.z=4 :=
+    StationaryLetterTwoAcceptedCheck.physical_non_fourteen_next_z h t hp hl (by omega) x0 za
+  have wall (j : Nat) (hj : j<=3) : Box (c j) ∧
+      (if (s+t+j)%2=0 then Even (c j) (c (j+1)) else Odd (c j) (c (j+1))) := by
+    have o:=h.margin (t+j) (by omega)
+    have p:=h.margin (t+(j+1)) (by omega)
+    have q:=StationaryWallStep.extended_step Q h.cap (s+t+j) K
+      (by have q:=h.width; omega) (by simpa only [Nat.add_assoc] using o)
+      (by simpa only [Nat.add_assoc] using p)
+    simpa only [c,Nat.add_assoc] using q
+  have h1:=wall 1 (by decide)
+  have h2:=wall 2 (by decide)
+  have h3:=wall 3 (by decide)
+  have e1 : Even (c 1) (c 2) := by
+    simpa only [if_pos (show (s+t+1)%2=0 by omega)] using h1.2
+  have o2 : Odd (c 2) (c 3) := by
+    simpa only [if_neg (show (s+t+2)%2≠0 by omega)] using h2.2
+  have e3 : Even (c 3) (c 4) := by
+    simpa only [if_pos (show (s+t+3)%2=0 by omega)] using h3.2
+  have ev : (c 4).row.v=9 ∨ (c 4).row.v=10 := fork.residual.imp And.left And.left
+  exact scalar_exclusion (c 0) (c 1) (c 2) (c 3) (c 4) s0 s1 s2
+    h1.1 h2.1 h3.1 e1 o2 e3 x0 x1 x2 x3 zb tail.z3 tail.w3 tail.preceding3 ev
+
+end UniformSixRelaxationProbe.StationaryThreeTwoExcluded

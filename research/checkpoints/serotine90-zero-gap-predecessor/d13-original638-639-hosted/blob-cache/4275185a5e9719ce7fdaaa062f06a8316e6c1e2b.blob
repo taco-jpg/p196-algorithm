@@ -1,0 +1,171 @@
+import StationaryPort
+import P196.UniformSixRelaxationProbe.StationarySparseReference
+
+/-! Necessary physical port data for two observations z=14 at successive
+absolute phase ones. All transfer tests use StationaryPort.apply_rule
+from the verified PR544 provider. No return of other data is assumed. -/
+namespace UniformSixRelaxationProbe.StationaryFourteenStrip
+open Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift
+open N228Construction N76UniformTwoCap N76PhysicalBridge N76UniformCapGluing
+open SpatialFourRigidity.PeriodFree
+open StationaryTripleCycle StationaryTripleProjection StationaryGraphCertificate
+open StationaryJumpPhysical FinitePhysicalTripleProjection StationaryPort
+open StationarySparseReference (Window)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 50000
+set_option maxHeartbeats 24000000
+
+private def neg (P : Mark) : Mark := fun i x => !(P i x)
+private def hit : Mark := fun i _ => (vertexOf i).z == 14
+private def pre0 : Mark := fun i x =>
+  ((i == 6008 || i == 12866) && x.1 == 0) ||
+  (i == 12867 && x.1 == 9 && x.2 == 1 && (vertexOf i).w == 17)
+private def pre5 : Mark := fun i x =>
+  (i == 78453 && x.1 == 9 && x.2 == 1) ||
+  (i == 74663 && ((x.1 == 10 && x.2 == 0) ||
+    ((x.1 == 9 || x.1 == 14) && x.2 == 1)))
+private def pre4 : Mark := fun i x =>
+  ([60144,60486,66642,66984].contains i && x.1 == 6) ||
+  ([60145,60487,66643,66985].contains i && x.1 == 15) ||
+  (i == 67498 && x.1 == 0) || (i == 67499 && x.1 == 9 && x.2 == 1)
+private def pre3 : Mark := fun i x =>
+  (i == 43808 && ((x.1 == 3 && x.2 == 0) || (x.1 == 7 && x.2 == 1))) ||
+  (i == 46697 && ((x.1 == 13 && x.2 == 0) || (x.1 == 17 && x.2 == 1))) ||
+  (i == 47107 && ((x.1 == 10 && x.2 == 0) ||
+    ((x.1 == 9 || x.1 == 14) && x.2 == 1))) ||
+  (i == 47296 && ((x.1 == 0 && x.2 == 0) || (x.1 == 4 && x.2 == 1))) ||
+  (i == 51180 && ((x.1 == 2 && x.2 == 1) || (x.1 == 7 && x.2 == 0))) ||
+  (i == 54069 && ((x.1 == 12 && x.2 == 1) || (x.1 == 17 && x.2 == 0)))
+private def pre2 : Mark := fun i x =>
+  (i != 40048 && i != 40049) || (i == 40048 && x.1 == 5) ||
+  (i == 40049 && (x.1 == 14 || x.1 == 18))
+private def start : Mark := fun i x =>
+  hit i x && (vertexOf i).w == 8 &&
+  ((x.1 == 2 && x.2 == 1) || ((x.1 == 7 || x.1 == 9) && x.2 == 0))
+private def pre1 : Mark := fun i x => !(hit i x) || start i x
+private def second : Mark := fun i x =>
+  (i == 40048 && x.1 == 5) || (i == 40049 && (x.1 == 14 || x.1 == 18))
+private def third : Mark := fun i x => (i == 51180 && x.1 ≥ 4) || i == 54069
+private def fourth : Mark := fun i x =>
+  (i == 60487 || i == 66984 || i == 66985) && (x.1 == 6 || x.1 == 15)
+private def fifth : Mark := fun i _ => i == 78453
+
+private theorem r0 : rule 0 (neg pre0) (neg hit) = true := by decide +kernel
+private theorem r5 : rule 5 (neg pre5) (neg pre0) = true := by decide +kernel
+private theorem r4 : rule 4 (neg pre4) (neg pre5) = true := by decide +kernel
+private theorem r3 : rule 3 (neg pre3) (neg pre4) = true := by decide +kernel
+private theorem r2 : rule 2 (neg pre2) (neg pre3) = true := by decide +kernel
+private theorem r1 : rule 1 (neg pre1) (neg pre2) = true := by decide +kernel
+private theorem f1 : rule 1 start second = true := by decide +kernel
+private theorem f2 : rule 2 second third = true := by decide +kernel
+private theorem f2small : rule 2 (fun i x => second i x && x.1 != 18)
+    (fun i _ => i == 51180) = true := by decide +kernel
+private theorem f3 : rule 3 (fun i x => third i x && pre3 i x) fourth = true := by decide +kernel
+private theorem f4 : rule 4 fourth fifth = true := by decide +kernel
+
+private theorem back {p t : Nat} {P Q : Mark} {a b : Row}
+    (hr : rule p (neg P) (neg Q) = true)
+    (hp : t%6=p) (hl : Linked t a b) (h : atRow Q (t+1) b) : atRow P t a := by
+  by_cases ha : atRow P t a
+  · exact ha
+  · have hn : atRow (neg P) t a := by
+      unfold atRow at ha
+      unfold atRow neg
+      simp [ha]
+    have hb := apply_rule hr hp hl hn
+    unfold atRow neg at hb
+    unfold atRow at h
+    rw [h] at hb
+    contradiction
+
+private theorem read_hit {t : Nat} {a : Row} (ha : Valid (phase t) a)
+    (hz : a.z = 14) : atRow hit t a := by
+  have hv := valid_bounded _ _ (valid_project _ _ ha)
+  unfold atRow hit code
+  rw [vertexOf_encode _ _ hv]
+  exact beq_iff_eq.mpr hz
+
+/-- Coefficient v is the fourth column K−1, with its actual inlet.
+The six source rows span absolute phases 0 through 5. -/
+structure Strip (a b c d e f : Row) : Prop where
+  zero : a.v=0 ∨ (a.v=9 ∧ a.inlet=1 ∧ a.w=17)
+  one : b.w=8 ∧ ((b.v=2 ∧ b.inlet=1) ∨ ((b.v=7 ∨ b.v=9) ∧ b.inlet=0))
+  two : c.v=5 ∨ c.v=14 ∨ c.v=18
+  three : (d.v=7 ∧ d.inlet=0) ∨ (d.v=12 ∧ d.inlet=1) ∨ (d.v=17 ∧ d.inlet=0)
+  match23 : c.v ≠ 18 → d.v=7
+  four : e.v=6 ∨ e.v=15
+  five : f.v=9 ∧ f.inlet=1
+
+theorem strip {t : Nat} {a b c d e f g h : Row} (ht : t%6=0)
+    (ab : Linked t a b) (bc : Linked (t+1) b c) (cd : Linked (t+2) c d)
+    (de : Linked (t+3) d e) (ef : Linked (t+4) e f)
+    (fg : Linked (t+5) f g) (gh : Linked (t+6) g h)
+    (hb : b.z=14) (hh : h.z=14) : Strip a b c d e f := by
+  have hb' := read_hit bc.2.2.1.1 hb
+  have hh' := read_hit (t:=t+6+1) (a:=h)
+    (by rw [StationaryTripleTailBridge.reference_phase_successor]
+        exact gh.2.2.1.2.1) hh
+  have pa := back r0 ht ab hb'
+  have pg := back r0 (by omega) gh hh'
+  have pf := back r5 (by omega) fg pg
+  have pe := back r4 (by omega) ef pf
+  have pd := back r3 (by omega) de pe
+  have pc := back r2 (by omega) cd pd
+  have pb := back r1 (by omega) bc pc
+  have qb : atRow start (t+1) b := by
+    unfold atRow pre1 at pb
+    unfold atRow at hb'
+    rw [hb'] at pb
+    exact pb
+  have qc := apply_rule f1 (by omega) bc qb
+  have qd := apply_rule f2 (by omega) cd qc
+  have qe := apply_rule f3 (by omega) de (by
+    simp only [atRow,Bool.and_eq_true]
+    exact ⟨qd,pd⟩)
+  have qf := apply_rule f4 (by omega) ef qe
+  change atRow third (t+3) d at qd
+  change atRow fifth (t+5) f at qf
+  constructor
+  · have hv := valid_bounded _ _ (valid_project _ _ ab.2.2.1.1)
+    unfold atRow pre0 code at pa
+    rw [vertexOf_encode _ _ hv] at pa
+    simp only [Bool.or_eq_true,Bool.and_eq_true,beq_iff_eq,project] at pa
+    rcases pa with ⟨_,h0⟩ | ⟨⟨⟨_,h0⟩,h1⟩,h2⟩
+    · exact Or.inl h0
+    · exact Or.inr ⟨h0,h1,h2⟩
+  · have hv := valid_bounded _ _ (valid_project _ _ bc.2.2.1.1)
+    unfold atRow start code at qb
+    rw [vertexOf_encode _ _ hv] at qb
+    simp only [Bool.or_eq_true,Bool.and_eq_true,beq_iff_eq,project] at qb
+    exact ⟨qb.1.2,qb.2⟩
+  · simp only [atRow,second,Bool.or_eq_true,Bool.and_eq_true,beq_iff_eq] at qc
+    exact qc.elim (fun h => Or.inl h.2) (fun h => Or.inr h.2)
+  · simp only [atRow,pre3,third,Bool.or_eq_true,Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at pd qd
+    rcases qd with ⟨hi,hv⟩ | hi
+    · rw [hi] at pd
+      simp at pd
+      exact Or.inl (pd.resolve_left (fun h => by omega))
+    · rw [hi] at pd
+      simp at pd
+      exact Or.inr pd
+  · intro hs
+    have hi := apply_rule f2small (by omega) cd (by
+      simp only [atRow,Bool.and_eq_true]
+      exact ⟨qc, by simp [hs]⟩)
+    change (code (t+3) d == 51180) = true at hi
+    have he := beq_iff_eq.mp hi
+    unfold atRow pre3 at pd
+    unfold atRow third at qd
+    rw [he] at pd qd
+    simp at pd qd
+    exact (pd.resolve_left (fun h => by omega)).1
+  · simp only [atRow,fourth,Bool.or_eq_true,Bool.and_eq_true,beq_iff_eq] at qe
+    exact qe.2
+  · simp only [atRow,fifth,pre5,Bool.or_eq_true,Bool.and_eq_true,beq_iff_eq] at pf qf
+    rw [qf] at pf
+    simp at pf
+    exact pf
+
+#print axioms strip
+end UniformSixRelaxationProbe.StationaryFourteenStrip

@@ -1,0 +1,227 @@
+import P196.UniformSixRelaxationProbe.Query22StationarySixBlockLocalization
+import P196.UniformSixRelaxationProbe.StationaryMixedAlternatingInwardState
+
+/-! Seven actual blocks localize the remaining stationary alternatives.
+The alternating branch supplies its own fourth block and consumes the existing
+inward-state theorem. The three-two branch and reference coverage remain open. -/
+namespace UniformSixRelaxationProbe.Query22StationarySevenBlockLocalization
+open Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift
+open N228Construction N76UniformTwoCap N76PhysicalBridge
+open SpatialFourRigidity.PeriodFree
+open StationarySparseReference (Window)
+open StationarySignal (Letter signal)
+open Query22StationaryLetterAdjacency (Allowed)
+open Query22StationaryInteriorWord (InteriorAllowed)
+open Query22StationarySixBlockLocalization (Samples)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+private theorem next_without_zero_or_two (a b : Letter)
+    (kind : a=(1 : Letter) ∨ a=(3 : Letter))
+    (relation : Allowed a b) (zero : b≠(0 : Letter))
+    (two : b≠(2 : Letter)) : b=(3 : Letter) := by
+  have av : a.val=1 ∨ a.val=3 := by
+    rcases kind with h | h
+    · exact Or.inl (congrArg Fin.val h)
+    · exact Or.inr (congrArg Fin.val h)
+  have noOne : b.val≠1 := by
+    intro value
+    have bOne : b=(1 : Letter) := Fin.ext value
+    rcases relation with different | aZero | aTwo
+    · exact different bOne
+    · have valueA := congrArg Fin.val aZero
+      change a.val=0 at valueA
+      omega
+    · have valueA := congrArg Fin.val aTwo
+      change a.val=2 at valueA
+      omega
+  have noZero : b.val≠0 := by
+    intro value
+    exact zero (Fin.ext value)
+  have noTwo : b.val≠2 := by
+    intro value
+    exact two (Fin.ext value)
+  have bound := b.isLt
+  apply Fin.ext
+  change b.val=3
+  omega
+
+/-- Exact accepted inward alternatives, including the correlated predecessor
+fields in the third branch. All fields use the same witness and coordinates. -/
+def InwardThreeCases (Q : Nat → List Nat) (s K t : Nat) : Prop :=
+  (Fields.column (edge228 Q) (s+t+12) K=0 ∧
+     Fields.column (edge228 Q) (s+t+12) (K+1)=2 ∧
+     Fields.column (edge228 Q) (s+t+12) (K-1)=4 ∧
+     Fields.inlet (edge228 Q) (s+t+12) (K-1)=0 ∧
+     Fields.column (edge228 Q) (s+t+13) (K-1)=8 ∧
+     Fields.inlet (edge228 Q) (s+t+13) K=0) ∨
+    (Fields.column (edge228 Q) (s+t+12) K=0 ∧
+     Fields.column (edge228 Q) (s+t+12) (K+1)=2 ∧
+     Fields.column (edge228 Q) (s+t+12) (K-1)=8 ∧
+     Fields.inlet (edge228 Q) (s+t+12) (K-1)=1 ∧
+     Fields.column (edge228 Q) (s+t+13) (K-1)=17 ∧
+     Fields.inlet (edge228 Q) (s+t+13) K=1) ∨
+    (Fields.column (edge228 Q) (s+t+12) K=10 ∧
+     Fields.column (edge228 Q) (s+t+12) (K+1)=6 ∧
+     (Fields.column (edge228 Q) (s+t+9) (K-1)=6 ∨
+      Fields.column (edge228 Q) (s+t+9) (K-1)=15) ∧
+     Fields.column (edge228 Q) (s+t+10) (K-1)=12 ∧
+     Fields.inlet (edge228 Q) (s+t+10) (K-1)=1 ∧
+     Fields.column (edge228 Q) (s+t+11) (K-1)=6 ∧
+     Fields.column (edge228 Q) (s+t+12) (K-1)=8 ∧
+     Fields.inlet (edge228 Q) (s+t+12) (K-1)=0 ∧
+     Fields.column (edge228 Q) (s+t+13) (K-1)=17 ∧
+     Fields.inlet (edge228 Q) (s+t+13) K=1)
+
+/-- Reuse the six-block classification. The extra block closes the possible
+three-letter escape after the alternating triple. -/
+theorem seven_block_localization (u : Nat → Letter)
+    (relations : ∀ b, b+1<7 → InteriorAllowed (u b) (u (b+1)))
+    (noThree : ∀ b, b+2<7 →
+      ¬(u b=(3 : Letter) ∧ u (b+1)=(3 : Letter) ∧ u (b+2)=(3 : Letter))) :
+    (∃ b, b<7 ∧ u b=(0 : Letter)) ∨
+    (∃ b, b<2 ∧ u b=(1 : Letter) ∧ u (b+1)=(2 : Letter) ∧
+      u (b+2)=(1 : Letter) ∧ u (b+3)=(2 : Letter)) ∨
+    (∃ b, b+1<7 ∧ u b=(3 : Letter) ∧ u (b+1)=(2 : Letter)) := by
+  classical
+  by_cases reference : ∃ b, b<7 ∧ u b=(0 : Letter)
+  · exact Or.inl reference
+  by_cases pair : ∃ b, b+1<7 ∧ u b=(3 : Letter) ∧ u (b+1)=(2 : Letter)
+  · exact Or.inr (Or.inr pair)
+  have noZero (j : Nat) (hj : j<7) : u j≠(0 : Letter) := by
+    intro zero
+    exact reference ⟨j,hj,zero⟩
+  have noThreeAt (j : Nat) (hj : j+2<7) : u j≠(3 : Letter) := by
+    intro first
+    have firstRelation := (relations j (by omega)).1
+    rw [first] at firstRelation
+    have firstNotTwo : u (j+1)≠(2 : Letter) := by
+      intro two
+      exact pair ⟨j,by omega,first,two⟩
+    have second := next_without_zero_or_two 3 (u (j+1)) (Or.inr rfl)
+      firstRelation (noZero (j+1) (by omega)) firstNotTwo
+    have coordinate : j+1+1=j+2 := by omega
+    have secondRelation := (relations (j+1) (by omega)).1
+    rw [coordinate,second] at secondRelation
+    have secondNotTwo : u (j+2)≠(2 : Letter) := by
+      intro two
+      apply pair
+      refine ⟨j+1,by omega,second,?_⟩
+      simpa only [coordinate] using two
+    have third := next_without_zero_or_two 3 (u (j+2)) (Or.inr rfl)
+      secondRelation (noZero (j+2) hj) secondNotTwo
+    exact noThree j hj ⟨first,second,third⟩
+  have six := Query22StationarySixBlockLocalization.six_block_localization u
+    (fun b hb => relations b (by omega))
+    (fun b hb => noThree b (by omega))
+  rcases six with ⟨b,hb,zero⟩ | ⟨b,hb,one,two,lastOne⟩ | ⟨b,hb,three,two⟩
+  · exact False.elim (reference ⟨b,by omega,zero⟩)
+  · by_cases fourth : u (b+3)=(2 : Letter)
+    · exact Or.inr (Or.inl ⟨b,hb,one,two,lastOne,fourth⟩)
+    · have coordinate : b+2+1=b+3 := by omega
+      have step := (relations (b+2) (by omega)).1
+      rw [coordinate,lastOne] at step
+      have three := next_without_zero_or_two 1 (u (b+3)) (Or.inl rfl)
+        step (noZero (b+3) (by omega)) fourth
+      exact False.elim (noThreeAt (b+3) (by omega) three)
+  · exact False.elim (pair ⟨b,by omega,three,two⟩)
+
+/-- The original Window supplies every letter of the same seven-block word. -/
+theorem physical_seven_block_localization {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (L : Nat) (phase : (s+L)%6=1)
+    (left : 5≤L) (right : L+50≤n) :
+    ∃ u : Nat → Letter,
+      (∀ b, b<7 → ∀ k : Fin 6,
+        Fields.column (edge228 Q) (s+L+6*b+k.val) (K+2)=signal (u b) k.val) ∧
+      ((∃ b, b<7 ∧ u b=(0 : Letter)) ∨
+       (∃ b, b<2 ∧ u b=(1 : Letter) ∧ u (b+1)=(2 : Letter) ∧
+         u (b+2)=(1 : Letter) ∧ u (b+3)=(2 : Letter)) ∨
+       (∃ b, b+1<7 ∧ u b=(3 : Letter) ∧ u (b+1)=(2 : Letter))) := by
+  obtain ⟨u,observed,relations,noThree⟩ :=
+    Query22StationarySixBlockLocalization.physical_finite_guarded_word_no_three
+      h L 7 phase (by omega) (by omega)
+  exact ⟨u,observed,seven_block_localization u
+    (fun b hb => relations b hb (by omega)) noThree⟩
+
+/-- The fourth alternating block is derived, not supplied as an extra premise.
+The other branch preserves the exact guard of the separate three-two analysis. -/
+theorem physical_seven_block_critical_windows {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (L : Nat) (phase : (s+L)%6=1)
+    (left : 5≤L) (right : L+50≤n) :
+    (∃ b, b<7 ∧ Samples Q s K (L+6*b) (0 : Letter)) ∨
+    (∃ b, b<2 ∧ (s+(L+6*b))%6=1 ∧ (L+6*b)+20≤n+1 ∧
+      Samples Q s K (L+6*b) (1 : Letter) ∧
+      Samples Q s K (L+6*b+6) (2 : Letter) ∧
+      Samples Q s K (L+6*b+12) (1 : Letter) ∧
+      Samples Q s K (L+6*b+18) (2 : Letter)) ∨
+    (∃ b, b+1<7 ∧ (s+(L+6*b))%6=1 ∧ 4≤L+6*b ∧ (L+6*b)+16≤n ∧
+      Samples Q s K (L+6*b) (3 : Letter) ∧
+      Samples Q s K (L+6*b+6) (2 : Letter)) := by
+  obtain ⟨u,observed,alternatives⟩ := physical_seven_block_localization h L phase left right
+  have sample (b : Nat) (hb : b<7) (a : Letter) (letter : u b=a) :
+      Samples Q s K (L+6*b) a := by
+    intro k
+    have read := observed b hb k
+    have coordinate : s+L+6*b+k.val=s+(L+6*b)+k.val := by omega
+    rw [coordinate,letter] at read
+    exact read
+  rcases alternatives with ⟨b,hb,zero⟩ | ⟨b,hb,one,two,lastOne,lastTwo⟩ | ⟨b,hb,three,two⟩
+  · exact Or.inl ⟨b,hb,sample b hb 0 zero⟩
+  · refine Or.inr (Or.inl ⟨b,hb,by omega,by omega,sample b (by omega) 1 one,?_,?_,?_⟩)
+    · have read := sample (b+1) (by omega) 2 two
+      have coordinate : L+6*(b+1)=L+6*b+6 := by omega
+      rw [coordinate] at read
+      exact read
+    · have read := sample (b+2) (by omega) 1 lastOne
+      have coordinate : L+6*(b+2)=L+6*b+12 := by omega
+      rw [coordinate] at read
+      exact read
+    · have read := sample (b+3) (by omega) 2 lastTwo
+      have coordinate : L+6*(b+3)=L+6*b+18 := by omega
+      rw [coordinate] at read
+      exact read
+  · refine Or.inr (Or.inr ⟨b,hb,by omega,by omega,by omega,sample b (by omega) 3 three,?_⟩)
+    have read := sample (b+1) hb 2 two
+    have coordinate : L+6*(b+1)=L+6*b+6 := by omega
+    rw [coordinate] at read
+    exact read
+
+/-- Attach the accepted correlated inward states to the derived alternating
+window. Neither remaining nonreference alternative is asserted impossible. -/
+theorem physical_seven_block_inward_cases {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (L : Nat) (phase : (s+L)%6=1)
+    (left : 5≤L) (right : L+50≤n) :
+    (∃ b, b<7 ∧ Samples Q s K (L+6*b) (0 : Letter)) ∨
+    (∃ b, b<2 ∧ (s+(L+6*b))%6=1 ∧ (L+6*b)+20≤n+1 ∧
+      Samples Q s K (L+6*b) (1 : Letter) ∧
+      Samples Q s K (L+6*b+6) (2 : Letter) ∧
+      Samples Q s K (L+6*b+12) (1 : Letter) ∧
+      Samples Q s K (L+6*b+18) (2 : Letter) ∧
+      InwardThreeCases Q s K (L+6*b)) ∨
+    (∃ b, b+1<7 ∧ (s+(L+6*b))%6=1 ∧ 4≤L+6*b ∧ (L+6*b)+16≤n ∧
+      Samples Q s K (L+6*b) (3 : Letter) ∧
+      Samples Q s K (L+6*b+6) (2 : Letter)) := by
+  have alternatives := physical_seven_block_critical_windows h L phase left right
+  rcases alternatives with reference | ⟨b,hb,hp,hr,word1,word2,word3,word4⟩ | pair
+  · exact Or.inl reference
+  · have inward : InwardThreeCases Q s K (L+6*b) := by
+      apply StationaryMixedAlternatingInwardState.letter_one_two_one_two_prefix_inward_three_cases
+        h (L+6*b) hp hr
+      · exact word1
+      · intro j
+        simpa only [Nat.add_assoc] using word2 j
+      · intro j
+        simpa only [Nat.add_assoc] using word3 j
+      · intro j
+        have read := word4 ⟨j.val,by have := j.isLt; omega⟩
+        simpa only [Nat.add_assoc] using read
+    exact Or.inr (Or.inl ⟨b,hb,hp,hr,word1,word2,word3,word4,inward⟩)
+  · exact Or.inr (Or.inr pair)
+
+#print axioms seven_block_localization
+#print axioms physical_seven_block_localization
+#print axioms physical_seven_block_critical_windows
+#print axioms physical_seven_block_inward_cases
+end UniformSixRelaxationProbe.Query22StationarySevenBlockLocalization

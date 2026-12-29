@@ -1,0 +1,116 @@
+import P196.UniformSixRelaxationProbe.StationaryFourteenStrip
+import P196.UniformSixRelaxationProbe.StationaryFourteenScalar
+
+/-! Exclude two successive phase-one observations z=14, without
+postulating a return of any other physical data. -/
+namespace UniformSixRelaxationProbe.StationaryFourteenPhysical
+open Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift
+open N228Construction N76UniformTwoCap N76PhysicalBridge N76UniformCapGluing
+open SpatialFourRigidity.PeriodFree
+open FinitePhysicalTripleProjection (actualRow)
+open StationarySparseReference (Window)
+open StationaryFourteenScalar
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 30000
+set_option maxHeartbeats 12000000
+
+def cell (E : Nat → MWEdge) (t K : Nat) : Cell :=
+  ⟨actualRow E t K, Fields.column E t (K-2), Fields.inlet E t (K-2),
+    Fields.column E t (K-3), Fields.inlet E t (K-3), Fields.high E t K⟩
+
+theorem physical_cell {M T : Nat} (E : Nat → MWEdge) (h : Fields.Laws E M T)
+    (t K : Nat) (ht : t<T) (hk : K<M)
+    (ho : origin t+4≤K) (hn : origin (t+1)+3≤K) :
+    Box (cell E t K) ∧
+    (if t%2=0 then Even (cell E t K) (cell E (t+1) K)
+      else Odd (cell E t K) (cell E (t+1) K)) := by
+  have h1 : K-1+1=K := by omega
+  have h2 : K-2+1=K-1 := by omega
+  have h3 : K-3+1=K-2 := by omega
+  have ha := Physical.high_step E h t K ht hk (by omega)
+  have hh := Physical.high_bound E h t (K+1) ht
+  have hc := Physical.inlet_step E h t (K-2) ht (by omega) (by omega)
+  have hl := Physical.inlet_step E h t (K-3) ht (by omega) (by omega)
+  rw [h2] at hc
+  rw [h3] at hl
+  constructor
+  · refine ⟨Physical.inlet_bound E h t (K-1) ht,Physical.high_bound E h t K ht,
+      ?_,?_,Physical.column_bound E h t (K-2) ht,Physical.inlet_bound E h t (K-2) ht,
+      hc,Physical.column_bound E h t (K-3) ht,Physical.inlet_bound E h t (K-3) ht,hl⟩
+    · change Fields.column E t K=8 → Fields.high E t K=0
+      omega
+    · change Fields.column E t K=17 → Fields.high E t K=1
+      omega
+  have hvw := Physical.high_step E h t (K-1) ht (by omega) (by omega)
+  have huv := Physical.high_step E h t (K-2) ht (by omega) (by omega)
+  rw [h1] at hvw
+  rw [h2,hvw] at huv
+  have sv := Physical.column_step E h t (K-1) ht (by omega) (by omega) (by omega)
+  have su := Physical.column_step E h t (K-2) ht (by omega) (by omega) (by omega)
+  have sr := Physical.column_step E h t (K-3) ht (by omega) (by omega) (by omega)
+  by_cases he : t%2=0
+  · rw [if_pos he]
+    have hg : growth t=1 := by unfold growth; omega
+    rw [hg,show K-1-1=K-2 by omega,h2,hvw] at sv
+    rw [hg,show K-2-1=K-3 by omega,h3,huv] at su
+    refine ⟨sv,su,?_⟩
+    change (Fields.column E t (K-3)+Fields.inlet E t (K-3))%10≤Fields.column E (t+1) (K-3)
+    rw [sr]
+    exact Nat.le_add_right _ _
+  · rw [if_neg he]
+    have hg : growth t=0 := by unfold growth; omega
+    rw [hg,Nat.sub_zero,h1] at sv
+    rw [hg,Nat.sub_zero,h2,hvw] at su
+    rw [hg,Nat.sub_zero,h3,huv] at sr
+    exact ⟨sv,su,sr⟩
+
+/-- A single actual six-step return of the value 14 in column K+1,
+at absolute phase one, is incompatible with the original field laws.
+The extra room for K−3 is needed only across the five local edges. -/
+theorem no_consecutive_fourteen {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (t : Nat)
+    (hp : (s+t)%6=1) (hl : 5≤t) (hr : t+16≤n)
+    (hd : ∀ j, j≤5 → origin (s+(t-1)+j)+4≤K)
+    (hz : Fields.column (edge228 Q) (s+t) (K+1)=14) :
+    Fields.column (edge228 Q) (s+t+6) (K+1)≠14 := by
+  intro hz'
+  let E := edge228 Q
+  let m := s+(t-1)
+  have h0 : m%6=0 := by unfold m; omega
+  have hL := StationaryPort.first228_linked Q h.cap s n K h.width h.margin h.right
+  have h1 : (actualRow E (m+1) K).z=14 := by
+    change Fields.column (edge228 Q) (m+1) (K+1)=14
+    rw [show m+1=s+t by unfold m; omega]
+    exact hz
+  have h7 : (actualRow E (m+7) K).z=14 := by
+    change Fields.column (edge228 Q) (m+7) (K+1)=14
+    rw [show m+7=s+t+6 by unfold m; omega]
+    exact hz'
+  have hh := StationaryFourteenStrip.strip (t:=m) h0
+    (hL (t-1) (by omega) (by omega)) (hL (t-1+1) (by omega) (by omega))
+    (hL (t-1+2) (by omega) (by omega)) (hL (t-1+3) (by omega) (by omega))
+    (hL (t-1+4) (by omega) (by omega)) (hL (t-1+5) (by omega) (by omega))
+    (hL (t-1+6) (by omega) (by omega)) h1 h7
+  have H (j : Nat) (hj : j<5) := physical_cell E
+    (First228Fields.first228_column_laws Q h.cap (s+n+1)) (m+j) K
+    (by unfold m; omega) (by have := h.width; omega)
+    (hd j (by omega)) (by
+      have hh' : origin (m+j+1)+4 ≤ K := hd (j+1) (by omega)
+      omega)
+  have a := H 0 (by decide)
+  have b := H 1 (by decide)
+  have c := H 2 (by decide)
+  have d := H 3 (by decide)
+  have e := H 4 (by decide)
+  rw [if_pos (show (m+0)%2=0 by omega)] at a
+  rw [if_neg (show (m+1)%2≠0 by omega)] at b
+  rw [if_pos (show (m+2)%2=0 by omega)] at c
+  rw [if_neg (show (m+3)%2≠0 by omega)] at d
+  rw [if_pos (show (m+4)%2=0 by omega)] at e
+  exact impossible a.1 b.1 c.1 d.1 e.1 a.2 b.2 c.2 d.2 e.2
+    hh.zero hh.one hh.three hh.match23 hh.four hh.five.1
+
+#print axioms physical_cell
+#print axioms no_consecutive_fourteen
+end UniformSixRelaxationProbe.StationaryFourteenPhysical

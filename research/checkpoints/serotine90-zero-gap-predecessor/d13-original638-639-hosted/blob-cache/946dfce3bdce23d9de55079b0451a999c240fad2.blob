@@ -1,0 +1,138 @@
+import P196.UniformSixRelaxationProbe.StationaryWall
+import P196.UniformSixRelaxationProbe.StationaryFourteenPhysical
+
+/-! The actual physical laws close the two deeper columns down to the
+junction origin. The predecessor of index zero lies in the outer band. -/
+namespace UniformSixRelaxationProbe.StationaryWallStep
+open StationaryWall
+open Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift
+open N228Construction N76UniformTwoCap N76PhysicalBridge N76UniformCapGluing
+open SpatialFourRigidity.PeriodFree
+open FinitePhysicalTripleProjection (actualRow)
+open StationaryFourteenScalar
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 3200000
+
+theorem at_origin (Q : Nat → List Nat) (h : First228 Q) (t c : Nat)
+    (hw : c<(Q 0).length) (ho : origin t≤c) (hn : origin (t+1)≤c) :
+    Fields.column (edge228 Q) (t+1) c =
+    (Fields.column (edge228 Q) t c+Fields.inlet (edge228 Q) t c)%10+
+    (if t%2=0 then (prev (edge228 Q t) (c-origin t)+Fields.high (edge228 Q) t c)%10
+      else (Fields.column (edge228 Q) t c+Fields.high (edge228 Q) t (c+1))%10) := by
+  have law := First228Fields.first228_column_laws Q h (t+2)
+  by_cases hi : origin t<c
+  · have hs := Physical.column_step (edge228 Q) law t c (by omega) hw hi hn
+    by_cases ht : t%2=0
+    · have hg : growth t=1 := by unfold growth; omega
+      rw [if_pos ht,prev,if_neg (show c-origin t≠0 by omega)]
+      rw [hg,show c-1+1=c by omega] at hs
+      unfold Fields.column at hs
+      rw [show c-1-origin t=c-origin t-1 by omega] at hs
+      exact hs
+    · rw [if_neg ht]
+      rw [show growth t=0 by unfold growth; omega,Nat.sub_zero] at hs
+      exact hs
+  have hc : c=origin t := by omega
+  have hns : origin (t+1)=origin t := by
+    have hm : origin t≤origin (t+1) := origin_mono (Nat.le_succ t)
+    omega
+  let E := edge228 Q t
+  have he : mwedgeOK 10 E=true := all_time_original Q h t
+  have hp : E.pJL=1 := by
+    have hs := origin_step t
+    rw [hns] at hs
+    change origin t+20*E.pJL=20+origin t at hs
+    omega
+  have hU : E.U2.length=E.U.length := by
+    change (pieces (t+1)).U.length=(pieces t).U.length
+    rw [outer_length,outer_length]
+  have hJ : 0<E.J.length := Nat.lt_of_lt_of_le (by omega) (law.width t (by omega))
+  have hJ2 : 0<E.J2.length := Nat.lt_of_lt_of_le (by omega) (law.width (t+1) (by omega))
+  have hg : mwGam 10 E.B E.U E.J E.V E.C=growth t :=
+    actual_growth t (Q (t%228)) (mwedgeOK_sound he).1.boundJ
+  unfold Fields.column Fields.inlet Fields.high
+  rw [show c-origin (t+1)=0 by omega,show c-origin t=0 by omega,
+    show c+1-origin t=1 by omega]
+  by_cases ht : t%2=0
+  · rw [if_pos ht]
+    have hf := FirstCellTransition.checked_first_cell he
+      (hg.trans (by unfold growth; omega)) hp hU hJ hJ2
+    have h20 : E.U.length=20 := outer_length t
+    rw [h20] at hf
+    exact hf
+  · rw [if_neg ht]
+    have hf := checked_nextJ_digit he hp hU 0 hJ hJ2 (by rw [hg]; unfold growth; omega)
+    rw [Nat.zero_sub] at hf
+    exact hf
+
+theorem prev_even (Q : Nat → List Nat) (h : First228 Q) (t c : Nat)
+    (ht : t%2=0) (hw : c<(Q 0).length) (ho : origin t≤c) :
+    (prev (edge228 Q t) (c-origin t)+pin (edge228 Q t) (c-origin t))%10≤
+      prev (edge228 Q (t+1)) (c-origin (t+1)) := by
+  have hsame := NinePairBoundary.origin_even_next t ht
+  rw [hsame]
+  by_cases he : c=origin t
+  · rw [he,Nat.sub_self]
+    exact last_even Q t ht
+  have hs := at_origin Q h t (c-1) (by omega) (by omega) (by omega)
+  rw [if_pos ht] at hs
+  have hp : c-origin t≠0 := by omega
+  simp only [prev,pin,if_neg hp]
+  unfold Fields.column Fields.inlet at hs
+  rw [hsame,show c-1-origin t=c-origin t-1 by omega] at hs
+  rw [hs]
+  exact Nat.le_add_right _ _
+
+def extended (Q : Nat → List Nat) (t K : Nat) : Cell :=
+  ⟨actualRow (edge228 Q) t K, Fields.column (edge228 Q) t (K-2),
+    Fields.inlet (edge228 Q) t (K-2), prev (edge228 Q t) (K-2-origin t),
+    pin (edge228 Q t) (K-2-origin t), Fields.high (edge228 Q) t K⟩
+
+theorem extended_step (Q : Nat → List Nat) (h : First228 Q) (t K : Nat)
+    (hk : K<(Q 0).length) (ho : origin t+2≤K) (hn : origin (t+1)+2≤K) :
+    Box (extended Q t K) ∧
+    (if t%2=0 then Even (extended Q t K) (extended Q (t+1) K)
+      else Odd (extended Q t K) (extended Q (t+1) K)) := by
+  let E := edge228 Q
+  have law := First228Fields.first228_column_laws Q h (t+2)
+  have ht : t<t+2 := by omega
+  have h1 : K-1+1=K := by omega
+  have h2 : K-2+1=K-1 := by omega
+  have ha := Physical.high_step E law t K ht hk (by omega)
+  have hh := Physical.high_bound E law t (K+1) ht
+  have hc := Physical.inlet_step E law t (K-2) ht (by omega) (by omega)
+  rw [h2] at hc
+  have hprev := prev_spec Q h t (K-2-origin t)
+    (physical_index Q _ t (K-2) (First228Fields.first228_width_at_least Q h) (by omega))
+  constructor
+  · refine ⟨Physical.inlet_bound E law t (K-1) ht,Physical.high_bound E law t K ht,
+      ?_,?_,Physical.column_bound E law t (K-2) ht,Physical.inlet_bound E law t (K-2) ht,
+      hc,hprev.1,hprev.2.1,hprev.2.2⟩
+    · change Fields.column E t K=8 → Fields.high E t K=0
+      omega
+    · change Fields.column E t K=17 → Fields.high E t K=1
+      omega
+  have hvw := Physical.high_step (edge228 Q) law t (K-1) ht (by omega) (by omega)
+  have huv := Physical.high_step (edge228 Q) law t (K-2) ht (by omega) (by omega)
+  rw [h1] at hvw
+  rw [h2,hvw] at huv
+  have sv := Physical.column_step (edge228 Q) law t (K-1) ht (by omega) (by omega) (by omega)
+  have su := at_origin Q h t (K-2) (by omega) (by omega) (by omega)
+  by_cases he : t%2=0
+  · rw [if_pos he]
+    rw [show growth t=1 by unfold growth; omega,show K-1-1=K-2 by omega,h2,hvw] at sv
+    rw [if_pos he,huv] at su
+    exact ⟨sv,su,prev_even Q h t (K-2) he (by omega) (by omega)⟩
+  · rw [if_neg he]
+    rw [show growth t=0 by unfold growth; omega,Nat.sub_zero,h1] at sv
+    rw [if_neg he,h2,hvw] at su
+    have sr := prev_odd Q h t (K-2) he (by omega) (by omega) (by omega)
+    rw [huv] at sr
+    exact ⟨sv,su,sr⟩
+
+#print axioms at_origin
+#print axioms prev_even
+#print axioms extended_step
+end UniformSixRelaxationProbe.StationaryWallStep

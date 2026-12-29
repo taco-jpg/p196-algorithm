@@ -1,0 +1,120 @@
+import P196.UniformSixRelaxationProbe.StationaryZeroRunFiniteDescent
+import P196.UniformSixRelaxationProbe.StationaryEvenTailThreeExclusion
+
+/-! The first actual departure from the finite zero run is letter1 or2.
+The parent zero prefix is derived by choosing the first failed actual
+zero observation. The accepted even-tail-to-three obstruction removes
+letter3 at that first departure. No new zero block, return, or realization
+premise is introduced. The finite inward alternative is reused unchanged. -/
+namespace UniformSixRelaxationProbe.StationaryZeroPairFirstDeparture
+open Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift
+open N228Construction N76UniformTwoCap N76PhysicalBridge
+open SpatialFourRigidity.PeriodFree
+open StationarySparseReference (Window)
+open StationarySignal (Letter signal)
+open Query22StationarySixBlockLocalization (Samples)
+open Query22StationaryFiniteAlternation (AlternatingPrefix)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 12000
+set_option maxHeartbeats 250000
+
+private theorem first_failure (P : Nat -> Prop) (B : Nat)
+    (failed : exists b, b<B /\ Not (P b)) :
+    exists b, b<B /\ Not (P b) /\ (forall j, j<b -> P j) := by
+  classical
+  revert failed
+  induction B with
+  | zero =>
+      intro failed
+      obtain ⟨b,bound,_bad⟩ := failed
+      omega
+  | succ B ih =>
+      intro failed
+      by_cases earlier : exists b, b<B /\ Not (P b)
+      · obtain ⟨b,bound,bad,prior⟩ := ih earlier
+        exact ⟨b,by omega,bad,prior⟩
+      · have allEarlier (j : Nat) (hj : j<B) : P j := by
+          apply Classical.byContradiction
+          intro bad
+          exact earlier ⟨j,hj,bad⟩
+        obtain ⟨b,bound,bad⟩ := failed
+        have notEarlier : Not (b<B) := by
+          intro smaller
+          exact bad (allEarlier b smaller)
+        have last : b=B := by omega
+        subst b
+        exact ⟨B,by omega,bad,allEarlier⟩
+
+/-- The final physical alternative has a first full actual letter1 or2
+after at least the two supplied zero blocks, or the previously derived
+finite inward reference/alternation alternative. All prefix zeros in
+the departure arm are conclusions, not additional observations assumed. -/
+theorem physical_zero_pair_first_departure_or_descent
+    {Q : Nat -> List Nat} {s n K : Nat}
+    (h : Window Q s n K) (L N : Nat) (hp : (s+L)%6=1)
+    (left : 4<=L) (future : L+6*N+79<=n+1)
+    (zero : Samples Q s K L 0) (nextZero : Samples Q s K (L+6) 0) :
+    (exists b, 2<=b /\ b<N+6 /\
+      (forall j, j<b -> Samples Q s K (L+6*j) 0) /\
+      (Samples Q s K (L+6*b) 1 \/ Samples Q s K (L+6*b) 2)) \/
+    (Window Q (s+L) (6*N+32) (K-1) /\
+      ((exists b, b<N+3 /\
+         Samples Q (s+L) (K-1) (6+6*b) 0 /\
+         Window Q (s+L+6+6*b) 4 (K-2)) \/
+       (exists b, b<2 /\ (s+L+(6+6*b))%6=1 /\ 5<=6+6*b /\
+         (6+6*b)+6*N+20<=6*N+32 /\
+         AlternatingPrefix Q (s+L) (K-1) (6+6*b) N))) := by
+  classical
+  by_cases failed : exists b, b<N+6 /\ Not (Samples Q s K (L+6*b) 0)
+  · obtain ⟨b,bound,absent,prior⟩ :=
+      first_failure (fun b => Samples Q s K (L+6*b) 0) (N+6) failed
+    have notFirst : b≠0 := by
+      intro first
+      apply absent
+      simpa only [first,Nat.mul_zero,Nat.add_zero] using zero
+    have notSecond : b≠1 := by
+      intro second
+      apply absent
+      simpa only [second,Nat.mul_one] using nextZero
+    have afterPair : 2<=b := by omega
+    obtain ⟨a,observed⟩ := StationarySparseReference.physical_block
+      h (L+6*b) (by omega) (by omega) (by omega)
+    have boundLetter := a.isLt
+    have possibilities : a.val=0 \/ a.val=1 \/ a.val=2 \/ a.val=3 := by omega
+    apply Or.inl
+    refine ⟨b,afterPair,bound,prior,?_⟩
+    rcases possibilities with value | value | value | value
+    · have isZero : a=(0 : Letter) := Fin.ext value
+      have zeroHere : Samples Q s K (L+6*b) 0 := by
+        intro k
+        simpa only [isZero] using observed k
+      exact (absent zeroHere).elim
+    · have isOne : a=(1 : Letter) := Fin.ext value
+      apply Or.inl
+      intro k
+      simpa only [isOne] using observed k
+    · have isTwo : a=(2 : Letter) := Fin.ext value
+      apply Or.inr
+      intro k
+      simpa only [isTwo] using observed k
+    · have isThree : a=(3 : Letter) := Fin.ext value
+      have before : Samples Q s K (L+6*(b-1)) 0 :=
+        prior (b-1) (by omega)
+      have nextThree : StationaryZeroThreeZero.Samples Q s ((L+6*(b-1))+6) K 3 := by
+        rw [show (L+6*(b-1))+6=L+6*b by omega]
+        intro k
+        simpa only [isThree] using observed k
+      exact (StationaryEvenTailThreeExclusion.physical_even_tail_three_excluded
+        h (L+6*(b-1)) (by omega) (by omega)
+        (before ⟨3,by decide⟩) (before ⟨4,by decide⟩)
+        (before ⟨5,by decide⟩) nextThree).elim
+  · have run (b : Nat) (hb : b<N+6) : Samples Q s K (L+6*b) 0 := by
+      apply Classical.byContradiction
+      intro absent
+      exact failed ⟨b,hb,absent⟩
+    exact Or.inr (StationaryZeroRunFiniteDescent.physical_zero_run_finite_inward_alternative
+      h L N hp left future run)
+
+#print axioms physical_zero_pair_first_departure_or_descent
+end UniformSixRelaxationProbe.StationaryZeroPairFirstDeparture

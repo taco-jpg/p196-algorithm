@@ -1,0 +1,600 @@
+import P196.UniformSixRelaxationProbe.StationarySparseReference
+
+/-! A direct actual-field obstruction to adjacent letter-one blocks.
+Only the seven-row suffix [5,15,11,4,8,12,5] is needed. The two right
+coefficients come from the original reference column. The fourth inward
+column is evolved with its actual, unrestricted inward residue. No deeper
+coefficient, carry, symbolic realization, or return condition is assumed. -/
+namespace UniformSixRelaxationProbe.Query22StationaryConstantOneExclusion
+open Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift
+open N228Construction N76UniformTwoCap N76PhysicalBridge
+open SpatialFourRigidity.PeriodFree
+open StationarySparseReference (Window)
+open StationarySignal (Letter signal)
+open StationaryTripleCycle (uniform)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 8000000
+
+private structure Rules (A L H : Nat → Nat → Nat) : Prop where
+  bounds : ∀ i, i≤5 → ∀ d, A i d≤18 ∧ L i d≤1 ∧ H i d≤1
+  low : ∀ i, i≤5 → ∀ d, 1≤d → d≤3 →
+    L i d=(A i (d+1)+L i (d+1))/10
+  high : ∀ i, i≤5 → ∀ d, 1≤d → d≤4 →
+    H i d=(A i d+H i (d-1))/10
+  even : ∀ i, i≤4 → i%2=0 → ∀ d, 1≤d → d≤4 →
+    A (i+1) d=(A i d+L i d)%10+(A i (d+1)+H i d)%10
+  odd : ∀ i, i≤5 → i%2=1 → ∀ d, 1≤d → d≤4 →
+    A (i+1) d=(A i d+L i d)%10+(A i d+H i (d-1))%10
+
+private theorem small_high (a h : Nat) (_ha : a≤8) (_hh : h≤1) :
+    (a+h)/10=0 := by omega
+
+private theorem large_high (a h : Nat) (_ha : 10≤a) (_hb : a≤18)
+    (_hh : h≤1) : (a+h)/10=1 := by omega
+
+private theorem first_ports (y l k : Nat) (_hy : y≤18) (_hl : l≤1)
+    (_hk : k≤1) (_low : k=(y+l)/10)
+    (_step : 15=(5+k)%10+y%10) : y=9 ∧ l=1 ∧ k=1 := by
+  have bits : k=0 ∨ k=1 := by omega
+  rcases bits with rfl | rfl <;> omega
+
+private theorem fifteen_ports (l : Nat) (_hl : l≤1)
+    (_step : 11=(15+l)%10+(15+1)%10) : l=0 := by omega
+
+private theorem four_ports (l h : Nat) (_hl : l≤1) (_hh : h≤1)
+    (_step : 8=(4+l)%10+(4+h)%10) : l=0 ∧ h=0 := by omega
+
+private theorem twelve_ports (l : Nat) (_hl : l≤1)
+    (_step : 5=(12+l)%10+(12+1)%10) : l=0 := by omega
+
+private theorem eleven_to_four (y l k : Nat) (_hy : y≤18) (_hl : l≤1)
+    (_hk : k≤1) (_low : k=(y+l)/10)
+    (_step : 4=(11+k)%10+(y+1)%10) : y=2 ∨ y=11 := by
+  have bits : k=0 ∨ k=1 := by omega
+  rcases bits with rfl | rfl <;> omega
+
+private theorem eight_to_twelve (y l k : Nat) (_hy : y≤18) (_hl : l≤1)
+    (_hk : k≤1) (_low : k=(y+l)/10)
+    (_step : 12=(8+k)%10+y%10) : y=4 ∨ y=13 := by
+  have bits : k=0 ∨ k=1 := by omega
+  rcases bits with rfl | rfl <;> omega
+
+private theorem inward_first (y l out : Nat) (_hl : l≤1)
+    (_low : (y+l)/10=0) (_out : out=2 ∨ out=11)
+    (_step : out=(y+l)%10+(y+1)%10) :
+    (y=0 ∧ l=1 ∧ out=2) ∨ (y=5 ∧ l=0 ∧ out=11) := by
+  have hs : y+l<10 := by omega
+  rw [Nat.mod_eq_of_lt hs] at _step
+  have hm := Nat.mod_add_div (y+1) 10
+  rcases _out with h | h <;> omega
+
+private theorem inward_next (y l out : Nat) (_hl : l≤1)
+    (_low : (y+l)/10=0) (_out : out=4 ∨ out=13)
+    (_step : out=(y+l)%10+y%10) :
+    (y=2 ∧ l=0 ∧ out=4) ∨ (y=6 ∧ l=1 ∧ out=13) := by
+  have hs : y+l<10 := by omega
+  have hy : y<10 := by omega
+  rw [Nat.mod_eq_of_lt hs,Nat.mod_eq_of_lt hy] at _step
+  rcases _out with h | h <;> omega
+
+private theorem inward_residue (z l out : Nat) (_hz : z≤18) (_hl : l≤1)
+    (_low : (z+l)/10=1) (_step : out=z%10)
+    (_out : out=0 ∨ out=5) :
+    (out=0 ∧ z=10) ∨ (out=5 ∧ z=15) := by
+  have hm := Nat.mod_add_div z 10
+  rcases _out with h | h <;> omega
+
+private theorem ten_upper (k v z : Nat) (_hk : k≤1)
+    (_step : z=(10+k)%10+(v+1)%10) : z≤10 := by
+  have hm : (v+1)%10<10 := Nat.mod_lt _ (by decide)
+  omega
+
+private theorem fifteen_lower (k v z : Nat) (_hk : k≤1)
+    (_step : z=(15+k)%10+(v+1)%10) : 5≤z := by omega
+
+private theorem zero_middle (z k outZ j e y : Nat)
+    (_hz : z≤10) (_hk : k≤1) (_hj : j≤1) (_he : e≤1)
+    (_low : (z+k)/10=1)
+    (_odd : outZ=(z+k)%10+z%10)
+    (_nextLow : e=(outZ+j)/10)
+    (_even : y=(2+e)%10+outZ%10) (_choice : y=2 ∨ y=6) :
+    z=10 ∧ k=0 ∧ outZ=0 ∧ e=0 ∧ y=2 := by
+  have choices : z=9 ∨ z=10 := by omega
+  rcases choices with h | h
+  · subst z
+    have hk1 : k=1 := by omega
+    subst k
+    omega
+  · subst z
+    have bits : k=0 ∨ k=1 := by omega
+    rcases bits with rfl | rfl <;> omega
+
+private theorem five_middle (z k outZ j e y : Nat)
+    (_hz : 5≤z) (_hk : k≤1) (_hj : j≤1) (_he : e≤1)
+    (_low : (z+k)/10=0)
+    (_odd : outZ=(z+k)%10+z%10)
+    (_nextLow : e=(outZ+j)/10)
+    (_even : y=(11+e)%10+(outZ+1)%10) (_choice : y=2 ∨ y=6) :
+    z=6 ∧ k=1 ∧ outZ=13 ∧ e=1 ∧ y=6 := by
+  have hs : z+k<10 := by omega
+  have hz : z<10 := by omega
+  rw [Nat.mod_eq_of_lt hs,Nat.mod_eq_of_lt hz] at _odd
+  have nextBounds : 10≤outZ ∧ outZ≤18 := by omega
+  have he1 : e=1 := by omega
+  rw [he1] at _even
+  have hm := Nat.mod_add_div (outZ+1) 10
+  rcases _choice with h | h <;> omega
+
+private theorem zero_deep_start (k w l : Nat) (_hk : k≤1)
+    (_hw : w≤18) (_hl : l≤1) (_low : k=(w+l)/10)
+    (_step : 10=(10+k)%10+(w+1)%10) : k=1 ∧ w=18 := by
+  have bits : k=0 ∨ k=1 := by omega
+  rcases bits with rfl | rfl <;> omega
+
+private theorem five_deep_start (k w l : Nat) (_hk : k≤1)
+    (_hw : w≤18) (_hl : l≤1) (_low : k=(w+l)/10)
+    (_step : 6=(15+k)%10+(w+1)%10) :
+    (w=0 ∧ k=0) ∨ (w=9 ∧ k=1 ∧ l=1) := by
+  have bits : k=0 ∨ k=1 := by omega
+  rcases bits with rfl | rfl <;> omega
+
+private theorem eighteen_even_lower (l v out : Nat) (_hl : l≤1)
+    (_step : out=(18+l)%10+(v+1)%10) : 8≤out := by omega
+
+private theorem zero_deep_tail (w l outZ j k z : Nat)
+    (_hw : 8≤w) (_hl : l≤1) (_hj : j≤1) (_hk : k≤1)
+    (_low : (w+l)/10=0)
+    (_odd : outZ=(w+l)%10+(w+1)%10)
+    (_nextLow : k=(outZ+j)/10)
+    (_even : z=k%10+outZ%10) : 8≤z := by
+  have choices : w=8 ∨ w=9 := by omega
+  rcases choices with h | h
+  · subst w
+    have bits : l=0 ∨ l=1 := by omega
+    rcases bits with rfl | rfl <;> omega
+  · subst w
+    have hl0 : l=0 := by omega
+    subst l
+    omega
+
+private theorem zero_finish (z k outZ j e y : Nat)
+    (_hz : 8≤z) (_hk : k≤1) (_hj : j≤1)
+    (_low : (z+k)/10=0)
+    (_odd : outZ=(z+k)%10+z%10)
+    (_nextLow : e=(outZ+j)/10)
+    (_even : y=(4+e)%10+outZ%10) (_hy : y≤9) : False := by
+  have hs : z+k<10 := by omega
+  have hz : z<10 := by omega
+  rw [Nat.mod_eq_of_lt hs,Nat.mod_eq_of_lt hz] at _odd
+  have nextBounds : 16≤outZ ∧ outZ≤18 := by omega
+  have he1 : e=1 := by omega
+  rw [he1] at _even
+  have hm := Nat.mod_add_div outZ 10
+  omega
+
+private theorem five_deep_middle (w l h v out k : Nat)
+    (_hl : l≤1) (_hk : k≤1)
+    (_choice : w=0 ∨ (w=9 ∧ l=1))
+    (_high : h=(w+1)/10)
+    (_step : out=(w+l)%10+(v+h)%10)
+    (_low : (out+k)/10=1) : (out=9 ∧ k=1) ∨ out=10 := by
+  have hm : (v+h)%10<10 := Nat.mod_lt _ (by decide)
+  rcases _choice with h0 | ⟨h9,hl1⟩
+  · subst w
+    have hh : h=0 := by omega
+    subst h
+    have ml : l%10=l := Nat.mod_eq_of_lt (by omega)
+    rw [Nat.zero_add,ml] at _step
+    omega
+  · subst w
+    subst l
+    omega
+
+private theorem five_deep_tail (w l outZ j k z : Nat)
+    (_hl : l≤1) (_hj : j≤1) (_hk : k≤1)
+    (_choice : (w=9 ∧ l=1) ∨ w=10)
+    (_odd : outZ=(w+l)%10+w%10)
+    (_nextLow : k=(outZ+j)/10)
+    (_even : z=(13+k)%10+(outZ+1)%10) : z≤5 := by
+  rcases _choice with ⟨h9,hl1⟩ | h10
+  · subst w
+    subst l
+    omega
+  · subst w
+    have bits : l=0 ∨ l=1 := by omega
+    rcases bits with rfl | rfl <;> omega
+
+private theorem choose_zero (y z : Nat) (_hy : y=0)
+    (_choice : (y=0 ∧ z=10) ∨ (y=5 ∧ z=15)) : z=10 := by omega
+
+private theorem choose_five (y z : Nat) (_hy : y=5)
+    (_choice : (y=0 ∧ z=10) ∨ (y=5 ∧ z=15)) : z=15 := by omega
+
+private theorem later_zero (y l out : Nat) (_hy : y=2)
+    (_choice : (y=2 ∧ l=0 ∧ out=4) ∨ (y=6 ∧ l=1 ∧ out=13)) :
+    l=0 ∧ out=4 := by omega
+
+private theorem later_five (y l out : Nat) (_hy : y=6)
+    (_choice : (y=2 ∧ l=0 ∧ out=4) ∨ (y=6 ∧ l=1 ∧ out=13)) :
+    l=1 := by omega
+
+private theorem quotient_zero_bound (a l : Nat) (_h : (a+l)/10=0) :
+    a≤9 := by omega
+
+private theorem quotient_one_conflict (a l : Nat)
+    (_ha : a≤5) (_hl : l≤1) (_h : (a+l)/10=1) : False := by omega
+
+private theorem one_tail_impossible (A L H : Nat → Nat → Nat)
+    (r : Rules A L H) (right1 : H 1 0=1) (right5 : H 5 0=1)
+    (values : A 0 1=5 ∧ A 1 1=15 ∧ A 2 1=11 ∧ A 3 1=4 ∧
+      A 4 1=8 ∧ A 5 1=12 ∧ A 6 1=5) : False := by
+  rcases values with ⟨x0,x1,x2,x3,x4,x5,x6⟩
+  have hx0 : H 0 1=0 := by
+    have law : H 0 1=(A 0 1+H 0 0)/10 := r.high 0 (by decide) 1 (by decide) (by decide)
+    rw [x0] at law
+    exact law.trans (small_high 5 _ (by decide) (r.bounds 0 (by decide) 0).2.2)
+  have hx1 : H 1 1=1 := by
+    have law : H 1 1=(A 1 1+H 1 0)/10 := r.high 1 (by decide) 1 (by decide) (by decide)
+    rw [x1] at law
+    exact law.trans (large_high 15 _ (by decide) (by decide) (r.bounds 1 (by decide) 0).2.2)
+  have hx2 : H 2 1=1 := by
+    have law : H 2 1=(A 2 1+H 2 0)/10 := r.high 2 (by decide) 1 (by decide) (by decide)
+    rw [x2] at law
+    exact law.trans (large_high 11 _ (by decide) (by decide) (r.bounds 2 (by decide) 0).2.2)
+  have hx3 : H 3 1=0 := by
+    have law : H 3 1=(A 3 1+H 3 0)/10 := r.high 3 (by decide) 1 (by decide) (by decide)
+    rw [x3] at law
+    exact law.trans (small_high 4 _ (by decide) (r.bounds 3 (by decide) 0).2.2)
+  have hx4 : H 4 1=0 := by
+    have law : H 4 1=(A 4 1+H 4 0)/10 := r.high 4 (by decide) 1 (by decide) (by decide)
+    rw [x4] at law
+    exact law.trans (small_high 8 _ (by decide) (r.bounds 4 (by decide) 0).2.2)
+  have first := first_ports (A 0 2) (L 0 2) (L 0 1)
+    (r.bounds 0 (by decide) 2).1 (r.bounds 0 (by decide) 2).2.1
+    (r.bounds 0 (by decide) 1).2.1
+    (r.low 0 (by decide) 1 (by decide) (by decide)) (by
+      have law : A 1 1=(A 0 1+L 0 1)%10+(A 0 2+H 0 1)%10 :=
+        r.even 0 (by decide) (by decide) 1 (by decide) (by decide)
+      simpa only [x0,x1,hx0,Nat.add_zero] using law)
+  rcases first with ⟨y0,ly0,_lx0⟩
+  have lx1 : L 1 1=0 := fifteen_ports _ (r.bounds 1 (by decide) 1).2.1 (by
+    have law : A 2 1=(A 1 1+L 1 1)%10+(A 1 1+H 1 0)%10 :=
+      r.odd 1 (by decide) (by decide) 1 (by decide) (by decide)
+    simpa only [x1,x2,right1] using law)
+  have ports3 := four_ports _ _ (r.bounds 3 (by decide) 1).2.1
+    (r.bounds 3 (by decide) 0).2.2 (by
+      have law : A 4 1=(A 3 1+L 3 1)%10+(A 3 1+H 3 0)%10 :=
+        r.odd 3 (by decide) (by decide) 1 (by decide) (by decide)
+      simpa only [x3,x4] using law)
+  have lx3 : L 3 1=0 := ports3.1
+  have lx5 : L 5 1=0 := twelve_ports _ (r.bounds 5 (by decide) 1).2.1 (by
+    have law : A 6 1=(A 5 1+L 5 1)%10+(A 5 1+H 5 0)%10 :=
+      r.odd 5 (by decide) (by decide) 1 (by decide) (by decide)
+    simpa only [x5,x6,right5] using law)
+  have y2 : A 2 2=2 ∨ A 2 2=11 := eleven_to_four _ _ _
+    (r.bounds 2 (by decide) 2).1 (r.bounds 2 (by decide) 2).2.1
+    (r.bounds 2 (by decide) 1).2.1
+    (r.low 2 (by decide) 1 (by decide) (by decide)) (by
+      have law : A 3 1=(A 2 1+L 2 1)%10+(A 2 2+H 2 1)%10 :=
+        r.even 2 (by decide) (by decide) 1 (by decide) (by decide)
+      simpa only [x2,x3,hx2] using law)
+  have y4 : A 4 2=4 ∨ A 4 2=13 := eight_to_twelve _ _ _
+    (r.bounds 4 (by decide) 2).1 (r.bounds 4 (by decide) 2).2.1
+    (r.bounds 4 (by decide) 1).2.1
+    (r.low 4 (by decide) 1 (by decide) (by decide)) (by
+      have law : A 5 1=(A 4 1+L 4 1)%10+(A 4 2+H 4 1)%10 :=
+        r.even 4 (by decide) (by decide) 1 (by decide) (by decide)
+      simpa only [x4,x5,hx4,Nat.add_zero] using law)
+  have initial := inward_first (A 1 2) (L 1 2) (A 2 2)
+    (r.bounds 1 (by decide) 2).2.1 (by
+      have law : L 1 1=(A 1 2+L 1 2)/10 := r.low 1 (by decide) 1 (by decide) (by decide)
+      exact law.symm.trans lx1) y2 (by
+      have law : A 2 2=(A 1 2+L 1 2)%10+(A 1 2+H 1 1)%10 :=
+        r.odd 1 (by decide) (by decide) 2 (by decide) (by decide)
+      simpa only [hx1] using law)
+  have later := inward_next (A 3 2) (L 3 2) (A 4 2)
+    (r.bounds 3 (by decide) 2).2.1 (by
+      have law : L 3 1=(A 3 2+L 3 2)/10 := r.low 3 (by decide) 1 (by decide) (by decide)
+      exact law.symm.trans lx3) y4 (by
+      have law : A 4 2=(A 3 2+L 3 2)%10+(A 3 2+H 3 1)%10 :=
+        r.odd 3 (by decide) (by decide) 2 (by decide) (by decide)
+      simpa only [hx3,Nat.add_zero] using law)
+  have y3choice : A 3 2=2 ∨ A 3 2=6 := later.elim
+    (fun h => Or.inl h.1) (fun h => Or.inr h.1)
+  have y5bound : A 5 2≤9 := quotient_zero_bound _ _ (by
+    have law : L 5 1=(A 5 2+L 5 2)/10 := r.low 5 (by decide) 1 (by decide) (by decide)
+    exact law.symm.trans lx5)
+  have hy0 : H 0 2=0 := by
+    have law : H 0 2=(A 0 2+H 0 1)/10 := r.high 0 (by decide) 2 (by decide) (by decide)
+    simpa only [y0,hx0] using law
+  have firstDeep := inward_residue (A 0 3) (L 0 3) (A 1 2)
+    (r.bounds 0 (by decide) 3).1 (r.bounds 0 (by decide) 3).2.1 (by
+      have law : L 0 2=(A 0 3+L 0 3)/10 := r.low 0 (by decide) 2 (by decide) (by decide)
+      exact law.symm.trans ly0) (by
+      have law : A 1 2=(A 0 2+L 0 2)%10+(A 0 3+H 0 2)%10 :=
+        r.even 0 (by decide) (by decide) 2 (by decide) (by decide)
+      simpa only [y0,ly0,hy0,Nat.add_zero,
+        show (9+1 : Nat)%10=0 from by decide,Nat.zero_add] using law)
+    (initial.elim (fun h => Or.inl h.1) (fun h => Or.inr h.1))
+  rcases initial with ⟨y1,ly1,y2zero⟩ | ⟨y1,ly1,y2five⟩
+  · have z0 : A 0 3=10 := choose_zero _ _ y1 firstDeep
+    have hz0 : H 0 3=1 := by
+      have law : H 0 3=(A 0 3+H 0 2)/10 := r.high 0 (by decide) 3 (by decide) (by decide)
+      simpa only [z0,hy0] using law
+    have hy1 : H 1 2=0 := by
+      have law : H 1 2=(A 1 2+H 1 1)/10 := r.high 1 (by decide) 2 (by decide) (by decide)
+      simpa only [y1,hx1] using law
+    have hy2 : H 2 2=0 := by
+      have law : H 2 2=(A 2 2+H 2 1)/10 := r.high 2 (by decide) 2 (by decide) (by decide)
+      simpa only [y2zero,hx2] using law
+    have e0 : A 1 3=(10+L 0 3)%10+(A 0 4+1)%10 := by
+      have law : A 1 3=(A 0 3+L 0 3)%10+(A 0 4+H 0 3)%10 :=
+        r.even 0 (by decide) (by decide) 3 (by decide) (by decide)
+      simpa only [z0,hz0] using law
+    have middle := zero_middle (A 1 3) (L 1 3) (A 2 3) (L 2 3) (L 2 2) (A 3 2)
+      (ten_upper _ _ _ (r.bounds 0 (by decide) 3).2.1 e0)
+      (r.bounds 1 (by decide) 3).2.1 (r.bounds 2 (by decide) 3).2.1
+      (r.bounds 2 (by decide) 2).2.1 (by
+        have law : L 1 2=(A 1 3+L 1 3)/10 := r.low 1 (by decide) 2 (by decide) (by decide)
+        exact law.symm.trans ly1) (by
+        have law : A 2 3=(A 1 3+L 1 3)%10+(A 1 3+H 1 2)%10 :=
+          r.odd 1 (by decide) (by decide) 3 (by decide) (by decide)
+        simpa only [hy1,Nat.add_zero] using law)
+      (r.low 2 (by decide) 2 (by decide) (by decide)) (by
+        have law : A 3 2=(A 2 2+L 2 2)%10+(A 2 3+H 2 2)%10 :=
+          r.even 2 (by decide) (by decide) 2 (by decide) (by decide)
+        simpa only [y2zero,hy2,Nat.add_zero] using law) y3choice
+    rcases middle with ⟨z1,lz1,z2,_ly2,y3⟩
+    obtain ⟨ly3,y4zero⟩ := later_zero _ _ _ y3 later
+    have deepStart := zero_deep_start (L 0 3) (A 0 4) (L 0 4)
+      (r.bounds 0 (by decide) 3).2.1 (r.bounds 0 (by decide) 4).1
+      (r.bounds 0 (by decide) 4).2.1
+      (r.low 0 (by decide) 3 (by decide) (by decide)) (by simpa only [z1] using e0)
+    have w0 : A 0 4=18 := deepStart.2
+    have hw0 : H 0 4=1 := by
+      have law : H 0 4=(A 0 4+H 0 3)/10 := r.high 0 (by decide) 4 (by decide) (by decide)
+      simpa only [w0,hz0] using law
+    have w1lower : 8≤A 1 4 := eighteen_even_lower _ _ _
+      (r.bounds 0 (by decide) 4).2.1 (by
+        have law : A 1 4=(A 0 4+L 0 4)%10+(A 0 5+H 0 4)%10 :=
+          r.even 0 (by decide) (by decide) 4 (by decide) (by decide)
+        simpa only [w0,hw0] using law)
+    have hz1 : H 1 3=1 := by
+      have law : H 1 3=(A 1 3+H 1 2)/10 := r.high 1 (by decide) 3 (by decide) (by decide)
+      simpa only [z1,hy1] using law
+    have hz2 : H 2 3=0 := by
+      have law : H 2 3=(A 2 3+H 2 2)/10 := r.high 2 (by decide) 3 (by decide) (by decide)
+      simpa only [z2,hy2] using law
+    have z3lower := zero_deep_tail (A 1 4) (L 1 4) (A 2 4) (L 2 4) (L 2 3) (A 3 3)
+      w1lower (r.bounds 1 (by decide) 4).2.1 (r.bounds 2 (by decide) 4).2.1
+      (r.bounds 2 (by decide) 3).2.1 (by
+        have law : L 1 3=(A 1 4+L 1 4)/10 := r.low 1 (by decide) 3 (by decide) (by decide)
+        exact law.symm.trans lz1) (by
+        have law : A 2 4=(A 1 4+L 1 4)%10+(A 1 4+H 1 3)%10 :=
+          r.odd 1 (by decide) (by decide) 4 (by decide) (by decide)
+        simpa only [hz1] using law)
+      (r.low 2 (by decide) 3 (by decide) (by decide)) (by
+        have law : A 3 3=(A 2 3+L 2 3)%10+(A 2 4+H 2 3)%10 :=
+          r.even 2 (by decide) (by decide) 3 (by decide) (by decide)
+        simpa only [z2,hz2,Nat.zero_add,Nat.add_zero] using law)
+    have hy3 : H 3 2=0 := by
+      have law : H 3 2=(A 3 2+H 3 1)/10 := r.high 3 (by decide) 2 (by decide) (by decide)
+      simpa only [y3,hx3] using law
+    have hy4 : H 4 2=0 := by
+      have law : H 4 2=(A 4 2+H 4 1)/10 := r.high 4 (by decide) 2 (by decide) (by decide)
+      simpa only [y4zero,hx4] using law
+    exact zero_finish (A 3 3) (L 3 3) (A 4 3) (L 4 3) (L 4 2) (A 5 2)
+      z3lower (r.bounds 3 (by decide) 3).2.1 (r.bounds 4 (by decide) 3).2.1 (by
+        have law : L 3 2=(A 3 3+L 3 3)/10 := r.low 3 (by decide) 2 (by decide) (by decide)
+        exact law.symm.trans ly3) (by
+        have law : A 4 3=(A 3 3+L 3 3)%10+(A 3 3+H 3 2)%10 :=
+          r.odd 3 (by decide) (by decide) 3 (by decide) (by decide)
+        simpa only [hy3,Nat.add_zero] using law)
+      (r.low 4 (by decide) 2 (by decide) (by decide)) (by
+        have law : A 5 2=(A 4 2+L 4 2)%10+(A 4 3+H 4 2)%10 :=
+          r.even 4 (by decide) (by decide) 2 (by decide) (by decide)
+        simpa only [y4zero,hy4,Nat.add_zero] using law) y5bound
+  · have z0 : A 0 3=15 := choose_five _ _ y1 firstDeep
+    have hz0 : H 0 3=1 := by
+      have law : H 0 3=(A 0 3+H 0 2)/10 := r.high 0 (by decide) 3 (by decide) (by decide)
+      simpa only [z0,hy0] using law
+    have hy1 : H 1 2=0 := by
+      have law : H 1 2=(A 1 2+H 1 1)/10 := r.high 1 (by decide) 2 (by decide) (by decide)
+      simpa only [y1,hx1] using law
+    have hy2 : H 2 2=1 := by
+      have law : H 2 2=(A 2 2+H 2 1)/10 := r.high 2 (by decide) 2 (by decide) (by decide)
+      simpa only [y2five,hx2] using law
+    have e0 : A 1 3=(15+L 0 3)%10+(A 0 4+1)%10 := by
+      have law : A 1 3=(A 0 3+L 0 3)%10+(A 0 4+H 0 3)%10 :=
+        r.even 0 (by decide) (by decide) 3 (by decide) (by decide)
+      simpa only [z0,hz0] using law
+    have middle := five_middle (A 1 3) (L 1 3) (A 2 3) (L 2 3) (L 2 2) (A 3 2)
+      (fifteen_lower _ _ _ (r.bounds 0 (by decide) 3).2.1 e0)
+      (r.bounds 1 (by decide) 3).2.1 (r.bounds 2 (by decide) 3).2.1
+      (r.bounds 2 (by decide) 2).2.1 (by
+        have law : L 1 2=(A 1 3+L 1 3)/10 := r.low 1 (by decide) 2 (by decide) (by decide)
+        exact law.symm.trans ly1) (by
+        have law : A 2 3=(A 1 3+L 1 3)%10+(A 1 3+H 1 2)%10 :=
+          r.odd 1 (by decide) (by decide) 3 (by decide) (by decide)
+        simpa only [hy1,Nat.add_zero] using law)
+      (r.low 2 (by decide) 2 (by decide) (by decide)) (by
+        have law : A 3 2=(A 2 2+L 2 2)%10+(A 2 3+H 2 2)%10 :=
+          r.even 2 (by decide) (by decide) 2 (by decide) (by decide)
+        simpa only [y2five,hy2] using law) y3choice
+    rcases middle with ⟨z1,lz1,z2,_ly2,y3⟩
+    have ly3 : L 3 2=1 := later_five _ _ _ y3 later
+    have deepStart := five_deep_start (L 0 3) (A 0 4) (L 0 4)
+      (r.bounds 0 (by decide) 3).2.1 (r.bounds 0 (by decide) 4).1
+      (r.bounds 0 (by decide) 4).2.1
+      (r.low 0 (by decide) 3 (by decide) (by decide)) (by simpa only [z1] using e0)
+    have w1choice := five_deep_middle (A 0 4) (L 0 4) (H 0 4) (A 0 5) (A 1 4) (L 1 4)
+      (r.bounds 0 (by decide) 4).2.1 (r.bounds 1 (by decide) 4).2.1
+      (deepStart.elim (fun h => Or.inl h.1) (fun h => Or.inr ⟨h.1,h.2.2⟩)) (by
+        have law : H 0 4=(A 0 4+H 0 3)/10 := r.high 0 (by decide) 4 (by decide) (by decide)
+        simpa only [hz0] using law)
+      (r.even 0 (by decide) (by decide) 4 (by decide) (by decide)) (by
+        have law : L 1 3=(A 1 4+L 1 4)/10 := r.low 1 (by decide) 3 (by decide) (by decide)
+        exact law.symm.trans lz1)
+    have hz1 : H 1 3=0 := by
+      have law : H 1 3=(A 1 3+H 1 2)/10 := r.high 1 (by decide) 3 (by decide) (by decide)
+      simpa only [z1,hy1] using law
+    have hz2 : H 2 3=1 := by
+      have law : H 2 3=(A 2 3+H 2 2)/10 := r.high 2 (by decide) 3 (by decide) (by decide)
+      simpa only [z2,hy2] using law
+    have z3upper := five_deep_tail (A 1 4) (L 1 4) (A 2 4) (L 2 4) (L 2 3) (A 3 3)
+      (r.bounds 1 (by decide) 4).2.1 (r.bounds 2 (by decide) 4).2.1
+      (r.bounds 2 (by decide) 3).2.1 w1choice (by
+        have law : A 2 4=(A 1 4+L 1 4)%10+(A 1 4+H 1 3)%10 :=
+          r.odd 1 (by decide) (by decide) 4 (by decide) (by decide)
+        simpa only [hz1,Nat.add_zero] using law)
+      (r.low 2 (by decide) 3 (by decide) (by decide)) (by
+        have law : A 3 3=(A 2 3+L 2 3)%10+(A 2 4+H 2 3)%10 :=
+          r.even 2 (by decide) (by decide) 3 (by decide) (by decide)
+        simpa only [z2,hz2] using law)
+    exact quotient_one_conflict (A 3 3) (L 3 3) z3upper
+      (r.bounds 3 (by decide) 3).2.1 (by
+        have law : L 3 2=(A 3 3+L 3 3)/10 := r.low 3 (by decide) 2 (by decide) (by decide)
+        exact law.symm.trans ly3)
+
+/-- The raw seven-row obstruction. The right-column samples are actual
+coefficients; all inward boundary values and carries remain unrestricted. -/
+theorem first228_reference_one_tail_impossible
+    (Q : Nat → List Nat) (hQ : First228 Q) (t K : Nat)
+    (heven : t%2=0) (width : K+4<(Q 0).length)
+    (margin : ∀ j, j≤6 → origin (t+j)+2≤K)
+    (right1 : Fields.column (edge228 Q) (t+1) (K+3)=10)
+    (right5 : Fields.column (edge228 Q) (t+5) (K+3)=16)
+    (values : Fields.column (edge228 Q) t (K+2)=5 ∧
+      Fields.column (edge228 Q) (t+1) (K+2)=15 ∧
+      Fields.column (edge228 Q) (t+2) (K+2)=11 ∧
+      Fields.column (edge228 Q) (t+3) (K+2)=4 ∧
+      Fields.column (edge228 Q) (t+4) (K+2)=8 ∧
+      Fields.column (edge228 Q) (t+5) (K+2)=12 ∧
+      Fields.column (edge228 Q) (t+6) (K+2)=5) : False := by
+  let E := edge228 Q
+  let A := fun i d => Fields.column E (t+i) (K+3-d)
+  let L := fun i d => Fields.inlet E (t+i) (K+3-d)
+  let H := fun i d => Fields.high E (t+i) (K+3-d)
+  have laws : Fields.Laws E (Q 0).length (t+7) :=
+    First228Fields.first228_column_laws Q hQ (t+7)
+  have r : Rules A L H := by
+    constructor
+    · intro i hi d
+      exact ⟨Physical.column_bound E laws (t+i) (K+3-d) (by omega),
+        Physical.inlet_bound E laws (t+i) (K+3-d) (by omega),
+        Physical.high_bound E laws (t+i) (K+3-d) (by omega)⟩
+    · intro i hi d hd hd3
+      have m := margin i (by omega)
+      have law := Physical.inlet_step E laws (t+i) (K+3-(d+1))
+        (by omega) (by omega) (by omega)
+      have index : K+3-(d+1)+1=K+3-d := by omega
+      simpa only [A,L,index] using law
+    · intro i hi d hd hd4
+      have m := margin i (by omega)
+      have law := Physical.high_step E laws (t+i) (K+3-d)
+        (by omega) (by omega) (by omega)
+      have index : K+3-d+1=K+3-(d-1) := by omega
+      simpa only [A,H,index] using law
+    · intro i hi parity d hd hd4
+      have m := margin i (by omega)
+      have mn : origin (t+i+1)+2≤K := by
+        simpa only [Nat.add_assoc] using (margin (i+1) (by omega))
+      have hg : growth (t+i)=1 := by unfold growth; omega
+      have law := Physical.column_step E laws (t+i) (K+3-d)
+        (by omega) (by omega) (by omega) (by omega)
+      have index : K+3-d-1=K+3-(d+1) := by omega
+      have nextIndex : K+3-d-1+1=K+3-d := by omega
+      rw [hg,nextIndex,index] at law
+      simpa only [A,L,H,Nat.add_assoc] using law
+    · intro i hi parity d hd hd4
+      have m := margin i (by omega)
+      have mn : origin (t+i+1)+2≤K := by
+        simpa only [Nat.add_assoc] using (margin (i+1) (by omega))
+      have hg : growth (t+i)=0 := by unfold growth; omega
+      have law := Physical.column_step E laws (t+i) (K+3-d)
+        (by omega) (by omega) (by omega) (by omega)
+      have index : K+3-d+1=K+3-(d-1) := by omega
+      rw [hg,Nat.sub_zero,index] at law
+      simpa only [A,L,H,Nat.add_assoc] using law
+  have hr1 : H 1 0=1 := by
+    have m := margin 1 (by decide)
+    have law := Physical.high_step E laws (t+1) (K+3)
+      (by omega) (by omega) (by omega)
+    have bound := Physical.high_bound E laws (t+1) (K+3+1) (by omega)
+    change Fields.column E (t+1) (K+3)=10 at right1
+    rw [right1] at law
+    exact law.trans (large_high 10 _ (by decide) (by decide) bound)
+  have hr5 : H 5 0=1 := by
+    have m := margin 5 (by decide)
+    have law := Physical.high_step E laws (t+5) (K+3)
+      (by omega) (by omega) (by omega)
+    have bound := Physical.high_bound E laws (t+5) (K+3+1) (by omega)
+    change Fields.column E (t+5) (K+3)=16 at right5
+    rw [right5] at law
+    exact law.trans (large_high 16 _ (by decide) (by decide) bound)
+  apply one_tail_impossible A L H r hr1 hr5
+  have index : K+3-1=K+2 := by omega
+  simpa only [A,E,index,Nat.add_zero] using values
+
+/-- Two adjacent actual letter-one blocks are impossible under the original
+single-reference Window. The proof only reads through the fourth row of the
+second block. It does not use the finite symbolic classification. -/
+theorem physical_one_one_impossible {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (t : Nat) (phase : (s+t)%6=1)
+    (room : t+9≤n+1)
+    (first : ∀ k : Fin 6,
+      Fields.column (edge228 Q) (s+t+k.val) (K+2)=signal (1 : Letter) k.val)
+    (second : ∀ k : Fin 6,
+      Fields.column (edge228 Q) (s+t+6+k.val) (K+2)=signal (1 : Letter) k.val) :
+    False := by
+  have hfirst3 := first ⟨3,by decide⟩
+  have hfirst4 := first ⟨4,by decide⟩
+  have hfirst5 := first ⟨5,by decide⟩
+  have hsecond0 := second ⟨0,by decide⟩
+  have hsecond1 := second ⟨1,by decide⟩
+  have hsecond2 := second ⟨2,by decide⟩
+  have hsecond3 := second ⟨3,by decide⟩
+  change Fields.column (edge228 Q) (s+t+3) (K+2)=5 at hfirst3
+  change Fields.column (edge228 Q) (s+t+4) (K+2)=15 at hfirst4
+  change Fields.column (edge228 Q) (s+t+5) (K+2)=11 at hfirst5
+  change Fields.column (edge228 Q) (s+t+6+0) (K+2)=4 at hsecond0
+  change Fields.column (edge228 Q) (s+t+6+1) (K+2)=8 at hsecond1
+  change Fields.column (edge228 Q) (s+t+6+2) (K+2)=12 at hsecond2
+  change Fields.column (edge228 Q) (s+t+6+3) (K+2)=5 at hsecond3
+  apply first228_reference_one_tail_impossible Q h.cap (s+t+3) K
+    (by omega) h.width
+  · intro j hj
+    have m := h.margin (t+3+j) (by omega)
+    simpa only [Nat.add_assoc] using m
+  · have read := h.right (t+4) (by omega)
+    unfold uniform at read
+    rw [show (s+(t+4))%6=5 by omega] at read
+    simpa only [Nat.add_assoc] using read
+  · have read := h.right (t+8) (by omega)
+    unfold uniform at read
+    rw [show (s+(t+8))%6=3 by omega] at read
+    simpa only [Nat.add_assoc] using read
+  · simpa only [Nat.add_assoc] using
+      And.intro hfirst3 (And.intro hfirst4 (And.intro hfirst5
+        (And.intro hsecond0 (And.intro hsecond1 (And.intro hsecond2 hsecond3)))))
+
+/-- A run of two or more actual aligned letter-one blocks is excluded.
+The same Window, reference column, and physical witness are retained. -/
+theorem physical_constant_one_run_impossible {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (t blocks : Nat) (phase : (s+t)%6=1)
+    (two : 2≤blocks) (room : t+9≤n+1)
+    (run : ∀ b, b<blocks → ∀ k : Fin 6,
+      Fields.column (edge228 Q) (s+t+6*b+k.val) (K+2)=signal (1 : Letter) k.val) :
+    False := by
+  apply physical_one_one_impossible h t phase room
+  · intro k
+    simpa only [Nat.mul_zero,Nat.add_zero] using run 0 (by omega) k
+  · intro k
+    simpa only [Nat.mul_one] using run 1 (by omega) k
+
+#print axioms first228_reference_one_tail_impossible
+#print axioms physical_one_one_impossible
+#print axioms physical_constant_one_run_impossible
+end UniformSixRelaxationProbe.Query22StationaryConstantOneExclusion

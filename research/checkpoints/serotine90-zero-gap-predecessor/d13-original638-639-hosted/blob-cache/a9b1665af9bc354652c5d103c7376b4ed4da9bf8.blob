@@ -1,0 +1,375 @@
+import P196.UniformSixRelaxationProbe.StationaryRightReferenceClearance
+
+/-! Actual zero-to-one seams on one unchanged finite Window.
+The last three rows of zero and the first three rows of one force five
+correlated inward alternatives. The next column-K coefficient is at
+most fourteen. The two complete observed blocks also supply exactly eight
+consecutive reference samples, hence six inward Step edges. A six-edge
+inward Window is obtained only with its explicitly derived finite margin.
+No total zero-to-one exclusion, next zero, ninth reference sample, inward
+letter classification, arbitrary inlet, or infinite Window is asserted. -/
+namespace UniformSixRelaxationProbe.StationaryZeroOneSeam
+open Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift
+open N228Construction N76UniformTwoCap N76PhysicalBridge
+open SpatialFourRigidity.PeriodFree
+open StationaryTripleCycle
+open StationarySparseReference (Window)
+open StationarySignal (Letter signal)
+open FinitePhysicalTripleProjection (actualRow phase6)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 30000
+set_option maxHeartbeats 8000000
+
+def Samples (Q : Nat -> List Nat) (s t K : Nat) (a : Letter) : Prop :=
+  forall k : Fin 6,
+    Fields.column (edge228 Q) (s+t+k.val) (K+2)=signal a k.val
+
+/-- The rows a,b,c,d are the SAME actual rows at offsets4,5,6,7.
+The tagged arms retain their correlations with both adjacent z traces. -/
+structure ZeroOneEntry (a b c d : Row) : Prop where
+  tail :
+    (a.z=10 /\ lowZCarry a=1 /\ b.z=2) \/
+    (a.z=15 /\ lowZCarry a=0 /\ b.z=11)
+  head :
+    (c.z=2 /\ lowZCarry c=0 /\ d.z=4) \/
+    (c.z=6 /\ lowZCarry c=1 /\ d.z=13)
+  seam :
+    (a.z=10 /\ a.w=9 /\ lowWCarry a=1 /\ b.w=0 /\ c.z=2) \/
+    (a.z=10 /\ a.w=11 /\ lowWCarry a=1 /\ b.w=4 /\ c.z=6) \/
+    (a.z=15 /\ (a.w=4 \/ a.w=9) /\ lowWCarry a=0 /\
+      b.w=9 /\ lowWCarry b=1 /\ c.z=2) \/
+    (a.z=15 /\ a.w=1 /\ lowWCarry a=1 /\ b.w=4 /\ c.z=6) \/
+    (a.z=15 /\ a.w=6 /\ lowWCarry a=0 /\ b.w=13 /\ c.z=6)
+  next_upper : c.w<=14
+
+private theorem carry_bounds {p : Phase} {a : Row} (h : Valid p a) :
+    lowWCarry a<=1 /\ lowZCarry a<=1 /\ lowXCarry a<=1 := by
+  have hw:=h.1
+  have hz:=h.2.1
+  have hv:=h.2.2.2.1
+  have hi:=h.2.2.2.2.1
+  have cw : lowWCarry a<=1 := by unfold lowWCarry; omega
+  have cz : lowZCarry a<=1 := by unfold lowZCarry; omega
+  have cx : lowXCarry a<=1 := by unfold lowXCarry; omega
+  exact ⟨cw,cz,cx⟩
+
+private theorem quotient_cases (v i : Nat) (_hv : v<=18) (_hi : i<=1) :
+    (v+i)/10=0 \/ (v+i)/10=1 := by omega
+
+private theorem one_second_z (z l : Nat) (hz : z<=18) (hl : l<=1)
+    (eq : 12=(8+(z+l)/10)%10+z%10) : z=4 \/ z=13 := by
+  rcases quotient_cases z l hz hl with q | q <;> rw [q] at eq <;> omega
+
+private theorem one_first_z (z l y : Nat) (_hl : l<=1)
+    (_low : (z+l)/10=0) (_out : y=4 \/ y=13)
+    (_eq : y=(z+l)%10+z%10) :
+    (z=2 /\ l=0 /\ y=4) \/ (z=6 /\ l=1 /\ y=13) := by omega
+
+private theorem one_head (a b c : Row)
+    (ab : Step ⟨1,by decide⟩ a b) (bc : Step ⟨2,by decide⟩ b c)
+    (xa : a.x=4) (xb : b.x=8) (xc : c.x=12) :
+    (a.z=2 /\ lowZCarry a=0 /\ b.z=4) \/
+    (a.z=6 /\ lowZCarry a=1 /\ b.z=13) := by
+  have ca:=carry_bounds ab.1
+  have cb:=carry_bounds bc.1
+  have ex1 : 8=(4+lowXCarry a)%10+4 := by
+    simpa [nextX,uniform,xa,xb] using ab.2.2.2.2
+  have ax:=ca.2.2
+  have low : lowXCarry a=0 := by omega
+  have ex2 : 12=(8+(b.z+lowZCarry b)/10)%10+b.z%10 := by
+    simpa [nextX,highXCarry,uniform,lowXCarry,xb,xc] using bc.2.2.2.2
+  have zb:=one_second_z b.z (lowZCarry b) bc.1.2.1 cb.2.1 ex2
+  have ez1 : b.z=(a.z+lowZCarry a)%10+a.z%10 := by
+    simpa [nextZ,highXCarry,uniform,xa] using ab.2.2.2.1
+  exact one_first_z a.z (lowZCarry a) b.z ca.2.1 low zb ez1
+
+private theorem zero_middle_z (z l : Nat) (hz : z<=18) (hl : l<=1)
+    (eq : 10=(14+(z+l)/10)%10+(z+1)%10) : z=5 \/ z=14 := by
+  rcases quotient_cases z l hz hl with q | q <;> rw [q] at eq <;> omega
+
+private theorem zero_return_z (z l : Nat) (hz : z<=18) (hl : l<=1)
+    (eq : 4=(2+(z+l)/10)%10+z%10) : z=2 \/ z=11 := by
+  rcases quotient_cases z l hz hl with q | q <;> rw [q] at eq <;> omega
+
+private theorem zero_odd_z (z l y : Nat) (_hl : l<=1)
+    (_low : (z+l)/10=1) (_out : y=2 \/ y=11)
+    (_eq : y=(z+l)%10+(z+1)%10) :
+    (z=10 /\ l=1 /\ y=2) \/ (z=15 /\ l=0 /\ y=11) := by omega
+
+private theorem before_ten (z w l : Nat) (hw : w<=18) (hl : l<=1)
+    (hz : z=5 \/ z=14)
+    (eq : 10=(z+(w+l)/10)%10+(w+(z+1)/10)%10) :
+    w=5 \/ w=14 := by
+  rcases quotient_cases w l hw hl with q | q <;>
+    rcases hz with z | z <;> rw [q,z] at eq <;> omega
+
+private theorem zero_one_tail (a b c d : Row)
+    (ab : Step ⟨4,by decide⟩ a b) (bc : Step ⟨5,by decide⟩ b c)
+    (cd : Step ⟨0,by decide⟩ c d)
+    (xa : a.x=14) (xb : b.x=10) (xc : c.x=2) (xd : d.x=4) :
+    (b.z=10 /\ lowZCarry b=1 /\ c.z=2 /\ b.w<=15) \/
+    (b.z=15 /\ lowZCarry b=0 /\ c.z=11) := by
+  have ca:=carry_bounds ab.1
+  have cb:=carry_bounds bc.1
+  have cc:=carry_bounds cd.1
+  have ex4 : 2=(10+lowXCarry b)%10+1 := by
+    simpa [nextX,uniform,xb,xc] using bc.2.2.2.2
+  have bx:=cb.2.2
+  have low : lowXCarry b=1 := by omega
+  have ex3 : 10=(14+(a.z+lowZCarry a)/10)%10+(a.z+1)%10 := by
+    simpa [nextX,highXCarry,uniform,lowXCarry,xa,xb] using ab.2.2.2.2
+  have za:=zero_middle_z a.z (lowZCarry a) ab.1.2.1 ca.2.1 ex3
+  have ex5 : 4=(2+(c.z+lowZCarry c)/10)%10+c.z%10 := by
+    simpa [nextX,highXCarry,uniform,lowXCarry,xc,xd] using cd.2.2.2.2
+  have zc:=zero_return_z c.z (lowZCarry c) cd.1.2.1 cc.2.1 ex5
+  have ez4 : c.z=(b.z+lowZCarry b)%10+(b.z+1)%10 := by
+    simpa [nextZ,highXCarry,uniform,xb] using bc.2.2.2.1
+  have fork:=zero_odd_z b.z (lowZCarry b) c.z cb.2.1 low zc ez4
+  rcases fork with ⟨zb,lb,zc⟩ | ⟨zb,lb,zc⟩
+  · have ez3 : 10=(a.z+(a.w+lowWCarry a)/10)%10+
+        (a.w+(a.z+1)/10)%10 := by
+      simpa [nextZ,highZCarry,highXCarry,uniform,lowZCarry,xa,zb]
+        using ab.2.2.2.1
+    have wa:=before_ten a.z a.w (lowWCarry a) ab.1.1 ca.1 za ez3
+    have ew3 : b.w=(a.w+lowWCarry a)%10+
+        (a.v+highWCarry ⟨4,by decide⟩ a)%10 := by
+      simpa [nextW] using ab.2.2.1
+    have remBound : (a.v+highWCarry ⟨4,by decide⟩ a)%10<10 :=
+      Nat.mod_lt _ (by decide)
+    have al:=ca.1
+    have upper : b.w<=15 := by
+      rcases wa with wa | wa <;> rw [wa] at ew3 <;> omega
+    exact Or.inl ⟨zb,lb,zc,upper⟩
+  · exact Or.inr ⟨zb,lb,zc⟩
+
+private theorem ten_seam (w l y k z : Nat)
+    (_hw : w<=15) (_hl : l<=1) (hy : y<=18) (hk : k<=1)
+    (_low : (w+l)/10=1)
+    (_odd : y=(w+l)%10+(w+1)%10)
+    (next : z=(2+(y+k)/10)%10+y%10) (choice : z=2 \/ z=6) :
+    (w=9 /\ l=1 /\ y=0 /\ z=2) \/
+    (w=11 /\ l=1 /\ y=4 /\ z=6) := by
+  rcases quotient_cases y k hy hk with q | q <;>
+    rcases choice with z | z <;> rw [q,z] at next <;> omega
+
+private theorem fifteen_seam (w l y k z : Nat)
+    (_hw : w<=18) (_hl : l<=1) (hy : y<=18) (hk : k<=1)
+    (_low : (w+l)/10=0)
+    (_odd : y=(w+l)%10+(w+1)%10)
+    (next : z=(11+(y+k)/10)%10+(y+1)%10) (choice : z=2 \/ z=6) :
+    ((w=4 \/ w=9) /\ l=0 /\ y=9 /\ k=1 /\ z=2) \/
+    (w=1 /\ l=1 /\ y=4 /\ z=6) \/
+    (w=6 /\ l=0 /\ y=13 /\ z=6) := by
+  rcases quotient_cases y k hy hk with q | q <;>
+    rcases choice with z | z <;> rw [q,z] at next <;> omega
+
+private theorem scalar_entry (a b c d e f : Row)
+    (ab : Step ⟨4,by decide⟩ a b) (bc : Step ⟨5,by decide⟩ b c)
+    (cd : Step ⟨0,by decide⟩ c d) (de : Step ⟨1,by decide⟩ d e)
+    (ef : Step ⟨2,by decide⟩ e f)
+    (xa : a.x=14) (xb : b.x=10) (xc : c.x=2)
+    (xd : d.x=4) (xe : e.x=8) (xf : f.x=12) :
+    ZeroOneEntry b c d e := by
+  have cb:=carry_bounds bc.1
+  have cc:=carry_bounds cd.1
+  have tail:=zero_one_tail a b c d ab bc cd xa xb xc xd
+  have head:=one_head d e f de ef xd xe xf
+  have dz : d.z=2 \/ d.z=6 := by
+    rcases head with h | h
+    · exact Or.inl h.1
+    · exact Or.inr h.1
+  have ew4 : c.w=(b.w+lowWCarry b)%10+(b.w+1)%10 := by
+    rcases tail with ⟨zb,_,_,_⟩ | ⟨zb,_,_⟩ <;>
+      simpa [nextW,highZCarry,highXCarry,uniform,xb,zb] using bc.2.2.1
+  have seam :
+      (b.z=10 /\ b.w=9 /\ lowWCarry b=1 /\ c.w=0 /\ d.z=2) \/
+      (b.z=10 /\ b.w=11 /\ lowWCarry b=1 /\ c.w=4 /\ d.z=6) \/
+      (b.z=15 /\ (b.w=4 \/ b.w=9) /\ lowWCarry b=0 /\
+        c.w=9 /\ lowWCarry c=1 /\ d.z=2) \/
+      (b.z=15 /\ b.w=1 /\ lowWCarry b=1 /\ c.w=4 /\ d.z=6) \/
+      (b.z=15 /\ b.w=6 /\ lowWCarry b=0 /\ c.w=13 /\ d.z=6) := by
+    rcases tail with ⟨zb,lb,zc,upper⟩ | ⟨zb,lb,zc⟩
+    · have ez5 : d.z=(2+(c.w+lowWCarry c)/10)%10+c.w%10 := by
+        simpa [nextZ,highZCarry,highXCarry,uniform,lowZCarry,xc,zc]
+          using cd.2.2.2.1
+      have fork:=ten_seam b.w (lowWCarry b) c.w (lowWCarry c) d.z
+        upper cb.1 cd.1.1 cc.1 lb ew4 ez5 dz
+      rcases fork with ⟨w,l,y,z⟩ | ⟨w,l,y,z⟩
+      · exact Or.inl ⟨zb,w,l,y,z⟩
+      · exact Or.inr (Or.inl ⟨zb,w,l,y,z⟩)
+    · have ez5 : d.z=(11+(c.w+lowWCarry c)/10)%10+(c.w+1)%10 := by
+        simpa [nextZ,highZCarry,highXCarry,uniform,lowZCarry,xc,zc]
+          using cd.2.2.2.1
+      have fork:=fifteen_seam b.w (lowWCarry b) c.w (lowWCarry c) d.z
+        bc.1.1 cb.1 cd.1.1 cc.1 lb ew4 ez5 dz
+      rcases fork with ⟨w,l,y,k,z⟩ | ⟨w,l,y,z⟩ | ⟨w,l,y,z⟩
+      · exact Or.inr (Or.inr (Or.inl ⟨zb,w,l,y,k,z⟩))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨zb,w,l,y,z⟩)))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨zb,w,l,y,z⟩)))
+  have upper : d.w<=14 := by
+    have ew5 : d.w=(c.w+lowWCarry c)%10+
+        (c.v+highWCarry ⟨0,by decide⟩ c)%10 := by
+      simpa [nextW] using cd.2.2.1
+    have remBound : (c.v+highWCarry ⟨0,by decide⟩ c)%10<10 :=
+      Nat.mod_lt _ (by decide)
+    have cl:=cc.1
+    rcases seam with ⟨_,_,_,cw,_⟩ | ⟨_,_,_,cw,_⟩ |
+      ⟨_,_,_,cw,clow,_⟩ | ⟨_,_,_,cw,_⟩ | ⟨_,_,_,cw,_⟩
+    · rw [cw] at ew5
+      omega
+    · rw [cw] at ew5
+      omega
+    · rw [cw,clow] at ew5
+      omega
+    · rw [cw] at ew5
+      omega
+    · rw [cw] at ew5
+      omega
+  refine ⟨?_,head,seam,upper⟩
+  rcases tail with ⟨z,l,y,_⟩ | ⟨z,l,y⟩
+  · exact Or.inl ⟨z,l,y⟩
+  · exact Or.inr ⟨z,l,y⟩
+
+private theorem at_step {Q : Nat -> List Nat} {s n K : Nat}
+    (h : Window Q s n K) (t j : Nat) (hj : t+j<n) :
+    Step (phase6 (s+t+j)) (actualRow (edge228 Q) (s+t+j) K)
+      (actualRow (edge228 Q) (s+t+(j+1)) K) := by
+  have hs:=StationarySingleReference.single_projection (edge228 Q)
+    (First228Fields.first228_column_laws Q h.cap (s+n+1)) s n K (Nat.le_refl _)
+    (by have w:=h.width; omega)
+    (fun k hk => by have m:=h.margin k hk; omega) h.right
+  simpa only [Nat.add_assoc] using hs (t+j) hj
+
+private theorem phase_at (s t j p : Nat) (hp : (s+t)%6=1)
+    (hj : (1+j)%6=p) (hb : p<6) : phase6 (s+t+j)=⟨p,hb⟩ := by
+  apply Fin.ext
+  change (s+t+j)%6=p
+  omega
+
+/-- Five correlated seam alternatives, with no additional inward samples.
+Only the original actual rows through offset8 are used by the calculation;
+the full blocks remain explicit in the public caller. -/
+theorem physical_zero_one_entry {Q : Nat -> List Nat} {s n K : Nat}
+    (h : Window Q s n K) (t : Nat) (hp : (s+t)%6=1)
+    (hr : t+8<=n) (zero : Samples Q s t K 0)
+    (one : Samples Q s (t+6) K 1) :
+    ZeroOneEntry (actualRow (edge228 Q) (s+t+4) K)
+      (actualRow (edge228 Q) (s+t+5) K)
+      (actualRow (edge228 Q) (s+t+6) K)
+      (actualRow (edge228 Q) (s+t+7) K) := by
+  let r:=fun j => actualRow (edge228 Q) (s+t+j) K
+  have s3:=at_step h t 3 (by omega)
+  have s4:=at_step h t 4 (by omega)
+  have s5:=at_step h t 5 (by omega)
+  have s6:=at_step h t 6 (by omega)
+  have s7:=at_step h t 7 (by omega)
+  rw [phase_at s t 3 4 hp (by decide) (by decide)] at s3
+  rw [phase_at s t 4 5 hp (by decide) (by decide)] at s4
+  rw [phase_at s t 5 0 hp (by decide) (by decide)] at s5
+  rw [phase_at s t 6 1 hp (by decide) (by decide)] at s6
+  rw [phase_at s t 7 2 hp (by decide) (by decide)] at s7
+  have x3 : (r 3).x=14 := zero ⟨3,by decide⟩
+  have x4 : (r 4).x=10 := zero ⟨4,by decide⟩
+  have x5 : (r 5).x=2 := zero ⟨5,by decide⟩
+  have x6 : (r 6).x=4 := by
+    simpa only [r,actualRow,Nat.add_assoc,Nat.add_zero] using one ⟨0,by decide⟩
+  have x7 : (r 7).x=8 := by
+    simpa only [r,actualRow,Nat.add_assoc] using one ⟨1,by decide⟩
+  have x8 : (r 8).x=12 := by
+    simpa only [r,actualRow,Nat.add_assoc] using one ⟨2,by decide⟩
+  exact scalar_entry (r 3) (r 4) (r 5) (r 6) (r 7) (r 8)
+    s3 s4 s5 s6 s7 x3 x4 x5 x6 x7 x8
+
+private theorem zero_uniform (u : Nat) (phase : u%6=1) (k : Fin 6) :
+    signal (0 : Letter) k.val=uniform (u+k.val) := by
+  have bound:=k.isLt
+  have residue : (u+k.val)%6=(1+k.val)%6 := by omega
+  unfold uniform
+  rw [residue]
+  have cases : k.val=0 \/ k.val=1 \/ k.val=2 \/
+      k.val=3 \/ k.val=4 \/ k.val=5 := by omega
+  rcases cases with h0 | h1 | h2 | h3 | h4 | h5
+  · rw [h0]
+    rfl
+  · rw [h1]
+    rfl
+  · rw [h2]
+    rfl
+  · rw [h3]
+    rfl
+  · rw [h4]
+    rfl
+  · rw [h5]
+    rfl
+
+private theorem reference_eight {Q : Nat -> List Nat} {s t K : Nat}
+    (phase : (s+t)%6=1) (zero : Samples Q s t K 0)
+    (one : Samples Q s (t+6) K 1) :
+    forall j, j<=7 ->
+      Fields.column (edge228 Q) (s+t+j) (K+2)=uniform (s+t+j) := by
+  intro j hj
+  by_cases short : j<6
+  · exact (zero ⟨j,short⟩).trans (zero_uniform (s+t) phase ⟨j,short⟩)
+  · have cases : j=6 \/ j=7 := by omega
+    rcases cases with six | seven
+    · subst j
+      have sample : Fields.column (edge228 Q) (s+t+6) (K+2)=4 := by
+        simpa only [Nat.add_assoc,Nat.add_zero] using one ⟨0,by decide⟩
+      have residue : (s+t+6)%6=1 := by omega
+      have ref : uniform (s+t+6)=4 := by unfold uniform; rw [residue]; rfl
+      exact sample.trans ref.symm
+    · subst j
+      have sample : Fields.column (edge228 Q) (s+t+7) (K+2)=8 := by
+        simpa only [Nat.add_assoc] using one ⟨1,by decide⟩
+      have residue : (s+t+7)%6=2 := by omega
+      have ref : uniform (s+t+7)=8 := by unfold uniform; rw [residue]; rfl
+      exact sample.trans ref.symm
+
+/-- The two explicitly observed blocks supply eight actual reference
+samples, and therefore six consecutive inward Step edges. -/
+theorem physical_zero_one_inward_steps {Q : Nat -> List Nat} {s n K : Nat}
+    (h : Window Q s n K) (t : Nat) (phase : (s+t)%6=1)
+    (room : t+7<=n+1) (zero : Samples Q s t K 0)
+    (one : Samples Q s (t+6) K 1) :
+    forall j, j<6 -> Step (phase6 (s+t+j))
+      (actualRow (edge228 Q) (s+t+j) (K-1))
+      (actualRow (edge228 Q) (s+t+j+1) (K-1)) := by
+  have lower : 2<=K := by have start:=h.margin 0 (by omega); omega
+  have margin : forall j, j<=7 -> origin (s+t+j)+1<=K-1 := by
+    intro j hj
+    have original:=h.margin (t+j) (by omega)
+    rw [show s+(t+j)=s+t+j by omega] at original
+    omega
+  have right : forall j, j<=7 ->
+      Fields.column (edge228 Q) (s+t+j) (K-1+3)=uniform (s+t+j) := by
+    intro j hj
+    rw [show K-1+3=K+2 by omega]
+    exact reference_eight phase zero one j hj
+  exact StationarySingleReference.single_projection (edge228 Q)
+    (First228Fields.first228_column_laws Q h.cap (s+n+1)) (s+t) 6 (K-1)
+    (by omega) (by have width:=h.width; omega) margin right
+
+/-- The SAME eight samples give a six-edge inward Window if the original
+Window has room through t+53. Its margin is derived from the accepted
+right-reference clearance. This is still too short for physical_block's
+separate left and right guards; no inward letter is inferred. -/
+theorem physical_zero_one_inward_window {Q : Nat -> List Nat} {s n K : Nat}
+    (h : Window Q s n K) (t : Nat) (phase : (s+t)%6=1)
+    (future : t+53<=n+1) (zero : Samples Q s t K 0)
+    (one : Samples Q s (t+6) K 1) : Window Q (s+t) 6 (K-1) := by
+  have lower : 2<=K := by have start:=h.margin 0 (by omega); omega
+  refine ⟨h.cap,by have width:=h.width; omega,?_,?_⟩
+  · intro j hj
+    have original:=StationaryRightReferenceClearance.future_margin_three h (t+j) (by omega)
+    have margin : origin (s+t+j)+3<=K := by
+      simpa only [Nat.add_assoc] using original
+    omega
+  · intro j hj
+    rw [show K-1+3=K+2 by omega]
+    exact reference_eight phase zero one j hj
+
+#print axioms physical_zero_one_entry
+#print axioms physical_zero_one_inward_steps
+#print axioms physical_zero_one_inward_window
+end UniformSixRelaxationProbe.StationaryZeroOneSeam

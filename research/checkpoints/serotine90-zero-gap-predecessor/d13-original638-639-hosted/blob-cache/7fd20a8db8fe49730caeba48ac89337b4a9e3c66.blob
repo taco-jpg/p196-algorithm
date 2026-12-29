@@ -1,0 +1,109 @@
+import P196.UniformSixRelaxationProbe.StationaryWallStep
+import P196.UniformSixRelaxationProbe.StationaryNineOneBoundarySixteen
+
+/-! The three-column scalar strip is the actual physical evolution,
+including the left endpoint at the junction origin. -/
+namespace UniformSixRelaxationProbe.StationaryActualBoundaryStrip
+open Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift
+open N228Construction N76UniformTwoCap N76PhysicalBridge
+open SpatialFourRigidity.PeriodFree
+open StationaryNineOneBoundarySixteen
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 250000
+
+def actualStrip (Q : Nat → List Nat) (t c : Nat) : Strip :=
+  ⟨Fields.column (edge228 Q) t c,
+   Fields.column (edge228 Q) t (c+1),
+   Fields.column (edge228 Q) t (c+2)⟩
+
+private theorem strip_ext (r s : Strip)
+    (hw : r.w=s.w) (hv : r.v=s.v) (hu : r.u=s.u) : r=s := by
+  cases r
+  cases s
+  cases hw
+  cases hv
+  cases hu
+  rfl
+
+private theorem actual_ports
+    (Q : Nat → List Nat) (cap : First228 Q) (t c : Nat)
+    (width : c+2<(Q 0).length) (margin : origin t≤c) :
+    Fields.high (edge228 Q) t (c+2)=
+      highU (actualStrip Q t c) (Fields.high (edge228 Q) t (c+3)) ∧
+    Fields.high (edge228 Q) t (c+1)=
+      highV (actualStrip Q t c) (Fields.high (edge228 Q) t (c+3)) ∧
+    Fields.high (edge228 Q) t c=
+      highW (actualStrip Q t c) (Fields.high (edge228 Q) t (c+3)) ∧
+    Fields.inlet (edge228 Q) t (c+1)=
+      lowV (actualStrip Q t c) (Fields.inlet (edge228 Q) t c) ∧
+    Fields.inlet (edge228 Q) t (c+2)=
+      lowU (actualStrip Q t c) (Fields.inlet (edge228 Q) t c) := by
+  have law := First228Fields.first228_column_laws Q cap (t+2)
+  have hu := Physical.high_step (edge228 Q) law t (c+2) (by omega) width (by omega)
+  rw [show c+2+1=c+3 by omega] at hu
+  have hv := Physical.high_step (edge228 Q) law t (c+1) (by omega) (by omega) (by omega)
+  rw [show c+1+1=c+2 by omega,hu] at hv
+  have hw := Physical.high_step (edge228 Q) law t c (by omega) (by omega) margin
+  rw [hv] at hw
+  have lv := Physical.inlet_step (edge228 Q) law t c (by omega) (by omega) margin
+  have lu := Physical.inlet_step (edge228 Q) law t (c+1) (by omega) (by omega) (by omega)
+  rw [show c+1+1=c+2 by omega,lv] at lu
+  exact ⟨by simpa only [actualStrip,highU] using hu,
+    by simpa only [actualStrip,highV,highU] using hv,
+    by simpa only [actualStrip,highW,highV,highU] using hw,
+    by simpa only [actualStrip,lowV] using lv,
+    by simpa only [actualStrip,lowU,lowV] using lu⟩
+
+theorem physical_even_step
+    (Q : Nat → List Nat) (cap : First228 Q) (t c : Nat)
+    (width : c+2<(Q 0).length)
+    (margin : origin t≤c) (nextMargin : origin (t+1)≤c)
+    (even : t%2=0) :
+    actualStrip Q (t+1) c =
+      evenStep (StationaryWall.prev (edge228 Q t) (c-origin t))
+        (Fields.inlet (edge228 Q) t c)
+        (Fields.high (edge228 Q) t (c+3)) (actualStrip Q t c) := by
+  obtain ⟨hu,hv,hw,lv,lu⟩ := actual_ports Q cap t c width margin
+  have law := First228Fields.first228_column_laws Q cap (t+2)
+  have hg : growth t=1 := by unfold growth; omega
+  have ew := StationaryWallStep.at_origin Q cap t c (by omega) margin nextMargin
+  rw [if_pos even,hw] at ew
+  have ev := Physical.column_step (edge228 Q) law t (c+1)
+    (by omega) (by omega) (by omega) (by omega)
+  rw [hg,show c+1-1=c by omega,lv,hv] at ev
+  have eu := Physical.column_step (edge228 Q) law t (c+2)
+    (by omega) width (by omega) (by omega)
+  rw [hg,show c+2-1=c+1 by omega,show c+1+1=c+2 by omega,lu,hu] at eu
+  apply strip_ext
+  · simpa only [actualStrip,evenStep] using ew
+  · simpa only [actualStrip,evenStep] using ev
+  · simpa only [actualStrip,evenStep] using eu
+
+theorem physical_odd_step
+    (Q : Nat → List Nat) (cap : First228 Q) (t c : Nat)
+    (width : c+2<(Q 0).length)
+    (margin : origin t≤c) (nextMargin : origin (t+1)≤c)
+    (odd : t%2≠0) :
+    actualStrip Q (t+1) c =
+      oddStep (Fields.inlet (edge228 Q) t c)
+        (Fields.high (edge228 Q) t (c+3)) (actualStrip Q t c) := by
+  obtain ⟨hu,hv,hw,lv,lu⟩ := actual_ports Q cap t c width margin
+  have law := First228Fields.first228_column_laws Q cap (t+2)
+  have hg : growth t=0 := by unfold growth; omega
+  have ew := StationaryWallStep.at_origin Q cap t c (by omega) margin nextMargin
+  rw [if_neg odd,hv] at ew
+  have ev := Physical.column_step (edge228 Q) law t (c+1)
+    (by omega) (by omega) (by omega) (by omega)
+  rw [hg,Nat.sub_zero,show c+1+1=c+2 by omega,lv,hu] at ev
+  have eu := Physical.column_step (edge228 Q) law t (c+2)
+    (by omega) width (by omega) (by omega)
+  rw [hg,Nat.sub_zero,show c+2+1=c+3 by omega,lu] at eu
+  apply strip_ext
+  · simpa only [actualStrip,oddStep] using ew
+  · simpa only [actualStrip,oddStep] using ev
+  · simpa only [actualStrip,oddStep] using eu
+
+#print axioms physical_even_step
+#print axioms physical_odd_step
+end UniformSixRelaxationProbe.StationaryActualBoundaryStrip

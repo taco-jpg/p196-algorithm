@@ -1,0 +1,262 @@
+import P196.UniformSixRelaxationProbe.StationaryMixedThirdColumnPorts
+
+/-! A same-horizon continuation of the mixed physical lift.
+The already derived third-column fork and the accepted adjacent boundary
+force a three-way forward fork. All observations use the same Q, Window,
+time and columns; no next visible letter value is assumed. -/
+namespace UniformSixRelaxationProbe.StationaryMixedForwardPorts
+open Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift
+open N228Construction N76UniformTwoCap N76PhysicalBridge
+open SpatialFourRigidity.PeriodFree
+open StationarySparseReference (Window)
+open StationarySignal (Letter signal)
+open StationaryMixedInwardPorts StationaryMixedThirdColumnPorts
+open FiniteNormalizedFieldReadouts
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 8000000
+
+private theorem actual_forward_fork
+    (Q : Nat → List Nat) (hQ : First228 Q) (u K : Nat)
+    (heven : u%2=0) (hw : K+1<(Q 0).length)
+    (ho : ∀ i, 2≤i → i≤5 → origin (u+i)+2≤K)
+    (inner2 : Fields.column (edge228 Q) (u+2) K=17)
+    (innerHigh2 : Fields.high (edge228 Q) (u+2) K=1)
+    (outer3 : Fields.column (edge228 Q) (u+3) (K+1)=14)
+    (outer4 : Fields.column (edge228 Q) (u+4) (K+1)=8)
+    (left2 : Fields.column (edge228 Q) (u+2) (K-1)=9 ∨
+      Fields.column (edge228 Q) (u+2) (K-1)=0) :
+    (Fields.column (edge228 Q) (u+3) K=7 ∧
+     Fields.inlet (edge228 Q) (u+3) K=1 ∧
+     Fields.column (edge228 Q) (u+4) K=16 ∧
+     Fields.column (edge228 Q) (u+5) (K+1)=15) ∨
+    (Fields.column (edge228 Q) (u+3) K=8 ∧
+     Fields.inlet (edge228 Q) (u+3) K=0 ∧
+     Fields.column (edge228 Q) (u+4) K=17 ∧
+     Fields.column (edge228 Q) (u+5) (K+1)=16) ∨
+    (Fields.column (edge228 Q) (u+3) K=8 ∧
+     Fields.inlet (edge228 Q) (u+3) K=1 ∧
+     Fields.column (edge228 Q) (u+4) K=18 ∧
+     Fields.column (edge228 Q) (u+5) (K+1)=17) := by
+  let E := edge228 Q
+  have laws := First228Fields.first228_column_laws Q hQ (u+6)
+  have ho2 := ho 2 (by decide) (by decide)
+  have ho3 := ho 3 (by decide) (by decide)
+  have ho4 := ho 4 (by decide) (by decide)
+  have ho5 := ho 5 (by decide) (by decide)
+  have rightIndex : K-1+1=K := by omega
+  change Fields.column E (u+2) K=17 at inner2
+  change Fields.high E (u+2) K=1 at innerHigh2
+  change Fields.column E (u+3) (K+1)=14 at outer3
+  change Fields.column E (u+4) (K+1)=8 at outer4
+  change Fields.column E (u+2) (K-1)=9 ∨
+    Fields.column E (u+2) (K-1)=0 at left2
+  have low2Bound : Fields.inlet E (u+2) K≤1 :=
+    Physical.inlet_bound E laws (u+2) K (by omega)
+  have low3Bound : Fields.inlet E (u+3) K≤1 :=
+    Physical.inlet_bound E laws (u+3) K (by omega)
+  have leftLow2Bound : Fields.inlet E (u+2) (K-1)≤1 :=
+    Physical.inlet_bound E laws (u+2) (K-1) (by omega)
+  have low2Equation : Fields.inlet E (u+2) K=
+      (Fields.column E (u+2) (K-1)+Fields.inlet E (u+2) (K-1))/10 := by
+    simpa only [rightIndex] using
+      Physical.inlet_step E laws (u+2) (K-1) (by omega) (by omega) (by omega)
+  have evenGrowth2 : growth (u+2)=1 := by unfold growth; omega
+  have evenStep : Fields.column E (u+3) K=
+      (17+Fields.inlet E (u+2) K)%10+
+      (Fields.column E (u+2) (K-1)+1)%10 := by
+    have e : Fields.column E (u+3) K=
+        (Fields.column E (u+2) K+Fields.inlet E (u+2) K)%10+
+        (Fields.column E (u+2) (K-growth (u+2))+
+          Fields.high E (u+2) (K-growth (u+2)+1))%10 := by
+      simpa only [Nat.add_assoc] using
+        Physical.column_step E laws (u+2) K (by omega) (by omega) (by omega)
+          (by simpa only [Nat.add_assoc] using (show origin (u+3)≤K by omega))
+    simpa only [inner2,innerHigh2,evenGrowth2,rightIndex] using e
+  have middle : Fields.column E (u+3) K=7 ∨
+      Fields.column E (u+3) K=8 := by
+    rcases left2 with nine | zero
+    · rw [nine] at evenStep
+      clear laws
+      omega
+    · rw [zero] at low2Equation evenStep
+      clear laws
+      omega
+  have innerHigh3 : Fields.high E (u+3) K=0 := by
+    have e : Fields.high E (u+3) K=
+        (Fields.column E (u+3) K+Fields.high E (u+3) (K+1))/10 :=
+      Physical.high_step E laws (u+3) K (by omega) (by omega) (by omega)
+    have b : Fields.high E (u+3) (K+1)≤1 :=
+      Physical.high_bound E laws (u+3) (K+1) (by omega)
+    clear laws
+    omega
+  have outerHigh3 : Fields.high E (u+3) (K+1)=1 := by
+    have e : Fields.high E (u+3) (K+1)=
+        (Fields.column E (u+3) (K+1)+Fields.high E (u+3) (K+2))/10 :=
+      Physical.high_step E laws (u+3) (K+1) (by omega) (by omega) (by omega)
+    have b : Fields.high E (u+3) (K+2)≤1 :=
+      Physical.high_bound E laws (u+3) (K+2) (by omega)
+    rw [outer3] at e
+    clear laws
+    omega
+  have oddGrowth3 : growth (u+3)=0 := by unfold growth; omega
+  have oddStep : Fields.column E (u+4) K=
+      (Fields.column E (u+3) K+Fields.inlet E (u+3) K)%10+
+      (Fields.column E (u+3) K+1)%10 := by
+    have e : Fields.column E (u+4) K=
+        (Fields.column E (u+3) K+Fields.inlet E (u+3) K)%10+
+        (Fields.column E (u+3) (K-growth (u+3))+
+          Fields.high E (u+3) (K-growth (u+3)+1))%10 := by
+      simpa only [Nat.add_assoc] using
+        Physical.column_step E laws (u+3) K (by omega) (by omega) (by omega)
+          (by simpa only [Nat.add_assoc] using (show origin (u+4)≤K by omega))
+    simpa only [oddGrowth3,Nat.sub_zero,outerHigh3] using e
+  have sevenLow : Fields.column E (u+3) K=7 →
+      Fields.inlet E (u+3) K=1 := by
+    intro seven
+    have leftNine : Fields.column E (u+2) (K-1)=9 := by
+      rcases left2 with nine | zero
+      · exact nine
+      · rw [zero] at low2Equation evenStep
+        have impossible : False := by clear laws; omega
+        exact impossible.elim
+    have low2 : Fields.inlet E (u+2) K=0 := by
+      rw [leftNine,seven] at evenStep
+      clear laws
+      omega
+    by_cases one : Fields.inlet E (u+3) K=1
+    · exact one
+    · have low3 : Fields.inlet E (u+3) K=0 := by clear laws; omega
+      have a0 : normalizeCoefficient 0 (Fields.column (edge228 Q) (u+2) (K-1))=9 := by
+        change Fields.column E (u+2) (K-1)=9
+        exact leftNine
+      have l0 : normalizeInlet 0 (Fields.inlet (edge228 Q) (u+2) (K-1+1))=0 := by
+        change Fields.inlet E (u+2) (K-1+1)=0
+        simpa only [rightIndex] using low2
+      have h0 : normalizeInlet 0 (Fields.high (edge228 Q) (u+2) (K-1+1))=1 := by
+        change Fields.high E (u+2) (K-1+1)=1
+        simpa only [rightIndex] using innerHigh2
+      have l1 : normalizeInlet 0
+          (Fields.inlet (edge228 Q) (u+2+1) (K-1+1))=0 := by
+        change Fields.inlet E (u+2+1) (K-1+1)=0
+        simpa only [rightIndex,Nat.add_assoc] using low3
+      have h1 : normalizeInlet 0
+          (Fields.high (edge228 Q) (u+2+1) (K-1+1))=0 := by
+        change Fields.high E (u+2+1) (K-1+1)=0
+        simpa only [rightIndex,Nat.add_assoc] using innerHigh3
+      have forbidden := NinePairAdjacentBoundary.first228_no_normalized_adjacent_ports
+        Q hQ 0 (u+2) (K-1) (by omega) (by omega) (by omega) a0 l0 h0 l1 h1
+      exact forbidden.elim
+  have fourthRange : 16≤Fields.column E (u+4) K ∧
+      Fields.column E (u+4) K≤18 := by
+    rcases middle with seven | eight
+    · have one := sevenLow seven
+      rw [seven,one] at oddStep
+      clear laws
+      constructor <;> omega
+    · rw [eight] at oddStep
+      clear laws
+      constructor <;> omega
+  have outerLow4 : Fields.inlet E (u+4) (K+1)=1 := by
+    have e : Fields.inlet E (u+4) (K+1)=
+        (Fields.column E (u+4) K+Fields.inlet E (u+4) K)/10 :=
+      Physical.inlet_step E laws (u+4) K (by omega) (by omega) (by omega)
+    have b : Fields.inlet E (u+4) K≤1 :=
+      Physical.inlet_bound E laws (u+4) K (by omega)
+    clear laws
+    omega
+  have outerHigh4 : Fields.high E (u+4) (K+1)=0 := by
+    have e : Fields.high E (u+4) (K+1)=
+        (Fields.column E (u+4) (K+1)+Fields.high E (u+4) (K+2))/10 :=
+      Physical.high_step E laws (u+4) (K+1) (by omega) (by omega) (by omega)
+    have b : Fields.high E (u+4) (K+2)≤1 :=
+      Physical.high_bound E laws (u+4) (K+2) (by omega)
+    rw [outer4] at e
+    clear laws
+    omega
+  have evenGrowth4 : growth (u+4)=1 := by unfold growth; omega
+  have forwardStep : Fields.column E (u+5) (K+1)=
+      9+Fields.column E (u+4) K%10 := by
+    have e : Fields.column E (u+5) (K+1)=
+        (Fields.column E (u+4) (K+1)+Fields.inlet E (u+4) (K+1))%10+
+        (Fields.column E (u+4) (K+1-growth (u+4))+
+          Fields.high E (u+4) (K+1-growth (u+4)+1))%10 := by
+      simpa only [Nat.add_assoc] using
+        Physical.column_step E laws (u+4) (K+1) (by omega) hw (by omega)
+          (by simpa only [Nat.add_assoc] using (show origin (u+5)≤K+1 by omega))
+    simpa only [evenGrowth4,Nat.add_sub_cancel,outer4,outerLow4,outerHigh4,Nat.add_zero] using e
+  rcases middle with seven | eight
+  · have one := sevenLow seven
+    have inner : Fields.column E (u+4) K=16 := by
+      simpa only [seven,one] using oddStep
+    exact Or.inl ⟨seven,one,inner,by simpa only [inner] using forwardStep⟩
+  · by_cases zero : Fields.inlet E (u+3) K=0
+    · have inner : Fields.column E (u+4) K=17 := by
+        simpa only [eight,zero] using oddStep
+      exact Or.inr (Or.inl ⟨eight,zero,inner,by simpa only [inner] using forwardStep⟩)
+    · have one : Fields.inlet E (u+3) K=1 := by clear laws; omega
+      have inner : Fields.column E (u+4) K=18 := by
+        simpa only [eight,one] using oddStep
+      exact Or.inr (Or.inr ⟨eight,one,inner,by simpa only [inner] using forwardStep⟩)
+
+/-- The original nine observed rows force this forward fork; every field
+appearing in the conclusion is still inside the original Window. -/
+theorem letter_one_two_forward_columns
+    {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (t : Nat)
+    (hp : (s+t)%6=1) (hr : t+8≤n+1)
+    (word1 : ∀ j : Fin 6,
+      Fields.column (edge228 Q) (s+t+j.val) (K+2)=signal (1 : Letter) j.val)
+    (word2 : ∀ j : Fin 3,
+      Fields.column (edge228 Q) (s+t+6+j.val) (K+2)=signal (2 : Letter) j.val) :
+    (Fields.column (edge228 Q) (s+t+6) K=7 ∧
+     Fields.inlet (edge228 Q) (s+t+6) K=1 ∧
+     Fields.column (edge228 Q) (s+t+7) K=16 ∧
+     Fields.column (edge228 Q) (s+t+8) (K+1)=15) ∨
+    (Fields.column (edge228 Q) (s+t+6) K=8 ∧
+     Fields.inlet (edge228 Q) (s+t+6) K=0 ∧
+     Fields.column (edge228 Q) (s+t+7) K=17 ∧
+     Fields.column (edge228 Q) (s+t+8) (K+1)=16) ∨
+    (Fields.column (edge228 Q) (s+t+6) K=8 ∧
+     Fields.inlet (edge228 Q) (s+t+6) K=1 ∧
+     Fields.column (edge228 Q) (s+t+7) K=18 ∧
+     Fields.column (edge228 Q) (s+t+8) (K+1)=17) := by
+  obtain ⟨_,_,_,outer3,outer4,_,_,_,_⟩ :=
+    letter_one_two_inward_column h t hp hr word1 word2
+  obtain ⟨_,_,inner2,_,_,_,innerHigh2,_⟩ :=
+    letter_one_two_deeper_column h t hp hr word1 word2
+  have third := letter_one_two_third_column h t hp hr word1 word2
+  have left2 : Fields.column (edge228 Q) (s+t+5) (K-1)=9 ∨
+      Fields.column (edge228 Q) (s+t+5) (K-1)=0 :=
+    third.elim (fun v => Or.inl v.2.2) (fun v => Or.inr v.2.2)
+  have margins : ∀ i, 2≤i → i≤5 → origin (s+t+3+i)+2≤K := by
+    intro i hi hi'
+    simpa only [Nat.add_assoc] using h.margin (t+3+i) (by omega)
+  have fork := actual_forward_fork Q h.cap (s+t+3) K (by omega)
+    (by have := h.width; omega) margins
+    (by simpa only [Nat.add_assoc] using inner2)
+    (by simpa only [Nat.add_assoc] using innerHigh2)
+    (by simpa only [Nat.add_assoc] using outer3)
+    (by simpa only [Nat.add_assoc] using outer4)
+    (by simpa only [Nat.add_assoc] using left2)
+  simpa only [Nat.add_assoc] using fork
+
+/-- The next first-inward coefficient is in the exact interval 15..17.
+This is a necessary physical condition, not an exclusion of every lift. -/
+theorem letter_one_two_forward_range
+    {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (t : Nat)
+    (hp : (s+t)%6=1) (hr : t+8≤n+1)
+    (word1 : ∀ j : Fin 6,
+      Fields.column (edge228 Q) (s+t+j.val) (K+2)=signal (1 : Letter) j.val)
+    (word2 : ∀ j : Fin 3,
+      Fields.column (edge228 Q) (s+t+6+j.val) (K+2)=signal (2 : Letter) j.val) :
+    15≤Fields.column (edge228 Q) (s+t+8) (K+1) ∧
+      Fields.column (edge228 Q) (s+t+8) (K+1)≤17 := by
+  have fork := letter_one_two_forward_columns h t hp hr word1 word2
+  rcases fork with one | two | three <;> constructor <;> omega
+
+#print axioms letter_one_two_forward_columns
+#print axioms letter_one_two_forward_range
+end UniformSixRelaxationProbe.StationaryMixedForwardPorts

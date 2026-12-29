@@ -1,0 +1,193 @@
+import P196.UniformSixRelaxationProbe.Query22StationaryInteriorWord
+import P196.UniformSixRelaxationProbe.Query22StationaryConstantThreeRestriction
+
+/-! A finite physical localization using the existing four-block dichotomy.
+Three consecutive letter-three blocks are excluded at their actual coordinates.
+The remaining local alternatives are a reference block, a one-two-one window,
+or a three-two pair. Both nonreference physical alternatives remain open. -/
+namespace UniformSixRelaxationProbe.Query22StationarySixBlockLocalization
+open Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift
+open N228Construction N76UniformTwoCap N76PhysicalBridge
+open SpatialFourRigidity.PeriodFree
+open StationarySparseReference (Window)
+open StationarySignal (Letter signal)
+open Query22StationaryLetterAdjacency (Allowed)
+open Query22StationaryInteriorWord
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- Full observations in one unchanged physical column. -/
+def Samples (Q : Nat → List Nat) (s K t : Nat) (a : Letter) : Prop :=
+  ∀ k : Fin 6,
+    Fields.column (edge228 Q) (s+t+k.val) (K+2)=signal a k.val
+
+private theorem after_three (a : Letter) (relation : Allowed (3 : Letter) a)
+    (nonzero : a≠(0 : Letter)) : a=(2 : Letter) ∨ a=(3 : Letter) := by
+  have nonone : a≠(1 : Letter) := by
+    change a≠(1 : Letter) ∨ (3 : Letter)=(0 : Letter) ∨
+      (3 : Letter)=(2 : Letter) at relation
+    rcases relation with h | h | h
+    · exact h
+    · have value := congrArg Fin.val h
+      change (3 : Nat)=0 at value
+      omega
+    · have value := congrArg Fin.val h
+      change (3 : Nat)=2 at value
+      omega
+  have nz : a.val≠0 := by
+    intro value
+    exact nonzero (Fin.ext value)
+  have no : a.val≠1 := by
+    intro value
+    exact nonone (Fin.ext value)
+  have bound := a.isLt
+  have choices : a.val=2 ∨ a.val=3 := by omega
+  rcases choices with h | h
+  · exact Or.inl (Fin.ext h)
+  · exact Or.inr (Fin.ext h)
+
+/-- Preserve the accepted left boundary4. The stronger adjacent relation is
+still guarded by the actual pair start5; the triple restriction has no new
+left-clearance premise. -/
+theorem physical_finite_guarded_word_no_three {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (L B : Nat) (phase : (s+L)%6=1)
+    (left : 4≤L) (right : L+6*B+8≤n) :
+    ∃ u : Nat → Letter,
+      (∀ b, b<B → ∀ k : Fin 6,
+        Fields.column (edge228 Q) (s+L+6*b+k.val) (K+2)=signal (u b) k.val) ∧
+      (∀ b, b+1<B → 5≤L+6*b → InteriorAllowed (u b) (u (b+1))) ∧
+      (∀ b, b+2<B →
+        ¬(u b=(3 : Letter) ∧ u (b+1)=(3 : Letter) ∧ u (b+2)=(3 : Letter))) := by
+  obtain ⟨u,observed,relations⟩ := physical_finite_guarded_word h L B phase left right
+  refine ⟨u,observed,relations,?_⟩
+  intro b hb triple
+  rcases triple with ⟨h0,h1,h2⟩
+  apply Query22StationaryConstantThreeRestriction.physical_three_three_three_impossible
+    h (L+6*b) (by omega) (by omega)
+  · intro k
+    have read := observed b (by omega) k
+    have coordinate : s+L+6*b+k.val=s+(L+6*b)+k.val := by omega
+    rw [coordinate,h0] at read
+    exact read
+  · intro k
+    have read := observed (b+1) (by omega) k
+    have coordinate : s+L+6*(b+1)+k.val=s+(L+6*b)+6+k.val := by omega
+    rw [coordinate,h1] at read
+    exact read
+  · intro k
+    have read := observed (b+2) hb k
+    have coordinate : s+L+6*(b+2)+k.val=s+(L+6*b)+12+k.val := by omega
+    rw [coordinate,h2] at read
+    exact read
+
+private theorem three_escape (u : Nat → Letter) (B b : Nat) (room : b+2<B)
+    (relations : ∀ j, j+1<B → InteriorAllowed (u j) (u (j+1)))
+    (noThree : ∀ j, j+2<B →
+      ¬(u j=(3 : Letter) ∧ u (j+1)=(3 : Letter) ∧ u (j+2)=(3 : Letter)))
+    (first : u b=(3 : Letter)) :
+    (∃ j, j<B ∧ u j=(0 : Letter)) ∨
+    (∃ j, j+1<B ∧ u j=(3 : Letter) ∧ u (j+1)=(2 : Letter)) := by
+  by_cases zero1 : u (b+1)=(0 : Letter)
+  · exact Or.inl ⟨b+1,by omega,zero1⟩
+  have firstRelation := (relations b (by omega)).1
+  rw [first] at firstRelation
+  rcases after_three (u (b+1)) firstRelation zero1 with two1 | three1
+  · exact Or.inr ⟨b,by omega,first,two1⟩
+  by_cases zero2 : u (b+2)=(0 : Letter)
+  · exact Or.inl ⟨b+2,room,zero2⟩
+  have secondRelation := (relations (b+1) (by omega)).1
+  have coordinate : b+1+1=b+2 := by omega
+  rw [coordinate,three1] at secondRelation
+  rcases after_three (u (b+2)) secondRelation zero2 with two2 | three2
+  · refine Or.inr ⟨b+1,by omega,three1,?_⟩
+    simpa only [coordinate] using two2
+  · exact False.elim (noThree b room ⟨first,three1,three2⟩)
+
+/-- This is a finite consequence of the already proved four-block dichotomy.
+It neither classifies physical realizations nor repeats its finite search. -/
+theorem six_block_localization (u : Nat → Letter)
+    (relations : ∀ b, b+1<6 → InteriorAllowed (u b) (u (b+1)))
+    (noThree : ∀ b, b+2<6 →
+      ¬(u b=(3 : Letter) ∧ u (b+1)=(3 : Letter) ∧ u (b+2)=(3 : Letter))) :
+    (∃ b, b<6 ∧ u b=(0 : Letter)) ∨
+    (∃ b, b<2 ∧ u b=(1 : Letter) ∧ u (b+1)=(2 : Letter) ∧ u (b+2)=(1 : Letter)) ∨
+    (∃ b, b+1<6 ∧ u b=(3 : Letter) ∧ u (b+1)=(2 : Letter)) := by
+  have consume (b : Nat) (hb : b<4) (alternative : ReferenceOrThree (u b)) :
+      (∃ j, j<6 ∧ u j=(0 : Letter)) ∨
+      (∃ j, j<2 ∧ u j=(1 : Letter) ∧ u (j+1)=(2 : Letter) ∧ u (j+2)=(1 : Letter)) ∨
+      (∃ j, j+1<6 ∧ u j=(3 : Letter) ∧ u (j+1)=(2 : Letter)) := by
+    rcases alternative with zero | three
+    · exact Or.inl ⟨b,by omega,zero⟩
+    · rcases three_escape u 6 b (by omega) relations noThree three with reference | pair
+      · exact Or.inl reference
+      · exact Or.inr (Or.inr pair)
+  have alternatives := four_block_dichotomy (u 0) (u 1) (u 2) (u 3)
+    (relations 0 (by decide)) (relations 1 (by decide)) (relations 2 (by decide))
+  rcases alternatives with r0 | r1 | r2 | r3 | p0 | p1
+  · exact consume 0 (by decide) r0
+  · exact consume 1 (by decide) r1
+  · exact consume 2 (by decide) r2
+  · exact consume 3 (by decide) r3
+  · exact Or.inr (Or.inl ⟨0,by decide,p0.1,p0.2.1,p0.2.2⟩)
+  · exact Or.inr (Or.inl ⟨1,by decide,p1.1,p1.2.1,p1.2.2⟩)
+
+/-- All six letters belong to the same actual Window and column. -/
+theorem physical_six_block_localization {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (L : Nat) (phase : (s+L)%6=1)
+    (left : 5≤L) (right : L+44≤n) :
+    ∃ u : Nat → Letter,
+      (∀ b, b<6 → ∀ k : Fin 6,
+        Fields.column (edge228 Q) (s+L+6*b+k.val) (K+2)=signal (u b) k.val) ∧
+      ((∃ b, b<6 ∧ u b=(0 : Letter)) ∨
+       (∃ b, b<2 ∧ u b=(1 : Letter) ∧ u (b+1)=(2 : Letter) ∧ u (b+2)=(1 : Letter)) ∨
+       (∃ b, b+1<6 ∧ u b=(3 : Letter) ∧ u (b+1)=(2 : Letter))) := by
+  obtain ⟨u,observed,relations,noThree⟩ :=
+    physical_finite_guarded_word_no_three h L 6 phase (by omega) (by omega)
+  exact ⟨u,observed,six_block_localization u
+    (fun b hb => relations b hb (by omega)) noThree⟩
+
+/-- The local alternatives expose full actual samples and the exact guards
+needed by the separate one-two-one and three-two physical analyses. -/
+theorem physical_six_block_critical_windows {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (L : Nat) (phase : (s+L)%6=1)
+    (left : 5≤L) (right : L+44≤n) :
+    (∃ b, b<6 ∧ Samples Q s K (L+6*b) (0 : Letter)) ∨
+    (∃ b, b<2 ∧ (s+(L+6*b))%6=1 ∧ (L+6*b)+17≤n+1 ∧
+      Samples Q s K (L+6*b) (1 : Letter) ∧
+      Samples Q s K (L+6*b+6) (2 : Letter) ∧
+      Samples Q s K (L+6*b+12) (1 : Letter)) ∨
+    (∃ b, b+1<6 ∧ (s+(L+6*b))%6=1 ∧ 4≤L+6*b ∧ (L+6*b)+16≤n ∧
+      Samples Q s K (L+6*b) (3 : Letter) ∧
+      Samples Q s K (L+6*b+6) (2 : Letter)) := by
+  obtain ⟨u,observed,alternatives⟩ := physical_six_block_localization h L phase left right
+  have sample (b : Nat) (hb : b<6) (a : Letter) (letter : u b=a) :
+      Samples Q s K (L+6*b) a := by
+    intro k
+    have read := observed b hb k
+    have coordinate : s+L+6*b+k.val=s+(L+6*b)+k.val := by omega
+    rw [coordinate,letter] at read
+    exact read
+  rcases alternatives with ⟨b,hb,zero⟩ | ⟨b,hb,one,two,lastOne⟩ | ⟨b,hb,three,two⟩
+  · exact Or.inl ⟨b,hb,sample b hb 0 zero⟩
+  · refine Or.inr (Or.inl ⟨b,hb,by omega,by omega,sample b (by omega) 1 one,?_,?_⟩)
+    · have read := sample (b+1) (by omega) 2 two
+      have coordinate : L+6*(b+1)=L+6*b+6 := by omega
+      rw [coordinate] at read
+      exact read
+    · have read := sample (b+2) (by omega) 1 lastOne
+      have coordinate : L+6*(b+2)=L+6*b+12 := by omega
+      rw [coordinate] at read
+      exact read
+  · refine Or.inr (Or.inr ⟨b,hb,by omega,by omega,by omega,sample b (by omega) 3 three,?_⟩)
+    have read := sample (b+1) hb 2 two
+    have coordinate : L+6*(b+1)=L+6*b+6 := by omega
+    rw [coordinate] at read
+    exact read
+
+#print axioms physical_finite_guarded_word_no_three
+#print axioms six_block_localization
+#print axioms physical_six_block_localization
+#print axioms physical_six_block_critical_windows
+end UniformSixRelaxationProbe.Query22StationarySixBlockLocalization

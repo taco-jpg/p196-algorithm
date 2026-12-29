@@ -1,0 +1,268 @@
+import P196.UniformSixRelaxationProbe.StationaryActualBoundaryStrip
+import P196.UniformSixRelaxationProbe.StationaryOriginZeroOne
+
+/-! Actual boundary obstruction for the retained clock0 sixteen branch.
+All strip and outer-column observations belong to one First228 stream.
+The outer carries are obtained in chronological order before using the
+accepted eight-step strip theorem. No reference Window is assumed. -/
+namespace UniformSixRelaxationProbe.StationaryActualBoundarySixteen
+open Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift
+open N228Construction N76UniformTwoCap N76PhysicalBridge N76UniformCapGluing
+open SpatialFourRigidity.PeriodFree
+open StationaryNineOneBoundarySixteen
+open StationaryActualBoundaryStrip
+open Query22C0SecondPlacementHalfCycleExclusion (displacement_clock_remainder)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 12000
+set_option maxHeartbeats 500000
+
+macro "actualSixteenStripSupplier" decl:ident : term =>
+  pure (Lean.mkIdent
+    (Lean.Name.str (Lean.Name.str (Lean.Name.str
+      (Lean.Name.num "_root_._private.P196.UniformSixRelaxationProbe.StationaryActualBoundaryStrip".toName 0)
+      "UniformSixRelaxationProbe") "StationaryActualBoundaryStrip") decl.getId.toString))
+
+private def previous (j : Nat) : Nat :=
+  (outerBands.getD (j%8) []).getD 19 0
+
+private def inlet (j : Nat) : Nat := previous j/10
+
+private theorem previous_carry (j pin : Nat) (bit : pin<=1) :
+    (previous j+pin)/10=inlet j := by
+  have phases : j%8=0 \/ j%8=1 \/ j%8=2 \/ j%8=3 \/
+      j%8=4 \/ j%8=5 \/ j%8=6 \/ j%8=7 := by omega
+  rcases phases with p | p | p | p | p | p | p | p
+  all_goals simp only [inlet,previous,p]
+  all_goals omega
+
+private theorem boundary_ports (Q : Nat -> List Nat) (cap : First228 Q)
+    (u j : Nat) (clock : u%152=0) (small : j<=11)
+    (width : origin u<(Q 0).length) :
+    StationaryWall.prev (edge228 Q (u+j)) (origin u-origin (u+j))=previous j /\
+    Fields.inlet (edge228 Q) (u+j) (origin u)=inlet j := by
+  have stable : origin (u+j)=origin u :=
+    (originZeroSupplier same_origin) u j (by omega)
+  have phase : (u+j)%8=j%8 := by omega
+  have atBoundary : origin u-origin (u+j)=0 := by rw [stable]; omega
+  have predecessor : StationaryWall.prev (edge228 Q (u+j))
+      (origin u-origin (u+j))=previous j := by
+    rw [atBoundary]
+    change (outerBands.getD ((u+j)%8) []).getD 19 0=previous j
+    rw [phase]
+    rfl
+  have spec := StationaryWall.prev_spec Q cap (u+j)
+    (origin u-origin (u+j))
+    (physical_index Q _ (u+j) (origin u)
+      (First228Fields.first228_width_at_least Q cap) width)
+  have bit := spec.2.1
+  have eq := spec.2.2
+  change Fields.inlet (edge228 Q) (u+j) (origin u)=
+    (StationaryWall.prev (edge228 Q (u+j)) (origin u-origin (u+j))+
+      StationaryWall.pin (edge228 Q (u+j)) (origin u-origin (u+j)))/10 at eq
+  rw [predecessor] at eq
+  exact ⟨predecessor,eq.trans (previous_carry j _ bit)⟩
+
+private theorem first_strip (a : Nat) (bit : a<=1) :
+    evenStep 13 1 a ⟨16,9,0⟩=⟨11,6,10⟩ := by
+  have choices : a=0 \/ a=1 := by omega
+  rcases choices with rfl | rfl <;> decide
+
+private theorem third_strip (a : Nat) (bit : a<=1) :
+    evenStep 4 0 a ⟨3,14,0⟩=⟨7,8,5⟩ := by
+  have choices : a=0 \/ a=1 := by omega
+  rcases choices with rfl | rfl <;> decide
+
+/-- The precise actual clock0 branch needed by the original NineOne
+physical caller is impossible. The two outer observations are retained
+explicitly here; the original caller already supplies both. -/
+theorem first228_clock_zero_sixteen_strip_impossible
+    (Q : Nat -> List Nat) (cap : First228 Q) (u : Nat)
+    (clock : u%152=0) (width : origin u+3<(Q 0).length)
+    (sixteen : Fields.column (edge228 Q) u (origin u)=16)
+    (nine : Fields.column (edge228 Q) u (origin u+1)=9)
+    (zero : Fields.column (edge228 Q) u (origin u+2)=0)
+    (one : Fields.column (edge228 Q) (u+1) (origin u+3)=1)
+    (three : Fields.column (edge228 Q) (u+3) (origin u+3)=3) : False := by
+  let E := edge228 Q
+  let c := origin u
+  let r := fun j => actualStrip Q (u+j) c
+  let a := fun j => Fields.high E (u+j) (c+3)
+  let z := fun j => Fields.high E (u+j) (c+4)
+  let T := fun j => Fields.column E (u+j) (c+3)
+  let l := fun j => Fields.inlet E (u+j) (c+3)
+  have law := First228Fields.first228_column_laws Q cap (u+14)
+  have stable (j : Nat) (bound : j<=13) : origin (u+j)=c :=
+    (originZeroSupplier same_origin) u j (by omega)
+  have margin (j : Nat) (bound : j<=13) : origin (u+j)<=c := by
+    simpa only [stable j bound] using (Nat.le_refl c)
+  have ports (j : Nat) (bound : j<=11) := boundary_ports Q cap u j clock bound (by omega)
+  have bitA (j : Nat) (bound : j<=11) : a j<=1 :=
+    Physical.high_bound E law (u+j) (c+3) (by omega)
+  have bitZ (j : Nat) (bound : j<=7) : z j<=1 :=
+    Physical.high_bound E law (u+j) (c+4) (by omega)
+  have highT (j : Nat) (bound : j<=7) : a j=(T j+z j)/10 := by
+    have eq := Physical.high_step E law (u+j) (c+3) (by omega) width (by
+      have m := margin j (by omega)
+      omega)
+    rw [show c+3+1=c+4 by omega] at eq
+    exact eq
+  have lowT (j : Nat) (bound : j<=7) :
+      l j=((r j).u+lowU (r j) (inlet j))/10 := by
+    have lu := ((actualSixteenStripSupplier actual_ports) Q cap (u+j) c
+      (by omega) (margin j (by omega))).2.2.2.2
+    rw [(ports j (by omega)).2] at lu
+    have eq := Physical.inlet_step E law (u+j) (c+2)
+      (by omega) (by omega) (by have m := margin j (by omega); omega)
+    rw [show c+2+1=c+3 by omega,lu] at eq
+    exact eq
+  have evenR (j : Nat) (bound : j<=11) (even : j%2=0) :
+      r (j+1)=evenStep (previous j) (inlet j) (a j) (r j) := by
+    have step := physical_even_step Q cap (u+j) c (by omega)
+      (margin j (by omega))
+      (by simpa only [Nat.add_assoc] using margin (j+1) (by omega))
+      (by omega)
+    rw [(ports j bound).1,(ports j bound).2] at step
+    simpa only [r,a,Nat.add_assoc] using step
+  have oddR (j : Nat) (bound : j<=11) (odd : j%2≠0) :
+      r (j+1)=oddStep (inlet j) (a j) (r j) := by
+    have step := physical_odd_step Q cap (u+j) c (by omega)
+      (margin j (by omega))
+      (by simpa only [Nat.add_assoc] using margin (j+1) (by omega))
+      (by omega)
+    rw [(ports j bound).2] at step
+    simpa only [r,a,Nat.add_assoc] using step
+  have evenT (j : Nat) (bound : j<=6) (even : j%2=0) :
+      T (j+1)=(T j+l j)%10+((r j).u+a j)%10 := by
+    have step := Physical.column_step E law (u+j) (c+3)
+      (by omega) width
+      (by have m := margin j (by omega); omega)
+      (by have m := margin (j+1) (by omega); simpa only [Nat.add_assoc] using (show origin (u+(j+1))<=c+3 by omega))
+    have g : growth (u+j)=1 := by unfold growth; omega
+    rw [g,show c+3-1=c+2 by omega,show c+2+1=c+3 by omega] at step
+    simpa only [T,l,r,a,actualStrip,Nat.add_assoc] using step
+  have oddT (j : Nat) (bound : j<=5) (odd : j%2≠0) :
+      T (j+1)=(T j+l j)%10+(T j+z j)%10 := by
+    have step := Physical.column_step E law (u+j) (c+3)
+      (by omega) width
+      (by have m := margin j (by omega); omega)
+      (by have m := margin (j+1) (by omega); simpa only [Nat.add_assoc] using (show origin (u+(j+1))<=c+3 by omega))
+    have g : growth (u+j)=0 := by unfold growth; omega
+    rw [g,Nat.sub_zero,show c+3+1=c+4 by omega] at step
+    simpa only [T,l,z,Nat.add_assoc] using step
+  have start : r 0=⟨16,9,0⟩ := by
+    simp only [r,actualStrip,c,Nat.add_zero,sixteen,nine,zero]
+  have t1 : T 1=1 := one
+  have t3 : T 3=3 := three
+  have a1 : a 1=0 := by
+    have eq := highT 1 (by decide)
+    have bit := bitZ 1 (by decide)
+    rw [t1] at eq
+    omega
+  have e0 := evenR 0 (by decide) (by decide)
+  have e1 := oddR 1 (by decide) (by decide)
+  have e2 := evenR 2 (by decide) (by decide)
+  have e3 := oddR 3 (by decide) (by decide)
+  have e4 := evenR 4 (by decide) (by decide)
+  have e5 := oddR 5 (by decide) (by decide)
+  have e6 := evenR 6 (by decide) (by decide)
+  have e7 := oddR 7 (by decide) (by decide)
+  have r1 : r 1=⟨11,6,10⟩ := by
+    have eq : r 1=evenStep 13 1 (a 0) ⟨16,9,0⟩ := by
+      simpa only [previous,inlet,start] using e0
+    exact eq.trans (first_strip (a 0) (bitA 0 (by decide)))
+  have r2 : r 2=⟨3,14,0⟩ := by
+    simpa only [inlet,previous,r1,a1,oddStep,highU,highV,lowV,lowU] using e1
+  have r3 : r 3=⟨7,8,5⟩ := by
+    have eq : r 3=evenStep 4 0 (a 2) ⟨3,14,0⟩ := by
+      simpa only [previous,inlet,r2] using e2
+    exact eq.trans (third_strip (a 2) (bitA 2 (by decide)))
+  have a3 : a 3=0 := by
+    have eq := highT 3 (by decide)
+    have bit := bitZ 3 (by decide)
+    rw [t3] at eq
+    omega
+  have low3 : l 3=0 := by
+    simpa only [inlet,previous,r3,lowU,lowV] using lowT 3 (by decide)
+  have step3 : T 4=(3+0)%10+(3+z 3)%10 := by
+    simpa only [t3,low3] using oddT 3 (by decide) (by decide)
+  have range4 : 6<=T 4 /\ T 4<=7 := by
+    have bit := bitZ 3 (by decide)
+    omega
+  have a4 : a 4=0 := by
+    have eq := highT 4 (by decide)
+    have bit := bitZ 4 (by decide)
+    omega
+  have r4 : r 4=⟨15,16,10⟩ := by
+    simpa only [inlet,previous,r3,a3,oddStep,highU,highV,lowV,lowU] using e3
+  have low4 : l 4=1 := by
+    simpa only [inlet,previous,r4,lowU,lowV] using lowT 4 (by decide)
+  have step4 : T 5=(T 4+1)%10+(10+a 4)%10 := by
+    simpa only [low4,r4] using evenT 4 (by decide) (by decide)
+  have range5 : 7<=T 5 /\ T 5<=8 := by
+    have eq := step4
+    rw [a4] at eq
+    omega
+  have a5 : a 5=0 := by
+    have eq := highT 5 (by decide)
+    have bit := bitZ 5 (by decide)
+    omega
+  have r5 : r 5=⟨7,13,8⟩ := by
+    simpa only [inlet,previous,r4,a4,evenStep,highW,highV,highU,lowV,lowU] using e4
+  have low5 : l 5=0 := by
+    simpa only [inlet,previous,r5,lowU,lowV] using lowT 5 (by decide)
+  have step5 : T 6=(T 5+0)%10+(T 5+z 5)%10 := by
+    simpa only [low5] using oddT 5 (by decide) (by decide)
+  have range6 : 14<=T 6 /\ T 6<=17 := by
+    have bit := bitZ 5 (by decide)
+    omega
+  have a6 : a 6=1 := by
+    have eq := highT 6 (by decide)
+    have bit := bitZ 6 (by decide)
+    omega
+  have r6 : r 6=⟨16,6,17⟩ := by
+    simpa only [inlet,previous,r5,a5,oddStep,highU,highV,lowV,lowU] using e5
+  have low6 : l 6=1 := by
+    simpa only [inlet,previous,r6,lowU,lowV] using lowT 6 (by decide)
+  have step6 : T 7=(T 6+1)%10+(17+a 6)%10 := by
+    simpa only [low6,r6] using evenT 6 (by decide) (by decide)
+  have chain := outer_high_chain (T 4) (T 5) (T 6) (T 7)
+    (a 3) (a 4) (a 5) (a 6) (a 7) (z 3) (z 4) (z 5) (z 6) (z 7)
+    (bitZ 3 (by decide)) (bitZ 4 (by decide)) (bitZ 5 (by decide))
+    (bitZ 6 (by decide)) (bitZ 7 (by decide))
+    (by simpa only [t3] using highT 3 (by decide)) step3
+    (highT 4 (by decide)) step4 (highT 5 (by decide)) step5
+    (highT 6 (by decide)) step6 (highT 7 (by decide))
+  have a7 : a 7=1 := chain.2.2.2.2
+  have at8 := clock_zero_sixteen_to_eight
+    (r 1) (r 2) (r 3) (r 4) (r 5) (r 6) (r 7) (r 8)
+    (a 0) (a 2) (bitA 0 (by decide)) (bitA 2 (by decide))
+    (by simpa only [previous,inlet,start] using e0)
+    (by simpa only [previous,inlet,a1] using e1)
+    (by simpa only [previous,inlet] using e2)
+    (by simpa only [previous,inlet,a3] using e3)
+    (by simpa only [previous,inlet,a4] using e4)
+    (by simpa only [previous,inlet,a5] using e5)
+    (by simpa only [previous,inlet,a6] using e6)
+    (by simpa only [previous,inlet,a7] using e7)
+  have positive : 0<displacement (u+12)%20 := by
+    rw [displacement_clock_remainder,show (u+12)%152=12 by omega]
+    decide
+  have boundaryPrefix :=
+    (originSixAccepted StationaryRightReferenceDeeperClearance prefix_read) Q (u+12) 0 positive
+  have finish : (r 12).w=2 := by
+    have phase : (u+12)%8=4 := by omega
+    have same := stable 12 (by decide)
+    simpa only [r,actualStrip,same,phase,Nat.add_zero] using boundaryPrefix
+  exact clock_eight_to_twelve_impossible (r 9) (r 10) (r 11) (r 12)
+    (a 8) (a 9) (a 10) (a 11)
+    (bitA 8 (by decide)) (bitA 9 (by decide))
+    (bitA 10 (by decide)) (bitA 11 (by decide))
+    (by simpa only [previous,inlet,at8] using evenR 8 (by decide) (by decide))
+    (by simpa only [previous,inlet] using oddR 9 (by decide) (by decide))
+    (by simpa only [previous,inlet] using evenR 10 (by decide) (by decide))
+    (by simpa only [previous,inlet] using oddR 11 (by decide) (by decide))
+    finish
+
+#print axioms first228_clock_zero_sixteen_strip_impossible
+end UniformSixRelaxationProbe.StationaryActualBoundarySixteen

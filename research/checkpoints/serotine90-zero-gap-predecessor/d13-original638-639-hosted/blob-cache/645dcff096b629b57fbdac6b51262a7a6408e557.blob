@@ -1,0 +1,143 @@
+import P196.UniformSixRelaxationProbe.NinePairBoundary
+
+/-! One predecessor across the actual outer cut.
+The case i=0 uses the last outer coefficient and its normalizer.
+The zero-growth formula also handles an entire 20-column trim. -/
+namespace UniformSixRelaxationProbe.StationaryWall
+open Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift
+open N228Construction N76UniformTwoCap N76PhysicalBridge
+open SpatialFourRigidity.PeriodFree
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 2300000
+
+def lastIn (B U : List Nat) := (norm 10 (U.take 19) (mwcU 10 B U)).2
+def prev (E : MWEdge) (i : Nat) :=
+  if i=0 then E.U.getD 19 0 else coeff E (i-1)
+def pin (E : MWEdge) (i : Nat) :=
+  if i=0 then lastIn E.B E.U else lowCarry E (i-1)
+
+private theorem table : ∀ p : Fin 8,
+    let B := rootHeads.getD p.val []
+    let U := outerBands.getD p.val []
+    let r := U.getD 19 0
+    let j := lastIn B U
+    r≤18 ∧ j≤1 ∧ mwcU 10 B U=(r+j)/10 ∧
+    (p.val%2=0 → (r+j)%10≤(outerBands.getD ((p.val+1)%8) []).getD 19 0) := by
+  decide +kernel
+
+theorem prev_spec (Q : Nat → List Nat) (h : First228 Q) (t i : Nat)
+    (hi : i<(edge228 Q t).J.length) :
+    prev (edge228 Q t) i≤18 ∧ pin (edge228 Q t) i≤1 ∧
+    lowCarry (edge228 Q t) i=(prev (edge228 Q t) i+pin (edge228 Q t) i)/10 := by
+  have he := all_time_original Q h t
+  cases i with
+  | zero =>
+    have z := table ⟨t%8,Nat.mod_lt _ (by decide)⟩
+    refine ⟨z.1,z.2.1,?_⟩
+    simp only [lowCarry,List.take_zero,norm_nil]
+    exact z.2.2.1
+  | succ i =>
+    exact ⟨coeff_le he i,lowCarry_le he i,lowCarry_step _ i (by omega)⟩
+
+/-- The actual last outer digit on an even edge bounds the low part
+of that digit, with no invented zero inlet. -/
+theorem last_even (Q : Nat → List Nat) (t : Nat) (ht : t%2=0) :
+    (prev (edge228 Q t) 0+pin (edge228 Q t) 0)%10≤prev (edge228 Q (t+1)) 0 := by
+  have z := table ⟨t%8,Nat.mod_lt _ (by decide)⟩
+  have hq := z.2.2.2 (by change (t%8)%2=0; omega)
+  change _≤(outerBands.getD ((t%8+1)%8) []).getD 19 0 at hq
+  rw [show (t%8+1)%8=(t+1)%8 by omega] at hq
+  exact hq
+
+/-- Analogous to FirstCellTransition.raw_first_cell but one position
+earlier, using the two actual normalized digits when growth is zero. -/
+private theorem raw_last (E : MWEdge) (hu : E.U.length=20)
+    (hg : mwGam 10 E.B E.U E.J E.V E.C=0) :
+    (mwNextJ 10 E.B E.U E.J E.V E.C)[19]? =
+      some ((prev E 0+pin E 0)%10+(prev E 0+highCarry E 0)%10) := by
+  have hy : (mwYU 10 E.B E.U).length=20 := length_mwYU.trans hu
+  have hx : (mwXUb1 10 E.B E.U E.J E.V E.C).reverse.length=20 := by
+    simp only [mwXUb1,List.length_reverse,norm_length,hu]
+  have hlo : (mwYU 10 E.B E.U++mwMlo 10 E.B E.U E.J E.V)[19]? =
+      some ((prev E 0+pin E 0)%10) := by
+    rw [List.getElem?_append_left (by omega)]
+    exact norm_digit_option E.U (mwcU 10 E.B E.U) 19 (by omega)
+  have hd : E.U.drop (19+1)=[] := by
+    rw [show 19+1=E.U.length by omega,List.drop_length]
+  have hr := reverse_norm_digit_option E.U (mweJb 10 E.B E.U E.J E.V E.C) 19 (by omega)
+  rw [hd,List.reverse_nil,norm_nil] at hr
+  have hlast : (mwXUb1 10 E.B E.U E.J E.V E.C).reverse[19]? =
+      some ((prev E 0+highCarry E 0)%10) := by
+    simpa only [mwXUb1,prev,if_true,highCarry,List.drop_zero,mweJb] using hr
+  have hhi : (((mwMhi 10 E.B E.U E.J E.V E.C).reverse++
+       ((mwYVb 10 E.B E.U E.J E.V E.C).drop 0).reverse))[19]? =
+      some ((prev E 0+highCarry E 0)%10) := by
+    unfold mwMhi
+    rw [List.reverse_append,List.append_assoc,List.getElem?_append_left (by omega)]
+    exact hlast
+  unfold mwNextJ
+  rw [hg]
+  dsimp only
+  rw [List.take_zero,List.reverse_nil,List.nil_append,List.getElem?_zipWith,hlo,hhi]
+
+private theorem raw_prev (E : MWEdge) (hu : E.U.length=20)
+    (hg : mwGam 10 E.B E.U E.J E.V E.C=0) (i : Nat) (hi : i<E.J.length) :
+    (mwNextJ 10 E.B E.U E.J E.V E.C)[20+i-1]? =
+      some ((prev E i+pin E i)%10+(prev E i+highCarry E i)%10) := by
+  cases i with
+  | zero => exact raw_last E hu hg
+  | succ i =>
+    have h := nextJ_digit E i (by omega) (by omega) (by omega)
+    rw [hu,hg,Nat.sub_zero] at h
+    have he : 20+(i+1)-1=20+i := by omega
+    rw [he]
+    exact h
+
+private theorem target_prev (E : MWEdge) (h : mwedgeOK 10 E=true)
+    (hu : E.U2.length=20) (i k : Nat) (hk : k<E.J2.length)
+    (he : 20+i=20*E.pJL+k) :
+    (mwNextJ 10 E.B E.U E.J E.V E.C)[20+i-1]? =
+      some (if k=0 then E.U2.getD 19 0 else E.J2.getD (k-1) 0) := by
+  rw [(mwedgeOK_sound h).2.2.2.2.2.1]
+  have hl : (rp E.U2 E.pJL).length=20*E.pJL := by rw [length_rp,hu]
+  by_cases hz : k=0
+  · rw [if_pos hz,List.getElem?_append_left (by omega)]
+    have hs : E.pJL=E.pJL-1+1 := by omega
+    rw [hs,rp_succ']
+    have hq : (rp E.U2 (E.pJL-1)).length=20*(E.pJL-1) := by rw [length_rp,hu]
+    rw [List.getElem?_append_right (by omega),hq,
+      show 20+i-1-20*(E.pJL-1)=19 by omega]
+    rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem (by omega)]
+    rfl
+  · rw [if_neg hz,List.getElem?_append_right (by omega),hl,
+      show 20+i-1-20*E.pJL=k-1 by omega]
+    rw [List.getElem?_append_left (by omega)]
+    rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem (by omega)]
+    rfl
+
+theorem prev_odd (Q : Nat → List Nat) (h : First228 Q) (t c : Nat)
+    (ht : t%2≠0) (hw : c<(Q 0).length) (ho : origin t≤c) (hn : origin (t+1)≤c) :
+    prev (edge228 Q (t+1)) (c-origin (t+1)) =
+    (prev (edge228 Q t) (c-origin t)+pin (edge228 Q t) (c-origin t))%10+
+    (prev (edge228 Q t) (c-origin t)+Fields.high (edge228 Q) t c)%10 := by
+  have he := all_time_original Q h t
+  have hg : mwGam 10 (edge228 Q t).B (edge228 Q t).U (edge228 Q t).J
+      (edge228 Q t).V (edge228 Q t).C=0 :=
+    (actual_growth t (Q (t%228)) (mwedgeOK_sound he).1.boundJ).trans
+      (by unfold growth; omega)
+  have w := First228Fields.first228_width_at_least Q h
+  have ha := raw_prev (edge228 Q t) (outer_length t) hg (c-origin t)
+    (physical_index Q _ t c w hw)
+  have hb := target_prev (edge228 Q t) he (outer_length (t+1)) (c-origin t)
+    (c-origin (t+1)) (physical_index Q _ (t+1) c w hw) (by
+      change 20+(c-origin t)=20*(trims t).pJL+(c-origin (t+1))
+      have := origin_step t
+      omega)
+  exact Option.some.inj (hb.symm.trans ha)
+
+#print axioms prev_spec
+#print axioms last_even
+#print axioms prev_odd
+end UniformSixRelaxationProbe.StationaryWall

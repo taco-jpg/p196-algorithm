@@ -1,0 +1,156 @@
+import P196.UniformSixRelaxationProbe.StationarySparseReference
+import P196.N76CycleLift.PhaseFacts
+
+/-! Finite inward consequences of actual reference-zero blocks.
+All columns, samples, and edges belong to the same original Q. The four
+inward edges require only the given six samples and the unchanged Window.
+The stronger inward Window uses 152 explicit future rows of that same
+Window to derive its smaller-column margin. No next letter, infinite
+fixed-column margin, symbolic realization, or return is asserted. -/
+namespace UniformSixRelaxationProbe.StationaryReferencePropagation
+open Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift
+open N228Construction N76UniformTwoCap N76PhysicalBridge
+open SpatialFourRigidity.PeriodFree
+open StationarySparseReference (Window)
+open StationarySignal (Letter signal)
+open StationaryTripleCycle (uniform Step)
+open FinitePhysicalTripleProjection (actualRow phase6)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 12000
+set_option maxHeartbeats 4000000
+
+/-- Two uses of the accepted 76-row displacement identity give the exact
+next whole-origin jump. No finite table is evaluated here. -/
+theorem origin_shift152 (u : Nat) : origin (u+152)=origin u+20 := by
+  have shift : displacement (u+152)=displacement u+20 := by
+    rw [show u+152=(u+76)+76 by omega,
+      displacement_shift76,displacement_shift76]
+  unfold origin
+  rw [shift]
+  omega
+
+/-- A row with 152 rows of future room in the SAME Window has twenty
+additional columns of clearance. This is a finite consequence of margin. -/
+theorem future_margin {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (j : Nat) (room : j+152≤n+1) :
+    origin (s+j)+22≤K := by
+  have later := h.margin (j+152) room
+  rw [show s+(j+152)=(s+j)+152 by omega,origin_shift152] at later
+  omega
+
+private theorem zero_is_uniform (u : Nat) (phase : u%6=1) (k : Fin 6) :
+    signal (0 : Letter) k.val=uniform (u+k.val) := by
+  have bound := k.isLt
+  have residue : (u+k.val)%6=(1+k.val)%6 := by omega
+  unfold uniform
+  rw [residue]
+  have choices : k.val=0 ∨ k.val=1 ∨ k.val=2 ∨
+      k.val=3 ∨ k.val=4 ∨ k.val=5 := by omega
+  rcases choices with h0 | h1 | h2 | h3 | h4 | h5
+  · rw [h0]
+    rfl
+  · rw [h1]
+    rfl
+  · rw [h2]
+    rfl
+  · rw [h3]
+    rfl
+  · rw [h4]
+    rfl
+  · rw [h5]
+    rfl
+
+/-- A single actual zero block already supplies four consecutive inward
+Step edges. The fifth reference edge is deliberately not claimed: its
+target Valid would need the unobserved seventh reference sample. -/
+theorem zero_block_inward_steps {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (t : Nat) (phase : (s+t)%6=1)
+    (room : t+5≤n+1)
+    (observed : ∀ k : Fin 6,
+      Fields.column (edge228 Q) (s+t+k.val) (K+2)=signal (0 : Letter) k.val) :
+    ∀ j, j<4 → Step (phase6 (s+t+j))
+      (actualRow (edge228 Q) (s+t+j) (K-1))
+      (actualRow (edge228 Q) (s+t+j+1) (K-1)) := by
+  have lower : 2≤K := by
+    have start := h.margin 0 (by omega)
+    omega
+  have margin : ∀ j, j≤5 → origin (s+t+j)+1≤K-1 := by
+    intro j hj
+    have original := h.margin (t+j) (by omega)
+    rw [show s+(t+j)=s+t+j by omega] at original
+    omega
+  have right : ∀ j, j≤5 →
+      Fields.column (edge228 Q) (s+t+j) (K-1+3)=uniform (s+t+j) := by
+    intro j hj
+    rw [show K-1+3=K+2 by omega]
+    exact (observed ⟨j,by omega⟩).trans
+      (zero_is_uniform (s+t) phase ⟨j,by omega⟩)
+  exact StationarySingleReference.single_projection (edge228 Q)
+    (First228Fields.first228_column_laws Q h.cap (s+n+1)) (s+t) 4 (K-1)
+    (by omega) (by have width := h.width; omega) margin right
+
+/-- The same six actual samples give a four-edge inward Window when the
+original finite Window extends through relative row t+157. All clearance
+is derived from its original margin; no deeper margin is assumed. -/
+theorem zero_block_inward_window {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (t : Nat) (phase : (s+t)%6=1)
+    (future : t+157≤n+1)
+    (observed : ∀ k : Fin 6,
+      Fields.column (edge228 Q) (s+t+k.val) (K+2)=signal (0 : Letter) k.val) :
+    Window Q (s+t) 4 (K-1) := by
+  have lower : 2≤K := by
+    have start := h.margin 0 (by omega)
+    omega
+  refine ⟨h.cap,by have width := h.width; omega,?_,?_⟩
+  · intro j hj
+    have original := future_margin h (t+j) (by omega)
+    rw [show s+(t+j)=s+t+j by omega] at original
+    omega
+  · intro j hj
+    rw [show K-1+3=K+2 by omega]
+    exact (observed ⟨j,by omega⟩).trans
+      (zero_is_uniform (s+t) phase ⟨j,by omega⟩)
+
+/-- Reuse the accepted sparse two-sample theorem on a whole finite run.
+Its separate smaller-column clearance premise is replaced by an explicit
+future horizon in the unchanged original Window. -/
+theorem move_left_finite {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n (K+1)) (L B q : Nat)
+    (phase : (s+L)%6=1) (left : 4≤L) (right : L+6*B+8≤n)
+    (covered : q+1<6*B) (future : L+q+153≤n+1)
+    (sample : ∀ m, m<B →
+      Fields.column (edge228 Q) (s+(L+6*m)) (K+3)=4 ∧
+      Fields.column (edge228 Q) (s+(L+6*m)+2) (K+3)=16) :
+    Window Q (s+L) q K := by
+  have margin : ∀ j, j≤q+1 → origin (s+L+j)+2≤K := by
+    intro j hj
+    have original := future_margin h (L+j) (by omega)
+    rw [show s+(L+j)=s+L+j by omega] at original
+    omega
+  exact StationarySparseReference.move_left h L B q phase left right
+    covered margin sample
+
+/-- Necessary actual inward code coverage, using the existing 137-code
+certificate only after the finite reference transfer above. -/
+theorem sparse_in_137_finite {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n (K+1)) (L B q : Nat)
+    (phase : (s+L)%6=1) (left : 4≤L) (right : L+6*B+8≤n)
+    (covered : q+1<6*B) (future : L+q+153≤n+1)
+    (sample : ∀ m, m<B →
+      Fields.column (edge228 Q) (s+(L+6*m)) (K+3)=4 ∧
+      Fields.column (edge228 Q) (s+(L+6*m)+2) (K+3)=16)
+    (t : Nat) (leftCode : 4≤t) (rightCode : t+10≤q) :
+    StationaryJumpPhysical.code (s+L+t)
+      (actualRow (edge228 Q) (s+L+t) K) ∈ StationaryJumpRanks.reduced := by
+  have shifted := move_left_finite h L B q phase left right covered future sample
+  exact StationarySingleReference.first228_single_in_137 Q shifted.cap (s+L) q K
+    shifted.width shifted.margin shifted.right t leftCode rightCode
+
+#print axioms origin_shift152
+#print axioms future_margin
+#print axioms zero_block_inward_steps
+#print axioms zero_block_inward_window
+#print axioms move_left_finite
+#print axioms sparse_in_137_finite
+end UniformSixRelaxationProbe.StationaryReferencePropagation

@@ -1,0 +1,269 @@
+import P196.UniformSixRelaxationProbe.StationaryTripleProjection
+
+/-! Scalar obstruction for the two deeper columns. The row stores
+w,z,x,v and the inlet into v. The next two columns are u and r,
+each with its own inlet. h is the high carry from w into v. -/
+namespace UniformSixRelaxationProbe.StationaryFourteenScalar
+open StationaryTripleCycle
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 30000
+set_option maxHeartbeats 1200000
+
+structure Cell where
+  row : Row
+  u : Nat
+  l : Nat
+  r : Nat
+  j : Nat
+  h : Nat
+
+def hv (a : Cell) := (a.row.v+a.h)/10
+def hu (a : Cell) := (a.u+hv a)/10
+
+structure Box (a : Cell) : Prop where
+  cv : a.row.inlet ≤ 1
+  ch : a.h ≤ 1
+  low : a.row.w=8 → a.h=0
+  high : a.row.w=17 → a.h=1
+  ub : a.u ≤ 18
+  lb : a.l ≤ 1
+  carry : a.row.inlet=(a.u+a.l)/10
+  rb : a.r ≤ 18
+  jb : a.j ≤ 1
+  left : a.l=(a.r+a.j)/10
+
+structure Even (a b : Cell) : Prop where
+  vstep : b.row.v=(a.row.v+a.row.inlet)%10+(a.u+hv a)%10
+  ustep : b.u=(a.u+a.l)%10+(a.r+hu a)%10
+  rlow : (a.r+a.j)%10≤b.r
+
+structure Odd (a b : Cell) : Prop where
+  vstep : b.row.v=(a.row.v+a.row.inlet)%10+(a.row.v+a.h)%10
+  ustep : b.u=(a.u+a.l)%10+(a.u+hv a)%10
+  rstep : b.r=(a.r+a.j)%10+(a.r+hu a)%10
+
+variable {a b c d e f : Cell}
+
+
+private def Start (v u l : Nat) : Prop :=
+  (v=2 → (u=2 ∨ u=11) ∧ (u+l)%10≤3) ∧
+  (v=7 → 6≤(u+l)%10) ∧ (v=9 → 8≤(u+l)%10)
+private instance (v u l : Nat) : Decidable (Start v u l) := by
+  unfold Start
+  infer_instance
+
+private theorem starts : ∀ u : Fin 19, ∀ l : Fin 2,
+    Start ((0+(u.val+l.val)/10)%10+(u.val+0)%10) u.val l.val ∧
+    ((u.val+l.val)/10=1 →
+      Start ((9+(u.val+l.val)/10)%10+(u.val+1)%10) u.val l.val) := by
+  decide +kernel
+
+private theorem quotient_zero {x y : Nat} (hb : x≤8) (hy : y≤1) : (x+y)/10=0 := by omega
+private theorem quotient_one {x y : Nat} (ha : 10≤x) (hb : x≤18) (hy : y≤1) :
+    (x+y)/10=1 := by omega
+private theorem lower {x y z : Nat} (h : y=x+z%10) : x≤y ∧ y≤x+9 := by omega
+
+private theorem bounds (ha : Box a) (ab : Even a b)
+    (h0 : a.row.v=0 ∨ (a.row.v=9 ∧ a.row.inlet=1 ∧ a.row.w=17)) :
+    (b.row.v=2 → (a.u=2 ∨ a.u=11) ∧ b.u≤12) ∧
+    (b.row.v=7 → 6≤b.u) ∧ (b.row.v=9 → 8≤b.u) := by
+  have he := ab.vstep
+  have ht : Start b.row.v a.u a.l := by
+    have hc := ha.carry
+    have hh := ha.ch
+    have q := starts ⟨a.u,Nat.lt_succ_of_le ha.ub⟩ ⟨a.l,Nat.lt_succ_of_le ha.lb⟩
+    rw [he,hc]
+    rcases h0 with hz | ⟨hz,hi,hw⟩
+    · rw [show hv a=0 by unfold hv; rw [hz]; exact quotient_zero (by decide) hh,hz]
+      exact q.1
+    · have hx := ha.high hw
+      rw [show hv a=1 by unfold hv; rw [hz,hx],hz]
+      exact q.2 (hc.symm.trans hi)
+  have hb := lower ab.ustep
+  exact ⟨fun h => ⟨(ht.1 h).1,Nat.le_trans hb.2 (Nat.add_le_add_right (ht.1 h).2 9)⟩,
+    fun h => Nat.le_trans (ht.2.1 h) hb.1,
+    fun h => Nat.le_trans (ht.2.2 h) hb.1⟩
+
+private def Middle (v u l k : Nat) : Prop :=
+  let i := (u+l)/10
+  let x := (v+i)%10+(v+0)%10
+  let y := (u+l)%10+(u+0)%10
+  let z := (x+(y+k)/10)%10+(y+x/10)%10
+  ((v=2 ∧ i=1 ∧ u≤12) ∨ (v=7 ∧ i=0 ∧ 6≤u) ∨ (v=9 ∧ i=0 ∧ 8≤u)) →
+  (z=7 ∨ z=12 ∨ z=17) → (x≠18 → z=7) →
+  (v=2 ∧ u=11 ∧ l=0 ∧ x=5 ∧ y=2 ∧ z=7 ∧ 2≤(y+k)%10) ∨
+  (z=17 ∧ 7≤(y+k)%10)
+
+private noncomputable instance (v u l k : Nat) : Decidable (Middle v u l k) := by
+  unfold Middle
+  infer_instance
+
+private theorem mids : ∀ u : Fin 19, ∀ l k : Fin 2,
+    Middle 2 u.val l.val k.val ∧ Middle 7 u.val l.val k.val ∧
+    Middle 9 u.val l.val k.val := by decide +kernel
+
+private theorem next_two (hb : Box b) (hc : Box c)
+    (bc : Odd b c) (cd : Even c d)
+    (h1 : b.row.w=8 ∧ ((b.row.v=2 ∧ b.row.inlet=1) ∨
+      ((b.row.v=7 ∨ b.row.v=9) ∧ b.row.inlet=0)))
+    (h3 : (d.row.v=7 ∧ d.row.inlet=0) ∨
+      (d.row.v=12 ∧ d.row.inlet=1) ∨ (d.row.v=17 ∧ d.row.inlet=0))
+    (hm : c.row.v≠18 → d.row.v=7)
+    (hbnd : (b.row.v=2 → b.u≤12) ∧ (b.row.v=7 → 6≤b.u) ∧
+      (b.row.v=9 → 8≤b.u)) :
+    (b.row.v=2 ∧ b.u=11 ∧ b.l=0 ∧ c.row.v=5 ∧ c.u=2 ∧
+      d.row.v=7 ∧ d.row.inlet=0 ∧ 2≤d.u) ∨
+    (d.row.v=17 ∧ d.row.inlet=0 ∧ 7≤d.u) := by
+  have bh := hb.low h1.1
+  have hbb : (b.row.v=2 ∧ (b.u+b.l)/10=1 ∧ b.u≤12) ∨
+      (b.row.v=7 ∧ (b.u+b.l)/10=0 ∧ 6≤b.u) ∨
+      (b.row.v=9 ∧ (b.u+b.l)/10=0 ∧ 8≤b.u) := by
+    rw [←hb.carry]
+    rcases h1.2 with ⟨x,y⟩ | ⟨x|x,y⟩
+    · exact Or.inl ⟨x,y,hbnd.1 x⟩
+    · exact Or.inr (Or.inl ⟨x,y,hbnd.2.1 x⟩)
+    · exact Or.inr (Or.inr ⟨x,y,hbnd.2.2 x⟩)
+  have hmid : Middle b.row.v b.u b.l c.l := by
+    have q := mids ⟨b.u,Nat.lt_succ_of_le hb.ub⟩ ⟨b.l,Nat.lt_succ_of_le hb.lb⟩
+      ⟨c.l,Nat.lt_succ_of_le hc.lb⟩
+    rcases h1.2 with ⟨x,_⟩ | ⟨x|x,_⟩
+    · rw [x]; exact q.1
+    · rw [x]; exact q.2.1
+    · rw [x]; exact q.2.2
+  have vv := bc.vstep
+  have bu := bc.ustep
+  have cc := cd.vstep
+  have bhv : hv b=0 := by
+    unfold hv
+    rw [bh]
+    rcases h1.2 with ⟨x,_⟩ | ⟨x|x,_⟩ <;> rw [x] <;> rfl
+  have chv : hv c=c.row.v/10 := by
+    unfold hv
+    rw [vv,bh]
+    rcases h1.2 with ⟨x,y⟩ | ⟨x|x,y⟩ <;> rw [x,y]
+    · exact quotient_zero (by decide) hc.ch
+    · exact quotient_one (by decide) (by decide) hc.ch
+    · exact quotient_one (by decide) (by decide) hc.ch
+  rw [hb.carry,bh] at vv
+  rw [bhv] at bu
+  rw [hc.carry,chv] at cc
+  unfold Middle at hmid
+  dsimp only at hmid
+  rw [←vv,←bu,←cc] at hmid
+  have hz : d.row.v=7 ∨ d.row.v=12 ∨ d.row.v=17 :=
+    h3.imp And.left (fun z => z.imp And.left And.left)
+  have hin : d.row.v=7 ∨ d.row.v=17 → d.row.inlet=0 := by
+    intro h
+    rcases h3 with z|z|z
+    · exact z.2
+    · rcases h with h|h <;> rw [z.1] at h <;> contradiction
+    · exact z.2
+  have hh := hmid hbb hz hm
+  have hu' : (c.u+c.l)%10≤d.u := by rw [cd.ustep]; exact Nat.le_add_right _ _
+  rcases hh with ⟨v,u,l,x,y,z,k⟩ | ⟨z,k⟩
+  · exact Or.inl ⟨v,u,l,x,y,z,hin (Or.inl z),Nat.le_trans k hu'⟩
+  · exact Or.inr ⟨z,hin (Or.inr z),Nat.le_trans k hu'⟩
+
+private def Last (u l k g : Nat) : Prop :=
+  let y := (u+l)%10+(u+g)%10
+  (u+l)/10=0 → (15+(y+k)/10)%10+(y+1)%10=9 →
+  (g=0 → 2≤u → u=6) ∧ (g=1 → 7≤u → False)
+
+private instance (u l k g : Nat) : Decidable (Last u l k g) := by
+  unfold Last
+  infer_instance
+
+private theorem lasts : ∀ u : Fin 19, ∀ l k : Fin 2,
+    Last u.val l.val k.val 0 ∧ Last u.val l.val k.val 1 := by decide +kernel
+
+private theorem last_two (hd : Box d) (he : Box e)
+    (de : Odd d e) (ef : Even e f)
+    (h3 : (d.row.v=7 ∧ 2≤d.u) ∨ (d.row.v=17 ∧ 7≤d.u))
+    (hi : d.row.inlet=0) (h4 : e.row.v=6 ∨ e.row.v=15)
+    (h5 : f.row.v=9) : d.row.v=7 ∧ d.u=6 := by
+  have dv := de.vstep
+  have dh := hd.ch
+  have h15 : e.row.v=15 := by
+    rcases h4 with h|h
+    · rw [h,hi] at dv
+      rcases h3 with ⟨x,_⟩|⟨x,_⟩ <;> rw [x] at dv <;> omega
+    · exact h
+  have ehv : hv e=1 := by unfold hv; rw [h15]; exact quotient_one (by decide) (by decide) he.ch
+  have last : Last d.u d.l e.l (hv d) := by
+    have q := lasts ⟨d.u,Nat.lt_succ_of_le hd.ub⟩ ⟨d.l,Nat.lt_succ_of_le hd.lb⟩
+      ⟨e.l,Nat.lt_succ_of_le he.lb⟩
+    rcases h3 with ⟨x,_⟩ | ⟨x,_⟩
+    · rw [show hv d=0 by unfold hv; rw [x]; exact quotient_zero (by decide) dh]
+      exact q.1
+    · rw [show hv d=1 by unfold hv; rw [x]; exact quotient_one (by decide) (by decide) dh]
+      exact q.2
+  have ev := ef.vstep
+  rw [he.carry,h15,ehv] at ev
+  unfold Last at last
+  dsimp only at last
+  rw [←de.ustep] at last
+  have g := last (hd.carry.symm.trans hi) (ev.symm.trans h5)
+  rcases h3 with ⟨x,y⟩ | ⟨x,y⟩
+  · exact ⟨x,g.1 (by unfold hv; rw [x]; exact quotient_zero (by decide) dh) y⟩
+  · exact False.elim (g.2 (by unfold hv; rw [x]; exact quotient_one (by decide) (by decide) dh) y)
+
+private theorem inlet_bound : ∀ r : Fin 19, ∀ j : Fin 2,
+    ((11=(2+(r.val+j.val)/10)%10+(r.val+0)%10 ∨
+      11=(11+(r.val+j.val)/10)%10+(r.val+1)%10) → 8≤(r.val+j.val)%10) := by
+  decide +kernel
+
+private theorem sixth (ha : Box a) (hb : Box b) (hc : Box c)
+    (ab : Even a b) (bc : Odd b c) (cd : Even c d)
+    (hx : a.u=2 ∨ a.u=11) (h0 : a.row.v=0 ∨ a.row.v=9)
+    (hv1 : b.row.v=2) (hy : b.u=11) (hl : b.l=0) (hz : c.u=2) (hv2 : c.row.v=5)
+    (hd : d.u=6) : False := by
+  have au := ab.ustep
+  have ar := ab.rlow
+  have ah := ha.ch
+  have bh := hb.ch
+  have bj := hb.jb
+  have bq := hb.left
+  have br := bc.rstep
+  have cu := cd.ustep
+  have ch := hc.ch
+  have cl := hc.lb
+  have hr : 8≤b.r := by
+    refine Nat.le_trans (inlet_bound ⟨a.r,Nat.lt_succ_of_le ha.rb⟩
+      ⟨a.j,Nat.lt_succ_of_le ha.jb⟩ ?_) ar
+    rw [hy,ha.left] at au
+    rcases hx with h|h
+    · rw [show hu a=0 by unfold hu hv; omega,h] at au
+      exact Or.inl au
+    · rw [show hu a=1 by unfold hu hv; omega,h] at au
+      exact Or.inr au
+  unfold hu hv at cu
+  have hbu : hu b=1 := by
+    unfold hu hv
+    omega
+  rw [hbu] at br
+  have hcr : c.r=9 ∨ c.r=17 ∨ c.r=18 := by omega
+  omega
+
+theorem impossible (ha : Box a) (hb : Box b) (hc : Box c)
+    (hd : Box d) (he : Box e)
+    (ab : Even a b) (bc : Odd b c) (cd : Even c d) (de : Odd d e) (ef : Even e f)
+    (h0 : a.row.v=0 ∨ (a.row.v=9 ∧ a.row.inlet=1 ∧ a.row.w=17))
+    (h1 : b.row.w=8 ∧ ((b.row.v=2 ∧ b.row.inlet=1) ∨
+      ((b.row.v=7 ∨ b.row.v=9) ∧ b.row.inlet=0)))
+    (h3 : (d.row.v=7 ∧ d.row.inlet=0) ∨
+      (d.row.v=12 ∧ d.row.inlet=1) ∨ (d.row.v=17 ∧ d.row.inlet=0))
+    (hm : c.row.v≠18 → d.row.v=7)
+    (h4 : e.row.v=6 ∨ e.row.v=15)
+    (h5 : f.row.v=9) : False := by
+  have h := bounds ha ab h0
+  have g := next_two hb hc bc cd h1 h3 hm
+    ⟨fun ht => (h.1 ht).2,h.2⟩
+  rcases g with ⟨v,u,l,p,q,x,y,z⟩ | ⟨x,y,z⟩
+  · have hh := last_two hd he de ef (Or.inl ⟨x,z⟩) y h4 h5
+    exact sixth ha hb hc ab bc cd (h.1 v).1 (h0.imp id And.left) v u l q p hh.2
+  · have hh := last_two hd he de ef (Or.inr ⟨x,z⟩) y h4 h5
+    exact (by decide : (17:Nat)≠7) (x.symm.trans hh.1)
+
+#print axioms impossible
+end UniformSixRelaxationProbe.StationaryFourteenScalar

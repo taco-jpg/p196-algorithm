@@ -1,0 +1,424 @@
+import P196.UniformSixRelaxationProbe.StationaryMixedAlternatingTwoCases
+
+/-! The late two-case fork does not forget its actual inward ports.
+This consumer retains three correlated states under exactly the same
+t+20 observations. It asserts neither a physical realization of a state
+nor a periodic return. -/
+namespace UniformSixRelaxationProbe.StationaryMixedAlternatingInwardState
+open Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift
+open N228Construction N76UniformTwoCap N76PhysicalBridge
+open SpatialFourRigidity.PeriodFree
+open StationarySparseReference (Window)
+open StationarySignal (Letter signal)
+open StationaryMixedTriplePorts
+open StationaryMixedAlternatingTwoCases
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 8000000
+
+/-- Coordinates0,1,2 are the actual columns K-1,K,K+1. -/
+private structure Rules (A L H : Nat → Nat → Nat) : Prop where
+  bounds : ∀ i, i≤13 → ∀ j, j≤2 → A i j≤18 ∧ L i j≤1 ∧ H i j≤1
+  low : ∀ i, i≤13 → L i 1=(A i 0+L i 0)/10
+  high : ∀ i, i≤13 → H i 1=(A i 1+H i 2)/10
+  oddLeft : ∀ i, i≤12 → i%2=0 →
+    A (i+1) 0=(A i 0+L i 0)%10+(A i 0+H i 1)%10
+  evenInner : ∀ i, i≤13 → i%2=1 →
+    A (i+1) 1=(A i 1+L i 1)%10+(A i 0+H i 1)%10
+  evenRange : ∀ i, i≤11 → i%2=1 →
+    (A i 0+L i 0)%10≤A (i+1) 0 ∧
+      A (i+1) 0≤(A i 0+L i 0)%10+9
+
+private theorem residue_pair (a b q d : Nat)
+    (ba : a≤18) (bb : b≤1) (bq : q≤1) (hd : 1≤d) (hu : d≤8)
+    (low : q=(a+b)/10) (step : d=q+a%10) :
+    (a=d ∧ q=0) ∨ (a=d+9 ∧ q=1) := by
+  by_cases hq : q=0
+  · rw [hq] at low step
+    have small : a<10 := by omega
+    rw [Nat.mod_eq_of_lt small,Nat.zero_add] at step
+    exact Or.inl ⟨step.symm,hq⟩
+  · have hq : q=1 := by omega
+    have lower : 9≤a := by omega
+    have ten : 10≤a := by
+      by_cases nine : a=9
+      · rw [nine,hq] at step
+        change d=10 at step
+        omega
+      · omega
+    have quotient : a/10=1 := by omega
+    have remainder := Nat.mod_add_div a 10
+    rw [quotient] at remainder
+    exact Or.inr ⟨by omega,hq⟩
+
+private theorem shifted_six_pair (a b q : Nat)
+    (ba : a≤18) (bb : b≤1) (bq : q≤1)
+    (low : q=(a+b)/10) (step : 7=q+(a+1)%10) : a=6 ∨ a=15 := by
+  by_cases hq : q=0
+  · have small : a≤9 := by omega
+    by_cases nine : a=9
+    · rw [hq,nine] at step
+      change 7=0 at step
+      omega
+    · have less : a+1<10 := by omega
+      rw [hq,Nat.mod_eq_of_lt less] at step
+      exact Or.inl (by omega)
+  · have hq : q=1 := by omega
+    have lower : 9≤a := by omega
+    have quotient : (a+1)/10=1 := by omega
+    have remainder := Nat.mod_add_div (a+1) 10
+    rw [quotient] at remainder
+    exact Or.inr (by omega)
+
+private theorem odd_zero_zero (a b out : Nat)
+    (bb : b≤1) (low : (a+b)/10=0)
+    (step : out=(a+b)%10+a%10) (fork : out=8 ∨ out=17) :
+    (a=4 ∧ b=0 ∧ out=8) ∨ (a=8 ∧ b=1 ∧ out=17) := by
+  have small : a+b<10 := by omega
+  have smallA : a<10 := by omega
+  rw [Nat.mod_eq_of_lt small,Nat.mod_eq_of_lt smallA] at step
+  rcases fork with eight | seventeen
+  · exact Or.inl ⟨by omega,by omega,eight⟩
+  · exact Or.inr ⟨by omega,by omega,seventeen⟩
+
+private theorem odd_zero_one (a b out : Nat)
+    (bb : b≤1) (low : (a+b)/10=0)
+    (step : out=(a+b)%10+(a+1)%10) (fork : out=8 ∨ out=17) :
+    (a=3 ∧ b=1 ∧ out=8) ∨ (a=8 ∧ b=0 ∧ out=17) := by
+  have small : a+b<10 := by omega
+  have notNine : a≠9 := by
+    intro nine
+    have zero : b=0 := by omega
+    rw [nine,zero] at step
+    change out=9 at step
+    rcases fork with eight | seventeen <;> omega
+  have nextSmall : a+1<10 := by omega
+  rw [Nat.mod_eq_of_lt small,Nat.mod_eq_of_lt nextSmall] at step
+  rcases fork with eight | seventeen
+  · exact Or.inl ⟨by omega,by omega,eight⟩
+  · exact Or.inr ⟨by omega,by omega,seventeen⟩
+
+private theorem odd_one_one_six (a b out : Nat)
+    (ba : a≤16) (bb : b≤1) (low : (a+b)/10=1)
+    (step : out=(a+b)%10+(a+1)%10) (fork : out=6 ∨ out=15) :
+    a=12 ∧ b=1 ∧ out=6 := by
+  have lower : 9≤a := by omega
+  by_cases nine : a=9
+  · have one : b=1 := by omega
+    rw [nine,one] at step
+    change out=0 at step
+    rcases fork with six | fifteen <;> omega
+  · have ten : 10≤a := by omega
+    have nextQuotient : (a+1)/10=1 := by omega
+    have r0 := Nat.mod_add_div (a+b) 10
+    have r1 := Nat.mod_add_div (a+1) 10
+    rw [low] at r0
+    rw [nextQuotient] at r1
+    have eq : out+19=2*a+b := by omega
+    rcases fork with six | fifteen
+    · exact ⟨by omega,by omega,six⟩
+    · omega
+
+private theorem next_left_fork
+    (A L H : Nat → Nat → Nat) (r : Rules A L H)
+    (u13 : A 13 1=0) (u14 : A 14 1=8) :
+    (A 13 0=8 ∧ L 13 1=0) ∨ (A 13 0=17 ∧ L 13 1=1) := by
+  have high : H 13 1=0 := by
+    have e : H 13 1=(A 13 1+H 13 2)/10 := r.high 13 (by decide)
+    have bit := (r.bounds 13 (by decide) 2 (by decide)).2.2
+    rw [u13] at e
+    clear r
+    omega
+  have low : L 13 1=(A 13 0+L 13 0)/10 := r.low 13 (by decide)
+  have step : A 14 1=(A 13 1+L 13 1)%10+(A 13 0+H 13 1)%10 :=
+    r.evenInner 13 (by decide) (by decide)
+  have bit := (r.bounds 13 (by decide) 1 (by decide)).2.1
+  have modBit : L 13 1%10=L 13 1 := Nat.mod_eq_of_lt (by omega)
+  rw [u13,u14,high,Nat.zero_add,Nat.add_zero,modBit] at step
+  exact residue_pair _ _ _ 8
+    (r.bounds 13 (by decide) 0 (by decide)).1
+    (r.bounds 13 (by decide) 0 (by decide)).2.1 bit
+    (by decide) (by decide) low step
+
+/-- The transient late case retains its predecessor chain without an
+extra width premise. The row12 lower bound excludes the inward3 branch. -/
+private theorem transient_predecessor
+    (A L H : Nat → Nat → Nat) (r : Rules A L H)
+    (u9 : A 9 1=5 ∨ A 9 1=14)
+    (u10 : A 10 1=11) (lu10 : L 10 1=1)
+    (u11 : A 11 1=4) (u12 : A 12 1=10) :
+    (A 9 0=6 ∨ A 9 0=15) ∧ A 10 0=12 ∧ L 10 0=1 ∧
+      A 11 0=6 ∧ 6≤A 12 0 := by
+  have v9 : A 9 0=6 ∨ A 9 0=15 := by
+    have low : L 9 1=(A 9 0+L 9 0)/10 := r.low 9 (by decide)
+    have high : H 9 1=(A 9 1+H 9 2)/10 := r.high 9 (by decide)
+    have step : A 10 1=(A 9 1+L 9 1)%10+(A 9 0+H 9 1)%10 :=
+      r.evenInner 9 (by decide) (by decide)
+    have bit := (r.bounds 9 (by decide) 1 (by decide)).2.1
+    have hb := (r.bounds 9 (by decide) 2 (by decide)).2.2
+    rcases u9 with five | fourteen
+    · have hz : H 9 1=0 := by rw [five] at high; omega
+      have small : (5+L 9 1)%10=5+L 9 1 := Nat.mod_eq_of_lt (by omega)
+      rw [u10,five,hz,Nat.add_zero,small] at step
+      have eq : 6=L 9 1+A 9 0%10 := by omega
+      have pair := residue_pair _ _ _ 6
+        (r.bounds 9 (by decide) 0 (by decide)).1
+        (r.bounds 9 (by decide) 0 (by decide)).2.1 bit
+        (by decide) (by decide) low eq
+      exact pair.elim (fun z => Or.inl z.1) (fun z => Or.inr z.1)
+    · have hz : H 9 1=1 := by rw [fourteen] at high; omega
+      have remainder : (14+L 9 1)%10=4+L 9 1 := by omega
+      rw [u10,fourteen,hz,remainder] at step
+      have eq : 7=L 9 1+(A 9 0+1)%10 := by omega
+      exact shifted_six_pair _ _ _
+        (r.bounds 9 (by decide) 0 (by decide)).1
+        (r.bounds 9 (by decide) 0 (by decide)).2.1 bit low eq
+  have v10Upper : A 10 0≤16 := by
+    have e : A 10 0≤(A 9 0+L 9 0)%10+9 :=
+      (r.evenRange 9 (by decide) (by decide)).2
+    have bit := (r.bounds 9 (by decide) 0 (by decide)).2.1
+    rcases v9 with six | fifteen
+    · rw [six] at e
+      clear r
+      omega
+    · rw [fifteen] at e
+      clear r
+      omega
+  have v11 : A 11 0=6 ∨ A 11 0=15 := by
+    have low : L 11 1=(A 11 0+L 11 0)/10 := r.low 11 (by decide)
+    have high : H 11 1=(A 11 1+H 11 2)/10 := r.high 11 (by decide)
+    have hb := (r.bounds 11 (by decide) 2 (by decide)).2.2
+    have hz : H 11 1=0 := by rw [u11] at high; omega
+    have step : A 12 1=(A 11 1+L 11 1)%10+(A 11 0+H 11 1)%10 :=
+      r.evenInner 11 (by decide) (by decide)
+    have bit := (r.bounds 11 (by decide) 1 (by decide)).2.1
+    have small : (4+L 11 1)%10=4+L 11 1 := Nat.mod_eq_of_lt (by omega)
+    rw [u12,u11,hz,Nat.add_zero,small] at step
+    have eq : 6=L 11 1+A 11 0%10 := by omega
+    have pair := residue_pair _ _ _ 6
+      (r.bounds 11 (by decide) 0 (by decide)).1
+      (r.bounds 11 (by decide) 0 (by decide)).2.1 bit
+      (by decide) (by decide) low eq
+    exact pair.elim (fun z => Or.inl z.1) (fun z => Or.inr z.1)
+  have middle : A 10 0=12 ∧ L 10 0=1 ∧ A 11 0=6 := by
+    have low : L 10 1=(A 10 0+L 10 0)/10 := r.low 10 (by decide)
+    have high : H 10 1=(A 10 1+H 10 2)/10 := r.high 10 (by decide)
+    have hb := (r.bounds 10 (by decide) 2 (by decide)).2.2
+    have hz : H 10 1=1 := by rw [u10] at high; omega
+    have step : A 11 0=(A 10 0+L 10 0)%10+(A 10 0+H 10 1)%10 :=
+      r.oddLeft 10 (by decide) (by decide)
+    rw [lu10] at low
+    rw [hz] at step
+    exact odd_one_one_six _ _ _ v10Upper
+      (r.bounds 10 (by decide) 0 (by decide)).2.1 low.symm step v11
+  have lower : 6≤A 12 0 := by
+    have e : (A 11 0+L 11 0)%10≤A 12 0 :=
+      (r.evenRange 11 (by decide) (by decide)).1
+    have bit := (r.bounds 11 (by decide) 0 (by decide)).2.1
+    rw [middle.2.2] at e
+    clear r
+    omega
+  exact ⟨v9,middle.1,middle.2.1,middle.2.2,lower⟩
+
+private theorem actual_rules
+    {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (t : Nat)
+    (hp : (s+t)%6=1) (hr : t+20≤n+1) :
+    Rules
+      (fun i j => Fields.column (edge228 Q) (s+t+i) (K-1+j))
+      (fun i j => Fields.inlet (edge228 Q) (s+t+i) (K-1+j))
+      (fun i j => Fields.high (edge228 Q) (s+t+i) (K-1+j)) := by
+  have laws := First228Fields.first228_column_laws Q h.cap (s+t+21)
+  have width := h.width
+  have k2 : 2≤K := by have := h.margin 0 (by omega); omega
+  have c1 : K-1+1=K := by omega
+  have c2 : K-1+2=K+1 := by omega
+  have margins (i : Nat) (hi : i≤14) : origin (s+t+i)+1≤K-1 := by
+    have hm : origin (s+t+i)+2≤K := by
+      simpa only [Nat.add_assoc] using h.margin (t+i) (by omega)
+    omega
+  refine ⟨?_,?_,?_,?_,?_,?_⟩
+  · intro i hi j hj
+    exact ⟨Physical.column_bound (edge228 Q) laws (s+t+i) (K-1+j) (by omega),
+      Physical.inlet_bound (edge228 Q) laws (s+t+i) (K-1+j) (by omega),
+      Physical.high_bound (edge228 Q) laws (s+t+i) (K-1+j) (by omega)⟩
+  · intro i hi
+    have ho := margins i (by omega)
+    simpa only [Nat.add_zero,c1] using
+      Physical.inlet_step (edge228 Q) laws (s+t+i) (K-1)
+        (by omega) (by omega) (by omega)
+  · intro i hi
+    have ho := margins i (by omega)
+    simpa only [c1,c2] using
+      Physical.high_step (edge228 Q) laws (s+t+i) K
+        (by omega) (by omega) (by omega)
+  · intro i hi parity
+    have ho := margins i (by omega)
+    have hn := margins (i+1) (by omega)
+    have growthNow : growth (s+t+i)=0 := by unfold growth; omega
+    have e := Physical.column_step (edge228 Q) laws (s+t+i) (K-1)
+      (by omega) (by omega) (by omega)
+      (by simpa only [Nat.add_assoc] using (show origin (s+t+(i+1))≤K-1 by omega))
+    rw [growthNow,Nat.sub_zero,c1] at e
+    simpa only [Nat.add_zero,c1,Nat.add_assoc] using e
+  · intro i hi parity
+    have ho := margins i (by omega)
+    have hn := margins (i+1) (by omega)
+    have growthNow : growth (s+t+i)=1 := by unfold growth; omega
+    have e := Physical.column_step (edge228 Q) laws (s+t+i) K
+      (by omega) (by omega) (by omega)
+      (by simpa only [Nat.add_assoc] using (show origin (s+t+(i+1))≤K by omega))
+    rw [growthNow,c1] at e
+    simpa only [Nat.add_zero,c1,Nat.add_assoc] using e
+  · intro i hi parity
+    have ho := margins i (by omega)
+    have hn := margins (i+1) (by omega)
+    have e := Physical.column_step (edge228 Q) laws (s+t+i) (K-1)
+      (by omega) (by omega) (by omega)
+      (by simpa only [Nat.add_assoc] using (show origin (s+t+(i+1))≤K-1 by omega))
+    have bound : (Fields.column (edge228 Q) (s+t+i) (K-1-growth (s+t+i))+
+        Fields.high (edge228 Q) (s+t+i) (K-1-growth (s+t+i)+1))%10≤9 :=
+      Nat.le_of_lt_succ (Nat.mod_lt _ (by decide : 0<10))
+    have low : (Fields.column (edge228 Q) (s+t+i) (K-1)+
+        Fields.inlet (edge228 Q) (s+t+i) (K-1))%10≤
+        Fields.column (edge228 Q) (s+t+i+1) (K-1) := by omega
+    have high : Fields.column (edge228 Q) (s+t+i+1) (K-1)≤
+        (Fields.column (edge228 Q) (s+t+i) (K-1)+
+        Fields.inlet (edge228 Q) (s+t+i) (K-1))%10+9 := by omega
+    constructor
+    · simpa only [Nat.add_zero,Nat.add_assoc] using low
+    · simpa only [Nat.add_zero,Nat.add_assoc] using high
+
+/-- Three correlated actual states remain. In the transient third case,
+the predecessor chain is retained as part of the conclusion. -/
+theorem letter_one_two_one_two_prefix_inward_three_cases
+    {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (t : Nat)
+    (hp : (s+t)%6=1) (hr : t+20≤n+1)
+    (word1 : ∀ j : Fin 6,
+      Fields.column (edge228 Q) (s+t+j.val) (K+2)=signal (1 : Letter) j.val)
+    (word2 : ∀ j : Fin 6,
+      Fields.column (edge228 Q) (s+t+6+j.val) (K+2)=signal (2 : Letter) j.val)
+    (word3 : ∀ j : Fin 6,
+      Fields.column (edge228 Q) (s+t+12+j.val) (K+2)=signal (1 : Letter) j.val)
+    (word4 : ∀ j : Fin 3,
+      Fields.column (edge228 Q) (s+t+18+j.val) (K+2)=signal (2 : Letter) j.val) :
+    (Fields.column (edge228 Q) (s+t+12) K=0 ∧
+     Fields.column (edge228 Q) (s+t+12) (K+1)=2 ∧
+     Fields.column (edge228 Q) (s+t+12) (K-1)=4 ∧
+     Fields.inlet (edge228 Q) (s+t+12) (K-1)=0 ∧
+     Fields.column (edge228 Q) (s+t+13) (K-1)=8 ∧
+     Fields.inlet (edge228 Q) (s+t+13) K=0) ∨
+    (Fields.column (edge228 Q) (s+t+12) K=0 ∧
+     Fields.column (edge228 Q) (s+t+12) (K+1)=2 ∧
+     Fields.column (edge228 Q) (s+t+12) (K-1)=8 ∧
+     Fields.inlet (edge228 Q) (s+t+12) (K-1)=1 ∧
+     Fields.column (edge228 Q) (s+t+13) (K-1)=17 ∧
+     Fields.inlet (edge228 Q) (s+t+13) K=1) ∨
+    (Fields.column (edge228 Q) (s+t+12) K=10 ∧
+     Fields.column (edge228 Q) (s+t+12) (K+1)=6 ∧
+     (Fields.column (edge228 Q) (s+t+9) (K-1)=6 ∨
+      Fields.column (edge228 Q) (s+t+9) (K-1)=15) ∧
+     Fields.column (edge228 Q) (s+t+10) (K-1)=12 ∧
+     Fields.inlet (edge228 Q) (s+t+10) (K-1)=1 ∧
+     Fields.column (edge228 Q) (s+t+11) (K-1)=6 ∧
+     Fields.column (edge228 Q) (s+t+12) (K-1)=8 ∧
+     Fields.inlet (edge228 Q) (s+t+12) (K-1)=0 ∧
+     Fields.column (edge228 Q) (s+t+13) (K-1)=17 ∧
+     Fields.inlet (edge228 Q) (s+t+13) K=1) := by
+  have fork := letter_one_two_one_two_prefix_late_two_cases
+    h t hp hr word1 word2 word3 word4
+  have common := letter_one_two_one_two_prefix_next_inner
+    h t hp hr word1 word2 word3 word4
+  have transition := letter_one_two_one_transition h t hp (by omega) word1 word2 word3
+  let A := fun i j => Fields.column (edge228 Q) (s+t+i) (K-1+j)
+  let L := fun i j => Fields.inlet (edge228 Q) (s+t+i) (K-1+j)
+  let H := fun i j => Fields.high (edge228 Q) (s+t+i) (K-1+j)
+  have r : Rules A L H := actual_rules h t hp hr
+  have k2 : 2≤K := by have := h.margin 0 (by omega); omega
+  have c1 : K-1+1=K := by omega
+  have c2 : K-1+2=K+1 := by omega
+  have u13 : A 13 1=0 := by simpa only [A,c1] using common.1
+  have u14 : A 14 1=8 := by simpa only [A,c1] using common.2.1
+  have next := next_left_fork A L H r u13 u14
+  have nextValues : A 13 0=8 ∨ A 13 0=17 :=
+    next.elim (fun z => Or.inl z.1) (fun z => Or.inr z.1)
+  have low : L 12 1=(A 12 0+L 12 0)/10 := r.low 12 (by decide)
+  have high : H 12 1=(A 12 1+H 12 2)/10 := r.high 12 (by decide)
+  have hb := (r.bounds 12 (by decide) 2 (by decide)).2.2
+  have step : A 13 0=(A 12 0+L 12 0)%10+(A 12 0+H 12 1)%10 :=
+    r.oddLeft 12 (by decide) (by decide)
+  rcases fork with zero | ten
+  · have u12 : A 12 1=0 := by simpa only [A,c1] using zero.2.1
+    have lu12 : L 12 1=0 := by simpa only [L,c1] using zero.2.2.1
+    have hz : H 12 1=0 := by rw [u12] at high; clear r; omega
+    rw [lu12] at low
+    rw [hz,Nat.add_zero] at step
+    have left := odd_zero_zero _ _ _
+      (r.bounds 12 (by decide) 0 (by decide)).2.1 low.symm step nextValues
+    rcases left with four | eight
+    · have nextLow : L 13 1=0 := by
+        rcases next with a | b
+        · exact a.2
+        · have out := four.2.2
+          have incompatible := b.1
+          omega
+      exact Or.inl ⟨zero.2.1,zero.1,
+        by simpa only [A,Nat.add_zero] using four.1,
+        by simpa only [L,Nat.add_zero] using four.2.1,
+        by simpa only [A,Nat.add_zero] using four.2.2,
+        by simpa only [L,c1] using nextLow⟩
+    · have nextLow : L 13 1=1 := by
+        rcases next with a | b
+        · have out := eight.2.2
+          have incompatible := a.1
+          omega
+        · exact b.2
+      exact Or.inr (Or.inl ⟨zero.2.1,zero.1,
+        by simpa only [A,Nat.add_zero] using eight.1,
+        by simpa only [L,Nat.add_zero] using eight.2.1,
+        by simpa only [A,Nat.add_zero] using eight.2.2,
+        by simpa only [L,c1] using nextLow⟩)
+  · have u12 : A 12 1=10 := by simpa only [A,c1] using ten.2.1
+    have lu12 : L 12 1=0 := by simpa only [L,c1] using ten.2.2.1
+    have hz : H 12 1=1 := by rw [u12] at high; clear r; omega
+    have u9 : A 9 1=5 ∨ A 9 1=14 := by
+      rcases transition.2.2.2.2.1 with a | b
+      · exact Or.inl (by simpa only [A,c1] using a.2.2.1)
+      · exact Or.inr (by simpa only [A,c1] using b.2.2.1)
+    have u10 : A 10 1=11 ∧ L 10 1=1 ∧ A 11 1=4 := by
+      rcases transition.2.2.2.2.2.1 with a | b
+      · have impossible : False := by have := a.2.2.2.1; omega
+        exact impossible.elim
+      · exact ⟨by simpa only [A,c1] using b.1,
+          by simpa only [L,c1] using b.2.1,
+          by simpa only [A,c1] using b.2.2.1⟩
+    have previous := transient_predecessor A L H r u9 u10.1 u10.2.1 u10.2.2 u12
+    rw [lu12] at low
+    rw [hz] at step
+    have left := odd_zero_one _ _ _
+      (r.bounds 12 (by decide) 0 (by decide)).2.1 low.symm step nextValues
+    have retained : A 12 0=8 ∧ L 12 0=0 ∧ A 13 0=17 := by
+      rcases left with three | eight
+      · have impossible : False := by have := previous.2.2.2.2; omega
+        exact impossible.elim
+      · exact eight
+    have nextLow : L 13 1=1 := by
+      rcases next with a | b
+      · have out := retained.2.2
+        have incompatible := a.1
+        omega
+      · exact b.2
+    exact Or.inr (Or.inr ⟨ten.2.1,ten.1,
+      by simpa only [A,Nat.add_zero] using previous.1,
+      by simpa only [A,Nat.add_zero] using previous.2.1,
+      by simpa only [L,Nat.add_zero] using previous.2.2.1,
+      by simpa only [A,Nat.add_zero] using previous.2.2.2.1,
+      by simpa only [A,Nat.add_zero] using retained.1,
+      by simpa only [L,Nat.add_zero] using retained.2.1,
+      by simpa only [A,Nat.add_zero] using retained.2.2,
+      by simpa only [L,c1] using nextLow⟩)
+
+#print axioms letter_one_two_one_two_prefix_inward_three_cases
+end UniformSixRelaxationProbe.StationaryMixedAlternatingInwardState

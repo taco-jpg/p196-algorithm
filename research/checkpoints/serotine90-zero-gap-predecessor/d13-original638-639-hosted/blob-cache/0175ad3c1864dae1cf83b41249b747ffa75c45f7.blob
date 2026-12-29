@@ -1,0 +1,206 @@
+import P196.UniformSixRelaxationProbe.StationaryReferencePropagation
+import P196.UniformSixRelaxationProbe.Query22C0SecondPlacementHalfCycleExclusion
+
+/-! Finite clearance from the original right-reference column itself.
+At a two-column contact the reference column has outer-prefix index five.
+At every even row that literal outer value differs from the required
+uniform value. Forty-six future rows force such a row before a contact
+can persist; an odd starting row needs only forty-five. The resulting
+inward Windows retain actual samples and the original finite horizon.
+No seventh reference sample, infinite margin, or global Entry is asserted. -/
+namespace UniformSixRelaxationProbe.StationaryRightReferenceClearance
+open Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift
+open N228Construction N76UniformTwoCap N76PhysicalBridge
+open SpatialFourRigidity.PeriodFree
+open StationarySparseReference (Window)
+open StationarySignal (Letter signal)
+open StationaryTripleCycle (uniform)
+open Query22C0SecondPlacementHalfCycleExclusion
+  (displacement_clock_remainder)
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 12000
+set_option maxHeartbeats 4000000
+
+private theorem fifth_prefix_read (Q : Nat → List Nat) (u : Nat)
+    (room : 5<displacement u%20) :
+    Fields.column (edge228 Q) u (origin u+5)=
+      (outerBands.getD (u%8) []).getD 5 0 := by
+  have length : (pieces u).left.length=displacement u%20 := left_length u
+  have index : origin u+5-origin u=5 := by omega
+  change (((pieces u).left ++ Q (u%228) ++ (pieces u).right).getD
+    (origin u+5-origin u) 0)=_
+  rw [index]
+  simp only [List.append_assoc,List.getD_eq_getElem?_getD]
+  rw [List.getElem?_append_left (by omega)]
+  change (((outerBands.getD (u%8) []).take (displacement u%20))[5]?).getD 0=
+    ((outerBands.getD (u%8) [])[5]?).getD 0
+  rw [List.getElem?_take_of_lt room]
+
+private theorem even_fifth_not_uniform (u : Nat) (even : u%2=0) :
+    (outerBands.getD (u%8) []).getD 5 0≠uniform u := by
+  have phases8 : u%8=0 ∨ u%8=2 ∨ u%8=4 ∨ u%8=6 := by omega
+  have phases6 : u%6=0 ∨ u%6=2 ∨ u%6=4 := by omega
+  have outer : (outerBands.getD (u%8) []).getD 5 0=11 ∨
+      (outerBands.getD (u%8) []).getD 5 0=1 ∨
+      (outerBands.getD (u%8) []).getD 5 0=12 ∨
+      (outerBands.getD (u%8) []).getD 5 0=16 := by
+    rcases phases8 with phase | phase | phase | phase
+    · rw [phase]
+      exact Or.inl rfl
+    · rw [phase]
+      exact Or.inr (Or.inl rfl)
+    · rw [phase]
+      exact Or.inr (Or.inr (Or.inl rfl))
+    · rw [phase]
+      exact Or.inr (Or.inr (Or.inr rfl))
+  have reference : uniform u=2 ∨ uniform u=8 ∨ uniform u=14 := by
+    unfold uniform
+    rcases phases6 with phase | phase | phase
+    · rw [phase]
+      exact Or.inl rfl
+    · rw [phase]
+      exact Or.inr (Or.inl rfl)
+    · rw [phase]
+      exact Or.inr (Or.inr rfl)
+  omega
+
+private theorem fixed_origin_clock (u d : Nat)
+    (fixed : origin (u+d)=origin u) :
+    (u+d)%152=u%152+d := by
+  unfold origin displacement at fixed
+  have before : u*10/76/20=u/152 := by omega
+  have after : (u+d)*10/76/20=(u+d)/152 := by omega
+  rw [before,after] at fixed
+  omega
+
+private theorem future_even_clearance
+    {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (j d : Nat) (room : j+d≤n+1)
+    (even : (s+j+d)%2=0) (phaseRoom : 46≤(s+j)%152+d) :
+    origin (s+j)+3≤K := by
+  apply Classical.byContradiction
+  intro bad
+  have start := h.margin j (by omega)
+  have later : origin (s+j+d)+2≤K := by
+    simpa only [Nat.add_assoc] using h.margin (j+d) room
+  have monotone : origin (s+j)≤origin (s+j+d) := origin_mono (by omega)
+  have contact : K=origin (s+j)+2 := by omega
+  have fixed : origin (s+j+d)=origin (s+j) := by omega
+  have clock : (s+j+d)%152=(s+j)%152+d :=
+    fixed_origin_clock (s+j) d fixed
+  have prefixRoom : 5<displacement (s+j+d)%20 := by
+    rw [displacement_clock_remainder,clock]
+    omega
+  have actual := fifth_prefix_read Q (s+j+d) prefixRoom
+  have right : Fields.column (edge228 Q) (s+j+d) (K+3)=uniform (s+j+d) := by
+    simpa only [Nat.add_assoc] using h.right (j+d) room
+  have column : K+3=origin (s+j+d)+5 := by omega
+  rw [column,actual] at right
+  exact even_fifth_not_uniform (s+j+d) even right
+
+/-- An odd actual row with forty-five future rows in the SAME Window has
+one additional column of clearance. Only its original right reference is used. -/
+theorem future_margin_three_odd
+    {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (j : Nat) (odd : (s+j)%2=1)
+    (room : j+45≤n+1) : origin (s+j)+3≤K := by
+  exact future_even_clearance h j 45 room (by omega) (by omega)
+
+/-- Forty-six future rows suffice without a parity premise. This is a
+finite strengthening of the original Window margin, not an all-time bound. -/
+theorem future_margin_three
+    {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (j : Nat)
+    (room : j+46≤n+1) : origin (s+j)+3≤K := by
+  have parity : (s+j)%2=0 ∨ (s+j)%2=1 := by omega
+  rcases parity with even | odd
+  · exact future_even_clearance h j 46 room (by omega) (by omega)
+  · exact future_margin_three_odd h j odd (by omega)
+
+/-- The earlier nine-block contact alternative cannot persist when the
+same original Window extends four more rows, through relative row L+66. -/
+theorem phase_one_contact_excluded
+    {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (L : Nat) (phase : (s+L)%6=1)
+    (room : L+66≤n) (contact : K≤origin (s+L+22)+2) : False := by
+  have strict := future_margin_three_odd h (L+22)
+    (by omega : (s+(L+22))%2=1) (by omega)
+  have margin : origin (s+L+22)+3≤K := by
+    simpa only [Nat.add_assoc] using strict
+  omega
+
+private theorem zero_uniform (u : Nat) (phase : u%6=1) (k : Fin 6) :
+    signal (0 : Letter) k.val=uniform (u+k.val) := by
+  have bound := k.isLt
+  have residue : (u+k.val)%6=(1+k.val)%6 := by omega
+  unfold uniform
+  rw [residue]
+  have choices : k.val=0 ∨ k.val=1 ∨ k.val=2 ∨
+      k.val=3 ∨ k.val=4 ∨ k.val=5 := by omega
+  rcases choices with h0 | h1 | h2 | h3 | h4 | h5
+  · rw [h0]
+    rfl
+  · rw [h1]
+    rfl
+  · rw [h2]
+    rfl
+  · rw [h3]
+    rfl
+  · rw [h4]
+    rfl
+  · rw [h5]
+    rfl
+
+/-- The same six actual reference samples give the existing four-edge
+inward Window with only fifty-one rows of future room. No seventh sample
+is supplied or inferred, and the new column margin is derived above. -/
+theorem zero_block_inward_window_short
+    {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (t : Nat) (phase : (s+t)%6=1)
+    (future : t+51≤n+1)
+    (observed : ∀ k : Fin 6,
+      Fields.column (edge228 Q) (s+t+k.val) (K+2)=signal (0 : Letter) k.val) :
+    Window Q (s+t) 4 (K-1) := by
+  have lower : 2≤K := by
+    have start := h.margin 0 (by omega)
+    omega
+  refine ⟨h.cap,by have width := h.width; omega,?_,?_⟩
+  · intro j hj
+    have original := future_margin_three h (t+j) (by omega)
+    have margin : origin (s+t+j)+3≤K := by
+      simpa only [Nat.add_assoc] using original
+    omega
+  · intro j hj
+    rw [show K-1+3=K+2 by omega]
+    exact (observed ⟨j,by omega⟩).trans
+      (zero_uniform (s+t) phase ⟨j,by omega⟩)
+
+/-- Reuse the accepted sparse-sample transfer over any specified finite
+run. The actual samples remain explicit; forty-six future rows replace
+the older whole-origin-jump clearance argument. -/
+theorem move_left_finite_short
+    {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n (K+1)) (L B q : Nat)
+    (phase : (s+L)%6=1) (left : 4≤L) (right : L+6*B+8≤n)
+    (covered : q+1<6*B) (future : L+q+47≤n+1)
+    (sample : ∀ m, m<B →
+      Fields.column (edge228 Q) (s+(L+6*m)) (K+3)=4 ∧
+      Fields.column (edge228 Q) (s+(L+6*m)+2) (K+3)=16) :
+    Window Q (s+L) q K := by
+  have margin : ∀ j, j≤q+1 → origin (s+L+j)+2≤K := by
+    intro j hj
+    have original := future_margin_three h (L+j) (by omega)
+    have strict : origin (s+L+j)+3≤K+1 := by
+      simpa only [Nat.add_assoc] using original
+    omega
+  exact StationarySparseReference.move_left h L B q phase left right
+    covered margin sample
+
+#print axioms future_margin_three_odd
+#print axioms future_margin_three
+#print axioms phase_one_contact_excluded
+#print axioms zero_block_inward_window_short
+#print axioms move_left_finite_short
+end UniformSixRelaxationProbe.StationaryRightReferenceClearance

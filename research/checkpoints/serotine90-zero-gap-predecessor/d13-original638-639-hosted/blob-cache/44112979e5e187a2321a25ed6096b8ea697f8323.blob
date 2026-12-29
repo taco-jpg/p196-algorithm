@@ -1,0 +1,115 @@
+import P196.UniformSixRelaxationProbe.StationaryJumpRanks
+import P196.UniformSixRelaxationProbe.StationaryTripleCore
+import P196.UniformSixRelaxationProbe.StationaryTripleTailBridge
+import P196.UniformSixRelaxationProbe.FinitePhysicalTripleProjection
+import P196.UniformSixRelaxationProbe.EvenSmallJumpSeed
+
+/-! Finite, fixed-coordinate First228 transfer. The first two retained
+columns use the original no-small-jump theorem independently. The clock
+starts at the actual absolute time s, with no return hypothesis. -/
+namespace UniformSixRelaxationProbe.StationaryJumpPhysical
+open Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift
+open N228Construction N76UniformTwoCap N76PhysicalBridge N76UniformCapGluing
+open SpatialFourRigidity.PeriodFree
+open StationaryTripleCycle StationaryTripleProjection StationaryGraphCertificate
+open StationaryTripleRankData StationaryTripleTailBridge StationaryJumpRanks
+open FinitePhysicalTripleProjection
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 6000000
+
+def code (t : Nat) (a : Row) : Nat := encode (phase t) (project a)
+
+private theorem core_mem (i : Fin coreCount) : coreId i ∈ coreIds := by
+  have hi : i.val < coreIds.length := by
+    rw [show coreIds.length = coreCount by decide +kernel]
+    exact i.isLt
+  unfold coreId
+  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]
+  exact List.getElem_mem hi
+
+theorem step_live (t : Nat) (a b : Row)
+    (hs : Step (phase t) a b)
+    (hn : ¬ Jump (phase t) (project a) (project b)) :
+    live (code t a) (code (t+1) b) := by
+  have he := step_project _ _ _ hs
+  have ha := valid_bounded _ _ he.1
+  have hb := valid_bounded _ _ he.2.1
+  unfold live code
+  rw [reference_phase_successor, phaseOf_encode _ _ ha, phaseOf_encode _ _ hb,
+    vertexOf_encode _ _ ha, vertexOf_encode _ _ hb]
+  exact ⟨rfl,he,hn⟩
+
+/-- All original finite paths avoiding the two forbidden pairs.
+Two and six edges expose the old core. Two and four more give the refinement. -/
+theorem finite (s n : Nat) (a : Nat → Row)
+    (hs : ∀ j, j < n → Step (phase (s+j)) (a j) (a (j+1)))
+    (hn : ∀ j, j+2 ≤ n → ¬ Jump (phase (s+j)) (project (a j)) (project (a (j+1))))
+    (t : Nat) (hl : 4 ≤ t) (hr : t+10 ≤ n) :
+    code (s+t) (a t) ∈ reduced := by
+  let f := fun j => code (s+(j+2)) (a (j+2))
+  have hc (j : Nat) (hj : j ≤ n-8) : f j ∈ coreIds := by
+    obtain ⟨i,hi⟩ := StationaryTripleCore.finite_path_in_saved_core n
+      (fun u => phase (s+u)) (fun u _ => reference_phase_successor (s+u))
+      a hs (j+2) (by omega) (by omega)
+    have hm := core_mem i
+    rw [hi] at hm
+    exact hm
+  have he (j : Nat) (hj : j < n-8) : live (f j) (f (j+1)) :=
+    step_live (s+(j+2)) _ _ (hs (j+2) (by omega)) (hn (j+2) (by omega))
+  have result := interior (n-8) f hc he (t-2) (by omega) (by omega)
+  simpa only [f,Nat.sub_add_cancel (show 2 ≤ t by omega)] using result
+
+theorem no_jump (Q : Nat → List Nat) (h : First228 Q) (t K : Nat)
+    (hK : K+5 < (Q 0).length)
+    (h0 : origin t + 2 ≤ K) (h1 : origin (t+1) + 1 ≤ K)
+    (h2 : origin (t+2) ≤ K)
+    (hs : Step (phase (t+1)) (actualRow (edge228 Q) (t+1) K)
+      (actualRow (edge228 Q) (t+2) K)) :
+    ¬ Jump (phase t) (project (actualRow (edge228 Q) t K))
+      (project (actualRow (edge228 Q) (t+1) K)) := by
+  rintro ⟨ht,hjump⟩
+  have he : t % 2 = 0 := by
+    change t % 6 % 2 = 0 at ht
+    omega
+  have hodd : (next (phase t)).val % 2 ≠ 0 := by
+    rw [← reference_phase_successor]
+    change (t+1) % 6 % 2 ≠ 0
+    omega
+  rw [reference_phase_successor] at hs
+  have hedge := step_project _ _ _ hs
+  rcases hjump with ⟨hnext,hright,hout⟩ | ⟨hnext,hright,hout⟩
+  · have hw := hedge.2.2.2.2
+    rw [if_neg hodd] at hw
+    exact EvenSmallJumpSeed.first228_no_even_small_jump Q h t (K+1)
+      (Fields.column (edge228 Q) t K) (by omega) he (by omega) (by omega) (by omega)
+      rfl hnext (hw.trans hout) hright
+  · exact EvenSmallJumpSeed.first228_no_even_small_jump Q h t (K+2)
+      (Fields.column (edge228 Q) t (K+1)) (by omega) he (by omega) (by omega) (by omega)
+      rfl hnext (hedge.2.2.1.trans hout) hright
+
+/-- No path, node, return, or rank premise. The two real right columns
+are fixed on the given finite interval. The last extra row uses only K+3. -/
+theorem first228_in_137 (Q : Nat → List Nat) (h : First228 Q) (s n K : Nat)
+    (hK : K+5 < (Q 0).length)
+    (ho : ∀ j, j ≤ n+1 → origin (s+j)+2 ≤ K)
+    (hu : ∀ j, j ≤ n →
+      Fields.column (edge228 Q) (s+j) (K+3) = uniform (s+j) ∧
+      Fields.column (edge228 Q) (s+j) (K+4) = uniform (s+j))
+    (huN : Fields.column (edge228 Q) (s+n+1) (K+3) = uniform (s+n+1))
+    (t : Nat) (hl : 4 ≤ t) (hr : t+10 ≤ n) :
+    code (s+t) (actualRow (edge228 Q) (s+t) K) ∈ reduced := by
+  have hs := first228_finite_projection Q h s n K hK
+    (fun j hj => by have := ho j hj; omega) hu huN
+  apply finite s n (fun j => actualRow (edge228 Q) (s+j) K) hs _ t hl hr
+  intro j hj
+  exact no_jump Q h (s+j) K hK (ho j (by omega))
+    (by have h1 : origin (s+j+1)+2 ≤ K := ho (j+1) (by omega); omega)
+    (by have h2 : origin (s+j+2)+2 ≤ K := ho (j+2) (by omega); omega) (hs (j+1) (by omega))
+
+#print axioms step_live
+#print axioms finite
+#print axioms no_jump
+#print axioms first228_in_137
+end UniformSixRelaxationProbe.StationaryJumpPhysical

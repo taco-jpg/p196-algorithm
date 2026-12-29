@@ -1,0 +1,107 @@
+import P196.UniformSixRelaxationProbe.StationaryJumpRanks
+
+/-! Arbitrary six-row signals in the jump-filtered relaxation.
+The word starts at phase 1. Each six-row block sees its own letter
+and the next. All tests at the transitions are retained. -/
+namespace UniformSixRelaxationProbe.StationarySignal
+open StationaryTripleCycle StationaryTripleProjection StationaryGraphCertificate
+open StationaryJumpRanks
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 50000
+set_option maxHeartbeats 20000000
+
+abbrev Letter := Fin 4
+
+/-- The high bit controls phases 1,2. The low bit controls 3,4,5,0. -/
+def signal (a : Letter) (k : Nat) : Nat :=
+  let first := if a.val < 2 then [4,8] else [8,17]
+  let second := if a.val % 2 = 0 then [16,14,10,2] else [12,5,15,11]
+  (first ++ second).getD k 0
+
+private def table : List (List Row) := [
+    [⟨4,4,4,0,0⟩,⟨8,8,8,4,0⟩,⟨12,16,16,0,0⟩,⟨5,14,14,5,0⟩,⟨10,10,10,10,0⟩,⟨2,2,2,2,0⟩],
+    [⟨4,4,4,0,0⟩,⟨8,8,8,4,0⟩,⟨12,16,16,0,0⟩,⟨5,14,14,6,0⟩,⟨11,10,10,10,0⟩,⟨4,2,2,5,0⟩],
+    [⟨4,4,4,0,0⟩,⟨8,8,8,5,0⟩,⟨13,16,16,0,0⟩,⟨7,14,14,6,0⟩,⟨13,12,10,10,0⟩,⟨8,6,2,0,0⟩],
+    [⟨4,4,4,0,0⟩,⟨8,8,8,5,0⟩,⟨13,16,16,0,0⟩,⟨7,14,14,5,0⟩,⟨12,12,10,10,0⟩,⟨6,6,2,0,0⟩],
+    [⟨9,6,4,10,0⟩,⟨9,13,8,16,0⟩,⟨7,4,12,10,0⟩,⟨15,9,5,9,0⟩,⟨5,5,15,10,0⟩,⟨11,11,11,2,0⟩],
+    [⟨9,6,4,10,0⟩,⟨9,13,8,16,0⟩,⟨7,4,12,10,0⟩,⟨15,9,5,0,0⟩,⟨6,5,15,10,0⟩,⟨13,11,11,5,0⟩],
+    [⟨9,6,4,10,0⟩,⟨9,13,8,17,0⟩,⟨8,4,12,10,0⟩,⟨17,9,5,0,0⟩,⟨8,7,15,10,0⟩,⟨17,15,11,0,0⟩],
+    [⟨9,6,4,10,0⟩,⟨9,13,8,17,0⟩,⟨8,4,12,10,0⟩,⟨17,9,5,9,0⟩,⟨7,7,15,10,0⟩,⟨15,15,11,0,0⟩],
+    [⟨8,14,8,0,0⟩,⟨17,8,17,4,0⟩,⟨12,16,16,0,0⟩,⟨5,14,14,5,0⟩,⟨10,10,10,10,0⟩,⟨2,2,2,2,0⟩],
+    [⟨8,14,8,0,0⟩,⟨17,8,17,4,0⟩,⟨12,16,16,0,0⟩,⟨5,14,14,6,0⟩,⟨11,10,10,10,0⟩,⟨4,2,2,5,0⟩],
+    [⟨8,14,8,0,0⟩,⟨17,8,17,5,0⟩,⟨13,16,16,0,0⟩,⟨7,14,14,6,0⟩,⟨13,12,10,10,0⟩,⟨8,6,2,0,0⟩],
+    [⟨8,14,8,0,0⟩,⟨17,8,17,5,0⟩,⟨13,16,16,0,0⟩,⟨7,14,14,5,0⟩,⟨12,12,10,10,0⟩,⟨6,6,2,0,0⟩],
+    [⟨6,12,8,10,0⟩,⟨14,4,17,2,0⟩,⟨7,9,12,0,0⟩,⟨15,9,5,9,0⟩,⟨5,5,15,10,0⟩,⟨11,11,11,2,0⟩],
+    [⟨6,12,8,10,0⟩,⟨14,4,17,2,0⟩,⟨7,9,12,0,0⟩,⟨15,9,5,0,0⟩,⟨6,5,15,10,0⟩,⟨13,11,11,5,0⟩],
+    [⟨6,12,8,10,0⟩,⟨14,4,17,3,0⟩,⟨8,9,12,0,0⟩,⟨17,9,5,0,0⟩,⟨8,7,15,10,0⟩,⟨17,15,11,0,0⟩],
+    [⟨6,12,8,10,0⟩,⟨14,4,17,3,0⟩,⟨8,9,12,0,0⟩,⟨17,9,5,9,0⟩,⟨7,7,15,10,0⟩,⟨15,15,11,0,0⟩]]
+
+def block (a b : Letter) (k : Nat) : Row :=
+  ((table.getD (4*a.val+b.val) []).getD k ⟨0,0,0,0,0⟩)
+
+def stream (u : Nat → Letter) (t : Nat) : Row :=
+  block (u (t/6)) (u (t/6+1)) (t%6)
+
+private def segment (a b c : Letter) (k : Nat) : Row :=
+  if k < 6 then block a b k else block b c (k-6)
+
+/-- Every original five-row filter is checked along with the two-column jump guard. -/
+def Check (p : Phase) (a b c d e : Row) : Prop :=
+  Certificate p a b c d e ∧ ¬Jump p (project a) (project b)
+
+instance (p : Phase) (a b c d e : Row) : Decidable (Check p a b c d e) := by
+  unfold Check
+  infer_instance
+
+private theorem checked : ∀ a b c : Letter, ∀ k : Fin 6,
+    Check (phase (k.val+1)) (segment a b c k.val)
+      (segment a b c (k.val+1)) (segment a b c (k.val+2))
+      (segment a b c (k.val+3)) (segment a b c (k.val+4)) := by
+  decide +kernel
+
+private theorem outputs : ∀ a b : Letter, ∀ k : Fin 6,
+    (block a b k.val).x = signal a k.val ∧
+    encode (phase (k.val+1)) (project (block a b k.val)) ∈ reduced := by
+  decide +kernel
+
+private theorem local_window (u : Nat → Letter) (t h : Nat) (hh : h ≤ 4) :
+    stream u (t+h) = segment (u (t/6)) (u (t/6+1)) (u (t/6+2)) (t%6+h) := by
+  unfold stream segment
+  split
+  · rw [show (t+h)/6 = t/6 by omega,show (t+h)%6 = t%6+h by omega]
+  · rw [show (t+h)/6 = t/6+1 by omega,show (t+h)%6 = t%6+h-6 by omega]
+
+private theorem p_eq (t : Nat) : phase (t+1) = phase (t%6+1) := by
+  apply Fin.ext
+  change (t+1)%6 = (t%6+1)%6
+  omega
+
+theorem stream_check (u : Nat → Letter) (t : Nat) :
+    Check (phase (t+1)) (stream u t) (stream u (t+1))
+      (stream u (t+2)) (stream u (t+3)) (stream u (t+4)) := by
+  have h0 := local_window u t 0 (by decide)
+  rw [Nat.add_zero, Nat.add_zero] at h0
+  rw [p_eq,h0,local_window u t 1 (by decide),local_window u t 2 (by decide),
+    local_window u t 3 (by decide),local_window u t 4 (by decide)]
+  exact checked _ _ _ ⟨t%6,Nat.mod_lt _ (by decide)⟩
+
+theorem stream_output (u : Nat → Letter) (t : Nat) :
+    (stream u t).x = signal (u (t/6)) (t%6) ∧
+    encode (phase (t+1)) (project (stream u t)) ∈ reduced := by
+  rw [p_eq]
+  exact outputs (u (t/6)) (u (t/6+1)) ⟨t%6,Nat.mod_lt _ (by decide)⟩
+
+theorem all_signals (u : Nat → Letter) :
+    ∃ r : Nat → Row, ∀ t,
+      Certificate (phase (t+1)) (r t) (r (t+1)) (r (t+2)) (r (t+3)) (r (t+4)) ∧
+      ¬Jump (phase (t+1)) (project (r t)) (project (r (t+1))) ∧
+      encode (phase (t+1)) (project (r t)) ∈ reduced ∧
+      (r t).x = signal (u (t/6)) (t%6) := by
+  exact ⟨stream u, fun t => ⟨(stream_check u t).1, (stream_check u t).2,
+    (stream_output u t).2, (stream_output u t).1⟩⟩
+
+#print axioms stream_check
+#print axioms stream_output
+#print axioms all_signals
+end UniformSixRelaxationProbe.StationarySignal

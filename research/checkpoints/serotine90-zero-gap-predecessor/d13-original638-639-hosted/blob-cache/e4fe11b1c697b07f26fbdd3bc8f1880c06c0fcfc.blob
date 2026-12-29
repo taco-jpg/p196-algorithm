@@ -1,0 +1,200 @@
+import P196.UniformSixRelaxationProbe.Query22StationaryLetterAdjacency
+import P196.UniformSixRelaxationProbe.StationaryWallReturn
+
+/-! Reuse the accepted boundary-aware double-two exclusion on the same Window.
+The resulting finite word still need not be the reference word. No physical
+realization is inferred from the symbolic nonreference example at the end. -/
+namespace UniformSixRelaxationProbe.Query22StationaryInteriorWord
+open Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift
+open N228Construction N76UniformTwoCap N76PhysicalBridge
+open SpatialFourRigidity.PeriodFree
+open StationarySparseReference (Window)
+open StationarySignal (Letter signal)
+open StationaryTripleCycle (uniform)
+open Query22StationaryLetterAdjacency
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- A necessary relation only, at a pair with the stated temporal padding. -/
+def InteriorAllowed (a b : Letter) : Prop :=
+  Allowed a b ∧ (a≠(2 : Letter) ∨ b≠(2 : Letter))
+
+/-- The bounds5 and16 are the literal accepted WallReturn bounds. -/
+theorem physical_interior_adjacent {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (t : Nat) (a b : Letter)
+    (phase : (s+t)%6=1) (left : 5≤t) (right : t+16≤n)
+    (first : ∀ k : Fin 6,
+      Fields.column (edge228 Q) (s+t+k.val) (K+2)=signal a k.val)
+    (second : ∀ k : Fin 6,
+      Fields.column (edge228 Q) (s+t+6+k.val) (K+2)=signal b k.val) :
+    InteriorAllowed a b := by
+  refine ⟨physical_adjacent_allowed h t a b phase (by omega) first second,?_⟩
+  by_cases ha : a=(2 : Letter)
+  · by_cases hb : b=(2 : Letter)
+    · exfalso
+      rw [ha] at first
+      rw [hb] at second
+      have read0 := first ⟨0,by decide⟩
+      have read2 := first ⟨2,by decide⟩
+      have read6 := second ⟨0,by decide⟩
+      have read8 := second ⟨2,by decide⟩
+      change Fields.column (edge228 Q) (s+t+0) (K+2)=8 at read0
+      change Fields.column (edge228 Q) (s+t+2) (K+2)=16 at read2
+      change Fields.column (edge228 Q) (s+t+6+0) (K+2)=8 at read6
+      change Fields.column (edge228 Q) (s+t+6+2) (K+2)=16 at read8
+      have x1 : Fields.column (edge228 Q) (s+t) (K+2)=8 := by
+        simpa only [Nat.add_zero] using read0
+      have x7 : Fields.column (edge228 Q) (s+t+6) (K+2)=8 := by
+        simpa only [Nat.add_zero] using read6
+      have x9 : Fields.column (edge228 Q) (s+t+8) (K+2)=16 := by
+        simpa only [Nat.add_assoc] using read8
+      exact (StationaryWallReturn.no_double_two h t phase left right x1 read2 x7) x9
+    · exact Or.inr hb
+  · exact Or.inl ha
+
+/-- Preserve the original4-left classification boundary. The extra physical
+pair restriction is asserted only when the pair itself also starts at5 or later. -/
+theorem physical_finite_guarded_word {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (L B : Nat) (phase : (s+L)%6=1)
+    (left : 4≤L) (right : L+6*B+8≤n) :
+    ∃ u : Nat → Letter,
+      (∀ b, b<B → ∀ k : Fin 6,
+        Fields.column (edge228 Q) (s+L+6*b+k.val) (K+2)=signal (u b) k.val) ∧
+      (∀ b, b+1<B → 5≤L+6*b → InteriorAllowed (u b) (u (b+1))) := by
+  obtain ⟨u,observed,_oldRelation⟩ := physical_finite_word h L B phase left right
+  refine ⟨u,observed,?_⟩
+  intro b hb start
+  apply physical_interior_adjacent h (L+6*b) (u b) (u (b+1))
+    (by omega) start (by omega)
+  · intro k
+    simpa only [Nat.add_assoc] using observed b (by omega) k
+  · intro k
+    simpa only [Nat.mul_add,Nat.mul_one,Nat.add_assoc] using observed (b+1) hb k
+
+theorem physical_finite_interior_word {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (L B : Nat) (phase : (s+L)%6=1)
+    (left : 5≤L) (right : L+6*B+8≤n) :
+    ∃ u : Nat → Letter,
+      (∀ b, b<B → ∀ k : Fin 6,
+        Fields.column (edge228 Q) (s+L+6*b+k.val) (K+2)=signal (u b) k.val) ∧
+      (∀ b, b+1<B → InteriorAllowed (u b) (u (b+1))) := by
+  obtain ⟨u,observed,relations⟩ :=
+    physical_finite_guarded_word h L B phase (by omega) right
+  exact ⟨u,observed,fun b hb => relations b hb (by omega)⟩
+
+def ReferenceOrThree (a : Letter) : Prop := a=(0 : Letter) ∨ a=(3 : Letter)
+
+private theorem remaining_letters (a : Letter) (h : ¬ReferenceOrThree a) :
+    a=(1 : Letter) ∨ a=(2 : Letter) := by
+  have notZero : a.val≠0 := by
+    intro hz
+    exact h (Or.inl (Fin.ext hz))
+  have notThree : a.val≠3 := by
+    intro ht
+    exact h (Or.inr (Fin.ext ht))
+  have bound := a.isLt
+  have choices : a.val=1 ∨ a.val=2 := by omega
+  rcases choices with ha | ha
+  · exact Or.inl (Fin.ext ha)
+  · exact Or.inr (Fin.ext ha)
+
+private theorem binary_sum {a b : Letter} (h : InteriorAllowed a b)
+    (ha : a=(1 : Letter) ∨ a=(2 : Letter))
+    (hb : b=(1 : Letter) ∨ b=(2 : Letter)) : a.val+b.val=3 := by
+  rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
+  · have forbidden : ¬Allowed (1 : Letter) (1 : Letter) := by
+      unfold Allowed
+      decide
+    exact False.elim (forbidden h.1)
+  · rfl
+  · rfl
+  · rcases h.2 with hn | hn
+    · exact False.elim (hn rfl)
+    · exact False.elim (hn rfl)
+
+/-- This is a consequence of the necessary adjacent-pair relation, with no
+claim that the retained alternatives have physical realizations. -/
+theorem four_block_dichotomy (a b c d : Letter)
+    (hab : InteriorAllowed a b) (hbc : InteriorAllowed b c)
+    (hcd : InteriorAllowed c d) :
+    ReferenceOrThree a ∨ ReferenceOrThree b ∨
+    ReferenceOrThree c ∨ ReferenceOrThree d ∨
+    (a=(1 : Letter) ∧ b=(2 : Letter) ∧ c=(1 : Letter)) ∨
+    (b=(1 : Letter) ∧ c=(2 : Letter) ∧ d=(1 : Letter)) := by
+  by_cases ra : ReferenceOrThree a
+  · exact Or.inl ra
+  by_cases rb : ReferenceOrThree b
+  · exact Or.inr (Or.inl rb)
+  by_cases rc : ReferenceOrThree c
+  · exact Or.inr (Or.inr (Or.inl rc))
+  by_cases rd : ReferenceOrThree d
+  · exact Or.inr (Or.inr (Or.inr (Or.inl rd)))
+  have ha := remaining_letters a ra
+  have hb := remaining_letters b rb
+  have hc := remaining_letters c rc
+  have hd := remaining_letters d rd
+  have sumAB := binary_sum hab ha hb
+  have sumBC := binary_sum hbc hb hc
+  have sumCD := binary_sum hcd hc hd
+  have rangeA : 1≤a.val ∧ a.val≤2 := by
+    rcases ha with heq | heq <;> rw [heq] <;> decide
+  have patterns :
+      (a.val=1 ∧ b.val=2 ∧ c.val=1) ∨
+      (b.val=1 ∧ c.val=2 ∧ d.val=1) := by omega
+  rcases patterns with ⟨ha1,hb2,hc1⟩ | ⟨hb1,hc2,hd1⟩
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      ⟨Fin.ext ha1,Fin.ext hb2,Fin.ext hc1⟩))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      ⟨Fin.ext hb1,Fin.ext hc2,Fin.ext hd1⟩))))
+
+/-- All letters and all three alternatives refer to the same actual Window.
+The1->2->1 alternative is retained; its separate physical analysis is not used. -/
+theorem physical_four_block_dichotomy {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (L : Nat) (phase : (s+L)%6=1)
+    (left : 5≤L) (right : L+32≤n) :
+    ∃ u : Nat → Letter,
+      (∀ b, b<4 → ∀ k : Fin 6,
+        Fields.column (edge228 Q) (s+L+6*b+k.val) (K+2)=signal (u b) k.val) ∧
+      (ReferenceOrThree (u 0) ∨ ReferenceOrThree (u 1) ∨
+       ReferenceOrThree (u 2) ∨ ReferenceOrThree (u 3) ∨
+       (u 0=(1 : Letter) ∧ u 1=(2 : Letter) ∧ u 2=(1 : Letter)) ∨
+       (u 1=(1 : Letter) ∧ u 2=(2 : Letter) ∧ u 3=(1 : Letter))) := by
+  obtain ⟨u,observed,relations⟩ :=
+    physical_finite_interior_word h L 4 phase left (by omega)
+  exact ⟨u,observed,four_block_dichotomy (u 0) (u 1) (u 2) (u 3)
+    (relations 0 (by decide)) (relations 1 (by decide)) (relations 2 (by decide))⟩
+
+/-- Constant3 remains a nonreference symbolic word even after all three
+pair exclusions. This is not a construction of a physical First228 Window. -/
+theorem observable_interior_nonreference_word :
+    ∃ u : Nat → Letter, ∃ x : Nat → Nat,
+      StationarySignalExact.Observable x ∧
+      (∀ b, ∀ k : Fin 6, x (6*b+k.val)=signal (u b) k.val) ∧
+      (∀ b, InteriorAllowed (u b) (u (b+1)) ∧ u b=(3 : Letter)) ∧
+      x 0≠uniform 1 := by
+  let u : Nat → Letter := fun _ => 3
+  let x : Nat → Nat := fun t => signal (3 : Letter) (t%6)
+  have block (b : Nat) (k : Fin 6) :
+      x (6*b+k.val)=signal (3 : Letter) k.val := by
+    change signal (3 : Letter) ((6*b+k.val)%6)=signal (3 : Letter) k.val
+    rw [show (6*b+k.val)%6=k.val by have hk := k.isLt; omega]
+  have observable : StationarySignalExact.Observable x :=
+    (StationarySignalExact.observable_iff x).mpr (fun b => ⟨3,block b⟩)
+  refine ⟨u,x,observable,?_,?_,?_⟩
+  · intro b k
+    exact block b k
+  · intro _b
+    change InteriorAllowed (3 : Letter) 3 ∧ (3 : Letter)=3
+    exact ⟨⟨Or.inl (by decide),Or.inl (by decide)⟩,rfl⟩
+  · change signal (3 : Letter) 0≠uniform 1
+    decide
+
+#print axioms physical_interior_adjacent
+#print axioms physical_finite_guarded_word
+#print axioms physical_finite_interior_word
+#print axioms four_block_dichotomy
+#print axioms physical_four_block_dichotomy
+#print axioms observable_interior_nonreference_word
+end UniformSixRelaxationProbe.Query22StationaryInteriorWord

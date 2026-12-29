@@ -1,0 +1,254 @@
+import P196.UniformSixRelaxationProbe.Query22StationaryNineBlockAlternation
+
+/-! Arbitrary finite nonreference words in the unchanged physical Window.
+The accepted pair relation, no32, and no333 force a terminal run of at most
+two letters 3. Before that suffix the letters alternate between 1 and 2.
+For a prescribed finite length N, N+3 actually classified blocks suffice
+to expose N full alternating blocks beginning at offset 0 or 1.
+-/
+namespace UniformSixRelaxationProbe.Query22StationaryFiniteAlternation
+open Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift
+open N228Construction N76UniformTwoCap N76PhysicalBridge
+open SpatialFourRigidity.PeriodFree
+open StationarySparseReference (Window)
+open StationarySignal (Letter)
+open Query22StationaryInteriorWord (InteriorAllowed)
+open Query22StationarySixBlockLocalization (Samples)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+def alternatingLetter (j : Nat) : Letter :=
+  if j%2=0 then 1 else 2
+
+/-- Every block is a full actual Fin6 observation in the same Q. -/
+def AlternatingPrefix (Q : Nat → List Nat) (s K t N : Nat) : Prop :=
+  ∀ j, j<N → Samples Q s K (t+6*j) (alternatingLetter j)
+
+private theorem one_or_two {a : Letter}
+    (notZero : a≠(0 : Letter)) (notThree : a≠(3 : Letter)) :
+    a=(1 : Letter) ∨ a=(2 : Letter) := by
+  have nonzero : a.val≠0 := by
+    intro value
+    exact notZero (Fin.ext value)
+  have notthree : a.val≠3 := by
+    intro value
+    exact notThree (Fin.ext value)
+  have bound := a.isLt
+  have choices : a.val=1 ∨ a.val=2 := by omega
+  rcases choices with one | two
+  · exact Or.inl (Fin.ext one)
+  · exact Or.inr (Fin.ext two)
+
+private theorem three_next {a b : Letter}
+    (relation : InteriorAllowed a b) (three : a=(3 : Letter))
+    (notZero : b≠(0 : Letter))
+    (notPair : ¬(a=(3 : Letter) ∧ b=(2 : Letter))) :
+    b=(3 : Letter) := by
+  have notOne : b≠(1 : Letter) := by
+    intro one
+    have allowed : b≠(1 : Letter) ∨ a=(0 : Letter) ∨ a=(2 : Letter) :=
+      relation.1
+    rcases allowed with other | zero | two
+    · exact other one
+    · have values := congrArg Fin.val (three.symm.trans zero)
+      change (3 : Nat)=0 at values
+      omega
+    · have values := congrArg Fin.val (three.symm.trans two)
+      change (3 : Nat)=2 at values
+      omega
+  have notTwo : b≠(2 : Letter) := by
+    intro two
+    exact notPair ⟨three,two⟩
+  have nonzero : b.val≠0 := by
+    intro value
+    exact notZero (Fin.ext value)
+  have notone : b.val≠1 := by
+    intro value
+    exact notOne (Fin.ext value)
+  have nottwo : b.val≠2 := by
+    intro value
+    exact notTwo (Fin.ext value)
+  have bound := b.isLt
+  apply Fin.ext
+  change b.val=3
+  omega
+
+private theorem binary_sum {a b : Letter} (relation : InteriorAllowed a b)
+    (ha : a=(1 : Letter) ∨ a=(2 : Letter))
+    (hb : b=(1 : Letter) ∨ b=(2 : Letter)) : a.val+b.val=3 := by
+  rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
+  · have allowed : (1 : Letter)≠(1 : Letter) ∨
+        (1 : Letter)=(0 : Letter) ∨ (1 : Letter)=(2 : Letter) := relation.1
+    rcases allowed with same | zero | two
+    · exact False.elim (same rfl)
+    · have values := congrArg Fin.val zero
+      change (1 : Nat)=0 at values
+      omega
+    · have values := congrArg Fin.val two
+      change (1 : Nat)=2 at values
+      omega
+  · rfl
+  · rfl
+  · rcases relation.2 with first | second
+    · exact False.elim (first rfl)
+    · exact False.elim (second rfl)
+
+/-- Three can only occur in the final two positions and cannot be left once
+entered. Every neighboring pair outside that terminal three suffix alternates.
+The statement includes all finite lengths, including empty and short words. -/
+theorem nonreference_word_terminal_structure (u : Nat → Letter) (B : Nat)
+    (relations : ∀ b, b+1<B → InteriorAllowed (u b) (u (b+1)))
+    (noThree : ∀ b, b+2<B →
+      ¬(u b=(3 : Letter) ∧ u (b+1)=(3 : Letter) ∧ u (b+2)=(3 : Letter)))
+    (noPair : ∀ b, b+1<B → ¬(u b=(3 : Letter) ∧ u (b+1)=(2 : Letter)))
+    (noZero : ∀ b, b<B → u b≠(0 : Letter)) :
+    (∀ b, b+2<B → u b=(1 : Letter) ∨ u b=(2 : Letter)) ∧
+    (∀ b, b+1<B → u b=(3 : Letter) → u (b+1)=(3 : Letter)) ∧
+    (∀ b, b+1<B → u b≠(3 : Letter) → u (b+1)≠(3 : Letter) →
+      (u b).val+(u (b+1)).val=3) := by
+  have persists (b : Nat) (hb : b+1<B) (three : u b=(3 : Letter)) :
+      u (b+1)=(3 : Letter) :=
+    three_next (relations b hb) three (noZero (b+1) hb) (noPair b hb)
+  have notEarlyThree (b : Nat) (hb : b+2<B) : u b≠(3 : Letter) := by
+    intro first
+    have second := persists b (by omega) first
+    have third := persists (b+1) (by omega) second
+    have index : b+1+1=b+2 := by omega
+    rw [index] at third
+    exact noThree b hb ⟨first,second,third⟩
+  refine ⟨?_,persists,?_⟩
+  · intro b hb
+    exact one_or_two (noZero b (by omega)) (notEarlyThree b hb)
+  · intro b hb first second
+    exact binary_sum (relations b hb)
+      (one_or_two (noZero b (by omega)) first)
+      (one_or_two (noZero (b+1) hb) second)
+
+/-- One fixed offset, 0 or 1, works for the entire finite alternating prefix.
+The bound j+3<B reserves two possible terminal threes and the initial offset.
+For B≤3 the displayed prefix is empty, so no initial letter is asserted. -/
+theorem nonreference_finite_alternating_prefix (u : Nat → Letter) (B : Nat)
+    (relations : ∀ b, b+1<B → InteriorAllowed (u b) (u (b+1)))
+    (noThree : ∀ b, b+2<B →
+      ¬(u b=(3 : Letter) ∧ u (b+1)=(3 : Letter) ∧ u (b+2)=(3 : Letter)))
+    (noPair : ∀ b, b+1<B → ¬(u b=(3 : Letter) ∧ u (b+1)=(2 : Letter)))
+    (noZero : ∀ b, b<B → u b≠(0 : Letter)) :
+    ∃ b, b<2 ∧ ∀ j, j+3<B → u (b+j)=alternatingLetter j := by
+  obtain ⟨binary,_persists,_adjacent⟩ :=
+    nonreference_word_terminal_structure u B relations noThree noPair noZero
+  by_cases long : 4≤B
+  · have atZero := binary 0 (by omega)
+    have atOne := binary 1 (by omega)
+    have starts : ∃ b, b<2 ∧ u b=(1 : Letter) := by
+      rcases atZero with one | two
+      · exact ⟨0,by omega,one⟩
+      · have initialSum : (u 0).val+(u 1).val=3 :=
+          binary_sum (relations 0 (by omega)) (Or.inr two) atOne
+        have value := congrArg Fin.val two
+        change (u 0).val=2 at value
+        have nextOne : u 1=(1 : Letter) := by
+          apply Fin.ext
+          change (u 1).val=1
+          omega
+        exact ⟨1,by omega,nextOne⟩
+    obtain ⟨b,hb,start⟩ := starts
+    refine ⟨b,hb,?_⟩
+    intro j
+    induction j with
+    | zero =>
+      intro _space
+      change u b=(1 : Letter)
+      exact start
+    | succ j ih =>
+      intro space
+      have previous := ih (by omega)
+      have summed := binary_sum (relations (b+j) (by omega))
+        (binary (b+j) (by omega)) (binary (b+j+1) (by omega))
+      have index : b+j+1=b+(j+1) := by omega
+      rw [index] at summed
+      change u (b+(j+1))=alternatingLetter (j+1)
+      by_cases even : j%2=0
+      · have old : u (b+j)=(1 : Letter) := by
+          simpa only [alternatingLetter,if_pos even] using previous
+        have nextOdd : (j+1)%2≠0 := by omega
+        rw [alternatingLetter,if_neg nextOdd]
+        apply Fin.ext
+        have value := congrArg Fin.val old
+        change (u (b+j)).val=1 at value
+        change (u (b+(j+1))).val=2
+        omega
+      · have old : u (b+j)=(2 : Letter) := by
+          simpa only [alternatingLetter,if_neg even] using previous
+        have nextEven : (j+1)%2=0 := by omega
+        rw [alternatingLetter,if_pos nextEven]
+        apply Fin.ext
+        have value := congrArg Fin.val old
+        change (u (b+j)).val=2 at value
+        change (u (b+(j+1))).val=1
+        omega
+  · refine ⟨0,by omega,?_⟩
+    intro j space
+    exfalso
+    omega
+
+/-- N+3 actually classified blocks supply a prescribed finite length N.
+Every observed block comes from the original physical Window; nonreference
+only concerns these N+3 actual blocks. For N=0 the extracted prefix is empty. -/
+theorem physical_nonreference_finite_alternating_prefix
+    {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (L N : Nat) (phase : (s+L)%6=1)
+    (left : 5≤L) (right : L+6*(N+3)+8≤n)
+    (nonreference : ∀ b, b<N+3 → ¬Samples Q s K (L+6*b) (0 : Letter)) :
+    ∃ b, b<2 ∧ (s+(L+6*b))%6=1 ∧ 5≤L+6*b ∧
+      (L+6*b)+6*N+20≤n ∧ AlternatingPrefix Q s K (L+6*b) N := by
+  obtain ⟨u,observed,relations,noThree,noPair⟩ :=
+    Query22StationaryNineBlockAlternation.physical_finite_word_no_three_two
+      h L (N+3) phase left right
+  have sample (b : Nat) (hb : b<N+3) :
+      Samples Q s K (L+6*b) (u b) := by
+    intro k
+    have read := observed b hb k
+    have coordinate : s+L+6*b+k.val=s+(L+6*b)+k.val := by omega
+    rw [coordinate] at read
+    exact read
+  have noZero (b : Nat) (hb : b<N+3) : u b≠(0 : Letter) := by
+    intro zero
+    apply nonreference b hb
+    have read := sample b hb
+    rw [zero] at read
+    exact read
+  obtain ⟨b,hb,letters⟩ :=
+    nonreference_finite_alternating_prefix u (N+3) relations noThree noPair noZero
+  refine ⟨b,hb,by omega,by omega,by omega,?_⟩
+  intro j hj
+  have read := sample (b+j) (by omega)
+  have letter := letters j (by omega)
+  rw [letter] at read
+  have coordinate : L+6*(b+j)=(L+6*b)+6*j := by omega
+  rw [coordinate] at read
+  exact read
+
+/-- A finite total alternative, with no assertion of an infinite stationary
+Window: reference among the classified blocks, or the requested actual prefix. -/
+theorem physical_reference_or_finite_alternating_prefix
+    {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (L N : Nat) (phase : (s+L)%6=1)
+    (left : 5≤L) (right : L+6*(N+3)+8≤n) :
+    (∃ b, b<N+3 ∧ Samples Q s K (L+6*b) (0 : Letter)) ∨
+    (∃ b, b<2 ∧ (s+(L+6*b))%6=1 ∧ 5≤L+6*b ∧
+      (L+6*b)+6*N+20≤n ∧ AlternatingPrefix Q s K (L+6*b) N) := by
+  classical
+  by_cases reference : ∃ b, b<N+3 ∧ Samples Q s K (L+6*b) (0 : Letter)
+  · exact Or.inl reference
+  · apply Or.inr
+    apply physical_nonreference_finite_alternating_prefix h L N phase left right
+    intro b hb zero
+    exact reference ⟨b,hb,zero⟩
+
+#print axioms nonreference_word_terminal_structure
+#print axioms nonreference_finite_alternating_prefix
+#print axioms physical_nonreference_finite_alternating_prefix
+#print axioms physical_reference_or_finite_alternating_prefix
+end UniformSixRelaxationProbe.Query22StationaryFiniteAlternation

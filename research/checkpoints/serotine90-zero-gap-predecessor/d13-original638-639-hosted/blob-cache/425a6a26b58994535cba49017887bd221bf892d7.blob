@@ -1,0 +1,236 @@
+import P196.UniformSixRelaxationProbe.Query22StationarySevenBlockLocalization
+import P196.UniformSixRelaxationProbe.StationaryThreeTwoExcluded
+
+/-! Nine classified blocks in one finite physical Window contain a reference
+block or six full alternating blocks beginning at one of the first two starts.
+The proof combines two overlapping instances of the accepted seven-block
+theorem with the actual three-two exclusion. No return or global coverage
+condition is inferred. -/
+namespace UniformSixRelaxationProbe.Query22StationaryNineBlockAlternation
+open Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift
+open N228Construction N76UniformTwoCap N76PhysicalBridge
+open SpatialFourRigidity.PeriodFree
+open StationarySparseReference (Window)
+open StationarySignal (Letter signal)
+open Query22StationaryInteriorWord (InteriorAllowed)
+open Query22StationarySixBlockLocalization (Samples)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- Six full actual blocks at the same physical column. -/
+def AlternatingSix (Q : Nat → List Nat) (s K t : Nat) : Prop :=
+  Samples Q s K t (1 : Letter) ∧
+  Samples Q s K (t+6) (2 : Letter) ∧
+  Samples Q s K (t+12) (1 : Letter) ∧
+  Samples Q s K (t+18) (2 : Letter) ∧
+  Samples Q s K (t+24) (1 : Letter) ∧
+  Samples Q s K (t+30) (2 : Letter)
+
+/-- The five-block prefix of the same actual alternating window. -/
+def AlternatingFive (Q : Nat → List Nat) (s K t : Nat) : Prop :=
+  Samples Q s K t (1 : Letter) ∧
+  Samples Q s K (t+6) (2 : Letter) ∧
+  Samples Q s K (t+12) (1 : Letter) ∧
+  Samples Q s K (t+18) (2 : Letter) ∧
+  Samples Q s K (t+24) (1 : Letter)
+
+private theorem seven_without_reference (u : Nat → Letter)
+    (relations : ∀ b, b+1<7 → InteriorAllowed (u b) (u (b+1)))
+    (noThree : ∀ b, b+2<7 →
+      ¬(u b=(3 : Letter) ∧ u (b+1)=(3 : Letter) ∧ u (b+2)=(3 : Letter)))
+    (noPair : ∀ b, b+1<7 → ¬(u b=(3 : Letter) ∧ u (b+1)=(2 : Letter)))
+    (noZero : ∀ b, b<7 → u b≠(0 : Letter)) :
+    ∃ b, b<2 ∧ u b=(1 : Letter) ∧ u (b+1)=(2 : Letter) ∧
+      u (b+2)=(1 : Letter) ∧ u (b+3)=(2 : Letter) := by
+  have alternatives :=
+    Query22StationarySevenBlockLocalization.seven_block_localization u relations noThree
+  rcases alternatives with ⟨b,hb,zero⟩ | alternating | ⟨b,hb,three,two⟩
+  · exact False.elim (noZero b hb zero)
+  · exact alternating
+  · exact False.elim (noPair b hb ⟨three,two⟩)
+
+/-- The two seven-block windows overlap at identical letter coordinates.
+Their alternating starts must have the same offset, yielding six blocks. -/
+theorem nine_block_localization (u : Nat → Letter)
+    (relations : ∀ b, b+1<9 → InteriorAllowed (u b) (u (b+1)))
+    (noThree : ∀ b, b+2<9 →
+      ¬(u b=(3 : Letter) ∧ u (b+1)=(3 : Letter) ∧ u (b+2)=(3 : Letter)))
+    (noPair : ∀ b, b+1<9 → ¬(u b=(3 : Letter) ∧ u (b+1)=(2 : Letter))) :
+    (∃ b, b<9 ∧ u b=(0 : Letter)) ∨
+    (∃ b, b<2 ∧ u b=(1 : Letter) ∧ u (b+1)=(2 : Letter) ∧
+      u (b+2)=(1 : Letter) ∧ u (b+3)=(2 : Letter) ∧
+      u (b+4)=(1 : Letter) ∧ u (b+5)=(2 : Letter)) := by
+  classical
+  by_cases reference : ∃ b, b<9 ∧ u b=(0 : Letter)
+  · exact Or.inl reference
+  have noZero (b : Nat) (hb : b<9) : u b≠(0 : Letter) := by
+    intro zero
+    exact reference ⟨b,hb,zero⟩
+  obtain ⟨b,hb,b0,b1,b2,b3⟩ := seven_without_reference u
+    (fun j hj => relations j (by omega))
+    (fun j hj => noThree j (by omega))
+    (fun j hj => noPair j (by omega))
+    (fun j hj => noZero j (by omega))
+  obtain ⟨c,hc,c0,c1,c2,c3⟩ := seven_without_reference (fun j => u (2+j))
+    (by
+      intro j hj
+      simpa only [Nat.add_assoc] using relations (2+j) (by omega))
+    (by
+      intro j hj triple
+      apply noThree (2+j) (by omega)
+      simpa only [Nat.add_assoc] using triple)
+    (by
+      intro j hj pair
+      apply noPair (2+j) (by omega)
+      simpa only [Nat.add_assoc] using pair)
+    (by
+      intro j hj zero
+      exact noZero (2+j) (by omega) zero)
+  change u (2+c)=(1 : Letter) at c0
+  change u (2+(c+1))=(2 : Letter) at c1
+  change u (2+(c+2))=(1 : Letter) at c2
+  change u (2+(c+3))=(2 : Letter) at c3
+  have aligned : b=c := by
+    by_cases equal : b=c
+    · exact equal
+    have offsets : (b=0 ∧ c=1) ∨ (b=1 ∧ c=0) := by omega
+    rcases offsets with ⟨hbZero,hcOne⟩ | ⟨hbOne,hcZero⟩
+    · subst b
+      subst c
+      have conflict : (2 : Letter)=(1 : Letter) := b3.symm.trans c0
+      have value := congrArg Fin.val conflict
+      change (2 : Nat)=1 at value
+      omega
+    · subst b
+      subst c
+      have conflict : (1 : Letter)=(2 : Letter) := b2.symm.trans c1
+      have value := congrArg Fin.val conflict
+      change (1 : Nat)=2 at value
+      omega
+  have fourthShift : 2+(c+2)=b+4 := by omega
+  have fifthShift : 2+(c+3)=b+5 := by omega
+  rw [fourthShift] at c2
+  rw [fifthShift] at c3
+  exact Or.inr ⟨b,hb,b0,b1,b2,b3,c2,c3⟩
+
+/-- Reuse the original finite-window classification and attach the accepted
+three-two obstruction at its literal left and right guards. -/
+theorem physical_finite_word_no_three_two {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (L B : Nat) (phase : (s+L)%6=1)
+    (left : 5≤L) (right : L+6*B+8≤n) :
+    ∃ u : Nat → Letter,
+      (∀ b, b<B → ∀ k : Fin 6,
+        Fields.column (edge228 Q) (s+L+6*b+k.val) (K+2)=signal (u b) k.val) ∧
+      (∀ b, b+1<B → InteriorAllowed (u b) (u (b+1))) ∧
+      (∀ b, b+2<B →
+        ¬(u b=(3 : Letter) ∧ u (b+1)=(3 : Letter) ∧ u (b+2)=(3 : Letter))) ∧
+      (∀ b, b+1<B → ¬(u b=(3 : Letter) ∧ u (b+1)=(2 : Letter))) := by
+  obtain ⟨u,observed,relations,noThree⟩ :=
+    Query22StationarySixBlockLocalization.physical_finite_guarded_word_no_three
+      h L B phase (by omega) right
+  refine ⟨u,observed,(fun b hb => relations b hb (by omega)),noThree,?_⟩
+  intro b hb pair
+  rcases pair with ⟨three,two⟩
+  apply StationaryThreeTwoExcluded.physical_three_two_excluded
+    h (L+6*b) (by omega) (by omega) (by omega)
+  · intro k
+    have read := observed b (by omega) k
+    have coordinate : s+L+6*b+k.val=s+(L+6*b)+k.val := by omega
+    rw [coordinate,three] at read
+    exact read
+  · intro k
+    have read := observed (b+1) hb k
+    have coordinate : s+L+6*(b+1)+k.val=s+(L+6*b+6)+k.val := by omega
+    rw [coordinate,two] at read
+    exact read
+
+/-- Every letter belongs to the same nine actual blocks. -/
+theorem physical_nine_block_localization {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (L : Nat) (phase : (s+L)%6=1)
+    (left : 5≤L) (right : L+62≤n) :
+    ∃ u : Nat → Letter,
+      (∀ b, b<9 → ∀ k : Fin 6,
+        Fields.column (edge228 Q) (s+L+6*b+k.val) (K+2)=signal (u b) k.val) ∧
+      ((∃ b, b<9 ∧ u b=(0 : Letter)) ∨
+       (∃ b, b<2 ∧ u b=(1 : Letter) ∧ u (b+1)=(2 : Letter) ∧
+         u (b+2)=(1 : Letter) ∧ u (b+3)=(2 : Letter) ∧
+         u (b+4)=(1 : Letter) ∧ u (b+5)=(2 : Letter))) := by
+  obtain ⟨u,observed,relations,noThree,noPair⟩ :=
+    physical_finite_word_no_three_two h L 9 phase left (by omega)
+  exact ⟨u,observed,nine_block_localization u relations noThree noPair⟩
+
+/-- Expose six complete physical blocks rather than an additional observation
+premise. The horizon explicitly contains their final sample. -/
+theorem physical_nine_block_critical_windows {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (L : Nat) (phase : (s+L)%6=1)
+    (left : 5≤L) (right : L+62≤n) :
+    (∃ b, b<9 ∧ Samples Q s K (L+6*b) (0 : Letter)) ∨
+    (∃ b, b<2 ∧ (s+(L+6*b))%6=1 ∧ 5≤L+6*b ∧
+      (L+6*b)+35≤n+1 ∧ AlternatingSix Q s K (L+6*b)) := by
+  obtain ⟨u,observed,alternatives⟩ :=
+    physical_nine_block_localization h L phase left right
+  have sample (b : Nat) (hb : b<9) (a : Letter) (letter : u b=a) :
+      Samples Q s K (L+6*b) a := by
+    intro k
+    have read := observed b hb k
+    have coordinate : s+L+6*b+k.val=s+(L+6*b)+k.val := by omega
+    rw [coordinate,letter] at read
+    exact read
+  rcases alternatives with ⟨b,hb,zero⟩ | ⟨b,hb,one,two,one2,two3,one4,two5⟩
+  · exact Or.inl ⟨b,hb,sample b hb 0 zero⟩
+  · refine Or.inr ⟨b,hb,by omega,by omega,by omega,
+      sample b (by omega) 1 one,?_,?_,?_,?_,?_⟩
+    · have read := sample (b+1) (by omega) 2 two
+      have coordinate : L+6*(b+1)=L+6*b+6 := by omega
+      rw [coordinate] at read
+      exact read
+    · have read := sample (b+2) (by omega) 1 one2
+      have coordinate : L+6*(b+2)=L+6*b+12 := by omega
+      rw [coordinate] at read
+      exact read
+    · have read := sample (b+3) (by omega) 2 two3
+      have coordinate : L+6*(b+3)=L+6*b+18 := by omega
+      rw [coordinate] at read
+      exact read
+    · have read := sample (b+4) (by omega) 1 one4
+      have coordinate : L+6*(b+4)=L+6*b+24 := by omega
+      rw [coordinate] at read
+      exact read
+    · have read := sample (b+5) (by omega) 2 two5
+      have coordinate : L+6*(b+5)=L+6*b+30 := by omega
+      rw [coordinate] at read
+      exact read
+
+/-- The nonreference condition concerns these nine actual blocks only. -/
+theorem physical_nine_block_nonreference_six {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (L : Nat) (phase : (s+L)%6=1)
+    (left : 5≤L) (right : L+62≤n)
+    (nonreference : ∀ b, b<9 → ¬Samples Q s K (L+6*b) (0 : Letter)) :
+    ∃ b, b<2 ∧ (s+(L+6*b))%6=1 ∧ 5≤L+6*b ∧
+      (L+6*b)+35≤n+1 ∧ AlternatingSix Q s K (L+6*b) := by
+  rcases physical_nine_block_critical_windows h L phase left right with
+    ⟨b,hb,zero⟩ | alternating
+  · exact False.elim (nonreference b hb zero)
+  · exact alternating
+
+/-- A five-block interface is obtained by restricting the same six blocks. -/
+theorem physical_nine_block_nonreference_five {Q : Nat → List Nat} {s n K : Nat}
+    (h : Window Q s n K) (L : Nat) (phase : (s+L)%6=1)
+    (left : 5≤L) (right : L+62≤n)
+    (nonreference : ∀ b, b<9 → ¬Samples Q s K (L+6*b) (0 : Letter)) :
+    ∃ b, b<2 ∧ (s+(L+6*b))%6=1 ∧ 5≤L+6*b ∧
+      (L+6*b)+29≤n+1 ∧ AlternatingFive Q s K (L+6*b) := by
+  obtain ⟨b,hb,hp,hl,hr,words⟩ :=
+    physical_nine_block_nonreference_six h L phase left right nonreference
+  rcases words with ⟨word0,word1,word2,word3,word4,_word5⟩
+  exact ⟨b,hb,hp,hl,by omega,word0,word1,word2,word3,word4⟩
+
+#print axioms nine_block_localization
+#print axioms physical_finite_word_no_three_two
+#print axioms physical_nine_block_localization
+#print axioms physical_nine_block_critical_windows
+#print axioms physical_nine_block_nonreference_six
+#print axioms physical_nine_block_nonreference_five
+end UniformSixRelaxationProbe.Query22StationaryNineBlockAlternation

@@ -1,0 +1,102 @@
+import P196.UniformSixRelaxationProbe.StationarySingleReference
+import P196.UniformSixRelaxationProbe.StationarySignalExact
+
+/-! Two exact samples per aligned block suffice to advance the
+single-reference condition one physical column toward the moving origin. -/
+namespace UniformSixRelaxationProbe.StationarySparseReference
+open Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift
+open N228Construction N76UniformTwoCap N76PhysicalBridge N76UniformCapGluing
+open SpatialFourRigidity.PeriodFree
+open FinitePhysicalTripleProjection (actualRow)
+open StationaryTripleCycle (uniform)
+open StationarySignal (Letter signal)
+open StationarySingleReference (single_projection first228_single_in_137)
+open StationaryJumpPhysical (code)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 30000
+set_option maxHeartbeats 6000000
+
+/-- The hypotheses of the checked single-column implication. -/
+structure Window (Q : Nat → List Nat) (s n K : Nat) : Prop where
+  cap : First228 Q
+  width : K+4 < (Q 0).length
+  margin : ∀ j, j ≤ n+1 → origin (s+j)+2 ≤ K
+  right : ∀ j, j ≤ n+1 →
+    Fields.column (edge228 Q) (s+j) (K+3) = uniform (s+j)
+
+variable {Q : Nat → List Nat} {s n K : Nat}
+
+/-- The x-coordinate in any such aligned physical block has one
+of the four proved forms. No return is required. -/
+theorem physical_block (h : Window Q s n K) (t : Nat)
+    (hp : (s+t)%6 = 1) (hl : 4 ≤ t) (hr : t+14 ≤ n) :
+    ∃ l : Letter, ∀ k : Fin 6,
+      Fields.column (edge228 Q) (s+t+k.val) (K+2) = signal l k.val := by
+  have hs := single_projection (edge228 Q)
+    (First228Fields.first228_column_laws Q h.cap (s+n+1)) s n K (Nat.le_refl _)
+    (by have := h.width; omega) (fun j hj => by have := h.margin j hj; omega) h.right
+  let r := fun j => actualRow (edge228 Q) (s+t+j) K
+  apply StationarySignalExact.six (s+t) hp r
+  intro j hj
+  have he := hs (t+j) (by omega)
+  have hm := first228_single_in_137 Q h.cap s n K h.width h.margin h.right
+    (t+j) (by omega) (by omega)
+  rw [← Nat.add_assoc s t j] at he hm
+  exact ⟨he,hm⟩
+
+private theorem two_values : ∀ l : Letter, signal l 0 = 4 → signal l 2 = 16 →
+    ∀ k : Fin 6, signal l k.val = uniform (1+k.val) := by
+  decide +kernel
+
+theorem block_from_two (h : Window Q s n K) (t : Nat)
+    (hp : (s+t)%6 = 1) (hl : 4 ≤ t) (hr : t+14 ≤ n)
+    (h1 : Fields.column (edge228 Q) (s+t) (K+2) = 4)
+    (h3 : Fields.column (edge228 Q) (s+t+2) (K+2) = 16)
+    (k : Fin 6) :
+    Fields.column (edge228 Q) (s+t+k.val) (K+2) = uniform (s+t+k.val) := by
+  obtain ⟨l,hw⟩ := physical_block h t hp hl hr
+  have h0 : signal l 0 = 4 := (hw ⟨0,by decide⟩).symm.trans h1
+  have h2 : signal l 2 = 16 := (hw ⟨2,by decide⟩).symm.trans h3
+  rw [hw k,two_values l h0 h2 k]
+  unfold uniform
+  rw [show (s+t+k.val)%6=(1+k.val)%6 by omega]
+
+/-- Move the reference column from K+4 to K+3 over a shorter finite
+interval, using only the phases 1 and 3 of each full block at K+3.
+The smaller physical origin bound is carried explicitly. -/
+theorem move_left (h : Window Q s n (K+1)) (L B q : Nat)
+    (hp : (s+L)%6 = 1) (hl : 4 ≤ L) (hr : L+6*B+8 ≤ n)
+    (hq : q+1 < 6*B)
+    (ho : ∀ j, j ≤ q+1 → origin (s+L+j)+2 ≤ K)
+    (sample : ∀ m, m < B →
+      Fields.column (edge228 Q) (s+(L+6*m)) (K+3) = 4 ∧
+      Fields.column (edge228 Q) (s+(L+6*m)+2) (K+3) = 16) :
+    Window Q (s+L) q K := by
+  refine ⟨h.cap,by have := h.width; omega,ho,?_⟩
+  intro j hj
+  have hm : j/6 < B := by omega
+  have hx := block_from_two h (L+6*(j/6)) (by omega) (by omega) (by omega)
+    (sample _ hm).1 (sample _ hm).2 ⟨j%6,Nat.mod_lt _ (by decide)⟩
+  change Fields.column (edge228 Q) (s+(L+6*(j/6))+j%6) (K+3) =
+    uniform (s+(L+6*(j/6))+j%6) at hx
+  rw [show s+(L+6*(j/6))+j%6=s+L+j by omega] at hx
+  exact hx
+
+theorem sparse_in_137 (h : Window Q s n (K+1)) (L B q : Nat)
+    (hp : (s+L)%6 = 1) (hl : 4 ≤ L) (hr : L+6*B+8 ≤ n)
+    (hq : q+1 < 6*B)
+    (ho : ∀ j, j ≤ q+1 → origin (s+L+j)+2 ≤ K)
+    (sample : ∀ m, m < B →
+      Fields.column (edge228 Q) (s+(L+6*m)) (K+3) = 4 ∧
+      Fields.column (edge228 Q) (s+(L+6*m)+2) (K+3) = 16)
+    (t : Nat) (ht : 4 ≤ t) (htq : t+10 ≤ q) :
+    code (s+L+t) (actualRow (edge228 Q) (s+L+t) K) ∈ StationaryJumpRanks.reduced := by
+  have h' := move_left h L B q hp hl hr hq ho sample
+  exact first228_single_in_137 Q h'.cap (s+L) q K h'.width h'.margin h'.right t ht htq
+
+#print axioms physical_block
+#print axioms block_from_two
+#print axioms move_left
+#print axioms sparse_in_137
+end UniformSixRelaxationProbe.StationarySparseReference

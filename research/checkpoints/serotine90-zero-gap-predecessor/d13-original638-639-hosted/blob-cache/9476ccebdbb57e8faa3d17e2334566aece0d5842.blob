@@ -1,0 +1,117 @@
+import P196.UniformSixRelaxationProbe.StationarySignal
+
+/-! Exact projected language at the chosen six-phase alignment.
+The reverse implication constructs symbolic rows only. No statement
+turns a free-boundary path into an actual field. -/
+namespace UniformSixRelaxationProbe.StationarySignalExact
+open StationaryTripleCycle StationaryTripleProjection StationaryGraphCertificate
+open StationaryJumpRanks StationarySignal
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 6000000
+
+def Pair (p x y : Nat) : Prop :=
+  (p = 1 → (x=4 ∧ y=8) ∨ (x=8 ∧ y=17)) ∧
+  (p = 3 → (x=16 ∧ y=14) ∨ (x=12 ∧ y=5)) ∧
+  (p = 4 → (x=14 ∧ y=10) ∨ (x=5 ∧ y=15)) ∧
+  (p = 5 → (x=10 ∧ y=2) ∨ (x=15 ∧ y=11))
+
+instance (p x y : Nat) : Decidable (Pair p x y) := by
+  unfold Pair
+  infer_instance
+
+private theorem checked_pairs : reduced.all (fun i =>
+    decide (Pair (phaseOf i).val (vertexOf i).x
+      (StationaryTripleProjection.nextX (phaseOf i) (vertexOf i)))) = true := by
+  decide +kernel
+
+theorem projected_pair (p : Phase) (a b : Row) (h : Step p a b)
+    (hm : encode p (project a) ∈ reduced) : Pair p.val a.x b.x := by
+  have hb := valid_bounded _ _ (valid_project p a h.1)
+  have hc := of_decide_eq_true (List.all_eq_true.mp checked_pairs _ hm)
+  rw [phaseOf_encode _ _ hb, vertexOf_encode _ _ hb] at hc
+  rw [h.2.2.2.2]
+  exact hc
+
+private theorem letter_of_pairs (a : Nat → Nat)
+    (h1 : Pair 1 (a 0) (a 1))
+    (h3 : Pair 3 (a 2) (a 3))
+    (h4 : Pair 4 (a 3) (a 4))
+    (h5 : Pair 5 (a 4) (a 5)) :
+    ∃ l : Letter, ∀ k : Fin 6, a k.val = signal l k.val := by
+  have split : (a 2 = 16 ∧ a 3 = 14 ∧ a 4 = 10 ∧ a 5 = 2) ∨
+      (a 2 = 12 ∧ a 3 = 5 ∧ a 4 = 15 ∧ a 5 = 11) := by
+    have := h3.2.1 rfl
+    have := h4.2.2.1 rfl
+    have := h5.2.2.2 rfl
+    omega
+  have h0 := h1.1 rfl
+  rcases h0 with ⟨ha,hb⟩ | ⟨ha,hb⟩ <;>
+    rcases split with ⟨hc,hd,he,hf⟩ | ⟨hc,hd,he,hf⟩
+  · refine ⟨0,?_⟩
+    intro k
+    have hk : k.val = 0 ∨ k.val = 1 ∨ k.val = 2 ∨ k.val = 3 ∨ k.val = 4 ∨ k.val = 5 := by omega
+    rcases hk with hk|hk|hk|hk|hk|hk <;> rw [hk] <;> assumption
+  · refine ⟨1,?_⟩
+    intro k
+    have hk : k.val = 0 ∨ k.val = 1 ∨ k.val = 2 ∨ k.val = 3 ∨ k.val = 4 ∨ k.val = 5 := by omega
+    rcases hk with hk|hk|hk|hk|hk|hk <;> rw [hk] <;> assumption
+  · refine ⟨2,?_⟩
+    intro k
+    have hk : k.val = 0 ∨ k.val = 1 ∨ k.val = 2 ∨ k.val = 3 ∨ k.val = 4 ∨ k.val = 5 := by omega
+    rcases hk with hk|hk|hk|hk|hk|hk <;> rw [hk] <;> assumption
+  · refine ⟨3,?_⟩
+    intro k
+    have hk : k.val = 0 ∨ k.val = 1 ∨ k.val = 2 ∨ k.val = 3 ∨ k.val = 4 ∨ k.val = 5 := by omega
+    rcases hk with hk|hk|hk|hk|hk|hk <;> rw [hk] <;> assumption
+
+/-- Only five actual source steps are used, without a seam condition. -/
+theorem six (s : Nat) (hs : s%6 = 1) (r : Nat → Row)
+    (h : ∀ j, j < 5 → Step (phase (s+j)) (r j) (r (j+1)) ∧
+      encode (phase (s+j)) (project (r j)) ∈ reduced) :
+    ∃ l : Letter, ∀ k : Fin 6, (r k.val).x = signal l k.val := by
+  have pairs (j : Nat) (hj : j < 5) : Pair (j+1) (r j).x (r (j+1)).x := by
+    have hp := projected_pair _ _ _ (h j hj).1 (h j hj).2
+    have he : (phase (s+j)).val = j+1 := by
+      change (s+j)%6 = j+1
+      omega
+    rw [he] at hp
+    exact hp
+  exact letter_of_pairs (fun i => (r i).x)
+    (pairs 0 (by decide)) (pairs 2 (by decide))
+    (pairs 3 (by decide)) (pairs 4 (by decide))
+
+def Observable (x : Nat → Nat) : Prop :=
+  ∃ r : Nat → Row, ∀ t,
+    Certificate (phase (t+1)) (r t) (r (t+1)) (r (t+2)) (r (t+3)) (r (t+4)) ∧
+    ¬Jump (phase (t+1)) (project (r t)) (project (r (t+1))) ∧
+    encode (phase (t+1)) (project (r t)) ∈ reduced ∧
+    (r t).x = x t
+
+/-- All four letters can be chosen independently in each aligned block. -/
+theorem observable_iff (x : Nat → Nat) :
+    Observable x ↔ ∀ m : Nat, ∃ l : Letter,
+      ∀ k : Fin 6, x (6*m+k.val) = signal l k.val := by
+  constructor
+  · rintro ⟨r,hr⟩ m
+    have h (j : Nat) (_hj : j < 5) :
+        Step (phase (6*m+1+j)) (r (6*m+j)) (r (6*m+j+1)) ∧
+        encode (phase (6*m+1+j)) (project (r (6*m+j))) ∈ reduced := by
+      rw [show 6*m+1+j = 6*m+j+1 by omega]
+      exact ⟨(hr _).1.1,(hr _).2.2.1⟩
+    obtain ⟨l,hl⟩ := six (6*m+1) (by omega) (fun j => r (6*m+j)) h
+    exact ⟨l, fun k => (hr _).2.2.2.symm.trans (hl k)⟩
+  · intro hx
+    let u := fun m => Classical.choose (hx m)
+    obtain ⟨r,hr⟩ := all_signals u
+    refine ⟨r, fun t => ⟨(hr t).1,(hr t).2.1,(hr t).2.2.1,?_⟩⟩
+    have ht : x (6*(t/6)+t%6) = signal (u (t/6)) (t%6) :=
+      Classical.choose_spec (hx (t/6)) ⟨t%6,Nat.mod_lt _ (by decide)⟩
+    rw [show 6*(t/6)+t%6=t by omega] at ht
+    exact (hr t).2.2.2.trans ht.symm
+
+#print axioms projected_pair
+#print axioms six
+#print axioms observable_iff
+end UniformSixRelaxationProbe.StationarySignalExact
