@@ -1,0 +1,201 @@
+import P196.Actual196TwoFourteenOuterOneZeroOriginalThirteenTwoZeroFifthRestriction
+import P196.GrowingZeroReverseNineTailObstruction
+
+/-!
+Retain the SAME actual [6,10,4,6] history, fifth5 and reverse-fifth0.
+Its growing incoming alternative would start a forbidden complete-word
+nine tail. The nongrowing alternative is retained with its exact source
+fifth2, next reverse carry1, full map and original ThreeFiveTwo history.
+These supplied fifth/carry conditions are not inferred for every D2
+or first-hit occurrence by this module.
+-/
+namespace Actual196TwoFourteenOuterOneZero
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open CarryHistory SevenColumnProjection Direct196Overflow
+open OverflowCarryNormalization SevenColumn
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 20000000
+
+private theorem dtwo_one_growing_fifth_frame
+    (q : Nat → Nat) (K : Nat) (ha : Admissible K q)
+    (hK : 5 ≤ K) (ho : DecimalDigits.carry q K = 1) :
+    DecimalDigits.carry q (K-5) < 2 ∧
+    SevenColumn.carry (q 4) (DecimalDigits.carry q (K-5)) =
+      DecimalDigits.carry q (K-4) ∧
+    nextColumns q K 4 =
+      lowDigit (q 4) (DecimalDigits.carry q 4) +
+      lowDigit (q 3) (DecimalDigits.carry q (K-4)) := by
+  have hi : 4 < K := by omega
+  have hindex : K-1-4 = K-5 := by omega
+  have hdelayindex : K-1-3 = K-4 := by omega
+  have hbit := DecimalDigits.carry_bounded q K ha.2.2.1 (K-5) (by omega)
+  have htransition := folded_carry_transition q K 4 hi ha.2.2.2.1
+  have hemission := folded_emission_overflow q K 4 hi ho
+  have hdelay := folded_delay_update q K 3 (by omega) ha.2.2.2.1
+  have hdelay' :
+      extended q K (K-4) =
+        lowDigit (q 3) (DecimalDigits.carry q (K-4)) := by
+    change extended q K (K-4) =
+      (q 3+DecimalDigits.carry q (K-1-3))%10 at hdelay
+    rw [hdelayindex] at hdelay
+    exact hdelay
+  refine ⟨by omega,?_,?_⟩
+  · unfold SevenColumn.carry
+    rw [← hindex]
+    exact htransition.2.symm
+  · rw [hdelay'] at hemission
+    exact hemission
+
+
+
+private theorem dtwo_one_nongrowing_fifth_frame
+    (q : Nat → Nat) (K : Nat) (ha : Admissible K q)
+    (hK : 5 ≤ K) (ho : DecimalDigits.carry q K = 0) :
+    DecimalDigits.carry q (K-5) < 2 ∧
+    SevenColumn.carry (q 4) (DecimalDigits.carry q (K-5)) =
+      DecimalDigits.carry q (K-4) ∧
+    nextColumns q K 4 =
+      lowDigit (q 4) (DecimalDigits.carry q 4) +
+      lowDigit (q 4) (DecimalDigits.carry q (K-5)) := by
+  have hi : 4 < K := by omega
+  have hindex : K-1-4 = K-5 := by omega
+  have hbit := DecimalDigits.carry_bounded q K ha.2.2.1 (K-5) (by omega)
+  have htransition := folded_carry_transition q K 4 hi ha.2.2.2.1
+  have hemission := folded_emission_no_overflow q K 4 hi ha.2.2.2.1 ho
+  refine ⟨by omega,?_,?_⟩
+  · unfold SevenColumn.carry
+    rw [← hindex]
+    exact htransition.2.symm
+  · change nextColumns q K 4 =
+      (q 4+DecimalDigits.carry q 4)%10 +
+      (q 4+DecimalDigits.carry q (K-5))%10
+    rw [← hindex]
+    exact hemission
+
+
+
+
+private theorem dtwo_one_five_growing_scalar
+    (a z n beta : Nat) (ha : a < 19) (hz : z < 2)
+    (hn : n < 2) (hbeta : beta < 2)
+    (hport : SevenColumn.carry a beta = n)
+    (hvalue : 5 = lowDigit a z + lowDigit (6+9*z) n) :
+    z = 1 ∧ n = 0 ∧ a = 9 ∧ beta = 0 := by
+  have hz1 : z = 1 := by
+    by_cases hz0 : z = 0
+    · simp only [hz0,Nat.mul_zero,Nat.add_zero,SevenColumn.lowDigit] at hvalue
+      omega
+    · omega
+  have hn0 : n = 0 := by
+    simp only [hz1,Nat.mul_one,Nat.reduceAdd,SevenColumn.lowDigit] at hvalue
+    omega
+  have ha9 : a = 9 := by
+    simp only [hz1,hn0,Nat.mul_one,Nat.reduceAdd,SevenColumn.lowDigit] at hvalue
+    omega
+  have hbeta0 : beta = 0 := by
+    rw [ha9,hn0] at hport
+    unfold SevenColumn.carry at hport
+    omega
+  exact ⟨hz1,hn0,ha9,hbeta0⟩
+
+private theorem dtwo_one_five_nongrowing_scalar
+    (a beta : Nat) (ha : a < 19) (hbeta : beta < 2)
+    (hport : SevenColumn.carry a beta = 0)
+    (hvalue : 5 = lowDigit a 0 + lowDigit a beta) :
+    a = 2 ∧ beta = 1 := by
+  unfold SevenColumn.carry at hport
+  simp only [SevenColumn.lowDigit,Nat.add_zero] at hvalue
+  omega
+
+structure SixTenFourFiveZeroReverseNongrowingHistory
+    (t L : Nat) (d : Nat → Nat) : Prop where
+  previous : SixTenFourIncomingHistory t L 6 d
+  fifth : columnSum d L 4 = 5
+  reverse_fifth : DecimalDigits.carry (columnSum d L) (L-5) = 0
+  earlier :
+    ∃ e K, Canonical (orbit 196 (t-1)) e K ∧ K = L ∧
+      nextWidth (columnSum e K) K = L ∧
+      (∀ i, i < L → nextColumns (columnSum e K) K i = columnSum d L i) ∧
+      DecimalDigits.carry (columnSum e K) K = 0 ∧
+      NoOverflow [6,10,4,6] (wordPrefix (columnSum e K) 4) 0 0 ∧
+      wordPrefix (columnSum e K) 4 = [3,5,2,3] ∧
+      NineSixteenContinuationPorts (columnSum e K) K 0 0 0 0 0 0 0 0 ∧
+      columnSum e K 4 = 2 ∧
+      DecimalDigits.carry (columnSum e K) (K-5) = 1 ∧
+      ThreeFiveTwoGrowingHistory (t-1) K 3 e
+
+theorem refine_six_ten_four_five_zero_reverse_nongrowing
+    (t L : Nat) (d : Nat → Nat)
+    (history : SixTenFourIncomingHistory t L 6 d)
+    (hfifth : columnSum d L 4 = 5)
+    (hreverse : DecimalDigits.carry (columnSum d L) (L-5) = 0) :
+    SixTenFourFiveZeroReverseNongrowingHistory t L d := by
+  have old := history
+  obtain ⟨hd,hL,_hb4,_hb9,_hp,e,K,he,hK,hw,hcols,hmode⟩ := history
+  let q := columnSum e K
+  have hq : Admissible K q := canonical_admissible _ _ _ he
+  have hdadm : Admissible L (columnSum d L) := canonical_admissible _ _ _ hd
+  change nextWidth q K = L at hw
+  change ∀ i, i < L → nextColumns q K i = columnSum d L i at hcols
+  rcases hmode with hg | hng
+  · obtain ⟨ho,hKL,_tail,r,z,n,hr,hz,hn,_hrz,hs,hports⟩ := hg
+    change DecimalDigits.carry q K = 1 at ho
+    change NineSixteenContinuationPorts q K
+      1 1 r (SevenColumn.carry (6+9*z) r) 1 r z n at hports
+    obtain ⟨_l1,_l2,_l3,hl4,_u1,_u2,_u3,hu4,_link⟩ := hports
+    have h3 := congrArg (fun word : List Nat => word.getD 3 0) hs
+    change q 3 = 6+9*z at h3
+    have hlow : SevenColumn.carry (6+9*z) r = z := by
+      unfold SevenColumn.carry
+      omega
+    obtain ⟨hbeta,hport,hvalue⟩ :=
+      dtwo_one_growing_fifth_frame q K hq (by omega) ho
+    rw [hu4] at hport
+    rw [hcols 4 (by omega),hfifth,hl4,hlow,h3,hu4] at hvalue
+    have hq4bound : q 4 < 19 := by
+      have h := hq.2.2.1 4 (by omega)
+      omega
+    obtain ⟨hz1,_hn0,hq4,hnextzero⟩ :=
+      dtwo_one_five_growing_scalar (q 4) z n
+        (DecimalDigits.carry q (K-5)) hq4bound hz hn hbeta hport hvalue
+    have hlow5 : DecimalDigits.carry q 5 = 1 := by
+      change SevenColumn.carry (q 4) (DecimalDigits.carry q 4) = 1
+      rw [hq4,hl4,hlow,hz1]
+      rfl
+    exact False.elim
+      (GrowingZeroReverseNineTail.growing_zero_reverse_nine_tail_impossible
+        q (columnSum d L) K L 5 hq hdadm hKL hcols ho
+        (by decide) (by omega) hq4 hlow5 hnextzero hreverse)
+  · obtain ⟨ho,hKL,hno,B,z,hB2,hB4,hz,hbeq,hs,hports,hnext⟩ := hng
+    have hB3 : B = 3 := by omega
+    have hz0 : z = 0 := by omega
+    have hportsCopy := hports
+    change NineSixteenContinuationPorts q K 0 0 0 0 0 0 0 z at hportsCopy
+    obtain ⟨_l1,_l2,_l3,hl4,_u1,_u2,_u3,hu4,_link⟩ := hportsCopy
+    obtain ⟨hbeta,hport,hvalue⟩ :=
+      dtwo_one_nongrowing_fifth_frame q K hq (by omega) ho
+    rw [hu4,hz0] at hport
+    rw [hcols 4 (by omega),hfifth,hl4] at hvalue
+    have hq4bound : q 4 < 19 := by
+      have h := hq.2.2.1 4 (by omega)
+      omega
+    obtain ⟨hq4,hnextone⟩ :=
+      dtwo_one_five_nongrowing_scalar (q 4)
+        (DecimalDigits.carry q (K-5)) hq4bound hbeta hport hvalue
+    have hs3 : wordPrefix (columnSum e K) 4 = [3,5,2,3] := by
+      simpa only [hB3] using hs
+    have hports0 : NineSixteenContinuationPorts (columnSum e K) K
+        0 0 0 0 0 0 0 0 := by
+      simpa only [hz0] using hports
+    have hnext3 : ThreeFiveTwoGrowingHistory (t-1) K 3 e := by
+      simpa only [hB3] using hnext
+    exact ⟨old,hfifth,hreverse,e,K,he,hKL,hw,hcols,ho,hno,
+      hs3,hports0,hq4,hnextone,hnext3⟩
+
+#print axioms refine_six_ten_four_five_zero_reverse_nongrowing
+
+end Actual196TwoFourteenOuterOneZero
