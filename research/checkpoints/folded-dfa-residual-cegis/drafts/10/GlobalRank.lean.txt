@@ -1,0 +1,194 @@
+import ProjectedMarkedCuts
+
+namespace Fusion196.GlobalRank
+open Agent107.FoldedDFA
+open Fusion196.ChargedMinImage Fusion196.ChargedMinImagePower
+open Fusion196.ProjectedConnector Fusion196.ProjectedConnectorRank
+open Fusion196.ProjectedMarkedCuts
+set_option autoImplicit false
+set_option Elab.async false
+
+def Valid (w : List Nat) : Prop := ∀ x ∈ w, x≤18
+
+theorem valid_append (p q : List Nat) (hp : Valid p) (hq : Valid q) : Valid (p++q) := by
+  intro x hx
+  rcases List.mem_append.mp hx with h | h
+  · exact hp x h
+  · exact hq x h
+
+theorem low_valid (p : List Nat) (hp : Low p) : Valid p := by
+  intro x hx
+  have h := hp x hx
+  omega
+
+def Rank {N : Nat} (M : DFA N) (p : List Nat) : Nat := (imageList M p).length
+
+theorem rank_atLeast {N : Nat} (M : DFA N) (p : List Nat) (k : Nat) :
+    ImageAtLeast M p k ↔ k≤Rank M p := by
+  constructor
+  · exact image_rank_upper M p k
+  · intro hk
+    obtain ⟨xs,hxs,hn⟩ := image_rank_attained M p
+    have hle : k≤xs.length := hxs.symm ▸ hk
+    refine ⟨xs.take k,by simp [List.length_take,Nat.min_eq_left hle],?_⟩
+    rw [List.map_take]
+    exact List.Nodup.sublist (List.take_sublist k _) hn
+
+def GlobalMinimum {N : Nat} (M : DFA N) (p : List Nat) : Prop :=
+  Valid p ∧ ∀ t : List Nat, Valid t → Rank M p ≤ Rank M t
+
+theorem exists_global_min_below {N : Nat} (M : DFA N) (p : List Nat) (hp : Valid p) :
+    ∃ e : List Nat, GlobalMinimum M e ∧ Rank M e≤Rank M p := by
+  classical
+  have hs : ∀ k : Nat, ∀ p : List Nat, Valid p → Rank M p=k →
+      ∃ e : List Nat, GlobalMinimum M e ∧ Rank M e≤k := by
+    intro k
+    induction k using Nat.strongRecOn with
+    | ind k ih =>
+      intro p hp hpk
+      by_cases h : ∃ t : List Nat, Valid t ∧ Rank M t < k
+      · obtain ⟨t,ht,htk⟩ := h
+        obtain ⟨e,he,her⟩ := ih (Rank M t) htk t ht rfl
+        exact ⟨e,he,by omega⟩
+      · refine ⟨p,⟨hp,?_⟩,by omega⟩
+        intro t ht
+        by_cases hle : k≤Rank M t
+        · omega
+        · exact False.elim (h ⟨t,ht,by omega⟩)
+  exact hs (Rank M p) p hp rfl
+
+theorem global_prefix_rank_preserved {N : Nat} (M : DFA N) (p b : List Nat)
+    (hp : GlobalMinimum M p) (hb : Valid b) :
+    Rank M (p++b)=Rank M p := by
+  apply Nat.le_antisymm
+  · apply (rank_atLeast M p _).mp
+    exact append_rank_le_left M p b _ (image_rank_attained M (p++b))
+  · exact hp.2 _ (valid_append p b hp.1 hb)
+
+/-- On the image of any global-minimum prefix, EVERY valid original
+letter/word is injective. Thus no projected high connector can lose
+rank when the low minimum also attains the global minimum. -/
+theorem global_injective {N : Nat} (M : DFA N) (p b : List Nat)
+    (hp : GlobalMinimum M p) (hb : Valid b) :
+    InjectiveOn M p b := by
+  classical
+  by_cases hi : InjectiveOn M p b
+  · exact hi
+  · have hn := (rank_loss_strict M p b hi).2
+    apply False.elim
+    apply hn
+    exact (rank_atLeast M (p++b) _).mpr (hp.2 _ (valid_append _ _ hp.1 hb))
+
+theorem global_append_minimum {N : Nat} (M : DFA N) (p b : List Nat)
+    (hp : GlobalMinimum M p) (hb : Valid b) : GlobalMinimum M (p++b) := by
+  refine ⟨valid_append _ _ hp.1 hb,?_⟩
+  rw [global_prefix_rank_preserved M p b hp hb]
+  exact hp.2
+
+theorem low_global_rank_equal {N : Nat} (M : DFA N) (e p : List Nat)
+    (he : Low e) (hp : GlobalMinimum M p) (hr : Rank M e=Rank M p) :
+    GlobalMinimum M e := by
+  refine ⟨low_valid e he,?_⟩
+  rw [hr]
+  exact hp.2
+
+theorem low_global_projected_injective {N : Nat} (M : DFA N) (e : List Nat)
+    (he : Low e) (hg : GlobalMinimum M e) (cs : List (List Nat))
+    (hval : ∀ h ∈ cs, Valid h) :
+    ∀ h ∈ cs, InjectiveOn M e (h++e) :=
+  fun h hh => global_injective M e (h++e) hg (valid_append h e (hval h hh) (low_valid e he))
+
+/-- The entire sequence of valid connectors has no rank-loss branch if
+the low idempotent also attains global minimum. No equality of kernels
+or arbitrary high/low action is asserted. -/
+theorem global_marked_period {N : Nat} (M : DFA N) (e : List Nat)
+    (he : Low e) (hst : Stable M e) (hg : GlobalMinimum M e)
+    (cs : List (List Nat)) (hlen : ∀ h ∈ cs, e.length+2≤h.length)
+    (hval : ∀ h ∈ cs, Valid h) :
+    ∃ k : Nat, 0<k ∧
+      CommonPeriod M e (Fusion196.ProjectedConnectorRepair.compound e cs) k ∧
+      CommonPeriod M e (bare (cs.map (repairEnding e))) k ∧
+      Fusion196.ProjectedConnectorRepair.SameCharge (bare (cs.map (repairEnding e))) (bare cs) :=
+  marked_repair_period M e he hst cs hlen (low_global_projected_injective M e he hg cs hval)
+
+/-- Exact finite-image recurrence condition, no literal projection
+occurrence required: equality of prefix images at two cuts makes the
+connector an image-preserving action. -/
+def ImageEq {N : Nat} (M : DFA N) (p q : List Nat) : Prop :=
+  ∀ a : Fin N, InImage M p a ↔ InImage M q a
+
+theorem return_preserves {N : Nat} (M : DFA N) (p b : List Nat)
+    (h : ImageEq M p (p++b)) : Preserves M p b := by
+  intro q hq
+  obtain ⟨a,rfl⟩ := hq
+  apply (h _).mpr
+  exact ⟨a,M.run_append a p b⟩
+
+theorem global_image_return {N : Nat} (M : DFA N) (p b : List Nat)
+    (hp : GlobalMinimum M p) (hb : Valid b) (h : ImageEq M p (p++b)) :
+    ∃ k : Nat, 0<k ∧ CommonPeriod M p b k :=
+  exists_common_period M p b (return_preserves M p b h) (global_injective M p b hp hb)
+
+/-- Stronger image-entry hypothesis: a globally minimum prefix image
+is invariant under the chosen low projection. Then every state in
+that prefix image is in the projection's image (surjectivity), even
+if the projection has NEVER been read in the actual word. -/
+theorem global_prefix_projection_entry {N : Nat} (M : DFA N) (p e : List Nat)
+    (hp : GlobalMinimum M p) (he : Low e) (hinv : Preserves M p e) :
+    ∀ q : Fin N, InImage M p q → InImage M e q := by
+  intro q hq
+  obtain ⟨r,_,hr⟩ := injective_surjective M p e hinv
+    (global_injective M p e hp (low_valid e he)) q hq
+  exact ⟨r,hr⟩
+
+/-- An approximate explicit state condition: if a global-minimum image
+is invariant under every low generator, then every low word preserves
+it, and all its states lie in ANY chosen low projector's image. -/
+theorem low_core_preserves {N : Nat} (M : DFA N) (p e : List Nat)
+    (h : ∀ x : Nat, x≤9 → Preserves M p [x]) (he : Low e) : Preserves M p e := by
+  induction e with
+  | nil => intro q hq; simpa using hq
+  | cons x xs ih =>
+    have hx : x≤9 := he x (by simp)
+    have hxs : Low xs := fun y hy => he y (List.mem_cons_of_mem _ hy)
+    exact preserves_append M p [x] xs (h x hx) (ih hxs)
+
+theorem global_low_core_entry {N : Nat} (M : DFA N) (p e : List Nat)
+    (hp : GlobalMinimum M p) (he : Low e)
+    (hinv : ∀ x : Nat, x≤9 → Preserves M p [x]) :
+    ∀ q, InImage M p q → InImage M e q :=
+  global_prefix_projection_entry M p e hp he (low_core_preserves M p e hinv he)
+
+theorem cuts_in_prefix_core {N : Nat} (M : DFA N) (p e : List Nat)
+    (hp : GlobalMinimum M p) (he : Low e)
+    (hinv : Preserves M p e) (cs : List (List Nat))
+    (hret : ∀ b ∈ cs, Preserves M p b)
+    (q : Fin N) (hq : InImage M p q) : CutsInImage M e q cs := by
+  induction cs generalizing q with
+  | nil => exact global_prefix_projection_entry M p e hp he hinv q hq
+  | cons b bs ih =>
+    exact ⟨global_prefix_projection_entry M p e hp he hinv q hq,
+      ih (fun x hx => hret x (List.mem_cons_of_mem _ hx)) _
+        (hret b (by simp) q hq)⟩
+
+/-- At an actual prefix p, with connectors all returning its full
+global-minimum image, the useful marked-cut condition follows from
+invariance of that image under the low projection, not occurrence of
+the low projection in the word. -/
+theorem actual_prefix_cut_entry {N : Nat} (M : DFA N) (p e : List Nat)
+    (hp : GlobalMinimum M p) (he : Low e)
+    (hinv : Preserves M p e) (cs : List (List Nat))
+    (hret : ∀ b ∈ cs, ImageEq M p (p++b)) (a : Fin N) :
+    CutsInImage M e (M.run a p) cs :=
+  cuts_in_prefix_core M p e hp he hinv cs
+    (fun b hb => return_preserves M p b (hret b hb)) _ (inImage_run M p a)
+
+#print axioms rank_atLeast
+#print axioms exists_global_min_below
+#print axioms global_prefix_rank_preserved
+#print axioms global_injective
+#print axioms global_marked_period
+#print axioms global_image_return
+#print axioms global_prefix_projection_entry
+#print axioms actual_prefix_cut_entry
+end Fusion196.GlobalRank

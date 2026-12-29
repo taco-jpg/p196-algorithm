@@ -1,0 +1,283 @@
+import GlobalRank
+
+namespace Fusion196.RankDecoration
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent107.FoldedDFA.Encoding Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.ChargedMinImage Fusion196.ProjectedConnector Fusion196.GlobalRank
+open Fusion196.ChargedActualSuffix
+set_option autoImplicit false
+set_option Elab.async false
+
+def pack {N : Nat} (a : Fin N) (d : Fin 2) : Fin (N*2) :=
+  ⟨a.val*2+d.val,by have ha:=a.isLt; have hd:=d.isLt; omega⟩
+
+def base {N : Nat} (q : Fin (N*2)) : Fin N :=
+  ⟨q.val/2,by have h:=q.isLt; omega⟩
+
+def bit {N : Nat} (q : Fin (N*2)) : Fin 2 :=
+  ⟨q.val%2,by omega⟩
+
+@[simp] theorem base_pack {N : Nat} (a : Fin N) (d : Fin 2) :
+    base (pack a d)=a := by
+  apply Fin.ext
+  change (a.val*2+d.val)/2=a.val
+  have hd:=d.isLt
+  omega
+
+@[simp] theorem bit_pack {N : Nat} (a : Fin N) (d : Fin 2) :
+    bit (pack a d)=d := by
+  apply Fin.ext
+  change (a.val*2+d.val)%2=d.val
+  have hd:=d.isLt
+  omega
+
+/-- A two-state decoration of any original DFA, with exactly the same
+language (all words, not only the actual orbit). The decoration is
+ignored by the terminal mask. No new assumptions on the original DFA. -/
+def augment {N : Nat} (M : DFA N) (f : Fin 2 → Nat → Fin 2) : DFA (N*2) where
+  positive := by have h := M.positive; omega
+  step q x := pack (M.step (base q) x) (f (bit q) x)
+  final q c := M.final (base q) c
+
+def bitRun (f : Fin 2 → Nat → Fin 2) (q : Fin 2) (xs : List Nat) : Fin 2 :=
+  xs.foldl f q
+
+@[simp] theorem bitRun_nil (f : Fin 2 → Nat → Fin 2) (q : Fin 2) :
+    bitRun f q []=q := rfl
+
+theorem bitRun_cons (f : Fin 2 → Nat → Fin 2) (q : Fin 2) (x : Nat) (xs : List Nat) :
+    bitRun f q (x::xs)=bitRun f (f q x) xs := rfl
+
+theorem bitRun_append (f : Fin 2 → Nat → Fin 2) (q : Fin 2) (p s : List Nat) :
+    bitRun f q (p++s)=bitRun f (bitRun f q p) s := by simp [bitRun,List.foldl_append]
+
+theorem base_run {N : Nat} (M : DFA N) (f : Fin 2 → Nat → Fin 2)
+    (q : Fin (N*2)) (xs : List Nat) :
+    base ((augment M f).run q xs)=M.run (base q) xs := by
+  induction xs generalizing q with
+  | nil => rfl
+  | cons x xs ih =>
+    rw [DFA.run_cons,DFA.run_cons,ih]
+    simp [augment]
+
+theorem bit_run {N : Nat} (M : DFA N) (f : Fin 2 → Nat → Fin 2)
+    (q : Fin (N*2)) (xs : List Nat) :
+    bit ((augment M f).run q xs)=bitRun f (bit q) xs := by
+  induction xs generalizing q with
+  | nil => rfl
+  | cons x xs ih =>
+    rw [DFA.run_cons,bitRun_cons,ih]
+    simp [augment]
+
+@[simp] theorem base_start {N : Nat} (M : DFA N) (f : Fin 2 → Nat → Fin 2) :
+    base (augment M f).start=M.start := by
+  apply Fin.ext
+  change (0:Nat)/2=0
+  decide
+
+@[simp] theorem bit_start {N : Nat} (M : DFA N) (f : Fin 2 → Nat → Fin 2) :
+    bit (augment M f).start=0 := by apply Fin.ext; rfl
+
+theorem accepts_iff {N : Nat} (M : DFA N) (f : Fin 2 → Nat → Fin 2) (w : Word) :
+    (augment M f).accepts w ↔ M.accepts w := by
+  unfold DFA.accepts
+  change M.final (base ((augment M f).run (augment M f).start w.pairs)) w.center = true ↔ _
+  rw [base_run,base_start]
+
+theorem closed_iff {N : Nat} (M : DFA N) (f : Fin 2 → Nat → Fin 2) :
+    Closed (augment M f) ↔ Closed M := by
+  constructor
+  · intro h L q had ha
+    apply (accepts_iff M f _).mp
+    exact h L q had ((accepts_iff M f _).mpr ha)
+  · intro h L q had ha
+    apply (accepts_iff M f _).mpr
+    exact h L q had ((accepts_iff M f _).mp ha)
+
+theorem safe_iff {N : Nat} (M : DFA N) (f : Fin 2 → Nat → Fin 2) :
+    Safe (augment M f) ↔ Safe M := by
+  constructor
+  · intro h L q had ha
+    exact h L q had ((accepts_iff M f _).mpr ha)
+  · intro h L q had ha
+    exact h L q had ((accepts_iff M f _).mp ha)
+
+/-- Low letters preserve the decoration bit; a single high letter
+collapses it. Thus every low transformation has strictly greater rank
+than some valid high continuation. -/
+def gapBit (d : Fin 2) (x : Nat) : Fin 2 := if x≤9 then d else 0
+
+theorem gap_low_run (d : Fin 2) (p : List Nat) (hl : Low p) :
+    bitRun gapBit d p=d := by
+  induction p generalizing d with
+  | nil => rfl
+  | cons x xs ih =>
+    rw [bitRun_cons]
+    have hx := hl x (by simp)
+    rw [gapBit,if_pos hx]
+    exact ih d (fun y hy => hl y (List.mem_cons_of_mem _ hy))
+
+/-- For any base observer, no low word of the language-equivalent
+decorated observer is a global minimum. This does not rely on
+an explicit Closed/Safe seed witness existing. -/
+theorem gap_no_global_low {N : Nat} (M : DFA N) (p : List Nat) (hl : Low p) :
+    ¬ GlobalMinimum (augment M gapBit) p := by
+  intro hg
+  let A := augment M gapBit
+  let q := A.run (pack M.start 0) p
+  let r := A.run (pack M.start 1) p
+  have hbase : base q=base r := by
+    simp only [q,r,A,base_run,base_pack]
+  have hq : bit q=0 := by
+    simp only [q,A,bit_run,bit_pack,gap_low_run _ p hl]
+  have hr : bit r=1 := by
+    simp only [r,A,bit_run,bit_pack,gap_low_run _ p hl]
+  have he : A.run q [10]=A.run r [10] := by
+    change pack (M.step (base q) 10) (gapBit (bit q) 10) =
+      pack (M.step (base r) 10) (gapBit (bit r) 10)
+    rw [hbase]
+    rfl
+  have hi : InjectiveOn A p [10] :=
+    global_injective A p [10] hg (by intro x hx; simp at hx; omega)
+  have hh := hi q r (inImage_run A p _) (inImage_run A p _) he
+  have hbit := congrArg bit hh
+  rw [hq,hr] at hbit
+  contradiction
+
+/-- Conditional obstruction inside the actual original certificate
+class: IF a Closed/Safe seed certificate exists, then another with
+the exactly same language has no globally-minimum low transformation.
+Thus equality of global/low ranks is not a language invariant and
+cannot be assumed merely by requiring the original certificate. -/
+theorem certificate_gap_decoration {N : Nat} (M : DFA N)
+    (hc : Closed M) (hs : Safe M) (ha : M.accepts ⟨[7],some 18⟩) :
+    ∃ A : DFA (N*2), Closed A ∧ Safe A ∧ A.accepts ⟨[7],some 18⟩ ∧
+      (∀ w : Word, A.accepts w ↔ M.accepts w) ∧
+      ∀ p : List Nat, Low p → ¬ GlobalMinimum A p :=
+  ⟨augment M gapBit,(closed_iff M gapBit).mpr hc,(safe_iff M gapBit).mpr hs,
+    (accepts_iff M gapBit _).mpr ha,accepts_iff M gapBit,gap_no_global_low M⟩
+
+/-- Mark a selected low edge x different from a chosen reset symbol r:
+high symbols set the marker, reset r clears it, other lows preserve it. -/
+def markBit (r : Nat) (d : Fin 2) (x : Nat) : Fin 2 :=
+  if x=r then 0 else if x≤9 then d else 1
+
+theorem mark_low_no_reset (r : Nat) (d : Fin 2) (p : List Nat)
+    (hl : Low p) (hn : r∉p) : bitRun (markBit r) d p=d := by
+  induction p generalizing d with
+  | nil => rfl
+  | cons x xs ih =>
+    rw [bitRun_cons]
+    have hx := hl x (by simp)
+    have hne : x≠r := by intro h; apply hn; simp [h]
+    rw [markBit,if_neg hne,if_pos hx]
+    exact ih d (fun y hy => hl y (List.mem_cons_of_mem _ hy))
+      (fun h => hn (List.mem_cons_of_mem _ h))
+
+theorem mark_low_zero (r : Nat) (p : List Nat) (hl : Low p) :
+    bitRun (markBit r) 0 p=0 := by
+  induction p with
+  | nil => rfl
+  | cons x xs ih =>
+    rw [bitRun_cons]
+    have hx : x≤9 := hl x (by simp)
+    have h0 : markBit r 0 x=0 := by
+      unfold markBit
+      by_cases h : x=r <;> simp [h,hx]
+    rw [h0]
+    exact ih (fun y hy => hl y (List.mem_cons_of_mem _ hy))
+
+theorem mark_low_reset (r : Nat) (d : Fin 2) (p : List Nat)
+    (hl : Low p) (hr : r∈p) :
+    bitRun (markBit r) d p=0 := by
+  induction p generalizing d with
+  | nil => simp at hr
+  | cons x xs ih =>
+    rw [bitRun_cons]
+    by_cases h : x=r
+    · rw [markBit,if_pos h]
+      exact mark_low_zero r xs (fun y hy => hl y (List.mem_cons_of_mem _ hy))
+    · exact ih _ (fun y hy => hl y (List.mem_cons_of_mem _ hy))
+        (by rcases List.mem_cons.mp hr with h' | h'; exact False.elim (h h'.symm); exact h')
+
+/-- Every stable low projection in the decorated observer MUST read its
+reset symbol, otherwise a subsequent reset collapses two surviving
+states sharing their base component, contradicting stability. -/
+theorem stable_low_requires_reset {N : Nat} (M : DFA N) (r : Nat)
+    (hr : r≤9) (p : List Nat) (hl : Low p)
+    (hs : Stable (augment M (markBit r)) p) : r∈p := by
+  classical
+  by_cases hm : r∈p
+  · exact hm
+  · exfalso
+    let A := augment M (markBit r)
+    let q := A.run (pack M.start 0) p
+    let z := A.run (pack M.start 1) p
+    have hbase : base q=base z := by simp only [q,z,A,base_run,base_pack]
+    have hq : bit q=0 := by simp only [q,A,bit_run,bit_pack,mark_low_no_reset r _ p hl hm]
+    have hz : bit z=1 := by simp only [z,A,bit_run,bit_pack,mark_low_no_reset r _ p hl hm]
+    have he : A.run q [r]=A.run z [r] := by
+      change pack (M.step (base q) r) (markBit r (bit q) r) =
+        pack (M.step (base z) r) (markBit r (bit z) r)
+      rw [hbase]
+      simp [markBit]
+    have hi := low_injectiveOn A p [r] hs (by intro x hx; simp at hx; omega)
+    have hqz := hi q z (inImage_run A p _) (inImage_run A p _) he
+    have hbit := congrArg bit hqz
+    rw [hq,hz] at hbit
+    contradiction
+
+theorem stable_low_image_bit_zero {N : Nat} (M : DFA N) (r : Nat)
+    (hr : r≤9) (p : List Nat) (hl : Low p)
+    (hs : Stable (augment M (markBit r)) p)
+    (q : Fin (N*2)) (hq : InImage (augment M (markBit r)) p q) : bit q=0 := by
+  obtain ⟨a,rfl⟩ := hq
+  rw [bit_run]
+  exact mark_low_reset r _ p hl (stable_low_requires_reset M r hr p hl hs)
+
+/-- A high letter followed by low coefficients different from the reset
+marks a cut lying OUTSIDE every stable low projection image. No
+particular contiguous projection occurrence is relevant. -/
+theorem marked_high_tail_outside {N : Nat} (M : DFA N) (r : Nat)
+    (hr : r≤9) (p s : List Nat) (h : Nat) (hh : 10≤h)
+    (hsl : Low s) (hsr : r∉s) (e : List Nat) (he : Low e)
+    (hst : Stable (augment M (markBit r)) e) :
+    ¬ InImage (augment M (markBit r)) e
+      ((augment M (markBit r)).run (augment M (markBit r)).start ((p++[h])++s)) := by
+  intro him
+  have hz := stable_low_image_bit_zero M r hr e he hst _ him
+  rw [bit_run,bitRun_append,bitRun_append,bitRun_cons,bitRun_nil] at hz
+  have hne : h≠r := by omega
+  have hnl : ¬h≤9 := by omega
+  rw [markBit,if_neg hne,if_neg hnl,mark_low_no_reset r 1 s hsl hsr] at hz
+  contradiction
+
+/-- A concrete ACTUAL marked cut (time 3, folded [13,7]) illustrates
+the obstruction. Conditional on a real original certificate, the
+language-equivalent decoration still accepts that reached word but
+its end state is outside EVERY stable low image. -/
+theorem certificate_actual_cut_obstruction {N : Nat} (M : DFA N)
+    (hc : Closed M) (hs : Safe M) (ha : M.accepts ⟨[7],some 18⟩) :
+    ∃ A : DFA (N*2), Closed A ∧ Safe A ∧ A.accepts ⟨[7],some 18⟩ ∧
+      (∀ w : Word, A.accepts w ↔ M.accepts w) ∧
+      A.accepts ⟨[13,7],none⟩ ∧
+      ∀ e : List Nat, Low e → Stable A e → ¬ InImage A e (A.run A.start [13,7]) := by
+  have hm : (⟨[13,7],none⟩ : Word) ∈ actual113 := by decide +kernel
+  have hw := forwardChain_accepted M hc _ actual113 actual113_check ha _
+      (List.mem_cons_of_mem _ hm)
+  refine ⟨augment M (markBit 0),(closed_iff M _).mpr hc,(safe_iff M _).mpr hs,
+    (accepts_iff M _ _).mpr ha,accepts_iff M _,(accepts_iff M _ _).mpr hw,?_⟩
+  intro e he hst
+  exact marked_high_tail_outside M 0 (by decide) [] [7] 13 (by decide)
+    (by intro x hx; simp at hx; omega) (by decide) e he hst
+
+#print axioms accepts_iff
+#print axioms closed_iff
+#print axioms safe_iff
+#print axioms gap_no_global_low
+#print axioms certificate_gap_decoration
+#print axioms stable_low_requires_reset
+#print axioms stable_low_image_bit_zero
+#print axioms marked_high_tail_outside
+#print axioms certificate_actual_cut_obstruction
+end Fusion196.RankDecoration
