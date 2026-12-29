@@ -1,0 +1,10 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+import runner from "./run_returned_runner.cjs";
+const here=path.dirname(fileURLToPath(import.meta.url)),root=path.resolve(here,".."),manifest=JSON.parse(fs.readFileSync(path.join(here,"INPUTS_MANIFEST.json"),"utf8")),inputs={},programs={};
+for(const e of manifest.entries)inputs[e.path]=fs.readFileSync(path.join(root,e.path),"utf8");
+for(const n of ["hash_runtime.cjs","assemble_input.cjs","check_source.cjs","check_binding.cjs"])programs[n]=fs.readFileSync(path.join(here,n),"utf8");
+const result=runner.run({manifest,inputs,programs});
+process.stdout.write(JSON.stringify(result,null,2)+"\n");
+if(result.summary.checks_failed||result.summary.input_failures)process.exitCode=1;
