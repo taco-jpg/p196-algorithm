@@ -1,0 +1,7 @@
+import P196.Direct196Overflow.BSixNineEdgeFourthReturn
+#print axioms Direct196Overflow.BSixNineEdgeFourthReturn.same_six_nine_edge_fourth
+#print axioms Direct196Overflow.BSixNineEdgeFourthReturn.previous_six_nine_eleven_or_twelve_fourth
+#print axioms Direct196Overflow.BSixNineEdgeFourthReturn.SixteenEighteenFourthAt
+#print axioms Direct196Overflow.BSixNineEdgeFourthReturn.SevenSixteenEightFourthAt
+#print axioms Direct196Overflow.BSixNineEdgeFourthReturn.FifteenTwelveEdgeFourthAt
+#print axioms Direct196Overflow.BSixNineEdgeFourthReturn.SixNineEdgeFourthAt
