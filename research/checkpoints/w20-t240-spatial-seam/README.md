@@ -24,7 +24,7 @@ for src in W20Spatial/*.lean.in Audit*.lean.in; do
   cp "$src" "$work/src/${src%.in}"
 done
 cd "$work/src"
-for name in Port Edge Trace Code Shorten Width Inverse Graph Canonical Packet; do
+for name in Port Edge Trace Code Shorten Width Inverse Graph Canonical Packet Certificate; do
   lean -j1 -DwarningAsError=true -o "$work/build/W20Spatial/$name.olean" "W20Spatial/$name.lean" &&
   "$LEAN4CHECKER" "W20Spatial.$name" &&
   lean -j1 -DwarningAsError=true "Audit$name.lean" || exit 1
@@ -57,6 +57,31 @@ The reverse implication is now checked as well. In `W20Spatial/Canonical.lean.in
 
 These eight new endpoints brought the checked total to 42. Successful compile, checker and imported audit receipts are a04/a05/a06 and b04/b05/b06. Failed first attempts a01 and b01 retain their full sources.
 
-## Pending source at this checkpoint
+## Exact packed certificates and a carry restriction
 
-`Certificate.lean.in` and `Collision.lean.in` are source snapshots only while their original compilers are pending in a heavily loaded shared environment. The former proposes a Boolean certificate with exact row readback. The latter is a separate ordered collision adapter to the previously verified main FinitePrefixCertificate.Core provider, with its source and object hashes in `evidence/core.log`. Neither pending result is claimed checked. No active build or main changes.
+`W20Spatial/Certificate.lean.in` proves `exact_table_iff`. An original accepted row table of width w corresponds to exactly one passing list of w packets that decodes to the literal table. Conversely such a list certifies those rows. In `finite_certificate_iff`, the original Construction is equivalent to a successful packet list of length at least 23 and strictly less than 23 + 160^120. The test uses one and the same list to recover every row and every temporal successor. This is a finite criterion, with no successful list known here.
+
+`W20Spatial/Collision.lean.in` imports the main FinitePrefixCertificate.Core unchanged and derives `fin_collision`, an ordered collision on Fin (n+1) for a function into Fin n. Its source and object digests are in `evidence/core.log`. This independent adapter has no W20 or scalar hypothesis.
+
+[Cut](CUT_STATUS.md) proves a necessary carry restriction on three successive arbitrary spatial links. It consumes the earlier two-column theorem with the exact change of spatial position at a moving edge. This is independent of any assumption of global entry or realizability.
+
+The five Certificate endpoints passed f01/f02/f03. Collision passed k01/k02/k03. The three Cut endpoints passed l07/l08/l09. These bring the total to 51 imported type and axiom reports. The union of the axiom lists is unchanged. The original l01 attempt used two distinct P196 paths which hid the NumericBridge dependency. The next attempt l04 was interrupted before a receipt or object appeared. l07 uses the original source with a shared P196 root. The original unqueued commands are in their receipts. The current `run.py` serializes new jobs with a filesystem lock.
+
+For the separate Collision and Cut modules, set CORE_LIB to the verified main object root named in `evidence/core.log` and PREFIX_LIB to the checked CarryCut and prefix object root described in [PR 545](https://github.com/taco-jpg/p196-algorithm/pull/545). Verify those hashes against `evidence/carry.log` and `evidence/aux-provider.log`. Continue from the directory in the shell block above.
+
+```sh
+export LEAN_PATH="$work/build:$CORE_LIB"
+lean -j1 -DwarningAsError=true -o "$work/build/W20Spatial/Collision.olean" W20Spatial/Collision.lean &&
+"$LEAN4CHECKER" W20Spatial.Collision &&
+lean -j1 -DwarningAsError=true AuditCollision.lean || exit 1
+mkdir -p "$work/merged/P196"
+for dir in "$work/provider/P196"/* "$PREFIX_LIB/P196"/*; do
+  ln -s "$dir" "$work/merged/P196/" || exit 1
+done
+export LEAN_PATH="$work/build:$work/merged:$PREFIX_LIB"
+lean -j1 -DwarningAsError=true -o "$work/build/W20Spatial/Cut.olean" W20Spatial/Cut.lean &&
+"$LEAN4CHECKER" W20Spatial.Cut &&
+lean -j1 -DwarningAsError=true AuditCut.lean || exit 1
+```
+
+The entire checkpoint is excluded from the active library. Repository-wide integration gates remain separate from these direct Lean checks.

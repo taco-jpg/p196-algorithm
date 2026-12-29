@@ -19,13 +19,18 @@ elif op=='audit':
     cmd=['lean','-j1','-DwarningAsError=true',str(source)]
 else:
     raise ValueError(op)
-start=time.monotonic()
-r=subprocess.run(['timeout','1200',*cmd],stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+import fcntl
+lock_path = Path(os.environ.get('LEAN_LOCK',str(Path(os.environ['WORK']).parent / '.p196-lean-queue.lock')))
+with lock_path.open('a') as lock:
+    queued=time.monotonic()
+    fcntl.flock(lock,fcntl.LOCK_EX)
+    start=time.monotonic()
+    r=subprocess.run(['timeout','1200',*cmd],stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
 dt=time.monotonic()-start
 (base/'output.log').write_bytes(r.stdout)
 if r.returncode:
     (base/'failed.lean.in').write_bytes(source.read_bytes())
-record={'op':op,'module':module,'command':shlex.join(cmd),'elapsed_seconds':round(dt,4),
+record={'queue_wait_seconds':round(start-queued,4),'op':op,'module':module,'command':shlex.join(cmd),'elapsed_seconds':round(dt,4),
         'returncode':r.returncode,'source_sha256':digest(source),'log_sha256':digest(base/'output.log'),
         'object_sha256':digest(obj) if obj.exists() and (op!='build' or r.returncode==0) else None}
 (base/'receipt.json').write_text(json.dumps(record,indent=2)+'\n')
