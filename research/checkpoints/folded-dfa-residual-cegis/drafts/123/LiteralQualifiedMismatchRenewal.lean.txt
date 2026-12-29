@@ -1,0 +1,93 @@
+import LiteralQualifiedGrowthBalance
+import LiteralPartialQualifiedCap
+namespace Fusion196.LiteralQualifiedMismatchRenewal
+open Fusion196.PrefixHorizon Fusion196.LiteralCenterChargeEpisode Fusion196.LiteralHeadExceptionDensity Fusion196.LiteralCenterEpisodeBudget Fusion196.LiteralSuffixCenterHorizon Fusion196.LiteralPhysicalStableCone Fusion196.LiteralPartialQualifiedCap Fusion196.LiteralQualifiedGrowthBalance Fusion196.LiteralMirrorStock Fusion196.LiteralReversalSignature Native610.OppositeVirtual Native610.StableStockResize
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Above the flat threshold a positive source mismatch must occur
+on an actual odd growth, with no target qualifier hypothesis. -/
+theorem above_flat_threshold_odd_growth (row : Row) (t B Q R : Nat)
+    (hB : 3≤B) (hq : Q≤(rowSignature row t B).length)
+    (ha0 : adjacentCount (fullCoefficients (rowOrbit row t).word)≤2*R)
+    (ha1 : adjacentCount (fullCoefficients (rowOrbit row (t+1)).word)≤2*R)
+    (hhigh : 4*R+3<6*Q) (hc : charge false row t=1) :
+    oddGrowth row t=1 := by
+  have hp:=charge_le_parity false row t
+  have hp' : widthParity row t=1 := by unfold widthParity;omega
+  rcases row_over_bit row t with h0|h1
+  · have hz:=(partial_positive_uniform_gate row t B Q R hB hq ha0 ha1).1 h0 hhigh
+    omega
+  · simp [oddGrowth,hp',h1]
+
+/-- Above the stronger growth threshold, both actual clock cases
+are excluded. Source qualifier count only; no saturation needed. -/
+theorem above_growth_threshold_zero (row : Row) (t B Q R : Nat)
+    (hB : 3≤B) (hq : Q≤(rowSignature row t B).length)
+    (ha0 : adjacentCount (fullCoefficients (rowOrbit row t).word)≤2*R)
+    (ha1 : adjacentCount (fullCoefficients (rowOrbit row (t+1)).word)≤2*R)
+    (hhigh : 3*R+2<4*Q) : charge false row t=0 := by
+  have hflat : 4*R+3<6*Q := by omega
+  have hh:=partial_positive_uniform_gate row t B Q R hB hq ha0 ha1
+  rcases row_over_bit row t with h0|h1
+  · exact hh.1 h0 hflat
+  · exact hh.2 h1 hhigh
+
+/-- A phase at or below the flat exclusion threshold, counted as an
+actual qualifier deficiency event even if the step is growth. -/
+noncomputable def lowFlatQualifier (row : Row) (t B R : Nat) : Nat :=
+  if 6*(rowSignature row t B).length≤4*R+3 then 1 else 0
+
+theorem mismatch_le_odd_growth_or_low (row : Row) (t B R : Nat)
+    (hB : 3≤B)
+    (ha0 : adjacentCount (fullCoefficients (rowOrbit row t).word)≤2*R)
+    (ha1 : adjacentCount (fullCoefficients (rowOrbit row (t+1)).word)≤2*R) :
+    charge false row t≤oddGrowth row t+lowFlatQualifier row t B R := by
+  have hp:=charge_le_parity false row t
+  by_cases hc : charge false row t=0
+  · omega
+  · have hc' : charge false row t=1 := by omega
+    unfold lowFlatQualifier
+    split
+    · omega
+    · rename_i hhigh
+      have hg:=above_flat_threshold_odd_growth row t B (rowSignature row t B).length R hB (by omega) ha0 ha1 (by omega) hc'
+      omega
+
+/-- Finite SOURCE-phase mismatch frequency under genuine full adjacency
+cap on all K+1 rows. Only low qualifier phases can evade the odd-growth
+restriction. Exact endpoint width parity correction; the final row's
+charge is not counted, because its next cap was not assumed. -/
+theorem finite_qualifier_renewal_bound (row : Row) (t B K R : Nat)
+    (hB : 3≤B)
+    (ha : ∀ d≤K,adjacentCount (fullCoefficients (rowOrbit row (t+d)).word)≤2*R) :
+    2*timeSum (fun d=>charge false row (t+d)) K+widthParity row (t+K)≤
+      growthStock row t K+widthParity row t+2*timeSum (fun d=>lowFlatQualifier row (t+d) B R) K := by
+  have hs:=time_sum_le
+    (fun d=>charge false row (t+d))
+    (fun d=>oddGrowth row (t+d)+lowFlatQualifier row (t+d) B R) K
+    (fun d hd=>mismatch_le_odd_growth_or_low row (t+d) B R hB (ha d (by omega)) (by simpa [Nat.add_assoc] using ha (d+1) (by omega)))
+  rw [time_sum_add] at hs
+  have hh:=odd_growth_balance row t K
+  omega
+
+/-- If every SOURCE phase exceeds the flat threshold under the cap,
+there is no qualifier correction. Positive mismatch observations
+consume distinct actual odd growth edges. -/
+theorem dense_qualifier_renewal_bound (row : Row) (t B K Q R : Nat)
+    (hB : 3≤B) (hhigh : 4*R+3<6*Q)
+    (hq : ∀ d<K,Q≤(rowSignature row (t+d) B).length)
+    (ha : ∀ d≤K,adjacentCount (fullCoefficients (rowOrbit row (t+d)).word)≤2*R) :
+    2*timeSum (fun d=>charge false row (t+d)) K+widthParity row (t+K)≤
+      growthStock row t K+widthParity row t := by
+  have hs:=finite_qualifier_renewal_bound row t B K R hB ha
+  have h0 : timeSum (fun d=>lowFlatQualifier row (t+d) B R) K=0 := by
+    have h:=time_sum_eq_constant (fun d=>lowFlatQualifier row (t+d) B R) K 0 (fun d hd=>by
+      have hq':=hq d hd
+      change (if 6*(rowSignature row (t+d) B).length≤4*R+3 then 1 else 0)=0
+      rw [if_neg (by omega)])
+    simpa using h
+  omega
+
+end Fusion196.LiteralQualifiedMismatchRenewal
