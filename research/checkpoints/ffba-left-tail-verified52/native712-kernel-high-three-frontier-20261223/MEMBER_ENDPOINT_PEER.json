@@ -1,0 +1,554 @@
+{
+  "schema": "p196-carry-annotated-member-endpoints-independent-peer/v1",
+  "status": "PASS_SOURCE_API_NATIVE_PENDING",
+  "reviewer": "left_cap_formalization",
+  "subject": {
+    "module": "P196.UniformCapLeftTailDynamics.RootEightCarryAnnotatedMemberEndpoints",
+    "bytes": 5664,
+    "sha256": "47e03331f9ae668ce5c7e02958eb4d5e0262c9e75d738711c31a2515ddfd0acc",
+    "git_blob": "6c187f905ffc8d8b35c38967b858097217720583",
+    "bodies": 2,
+    "audits": 2
+  },
+  "complete_subject": "import P196.UniformCapLeftTailDynamics.RootEightCarryAnnotatedPrefixInverse\n\n/-! Exact endpoint semantics for a member of the accepted annotated inverse.\nThese statements concern the complete emitted row, with both recorded\nendpoint inlets retained. They do not assert a physical extension.\nSOURCE_ONLY_NATIVE_PENDING. -/\nnamespace UniformCapLeftTailDynamics\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen CarryAnnotatedPrefixInverse\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nnamespace CarryAnnotatedMemberEndpoints\n\ntheorem prefix_member_length_and_reverse_exits\n    (ys seed : List Nat) (l i r s p : Nat) (row : EndpointRow)\n    (hrow : row∈prefixPreimagesWithPorts ys seed l i r s p) :\n    row.1.length=ys.length ∧\n      exitCarry row.1.reverse row.2.1=r ∧\n      exitCarry\n        (N152CarrySeparation.NeutralRunInverse.aligned row.1 l row.2.1).reverse\n        row.2.2=s := by\n  induction ys generalizing seed l i r s p row with\n  | nil =>\n    change row∈[([],r,s)] at hrow\n    rcases List.mem_cons.mp hrow with heq | hempty\n    · subst row\n      exact ⟨rfl,rfl,rfl⟩\n    · cases hempty\n  | cons y ys ih =>\n    simp only [prefixPreimagesWithPorts] at hrow\n    rcases List.mem_flatMap.mp hrow with ⟨a,ha,hrow⟩\n    rcases List.mem_flatMap.mp hrow with ⟨b,hb,hrow⟩\n    rcases List.mem_flatMap.mp hrow with ⟨c,hc,hrow⟩\n    let g := (a+l)%10+(a+b)%10\n    change row∈(if (a+b)/10=r ∧ (g+c)/10=s ∧ (g+i)%10+p=y then\n      (prefixPreimagesWithPorts ys seed.tail ((a+l)/10) ((g+i)/10)\n        b c ((g+c)%10)).map (prependEndpoint a)\n      else []) at hrow\n    by_cases hguard : (a+b)/10=r ∧ (g+c)/10=s ∧ (g+i)%10+p=y\n    · rw [if_pos hguard] at hrow\n      rcases List.mem_map.mp hrow with ⟨tail,htail,heq⟩\n      have htailState :=\n        ih (seed := seed.tail) (l := (a+l)/10) (i := (g+i)/10)\n          (r := b) (s := c) (p := (g+c)%10) (row := tail) htail\n      have hAligned :\n          N152CarrySeparation.NeutralRunInverse.aligned (a::tail.1) l tail.2.1 =\n            g::N152CarrySeparation.NeutralRunInverse.aligned\n              tail.1 ((a+l)/10) tail.2.1 := by\n        simpa only [htailState.2.1] using\n          (N152CarrySeparation.NeutralRunInverse.aligned_cons a tail.1 l tail.2.1)\n      have hCurrent :\n          (prependEndpoint a tail).1.length=(y::ys).length ∧\n          exitCarry (prependEndpoint a tail).1.reverse\n            (prependEndpoint a tail).2.1=r ∧\n          exitCarry\n            (N152CarrySeparation.NeutralRunInverse.aligned\n              (prependEndpoint a tail).1 l (prependEndpoint a tail).2.1).reverse\n            (prependEndpoint a tail).2.2=s := by\n        refine ⟨?_,?_,?_⟩\n        · change (a::tail.1).length=(y::ys).length\n          simpa only [List.length_cons] using congrArg Nat.succ htailState.1\n        · change exitCarry (a::tail.1).reverse tail.2.1=r\n          calc\n            exitCarry (a::tail.1).reverse tail.2.1 =\n                (a+exitCarry tail.1.reverse tail.2.1)/10 :=\n              annotated_exit_reverse_cons a tail.1 tail.2.1\n            _ = (a+b)/10 := by rw [htailState.2.1]\n            _ = r := hguard.1\n        · change exitCarry\n            (N152CarrySeparation.NeutralRunInverse.aligned\n              (a::tail.1) l tail.2.1).reverse tail.2.2=s\n          calc\n            exitCarry\n                (N152CarrySeparation.NeutralRunInverse.aligned\n                  (a::tail.1) l tail.2.1).reverse tail.2.2 =\n                exitCarry\n                  (g::N152CarrySeparation.NeutralRunInverse.aligned\n                    tail.1 ((a+l)/10) tail.2.1).reverse tail.2.2 :=\n              congrArg (fun X : List Nat => exitCarry X.reverse tail.2.2) hAligned\n            _ = (g+exitCarry\n                (N152CarrySeparation.NeutralRunInverse.aligned\n                  tail.1 ((a+l)/10) tail.2.1).reverse tail.2.2)/10 :=\n              annotated_exit_reverse_cons g\n                (N152CarrySeparation.NeutralRunInverse.aligned\n                  tail.1 ((a+l)/10) tail.2.1) tail.2.2\n            _ = (g+c)/10 := by rw [htailState.2.2]\n            _ = s := hguard.2.1\n      exact Eq.mp (congrArg (fun e : EndpointRow =>\n        e.1.length=(y::ys).length ∧\n          exitCarry e.1.reverse e.2.1=r ∧\n          exitCarry\n            (N152CarrySeparation.NeutralRunInverse.aligned e.1 l e.2.1).reverse\n            e.2.2=s) heq) hCurrent\n    · rw [if_neg hguard] at hrow\n      cases hrow\n\ntheorem inv_member_length_and_reverse_exits\n    (ys seed : List Nat) (l r p : Nat) (row : EndpointRow)\n    (hrow : row∈invWithPorts ys seed l r p) :\n    row.1.length=ys.length ∧\n      exitCarry row.1.reverse row.2.1=r ∧\n      (exitCarry\n          (N152CarrySeparation.NeutralRunInverse.aligned row.1 l row.2.1).reverse\n          row.2.2=0 ∨\n        exitCarry\n          (N152CarrySeparation.NeutralRunInverse.aligned row.1 l row.2.1).reverse\n          row.2.2=1) := by\n  change row∈prefixPreimagesWithPorts ys seed l 0 r 0 p ++\n    prefixPreimagesWithPorts ys seed l 0 r 1 (p+1) at hrow\n  rcases List.mem_append.mp hrow with hzero | hone\n  · have h := prefix_member_length_and_reverse_exits ys seed l 0 r 0 p row hzero\n    exact ⟨h.1,h.2.1,Or.inl h.2.2⟩\n  · have h := prefix_member_length_and_reverse_exits ys seed l 0 r 1 (p+1) row hone\n    exact ⟨h.1,h.2.1,Or.inr h.2.2⟩\n\nend CarryAnnotatedMemberEndpoints\nend UniformCapLeftTailDynamics\n\n#print axioms UniformCapLeftTailDynamics.CarryAnnotatedMemberEndpoints.prefix_member_length_and_reverse_exits\n#print axioms UniformCapLeftTailDynamics.CarryAnnotatedMemberEndpoints.inv_member_length_and_reverse_exits\n",
+  "author_transport": {
+    "bytes": 58994,
+    "sha256": "5b29cc7b15b6288745d97ff2719a6f85f33c16a2c1edfe9dd403ada4257307c5",
+    "git_blob": "f5d4a239eb43b246eef5b3d9eb78296026b34bff",
+    "actual_full_readback": true
+  },
+  "accepted_basis": {
+    "author_core": {
+      "bytes": 358614,
+      "sha256": "3f7c3a313a7b4b04fdead8d95e9c87f51b6c9971659c55204cc8d33b73039186",
+      "git_blob": "e5dea1c015c5c8094a6c62d416c342e303375228"
+    },
+    "current_core": {
+      "bytes": 363128,
+      "sha256": "fb0b094bcf6947298ddd3e848070915b3ffdbb22f16db0f5df88a9ab3d188f8e",
+      "git_blob": "c0c2974460a667c3946fc6dff3536cc927c10c0d"
+    },
+    "current_tuple_joins": [
+      {
+        "ordinal": 15,
+        "imports": [
+          "P196.N152CarrySeparation.CarrySeparation"
+        ],
+        "module": "P196.N152CarrySeparation.TraceExit",
+        "object_sha256": "a51aaaff19533a32368450de6f3bd8c824ef6a038abed5c6dcbd8dad2ea48749",
+        "source_sha256": "c681cb8a831dc1e3c5d1b434dd6b193b09691eec500a7ca5c32a52c1506dc0e2"
+      },
+      {
+        "ordinal": 16,
+        "imports": [
+          "P196.N152CarrySeparation.TraceExit"
+        ],
+        "module": "P196.N152CarrySeparation.NeutralRunInverse",
+        "object_sha256": "2bbbc9fa30fbfc78b2aa08f50b8c638066d806619754ed18e5a5ef5f3bf255ce",
+        "source_sha256": "bc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c"
+      },
+      {
+        "ordinal": 716,
+        "imports": [
+          "P196.N152CarrySeparation.NeutralRunInverse",
+          "P196.N152CarrySeparation.SevenFrameLiteralBridge"
+        ],
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFourteenThirtySmallOnePrefixInverse",
+        "object_sha256": "791e8811d1f433455d68ba7c3d3fe2559b306938a2b22923afb69aaa77cfbaa2",
+        "source_sha256": "d1b42cb7bb96d1378bf71e4d132f6971dc57bf1cf1ec815af226eb0b23c4aed6"
+      },
+      {
+        "ordinal": 804,
+        "imports": [
+          "Lean.PrivateName",
+          "P196.UniformCapLeftTailDynamics.RootEightFullPaddedPrefixMembership"
+        ],
+        "module": "P196.UniformCapLeftTailDynamics.RootEightCarryAnnotatedPrefixInverse",
+        "object_sha256": "43dd25fc7eb97e6f1297bb242ce70ab2dd961e740cd720e1dd88481de94144f6",
+        "source_sha256": "3a6d4ce44470abcc5136c92bd312dd44a0a30761dc10000f0a410485a4558d1e"
+      }
+    ],
+    "accepted_proofs_adopted_without_reexecution": true
+  },
+  "complete_source_identities": {
+    "subject": {
+      "bytes": 5664,
+      "sha256": "47e03331f9ae668ce5c7e02958eb4d5e0262c9e75d738711c31a2515ddfd0acc",
+      "git_blob": "6c187f905ffc8d8b35c38967b858097217720583"
+    },
+    "accepted804": {
+      "bytes": 14187,
+      "sha256": "3a6d4ce44470abcc5136c92bd312dd44a0a30761dc10000f0a410485a4558d1e",
+      "git_blob": "47478f42bffb676f1774c49bbd5f1fe6a9f007fd"
+    },
+    "accepted716": {
+      "bytes": 8719,
+      "sha256": "d1b42cb7bb96d1378bf71e4d132f6971dc57bf1cf1ec815af226eb0b23c4aed6",
+      "git_blob": "e21a883e29fad3d746f0567e4e3931c61507d5d6"
+    },
+    "accepted16": {
+      "bytes": 17784,
+      "sha256": "bc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c",
+      "git_blob": "9394114b2aa52e7be3defef1d190c6ed8853aa99"
+    },
+    "accepted15": {
+      "bytes": 568,
+      "sha256": "c681cb8a831dc1e3c5d1b434dd6b193b09691eec500a7ca5c32a52c1506dc0e2",
+      "git_blob": "59bff92fbd41545875811495f210beed7c947815"
+    }
+  },
+  "defining_contracts": [
+    {
+      "qualified_name": "N152CarrySeparation.exitCarry",
+      "source": {
+        "bytes": 568,
+        "git_blob": "59bff92fbd41545875811495f210beed7c947815",
+        "sha256": "c681cb8a831dc1e3c5d1b434dd6b193b09691eec500a7ca5c32a52c1506dc0e2"
+      },
+      "source_offset": 107,
+      "kind": "complete_definition",
+      "text": "def exitCarry : List Nat → Nat → Nat\n  | [], c => c\n  | a::A,c => exitCarry A ((a+c)/10)"
+    },
+    {
+      "qualified_name": "N152CarrySeparation.NeutralRunInverse.aligned",
+      "source": {
+        "bytes": 17784,
+        "git_blob": "9394114b2aa52e7be3defef1d190c6ed8853aa99",
+        "sha256": "bc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c"
+      },
+      "source_offset": 290,
+      "kind": "complete_definition",
+      "text": "def aligned (A : List Nat) (l h : Nat) : List Nat :=\n  List.zipWith (·+·) (digits A l) (digits A.reverse h).reverse"
+    },
+    {
+      "qualified_name": "N152CarrySeparation.NeutralRunInverse.aligned_cons",
+      "source": {
+        "bytes": 17784,
+        "git_blob": "9394114b2aa52e7be3defef1d190c6ed8853aa99",
+        "sha256": "bc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c"
+      },
+      "source_offset": 1126,
+      "kind": "complete_header",
+      "text": "theorem aligned_cons (a : Nat) (A : List Nat) (l h : Nat) :\n    aligned (a::A) l h = ((a+l)%10 + (a+exitCarry A.reverse h)%10) ::\n      aligned A ((a+l)/10) h"
+    },
+    {
+      "qualified_name": "CarryAnnotatedPrefixInverse.annotated_exit_reverse_cons",
+      "source": {
+        "bytes": 14187,
+        "sha256": "3a6d4ce44470abcc5136c92bd312dd44a0a30761dc10000f0a410485a4558d1e",
+        "git_blob": "47478f42bffb676f1774c49bbd5f1fe6a9f007fd"
+      },
+      "text": "macro \"annotated_exit_reverse_cons\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.UniformCapLeftTailDynamics.RootEightPhaseFourteenThirtySmallOnePrefixInverse\n    `UniformCapLeftTailDynamics.PhaseFourteenThirtySmallOnePrefixInverse.exit_reverse_cons))",
+      "kind": "complete_existing_macro"
+    },
+    {
+      "qualified_name": "PhaseFourteenThirtySmallOnePrefixInverse.exit_reverse_cons",
+      "source": {
+        "bytes": 8719,
+        "sha256": "d1b42cb7bb96d1378bf71e4d132f6971dc57bf1cf1ec815af226eb0b23c4aed6",
+        "git_blob": "e21a883e29fad3d746f0567e4e3931c61507d5d6"
+      },
+      "text": "private theorem exit_reverse_cons (a : Nat) (A : List Nat) (h : Nat) :\n    exitCarry (a::A).reverse h=(a+exitCarry A.reverse h)/10 := by\n  simp only [List.reverse_cons,\n    N152CarrySeparation.NeutralRunInverse.exit_append,exitCarry]",
+      "kind": "complete_private_supplier"
+    },
+    {
+      "qualified_name": "N152CarrySeparation.NeutralRunInverse.aligned_cons",
+      "source": {
+        "bytes": 17784,
+        "sha256": "bc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c",
+        "git_blob": "9394114b2aa52e7be3defef1d190c6ed8853aa99"
+      },
+      "text": "theorem aligned_cons (a : Nat) (A : List Nat) (l h : Nat) :\n    aligned (a::A) l h = ((a+l)%10 + (a+exitCarry A.reverse h)%10) ::\n      aligned A ((a+l)/10) h := by\n  simp only [aligned, digits, List.reverse_cons, digits_append, List.reverse_append,\n    List.reverse_cons, List.reverse_nil, List.nil_append, List.singleton_append,\n    List.zipWith_cons_cons]",
+      "kind": "complete_defining_declaration"
+    }
+  ],
+  "inverse_definitions": [
+    {
+      "name": "EndpointRow",
+      "offset": 1656,
+      "text": "abbrev EndpointRow := List Nat × Nat × Nat"
+    },
+    {
+      "name": "prependEndpoint",
+      "offset": 1700,
+      "text": "def prependEndpoint (a : Nat) (e : EndpointRow) : EndpointRow :=\n  (a::e.1,e.2.1,e.2.2)"
+    },
+    {
+      "name": "prefixPreimagesWithPorts",
+      "offset": 1789,
+      "text": "def prefixPreimagesWithPorts :\n    List Nat → List Nat → Nat → Nat → Nat → Nat → Nat → List EndpointRow\n  | [], _, _, _, r, s, _ => [([],r,s)]\n  | y::ys, seed, l, i, r, s, p =>\n    (seedHeads seed).flatMap fun a =>\n      ([0,1]:List Nat).flatMap fun b =>\n        ([0,1]:List Nat).flatMap fun c =>\n          let g := (a+l)%10+(a+b)%10\n          if (a+b)/10=r ∧ (g+c)/10=s ∧ (g+i)%10+p=y then\n            (prefixPreimagesWithPorts ys seed.tail ((a+l)/10) ((g+i)/10)\n              b c ((g+c)%10)).map (prependEndpoint a)\n          else []"
+    },
+    {
+      "name": "invWithPorts",
+      "offset": 2326,
+      "text": "def invWithPorts (ys seed : List Nat) (l r p : Nat) : List EndpointRow :=\n  prefixPreimagesWithPorts ys seed l 0 r 0 p ++\n  prefixPreimagesWithPorts ys seed l 0 r 1 (p+1)"
+    }
+  ],
+  "standard_interfaces": {
+    "adopted_complete_component": "e7436dbdcedcd97738b1e973d4687462b9532cd0",
+    "used_existing": [
+      "List.mem_cons",
+      "List.mem_flatMap",
+      "List.mem_map",
+      "List.mem_append",
+      "if_pos",
+      "if_neg",
+      "Eq.mp",
+      "congrArg"
+    ],
+    "additional": {
+      "name": "List.length_cons",
+      "full_source": {
+        "bytes": 86710,
+        "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77",
+        "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64"
+      },
+      "complete_declaration": "@[simp] theorem length_cons {a : α} {as : List α} : (cons a as).length = as.length + 1 :=\n  rfl"
+    },
+    "generated_primitives": "Existing Nat.succ, Prod projections and logical constructors are retained; no generated interface or new typeclass instance is introduced.",
+    "prior_independent_custody": "de4ff5e01a3582c6ee72df85bc7d3f0368daec5f",
+    "length_cons_also_bound_in_current_author105": "3dbdcf64a81b028002451483d66c570d3ff85980",
+    "computed_member_hashes_do_not_imply_standalone_blob_creation": true
+  },
+  "review_findings": [
+    {
+      "topic": "Scope",
+      "result": "Both new theorem bodies were read in full. The result is a member invariant: it does not claim that a row extends to a physical returning word, satisfies a terminal checker, or proves a new finite-family exclusion."
+    },
+    {
+      "topic": "Empty output",
+      "result": "The accepted inverse emits exactly ([],r,s). Empty source and empty aligned image preserve their respective recorded endpoint inlets, so the claimed length and both exits are definitionally exact."
+    },
+    {
+      "topic": "Recursive parameters",
+      "result": "The induction hypothesis uses the same child row and exact seed.tail, (a+l)/10, (g+i)/10, b, c and (g+c)%10 parameters present in the accepted recursion."
+    },
+    {
+      "topic": "Source endpoint",
+      "result": "The source calculation retains tail.2.1. The induction exit is b; the accepted reverse-cons interface turns the parent exit into (a+b)/10, and the current guard equates it to r."
+    },
+    {
+      "topic": "Aligned image",
+      "result": "The aligned_cons application uses the same source row and source endpoint. Substituting the induction source exit yields precisely the stored coefficient g; the aligned tail retains the same left inlet (a+l)/10 and the same source endpoint."
+    },
+    {
+      "topic": "Image endpoint",
+      "result": "The image calculation retains tail.2.2. Its induction exit is c, so reverse-cons yields (g+c)/10 and the same current guard gives s. Source and image endpoints are not identified."
+    },
+    {
+      "topic": "Row equality and length",
+      "result": "The map-membership equality has orientation prependEndpoint a tail = row. The congrArg/Eq.mp transport uses that direction. The length proof applies Nat.succ to the exact child length, matching List.length_cons."
+    },
+    {
+      "topic": "Rejected guard",
+      "result": "A false current guard makes membership in the empty list impossible. No further arithmetic classification or boundedness premise is introduced."
+    },
+    {
+      "topic": "Two-branch inverse",
+      "result": "The second theorem unfolds exactly the outer-inlet-zero union, with image reverse inlet 0 at pad p and 1 at pad p+1. It applies the first theorem separately and retains the resulting image-exit disjunction."
+    },
+    {
+      "topic": "Private supplier and current acceptance",
+      "result": "The reverse-cons macro already belongs to accepted804 and resolves to the exact private theorem in accepted716. The four defining suppliers retain the same source/object/import tuples in current819."
+    },
+    {
+      "topic": "Limits",
+      "result": "This is an independent static source/API review. No Lean elaboration, kernel replay, inverse evaluation, census, native operation, original capture, or intake was performed."
+    }
+  ],
+  "validation": {
+    "checks": [
+      {
+        "name": "complete_source/subject/bytes",
+        "pass": true
+      },
+      {
+        "name": "complete_source/subject/sha256",
+        "pass": true
+      },
+      {
+        "name": "complete_source/subject/git_blob",
+        "pass": true
+      },
+      {
+        "name": "complete_source/accepted804/bytes",
+        "pass": true
+      },
+      {
+        "name": "complete_source/accepted804/sha256",
+        "pass": true
+      },
+      {
+        "name": "complete_source/accepted804/git_blob",
+        "pass": true
+      },
+      {
+        "name": "complete_source/accepted716/bytes",
+        "pass": true
+      },
+      {
+        "name": "complete_source/accepted716/sha256",
+        "pass": true
+      },
+      {
+        "name": "complete_source/accepted716/git_blob",
+        "pass": true
+      },
+      {
+        "name": "complete_source/accepted16/bytes",
+        "pass": true
+      },
+      {
+        "name": "complete_source/accepted16/sha256",
+        "pass": true
+      },
+      {
+        "name": "complete_source/accepted16/git_blob",
+        "pass": true
+      },
+      {
+        "name": "complete_source/accepted15/bytes",
+        "pass": true
+      },
+      {
+        "name": "complete_source/accepted15/sha256",
+        "pass": true
+      },
+      {
+        "name": "complete_source/accepted15/git_blob",
+        "pass": true
+      },
+      {
+        "name": "subject_author_binding/bytes",
+        "pass": true
+      },
+      {
+        "name": "subject_author_binding/sha256",
+        "pass": true
+      },
+      {
+        "name": "subject_author_binding/git_blob",
+        "pass": true
+      },
+      {
+        "name": "project_contract/0/owner",
+        "pass": true
+      },
+      {
+        "name": "project_contract/0/literal",
+        "pass": true
+      },
+      {
+        "name": "project_contract/0/offset",
+        "pass": true
+      },
+      {
+        "name": "project_contract/1/owner",
+        "pass": true
+      },
+      {
+        "name": "project_contract/1/literal",
+        "pass": true
+      },
+      {
+        "name": "project_contract/1/offset",
+        "pass": true
+      },
+      {
+        "name": "project_contract/2/owner",
+        "pass": true
+      },
+      {
+        "name": "project_contract/2/literal",
+        "pass": true
+      },
+      {
+        "name": "project_contract/2/offset",
+        "pass": true
+      },
+      {
+        "name": "project_contract/3/owner",
+        "pass": true
+      },
+      {
+        "name": "project_contract/3/literal",
+        "pass": true
+      },
+      {
+        "name": "project_contract/4/owner",
+        "pass": true
+      },
+      {
+        "name": "project_contract/4/literal",
+        "pass": true
+      },
+      {
+        "name": "project_contract/5/owner",
+        "pass": true
+      },
+      {
+        "name": "project_contract/5/literal",
+        "pass": true
+      },
+      {
+        "name": "inverse_definition/EndpointRow/literal",
+        "pass": true
+      },
+      {
+        "name": "inverse_definition/prependEndpoint/literal",
+        "pass": true
+      },
+      {
+        "name": "inverse_definition/prefixPreimagesWithPorts/literal",
+        "pass": true
+      },
+      {
+        "name": "inverse_definition/invWithPorts/literal",
+        "pass": true
+      },
+      {
+        "name": "two_complete_theorem_bodies",
+        "pass": true
+      },
+      {
+        "name": "two_exact_public_audits",
+        "pass": true
+      },
+      {
+        "name": "one_accepted_direct_import",
+        "pass": true
+      },
+      {
+        "name": "auto_implicit_false",
+        "pass": true
+      },
+      {
+        "name": "async_false",
+        "pass": true
+      },
+      {
+        "name": "fixed_heartbeat_limit",
+        "pass": true
+      },
+      {
+        "name": "fixed_recursion_limit",
+        "pass": true
+      },
+      {
+        "name": "no_placeholder_or_new_axiom",
+        "pass": true
+      },
+      {
+        "name": "core819/15/module",
+        "pass": true
+      },
+      {
+        "name": "core819/15/ordinal",
+        "pass": true
+      },
+      {
+        "name": "core819/15/source_sha256",
+        "pass": true
+      },
+      {
+        "name": "core819/15/object_sha256",
+        "pass": true
+      },
+      {
+        "name": "core819/15/imports",
+        "pass": true
+      },
+      {
+        "name": "core819/16/module",
+        "pass": true
+      },
+      {
+        "name": "core819/16/ordinal",
+        "pass": true
+      },
+      {
+        "name": "core819/16/source_sha256",
+        "pass": true
+      },
+      {
+        "name": "core819/16/object_sha256",
+        "pass": true
+      },
+      {
+        "name": "core819/16/imports",
+        "pass": true
+      },
+      {
+        "name": "core819/716/module",
+        "pass": true
+      },
+      {
+        "name": "core819/716/ordinal",
+        "pass": true
+      },
+      {
+        "name": "core819/716/source_sha256",
+        "pass": true
+      },
+      {
+        "name": "core819/716/object_sha256",
+        "pass": true
+      },
+      {
+        "name": "core819/716/imports",
+        "pass": true
+      },
+      {
+        "name": "core819/804/module",
+        "pass": true
+      },
+      {
+        "name": "core819/804/ordinal",
+        "pass": true
+      },
+      {
+        "name": "core819/804/source_sha256",
+        "pass": true
+      },
+      {
+        "name": "core819/804/object_sha256",
+        "pass": true
+      },
+      {
+        "name": "core819/804/imports",
+        "pass": true
+      },
+      {
+        "name": "standard_component_adoption",
+        "pass": true
+      },
+      {
+        "name": "length_cons_exact_interface",
+        "pass": true
+      }
+    ],
+    "passing": 67,
+    "bodies_read": 2,
+    "audits_bound": 2,
+    "findings": 11,
+    "subject_corrections": 0
+  },
+  "qualifications": {
+    "review_is_static": true,
+    "author_19_checks_adopted_not_counted_as_new": true,
+    "standard_generated_primitives_adopted": true,
+    "source_only_until_native": true,
+    "complete_author_and_supplier_texts_are_bound_by_actual_transport": true
+  },
+  "actions": {
+    "lean_compile": 0,
+    "kernel_replay": 0,
+    "inverse_evaluation": 0,
+    "census": 0,
+    "native": 0,
+    "original_endpoint": 0,
+    "intake": 0,
+    "branch_or_ref": 0,
+    "issue_or_comment": 0
+  }
+}
