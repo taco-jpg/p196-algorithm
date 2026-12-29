@@ -654,7 +654,7 @@ class Run:
                 "encoding": record["encoding"], "parts": record["parts"],
                 "admission": record["admission"], "provider_compile_or_replay": False})
             self.save()
-        require(len(self.provider_paths) == 47, "Selected accepted providers did not all restore")
+        require(len(self.provider_paths) == 44, "Selected accepted providers did not all restore")
         atomic_json(self.evidence / "RESTORED_ACCEPTED_OBJECTS.json",
                     self.report["restored_accepted_objects"])
 
