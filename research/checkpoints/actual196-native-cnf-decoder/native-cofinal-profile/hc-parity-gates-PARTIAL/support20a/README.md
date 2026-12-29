@@ -1,0 +1,1 @@
+PARTIAL exact 6 disjoint support gate modules/10 endpoints, indexed H8 and original C64. 160 further old nodes ×2 parity, cumulative3296/4204 (6592/8408 node-parities), prior checked aligned benchmark included without duplication. All strict source/identical official replay/fresh permitted axiom audit zero. No complete HCParityCover or unrestricted all-N claim.
