@@ -1,0 +1,426 @@
+import PeriodLeftAlignment
+import ShortObstruction
+namespace Fusion196.PeriodLeftPump
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Fusion196.OrbitCuts Fusion196.PhysicalLanguage Fusion196.LiteralDeterministicLimit
+open Fusion196.LiteralLimitLedger Fusion196.LiteralLimitPorts Fusion196.LiteralStableNormalize
+open Fusion196.LiteralNormalizedCycle Fusion196.LiteralNormalizedLeft Fusion196.LiteralBandSegment
+open Fusion196.LiteralNormalizedTrimLedger Fusion196.LiteralGrowthPrefixRewrite Fusion196.PeriodLeftAlignment
+set_option autoImplicit false
+set_option Elab.async false
+
+def cutOut (a b : Nat) (xs : List Nat) := xs.take a ++ xs.drop b
+
+theorem cutOut_length (a b : Nat) (xs : List Nat) (ha : a≤b) (hb : b≤xs.length) :
+    (cutOut a b xs).length=xs.length-(b-a) := by
+  simp [cutOut,List.length_take,List.length_drop,Nat.min_eq_left (show a≤xs.length by omega)]
+  omega
+
+theorem cutOut_mem (a b : Nat) (xs : List Nat) (z : Nat) (h : z∈cutOut a b xs) : z∈xs := by
+  rcases List.mem_append.mp h with h|h
+  · have hh : z∈xs.take a++xs.drop a := List.mem_append_left _ h
+    rwa [List.take_append_drop] at hh
+  · have hh : z∈xs.take b++xs.drop b := List.mem_append_right _ h
+    rwa [List.take_append_drop] at hh
+
+theorem cutOut_append (a b : Nat) (xs ys : List Nat) (ha : a≤xs.length) (hb : b≤xs.length) :
+    cutOut a b (xs++ys)=cutOut a b xs++ys := by
+  simp only [cutOut,List.take_append_of_le_length ha,List.drop_append_of_le_length hb,List.append_assoc]
+
+theorem cutOut_last (a b : Nat) (xs : List Nat) (hb : b<xs.length) :
+    (cutOut a b xs).reverse.head?=xs.reverse.head? := by
+  unfold cutOut
+  rw [List.reverse_append,List.head?_append,List.head?_reverse,List.getLast?_drop,
+    if_neg (by omega : ¬xs.length≤b),List.head?_reverse]
+  cases he : xs.getLast? with
+  | some x => simp [List.head?_reverse,he]
+  | none =>
+    have hnil := List.getLast?_eq_none_iff.mp he
+    simp [hnil] at hb
+
+def cropped (C : LimitCap) (a b : Nat) : LimitCap :=
+    ⟨cutOut a b C.left,C.symbol,C.right⟩
+
+theorem prefix_cutOut_valid (xs : List Nat) (a b : Nat) (ha : 0<a)
+    (h : PrefixValid xs) : PrefixValid (cutOut a b xs) := by
+  cases xs with
+  | nil => simp [cutOut,PrefixValid]
+  | cons x xs =>
+    cases a with
+    | zero => omega
+    | succ a =>
+      change 0<x ∧ x≤18 ∧ ∀ z∈xs,z≤18 at h
+      change 0<x ∧ x≤18 ∧ ∀ z∈xs.take a++(x::xs).drop b,z≤18
+      refine ⟨h.1,h.2.1,?_⟩
+      intro z hz
+      have hz' : z∈(x::xs) := cutOut_mem (a+1) b (x::xs) z (by
+        change z∈x::(xs.take a++(x::xs).drop b)
+        exact List.mem_cons_of_mem _ hz)
+      rcases List.mem_cons.mp hz' with rfl|hh
+      · exact h.2.1
+      · exact h.2.2 _ hh
+
+theorem cropped_physical (C : LimitCap) (hp : Physical (C.word 1))
+    (a b : Nat) (ha : 0<a) (hab : a≤b) (hb : b<C.left.length) :
+    Physical ((cropped C a b).word 1) := by
+  have hh : cutOut a b (C.word 1).pairs=((cropped C a b).word 1).pairs := by
+    change cutOut a b (C.left++[C.symbol]++C.right.pairs)=cutOut a b C.left++[C.symbol]++C.right.pairs
+    rw [List.append_assoc,cutOut_append _ _ _ _ (by omega) (by omega),List.append_assoc]
+  refine ⟨hh ▸ prefix_cutOut_valid _ _ _ ha hp.1,hp.2.1,?_⟩
+  intro hnil
+  have hlen := congrArg List.length hnil
+  change (cutOut a b C.left++[C.symbol]++C.right.pairs).length=0 at hlen
+  simp at hlen
+
+theorem segment_cut {s t : State} {xs ys : List Nat} (h : Segment s xs ys t)
+    (k : Nat) (hk : k≤xs.length) :
+    ∃ u, Segment s (xs.take k) (ys.take k) u ∧
+      Segment u (xs.drop k) (ys.drop k) t := by
+  induction k generalizing s xs ys with
+  | zero => exact ⟨s,.nil s,h⟩
+  | succ k ih =>
+    cases h with
+    | nil => simp at hk
+    | @cons s u t x xs ys he htail =>
+      obtain ⟨v,hpre,hpost⟩ := ih htail (by simp at hk; omega)
+      exact ⟨v,.cons he hpre,hpost⟩
+
+theorem segment_end_mem {s t : State} {xs ys : List Nat} (h : Segment s xs ys t)
+    (hs : s∈Table.states) : t∈Table.states := by
+  induction h with
+  | nil => exact hs
+  | @cons s u t x xs ys he ht ih =>
+    apply ih
+    have hh := Table.transition_complete s u x hs he
+    exact (Table.edge_sound _ hh).2.1
+
+/-- Cut witnesses for the actual original raw row, not merely its
+normalized pair projections. Retain the automatic clock and stable port. -/
+def CutWitness (C : LimitCap) (k : Nat) (u : State) : Prop :=
+    Segment (initial (sampleOverflow C)) (C.left.take k) ((normAdvance C).left.take k) u ∧
+    Segment u (C.left.drop k++[C.symbol])
+      ((normAdvance C).left.drop k++List.replicate (leftTrim C) (toggleSix C.symbol))
+      (stablePort (sampleOverflow C) C.symbol)
+
+theorem cutWitness_exists (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (k : Nat) (hk : k≤C.left.length) (hn : k≤(normAdvance C).left.length) :
+    ∃ u∈Table.states,CutWitness C k u := by
+  have h := (advance_port_segments C hp hs).1
+  rw [normalized_left_decomp C,(advance_cert C hp hs).toggle] at h
+  obtain ⟨u,hpre,hpost⟩ := segment_cut h k (by simp; omega)
+  rw [List.take_append_of_le_length hk,List.take_append_of_le_length hn] at hpre
+  rw [List.drop_append_of_le_length hk,List.drop_append_of_le_length hn] at hpost
+  exact ⟨u,segment_end_mem hpre (Table.starts_mem _ (sample_overflow_bit C hp)),hpre,hpost⟩
+
+theorem cropped_row_exact (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (a b : Nat) (ha : 0<a) (hab : a<b) (hb : b<C.left.length)
+    (hn : b<(normAdvance C).left.length) (u : State)
+    (hA : CutWitness C a u) (hB : CutWitness C b u) :
+    sampleOverflow (cropped C a b)=sampleOverflow C ∧
+    leftTrim (cropped C a b)=leftTrim C ∧
+    leftState (normAdvance (cropped C a b))=
+      leftState (cropped (normAdvance C) a b) := by
+  have h := segment_append hA.1 hB.2
+  have hphys := cropped_physical C hp a b ha (by omega) hb
+  have hcanon := (normalize_canonical (advance C)).1
+  have hy := (advance_cert C hp hs).toggle
+  change (normAdvance C).symbol=toggleSix C.symbol at hy
+  change (normAdvance C).left.reverse.head?≠some (normAdvance C).symbol at hcanon
+  rw [hy] at hcanon
+  have hlast : (cutOut a b (normAdvance C).left).reverse.head?≠some (toggleSix C.symbol) := by
+    rw [cutOut_last _ _ _ hn]
+    exact hcanon
+  have h' : Segment (initial (sampleOverflow C)) ((cropped C a b).left++[(cropped C a b).symbol])
+      (cutOut a b (normAdvance C).left++List.replicate (leftTrim C) (toggleSix (cropped C a b).symbol))
+      (stablePort (sampleOverflow C) (cropped C a b).symbol) := by
+    simpa only [cropped,cutOut,List.append_assoc] using h
+  obtain ⟨hg,hl,ht⟩ := port_segment_normalized _ hphys hs _ _ _ hlast h'
+  refine ⟨hg.symm,ht,Prod.ext hl ?_⟩
+  change (normAdvance (cropped C a b)).symbol=(normAdvance C).symbol
+  change (advance (cropped C a b)).symbol=(advance C).symbol
+  rw [(advance_cert _ hphys hs).toggle,(advance_cert C hp hs).toggle]
+  rfl
+
+theorem synchronized_crop (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (T a b : Nat) (hT : 0<T) (ha : 0<a) (hab : a<b)
+    (hwide : ∀ i≤T,b<(normAt C i).left.length)
+    (hcuts : ∀ i<T,∃ u,CutWitness (normAt C i) a u ∧ CutWitness (normAt C i) b u) :
+    ∀ i≤T,leftState (normAt (cropped C a b) i)=leftState (cropped (normAt C i) a b) := by
+  have hphys := cropped_physical C hp a b ha (by omega) (hwide 0 (by omega))
+  intro i hi
+  induction i with
+  | zero => rfl
+  | succ i ih =>
+    have hp' := normAt_physical_stable C hp hs i
+    have hd := normAt_physical_stable (cropped C a b) hphys hs i
+    have hc := cropped_physical _ hp'.1 a b ha (by omega) (hwide i (by omega))
+    obtain ⟨u,hA,hB⟩ := hcuts i (by omega)
+    have he := cropped_row_exact _ hp'.1 hp'.2 a b ha hab (hwide i (by omega))
+      (hwide (i+1) hi) u hA hB
+    change leftState (normAdvance (normAt (cropped C a b) i)) =
+      leftState (cropped (normAdvance (normAt C i)) a b)
+    rw [normAdvance_left_project _ hd.1 hd.2,ih (by omega),
+      ←normAdvance_left_project _ hc hp'.2,he.2.2]
+
+theorem cropped_left_return (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (T a b : Nat) (hT : 0<T) (ha : 0<a) (hab : a<b)
+    (hr : leftState (normAt C T)=leftState C)
+    (hwide : ∀ i≤T,b<(normAt C i).left.length)
+    (hcuts : ∀ i<T,∃ u,CutWitness (normAt C i) a u ∧ CutWitness (normAt C i) b u) :
+    leftState (normAt (cropped C a b) T)=leftState (cropped C a b) := by
+  rw [synchronized_crop C hp hs T a b hT ha hab hwide hcuts T (by omega)]
+  exact congrArg (fun q : List Nat × Nat => (cutOut a b q.1,q.2)) hr
+
+def vectorPool : Nat → List (List State)
+  | 0 => [[]]
+  | n+1 => Table.states.flatMap (fun s=>(vectorPool n).map (List.cons s))
+
+theorem flatMap_constant_length {α β : Type} (xs : List α) (f : α→List β) (n : Nat)
+    (h : ∀ a∈xs,(f a).length=n) : (xs.flatMap f).length=xs.length*n := by
+  induction xs with
+  | nil => simp
+  | cons a xs ih =>
+    simp only [List.flatMap_cons,List.length_append,List.length_cons,h a List.mem_cons_self,
+      ih (fun x hx=>h x (List.mem_cons_of_mem _ hx)),Nat.add_mul,Nat.one_mul]
+    omega
+
+theorem vectorPool_length (n : Nat) : (vectorPool n).length=46^n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [vectorPool,flatMap_constant_length _ _ (46^n)]
+    · rw [Native790.DepthResidualColor.table_state_count,Nat.pow_succ,Nat.mul_comm]
+    · intro a _
+      simp [ih]
+
+theorem vectorPool_mem (xs : List State) (h : ∀ x∈xs,x∈Table.states) :
+    xs∈vectorPool xs.length := by
+  induction xs with
+  | nil => simp [vectorPool]
+  | cons a xs ih =>
+    simp only [List.length_cons,vectorPool,List.mem_flatMap]
+    exact ⟨a,h a List.mem_cons_self,List.mem_map.mpr
+      ⟨xs,ih (fun x hx=>h x (List.mem_cons_of_mem _ hx)),rfl⟩⟩
+
+theorem finite_collision {α : Type} {n : Nat} (f : Fin n→α) (pool : List α)
+    (hm : ∀ i,f i∈pool) (hn : pool.length<n) :
+    ∃ i j : Fin n,i.val<j.val ∧ f i=f j := by
+  classical
+  apply Classical.byContradiction
+  intro h
+  have hnd : (List.ofFn f).Nodup := by
+    change List.Pairwise (fun a b=>a≠b) _
+    apply List.pairwise_iff_getElem.mpr
+    intro i j hi hj hij
+    simp only [List.getElem_ofFn]
+    intro he
+    exact h ⟨⟨i,by simpa using hi⟩,⟨j,by simpa using hj⟩,hij,he⟩
+  have hsub : List.ofFn f⊆pool := by
+    intro x hx
+    obtain ⟨i,rfl⟩ := List.mem_ofFn.mp hx
+    exact hm i
+  have hb := Native790.ShortObstruction.nodup_bound _ _ hnd hsub
+  simp at hb
+  omega
+
+theorem synchronized_cut_exists (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (T : Nat) (hwide : ∀ i≤T,46^T+1<(normAt C i).left.length) :
+    ∃ a b,0<a ∧ a<b ∧ b≤46^T+1 ∧
+      ∀ i<T,∃ u,CutWitness (normAt C i) a u ∧ CutWitness (normAt C i) b u := by
+  classical
+  let K := 46^T+1
+  have ex (k : Fin K) (i : Fin T) :
+      ∃ u∈Table.states,CutWitness (normAt C i.val) (k.val+1) u := by
+    have hs' := normAt_physical_stable C hp hs i.val
+    have h1 := hwide i.val (by omega)
+    have h2 := hwide (i.val+1) (by omega)
+    change 46^T+1<(normAdvance (normAt C i.val)).left.length at h2
+    exact cutWitness_exists _ hs'.1 hs'.2 _ (by have := k.isLt; change k.val<K at this; dsimp [K] at this; omega)
+      (by have := k.isLt; change k.val<K at this; dsimp [K] at this; omega)
+  let q (k : Fin K) (i : Fin T) := Classical.choose (ex k i)
+  let f (k : Fin K) := List.ofFn (q k)
+  have hf (k : Fin K) : f k∈vectorPool T := by
+    have h := vectorPool_mem (f k) (by
+      intro x hx
+      obtain ⟨i,he⟩ := List.mem_ofFn.mp hx
+      rw [←he]
+      exact (Classical.choose_spec (ex k i)).1)
+    simpa [f] using h
+  obtain ⟨a,b,hab,he⟩ := finite_collision f (vectorPool T) hf (by rw [vectorPool_length]; dsimp [K]; omega)
+  refine ⟨a.val+1,b.val+1,by omega,by omega,by have := b.isLt; dsimp [K] at this; omega,?_⟩
+  intro i hi
+  let j : Fin T := ⟨i,hi⟩
+  have hq : q a j=q b j := by
+    have h := congrArg (fun z : List State => z[i]?) he
+    simpa [f,List.getElem?_ofFn,hi,j] using h
+  exact ⟨q a j,(Classical.choose_spec (ex a j)).2,hq.symm ▸ (Classical.choose_spec (ex b j)).2⟩
+
+theorem cap_fields_eq (C D : LimitCap) (hl : C.left=D.left)
+    (hx : C.symbol=D.symbol) (hr : C.right=D.right) : C=D := by
+  cases C
+  cases D
+  simp_all
+
+/-- Stronger than left return: preserving the true right cap and the
+recovered actual overflow also preserves the complete next right
+cap, including the original terminal center and extra pair. -/
+theorem cropped_row_full (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (a b : Nat) (ha : 0<a) (hab : a<b) (hb : b<C.left.length)
+    (hn : b<(normAdvance C).left.length) (u : State)
+    (hA : CutWitness C a u) (hB : CutWitness C b u) :
+    sampleOverflow (cropped C a b)=sampleOverflow C ∧
+    normGain (cropped C a b)=normGain C ∧
+    normAdvance (cropped C a b)=cropped (normAdvance C) a b := by
+  obtain ⟨hg,ht,he⟩ := cropped_row_exact C hp hs a b ha hab hb hn u hA hB
+  have hd := cropped_physical C hp a b ha (by omega) hb
+  have hr := Fusion196.LiteralCapDecoupling.right_independent (cropped C a b) C hd hp hs hs rfl rfl hg
+  have hx : (advance (cropped C a b)).symbol=(advance C).symbol := by
+    rw [(advance_cert _ hd hs).toggle,(advance_cert C hp hs).toggle]
+    rfl
+  have hright : (normAdvance (cropped C a b)).right=(cropped (normAdvance C) a b).right := by
+    change (normalize (advance (cropped C a b))).right=(normalize (advance C)).right
+    simp only [normalize,hr,hx]
+  have hgain : normGain (cropped C a b)=normGain C := by
+    change leftTrim (cropped C a b)+(stripHead (advance (cropped C a b)).symbol (advance (cropped C a b)).right.pairs).1 =
+      leftTrim C+(stripHead (advance C).symbol (advance C).right.pairs).1
+    rw [ht,hr,hx]
+  exact ⟨hg,hgain,cap_fields_eq _ _ (congrArg Prod.fst he) (congrArg Prod.snd he) hright⟩
+
+theorem synchronized_crop_full (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (T a b : Nat) (ha : 0<a) (hab : a<b)
+    (hwide : ∀ i≤T,b<(normAt C i).left.length)
+    (hcuts : ∀ i<T,∃ u,CutWitness (normAt C i) a u ∧ CutWitness (normAt C i) b u) :
+    ∀ i≤T,normAt (cropped C a b) i=cropped (normAt C i) a b := by
+  intro i hi
+  induction i with
+  | zero => rfl
+  | succ i ih =>
+    have hp' := normAt_physical_stable C hp hs i
+    obtain ⟨u,hA,hB⟩ := hcuts i (by omega)
+    have he := cropped_row_full _ hp'.1 hp'.2 a b ha hab (hwide i (by omega))
+      (hwide (i+1) hi) u hA hB
+    change normAdvance (normAt (cropped C a b) i) =
+      cropped (normAdvance (normAt C i)) a b
+    rw [ih (by omega),he.2.2]
+
+theorem synchronous_pump_wide (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (T : Nat) (hr : leftState (normAt C T)=leftState C)
+    (i : Nat) (hi : i≤T) (hw : 46^T+T+1<(normAt C i).left.length) :
+    ∃ D : LimitCap, Physical (D.word 1) ∧ StableSix D ∧
+      leftState (normAt D T)=leftState D ∧ D.left.length<C.left.length ∧
+      D.symbol=C.symbol ∧ D.right=C.right ∧
+      (∀ j≤T,(normAt D j).right=(normAt C j).right ∧ (normAt D j).symbol=(normAt C j).symbol) ∧
+      (∀ j<T,sampleOverflow (normAt D j)=sampleOverflow (normAt C j) ∧
+        normGain (normAt D j)=normGain (normAt C j)) ∧
+      (normAt C T=C → normAt D T=D) := by
+  have hret := congrArg Prod.fst hr
+  have hwide (j : Nat) (hj : j≤T) : 46^T+1<(normAt C j).left.length := by
+    have h := period_width_spread C hp hs T i j hret hi hj
+    omega
+  obtain ⟨a,b,ha,hab,hb,hcuts⟩ := synchronized_cut_exists C hp hs T hwide
+  have hwide' (j : Nat) (hj : j≤T) : b<(normAt C j).left.length := by
+    have h := hwide j hj
+    omega
+  let D := cropped C a b
+  have hd := cropped_physical C hp a b ha (by omega) (hwide' 0 (by omega))
+  have htrace := synchronized_crop_full C hp hs T a b ha hab hwide' hcuts
+  have hretD : leftState (normAt D T)=leftState D := by
+    rw [htrace T (by omega)]
+    exact congrArg (fun q : List Nat × Nat => (cutOut a b q.1,q.2)) hr
+  have hlen := cutOut_length a b C.left (by omega) (by have h:=hwide' 0 (by omega); change b<C.left.length at h; omega)
+  refine ⟨D,hd,hs,hretD,?_,rfl,rfl,?_,?_,?_⟩
+  · change (cutOut a b C.left).length<C.left.length
+    have hb0 : b<C.left.length := hwide' 0 (by omega)
+    omega
+  · intro j hj
+    rw [htrace j hj]
+    exact ⟨rfl,rfl⟩
+  · intro j hj
+    have hp' := normAt_physical_stable C hp hs j
+    obtain ⟨u,hA,hB⟩ := hcuts j hj
+    have he := cropped_row_full _ hp'.1 hp'.2 a b ha hab (hwide' j (by omega))
+      (hwide' (j+1) (by omega)) u hA hB
+    rw [htrace j (by omega)]
+    exact ⟨he.1,he.2.1⟩
+  · intro he
+    rw [htrace T (by omega),he]
+
+/-- Any literal normalized left return at fixed period admits one
+with every phase width at most 46^T+T+1, preserving the entire
+original right/center trace and actual overflow/gain clock.
+No BadWord or Safe condition is asserted invariant under deletion. -/
+theorem bounded_period_return (T : Nat) (C : LimitCap)
+    (hp : Physical (C.word 1)) (hs : StableSix C)
+    (hr : leftState (normAt C T)=leftState C) :
+    ∃ D : LimitCap,Physical (D.word 1) ∧ StableSix D ∧
+      leftState (normAt D T)=leftState D ∧
+      (∀ j≤T,(normAt D j).left.length≤46^T+T+1) ∧
+      (∀ j≤T,(normAt D j).right=(normAt C j).right ∧ (normAt D j).symbol=(normAt C j).symbol) ∧
+      (∀ j<T,sampleOverflow (normAt D j)=sampleOverflow (normAt C j) ∧ normGain (normAt D j)=normGain (normAt C j)) ∧
+      (normAt C T=C → normAt D T=D) := by
+  generalize hlen : C.left.length=n
+  induction n using Nat.strongRecOn generalizing C with
+  | ind n ih =>
+    classical
+    by_cases hbound : ∀ j≤T,(normAt C j).left.length≤46^T+T+1
+    · exact ⟨C,hp,hs,hr,hbound,fun _ _=>⟨rfl,rfl⟩,fun _ _=>⟨rfl,rfl⟩,id⟩
+    · have hbad : ∃ j≤T,46^T+T+1<(normAt C j).left.length := by
+        apply Classical.byContradiction
+        intro h
+        apply hbound
+        intro j hj
+        by_cases hh : (normAt C j).left.length≤46^T+T+1
+        · exact hh
+        · exact False.elim (h ⟨j,hj,by omega⟩)
+      obtain ⟨j,hj,hwide⟩ := hbad
+      obtain ⟨E,hE,hEs,hEr,hEl,_,_,hEc,hEg,hEf⟩ := synchronous_pump_wide C hp hs T hr j hj hwide
+      obtain ⟨D,hD,hDs,hDr,hDb,hDc,hDg,hDf⟩ := ih E.left.length (by omega) E hE hEs hEr rfl
+      refine ⟨D,hD,hDs,hDr,hDb,?_,?_,fun h=>hDf (hEf h)⟩
+      · intro j hj
+        exact ⟨(hDc j hj).1.trans (hEc j hj).1,(hDc j hj).2.trans (hEc j hj).2⟩
+      · intro j hj
+        exact ⟨(hDg j hj).1.trans (hEg j hj).1,(hDg j hj).2.trans (hEg j hj).2⟩
+
+theorem cropped_canonical (C : LimitCap) (hc : CanonicalCore C)
+    (a b : Nat) (hb : b<C.left.length) : CanonicalCore (cropped C a b) := by
+  refine ⟨?_,hc.2⟩
+  change (cutOut a b C.left).reverse.head?≠some C.symbol
+  rw [cutOut_last _ _ _ hb]
+  exact hc.1
+
+theorem positive_left_return_canonical (C : LimitCap) (T : Nat) (hT : 0<T)
+    (hr : leftState (normAt C T)=leftState C) :
+    C.left.reverse.head?≠some C.symbol := by
+  have h : (normAt C T).left.reverse.head?≠some (normAt C T).symbol := by
+    cases T with
+    | zero => omega
+    | succ T => exact (normalize_canonical (advance (normAt C T))).1
+  have hl := congrArg Prod.fst hr
+  have hx := congrArg Prod.snd hr
+  change (normAt C T).left=C.left at hl
+  change (normAt C T).symbol=C.symbol at hx
+  rwa [hl,hx] at h
+
+#print axioms cropped_canonical
+#print axioms positive_left_return_canonical
+#print axioms cropped_row_full
+#print axioms synchronized_crop_full
+#print axioms synchronous_pump_wide
+#print axioms bounded_period_return
+#print axioms synchronized_crop
+#print axioms cropped_left_return
+#print axioms vectorPool_length
+#print axioms vectorPool_mem
+#print axioms finite_collision
+#print axioms synchronized_cut_exists
+#print axioms cutOut_length
+#print axioms cutOut_mem
+#print axioms cutOut_append
+#print axioms cutOut_last
+#print axioms prefix_cutOut_valid
+#print axioms cropped_physical
+#print axioms segment_cut
+#print axioms segment_end_mem
+#print axioms cutWitness_exists
+#print axioms cropped_row_exact
+end Fusion196.PeriodLeftPump
