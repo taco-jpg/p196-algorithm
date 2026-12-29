@@ -6,10 +6,10 @@ Decimal196 and the global first-hit k1 obstruction remain unresolved. This check
 
 | Module | Endpoints | Scope | Exact evidence |
 |---|---:|---|---|
-| ForwardSetDiagnostics | 4 | finite forward filter diagnostics | [source](artifacts/f66bae6dc3a486b32e34f80e43e882e53cec86ce.lean) · [native record](artifacts/655b5155cd7b92762d89d9e5026bb1a9940284c2.json) · [review](artifacts/b9c8f447bd22ac222a32ca049b89d885730405cf.json) · [review index](artifacts/8b158e0990d50fe06a21484adf47f5cc07b97196.json) |
-| EighteenNongrowing | 4 | actual196 necessary restrictions | [source](artifacts/91a04a877f81ed5742968096fae1922985b479e0.lean) · [native record](artifacts/e1f832d09e2af229e8f13ab6259bacff8945c8f1.json) · [review](artifacts/db868a3e9ceaf5001dc12ae2f53d38f706cc7a37.json) · [review index](artifacts/a395e38a9b9f473b88d0c714ada0a67132fa714d.json) |
-| FiveFamilyModes | 2 | local carry support | [source](artifacts/6d79d69ab11a823c60577013ce63abc05d319e9a.lean) · [native record](artifacts/8fa17bfd9e14b6f95d77f96b499f5b97fdd715a9.json) · [review](artifacts/a693a2eddf96f01f305fe5ceedc4d09a02692064.json) · [review index](artifacts/b0e7be9800f4da995705c2594faeac8b4b768b97.json) |
-| TenNineOne | 16 | actual196 necessary restrictions | [source](artifacts/e9035877021a99114f7eb46082e5e1437416d9d9.lean) · [native record](artifacts/0c3e88bd844502d77bba2a7c91ca40c5689a88e0.json) · [review](artifacts/7ce48573c28aca9b8271b8e40fadd538815c0c05.json) · [review index](artifacts/d0bfe5f62d8860e4f83ad557ff420f77c175c967.json) |
+| ForwardSetDiagnostics | 4 | finite forward filter diagnostics | [source](artifacts/f66bae6dc3a486b32e34f80e43e882e53cec86ce.lean.txt) · [native record](artifacts/655b5155cd7b92762d89d9e5026bb1a9940284c2.json) · [review](artifacts/b9c8f447bd22ac222a32ca049b89d885730405cf.json) · [review index](artifacts/8b158e0990d50fe06a21484adf47f5cc07b97196.json) |
+| EighteenNongrowing | 4 | actual196 necessary restrictions | [source](artifacts/91a04a877f81ed5742968096fae1922985b479e0.lean.txt) · [native record](artifacts/e1f832d09e2af229e8f13ab6259bacff8945c8f1.json) · [review](artifacts/db868a3e9ceaf5001dc12ae2f53d38f706cc7a37.json) · [review index](artifacts/a395e38a9b9f473b88d0c714ada0a67132fa714d.json) |
+| FiveFamilyModes | 2 | local carry support | [source](artifacts/6d79d69ab11a823c60577013ce63abc05d319e9a.lean.txt) · [native record](artifacts/8fa17bfd9e14b6f95d77f96b499f5b97fdd715a9.json) · [review](artifacts/a693a2eddf96f01f305fe5ceedc4d09a02692064.json) · [review index](artifacts/b0e7be9800f4da995705c2594faeac8b4b768b97.json) |
+| TenNineOne | 16 | actual196 necessary restrictions | [source](artifacts/e9035877021a99114f7eb46082e5e1437416d9d9.lean.txt) · [native record](artifacts/0c3e88bd844502d77bba2a7c91ca40c5689a88e0.json) · [review](artifacts/7ce48573c28aca9b8271b8e40fadd538815c0c05.json) · [review index](artifacts/d0bfe5f62d8860e4f83ad557ff420f77c175c967.json) |
 
 The frozen [Eighteen author index](artifacts/201139630d71178fa1d2833bd84d4a059206e942.json), [Modes author index](artifacts/49fc1ed93ac8d661dfa01da2fa060f3dc7cdcda4.json), [TenNineOne author index](artifacts/3a004b6a6b7130ea1211c0e0a7655d0bfa6cceff.json) and [diagnostic author index](artifacts/ec7d8ceed08c70b30ed422efc93177f07e0ea6df.json) retain complete sources, defining interfaces, native records, transports, attribution and original failure history.
 
@@ -49,3 +49,9 @@ The smaller Construction Sources4 module and the Orbit NineNinePredecessors5 mod
 ## Publication
 
 The preparation is based on main `2243e27cd9d8ec477c9c900cb7fc1a2daecdb008`. The temporary publication branch must pass all seven unchanged repository gates: catalog write, catalog check, references, checkpoints, preservation, documentation language, and changed verification. Only the canonical generator updates generated outputs. A final publication receipt records the checked main commit, original complete logs and retirement of the exact owned branch.
+
+### First hosted attempt and archive correction
+
+The catalog gate rejected nine archived source snapshots because their filenames incorrectly used the active `.lean` suffix. [The exact correction](artifacts/0e395fa70ab4a02c6bba172e6cb1fc9828184825.json) restores the established `.lean.txt` archive naming with identical bytes. The unchanged sources had already passed their native gates and independent reviews; canonical admission remains separate. No registry, validator, gate command, or proof is changed. The initial workflow commit preserves every original path. The failed reporter also retained four counters from CP159; those metadata fields are corrected to the already-frozen CP160 totals without rewriting the original receipt.
+
+[The original artifact receipt](artifacts/a99ecf811f1d0f7c9505dae46bf22fbaab732be1.json) preserves the exact complete failed ZIP, catalog log, driver, workflow and printed receipt. All seven gates must pass on the repaired attempt.
