@@ -1,0 +1,77 @@
+import ScalarReturnBlocks
+namespace Fusion196.ScalarBlockEnumeration
+open Fusion196.OpposedT8Scalar (scalarNext)
+open Fusion196.ScalarHeadPotential (level)
+open Fusion196.ScalarFirstReturn
+open Fusion196.ScalarReturnBlocks
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+
+/-- Exact off-head1 excursion polynomial, pruned by strict 3G potential. -/
+def avoidWords : Nat→Nat→Nat→List (List Nat)
+  | 0,k,h=>if h=10∧k=0 then [[]] else []
+  | n+1,k,h=>if h≠1∧level h+(n+1)≤level 10+3*k then
+    ([0,1].filter (fun g=>decide (g≤k))).flatMap (fun g=>
+      (scalarNext g h).flatMap (fun z=>(avoidWords n (k-g) z).map (List.cons g)))
+    else []
+
+theorem mem_avoidWords (n k h : Nat) (w : List Nat) :
+    w∈avoidWords n k h ↔ w.length=n∧w.sum=k∧Avoid w h 10 := by
+  induction n generalizing k h w with
+  | zero =>
+    cases w with
+    | nil => simp [avoidWords,Avoid];omega
+    | cons g w => simp [avoidWords]
+  | succ n ih =>
+    by_cases hb : h≠1∧level h+(n+1)≤level 10+3*k
+    · rw [avoidWords,if_pos hb]
+      cases w with
+      | nil => simp
+      | cons g w =>
+        constructor
+        · intro hm
+          simp only [List.mem_flatMap,List.mem_filter,decide_eq_true_eq,List.mem_map] at hm
+          obtain ⟨a,⟨ha,hak⟩,z,hz,v,hv,he⟩ := hm
+          cases he
+          obtain ⟨hv1,hv2,hv3⟩ := (ih (k-g) z w).mp hv
+          refine ⟨by simp [hv1],?_,⟨hb.1,z,hz,hv3⟩⟩
+          simp;omega
+        · rintro ⟨hlen,hs,ha⟩
+          obtain ⟨hh,z,hz,hA⟩ := ha
+          have hg := scalar_bit g h z hz
+          have hk : g≤k := by simp at hs;omega
+          have hg' : g∈[0,1] := by simp;omega
+          apply List.mem_flatMap.mpr
+          refine ⟨g,List.mem_filter.mpr ⟨hg',decide_eq_true_eq.mpr hk⟩,?_⟩
+          exact List.mem_flatMap.mpr ⟨z,hz,List.mem_map.mpr ⟨w,(ih (k-g) z w).mpr ⟨by simpa using hlen,by simp at hs;omega,hA⟩,rfl⟩⟩
+    · rw [avoidWords,if_neg hb]
+      simp only [List.not_mem_nil,false_iff]
+      rintro ⟨hlen,hs,ha⟩
+      exact hb ⟨avoid_start w h 10 ha,by have hp:=avoid_budget w h 10 ha;omega⟩
+
+def blockWords (n k : Nat) : List (List Nat) :=
+  ([2,3].flatMap (avoidWords n k)).map (fun v=>0::v++[1])
+
+theorem mem_blockWords (n k : Nat) (w : List Nat) :
+    w∈blockWords n k ↔ w.length=n+2∧w.sum=k+1∧Block w := by
+  constructor
+  · intro hm
+    unfold blockWords at hm
+    have H : ∃ v∈[2,3].flatMap (avoidWords n k),0::v++[1]=w := List.mem_map.mp hm
+    obtain ⟨v,hv,he⟩ := H
+    subst w
+    obtain ⟨h,hh,hv⟩ := List.mem_flatMap.mp hv
+    obtain ⟨hl,hs,ha⟩ := (mem_avoidWords n k h v).mp hv
+    refine ⟨?_,?_,⟨v,h,rfl,by simpa using hh,ha⟩⟩
+    · simp;omega
+    · simp [Native610.StableStockResize.sum_append_local,hs]
+  · rintro ⟨hl,hs,⟨v,h,rfl,hh,ha⟩⟩
+    apply List.mem_map.mpr
+    refine ⟨v,List.mem_flatMap.mpr ⟨h,by simpa using hh,(mem_avoidWords n k h v).mpr ⟨?_,?_,ha⟩⟩,rfl⟩
+    · simp at hl;omega
+    · simp [Native610.StableStockResize.sum_append_local] at hs;omega
+
+#print axioms mem_avoidWords
+#print axioms mem_blockWords
+end Fusion196.ScalarBlockEnumeration

@@ -1,0 +1,99 @@
+import TwentyG6Rotation
+namespace Fusion196.TwentyG6OrbitExact
+open Fusion196.TwentyG6Rotation
+open Fusion196.TwentyG6ComposeSound (head1_iff)
+open Fusion196.ScalarFirstReturn (append_walk)
+open Fusion196.OpposedT8Scalar (walkHeads)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+
+theorem rotate_zero (w : List Nat) (hw : w.length=20) : rotate w 0=w := by
+  have h := rotate_append [] w (by simpa using hw)
+  simpa using h
+
+theorem split_walk (u v : List Nat) (h t : Nat) (hw : t∈walkHeads (u++v) h) :
+    ∃ z,z∈walkHeads u h∧t∈walkHeads v z := by
+  induction u generalizing h with
+  | nil => exact ⟨h,by simp [walkHeads],hw⟩
+  | cons g u ih =>
+    obtain ⟨a,ha,hw'⟩ := List.mem_flatMap.mp hw
+    obtain ⟨z,hz,hv⟩ := ih a hw'
+    exact ⟨z,List.mem_flatMap.mpr ⟨a,ha,hz⟩,hv⟩
+
+theorem rep_closed (i : Fin 23) :
+    1∈walkHeads reps[i.val]! 1∧reps[i.val]!.length=20∧reps[i.val]!.sum=6 := by
+  have hm : rotate reps[i.val]! 0∈TwentyG6HeadOneCensus.expected := by
+    rw [decoded]
+    exact List.mem_map.mpr ⟨(i,0),all_reps i,rfl⟩
+  rw [rotate_zero _ (reps_len i),←TwentyG6HeadOneCensus.exact] at hm
+  exact (head1_iff _).mp hm
+
+theorem all_rotations_closed (i : Fin 23) (r : Fin 20) :
+    ∃ h,h∈walkHeads (rotate reps[i.val]! r.val) h∧
+      (rotate reps[i.val]! r.val).length=20∧(rotate reps[i.val]! r.val).sum=6 := by
+  obtain ⟨hw,hl,hg⟩ := rep_closed i
+  let u := reps[i.val]!.take r.val
+  let v := reps[i.val]!.drop r.val
+  have he : u++v=reps[i.val]! := List.take_append_drop _ _
+  have hu : u.length=r.val := by
+    dsimp [u]
+    rw [List.length_take,hl,Nat.min_eq_left (by omega)]
+  have hlen : u.length+v.length=20 := by rw [←List.length_append,he,hl]
+  have hr : rotate reps[i.val]! r.val=v++u := by rw [←he,←hu];exact rotate_append u v hlen
+  rw [←he] at hw hg
+  obtain ⟨h,h1,h2⟩ := split_walk u v 1 1 hw
+  refine ⟨h,?_,rotate_length _ _,?_⟩
+  · rw [hr];exact append_walk v u h 1 h h2 h1
+  · rw [hr,Native610.StableStockResize.sum_append_local]
+    rw [Native610.StableStockResize.sum_append_local] at hg;omega
+
+def code (w : List Nat) : Nat := w.foldl (fun a b=>2*a+b) 0
+
+def codes : List Nat := reps.map code
+
+theorem canonical_gate : ∀ i : Fin 23,(List.range 20).all
+    (fun r=>decide (code reps[i.val]!≤code (rotate reps[i.val]! r)))=true := by decide +kernel
+
+theorem canon (i : Fin 23) (r : Nat) : code reps[i.val]!≤code (rotate reps[i.val]! r) := by
+  rw [rotate_mod]
+  exact decide_eq_true_eq.mp (List.all_eq_true.mp (canonical_gate i) _ (List.mem_range.mpr (by omega)))
+
+theorem code_eq (i : Fin 23) : codes[i.val]! = code reps[i.val]! := by
+  have hi : i.val<reps.length := by change i.val<23;exact i.isLt
+  have hc : i.val<codes.length := by simp [codes];exact hi
+  rw [getElem!_pos codes i.val hc,getElem!_pos reps i.val hi]
+  simp [codes]
+
+theorem code_inj_gate : ∀ i j : Fin 23,codes[i.val]! = codes[j.val]!→i=j := by decide +kernel
+
+theorem orbit_disjoint (i j : Fin 23) (a b : Nat)
+    (he : rotate reps[i.val]! a=rotate reps[j.val]! b) : i=j := by
+  have h1 : reps[i.val]! = rotate reps[j.val]! ((20-a%20)%20+b) := by
+    have hh := congrArg (fun w=>rotate w ((20-a%20)%20)) he
+    change rotate (rotate reps[i.val]! a) ((20-a%20)%20)=rotate (rotate reps[j.val]! b) ((20-a%20)%20) at hh
+    rw [rotate_comp,rotate_comp] at hh
+    have hz : (((20-a%20)%20+a)%20)=0 := by omega
+    rw [rotate_mod reps[i.val]!,hz,rotate_zero _ (reps_len i)] at hh
+    exact hh
+  have h2 : reps[j.val]! = rotate reps[i.val]! ((20-b%20)%20+a) := by
+    have hh := congrArg (fun w=>rotate w ((20-b%20)%20)) he.symm
+    change rotate (rotate reps[j.val]! b) ((20-b%20)%20)=rotate (rotate reps[i.val]! a) ((20-b%20)%20) at hh
+    rw [rotate_comp,rotate_comp] at hh
+    have hz : (((20-b%20)%20+b)%20)=0 := by omega
+    rw [rotate_mod reps[j.val]!,hz,rotate_zero _ (reps_len j)] at hh
+    exact hh
+  have ha := canon i ((20-b%20)%20+a)
+  have hb := canon j ((20-a%20)%20+b)
+  rw [←h2] at ha
+  rw [←h1] at hb
+  apply code_inj_gate
+  rw [code_eq,code_eq]
+  omega
+
+#print axioms rep_closed
+#print axioms all_rotations_closed
+#print axioms canonical_gate
+#print axioms code_inj_gate
+#print axioms orbit_disjoint
+end Fusion196.TwentyG6OrbitExact

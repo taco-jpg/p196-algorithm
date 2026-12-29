@@ -1,0 +1,100 @@
+import TwentyG6Blocks
+namespace Fusion196.TwentyG6Compose
+open Fusion196.TwentyG6Blocks (blocks block_mem)
+open Fusion196.ScalarReturnBlocks (Block block_individual decompose)
+open Fusion196.ScalarFirstReturn (self_has_one append_walk)
+open Fusion196.OpposedT8Scalar (walkHeads)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 4096
+
+def slack (w : List Nat) : Nat := 4*w.sum-w.length
+
+/-- Assemble complete head1 excursions with independent remaining
+growth and slack, each small and exact. Fuel counts excursions. -/
+def compose : Nat→Nat→Nat→List (List Nat)
+  | 0,g,s=>if g=0∧s=0 then [[]] else []
+  | f+1,g,s=>if g=0 then (if s=0 then [[]] else []) else
+    (blocks.filter (fun b=>decide (b.sum≤g∧slack b≤s))).flatMap (fun b=>
+      (compose f (g-b.sum) (s-slack b)).map (fun w=>b++w))
+
+theorem blocks_positive_gate : blocks.all (fun b=>decide (0<b.sum∧b.length≤4*b.sum))=true := by decide +kernel
+theorem blocks_positive : ∀ b∈blocks,0<b.sum∧b.length≤4*b.sum := by
+  intro b hb
+  exact decide_eq_true_eq.mp (List.all_eq_true.mp blocks_positive_gate b hb)
+
+theorem compose_complete (f : Nat) {g s : Nat} (bs : List (List Nat))
+    (hf : bs.length≤f) (hb : ∀ b∈bs,b∈blocks)
+    (hg : bs.flatten.sum=g) (hs : (bs.map slack).sum=s) :
+    bs.flatten∈compose f g s := by
+  induction f generalizing bs g s with
+  | zero =>
+    have he : bs=[] := by cases bs <;> simp_all
+    subst bs
+    simp at hg hs
+    subst g;subst s
+    simp [compose]
+  | succ f ih =>
+    cases bs with
+    | nil =>
+      simp at hg hs
+      subst g;subst s
+      simp [compose]
+    | cons b bs =>
+      have hm := hb b (by simp)
+      have hp := blocks_positive b hm
+      simp only [List.flatten_cons,Native610.StableStockResize.sum_append_local,List.map_cons,List.sum_cons] at hg hs
+      have hgt : g≠0 := by omega
+      rw [compose,if_neg hgt]
+      apply List.mem_flatMap.mpr
+      refine ⟨b,List.mem_filter.mpr ⟨hm,decide_eq_true_eq.mpr ⟨by omega,by omega⟩⟩,?_⟩
+      exact List.mem_map.mpr ⟨bs.flatten,ih bs (by simpa using hf) (by intro a ha;exact hb a (by simp [ha])) (by omega) (by omega),rfl⟩
+
+theorem flatten_slack (bs : List (List Nat)) (hb : ∀ b∈bs,b∈blocks) :
+    bs.flatten.length+(bs.map slack).sum=4*bs.flatten.sum := by
+  induction bs with
+  | nil => simp
+  | cons b bs ih =>
+    have hp := blocks_positive b (hb b (by simp))
+    have hs := ih (by intro a ha;exact hb a (by simp [ha]))
+    simp only [List.flatten_cons,List.length_append,Native610.StableStockResize.sum_append_local,List.map_cons,List.sum_cons,slack]
+    change bs.flatten.length+(bs.map slack).sum=4*bs.flatten.sum at hs
+    omega
+
+theorem flatten_count (bs : List (List Nat)) (hb : ∀ b∈bs,b∈blocks) :
+    bs.length≤bs.flatten.sum := by
+  induction bs with
+  | nil => simp
+  | cons b bs ih =>
+    have hp := blocks_positive b (hb b (by simp))
+    have hs := ih (by intro a ha;exact hb a (by simp [ha]))
+    simp only [List.length_cons,List.flatten_cons,Native610.StableStockResize.sum_append_local]
+    omega
+
+theorem head1_complete (w : List Nat) (hw : 1∈walkHeads w 1)
+    (hL : w.length=20) (hG : w.sum=6) : w∈compose 6 6 4 := by
+  obtain ⟨bs,he,hb⟩ := decompose w hw
+  have hL' := hL;rw [←he] at hL'
+  have hG' := hG;rw [←he] at hG'
+  have hm : ∀ b∈bs,b∈blocks := by
+    intro b hmem
+    obtain ⟨h1,h2,h3,h4⟩ := block_individual bs hb hL' hG' b hmem
+    exact block_mem b (hb b hmem) ⟨h1,h2⟩ h3 h4
+  have hf := flatten_count bs hm
+  have hs := flatten_slack bs hm
+  rw [←he]
+  exact compose_complete 6 bs (by omega) hm hG' (by omega)
+
+theorem scalar_rotate_head1 (w : List Nat) (h : Nat) (hw : h∈walkHeads w h)
+    (hL : w.length=20) (hG : w.sum=6) :
+    ∃ u v,w=u++v∧v++u∈compose 6 6 4 := by
+  obtain ⟨u,v,he,hu,hv⟩ := self_has_one w h hw (by omega)
+  refine ⟨u,v,he,head1_complete (v++u) (append_walk v u 1 h 1 hv hu) ?_ ?_⟩
+  · rw [he] at hL;simp at hL ⊢;omega
+  · rw [he,Native610.StableStockResize.sum_append_local] at hG
+    rw [Native610.StableStockResize.sum_append_local];omega
+
+#print axioms compose_complete
+#print axioms head1_complete
+#print axioms scalar_rotate_head1
+end Fusion196.TwentyG6Compose

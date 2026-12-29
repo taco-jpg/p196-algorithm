@@ -1,0 +1,97 @@
+import TwentyG6FirstPrefix
+namespace Fusion196.ScalarFirstReturn
+open Fusion196.OpposedT8Scalar (scalarNext walkHeads binaryWords)
+open Fusion196.ScalarHeadPotential (level)
+open Fusion196.ScalarQuotaPotential (scalar_start_legal)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- All scalar paths which remain off head1, including endpoints. -/
+def Avoid : List Nat→Nat→Nat→Prop
+  | [],h,t=>h=t∧h≠1
+  | g::gs,h,t=>h≠1∧∃ z∈scalarNext g h,Avoid gs z t
+
+theorem off_edge_gate : ∀ h : Fin 19,∀ g : Fin 2,
+    h.val≠1→(scalarNext g.val h.val).all
+      (fun z=>decide (z=1∨level h.val+1≤level z+3*g.val))=true := by decide +kernel
+
+theorem off_edge (h g z : Nat) (hh : h≠1) (hg : g≤1) (hz : z≠1)
+    (hm : z∈scalarNext g h) : level h+1≤level z+3*g := by
+  have h18 := scalar_start_legal g h z hm
+  have he := decide_eq_true_eq.mp (List.all_eq_true.mp (off_edge_gate ⟨h,by omega⟩ ⟨g,by omega⟩ hh) z hm)
+  exact he.resolve_left hz
+
+theorem avoid_end (w : List Nat) (h t : Nat) (ha : Avoid w h t) : t≠1 := by
+  induction w generalizing h with
+  | nil => obtain ⟨rfl,hh⟩ := ha;exact hh
+  | cons g w ih => obtain ⟨_,z,_,hz⟩ := ha;exact ih z hz
+
+theorem avoid_start (w : List Nat) (h t : Nat) (ha : Avoid w h t) : h≠1 := by
+  cases w with
+  | nil => exact ha.2
+  | cons _ _ => exact ha.1
+
+theorem avoid_walk (w : List Nat) (h t : Nat) (ha : Avoid w h t) : t∈walkHeads w h := by
+  induction w generalizing h with
+  | nil => obtain ⟨rfl,_⟩ := ha;simp [walkHeads]
+  | cons g w ih => obtain ⟨_,z,hz,hA⟩ := ha;exact List.mem_flatMap.mpr ⟨z,hz,ih z hA⟩
+
+theorem scalar_bit (g h t : Nat) (hm : t∈scalarNext g h) : g≤1 := by
+  unfold scalarNext at hm
+  split at hm
+  · split at hm
+    · omega
+    · split at hm
+      · omega
+      · contradiction
+  · contradiction
+
+theorem avoid_budget (w : List Nat) (h t : Nat) (ha : Avoid w h t) :
+    level h+w.length≤level t+3*w.sum := by
+  induction w generalizing h with
+  | nil => obtain ⟨rfl,_⟩ := ha;simp
+  | cons g w ih =>
+    obtain ⟨hh,z,hz,hA⟩ := ha
+    have he := off_edge h g z hh (scalar_bit g h z hz) (avoid_start w z t hA) hz
+    have hp := ih z hA
+    simp only [List.length_cons,List.sum_cons];omega
+
+/-- Split the first return to 1, preserving exactly the prior
+head path and the remaining original scalar path. -/
+theorem split_avoid (w : List Nat) (h t : Nat) (hh : h≠1)
+    (hw : t∈walkHeads w h) :
+    Avoid w h t ∨ ∃ p a s z,w=p++a::s∧Avoid p h z∧1∈scalarNext a z∧t∈walkHeads s 1 := by
+  induction w generalizing h with
+  | nil => simp [walkHeads] at hw;subst t;exact Or.inl ⟨rfl,hh⟩
+  | cons g w ih =>
+    obtain ⟨z,hz,hs⟩ := List.mem_flatMap.mp hw
+    by_cases he : z=1
+    · subst z
+      exact Or.inr ⟨[],g,w,h,rfl,⟨rfl,hh⟩,hz,hs⟩
+    · rcases ih z he hs with ha|⟨p,a,s,b,hw',ha,hb,hs⟩
+      · exact Or.inl ⟨hh,z,hz,ha⟩
+      · exact Or.inr ⟨g::p,a,s,b,by rw [hw'];rfl,⟨hh,z,hz,ha⟩,hb,hs⟩
+
+theorem append_walk (u v : List Nat) (h z t : Nat)
+    (hu : z∈walkHeads u h) (hv : t∈walkHeads v z) :
+    t∈walkHeads (u++v) h := by
+  induction u generalizing h with
+  | nil => simp [walkHeads] at hu;subst z;exact hv
+  | cons g u ih => obtain ⟨a,ha,hu'⟩ := List.mem_flatMap.mp hu;exact List.mem_flatMap.mpr ⟨a,ha,ih a hu'⟩
+
+theorem self_has_one (w : List Nat) (h : Nat) (hw : h∈walkHeads w h)
+    (budget : 3*w.sum<w.length) :
+    ∃ u v,w=u++v∧1∈walkHeads u h∧h∈walkHeads v 1 := by
+  -- Return a rotation through 1: original word v++u.
+  by_cases hh : h=1
+  · subst h;exact ⟨w,[],by simp,hw,by simp [walkHeads]⟩
+  · rcases split_avoid w h h hh hw with ha|⟨p,a,s,z,he,ha,hz,hs⟩
+    · have hb := avoid_budget w h h ha;omega
+    · -- prefix p++[a], then suffix s
+      exact ⟨p++[a],s,by rw [he];simp,append_walk p [a] h z 1 (avoid_walk p h z ha) (by simpa [walkHeads] using hz),hs⟩
+
+#print axioms off_edge_gate
+#print axioms avoid_budget
+#print axioms split_avoid
+#print axioms self_has_one
+end Fusion196.ScalarFirstReturn

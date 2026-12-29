@@ -1,0 +1,70 @@
+import TwentyG6Compose
+namespace Fusion196.TwentyG6ComposeSound
+open Fusion196.TwentyG6Compose
+open Fusion196.TwentyG6Blocks (blocks expected exact)
+open Fusion196.ScalarReturnBlocks (Block)
+open Fusion196.ScalarBlockEnumeration (mem_blockWords)
+open Fusion196.ScalarFirstReturn (append_walk avoid_walk)
+open Fusion196.OpposedT8Scalar (walkHeads scalarNext)
+set_option autoImplicit false
+set_option Elab.async false
+
+def cases : List (Nat×Nat) := [(0,0),(1,0),(2,0),(2,1),(3,1),(4,1),(5,1),(6,2),(7,2),(8,2),(10,3),(11,3),(14,4)]
+
+theorem block_cases : blocks=cases.flatMap (fun p=>expected p.1 p.2) := by decide +kernel
+
+theorem case_bounds : cases.all (fun p=>decide (p.2≤4∧4*p.2≤p.1+2∧p.1≤3*p.2+2))=true := by decide +kernel
+
+theorem block_sound (w : List Nat) (hm : w∈blocks) : Block w := by
+  rw [block_cases] at hm
+  obtain ⟨p,hp,hw⟩ := List.mem_flatMap.mp hm
+  obtain ⟨hk,hn1,hn2⟩ := decide_eq_true_eq.mp (List.all_eq_true.mp case_bounds p hp)
+  rw [←exact p.1 p.2 hk hn1 hn2] at hw
+  exact ((mem_blockWords p.1 p.2 w).mp hw).2.2
+
+theorem block_walk (w : List Nat) (hb : Block w) : 1∈walkHeads w 1 := by
+  obtain ⟨v,h,rfl,hh,ha⟩ := hb
+  have hu : h∈walkHeads [0] 1 := by rcases hh with rfl|rfl <;> decide
+  have hv : 1∈walkHeads [1] 10 := by decide
+  exact append_walk (0::v) [1] 1 10 1 (append_walk [0] v 1 h 10 hu (avoid_walk v h 10 ha)) hv
+
+theorem compose_sound (f g s : Nat) (w : List Nat) (hm : w∈compose f g s) :
+    1∈walkHeads w 1∧w.sum=g∧w.length+s=4*g := by
+  induction f generalizing g s w with
+  | zero =>
+    by_cases h : g=0∧s=0
+    · obtain ⟨rfl,rfl⟩ := h;simp [compose] at hm;subst w;simp [walkHeads]
+    · simp [compose,h] at hm
+  | succ f ih =>
+    by_cases hg : g=0
+    · subst g
+      by_cases hs : s=0
+      · subst s;simp [compose] at hm;subst w;simp [walkHeads]
+      · simp [compose,hs] at hm
+    · rw [compose,if_neg hg] at hm
+      obtain ⟨b,hb,hm⟩ := List.mem_flatMap.mp hm
+      obtain ⟨hb,hh⟩ := List.mem_filter.mp hb
+      obtain ⟨hbg,hbs⟩ := decide_eq_true_eq.mp hh
+      obtain ⟨v,hv,he⟩ := List.mem_map.mp hm
+      subst w
+      obtain ⟨hv1,hv2,hv3⟩ := ih (g-b.sum) (s-slack b) v hv
+      have hpb := blocks_positive b hb
+      have hw := block_walk b (block_sound b hb)
+      refine ⟨append_walk b v 1 1 1 hw hv1,?_,?_⟩
+      · rw [Native610.StableStockResize.sum_append_local];omega
+      · simp only [List.length_append];unfold slack at *;omega
+
+theorem head1_iff (w : List Nat) :
+    w∈compose 6 6 4 ↔ 1∈walkHeads w 1∧w.length=20∧w.sum=6 := by
+  constructor
+  · intro hm
+    obtain ⟨hw,hg,hl⟩ := compose_sound 6 6 4 w hm
+    exact ⟨hw,by omega,hg⟩
+  · rintro ⟨hw,hl,hg⟩
+    exact head1_complete w hw hl hg
+
+#print axioms block_sound
+#print axioms block_walk
+#print axioms compose_sound
+#print axioms head1_iff
+end Fusion196.TwentyG6ComposeSound
