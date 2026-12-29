@@ -1,0 +1,140 @@
+import LiteralProtectedRunIndex
+import LiteralMaximalCofinalRuns
+namespace Fusion196.LiteralProtectedStockSlack
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralCanonicalCountConcat Fusion196.LiteralChainInterval Fusion196.LiteralOpposedAlternations
+open Fusion196.LiteralMaximalCofinalRuns Fusion196.LiteralPhysicalStableCone Fusion196.LiteralBandSurvivalMerge Fusion196.LiteralReversalSignature Fusion196.LiteralProtectedAlternating Fusion196.LiteralProtectedPhysicalEvolution Fusion196.LiteralProtectedRunIndex
+open Fusion196.LiteralSixStockTransfer Fusion196.PrefixHorizon Native610.OppositeVirtual Native610.StableStockResize
+open Native610.SixTemporalInterior (A iter iter_A)
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem index_distance (f : Nat→Nat) (J : Nat) (h : ∀ j,j+1<J→f j+1≤f (j+1)) :
+    ∀ i k,i+k<J→f i+k≤f (i+k) := by
+  intro i k hk
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have h1:=ih (by omega)
+    have h2:=h (i+k) (by omega)
+    have he : i+(k+1)=i+k+1 := by omega
+    rw [he]
+    omega
+
+/-- Exact ordered maximal-run index of every selected band. The index lies
+between its ordinal j and j+(canonical length−J), accounting for all
+possible unmarked canonical runs before, between or after protected ones. -/
+theorem protected_index_family (rs : List Run) (hc : Canonical rs) (B J : Nat) (hB : 0<B)
+    (a n x : Nat→Nat)
+    (hband : ∀ j<J,WordBand (renderRuns rs) (a j) (n j) (x j))
+    (hwidth : ∀ j<J,B≤n j) (hstable : ∀ j<J,A (x j))
+    (hord : ∀ i j,i<j→j<J→a i+n i≤a j)
+    (hopp : ∀ j,j+1<J→x j≠x (j+1)) :
+    ∃ f : Nat→Nat,
+      (∀ j<J,∃ hj : f j<rs.length,Located rs (a j) (n j) (x j) ⟨f j,hj⟩∧
+        qualifies B rs[f j]∧j≤f j∧f j+J≤j+rs.length)∧
+      (∀ i j,i<j→j<J→f i+(j-i)≤f j) := by
+  classical
+  have hn (j : Nat) (hj : j<J) : 0<n j := by have :=hwidth j hj;omega
+  have hl (j : Nat) (hj : j<J) := band_located rs hc (a j) (n j) (x j) (hn j hj) (hband j hj)
+  let f (j : Nat) : Nat := if hj : j<J then (Classical.choose (hl j hj)).val else 0
+  have hf (j : Nat) (hj : j<J) : ∃ hfj : f j<rs.length,Located rs (a j) (n j) (x j) ⟨f j,hfj⟩ := by
+    have he : f j=(Classical.choose (hl j hj)).val := by simp [f,hj]
+    exact ⟨by rw [he];exact (Classical.choose (hl j hj)).isLt,by simpa [he] using Classical.choose_spec (hl j hj)⟩
+  have hstep (j : Nat) (hj : j+1<J) : f j+1≤f (j+1) := by
+    obtain ⟨hi,hli⟩:=hf j (by omega)
+    obtain ⟨hj',hlj⟩:=hf (j+1) hj
+    have he:=(located_order rs _ _ _ _ _ _ ⟨f j,hi⟩ ⟨f (j+1),hj'⟩ (hn j (by omega)) (hn (j+1) hj) (hord j (j+1) (by omega) hj) hli hlj).2 (hopp j hj)
+    change f j<f (j+1) at he
+    omega
+  refine ⟨f,?_,?_⟩
+  · intro j hj
+    obtain ⟨hi,hli⟩:=hf j hj
+    have hlow:=index_distance f J hstep 0 j (by omega)
+    have hhigh:=index_distance f J hstep j (J-1-j) (by omega)
+    have hlast : f (J-1)<rs.length := (hf (J-1) (by omega)).choose
+    rw [show j+(J-1-j)=J-1 by omega] at hhigh
+    simp only [Nat.zero_add] at hlow
+    exact ⟨hi,hli,located_qualifies rs _ _ _ B ⟨f j,hi⟩ hli (hstable j hj) (hwidth j hj),by omega,by omega⟩
+  · intro i j hij hj
+    have hh:=index_distance f J hstep i (j-i) (by omega)
+    rwa [show i+(j-i)=j by omega] at hh
+
+/-- At exact capacity every canonical run is qualifying; hence no
+outside6/12 cell remains in the original folded half. -/
+theorem all_runs_six_stock (rs : List Run) (B : Nat) (h : ∀ r∈rs,qualifies B r) : sixOutsideCount (renderRuns rs)=0 := by
+  induction rs with
+  | nil => rfl
+  | cons r rs ih =>
+    have hr:=h r (by simp)
+    have ht:=ih (fun z hz=>h z (by simp [hz]))
+    change sixOutsideCount (List.replicate r.2 r.1++renderRuns rs)=0
+    rw [six_outside_append,six_outside_replicate _ _ hr.1,ht]
+
+/-- Under the actual adjacent-defect stock bound, protected alternating
+cores consume exact distinct canonical slots. All extra qualifying runs
+and all nonqualifying runs share the single slack R+1−J.
+At J=R+1, no unmatched run exists, every index is exact, all actual
+canonical runs qualify, and the complete physical signature is forced.
+This is conditional over one finite genuine original row trajectory. -/
+theorem protected_stock_slack (row : Row) (t B K J R : Nat) (hB : 0<B)
+    (a w x : Nat→Nat)
+    (hband : ∀ j<J,BandAt row t (a j) (w j) (x j))
+    (hwidth : ∀ j<J,B+2*K≤w j) (hstable : ∀ j<J,A (x j))
+    (hord : ∀ i j,i<j→j<J→a i+w i≤a j)
+    (hopp : ∀ j,j+1<J→x j≠x (j+1))
+    (hstock : ∀ d≤K,adjacentCount (rowOrbit row (t+d)).word.pairs≤R) :
+    ∀ d≤K,
+      let rs:=chosenRLE (rowOrbit row (t+d)).word.pairs
+      let sig:=rowSignature row (t+d) B
+      ∃ f : Nat→Nat,
+        (∀ j<J,∃ hj : f j<rs.length,Located rs (a j+d) (coreWidth row t (w j) d) (iter (x j) d) ⟨f j,hj⟩∧
+          qualifies B rs[f j]∧j≤f j∧f j≤j+(R+1-J))∧
+        (∀ i j,i<j→j<J→f i+(j-i)≤f j)∧
+        J≤sig.length∧sig.length≤rs.length∧rs.length≤R+1∧
+        (sig.length-J)+(rs.length-sig.length)≤R+1-J∧
+        J-1≤switches sig∧switches sig≤R∧
+        (J=R+1→(∀ j<J,f j=j)∧rs.length=J∧sig=(List.ofFn (fun j : Fin J=>iter (x j.val) d))∧
+          (∀ r∈rs,qualifies B r)∧sixOutsideCount (rowOrbit row (t+d)).word.pairs=0∧
+          adjacentCount (rowOrbit row (t+d)).word.pairs=R) := by
+  intro d hd
+  let rs:=chosenRLE (rowOrbit row (t+d)).word.pairs
+  let sig:=rowSignature row (t+d) B
+  have hs:=chosen_rle_spec (rowOrbit row (t+d)).word.pairs
+  have hcnt:=canonical_count_bound _ rs R hs.1 hs.2 (hstock d hd)
+  have ev:=protected_alternating_evolution row t B K J hB a w x hband hwidth hstable hord hopp d hd
+  have hv (j : Nat) (hj : j<J) := variable_band_survival row t (a j) (w j) K B (x j) (hstable j hj) (hwidth j hj) (hband j hj) d hd
+  have hn (j : Nat) (hj : j+1<J) := iter_opposed _ _ d (hstable j (by omega)) (hstable (j+1) hj) (hopp j hj)
+  obtain ⟨f,hf,ho⟩:=protected_index_family rs hs.1 B J hB (fun j=>a j+d) (fun j=>coreWidth row t (w j) d) (fun j=>iter (x j) d)
+    (fun j hj=>by rw [hs.2];exact word_band_of_physical _ _ _ _ _ (hv j hj).1) (fun j hj=>(hv j hj).2)
+    (fun j hj=>iter_A _ d (hstable j hj)) (fun i j hij hj=>(ev.2.1 i j hij hj).1) hn
+  have hsl : J≤sig.length := by have hh:=ev.2.2.1.length_le;simpa [sig] using hh
+  have hsig : sig.length≤rs.length := by change (longLabels B rs).length≤rs.length;unfold longLabels;rw [List.length_map];exact List.length_filter_le _ _
+  have hswitch:=physical_signature_switch_bound row (t+d) B R (hstock d hd)
+  refine ⟨f,?_,ho,hsl,hsig,hcnt,by change (sig.length-J)+(rs.length-sig.length)≤R+1-J;omega,ev.2.2.2,hswitch,?_⟩
+  · intro j hj
+    obtain ⟨hi,hl,hq,hlo,hhi⟩:=hf j hj
+    exact ⟨hi,hl,hq,hlo,by omega⟩
+  · intro hfull
+    have he : rs.length=J := by omega
+    have hse : sig.length=J := by omega
+    have hsigEq := ev.2.2.1.eq_of_length (by simp [sig,hse])
+    have hfl : (rs.filter (fun r=>decide (qualifies B r))).length=rs.length := by
+      have hh : sig.length=(rs.filter (fun r=>decide (qualifies B r))).length := by simp [sig,rowSignature,longLabels,rs]
+      omega
+    have hfilter := (List.filter_sublist (p:=fun r : Run=>decide (qualifies B r)) (l:=rs)).eq_of_length hfl
+    have hqual (r : Run) (hr : r∈rs) : qualifies B r := by
+      have hh : r∈rs.filter (fun r=>decide (qualifies B r)) := by rwa [hfilter]
+      exact of_decide_eq_true (List.mem_filter.mp hh).2
+    have hout:=all_runs_six_stock rs B hqual
+    rw [hs.2] at hout
+    have hswa:=physical_signature_switch_bound row (t+d) B (adjacentCount (rowOrbit row (t+d)).word.pairs) (by omega)
+    refine ⟨?_,he,hsigEq.symm,hqual,hout,?_⟩
+    · intro j hj
+      obtain ⟨_,_,_,hlo,hhi⟩:=hf j hj
+      omega
+    · have hfloor : J-1≤switches (rowSignature row (t+d) B) := ev.2.2.2
+      have hactual := hstock d hd
+      have hsactual : switches (rowSignature row (t+d) B)≤adjacentCount (rowOrbit row (t+d)).word.pairs := hswa
+      omega
+
+end Fusion196.LiteralProtectedStockSlack

@@ -1,0 +1,108 @@
+import LiteralProtectedPhysicalEvolution
+namespace Fusion196.LiteralProtectedRunIndex
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralCanonicalCountConcat Fusion196.LiteralChainInterval Fusion196.LiteralCofinalRightSkeleton
+open Fusion196.LiteralProtectedAlternating
+open Native610.SixTemporalInterior (A)
+set_option autoImplicit false
+set_option Elab.async false
+
+def runOffset (rs : List Run) (i : Nat) : Nat := (renderRuns (rs.take i)).length
+
+theorem run_offset_step (rs : List Run) (i : Nat) (hi : i<rs.length) :
+    runOffset rs (i+1)=runOffset rs i+rs[i].2 := by
+  unfold runOffset
+  rw [List.take_succ_eq_append_getElem hi,render_append_runs]
+  simp [renderRuns]
+
+theorem run_offset_mono (rs : List Run) (i j : Nat) (h : i≤j) (hj : j≤rs.length) : runOffset rs i≤runOffset rs j := by
+  induction j with
+  | zero =>
+    have he : i=0 := by omega
+    rw [he]
+    exact Nat.le_refl _
+  | succ j ih =>
+    by_cases he : i=j+1
+    · exact he.symm ▸ Nat.le_refl _
+    · have hh:=ih (by omega) (by omega)
+      rw [run_offset_step rs j (by omega)]
+      omega
+
+/-- Exact maximal-run index containing the entire marked source interval.
+The width is checked against canonical prefix lengths, not an arbitrary
+matching label occurrence elsewhere in the word. -/
+def Located (rs : List Run) (a n x : Nat) (i : Fin rs.length) : Prop :=
+  rs[i.val].1=x ∧ runOffset rs i.val≤a ∧ a+n≤runOffset rs (i.val+1)
+
+theorem band_located (rs : List Run) (hc : Canonical rs) (a n x : Nat) (hn : 0<n)
+    (h : WordBand (renderRuns rs) a n x) : ∃ i : Fin rs.length,Located rs a n x i := by
+  induction rs generalizing a with
+  | nil =>
+    have hh:=h.1
+    simp [renderRuns] at hh
+    omega
+  | cons r rs ih =>
+    by_cases ha : a<r.2
+    · have hf:=band_in_first_run r rs a n x hc hn ha h
+      refine ⟨⟨0,by simp⟩,?_⟩
+      simpa [Located,runOffset,renderRuns] using (show r.1=x∧0≤a∧a+n≤r.2 from ⟨hf.1,by omega,hf.2⟩)
+    · obtain ⟨i,hi⟩:=ih (canonical_tail hc) (a-r.2) (band_skip_first r rs a n x (by omega) h)
+      have hi' := i.isLt
+      refine ⟨⟨i.val+1,by simp⟩,?_⟩
+      obtain ⟨hl,hlo,hhi⟩:=hi
+      change rs[i.val].1=x ∧ runOffset (r::rs) (i.val+1)≤a ∧ a+n≤runOffset (r::rs) (i.val+1+1)
+      have he1 : runOffset (r::rs) (i.val+1)=r.2+runOffset rs i.val := by simp [runOffset,renderRuns]
+      have he2 : runOffset (r::rs) (i.val+1+1)=r.2+runOffset rs (i.val+1) := by simp [runOffset,renderRuns]
+      rw [he1,he2]
+      exact ⟨hl,by omega,by omega⟩
+
+/-- A nonempty band is contained in at most one maximal canonical run. -/
+theorem located_unique (rs : List Run) (a n x : Nat) (hn : 0<n) (i j : Fin rs.length)
+    (hi : Located rs a n x i) (hj : Located rs a n x j) : i=j := by
+  apply Fin.ext
+  have hi' := i.isLt
+  have hj' := j.isLt
+  by_cases h : i.val<j.val
+  · have hm:=run_offset_mono rs (i.val+1) j.val (by omega) (by omega)
+    have h1:=hi.2.2
+    have h2:=hj.2.1
+    omega
+  by_cases h' : j.val<i.val
+  · have hm:=run_offset_mono rs (j.val+1) i.val (by omega) (by omega)
+    have h1:=hj.2.2
+    have h2:=hi.2.1
+    omega
+  omega
+
+theorem located_qualifies (rs : List Run) (a n x B : Nat) (i : Fin rs.length)
+    (h : Located rs a n x i) (hx : A x) (hn : B≤n) : qualifies B rs[i.val] := by
+  have hi:=i.isLt
+  have hs:=run_offset_step rs i.val hi
+  refine ⟨h.1.symm ▸ hx,?_⟩
+  have h1:=h.2.1
+  have h2:=h.2.2
+  omega
+
+/-- Disjoint ordered nonempty bands' maximal indices are nondedecreasing.
+If labels differ, the inequality is strict. -/
+theorem located_order (rs : List Run) (a b m n x y : Nat) (i j : Fin rs.length)
+    (hm : 0<m) (hn : 0<n) (hord : a+m≤b)
+    (hi : Located rs a m x i) (hj : Located rs b n y j) :
+    i.val≤j.val ∧ (x≠y→i.val<j.val) := by
+  have hi' := i.isLt
+  have hj' := j.isLt
+  have hle : i.val≤j.val := by
+    by_cases hh : i.val≤j.val
+    · exact hh
+    · have hmo:=run_offset_mono rs (j.val+1) i.val (by omega) (by omega)
+      have h1:=hi.2.1
+      have h2:=hj.2.2
+      omega
+  refine ⟨hle,?_⟩
+  intro hne
+  by_cases he : i.val=j.val
+  · have he' : i=j:=Fin.ext he
+    subst j
+    exact False.elim (hne (hi.1.symm.trans hj.1))
+  omega
+
+end Fusion196.LiteralProtectedRunIndex

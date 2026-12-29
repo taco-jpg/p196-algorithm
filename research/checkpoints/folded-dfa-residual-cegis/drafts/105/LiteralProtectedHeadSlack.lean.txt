@@ -1,0 +1,96 @@
+import LiteralProtectedStockSlack
+import SeedHeader
+namespace Fusion196.LiteralProtectedHeadSlack
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Fusion196.PrefixHorizon
+open Fusion196.LiteralPhysicalStableCone Fusion196.LiteralProtectedPhysicalEvolution Fusion196.LiteralProtectedStockSlack
+open Fusion196.LiteralSixStockTransfer Native610.StableStockResize Native610.OppositeVirtual Native610.SeedHeader
+open Native610.SixTemporalInterior (A)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- For an arbitrary original admissible Row, its head cannot be stable
+6/12 at three consecutive times. This uses the true original shared
+flat/growth head formulas, not the actual seed orbit or autonomous caps. -/
+theorem physical_head_escape (row : Row) (t : Nat) (h : A ((rowOrbit row t).col 0)) :
+    ¬A ((rowOrbit row (t+1)).col 0)∨¬A ((rowOrbit row (t+2)).col 0) := by
+  let v:=rowOrbit row t
+  change A (v.col 0) at h
+  rcases row_over_bit row t with hg|hg
+  · have hg' : carry v.col v.size=0:=hg
+    have hb:=row_flat_head_bound v hg'
+    obtain ⟨b,hb',he⟩:=row_flat_head_step v hg'
+    change (rowOrbit row (t+1)).col 0=2*v.col 0+b at he
+    have h6 : v.col 0=6 := by rcases h with h|h <;> omega
+    by_cases hs : A ((rowOrbit row (t+1)).col 0)
+    · right
+      have h12 : (rowOrbit row (t+1)).col 0=12 := by rcases hs with hs|hs <;> omega
+      have hg1 : rowOver row (t+1)=1 := by
+        rcases row_over_bit row (t+1) with hf|hg1
+        · have hh:=row_flat_head_bound (rowOrbit row (t+1)) hf
+          omega
+        · exact hg1
+      have hnext:=row_growth_head_step (rowOrbit row (t+1)) hg1
+      change (rowOrbit row (t+1+1)).col 0=(rowOrbit row (t+1)).col 0%10+1 at hnext
+      rw [show t+1+1=t+2 by omega,h12] at hnext
+      unfold A
+      omega
+    · exact Or.inl hs
+  · left
+    have he:=row_growth_head_step v hg
+    change (rowOrbit row (t+1)).col 0=v.col 0%10+1 at he
+    unfold A at h ⊢
+    omega
+
+/-- In a nonempty actual folded half, zero exceptional stock forces
+head label 6 or12. This bridges the canonical saturation budget to the
+true outer head rather than assuming a local cap determines the head. -/
+theorem zero_outside_head (row : Row) (t : Nat) (hw : 0<(rowOrbit row t).size/2)
+    (h : sixOutsideCount (rowOrbit row t).word.pairs=0) : A ((rowOrbit row t).col 0) := by
+  let xs:=(rowOrbit row t).word.pairs
+  have hlen : xs.length=(rowOrbit row t).size/2 := by simp [xs,Row.word,foldPrefix]
+  have hi : 0<xs.length := by omega
+  have hm : (rowOrbit row t).col 0∈xs := by
+    have he : xs[0]=(rowOrbit row t).col 0 := by simp [xs,Row.word,foldPrefix]
+    rw [←he]
+    exact List.getElem_mem hi
+  have hf : xs.filter (fun a=>decide (a≠6∧a≠12))=[] := List.length_eq_zero_iff.mp h
+  by_cases ha : A ((rowOrbit row t).col 0)
+  · exact ha
+  · have hn : (rowOrbit row t).col 0≠6∧(rowOrbit row t).col 0≠12 := by unfold A at ha;omega
+    have hmem : (rowOrbit row t).col 0∈xs.filter (fun a=>decide (a≠6∧a≠12)) := List.mem_filter.mpr ⟨hm,by simpa using hn⟩
+    rw [hf] at hmem
+    exact False.elim (by simpa using hmem)
+
+/-- Two-step sharpened real stock budget. If K≥2, NO physical finite
+window can spend all R+1 canonical slots on protected alternating cores:
+otherwise zero outside6/12 stock at times0,1,2 forces three stable heads,
+contradicting the true original head. Thus at least one spare canonical
+slot is needed in a bounded-adjacency hierarchy of this depth. -/
+theorem protected_two_step_slack (row : Row) (t B K J R : Nat) (hB : 0<B) (hK : 2≤K)
+    (a w x : Nat→Nat)
+    (hband : ∀ j<J,BandAt row t (a j) (w j) (x j))
+    (hwidth : ∀ j<J,B+2*K≤w j) (hstable : ∀ j<J,A (x j))
+    (hord : ∀ i j,i<j→j<J→a i+w i≤a j)
+    (hopp : ∀ j,j+1<J→x j≠x (j+1))
+    (hstock : ∀ d≤K,adjacentCount (rowOrbit row (t+d)).word.pairs≤R) : J≤R := by
+  have hh:=protected_stock_slack row t B K J R hB a w x hband hwidth hstable hord hopp hstock
+  obtain ⟨f,_,_,hlen,hle,hcnt,_,_,_,_⟩:=hh 0 (by omega)
+  have hJ : J≤R+1 := by omega
+  by_cases he : J=R+1
+  · have hstableHead (d : Nat) (hd : d≤K) : A ((rowOrbit row (t+d)).col 0) := by
+      obtain ⟨_,_,_,_,_,_,_,_,_,hfull⟩:=hh d hd
+      have hz:=(hfull he).2.2.2.2.1
+      have hJ0 : 0<J := by omega
+      have hv:=variable_band_survival row t (a 0) (w 0) K B (x 0) (hstable 0 hJ0) (hwidth 0 hJ0) (hband 0 hJ0) d hd
+      have hw : 0<(rowOrbit row (t+d)).size/2 := by have :=hv.1.1;have :=hv.2;omega
+      exact zero_outside_head row (t+d) hw hz
+    have h0:=hstableHead 0 (by omega)
+    have h1:=hstableHead 1 (by omega)
+    have h2:=hstableHead 2 (by omega)
+    rw [Nat.add_zero] at h0
+    rcases physical_head_escape row t h0 with hbad|hbad
+    · exact False.elim (hbad h1)
+    · exact False.elim (hbad h2)
+  · omega
+
+end Fusion196.LiteralProtectedHeadSlack
