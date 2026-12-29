@@ -1,0 +1,122 @@
+import LiteralHalfSeamSupply
+namespace Fusion196.LiteralPeriodicSeamClock
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.PrefixHorizon Fusion196.PhysicalLanguage
+open Fusion196.LiteralDeterministicLimit Fusion196.LiteralStableNormalize
+open Fusion196.LiteralLimitLedger Fusion196.LiteralSixStockTransfer
+open Fusion196.LiteralNormalizedLeft Fusion196.LiteralNormalizeCommute
+open Fusion196.LiteralCofinalLeftControl Fusion196.LiteralRightEscape
+open Fusion196.LiteralLimitPorts Fusion196.LiteralHalfSeamSupply
+open Fusion196.LiteralCofinalSeamRealization Fusion196.LiteralCofinalSeamTrace
+open Fusion196.LiteralHalfSeam Fusion196.CofinalCounterModes
+open Fusion196.LiteralMixedClockTransport
+open Native610.OppositeVirtual Native610.StableStockResize
+open Native610.SixTemporalInterior (A toggle toggle_A)
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem left_state_tail_residue (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (i T : Nat) (hT : 0<T)
+    (hret : leftAt (leftState (normalize (capAt C i))) T=leftState (normalize (capAt C i)))
+    (d e : Nat) (hd : i≤d) (he : i≤e) (hmod : (d-i)%T=(e-i)%T) :
+    leftState (normalize (capAt C d))=leftState (normalize (capAt C e)) := by
+  let D:=normalize C
+  have hpD : Physical (D.word 1):=normalize_physical C hp
+  have hproj (t : Nat) : leftState (normalize (capAt C t))=leftAt (leftState D) t := by
+    rw [normalize_capAt_eq_normAt C hp hs t]
+    exact normAt_left_project D hpD hs t
+  have hlocal (t : Nat) (ht : i≤t) :
+      leftState (normalize (capAt C t))=leftAt (leftState (normalize (capAt C i))) ((t-i)%T) := by
+    rw [←left_period_mod _ T hT hret (t-i),hproj i,←leftAt_add,show i+(t-i)=t by omega,←hproj t]
+  rw [hlocal d hd,hlocal e he,hmod]
+
+theorem left_state_clock_eq (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (d e : Nat)
+    (he : leftState (normalize (capAt C d))=leftState (normalize (capAt C e))) :
+    sampleOverflow (capAt C d)=sampleOverflow (capAt C e) := by
+  have hd := capAt_physical_stable C hp hs d
+  have hD := capAt_physical_stable C hp hs e
+  have hn := normalize_physical _ hd.1
+  have hN := normalize_physical _ hD.1
+  rw [←normalize_overflow_same _ hd.1 hd.2,←normalize_overflow_same _ hD.1 hD.2,
+    sample_overflow_left_clock _ hn hd.2,sample_overflow_left_clock _ hN hD.2]
+  exact congrArg (fun q : List Nat×Nat=>leftClock q.1 q.2) he
+
+theorem tail_residue_clock (C : LimitCap) (hp : Physical (C.word 1)) (hs : StableSix C)
+    (i T d r j : Nat) (hT : 0<T) (hd : i≤d) (hr : r<T)
+    (hret : leftAt (leftState (normalize (capAt C i))) T=leftState (normalize (capAt C i)))
+    (he : (d-i)%T=r) :
+    sampleOverflow (capAt C (d+j))=sampleOverflow (capAt C (i+r+j)) := by
+  apply left_state_clock_eq C hp hs
+  apply left_state_tail_residue C hp hs i T hT hret _ _ (by omega) (by omega)
+  rw [show d+j-i=(d-i)+j by omega,show i+r+j-i=r+j by omega]
+  rw [Nat.add_mod (d-i) j T,he,Nat.add_mod r j T,Nat.mod_eq_of_lt hr]
+
+/-- An exact finite original witness, with full original word
+identity and true half-row seam placement. -/
+def Realizes (C : LimitCap) (X : Seam) (g : Nat→Nat) (D B d : Nat) : Prop :=
+  ∃ k≥2*D+2,∃ hpk : Physical ((capAt C d).word k),
+    (∀ t,t<D→rowOver (wordRow ((capAt C d).word k) hpk) t=g t)∧
+    (∀ t,t≤D→(rowOrbit (wordRow ((capAt C d).word k) hpk) t).word=(capAt C (d+t)).word (k-2*t))∧
+    ∀ t≤D,∃ a m n,B+2*(D-t)+3≤m∧B+2*(D-t)+3≤n∧
+      HalfSep (wordRow ((capAt C d).word k) hpk) t a
+        (seamAt X g t).left (seamAt X g t).right m n (seamAt X g t).body
+
+theorem realizes_weaken (C : LimitCap) (X : Seam) (g : Nat→Nat)
+    (D B D' B' d : Nat) (hD : D≤D') (hB : B≤B')
+    (h : Realizes C X g D' B' d) : Realizes C X g D B d := by
+  obtain ⟨k,hk,hpk,hg,hw,hsep⟩:=h
+  refine ⟨k,by omega,hpk,fun t ht=>hg t (by omega),fun t ht=>hw t (by omega),?_⟩
+  intro t ht
+  obtain ⟨a,m,n,hm,hn,he⟩:=hsep t (by omega)
+  exact ⟨a,m,n,by omega,by omega,he⟩
+
+/-- Select a SINGLE residue class of actual normalized-left
+period T for all finite horizons of the same cofinal trace.
+The external clock becomes the exact original tail clock at
+i+r+j and is T-periodic. Outer right and center need not return. -/
+theorem periodic_seam_realizations (C : LimitCap) (hp : Physical (C.word 1))
+    (hs : StableSix C) (M S R U i T : Nat) (hT : 0<T)
+    (hret : leftAt (leftState (normalize (capAt C i))) T=leftState (normalize (capAt C i)))
+    (hwin : ∀ D,SynchronizedSix C D M S R U)
+    (hco : ∀ H L,∃ d≥H,∃ n≥L,Fusion196.LiteralSixRightPhase.RightRelativeRun C d n 1) :
+    ∃ (X : Seam) (g : Nat→Nat) (r : Nat),r<T∧A X.left∧X.right=toggle X.left∧
+      (∀ t,g t=0∨g t=1)∧(∀ t,g t=sampleOverflow (capAt C (i+r+t)))∧(∀ t,g (t+T)=g t)∧
+      (∀ t,sixOutsideCount (seamAt X g t).body≤U∧adjacentCount (seamAt X g t).body≤R∧
+        ∀ c∈(seamAt X g t).body,c≤18)∧
+      ∀ D B,∃ d≥B,i≤d∧(d-i)%T=r∧
+        (∀ t,leftState (normalize (capAt C (d+t)))=leftState (normalize (capAt C (i+r+t)))) ∧
+        Realizes C X g D B d := by
+  obtain ⟨X,g,hx,hy,hg,hstock,hreal⟩:=cofinal_half_seam_uniform_stock C hp hs M S R U hwin hco
+  let P : Nat→Nat→Prop := fun r N=>∃ d≥N,i≤d∧(d-i)%T=r∧Realizes C X g N N d
+  obtain ⟨r,hr,hfreq⟩:=finite_cofinal (List.range T) P
+    (by intro r A B h ⟨d,hd,hi,hr,hreal⟩
+        exact ⟨d,by omega,hi,hr,realizes_weaken C X g A A B B d h h hreal⟩)
+    (by
+      intro N
+      obtain ⟨d,hd,hrow⟩:=hreal (max N i) (max N i)
+      refine ⟨(d-i)%T,List.mem_range.mpr (Nat.mod_lt _ hT),d,by omega,by omega,rfl,?_⟩
+      exact realizes_weaken C X g N N (max N i) (max N i) d (by omega) (by omega) hrow)
+  have hrT:=List.mem_range.mp hr
+  have hclock (t : Nat) : g t=sampleOverflow (capAt C (i+r+t)) := by
+    obtain ⟨d,hd,hi,hr',k,hk,hpk,hg',hw,hsep⟩:=hfreq (t+1)
+    have hD:=capAt_physical_stable C hp hs d
+    have hc:=row_cap_clock (capAt C d) hD.1 hD.2 k t (by omega) hpk
+    rw [hg' t (by omega),capAt_add] at hc
+    exact hc.trans (tail_residue_clock C hp hs i T d r t hT hi hrT hret hr')
+  have hPeriodic (t : Nat) : g (t+T)=g t := by
+    rw [hclock,hclock]
+    apply left_state_clock_eq C hp hs
+    apply left_state_tail_residue C hp hs i T hT hret _ _ (by omega) (by omega)
+    rw [show i+r+(t+T)-i=(r+t)+T by omega,show i+r+t-i=r+t by omega]
+    simp [Nat.add_mod]
+  refine ⟨X,g,r,hrT,hx,hy,hg,hclock,hPeriodic,hstock,?_⟩
+  intro D B
+  obtain ⟨d,hd,hi,hr',hrow⟩:=hfreq (max D B)
+  refine ⟨d,by omega,hi,hr',?_,realizes_weaken C X g D B _ _ d (by omega) (by omega) hrow⟩
+  intro t
+  apply left_state_tail_residue C hp hs i T hT hret _ _ (by omega) (by omega)
+  rw [show d+t-i=(d-i)+t by omega,show i+r+t-i=r+t by omega,Nat.add_mod (d-i) t T,hr',Nat.add_mod r t T,Nat.mod_eq_of_lt hrT]
+
+end Fusion196.LiteralPeriodicSeamClock

@@ -1,0 +1,87 @@
+import LiteralPeriodicSeamClock
+namespace Fusion196.LiteralPeriodicSeamReturn
+open Fusion196.LiteralCofinalSeamTrace Fusion196.LiteralSeamDichotomy
+open Fusion196.CofinalCounterModes
+open Native610.SixTemporalInterior (A toggle toggle_A)
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem periodic_value_mod {α : Type} (f : Nat→α) (T : Nat) (hT : 0<T)
+    (hp : ∀ t,f (t+T)=f t) (n : Nat) : f n=f (n%T) := by
+  induction n using Nat.strongRecOn with
+  | ind n ih =>
+    by_cases h : n<T
+    · rw [Nat.mod_eq_of_lt h]
+    · have he : n-T+T=n := by omega
+      calc
+        f n = f (n-T+T) := congrArg f he.symm
+        _ = f (n-T) := hp _
+        _ = f ((n-T)%T) := ih _ (by omega)
+        _ = f (n%T) := congrArg f (Nat.mod_eq_sub_mod (by omega : T≤n)).symm
+
+theorem same_residue_positive_multiple (T i j : Nat) (hT : 0<T)
+    (hij : i<j) (hm : i%T=j%T) : ∃ q>0,j=i+T*q := by
+  have hi:=Nat.mod_add_div i T
+  have hj:=Nat.mod_add_div j T
+  let q:=j/T-i/T
+  have hq : T*q=T*(j/T)-T*(i/T) := Nat.mul_sub_left_distrib _ _ _
+  have he : j=i+T*q := by omega
+  have hpos : 0<q := by
+    by_cases h : q=0
+    · simp [h] at he
+      omega
+    · omega
+  exact ⟨q,hpos,he⟩
+
+theorem seam_future_eq (X : Seam) (g : Nat→Nat) (i j : Nat)
+    (he : seamAt X g i=seamAt X g j) (hg : ∀ t,g (i+t)=g (j+t)) :
+    ∀ t,seamAt X g (i+t)=seamAt X g (j+t) := by
+  intro t
+  induction t with
+  | zero => simpa using he
+  | succ t ih =>
+    change seamNext (seamAt X g (i+t)) (g (i+t))=
+      seamNext (seamAt X g (j+t)) (g (j+t))
+    rw [ih,hg]
+
+/-- Bounded normalized seam states and periodic supplied clock:
+a repeated joint state/clock position creates a genuine literal
+local return after a positive MULTIPLE of the supplied clock
+period, and all future local normalized states repeat. This
+does not return either original outer cap. -/
+theorem bounded_periodic_seam_return (X : Seam) (g : Nat→Nat)
+    (hx : A X.left) (hy : X.right=toggle X.left) (T K : Nat)
+    (hT : 0<T) (hg : ∀ t,g (t+T)=g t)
+    (hb : ∀ t,(seamAt X g t).body.length≤K)
+    (hc : ∀ t c,c∈(seamAt X g t).body→c≤18) :
+    ∃ i q,0<i∧0<q∧seamAt X g (i+T*q)=seamAt X g i ∧
+      (∀ t,g (i+T*q+t)=g (i+t)) ∧
+      ∀ t,seamAt X g (i+T*q+t)=seamAt X g (i+t) := by
+  have hR : A X.right := hy.symm ▸ toggle_A _ hx
+  let controls := (seamCatalogue K).flatMap (fun Y=>(List.range T).map (fun r=>(Y,r)))
+  let P : Seam×Nat→Nat→Prop := fun c H=>∃ t≥H,seamAt X g t=c.1∧t%T=c.2
+  obtain ⟨c,hm,hfreq⟩:=finite_cofinal controls P
+    (by intro c A B h ⟨t,ht,he,hr⟩; exact ⟨t,by omega,he,hr⟩)
+    (by
+      intro H
+      let Y:=seamAt X g H
+      have hY:=seam_catalogue_mem Y K (seamAt_stable X g hx hR H).1
+        (seamAt_opposed X g hx hy H) (hb H) (hc H)
+      refine ⟨(Y,H%T),?_,H,by omega,rfl,rfl⟩
+      apply List.mem_flatMap.mpr
+      exact ⟨Y,hY,List.mem_map.mpr ⟨_,List.mem_range.mpr (Nat.mod_lt _ hT),rfl⟩⟩)
+  obtain ⟨i,hi,hei,hri⟩:=hfreq 1
+  obtain ⟨j,hj,hej,hrj⟩:=hfreq (i+1)
+  have hr:=hri.trans hrj.symm
+  have hmatch (t : Nat) : g (j+t)=g (i+t) := by
+    rw [periodic_value_mod g T hT hg (j+t),periodic_value_mod g T hT hg (i+t)]
+    congr 1
+    rw [Nat.add_mod j t T,Nat.add_mod i t T,hr]
+  have hseam := hej.trans hei.symm
+  obtain ⟨q,hq,hj'⟩:=same_residue_positive_multiple T i j hT (by omega) hr
+  refine ⟨i,q,by omega,hq,?_,?_,?_⟩
+  · rw [←hj']; exact hseam
+  · rw [←hj'];exact hmatch
+  · rw [←hj'];exact seam_future_eq X g j i hseam hmatch
+
+end Fusion196.LiteralPeriodicSeamReturn

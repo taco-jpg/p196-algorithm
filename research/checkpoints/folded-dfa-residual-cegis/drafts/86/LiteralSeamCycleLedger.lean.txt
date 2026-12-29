@@ -1,0 +1,117 @@
+import LiteralPeriodicSeamReturn
+namespace Fusion196.LiteralSeamCycleLedger
+open Fusion196.PrefixHorizon Fusion196.LiteralCofinalSeamTrace
+open Fusion196.LiteralHalfSeam
+open Native610.OppositeVirtual
+open Native610.OppositePatch (separatorRaw)
+open Native610.SixTemporalInterior (A toggle toggle_A)
+set_option autoImplicit false
+set_option Elab.async false
+
+structure Counts where
+  growth : Nat
+  leftTrim : Nat
+  rightTrim : Nat
+
+noncomputable def countsAt (X : Seam) (g : Nat→Nat) (start : Nat) : Nat→Counts
+  | 0 => ⟨0,0,0⟩
+  | p+1 =>
+    let c:=countsAt X g start p
+    let tr:=trimNext (seamAt X g (start+p)) (g (start+p))
+    ⟨c.growth+g (start+p),c.leftTrim+tr.val.1,c.rightTrim+tr.val.2.1⟩
+
+theorem counts_width_ledger (X : Seam) (g : Nat→Nat) (start p : Nat)
+    (hg : ∀ t,g t≤1) :
+    let c:=countsAt X g start p
+    (seamAt X g (start+p)).body.length+c.leftTrim+c.rightTrim+c.growth=
+      (seamAt X g start).body.length+2*p := by
+  induction p with
+  | zero => simp [countsAt]
+  | succ p ih =>
+    let Y:=seamAt X g (start+p)
+    let tr:=trimNext Y (g (start+p))
+    have he:=tr.property.1
+    change separatorRaw Y.left Y.right Y.body (g (start+p))=
+      List.replicate tr.val.1 (toggle Y.left)++tr.val.2.2++List.replicate tr.val.2.1 (toggle Y.right) at he
+    have hbit := hg (start+p)
+    have hlen:=Native610.OppositePatch.separatorRaw_length Y.left Y.right Y.body _ hbit
+    rw [he] at hlen
+    simp only [List.length_append,List.length_replicate] at hlen
+    change (seamAt X g (start+p)).body.length+(countsAt X g start p).leftTrim+
+      (countsAt X g start p).rightTrim+(countsAt X g start p).growth=
+      (seamAt X g start).body.length+2*p at ih
+    change tr.val.2.2.length+((countsAt X g start p).leftTrim+tr.val.1)+
+      ((countsAt X g start p).rightTrim+tr.val.2.1)+((countsAt X g start p).growth+g (start+p))=
+      (seamAt X g start).body.length+2*(p+1)
+    change Y.body.length+_+_+_=_ at ih
+    omega
+
+/-- All period offsets and reservoir-margin changes are exact
+for the SAME original half-row interval, not freely chosen
+occurrences at the two times. Each step only requires a genuine
+physical clock equality. Natural equations avoid subtraction
+truncation and immediately give signed displacements. -/
+theorem transport_count_ledger (row : Row) (X : Seam) (g : Nat→Nat)
+    (start P a m n : Nat) (hx : A X.left) (hy : A X.right)
+    (hg : ∀ t,t<P→rowOver row (start+t)=g (start+t))
+    (hm : 2*P+3≤m) (hn : 2*P+3≤n)
+    (h0 : HalfSep row start a (seamAt X g start).left (seamAt X g start).right
+      m n (seamAt X g start).body) :
+    ∀ p≤P,∃ b u v,
+      2*(P-p)+3≤u∧2*(P-p)+3≤v∧
+      HalfSep row (start+p) b (seamAt X g (start+p)).left (seamAt X g (start+p)).right
+        u v (seamAt X g (start+p)).body ∧
+      let c:=countsAt X g start p
+      b+p=a+c.growth+c.leftTrim ∧
+      u+2*p=m+c.growth+c.leftTrim ∧
+      v+2*p=n+c.growth+c.rightTrim := by
+  intro p hp
+  induction p with
+  | zero => exact ⟨a,m,n,by omega,by omega,by simpa using h0,by simp [countsAt]⟩
+  | succ p ih =>
+    obtain ⟨b,u,v,hu,hv,hsep,hb,hu',hv'⟩:=ih (by omega)
+    let Y:=seamAt X g (start+p)
+    let tr:=trimNext Y (g (start+p))
+    let c:=countsAt X g start p
+    obtain ⟨hx',hy'⟩:=seamAt_stable X g hx hy (start+p)
+    have he:=tr.property.1
+    change separatorRaw Y.left Y.right Y.body (g (start+p))=
+      List.replicate tr.val.1 (toggle Y.left)++tr.val.2.2++List.replicate tr.val.2.1 (toggle Y.right) at he
+    have hstep:=half_seam_step row (start+p) b Y.left Y.right u v tr.val.1 tr.val.2.1 Y.body tr.val.2.2
+      hx' hy' (by omega) (by omega) hsep (by rw [hg p (by omega)];exact he)
+    rw [hg p (by omega)] at hstep
+    have hB:=hsep.1.1
+    refine ⟨b-1+g (start+p)+tr.val.1,u+g (start+p)+tr.val.1-2,
+      v+g (start+p)+tr.val.2.1-2,by omega,by omega,?_,?_⟩
+    · exact hstep
+    · change b-1+g (start+p)+tr.val.1+(p+1)=a+(c.growth+g (start+p))+(c.leftTrim+tr.val.1) ∧
+        u+g (start+p)+tr.val.1-2+2*(p+1)=m+(c.growth+g (start+p))+(c.leftTrim+tr.val.1) ∧
+        v+g (start+p)+tr.val.2.1-2+2*(p+1)=n+(c.growth+g (start+p))+(c.rightTrim+tr.val.2.1)
+      change b+p=a+c.growth+c.leftTrim at hb
+      change u+2*p=m+c.growth+c.leftTrim at hu'
+      change v+2*p=n+c.growth+c.rightTrim at hv'
+      omega
+
+/-- At a literal local return both endpoints translate by
+s=G+L−P=P−R. Guaranteed margins change by s−P and
+G−s−P respectively. These are lower-bound margins, not
+the complete maximal reservoir gains of a global cycle. -/
+theorem return_signed_ledger (X : Seam) (g : Nat→Nat) (start P a b m n u v : Nat)
+    (hg : ∀ t,g t≤1) (hret : seamAt X g (start+P)=seamAt X g start)
+    (hb : b+P=a+(countsAt X g start P).growth+(countsAt X g start P).leftTrim)
+    (hm : u+2*P=m+(countsAt X g start P).growth+(countsAt X g start P).leftTrim)
+    (hn : v+2*P=n+(countsAt X g start P).growth+(countsAt X g start P).rightTrim) :
+    let c:=countsAt X g start P
+    let shift : Int := (c.growth:Int)+c.leftTrim-P
+    c.growth+c.leftTrim+c.rightTrim=2*P ∧
+      shift=(P:Int)-c.rightTrim ∧
+      (b:Int)-a=shift ∧
+      ((b+(seamAt X g (start+P)).body.length:Nat):Int)-((a+(seamAt X g start).body.length:Nat):Int)=shift ∧
+      (u:Int)-m=shift-P∧(v:Int)-n=(c.growth:Int)-shift-P := by
+  have hw:=counts_width_ledger X g start P hg
+  dsimp only at hw
+  rw [hret] at hw ⊢
+  dsimp only
+  omega
+
+end Fusion196.LiteralSeamCycleLedger
