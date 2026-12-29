@@ -187,7 +187,7 @@ class DocumentationTranslationProvenance:
     MAX_EXPANDED_BYTES = 128 * 1024 ** 2
     MAX_DOCUMENT_BYTES = 16 * 1024 ** 2
     MAX_DOCUMENTS = 8192
-    MAX_MIGRATION_BYTES = 128 * 1024 ** 2
+    MAX_MIGRATION_BYTES = 160 * 1024 ** 2
     DOCUMENT_ROLES = frozenset({"file", "source", "transported-file",
                                "retained-checkpoint-file", "additive-compatibility-map",
                                "historical-checkpoint-document"})

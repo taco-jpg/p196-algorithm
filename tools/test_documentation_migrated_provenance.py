@@ -13,6 +13,7 @@ import subprocess
 import tarfile
 import tempfile
 import unittest
+from unittest import mock
 
 import audit_checkpoints as AUDIT
 
@@ -662,6 +663,53 @@ class MigratedDocumentationProvenanceTests(unittest.TestCase):
         self.rejected()
 
     def test_map_change_after_validation_fails_closed(self):
+        # Stat-size admission is tested with a tiny mocked stream. The
+        # complete public-provenance fixture below separately checks wiring.
+        self.assertEqual(PROVENANCE.MAX_MIGRATION_BYTES, 160 * 1024 ** 2)
+        payload = b'{"bounded_map_read_fixture": true}\n'
+        for reported_size in (128 * 1024 ** 2 + 1, 143283167,
+                              160 * 1024 ** 2):
+            with self.subTest(map_reader_reported_size=reported_size):
+                reader = PROVENANCE.__new__(PROVENANCE)
+                path = mock.Mock()
+                path.is_file.return_value = True
+                path.stat.return_value.st_size = reported_size
+                handle = mock.MagicMock()
+                handle.__enter__.return_value = handle
+                handle.read.return_value = payload
+                path.open.return_value = handle
+                with mock.patch.object(reader, "_path", return_value=path) as resolve:
+                    self.assertEqual(
+                        reader._read(MIGRATION, PROVENANCE.MAX_MIGRATION_BYTES),
+                        payload)
+                resolve.assert_called_once_with(MIGRATION)
+                path.open.assert_called_once_with("rb")
+                handle.read.assert_called_once_with(160 * 1024 ** 2 + 1)
+
+        with self.subTest(map_reader_rejects_above_new_boundary=True):
+            reader = PROVENANCE.__new__(PROVENANCE)
+            path = mock.Mock()
+            path.is_file.return_value = True
+            path.stat.return_value.st_size = 160 * 1024 ** 2 + 1
+            with mock.patch.object(reader, "_path", return_value=path):
+                with self.assertRaisesRegex(
+                        ValueError, "Missing or oversized documentation provenance file"):
+                    reader._read(MIGRATION, PROVENANCE.MAX_MIGRATION_BYTES)
+            path.open.assert_not_called()
+
+        observed = []
+        original_read = PROVENANCE._read
+
+        def observe(reader, name, limit=16 * 1024 ** 2):
+            if name == MIGRATION:
+                observed.append(limit)
+            return original_read(reader, name, limit)
+
+        with mock.patch.object(PROVENANCE, "_read", autospec=True,
+                               side_effect=observe):
+            self.accepted()
+        self.assertEqual(observed, [160 * 1024 ** 2])
+
         provenance = self.accepted()
         self.mapping["reason"] = "Later map edit"
         self.save()
