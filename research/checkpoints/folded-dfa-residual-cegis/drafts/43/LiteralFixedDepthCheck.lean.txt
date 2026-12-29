@@ -1,0 +1,107 @@
+import LiteralFixedDepthImage
+namespace Fusion196.LiteralFixedDepthCheck
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.PhysicalLanguage Fusion196.PrefixHorizon
+open Fusion196.LiteralGrowthCheck Fusion196.LiteralGrowthReject
+open Fusion196.LiteralFixedDepthImage
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem ready_next_word {w : Word} (h : Ready w) : Ready (stepWord w) :=
+  ready_of_physical _ (physical_of_fold (NormalizationBridge.admissible_next
+    (columns w) (width w) (ready_admissible h)))
+
+theorem wordAt_ready (w : Word) (h : Ready w) (d : Nat) : Ready (wordAt d w) := by
+  induction d with
+  | zero => exact h
+  | succ d ih => exact ready_next_word ih
+
+theorem wordAt_accepted {N : Nat} (M : DFA N) (hc : Closed M)
+    (w : Word) (hr : Ready w) (ha : M.accepts w) (d : Nat) :
+    M.accepts (wordAt d w) := by
+  induction d with
+  | zero => exact ha
+  | succ d ih => exact ready_step_accepted M hc (wordAt_ready w hr d) ih
+
+theorem bad_by_rejected {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (w : Word) (hr : Ready w) (D : Nat) (hb : BadBy w D) : ¬M.accepts w := by
+  intro ha
+  obtain ⟨j,_,hj⟩ := hb
+  exact ready_bad_rejected M hs (wordAt_ready w hr j) hj (wordAt_accepted M hc w hr ha j)
+
+theorem badBy_fin_iff (w : Word) (D : Nat) :
+    (∃ j : Fin (D+1), FiniteBad (wordAt j.val w)) ↔ BadBy w D := by
+  constructor
+  · rintro ⟨j,hj⟩
+    exact ⟨j.val,by have hi := j.isLt; omega,hj⟩
+  · rintro ⟨j,hj,hbad⟩
+    exact ⟨⟨j,by omega⟩,hbad⟩
+
+theorem badBy_range_iff (w : Word) (D : Nat) :
+    (List.range (D+1)).any (fun j=>decide (FiniteBad (wordAt j w)))=true ↔ BadBy w D := by
+  simp only [List.any_eq_true,List.mem_range,decide_eq_true_eq,BadBy]
+  constructor <;> rintro ⟨j,hj,hbad⟩ <;> exact ⟨j,by omega,hbad⟩
+
+/-- Executable finite-depth test on exactly one source exponent
+2D+1 (plus one-copy Ready). Includes both original BadWord
+patterns and all depths from zero through D. -/
+def checkFixedDepth (p : List Nat) (x : Nat) (s : Word) (D : Nat) : Bool :=
+  decide (Ready (bandFamily p x s 1)) &&
+    (List.range (D+1)).any (fun j=>decide (FiniteBad (wordAt j (bandFamily p x s (2*D+1)))))
+
+theorem checkFixedDepth_iff (p : List Nat) (x : Nat) (s : Word)
+    (D m : Nat) (hm : 2*D+1≤m) :
+    checkFixedDepth p x s D=true ↔
+      Physical (bandFamily p x s 1) ∧ BadBy (bandFamily p x s m) D := by
+  simp only [checkFixedDepth,Bool.and_eq_true,decide_eq_true_eq,badBy_range_iff]
+  constructor
+  · intro h
+    have hp := physical_of_fold (ready_admissible h.1)
+    rw [ready_fold h.1] at hp
+    exact ⟨hp,(bad_by_threshold p x s D m hm hp).mpr h.2⟩
+  · intro h
+    exact ⟨ready_of_physical _ h.1,(bad_by_threshold p x s D m hm h.1).mp h.2⟩
+
+theorem checked_fixed_depth_rejects {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (p : List Nat) (x : Nat) (s : Word) (D m : Nat) (hm : 2*D+1≤m)
+    (hcheck : checkFixedDepth p x s D=true) : ¬M.accepts (bandFamily p x s m) := by
+  have h := (checkFixedDepth_iff p x s D m hm).mp hcheck
+  have hr := ready_of_physical _ (band_legal_one p x s m (by omega) h.1).1
+  exact bad_by_rejected M hc hs _ hr D h.2
+
+/-- For fixed D and an independently sourced accepted right cap,
+the finite-depth crossed family gives original prefix-state
+inequality, not a claim of arbitrarily many distinguishable states. -/
+theorem crossed_fixed_depth_distinguishes {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (p q : List Nat) (x y : Nat) (s : Word) (D m n : Nat) (hm : 2*D+1≤m)
+    (hcheck : checkFixedDepth p x s D=true) (ha : M.accepts (bandFamily q y s n)) :
+    M.run M.start (p++List.replicate m x)≠M.run M.start (q++List.replicate n y) := by
+  have hb := checked_fixed_depth_rejects M hc hs p x s D m hm hcheck
+  have ha' : M.accepts ⟨(q++List.replicate n y)++s.pairs,s.center⟩ := ha
+  have hb' : ¬M.accepts ⟨(p++List.replicate m x)++s.pairs,s.center⟩ := hb
+  exact (common_suffix_distinguishes M _ _ _ _ ha' hb').symm
+
+theorem actual_fixed_depth_exclusion {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7],some 18⟩) (t : Nat)
+    (p : List Nat) (x : Nat) (s : Word) (D m : Nat) (hm : 2*D+1≤m)
+    (he : (orbit t).word=bandFamily p x s m) :
+    checkFixedDepth p x s D=false := by
+  cases hh : checkFixedDepth p x s D with
+  | false => rfl
+  | true =>
+    have ha := orbit_accepted M hc hseed t
+    rw [he] at ha
+    exact False.elim (checked_fixed_depth_rejects M hc hs p x s D m hm hh ha)
+
+#print axioms ready_next_word
+#print axioms wordAt_ready
+#print axioms wordAt_accepted
+#print axioms bad_by_rejected
+#print axioms badBy_fin_iff
+#print axioms badBy_range_iff
+#print axioms checkFixedDepth_iff
+#print axioms checked_fixed_depth_rejects
+#print axioms crossed_fixed_depth_distinguishes
+#print axioms actual_fixed_depth_exclusion
+end Fusion196.LiteralFixedDepthCheck

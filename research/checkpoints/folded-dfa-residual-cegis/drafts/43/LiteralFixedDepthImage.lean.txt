@@ -1,0 +1,101 @@
+import LiteralThreeCopyBadWord
+namespace Fusion196.LiteralFixedDepthImage
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.UnaryExponentPeriod Fusion196.LiteralBandSegment
+open Fusion196.LiteralImageExact Fusion196.PhysicalLanguage Fusion196.OrbitCuts
+open Fusion196.LiteralThreeCopyBadWord
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Iteration of the ORIGINAL canonical word update, not a new
+numeric-bad predicate or a guessed symbolic transport. -/
+def wordAt : Nat→Word→Word
+  | 0,w => w
+  | d+1,w => stepWord (wordAt d w)
+
+theorem step_target_physical {w v : Word} (h : Step w v) : Physical v := by
+  obtain ⟨L,q,hAd,hfold,hout⟩ := h
+  rw [←hout]
+  exact physical_of_fold (NormalizationBridge.admissible_next q L hAd)
+
+/-- For every FIXED finite depth d, every source exponent k+2d
+has exactly the same literal fixed-cap image profile with middle
+exponent k at depth d. Its one-copy image at EACH depth is legal:
+original source3 yields exact target1. This is not a bound on d
+or an all-time convergence/stabilization claim. -/
+theorem fixed_depth_image (p : List Nat) (x : Nat) (s : Word)
+    (d : Nat) (h : Physical (bandFamily p x s 1)) :
+    ∃ u : List Nat, ∃ y : Nat, ∃ v : Word, Physical (bandFamily u y v 1) ∧
+      ∀ k : Nat, wordAt d (bandFamily p x s (k+2*d))=bandFamily u y v k := by
+  induction d with
+  | zero => exact ⟨p,x,s,h,by intro k; simp [wordAt]⟩
+  | succ d ih =>
+    obtain ⟨u,y,v,hp,he⟩ := ih
+    obtain ⟨a,b,c,hstep⟩ := literal_band_exact_step u y v hp
+    refine ⟨a,b,c, step_target_physical (hstep 1),?_⟩
+    intro k
+    change stepWord (wordAt d (bandFamily p x s (k+2*(d+1))))=bandFamily a b c k
+    rw [show k+2*(d+1)=k+2+2*d by omega,he (k+2)]
+    exact (step_eq_stepWord (hstep k)).symm
+
+/-- Exact original full BadWord at one fixed depth d requires only
+the source exponent 2d+1, for ALL larger source exponents. -/
+theorem bad_at_depth_threshold (p : List Nat) (x : Nat) (s : Word)
+    (d m : Nat) (hm : 2*d+1≤m) (h : Physical (bandFamily p x s 1)) :
+    FiniteBad (wordAt d (bandFamily p x s m)) ↔
+      FiniteBad (wordAt d (bandFamily p x s (2*d+1))) := by
+  obtain ⟨u,y,v,_,he⟩ := fixed_depth_image p x s d h
+  have h1 := he (m-2*d)
+  rw [show m-2*d+2*d=m by omega] at h1
+  rw [h1,show 2*d+1=1+2*d by omega,he 1]
+  exact finiteBad_positive_band_iff u y v (m-2*d) (by omega)
+
+/-- A common threshold 2D+1 works SIMULTANEOUSLY for every depth
+d≤D, no per-depth adjustment of the input exponent. -/
+theorem bad_depths_agree (p : List Nat) (x : Nat) (s : Word)
+    (D m n d : Nat) (hd : d≤D) (hm : 2*D+1≤m) (hn : 2*D+1≤n)
+    (h : Physical (bandFamily p x s 1)) :
+    FiniteBad (wordAt d (bandFamily p x s m)) ↔
+      FiniteBad (wordAt d (bandFamily p x s n)) :=
+  (bad_at_depth_threshold p x s d m (by omega) h).trans
+    (bad_at_depth_threshold p x s d n (by omega) h).symm
+
+def FirstBadAt (w : Word) (d : Nat) : Prop :=
+  FiniteBad (wordAt d w) ∧ ∀ j<d, ¬FiniteBad (wordAt j w)
+
+def BadBy (w : Word) (D : Nat) : Prop :=
+  ∃ j≤D, FiniteBad (wordAt j w)
+
+/-- Exact FIRST original BadWord time up through any prescribed
+finite horizon. Time zero is included. This deliberately does not
+identify a first NumericBad time or a first numeric palindrome. -/
+theorem first_bad_depth_agrees (p : List Nat) (x : Nat) (s : Word)
+    (D m n d : Nat) (hd : d≤D) (hm : 2*D+1≤m) (hn : 2*D+1≤n)
+    (h : Physical (bandFamily p x s 1)) :
+    FirstBadAt (bandFamily p x s m) d ↔ FirstBadAt (bandFamily p x s n) d := by
+  unfold FirstBadAt
+  constructor
+  · intro h1
+    refine ⟨(bad_depths_agree p x s D m n d hd hm hn h).mp h1.1,?_⟩
+    intro j hj hbad
+    exact h1.2 j hj ((bad_depths_agree p x s D m n j (by omega) hm hn h).mpr hbad)
+  · intro h1
+    refine ⟨(bad_depths_agree p x s D m n d hd hm hn h).mpr h1.1,?_⟩
+    intro j hj hbad
+    exact h1.2 j hj ((bad_depths_agree p x s D m n j (by omega) hm hn h).mp hbad)
+
+theorem bad_by_threshold (p : List Nat) (x : Nat) (s : Word)
+    (D m : Nat) (hm : 2*D+1≤m) (h : Physical (bandFamily p x s 1)) :
+    BadBy (bandFamily p x s m) D ↔ BadBy (bandFamily p x s (2*D+1)) D := by
+  constructor <;> rintro ⟨j,hj,hbad⟩
+  · exact ⟨j,hj,(bad_depths_agree p x s D m (2*D+1) j hj hm (by omega) h).mp hbad⟩
+  · exact ⟨j,hj,(bad_depths_agree p x s D m (2*D+1) j hj hm (by omega) h).mpr hbad⟩
+
+#print axioms step_target_physical
+#print axioms fixed_depth_image
+#print axioms bad_at_depth_threshold
+#print axioms bad_depths_agree
+#print axioms first_bad_depth_agrees
+#print axioms bad_by_threshold
+end Fusion196.LiteralFixedDepthImage
