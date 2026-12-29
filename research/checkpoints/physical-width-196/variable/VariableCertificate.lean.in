@@ -91,4 +91,39 @@ theorem decimal196_iff_variable_windows :
   exact ⟨fun h W hw => (compress_any_window hw).mpr (h W hw),
     fun h W hw => (compress_any_window hw).mp (h W hw)⟩
 
+/-- None of the finite window machines is a closed invariant. A direct
+word from the actual trajectory exceeds every fixed bank's width cap. -/
+theorem orbit_machine_not_closed (W : Nat) (hw : 3 ≤ W) :
+    ¬ Closed (orbitMachine W) := by
+  intro h
+  have honest (t : Nat) : (orbitMachine W).accepts (actual t).word := by
+    induction t with
+    | zero =>
+      change (orbitMachine W).accepts root.word
+      rw [root_word]
+      exact orbit_machine_seed W hw
+    | succ t ih => exact h _ _ (actual t).valid ih
+  obtain ⟨s,hs,he⟩ := (orbit_machine_iff W _).mp (honest (4*W))
+  have sizes := congrArg Fusion196.Forward.size he
+  unfold Row.word at sizes
+  rw [Fusion196.Forward.size_fold,Fusion196.Forward.size_fold] at sizes
+  have := time_cap (4*W)
+  omega
+
+/-- An arbitrary successful finite test admits a same-window witness
+that still fails full closure. The state count can change. -/
+theorem finite_witness_without_closure {W : Nat} (hw : 2 ≤ W) :
+    (∃ N, ∃ M : DFA N, Window M W) ↔
+      ∃ M : DFA (budget W), Window M W ∧ ¬ Closed M := by
+  constructor
+  · rintro ⟨N,M,h⟩
+    have e : ∃ A : DFA ((orbitBank (W+1)).length+2), Window A W ∧ ¬ Closed A :=
+      ⟨orbitMachine (W+1),
+       ⟨orbit_machine_closed _,orbit_machine_safe (window_sound h),
+        orbit_machine_seed _ (by omega)⟩,orbit_machine_not_closed _ (by omega)⟩
+    rw [orbit_bank_size] at e
+    exact e
+  · rintro ⟨M,h,_⟩
+    exact ⟨_,M,h⟩
+
 end Fusion196.PhysicalWidth
