@@ -13,6 +13,8 @@ if(!root||!workflow)throw Error("Missing operative paths");
 const ownership=load("root"+scope+"_native_ownership_event")?.event;if(!ownership)throw Error("Missing actual dedup event");
 act.enabled=true;act.status=status;act.activation_id=activationId;act.approved_preparation_commit=prep.commit;
 const p=H.fingerprint(peer);act.current_control_review_pin=[p.bytes,p.sha256];act.approved_task_id=task.taskId;act.task=task;
+if("no_actual_activation_created" in act)act.no_actual_activation_created=false;
+if("required_current_control_review" in act)act.required_current_control_review={status:"SATISFIED_BY_CURRENT_ROOT_BINDING",pin:p,preparation_commit:prep.commit};
 act.prior_accounting=JSON.parse(JSON.stringify(load("root516_current_prior_accounting")));
 const requiredOriginalScopes=({"237r1":["237t1"],"240r1":["240","240diag1"]})[scope]||[];
 const originalClosures=[];
