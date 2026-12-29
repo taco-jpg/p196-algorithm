@@ -1,0 +1,13 @@
+return function(files){
+ function mask(src){let out="",i=0;while(i<src.length){const c=src[i];if(c==="#"){while(i<src.length&&src[i]!=="\n"){out+=" ";i++;}continue;}if(c==="'"||c==='"'){const quote=c,triple=src.slice(i,i+3)===c.repeat(3),n=triple?3:1;out+=" ".repeat(n);i+=n;while(i<src.length){if(src[i]==="\\"){out+=" ";i++;if(i<src.length){out+=src[i]==="\n"?"\n":" ";i++;}continue;}if(src.slice(i,i+n)===quote.repeat(n)){out+=" ".repeat(n);i+=n;break;}out+=src[i]==="\n"?"\n":" ";i++;}continue;}out+=c;i++;}return out;}
+ const byPath=new Map(files.map(r=>[r.path,r])),rootModules=new Map(files.filter(r=>/^tools\/[^/]+\.py$/.test(r.path)).map(r=>[r.path.slice(6,-3),r.path])),parsed=new Map();
+ for(const f of files.filter(r=>r.path.endsWith(".py"))){const text=mask(f.complete_utf8),lines=text.split("\n"),original=f.complete_utf8.split("\n"),imports=[],dynamic=[],topIO=[];
+  for(let i=0;i<lines.length;i++){const l=lines[i];let m=l.match(/^\s*from\s+([A-Za-z0-9_.]+)\s+import\b/);if(m)imports.push({module:m[1],line:i+1});else if((m=l.match(/^\s*import\s+(.+)$/)))for(const x of m[1].split(",")){const n=x.trim().split(/\s+/)[0];if(/^[A-Za-z0-9_.]+$/.test(n))imports.push({module:n,line:i+1});}
+   if(/\b(?:__import__|import_module|spec_from_file_location|exec_module|load_tests)\b/.test(l))dynamic.push({line:i+1,text:original[i]});
+   if(/^[^\s#]/.test(l)&&/\b(?:read_text|read_bytes|open|exec|eval)\s*\(/.test(l)&&!/^def /.test(l))topIO.push({line:i+1,text:original[i]});
+  }parsed.set(f.path,{path:f.path,imports,dynamic,topIO,load_tests_definition:/^\s*def\s+load_tests\s*\(/m.test(text)});
+ }
+ const roots=files.filter(r=>/^tools\/test_[^/]+\.py$/.test(r.path)).map(r=>r.path),reached=new Set(),queue=[...roots],edges=[];
+ while(queue.length){const path=queue.shift();if(reached.has(path))continue;reached.add(path);for(const x of parsed.get(path).imports){const first=x.module.split(".")[0],target=rootModules.get(first);edges.push({from:path,...x,target:target??null});if(target&&!reached.has(target))queue.push(target);}}
+ return{schema:"p196-discovery-conservative-source-import-scan-v1",qualification:"String/comment-masked lexical overapproximation, not Python AST or runtime execution. Imports inside functions remain conservatively included. Exact dynamic/source-reading sites require separate source adjudication.",root_test_files:roots,reached_files:[...reached].sort(),edges,nonlocal_imports:[...new Set(edges.filter(e=>!e.target).map(e=>e.module.split(".")[0]))].sort(),adjudication_sites:[...reached].map(p=>parsed.get(p)).filter(x=>x.dynamic.length||x.topIO.length||x.load_tests_definition),unreachable_tool_modules:[...parsed.keys()].filter(p=>!reached.has(p)),actual_import_execution:null};
+};

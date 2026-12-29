@@ -1,0 +1,13 @@
+return function(H,S,I,parts,bodyIndex,current){
+ const checks=[],ck=(ok,name)=>{checks.push({ok:!!ok,name});if(!ok)throw Error(name);};
+ const eqPin=(a,b)=>["git_blob","sha256","bytes"].every(k=>a[k]===b[k]);
+ const byIndex=new Map(I.records.map(r=>[r.path,r]));ck(byIndex.size===48,"48 unique INDEX records");
+ for(const r of [...S.inline_records,...S.required_external_records])ck(eqPin(r.identity,byIndex.get(r.path).identity),"SOURCE/INDEX "+r.path);
+ function decode64(raw){ck(typeof raw==="string","base64 carrier is text");const t=raw.replace(/[\r\n\t ]/g,"");ck(t.length%4===0&&/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(t),"base64 alphabet and framing");const abc="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/",n=t.length/4*3-(t.endsWith("==")?2:t.endsWith("=")?1:0),a=new Uint8Array(n);let at=0;for(let i=0;i<t.length;i+=4){const x=(abc.indexOf(t[i])<<18)|(abc.indexOf(t[i+1])<<12)|((t[i+2]==="="?0:abc.indexOf(t[i+2]))<<6)|(t[i+3]==="="?0:abc.indexOf(t[i+3]));for(let sh=16;sh>=0&&at<n;sh-=8)a[at++]=(x>>>sh)&255;}return a;}
+ const expected=new Map(bodyIndex.records.map(r=>[r.identity.git_blob,r])),seen=new Set();let bytes=0,roles=0,binary=0;
+ for(let j=0;j<6;j++){const b=parts[j];ck(b.part_index===j&&b.part_count===6,"body part order "+j);for(const r of b.complete_records){const raw=r.encoding==="utf-8"?H.utf8(r.complete_body):r.encoding==="base64"?decode64(r.complete_body):null;ck(raw!==null,"known encoding "+r.identity.git_blob);const p=H.identity(raw);ck(eqPin(p,r.identity),"complete original body "+r.identity.git_blob);ck(!seen.has(p.git_blob)&&expected.has(p.git_blob),"unique body domain "+p.git_blob);ck(JSON.stringify(expected.get(p.git_blob).original_paths)===JSON.stringify(r.original_paths),"complete original path roles "+p.git_blob);seen.add(p.git_blob);bytes+=p.bytes;roles+=r.original_paths.length;binary+=r.encoding==="base64"?1:0;}}
+ ck(seen.size===611&&roles===672&&bytes===13578562,"whole independent original byte domain");
+ ck(S.accepted_base.commit===current.commit&&S.accepted_base.tree===current.tree,"genuine accepted base");
+ ck(JSON.stringify(S.ordered_parents)===JSON.stringify([current.commit,"e768c5b48702faa91f19655cfb655d4b40c98bc8"]),"preserved current and original ancestry");
+ return{schema:"p196-main32-root-independent-body-review-v1",checks,totals:{bodies:seen.size,roles,bytes,binary},native_execution:null,archive_member_extraction:null,qualification:"Root independently decoded and hashed all 611 complete original bodies; base64 carrier whitespace is ignored only for decoding. Opaque archive bytes are preserved without new member extraction or proof acceptance."};
+};

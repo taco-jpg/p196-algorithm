@@ -1,0 +1,396 @@
+{
+  "schema": "p196.test-discovery.workflow-selector-correction.v1",
+  "pairs": [
+    {
+      "role": "workflow/infrastructure-probe.yml",
+      "unit": "UTF8 bytes; exactly three operative YAML pin triples",
+      "before": {
+        "identity": {
+          "bytes": 5647,
+          "sha256": "5ffb233ebcd670d8a2512c9b4d438402b298213fc58679bb386bbba9512ab9ee",
+          "git_blob": "925036ed3bd5ea0e0b608a870c3a2b09b1a5f053"
+        },
+        "complete_utf8": "name: Fixed source-bound unittest discovery\non:\n  push:\n    branches: [maintenance/subject-migration-test-discovery301]\npermissions:\n  contents: write\nconcurrency:\n  group: subject-migration-test-discovery301\n  cancel-in-progress: false\njobs:\n  fixed-test-discovery:\n    runs-on: ubuntu-24.04\n    timeout-minutes: 20\n    env:\n      P196_SOURCE_PIN: '__ROOT_SOURCE_PIN_JSON__'\n      P196_INPUT_PIN: '__ROOT_INPUT_PIN_JSON__'\n      P196_AUTHORITY_PIN: '__ROOT_AUTHORITY_PIN_JSON__'\n      P196_MANIFEST_PIN: '{\"bytes\":4474,\"git_blob\":\"710326a7f302f03e87c1d3c1fe9f20224933607c\",\"sha256\":\"cc0b3973f2e7722cd8a7b409abef5cfa2fc1e4608c46b5aaed81503e8d7acc88\"}'\n      P196_RUNNER_PIN: '{\"bytes\":41928,\"git_blob\":\"8d1723fbbbd0ca244c89153d870292e5fd1e8987\",\"sha256\":\"e4b88fa28ccbff371f3da8fb2bef3ea74603d2e3ae5af9d7fd9852fa65fd8bf8\"}'\n      P196_PUBLISHER_PIN: '{\"bytes\":16969,\"git_blob\":\"9f46bb1ecac7792d7e6673c3cd441401beaa25d2\",\"sha256\":\"84b5053fdf33ee267f7c93bd9b512492938adf022b8cbb285d04fce2689158b7\"}'\n    steps:\n      - name: Checkout exact minimal controller\n        id: checkout-control\n        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262\n        timeout-minutes: 2\n        with:\n          repository: taco-jpg/p196-algorithm\n          ref: ${{ github.sha }}\n          path: controller\n          persist-credentials: false\n          fetch-depth: 1\n          fetch-tags: false\n          submodules: false\n          lfs: false\n          show-progress: false\n      - name: Authenticate exact controls and original discovery programs\n        id: authorize\n        timeout-minutes: 2\n        env:\n          P196_RUN_ROOT: ${{ runner.temp }}/p196-test-discovery-${{ github.run_id }}-1\n        shell: bash\n        run: |\n          set -euo pipefail\n          python3 -I -B - <<'PY'\n          import hashlib, json, os, pathlib, stat\n          p = pathlib.Path(os.environ['GITHUB_WORKSPACE']) / 'controller/control/run.py'\n          s = p.lstat()\n          assert stat.S_ISREG(s.st_mode) and s.st_nlink == 1 and s.st_size <= 1048576\n          assert not any(x.is_symlink() for x in (p, *p.parents))\n          raw = p.read_bytes()\n          actual = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),\n                        git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest())\n          assert actual == json.loads(os.environ['P196_RUNNER_PIN'])\n          PY\n          python3 -I -B \"$GITHUB_WORKSPACE/controller/control/run.py\" authorize --controller \"$GITHUB_WORKSPACE/controller\" --source-cut \"$GITHUB_WORKSPACE/source-cut\" --run-root \"$P196_RUN_ROOT\"\n      - name: Materialize only the exact selected tools subtree\n        id: source-cut\n        if: ${{ steps.authorize.outcome == 'success' }}\n        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262\n        timeout-minutes: 3\n        with:\n          repository: taco-jpg/p196-algorithm\n          ref: __ROOT_SNAPSHOT_COMMIT__\n          path: source-cut\n          persist-credentials: false\n          fetch-depth: 1\n          fetch-tags: false\n          submodules: false\n          lfs: false\n          show-progress: false\n          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n            /tools/**\n      - name: Collect exact IDs and confirm the interpreter under fixed bounds\n        id: execute\n        if: ${{ always() && !cancelled() && steps.authorize.outcome == 'success' }}\n        timeout-minutes: 9\n        env:\n          P196_RUN_ROOT: ${{ runner.temp }}/p196-test-discovery-${{ github.run_id }}-1\n        shell: bash\n        run: |\n          set -euo pipefail\n          python3 -I -B - <<'PY'\n          import hashlib, json, os, pathlib, stat\n          p = pathlib.Path(os.environ['GITHUB_WORKSPACE']) / 'controller/control/run.py'\n          s = p.lstat()\n          assert stat.S_ISREG(s.st_mode) and s.st_nlink == 1 and s.st_size <= 1048576\n          assert not any(x.is_symlink() for x in (p, *p.parents))\n          raw = p.read_bytes()\n          actual = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),\n                        git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest())\n          assert actual == json.loads(os.environ['P196_RUNNER_PIN'])\n          PY\n          python3 -I -B \"$GITHUB_WORKSPACE/controller/control/run.py\" execute --controller \"$GITHUB_WORKSPACE/controller\" --source-cut \"$GITHUB_WORKSPACE/source-cut\" --run-root \"$P196_RUN_ROOT\"\n      - name: Publish complete finite evidence as immutable Git blobs\n        id: publish\n        if: ${{ always() && steps.checkout-control.outcome == 'success' }}\n        timeout-minutes: 4\n        env:\n          P196_RUN_ROOT: ${{ runner.temp }}/p196-test-discovery-${{ github.run_id }}-1\n          P196_GIT_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n        shell: bash\n        run: |\n          set -euo pipefail\n          python3 -I -B - <<'PY'\n          import hashlib, json, os, pathlib, stat\n          p = pathlib.Path(os.environ['GITHUB_WORKSPACE']) / 'controller/control/publish.py'\n          s = p.lstat()\n          assert stat.S_ISREG(s.st_mode) and s.st_nlink == 1 and s.st_size <= 1048576\n          assert not any(x.is_symlink() for x in (p, *p.parents))\n          raw = p.read_bytes()\n          actual = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),\n                        git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest())\n          assert actual == json.loads(os.environ['P196_PUBLISHER_PIN'])\n          PY\n          python3 -I -B \"$GITHUB_WORKSPACE/controller/control/publish.py\" --controller \"$GITHUB_WORKSPACE/controller\" --run-root \"$P196_RUN_ROOT\"\n"
+      },
+      "after": {
+        "identity": {
+          "bytes": 5647,
+          "sha256": "06e348c9a186e87594ce1aeeb4255fdbe7f60315920a23b9d84a8ec321f162a8",
+          "git_blob": "2f554752b5d351ed92a18d1c99293dc30c2c8538"
+        },
+        "complete_utf8": "name: Fixed source-bound unittest discovery\non:\n  push:\n    branches: [maintenance/subject-migration-test-discovery301]\npermissions:\n  contents: write\nconcurrency:\n  group: subject-migration-test-discovery301\n  cancel-in-progress: false\njobs:\n  fixed-test-discovery:\n    runs-on: ubuntu-24.04\n    timeout-minutes: 20\n    env:\n      P196_SOURCE_PIN: '__ROOT_SOURCE_PIN_JSON__'\n      P196_INPUT_PIN: '__ROOT_INPUT_PIN_JSON__'\n      P196_AUTHORITY_PIN: '__ROOT_AUTHORITY_PIN_JSON__'\n      P196_MANIFEST_PIN: '{\"bytes\":4474,\"git_blob\":\"76249a09f2451a8846652931e60139c8d6b3a01c\",\"sha256\":\"266fee0d2b6ebb525bcaec91718a6ce8cd28a6d543d3c30e233920d3c83a3968\"}'\n      P196_RUNNER_PIN: '{\"bytes\":41928,\"git_blob\":\"ad6ac8b18a2b9f1895132103a0f3cc8c391e476f\",\"sha256\":\"6eb3138ce7d7ed0321629b9e0e0266096979c1a6b97178ac930f405d857a656d\"}'\n      P196_PUBLISHER_PIN: '{\"bytes\":16969,\"git_blob\":\"22164d643e9f8daba98e144e9b77c21ea9065ea6\",\"sha256\":\"a0fc332ffdd347e947da8315a36d8a46caf478c7e2ea9de71328c016f20f3306\"}'\n    steps:\n      - name: Checkout exact minimal controller\n        id: checkout-control\n        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262\n        timeout-minutes: 2\n        with:\n          repository: taco-jpg/p196-algorithm\n          ref: ${{ github.sha }}\n          path: controller\n          persist-credentials: false\n          fetch-depth: 1\n          fetch-tags: false\n          submodules: false\n          lfs: false\n          show-progress: false\n      - name: Authenticate exact controls and original discovery programs\n        id: authorize\n        timeout-minutes: 2\n        env:\n          P196_RUN_ROOT: ${{ runner.temp }}/p196-test-discovery-${{ github.run_id }}-1\n        shell: bash\n        run: |\n          set -euo pipefail\n          python3 -I -B - <<'PY'\n          import hashlib, json, os, pathlib, stat\n          p = pathlib.Path(os.environ['GITHUB_WORKSPACE']) / 'controller/control/run.py'\n          s = p.lstat()\n          assert stat.S_ISREG(s.st_mode) and s.st_nlink == 1 and s.st_size <= 1048576\n          assert not any(x.is_symlink() for x in (p, *p.parents))\n          raw = p.read_bytes()\n          actual = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),\n                        git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest())\n          assert actual == json.loads(os.environ['P196_RUNNER_PIN'])\n          PY\n          python3 -I -B \"$GITHUB_WORKSPACE/controller/control/run.py\" authorize --controller \"$GITHUB_WORKSPACE/controller\" --source-cut \"$GITHUB_WORKSPACE/source-cut\" --run-root \"$P196_RUN_ROOT\"\n      - name: Materialize only the exact selected tools subtree\n        id: source-cut\n        if: ${{ steps.authorize.outcome == 'success' }}\n        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262\n        timeout-minutes: 3\n        with:\n          repository: taco-jpg/p196-algorithm\n          ref: __ROOT_SNAPSHOT_COMMIT__\n          path: source-cut\n          persist-credentials: false\n          fetch-depth: 1\n          fetch-tags: false\n          submodules: false\n          lfs: false\n          show-progress: false\n          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n            /tools/**\n      - name: Collect exact IDs and confirm the interpreter under fixed bounds\n        id: execute\n        if: ${{ always() && !cancelled() && steps.authorize.outcome == 'success' }}\n        timeout-minutes: 9\n        env:\n          P196_RUN_ROOT: ${{ runner.temp }}/p196-test-discovery-${{ github.run_id }}-1\n        shell: bash\n        run: |\n          set -euo pipefail\n          python3 -I -B - <<'PY'\n          import hashlib, json, os, pathlib, stat\n          p = pathlib.Path(os.environ['GITHUB_WORKSPACE']) / 'controller/control/run.py'\n          s = p.lstat()\n          assert stat.S_ISREG(s.st_mode) and s.st_nlink == 1 and s.st_size <= 1048576\n          assert not any(x.is_symlink() for x in (p, *p.parents))\n          raw = p.read_bytes()\n          actual = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),\n                        git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest())\n          assert actual == json.loads(os.environ['P196_RUNNER_PIN'])\n          PY\n          python3 -I -B \"$GITHUB_WORKSPACE/controller/control/run.py\" execute --controller \"$GITHUB_WORKSPACE/controller\" --source-cut \"$GITHUB_WORKSPACE/source-cut\" --run-root \"$P196_RUN_ROOT\"\n      - name: Publish complete finite evidence as immutable Git blobs\n        id: publish\n        if: ${{ always() && steps.checkout-control.outcome == 'success' }}\n        timeout-minutes: 4\n        env:\n          P196_RUN_ROOT: ${{ runner.temp }}/p196-test-discovery-${{ github.run_id }}-1\n          P196_GIT_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n        shell: bash\n        run: |\n          set -euo pipefail\n          python3 -I -B - <<'PY'\n          import hashlib, json, os, pathlib, stat\n          p = pathlib.Path(os.environ['GITHUB_WORKSPACE']) / 'controller/control/publish.py'\n          s = p.lstat()\n          assert stat.S_ISREG(s.st_mode) and s.st_nlink == 1 and s.st_size <= 1048576\n          assert not any(x.is_symlink() for x in (p, *p.parents))\n          raw = p.read_bytes()\n          actual = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),\n                        git_blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest())\n          assert actual == json.loads(os.environ['P196_PUBLISHER_PIN'])\n          PY\n          python3 -I -B \"$GITHUB_WORKSPACE/controller/control/publish.py\" --controller \"$GITHUB_WORKSPACE/controller\" --run-root \"$P196_RUN_ROOT\"\n"
+      },
+      "forward": [
+        {
+          "path": "/env/P196_MANIFEST_PIN",
+          "offset_utf8": 506,
+          "before": "{\"bytes\":4474,\"git_blob\":\"710326a7f302f03e87c1d3c1fe9f20224933607c\",\"sha256\":\"cc0b3973f2e7722cd8a7b409abef5cfa2fc1e4608c46b5aaed81503e8d7acc88\"}",
+          "after": "{\"bytes\":4474,\"git_blob\":\"76249a09f2451a8846652931e60139c8d6b3a01c\",\"sha256\":\"266fee0d2b6ebb525bcaec91718a6ce8cd28a6d543d3c30e233920d3c83a3968\"}"
+        },
+        {
+          "path": "/env/P196_RUNNER_PIN",
+          "offset_utf8": 676,
+          "before": "{\"bytes\":41928,\"git_blob\":\"8d1723fbbbd0ca244c89153d870292e5fd1e8987\",\"sha256\":\"e4b88fa28ccbff371f3da8fb2bef3ea74603d2e3ae5af9d7fd9852fa65fd8bf8\"}",
+          "after": "{\"bytes\":41928,\"git_blob\":\"ad6ac8b18a2b9f1895132103a0f3cc8c391e476f\",\"sha256\":\"6eb3138ce7d7ed0321629b9e0e0266096979c1a6b97178ac930f405d857a656d\"}"
+        },
+        {
+          "path": "/env/P196_PUBLISHER_PIN",
+          "offset_utf8": 850,
+          "before": "{\"bytes\":16969,\"git_blob\":\"9f46bb1ecac7792d7e6673c3cd441401beaa25d2\",\"sha256\":\"84b5053fdf33ee267f7c93bd9b512492938adf022b8cbb285d04fce2689158b7\"}",
+          "after": "{\"bytes\":16969,\"git_blob\":\"22164d643e9f8daba98e144e9b77c21ea9065ea6\",\"sha256\":\"a0fc332ffdd347e947da8315a36d8a46caf478c7e2ea9de71328c016f20f3306\"}"
+        }
+      ],
+      "inverse": [
+        {
+          "path": "/env/P196_PUBLISHER_PIN",
+          "offset_utf8": 850,
+          "before": "{\"bytes\":16969,\"git_blob\":\"22164d643e9f8daba98e144e9b77c21ea9065ea6\",\"sha256\":\"a0fc332ffdd347e947da8315a36d8a46caf478c7e2ea9de71328c016f20f3306\"}",
+          "after": "{\"bytes\":16969,\"git_blob\":\"9f46bb1ecac7792d7e6673c3cd441401beaa25d2\",\"sha256\":\"84b5053fdf33ee267f7c93bd9b512492938adf022b8cbb285d04fce2689158b7\"}"
+        },
+        {
+          "path": "/env/P196_RUNNER_PIN",
+          "offset_utf8": 676,
+          "before": "{\"bytes\":41928,\"git_blob\":\"ad6ac8b18a2b9f1895132103a0f3cc8c391e476f\",\"sha256\":\"6eb3138ce7d7ed0321629b9e0e0266096979c1a6b97178ac930f405d857a656d\"}",
+          "after": "{\"bytes\":41928,\"git_blob\":\"8d1723fbbbd0ca244c89153d870292e5fd1e8987\",\"sha256\":\"e4b88fa28ccbff371f3da8fb2bef3ea74603d2e3ae5af9d7fd9852fa65fd8bf8\"}"
+        },
+        {
+          "path": "/env/P196_MANIFEST_PIN",
+          "offset_utf8": 506,
+          "before": "{\"bytes\":4474,\"git_blob\":\"76249a09f2451a8846652931e60139c8d6b3a01c\",\"sha256\":\"266fee0d2b6ebb525bcaec91718a6ce8cd28a6d543d3c30e233920d3c83a3968\"}",
+          "after": "{\"bytes\":4474,\"git_blob\":\"710326a7f302f03e87c1d3c1fe9f20224933607c\",\"sha256\":\"cc0b3973f2e7722cd8a7b409abef5cfa2fc1e4608c46b5aaed81503e8d7acc88\"}"
+        }
+      ]
+    },
+    {
+      "role": "contracts/runtime-contract.json",
+      "unit": "UTF8 bytes; sequential exact JSON value edits",
+      "before": {
+        "identity": {
+          "bytes": 11211,
+          "sha256": "c71e2df467691903fec96c6a7010db785cf7eedec7c0323b15fe9d75aa752e47",
+          "git_blob": "b7dca76ec4d0bb407641183511bc616e77ab5c7f"
+        },
+        "complete_utf8": "{\"actual\":{\"Final11_successor\":null,\"Python\":null,\"controller\":null,\"count\":null,\"grant\":null,\"independent_DATA_review\":null,\"native\":null,\"ordered_ids\":null,\"run\":null,\"snapshot\":null},\"controller\":{\"actual_commit\":null,\"actual_tree\":null,\"authority\":null,\"branch\":\"maintenance/subject-migration-test-discovery301\",\"first_created_push\":{\"after\":\"Actual controller SHA\",\"attempt\":1,\"before\":\"0000000000000000000000000000000000000000\",\"created\":true,\"deleted\":false,\"forced\":false},\"leaves\":[\".github/workflows/infrastructure-probe.yml\",\"control/run.py\",\"control/publish.py\",\"control/manifest.json\",\"control/subjects.json\",\"control/Root-SOURCE.json\",\"control/Root-INPUT.json\",\"control/Root-AUTHORITY.json\"],\"parent\":\"1f1939907a2da3fd91bcda1b6eea56559753484d\",\"render_tokens\":[{\"encoding\":\"Compact sorted JSON triple; complete workflow inverse required\",\"occurrences\":1,\"token\":\"__ROOT_SOURCE_PIN_JSON__\",\"value\":null},{\"encoding\":\"Compact sorted JSON triple; complete workflow inverse required\",\"occurrences\":1,\"token\":\"__ROOT_INPUT_PIN_JSON__\",\"value\":null},{\"encoding\":\"Compact sorted JSON triple; complete workflow inverse required\",\"occurrences\":1,\"token\":\"__ROOT_AUTHORITY_PIN_JSON__\",\"value\":null},{\"encoding\":\"Exact 40-character lowercase commit from genuine INPUT.source_cut.commit\",\"occurrences\":1,\"token\":\"__ROOT_SNAPSHOT_COMMIT__\",\"value\":null}],\"repository\":\"taco-jpg/p196-algorithm\"},\"environment\":{\"dynamic\":[\"Exclusive per-child HOME\",\"Exclusive per-child TMPDIR\"],\"inheritance\":\"No other inherited child environment; no token or Git credential. Exact child argv uses -B -c, never -I.\",\"set\":{\"GIT_CONFIG_NOSYSTEM\":\"1\",\"GIT_NO_LAZY_FETCH\":\"1\",\"GIT_NO_REPLACE_OBJECTS\":\"1\",\"GIT_OPTIONAL_LOCKS\":\"0\",\"GIT_TERMINAL_PROMPT\":\"0\",\"LANG\":\"C.UTF-8\",\"LC_ALL\":\"C.UTF-8\",\"PATH\":\"/usr/local/bin:/usr/bin:/bin\",\"PYTHONDONTWRITEBYTECODE\":\"1\",\"PYTHONOPTIMIZE\":\"0\",\"TZ\":\"UTC\"}},\"manifest\":{\"bytes\":4474,\"git_blob\":\"76249a09f2451a8846652931e60139c8d6b3a01c\",\"sha256\":\"266fee0d2b6ebb525bcaec91718a6ce8cd28a6d543d3c30e233920d3c83a3968\"},\"original_programs\":[{\"identity\":{\"bytes\":1354,\"git_blob\":\"83edf3f2a5303e0a65cd0964aec24d8224b592d7\",\"sha256\":\"cbb8659bede2a509c1ec15b6e80e8efa32a2fd3423dfaa371738e58bf5d4fbeb\"},\"path\":\"measurement/exact-final11-discovery.py\",\"provenance\":{\"constant\":\"DISCOVERY_CODE\",\"end_byte\":148818,\"no_source_edit\":true,\"source\":{\"bytes\":184981,\"git_blob\":\"e368799ef6a07a7dcb2e69b2c2bb0f0e01a8b487\",\"sha256\":\"f8e68185a4e85915d59c74c65796889937981f21861f7397b673f44eb89e926c\"},\"start_byte\":147464}},{\"identity\":{\"bytes\":269,\"git_blob\":\"b959bfde6ec1640dcc01734f5c4fc891c4f722ef\",\"sha256\":\"5ad57e57d99a5f60df662416374b78576bf2d8a0d5d27921843f146b523ab561\"},\"path\":\"measurement/exact-final11-interpreter.py\",\"provenance\":{\"constant\":\"INTERPRETER_CODE\",\"end_byte\":149114,\"no_source_edit\":true,\"source\":{\"bytes\":184981,\"git_blob\":\"e368799ef6a07a7dcb2e69b2c2bb0f0e01a8b487\",\"sha256\":\"f8e68185a4e85915d59c74c65796889937981f21861f7397b673f44eb89e926c\"},\"start_byte\":148845}}],\"outcome_contract\":[\"Discovery and interpreter source strings are byte-exact extractions from the accepted Final11 core, including both boundary newlines. The literal968 predicate is unchanged.\",\"Each phase retains complete separate raw stdout/stderr, actual returncode, overflow/timeouts/signals, cleanup and source identities. The existing capture_passed predicate still requires zero exit.\",\"Exactly968 valid unique IDs with no imports/skips/errors requires status passed/exit0. A different valid positive count requires status failed/exit1/capture_passed false, while a separate measurement_complete field may be true.\",\"The complete ordered IDs occur in the entire discovery.stdout JSON; no tail parsing, clipping or copied synthetic count is accepted. Its full-file triple and ordered-ID triple bind the receipt.\",\"Interpreter runs independently of a clean count mismatch. Imports, skips, duplicate IDs, malformed output, partial streams, unexpected exit, changed source/runtime, timeout or incomplete cleanup invalidate count adoption.\",\"Overall runner and publisher exit1 on the original count mismatch. Complete Git custody can still succeed independently; delivery success is never test/native/Final11 acceptance.\",\"The original tests_executed_by_probe=0 means no test runner is called by the exact program. Python import and load_tests hook behavior must be reviewed in the final immutable source; it is not a blanket assertion that imports execute no code.\"],\"owned_source_fixtures\":{\"actual_Python\":null,\"identity\":{\"bytes\":10298,\"git_blob\":\"203d6a6b844810d66b6ba70d0ad35a4f51890c6d\",\"sha256\":\"97b14b9df94ba171ef24a4f9c949cf4f77c8e50bd1a5b81e2de06bf44b85266f\"},\"methods\":[\"test_01_exact_968_is_collection_only\",\"test_02_other_count_retains_failure_and_complete_ids\",\"test_03_incomplete_stream_exit_and_cleanup_reject\",\"test_04_duplicates_skips_imports_and_extra_output_reject\",\"test_05_exact_interpreter_and_original_flags_required\",\"test_06_complete_tree_128_129_and_null_review_boundaries\",\"test_07_path_mode_identity_and_file_size_reject\",\"test_08_raw_root_is_whole_typed_sorted_and_complete\",\"test_09_real_files_require_modes_no_extra_and_no_symlink\",\"test_10_full_identity_mutation_and_missing_file_reject\"],\"path\":\"tests/test_discovery_controller.py\",\"qualification\":\"Ten new source-only cases, not a rerun of the old11/14/17 suites; no Python fixture result is claimed.\",\"selected_controller_phase\":false},\"predecessor\":{\"Root_runtime_adoption\":{\"bytes\":11939,\"git_blob\":\"917b54f71ed3dab5d5af74a1f13ed422ad767585\",\"sha256\":\"7decd6cdb4c3b9baecd16fffa96ee93d626418b14d34d81361cbe16222c9924f\"},\"actual_runtime\":{\"bytes\":335087,\"git_blob\":\"e73ea7869ae15ffa6469d3e11007ce82df0d49c8\",\"sha256\":\"aabd95412f462713a710474dddf5ce59816cb8f98a7c9eb0f041768257cf4afc\"},\"base\":{\"bytes\":1590491,\"git_blob\":\"4b10459d9fb56089361bc49a0be875363e1ad3b3\",\"sha256\":\"b3365988167adf3568576591171d8394bd743a7b5e0736b2879996a799af2553\"},\"reuse_scope\":\"R1 process/stream/publication mechanisms at exact source bodies only; its42 fixtures and owner-map result give no execution credit to this new source.\",\"source\":{\"bytes\":585735,\"git_blob\":\"7f2c96321acda5457ca83ff09408e7ab29249692\",\"sha256\":\"73877e8f9bb10d4d0fdf5d2e2b10b528b5d9361527f2c667ebd4f605057bfe77\"}},\"proposal\":{\"bytes\":20930,\"git_blob\":\"4d81f88881d8f4ea6c27907772e2282050bbbd97\",\"sha256\":\"00350af7f57b4281d999f132ae896fb45f7844015e2d242be558a1d87d9ecb16\"},\"publication\":{\"commit_writes\":0,\"complete_readbacks\":\"Git create201 plus expectedSHA is only producer custody. Root must fetch every reported blob and whole receipt before independent DATA acceptance.\",\"endpoint\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs\",\"failure\":\"Missing/invalid/extra outputs, failed phase, overflow, incomplete publication or receipt creation keeps nonzero job outcome; partial created identities remain in custody receipt.\",\"ordinary_job_token\":\"Publisher step only; never child environment\",\"output_whitelist\":[\"Root-SOURCE.json\",\"Root-INPUT.json\",\"Root-AUTHORITY.json\",\"authorization.json\",\"preflight.json\",\"discovery.stdout\",\"discovery.stderr\",\"discovery.receipt.json\",\"interpreter.stdout\",\"interpreter.stderr\",\"interpreter.receipt.json\",\"source-after.json\",\"run-summary.json\"],\"post_blob_body_unchanged\":true,\"redirects\":0,\"ref_writes\":0,\"retries\":0},\"publisher\":{\"bytes\":16969,\"git_blob\":\"22164d643e9f8daba98e144e9b77c21ea9065ea6\",\"sha256\":\"a0fc332ffdd347e947da8315a36d8a46caf478c7e2ea9de71328c016f20f3306\"},\"resource_scope\":{\"actual_success_posts\":14,\"caps\":{\"child_AS\":1073741824,\"child_FSIZE\":1048576,\"child_stack\":67108864,\"discovery_phase_seconds\":60,\"each_child_stream\":1048576,\"each_selected_phase_cleanup_seconds\":20,\"fixture_total_with_cleanup\":50,\"git_metadata_stream\":8192,\"interpreter_phase_seconds\":60,\"owner_probe_total_with_cleanup\":200,\"publisher_CPU\":[60,61],\"publisher_HTTP_observation\":16384,\"publisher_HTTP_timeout\":8,\"publisher_aggregate_decoded\":12582912,\"publisher_complete_stdout\":1048576,\"publisher_custody_receipt\":524288,\"publisher_each_file\":1048576,\"publisher_output_files\":20,\"publisher_output_reserve_at\":160,\"publisher_request_JSON\":2097152,\"publisher_response\":8192,\"publisher_selected_response_headers\":2048,\"publisher_wall\":180,\"runner_authorize_wall\":90,\"runner_execute_wall\":480,\"selected_phase_total_seconds\":160},\"maximum_posts\":21,\"selected_outputs\":13,\"selected_source_aggregate_bytes\":55123794,\"selected_source_files\":128,\"selected_source_per_file\":1048576,\"source_scope\":\"The tools snapshot replaces the former55,123,794-byte original map input. The1MiB stream cap is the reused R1 profile, stricter than the original Final11 64MiB cap; neither cap is widened. Both selected programs receive60s wall plus10s TERM and10s reap, each CPU60/61; they fit within the existing200s phase envelope and480s supervisor bound.\"},\"runner\":{\"bytes\":41928,\"git_blob\":\"ad6ac8b18a2b9f1895132103a0f3cc8c391e476f\",\"sha256\":\"6eb3138ce7d7ed0321629b9e0e0266096979c1a6b97178ac930f405d857a656d\"},\"schema\":\"p196.test-discovery.runtime-contract.v1\",\"selected_phases\":[{\"cpu\":60,\"name\":\"discovery\",\"program\":\"measurement/exact-final11-discovery.py\",\"reap\":10,\"term\":10,\"wall\":60},{\"cpu\":60,\"name\":\"interpreter\",\"program\":\"measurement/exact-final11-interpreter.py\",\"reap\":10,\"term\":10,\"wall\":60}],\"source_binding\":[\"Root must fill a genuine INPUT with exactly one adopted final commit/tree, complete tools subtree hash and every tools file/mode/full triple; all Main32/Main33 and import-closure review pins are mandatory.\",\"Complete sorted inventory is limited to128 regular files,1MiB each, aggregate55,123,794 bytes. Relative inventory reconstructs the exact tools raw tree. A complete raw root read authenticates its membership under the actual commit tree.\",\"Only tools/** is sparsely materialized. No map, Lean, native evidence, accounting data or full research materialization is requested. Repository commit/root objects and complete tools files are verified before and after.\",\"The final reviewed import/data/config closure must establish that this tools-only materialization covers the original discover('tools',pattern='test_*.py') imports. Unknown tail selection or external import-time dependency blocks activation and count adoption.\",\"All selected source files are regular, nonsymlink and single-link, with exact modes and whole identities. Read-only permissions precede children; complete before/after file inventories and commit/root authentication reject mutation.\",\"The actual Python binary is wholly hashed before children, bound to the same resolved PATH python3 alias and version, then rehashed after. Its observed identity remains a future Final11 runtime join, not an invented preissued value.\"],\"status\":\"SOURCE_ONLY_FINAL_SNAPSHOT_AND_CONTROLS_UNBOUND\",\"subjects\":{\"bytes\":2780,\"git_blob\":\"4c880ce369a0cc2db14ff75fb38756ad0c24fd0f\",\"sha256\":\"92489488d2b0d6f1e349e3dbb9fd434f27eeb66da05050f24e7074ab5485ef4a\"},\"templates\":{\"bytes\":3898,\"git_blob\":\"35e44808b3cfe90bc5648c7077622b8e70053890\",\"sha256\":\"a5ae930d94a6e684e48fd9a9bbcee84d118b37a8b4ff3d72aa4146e72a4cd34c\"},\"workflow\":{\"bytes\":5647,\"git_blob\":\"925036ed3bd5ea0e0b608a870c3a2b09b1a5f053\",\"sha256\":\"5ffb233ebcd670d8a2512c9b4d438402b298213fc58679bb386bbba9512ab9ee\"}}\n"
+      },
+      "after": {
+        "identity": {
+          "bytes": 11211,
+          "sha256": "056099ccadd0a41ff545fe331f7ec44935042c5bde859d723e8977b7a1f42520",
+          "git_blob": "2730dc317ac8a5c056494a0306c6d08f61db62df"
+        },
+        "complete_utf8": "{\"actual\":{\"Final11_successor\":null,\"Python\":null,\"controller\":null,\"count\":null,\"grant\":null,\"independent_DATA_review\":null,\"native\":null,\"ordered_ids\":null,\"run\":null,\"snapshot\":null},\"controller\":{\"actual_commit\":null,\"actual_tree\":null,\"authority\":null,\"branch\":\"maintenance/subject-migration-test-discovery301\",\"first_created_push\":{\"after\":\"Actual controller SHA\",\"attempt\":1,\"before\":\"0000000000000000000000000000000000000000\",\"created\":true,\"deleted\":false,\"forced\":false},\"leaves\":[\".github/workflows/infrastructure-probe.yml\",\"control/run.py\",\"control/publish.py\",\"control/manifest.json\",\"control/subjects.json\",\"control/Root-SOURCE.json\",\"control/Root-INPUT.json\",\"control/Root-AUTHORITY.json\"],\"parent\":\"1f1939907a2da3fd91bcda1b6eea56559753484d\",\"render_tokens\":[{\"encoding\":\"Compact sorted JSON triple; complete workflow inverse required\",\"occurrences\":1,\"token\":\"__ROOT_SOURCE_PIN_JSON__\",\"value\":null},{\"encoding\":\"Compact sorted JSON triple; complete workflow inverse required\",\"occurrences\":1,\"token\":\"__ROOT_INPUT_PIN_JSON__\",\"value\":null},{\"encoding\":\"Compact sorted JSON triple; complete workflow inverse required\",\"occurrences\":1,\"token\":\"__ROOT_AUTHORITY_PIN_JSON__\",\"value\":null},{\"encoding\":\"Exact 40-character lowercase commit from genuine INPUT.source_cut.commit\",\"occurrences\":1,\"token\":\"__ROOT_SNAPSHOT_COMMIT__\",\"value\":null}],\"repository\":\"taco-jpg/p196-algorithm\"},\"environment\":{\"dynamic\":[\"Exclusive per-child HOME\",\"Exclusive per-child TMPDIR\"],\"inheritance\":\"No other inherited child environment; no token or Git credential. Exact child argv uses -B -c, never -I.\",\"set\":{\"GIT_CONFIG_NOSYSTEM\":\"1\",\"GIT_NO_LAZY_FETCH\":\"1\",\"GIT_NO_REPLACE_OBJECTS\":\"1\",\"GIT_OPTIONAL_LOCKS\":\"0\",\"GIT_TERMINAL_PROMPT\":\"0\",\"LANG\":\"C.UTF-8\",\"LC_ALL\":\"C.UTF-8\",\"PATH\":\"/usr/local/bin:/usr/bin:/bin\",\"PYTHONDONTWRITEBYTECODE\":\"1\",\"PYTHONOPTIMIZE\":\"0\",\"TZ\":\"UTC\"}},\"manifest\":{\"bytes\":4474,\"git_blob\":\"76249a09f2451a8846652931e60139c8d6b3a01c\",\"sha256\":\"266fee0d2b6ebb525bcaec91718a6ce8cd28a6d543d3c30e233920d3c83a3968\"},\"original_programs\":[{\"identity\":{\"bytes\":1354,\"git_blob\":\"83edf3f2a5303e0a65cd0964aec24d8224b592d7\",\"sha256\":\"cbb8659bede2a509c1ec15b6e80e8efa32a2fd3423dfaa371738e58bf5d4fbeb\"},\"path\":\"measurement/exact-final11-discovery.py\",\"provenance\":{\"constant\":\"DISCOVERY_CODE\",\"end_byte\":148818,\"no_source_edit\":true,\"source\":{\"bytes\":184981,\"git_blob\":\"e368799ef6a07a7dcb2e69b2c2bb0f0e01a8b487\",\"sha256\":\"f8e68185a4e85915d59c74c65796889937981f21861f7397b673f44eb89e926c\"},\"start_byte\":147464}},{\"identity\":{\"bytes\":269,\"git_blob\":\"b959bfde6ec1640dcc01734f5c4fc891c4f722ef\",\"sha256\":\"5ad57e57d99a5f60df662416374b78576bf2d8a0d5d27921843f146b523ab561\"},\"path\":\"measurement/exact-final11-interpreter.py\",\"provenance\":{\"constant\":\"INTERPRETER_CODE\",\"end_byte\":149114,\"no_source_edit\":true,\"source\":{\"bytes\":184981,\"git_blob\":\"e368799ef6a07a7dcb2e69b2c2bb0f0e01a8b487\",\"sha256\":\"f8e68185a4e85915d59c74c65796889937981f21861f7397b673f44eb89e926c\"},\"start_byte\":148845}}],\"outcome_contract\":[\"Discovery and interpreter source strings are byte-exact extractions from the accepted Final11 core, including both boundary newlines. The literal968 predicate is unchanged.\",\"Each phase retains complete separate raw stdout/stderr, actual returncode, overflow/timeouts/signals, cleanup and source identities. The existing capture_passed predicate still requires zero exit.\",\"Exactly968 valid unique IDs with no imports/skips/errors requires status passed/exit0. A different valid positive count requires status failed/exit1/capture_passed false, while a separate measurement_complete field may be true.\",\"The complete ordered IDs occur in the entire discovery.stdout JSON; no tail parsing, clipping or copied synthetic count is accepted. Its full-file triple and ordered-ID triple bind the receipt.\",\"Interpreter runs independently of a clean count mismatch. Imports, skips, duplicate IDs, malformed output, partial streams, unexpected exit, changed source/runtime, timeout or incomplete cleanup invalidate count adoption.\",\"Overall runner and publisher exit1 on the original count mismatch. Complete Git custody can still succeed independently; delivery success is never test/native/Final11 acceptance.\",\"The original tests_executed_by_probe=0 means no test runner is called by the exact program. Python import and load_tests hook behavior must be reviewed in the final immutable source; it is not a blanket assertion that imports execute no code.\"],\"owned_source_fixtures\":{\"actual_Python\":null,\"identity\":{\"bytes\":10298,\"git_blob\":\"203d6a6b844810d66b6ba70d0ad35a4f51890c6d\",\"sha256\":\"97b14b9df94ba171ef24a4f9c949cf4f77c8e50bd1a5b81e2de06bf44b85266f\"},\"methods\":[\"test_01_exact_968_is_collection_only\",\"test_02_other_count_retains_failure_and_complete_ids\",\"test_03_incomplete_stream_exit_and_cleanup_reject\",\"test_04_duplicates_skips_imports_and_extra_output_reject\",\"test_05_exact_interpreter_and_original_flags_required\",\"test_06_complete_tree_128_129_and_null_review_boundaries\",\"test_07_path_mode_identity_and_file_size_reject\",\"test_08_raw_root_is_whole_typed_sorted_and_complete\",\"test_09_real_files_require_modes_no_extra_and_no_symlink\",\"test_10_full_identity_mutation_and_missing_file_reject\"],\"path\":\"tests/test_discovery_controller.py\",\"qualification\":\"Ten new source-only cases, not a rerun of the old11/14/17 suites; no Python fixture result is claimed.\",\"selected_controller_phase\":false},\"predecessor\":{\"Root_runtime_adoption\":{\"bytes\":11939,\"git_blob\":\"917b54f71ed3dab5d5af74a1f13ed422ad767585\",\"sha256\":\"7decd6cdb4c3b9baecd16fffa96ee93d626418b14d34d81361cbe16222c9924f\"},\"actual_runtime\":{\"bytes\":335087,\"git_blob\":\"e73ea7869ae15ffa6469d3e11007ce82df0d49c8\",\"sha256\":\"aabd95412f462713a710474dddf5ce59816cb8f98a7c9eb0f041768257cf4afc\"},\"base\":{\"bytes\":1590491,\"git_blob\":\"4b10459d9fb56089361bc49a0be875363e1ad3b3\",\"sha256\":\"b3365988167adf3568576591171d8394bd743a7b5e0736b2879996a799af2553\"},\"reuse_scope\":\"R1 process/stream/publication mechanisms at exact source bodies only; its42 fixtures and owner-map result give no execution credit to this new source.\",\"source\":{\"bytes\":585735,\"git_blob\":\"7f2c96321acda5457ca83ff09408e7ab29249692\",\"sha256\":\"73877e8f9bb10d4d0fdf5d2e2b10b528b5d9361527f2c667ebd4f605057bfe77\"}},\"proposal\":{\"bytes\":20930,\"git_blob\":\"4d81f88881d8f4ea6c27907772e2282050bbbd97\",\"sha256\":\"00350af7f57b4281d999f132ae896fb45f7844015e2d242be558a1d87d9ecb16\"},\"publication\":{\"commit_writes\":0,\"complete_readbacks\":\"Git create201 plus expectedSHA is only producer custody. Root must fetch every reported blob and whole receipt before independent DATA acceptance.\",\"endpoint\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs\",\"failure\":\"Missing/invalid/extra outputs, failed phase, overflow, incomplete publication or receipt creation keeps nonzero job outcome; partial created identities remain in custody receipt.\",\"ordinary_job_token\":\"Publisher step only; never child environment\",\"output_whitelist\":[\"Root-SOURCE.json\",\"Root-INPUT.json\",\"Root-AUTHORITY.json\",\"authorization.json\",\"preflight.json\",\"discovery.stdout\",\"discovery.stderr\",\"discovery.receipt.json\",\"interpreter.stdout\",\"interpreter.stderr\",\"interpreter.receipt.json\",\"source-after.json\",\"run-summary.json\"],\"post_blob_body_unchanged\":true,\"redirects\":0,\"ref_writes\":0,\"retries\":0},\"publisher\":{\"bytes\":16969,\"git_blob\":\"22164d643e9f8daba98e144e9b77c21ea9065ea6\",\"sha256\":\"a0fc332ffdd347e947da8315a36d8a46caf478c7e2ea9de71328c016f20f3306\"},\"resource_scope\":{\"actual_success_posts\":14,\"caps\":{\"child_AS\":1073741824,\"child_FSIZE\":1048576,\"child_stack\":67108864,\"discovery_phase_seconds\":60,\"each_child_stream\":1048576,\"each_selected_phase_cleanup_seconds\":20,\"fixture_total_with_cleanup\":50,\"git_metadata_stream\":8192,\"interpreter_phase_seconds\":60,\"owner_probe_total_with_cleanup\":200,\"publisher_CPU\":[60,61],\"publisher_HTTP_observation\":16384,\"publisher_HTTP_timeout\":8,\"publisher_aggregate_decoded\":12582912,\"publisher_complete_stdout\":1048576,\"publisher_custody_receipt\":524288,\"publisher_each_file\":1048576,\"publisher_output_files\":20,\"publisher_output_reserve_at\":160,\"publisher_request_JSON\":2097152,\"publisher_response\":8192,\"publisher_selected_response_headers\":2048,\"publisher_wall\":180,\"runner_authorize_wall\":90,\"runner_execute_wall\":480,\"selected_phase_total_seconds\":160},\"maximum_posts\":21,\"selected_outputs\":13,\"selected_source_aggregate_bytes\":55123794,\"selected_source_files\":128,\"selected_source_per_file\":1048576,\"source_scope\":\"The tools snapshot replaces the former55,123,794-byte original map input. The1MiB stream cap is the reused R1 profile, stricter than the original Final11 64MiB cap; neither cap is widened. Both selected programs receive60s wall plus10s TERM and10s reap, each CPU60/61; they fit within the existing200s phase envelope and480s supervisor bound.\"},\"runner\":{\"bytes\":41928,\"git_blob\":\"ad6ac8b18a2b9f1895132103a0f3cc8c391e476f\",\"sha256\":\"6eb3138ce7d7ed0321629b9e0e0266096979c1a6b97178ac930f405d857a656d\"},\"schema\":\"p196.test-discovery.runtime-contract.v1\",\"selected_phases\":[{\"cpu\":60,\"name\":\"discovery\",\"program\":\"measurement/exact-final11-discovery.py\",\"reap\":10,\"term\":10,\"wall\":60},{\"cpu\":60,\"name\":\"interpreter\",\"program\":\"measurement/exact-final11-interpreter.py\",\"reap\":10,\"term\":10,\"wall\":60}],\"source_binding\":[\"Root must fill a genuine INPUT with exactly one adopted final commit/tree, complete tools subtree hash and every tools file/mode/full triple; all Main32/Main33 and import-closure review pins are mandatory.\",\"Complete sorted inventory is limited to128 regular files,1MiB each, aggregate55,123,794 bytes. Relative inventory reconstructs the exact tools raw tree. A complete raw root read authenticates its membership under the actual commit tree.\",\"Only tools/** is sparsely materialized. No map, Lean, native evidence, accounting data or full research materialization is requested. Repository commit/root objects and complete tools files are verified before and after.\",\"The final reviewed import/data/config closure must establish that this tools-only materialization covers the original discover('tools',pattern='test_*.py') imports. Unknown tail selection or external import-time dependency blocks activation and count adoption.\",\"All selected source files are regular, nonsymlink and single-link, with exact modes and whole identities. Read-only permissions precede children; complete before/after file inventories and commit/root authentication reject mutation.\",\"The actual Python binary is wholly hashed before children, bound to the same resolved PATH python3 alias and version, then rehashed after. Its observed identity remains a future Final11 runtime join, not an invented preissued value.\"],\"status\":\"SOURCE_ONLY_FINAL_SNAPSHOT_AND_CONTROLS_UNBOUND\",\"subjects\":{\"bytes\":2780,\"git_blob\":\"4c880ce369a0cc2db14ff75fb38756ad0c24fd0f\",\"sha256\":\"92489488d2b0d6f1e349e3dbb9fd434f27eeb66da05050f24e7074ab5485ef4a\"},\"templates\":{\"bytes\":3898,\"git_blob\":\"35e44808b3cfe90bc5648c7077622b8e70053890\",\"sha256\":\"a5ae930d94a6e684e48fd9a9bbcee84d118b37a8b4ff3d72aa4146e72a4cd34c\"},\"workflow\":{\"bytes\":5647,\"sha256\":\"06e348c9a186e87594ce1aeeb4255fdbe7f60315920a23b9d84a8ec321f162a8\",\"git_blob\":\"2f554752b5d351ed92a18d1c99293dc30c2c8538\"}}\n"
+      },
+      "forward": [
+        {
+          "path": "/workflow",
+          "offset_utf8": 11065,
+          "before": "{\"bytes\":5647,\"git_blob\":\"925036ed3bd5ea0e0b608a870c3a2b09b1a5f053\",\"sha256\":\"5ffb233ebcd670d8a2512c9b4d438402b298213fc58679bb386bbba9512ab9ee\"}",
+          "after": "{\"bytes\":5647,\"sha256\":\"06e348c9a186e87594ce1aeeb4255fdbe7f60315920a23b9d84a8ec321f162a8\",\"git_blob\":\"2f554752b5d351ed92a18d1c99293dc30c2c8538\"}"
+        }
+      ],
+      "inverse": [
+        {
+          "path": "/workflow",
+          "offset_utf8": 11065,
+          "before": "{\"bytes\":5647,\"sha256\":\"06e348c9a186e87594ce1aeeb4255fdbe7f60315920a23b9d84a8ec321f162a8\",\"git_blob\":\"2f554752b5d351ed92a18d1c99293dc30c2c8538\"}",
+          "after": "{\"bytes\":5647,\"git_blob\":\"925036ed3bd5ea0e0b608a870c3a2b09b1a5f053\",\"sha256\":\"5ffb233ebcd670d8a2512c9b4d438402b298213fc58679bb386bbba9512ab9ee\"}"
+        }
+      ]
+    },
+    {
+      "role": "reproduction/recipe.json",
+      "unit": "UTF8 bytes; sequential exact JSON value edits",
+      "before": {
+        "identity": {
+          "bytes": 4961,
+          "sha256": "c64f1e02899f1366b3fe8e60edbd2507128663295cdccae0dbe53d2cae9e098c",
+          "git_blob": "2696d66c7682f94c2eea65805dbc37b2a3d448b7"
+        },
+        "complete_utf8": "{\"activation\":null,\"actual_controller\":null,\"actual_snapshot\":null,\"authority\":null,\"dependencies\":{\"R1_runtime_adoption\":{\"bytes\":11939,\"git_blob\":\"917b54f71ed3dab5d5af74a1f13ed422ad767585\",\"sha256\":\"7decd6cdb4c3b9baecd16fffa96ee93d626418b14d34d81361cbe16222c9924f\"},\"contract\":{\"bytes\":11211,\"git_blob\":\"b7dca76ec4d0bb407641183511bc616e77ab5c7f\",\"sha256\":\"c71e2df467691903fec96c6a7010db785cf7eedec7c0323b15fe9d75aa752e47\"},\"manifest\":{\"bytes\":4474,\"git_blob\":\"76249a09f2451a8846652931e60139c8d6b3a01c\",\"sha256\":\"266fee0d2b6ebb525bcaec91718a6ce8cd28a6d543d3c30e233920d3c83a3968\"},\"proposal\":{\"bytes\":20930,\"git_blob\":\"4d81f88881d8f4ea6c27907772e2282050bbbd97\",\"sha256\":\"00350af7f57b4281d999f132ae896fb45f7844015e2d242be558a1d87d9ecb16\"},\"templates\":{\"bytes\":3898,\"git_blob\":\"35e44808b3cfe90bc5648c7077622b8e70053890\",\"sha256\":\"a5ae930d94a6e684e48fd9a9bbcee84d118b37a8b4ff3d72aa4146e72a4cd34c\"}},\"layout\":[{\"identity\":{\"bytes\":41928,\"git_blob\":\"ad6ac8b18a2b9f1895132103a0f3cc8c391e476f\",\"sha256\":\"6eb3138ce7d7ed0321629b9e0e0266096979c1a6b97178ac930f405d857a656d\"},\"mode\":\"100644\",\"path\":\"control/run.py\",\"render\":[],\"source_path\":\"controller/run.py\"},{\"identity\":{\"bytes\":16969,\"git_blob\":\"22164d643e9f8daba98e144e9b77c21ea9065ea6\",\"sha256\":\"a0fc332ffdd347e947da8315a36d8a46caf478c7e2ea9de71328c016f20f3306\"},\"mode\":\"100644\",\"path\":\"control/publish.py\",\"render\":[],\"source_path\":\"controller/publish.py\"},{\"identity\":{\"bytes\":2780,\"git_blob\":\"4c880ce369a0cc2db14ff75fb38756ad0c24fd0f\",\"sha256\":\"92489488d2b0d6f1e349e3dbb9fd434f27eeb66da05050f24e7074ab5485ef4a\"},\"mode\":\"100644\",\"path\":\"control/subjects.json\",\"render\":[],\"source_path\":\"controller/subjects.json\"},{\"identity\":{\"bytes\":4474,\"git_blob\":\"76249a09f2451a8846652931e60139c8d6b3a01c\",\"sha256\":\"266fee0d2b6ebb525bcaec91718a6ce8cd28a6d543d3c30e233920d3c83a3968\"},\"mode\":\"100644\",\"path\":\"control/manifest.json\",\"render\":[],\"source_path\":\"controller/manifest.json\"},{\"identity\":{\"bytes\":5647,\"git_blob\":\"925036ed3bd5ea0e0b608a870c3a2b09b1a5f053\",\"sha256\":\"5ffb233ebcd670d8a2512c9b4d438402b298213fc58679bb386bbba9512ab9ee\"},\"mode\":\"100644\",\"path\":\".github/workflows/infrastructure-probe.yml\",\"render\":[\"__ROOT_SOURCE_PIN_JSON__\",\"__ROOT_INPUT_PIN_JSON__\",\"__ROOT_AUTHORITY_PIN_JSON__\",\"__ROOT_SNAPSHOT_COMMIT__\"],\"source_path\":\"workflow/infrastructure-probe.yml\"},{\"genuine_Root_body\":null,\"identity\":null,\"mode\":\"100644\",\"path\":\"control/Root-SOURCE.json\"},{\"genuine_Root_body\":null,\"identity\":null,\"mode\":\"100644\",\"path\":\"control/Root-INPUT.json\"},{\"genuine_Root_body\":null,\"identity\":null,\"mode\":\"100644\",\"path\":\"control/Root-AUTHORITY.json\"}],\"observed_count\":null,\"root_only_steps\":[\"Independently accept this complete SOURCE, its full before/after correspondence and source checks. New Python fixtures remain unrun; R1 runtime is reused only at byte-exact mechanisms.\",\"Wait for final Main32/Main33 selection and actual adoption. Assemble every tools file in sorted path order with exact100644/100755 mode and whole triple; verify complete tools tree reconstruction and import/config closure. No moving-tip selector.\",\"Fill the INPUT source_cut and its five exact provenance/review triples. Ensure complete INPUT <=65536 bytes and inventory<=128files,each<=1MiB,total<=55,123,794B; measure actual fit. No final count binding occurs here.\",\"Issue genuinely new Root SOURCE, INPUT and finite AUTHORITY using current ownership receipts for29/31/35, one run/attempt, one discovery and one interpreter invocation. If ownership changed, require a separate explicit source binding; no stale grant.\",\"Render exactly the three canonical sorted-JSON control tokens and one source commit token; verify complete inverse to the selected workflow template and exact matching INPUT/grant/source-cut joins.\",\"Materialize exactly eight100644 leaves with the fixed sole parent and no inherited workflows. Independently authenticate actual commit/raw trees/all leaves/current controls before one first-created branch activation.\",\"Run only the two selected original60-second programs after immutable source and interpreter preflight. Keep actual exit1 on any968 mismatch; publisher always preserves complete finite failure outputs when authorized.\",\"Fetch the immutable custody receipt from the producer log pointer and every created blob via ordinary Git. Review provider completion, actual exits/fullstreams/source-beforeafter/completeIDs/runtime identity and publication closure. No original native LOG/ZIP request is opened.\",\"Only a later independently reviewed Final11 source successor may bind the observed actual count and exact final tool domain; all11gates,47focused tests, native policy, and actual canonical test execution remain mandatory.\"],\"schema\":\"p196.test-discovery.instantiation-recipe.v1\",\"source_fixture_command\":[\"python3\",\"-I\",\"-B\",\"tests/test_discovery_controller.py\",\"--runner\",\"controller/run.py\",\"-v\"],\"source_fixture_execution\":null,\"status\":\"INERT_REQUIRES_ROOT_FINAL_SNAPSHOT_AND_CONTROLS\"}\n"
+      },
+      "after": {
+        "identity": {
+          "bytes": 4961,
+          "sha256": "f9b5b6165a71ce199e5ba9d92d1b195f529f437f77ec168a89da3d2e2925d98f",
+          "git_blob": "cca6da84513ed05d262c165d8f248584ad616759"
+        },
+        "complete_utf8": "{\"activation\":null,\"actual_controller\":null,\"actual_snapshot\":null,\"authority\":null,\"dependencies\":{\"R1_runtime_adoption\":{\"bytes\":11939,\"git_blob\":\"917b54f71ed3dab5d5af74a1f13ed422ad767585\",\"sha256\":\"7decd6cdb4c3b9baecd16fffa96ee93d626418b14d34d81361cbe16222c9924f\"},\"contract\":{\"bytes\":11211,\"sha256\":\"056099ccadd0a41ff545fe331f7ec44935042c5bde859d723e8977b7a1f42520\",\"git_blob\":\"2730dc317ac8a5c056494a0306c6d08f61db62df\"},\"manifest\":{\"bytes\":4474,\"git_blob\":\"76249a09f2451a8846652931e60139c8d6b3a01c\",\"sha256\":\"266fee0d2b6ebb525bcaec91718a6ce8cd28a6d543d3c30e233920d3c83a3968\"},\"proposal\":{\"bytes\":20930,\"git_blob\":\"4d81f88881d8f4ea6c27907772e2282050bbbd97\",\"sha256\":\"00350af7f57b4281d999f132ae896fb45f7844015e2d242be558a1d87d9ecb16\"},\"templates\":{\"bytes\":3898,\"git_blob\":\"35e44808b3cfe90bc5648c7077622b8e70053890\",\"sha256\":\"a5ae930d94a6e684e48fd9a9bbcee84d118b37a8b4ff3d72aa4146e72a4cd34c\"}},\"layout\":[{\"identity\":{\"bytes\":41928,\"git_blob\":\"ad6ac8b18a2b9f1895132103a0f3cc8c391e476f\",\"sha256\":\"6eb3138ce7d7ed0321629b9e0e0266096979c1a6b97178ac930f405d857a656d\"},\"mode\":\"100644\",\"path\":\"control/run.py\",\"render\":[],\"source_path\":\"controller/run.py\"},{\"identity\":{\"bytes\":16969,\"git_blob\":\"22164d643e9f8daba98e144e9b77c21ea9065ea6\",\"sha256\":\"a0fc332ffdd347e947da8315a36d8a46caf478c7e2ea9de71328c016f20f3306\"},\"mode\":\"100644\",\"path\":\"control/publish.py\",\"render\":[],\"source_path\":\"controller/publish.py\"},{\"identity\":{\"bytes\":2780,\"git_blob\":\"4c880ce369a0cc2db14ff75fb38756ad0c24fd0f\",\"sha256\":\"92489488d2b0d6f1e349e3dbb9fd434f27eeb66da05050f24e7074ab5485ef4a\"},\"mode\":\"100644\",\"path\":\"control/subjects.json\",\"render\":[],\"source_path\":\"controller/subjects.json\"},{\"identity\":{\"bytes\":4474,\"git_blob\":\"76249a09f2451a8846652931e60139c8d6b3a01c\",\"sha256\":\"266fee0d2b6ebb525bcaec91718a6ce8cd28a6d543d3c30e233920d3c83a3968\"},\"mode\":\"100644\",\"path\":\"control/manifest.json\",\"render\":[],\"source_path\":\"controller/manifest.json\"},{\"identity\":{\"bytes\":5647,\"sha256\":\"06e348c9a186e87594ce1aeeb4255fdbe7f60315920a23b9d84a8ec321f162a8\",\"git_blob\":\"2f554752b5d351ed92a18d1c99293dc30c2c8538\"},\"mode\":\"100644\",\"path\":\".github/workflows/infrastructure-probe.yml\",\"render\":[\"__ROOT_SOURCE_PIN_JSON__\",\"__ROOT_INPUT_PIN_JSON__\",\"__ROOT_AUTHORITY_PIN_JSON__\",\"__ROOT_SNAPSHOT_COMMIT__\"],\"source_path\":\"workflow/infrastructure-probe.yml\"},{\"genuine_Root_body\":null,\"identity\":null,\"mode\":\"100644\",\"path\":\"control/Root-SOURCE.json\"},{\"genuine_Root_body\":null,\"identity\":null,\"mode\":\"100644\",\"path\":\"control/Root-INPUT.json\"},{\"genuine_Root_body\":null,\"identity\":null,\"mode\":\"100644\",\"path\":\"control/Root-AUTHORITY.json\"}],\"observed_count\":null,\"root_only_steps\":[\"Independently accept this complete SOURCE, its full before/after correspondence and source checks. New Python fixtures remain unrun; R1 runtime is reused only at byte-exact mechanisms.\",\"Wait for final Main32/Main33 selection and actual adoption. Assemble every tools file in sorted path order with exact100644/100755 mode and whole triple; verify complete tools tree reconstruction and import/config closure. No moving-tip selector.\",\"Fill the INPUT source_cut and its five exact provenance/review triples. Ensure complete INPUT <=65536 bytes and inventory<=128files,each<=1MiB,total<=55,123,794B; measure actual fit. No final count binding occurs here.\",\"Issue genuinely new Root SOURCE, INPUT and finite AUTHORITY using current ownership receipts for29/31/35, one run/attempt, one discovery and one interpreter invocation. If ownership changed, require a separate explicit source binding; no stale grant.\",\"Render exactly the three canonical sorted-JSON control tokens and one source commit token; verify complete inverse to the selected workflow template and exact matching INPUT/grant/source-cut joins.\",\"Materialize exactly eight100644 leaves with the fixed sole parent and no inherited workflows. Independently authenticate actual commit/raw trees/all leaves/current controls before one first-created branch activation.\",\"Run only the two selected original60-second programs after immutable source and interpreter preflight. Keep actual exit1 on any968 mismatch; publisher always preserves complete finite failure outputs when authorized.\",\"Fetch the immutable custody receipt from the producer log pointer and every created blob via ordinary Git. Review provider completion, actual exits/fullstreams/source-beforeafter/completeIDs/runtime identity and publication closure. No original native LOG/ZIP request is opened.\",\"Only a later independently reviewed Final11 source successor may bind the observed actual count and exact final tool domain; all11gates,47focused tests, native policy, and actual canonical test execution remain mandatory.\"],\"schema\":\"p196.test-discovery.instantiation-recipe.v1\",\"source_fixture_command\":[\"python3\",\"-I\",\"-B\",\"tests/test_discovery_controller.py\",\"--runner\",\"controller/run.py\",\"-v\"],\"source_fixture_execution\":null,\"status\":\"INERT_REQUIRES_ROOT_FINAL_SNAPSHOT_AND_CONTROLS\"}\n"
+      },
+      "forward": [
+        {
+          "path": "/dependencies/contract",
+          "offset_utf8": 279,
+          "before": "{\"bytes\":11211,\"git_blob\":\"b7dca76ec4d0bb407641183511bc616e77ab5c7f\",\"sha256\":\"c71e2df467691903fec96c6a7010db785cf7eedec7c0323b15fe9d75aa752e47\"}",
+          "after": "{\"bytes\":11211,\"sha256\":\"056099ccadd0a41ff545fe331f7ec44935042c5bde859d723e8977b7a1f42520\",\"git_blob\":\"2730dc317ac8a5c056494a0306c6d08f61db62df\"}"
+        },
+        {
+          "path": "/layout",
+          "offset_utf8": 905,
+          "before": "[{\"identity\":{\"bytes\":41928,\"git_blob\":\"ad6ac8b18a2b9f1895132103a0f3cc8c391e476f\",\"sha256\":\"6eb3138ce7d7ed0321629b9e0e0266096979c1a6b97178ac930f405d857a656d\"},\"mode\":\"100644\",\"path\":\"control/run.py\",\"render\":[],\"source_path\":\"controller/run.py\"},{\"identity\":{\"bytes\":16969,\"git_blob\":\"22164d643e9f8daba98e144e9b77c21ea9065ea6\",\"sha256\":\"a0fc332ffdd347e947da8315a36d8a46caf478c7e2ea9de71328c016f20f3306\"},\"mode\":\"100644\",\"path\":\"control/publish.py\",\"render\":[],\"source_path\":\"controller/publish.py\"},{\"identity\":{\"bytes\":2780,\"git_blob\":\"4c880ce369a0cc2db14ff75fb38756ad0c24fd0f\",\"sha256\":\"92489488d2b0d6f1e349e3dbb9fd434f27eeb66da05050f24e7074ab5485ef4a\"},\"mode\":\"100644\",\"path\":\"control/subjects.json\",\"render\":[],\"source_path\":\"controller/subjects.json\"},{\"identity\":{\"bytes\":4474,\"git_blob\":\"76249a09f2451a8846652931e60139c8d6b3a01c\",\"sha256\":\"266fee0d2b6ebb525bcaec91718a6ce8cd28a6d543d3c30e233920d3c83a3968\"},\"mode\":\"100644\",\"path\":\"control/manifest.json\",\"render\":[],\"source_path\":\"controller/manifest.json\"},{\"identity\":{\"bytes\":5647,\"git_blob\":\"925036ed3bd5ea0e0b608a870c3a2b09b1a5f053\",\"sha256\":\"5ffb233ebcd670d8a2512c9b4d438402b298213fc58679bb386bbba9512ab9ee\"},\"mode\":\"100644\",\"path\":\".github/workflows/infrastructure-probe.yml\",\"render\":[\"__ROOT_SOURCE_PIN_JSON__\",\"__ROOT_INPUT_PIN_JSON__\",\"__ROOT_AUTHORITY_PIN_JSON__\",\"__ROOT_SNAPSHOT_COMMIT__\"],\"source_path\":\"workflow/infrastructure-probe.yml\"},{\"genuine_Root_body\":null,\"identity\":null,\"mode\":\"100644\",\"path\":\"control/Root-SOURCE.json\"},{\"genuine_Root_body\":null,\"identity\":null,\"mode\":\"100644\",\"path\":\"control/Root-INPUT.json\"},{\"genuine_Root_body\":null,\"identity\":null,\"mode\":\"100644\",\"path\":\"control/Root-AUTHORITY.json\"}]",
+          "after": "[{\"identity\":{\"bytes\":41928,\"git_blob\":\"ad6ac8b18a2b9f1895132103a0f3cc8c391e476f\",\"sha256\":\"6eb3138ce7d7ed0321629b9e0e0266096979c1a6b97178ac930f405d857a656d\"},\"mode\":\"100644\",\"path\":\"control/run.py\",\"render\":[],\"source_path\":\"controller/run.py\"},{\"identity\":{\"bytes\":16969,\"git_blob\":\"22164d643e9f8daba98e144e9b77c21ea9065ea6\",\"sha256\":\"a0fc332ffdd347e947da8315a36d8a46caf478c7e2ea9de71328c016f20f3306\"},\"mode\":\"100644\",\"path\":\"control/publish.py\",\"render\":[],\"source_path\":\"controller/publish.py\"},{\"identity\":{\"bytes\":2780,\"git_blob\":\"4c880ce369a0cc2db14ff75fb38756ad0c24fd0f\",\"sha256\":\"92489488d2b0d6f1e349e3dbb9fd434f27eeb66da05050f24e7074ab5485ef4a\"},\"mode\":\"100644\",\"path\":\"control/subjects.json\",\"render\":[],\"source_path\":\"controller/subjects.json\"},{\"identity\":{\"bytes\":4474,\"git_blob\":\"76249a09f2451a8846652931e60139c8d6b3a01c\",\"sha256\":\"266fee0d2b6ebb525bcaec91718a6ce8cd28a6d543d3c30e233920d3c83a3968\"},\"mode\":\"100644\",\"path\":\"control/manifest.json\",\"render\":[],\"source_path\":\"controller/manifest.json\"},{\"identity\":{\"bytes\":5647,\"sha256\":\"06e348c9a186e87594ce1aeeb4255fdbe7f60315920a23b9d84a8ec321f162a8\",\"git_blob\":\"2f554752b5d351ed92a18d1c99293dc30c2c8538\"},\"mode\":\"100644\",\"path\":\".github/workflows/infrastructure-probe.yml\",\"render\":[\"__ROOT_SOURCE_PIN_JSON__\",\"__ROOT_INPUT_PIN_JSON__\",\"__ROOT_AUTHORITY_PIN_JSON__\",\"__ROOT_SNAPSHOT_COMMIT__\"],\"source_path\":\"workflow/infrastructure-probe.yml\"},{\"genuine_Root_body\":null,\"identity\":null,\"mode\":\"100644\",\"path\":\"control/Root-SOURCE.json\"},{\"genuine_Root_body\":null,\"identity\":null,\"mode\":\"100644\",\"path\":\"control/Root-INPUT.json\"},{\"genuine_Root_body\":null,\"identity\":null,\"mode\":\"100644\",\"path\":\"control/Root-AUTHORITY.json\"}]"
+        }
+      ],
+      "inverse": [
+        {
+          "path": "/layout",
+          "offset_utf8": 905,
+          "before": "[{\"identity\":{\"bytes\":41928,\"git_blob\":\"ad6ac8b18a2b9f1895132103a0f3cc8c391e476f\",\"sha256\":\"6eb3138ce7d7ed0321629b9e0e0266096979c1a6b97178ac930f405d857a656d\"},\"mode\":\"100644\",\"path\":\"control/run.py\",\"render\":[],\"source_path\":\"controller/run.py\"},{\"identity\":{\"bytes\":16969,\"git_blob\":\"22164d643e9f8daba98e144e9b77c21ea9065ea6\",\"sha256\":\"a0fc332ffdd347e947da8315a36d8a46caf478c7e2ea9de71328c016f20f3306\"},\"mode\":\"100644\",\"path\":\"control/publish.py\",\"render\":[],\"source_path\":\"controller/publish.py\"},{\"identity\":{\"bytes\":2780,\"git_blob\":\"4c880ce369a0cc2db14ff75fb38756ad0c24fd0f\",\"sha256\":\"92489488d2b0d6f1e349e3dbb9fd434f27eeb66da05050f24e7074ab5485ef4a\"},\"mode\":\"100644\",\"path\":\"control/subjects.json\",\"render\":[],\"source_path\":\"controller/subjects.json\"},{\"identity\":{\"bytes\":4474,\"git_blob\":\"76249a09f2451a8846652931e60139c8d6b3a01c\",\"sha256\":\"266fee0d2b6ebb525bcaec91718a6ce8cd28a6d543d3c30e233920d3c83a3968\"},\"mode\":\"100644\",\"path\":\"control/manifest.json\",\"render\":[],\"source_path\":\"controller/manifest.json\"},{\"identity\":{\"bytes\":5647,\"sha256\":\"06e348c9a186e87594ce1aeeb4255fdbe7f60315920a23b9d84a8ec321f162a8\",\"git_blob\":\"2f554752b5d351ed92a18d1c99293dc30c2c8538\"},\"mode\":\"100644\",\"path\":\".github/workflows/infrastructure-probe.yml\",\"render\":[\"__ROOT_SOURCE_PIN_JSON__\",\"__ROOT_INPUT_PIN_JSON__\",\"__ROOT_AUTHORITY_PIN_JSON__\",\"__ROOT_SNAPSHOT_COMMIT__\"],\"source_path\":\"workflow/infrastructure-probe.yml\"},{\"genuine_Root_body\":null,\"identity\":null,\"mode\":\"100644\",\"path\":\"control/Root-SOURCE.json\"},{\"genuine_Root_body\":null,\"identity\":null,\"mode\":\"100644\",\"path\":\"control/Root-INPUT.json\"},{\"genuine_Root_body\":null,\"identity\":null,\"mode\":\"100644\",\"path\":\"control/Root-AUTHORITY.json\"}]",
+          "after": "[{\"identity\":{\"bytes\":41928,\"git_blob\":\"ad6ac8b18a2b9f1895132103a0f3cc8c391e476f\",\"sha256\":\"6eb3138ce7d7ed0321629b9e0e0266096979c1a6b97178ac930f405d857a656d\"},\"mode\":\"100644\",\"path\":\"control/run.py\",\"render\":[],\"source_path\":\"controller/run.py\"},{\"identity\":{\"bytes\":16969,\"git_blob\":\"22164d643e9f8daba98e144e9b77c21ea9065ea6\",\"sha256\":\"a0fc332ffdd347e947da8315a36d8a46caf478c7e2ea9de71328c016f20f3306\"},\"mode\":\"100644\",\"path\":\"control/publish.py\",\"render\":[],\"source_path\":\"controller/publish.py\"},{\"identity\":{\"bytes\":2780,\"git_blob\":\"4c880ce369a0cc2db14ff75fb38756ad0c24fd0f\",\"sha256\":\"92489488d2b0d6f1e349e3dbb9fd434f27eeb66da05050f24e7074ab5485ef4a\"},\"mode\":\"100644\",\"path\":\"control/subjects.json\",\"render\":[],\"source_path\":\"controller/subjects.json\"},{\"identity\":{\"bytes\":4474,\"git_blob\":\"76249a09f2451a8846652931e60139c8d6b3a01c\",\"sha256\":\"266fee0d2b6ebb525bcaec91718a6ce8cd28a6d543d3c30e233920d3c83a3968\"},\"mode\":\"100644\",\"path\":\"control/manifest.json\",\"render\":[],\"source_path\":\"controller/manifest.json\"},{\"identity\":{\"bytes\":5647,\"git_blob\":\"925036ed3bd5ea0e0b608a870c3a2b09b1a5f053\",\"sha256\":\"5ffb233ebcd670d8a2512c9b4d438402b298213fc58679bb386bbba9512ab9ee\"},\"mode\":\"100644\",\"path\":\".github/workflows/infrastructure-probe.yml\",\"render\":[\"__ROOT_SOURCE_PIN_JSON__\",\"__ROOT_INPUT_PIN_JSON__\",\"__ROOT_AUTHORITY_PIN_JSON__\",\"__ROOT_SNAPSHOT_COMMIT__\"],\"source_path\":\"workflow/infrastructure-probe.yml\"},{\"genuine_Root_body\":null,\"identity\":null,\"mode\":\"100644\",\"path\":\"control/Root-SOURCE.json\"},{\"genuine_Root_body\":null,\"identity\":null,\"mode\":\"100644\",\"path\":\"control/Root-INPUT.json\"},{\"genuine_Root_body\":null,\"identity\":null,\"mode\":\"100644\",\"path\":\"control/Root-AUTHORITY.json\"}]"
+        },
+        {
+          "path": "/dependencies/contract",
+          "offset_utf8": 279,
+          "before": "{\"bytes\":11211,\"sha256\":\"056099ccadd0a41ff545fe331f7ec44935042c5bde859d723e8977b7a1f42520\",\"git_blob\":\"2730dc317ac8a5c056494a0306c6d08f61db62df\"}",
+          "after": "{\"bytes\":11211,\"git_blob\":\"b7dca76ec4d0bb407641183511bc616e77ab5c7f\",\"sha256\":\"c71e2df467691903fec96c6a7010db785cf7eedec7c0323b15fe9d75aa752e47\"}"
+        }
+      ]
+    }
+  ],
+  "selected": {
+    "controller/run.py": {
+      "bytes": 41928,
+      "sha256": "6eb3138ce7d7ed0321629b9e0e0266096979c1a6b97178ac930f405d857a656d",
+      "git_blob": "ad6ac8b18a2b9f1895132103a0f3cc8c391e476f"
+    },
+    "controller/publish.py": {
+      "bytes": 16969,
+      "sha256": "a0fc332ffdd347e947da8315a36d8a46caf478c7e2ea9de71328c016f20f3306",
+      "git_blob": "22164d643e9f8daba98e144e9b77c21ea9065ea6"
+    },
+    "controller/manifest.json": {
+      "bytes": 4474,
+      "sha256": "266fee0d2b6ebb525bcaec91718a6ce8cd28a6d543d3c30e233920d3c83a3968",
+      "git_blob": "76249a09f2451a8846652931e60139c8d6b3a01c"
+    },
+    "controller/subjects.json": {
+      "bytes": 2780,
+      "sha256": "92489488d2b0d6f1e349e3dbb9fd434f27eeb66da05050f24e7074ab5485ef4a",
+      "git_blob": "4c880ce369a0cc2db14ff75fb38756ad0c24fd0f"
+    },
+    "workflow/infrastructure-probe.yml": {
+      "bytes": 5647,
+      "sha256": "06e348c9a186e87594ce1aeeb4255fdbe7f60315920a23b9d84a8ec321f162a8",
+      "git_blob": "2f554752b5d351ed92a18d1c99293dc30c2c8538"
+    },
+    "templates/Root-controls.json": {
+      "bytes": 3898,
+      "sha256": "a5ae930d94a6e684e48fd9a9bbcee84d118b37a8b4ff3d72aa4146e72a4cd34c",
+      "git_blob": "35e44808b3cfe90bc5648c7077622b8e70053890"
+    },
+    "contracts/runtime-contract.json": {
+      "bytes": 11211,
+      "sha256": "056099ccadd0a41ff545fe331f7ec44935042c5bde859d723e8977b7a1f42520",
+      "git_blob": "2730dc317ac8a5c056494a0306c6d08f61db62df"
+    },
+    "reproduction/recipe.json": {
+      "bytes": 4961,
+      "sha256": "f9b5b6165a71ce199e5ba9d92d1b195f529f437f77ec168a89da3d2e2925d98f",
+      "git_blob": "cca6da84513ed05d262c165d8f248584ad616759"
+    },
+    "tests/test_discovery_controller.py": {
+      "bytes": 10298,
+      "sha256": "97b14b9df94ba171ef24a4f9c949cf4f77c8e50bd1a5b81e2de06bf44b85266f",
+      "git_blob": "203d6a6b844810d66b6ba70d0ad35a4f51890c6d"
+    }
+  },
+  "checks": [
+    {
+      "check": "one old YAML selector MANIFEST",
+      "pass": true
+    },
+    {
+      "check": "one old YAML selector RUNNER",
+      "pass": true
+    },
+    {
+      "check": "one old YAML selector PUBLISHER",
+      "pass": true
+    },
+    {
+      "check": "workflow/infrastructure-probe.yml/whole-before-identity",
+      "pass": true
+    },
+    {
+      "check": "workflow/infrastructure-probe.yml/whole-after-identity",
+      "pass": true
+    },
+    {
+      "check": "workflow/infrastructure-probe.yml/forward/0/preimage",
+      "pass": true
+    },
+    {
+      "check": "workflow/infrastructure-probe.yml/forward/1/preimage",
+      "pass": true
+    },
+    {
+      "check": "workflow/infrastructure-probe.yml/forward/2/preimage",
+      "pass": true
+    },
+    {
+      "check": "workflow/infrastructure-probe.yml/forward/complete",
+      "pass": true
+    },
+    {
+      "check": "workflow/infrastructure-probe.yml/inverse/0/preimage",
+      "pass": true
+    },
+    {
+      "check": "workflow/infrastructure-probe.yml/inverse/1/preimage",
+      "pass": true
+    },
+    {
+      "check": "workflow/infrastructure-probe.yml/inverse/2/preimage",
+      "pass": true
+    },
+    {
+      "check": "workflow/infrastructure-probe.yml/inverse/complete",
+      "pass": true
+    },
+    {
+      "check": "contracts/runtime-contract.json/compact-canonical-before",
+      "pass": true
+    },
+    {
+      "check": "contracts/runtime-contract.json/existing-object/workflow",
+      "pass": true
+    },
+    {
+      "check": "contracts/runtime-contract.json/exact-value/workflow",
+      "pass": true
+    },
+    {
+      "check": "contracts/runtime-contract.json/whole-before-identity",
+      "pass": true
+    },
+    {
+      "check": "contracts/runtime-contract.json/whole-after-identity",
+      "pass": true
+    },
+    {
+      "check": "contracts/runtime-contract.json/forward/0/preimage",
+      "pass": true
+    },
+    {
+      "check": "contracts/runtime-contract.json/forward/complete",
+      "pass": true
+    },
+    {
+      "check": "contracts/runtime-contract.json/inverse/0/preimage",
+      "pass": true
+    },
+    {
+      "check": "contracts/runtime-contract.json/inverse/complete",
+      "pass": true
+    },
+    {
+      "check": "one workflow layout entry",
+      "pass": true
+    },
+    {
+      "check": "reproduction/recipe.json/compact-canonical-before",
+      "pass": true
+    },
+    {
+      "check": "reproduction/recipe.json/existing-object/dependencies/contract",
+      "pass": true
+    },
+    {
+      "check": "reproduction/recipe.json/existing-object/contract",
+      "pass": true
+    },
+    {
+      "check": "reproduction/recipe.json/exact-value/dependencies/contract",
+      "pass": true
+    },
+    {
+      "check": "reproduction/recipe.json/existing-object/layout",
+      "pass": true
+    },
+    {
+      "check": "reproduction/recipe.json/exact-value/layout",
+      "pass": true
+    },
+    {
+      "check": "reproduction/recipe.json/whole-before-identity",
+      "pass": true
+    },
+    {
+      "check": "reproduction/recipe.json/whole-after-identity",
+      "pass": true
+    },
+    {
+      "check": "reproduction/recipe.json/forward/0/preimage",
+      "pass": true
+    },
+    {
+      "check": "reproduction/recipe.json/forward/1/preimage",
+      "pass": true
+    },
+    {
+      "check": "reproduction/recipe.json/forward/complete",
+      "pass": true
+    },
+    {
+      "check": "reproduction/recipe.json/inverse/0/preimage",
+      "pass": true
+    },
+    {
+      "check": "reproduction/recipe.json/inverse/1/preimage",
+      "pass": true
+    },
+    {
+      "check": "reproduction/recipe.json/inverse/complete",
+      "pass": true
+    },
+    {
+      "check": "current operative selector MANIFEST",
+      "pass": true
+    },
+    {
+      "check": "current operative selector RUNNER",
+      "pass": true
+    },
+    {
+      "check": "current operative selector PUBLISHER",
+      "pass": true
+    },
+    {
+      "check": "current contract workflow",
+      "pass": true
+    },
+    {
+      "check": "current recipe contract",
+      "pass": true
+    },
+    {
+      "check": "no executable subject change",
+      "pass": true
+    },
+    {
+      "check": "unchanged render token __ROOT_SOURCE_PIN_JSON__",
+      "pass": true
+    },
+    {
+      "check": "unchanged render token __ROOT_INPUT_PIN_JSON__",
+      "pass": true
+    },
+    {
+      "check": "unchanged render token __ROOT_AUTHORITY_PIN_JSON__",
+      "pass": true
+    },
+    {
+      "check": "unchanged render token __ROOT_SNAPSHOT_COMMIT__",
+      "pass": true
+    }
+  ],
+  "forward_spans": 6,
+  "inverse_spans": 6,
+  "original_programs_changed": false,
+  "runner_changed": false,
+  "publisher_changed": false,
+  "methods_changed": false,
+  "manifest_changed": false,
+  "resource_caps_changed": false,
+  "controller_granted": null,
+  "actual_python": null
+}
