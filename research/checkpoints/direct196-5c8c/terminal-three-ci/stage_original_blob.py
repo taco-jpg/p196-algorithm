@@ -15,7 +15,7 @@ from native_common import atomic_json, identity, require, unique_json, Verificat
 from guard import load_activation, read_exact_tree_file
 import stage_one_exact_blob as stager
 
-BASE = "ef68abcc95f731c37f18798947f42eac46222388"
+BASE = "9ab4ecbc53a3f0e954a1f43498aa4373720f1c7f"
 REPOSITORY = "taco-jpg/p196-algorithm"
 TEMP_REF = "refs/heads/research/direct196-terminal-three-5c8c"
 WORKFLOW = ".github/workflows/p196-terminal-three.yml"

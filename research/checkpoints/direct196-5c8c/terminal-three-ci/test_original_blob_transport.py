@@ -79,10 +79,10 @@ class ExactRequestTests(unittest.TestCase):
         self.assertEqual(result["response_body_status"], "UNEXPECTED_ENCODING_NOT_READ")
     def test_error_array_has_fixed_eight_item_cap(self):
         result, _ = diagnostic({"errors":[{"resource":"Blob","field":"content",
-                                         "code":"invalid","value":"OMIT"}]*20})
+                                         "code":"invalid","value":"UNTRUSTED_ERROR_VALUE_3F260AC2_MUST_NOT_ESCAPE"}]*20})
         self.assertEqual(len(result["errors"]), 8)
         self.assertEqual(result["error_items_omitted"], 12)
-        self.assertNotIn("OMIT", json.dumps(result))
+        self.assertNotIn("UNTRUSTED_ERROR_VALUE_3F260AC2_MUST_NOT_ESCAPE", json.dumps(result))
     def test_non_json_body_is_not_retained(self):
         response = Response(b"RAW_BODY_MUST_NOT_ESCAPE")
         result = subject.safe_blob_error(response, Connection(), time.monotonic()+10)
