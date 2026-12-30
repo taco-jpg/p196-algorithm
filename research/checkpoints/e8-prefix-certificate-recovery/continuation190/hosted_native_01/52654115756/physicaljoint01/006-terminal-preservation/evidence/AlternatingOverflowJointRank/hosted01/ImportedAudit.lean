@@ -1,0 +1,9 @@
+import P196.NeutralNineCap.AlternatingOverflowJointRank
+#check NeutralNineCap.AlternatingOverflowJointRank.finite_dead_rank
+#print axioms NeutralNineCap.AlternatingOverflowJointRank.finite_dead_rank
+#check NeutralNineCap.AlternatingOverflowJointRank.finite_live_rank
+#print axioms NeutralNineCap.AlternatingOverflowJointRank.finite_live_rank
+#check NeutralNineCap.AlternatingOverflowJointRank.finite_live_step
+#print axioms NeutralNineCap.AlternatingOverflowJointRank.finite_live_step
+#check NeutralNineCap.AlternatingOverflowJointRank.finite_cycle_four
+#print axioms NeutralNineCap.AlternatingOverflowJointRank.finite_cycle_four
