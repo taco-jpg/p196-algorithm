@@ -1,0 +1,60 @@
+name: Verify affine subject migration
+on:
+  push:
+    branches: [cleanup/subject-document-relocations]
+    paths: [.github/workflows/verify-affine-subject-migration.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'taco-jpg/p196-algorithm'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      P196_AFFINE_BASE: e5cf080527138839260d082b26ee328f296a674e
+      P196_AFFINE_COMMIT: 4694f94a0a365e33dde6e2ba4a10c15acb2e677d
+      P196_AFFINE_TREE: 345d925ecca5ebd3a0a2df04ab821901377ba23c
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.P196_AFFINE_COMMIT }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check exact proof inputs and import resolution
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$P196_AFFINE_COMMIT"
+          test "$(git rev-parse 'HEAD^')" = "$P196_AFFINE_BASE"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$P196_AFFINE_TREE"
+          python3 -B tools/audit_preservation.py --check
+          python3 -B tools/verify.py --rules-only
+          python3 -B - <<'PY'
+          from pathlib import Path
+          import sys
+          sys.path.insert(0, 'tools')
+          from lean_source import imports
+          paths = {'.'.join(p.relative_to('lean').with_suffix('').parts): p
+                   for p in Path('lean/P196').rglob('*.lean')}
+          missing = [(str(path), target) for path in paths.values()
+                     for target in imports(path.read_text())
+                     if target.startswith('P196.') and target not in paths]
+          for item in missing:
+              print(*item)
+          if missing:
+              raise SystemExit(1)
+          print(f'All local imports in {len(paths)} modules resolve')
+          PY
+      - name: Install the repository-pinned Lean toolchain
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile, replay, and audit affected Lean declarations
+        run: python3 -B tools/verify.py --changed "$P196_AFFINE_BASE" --report-json "$RUNNER_TEMP/affine-verification.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: affine-migration-verification
+          path: ${{ runner.temp }}/affine-verification.json
+          if-no-files-found: ignore
+          retention-days: 7
