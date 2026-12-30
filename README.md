@@ -1,29 +1,29 @@
-# Physical reorganization checkpoint 26
+# Physical reorganization checkpoint 27
 
-The saved ledger recovery blocker is resolved. This checkpoint preserves the recovered source-export DATA, current tests, independent review of the actual recovery tree, and the next detached physical research intake. **It is not the completed repository publication. P196 remains unresolved.**
+The next 1,372-file physical intake and its two precisely scoped documentation transitions have passed Root and independent actual-tree review. The recovered ledger consumer and six-stage capacity extension have passed source review. **The whole repository publication is still incomplete. P196 remains unresolved.**
 
-## Recovered ledger data
+## Physical preservation now accepted
 
-[Recovery run 52825873582](https://github.com/taco-jpg/p196-algorithm/actions/runs/52825873582) succeeded with 26 relay cases, 14 saved-custody cases, and six upload-guard cases. It requested saved artifact 18267793657 exactly once. The original producer artifact 18266275085 was not reacquired.
+The addition-only intake is commit `abb5086595f421f8521c0a85d77d2216114d9ec9`, tree `72f5085dfd29bb979c39b291250be5f88828e4f4`. It contains 1,372 additions, no modifications or deletions, and 74,501 derived tracked files. It preserves all 1,360 changed original paths and twelve predecessor versions. Root read the entire 1,095-role source package, reproduced its 27,643 checks, reproduced 8,656 actual-tree checks and all table derivations. The independent reviewer passed 17,553 conditions, separately inspected actual subject routes and historical status records, and explicitly reused the full source-body review.
 
-The eight raw outputs, 412 original snapshot files, 45 original diagnostic records, and complete saved gzip inverse are bound to recovery commit `7a208b8ad678e3fbf18ae79252181d55fa09e709`, tree `b8a56b06121254487dd7cbb5d19d60ab7602ea36`. That recovery tree contains 97 files. Root's 369 checks and the independent reviewer's 834 checks passed. The original integration helper succeeded; its wrapper's baseline phase remains recorded as failed.
+[Root preservation adoption](migration/first-hit-terminal-reconciliation/Root-ADOPTION.json) and [independent actual review](migration/first-hit-terminal-reconciliation/independent-review.json) retain the distinction between exact complete-body readings and the 167 opaque original paths preserved by Git identity.
 
-The genuine acceptance record is [ROOT_DATA.json](transport/saved-ledger-custody/ROOT_DATA.json). The exact successful runtime streamed and hashed the two large maps and seven binary archive parts. Root and the independent reviewer checked every actual typed Git leaf and 87 complete small paths. They did not claim a second whole REST read of the large bytes. Current terminal, publication, and guard records are exact frames in the preserved complete original LOG. Later execution files remain in the successful current artifact, with that limit stated explicitly.
+The language manifest changes from 217 to 223 exceptions through one explicit metadata transition. A second explicit transition fixes the authoritative-backlog paragraph: `docs/OPEN_PROBLEMS.md` is the obligation inventory; `docs/FORMALIZATION_BACKLOG.md` is generated coverage. The immutable addition table keeps its original README entry. Current ownership is supplied by the separately admitted modification, not by silently rewriting historical A rows.
 
-## Concurrent physical intake
+## Ledger and current verification
 
-The accepted subject-organized candidate remains `c7fad6277908f3430d9898dc4613b2b8ca2947e5`.
+The [typed raw-custody consumer](verification/typed-ledger-consumer/SOURCE.json) uses genuine accepted recovery DATA and the exact retained raw ledger. The [six-stage extension](verification/six-stage-ledger/SOURCE.json) preserves the production functions and addition-only helper. Its combined table has 11,132 rows, authenticated through fourteen complete ordered parts. The initial new-test receiver error and exact correction remain preserved. These are source acceptances; their current actual execution is not claimed.
 
-The next fixed intake, from original `ae2f55c` through `9040bbe`, has been physically created as `abb5086595f421f8521c0a85d77d2216114d9ec9`, tree `72f5085dfd29bb979c39b291250be5f88828e4f4`, with 1,372 additions. A separate successor, `89a2f2b59af25196173f2101b94ff20c12c269ff`, tree `9a60cfd4c9c0f17027b799c45d34066cc28bd4f1`, changes exactly one documentation-language metadata file through a 3,438-byte insertion. It retains all 217 earlier rows and adds six exact exceptions with complete English companions.
+The [metadata owner inspector](verification/metadata-owner/SOURCE.json) observes the exact existing ledger owner without changing or admitting it. The bounded driver is prepared for independent review and actual execution. Neither owner category nor current composition has been invented.
 
-These two actual detached trees await complete packets and independent adoption. The existing append contract still permits additions only. The metadata modification requires a separately reviewed ownership composition.
+The complete 7,492-module Lean compilation and same-object official kernel replay remain in progress in run [52808440909](https://github.com/taco-jpg/p196-algorithm/actions/runs/52808440909). The last observed phase is the complete final verifier. No original LOG or artifact request has been made for that run. All five audits and final consumers still require their actual results.
 
-## Verification and continuation
+## Pending physical tail
 
-Fresh compilation of all 7,492 active modules, official replay of the same objects, and five type and axiom audits are still running in [FULL run 52808440909](https://github.com/taco-jpg/p196-algorithm/actions/runs/52808440909). Its original LOG and artifact remain unrequested.
+The fixed original interval `9040bbe3926c830e75d3307cfe91745355eb9f17` to `4bd03b54073c845ccef516bed599f01c7ae26339` has a detached 1,133-addition candidate, plus a separate language transition from 223 to 224 exceptions. Their parent links preserve the work in this checkpoint, but independent review and Root adoption remain pending. Subsequent main changes are a separate incremental intake; the fixed interval is not restarted.
 
-The typed append, generation, current final consumers, independent final review, and normal publication to main remain pending. Continue execution from [STATE.json](STATE.json). Preserve the existing migration and do not reacquire consumed originals.
+## Recovery and ownership
 
-All 2,572 prior checkpoint files remain preserved. Exact prior root documents are under [previous/checkpoint-25](previous/checkpoint-25). Recovery, activation, and detached intake ancestry are retained as additional parents. Active ownership is recorded in [checkpoint26-ownership.json](coordination/checkpoint26-ownership.json).
+[STATE.json](STATE.json) records exact accepted and pending candidates, ownership leases, source-review boundaries and remaining actual gates. [CUSTODY.json](CUSTODY.json) inherits every earlier original-endpoint consumption record. [MATERIALIZATION.json](MATERIALIZATION.json) gives the exact checkpoint additions and parent commits. The five prior root documents are retained under `previous/checkpoint-26/`.
 
-The Functions runtime reset interrupted this checkpoint's first publication attempt. The exact pre-reset tree was reconstructed from durable objects, with no original endpoint reacquisition or research rerun. Interrupted documents remain under [previous/checkpoint26-interrupted](previous/checkpoint26-interrupted); the restoration record is [runtime-restoration.json](continuity/checkpoint26/runtime-restoration.json).
+This branch is a recoverable checkpoint. It is not a substitute for current catalog, reference, reproduction, preservation and native checks, independent final-tree review, normal publication to `main`, and inspection of the published physical tree.
