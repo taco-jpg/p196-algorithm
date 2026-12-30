@@ -1,0 +1,89 @@
+import P196.Agent104P620Witness.ActualPrefix
+
+namespace P196.Actual196NongrowthAdjacency.ForwardEightSoundness
+
+open SevenColumnProjection
+
+/-- Enumerate the original forward map at both admitted boundary carries,
+then retain successors whose first seven entries equal the target. -/
+def advanceEight (states : List (List Nat)) (target : List Nat) :
+    List (List Nat) :=
+  (states.flatMap (fun w => [forwardPrefix w 0, forwardPrefix w 1])).filter
+    (fun u => decide (u.take 7 = target))
+
+/-- Targets are ordered in the forward direction, one target per edge. -/
+def followEight : List (List Nat) → List (List Nat) → List (List Nat)
+  | [], states => states
+  | target :: targets, states => followEight targets (advanceEight states target)
+
+/-- Each edge is the original ForwardAdmitted relation, from the current
+word to its successor. The corresponding target describes that successor. -/
+def AdmittedEightHistory (w : List Nat) : List (List Nat) → Prop
+  | [] => True
+  | target :: targets =>
+      ∃ u : List Nat, ForwardAdmitted w u ∧ u.take 7 = target ∧
+        AdmittedEightHistory u targets
+
+theorem forwardAdmitted_mem_pair {w u : List Nat}
+    (edge : ForwardAdmitted w u) :
+    u ∈ [forwardPrefix w 0, forwardPrefix w 1] := by
+  obtain ⟨e, bound, image⟩ := edge
+  have bit : e = 0 ∨ e = 1 := by omega
+  rcases bit with rfl | rfl
+  · exact List.mem_cons.mpr (Or.inl image.symm)
+  · exact List.mem_cons.mpr
+      (Or.inr (List.mem_singleton.mpr image.symm))
+
+theorem mem_advanceEight {states : List (List Nat)} {w u target : List Nat}
+    (member : w ∈ states) (edge : ForwardAdmitted w u)
+    (projection : u.take 7 = target) :
+    u ∈ advanceEight states target := by
+  simp only [advanceEight, List.mem_filter, List.mem_flatMap, decide_eq_true_eq]
+  exact ⟨⟨w, member, forwardAdmitted_mem_pair edge⟩, projection⟩
+
+/-- A witnessed history from any member of the initial state list retains
+at least one terminal state. No length hypothesis is required for this
+finite-list soundness statement. -/
+theorem followEight_has_member
+    (w : List Nat) (targets states : List (List Nat))
+    (member : w ∈ states) (history : AdmittedEightHistory w targets) :
+    ∃ u : List Nat, u ∈ followEight targets states := by
+  induction targets generalizing w states with
+  | nil =>
+      exact ⟨w, member⟩
+  | cons target targets ih =>
+      obtain ⟨u, edge, projection, tail⟩ := history
+      have retained : u ∈ advanceEight states target :=
+        mem_advanceEight member edge projection
+      change ∃ v : List Nat, v ∈ followEight targets (advanceEight states target)
+      exact ih u (advanceEight states target) retained tail
+
+theorem admittedEightHistory_followEight_ne_nil
+    (w : List Nat) (targets : List (List Nat))
+    (history : AdmittedEightHistory w targets) :
+    followEight targets [w] ≠ [] := by
+  have member : w ∈ [w] := List.mem_singleton.mpr rfl
+  obtain ⟨u, retained⟩ := followEight_has_member w targets [w] member history
+  intro empty
+  rw [empty] at retained
+  cases retained
+
+/-- Boolean form for direct use with a finite-table computation. -/
+theorem admittedEightHistory_followEight_isEmpty
+    (w : List Nat) (targets : List (List Nat))
+    (history : AdmittedEightHistory w targets) :
+    (followEight targets [w]).isEmpty = false := by
+  cases output : followEight targets [w] with
+  | nil =>
+      exact False.elim
+        (admittedEightHistory_followEight_ne_nil w targets history output)
+  | cons _ _ =>
+      rfl
+
+theorem admittedEightHistory_impossible_of_followEight_nil
+    (w : List Nat) (targets : List (List Nat))
+    (empty : followEight targets [w] = [])
+    (history : AdmittedEightHistory w targets) : False :=
+  admittedEightHistory_followEight_ne_nil w targets history empty
+
+end P196.Actual196NongrowthAdjacency.ForwardEightSoundness
