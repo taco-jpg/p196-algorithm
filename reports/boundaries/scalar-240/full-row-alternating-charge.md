@@ -27,8 +27,8 @@ These residues are compatible. They do not prove that a cap exists or that a ret
 ## Reuse, verification and recovery
 
 Canonical sources:
-- lean/P196/W20ScalarT240/Charge.lean
-- lean/P196/W20ScalarT240/PhaseCharge.lean
+- lean/P196/ScalarCapChecks240/Charge.lean
+- lean/P196/ScalarCapChecks240/PhaseCharge.lean
 
 Existing normalization charge and word algebra are imported unchanged. The original computational moving_scalar_seam.py already contains the mod9 moving-window law and its full-period compatibility gate; those are credited and not reproved. The generic arbitrary-even-period scalar reset is imported byte-for-byte from13b's checked publication481/8023934659;4363 retains inner-column and scalar-gauge transport work.
 

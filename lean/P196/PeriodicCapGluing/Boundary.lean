@@ -1,4 +1,4 @@
-import P196.N228SpatialFourBulk.Core
+import P196.ThreeLapSeamCycles.SpatialCollars.FourCellBulk.Core
 
 /-! The artificial cap overlap is a coefficient of the already checked
 complete spatial-four bulk window. No new finite phase table is used. -/

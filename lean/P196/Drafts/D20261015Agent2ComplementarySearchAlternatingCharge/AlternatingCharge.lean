@@ -1,4 +1,4 @@
-import P196.Agent2SaturatedProfile.ExteriorCharge
+import P196.SaturatedProfile.ExteriorCharge
 
 namespace Agent2Exterior
 

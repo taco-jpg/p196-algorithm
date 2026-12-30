@@ -14,7 +14,7 @@ The actual phase15 source begins with a coefficient between8 and 10. The existin
 
 ## Exact endpoint and shared words
 
-[LeadingTenBarrier](../lean/P196/N76TenEdgeLimit/LeadingTenBarrier.lean) uses the same complete words as the positive construction:
+[LeadingTenBarrier](../lean/P196/SeamPeriod76/TenEdgeLimit/LeadingTenBarrier.lean) uses the same complete words as the positive construction:
 
 ```lean
 K   := tail5RepairMiddle (B ++ [3,9])
@@ -38,9 +38,9 @@ The result is stated on the forwardB family. N76TenEdgeChain supplies attained i
 
 ## Coupled prefix propagation
 
-[LeadingTenPrefix](../lean/P196/N76TenEdgeLimit/LeadingTenPrefix.lean) begins with the fixed leading coefficient10. Actual normalization first gives core prefix `[13,x]` with `1 ≤ x ≤ 2`, then prefix `[12,x+4]`, and finally the phase10 prefix `[5,q]` with `11 ≤ q ≤ 14`. Each coefficient uses the actual reversed normalization of the same remainder.
+[LeadingTenPrefix](../lean/P196/SeamPeriod76/TenEdgeLimit/LeadingTenPrefix.lean) begins with the fixed leading coefficient10. Actual normalization first gives core prefix `[13,x]` with `1 ≤ x ≤ 2`, then prefix `[12,x+4]`, and finally the phase10 prefix `[5,q]` with `11 ≤ q ≤ 14`. Each coefficient uses the actual reversed normalization of the same remainder.
 
-[LeadingTenTransport](../lean/P196/N76TenEdgeLimit/LeadingTenTransport.lean) projects the original `nextSeam` definition at the relevant zero-move frames. Its private one- and two-coefficient helpers preserve the complete source's take length; they assert prefix identities, not acceptance. The already proved positive edges provide acceptance and all required source bounds.
+[LeadingTenTransport](../lean/P196/SeamPeriod76/TenEdgeLimit/LeadingTenTransport.lean) projects the original `nextSeam` definition at the relevant zero-move frames. Its private one- and two-coefficient helpers preserve the complete source's take length; they assert prefix identities, not acceptance. The already proved positive edges provide acceptance and all required source bounds.
 
 | Word | Proved prefix information |
 |---|---|
@@ -51,7 +51,7 @@ The result is stated on the forwardB family. N76TenEdgeChain supplies attained i
 | Q14 | Head between10 and 12 |
 | Q15 | Head between8 and 10 |
 
-The crucial restriction appears in [LeadingTenCoupling](../lean/P196/N76TenEdgeLimit/LeadingTenCoupling.lean). For a phase11 source `11 :: s :: A`, let `e` be the actual exit of `norm(A.reverse,0)` and let `d=(s+e)/10`. Its complete odd successor begins
+The crucial restriction appears in [LeadingTenCoupling](../lean/P196/SeamPeriod76/TenEdgeLimit/LeadingTenCoupling.lean). For a phase11 source `11 :: s :: A`, let `e` be the actual exit of `norm(A.reverse,0)` and let `d=(s+e)/10`. Its complete odd successor begins
 
 ```lean
 (3+d) :: ((s+1)%10 + (s+e)%10) :: F
@@ -75,7 +75,7 @@ One failed LeadingTenTransport build remains retained with its exact source, rec
 
 The existing positive eight-edge family, actual normalizer, original frame certificates, accepted coefficient bounds, and public moving-cut table are credited. The new proofs propagate this family's coupled head/neighbor information through the exact shared words. No numerical query or generic solving algorithm is added.
 
-The single root `P196.N76TenEdgeLimit.LeadingTenBarrier` covers exactly four new modules. Four import lines are relocated; the existing PhysicalLeft public import is unchanged. All proof bodies, namespaces, and comments are preserved. The external imports are `P196.N76TenEdgeChain.TailFivePhaseFourteen` and `P196.N76MovingCutPorts.PhysicalLeft`; the positive parent must be available before the public gate.
+The single root `P196.SeamPeriod76.TenEdgeLimit.LeadingTenBarrier` covers exactly four new modules. Four import lines are relocated; the existing PhysicalLeft public import is unchanged. All proof bodies, namespaces, and comments are preserved. The external imports are `P196.SeamPeriod76.TerminalFiveTenEdgeChain.TailFivePhaseFourteen` and `P196.SeamPeriod76.MovingCutPorts.PhysicalLeft`; the positive parent must be available before the public gate.
 
 The rejection applies to this fixed leading10 source family. It excludes no other leading coefficient, reset construction, arbitrary N228 seam, or ordinary196 orbit state. It supplies no closed-cycle result, all-time decimal witness, or proof/disproof of the196 conjecture.
 

@@ -1,4 +1,4 @@
-import P196.Agent2SaturatedProfile.PrefixModel
+import P196.SaturatedProfile.PrefixModel
 
 /-!
 Agent #8: an exact obstruction to stronger lower-width potentials on the

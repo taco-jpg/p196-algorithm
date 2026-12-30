@@ -1,4 +1,4 @@
-import P196.Agent1PeriodicOuterCatalog.Agent1PeriodicOuterChoices
+import P196.PeriodicReturnFamilies.OuterCatalog.PeriodicOuterChoices
 namespace Agent1.OuterChoicesAuthorChecks
 open Agent1.Periodic
 /-- Exhaustive finite q=1,...,18 and g=0,1 order check; no realizability claim. -/

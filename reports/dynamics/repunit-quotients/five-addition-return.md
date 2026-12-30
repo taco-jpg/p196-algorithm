@@ -55,7 +55,7 @@ The word N4 has central three digits 494, so a larger guarded exponent must have
 
 ## Reproduction and formal endpoints
 
-Run `python3 calculation/x07_five_return/five_bridge_symbolic.py`. It represents the six literal decimal words as exact polynomials in an indeterminate x using the concatenation identities above, reverses each word, and checks all six values and all five transition identities. It does not import repository arithmetic. The script uses SymPy for exact polynomial expansion, The corresponding unrestricted-width identity and nonpalindromicity proof are in `lean/P196/X07FiveReturn/Basic.lean`.
+Run `python3 calculation/x07_five_return/five_bridge_symbolic.py`. It represents the six literal decimal words as exact polynomials in an indeterminate x using the concatenation identities above, reverses each word, and checks all six values and all five transition identities. It does not import repository arithmetic. The script uses SymPy for exact polynomial expansion, The corresponding unrestricted-width identity and nonpalindromicity proof are in `lean/P196/RepunitQuotients/FiveAdditionReturn.lean`.
 
 The registered endpoints are `X07FiveReturn.return_all_h`, `X07FiveReturn.return_all_h_nonpal`, `X07FiveReturn.seed_formula`, and `X07FiveReturn.endpoint_formula`; registration: `lean/registry.d/X07FiveReturn.json`. The module imports the existing canonical decimal semantics in `P196.MultiCounterJunction.Step`.
 

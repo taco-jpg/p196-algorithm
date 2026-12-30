@@ -1,4 +1,4 @@
-import P196.Agent102AffineRuns.Agent102AffineDecision
+import P196.AffineRuns.AffineDecision
 
 /-!
 独立检查的具体内核归约证书。H=10^100；所有例子只调用快速布尔判定。

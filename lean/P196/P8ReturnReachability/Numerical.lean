@@ -1,5 +1,5 @@
 import P196.P8ReturnReachability.Trace
-import P196.Agent101DigitSplit.Agent101NumericFibers
+import P196.DigitSplitFibers.Enumeration.NumericFibers
 
 /-! Exact numerical/literal return equivalence for protected rec0 words.
 The normalized cap determines phase and canonical digit length determines

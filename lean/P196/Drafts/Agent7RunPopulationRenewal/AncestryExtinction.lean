@@ -1,4 +1,4 @@
-import P196.Agent1PeriodicEighteenReturn.RunAncestry
+import P196.PeriodicReturnFamilies.EighteenReturn.RunAncestry
 
 /-!
 # Extinction time of one maximal 0/18-run ancestry along an actual orbit

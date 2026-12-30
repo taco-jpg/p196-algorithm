@@ -1,5 +1,5 @@
 import P196.PaperIsolatedInterfaces.FiniteStep
-import P196.Agent101ProtectedFamily.Compat
+import P196.ProtectedCoefficientFamilies.Compat
 
 /-! The itinerary is extracted from actual ordinary integer additions.
 The finite isolation theorem assumes only an initial literal window and

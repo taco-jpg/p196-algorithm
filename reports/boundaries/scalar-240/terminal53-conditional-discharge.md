@@ -10,7 +10,7 @@ coefficient of row `53+80*k.val` equals10 or14.
 
 The exact owner source is commit
 `7d6d2878223e941d7d6eaebd3dc22e809a5fe708`, file
-`lean/P196/W20ScalarT240/OuterSecond53.lean`, Git blob
+`lean/P196/ScalarCapChecks240/OuterSecond53.lean`, Git blob
 `d50847460c6785474ad3aff7637d3c39caf14953`.
 Its `OuterSecond53.caps_second_domain` takes original capsB, width at
 least2, and a Fin3 index, returning that exact disjunction. The checked

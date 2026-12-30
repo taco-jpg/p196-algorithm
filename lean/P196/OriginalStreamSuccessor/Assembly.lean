@@ -1,5 +1,5 @@
 import P196.OriginalStreamSuccessor.BoundaryHigh
-import P196.Agent5ExactDigitStreams.CoordinateStreams
+import P196.DigitStreams.ExactDigitStreams.CoordinateStreams
 
 /-!
 # Assemble the original exterior successor

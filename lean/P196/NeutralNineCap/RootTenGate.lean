@@ -1,5 +1,5 @@
 import P196.NeutralNineCap.Charge
-import P196.N228RootSuffixCarry.RootTenGate
+import P196.ThreeLapSeamCycles.OpeningRootSuffix.Carry.RootTenGate
 
 /-! A neutral-frame adapter of the existing five-edge RootTenGate result.
 All five finite tail certificates are imported unchanged. The new work only

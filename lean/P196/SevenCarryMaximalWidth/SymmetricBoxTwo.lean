@@ -1,4 +1,4 @@
-import P196.Agent10EightCarry.DifferenceObservability
+import P196.CarryObservability.EightStepRecovery.DifferenceObservability
 
 /-!
 Short symmetric integer series whose fourth smoothing lies in [-2, 2].

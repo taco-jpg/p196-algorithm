@@ -11,7 +11,6 @@ import sys
 work = Path(".")
 prepared = json.loads(Path(sys.argv[1]).read_bytes())
 groups = {
-    "Agent101AllWidthMaximum",
     "Agent102AffineBoundary",
     "Agent102AffineParameterIntervals",
     "Agent102AffineRuns",
@@ -22,11 +21,18 @@ groups = {
     "Agent105UniformIntegerReturn",
     "Agent105UniformSafeReturn",
 }
+proof_receipt = json.loads(Path("docs/audit/preservation_changes.json").read_bytes())
+published = {row["original_prefix"]: row["current_prefix"] for row in proof_receipt["path_mappings"]}
 moves = {}
 for row in prepared["moves"]:
     old, new = row["old_path"], row["new_path"]
     if old.startswith("lean/P196/") and groups.intersection(Path(old).parts[:-1]):
-        moves[old] = new
+        current = published.get(old, old)
+        if current != new:
+            assert Path(current).is_file(), current
+            assert not Path(new).exists(), new
+            moves[current] = new
+assert len(moves) > 0
 
 def module(path):
     return path.removeprefix("lean/").removesuffix(".lean").replace("/", ".")
@@ -44,7 +50,8 @@ for path in sorted((work / "lean/P196").rglob("*.lean")):
     relative = path.relative_to(work).as_posix()
     original = path.read_bytes()
     source = original.decode("utf-8")
-    if relative not in moves and not any(prefix in original for prefix in (b"P196.Agent", b"P196.Drafts.Agent")):
+    if relative not in moves and not any(prefix in original for prefix in
+            (b"P196.Agent", b"P196.Drafts.Agent", b"P196.Affine", b"P196.AllParameterDecisions")):
         continue
     rewritten = commands.sub(lambda match: module_pattern.sub(lambda t: modules[t[0]], match[0]), source)
     leftovers = [m.group() for m in module_pattern.finditer(rewritten)]
@@ -133,9 +140,14 @@ def register_change(old, current):
     data = Path(current).read_bytes()
     oid = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
     if old != current:
-        assert old == original, (old, original)
-        path_rules.append({"original_prefix": old, "current_prefix": current,
-                           "reason": "Group affine-run dynamics and all-width predecessor results by subject."})
+        reason = "Group affine-run dynamics, interval proofs and return interfaces under a shared subject."
+        if old == original:
+            path_rules.append({"original_prefix": old, "current_prefix": current, "reason": reason})
+        else:
+            exact = [rule for rule in path_rules if rule["original_prefix"] == original
+                     and rule["current_prefix"] == old]
+            assert len(exact) == 1, (old, original)
+            exact[0].update(current_prefix=current, reason=reason)
     prior = baseline[original]["git_blob_sha1"]
     if oid == prior:
         reviewed.pop(original, None)
@@ -160,7 +172,8 @@ for path in sources:
         original = path.read_bytes().decode()
     except UnicodeDecodeError:
         continue
-    if "Agent10" not in original:
+    if not any(prefix in original for prefix in ("Agent10", "P196.Affine", "P196.AllParameter",
+                                                   "AffineBoundary/", "AffineParameterIntervals/", "AffineRuns/", "AffineScalar/")):
         continue
     current = module_pattern.sub(lambda m: modules[m[0]], original)
     for old, new in moves.items():

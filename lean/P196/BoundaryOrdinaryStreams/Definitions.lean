@@ -1,6 +1,6 @@
 import P196.OriginalStreamSuccessor.BoundaryHigh
 import P196.OrdinaryExteriorHistories.Numeric
-import P196.Agent5StreamAgreementWindow.StreamAgreementWindow
+import P196.DigitStreams.StreamAgreementWindow.StreamAgreementWindow
 
 /-!
 # Boundary observations with a coherent high readout

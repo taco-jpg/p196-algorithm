@@ -1,4 +1,4 @@
-import P196.Agent2SaturatedProfile.WholeWordBridge
+import P196.SaturatedProfile.WholeWordBridge
 
 /-! Review illustrations only, not new main-theorem ownership.
 The fresh closure and this module must both compile before these declarations

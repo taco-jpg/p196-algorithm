@@ -1,6 +1,6 @@
 import P196.SparseProfileGrowth.FiniteNeighborhoods
 import P196.SparseProfileGrowth.Propagation
-import P196.Agent9DigitSumWindows.DecimalEmbedding
+import P196.DigitSumWindows.DecimalEmbedding
 
 set_option autoImplicit false
 

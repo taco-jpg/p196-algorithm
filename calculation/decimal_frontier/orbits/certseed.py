@@ -10,7 +10,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rar, nbs
 
-PR356 = "/home/claude/r/lean/P196/Agent116Base20Certificate/Certificate.lean"
+PR356 = "/home/claude/r/lean/P196/Base20NeutralBandCertificate/Certificate.lean"
 
 def load_certs():
     certs = {b: es for b, es in nbs._lean_certs()}

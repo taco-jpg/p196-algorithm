@@ -1,4 +1,4 @@
-import P196.Agent1PeriodicReturnCore.CondensationBound
+import P196.PeriodicReturnFamilies.ReturnCore.CondensationBound
 
 /-! Component-specific spatial-lift bounds, by induction on remaining width.
 Jobs need not form a finite type. Every cyclic component selects its own

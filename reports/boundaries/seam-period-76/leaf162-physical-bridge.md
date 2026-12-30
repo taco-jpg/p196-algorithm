@@ -37,7 +37,7 @@ from accepted edges using actual normalization carries. No independent
 model-row or narrowed-domain hypothesis remains in the final endpoint.
 
 The existing Leaf162 certificate is imported from
-`P196.N76Leaf162Checked.Split.Split162`, published at
+`P196.SeamPeriod76.Leaf162Checked.Split.Split162`, published at
 `dbd43b96fafdd16937d973c3d5f2e7f496a43373`. Its proof bodies are reused.
 
 ## Proof components

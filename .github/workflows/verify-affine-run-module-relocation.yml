@@ -5,13 +5,13 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: descriptive-document-moves
+  group: census-and-affine-source-publication
   cancel-in-progress: false
 jobs:
   verify-and-publish:
     if: github.repository == 'taco-jpg/p196-algorithm'
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 180
     env:
       PYTHONDONTWRITEBYTECODE: "1"
     steps:
@@ -30,88 +30,20 @@ jobs:
           python3 -B "$RUNNER_TEMP/move-affine.py" "$RUNNER_TEMP/lean-subjects.json"
           git add -A
           git diff --cached --check
-      - name: Match the original native verification inputs
+      - name: Install the pinned Lean release
         run: |
           set -euo pipefail
-          native_base=4b08db4a16b6b3a9f3017554ddc1a30a4bc06f3f
-          git fetch --depth=1 --filter=blob:none --no-tags origin "$native_base"
-          NATIVE_BASE="$native_base" python3 -B - <<'PY'
-          from collections import defaultdict
-          import json
-          import os
-          from pathlib import Path
-          import subprocess
-          import sys
-          sys.path.insert(0, 'tools')
-          from lean_source import imports, strip
-
-          def git(*args):
-              return subprocess.check_output(['git', *args], text=True)
-
-          native_base = os.environ['NATIVE_BASE']
-          proof_inputs = git('diff', '--name-only', native_base, 'HEAD', '--', 'lean/', 'tools/verify.py',
-                             'tools/lean_source.py', 'tools/lean_worker.py').splitlines()
-          comment_changes = set()
-          old_link = 'results/E2ExtremeUniformIsolation.md'
-          new_link = 'results/obstructions/absorbing-lattices/all-base-extreme-uniform-isolation.md'
-          allowed = {'lean/P196/ExtremeUniformIsolation10/Main.lean', 'lean/P196/PaperExtremeIsolation/Main.lean',
-                     'lean/registry.d/ExtremeUniformIsolation10.json', 'lean/registry.d/PaperExtremeIsolation.json',
-                     'lean/registry.d/PaperExtremeRoots.json', 'lean/README.md'}
-          assert set(proof_inputs) <= allowed, sorted(set(proof_inputs) - allowed)
-
-          def module(path):
-              return path.removeprefix('lean/').removesuffix('.lean').replace('/', '.')
-
-          for path in proof_inputs:
-              old = git('show', native_base + ':' + path)
-              new = git('show', 'HEAD:' + path)
-              if path.endswith('.lean'):
-                  assert new == old.replace(old_link, new_link) and strip(new) == strip(old), path
-                  comment_changes.add(module(path))
-              elif path.endswith('.json'):
-                  assert json.loads(old) == json.loads(json.dumps(json.loads(new)).replace(new_link, old_link)), path
-
-          graph = {module(path.as_posix()): imports(path.read_text()) for path in Path('lean/P196').rglob('*.lean')}
-          reverse = defaultdict(set)
-          for dependent, dependencies in graph.items():
-              for dependency in dependencies:
-                  reverse[dependency].add(dependent)
-
-          def closure(initial, edges):
-              result = set()
-              pending = list(initial)
-              while pending:
-                  item = pending.pop()
-                  if item not in result:
-                      result.add(item)
-                      pending.extend(edges.get(item, ()))
-              return result
-
-          changed = git('diff', '--cached', '--no-renames', '--name-only', 'HEAD', '--', 'lean/P196').splitlines()
-          affected = closure({module(path) for path in changed if path.endswith('.lean')}, reverse) & graph.keys()
-          registry = json.loads(Path('lean/registry.json').read_bytes())['projects']
-          for path in Path('lean/registry.d').glob('*.json'):
-              registry.update(json.loads(path.read_bytes()))
-          requested = set(affected)
-          for entry in registry.values():
-              if affected.intersection(entry['modules']):
-                  requested.update(entry['modules'])
-                  requested.update(entry['roots'])
-          assert not closure(requested, graph).intersection(comment_changes), 'An affected dependency changed after the original native run'
-          path = Path('docs/history/dynamics/affine-run-source-moves.json')
-          report = json.loads(path.read_bytes())
-          report['native_verification'] = {
-              'base': native_base,
-              'job': 'https://github.com/taco-jpg/p196-algorithm/actions/runs/52666240503/job/162986419300',
-              'checked_modules': 265,
-              'checked_endpoints': 1888,
-              'current_base': git('rev-parse', 'HEAD').strip(),
-              'input_match': 'The math-source migration is the same script and map. The only upstream Lean source changes are two comment links outside the verified dependency closure.',
-          }
-          path.write_text(json.dumps(report, indent=2) + '\n')
-          print('Native verification inputs match the current dependency closure.')
-          PY
-          git add -- docs/history/dynamics/affine-run-source-moves.json
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Compile and kernel-check all affected Lean results
+        env:
+          LEAN_NUM_THREADS: "2"
+        run: python3 tools/verify.py --changed "$(cat "$RUNNER_TEMP/publication-base")" --report-json "$RUNNER_TEMP/affine-proof-check.json"
       - name: Fetch immutable checkpoint sources
         run: |
           python3 - <<'PY'
@@ -170,7 +102,7 @@ jobs:
           base="$(cat "$RUNNER_TEMP/publication-base")"
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$base"
           test "$(git write-tree)" = "$(cat "$RUNNER_TEMP/verified-tree")"
-          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Group affine-run and predecessor proofs by mathematical subject"
+          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Group affine boundaries, intervals, runs and return interfaces together"
           test "$(git rev-parse 'HEAD^{tree}')" = "$(cat "$RUNNER_TEMP/verified-tree")"
           git push origin HEAD:refs/heads/main
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"

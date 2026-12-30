@@ -3,7 +3,7 @@
 Label: LEAN-VERIFIED.
 
 The endpoint is `N76IntervalCertificate.split_leaf_162` in
-`lean/P196/N76Leaf162Checked/Split/Split162.lean`. It proves a fixed conditional
+`lean/P196/SeamPeriod76/Leaf162Checked/Split/Split162.lean`. It proves a fixed conditional
 contradiction for `x : Nat → Int`. This publication makes the existing private
 source available as a dependency. Repeated verification is not claimed as new
 mathematics.
@@ -109,7 +109,7 @@ in for the separate official repository gate on the relocated public modules.
 ## Public registration and gate
 
 The package registers ten modules and all 13 existing theorem endpoints.
-Its root is `P196.N76Leaf162Checked.Split.Split162`. The official gate checks the
+Its root is `P196.SeamPeriod76.Leaf162Checked.Split.Split162`. The official gate checks the
 public import paths, registry, compilation, kernel replay, and axiom dependencies:
 
 ```sh

@@ -1,5 +1,5 @@
-import P196.Agent6CertificateCoordinateAudit.OuterBridge
-import P196.Agent101ProtectedFamily.Compat
+import P196.CertificateCoordinates.CertificateCoordinateAudit.OuterBridge
+import P196.ProtectedCoefficientFamilies.Compat
 
 /-! Agent #109: `actual_cap2_exit` restated with the accepted `Lychrel196.orbit`. -/
 

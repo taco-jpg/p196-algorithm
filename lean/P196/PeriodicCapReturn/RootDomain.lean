@@ -1,5 +1,5 @@
 import P196.PeriodicCapReturn.LeftFiveHead
-import P196.N228SpatialThreeBulk.RootPin
+import P196.ThreeLapSeamCycles.SpatialCollars.ThreeCellBulk.RootPin
 
 /-! Root domains for the complete 684-edge cap constructor. The existing
 closing-seam pin and checked four-edge head argument are reused unchanged.

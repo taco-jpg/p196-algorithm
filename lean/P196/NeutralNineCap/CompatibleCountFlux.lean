@@ -1,7 +1,7 @@
-import P196.N228CarryHistory.CountFlux
+import P196.ThreeLapSeamCycles.CarryHistory.CountFlux
 import P196.NeutralNineCap.CompatiblePair17413
 import P196.NeutralNineCap.AutomaticWidth
-import P196.N152SeedReachability.OrbitSeparation
+import P196.SeamPeriod152.SeedOrbitDisjointness.OrbitSeparation
 
 /-!
 Quantitative carry flux on the same compatible neutral caps. The four

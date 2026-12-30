@@ -112,13 +112,13 @@ All theorem namespaces remain `N76FlexibleCaps`.
 
 | Module | Registered endpoints |
 | --- | --- |
-| [LeadingElevenPrefix.lean](../lean/P196/N76Leading11Chain/LeadingElevenPrefix.lean) | `leading11_phase10_prefix` |
-| [Terminal39104Continuation.lean](../lean/P196/N76Leading11Chain/Terminal39104Continuation.lean) | `head5to6_0114_five_edges` |
-| [LeadingElevenTransport.lean](../lean/P196/N76Leading11Chain/LeadingElevenTransport.lean) | `phase10_prefix_5171216`, `phase11_prefix_11131110`, `phase12_prefix_4842`, `phase13_prefix_612126`, `phase14_prefix_1355` |
-| [PhaseFifteenReset.lean](../lean/P196/N76Leading11Chain/PhaseFifteenReset.lean) | `phase15_reset_11910_accepted` |
-| [LeadingElevenAssembly.lean](../lean/P196/N76Leading11Chain/LeadingElevenAssembly.lean) | `leading11_phase15_source`, `leading11_nine_original_edges`, `leading11_nine_width18` |
+| [LeadingElevenPrefix.lean](../lean/P196/SeamPeriod76/LeadingElevenChain/LeadingElevenPrefix.lean) | `leading11_phase10_prefix` |
+| [Terminal39104Continuation.lean](../lean/P196/SeamPeriod76/LeadingElevenChain/Terminal39104Continuation.lean) | `head5to6_0114_five_edges` |
+| [LeadingElevenTransport.lean](../lean/P196/SeamPeriod76/LeadingElevenChain/LeadingElevenTransport.lean) | `phase10_prefix_5171216`, `phase11_prefix_11131110`, `phase12_prefix_4842`, `phase13_prefix_612126`, `phase14_prefix_1355` |
+| [PhaseFifteenReset.lean](../lean/P196/SeamPeriod76/LeadingElevenChain/PhaseFifteenReset.lean) | `phase15_reset_11910_accepted` |
+| [LeadingElevenAssembly.lean](../lean/P196/SeamPeriod76/LeadingElevenChain/LeadingElevenAssembly.lean) | `leading11_phase15_source`, `leading11_nine_original_edges`, `leading11_nine_width18` |
 
-The single registry root is `P196.N76Leading11Chain.LeadingElevenAssembly`; its exact local closure contains these five modules. External imports use the published `P196.N76TenEdgeChain.TailFivePhaseFourteen` and `P196.N76TenEdgeChain.PhaseFourteenTailTen` modules from commit `7fe3c5dbf833f9018f0013d3ec7a0abe5d5f925a`. Their bodies match the reviewed private dependencies. No dependency source is duplicated in this package.
+The single registry root is `P196.SeamPeriod76.LeadingElevenChain.LeadingElevenAssembly`; its exact local closure contains these five modules. External imports use the published `P196.SeamPeriod76.TerminalFiveTenEdgeChain.TailFivePhaseFourteen` and `P196.SeamPeriod76.TerminalFiveTenEdgeChain.PhaseFourteenTailTen` modules from commit `7fe3c5dbf833f9018f0013d3ec7a0abe5d5f925a`. Their bodies match the reviewed private dependencies. No dependency source is duplicated in this package.
 
 All five final sources have one successful Lean4.19.0 build and one official `lean4checker` replay. The eleven endpoints use only `propext` and `Quot.sound`. Each invocation used one CPU, an8GiB memory limit, and 1200-second CPU/wall limits. Total successful wall time was14.750434s, CPU time11.715274s, and peak memory471108KiB.
 

@@ -1,5 +1,5 @@
 import P196.PaperMultiBand.Paths
-import P196.Agent2SaturatedProfile.ReturnCertificate
+import P196.SaturatedProfile.ReturnCertificate
 
 /-! Exact normalized-digit partitions for arbitrarily many mirrored bands.
 All opposite finite pieces have equal lengths, including the overflow shift. -/

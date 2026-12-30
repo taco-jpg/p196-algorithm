@@ -1,5 +1,5 @@
 import P196.PaperRegularNoReturn.Main
-import P196.X07FiveReturn.Basic
+import P196.RepunitQuotients.FiveAdditionReturn
 
 /-! Equivalent integer formulas stated beside the literal source words.
 The established list-value identities supply the ordinary numeric meaning. -/

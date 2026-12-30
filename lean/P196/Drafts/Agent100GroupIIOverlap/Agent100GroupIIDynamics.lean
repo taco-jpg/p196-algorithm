@@ -1,4 +1,4 @@
-import P196.Agent1Pr104Repair.DelayedOverlapGate
+import P196.DelayedOverlapSafety.DelayedOverlapGate
 
 /-! Exact Group II two-step overlap repair for all positive spacer lengths.
 The returned component grows a six-column core.  In particular, at r = 1

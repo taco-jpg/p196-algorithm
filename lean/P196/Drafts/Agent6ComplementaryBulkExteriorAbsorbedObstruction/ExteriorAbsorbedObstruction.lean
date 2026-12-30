@@ -1,4 +1,4 @@
-import P196.Agent5OrdinaryStreamPrefix.ExteriorArithmetic
+import P196.DigitStreams.OrdinaryStreamPrefix.ExteriorArithmetic
 import P196.Drafts.Agent110ReviewRadix.ExteriorCoverage
 
 namespace P196.Agent6

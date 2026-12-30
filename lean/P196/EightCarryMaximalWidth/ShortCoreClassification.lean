@@ -1,4 +1,4 @@
-import P196.Agent10EightCarry.Agent10SmoothingBridge
+import P196.CarryObservability.EightStepRecovery.SmoothingBridge
 
 /-!
 Agent #10: exact symmetric cores at widths eleven and twelve.

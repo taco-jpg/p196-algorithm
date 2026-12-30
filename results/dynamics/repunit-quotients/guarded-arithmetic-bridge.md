@@ -9,4 +9,4 @@
 - Six modules, 15 registered endpoints. Reproduce with `python3 tools/verify.py --changed` on this change.
 - This is a new formalization of existing mathematics. The fixed-exponent guard eventually fails; an indefinitely composable return and a decimal Lychrel witness remain UNDECIDED.
 
-[Formal source](../../../lean/P196/X07GuardBridge) · [Scope and proof structure](../../../reports/dynamics/repunit-quotients/guarded-arithmetic-bridge.md) · [Registry](../../../lean/registry.d/X07GuardBridge.json)
+[Formal source](../../../lean/P196/RepunitQuotients/GuardedArithmetic) · [Scope and proof structure](../../../reports/dynamics/repunit-quotients/guarded-arithmetic-bridge.md) · [Registry](../../../lean/registry.d/X07GuardBridge.json)

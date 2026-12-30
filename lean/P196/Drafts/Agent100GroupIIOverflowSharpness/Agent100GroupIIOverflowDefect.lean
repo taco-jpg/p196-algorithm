@@ -1,5 +1,5 @@
 import P196.Drafts.Agent100GroupIIOverflowSharpness.Agent100GroupIIOverflowBridge
-import P196.Agent8CommonOverflowDefect.Agent8DefectTransport
+import P196.CommonOverflowDefect.DefectTransport
 
 /-! The concrete common-overflow defect of the upper-exterior Group II
 family. The general transport identity is imported unchanged from Agent 8.

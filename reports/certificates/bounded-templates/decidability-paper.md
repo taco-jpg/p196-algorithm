@@ -504,7 +504,7 @@ The two inputs both reach a palindrome after two reverse-add steps: after the fi
 Run:
 
 ```bash
-python3 calculation/agent201_template_checks.py
+python3 calculation/bands/complementary-two-band/template_checks.py
 ```
 
 Observed output:
@@ -520,7 +520,7 @@ abstract growing closed walk: 1000 laps, 2000 edges; final=[1003, 1003]; coordin
 decimal implementation check: seed=9911; 1000 steps passed; first positive-time palindrome=2; final digits=437
 ```
 
-The full executable source appears in Appendix A, and separately at `calculation/agent201_template_checks.py`. No large seed enumeration or period search was used.
+The full executable source appears in Appendix A, and separately at `calculation/bands/complementary-two-band/template_checks.py`. No large seed enumeration or period search was used.
 
 The supplied executable validates the displayed identities and examples. A complete implementation of the bounded certificate decision procedure remains separate work.
 
@@ -560,7 +560,7 @@ ALL CHECKS PASSED (changed files only, against origin/main)
 
 ```python
 #!/usr/bin/env python3
-"""Targeted checks for REPORT_201.md; no seed search or existence claim."""
+"""Targeted checks for reports/certificates/bounded-templates/decidability-paper.md; no seed search or existence claim."""
 
 from itertools import product
 

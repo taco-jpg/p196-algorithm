@@ -8,8 +8,8 @@ This group has **2 modules / 6 public endpoints**. It composes the original reta
 
 | Canonical Lean file | Namespace and public endpoints |
 | --- | --- |
-| `lean/P196/W20ScalarT240/PrefixWindowRefined.lean` | `W20ScalarT240.PrefixWindowRefined`: `caps_keep_prefixB`, `refined_edge_mem_of_retained`, `caps_refined_edge_mem`, `caps_refined_flat_mem` |
-| `lean/P196/W20ScalarT240/PrefixWindowRefinedTable.lean` | `W20ScalarT240.PrefixWindowRefinedTable`: `caps_refined_tableB`, `caps_all_refined_tablesB` |
+| `lean/P196/ScalarCapChecks240/PrefixWindowRefined.lean` | `W20ScalarT240.PrefixWindowRefined`: `caps_keep_prefixB`, `refined_edge_mem_of_retained`, `caps_refined_edge_mem`, `caps_refined_flat_mem` |
+| `lean/P196/ScalarCapChecks240/PrefixWindowRefinedTable.lean` | `W20ScalarT240.PrefixWindowRefinedTable`: `caps_refined_tableB`, `caps_all_refined_tablesB` |
 
 The core cap consumers assume the original `capsB width rows = true`, independent offset `b ∈ {0,80,160}`, and source phase 45–52. Existing `caps_width_four` discharges the retained-edge width premise. The Boolean consumers specialize to width 23 with the original coefficient and inward-carry assignment contracts.
 

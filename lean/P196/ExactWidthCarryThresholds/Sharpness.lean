@@ -3,8 +3,8 @@ import P196.ExactWidthCarryThresholds.WidthWitnesses
 import P196.ExactSmallWidthCarryThresholds.Sharpness
 import P196.CarryPrefixThresholds.SevenCarryWitness
 import P196.EightCarryWidthBound.Sharpness
-import P196.Agent10NineCarrySharp.Agent10SevenCarryCounterexample
-import P196.Agent10NineCarrySharp.Agent10EightCarryCounterexample
+import P196.CarryObservability.NineStepSharpness.SevenCarryCounterexample
+import P196.CarryObservability.NineStepSharpness.EightCarryCounterexample
 
 /-!
 Canonical ambiguity at one fewer observation than the threshold for every

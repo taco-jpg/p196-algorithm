@@ -1,5 +1,5 @@
-import P196.N76TenEdgeLimit.LeadingTenTransport
-import P196.N76MovingCutPorts.PhysicalLeft
+import P196.SeamPeriod76.TenEdgeLimit.LeadingTenTransport
+import P196.SeamPeriod76.MovingCutPorts.PhysicalLeft
 
 namespace N76FlexibleCaps
 

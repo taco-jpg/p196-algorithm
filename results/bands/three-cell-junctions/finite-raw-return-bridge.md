@@ -8,5 +8,5 @@ The original cycle has outer gain0, inner gain6, and both minimum counters2.
 Thus every original gauge counter pair a,k>=2 gives a positive ordinary decimal Lychrel seed, including the reference source.
 No returning J, concrete witness, solver-equivalence theorem, or conclusion about196 is supplied.
 This closes the finite-return-to-splice gap left explicit by V3JunctionClosure.
-Lean: `lean/P196/V3FiniteReturnBridge/`; registry: `lean/registry.d/V3FiniteReturnBridge.json`.
+Lean: `lean/P196/MovingWallRegeneration/FiniteReturnBridge/`; registry: `lean/registry.d/V3FiniteReturnBridge.json`.
 Exact target, source reuse, scope, and verification: `reports/bands/three-cell-junctions/finite-raw-return-bridge.md`.

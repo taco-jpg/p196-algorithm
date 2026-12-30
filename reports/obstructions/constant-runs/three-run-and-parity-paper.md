@@ -498,11 +498,11 @@ The relevant prior source files were opened and inspected:
   especially `DecimalDigits.step_palindrome_iff` and its overflow/nonoverflow
   components. The exact next-palindrome classification already appears
   there; it is prior work.
-- [Agent2SaturatedProfile/ReturnCertificate.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/ReturnCertificate.lean),
+- [SaturatedProfile/ReturnCertificate.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/ReturnCertificate.lean),
   including `LocalOK`, `Valid`, `StepPal`, and `certificate_sound`.
-- [Agent2SaturatedProfile/CertificatePhases.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/CertificatePhases.lean),
+- [SaturatedProfile/CertificatePhases.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/CertificatePhases.lean),
   including `valid_phase_even` and `valid_period_mod6`.
-- [Agent2SaturatedProfile/CertificateCarryBudget.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/CertificateCarryBudget.lean),
+- [SaturatedProfile/CertificateCarryBudget.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/CertificateCarryBudget.lean),
   including `certificate_carry_budget`.
 
 The phase and carry-budget restrictions were therefore omitted from
