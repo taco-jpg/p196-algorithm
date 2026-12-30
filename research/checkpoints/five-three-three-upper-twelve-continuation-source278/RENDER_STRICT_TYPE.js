@@ -1,0 +1,1 @@
+function renderStrictType(ast){if(ast.k==="id"||ast.k==="num")return ast.v;if(ast.k==="app")return"("+renderStrictType(ast.f)+" "+renderStrictType(ast.x)+")";if(ast.k==="op")return"("+renderStrictType(ast.a)+" "+ast.op+" "+renderStrictType(ast.b)+")";if(ast.k==="∀"||ast.k==="∃")return"("+ast.k+" "+ast.v+", "+renderStrictType(ast.body)+")";throw Error("Unsupported AST kind");}
