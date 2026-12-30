@@ -1,0 +1,7 @@
+# Exact C369 local native preparation
+
+Root95 owns the three pending targets in original manifestf7cc9fcd5eb2955cd72f7d4de9857e863e9b4a14. Original controller32644a957cf0927f84571acf2e85bb130071a653 is unchanged. Exact detached C369 checkout 和 comparison-base commit are present. Literal current1225-file binding passed. Additional historical bootstrap inputs outside that manifest are fetched only from the same tree:52 embedded JSON pins followed by189 Python-literal/path references; both initial preflight failures are retained. The last preflight-after-literal-closure-restoration 和 original transport fixture passed; original123 restoration is in progress. No new target Lean process has started at this checkpoint.
+
+Local execution provenance explicitly uses backend local, null GitHub run/job IDs 和 no remote ref. The historical configured ref name is only a controller input label. The complete original runner, proof limits, target source/audit/manifest, accepted-object selection 和 acceptance rules remain literal. Existing exact Lean/checker cache reuse has a separate observed custody record; no new tooling build/download is claimed. All actual evidence will be retained, including incomplete outcomes. The original finite-branch publisher is excluded under the supplied local handoff.
+
+Preparation scripts are execution wrappers only, not mathematical claims. Mathematical scope remains the exact three pending Lean modules ending in actual[14,8,18,9] exclusion; no global P196 verdict. Existing accepted proofs are import-only.
