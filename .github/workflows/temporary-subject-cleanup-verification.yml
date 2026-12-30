@@ -1,0 +1,47 @@
+name: Verify original byte custody after subject relocation
+on:
+  push:
+    branches: [maintenance/subject-cleanup-verification]
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      EXPECTED_BASE: 418b1d60f7d98df116560a3740c364aaf882e19d
+      CANDIDATE: 1c8f54d6b81e06cb1fab0fa434352e7f0ec29459
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1c8f54d6b81e06cb1fab0fa434352e7f0ec29459
+          fetch-depth: 2
+      - name: Verify exact scope and fetch the original dependency ancestry
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          test "$(git rev-parse HEAD^1)" = "$EXPECTED_BASE"
+          git diff --check HEAD^1 HEAD
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --filter=blob:none --deepen=80 origin main
+          git merge-base --is-ancestor b1f642e50d8bb5348633f5dab31619fb0d76a546 HEAD
+          python3 - <<'PY'
+          import subprocess
+          files = subprocess.check_output(['git','diff','--name-only','HEAD^1','HEAD'],text=True).splitlines()
+          assert sorted(files) == ['tools/audit_current_mask_checkpoint.py','tools/audit_historical_organization.py',
+                                   'tools/audit_manager529_zero_orbit.py','tools/test_audit_manager529_zero_orbit.py'],files
+          PY
+      - name: Run exact dependency custody checks and all regression tests
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s tools -p 'test_audit_current_mask_checkpoint.py'
+          python3 -B -m unittest discover -s tools -p 'test_audit_manager529_zero_orbit.py'
+          python3 -B -m unittest discover -s tools -p 'test_*.py'
+      - name: Publish the tested repair at its exact parent
+        run: |
+          set -euo pipefail
+          current=$(git ls-remote origin refs/heads/main | cut -f1)
+          test "$current" = "$EXPECTED_BASE"
+          git push origin HEAD:refs/heads/main
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$CANDIDATE"
