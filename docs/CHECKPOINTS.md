@@ -55,7 +55,7 @@ The X07 [December 21 checkpoint](../calculation/new_structures/X07RenewalSearch2
 
 ## Recovered and unavailable original evidence
 
-The [Sprint Agent 01 SCC log](../sprint/agent-01/results/L8scc.log) was recovered from Git history and restored with its original blob identity. It remains historical COMPUTED evidence. The [history-search receipt](audit/missing_evidence_history.json) records its source commit and the exact remaining path searches.
+The [Sprint Agent 01 SCC log](../research/prefixes/forward-core/results/L8scc.log) was recovered from Git history and restored with its original blob identity. It remains historical COMPUTED evidence. The [history-search receipt](audit/missing_evidence_history.json) records its source commit and the exact remaining path searches.
 
 Two literal references have no retained target in this checkout or its release ZIPs:
 
@@ -102,7 +102,7 @@ Only a successful aggregate for the exact current archive inputs, all 31 package
 
 ### Historical active-input identity
 
-The [input manifest](audit/lean_input_manifest.json) retains the 6,558 files recorded at the earlier full-verification baseline. The `f0226331` continuation corrects the obsolete `SprintAgent04.note` in the active registry; its module, root and endpoint contract is unchanged. The original pre-registration note remains in the [sprint handoff](../sprint/agent-04/REPORT.md). The strict historical comparison therefore reports a registry-byte difference. Preserve that difference and the original manifest rather than treating a metadata correction as a fresh compilation receipt. The [verification record](VERIFICATION.md) distinguishes this diagnostic from the newer verifier's full gate and its actual execution outcome.
+The [input manifest](audit/lean_input_manifest.json) retains the 6,558 files recorded at the earlier full-verification baseline. The `f0226331` continuation corrects the obsolete `SprintAgent04.note` in the active registry; its module, root and endpoint contract is unchanged. The original pre-registration note remains in the [sprint handoff](../research/prefixes/cycle-anatomy/REPORT.md). The strict historical comparison therefore reports a registry-byte difference. Preserve that difference and the original manifest rather than treating a metadata correction as a fresh compilation receipt. The [verification record](VERIFICATION.md) distinguishes this diagnostic from the newer verifier's full gate and its actual execution outcome.
 
 ### Source-bound W20 manifests
 

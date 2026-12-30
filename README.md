@@ -31,7 +31,7 @@ Looking for an old filename? The [migration guide](docs/history/README.md#find-a
 | Find every registered result, its scope, Lean roots and exact endpoints | [Complete research index](docs/RESEARCH_INDEX.md) |
 | Find unformalized claims, partial conversions and unresolved source mappings | [Central formalization backlog](docs/FORMALIZATION_BACKLOG.md) |
 | Locate any source, computation, result note, report or checkpoint | [Complete file inventory](docs/FILE_INDEX.md) |
-| Find reproduction folders and their reports | [Computation and sprint index](docs/COMPUTATION_INDEX.md) |
+| Find reproduction folders and their reports | [Computation index](docs/COMPUTATION_INDEX.md) |
 | Inspect the actual verification performed and its limits | [Verification record and instructions](docs/VERIFICATION.md) |
 | Inspect frozen packages, including the offline Lean certificates | [Archive contents](docs/ARCHIVE_CONTENTS.md) |
 | Recover older branches, proofs and unsuccessful attempts | [Research history](ARCHIVE.md) |
@@ -123,7 +123,7 @@ The [statement-audit records](docs/catalog/audits.json) preserve exact qualifica
 | [reproduction/](reproduction/) | Standalone reproduction and recovery bundles. |
 | [docs/history/](docs/history/) | Earlier results, topic archives, file moves and branch history. |
 | `calculation/` | Reproduction programs, data, computational evidence and immutable releases. |
-| `sprint/` | Historical sprint packages with their original relative paths. |
+| [Prefix research](research/prefixes/forward-abstraction.md) | Forward-abstraction studies and reproduction packages. |
 | `docs/` | Current navigation, checkpoint, generated catalogs and marked historical coordination records. |
 | `tools/` | Verification and index maintenance. |
 

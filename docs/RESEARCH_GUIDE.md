@@ -361,7 +361,7 @@ Preserving failed approaches is useful because it prevents repeated invalid cons
 | [renewal_synthesis_20261221](../calculation/renewal_synthesis_20261221/), [x07_five_return](../calculation/x07_five_return/) | Later construction searches and return experiments | Read the companion result notes and formal endpoint scopes |
 | [dfa_invariant](../calculation/dfa_invariant/), [robust_exterior](../calculation/robust_exterior/) | Alternative finite abstractions and safety searches | An abstract fixed point is useful only with exact actual-orbit semantics and a realizable seed |
 | [new_structures](../calculation/new_structures/) | The broad agent-series exploration corpus | Includes paper proofs, failed candidates, finite computations, scripts and raw supporting data |
-| [sprint](../sprint/) | Earlier sprint reports, code and data | [Sprint README](../sprint/README.md) maps registered Lean contributions; remaining files retain their individual status |
+| [Prefix research](../research/prefixes/forward-abstraction.md) | Forward closure, cycle structure and certificate bounds | Reports link the existing Lean endpoints and reproduction packages |
 | [chain_hunt_2026-11-11](../calculation/chain_hunt_2026-11-11/) | Dated chain-hunt code, candidates and observations | Historical exploration with its recorded bounds; not an all-time certificate |
 
 A compact candidate, a reproduction script and a computed output are complementary artifacts. Byte-identical copies can share one canonical payload while keeping provenance and links. Distinct parameter sets, failed runs that explain a limitation, and earlier corrected statements cannot be discarded merely because a newer result exists.
