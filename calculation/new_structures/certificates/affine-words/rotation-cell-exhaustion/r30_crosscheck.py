@@ -3,7 +3,7 @@
 import json, pathlib, subprocess, tempfile
 from independent_replay import all_cases
 ROOT=next(p for p in pathlib.Path(__file__).resolve().parents if p.name == 'new_structures').parents[1]
-R30=ROOT/'calculation/new_structures/R30/verify.cpp'
+R30=ROOT/'calculation/new_structures/dynamics/two-band-return-checker/verify.cpp'
 LATTICE=ROOT/'calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt'
 def main():
     assert R30.is_file() and LATTICE.is_file(),(R30,LATTICE)

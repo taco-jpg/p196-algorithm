@@ -1,6 +1,6 @@
 # AA56: Six universal epoch-map edges with an expanding seam
 
-**Label: COMPUTED. Exact scope: six individually symbolically checked 360-step transitions, each for all independent integers q,k >= 2048, using the R30 symbolic pairword checker in `calculation/new_structures/R30/parametric.py`. This is not an all-time Lychrel certificate.**
+**Label: COMPUTED. Exact scope: six individually symbolically checked 360-step transitions, each for all independent integers q,k >= 2048, using the R30 symbolic pairword checker in `calculation/new_structures/dynamics/two-band-return-checker/parametric.py`. This is not an all-time Lychrel certificate.**
 
 ## Missing lemma supplied
 

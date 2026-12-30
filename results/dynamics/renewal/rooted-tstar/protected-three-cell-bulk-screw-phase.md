@@ -10,4 +10,4 @@ Cross-control: the Lean-verified base-9 merged band has m=4, Γ=4 over ten edges
 
 Scope: a necessary condition for a protected repeated U3 bulk only. It is not a physical seam return, an all-time nonpalindrome certificate, or a decimal Lychrel proof.
 
-Reproduce from repository root: python3 calculation/new_structures/Q36/tstar_screw.py
+Reproduce from repository root: python3 calculation/new_structures/boundaries/tstar-screw-and-odd-centre-phase/tstar_screw.py

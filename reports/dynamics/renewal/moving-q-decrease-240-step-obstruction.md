@@ -10,8 +10,8 @@ Proof: the exact affine folded-pairword engine runs 240 steps and gives first mi
 
 Independent controls: moving_q_endpoint.cpp checked 30 source U words and all 30 target U' words at (q,k)=(20,80),(40,160),(80,320),(160,640), 240 genuine reverse-add steps each. The Boost cpp_int engine and separate schoolbook digit-array engine agreed on all 28,800 steps; zero clock errors, zero sampled palindromes, and zero endpoint hits for a=1..10 and |J'|<=25. These are controls, not the all-width proof.
 
-Reproduce symbolic proof: python3 calculation/new_structures/T02/moving_q_symbolic.py
+Reproduce symbolic proof: python3 calculation/new_structures/boundaries/moving-q-endpoint-and-port-contracts/moving_q_symbolic.py
 
-Reproduce integer controls: g++ -O3 -std=c++17 calculation/new_structures/T02/moving_q_endpoint.cpp -o /tmp/t02_moving_q && /tmp/t02_moving_q
+Reproduce integer controls: g++ -O3 -std=c++17 calculation/new_structures/boundaries/moving-q-endpoint-and-port-contracts/moving_q_endpoint.cpp -o /tmp/t02_moving_q && /tmp/t02_moving_q
 
 Scope limit: this does not exclude other exterior phases, other source J/C families, targets outside the R36/X45 charge-length class, or prove the existence/nonexistence of a decimal Lychrel number.

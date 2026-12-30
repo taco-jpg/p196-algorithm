@@ -42,7 +42,7 @@ This closes the proposed *all-phase symmetric carry-walk* route for a phase-inde
 
 Run from the repository root:
 
-    python3 calculation/new_structures/Q01/tstar_phase_center_gate.py
+    python3 calculation/new_structures/boundaries/tstar-carry-symmetry-and-clock-gates/tstar_phase_center_gate.py
 
 Executed controls in an isolated local mirror:
 - 1,440 actual canonical-integer phase/U checks across (q,k)=(20,20),(40,80),(80,40),(160,160), all matching the exact bulk map;

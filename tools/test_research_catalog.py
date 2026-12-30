@@ -361,15 +361,15 @@ class InventoryCoverage(unittest.TestCase):
 
     def test_reproduction_folders_are_stable_for_files_and_directory_citations(self):
         expected = {
-            "calculation/new_structures/U44/check.py": "calculation/new_structures/U44",
+            "calculation/new_structures/certificates/two-epoch-alert-regressions/check.py": "calculation/new_structures/certificates/two-epoch-alert-regressions",
             "calculation/decimal_frontier/round12/k1_sat/logs/a.txt": "calculation/decimal_frontier/round12/k1_sat",
             "sprint/agent-04/results/a.txt": "sprint/agent-04",
             "calculation/mirror.py": "calculation",
         }
         for path, bundle in expected.items():
             self.assertEqual(catalog.computation_bundle(path), bundle)
-        self.assertEqual(catalog.computation_bundle("calculation/new_structures/U44", directory=True),
-                         "calculation/new_structures/U44")
+        self.assertEqual(catalog.computation_bundle("calculation/new_structures/certificates/two-epoch-alert-regressions", directory=True),
+                         "calculation/new_structures/certificates/two-epoch-alert-regressions")
         self.assertIsNone(catalog.computation_bundle("reports/Case.md"))
 
 

@@ -79,7 +79,7 @@ The official changed-file verifier passed on the five new column/cut modules:
 source policy, build, independent `lean4checker` replay, and the 27 endpoints of
 the two affected registered projects. The 20 new endpoints are the 14 column
 endpoints and the 6 U5 cut endpoints. The remaining 7 were already published in
-the finite U5 table. The receipt is `calculation/new_structures/U5Interface/
+the finite U5 table. The receipt is `calculation/new_structures/boundaries/reflected-five-cut-interface/
 cut_verification.json`.
 
 ## Exact rejected clause
@@ -122,4 +122,4 @@ MState/MEdge certificate. No absence result is inferred from a timeout.
 The temporal-window extension independently passed the official changed-file
 verifier, including `lean4checker` replay and all 19 registered endpoints, in
 43.247 seconds. The exact receipt and verification log are preserved in
-`calculation/new_structures/U5Interface/search_records/`.
+`calculation/new_structures/boundaries/reflected-five-cut-interface/search_records/`.

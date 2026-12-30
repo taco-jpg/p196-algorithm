@@ -6,7 +6,7 @@ c_m = 3*ceil((150m+2+13)/3) (m=2: 315, m=3: 465).  For every one of the 30 U wor
 insertion types, genuine big-integer trajectories x (q,k) and y (q+1,k) resp. (q,k+1) are run for 120m steps and
 the full-pairword insertion identity pair(y_t) = Insert_(cut, row_t)(pair(x_t)) is checked at EVERY t = 0..120m
 (rows: W_(t mod 12) resp. U_(t mod 120)); also gamma_t = [t%4==0] for both, and the cut-protection margins from the
-exact fronts (cones_m.py).  Functions copied from calculation/new_structures/T12/cut.py.
+exact fronts (cones_m.py).  Functions copied from calculation/new_structures/digit-carry/clock-sensitive-minimal-carry-cone/cut.py.
 """
 import sys
 from pathlib import Path

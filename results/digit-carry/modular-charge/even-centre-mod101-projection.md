@@ -28,7 +28,7 @@ S12 independently rederives R05's exact physical mod101
 this gives a sound 16-class (q mod4,k mod4) necessary guard.
 Without the *actual physical carries* it provides no no-go.
 
-**Reproduction:** calculation/new_structures/S12/mod101_even.py,
+**Reproduction:** calculation/new_structures/digit-carry/even-centre-mod101-cocycles/mod101_even.py,
 with genuine independent native-bigint and digit-vector
 120-step controls at 20 q,k classes. Scope is the all-width
 modular identities, NOT a positive 120-step physical seam return.

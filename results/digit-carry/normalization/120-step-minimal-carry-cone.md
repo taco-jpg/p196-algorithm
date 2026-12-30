@@ -27,10 +27,10 @@ The U band has length 3k. At k>=100, its 300-coefficient minimum length exceeds 
 Run from repository root:
 
 ```bash
-g++ -O3 -std=c++17 calculation/new_structures/T12/verify.cpp -o /tmp/t12-verify
+g++ -O3 -std=c++17 calculation/new_structures/digit-carry/clock-sensitive-minimal-carry-cone/verify.cpp -o /tmp/t12-verify
 /tmp/t12-verify calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt
 ```
 
-The compiled checker validates all thirty U words, all 120 bulk phases, 240 exact paired-insertion cases at q=20,40,80,160 with k=q+80, the overflow clock and an odd-pair nonpalindrome guard at every phase. Eight case configurations additionally compare every step with boost::multiprecision::cpp_int. Exact output is preserved in calculation/new_structures/T12/verify.log.
+The compiled checker validates all thirty U words, all 120 bulk phases, 240 exact paired-insertion cases at q=20,40,80,160 with k=q+80, the overflow clock and an odd-pair nonpalindrome guard at every phase. Eight case configurations additionally compare every step with boost::multiprecision::cpp_int. Exact output is preserved in calculation/new_structures/digit-carry/clock-sensitive-minimal-carry-cone/verify.log.
 
 **Limit:** This proves the local finite-window reduction, not the existence of a returning seam. No 240-step restored template or decimal Lychrel number is claimed.

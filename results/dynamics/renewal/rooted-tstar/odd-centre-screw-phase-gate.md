@@ -12,4 +12,4 @@ The junction target 2A(J_t) is also phase-forced; it varies in 58/60 seed/parity
 
 Scope: this constrains phase-indexed odd-centre families only. Even centres evade this mod-11 gate; varying centres remain possible. No physical seam return or all-time decimal Lychrel proof is claimed.
 
-Reproduce: python3 calculation/new_structures/Q36/odd_centre_phase_gate.py
+Reproduce: python3 calculation/new_structures/boundaries/tstar-screw-and-odd-centre-phase/odd_centre_phase_gate.py

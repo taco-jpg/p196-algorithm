@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """r12f: exact carry-difference cone radii of T12 over 120m steps (m = 1..4), forced clock check.
 
-Same recurrences as calculation/new_structures/T12/cut.py (T12MinimalCarryCone), summed over 120m transitions:
+Same recurrences as calculation/new_structures/digit-carry/clock-sensitive-minimal-carry-cone/cut.py (T12MinimalCarryCone), summed over 120m transitions:
   W (rooted prefix, seam-facing edge): m_(t+1) = m_t - (1 + r_t - gamma_t), r_t = run of 9s ending at the edge.
   U junction side (left edge of a pure band):  l_(t+1) = l_t + 1 + [V_t[l_t mod 3] = 9]
   U centre side (right edge of a pure band):   r_(t+1) = r_t + 1 + [V_t[(-r_t-1) mod 3] = 9] - gamma_t

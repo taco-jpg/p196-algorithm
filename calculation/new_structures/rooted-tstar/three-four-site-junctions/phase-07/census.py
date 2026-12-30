@@ -7,7 +7,7 @@ import argparse, concurrent.futures, pathlib, re, subprocess, tempfile
 
 TOTAL=30*(19**3+19**4)
 CHUNK=TOTAL//5
-ENGINE="calculation/new_structures/V16/strict_w9_cell_local.cpp"
+ENGINE="calculation/new_structures/boundaries/period12-cell-phase3-all-u-exhaustion/strict_w9_cell_local.cpp"
 LAT="calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt"
 
 def run(cmd):

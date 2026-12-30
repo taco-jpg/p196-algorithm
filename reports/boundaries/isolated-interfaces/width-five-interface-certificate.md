@@ -69,7 +69,7 @@ or additional mathematical axiom is assumed.
 ## Reproduction and acceptance gate
 
 Supporting data and portable scripts are in
-`calculation/new_structures/U5Interface/`. `u5_table.py` reconstructs only the
+`calculation/new_structures/boundaries/reflected-five-cut-interface/`. `u5_table.py` reconstructs only the
 selected cycle. `prepare_interface_lean.py` writes the registered Lean module
 from the concrete data. `root_sat.py` searches an explicitly specified exterior
 width under the full physical carry equations and the 16 safety requirements.
@@ -276,7 +276,7 @@ individual controls passed. From a built checkout containing the repair, a publi
 revision reproduction is:
 
 ```bash
-python3 calculation/new_structures/U5Interface/search_records/ci_audit_imports/reproduce_cold_audit.py \
+python3 calculation/new_structures/boundaries/reflected-five-cut-interface/search_records/ci_audit_imports/reproduce_cold_audit.py \
   --repo . --case /tmp/p196-cold-audit \
   --baseline a867e25c91018e60ab3918ed7ad0bf9edfc93736 \
   --changed-base 694be36d101892870e4f4f402684340468fa0361
@@ -328,7 +328,7 @@ continues all originally guard-rejected traces to their physical failures.
 
 The calculation source, exact command records, frozen solver dependencies,
 independent whole-integer audits, and final semantic review are preserved
-under `calculation/new_structures/U5Interface/` and its `search_records/`.
+under `calculation/new_structures/boundaries/reflected-five-cut-interface/` and its `search_records/`.
 The seven new registered endpoints are `actual_row_valid`, `actual_daughter`,
 `actual_window`, `all_seeds_reject`, `no_six_columns`, `no_width_six_cut`, and
 `no_positive_width_le_six_cut`, all in namespace `U5WidthSix`.

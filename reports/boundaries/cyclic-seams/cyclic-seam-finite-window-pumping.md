@@ -34,6 +34,6 @@ The source guards make every `P(q,k)` a canonical positive pairword. Every pumpe
 
 ## Executable checker and scope
 
-`calculation/new_structures/S37/pump_window.py` implements the exact finite-window checker, including independent Python-big-integer replay at every phase, both carry ports, overflow-one lag checks, endpoint equality, and odd-coefficient guards. It refuses to certify a candidate when any hypothesis fails. `test_ports.py` runs 40,000 deterministic random local controls for the insertion identity; this is a regression test, not a substitute for the proof above. Run `bash calculation/new_structures/S37/run_checks.sh`.
+`calculation/new_structures/boundaries/cyclic-seam-finite-window-pumping/pump_window.py` implements the exact finite-window checker, including independent Python-big-integer replay at every phase, both carry ports, overflow-one lag checks, endpoint equality, and odd-coefficient guards. It refuses to certify a candidate when any hypothesis fails. `test_ports.py` runs 40,000 deterministic random local controls for the insertion identity; this is a regression test, not a substitute for the proof above. Run `bash calculation/new_structures/boundaries/cyclic-seam-finite-window-pumping/run_checks.sh`.
 
 The finite checker has so far rejected tested near-miss seams because their complete 120-step endpoint pairwords fail to return. Consequently this theorem closes the **conditional cyclic-seam pumping step**, but does not supply the missing physical regenerative seam and does not establish decimal Lychrel existence.

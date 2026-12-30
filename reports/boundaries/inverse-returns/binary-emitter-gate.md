@@ -4,7 +4,7 @@
 
 Let B_t and W_t be the rooted p8/m20 rec0 exterior (39 columns) and spatial bulk (20 columns) in calculation/decimal_frontier/lattice_formats/p8_scc.txt, temporal phases t=0,...,7. Coefficients are d_i+d_(n-1-i), least significant first. Suppose a true rooted phase-7 pairword has initial B_7 W_7^q (q>=1), its genuine last-edge overflow gamma_7=0, and the next pairword must contain B_0 W_0^(q+k), k>=1, so that k more spatial bulk copies are restored in the return.
 
-The previously proved all-q rooted port theorem calculation/new_structures/T02/port_contract.py forces the two-ended carry state at the cut after B_7 W_7^q to be (low, high-out)=(0,0) whenever that exterior transition is correct. This theorem is used, not reproduced as new.
+The previously proved all-q rooted port theorem calculation/new_structures/boundaries/moving-q-endpoint-and-port-contracts/port_contract.py forces the two-ended carry state at the cut after B_7 W_7^q to be (low, high-out)=(0,0) whenever that exterior transition is correct. This theorem is used, not reproduced as new.
 
 **Exact new necessary condition:** the 20k source coefficients immediately inside this rooted exterior are either W_7^k or W_7^(k-1) A, where
 

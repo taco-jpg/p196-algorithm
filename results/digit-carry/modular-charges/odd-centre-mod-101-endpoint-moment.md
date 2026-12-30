@@ -9,5 +9,5 @@
 **Missing-lemma contribution:** a parity-complete endpoint target for composing the physical epoch carry cocycle with odd-centre T* states. This is necessary, not sufficient, for a seam return.
 
 Proof: reports/AgentS38OddCentreEndpointMoment.md.
-Reproduce: python3 calculation/new_structures/S38/verify_odd_centre_endpoint.py.
+Reproduce: python3 calculation/new_structures/digit-carry/odd-centre-mod101-cocycles/verify_odd_centre_endpoint.py.
 Scope excludes any claim of a 120-step seam return, all-phase safety, or decimal Lychrel existence.

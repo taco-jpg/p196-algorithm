@@ -15,4 +15,4 @@ P(q,k)=H C reverse(H), H=B_7 W_7^q J U^k, where B_7 and W_7 are the phase-7 rows
 - python3 calculation/new_structures/rooted-tstar/three-four-site-junctions/phase-07/verify.py
 - python3 calculation/new_structures/rooted-tstar/three-four-site-junctions/phase-07/census.py --full
 
-The census reuses the published exact C++ engine calculation/new_structures/V16/strict_w9_cell_local.cpp with --endpoint-only --phase 7. No mod-11 odd-centre gate and no strict-W9 MDD prefix prune is applied. This result eliminates one short fixed-seam phase-7 T* cell; moving/growing junctions, other phases, and long J remain entirely open.
+The census reuses the published exact C++ engine calculation/new_structures/boundaries/period12-cell-phase3-all-u-exhaustion/strict_w9_cell_local.cpp with --endpoint-only --phase 7. No mod-11 odd-centre gate and no strict-W9 MDD prefix prune is applied. This result eliminates one short fixed-seam phase-7 T* cell; moving/growing junctions, other phases, and long J remain entirely open.

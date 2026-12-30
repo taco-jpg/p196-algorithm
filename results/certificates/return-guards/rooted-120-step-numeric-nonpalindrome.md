@@ -5,5 +5,5 @@
 - Thus every physically canonical rooted T*(q,k;J,U,C) with q>=8 has the **intermediate and terminal non-palindrome premise** for each separately proven 120-step regenerative edge.
 - The source/successor phase indexing is explicit: P(n) certifies nonpalindromicity of n, while val10(P(n))=R(n); gamma=1 is handled with the correct one-position high-digit shift.
 - Relative to the previous conditional pi135 106-cell guard, this requires only 99 rooted cells. The 98-cell version of this particular common-prefix checker loses its terminal odd witness, but no actual palindrome is inferred.
-- Reproduce: python3 calculation/new_structures/S40/guard.py; soundness and all-width proof: calculation/new_structures/S40/TARGET.md. Independent numerical controls are not the universal proof.
+- Reproduce: python3 calculation/new_structures/certificates/rooted-epoch-numeric-nonpalindrome-guard/guard.py; soundness and all-width proof: calculation/new_structures/certificates/rooted-epoch-numeric-nonpalindrome-guard/TARGET.md. Independent numerical controls are not the universal proof.
 - **UNDECIDED:** No renewable J/U/C seam, all-time decimal Lychrel integer, Lean verification, or proof for seed 196 is claimed.

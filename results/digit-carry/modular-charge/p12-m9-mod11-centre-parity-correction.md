@@ -9,5 +9,5 @@
 **Concrete arithmetic control:** B34/W9 from lat_p12m9.txt, U=(9,2,16), J=(4), C=(12,4,4,12) violates both equations but P(q,k) is 0 mod 11 and physically realizable for every q,k.
 **COMPUTED checks:** 16 q,k controls at 20/40/80/160, independent native integers/digit-list; 120 genuine overflow steps at four widths. The 12 outer root gates and 90 temporal-period-10 U3 words (30 complementary-nine) also independently reproduce.
 **Scope:** A search-pruning bug fix and parity-complete modular necessary-condition lemma. NOT an actual 120-step return, a decimal Lychrel certificate, or a proof of the Q cut-charge no-go.
-**Code/proof:** calculation/new_structures/R33/{audit.py,TARGET.md,NOTES.md,IDEAS.md}.
-**Reproduce:** python3 calculation/new_structures/R33/audit.py
+**Code/proof:** calculation/new_structures/digit-carry/mod11-centre-parity-correction/{audit.py,TARGET.md,NOTES.md,IDEAS.md}.
+**Reproduce:** python3 calculation/new_structures/digit-carry/mod11-centre-parity-correction/audit.py

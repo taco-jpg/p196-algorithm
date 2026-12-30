@@ -68,7 +68,7 @@ The following are simultaneous obligations on any proposed all-time T* cycle. Th
 
 ## 4. Independent ordinary-integer controls
 
-calculation/new_structures/Q05/verify_parity_cocycle.py constructs canonical T* source integers from the rooted B34/W9 data with \(U=(9,6,12)\), \(J=[5]\), \(C=[10]\). For each \(q=20,40,80,160\), \(k=5q\), it compares Python arbitrary-precision \(n+\operatorname{rev}(n)\) against an independently implemented schoolbook digit-array addition for all 120 edges. It checks the exact overflow clock, digit-length change, folded-pair symmetry, and carry-mass identity \(S_{t+1}=2S_t-18K_t\), where \(K_t\) counts all carry bits including overflow.
+calculation/new_structures/obstructions/tstar-obstruction-unification/verify_parity_cocycle.py constructs canonical T* source integers from the rooted B34/W9 data with \(U=(9,6,12)\), \(J=[5]\), \(C=[10]\). For each \(q=20,40,80,160\), \(k=5q\), it compares Python arbitrary-precision \(n+\operatorname{rev}(n)\) against an independently implemented schoolbook digit-array addition for all 120 edges. It checks the exact overflow clock, digit-length change, folded-pair symmetry, and carry-mass identity \(S_{t+1}=2S_t-18K_t\), where \(K_t\) counts all carry bits including overflow.
 
 | \(q\) | \(k\) | Initial digits | Digits after 120 edges | Overflow count | Edge checks |
 |---:|---:|---:|---:|---:|---:|

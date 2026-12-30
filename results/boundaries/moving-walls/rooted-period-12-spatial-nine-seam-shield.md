@@ -5,5 +5,5 @@
 **Proof:** Exact three-column two-ended carry-shield induction; a finite kernel checks 120 phasewise carry-reset guards and the nonzero W boundary defect for each of 120 (q,U) cases.
 **Consequence:** A moving junction which permanently recedes inward across at least 200 U copies cannot periodically repair this W/U boundary for these q; a regeneration search must keep its emitter near the boundary or alter W.
 **Not claimed:** No decimal Lychrel number proved, no general all-q theorem, no exclusion of boundary-attached active emitters, and no nonpalindrome certificate.
-**Reproduce:** python3 calculation/new_structures/R08/shield.py
-**Evidence/derivation:** calculation/new_structures/R08/{TARGET.md,NOTES.md,IDEAS.md,shield.py}.
+**Reproduce:** python3 calculation/new_structures/boundaries/rooted-period12-moving-seam-shield/shield.py
+**Evidence/derivation:** calculation/new_structures/boundaries/rooted-period12-moving-seam-shield/{TARGET.md,NOTES.md,IDEAS.md,shield.py}.

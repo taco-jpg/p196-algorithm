@@ -4,7 +4,7 @@
 
 ## Statement and quantifiers
 
-Let B_t,W_t be the 12 phase rows in calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt. Let g_t=1 iff t≡0 (mod 4). Let U_0 be any of the 30 distinct rotations of (9,a,18-a), a∈{0,2,...,18}, and define U_(t+1)=F_(g_t)(U_t) by the exact periodic low/high-carry bulk map in calculation/new_structures/T12/cut.py. Then U_120=U_0; every U_t is again one of those 30 words, has exactly one 9, has two even non-9 entries summing to 18, and has no adjacent 9s.
+Let B_t,W_t be the 12 phase rows in calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt. Let g_t=1 iff t≡0 (mod 4). Let U_0 be any of the 30 distinct rotations of (9,a,18-a), a∈{0,2,...,18}, and define U_(t+1)=F_(g_t)(U_t) by the exact periodic low/high-carry bulk map in calculation/new_structures/digit-carry/clock-sensitive-minimal-carry-cone/cut.py. Then U_120=U_0; every U_t is again one of those 30 words, has exactly one 9, has two even non-9 entries summing to 18, and has no adjacent 9s.
 
 For any rooted canonical symmetric pairword
 
@@ -60,7 +60,7 @@ Therefore no edit confined to the contact cell and its immediately next cell can
 
 Run from the repository root:
 
-    python3 calculation/new_structures/Q03/tstar_u3_first_contact.py
+    python3 calculation/new_structures/boundaries/first-contact-interface-and-adjacent-cell-gates/tstar_u3_first_contact.py
 
 The checker reads the published p12/m9 data, enumerates all 3,600 (U_0,t) cases, constructs canonical 923-digit source integers with q=14, J=[5], k=100, C=[10], and checks the actual incoming carries at all 10,800 contact ports against the periodic carries. It tests every in-range ±5 or ±9 one-site mirrored edit at each of the three U residues: 16,560 candidate edits. Ordinary arbitrary-precision n+reverse(n) and a separately implemented schoolbook digit-array engine agree on every tested successor, and equality of successor pairwords through the contact index occurs exactly for the unique gate in each phase row.
 

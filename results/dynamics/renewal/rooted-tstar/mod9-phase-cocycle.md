@@ -12,4 +12,4 @@ Hence K_40=K_0+1 and K_80=K_0+2 (mod 3), independent of centre parity and fixed 
 
 Scope: affine phase families q_t=q+delta_t with sigma(U_t)=27. This is a necessary condition, not a physical seam return or a decimal Lychrel proof.
 
-Reproduce: python3 calculation/new_structures/Q36/mod9_phase_cocycle.py
+Reproduce: python3 calculation/new_structures/boundaries/tstar-screw-and-odd-centre-phase/mod9_phase_cocycle.py

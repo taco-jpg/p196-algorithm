@@ -9,7 +9,7 @@ This package converts the mathematical proofs in these four source notes:
 - `reports/AgentS38OddCentreEndpointMoment.md` and its result summary;
 - `reports/AgentS38OddCentreCarrySourceDelta.md` and its result summary.
 
-The full S12 derivation was recovered from the repository object `HEAD:calculation/new_structures/S12/NOTES.md`, despite that path being absent from the working checkout. Its source Python was also inspected through the repository object. No mathematical correction was needed for the projection, cardinality, clock, or carry-delta claims formalized here.
+The full S12 derivation was recovered from the repository object `HEAD:calculation/new_structures/digit-carry/even-centre-mod101-cocycles/NOTES.md`, despite that path being absent from the working checkout. Its source Python was also inspected through the repository object. No mathematical correction was needed for the projection, cardinality, clock, or carry-delta claims formalized here.
 
 The separate R18 fixed-seam center-independence extension at the end of the historical S12 notes is outside this package. Its phasewise propagation and fixed-seam mismatch require their own source-to-orbit proof. Native-bigint and digit-vector controls remain finite implementation controls; their observed counts are not promoted to universal theorems.
 

@@ -40,7 +40,7 @@ This is a necessary prefix gate, not a sufficient condition that the *whole* nex
 
 ## Physically rooted p8/m20 table, ALL band lengths m>=4
 
-Use the published eight B_t (length 39) and W_t (period 20) in calculation/new_structures/T02/port_contract.py. The phase-specific actual decimal pairword is
+Use the published eight B_t (length 39) and W_t (period 20) in calculation/new_structures/boundaries/moving-q-endpoint-and-port-contracts/port_contract.py. The phase-specific actual decimal pairword is
   P_t(m)=B_t ++ W_t^m ++ [18] ++ reverse(W_t)^m ++ reverse(B_t).
 At a first changed coefficient j=39+20h+r, 0<=r<20, 1<=h<=m-2, suppose R agrees outside the first inner defect and both normalized successors have the same gamma=g_t. The universal theorem yields the following **complete possible first-contact residue table**. Every listed residue is physically realized with a ONE-site mirrored source change, preserving the successor pairword through j. No unlisted residue can hide the first defect at j. Because every W_t has exactly one 9 and no adjacent 9s, both original carry inputs at an interior column are reset by neighboring bulk coefficients, regardless of m or the central 18. Thus the 20-column evaluation is valid uniformly for all m>=4 (no extrapolation from finite m).
 
@@ -63,8 +63,8 @@ Crucial scope: P_t(m) are individually physically realized decimal source words 
 
 Run from repository root:
 
-    python3 calculation/new_structures/Q03/positive_controls.py
-    python3 calculation/new_structures/Q03/verify_interface.py
+    python3 calculation/new_structures/boundaries/first-contact-interface-and-adjacent-cell-gates/positive_controls.py
+    python3 calculation/new_structures/boundaries/first-contact-interface-and-adjacent-cell-gates/verify_interface.py
 
 The first script independently reproduces known positive base-9 (Lean-verified) and base-50 (computed four-cycle) controls at band widths 20/40/80/160, using full schoolbook integer reversal. The second enumerates all 19x19x2x2x2 carry ports, constructs real integers for all 24 gate types, and validates **1,824** separate full decimal reverse-and-add successors for the phase-specific rooted templates at m=4,5,6,7,20,40,80,160. It explicitly checks every allowed and excluded local ±5/±9 toggle against equality through first contact. The algebraic theorem above, not this finite replay, supplies the all-width validity.
 

@@ -24,7 +24,7 @@ class LeanWorkerTest(unittest.TestCase):
             "README.md", "lean/P196/A.lean", "lean/registry.d/topic/A.json",
             "lean/registry.json", "lean/lakefile.toml", "lean/lean-toolchain",
             "lean/lake-manifest.json", "tools/lean_source.py", "tools/verify.py",
-            "calculation/new_structures/U44/test_alert_check.py",
+            "calculation/new_structures/certificates/two-epoch-alert-regressions/test_alert_check.py",
             "calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt",
         )
         self.omitted = ("calculation/release.zip", "reports/first.bin", "research/second.bin")

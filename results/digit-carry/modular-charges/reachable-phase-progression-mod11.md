@@ -5,4 +5,4 @@
 - 2A(J)+(-1)^|J|(2k0 A(U)+A(C)) = 0 (mod 11);
 - 2d A(U) = 0 (mod 11).
 
-Thus A(U)=0 follows only when 11 does not divide d. This prevents over-pruning a phase-cycled family whose same mode revisits only a k-progression with increment divisible by 11. The theorem is a necessary modular gate, not a physical seam return or decimal Lychrel certificate. Reproduce with python3 calculation/new_structures/S42/mod11_general.py.
+Thus A(U)=0 follows only when 11 does not divide d. This prevents over-pruning a phase-cycled family whose same mode revisits only a k-progression with increment divisible by 11. The theorem is a necessary modular gate, not a physical seam return or decimal Lychrel certificate. Reproduce with python3 calculation/new_structures/digit-carry/band-parity-and-phase-mod11/mod11_general.py.

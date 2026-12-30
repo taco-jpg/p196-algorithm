@@ -51,7 +51,7 @@ This is uniform in q,k,J,C and applies separately at every temporal phase becaus
 
 ## Independent ordinary-integer controls
 
-Reproduce from the repository root by running python3 calculation/new_structures/Q01/tstar_carry_symmetry.py.
+Reproduce from the repository root by running python3 calculation/new_structures/boundaries/tstar-carry-symmetry-and-clock-gates/tstar_carry_symmetry.py.
 
 The checker reads the published lat_p12m9.txt, constructs canonical integer sources with the actual phase-0 B,W, J=[5], each U3 row, and centres C=[12] (odd length) and C=[8,8] (even length). For every q,k in {20,40,80,160}, it compares N+rev10(N) from ordinary Python big integers with full coefficient normalization, then checks every mirrored interior carry cut. The symbolic theorem, not the sample, establishes all widths.
 

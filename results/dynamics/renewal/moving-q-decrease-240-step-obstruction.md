@@ -8,6 +8,6 @@ Scope: all 30 U3 rotations, independent q,k >= 512, q'=q-a with 1 <= a < q, k'=k
 
 Method: exact affine 240-step pairword/carry evolution; W-prefix defect at -22 or -24, then no U3 target prefix can match more than three coefficients.
 
-Code: calculation/new_structures/T02/moving_q_symbolic.py and moving_q_endpoint.cpp. Detailed proof: reports/T02MovingQDecreaseObstruction.md.
+Code: calculation/new_structures/boundaries/moving-q-endpoint-and-port-contracts/moving_q_symbolic.py and moving_q_endpoint.cpp. Detailed proof: reports/T02MovingQDecreaseObstruction.md.
 
 Not claimed: no global decimal Lychrel conclusion; other root phases, J/C families and charge classes remain open.

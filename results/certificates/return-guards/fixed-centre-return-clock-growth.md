@@ -6,4 +6,4 @@
 
 **Scope:** necessary conditions only for literal rooted phase returns, not phase-twisted/moving-centre/multiband formats; no decimal instance, all-time seed, Lean proof, or sufficient carry/centre repair. The p12/m9 fixed-centre k>=216 specialization is already AgentY18's theorem, not new.
 
-Proof and table: docs/CERT_SPEC_Q01.md. Independent actual-integer controls and command: python3 calculation/new_structures/Q01/cert_spec_check.py. Targets, attempts and log: calculation/new_structures/Q01/{TARGET,IDEAS,NOTES}.md.
+Proof and table: docs/CERT_SPEC_Q01.md. Independent actual-integer controls and command: python3 calculation/new_structures/boundaries/tstar-carry-symmetry-and-clock-gates/cert_spec_check.py. Targets, attempts and log: calculation/new_structures/boundaries/tstar-carry-symmetry-and-clock-gates/{TARGET,IDEAS,NOTES}.md.

@@ -6,4 +6,4 @@
 **Moving-seam extension:** D=2(sum(J')−sum(J))+sum(C')−sum(C), 18|D, K=7S_0−6−5D/9 (mod9) for unchanged total finite-seam length.
 **Scope:** all independently large q,k and both centre parities **conditional on the specified exact return**. No return/certificate is found or asserted.
 **Proof:** docs/EPOCH_INVARIANTS.md.
-**Independent controls:** python3 calculation/new_structures/S20/carry81.py; 15 genuine 120-step big-integer/digit-list cross-checks at q,k=20/40/80/160 plus (21,23), no finite-horizon claim promoted.
+**Independent controls:** python3 calculation/new_structures/digit-carry/rooted-epoch-3adic-carry-lift/carry81.py; 15 genuine 120-step big-integer/digit-list cross-checks at q,k=20/40/80/160 plus (21,23), no finite-horizon claim promoted.

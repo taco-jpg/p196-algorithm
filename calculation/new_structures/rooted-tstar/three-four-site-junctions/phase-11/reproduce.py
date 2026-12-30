@@ -4,7 +4,7 @@ From repository root: python3 calculation/new_structures/rooted-tstar/three-four
 """
 import argparse,concurrent.futures,pathlib,re,subprocess,tempfile
 D=30*(19**3+19**4)
-ENGINE='calculation/new_structures/V16/strict_w9_cell_local.cpp'
+ENGINE='calculation/new_structures/boundaries/period12-cell-phase3-all-u-exhaustion/strict_w9_cell_local.cpp'
 def main():
  p=argparse.ArgumentParser();p.add_argument('--full',action='store_true');p.add_argument('--sample',type=int,default=1000);a=p.parse_args()
  assert pathlib.Path(ENGINE).is_file()

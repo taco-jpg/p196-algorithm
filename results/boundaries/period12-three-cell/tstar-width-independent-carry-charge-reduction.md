@@ -11,4 +11,4 @@ The report also proves the scalar mod-99 clock identity and records that the mod
 **Scope:** conditional U3 phase-lift only. No complete seam return, all-time nonpalindrome certificate, or decimal Lychrel number is claimed.
 
 Report: reports/Q31TStarCarryChargeReduction.md  
-Control: calculation/new_structures/Q31/verify_carry_gate.py
+Control: calculation/new_structures/boundaries/tstar-width-independent-carry-charge/verify_carry_gate.py

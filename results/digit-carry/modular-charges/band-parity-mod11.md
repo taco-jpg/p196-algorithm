@@ -5,4 +5,4 @@
 - odd |U|: A(U)=A(C) and 2A(J)+(-1)^|J|A(C)=0 (mod 11);
 - even |U|: A(U)=0 and 2A(J)+(-1)^|J|A(C)=0 (mod 11).
 
-This extends the U3-only gate without incorrectly pruning even-length repeated bands. The U6 phase-switch candidate (7,7,11,11,9,9) ↔ (11,11,7,7,9,9) passes the corrected gate and has zero cut charge, but its tested three-state seam still fails at the W9 boundary. **Scope:** a necessary all-width modular gate, not a physical seam return or decimal Lychrel certificate. Reproduce with python3 calculation/new_structures/S42/mod11_general.py.
+This extends the U3-only gate without incorrectly pruning even-length repeated bands. The U6 phase-switch candidate (7,7,11,11,9,9) ↔ (11,11,7,7,9,9) passes the corrected gate and has zero cut charge, but its tested three-state seam still fails at the W9 boundary. **Scope:** a necessary all-width modular gate, not a physical seam return or decimal Lychrel certificate. Reproduce with python3 calculation/new_structures/digit-carry/band-parity-and-phase-mod11/mod11_general.py.

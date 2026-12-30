@@ -22,8 +22,8 @@ K(P_(k+5)) - K(P_k) = (-10)^s a_U(beta_U) + 9 K_C + (-10)^t [9 a_V(b) + (1 - 2 G
 
 ## Independent controls
 
-- calculation/new_structures/S38/odd_centre_delta.cpp: compiled with g++ -O3 -std=c++17 -Wall -Wextra -Werror; 69,120 cases passed, including every q,k residue class mod 4 over four width scales and all 30 U motifs, three fixed junctions, and three odd palindromic centres.
-- calculation/new_structures/S38/verify_odd_centre_delta.py: independent Python arbitrary-precision decimal oracle; 8,370 cases passed, including all exact q,k combinations in {20,40,80,160} and a 4x4 off-diagonal phase grid.
+- calculation/new_structures/digit-carry/odd-centre-mod101-cocycles/odd_centre_delta.cpp: compiled with g++ -O3 -std=c++17 -Wall -Wextra -Werror; 69,120 cases passed, including every q,k residue class mod 4 over four width scales and all 30 U motifs, three fixed junctions, and three odd palindromic centres.
+- calculation/new_structures/digit-carry/odd-centre-mod101-cocycles/verify_odd_centre_delta.py: independent Python arbitrary-precision decimal oracle; 8,370 cases passed, including all exact q,k combinations in {20,40,80,160} and a 4x4 off-diagonal phase grid.
 - Each control realizes both P(q,k) and P(q,k+5) as actual canonical decimal integers and checks n+reverse(n) against both schoolbook digit addition and coefficient normalization. The computed tests are implementation controls only; universality follows from the symbolic carry-reset proof.
 
 **Exact contribution to the all-time proof:** the physical mod-101 carry-source checksum is now available without excluding the odd-centre branch. It does not establish a self-reproducing seam, prove all intermediate phases safe, or prove decimal Lychrel existence.

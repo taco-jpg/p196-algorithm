@@ -5,5 +5,5 @@ A complete finite two-ended carry product reaches exactly the same two states af
 A forbidden seam carry causes exactly one mismatch, at the final protected coefficient. Hence the missing all-time zero-loss repair interface must realize u_1=u_3=1 and u_5=u_7=0 on every phase cycle.
 Independent actual Python-integer decimal reverse/add validates 5,600 canonical one-step cases, both seam classes in every phase.
 **Scope:** conditional all-width *one-step* port theorem, NOT a real centre-language return, not an all-time decimal orbit, not a base-10 Lychrel certificate. The centre-carry realization lemma remains UNDECIDED. No ALERT.
-Reproduce: python3 calculation/new_structures/T02/port_contract.py
+Reproduce: python3 calculation/new_structures/boundaries/moving-q-endpoint-and-port-contracts/port_contract.py
 Literature/proof: docs/LITERATURE_tools.md

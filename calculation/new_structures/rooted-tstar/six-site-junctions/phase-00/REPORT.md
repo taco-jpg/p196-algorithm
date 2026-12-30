@@ -20,7 +20,7 @@ g++ -O3 -std=c++17 calculation/new_structures/rooted-tstar/six-site-junctions/ph
 for u in 0 1 2; do for c in 0 1; do /tmp/ac33-census "$u" "$c" 0 0; done; done
 python3 calculation/new_structures/rooted-tstar/six-site-junctions/phase-00/independent.py
 ```
-Run intervals `lo hi` partition 0..130321 without overlap, summing histograms. Link: docs/CELL_LEDGER.md for scope discipline; calculation/new_structures/T12/NOTES.md for the independent-width theorem. No claims beyond the stated finite predicate and its T12 implication.
+Run intervals `lo hi` partition 0..130321 without overlap, summing histograms. Link: docs/CELL_LEDGER.md for scope discipline; calculation/new_structures/digit-carry/clock-sensitive-minimal-carry-cone/NOTES.md for the independent-width theorem. No claims beyond the stated finite predicate and its T12 implication.
 
 ## 2026-10-29 extension: complete J0=0 odd centre, additional even-centre slice
 
