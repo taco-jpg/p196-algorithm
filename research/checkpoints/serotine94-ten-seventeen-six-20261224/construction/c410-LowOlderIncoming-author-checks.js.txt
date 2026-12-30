@@ -1,0 +1,27 @@
+function verify(I,B,U){
+const rows=[];const check=(id,ok)=>rows.push({id,pass:Boolean(ok)});
+const union=JSON.parse(I.unionRaw),api=B.api,ctx=B.context,inv=B.inverse;
+for(const [k,v]of Object.entries(api.complete_sources)){check("whole-source:"+k,U.git(v.raw)===v.pin.blob&&U.bytes(v.raw)===v.pin.bytes&&U.sha256(v.raw)===v.pin.sha256);}
+for(const d of api.owning_declarations){const owner=api.complete_sources[d.owner];check("whole-declaration:"+d.owner+":"+d.name,Boolean(owner)&&U.eq(owner.pin,d.source)&&owner.raw.includes(d.complete_declaration.trimEnd()));}
+check("new-source-exact",api.complete_sources.target.raw===I.source);
+check("new-audit-exact",api.complete_sources.audit.raw===I.audit);
+check("source-policy",!/\b(?:sorry|admit|axiom|native_decide|unsafe)\b/.test(I.source));
+check("explicit-options",I.source.includes("set_option autoImplicit false")&&I.source.includes("set_option Elab.async false"));
+for(const n of ctx.nodes.slice(0,-1)){const parent=union.nodes.find(p=>p.module===n.module);check("literal-parent-node:"+n.module,U.eq(n,parent));}
+for(const n of ctx.nodes.filter(n=>n.object)){const parent=union.nodes.find(p=>p.module===n.module);check("literal-original-record:"+n.module,U.eq(n.original_record,parent.original_record)&&U.eq(n.source,parent.source)&&U.eq(n.object,parent.object));}
+check("whole-parent-inverse",inv.complete_parent_union_raw===I.unionRaw&&U.git(inv.complete_parent_union_raw)===I.unionPin.blob);
+check("whole-old-api-inverse",inv.complete_parent_api_raw===I.parentApiRaw&&U.git(inv.complete_parent_api_raw)===I.parentApiPin.blob);
+const seen=new Set();for(const name of ctx.topological_order){const node=ctx.nodes.find(n=>n.module===name);check("topological:"+name,Boolean(node)&&node.imports.every(d=>!d.startsWith("P196.")||seen.has(d)));seen.add(name);}
+check("exact-closure",seen.size===137&&ctx.nodes.length===137&&ctx.counts.originals===124&&ctx.counts.pending===13);
+check("edge-counts",ctx.project_edges.length===213&&ctx.standard_import_edges.length===14);
+check("current-repairs",ctx.current_selected_repairs.firstBit.blob==="a24aaca54a814b98f294121215159bf2bf7495d2"&&ctx.current_selected_repairs.fifteen.blob==="5f9b0d83f77d579eb42841c4c1a7645c25184f2d");
+for(const e of api.public_interfaces){check("full-endpoint:"+e.name,I.source.includes(e.complete_declaration.trimEnd())&&I.audit.includes(e.complete_audit_example)&&e.complete_declaration.startsWith(e.complete_header+" := by"));}
+check("full-audit-arity",api.public_interfaces.map(e=>e.full_explicit_inputs).join(",")==="7,5,4,6");
+check("five-predicate-checks",I.audit.match(/^#check /gm).length===5);
+check("four-axiom-queries",I.audit.match(/^#print axioms /gm).length===4);
+check("same-V-extraction",I.source.includes("have preserved := data")&&I.source.includes("basePorts,retainedFirst,incoming")&&I.source.includes("actual_low_first_incoming (t-1) J Z H S C D v fit5"));
+check("nongrowing-alternative-retained",I.source.includes("· exact Or.inl nongrowing"));
+check("reflected-sixth-unbound",api.mathematical_scope.reflected_sixth==="UNBOUND"&&!I.source.includes("carry p (J-6)"));
+for(const r of I.scalarRows){check("bounded-five-cell:"+[r.Z,r.H,r.S,r.C,r.D].join(""),r.pass===true&&U.eq(r.emitted,r.expected));}
+return {schema:"P196_C410_LOW_INCOMING_AUTHOR_SOURCE_API_CHECKS_V1",status:rows.every(r=>r.pass)?"PASS_SOURCE_ONLY":"FAIL",checks:rows,passed:rows.filter(r=>r.pass).length,failed:rows.filter(r=>!r.pass).length,qualification:"Author source/API/context checks and bounded scalar support. No Lean parser, compilation, official replay or imported audit was executed.",native_processes:0,p196:"UNRESOLVED"};
+}

@@ -1,0 +1,171 @@
+(function reviewGeneric(I,U) {
+  const checks=[];
+  const ck=(id,pass,detail)=>{checks.push({id,pass:!!pass,...(detail===undefined?{}:{detail})});};
+  const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const norm=s=>s.replace(/\s+/g," ").trim();
+  const identity=p=>({blob:p.blob,bytes:p.bytes,sha256:p.sha256});
+  const verify=(role,b)=>{ck(role+".raw",typeof b.raw==="string");ck(role+".blob",U.git(b.raw)===b.pin.blob);ck(role+".bytes",U.bytes(b.raw)===b.pin.bytes);ck(role+".sha256",U.sha256(b.raw)===b.pin.sha256);};
+  const S=I.source.raw, T=I.audit.raw, A=JSON.parse(I.api.raw), H=JSON.parse(I.handoff.raw), P=JSON.parse(I.firstbit_peer.raw);
+  for(const [r,b] of Object.entries(I)) verify("input."+r,b);
+  const expectedRoles=["generic","generic_audit","physical","physical_audit","modes","firstbit_R2","continuation","unique","prefix_inverse","foundation","physical_transport","parent_bits","parent_bits_generic","parent_older","parent_older_history","helper_donor"];
+  ck("api.exact16roles",eq(Object.keys(A.complete_source_inputs).sort(),expectedRoles.slice().sort()));
+  for(const [r,b] of Object.entries(A.complete_source_inputs)) verify("api.input."+r,b);
+  ck("selected.source.literal",S===A.complete_source_inputs.generic.raw);
+  ck("selected.audit.literal",T===A.complete_source_inputs.generic_audit.raw);
+  ck("handoff.source",eq(identity(H.selected_sources.generic),identity(I.source.pin)));
+  ck("handoff.audit",eq(identity(H.selected_sources.generic_audit),identity(I.audit.pin)));
+  ck("firstbit.current.pin",eq(identity(P.reviewed_source),identity(A.complete_source_inputs.firstbit_R2.pin)));
+  ck("firstbit.existing.peer",P.all_checks_pass===true && P.check_count===520 && P.semantic_assessment_count===10);
+  ck("firstbit.peer.binding",eq(identity(A.firstbit_current_peer),identity(I.firstbit_peer.pin)));
+  const expectedImports=["Lean","P196.Actual196FourteenSourceEighteenOneGrowingModes","P196.Direct196Nongrowth.COneNineSixteenFirstBit","P196.Prefix10171.Branch1279.PhysicalTransport"];
+  ck("source.imports",eq([...S.matchAll(/^import (.+)$/gm)].map(x=>x[1]),expectedImports));
+  ck("source.options",eq([...S.matchAll(/^set_option (.+)$/gm)].map(x=>x[1]),["autoImplicit false","Elab.async false"]));
+  ck("source.namespace",S.includes("namespace Direct196Nongrowth.COneNineThirteenSeventeenZero\n"));
+  ck("source.namespace.end",S.trimEnd().endsWith("end Direct196Nongrowth.COneNineThirteenSeventeenZero"));
+  ck("source.no.proof.bypass",!/\b(sorry|admit|axiom|native_decide|unsafe)\b/.test(S));
+  ck("source.no.new.cap",!/\b(maxHeartbeats|maxRecDepth|set_option.*linter|warningAsError)\b/.test(S));
+  ck("source.no.by_contra",!/\bby_contra\b/.test(S));
+  const expectedNames=["reflected_cell","ng_cell","g_cell","bit_cases_lt","terminal_four_source_third_impossible","terminal_nine_source_third_impossible","terminal_fourteen_far_three","terminal_fourteen_small_fifth_impossible","terminal_nine_growing_fifth","reflected_one_lower","high_one_low_one_large_output","six_delayed_range","eighteen_third_port","nine_third_port","sixteen_fourth_port","five_seventeen_delayed_impossible","nine_reflected_one","nine_source_reflected_third","fourteen_source_reflected_third","inverse_cell","seventeen_high_cell","nine_large_ng_fifth","no_between_nine_fourteen","actual_two_one_fourteen_small_fifth_impossible","actual_two_one_nine_large_fifth_sixth_impossible","source_t_four","source_t_five","source_p_four","source_p_five","source_s_four","source_s_five","actual_sixteen_thirteen_seventeen_fifth_eight_impossible"];
+  const starts=[...S.matchAll(/^(private )?theorem ([A-Za-z0-9_]+)/gm)];
+  const ds={};
+  for(let i=0;i<starts.length;i++){const m=starts[i],end=i+1<starts.length?starts[i+1].index:S.lastIndexOf("\nend ");ds[m[2]]={private:!!m[1],body:S.slice(m.index,end).trimEnd()};}
+  ck("source.declaration.inventory",eq(Object.keys(ds),expectedNames));
+  ck("source.private31.public1",starts.filter(x=>x[1]).length===31 && starts.filter(x=>!x[1]).length===1);
+  ck("source.no.new.predicate",!/^(private )?def /m.test(S));
+  for(const n of expectedNames){ck("declaration."+n+".proof",ds[n].body.includes(":= by"));ck("declaration."+n+".visibility",ds[n].private===(n!==expectedNames.at(-1)));}
+  const publicName=expectedNames.at(-1);
+  const header=ds[publicName].body.split(":= by")[0].trimEnd();
+  const exactHeader=`theorem actual_sixteen_thirteen_seventeen_fifth_eight_impossible
+    (t L C : Nat) (d : Nat → Nat)
+    (fit : 7 ≤ L) (cBit : C < 2)
+    (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 5 = [16,13,17,2+9*C,8]) :
+    False`;
+  ck("public.full.header",header===exactHeader);
+  ck("public.api.complete",A.interfaces[0].complete_declaration===ds[publicName].body);
+  ck("public.api.header",A.interfaces[0].complete_header===header);
+  ck("public.api.scope",A.interfaces[0].full_explicit_inputs===8);
+  ck("public.api.pin",eq(identity(A.interfaces[0].source),identity(I.source.pin)));
+  ck("public.api.audit",eq(identity(A.interfaces[0].audit),identity(I.audit.pin)));
+  const binders=[];let depth=0,start=-1;
+  for(let i=header.indexOf("\n");i<header.length;i++){if(header[i]==="("){if(depth++===0)start=i+1;}else if(header[i]===")" && --depth===0)binders.push(header.slice(start,i));}
+  const names=binders.flatMap(s=>s.slice(0,s.indexOf(":")).trim().split(/\s+/));
+  ck("public.exact8inputs",eq(names,["t","L","C","d","fit","cBit","can","front"]));
+  ck("public.no.sixth.premise",!header.includes(" 5)")&&!header.includes("sixth"));
+  ck("public.no.age.premise",!header.includes("≤ t")&&!header.includes("t ≥"));
+  const auditHeader=T.slice(T.indexOf("example"),T.indexOf(":=",T.indexOf("example"))).trimEnd();
+  ck("audit.full8.type",norm(auditHeader.replace(/^example/,""))===norm(header.replace(/^theorem \w+/,"")));
+  ck("audit.exact.ordered.call",T.includes(publicName+" t L C d fit cBit can front"));
+  ck("audit.single.example",(T.match(/^example\b/gm)||[]).length===1);
+  ck("audit.exact.axiom.query",(T.match(/^#print axioms .+$/gm)||[]).join("\n")==="#print axioms Direct196Nongrowth.COneNineThirteenSeventeenZero."+publicName);
+  ck("audit.single.import",(T.match(/^import .+$/gm)||[]).join("\n")==="import P196.Direct196Nongrowth.COneNineThirteenSeventeenZeroExclusion");
+  ck("audit.no.cap.or.bypass",!/\b(sorry|admit|native_decide|maxHeartbeats|linter|warningAsError)\b/.test(T));
+  const ownersExpected={modes:["SameGrowingStep","TwoOneTerminalCases","GrowingTwoOneSources","NongrowingTwoOneSources","TwoOneModeHistory","actual_two_one_mode_history"],continuation:["nongrowing_four_view","actual_nongrowing_four_relation","mode_sixteen_four","mode_eight_small_four","mode_four_small_four","four_three_nongrowing_cases"],firstbit_R2:["even_even_three_view","even_odd_three_view","even_zero_cell"],unique:["nongrowing_inverse_unique"],prefix_inverse:["carry","lowDigit","NoOverflow"],foundation:["carry","Admissible","carry_bounded","canonical_admissible","folded_carry_transition","folded_delay_update","folded_emission_no_overflow","folded_emission_overflow"],physical_transport:["PhysicalStep"],parent_bits:["SevenElevenTenTenEightOlderBitsData","HighOneThreeNineOlderBitsData"]};
+  ck("api.owning30.count",A.owning_declarations.length===30);
+  for(const [role,names] of Object.entries(ownersExpected))ck("owners."+role+".inventory",eq(A.owning_declarations.filter(x=>x.role===role).map(x=>x.name),names));
+  for(const d of A.owning_declarations){const box=A.complete_source_inputs[d.role];ck("owner."+d.role+"."+d.name+".pin",eq(identity(d.source),identity(box.pin)));ck("owner."+d.role+"."+d.name+".wholebody",box.raw.includes(d.complete_declaration));}
+  ck("copied.exact4",eq(A.copied_helpers.map(x=>x.name),["reflected_cell","ng_cell","g_cell","bit_cases_lt"]));
+  for(const c of A.copied_helpers){const donor=Object.values(A.complete_source_inputs).find(x=>x.pin.blob===c.source.blob);ck("copy."+c.name+".selected",ds[c.name].body===c.complete_body);ck("copy."+c.name+".donor",!!donor&&donor.raw.includes(c.complete_body));}
+  const FB=A.complete_source_inputs.firstbit_R2.raw;
+  ck("macro.new.literal",S.includes('macro "seventeenFirstBit[" n:ident "]" : term => do\n  let owner := `P196.Direct196Nongrowth.COneNineSixteenFirstBit\n  let scope := `Direct196Nongrowth.COneNineHighThreeNineOlder\n  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩'));
+  ck("macro.continuation.imported",FB.includes('macro "threeNineContinuation["') && FB.includes("`P196.Actual196FourteenSourceEighteenOneGrowingContinuation"));
+  for(const m of A.macros){const calls=[...S.matchAll(new RegExp(m.syntax+"\\[(\\w+)\\]","g"))].map(x=>x[1]);ck("macro."+m.syntax+".exact.calls",eq([...new Set(calls)].sort(),m.private_names.slice().sort()));ck("macro."+m.syntax+".owner",Object.values(A.complete_source_inputs).some(x=>x.pin.blob===m.source.blob));for(const n of m.private_names)ck("macro."+m.syntax+"."+n+".private",A.owning_declarations.some(x=>x.name===n&&x.source.blob===m.source.blob&&x.complete_declaration.startsWith("private theorem "+n)));}
+  const statements={
+    terminal_four_source_third_impossible:"(_out : 9 = (4+1)%10+(9+F)%10) : False",
+    terminal_nine_source_third_impossible:"(_out : 14 = (9+1)%10+(9+F)%10) : False",
+    terminal_fourteen_far_three:"(_out : 12+C = (8+C+9*R)%10+(4+F)%10) : F = R",
+    terminal_fourteen_small_fifth_impossible:"(_out : 2+3*C = X%10+(8+C+9*R+F)%10) : False",
+    terminal_nine_growing_fifth:"C = 0 ∧ F = 1 ∧ X = 9",
+    reflected_one_lower:"(_high : (X+H)/10 = 1) : 9 ≤ X",
+    high_one_low_one_large_output:"(large : 9 ≤ Y) : 14 ≤ X",
+    six_delayed_range:"6 ≤ X%10+(6+F)%10 ∧ X%10+(6+F)%10 ≤ 16",
+    eighteen_third_port:"(_out : 17 = 18%10+(18+F)%10) : F = 1",
+    nine_third_port:"(_out : 18 = 9%10+(9+F)%10) : F = 0",
+    sixteen_fourth_port:"(_out : 12+C = 16%10+(16+F)%10) : F = C",
+    five_seventeen_delayed_impossible:"(_out : 5+12*C = X%10+(6+F)%10) : False",
+    nine_reflected_one:"(_high : 1 = (9+F)/10) : F = 1",
+    nine_source_reflected_third:"(_out : 9 = 9%10+(9+F)%10) : F = 1",
+    fourteen_source_reflected_third:"(_out : 9 = 14%10+(14+F)%10) : F = 1",
+    inverse_cell:"X = 10*B+(Y-A)/2 ∧ H = (Y-A)%2 ∧ (X+A)/10 = B",
+    seventeen_high_cell:"(_out : 17 = X%10+(X+H)%10) : X = 18",
+    nine_large_ng_fifth:"(out : 12+3*C = (X+1)%10+(X+H)%10) : X = 5+12*C",
+    no_between_nine_fourteen:"(_lower : 14 ≤ X) (_upper : X ≤ 9) : False",
+    source_t_four:"X = 10+5*C ∧ H = 1-C ∧ (X+1)/10 = 1",
+    source_t_five:"X = 13-10*C ∧ H = 1 ∧ (X+1)/10 = 1-C",
+    source_p_four:"X = 5+2*C ∧ H = C ∧ X/10 = 0",
+    source_p_five:"X = 6+5*C ∧ H = 1 ∧ X/10 = C",
+    source_s_four:"X = 12+C ∧ H = 1-A ∧ (X+A)/10 = 1",
+    source_s_five:"X = 10*B+2+3*C ∧ H = 1-C ∧ (X+1)/10 = B"
+  };
+  ck("new.scalar.adapter25.count",Object.keys(statements).length===25);
+  for(const [n,h] of Object.entries(statements))ck("new.statement."+n,norm(ds[n].body.split(":= by")[0]).includes(norm(h)));
+  ck("inverse.owner.exact",ds.inverse_cell.body.includes("Actual196BSecondNongrowingRootOneNongrowingUniqueness.nongrowing_inverse_unique\n    Y X A B H positive upper notNine (Nat.lt_succ_of_le xBound)\n    aBit hBit high.symm out"));
+  const inverseCalls={source_t_four:"inverse_cell (2+9*C) X 1 1 H",source_t_five:"inverse_cell 8 X 1 (1-C) H",source_p_four:"inverse_cell (10+5*C) X 0 0 H",source_p_five:"inverse_cell (13-10*C) X 0 C H",source_s_four:"inverse_cell (5+2*C) X A 1 H",source_s_five:"inverse_cell (6+5*C) X 1 B H",nine_large_ng_fifth:"inverse_cell (12+3*C) X 1 C H"};
+  for(const [n,c] of Object.entries(inverseCalls)){ck("inverse."+n+".ordered",ds[n].body.includes(c));ck("inverse."+n+".bitcases",ds[n].body.includes("rcases bit_cases_lt C cBit"));}
+  const pub=ds[publicName].body;
+  const requiredPublic=[
+    "let v := columnSum d L",
+    "⟨dT,LT,canT,widthT,nextT,mapT,modeT,noT⟩",
+    "⟨dP,LP,canP,widthP,nextP,mapP,modeP,noP⟩",
+    "⟨dS,LS,canS,widthS,nextS,mapS,modeS,noS⟩",
+    "t L 16 13 17 (2+9*C) d",
+    "(t-1) LT 8 6 18 (10+5*C) dT",
+    "((t-1)-1) LP 4 3 9 (5+2*C) dP",
+    "threeNineContinuation[mode_sixteen_four] 13 17 (2+9*C)",
+    "threeNineContinuation[mode_eight_small_four] 1 18 (10+5*C) (by decide)",
+    "threeNineContinuation[mode_four_small_four] 1 1 C (by decide) (by decide) cBit",
+    "seventeenFirstBit[even_odd_three_view] 8 6 17 (2+9*C)",
+    "seventeenFirstBit[even_even_three_view] 4 3 18 (10+5*C)",
+    "seventeenFirstBit[even_zero_cell] 9 XP HP hPBit highXP outXP",
+    "Actual196FourteenSourceEighteenOneGrowingContinuation.four_three_nongrowing_cases\n    1 C (by decide) cBit (wordPrefix qS 4) noS",
+    "rcases casesS.2 with frontNine | frontFourteen",
+    "have sixthLowerP : 9 ≤ qP 5",
+    "have sixthLowerS : C = 0 → 14 ≤ qS 5",
+    "actual_two_one_nine_large_fifth_sixth_impossible\n        (((t-1)-1)-1) LS C dS fitS cBit canS frontS sixthLowerS",
+    "actual_two_one_fourteen_small_fifth_impossible\n        (((t-1)-1)-1) LS C dS fitS cBit canS frontS"
+  ];
+  for(let i=0;i<requiredPublic.length;i++)ck("public.join."+String(i+1).padStart(2,"0"),pub.includes(requiredPublic[i]),requiredPublic[i]);
+  ck("public.exact3.previous.relations",(pub.match(/threeNineContinuation\[actual_nongrowing_four_relation\]/g)||[]).length===3);
+  for(const row of ["T","P","S"]){
+    ck("public."+row+".same.canonical",pub.includes(`canonical_admissible _ _ _ can${row}`));
+    ck("public."+row+".same.map",pub.includes(`⟨next${row}.symm,fun i hi => (map${row} i hi).symm⟩`));
+    ck("public."+row+".same.width",pub.includes(`have fit${row} : 7 ≤ L${row} := width${row}.symm ▸`));
+    ck("public."+row+".index5",pub.includes(`have index${row} (i : Nat) (hi : i ≤ 5) : i < L${row}`));
+    ck("public."+row+".required.reflected.port",pub.includes(`L${row}-${row==="T"?5:6}`));
+  }
+  const h14=ds.actual_two_one_fourteen_small_fifth_impossible.body,h9=ds.actual_two_one_nine_large_fifth_sixth_impossible.body;
+  const historyCommon=["actual_two_one_mode_history t L 1 C d (Nat.le_trans (by decide) fit) cBit can terminal","let q := columnSum e K","⟨nextE.symm,fun i hi => (mapE i hi).symm⟩","rcases mode with ng | growing","have fitQ : 6 ≤ K := Nat.le_of_succ_le_succ (width.symm ▸ fit)","rcases matched.2 with nine | four"];
+  for(const [n,b] of [["third14",h14],["third9",h9]])for(let i=0;i<historyCommon.length;i++)ck("history."+n+"."+i,b.includes(historyCommon[i]),historyCommon[i]);
+  const h14Terms=["[2,1,14,12+C,2+3*C]","Or.inr ⟨rfl,Or.inr firstFour⟩","congrArg (fun xs : List Nat => xs.getD 2 0) matched.2.1","terminal_nine_source_third_impossible","terminal_fourteen_far_three C R (carry q (K-3))","reflected_cell q K 3 adQ","terminal_fourteen_small_fifth_impossible C R (carry q (K-4))"];
+  const h9Terms=["[2,1,9,12+C,12+3*C]","(sixthLower : C = 0 → 14 ≤ columnSum d L 5)","Or.inr ⟨rfl,Or.inl firstFour⟩","⟨_one,_frontS,frontQ,f,H,step,_tail,frontF⟩","⟨canF,widthF,nextF,mapF,modeF⟩","⟨nextF.symm,fun i hi => (mapF i hi).symm⟩","have fitF : 6 ≤ H := Nat.le_of_succ_le_succ (widthF.symm ▸ fitQ)","nine_large_ng_fifth C (q 4)","five_seventeen_delayed_impossible C (r 4) (carry r (H-4))","terminal_nine_growing_fifth C (q 4)","nine_reflected_one (carry q (K-5))","have sixthEq : s 5 = q 5%10","no_between_nine_fourteen (s 5) (sixthLower zeroC) sixthUpper","terminal_four_source_third_impossible"];
+  h14Terms.forEach((x,i)=>ck("third14.branch."+i,h14.includes(x),x));
+  h9Terms.forEach((x,i)=>ck("third9.branch."+i,h9.includes(x),x));
+  ck("history.same.call.count",(S.match(/actual_two_one_mode_history t L 1 C d/g)||[]).length===2);
+  ck("history.no.direct.rechoice",!/\bprevious_columns\b/.test(S));
+  ck("scope.source.only",H.native.status==="NOT_RUN"&&H.native.source_compilation===false&&H.native.accepted_replay===false);
+  ck("scope.modes.original",A.modes_qualifications.selected_c5_source==="ORIGINAL_ATTEMPT2_PASS_STRICT_SAME_OBJECT_REPLAY_IMPORTED18");
+  ck("scope.modes.no.new.fulltype",A.modes_qualifications.imported_audit.includes("no explicit full-type"));
+  ck("scope.modes.no.peer.upgrade",A.modes_qualifications.independent_source_math_peer.startsWith("PENDING"));
+  ck("scope.modes.no.canonical.upgrade",A.modes_qualifications.canonical_adoption.startsWith("PENDING"));
+  ck("scope.no.prior.program.replay",A.modes_qualifications.old_driver_or_old_checker_execution===false&&H.reused_authority.old_review_programs_replayed===false);
+  const assessments=[
+    {id:"A01",scope:"Whole selected generic source",result:"PASS",conclusion:"All32 declarations were read: four literal helpers,25 new scalar/API adapters,two new actual branch proofs,and the full8 public proof."},
+    {id:"A02",scope:"Public theorem and audit",result:"PASS",conclusion:"The full8 contract requires only t,L,C,d,width>=7,C<2,actual canonical data,and the five-prefix. No sixth value,age,occurrence,or preselected predecessor is added."},
+    {id:"A03",scope:"Private owner resolution",result:"PASS",conclusion:"The three FirstBit views resolve to the selected R2 source; the four continuation macro calls resolve to the imported accepted owner. Exact proof-name elaboration remains a native obligation."},
+    {id:"A04",scope:"Physical carry adapters",result:"PASS",conclusion:"The literal copied helpers keep SAME row/edge orientation and use reflected L-(i+1) ports independently of the low carries."},
+    {id:"A05",scope:"Inverse adapter",result:"PASS",conclusion:"The accepted inverse is applied with its positive non-nine output bounds,X<19,bit hypotheses,and reversed high equation. All seven new applications satisfy that API."},
+    {id:"A06",scope:"Fourth and fifth cell adapters",result:"PASS",conclusion:"The six T/P/S adapters state the exact coefficient,reflected-bit,and low-output triple,including both values of C and the neutral-nine later branch."},
+    {id:"A07",scope:"Initial T predecessor",result:"PASS",conclusion:"The exact16 mode and even/odd view supply one actual T. Its physical third/fourth/fifth equations give [8,6,18,10+5C,13-10C] with unchanged width."},
+    {id:"A08",scope:"P predecessor",result:"PASS",conclusion:"The exact8 mode and even/even view supply one actual P=[4,3,9,5+2C,6+5C]. Its far fifth equals1,and its SAME sixth is at least9."},
+    {id:"A09",scope:"S predecessor and neutral-nine",result:"PASS",conclusion:"The accepted4/3 cases retain both S third9 and third14 alternatives. Each receives its own physical ports and derived fifth; neither is discarded by an assumed mode."},
+    {id:"A10",scope:"Conditional sixth lower bound",result:"PASS",conclusion:"Only in the S third9/C0 branch,the carried low5=1 and far5=1 derive S sixth>=14 from P sixth>=9. This is derived internally and is absent from the public type."},
+    {id:"A11",scope:"Terminal third14 nongrowing",result:"PASS",conclusion:"The accepted Modes history forces the nongrowing terminal row's third9,which conflicts with the retained third14 on the SAME current row."},
+    {id:"A12",scope:"Terminal third14 growing",result:"PASS",conclusion:"The growing third9 source is incompatible with output14. The growing third4 source's fourth/reflected join rules out the required fifth2+3C."},
+    {id:"A13",scope:"Terminal third9 nongrowing",result:"PASS",conclusion:"The accepted SAME [1,0,9,16] predecessor has derived fifth5 or17,while its stored growing source [10,9,9,6] restricts that same output to6..16."},
+    {id:"A14",scope:"Terminal third9 growing",result:"PASS",conclusion:"The third9 source's fifth equation forces C0 and exact source fifth9/far4=far5=1/low5=0. Its sixth output is<=9,and contradicts the derived >=14 bound. The third4 alternative conflicts with output9."},
+    {id:"A15",scope:"Widths,clocks,and suffix",result:"PASS",conclusion:"T/P/S remain equal-width actual rows at successive t-1 clocks. Growth branches use inherited width>=6 before index5. The original sixth and later suffix are unrestricted."},
+    {id:"A16",scope:"Qualification and independence",result:"PASS",conclusion:"Modes retains its original strict/same-object/imported18 qualification with no new full-type or historical-peer upgrade. The thin D1 consumer and whole136 transport are outside this source peer; native and performance remain unverified."}
+  ];
+  const passed=checks.every(x=>x.pass);
+  return {schema:"R94_C409_R3_B1D0_GENERIC_INDEPENDENT_SOURCE_API_DATA_V1",reviewer:"boundary_physical",status:passed?"GENUINE_NEW_SOURCE_API_PASS_NATIVE_PENDING":"REVIEW_BLOCKED",reviewed_source:I.source.pin,reviewed_audit:I.audit.pin,reviewed_api:I.api.pin,reviewed_author_handoff:I.handoff.pin,check_count:checks.length,all_checks_pass:passed,checks,semantic_assessment_count:assessments.length,semantic_assessments:assessments,blocking_findings:checks.filter(x=>!x.pass),subject_corrections:[],scope:{new_public_endpoints:1,full_explicit_inputs:8,new_source_declarations:32,new_private_scalar_api_adapters:25,new_private_actual_history_proofs:2,literal_helpers:4,complete_API_source_identities:16,exact_owning_declarations:30,whole_generic_source_read:true,thin_consumer_review:false,whole136_context_review:false,provider_readmission:false},role_disclosure:"BP authored inherited high-corridor/physical helpers and previously reviewed FirstBit/B0D0. The selected generic source is PI-authored. This is a distinct whole-new-source/API review; prior BP520 and bounded six-scalar support remain separate,and no previous checker or accepted proof was rerun.",reused_firstbit_peer:I.firstbit_peer.pin,modes_qualifications:A.modes_qualifications,bounded_support:A.bounded_scalar_support,complete_inputs:Object.fromEntries(Object.entries(I).map(([r,b])=>[r,b.pin])),runtime:{lean:false,native:false,accepted_proof_replay:false,old_authority_program_replay:false,scalar_census:false,opaque_payload_access:false,ref_mutation:false},limitation:"Static source/API review does not establish Lean elaboration,private-name resolution,performance,or strict native acceptance.",p196:"UNRESOLVED"};
+})

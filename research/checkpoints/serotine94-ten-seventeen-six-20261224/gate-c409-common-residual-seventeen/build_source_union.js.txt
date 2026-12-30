@@ -1,0 +1,47 @@
+function buildSeventeen(U,I){
+ const fail=(x,m)=>{if(!x)throw Error(m)};
+ const clone=x=>JSON.parse(JSON.stringify(x));
+ const imports=raw=>Array.from(raw.matchAll(/^import\s+([A-Za-z0-9_.]+)\s*$/gm),m=>m[1]);
+ const header=(raw,qualified)=>{const name=qualified.split(".").pop();const mark="theorem "+name;const at=raw.indexOf(mark);fail(at>=0&&raw.indexOf(mark,at+mark.length)<0,"unique theorem "+name);const end=raw.indexOf(" := by",at);fail(end>at,"complete theorem "+name);return raw.slice(at,end).trim();};
+ const identity=(raw,p)=>fail(U.git(raw)===p.blob&&U.bytes(raw)===p.bytes&&U.sha256(raw)===p.sha256,"identity "+p.blob);
+ const old=I.context,repairs=new Map(I.repairs.map(r=>[r.module,r])),oldTargets=I.sourcePlan.selected_targets;
+ fail(old.nodes.length===135&&old.original_order.length===124&&oldTargets.length===11,"old scope");
+ fail(U.eq(I.projection.historical_original124_nodes,old.nodes.slice(0,124)),"original nodes literal");
+ const nodes=clone(old.nodes),targets=clone(oldTargets),newSlots=I.newSix;
+ for(const r of I.repairs){
+   const at=nodes.findIndex(n=>n.module===r.module),t=targets.find(t=>t.module===r.module),raw=I.raws[r.source.blob];
+   fail(at>=124&&t,"repair old pending");identity(raw,r.source);
+   fail(U.eq(t.audit,r.audit)&&U.eq(imports(raw),t.imports),"repair public audit/imports");
+   for(const e of t.endpoints)fail(header(raw,e.qualified_name)===e.header,"literal public header "+e.name);
+   nodes[at]={...nodes[at],source:clone(r.source),complete_source_raw:raw,status:"NOT_RUN_MEASURED_COMPILE_REPAIR_SELECTED",origin:"C408_MEASURED_COMPILE_FAILURE_PROOF_CORRECTION; NATIVE_PENDING"};
+   t.source=clone(r.source);t.native_status="NOT_RUN_MEASURED_COMPILE_REPAIR_SELECTED";
+ }
+ const allPending=new Set([...targets.map(t=>t.module),...newSlots.map(s=>s.module)]);
+ for(const s of newSlots){
+   const raw=I.raws[s.source.blob],audit=I.raws[s.audit.blob];identity(raw,s.source);identity(audit,s.audit);
+   const deps=imports(raw);fail(U.eq(imports(audit),[s.module]),"audit import "+s.module);
+   fail(!nodes.some(n=>n.module===s.module),"fresh module");
+   const endpoints=s.interfaces.map(e=>{const q=e.qualified_name||e.name,h=header(raw,q);if(e.complete_header)fail(h===e.complete_header,"authority header "+q);return {qualified_name:q,name:q.split(".").pop(),full_inputs:e.full_explicit_inputs??e.full_inputs,header:h,header_origin:"DIRECT_SELECTED_SOURCE_EXTRACTION"};});
+   const qs=Array.from(audit.matchAll(/^#print axioms ([A-Za-z0-9_.]+)\s*$/gm),m=>m[1]);
+   fail(qs.length===endpoints.length&&qs.every((q,i)=>[endpoints[i].qualified_name,endpoints[i].name].includes(q)),"ordered axiom queries");
+   const examples=Array.from(audit.matchAll(/^example\b/gm)).length,checks=Array.from(audit.matchAll(/^#check\b/gm)).length;
+   fail(examples===endpoints.length,"complete examples");
+   nodes.push({module:s.module,source:clone(s.source),audit:clone(s.audit),imports:deps,complete_source_raw:raw,complete_audit_raw:audit,status:"NOT_RUN_SELECTED_SOURCE",object:null,origin:"EXACT_EXISTING_SOURCE_WITH_CLOSED_EXTERNAL_SOURCE_PEER; NATIVE_PENDING"});
+   targets.push({module:s.module,source:clone(s.source),audit:clone(s.audit),imports:deps,pending_dependencies:deps.filter(d=>allPending.has(d)),original_dependencies:deps.filter(d=>d.startsWith("P196.")&&!allPending.has(d)),endpoints,endpoint_count:endpoints.length,full_explicit_inputs:endpoints.reduce((a,e)=>a+e.full_inputs,0),theorem_examples:endpoints.length,audit_examples:examples,audit_check_directives:checks,audit_queries:examples+checks,complete_audit_raw:audit,native_status:"NOT_RUN_SELECTED_SOURCE",object:null});
+ }
+ fail(nodes.length===141&&targets.length===17,"new scope");
+ const map=new Map(nodes.map(n=>[n.module,n])),seen=new Set(),active=new Set(),order=[],edges=[],standard=[],external=new Set();
+ for(const n of nodes)for(const d of n.imports){if(d.startsWith("P196.")){fail(map.has(d),"missing import "+d);edges.push([n.module,d]);}else{fail(["Init","Lean","Std"].includes(d.split(".")[0]),"unknown standard import");external.add(d);standard.push([n.module,d]);}}
+ function visit(m){if(seen.has(m))return;fail(map.has(m)&&!active.has(m),"closure/cycle "+m);active.add(m);for(const d of map.get(m).imports)if(d.startsWith("P196."))visit(d);active.delete(m);seen.add(m);order.push(m);}
+ for(const t of targets)visit(t.module);
+ fail(seen.size===141&&nodes.every(n=>seen.has(n.module)),"minimal complete closure");
+ const originalOrder=old.original_order,selectedOrder=targets.map(t=>t.module);
+ fail(originalOrder.every((m,i)=>nodes[i].module===m),"original order literal");
+ for(let i=0;i<124;i++){fail(U.eq(nodes[i],old.nodes[i]),"original node conserved");fail(!nodes[i].imports.some(d=>allPending.has(d)),"original imports pending");}
+ for(const t of targets){fail(U.eq(t.pending_dependencies,t.imports.filter(d=>allPending.has(d))),"pending list");fail(t.pending_dependencies.every(d=>selectedOrder.indexOf(d)<selectedOrder.indexOf(t.module)),"target order");}
+ fail(U.eq(edges.slice(0,old.project_edges.length),old.project_edges),"old edges literal");
+ const counts={nodes:nodes.length,project_edges:edges.length,originals:124,pending:targets.length,standard_imports:external.size,standard_import_edges:standard.length,public_endpoints:targets.reduce((a,t)=>a+t.endpoint_count,0),full_explicit_inputs:targets.reduce((a,t)=>a+t.full_explicit_inputs,0)};
+ const context={schema:"P196_C409_RESIDUAL_SEVENTEEN_SOURCE_CONTEXT_V1",author:"NativeExecution",status:"SOURCE_UNION_CLOSED_NATIVE_NOT_RUN",original_source_context:I.contextPin,original_projection:I.projectionPin,original_complete_recovery:I.recoveryPin,nodes,topological_order:nodes.map(n=>n.module),validated_depth_first_order:order,project_edges:edges,standard_import_edges:standard,external_imports:[...external].sort(),counts,roots:selectedOrder,target_order:selectedOrder,original_order:originalOrder,original_source_selectors:Object.fromEntries(originalOrder.map((m,i)=>[m,"/nodes/"+i])),source_conservation:{all124_original_nodes_literal:true,original_authority_and_optional_trace_fields_unchanged:true,retained_nine_sources_and_audits_literal:true,two_measured_compile_corrections:I.repairs.map(r=>({module:r.module,source:r.source,audit:r.audit,author:r.author})),six_first_entry_modules:newSlots.map(s=>({module:s.module,source:s.source,audit:s.audit,author:s.author}))},restoration_authorities:{single_current_archive_projection:I.projectionPin},historical_qualification:"All124 original nodes, complete original records and optional trace fieldsets are literal to the executed C408 context. The C408 archive route replaces transport only; it does not create new proof, full-type, or canonical acceptance.",native:"NOT_RUN_SELECTED_SEVENTEEN; ORIGINAL124_RESTORATION_ONLY",p196:"UNRESOLVED"};
+ const auditCounts={endpoints:counts.public_endpoints,full_inputs:counts.full_explicit_inputs,examples:targets.reduce((a,t)=>a+t.audit_examples,0),checks:targets.reduce((a,t)=>a+t.audit_check_directives,0),queries:targets.reduce((a,t)=>a+t.audit_queries,0)};
+ return {context,targets,auditCounts};
+}
