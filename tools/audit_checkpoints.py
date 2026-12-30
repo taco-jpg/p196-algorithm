@@ -179,6 +179,48 @@ HISTORICAL_CHECKPOINT_DOCUMENTS = {
 }
 
 
+DUPLICATE_LOG_INDEX = "research/checkpoints/2fda-native-symbolic/execution-log-restoration.tsv"
+RETIRED_LOG_PATH = re.compile(
+    r"research/checkpoints/2fda-native-symbolic/checkpoint162_(?:continuation|native)/"
+    r"(?:attempt|local)\d{3}/full-originals/.+\.(?:log|log\.txt|log\.raw)"
+)
+
+
+def load_retired_log_copies(root):
+    """Resolve removed historical copies through exact retained Git blobs."""
+    index = root / DUPLICATE_LOG_INDEX
+    if not index.exists():
+        return {}
+    with index.open(encoding="utf-8", newline="") as handle:
+        reader = csv.DictReader(handle, delimiter="\t")
+        if reader.fieldnames != ["original_path", "git_mode", "git_blob", "bytes", "retained_identical_copy"]:
+            raise ValueError("Unexpected duplicate execution log index columns")
+        records = list(reader)
+    copies = {}
+    for row in records:
+        original = row["original_path"]
+        retained = row["retained_identical_copy"]
+        if (not _safe_relative(original) or RETIRED_LOG_PATH.fullmatch(original) is None
+                or not _safe_relative(retained) or not retained.startswith("research/checkpoints/")
+                or original in copies or row["git_mode"] != "100644"
+                or not _digest(row["git_blob"], 40) or not row["bytes"].isdigit()):
+            raise ValueError("Malformed historic duplicate log record: " + str(original))
+        prior = root / original
+        current = root / retained
+        if (prior.exists() or prior.is_symlink()
+                or not current.resolve().is_relative_to(root.resolve())
+                or any((root / part).is_symlink() for part in [Path(retained), *Path(retained).parents])
+                or not current.is_file() or current.stat().st_mode & 0o111
+                or current.stat().st_size != int(row["bytes"])):
+            raise ValueError("Retired or retained log path differs from the restoration index: " + original)
+        raw = current.read_bytes()
+        identity = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+        if identity != row["git_blob"]:
+            raise ValueError("Retained log Git blob differs from the restoration index: " + retained)
+        copies[original] = (current, identity)
+    return copies
+
+
 class DocumentationTranslationProvenance:
     """Bind English reading copies to exact old prose, never proof acceptance."""
 
@@ -2470,6 +2512,7 @@ def run(verify_generated=False):
     manifests = []
     generated = []
     documentation = DocumentationTranslationProvenance(ROOT)
+    retired_log_copies = load_retired_log_copies(ROOT)
     previous_path = DATA / "checkpoint_audit.json"
     previous = json.loads(previous_path.read_text()) if previous_path.exists() else {}
 
@@ -2507,6 +2550,20 @@ def run(verify_generated=False):
         if role == "transported-file" or target.startswith(("calculation/", "lean/", "reports/", "results/", "docs/", "tools/", "reproduction/")):
             candidate = ROOT / target
         row = {"manifest": manifest, "declared_path": historical or target, "role": role}
+        archived_original = None
+        if (expected or expected_git_blob) and not candidate.is_file():
+            resolved = candidate.resolve()
+            if resolved.is_relative_to(ROOT):
+                former_path = resolved.relative_to(ROOT).as_posix()
+                archived = retired_log_copies.get(former_path)
+                if archived is not None:
+                    candidate, archive_identity = archived
+                    if not expected_git_blob or expected_git_blob == archive_identity:
+                        archived_original = former_path
+                        historical = target
+                        expected_git_blob = archive_identity
+                    else:
+                        candidate = resolved
         if expected and candidate.is_file():
             snapshot_tool = historical_document_tool(ROOT, manifest, target)
             if snapshot_tool is not None:
@@ -2533,6 +2590,9 @@ def run(verify_generated=False):
                 row.update(status="size-mismatch", detail="Original manifest preserved; current byte count differs.")
             else:
                 row["status"] = "verified-historical-map" if historical else ("verified" if expected or expected_git_blob else "present")
+            if archived_original is not None and row["status"] == "verified-historical-map":
+                row.update(status="verified-historical-archive", archive_manifest=DUPLICATE_LOG_INDEX,
+                           archived_original_path=archived_original)
             documentation.historical_bytes(row, candidate, raw)
             # A source-bound manifest records its verified revision. Later
             # helper additions must not rewrite that historical fingerprint
