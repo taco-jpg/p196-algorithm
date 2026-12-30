@@ -1,0 +1,88 @@
+(function reviewLocal3SparseRepair(I,U) {
+ const checks=[];
+ const ck=(name,pass)=>{ checks.push({name,pass:!!pass}); if(!pass)throw Error(name); };
+ const eq=(a,b)=>U.eq(a,b);
+ const tuple=p=>({blob:p.blob||p.git_blob,bytes:p.bytes,sha256:p.sha256});
+ for(const [name,b]of Object.entries(I)){
+   ck(name+" complete byte count",U.bytes(b.raw)===b.pin.bytes);
+   ck(name+" complete Git blob",U.git(b.raw)===(b.pin.blob||b.pin.git_blob));
+   ck(name+" complete SHA256",U.sha256(b.raw)===b.pin.sha256);
+ }
+ const R=JSON.parse(I.repair.raw),M=JSON.parse(I.manifest.raw),D=JSON.parse(I.prior_DATA.raw);
+ const oldW=I.old_workflow.raw,newW=I.workflow.raw;
+ ck("repair is root-authored workflow delta",R.schema==="R94_C369_LOCAL3_MEASURED_SPARSE_COVERAGE_REPAIR_V1"&&R.author==="root");
+ ck("exact old workflow subject",eq(tuple(R.repair.before),tuple(I.old_workflow.pin)));
+ ck("exact selected workflow subject",eq(tuple(R.repair.after),tuple(I.workflow.pin)));
+ ck("exact unchanged manifest subject",eq(R.manifest_unchanged,I.manifest.pin)&&eq(R.diagnosis.source_manifest,I.manifest.pin));
+ const added=R.repair.exact_added_line,dir=R.repair.added_sparse_directory;
+ ck("one complete directory line",added==="            "+dir+"\n"&&dir==="research/checkpoints/actual196-ten-seven-eleven-nine-low-fifth-independent-review");
+ ck("safe sparse directory",!dir.startsWith("/")&&!dir.split("/").some(x=>!x||x==="."||x==="..")&&!/[\\*?\[\]]/.test(dir));
+ ck("new line unique and absent from old",newW.split(added).length===2&&!oldW.includes(added));
+ const at=newW.indexOf(added);
+ ck("whole inverse restores old workflow",newW.slice(0,at)+newW.slice(at+added.length)===oldW);
+ ck("whole forward restores selected workflow",oldW.slice(0,at)+added+oldW.slice(at)===newW);
+ ck("exact byte delta",U.bytes(newW)-U.bytes(oldW)===U.bytes(added)&&U.bytes(added)===94);
+ const roots=w=>{const hit=w.match(/^          sparse-checkout: \|\n((?:            [^\n]+\n)+)          sparse-checkout-cone-mode: true$/m);if(!hit)throw Error("sparse block shape");return hit[1].trim().split("\n").map(x=>x.trim());};
+ const oldRoots=roots(oldW),newRoots=roots(newW);
+ ck("old root list matches measured diagnostic",eq(oldRoots,R.diagnosis.roots));
+ ck("exact one root added in sparse block",newRoots.length===oldRoots.length+1&&eq(newRoots.filter(x=>x!==dir),oldRoots));
+ ck("selected roots unique",new Set(newRoots).size===newRoots.length);
+ const covered=(p,rs)=>rs.some(r=>p===r||p.startsWith(r+"/"));
+ ck("complete manifest has exactly1225 files",M.files.length===1225);
+ ck("all manifest paths safe and unique",new Set(M.files.map(x=>x.path)).size===1225&&M.files.every(x=>typeof x.path==="string"&&!x.path.startsWith("/")&&!x.path.split("/").some(y=>!y||y==="."||y==="..")));
+ ck("every manifest row has exact identity fields",M.files.every(x=>/^[0-9a-f]{40}$/.test(x.blob)&&Number.isSafeInteger(x.bytes)&&x.bytes>=0&&/^[0-9a-f]{64}$/.test(x.sha256)));
+ const missing=M.files.filter(x=>!covered(x.path,oldRoots)),remaining=M.files.filter(x=>!covered(x.path,newRoots));
+ ck("old sparse coverage has exactly the declared one gap",missing.length===1&&eq(missing,R.diagnosis.missing));
+ ck("new sparse root covers the exact missing member",missing[0].path===dir+"/COMBINED_REVIEW.json"&&covered(missing[0].path,[dir]));
+ ck("every1225 manifest file is covered",remaining.length===0);
+ const gains=M.files.filter(x=>covered(x.path,newRoots)&&!covered(x.path,oldRoots));
+ ck("no other manifest member changes coverage",eq(gains,missing));
+ const coverage=M.files.map(x=>({path:x.path,selected_root:newRoots.find(r=>x.path===r||x.path.startsWith(r+"/"))}));
+ const dst=".github/workflows/serotine94-c364-local148189-three.yml";
+ ck("workflow destination is excluded from acyclic manifest files",!M.files.some(x=>x.path===dst));
+ ck("manifest alias is excluded from its own files",!M.files.some(x=>x.path.endsWith("/gate-c364-local148189-three/gate_manifest.json")));
+ ck("workflow rendered digest stays the exact unchanged manifest",newW.includes("P196_EXPECTED_MANIFEST_SHA256: "+I.manifest.pin.sha256)&&oldW.includes("P196_EXPECTED_MANIFEST_SHA256: "+I.manifest.pin.sha256));
+ ck("scope3/10/57/123 retained",M.scope.target_modules===3&&M.scope.theorem_endpoints===10&&M.scope.full_explicit_inputs===57&&M.scope.selected_restore_only_originals===123);
+ ck("manifest references existing genuine DATA unchanged",eq(M.independent_DATA.pin,I.prior_DATA.pin)&&D.reviewer==="boundary_physical"&&D.genuine_independent_DATA===true&&D.all_checks_pass===true&&D.check_count===2692);
+ ck("manifest scope equals previously reviewed control scope",eq(M.scope,D.scope));
+ ck("three selected source and audit pairs unchanged",eq(M.targets.map(t=>({module:t.module,source:t.source,audit:t.audit})),R.source_audit_pairs_unchanged));
+ for(let i=0;i<3;i++){
+   ck("target"+i+" source pin retained",eq(M.targets[i].source,I["target_"+i+"_source"].pin));
+   ck("target"+i+" audit pin retained",eq(M.targets[i].audit,I["target_"+i+"_audit"].pin));
+ }
+ const watches=[...newW.matchAll(/^      - '([^']+)'$/gm)].map(x=>x[1]);
+ ck("six ordered source audit watches unchanged",eq(watches.slice(1,-1),M.targets.flatMap(t=>[t.source.path,t.audit.path]))&&watches.length===8);
+ ck("wrapper whole bytes retained",eq(R.wrapper_unchanged,I.wrapper.pin)&&eq(D.reviewed_wrapper,I.wrapper.pin));
+ ck("publisher whole bytes retained",eq(R.publisher_unchanged,I.publisher.pin)&&eq(D.reviewed_output_pins.publisher,I.publisher.pin));
+ const packet="research/checkpoints/serotine94-ten-seventeen-six-20261224/gate-c364-local148189-three";
+ ck("operative wrapper manifest row literal",eq(tuple(M.files.find(x=>x.path===packet+"/run_gate.py")),tuple(I.wrapper.pin)));
+ ck("operative publisher manifest row literal",eq(tuple(M.files.find(x=>x.path===packet+"/persist.py")),tuple(I.publisher.pin)));
+ const suffix=w=>w.slice(w.indexOf("      - name: Bind controller inputs before executing them\n"));
+ ck("all binding restore proof collection publication commands literal",suffix(oldW)===suffix(newW));
+ ck("prefix permissions concurrency trigger runtime pins literal",oldW.slice(0,at)===newW.slice(0,at));
+ ck("stage caps remain strict unchanged",M.execution.maximum_address_space_bytes===8589934592&&M.execution.per_stage_wall_seconds===1200&&M.execution.lean_threads===1&&M.execution.accepted_dependency_source_rebuilds===0&&M.execution.accepted_dependency_kernel_replays===0);
+ ck("terminal10 and canonicalfalse remain exact",newW.includes('acceptance["endpoint_count"]==10 and acceptance["canonical_verifier_invoked"] is False'));
+ ck("synthetic fixture remains before restore",newW.indexOf("legacy-r1-transport-offline-synthetic-tests.py.txt")<newW.indexOf('run_gate.py" restore'));
+ ck("author report preserves closed original identity",R.original_run_id===52651740980&&R.original_job_id===162938407189&&R.original_attempt===1&&R.original_log_endpoint==="CLOSED");
+ const steps=R.original_job_metadata[0].steps;
+ ck("reported failure is binding before native preparation",steps.find(x=>x.number===3).conclusion==="failure"&&[5,6,7,8,9].every(n=>steps.find(x=>x.number===n).conclusion==="skipped"));
+ return {
+  schema:"R94_C369_LOCAL3_SPARSE_COVERAGE_GENUINE_DELTA_REVIEW_V1",reviewer:"boundary_physical",
+  genuine_independent_delta_review:true,status:"SOURCE_DELTA_PASS_NATIVE_PENDING",all_checks_pass:true,
+  reviewed_repair:I.repair.pin,reviewed_workflow:I.workflow.pin,historical_workflow:I.old_workflow.pin,unchanged_manifest:I.manifest.pin,
+  prior_control_authority:I.prior_DATA.pin,scope:{target_modules:3,theorem_endpoints:10,full_explicit_inputs:57,restore_only_originals:123,manifest_files:1225,added_sparse_directories:1,source_changes:0,audit_changes:0},
+  old_sparse_roots:oldRoots,selected_sparse_roots:newRoots,old_uncovered_files:missing,selected_uncovered_files:remaining,
+  coverage:{complete_rows:coverage.length,table_sha256:U.sha256(U.canonical(coverage)),method:"Exact selected directory or slash-delimited descendant for each complete manifest file row. This is a sufficient cone-coverage test."},
+  whole_inverse:{removed_line:added,position:at,old_bytes:U.bytes(oldW),selected_bytes:U.bytes(newW),unchanged_outside_bytes:U.bytes(oldW),unchanged_outside_sha256:U.sha256(oldW)},
+  check_count:checks.length,checks,blocking_findings:[],subject_corrections:[],
+  input_pins:Object.fromEntries(Object.entries(I).map(([k,v])=>[k,v.pin])),
+  assessments:[
+   "The sole added directory encloses the one manifest-listed review file omitted from the original sparse selection.",
+   "All1225 manifest identities are evaluated against both complete sparse blocks. Current gate workflow and manifest self-alias are absent from the manifest files, so the unchanged manifest remains acyclic.",
+   "Every workflow byte outside the exact added line is literal; code, source/audit watches, strict stages, restoration, permissions and scoped publication retain their prior authority."
+  ],
+  authorship_disclosure:"boundary_physical authored the earlier31291 repair and prior Local3 control review. Root authored this checkout repair; source authority remains the separate Root61 review. This is independent review of the new workflow delta only.",
+  execution_boundary:{current_checker:true,prior_control_program_reexecutions:0,source_proof_reexecutions:0,accepted_proof_reexecutions:0,original_endpoint_calls:0,saved_original_log_fetches:0,opaque_body_reads:0,Python_processes:0,Lean_processes:0,actual_builder_invocations:0,ref_actions:0},
+  qualifications:["Original job outcome fields are Root's saved report; no original console was reacquired or newly inspected.","Static sparse coverage is not a fresh physical Git-tree or runtime execution claim. Root owns actual candidate validation and native retry."]
+ };
+})
