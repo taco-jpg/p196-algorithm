@@ -1,0 +1,88 @@
+function checkCommonReturnSixControls(input,U) {
+  const checks=[];const ck=(name,pass)=>{checks.push({name,pass:!!pass});if(!pass)throw Error(name);};
+  function raw(p){const s=input.raw_by_blob[p.blob];ck("exact bytes "+p.blob,typeof s==="string"&&U.git(s)===p.blob&&U.bytes(s)===p.bytes&&U.sha256(s)===p.sha256);return s;}
+  const p=input.pins,manifest=JSON.parse(raw(p.manifest)),plan=JSON.parse(raw(p.plan)),registry=JSON.parse(raw(p.registry)),dispatch=JSON.parse(raw(p.dispatch)),base=JSON.parse(raw(p.base)),inverse=JSON.parse(raw(p.inverse));
+  const runner=raw(p.runner),publisher=raw(p.publisher),workflow=raw(p.workflow),helper=raw(p.restore_helper);
+  ck("exact six-module scope",U.eq(manifest.scope,{target_modules:6,theorem_endpoints:6,full_explicit_inputs:84,import_only_originals:111}));
+  ck("registry exact",U.eq(registry.targets,manifest.targets)&&U.eq(registry.scope,manifest.scope)&&U.eq(registry.audit_form,manifest.audit_form));
+  const targets=manifest.targets,mods=targets.map(r=>r.module),names=targets.map(r=>r.name);
+  ck("exact selected order",U.eq(names,["COneNineCommonOlderHistory","COneNineEightOlderSixthScalar","COneNineEightOlderActual","COneNineOddReturn","COneNineCommonReturn","COneNineEightCommonReturn"]));
+  ck("source version order",U.eq(targets.map(t=>t.source.blob),["27e0f4b1f8521e85c1f3ccda55234bc954b5c655","ae2e4080028ac4597377d7602be2ba1b0223ca97","6b22437a624f09854bee465feca55fdeaa5c0db9","526cf2945aa9724af71881c7d9f92521bf455443","1e083aa17c3f68e11315df0020fbe8b8b53da90d","728531dd57513a933f56f52f3db122f31022b934"]));
+  ck("full input arities",U.eq(targets.map(t=>t.full_explicit_inputs),[12,32,15,8,9,8]));
+  ck("check directive arities",U.eq(targets.map(t=>t.audit_queries),[2,1,2,0,0,2]));
+  ck("example command arities",U.eq(targets.map(t=>t.audit_examples),[1,0,0,4,2,0]));
+  ck("all six target contracts in plan",U.eq(plan.target_order,mods)&&plan.targets.length===6&&plan.targets.every((r,i)=>["module","source","audit","imports","endpoints"].every(k=>U.eq(r[k],targets[i][k]))&&r.full_inputs===targets[i].full_explicit_inputs));
+  ck("literal111 original records",U.eq(plan.accepted_members,base.accepted_members)&&plan.accepted_members.length===111);
+  ck("literal original order",U.eq(plan.accepted_order,base.accepted_order)&&U.eq(plan.accepted_order,plan.accepted_members.map(r=>r.module)));
+  ck("literal original imports",U.eq(plan.original_imports,base.imports));
+  ck("literal authority qualifications",U.eq(plan.historical_qualifications,base.historical_qualifications));
+  ck("historical1210s qualification retained",JSON.stringify(plan.historical_qualifications).includes('"wall_seconds":1210'));
+  ck("historical full-type false retained",JSON.stringify(plan.historical_qualifications).includes('"full_type_gate_claimed":false'));
+  ck("historical canonical false retained",JSON.stringify(plan.historical_qualifications).includes('"canonical_adoption_claimed":false'));
+  ck("all111 null traces",plan.accepted_members.every(r=>r.trace===null));
+  ck("BitCut is original only",U.eq(plan.accepted_members.at(-1),base.accepted_BitCut_full_original_record)&&!mods.includes(base.accepted_BitCut_full_original_record.module));
+  ck("exact original BitCut object",base.accepted_BitCut_full_original_record.object.blob==="96381b3e13974842681865d1e5f1cf1fcd4f3f72");
+  ck("exact original BitCut source",base.accepted_BitCut_full_original_record.source.blob==="054a8aff3c7fe8f4240b59df60776ddb46ced42b");
+  ck("exact original BitCut acceptance",base.accepted_BitCut_full_original_record.acceptance.blob==="7733d9c3f9352a255100ad4c29adee856bb6b32c");
+  const archives=plan.original_archives;ck("literal archives",U.eq(archives,base.archives)&&U.eq(manifest.original_archives,base.archives));
+  ck("exact archive groups",U.eq(archives.map(a=>a.id),["c359-local148189-original122","c391-common4-original-run52723102333-1"])&&U.eq(archives.map(a=>a.parts.length),[8,5]));
+  const groups=Object.fromEntries(archives.map(a=>[a.id,[]])),destinations=new Set();
+  for(const r of plan.accepted_members)for(const kind of ["source","object"]){const x=r[kind],expected=base.accepted_members.find(b=>b.module===r.module)[kind];
+    ck(r.module+" literal "+kind,U.eq(x,expected));ck(r.module+" complete "+kind,U.eq(Object.keys(x).sort(),["archive_id","member","bytes","sha256","blob"].sort()));
+    ck(r.module+" known archive "+kind,Object.hasOwn(groups,x.archive_id));const key=r.module+":"+kind;ck("unique destination "+key,!destinations.has(key));destinations.add(key);groups[x.archive_id].push(x);
+  }
+  ck("222 destinations",destinations.size===222);
+  ck("220 plus2 archive members",U.eq(archives.map(a=>groups[a.id].length),[220,2]));
+  for(const a of archives){let offset=0;const seen=new Set();for(let i=0;i<a.parts.length;i++){const part=a.parts[i];ck(a.id+" part"+i,part.index===i&&part.offset===offset&&part.bytes>0&&!seen.has(part.path));seen.add(part.path);offset+=part.bytes;}ck(a.id+" total",offset===a.bytes);ck(a.id+" unique selected members",new Set(groups[a.id].map(x=>x.member)).size===groups[a.id].length);}
+  const imports={...base.imports,...Object.fromEntries(targets.map(t=>[t.module,t.imports]))};ck("literal declared import graph",U.eq(imports,plan.dependency_closure.imports));
+  const active=new Set(),done=new Set();let edges=0;
+  function visit(m){if(done.has(m))return;ck("acyclic node "+m,Object.hasOwn(imports,m)&&!active.has(m));active.add(m);for(const d of imports[m])if(d.startsWith("P196.")){edges++;visit(d);}else ck("toolchain import "+d,["Lean","Init","Std"].includes(d.split(".")[0]));active.delete(m);done.add(m);}
+  mods.forEach(visit);ck("exact minimal117 closure",done.size===117&&U.eq([...done].sort(),Object.keys(imports).sort()));ck("exact184 edges",edges===184);
+  ck("no original pending imports",Object.values(base.imports).every(xs=>xs.every(d=>!mods.includes(d))));
+  ck("G1 absent",!Object.keys(imports).some(m=>m.includes("COneNongrowing"))&&plan.G1_dependency===false&&manifest.G1_dependency===false);
+  ck("upper ElevenReturn absent",!Object.hasOwn(imports,"P196.Direct196Nongrowth.COneNineElevenReturn"));
+  ck("other cohort absent",manifest.other_cohort_modules.every(m=>!Object.hasOwn(imports,m)));
+  const pending=Object.fromEntries(targets.map(t=>[t.module,t.imports.filter(d=>mods.includes(d))]));
+  ck("exact pending joins",U.eq(pending,{[mods[0]]:[],[mods[1]]:[],[mods[2]]:[mods[0]],[mods[3]]:[],[mods[4]]:[mods[3],mods[0]],[mods[5]]:[mods[2],mods[4]]}));
+  ck("dispatch pending joins",U.eq(dispatch.pending_imports,pending));
+  ck("three independently eligible targets",U.eq(dispatch.independent_targets,[mods[0],mods[1],mods[3]]));
+  ck("dispatch statuses",U.eq(dispatch.targets.map(r=>r.previous_native_state),["FAILED_CONSUMED","FAILED_CONSUMED","SKIPPED_PENDING_DEPENDENCY","NOT_ENTERED","NOT_ENTERED","NOT_ENTERED"])&&dispatch.targets.every(r=>r.selected_native_state==="NOT_ENTERED"));
+  ck("no unchanged or accepted reentry",dispatch.unchanged_failed_source_reentries===0&&dispatch.accepted_target_reentries===0&&dispatch.unknown_original_restarts===0);
+  ck("source reviews exact",U.eq(plan.source_reviews,manifest.source_reviews)&&U.eq(dispatch.targets.map(r=>r.source_review),manifest.source_reviews));
+  for(let i=0;i<targets.length;i++){const t=targets[i],s=raw(t.source),a=raw(t.audit),rv=manifest.source_reviews[i];ck(t.name+" source review binding",["module","source","audit"].every(k=>U.eq(t[k],rv[k])));raw(rv.independent);
+    const actualImports=[...s.matchAll(/^import[ \t]+([A-Za-z0-9_.]+(?:[ \t]+[A-Za-z0-9_.]+)*)[ \t]*$/gm)].flatMap(m=>m[1].trim().split(/[ \t]+/));ck(t.name+" selected imports",U.eq(actualImports,t.imports));
+    const queries=[...a.matchAll(/^#print axioms ([A-Za-z0-9_.]+)\s*$/gm)].map(m=>m[1]);ck(t.name+" ordered exact axiom subjects",queries.length===t.endpoints.length&&queries.every((q,j)=>[t.endpoints[j],t.endpoints[j].split(".").at(-1)].includes(q))&&new Set(t.endpoints.map(e=>e.split(".").at(-1))).size===t.endpoints.length);
+    ck(t.name+" #check count",[...a.matchAll(/^#check\b/gm)].length===t.audit_queries);ck(t.name+" example count",[...a.matchAll(/^example\b/gm)].length===t.audit_examples);
+  }
+  ck("public OddReturn namespace retained",targets[3].endpoints[0]==="Direct196Nongrowth.COneNineElevenReturn.actual_twelve_eighteen_odd_return");
+  ck("all mixed audit totals",targets.reduce((n,t)=>n+t.audit_queries,0)===7&&targets.reduce((n,t)=>n+t.audit_examples,0)===7&&manifest.audit_form.predicate_checks===8&&manifest.audit_form.axiom_queries===6);
+  for(const c of inverse.components){for(const k of ["before","after"]){const s=c[k+"_raw"],pin=c[k];ck(c.role+" "+k+" identity",U.git(s)===pin.blob&&U.bytes(s)===pin.bytes&&U.sha256(s)===pin.sha256);}
+    if(c.edits){let f=c.before_raw;for(const e of c.edits){ck(c.role+" forward "+e.label,f.slice(e.offset,e.offset+e.before.length)===e.before);f=f.slice(0,e.offset)+e.after+f.slice(e.offset+e.before.length);}ck(c.role+" whole forward",f===c.after_raw);let r=c.after_raw;for(const e of [...c.edits].reverse()){ck(c.role+" inverse "+e.label,r.slice(e.offset,e.offset+e.after.length)===e.after);r=r.slice(0,e.offset)+e.before+r.slice(e.offset+e.after.length);}ck(c.role+" whole inverse",r===c.before_raw);}
+  }
+  const cm=Object.fromEntries(inverse.components.map(c=>[c.role,c]));ck("runner14 publisher3 workflow9 edits",cm.runner.edits.length===14&&cm.publisher.edits.length===3&&cm.workflow.edits.length===9);
+  ck("inverse actual selected bytes",cm.runner.after_raw===runner&&cm.publisher.after_raw===publisher&&cm.workflow.after_raw===workflow);
+  const oldManifest=JSON.parse(cm.manifest.before_raw);for(const k of ["function_reuse","runtime","limits","base_commit","finite_branch"])ck("literal frozen "+k,U.eq(manifest[k],oldManifest[k]));
+  for(const [name,text]of Object.entries(input.frozen_function_texts)){const fp=manifest.function_reuse.functions[name];ck("literal verification leaf "+name,!!fp&&U.git(text)===fp.blob&&U.bytes(text)===fp.bytes&&U.sha256(text)===fp.sha256);}
+  ck("only four frozen leaves",U.eq(Object.keys(input.frozen_function_texts).sort(),["run","audit_axioms","official_checker","verify"].sort()));
+  ck("exact AST authenticated leaf loader",runner.includes('for name in ("run","audit_axioms","official_checker","verify"):\n    raw=function(g7 if name=="verify" else core,name)\n    match(raw.encode(),MANIFEST["function_reuse"]["functions"][name],name+" literal function")\n    exec(compile(raw,"<literal-frozen-"+name+">","exec"),globals())'));
+  ck("literal new restoration helper",runner.includes(helper+"\ndef restore():\n    preflight();restored=restore_originals_from_two_archives()\n"));
+  ck("strict minimal source graph check",runner.includes('assert imports==PLAN["dependency_closure"]["imports"]')&&runner.includes('len(reached)==117')&&runner.includes('for d in deps if d.startswith("P196."))==184'));
+  ck("two separate archive member maps",helper.includes('expected={a["id"]:{} for a in archives}')&&helper.includes('group=expected[archive["id"]]')&&helper.includes('assert found==set(group)'));
+  ck("safe exact restoration",helper.includes("relative(member.name)")&&helper.includes('assert member.isfile() and member.size==p["bytes"]')&&helper.includes('match(data,p,module+" original "+kind)')&&helper.includes('dest.chmod(0o444)'));
+  ck("complete archive identity before extraction",helper.indexOf('match(raw,archive,')<helper.indexOf('with tarfile.open('));
+  ck("literal mixed audit preflight",runner.includes('len(re.findall(r"^#check\\b",ar.decode(),re.M))==row["audit_queries"]')&&runner.includes('len(re.findall(r"^example\\b",ar.decode(),re.M))==row["audit_examples"]'));
+  const runtime=s=>s.slice(s.indexOf("      - name: Install the pinned official Lean 4.19 release\n"),s.indexOf("      - name: Compile replay and audit"));
+  ck("literal workflow runtime block",runtime(workflow)===input.frozen_runtime_workflow_block&&runtime(cm.workflow.before_raw)===input.frozen_runtime_workflow_block);
+  ck("same workflow branch",workflow.includes("branches: [ci/serotine94-c382-future-sixth-native]")&&!workflow.includes("workflow_dispatch:"));
+  ck("same noncancelling concurrency",workflow.includes("group: p196-r94-core-inverse-canonical\n  cancel-in-progress: false"));
+  ck("bounded fixed job and gate",workflow.includes("timeout-minutes: 300")&&workflow.includes("timeout-minutes: 185")&&manifest.execution_budget.full_stage_worst_case_minutes===360&&manifest.execution_budget.partial_complete_acceptances_preserved===true);
+  ck("bound manifest digest",workflow.includes("P196_EXPECTED_MANIFEST_SHA256: "+p.manifest.sha256));
+  ck("actual Python AST preflight",workflow.includes('ast.parse((packet/name).read_text(),filename=name)'));
+  ck("all-outcome collection and artifact",workflow.includes("if: always() && steps.binding.outcome == 'success'")&&workflow.includes("uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02")&&workflow.includes("include-hidden-files: true"));
+  ck("only existing workflow activation path",p.activation_workflow.path===".github/workflows/serotine94-c382-future-sixth.yml"&&p.activation_workflow.blob===p.workflow.blob);
+  const fp=new Map();for(const pin of manifest.files){ck("unique manifest path "+pin.path,!fp.has(pin.path));ck("complete manifest tuple "+pin.path,typeof pin.blob==="string"&&pin.blob.length===40&&pin.sha256.length===64&&Number.isInteger(pin.bytes)&&pin.bytes>=0);fp.set(pin.path,pin);}
+  for(const pin of [p.runner,p.publisher,p.plan,p.registry,p.dispatch,p.base,p.restore_helper,...targets.flatMap(t=>[t.source,t.audit]),...manifest.source_reviews.map(r=>r.independent)])ck("active input in manifest "+pin.path,fp.has(pin.path)&&U.eq(fp.get(pin.path),pin));
+  ck("manifest file count71",manifest.files.length===71);
+  ck("fixed strict action limits",U.eq(manifest.limits,{seconds_per_action:1200,address_space_bytes:8589934592,threads:1,stack_bytes:67108864,strict_flags:["-j1","-s65536","-DwarningAsError=true","-DautoImplicit=false","-DElab.async=false"]}));
+  return {schema:"P196_C394_COMMON_RETURN6_AUTHOR_STATIC_CONTROLS_REVIEW_V1",author:"native_execution",status:"STATIC_CONTROLS_PASS_NATIVE_NOT_RUN",checks,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),scope:manifest.scope,project_modules:done.size,project_edges:edges,original_source_object_identities:222,archive_groups:archives.map(a=>({id:a.id,members:groups[a.id].length,parts:a.parts.length})),pending_imports:pending,source_proof_review_performed:false,old_authority_programs_reexecuted:0,Python_AST_or_transport_selftests_executed_during_preparation:false,native_processes:0,ref_mutations:0,qualification:"This is the control author's static identity, inverse, schema and source-import review. Existing mathematical peers are reused. Python AST, transport selftests, actual imports, strict compilation, same-object official replay and full imported audits remain actual CI gates.",p196:"UNRESOLVED"};
+}

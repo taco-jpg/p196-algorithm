@@ -1,0 +1,58 @@
+def restore_originals_from_two_archives():
+    """Materialize only the111 pinned original modules; execute no proof processes."""
+    assert not WORK.exists(),"Fresh materialization only"
+    archives=PLAN["original_archives"]
+    expected_ids=["c359-local148189-original122","c391-common4-original-run52723102333-1"]
+    assert [a["id"] for a in archives]==expected_ids and len(originals)==111
+    expected={a["id"]:{} for a in archives}
+    destinations=set()
+    for row in originals:
+        for kind,suffix,root in (("source",".lean",SOURCES),("object",".olean",OBJECTS),("trace",".trace",OUT/"original-trace-evidence")):
+            p=row[kind]
+            if p is None:
+                assert kind=="trace"
+                continue
+            assert p["archive_id"] in expected and {"member","bytes","sha256"}<=set(p)
+            relative(p["member"])
+            dest=module_path(root,row["module"],suffix)
+            assert dest not in destinations,"Duplicate selected destination"
+            destinations.add(dest)
+            group=expected[p["archive_id"]]
+            assert p["member"] not in group,"Duplicate selected archive member"
+            group[p["member"]]=(row["module"],kind,p,dest)
+    assert [len(expected[a]) for a in expected_ids]==[220,2]
+    assert len(destinations)==222 and all(r["trace"] is None for r in originals)
+    WORK.mkdir(parents=True)
+    transports=[];found_total=0
+    for archive in archives:
+        parts=[];part_records=[]
+        for i,p in enumerate(archive["parts"]):
+            assert p["index"]==i and p["offset"]==sum(len(x) for x in parts)
+            data,route=acquire_part(p);parts.append(data)
+            part_records.append({"pin":p,"route":route,"observed":pin(data)})
+        raw=b"".join(parts);match(raw,archive,"whole original archive "+archive["id"])
+        group=expected[archive["id"]];found=set();all_names=set()
+        transport={"archive":archive,"parts":part_records,
+          "observed":{"bytes":len(raw),"sha256":sha(raw)},
+          "selected_member_count":len(group),"proof_processes":0}
+        save("archive-transport-"+str(len(transports))+".json",{"status":"IDENTITY_PASSED",**transport})
+        with tarfile.open(fileobj=io.BytesIO(raw),mode="r|gz") as tf:
+            for member in tf:
+                relative(member.name)
+                assert member.name not in all_names;all_names.add(member.name)
+                if member.name not in group:continue
+                module,kind,p,dest=group[member.name]
+                assert member.isfile() and member.size==p["bytes"]
+                stream=tf.extractfile(member);assert stream is not None
+                data=stream.read(p["bytes"]+1);match(data,p,module+" original "+kind)
+                assert not dest.exists() and not dest.is_symlink()
+                dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(data);dest.chmod(0o444)
+                found.add(member.name)
+        assert found==set(group),"Missing exact members from "+archive["id"]
+        found_total+=len(found);transport["restored_member_count"]=len(found)
+        transports.append(transport)
+        save("archive-transport.json",{"status":"RESTORING" if len(transports)<2 else "passed",
+          "archives":transports,"proof_processes":0,"restored_modules_requested":111,
+          "restored_member_count":found_total,"accepted_dependency_rebuilds":0,"accepted_dependency_replays":0})
+    assert found_total==222
+    return {"archives":archives,"transport_records":transports,"source_object_members":222,"retained_trace_members":0}
