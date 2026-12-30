@@ -1,4 +1,4 @@
-name: Verify the subject-based Lean and computation layout
+name: Verify subject computation moves and checkpoint log custody
 on:
   push:
     branches: [cleanup-verify/report-relocation]
@@ -10,29 +10,32 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 100
     env:
       PYTHONDONTWRITEBYTECODE: "1"
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 8
-      - name: Apply the next subject batch to checked main
+          fetch-depth: 1
+          sparse-checkout: .github
+      - name: Apply archive and computation changes to current main
         run: |
           set -euo pipefail
-          base64 -d .github/scripts/subject-reorganization.patch.gz.b64 | gzip -d > "$RUNNER_TEMP/subject-reorganization.patch"
-          git fetch --no-tags --depth=12 origin refs/heads/main
+          base64 -d .github/scripts/subject-computation-log-cleanup.patch.gz.b64 | gzip -d > "$RUNNER_TEMP/cleanup.patch"
+          git fetch --no-tags --depth=1 --filter=blob:none origin refs/heads/main
           base=$(git rev-parse FETCH_HEAD)
           git checkout --detach "$base"
-          test -f calculation/nondecimal/base-20/neutral-band/cert20.json
-          test -f research/checkpoints/2fda-native-symbolic/execution-log-restoration.tsv
-          test ! -e calculation/agent-116
-          git apply --index --3way "$RUNNER_TEMP/subject-reorganization.patch"
+          git sparse-checkout disable
+          git apply --index --3way "$RUNNER_TEMP/cleanup.patch"
+          test -z "$(git ls-files -- sprint)"
+          git diff --cached --check
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Place earlier computations by subject and consolidate 216 duplicate checkpoint logs'
           echo "BASE=$base" >> "$GITHUB_ENV"
           python3 - <<'PY'
           import json, re, subprocess
           from pathlib import Path
-          commits = {'c6902ac6c366ce018e68a810f58b400dda07145a',
+          commits = {'9465c9f7bb63a5179c392737f5e1a66fe82ad4cb',
+                     'c6902ac6c366ce018e68a810f58b400dda07145a',
                      '4d4dd7f7a6b7310187c28fd19a79ecd81b584b27',
                      'ac6c154bdc8d5c9a4dafc08ffba9e34579f28476',
                      '39e7ef50f24e0034472ea72c41fae81991c9eba7',
@@ -52,27 +55,63 @@ jobs:
           missing = [source for source in sorted(commits)
                      if subprocess.run(['git','cat-file','-e',source+'^{commit}'], capture_output=True).returncode]
           if missing:
-              subprocess.run(['git','fetch','--no-tags','--depth=1','origin',*missing], check=True)
+              subprocess.run(['git','fetch','--no-tags','--depth=1','--filter=blob:none','origin',*missing], check=True)
           PY
-      - name: Check preserved Lean source bodies and computation layout
+      - name: Verify exact duplicate log restoration
         run: |
           set -euo pipefail
-          test ! -d sprint
-          test ! -f calculation/agent201_template_checks.py
-          test ! -f calculation/agent215_interface_checks.py
           python3 - <<'PY'
+          import csv, subprocess
           from pathlib import Path
-          import csv, re, subprocess
-          rows = list(csv.DictReader(Path('docs/history/repository/lean-module-relocations.tsv').open(), delimiter='\t'))
-          assert len(rows)==40
-          imports = re.compile(rb'^[ \t]*(?:public[ \t]+)?import[ \t]+[^\r\n]*', re.MULTILINE)
+          root = 'research/checkpoints/2fda-native-symbolic'
+          archive = '9465c9f7bb63a5179c392737f5e1a66fe82ad4cb'
+          def git(*args):
+              return subprocess.check_output(['git', '--no-replace-objects', *args])
+          def indexed(ref, *paths):
+              result = {}
+              for row in git('ls-tree', '-rz', ref, '--', *paths).split(b'\0'):
+                  if row:
+                      details, name = row.split(b'\t', 1)
+                      mode, kind, identity = details.decode().split()
+                      if kind == 'blob':
+                          result[name.decode()] = (mode, identity)
+              return result
+          current = indexed('HEAD', root)
+          original = indexed(archive, root)
+          index = Path(root) / 'execution-log-restoration.tsv'
+          rows = list(csv.DictReader(index.open(), delimiter='\t'))
+          assert len(rows) == 216 and sum(row['bytes'] == '0' for row in rows) == 202
+          deleted = {row['original_path'] for row in rows}
+          assert len(deleted) == len(rows) and not (deleted & current.keys())
+          sizes = {}
           for row in rows:
-              old, new = row['old_path'], row['new_path']
-              assert not Path(old).exists() and Path(new).is_file(), row
-              mode = subprocess.check_output(['git','ls-tree','HEAD','--',old]).split(b'\t',1)[0].decode().split()
-              assert mode == [row['git_mode'],'blob',row['git_blob']], row
-              former = subprocess.check_output(['git','show','HEAD:'+old])
-              assert imports.sub(b'', former) == imports.sub(b'', Path(new).read_bytes()), row
+              previous = row['original_path']
+              retained = row['retained_identical_copy']
+              identity = (row['git_mode'], row['git_blob'])
+              if retained not in current:
+                  current.update(indexed('HEAD', retained))
+              assert original[previous] == identity == current[retained], row
+              assert not Path(previous).exists(), previous
+              if identity[1] not in sizes:
+                  sizes[identity[1]] = int(git('cat-file', '-s', identity[1]))
+              assert sizes[identity[1]] == int(row['bytes']), row
+          print('216 original log paths match retained Git blobs; 202 empty')
+          PY
+      - name: Replay the relocated base-20 certificate
+        run: |
+          set -euo pipefail
+          root=calculation/nondecimal/neutral-band/base20
+          test ! -e calculation/agent-116
+          python3 "$root/base20_replay.py" --selftest --certificate "$root/cert20.json" --orbit-steps 1000
+          python3 "$root/base20_search.py" --reconstruct --output "$RUNNER_TEMP/base20-reconstructed.json"
+          python3 "$root/base20_transfer.py" --full-system
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          current = json.loads(Path('calculation/nondecimal/neutral-band/base20/cert20.json').read_text())
+          replay = json.loads((Path(os.environ['RUNNER_TEMP'])/'base20-reconstructed.json').read_text())
+          assert replay['base'] == current['base'] == 20
+          assert replay['edges'] == current['edges']
           PY
       - name: Replay relocated computation entry points
         run: |
@@ -87,8 +126,8 @@ jobs:
           replay = Path(os.environ['RUNNER_TEMP'])/'three-digit-marks.json'
           assert json.loads(exact.read_text()) == json.loads(replay.read_text())
           PY
-          python3 -B calculation/certificates/bounded-templates/verify_template_dynamics.py
-          python3 -B calculation/boundaries/multiband/verify_affine_interfaces.py
+          python3 -B calculation/bands/complementary-two-band/template_checks.py
+          python3 -B calculation/digit-carry/multi-band-interfaces/interface_checks.py
       - name: Check tooling and regenerate indexes
         run: |
           set -euo pipefail
@@ -120,41 +159,17 @@ jobs:
           python3 -B tools/audit_preservation.py --check
           python3 -B tools/research_catalog.py --check
           python3 -B tools/check_documentation_language.py --check
-      - name: Install pinned Lean toolchain manager
-        run: |
-          set -euo pipefail
-          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - uses: actions/cache/restore@v4
-        with:
-          path: lean/.lake
-          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
-      - name: Check affected Lean imports, kernel replay and axioms
-        run: |
-          set -euo pipefail
-          python3 -B tools/verify.py --changed "$BASE" --report-json "$RUNNER_TEMP/subject-layout-lean.json"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: subject-layout-lean
-          path: ${{ runner.temp }}/subject-layout-lean.json
-          if-no-files-found: ignore
       - name: Publish only the checked tree if main has not advanced
         run: |
           set -euo pipefail
           live=$(git ls-remote origin refs/heads/main | cut -f1)
           test -n "$live"
-          if [ "$live" != "$BASE" ]; then
-            git fetch --no-tags --depth=12 origin "$live"
-            git merge-base --is-ancestor "$BASE" "$live"
-            test "$(git rev-parse "$BASE^{tree}")" = "$(git rev-parse "$live^{tree}")"
-          fi
+          test "$live" = "$BASE"
           git diff --quiet
           test -z "$(git ls-files --others --exclude-standard)"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Publish verified subject-based Lean and computation layout'
+          git commit -m 'Regenerate and verify indexes for subject computations and archive custody'
           publish=$(git rev-parse HEAD)
           if [ "$live" != "$BASE" ]; then
             publish=$(git commit-tree HEAD^{tree} -p "$live" -p "$publish" -m 'Publish the exact checked cleanup tree after history-only main updates')
