@@ -83,32 +83,14 @@ def pin(path):
 
 
 
-def read_runtime_aliases(directory):
-    manifest_path = directory / "runtime-restoration.json"
-    if not manifest_path.exists():
-        return {}
-    manifest = json.loads(manifest_path.read_text())
-    assert manifest["schema"] == 1 and manifest["root"] == PREFIX
-    aliases = {row["path"]: row for row in manifest["files"]}
-    assert len(aliases) == manifest["removed_paths"] == len(manifest["files"])
-    for key, row in aliases.items():
-        canonical = row["canonical_path"]
-        for name in (key, canonical):
-            relative = Path(name)
-            assert not relative.is_absolute() and ".." not in relative.parts, name
-        assert canonical not in aliases and row["git_mode"] == "100644", key
-    return aliases
-
-
 def pin_frozen_input(directory, relative, expected, aliases):
     path = directory / relative
-    if path.is_file() or relative not in aliases:
-        return pin(path)
-    row = aliases[relative]
-    assert {"blob": row["git_blob"], "sha256": row["sha256"], "bytes": row["bytes"]} == expected, relative
-    canonical = directory / row["canonical_path"]
-    assert canonical.is_file() and not canonical.is_symlink(), str(canonical)
-    return pin(canonical)
+    if not path.is_file():
+        retained = aliases.resolve(path, expected["sha256"], size=expected["bytes"],
+                                   git_blob=expected["blob"])
+        if retained is not None:
+            path = retained
+    return pin(path)
 
 
 def gate(name, command):
@@ -238,7 +220,8 @@ def main():
     save()
     manifest_path = ROOT / PREFIX / "MANIFEST.json"
     manifest = json.loads(manifest_path.read_text())
-    aliases = read_runtime_aliases(manifest_path.parent)
+    from checkpoint_payload_aliases import PayloadAliases
+    aliases = PayloadAliases(ROOT)
     checked = []
     assert isinstance(manifest["files"], dict), "Expected canonical relative file hash map"
     for relative, expected in manifest["files"].items():

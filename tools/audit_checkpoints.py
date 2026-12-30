@@ -2457,7 +2457,9 @@ def historical_document_tool(root, manifest, target):
 
 
 def run(verify_generated=False):
+    from checkpoint_payload_aliases import PayloadAliases
     from source_coverage import document_moves
+    payload_aliases = PayloadAliases(ROOT)
     moved_documents = document_moves(ROOT)
     raw = subprocess.check_output(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT).decode().split("\0")
     deleted = set(subprocess.check_output(["git", "ls-files", "--deleted", "-z"], cwd=ROOT).decode().split("\0"))
@@ -2501,6 +2503,13 @@ def run(verify_generated=False):
         if role == "transported-file" or target.startswith(("calculation/", "lean/", "reports/", "results/", "docs/", "tools/", "reproduction/")):
             candidate = ROOT / target
         row = {"manifest": manifest, "declared_path": historical or target, "role": role}
+        if expected and not candidate.is_file():
+            retained = payload_aliases.resolve(candidate, expected, size=expected_bytes,
+                                               git_blob=expected_git_blob)
+            if retained is not None:
+                row["archived_path"] = candidate.resolve().relative_to(ROOT).as_posix()
+                candidate = retained
+                historical = historical or target
         if expected and candidate.is_file():
             snapshot_tool = historical_document_tool(ROOT, manifest, target)
             if snapshot_tool is not None:
