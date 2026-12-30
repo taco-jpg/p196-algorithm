@@ -1,0 +1,62 @@
+(function(I,U){
+ const checks=[];function check(name,ok,detail){checks.push({name,pass:!!ok,detail});if(!ok)throw Error(name);}
+ for(const [role,box] of Object.entries(I)){check("input identity: "+role,U.git(box.raw)===box.pin.blob&&U.bytes(box.raw)===box.pin.bytes&&U.sha256(box.raw)===box.pin.sha256,box.pin);}
+ const V=JSON.parse(I.inverse.raw),old=I.old_source.raw,now=I.selected_source.raw;
+ check("inverse embeds complete old source",V.old_source.raw===old&&U.eq(V.old_source.pin,I.old_source.pin));
+ check("inverse embeds complete selected source",V.selected_source.raw===now&&U.eq(V.selected_source.pin,I.selected_source.pin));
+ check("inverse preserves R1",V.historical_R1_source.raw===I.historical_R1_source.raw);
+ check("inverse preserves complete audit",V.unchanged_audit.raw===I.audit.raw);
+ let forward=old;for(const e of V.old_to_selected_edits){
+  check("forward unique span: "+e.id,forward.split(e.before).length===2&&forward.indexOf(e.before)===e.offset);
+  forward=forward.slice(0,e.offset)+e.after+forward.slice(e.offset+e.before.length);
+ }
+ check("whole forward equality",forward===now);
+ let backward=now;for(const e of [...V.old_to_selected_edits].reverse()){check("reverse span: "+e.id,backward.slice(e.offset,e.offset+e.after.length)===e.after);backward=backward.slice(0,e.offset)+e.before+backward.slice(e.offset+e.after.length);}
+ check("whole inverse equality",backward===old);
+ const e=V.R1_to_selected_edit;
+ check("R1 to selected single emission correction",I.historical_R1_source.raw.replace(e.before,e.after)===now&&I.historical_R1_source.raw.split(e.before).length===2);
+ function declarations(raw){
+  const ms=[...raw.matchAll(/^(?:(private)\s+)?(def|theorem)\s+([A-Za-z0-9_]+)/gm)];
+  return ms.map((m,i)=>{const text=raw.slice(m.index,i+1<ms.length?ms[i+1].index:raw.indexOf("\nend ",m.index));const cut=text.indexOf(":=");return {name:m[3],kind:m[2],private:!!m[1],header:text.slice(0,cut),text};});
+ }
+ const od=declarations(old),nd=declarations(now);
+ check("all declaration headers literal",U.eq(od.map(x=>[x.name,x.kind,x.private,x.header]),nd.map(x=>[x.name,x.kind,x.private,x.header])));
+ const pub=nd.filter(x=>!x.private);
+ for(const d of pub)check("whole public declaration literal: "+d.name,od.find(x=>x.name===d.name)?.text===d.text);
+ check("only two private declaration bodies changed",U.eq(nd.filter(x=>od.find(y=>y.name===x.name)?.text!==x.text).map(x=>x.name),["selected_nongrowing","selected_growing"]));
+ check("imports and preamble literal",old.slice(0,old.indexOf("private theorem"))===now.slice(0,now.indexOf("private theorem")));
+ check("existing options literal",U.eq([...old.matchAll(/^set_option .+$/gm)].map(m=>m[0]),[...now.matchAll(/^set_option .+$/gm)].map(m=>m[0])));
+ check("no added proof escape",!/\b(sorry|admit|axiom|native_decide)\b/.test(now));
+ check("exact zero-mode rewrites",now.split("rw [show carry W K = 0 from zero").length-1===2);
+ check("exact one-mode rewrite",now.split("rw [show carry W K = 1 from one] at firstHigh").length-1===1);
+ const receipt=JSON.parse(I.original_compile.raw);
+ check("saved compile receipt failed without timeout",receipt.status==="failed"&&receipt.returncode===1&&receipt.elapsed_seconds<receipt.wall_seconds_limit&&receipt.wall_seconds_limit===1200);
+ check("saved compile log authentication",receipt.log_bytes===I.original_log.pin.bytes&&receipt.log_sha256===I.original_log.pin.sha256);
+ check("exact two actual application errors",I.original_log.raw.split("error: application type mismatch").length-1===2&&I.original_log.raw.includes(".lean:195:13:")&&I.original_log.raw.includes(".lean:342:6:"));
+ check("same compiled module",receipt.command.at(-1).endsWith("/P196/Direct196Nongrowth/COneNineSixNineNineHighIncoming.lean"));
+ check("saved strict settings retained",receipt.address_space_bytes===8589934592&&receipt.stack_bytes===67108864&&receipt.command.includes("-j1")&&receipt.command.includes("-DwarningAsError=true")&&receipt.command.includes("-DautoImplicit=false")&&receipt.command.includes("-DElab.async=false"));
+ const g=declarations(I.growing_owner.raw).find(x=>x.name==="growing_source_balance");
+ check("exact owning balance first carry premise",!!g&&g.header.includes("(hy : SevenColumn.carry (A+9*p) z = p)"));
+ check("full8 audit and all3 predicates retained",I.audit.raw.split("\nexample").length-1===1&&I.audit.raw.includes("actual_six_nine_nine_high_incoming t L h d fit hBit canD frontD")&&I.audit.raw.split("#check").length-1===3&&I.audit.raw.includes("#print axioms actual_six_nine_nine_high_incoming"));
+ const assessments=[
+  {topic:"mode-zero reflected cell",result:"SOURCE_ONLY",statement:"W is the unchanged local definition columnSum w K. The typed proof show carry W K = 0 from zero uses only definitional equality, and rewrites the retained left side of firstHigh to zero."},
+  {topic:"mode-zero emission",result:"SOURCE_ONLY",statement:"The same typed equality removes the terminal carry from 6+10*(carry W 1+carry W K). Nat.add_zero gives the exact existing ng_head_inverse emission premise. This additional site was found by boundary_physical, not by a new compiler run."},
+  {topic:"mode-one reflected cell",result:"SOURCE_ONLY",statement:"The typed proof show carry W K = 1 from one rewrites firstHigh. Its symmetric equality supplies the existing balance theorem at A=6,B=3,p=1,a=W1,z=carry W(K-1),r=carry W(K-2)."},
+  {topic:"unchanged theorem meaning",result:"SOURCE_ONLY",statement:"All three predicates and the entire public full8 theorem remain literal. The two private proof implementations use the same modes, witnesses, clock, widths, prefix hypotheses and incoming maps."}
+ ];
+ const api={
+  schema:"R94_C411_HIGH_INCOMING_MODE_EQUALITIES_R2_COMPLETE_DELTA_API_V1",
+  author:"proof_inventory",status:"SOURCE_ONLY_NATIVE_NOT_RUN",
+  module:V.module,complete_inputs:I,
+  public_interfaces:pub,
+  unchanged_internal_helpers:["reflected_cell","ng_head_inverse","ng_balance"].map(n=>({module:V.module,namespace:"Direct196Nongrowth.COneNineSixNineNineHighIncoming",source:I.selected_source.pin,...nd.find(x=>x.name===n)})),
+  external_called_owner:{module:"P196.Actual196BSecondNongrowingRootOneGrowingRestriction",namespace:"Actual196BSecondNongrowingRootOneGrowingRestriction",source:I.growing_owner.pin,declaration:g},
+  exact_call_sites:{nongrowing:nd.find(x=>x.name==="selected_nongrowing").text,growing:nd.find(x=>x.name==="selected_growing").text},
+  whole_public_theorem_reused_without_reproof:true,full_explicit_inputs:8,whole_audit:I.audit,
+  context_overlay:V.context_overlay,diagnosis:V.diagnosis,author_assessments:assessments,
+  qualification:"The complete new delta and required owning declarations are included. No complete transitive provider re-review, native compilation, accepted proof execution, or new dependency admission is claimed.",
+  independent_peer:"PENDING_BOUNDARY_PHYSICAL",native:"NOT_RUN"
+ };
+ const report={schema:"R94_C411_HIGH_INCOMING_MODE_EQUALITIES_R2_AUTHOR_CONSISTENCY_V1",author:"proof_inventory",result:"PASS",checks,check_count:checks.length,source_assessments:assessments,subject_edits:3,original_compiler_errors:2,additional_source_findings:1,public_interface_edits:0,native:"NOT_RUN"};
+ return {api:JSON.stringify(api,null,2)+"\n",report:JSON.stringify(report,null,2)+"\n"};
+})

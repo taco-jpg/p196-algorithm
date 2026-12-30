@@ -1,0 +1,203 @@
+(function reviewD1BC11(I,U) {
+  const checks=[];
+  const C=(id,pass,evidence)=>checks.push({id,pass:!!pass,evidence});
+  const J=x=>JSON.stringify(x),same=(a,b)=>J(a)===J(b);
+  const compact=s=>s.replace(/\s+/g," ").trim();
+  const count=(s,x)=>s.split(x).length-1;
+  const pinCheck=(role,b)=>{
+    C(role+":git",typeof b.raw==="string"&&U.git(b.raw)===b.pin.blob,b.pin.blob);
+    C(role+":bytes",typeof b.raw==="string"&&U.bytes(b.raw)===b.pin.bytes,b.pin.bytes);
+    C(role+":sha256",typeof b.raw==="string"&&U.sha256(b.raw)===b.pin.sha256,b.pin.sha256);
+  };
+  for(const [role,b] of Object.entries(I))pinCheck("input:"+role,b);
+  const H=JSON.parse(I.handoff.raw),A=JSON.parse(I.api.raw),K=JSON.parse(I.context.raw);
+  const source=I.source.raw,audit=I.audit.raw,raws=A.complete_source_inputs;
+  C("selected:source",same(H.selected_sources.generic,I.source.pin),I.source.pin);
+  C("selected:audit",same(H.selected_sources.generic_audit,I.audit.pin),I.audit.pin);
+  C("selected:api",same(H.complete_artifacts.api,I.api.pin),I.api.pin);
+  C("selected:context",same(H.complete_artifacts.context,I.context.pin),I.context.pin);
+  C("input-body-count",Object.keys(raws).length===20,Object.keys(raws).length);
+  for(const [role,b] of Object.entries(raws))pinCheck("api-body:"+role,b);
+  C("api-source-body",raws.generic.raw===source,raws.generic.pin.blob);
+  C("api-audit-body",raws.generic_audit.raw===audit,raws.generic_audit.pin.blob);
+  const module="P196.Direct196Nongrowth.COneNineThirteenSeventeenHighExclusion";
+  const ns="Direct196Nongrowth.COneNineThirteenSeventeenHigh";
+  const imports=[...source.matchAll(/^import ([^\n]+)$/gm)].map(m=>m[1]);
+  C("source-imports",same(imports,["Lean","P196.Direct196Nongrowth.COneNineThirteenSeventeenZeroExclusion"]),imports);
+  C("source-namespace",source.includes("namespace "+ns+"\n")&&source.endsWith("end "+ns+"\n"),ns);
+  C("source-options",same([...source.matchAll(/^set_option ([^\n]+)$/gm)].map(m=>m[1]),["autoImplicit false","Elab.async false"]),"Only selected two options");
+  C("source-no-bypass",!/\b(?:sorry|admit|axiom|native_decide|unsafe|run_tac)\b/.test(source),"No proof bypass or new axiom");
+  C("source-no-limit-override",!/\b(?:maxHeartbeats|maxRecDepth|maxRecDepth|maxSynthPendingDepth|linter\.unusedVariables|warningAsError)\b/.test(source),"No cap or linter modification");
+  C("source-no-new-clock-premise",!/\((?:ht|age|clock)\s*:/.test(source),"No new caller clock binder");
+  const decls=[...source.matchAll(/^(private )?theorem ([A-Za-z0-9_]+)/gm)].map(m=>({name:m[2],private:!!m[1],index:m.index}));
+  const expectedNames=["terminal_fourteen_fifth_six_impossible","terminal_nine_fifth_sixteen_impossible","actual_two_one_fourteen_thirteen_six_impossible","actual_two_one_nine_thirteen_sixteen_impossible","actual_four_three_nine_seven_fourteen_impossible","actual_sixteen_thirteen_seventeen_eleven_seventeen_impossible"];
+  C("all-six-declarations",same(decls.map(d=>d.name),expectedNames),decls.map(d=>d.name));
+  C("four-private-two-public",same(decls.map(d=>d.private),[true,true,true,true,false,false]),decls.map(d=>d.private));
+  const body={};
+  for(let i=0;i<decls.length;i++){
+    const d=decls[i],end=i+1<decls.length?decls[i+1].index:source.lastIndexOf("\nend "+ns);
+    body[d.name]=source.slice(d.index,end).trimEnd();
+    C("complete-new-declaration:"+d.name,body[d.name].includes(":= by"),{bytes:U.bytes(body[d.name]),sha256:U.sha256(body[d.name])});
+  }
+  const names=expectedNames.slice(4),prefixes=["[4,3,9,7,14]","[16,13,17,11,17]"];
+  const expectedHeaders=names.map((name,i)=>`theorem ${name}\n    (t L : Nat) (d : Nat → Nat)\n    (fit : 6 ≤ L)\n    (can : Canonical (orbit 196 t) d L)\n    (front : wordPrefix (columnSum d L) 5 = ${prefixes[i]}) :\n    False`);
+  const interfaces=A.interfaces.filter(x=>x.module===module);
+  C("two-generic-interfaces",interfaces.length===2,interfaces.length);
+  for(let i=0;i<2;i++){
+    const name=names[i],header=body[name].slice(0,body[name].indexOf(":= by")).trim();
+    C("full6-header:"+name,header===expectedHeaders[i],header);
+    C("api-header:"+name,interfaces[i]?.complete_header===header,interfaces[i]?.complete_header);
+    C("api-full-count:"+name,interfaces[i]?.full_explicit_inputs===6,interfaces[i]?.full_explicit_inputs);
+    C("api-qualified-name:"+name,interfaces[i]?.name===ns+"."+name,interfaces[i]?.name);
+    C("audit-ordered-application:"+name,audit.includes(name+" t L d fit can front"),"t L d fit can front");
+    C("audit-complete-type:"+name,compact(audit).includes(compact(`example (t L : Nat) (d : Nat → Nat) (fit : 6 ≤ L) (can : Canonical (orbit 196 t) d L) (front : wordPrefix (columnSum d L) 5 = ${prefixes[i]}) : False := ${name} t L d fit can front`)),prefixes[i]);
+    C("audit-axiom-query:"+name,audit.includes("#print axioms "+ns+"."+name),ns+"."+name);
+  }
+  C("audit-import",audit.startsWith("import "+module+"\n"),module);
+  C("audit-exact-two-examples",(audit.match(/^example /gm)||[]).length===2,"Two imported full6 examples");
+  C("audit-exact-two-axiom-queries",(audit.match(/^#print axioms /gm)||[]).length===2,"Two qualified axiom queries");
+  C("audit-no-linter-or-cap-override",!/^set_option /m.test(audit),"No audit option mutation");
+  const used=[...new Set([...source.matchAll(/\b(thirteenSeventeenZero|threeNineContinuation|seventeenFirstBit)\[([A-Za-z0-9_]+)\]/g)].map(m=>m[1]+"["+m[2]+"]"))];
+  C("exact-private-owner-count",used.length===23,used);
+  const declarations=A.owning_declarations.filter(x=>!["SevenElevenTenTenEightOlderOneData","HighOneThreeNineOlderOneData"].includes(x.name));
+  C("generic-owning-declaration-count",declarations.length===30,declarations.length);
+  const sourceByBlob=new Map(Object.values(raws).map(b=>[b.pin.blob,b.raw]));
+  for(const d of declarations){
+    const raw=sourceByBlob.get(d.source.blob);
+    C("owning-declaration-literal:"+d.name,typeof raw==="string"&&raw.includes(d.complete_declaration),d.source.blob);
+    C("owning-header-literal:"+d.name,typeof raw==="string"&&raw.includes(d.complete_header),d.complete_header);
+    if(d.syntax){
+      C("owning-private:"+d.syntax+"["+d.name+"]",d.complete_declaration.startsWith("private theorem "+d.name),d.owner_module+"."+d.namespace+"."+d.name);
+    }
+  }
+  for(const syntax of used){
+    const match=/^(.+)\[([^\]]+)\]$/.exec(syntax),d=declarations.find(x=>x.syntax===match[1]&&x.name===match[2]);
+    C("used-owner-bound:"+syntax,!!d,d?.source??null);
+    const ownerDef=match[1]==="thirteenSeventeenZero"?source:match[1]==="seventeenFirstBit"?raws.parent_generic.raw:raws.firstbit_R2.raw;
+    C("macro-owner-module:"+syntax,!!d&&ownerDef.includes("let owner := `"+d.owner_module),d?.owner_module??null);
+    C("macro-owner-namespace:"+syntax,!!d&&ownerDef.includes("let scope := `"+d.namespace),d?.namespace??null);
+  }
+  C("macro-private-constructor",source.includes("Lean.mkPrivateNameCore owner (scope ++ n.getId)"),"Explicit module-qualified private name constructor");
+  const terminal14=body.actual_two_one_fourteen_thirteen_six_impossible;
+  const terminal9=body.actual_two_one_nine_thirteen_sixteen_impossible;
+  const publicP=body[names[0]],publicV=body[names[1]];
+  const critical=[
+    ["small-terminal:bit-split","terminal_fourteen_fifth_six_impossible","rcases thirteenSeventeenZero[bit_cases_lt] R rBit with rfl | rfl"],
+    ["small-terminal:independent-F","terminal_fourteen_fifth_six_impossible","(_high : R = (9+9*R+F)/10)"],
+    ["nine-terminal:mod-bound","terminal_nine_fifth_sixteen_impossible","have first := Nat.mod_lt X (by decide : 0 < 10)"],
+    ["fourteen-mode:actual-same-source","actual_two_one_fourteen_thirteen_six_impossible","actual_two_one_mode_history t L 1 1 d"],
+    ["fourteen-mode:both-modes","actual_two_one_fourteen_thirteen_six_impossible","rcases mode with ng | growing"],
+    ["fourteen-mode:NG-wrong-third","actual_two_one_fourteen_thirteen_six_impossible","exact Nat.noConfusion (s2.symm.trans wrongThird)"],
+    ["fourteen-mode:far3-from-fourth","actual_two_one_fourteen_thirteen_six_impossible","thirteenSeventeenZero[terminal_fourteen_far_three] 1 R"],
+    ["fourteen-mode:reflected-far4-independent","actual_two_one_fourteen_thirteen_six_impossible","have reflected : carry q (K-3) = (q 3+carry q (K-4))/10"],
+    ["fourteen-mode:fifth-cell","actual_two_one_fourteen_thirteen_six_impossible","have fifth : s 4 = (q 4+carry q 4)%10+(q 3+carry q (K-4))%10"],
+    ["nine-mode:actual-same-source","actual_two_one_nine_thirteen_sixteen_impossible","actual_two_one_mode_history t L 1 1 d"],
+    ["nine-mode:both-modes","actual_two_one_nine_thirteen_sixteen_impossible","rcases mode with ng | growing"],
+    ["nine-mode:stored-older-witness","actual_two_one_nine_thirteen_sixteen_impossible","obtain ⟨_one,_frontS,frontQ,f,H,step,_tail,frontF⟩ := matched"],
+    ["nine-mode:NG-far4","actual_two_one_nine_thirteen_sixteen_impossible","thirteenSeventeenZero[sixteen_fourth_port] 1 (carry q (K-4))"],
+    ["nine-mode:NG-fifth17","actual_two_one_nine_thirteen_sixteen_impossible","thirteenSeventeenZero[inverse_cell] 16 (q 4) 1 1"],
+    ["nine-mode:older-physical-map","actual_two_one_nine_thirteen_sixteen_impossible","have edgeF : PhysicalStep r q H K := ⟨nextF.symm,fun i hi => (mapF i hi).symm⟩"],
+    ["nine-mode:delayed-upper16","actual_two_one_nine_thirteen_sixteen_impossible","exact (by decide : ¬ (17 ≤ 16)) upper"],
+    ["nine-mode:growing-nine-fifth","actual_two_one_nine_thirteen_sixteen_impossible","terminal_nine_fifth_sixteen_impossible (q 4) (carry q (K-4))"],
+    ["nine-mode:growing-four-third","actual_two_one_nine_thirteen_sixteen_impossible","thirteenSeventeenZero[terminal_four_source_third_impossible]"],
+    ["P-mode:accepted-classifier",names[0],"four_three_nongrowing_cases\n    1 1 (by decide) (by decide) (wordPrefix qS 4) noS"],
+    ["P-mode:neutral-nine-preserved",names[0],"rcases casesS.2 with frontNine | frontFourteen"],
+    ["P-nine:fifth16",names[0],"thirteenSeventeenZero[inverse_cell] 14 (qS 4) 1 1"],
+    ["P-fourteen:fifth6",names[0],"thirteenSeventeenZero[inverse_cell] 14 (qS 4) 1 0"],
+    ["P-nine:actual-child-call",names[0],"actual_two_one_nine_thirteen_sixteen_impossible\n        (t-1) LS dS fitS canS frontS"],
+    ["P-fourteen:actual-child-call",names[0],"actual_two_one_fourteen_thirteen_six_impossible\n        (t-1) LS dS fitS canS frontS"],
+    ["V-mode:NG1613",names[1],"threeNineContinuation[mode_sixteen_four] 13 17 11"],
+    ["V-toT:third18",names[1],"thirteenSeventeenZero[seventeen_high_cell] X H boundX hBit highX outX"],
+    ["V-toT:fourth15",names[1],"thirteenSeventeenZero[inverse_cell] 11 (qT 3) 1 1"],
+    ["V-toT:fifth8",names[1],"thirteenSeventeenZero[inverse_cell] 17 (qT 4) 1 0"],
+    ["T-toP:NG86",names[1],"threeNineContinuation[mode_eight_small_four] 1 18 15 (by decide)"],
+    ["T-toP:third9",names[1],"(seventeenFirstBit[even_zero_cell] 9 XP HP hPBit highXP outXP).1"],
+    ["T-toP:fourth7",names[1],"thirteenSeventeenZero[inverse_cell] 15 (qP 3) 0 0"],
+    ["T-toP:fifth14",names[1],"thirteenSeventeenZero[inverse_cell] 8 (qP 4) 0 1"],
+    ["V-chain:exact-clock",names[1],"((t-1)-1) LP dP fitP canP frontP"]
+  ];
+  for(const [id,name,needle] of critical)C("proof-binding:"+id,body[name].includes(needle),needle);
+  C("actual-mode-source-selection-count",count(source,"actual_two_one_mode_history t L 1 1 d")===2,2);
+  C("actual-NG-source-selection-count",count(source,"threeNineContinuation[actual_nongrowing_four_relation]")===3,3);
+  C("no-bare-new-predecessor-selection",!/\b(?:Classical\.choose|Classical\.choice|previous_columns)\b/.test(source),"Only the cited actual-history suppliers select predecessors");
+  C("NG-width-preservation-P",publicP.includes("have fitS : 6 ≤ LS := widthS.symm ▸ fit"),"LS=L");
+  C("NG-width-preservation-T",publicV.includes("have fitT : 6 ≤ LT := widthT.symm ▸ fit"),"LT=L");
+  C("NG-width-preservation-P2",publicV.includes("have fitP : 6 ≤ LP := widthP.symm ▸ fitT"),"LP=LT");
+  C("growing-width-derivation",count(source,"Nat.le_of_succ_le_succ (width.symm ▸ fit)")===2,"Both terminal growing predecessors have width at least5");
+  C("nested-growing-width-derivation",terminal9.includes("Nat.le_of_succ_le_succ (widthF.symm ▸ fitQ)"),"Stored older source has width at least5");
+  C("no-fifth-or-sixth-additional-hypothesis",expectedHeaders.every(h=>!/\b(?:carry|Sixth|high|low|age)\b/.test(h)),"Only actual prefix5 and width6");
+  const nodes=new Map(K.nodes.map(n=>[n.module,n])),seen=new Set(),active=new Set(),order=[];
+  function visit(m){if(seen.has(m))return;if(active.has(m))throw new Error("cycle "+m);const n=nodes.get(m);if(!n)throw new Error("missing module "+m);active.add(m);for(const d of n.imports)if(d.startsWith("P196."))visit(d);active.delete(m);seen.add(m);order.push(m);}
+  visit(module);
+  C("generic-root",K.generic_minimal.root===module,module);
+  C("generic-closure-count",seen.size===105,seen.size);
+  C("generic-closure-set",same([...seen].sort(),[...K.generic_minimal.order].sort()),105);
+  C("generic-topological-order",K.generic_minimal.order.every((m,i)=>nodes.get(m).imports.every(d=>!d.startsWith("P196.")||(K.generic_minimal.order.indexOf(d)>=0&&K.generic_minimal.order.indexOf(d)<i))),K.generic_minimal.order);
+  const originals=order.filter(m=>nodes.get(m).original_record&&nodes.get(m).object);
+  const pending=order.filter(m=>!nodes.get(m).original_record);
+  C("generic-original-count",originals.length===102,originals.length);
+  C("generic-pending-list",same(pending,K.generic_minimal.pending),pending);
+  const edges=[],external=[];
+  for(const m of order){
+    const n=nodes.get(m);
+    for(const d of n.imports)(d.startsWith("P196.")?edges:external).push([m,d]);
+    C("generic-import-closure:"+m,n.imports.every(d=>!d.startsWith("P196.")||seen.has(d)),n.imports);
+  }
+  C("generic-project-edges",edges.length===171&&same(edges.map(J).sort(),K.project_edges.filter(e=>seen.has(e[0])).map(J).sort()),edges.length);
+  C("generic-external-edges",external.length===6&&same(external.map(J).sort(),K.external_imports.filter(e=>seen.has(e[0])).map(J).sort()),external);
+  const newNode=nodes.get(module);
+  C("new-node-source-pin",same(newNode.source,I.source.pin),newNode.source);
+  C("new-node-audit-pin",same(newNode.audit,I.audit.pin),newNode.audit);
+  C("new-node-source-raw",newNode.complete_source_raw===source,I.source.pin.blob);
+  C("new-node-audit-raw",newNode.complete_audit_raw===audit,I.audit.pin.blob);
+  C("new-node-imports",same(newNode.imports,imports),imports);
+  C("new-node-pending",newNode.status==="SOURCE_ONLY_NOT_RUN"&&newNode.object===null&&newNode.native_acceptance===null,"No native or object claim");
+  for(const m of pending){
+    const n=nodes.get(m),owner=Object.values(raws).find(b=>b.pin.blob===n.source.blob);
+    C("pending-raw-pin:"+m,!!owner&&owner.raw===n.complete_source_raw,n.source);
+    C("pending-raw-imports:"+m,same([...n.complete_source_raw.matchAll(/^import ([^\n]+)$/gm)].map(x=>x[1]),n.imports),n.imports);
+  }
+  const parentPeer=JSON.parse(I.prior_generic_peer.raw),firstPeer=JSON.parse(I.firstbit_peer.raw);
+  C("existing-parent-review-exact-source",parentPeer.reviewed_source.blob===raws.parent_generic.pin.blob,parentPeer.reviewed_source);
+  C("existing-parent-review-positive",parentPeer.all_checks_pass===true&&parentPeer.blocking_findings.length===0,parentPeer.check_count);
+  C("existing-FirstBit-review-exact-source",firstPeer.reviewed_source.blob===raws.firstbit_R2.pin.blob,firstPeer.reviewed_source);
+  C("existing-FirstBit-review-positive",firstPeer.all_checks_pass===true&&firstPeer.blocking_findings.length===0,firstPeer.check_count);
+  C("new-peer-is-external",H.qualifications.new_source_peer.startsWith("PENDING"),"Historical author H remains unchanged");
+  C("historical-Modes-qualifications",A.modes_qualifications.selected_c5_source==="ORIGINAL_ATTEMPT2_PASS_STRICT_SAME_OBJECT_REPLAY_IMPORTED18"&&A.modes_qualifications.full_inherited_api_review===false,A.modes_qualifications);
+  const assessments=[
+    {id:"scalar-fourteen-terminal",result:"PASS",assessment:"R=0 forces F=0 through the supplied quotient and leaves delayed digit9; R=1 leaves delayed digit8 or9. Either is incompatible with total output6."},
+    {id:"scalar-nine-terminal",result:"PASS",assessment:"The independent reflected bit F gives delayed digit3 or4; adding a decimal residue gives at most13, excluding output16."},
+    {id:"actual-terminal-fourteen-modes",result:"PASS",assessment:"The exact b=z=1 TwoOneModeHistory split selects one actual predecessor. Its nongrowing branch would require current third9, contradicting14."},
+    {id:"actual-terminal-fourteen-growing-nine",result:"PASS",assessment:"Source [11,9,9,3] has low carry2=1, so its third output is0 or9, excluding14."},
+    {id:"actual-terminal-fourteen-growing-four",result:"PASS",assessment:"Source [11,9,4,9+9R] has low carry3=0. Current fourth13 fixes reflected carry3=R; the reflected transition and fifth6 match the new scalar with the independent reflected carry4."},
+    {id:"actual-terminal-nine-nongrowing",result:"PASS",assessment:"The stored same predecessor [1,0,9,16] has low carry4=1. Current fourth13 fixes reflected carry4=1; current fifth16 then fixes predecessor fifth17."},
+    {id:"actual-terminal-nine-stored-older",result:"PASS",assessment:"The same stored older [10,9,9,6] row grows into that predecessor. Its low carry4=0 and delayed fourth digit at most7 bound the emitted fifth by16, contradicting17. No second older witness is selected."},
+    {id:"actual-terminal-nine-growing",result:"PASS",assessment:"The [11,9,9,3] branch is excluded by fifth16 and delayed digit3 or4. The [11,9,4,...] branch is excluded by third9, since its third output is5 or14."},
+    {id:"four-three-mode-scope",result:"PASS",assessment:"The existing mode_four_small_four at a=b=z=1 exactly matches [4,3,9,7]. The actual nongrowing relation preserves the actual clock and width and supplies the exact NoOverflow input."},
+    {id:"neutral-nine-both-arms",result:"PASS",assessment:"The accepted four_three_nongrowing_cases retains both [2,1,9,13] and [2,1,14,13]. The first has low3=0/reflected4=1 and forces fifth16; the second has low3=1/reflected4=0 and forces fifth6. Both feed their matching actual terminal exclusions."},
+    {id:"sixteen-to-eight",result:"PASS",assessment:"The actual [16,13,17,11,17] row forces the SAME nongrowing [8,6,18,15,8]. The inverse arguments are (output,low,high)=(11,1,1) for fourth15 and (17,1,0) for fifth8."},
+    {id:"eight-to-four",result:"PASS",assessment:"The SAME [8,6,18,15,8] row forces nongrowing [4,3,9,7,14]. The third output18 fixes reflected3=0; inverse arguments (15,0,0) and (8,0,1) give fourth7 and fifth14."},
+    {id:"actual-clocks",result:"PASS",assessment:"The final call uses canonical dP at ((t-1)-1). Each actual supplier supplies its own canonical predecessor; no independent representation or arbitrary history is substituted."},
+    {id:"width-and-index-domains",result:"PASS",assessment:"All nongrowing widths remain at least6. Each growing source width is at least5 by its exact successor-width equality, sufficient for indices0 through4. Every reflected carry bound uses an index at most the same source width."},
+    {id:"physical-edge-orientation",result:"PASS",assessment:"PhysicalStep expects targetWidth=nextWidth and target coefficient=nextColumns; both are constructed by symmetry from the exact actual supplier fields."},
+    {id:"private-owner-and-dependency",result:"PASS",assessment:"All23 private applications bind exact source module and namespace through the imported macros. Current FirstBit R2 and generic08d62 are selected, with their prior source peers reused externally."},
+    {id:"public-audit-scope",result:"PASS",assessment:"Both public endpoints have exactly t,L,d,fit,canonical,front as their six explicit inputs. Imported audits apply them in that order and query the two qualified axiom sets; no sixth-entry, carry, occurrence or clock premise is added."},
+    {id:"native-and-thin-boundary",result:"PASS",assessment:"This review covers the complete new generic source and its API joins plus its105-node dependency metadata. It does not review the new thin27474 consumer, execute Lean, revalidate original providers or upgrade historical Modes audit/canonical qualifications."}
+  ];
+  const failed=checks.filter(x=>!x.pass);
+  return {
+    schema:"R94_C410_R3_D1_BC11_GENERIC_INDEPENDENT_SOURCE_API_REVIEW_V1",
+    reviewer:"boundary_physical",
+    source_author:"proof_inventory",
+    reviewed_source:I.source.pin,reviewed_audit:I.audit.pin,reviewed_api:I.api.pin,reviewed_author_handoff:I.handoff.pin,
+    input_pins:Object.fromEntries(Object.entries(I).map(([k,v])=>[k,v.pin])),
+    scope:{complete_generic_source:true,new_declarations:6,new_private_proofs:4,public_endpoints:2,full_explicit_inputs:12,private_calls:23,owning_declarations:30,all20_embedded_source_identities:true,generic_closure:{nodes:105,project_edges:171,external_edges:6,originals:102,pending:3},thin_27474:false,whole138_transport_and_inverse:false},
+    check_count:checks.length,all_checks_pass:failed.length===0,failed_checks:failed,checks,
+    semantic_assessment_count:assessments.length,semantic_assessments:assessments,
+    blocking_findings:failed.map(f=>({id:f.id,evidence:f.evidence})),subject_corrections:[],
+    reused_authorities:{generic08d62:I.prior_generic_peer.pin,FirstBitR2:I.firstbit_peer.pin,Modes_original_custody:H.external_existing_authorities.Modes_original_custody,Continuation_route:H.external_existing_authorities.Continuation_original_route},
+    role_disclosure:"Reviewer previously reviewed generic08d62 and FirstBitR2 and authored some high-family ancestors outside this generic minimal cone. The current generic8ae source is authored by proof_inventory. Prior source/provider/authority programs are not reexecuted or recounted as current source review.",
+    historical_pending_labels:"The immutable author snapshot still labels the prior generic08d peer pending; current BP389 is bound externally. No source or context byte is changed.",
+    native:"NOT_RUN",accepted_proof_or_old_authority_program_reexecution:false,payload_or_original_endpoint_access:false,ref_or_activation_action:false
+  };
+})

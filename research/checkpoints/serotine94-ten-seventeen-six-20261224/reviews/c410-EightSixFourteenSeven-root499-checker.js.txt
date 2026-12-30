@@ -1,0 +1,43 @@
+function review(I,U){
+const A=JSON.parse(I.api),C=JSON.parse(I.context),V=JSON.parse(I.inverse),P=JSON.parse(I.parent_context),rows=[],check=(name,pass)=>rows.push({name,pass:Boolean(pass)}),norm=s=>s.replace(/\s+/g," ").trim();
+for(const [name,x]of Object.entries(A.complete_sources))check("whole-source:"+name,U.git(x.raw)===x.pin.blob&&U.bytes(x.raw)===x.pin.bytes&&U.sha256(x.raw)===x.pin.sha256);
+check("exact-selected-source",I.source===A.complete_sources.new_source.raw);
+check("exact-selected-audit",I.audit===A.complete_sources.new_audit.raw);
+check("no-proof-gaps",!/\b(?:sorry|admit|axiom|native_decide|unsafe)\b/.test(I.source));
+check("strict-source-options",I.source.includes("set_option autoImplicit false")&&I.source.includes("set_option Elab.async false"));
+for(const d of A.owning_declarations){const s=A.complete_sources[d.role];check("whole-owning-declaration:"+d.role+":"+d.name,Boolean(s)&&U.eq(s.pin,d.source)&&s.raw.includes(d.complete_declaration.trimEnd()));}
+for(const d of A.complete_new_private_declarations)check("whole-new-private:"+d.name,I.source.includes(d.complete_declaration.trimEnd())&&U.eq(d.source,I.source_pin));
+for(const m of A.macro_owners){const host=Object.values(A.complete_sources).find(s=>s.pin.blob===m.syntax_defined_by.blob),owner=Object.values(A.complete_sources).find(s=>s.pin.blob===m.source.blob);const start=host?.raw.indexOf('macro "'+m.syntax+'[');const tail=start>=0?host.raw.slice(start):"";const next=tail.slice(1).search(/\n(?:macro|private theorem|def|theorem)/),block=next>=0?tail.slice(0,next+1):tail;check("actual-macro-binding:"+m.syntax,block.includes("let owner := "+String.fromCharCode(96)+m.owner_module)&&block.includes("let scope := "+String.fromCharCode(96)+m.namespace)&&owner?.raw.includes("namespace "+m.namespace));for(const name of m.private_names)check("actual-private-owner:"+m.syntax+":"+name,A.owning_declarations.some(d=>d.name===name&&d.source.blob===m.source.blob&&owner.raw.includes(d.complete_declaration.trimEnd())));}
+const spec=[["actual_eight_six_fourteen_seven_small_fifth_impossible",8,"t L X d fit can front small"],["actual_eight_six_fourteen_seven_fifth_lower",6,"t L d fit can front"]];
+check("two-public-interfaces",A.interfaces.length===2);
+for(const [name,n,args]of spec){const e=A.interfaces.find(x=>x.name.endsWith("."+name));check("full-public-header:"+name,e&&e.full_explicit_inputs===n&&I.source.includes(e.complete_header+" := by"));check("full-public-body:"+name,e&&I.source.includes(e.complete_body.trimEnd()));check("full-audit-application:"+name,e&&norm(I.audit).includes(norm(e.complete_header.replace("theorem "+name,"example")+" := "+name+" "+args)));check("public-axiom-query:"+name,I.audit.includes("#print axioms "+e.name));check("no-hidden-port-premise:"+name,!/carry|nextColumns|PhysicalStep|FirstHit|palindrome/.test(e.complete_header));}
+check("one-actual-P-input",A.interfaces[1].complete_header.includes("Canonical (orbit 196 t) d L")&&A.interfaces[1].complete_header.includes("wordPrefix (columnSum d L) 4=[8,6,14,7]"));
+check("actual-width-seven",A.interfaces.every(e=>e.complete_header.includes("7 ≤ L")));
+check("actual-clocks-retained",I.source.includes("(t-1) L 4 3 7 3 q")&&I.source.includes("((t-1)-1) L s fit canS")&&I.source.includes("(((t-1)-1)-1) L u fit canU frontU"));
+check("conditional-mode-exclusion",I.source.includes("(front : wordPrefix r 4=[2,1,13,11]) (small : r 4 ≤ 6)")&&I.source.includes("two_one_thirteen_eleven_small_mode"));
+check("contradiction-eight-versus-two",I.source.includes("(by decide : ¬ 8 ≤ 2) (Nat.le_trans lowerU smallU)"));
+for(const n of C.nodes.filter(n=>n.module!==C.root)){const parent=P.nodes.find(p=>p.module===n.module);check("literal-parent-node:"+n.module,U.eq(n,parent));}
+const restoredNodes=new Map(C.nodes.filter(n=>n.module!==C.root).map(n=>[n.module,n]));for(const r of V.removed_rows)restoredNodes.set(r.node.module,r.node);
+const restored={};for(const k of V.parent_key_order)restored[k]=k==="nodes"?V.parent_module_order.map(m=>restoredNodes.get(m)):V.parent_top_level_except_nodes[k];
+check("whole141-inverse-object",U.eq(restored,P));
+check("whole141-inverse-bytes",U.canonical(restored)===I.parent_context);
+check("exact-context-counts",C.nodes.length===134&&C.project_edges.length===208&&C.standard_import_edges.length===12&&C.counts.originals===124&&C.counts.pending===10);
+const originals=C.nodes.filter(n=>n.object);check("124-originals",originals.length===124);
+for(const n of originals)check("literal-original:"+n.module,U.eq(n,P.nodes.find(p=>p.module===n.module)));
+const byName=new Map(C.nodes.map(n=>[n.module,n]));const reached=new Set(),active=new Set(),topo=[];function visit(m){if(reached.has(m))return;if(active.has(m))throw Error("Cycle");const n=byName.get(m);if(!n)throw Error("Missing "+m);active.add(m);for(const d of n.imports)if(d.startsWith("P196."))visit(d);active.delete(m);reached.add(m);topo.push(m);}visit(C.root);
+check("minimal-root-closure",reached.size===134);
+const order=new Set();for(const m of C.topological_order){const n=byName.get(m);check("topological:"+m,n&&n.imports.every(d=>!d.startsWith("P196.")||order.has(d)));order.add(m);}
+const actualEdges=C.nodes.flatMap(n=>n.imports.filter(d=>d.startsWith("P196.")).map(d=>[n.module,d]));check("all-project-edges",U.eq(actualEdges,C.project_edges));
+const scalar={eleven:[],fifteen:[],small_high:[],middle_low:[],small_low:[],growing_lower:[]};
+for(let X=0;X<=18;X++)for(let F=0;F<=1;F++){
+ const high=Math.floor((X+F)/10),out=(X+1)%10+(X+F)%10,zero=X%10+(X+F)%10;
+ if(high===1&&out===3)scalar.eleven.push({X,F,pass:X===11&&F===0&&Math.floor((X+1)/10)===1});
+ if(high===1&&out===11)scalar.fifteen.push({X,F,pass:X===15&&F===0&&Math.floor((X+1)/10)===1});
+ if(high===1&&zero<=8)scalar.small_high.push({X,F,V:zero,pass:X>=10&&X<=14});
+ if(high===0&&out>=10&&out<=14)scalar.middle_low.push({X,F,V:out,pass:X<=6});
+ if(high===0&&out<=6)scalar.small_low.push({X,F,V:out,pass:X<=2});
+ for(let Z=0;Z<=1;Z++)for(let A=0;A<=9;A++)if(F===Math.floor((X+Z)/10)&&15===X%10+(6+F)%10){const V=A%10+(X+Z)%10;scalar.growing_lower.push({X,F,Z,A,V,pass:V>=8});}
+}
+for(const [name,values]of Object.entries(scalar))check("bounded-scalar:"+name,values.length>0&&values.every(r=>r.pass));
+return {schema:"P196_C410_EIGHT_SEVEN_ROOT_INDEPENDENT_REVIEW_V1",status:rows.every(r=>r.pass)?"PASS_WHOLE_NEW_SOURCE_API_CONTEXT_ONLY":"FAIL",checks:rows,passed:rows.filter(r=>r.pass).length,failed:rows.filter(r=>!r.pass).length,bounded_scalar_support:scalar,scope:"Complete new source, both full8/6 audits, all12 private bodies, exact imported private owners, full134 minimal context and inverse to141. Parent proofs are consumed through existing source peers, not reproved.",native_processes:0,source_edits:0,accepted_replays:0,p196:"UNRESOLVED"};
+}

@@ -1,0 +1,158 @@
+import Lean
+import P196.Direct196Nongrowth.COneNineLowZeroTwoFourOlderIncoming
+import P196.Direct196Nongrowth.COneNineEightSixFourteenSeven
+
+/-! SOURCE_ONLY_NOT_RUN. Apply the actual fifth lower bound to the SAME
+stored low predecessor P. Preserve the full original W/E/V/P carriers.
+The extra width bound on the local helper is supplied by the original
+outer E width11; the final actual endpoint keeps its original hypotheses. -/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.COneNineLowZeroTwoFourNongrowing
+  Direct196Nongrowth.COneNineLowZeroTwoFourGrowing
+  Direct196Nongrowth.COneNineLowZeroTwoFourOlder
+  Direct196Nongrowth.COneNineLowZeroTwoFourOlderGrowing
+  Direct196Nongrowth.COneNineLowZeroTwoFourOlderIncoming
+  Direct196Nongrowth.COneNineEightSixFourteenSeven
+
+namespace Direct196Nongrowth.COneNineLowZeroTwoFourIncomingCaseCut
+
+private theorem actual_stored_p_case_cut
+    (t J Z H S C D : Nat) (p : Nat → Nat) (fit : 7 ≤ J)
+    (zBit : Z ≤ 1) (hBit : H ≤ 1) (sBit : S ≤ 1)
+    (cBit : C ≤ 1) (dBit : D ≤ 1)
+    (canP : Canonical (orbit 196 t) p J)
+    (ports : LowOlderIncomingPorts (columnSum p J) J Z H S C D) :
+    S=1 ∨ Z=0 ∨ C=0 := by
+  by_cases oneS : S=1
+  · exact Or.inl oneS
+  · by_cases zeroZ : Z=0
+    · exact Or.inr (Or.inl zeroZ)
+    · by_cases zeroC : C=0
+      · exact Or.inr (Or.inr zeroC)
+      · have zeroS : S=0 := by omega
+        have oneZ : Z=1 := by omega
+        have oneC : C=1 := by omega
+        have firstFour := congrArg (fun xs : List Nat => xs.take 4) ports.1
+        have front : wordPrefix (columnSum p J) 4=[8,6,14,7] := by
+          simpa only [zeroS,oneZ,oneC,Nat.mul_zero,Nat.mul_one,
+            Nat.add_zero,Nat.zero_add] using firstFour
+        have fifth : columnSum p J 4 =
+            10*(1-C)+(6*Z+4*H-2+9*D-S)/2 :=
+          congrArg (fun xs : List Nat => xs.getD 4 0) ports.1
+        have small : columnSum p J 4 ≤ 8 := by
+          rw [zeroS,oneZ,oneC] at fifth
+          omega
+        have lower := actual_eight_six_fourteen_seven_fifth_lower
+          t J p fit canP front
+        omega
+
+def LowOlderFirstIncomingCaseCutData
+    (t N Z H B : Nat) (e : Nat → Nat) : Prop :=
+  LowOlderFirstIncomingData t N Z H B e ∧
+  ∃ (v : Nat → Nat) (J : Nat),
+    Canonical (orbit 196 (t-1)) v J ∧ J+1=N ∧ 6 ≤ J ∧
+    Admissible J (columnSum v J) ∧
+    PhysicalStep (columnSum v J) (columnSum e N) J N ∧
+    carry (columnSum v J) J=1 ∧
+    LowOlderGrowingPorts (columnSum v J) J Z H B ∧
+    LowOlderFirstBitPorts (columnSum v J) J Z H B ∧
+    LowOlderActualIncoming (t-1) J Z H B v ∧
+    ∃ (S C D : Nat), S ≤ 1 ∧ C ≤ 1 ∧ D ≤ 1 ∧
+      wordPrefix (columnSum v J) 5 =
+        [16,13,8+9*S,2+4*Z+9*C,6*Z+4*H-2+9*D] ∧
+      ∃ (p : Nat → Nat),
+        Canonical (orbit 196 ((t-1)-1)) p J ∧
+        Admissible J (columnSum p J) ∧
+        PhysicalStep (columnSum p J) (columnSum v J) J J ∧
+        carry (columnSum p J) J=0 ∧
+        LowOlderIncomingPorts (columnSum p J) J Z H S C D ∧
+        (S=1 ∨ Z=0 ∨ C=0)
+
+theorem supplied_low_older_first_incoming_case_cut
+    (t N Z H B : Nat) (e : Nat → Nat) (fit : 8 ≤ N)
+    (data : LowOlderFirstIncomingData t N Z H B e) :
+    LowOlderFirstIncomingCaseCutData t N Z H B e := by
+  have preserved := data
+  rcases data.2 with
+    ⟨v,J,canV,widthV,fitV,adV,edgeVE,modeV,basePorts,firstPorts,incoming⟩
+  have preservedIncoming := incoming
+  rcases incoming with
+    ⟨_canV,_fit5,zBit,hBit,_nonzero,_retainedFirst,
+      S,C,D,sBit,cBit,dBit,frontV,p,canP,adP,edgePV,modeP,portsP⟩
+  have fit7 : 7 ≤ J := by omega
+  have cut := actual_stored_p_case_cut
+    ((t-1)-1) J Z H S C D p fit7 zBit hBit sBit cBit dBit canP portsP
+  exact ⟨preserved,v,J,canV,widthV,fitV,adV,edgeVE,modeV,
+    basePorts,firstPorts,preservedIncoming,S,C,D,sBit,cBit,dBit,frontV,
+    p,canP,adP,edgePV,modeP,portsP,cut⟩
+
+def LowZeroTwoFourGrowingCaseCutData
+    (t L K : Nat) (w : Nat → Nat) : Prop :=
+  LowZeroTwoFourGrowingIncomingData t L K w ∧
+  ∃ (Z H B : Nat),
+    Z ≤ 1 ∧ H ≤ 1 ∧ B ≤ 1 ∧
+    wordPrefix (columnSum w K) 6 = [15,3,6,1+9*Z,1+9*H,3+9*B] ∧
+    carry (columnSum w K) 4=Z ∧
+    carry (columnSum w K) 5=H ∧ carry (columnSum w K) 6=B ∧
+    carry (columnSum w K) (K-3)=Z ∧
+    carry (columnSum w K) (K-4)=H ∧
+    carry (columnSum w K) (K-5)=B ∧
+    (Z=1 ∨ H=1) ∧
+    ∃ (e : Nat → Nat) (N : Nat),
+      Canonical (orbit 196 ((t-1)-1)) e N ∧ N=K ∧ 11 ≤ N ∧
+      Admissible N (columnSum e N) ∧
+      PhysicalStep (columnSum e N) (columnSum w K) N K ∧
+      carry (columnSum e N) N=0 ∧
+      wordPrefix (columnSum e N) 3=[7,11,12] ∧
+      LowZeroTwoFourOlderPorts (columnSum e N) N Z H B ∧
+      LowOlderFirstIncomingCaseCutData ((t-1)-1) N Z H B e
+
+theorem supplied_low_zero_two_four_growing_case_cut
+    (t L K : Nat) (w : Nat → Nat)
+    (data : LowZeroTwoFourGrowingIncomingData t L K w) :
+    LowZeroTwoFourGrowingCaseCutData t L K w := by
+  have preserved := data
+  rcases data.2 with
+    ⟨Z,H,B,zBit,hBit,bBit,frontW,
+      lowFourW,lowFiveW,lowSixW,farThreeW,farFourW,farFiveW,nonzero,
+      e,N,canE,widthE,fitE,adE,edgeEW,modeE,frontE,portsE,incoming⟩
+  have cut := supplied_low_older_first_incoming_case_cut
+    ((t-1)-1) N Z H B e (Nat.le_trans (by decide : 8 ≤ 11) fitE) incoming
+  exact ⟨preserved,Z,H,B,zBit,hBit,bBit,frontW,
+    lowFourW,lowFiveW,lowSixW,farThreeW,farFourW,farFiveW,nonzero,
+    e,N,canE,widthE,fitE,adE,edgeEW,modeE,frontE,portsE,cut⟩
+
+def LowZeroTwoFourIncomingCaseCutData
+    (t L : Nat) (d : Nat → Nat) : Prop :=
+  LowZeroTwoFourFirstIncomingData t L d ∧
+  ∃ (w : Nat → Nat) (K : Nat),
+    Canonical (orbit 196 (t-1)) w K ∧ 6 ≤ K ∧
+    Admissible K (columnSum w K) ∧
+    PhysicalStep (columnSum w K) (columnSum d L) K L ∧
+    (LowZeroTwoFourNongrowingData t L K w ∨
+      LowZeroTwoFourGrowingCaseCutData t L K w)
+
+theorem supplied_low_zero_two_four_incoming_case_cut
+    (t L : Nat) (d : Nat → Nat)
+    (data : LowZeroTwoFourFirstIncomingData t L d) :
+    LowZeroTwoFourIncomingCaseCutData t L d := by
+  have preserved := data
+  rcases data with ⟨_old,w,K,canW,fitW,adW,edge,modes⟩
+  refine ⟨preserved,w,K,canW,fitW,adW,edge,?_⟩
+  rcases modes with nongrowing | growing
+  · exact Or.inl nongrowing
+  · exact Or.inr (supplied_low_zero_two_four_growing_case_cut t L K w growing)
+
+theorem actual_six_nine_nine_seven_two_four_incoming_case_cut
+    (t L : Nat) (d : Nat → Nat) (fit : 7 ≤ L)
+    (canD : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 6 = [6,9,9,7,2,4]) :
+    LowZeroTwoFourIncomingCaseCutData t L d := by
+  exact supplied_low_zero_two_four_incoming_case_cut t L d
+    (actual_six_nine_nine_seven_two_four_first_incoming t L d fit canD front)
+
+end Direct196Nongrowth.COneNineLowZeroTwoFourIncomingCaseCut
