@@ -28,8 +28,8 @@ from pathlib import Path, PurePosixPath
 REPOSITORY = "taco-jpg/p196-algorithm"
 BRANCH = "main"
 PACKET = "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter"
-PHYSICAL_CUSTODY = (204141, "5d0f7979a2bb7a7745da06ea2b3ce8f3ff94fbf007ca94bb2d4c8aa98dde19ea")
-PHYSICAL_CUSTODY_GIT = "eb23508c8fe7476b186c954bba25dacaf346214d"
+PHYSICAL_CUSTODY = (204141, "2ea016e3729a6137c2723582b93c71217b4e5638b8973aa29e1bc2e9f8ae6208")
+PHYSICAL_CUSTODY_GIT = "7e37b76f911436624046ae662a406fd186e11c41"
 # Fixed DATA re-encoding of five existing admitted M203 objects only.
 M203_CANONICAL_CAPTURE_PIN = {"bytes":27195,"sha256":"89a074cd084a37311947c9e918d30b68b67ac3ab9ba7065900e60cee187bec26","git_blob":"8442252b547ead84c3148f3a487521e4964f904e"}
 M203_FIXED_OBJECT_TEXT = {
@@ -501,7 +501,7 @@ TARGETS = [
     "source_review_blob": "e72b1d6454bf63e1a68f2a65c7b97e9357fabafe",
     "source_review_packet": "a0a3d998cd170e610ec0aaed5cc5171d033597c3",
     "source_review_scope": "Existing complete Root source/API peer50/0+5 binds these unchanged source/audit/plan pins; no new source review or native acceptance is claimed.",
-    "source_plan_git_sha1": "eb23508c8fe7476b186c954bba25dacaf346214d",
+    "source_plan_git_sha1": "7e37b76f911436624046ae662a406fd186e11c41",
     "source_status": "SOURCE_ONLY_CURRENT_PEER_COMPLETE_DISABLED_UNINVOKED",
     "provider_scope": {
       "accepted": 129,
