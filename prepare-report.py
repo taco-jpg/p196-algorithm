@@ -20,7 +20,7 @@ def write_json(path, data):
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 base = "e5cf080527138839260d082b26ee328f296a674e"
-stage = "0d5aff7bcb0b7f5bedf28d3fd3025ba38c3a67f7"
+stage = "07c782e6b51abd83111f7e77f26d5f95cb1e36cf"
 if git("rev-parse", "HEAD").decode().strip() != stage:
     raise SystemExit("The source checkout does not match the exact staged report tree")
 moves = json.loads((control / "report-moves.json").read_text())
@@ -162,3 +162,4 @@ retain_edit(note, note, Path(note).read_bytes(),
             "Resolve exact moved evidence and retain the original Markdown identity for the historical manifest.")
 ledger["changes"] = sorted(reviewed.values(), key=lambda row: row["path"])
 write_json(ledger_path, ledger)
+
