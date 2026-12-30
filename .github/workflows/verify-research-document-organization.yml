@@ -1,0 +1,139 @@
+name: Verify research document organization
+
+on:
+  push:
+    branches: [cleanup/verified-research-document-moves]
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    if: github.repository == 'taco-jpg/p196-algorithm'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      CANDIDATE: "64326f98ad5247425949b7ee4689cfd7685861f5"
+      BASE: "e5cf080527138839260d082b26ee328f296a674e"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+      - name: Check out the exact cleanup candidate and fetch historical inputs
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$CANDIDATE"
+          test "$(git rev-parse "$CANDIDATE^")" = "$BASE"
+          git checkout --detach "$CANDIDATE"
+          mkdir -p "$RUNNER_TEMP/p196-document-organization"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          import re
+          import subprocess
+
+          commits = {
+              '4d4dd7f7a6b7310187c28fd19a79ecd81b584b27',
+              'ac6c154bdc8d5c9a4dafc08ffba9e34579f28476',
+              '39e7ef50f24e0034472ea72c41fae81991c9eba7',
+              '3f9c7b11fd03445bef34094afc33fdd6512778e1',
+              '8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7',
+              '9ff57c54751da220f1d2b1bac9e7774ccca7d0e6',
+              'c479ac69d22ef7313c70b64769ce94ab1021c59f',
+              'e879d8e8ca113534f8f0ad56649d1719d42c3b74',
+              'ea713112f7766907e748751b1c599da42edd0c15',
+              'f53d96cfc8711d27bf2c3088667bcd0af26a66ed',
+          }
+          for path in Path('.').rglob('source_manifest.json'):
+              data = json.loads(path.read_text())
+              commit = data.get('verified_source_commit') or data.get('source_commit')
+              if commit is not None:
+                  if not re.fullmatch(r'[0-9a-f]{40}', commit):
+                      raise ValueError(f'Invalid pinned source commit in {path}')
+                  commits.add(commit)
+          for commit in sorted(commits):
+              probe = subprocess.run(['git', 'cat-file', '-e', commit + '^{commit}'],
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+              if probe.returncode:
+                  subprocess.run(['git', 'fetch', '--no-tags', '--depth=1', 'origin', commit], check=True)
+          PY
+      - name: Test maintenance tooling and regenerate the canonical indexes
+        timeout-minutes: 40
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/p196-document-organization"
+          python3 -B -m unittest discover -s tools -p 'test_*.py' 2>&1 | tee "$out/tests.log"
+          python3 -B tools/research_catalog.py --write 2>&1 | tee "$out/catalog-write-initial.log"
+          python3 -B tools/check_references.py --write 2>&1 | tee "$out/references-write.log"
+          python3 -B tools/audit_checkpoints.py --write --check 2>&1 | tee "$out/checkpoints-write.log"
+          python3 -B tools/research_catalog.py --write 2>&1 | tee "$out/catalog-write-final.log"
+          python3 -B tools/check_references.py --check 2>&1 | tee "$out/references-check.log"
+          python3 -B tools/audit_checkpoints.py --check 2>&1 | tee "$out/checkpoints-check.log"
+          python3 -B tools/audit_preservation.py --check 2>&1 | tee "$out/preservation-check.log"
+          python3 -B tools/research_catalog.py --check 2>&1 | tee "$out/catalog-check.log"
+          python3 -B tools/check_documentation_language.py --check 2>&1 | tee "$out/documentation-language.log"
+          python3 - <<'PY'
+          import subprocess
+          import sys
+
+          sys.path.insert(0, 'tools')
+          import research_catalog
+
+          allowed = set(research_catalog.OUTPUTS) | set(research_catalog.OBSOLETE_OUTPUTS) | {
+              'docs/audit/reference_audit.json', 'docs/audit/external_links.tsv',
+              'docs/audit/checkpoint_inventory.tsv', 'docs/audit/checkpoint_audit.json',
+              'docs/audit/frozen_source_map.tsv',
+          }
+          changed = subprocess.check_output(['git', 'diff', '--no-renames', '--name-only', '-z', 'HEAD'])
+          changed += subprocess.check_output(['git', 'ls-files', '--others', '--exclude-standard', '-z'])
+          changed = set(filter(None, changed.decode().split('\0')))
+          if changed - allowed:
+              raise SystemExit(f'Unexpected generated changes: {sorted(changed - allowed)}')
+          PY
+          git add -A
+          git write-tree > "$out/checked-tree.txt"
+      - name: Install the pinned Lean toolchain
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Build and replay affected Lean sources and audit registered endpoints
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/p196-document-organization"
+          python3 -B tools/verify.py --changed "$BASE" --report-json "$out/lean-verification.json" 2>&1 | tee "$out/lean.log"
+          test "$(git write-tree)" = "$(cat "$out/checked-tree.txt")"
+          git diff --quiet
+      - name: Publish only the checked tree as a normal fast-forward
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/p196-document-organization"
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          test "$(git write-tree)" = "$(cat "$out/checked-tree.txt")"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit --amend -m 'Organize 191 research documents by mathematical subject' -m "Replay the reviewed physical relocations and custody repairs on exact main $BASE. Preserve concurrent input paths, regenerate the canonical catalog and reference/checkpoint audits, and retain the verification logs in Actions run $GITHUB_RUN_ID."
+          git rev-parse HEAD > "$out/verified-commit.txt"
+          test "$(git rev-parse HEAD^{tree})" = "$(cat "$out/checked-tree.txt")"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          live_main="$(git ls-remote origin refs/heads/main | cut -f1)"
+          if [ "$live_main" != "$BASE" ]; then
+            echo "Main advanced from $BASE to $live_main"
+            git bundle create "$out/checked-changes.bundle" HEAD "^$BASE"
+            exit 1
+          fi
+          git push origin HEAD:refs/heads/main
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: research-document-organization-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-document-organization
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Retire the temporary verification ref
+        if: always()
+        run: git push --force-with-lease="refs/heads/cleanup/verified-research-document-moves:$GITHUB_SHA" origin ":refs/heads/cleanup/verified-research-document-moves"
