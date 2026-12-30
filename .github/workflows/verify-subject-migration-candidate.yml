@@ -1,0 +1,126 @@
+name: Verify and publish checkpoint audit repair
+on:
+  push:
+    branches: [maintenance/subject-migration-verification]
+    paths: [.github/workflows/verify-subject-migration-candidate.yml]
+permissions:
+  contents: write
+concurrency:
+  group: subject-migration-candidate
+  cancel-in-progress: true
+env:
+  P196_PATCH_BASE: 418b1d60f7d98df116560a3740c364aaf882e19d
+  P196_SOURCE: 39638aaa0e9e02c48b193b3a5ccd4579b8297278
+  PYTHONDONTWRITEBYTECODE: "1"
+jobs:
+  publish:
+    if: github.repository == 'taco-jpg/p196-algorithm' && github.ref == 'refs/heads/maintenance/subject-migration-verification'
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Bind the exact checkpoint audit repair
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/p196-cleanup"
+          mkdir -p "$out"
+          test "$(git rev-parse HEAD^)" = "$P196_SOURCE"
+          git fetch --no-tags --depth=1 origin "$P196_PATCH_BASE"
+          git diff --binary "$P196_PATCH_BASE" "$P196_SOURCE" > "$out/audit-repair.patch"
+          sha256sum "$out/audit-repair.patch" > "$out/input-sha256.txt"
+          cat > "$out/fetch_pinned.py" <<'PY'
+          import json, os, re, subprocess
+          from pathlib import Path
+          commits = {'4d4dd7f7a6b7310187c28fd19a79ecd81b584b27',
+                     'ac6c154bdc8d5c9a4dafc08ffba9e34579f28476',
+                     '39e7ef50f24e0034472ea72c41fae81991c9eba7',
+                     '3f9c7b11fd03445bef34094afc33fdd6512778e1',
+                     '8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7',
+                     '9ff57c54751da220f1d2b1bac9e7774ccca7d0e6',
+                     'c479ac69d22ef7313c70b64769ce94ab1021c59f',
+                     'e879d8e8ca113534f8f0ad56649d1719d42c3b74',
+                     'ea713112f7766907e748751b1c599da42edd0c15',
+                     'f53d96cfc8711d27bf2c3088667bcd0af26a66ed'}
+          for path in Path('.').rglob('source_manifest.json'):
+              manifest = json.loads(path.read_text())
+              source = manifest.get('verified_source_commit') or manifest.get('source_commit')
+              if source is not None:
+                  if not isinstance(source, str) or not re.fullmatch(r'[0-9a-f]{40}', source):
+                      raise SystemExit(f'Invalid pinned source commit in {path}')
+                  commits.add(source)
+          for source in sorted(commits):
+              if subprocess.run(['git','cat-file','-e',source+'^{commit}'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+                  subprocess.run(['git','fetch','--no-tags','--depth=1','origin',source], check=True)
+          PY
+      - name: Regenerate, verify, and publish against the live main ref
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/p196-cleanup"
+          tests_tree=""
+          for attempt in 1 2 3 4; do
+            dest="$out/attempt-$attempt"
+            mkdir -p "$dest"
+            git fetch --no-tags --depth=1 origin refs/heads/main
+            base="$(git rev-parse FETCH_HEAD)"
+            echo "$base" | tee "$dest/base.txt"
+            git checkout --detach --force "$base"
+            git apply --index --3way "$out/audit-repair.patch"
+            source_tree="$(git write-tree)"
+            git diff --exit-code "$base" -- lean tools/verify.py tools/lean_source.py
+            python3 -B "$out/fetch_pinned.py"
+            python3 -B tools/prepare_git_evidence_refs.py --repo . --fetch-missing
+            tools_tree="$(git rev-parse "$source_tree:tools")"
+            if [ "$tests_tree" != "$tools_tree" ]; then
+              python3 -B -m unittest discover -s tools -p 'test_*.py' 2>&1 | tee "$dest/tests.log"
+              tests_tree="$tools_tree"
+            fi
+            python3 -B tools/research_catalog.py --write 2>&1 | tee "$dest/catalog-initial.log"
+            python3 -B tools/check_references.py --write 2>&1 | tee "$dest/references-write.log"
+            python3 -B tools/audit_checkpoints.py --write --check 2>&1 | tee "$dest/checkpoints-write.log" || { cp docs/audit/checkpoint_audit.json "$dest/checkpoint-failures.json"; exit 1; }
+            python3 -B tools/research_catalog.py --write 2>&1 | tee "$dest/catalog-final.log"
+            python3 -B tools/research_catalog.py --check 2>&1 | tee "$dest/catalog-check.log"
+            python3 -B tools/check_references.py --check 2>&1 | tee "$dest/references-check.log"
+            python3 -B tools/audit_checkpoints.py --check 2>&1 | tee "$dest/checkpoints-check.log"
+            python3 -B tools/audit_preservation.py --check 2>&1 | tee "$dest/preservation-check.log"
+            python3 -B tools/check_documentation_language.py --check 2>&1 | tee "$dest/language-check.log"
+            python3 -B tools/verify.py --rules-only --report-json "$dest/lean-source-rules.json" 2>&1 | tee "$dest/lean-source-rules.log"
+            P196_SOURCE_TREE="$source_tree" P196_LIVE_BASE="$base" python3 - <<'PY'
+          import json, os, subprocess, sys
+          from pathlib import Path
+          sys.path.insert(0, 'tools')
+          import research_catalog
+          def git(*args):
+              return subprocess.check_output(['git', *args], text=True)
+          allowed = set(research_catalog.OUTPUTS) | set(research_catalog.OBSOLETE_OUTPUTS) | {
+              'docs/audit/reference_audit.json', 'docs/audit/external_links.tsv',
+              'docs/audit/checkpoint_inventory.tsv', 'docs/audit/checkpoint_audit.json',
+              'docs/audit/frozen_source_map.tsv'}
+          changed = set(filter(None, (git('diff', '--no-renames', '--name-only', '-z', os.environ['P196_SOURCE_TREE']) +
+                                      git('ls-files', '--others', '--exclude-standard', '-z')).split('\0')))
+          assert changed <= allowed, sorted(changed - allowed)
+          print('Verified the exact scope of generated changes.')
+          PY
+            git add -A
+            git write-tree | tee "$dest/checked-tree.txt"
+            git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Resolve frozen checkpoint receipts after Lean subject relocation'
+            published="$(git rev-parse HEAD)"
+            if git push origin HEAD:refs/heads/main 2>&1 | tee "$dest/push.log"; then
+              echo "$published" | tee "$out/published-commit.txt"
+              exit 0
+            fi
+            live="$(git ls-remote origin refs/heads/main | cut -f1)"
+            test -n "$live"
+            if [ "$live" = "$base" ]; then
+              exit 1
+            fi
+            printf 'Concurrent main publication advanced the base to %s\n' "$live"
+          done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: checkpoint-audit-repair-evidence-${{ github.run_id }}
+          path: ${{ runner.temp }}/p196-cleanup
+          retention-days: 14
