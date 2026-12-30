@@ -343,7 +343,7 @@ The complete source-by-source matrix is [PaperProofLegacyAudit](../reports/Paper
 
 The legacy audit retains open statement-level obligations in REPORT_209 and REPORT_211, unresolved exact matches in parts of REPORT_210, and the binary-coding cluster shared with REPORT_219. These are not silently completed by nearby `Paper*` modules. Finite census totals and long numerical continuations can also remain computational after a source's mathematical theorem is formalized.
 
-The adjacent-ones and root-history family has its own conversion maps: [PaperAdjacentOnesCoverage](../reports/PaperAdjacentOnesCoverage.md), [PaperAdjacentCountsCoverage](../reports/PaperAdjacentCountsCoverage.md), [PaperAdjacentTransferCountsCoverage](../reports/PaperAdjacentTransferCountsCoverage.md), and [PaperProofAutomatonAudit](../reports/PaperProofAutomatonAudit.md). They separate full all-parameter theorems from unformalized SCC counts, alignment bridges and unrelated numerical controls.
+The adjacent-ones and root-history family has its own conversion maps: [PaperAdjacentOnesCoverage](../reports/obstructions/overflow-schedules/adjacent-ones-all-parameter-spatial-exclusion.md), [PaperAdjacentCountsCoverage](../reports/digit-carry/adjacent-statistics/adjacent-ones-root-and-three-column-counts.md), [PaperAdjacentTransferCountsCoverage](../reports/digit-carry/adjacent-statistics/adjacent-ones-four-and-five-column-transfer-counts.md), and [PaperProofAutomatonAudit](../reports/PaperProofAutomatonAudit.md). They separate full all-parameter theorems from unformalized SCC counts, alignment bridges and unrelated numerical controls.
 
 ### 14. Exploratory mechanism families and failed approaches
 

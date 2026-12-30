@@ -1,7 +1,7 @@
 # Agent12FifthColumnAllK
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperAdjacentTransferCounts](../../../lean/registry.d/PaperAdjacentTransferCounts.json). See the [statement-level coverage evidence](../../../reports/PaperAdjacentTransferCountsCoverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperAdjacentTransferCounts](../../../lean/registry.d/PaperAdjacentTransferCounts.json). See the [statement-level coverage evidence](../../../reports/digit-carry/adjacent-statistics/adjacent-ones-four-and-five-column-transfer-counts.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF:** For every k>=1, the exact base-10 canonical-root position automaton with g=(11000)^k admits exactly **0** time-closed first-FIVE-column histories when k is odd, and exactly **2·6^(k/2)** when k is even.

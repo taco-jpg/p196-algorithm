@@ -56,7 +56,7 @@ NAVIGATION_SOURCES = {
     'tools/README.md', 'sprint/README.md', 'docs/CHECKPOINTS.md', 'docs/PRESERVATION.md',
     'reports/PaperProofCoverage.md', 'reports/PaperProofLegacyAudit.md',
     'reports/PaperProofRecentAudit.md', 'reports/PaperProofAutomatonAudit.md',
-    'reports/PaperAdjacentTransferCountsCoverage.md', 'reports/automata/carry-transducers/exact-interval-preimages-formalization.md',
+    'reports/digit-carry/adjacent-statistics/adjacent-ones-four-and-five-column-transfer-counts.md', 'reports/automata/carry-transducers/exact-interval-preimages-formalization.md',
 }
 HISTORICAL_RESEARCH_SOURCES = {
     'docs/FOCUS_SWARM.md', 'docs/MORNING_REPORT_T.md', 'docs/GAP_MAP.md',

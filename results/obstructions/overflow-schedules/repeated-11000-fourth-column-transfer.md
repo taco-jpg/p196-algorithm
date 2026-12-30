@@ -1,7 +1,7 @@
 # Agent12FourthColumnAllK
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperAdjacentTransferCounts](../../../lean/registry.d/PaperAdjacentTransferCounts.json). See the [statement-level coverage evidence](../../../reports/PaperAdjacentTransferCountsCoverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperAdjacentTransferCounts](../../../lean/registry.d/PaperAdjacentTransferCounts.json). See the [statement-level coverage evidence](../../../reports/digit-carry/adjacent-statistics/adjacent-ones-four-and-five-column-transfer-counts.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF:** For every k>=1, canonical-root base-10 position-automaton prefix g=(11000)^k has exactly F_k=4^k+(4+2√10)^k+(4−2√10)^k time-closed **first-four-spatial-column** coefficient/carry histories.
