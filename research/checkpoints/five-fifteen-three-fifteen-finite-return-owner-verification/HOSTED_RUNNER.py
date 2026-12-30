@@ -877,24 +877,91 @@ def validate_owner_authorization(activation, script_path):
     requests = []
     authority_deadline = time.monotonic() + 80
     def fetch_authority(url, maximum, absent=False):
-        remaining = authority_deadline - time.monotonic()
-        require(remaining > 0, "Bounded authority-read deadline exceeded")
-        request = urllib.request.Request(url, headers={"User-Agent": "p196-owner-native-verification",
-                                                     "Accept": "application/vnd.github+json"})
-        try:
-            with urllib.request.urlopen(request, timeout=min(20, remaining)) as response:
-                require(response.status == 200 and not response.headers.get("Link"),
-                        "Unexpected or paginated authority response")
-                raw = response.read(maximum + 1)
-            require(len(raw) <= maximum, "Authority response exceeds bound")
-        except urllib.error.HTTPError as error:
-            if absent and error.code == 404:
-                error.close()
-                requests.append({"url": url, "status": 404, "required_absence": True})
+        api_read = url.startswith("https://api.github.com/repos/" + REPOSITORY + "/")
+        require(api_read or url.startswith("https://raw.githubusercontent.com/" + REPOSITORY + "/"),
+                "Authority read escaped the fixed repository origins")
+        headers = {"User-Agent": "p196-owner-native-verification",
+                   "Accept": "application/vnd.github+json"}
+        if api_read:
+            token = os.environ.get("P196_AUTHORITY_TOKEN")
+            require(isinstance(token, str) and bool(token),
+                    "Read-only GitHub authority token is unavailable")
+            headers["Authorization"] = "Bearer " + token
+            headers["X-GitHub-Api-Version"] = "2022-11-28"
+        class NoAuthorityRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, request, response, code, message, response_headers, newurl):
                 return None
-            raise
-        requests.append({"url": url, "status": 200, "bytes": len(raw), "sha256": sha_bytes(raw)})
-        return raw
+        opener = urllib.request.build_opener(NoAuthorityRedirect())
+        for attempt in range(3):
+            remaining = authority_deadline - time.monotonic()
+            require(remaining > 0 and int(time.time() * 1000) < owner["expires_at_ms"],
+                    "Bounded authority-read deadline exceeded")
+            request = urllib.request.Request(url, headers=headers, method="GET")
+            try:
+                with opener.open(request, timeout=min(20, remaining)) as response:
+                    require(response.status == 200 and not response.headers.get("Link"),
+                            "Unexpected or paginated authority response")
+                    raw = response.read(maximum + 1)
+                require(len(raw) <= maximum and time.monotonic() < authority_deadline,
+                        "Authority response exceeds byte or time bound")
+                requests.append({"url": url, "status": 200, "bytes": len(raw),
+                                 "sha256": sha_bytes(raw), "attempt": attempt + 1,
+                                 "authenticated_api_read": api_read})
+                return raw
+            except urllib.error.HTTPError as error:
+                code = error.code
+                if absent and code == 404:
+                    error.close()
+                    requests.append({"url": url, "status": 404, "required_absence": True,
+                                     "attempt": attempt + 1})
+                    return None
+                retry_after = error.headers.get("Retry-After")
+                remaining_header = error.headers.get("X-RateLimit-Remaining")
+                reset_header = error.headers.get("X-RateLimit-Reset")
+                rate_message = ""
+                if code == 403 and retry_after is None and remaining_header != "0":
+                    rate_message = error.read(4097)[:4096].decode("utf-8", errors="replace").lower()
+                error.close()
+                rate_limited = code == 429 or (code == 403 and
+                    (retry_after is not None or remaining_header == "0" or
+                     "rate limit" in rate_message or "secondary rate" in rate_message))
+                requests.append({"url": url, "status": code, "attempt": attempt + 1,
+                                 "authenticated_api_read": api_read,
+                                 "rate_limited": rate_limited})
+                require(rate_limited and attempt < 2,
+                        "Authority HTTP read failed closed: " + str(code))
+                delay = 0.0
+                directed_wait = False
+                if retry_after is not None:
+                    value = retry_after.strip()
+                    if re.fullmatch(r"[0-9]+", value):
+                        delay = float(int(value))
+                    else:
+                        parsed = email.utils.parsedate_to_datetime(value)
+                        require(parsed.tzinfo is not None, "Retry-After date lacks timezone")
+                        delay = max(0.0, parsed.timestamp() - time.time())
+                    directed_wait = True
+                if remaining_header == "0":
+                    require(isinstance(reset_header, str) and
+                            re.fullmatch(r"[0-9]+", reset_header.strip()),
+                            "Primary authority rate limit lacks an exact reset")
+                    delay = max(delay, int(reset_header.strip()) - time.time())
+                    directed_wait = True
+                if not directed_wait:
+                    delay = 60.0 * (2 ** attempt)
+                delay = max(1.0, delay)
+                remaining = authority_deadline - time.monotonic()
+                require(delay + 1.0 < remaining and
+                        int((time.time() + delay) * 1000) < owner["expires_at_ms"],
+                        "Required authority rate-limit wait exceeds the original deadline")
+                requests[-1]["wait_seconds"] = delay
+                until = time.monotonic() + delay
+                while time.monotonic() < until:
+                    require(time.monotonic() < authority_deadline and
+                            int(time.time() * 1000) < owner["expires_at_ms"],
+                            "Authority expired during rate-limit wait")
+                    time.sleep(min(1.0, max(0.0, until - time.monotonic())))
+        raise VerificationError("Bounded authority retries exhausted")
     api = "https://api.github.com/repos/" + REPOSITORY
     commit_raw = fetch_authority(api + "/commits/" + head + "?per_page=100", CHUNK)
     commit = unique_json(commit_raw)
