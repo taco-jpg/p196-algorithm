@@ -1,0 +1,437 @@
+import ColumnGraph
+namespace X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.ColumnGraph.FlatLagQuotient
+open Agent120.Neutral LatticeBand MultiCounterJunction
+open X07UniformCentre X07ExteriorDonor X07ExteriorDonor.SplitStrip
+open X07Case14772Unit72 X07Case14772Unit72.Compact X07Case14772Unit72.Compact.Macro
+open X07Case14772Unit72.Compact.Macro.Inverse
+open X07Case14772Unit72.Compact.Macro.Reblock X07Case14772Unit72.Compact.Macro.Reblock.CanonicalCharge
+open X07Case14772Unit72.Compact.Macro.VariablePeriod
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.ColumnGraph
+set_option maxRecDepth 10000
+set_option maxHeartbeats 5000000
+
+/-- Flat rows do not inspect incoming high lag, and the subsequent
+spatial port replaces it. Growth rows retain the entire original port. -/
+def erasePort (t : Nat) (p : Port) : Port :=
+  if clockVal t=1 then p else ⟨p.lo,p.hi,0⟩
+def eraseState (s n : Nat) (p : State n) : State n := fun j => erasePort (s+j.val) (p j)
+
+theorem erase_lo (t : Nat) (p : Port) : (erasePort t p).lo=p.lo := by
+  unfold erasePort
+  split <;> rfl
+theorem erase_hi (t : Nat) (p : Port) : (erasePort t p).hi=p.hi := by
+  unfold erasePort
+  split <;> rfl
+theorem erasePort_idem (t : Nat) (p : Port) : erasePort t (erasePort t p)=erasePort t p := by
+  unfold erasePort
+  split <;> rfl
+theorem eraseState_idem (s n : Nat) (p : State n) : eraseState s n (eraseState s n p)=eraseState s n p := by
+  funext j
+  exact erasePort_idem _ _
+theorem emit_erase (t x c : Nat) (p : Port) :
+    emitted t (erasePort t p) x c=emitted t p x c := by
+  unfold erasePort emitted
+  split <;> rfl
+theorem adv_erase (t x c : Nat) (p : Port) :
+    adv (erasePort t p) x c=adv p x c := by
+  unfold adv
+  rw [erase_lo]
+theorem erasePort_OK (t : Nat) (p : Port) (hp : PortOK p) : PortOK (erasePort t p) := by
+  unfold erasePort
+  split
+  · exact hp
+  · exact ⟨hp.1,hp.2.1,show 0<10 by decide⟩
+
+theorem colCheck_erase (s n : Nat) (p : State n) (A : Column n) :
+    colCheck s n (eraseState s n p) A=colCheck s n p A := by
+  simp [colCheck,eraseState,erase_hi,emit_erase]
+theorem colNext_erase (s n : Nat) (p : State n) (A : Column n) :
+    colNext n (eraseState s n p) A=colNext n p A := by
+  funext j
+  exact adv_erase _ _ _ _
+
+theorem walk_erase_nonempty (s n : Nat) (p : State n) (A : Column n) (as : List (Column n)) :
+    walk s n (eraseState s n p) (A::as)=walk s n p (A::as) := by
+  simp [walk,colCheck_erase,colNext_erase]
+
+theorem walk_append (s n : Nat) (p q r : State n) (as bs : List (Column n))
+    (h1 : walk s n p as=some q) (h2 : walk s n q bs=some r) :
+    walk s n p (as++bs)=some r := by
+  induction as generalizing p with
+  | nil =>
+    have he : p=q := Option.some.inj h1
+    subst p
+    exact h2
+  | cons A as ih =>
+    simp only [walk] at h1
+    split at h1
+    next hc => simpa [walk,hc] using ih _ h1
+    next => contradiction
+
+/-- Executable projected reachability: canonicalization at every spatial
+step is sound, NOT an approximation. -/
+def quotWalk (s n : Nat) (p : State n) (as : List (Column n)) : Option (State n) :=
+  (walk s n p as).map (eraseState s n)
+
+theorem quotWalk_erase (s n : Nat) (p : State n) (as : List (Column n)) :
+    quotWalk s n (eraseState s n p) as=quotWalk s n p as := by
+  cases as with
+  | nil => simp [quotWalk,walk,eraseState_idem]
+  | cons A as => simp [quotWalk,walk_erase_nonempty]
+
+theorem quotWalk_cons (s n : Nat) (p : State n) (A : Column n) (as : List (Column n)) :
+    quotWalk s n p (A::as)=
+      if colCheck s n (eraseState s n p) A then
+        quotWalk s n (eraseState s n (colNext n p A)) as
+      else none := by
+  rw [colCheck_erase,quotWalk_erase]
+  unfold quotWalk
+  simp only [walk]
+  split <;> rfl
+
+def quotInitial (s n : Nat) : List (State n) := (initialStates s n).map (eraseState s n)
+def quotReach (s n : Nat) (p : State n) : Prop :=
+  ∃ p0 ∈ quotInitial s n,∃ as : List (Column n),quotWalk s n p0 as=some p
+
+theorem ring_walk_all (s q : Nat) :
+    ∃ as : List (Column (24*q)), as.length=3 ∧
+      walk s (24*q) (goalVec s (24*q)) as=some (goalVec s (24*q)) := by
+  let r : Fin (24*q+1) → List Nat := fun j => triBody (s+j.val)
+  let c : Fin (24*q) → List Nat := fun j => triCarry (s+j.val)
+  have hL : ∀ j, (r j).length=3 := fun _ => triBody_len_all _
+  have hc : r (Fin.last (24*q))=r 0 := by simp [r,triBody_period_mul]
+  have ht : ∀ j : Fin (24*q), trace (s+j.val) (r j.castSucc) (c j) (goalVec s (24*q) j)=
+      some (r j.succ,goalVec s (24*q) j) := by
+    intro j
+    simpa [r,c,goalVec,Nat.add_assoc] using triTrace_all (s+j.val)
+  obtain ⟨as,hl,hw,_,_⟩ := walk_complete _ _ _ r c _ _ hL hc ht
+  exact ⟨as,hl,hw⟩
+
+/-- A quotient goal corresponds to an exact original LEFT cap after
+appending at most one three-cell stationary ring. The extra column
+block restores ignored flat lags without changing any temporal row. -/
+theorem restore_left_goal (s q : Nat) (p : State (24*q))
+    (h : eraseState s (24*q) p=eraseState s (24*q) (goalVec s (24*q))) :
+    ∃ as : List (Column (24*q)), as.length=3 ∧
+      walk s (24*q) p as=some (goalVec s (24*q)) := by
+  obtain ⟨as,hl,hw⟩ := ring_walk_all s q
+  refine ⟨as,hl,?_⟩
+  cases as with
+  | nil => simp at hl
+  | cons A as =>
+    rw [←walk_erase_nonempty,h,walk_erase_nonempty]
+    exact hw
+
+theorem quot_left_goal_iff (s q : Nat) :
+    quotReach s (24*q) (eraseState s (24*q) (goalVec s (24*q))) ↔
+      Reach s (24*q) (goalVec s (24*q)) := by
+  constructor
+  · rintro ⟨p0,hp0,as,h⟩
+    obtain ⟨p,hp,rfl⟩ := List.mem_map.mp hp0
+    rw [quotWalk_erase] at h
+    unfold quotWalk at h
+    cases hw : walk s (24*q) p as with
+    | none => simp [hw] at h
+    | some r =>
+      have he : eraseState s (24*q) r=eraseState s (24*q) (goalVec s (24*q)) := by simpa [hw] using h
+      obtain ⟨bs,_,hb⟩ := restore_left_goal s q r he
+      exact ⟨p,hp,as++bs,walk_append _ _ _ _ _ _ _ hw hb⟩
+  · rintro ⟨p,hp,as,h⟩
+    refine ⟨eraseState s (24*q) p,List.mem_map.mpr ⟨p,hp,rfl⟩,as,?_⟩
+    rw [quotWalk_erase]
+    simp [quotWalk,h]
+
+theorem quot_left_cap_iff (s q : Nat) :
+    quotReach s (24*q) (eraseState s (24*q) (goalVec s (24*q))) ↔
+      ∃ L : LeftCap (24*q),leftCheck s (24*q) L=true := by
+  rw [quot_left_goal_iff,reach_goal_iff]
+
+#print axioms erase_lo
+#print axioms erase_hi
+#print axioms erasePort_idem
+#print axioms eraseState_idem
+#print axioms emit_erase
+#print axioms adv_erase
+#print axioms erasePort_OK
+#print axioms colCheck_erase
+#print axioms colNext_erase
+#print axioms walk_erase_nonempty
+#print axioms walk_append
+#print axioms quotWalk_erase
+#print axioms quotWalk_cons
+#print axioms ring_walk_all
+#print axioms restore_left_goal
+#print axioms quot_left_goal_iff
+#print axioms quot_left_cap_iff
+
+def flatPorts : List Port := [⟨0,0,0⟩,⟨0,1,0⟩,⟨1,0,0⟩,⟨1,1,0⟩]
+def quotPorts (t : Nat) : List Port :=
+  if clockVal t=1 then ports else flatPorts
+
+theorem mem_flatPorts (p : Port) : p ∈ flatPorts ↔ p.lo≤1 ∧ p.hi≤1 ∧ p.lag=0 := by
+  cases p with
+  | mk l h d =>
+    simp [flatPorts]
+    omega
+
+theorem mem_quotPorts (t : Nat) (p : Port) :
+    p ∈ quotPorts t ↔ PortOK p ∧ erasePort t p=p := by
+  unfold quotPorts erasePort
+  split
+  · simp [mem_ports]
+  · rw [mem_flatPorts]
+    cases p with
+    | mk l h d =>
+      simp [PortOK]
+      omega
+
+def quotStates (s : Nat) : (n : Nat) → List (State n)
+  | 0 => [Fin.elim0]
+  | n+1 => (quotPorts s).flatMap (fun p => (quotStates (s+1) n).map (fun ps => Fin.cases p ps))
+
+theorem mem_quotStates (s n : Nat) (p : State n) :
+    p ∈ quotStates s n ↔ StateOK n p ∧ eraseState s n p=p := by
+  induction n generalizing s with
+  | zero =>
+    have he : p=Fin.elim0 := by funext j; exact Fin.elim0 j
+    subst p
+    simp only [quotStates,List.mem_singleton,true_iff]
+    refine ⟨fun j => Fin.elim0 j,?_⟩
+    funext j
+    exact Fin.elim0 j
+  | succ n ih =>
+    simp only [quotStates,List.mem_flatMap,List.mem_map,mem_quotPorts,ih]
+    constructor
+    · rintro ⟨a,⟨ha,hea⟩,ps,⟨hps,heps⟩,rfl⟩
+      refine ⟨?_,?_⟩
+      · intro j
+        exact Fin.cases (by simpa using ha) (fun j => by simpa using hps j) j
+      · funext j
+        refine Fin.cases ?_ (fun j => ?_) j
+        · simpa [eraseState] using hea
+        · have H := congrFun heps j
+          simpa [eraseState,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using H
+    · intro H
+      refine ⟨p 0,⟨H.1 0,?_⟩,(fun j => p j.succ),⟨fun j => H.1 j.succ,?_⟩,?_⟩
+      · simpa [eraseState] using congrFun H.2 0
+      · funext j
+        have HJ := congrFun H.2 j.succ
+        simpa [eraseState,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using HJ
+      · funext j
+        exact Fin.cases (by simp) (fun j => by simp) j
+
+theorem quotStates_len_step (s n : Nat) :
+    (quotStates s (n+1)).length=(quotPorts s).length*(quotStates (s+1) n).length := by
+  rw [quotStates]
+  rw [flatMap_length_const _ _ (quotStates (s+1) n).length (by intro p; simp)]
+
+theorem quotPorts_len_four (s : Nat) :
+    (quotPorts s).length*((quotPorts (s+1)).length*((quotPorts (s+2)).length*
+      (quotPorts (s+3)).length))=2560 := by
+  have H : ∀ j : Fin 4,
+    (quotPorts j.val).length*((quotPorts (j.val+1)).length*((quotPorts (j.val+2)).length*
+      (quotPorts (j.val+3)).length))=2560 := by decide
+  have h := H ⟨s%4,by omega⟩
+  have h0 : clockVal s=clockVal (s%4) := by simp [clockVal,Nat.mod_mod]
+  have h1 : clockVal (s+1)=clockVal (s%4+1) := by
+    have he : (s+1)%4=(s%4+1)%4 := by omega
+    unfold clockVal
+    rw [he]
+  have h2 : clockVal (s+2)=clockVal (s%4+2) := by
+    have he : (s+2)%4=(s%4+2)%4 := by omega
+    unfold clockVal
+    rw [he]
+  have h3 : clockVal (s+3)=clockVal (s%4+3) := by
+    have he : (s+3)%4=(s%4+3)%4 := by omega
+    unfold clockVal
+    rw [he]
+  unfold quotPorts at h ⊢
+  rw [h0,h1,h2,h3]
+  exact h
+
+theorem quotStates_len_four (s n : Nat) :
+    (quotStates s (n+4)).length=2560*(quotStates (s+4) n).length := by
+  rw [show n+4=n+1+1+1+1 by omega]
+  rw [quotStates_len_step,quotStates_len_step,quotStates_len_step,quotStates_len_step]
+  rw [show s+1+1=s+2 by omega,show s+2+1=s+3 by omega,show s+3+1=s+4 by omega]
+  rw [←Nat.mul_assoc,←Nat.mul_assoc,←Nat.mul_assoc]
+  have H := quotPorts_len_four s
+  rw [←Nat.mul_assoc,←Nat.mul_assoc] at H
+  rw [H]
+
+theorem quotStates_len_blocks (s k : Nat) : (quotStates s (4*k)).length=2560^k := by
+  induction k generalizing s with
+  | zero => rfl
+  | succ k ih =>
+    rw [Nat.mul_succ,quotStates_len_four,ih,Nat.pow_succ,Nat.mul_comm]
+
+theorem quotStates_len_period (s q : Nat) : (quotStates s (24*q)).length=2560^(6*q) := by
+  rw [show 24*q=4*(6*q) by omega,quotStates_len_blocks]
+
+theorem eraseState_OK (s n : Nat) (p : State n) (h : StateOK n p) : eraseState s n p ∈ quotStates s n := by
+  exact (mem_quotStates _ _ _).mpr ⟨fun j => erasePort_OK _ _ (h j),eraseState_idem _ _ _⟩
+
+theorem quotReach_finite (s n : Nat) (p : State n) (h : quotReach s n p) :
+    p ∈ quotStates s n := by
+  obtain ⟨p0,hp,as,hw⟩ := h
+  obtain ⟨r,hr,rfl⟩ := List.mem_map.mp hp
+  rw [quotWalk_erase] at hw
+  unfold quotWalk at hw
+  cases hW : walk s n r as with
+  | none => simp [hW] at hw
+  | some z =>
+    have he : eraseState s n z=p := by simpa [hW] using hw
+    rw [←he]
+    exact eraseState_OK _ _ _ (walk_OK _ _ _ _ _ (initial_OK _ _ _ hr) hW)
+
+def quotOutgoing (s n : Nat) (p : State n) : List (Column n × State n) :=
+  ((compressedColumns s n p).filter (colCheck s n p)).map
+    (fun A => (A,eraseState s n (colNext n p A)))
+
+theorem mem_quotOutgoing (s n : Nat) (p q : State n) (A : Column n) (hn : 0<n) :
+    (A,q) ∈ quotOutgoing s n p ↔ colCheck s n p A=true ∧ eraseState s n (colNext n p A)=q := by
+  unfold quotOutgoing
+  constructor
+  · intro h
+    obtain ⟨B,hB,hEq⟩ := List.mem_map.mp h
+    have hh := List.mem_filter.mp hB
+    rcases Prod.mk.inj hEq with ⟨rfl,hq⟩
+    exact ⟨hh.2,hq⟩
+  · intro h
+    exact List.mem_map.mpr ⟨A,List.mem_filter.mpr ⟨col_mem_compressed _ _ _ _ hn h.1,h.1⟩,by rw [h.2]⟩
+
+theorem quotWalk_snoc (s n : Nat) (as : List (Column n)) (p q : State n) (A : Column n)
+    (hw : quotWalk s n p as=some q) (hA : colCheck s n q A=true) :
+    quotWalk s n p (as++[A])=some (eraseState s n (colNext n q A)) := by
+  unfold quotWalk at hw ⊢
+  cases hW : walk s n p as with
+  | none => simp [hW] at hw
+  | some z =>
+    have he : eraseState s n z=q := by simpa [hW] using hw
+    rw [←he,colCheck_erase] at hA
+    rw [←he,colNext_erase]
+    rw [walk_snoc _ _ _ _ _ _ hW hA]
+    rfl
+
+def quotCutCheck (s n : Nat) (K : List (State n)) : Bool :=
+  (quotInitial s n).all (containsState n K) &&
+  K.all (fun p => (quotOutgoing s n p).all (fun e => containsState n K e.2)) &&
+  !(containsState n K (eraseState s n (goalVec s n)))
+
+theorem quotWalk_cut (s n : Nat) (K : List (State n)) (hn : 0<n)
+    (hK : ∀ p ∈ K, ∀ e ∈ quotOutgoing s n p, e.2 ∈ K)
+    (as : List (Column n)) (p q : State n) (hp : p∈K)
+    (hpErase : eraseState s n p=p)
+    (h : quotWalk s n p as=some q) : q∈K := by
+  induction as generalizing p with
+  | nil =>
+    have he : p=q := by simpa [quotWalk,walk,hpErase] using h
+    simpa [←he] using hp
+  | cons A as ih =>
+    rw [quotWalk_cons,colCheck_erase] at h
+    split at h
+    next hc =>
+      have he : (A,eraseState s n (colNext n p A)) ∈ quotOutgoing s n p :=
+        (mem_quotOutgoing _ _ _ _ _ hn).mpr ⟨hc,rfl⟩
+      exact ih _ (hK p hp _ he) (eraseState_idem _ _ _) h
+    next => contradiction
+
+theorem quotCut_no_goal (s n : Nat) (K : List (State n)) (hn : 0<n)
+    (h : quotCutCheck s n K=true) :
+    ¬ quotReach s n (eraseState s n (goalVec s n)) := by
+  simp only [quotCutCheck,Bool.and_eq_true,List.all_eq_true,containsState_spec] at h
+  rintro ⟨p,hp,as,hw⟩
+  have he : eraseState s n p=p := by
+    obtain ⟨p0,hp0,rfl⟩ := List.mem_map.mp hp
+    exact eraseState_idem _ _ _
+  have H := quotWalk_cut s n K hn h.1.2 as _ _ (h.1.1 p hp) he hw
+  have H' := (containsState_spec _ _ _).mpr H
+  have Hn := h.2
+  rw [H'] at Hn
+  contradiction
+
+theorem quotCut_complete (s n : Nat) (hn : 0<n)
+    (h : ¬ quotReach s n (eraseState s n (goalVec s n))) :
+    ∃ K : List (State n),quotCutCheck s n K=true := by
+  classical
+  let K := (quotStates s n).filter (fun p => decide (quotReach s n p))
+  have hmem : ∀ p : State n, p∈K ↔ quotReach s n p := by
+    intro p
+    simp only [K,List.mem_filter,decide_eq_true_eq]
+    exact ⟨fun H => H.2,fun H => ⟨quotReach_finite _ _ _ H,H⟩⟩
+  refine ⟨K,?_⟩
+  simp only [quotCutCheck,Bool.and_eq_true,List.all_eq_true,containsState_spec]
+  refine ⟨⟨?_,?_⟩,?_⟩
+  · intro p hp
+    apply (hmem p).mpr
+    refine ⟨p,hp,[],?_⟩
+    obtain ⟨p0,hp0,rfl⟩ := List.mem_map.mp hp
+    simp [quotWalk,walk,eraseState_idem]
+  · intro p hp e he
+    obtain ⟨p0,h0,as,hw⟩ := (hmem p).mp hp
+    rcases e with ⟨A,q⟩
+    have H := (mem_quotOutgoing _ _ _ _ _ hn).mp he
+    apply (hmem q).mpr
+    exact ⟨p0,h0,as++[A],by rw [←H.2]; exact quotWalk_snoc _ _ _ _ _ _ hw H.1⟩
+  · cases H : containsState n K (eraseState s n (goalVec s n)) with
+    | false => rfl
+    | true => exact False.elim (h ((hmem _).mp ((containsState_spec _ _ _).mp H)))
+
+theorem quotCut_iff (s q : Nat) (hq : 0<q) :
+    (∃ K : List (State (24*q)),quotCutCheck s (24*q) K=true) ↔
+      ∀ L : LeftCap (24*q),leftCheck s (24*q) L=false := by
+  have hn : 0<24*q := by omega
+  constructor
+  · rintro ⟨K,hK⟩ L
+    cases hL : leftCheck s (24*q) L with
+    | false => rfl
+    | true => exact False.elim (quotCut_no_goal _ _ _ hn hK ((quot_left_cap_iff _ _).mpr ⟨L,hL⟩))
+  · intro h
+    apply quotCut_complete _ _ hn
+    intro hq
+    obtain ⟨L,hL⟩ := (quot_left_cap_iff _ _).mp hq
+    rw [h L] at hL
+    contradiction
+
+#print axioms mem_flatPorts
+#print axioms mem_quotPorts
+#print axioms mem_quotStates
+#print axioms quotStates_len_step
+#print axioms quotPorts_len_four
+#print axioms quotStates_len_four
+#print axioms quotStates_len_blocks
+#print axioms quotStates_len_period
+#print axioms eraseState_OK
+#print axioms quotReach_finite
+#print axioms mem_quotOutgoing
+#print axioms quotWalk_snoc
+#print axioms quotWalk_cut
+#print axioms quotCut_no_goal
+#print axioms quotCut_complete
+#print axioms quotCut_iff
+
+theorem quot_left_path_lift (s q : Nat) (p : State (24*q)) (as : List (Column (24*q)))
+    (h : quotWalk s (24*q) (eraseState s (24*q) p) as=some (eraseState s (24*q) (goalVec s (24*q)))) :
+    ∃ bs : List (Column (24*q)),bs.length=3 ∧ walk s (24*q) p (as++bs)=some (goalVec s (24*q)) := by
+  rw [quotWalk_erase] at h
+  unfold quotWalk at h
+  cases hw : walk s (24*q) p as with
+  | none => simp [hw] at h
+  | some r =>
+    have he : eraseState s (24*q) r=eraseState s (24*q) (goalVec s (24*q)) := by simpa [hw] using h
+    obtain ⟨bs,hl,hb⟩ := restore_left_goal s q r he
+    exact ⟨bs,hl,walk_append _ _ _ _ _ _ _ hw hb⟩
+
+theorem quot_reduction_factor (s q : Nat) :
+    (states (24*q)).length=(quotStates s (24*q)).length*10^(18*q) := by
+  rw [states_length,quotStates_len_period]
+  rw [show 24*q=4*(6*q) by omega,Nat.pow_mul,show 40^4=2560*10^3 by decide,Nat.mul_pow,←Nat.pow_mul]
+  congr 2 <;> omega
+
+#print axioms quot_left_path_lift
+#print axioms quot_reduction_factor
+end X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.ColumnGraph.FlatLagQuotient

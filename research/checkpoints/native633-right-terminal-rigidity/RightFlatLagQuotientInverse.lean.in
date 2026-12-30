@@ -1,0 +1,243 @@
+import FlatLagQuotientInverse
+import RightFlatLagQuotient
+namespace X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.MultiCopies.FIFO.FlatLagQuotient.Inverse
+open Agent120.Neutral LatticeBand MultiCounterJunction
+open X07UniformCentre X07ExteriorDonor X07ExteriorDonor.SplitStrip
+open X07Case14772Unit72 X07Case14772Unit72.Compact X07Case14772Unit72.Compact.Macro
+open X07Case14772Unit72.Compact.Macro.Reblock
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.ColumnGraph
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.ColumnGraph.FlatLagQuotient
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.ColumnGraph.FlatLagQuotient.Inverse
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.RightNormalize
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.RightGraph
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.MultiCopies
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.MultiCopies.FIFO
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.MultiCopies.FIFO.FlatLagQuotient
+set_option maxRecDepth 1000
+set_option maxHeartbeats 2000000
+
+theorem fifo_snoc (xs : List Nat) (hx : 0<xs.length) :
+    xs.dropLast++[xs.getLastD 0]=xs := by
+  cases hv : xs.reverse with
+  | nil =>
+    have H := congrArg List.reverse hv
+    simp at H
+    simp [H] at hx
+  | cons a as =>
+    have H := congrArg List.reverse hv
+    rw [List.reverse_reverse,List.reverse_cons] at H
+    rw [H,List.dropLast_concat,List.getLastD_concat]
+
+structure InvRightColumn (n : Nat) where
+  A : Column n
+  predecessor : RState n
+
+def rightTrial (n : Nat) (Q : RState n) (y : Nat) (B : InvColumn n) : InvRightColumn n :=
+  ⟨B.A,⟨B.predecessor,y::Q.fifo.dropLast⟩⟩
+
+/-- Target FIFO fixes x0; old FIFO is x_n followed by all but the
+last new FIFO cell. Local temporal inverse is exactly the shared
+two-trial coefficient/port recurrence. -/
+def multiPred (s n : Nat) (Q : RState n) : List (InvRightColumn n) :=
+  (List.range 19).flatMap (fun y =>
+    ((inverseSuffix s n Q.ports y).filter (fun B => B.A.x 0==Q.fifo.getLastD 0)).map
+      (rightTrial n Q y))
+
+theorem mem_multiPred (s n d : Nat) (Q : RState n) (B : InvRightColumn n)
+    (hn : 0<n) (hd : 0<d) (hQ : Q∈quotRightStates s n d) :
+    B ∈ multiPred s n Q ↔
+      B.predecessor∈quotRightStates s n d ∧ multiColCheck s n B.predecessor B.A=true ∧
+        eraseRight s n (rightColNext n B.predecessor B.A)=Q := by
+  have HQ := (mem_quotRightStates _ _ _ _).mp hQ
+  have hlen := HQ.1.2.1
+  have hsnoc := fifo_snoc Q.fifo (by omega)
+  unfold multiPred
+  constructor
+  · intro h
+    obtain ⟨y,hy,hB⟩ := List.mem_flatMap.mp h
+    obtain ⟨C,hC,rfl⟩ := List.mem_map.mp hB
+    have H := List.mem_filter.mp hC
+    have HS := (mem_inverseSuffix _ _ _ _ _).mp H.1
+    have h0 : C.A.x 0=Q.fifo.getLastD 0 := beq_iff_eq.mp H.2
+    refine ⟨?_,?_,?_⟩
+    · apply (mem_quotRightStates _ _ _ _).mpr
+      refine ⟨⟨fun j => (HS.2 j).2.2.1,?_,?_⟩,?_⟩
+      · simp [rightTrial,List.length_dropLast,hlen]
+        omega
+      · intro x hx
+        change x∈y::Q.fifo.dropLast at hx
+        rcases List.mem_cons.mp hx with rfl|hh
+        · exact Nat.le_of_lt_succ (List.mem_range.mp hy)
+        · apply HQ.1.2.2 x
+          rw [←hsnoc]
+          exact List.mem_append.mpr (Or.inl hh)
+      · have he : eraseState s n C.predecessor=C.predecessor := funext (fun j => (HS.2 j).2.2.2.1)
+        simp [eraseRight,rightTrial,he]
+    · apply decide_eq_true
+      refine ⟨by simp [rightTrial],HS.1,?_⟩
+      intro j
+      have HJ := HS.2 j
+      exact ⟨HJ.1,HJ.2.1,HJ.2.2.2.2.1,HJ.2.2.2.2.2.1⟩
+    · have hp : (eraseRight s n (rightColNext n (rightTrial n Q y C).predecessor
+          (rightTrial n Q y C).A)).ports=Q.ports := by
+        funext j
+        exact (HS.2 j).2.2.2.2.2.2
+      have hF : (eraseRight s n (rightColNext n (rightTrial n Q y C).predecessor
+          (rightTrial n Q y C).A)).fifo=Q.fifo := by
+        simpa [eraseRight,rightColNext,rightTrial,h0] using hsnoc
+      generalize hr : eraseRight s n (rightColNext n (rightTrial n Q y C).predecessor
+          (rightTrial n Q y C).A)=r at *
+      cases r; cases Q; simp_all
+  · rintro ⟨hp,hC,hNext⟩
+    have HP := (mem_quotRightStates _ _ _ _).mp hp
+    have HC := of_decide_eq_true hC
+    have hF : B.predecessor.fifo.tail++[B.A.x 0]=Q.fifo := congrArg RState.fifo hNext
+    have hlast : B.A.x 0=Q.fifo.getLastD 0 := by
+      rw [←hF,List.getLastD_concat]
+    have htail : B.predecessor.fifo.tail=Q.fifo.dropLast := by
+      rw [←hF,List.dropLast_concat]
+    have hhead : B.A.x (Fin.last n)=B.predecessor.fifo.headD 0 := HC.2.1
+    let C : InvColumn n := ⟨B.A,B.predecessor.ports⟩
+    let y := B.A.x (Fin.last n)
+    have hY : y≤18 := by
+      have hf := nonempty_decomp B.predecessor.fifo HC.1
+      have HH := HP.1.2.2 (B.predecessor.fifo.headD 0) (by rw [hf]; simp)
+      change B.A.x (Fin.last n)≤18
+      rw [hhead]
+      exact HH
+    have HE : rightTrial n Q y C=B := by
+      have hf := nonempty_decomp B.predecessor.fifo HC.1
+      have hh : y::Q.fifo.dropLast=B.predecessor.fifo := by
+        change B.A.x (Fin.last n)::Q.fifo.dropLast=B.predecessor.fifo
+        rw [←htail,hhead]
+        exact hf.symm
+      have heP : (⟨B.predecessor.ports,y::Q.fifo.dropLast⟩ : RState n)=B.predecessor := by
+        rw [hh]
+      have H := congrArg (fun p => (⟨B.A,p⟩ : InvRightColumn n)) heP
+      exact H.trans (by cases B; rfl)
+    refine List.mem_flatMap.mpr ⟨y,List.mem_range.mpr (Nat.lt_succ_of_le hY),List.mem_map.mpr ⟨C,?_,HE⟩⟩
+    apply List.mem_filter.mpr
+    refine ⟨(mem_inverseSuffix _ _ _ _ _).mpr ⟨rfl,?_⟩,beq_iff_eq.mpr hlast⟩
+    intro j
+    obtain ⟨hx,hc,hh,hy⟩ := HC.2.2 j
+    exact ⟨hx,hc,HP.1.1 j,congrFun (congrArg RState.ports HP.2) j,hh,hy,
+      congrFun (congrArg RState.ports hNext) j⟩
+
+theorem multiPred_degree (s n : Nat) (Q : RState n) (hQ : StateOK n Q.ports) :
+    (multiPred s n Q).length≤19*2^n := by
+  unfold multiPred
+  have H := flatMap_len_le (List.range 19) (fun y =>
+    ((inverseSuffix s n Q.ports y).filter (fun B => B.A.x 0==Q.fifo.getLastD 0)).map
+      (rightTrial n Q y)) (2^n) (by
+      intro y hy
+      rw [List.length_map]
+      have hY := List.mem_range.mp hy
+      exact Nat.le_trans (List.length_filter_le _ _) (inverseSuffix_degree _ _ _ _ (by omega) hQ))
+  simpa using H
+
+#print axioms fifo_snoc
+#print axioms mem_multiPred
+#print axioms multiPred_degree
+
+theorem multiGoal_OK (i0 : Fin 6) (s n m : Nat) :
+    MultiOK n (3*m) (multiGoal i0 s n m) := by
+  refine ⟨(rightGoal_OK _ _ _).1,?_,?_⟩
+  · simp [multiGoal]
+  · intro x hx
+    simp [multiGoal] at hx
+    rw [hx.2]
+    exact (phase_bounds _).1
+
+def multiBackwardReach (i0 : Fin 6) (s n m : Nat) (p : RState n) : Prop :=
+  p∈quotRightStates s n (3*m) ∧ ∃ as : List (Column n),
+    multiQuotWalk s n p as=some (eraseRight s n (multiGoal i0 s n m))
+
+def multiBackCutCheck (i0 : Fin 6) (s n m : Nat) (K : List (RState n)) : Bool :=
+  containsRight n K (eraseRight s n (multiGoal i0 s n m)) &&
+  K.all (fun Q => (multiPred s n Q).all (fun B => containsRight n K B.predecessor)) &&
+  !(containsRight n K (eraseRight s n (multiStart s n m)))
+
+theorem multiBackCut_walk (s n d : Nat) (K : List (RState n)) (hn : 0<n) (hd : 0<d)
+    (hK : ∀ Q∈K,∀ B∈multiPred s n Q,B.predecessor∈K)
+    (as : List (Column n)) (p q : RState n) (hp : p∈quotRightStates s n d)
+    (hq : q∈K) (h : multiQuotWalk s n p as=some q) : p∈K := by
+  induction as generalizing p with
+  | nil =>
+    have he : p=q := by simpa [multiQuotWalk,multiWalk,(mem_quotRightStates _ _ _ _).mp hp |>.2] using h
+    simpa [he] using hq
+  | cons A as ih =>
+    rw [multiQuotWalk_cons,multiColCheck_erase] at h
+    split at h
+    next hc =>
+      let Q := eraseRight s n (rightColNext n p A)
+      have HQ : Q∈quotRightStates s n d :=
+        eraseRight_finite _ _ _ _ (multiNext_OK _ _ _ _ _ hn ((mem_quotRightStates _ _ _ _).mp hp).1 hc)
+      have HQK := ih Q HQ h
+      have HB : (⟨A,p⟩ : InvRightColumn n)∈multiPred s n Q :=
+        (mem_multiPred _ _ _ _ _ hn hd HQ).mpr ⟨hp,hc,rfl⟩
+      exact hK Q HQK _ HB
+    next => contradiction
+
+theorem multiBackCut_no_goal (i0 : Fin 6) (s n m : Nat) (K : List (RState n)) (hn : 0<n) (hm : 0<m)
+    (h : multiBackCutCheck i0 s n m K=true) : ¬ multiQuotReach s n m (eraseRight s n (multiGoal i0 s n m)) := by
+  simp only [multiBackCutCheck,Bool.and_eq_true,List.all_eq_true,containsRight_spec] at h
+  rintro ⟨as,hw⟩
+  have HP := eraseRight_finite s n (3*m) (multiStart s n m) (multiStart_OK s n m)
+  have HK := multiBackCut_walk _ _ _ _ hn (by omega) h.1.2 as _ _ HP h.1.1 hw
+  have H := h.2
+  rw [(containsRight_spec _ _ _).mpr HK] at H
+  contradiction
+
+theorem multiBackCut_complete (i0 : Fin 6) (s n m : Nat) (hn : 0<n) (hm : 0<m)
+    (h : ¬ multiQuotReach s n m (eraseRight s n (multiGoal i0 s n m))) :
+    ∃ K : List (RState n),multiBackCutCheck i0 s n m K=true := by
+  classical
+  let K := (quotRightStates s n (3*m)).filter (fun p => decide (multiBackwardReach i0 s n m p))
+  have hmem : ∀ p : RState n,p∈K ↔ multiBackwardReach i0 s n m p := by
+    intro p
+    simp only [K,List.mem_filter,decide_eq_true_eq]
+    exact ⟨fun H => H.2,fun H => ⟨H.1,H⟩⟩
+  refine ⟨K,?_⟩
+  simp only [multiBackCutCheck,Bool.and_eq_true,List.all_eq_true,containsRight_spec]
+  refine ⟨⟨?_,?_⟩,?_⟩
+  · exact (hmem _).mpr ⟨eraseRight_finite _ _ _ _ (multiGoal_OK _ _ _ _),[],by
+      simp [multiQuotWalk,multiWalk,eraseRight_idem]⟩
+  · intro Q hQ B hB
+    obtain ⟨HQ,as,hw⟩ := (hmem Q).mp hQ
+    obtain ⟨hp,hC,hNext⟩ := (mem_multiPred _ _ _ _ _ hn (by omega) HQ).mp hB
+    refine (hmem _).mpr ⟨hp,B.A::as,?_⟩
+    rw [multiQuotWalk_cons,multiColCheck_erase,hC,hNext]
+    simpa using hw
+  · cases H : containsRight n K (eraseRight s n (multiStart s n m)) with
+    | false => rfl
+    | true =>
+      obtain ⟨_,as,hw⟩ := (hmem _).mp ((containsRight_spec _ _ _).mp H)
+      exact False.elim (h ⟨as,hw⟩)
+
+theorem multiBackCut_iff (i0 : Fin 6) (s q m : Nat) (hq : 0<q) (hm : 0<m) :
+    (∃ K : List (RState (24*q)),multiBackCutCheck i0 s (24*q) m K=true) ↔
+      ∀ R : RightCap (24*q),rightCopiesCheck i0 s (24*q) m R=false := by
+  have hn : 0<24*q := by omega
+  constructor
+  · rintro ⟨K,hK⟩ R
+    cases hR : rightCopiesCheck i0 s (24*q) m R with
+    | false => rfl
+    | true => exact False.elim (multiBackCut_no_goal _ _ _ _ _ hn hm hK
+        ((multiQuot_right_cap_iff _ _ _ _ hm).mpr ⟨R,hR⟩))
+  · intro h
+    apply multiBackCut_complete _ _ _ _ hn hm
+    intro H
+    obtain ⟨R,hR⟩ := (multiQuot_right_cap_iff _ _ _ _ hm).mp H
+    rw [h R] at hR
+    contradiction
+
+#print axioms multiGoal_OK
+#print axioms multiBackCut_walk
+#print axioms multiBackCut_no_goal
+#print axioms multiBackCut_complete
+#print axioms multiBackCut_iff
+end X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.MultiCopies.FIFO.FlatLagQuotient.Inverse

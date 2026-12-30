@@ -1,0 +1,885 @@
+import FlatLagQuotientInverse
+namespace X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.ColumnGraph.FlatLagQuotient.Inverse.BlockLanguage
+open Agent120.Neutral LatticeBand MultiCounterJunction
+open X07UniformCentre X07ExteriorDonor X07ExteriorDonor.SplitStrip
+open X07Case14772Unit72 X07Case14772Unit72.Compact X07Case14772Unit72.Compact.Macro
+open X07Case14772Unit72.Compact.Macro.Inverse
+open X07Case14772Unit72.Compact.Macro.Reblock
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.ColumnGraph
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.ColumnGraph.FlatLagQuotient
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.ColumnGraph.FlatLagQuotient.Inverse
+set_option maxRecDepth 10000
+set_option maxHeartbeats 5000000
+
+abbrev BlockSig := State 4
+
+def blockAt (k : Nat) (b : Fin k) (p : State (4*k)) : BlockSig :=
+  fun j => p ⟨4*b.val+j.val,by omega⟩
+def nextBlock (k : Nat) (b : Fin k) : Fin k :=
+  ⟨(b.val+1)%k,Nat.mod_lt _ (by have hb := b.isLt; omega)⟩
+
+structure BlockEdge where
+  source : BlockSig
+  first : Nat
+  last : Nat
+
+def blockPred (Q : BlockSig) : List BlockEdge :=
+  (List.range 19).flatMap (fun y => (inverseSuffix 0 4 Q y).map
+    (fun B => ⟨B.predecessor,B.A.x 0,y⟩))
+
+theorem blockPred_spec (Q : BlockSig) (E : BlockEdge) :
+    E∈blockPred Q ↔ ∃ B : InvColumn 4,
+      SuffixOK 0 4 Q E.last B ∧ B.predecessor=E.source ∧ B.A.x 0=E.first ∧ E.last≤18 := by
+  unfold blockPred
+  constructor
+  · intro h
+    obtain ⟨y,hy,hB⟩ := List.mem_flatMap.mp h
+    obtain ⟨B,hMem,rfl⟩ := List.mem_map.mp hB
+    exact ⟨B,(mem_inverseSuffix _ _ _ _ _).mp hMem,rfl,rfl,Nat.le_of_lt_succ (List.mem_range.mp hy)⟩
+  · rintro ⟨B,hB,hP,hx,hy⟩
+    exact List.mem_flatMap.mpr ⟨E.last,List.mem_range.mpr (Nat.lt_succ_of_le hy),
+      List.mem_map.mpr ⟨B,(mem_inverseSuffix _ _ _ _ _).mpr hB,by cases E; simp_all⟩⟩
+
+theorem blockPred_bound (Q : BlockSig) (hQ : StateOK 4 Q) :
+    (blockPred Q).length≤304 := by
+  unfold blockPred
+  have H := flatMap_len_le (List.range 19) (fun y =>
+    (inverseSuffix 0 4 Q y).map (fun B => (⟨B.predecessor,B.A.x 0,y⟩ : BlockEdge))) 16 (by
+      intro y hy
+      rw [List.length_map]
+      exact inverseSuffix_degree _ _ _ _ (Nat.le_of_lt_succ (List.mem_range.mp hy)) hQ)
+  simpa using H
+
+theorem leftPred_block_local (k : Nat) (Q : State (4*k)) (B : InvColumn (4*k))
+    (h : B∈leftPred 0 (4*k) Q) (b : Fin k) :
+    SuffixOK 0 4 (blockAt k b Q) (B.A.x ⟨4*b.val+4,by omega⟩)
+      (sliceFour _ (4*b.val) (by omega) B) := by
+  have hn : 0<4*k := by have hb := b.isLt; omega
+  obtain ⟨hp,hC,hQ⟩ := (mem_leftPred _ _ _ _ hn).mp h
+  have HC := of_decide_eq_true hC
+  have HP := (mem_quotStates _ _ _).mp hp
+  refine ⟨rfl,?_⟩
+  intro j
+  let u : Fin (4*k) := ⟨4*b.val+j.val,by omega⟩
+  have HK := HC.2 u
+  have HE := congrFun hQ u
+  have H1 : InvOK u.val (Q u)
+      (B.A.x u.succ) ⟨B.A.x u.castSucc,B.A.c u,B.predecessor u⟩ := by
+    refine ⟨HK.1,HK.2.1,HP.1 u,?_,HK.2.2.1,?_,?_⟩
+    · simpa [eraseState] using congrFun HP.2 u
+    · simpa only [Nat.zero_add] using HK.2.2.2
+    · simpa [eraseState,colNext] using HE
+  have hclock : clockVal u.val=clockVal j.val := by
+    unfold clockVal
+    rw [show u.val%4=j.val%4 by dsimp [u]; omega]
+  simpa [sliceFour,blockAt,u,Nat.zero_add] using (InvOK_clock _ _ _ _ _ hclock).mp H1
+
+theorem leftPred_boundary_bound (k : Nat) (Q : State (4*k)) (B : InvColumn (4*k))
+    (h : B∈leftPred 0 (4*k) Q) (b : Fin k) : B.A.x ⟨4*b.val+4,by omega⟩≤18 := by
+  have hn : 0<4*k := by have hb := b.isLt; omega
+  have HC := of_decide_eq_true ((mem_leftPred _ _ _ _ hn).mp h).2.1
+  by_cases hb : 4*b.val+4<4*k
+  · exact (HC.2 ⟨_,hb⟩).1
+  · have he : (⟨4*b.val+4,by omega⟩ : Fin (4*k+1))=Fin.last (4*k) := by
+      apply Fin.ext
+      simp
+      omega
+    rw [he,HC.1]
+    exact (HC.2 ⟨0,hn⟩).1
+
+theorem leftPred_block_end (k : Nat) (Q : State (4*k)) (B : InvColumn (4*k))
+    (h : B∈leftPred 0 (4*k) Q) (b : Fin k) :
+    B.A.x ⟨4*b.val+4,by omega⟩=B.A.x ⟨4*(nextBlock k b).val,by omega⟩ := by
+  have hn : 0<4*k := by have hb := b.isLt; omega
+  have HC := of_decide_eq_true ((mem_leftPred _ _ _ _ hn).mp h).2.1
+  by_cases hb : b.val+1<k
+  · congr 1
+    apply Fin.ext
+    change 4*b.val+4=4*((b.val+1)%k)
+    rw [Nat.mod_eq_of_lt hb]
+    omega
+  · have he : (⟨4*b.val+4,by omega⟩ : Fin (4*k+1))=Fin.last (4*k) := by
+      apply Fin.ext
+      simp
+      omega
+    have hx : (⟨4*(nextBlock k b).val,by omega⟩ : Fin (4*k+1))=0 := by
+      apply Fin.ext
+      change 4*((b.val+1)%k)=0
+      have he' : b.val+1=k := by omega
+      simp [he']
+    rw [he,hx,HC.1]
+
+theorem leftPred_block_edge (k : Nat) (Q : State (4*k)) (B : InvColumn (4*k))
+    (h : B∈leftPred 0 (4*k) Q) (b : Fin k) :
+    (⟨blockAt k b B.predecessor,B.A.x ⟨4*b.val,by omega⟩,
+       B.A.x ⟨4*(nextBlock k b).val,by omega⟩⟩ : BlockEdge)∈blockPred (blockAt k b Q) := by
+  apply (blockPred_spec _ _).mpr
+  refine ⟨sliceFour _ (4*b.val) (by omega) B,?_,rfl,rfl,?_⟩
+  · rw [←leftPred_block_end _ _ _ h b]
+    exact leftPred_block_local _ _ _ h b
+  · rw [←leftPred_block_end _ _ _ h b]
+    exact leftPred_boundary_bound _ _ _ h b
+
+/-- Exact cyclic block relation, sharing the boundary coefficient
+between consecutive four-time windows (including wrap). -/
+def CyclicBlockPred (k : Nat) (Q P : State (4*k)) : Prop :=
+  ∃ x : Fin k → Nat, ∀ b : Fin k,
+    (⟨blockAt k b P,x b,x (nextBlock k b)⟩ : BlockEdge)∈blockPred (blockAt k b Q)
+
+theorem leftPred_cyclic_blocks (k : Nat) (Q : State (4*k)) (B : InvColumn (4*k))
+    (h : B∈leftPred 0 (4*k) Q) : CyclicBlockPred k Q B.predecessor :=
+  ⟨fun b => B.A.x ⟨4*b.val,by omega⟩,fun b => leftPred_block_edge _ _ _ h b⟩
+
+#print axioms blockPred_spec
+#print axioms blockPred_bound
+#print axioms leftPred_block_local
+#print axioms leftPred_boundary_bound
+#print axioms leftPred_block_end
+#print axioms leftPred_block_edge
+#print axioms leftPred_cyclic_blocks
+
+def blockIndex {k : Nat} (j : Fin (4*k)) : Fin k := ⟨j.val/4,by omega⟩
+def blockPos {k : Nat} (j : Fin (4*k)) : Fin 4 := ⟨j.val%4,by omega⟩
+
+theorem blockAt_index {k : Nat} (p : State (4*k)) (j : Fin (4*k)) :
+    blockAt k (blockIndex j) p (blockPos j)=p j := by
+  unfold blockAt blockIndex blockPos
+  congr 1
+  apply Fin.ext
+  simp
+  omega
+
+def joinedCoeff (k : Nat) (hk : 0<k) (W : Fin k → InvColumn 4) (j : Fin (4*k+1)) : Nat :=
+  if h : j.val<4*k then
+    (W ⟨j.val/4,by omega⟩).A.x ⟨j.val%4,by omega⟩
+  else (W ⟨0,hk⟩).A.x 0
+
+def joinedInverse (k : Nat) (hk : 0<k) (P : State (4*k)) (W : Fin k → InvColumn 4) : InvColumn (4*k) :=
+  ⟨⟨joinedCoeff k hk W,fun j => (W (blockIndex j)).A.c (blockPos j)⟩,P⟩
+
+theorem joinedCoeff_cast (k : Nat) (hk : 0<k) (W : Fin k → InvColumn 4) (j : Fin (4*k)) :
+    joinedCoeff k hk W j.castSucc=(W (blockIndex j)).A.x (blockPos j).castSucc := by
+  unfold joinedCoeff
+  simp only [Fin.coe_castSucc]
+  rw [dif_pos j.isLt]
+  rfl
+
+theorem joinedCoeff_wrap (k : Nat) (hk : 0<k) (W : Fin k → InvColumn 4) :
+    joinedCoeff k hk W (Fin.last (4*k))=joinedCoeff k hk W 0 := by
+  simp [joinedCoeff,show 0<4*k by omega]
+
+theorem joinedCoeff_succ (k : Nat) (hk : 0<k) (W : Fin k → InvColumn 4)
+    (hW : ∀ b : Fin k,(W b).A.x (Fin.last 4)=(W (nextBlock k b)).A.x 0)
+    (j : Fin (4*k)) :
+    joinedCoeff k hk W j.succ=(W (blockIndex j)).A.x (blockPos j).succ := by
+  have hj := j.isLt
+  by_cases hr : (blockPos j).val<3
+  · have ht : j.val+1<4*k := by dsimp [blockPos] at hr; omega
+    have hi : (⟨(j.val+1)/4,by omega⟩ : Fin k)=blockIndex j := by
+      apply Fin.ext
+      dsimp [blockIndex,blockPos] at hr ⊢
+      omega
+    have he : (⟨(j.val+1)%4,by omega⟩ : Fin 5)=(blockPos j).succ := by
+      apply Fin.ext
+      dsimp [blockPos] at hr ⊢
+      omega
+    unfold joinedCoeff
+    simp only [Fin.val_succ]
+    rw [dif_pos ht,hi,he]
+  · have hr3 : j.val%4=3 := by dsimp [blockPos] at hr; omega
+    have he : (blockPos j).succ=Fin.last 4 := by apply Fin.ext; simp [blockPos,hr3]
+    rw [he,hW]
+    by_cases ht : j.val+1<4*k
+    · have hi : (⟨(j.val+1)/4,by omega⟩ : Fin k)=nextBlock k (blockIndex j) := by
+        apply Fin.ext
+        change (j.val+1)/4=(j.val/4+1)%k
+        have hb : j.val/4+1<k := by omega
+        rw [Nat.mod_eq_of_lt hb]
+        omega
+      have hz : (⟨(j.val+1)%4,by omega⟩ : Fin 5)=0 := by apply Fin.ext; simp; omega
+      unfold joinedCoeff
+      simp only [Fin.val_succ]
+      rw [dif_pos ht,hi,hz]
+    · have hi : nextBlock k (blockIndex j)=⟨0,hk⟩ := by
+        apply Fin.ext
+        change (j.val/4+1)%k=0
+        have he' : j.val/4+1=k := by omega
+        simp [he']
+      unfold joinedCoeff
+      simp only [Fin.val_succ]
+      rw [dif_neg ht,hi]
+
+theorem cyclic_blocks_leftPred (k : Nat) (hk : 0<k) (Q P : State (4*k))
+    (h : CyclicBlockPred k Q P) : ∃ B : InvColumn (4*k),
+      B∈leftPred 0 (4*k) Q ∧ B.predecessor=P := by
+  classical
+  obtain ⟨x,hx⟩ := h
+  have H : ∀ b : Fin k,∃ W : InvColumn 4,
+      SuffixOK 0 4 (blockAt k b Q) (x (nextBlock k b)) W ∧
+      W.predecessor=blockAt k b P ∧ W.A.x 0=x b ∧ x (nextBlock k b)≤18 :=
+    fun b => (blockPred_spec _ _).mp (hx b)
+  let W : Fin k → InvColumn 4 := fun b => Classical.choose (H b)
+  have hW : ∀ b : Fin k,
+      SuffixOK 0 4 (blockAt k b Q) (x (nextBlock k b)) (W b) ∧
+      (W b).predecessor=blockAt k b P ∧ (W b).A.x 0=x b ∧ x (nextBlock k b)≤18 :=
+    fun b => Classical.choose_spec (H b)
+  have hwrap : ∀ b : Fin k,(W b).A.x (Fin.last 4)=(W (nextBlock k b)).A.x 0 :=
+    fun b => (hW b).1.1.trans (hW (nextBlock k b)).2.2.1.symm
+  let B := joinedInverse k hk P W
+  have hlocal : ∀ j : Fin (4*k),InvOK (0+j.val) (Q j) (B.A.x j.succ)
+      ⟨B.A.x j.castSucc,B.A.c j,B.predecessor j⟩ := by
+    intro j
+    have HJ := (hW (blockIndex j)).1.2 (blockPos j)
+    have hclock : clockVal (blockPos j).val=clockVal j.val := by
+      simp [blockPos,clockVal,Nat.mod_mod]
+    have HJ' := (InvOK_clock _ _ _ _ _ hclock).mp (by simpa only [Nat.zero_add] using HJ)
+    have Hpred := congrFun (hW (blockIndex j)).2.1 (blockPos j)
+    rw [blockAt_index] at Hpred HJ'
+    rw [Hpred] at HJ'
+    simpa only [B,joinedInverse,joinedCoeff_cast,joinedCoeff_succ _ _ _ hwrap,Nat.zero_add] using HJ'
+  have hclose : B.A.x (Fin.last (4*k))=B.A.x 0 := joinedCoeff_wrap _ _ _
+  have h0 : B.A.x 0≤18 := (hlocal ⟨0,by omega⟩).1
+  refine ⟨B,?_,rfl⟩
+  unfold leftPred
+  exact List.mem_flatMap.mpr ⟨B.A.x 0,List.mem_range.mpr (Nat.lt_succ_of_le h0),
+    List.mem_filter.mpr ⟨(mem_inverseSuffix _ _ _ _ _).mpr ⟨hclose,hlocal⟩,beq_iff_eq.mpr rfl⟩⟩
+
+theorem cyclic_block_iff (k : Nat) (hk : 0<k) (Q P : State (4*k)) :
+    CyclicBlockPred k Q P ↔ ∃ B : InvColumn (4*k),B∈leftPred 0 (4*k) Q ∧ B.predecessor=P := by
+  constructor
+  · exact cyclic_blocks_leftPred _ hk _ _
+  · rintro ⟨B,h,rfl⟩
+    exact leftPred_cyclic_blocks _ _ _ h
+
+#print axioms blockAt_index
+#print axioms joinedCoeff_cast
+#print axioms joinedCoeff_wrap
+#print axioms joinedCoeff_succ
+#print axioms cyclic_blocks_leftPred
+#print axioms cyclic_block_iff
+
+/-- Safe marginal closure on signatures. The exact cyclic relation
+above retains correlations; this smaller overapproximation is permitted
+only for rejection and closure certificates. -/
+def startsOf (S : List BlockSig) : List Nat := (S.flatMap blockPred).map BlockEdge.first
+def abstractPre (S : List BlockSig) : List BlockSig :=
+  (((S.flatMap blockPred).filter (fun e => (startsOf S).contains e.last)).map BlockEdge.source)
+def blockSetCheck (S T : List BlockSig) : Bool :=
+  (abstractPre S).all (containsState 4 T)
+
+def BlockLanguage (k : Nat) (S : List BlockSig) (P : State (4*k)) : Prop :=
+  ∀ b : Fin k,blockAt k b P∈S
+
+theorem abstractPre_sound (k : Nat) (S : List BlockSig) (Q P : State (4*k))
+    (hQ : BlockLanguage k S Q) (h : CyclicBlockPred k Q P) : BlockLanguage k (abstractPre S) P := by
+  obtain ⟨x,hx⟩ := h
+  intro b
+  let E : BlockEdge := ⟨blockAt k b P,x b,x (nextBlock k b)⟩
+  let E' : BlockEdge := ⟨blockAt k (nextBlock k b) P,x (nextBlock k b),x (nextBlock k (nextBlock k b))⟩
+  have hE : E∈S.flatMap blockPred := List.mem_flatMap.mpr ⟨blockAt k b Q,hQ b,hx b⟩
+  have hE' : E'∈S.flatMap blockPred := List.mem_flatMap.mpr
+    ⟨blockAt k (nextBlock k b) Q,hQ (nextBlock k b),hx (nextBlock k b)⟩
+  have hy : E.last∈startsOf S := List.mem_map.mpr ⟨E',hE',rfl⟩
+  exact List.mem_map.mpr ⟨E,List.mem_filter.mpr ⟨hE,List.contains_iff_mem.mpr hy⟩,rfl⟩
+
+theorem blockSetCheck_sound (k : Nat) (S T : List BlockSig) (Q P : State (4*k))
+    (h : blockSetCheck S T=true) (hQ : BlockLanguage k S Q) (hp : CyclicBlockPred k Q P) :
+    BlockLanguage k T P := by
+  intro b
+  exact (containsState_spec _ _ _).mp
+    (List.all_eq_true.mp h _ (abstractPre_sound _ _ _ _ hQ hp b))
+
+theorem blockSetCheck_walk (k : Nat) (hk : 0<k) (S : List BlockSig)
+    (hS : blockSetCheck S S=true) (as : List (Column (4*k))) (p q : State (4*k))
+    (hp : p∈quotStates 0 (4*k)) (hq : BlockLanguage k S q)
+    (h : quotWalk 0 (4*k) p as=some q) : BlockLanguage k S p := by
+  induction as generalizing p with
+  | nil =>
+    have he : p=q := by simpa [quotWalk,walk,(mem_quotStates _ _ _).mp hp |>.2] using h
+    simpa [he] using hq
+  | cons A as ih =>
+    rw [quotWalk_cons,colCheck_erase] at h
+    split at h
+    next hc =>
+      let Q := eraseState 0 (4*k) (colNext (4*k) p A)
+      have HQ := eraseState_OK 0 (4*k) (colNext (4*k) p A)
+        (colNext_OK 0 (4*k) p A ((mem_quotStates _ _ _).mp hp).1 hc)
+      have HL := ih Q HQ h
+      have HB : (⟨A,p⟩ : InvColumn (4*k))∈leftPred 0 (4*k) Q :=
+        (mem_leftPred _ _ _ _ (by omega)).mpr ⟨hp,hc,rfl⟩
+      exact blockSetCheck_sound _ _ _ _ _ hS HL (leftPred_cyclic_blocks _ _ _ HB)
+    next => contradiction
+
+theorem blockAt_goal (k : Nat) (b : Fin k) :
+    blockAt k b (eraseState 0 (4*k) (goalVec 0 (4*k)))=triTarget4 := by
+  funext j
+  have hm : (4*b.val+j.val)%4=j.val%4 := by omega
+  simp [blockAt,eraseState,goalVec,triTarget4,erasePort,triPort,clockVal,hm]
+
+theorem blockInvariant_no_goal (k : Nat) (hk : 0<k) (S : List BlockSig)
+    (hS : blockSetCheck S S=true) (htri : triTarget4∈S)
+    (hroot : ∀ p∈quotInitial 0 (4*k), ¬ BlockLanguage k S p) :
+    ¬quotReach 0 (4*k) (eraseState 0 (4*k) (goalVec 0 (4*k))) := by
+  rintro ⟨p,hp,as,hw⟩
+  have HP : p∈quotStates 0 (4*k) := by
+    obtain ⟨p0,hp0,rfl⟩ := List.mem_map.mp hp
+    exact eraseState_OK _ _ _ (initial_OK _ _ _ hp0)
+  apply hroot p hp
+  exact blockSetCheck_walk _ hk _ hS _ _ _ HP (fun b => by rw [blockAt_goal]; exact htri) hw
+
+theorem blockInvariant_no_left (q : Nat) (hq : 0<q) (S : List BlockSig)
+    (hS : blockSetCheck S S=true) (htri : triTarget4∈S)
+    (hroot : ∀ p∈quotInitial 0 (4*(6*q)),¬BlockLanguage (6*q) S p) :
+    ∀ L : LeftCap (24*q),leftCheck 0 (24*q) L=false := by
+  have H := blockInvariant_no_goal (6*q) (by omega) S hS htri hroot
+  have he : 4*(6*q)=24*q := by omega
+  rw [he] at H
+  intro L
+  cases hL : leftCheck 0 (24*q) L with
+  | false => rfl
+  | true => exact False.elim (H ((quot_left_cap_iff _ _).mpr ⟨L,hL⟩))
+
+/-- A finite state representation of four rows using no large temporal
+vector enumeration. -/
+def sig (a b c d : Port) : BlockSig := fun j =>
+  match j.val with
+  | 0 => a
+  | 1 => b
+  | 2 => c
+  | _ => d
+def signatureLayer0 : List BlockSig := [sig ⟨1,0,6⟩ ⟨0,0,0⟩ ⟨1,1,0⟩ ⟨1,1,0⟩]
+def signatureLayer1 : List BlockSig := [sig ⟨0,1,3⟩ ⟨0,0,0⟩ ⟨0,1,0⟩ ⟨1,1,0⟩,
+  sig ⟨1,1,2⟩ ⟨0,0,0⟩ ⟨0,1,0⟩ ⟨1,1,0⟩]
+def signatureLayer2 : List BlockSig := [sig ⟨0,0,0⟩ ⟨0,0,0⟩ ⟨1,0,0⟩ ⟨1,1,0⟩,
+  sig ⟨0,0,1⟩ ⟨1,0,0⟩ ⟨0,0,0⟩ ⟨0,1,0⟩,
+  sig ⟨1,0,0⟩ ⟨1,0,0⟩ ⟨0,0,0⟩ ⟨0,1,0⟩,
+  sig ⟨0,1,1⟩ ⟨0,0,0⟩ ⟨1,0,0⟩ ⟨1,1,0⟩,
+  sig ⟨1,1,0⟩ ⟨0,0,0⟩ ⟨1,0,0⟩ ⟨1,1,0⟩,
+  sig ⟨0,1,2⟩ ⟨1,0,0⟩ ⟨0,0,0⟩ ⟨0,1,0⟩,
+  sig ⟨1,1,1⟩ ⟨1,0,0⟩ ⟨0,0,0⟩ ⟨0,1,0⟩]
+def signatureLayer3 : List BlockSig := [sig ⟨0,0,4⟩ ⟨1,0,0⟩ ⟨1,0,0⟩ ⟨1,1,0⟩,
+  sig ⟨1,0,3⟩ ⟨1,0,0⟩ ⟨1,0,0⟩ ⟨1,1,0⟩,
+  sig ⟨0,0,7⟩ ⟨0,0,0⟩ ⟨1,1,0⟩ ⟨1,1,0⟩,
+  sig ⟨1,0,6⟩ ⟨0,0,0⟩ ⟨1,1,0⟩ ⟨1,1,0⟩,
+  sig ⟨0,0,7⟩ ⟨1,0,0⟩ ⟨0,1,0⟩ ⟨0,1,0⟩,
+  sig ⟨1,0,6⟩ ⟨1,0,0⟩ ⟨0,1,0⟩ ⟨0,1,0⟩,
+  sig ⟨0,0,8⟩ ⟨1,0,0⟩ ⟨0,1,0⟩ ⟨1,1,0⟩,
+  sig ⟨1,0,7⟩ ⟨1,0,0⟩ ⟨0,1,0⟩ ⟨1,1,0⟩,
+  sig ⟨0,0,8⟩ ⟨1,0,0⟩ ⟨0,1,0⟩ ⟨0,1,0⟩,
+  sig ⟨1,0,7⟩ ⟨1,0,0⟩ ⟨0,1,0⟩ ⟨0,1,0⟩,
+  sig ⟨0,0,9⟩ ⟨0,1,0⟩ ⟨0,0,0⟩ ⟨0,0,0⟩,
+  sig ⟨1,0,8⟩ ⟨0,1,0⟩ ⟨0,0,0⟩ ⟨0,0,0⟩,
+  sig ⟨1,0,9⟩ ⟨0,1,0⟩ ⟨0,0,0⟩ ⟨1,0,0⟩,
+  sig ⟨1,0,9⟩ ⟨0,1,0⟩ ⟨0,0,0⟩ ⟨0,0,0⟩,
+  sig ⟨1,1,9⟩ ⟨0,1,0⟩ ⟨0,0,0⟩ ⟨0,0,0⟩,
+  sig ⟨1,1,4⟩ ⟨1,0,0⟩ ⟨1,0,0⟩ ⟨1,1,0⟩,
+  sig ⟨1,1,7⟩ ⟨0,0,0⟩ ⟨1,1,0⟩ ⟨1,1,0⟩,
+  sig ⟨1,1,7⟩ ⟨1,0,0⟩ ⟨0,1,0⟩ ⟨0,1,0⟩,
+  sig ⟨1,1,8⟩ ⟨1,0,0⟩ ⟨0,1,0⟩ ⟨1,1,0⟩,
+  sig ⟨1,1,8⟩ ⟨1,0,0⟩ ⟨0,1,0⟩ ⟨0,1,0⟩]
+
+theorem layer0_exact : signatureLayer0=[triTarget4] := by
+  unfold signatureLayer0
+  congr 1
+  funext j
+  have H : ∀ i : Fin 4, (signatureLayer0.headD triTarget4) i=triTarget4 i := by decide
+  exact H j
+
+theorem layer01_check : blockSetCheck signatureLayer0 signatureLayer1=true := by decide
+theorem layer12_check : blockSetCheck signatureLayer1 signatureLayer2=true := by decide
+theorem layer23_check : blockSetCheck signatureLayer2 signatureLayer3=true := by decide
+
+theorem layer0_goal (k : Nat) : BlockLanguage k signatureLayer0 (eraseState 0 (4*k) (goalVec 0 (4*k))) := by
+  intro b
+  rw [blockAt_goal,layer0_exact]
+  simp
+
+theorem first_three_layers (k : Nat) (P1 P2 P3 : State (4*k))
+    (h1 : CyclicBlockPred k (eraseState 0 (4*k) (goalVec 0 (4*k))) P1)
+    (h2 : CyclicBlockPred k P1 P2) (h3 : CyclicBlockPred k P2 P3) :
+    BlockLanguage k signatureLayer1 P1 ∧ BlockLanguage k signatureLayer2 P2 ∧
+      BlockLanguage k signatureLayer3 P3 := by
+  have H1 := blockSetCheck_sound _ _ _ _ _ layer01_check (layer0_goal k) h1
+  have H2 := blockSetCheck_sound _ _ _ _ _ layer12_check H1 h2
+  exact ⟨H1,H2,blockSetCheck_sound _ _ _ _ _ layer23_check H2 h3⟩
+
+#print axioms abstractPre_sound
+#print axioms blockSetCheck_sound
+#print axioms blockSetCheck_walk
+#print axioms blockAt_goal
+#print axioms blockInvariant_no_goal
+#print axioms blockInvariant_no_left
+#print axioms layer0_exact
+#print axioms layer01_check
+#print axioms layer12_check
+#print axioms layer23_check
+#print axioms layer0_goal
+#print axioms first_three_layers
+
+def edgeSources (Q : BlockSig) (a b : Nat) : List BlockSig :=
+  ((blockPred Q).filter (fun E => E.first==a && E.last==b)).map BlockEdge.source
+
+theorem mem_edgeSources (Q P : BlockSig) (a b : Nat) :
+    P∈edgeSources Q a b ↔ (⟨P,a,b⟩ : BlockEdge)∈blockPred Q := by
+  unfold edgeSources
+  constructor
+  · intro h
+    obtain ⟨E,hE,he⟩ := List.mem_map.mp h
+    have H := List.mem_filter.mp hE
+    have H' := H.2
+    simp only [Bool.and_eq_true] at H'
+    have h1 := beq_iff_eq.mp H'.1
+    have h2 := beq_iff_eq.mp H'.2
+    cases E
+    simp_all
+  · intro h
+    exact List.mem_map.mpr ⟨⟨P,a,b⟩,List.mem_filter.mpr ⟨h,by simp⟩,rfl⟩
+
+/-- If every inverse edge of a target type has its first coefficient
+forced by the type, then the entire cyclic predecessor condition is
+a local neighbor constraint: each block depends only on its own type
+and the next block's type. This is an exact relation, not a marginal
+overapproximation, for arbitrary number of temporal blocks. -/
+theorem typed_neighbor_iff {α : Type} (k : Nat) (Q P : State (4*k))
+    (T : α → BlockSig) (start : α → Nat)
+    (hstart : ∀ a E, E∈blockPred (T a) → E.first=start a)
+    (a : Fin k → α) (hQ : ∀ b,blockAt k b Q=T (a b)) :
+    CyclicBlockPred k Q P ↔
+      ∀ b : Fin k,blockAt k b P∈edgeSources (T (a b)) (start (a b)) (start (a (nextBlock k b))) := by
+  constructor
+  · rintro ⟨x,hx⟩
+    have H : ∀ b, x b=start (a b) := by
+      intro b
+      have HB := hx b
+      rw [hQ] at HB
+      exact hstart _ _ HB
+    intro b
+    apply (mem_edgeSources _ _ _ _).mpr
+    rw [←H b,←H (nextBlock k b),←hQ]
+    exact hx b
+  · intro h
+    refine ⟨fun b => start (a b),?_⟩
+    intro b
+    rw [hQ]
+    exact (mem_edgeSources _ _ _ _).mp (h b)
+
+def firstType (i : Fin 2) : BlockSig := signatureLayer1[i.val]?.getD triTarget4
+def secondType (i : Fin 7) : BlockSig := signatureLayer2[i.val]?.getD triTarget4
+def firstStart (i : Fin 2) : Nat := if i.val=0 then 2 else 11
+def secondStart (i : Fin 7) : Nat := [0,1,10,0,9,1,10][i.val]?.getD 0
+
+theorem firstStart_finite : ∀ i : Fin 2,
+    ((blockPred (firstType i)).all (fun E => E.first==firstStart i))=true := by decide
+theorem secondStart_finite : ∀ i : Fin 7,
+    ((blockPred (secondType i)).all (fun E => E.first==secondStart i))=true := by decide
+
+theorem firstStart_forced (i : Fin 2) (E : BlockEdge) (h : E∈blockPred (firstType i)) :
+    E.first=firstStart i := beq_iff_eq.mp (List.all_eq_true.mp (firstStart_finite i) E h)
+theorem secondStart_forced (i : Fin 7) (E : BlockEdge) (h : E∈blockPred (secondType i)) :
+    E.first=secondStart i := beq_iff_eq.mp (List.all_eq_true.mp (secondStart_finite i) E h)
+
+def secondPairAllowed (a b : Fin 2) : List BlockSig :=
+  if a.val=0 then
+    if b.val=0 then [secondType 0] else [secondType 1,secondType 2]
+  else
+    if b.val=0 then [secondType 3,secondType 4] else [secondType 5,secondType 6]
+
+def setEq4 (S T : List BlockSig) : Bool :=
+  S.all (containsState 4 T) && T.all (containsState 4 S)
+
+theorem setEq4_spec (S T : List BlockSig) (P : BlockSig) (h : setEq4 S T=true) :
+    P∈S ↔ P∈T := by
+  simp only [setEq4,Bool.and_eq_true,List.all_eq_true,containsState_spec] at h
+  exact ⟨h.1 P,h.2 P⟩
+
+theorem secondPair_finite : ∀ a b : Fin 2,
+    setEq4 (edgeSources (firstType a) (firstStart a) (firstStart b)) (secondPairAllowed a b)=true := by decide
+
+theorem exact_second_layer (k : Nat) (Q P : State (4*k)) (a : Fin k → Fin 2)
+    (hQ : ∀ b,blockAt k b Q=firstType (a b)) :
+    CyclicBlockPred k Q P ↔
+      ∀ b : Fin k,blockAt k b P∈secondPairAllowed (a b) (a (nextBlock k b)) := by
+  rw [typed_neighbor_iff _ _ _ firstType firstStart firstStart_forced a hQ]
+  exact ⟨fun H b => (setEq4_spec _ _ _ (secondPair_finite _ _)).mp (H b),
+    fun H b => (setEq4_spec _ _ _ (secondPair_finite _ _)).mpr (H b)⟩
+
+def thirdPairAllowed (a b : Fin 7) : List BlockSig :=
+  edgeSources (secondType a) (secondStart a) (secondStart b)
+
+theorem exact_third_layer (k : Nat) (Q P : State (4*k)) (a : Fin k → Fin 7)
+    (hQ : ∀ b,blockAt k b Q=secondType (a b)) :
+    CyclicBlockPred k Q P ↔
+      ∀ b : Fin k,blockAt k b P∈thirdPairAllowed (a b) (a (nextBlock k b)) :=
+  typed_neighbor_iff _ _ _ secondType secondStart secondStart_forced a hQ
+
+#print axioms mem_edgeSources
+#print axioms typed_neighbor_iff
+#print axioms firstStart_finite
+#print axioms secondStart_finite
+#print axioms firstStart_forced
+#print axioms secondStart_forced
+#print axioms setEq4_spec
+#print axioms secondPair_finite
+#print axioms exact_second_layer
+#print axioms exact_third_layer
+
+theorem triBlockStart_forced (E : BlockEdge) (he : E∈blockPred triTarget4) : E.first=16 := by
+  obtain ⟨B,hB,_,hx,hy⟩ := (blockPred_spec _ _).mp he
+  rw [←hx]
+  exact tri_inverse_four_start _ hy _ hB
+
+theorem firstLayer_finite :
+    setEq4 (edgeSources triTarget4 16 16) signatureLayer1=true := by decide
+
+theorem exact_first_layer (k : Nat) (P : State (4*k)) :
+    CyclicBlockPred k (eraseState 0 (4*k) (goalVec 0 (4*k))) P ↔ BlockLanguage k signatureLayer1 P := by
+  have he := typed_neighbor_iff k (eraseState 0 (4*k) (goalVec 0 (4*k))) P
+    (fun _ : Unit => triTarget4) (fun _ => 16) (fun _ => triBlockStart_forced)
+    (fun _ => ()) (fun b => blockAt_goal k b)
+  rw [he]
+  exact ⟨fun H b => (setEq4_spec _ _ _ firstLayer_finite).mp (H b),
+    fun H b => (setEq4_spec _ _ _ firstLayer_finite).mpr (H b)⟩
+
+theorem mem_typeAt (S : List BlockSig) (n : Nat) (hn : S.length=n) (p : BlockSig) :
+    p∈S ↔ ∃ i : Fin n,S[i.val]?.getD triTarget4=p := by
+  constructor
+  · intro h
+    obtain ⟨i,hi⟩ := List.mem_iff_get.mp h
+    refine ⟨⟨i.val,by have hlt := i.isLt; omega⟩,?_⟩
+    rw [List.getElem?_eq_getElem i.isLt]
+    exact hi
+  · rintro ⟨i,hi⟩
+    have hlt : i.val<S.length := by rw [hn]; exact i.isLt
+    rw [List.getElem?_eq_getElem hlt] at hi
+    rw [←hi]
+    exact List.getElem_mem hlt
+
+theorem firstType_all (k : Nat) (P : State (4*k)) (h : BlockLanguage k signatureLayer1 P) :
+    ∃ a : Fin k → Fin 2,∀ b,blockAt k b P=firstType (a b) := by
+  classical
+  have H := fun b => (mem_typeAt signatureLayer1 2 rfl (blockAt k b P)).mp (h b)
+  exact ⟨fun b => Classical.choose (H b),fun b => (Classical.choose_spec (H b)).symm⟩
+
+theorem secondType_all (k : Nat) (P : State (4*k)) (h : BlockLanguage k signatureLayer2 P) :
+    ∃ a : Fin k → Fin 7,∀ b,blockAt k b P=secondType (a b) := by
+  classical
+  have H := fun b => (mem_typeAt signatureLayer2 7 rfl (blockAt k b P)).mp (h b)
+  exact ⟨fun b => Classical.choose (H b),fun b => (Classical.choose_spec (H b)).symm⟩
+
+theorem exact_three_layer_chain (k : Nat) (P1 P2 P3 : State (4*k)) :
+    (CyclicBlockPred k (eraseState 0 (4*k) (goalVec 0 (4*k))) P1 ∧
+      CyclicBlockPred k P1 P2 ∧ CyclicBlockPred k P2 P3) ↔
+    ∃ a : Fin k → Fin 2,∃ b : Fin k → Fin 7,
+      (∀ j,blockAt k j P1=firstType (a j)) ∧
+      (∀ j,blockAt k j P2=secondType (b j)) ∧
+      (∀ j,blockAt k j P2∈secondPairAllowed (a j) (a (nextBlock k j))) ∧
+      (∀ j,blockAt k j P3∈thirdPairAllowed (b j) (b (nextBlock k j))) := by
+  constructor
+  · rintro ⟨h1,h2,h3⟩
+    obtain ⟨H1,H2,_⟩ := first_three_layers _ _ _ _ h1 h2 h3
+    obtain ⟨a,ha⟩ := firstType_all _ _ H1
+    obtain ⟨b,hb⟩ := secondType_all _ _ H2
+    exact ⟨a,b,ha,hb,(exact_second_layer _ _ _ _ ha).mp h2,(exact_third_layer _ _ _ _ hb).mp h3⟩
+  · rintro ⟨a,b,ha,hb,h2,h3⟩
+    refine ⟨(exact_first_layer _ _).mpr ?_,(exact_second_layer _ _ _ _ ha).mpr h2,
+      (exact_third_layer _ _ _ _ hb).mpr h3⟩
+    intro j
+    apply (mem_typeAt signatureLayer1 2 rfl _).mpr
+    exact ⟨a j,(ha j).symm⟩
+
+#print axioms triBlockStart_forced
+#print axioms firstLayer_finite
+#print axioms exact_first_layer
+#print axioms mem_typeAt
+#print axioms firstType_all
+#print axioms secondType_all
+#print axioms exact_three_layer_chain
+
+def rootPrefixType (a : Fin 2) : BlockSig :=
+  if a.val=0 then sig ⟨1,0,1⟩ ⟨1,1,0⟩ ⟨0,0,0⟩ ⟨0,0,0⟩
+  else sig ⟨1,1,2⟩ ⟨1,1,0⟩ ⟨0,0,0⟩ ⟨0,0,0⟩
+
+theorem root_first_four_finite : ∀ (a : Fin 2) (j : Fin 4) (b : Fin 2),
+    (j.val=0 → b=a) → RootAudit j.val b.val →
+      erasePort j.val (rootPort j.val b.val)=rootPrefixType a j := by
+  unfold RootAudit
+  decide
+
+theorem root_initial_block0 (k : Nat) (hk : 0<k) (p : State (4*k))
+    (hp : p∈quotInitial 0 (4*k)) :
+    ∃ a : Fin 2,blockAt k ⟨0,hk⟩ p=rootPrefixType a := by
+  obtain ⟨p0,hp0,rfl⟩ := List.mem_map.mp hp
+  obtain ⟨b,hb,rfl⟩ := List.mem_map.mp hp0
+  have H := (mem_vectors _ _ _).mp (List.mem_filter.mp hb).1
+  have HA := of_decide_eq_true (List.mem_filter.mp hb).2
+  let j0 : Fin (4*k) := ⟨0,by omega⟩
+  let a : Fin 2 := ⟨b j0,List.mem_range.mp (H j0)⟩
+  refine ⟨a,?_⟩
+  funext j
+  let u : Fin (4*k) := ⟨j.val,by omega⟩
+  let c : Fin 2 := ⟨b u,List.mem_range.mp (H u)⟩
+  have hEq : j.val=0 → c=a := by
+    intro h
+    apply Fin.ext
+    change b u=b j0
+    congr 1
+    apply Fin.ext
+    exact h
+  have HH : RootAudit j.val c.val := by
+    simpa [RootAudit,u,c,Nat.zero_add] using HA u
+  simpa [blockAt,eraseState,rootVec,u,c,Nat.zero_add] using root_first_four_finite a j c hEq HH
+
+def shallowSet : List BlockSig :=
+  signatureLayer0++signatureLayer1++signatureLayer2++signatureLayer3
+
+theorem root_shallow_finite : ∀ a : Fin 2, containsState 4 shallowSet (rootPrefixType a)=false := by decide
+
+theorem root_not_shallow (k : Nat) (hk : 0<k) (p : State (4*k)) (hp : p∈quotInitial 0 (4*k)) :
+    ¬BlockLanguage k shallowSet p := by
+  intro H
+  obtain ⟨a,ha⟩ := root_initial_block0 k hk p hp
+  have Hm := H ⟨0,hk⟩
+  rw [ha] at Hm
+  have HC := (containsState_spec _ _ _).mpr Hm
+  rw [root_shallow_finite] at HC
+  contradiction
+
+def shallowLayer (d : Nat) : List BlockSig :=
+  match d with
+  | 0 => signatureLayer0
+  | 1 => signatureLayer1
+  | 2 => signatureLayer2
+  | _ => signatureLayer3
+
+theorem shallow_successor (d : Nat) (hd : d<3) : blockSetCheck (shallowLayer d) (shallowLayer (d+1))=true := by
+  have he : d=0 ∨ d=1 ∨ d=2 := by omega
+  rcases he with rfl|rfl|rfl
+  · exact layer01_check
+  · exact layer12_check
+  · exact layer23_check
+
+theorem shallow_in_union (d : Nat) (P : BlockSig) (h : P∈shallowLayer d) : P∈shallowSet := by
+  unfold shallowLayer at h
+  unfold shallowSet
+  simp only [List.mem_append]
+  split at h
+  · exact Or.inl (Or.inl (Or.inl h))
+  · exact Or.inl (Or.inl (Or.inr h))
+  · exact Or.inl (Or.inr h)
+  · exact Or.inr h
+
+theorem shallow_walk (k : Nat) (hk : 0<k) (as : List (Column (4*k))) (p : State (4*k))
+    (hp : p∈quotStates 0 (4*k)) (hlen : as.length≤3)
+    (h : quotWalk 0 (4*k) p as=some (eraseState 0 (4*k) (goalVec 0 (4*k)))) :
+    BlockLanguage k (shallowLayer as.length) p := by
+  induction as generalizing p with
+  | nil =>
+    have he : p=eraseState 0 (4*k) (goalVec 0 (4*k)) := by
+      simpa [quotWalk,walk,(mem_quotStates _ _ _).mp hp |>.2] using h
+    simpa [he,shallowLayer] using layer0_goal k
+  | cons A as ih =>
+    rw [quotWalk_cons,colCheck_erase] at h
+    split at h
+    next hc =>
+      let Q := eraseState 0 (4*k) (colNext (4*k) p A)
+      have HQ := eraseState_OK 0 (4*k) (colNext (4*k) p A)
+        (colNext_OK 0 (4*k) p A ((mem_quotStates _ _ _).mp hp).1 hc)
+      have hl : as.length<3 := by simp at hlen; omega
+      have H := ih Q HQ (by omega) h
+      have HB : (⟨A,p⟩ : InvColumn (4*k))∈leftPred 0 (4*k) Q :=
+        (mem_leftPred _ _ _ _ (by omega)).mpr ⟨hp,hc,rfl⟩
+      exact blockSetCheck_sound _ _ _ _ _ (shallow_successor _ hl) H (leftPred_cyclic_blocks _ _ _ HB)
+    next => contradiction
+
+theorem no_short_quot_path (k : Nat) (hk : 0<k) (p : State (4*k))
+    (hp : p∈quotInitial 0 (4*k)) (as : List (Column (4*k))) (hlen : as.length≤3) :
+    quotWalk 0 (4*k) p as≠some (eraseState 0 (4*k) (goalVec 0 (4*k))) := by
+  intro h
+  have HP : p∈quotStates 0 (4*k) := by
+    obtain ⟨p0,hp0,rfl⟩ := List.mem_map.mp hp
+    exact eraseState_OK _ _ _ (initial_OK _ _ _ hp0)
+  have HS := shallow_walk _ hk _ _ HP hlen h
+  exact root_not_shallow _ hk _ hp (fun b => shallow_in_union _ _ (HS b))
+
+theorem no_short_left_blocks (k : Nat) (hk : 0<k) (L : LeftCap (4*k))
+    (hwidth : (L.rows 0).length≤3) : leftCheck 0 (4*k) L=false := by
+  cases hL : leftCheck 0 (4*k) L with
+  | false => rfl
+  | true =>
+    obtain ⟨as,hl,hg,_,_⟩ := leftCheck_graph _ _ _ hL
+    have hp : eraseState 0 (4*k) (rootVec 0 (4*k) L.high)∈quotInitial 0 (4*k) :=
+      List.mem_map.mpr ⟨_,graph_initial_mem _ _ _ _ hg,rfl⟩
+    have hw := (graphCheck_spec _ _ _ _).mp hg
+    have H := no_short_quot_path k hk _ hp as (by omega)
+    apply False.elim
+    apply H
+    rw [quotWalk_erase]
+    simp [quotWalk,hw.2]
+
+theorem no_short_left_all_q (q : Nat) (hq : 0<q) (L : LeftCap (24*q))
+    (hwidth : (L.rows 0).length≤3) : leftCheck 0 (24*q) L=false := by
+  have he : 4*(6*q)=24*q := by omega
+  have H := no_short_left_blocks (6*q) (by omega)
+  rw [he] at H
+  exact H L hwidth
+
+#print axioms root_first_four_finite
+#print axioms root_initial_block0
+#print axioms root_shallow_finite
+#print axioms root_not_shallow
+#print axioms shallow_successor
+#print axioms shallow_in_union
+#print axioms shallow_walk
+#print axioms no_short_quot_path
+#print axioms no_short_left_blocks
+#print axioms no_short_left_all_q
+
+def repeatBlock (k : Nat) (T : BlockSig) : State (4*k) :=
+  fun j => T ⟨j.val%4,by omega⟩
+
+theorem blockAt_repeat (k : Nat) (T : BlockSig) (b : Fin k) : blockAt k b (repeatBlock k T)=T := by
+  funext j
+  unfold blockAt repeatBlock
+  congr 1
+  apply Fin.ext
+  simp
+  omega
+
+def thirdConcrete : BlockSig := sig ⟨0,0,4⟩ ⟨1,0,0⟩ ⟨1,0,0⟩ ⟨1,1,0⟩
+
+theorem thirdConcrete_mem : containsState 4 (thirdPairAllowed 0 0) thirdConcrete=true := by decide
+
+/-- An actual nontrivial three-column path from the explicitly
+displayed repeated predecessor signature to the tri seam, for
+every positive temporal block count. This is not an audited root. -/
+theorem concrete_three_column_preimage (k : Nat) (hk : 0<k) :
+    ∃ as : List (Column (4*k)),as.length=3 ∧
+      quotWalk 0 (4*k) (repeatBlock k thirdConcrete) as=
+        some (eraseState 0 (4*k) (goalVec 0 (4*k))) := by
+  let P1 := repeatBlock k (firstType 0)
+  let P2 := repeatBlock k (secondType 0)
+  let P3 := repeatBlock k thirdConcrete
+  have H := (exact_three_layer_chain k P1 P2 P3).mpr
+    ⟨fun _ => 0,fun _ => 0,
+      fun j => blockAt_repeat _ _ _,fun j => blockAt_repeat _ _ _,
+      fun j => by simp [P2,blockAt_repeat,secondPairAllowed],
+      fun j => by rw [show blockAt k j P3=thirdConcrete from blockAt_repeat _ _ _];
+                  exact (containsState_spec _ _ _).mp thirdConcrete_mem⟩
+  obtain ⟨B1,hB1,he1⟩ := (cyclic_block_iff _ hk _ _).mp H.1
+  obtain ⟨B2,hB2,he2⟩ := (cyclic_block_iff _ hk _ _).mp H.2.1
+  obtain ⟨B3,hB3,he3⟩ := (cyclic_block_iff _ hk _ _).mp H.2.2
+  have hn : 0<4*k := by omega
+  have H1 := (mem_leftPred _ _ _ _ hn).mp hB1
+  have H2 := (mem_leftPred _ _ _ _ hn).mp hB2
+  have H3 := (mem_leftPred _ _ _ _ hn).mp hB3
+  rw [he1] at H1
+  rw [he2] at H2
+  rw [he3] at H3
+  refine ⟨[B3.A,B2.A,B1.A],rfl,?_⟩
+  change quotWalk 0 (4*k) P3 (B3.A::B2.A::B1.A::[])=_
+  rw [quotWalk_cons,colCheck_erase,H3.2.1,H3.2.2]
+  simp only [if_pos rfl]
+  rw [quotWalk_cons,colCheck_erase,H2.2.1,H2.2.2]
+  simp only [if_pos rfl]
+  rw [quotWalk_cons,colCheck_erase,H1.2.1,H1.2.2]
+  simp [quotWalk,walk,eraseState_idem]
+
+theorem concrete_preimage_not_seam (k : Nat) (hk : 0<k) :
+    repeatBlock k thirdConcrete≠eraseState 0 (4*k) (goalVec 0 (4*k)) := by
+  intro h
+  have H := congrFun h ⟨0,by omega⟩
+  change (⟨0,0,4⟩ : Port)=⟨1,0,6⟩ at H
+  contradiction
+
+#print axioms blockAt_repeat
+#print axioms thirdConcrete_mem
+#print axioms concrete_three_column_preimage
+#print axioms concrete_preimage_not_seam
+
+def leftBit (i : Fin 7) : Fin 2 := if i.val<3 then 0 else 1
+def rightBit (i : Fin 7) : Fin 2 :=
+  if i.val=0 ∨ i.val=3 ∨ i.val=4 then 0 else 1
+
+theorem secondType_pair_bits_finite : ∀ (i : Fin 7) (a b : Fin 2),
+    containsState 4 (secondPairAllowed a b) (secondType i)=true ↔
+      leftBit i=a ∧ rightBit i=b := by decide
+
+theorem secondType_pair_bits (i : Fin 7) (a b : Fin 2) :
+    secondType i∈secondPairAllowed a b ↔ leftBit i=a ∧ rightBit i=b := by
+  rw [←containsState_spec,secondType_pair_bits_finite]
+
+def assembleBlocks (k : Nat) (F : Fin k → BlockSig) : State (4*k) :=
+  fun j => F (blockIndex j) (blockPos j)
+
+theorem blockAt_assemble (k : Nat) (F : Fin k → BlockSig) (b : Fin k) :
+    blockAt k b (assembleBlocks k F)=F b := by
+  funext j
+  unfold blockAt assembleBlocks blockIndex blockPos
+  have hi : (⟨(4*b.val+j.val)/4,by omega⟩ : Fin k)=b := by apply Fin.ext; simp; omega
+  have hj : (⟨(4*b.val+j.val)%4,by omega⟩ : Fin 4)=j := by apply Fin.ext; simp; omega
+  rw [hi,hj]
+
+/-- Eliminate the entire first predecessor vector: the second layer
+is exactly a cyclic word over seven local types, with right bit of
+each tag equal to left bit of its temporal neighbor. -/
+theorem second_layer_language_iff (k : Nat) (P2 : State (4*k)) :
+    (∃ P1 : State (4*k),
+      CyclicBlockPred k (eraseState 0 (4*k) (goalVec 0 (4*k))) P1 ∧ CyclicBlockPred k P1 P2) ↔
+    ∃ b : Fin k → Fin 7,
+      (∀ j,blockAt k j P2=secondType (b j)) ∧
+      ∀ j,rightBit (b j)=leftBit (b (nextBlock k j)) := by
+  constructor
+  · rintro ⟨P1,h1,h2⟩
+    have H1 := (exact_first_layer _ _).mp h1
+    have H2 := blockSetCheck_sound _ _ _ _ _ layer12_check H1 h2
+    obtain ⟨a,ha⟩ := firstType_all _ _ H1
+    obtain ⟨b,hb⟩ := secondType_all _ _ H2
+    have H := (exact_second_layer _ _ _ _ ha).mp h2
+    have Hb : ∀ j,leftBit (b j)=a j ∧ rightBit (b j)=a (nextBlock k j) := by
+      intro j
+      have Hj := H j
+      rw [hb] at Hj
+      exact (secondType_pair_bits _ _ _).mp Hj
+    exact ⟨b,hb,fun j => (Hb j).2.trans (Hb (nextBlock k j)).1.symm⟩
+  · rintro ⟨b,hb,hlink⟩
+    let a : Fin k → Fin 2 := fun j => leftBit (b j)
+    let P1 := assembleBlocks k (fun j => firstType (a j))
+    have ha : ∀ j,blockAt k j P1=firstType (a j) := fun j => blockAt_assemble _ _ _
+    refine ⟨P1,(exact_first_layer _ _).mpr ?_,(exact_second_layer _ _ _ _ ha).mpr ?_⟩
+    · intro j
+      apply (mem_typeAt signatureLayer1 2 rfl _).mpr
+      exact ⟨a j,(ha j).symm⟩
+    · intro j
+      rw [hb]
+      exact (secondType_pair_bits _ _ _).mpr ⟨rfl,hlink j⟩
+
+/-- Exact third predecessor language using ONLY the seven-tag cyclic
+word and local neighbor relation; first and second full port vectors
+have been eliminated. -/
+theorem third_layer_language_iff (k : Nat) (P3 : State (4*k)) :
+    (∃ P1 P2 : State (4*k),
+      CyclicBlockPred k (eraseState 0 (4*k) (goalVec 0 (4*k))) P1 ∧
+      CyclicBlockPred k P1 P2 ∧ CyclicBlockPred k P2 P3) ↔
+    ∃ b : Fin k → Fin 7,
+      (∀ j,rightBit (b j)=leftBit (b (nextBlock k j))) ∧
+      ∀ j,blockAt k j P3∈thirdPairAllowed (b j) (b (nextBlock k j)) := by
+  constructor
+  · rintro ⟨P1,P2,h1,h2,h3⟩
+    obtain ⟨b,hb,hlink⟩ := (second_layer_language_iff _ _).mp ⟨P1,h1,h2⟩
+    exact ⟨b,hlink,(exact_third_layer _ _ _ _ hb).mp h3⟩
+  · rintro ⟨b,hlink,h3⟩
+    let P2 := assembleBlocks k (fun j => secondType (b j))
+    have hb : ∀ j,blockAt k j P2=secondType (b j) := fun j => blockAt_assemble _ _ _
+    obtain ⟨P1,h1,h2⟩ := (second_layer_language_iff _ _).mpr ⟨b,hb,hlink⟩
+    exact ⟨P1,P2,h1,h2,(exact_third_layer _ _ _ _ hb).mpr h3⟩
+
+#print axioms secondType_pair_bits_finite
+#print axioms secondType_pair_bits
+#print axioms blockAt_assemble
+#print axioms second_layer_language_iff
+#print axioms third_layer_language_iff
+end X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.ColumnGraph.FlatLagQuotient.Inverse.BlockLanguage

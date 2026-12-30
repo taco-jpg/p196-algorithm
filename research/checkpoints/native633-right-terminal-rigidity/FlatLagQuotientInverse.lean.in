@@ -1,0 +1,513 @@
+import FlatLagQuotient
+namespace X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.ColumnGraph.FlatLagQuotient.Inverse
+open Agent120.Neutral LatticeBand MultiCounterJunction
+open X07UniformCentre X07ExteriorDonor X07ExteriorDonor.SplitStrip
+open X07Case14772Unit72 X07Case14772Unit72.Compact X07Case14772Unit72.Compact.Macro
+open X07Case14772Unit72.Compact.Macro.Inverse
+open X07Case14772Unit72.Compact.Macro.Reblock
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.ColumnGraph
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.ColumnGraph.FlatLagQuotient
+set_option maxRecDepth 10000
+set_option maxHeartbeats 5000000
+
+structure InvCell where
+  x : Nat
+  c : Nat
+  p : Port
+  deriving DecidableEq, Repr
+
+def InvOK (t : Nat) (Q : Port) (y : Nat) (I : InvCell) : Prop :=
+  I.x≤18 ∧ I.c≤1 ∧ PortOK I.p ∧ erasePort t I.p=I.p ∧
+  (I.x+I.c)/10=I.p.hi ∧ emitted t I.p I.x I.c=y ∧
+  erasePort t (adv I.p I.x I.c)=Q
+
+def invOKCheck (t : Nat) (Q : Port) (y : Nat) (I : InvCell) : Bool :=
+  @decide (InvOK t Q y I) (by unfold InvOK PortOK; infer_instance)
+
+/-- The target high bit is exactly the old high carry choice. Given
+one trial coefficient and old low bit, the old high bit and growth
+lag are forced. Flat lag is canonically zero. -/
+def invTrial (t : Nat) (Q : Port) (y x lo : Nat) : InvCell :=
+  ⟨x,Q.hi,⟨lo,(x+Q.hi)/10,if clockVal t=1 then y-(x+lo)%10 else 0⟩⟩
+
+/-- Growth: choose the old low bit. The new low carry and new lag
+determine the entire old coefficient. Flat: choose the old high bit;
+the output parity determines the old low bit, and exact digit sum
+determines the old coefficient. Invalid saturated divisions are rejected
+by the original local guard. Only TWO trials are needed. -/
+def invTrial2 (t : Nat) (Q : Port) (y b : Nat) : InvCell :=
+  if clockVal t=1 then
+    invTrial t Q y (10*Q.lo+(Q.lag+10+b-Q.hi)%10-b) b
+  else
+    let lo := (y+Q.hi)%2
+    invTrial t Q y ((y+10*(Q.lo+b)-lo-Q.hi)/2) lo
+
+def invCells (t : Nat) (Q : Port) (y : Nat) : List InvCell :=
+  ([0,1].map (invTrial2 t Q y)).filter (invOKCheck t Q y)
+
+theorem invOKCheck_spec (t : Nat) (Q : Port) (y : Nat) (I : InvCell) :
+    invOKCheck t Q y I=true ↔ InvOK t Q y I := by
+  simp [invOKCheck]
+
+theorem invTrial_forced (t : Nat) (Q : Port) (y : Nat) (I : InvCell)
+    (h : InvOK t Q y I) : invTrial t Q y I.x I.p.lo=I := by
+  obtain ⟨hx,hc,hp,he,hH,hY,hQ⟩ := h
+  have hC : I.c=Q.hi := by
+    have H := congrArg Port.hi hQ
+    simpa [erase_hi,adv] using H
+  have hlag : (if clockVal t=1 then y-(I.x+I.p.lo)%10 else 0)=I.p.lag := by
+    by_cases hg : clockVal t=1
+    · simp [emitted,hg] at hY
+      simp [hg]
+      omega
+    · unfold erasePort at he
+      rw [if_neg hg] at he
+      have H := congrArg Port.lag he
+      simpa [hg] using H
+  cases I with
+  | mk x c p =>
+    simp [invTrial] at hC hH hlag ⊢
+    cases p with
+    | mk lo hi lag =>
+      simp at hH hlag ⊢
+      rw [←hC,hH,hlag]
+      simp
+
+
+theorem invTrial2_forced (t : Nat) (Q : Port) (y : Nat) (I : InvCell)
+    (h : InvOK t Q y I) : ∃ b∈([0,1] : List Nat), invTrial2 t Q y b=I := by
+  obtain ⟨hx,hc,hp,he,hH,hY,hQ⟩ := h
+  have hC : I.c=Q.hi := by
+    have H := congrArg Port.hi hQ
+    simpa [erase_hi,adv] using H
+  have hL : (I.x+I.p.lo)/10=Q.lo := by
+    have H := congrArg Port.lo hQ
+    simpa [erase_lo,adv] using H
+  have hlo := hp.1
+  have hhi := hp.2.1
+  have H := invTrial_forced t Q y I ⟨hx,hc,hp,he,hH,hY,hQ⟩
+  by_cases hg : clockVal t=1
+  · refine ⟨I.p.lo,by simp; omega,?_⟩
+    have hLag : (I.x+I.c)%10=Q.lag := by
+      have HH := congrArg Port.lag hQ
+      simpa [erasePort,hg,adv] using HH
+    have hrem : (Q.lag+10+I.p.lo-Q.hi)%10=(I.x+I.p.lo)%10 := by omega
+    have hX : 10*Q.lo+(I.x+I.p.lo)%10-I.p.lo=I.x := by omega
+    rw [invTrial2,if_pos hg,hrem,hX]
+    exact H
+  · refine ⟨I.p.hi,by simp; omega,?_⟩
+    have hy : (I.x+I.p.lo)%10+(I.x+I.c)%10=y := by simpa [emitted,hg] using hY
+    have hlow : (y+Q.hi)%2=I.p.lo := by omega
+    have hX : (y+10*(Q.lo+I.p.hi)-I.p.lo-Q.hi)/2=I.x := by omega
+    simp only [invTrial2,if_neg hg]
+    rw [hlow,hX]
+    exact H
+
+theorem mem_invCells (t : Nat) (Q : Port) (y : Nat) (I : InvCell) :
+    I ∈ invCells t Q y ↔ InvOK t Q y I := by
+  unfold invCells
+  constructor
+  · intro h
+    exact (invOKCheck_spec _ _ _ _).mp (List.mem_filter.mp h).2
+  · intro h
+    obtain ⟨b,hb,he⟩ := invTrial2_forced _ _ _ _ h
+    exact List.mem_filter.mpr ⟨List.mem_map.mpr ⟨b,hb,he⟩,(invOKCheck_spec _ _ _ _).mpr h⟩
+
+theorem invCells_clock (t u : Nat) (Q : Port) (y : Nat) (h : clockVal t=clockVal u) :
+    invCells t Q y=invCells u Q y := by
+  have he : invOKCheck t Q y=invOKCheck u Q y := by
+    funext I
+    apply Bool.eq_iff_iff.mpr
+    rw [invOKCheck_spec,invOKCheck_spec]
+    simp [InvOK,erasePort,emitted,h]
+  simp [invCells,invTrial2,invTrial,h,he]
+
+theorem local_inverse_degree (t y : Nat) (Q : Port)
+    (_hQ : PortOK Q) (_hy : y≤18) : (invCells t Q y).length≤2 := by
+  unfold invCells
+  exact Nat.le_trans (List.length_filter_le _ _) (by simp)
+
+#print axioms invOKCheck_spec
+#print axioms invTrial_forced
+#print axioms invTrial2_forced
+#print axioms mem_invCells
+#print axioms invCells_clock
+#print axioms local_inverse_degree
+
+structure InvColumn (n : Nat) where
+  A : Column n
+  predecessor : State n
+
+def pushCell (n : Nat) (I : InvCell) (B : InvColumn n) : InvColumn (n+1) :=
+  ⟨⟨fun j => Fin.cases I.x B.A.x j,fun j => Fin.cases I.c B.A.c j⟩,
+    fun j => Fin.cases I.p B.predecessor j⟩
+
+def pullHead (n : Nat) (B : InvColumn (n+1)) : InvCell :=
+  ⟨B.A.x 0,B.A.c 0,B.predecessor 0⟩
+def pullTail (n : Nat) (B : InvColumn (n+1)) : InvColumn n :=
+  ⟨⟨fun j => B.A.x j.succ,fun j => B.A.c j.succ⟩,fun j => B.predecessor j.succ⟩
+
+theorem push_pull (n : Nat) (B : InvColumn (n+1)) : pushCell n (pullHead n B) (pullTail n B)=B := by
+  have hx : (fun j : Fin (n+2) => Fin.cases (B.A.x 0) (fun k => B.A.x k.succ) j)=B.A.x := by
+    funext j
+    exact Fin.cases (by simp) (fun k => by simp) j
+  have hc : (fun j : Fin (n+1) => Fin.cases (B.A.c 0) (fun k => B.A.c k.succ) j)=B.A.c := by
+    funext j
+    exact Fin.cases (by simp) (fun k => by simp) j
+  have hp : (fun j : Fin (n+1) => Fin.cases (B.predecessor 0) (fun k => B.predecessor k.succ) j)=B.predecessor := by
+    funext j
+    exact Fin.cases (by simp) (fun k => by simp) j
+  cases B with
+  | mk A p =>
+    cases A
+    simp [pushCell,pullHead,pullTail,hx,hc,hp]
+
+def inverseSuffix (s : Nat) : (n : Nat) → State n → Nat → List (InvColumn n)
+  | 0,_,y => [⟨⟨fun _ => y,Fin.elim0⟩,Fin.elim0⟩]
+  | n+1,Q,y =>
+    (inverseSuffix (s+1) n (fun j => Q j.succ) y).flatMap (fun B =>
+      (invCells s (Q 0) (B.A.x 0)).map (fun I => pushCell n I B))
+
+def SuffixOK (s n : Nat) (Q : State n) (y : Nat) (B : InvColumn n) : Prop :=
+  B.A.x (Fin.last n)=y ∧ ∀ j : Fin n,
+    InvOK (s+j.val) (Q j) (B.A.x j.succ)
+      ⟨B.A.x j.castSucc,B.A.c j,B.predecessor j⟩
+
+theorem mem_inverseSuffix (s n : Nat) (Q : State n) (y : Nat) (B : InvColumn n) :
+    B∈inverseSuffix s n Q y ↔ SuffixOK s n Q y B := by
+  induction n generalizing s with
+  | zero =>
+    constructor
+    · intro h
+      simp [inverseSuffix] at h
+      subst B
+      refine ⟨rfl,fun j => Fin.elim0 j⟩
+    · intro h
+      have hx : B.A.x=(fun _ => y) := by
+        funext j
+        have he : j=Fin.last 0 := by apply Fin.ext; omega
+        rw [he]
+        exact h.1
+      have hc : B.A.c=Fin.elim0 := by funext j; exact Fin.elim0 j
+      have hp : B.predecessor=Fin.elim0 := by funext j; exact Fin.elim0 j
+      cases B with
+      | mk A p =>
+        cases A
+        simp_all [inverseSuffix]
+  | succ n ih =>
+    simp only [inverseSuffix,List.mem_flatMap,List.mem_map,mem_invCells]
+    constructor
+    · rintro ⟨C,hC,I,hI,rfl⟩
+      have HC := (ih (s+1) (fun j => Q j.succ) C).mp hC
+      refine ⟨?_,?_⟩
+      · change Fin.cases I.x C.A.x (Fin.last (n+1))=y
+        rw [show Fin.last (n+1)=(Fin.last n).succ by rfl,Fin.cases_succ]
+        exact HC.1
+      · intro j
+        refine Fin.cases ?_ (fun k => ?_) j
+        · simpa [pushCell] using hI
+        · have H := HC.2 k
+          simpa [pushCell,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using H
+    · intro h
+      refine ⟨pullTail n B,?_,pullHead n B,?_,push_pull n B⟩
+      · apply (ih (s+1) (fun j => Q j.succ) _).mpr
+        refine ⟨h.1,?_⟩
+        intro j
+        have H := h.2 j.succ
+        simpa [pullTail,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using H
+      · simpa [pullHead,pullTail] using h.2 0
+
+theorem flatMap_len_le {α β : Type} (L : List α) (f : α → List β) (k : Nat)
+    (h : ∀ x∈L,(f x).length≤k) : (L.flatMap f).length≤L.length*k := by
+  induction L with
+  | nil => simp
+  | cons a as ih =>
+    change (f a++as.flatMap f).length≤(as.length+1)*k
+    rw [List.length_append,Nat.add_mul]
+    have H := ih (fun x hx => h x (by simp [hx]))
+    have HA := h a (by simp)
+    omega
+
+theorem suffix_initial_bound (s n : Nat) (Q : State n) (y : Nat) (B : InvColumn n)
+    (hy : y≤18) (h : SuffixOK s n Q y B) : B.A.x 0≤18 := by
+  cases n with
+  | zero =>
+    have he : (0:Fin 1)=Fin.last 0 := rfl
+    rw [he,h.1]
+    exact hy
+  | succ n => exact (h.2 0).1
+
+theorem inverseSuffix_degree (s n : Nat) (Q : State n) (y : Nat) (hy : y≤18)
+    (hQ : StateOK n Q) : (inverseSuffix s n Q y).length≤2^n := by
+  induction n generalizing s with
+  | zero => simp [inverseSuffix]
+  | succ n ih =>
+    rw [inverseSuffix]
+    have h := ih (s+1) (fun j => Q j.succ) (fun j => hQ j.succ)
+    have h' := flatMap_len_le (inverseSuffix (s+1) n (fun j => Q j.succ) y)
+      (fun B => (invCells s (Q 0) (B.A.x 0)).map (fun I => pushCell n I B)) 2 (by
+        intro B hB
+        rw [List.length_map]
+        exact local_inverse_degree _ _ _ (hQ 0)
+          (suffix_initial_bound _ _ _ _ _ hy ((mem_inverseSuffix _ _ _ _ _).mp hB)))
+    rw [Nat.pow_succ]
+    omega
+
+def leftPred (s n : Nat) (Q : State n) : List (InvColumn n) :=
+  (List.range 19).flatMap (fun y => (inverseSuffix s n Q y).filter (fun B => B.A.x 0==y))
+
+theorem mem_leftPred (s n : Nat) (Q : State n) (B : InvColumn n) (hn : 0<n) :
+    B ∈ leftPred s n Q ↔
+      B.predecessor ∈ quotStates s n ∧
+      colCheck s n B.predecessor B.A=true ∧ eraseState s n (colNext n B.predecessor B.A)=Q := by
+  unfold leftPred
+  constructor
+  · intro h
+    obtain ⟨y,hy,hB⟩ := List.mem_flatMap.mp h
+    have H := List.mem_filter.mp hB
+    have HS := (mem_inverseSuffix _ _ _ _ _).mp H.1
+    have he : B.A.x 0=y := beq_iff_eq.mp H.2
+    refine ⟨?_,?_,?_⟩
+    · apply (mem_quotStates _ _ _).mpr
+      exact ⟨fun j => (HS.2 j).2.2.1,funext (fun j => (HS.2 j).2.2.2.1)⟩
+    · apply decide_eq_true
+      refine ⟨HS.1.trans he.symm,?_⟩
+      intro j
+      have HJ := HS.2 j
+      exact ⟨HJ.1,HJ.2.1,HJ.2.2.2.2.1,HJ.2.2.2.2.2.1⟩
+    · funext j
+      exact (HS.2 j).2.2.2.2.2.2
+  · rintro ⟨hp,hC,hQ⟩
+    have HP := (mem_quotStates _ _ _).mp hp
+    have HC := of_decide_eq_true hC
+    refine List.mem_flatMap.mpr ⟨B.A.x 0,?_,List.mem_filter.mpr ⟨?_,beq_iff_eq.mpr rfl⟩⟩
+    · exact List.mem_range.mpr (Nat.lt_succ_of_le (HC.2 ⟨0,hn⟩).1)
+    · apply (mem_inverseSuffix _ _ _ _ _).mpr
+      refine ⟨HC.1,?_⟩
+      intro j
+      obtain ⟨hx,hc,hh,hy⟩ := HC.2 j
+      exact ⟨hx,hc,HP.1 j,congrFun HP.2 j,hh,hy,congrFun hQ j⟩
+
+theorem leftPred_degree (s n : Nat) (Q : State n) (hQ : StateOK n Q) :
+    (leftPred s n Q).length≤19*2^n := by
+  unfold leftPred
+  have H := flatMap_len_le (List.range 19) (fun y =>
+    (inverseSuffix s n Q y).filter (fun B => B.A.x 0==y)) (2^n) (by
+      intro y hy
+      have hY := List.mem_range.mp hy
+      exact Nat.le_trans (List.length_filter_le _ _) (inverseSuffix_degree _ _ _ _ (by omega) hQ))
+  simpa using H
+
+#print axioms push_pull
+#print axioms mem_inverseSuffix
+#print axioms flatMap_len_le
+#print axioms suffix_initial_bound
+#print axioms inverseSuffix_degree
+#print axioms mem_leftPred
+#print axioms leftPred_degree
+
+theorem InvOK_clock (t u : Nat) (Q : Port) (y : Nat) (I : InvCell)
+    (h : clockVal t=clockVal u) : InvOK t Q y I ↔ InvOK u Q y I := by
+  simp [InvOK,erasePort,emitted,h]
+
+def triTarget4 : State 4 := fun j => erasePort j.val (triPort j.val)
+
+/-- All nineteen possible temporal outputs have exactly two inverse
+four-time paths at the prescribed tri seam. The source coefficient at
+the beginning of every such block is forced to sixteen. -/
+theorem tri_inverse_four_finite : ∀ y : Fin 19,
+    (inverseSuffix 0 4 triTarget4 y.val).length=2 ∧
+    ((inverseSuffix 0 4 triTarget4 y.val).all (fun B => B.A.x 0==16))=true := by decide
+
+theorem tri_inverse_four_start (y : Nat) (hy : y≤18) (B : InvColumn 4)
+    (h : SuffixOK 0 4 triTarget4 y B) : B.A.x 0=16 := by
+  have H := tri_inverse_four_finite ⟨y,by omega⟩
+  have HM := (mem_inverseSuffix _ _ _ _ _).mpr h
+  exact beq_iff_eq.mp (List.all_eq_true.mp H.2 _ HM)
+
+def triPrevSignature (B : InvColumn 4) : Prop :=
+  B.A.x 0=16 ∧ B.A.x 1=9 ∧ B.A.x 2=18 ∧ B.A.x 3=17 ∧ B.A.x 4=16 ∧
+  B.A.c 0=0 ∧ B.A.c 1=0 ∧ B.A.c 2=1 ∧ B.A.c 3=1 ∧
+  (B.predecessor 0=⟨0,1,3⟩ ∨ B.predecessor 0=⟨1,1,2⟩) ∧
+  B.predecessor 1=⟨0,0,0⟩ ∧ B.predecessor 2=⟨0,1,0⟩ ∧ B.predecessor 3=⟨1,1,0⟩
+
+def triPrevCheck (B : InvColumn 4) : Bool :=
+  @decide (triPrevSignature B) (by unfold triPrevSignature; infer_instance)
+
+theorem tri_inverse_four_closed_finite :
+    ((inverseSuffix 0 4 triTarget4 16).all triPrevCheck)=true := by decide
+
+theorem tri_inverse_four_closed (B : InvColumn 4) (h : SuffixOK 0 4 triTarget4 16 B) :
+    triPrevSignature B := by
+  have H := List.all_eq_true.mp tri_inverse_four_closed_finite _ ((mem_inverseSuffix _ _ _ _ _).mpr h)
+  unfold triPrevCheck at H
+  exact @of_decide_eq_true (triPrevSignature B) (by unfold triPrevSignature; infer_instance) H
+
+def sliceFour (n a : Nat) (ha : a+4≤n) (B : InvColumn n) : InvColumn 4 :=
+  ⟨⟨fun j => B.A.x ⟨a+j.val,by omega⟩,fun j => B.A.c ⟨a+j.val,by omega⟩⟩,
+    fun j => B.predecessor ⟨a+j.val,by omega⟩⟩
+
+theorem triPred_local_slice (q b : Nat) (hb : b<6*q) (B : InvColumn (24*q))
+    (h : B ∈ leftPred 0 (24*q) (eraseState 0 (24*q) (goalVec 0 (24*q)))) :
+    SuffixOK 0 4 triTarget4 (B.A.x ⟨4*b+4,by omega⟩) (sliceFour _ (4*b) (by omega) B) := by
+  have hn : 0<24*q := by omega
+  obtain ⟨hp,hC,hQ⟩ := (mem_leftPred _ _ _ _ hn).mp h
+  have HC := of_decide_eq_true hC
+  have HP := (mem_quotStates _ _ _).mp hp
+  refine ⟨rfl,?_⟩
+  intro j
+  let k : Fin (24*q) := ⟨4*b+j.val,by omega⟩
+  have HK := HC.2 k
+  have HE := congrFun hQ k
+  have H1 : InvOK k.val (erasePort k.val (triPort k.val))
+      (B.A.x k.succ) ⟨B.A.x k.castSucc,B.A.c k,B.predecessor k⟩ := by
+    refine ⟨HK.1,HK.2.1,HP.1 k,?_,HK.2.2.1,?_,?_⟩
+    · simpa [eraseState] using congrFun HP.2 k
+    · simpa only [Nat.zero_add] using HK.2.2.2
+    · simpa [eraseState,colNext,goalVec] using HE
+  have hm : (4*b+j.val)%4=j.val%4 := by omega
+  have hclock : clockVal k.val=clockVal j.val := by
+    unfold clockVal
+    exact congrArg (fun x : Nat => if x=0 then 1 else 0) hm
+  have htri : triPort k.val=triPort j.val := by
+    unfold triPort
+    rw [show k.val%4=j.val%4 from hm]
+  have ht : erasePort k.val (triPort k.val)=triTarget4 j := by
+    unfold triTarget4 erasePort
+    rw [hclock,htri]
+  rw [ht] at H1
+  simpa [sliceFour,k,Nat.zero_add] using (InvOK_clock _ _ _ _ _ hclock).mp H1
+
+theorem triPred_source_growth (q b : Nat) (hb : b<6*q) (B : InvColumn (24*q))
+    (h : B ∈ leftPred 0 (24*q) (eraseState 0 (24*q) (goalVec 0 (24*q)))) :
+    B.A.x ⟨4*b,by omega⟩=16 := by
+  have hn : 0<24*q := by omega
+  have HC := of_decide_eq_true ((mem_leftPred _ _ _ _ hn).mp h).2.1
+  have H := triPred_local_slice q b hb B h
+  have hy : B.A.x ⟨4*b+4,by omega⟩≤18 := by
+    by_cases hk : 4*b+4<24*q
+    · exact (HC.2 ⟨4*b+4,hk⟩).1
+    · have he : (⟨4*b+4,by omega⟩ : Fin (24*q+1))=Fin.last (24*q) := by apply Fin.ext; simp; omega
+      rw [he,HC.1]
+      exact (HC.2 ⟨0,hn⟩).1
+  exact tri_inverse_four_start _ hy _ H
+
+theorem triPred_source_signature (q b : Nat) (hb : b<6*q) (B : InvColumn (24*q))
+    (h : B ∈ leftPred 0 (24*q) (eraseState 0 (24*q) (goalVec 0 (24*q)))) :
+    triPrevSignature (sliceFour _ (4*b) (by omega) B) := by
+  have hn : 0<24*q := by omega
+  have HC := of_decide_eq_true ((mem_leftPred _ _ _ _ hn).mp h).2.1
+  have H := triPred_local_slice q b hb B h
+  have hy : B.A.x ⟨4*b+4,by omega⟩=16 := by
+    by_cases hb' : b+1<6*q
+    · have he : (⟨4*b+4,by omega⟩ : Fin (24*q+1))=⟨4*(b+1),by omega⟩ := by apply Fin.ext; change 4*b+4=4*(b+1); omega
+      rw [he]
+      exact triPred_source_growth q (b+1) hb' B h
+    · have he : (⟨4*b+4,by omega⟩ : Fin (24*q+1))=Fin.last (24*q) := by apply Fin.ext; simp; omega
+      rw [he,HC.1]
+      exact triPred_source_growth q 0 (by omega) B h
+  rw [hy] at H
+  exact tri_inverse_four_closed _ H
+
+#print axioms InvOK_clock
+#print axioms tri_inverse_four_finite
+#print axioms tri_inverse_four_start
+#print axioms tri_inverse_four_closed_finite
+#print axioms tri_inverse_four_closed
+#print axioms triPred_local_slice
+#print axioms triPred_source_growth
+#print axioms triPred_source_signature
+
+def backwardReach (s n : Nat) (p : State n) : Prop :=
+  p∈quotStates s n ∧ ∃ as : List (Column n),quotWalk s n p as=some (eraseState s n (goalVec s n))
+
+def backCutCheck (s n : Nat) (K : List (State n)) : Bool :=
+  containsState n K (eraseState s n (goalVec s n)) &&
+  K.all (fun Q => (leftPred s n Q).all (fun B => containsState n K B.predecessor)) &&
+  (quotInitial s n).all (fun p => !(containsState n K p))
+
+theorem backCut_walk (s n : Nat) (K : List (State n)) (hn : 0<n)
+    (hK : ∀ Q∈K,∀ B∈leftPred s n Q,B.predecessor∈K)
+    (as : List (Column n)) (p q : State n) (hp : p∈quotStates s n)
+    (hq : q∈K) (h : quotWalk s n p as=some q) : p∈K := by
+  induction as generalizing p with
+  | nil =>
+    have he : p=q := by simpa [quotWalk,walk,(mem_quotStates _ _ _).mp hp |>.2] using h
+    simpa [he] using hq
+  | cons A as ih =>
+    rw [quotWalk_cons,colCheck_erase] at h
+    split at h
+    next hc =>
+      let Q := eraseState s n (colNext n p A)
+      have HQ : Q∈quotStates s n := eraseState_OK _ _ _ (colNext_OK _ _ _ _ ((mem_quotStates _ _ _).mp hp).1 hc)
+      have HQK := ih Q HQ h
+      have HB : (⟨A,p⟩ : InvColumn n)∈leftPred s n Q :=
+        (mem_leftPred _ _ _ _ hn).mpr ⟨hp,hc,rfl⟩
+      exact hK Q HQK _ HB
+    next => contradiction
+
+theorem backCut_no_goal (s n : Nat) (K : List (State n)) (hn : 0<n)
+    (h : backCutCheck s n K=true) : ¬ quotReach s n (eraseState s n (goalVec s n)) := by
+  simp only [backCutCheck,Bool.and_eq_true,List.all_eq_true,containsState_spec] at h
+  rintro ⟨p,hp,as,hw⟩
+  have HP : p∈quotStates s n := by
+    obtain ⟨p0,hp0,rfl⟩ := List.mem_map.mp hp
+    exact eraseState_OK _ _ _ (initial_OK _ _ _ hp0)
+  have HK := backCut_walk _ _ _ hn h.1.2 as _ _ HP h.1.1 hw
+  have H := h.2 p hp
+  rw [(containsState_spec _ _ _).mpr HK] at H
+  contradiction
+
+theorem backCut_complete (s n : Nat) (hn : 0<n)
+    (h : ¬ quotReach s n (eraseState s n (goalVec s n))) :
+    ∃ K : List (State n),backCutCheck s n K=true := by
+  classical
+  let K := (quotStates s n).filter (fun p => decide (backwardReach s n p))
+  have hmem : ∀ p : State n,p∈K ↔ backwardReach s n p := by
+    intro p
+    simp only [K,List.mem_filter,decide_eq_true_eq]
+    exact ⟨fun H => H.2,fun H => ⟨H.1,H⟩⟩
+  refine ⟨K,?_⟩
+  simp only [backCutCheck,Bool.and_eq_true,List.all_eq_true,containsState_spec]
+  refine ⟨⟨?_,?_⟩,?_⟩
+  · apply (hmem _).mpr
+    refine ⟨eraseState_OK _ _ _ (fun j => triPort_OK _),[],?_⟩
+    simp [quotWalk,walk,eraseState_idem]
+  · intro Q hQ B hB
+    obtain ⟨_,as,hw⟩ := (hmem Q).mp hQ
+    obtain ⟨hp,hC,hNext⟩ := (mem_leftPred _ _ _ _ hn).mp hB
+    refine (hmem _).mpr ⟨hp,B.A::as,?_⟩
+    rw [quotWalk_cons,colCheck_erase,hC,hNext]
+    simpa using hw
+  · intro p hp
+    cases H : containsState n K p with
+    | false => rfl
+    | true =>
+      obtain ⟨_,as,hw⟩ := (hmem p).mp ((containsState_spec _ _ _).mp H)
+      exact False.elim (h ⟨p,hp,as,hw⟩)
+
+theorem backCut_iff (s q : Nat) (hq : 0<q) :
+    (∃ K : List (State (24*q)),backCutCheck s (24*q) K=true) ↔
+      ∀ L : LeftCap (24*q),leftCheck s (24*q) L=false := by
+  have hn : 0<24*q := by omega
+  constructor
+  · rintro ⟨K,hK⟩ L
+    cases hL : leftCheck s (24*q) L with
+    | false => rfl
+    | true => exact False.elim (backCut_no_goal _ _ _ hn hK ((quot_left_cap_iff _ _).mpr ⟨L,hL⟩))
+  · intro h
+    apply backCut_complete _ _ hn
+    intro H
+    obtain ⟨L,hL⟩ := (quot_left_cap_iff _ _).mp H
+    rw [h L] at hL
+    contradiction
+
+#print axioms backCut_walk
+#print axioms backCut_no_goal
+#print axioms backCut_complete
+#print axioms backCut_iff
+end X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.ColumnGraph.FlatLagQuotient.Inverse

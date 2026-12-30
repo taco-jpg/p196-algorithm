@@ -1,0 +1,120 @@
+import StepNToTrace
+import D11FiniteGraph
+import MultiFIFO
+
+
+
+
+namespace X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.ColumnGraph.FlatLagQuotient.Inverse.BlockLanguage
+open Agent120.Neutral LatticeBand MultiCounterJunction
+open X07UniformCentre X07ExteriorDonor X07ExteriorDonor.SplitStrip
+open X07Case14772Unit72 X07Case14772Unit72.Compact X07Case14772Unit72.Compact.Macro
+open X07Case14772Unit72.Compact.Macro.Inverse
+open X07Case14772Unit72.Compact.Macro.Reblock
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.ColumnGraph
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.ColumnGraph.FlatLagQuotient
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.ColumnGraph.FlatLagQuotient.Inverse
+set_option maxRecDepth 10000
+set_option maxHeartbeats 300000
+
+
+
+
+open MarginalPair RootOneColumnMask FirstColumnBlock FirstColumnGlue
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.RightNormalize
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.MultiCopies
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.MultiCopies.FIFO
+namespace PairBoundary
+
+/-- Original normalized right row edge, retaining the literal right
+terminal advancing port. Not the left terminal or a cyclic last row. -/
+def rightTerminalEdge {d : Nat} (i0 : Fin 6) (t : Nat) (u v : D11RowVec d) : Prop :=
+  d11RowWord v∈stepNTo t (triPort t)
+    (terminalPort i0 t (digit (runPhase i0 t))) (d11RowWord u)
+
+def rightTerminalPath {d n : Nat} (i0 : Fin 6) (s m : Nat)
+    (r : Fin (n+1)→D11RowVec d) : Prop :=
+  (d11RowWord (r (Fin.last n))++List.replicate (3*m) (label (runPhase i0 s))=
+    rp (triBody s) m++d11RowWord (r 0)) ∧
+  ∀ j : Fin n,rightTerminalEdge i0 (s+j.val) (r j.castSucc) (r j.succ)
+
+theorem rightTerminal_realize (i0 : Fin 6) (s n m d : Nat)
+    (r : Fin (n+1)→D11RowVec d) (h : rightTerminalPath i0 s m r) :
+    ∃ R : NormalRight n,normalCopiesCheck i0 s n m d R=true ∧
+      ∀ j,R.rows j=d11RowWord (r j) := by
+  have HC : ∀ j : Fin n, ∃ c : List Nat,
+      trace (s+j.val) (d11RowWord (r j.castSucc)) c (triPort (s+j.val))=
+        some (d11RowWord (r j.succ),
+          terminalPort i0 (s+j.val) (digit (runPhase i0 (s+j.val)))) := by
+    intro j
+    exact (stepNTo_trace_iff _ _ _ _ _ (fun x hx=>d11RowWord_bound _ _ hx)).mp (h.2 j)
+  let R : NormalRight n := ⟨fun j=>d11RowWord (r j),fun j=>Classical.choose (HC j)⟩
+  refine ⟨R,?_,fun j=>rfl⟩
+  apply decide_eq_true
+  exact ⟨fun j=>d11RowWord_len _,fun j=>Classical.choose_spec (HC j),h.1⟩
+
+theorem rightTerminal_project (i0 : Fin 6) (s n m d : Nat) (hn : 0<n)
+    (R : NormalRight n) (h : normalCopiesCheck i0 s n m d R=true) :
+    ∃ r : Fin (n+1)→D11RowVec d,rightTerminalPath i0 s m r ∧
+      ∀ j,R.rows j=d11RowWord (r j) := by
+  have H := of_decide_eq_true h
+  have Hbound : ∀ j : Fin (n+1),∀ x∈R.rows j,x≤18 := by
+    intro j x hx
+    by_cases hj : j.val<n
+    · let k : Fin n := ⟨j.val,hj⟩
+      have E : k.castSucc=j := Fin.ext rfl
+      have Hlag : (triPort (s+k.val)).lag<10 := (triPort_OK _).2.2
+      have Hrow := (trace_bounded_rows _ _ _ _ _ _ Hlag (H.2.1 k)).1
+      rw [E] at Hrow
+      exact Hrow x hx
+    · let k : Fin n := ⟨n-1,by omega⟩
+      have E : k.succ=j := Fin.ext (by change n-1+1=j.val; omega)
+      have Hlag : (triPort (s+k.val)).lag<10 := (triPort_OK _).2.2
+      have Hrow := (trace_bounded_rows _ _ _ _ _ _ Hlag (H.2.1 k)).2
+      rw [E] at Hrow
+      exact Hrow x hx
+  let r : Fin (n+1)→D11RowVec d :=
+    fun j=>d11WordVec d (R.rows j) (H.1 j) (Hbound j)
+  have hr : ∀ j,R.rows j=d11RowWord (r j) := fun j=>(d11WordVec_word d _ _ _).symm
+  refine ⟨r,⟨?_,?_⟩,hr⟩
+  · rw [←hr,←hr]
+    exact H.2.2
+  · intro j
+    unfold rightTerminalEdge
+    rw [←hr,←hr]
+    exact (stepNTo_trace_iff _ _ _ _ _ (Hbound j.castSucc)).mpr ⟨R.carry j,H.2.1 j⟩
+
+theorem rightTerminal_normal_iff (i0 : Fin 6) (s n m d : Nat) (hn : 0<n) :
+    (∃ R : NormalRight n,normalCopiesCheck i0 s n m d R=true) ↔
+      ∃ r : Fin (n+1)→D11RowVec d,rightTerminalPath i0 s m r := by
+  constructor
+  · rintro ⟨R,h⟩
+    obtain ⟨r,hr,_⟩ := rightTerminal_project i0 s n m d hn R h
+    exact ⟨r,hr⟩
+  · rintro ⟨r,h⟩
+    obtain ⟨R,hR,_⟩ := rightTerminal_realize i0 s n m d r h
+    exact ⟨R,hR⟩
+
+/-- Genuine original right-copy cap exists iff a finite row-vector
+path with actual terminal ports and the ORIGINAL non-cyclic FIFO
+closing equation exists. Spatial normalization width is existential. -/
+theorem rightTerminal_cap_iff (i0 : Fin 6) (s q m : Nat) (hq : 0<q) :
+    (∃ R : RightCap (24*q),rightCopiesCheck i0 s (24*q) m R=true) ↔
+      ∃ d : Nat,∃ r : Fin (24*q+1)→D11RowVec d,rightTerminalPath i0 s m r := by
+  rw [rightCopies_normal_iff]
+  constructor
+  · rintro ⟨d,R,h⟩
+    exact ⟨d,(rightTerminal_normal_iff i0 s (24*q) m d (by omega)).mp ⟨R,h⟩⟩
+  · rintro ⟨d,r,h⟩
+    exact ⟨d,(rightTerminal_normal_iff i0 s (24*q) m d (by omega)).mpr ⟨r,h⟩⟩
+
+#print axioms rightTerminal_realize
+#print axioms rightTerminal_project
+#print axioms rightTerminal_normal_iff
+#print axioms rightTerminal_cap_iff
+end PairBoundary
+end X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.ColumnGraph.FlatLagQuotient.Inverse.BlockLanguage

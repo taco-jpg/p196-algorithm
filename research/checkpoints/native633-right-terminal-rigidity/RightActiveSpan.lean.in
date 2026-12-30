@@ -1,0 +1,121 @@
+import RightTerminalWidth
+namespace X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.ColumnGraph.FlatLagQuotient.Inverse.BlockLanguage.PairBoundary
+open Agent120.Neutral LatticeBand MultiCounterJunction
+open X07UniformCentre X07Case14772Unit72.Compact X07Case14772Unit72.Compact.Macro
+open X07Case14772Unit72.Compact.Macro.Reblock
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.MultiCopies.FIFO
+set_option autoImplicit false
+
+theorem cutLead_append_active (a : Nat) (u v : List Nat)
+    (h : (cutLead a u).1 ≠ []) :
+    (cutLead a (u++v)).1=(cutLead a u).1++v := by
+  induction u with
+  | nil => exact False.elim (h rfl)
+  | cons x xs ih =>
+    by_cases hx : x=a
+    · simp [cutLead,hx] at h ⊢
+      exact ih h
+    · simp [cutLead,hx]
+
+theorem trim_append_active (a : Nat) (u v : List Nat)
+    (h : trim a v ≠ []) :
+    trim a (u++v)=u++trim a v := by
+  have h' : (cutLead a v.reverse).1 ≠ [] := by
+    intro hz
+    exact h (by simp [trim,hz])
+  simp [trim,List.reverse_append,cutLead_append_active a v.reverse u.reverse h']
+
+theorem trim_forced_suffix (a : Nat) (w : List Nat) (j : Nat)
+    (hlo : (trim a w).length≤j) (hhi : j<w.length) : w[j]?=some a := by
+  have H := congrArg (fun xs : List Nat => xs[j]?) (trim_decomp a w)
+  dsimp only at H
+  rw [List.getElem?_append_right hlo] at H
+  have hh := trim_count_length a w
+  rw [List.getElem?_replicate_of_lt (by omega)] at H
+  exact H
+
+theorem trim_triRepeat_near (a s m : Nat) (hm : 0<m) :
+    3*m-1≤(trim a (rp (triBody s) m)).length := by
+  obtain ⟨k,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hm)
+  apply Classical.byContradiction
+  intro hc
+  simp only [Nat.succ_eq_add_one] at hc
+  have h1 := trim_forced_suffix a (rp (triBody s) (k+1)) (3*k+1) (by omega)
+    (by rw [triRepeat_length]; omega)
+  have h2 := trim_forced_suffix a (rp (triBody s) (k+1)) (3*k+2) (by omega)
+    (by rw [triRepeat_length]; omega)
+  rw [triRepeat_last_indices] at h1 h2
+  exact tri_last_two_distinct s (h1.trans h2.symm)
+
+theorem trim_triRepeat_full_mask12 (a m : Nat) (hm : 0<m) (ha : a≠16) :
+    3*m≤(trim a (rp (triBody 0) m)).length := by
+  obtain ⟨k,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hm)
+  apply Classical.byContradiction
+  intro hc
+  simp only [Nat.succ_eq_add_one] at hc
+  have hh := trim_forced_suffix a (rp (triBody 0) (k+1)) (3*k+2) (by omega)
+    (by rw [triRepeat_length]; omega)
+  rw [triRepeat_last_indices] at hh
+  have hlast : (triBody 0)[2]?=some 16 := by decide +kernel
+  rw [hlast] at hh
+  exact ha (Option.some.inj hh).symm
+
+theorem rightTerminal_trim_exact {d n : Nat} (i : Fin 6) (s m : Nat)
+    (r : Fin (n+1)→D11RowVec d) (h : rightTerminalPath i s m r) :
+    let a := label (runPhase i s)
+    let w := trim a (d11RowWord (r 0))
+    trim a (d11RowWord (r (Fin.last n))) =
+      if w=[] then trim a (rp (triBody s) m) else rp (triBody s) m++w := by
+  dsimp only
+  let a := label (runPhase i s)
+  let z := d11RowWord (r (Fin.last n))
+  let x := d11RowWord (r 0)
+  let B := rp (triBody s) m
+  have he := congrArg (trim a) h.1
+  change trim a (z++List.replicate (3*m) a)=trim a (B++x) at he
+  rw [trim_append_replicate] at he
+  change trim a z=(if trim a x=[] then trim a B else B++trim a x)
+  rw [he]
+  by_cases hx : trim a x=[]
+  · rw [if_pos hx]
+    have H := trim_decomp a x
+    rw [hx,List.nil_append] at H
+    rw [H,trim_append_replicate]
+  · rw [if_neg hx,trim_append_active a B x hx]
+
+theorem rightTerminal_trim_gain {d n : Nat} (i : Fin 6) (s m : Nat)
+    (r : Fin (n+1)→D11RowVec d) (h : rightTerminalPath i s m r) (hm : 0<m) :
+    (trim (label (runPhase i s)) (d11RowWord (r 0))).length+3*m-1 ≤
+      (trim (label (runPhase i s)) (d11RowWord (r (Fin.last n)))).length := by
+  have H := rightTerminal_trim_exact i s m r h
+  dsimp only at H
+  rw [H]
+  split
+  next h => rw [h,List.length_nil,Nat.zero_add]; exact trim_triRepeat_near _ _ _ hm
+  next h => rw [List.length_append,triRepeat_length]; omega
+
+theorem rightTerminal_trim_gain_full {d n : Nat} (i : Fin 6) (m : Nat)
+    (r : Fin (n+1)→D11RowVec d) (h : rightTerminalPath i 0 m r) (hm : 0<m)
+    (hi : label (runPhase i 0)≠16) :
+    (trim (label (runPhase i 0)) (d11RowWord (r 0))).length+3*m ≤
+      (trim (label (runPhase i 0)) (d11RowWord (r (Fin.last n)))).length := by
+  have H := rightTerminal_trim_exact i 0 m r h
+  dsimp only at H
+  rw [H]
+  split
+  next h => rw [h,List.length_nil,Nat.zero_add]; exact trim_triRepeat_full_mask12 _ _ hm hi
+  next h => rw [List.length_append,triRepeat_length]; omega
+
+#print axioms cutLead_append_active
+#print axioms trim_append_active
+#print axioms trim_forced_suffix
+#print axioms trim_triRepeat_near
+#print axioms trim_triRepeat_full_mask12
+#print axioms rightTerminal_trim_exact
+#print axioms rightTerminal_trim_gain
+#print axioms rightTerminal_trim_gain_full
+end X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.ColumnGraph.FlatLagQuotient.Inverse.BlockLanguage.PairBoundary

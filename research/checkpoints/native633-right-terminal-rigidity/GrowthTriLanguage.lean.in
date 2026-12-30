@@ -1,0 +1,76 @@
+import TracePrefixInverse
+namespace X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.ColumnGraph.FlatLagQuotient.Inverse.BlockLanguage.PairBoundary
+open Agent120.Neutral LatticeBand MultiCounterJunction
+open X07UniformCentre X07Case14772Unit72.Compact X07Case14772Unit72.Compact.Macro
+open X07Case14772Unit72.Compact.Macro.Reblock
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton
+set_option autoImplicit false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 5000000
+
+def growthPorts : List Port := [⟨1,0,6⟩,⟨0,0,7⟩,⟨0,1,8⟩,⟨1,1,7⟩]
+def growthBlocks : List (List Nat) := [[0,2,7],[0,2,16],[0,11,7],[0,11,16],[9,11,7],[9,11,16]]
+
+theorem growthBlock_checked :
+    growthPorts.all (fun p => (invPrefix 0 p [7,2,9]).all
+      (fun b => decide (b.1∈growthBlocks ∧ b.2.2∈growthPorts)))=true := by decide +kernel
+
+theorem growthBlock_sound (p : Port) (hp : p∈growthPorts)
+    (b c : List Nat) (q : Port) (h : (b,c,q)∈invPrefix 0 p [7,2,9]) :
+    b∈growthBlocks ∧ q∈growthPorts := by
+  have H := List.all_eq_true.mp growthBlock_checked p hp
+  exact of_decide_eq_true (List.all_eq_true.mp H (b,c,q) h)
+
+theorem growth_dead_port : invPrefix 0 ⟨0,1,8⟩ [7,2,9]=[] := by decide +kernel
+
+/-- The block path preserves the actual entering/exiting port and literal
+source and carry block at every temporal growth predecessor cell. -/
+inductive GrowthBlockPath : Port → List (List Nat) → Port → Prop where
+  | nil (p : Port) : GrowthBlockPath p [] p
+  | cons (p r q : Port) (b c : List Nat) (bs : List (List Nat)) :
+      (b,c,r)∈invPrefix 0 p [7,2,9] → GrowthBlockPath r bs q →
+      GrowthBlockPath p (b::bs) q
+
+theorem growth_repeat_inverse (m : Nat) (p q : Port) (hp : p∈growthPorts)
+    (w c z : List Nat) (h : trace 0 w c p=some (rp [7,2,9] m++z,q)) :
+    ∃ bs r xs cs, bs.length=m ∧ GrowthBlockPath p bs r ∧
+      (∀ b∈bs,b∈growthBlocks) ∧ r∈growthPorts ∧ w=bs.flatten++xs ∧
+      trace 0 xs cs r=some (z,q) := by
+  induction m generalizing p w c with
+  | zero => exact ⟨[],p,w,c,rfl,GrowthBlockPath.nil p,by simp,hp,rfl,h⟩
+  | succ m ih =>
+    simp only [rp_succ,List.append_assoc] at h
+    obtain ⟨b,a,r,ws,ds,hm,hw,hc,ht⟩ := invPrefix_complete 0 p q [7,2,9] (rp [7,2,9] m++z) w c h
+    have H := growthBlock_sound p hp b a r hm
+    obtain ⟨bs,r',xs,cs,hlen,hpath,hbs,hp',hws,hrest⟩ := ih r H.2 ws ds ht
+    refine ⟨b::bs,r',xs,cs,by simp [hlen],GrowthBlockPath.cons p r r' b a bs hm hpath,?_,hp',?_,hrest⟩
+    · intro x hx
+      rcases List.mem_cons.mp hx with rfl|hx
+      · exact H.1
+      · exact hbs x hx
+    · simp [hw,hws,List.flatten_cons,List.append_assoc]
+
+theorem tri_growth_inverse_language (t m : Nat) (hg : t%4=0)
+    (w c z : List Nat) (q : Port)
+    (h : trace t w c (triPort t)=some (rp (triBody (t+1)) m++z,q)) :
+    ∃ bs r xs cs, bs.length=m ∧ GrowthBlockPath (triPort 0) bs r ∧
+      (∀ b∈bs,b∈growthBlocks) ∧ r∈growthPorts ∧ w=bs.flatten++xs ∧
+      trace t xs cs r=some (z,q) := by
+  have hc : clockVal t=clockVal 0 := by simp [clockVal,hg]
+  have hb : triBody (t+1)=[7,2,9] := by
+    have H : (t+1)%4=1 := by omega
+    simp [triBody,H]
+  have hp : triPort t=triPort 0 := by simp [triPort,hg]
+  rw [trace_clock_congr t 0 hc,hb,hp] at h
+  obtain ⟨bs,r,xs,cs,hl,hr,hs,hf,hw,hrest⟩ :=
+    growth_repeat_inverse m (triPort 0) q (by decide +kernel) w c z h
+  exact ⟨bs,r,xs,cs,hl,hr,hs,hf,hw,by rwa [trace_clock_congr t 0 hc]⟩
+
+#print axioms growthBlock_checked
+#print axioms growthBlock_sound
+#print axioms growth_dead_port
+#print axioms growth_repeat_inverse
+#print axioms tri_growth_inverse_language
+end X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.ColumnGraph.FlatLagQuotient.Inverse.BlockLanguage.PairBoundary

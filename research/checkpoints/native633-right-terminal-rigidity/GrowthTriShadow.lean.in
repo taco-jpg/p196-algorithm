@@ -1,0 +1,94 @@
+import RightGrowthPrefix
+namespace X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.ColumnGraph.FlatLagQuotient.Inverse.BlockLanguage.PairBoundary
+open Agent120.Neutral LatticeBand MultiCounterJunction
+open X07UniformCentre X07Case14772Unit72.Compact X07Case14772Unit72.Compact.Macro
+open X07Case14772Unit72.Compact.Macro.Reblock
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton
+set_option autoImplicit false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 5000000
+
+theorem growthFirst_zero_checked :
+    (invPrefix 0 (triPort 0) [7,2,9]).all (fun b => decide (b.1.headD 99=0))=true := by decide +kernel
+
+theorem growth_next_zero_checked :
+    growthPorts.all (fun p => (invPrefix 0 p [7,2,9]).all (fun b =>
+      if b.1.getLastD 99=7 then
+        (invPrefix 0 b.2.2 [7,2,9]).all (fun c=>decide (c.1.headD 99=0))
+      else true))=true := by decide +kernel
+
+theorem growth_first_zero (b c : List Nat) (q : Port)
+    (h : (b,c,q)∈invPrefix 0 (triPort 0) [7,2,9]) : b.headD 99=0 :=
+  of_decide_eq_true (List.all_eq_true.mp growthFirst_zero_checked _ h)
+
+theorem growth_next_zero (p r q : Port) (a b ca cb : List Nat)
+    (hp : p∈growthPorts) (ha : (a,ca,r)∈invPrefix 0 p [7,2,9])
+    (hb : (b,cb,q)∈invPrefix 0 r [7,2,9]) (he : a.getLastD 99=7) :
+    b.headD 99=0 := by
+  have H := List.all_eq_true.mp (List.all_eq_true.mp growth_next_zero_checked p hp) _ ha
+  rw [if_pos he] at H
+  exact of_decide_eq_true (List.all_eq_true.mp H _ hb)
+
+def growthLinked : List (List Nat)→Prop
+  | [] => True
+  | [_] => True
+  | a::b::bs => (a.getLastD 99=7→b.headD 99=0) ∧ growthLinked (b::bs)
+
+theorem growthPath_linked (p q : Port) (bs : List (List Nat))
+    (hp : p∈growthPorts) (h : GrowthBlockPath p bs q) : growthLinked bs := by
+  induction h with
+  | nil => trivial
+  | @cons p r q b c bs hblock hpath ih =>
+    have hp' := (growthBlock_sound p hp b c r hblock).2
+    cases hpath with
+    | nil => trivial
+    | @cons r z q b' c' bs' hblock' hpath' =>
+      exact ⟨growth_next_zero p r z b b' c c' hp hblock hblock',ih hp'⟩
+
+theorem growthPath_first_zero (q : Port) (b : List Nat) (bs : List (List Nat))
+    (h : GrowthBlockPath (triPort 0) (b::bs) q) : b.headD 99=0 := by
+  cases h with
+  | cons _ _ _ _ _ _ hc _ => exact growth_first_zero _ _ _ hc
+
+theorem growthBlock_shadow_checked :
+    growthBlocks.all (fun b=>decide (b.map (fun x=>x%9)=[0,2,7]))=true := by decide +kernel
+
+theorem growthBlock_shadow (b : List Nat) (h : b∈growthBlocks) :
+    b.map (fun x=>x%9)=[0,2,7] :=
+  of_decide_eq_true (List.all_eq_true.mp growthBlock_shadow_checked b h)
+
+theorem growthBlocks_shadow (bs : List (List Nat)) (h : ∀ b∈bs,b∈growthBlocks) :
+    bs.flatten.map (fun x=>x%9)=rp [0,2,7] bs.length := by
+  induction bs with
+  | nil => rfl
+  | cons b bs ih =>
+    simp only [List.flatten_cons,List.map_append,List.length_cons,rp_succ]
+    rw [growthBlock_shadow b (h b (by simp)),ih (fun x hx=>h x (by simp [hx]))]
+
+theorem rightTerminal_last_growth_shadow {d : Nat} (i : Fin 6) (q m : Nat)
+    (r : Fin (24*q+1)→D11RowVec d) (h : rightTerminalPath i 0 m r)
+    (hq : 0<q) (hd : 3*m≤d) :
+    ∃ bs p xs, bs.length=m ∧ GrowthBlockPath (triPort 0) bs p ∧
+      growthLinked bs ∧ (∀ b rest,bs=b::rest→b.headD 99=0) ∧
+      d11RowWord (r ⟨24*q-4,by omega⟩)=bs.flatten++xs ∧
+      bs.flatten.map (fun x=>x%9)=rp [0,2,7] m := by
+  obtain ⟨bs,p,xs,hl,hpath,hbs,hp,hw⟩ := rightTerminal_last_growth_language i q m r h hq hd
+  refine ⟨bs,p,xs,hl,hpath,growthPath_linked _ _ _ (by decide +kernel) hpath,?_,hw,?_⟩
+  · intro b rest he
+    rw [he] at hpath
+    exact growthPath_first_zero _ _ _ hpath
+  · rw [growthBlocks_shadow bs hbs,hl]
+
+#print axioms growthFirst_zero_checked
+#print axioms growth_next_zero_checked
+#print axioms growth_first_zero
+#print axioms growth_next_zero
+#print axioms growthPath_linked
+#print axioms growthPath_first_zero
+#print axioms growthBlock_shadow_checked
+#print axioms growthBlock_shadow
+#print axioms growthBlocks_shadow
+#print axioms rightTerminal_last_growth_shadow
+end X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.ColumnGraph.FlatLagQuotient.Inverse.BlockLanguage.PairBoundary

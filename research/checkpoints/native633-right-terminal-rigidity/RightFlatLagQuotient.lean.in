@@ -1,0 +1,355 @@
+import FlatLagQuotient
+import MultiFIFO
+namespace X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.MultiCopies.FIFO.FlatLagQuotient
+open Agent120.Neutral LatticeBand MultiCounterJunction
+open X07UniformCentre X07ExteriorDonor X07ExteriorDonor.SplitStrip
+open X07Case14772Unit72 X07Case14772Unit72.Compact X07Case14772Unit72.Compact.Macro
+open X07Case14772Unit72.Compact.Macro.Inverse
+open X07Case14772Unit72.Compact.Macro.Reblock X07Case14772Unit72.Compact.Macro.Reblock.CanonicalCharge
+open X07Case14772Unit72.Compact.Macro.VariablePeriod
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.RightNormalize
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.ColumnGraph
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.ColumnGraph.FlatLagQuotient
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.RightGraph
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.MultiCopies
+open X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.MultiCopies.FIFO
+set_option maxRecDepth 10000
+set_option maxHeartbeats 5000000
+
+def eraseRight (s n : Nat) (p : RState n) : RState n :=
+  ⟨eraseState s n p.ports,p.fifo⟩
+
+theorem eraseRight_idem (s n : Nat) (p : RState n) :
+    eraseRight s n (eraseRight s n p)=eraseRight s n p := by
+  simp [eraseRight,eraseState_idem]
+
+theorem multiColCheck_erase (s n : Nat) (p : RState n) (A : Column n) :
+    multiColCheck s n (eraseRight s n p) A=multiColCheck s n p A := by
+  simp [multiColCheck,eraseRight,eraseState,erase_hi,emit_erase]
+
+theorem rightColNext_erase (s n : Nat) (p : RState n) (A : Column n) :
+    rightColNext n (eraseRight s n p) A=rightColNext n p A := by
+  simp [rightColNext,eraseRight,colNext_erase]
+
+theorem multiWalk_erase_nonempty (s n : Nat) (p : RState n) (A : Column n) (as : List (Column n)) :
+    multiWalk s n (eraseRight s n p) (A::as)=multiWalk s n p (A::as) := by
+  simp [multiWalk,multiColCheck_erase,rightColNext_erase]
+
+theorem multiWalk_append (s n : Nat) (p q r : RState n) (as bs : List (Column n))
+    (h1 : multiWalk s n p as=some q) (h2 : multiWalk s n q bs=some r) :
+    multiWalk s n p (as++bs)=some r := by
+  induction as generalizing p with
+  | nil =>
+    have he : p=q := Option.some.inj h1
+    subst p
+    exact h2
+  | cons A as ih =>
+    simp only [multiWalk] at h1
+    split at h1
+    next hc => simpa [multiWalk,hc] using ih _ h1
+    next => contradiction
+
+def multiQuotWalk (s n : Nat) (p : RState n) (as : List (Column n)) : Option (RState n) :=
+  (multiWalk s n p as).map (eraseRight s n)
+
+theorem multiQuotWalk_erase (s n : Nat) (p : RState n) (as : List (Column n)) :
+    multiQuotWalk s n (eraseRight s n p) as=multiQuotWalk s n p as := by
+  cases as with
+  | nil => simp [multiQuotWalk,multiWalk,eraseRight_idem]
+  | cons A as => simp [multiQuotWalk,multiWalk_erase_nonempty]
+
+theorem multiQuotWalk_cons (s n : Nat) (p : RState n) (A : Column n) (as : List (Column n)) :
+    multiQuotWalk s n p (A::as)=
+      if multiColCheck s n (eraseRight s n p) A then
+        multiQuotWalk s n (eraseRight s n (rightColNext n p A)) as
+      else none := by
+  rw [multiColCheck_erase,multiQuotWalk_erase]
+  unfold multiQuotWalk
+  simp only [multiWalk]
+  split <;> rfl
+
+def centerColumn (i0 : Fin 6) (s n : Nat) : Column n :=
+  ⟨fun j => label (runPhase i0 (s+j.val)),fun j => label (runPhase i0 (s+j.val))/10⟩
+
+theorem center_fifo_head (d m : Nat) (hm : 0<m) :
+    (List.replicate (3*m) d).headD 0=d := by
+  have he : 3*m=(3*m-1)+1 := by omega
+  rw [he,List.replicate_succ]
+  rfl
+
+theorem center_fifo_shift (d m : Nat) (hm : 0<m) :
+    (List.replicate (3*m) d).tail++[d]=List.replicate (3*m) d := by
+  have he : 3*m=(3*m-1)+1 := by omega
+  rw [he,List.replicate_succ]
+  change List.replicate (3*m-1) d++[d]=d::List.replicate (3*m-1) d
+  rw [←List.replicate_succ',List.replicate_succ]
+
+theorem center_multiColCheck (i0 : Fin 6) (s q m : Nat) (hm : 0<m) :
+    multiColCheck s (24*q) (multiGoal i0 s (24*q) m) (centerColumn i0 s (24*q))=true := by
+  apply decide_eq_true
+  refine ⟨?_,?_,?_⟩
+  · simp [multiGoal]
+    omega
+  · change label (runPhase i0 (s+24*q))=(List.replicate (3*m) (label (runPhase i0 s))).headD 0
+    rw [phase_periodic_mul,center_fifo_head _ _ hm]
+  · intro j
+    have hk := phase_bounds (runPhase i0 (s+j.val))
+    have he : ∀ i : Fin 6, (label i+label i/10)/10=label i/10 := by decide
+    refine ⟨hk.1,hk.2,he _,?_⟩
+    have H := (unit_step_at i0 (s+j.val) (digit (runPhase i0 (s+j.val))) (fun _ => rfl)).2
+    simpa [centerColumn,multiGoal,rightGoal,Nat.add_assoc] using H
+
+theorem center_multiColNext (i0 : Fin 6) (s q m : Nat) (hm : 0<m) :
+    rightColNext (24*q) (multiGoal i0 s (24*q) m) (centerColumn i0 s (24*q))=
+      multiGoal i0 s (24*q) m := by
+  have hports : (rightColNext (24*q) (multiGoal i0 s (24*q) m) (centerColumn i0 s (24*q))).ports=
+      (multiGoal i0 s (24*q) m).ports := by
+    funext j
+    exact (unit_step_at i0 (s+j.val) (digit (runPhase i0 (s+j.val))) (fun _ => rfl)).1
+  have hqueue : (rightColNext (24*q) (multiGoal i0 s (24*q) m) (centerColumn i0 s (24*q))).fifo=
+      (multiGoal i0 s (24*q) m).fifo := by
+    simpa [rightColNext,multiGoal,centerColumn] using center_fifo_shift (label (runPhase i0 s)) m hm
+  generalize hr : rightColNext (24*q) (multiGoal i0 s (24*q) m) (centerColumn i0 s (24*q))=r at *
+  generalize hp : multiGoal i0 s (24*q) m=p at *
+  cases r; cases p; simp_all
+
+/-- One extra physical center-unit column restores the precise flat
+lags at the terminal cap, while its all-unit FIFO remains unchanged. -/
+theorem restore_right_goal (i0 : Fin 6) (s q m : Nat) (hm : 0<m) (p : RState (24*q))
+    (h : eraseRight s (24*q) p=eraseRight s (24*q) (multiGoal i0 s (24*q) m)) :
+    multiWalk s (24*q) p [centerColumn i0 s (24*q)]=some (multiGoal i0 s (24*q) m) := by
+  rw [←multiWalk_erase_nonempty,h,multiWalk_erase_nonempty]
+  simp [multiWalk,center_multiColCheck _ _ _ _ hm,center_multiColNext _ _ _ _ hm]
+
+def multiQuotReach (s n m : Nat) (p : RState n) : Prop :=
+  ∃ as : List (Column n),multiQuotWalk s n (eraseRight s n (multiStart s n m)) as=some p
+
+theorem multiQuot_goal_iff (i0 : Fin 6) (s q m : Nat) (hm : 0<m) :
+    multiQuotReach s (24*q) m (eraseRight s (24*q) (multiGoal i0 s (24*q) m)) ↔
+      multiReach s (24*q) m (multiGoal i0 s (24*q) m) := by
+  constructor
+  · rintro ⟨as,hw⟩
+    rw [multiQuotWalk_erase] at hw
+    unfold multiQuotWalk at hw
+    cases hW : multiWalk s (24*q) (multiStart s (24*q) m) as with
+    | none => simp [hW] at hw
+    | some p =>
+      have h : eraseRight s (24*q) p=eraseRight s (24*q) (multiGoal i0 s (24*q) m) := by
+        simpa [hW] using hw
+      exact ⟨as++[centerColumn i0 s (24*q)],multiWalk_append _ _ _ _ _ _ _ hW (restore_right_goal _ _ _ _ hm _ h)⟩
+  · rintro ⟨as,hw⟩
+    refine ⟨as,?_⟩
+    rw [multiQuotWalk_erase]
+    simp [multiQuotWalk,hw]
+
+theorem multiQuot_right_cap_iff (i0 : Fin 6) (s q m : Nat) (hm : 0<m) :
+    multiQuotReach s (24*q) m (eraseRight s (24*q) (multiGoal i0 s (24*q) m)) ↔
+      ∃ R : RightCap (24*q),rightCopiesCheck i0 s (24*q) m R=true := by
+  rw [multiQuot_goal_iff _ _ _ _ hm,multiReach_goal_iff _ _ _ _ hm]
+
+#print axioms eraseRight_idem
+#print axioms multiColCheck_erase
+#print axioms rightColNext_erase
+#print axioms multiWalk_erase_nonempty
+#print axioms multiWalk_append
+#print axioms multiQuotWalk_erase
+#print axioms multiQuotWalk_cons
+#print axioms center_fifo_head
+#print axioms center_fifo_shift
+#print axioms center_multiColCheck
+#print axioms center_multiColNext
+#print axioms restore_right_goal
+#print axioms multiQuot_goal_iff
+#print axioms multiQuot_right_cap_iff
+
+def quotRightStates (s n d : Nat) : List (RState n) :=
+  (quotStates s n).flatMap (fun p => (queuesOf d).map (fun Q => ⟨p,Q⟩))
+
+theorem mem_quotRightStates (s n d : Nat) (p : RState n) :
+    p ∈ quotRightStates s n d ↔ MultiOK n d p ∧ eraseRight s n p=p := by
+  unfold quotRightStates MultiOK
+  simp only [List.mem_flatMap,List.mem_map,mem_quotStates,mem_queuesOf]
+  constructor
+  · rintro ⟨v,⟨hv,he⟩,Q,hQ,rfl⟩
+    exact ⟨⟨hv,hQ⟩,by simp [eraseRight,he]⟩
+  · intro H
+    refine ⟨p.ports,⟨H.1.1,?_⟩,p.fifo,H.1.2,by cases p; rfl⟩
+    exact congrArg RState.ports H.2
+
+theorem quotRightStates_length (s q m : Nat) :
+    (quotRightStates s (24*q) (3*m)).length=2560^(6*q)*19^(3*m) := by
+  unfold quotRightStates
+  rw [flatMap_length_const _ _ (queuesOf (3*m)).length (by intro p; simp),
+    quotStates_len_period,queuesOf_length]
+
+theorem eraseRight_finite (s n d : Nat) (p : RState n) (hp : MultiOK n d p) :
+    eraseRight s n p ∈ quotRightStates s n d := by
+  apply (mem_quotRightStates _ _ _ _).mpr
+  exact ⟨⟨fun j => erasePort_OK _ _ (hp.1 j),hp.2⟩,eraseRight_idem _ _ _⟩
+
+theorem multiQuotReach_finite (s n m : Nat) (p : RState n) (hn : 0<n) (h : multiQuotReach s n m p) :
+    p ∈ quotRightStates s n (3*m) := by
+  obtain ⟨as,hw⟩ := h
+  rw [multiQuotWalk_erase] at hw
+  unfold multiQuotWalk at hw
+  cases hW : multiWalk s n (multiStart s n m) as with
+  | none => simp [hW] at hw
+  | some z =>
+    have he : eraseRight s n z=p := by simpa [hW] using hw
+    rw [←he]
+    exact eraseRight_finite _ _ _ _ (multiWalk_OK _ _ _ _ _ _ hn (multiStart_OK _ _ _) hW)
+
+def multiQuotOutgoing (s n : Nat) (p : RState n) : List (Column n × RState n) :=
+  ((compressedColumns s n p.ports).filter (multiColCheck s n p)).map
+    (fun A => (A,eraseRight s n (rightColNext n p A)))
+
+theorem mem_multiQuotOutgoing (s n : Nat) (p q : RState n) (A : Column n) (hn : 0<n) :
+    (A,q) ∈ multiQuotOutgoing s n p ↔ multiColCheck s n p A=true ∧
+      eraseRight s n (rightColNext n p A)=q := by
+  unfold multiQuotOutgoing
+  constructor
+  · intro h
+    obtain ⟨B,hB,hEq⟩ := List.mem_map.mp h
+    have hh := List.mem_filter.mp hB
+    rcases Prod.mk.inj hEq with ⟨rfl,hq⟩
+    exact ⟨hh.2,hq⟩
+  · intro h
+    exact List.mem_map.mpr ⟨A,List.mem_filter.mpr ⟨multi_mem_compressed _ _ _ _ hn h.1,h.1⟩,
+      by rw [h.2]⟩
+
+theorem multiQuotWalk_snoc (s n : Nat) (as : List (Column n)) (p q : RState n) (A : Column n)
+    (hw : multiQuotWalk s n p as=some q) (hA : multiColCheck s n q A=true) :
+    multiQuotWalk s n p (as++[A])=some (eraseRight s n (rightColNext n q A)) := by
+  unfold multiQuotWalk at hw ⊢
+  cases hW : multiWalk s n p as with
+  | none => simp [hW] at hw
+  | some z =>
+    have he : eraseRight s n z=q := by simpa [hW] using hw
+    rw [←he,multiColCheck_erase] at hA
+    rw [←he,rightColNext_erase]
+    rw [multiWalk_snoc _ _ _ _ _ _ hW hA]
+    rfl
+
+def multiQuotCutCheck (i0 : Fin 6) (s n m : Nat) (K : List (RState n)) : Bool :=
+  containsRight n K (eraseRight s n (multiStart s n m)) &&
+  K.all (fun p => (multiQuotOutgoing s n p).all (fun e => containsRight n K e.2)) &&
+  !(containsRight n K (eraseRight s n (multiGoal i0 s n m)))
+
+theorem multiQuotWalk_cut (s n : Nat) (K : List (RState n)) (hn : 0<n)
+    (hK : ∀ p∈K,∀ e∈multiQuotOutgoing s n p,e.2∈K)
+    (as : List (Column n)) (p q : RState n) (hp : p∈K)
+    (hpErase : eraseRight s n p=p)
+    (h : multiQuotWalk s n p as=some q) : q∈K := by
+  induction as generalizing p with
+  | nil =>
+    have he : p=q := by simpa [multiQuotWalk,multiWalk,hpErase] using h
+    simpa [←he] using hp
+  | cons A as ih =>
+    rw [multiQuotWalk_cons,multiColCheck_erase] at h
+    split at h
+    next hc =>
+      have he : (A,eraseRight s n (rightColNext n p A)) ∈ multiQuotOutgoing s n p :=
+        (mem_multiQuotOutgoing _ _ _ _ _ hn).mpr ⟨hc,rfl⟩
+      exact ih _ (hK p hp _ he) (eraseRight_idem _ _ _) h
+    next => contradiction
+
+theorem multiQuotCut_no_goal (i0 : Fin 6) (s n m : Nat) (K : List (RState n)) (hn : 0<n)
+    (h : multiQuotCutCheck i0 s n m K=true) :
+    ¬ multiQuotReach s n m (eraseRight s n (multiGoal i0 s n m)) := by
+  simp only [multiQuotCutCheck,Bool.and_eq_true,List.all_eq_true,containsRight_spec] at h
+  rintro ⟨as,hw⟩
+  have H := multiQuotWalk_cut s n K hn h.1.2 as _ _ h.1.1 (eraseRight_idem _ _ _) hw
+  have H' := (containsRight_spec _ _ _).mpr H
+  have Hn := h.2
+  rw [H'] at Hn
+  contradiction
+
+theorem multiQuotCut_complete (i0 : Fin 6) (s n m : Nat) (hn : 0<n)
+    (h : ¬ multiQuotReach s n m (eraseRight s n (multiGoal i0 s n m))) :
+    ∃ K : List (RState n),multiQuotCutCheck i0 s n m K=true := by
+  classical
+  let K := (quotRightStates s n (3*m)).filter (fun p => decide (multiQuotReach s n m p))
+  have hmem : ∀ p : RState n,p∈K ↔ multiQuotReach s n m p := by
+    intro p
+    simp only [K,List.mem_filter,decide_eq_true_eq]
+    exact ⟨fun H => H.2,fun H => ⟨multiQuotReach_finite _ _ _ _ hn H,H⟩⟩
+  refine ⟨K,?_⟩
+  simp only [multiQuotCutCheck,Bool.and_eq_true,List.all_eq_true,containsRight_spec]
+  refine ⟨⟨(hmem _).mpr ⟨[],by simp [multiQuotWalk,multiWalk,eraseRight_idem]⟩,?_⟩,?_⟩
+  · intro p hp e he
+    obtain ⟨as,hw⟩ := (hmem p).mp hp
+    rcases e with ⟨A,q⟩
+    have H := (mem_multiQuotOutgoing _ _ _ _ _ hn).mp he
+    apply (hmem q).mpr
+    exact ⟨as++[A],by rw [←H.2]; exact multiQuotWalk_snoc _ _ _ _ _ _ hw H.1⟩
+  · cases H : containsRight n K (eraseRight s n (multiGoal i0 s n m)) with
+    | false => rfl
+    | true => exact False.elim (h ((hmem _).mp ((containsRight_spec _ _ _).mp H)))
+
+theorem multiQuotCut_iff (i0 : Fin 6) (s q m : Nat) (hq : 0<q) (hm : 0<m) :
+    (∃ K : List (RState (24*q)),multiQuotCutCheck i0 s (24*q) m K=true) ↔
+      ∀ R : RightCap (24*q),rightCopiesCheck i0 s (24*q) m R=false := by
+  have hn : 0<24*q := by omega
+  constructor
+  · rintro ⟨K,hK⟩ R
+    cases hR : rightCopiesCheck i0 s (24*q) m R with
+    | false => rfl
+    | true =>
+      exact False.elim (multiQuotCut_no_goal _ _ _ _ _ hn hK ((multiQuot_right_cap_iff _ _ _ _ hm).mpr ⟨R,hR⟩))
+  · intro h
+    apply multiQuotCut_complete _ _ _ _ hn
+    intro H
+    obtain ⟨R,hR⟩ := (multiQuot_right_cap_iff _ _ _ _ hm).mp H
+    rw [h R] at hR
+    contradiction
+
+theorem quot_pair_iff (i0 : Fin 6) (s q m : Nat) (hm : 0<m) (hstock : m≤q) :
+    (quotReach s (24*q) (eraseState s (24*q) (goalVec s (24*q))) ∧
+     multiQuotReach s (24*q) m (eraseRight s (24*q) (multiGoal i0 s (24*q) m))) ↔
+      ∃ L : LeftCap (24*q),∃ R : RightCap (24*q),joinCopiesCheck i0 s q m L R=true := by
+  rw [quot_left_goal_iff,multiQuot_goal_iff _ _ _ _ hm,multi_graph_pair_iff _ _ _ _ hm hstock]
+
+theorem quot_triple_seed (i0 : Fin 6) (s : Nat)
+    (hL : quotReach s 72 (eraseState s 72 (goalVec s 72)))
+    (hR : multiQuotReach s 72 3 (eraseRight s 72 (multiGoal i0 s 72 3))) :
+    ∃ x : Nat,Lychrel 10 x :=
+  triple_graph_pair_seed i0 s ((quot_left_goal_iff s 3).mp hL) ((multiQuot_goal_iff i0 s 3 3 (by decide)).mp hR)
+
+#print axioms mem_quotRightStates
+#print axioms quotRightStates_length
+#print axioms eraseRight_finite
+#print axioms multiQuotReach_finite
+#print axioms mem_multiQuotOutgoing
+#print axioms multiQuotWalk_snoc
+#print axioms multiQuotWalk_cut
+#print axioms multiQuotCut_no_goal
+#print axioms multiQuotCut_complete
+#print axioms multiQuotCut_iff
+#print axioms quot_pair_iff
+#print axioms quot_triple_seed
+
+theorem multiQuot_path_lift (i0 : Fin 6) (s q m : Nat) (hm : 0<m) (p : RState (24*q))
+    (as : List (Column (24*q)))
+    (h : multiQuotWalk s (24*q) (eraseRight s (24*q) p) as=
+      some (eraseRight s (24*q) (multiGoal i0 s (24*q) m))) :
+    multiWalk s (24*q) p (as++[centerColumn i0 s (24*q)])=some (multiGoal i0 s (24*q) m) := by
+  rw [multiQuotWalk_erase] at h
+  unfold multiQuotWalk at h
+  cases hW : multiWalk s (24*q) p as with
+  | none => simp [hW] at h
+  | some z =>
+    have he : eraseRight s (24*q) z=eraseRight s (24*q) (multiGoal i0 s (24*q) m) := by simpa [hW] using h
+    exact multiWalk_append _ _ _ _ _ _ _ hW (restore_right_goal _ _ _ _ hm _ he)
+
+theorem multiQuot_reduction_factor (s q m : Nat) :
+    (multiStates (24*q) (3*m)).length=(quotRightStates s (24*q) (3*m)).length*10^(18*q) := by
+  rw [multiStates_length,←states_length,quot_reduction_factor s q,quotStates_len_period,quotRightStates_length]
+  ac_rfl
+
+#print axioms multiQuot_path_lift
+#print axioms multiQuot_reduction_factor
+end X07Case14772Unit72.Compact.Macro.Reblock.InfiniteFront.LocalRule.Singleton.Coupling.MultiCopies.FIFO.FlatLagQuotient
