@@ -1,0 +1,585 @@
+{
+  "schema": "P196_STD2_COMPLETE_CONTROL_CONFIG_WORKFLOW_INVERSE_V1",
+  "status": "UNACTIVATED_EXACT_SUCCESSOR_NO_EXECUTION",
+  "predecessor": {
+    "controller": {
+      "git_blob": "cff9c72ee5b89a7b70d8d8039fc66226ff450250",
+      "bytes": 12722,
+      "sha256": "2da30c75efa21882b4305ef7feccc33c35bf4ca67c19ee97240ffec027523008"
+    },
+    "config": {
+      "git_blob": "df0847b1e68bc552e483fc9eb85b56c8a6ba10f1",
+      "bytes": 3611,
+      "sha256": "884b7e0a55aa206e7eb1ec2cb08e01823106d90821385686bdd1d377fc5bbc71"
+    },
+    "workflow": {
+      "git_blob": "194c857355875137ca3fb0f42c264e4caba2aacf",
+      "bytes": 1190,
+      "sha256": "48a89f0a358291298668751a6e18c4c27704bd7fd3492f497238fe4040bfbbae"
+    },
+    "original_record": {
+      "git_blob": "0cccbd8d00cbbd8260e1db6c814bd3d9fbeab98a",
+      "bytes": 4866,
+      "sha256": "1a60bb15621e4b0fcac784078b95e2471816a6600f8034faf04ff5bc775e7c64"
+    }
+  },
+  "current": {
+    "controller": {
+      "git_blob": "decd8c75cddaf631b801867c81981396de0c737b",
+      "bytes": 15376,
+      "sha256": "7a98e0c0ace5a7b9a71d4143c7972f3b6fb8e4a3bbcc4ea4b70907bb9930bea7"
+    },
+    "config": {
+      "git_blob": "ad266210b55bcda3ef296180ffb64ae489615bec",
+      "bytes": 5939,
+      "sha256": "46aaa48253b22225c1276b2bcae1f160d2aeb25a517556e3f566fab09122a0d0"
+    },
+    "workflow": {
+      "git_blob": "5c1e2ad767f6d4ca4b321f98d1ebb3dea2eae438",
+      "bytes": 1192,
+      "sha256": "117004b224bbf48e887be0fe7a844883a28a35d83069fd7c685e9dd7c598b64c"
+    }
+  },
+  "controller": {
+    "before": "#!/usr/bin/env python3\n\"\"\"One separately reserved Std-only Lean original; no project-provider restoration.\"\"\"\nimport base64, hashlib, json, os, pathlib, re, resource, shutil, signal\nimport subprocess, sys, tarfile, time, urllib.error, urllib.request\n\nCONFIG_PIN = {\"git_blob\":\"df0847b1e68bc552e483fc9eb85b56c8a6ba10f1\",\"bytes\":3611,\"sha256\":\"884b7e0a55aa206e7eb1ec2cb08e01823106d90821385686bdd1d377fc5bbc71\"}\nREPOSITORY = \"taco-jpg/p196-algorithm\"\nRESULT_CLASS = \"STOCK_LEAN_SOURCE_AND_AXIOM_VERIFICATION_ONLY\"\nTASK = \"root494839-std1-4120c9b-original1\"\nHERE = pathlib.Path(__file__).resolve().parent\nOUT = pathlib.Path(os.environ[\"RUNNER_TEMP\"]) / (\"p196-root494839-std1-\" + os.environ[\"GITHUB_RUN_ID\"])\nSOURCE_ENTERED = False\nREMOTE = {}\nTOKEN = os.environ.get(\"GITHUB_TOKEN\", \"\")\n\ndef require(ok, message):\n    if not ok:\n        raise RuntimeError(message)\n\ndef identity(data):\n    return {\"git_blob\": hashlib.sha1(b\"blob \" + str(len(data)).encode() + b\"\\0\" + data).hexdigest(),\n            \"bytes\": len(data), \"sha256\": hashlib.sha256(data).hexdigest()}\n\ndef checked(data, pin, label):\n    actual = identity(data)\n    require(all(actual[k] == v for k, v in pin.items() if k in actual), label + \" identity\")\n    return data\n\ndef save(name, value):\n    raw = (json.dumps(value, indent=2, sort_keys=True) + \"\\n\").encode()\n    path = OUT / name\n    with path.open(\"xb\") as f:\n        f.write(raw)\n        f.flush()\n        os.fsync(f.fileno())\n    return raw\n\ndef api(method, path, payload=None):\n    require(TOKEN and path.startswith(\"/repos/\" + REPOSITORY + \"/git/blobs\"), \"Repository blob API scope\")\n    headers = {\"Accept\": \"application/vnd.github+json\",\n               \"Authorization\": \"Bearer \" + TOKEN, \"User-Agent\": TASK,\n               \"X-GitHub-Api-Version\": \"2022-11-28\"}\n    body = None if payload is None else json.dumps(payload).encode()\n    req = urllib.request.Request(\"https://api.github.com\" + path, data=body, headers=headers, method=method)\n    with urllib.request.urlopen(req, timeout=120) as response:\n        return json.load(response)\n\ndef publish(name, data):\n    require(len(data) <= 64 * 1024**2, \"Bounded evidence blob\")\n    pin = identity(data)\n    print(\"P196_STOCK_BLOB_PLAN \" + json.dumps({\"path\": name, **pin}), flush=True)\n    if pin[\"git_blob\"] not in REMOTE:\n        path = \"/repos/\" + REPOSITORY + \"/git/blobs/\" + pin[\"git_blob\"]\n        try:\n            result = api(\"GET\", path)\n        except urllib.error.HTTPError as exc:\n            if exc.code != 404:\n                raise\n            result = api(\"POST\", \"/repos/\" + REPOSITORY + \"/git/blobs\",\n                         {\"content\": base64.b64encode(data).decode(), \"encoding\": \"base64\"})\n            require(result.get(\"sha\") == pin[\"git_blob\"], \"Created immutable blob identity\")\n            result = api(\"GET\", path)\n        require(result.get(\"sha\") == pin[\"git_blob\"] and result.get(\"encoding\") == \"base64\",\n                \"Remote evidence blob metadata\")\n        received = base64.b64decode(\"\".join(result[\"content\"].split()), validate=True)\n        checked(received, pin, \"Remote evidence readback\")\n        REMOTE[pin[\"git_blob\"]] = pin\n    return {\"path\": name, **pin}\n\ndef download_runtime(runtime):\n    archive = OUT / \"runtime.tar.zst\"\n    req = urllib.request.Request(runtime[\"official_url\"], headers={\"User-Agent\": TASK})\n    total, h = 0, hashlib.sha256()\n    with urllib.request.urlopen(req, timeout=120) as response, archive.open(\"xb\") as f:\n        while True:\n            block = response.read(1024 * 1024)\n            if not block:\n                break\n            total += len(block)\n            require(total <= runtime[\"archive\"][\"bytes\"], \"Runtime download bound\")\n            h.update(block)\n            f.write(block)\n        f.flush()\n        os.fsync(f.fileno())\n    require(total == runtime[\"archive\"][\"bytes\"] and h.hexdigest() == runtime[\"archive\"][\"sha256\"],\n            \"Exact official Lean archive\")\n    dest = OUT / \"runtime\"\n    dest.mkdir()\n    p = subprocess.Popen([\"zstd\", \"-d\", \"-q\", \"-c\", str(archive)], stdout=subprocess.PIPE)\n    try:\n        with tarfile.open(fileobj=p.stdout, mode=\"r|\") as tf:\n            tf.extractall(dest, filter=\"data\")\n    finally:\n        p.stdout.close()\n    require(p.wait() == 0, \"Runtime decompression\")\n    lean = dest / \"lean-4.19.0-linux/bin/lean\"\n    checked(lean.read_bytes(), runtime[\"executable\"], \"Official Lean executable\")\n    require((dest / \"lean-4.19.0-linux/lib/lean/Std.olean\").is_file(), \"Official Std module\")\n    archive.unlink()\n    return lean\n\ndef parse_axioms(text, expected):\n    pattern = re.compile(r\"'([^']+)'\\s+(?:depends on axioms:\\s*\\[([^\\]]*)\\]|does not depend on any axioms)\", re.S)\n    rows = []\n    for match in pattern.finditer(text):\n        axioms = [] if match.group(2) is None else [x.strip() for x in match.group(2).split(\",\") if x.strip()]\n        rows.append({\"declaration\": match.group(1), \"axioms\": axioms})\n    require([x[\"declaration\"] for x in rows] == expected, \"Complete ordered axiom reports\")\n    require(all(set(x[\"axioms\"]) <= {\"propext\", \"Classical.choice\", \"Quot.sound\"} for x in rows),\n            \"No unapproved axiom\")\n    require(\"sorryAx\" not in text, \"No admitted proof\")\n    return rows\n\ndef main():\n    global SOURCE_ENTERED\n    OUT.mkdir(exist_ok=False)\n    require(os.environ.get(\"GITHUB_REPOSITORY\") == REPOSITORY, \"Repository identity\")\n    require(os.environ.get(\"GITHUB_RUN_ATTEMPT\") == \"1\", \"No job reentry\")\n    require(os.environ.get(\"GITHUB_EVENT_NAME\") == \"push\" and os.environ.get(\"GITHUB_REF\") == \"refs/heads/main\",\n            \"Exact activation event\")\n    require(sys.version_info >= (3, 12) and shutil.which(\"zstd\"), \"Required runtime tools\")\n    raw_config = checked((HERE / \"CONFIG.json\").read_bytes(), CONFIG_PIN, \"Frozen config\")\n    cfg = json.loads(raw_config)\n    require(cfg[\"result_class\"] == RESULT_CLASS and cfg[\"limits\"] ==\n            {\"timeout_seconds\": 1200, \"address_space_bytes\": 6442450944, \"jobs\": 1}, \"Frozen scope and limits\")\n    target = cfg[\"subject\"]\n    activation = json.loads((HERE / \"ACTIVATE.json\").read_bytes())\n    expected_activation = {\"task\": TASK, \"scope\": RESULT_CLASS, \"config\": CONFIG_PIN,\n                           \"controller\": identity(pathlib.Path(__file__).read_bytes()),\n                           \"source\": target[\"source\"], \"automatic_retry_allowed\": False}\n    require(activation == expected_activation, \"Exact Root activation\")\n    ledger_raw = checked((HERE / \"CONSUMPTION655.json\").read_bytes(), cfg[\"prior_consumption\"], \"Prior consumption\")\n    require(target[\"source\"][\"git_blob\"] not in json.loads(ledger_raw)[\"consumed_source_ids\"], \"Fresh source identity\")\n    source = checked((HERE / \"SOURCE.lean.txt\").read_bytes(), target[\"source\"], \"Exact reserved source\")\n    imports = [w for line in source.decode().splitlines() if line.startswith(\"import \") for w in line[7:].split()]\n    require(imports == target[\"imports\"] == [\"Std\"], \"Zero project imports\")\n    require(target[\"source\"][\"git_blob\"] == \"4120c9b0507c991ef4415faae2899b0d029738ab\", \"Only the reserved source\")\n    require(not re.search(r\"\\b(?:sorry|admit|native_decide|unsafe)\\b|^\\s*axiom\\b\", source.decode(), re.M),\n            \"No proof bypass\")\n    require(len(target[\"audits\"]) == 8, \"Exact eight audits\")\n    for name, data in ((\"SOURCE.lean.txt\", source), (\"CONFIG.json\", raw_config),\n                       (\"CONSUMPTION655.json\", ledger_raw),\n                       (\"ACTIVATE.json\", (HERE / \"ACTIVATE.json\").read_bytes()),\n                       (\"CONTROLLER.py.txt\", pathlib.Path(__file__).read_bytes())):\n        with (OUT / name).open(\"xb\") as f:\n            f.write(data)\n            f.flush()\n            os.fsync(f.fileno())\n    lean = download_runtime(cfg[\"runtime\"])\n    runtime_raw = save(\"RUNTIME.json\", {\"official_archive\": cfg[\"runtime\"][\"archive\"],\n        \"official_executable\": cfg[\"runtime\"][\"executable\"], \"version\": cfg[\"runtime\"][\"version\"],\n        \"version_basis\": \"Exact authenticated official archive/executable and original version observation\",\n        \"version_probe_invocations\": 0, \"project_provider_restorations\": 0})\n    work = OUT / \"work\"\n    path = work / target[\"relative_source\"]\n    path.parent.mkdir(parents=True)\n    path.write_bytes(source)\n    empty_imports = OUT / \"empty-project-imports\"\n    empty_imports.mkdir()\n    obj = OUT / (target[\"module\"].split(\".\")[-1] + \".olean\")\n    command = [str(lean), \"-j\", \"1\", \"-o\", str(obj), target[\"relative_source\"]]\n    env = dict(os.environ)\n    for key in (\"LEAN_PATH\", \"LEAN_SYSROOT\", \"LEAN_SRC_PATH\", \"GITHUB_TOKEN\", \"GH_TOKEN\"):\n        env.pop(key, None)\n    env[\"LEAN_PATH\"] = str(empty_imports)\n    env[\"LEAN_NUM_THREADS\"] = \"1\"\n    marker = save(\"SOURCE_CONSUMED.json\", {\"status\": \"CONSUMED_BEFORE_PROCESS_ENTRY\",\n        \"target\": target, \"command\": command, \"limits\": cfg[\"limits\"], \"result_class\": RESULT_CLASS,\n        \"run_id\": int(os.environ[\"GITHUB_RUN_ID\"]), \"run_attempt\": 1, \"head\": os.environ[\"GITHUB_SHA\"],\n        \"automatic_retry_allowed\": False, \"unknown_outcome_requires_preservation\": True})\n    initial = [publish(\"SOURCE_CONSUMED.json\", marker), publish(\"SOURCE.lean.txt\", source),\n               publish(\"CONFIG.json\", raw_config), publish(\"RUNTIME.json\", runtime_raw)]\n    def constrain():\n        resource.setrlimit(resource.RLIMIT_AS, (6442450944, 6442450944))\n    started, timed_out = time.monotonic(), False\n    SOURCE_ENTERED = True\n    with (OUT / \"STDOUT.txt\").open(\"xb\") as out, (OUT / \"STDERR.txt\").open(\"xb\") as err:\n        p = subprocess.Popen(command, cwd=work, env=env, stdout=out, stderr=err,\n                             preexec_fn=constrain, start_new_session=True)\n        try:\n            code = p.wait(timeout=1200)\n        except subprocess.TimeoutExpired:\n            timed_out = True\n            os.killpg(p.pid, signal.SIGKILL)\n            code = p.wait()\n    stdout, stderr = (OUT / \"STDOUT.txt\").read_bytes(), (OUT / \"STDERR.txt\").read_bytes()\n    receipt = {\"schema\": \"P196_SEPARATE_STD_ORIGINAL_V1\", \"result_class\": RESULT_CLASS,\n        \"module\": target[\"module\"], \"source\": target[\"source\"], \"command\": command,\n        \"status\": \"TIMEOUT\" if timed_out else \"REJECTED\", \"exit_code\": code,\n        \"elapsed_seconds\": time.monotonic() - started, \"original_invocations\": 1,\n        \"accepted_provider_invocations\": 0, \"project_provider_restorations\": 0,\n        \"limits\": cfg[\"limits\"], \"stdout\": identity(stdout), \"stderr\": identity(stderr),\n        \"adoptable_within_stock_scope\": False, \"separate_replay_or_imported_type_acceptance\": False}\n    if obj.is_file():\n        receipt[\"candidate_object\"] = identity(obj.read_bytes())\n    if code == 0 and not timed_out and obj.is_file():\n        try:\n            receipt[\"printed_axioms\"] = parse_axioms(stdout.decode(\"utf-8\"), target[\"audits\"])\n            receipt[\"status\"] = \"PASS\"\n            receipt[\"adoptable_within_stock_scope\"] = True\n        except RuntimeError as exc:\n            receipt[\"audit_error\"] = str(exc)\n    result_raw = save(\"RECEIPT.json\", receipt)\n    published = initial + [publish(\"STDOUT.txt\", stdout), publish(\"STDERR.txt\", stderr),\n                           publish(\"RECEIPT.json\", result_raw)]\n    if obj.is_file():\n        published.append(publish(obj.name, obj.read_bytes()))\n    publication = save(\"PUBLICATION.json\", {\"schema\": \"P196_STD1_COMPLETE_PUBLICATION_V1\",\n        \"run_id\": int(os.environ[\"GITHUB_RUN_ID\"]), \"head\": os.environ[\"GITHUB_SHA\"],\n        \"receipt_status\": receipt[\"status\"], \"result_class\": RESULT_CLASS, \"files\": published,\n        \"original_invocations\": 1, \"automatic_retry_allowed\": False})\n    pin = publish(\"PUBLICATION.json\", publication)\n    print(\"P196_STOCK_PUBLICATION \" + json.dumps(pin, sort_keys=True), flush=True)\n    print(\"P196_STOCK_RESULT \" + json.dumps(receipt, sort_keys=True), flush=True)\n    return 0 if receipt[\"status\"] == \"PASS\" else 1\n\nif __name__ == \"__main__\":\n    try:\n        sys.exit(main())\n    except Exception as exc:\n        failure = {\"status\": \"CONTROLLER_FAILURE\", \"error_type\": type(exc).__name__,\n                   \"message\": str(exc), \"source_process_entry_attempted\": SOURCE_ENTERED,\n                   \"automatic_retry_allowed\": False}\n        if OUT.exists() and not (OUT / \"CONTROLLER_FAILURE.json\").exists():\n            raw = save(\"CONTROLLER_FAILURE.json\", failure)\n            print(\"P196_STOCK_FAILURE \" + json.dumps({**failure, \"evidence\": identity(raw)}), flush=True)\n            try:\n                print(\"P196_STOCK_FAILURE_BLOB \" + json.dumps(publish(\"CONTROLLER_FAILURE.json\", raw)), flush=True)\n            except Exception:\n                print(\"Failure evidence remains in the original artifact; no source retry.\", flush=True)\n        raise\n",
+    "after": "#!/usr/bin/env python3\n\"\"\"One separately reserved Std-only Lean original; no project-provider restoration.\"\"\"\nimport base64, hashlib, json, os, pathlib, re, resource, shutil, signal\nimport subprocess, sys, tarfile, time, urllib.error, urllib.request\n\nCONFIG_PIN = {\"git_blob\":\"ad266210b55bcda3ef296180ffb64ae489615bec\",\"bytes\":5939,\"sha256\":\"46aaa48253b22225c1276b2bcae1f160d2aeb25a517556e3f566fab09122a0d0\"}\nPLAN_STATUS = \"UNACTIVATED_STD2_SUCCESSOR_TEMPLATE\"\nREPOSITORY = \"taco-jpg/p196-algorithm\"\nRESULT_CLASS = \"STOCK_LEAN_SOURCE_AND_AXIOM_VERIFICATION_ONLY\"\nTASK = \"root494839-std2-97af87b-original1\"\nHERE = pathlib.Path(__file__).resolve().parent\nOUT = pathlib.Path(os.environ[\"RUNNER_TEMP\"]) / (\"p196-root494839-std2-\" + os.environ[\"GITHUB_RUN_ID\"])\nSOURCE_ENTERED = False\nREMOTE = {}\nTOKEN = os.environ.get(\"GITHUB_TOKEN\", \"\")\n\ndef require(ok, message):\n    if not ok:\n        raise RuntimeError(message)\n\ndef identity(data):\n    return {\"git_blob\": hashlib.sha1(b\"blob \" + str(len(data)).encode() + b\"\\0\" + data).hexdigest(),\n            \"bytes\": len(data), \"sha256\": hashlib.sha256(data).hexdigest()}\n\ndef checked(data, pin, label):\n    actual = identity(data)\n    require(all(actual[k] == v for k, v in pin.items() if k in actual), label + \" identity\")\n    return data\n\ndef save(name, value):\n    raw = (json.dumps(value, indent=2, sort_keys=True) + \"\\n\").encode()\n    path = OUT / name\n    with path.open(\"xb\") as f:\n        f.write(raw)\n        f.flush()\n        os.fsync(f.fileno())\n    return raw\n\ndef api(method, path, payload=None):\n    require(TOKEN and path.startswith(\"/repos/\" + REPOSITORY + \"/git/blobs\"), \"Repository blob API scope\")\n    headers = {\"Accept\": \"application/vnd.github+json\",\n               \"Authorization\": \"Bearer \" + TOKEN, \"User-Agent\": TASK,\n               \"X-GitHub-Api-Version\": \"2022-11-28\"}\n    body = None if payload is None else json.dumps(payload).encode()\n    req = urllib.request.Request(\"https://api.github.com\" + path, data=body, headers=headers, method=method)\n    with urllib.request.urlopen(req, timeout=120) as response:\n        return json.load(response)\n\ndef publish(name, data):\n    require(len(data) <= 64 * 1024**2, \"Bounded evidence blob\")\n    pin = identity(data)\n    print(\"P196_STOCK_BLOB_PLAN \" + json.dumps({\"path\": name, **pin}), flush=True)\n    if pin[\"git_blob\"] not in REMOTE:\n        path = \"/repos/\" + REPOSITORY + \"/git/blobs/\" + pin[\"git_blob\"]\n        try:\n            result = api(\"GET\", path)\n        except urllib.error.HTTPError as exc:\n            if exc.code != 404:\n                raise\n            result = api(\"POST\", \"/repos/\" + REPOSITORY + \"/git/blobs\",\n                         {\"content\": base64.b64encode(data).decode(), \"encoding\": \"base64\"})\n            require(result.get(\"sha\") == pin[\"git_blob\"], \"Created immutable blob identity\")\n            result = api(\"GET\", path)\n        require(result.get(\"sha\") == pin[\"git_blob\"] and result.get(\"encoding\") == \"base64\",\n                \"Remote evidence blob metadata\")\n        received = base64.b64decode(\"\".join(result[\"content\"].split()), validate=True)\n        checked(received, pin, \"Remote evidence readback\")\n        REMOTE[pin[\"git_blob\"]] = pin\n    return {\"path\": name, **pin}\n\ndef download_runtime(runtime):\n    archive = OUT / \"runtime.tar.zst\"\n    req = urllib.request.Request(runtime[\"official_url\"], headers={\"User-Agent\": TASK})\n    total, h = 0, hashlib.sha256()\n    with urllib.request.urlopen(req, timeout=120) as response, archive.open(\"xb\") as f:\n        while True:\n            block = response.read(1024 * 1024)\n            if not block:\n                break\n            total += len(block)\n            require(total <= runtime[\"archive\"][\"bytes\"], \"Runtime download bound\")\n            h.update(block)\n            f.write(block)\n        f.flush()\n        os.fsync(f.fileno())\n    require(total == runtime[\"archive\"][\"bytes\"] and h.hexdigest() == runtime[\"archive\"][\"sha256\"],\n            \"Exact official Lean archive\")\n    dest = OUT / \"runtime\"\n    dest.mkdir()\n    p = subprocess.Popen([\"zstd\", \"-d\", \"-q\", \"-c\", str(archive)], stdout=subprocess.PIPE)\n    try:\n        with tarfile.open(fileobj=p.stdout, mode=\"r|\") as tf:\n            tf.extractall(dest, filter=\"data\")\n    finally:\n        p.stdout.close()\n    require(p.wait() == 0, \"Runtime decompression\")\n    lean = dest / \"lean-4.19.0-linux/bin/lean\"\n    checked(lean.read_bytes(), runtime[\"executable\"], \"Official Lean executable\")\n    require((dest / \"lean-4.19.0-linux/lib/lean/Std.olean\").is_file(), \"Official Std module\")\n    archive.unlink()\n    return lean\n\ndef parse_axioms(text, expected):\n    pattern = re.compile(r\"'([^']+)'\\s+(?:depends on axioms:\\s*\\[([^\\]]*)\\]|does not depend on any axioms)\", re.S)\n    rows = []\n    for match in pattern.finditer(text):\n        axioms = [] if match.group(2) is None else [x.strip() for x in match.group(2).split(\",\") if x.strip()]\n        rows.append({\"declaration\": match.group(1), \"axioms\": axioms})\n    require([x[\"declaration\"] for x in rows] == expected, \"Complete ordered axiom reports\")\n    require(all(set(x[\"axioms\"]) <= {\"propext\", \"Classical.choice\", \"Quot.sound\"} for x in rows),\n            \"No unapproved axiom\")\n    require(\"sorryAx\" not in text, \"No admitted proof\")\n    return rows\n\ndef main():\n    global SOURCE_ENTERED\n    OUT.mkdir(exist_ok=False)\n    require(PLAN_STATUS == \"ROOT_FROZEN_STD2_STOCK_SOURCE_AND_AXIOM_CONTINUATION\",\n            \"Unactivated Std2 template requires the exact Root freeze\")\n    require(os.environ.get(\"GITHUB_REPOSITORY\") == REPOSITORY, \"Repository identity\")\n    require(os.environ.get(\"GITHUB_RUN_ATTEMPT\") == \"1\", \"No job reentry\")\n    require(os.environ.get(\"GITHUB_EVENT_NAME\") == \"push\" and os.environ.get(\"GITHUB_REF\") == \"refs/heads/main\",\n            \"Exact activation event\")\n    require(sys.version_info >= (3, 12) and shutil.which(\"zstd\"), \"Required runtime tools\")\n    raw_config = checked((HERE / \"CONFIG.json\").read_bytes(), CONFIG_PIN, \"Frozen config\")\n    cfg = json.loads(raw_config)\n    require(cfg[\"result_class\"] == RESULT_CLASS and cfg[\"limits\"] ==\n            {\"timeout_seconds\": 1200, \"address_space_bytes\": 6442450944, \"jobs\": 1}, \"Frozen scope and limits\")\n    require(cfg[\"schema\"] == \"P196_ROOT494839_STD2_FROZEN_CONFIG_V1\", \"Exact Std2 config schema\")\n    target = cfg[\"subject\"]\n    original_raw = checked((HERE / \"ORIGINAL_STD1_RECORD.json\").read_bytes(),\n                           cfg[\"original_std1_record\"], \"Original Std1 record\")\n    original = json.loads(original_raw)\n    require(original[\"schema\"] == \"P196_ROOT494839_STD1_COMPLETE_REJECTED_ORIGINAL_V1\" and\n            original[\"status\"] == \"CONSUMED_REJECTED_NO_OBJECT\" and\n            original[\"source\"] == cfg[\"prior_source\"] and\n            original[\"source\"][\"git_blob\"] == \"4120c9b0507c991ef4415faae2899b0d029738ab\" and\n            original[\"actual_exit\"] == 1 and original[\"object_emitted\"] is False and\n            original[\"accepted\"] is False and original[\"source_reentry_allowed\"] is False and\n            original[\"scope\"] == RESULT_CLASS, \"Exact consumed-rejected Std1 evidence\")\n    peer_raw = checked((HERE / \"SOURCE_PEER_INDEX.json\").read_bytes(),\n                       cfg[\"source_peer\"], \"Exact fresh-source peer\")\n    peer = json.loads(peer_raw)\n    require(peer[\"schema\"] == \"P196_STD2_SOURCE_PEER_INDEX_V1\" and\n            peer[\"status\"] == \"CLOSED_NO_SOURCE_FINDINGS\" and peer[\"counts\"][\"findings\"] == 0 and\n            peer[\"current_source\"] == target[\"source\"] and\n            peer[\"original_source\"] == original[\"source\"] and\n            peer[\"required_future_config_audits\"] == target[\"audits\"],\n            \"Closed peer binds the exact successor and ordered observed names\")\n    activation = json.loads((HERE / \"ACTIVATE.json\").read_bytes())\n    expected_activation = {\"task\": TASK, \"scope\": RESULT_CLASS, \"config\": CONFIG_PIN,\n                           \"controller\": identity(pathlib.Path(__file__).read_bytes()),\n                           \"source\": target[\"source\"], \"automatic_retry_allowed\": False}\n    require(activation == expected_activation, \"Exact Root activation\")\n    ledger_raw = checked((HERE / \"CONSUMPTION656.json\").read_bytes(), cfg[\"prior_consumption\"], \"Prior consumption\")\n    ledger = json.loads(ledger_raw)\n    consumed = ledger[\"consumed_source_ids\"]\n    require(ledger[\"schema\"] == \"P196_ROOT494839_SEPARATE_STD_CUMULATIVE_CONSUMPTION_V1\" and\n            len(consumed) == len(set(consumed)) == 656 and\n            ledger[\"basis_previous_ledger\"] == cfg[\"prior_canonical_consumption\"] and\n            ledger[\"separate_std1\"] == cfg[\"original_std1_record\"],\n            \"Exact canonical655 plus separately consumed Std1 ledger\")\n    require(original[\"source\"][\"git_blob\"] in consumed, \"Original rejected source stays consumed\")\n    require(target[\"source\"][\"git_blob\"] not in consumed, \"Fresh source identity\")\n    source = checked((HERE / \"SOURCE.lean.txt\").read_bytes(), target[\"source\"], \"Exact reserved source\")\n    imports = [w for line in source.decode().splitlines() if line.startswith(\"import \") for w in line[7:].split()]\n    require(imports == target[\"imports\"] == [\"Std\"], \"Zero project imports\")\n    require(target[\"source\"][\"git_blob\"] == \"97af87b772b78410a0cd1ca659eb70d946dffd1e\",\n            \"Only the fresh reviewed successor\")\n    require(target[\"module\"] == \"P196.UniformCapLeftTailDynamics.RootEightB537SevenPositiveHeadScalar\" and\n            target[\"relative_source\"] ==\n            \"P196/UniformCapLeftTailDynamics/RootEightB537SevenPositiveHeadScalar.lean\",\n            \"Unchanged module and physical source path\")\n    require(not re.search(r\"\\b(?:sorry|admit|native_decide|unsafe)\\b|^\\s*axiom\\b\", source.decode(), re.M),\n            \"No proof bypass\")\n    require(len(target[\"audits\"]) == 8, \"Exact eight audits\")\n    for name, data in ((\"SOURCE.lean.txt\", source), (\"CONFIG.json\", raw_config),\n                       (\"CONSUMPTION656.json\", ledger_raw),\n                       (\"ORIGINAL_STD1_RECORD.json\", original_raw),\n                       (\"SOURCE_PEER_INDEX.json\", peer_raw),\n                       (\"ACTIVATE.json\", (HERE / \"ACTIVATE.json\").read_bytes()),\n                       (\"CONTROLLER.py.txt\", pathlib.Path(__file__).read_bytes())):\n        with (OUT / name).open(\"xb\") as f:\n            f.write(data)\n            f.flush()\n            os.fsync(f.fileno())\n    lean = download_runtime(cfg[\"runtime\"])\n    runtime_raw = save(\"RUNTIME.json\", {\"official_archive\": cfg[\"runtime\"][\"archive\"],\n        \"official_executable\": cfg[\"runtime\"][\"executable\"], \"version\": cfg[\"runtime\"][\"version\"],\n        \"version_basis\": \"Exact authenticated official archive/executable and original version observation\",\n        \"version_probe_invocations\": 0, \"project_provider_restorations\": 0})\n    work = OUT / \"work\"\n    path = work / target[\"relative_source\"]\n    path.parent.mkdir(parents=True)\n    path.write_bytes(source)\n    empty_imports = OUT / \"empty-project-imports\"\n    empty_imports.mkdir()\n    obj = OUT / (target[\"module\"].split(\".\")[-1] + \".olean\")\n    command = [str(lean), \"-j\", \"1\", \"-o\", str(obj), target[\"relative_source\"]]\n    env = dict(os.environ)\n    for key in (\"LEAN_PATH\", \"LEAN_SYSROOT\", \"LEAN_SRC_PATH\", \"GITHUB_TOKEN\", \"GH_TOKEN\"):\n        env.pop(key, None)\n    env[\"LEAN_PATH\"] = str(empty_imports)\n    env[\"LEAN_NUM_THREADS\"] = \"1\"\n    marker = save(\"SOURCE_CONSUMED.json\", {\"status\": \"CONSUMED_BEFORE_PROCESS_ENTRY\",\n        \"target\": target, \"command\": command, \"limits\": cfg[\"limits\"], \"result_class\": RESULT_CLASS,\n        \"run_id\": int(os.environ[\"GITHUB_RUN_ID\"]), \"run_attempt\": 1, \"head\": os.environ[\"GITHUB_SHA\"],\n        \"automatic_retry_allowed\": False, \"unknown_outcome_requires_preservation\": True})\n    initial = [publish(\"SOURCE_CONSUMED.json\", marker), publish(\"SOURCE.lean.txt\", source),\n               publish(\"CONFIG.json\", raw_config), publish(\"RUNTIME.json\", runtime_raw)]\n    def constrain():\n        resource.setrlimit(resource.RLIMIT_AS, (6442450944, 6442450944))\n    started, timed_out = time.monotonic(), False\n    SOURCE_ENTERED = True\n    with (OUT / \"STDOUT.txt\").open(\"xb\") as out, (OUT / \"STDERR.txt\").open(\"xb\") as err:\n        p = subprocess.Popen(command, cwd=work, env=env, stdout=out, stderr=err,\n                             preexec_fn=constrain, start_new_session=True)\n        try:\n            code = p.wait(timeout=1200)\n        except subprocess.TimeoutExpired:\n            timed_out = True\n            os.killpg(p.pid, signal.SIGKILL)\n            code = p.wait()\n    stdout, stderr = (OUT / \"STDOUT.txt\").read_bytes(), (OUT / \"STDERR.txt\").read_bytes()\n    receipt = {\"schema\": \"P196_SEPARATE_STD_ORIGINAL_V1\", \"result_class\": RESULT_CLASS,\n        \"module\": target[\"module\"], \"source\": target[\"source\"], \"command\": command,\n        \"status\": \"TIMEOUT\" if timed_out else \"REJECTED\", \"exit_code\": code,\n        \"elapsed_seconds\": time.monotonic() - started, \"original_invocations\": 1,\n        \"accepted_provider_invocations\": 0, \"project_provider_restorations\": 0,\n        \"limits\": cfg[\"limits\"], \"stdout\": identity(stdout), \"stderr\": identity(stderr),\n        \"adoptable_within_stock_scope\": False, \"separate_replay_or_imported_type_acceptance\": False}\n    if obj.is_file():\n        receipt[\"candidate_object\"] = identity(obj.read_bytes())\n    if code == 0 and not timed_out and obj.is_file():\n        try:\n            receipt[\"printed_axioms\"] = parse_axioms(stdout.decode(\"utf-8\"), target[\"audits\"])\n            receipt[\"status\"] = \"PASS\"\n            receipt[\"adoptable_within_stock_scope\"] = True\n        except RuntimeError as exc:\n            receipt[\"audit_error\"] = str(exc)\n    result_raw = save(\"RECEIPT.json\", receipt)\n    published = initial + [publish(\"STDOUT.txt\", stdout), publish(\"STDERR.txt\", stderr),\n                           publish(\"RECEIPT.json\", result_raw)]\n    if obj.is_file():\n        published.append(publish(obj.name, obj.read_bytes()))\n    publication = save(\"PUBLICATION.json\", {\"schema\": \"P196_STD2_COMPLETE_PUBLICATION_V1\",\n        \"run_id\": int(os.environ[\"GITHUB_RUN_ID\"]), \"head\": os.environ[\"GITHUB_SHA\"],\n        \"receipt_status\": receipt[\"status\"], \"result_class\": RESULT_CLASS, \"files\": published,\n        \"original_invocations\": 1, \"automatic_retry_allowed\": False})\n    pin = publish(\"PUBLICATION.json\", publication)\n    print(\"P196_STOCK_PUBLICATION \" + json.dumps(pin, sort_keys=True), flush=True)\n    print(\"P196_STOCK_RESULT \" + json.dumps(receipt, sort_keys=True), flush=True)\n    return 0 if receipt[\"status\"] == \"PASS\" else 1\n\nif __name__ == \"__main__\":\n    try:\n        sys.exit(main())\n    except Exception as exc:\n        failure = {\"status\": \"CONTROLLER_FAILURE\", \"error_type\": type(exc).__name__,\n                   \"message\": str(exc), \"source_process_entry_attempted\": SOURCE_ENTERED,\n                   \"automatic_retry_allowed\": False}\n        if OUT.exists() and not (OUT / \"CONTROLLER_FAILURE.json\").exists():\n            raw = save(\"CONTROLLER_FAILURE.json\", failure)\n            print(\"P196_STOCK_FAILURE \" + json.dumps({**failure, \"evidence\": identity(raw)}), flush=True)\n            try:\n                print(\"P196_STOCK_FAILURE_BLOB \" + json.dumps(publish(\"CONTROLLER_FAILURE.json\", raw)), flush=True)\n            except Exception:\n                print(\"Failure evidence remains in the original artifact; no source retry.\", flush=True)\n        raise\n",
+    "forward": [
+      {
+        "offset_chars": 251,
+        "offset_bytes": 251,
+        "old": "CONFIG_PIN = {\"git_blob\":\"df0847b1e68bc552e483fc9eb85b56c8a6ba10f1\",\"bytes\":3611,\"sha256\":\"884b7e0a55aa206e7eb1ec2cb08e01823106d90821385686bdd1d377fc5bbc71\"}",
+        "replacement": "CONFIG_PIN = {\"git_blob\":\"ad266210b55bcda3ef296180ffb64ae489615bec\",\"bytes\":5939,\"sha256\":\"46aaa48253b22225c1276b2bcae1f160d2aeb25a517556e3f566fab09122a0d0\"}",
+        "label": "bind_exact_std2_config"
+      },
+      {
+        "offset_chars": 409,
+        "offset_bytes": 409,
+        "old": "REPOSITORY = \"taco-jpg/p196-algorithm\"",
+        "replacement": "PLAN_STATUS = \"UNACTIVATED_STD2_SUCCESSOR_TEMPLATE\"\nREPOSITORY = \"taco-jpg/p196-algorithm\"",
+        "label": "disabled_plan_constant"
+      },
+      {
+        "offset_chars": 563,
+        "offset_bytes": 563,
+        "old": "TASK = \"root494839-std1-4120c9b-original1\"",
+        "replacement": "TASK = \"root494839-std2-97af87b-original1\"",
+        "label": "fresh_source_task_identity"
+      },
+      {
+        "offset_chars": 702,
+        "offset_bytes": 702,
+        "old": "\"p196-root494839-std1-\"",
+        "replacement": "\"p196-root494839-std2-\"",
+        "label": "separate_result_directory"
+      },
+      {
+        "offset_chars": 5310,
+        "offset_bytes": 5310,
+        "old": "    OUT.mkdir(exist_ok=False)\n",
+        "replacement": "    OUT.mkdir(exist_ok=False)\n    require(PLAN_STATUS == \"ROOT_FROZEN_STD2_STOCK_SOURCE_AND_AXIOM_CONTINUATION\",\n            \"Unactivated Std2 template requires the exact Root freeze\")\n",
+        "label": "disabled_before_any_source_or_runtime"
+      },
+      {
+        "offset_chars": 6204,
+        "offset_bytes": 6204,
+        "old": "    target = cfg[\"subject\"]\n",
+        "replacement": "    require(cfg[\"schema\"] == \"P196_ROOT494839_STD2_FROZEN_CONFIG_V1\", \"Exact Std2 config schema\")\n    target = cfg[\"subject\"]\n    original_raw = checked((HERE / \"ORIGINAL_STD1_RECORD.json\").read_bytes(),\n                           cfg[\"original_std1_record\"], \"Original Std1 record\")\n    original = json.loads(original_raw)\n    require(original[\"schema\"] == \"P196_ROOT494839_STD1_COMPLETE_REJECTED_ORIGINAL_V1\" and\n            original[\"status\"] == \"CONSUMED_REJECTED_NO_OBJECT\" and\n            original[\"source\"] == cfg[\"prior_source\"] and\n            original[\"source\"][\"git_blob\"] == \"4120c9b0507c991ef4415faae2899b0d029738ab\" and\n            original[\"actual_exit\"] == 1 and original[\"object_emitted\"] is False and\n            original[\"accepted\"] is False and original[\"source_reentry_allowed\"] is False and\n            original[\"scope\"] == RESULT_CLASS, \"Exact consumed-rejected Std1 evidence\")\n    peer_raw = checked((HERE / \"SOURCE_PEER_INDEX.json\").read_bytes(),\n                       cfg[\"source_peer\"], \"Exact fresh-source peer\")\n    peer = json.loads(peer_raw)\n    require(peer[\"schema\"] == \"P196_STD2_SOURCE_PEER_INDEX_V1\" and\n            peer[\"status\"] == \"CLOSED_NO_SOURCE_FINDINGS\" and peer[\"counts\"][\"findings\"] == 0 and\n            peer[\"current_source\"] == target[\"source\"] and\n            peer[\"original_source\"] == original[\"source\"] and\n            peer[\"required_future_config_audits\"] == target[\"audits\"],\n            \"Closed peer binds the exact successor and ordered observed names\")\n",
+        "label": "bind_original_record_and_closed_fresh_source_peer"
+      },
+      {
+        "offset_chars": 9073,
+        "offset_bytes": 9073,
+        "old": "CONSUMPTION655.json",
+        "replacement": "CONSUMPTION656.json",
+        "label": "separate_cumulative_consumption_path"
+      },
+      {
+        "offset_chars": 8151,
+        "offset_bytes": 8151,
+        "old": "CONSUMPTION655.json",
+        "replacement": "CONSUMPTION656.json",
+        "label": "separate_cumulative_consumption_path"
+      },
+      {
+        "offset_chars": 8234,
+        "offset_bytes": 8234,
+        "old": "    require(target[\"source\"][\"git_blob\"] not in json.loads(ledger_raw)[\"consumed_source_ids\"], \"Fresh source identity\")\n",
+        "replacement": "    ledger = json.loads(ledger_raw)\n    consumed = ledger[\"consumed_source_ids\"]\n    require(ledger[\"schema\"] == \"P196_ROOT494839_SEPARATE_STD_CUMULATIVE_CONSUMPTION_V1\" and\n            len(consumed) == len(set(consumed)) == 656 and\n            ledger[\"basis_previous_ledger\"] == cfg[\"prior_canonical_consumption\"] and\n            ledger[\"separate_std1\"] == cfg[\"original_std1_record\"],\n            \"Exact canonical655 plus separately consumed Std1 ledger\")\n    require(original[\"source\"][\"git_blob\"] in consumed, \"Original rejected source stays consumed\")\n    require(target[\"source\"][\"git_blob\"] not in consumed, \"Fresh source identity\")\n",
+        "label": "exact656_consumption_and_original_source_hold"
+      },
+      {
+        "offset_chars": 9171,
+        "offset_bytes": 9171,
+        "old": "    require(target[\"source\"][\"git_blob\"] == \"4120c9b0507c991ef4415faae2899b0d029738ab\", \"Only the reserved source\")\n",
+        "replacement": "    require(target[\"source\"][\"git_blob\"] == \"97af87b772b78410a0cd1ca659eb70d946dffd1e\",\n            \"Only the fresh reviewed successor\")\n    require(target[\"module\"] == \"P196.UniformCapLeftTailDynamics.RootEightB537SevenPositiveHeadScalar\" and\n            target[\"relative_source\"] ==\n            \"P196/UniformCapLeftTailDynamics/RootEightB537SevenPositiveHeadScalar.lean\",\n            \"Unchanged module and physical source path\")\n",
+        "label": "only_fresh_source_and_unchanged_module_path"
+      },
+      {
+        "offset_chars": 9883,
+        "offset_bytes": 9883,
+        "old": "                       (\"CONSUMPTION656.json\", ledger_raw),\n",
+        "replacement": "                       (\"CONSUMPTION656.json\", ledger_raw),\n                       (\"ORIGINAL_STD1_RECORD.json\", original_raw),\n                       (\"SOURCE_PEER_INDEX.json\", peer_raw),\n",
+        "label": "preserve_checked_continuation_inputs_in_original_artifact"
+      },
+      {
+        "offset_chars": 13979,
+        "offset_bytes": 13979,
+        "old": "\"P196_STD1_COMPLETE_PUBLICATION_V1\"",
+        "replacement": "\"P196_STD2_COMPLETE_PUBLICATION_V1\"",
+        "label": "new_publication_generation"
+      }
+    ],
+    "inverse": [
+      {
+        "offset_chars": 13979,
+        "offset_bytes": 13979,
+        "old": "\"P196_STD2_COMPLETE_PUBLICATION_V1\"",
+        "replacement": "\"P196_STD1_COMPLETE_PUBLICATION_V1\"",
+        "label": "new_publication_generation"
+      },
+      {
+        "offset_chars": 9883,
+        "offset_bytes": 9883,
+        "old": "                       (\"CONSUMPTION656.json\", ledger_raw),\n                       (\"ORIGINAL_STD1_RECORD.json\", original_raw),\n                       (\"SOURCE_PEER_INDEX.json\", peer_raw),\n",
+        "replacement": "                       (\"CONSUMPTION656.json\", ledger_raw),\n",
+        "label": "preserve_checked_continuation_inputs_in_original_artifact"
+      },
+      {
+        "offset_chars": 9171,
+        "offset_bytes": 9171,
+        "old": "    require(target[\"source\"][\"git_blob\"] == \"97af87b772b78410a0cd1ca659eb70d946dffd1e\",\n            \"Only the fresh reviewed successor\")\n    require(target[\"module\"] == \"P196.UniformCapLeftTailDynamics.RootEightB537SevenPositiveHeadScalar\" and\n            target[\"relative_source\"] ==\n            \"P196/UniformCapLeftTailDynamics/RootEightB537SevenPositiveHeadScalar.lean\",\n            \"Unchanged module and physical source path\")\n",
+        "replacement": "    require(target[\"source\"][\"git_blob\"] == \"4120c9b0507c991ef4415faae2899b0d029738ab\", \"Only the reserved source\")\n",
+        "label": "only_fresh_source_and_unchanged_module_path"
+      },
+      {
+        "offset_chars": 8234,
+        "offset_bytes": 8234,
+        "old": "    ledger = json.loads(ledger_raw)\n    consumed = ledger[\"consumed_source_ids\"]\n    require(ledger[\"schema\"] == \"P196_ROOT494839_SEPARATE_STD_CUMULATIVE_CONSUMPTION_V1\" and\n            len(consumed) == len(set(consumed)) == 656 and\n            ledger[\"basis_previous_ledger\"] == cfg[\"prior_canonical_consumption\"] and\n            ledger[\"separate_std1\"] == cfg[\"original_std1_record\"],\n            \"Exact canonical655 plus separately consumed Std1 ledger\")\n    require(original[\"source\"][\"git_blob\"] in consumed, \"Original rejected source stays consumed\")\n    require(target[\"source\"][\"git_blob\"] not in consumed, \"Fresh source identity\")\n",
+        "replacement": "    require(target[\"source\"][\"git_blob\"] not in json.loads(ledger_raw)[\"consumed_source_ids\"], \"Fresh source identity\")\n",
+        "label": "exact656_consumption_and_original_source_hold"
+      },
+      {
+        "offset_chars": 8151,
+        "offset_bytes": 8151,
+        "old": "CONSUMPTION656.json",
+        "replacement": "CONSUMPTION655.json",
+        "label": "separate_cumulative_consumption_path"
+      },
+      {
+        "offset_chars": 9073,
+        "offset_bytes": 9073,
+        "old": "CONSUMPTION656.json",
+        "replacement": "CONSUMPTION655.json",
+        "label": "separate_cumulative_consumption_path"
+      },
+      {
+        "offset_chars": 6204,
+        "offset_bytes": 6204,
+        "old": "    require(cfg[\"schema\"] == \"P196_ROOT494839_STD2_FROZEN_CONFIG_V1\", \"Exact Std2 config schema\")\n    target = cfg[\"subject\"]\n    original_raw = checked((HERE / \"ORIGINAL_STD1_RECORD.json\").read_bytes(),\n                           cfg[\"original_std1_record\"], \"Original Std1 record\")\n    original = json.loads(original_raw)\n    require(original[\"schema\"] == \"P196_ROOT494839_STD1_COMPLETE_REJECTED_ORIGINAL_V1\" and\n            original[\"status\"] == \"CONSUMED_REJECTED_NO_OBJECT\" and\n            original[\"source\"] == cfg[\"prior_source\"] and\n            original[\"source\"][\"git_blob\"] == \"4120c9b0507c991ef4415faae2899b0d029738ab\" and\n            original[\"actual_exit\"] == 1 and original[\"object_emitted\"] is False and\n            original[\"accepted\"] is False and original[\"source_reentry_allowed\"] is False and\n            original[\"scope\"] == RESULT_CLASS, \"Exact consumed-rejected Std1 evidence\")\n    peer_raw = checked((HERE / \"SOURCE_PEER_INDEX.json\").read_bytes(),\n                       cfg[\"source_peer\"], \"Exact fresh-source peer\")\n    peer = json.loads(peer_raw)\n    require(peer[\"schema\"] == \"P196_STD2_SOURCE_PEER_INDEX_V1\" and\n            peer[\"status\"] == \"CLOSED_NO_SOURCE_FINDINGS\" and peer[\"counts\"][\"findings\"] == 0 and\n            peer[\"current_source\"] == target[\"source\"] and\n            peer[\"original_source\"] == original[\"source\"] and\n            peer[\"required_future_config_audits\"] == target[\"audits\"],\n            \"Closed peer binds the exact successor and ordered observed names\")\n",
+        "replacement": "    target = cfg[\"subject\"]\n",
+        "label": "bind_original_record_and_closed_fresh_source_peer"
+      },
+      {
+        "offset_chars": 5310,
+        "offset_bytes": 5310,
+        "old": "    OUT.mkdir(exist_ok=False)\n    require(PLAN_STATUS == \"ROOT_FROZEN_STD2_STOCK_SOURCE_AND_AXIOM_CONTINUATION\",\n            \"Unactivated Std2 template requires the exact Root freeze\")\n",
+        "replacement": "    OUT.mkdir(exist_ok=False)\n",
+        "label": "disabled_before_any_source_or_runtime"
+      },
+      {
+        "offset_chars": 702,
+        "offset_bytes": 702,
+        "old": "\"p196-root494839-std2-\"",
+        "replacement": "\"p196-root494839-std1-\"",
+        "label": "separate_result_directory"
+      },
+      {
+        "offset_chars": 563,
+        "offset_bytes": 563,
+        "old": "TASK = \"root494839-std2-97af87b-original1\"",
+        "replacement": "TASK = \"root494839-std1-4120c9b-original1\"",
+        "label": "fresh_source_task_identity"
+      },
+      {
+        "offset_chars": 409,
+        "offset_bytes": 409,
+        "old": "PLAN_STATUS = \"UNACTIVATED_STD2_SUCCESSOR_TEMPLATE\"\nREPOSITORY = \"taco-jpg/p196-algorithm\"",
+        "replacement": "REPOSITORY = \"taco-jpg/p196-algorithm\"",
+        "label": "disabled_plan_constant"
+      },
+      {
+        "offset_chars": 251,
+        "offset_bytes": 251,
+        "old": "CONFIG_PIN = {\"git_blob\":\"ad266210b55bcda3ef296180ffb64ae489615bec\",\"bytes\":5939,\"sha256\":\"46aaa48253b22225c1276b2bcae1f160d2aeb25a517556e3f566fab09122a0d0\"}",
+        "replacement": "CONFIG_PIN = {\"git_blob\":\"df0847b1e68bc552e483fc9eb85b56c8a6ba10f1\",\"bytes\":3611,\"sha256\":\"884b7e0a55aa206e7eb1ec2cb08e01823106d90821385686bdd1d377fc5bbc71\"}",
+        "label": "bind_exact_std2_config"
+      }
+    ],
+    "whole_inverse_verified": true
+  },
+  "workflow": {
+    "before": "name: P196 Root494839 separate Std original\non:\n  push:\n    branches: [main]\n    paths:\n      - research/checkpoints/494839-std1/ACTIVATE.json\npermissions:\n  contents: write\nconcurrency:\n  group: p196-root494839-std1-4120c9b\n  cancel-in-progress: false\njobs:\n  original:\n    if: github.run_attempt == 1\n    runs-on: ubuntu-24.04\n    timeout-minutes: 35\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 2\n          persist-credentials: false\n      - name: Verify the separately reserved Std-only source\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n        run: python3 research/checkpoints/494839-std1/controller.py\n      - name: Preserve original source evidence\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: p196-root494839-std1-${{ github.run_id }}-${{ github.run_attempt }}\n          path: |\n            ${{ runner.temp }}/p196-root494839-std1-${{ github.run_id }}/*.json\n            ${{ runner.temp }}/p196-root494839-std1-${{ github.run_id }}/*.txt\n            ${{ runner.temp }}/p196-root494839-std1-${{ github.run_id }}/*.olean\n          if-no-files-found: error\n          retention-days: 30\n",
+    "after": "name: P196 Root494839 separate Std2 successor\non:\n  push:\n    branches: [main]\n    paths:\n      - research/checkpoints/494839-std2/ACTIVATE.json\npermissions:\n  contents: write\nconcurrency:\n  group: p196-root494839-std2-97af87b\n  cancel-in-progress: false\njobs:\n  original:\n    if: github.run_attempt == 1\n    runs-on: ubuntu-24.04\n    timeout-minutes: 35\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 2\n          persist-credentials: false\n      - name: Verify the separately reserved Std-only source\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n        run: python3 research/checkpoints/494839-std2/controller.py\n      - name: Preserve original source evidence\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: p196-root494839-std2-${{ github.run_id }}-${{ github.run_attempt }}\n          path: |\n            ${{ runner.temp }}/p196-root494839-std2-${{ github.run_id }}/*.json\n            ${{ runner.temp }}/p196-root494839-std2-${{ github.run_id }}/*.txt\n            ${{ runner.temp }}/p196-root494839-std2-${{ github.run_id }}/*.olean\n          if-no-files-found: error\n          retention-days: 30\n",
+    "forward": [
+      {
+        "offset_chars": 1085,
+        "offset_bytes": 1085,
+        "old": "494839-std1",
+        "replacement": "494839-std2",
+        "label": "std2_activation_and_runtime_paths"
+      },
+      {
+        "offset_chars": 1006,
+        "offset_bytes": 1006,
+        "old": "494839-std1",
+        "replacement": "494839-std2",
+        "label": "std2_activation_and_runtime_paths"
+      },
+      {
+        "offset_chars": 926,
+        "offset_bytes": 926,
+        "old": "494839-std1",
+        "replacement": "494839-std2",
+        "label": "std2_activation_and_runtime_paths"
+      },
+      {
+        "offset_chars": 809,
+        "offset_bytes": 809,
+        "old": "494839-std1",
+        "replacement": "494839-std2",
+        "label": "std2_activation_and_runtime_paths"
+      },
+      {
+        "offset_chars": 634,
+        "offset_bytes": 634,
+        "old": "494839-std1",
+        "replacement": "494839-std2",
+        "label": "std2_activation_and_runtime_paths"
+      },
+      {
+        "offset_chars": 205,
+        "offset_bytes": 205,
+        "old": "494839-std1",
+        "replacement": "494839-std2",
+        "label": "std2_activation_and_runtime_paths"
+      },
+      {
+        "offset_chars": 117,
+        "offset_bytes": 117,
+        "old": "494839-std1",
+        "replacement": "494839-std2",
+        "label": "std2_activation_and_runtime_paths"
+      },
+      {
+        "offset_chars": 196,
+        "offset_bytes": 196,
+        "old": "p196-root494839-std2-4120c9b",
+        "replacement": "p196-root494839-std2-97af87b",
+        "label": "new_source_concurrency_identity"
+      },
+      {
+        "offset_chars": 0,
+        "offset_bytes": 0,
+        "old": "name: P196 Root494839 separate Std original",
+        "replacement": "name: P196 Root494839 separate Std2 successor",
+        "label": "new_workflow_display_name"
+      }
+    ],
+    "inverse": [
+      {
+        "offset_chars": 0,
+        "offset_bytes": 0,
+        "old": "name: P196 Root494839 separate Std2 successor",
+        "replacement": "name: P196 Root494839 separate Std original",
+        "label": "new_workflow_display_name"
+      },
+      {
+        "offset_chars": 196,
+        "offset_bytes": 196,
+        "old": "p196-root494839-std2-97af87b",
+        "replacement": "p196-root494839-std2-4120c9b",
+        "label": "new_source_concurrency_identity"
+      },
+      {
+        "offset_chars": 117,
+        "offset_bytes": 117,
+        "old": "494839-std2",
+        "replacement": "494839-std1",
+        "label": "std2_activation_and_runtime_paths"
+      },
+      {
+        "offset_chars": 205,
+        "offset_bytes": 205,
+        "old": "494839-std2",
+        "replacement": "494839-std1",
+        "label": "std2_activation_and_runtime_paths"
+      },
+      {
+        "offset_chars": 634,
+        "offset_bytes": 634,
+        "old": "494839-std2",
+        "replacement": "494839-std1",
+        "label": "std2_activation_and_runtime_paths"
+      },
+      {
+        "offset_chars": 809,
+        "offset_bytes": 809,
+        "old": "494839-std2",
+        "replacement": "494839-std1",
+        "label": "std2_activation_and_runtime_paths"
+      },
+      {
+        "offset_chars": 926,
+        "offset_bytes": 926,
+        "old": "494839-std2",
+        "replacement": "494839-std1",
+        "label": "std2_activation_and_runtime_paths"
+      },
+      {
+        "offset_chars": 1006,
+        "offset_bytes": 1006,
+        "old": "494839-std2",
+        "replacement": "494839-std1",
+        "label": "std2_activation_and_runtime_paths"
+      },
+      {
+        "offset_chars": 1085,
+        "offset_bytes": 1085,
+        "old": "494839-std2",
+        "replacement": "494839-std1",
+        "label": "std2_activation_and_runtime_paths"
+      }
+    ],
+    "whole_inverse_verified": true
+  },
+  "config": {
+    "before": "{\n  \"schema\": \"P196_ROOT494839_STD1_FROZEN_CONFIG_V1\",\n  \"status\": \"UNACTIVATED_STOCK_LEAN_SOURCE_AND_AXIOM_SCOPE\",\n  \"repository\": \"taco-jpg/p196-algorithm\",\n  \"owner\": \"ROOT494839\",\n  \"reservation\": \"edbed4e4c99a62761ecb39de64a2bedbe05c1652\",\n  \"source_peer\": \"96a8bf80ec0f11cfdfd9d81360df645f12690c14\",\n  \"result_class\": \"STOCK_LEAN_SOURCE_AND_AXIOM_VERIFICATION_ONLY\",\n  \"subject\": {\n    \"module\": \"P196.UniformCapLeftTailDynamics.RootEightB537SevenPositiveHeadScalar\",\n    \"relative_source\": \"P196/UniformCapLeftTailDynamics/RootEightB537SevenPositiveHeadScalar.lean\",\n    \"source\": {\n      \"bytes\": 4734,\n      \"git_blob\": \"4120c9b0507c991ef4415faae2899b0d029738ab\",\n      \"sha256\": \"204fa20294bf0380531a3aa6bd16424020098075a15d58a012da052ce6ba115b\"\n    },\n    \"imports\": [\n      \"Std\"\n    ],\n    \"audits\": [\n      \"UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.phase12_thirteen_upper\",\n      \"UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.phase14_thirteen_upper\",\n      \"UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.phase16_twelve_upper\",\n      \"UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.phase18_six_positive_range\",\n      \"UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.phase16_three_four_preimage\",\n      \"UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.phase14_eleven_preimage\",\n      \"UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.phase12_thirteen_preimage\",\n      \"UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.seven_positive_heads_before_phase18_image\"\n    ]\n  },\n  \"runtime\": {\n    \"hydration_pin\": {\n      \"git_blob\": \"d1e8b150e4cf3bdb5ca39f7c4f0e07c1025d2aba\",\n      \"bytes\": 1367,\n      \"sha256\": \"51ceb93ebbdd9b9362a0b2d47d30c9e21f89e8f44a94de5ae03c87d9869c4f2a\"\n    },\n    \"original_result_pin\": {\n      \"git_blob\": \"770e671f24a4684ec3a45cb271126d7339249a75\",\n      \"bytes\": 12685,\n      \"sha256\": \"dad2967eeb63c15bde943fe309cc19781e9f6df2b4790840d19d468471688174\"\n    },\n    \"version\": \"Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)\",\n    \"archive\": {\n      \"bytes\": 343842845,\n      \"filename\": \"OFFICIAL_LEAN_4_19_0.tar.zst\",\n      \"sha256\": \"6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe\",\n      \"source\": \"same single official release download\"\n    },\n    \"official_asset_id\": 250981932,\n    \"official_url\": \"https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst\",\n    \"executable\": {\n      \"bytes\": 8880,\n      \"sha256\": \"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\",\n      \"git_blob\": \"1d71eb1937c09bbb698499dfa83dc5cdd5900c7d\"\n    },\n    \"stdlib\": \"Supplied by the exact official archive; no external package build is required by this selected import cone.\"\n  },\n  \"limits\": {\n    \"timeout_seconds\": 1200,\n    \"address_space_bytes\": 6442450944,\n    \"jobs\": 1\n  },\n  \"prior_consumption\": {\n    \"git_blob\": \"65811fe0c1a158c4dbd13755adb57e8247cdbb94\",\n    \"bytes\": 93588,\n    \"sha256\": \"a60d1c8b89a4e78d5670eac1c3d85e817ddd638198044d8664baf215a143dd24\"\n  },\n  \"separate_from_native58\": {\n    \"selection\": {\n      \"git_blob\": \"5f65d5d1d801f42a6b6fffa917e5ed5b7dcd530b\",\n      \"bytes\": 109036,\n      \"sha256\": \"7213140a7901674d804481c965e2281e11590b86b6848db1c6b05b819ce083cb\"\n    },\n    \"source_disjoint\": true,\n    \"project_provider_restoration\": false,\n    \"canonical1006_unchanged\": true,\n    \"FFBA958_unchanged\": true\n  },\n  \"unresolved_external_obligations\": [\n    \"Separate SAME-object checker replay\",\n    \"Independent imported full-type audit\"\n  ],\n  \"source_invocations\": 0,\n  \"activation\": false\n}\n",
+    "after": "{\n  \"schema\": \"P196_ROOT494839_STD2_FROZEN_CONFIG_V1\",\n  \"status\": \"SOURCE_PEER_CLOSED_CONTROL_UNACTIVATED\",\n  \"repository\": \"taco-jpg/p196-algorithm\",\n  \"owner\": \"ROOT494839\",\n  \"reservation\": \"edbed4e4c99a62761ecb39de64a2bedbe05c1652\",\n  \"source_peer\": {\n    \"git_blob\": \"f1e0b634fac2765af3354b7d4d586a9394dae800\",\n    \"bytes\": 6024,\n    \"sha256\": \"4e2e7e798609454b6642a6867a1c978ec160410aeeb145bb4c7e3119eeaa2fff\"\n  },\n  \"result_class\": \"STOCK_LEAN_SOURCE_AND_AXIOM_VERIFICATION_ONLY\",\n  \"subject\": {\n    \"module\": \"P196.UniformCapLeftTailDynamics.RootEightB537SevenPositiveHeadScalar\",\n    \"relative_source\": \"P196/UniformCapLeftTailDynamics/RootEightB537SevenPositiveHeadScalar.lean\",\n    \"source\": {\n      \"git_blob\": \"97af87b772b78410a0cd1ca659eb70d946dffd1e\",\n      \"bytes\": 5844,\n      \"sha256\": \"94a5e902c3fa32d12226d488ca6616769b592ab2efeea2691b32b95319fd4a0b\"\n    },\n    \"imports\": [\n      \"Std\"\n    ],\n    \"audits\": [\n      \"_private.P196.UniformCapLeftTailDynamics.RootEightB537SevenPositiveHeadScalar.0.UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.phase12_thirteen_upper\",\n      \"_private.P196.UniformCapLeftTailDynamics.RootEightB537SevenPositiveHeadScalar.0.UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.phase14_thirteen_upper\",\n      \"_private.P196.UniformCapLeftTailDynamics.RootEightB537SevenPositiveHeadScalar.0.UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.phase16_twelve_upper\",\n      \"_private.P196.UniformCapLeftTailDynamics.RootEightB537SevenPositiveHeadScalar.0.UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.phase18_six_positive_range\",\n      \"_private.P196.UniformCapLeftTailDynamics.RootEightB537SevenPositiveHeadScalar.0.UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.phase16_three_four_preimage\",\n      \"_private.P196.UniformCapLeftTailDynamics.RootEightB537SevenPositiveHeadScalar.0.UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.phase14_eleven_preimage\",\n      \"_private.P196.UniformCapLeftTailDynamics.RootEightB537SevenPositiveHeadScalar.0.UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.phase12_thirteen_preimage\",\n      \"UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.seven_positive_heads_before_phase18_image\"\n    ]\n  },\n  \"runtime\": {\n    \"hydration_pin\": {\n      \"git_blob\": \"d1e8b150e4cf3bdb5ca39f7c4f0e07c1025d2aba\",\n      \"bytes\": 1367,\n      \"sha256\": \"51ceb93ebbdd9b9362a0b2d47d30c9e21f89e8f44a94de5ae03c87d9869c4f2a\"\n    },\n    \"original_result_pin\": {\n      \"git_blob\": \"770e671f24a4684ec3a45cb271126d7339249a75\",\n      \"bytes\": 12685,\n      \"sha256\": \"dad2967eeb63c15bde943fe309cc19781e9f6df2b4790840d19d468471688174\"\n    },\n    \"version\": \"Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)\",\n    \"archive\": {\n      \"bytes\": 343842845,\n      \"filename\": \"OFFICIAL_LEAN_4_19_0.tar.zst\",\n      \"sha256\": \"6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe\",\n      \"source\": \"same single official release download\"\n    },\n    \"official_asset_id\": 250981932,\n    \"official_url\": \"https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst\",\n    \"executable\": {\n      \"bytes\": 8880,\n      \"sha256\": \"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\",\n      \"git_blob\": \"1d71eb1937c09bbb698499dfa83dc5cdd5900c7d\"\n    },\n    \"stdlib\": \"Supplied by the exact official archive; no external package build is required by this selected import cone.\"\n  },\n  \"limits\": {\n    \"timeout_seconds\": 1200,\n    \"address_space_bytes\": 6442450944,\n    \"jobs\": 1\n  },\n  \"prior_consumption\": {\n    \"git_blob\": \"8d84c675658d54100a9de3ab98ce81f6d65bda21\",\n    \"bytes\": 93962,\n    \"sha256\": \"b2e14a34a6794a74283823e35ef5a9a4f8bcc4513f48842183abfcd96ecd48ba\"\n  },\n  \"separate_from_native58\": {\n    \"selection\": {\n      \"git_blob\": \"5f65d5d1d801f42a6b6fffa917e5ed5b7dcd530b\",\n      \"bytes\": 109036,\n      \"sha256\": \"7213140a7901674d804481c965e2281e11590b86b6848db1c6b05b819ce083cb\"\n    },\n    \"source_disjoint\": true,\n    \"project_provider_restoration\": false,\n    \"canonical1006_unchanged\": true,\n    \"FFBA958_unchanged\": true\n  },\n  \"unresolved_external_obligations\": [\n    \"Separate SAME-object checker replay\",\n    \"Independent imported full-type audit\"\n  ],\n  \"source_invocations\": 0,\n  \"activation\": false,\n  \"original_std1_record\": {\n    \"git_blob\": \"0cccbd8d00cbbd8260e1db6c814bd3d9fbeab98a\",\n    \"bytes\": 4866,\n    \"sha256\": \"1a60bb15621e4b0fcac784078b95e2471816a6600f8034faf04ff5bc775e7c64\"\n  },\n  \"prior_source\": {\n    \"bytes\": 4734,\n    \"git_blob\": \"4120c9b0507c991ef4415faae2899b0d029738ab\",\n    \"sha256\": \"204fa20294bf0380531a3aa6bd16424020098075a15d58a012da052ce6ba115b\"\n  },\n  \"prior_canonical_consumption\": {\n    \"git_blob\": \"65811fe0c1a158c4dbd13755adb57e8247cdbb94\",\n    \"bytes\": 93588,\n    \"sha256\": \"a60d1c8b89a4e78d5670eac1c3d85e817ddd638198044d8664baf215a143dd24\"\n  },\n  \"source_repair_inverse\": {\n    \"git_blob\": \"a74cd4baf832a2902454553ad9b0f86061cf8818\",\n    \"bytes\": 4889,\n    \"sha256\": \"7bb12dd30233d3893f39602a0ea474e4855db21bb73b29d46ceed38c0d670055\"\n  },\n  \"observed_audit_names\": {\n    \"basis\": {\n      \"git_blob\": \"ec5224e1f21c15b77eb4cf088f95812dde6ed6fe\",\n      \"bytes\": 5004,\n      \"sha256\": \"6e2edcd00514c873d11aa951ad0b14576222799f687bf8828ab0c7ec6ee9f7e8\"\n    },\n    \"exact_private_prefix\": \"_private.P196.UniformCapLeftTailDynamics.RootEightB537SevenPositiveHeadScalar.0.\",\n    \"private_count\": 7,\n    \"public_count\": 1,\n    \"order_preserved\": true,\n    \"parser_weakening\": false\n  },\n  \"continuation_qualification\": \"Fresh proof-only successor of consumed-rejected Std1 source4120. The original reservation and evidence remain historical. Scope stays stock Lean source compilation plus exact ordered in-source axiom reports; no independent SAME-object replay or imported full-type audit is added. This config is prepared with zero invocations; the disabled controller requires a separate Root freeze and exact activation.\"\n}\n",
+    "structural_delta": [
+      {
+        "path": "/schema",
+        "before": "P196_ROOT494839_STD1_FROZEN_CONFIG_V1",
+        "before_absent": false,
+        "after": "P196_ROOT494839_STD2_FROZEN_CONFIG_V1",
+        "after_absent": false
+      },
+      {
+        "path": "/status",
+        "before": "UNACTIVATED_STOCK_LEAN_SOURCE_AND_AXIOM_SCOPE",
+        "before_absent": false,
+        "after": "SOURCE_PEER_CLOSED_CONTROL_UNACTIVATED",
+        "after_absent": false
+      },
+      {
+        "path": "/source_peer",
+        "before": "96a8bf80ec0f11cfdfd9d81360df645f12690c14",
+        "before_absent": false,
+        "after": {
+          "git_blob": "f1e0b634fac2765af3354b7d4d586a9394dae800",
+          "bytes": 6024,
+          "sha256": "4e2e7e798609454b6642a6867a1c978ec160410aeeb145bb4c7e3119eeaa2fff"
+        },
+        "after_absent": false
+      },
+      {
+        "path": "/subject/source/bytes",
+        "before": 4734,
+        "before_absent": false,
+        "after": 5844,
+        "after_absent": false
+      },
+      {
+        "path": "/subject/source/git_blob",
+        "before": "4120c9b0507c991ef4415faae2899b0d029738ab",
+        "before_absent": false,
+        "after": "97af87b772b78410a0cd1ca659eb70d946dffd1e",
+        "after_absent": false
+      },
+      {
+        "path": "/subject/source/sha256",
+        "before": "204fa20294bf0380531a3aa6bd16424020098075a15d58a012da052ce6ba115b",
+        "before_absent": false,
+        "after": "94a5e902c3fa32d12226d488ca6616769b592ab2efeea2691b32b95319fd4a0b",
+        "after_absent": false
+      },
+      {
+        "path": "/subject/audits",
+        "before": [
+          "UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.phase12_thirteen_upper",
+          "UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.phase14_thirteen_upper",
+          "UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.phase16_twelve_upper",
+          "UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.phase18_six_positive_range",
+          "UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.phase16_three_four_preimage",
+          "UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.phase14_eleven_preimage",
+          "UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.phase12_thirteen_preimage",
+          "UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.seven_positive_heads_before_phase18_image"
+        ],
+        "before_absent": false,
+        "after": [
+          "_private.P196.UniformCapLeftTailDynamics.RootEightB537SevenPositiveHeadScalar.0.UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.phase12_thirteen_upper",
+          "_private.P196.UniformCapLeftTailDynamics.RootEightB537SevenPositiveHeadScalar.0.UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.phase14_thirteen_upper",
+          "_private.P196.UniformCapLeftTailDynamics.RootEightB537SevenPositiveHeadScalar.0.UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.phase16_twelve_upper",
+          "_private.P196.UniformCapLeftTailDynamics.RootEightB537SevenPositiveHeadScalar.0.UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.phase18_six_positive_range",
+          "_private.P196.UniformCapLeftTailDynamics.RootEightB537SevenPositiveHeadScalar.0.UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.phase16_three_four_preimage",
+          "_private.P196.UniformCapLeftTailDynamics.RootEightB537SevenPositiveHeadScalar.0.UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.phase14_eleven_preimage",
+          "_private.P196.UniformCapLeftTailDynamics.RootEightB537SevenPositiveHeadScalar.0.UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.phase12_thirteen_preimage",
+          "UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar.seven_positive_heads_before_phase18_image"
+        ],
+        "after_absent": false
+      },
+      {
+        "path": "/prior_consumption/git_blob",
+        "before": "65811fe0c1a158c4dbd13755adb57e8247cdbb94",
+        "before_absent": false,
+        "after": "8d84c675658d54100a9de3ab98ce81f6d65bda21",
+        "after_absent": false
+      },
+      {
+        "path": "/prior_consumption/bytes",
+        "before": 93588,
+        "before_absent": false,
+        "after": 93962,
+        "after_absent": false
+      },
+      {
+        "path": "/prior_consumption/sha256",
+        "before": "a60d1c8b89a4e78d5670eac1c3d85e817ddd638198044d8664baf215a143dd24",
+        "before_absent": false,
+        "after": "b2e14a34a6794a74283823e35ef5a9a4f8bcc4513f48842183abfcd96ecd48ba",
+        "after_absent": false
+      },
+      {
+        "path": "/original_std1_record",
+        "before": null,
+        "before_absent": true,
+        "after": {
+          "git_blob": "0cccbd8d00cbbd8260e1db6c814bd3d9fbeab98a",
+          "bytes": 4866,
+          "sha256": "1a60bb15621e4b0fcac784078b95e2471816a6600f8034faf04ff5bc775e7c64"
+        },
+        "after_absent": false
+      },
+      {
+        "path": "/prior_source",
+        "before": null,
+        "before_absent": true,
+        "after": {
+          "bytes": 4734,
+          "git_blob": "4120c9b0507c991ef4415faae2899b0d029738ab",
+          "sha256": "204fa20294bf0380531a3aa6bd16424020098075a15d58a012da052ce6ba115b"
+        },
+        "after_absent": false
+      },
+      {
+        "path": "/prior_canonical_consumption",
+        "before": null,
+        "before_absent": true,
+        "after": {
+          "git_blob": "65811fe0c1a158c4dbd13755adb57e8247cdbb94",
+          "bytes": 93588,
+          "sha256": "a60d1c8b89a4e78d5670eac1c3d85e817ddd638198044d8664baf215a143dd24"
+        },
+        "after_absent": false
+      },
+      {
+        "path": "/source_repair_inverse",
+        "before": null,
+        "before_absent": true,
+        "after": {
+          "git_blob": "a74cd4baf832a2902454553ad9b0f86061cf8818",
+          "bytes": 4889,
+          "sha256": "7bb12dd30233d3893f39602a0ea474e4855db21bb73b29d46ceed38c0d670055"
+        },
+        "after_absent": false
+      },
+      {
+        "path": "/observed_audit_names",
+        "before": null,
+        "before_absent": true,
+        "after": {
+          "basis": {
+            "git_blob": "ec5224e1f21c15b77eb4cf088f95812dde6ed6fe",
+            "bytes": 5004,
+            "sha256": "6e2edcd00514c873d11aa951ad0b14576222799f687bf8828ab0c7ec6ee9f7e8"
+          },
+          "exact_private_prefix": "_private.P196.UniformCapLeftTailDynamics.RootEightB537SevenPositiveHeadScalar.0.",
+          "private_count": 7,
+          "public_count": 1,
+          "order_preserved": true,
+          "parser_weakening": false
+        },
+        "after_absent": false
+      },
+      {
+        "path": "/continuation_qualification",
+        "before": null,
+        "before_absent": true,
+        "after": "Fresh proof-only successor of consumed-rejected Std1 source4120. The original reservation and evidence remain historical. Scope stays stock Lean source compilation plus exact ordered in-source axiom reports; no independent SAME-object replay or imported full-type audit is added. This config is prepared with zero invocations; the disabled controller requires a separate Root freeze and exact activation.",
+        "after_absent": false
+      }
+    ],
+    "exact_inverse_rule": "Replace the complete after text only when its exact pin matches; recover the complete before text and original pin."
+  },
+  "unchanged": {
+    "result_class": "STOCK_LEAN_SOURCE_AND_AXIOM_VERIFICATION_ONLY",
+    "runtime": {
+      "hydration_pin": {
+        "git_blob": "d1e8b150e4cf3bdb5ca39f7c4f0e07c1025d2aba",
+        "bytes": 1367,
+        "sha256": "51ceb93ebbdd9b9362a0b2d47d30c9e21f89e8f44a94de5ae03c87d9869c4f2a"
+      },
+      "original_result_pin": {
+        "git_blob": "770e671f24a4684ec3a45cb271126d7339249a75",
+        "bytes": 12685,
+        "sha256": "dad2967eeb63c15bde943fe309cc19781e9f6df2b4790840d19d468471688174"
+      },
+      "version": "Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)",
+      "archive": {
+        "bytes": 343842845,
+        "filename": "OFFICIAL_LEAN_4_19_0.tar.zst",
+        "sha256": "6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe",
+        "source": "same single official release download"
+      },
+      "official_asset_id": 250981932,
+      "official_url": "https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst",
+      "executable": {
+        "bytes": 8880,
+        "sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+        "git_blob": "1d71eb1937c09bbb698499dfa83dc5cdd5900c7d"
+      },
+      "stdlib": "Supplied by the exact official archive; no external package build is required by this selected import cone."
+    },
+    "limits": {
+      "timeout_seconds": 1200,
+      "address_space_bytes": 6442450944,
+      "jobs": 1
+    },
+    "workflow_timeout_minutes": 35,
+    "unchanged_top_level_function_names": [
+      "require",
+      "identity",
+      "checked",
+      "save",
+      "api",
+      "publish",
+      "download_runtime",
+      "parse_axioms"
+    ],
+    "source_execution_receipt_audit_block": true,
+    "strict_parser": true
+  },
+  "root_only_future_freeze": {
+    "assignment": "PLAN_STATUS",
+    "before": "UNACTIVATED_STD2_SUCCESSOR_TEMPLATE",
+    "after": "ROOT_FROZEN_STD2_STOCK_SOURCE_AND_AXIOM_CONTINUATION",
+    "allowed_occurrences": 1,
+    "activation_file_not_created": true
+  },
+  "execution": {
+    "controller": false,
+    "source": false,
+    "provider": false,
+    "recovery": false,
+    "ref_mutation": false
+  }
+}
