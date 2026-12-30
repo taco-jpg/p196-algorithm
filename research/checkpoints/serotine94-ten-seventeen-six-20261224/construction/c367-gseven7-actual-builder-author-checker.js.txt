@@ -1,0 +1,79 @@
+function checkG7ActualBuilder(boxes,U){
+"use strict";
+const checks=[],negativeCases=[],sparseCases=[],eq=U.eq;
+function ok(id,pass,detail){const r={id,pass:!!pass};if(detail!==undefined)r.detail=detail;checks.push(r);if(!pass)throw Error(id);}
+function tuple(a,b){return a&&b&&a.path===b.path&&a.blob===b.blob&&a.bytes===b.bytes&&a.sha256===b.sha256;}
+const fixedKeys=["handoff","proposal","selection","binding","registry","contract","wrapper","publisher","workflow","conservation","oldM","projection","provider_review"];
+const keys=[...fixedKeys,"builder","coverage","invoker","old_DATA","old_wrapper"];
+ok("exact_eighteen_authenticated_inputs",eq(Object.keys(boxes),keys));
+for(const k of keys){const b=boxes[k];ok("identity_"+k,b&&typeof b.raw==="string"&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256&&U.git(b.raw)===b.pin.blob);}
+const H=JSON.parse(boxes.handoff.raw),P=JSON.parse(boxes.proposal.raw),B=JSON.parse(boxes.binding.raw),S=JSON.parse(boxes.selection.raw),M0=JSON.parse(boxes.oldM.raw);
+const builder=boxes.builder.raw,helper=boxes.coverage.raw,invoker=boxes.invoker.raw,W=boxes.workflow.raw,runner=boxes.wrapper.raw;
+ok("selected_R1",H.selected_runtime_variant==="PENDING_AUDIT_SOURCE_OR_PIN_R1"&&H.author_check_count===1999&&H.reproduction_check_count===30);
+const nine=["selection","binding","registry","contract","wrapper","publisher","workflow","conservation","proposal"];
+ok("exact_frozen_nine",eq(H.output_pins,Object.fromEntries(nine.map(k=>[k,boxes[k].pin]))));
+ok("historical_and_provider_inputs",tuple(H.old_executed_manifest,boxes.oldM.pin)&&tuple(H.current_restoration_projection,boxes.projection.pin)&&tuple(H.current_provider_positive_authority,boxes.provider_review.pin));
+ok("pure_functions_parse",[builder,helper,invoker].every(s=>typeof eval("("+s+")")==="function"));
+ok("no_external_action_APIs",![builder,helper,invoker].some(s=>/\b(?:tools|fetch|process|require|spawn|exec_command|writeFile|readFile|XMLHttpRequest)\s*(?:\.|\()/.test(s)));
+ok("helper_embedded_once",builder.split(helper.trim()).length===2);
+ok("root_owner_guard",builder.includes('executor==="root"||executor==="/root"'));
+ok("honest_independent_reviewer_gate",builder.includes('["root","/root","proof_inventory","/root/proof_inventory","boundary_physical","/root/boundary_physical"].includes(D.reviewer)')&&builder.includes('"/reviewer"'));
+ok("positive_DATA_gates",builder.includes('D.genuine_independent_DATA===true&&D.whole_DATA===true&&D.all_checks_pass===true')&&builder.includes('eq(D.blocking_findings,[])&&eq(D.subject_corrections,[])'));
+ok("reviewed_subjects",P.required_independent_DATA.required_reviewed_fields.every(k=>builder.includes("D."+k)));
+ok("parent_injected",builder.includes('PB.parent_commit===parent.commit&&PB.parent_tree===parent.tree')&&builder.includes('eq(PB.expected_runtime_pins,P.expected_runtime_pins)'));
+ok("honest_ADD_count",builder.includes('total_ADD_count:"ROOT_ACTUAL_GIT_TREE_FINAL_ONLY"'));
+ok("acyclic_outputs",builder.indexOf('emit("assembly"')<builder.indexOf('emit("manifest"')&&builder.indexOf('emit("manifest"')<builder.indexOf('emit("workflow"')&&builder.includes('M.actual_assembly=assemblyPin;M.files=[...required.values()]'));
+ok("single_SHA_substitution",W.split(P.workflow_manifest_placeholder).length===2&&builder.includes('W.replace(P.workflow_manifest_placeholder,manifestPin.sha256)'));
+ok("whole_old1004_inverse",P.old_file_prefix_count===1004&&eq(P.expected_runtime_pins.slice(0,1004),M0.files)&&builder.includes('recoveredRaw===boxes.oldM.raw'));
+ok("parent1094_complete_classification",P.expected_runtime_pins.length===1094&&builder.includes('Object.hasOwn(PB.physical_rows,p.path)')&&builder.includes('r.mode==="100644"'));
+ok("all_extras_and_final_files_sparse_checked",builder.indexOf('extraPins.forEach')<builder.indexOf('const sparse=g7SparseCoverage')&&builder.includes('g7SparseCoverage(W,M.files.map(p=>p.path))'));
+ok("sparse_fail_closed",builder.includes('throw Error("SPARSE_CHECKOUT_MISSING_ACTUAL_MANIFEST_FILES: "'));
+ok("wrapped_positive_authorities",builder.includes('M.independent_DATA=dataAuthority;M.selected_original_provider_review=providerAuthority')&&builder.includes('assertions:paths.map(pointer=>'));
+ok("accepted2_not_recompiled",builder.includes('originals.every(r=>!M.targets.some(t=>t.module===r.module))')&&builder.includes('M.new_original_restoration.selected_for_compilation===false')&&builder.includes('M.new_original_restoration.selected_for_replay===false'));
+ok("Root75_partial_admission_rule",P.future_partial_admission_policy.required_ledger_status==="ACCEPTED"&&P.future_partial_admission_policy.global_integrity_confirmed===true&&P.future_partial_admission_policy.no_global_failure===true&&P.future_partial_admission_policy.partial_or_failed_object_eligible===false&&P.future_partial_admission_policy.exact_original_stages_source_run_attempt_and_postcheck===true);
+const a=runner.indexOf("def verify():\n"),b=runner.indexOf("def collect():\n",a),verify=runner.slice(a,b);
+ok("literal_verify16889",a>=0&&b>a&&U.bytes(verify)===16889&&U.sha256(verify)==="6fa5bcbe8c76f0dcd218cbe86b5a0763fba7784fb65dd62140577c1b91264d04");
+const start=runner.indexOf('            module=row["module"];name=row["name"]\n'),end='            save("acceptance-"+name+".json",result);accepted.append(result)\n',stop=runner.indexOf(end,start)+end.length;
+const strict=runner.slice(start,stop).split("\n").map(x=>x?x.slice(4):x).join("\n");
+ok("literal_strict3274",start>=0&&U.bytes(strict)===3274&&U.sha256(strict)==="c69e57175bd970ad778ce552aa480a383ee95f73506dcae3e85d2441c1dbb761");
+ok("audit_fallback_R1",runner.includes('node["pending_audit"].get("source") or node["pending_audit"]["pin"]')&&tuple(H.selected_wrapper,boxes.wrapper.pin));
+ok("95_7_partition",eq(S.current_selected_original_order,B.selected_original_order)&&eq(S.graph.pending_topological_order,S.targets.map(t=>t.module))&&S.targets.length===7&&B.selected_original_order.length===95);
+const coverage=eval("("+helper+")"),full=coverage(W,P.expected_runtime_pins.map(p=>p.path));
+ok("all1094_current_paths_covered",full.requested_count===1094&&full.covered_count===1094&&eq(full.uncovered_paths,[]));
+const root="research/checkpoints/serotine94-ten-seventeen-six-20261224/";
+const cases=[
+["root_file","README.md",true],["root_dotfile",".gitignore",true],["workflow",".github/workflows/new.yml",true],
+["tools_child","tools/sub/validate.py",true],["lean_child","lean/P196/Test.lean",true],["current_checkpoint",root+"construction/new.json",true],
+["research_ancestor","research/INDEX.json",true],["checkpoints_ancestor","research/checkpoints/INDEX.json",true],
+["github_ancestor",".github/SECURITY.md",true],["branch_ancestor","research/checkpoints/serotine89-prefix10171/INDEX.json",true],
+["actual_Local3_missing_sibling","research/checkpoints/actual196-ten-seven-eleven-nine-low-fifth-independent-review/COMBINED_REVIEW.json",false],
+["tools_prefix_collision","tools-old/validate.py",false],["github_sibling",".github/actions/test/action.yml",false],
+["checkpoint_sibling","research/checkpoints/unselected/sub/file.json",false],["branch_sibling","research/checkpoints/serotine89-prefix10171/other/file.json",false]
+];
+for(const[id,path,want]of cases){const got=coverage(W,[path]).covered_count===1;ok("sparse_"+id,got===want);sparseCases.push({id,path,expected_covered:want,observed_covered:got});}
+function reject(id,fn,expected){let error=null;try{fn();}catch(e){error=String(e.message||e);}ok(id,error===expected,{expected,observed:error});return error;}
+for(const[id,path]of [["absolute","/abs/file"],["traversal","research/../secret"],["empty_component","research//secret"],["backslash","research\\secret"]])reject("sparse_invalid_"+id,()=>coverage(W,[path]),"NORMALIZED_MANIFEST_PATHS_REQUIRED");
+reject("sparse_noncone",()=>coverage(W.replace("sparse-checkout-cone-mode: true","sparse-checkout-cone-mode: false"),["README.md"]),"EXACT_SINGLE_SPARSE_CONE_CONFIGURATION_REQUIRED");
+reject("sparse_duplicate_config",()=>coverage(W+"\n"+W,["README.md"]),"EXACT_SINGLE_SPARSE_CONE_CONFIGURATION_REQUIRED");
+reject("sparse_glob_directory",()=>coverage(W.replace("            tools\n","            tools/*\n"),["README.md"]),"EXPLICIT_NORMALIZED_SPARSE_DIRECTORIES_REQUIRED");
+const fixed=Object.fromEntries(fixedKeys.map(k=>[k,boxes[k]])),assemble=eval("("+builder+")"),invoke=eval("("+invoker+")");
+function fixture(name,value){const raw=U.canonical({fixture:"AUTHOR_NEGATIVE_ONLY_NOT_A_REVIEW_OR_PARENT_AUTHORITY",...value});return{pin:{path:root+"construction/author-negative-"+name+".json",blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)},raw};}
+const PB=fixture("parent",{parent_commit:null,parent_tree:null}),schema=P.required_independent_DATA.schema;
+const negativeSelf=fixture("self-DATA",{schema,reviewer:"verification_route",genuine_independent_DATA:false,whole_DATA:false,all_checks_pass:false});
+const negativeBP=fixture("nonpositive-DATA",{schema,reviewer:"boundary_physical",genuine_independent_DATA:false,whole_DATA:false,all_checks_pass:false,check_count:0,blocking_findings:["AUTHOR_NEGATIVE_ONLY"],subject_corrections:[]});
+function args(DATA,changes){return{boxes:{...fixed,DATA,parent_binding:PB},parent:null,extraPins:[],actual_builder:boxes.builder.pin,executor:"root",...changes};}
+function gate(name,arg,expected){const error=reject("negative_builder_"+name,()=>assemble(arg,U),expected);negativeCases.push({name,expected_failure:expected,observed_failure:error,successful_actual_construction:false});}
+gate("stale_real_G9_DATA",args(boxes.old_DATA),"genuine_DATA_schema_reviewer");
+gate("self_reviewer",args(negativeSelf),"genuine_DATA_schema_reviewer");
+gate("honest_BP_nonpositive",args(negativeBP),"genuine_DATA_positive");
+gate("wrong_executor",args(negativeBP,{executor:"verification_route"}),"root_sole_actual_owner");
+const stale=args(negativeBP);stale.boxes.wrapper=boxes.old_wrapper;gate("authentic_stale_R0_wrapper",stale,"exact_frozen9_outputs");
+const missing=args(negativeBP);delete missing.boxes.DATA;gate("missing_DATA",missing,"exact15_input_order");
+const bad=args(negativeBP);bad.boxes.wrapper={pin:boxes.wrapper.pin,raw:boxes.wrapper.raw+" "};gate("tampered_wrapper_bytes",bad,"input_identity_wrapper");
+const invokeArgs={fixed_boxes:fixed,DATA:negativeBP,parent_binding:PB,parent:{commit:"0".repeat(40),tree:"1".repeat(40)},extraPins:[],builder:boxes.builder,executor:"root"};
+reject("negative_invoker_delegation",()=>invoke(invokeArgs,U),"genuine_DATA_positive");
+reject("negative_invoker_owner",()=>invoke({...invokeArgs,executor:"verification_route"},U),"ROOT_OWNS_ACTUAL_INVOCATION");
+reject("negative_invoker_exact_box",()=>invoke({...invokeArgs,fixed_boxes:{...fixed,wrapper:boxes.old_wrapper}},U),"FIXED_BOX_IDENTITY_wrapper");
+ok("all_author_checks_pass",checks.every(r=>r.pass));
+return{schema:"R94_C367_GSEVEN7_ACTUAL_BUILDER_AUTHOR_CHECKS_V1",author:"verification_route",scope:H.scope,selected_builder:boxes.builder.pin,selected_invoker:boxes.invoker.pin,selected_sparse_helper:boxes.coverage.pin,input_pins:Object.fromEntries(keys.map(k=>[k,boxes[k].pin])),check_count:checks.length,all_checks_pass:checks.every(r=>r.pass),complete_checks:checks,sparse_cases:sparseCases,negative_builder_cases:negativeCases,negative_fixture_qualification:"New DATA and parent fixtures are deliberately nonpositive and explicitly labeled; they are never approval authorities. The real old G9 DATA is authenticated and deliberately rejected as stale. No successful actual construction was invoked.",actual_successful_invocations:0,genuine_current_DATA:"NOT_SUPPLIED",actual_parent:"NOT_SUPPLIED",independent_review:false,attribution:"VR authored this pure-builder validation; existing source, provider, scheduler, and old DATA records were only read and not reexecuted.",Python:"NOT_RUN",Lean:"NOT_RUN",native:"NOT_RUN",original_endpoint_calls:0,opaque_payload_acquisitions:0,ref_actions:0};
+}

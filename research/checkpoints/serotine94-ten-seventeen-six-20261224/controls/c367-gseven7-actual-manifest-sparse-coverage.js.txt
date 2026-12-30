@@ -1,0 +1,10 @@
+function g7SparseCoverage(workflow,paths){
+const matches=[...workflow.matchAll(/^          sparse-checkout: \|\n([\s\S]*?)^          sparse-checkout-cone-mode: true$/gm)];
+if(matches.length!==1)throw Error("EXACT_SINGLE_SPARSE_CONE_CONFIGURATION_REQUIRED");
+const dirs=matches[0][1].trim().split("\n").map(s=>s.trim());
+function valid(p){return typeof p==="string"&&p&&!p.startsWith("/")&&!p.includes("\\")&&!p.includes("*")&&!p.includes("!")&&!p.split("/").some(x=>!x||x==="."||x==="..");}
+if(!dirs.length||new Set(dirs).size!==dirs.length||!dirs.every(valid))throw Error("EXPLICIT_NORMALIZED_SPARSE_DIRECTORIES_REQUIRED");
+if(!Array.isArray(paths)||!paths.every(valid))throw Error("NORMALIZED_MANIFEST_PATHS_REQUIRED");
+function covered(path){const i=path.lastIndexOf("/");if(i<0)return true;const parent=path.slice(0,i);return dirs.some(dir=>path===dir||path.startsWith(dir+"/")||dir.startsWith(parent+"/"));}
+return{directories:dirs,requested_count:paths.length,covered_count:paths.filter(covered).length,uncovered_paths:paths.filter(p=>!covered(p)),method:"Exact explicit cone directories, all root files, and immediate files in ancestor directories. Sibling subtree files are excluded."};
+}
