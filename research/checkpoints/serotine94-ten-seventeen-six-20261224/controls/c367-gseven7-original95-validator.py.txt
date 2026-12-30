@@ -1,0 +1,188 @@
+def validate_original95_subset():
+    archive=BINDING["archives"][0]
+    descriptor=local_json(archive["parts_manifest"],"current six-part original95 archive descriptor",FILES)
+    assert descriptor["schema"]=="p196-exact-file-chunks-v1"
+    assert descriptor["bytes"]==archive["bytes"] and descriptor["sha256"]==archive["sha256"]
+    assert len(descriptor["parts"])==len(archive["parts"])==6
+    offset=0
+    for i,(declared,pin) in enumerate(zip(descriptor["parts"],archive["parts"])):
+        assert declared["index"]==pin["index"]==i and declared["offset"]==pin["offset"]==offset
+        assert declared["path"]==pin["path"] and declared["blob_sha"]==pin["blob"]
+        same_tuple(declared,pin);local_bytes(pin,"current original95 archive part",FILES);offset+=pin["bytes"]
+    assert offset==archive["bytes"]==21524111
+    material=OLD.archive_index(archive["id"])
+    assert material["row"]==archive
+    index_bytes=local_bytes(archive["member_index"],"complete current original95 member index",FILES)
+    member_index=json.loads(index_bytes)
+    assert archive_bytes({**archive["member_index"],"archive_id":archive["id"],"member":"SHA256SUMS.json"},"archived exact member index")==index_bytes
+    provider=authority(BINDING["selected_provider"],"selected original95 projection")
+    historical=local_json(BINDING["historical_gseven9_controls"]["binding"],"complete historical93 binding",FILES)
+    historical_provider=json.loads(provider["historical93_projection"]["raw"])
+    assert historical_provider==local_json(provider["historical93_projection"]["pin"],"complete historical93 provider",FILES)
+    runtime=BINDING["original93_transport"]
+    assert runtime==provider["original_runtime_bindings"]
+    documents={}
+    for name,entry in runtime.items():
+        data=local_bytes(entry["pin"],"original G9 runtime "+name,FILES)
+        if entry["post_archive_record"]:
+            assert name=="persistence-carrier.json" and entry["archive_member"] is None
+        else:
+            member=entry["archive_member"]
+            assert isinstance(member,str) and member
+            same_tuple(member_index[member],entry["pin"])
+            assert archive_bytes({**entry["pin"],"archive_id":archive["id"],"member":member},"archived G9 runtime "+name)==data
+        documents[name]=data
+    saved_bytes=documents["selected-dependency-intake.json"];saved=json.loads(saved_bytes)
+    pre=json.loads(documents["preflight.json"]);post=json.loads(documents["import-postcheck.json"])
+    original_import=json.loads(documents["import-intake.json"]);ledger=json.loads(documents["dependency-scheduler.json"])
+    for key,name in (("import","import-intake.json"),("postcheck","import-postcheck.json")):
+        assert provider["raw_intakes"][key]["pin"]==runtime[name]["pin"]
+        assert provider["raw_intakes"][key]["raw"].encode("utf-8")==documents[name]
+    assert saved["status"]=="EXACT_ORIGINAL_BYTES_VALIDATED_BEFORE_RESTORE"
+    assert saved["accepted_dependency_rebuilds"]==saved["accepted_dependency_replays"]==0
+    assert saved["accepted_original_sources_recompiled"] is False and saved["accepted_original_objects_replayed"] is False
+    assert saved["replay_ledger_written"] is False
+    assert len(saved["module_bindings"])==len(saved["selected_modules"])==93
+    assert set(saved["module_bindings"])==set(saved["selected_modules"])==set(historical["selected_original_order"])
+    assert saved["module_members"]==historical["module_members"]==historical_provider["module_members"]
+    assert saved["selected_transport_archives"]==historical["archives"]
+    assert saved["full_selected_provider"]==historical["selected_provider"]["pin"]
+    assert saved["full_selected_provider_review"]==historical["selected_provider_review"]["pin"]
+    assert saved["full_selected_provider_original_count"]==saved["selected_original_count"]==93
+    assert saved["historical92_binding"]==historical["historical92_binding"]
+    assert saved["historical92_provider"]==historical["historical92_provider"]
+    assert saved["historical92_intake"]==historical["original92_transport"]["intake"]
+    assert saved["new_original1_authorities"]==historical["new_original1_authorities"]
+    assert saved["new_original_modules"]==[historical_provider["new_original1"]["module"]] and saved["new_original_count"]==1
+    assert original_import["status"]==pre["status"]==post["status"]=="passed"
+    assert original_import["selected_bindings_sha256"]==runtime["selected-dependency-intake.json"]["pin"]["sha256"]
+    assert original_import["selected_original_count"]==pre["restore_only_originals"]==93
+    assert original_import["accepted_dependency_rebuilds"]==original_import["accepted_dependency_replays"]==0
+    assert set(original_import["selected_modules"])==set(post["selected_modules"])==set(saved["selected_modules"])
+    assert pre["source_commit"]==ledger["source_commit"]==archive["original_source_commit"]
+    assert pre["canonical_active_tree_changed"] is False and post["canonical_active_tree_changed"] is False
+    assert str(ledger["run_id"])==str(archive["original_run_id"]) and str(ledger["attempt"])==str(archive["original_attempt"])
+    assert ledger["global_integrity_confirmed"] is True and not ledger.get("global_failure")
+    assert ledger["partial_objects_are_eligible"] is False
+    assert ledger["accepted_dependency_rebuilds"]==ledger["accepted_dependency_replays"]==0
+    assert set(ledger["selected_restored_originals"])==set(saved["selected_modules"])
+    assert ledger["accepted_modules"]==BINDING["selected_original_order"][-2:]
+    assert ledger["accepted_endpoint_count"]==3 and ledger["accepted_full_explicit_inputs"]==18
+    selected={}
+    for row in BINDING["module_members"][:93]:
+        module=row["module"];original=saved["module_bindings"][module]
+        assert original["source_recompiled"] is False and original["object_replayed"] is False
+        for kind in ("source","object","trace"):
+            member=row[kind]
+            if member is not None:
+                assert member["archive_id"]==archive["id"]
+                same_tuple(member_index[member["member"]],member)
+                same_tuple(member,original["original_trace" if kind=="trace" else kind])
+            elif kind=="trace":assert original["original_trace"] is None
+        selected[module]=original
+    assert selected==saved["module_bindings"]
+    states={row["module"]:row for row in ledger["target_states"]}
+    assert len(states)==len(ledger["target_states"])==9
+    for i,entry in enumerate(provider["new_original2_records"]):
+        record_bytes=local_bytes(entry["pin"],"complete new original native record",FILES)
+        assert record_bytes==entry["raw"].encode("utf-8")
+        record=json.loads(record_bytes);module=record["module"];row=BINDING["module_members"][93+i]
+        assert module==row["module"] and module not in selected
+        assert record["status"]=="ORIGINAL_NATIVE_ACCEPTED"
+        assert record["source_commit"]==archive["original_source_commit"]
+        assert str(record["original_run_id"])==str(archive["original_run_id"])
+        assert str(record["original_attempt"])==str(archive["original_attempt"])
+        assert record["original_job_id"]==archive["original_job_id"]
+        assert record["original_evidence_commit"]==archive["original_evidence_commit"]
+        assert record["global_integrity_confirmed"] is True and record["whole_batch_accepted"] is False
+        assert record["accepted_dependency_rebuilds"]==record["accepted_dependency_replays"]==0
+        assert record["original_dependency_intake"]==runtime["selected-dependency-intake.json"]["pin"]
+        assert record["final_scheduler"]["pin"]==runtime["dependency-scheduler.json"]["pin"]
+        assert record["final_scheduler"]["raw"].encode("utf-8")==documents["dependency-scheduler.json"]
+        assert record["unchanged_original_postcheck"]["pin"]==runtime["import-postcheck.json"]["pin"]
+        assert record["unchanged_original_postcheck"]["raw"].encode("utf-8")==documents["import-postcheck.json"]
+        accepted_bytes=local_bytes(record["acceptance"]["pin"],"original native target acceptance",FILES)
+        assert accepted_bytes==record["acceptance"]["raw"].encode("utf-8")
+        accepted=json.loads(accepted_bytes);member=record["acceptance"]["pin"]["path"].rsplit("/",1)[-1]
+        same_tuple(member_index[member],record["acceptance"]["pin"])
+        assert archive_bytes({**record["acceptance"]["pin"],"archive_id":archive["id"],"member":member},"archived original acceptance")==accepted_bytes
+        state=states[module]
+        assert state["status"]=="ACCEPTED" and state["all_three_strict_stages_passed"] is True
+        assert state["acceptance_file"]==member
+        same_tuple(state["acceptance_identity"],record["acceptance"]["pin"])
+        assert accepted["status"]=="passed" and accepted["verification_scope"]=="TARGET_ONLY"
+        assert accepted["source_commit"]==archive["original_source_commit"]
+        assert str(accepted["run_id"])==str(archive["original_run_id"]) and str(accepted["attempt"])==str(archive["original_attempt"])
+        assert accepted["module"]==module and accepted["same_object_preserved"] is True
+        assert accepted["source"]==record["source"]["pin"] and accepted["imported_audit_source"]==record["audit"]["pin"]
+        same_tuple(accepted["object"],record["object"]);same_tuple(accepted["audit_object"],record["audit_object"])
+        assert accepted["endpoints"]==record["endpoints"]==record["historical_target_descriptor"]["endpoints"]
+        assert record["interfaces"]==record["historical_target_descriptor"]["interfaces"]
+        assert record["full_explicit_inputs"]==record["historical_target_descriptor"]["full_explicit_inputs"]
+        assert record["full_explicit_inputs"]==sum(x["full_explicit_input_count"] for x in record["interfaces"])
+        assert accepted["original_dependency_intake_sha256"]==runtime["selected-dependency-intake.json"]["pin"]["sha256"]
+        assert accepted["accepted_dependency_rebuilds"]==accepted["accepted_dependency_replays"]==0
+        assert accepted["target_lake_trace"] is None and accepted["canonical_accepted_module_key"] is None
+        assert accepted["canonical_active_integration"]=="BLOCKED_SEPARATE_GATE_REQUIRED"
+        assert accepted["observed_axioms"]==record["observed_axioms"]
+        assert set(accepted["observed_axioms"])==set(record["endpoints"])
+        assert all(set(v)<={"propext","Classical.choice","Quot.sound"} for v in accepted["observed_axioms"].values())
+        for kind,pin,member_pin in (
+          ("source",record["source"]["pin"],record["source_member"]),
+          ("object",record["object"],record["object"]),
+          ("audit",record["audit"]["pin"],record["audit_member"]),
+          ("audit_object",record["audit_object"],record["audit_object"])):
+            member=member_pin["member"];same_tuple(member_index[member],pin)
+            same_tuple(member_pin,pin)
+            if kind in ("source","audit","audit_object"):
+                data=archive_bytes({**pin,"archive_id":archive["id"],"member":member},"new original "+kind)
+                if kind in ("source","audit"):
+                    assert data==record[kind]["raw"].encode("utf-8")
+                    assert data==local_bytes(pin,"complete original "+kind,FILES)
+        same_tuple(row["source"],record["source"]["pin"]);same_tuple(row["object"],record["object"])
+        assert row["source"]["member"]==record["source_member"]["member"]
+        assert row["object"]["member"]==record["object"]["member"] and row["trace"] is None
+        expected_stage_names=set()
+        for stage in ("compile","official-replay","imported-type-audit"):
+            item=record["stages"][stage]
+            receipt_bytes=local_bytes(item["receipt"]["pin"],"original "+stage+" receipt",FILES)
+            assert receipt_bytes==item["receipt"]["raw"].encode("utf-8")
+            receipt=json.loads(receipt_bytes)
+            for key in ("receipt","log"):
+                box=item[key];pin=box["pin"];member=pin["path"].rsplit("/",1)[-1]
+                data=local_bytes(pin,"original "+stage+" "+key,FILES)
+                assert data==box["raw"].encode("utf-8")
+                assert archive_bytes({**pin,"archive_id":archive["id"],"member":member},"archived original stage")==data
+                same_tuple(member_index[member],pin);same_tuple(accepted["actual_stage_receipts"][member],pin)
+                expected_stage_names.add(member)
+            assert receipt["status"]=="passed" and receipt["returncode"]==0
+            assert receipt["address_space_bytes"]==8589934592 and receipt["stack_bytes"]==67108864
+            assert receipt["wall_seconds_limit"]==1200 and len(receipt["cpu_affinity"])==1
+            assert receipt["log_bytes"]==item["log"]["pin"]["bytes"] and receipt["log_sha256"]==item["log"]["pin"]["sha256"]
+            assert "target-work/objects" in receipt["lean_path"]
+            if stage=="official-replay":
+                assert receipt["command"][-1]==module and receipt["log_bytes"]==0
+            else:
+                assert all(flag in receipt["command"] for flag in ("-j1","-s65536","-DwarningAsError=true","-DautoImplicit=false","-DElab.async=false"))
+                if stage=="compile":assert receipt["log_bytes"]==0
+        assert expected_stage_names==set(accepted["actual_stage_receipts"]) and len(expected_stage_names)==6
+        assert accepted["official_checker"]==record["official_checker"]
+        assert accepted["official_checker"]["source_commit"]==CHECKER_COMMIT and accepted["official_checker"]["toolchain"]==TOOLCHAIN
+        audit_log=record["stages"]["imported-type-audit"]["log"]
+        assert audit_axioms(audit_log["raw"],record["endpoints"])==accepted["observed_axioms"]
+        receipt={"status":"passed","module":module,"acceptance_kind":"RAW_OFFICIAL_CHECKER_RECEIPTS",
+          "acceptance":record["acceptance"]["pin"],"provider":BINDING["selected_provider"]["pin"],
+          "source":record["source"]["pin"],"object":accepted["object"],"imported_audit_source":record["audit"]["pin"],
+          "full_theorem_endpoints":len(record["endpoints"]),"full_explicit_inputs":record["full_explicit_inputs"],
+          "genuine_original_intake":BINDING["new_original2_authorities"]["independent_intake"],
+          "source_recompiled":False,"object_replayed":False,"new_native_acceptance":False,
+          "trace_restored":False,"complete_original_intake_record":record}
+        selected[module]={"source":record["source"]["pin"],"object":accepted["object"],"original_trace":None,
+          "direct_imports":record["historical_target_descriptor"]["imports"],"original_report_id":None,"original_accepted_key":None,
+          "acceptance_kind":"RAW_OFFICIAL_CHECKER_RECEIPTS","original_raw_receipt":receipt,
+          "original_compiled_cache_provenance":None,"original_schema_binding":receipt,
+          "source_recompiled":False,"object_replayed":False}
+    assert len(selected)==95
+    assert {m:row for m,row in selected.items() if m in saved["module_bindings"]}==saved["module_bindings"]
+    return saved_bytes,selected
+
