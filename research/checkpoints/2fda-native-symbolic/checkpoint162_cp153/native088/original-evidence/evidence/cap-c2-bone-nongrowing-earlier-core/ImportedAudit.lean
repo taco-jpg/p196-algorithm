@@ -1,3 +1,0 @@
-import P196.Actual196C2BOneNongrowingEarlierCore
-#check @Actual196C2BOneNongrowingEarlierCore.actual_bone_nongrowing_earlier_history
-#print axioms Actual196C2BOneNongrowingEarlierCore.actual_bone_nongrowing_earlier_history
