@@ -1,0 +1,78 @@
+import LiteralMirrorPhysicalBands
+import LiteralActualBandQualification
+
+namespace Fusion196.LiteralFullBandQualification
+open Fusion196.CanonicalRLEUnique Fusion196.LiteralChainInterval
+open Fusion196.LiteralCanonicalCountConcat Fusion196.LiteralMaximalCofinalRuns
+open Fusion196.LiteralOpposedAlternations Fusion196.LiteralReversalSignature
+open Fusion196.LiteralPhysicalStableCone Fusion196.LiteralMirrorPhysicalBands
+open Fusion196.LiteralProtectedPhysicalEvolution Fusion196.LiteralProtectedRunIndex
+open Fusion196.LiteralActualBandQualification Native610.OppositeVirtual
+open Native610.SixTemporalInterior (A)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- A full-row band of at least twice the requested width contains a
+requested subband wholly on one side of the optional center. The original
+physical mirror then places it in the canonical folded half. -/
+private theorem full_band_to_half (row : Row) (t a n x B : Nat)
+    (hn : 2*B≤n) (hfit : a+n≤(rowOrbit row t).size)
+    (hcol : ∀ i,i<n→(rowOrbit row t).col (a+i)=x) :
+    ∃ b,BandAt row t b B x := by
+  by_cases hleft : a+B≤(rowOrbit row t).size/2
+  · refine ⟨a,hleft,?_⟩
+    intro i hi
+    exact hcol i (by omega)
+  · have hright : RightBandAt row t (a+n-B) B x := by
+      refine ⟨?_,?_,?_⟩
+      · omega
+      · omega
+      · intro i hi
+        have he : a+n-B+i=a+(n-B+i) := by omega
+        rw [he]
+        exact hcol (n-B+i) (by omega)
+    exact ⟨(rowOrbit row t).size-((a+n-B)+B),
+      right_band_mirror row t (a+n-B) B x hright⟩
+
+/-- Canonical run placement reuses the original literal-band theorem;
+neither the physical row nor the actual half-word is replaced. -/
+private theorem full_band_qualifies (row : Row) (t a n x B : Nat)
+    (hB : 0<B) (hx : A x) (hn : 2*B≤n)
+    (hfit : a+n≤(rowOrbit row t).size)
+    (hcol : ∀ i,i<n→(rowOrbit row t).col (a+i)=x) :
+    let rs:=chosenRLE (rowOrbit row t).word.pairs
+    ∃ i : Fin rs.length,qualifies B rs[i.val]∧rs[i.val].1=x := by
+  let rs:=chosenRLE (rowOrbit row t).word.pairs
+  obtain ⟨b,hb⟩:=full_band_to_half row t a n x B hn hfit hcol
+  have hspec:=chosen_rle_spec (rowOrbit row t).word.pairs
+  have hword:=word_band_of_physical row t b B x hb
+  rw [←hspec.2] at hword
+  obtain ⟨i,hi⟩:=band_located rs hspec.1 b B x hB hword
+  exact ⟨i,located_qualifies rs b B x B i hi hx (by omega),hi.1⟩
+
+/-- Opposite literal stable bands anywhere in the SAME complete physical
+row force distinct qualifying canonical half-runs. Both bands may cross
+the center or occupy different halves; their physical symmetry is used.
+No temporal persistence, cap stock, or clock premise is introduced. -/
+theorem opposite_full_bands_force_two_qualifiers
+    (row : Row) (t a n b m x y B : Nat)
+    (hB : 0<B) (hx : A x) (hy : A y) (hxy : x≠y)
+    (hn : 2*B≤n) (hm : 2*B≤m)
+    (hfitx : a+n≤(rowOrbit row t).size)
+    (hfity : b+m≤(rowOrbit row t).size)
+    (hcolx : ∀ i,i<n→(rowOrbit row t).col (a+i)=x)
+    (hcoly : ∀ i,i<m→(rowOrbit row t).col (b+i)=y) :
+    2≤(rowSignature row t B).length := by
+  let rs:=chosenRLE (rowOrbit row t).word.pairs
+  obtain ⟨i,hqi,hxi⟩:=full_band_qualifies row t a n x B hB hx hn hfitx hcolx
+  obtain ⟨j,hqj,hyj⟩:=full_band_qualifies row t b m y B hB hy hm hfity hcoly
+  have hne : i.val≠j.val := by
+    intro he
+    have hij : i=j := Fin.ext he
+    subst j
+    exact hxy (hxi.symm.trans hyj)
+  have htwo:=two_qualifying_indices rs B i.val j.val i.isLt j.isLt hne hqi hqj
+  simpa [rowSignature,longLabels,longStableCount,rs] using htwo
+
+#print axioms opposite_full_bands_force_two_qualifiers
+end Fusion196.LiteralFullBandQualification
