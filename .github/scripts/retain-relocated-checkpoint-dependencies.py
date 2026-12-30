@@ -84,3 +84,31 @@ replace_file("tools/test_audit_current_mask_checkpoint.py",
 replace_file("tools/test_audit_manager529_zero_orbit.py",
     '        result,rows=self.inspect("REUSE_MANIFEST.json")\n        self.assertEqual(result["status"],"inspected")',
     '        result,rows=self.inspect("REUSE_MANIFEST.json")\n        self.assertEqual(result["status"],"inspected",result.get("errors"))')
+
+from pathlib import Path
+import json
+import subprocess
+
+repo_root = Path(".")
+historical_main = "085c86967571ba6478494e78f03100df3157c750"
+requested = set()
+for manifest in (repo_root / "research/checkpoints/current-mask-quotient-196").rglob("dependency-source-object-manifest.json"):
+    requested.update("lean/" + row["source_path"] for row in json.loads(manifest.read_bytes()).values())
+reuse_manifest = repo_root / "research/checkpoints/manager529-zero-orbit/REUSE_MANIFEST.json"
+for row in json.loads(reuse_manifest.read_bytes())["files"]:
+    name = row["source"].removeprefix("/tmp/src/")
+    if name.startswith("lean/P196/") and name.endswith(".lean"):
+        requested.add(name)
+blobs = set()
+for entry in subprocess.check_output(["git", "ls-tree", "-r", "-z", historical_main, "--", "lean/P196"]).split(b"\0"):
+    if not entry:
+        continue
+    descriptor, name = entry.split(b"\t", 1)
+    if name.decode() in requested:
+        blobs.add(descriptor.split()[2])
+object_list = b"\n".join(sorted(blobs)) + b"\n"
+present = subprocess.check_output(["git", "--no-lazy-fetch", "cat-file", "--batch-check"], input=object_list)
+missing = [line.split()[0].decode() for line in present.splitlines() if line.endswith(b" missing")]
+if missing:
+    subprocess.run(["git", "fetch", "--no-tags", "origin", *missing], check=True)
+print(f"Prepared {len(blobs)} exact frozen dependency blob identities.")
