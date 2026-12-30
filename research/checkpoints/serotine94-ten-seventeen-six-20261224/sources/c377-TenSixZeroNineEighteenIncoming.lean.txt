@@ -1,0 +1,332 @@
+import Lean
+import P196.Actual196BandP1TerminalHistories
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+The new actual [10,6,0,9] and [10,6,0,18] arms use six new
+four-column inverse certificates. The accepted CP162 actual [2,11]
+mode and [1,5,14] obstruction are imported unchanged. No old inverse
+certificate, orbit computation, accepted proof or native stage is run.
+The earlier [10,6,0,3/12] module is not an import or a premise.
+-/
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+
+namespace Direct196Nongrowth.TenSixZeroNineEighteenIncoming
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open SevenColumnProjection Direct196Overflow
+open SevenColumn (NoOverflow OverflowTail)
+open Actual196FourteenSourceEighteenZeroReturn
+  (SameNongrowingFourStep image_four nongrowing_prefix actual_width_four_positive)
+open Actual196FourteenSourceNineReturnSlice (overflow_uncons)
+open Actual196BSecondNongrowingRootOneGrowingRestriction
+  (growing_source_balance growing_output_bounds)
+open Actual196BandP1TerminalHistories
+  (actual_two_eleven_four_nongrowing_predecessor
+   actual_one_five_fourteen_large_impossible)
+
+macro "accepted1060918Terminal[" n:ident "]" : term => do
+  let supplier := `P196.Actual196BandP1TerminalHistories
+  let space := `Actual196BandP1TerminalHistories
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore supplier (space ++ n.getId))).raw⟩
+
+theorem checked_new_inverse_rows :
+    SevenColumn.prefixPredecessors [10,6,0,9] = [[5,3,0,4]] ∧
+    SevenColumn.prefixPredecessors [10,6,0,18] = [[5,3,0,9]] ∧
+    SevenColumn.prefixPredecessors [5,3,0,4] = [[2,11,9,11]] ∧
+    SevenColumn.prefixPredecessors [5,3,0,9] = [[2,11,9,14]] ∧
+    SevenColumn.noOverflowPred [2,11,9,11] 0 0 =
+      [[1,5,9,15],[1,5,14,15]] ∧
+    SevenColumn.noOverflowPred [2,11,9,14] 0 0 =
+      [[1,5,9,17],[1,5,14,16]] := by
+  decide +kernel
+
+private theorem singleton_nongrowing_previous
+    (t L : Nat) (d : Nat → Nat) (p s : List Nat)
+    (fit : 5 ≤ L) (can : Canonical (orbit 196 t) d L)
+    (head : wordPrefix (columnSum d L) 4 = p)
+    (table : SevenColumn.prefixPredecessors p = [s])
+    (small : s.headD 0 ≤ 8) :
+    ∃ e, SameNongrowingFourStep t L d e L p s := by
+  have age := actual_width_four_positive t L d (by omega) can
+  obtain ⟨e,K,canE,widthE,mapE⟩ :=
+    ZeroGapASecondActual.previous_columns t L d age can
+  let q := columnSum e K
+  have ad : Admissible K q := canonical_admissible _ _ _ canE
+  change nextWidth q K = L at widthE
+  have upper : nextWidth q K ≤ K+1 := by
+    unfold nextWidth
+    split <;> omega
+  have room : 4 ≤ K := by omega
+  have image := (image_four q K L d (by omega) mapE).trans head
+  have mem := actual_mem_prefixPredecessors q K 4 ad (by decide) room
+  rw [image,table] at mem
+  have source : wordPrefix q 4 = s := by
+    simpa only [List.mem_singleton] using mem
+  have first := congrArg (fun w : List Nat => w.headD 0) source
+  change q 0 = s.headD 0 at first
+  have port := carry_bounded q K ad.2.2.1 (K-1) (by omega)
+  have edge := (folded_carry_transition q K 0 (by omega) ad.2.2.2.1).2
+  have final : DecimalDigits.carry q K =
+      (q 0 + DecimalDigits.carry q (K-1))/10 := by
+    simpa only [Nat.sub_zero] using edge
+  have zero : DecimalDigits.carry q K = 0 := by
+    rw [final]
+    apply Nat.div_eq_of_lt
+    omega
+  have sameWidth : K = L := by simpa [nextWidth,zero] using widthE
+  have physical : SameNongrowingFourStep t L d e K p s :=
+    ⟨canE,sameWidth,widthE,mapE,zero,head,source,
+      nongrowing_prefix q K 4 p ad room zero image⟩
+  exact ⟨e,by simpa only [sameWidth] using physical⟩
+
+private theorem two_eleven_nine_selected_previous
+    (t L A B W : Nat) (d : Nat → Nat)
+    (fit : 5 ≤ L) (largeB : 10 ≤ B)
+    (can : Canonical (orbit 196 t) d L)
+    (head : wordPrefix (columnSum d L) 4 = [2,11,9,W])
+    (table : SevenColumn.noOverflowPred [2,11,9,W] 0 0 =
+      [[1,5,9,A],[1,5,14,B]]) :
+    ∃ e, SameNongrowingFourStep t L d e L [2,11,9,W] [1,5,9,A] := by
+  obtain ⟨e,K,canE,sameWidth,widthE,mapE,zero,relation⟩ :=
+    actual_two_eleven_four_nongrowing_predecessor t L 9 W d fit can head
+  have mem := SevenColumn.NoOverflow.mem_noOverflowPred relation
+  rw [table] at mem
+  have choices : wordPrefix (columnSum e K) 4 = [1,5,9,A] ∨
+      wordPrefix (columnSum e K) 4 = [1,5,14,B] := by
+    simpa only [List.mem_cons,List.mem_singleton] using mem
+  rcases choices with selected | excluded
+  · have physical : SameNongrowingFourStep t L d e K [2,11,9,W] [1,5,9,A] :=
+      ⟨canE,sameWidth,widthE,mapE,zero,head,selected,relation⟩
+    exact ⟨e,by simpa only [sameWidth] using physical⟩
+  · exact False.elim
+      (actual_one_five_fourteen_large_impossible
+        (t-1) K B e (by omega) largeB canE excluded)
+
+private theorem initial_width_five
+    (t L c : Nat) (d : Nat → Nat) (fit : 4 ≤ L)
+    (can : Canonical (orbit 196 t) d L)
+    (head : wordPrefix (columnSum d L) 4 = [10,6,0,9+9*c]) : 5 ≤ L := by
+  by_cases large : 5 ≤ L
+  · exact large
+  · have width : L = 4 := by omega
+    have first := congrArg (fun w : List Nat => w.getD 0 0) head
+    have fourth := congrArg (fun w : List Nat => w.getD 3 0) head
+    change columnSum d L 0 = 10 at first
+    change columnSum d L 3 = 9+9*c at fourth
+    have ad := canonical_admissible _ _ _ can
+    have reflection := ad.2.2.2.1 0 (by omega)
+    have same : columnSum d L 0 = columnSum d L 3 := by
+      simpa only [width,Nat.reduceSub] using reflection
+    omega
+
+private theorem previous_three_rows
+    (t L c : Nat) (d : Nat → Nat) (bit : c ≤ 1)
+    (fit : 4 ≤ L) (can : Canonical (orbit 196 t) d L)
+    (head : wordPrefix (columnSum d L) 4 = [10,6,0,9+9*c]) :
+    5 ≤ L ∧ ∃ e f g,
+      SameNongrowingFourStep t L d e L [10,6,0,9+9*c] [5,3,0,4+5*c] ∧
+      SameNongrowingFourStep (t-1) L e f L [5,3,0,4+5*c] [2,11,9,11+3*c] ∧
+      SameNongrowingFourStep ((t-1)-1) L f g L
+        [2,11,9,11+3*c] [1,5,9,15+2*c] := by
+  have room := initial_width_five t L c d fit can head
+  have tableE : SevenColumn.prefixPredecessors [10,6,0,9+9*c] =
+      [[5,3,0,4+5*c]] := by
+    rcases (show c=0 ∨ c=1 by omega) with rfl | rfl
+    · exact checked_new_inverse_rows.1
+    · exact checked_new_inverse_rows.2.1
+  have tableF : SevenColumn.prefixPredecessors [5,3,0,4+5*c] =
+      [[2,11,9,11+3*c]] := by
+    rcases (show c=0 ∨ c=1 by omega) with rfl | rfl
+    · exact checked_new_inverse_rows.2.2.1
+    · exact checked_new_inverse_rows.2.2.2.1
+  have tableG : SevenColumn.noOverflowPred [2,11,9,11+3*c] 0 0 =
+      [[1,5,9,15+2*c],[1,5,14,15+c]] := by
+    rcases (show c=0 ∨ c=1 by omega) with rfl | rfl
+    · exact checked_new_inverse_rows.2.2.2.2.1
+    · exact checked_new_inverse_rows.2.2.2.2.2
+  obtain ⟨e,edgeE⟩ := singleton_nongrowing_previous t L d _ _ room can head
+    tableE (by decide)
+  obtain ⟨f,edgeF⟩ := singleton_nongrowing_previous (t-1) L e _ _ room
+    edgeE.1 edgeE.2.2.2.2.2.2.1 tableF (by decide)
+  obtain ⟨g,edgeG⟩ := two_eleven_nine_selected_previous ((t-1)-1) L
+    (15+2*c) (15+c) (11+3*c) f room (by omega)
+    edgeF.1 edgeF.2.2.2.2.2.2.1 tableG
+  exact ⟨room,e,f,g,edgeE,edgeF,edgeG⟩
+
+private theorem one_five_nine_seventeen_growing_impossible
+    (s : List Nat) (h : OverflowTail [5,9,17] s 10 1 1) : False := by
+  obtain ⟨a,z,_s1,_hs1,ha,hz,hy1,hv1,tail1⟩ := overflow_uncons h
+  obtain ⟨b,w,_s2,_hs2,hb,hw,hy2,hv2,tail2⟩ := overflow_uncons tail1
+  obtain ⟨d,f,_s3,_hs3,_hd,hf,hy3,hv3,_tail3⟩ := overflow_uncons tail2
+  obtain ⟨aform,alow⟩ := growing_source_balance 1 4 1 a z w
+    (by decide) (by decide) (by decide) ha hz hw hy1 hv1 hy2
+  rw [alow,aform] at hv2
+  rw [aform] at hy2
+  obtain ⟨bform,blow⟩ := growing_source_balance 4 5 z b w f
+    (by decide) (by decide) hz hb hw hf hy2 hv2 hy3
+  rw [blow,bform] at hv3
+  rw [bform] at hy3
+  have upper := (growing_output_bounds 5 w 17 d f hw hf hy3 hv3).2
+  omega
+
+/-- The fourth18 arm is excluded without any time or suffix premise. -/
+theorem actual_ten_six_zero_eighteen_impossible
+    (t L : Nat) (d : Nat → Nat) (fit : 4 ≤ L)
+    (can : Canonical (orbit 196 t) d L)
+    (head : wordPrefix (columnSum d L) 4 = [10,6,0,18]) : False := by
+  obtain ⟨room,_e,_f,g,_edgeE,_edgeF,edgeG⟩ :=
+    previous_three_rows t L 1 d (by decide) fit can head
+  exact accepted1060918Terminal[actual_one_five_dead_four]
+    (((t-1)-1)-1) L 9 17 g room edgeG.1 edgeG.2.2.2.2.2.2.1
+    one_five_nine_seventeen_growing_impossible
+
+private theorem five_three_zero_four_ports
+    (q : Nat → Nat) (L : Nat) (ad : Admissible L q) (fit : 4 ≤ L)
+    (zero : DecimalDigits.carry q L = 0)
+    (head : wordPrefix q 4 = [5,3,0,4])
+    (out : nextColumns q L 3 = 9) :
+    DecimalDigits.carry q 3 = 0 ∧ DecimalDigits.carry q 4 = 0 ∧
+      DecimalDigits.carry q (L-4) = 1 := by
+  have h0 := congrArg (fun s : List Nat => s.getD 0 0) head
+  have h1 := congrArg (fun s : List Nat => s.getD 1 0) head
+  have h2 := congrArg (fun s : List Nat => s.getD 2 0) head
+  have h3 := congrArg (fun s : List Nat => s.getD 3 0) head
+  change q 0 = 5 at h0
+  change q 1 = 3 at h1
+  change q 2 = 0 at h2
+  change q 3 = 4 at h3
+  have low3 : DecimalDigits.carry q 3 = 0 := by
+    simp [DecimalDigits.carry,h0,h1,h2]
+  have low4 : DecimalDigits.carry q 4 = 0 := by
+    change (q 3 + DecimalDigits.carry q 3)/10 = 0
+    rw [h3,low3]
+    decide
+  have bound := carry_bounded q L ad.2.2.1 (L-4) (by omega)
+  have emit := folded_emission_no_overflow q L 3 (by omega) ad.2.2.2.1 zero
+  have index : L-1-3 = L-4 := by omega
+  rw [out,h3,low3,index] at emit
+  change 9 = 4 + (4 + DecimalDigits.carry q (L-4))%10 at emit
+  have residue : (4 + DecimalDigits.carry q (L-4))%10 =
+      4 + DecimalDigits.carry q (L-4) := Nat.mod_eq_of_lt (by omega)
+  rw [residue] at emit
+  exact ⟨low3,low4,by omega⟩
+
+private theorem one_five_nine_fifteen_ports
+    (q : Nat → Nat) (L : Nat) (ad : Admissible L q) (fit : 4 ≤ L)
+    (zero : DecimalDigits.carry q L = 0)
+    (head : wordPrefix q 4 = [1,5,9,15])
+    (out : nextColumns q L 3 = 11) :
+    DecimalDigits.carry q 3 = 0 ∧ DecimalDigits.carry q 4 = 1 ∧
+      DecimalDigits.carry q (L-4) = 1 := by
+  have h0 := congrArg (fun s : List Nat => s.getD 0 0) head
+  have h1 := congrArg (fun s : List Nat => s.getD 1 0) head
+  have h2 := congrArg (fun s : List Nat => s.getD 2 0) head
+  have h3 := congrArg (fun s : List Nat => s.getD 3 0) head
+  change q 0 = 1 at h0
+  change q 1 = 5 at h1
+  change q 2 = 9 at h2
+  change q 3 = 15 at h3
+  have low3 : DecimalDigits.carry q 3 = 0 := by
+    simp [DecimalDigits.carry,h0,h1,h2]
+  have low4 : DecimalDigits.carry q 4 = 1 := by
+    change (q 3 + DecimalDigits.carry q 3)/10 = 1
+    rw [h3,low3]
+    decide
+  have bound := carry_bounded q L ad.2.2.1 (L-4) (by omega)
+  have emit := folded_emission_no_overflow q L 3 (by omega) ad.2.2.2.1 zero
+  have index : L-1-3 = L-4 := by omega
+  rw [out,h3,low3,index] at emit
+  change 11 = 5 + (15 + DecimalDigits.carry q (L-4))%10 at emit
+  have residue : (15 + DecimalDigits.carry q (L-4))%10 =
+      5 + DecimalDigits.carry q (L-4) := by omega
+  rw [residue] at emit
+  exact ⟨low3,low4,by omega⟩
+
+private theorem surviving_width_nine
+    (q e : Nat → Nat) (L : Nat) (ad : Admissible L q) (fit : 5 ≤ L)
+    (head : wordPrefix q 4 = [10,6,0,9])
+    (low4 : DecimalDigits.carry e 4 = 0)
+    (high4 : DecimalDigits.carry e (L-4) = 1) : 9 ≤ L := by
+  by_cases large : 9 ≤ L
+  · exact large
+  · have h1 := congrArg (fun s : List Nat => s.getD 1 0) head
+    have h2 := congrArg (fun s : List Nat => s.getD 2 0) head
+    have h3 := congrArg (fun s : List Nat => s.getD 3 0) head
+    change q 1 = 6 at h1
+    change q 2 = 0 at h2
+    change q 3 = 9 at h3
+    rcases (show L=5 ∨ L=6 ∨ L=7 ∨ L=8 by omega) with h5 | h6 | h7 | h8
+    · have reflected := ad.2.2.2.1 1 (by omega)
+      have same : q 1 = q 3 := by
+        simpa only [h5,Nat.reduceSub] using reflected
+      omega
+    · have reflected := ad.2.2.2.1 2 (by omega)
+      have same : q 2 = q 3 := by
+        simpa only [h6,Nat.reduceSub] using reflected
+      omega
+    · have even := ad.2.2.2.2 3 (by omega) (by omega)
+      rw [h3] at even
+      omega
+    · have index : L-4 = 4 := by omega
+      rw [index] at high4
+      omega
+
+/-- Three SAME nongrowing rows, including the distinct far-fourth-one port. -/
+def TenSixZeroNineHistory (t L : Nat) (d : Nat → Nat) : Prop :=
+  Canonical (orbit 196 t) d L ∧
+  wordPrefix (columnSum d L) 4 = [10,6,0,9] ∧ 9 ≤ L ∧ 3 ≤ t ∧
+  ∃ e f g,
+    SameNongrowingFourStep t L d e L [10,6,0,9] [5,3,0,4] ∧
+    SameNongrowingFourStep (t-1) L e f L [5,3,0,4] [2,11,9,11] ∧
+    SameNongrowingFourStep ((t-1)-1) L f g L [2,11,9,11] [1,5,9,15] ∧
+    DecimalDigits.carry (columnSum e L) 3 = 0 ∧
+    DecimalDigits.carry (columnSum e L) 4 = 0 ∧
+    DecimalDigits.carry (columnSum e L) (L-4) = 1 ∧
+    DecimalDigits.carry (columnSum g L) 3 = 0 ∧
+    DecimalDigits.carry (columnSum g L) 4 = 1 ∧
+    DecimalDigits.carry (columnSum g L) (L-4) = 1
+
+theorem actual_ten_six_zero_nine_history
+    (t L : Nat) (d : Nat → Nat) (fit : 4 ≤ L)
+    (can : Canonical (orbit 196 t) d L)
+    (head : wordPrefix (columnSum d L) 4 = [10,6,0,9]) :
+    TenSixZeroNineHistory t L d := by
+  obtain ⟨room,e,f,g,edgeE,edgeF,edgeG⟩ :=
+    previous_three_rows t L 0 d (by decide) fit can head
+  have fourthD := congrArg (fun s : List Nat => s.getD 3 0) head
+  change columnSum d L 3 = 9 at fourthD
+  have outE : nextColumns (columnSum e L) L 3 = 9 :=
+    (edgeE.2.2.2.1 3 (by omega)).trans fourthD
+  obtain ⟨low3E,low4E,high4E⟩ := five_three_zero_four_ports
+    (columnSum e L) L (canonical_admissible _ _ _ edgeE.1) fit
+    edgeE.2.2.2.2.1 edgeE.2.2.2.2.2.2.1 outE
+  have fourthF := congrArg (fun s : List Nat => s.getD 3 0)
+    edgeF.2.2.2.2.2.2.1
+  change columnSum f L 3 = 11 at fourthF
+  have outG : nextColumns (columnSum g L) L 3 = 11 :=
+    (edgeG.2.2.2.1 3 (by omega)).trans fourthF
+  obtain ⟨low3G,low4G,high4G⟩ := one_five_nine_fifteen_ports
+    (columnSum g L) L (canonical_admissible _ _ _ edgeG.1) fit
+    edgeG.2.2.2.2.1 edgeG.2.2.2.2.2.2.1 outG
+  have width := surviving_width_nine (columnSum d L) (columnSum e L) L
+    (canonical_admissible _ _ _ can) room head low4E high4E
+  have positive := actual_width_four_positive ((t-1)-1) L f fit edgeF.1
+  have age : 3 ≤ t := by omega
+  exact ⟨can,head,width,age,e,f,g,edgeE,edgeF,edgeG,
+    low3E,low4E,high4E,low3G,low4G,high4G⟩
+
+/-- A supplied 9/18 parameter is forced to the retained fourth9 history. -/
+theorem actual_ten_six_zero_nine_or_eighteen
+    (t L c : Nat) (d : Nat → Nat) (bit : c ≤ 1) (fit : 4 ≤ L)
+    (can : Canonical (orbit 196 t) d L)
+    (head : wordPrefix (columnSum d L) 4 = [10,6,0,9+9*c]) :
+    c = 0 ∧ TenSixZeroNineHistory t L d := by
+  rcases (show c=0 ∨ c=1 by omega) with rfl | rfl
+  · exact ⟨rfl,actual_ten_six_zero_nine_history t L d fit can head⟩
+  · exact False.elim (actual_ten_six_zero_eighteen_impossible t L d fit can head)
+
+end Direct196Nongrowth.TenSixZeroNineEighteenIncoming
