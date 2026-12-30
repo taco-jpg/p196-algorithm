@@ -17,7 +17,7 @@ function reviewNewOwner(d,H){
   return JSON.stringify(root,null,2)+"\n";
  }
  for(const md of delta.metadata_documents){
-  const key=md.path.startsWith("ACTIVATION")?"template":md.path.startsWith("CLOSED")?"manifest":"identities",before=baseline[key],now=get(md.path);
+  const key=md.path.startsWith("ACTIVATION")?"template":md.path.startsWith("CLOSED")?"manifest":md.path==="MINIMAL_CLOSURE.json"?"closure":"identities",before=baseline[key],now=get(md.path);
   C(md.path+" baseline pin",eq(fp(before),md.baseline_pin));C(md.path+" current pin",eq(fp(now),md.current_pin));
   C(md.path+" exact forward metadata",patch(before,md.forward,md.forward_orders)===now);
   C(md.path+" exact inverse metadata",patch(now,md.inverse,md.inverse_orders)===before);
