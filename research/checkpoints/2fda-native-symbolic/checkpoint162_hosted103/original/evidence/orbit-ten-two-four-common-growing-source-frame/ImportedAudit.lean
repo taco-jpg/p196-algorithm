@@ -1,3 +1,0 @@
-import P196.Actual196TenTwoFourCommonGrowingSourceFrame
-#check @Actual196TenTwoFourCommonGrowingSourceFrame.ten_two_four_four_nine_eight_growing_source
-#print axioms Actual196TenTwoFourCommonGrowingSourceFrame.ten_two_four_four_nine_eight_growing_source

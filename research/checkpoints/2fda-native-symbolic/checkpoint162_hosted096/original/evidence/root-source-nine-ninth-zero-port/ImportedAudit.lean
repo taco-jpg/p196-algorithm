@@ -1,3 +1,0 @@
-import P196.Actual196SourceNineE8NinthZeroPort
-#check @Actual196SourceNineE8NinthZeroPort.selected_ninth_zero_port
-#print axioms Actual196SourceNineE8NinthZeroPort.selected_ninth_zero_port

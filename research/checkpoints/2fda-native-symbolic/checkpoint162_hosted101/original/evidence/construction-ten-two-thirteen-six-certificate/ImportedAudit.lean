@@ -1,3 +1,0 @@
-import P196.Actual196TenTwoThirteenSixCertificate
-#check @Actual196TenTwoThirteenSixCertificate.ten_two_thirteen_guarded_six_dead
-#print axioms Actual196TenTwoThirteenSixCertificate.ten_two_thirteen_guarded_six_dead

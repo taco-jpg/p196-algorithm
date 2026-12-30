@@ -1,3 +1,0 @@
-import P196.Actual196SourceNineE8ThirdTwelveCoupling
-#check @Actual196SourceNineE8ThirdTwelveCoupling.source_nine_eight_third_twelve_same_seven
-#print axioms Actual196SourceNineE8ThirdTwelveCoupling.source_nine_eight_third_twelve_same_seven

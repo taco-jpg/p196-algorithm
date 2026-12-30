@@ -1,0 +1,71 @@
+name: D13 LateFour3bc58431 then LateInlet4a62185a native01
+run-name: LateFour3bc58431 then LateInlet4a62185a original gate attempt ${{ github.run_attempt }}
+on:
+  push:
+    branches:
+      - ci/d13-nine-six-late-inlet-native01
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-d13-nine-six-late-inlet-native01
+  cancel-in-progress: false
+jobs:
+  verify-nine-six-late-inlet:
+    name: verify-nine-six-late-inlet
+    if: >-
+      github.repository == 'taco-jpg/p196-algorithm' &&
+      github.ref == 'refs/heads/ci/d13-nine-six-late-inlet-native01' &&
+      github.event_name == 'push' && github.event.created == true &&
+      github.event.deleted == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 130
+    steps:
+      - name: Restore exact controls and enter the two ordered original target gates
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONUNBUFFERED: '1'
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import base64, hashlib, json, os, sys, urllib.request
+          root = Path(os.environ["RUNNER_TEMP"]) / "p196-d13-nine-six-late-inlet-controls01"
+          root.mkdir()
+          bindings = json.loads(r'''{"controller.py":{"blob":"cd3e54c62fcb90204ab38a0aa9fad7b861c1786a","sha256":"52017402d44bb24afd08875f5e7fcc0d34d4922e09966f0b0cbda16b14cac014","bytes":61937},"PLAN.json":{"blob":"e1f16bce4b98cd1a66c83763c0e66375ac9d4960","sha256":"5e064ad1668d97e1b6c5dfb22b970ff4991e82dd7f6dc69845568d70cb36ce3e","bytes":47271}}''')
+          token = os.environ["GH_TOKEN"]
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+          opener = urllib.request.build_opener(NoRedirect())
+          for name, pin in bindings.items():
+              assert len(pin["blob"]) == 40 and all(c in "0123456789abcdef" for c in pin["blob"])
+              req = urllib.request.Request(
+                  "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/" + pin["blob"],
+                  headers={"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
+                           "X-GitHub-Api-Version": "2022-11-28"})
+              with opener.open(req, timeout=90) as response:
+                  encoded = response.read(1048577)
+              assert len(encoded) <= 1048576
+              result = json.loads(encoded)
+              assert result["sha"] == pin["blob"] and result["encoding"] == "base64"
+              raw = base64.b64decode("".join(result["content"].split()), validate=True)
+              assert len(raw) == pin["bytes"] and hashlib.sha256(raw).hexdigest() == pin["sha256"]
+              assert hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest() == pin["blob"]
+              with (root / name).open("xb") as stream:
+                  stream.write(raw)
+              (root / name).chmod(0o444)
+          os.environ["P196_PLAN_SHA256"] = bindings["PLAN.json"]["sha256"]
+          os.execv(sys.executable, [sys.executable, str(root / "controller.py"), str(root / "PLAN.json")])
+          PY
+      - name: Preserve complete original evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: d13-nine-six-late-inlet-native01-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-d13-nine-six-late-inlet-native01/evidence/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 1

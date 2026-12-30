@@ -1,5 +1,0 @@
-# Two all-time decimal 196 prefix exclusions
-
-The original checked packets exclude the complete first-three mirrored digit-sum prefixes [5,4,15] and [10,9,11] at every age of the literal 196 orbit. No global first-palindrome closure is claimed.
-
-This is a complete frozen source and evidence packet, not an active Lean registry project. It contains 442 original files, including 53 raw Lean inputs. The archive retains every original repository-relative path, file mode and byte. Any separately listed supplemental members preserve historical link targets only. See [the exact original candidate](https://github.com/taco-jpg/p196-algorithm/tree/8942a1575ed8f1fd6cfc98c266cfe947e2d4b92f/research/checkpoints/actual196-p5-growing-parents) for original documentation and authorship, [the complete archive](original-verified-checkpoint.zip) to reconstruct it, and [the manifest](ARCHIVE_MANIFEST.json) for each original SHA-256 and Git blob identity. Extract into a separate checkout at the original source commit, never over the canonical repository. The archived checks are earlier proof verification; the publication gate is not a new kernel replay.

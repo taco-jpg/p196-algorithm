@@ -1,3 +1,0 @@
-import P196.Actual196TenTwoFourUpperFifthCertificate
-#check @Actual196TenTwoFourUpperFifthCertificate.ten_two_four_upper_fifth_dead
-#print axioms Actual196TenTwoFourUpperFifthCertificate.ten_two_four_upper_fifth_dead

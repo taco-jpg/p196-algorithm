@@ -1,3 +1,0 @@
-import P196.Actual196SourceNineE8NinthNineContinuation
-#check @Actual196SourceNineE8NinthNineContinuation.selected_ninth_nine_continuation
-#print axioms Actual196SourceNineE8NinthNineContinuation.selected_ninth_nine_continuation

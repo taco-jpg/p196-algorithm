@@ -1,0 +1,263 @@
+{
+  "schema": "p196.d13.bounded-four-carrier-reader-exact-delta.v1",
+  "basis": {
+    "controller": {
+      "blob": "a05a51e4b92edef7a649713442cca9e9fe2e1c38",
+      "sha256": "30ba66114a1bd789efab437e1ede6b3f21b4c11346d2497c6517b337b4ab9538",
+      "bytes": 56348
+    },
+    "plan": {
+      "blob": "093e2c46ff208e0d1fb90a5160df5a731ce01eb8",
+      "sha256": "c974bc21900d795c6d9b2142bc4d50e5b9f274169c4eb68db8bc3fbadd077d04",
+      "bytes": 42608
+    },
+    "workflow": {
+      "blob": "49f872bbc3cc0bd0251eacc6f21847b2c2dd25de",
+      "sha256": "4f138cdec7d79a32de0a65927c2c2e2cae26d44e55bef2fb3999ba5b2f44b075",
+      "bytes": 3722
+    },
+    "archive": "aaf7435b0d41a584723d2df38c48d94f4f4c68bf"
+  },
+  "selected": {
+    "controller": {
+      "blob": "cd3e54c62fcb90204ab38a0aa9fad7b861c1786a",
+      "sha256": "52017402d44bb24afd08875f5e7fcc0d34d4922e09966f0b0cbda16b14cac014",
+      "bytes": 61937
+    },
+    "plan": {
+      "blob": "5062746ea4653be5dffe5fbfa46e6afa0424e728",
+      "sha256": "0732580c7949f0e9199408fcecd7f048db0d3b48d05a7d102dcbd3d4c12d6e8d",
+      "bytes": 47016
+    },
+    "workflow": {
+      "blob": "e99571138158b8203f79a4dce17be4f5119e0b67",
+      "sha256": "97e145f2a3b597fcace49973514f1f8fe7c7c90841d0f9b9d3a39560108c7a30",
+      "bytes": 3722
+    }
+  },
+  "controller_regions": [
+    {
+      "old": "import subprocess, sys, time, urllib.error, urllib.parse, urllib.request, zipfile\n",
+      "new": "import subprocess, sys, time, urllib.error, urllib.parse, urllib.request, zipfile\nimport concurrent.futures\n"
+    },
+    {
+      "old": "def copy_fetch_batch(copylib, selected):\n    for pin in selected:\n        blob = pin[\"blob\"]\n        check(isinstance(blob, str) and re.fullmatch(r\"[0-9a-f]{40}\", blob),\n              \"COPY_BLOB_ID\")\n        check(type(pin[\"bytes\"]) is int and 0 < pin[\"bytes\"] <= MAX_JSON,\n              \"COPY_CARRIER_SIZE_BOUND\")\n        check(pin.get(\"sha256\") is None or\n              re.fullmatch(r\"[0-9a-f]{64}\", pin[\"sha256\"]), \"COPY_OPTIONAL_SHA256\")\n        check(blob not in FETCHED, \"DUPLICATE_COPY_BLOB_REQUEST\")\n        reserved = copylib.reserve([blob])\n        check(len(reserved) == 1 and reserved[0] == pin, \"EXACT_COPY_RESERVATION\")\n        FETCHED.add(blob)\n        STATE[\"provider_git_requests\"] += 1\n        STATE[\"provider_copy_phase\"] = {\"status\": \"GET_ENTERED\", \"blob\": blob}\n        persist()\n        row = api_json(\"/git/blobs/\" + blob)\n        check(row.get(\"sha\") == blob and row.get(\"encoding\") == \"base64\",\n              \"COPY_BLOB_RESPONSE\")\n        raw = base64.b64decode(\"\".join(row[\"content\"].split()), validate=True)\n        check(row.get(\"size\") == len(raw) and len(raw) == pin[\"bytes\"],\n              \"COPY_BLOB_RESPONSE_SIZE\")\n        check(hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()\n              == blob, \"COPY_MANDATORY_GIT_IDENTITY\")\n        if pin.get(\"sha256\") is not None:\n            check(digest_bytes(raw) == pin[\"sha256\"], \"COPY_PRESENT_CARRIER_SHA256\")\n        envelope = {\"transport\": \"github_git_blob_api_base64\", \"blob\": blob,\n                    \"response\": row}\n        immutable_write(copylib.ROOT / \"incoming\" / (blob + \".json\"),\n                        (json.dumps(envelope, sort_keys=True) + \"\\n\").encode())\n        STATE[\"provider_copy_phase\"] = {\"status\": \"RESPONSE_PRESERVED\", \"blob\": blob}\n        persist()\n    copylib.ingest()\n    check(not read_json(copylib.ROOT / \"STATE.json\")[\"artifacts\"], \"NO_ORIGINAL_PROVIDER_ARTIFACT_REQUEST\")\n    copylib.materialize()\n\n\n",
+      "new": "def copy_fetch_reserved(copy_root, pin):\n    blob = pin[\"blob\"]\n    entry = {\"blob\": blob, \"event\": \"SINGLE_GET_ENTRY\", \"method\": \"GET\",\n             \"path\": \"/git/blobs/\" + blob, \"retry\": False}\n    immutable_write(OUT / \"provider-copy/fetch-entries\" / (blob + \".json\"),\n                    (json.dumps(entry, sort_keys=True) + \"\\n\").encode())\n    started = time.monotonic()\n    req = urllib.request.Request(\n        API + \"/git/blobs/\" + blob, method=\"GET\",\n        headers={\"Accept\": \"application/vnd.github+json\",\n                 \"Authorization\": \"Bearer \" + TOKEN,\n                 \"X-GitHub-Api-Version\": \"2022-11-28\",\n                 \"User-Agent\": \"p196-d13-nine-six-late-inlet-native01\"})\n    opener = urllib.request.build_opener(NoRedirect())\n    with opener.open(req, timeout=90) as response:\n        body = response.read(MAX_JSON + 1)\n    check(len(body) <= MAX_JSON, \"API_JSON_CAP\")\n    row = json.loads(body)\n    check(row.get(\"sha\") == blob and row.get(\"encoding\") == \"base64\",\n          \"COPY_BLOB_RESPONSE\")\n    raw = base64.b64decode(\"\".join(row[\"content\"].split()), validate=True)\n    check(row.get(\"size\") == len(raw) and len(raw) == pin[\"bytes\"],\n          \"COPY_BLOB_RESPONSE_SIZE\")\n    check(hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()\n          == blob, \"COPY_MANDATORY_GIT_IDENTITY\")\n    if pin.get(\"sha256\") is not None:\n        check(digest_bytes(raw) == pin[\"sha256\"], \"COPY_PRESENT_CARRIER_SHA256\")\n    envelope = {\"transport\": \"github_git_blob_api_base64\", \"blob\": blob,\n                \"response\": row}\n    incoming = copy_root / \"incoming\" / (blob + \".json\")\n    immutable_write(incoming, (json.dumps(envelope, sort_keys=True) + \"\\n\").encode())\n    return {\"blob\": blob, \"status\": \"RESPONSE_PRESERVED\",\n            \"incoming\": identity(incoming), \"wall_seconds\": time.monotonic() - started}\n\n\ndef copy_fetch_batch(copylib, selected):\n    failed_wave = None\n    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:\n        for offset in range(0, len(selected), 4):\n            wave = selected[offset:offset + 4]\n            wave_id = STATE.get(\"provider_fetch_waves\", 0)\n            STATE[\"provider_fetch_waves\"] = wave_id + 1\n            report = {\"wave\": wave_id, \"planned\": [pin[\"blob\"] for pin in wave],\n                      \"reserved\": [], \"submission_entries\": [], \"submitted\": [],\n                      \"outcomes\": [], \"scheduling_failure\": None,\n                      \"status\": \"RESERVING\", \"executor_drained\": False}\n            STATE[\"provider_fetch_wave\"] = report\n            pending = []\n            current = None\n            try:\n                for pin in wave:\n                    blob = pin[\"blob\"]\n                    current = blob\n                    check(isinstance(blob, str) and re.fullmatch(r\"[0-9a-f]{40}\", blob),\n                          \"COPY_BLOB_ID\")\n                    check(type(pin[\"bytes\"]) is int and 0 < pin[\"bytes\"] <= MAX_JSON,\n                          \"COPY_CARRIER_SIZE_BOUND\")\n                    check(pin.get(\"sha256\") is None or\n                          re.fullmatch(r\"[0-9a-f]{64}\", pin[\"sha256\"]),\n                          \"COPY_OPTIONAL_SHA256\")\n                    check(blob not in FETCHED, \"DUPLICATE_COPY_BLOB_REQUEST\")\n                    reserved = copylib.reserve([blob])\n                    check(len(reserved) == 1 and reserved[0] == pin,\n                          \"EXACT_COPY_RESERVATION\")\n                    FETCHED.add(blob)\n                    report[\"reserved\"].append(blob)\n                report[\"status\"] = \"SUBMITTING\"\n                for pin in wave:\n                    blob = pin[\"blob\"]\n                    current = blob\n                    STATE[\"provider_git_requests\"] += 1\n                    report[\"submission_entries\"].append(blob)\n                    STATE[\"provider_copy_phase\"] = {\n                        \"status\": \"GET_SUBMISSION_ENTERED\", \"wave\": wave_id, \"blob\": blob}\n                    persist()\n                    future = executor.submit(copy_fetch_reserved, copylib.ROOT, pin)\n                    pending.append((pin, future))\n                    report[\"submitted\"].append(blob)\n            except BaseException as error:\n                report[\"scheduling_failure\"] = {\n                    \"blob\": current, \"exception_type\": type(error).__name__,\n                    \"failure_label\": str(error) if type(error) is RuntimeError else None}\n            for pin, future in pending:\n                try:\n                    outcome = future.result()\n                    check(outcome[\"blob\"] == pin[\"blob\"] and\n                          outcome[\"status\"] == \"RESPONSE_PRESERVED\",\n                          \"COPY_WORKER_RESULT_IDENTITY\")\n                    report[\"outcomes\"].append(outcome)\n                except BaseException as error:\n                    report[\"outcomes\"].append({\n                        \"blob\": pin[\"blob\"], \"status\": \"FETCH_NOT_VERIFIED\",\n                        \"exception_type\": type(error).__name__,\n                        \"failure_label\": str(error) if type(error) is RuntimeError else None,\n                        \"http_status\": error.code\n                            if isinstance(error, urllib.error.HTTPError) else None})\n            report[\"reserved_not_confirmed_submitted\"] = [\n                blob for blob in report[\"reserved\"] if blob not in report[\"submitted\"]]\n            failed = (report[\"scheduling_failure\"] is not None or\n                      len(report[\"outcomes\"]) != len(wave) or\n                      any(row[\"status\"] != \"RESPONSE_PRESERVED\"\n                          for row in report[\"outcomes\"]))\n            report[\"status\"] = (\"FAILED_AWAITING_EXECUTOR_DRAIN\" if failed\n                                else \"ALL_WAVE_RESPONSES_PRESERVED\")\n            save(\"provider-copy/fetch-waves/\" + str(wave_id).zfill(4) + \".json\", report)\n            STATE[\"provider_copy_phase\"] = {\n                \"status\": report[\"status\"], \"wave\": wave_id,\n                \"preserved_responses\": sum(row[\"status\"] == \"RESPONSE_PRESERVED\"\n                                           for row in report[\"outcomes\"])}\n            persist()\n            if failed:\n                failed_wave = report\n                break\n    if failed_wave is not None:\n        failed_wave[\"executor_drained\"] = True\n        failed_wave[\"status\"] = \"FAILED_DRAINED_NO_RETRY\"\n        failed_wave[\"final_response_observations\"] = []\n        for blob in failed_wave[\"reserved\"]:\n            incoming = copylib.ROOT / \"incoming\" / (blob + \".json\")\n            entry = OUT / \"provider-copy/fetch-entries\" / (blob + \".json\")\n            failed_wave[\"final_response_observations\"].append({\n                \"blob\": blob, \"get_entry_record_present\": entry.is_file(),\n                \"incoming\": identity(incoming) if incoming.is_file() else None,\n                \"qualification\": \"Presence is retained evidence; it does not admit a failed wave.\"})\n        save(\"provider-copy/fetch-waves/\" +\n             str(failed_wave[\"wave\"]).zfill(4) + \".json\", failed_wave)\n        STATE[\"provider_copy_phase\"] = {\n            \"status\": \"FAILED_DRAINED_NO_RETRY\", \"wave\": failed_wave[\"wave\"]}\n        persist()\n        raise RuntimeError(\"COPY_FETCH_WAVE_FAILED_NO_RETRY\")\n    STATE[\"provider_copy_phase\"] = {\"status\": \"FETCH_POOL_CLOSED_BEFORE_INGEST\"}\n    persist()\n    copylib.ingest()\n    check(not read_json(copylib.ROOT / \"STATE.json\")[\"artifacts\"],\n          \"NO_ORIGINAL_PROVIDER_ARTIFACT_REQUEST\")\n    copylib.materialize()\n\n\n"
+    }
+  ],
+  "plan_patches": [
+    {
+      "path": [
+        "control_revision"
+      ],
+      "old_present": true,
+      "new_present": true,
+      "old": "04_ACCEPTED_SCALAR_SOURCE02_AND_PENDING_FULL_SOURCE08",
+      "new": "05_BOUNDED_FOUR_READ_ONLY_GIT_FETCHES_PER_WAVE"
+    },
+    {
+      "path": [
+        "transport_reader"
+      ],
+      "old_present": false,
+      "new_present": true,
+      "new": {
+        "scope": "Only future unentered short native01 provider transport; no change to native04 or any original proof invocation.",
+        "max_workers": 4,
+        "max_wave_size": 4,
+        "api_method": "GET",
+        "redirects": false,
+        "application_retries": 0,
+        "blob_request_uniqueness": "One exact main-thread reservation and one submission entry per blob; one network open in the reserved worker; no resubmission after any failure.",
+        "state_owner": "Main thread only: copylib.reserve, FETCHED, shared STATE, persist, wave reports, ingest and materialize.",
+        "worker_owner": "Independent opener, local response/decoding/hash variables, immutable unique GET-entry record and existing full Git response envelope path.",
+        "response_verification": "Original response Git ID, base64 encoding, size, mandatory Git blob SHA1 and every present SHA256 remain mandatory before RESPONSE_PRESERVED.",
+        "durability": "Original immutable_write flush/fsync for full verified response envelopes remains literal. Unique entry records and ordered wave outcomes are retained in evidence.",
+        "failure_policy": "Join every returned future; leave no later wave entered after any scheduling or response failure. Close the executor before final failure accounting. A submission exception may leave worker entry unconfirmed; retain final entry/envelope presence without promoting it to success. No automatic retry or cancellation.",
+        "request_counter": "provider_git_requests is charged before submission, matching the previous pre-GET entry convention. Failed submissions remain explicit entry/unknown records; successful final request totals remain839.",
+        "materialization": "Unchanged saved loader ingest/materialize, serial after the entire selected batch and thread-pool closure; direct carriers precede archive parts as before.",
+        "native_boundary": "All transport workers terminate before ingest/materialize returns and before strict compiler, official same-object replay or full audit begins. Native CPU/thread/resource limits remain literal.",
+        "speed": "No runtime performance improvement is asserted; this packet has no Python/native/provider execution."
+      }
+    },
+    {
+      "path": [
+        "transport_review_basis"
+      ],
+      "old_present": false,
+      "new_present": true,
+      "new": {
+        "current_issue": 506,
+        "observed_comment_count": 389,
+        "pages": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "inherited_sequential_controllers": [
+          "c329b51ae1b76cabed22bcee876cf64cce403e2c",
+          "8f4f5491c87261de90b8daa8cc2098ca5f3f94f5",
+          "a05a51e4b92edef7a649713442cca9e9fe2e1c38",
+          "a9528350f43624a5467e77e2e13b26459aa1b3cf",
+          "fcdfe4b692024cfca59d98ec0bf2e90e8cb8fc70",
+          "304fb3e35484218ad36e1c38d2fe5e8de34304a8"
+        ],
+        "already_reviewed_concurrent_locator": "NOT_IDENTIFIED_IN_INSPECTED_HISTORY_AND_CURRENT_ISSUE; not a universal absence claim.",
+        "measured_original_report": {
+          "reporter": "/root",
+          "run": 52827449235,
+          "job": 163528327362,
+          "job_seconds_approximately": 870,
+          "runtime_and_strict_seconds_approximately": 119,
+          "serialized_provider_git_gets": 803,
+          "qualification": "Root-reported timing, not newly reacquired here. The residual job time includes non-native stages; it is not all attributed to GET latency."
+        },
+        "primary_API_docs": [
+          "https://docs.python.org/3.12/library/concurrent.futures.html",
+          "https://docs.python.org/3.12/library/urllib.request.html"
+        ]
+      }
+    },
+    {
+      "path": [
+        "inherited_sequential_control"
+      ],
+      "old_present": false,
+      "new_present": true,
+      "new": {
+        "controller": {
+          "blob": "a05a51e4b92edef7a649713442cca9e9fe2e1c38",
+          "sha256": "30ba66114a1bd789efab437e1ede6b3f21b4c11346d2497c6517b337b4ab9538",
+          "bytes": 56348
+        },
+        "plan": {
+          "blob": "093e2c46ff208e0d1fb90a5160df5a731ce01eb8",
+          "sha256": "c974bc21900d795c6d9b2142bc4d50e5b9f274169c4eb68db8bc3fbadd077d04",
+          "bytes": 42608
+        },
+        "workflow": {
+          "blob": "49f872bbc3cc0bd0251eacc6f21847b2c2dd25de",
+          "sha256": "4f138cdec7d79a32de0a65927c2c2e2cae26d44e55bef2fb3999ba5b2f44b075",
+          "bytes": 3722
+        },
+        "handoff": {
+          "blob": "a31aa3a9ed1f32286e66c333c962a4619892125d",
+          "sha256": "633b58c136ffda810b4e794dde6cb98e38539cff1db8995778dce46462937e13",
+          "bytes": 12690
+        },
+        "archive": "aaf7435b0d41a584723d2df38c48d94f4f4c68bf",
+        "qualification": "Exact sequential template is preserved. This is an optional, separately reviewed future unentered transport implementation."
+      }
+    }
+  ],
+  "workflow_region": {
+    "old": "{\"controller.py\":{\"blob\":\"a05a51e4b92edef7a649713442cca9e9fe2e1c38\",\"sha256\":\"30ba66114a1bd789efab437e1ede6b3f21b4c11346d2497c6517b337b4ab9538\",\"bytes\":56348},\"PLAN.json\":{\"blob\":\"093e2c46ff208e0d1fb90a5160df5a731ce01eb8\",\"sha256\":\"c974bc21900d795c6d9b2142bc4d50e5b9f274169c4eb68db8bc3fbadd077d04\",\"bytes\":42608}}",
+    "new": "{\"controller.py\":{\"blob\":\"cd3e54c62fcb90204ab38a0aa9fad7b861c1786a\",\"sha256\":\"52017402d44bb24afd08875f5e7fcc0d34d4922e09966f0b0cbda16b14cac014\",\"bytes\":61937},\"PLAN.json\":{\"blob\":\"5062746ea4653be5dffe5fbfa46e6afa0424e728\",\"sha256\":\"0732580c7949f0e9199408fcecd7f048db0d3b48d05a7d102dcbd3d4c12d6e8d\",\"bytes\":47016}}"
+  },
+  "forward_inverse": {
+    "controller": true,
+    "plan": true,
+    "workflow": true
+  },
+  "function_joins": [
+    {
+      "name": "check",
+      "literal": true
+    },
+    {
+      "name": "digest_bytes",
+      "literal": true
+    },
+    {
+      "name": "digest_file",
+      "literal": true
+    },
+    {
+      "name": "identity",
+      "literal": true
+    },
+    {
+      "name": "save",
+      "literal": true
+    },
+    {
+      "name": "persist",
+      "literal": true
+    },
+    {
+      "name": "verify_bytes",
+      "literal": true
+    },
+    {
+      "name": "read_json",
+      "literal": true
+    },
+    {
+      "name": "api_json",
+      "literal": true
+    },
+    {
+      "name": "blob_bytes",
+      "literal": true
+    },
+    {
+      "name": "immutable_write",
+      "literal": true
+    },
+    {
+      "name": "relative",
+      "literal": true
+    },
+    {
+      "name": "clean_env",
+      "literal": true
+    },
+    {
+      "name": "child_limits",
+      "literal": true
+    },
+    {
+      "name": "stage",
+      "literal": true
+    },
+    {
+      "name": "validate_context",
+      "literal": true
+    },
+    {
+      "name": "download_runtime",
+      "literal": true
+    },
+    {
+      "name": "copy_fetch_batch",
+      "literal": false
+    },
+    {
+      "name": "restore_inputs",
+      "literal": true
+    },
+    {
+      "name": "chain_integrity",
+      "literal": true
+    },
+    {
+      "name": "integrity",
+      "literal": true
+    },
+    {
+      "name": "emit_file",
+      "literal": true
+    },
+    {
+      "name": "emit_job_log",
+      "literal": true
+    },
+    {
+      "name": "main",
+      "literal": true
+    }
+  ],
+  "additional_function": "copy_fetch_reserved",
+  "qualification": "All checks are source/control comparisons. No Python execution, provider GET, compiler/checker/audit invocation, workflow activation or ref mutation."
+}
