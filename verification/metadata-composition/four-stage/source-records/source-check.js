@@ -1,0 +1,10 @@
+return async function verify(H,sourceRaw,readExternal){
+const S=JSON.parse(sourceRaw),raw={},checks=[],reads=[],ck=(id,p)=>{checks.push({id,pass:!!p});if(!p)throw Error(id);},same=(a,b)=>a&&b&&a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+ck("unique-roles",new Set(S.records.map(r=>r.role)).size===S.records.length);
+for(let k=0;k<S.records.length;k+=4){const group=S.records.slice(k,k+4);const values=await Promise.all(group.map(async r=>{ck("whole-or-inline/"+r.role,r.storage==="inline"||r.storage==="external-whole");const body=r.storage==="inline"?r.inline_utf8:await readExternal(r);ck("complete-UTF8/"+r.role,typeof body==="string");ck("whole-identity/"+r.role,same(H.pin(body),r.identity));return[r.role,body];}));for(const [role,body]of values){raw[role]=body;reads.push({role,identity:H.pin(body)});}}
+const T=new Function(raw["git-tree.js"])(),out=new Function(raw["owner-table-builder.js"])()(H,T,...S.input_roles.map(r=>raw[r]));
+for(const [name,value]of[["table",out.table],["derivation",out.derivation]])ck("exact-output/"+name,same(H.pin(JSON.stringify(value,null,2)+"\n"),S.expected_outputs[name]));
+ck("literal-target",out.table.source_target.commit===S.owner.commit&&out.table.source_target.tree===S.owner.tree);
+checks.sort((a,b)=>a.id.localeCompare(b.id)||Number(a.pass)-Number(b.pass));
+return{schema:"p196.fixed4cfd-fourth-M-source-reproduction.v1",status:"PASS",source:H.pin(sourceRaw),source_conditions:checks.length,owner_conditions:out.derivation.conditions,owner:out.table.source_target,source_base:out.table.source_base,ordered_parents:out.table.ordered_parents,expected_outputs:S.expected_outputs,complete_input_count:S.input_roles.length,records:S.records.length,read_log:reads,checks,qualification:"Reproduces the separately owned exact one-M table and actual tree preservation from complete immutable inputs. This is not Root adoption, ledger owner admission, native execution or final publication.",Root_adoption:null,current_native:null,current_python:null};
+};
