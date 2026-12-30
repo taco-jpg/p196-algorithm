@@ -1,0 +1,402 @@
+{
+  "schema": "p196.frontier.heads03-alias-repair-peer.v1",
+  "status": "CLOSED_BOUNDED_SOURCE_DERIVATIVE_NO_CORRECTION_NATIVE_PENDING",
+  "current": {
+    "git_blob": "442ab5108ee808502750c45172f2df551994957b",
+    "bytes": 7216,
+    "sha256": "0bad5206b3304d090aaa8ed6efcfc0a6ff8929506b6c82319aec0f107edb80de"
+  },
+  "author": {
+    "git_blob": "f8eee49255210bd155ff5275fb780b54380ef17e",
+    "bytes": 23174,
+    "sha256": "0ff2ea249326334bbfacae20fbf58f12452500f9f12c647a6db969f484b062fe"
+  },
+  "complete_author": {
+    "schema": "p196.root194.alternating-heads.observed-alias-repair.v1",
+    "status": "SOURCE_ONLY_PRENATIVE_REPAIR",
+    "source": {
+      "module": "P196.NeutralNineCap.AlternatingOverflowHeadRigidity",
+      "pin": {
+        "git_blob_sha": "442ab5108ee808502750c45172f2df551994957b",
+        "bytes": 7216,
+        "sha256": "0bad5206b3304d090aaa8ed6efcfc0a6ff8929506b6c82319aec0f107edb80de"
+      },
+      "complete_text": "import P196.Foundations.LychrelDigitSums\n\n/-! Necessary leading coefficients for an exact indefinitely alternating\nnongrowth/growth schedule. The original finite-row semantics and actual\nglobal carries are retained. The conclusion restricts a proposed cap\nwitness; it supplies neither such a witness nor entry from196. -/\nnamespace NeutralNineCap.AlternatingOverflowHeadRigidity\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 20000\n\nprivate theorem flat_head_bound (L : Nat) (q : Nat→Nat)\n    (hAd : Admissible L q) (hflat : carry q L=0) : q 0≤9 := by\n  by_cases h : q 0≤9\n  · exact h\n  · have hg := OverflowNormalizationNine.outer_large_overflow q L hAd (by omega)\n    omega\n\n/-- Three consecutive original clock values0,1,0 give the exact\ntwo-step leading recurrence. In particular, a growing neutral head9\nwould emit10 and contradict the following nongrowth; it is not dropped\nsilently from the growth case. -/\ntheorem three_clock_values_give_pair_head_law\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hflat : carry q L=0)\n    (hgrow : carry (nextColumns q L) (nextWidth q L)=1)\n    (hflatNext : carry\n      (nextColumns (nextColumns q L) (nextWidth q L))\n      (nextWidth (nextColumns q L) (nextWidth q L))=0) :\n    q 0≤9 ∧ carry q (L-1)≤1 ∧\n    nextColumns q L 0=2*q 0+carry q (L-1) ∧\n    nextColumns (nextColumns q L) (nextWidth q L) 0+9=\n      2*q 0+carry q (L-1) := by\n  let Q : Nat→Nat := nextColumns q L\n  let L1 := nextWidth q L\n  let R : Nat→Nat := nextColumns Q L1\n  have hgrowQ : carry Q L1=1 := hgrow\n  have hQ : Admissible L1 Q :=\n    NormalizationBridge.admissible_next q L hAd\n  have hR : Admissible (nextWidth Q L1) R :=\n    NormalizationBridge.admissible_next Q L1 hQ\n  have hsmall := flat_head_bound L q hAd hflat\n  have hRsmall : R 0≤9 := flat_head_bound _ R hR hflatNext\n  have hb := carry_bounded q L hAd.2.2.1 (L-1) (by omega)\n  have hc0 : carry q 0=0 := rfl\n  have hc1 : carry q 1=0 := by\n    change (q 0+0)/10=0\n    omega\n  have he := next_column_no_overflow q L 0 hAd.1 hAd.2.2.2.1 hflat\n  simp only [Nat.zero_add,Nat.sub_zero,hflat,hc0,hc1,\n    Nat.add_zero,Nat.mul_zero] at he\n  have hfirst : Q 0=2*q 0+carry q (L-1) := he\n  have hg := next_column_overflow_outer Q L1 hQ.1 hgrow\n  have hcQ : carry Q 1=Q 0/10 := by\n    change (Q 0+0)/10=Q 0/10\n    rw [Nat.add_zero]\n  rw [hcQ] at hg\n  change R 0+10*(Q 0/10)=Q 0+1 at hg\n  have hQbound := hQ.2.2.1 0 hQ.1\n  have hQlarge : 9≤Q 0 := by\n    by_cases h : 9≤Q 0\n    · exact h\n    · have hf := NormalizationBridge.outer_small_no_overflow Q L1 hQ (by omega)\n      omega\n  have hQten : 10≤Q 0 := by omega\n  have hdiv : Q 0/10=1 := by omega\n  rw [hdiv] at hg\n  have hpair : R 0+9=2*q 0+carry q (L-1) := by omega\n  exact ⟨hsmall,hb,hfirst,hpair⟩\n\nprivate theorem recurrence_forces_heads\n    (u b : Nat→Nat)\n    (hpos : ∀ n,0<u n) (hbound : ∀ n,u n≤9) (hbit : ∀ n,b n≤1)\n    (hstep : ∀ n,u (n+1)+9=2*u n+b n) :\n    ∀ n,(u n=8 ∧ b n=1 ∧ u (n+1)=8) ∨\n      (u n=9 ∧ b n=0 ∧ u (n+1)=9) := by\n  have noSmall : ∀ v,∀ n,u n=v→v≤7→False := by\n    intro v\n    refine Nat.strongRecOn v ?_\n    intro v ih n he hv\n    have hp := hpos (n+1)\n    have hb := hbit n\n    have hs := hstep n\n    have hlt : u (n+1)<v := by omega\n    exact ih (u (n+1)) hlt (n+1) rfl (by omega)\n  intro n\n  have hn := hbound n\n  have hb := hbit n\n  have hs := hstep n\n  have hnext := hbound (n+1)\n  have hlo : 8≤u n := by\n    by_cases h : 8≤u n\n    · exact h\n    · exact False.elim (noSmall (u n) n rfl (by omega))\n  have hloNext : 8≤u (n+1) := by\n    by_cases h : 8≤u (n+1)\n    · exact h\n    · exact False.elim (noSmall (u (n+1)) (n+1) rfl (by omega))\n  by_cases h8 : u n=8\n  · exact Or.inl ⟨h8,by omega,by omega⟩\n  · exact Or.inr ⟨by omega,by omega,by omega⟩\n\n/-- Along one exact original history, eternal0,1 alternation forces\nthe same two possible physical leading cycles8↔17 or9↔18.\nThe carry bit is the actual reverse inlet of each nongrowing row. -/\ntheorem infinite_alternation_forces_two_head_cycles\n    (width : Nat→Nat) (row : Nat→Nat→Nat)\n    (hAd : ∀ t,Admissible (width t) (row t))\n    (hwidth : ∀ t,width (t+1)=nextWidth (row t) (width t))\n    (hrow : ∀ t,row (t+1)=nextColumns (row t) (width t))\n    (hflat : ∀ n,carry (row (2*n)) (width (2*n))=0)\n    (hgrow : ∀ n,carry (row (2*n+1)) (width (2*n+1))=1) :\n    ∀ n,\n      (row (2*n) 0=8 ∧ row (2*n+1) 0=17 ∧\n        carry (row (2*n)) (width (2*n)-1)=1) ∨\n      (row (2*n) 0=9 ∧ row (2*n+1) 0=18 ∧\n        carry (row (2*n)) (width (2*n)-1)=0) := by\n  let u : Nat→Nat := fun n=>row (2*n) 0\n  let b : Nat→Nat := fun n=>carry (row (2*n)) (width (2*n)-1)\n  have laws : ∀ n,u n≤9 ∧ b n≤1 ∧\n      row (2*n+1) 0=2*u n+b n ∧\n      u (n+1)+9=2*u n+b n := by\n    intro n\n    have hidx : 2*(n+1)=(2*n+1)+1 := by omega\n    have hg : carry (nextColumns (row (2*n)) (width (2*n)))\n        (nextWidth (row (2*n)) (width (2*n)))=1 := by\n      rw [←hrow (2*n),←hwidth (2*n)]\n      exact hgrow n\n    have hf : carry\n        (nextColumns (nextColumns (row (2*n)) (width (2*n)))\n          (nextWidth (row (2*n)) (width (2*n))))\n        (nextWidth (nextColumns (row (2*n)) (width (2*n)))\n          (nextWidth (row (2*n)) (width (2*n))))=0 := by\n      rw [←hrow (2*n),←hwidth (2*n),←hrow (2*n+1),←hwidth (2*n+1),←hidx]\n      exact hflat (n+1)\n    have hl := three_clock_values_give_pair_head_law\n      (width (2*n)) (row (2*n)) (hAd (2*n)) (hflat n) hg hf\n    rw [←hrow (2*n),←hwidth (2*n),←hrow (2*n+1),←hidx] at hl\n    exact hl\n  have hrec := recurrence_forces_heads u b\n    (fun n=>(hAd (2*n)).2.1) (fun n=>(laws n).1)\n    (fun n=>(laws n).2.1) (fun n=>(laws n).2.2.2)\n  intro n\n  have hf := (laws n).2.2.1\n  rcases hrec n with h|h\n  · exact Or.inl ⟨h.1,by omega,h.2.1⟩\n  · exact Or.inr ⟨h.1,by omega,h.2.1⟩\n\n/-- The canonical exact pair-sum orbit supplies all admissibility and\nsuccessor equations. Only its proposed infinite alternating clock is\nassumed; this result does not establish that clock for actual196. -/\ntheorem iterPairs_alternation_forces_two_head_cycles\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hflat : ∀ n,carry (iterPairs q L (2*n)).2 (iterPairs q L (2*n)).1=0)\n    (hgrow : ∀ n,carry (iterPairs q L (2*n+1)).2 (iterPairs q L (2*n+1)).1=1) :\n    ∀ n,\n      ((iterPairs q L (2*n)).2 0=8 ∧ (iterPairs q L (2*n+1)).2 0=17 ∧\n        carry (iterPairs q L (2*n)).2 ((iterPairs q L (2*n)).1-1)=1) ∨\n      ((iterPairs q L (2*n)).2 0=9 ∧ (iterPairs q L (2*n+1)).2 0=18 ∧\n        carry (iterPairs q L (2*n)).2 ((iterPairs q L (2*n)).1-1)=0) := by\n  exact infinite_alternation_forces_two_head_cycles\n    (fun t=>(iterPairs q L t).1) (fun t=>(iterPairs q L t).2)\n    (fun t=>CarryHistory.iterPairs_admissible q L t hAd)\n    (fun _=>rfl) (fun _=>rfl) hflat hgrow\n\n#print axioms three_clock_values_give_pair_head_law\n#print axioms infinite_alternation_forces_two_head_cycles\n#print axioms iterPairs_alternation_forces_two_head_cycles\n\nend NeutralNineCap.AlternatingOverflowHeadRigidity\n"
+    },
+    "previous_source": {
+      "pin": {
+        "git_blob_sha": "4ac8063ce0aab7d12966e0ef87e763ad628d7191",
+        "bytes": 7128,
+        "sha256": "193577f09d3c436dbb071ca010e6f08ca056cc0276fbc9102563281037c4da25"
+      },
+      "complete_text": "import P196.Foundations.LychrelDigitSums\n\n/-! Necessary leading coefficients for an exact indefinitely alternating\nnongrowth/growth schedule. The original finite-row semantics and actual\nglobal carries are retained. The conclusion restricts a proposed cap\nwitness; it supplies neither such a witness nor entry from196. -/\nnamespace NeutralNineCap.AlternatingOverflowHeadRigidity\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 20000\n\nprivate theorem flat_head_bound (L : Nat) (q : Nat→Nat)\n    (hAd : Admissible L q) (hflat : carry q L=0) : q 0≤9 := by\n  by_cases h : q 0≤9\n  · exact h\n  · have hg := OverflowNormalizationNine.outer_large_overflow q L hAd (by omega)\n    omega\n\n/-- Three consecutive original clock values0,1,0 give the exact\ntwo-step leading recurrence. In particular, a growing neutral head9\nwould emit10 and contradict the following nongrowth; it is not dropped\nsilently from the growth case. -/\ntheorem three_clock_values_give_pair_head_law\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hflat : carry q L=0)\n    (hgrow : carry (nextColumns q L) (nextWidth q L)=1)\n    (hflatNext : carry\n      (nextColumns (nextColumns q L) (nextWidth q L))\n      (nextWidth (nextColumns q L) (nextWidth q L))=0) :\n    q 0≤9 ∧ carry q (L-1)≤1 ∧\n    nextColumns q L 0=2*q 0+carry q (L-1) ∧\n    nextColumns (nextColumns q L) (nextWidth q L) 0+9=\n      2*q 0+carry q (L-1) := by\n  let Q : Nat→Nat := nextColumns q L\n  let L1 := nextWidth q L\n  let R : Nat→Nat := nextColumns Q L1\n  have hQ : Admissible L1 Q :=\n    NormalizationBridge.admissible_next q L hAd\n  have hR : Admissible (nextWidth Q L1) R :=\n    NormalizationBridge.admissible_next Q L1 hQ\n  have hsmall := flat_head_bound L q hAd hflat\n  have hRsmall : R 0≤9 := flat_head_bound _ R hR hflatNext\n  have hb := carry_bounded q L hAd.2.2.1 (L-1) (by omega)\n  have hc0 : carry q 0=0 := rfl\n  have hc1 : carry q 1=0 := by\n    change (q 0+0)/10=0\n    omega\n  have he := next_column_no_overflow q L 0 hAd.1 hAd.2.2.2.1 hflat\n  simp only [Nat.zero_add,Nat.sub_zero,hflat,hc0,hc1,\n    Nat.add_zero,Nat.mul_zero] at he\n  have hfirst : Q 0=2*q 0+carry q (L-1) := he\n  have hg := next_column_overflow_outer Q L1 hQ.1 hgrow\n  have hcQ : carry Q 1=Q 0/10 := by\n    change (Q 0+0)/10=Q 0/10\n    rw [Nat.add_zero]\n  rw [hcQ] at hg\n  change R 0+10*(Q 0/10)=Q 0+1 at hg\n  have hQbound := hQ.2.2.1 0 hQ.1\n  have hQlarge : 9≤Q 0 := by\n    by_cases h : 9≤Q 0\n    · exact h\n    · have hf := NormalizationBridge.outer_small_no_overflow Q L1 hQ (by omega)\n      omega\n  have hQten : 10≤Q 0 := by omega\n  have hdiv : Q 0/10=1 := by omega\n  rw [hdiv] at hg\n  exact ⟨hsmall,hb,hfirst,by omega⟩\n\nprivate theorem recurrence_forces_heads\n    (u b : Nat→Nat)\n    (hpos : ∀ n,0<u n) (hbound : ∀ n,u n≤9) (hbit : ∀ n,b n≤1)\n    (hstep : ∀ n,u (n+1)+9=2*u n+b n) :\n    ∀ n,(u n=8 ∧ b n=1 ∧ u (n+1)=8) ∨\n      (u n=9 ∧ b n=0 ∧ u (n+1)=9) := by\n  have noSmall : ∀ v,∀ n,u n=v→v≤7→False := by\n    intro v\n    refine Nat.strongRecOn v ?_\n    intro v ih n he hv\n    have hp := hpos (n+1)\n    have hb := hbit n\n    have hs := hstep n\n    have hlt : u (n+1)<v := by omega\n    exact ih (u (n+1)) hlt (n+1) rfl (by omega)\n  intro n\n  have hn := hbound n\n  have hb := hbit n\n  have hs := hstep n\n  have hnext := hbound (n+1)\n  have hlo : 8≤u n := by\n    by_cases h : 8≤u n\n    · exact h\n    · exact False.elim (noSmall (u n) n rfl (by omega))\n  have hloNext : 8≤u (n+1) := by\n    by_cases h : 8≤u (n+1)\n    · exact h\n    · exact False.elim (noSmall (u (n+1)) (n+1) rfl (by omega))\n  by_cases h8 : u n=8\n  · exact Or.inl ⟨h8,by omega,by omega⟩\n  · exact Or.inr ⟨by omega,by omega,by omega⟩\n\n/-- Along one exact original history, eternal0,1 alternation forces\nthe same two possible physical leading cycles8↔17 or9↔18.\nThe carry bit is the actual reverse inlet of each nongrowing row. -/\ntheorem infinite_alternation_forces_two_head_cycles\n    (width : Nat→Nat) (row : Nat→Nat→Nat)\n    (hAd : ∀ t,Admissible (width t) (row t))\n    (hwidth : ∀ t,width (t+1)=nextWidth (row t) (width t))\n    (hrow : ∀ t,row (t+1)=nextColumns (row t) (width t))\n    (hflat : ∀ n,carry (row (2*n)) (width (2*n))=0)\n    (hgrow : ∀ n,carry (row (2*n+1)) (width (2*n+1))=1) :\n    ∀ n,\n      (row (2*n) 0=8 ∧ row (2*n+1) 0=17 ∧\n        carry (row (2*n)) (width (2*n)-1)=1) ∨\n      (row (2*n) 0=9 ∧ row (2*n+1) 0=18 ∧\n        carry (row (2*n)) (width (2*n)-1)=0) := by\n  let u : Nat→Nat := fun n=>row (2*n) 0\n  let b : Nat→Nat := fun n=>carry (row (2*n)) (width (2*n)-1)\n  have laws : ∀ n,u n≤9 ∧ b n≤1 ∧\n      row (2*n+1) 0=2*u n+b n ∧\n      u (n+1)+9=2*u n+b n := by\n    intro n\n    have hidx : 2*(n+1)=(2*n+1)+1 := by omega\n    have hg : carry (nextColumns (row (2*n)) (width (2*n)))\n        (nextWidth (row (2*n)) (width (2*n)))=1 := by\n      rw [←hrow (2*n),←hwidth (2*n)]\n      exact hgrow n\n    have hf : carry\n        (nextColumns (nextColumns (row (2*n)) (width (2*n)))\n          (nextWidth (row (2*n)) (width (2*n))))\n        (nextWidth (nextColumns (row (2*n)) (width (2*n)))\n          (nextWidth (row (2*n)) (width (2*n))))=0 := by\n      rw [←hrow (2*n),←hwidth (2*n),←hrow (2*n+1),←hwidth (2*n+1),←hidx]\n      exact hflat (n+1)\n    have hl := three_clock_values_give_pair_head_law\n      (width (2*n)) (row (2*n)) (hAd (2*n)) (hflat n) hg hf\n    rw [←hrow (2*n),←hwidth (2*n),←hrow (2*n+1),←hidx] at hl\n    exact hl\n  have hrec := recurrence_forces_heads u b\n    (fun n=>(hAd (2*n)).2.1) (fun n=>(laws n).1)\n    (fun n=>(laws n).2.1) (fun n=>(laws n).2.2.2)\n  intro n\n  have hf := (laws n).2.2.1\n  rcases hrec n with h|h\n  · exact Or.inl ⟨h.1,by omega,h.2.1⟩\n  · exact Or.inr ⟨h.1,by omega,h.2.1⟩\n\n/-- The canonical exact pair-sum orbit supplies all admissibility and\nsuccessor equations. Only its proposed infinite alternating clock is\nassumed; this result does not establish that clock for actual196. -/\ntheorem iterPairs_alternation_forces_two_head_cycles\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hflat : ∀ n,carry (iterPairs q L (2*n)).2 (iterPairs q L (2*n)).1=0)\n    (hgrow : ∀ n,carry (iterPairs q L (2*n+1)).2 (iterPairs q L (2*n+1)).1=1) :\n    ∀ n,\n      ((iterPairs q L (2*n)).2 0=8 ∧ (iterPairs q L (2*n+1)).2 0=17 ∧\n        carry (iterPairs q L (2*n)).2 ((iterPairs q L (2*n)).1-1)=1) ∨\n      ((iterPairs q L (2*n)).2 0=9 ∧ (iterPairs q L (2*n+1)).2 0=18 ∧\n        carry (iterPairs q L (2*n)).2 ((iterPairs q L (2*n)).1-1)=0) := by\n  exact infinite_alternation_forces_two_head_cycles\n    (fun t=>(iterPairs q L t).1) (fun t=>(iterPairs q L t).2)\n    (fun t=>CarryHistory.iterPairs_admissible q L t hAd)\n    (fun _=>rfl) (fun _=>rfl) hflat hgrow\n\n#print axioms three_clock_values_give_pair_head_law\n#print axioms infinite_alternation_forces_two_head_cycles\n#print axioms iterPairs_alternation_forces_two_head_cycles\n\nend NeutralNineCap.AlternatingOverflowHeadRigidity\n"
+    },
+    "exact_changes": [
+      {
+        "old": "  let R : Nat→Nat := nextColumns Q L1\n  have hQ : Admissible L1 Q :=\n",
+        "next": "  let R : Nat→Nat := nextColumns Q L1\n  have hgrowQ : carry Q L1=1 := hgrow\n  have hQ : Admissible L1 Q :=\n"
+      },
+      {
+        "old": "  rw [hdiv] at hg\n  exact ⟨hsmall,hb,hfirst,by omega⟩\n",
+        "next": "  rw [hdiv] at hg\n  have hpair : R 0+9=2*q 0+carry q (L-1) := by omega\n  exact ⟨hsmall,hb,hfirst,hpair⟩\n"
+      }
+    ],
+    "exact_inverse": true,
+    "actual_failure": {
+      "original_run": 52639891700,
+      "terminal": "79c098ce8729f6e2fefb661474732f89ad4b14b1",
+      "manifest": {
+        "git_blob_sha": "0b8cf48c020bf0dce97bb85d6d78d5beecc59a38",
+        "bytes": 19082,
+        "sha256": "6a90e04f4a43afc2fe094a1f22c32c7ce83918fd52cbb6965465738b17e8faec"
+      },
+      "log": {
+        "pin": {
+          "git_blob_sha": "41b0289704e6164226ed1eccc65c013efecb32d6",
+          "bytes": 1470,
+          "sha256": "4f821c8c8793cbce16b103a1741c49a37e131d4c2247f34f6227f34f2d15ca7f"
+        },
+        "complete_text": "import took 119ms\nP196/NeutralNineCap/AlternatingOverflowHeadRigidity.lean:67:6: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  0 ≤ b ≤ 8\n  0 ≤ b - 10*c ≤ 8\n  0 ≤ a ≤ 9\n  -1 ≤ 2*a - b ≤ 0\nwhere\n a := ↑(q 0)\n b := ↑(Q 0)\n c := ↑(Q 0) / 10\nP196/NeutralNineCap/AlternatingOverflowHeadRigidity.lean:71:29: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  10 ≤ b ≤ 18\n  10 ≤ b ≤ 19\n  b - c ≥ 10\n  0 ≤ a ≤ 9\n  -1 ≤ 2*a - b ≤ 0\nwhere\n a := ↑(q 0)\n b := ↑(Q 0)\n c := ↑(nextColumns (nextColumns q L) (nextWidth q L) 0)\n'NeutralNineCap.AlternatingOverflowHeadRigidity.three_clock_values_give_pair_head_law' depends on axioms: [propext,\n sorryAx,\n Quot.sound]\n'NeutralNineCap.AlternatingOverflowHeadRigidity.infinite_alternation_forces_two_head_cycles' depends on axioms: [propext,\n sorryAx,\n Quot.sound]\n'NeutralNineCap.AlternatingOverflowHeadRigidity.iterPairs_alternation_forces_two_head_cycles' depends on axioms: [propext,\n sorryAx,\n Quot.sound]\ncumulative profiling times:\n\tattribute application 0.0316ms\n\telaboration 160ms\n\tfix level params 0.436ms\n\timport 119ms\n\tinitialization 31.6ms\n\tinstantiate metavars 4.61ms\n\tinterpretation 3.24ms\n\tlinting 5.83ms\n\tparsing 16.2ms\n\tprocess pre-definitions 1.27ms\n\tshare common exprs 2.09ms\n\tsimp 4.88ms\n\ttactic execution 252ms\n\ttype checking 511ms\n\ttypeclass inference 198ms\n"
+      },
+      "stage": {
+        "pin": {
+          "git_blob_sha": "ff6b45d0bf44ed397d12a2234aeb7375f6d2a74d",
+          "bytes": 905,
+          "sha256": "119158792b1b840257f05555eb7cecb96442ac4f22ba91e30d7fad06898212fd"
+        },
+        "complete_record": {
+          "argv": [
+            "/tmp/p196-root190-physicalconstructive04/toolchain/bin/lean",
+            "-j1",
+            "-s131072",
+            "-Dprofiler=true",
+            "-Dprofiler.threshold=100",
+            "-o",
+            "/tmp/p196-root190-physicalconstructive04/objects/P196/NeutralNineCap/AlternatingOverflowHeadRigidity.olean",
+            "P196/NeutralNineCap/AlternatingOverflowHeadRigidity.lean"
+          ],
+          "cpu_system_seconds": 0.054002999999999995,
+          "cpu_user_seconds": 1.287072,
+          "cwd": "/tmp/p196-root190-physicalconstructive04/sources",
+          "exit_code": 1,
+          "limits": {
+            "as_bytes": 8589934592,
+            "cpu_seconds": 1200,
+            "cpus": 1,
+            "wall_seconds": 1260
+          },
+          "log_bytes": 1470,
+          "log_sha256": "4f821c8c8793cbce16b103a1741c49a37e131d4c2247f34f6227f34f2d15ca7f",
+          "maxrss_kib": 445292,
+          "pid": 2297,
+          "proc_start_ticks": 29136,
+          "seconds": 1.3716217269999902,
+          "stage": "strict-build",
+          "status": "FAILED",
+          "wall_timeout": false
+        }
+      },
+      "result": {
+        "pin": {
+          "git_blob_sha": "406ea872bb301d72bcb30fa84aa3c44c8b5b8fb7",
+          "bytes": 1597,
+          "sha256": "8bd66effac29d65e76c28489f24ee372d968c4161e1272dd5993f7b2d848ee42"
+        },
+        "complete_record": {
+          "module": "P196.NeutralNineCap.AlternatingOverflowHeadRigidity",
+          "old_proof_repeat": 0,
+          "plan_sha256": "8ff2d249af28c18118e2616e19781df11be2f687073050c293b7242107acb727",
+          "restoration_sha256": "9d8432bd4a95e7e2bae7f9a9d3840280073cc051993cbc51d3ff95cd9f02fb9d",
+          "schema": "p196.root190.new-module-native.v1",
+          "source": {
+            "bytes": 7128,
+            "git_blob": "4ac8063ce0aab7d12966e0ef87e763ad628d7191",
+            "sha256": "193577f09d3c436dbb071ca010e6f08ca056cc0276fbc9102563281037c4da25"
+          },
+          "stages": [
+            {
+              "argv": [
+                "/tmp/p196-root190-physicalconstructive04/toolchain/bin/lean",
+                "-j1",
+                "-s131072",
+                "-Dprofiler=true",
+                "-Dprofiler.threshold=100",
+                "-o",
+                "/tmp/p196-root190-physicalconstructive04/objects/P196/NeutralNineCap/AlternatingOverflowHeadRigidity.olean",
+                "P196/NeutralNineCap/AlternatingOverflowHeadRigidity.lean"
+              ],
+              "cpu_system_seconds": 0.054002999999999995,
+              "cpu_user_seconds": 1.287072,
+              "cwd": "/tmp/p196-root190-physicalconstructive04/sources",
+              "exit_code": 1,
+              "limits": {
+                "as_bytes": 8589934592,
+                "cpu_seconds": 1200,
+                "cpus": 1,
+                "wall_seconds": 1260
+              },
+              "log_bytes": 1470,
+              "log_sha256": "4f821c8c8793cbce16b103a1741c49a37e131d4c2247f34f6227f34f2d15ca7f",
+              "maxrss_kib": 445292,
+              "pid": 2297,
+              "proc_start_ticks": 29136,
+              "seconds": 1.3716217269999902,
+              "stage": "strict-build",
+              "status": "FAILED",
+              "wall_timeout": false
+            }
+          ],
+          "status": "STRICT_BUILD_FAILED_NO_ACCEPTANCE"
+        }
+      }
+    },
+    "prior_source_peer": {
+      "git_blob_sha": "641b38a155fb723cef094806168de328cf4740b9",
+      "bytes": 297931,
+      "sha256": "7d29c79bacf8ebdc5ada36b4e1d82a0c0583fd1fa712d210c538fb3933d5757b"
+    },
+    "diagnosis": "Omega treated original expanded clock/target terms separately from local let-bound Q/L1/R atoms. Explicit actual-clock and target equalities expose the same terms without strengthening any premise or changing the arithmetic statement.",
+    "checks": [
+      {
+        "name": "two exact original error locations receive local definitional aliases",
+        "pass": true
+      },
+      {
+        "name": "all five theorem headers and three public contracts unchanged",
+        "pass": true
+      },
+      {
+        "name": "original accepted imports/options unchanged",
+        "pass": true
+      },
+      {
+        "name": "actual strict errors at67 and71 recorded",
+        "pass": true
+      },
+      {
+        "name": "no banned proof primitives",
+        "pass": true
+      },
+      {
+        "name": "all original branches and recurrence induction retained",
+        "pass": true
+      },
+      {
+        "name": "grow alias is definitionally the supplied actual original clock",
+        "pass": true
+      },
+      {
+        "name": "final named pair equality consumes the same localR and exact actual reverse inlet",
+        "pass": true
+      }
+    ],
+    "checks_passed": 8,
+    "checks_failed": 0,
+    "native_calls": 0,
+    "new_finite_enumerations": 0,
+    "blocked_dependent": {
+      "module": "P196.NeutralNineCap.AlternatingOverflowNeutralHeadExclusion",
+      "source": {
+        "git_blob_sha": "9396552293f25d1969aff8a7bc1a722e6a9674c1",
+        "bytes": 6788,
+        "sha256": "fbc6985a0db3f8851af2f0cbc5c39c6a2a30383249a75d0e89f2e6d49cf14443"
+      },
+      "status": "UNCHANGED_BLOCKED_NOT_NATIVE_ATTEMPTED"
+    },
+    "P196": "UNRESOLVED"
+  },
+  "complete_current_source": "import P196.Foundations.LychrelDigitSums\n\n/-! Necessary leading coefficients for an exact indefinitely alternating\nnongrowth/growth schedule. The original finite-row semantics and actual\nglobal carries are retained. The conclusion restricts a proposed cap\nwitness; it supplies neither such a witness nor entry from196. -/\nnamespace NeutralNineCap.AlternatingOverflowHeadRigidity\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 20000\n\nprivate theorem flat_head_bound (L : Nat) (q : Nat→Nat)\n    (hAd : Admissible L q) (hflat : carry q L=0) : q 0≤9 := by\n  by_cases h : q 0≤9\n  · exact h\n  · have hg := OverflowNormalizationNine.outer_large_overflow q L hAd (by omega)\n    omega\n\n/-- Three consecutive original clock values0,1,0 give the exact\ntwo-step leading recurrence. In particular, a growing neutral head9\nwould emit10 and contradict the following nongrowth; it is not dropped\nsilently from the growth case. -/\ntheorem three_clock_values_give_pair_head_law\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hflat : carry q L=0)\n    (hgrow : carry (nextColumns q L) (nextWidth q L)=1)\n    (hflatNext : carry\n      (nextColumns (nextColumns q L) (nextWidth q L))\n      (nextWidth (nextColumns q L) (nextWidth q L))=0) :\n    q 0≤9 ∧ carry q (L-1)≤1 ∧\n    nextColumns q L 0=2*q 0+carry q (L-1) ∧\n    nextColumns (nextColumns q L) (nextWidth q L) 0+9=\n      2*q 0+carry q (L-1) := by\n  let Q : Nat→Nat := nextColumns q L\n  let L1 := nextWidth q L\n  let R : Nat→Nat := nextColumns Q L1\n  have hgrowQ : carry Q L1=1 := hgrow\n  have hQ : Admissible L1 Q :=\n    NormalizationBridge.admissible_next q L hAd\n  have hR : Admissible (nextWidth Q L1) R :=\n    NormalizationBridge.admissible_next Q L1 hQ\n  have hsmall := flat_head_bound L q hAd hflat\n  have hRsmall : R 0≤9 := flat_head_bound _ R hR hflatNext\n  have hb := carry_bounded q L hAd.2.2.1 (L-1) (by omega)\n  have hc0 : carry q 0=0 := rfl\n  have hc1 : carry q 1=0 := by\n    change (q 0+0)/10=0\n    omega\n  have he := next_column_no_overflow q L 0 hAd.1 hAd.2.2.2.1 hflat\n  simp only [Nat.zero_add,Nat.sub_zero,hflat,hc0,hc1,\n    Nat.add_zero,Nat.mul_zero] at he\n  have hfirst : Q 0=2*q 0+carry q (L-1) := he\n  have hg := next_column_overflow_outer Q L1 hQ.1 hgrow\n  have hcQ : carry Q 1=Q 0/10 := by\n    change (Q 0+0)/10=Q 0/10\n    rw [Nat.add_zero]\n  rw [hcQ] at hg\n  change R 0+10*(Q 0/10)=Q 0+1 at hg\n  have hQbound := hQ.2.2.1 0 hQ.1\n  have hQlarge : 9≤Q 0 := by\n    by_cases h : 9≤Q 0\n    · exact h\n    · have hf := NormalizationBridge.outer_small_no_overflow Q L1 hQ (by omega)\n      omega\n  have hQten : 10≤Q 0 := by omega\n  have hdiv : Q 0/10=1 := by omega\n  rw [hdiv] at hg\n  have hpair : R 0+9=2*q 0+carry q (L-1) := by omega\n  exact ⟨hsmall,hb,hfirst,hpair⟩\n\nprivate theorem recurrence_forces_heads\n    (u b : Nat→Nat)\n    (hpos : ∀ n,0<u n) (hbound : ∀ n,u n≤9) (hbit : ∀ n,b n≤1)\n    (hstep : ∀ n,u (n+1)+9=2*u n+b n) :\n    ∀ n,(u n=8 ∧ b n=1 ∧ u (n+1)=8) ∨\n      (u n=9 ∧ b n=0 ∧ u (n+1)=9) := by\n  have noSmall : ∀ v,∀ n,u n=v→v≤7→False := by\n    intro v\n    refine Nat.strongRecOn v ?_\n    intro v ih n he hv\n    have hp := hpos (n+1)\n    have hb := hbit n\n    have hs := hstep n\n    have hlt : u (n+1)<v := by omega\n    exact ih (u (n+1)) hlt (n+1) rfl (by omega)\n  intro n\n  have hn := hbound n\n  have hb := hbit n\n  have hs := hstep n\n  have hnext := hbound (n+1)\n  have hlo : 8≤u n := by\n    by_cases h : 8≤u n\n    · exact h\n    · exact False.elim (noSmall (u n) n rfl (by omega))\n  have hloNext : 8≤u (n+1) := by\n    by_cases h : 8≤u (n+1)\n    · exact h\n    · exact False.elim (noSmall (u (n+1)) (n+1) rfl (by omega))\n  by_cases h8 : u n=8\n  · exact Or.inl ⟨h8,by omega,by omega⟩\n  · exact Or.inr ⟨by omega,by omega,by omega⟩\n\n/-- Along one exact original history, eternal0,1 alternation forces\nthe same two possible physical leading cycles8↔17 or9↔18.\nThe carry bit is the actual reverse inlet of each nongrowing row. -/\ntheorem infinite_alternation_forces_two_head_cycles\n    (width : Nat→Nat) (row : Nat→Nat→Nat)\n    (hAd : ∀ t,Admissible (width t) (row t))\n    (hwidth : ∀ t,width (t+1)=nextWidth (row t) (width t))\n    (hrow : ∀ t,row (t+1)=nextColumns (row t) (width t))\n    (hflat : ∀ n,carry (row (2*n)) (width (2*n))=0)\n    (hgrow : ∀ n,carry (row (2*n+1)) (width (2*n+1))=1) :\n    ∀ n,\n      (row (2*n) 0=8 ∧ row (2*n+1) 0=17 ∧\n        carry (row (2*n)) (width (2*n)-1)=1) ∨\n      (row (2*n) 0=9 ∧ row (2*n+1) 0=18 ∧\n        carry (row (2*n)) (width (2*n)-1)=0) := by\n  let u : Nat→Nat := fun n=>row (2*n) 0\n  let b : Nat→Nat := fun n=>carry (row (2*n)) (width (2*n)-1)\n  have laws : ∀ n,u n≤9 ∧ b n≤1 ∧\n      row (2*n+1) 0=2*u n+b n ∧\n      u (n+1)+9=2*u n+b n := by\n    intro n\n    have hidx : 2*(n+1)=(2*n+1)+1 := by omega\n    have hg : carry (nextColumns (row (2*n)) (width (2*n)))\n        (nextWidth (row (2*n)) (width (2*n)))=1 := by\n      rw [←hrow (2*n),←hwidth (2*n)]\n      exact hgrow n\n    have hf : carry\n        (nextColumns (nextColumns (row (2*n)) (width (2*n)))\n          (nextWidth (row (2*n)) (width (2*n))))\n        (nextWidth (nextColumns (row (2*n)) (width (2*n)))\n          (nextWidth (row (2*n)) (width (2*n))))=0 := by\n      rw [←hrow (2*n),←hwidth (2*n),←hrow (2*n+1),←hwidth (2*n+1),←hidx]\n      exact hflat (n+1)\n    have hl := three_clock_values_give_pair_head_law\n      (width (2*n)) (row (2*n)) (hAd (2*n)) (hflat n) hg hf\n    rw [←hrow (2*n),←hwidth (2*n),←hrow (2*n+1),←hidx] at hl\n    exact hl\n  have hrec := recurrence_forces_heads u b\n    (fun n=>(hAd (2*n)).2.1) (fun n=>(laws n).1)\n    (fun n=>(laws n).2.1) (fun n=>(laws n).2.2.2)\n  intro n\n  have hf := (laws n).2.2.1\n  rcases hrec n with h|h\n  · exact Or.inl ⟨h.1,by omega,h.2.1⟩\n  · exact Or.inr ⟨h.1,by omega,h.2.1⟩\n\n/-- The canonical exact pair-sum orbit supplies all admissibility and\nsuccessor equations. Only its proposed infinite alternating clock is\nassumed; this result does not establish that clock for actual196. -/\ntheorem iterPairs_alternation_forces_two_head_cycles\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hflat : ∀ n,carry (iterPairs q L (2*n)).2 (iterPairs q L (2*n)).1=0)\n    (hgrow : ∀ n,carry (iterPairs q L (2*n+1)).2 (iterPairs q L (2*n+1)).1=1) :\n    ∀ n,\n      ((iterPairs q L (2*n)).2 0=8 ∧ (iterPairs q L (2*n+1)).2 0=17 ∧\n        carry (iterPairs q L (2*n)).2 ((iterPairs q L (2*n)).1-1)=1) ∨\n      ((iterPairs q L (2*n)).2 0=9 ∧ (iterPairs q L (2*n+1)).2 0=18 ∧\n        carry (iterPairs q L (2*n)).2 ((iterPairs q L (2*n)).1-1)=0) := by\n  exact infinite_alternation_forces_two_head_cycles\n    (fun t=>(iterPairs q L t).1) (fun t=>(iterPairs q L t).2)\n    (fun t=>CarryHistory.iterPairs_admissible q L t hAd)\n    (fun _=>rfl) (fun _=>rfl) hflat hgrow\n\n#print axioms three_clock_values_give_pair_head_law\n#print axioms infinite_alternation_forces_two_head_cycles\n#print axioms iterPairs_alternation_forces_two_head_cycles\n\nend NeutralNineCap.AlternatingOverflowHeadRigidity\n",
+  "checks": [
+    {
+      "name": "current_actual_source",
+      "pass": true
+    },
+    {
+      "name": "previous_source_identity",
+      "pass": true
+    },
+    {
+      "name": "actual_log_identity",
+      "pass": true
+    },
+    {
+      "name": "unique_forward_0",
+      "pass": true
+    },
+    {
+      "name": "unique_forward_1",
+      "pass": true
+    },
+    {
+      "name": "whole_forward",
+      "pass": true
+    },
+    {
+      "name": "unique_inverse_0",
+      "pass": true
+    },
+    {
+      "name": "unique_inverse_1",
+      "pass": true
+    },
+    {
+      "name": "whole_inverse",
+      "pass": true
+    },
+    {
+      "name": "same5_declarations",
+      "pass": true
+    },
+    {
+      "name": "header_flat_head_bound",
+      "pass": true
+    },
+    {
+      "name": "body_flat_head_bound",
+      "pass": true
+    },
+    {
+      "name": "header_three_clock_values_give_pair_head_law",
+      "pass": true
+    },
+    {
+      "name": "header_recurrence_forces_heads",
+      "pass": true
+    },
+    {
+      "name": "body_recurrence_forces_heads",
+      "pass": true
+    },
+    {
+      "name": "header_infinite_alternation_forces_two_head_cycles",
+      "pass": true
+    },
+    {
+      "name": "body_infinite_alternation_forces_two_head_cycles",
+      "pass": true
+    },
+    {
+      "name": "header_iterPairs_alternation_forces_two_head_cycles",
+      "pass": true
+    },
+    {
+      "name": "body_iterPairs_alternation_forces_two_head_cycles",
+      "pass": true
+    },
+    {
+      "name": "imports_options_endpoints",
+      "pass": true
+    },
+    {
+      "name": "three_public_types",
+      "pass": true
+    },
+    {
+      "name": "only_two_proof_groups",
+      "pass": true
+    },
+    {
+      "name": "exact_growth_alias",
+      "pass": true
+    },
+    {
+      "name": "alias_original_definitions",
+      "pass": true
+    },
+    {
+      "name": "growth_alias_precedes_local_arithmetic",
+      "pass": true
+    },
+    {
+      "name": "exact_pair_alias",
+      "pass": true
+    },
+    {
+      "name": "pair_uses_same_original_equations",
+      "pass": true
+    },
+    {
+      "name": "exact_two_actual_errors",
+      "pass": true
+    },
+    {
+      "name": "original_failure_only",
+      "pass": true
+    },
+    {
+      "name": "stage_result_same",
+      "pass": true
+    },
+    {
+      "name": "diagnostic_log_binding",
+      "pass": true
+    },
+    {
+      "name": "failed_source_binding",
+      "pass": true
+    },
+    {
+      "name": "no_added_axioms_or_native_calls",
+      "pass": true
+    }
+  ],
+  "checks_passed": 33,
+  "checks_failed": 0,
+  "all_declarations": [
+    {
+      "name": "flat_head_bound",
+      "header": "private theorem flat_head_bound (L : Nat) (q : Nat→Nat)\n    (hAd : Admissible L q) (hflat : carry q L=0) : q 0≤9",
+      "body": "private theorem flat_head_bound (L : Nat) (q : Nat→Nat)\n    (hAd : Admissible L q) (hflat : carry q L=0) : q 0≤9 := by\n  by_cases h : q 0≤9\n  · exact h\n  · have hg := OverflowNormalizationNine.outer_large_overflow q L hAd (by omega)\n    omega\n\n/-- Three consecutive original clock values0,1,0 give the exact\ntwo-step leading recurrence. In particular, a growing neutral head9\nwould emit10 and contradict the following nongrowth; it is not dropped\nsilently from the growth case. -/\n"
+    },
+    {
+      "name": "three_clock_values_give_pair_head_law",
+      "header": "theorem three_clock_values_give_pair_head_law\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hflat : carry q L=0)\n    (hgrow : carry (nextColumns q L) (nextWidth q L)=1)\n    (hflatNext : carry\n      (nextColumns (nextColumns q L) (nextWidth q L))\n      (nextWidth (nextColumns q L) (nextWidth q L))=0) :\n    q 0≤9 ∧ carry q (L-1)≤1 ∧\n    nextColumns q L 0=2*q 0+carry q (L-1) ∧\n    nextColumns (nextColumns q L) (nextWidth q L) 0+9=\n      2*q 0+carry q (L-1)",
+      "body": "theorem three_clock_values_give_pair_head_law\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hflat : carry q L=0)\n    (hgrow : carry (nextColumns q L) (nextWidth q L)=1)\n    (hflatNext : carry\n      (nextColumns (nextColumns q L) (nextWidth q L))\n      (nextWidth (nextColumns q L) (nextWidth q L))=0) :\n    q 0≤9 ∧ carry q (L-1)≤1 ∧\n    nextColumns q L 0=2*q 0+carry q (L-1) ∧\n    nextColumns (nextColumns q L) (nextWidth q L) 0+9=\n      2*q 0+carry q (L-1) := by\n  let Q : Nat→Nat := nextColumns q L\n  let L1 := nextWidth q L\n  let R : Nat→Nat := nextColumns Q L1\n  have hgrowQ : carry Q L1=1 := hgrow\n  have hQ : Admissible L1 Q :=\n    NormalizationBridge.admissible_next q L hAd\n  have hR : Admissible (nextWidth Q L1) R :=\n    NormalizationBridge.admissible_next Q L1 hQ\n  have hsmall := flat_head_bound L q hAd hflat\n  have hRsmall : R 0≤9 := flat_head_bound _ R hR hflatNext\n  have hb := carry_bounded q L hAd.2.2.1 (L-1) (by omega)\n  have hc0 : carry q 0=0 := rfl\n  have hc1 : carry q 1=0 := by\n    change (q 0+0)/10=0\n    omega\n  have he := next_column_no_overflow q L 0 hAd.1 hAd.2.2.2.1 hflat\n  simp only [Nat.zero_add,Nat.sub_zero,hflat,hc0,hc1,\n    Nat.add_zero,Nat.mul_zero] at he\n  have hfirst : Q 0=2*q 0+carry q (L-1) := he\n  have hg := next_column_overflow_outer Q L1 hQ.1 hgrow\n  have hcQ : carry Q 1=Q 0/10 := by\n    change (Q 0+0)/10=Q 0/10\n    rw [Nat.add_zero]\n  rw [hcQ] at hg\n  change R 0+10*(Q 0/10)=Q 0+1 at hg\n  have hQbound := hQ.2.2.1 0 hQ.1\n  have hQlarge : 9≤Q 0 := by\n    by_cases h : 9≤Q 0\n    · exact h\n    · have hf := NormalizationBridge.outer_small_no_overflow Q L1 hQ (by omega)\n      omega\n  have hQten : 10≤Q 0 := by omega\n  have hdiv : Q 0/10=1 := by omega\n  rw [hdiv] at hg\n  have hpair : R 0+9=2*q 0+carry q (L-1) := by omega\n  exact ⟨hsmall,hb,hfirst,hpair⟩\n\n"
+    },
+    {
+      "name": "recurrence_forces_heads",
+      "header": "private theorem recurrence_forces_heads\n    (u b : Nat→Nat)\n    (hpos : ∀ n,0<u n) (hbound : ∀ n,u n≤9) (hbit : ∀ n,b n≤1)\n    (hstep : ∀ n,u (n+1)+9=2*u n+b n) :\n    ∀ n,(u n=8 ∧ b n=1 ∧ u (n+1)=8) ∨\n      (u n=9 ∧ b n=0 ∧ u (n+1)=9)",
+      "body": "private theorem recurrence_forces_heads\n    (u b : Nat→Nat)\n    (hpos : ∀ n,0<u n) (hbound : ∀ n,u n≤9) (hbit : ∀ n,b n≤1)\n    (hstep : ∀ n,u (n+1)+9=2*u n+b n) :\n    ∀ n,(u n=8 ∧ b n=1 ∧ u (n+1)=8) ∨\n      (u n=9 ∧ b n=0 ∧ u (n+1)=9) := by\n  have noSmall : ∀ v,∀ n,u n=v→v≤7→False := by\n    intro v\n    refine Nat.strongRecOn v ?_\n    intro v ih n he hv\n    have hp := hpos (n+1)\n    have hb := hbit n\n    have hs := hstep n\n    have hlt : u (n+1)<v := by omega\n    exact ih (u (n+1)) hlt (n+1) rfl (by omega)\n  intro n\n  have hn := hbound n\n  have hb := hbit n\n  have hs := hstep n\n  have hnext := hbound (n+1)\n  have hlo : 8≤u n := by\n    by_cases h : 8≤u n\n    · exact h\n    · exact False.elim (noSmall (u n) n rfl (by omega))\n  have hloNext : 8≤u (n+1) := by\n    by_cases h : 8≤u (n+1)\n    · exact h\n    · exact False.elim (noSmall (u (n+1)) (n+1) rfl (by omega))\n  by_cases h8 : u n=8\n  · exact Or.inl ⟨h8,by omega,by omega⟩\n  · exact Or.inr ⟨by omega,by omega,by omega⟩\n\n/-- Along one exact original history, eternal0,1 alternation forces\nthe same two possible physical leading cycles8↔17 or9↔18.\nThe carry bit is the actual reverse inlet of each nongrowing row. -/\n"
+    },
+    {
+      "name": "infinite_alternation_forces_two_head_cycles",
+      "header": "theorem infinite_alternation_forces_two_head_cycles\n    (width : Nat→Nat) (row : Nat→Nat→Nat)\n    (hAd : ∀ t,Admissible (width t) (row t))\n    (hwidth : ∀ t,width (t+1)=nextWidth (row t) (width t))\n    (hrow : ∀ t,row (t+1)=nextColumns (row t) (width t))\n    (hflat : ∀ n,carry (row (2*n)) (width (2*n))=0)\n    (hgrow : ∀ n,carry (row (2*n+1)) (width (2*n+1))=1) :\n    ∀ n,\n      (row (2*n) 0=8 ∧ row (2*n+1) 0=17 ∧\n        carry (row (2*n)) (width (2*n)-1)=1) ∨\n      (row (2*n) 0=9 ∧ row (2*n+1) 0=18 ∧\n        carry (row (2*n)) (width (2*n)-1)=0)",
+      "body": "theorem infinite_alternation_forces_two_head_cycles\n    (width : Nat→Nat) (row : Nat→Nat→Nat)\n    (hAd : ∀ t,Admissible (width t) (row t))\n    (hwidth : ∀ t,width (t+1)=nextWidth (row t) (width t))\n    (hrow : ∀ t,row (t+1)=nextColumns (row t) (width t))\n    (hflat : ∀ n,carry (row (2*n)) (width (2*n))=0)\n    (hgrow : ∀ n,carry (row (2*n+1)) (width (2*n+1))=1) :\n    ∀ n,\n      (row (2*n) 0=8 ∧ row (2*n+1) 0=17 ∧\n        carry (row (2*n)) (width (2*n)-1)=1) ∨\n      (row (2*n) 0=9 ∧ row (2*n+1) 0=18 ∧\n        carry (row (2*n)) (width (2*n)-1)=0) := by\n  let u : Nat→Nat := fun n=>row (2*n) 0\n  let b : Nat→Nat := fun n=>carry (row (2*n)) (width (2*n)-1)\n  have laws : ∀ n,u n≤9 ∧ b n≤1 ∧\n      row (2*n+1) 0=2*u n+b n ∧\n      u (n+1)+9=2*u n+b n := by\n    intro n\n    have hidx : 2*(n+1)=(2*n+1)+1 := by omega\n    have hg : carry (nextColumns (row (2*n)) (width (2*n)))\n        (nextWidth (row (2*n)) (width (2*n)))=1 := by\n      rw [←hrow (2*n),←hwidth (2*n)]\n      exact hgrow n\n    have hf : carry\n        (nextColumns (nextColumns (row (2*n)) (width (2*n)))\n          (nextWidth (row (2*n)) (width (2*n))))\n        (nextWidth (nextColumns (row (2*n)) (width (2*n)))\n          (nextWidth (row (2*n)) (width (2*n))))=0 := by\n      rw [←hrow (2*n),←hwidth (2*n),←hrow (2*n+1),←hwidth (2*n+1),←hidx]\n      exact hflat (n+1)\n    have hl := three_clock_values_give_pair_head_law\n      (width (2*n)) (row (2*n)) (hAd (2*n)) (hflat n) hg hf\n    rw [←hrow (2*n),←hwidth (2*n),←hrow (2*n+1),←hidx] at hl\n    exact hl\n  have hrec := recurrence_forces_heads u b\n    (fun n=>(hAd (2*n)).2.1) (fun n=>(laws n).1)\n    (fun n=>(laws n).2.1) (fun n=>(laws n).2.2.2)\n  intro n\n  have hf := (laws n).2.2.1\n  rcases hrec n with h|h\n  · exact Or.inl ⟨h.1,by omega,h.2.1⟩\n  · exact Or.inr ⟨h.1,by omega,h.2.1⟩\n\n/-- The canonical exact pair-sum orbit supplies all admissibility and\nsuccessor equations. Only its proposed infinite alternating clock is\nassumed; this result does not establish that clock for actual196. -/\n"
+    },
+    {
+      "name": "iterPairs_alternation_forces_two_head_cycles",
+      "header": "theorem iterPairs_alternation_forces_two_head_cycles\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hflat : ∀ n,carry (iterPairs q L (2*n)).2 (iterPairs q L (2*n)).1=0)\n    (hgrow : ∀ n,carry (iterPairs q L (2*n+1)).2 (iterPairs q L (2*n+1)).1=1) :\n    ∀ n,\n      ((iterPairs q L (2*n)).2 0=8 ∧ (iterPairs q L (2*n+1)).2 0=17 ∧\n        carry (iterPairs q L (2*n)).2 ((iterPairs q L (2*n)).1-1)=1) ∨\n      ((iterPairs q L (2*n)).2 0=9 ∧ (iterPairs q L (2*n+1)).2 0=18 ∧\n        carry (iterPairs q L (2*n)).2 ((iterPairs q L (2*n)).1-1)=0)",
+      "body": "theorem iterPairs_alternation_forces_two_head_cycles\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hflat : ∀ n,carry (iterPairs q L (2*n)).2 (iterPairs q L (2*n)).1=0)\n    (hgrow : ∀ n,carry (iterPairs q L (2*n+1)).2 (iterPairs q L (2*n+1)).1=1) :\n    ∀ n,\n      ((iterPairs q L (2*n)).2 0=8 ∧ (iterPairs q L (2*n+1)).2 0=17 ∧\n        carry (iterPairs q L (2*n)).2 ((iterPairs q L (2*n)).1-1)=1) ∨\n      ((iterPairs q L (2*n)).2 0=9 ∧ (iterPairs q L (2*n+1)).2 0=18 ∧\n        carry (iterPairs q L (2*n)).2 ((iterPairs q L (2*n)).1-1)=0) := by\n  exact infinite_alternation_forces_two_head_cycles\n    (fun t=>(iterPairs q L t).1) (fun t=>(iterPairs q L t).2)\n    (fun t=>CarryHistory.iterPairs_admissible q L t hAd)\n    (fun _=>rfl) (fun _=>rfl) hflat hgrow\n\n#print axioms three_clock_values_give_pair_head_law\n#print axioms infinite_alternation_forces_two_head_cycles\n#print axioms iterPairs_alternation_forces_two_head_cycles\n\nend NeutralNineCap.AlternatingOverflowHeadRigidity\n"
+    }
+  ],
+  "findings": [
+    {
+      "id": "H01",
+      "finding": "Both changes are confined to the first public proof. All five headers and the four other whole declaration regions are unchanged."
+    },
+    {
+      "id": "H02",
+      "finding": "hgrowQ restates the original growth premise using the same local Q and L1 definitions before the failed local arithmetic branch."
+    },
+    {
+      "id": "H03",
+      "finding": "hpair states the original final equation over the same local R used by hg; the returned tuple converts to the unchanged public conclusion by the existing local definitions."
+    },
+    {
+      "id": "H04",
+      "finding": "The exact two original strict diagnostics and the original source/log/stage/result identities are retained. No successful object or later stage is asserted."
+    },
+    {
+      "id": "H05",
+      "finding": "The infinite recurrence and both history interfaces remain byte-for-byte unchanged. The review reuses the prior mathematical source authority."
+    }
+  ],
+  "operations": {
+    "native_calls": 0,
+    "predicate_evaluations": 0,
+    "accepted_proof_replays": 0,
+    "original_endpoint_requests": 0,
+    "source_mutations": 0,
+    "ref_mutations": 0
+  }
+}
