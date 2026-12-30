@@ -8,6 +8,7 @@ import unittest
 from unittest import mock
 
 import audit_manager529_zero_orbit as audit
+from test_checkpoint_relocation_custody import check_lean_receipt
 
 ROOT=Path(__file__).resolve().parents[1]
 if not (ROOT / audit.PREFIX).is_dir():
@@ -20,6 +21,9 @@ class Manager529ZeroOrbitTests(unittest.TestCase):
         value=json.loads((root/name).read_bytes()) if altered is None else altered
         rows=[]
         def check(name,target,digest,size,historical=None,role="file",expected_git_blob=None):
+            if role == "transported-file" and target.startswith("lean/P196/"):
+                rows.append(check_lean_receipt(root, name, target, digest, size, historical, role, expected_git_blob))
+                return
             p=root/target if role=="transported-file" else (root/name).parent/target
             b=p.read_bytes()
             same=len(b)==size and hashlib.sha256(b).hexdigest()==digest
@@ -39,7 +43,10 @@ class Manager529ZeroOrbitTests(unittest.TestCase):
         result,rows=self.inspect("REUSE_MANIFEST.json")
         self.assertEqual(result["status"],"inspected")
         self.assertEqual(len(rows),64)
-        self.assertEqual(sum(r["status"]=="verified" for r in rows),36)
+        self.assertEqual(
+            sum(r["status"] in {"verified", "verified-historical-git", "verified-historical-map"} for r in rows),
+            36,
+        )
         self.assertEqual(sum(r["status"]=="recorded-historical-local-pin" for r in rows),28)
         self.assertEqual(result["dependency_object_pins"],26)
         self.assertEqual(result["local_only_pins"],2)

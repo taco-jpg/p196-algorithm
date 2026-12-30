@@ -5,6 +5,7 @@ import unittest
 from unittest import mock
 
 import audit_current_mask_checkpoint as audit
+from test_checkpoint_relocation_custody import check_lean_receipt
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -16,6 +17,9 @@ class CurrentMaskTests(unittest.TestCase):
         rows=[]
         def check(manifest,target,digest,size,historical=None,role=None):
             self.assertEqual(role,"transported-file")
+            if target.startswith("lean/P196/"):
+                rows.append(check_lean_receipt(ROOT, manifest, target, digest, size, historical, role))
+                return
             raw=(ROOT/target).read_bytes()
             self.assertEqual((audit.sha(raw),len(raw)),(digest,size))
             rows.append({"status":"verified","role":role})

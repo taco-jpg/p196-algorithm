@@ -16,7 +16,7 @@ import subprocess
 SUPPORTED_ROLES = frozenset({
     "canonical-dependency-comparison", "canonical-positive-source",
     "canonical-intake-source", "intake-source", "source", "file",
-    "additive-compatibility-map",
+    "additive-compatibility-map", "transported-file",
 })
 IMPORT = re.compile(r"^[ \t]*(?:public[ \t]+)?import[ \t]+([^\n]+)", re.M)
 DIGEST40 = re.compile(r"[0-9a-f]{40}")

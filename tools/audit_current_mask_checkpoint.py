@@ -107,10 +107,17 @@ def recorded(rows,name,target,expected,size,role,detail,receipt):
 
 
 def live_result(root,rows,check,name,target,expected,size,historical=None):
-    raw=rawfile(root,target)
-    verified(raw,expected,size,target)
-    check(name,target,expected,size,role="transported-file",historical=historical)
-    rows[-1]["role"]="retained-current-mask-historical-payload"
+    if not target.startswith("lean/P196/"):
+        raw = rawfile(root, target)
+        verified(raw, expected, size, target)
+    before = len(rows)
+    check(name, target, expected, size, role="transported-file", historical=historical)
+    require(
+        len(rows) == before + 1
+        and rows[-1]["status"] in {"verified", "verified-historical-git", "verified-historical-map"},
+        "original retained or relocated current-mask payload does not verify: " + target,
+    )
+    rows[-1]["role"] = "retained-current-mask-historical-payload"
 
 
 def accepted_archive(root):
