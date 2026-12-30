@@ -1,0 +1,577 @@
+import Lean
+import P196.Direct196Nongrowth.COneNineTwoOneFourteenFifthLower
+import P196.Direct196Nongrowth.COneNineHighThreeNineOlderSixth
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+The surviving B=1,C=0,D=1 R3 arm retains its SAME V and attaches three
+actual nongrowing predecessors. The sixth9 cell keeps both incoming4/9
+values. The existing two-one mode history excludes only the new fifth4
+alternative, leaving the correlated [2,1,9,12,14,A] and
+[2,1,14,12,9,A] rows, A<2. No entire residual exclusion is claimed.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.COneNineTwoOneFourteenFifthLower
+  Direct196Nongrowth.COneNineHighThreeNineOlderSixth
+
+namespace Direct196Nongrowth.COneNineThirteenSeventeenNineHistory
+
+private theorem nine_low_one_high_zero
+    (X H : Nat) (hBit : H < 2)
+    (high : 0 = (X+H)/10)
+    (out : 9 = (X+1)%10+(X+H)%10) :
+    ∃ A, A < 2 ∧ X = 4+5*A ∧ H = 0 ∧ (X+1)/10 = A := by
+  have small : X+H < 10 := by omega
+  by_cases nine : X = 9
+  · have zeroH : H = 0 := by omega
+    exact ⟨1,by decide,nine,zeroH,by simpa only [nine]⟩
+  · have lowSmall : X+1 < 10 := by omega
+    rw [Nat.mod_eq_of_lt lowSmall,Nat.mod_eq_of_lt small] at out
+    have four : X = 4 := by omega
+    have zeroH : H = 0 := by omega
+    exact ⟨0,by decide,four,zeroH,by simpa only [four]⟩
+
+private theorem nine_low_one_high_one
+    (X H : Nat) (xBound : X ≤ 18) (hBit : H < 2)
+    (high : 1 = (X+H)/10)
+    (out : 9 = (X+1)%10+(X+H)%10) :
+    X = 14 ∧ H = 0 ∧ (X+1)/10 = 1 := by
+  have lower : 10 ≤ X+H := by omega
+  have upper : X+H < 20 := by omega
+  have notNine : X ≠ 9 := by
+    intro nine
+    have oneH : H = 1 := by omega
+    rw [nine,oneH] at out
+    omega
+  have ten : 10 ≤ X := by omega
+  have low : (X+1)/10 = 1 := by omega
+  have lowBalance := Nat.mod_add_div (X+1) 10
+  have highBalance := Nat.mod_add_div (X+H) 10
+  rw [low] at lowBalance
+  rw [←high] at highBalance
+  exact ⟨by omega,by omega,low⟩
+
+private theorem small_even_low_one_high_zero
+    (A X H : Nat) (aBit : A < 2) (hBit : H < 2)
+    (high : 0 = (X+H)/10)
+    (out : 2+2*A = (X+1)%10+(X+H)%10) :
+    X = A ∧ H = 1 ∧ (X+1)/10 = 0 := by
+  have small : X+H < 10 := by omega
+  have notNine : X ≠ 9 := by
+    intro nine
+    have zeroH : H = 0 := by omega
+    rw [nine,zeroH] at out
+    omega
+  have lowSmall : X+1 < 10 := by omega
+  rw [Nat.mod_eq_of_lt lowSmall,Nat.mod_eq_of_lt small] at out
+  exact ⟨by omega,by omega,by omega⟩
+
+private theorem four_nine_zero_cell
+    (A X H : Nat) (aBit : A < 2) (hBit : H < 2)
+    (high : 0 = (X+H)/10)
+    (out : 4+5*A = X%10+(X+H)%10) :
+    X = 2+2*A ∧ H = A ∧ X/10 = 0 := by
+  have linear := seventeenFirstBit[zero_cell_linear] X H (4+5*A) high.symm out
+  exact ⟨by omega,by omega,by omega⟩
+
+def FirstNineIncomingData
+    (t L : Nat) (d e : Nat → Nat) (K A : Nat) : Prop :=
+  Canonical (orbit 196 (t-1)) e K ∧ K = L ∧ 6 ≤ K ∧
+  Admissible K (columnSum e K) ∧
+  PhysicalStep (columnSum e K) (columnSum d L) K L ∧
+  DecimalDigits.carry (columnSum e K) K = 0 ∧ A < 2 ∧
+  wordPrefix (columnSum e K) 6 = [8,6,18,10,18,4+5*A] ∧
+  DecimalDigits.carry (columnSum e K) 1 = 0 ∧
+  DecimalDigits.carry (columnSum e K) 2 = 0 ∧
+  DecimalDigits.carry (columnSum e K) 3 = 1 ∧
+  DecimalDigits.carry (columnSum e K) 4 = 1 ∧
+  DecimalDigits.carry (columnSum e K) 5 = 1 ∧
+  DecimalDigits.carry (columnSum e K) 6 = A ∧
+  DecimalDigits.carry (columnSum e K) (K-3) = 1 ∧
+  DecimalDigits.carry (columnSum e K) (K-4) = 1 ∧
+  DecimalDigits.carry (columnSum e K) (K-5) = 0 ∧
+  DecimalDigits.carry (columnSum e K) (K-6) = 0
+
+def SecondNineIncomingData
+    (t L A : Nat) (d e : Nat → Nat) (K : Nat) : Prop :=
+  Canonical (orbit 196 (t-1)) e K ∧ K = L ∧ 6 ≤ K ∧
+  Admissible K (columnSum e K) ∧
+  PhysicalStep (columnSum e K) (columnSum d L) K L ∧
+  DecimalDigits.carry (columnSum e K) K = 0 ∧
+  wordPrefix (columnSum e K) 6 = [4,3,9,5,9,2+2*A] ∧
+  DecimalDigits.carry (columnSum e K) 1 = 0 ∧
+  DecimalDigits.carry (columnSum e K) 2 = 0 ∧
+  DecimalDigits.carry (columnSum e K) 3 = 0 ∧
+  DecimalDigits.carry (columnSum e K) 4 = 0 ∧
+  DecimalDigits.carry (columnSum e K) 5 = 0 ∧
+  DecimalDigits.carry (columnSum e K) 6 = 0 ∧
+  DecimalDigits.carry (columnSum e K) (K-3) = 0 ∧
+  DecimalDigits.carry (columnSum e K) (K-4) = 0 ∧
+  DecimalDigits.carry (columnSum e K) (K-5) = 0 ∧
+  DecimalDigits.carry (columnSum e K) (K-6) = A
+
+def ThirdNineIncomingData
+    (t L A : Nat) (d e : Nat → Nat) (K : Nat) : Prop :=
+  Canonical (orbit 196 (t-1)) e K ∧ K = L ∧ 6 ≤ K ∧
+  Admissible K (columnSum e K) ∧
+  PhysicalStep (columnSum e K) (columnSum d L) K L ∧
+  DecimalDigits.carry (columnSum e K) K = 0 ∧
+  DecimalDigits.carry (columnSum e K) 1 = 0 ∧
+  DecimalDigits.carry (columnSum e K) 2 = 0 ∧
+  DecimalDigits.carry (columnSum e K) 4 = 1 ∧
+  DecimalDigits.carry (columnSum e K) 5 = 1 ∧
+  DecimalDigits.carry (columnSum e K) 6 = 0 ∧
+  DecimalDigits.carry (columnSum e K) (K-3) = 1 ∧
+  DecimalDigits.carry (columnSum e K) (K-5) = 0 ∧
+  DecimalDigits.carry (columnSum e K) (K-6) = 1 ∧
+  ((wordPrefix (columnSum e K) 6 = [2,1,9,12,14,A] ∧
+     DecimalDigits.carry (columnSum e K) 3 = 0 ∧
+     DecimalDigits.carry (columnSum e K) (K-4) = 1) ∨
+   (wordPrefix (columnSum e K) 6 = [2,1,14,12,9,A] ∧
+     DecimalDigits.carry (columnSum e K) 3 = 1 ∧
+     DecimalDigits.carry (columnSum e K) (K-4) = 0))
+
+private theorem actual_first_nine
+    (t L : Nat) (d : Nat → Nat)
+    (fit : 6 ≤ L)
+    (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 6 = [16,13,17,2,17,9]) :
+    ∃ (e : Nat → Nat) (K A : Nat), FirstNineIncomingData t L d e K A := by
+  let v := columnSum d L
+  have v0 : v 0 = 16 := congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have v1 : v 1 = 13 := congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have v2 : v 2 = 17 := congrArg (fun xs : List Nat => xs.getD 2 0) front
+  have v3 : v 3 = 2 := congrArg (fun xs : List Nat => xs.getD 3 0) front
+  have v4 : v 4 = 17 := congrArg (fun xs : List Nat => xs.getD 4 0) front
+  have v5 : v 5 = 9 := congrArg (fun xs : List Nat => xs.getD 5 0) front
+  have frontV : wordPrefix v 4 = [16,13,17,2] := by
+    change [v 0,v 1,v 2,v 3] = _
+    rw [v0,v1,v2,v3]
+  obtain ⟨dT,LT,canT,widthT,nextT,mapT,modeT,noT⟩ :=
+    threeNineContinuation[actual_nongrowing_four_relation]
+      t L 16 13 17 2 d (Nat.le_trans (by decide : 5 ≤ 6) fit) can frontV
+      (threeNineContinuation[mode_sixteen_four] 13 17 2)
+  let qT := columnSum dT LT
+  have fitT : 6 ≤ LT := widthT.symm ▸ fit
+  have indexT (i : Nat) (hi : i ≤ 5) : i < LT :=
+    Nat.lt_of_le_of_lt hi (Nat.lt_of_lt_of_le (by decide : 5 < 6) fitT)
+  have adT : Admissible LT qT := canonical_admissible _ _ _ canT
+  have edgeT : PhysicalStep qT v LT L := ⟨nextT.symm,fun i hi => (mapT i hi).symm⟩
+  have bitsT := carry_bounded qT LT adT.2.2.1
+  obtain ⟨X,Z,H,frontT0,boundX,hBit,highX,outX⟩ :=
+    seventeenFirstBit[even_odd_three_view] 8 6 17 2 (wordPrefix qT 4) noT
+  have valueX : X = 18 :=
+    thirteenSeventeenZero[seventeen_high_cell] X H boundX hBit highX outX
+  have frontT1 : wordPrefix qT 4 = [8,6,18,Z] := by
+    simpa only [valueX] using frontT0
+  have t0 : qT 0 = 8 := congrArg (fun xs : List Nat => xs.getD 0 0) frontT1
+  have t1 : qT 1 = 6 := congrArg (fun xs : List Nat => xs.getD 1 0) frontT1
+  have t2 : qT 2 = 18 := congrArg (fun xs : List Nat => xs.getD 2 0) frontT1
+  have lowOneT : carry qT 1 = 0 := by change (qT 0+0)/10=0; rw [t0]
+  have lowTwoT : carry qT 2 = 0 := by change (qT 1+carry qT 1)/10=0; rw [t1,lowOneT]
+  have lowThreeT : carry qT 3 = 1 := by change (qT 2+carry qT 2)/10=1; rw [t2,lowTwoT]
+  have thirdT : v 2 = (qT 2+carry qT 2)%10+(qT 2+carry qT (LT-3))%10 :=
+    thirteenSeventeenZero[ng_cell] qT v LT L 2 adT edgeT (indexT 2 (by decide)) modeT
+  rw [v2,t2,lowTwoT,Nat.add_zero] at thirdT
+  have farThreeT : carry qT (LT-3) = 1 :=
+    thirteenSeventeenZero[eighteen_third_port] (carry qT (LT-3))
+      (Nat.lt_succ_of_le (bitsT (LT-3) (Nat.sub_le LT 3))) thirdT
+  have reflectedT3 : carry qT (LT-3) = (qT 3+carry qT (LT-4))/10 :=
+    thirteenSeventeenZero[reflected_cell] qT LT 3 adT (indexT 3 (by decide))
+  rw [farThreeT] at reflectedT3
+  have fourthT : v 3 = (qT 3+carry qT 3)%10+(qT 3+carry qT (LT-4))%10 :=
+    thirteenSeventeenZero[ng_cell] qT v LT L 3 adT edgeT (indexT 3 (by decide)) modeT
+  rw [v3,lowThreeT] at fourthT
+  have selectedT3 := thirteenSeventeenZero[inverse_cell] 2 (qT 3) 1 1
+    (carry qT (LT-4)) (by decide) (by decide) (by decide)
+    (adT.2.2.1 3 (indexT 3 (by decide))) (by decide)
+    (Nat.lt_succ_of_le (bitsT (LT-4) (Nat.sub_le LT 4))) reflectedT3 fourthT
+  have t3 : qT 3 = 10 := selectedT3.1
+  have farFourT : carry qT (LT-4) = 1 := selectedT3.2.1
+  have lowFourT : carry qT 4 = 1 := by
+    change (qT 3+carry qT 3)/10=1
+    rw [lowThreeT]
+    exact selectedT3.2.2
+  have reflectedT4 : carry qT (LT-4) = (qT 4+carry qT (LT-5))/10 :=
+    thirteenSeventeenZero[reflected_cell] qT LT 4 adT (indexT 4 (by decide))
+  rw [farFourT] at reflectedT4
+  have fifthT : v 4 = (qT 4+carry qT 4)%10+(qT 4+carry qT (LT-5))%10 :=
+    thirteenSeventeenZero[ng_cell] qT v LT L 4 adT edgeT (indexT 4 (by decide)) modeT
+  rw [v4,lowFourT] at fifthT
+  have selectedT4 := thirteenSeventeenZero[inverse_cell] 17 (qT 4) 1 1
+    (carry qT (LT-5)) (by decide) (by decide) (by decide)
+    (adT.2.2.1 4 (indexT 4 (by decide))) (by decide)
+    (Nat.lt_succ_of_le (bitsT (LT-5) (Nat.sub_le LT 5))) reflectedT4 fifthT
+  have t4 : qT 4 = 18 := selectedT4.1
+  have farFiveT : carry qT (LT-5) = 0 := selectedT4.2.1
+  have lowFiveT : carry qT 5 = 1 := by
+    change (qT 4+carry qT 4)/10=1
+    rw [lowFourT]
+    exact selectedT4.2.2
+  have reflectedT5 : carry qT (LT-5) = (qT 5+carry qT (LT-6))/10 :=
+    thirteenSeventeenZero[reflected_cell] qT LT 5 adT (indexT 5 (by decide))
+  have sixthT : v 5 = (qT 5+carry qT 5)%10+(qT 5+carry qT (LT-6))%10 :=
+    thirteenSeventeenZero[ng_cell] qT v LT L 5 adT edgeT (indexT 5 (by decide)) modeT
+  rw [lowFiveT] at sixthT
+  rw [v5] at sixthT
+  obtain ⟨A,aBit,t5,farSixT,lowSixScalar⟩ :=
+    nine_low_one_high_zero (qT 5) (carry qT (LT-6))
+      (Nat.lt_succ_of_le (bitsT (LT-6) (Nat.sub_le LT 6)))
+      (farFiveT.symm.trans reflectedT5) sixthT
+  have lowSixT : carry qT 6 = A := by
+    change (qT 5+carry qT 5)/10 = A
+    rw [lowFiveT]
+    exact lowSixScalar
+  have frontT : wordPrefix qT 6 = [8,6,18,10,18,4+5*A] := by
+    change [qT 0,qT 1,qT 2,qT 3,qT 4,qT 5] = _
+    rw [t0,t1,t2,t3,t4,t5]
+  exact ⟨dT,LT,A,canT,widthT,fitT,adT,edgeT,modeT,aBit,frontT,
+    lowOneT,lowTwoT,lowThreeT,lowFourT,lowFiveT,lowSixT,
+    farThreeT,farFourT,farFiveT,farSixT⟩
+
+private theorem actual_second_nine
+    (t L A : Nat) (d : Nat → Nat)
+    (fit : 6 ≤ L) (aBit : A < 2)
+    (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 6 = [8,6,18,10,18,4+5*A]) :
+    ∃ (e : Nat → Nat) (K : Nat), SecondNineIncomingData t L A d e K := by
+  let qT := columnSum d L
+  have t0 : qT 0 = 8 := congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have t1 : qT 1 = 6 := congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have t2 : qT 2 = 18 := congrArg (fun xs : List Nat => xs.getD 2 0) front
+  have t3 : qT 3 = 10 := congrArg (fun xs : List Nat => xs.getD 3 0) front
+  have t4 : qT 4 = 18 := congrArg (fun xs : List Nat => xs.getD 4 0) front
+  have t5 : qT 5 = 4+5*A := congrArg (fun xs : List Nat => xs.getD 5 0) front
+  have frontT : wordPrefix qT 4 = [8,6,18,10] := by
+    change [qT 0,qT 1,qT 2,qT 3] = _
+    rw [t0,t1,t2,t3]
+  obtain ⟨dP,LP,canP,widthP,nextP,mapP,modeP,noP⟩ :=
+    threeNineContinuation[actual_nongrowing_four_relation]
+      t L 8 6 18 10 d (Nat.le_trans (by decide : 5 ≤ 6) fit) can frontT
+      (threeNineContinuation[mode_eight_small_four] 1 18 10 (by decide))
+  let qP := columnSum dP LP
+  have fitP : 6 ≤ LP := widthP.symm ▸ fit
+  have indexP (i : Nat) (hi : i ≤ 5) : i < LP :=
+    Nat.lt_of_le_of_lt hi (Nat.lt_of_lt_of_le (by decide : 5 < 6) fitP)
+  have adP : Admissible LP qP := canonical_admissible _ _ _ canP
+  have edgeP : PhysicalStep qP qT LP L := ⟨nextP.symm,fun i hi => (mapP i hi).symm⟩
+  have bitsP := carry_bounded qP LP adP.2.2.1
+  obtain ⟨X,Z,H,frontP0,_boundX,hBit,highX,outX⟩ :=
+    seventeenFirstBit[even_even_three_view] 4 3 18 10 (wordPrefix qP 4) noP
+  have valueX : X = 9 :=
+    (seventeenFirstBit[even_zero_cell] 9 X H hBit highX outX).1
+  have frontP1 : wordPrefix qP 4 = [4,3,9,Z] := by
+    simpa only [valueX] using frontP0
+  have p0 : qP 0 = 4 := congrArg (fun xs : List Nat => xs.getD 0 0) frontP1
+  have p1 : qP 1 = 3 := congrArg (fun xs : List Nat => xs.getD 1 0) frontP1
+  have p2 : qP 2 = 9 := congrArg (fun xs : List Nat => xs.getD 2 0) frontP1
+  have lowOneP : carry qP 1 = 0 := by change (qP 0+0)/10=0; rw [p0]
+  have lowTwoP : carry qP 2 = 0 := by change (qP 1+carry qP 1)/10=0; rw [p1,lowOneP]
+  have lowThreeP : carry qP 3 = 0 := by change (qP 2+carry qP 2)/10=0; rw [p2,lowTwoP]
+  have thirdP : qT 2 = (qP 2+carry qP 2)%10+(qP 2+carry qP (LP-3))%10 :=
+    thirteenSeventeenZero[ng_cell] qP qT LP L 2 adP edgeP (indexP 2 (by decide)) modeP
+  rw [t2,p2,lowTwoP,Nat.add_zero] at thirdP
+  have farThreeP : carry qP (LP-3) = 0 :=
+    thirteenSeventeenZero[nine_third_port] (carry qP (LP-3))
+      (Nat.lt_succ_of_le (bitsP (LP-3) (Nat.sub_le LP 3))) thirdP
+  have reflectedP3 : carry qP (LP-3) = (qP 3+carry qP (LP-4))/10 :=
+    thirteenSeventeenZero[reflected_cell] qP LP 3 adP (indexP 3 (by decide))
+  rw [farThreeP] at reflectedP3
+  have fourthP : qT 3 = (qP 3+carry qP 3)%10+(qP 3+carry qP (LP-4))%10 :=
+    thirteenSeventeenZero[ng_cell] qP qT LP L 3 adP edgeP (indexP 3 (by decide)) modeP
+  rw [t3,lowThreeP,Nat.add_zero] at fourthP
+  obtain ⟨p3,farFourP⟩ :=
+    seventeenFirstBit[even_zero_cell] 5 (qP 3) (carry qP (LP-4))
+      (Nat.lt_succ_of_le (bitsP (LP-4) (Nat.sub_le LP 4))) reflectedP3.symm fourthP
+  have lowFourP : carry qP 4 = 0 := by
+    change (qP 3+carry qP 3)/10=0
+    rw [p3,lowThreeP]
+  have reflectedP4 : carry qP (LP-4) = (qP 4+carry qP (LP-5))/10 :=
+    thirteenSeventeenZero[reflected_cell] qP LP 4 adP (indexP 4 (by decide))
+  rw [farFourP] at reflectedP4
+  have fifthP : qT 4 = (qP 4+carry qP 4)%10+(qP 4+carry qP (LP-5))%10 :=
+    thirteenSeventeenZero[ng_cell] qP qT LP L 4 adP edgeP (indexP 4 (by decide)) modeP
+  rw [t4,lowFourP,Nat.add_zero] at fifthP
+  obtain ⟨p4,farFiveP⟩ :=
+    seventeenFirstBit[even_zero_cell] 9 (qP 4) (carry qP (LP-5))
+      (Nat.lt_succ_of_le (bitsP (LP-5) (Nat.sub_le LP 5))) reflectedP4.symm fifthP
+  have lowFiveP : carry qP 5 = 0 := by
+    change (qP 4+carry qP 4)/10=0
+    rw [p4,lowFourP]
+  have reflectedP5 : carry qP (LP-5) = (qP 5+carry qP (LP-6))/10 :=
+    thirteenSeventeenZero[reflected_cell] qP LP 5 adP (indexP 5 (by decide))
+  rw [farFiveP] at reflectedP5
+  have sixthP : qT 5 = (qP 5+carry qP 5)%10+(qP 5+carry qP (LP-6))%10 :=
+    thirteenSeventeenZero[ng_cell] qP qT LP L 5 adP edgeP (indexP 5 (by decide)) modeP
+  rw [t5,lowFiveP,Nat.add_zero] at sixthP
+  obtain ⟨p5,farSixP,lowSixScalar⟩ :=
+    four_nine_zero_cell A (qP 5) (carry qP (LP-6)) aBit
+      (Nat.lt_succ_of_le (bitsP (LP-6) (Nat.sub_le LP 6))) reflectedP5 sixthP
+  have lowSixP : carry qP 6 = 0 := by
+    change (qP 5+carry qP 5)/10=0
+    rw [lowFiveP,Nat.add_zero]
+    exact lowSixScalar
+  have frontP : wordPrefix qP 6 = [4,3,9,5,9,2+2*A] := by
+    change [qP 0,qP 1,qP 2,qP 3,qP 4,qP 5] = _
+    rw [p0,p1,p2,p3,p4,p5]
+  exact ⟨dP,LP,canP,widthP,fitP,adP,edgeP,modeP,frontP,
+    lowOneP,lowTwoP,lowThreeP,lowFourP,lowFiveP,lowSixP,
+    farThreeP,farFourP,farFiveP,farSixP⟩
+
+private theorem actual_third_nine
+    (t L A : Nat) (d : Nat → Nat)
+    (fit : 6 ≤ L) (aBit : A < 2)
+    (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 6 = [4,3,9,5,9,2+2*A]) :
+    ∃ (e : Nat → Nat) (K : Nat), ThirdNineIncomingData t L A d e K := by
+  let qP := columnSum d L
+  have p0 : qP 0 = 4 := congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have p1 : qP 1 = 3 := congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have p2 : qP 2 = 9 := congrArg (fun xs : List Nat => xs.getD 2 0) front
+  have p3 : qP 3 = 5 := congrArg (fun xs : List Nat => xs.getD 3 0) front
+  have p4 : qP 4 = 9 := congrArg (fun xs : List Nat => xs.getD 4 0) front
+  have p5 : qP 5 = 2+2*A := congrArg (fun xs : List Nat => xs.getD 5 0) front
+  have frontP : wordPrefix qP 4 = [4,3,9,5] := by
+    change [qP 0,qP 1,qP 2,qP 3] = _
+    rw [p0,p1,p2,p3]
+  obtain ⟨dS,LS,canS,widthS,nextS,mapS,modeS,noS⟩ :=
+    threeNineContinuation[actual_nongrowing_four_relation]
+      t L 4 3 9 5 d (Nat.le_trans (by decide : 5 ≤ 6) fit) can frontP
+      (threeNineContinuation[mode_four_small_four] 1 1 0 (by decide) (by decide) (by decide))
+  let qS := columnSum dS LS
+  have fitS : 6 ≤ LS := widthS.symm ▸ fit
+  have indexS (i : Nat) (hi : i ≤ 5) : i < LS :=
+    Nat.lt_of_le_of_lt hi (Nat.lt_of_lt_of_le (by decide : 5 < 6) fitS)
+  have adS : Admissible LS qS := canonical_admissible _ _ _ canS
+  have edgeS : PhysicalStep qS qP LS L := ⟨nextS.symm,fun i hi => (mapS i hi).symm⟩
+  have bitsS := carry_bounded qS LS adS.2.2.1
+  have choices : wordPrefix qS 4 = [2,1,9,12] ∨ wordPrefix qS 4 = [2,1,14,12] := by
+    rcases Actual196FourteenSourceEighteenOneGrowingContinuation.four_three_nongrowing_cases
+      1 0 (by decide) (by decide) (wordPrefix qS 4) noS with bad | ⟨_one,cases⟩
+    · exact False.elim ((by decide : ¬ (1:Nat) = 0) bad.1)
+    · simpa only [Nat.add_zero] using cases
+  obtain ⟨B,bBit,frontS⟩ : ∃ B, B < 2 ∧ wordPrefix qS 4 = [2,1,9+5*B,12] := by
+    rcases choices with nine | fourteen
+    · exact ⟨0,by decide,by simpa only [Nat.mul_zero,Nat.add_zero] using nine⟩
+    · exact ⟨1,by decide,by simpa only [Nat.mul_one] using fourteen⟩
+  have s0 : qS 0 = 2 := congrArg (fun xs : List Nat => xs.getD 0 0) frontS
+  have s1 : qS 1 = 1 := congrArg (fun xs : List Nat => xs.getD 1 0) frontS
+  have s2 : qS 2 = 9+5*B := congrArg (fun xs : List Nat => xs.getD 2 0) frontS
+  have s3 : qS 3 = 12 := congrArg (fun xs : List Nat => xs.getD 3 0) frontS
+  have lowOneS : carry qS 1 = 0 := by change (qS 0+0)/10=0; rw [s0]
+  have lowTwoS : carry qS 2 = 0 := by change (qS 1+carry qS 1)/10=0; rw [s1,lowOneS]
+  have lowThreeS : carry qS 3 = B := by
+    change (qS 2+carry qS 2)/10=B
+    rw [s2,lowTwoS,Nat.add_zero]
+    rcases thirteenSeventeenZero[bit_cases_lt] B bBit with rfl | rfl <;> rfl
+  have thirdS : qP 2 = (qS 2+carry qS 2)%10+(qS 2+carry qS (LS-3))%10 :=
+    thirteenSeventeenZero[ng_cell] qS qP LS L 2 adS edgeS (indexS 2 (by decide)) modeS
+  rw [p2,s2,lowTwoS,Nat.add_zero] at thirdS
+  have farThreeS : carry qS (LS-3) = 1 := by
+    rcases thirteenSeventeenZero[bit_cases_lt] B bBit with zeroB | oneB
+    · exact thirteenSeventeenZero[nine_source_reflected_third] (carry qS (LS-3))
+        (Nat.lt_succ_of_le (bitsS (LS-3) (Nat.sub_le LS 3)))
+        (by simpa only [zeroB,Nat.mul_zero,Nat.add_zero] using thirdS)
+    · exact thirteenSeventeenZero[fourteen_source_reflected_third] (carry qS (LS-3))
+        (Nat.lt_succ_of_le (bitsS (LS-3) (Nat.sub_le LS 3)))
+        (by simpa only [oneB,Nat.mul_one] using thirdS)
+  have reflectedS3 : carry qS (LS-3) = (qS 3+carry qS (LS-4))/10 :=
+    thirteenSeventeenZero[reflected_cell] qS LS 3 adS (indexS 3 (by decide))
+  rw [farThreeS] at reflectedS3
+  have fourthS : qP 3 = (qS 3+carry qS 3)%10+(qS 3+carry qS (LS-4))%10 :=
+    thirteenSeventeenZero[ng_cell] qS qP LS L 3 adS edgeS (indexS 3 (by decide)) modeS
+  rw [p3,lowThreeS] at fourthS
+  have selectedS3 := thirteenSeventeenZero[source_s_four] 0 B (qS 3) (carry qS (LS-4))
+    (by decide) bBit (adS.2.2.1 3 (indexS 3 (by decide)))
+    (Nat.lt_succ_of_le (bitsS (LS-4) (Nat.sub_le LS 4))) reflectedS3 fourthS
+  have farFourS : carry qS (LS-4) = 1-B := selectedS3.2.1
+  have lowFourS : carry qS 4 = 1 := by
+    change (qS 3+carry qS 3)/10=1
+    rw [lowThreeS]
+    exact selectedS3.2.2
+  have reflectedS4 : carry qS (LS-4) = (qS 4+carry qS (LS-5))/10 :=
+    thirteenSeventeenZero[reflected_cell] qS LS 4 adS (indexS 4 (by decide))
+  rw [farFourS] at reflectedS4
+  have fifthS : qP 4 = (qS 4+carry qS 4)%10+(qS 4+carry qS (LS-5))%10 :=
+    thirteenSeventeenZero[ng_cell] qS qP LS L 4 adS edgeS (indexS 4 (by decide)) modeS
+  rw [p4,lowFourS] at fifthS
+  have fifthChoice :
+      ((B = 0 ∧ qS 4 = 14) ∨ (B = 1 ∧ qS 4 = 9)) ∧
+      carry qS (LS-5) = 0 ∧ carry qS 5 = 1 := by
+    rcases thirteenSeventeenZero[bit_cases_lt] B bBit with zeroB | oneB
+    · have high : 1 = (qS 4+carry qS (LS-5))/10 := by
+        simpa only [zeroB,Nat.sub_zero] using reflectedS4
+      obtain ⟨s4,farFiveS,lowFiveScalar⟩ :=
+        nine_low_one_high_one (qS 4) (carry qS (LS-5))
+          (adS.2.2.1 4 (indexS 4 (by decide)))
+          (Nat.lt_succ_of_le (bitsS (LS-5) (Nat.sub_le LS 5))) high fifthS
+      have lowFiveS : carry qS 5 = 1 := by
+        change (qS 4+carry qS 4)/10=1
+        rw [lowFourS]
+        exact lowFiveScalar
+      exact ⟨Or.inl ⟨zeroB,s4⟩,farFiveS,lowFiveS⟩
+    · have high : 0 = (qS 4+carry qS (LS-5))/10 := by
+        simpa only [oneB,Nat.sub_self] using reflectedS4
+      obtain ⟨F,fBit,s4,farFiveS,lowFiveScalar⟩ :=
+        nine_low_one_high_zero (qS 4) (carry qS (LS-5))
+          (Nat.lt_succ_of_le (bitsS (LS-5) (Nat.sub_le LS 5))) high fifthS
+      have frontFourteen : wordPrefix qS 4 = [2,1,14,12+0] := by
+        simpa only [oneB,Nat.mul_one,Nat.add_zero] using frontS
+      have lower : 7 ≤ qS 4 :=
+        actual_two_one_fourteen_fifth_lower (t-1) LS 0 dS fitS (by decide) canS frontFourteen
+      rcases thirteenSeventeenZero[bit_cases_lt] F fBit with zeroF | oneF
+      · have bad : 7 ≤ 4 := by
+          simpa only [s4,zeroF,Nat.mul_zero,Nat.add_zero] using lower
+        exact False.elim ((by decide : ¬ (7:Nat) ≤ 4) bad)
+      · have value : qS 4 = 9 := by simpa only [oneF,Nat.mul_one] using s4
+        have lowFiveS : carry qS 5 = 1 := by
+          change (qS 4+carry qS 4)/10=1
+          rw [lowFourS]
+          simpa only [oneF] using lowFiveScalar
+        exact ⟨Or.inr ⟨oneB,value⟩,farFiveS,lowFiveS⟩
+  have farFiveS := fifthChoice.2.1
+  have lowFiveS := fifthChoice.2.2
+  have reflectedS5 : carry qS (LS-5) = (qS 5+carry qS (LS-6))/10 :=
+    thirteenSeventeenZero[reflected_cell] qS LS 5 adS (indexS 5 (by decide))
+  rw [farFiveS] at reflectedS5
+  have sixthS : qP 5 = (qS 5+carry qS 5)%10+(qS 5+carry qS (LS-6))%10 :=
+    thirteenSeventeenZero[ng_cell] qS qP LS L 5 adS edgeS (indexS 5 (by decide)) modeS
+  rw [p5,lowFiveS] at sixthS
+  obtain ⟨s5,farSixS,lowSixScalar⟩ :=
+    small_even_low_one_high_zero A (qS 5) (carry qS (LS-6)) aBit
+      (Nat.lt_succ_of_le (bitsS (LS-6) (Nat.sub_le LS 6))) reflectedS5 sixthS
+  have lowSixS : carry qS 6 = 0 := by
+    change (qS 5+carry qS 5)/10=0
+    rw [lowFiveS]
+    exact lowSixScalar
+  refine ⟨dS,LS,canS,widthS,fitS,adS,edgeS,modeS,lowOneS,lowTwoS,
+    lowFourS,lowFiveS,lowSixS,farThreeS,farFiveS,farSixS,?_⟩
+  rcases fifthChoice.1 with ⟨zeroB,s4⟩ | ⟨oneB,s4⟩
+  · refine Or.inl ⟨?_,by simpa only [zeroB] using lowThreeS,
+      by simpa only [zeroB,Nat.sub_zero] using farFourS⟩
+    change [qS 0,qS 1,qS 2,qS 3,qS 4,qS 5] = _
+    rw [s0,s1,s2,s3,s4,s5,zeroB]
+  · refine Or.inr ⟨?_,by simpa only [oneB] using lowThreeS,
+      by simpa only [oneB,Nat.sub_self] using farFourS⟩
+    change [qS 0,qS 1,qS 2,qS 3,qS 4,qS 5] = _
+    rw [s0,s1,s2,s3,s4,s5,oneB]
+
+def ThirteenSeventeenNineHistoryData
+    (t L : Nat) (d : Nat → Nat) : Prop :=
+  Canonical (orbit 196 t) d L ∧ 6 ≤ L ∧
+  wordPrefix (columnSum d L) 6 = [16,13,17,2,17,9] ∧
+  ∃ (eT : Nat → Nat) (LT A : Nat), FirstNineIncomingData t L d eT LT A ∧
+  ∃ (eP : Nat → Nat) (LP : Nat), SecondNineIncomingData (t-1) LT A eT eP LP ∧
+  ∃ (eS : Nat → Nat) (LS : Nat), ThirdNineIncomingData ((t-1)-1) LP A eP eS LS
+
+theorem actual_thirteen_seventeen_nine_history
+    (t L : Nat) (d : Nat → Nat)
+    (fit : 6 ≤ L)
+    (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 6 = [16,13,17,2,17,9]) :
+    ThirteenSeventeenNineHistoryData t L d := by
+  obtain ⟨eT,LT,A,first⟩ := actual_first_nine t L d fit can front
+  have keptFirst := first
+  rcases first with ⟨canT,_widthT,fitT,_adT,_edgeT,_modeT,aBit,frontT,_portsT⟩
+  obtain ⟨eP,LP,second⟩ := actual_second_nine (t-1) LT A eT fitT aBit canT frontT
+  have keptSecond := second
+  rcases second with ⟨canP,_widthP,fitP,_adP,_edgeP,_modeP,frontP,_portsP⟩
+  obtain ⟨eS,LS,third⟩ := actual_third_nine ((t-1)-1) LP A eP fitP aBit canP frontP
+  exact ⟨can,fit,front,eT,LT,A,keptFirst,eP,LP,keptSecond,eS,LS,third⟩
+
+def SevenElevenTenTenEightOlderNineHistoryData
+    (t K : Nat) (e : Nat → Nat) : Prop :=
+  SevenElevenTenTenEightOlderSixthData t K e ∧
+  ∃ (v : Nat → Nat) (J B C D : Nat),
+    Canonical (orbit 196 (t-1)) v J ∧ J+1 = K ∧ 11 ≤ J ∧
+    Admissible J (columnSum v J) ∧
+    PhysicalStep (columnSum v J) (columnSum e K) J K ∧
+    DecimalDigits.carry (columnSum v J) J = 1 ∧
+    B < 2 ∧ C < 2 ∧ D < 2 ∧
+    wordPrefix (columnSum v J) 5 = [16,13,8+9*B,2+9*C,8+9*D] ∧
+    DecimalDigits.carry (columnSum v J) 1 = 1 ∧ DecimalDigits.carry (columnSum v J) 2 = 1 ∧
+    DecimalDigits.carry (columnSum v J) 3 = B ∧ DecimalDigits.carry (columnSum v J) 4 = C ∧
+    DecimalDigits.carry (columnSum v J) 5 = D ∧
+    DecimalDigits.carry (columnSum v J) (J-1) = 1 ∧
+    DecimalDigits.carry (columnSum v J) (J-2) = B ∧
+    DecimalDigits.carry (columnSum v J) (J-3) = C ∧
+    DecimalDigits.carry (columnSum v J) (J-4) = D ∧
+    ((columnSum v J 5 = 0 ∧ DecimalDigits.carry (columnSum v J) (J-5) = 0 ∧
+        DecimalDigits.carry (columnSum v J) 6 = 0) ∨
+     (columnSum v J 5 = 9 ∧ D = 1 ∧ DecimalDigits.carry (columnSum v J) (J-5) = 1 ∧
+        DecimalDigits.carry (columnSum v J) (J-6) = 1 ∧ DecimalDigits.carry (columnSum v J) 6 = 1)) ∧
+    D = 1 ∧ (B = 0 ∨ C = 0) ∧
+    (B = 1 → columnSum v J 5 = 9 ∧
+      DecimalDigits.carry (columnSum v J) (J-5) = 1 ∧
+      DecimalDigits.carry (columnSum v J) (J-6) = 1 ∧
+      DecimalDigits.carry (columnSum v J) 6 = 1) ∧
+    (B = 1 → ThirteenSeventeenNineHistoryData (t-1) J v)
+
+theorem supplied_seven_eleven_ten_ten_eight_older_nine_history
+    (t K : Nat) (e : Nat → Nat)
+    (data : SevenElevenTenTenEightOlderSixthData t K e) :
+    SevenElevenTenTenEightOlderNineHistoryData t K e := by
+  have preserved := data
+  rcases data with
+    ⟨_old,v,J,B,C,D,canV,widthV,fitV,adV,edgeVE,modeV,
+      bBit,cBit,dBit,frontV,lowOneV,lowTwoV,lowThreeV,lowFourV,lowFiveV,
+      farOneV,farTwoV,farThreeV,farFourV,casesV,oneD,separate,forced⟩
+  have attached : B = 1 → ThirteenSeventeenNineHistoryData (t-1) J v := by
+    intro oneB
+    have zeroC : C = 0 := by
+      rcases separate with zeroB | zeroC
+      · exact False.elim ((by decide : (1:Nat) ≠ 0) (oneB.symm.trans zeroB))
+      · exact zeroC
+    have narrowed : wordPrefix (columnSum v J) 5 = [16,13,17,2,17] := by
+      simpa only [oneB,zeroC,oneD,Nat.mul_one,Nat.mul_zero,Nat.add_zero] using frontV
+    have v0 := congrArg (fun xs : List Nat => xs.getD 0 0) narrowed
+    have v1 := congrArg (fun xs : List Nat => xs.getD 1 0) narrowed
+    have v2 := congrArg (fun xs : List Nat => xs.getD 2 0) narrowed
+    have v3 := congrArg (fun xs : List Nat => xs.getD 3 0) narrowed
+    have v4 := congrArg (fun xs : List Nat => xs.getD 4 0) narrowed
+    have v5 := (forced oneB).1
+    have frontSix : wordPrefix (columnSum v J) 6 = [16,13,17,2,17,9] := by
+      change [columnSum v J 0,columnSum v J 1,columnSum v J 2,
+        columnSum v J 3,columnSum v J 4,columnSum v J 5] = _
+      rw [v0,v1,v2,v3,v4,v5]
+    exact actual_thirteen_seventeen_nine_history (t-1) J v
+      (Nat.le_trans (by decide : 6 ≤ 11) fitV) canV frontSix
+  exact ⟨preserved,v,J,B,C,D,canV,widthV,fitV,adV,edgeVE,modeV,
+    bBit,cBit,dBit,frontV,lowOneV,lowTwoV,lowThreeV,lowFourV,lowFiveV,
+    farOneV,farTwoV,farThreeV,farFourV,casesV,oneD,separate,forced,attached⟩
+
+def HighOneThreeNineOlderNineHistoryData
+    (t L K : Nat) (d w : Nat → Nat) : Prop :=
+  HighOneThreeNineOlderSixthData t L K d w ∧
+  ∃ (e : Nat → Nat) (N : Nat),
+    Canonical (orbit 196 ((t-1)-1)) e N ∧ N = K ∧ 12 ≤ N ∧
+    Admissible N (columnSum e N) ∧
+    PhysicalStep (columnSum e N) (columnSum w K) N K ∧
+    DecimalDigits.carry (columnSum e N) N = 0 ∧
+    wordPrefix (columnSum e N) 6 = [7,11,12,10,10,8] ∧
+    DecimalDigits.carry (columnSum e N) 4 = 1 ∧ DecimalDigits.carry (columnSum e N) 5 = 1 ∧
+    DecimalDigits.carry (columnSum e N) 6 = 0 ∧
+    DecimalDigits.carry (columnSum e N) (N-3) = 1 ∧
+    DecimalDigits.carry (columnSum e N) (N-4) = 1 ∧
+    DecimalDigits.carry (columnSum e N) (N-5) = 0 ∧
+    DecimalDigits.carry (columnSum e N) (N-6) = 0 ∧
+    SevenElevenTenTenEightOlderNineHistoryData ((t-1)-1) N e
+
+theorem supplied_high_one_three_nine_older_nine_history
+    (t L K : Nat) (d w : Nat → Nat)
+    (data : HighOneThreeNineOlderSixthData t L K d w) :
+    HighOneThreeNineOlderNineHistoryData t L K d w := by
+  have preserved := data
+  rcases data with
+    ⟨_old,e,N,canE,widthE,fitE,adE,edgeEW,modeE,frontE,
+      lowFourE,lowFiveE,lowSixE,farThreeE,farFourE,farFiveE,farSixE,older⟩
+  have strengthened := supplied_seven_eleven_ten_ten_eight_older_nine_history
+    ((t-1)-1) N e older
+  exact ⟨preserved,e,N,canE,widthE,fitE,adE,edgeEW,modeE,frontE,
+    lowFourE,lowFiveE,lowSixE,farThreeE,farFourE,farFiveE,farSixE,strengthened⟩
+
+end Direct196Nongrowth.COneNineThirteenSeventeenNineHistory
