@@ -21,6 +21,16 @@ class Manager529ZeroOrbitTests(unittest.TestCase):
         rows=[]
         def check(name,target,digest,size,historical=None,role="file",expected_git_blob=None):
             p=root/target if role=="transported-file" else (root/name).parent/target
+            if role == "transported-file" and target.startswith("lean/") and not p.exists():
+                from audit_relocated_lean_sources import RelocatedLeanAudit
+
+                relocated = RelocatedLeanAudit(root).inspect(
+                    name, target, digest, size, None, role, expected_git_blob, historical
+                )
+                self.assertIsNotNone(relocated, target)
+                self.assertEqual(relocated["status"], "verified-historical-git", relocated)
+                rows.append(dict(status="verified", role=role))
+                return
             b=p.read_bytes()
             same=len(b)==size and hashlib.sha256(b).hexdigest()==digest
             if expected_git_blob:

@@ -107,6 +107,19 @@ def recorded(rows,name,target,expected,size,role,detail,receipt):
 
 
 def live_result(root,rows,check,name,target,expected,size,historical=None):
+    path = root / target
+    if target.startswith("lean/") and not path.exists() and not path.is_symlink():
+        from audit_relocated_lean_sources import RelocatedLeanAudit
+
+        source = RelocatedLeanAudit(root).inspect(
+            name, target, expected, size, None, "transported-file", None, historical
+        )
+        require(source is not None and source["status"] == "verified-historical-git",
+                "Exact retained dependency source could not be verified: " + target
+                + (": " + source.get("detail", "") if source else ""))
+        source["role"] = "retained-current-mask-historical-payload"
+        rows.append(source)
+        return
     raw=rawfile(root,target)
     verified(raw,expected,size,target)
     check(name,target,expected,size,role="transported-file",historical=historical)

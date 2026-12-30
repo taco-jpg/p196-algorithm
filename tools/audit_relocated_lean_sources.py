@@ -15,7 +15,7 @@ import subprocess
 
 SUPPORTED_ROLES = frozenset({
     "canonical-dependency-comparison", "canonical-positive-source",
-    "canonical-intake-source", "intake-source", "source", "file",
+    "canonical-intake-source", "intake-source", "source", "file", "transported-file",
     "additive-compatibility-map",
 })
 IMPORT = re.compile(r"^[ \t]*(?:public[ \t]+)?import[ \t]+([^\n]+)", re.M)
