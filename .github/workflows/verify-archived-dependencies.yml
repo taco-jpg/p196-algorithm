@@ -1,0 +1,60 @@
+name: Verify exact archived Lean dependency reads
+on:
+  push:
+    branches: [maintenance/verify-archived-dependencies]
+permissions:
+  contents: read
+env:
+  BASE: 'c7c3e7d68bc0bcae8c027f7487d5282ce993572d'
+  CANDIDATE: 'fd6298937d2e52ea9b375e57d3d4c631a2be52c1'
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 100
+          persist-credentials: false
+      - name: Bind the exact maintenance changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse "$CANDIDATE^")" = "$BASE"
+          git switch --detach "$CANDIDATE"
+          git diff --exit-code "$BASE" -- lean
+      - name: Verify exact repository fixture bytes
+        run: >-
+          PYTHONPATH=tools python3 -B -m unittest
+          test_audit_current_mask_checkpoint
+          test_audit_manager529_zero_orbit
+          test_documentation_translation_provenance
+          test_historical_preservation_ledger
+      - name: Prepare archived checkpoint evidence
+        run: python3 -B tools/prepare_git_evidence_refs.py --repo . --fetch-missing
+      - name: Run the regression suite
+        run: python3 -B -m unittest discover -s tools -p 'test_*.py'
+      - name: Verify original file custody
+        run: python3 -B tools/audit_preservation.py --check
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+      - name: Publish only the exact verified repository tooling change
+        shell: bash
+        run: |
+          set -euo pipefail
+          live="$(git ls-remote origin refs/heads/main | cut -f1)"
+          git fetch --no-tags --depth=1 origin "$live"
+          test "$(git rev-parse "$live^{tree}")" = "$(git rev-parse "$BASE^{tree}")"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          commit="$(git commit-tree "$CANDIDATE^{tree}" -p "$live" -m 'Resolve archived Lean dependencies in exact checkpoint audits')"
+          git push origin "$commit:refs/heads/main"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$commit"
+          git push --force-with-lease="$GITHUB_REF:$GITHUB_SHA" origin ":$GITHUB_REF"
