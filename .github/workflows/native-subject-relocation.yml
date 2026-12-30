@@ -1,0 +1,51 @@
+name: Compile and replay relocated mathematical modules
+on:
+  push:
+    branches: [maintenance/uniform-cap-report-check]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: control
+      - uses: actions/checkout@v4
+        with:
+          ref: a77e9d2e482fcb51f74408e4b924b7546300ab47
+          path: source
+      - name: Prepare the exact Lean subject relocation
+        working-directory: source
+        run: |
+          git fetch --no-tags --depth=1 origin 9465c9f7bb63a5179c392737f5e1a66fe82ad4cb
+          python3 ../control/prepare-lean.py
+      - name: Validate active registry and source rules
+        working-directory: source
+        run: python3 tools/verify.py --rules-only
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/lean/.lake
+          key: lake-${{ hashFiles('source/lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}
+          restore-keys: lake-${{ hashFiles('source/lean/lean-toolchain') }}-
+      - name: Verify affected Lean modules and endpoints
+        working-directory: source
+        timeout-minutes: 280
+        run: python3 tools/verify.py --changed 9465c9f7bb63a5179c392737f5e1a66fe82ad4cb --report-json "$RUNNER_TEMP/lean-subject-verification.json"
+      - name: Preserve the prepared patch
+        if: always()
+        working-directory: source
+        run: git diff --binary HEAD > "$RUNNER_TEMP/lean-subject-relocation.patch"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lean-subject-relocation
+          path: |
+            ${{ runner.temp }}/lean-subject-relocation.patch
+            ${{ runner.temp }}/lean-subject-verification.json
+          if-no-files-found: error
