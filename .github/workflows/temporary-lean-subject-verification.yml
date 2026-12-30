@@ -1,0 +1,173 @@
+name: Verify affine word and return subtopics on current main
+on:
+  push:
+    branches: [maintenance/lean-subject-verification]
+permissions:
+  contents: write
+jobs:
+  group-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 95
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 2
+      - name: Relocate exact current module families
+        run: |
+          echo "ACTIVE_BASE=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          python3 - <<'PY'
+          import csv, hashlib, json, re, subprocess
+          from pathlib import Path
+          
+          FAMILIES = {
+              'AffineBoundary': 'AffineReturnDynamics/RunWords/Boundaries',
+              'AffineParameterIntervals': 'AffineReturnDynamics/RunWords/ParameterSets',
+              'AffineRuns': 'AffineReturnDynamics/RunWords/EventualDecisions',
+              'AffineScalar': 'AffineReturnDynamics/RunWords/Scalars',
+              'AllParameterDecisions': 'AffineReturnDynamics/RunWords/AllParameterDecisions',
+              'AffineReturns/Components': 'AffineReturnDynamics/ActualWords/Components',
+              'AffineReturns/Normalization': 'AffineReturnDynamics/ActualWords/Normalization',
+              'AffineReturns/Uniform/Integer': 'AffineReturnDynamics/UniformReturns/Integer',
+              'AffineReturns/Uniform/Safe': 'AffineReturnDynamics/UniformReturns/Safe',
+          }
+          LEAVES = {'AffineBoundary': 'BoundaryWitnesses', 'AffineRuns': 'EventualEquality',
+                    'AffineDecision': 'EndpointDecision', 'Agent105AffineBasics': 'ActualWordInterface'}
+          def git(*args):
+              return subprocess.check_output(['git', *args])
+          
+          def blob(raw):
+              return hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest()
+          
+          files = [Path(p.decode()) for p in git('ls-files', '-z', 'lean').split(b'\0') if p]
+          sources = [p for p in files if p.suffix == '.lean' and p.parts[:2] == ('lean','P196')]
+          moves = {}
+          for family, group in FAMILIES.items():
+              folder = Path('lean/P196') / family
+              members = [p for p in sources if p.parent == folder]
+              if not members:
+                  raise SystemExit('Source family changed before relocation: ' + family)
+              for old in members:
+                  label = LEAVES.get(old.stem, re.sub(r'^Agent\d+', '', old.stem))
+                  target = Path('lean/P196') / group / (label + '.lean')
+                  if target.exists() or target in moves.values():
+                      raise SystemExit('Conflicting destination: ' + str(target))
+                  moves[old] = target
+          
+          def module(path):
+              return '.'.join(path.with_suffix('').parts[1:]).encode()
+          
+          mapping = {module(old): module(new) for old, new in moves.items()}
+          token = re.compile(rb'\bP196\.[A-Za-z0-9_.]+')
+          import_line = re.compile(rb'(?m)(^[ \t]*(?:public[ \t]+)?import[ \t]+)([^\r\n]+)')
+          def translate(match):
+              return mapping.get(match[0], match[0])
+          
+          changed = {}
+          for old in files:
+              if old not in sources and not (old.suffix == '.json' and str(old).startswith('lean/registry')):
+                  continue
+              raw = old.read_bytes()
+              if old in sources:
+                  updated = import_line.sub(lambda m: m[1]+token.sub(translate,m[2]), raw)
+                  assert import_line.sub(b'',raw) == import_line.sub(b'',updated)
+              else:
+                  updated = token.sub(translate, raw)
+              if old in moves or updated != raw:
+                  changed[old] = raw, updated
+          
+          ledger = Path('docs/audit/preservation_changes.json')
+          receipt = json.loads(ledger.read_text())
+          bindings = receipt['path_mappings']
+          baseline = {}
+          with Path('docs/audit/original-tree.tsv').open() as source:
+              for row in csv.DictReader(source, delimiter='\t'):
+                  old_name = row['original_path']
+                  known = [m for m in bindings if old_name.startswith(m['original_prefix'])]
+                  assert len(known) <= 1, old_name
+                  m = known[0] if known else None
+                  current = m['current_prefix'] + old_name[len(m['original_prefix']):] if m else old_name
+                  baseline[current] = row, m
+          edits = {r['path']: r for r in receipt['changes']}
+          proof = []
+          for old, (before, after) in sorted(changed.items()):
+              new = moves.get(old, old)
+              if str(old) in baseline:
+                  entry, mapping = baseline[str(old)]
+                  original = entry['original_path']
+                  if old != new:
+                      update = {'original_prefix':original, 'current_prefix':str(new),
+                                'reason':'Group affine run words and their arithmetic by mathematical subject.'}
+                      if mapping:
+                          assert mapping['original_prefix'] == original, original
+                          mapping.update(update)
+                      else:
+                          bindings.append(update)
+                  if blob(after) != entry['git_blob_sha1']:
+                      item = {'path':original, 'original_git_blob':entry['git_blob_sha1'],
+                              'current_sha256':hashlib.sha256(after).hexdigest(),
+                              'reason':'Update stored Lean import paths while preserving declarations and proof bodies.'}
+                      if str(new) != original:
+                          item['current_path'] = str(new)
+                      if original in edits:
+                          edits[original].update(item)
+                      else:
+                          receipt['changes'].append(item)
+                  elif original in edits:
+                      receipt['changes'].remove(edits[original])
+              proof.append({'original_path':str(old), 'current_path':str(new),
+                            'original_git_blob':blob(before), 'current_git_blob':blob(after)})
+              if old != new:
+                  new.parent.mkdir(parents=True, exist_ok=True)
+                  old.rename(new)
+              if before != after:
+                  new.write_bytes(after)
+          ledger.write_text(json.dumps(receipt, indent=2, ensure_ascii=False)+'\n', encoding='utf-8')
+          record = Path('docs/audit/affine-run-subject-relocation.json')
+          record.write_text(json.dumps({'schema':1, 'base':git('rev-parse','HEAD').decode().strip(),
+                          'scope':'Affine run words and return dynamics', 'files':proof}, indent=2)+'\n',
+                          encoding='utf-8')
+          guide=Path('lean/P196/AffineReturnDynamics/README.md')
+          assert not guide.exists(), 'The affine guide received a concurrent edit'
+          guide.write_text(
+              '# Affine return dynamics\n\n'
+              'Affine run words encode a family of digit words by assigning each run a length that varies affinely with a parameter. '
+              'Boundary and parameter-set lemmas support decision procedures and the conversion from run descriptions to actual decimal words.\n\n'
+              '- [Run lengths and arithmetic](RunWords/Scalars/)\n'
+              '- [Run boundaries and word semantics](RunWords/Boundaries/)\n'
+              '- [Parameter intervals and sets](RunWords/ParameterSets/)\n'
+              '- [Eventual equality and palindromicity](RunWords/EventualDecisions/) and [all-parameter decisions](RunWords/AllParameterDecisions/)\n'
+              '- [Actual words and tail selection](ActualWords/Components/) and [normalization](ActualWords/Normalization/)\n'
+              '- [Uniform safety](UniformReturns/Safe/) and [integer return times](UniformReturns/Integer/)\n'
+              '- [Affine maps and ordinary return dynamics](Dynamics/), [symbolic runs](Runs/), '
+              '[periodic carries](PeriodicCarry/), [permutation returns](PermutationReturns/), '
+              '[least periods](LeastPeriods/), and [uniform cycles](UniformCycles/)\n', encoding='utf-8')
+          print(f'{len(moves)} physical Lean moves, {len(changed)-len(moves)} updated import or registry files')
+          PY
+          git add -- lean docs/audit
+          git diff --cached --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Group affine run words with return dynamics by subtopic'
+          echo "AFFINE_CANDIDATE=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          git rev-parse HEAD HEAD^{tree}
+      - name: Retain the candidate for verification
+        run: |
+          git push --force-with-lease=refs/heads/maintenance/lean-subject-verification:$GITHUB_SHA origin HEAD:refs/heads/maintenance/lean-subject-verification
+      - name: Install the Lean toolchain launcher
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Verify affected imports, build, replay, and axioms
+        run: python3 tools/verify.py --changed "$ACTIVE_BASE" --report-json "$RUNNER_TEMP/lean-verification.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: current-affine-subject-verification
+          path: ${{ runner.temp }}/lean-verification.json
+          if-no-files-found: ignore
