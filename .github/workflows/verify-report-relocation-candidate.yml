@@ -1,4 +1,4 @@
-name: Verify report relocation candidate
+name: Verify affine-run and preimage relocation
 on:
   push:
     branches: [cleanup-verify/report-relocation]
@@ -6,24 +6,29 @@ permissions:
   contents: write
 concurrency:
   group: report-relocation-verification
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 160
     env:
-      BASE: 4b08db4a16b6b3a9f3017554ddc1a30a4bc06f3f
-      CANDIDATE: 6eac24299979f07241a07e17b8c99af6697c03c3
+      SOURCE_ANCHOR: 6eac24299979f07241a07e17b8c99af6697c03c3
       PYTHONDONTWRITEBYTECODE: "1"
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 7
-      - name: Check out reconciled source
+          fetch-depth: 10
+      - name: Materialize the subject relocation against checked main
         run: |
           set -euo pipefail
-          git checkout --detach "$CANDIDATE"
-          git merge-base --is-ancestor "$BASE" HEAD
+          base64 -d .github/scripts/affine-subject-relocation.patch.gz.b64 | gzip -d > "$RUNNER_TEMP/affine-subject-relocation.patch"
+          git fetch --no-tags --depth=10 origin refs/heads/main
+          base=$(git rev-parse FETCH_HEAD)
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$base"
+          git merge-base --is-ancestor "$SOURCE_ANCHOR" "$base"
+          git checkout --detach "$base"
+          git apply --index --3way "$RUNNER_TEMP/affine-subject-relocation.patch"
+          echo "BASE=$base" >> "$GITHUB_ENV"
           python3 - <<'PY'
           import json, re, subprocess
           from pathlib import Path
@@ -48,87 +53,25 @@ jobs:
           if missing:
               subprocess.run(['git','fetch','--no-tags','--depth=1','origin',*missing], check=True)
           PY
-      - name: Preserve original handoffs and supply English readings
+      - name: Check all original module identities and unchanged Lean bodies
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import hashlib, json, re, subprocess
           from pathlib import Path
-          paths = ["research/checkpoints/494839-source-progress-cp432/frontier43_additional/HANDOFF.md","research/checkpoints/494839-source-progress-cp432/frontier43_repairs/HANDOFF.md","research/checkpoints/494839-source-progress-cp432/frontier_refined_peer/HANDOFF.md","research/checkpoints/494839-source-progress-cp432/semantic43_copied/HANDOFF.md","research/checkpoints/494839-source-progress-cp432/semantic43_repairs/HANDOFF.md","research/checkpoints/494839-source-progress-cp432/semantic69_future/HANDOFF.md","research/checkpoints/494839-source-progress-cp433/frontier17_sixth_nine/packet/HANDOFF.md","research/checkpoints/494839-source-progress-cp433/legacy39_zero_repair/packet/HANDOFF.md","research/checkpoints/494839-source-progress-cp433/root43_oom_peer/HANDOFF.md","research/checkpoints/494839-source-progress-cp433/semantic13_seven_late/HANDOFF.md"]
-          manifest = Path('docs/audit/documentation_language_exceptions.json')
-          data = json.loads(manifest.read_bytes())
-          staged = [str(manifest)]
-          for name in paths:
-              path = Path(name)
-              raw = path.read_bytes()
-              original = raw.decode('utf-8')
-              assert set(re.findall(r'[\u3400-\u9fff]', original)) == {chr(0x548c)}, name
-              assert not any(row['path'] == name for row in data['exceptions']), name
-              companion = path.with_suffix('.en.md')
-              assert not companion.exists(), companion
-              companion.write_bytes(original.replace(chr(0x548c), 'and').encode('utf-8'))
-              data['exceptions'].append({'path':name, 'sha256':hashlib.sha256(raw).hexdigest(),
-                  'english_companion':str(companion),
-                  'reason':'Exact checkpoint handoff preserved. The reading copy corrects the accidental conjunction substitutions.'})
-              staged.append(str(companion))
-          manifest.write_text(json.dumps(data, ensure_ascii=False, indent=2)+'\n')
-          subprocess.run(['git','add','--',*staged], check=True)
-          PY
-      - name: Replay the relocated base-20 certificate
-        run: |
-          set -euo pipefail
-          root=calculation/nondecimal/base-20/neutral-band
-          test ! -e calculation/agent-116
-          python3 "$root/base20_replay.py" --selftest --certificate "$root/cert20.json" --orbit-steps 1000
-          python3 "$root/base20_search.py" --reconstruct --output "$RUNNER_TEMP/base20-reconstructed.json"
-          python3 "$root/base20_transfer.py" --full-system
-          python3 - <<'PY'
-          import json, os
-          from pathlib import Path
-          current = json.loads(Path('calculation/nondecimal/base-20/neutral-band/cert20.json').read_text())
-          replay = json.loads((Path(os.environ['RUNNER_TEMP'])/'base20-reconstructed.json').read_text())
-          assert replay['base'] == current['base'] == 20
-          assert replay['edges'] == current['edges']
-          PY
-      - name: Verify exact duplicate log restoration
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import csv, subprocess
-          from pathlib import Path
-          root = 'research/checkpoints/2fda-native-symbolic'
-          archive = '9465c9f7bb63a5179c392737f5e1a66fe82ad4cb'
-          def git(*args):
-              return subprocess.check_output(['git', '--no-replace-objects', *args])
-          def indexed(ref, *paths):
-              result = {}
-              for row in git('ls-tree', '-rz', ref, '--', *paths).split(b'\0'):
-                  if row:
-                      details, name = row.split(b'\t', 1)
-                      mode, kind, identity = details.decode().split()
-                      if kind == 'blob':
-                          result[name.decode()] = (mode, identity)
-              return result
-          current = indexed('HEAD', root)
-          original = indexed(archive, root)
-          index = Path(root) / 'execution-log-restoration.tsv'
-          rows = list(csv.DictReader(index.open(), delimiter='\t'))
-          assert len(rows) == 216 and sum(row['bytes'] == '0' for row in rows) == 202
-          deleted = {row['original_path'] for row in rows}
-          assert len(deleted) == len(rows) and original.keys() - current.keys() == deleted
-          sizes = {}
+          import csv, re, subprocess
+          path = Path('docs/history/repository/lean-module-relocations.tsv')
+          rows = list(csv.DictReader(path.open(), delimiter='\t'))
+          assert len(rows) == 40
+          import_line = re.compile(rb'^[ \t]*(?:public[ \t]+)?import[ \t]+[^\r\n]*', re.MULTILINE)
           for row in rows:
-              previous = row['original_path']
-              retained = row['retained_identical_copy']
-              identity = (row['git_mode'], row['git_blob'])
-              if retained not in current:
-                  current.update(indexed('HEAD', retained))
-              assert original[previous] == identity == current[retained], row
-              assert not Path(previous).exists(), previous
-              if identity[1] not in sizes:
-                  sizes[identity[1]] = int(git('cat-file', '-s', identity[1]))
-              assert sizes[identity[1]] == int(row['bytes']), row
-          print('216 original log paths match retained Git blobs; 202 empty')
+              old, new = row['old_path'], row['new_path']
+              assert not Path(old).exists() and Path(new).is_file(), row
+              details = subprocess.check_output(['git','ls-tree','HEAD','--',old]).split(b'\t',1)[0].decode().split()
+              assert details == [row['git_mode'], 'blob', row['git_blob']], row
+              original = subprocess.check_output(['git','show','HEAD:'+old])
+              changed = Path(new).read_bytes()
+              assert import_line.sub(b'', original) == import_line.sub(b'', changed), row
+          print('40 subject modules moved; all non-import source bytes preserved')
           PY
       - name: Check tooling and regenerate indexes
         run: |
@@ -174,12 +117,12 @@ jobs:
       - name: Check affected Lean imports, kernel replay and axioms
         run: |
           set -euo pipefail
-          python3 -B tools/verify.py --changed "$BASE" --report-json "$RUNNER_TEMP/report-relocation-lean.json"
+          python3 -B tools/verify.py --changed "$BASE" --report-json "$RUNNER_TEMP/affine-relocation-lean.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: report-relocation-lean
-          path: ${{ runner.temp }}/report-relocation-lean.json
+          name: affine-relocation-lean
+          path: ${{ runner.temp }}/affine-relocation-lean.json
           if-no-files-found: ignore
       - name: Publish only the checked tree if main has not advanced
         run: |
@@ -195,7 +138,7 @@ jobs:
           test -z "$(git ls-files --others --exclude-standard)"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Publish checked report relocations and regenerated catalogs'
+          git commit -m 'Organize affine-run proofs and preimage cardinality by subject'
           publish=$(git rev-parse HEAD)
           if [ "$live" != "$BASE" ]; then
             publish=$(git commit-tree HEAD^{tree} -p "$live" -p "$publish" -m 'Publish the exact checked cleanup tree after history-only main updates')
