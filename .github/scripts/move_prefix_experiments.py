@@ -213,6 +213,9 @@ def main():
             subprocess.run(['bash', '-n', target], check=True)
     update_preservation(moves, changed)
     git('add', '-A')
+    indexed = set(git('ls-files', '-z').decode().split('\0'))
+    if set(moves) & indexed or set(moves.values()) - indexed:
+        raise ValueError('Experiment path migration did not match the staged tree')
     git('diff', '--cached', '--check')
     print(f'Moved {len(moves)} files. Updated {len(changed)} text files.')
 
