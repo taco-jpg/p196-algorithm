@@ -1,0 +1,3 @@
+import P196.Actual196SourceNineE8NinthNineObstruction
+#check @Actual196SourceNineE8NinthNineObstruction.selected_ninth_nine_impossible
+#print axioms Actual196SourceNineE8NinthNineObstruction.selected_ninth_nine_impossible
