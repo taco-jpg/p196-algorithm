@@ -1,16 +1,16 @@
-name: Verify additional exact checkpoint custody
+name: Verify the affine run proof hierarchy
 on:
   push:
     branches: [cleanup-verify/report-relocation]
 permissions:
   contents: write
 concurrency:
-  group: checkpoint-log-archive-verification
-  cancel-in-progress: true
+  group: affine-run-hierarchy-verification
+  cancel-in-progress: false
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 180
     env:
       PYTHONDONTWRITEBYTECODE: "1"
     steps:
@@ -18,22 +18,19 @@ jobs:
         with:
           fetch-depth: 1
           sparse-checkout: .github
-      - name: Consolidate exact checkpoint aliases in current main
+      - name: Apply the affine subject hierarchy to current main
         run: |
           set -euo pipefail
-          cp .github/scripts/consolidate-uncovered-checkpoint-logs.py "$RUNNER_TEMP/consolidate-uncovered-checkpoint-logs.py"
-          cp .github/scripts/remaining-exact-archives.json "$RUNNER_TEMP/remaining-exact-archives.json"
+          base64 -d .github/scripts/affine-run-hierarchy.patch.gz.b64 | gzip -d > "$RUNNER_TEMP/cleanup.patch"
+          cp .github/scripts/relocate-live-affine.py "$RUNNER_TEMP/relocate-live-affine.py"
           git fetch --no-tags --depth=1 --filter=blob:none origin refs/heads/main
           base=$(git rev-parse FETCH_HEAD)
           git checkout --detach "$base"
           git sparse-checkout disable
-          git fetch --no-tags --depth=1 --filter=blob:none origin 'refs/tags/p196-cp434-exact-retained-snapshot-20261230T023300Z:refs/tags/p196-cp434-exact-retained-snapshot-20261230T023300Z'
-          python3 -B "$RUNNER_TEMP/consolidate-uncovered-checkpoint-logs.py"
-          manifest=research/checkpoints/2fda-native-symbolic/frozen-duplicate-custody-batch3-manifest.json
-          python3 -B tools/git_evidence_reuse.py --repo . verify "$manifest"
-          python3 -B tools/git_evidence_reuse.py --repo . restore "$manifest" "$RUNNER_TEMP/restored-checkpoint-aliases"
+          git apply --include=docs/history/repository/affine-module-relocations.tsv "$RUNNER_TEMP/cleanup.patch"
+          python3 -B "$RUNNER_TEMP/relocate-live-affine.py"
           git diff --cached --check
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Extend exact frozen-duplicate custody to additional historical paths'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Group affine boundaries, parameter sets, components and returns'
           echo "BASE=$base" >> "$GITHUB_ENV"
           python3 - <<'PY'
           import json, re, subprocess
@@ -60,6 +57,29 @@ jobs:
                      if subprocess.run(['git','cat-file','-e',source+'^{commit}'], capture_output=True).returncode]
           if missing:
               subprocess.run(['git','fetch','--no-tags','--depth=1','--filter=blob:none','origin',*missing], check=True)
+          PY
+
+      - name: Check original source identities and preserved theorem bodies
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import csv, os, re, subprocess
+          from pathlib import Path
+          receipt = Path('docs/history/repository/affine-module-relocations.tsv')
+          imports = re.compile(rb'^[ \t]*(?:public[ \t]+)?import[ \t]+[^\r\n]*', re.MULTILINE)
+          base = os.environ['BASE']
+          def git(*args):
+              return subprocess.check_output(['git',*args])
+          rows = list(csv.DictReader(receipt.open(), delimiter='\t'))
+          assert 31 <= len(rows) <= 37
+          for row in rows:
+              old,new = row['old_path'],row['new_path']
+              details = git('ls-tree',base,'--',old).split()
+              assert details[0].decode() == row['git_mode']
+              assert details[2].decode() == row['git_blob']
+              assert not Path(old).exists()
+              assert imports.sub(b'',git('show',base+':'+old)) == imports.sub(b'',Path(new).read_bytes())
+          print(f'{len(rows)} verified relocations. Source edits are limited to import declarations.')
           PY
       - name: Check tooling and regenerate indexes
         run: |
@@ -92,6 +112,26 @@ jobs:
           python3 -B tools/audit_preservation.py --check
           python3 -B tools/research_catalog.py --check
           python3 -B tools/check_documentation_language.py --check
+      - name: Install pinned Lean toolchain manager
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Check affected Lean imports, kernel replay and axioms
+        run: |
+          set -euo pipefail
+          python3 -B tools/verify.py --changed "$BASE" --report-json "$RUNNER_TEMP/affine-run-hierarchy-lean.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: affine-run-hierarchy-lean
+          path: ${{ runner.temp }}/affine-run-hierarchy-lean.json
+          if-no-files-found: ignore
       - name: Publish only the checked tree if main has not advanced
         run: |
           set -euo pipefail
@@ -105,7 +145,7 @@ jobs:
           test -z "$(git ls-files --others --exclude-standard)"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Regenerate checked research indexes after log consolidation'
+          git commit -m 'Regenerate and verify indexes for affine run proof hierarchy'
           publish=$(git rev-parse HEAD)
           if [ "$live" != "$BASE" ]; then
             publish=$(git commit-tree HEAD^{tree} -p "$live" -p "$publish" -m 'Publish the exact checked cleanup tree after history-only main updates')

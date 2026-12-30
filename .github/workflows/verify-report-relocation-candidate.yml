@@ -1,0 +1,193 @@
+name: Verify earlier computations and base-20 reconstruction
+on:
+  push:
+    branches: [cleanup-verify/report-relocation]
+permissions:
+  contents: write
+concurrency:
+  group: report-relocation-verification
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: .github
+      - name: Move earlier computations in current main
+        run: |
+          set -euo pipefail
+          base64 -d .github/scripts/subject-computation-log-cleanup.patch.gz.b64 | gzip -d > "$RUNNER_TEMP/cleanup.patch"
+          cp .github/scripts/merge-cleanup-preservation.py "$RUNNER_TEMP/merge-cleanup-preservation.py"
+          git fetch --no-tags --depth=1 --filter=blob:none origin refs/heads/main
+          base=$(git rev-parse FETCH_HEAD)
+          git checkout --detach "$base"
+          git sparse-checkout disable
+          if ! git apply --index --3way --exclude=sprint/README.md '--exclude=research/checkpoints/2fda-native-symbolic/**' --exclude=tools/audit_checkpoints.py "$RUNNER_TEMP/cleanup.patch"; then
+            python3 -B "$RUNNER_TEMP/merge-cleanup-preservation.py"
+          fi
+          if [ -f sprint/README.md ]; then
+            previous=$(git rev-parse HEAD:sprint/README.md)
+            case "$previous" in
+              721753a92eb25f150929e074356bf8cbb11277e3|73482ee8d73f3134005bf96a491496dea59fa878) ;;
+              *) printf 'Unexpected sprint navigation update %s\\n' "$previous"; exit 1;;
+            esac
+            git rm -- sprint/README.md
+            python3 - <<'PY'
+          import hashlib, json, subprocess
+          from pathlib import Path
+          previous = subprocess.check_output(['git', 'rev-parse', 'HEAD:sprint/README.md']).decode().strip()
+          nav = Path('calculation/earlier-computations.md')
+          if previous == '73482ee8d73f3134005bf96a491496dea59fa878':
+              raw = nav.read_text()
+              receipt = "\nThe [previous topic index](https://github.com/taco-jpg/p196-algorithm/blob/b1f642e50d8bb5348633f5dab31619fb0d76a546/sprint/README.md) records the same packages under their historical paths.\n"
+              assert receipt not in raw
+              nav.write_text(raw.rstrip() + '\n' + receipt)
+              manifest = Path('docs/audit/preservation_changes.json')
+              ledger = json.loads(manifest.read_text())
+              rows = [entry for entry in ledger['changes'] if entry['path'] == 'sprint/README.md']
+              assert len(rows) == 1 and rows[0]['current_path'] == str(nav)
+              rows[0]['current_sha256'] = hashlib.sha256(nav.read_bytes()).hexdigest()
+              rows[0]['reason'] += ' The last pre-move navigation is archived by exact Git blob.'
+              manifest.write_text(json.dumps(ledger, indent=2, ensure_ascii=False) + '\n')
+              subprocess.run(['git','add','--',str(nav),str(manifest)], check=True)
+          PY
+          fi
+          test -z "$(git ls-files -- sprint)"
+          python3 - <<'PY'
+          import hashlib, json, subprocess
+          from pathlib import Path
+          target = 'calculation/nondecimal/neutral-band/base20/base20_search.py'
+          manifest = Path('docs/audit/preservation_changes.json')
+          data = json.loads(manifest.read_text())
+          records = [row for row in data['changes'] if row.get('current_path') == target]
+          assert len(records) == 1, target
+          previous = subprocess.check_output(['git','show','HEAD:'+target])
+          raw = Path(target).read_bytes()
+          record = records[0]
+          assert record['current_sha256'] == hashlib.sha256(previous).hexdigest(), target
+          if raw != previous:
+              record['current_sha256'] = hashlib.sha256(raw).hexdigest()
+              record['reason'] += ' The replay now reads the exact original translation unit for instrumentation.'
+              manifest.write_text(json.dumps(data, ensure_ascii=False, indent=2)+'\n')
+              subprocess.run(['git','add','--',str(manifest)], check=True)
+          PY
+          git diff --cached --check
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Place earlier computations and audits in mathematical subject directories'
+          echo "BASE=$base" >> "$GITHUB_ENV"
+          python3 - <<'PY'
+          import json, re, subprocess
+          from pathlib import Path
+          commits = {'9465c9f7bb63a5179c392737f5e1a66fe82ad4cb',
+                     'c6902ac6c366ce018e68a810f58b400dda07145a',
+                     '4d4dd7f7a6b7310187c28fd19a79ecd81b584b27',
+                     'ac6c154bdc8d5c9a4dafc08ffba9e34579f28476',
+                     '39e7ef50f24e0034472ea72c41fae81991c9eba7',
+                     '3f9c7b11fd03445bef34094afc33fdd6512778e1',
+                     '8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7',
+                     '9ff57c54751da220f1d2b1bac9e7774ccca7d0e6',
+                     'c479ac69d22ef7313c70b64769ce94ab1021c59f',
+                     'e879d8e8ca113534f8f0ad56649d1719d42c3b74',
+                     'ea713112f7766907e748751b1c599da42edd0c15',
+                     'f53d96cfc8711d27bf2c3088667bcd0af26a66ed'}
+          for path in Path('.').rglob('source_manifest.json'):
+              manifest = json.loads(path.read_text())
+              source = manifest.get('verified_source_commit') or manifest.get('source_commit')
+              if source is not None:
+                  assert isinstance(source, str) and re.fullmatch(r'[0-9a-f]{40}', source), path
+                  commits.add(source)
+          missing = [source for source in sorted(commits)
+                     if subprocess.run(['git','cat-file','-e',source+'^{commit}'], capture_output=True).returncode]
+          if missing:
+              subprocess.run(['git','fetch','--no-tags','--depth=1','--filter=blob:none','origin',*missing], check=True)
+          PY
+      - name: Replay the relocated base-20 certificate
+        run: |
+          set -euo pipefail
+          root=calculation/nondecimal/neutral-band/base20
+          test ! -e calculation/agent-116
+          python3 "$root/base20_replay.py" --selftest --certificate "$root/cert20.json" --orbit-steps 1000
+          python3 "$root/base20_search.py" --reconstruct --output "$RUNNER_TEMP/base20-reconstructed.json"
+          python3 "$root/base20_transfer.py" --full-system
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          current = json.loads(Path('calculation/nondecimal/neutral-band/base20/cert20.json').read_text())
+          replay = json.loads((Path(os.environ['RUNNER_TEMP'])/'base20-reconstructed.json').read_text())
+          assert replay['base'] == current['base'] == 20
+          assert replay['edges'] == current['edges']
+          PY
+      - name: Replay relocated computation entry points
+        run: |
+          set -euo pipefail
+          python3 -B calculation/forward-abstractions/prefix-cycles/check_ref.py 2
+          git show c6902ac6c366ce018e68a810f58b400dda07145a:RESULTS.md > "$RUNNER_TEMP/original-results.md"
+          python3 -B calculation/prefix-certificates/delay-witnesses/tools/parse_marks.py "$RUNNER_TEMP/original-results.md" "$RUNNER_TEMP/three-digit-marks.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          exact = Path('calculation/prefix-certificates/delay-witnesses/data/three_digit_marks.json')
+          replay = Path(os.environ['RUNNER_TEMP'])/'three-digit-marks.json'
+          assert json.loads(exact.read_text()) == json.loads(replay.read_text())
+          PY
+          python3 -B calculation/bands/complementary-two-band/template_checks.py
+          python3 -B calculation/digit-carry/multi-band-interfaces/interface_checks.py
+      - name: Check tooling and regenerate indexes
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s tools -p 'test_*.py'
+          python3 -B tools/research_catalog.py --write
+          python3 -B tools/check_references.py --write
+          python3 -B tools/audit_checkpoints.py --write --check
+          python3 -B tools/research_catalog.py --write
+          python3 - <<'PY'
+          import subprocess, sys
+          sys.path.insert(0, 'tools')
+          import research_catalog
+          allowed = set(research_catalog.OUTPUTS) | set(research_catalog.OBSOLETE_OUTPUTS) | {
+              'docs/audit/reference_audit.json', 'docs/audit/external_links.tsv',
+              'docs/audit/checkpoint_inventory.tsv', 'docs/audit/checkpoint_audit.json',
+              'docs/audit/frozen_source_map.tsv'}
+          def paths(*args):
+              return set(subprocess.check_output(['git',*args]).decode().split('\0'))-{''}
+          names = paths('diff','--name-only','-z') | paths('ls-files','--others','--exclude-standard','-z')
+          assert names <= allowed, sorted(names-allowed)
+          if names:
+              subprocess.run(['git','add','-A','--',*sorted(names)], check=True)
+          PY
+      - name: Verify the regenerated checkout
+        run: |
+          set -euo pipefail
+          python3 -B tools/check_references.py --check
+          python3 -B tools/audit_checkpoints.py --check
+          python3 -B tools/audit_preservation.py --check
+          python3 -B tools/research_catalog.py --check
+          python3 -B tools/check_documentation_language.py --check
+      - name: Publish only the checked tree if main has not advanced
+        run: |
+          set -euo pipefail
+          live=$(git ls-remote origin refs/heads/main | cut -f1)
+          test -n "$live"
+          if [ "$live" != "$BASE" ]; then
+            git fetch --no-tags --depth=1 --filter=blob:none origin "$live"
+            test "$(git rev-parse "$BASE^{tree}")" = "$(git rev-parse "$live^{tree}")"
+          fi
+          git diff --quiet
+          test -z "$(git ls-files --others --exclude-standard)"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Regenerate and verify indexes for subject computations and archive custody'
+          publish=$(git rev-parse HEAD)
+          if [ "$live" != "$BASE" ]; then
+            publish=$(git commit-tree HEAD^{tree} -p "$live" -p "$publish" -m 'Publish the exact checked cleanup tree after history-only main updates')
+          fi
+          git push origin "$publish:refs/heads/main"
+          printf 'Published %s\n' "$publish"
+          verification_ref=refs/heads/cleanup-verify/report-relocation
+          if [ "$(git ls-remote origin "$verification_ref" | cut -f1)" = "$GITHUB_SHA" ]; then
+            git push --force-with-lease="$verification_ref:$GITHUB_SHA" origin ":$verification_ref"
+          fi

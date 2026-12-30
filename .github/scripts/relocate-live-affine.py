@@ -46,8 +46,21 @@ previous_layout = {
     'Agent105UniformIntegerReturn': 'AffineReturns/Uniform/Integer',
     'Agent105UniformSafeReturn': 'AffineReturns/Uniform/Safe',
 }
+current_ledger = json.loads(ledger_path.read_bytes())
+active_moves = []
 for row in moves:
     before = row['old_path']
+    if not Path(before).is_file():
+        located = {
+            entry['current_prefix'] + before[len(entry['original_prefix']):]
+            for entry in current_ledger['path_mappings']
+            if before.startswith(entry['original_prefix'])
+            and Path(entry['current_prefix'] + before[len(entry['original_prefix']):]).is_file()
+        }
+        assert len(located) <= 1, (before, located)
+        if located:
+            before, = located
+            row['old_path'] = before
     if not Path(before).is_file():
         parent, leaf = before.removeprefix(module_path).rsplit('/', 1)
         if parent in previous_layout:
@@ -57,7 +70,11 @@ for row in moves:
     assert before.startswith(module_path) and after.startswith(module_path)
     assert before.endswith('.lean') and after.endswith('.lean')
     assert before not in paths and after not in paths.values()
+    if not Path(before).is_file() and row['old_path'].startswith(module_path+'Drafts/'):
+        print('Draft already reorganized outside the pinned source path:', row['old_path'])
+        continue
     assert Path(before).is_file() and not Path(after).exists(), (before, after)
+    active_moves.append(row)
     details = git('ls-tree', 'HEAD', '--', before).split()
     row['new_path'] = after
     row['git_mode'] = details[0].decode()
@@ -70,6 +87,9 @@ for row in moves:
         new_dir = after.rsplit('/', 1)[0].removeprefix(prefix) + '/'
         assert tokens.get(old_dir, new_dir) == new_dir
         tokens[old_dir] = new_dir
+
+assert 31 <= len(active_moves) <= 37
+moves = active_moves
 
 module_expression = re.compile(
     r'(?<![\w.])(?:' + '|'.join(map(re.escape, sorted(module_map, key=len, reverse=True))) + r')(?![\w.])'
