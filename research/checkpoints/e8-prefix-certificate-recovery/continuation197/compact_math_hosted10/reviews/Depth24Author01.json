@@ -1,0 +1,789 @@
+{
+  "schema": "p196.compact-depth24.source-author.v1",
+  "status": "SOURCE_ONLY_NATIVE_UNENTERED",
+  "source": {
+    "name": "CompactDepth24.lean",
+    "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation197/native_n48_time25_01/depth24/CompactDepth24.lean",
+    "pin": {
+      "git_blob": "468aefce899cd38b5992df1ca7136a5daa23ffd1",
+      "bytes": 8862,
+      "sha256": "e3b50319f377a43ebba778bc25432e69795b25eaabfc7726454aace40e6b5ce6"
+    },
+    "full_readback_verified": true,
+    "text": "import CompactDonorGeometry\n\n/-! An exact first mismatch in the original Compact word, measured against\nthe original donor word at the same phase. The time25 specialization retains\nthe original 80 flags and head6 premise. No exclusion or existence is asserted. -/\nnamespace Rec0Rotation.CompactDepth24\nopen Agent120.Neutral LatticeBand P8UniversalPump\nopen Rec0Rotation.CompactDonorGeometry\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 1000000\n\nopen Lean in\nmacro \"depthOriginalEpoch\" : term =>\n  return mkIdent (mkPrivateNameCore `CompactDonorGeometry\n    `Rec0Rotation.CompactDonorGeometry.epoch_actual)\n\nopen Lean in\nmacro \"depthOriginalBoundedEpoch\" : term =>\n  return mkIdent (mkPrivateNameCore `CompactDonorGeometry\n    `Rec0Rotation.CompactDonorGeometry.epoch_bounded)\n\nprivate theorem take_append_offset (A B : List Nat) (i : Nat) :\n    (A++B).take (A.length+i) = A++B.take i := by\n  induction A with\n  | nil =>\n    change B.take (0+i) = B.take i\n    rw [Nat.zero_add]\n  | cons a A ih =>\n    change (a::(A++B)).take ((A.length+1)+i) = a::(A++B.take i)\n    rw [Nat.succ_add]\n    exact congrArg (List.cons a) ih\n\nprivate theorem getD_append_offset (A B : List Nat) (i : Nat) :\n    (A++B).getD (A.length+i) 0 = B.getD i 0 := by\n  induction A with\n  | nil =>\n    change B.getD (0+i) 0 = B.getD i 0\n    rw [Nat.zero_add]\n  | cons a A ih =>\n    change (a::(A++B)).getD ((A.length+1)+i) 0 = B.getD i 0\n    rw [Nat.succ_add]\n    exact ih\n\nprivate theorem getD_append_in_left (A B : List Nat) (i : Nat)\n    (hi : i<A.length) :\n    (A++B).getD i 0 = A.getD i 0 := by\n  induction A generalizing i with\n  | nil => simp at hi\n  | cons a A ih =>\n    cases i with\n    | zero => rfl\n    | succ i =>\n      change (A++B).getD i 0 = A.getD i 0\n      exact ih i (by simp only [List.length_cons] at hi; omega)\n\nprivate theorem getD_zero_of_head {A : List Nat} {x : Nat}\n    (h : A.head? = some x) : A.getD 0 0 = x := by\n  cases A with\n  | nil => cases h\n  | cons a A => exact Option.some.inj h\n\nprivate theorem actual_epoch_lift {C : List Nat}\n    (hB : Bounded C) (hflag : (compactRun 0 C 80).2 = true)\n    (k i q : Nat) (hk : k<10) (hi : i≤8) :\n    wordIter (8*k+i) (template 0 (q+1) (replaceCore 0 periodicDonor C)) =\n      liftedCompactRow i q (place (k+1) i) (compactRun 0 C (8*k+i)).1 := by\n  have h0 : Bounded (replaceCore 0 periodicDonor C) := by\n    simpa [replaceCore] using hB\n  have hc : ∀ t : Fin 80, coreTimeOK 0 t.val (coreOrbit 0 C t.val) :=\n    fun t => ((compactRun_snd 0 C 80).mp hflag) t.val t.isLt\n  have he := depthOriginalEpoch (u:=0) (C:=C) (by omega) hflag h0 q k hk\n  have hb := depthOriginalBoundedEpoch (u:=0) (C:=C)\n    (by omega) hflag h0 k (by omega)\n  have hw := (run_aligned hb i hi).2.2 q\n  have hr := compactGeometryOriginalRun (u:=0) (k:=k) (C:=C)\n    (by omega) hk hc i hi\n  rw [wordIter_add,he,hw,hr]\n  simp only [liftedCompactRow,Nat.add_zero,compactRun_fst]\n\n/-- At a deleting-width phase, an actual compact head differing from the\nliteral phase tile makes the copied-prefix boundary the first mismatch.\nBoth rows and the reference phase are original operators. -/\ntheorem indexed_head_mismatch_depth24 {C : List Nat}\n    (hB : Bounded C) (hC : C.length=48)\n    (hflag : (compactRun 0 C 80).2=true)\n    (k i q x y : Nat) (hk : k<10) (hi : i≤8)\n    (hphase : (8*k+i)%4=1 ∨ (8*k+i)%4=2)\n    (hhead : (compactRun 0 C (8*k+i)).1.head?=some x)\n    (hdonor : (rp (tile (phaseIter 0 i)) 4).getD (place (k+1) i) 0=y)\n    (hxy : x≠y) :\n    let p := place (k+1) i\n    let P := wordIter (8*k+i) (template 0 (q+1) (replaceCore 0 periodicDonor C))\n    let R := wordIter i (template 0 (q+1) periodicDonor)\n    let a := (phasePrefix i q p).length\n    a=39+20*q+p ∧\n      R=template (phaseIter 0 i) q (run periodicDonor i) ∧\n      P.take a=R.take a ∧ a<P.length ∧ a<R.length ∧\n      P.getD a 0=x ∧ R.getD a 0=y ∧ P.getD a 0≠R.getD a 0 ∧\n      (P.length+1)/2-a=24 := by\n  let p := place (k+1) i\n  let D := (compactRun 0 C (8*k+i)).1\n  let P := wordIter (8*k+i) (template 0 (q+1) (replaceCore 0 periodicDonor C))\n  let R := wordIter i (template 0 (q+1) periodicDonor)\n  let A := phasePrefix i q p\n  let B := cap (phaseIter 0 i) ++ rp (tile (phaseIter 0 i)) q\n  let T := rp (tile (phaseIter 0 i)) 4\n  let S := (run periodicDonor i).drop ((run periodicDonor i).length-p) ++\n    rp (tile (phaseIter 0 i)).reverse q ++ (cap (phaseIter 0 i)).reverse\n  let V := run [] i ++ rp (tile (phaseIter 0 i)).reverse 4 ++\n    rp (tile (phaseIter 0 i)).reverse q ++ (cap (phaseIter 0 i)).reverse\n  change A.length=39+20*q+p ∧\n    R=template (phaseIter 0 i) q (run periodicDonor i) ∧\n    P.take A.length=R.take A.length ∧ A.length<P.length ∧ A.length<R.length ∧\n    P.getD A.length 0=x ∧ R.getD A.length 0=y ∧\n    P.getD A.length 0≠R.getD A.length 0 ∧ (P.length+1)/2-A.length=24\n  have hp : p<80 := by\n    dsimp only [p]\n    unfold place offset\n    omega\n  have hTlen : T.length=80 := by\n    simp only [T,length_rp,(phase_bounds (phaseIter 0 i)).2.1]\n  have hTp : p≤T.length := by omega\n  have hAlen : A.length=B.length+p := by\n    change (B++T.take p).length=B.length+p\n    rw [List.length_append,List.length_take,Nat.min_eq_left hTp]\n  have hBlen : B.length=39+20*q := by\n    simp only [B,List.length_append,length_rp,\n      (phase_bounds (phaseIter 0 i)).1,(phase_bounds (phaseIter 0 i)).2.1]\n  have h0 : Bounded (replaceCore 0 periodicDonor C) := by\n    simpa [replaceCore] using hB\n  have hg : P.take A.length=A ∧ P.length=2*A.length+D.length ∧\n      (P.length+1)/2-A.length=(D.length+1)/2 := by\n    simpa only [P,A,p,D,Nat.add_zero,compactRun_fst] using\n      (compatible_epoch_geometry (u:=0) (C:=C)\n        (by omega) hflag h0 k i q hk hi)\n  have hcpos : 0<C.length := by omega\n  have hDlen : D.length=47 := by\n    change (compactRun 0 C (8*k+i)).1.length=47\n    rw [compactRun_length_schedule 0 C hcpos,if_pos hphase,hC]\n  have hf := periodicDonor_phase_factorization i hi\n  have htake : (run periodicDonor i).take p=T.take p := by\n    rw [hf]\n    simp only [List.append_assoc]\n    rw [List.take_append_of_le_length hTp]\n  have hPsplit : P=A++(D++S) := by\n    change wordIter (8*k+i)\n      (template 0 (q+1) (replaceCore 0 periodicDonor C))=_\n    rw [actual_epoch_lift hB hflag k i q hk hi]\n    simp only [A,p,D,S,liftedCompactRow,phasePrefix,template,replaceCore,\n      htake,List.append_assoc]\n  have hbempty : Bounded ([] : List Nat) := by simp [Bounded]\n  have hbdonor : Bounded periodicDonor := frame_bounded 4 hbempty\n  have hRphase : R=template (phaseIter 0 i) q (run periodicDonor i) :=\n    (run_aligned hbdonor i hi).2.2 q\n  have hRsplit : R=B++(T++V) := by\n    rw [hRphase,hf]\n    simp only [template,B,T,V,List.append_assoc]\n  have hRtake : R.take A.length=A := by\n    rw [hRsplit,hAlen,take_append_offset]\n    rw [List.take_append_of_le_length hTp]\n  have hPv : P.getD A.length 0=x := by\n    rw [hPsplit]\n    calc\n      (A++(D++S)).getD A.length 0=(D++S).getD 0 0 := by\n        simpa only [Nat.add_zero] using (getD_append_offset A (D++S) 0)\n      _=D.getD 0 0 := getD_append_in_left D S 0 (by omega)\n      _=x := getD_zero_of_head hhead\n  have hRv : R.getD A.length 0=y := by\n    rw [hRsplit,hAlen,getD_append_offset,\n      getD_append_in_left T V p (by omega)]\n    exact hdonor\n  have hRlen : R.length=B.length+(80+V.length) := by\n    rw [hRsplit]\n    simp only [List.length_append,hTlen]\n  refine ⟨by omega,hRphase,hg.1.trans hRtake.symm,\n    by omega,by omega,hPv,hRv,?_,?_⟩\n  · rw [hPv,hRv]\n    exact hxy\n  · simpa only [hDlen] using hg.2.2\n\nprivate theorem phase_one_cut_twenty_seven :\n    (rp (tile (phaseIter 0 1)) 4).getD 27 0=8 := by\n  decide +kernel\n\n/-- The exact requested n48 time25 case. No additional clock, reference,\nperiodicity, symmetry, or future-row hypothesis is introduced. -/\ntheorem time25_head_six_depth24 {C : List Nat}\n    (hB : Bounded C) (hC : C.length=48)\n    (hflag : (compactRun 0 C 80).2=true)\n    (hhead : (compactRun 0 C 25).1.head?=some 6) (q : Nat) :\n    let P := wordIter 25 (template 0 (q+1) (replaceCore 0 periodicDonor C))\n    let R := wordIter 1 (template 0 (q+1) periodicDonor)\n    let a := 66+20*q\n    R=template (phaseIter 0 1) q (run periodicDonor 1) ∧\n      P.take a=R.take a ∧ a<P.length ∧ a<R.length ∧\n      P.getD a 0=6 ∧ R.getD a 0=8 ∧ P.getD a 0≠R.getD a 0 ∧\n      (P.length+1)/2-a=24 := by\n  have hg := indexed_head_mismatch_depth24 hB hC hflag\n    3 1 q 6 8 (by omega) (by omega) (by omega) hhead\n    phase_one_cut_twenty_seven (by omega)\n  dsimp only at hg ⊢\n  have hp : place (3+1) 1=27 := by rfl\n  simp only [hp] at hg\n  have ha : (phasePrefix 1 q 27).length=66+20*q := by\n    have hx := hg.1\n    omega\n  simpa only [ha] using hg.2\n\n#print axioms indexed_head_mismatch_depth24\n#print axioms time25_head_six_depth24\nend Rec0Rotation.CompactDepth24\n",
+    "module": "CompactDepth24"
+  },
+  "audit": {
+    "name": "CompactDepth24ImportedAudit.lean",
+    "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation197/native_n48_time25_01/depth24/CompactDepth24ImportedAudit.lean",
+    "pin": {
+      "git_blob": "f133ec4664ca53f6b70b67b08ce604726f64b49d",
+      "bytes": 1822,
+      "sha256": "4d0390e6eaa52dd06c2fd0decc1d416229cdfcd1cb3eca594fcdc26cde6f83db"
+    },
+    "full_readback_verified": true,
+    "text": "import CompactDepth24\nopen Agent120.Neutral LatticeBand P8UniversalPump Rec0Rotation\nopen Rec0Rotation.CompactDonorGeometry\nset_option autoImplicit false\nset_option Elab.async false\n\nexample {C : List Nat}\n    (hB : Bounded C) (hC : C.length=48)\n    (hflag : (compactRun 0 C 80).2=true)\n    (k i q x y : Nat) (hk : k<10) (hi : i≤8)\n    (hphase : (8*k+i)%4=1 ∨ (8*k+i)%4=2)\n    (hhead : (compactRun 0 C (8*k+i)).1.head?=some x)\n    (hdonor : (rp (tile (phaseIter 0 i)) 4).getD (place (k+1) i) 0=y)\n    (hxy : x≠y) :\n    let p := place (k+1) i\n    let P := wordIter (8*k+i) (template 0 (q+1) (replaceCore 0 periodicDonor C))\n    let R := wordIter i (template 0 (q+1) periodicDonor)\n    let a := (phasePrefix i q p).length\n    a=39+20*q+p ∧\n      R=template (phaseIter 0 i) q (run periodicDonor i) ∧\n      P.take a=R.take a ∧ a<P.length ∧ a<R.length ∧\n      P.getD a 0=x ∧ R.getD a 0=y ∧ P.getD a 0≠R.getD a 0 ∧\n      (P.length+1)/2-a=24 :=\n  Rec0Rotation.CompactDepth24.indexed_head_mismatch_depth24 hB hC hflag k i q x y hk hi hphase hhead hdonor hxy\n\n#print axioms Rec0Rotation.CompactDepth24.indexed_head_mismatch_depth24\n\nexample {C : List Nat}\n    (hB : Bounded C) (hC : C.length=48)\n    (hflag : (compactRun 0 C 80).2=true)\n    (hhead : (compactRun 0 C 25).1.head?=some 6) (q : Nat) :\n    let P := wordIter 25 (template 0 (q+1) (replaceCore 0 periodicDonor C))\n    let R := wordIter 1 (template 0 (q+1) periodicDonor)\n    let a := 66+20*q\n    R=template (phaseIter 0 1) q (run periodicDonor 1) ∧\n      P.take a=R.take a ∧ a<P.length ∧ a<R.length ∧\n      P.getD a 0=6 ∧ R.getD a 0=8 ∧ P.getD a 0≠R.getD a 0 ∧\n      (P.length+1)/2-a=24 :=\n  Rec0Rotation.CompactDepth24.time25_head_six_depth24 hB hC hflag hhead q\n\n#print axioms Rec0Rotation.CompactDepth24.time25_head_six_depth24\n"
+  },
+  "public_headers": [
+    {
+      "name": "indexed_head_mismatch_depth24",
+      "fully_qualified": "Rec0Rotation.CompactDepth24.indexed_head_mismatch_depth24",
+      "text": "theorem indexed_head_mismatch_depth24 {C : List Nat}\n    (hB : Bounded C) (hC : C.length=48)\n    (hflag : (compactRun 0 C 80).2=true)\n    (k i q x y : Nat) (hk : k<10) (hi : i≤8)\n    (hphase : (8*k+i)%4=1 ∨ (8*k+i)%4=2)\n    (hhead : (compactRun 0 C (8*k+i)).1.head?=some x)\n    (hdonor : (rp (tile (phaseIter 0 i)) 4).getD (place (k+1) i) 0=y)\n    (hxy : x≠y) :\n    let p := place (k+1) i\n    let P := wordIter (8*k+i) (template 0 (q+1) (replaceCore 0 periodicDonor C))\n    let R := wordIter i (template 0 (q+1) periodicDonor)\n    let a := (phasePrefix i q p).length\n    a=39+20*q+p ∧\n      R=template (phaseIter 0 i) q (run periodicDonor i) ∧\n      P.take a=R.take a ∧ a<P.length ∧ a<R.length ∧\n      P.getD a 0=x ∧ R.getD a 0=y ∧ P.getD a 0≠R.getD a 0 ∧\n      (P.length+1)/2-a=24\n",
+      "pin": {
+        "git_blob": "70b380117b6d447ea4f6b392d7ac36ba6c4e2909",
+        "bytes": 806,
+        "sha256": "121c7cc105273d6030d37e4803bfbf6247e01fe80074ef5b0d2c2991448b36c6"
+      }
+    },
+    {
+      "name": "time25_head_six_depth24",
+      "fully_qualified": "Rec0Rotation.CompactDepth24.time25_head_six_depth24",
+      "text": "theorem time25_head_six_depth24 {C : List Nat}\n    (hB : Bounded C) (hC : C.length=48)\n    (hflag : (compactRun 0 C 80).2=true)\n    (hhead : (compactRun 0 C 25).1.head?=some 6) (q : Nat) :\n    let P := wordIter 25 (template 0 (q+1) (replaceCore 0 periodicDonor C))\n    let R := wordIter 1 (template 0 (q+1) periodicDonor)\n    let a := 66+20*q\n    R=template (phaseIter 0 1) q (run periodicDonor 1) ∧\n      P.take a=R.take a ∧ a<P.length ∧ a<R.length ∧\n      P.getD a 0=6 ∧ R.getD a 0=8 ∧ P.getD a 0≠R.getD a 0 ∧\n      (P.length+1)/2-a=24\n",
+      "pin": {
+        "git_blob": "0f5192de41ae91a885cd47adab9f4cf390eee41c",
+        "bytes": 554,
+        "sha256": "248aec7177c5f7347c18975e8ed638db5f869fac44db01b172465d3e5dc13d3b"
+      }
+    }
+  ],
+  "own_declarations": [
+    {
+      "kind": "macro",
+      "private": false,
+      "name": "depthOriginalEpoch",
+      "offset_utf16": 525
+    },
+    {
+      "kind": "macro",
+      "private": false,
+      "name": "depthOriginalBoundedEpoch",
+      "offset_utf16": 687
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "take_append_offset",
+      "offset_utf16": 844
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "getD_append_offset",
+      "offset_utf16": 1186
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "getD_append_in_left",
+      "offset_utf16": 1506
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "getD_zero_of_head",
+      "offset_utf16": 1865
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "actual_epoch_lift",
+      "offset_utf16": 2049
+    },
+    {
+      "kind": "theorem",
+      "private": false,
+      "name": "indexed_head_mismatch_depth24",
+      "offset_utf16": 3159
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "phase_one_cut_twenty_seven",
+      "offset_utf16": 7527
+    },
+    {
+      "kind": "theorem",
+      "private": false,
+      "name": "time25_head_six_depth24",
+      "offset_utf16": 7781
+    }
+  ],
+  "direct_supplier": {
+    "module": "CompactDonorGeometry",
+    "pin": {
+      "git_blob": "537ec84354634a472f027fff227c759a7c8267e4",
+      "bytes": 10569,
+      "sha256": "57bd284aed6ef2e34d4d8d31acdc7700b9466c2d10c6eb00819cd2b327922e7c"
+    },
+    "text": "import CompactCompatibility\nimport Lean.PrivateName\n\n/-! Geometry of the original Compact donor. Copied strips remain on the\nphase lattice. No historical exclusion or finite donor decision is repeated. -/\nnamespace Rec0Rotation.CompactDonorGeometry\nopen Agent120.Neutral LatticeBand P8UniversalPump\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 1000000\n\nopen Lean in\nmacro \"compactGeometryOriginalRun\" : term =>\n  return mkIdent (mkPrivateNameCore `CompactCompatibility\n    `Rec0Rotation.run_core_orbit_compatible)\n\nopen Lean in\nmacro \"compactGeometryOriginalEdge\" : term =>\n  return mkIdent (mkPrivateNameCore `CompactCompatibility\n    `Rec0Rotation.periodic_core_edge_compatible)\n\n/-- Four complete phase tiles surround the same donor residual. -/\ntheorem periodicDonor_phase_factorization (i : Nat) (hi : i ≤ 8) :\n    run periodicDonor i =\n      rp (tile (phaseIter 0 i)) 4 ++ run [] i ++\n        rp (tile (phaseIter 0 i)).reverse 4 := by\n  have hb : Bounded ([] : List Nat) := by simp [Bounded]\n  have hd : Bounded periodicDonor := frame_bounded 4 hb\n  have he := (run_aligned hb i hi).2.2 4\n  have hf := (run_aligned hd i hi).2.2 0\n  have hinput : template 0 5 [] = template 0 1 periodicDonor := by\n    simpa only [periodicDonor,frame] using\n      (template_add_core (0 : Fin 8) 1 4 [])\n  have hs : template (phaseIter 0 i) 0 (run periodicDonor i) =\n      template (phaseIter 0 i) 4 (run [] i) := by\n    rw [← hf,← hinput]\n    exact he\n  apply template_injective_core (phaseIter 0 i) 0\n  exact hs.trans (template_add_core (phaseIter 0 i) 0 4 (run [] i))\n\ndef phasePrefix (i q p : Nat) : List Nat :=\n  cap (phaseIter 0 i) ++ rp (tile (phaseIter 0 i)) q ++\n    (rp (tile (phaseIter 0 i)) 4).take p\n\ndef liftedCompactRow (i q p : Nat) (C : List Nat) : List Nat :=\n  template (phaseIter 0 i) q (replaceCore p (run periodicDonor i) C)\n\n/-- Exact lattice prefix, whole width and ceiling half-width. -/\ntheorem copied_prefix_geometry (i q p : Nat) (C : List Nat)\n    (hi : i ≤ 8) (hp : p ≤ 80) :\n    (liftedCompactRow i q p C).take (phasePrefix i q p).length =\n        phasePrefix i q p ∧\n      (liftedCompactRow i q p C).length =\n        2*(phasePrefix i q p).length+C.length ∧\n      ((liftedCompactRow i q p C).length+1)/2 -\n        (phasePrefix i q p).length = (C.length+1)/2 := by\n  have hf := periodicDonor_phase_factorization i hi\n  have htile : (rp (tile (phaseIter 0 i)) 4).length = 80 := by\n    simp only [length_rp,(phase_bounds (phaseIter 0 i)).2.1]\n  have hp' : p ≤ (rp (tile (phaseIter 0 i)) 4).length := by omega\n  have hx : p ≤ (run periodicDonor i).length := by\n    rw [hf]\n    simp only [List.length_append,List.length_reverse,length_rp,\n      (phase_bounds (phaseIter 0 i)).2.1]\n    omega\n  have ht : (run periodicDonor i).take p =\n      (rp (tile (phaseIter 0 i)) 4).take p := by\n    rw [hf]\n    simp only [List.append_assoc]\n    rw [List.take_append_of_le_length hp']\n  have htake : ((rp (tile (phaseIter 0 i)) 4).take p).length = p := by\n    rw [List.length_take,Nat.min_eq_left hp']\n  have hdrop : ((run periodicDonor i).drop\n      ((run periodicDonor i).length-p)).length = p := by\n    rw [List.length_drop]\n    omega\n  have hprefix : (phasePrefix i q p).length = 39+20*q+p := by\n    simp only [phasePrefix,List.length_append,htake,length_rp,\n      (phase_bounds (phaseIter 0 i)).1,(phase_bounds (phaseIter 0 i)).2.1]\n    omega\n  have hsplit : liftedCompactRow i q p C =\n      phasePrefix i q p ++ C ++\n        (run periodicDonor i).drop ((run periodicDonor i).length-p) ++\n        rp (tile (phaseIter 0 i)).reverse q ++ (cap (phaseIter 0 i)).reverse := by\n    simp only [liftedCompactRow,phasePrefix,template,replaceCore,ht,List.append_assoc]\n  have hlength : (liftedCompactRow i q p C).length =\n      2*(phasePrefix i q p).length+C.length := by\n    rw [hsplit]\n    simp only [List.length_append,List.length_reverse,hdrop,length_rp,\n      (phase_bounds (phaseIter 0 i)).1,(phase_bounds (phaseIter 0 i)).2.1]\n    omega\n  refine ⟨?_,hlength,?_⟩\n  · rw [hsplit]\n    simp only [List.append_assoc]\n    rw [List.take_append_of_le_length (Nat.le_refl _),List.take_length]\n  · omega\n\nprivate theorem compactStep_length (t : Nat) (p : W20Spatial.Port) (C : List Nat) :\n    (compactStep t p C).length =\n      if t%4=0 then C.length-1 else if t%2=0 then C.length+1 else C.length := by\n  by_cases h4 : t%4=0\n  · simp [compactStep,h4,length_pairs,norm_length]\n  · by_cases h2 : t%2=0\n    · simp [compactStep,h4,h2,length_pairs,norm_length]\n    · simp [compactStep,h4,h2,length_pairs,norm_length]\n\n/-- Symbolic length schedule; no coefficient or compatibility premise. -/\ntheorem compactRun_length_schedule (u : Nat) (C : List Nat)\n    (hC : 0 < C.length) (t : Nat) :\n    (compactRun u C t).1.length =\n      if t%4=1 ∨ t%4=2 then C.length-1 else C.length := by\n  induction t with\n  | zero => simp [compactRun]\n  | succ t ih =>\n    change (compactStep t (donorPort u t) (compactRun u C t).1).length = _\n    rw [compactStep_length,ih]\n    have hc : t%4=0 ∨ t%4=1 ∨ t%4=2 ∨ t%4=3 := by omega\n    rcases hc with h | h | h | h\n    · have hs : (t+1)%4=1 := by omega\n      simp [h,hs]\n    · have h2 : t%2=1 := by omega\n      have hs : (t+1)%4=2 := by omega\n      simp [h,h2,hs]\n    · have h2 : t%2=0 := by omega\n      have hs : (t+1)%4=3 := by omega\n      simp [h,h2,hs,Nat.sub_add_cancel (by omega : 1 ≤ C.length)]\n    · have h2 : t%2=1 := by omega\n      have hs : (t+1)%4=0 := by omega\n      simp [h,h2,hs]\n\nprivate theorem epoch_bounded {u : Nat} {C : List Nat} (hu : u ≤ 19)\n    (hflag : (compactRun u C 80).2 = true)\n    (h0 : Bounded (replaceCore u periodicDonor C))\n    (k : Nat) (hk : k ≤ 10) :\n    Bounded (replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k))) := by\n  have hc : ∀ t : Fin 80, coreTimeOK u t.val (coreOrbit u C t.val) :=\n    fun t => ((compactRun_snd u C 80).mp hflag) t.val t.isLt\n  induction k with\n  | zero =>\n    simpa only [show offset (0+1)=0 by rfl,Nat.zero_add,Nat.mul_zero,coreOrbit] using h0\n  | succ k ih =>\n    have he := compactGeometryOriginalEdge (k:=k) hu (by omega) hc\n    have hb := (run_aligned (ih (by omega)) 8 (by omega)).2.1\n    exact frame_inner he hb\n\nprivate theorem epoch_actual {u : Nat} {C : List Nat} (hu : u ≤ 19)\n    (hflag : (compactRun u C 80).2 = true)\n    (h0 : Bounded (replaceCore u periodicDonor C))\n    (q k : Nat) (hk : k < 10) :\n    wordIter (8*k) (template 0 (q+1) (replaceCore u periodicDonor C)) =\n      template 0 (q+1)\n        (replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k))) := by\n  have hc : ∀ t : Fin 80, coreTimeOK u t.val (coreOrbit u C t.val) :=\n    fun t => ((compactRun_snd u C 80).mp hflag) t.val t.isLt\n  induction k with\n  | zero =>\n    simp only [Nat.mul_zero,wordIter,show offset (0+1)=0 by rfl,\n      Nat.zero_add,coreOrbit]\n  | succ k ih =>\n    have hb := epoch_bounded hu hflag h0 k (by omega)\n    have he := compactGeometryOriginalEdge (k:=k) hu (by omega) hc\n    have hg : gain (k+1) = 0 := by\n      unfold gain\n      have hz : (k+1)%10 ≠ 0 := by omega\n      simp only [hz,ite_false]\n    have ha : wordIter 8 (template 0 (q+1)\n        (replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k)))) =\n        template 0 (q+1)\n          (replaceCore (offset (k+2)+u) periodicDonor (coreOrbit u C (8*(k+1)))) := by\n      have ht := (bare_edge_iff hb q (gain (k+1)) _).mpr he\n      simpa only [hg,Nat.add_zero] using ht\n    calc\n      wordIter (8*(k+1)) (template 0 (q+1) (replaceCore u periodicDonor C)) =\n          wordIter 8 (wordIter (8*k)\n            (template 0 (q+1) (replaceCore u periodicDonor C))) := by\n        rw [Nat.mul_succ,wordIter_add]\n      _ = wordIter 8 (template 0 (q+1)\n          (replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k)))) :=\n        congrArg (wordIter 8) (ih (by omega))\n      _ = template 0 (q+1)\n          (replaceCore (offset (k+2)+u) periodicDonor (coreOrbit u C (8*(k+1)))) := ha\n\n/-- Boundedness is propagated from one initial row along the SAME\ncompatible epoch chain. No future bounded row is assumed. -/\ntheorem compatible_epoch_geometry {u : Nat} {C : List Nat}\n    (hu : u ≤ 19) (hflag : (compactRun u C 80).2 = true)\n    (h0 : Bounded (replaceCore u periodicDonor C))\n    (k i q : Nat) (hk : k < 10) (hi : i ≤ 8) :\n    let p := place (k+1) i+u\n    let D := coreOrbit u C (8*k+i)\n    let P := wordIter (8*k+i) (template 0 (q+1) (replaceCore u periodicDonor C))\n    P.take (phasePrefix i q p).length = phasePrefix i q p ∧\n      P.length = 2*(phasePrefix i q p).length+D.length ∧\n      (P.length+1)/2-(phasePrefix i q p).length = (D.length+1)/2 := by\n  have hc : ∀ t : Fin 80, coreTimeOK u t.val (coreOrbit u C t.val) :=\n    fun t => ((compactRun_snd u C 80).mp hflag) t.val t.isLt\n  have hr := compactGeometryOriginalRun (k:=k) hu hk hc i hi\n  have hb := epoch_bounded hu hflag h0 k (by omega)\n  have hw := (run_aligned hb i hi).2.2 q\n  have hp : place (k+1) i+u ≤ 80 := by\n    unfold place offset\n    omega\n  have hepoch := epoch_actual hu hflag h0 q k hk\n  have he : wordIter (8*k+i) (template 0 (q+1) (replaceCore u periodicDonor C)) =\n      liftedCompactRow i q (place (k+1) i+u) (coreOrbit u C (8*k+i)) := by\n    rw [wordIter_add,hepoch,hw,hr]\n    rfl\n  dsimp only\n  rw [he]\n  exact copied_prefix_geometry i q (place (k+1) i+u) (coreOrbit u C (8*k+i)) hi hp\n\n/-- Incoming Lap supplies the initial bound. Every actual epoch prefix\nleaves at most the initial ceiling half-width beside the fold. -/\ntheorem compatible_epoch_depth_of_incoming_lap {u : Nat} {C E : List Nat}\n    (hu : u ≤ 19) (hflag : (compactRun u C 80).2 = true)\n    (hin : Lap E (replaceCore u periodicDonor C)) (hC : 0 < C.length)\n    (k i q : Nat) (hk : k < 10) (hi : i ≤ 8) :\n    let p := place (k+1) i+u\n    let P := wordIter (8*k+i) (template 0 (q+1) (replaceCore u periodicDonor C))\n    P.take (phasePrefix i q p).length = phasePrefix i q p ∧\n      (P.length+1)/2-(phasePrefix i q p).length ≤ (C.length+1)/2 := by\n  have hg := compatible_epoch_geometry hu hflag (lap_target hin).1 k i q hk hi\n  have hlen : (coreOrbit u C (8*k+i)).length ≤ C.length := by\n    rw [← compactRun_fst u C (8*k+i),compactRun_length_schedule u C hC]\n    split <;> omega\n  dsimp only at hg ⊢\n  exact ⟨hg.1,by rw [hg.2.2]; omega⟩\n\n#print axioms periodicDonor_phase_factorization\n#print axioms copied_prefix_geometry\n#print axioms compactRun_length_schedule\n#print axioms compatible_epoch_geometry\n#print axioms compatible_epoch_depth_of_incoming_lap\nend Rec0Rotation.CompactDonorGeometry\n",
+    "native_status": "UNENTERED; earlier selected modules blocked its first entry.",
+    "source_peer": {
+      "git_blob": "5d689db8faa3b12cea875c821d86a158361d0c3f",
+      "status": "Root source peer retained unchanged"
+    },
+    "historical_author": {
+      "git_blob": "c992021a60959697be54f14a2611f12ecc46ebb3",
+      "bytes": 64365,
+      "sha256": "b6c75a453157c8db156c341a127e8e32be58ad6603069e36e02d5cb65a3915bb",
+      "qualification": "Original01 author; current537 proof-only append normalization preserves public interfaces."
+    }
+  },
+  "original_sources": [
+    {
+      "module": "CompactCompatibility",
+      "source": {
+        "git_blob": "e47d141e040107ff1ae5e25ba75f746d5bb1d2fb",
+        "bytes": 4926,
+        "sha256": "430bfd19c7c6d0e7228cf96d8a39ca93053e53857c131ba87cb5526262848bdc"
+      },
+      "original_committed_source": {
+        "repository": "taco-jpg/p196-algorithm",
+        "ref": "433d8bfdbe47ed76a968fec50cfc8f01b91a64ea",
+        "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation197/delta23/lean/CompactCompatibility.lean",
+        "pin": {
+          "git_blob": "e47d141e040107ff1ae5e25ba75f746d5bb1d2fb",
+          "bytes": 4926,
+          "sha256": "430bfd19c7c6d0e7228cf96d8a39ca93053e53857c131ba87cb5526262848bdc"
+        }
+      },
+      "source_text_hash_verified": true
+    },
+    {
+      "module": "CompactCheck",
+      "source": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "original_committed_source": {
+        "repository": "taco-jpg/p196-algorithm",
+        "ref": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+        "path": "research/checkpoints/rec0-rotation/native-split-synthesis/CompactCheck.lean",
+        "pin": {
+          "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+          "bytes": 3095,
+          "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+        }
+      },
+      "source_text_hash_verified": true
+    },
+    {
+      "module": "CoreMotion",
+      "source": {
+        "git_blob": "d9f700b027652dc761e02148aa2cd2f8e86a7eb8",
+        "bytes": 5020,
+        "sha256": "c22870f8f554c1d8c481c4556528294e2dd05a4d400e1871ea3458d132f2a874"
+      },
+      "original_committed_source": {
+        "repository": "taco-jpg/p196-algorithm",
+        "ref": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+        "path": "research/checkpoints/rec0-rotation/native-split-synthesis/CoreMotion.lean",
+        "pin": {
+          "git_blob": "d9f700b027652dc761e02148aa2cd2f8e86a7eb8",
+          "bytes": 5020,
+          "sha256": "c22870f8f554c1d8c481c4556528294e2dd05a4d400e1871ea3458d132f2a874"
+        }
+      },
+      "source_text_hash_verified": true
+    },
+    {
+      "module": "PeriodicExterior",
+      "source": {
+        "git_blob": "105a857f3dea5f549dfcd550d79ae38efe2fb477",
+        "bytes": 1615,
+        "sha256": "3052a143c40d9a9b1a3ea38026a2895c6b76f028f5697be51e20e1bfdfaaaf02"
+      },
+      "original_committed_source": {
+        "repository": "taco-jpg/p196-algorithm",
+        "ref": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+        "path": "research/checkpoints/rec0-rotation/native-split-synthesis/PeriodicExterior.lean",
+        "pin": {
+          "git_blob": "105a857f3dea5f549dfcd550d79ae38efe2fb477",
+          "bytes": 1615,
+          "sha256": "3052a143c40d9a9b1a3ea38026a2895c6b76f028f5697be51e20e1bfdfaaaf02"
+        }
+      },
+      "source_text_hash_verified": true
+    },
+    {
+      "module": "Ports",
+      "source": {
+        "git_blob": "f2e4f1838c3363bb224d2faad1fa941cf3513728",
+        "bytes": 5100,
+        "sha256": "00aa05ad576c35f845d85954111065703c01ecaf65511939460e25027ef2f6ff"
+      },
+      "original_committed_source": {
+        "repository": "taco-jpg/p196-algorithm",
+        "ref": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+        "path": "research/checkpoints/rec0-rotation/Ports.lean.in",
+        "pin": {
+          "git_blob": "f2e4f1838c3363bb224d2faad1fa941cf3513728",
+          "bytes": 5100,
+          "sha256": "00aa05ad576c35f845d85954111065703c01ecaf65511939460e25027ef2f6ff"
+        }
+      },
+      "source_text_hash_verified": true
+    },
+    {
+      "module": "Inner",
+      "source": {
+        "git_blob": "dce71fd7ccee5b8e318dafa25abb4c30aaab1e81",
+        "bytes": 5613,
+        "sha256": "cb41466d0da6031bb9b357b74aff1a403ddf94c8dfb1f97bad100dd2fc57bcda"
+      },
+      "original_committed_source": {
+        "repository": "taco-jpg/p196-algorithm",
+        "ref": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+        "path": "research/checkpoints/rec0-rotation/Inner.lean.in",
+        "pin": {
+          "git_blob": "dce71fd7ccee5b8e318dafa25abb4c30aaab1e81",
+          "bytes": 5613,
+          "sha256": "cb41466d0da6031bb9b357b74aff1a403ddf94c8dfb1f97bad100dd2fc57bcda"
+        }
+      },
+      "source_text_hash_verified": true
+    },
+    {
+      "module": "Rotation",
+      "source": {
+        "git_blob": "d4785f232bddc138ec33b2860a61473f2b302ecc",
+        "bytes": 5615,
+        "sha256": "b6c554b615f0be81e60aca0bed2f0225c863a9aa5153d037c7c027d0f597eccf"
+      },
+      "original_committed_source": {
+        "repository": "taco-jpg/p196-algorithm",
+        "ref": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+        "path": "research/checkpoints/rec0-rotation/Rotation.lean.in",
+        "pin": {
+          "git_blob": "d4785f232bddc138ec33b2860a61473f2b302ecc",
+          "bytes": 5615,
+          "sha256": "b6c554b615f0be81e60aca0bed2f0225c863a9aa5153d037c7c027d0f597eccf"
+        }
+      },
+      "source_text_hash_verified": true
+    },
+    {
+      "module": "P196.P8UniversalPump.Iteration",
+      "source": {
+        "git_blob": "e71a9250008d4d0e4b9ee363dbf43e509d129f2e",
+        "bytes": 9130,
+        "sha256": "23039185951147d8f0950d6d5168113ce092736145e4cb86cc849ca83be76b2c"
+      },
+      "original_committed_source": {
+        "repository": "taco-jpg/p196-algorithm",
+        "ref": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+        "path": "lean/P196/P8UniversalPump/Iteration.lean",
+        "pin": {
+          "git_blob": "e71a9250008d4d0e4b9ee363dbf43e509d129f2e",
+          "bytes": 9130,
+          "sha256": "23039185951147d8f0950d6d5168113ce092736145e4cb86cc849ca83be76b2c"
+        }
+      },
+      "source_text_hash_verified": true
+    },
+    {
+      "module": "P196.P8UniversalPump.Data",
+      "source": {
+        "git_blob": "2a453cf9b65b5460aee41a1e9d92245befadd875",
+        "bytes": 4679,
+        "sha256": "fb294242691b82712fb1031e02710fde8008029ecbda3ceec75256ef1145de63"
+      },
+      "original_committed_source": {
+        "repository": "taco-jpg/p196-algorithm",
+        "ref": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+        "path": "lean/P196/P8UniversalPump/Data.lean",
+        "pin": {
+          "git_blob": "2a453cf9b65b5460aee41a1e9d92245befadd875",
+          "bytes": 4679,
+          "sha256": "fb294242691b82712fb1031e02710fde8008029ecbda3ceec75256ef1145de63"
+        }
+      },
+      "source_text_hash_verified": true
+    },
+    {
+      "module": "P196.P8UniversalPump.Actual",
+      "source": {
+        "git_blob": "fb69bd7849e4a8848d8ffb8394746e9f1a946953",
+        "bytes": 5361,
+        "sha256": "f1494c6b349845bc7ab8b3cae8fb2d7d5c6487f8c5f96a618c757770c845dbe0"
+      },
+      "original_committed_source": {
+        "repository": "taco-jpg/p196-algorithm",
+        "ref": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+        "path": "lean/P196/P8UniversalPump/Actual.lean",
+        "pin": {
+          "git_blob": "fb69bd7849e4a8848d8ffb8394746e9f1a946953",
+          "bytes": 5361,
+          "sha256": "f1494c6b349845bc7ab8b3cae8fb2d7d5c6487f8c5f96a618c757770c845dbe0"
+        }
+      },
+      "source_text_hash_verified": true
+    },
+    {
+      "module": "P196.LatticeBand.Band",
+      "source": {
+        "git_blob": "91d0e5134442c2d6ef4e3cd2928b71d708206b34",
+        "bytes": 4317,
+        "sha256": "acc3b2e85ea35d6ee18f11f3e396a0219f635f54bf9b1e73309c149770f53730"
+      },
+      "original_committed_source": {
+        "repository": "taco-jpg/p196-algorithm",
+        "ref": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+        "path": "lean/P196/LatticeBand/Band.lean",
+        "pin": {
+          "git_blob": "91d0e5134442c2d6ef4e3cd2928b71d708206b34",
+          "bytes": 4317,
+          "sha256": "acc3b2e85ea35d6ee18f11f3e396a0219f635f54bf9b1e73309c149770f53730"
+        }
+      },
+      "source_text_hash_verified": true
+    }
+  ],
+  "original_source_bundle": {
+    "git_blob": "40fdd1142d09c29f71f51026b970a49fc9d49d96",
+    "bytes": 723201
+  },
+  "consumed_original_regions": [
+    {
+      "module": "CompactCheck",
+      "name": "compactRun_fst",
+      "source": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "offset_utf16": 1460,
+      "text": "theorem compactRun_fst (u : Nat) (C : List Nat) (t : Nat) :\n    (compactRun u C t).1 = coreOrbit u C t := by\n  induction t with\n  | zero => rfl\n  | succ t ih =>\n    rw [compactRun,compactStep_eq,ih,coreOrbit]\n",
+      "pin": {
+        "git_blob": "d0cf4a8558c4feaecc38ec068e061c1d14b5cd80",
+        "bytes": 209,
+        "sha256": "d20e4fb71fa02bc42249be4a760673bcff23eaae1a4984e7879ed40f3e31fade"
+      }
+    },
+    {
+      "module": "CompactCheck",
+      "name": "compactRun_snd",
+      "source": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "offset_utf16": 1670,
+      "text": "theorem compactRun_snd (u : Nat) (C : List Nat) (t : Nat) :\n    (compactRun u C t).2 = true ↔ ∀ j, j < t → coreTimeOK u j (coreOrbit u C j) := by\n  induction t with\n  | zero => simp [compactRun]\n  | succ t ih =>\n    rw [compactRun,Bool.and_eq_true,ih,compactRun_fst,compactOK_iff]\n    constructor\n    · rintro ⟨h,h'⟩ j hj\n      by_cases he : j=t\n      · subst j; exact h'\n      · exact h j (by omega)\n    · intro h\n      exact ⟨fun j hj => h j (by omega),h t (by omega)⟩\n",
+      "pin": {
+        "git_blob": "77fdba5ba50d69a3f91e684e7741176cdf1c3a75",
+        "bytes": 489,
+        "sha256": "37f323ff440ea80e1802d9a450e10b98d33a16fbcaac94d868b1e8bbd559e4f4"
+      }
+    },
+    {
+      "module": "CompactCompatibility",
+      "name": "run_core_orbit_compatible",
+      "source": {
+        "git_blob": "e47d141e040107ff1ae5e25ba75f746d5bb1d2fb",
+        "bytes": 4926,
+        "sha256": "430bfd19c7c6d0e7228cf96d8a39ca93053e53857c131ba87cb5526262848bdc"
+      },
+      "offset_utf16": 439,
+      "text": "private theorem run_core_orbit_compatible {u k : Nat} {C : List Nat} (hu : u ≤ 19) (hk : k < 10)\n    (h : ∀ t : Fin 80, coreTimeOK u t.val (coreOrbit u C t.val)) (i : Nat) (hi : i ≤ 8) :\n    run (replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k))) i =\n      replaceCore (place (k+1) i+u) (run periodicDonor i) (coreOrbit u C (8*k+i)) := by\n  induction i with\n  | zero =>\n    simp only [run,Nat.add_zero]\n    have ha : offset (k+1)+u ≤ periodicDonor.length := by\n      rw [periodicDonor,frame_length]\n      unfold offset\n      simp only [List.length_nil]\n      omega\n    rw [show place (k+1) 0+u=20*1+(offset (k+1)+u) by unfold place; omega,\n      replace_frame 1 _ ha]\n  | succ i ih =>\n    have ht : 8*k+i<80 := by omega\n    have he := h ⟨8*k+i,ht⟩\n    change coreCompatible ((8*k+i)%8) (place ((8*k+i)/8+1) ((8*k+i)%8)+u)\n      (run periodicDonor ((8*k+i)%8)) (coreOrbit u C (8*k+i)) at he\n    rw [show (8*k+i)%8 = i by omega,show (8*k+i)/8=k by omega] at he\n    have hp : place (k+1) i+u < (run periodicDonor i).length := by\n      rw [run_length,periodicDonor,frame_length]\n      unfold place offset\n      simp only [List.length_nil]\n      omega\n    rw [run,ih (by omega),run,place_step,\n      show place (k+1) i+moveAt i+u=place (k+1) i+u+moveAt i by omega,\n      show 8*k+(i+1)=(8*k+i)+1 by omega,coreOrbit,coreTimeStep,\n      show (8*k+i)%8=i by omega,show (8*k+i)/8=k by omega]\n    exact replace_inside (by unfold place; omega) hp he\n",
+      "pin": {
+        "git_blob": "f74540a19d853e652f4352b3d00c05b5b8e6fe32",
+        "bytes": 1466,
+        "sha256": "9d4e6ec6bd83786f09b5b3025887cd43ef50f7cdb87b4e45a592eb76bd2182e1"
+      }
+    },
+    {
+      "module": "CoreMotion",
+      "name": "replaceCore",
+      "source": {
+        "git_blob": "d9f700b027652dc761e02148aa2cd2f8e86a7eb8",
+        "bytes": 5020,
+        "sha256": "c22870f8f554c1d8c481c4556528294e2dd05a4d400e1871ea3458d132f2a874"
+      },
+      "offset_utf16": 218,
+      "text": "def replaceCore (a : Nat) (X C : List Nat) := X.take a ++ C ++ X.drop (X.length-a)\n",
+      "pin": {
+        "git_blob": "7794a4835d20d8638ced6bd5f58e4a45619a5196",
+        "bytes": 83,
+        "sha256": "ca799c754ad50b347957377eb5918aa49a7fc18e966b680aedb1ed7e17f4ac4a"
+      }
+    },
+    {
+      "module": "PeriodicExterior",
+      "name": "periodicDonor",
+      "source": {
+        "git_blob": "105a857f3dea5f549dfcd550d79ae38efe2fb477",
+        "bytes": 1615,
+        "sha256": "3052a143c40d9a9b1a3ea38026a2895c6b76f028f5697be51e20e1bfdfaaaf02"
+      },
+      "offset_utf16": 212,
+      "text": "def periodicDonor : List Nat := frame 4 []\n",
+      "pin": {
+        "git_blob": "0fa2d7cb376bdafe16c27e655761367d801b6e7d",
+        "bytes": 43,
+        "sha256": "61df3d4b419619baf56d2702949c989c074baecf3293ee1eceec4cd2f390bec7"
+      }
+    },
+    {
+      "module": "Ports",
+      "name": "offset",
+      "source": {
+        "git_blob": "f2e4f1838c3363bb224d2faad1fa941cf3513728",
+        "bytes": 5100,
+        "sha256": "00aa05ad576c35f845d85954111065703c01ecaf65511939460e25027ef2f6ff"
+      },
+      "offset_utf16": 446,
+      "text": "def offset (j : Nat) := 2 * ((j+9)%10)\n",
+      "pin": {
+        "git_blob": "7b6cd35a188171483e57a0d654b1c21bee288915",
+        "bytes": 39,
+        "sha256": "550e39cd9f7df1f5a6b8bd7e7bcacfdbc338ccc04b5d215f4d0aec969a87e0a8"
+      }
+    },
+    {
+      "module": "Ports",
+      "name": "place",
+      "source": {
+        "git_blob": "f2e4f1838c3363bb224d2faad1fa941cf3513728",
+        "bytes": 5100,
+        "sha256": "00aa05ad576c35f845d85954111065703c01ecaf65511939460e25027ef2f6ff"
+      },
+      "offset_utf16": 485,
+      "text": "def place (j i : Nat) := 20 + offset j + (i+3)/4\n",
+      "pin": {
+        "git_blob": "8cdfea168d38c49a3d3a0388b656c46b2cea011c",
+        "bytes": 49,
+        "sha256": "827a07f752510a81767ca88e067756c6d6983c634c9d9cefffd7c30c5426f709"
+      }
+    },
+    {
+      "module": "Inner",
+      "name": "run_aligned",
+      "source": {
+        "git_blob": "dce71fd7ccee5b8e318dafa25abb4c30aaab1e81",
+        "bytes": 5613,
+        "sha256": "cb41466d0da6031bb9b357b74aff1a403ddf94c8dfb1f97bad100dd2fc57bcda"
+      },
+      "offset_utf16": 4547,
+      "text": "theorem run_aligned {C : List Nat} (h : Bounded C) (i : Nat) (hi : i ≤ 8) :\n    Aligned (phaseIter 0 i) (run C i) ∧ Bounded (run C i) ∧\n    ∀ q, wordIter i (template 0 (q+1) C) = template (phaseIter 0 i) q (run C i) := by\n  induction i with\n  | zero =>\n    have hall : ∀ q, wordIter 0 (template 0 (q+1) C) =\n        template (phaseIter 0 0) q (run C 0) :=\n      fun q => template_add_core 0 q 1 C\n    obtain ⟨Y,hA,hb,he⟩ := partial_guard h 0 (by decide)\n    have heq := template_injective_core _ _ (he.symm.trans (hall 1))\n    exact ⟨heq ▸ hA,heq ▸ hb,hall⟩\n  | succ i ih =>\n    obtain ⟨hA,_,hall⟩ := ih (by omega)\n    have hall' : ∀ q, wordIter (i+1) (template 0 (q+1) C) =\n        template (phaseIter 0 (i+1)) q (run C (i+1)) := by\n      intro q\n      rw [wordIter,hall q,aligned_step _ _ hA]\n      rfl\n    obtain ⟨Y,hY,hb,he⟩ := partial_guard h (i+1) hi\n    have heq := template_injective_core _ _ (he.symm.trans (hall' 1))\n    exact ⟨heq ▸ hY,heq ▸ hb,hall'⟩\n",
+      "pin": {
+        "git_blob": "c2a958f18a0719ed7b287eecdb5eb5bd142e561e",
+        "bytes": 1003,
+        "sha256": "aa74b74bfbee7a40a06c8353b38b8d751a3333c3c56bcdb69f30875ed077f380"
+      }
+    },
+    {
+      "module": "Rotation",
+      "name": "Bounded",
+      "source": {
+        "git_blob": "d4785f232bddc138ec33b2860a61473f2b302ecc",
+        "bytes": 5615,
+        "sha256": "b6c554b615f0be81e60aca0bed2f0225c863a9aa5153d037c7c027d0f597eccf"
+      },
+      "offset_utf16": 404,
+      "text": "abbrev Bounded (C : List Nat) := ∀ x ∈ C, x ≤ 18\n",
+      "pin": {
+        "git_blob": "7b17346a5b0113bf7c1fa405819b9a48e3356014",
+        "bytes": 55,
+        "sha256": "1658e8dd38dd58dd0dabf8cef7107048284e9cf5251313e787c2031417cf48da"
+      }
+    },
+    {
+      "module": "Rotation",
+      "name": "frame_bounded",
+      "source": {
+        "git_blob": "d4785f232bddc138ec33b2860a61473f2b302ecc",
+        "bytes": 5615,
+        "sha256": "b6c554b615f0be81e60aca0bed2f0225c863a9aa5153d037c7c027d0f597eccf"
+      },
+      "offset_utf16": 1731,
+      "text": "theorem frame_bounded (k : Nat) {C : List Nat} (hb : Bounded C) :\n    Bounded (frame k C) := by\n  induction k with\n  | zero => simpa only [frame_zero] using hb\n  | succ k ih =>\n    rw [Nat.add_comm, frame_add]\n    intro x hx\n    simp only [frame, rp_succ, rp_zero, List.append_nil, List.mem_append,\n      List.mem_reverse] at hx\n    rcases hx with (h | h) | h\n    · exact tile_bounded 0 _ h\n    · exact ih x (by simpa only [frame, List.mem_append] using h)\n    · exact tile_bounded 0 _ h\n",
+      "pin": {
+        "git_blob": "dbb1e77d9fae0a79ad2aba8efbfa147aa1021881",
+        "bytes": 491,
+        "sha256": "76b802cca2c02e43fa66da9e07e66e95e4324030375e1f504649d985fb697447"
+      }
+    },
+    {
+      "module": "P196.P8UniversalPump.Iteration",
+      "name": "wordIter_add",
+      "source": {
+        "git_blob": "e71a9250008d4d0e4b9ee363dbf43e509d129f2e",
+        "bytes": 9130,
+        "sha256": "23039185951147d8f0950d6d5168113ce092736145e4cb86cc849ca83be76b2c"
+      },
+      "offset_utf16": 1583,
+      "text": "theorem wordIter_add (P : List Nat) (m n : Nat) :\n    wordIter (m + n) P = wordIter n (wordIter m P) := by\n  induction n with\n  | zero => simp only [Nat.add_zero, wordIter]\n  | succ n ih =>\n      rw [show m + (n + 1) = (m + n) + 1 by omega, wordIter, ih]\n      rfl\n",
+      "pin": {
+        "git_blob": "79c55a868aadc29b501719c003f626fe0f7f9600",
+        "bytes": 265,
+        "sha256": "d46820601fa35fbd3bc598b129869d27a04b06d5726246ab7b69a514d60a97e1"
+      }
+    },
+    {
+      "module": "P196.P8UniversalPump.Data",
+      "name": "phase_bounds",
+      "source": {
+        "git_blob": "2a453cf9b65b5460aee41a1e9d92245befadd875",
+        "bytes": 4679,
+        "sha256": "fb294242691b82712fb1031e02710fde8008029ecbda3ceec75256ef1145de63"
+      },
+      "offset_utf16": 3147,
+      "text": "theorem phase_bounds (t : Fin 8) :\n    (cap t).length = 39 ∧ (tile t).length = 20 ∧\n    (cap t).all (fun v => decide (v ≤ 18)) = true ∧\n    (tile t).all (fun v => decide (v ≤ 18)) = true ∧\n    (cap t).any (fun v => decide (v % 2 = 1)) = true := by\n  have h : ∀ t : Fin 8,\n    (cap t).length = 39 ∧ (tile t).length = 20 ∧\n    (cap t).all (fun v => decide (v ≤ 18)) = true ∧\n    (tile t).all (fun v => decide (v ≤ 18)) = true ∧\n    (cap t).any (fun v => decide (v % 2 = 1)) = true := by decide +kernel\n  exact h t\n",
+      "pin": {
+        "git_blob": "fd6e3415cef10c83e9b4f7e0ca2c55b0e4d003d0",
+        "bytes": 538,
+        "sha256": "76d199896415bc6b23a002435147c6f2a61c22fc21eda282d850a962f1b0004f"
+      }
+    },
+    {
+      "module": "P196.P8UniversalPump.Actual",
+      "name": "template",
+      "source": {
+        "git_blob": "fb69bd7849e4a8848d8ffb8394746e9f1a946953",
+        "bytes": 5361,
+        "sha256": "f1494c6b349845bc7ab8b3cae8fb2d7d5c6487f8c5f96a618c757770c845dbe0"
+      },
+      "offset_utf16": 344,
+      "text": "def template (t : Fin 8) (q : Nat) (C : List Nat) : List Nat :=\n  cap t ++ rp (tile t) q ++ C ++ rp (tile t).reverse q ++ (cap t).reverse\n",
+      "pin": {
+        "git_blob": "71a0c0b423ce50e3d489eaf32213ebf0bc7df51c",
+        "bytes": 138,
+        "sha256": "542789b64d47b35313229a9008f89c9540638dd4162e45b1f5dfaff33242ed5b"
+      }
+    },
+    {
+      "module": "P196.LatticeBand.Band",
+      "name": "length_rp",
+      "source": {
+        "git_blob": "91d0e5134442c2d6ef4e3cd2928b71d708206b34",
+        "bytes": 4317,
+        "sha256": "acc3b2e85ea35d6ee18f11f3e396a0219f635f54bf9b1e73309c149770f53730"
+      },
+      "offset_utf16": 813,
+      "text": "theorem length_rp (W : List Nat) : ∀ q, (rp W q).length = W.length * q\n  | 0 => by simp\n  | q + 1 => by\n      simp only [rp_succ, List.length_append, length_rp W q]\n      rw [Nat.mul_succ]; omega\n",
+      "pin": {
+        "git_blob": "186a399385c4fd5db177dae95bdd9725453b882e",
+        "bytes": 198,
+        "sha256": "d716098e43661cc54f69f47b92c2ef3571c70f3c49551dedea06f4cd2959b3df"
+      }
+    },
+    {
+      "module": "P196.P8UniversalPump.Iteration",
+      "name": "phaseIter",
+      "source": {
+        "git_blob": "e71a9250008d4d0e4b9ee363dbf43e509d129f2e",
+        "bytes": 9130,
+        "sha256": "23039185951147d8f0950d6d5168113ce092736145e4cb86cc849ca83be76b2c"
+      },
+      "offset_utf16": 571,
+      "text": "def phaseIter (t : Fin 8) : Nat → Fin 8\n  | 0 => t\n  | n + 1 => nextPhase (phaseIter t n)\n",
+      "pin": {
+        "git_blob": "13172f5c0bab89aaae4a88b17b8dd8212bb06da6",
+        "bytes": 92,
+        "sha256": "9febc22e9a6dcbed952c7675ac5db64145f83ef42a026f9fa31086ad70104173"
+      }
+    },
+    {
+      "module": "P196.P8UniversalPump.Data",
+      "name": "tile",
+      "source": {
+        "git_blob": "2a453cf9b65b5460aee41a1e9d92245befadd875",
+        "bytes": 4679,
+        "sha256": "fb294242691b82712fb1031e02710fde8008029ecbda3ceec75256ef1145de63"
+      },
+      "offset_utf16": 348,
+      "text": "def tile (t : Fin 8) : List Nat := N76AssemblyMod11.outerBands.getD t.val []\n",
+      "pin": {
+        "git_blob": "73221bcb8309c25a47bf8748d0111b95fb1e9d4b",
+        "bytes": 77,
+        "sha256": "a0a3a806b2b38e6a84656f644c40a8a196a5af831f39252016f5560dfc3c48b3"
+      }
+    }
+  ],
+  "literal_phase_binding": {
+    "source": {
+      "git_blob": "c887783d9b123447551d98269b24513e74f18bb8",
+      "bytes": 10221,
+      "sha256": "29400393b6a90517f252774ceb299fe3d5ef3fbfff2627df86bcd4585761de09"
+    },
+    "module": "P196.N76AssemblyMod11.Data",
+    "outerBands": {
+      "offset_utf16": 1515,
+      "text": "def outerBands : List (List Nat) := [\n  [17, 3, 1, 13, 17, 11, 14, 3, 18, 1, 2, 0, 7, 3, 14, 12, 15, 9, 7, 13],\n  [12, 11, 4, 5, 12, 10, 7, 8, 12, 10, 3, 2, 7, 10, 8, 8, 9, 5, 17, 11],\n  [6, 3, 9, 11, 5, 1, 15, 17, 5, 1, 7, 4, 15, 0, 17, 16, 18, 11, 15, 4],\n  [10, 9, 13, 1, 7, 6, 7, 14, 13, 6, 8, 11, 10, 6, 8, 15, 16, 11, 8, 10],\n  [2, 0, 7, 3, 14, 12, 15, 9, 7, 13, 17, 3, 1, 13, 17, 11, 14, 3, 18, 1],\n  [3, 2, 7, 10, 8, 8, 9, 5, 17, 11, 12, 11, 4, 5, 12, 10, 7, 8, 12, 10],\n  [7, 4, 15, 0, 17, 16, 18, 11, 15, 4, 6, 3, 9, 11, 5, 1, 15, 17, 5, 1],\n  [8, 11, 10, 6, 8, 15, 16, 11, 8, 10, 10, 9, 13, 1, 7, 6, 7, 14, 13, 6]]\n\n",
+      "pin": {
+        "git_blob": "d819f23071e881f700731fc273de227ff545ebc8",
+        "bytes": 627,
+        "sha256": "7d20140443e2d74dfdd982279f617d2f75635f9587024f3a2879bb86c09b6b2d"
+      }
+    },
+    "phase_definition_source": {
+      "git_blob": "2a453cf9b65b5460aee41a1e9d92245befadd875",
+      "bytes": 4679,
+      "sha256": "fb294242691b82712fb1031e02710fde8008029ecbda3ceec75256ef1145de63"
+    },
+    "nextPhase": {
+      "offset_utf16": 425,
+      "text": "def nextPhase (t : Fin 8) : Fin 8 := ⟨(t.val + 1) % 8, Nat.mod_lt _ (by decide)⟩\n\n",
+      "pin": {
+        "git_blob": "8906a78c50f58d5038c991a8062298311f339b41",
+        "bytes": 86,
+        "sha256": "1d600bfcad3909c27dc8911db63df353d10db91720046afd03d8db922616fcde"
+      }
+    },
+    "lookup": "(rp (tile (phaseIter 0 1)) 4).getD 27 0 = 8",
+    "proof_status": "Closed decide +kernel in source, unexecuted.",
+    "later_reuse": "Indexed theorem permits k5/i5 with a separately supplied exact cut32 datum; no time45 specialization is claimed."
+  },
+  "static_checks": [
+    {
+      "id": "C01",
+      "pass": true,
+      "description": "Complete selected source identity."
+    },
+    {
+      "id": "C02",
+      "pass": true,
+      "description": "Complete selected audit identity."
+    },
+    {
+      "id": "C03",
+      "pass": true,
+      "description": "Unchanged whole direct Geometry source identity."
+    },
+    {
+      "id": "C04",
+      "pass": true,
+      "description": "Whole original N76 source identity."
+    },
+    {
+      "id": "C05",
+      "pass": true,
+      "description": "Whole original phase-definition source identity."
+    },
+    {
+      "id": "C06",
+      "pass": true,
+      "description": "One exact direct import."
+    },
+    {
+      "id": "C07",
+      "pass": true,
+      "description": "Ten own declarations and two public theorems."
+    },
+    {
+      "id": "C08",
+      "pass": true,
+      "description": "One unexecuted literal lookup expression."
+    },
+    {
+      "id": "C09",
+      "pass": true,
+      "description": "No sorry/admit/native_decide/custom axiom declaration."
+    },
+    {
+      "id": "C10",
+      "pass": true,
+      "description": "Exact canonical names for both private supplier joins."
+    },
+    {
+      "id": "C11",
+      "pass": true,
+      "description": "No private-name term macro in simp/rw lists."
+    },
+    {
+      "id": "C12",
+      "pass": true,
+      "description": "Original flags supply the same coreTimeOK history."
+    },
+    {
+      "id": "C13",
+      "pass": true,
+      "description": "Original epoch shift/run joins and explicit zero-offset normalization."
+    },
+    {
+      "id": "C14",
+      "pass": true,
+      "description": "Append associations are explicitly normalized."
+    },
+    {
+      "id": "C15",
+      "pass": true,
+      "description": "Reference is the original donor word at the stated phase."
+    },
+    {
+      "id": "C16",
+      "pass": true,
+      "description": "Equal earlier prefix and both in-width bounds retained."
+    },
+    {
+      "id": "C17",
+      "pass": true,
+      "description": "Both values and mismatch explicit."
+    },
+    {
+      "id": "C18",
+      "pass": true,
+      "description": "Original symbolic length schedule supplies compact length47."
+    },
+    {
+      "id": "C19",
+      "pass": true,
+      "description": "Time25 public type adds no donor hypothesis."
+    },
+    {
+      "id": "C20",
+      "pass": true,
+      "description": "Two full public types and named axiom audits."
+    },
+    {
+      "id": "C21",
+      "pass": true,
+      "description": "Audit applies all explicit parameters."
+    },
+    {
+      "id": "C22",
+      "pass": true,
+      "description": "Sixteen exact complete consumed original regions."
+    }
+  ],
+  "findings": [
+    "The physical word is original wordIter(8*k+i) of the original template with replaceCore0; the reference is original wordIter i of the periodicDonor template.",
+    "The same80 flags provide coreTimeOK; Geometry epoch_actual and epoch_bounded are reused by exact canonical private names.",
+    "Only initial Bounded C is assumed; existing same-history boundedness propagation supplies the intermediate source.",
+    "The indexed boundary is exactly place(k+1)i; its literal donor value is an explicit indexed hypothesis.",
+    "The reference equality retains phaseIter0 i and original run periodicDonor i; no new lattice stream is introduced.",
+    "Equal earlier prefixes and unequal entries at their shared in-width boundary encode the first mismatch.",
+    "Original length_schedule gives47 at the selected deleting-width phase, hence exact remaining folded length24.",
+    "Time25 uses k3/i1, cut27 and literal donor8; its original word boundary is66+20*q.",
+    "The time25 type retains only initial boundedness, length48, original80flags, actual time25 head6 and q. No return, symmetry, future physicality or historical exclusion is assumed.",
+    "The indexed theorem can serve time45 after its exact donor datum is supplied; no existence is asserted.",
+    "The list-index helpers and head projection expose the new boundary value without reproving factorization, old run transport or the original length schedule.",
+    "Two draft-only tactic cleanups removed a redundant rfl and made an optional closed-index rewrite tolerant of prior definitional reduction; all public headers stayed exact.",
+    "Both full-type examples and named axiom commands are source-only; no imported audit has run.",
+    "The consumed head6 UNSAT computation is not a proof dependency and gives no formal exclusion credit."
+  ],
+  "prepublication": {
+    "draft01": {
+      "git_blob": "ee5e9a33853f77f01b83349de65cb26970555ba3",
+      "bytes": 8863,
+      "sha256": "92b0c4b1719c6648a9f865c0f1fa410a924c51e14943b5a632eee2fd02299076"
+    },
+    "selected": {
+      "git_blob": "468aefce899cd38b5992df1ca7136a5daa23ffd1",
+      "bytes": 8862,
+      "sha256": "e3b50319f377a43ebba778bc25432e69795b25eaabfc7726454aace40e6b5ce6"
+    },
+    "public_type_changed": false,
+    "observed_native_failure": false
+  },
+  "execution": {
+    "compiler_invocations": 0,
+    "kernel_literal_evaluations": 0,
+    "solver_invocations": 0,
+    "encoder_invocations": 0,
+    "old_provider_replays": 0,
+    "branch_or_workflow_actions": 0,
+    "accepted_proof_credit": 0
+  }
+}
