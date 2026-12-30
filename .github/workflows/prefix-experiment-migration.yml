@@ -65,7 +65,9 @@ jobs:
           set -euo pipefail
           base="$(cat "$RUNNER_TEMP/archive-base")"
           if ! git merge-base --is-ancestor "$ARCHIVE_CANDIDATE" HEAD; then
-            git cherry-pick --no-commit "$ARCHIVE_CANDIDATE"
+            archive_parent="$(git cat-file -p "$ARCHIVE_CANDIDATE" | sed -n '2s/^parent //p')"
+            git cat-file -e "$archive_parent^{commit}" || git fetch --no-tags --depth=1 origin "$archive_parent"
+            git diff --binary "$archive_parent" "$ARCHIVE_CANDIDATE" | git apply --index
           fi
           bash "$RUNNER_TEMP/check-repository.sh" "$base" | tee "$RUNNER_TEMP/archive-gates.log"
           if ! git diff --cached --quiet; then
