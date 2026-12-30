@@ -1,0 +1,5 @@
+import P196.Actual196C2BZeroEmittedWindow
+#check @Actual196C2BZeroEmittedWindow.emitted_word_from_same_ng_maps
+#print axioms Actual196C2BZeroEmittedWindow.emitted_word_from_same_ng_maps
+#check @Actual196C2BZeroEmittedWindow.emitted_word_from_outer_and_maps
+#print axioms Actual196C2BZeroEmittedWindow.emitted_word_from_outer_and_maps
