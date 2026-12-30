@@ -1,0 +1,1553 @@
+{
+  "schema": "P196_NATIVE51_READONLY_RECOVERY_COMPLETE_API_V1",
+  "status": "SOURCE_COMPLETE_UNACTIVATED_ROOT_PUBLICATION_REQUIRED",
+  "repository": "taco-jpg/p196-algorithm",
+  "logical_root": "runtime_pending/native51_readonly_recovery",
+  "source": {
+    "pin": {
+      "git_blob": "f29be2ba7b0bdb9a23c85e2f217121f600a99b9d",
+      "bytes": 30384,
+      "sha256": "d61db06e0234bff92658c2999b47eaf21ca9ae81d465d58805725a83b2cd45e7"
+    },
+    "full_source": "#!/usr/bin/env python3\n\"\"\"Read-only custody recovery of Original51; no compiler, provider replay or Git publication.\"\"\"\nimport base64\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path, PurePosixPath\nimport re\nimport stat\nimport subprocess\nimport sys\nimport time\nimport urllib.error\nimport urllib.parse\nimport urllib.request\nimport zipfile\nimport zlib\n\nREPO = \"taco-jpg/p196-algorithm\"\nPLAN_STATUS = \"ROOT_FROZEN_NATIVE51_READONLY_RECOVERY\"\nBRANCH = \"main\"\nRECOVERY_BRANCH = \"main\"\nNATIVE_RUN = 52708410306\nNATIVE_JOB = 163124372550\nNATIVE_HEAD = \"9ab4ff8e11a86fb591b8621ce04f1bf1442573a7\"\nNATIVE_WORKFLOW_ID = 472486473\nNATIVE_WORKFLOW_PATH = \".github/workflows/research-494839-native311-once.yml\"\nNATIVE_ATTEMPT = 1\nNATIVE_RUN_CONCLUSION = \"failure\"\nNATIVE_JOB_CONCLUSION = \"failure\"\nARTIFACT_ID = 18223715820\nARTIFACT_NAME = \"p196-494839-native311-52708410306-1\"\nARTIFACT_BYTES = 10829011\nARTIFACT_SHA256 = \"82072ad2c1966385fed2a04e928543ca544581b2f3569d9cae9cb3bbdd46b8cd\"\nCONTROL_DIR = \"research/checkpoints/494839-native51-readonly-recovery\"\nSCRIPT_PATH = CONTROL_DIR + \"/recover_original51.py\"\nACTIVATION_PATH = CONTROL_DIR + \"/ACTIVATE.json\"\nEXPORT_WORKFLOW = \"P196 494839 Original51 read-only recovery\"\nEXPORT_WORKFLOW_PATH = \".github/workflows/research-494839-native51-readonly-recovery.yml\"\nCHECKPOINT = \"research/checkpoints/494839-native51-evidence-\" + str(NATIVE_RUN)\nAPI = \"https://api.github.com\"\nMAX_ENTRIES = 10000\nMAX_MEMBER_BYTES = 128 * 1024 * 1024\nMAX_TOTAL_BYTES = 1024 * 1024 * 1024\nMAX_LOG_BYTES = 2750000\nMAX_SELECTED_RAW_BYTES = 1000000\nROOT = Path(os.environ[\"GITHUB_WORKSPACE\"]).resolve()\nOUT = Path(os.environ[\"RUNNER_TEMP\"]).resolve() / \"p196-native51-readonly-recovery\"\nBUNDLE = OUT / \"bundle\"\nTOKEN = os.environ.get(\"GITHUB_TOKEN\", \"\")\nEVENTS = []\nZIP_MEMBERS = {}\nHEX40 = re.compile(r\"^[0-9a-f]{40}$\")\n\nclass EvidenceError(RuntimeError):\n    pass\n\ndef require(condition, message):\n    if not condition:\n        raise EvidenceError(message)\n\n\ndef sha256(data):\n    return hashlib.sha256(data).hexdigest()\n\n\ndef dump(path, value):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    path.write_text(json.dumps(value, indent=2, sort_keys=True) + \"\\n\", encoding=\"utf-8\")\n\n\ndef safe_headers(headers):\n    keys = (\"Content-Length\", \"X-RateLimit-Limit\", \"X-RateLimit-Remaining\",\n            \"X-RateLimit-Reset\", \"X-RateLimit-Resource\", \"Retry-After\",\n            \"X-GitHub-Request-Id\")\n    return {k: headers[k] for k in keys if headers.get(k) is not None}\n\n\ndef allowed_download_host(host):\n    return (host == \"api.github.com\" or host == \"github.com\"\n            or host.endswith(\".github.com\")\n            or host.endswith(\".githubusercontent.com\")\n            or host.endswith(\".blob.core.windows.net\")\n            or host.endswith(\".amazonaws.com\"))\n\nclass RestrictedRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, request, response, code, message, headers, newurl):\n        u = urllib.parse.urlparse(newurl)\n        require(u.scheme == \"https\" and u.hostname and not u.username\n                and not u.password and allowed_download_host(u.hostname),\n                \"Rejected download redirect host or scheme\")\n        redirected = super().redirect_request(request, response, code, message, headers, newurl)\n        if redirected is not None and u.hostname != \"api.github.com\":\n            redirected.remove_header(\"Authorization\")\n        return redirected\n\nOPENER = urllib.request.build_opener(RestrictedRedirect())\n\n\n\ndef download(endpoint, destination, max_bytes):\n    allowed = {\n        \"/repos/\" + REPO + \"/actions/runs/\" + str(NATIVE_RUN),\n        \"/repos/\" + REPO + \"/actions/jobs/\" + str(NATIVE_JOB),\n        \"/repos/\" + REPO + \"/actions/artifacts/\" + str(ARTIFACT_ID),\n        \"/repos/\" + REPO + \"/actions/artifacts/\" + str(ARTIFACT_ID) + \"/zip\",\n    }\n    require(endpoint in allowed, \"Only four frozen read-only API endpoints are allowed\")\n    request = urllib.request.Request(API + endpoint, headers={\n        \"Authorization\": \"Bearer \" + TOKEN,\n        \"Accept\": \"application/vnd.github+json\",\n        \"X-GitHub-Api-Version\": \"2022-11-28\",\n        \"User-Agent\": \"p196-evidence-export\",\n    })\n    destination.parent.mkdir(parents=True, exist_ok=True)\n    part = destination.with_name(destination.name + \".part\")\n    started = time.monotonic()\n    try:\n        with OPENER.open(request, timeout=60) as response:\n            require(response.status == 200, \"Unexpected API/download response status\")\n            digest = hashlib.sha256()\n            size = 0\n            with part.open(\"xb\") as out:\n                while True:\n                    chunk = response.read(1024 * 1024)\n                    if not chunk:\n                        break\n                    size += len(chunk)\n                    require(size <= max_bytes, \"Download exceeds its frozen byte limit\")\n                    digest.update(chunk)\n                    out.write(chunk)\n            EVENTS.append({\"endpoint\": endpoint, \"status\": response.status,\n                           \"headers\": safe_headers(response.headers),\n                           \"bytes\": size, \"elapsed_seconds\": time.monotonic() - started})\n        part.replace(destination)\n        return {\"bytes\": size, \"sha256\": digest.hexdigest()}\n    except urllib.error.HTTPError as error:\n        api_message = None\n        try:\n            body = error.read(8193)\n            value = json.loads(body) if len(body) <= 8192 else {}\n            if isinstance(value, dict) and isinstance(value.get(\"message\"), str):\n                api_message = \" \".join(value[\"message\"].split())\n                if TOKEN:\n                    api_message = api_message.replace(TOKEN, \"[REDACTED]\")\n                api_message = api_message[:512]\n        except Exception:\n            pass\n        EVENTS.append({\"endpoint\": endpoint, \"status\": error.code,\n                       \"headers\": safe_headers(error.headers),\n                       \"api_message\": api_message,\n                       \"elapsed_seconds\": time.monotonic() - started})\n        raise EvidenceError(\"GitHub HTTP failure at frozen endpoint: \" + endpoint\n                            + \" (status \" + str(error.code) + \")\") from None\n    except urllib.error.URLError:\n        raise EvidenceError(\"Transport failure at frozen endpoint: \" + endpoint) from None\n\n\ndef api_json(endpoint, filename):\n    path = BUNDLE / \"metadata\" / filename\n    download(endpoint, path, 4 * 1024 * 1024)\n    return json.loads(path.read_bytes())\n\n\ndef extract_originals(archive):\n    destination = BUNDLE / \"originals\"\n    destination.mkdir()\n    seen = set()\n    total = 0\n    with zipfile.ZipFile(archive, \"r\") as zipped:\n        entries = zipped.infolist()\n        require(0 < len(entries) <= MAX_ENTRIES, \"Unexpected ZIP entry count\")\n        for entry in entries:\n            name = entry.filename\n            require(name and \"\\\\\" not in name and not any(ord(c) < 32 for c in name),\n                    \"Unsafe ZIP member spelling\")\n            path = PurePosixPath(name)\n            require(not path.is_absolute() and not name.startswith(\"/\"),\n                    \"Absolute ZIP member rejected\")\n            parts = name[:-1].split(\"/\") if entry.is_dir() else name.split(\"/\")\n            require(all(part and part not in (\".\", \"..\") and \":\" not in part\n                        and part.lower() != \".git\" for part in parts),\n                    \"Unsafe ZIP member path\")\n            canonical = \"/\".join(parts)\n            require(canonical not in seen, \"Duplicate ZIP member path\")\n            seen.add(canonical)\n            require(not entry.flag_bits & 1, \"Encrypted ZIP member rejected\")\n            require(entry.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED),\n                    \"Unsupported ZIP compression\")\n            mode = entry.external_attr >> 16\n            kind = stat.S_IFMT(mode)\n            require(kind in (0, stat.S_IFREG, stat.S_IFDIR),\n                    \"ZIP links or special files rejected\")\n            require(entry.file_size <= MAX_MEMBER_BYTES, \"ZIP member exceeds byte limit\")\n            total += entry.file_size\n            require(total <= MAX_TOTAL_BYTES, \"ZIP total exceeds byte limit\")\n            target = destination.joinpath(*parts)\n            require(target.resolve().is_relative_to(destination.resolve()),\n                    \"ZIP destination escaped extraction root\")\n            if entry.is_dir():\n                require(kind in (0, stat.S_IFDIR) and entry.file_size == 0,\n                        \"Directory ZIP metadata mismatch\")\n                target.mkdir(parents=True, exist_ok=True)\n                continue\n            require(kind in (0, stat.S_IFREG), \"File ZIP metadata mismatch\")\n            target.parent.mkdir(parents=True, exist_ok=True)\n            actual_size = 0\n            with zipped.open(entry, \"r\") as incoming, target.open(\"xb\") as output:\n                while True:\n                    chunk = incoming.read(1024 * 1024)\n                    if not chunk:\n                        break\n                    actual_size += len(chunk)\n                    require(actual_size <= entry.file_size, \"ZIP member expanded beyond declared size\")\n                    output.write(chunk)\n            require(actual_size == entry.file_size, \"ZIP member size mismatch\")\n            os.chmod(target, 0o755 if mode & 0o111 else 0o644)\n            ZIP_MEMBERS[\"originals/\" + canonical] = {\n                \"original_zip_name\": name, \"declared_bytes\": entry.file_size,\n                \"crc32\": format(entry.CRC, \"08x\"), \"original_unix_mode\": mode,\n                \"compression\": entry.compress_type,\n            }\n    require(ZIP_MEMBERS, \"Artifact contains no original files\")\n    return len(ZIP_MEMBERS), total\n\n\ndef file_record(path):\n    size = path.stat().st_size\n    digest = hashlib.sha256()\n    blob = hashlib.sha1((\"blob \" + str(size) + \"\\0\").encode(\"ascii\"))\n    with path.open(\"rb\") as incoming:\n        while True:\n            chunk = incoming.read(1024 * 1024)\n            if not chunk:\n                break\n            digest.update(chunk)\n            blob.update(chunk)\n    relative = path.relative_to(BUNDLE).as_posix()\n    row = {\"path\": relative, \"bytes\": size, \"sha256\": digest.hexdigest(),\n           \"git_blob\": blob.hexdigest(),\n           \"git_mode\": \"100755\" if path.stat().st_mode & 0o111 else \"100644\"}\n    if relative in ZIP_MEMBERS:\n        row[\"zip_member\"] = ZIP_MEMBERS[relative]\n    return row\n\n\ndef byte_pin(data):\n    return {\"bytes\": len(data), \"sha256\": sha256(data),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(data)).encode(\"ascii\") + b\"\\0\" + data).hexdigest()}\n\ndef check_pin(data, pin, label):\n    actual = byte_pin(data)\n    require(all(pin.get(key) == actual[key] for key in (\"bytes\", \"sha256\", \"git_blob\")),\n            label + \" byte identity\")\n    return actual\n\ndef readonly_git(args):\n    require(args and args[0] in (\"rev-parse\", \"show\", \"status\", \"diff-tree\"),\n            \"Only local read-only Git commands are allowed\")\n    env = dict(os.environ)\n    for key in (\"GITHUB_TOKEN\", \"GH_TOKEN\"):\n        env.pop(key, None)\n    env[\"GIT_NO_LAZY_FETCH\"] = \"1\"\n    env[\"GIT_NO_REPLACE_OBJECTS\"] = \"1\"\n    env[\"GIT_TERMINAL_PROMPT\"] = \"0\"\n    env[\"GIT_OPTIONAL_LOCKS\"] = \"0\"\n    result = subprocess.run([\"git\", \"--no-replace-objects\", *args],\n        cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,\n        timeout=20, check=False)\n    require(result.returncode == 0, \"Local read-only Git identity check failed\")\n    return result.stdout.decode(\"utf-8\").strip()\n\ndef validate_preparation():\n    require(PLAN_STATUS == \"ROOT_FROZEN_NATIVE51_READONLY_RECOVERY\",\n            \"Original51 recovery remains an unactivated preparation\")\n    require(type(NATIVE_RUN) is int and NATIVE_RUN > 0 and\n            type(NATIVE_JOB) is int and NATIVE_JOB > 0 and\n            type(ARTIFACT_ID) is int and ARTIFACT_ID > 0 and\n            type(ARTIFACT_BYTES) is int and ARTIFACT_BYTES > 0,\n            \"Root must freeze exact positive original run/job/artifact identities\")\n    require(isinstance(NATIVE_HEAD, str) and HEX40.fullmatch(NATIVE_HEAD),\n            \"Root must freeze the exact original51 activation head\")\n    require(isinstance(ARTIFACT_NAME, str) and ARTIFACT_NAME and\n            isinstance(ARTIFACT_SHA256, str) and\n            re.fullmatch(r\"[0-9a-f]{64}\", ARTIFACT_SHA256),\n            \"Root must freeze the exact original artifact name and SHA256\")\n    terminal = (\"success\", \"failure\", \"cancelled\", \"timed_out\", \"action_required\",\n                \"neutral\", \"skipped\", \"stale\", \"startup_failure\")\n    require(NATIVE_RUN_CONCLUSION in terminal and NATIVE_JOB_CONCLUSION in terminal,\n            \"Root must freeze the observed original terminal dispositions\")\n\n\ndef validate_activation():\n    validate_preparation()\n    require(TOKEN, \"Missing dedicated read-only workflow token\")\n    require(os.environ.get(\"GITHUB_REPOSITORY\") == REPO, \"Recovery repository mismatch\")\n    require(os.environ.get(\"GITHUB_REF\") == \"refs/heads/\" + RECOVERY_BRANCH,\n            \"Recovery must run on the separately authorized main branch\")\n    require(os.environ.get(\"GITHUB_EVENT_NAME\") == \"push\", \"Recovery is push-only\")\n    require(os.environ.get(\"GITHUB_RUN_ATTEMPT\") == \"1\", \"Recovery attempt must be one\")\n    require(os.environ.get(\"GITHUB_WORKFLOW\") == EXPORT_WORKFLOW and\n            os.environ.get(\"GITHUB_WORKFLOW_REF\") ==\n                REPO + \"/\" + EXPORT_WORKFLOW_PATH + \"@refs/heads/\" + RECOVERY_BRANCH and\n            os.environ.get(\"GITHUB_WORKFLOW_SHA\") == os.environ.get(\"GITHUB_SHA\"),\n            \"Exact separate recovery workflow and same-push revision\")\n    head = os.environ.get(\"GITHUB_SHA\", \"\")\n    require(HEX40.fullmatch(head), \"Invalid recovery activation head\")\n    require(readonly_git([\"rev-parse\", \"HEAD\"]) == head, \"Checkout identity mismatch\")\n    require(readonly_git([\"status\", \"--porcelain\"]) == \"\", \"Checkout must start clean\")\n    activation_bytes = (ROOT / ACTIVATION_PATH).read_bytes()\n    activation = json.loads(activation_bytes)\n    require(activation.get(\"schema\") == \"P196_NATIVE51_READONLY_RECOVERY_ACTIVATION_V1\" and\n            activation.get(\"status\") == \"ROOT_REVIEWED_READONLY_RECOVERY_ACTIVATION\" and\n            activation.get(\"root_authorized_evidence_only\") is True,\n            \"Recovery activation is still an unapproved placeholder\")\n    require(activation.get(\"recovery_branch\") == RECOVERY_BRANCH and\n            activation.get(\"original_branch\") == BRANCH,\n            \"Current recovery branch and immutable native branch are separate\")\n    parent = activation.get(\"expected_stage_parent\", \"\")\n    require(isinstance(parent, str) and HEX40.fullmatch(parent),\n            \"Root must freeze one exact stage parent\")\n    require(readonly_git([\"show\", \"-s\", \"--format=%P\", head]).split() == [parent],\n            \"Recovery activation must have the exact single prepared parent\")\n    require(readonly_git([\"diff-tree\", \"--no-commit-id\", \"--name-only\", \"-r\", head]).splitlines()\n            == [ACTIVATION_PATH], \"Only the dedicated recovery selector may change\")\n    expected = {\"native_run_id\": NATIVE_RUN, \"native_job_id\": NATIVE_JOB,\n        \"native_head\": NATIVE_HEAD, \"native_attempt\": NATIVE_ATTEMPT,\n        \"artifact_id\": ARTIFACT_ID, \"artifact_bytes\": ARTIFACT_BYTES,\n        \"artifact_sha256\": ARTIFACT_SHA256,\n        \"native_run_number\": 51, \"native_workflow_id\": NATIVE_WORKFLOW_ID,\n        \"native_workflow_path\": NATIVE_WORKFLOW_PATH, \"native_job_name\": \"originals\",\n        \"native_run_conclusion\": NATIVE_RUN_CONCLUSION,\n        \"native_job_conclusion\": NATIVE_JOB_CONCLUSION,\n        \"artifact_name\": ARTIFACT_NAME}\n    require(activation.get(\"original\") == expected, \"Frozen original51 identity mismatch\")\n    check_pin((ROOT / SCRIPT_PATH).read_bytes(), activation[\"script_pin\"],\n              \"Reviewed recovery script\")\n    check_pin((ROOT / EXPORT_WORKFLOW_PATH).read_bytes(), activation[\"workflow_pin\"],\n              \"Reviewed recovery workflow\")\n    selector = activation[\"selector\"]\n    require(isinstance(selector, dict) and selector.get(\"kind\") in (\"metadata_receipts\", \"paths\"),\n            \"Only metadata-first or exact file-range selectors are supported\")\n    if selector[\"kind\"] == \"metadata_receipts\":\n        require(set(selector) == {\"kind\"}, \"Metadata-first selector has no arbitrary path inputs\")\n    else:\n        require(set(selector) == {\"kind\", \"files\"} and\n                isinstance(selector[\"files\"], list) and 1 <= len(selector[\"files\"]) <= 16,\n                \"Bounded explicit subsequent selector\")\n    dump(BUNDLE / \"metadata\" / \"recovery_activation.json\", activation)\n    return head, parent, selector\n\ndef verify_native_metadata():\n    run = api_json(\"/repos/\" + REPO + \"/actions/runs/\" + str(NATIVE_RUN), \"native_run.json\")\n    require(run.get(\"id\") == NATIVE_RUN and run.get(\"run_number\") == 51 and\n            run.get(\"run_attempt\") == NATIVE_ATTEMPT, \"Native run/number/attempt mismatch\")\n    require(run.get(\"status\") == \"completed\" and run.get(\"conclusion\") == NATIVE_RUN_CONCLUSION,\n            \"Original51 does not match its exact frozen terminal disposition\")\n    require(run.get(\"head_sha\") == NATIVE_HEAD and run.get(\"head_branch\") == BRANCH and\n            run.get(\"event\") == \"push\", \"Original native head/branch/event mismatch\")\n    require(run.get(\"workflow_id\") == NATIVE_WORKFLOW_ID and\n            run.get(\"path\") == NATIVE_WORKFLOW_PATH, \"Original native workflow mismatch\")\n    require(run.get(\"repository\", {}).get(\"full_name\") == REPO and\n            run.get(\"head_repository\", {}).get(\"full_name\") == REPO,\n            \"Original native repository mismatch\")\n    job = api_json(\"/repos/\" + REPO + \"/actions/jobs/\" + str(NATIVE_JOB), \"native_job.json\")\n    require(job.get(\"id\") == NATIVE_JOB and job.get(\"run_id\") == NATIVE_RUN and\n            job.get(\"head_sha\") == NATIVE_HEAD and job.get(\"status\") == \"completed\" and\n            job.get(\"conclusion\") == NATIVE_JOB_CONCLUSION and job.get(\"name\") == \"originals\",\n            \"Original native job identity or terminal disposition mismatch\")\n    if \"run_attempt\" in job:\n        require(job[\"run_attempt\"] == NATIVE_ATTEMPT, \"Original job attempt mismatch\")\n    normalized = {key: job[key] for key in\n                  (\"id\", \"name\", \"status\", \"conclusion\", \"run_id\", \"logs_url\", \"steps\")\n                  if key in job}\n    dump(BUNDLE / \"metadata\" / \"native_job_normalized.json\", normalized)\n    artifact = api_json(\"/repos/\" + REPO + \"/actions/artifacts/\" + str(ARTIFACT_ID),\n                        \"original_artifact.json\")\n    require(artifact.get(\"id\") == ARTIFACT_ID and artifact.get(\"name\") == ARTIFACT_NAME and\n            artifact.get(\"size_in_bytes\") == ARTIFACT_BYTES and\n            artifact.get(\"digest\") == \"sha256:\" + ARTIFACT_SHA256 and\n            artifact.get(\"expired\") is False, \"Original artifact identity/digest/expiry mismatch\")\n    owner = artifact.get(\"workflow_run\", {})\n    require(owner.get(\"id\") == NATIVE_RUN and owner.get(\"head_sha\") == NATIVE_HEAD and\n            owner.get(\"head_branch\") == BRANCH and\n            owner.get(\"repository_id\") == run[\"repository\"][\"id\"] and\n            owner.get(\"head_repository_id\") == run[\"head_repository\"][\"id\"],\n            \"Original artifact owner mismatch\")\n    return run, job, artifact\n\ndef original_record_presence():\n    paths = sorted(ZIP_MEMBERS)\n    families = {\n        \"consumption_markers\": r\"originals/source_\\d+/SOURCE_CONSUMED\\.json\",\n        \"receipts\": r\"originals/source_\\d+/RECEIPT\\.json\",\n        \"explicit_uninvoked_records\": r\"originals/source_\\d+/UNINVOKED\\.json\",\n        \"installed_supplier_records\": r\"originals/source_\\d+/INSTALLED_SUPPLIER\\.json\",\n        \"source_stdout\": r\"originals/source_\\d+/STDOUT\\.txt\",\n        \"source_stderr\": r\"originals/source_\\d+/STDERR\\.txt\",\n    }\n    selected = {key: [path for path in paths if re.fullmatch(pattern, path)]\n                for key, pattern in families.items()}\n    failures = [path for path in paths\n                if PurePosixPath(path).name.upper().endswith(\"FAILURE.JSON\")]\n    batches = [path for path in paths\n               if PurePosixPath(path).name == \"BATCH_RECEIPT.json\"]\n    return {\"schema\": \"P196_NATIVE51_ORIGINAL_RECORD_PRESENCE_V1\",\n            \"basis\": \"Exact original ZIP member names only\",\n            \"native_run\": NATIVE_RUN, \"original_file_count\": len(paths),\n            \"counts\": {key: len(value) for key, value in selected.items()},\n            \"paths\": selected, \"failure_paths\": failures, \"batch_paths\": batches,\n            \"source_dispositions\": \"NOT_ASSESSED\",\n            \"missing_records_are_not_zero_execution_evidence\": True,\n            \"original_batch_synthesized\": False,\n            \"compiler_or_provider_invocations_by_recovery\": 0}\n\n\ndef cloud_lines(path, data, extra=None):\n    compressed = zlib.compress(data, 9)\n    encoded = base64.b64encode(compressed).decode(\"ascii\")\n    parts = [encoded[i:i+12000] for i in range(0, len(encoded), 12000)]\n    header = {\"path\": path, **byte_pin(data), \"zlib_bytes\": len(compressed),\n              \"zlib_sha256\": sha256(compressed), \"parts\": len(parts)}\n    if extra is not None:\n        header[\"range_source\"] = extra\n    lines = [\"P196_CLOUD_FILE \" + json.dumps(header, sort_keys=True)]\n    lines.extend(\"P196_CLOUD_CHUNK \" + json.dumps(\n        {\"path\": path, \"index\": i, \"data\": value}, sort_keys=True)\n        for i, value in enumerate(parts))\n    return lines\n\ndef emit_selected(selector, index):\n    records = {row[\"path\"]: row for row in index[\"files\"]}\n    index_path = BUNDLE / \"FILE_INDEX.json\"\n    records[\"FILE_INDEX.json\"] = file_record(index_path)\n    jobs = []\n    deferred = []\n    if selector[\"kind\"] == \"metadata_receipts\":\n        failure_paths = sorted(path for path in records\n            if path.startswith(\"originals/\") and\n            PurePosixPath(path).name.upper().endswith(\"FAILURE.JSON\"))\n        first = [\"FILE_INDEX.json\"] + failure_paths + [\n                 \"ORIGINAL_RECORD_PRESENCE.json\", \"originals/BATCH_RECEIPT.json\",\n                 \"metadata/native_run.json\", \"metadata/native_job.json\",\n                 \"metadata/native_job_normalized.json\", \"metadata/original_artifact.json\",\n                 \"metadata/recovery_activation.json\", \"EVIDENCE_EXPORT.json\",\n                 \"originals/AUTHORIZATION.json\", \"originals/RUNTIME.json\",\n                 \"originals/OFFICIAL_SDK_IMPORTS.json\"]\n        source_meta = sorted(path for path in records if\n            re.fullmatch(r\"originals/source_\\d+/(SOURCE_CONSUMED|RECEIPT|UNINVOKED|INSTALLED_SUPPLIER)\\.json\",\n                         path))\n        streams = sorted(path for path in records if\n            re.fullmatch(r\"originals/source_\\d+/(STDOUT|STDERR)\\.txt\", path))\n        last = [\"originals/RESTORE_MANIFEST.json\", \"originals/RESTORE_RECEIPT.json\",\n                \"originals/CUMULATIVE_CONSUMPTION.json\"]\n        seen = set()\n        for path in first + source_meta + last + streams:\n            if path in records and path not in seen:\n                seen.add(path)\n                jobs.append((path, (BUNDLE / path).read_bytes(), None))\n    else:\n        seen = set()\n        for number, item in enumerate(selector[\"files\"]):\n            require(isinstance(item, dict) and\n                    set(item) == {\"path\", \"expected_source\", \"offset\", \"length\"},\n                    \"Exact subsequent range-selector fields\")\n            path = item[\"path\"]\n            require(isinstance(path, str) and path in records,\n                    \"Requested evidence file must occur in the exact captured index\")\n            record = records[path]\n            require(all(item[\"expected_source\"].get(key) == record[key]\n                        for key in (\"bytes\", \"sha256\", \"git_blob\")),\n                    \"Requested file is bound to its original whole-file identity\")\n            offset, length = item[\"offset\"], item[\"length\"]\n            require(type(offset) is int and type(length) is int and\n                    0 <= offset <= record[\"bytes\"] and\n                    0 <= length <= MAX_SELECTED_RAW_BYTES and\n                    offset + length <= record[\"bytes\"] and\n                    (length > 0 or record[\"bytes\"] == offset == 0),\n                    \"Bounded exact file range\")\n            identity = (path, offset, length)\n            require(identity not in seen, \"Duplicate requested range\")\n            seen.add(identity)\n            with (BUNDLE / path).open(\"rb\") as incoming:\n                incoming.seek(offset)\n                data = incoming.read(length)\n            require(len(data) == length, \"Complete requested byte range\")\n            if offset == 0 and length == record[\"bytes\"]:\n                emitted_path, extra = path, None\n            else:\n                emitted_path = \"selected_chunks/chunk_%02d.bin\" % number\n                extra = {\"path\": path, \"whole_source\": {\n                    key: record[key] for key in (\"bytes\", \"sha256\", \"git_blob\")},\n                    \"offset\": offset, \"length\": length}\n            jobs.append((emitted_path, data, extra))\n    selected = []\n    payloads = []\n    used = 0\n    budget = MAX_LOG_BYTES - 32000\n    for path, data, extra in jobs:\n        lines = cloud_lines(path, data, extra)\n        size = sum(len(line.encode(\"utf-8\")) + 1 for line in lines)\n        if used + size > budget:\n            if selector[\"kind\"] == \"paths\":\n                raise EvidenceError(\"Requested ranges exceed the fixed log budget; use a smaller explicit selector\")\n            deferred.append({\"path\": path, \"source\": byte_pin(data), \"encoded_log_bytes\": size})\n            continue\n        selected.append({\"path\": path, \"payload\": byte_pin(data), \"range_source\": extra,\n                         \"encoded_log_bytes\": size})\n        payloads.append(lines)\n        used += size\n    require(bool(selected), \"Recovery selector must emit at least one exact file or range\")\n    if selector[\"kind\"] == \"metadata_receipts\":\n        require(selected[0][\"path\"] == \"FILE_INDEX.json\",\n                \"Metadata-first recovery must begin with its complete file index\")\n    selection = {\"schema\": \"P196_NATIVE51_READONLY_LOG_SELECTION_V1\",\n        \"selector\": selector, \"emitted\": selected, \"deferred\": deferred,\n        \"encoded_file_log_bytes\": used, \"script_log_byte_limit\": MAX_LOG_BYTES,\n        \"original_files_modified\": False, \"compiler_invocations\": 0,\n        \"all_original_bytes_preserved_in_uploaded_bundle\": True}\n    dump(OUT / \"LOG_SELECTION.json\", selection)\n    for lines in payloads:\n        for line in lines:\n            print(line, flush=True)\n    return selection\n\ndef main():\n    OUT.mkdir(parents=True, exist_ok=False)\n    BUNDLE.mkdir()\n    head, parent, selector = validate_activation()\n    run, job, artifact = verify_native_metadata()\n    archive = BUNDLE / \"original_artifact.zip\"\n    downloaded = download(\"/repos/\" + REPO + \"/actions/artifacts/\" +\n                          str(ARTIFACT_ID) + \"/zip\", archive, ARTIFACT_BYTES)\n    require(downloaded == {\"bytes\": ARTIFACT_BYTES, \"sha256\": ARTIFACT_SHA256},\n            \"Original artifact ZIP does not match its frozen whole-byte digest\")\n    original_count, original_bytes = extract_originals(archive)\n    dump(BUNDLE / \"ORIGINAL_RECORD_PRESENCE.json\", original_record_presence())\n    capture = {\"schema\": \"p196.native-original-evidence-export.v1\",\n        \"status\": \"EVIDENCE_ONLY_NO_MATHEMATICAL_ADOPTION\",\n        \"repository\": REPO, \"branch\": BRANCH, \"recovery_branch\": RECOVERY_BRANCH,\n        \"recovery_head\": head, \"recovery_stage_parent\": parent,\n        \"native_run_id\": NATIVE_RUN, \"native_job_id\": NATIVE_JOB,\n        \"native_head\": NATIVE_HEAD, \"native_attempt\": NATIVE_ATTEMPT,\n        \"artifact_id\": ARTIFACT_ID, \"artifact\": byte_pin(archive.read_bytes()),\n        \"artifact_zip_downloaded\": True, \"original_file_count\": original_count,\n        \"original_uncompressed_bytes\": original_bytes,\n        \"compiler_or_provider_invocations\": 0, \"source_dispositions\": \"NOT_ASSESSED\",\n        \"repository_writes\": 0, \"native_workflow_mutations\": 0,\n        \"automatic_retry\": False, \"log_selector\": selector}\n    dump(BUNDLE / \"EVIDENCE_EXPORT.json\", capture)\n    rows = [file_record(path) for path in sorted(BUNDLE.rglob(\"*\")) if path.is_file()]\n    index = {\"schema\": \"p196.evidence-file-sha-index.v1\", \"root\": CHECKPOINT,\n        \"files\": rows, \"file_count\": len(rows),\n        \"original_file_count\": original_count, \"original_uncompressed_bytes\": original_bytes,\n        \"artifact_zip_downloaded\": True, \"source_dispositions\": \"NOT_ASSESSED\"}\n    dump(BUNDLE / \"FILE_INDEX.json\", index)\n    selected = emit_selected(selector, index)\n    summary = {\"status\": \"EXACT_ORIGINAL_BYTES_PRESERVED\",\n        \"native_run\": NATIVE_RUN, \"native_job\": NATIVE_JOB, \"artifact_id\": ARTIFACT_ID,\n        \"artifact_bytes\": ARTIFACT_BYTES, \"artifact_sha256\": ARTIFACT_SHA256,\n        \"file_index\": file_record(BUNDLE / \"FILE_INDEX.json\"),\n        \"original_files\": original_count, \"original_uncompressed_bytes\": original_bytes,\n        \"emitted_files_or_ranges\": len(selected[\"emitted\"]),\n        \"deferred_files\": len(selected[\"deferred\"]),\n        \"encoded_file_log_bytes\": selected[\"encoded_file_log_bytes\"],\n        \"source_dispositions\": \"NOT_ASSESSED\", \"compiler_or_provider_invocations\": 0,\n        \"repository_writes\": 0}\n    dump(OUT / \"SUMMARY.json\", summary)\n    print(\"P196_EVIDENCE_SUMMARY \" + json.dumps(summary, sort_keys=True), flush=True)\n    return 0\n\nif __name__ == \"__main__\":\n    try:\n        result = main()\n    except Exception as error:\n        OUT.mkdir(parents=True, exist_ok=True)\n        failure = {\"status\": \"RECOVERY_FAILED_CLOSED\", \"error_type\": type(error).__name__,\n            \"message\": str(error) if isinstance(error, EvidenceError) else\n                \"Read-only recovery stopped; preserve exact evidence and transport headers.\",\n            \"transport_events\": EVENTS, \"automatic_retry\": False,\n            \"native_run\": NATIVE_RUN, \"compiler_or_provider_invocations\": 0,\n            \"repository_writes\": 0, \"source_dispositions\": \"NOT_ASSESSED\"}\n        dump(OUT / \"FAILURE.json\", failure)\n        print(\"P196_EVIDENCE_FAILURE \" + json.dumps(failure, sort_keys=True), flush=True)\n        result = 1\n    finally:\n        OUT.mkdir(parents=True, exist_ok=True)\n        dump(OUT / \"TRANSPORT_EVENTS.json\", EVENTS)\n    sys.exit(result)\n"
+  },
+  "workflow": {
+    "pin": {
+      "git_blob": "bf9ca6b2089b7e435161a088d82ded9d99a2793a",
+      "bytes": 1195,
+      "sha256": "12a67b44faf69f4d5af75f041136090f8ce180d79ba644b27e5744ce5bf139ca"
+    },
+    "full_source": "name: P196 494839 Original51 read-only recovery\non:\n  push:\n    branches: [main]\n    paths:\n      - research/checkpoints/494839-native51-readonly-recovery/ACTIVATE.json\npermissions:\n  contents: read\n  actions: read\nconcurrency:\n  group: p196-494839-native51-readonly-recovery\n  cancel-in-progress: false\njobs:\n  recover:\n    if: github.run_attempt == 1\n    runs-on: ubuntu-24.04\n    timeout-minutes: 25\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 2\n          persist-credentials: false\n      - name: Preserve exact Original51 bytes and emit the reviewed bounded selector\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n        run: python3 research/checkpoints/494839-native51-readonly-recovery/recover_original51.py\n      - name: Preserve the original ZIP, decoded files, metadata, index and transport events\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: p196-native51-readonly-recovery-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/p196-native51-readonly-recovery\n          if-no-files-found: warn\n          include-hidden-files: true\n          retention-days: 30\n"
+  },
+  "parent_source": {
+    "pin": {
+      "git_blob": "2718950b854f99d8026203c70b06f3d71dbe96ff",
+      "bytes": 30383,
+      "sha256": "ef06c90e03ceb313da12ad5605ccb1c99b9c5eeb61f369cddda73f1a406b22e5"
+    },
+    "full_source": "#!/usr/bin/env python3\n\"\"\"Read-only custody recovery of Original50; no compiler, provider replay or Git publication.\"\"\"\nimport base64\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path, PurePosixPath\nimport re\nimport stat\nimport subprocess\nimport sys\nimport time\nimport urllib.error\nimport urllib.parse\nimport urllib.request\nimport zipfile\nimport zlib\n\nREPO = \"taco-jpg/p196-algorithm\"\nPLAN_STATUS = \"ROOT_FROZEN_NATIVE50_READONLY_RECOVERY\"\nBRANCH = \"main\"\nRECOVERY_BRANCH = \"main\"\nNATIVE_RUN = 52701461618\nNATIVE_JOB = 163101623499\nNATIVE_HEAD = \"408dab350c048dd41ca70a3166835ae597fffa8c\"\nNATIVE_WORKFLOW_ID = 472486473\nNATIVE_WORKFLOW_PATH = \".github/workflows/research-494839-native311-once.yml\"\nNATIVE_ATTEMPT = 1\nNATIVE_RUN_CONCLUSION = \"failure\"\nNATIVE_JOB_CONCLUSION = \"failure\"\nARTIFACT_ID = 18219864121\nARTIFACT_NAME = \"p196-494839-native311-52701461618-1\"\nARTIFACT_BYTES = 7744432\nARTIFACT_SHA256 = \"2366eda0381a4c4048e5b606415b694be80e97c9511fc168ab7fa10b2dd085d8\"\nCONTROL_DIR = \"research/checkpoints/494839-native50-readonly-recovery\"\nSCRIPT_PATH = CONTROL_DIR + \"/recover_original50.py\"\nACTIVATION_PATH = CONTROL_DIR + \"/ACTIVATE.json\"\nEXPORT_WORKFLOW = \"P196 494839 Original50 read-only recovery\"\nEXPORT_WORKFLOW_PATH = \".github/workflows/research-494839-native50-readonly-recovery.yml\"\nCHECKPOINT = \"research/checkpoints/494839-native50-evidence-\" + str(NATIVE_RUN)\nAPI = \"https://api.github.com\"\nMAX_ENTRIES = 10000\nMAX_MEMBER_BYTES = 128 * 1024 * 1024\nMAX_TOTAL_BYTES = 1024 * 1024 * 1024\nMAX_LOG_BYTES = 2750000\nMAX_SELECTED_RAW_BYTES = 1000000\nROOT = Path(os.environ[\"GITHUB_WORKSPACE\"]).resolve()\nOUT = Path(os.environ[\"RUNNER_TEMP\"]).resolve() / \"p196-native50-readonly-recovery\"\nBUNDLE = OUT / \"bundle\"\nTOKEN = os.environ.get(\"GITHUB_TOKEN\", \"\")\nEVENTS = []\nZIP_MEMBERS = {}\nHEX40 = re.compile(r\"^[0-9a-f]{40}$\")\n\nclass EvidenceError(RuntimeError):\n    pass\n\ndef require(condition, message):\n    if not condition:\n        raise EvidenceError(message)\n\n\ndef sha256(data):\n    return hashlib.sha256(data).hexdigest()\n\n\ndef dump(path, value):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    path.write_text(json.dumps(value, indent=2, sort_keys=True) + \"\\n\", encoding=\"utf-8\")\n\n\ndef safe_headers(headers):\n    keys = (\"Content-Length\", \"X-RateLimit-Limit\", \"X-RateLimit-Remaining\",\n            \"X-RateLimit-Reset\", \"X-RateLimit-Resource\", \"Retry-After\",\n            \"X-GitHub-Request-Id\")\n    return {k: headers[k] for k in keys if headers.get(k) is not None}\n\n\ndef allowed_download_host(host):\n    return (host == \"api.github.com\" or host == \"github.com\"\n            or host.endswith(\".github.com\")\n            or host.endswith(\".githubusercontent.com\")\n            or host.endswith(\".blob.core.windows.net\")\n            or host.endswith(\".amazonaws.com\"))\n\nclass RestrictedRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, request, response, code, message, headers, newurl):\n        u = urllib.parse.urlparse(newurl)\n        require(u.scheme == \"https\" and u.hostname and not u.username\n                and not u.password and allowed_download_host(u.hostname),\n                \"Rejected download redirect host or scheme\")\n        redirected = super().redirect_request(request, response, code, message, headers, newurl)\n        if redirected is not None and u.hostname != \"api.github.com\":\n            redirected.remove_header(\"Authorization\")\n        return redirected\n\nOPENER = urllib.request.build_opener(RestrictedRedirect())\n\n\n\ndef download(endpoint, destination, max_bytes):\n    allowed = {\n        \"/repos/\" + REPO + \"/actions/runs/\" + str(NATIVE_RUN),\n        \"/repos/\" + REPO + \"/actions/jobs/\" + str(NATIVE_JOB),\n        \"/repos/\" + REPO + \"/actions/artifacts/\" + str(ARTIFACT_ID),\n        \"/repos/\" + REPO + \"/actions/artifacts/\" + str(ARTIFACT_ID) + \"/zip\",\n    }\n    require(endpoint in allowed, \"Only four frozen read-only API endpoints are allowed\")\n    request = urllib.request.Request(API + endpoint, headers={\n        \"Authorization\": \"Bearer \" + TOKEN,\n        \"Accept\": \"application/vnd.github+json\",\n        \"X-GitHub-Api-Version\": \"2022-11-28\",\n        \"User-Agent\": \"p196-evidence-export\",\n    })\n    destination.parent.mkdir(parents=True, exist_ok=True)\n    part = destination.with_name(destination.name + \".part\")\n    started = time.monotonic()\n    try:\n        with OPENER.open(request, timeout=60) as response:\n            require(response.status == 200, \"Unexpected API/download response status\")\n            digest = hashlib.sha256()\n            size = 0\n            with part.open(\"xb\") as out:\n                while True:\n                    chunk = response.read(1024 * 1024)\n                    if not chunk:\n                        break\n                    size += len(chunk)\n                    require(size <= max_bytes, \"Download exceeds its frozen byte limit\")\n                    digest.update(chunk)\n                    out.write(chunk)\n            EVENTS.append({\"endpoint\": endpoint, \"status\": response.status,\n                           \"headers\": safe_headers(response.headers),\n                           \"bytes\": size, \"elapsed_seconds\": time.monotonic() - started})\n        part.replace(destination)\n        return {\"bytes\": size, \"sha256\": digest.hexdigest()}\n    except urllib.error.HTTPError as error:\n        api_message = None\n        try:\n            body = error.read(8193)\n            value = json.loads(body) if len(body) <= 8192 else {}\n            if isinstance(value, dict) and isinstance(value.get(\"message\"), str):\n                api_message = \" \".join(value[\"message\"].split())\n                if TOKEN:\n                    api_message = api_message.replace(TOKEN, \"[REDACTED]\")\n                api_message = api_message[:512]\n        except Exception:\n            pass\n        EVENTS.append({\"endpoint\": endpoint, \"status\": error.code,\n                       \"headers\": safe_headers(error.headers),\n                       \"api_message\": api_message,\n                       \"elapsed_seconds\": time.monotonic() - started})\n        raise EvidenceError(\"GitHub HTTP failure at frozen endpoint: \" + endpoint\n                            + \" (status \" + str(error.code) + \")\") from None\n    except urllib.error.URLError:\n        raise EvidenceError(\"Transport failure at frozen endpoint: \" + endpoint) from None\n\n\ndef api_json(endpoint, filename):\n    path = BUNDLE / \"metadata\" / filename\n    download(endpoint, path, 4 * 1024 * 1024)\n    return json.loads(path.read_bytes())\n\n\ndef extract_originals(archive):\n    destination = BUNDLE / \"originals\"\n    destination.mkdir()\n    seen = set()\n    total = 0\n    with zipfile.ZipFile(archive, \"r\") as zipped:\n        entries = zipped.infolist()\n        require(0 < len(entries) <= MAX_ENTRIES, \"Unexpected ZIP entry count\")\n        for entry in entries:\n            name = entry.filename\n            require(name and \"\\\\\" not in name and not any(ord(c) < 32 for c in name),\n                    \"Unsafe ZIP member spelling\")\n            path = PurePosixPath(name)\n            require(not path.is_absolute() and not name.startswith(\"/\"),\n                    \"Absolute ZIP member rejected\")\n            parts = name[:-1].split(\"/\") if entry.is_dir() else name.split(\"/\")\n            require(all(part and part not in (\".\", \"..\") and \":\" not in part\n                        and part.lower() != \".git\" for part in parts),\n                    \"Unsafe ZIP member path\")\n            canonical = \"/\".join(parts)\n            require(canonical not in seen, \"Duplicate ZIP member path\")\n            seen.add(canonical)\n            require(not entry.flag_bits & 1, \"Encrypted ZIP member rejected\")\n            require(entry.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED),\n                    \"Unsupported ZIP compression\")\n            mode = entry.external_attr >> 16\n            kind = stat.S_IFMT(mode)\n            require(kind in (0, stat.S_IFREG, stat.S_IFDIR),\n                    \"ZIP links or special files rejected\")\n            require(entry.file_size <= MAX_MEMBER_BYTES, \"ZIP member exceeds byte limit\")\n            total += entry.file_size\n            require(total <= MAX_TOTAL_BYTES, \"ZIP total exceeds byte limit\")\n            target = destination.joinpath(*parts)\n            require(target.resolve().is_relative_to(destination.resolve()),\n                    \"ZIP destination escaped extraction root\")\n            if entry.is_dir():\n                require(kind in (0, stat.S_IFDIR) and entry.file_size == 0,\n                        \"Directory ZIP metadata mismatch\")\n                target.mkdir(parents=True, exist_ok=True)\n                continue\n            require(kind in (0, stat.S_IFREG), \"File ZIP metadata mismatch\")\n            target.parent.mkdir(parents=True, exist_ok=True)\n            actual_size = 0\n            with zipped.open(entry, \"r\") as incoming, target.open(\"xb\") as output:\n                while True:\n                    chunk = incoming.read(1024 * 1024)\n                    if not chunk:\n                        break\n                    actual_size += len(chunk)\n                    require(actual_size <= entry.file_size, \"ZIP member expanded beyond declared size\")\n                    output.write(chunk)\n            require(actual_size == entry.file_size, \"ZIP member size mismatch\")\n            os.chmod(target, 0o755 if mode & 0o111 else 0o644)\n            ZIP_MEMBERS[\"originals/\" + canonical] = {\n                \"original_zip_name\": name, \"declared_bytes\": entry.file_size,\n                \"crc32\": format(entry.CRC, \"08x\"), \"original_unix_mode\": mode,\n                \"compression\": entry.compress_type,\n            }\n    require(ZIP_MEMBERS, \"Artifact contains no original files\")\n    return len(ZIP_MEMBERS), total\n\n\ndef file_record(path):\n    size = path.stat().st_size\n    digest = hashlib.sha256()\n    blob = hashlib.sha1((\"blob \" + str(size) + \"\\0\").encode(\"ascii\"))\n    with path.open(\"rb\") as incoming:\n        while True:\n            chunk = incoming.read(1024 * 1024)\n            if not chunk:\n                break\n            digest.update(chunk)\n            blob.update(chunk)\n    relative = path.relative_to(BUNDLE).as_posix()\n    row = {\"path\": relative, \"bytes\": size, \"sha256\": digest.hexdigest(),\n           \"git_blob\": blob.hexdigest(),\n           \"git_mode\": \"100755\" if path.stat().st_mode & 0o111 else \"100644\"}\n    if relative in ZIP_MEMBERS:\n        row[\"zip_member\"] = ZIP_MEMBERS[relative]\n    return row\n\n\ndef byte_pin(data):\n    return {\"bytes\": len(data), \"sha256\": sha256(data),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(data)).encode(\"ascii\") + b\"\\0\" + data).hexdigest()}\n\ndef check_pin(data, pin, label):\n    actual = byte_pin(data)\n    require(all(pin.get(key) == actual[key] for key in (\"bytes\", \"sha256\", \"git_blob\")),\n            label + \" byte identity\")\n    return actual\n\ndef readonly_git(args):\n    require(args and args[0] in (\"rev-parse\", \"show\", \"status\", \"diff-tree\"),\n            \"Only local read-only Git commands are allowed\")\n    env = dict(os.environ)\n    for key in (\"GITHUB_TOKEN\", \"GH_TOKEN\"):\n        env.pop(key, None)\n    env[\"GIT_NO_LAZY_FETCH\"] = \"1\"\n    env[\"GIT_NO_REPLACE_OBJECTS\"] = \"1\"\n    env[\"GIT_TERMINAL_PROMPT\"] = \"0\"\n    env[\"GIT_OPTIONAL_LOCKS\"] = \"0\"\n    result = subprocess.run([\"git\", \"--no-replace-objects\", *args],\n        cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,\n        timeout=20, check=False)\n    require(result.returncode == 0, \"Local read-only Git identity check failed\")\n    return result.stdout.decode(\"utf-8\").strip()\n\ndef validate_preparation():\n    require(PLAN_STATUS == \"ROOT_FROZEN_NATIVE50_READONLY_RECOVERY\",\n            \"Original50 recovery remains an unactivated preparation\")\n    require(type(NATIVE_RUN) is int and NATIVE_RUN > 0 and\n            type(NATIVE_JOB) is int and NATIVE_JOB > 0 and\n            type(ARTIFACT_ID) is int and ARTIFACT_ID > 0 and\n            type(ARTIFACT_BYTES) is int and ARTIFACT_BYTES > 0,\n            \"Root must freeze exact positive original run/job/artifact identities\")\n    require(isinstance(NATIVE_HEAD, str) and HEX40.fullmatch(NATIVE_HEAD),\n            \"Root must freeze the exact original50 activation head\")\n    require(isinstance(ARTIFACT_NAME, str) and ARTIFACT_NAME and\n            isinstance(ARTIFACT_SHA256, str) and\n            re.fullmatch(r\"[0-9a-f]{64}\", ARTIFACT_SHA256),\n            \"Root must freeze the exact original artifact name and SHA256\")\n    terminal = (\"success\", \"failure\", \"cancelled\", \"timed_out\", \"action_required\",\n                \"neutral\", \"skipped\", \"stale\", \"startup_failure\")\n    require(NATIVE_RUN_CONCLUSION in terminal and NATIVE_JOB_CONCLUSION in terminal,\n            \"Root must freeze the observed original terminal dispositions\")\n\n\ndef validate_activation():\n    validate_preparation()\n    require(TOKEN, \"Missing dedicated read-only workflow token\")\n    require(os.environ.get(\"GITHUB_REPOSITORY\") == REPO, \"Recovery repository mismatch\")\n    require(os.environ.get(\"GITHUB_REF\") == \"refs/heads/\" + RECOVERY_BRANCH,\n            \"Recovery must run on the separately authorized main branch\")\n    require(os.environ.get(\"GITHUB_EVENT_NAME\") == \"push\", \"Recovery is push-only\")\n    require(os.environ.get(\"GITHUB_RUN_ATTEMPT\") == \"1\", \"Recovery attempt must be one\")\n    require(os.environ.get(\"GITHUB_WORKFLOW\") == EXPORT_WORKFLOW and\n            os.environ.get(\"GITHUB_WORKFLOW_REF\") ==\n                REPO + \"/\" + EXPORT_WORKFLOW_PATH + \"@refs/heads/\" + RECOVERY_BRANCH and\n            os.environ.get(\"GITHUB_WORKFLOW_SHA\") == os.environ.get(\"GITHUB_SHA\"),\n            \"Exact separate recovery workflow and same-push revision\")\n    head = os.environ.get(\"GITHUB_SHA\", \"\")\n    require(HEX40.fullmatch(head), \"Invalid recovery activation head\")\n    require(readonly_git([\"rev-parse\", \"HEAD\"]) == head, \"Checkout identity mismatch\")\n    require(readonly_git([\"status\", \"--porcelain\"]) == \"\", \"Checkout must start clean\")\n    activation_bytes = (ROOT / ACTIVATION_PATH).read_bytes()\n    activation = json.loads(activation_bytes)\n    require(activation.get(\"schema\") == \"P196_NATIVE50_READONLY_RECOVERY_ACTIVATION_V1\" and\n            activation.get(\"status\") == \"ROOT_REVIEWED_READONLY_RECOVERY_ACTIVATION\" and\n            activation.get(\"root_authorized_evidence_only\") is True,\n            \"Recovery activation is still an unapproved placeholder\")\n    require(activation.get(\"recovery_branch\") == RECOVERY_BRANCH and\n            activation.get(\"original_branch\") == BRANCH,\n            \"Current recovery branch and immutable native branch are separate\")\n    parent = activation.get(\"expected_stage_parent\", \"\")\n    require(isinstance(parent, str) and HEX40.fullmatch(parent),\n            \"Root must freeze one exact stage parent\")\n    require(readonly_git([\"show\", \"-s\", \"--format=%P\", head]).split() == [parent],\n            \"Recovery activation must have the exact single prepared parent\")\n    require(readonly_git([\"diff-tree\", \"--no-commit-id\", \"--name-only\", \"-r\", head]).splitlines()\n            == [ACTIVATION_PATH], \"Only the dedicated recovery selector may change\")\n    expected = {\"native_run_id\": NATIVE_RUN, \"native_job_id\": NATIVE_JOB,\n        \"native_head\": NATIVE_HEAD, \"native_attempt\": NATIVE_ATTEMPT,\n        \"artifact_id\": ARTIFACT_ID, \"artifact_bytes\": ARTIFACT_BYTES,\n        \"artifact_sha256\": ARTIFACT_SHA256,\n        \"native_run_number\": 50, \"native_workflow_id\": NATIVE_WORKFLOW_ID,\n        \"native_workflow_path\": NATIVE_WORKFLOW_PATH, \"native_job_name\": \"originals\",\n        \"native_run_conclusion\": NATIVE_RUN_CONCLUSION,\n        \"native_job_conclusion\": NATIVE_JOB_CONCLUSION,\n        \"artifact_name\": ARTIFACT_NAME}\n    require(activation.get(\"original\") == expected, \"Frozen original50 identity mismatch\")\n    check_pin((ROOT / SCRIPT_PATH).read_bytes(), activation[\"script_pin\"],\n              \"Reviewed recovery script\")\n    check_pin((ROOT / EXPORT_WORKFLOW_PATH).read_bytes(), activation[\"workflow_pin\"],\n              \"Reviewed recovery workflow\")\n    selector = activation[\"selector\"]\n    require(isinstance(selector, dict) and selector.get(\"kind\") in (\"metadata_receipts\", \"paths\"),\n            \"Only metadata-first or exact file-range selectors are supported\")\n    if selector[\"kind\"] == \"metadata_receipts\":\n        require(set(selector) == {\"kind\"}, \"Metadata-first selector has no arbitrary path inputs\")\n    else:\n        require(set(selector) == {\"kind\", \"files\"} and\n                isinstance(selector[\"files\"], list) and 1 <= len(selector[\"files\"]) <= 16,\n                \"Bounded explicit subsequent selector\")\n    dump(BUNDLE / \"metadata\" / \"recovery_activation.json\", activation)\n    return head, parent, selector\n\ndef verify_native_metadata():\n    run = api_json(\"/repos/\" + REPO + \"/actions/runs/\" + str(NATIVE_RUN), \"native_run.json\")\n    require(run.get(\"id\") == NATIVE_RUN and run.get(\"run_number\") == 50 and\n            run.get(\"run_attempt\") == NATIVE_ATTEMPT, \"Native run/number/attempt mismatch\")\n    require(run.get(\"status\") == \"completed\" and run.get(\"conclusion\") == NATIVE_RUN_CONCLUSION,\n            \"Original50 does not match its exact frozen terminal disposition\")\n    require(run.get(\"head_sha\") == NATIVE_HEAD and run.get(\"head_branch\") == BRANCH and\n            run.get(\"event\") == \"push\", \"Original native head/branch/event mismatch\")\n    require(run.get(\"workflow_id\") == NATIVE_WORKFLOW_ID and\n            run.get(\"path\") == NATIVE_WORKFLOW_PATH, \"Original native workflow mismatch\")\n    require(run.get(\"repository\", {}).get(\"full_name\") == REPO and\n            run.get(\"head_repository\", {}).get(\"full_name\") == REPO,\n            \"Original native repository mismatch\")\n    job = api_json(\"/repos/\" + REPO + \"/actions/jobs/\" + str(NATIVE_JOB), \"native_job.json\")\n    require(job.get(\"id\") == NATIVE_JOB and job.get(\"run_id\") == NATIVE_RUN and\n            job.get(\"head_sha\") == NATIVE_HEAD and job.get(\"status\") == \"completed\" and\n            job.get(\"conclusion\") == NATIVE_JOB_CONCLUSION and job.get(\"name\") == \"originals\",\n            \"Original native job identity or terminal disposition mismatch\")\n    if \"run_attempt\" in job:\n        require(job[\"run_attempt\"] == NATIVE_ATTEMPT, \"Original job attempt mismatch\")\n    normalized = {key: job[key] for key in\n                  (\"id\", \"name\", \"status\", \"conclusion\", \"run_id\", \"logs_url\", \"steps\")\n                  if key in job}\n    dump(BUNDLE / \"metadata\" / \"native_job_normalized.json\", normalized)\n    artifact = api_json(\"/repos/\" + REPO + \"/actions/artifacts/\" + str(ARTIFACT_ID),\n                        \"original_artifact.json\")\n    require(artifact.get(\"id\") == ARTIFACT_ID and artifact.get(\"name\") == ARTIFACT_NAME and\n            artifact.get(\"size_in_bytes\") == ARTIFACT_BYTES and\n            artifact.get(\"digest\") == \"sha256:\" + ARTIFACT_SHA256 and\n            artifact.get(\"expired\") is False, \"Original artifact identity/digest/expiry mismatch\")\n    owner = artifact.get(\"workflow_run\", {})\n    require(owner.get(\"id\") == NATIVE_RUN and owner.get(\"head_sha\") == NATIVE_HEAD and\n            owner.get(\"head_branch\") == BRANCH and\n            owner.get(\"repository_id\") == run[\"repository\"][\"id\"] and\n            owner.get(\"head_repository_id\") == run[\"head_repository\"][\"id\"],\n            \"Original artifact owner mismatch\")\n    return run, job, artifact\n\ndef original_record_presence():\n    paths = sorted(ZIP_MEMBERS)\n    families = {\n        \"consumption_markers\": r\"originals/source_\\d+/SOURCE_CONSUMED\\.json\",\n        \"receipts\": r\"originals/source_\\d+/RECEIPT\\.json\",\n        \"explicit_uninvoked_records\": r\"originals/source_\\d+/UNINVOKED\\.json\",\n        \"installed_supplier_records\": r\"originals/source_\\d+/INSTALLED_SUPPLIER\\.json\",\n        \"source_stdout\": r\"originals/source_\\d+/STDOUT\\.txt\",\n        \"source_stderr\": r\"originals/source_\\d+/STDERR\\.txt\",\n    }\n    selected = {key: [path for path in paths if re.fullmatch(pattern, path)]\n                for key, pattern in families.items()}\n    failures = [path for path in paths\n                if PurePosixPath(path).name.upper().endswith(\"FAILURE.JSON\")]\n    batches = [path for path in paths\n               if PurePosixPath(path).name == \"BATCH_RECEIPT.json\"]\n    return {\"schema\": \"P196_NATIVE50_ORIGINAL_RECORD_PRESENCE_V1\",\n            \"basis\": \"Exact original ZIP member names only\",\n            \"native_run\": NATIVE_RUN, \"original_file_count\": len(paths),\n            \"counts\": {key: len(value) for key, value in selected.items()},\n            \"paths\": selected, \"failure_paths\": failures, \"batch_paths\": batches,\n            \"source_dispositions\": \"NOT_ASSESSED\",\n            \"missing_records_are_not_zero_execution_evidence\": True,\n            \"original_batch_synthesized\": False,\n            \"compiler_or_provider_invocations_by_recovery\": 0}\n\n\ndef cloud_lines(path, data, extra=None):\n    compressed = zlib.compress(data, 9)\n    encoded = base64.b64encode(compressed).decode(\"ascii\")\n    parts = [encoded[i:i+12000] for i in range(0, len(encoded), 12000)]\n    header = {\"path\": path, **byte_pin(data), \"zlib_bytes\": len(compressed),\n              \"zlib_sha256\": sha256(compressed), \"parts\": len(parts)}\n    if extra is not None:\n        header[\"range_source\"] = extra\n    lines = [\"P196_CLOUD_FILE \" + json.dumps(header, sort_keys=True)]\n    lines.extend(\"P196_CLOUD_CHUNK \" + json.dumps(\n        {\"path\": path, \"index\": i, \"data\": value}, sort_keys=True)\n        for i, value in enumerate(parts))\n    return lines\n\ndef emit_selected(selector, index):\n    records = {row[\"path\"]: row for row in index[\"files\"]}\n    index_path = BUNDLE / \"FILE_INDEX.json\"\n    records[\"FILE_INDEX.json\"] = file_record(index_path)\n    jobs = []\n    deferred = []\n    if selector[\"kind\"] == \"metadata_receipts\":\n        failure_paths = sorted(path for path in records\n            if path.startswith(\"originals/\") and\n            PurePosixPath(path).name.upper().endswith(\"FAILURE.JSON\"))\n        first = [\"FILE_INDEX.json\"] + failure_paths + [\n                 \"ORIGINAL_RECORD_PRESENCE.json\", \"originals/BATCH_RECEIPT.json\",\n                 \"metadata/native_run.json\", \"metadata/native_job.json\",\n                 \"metadata/native_job_normalized.json\", \"metadata/original_artifact.json\",\n                 \"metadata/recovery_activation.json\", \"EVIDENCE_EXPORT.json\",\n                 \"originals/AUTHORIZATION.json\", \"originals/RUNTIME.json\",\n                 \"originals/OFFICIAL_SDK_IMPORTS.json\"]\n        source_meta = sorted(path for path in records if\n            re.fullmatch(r\"originals/source_\\d+/(SOURCE_CONSUMED|RECEIPT|UNINVOKED|INSTALLED_SUPPLIER)\\.json\",\n                         path))\n        streams = sorted(path for path in records if\n            re.fullmatch(r\"originals/source_\\d+/(STDOUT|STDERR)\\.txt\", path))\n        last = [\"originals/RESTORE_MANIFEST.json\", \"originals/RESTORE_RECEIPT.json\",\n                \"originals/CUMULATIVE_CONSUMPTION.json\"]\n        seen = set()\n        for path in first + source_meta + last + streams:\n            if path in records and path not in seen:\n                seen.add(path)\n                jobs.append((path, (BUNDLE / path).read_bytes(), None))\n    else:\n        seen = set()\n        for number, item in enumerate(selector[\"files\"]):\n            require(isinstance(item, dict) and\n                    set(item) == {\"path\", \"expected_source\", \"offset\", \"length\"},\n                    \"Exact subsequent range-selector fields\")\n            path = item[\"path\"]\n            require(isinstance(path, str) and path in records,\n                    \"Requested evidence file must occur in the exact captured index\")\n            record = records[path]\n            require(all(item[\"expected_source\"].get(key) == record[key]\n                        for key in (\"bytes\", \"sha256\", \"git_blob\")),\n                    \"Requested file is bound to its original whole-file identity\")\n            offset, length = item[\"offset\"], item[\"length\"]\n            require(type(offset) is int and type(length) is int and\n                    0 <= offset <= record[\"bytes\"] and\n                    0 <= length <= MAX_SELECTED_RAW_BYTES and\n                    offset + length <= record[\"bytes\"] and\n                    (length > 0 or record[\"bytes\"] == offset == 0),\n                    \"Bounded exact file range\")\n            identity = (path, offset, length)\n            require(identity not in seen, \"Duplicate requested range\")\n            seen.add(identity)\n            with (BUNDLE / path).open(\"rb\") as incoming:\n                incoming.seek(offset)\n                data = incoming.read(length)\n            require(len(data) == length, \"Complete requested byte range\")\n            if offset == 0 and length == record[\"bytes\"]:\n                emitted_path, extra = path, None\n            else:\n                emitted_path = \"selected_chunks/chunk_%02d.bin\" % number\n                extra = {\"path\": path, \"whole_source\": {\n                    key: record[key] for key in (\"bytes\", \"sha256\", \"git_blob\")},\n                    \"offset\": offset, \"length\": length}\n            jobs.append((emitted_path, data, extra))\n    selected = []\n    payloads = []\n    used = 0\n    budget = MAX_LOG_BYTES - 32000\n    for path, data, extra in jobs:\n        lines = cloud_lines(path, data, extra)\n        size = sum(len(line.encode(\"utf-8\")) + 1 for line in lines)\n        if used + size > budget:\n            if selector[\"kind\"] == \"paths\":\n                raise EvidenceError(\"Requested ranges exceed the fixed log budget; use a smaller explicit selector\")\n            deferred.append({\"path\": path, \"source\": byte_pin(data), \"encoded_log_bytes\": size})\n            continue\n        selected.append({\"path\": path, \"payload\": byte_pin(data), \"range_source\": extra,\n                         \"encoded_log_bytes\": size})\n        payloads.append(lines)\n        used += size\n    require(bool(selected), \"Recovery selector must emit at least one exact file or range\")\n    if selector[\"kind\"] == \"metadata_receipts\":\n        require(selected[0][\"path\"] == \"FILE_INDEX.json\",\n                \"Metadata-first recovery must begin with its complete file index\")\n    selection = {\"schema\": \"P196_NATIVE50_READONLY_LOG_SELECTION_V1\",\n        \"selector\": selector, \"emitted\": selected, \"deferred\": deferred,\n        \"encoded_file_log_bytes\": used, \"script_log_byte_limit\": MAX_LOG_BYTES,\n        \"original_files_modified\": False, \"compiler_invocations\": 0,\n        \"all_original_bytes_preserved_in_uploaded_bundle\": True}\n    dump(OUT / \"LOG_SELECTION.json\", selection)\n    for lines in payloads:\n        for line in lines:\n            print(line, flush=True)\n    return selection\n\ndef main():\n    OUT.mkdir(parents=True, exist_ok=False)\n    BUNDLE.mkdir()\n    head, parent, selector = validate_activation()\n    run, job, artifact = verify_native_metadata()\n    archive = BUNDLE / \"original_artifact.zip\"\n    downloaded = download(\"/repos/\" + REPO + \"/actions/artifacts/\" +\n                          str(ARTIFACT_ID) + \"/zip\", archive, ARTIFACT_BYTES)\n    require(downloaded == {\"bytes\": ARTIFACT_BYTES, \"sha256\": ARTIFACT_SHA256},\n            \"Original artifact ZIP does not match its frozen whole-byte digest\")\n    original_count, original_bytes = extract_originals(archive)\n    dump(BUNDLE / \"ORIGINAL_RECORD_PRESENCE.json\", original_record_presence())\n    capture = {\"schema\": \"p196.native-original-evidence-export.v1\",\n        \"status\": \"EVIDENCE_ONLY_NO_MATHEMATICAL_ADOPTION\",\n        \"repository\": REPO, \"branch\": BRANCH, \"recovery_branch\": RECOVERY_BRANCH,\n        \"recovery_head\": head, \"recovery_stage_parent\": parent,\n        \"native_run_id\": NATIVE_RUN, \"native_job_id\": NATIVE_JOB,\n        \"native_head\": NATIVE_HEAD, \"native_attempt\": NATIVE_ATTEMPT,\n        \"artifact_id\": ARTIFACT_ID, \"artifact\": byte_pin(archive.read_bytes()),\n        \"artifact_zip_downloaded\": True, \"original_file_count\": original_count,\n        \"original_uncompressed_bytes\": original_bytes,\n        \"compiler_or_provider_invocations\": 0, \"source_dispositions\": \"NOT_ASSESSED\",\n        \"repository_writes\": 0, \"native_workflow_mutations\": 0,\n        \"automatic_retry\": False, \"log_selector\": selector}\n    dump(BUNDLE / \"EVIDENCE_EXPORT.json\", capture)\n    rows = [file_record(path) for path in sorted(BUNDLE.rglob(\"*\")) if path.is_file()]\n    index = {\"schema\": \"p196.evidence-file-sha-index.v1\", \"root\": CHECKPOINT,\n        \"files\": rows, \"file_count\": len(rows),\n        \"original_file_count\": original_count, \"original_uncompressed_bytes\": original_bytes,\n        \"artifact_zip_downloaded\": True, \"source_dispositions\": \"NOT_ASSESSED\"}\n    dump(BUNDLE / \"FILE_INDEX.json\", index)\n    selected = emit_selected(selector, index)\n    summary = {\"status\": \"EXACT_ORIGINAL_BYTES_PRESERVED\",\n        \"native_run\": NATIVE_RUN, \"native_job\": NATIVE_JOB, \"artifact_id\": ARTIFACT_ID,\n        \"artifact_bytes\": ARTIFACT_BYTES, \"artifact_sha256\": ARTIFACT_SHA256,\n        \"file_index\": file_record(BUNDLE / \"FILE_INDEX.json\"),\n        \"original_files\": original_count, \"original_uncompressed_bytes\": original_bytes,\n        \"emitted_files_or_ranges\": len(selected[\"emitted\"]),\n        \"deferred_files\": len(selected[\"deferred\"]),\n        \"encoded_file_log_bytes\": selected[\"encoded_file_log_bytes\"],\n        \"source_dispositions\": \"NOT_ASSESSED\", \"compiler_or_provider_invocations\": 0,\n        \"repository_writes\": 0}\n    dump(OUT / \"SUMMARY.json\", summary)\n    print(\"P196_EVIDENCE_SUMMARY \" + json.dumps(summary, sort_keys=True), flush=True)\n    return 0\n\nif __name__ == \"__main__\":\n    try:\n        result = main()\n    except Exception as error:\n        OUT.mkdir(parents=True, exist_ok=True)\n        failure = {\"status\": \"RECOVERY_FAILED_CLOSED\", \"error_type\": type(error).__name__,\n            \"message\": str(error) if isinstance(error, EvidenceError) else\n                \"Read-only recovery stopped; preserve exact evidence and transport headers.\",\n            \"transport_events\": EVENTS, \"automatic_retry\": False,\n            \"native_run\": NATIVE_RUN, \"compiler_or_provider_invocations\": 0,\n            \"repository_writes\": 0, \"source_dispositions\": \"NOT_ASSESSED\"}\n        dump(OUT / \"FAILURE.json\", failure)\n        print(\"P196_EVIDENCE_FAILURE \" + json.dumps(failure, sort_keys=True), flush=True)\n        result = 1\n    finally:\n        OUT.mkdir(parents=True, exist_ok=True)\n        dump(OUT / \"TRANSPORT_EVENTS.json\", EVENTS)\n    sys.exit(result)\n"
+  },
+  "parent_workflow": {
+    "pin": {
+      "git_blob": "6a1fb6bab7681e85d0505005d9ab67f95fedb403",
+      "bytes": 1195,
+      "sha256": "60181057b6bae35759cc82d0ac7492debed7fde5a830f0a5e93bb8f5fb4a80d3"
+    },
+    "full_source": "name: P196 494839 Original50 read-only recovery\non:\n  push:\n    branches: [main]\n    paths:\n      - research/checkpoints/494839-native50-readonly-recovery/ACTIVATE.json\npermissions:\n  contents: read\n  actions: read\nconcurrency:\n  group: p196-494839-native50-readonly-recovery\n  cancel-in-progress: false\njobs:\n  recover:\n    if: github.run_attempt == 1\n    runs-on: ubuntu-24.04\n    timeout-minutes: 25\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 2\n          persist-credentials: false\n      - name: Preserve exact Original50 bytes and emit the reviewed bounded selector\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n        run: python3 research/checkpoints/494839-native50-readonly-recovery/recover_original50.py\n      - name: Preserve the original ZIP, decoded files, metadata, index and transport events\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: p196-native50-readonly-recovery-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/p196-native50-readonly-recovery\n          if-no-files-found: warn\n          include-hidden-files: true\n          retention-days: 30\n"
+  },
+  "inverse": {
+    "pin": {
+      "git_blob": "99716602a9cfc62964efbb6fccf1a2cc86591966",
+      "bytes": 4605,
+      "sha256": "edd0cf6c911f5947545f8357c569118c3c91671ff4d05fb0d8041e4c053ff039"
+    },
+    "data": {
+      "schema": "P196_NATIVE51_READONLY_RECOVERY_EXACT_INVERSE_V1",
+      "before": {
+        "git_blob": "2718950b854f99d8026203c70b06f3d71dbe96ff",
+        "bytes": 30383,
+        "sha256": "ef06c90e03ceb313da12ad5605ccb1c99b9c5eeb61f369cddda73f1a406b22e5"
+      },
+      "after": {
+        "git_blob": "f29be2ba7b0bdb9a23c85e2f217121f600a99b9d",
+        "bytes": 30384,
+        "sha256": "d61db06e0234bff92658c2999b47eaf21ca9ae81d465d58805725a83b2cd45e7"
+      },
+      "operations": [
+        {
+          "label": "Generation Original50",
+          "offset": 56,
+          "old": "Original50",
+          "replacement": "Original51"
+        },
+        {
+          "label": "Generation Original50",
+          "offset": 1191,
+          "old": "Original50",
+          "replacement": "Original51"
+        },
+        {
+          "label": "Generation Original50",
+          "offset": 11679,
+          "old": "Original50",
+          "replacement": "Original51"
+        },
+        {
+          "label": "Generation Original50",
+          "offset": 17101,
+          "old": "Original50",
+          "replacement": "Original51"
+        },
+        {
+          "label": "Generation original50",
+          "offset": 1096,
+          "old": "original50",
+          "replacement": "original51"
+        },
+        {
+          "label": "Generation original50",
+          "offset": 12178,
+          "old": "original50",
+          "replacement": "original51"
+        },
+        {
+          "label": "Generation original50",
+          "offset": 15741,
+          "old": "original50",
+          "replacement": "original51"
+        },
+        {
+          "label": "Generation NATIVE50",
+          "offset": 424,
+          "old": "NATIVE50",
+          "replacement": "NATIVE51"
+        },
+        {
+          "label": "Generation NATIVE50",
+          "offset": 11637,
+          "old": "NATIVE50",
+          "replacement": "NATIVE51"
+        },
+        {
+          "label": "Generation NATIVE50",
+          "offset": 14109,
+          "old": "NATIVE50",
+          "replacement": "NATIVE51"
+        },
+        {
+          "label": "Generation NATIVE50",
+          "offset": 20231,
+          "old": "NATIVE50",
+          "replacement": "NATIVE51"
+        },
+        {
+          "label": "Generation NATIVE50",
+          "offset": 26141,
+          "old": "NATIVE50",
+          "replacement": "NATIVE51"
+        },
+        {
+          "label": "Generation native50",
+          "offset": 1030,
+          "old": "native50",
+          "replacement": "native51"
+        },
+        {
+          "label": "Generation native50",
+          "offset": 1280,
+          "old": "native50",
+          "replacement": "native51"
+        },
+        {
+          "label": "Generation native50",
+          "offset": 1354,
+          "old": "native50",
+          "replacement": "native51"
+        },
+        {
+          "label": "Generation native50",
+          "offset": 1684,
+          "old": "native50",
+          "replacement": "native51"
+        },
+        {
+          "label": "Actual original run",
+          "offset": 493,
+          "old": "NATIVE_RUN = 52701461618",
+          "replacement": "NATIVE_RUN = 52708410306"
+        },
+        {
+          "label": "Actual original job",
+          "offset": 518,
+          "old": "NATIVE_JOB = 163101623499",
+          "replacement": "NATIVE_JOB = 163124372550"
+        },
+        {
+          "label": "Actual original head",
+          "offset": 544,
+          "old": "NATIVE_HEAD = \"408dab350c048dd41ca70a3166835ae597fffa8c\"",
+          "replacement": "NATIVE_HEAD = \"9ab4ff8e11a86fb591b8621ce04f1bf1442573a7\""
+        },
+        {
+          "label": "Activation original number",
+          "offset": 15376,
+          "old": "\"native_run_number\": 50",
+          "replacement": "\"native_run_number\": 51"
+        },
+        {
+          "label": "Metadata original number",
+          "offset": 16867,
+          "old": "run.get(\"run_number\") == 50",
+          "replacement": "run.get(\"run_number\") == 51"
+        },
+        {
+          "label": "Exact artifact ID",
+          "offset": 797,
+          "old": "ARTIFACT_ID = 18219864121",
+          "replacement": "ARTIFACT_ID = 18223715820"
+        },
+        {
+          "label": "Exact artifact name",
+          "offset": 823,
+          "old": "ARTIFACT_NAME = \"p196-494839-native311-52701461618-1\"",
+          "replacement": "ARTIFACT_NAME = \"p196-494839-native311-52708410306-1\""
+        },
+        {
+          "label": "Exact artifact bytes",
+          "offset": 877,
+          "old": "ARTIFACT_BYTES = 7744432",
+          "replacement": "ARTIFACT_BYTES = 10829011"
+        },
+        {
+          "label": "Exact artifact digest",
+          "offset": 903,
+          "old": "ARTIFACT_SHA256 = \"2366eda0381a4c4048e5b606415b694be80e97c9511fc168ab7fa10b2dd085d8\"",
+          "replacement": "ARTIFACT_SHA256 = \"82072ad2c1966385fed2a04e928543ca544581b2f3569d9cae9cb3bbdd46b8cd\""
+        }
+      ],
+      "apply_order": "Forward in displayed order; reverse in reverse order. Each offset is in the successive full text.",
+      "whole_inverse_verified": true,
+      "original50_script_unchanged": true,
+      "terminal_fields_observed": true,
+      "activation_performed": false,
+      "execution_performed": false
+    }
+  },
+  "interface": {
+    "pin": {
+      "git_blob": "24cfbba5392da2b663f5416fd217e5ded22d34c3",
+      "bytes": 4681,
+      "sha256": "785243cbecdf91a717087141dfd0891222b631ed8e239d64129e2b4538ce1617"
+    },
+    "data": {
+      "schema": "P196_NATIVE51_READONLY_RECOVERY_INTERFACE_V1",
+      "status": "SOURCE_COMPLETE_ROOT_ACTIVATION_NOT_PERFORMED",
+      "repository": "taco-jpg/p196-algorithm",
+      "owner": "Root494839",
+      "original": {
+        "native_run_id": 52708410306,
+        "native_job_id": 163124372550,
+        "native_head": "9ab4ff8e11a86fb591b8621ce04f1bf1442573a7",
+        "native_attempt": 1,
+        "artifact_id": 18223715820,
+        "artifact_bytes": 10829011,
+        "artifact_sha256": "82072ad2c1966385fed2a04e928543ca544581b2f3569d9cae9cb3bbdd46b8cd",
+        "native_run_number": 51,
+        "native_workflow_id": 472486473,
+        "native_workflow_path": ".github/workflows/research-494839-native311-once.yml",
+        "native_job_name": "originals",
+        "native_run_conclusion": "failure",
+        "native_job_conclusion": "failure",
+        "artifact_name": "p196-494839-native311-52708410306-1"
+      },
+      "paths": {
+        "script": "research/checkpoints/494839-native51-readonly-recovery/recover_original51.py",
+        "workflow": ".github/workflows/research-494839-native51-readonly-recovery.yml",
+        "activation": "research/checkpoints/494839-native51-readonly-recovery/ACTIVATE.json",
+        "output": "${RUNNER_TEMP}/p196-native51-readonly-recovery",
+        "logical_original_evidence_root": "research/checkpoints/494839-native51-evidence-52708410306"
+      },
+      "source": {
+        "git_blob": "f29be2ba7b0bdb9a23c85e2f217121f600a99b9d",
+        "bytes": 30384,
+        "sha256": "d61db06e0234bff92658c2999b47eaf21ca9ae81d465d58805725a83b2cd45e7"
+      },
+      "workflow": {
+        "git_blob": "bf9ca6b2089b7e435161a088d82ded9d99a2793a",
+        "bytes": 1195,
+        "sha256": "12a67b44faf69f4d5af75f041136090f8ce180d79ba644b27e5744ce5bf139ca"
+      },
+      "inverse": {
+        "git_blob": "99716602a9cfc62964efbb6fccf1a2cc86591966",
+        "bytes": 4605,
+        "sha256": "edd0cf6c911f5947545f8357c569118c3c91671ff4d05fb0d8041e4c053ff039"
+      },
+      "parent_source": {
+        "git_blob": "2718950b854f99d8026203c70b06f3d71dbe96ff",
+        "bytes": 30383,
+        "sha256": "ef06c90e03ceb313da12ad5605ccb1c99b9c5eeb61f369cddda73f1a406b22e5"
+      },
+      "parent_workflow": {
+        "git_blob": "6a1fb6bab7681e85d0505005d9ab67f95fedb403",
+        "bytes": 1195,
+        "sha256": "60181057b6bae35759cc82d0ac7492debed7fde5a830f0a5e93bb8f5fb4a80d3"
+      },
+      "activation_template": {
+        "git_blob": "a559bd240e59b36f1f197784694a47093ef135e3",
+        "bytes": 1330,
+        "sha256": "bd342b7c823859c29cd209a8a24fb4d2f50bf7355a7e96f8421b19f23ca54404"
+      },
+      "root_activation_fields": {
+        "status": "ROOT_REVIEWED_READONLY_RECOVERY_ACTIVATION",
+        "root_authorized_evidence_only": true,
+        "expected_stage_parent": "Exact sole prepared parent commit, filled by Root"
+      },
+      "no_further_script_freeze_required": true,
+      "activation_rule": "Root stages immutable script/workflow first, then creates an exact single-parent child changing only the separate recovery ACTIVATE path. Original51 native control and source selection remain untouched.",
+      "selectors": {
+        "first": {
+          "kind": "metadata_receipts"
+        },
+        "subsequent": {
+          "kind": "paths",
+          "files": [
+            {
+              "path": "Exact captured FILE_INDEX path",
+              "expected_source": {
+                "bytes": "Exact whole-file byte count",
+                "sha256": "Exact whole-file SHA256",
+                "git_blob": "Exact whole-file Git blob"
+              },
+              "offset": "Nonnegative integer",
+              "length": "<=1000000 and within the exact indexed file"
+            }
+          ]
+        },
+        "subsequent_max_items": 16,
+        "subsequent_requires_actual_first_index": true
+      },
+      "permissions": {
+        "contents": "read",
+        "actions": "read"
+      },
+      "limits": {
+        "workflow_minutes": 25,
+        "log_bytes": 2750000,
+        "per_range_raw_bytes": 1000000,
+        "max_entries": 10000,
+        "max_member_bytes": 134217728,
+        "max_total_expanded_bytes": 1073741824
+      },
+      "download": {
+        "endpoint": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/18223715820/zip",
+        "exact_zip_bytes": 10829011,
+        "exact_zip_sha256": "82072ad2c1966385fed2a04e928543ca544581b2f3569d9cae9cb3bbdd46b8cd",
+        "no_embedded_signed_url": true,
+        "automatic_retry": false
+      },
+      "output_contract": "Preserve the complete exact original ZIP and every safe original member; emit complete index, original failure/receipt/marker presence, then bounded exact original records/streams with raw and zlib identities. Unemitted files stay preserved and explicitly deferred.",
+      "source_outcomes": "UNKNOWN_UNTIL_ORIGINAL_RECEIPTS_ARE_RECOVERED",
+      "original_batch_synthesis": false,
+      "extracted_file_execution": false,
+      "compiler_invocations": 0,
+      "provider_invocations": 0,
+      "source_invocations": 0,
+      "native_rerun": false,
+      "agent_ref_changes": 0
+    }
+  },
+  "activation": {
+    "pin": {
+      "git_blob": "a559bd240e59b36f1f197784694a47093ef135e3",
+      "bytes": 1330,
+      "sha256": "bd342b7c823859c29cd209a8a24fb4d2f50bf7355a7e96f8421b19f23ca54404"
+    },
+    "data": {
+      "schema": "P196_NATIVE51_READONLY_RECOVERY_ACTIVATION_V1",
+      "status": "UNACTIVATED_EVIDENCE_ONLY_PREPARATION",
+      "root_authorized_evidence_only": false,
+      "recovery_branch": "main",
+      "original_branch": "main",
+      "expected_stage_parent": null,
+      "original": {
+        "native_run_id": 52708410306,
+        "native_job_id": 163124372550,
+        "native_head": "9ab4ff8e11a86fb591b8621ce04f1bf1442573a7",
+        "native_attempt": 1,
+        "artifact_id": 18223715820,
+        "artifact_bytes": 10829011,
+        "artifact_sha256": "82072ad2c1966385fed2a04e928543ca544581b2f3569d9cae9cb3bbdd46b8cd",
+        "native_run_number": 51,
+        "native_workflow_id": 472486473,
+        "native_workflow_path": ".github/workflows/research-494839-native311-once.yml",
+        "native_job_name": "originals",
+        "native_run_conclusion": "failure",
+        "native_job_conclusion": "failure",
+        "artifact_name": "p196-494839-native311-52708410306-1"
+      },
+      "script_pin": {
+        "git_blob": "f29be2ba7b0bdb9a23c85e2f217121f600a99b9d",
+        "bytes": 30384,
+        "sha256": "d61db06e0234bff92658c2999b47eaf21ca9ae81d465d58805725a83b2cd45e7"
+      },
+      "workflow_pin": {
+        "git_blob": "bf9ca6b2089b7e435161a088d82ded9d99a2793a",
+        "bytes": 1195,
+        "sha256": "12a67b44faf69f4d5af75f041136090f8ce180d79ba644b27e5744ce5bf139ca"
+      },
+      "selector": {
+        "kind": "metadata_receipts"
+      }
+    }
+  },
+  "review": {
+    "pin": {
+      "git_blob": "707fa34afea56ff42500a87636c7829d7757d6d1",
+      "bytes": 31645,
+      "sha256": "6b9173808f49b7edbd00ed391b73442d10e80cb74d6aafed8004f4fec10b752e"
+    },
+    "data": {
+      "schema": "P196_NATIVE51_READONLY_RECOVERY_PRESERVATION_REVIEW_V1",
+      "status": "CLOSED_STATIC_SOURCE_IDENTITY_REVIEW_NO_EXECUTION",
+      "source": {
+        "git_blob": "f29be2ba7b0bdb9a23c85e2f217121f600a99b9d",
+        "bytes": 30384,
+        "sha256": "d61db06e0234bff92658c2999b47eaf21ca9ae81d465d58805725a83b2cd45e7"
+      },
+      "workflow": {
+        "git_blob": "bf9ca6b2089b7e435161a088d82ded9d99a2793a",
+        "bytes": 1195,
+        "sha256": "12a67b44faf69f4d5af75f041136090f8ce180d79ba644b27e5744ce5bf139ca"
+      },
+      "parent_source": {
+        "git_blob": "2718950b854f99d8026203c70b06f3d71dbe96ff",
+        "bytes": 30383,
+        "sha256": "ef06c90e03ceb313da12ad5605ccb1c99b9c5eeb61f369cddda73f1a406b22e5"
+      },
+      "parent_workflow": {
+        "git_blob": "6a1fb6bab7681e85d0505005d9ab67f95fedb403",
+        "bytes": 1195,
+        "sha256": "60181057b6bae35759cc82d0ac7492debed7fde5a830f0a5e93bb8f5fb4a80d3"
+      },
+      "inverse": {
+        "git_blob": "99716602a9cfc62964efbb6fccf1a2cc86591966",
+        "bytes": 4605,
+        "sha256": "edd0cf6c911f5947545f8357c569118c3c91671ff4d05fb0d8041e4c053ff039"
+      },
+      "functions": [
+        {
+          "name": "require",
+          "before": {
+            "git_blob": "a403776757efd51f00be5d55c1c07f0872359a19",
+            "bytes": 93,
+            "sha256": "653a41ce0d8abcc2a7d71bec6b5427938ac991cf799e14922b9c767f458cc6fa"
+          },
+          "after": {
+            "git_blob": "a403776757efd51f00be5d55c1c07f0872359a19",
+            "bytes": 93,
+            "sha256": "653a41ce0d8abcc2a7d71bec6b5427938ac991cf799e14922b9c767f458cc6fa"
+          },
+          "byte_identical": true,
+          "generation_only": true
+        },
+        {
+          "name": "sha256",
+          "before": {
+            "git_blob": "b1aad28ec4acb3bc522242d9d34c73b7a818c9e4",
+            "bytes": 63,
+            "sha256": "a1cf63430043cf228fd7f17606e755c1cb60d3b7ad04b4eb42aeb3852ed1921b"
+          },
+          "after": {
+            "git_blob": "b1aad28ec4acb3bc522242d9d34c73b7a818c9e4",
+            "bytes": 63,
+            "sha256": "a1cf63430043cf228fd7f17606e755c1cb60d3b7ad04b4eb42aeb3852ed1921b"
+          },
+          "byte_identical": true,
+          "generation_only": true
+        },
+        {
+          "name": "dump",
+          "before": {
+            "git_blob": "feacde60d0b467c01e8a47ccd527a1f49be5be88",
+            "bytes": 165,
+            "sha256": "8a140210d583b5ac518e196b5442ecf0a2793e5d2378a96b28ac436bb789c67c"
+          },
+          "after": {
+            "git_blob": "feacde60d0b467c01e8a47ccd527a1f49be5be88",
+            "bytes": 165,
+            "sha256": "8a140210d583b5ac518e196b5442ecf0a2793e5d2378a96b28ac436bb789c67c"
+          },
+          "byte_identical": true,
+          "generation_only": true
+        },
+        {
+          "name": "safe_headers",
+          "before": {
+            "git_blob": "25d8d24187dcdb8f7d6f26e4fb1292f22a22643d",
+            "bytes": 282,
+            "sha256": "4ebf324cfd372219ce270277825055533160ef200d39754c499b72ad078e9fe9"
+          },
+          "after": {
+            "git_blob": "25d8d24187dcdb8f7d6f26e4fb1292f22a22643d",
+            "bytes": 282,
+            "sha256": "4ebf324cfd372219ce270277825055533160ef200d39754c499b72ad078e9fe9"
+          },
+          "byte_identical": true,
+          "generation_only": true
+        },
+        {
+          "name": "allowed_download_host",
+          "before": {
+            "git_blob": "c6bb23419962fd1a1af97e2c0fa3b7a643a387c5",
+            "bytes": 296,
+            "sha256": "09481d8b31c9b018023a2cbb107c98a27511b0a16d528ad6077f112a749e8535"
+          },
+          "after": {
+            "git_blob": "c6bb23419962fd1a1af97e2c0fa3b7a643a387c5",
+            "bytes": 296,
+            "sha256": "09481d8b31c9b018023a2cbb107c98a27511b0a16d528ad6077f112a749e8535"
+          },
+          "byte_identical": true,
+          "generation_only": true
+        },
+        {
+          "name": "download",
+          "before": {
+            "git_blob": "b3a1027756e55d968bcde8c37750d7bd9badab36",
+            "bytes": 2838,
+            "sha256": "bf6c642f0d16f1f898a891d509362ee2537458c3048a5f252dd8a4f37cd6a0e5"
+          },
+          "after": {
+            "git_blob": "b3a1027756e55d968bcde8c37750d7bd9badab36",
+            "bytes": 2838,
+            "sha256": "bf6c642f0d16f1f898a891d509362ee2537458c3048a5f252dd8a4f37cd6a0e5"
+          },
+          "byte_identical": true,
+          "generation_only": true
+        },
+        {
+          "name": "api_json",
+          "before": {
+            "git_blob": "b7d1d304d2d2375c12acce8a684c8cb03f7a4e8a",
+            "bytes": 164,
+            "sha256": "f819199171289742c0698a7f9cebd215572f8d859c4a92ca85f06cb5ab3521d0"
+          },
+          "after": {
+            "git_blob": "b7d1d304d2d2375c12acce8a684c8cb03f7a4e8a",
+            "bytes": 164,
+            "sha256": "f819199171289742c0698a7f9cebd215572f8d859c4a92ca85f06cb5ab3521d0"
+          },
+          "byte_identical": true,
+          "generation_only": true
+        },
+        {
+          "name": "extract_originals",
+          "before": {
+            "git_blob": "7a57961f41301ed2072873bd12e0fcfcf46386af",
+            "bytes": 3240,
+            "sha256": "e2416c101caec89a6a1218f00a2dfd71a2092540dace91d254b157425d43a775"
+          },
+          "after": {
+            "git_blob": "7a57961f41301ed2072873bd12e0fcfcf46386af",
+            "bytes": 3240,
+            "sha256": "e2416c101caec89a6a1218f00a2dfd71a2092540dace91d254b157425d43a775"
+          },
+          "byte_identical": true,
+          "generation_only": true
+        },
+        {
+          "name": "file_record",
+          "before": {
+            "git_blob": "ecbe7c4aaacee2c9e3a18a395c31cb4cf8a1cfec",
+            "bytes": 713,
+            "sha256": "5c3ed680467fc2c2aa4af71f0ed810342206674e576dd9dd97c97ea21e3c1d16"
+          },
+          "after": {
+            "git_blob": "ecbe7c4aaacee2c9e3a18a395c31cb4cf8a1cfec",
+            "bytes": 713,
+            "sha256": "5c3ed680467fc2c2aa4af71f0ed810342206674e576dd9dd97c97ea21e3c1d16"
+          },
+          "byte_identical": true,
+          "generation_only": true
+        },
+        {
+          "name": "byte_pin",
+          "before": {
+            "git_blob": "4a284f92f37775a8ba33ce089d99d40f91094873",
+            "bytes": 184,
+            "sha256": "0bd897915654b36cecb8af6b4fd583029a2aa569125fefe6f9b5b56848db66b4"
+          },
+          "after": {
+            "git_blob": "4a284f92f37775a8ba33ce089d99d40f91094873",
+            "bytes": 184,
+            "sha256": "0bd897915654b36cecb8af6b4fd583029a2aa569125fefe6f9b5b56848db66b4"
+          },
+          "byte_identical": true,
+          "generation_only": true
+        },
+        {
+          "name": "check_pin",
+          "before": {
+            "git_blob": "5a69ee57218369f9e9f392762151457c3885028b",
+            "bytes": 206,
+            "sha256": "921e5894fbcc3fee1d865b3f3e4f6673978b7e8c42c2457796755289dab25629"
+          },
+          "after": {
+            "git_blob": "5a69ee57218369f9e9f392762151457c3885028b",
+            "bytes": 206,
+            "sha256": "921e5894fbcc3fee1d865b3f3e4f6673978b7e8c42c2457796755289dab25629"
+          },
+          "byte_identical": true,
+          "generation_only": true
+        },
+        {
+          "name": "readonly_git",
+          "before": {
+            "git_blob": "dbb895343838e65f5a8d7d3254322cd6839e7cac",
+            "bytes": 719,
+            "sha256": "6e3489dffdd8e983830e2f38a11977c5f9d10f688a02f555482bdf7daa666cc4"
+          },
+          "after": {
+            "git_blob": "dbb895343838e65f5a8d7d3254322cd6839e7cac",
+            "bytes": 719,
+            "sha256": "6e3489dffdd8e983830e2f38a11977c5f9d10f688a02f555482bdf7daa666cc4"
+          },
+          "byte_identical": true,
+          "generation_only": true
+        },
+        {
+          "name": "validate_preparation",
+          "before": {
+            "git_blob": "d3143cc0517fee6185f34c4db3c13fe462ddb138",
+            "bytes": 1199,
+            "sha256": "886923d43edd9d1975866865a4e0e4f501c9889fae73b78c766ea8d1419eda45"
+          },
+          "after": {
+            "git_blob": "b59b0c3f83c10211b0226f3afc1561868a9526cc",
+            "bytes": 1199,
+            "sha256": "20e7b0d92bcc15507ed2ad54ff7d117af923f88b965a6ec25ed40f739a82c2bf"
+          },
+          "byte_identical": false,
+          "generation_only": true
+        },
+        {
+          "name": "validate_activation",
+          "before": {
+            "git_blob": "b029d8f217f3a15795ccc280312916e1f0ac1baf",
+            "bytes": 3930,
+            "sha256": "b151f8ea6757476533c89095e0234a17183cbc20bb42fcf52673045925792243"
+          },
+          "after": {
+            "git_blob": "79b8be0c1f984950d626871523b0c43f39624b81",
+            "bytes": 3930,
+            "sha256": "9d15b193764e58abe3c6638591831f611c31fd3734bc8eb23b5fa5472a3711ca"
+          },
+          "byte_identical": false,
+          "generation_only": true
+        },
+        {
+          "name": "verify_native_metadata",
+          "before": {
+            "git_blob": "1aea653be385bdcc6d7b0c5a9703a5dd2f9ea19d",
+            "bytes": 2633,
+            "sha256": "622240a89cc7e4a38116bceeb48c1ee08acc26540953bfa0cafc4d63e63c0b5b"
+          },
+          "after": {
+            "git_blob": "60b3fa2994efd6d2a3b4acf5b453aa006feb44bf",
+            "bytes": 2633,
+            "sha256": "dec5d001f9e24131627b03c7b59bcca29d5b9c3c3444c45a40afb18db42305fb"
+          },
+          "byte_identical": false,
+          "generation_only": true
+        },
+        {
+          "name": "original_record_presence",
+          "before": {
+            "git_blob": "162542730d63316fc8e6cb02150e2ef465d3489b",
+            "bytes": 1461,
+            "sha256": "84eee627a12457e75488f08c9abded66cef3fd8fcdef37e83a5ebca158d8dede"
+          },
+          "after": {
+            "git_blob": "4f03e0b9f87c5799f6846b247e6199cfccfc4e06",
+            "bytes": 1461,
+            "sha256": "5496fd246cc80d78dc3710073ff2e7c0ab45182c8fd9d4b14a4b8db92e77b09e"
+          },
+          "byte_identical": false,
+          "generation_only": true
+        },
+        {
+          "name": "cloud_lines",
+          "before": {
+            "git_blob": "eac48677a2e58d5f863668ceec6c5b744b37f7d2",
+            "bytes": 671,
+            "sha256": "d53a7d7f34d5f3e613986734ab2302826ea3b7a36db247eda68c5095996cf40e"
+          },
+          "after": {
+            "git_blob": "eac48677a2e58d5f863668ceec6c5b744b37f7d2",
+            "bytes": 671,
+            "sha256": "d53a7d7f34d5f3e613986734ab2302826ea3b7a36db247eda68c5095996cf40e"
+          },
+          "byte_identical": true,
+          "generation_only": true
+        },
+        {
+          "name": "emit_selected",
+          "before": {
+            "git_blob": "b0e49bff796ad6ee8ab742fc9177fed3607f7de5",
+            "bytes": 5156,
+            "sha256": "af4e559b26cc0a2ba4b9556e69ff2fd21964a9bda26ca00fdd04756d411579d8"
+          },
+          "after": {
+            "git_blob": "a7795e8ded5f8aa76083202d84cb5cf8fb30b511",
+            "bytes": 5156,
+            "sha256": "e76f2ea1802e4e2679b429c35c40e7f51ed1e5db457faf683ecd3d7d3d24b5a8"
+          },
+          "byte_identical": false,
+          "generation_only": true
+        },
+        {
+          "name": "main",
+          "before": {
+            "git_blob": "9327ce8a1a25b9eae712c6f134c284856b800b53",
+            "bytes": 2855,
+            "sha256": "2040d3685675c4625d2b74791e202f898613365fbc5344de69690798303f98ae"
+          },
+          "after": {
+            "git_blob": "9327ce8a1a25b9eae712c6f134c284856b800b53",
+            "bytes": 2855,
+            "sha256": "2040d3685675c4625d2b74791e202f898613365fbc5344de69690798303f98ae"
+          },
+          "byte_identical": true,
+          "generation_only": true
+        }
+      ],
+      "checks": [
+        {
+          "name": "Function require",
+          "pass": true,
+          "evidence": {
+            "name": "require",
+            "before": {
+              "git_blob": "a403776757efd51f00be5d55c1c07f0872359a19",
+              "bytes": 93,
+              "sha256": "653a41ce0d8abcc2a7d71bec6b5427938ac991cf799e14922b9c767f458cc6fa"
+            },
+            "after": {
+              "git_blob": "a403776757efd51f00be5d55c1c07f0872359a19",
+              "bytes": 93,
+              "sha256": "653a41ce0d8abcc2a7d71bec6b5427938ac991cf799e14922b9c767f458cc6fa"
+            },
+            "byte_identical": true,
+            "generation_only": true
+          }
+        },
+        {
+          "name": "Function sha256",
+          "pass": true,
+          "evidence": {
+            "name": "sha256",
+            "before": {
+              "git_blob": "b1aad28ec4acb3bc522242d9d34c73b7a818c9e4",
+              "bytes": 63,
+              "sha256": "a1cf63430043cf228fd7f17606e755c1cb60d3b7ad04b4eb42aeb3852ed1921b"
+            },
+            "after": {
+              "git_blob": "b1aad28ec4acb3bc522242d9d34c73b7a818c9e4",
+              "bytes": 63,
+              "sha256": "a1cf63430043cf228fd7f17606e755c1cb60d3b7ad04b4eb42aeb3852ed1921b"
+            },
+            "byte_identical": true,
+            "generation_only": true
+          }
+        },
+        {
+          "name": "Function dump",
+          "pass": true,
+          "evidence": {
+            "name": "dump",
+            "before": {
+              "git_blob": "feacde60d0b467c01e8a47ccd527a1f49be5be88",
+              "bytes": 165,
+              "sha256": "8a140210d583b5ac518e196b5442ecf0a2793e5d2378a96b28ac436bb789c67c"
+            },
+            "after": {
+              "git_blob": "feacde60d0b467c01e8a47ccd527a1f49be5be88",
+              "bytes": 165,
+              "sha256": "8a140210d583b5ac518e196b5442ecf0a2793e5d2378a96b28ac436bb789c67c"
+            },
+            "byte_identical": true,
+            "generation_only": true
+          }
+        },
+        {
+          "name": "Function safe_headers",
+          "pass": true,
+          "evidence": {
+            "name": "safe_headers",
+            "before": {
+              "git_blob": "25d8d24187dcdb8f7d6f26e4fb1292f22a22643d",
+              "bytes": 282,
+              "sha256": "4ebf324cfd372219ce270277825055533160ef200d39754c499b72ad078e9fe9"
+            },
+            "after": {
+              "git_blob": "25d8d24187dcdb8f7d6f26e4fb1292f22a22643d",
+              "bytes": 282,
+              "sha256": "4ebf324cfd372219ce270277825055533160ef200d39754c499b72ad078e9fe9"
+            },
+            "byte_identical": true,
+            "generation_only": true
+          }
+        },
+        {
+          "name": "Function allowed_download_host",
+          "pass": true,
+          "evidence": {
+            "name": "allowed_download_host",
+            "before": {
+              "git_blob": "c6bb23419962fd1a1af97e2c0fa3b7a643a387c5",
+              "bytes": 296,
+              "sha256": "09481d8b31c9b018023a2cbb107c98a27511b0a16d528ad6077f112a749e8535"
+            },
+            "after": {
+              "git_blob": "c6bb23419962fd1a1af97e2c0fa3b7a643a387c5",
+              "bytes": 296,
+              "sha256": "09481d8b31c9b018023a2cbb107c98a27511b0a16d528ad6077f112a749e8535"
+            },
+            "byte_identical": true,
+            "generation_only": true
+          }
+        },
+        {
+          "name": "Function download",
+          "pass": true,
+          "evidence": {
+            "name": "download",
+            "before": {
+              "git_blob": "b3a1027756e55d968bcde8c37750d7bd9badab36",
+              "bytes": 2838,
+              "sha256": "bf6c642f0d16f1f898a891d509362ee2537458c3048a5f252dd8a4f37cd6a0e5"
+            },
+            "after": {
+              "git_blob": "b3a1027756e55d968bcde8c37750d7bd9badab36",
+              "bytes": 2838,
+              "sha256": "bf6c642f0d16f1f898a891d509362ee2537458c3048a5f252dd8a4f37cd6a0e5"
+            },
+            "byte_identical": true,
+            "generation_only": true
+          }
+        },
+        {
+          "name": "Function api_json",
+          "pass": true,
+          "evidence": {
+            "name": "api_json",
+            "before": {
+              "git_blob": "b7d1d304d2d2375c12acce8a684c8cb03f7a4e8a",
+              "bytes": 164,
+              "sha256": "f819199171289742c0698a7f9cebd215572f8d859c4a92ca85f06cb5ab3521d0"
+            },
+            "after": {
+              "git_blob": "b7d1d304d2d2375c12acce8a684c8cb03f7a4e8a",
+              "bytes": 164,
+              "sha256": "f819199171289742c0698a7f9cebd215572f8d859c4a92ca85f06cb5ab3521d0"
+            },
+            "byte_identical": true,
+            "generation_only": true
+          }
+        },
+        {
+          "name": "Function extract_originals",
+          "pass": true,
+          "evidence": {
+            "name": "extract_originals",
+            "before": {
+              "git_blob": "7a57961f41301ed2072873bd12e0fcfcf46386af",
+              "bytes": 3240,
+              "sha256": "e2416c101caec89a6a1218f00a2dfd71a2092540dace91d254b157425d43a775"
+            },
+            "after": {
+              "git_blob": "7a57961f41301ed2072873bd12e0fcfcf46386af",
+              "bytes": 3240,
+              "sha256": "e2416c101caec89a6a1218f00a2dfd71a2092540dace91d254b157425d43a775"
+            },
+            "byte_identical": true,
+            "generation_only": true
+          }
+        },
+        {
+          "name": "Function file_record",
+          "pass": true,
+          "evidence": {
+            "name": "file_record",
+            "before": {
+              "git_blob": "ecbe7c4aaacee2c9e3a18a395c31cb4cf8a1cfec",
+              "bytes": 713,
+              "sha256": "5c3ed680467fc2c2aa4af71f0ed810342206674e576dd9dd97c97ea21e3c1d16"
+            },
+            "after": {
+              "git_blob": "ecbe7c4aaacee2c9e3a18a395c31cb4cf8a1cfec",
+              "bytes": 713,
+              "sha256": "5c3ed680467fc2c2aa4af71f0ed810342206674e576dd9dd97c97ea21e3c1d16"
+            },
+            "byte_identical": true,
+            "generation_only": true
+          }
+        },
+        {
+          "name": "Function byte_pin",
+          "pass": true,
+          "evidence": {
+            "name": "byte_pin",
+            "before": {
+              "git_blob": "4a284f92f37775a8ba33ce089d99d40f91094873",
+              "bytes": 184,
+              "sha256": "0bd897915654b36cecb8af6b4fd583029a2aa569125fefe6f9b5b56848db66b4"
+            },
+            "after": {
+              "git_blob": "4a284f92f37775a8ba33ce089d99d40f91094873",
+              "bytes": 184,
+              "sha256": "0bd897915654b36cecb8af6b4fd583029a2aa569125fefe6f9b5b56848db66b4"
+            },
+            "byte_identical": true,
+            "generation_only": true
+          }
+        },
+        {
+          "name": "Function check_pin",
+          "pass": true,
+          "evidence": {
+            "name": "check_pin",
+            "before": {
+              "git_blob": "5a69ee57218369f9e9f392762151457c3885028b",
+              "bytes": 206,
+              "sha256": "921e5894fbcc3fee1d865b3f3e4f6673978b7e8c42c2457796755289dab25629"
+            },
+            "after": {
+              "git_blob": "5a69ee57218369f9e9f392762151457c3885028b",
+              "bytes": 206,
+              "sha256": "921e5894fbcc3fee1d865b3f3e4f6673978b7e8c42c2457796755289dab25629"
+            },
+            "byte_identical": true,
+            "generation_only": true
+          }
+        },
+        {
+          "name": "Function readonly_git",
+          "pass": true,
+          "evidence": {
+            "name": "readonly_git",
+            "before": {
+              "git_blob": "dbb895343838e65f5a8d7d3254322cd6839e7cac",
+              "bytes": 719,
+              "sha256": "6e3489dffdd8e983830e2f38a11977c5f9d10f688a02f555482bdf7daa666cc4"
+            },
+            "after": {
+              "git_blob": "dbb895343838e65f5a8d7d3254322cd6839e7cac",
+              "bytes": 719,
+              "sha256": "6e3489dffdd8e983830e2f38a11977c5f9d10f688a02f555482bdf7daa666cc4"
+            },
+            "byte_identical": true,
+            "generation_only": true
+          }
+        },
+        {
+          "name": "Function validate_preparation",
+          "pass": true,
+          "evidence": {
+            "name": "validate_preparation",
+            "before": {
+              "git_blob": "d3143cc0517fee6185f34c4db3c13fe462ddb138",
+              "bytes": 1199,
+              "sha256": "886923d43edd9d1975866865a4e0e4f501c9889fae73b78c766ea8d1419eda45"
+            },
+            "after": {
+              "git_blob": "b59b0c3f83c10211b0226f3afc1561868a9526cc",
+              "bytes": 1199,
+              "sha256": "20e7b0d92bcc15507ed2ad54ff7d117af923f88b965a6ec25ed40f739a82c2bf"
+            },
+            "byte_identical": false,
+            "generation_only": true
+          }
+        },
+        {
+          "name": "Function validate_activation",
+          "pass": true,
+          "evidence": {
+            "name": "validate_activation",
+            "before": {
+              "git_blob": "b029d8f217f3a15795ccc280312916e1f0ac1baf",
+              "bytes": 3930,
+              "sha256": "b151f8ea6757476533c89095e0234a17183cbc20bb42fcf52673045925792243"
+            },
+            "after": {
+              "git_blob": "79b8be0c1f984950d626871523b0c43f39624b81",
+              "bytes": 3930,
+              "sha256": "9d15b193764e58abe3c6638591831f611c31fd3734bc8eb23b5fa5472a3711ca"
+            },
+            "byte_identical": false,
+            "generation_only": true
+          }
+        },
+        {
+          "name": "Function verify_native_metadata",
+          "pass": true,
+          "evidence": {
+            "name": "verify_native_metadata",
+            "before": {
+              "git_blob": "1aea653be385bdcc6d7b0c5a9703a5dd2f9ea19d",
+              "bytes": 2633,
+              "sha256": "622240a89cc7e4a38116bceeb48c1ee08acc26540953bfa0cafc4d63e63c0b5b"
+            },
+            "after": {
+              "git_blob": "60b3fa2994efd6d2a3b4acf5b453aa006feb44bf",
+              "bytes": 2633,
+              "sha256": "dec5d001f9e24131627b03c7b59bcca29d5b9c3c3444c45a40afb18db42305fb"
+            },
+            "byte_identical": false,
+            "generation_only": true
+          }
+        },
+        {
+          "name": "Function original_record_presence",
+          "pass": true,
+          "evidence": {
+            "name": "original_record_presence",
+            "before": {
+              "git_blob": "162542730d63316fc8e6cb02150e2ef465d3489b",
+              "bytes": 1461,
+              "sha256": "84eee627a12457e75488f08c9abded66cef3fd8fcdef37e83a5ebca158d8dede"
+            },
+            "after": {
+              "git_blob": "4f03e0b9f87c5799f6846b247e6199cfccfc4e06",
+              "bytes": 1461,
+              "sha256": "5496fd246cc80d78dc3710073ff2e7c0ab45182c8fd9d4b14a4b8db92e77b09e"
+            },
+            "byte_identical": false,
+            "generation_only": true
+          }
+        },
+        {
+          "name": "Function cloud_lines",
+          "pass": true,
+          "evidence": {
+            "name": "cloud_lines",
+            "before": {
+              "git_blob": "eac48677a2e58d5f863668ceec6c5b744b37f7d2",
+              "bytes": 671,
+              "sha256": "d53a7d7f34d5f3e613986734ab2302826ea3b7a36db247eda68c5095996cf40e"
+            },
+            "after": {
+              "git_blob": "eac48677a2e58d5f863668ceec6c5b744b37f7d2",
+              "bytes": 671,
+              "sha256": "d53a7d7f34d5f3e613986734ab2302826ea3b7a36db247eda68c5095996cf40e"
+            },
+            "byte_identical": true,
+            "generation_only": true
+          }
+        },
+        {
+          "name": "Function emit_selected",
+          "pass": true,
+          "evidence": {
+            "name": "emit_selected",
+            "before": {
+              "git_blob": "b0e49bff796ad6ee8ab742fc9177fed3607f7de5",
+              "bytes": 5156,
+              "sha256": "af4e559b26cc0a2ba4b9556e69ff2fd21964a9bda26ca00fdd04756d411579d8"
+            },
+            "after": {
+              "git_blob": "a7795e8ded5f8aa76083202d84cb5cf8fb30b511",
+              "bytes": 5156,
+              "sha256": "e76f2ea1802e4e2679b429c35c40e7f51ed1e5db457faf683ecd3d7d3d24b5a8"
+            },
+            "byte_identical": false,
+            "generation_only": true
+          }
+        },
+        {
+          "name": "Function main",
+          "pass": true,
+          "evidence": {
+            "name": "main",
+            "before": {
+              "git_blob": "9327ce8a1a25b9eae712c6f134c284856b800b53",
+              "bytes": 2855,
+              "sha256": "2040d3685675c4625d2b74791e202f898613365fbc5344de69690798303f98ae"
+            },
+            "after": {
+              "git_blob": "9327ce8a1a25b9eae712c6f134c284856b800b53",
+              "bytes": 2855,
+              "sha256": "2040d3685675c4625d2b74791e202f898613365fbc5344de69690798303f98ae"
+            },
+            "byte_identical": true,
+            "generation_only": true
+          }
+        },
+        {
+          "name": "Inverse region Exact artifact digest",
+          "pass": true,
+          "evidence": {
+            "offset": 903
+          }
+        },
+        {
+          "name": "Inverse region Exact artifact bytes",
+          "pass": true,
+          "evidence": {
+            "offset": 877
+          }
+        },
+        {
+          "name": "Inverse region Exact artifact name",
+          "pass": true,
+          "evidence": {
+            "offset": 823
+          }
+        },
+        {
+          "name": "Inverse region Exact artifact ID",
+          "pass": true,
+          "evidence": {
+            "offset": 797
+          }
+        },
+        {
+          "name": "Inverse region Metadata original number",
+          "pass": true,
+          "evidence": {
+            "offset": 16867
+          }
+        },
+        {
+          "name": "Inverse region Activation original number",
+          "pass": true,
+          "evidence": {
+            "offset": 15376
+          }
+        },
+        {
+          "name": "Inverse region Actual original head",
+          "pass": true,
+          "evidence": {
+            "offset": 544
+          }
+        },
+        {
+          "name": "Inverse region Actual original job",
+          "pass": true,
+          "evidence": {
+            "offset": 518
+          }
+        },
+        {
+          "name": "Inverse region Actual original run",
+          "pass": true,
+          "evidence": {
+            "offset": 493
+          }
+        },
+        {
+          "name": "Inverse region Generation native50",
+          "pass": true,
+          "evidence": {
+            "offset": 1684
+          }
+        },
+        {
+          "name": "Inverse region Generation native50",
+          "pass": true,
+          "evidence": {
+            "offset": 1354
+          }
+        },
+        {
+          "name": "Inverse region Generation native50",
+          "pass": true,
+          "evidence": {
+            "offset": 1280
+          }
+        },
+        {
+          "name": "Inverse region Generation native50",
+          "pass": true,
+          "evidence": {
+            "offset": 1030
+          }
+        },
+        {
+          "name": "Inverse region Generation NATIVE50",
+          "pass": true,
+          "evidence": {
+            "offset": 26141
+          }
+        },
+        {
+          "name": "Inverse region Generation NATIVE50",
+          "pass": true,
+          "evidence": {
+            "offset": 20231
+          }
+        },
+        {
+          "name": "Inverse region Generation NATIVE50",
+          "pass": true,
+          "evidence": {
+            "offset": 14109
+          }
+        },
+        {
+          "name": "Inverse region Generation NATIVE50",
+          "pass": true,
+          "evidence": {
+            "offset": 11637
+          }
+        },
+        {
+          "name": "Inverse region Generation NATIVE50",
+          "pass": true,
+          "evidence": {
+            "offset": 424
+          }
+        },
+        {
+          "name": "Inverse region Generation original50",
+          "pass": true,
+          "evidence": {
+            "offset": 15741
+          }
+        },
+        {
+          "name": "Inverse region Generation original50",
+          "pass": true,
+          "evidence": {
+            "offset": 12178
+          }
+        },
+        {
+          "name": "Inverse region Generation original50",
+          "pass": true,
+          "evidence": {
+            "offset": 1096
+          }
+        },
+        {
+          "name": "Inverse region Generation Original50",
+          "pass": true,
+          "evidence": {
+            "offset": 17101
+          }
+        },
+        {
+          "name": "Inverse region Generation Original50",
+          "pass": true,
+          "evidence": {
+            "offset": 11679
+          }
+        },
+        {
+          "name": "Inverse region Generation Original50",
+          "pass": true,
+          "evidence": {
+            "offset": 1191
+          }
+        },
+        {
+          "name": "Inverse region Generation Original50",
+          "pass": true,
+          "evidence": {
+            "offset": 56
+          }
+        },
+        {
+          "name": "Whole inverse",
+          "pass": true,
+          "evidence": {
+            "git_blob": "2718950b854f99d8026203c70b06f3d71dbe96ff",
+            "bytes": 30383,
+            "sha256": "ef06c90e03ceb313da12ad5605ccb1c99b9c5eeb61f369cddda73f1a406b22e5"
+          }
+        },
+        {
+          "name": "Whole workflow generation transform",
+          "pass": true,
+          "evidence": {
+            "git_blob": "6a1fb6bab7681e85d0505005d9ab67f95fedb403",
+            "bytes": 1195,
+            "sha256": "60181057b6bae35759cc82d0ac7492debed7fde5a830f0a5e93bb8f5fb4a80d3"
+          }
+        },
+        {
+          "name": "Function roster",
+          "pass": true,
+          "evidence": [
+            "require",
+            "sha256",
+            "dump",
+            "safe_headers",
+            "allowed_download_host",
+            "download",
+            "api_json",
+            "extract_originals",
+            "file_record",
+            "byte_pin",
+            "check_pin",
+            "readonly_git",
+            "validate_preparation",
+            "validate_activation",
+            "verify_native_metadata",
+            "original_record_presence",
+            "cloud_lines",
+            "emit_selected",
+            "main"
+          ]
+        },
+        {
+          "name": "Import roster",
+          "pass": true,
+          "evidence": "Original standard-library imports preserved"
+        },
+        {
+          "name": "Limit MAX_ENTRIES",
+          "pass": true,
+          "evidence": "10000"
+        },
+        {
+          "name": "Limit MAX_MEMBER_BYTES",
+          "pass": true,
+          "evidence": "128 * 1024 * 1024"
+        },
+        {
+          "name": "Limit MAX_TOTAL_BYTES",
+          "pass": true,
+          "evidence": "1024 * 1024 * 1024"
+        },
+        {
+          "name": "Limit MAX_LOG_BYTES",
+          "pass": true,
+          "evidence": "2750000"
+        },
+        {
+          "name": "Limit MAX_SELECTED_RAW_BYTES",
+          "pass": true,
+          "evidence": "1000000"
+        },
+        {
+          "name": "Observed identity run",
+          "pass": true,
+          "evidence": 52708410306
+        },
+        {
+          "name": "Observed identity run_number",
+          "pass": true,
+          "evidence": 51
+        },
+        {
+          "name": "Observed identity run_attempt",
+          "pass": true,
+          "evidence": 1
+        },
+        {
+          "name": "Observed identity head",
+          "pass": true,
+          "evidence": "9ab4ff8e11a86fb591b8621ce04f1bf1442573a7"
+        },
+        {
+          "name": "Observed identity workflow",
+          "pass": true,
+          "evidence": 472486473
+        },
+        {
+          "name": "Observed identity workflow path",
+          "pass": true,
+          "evidence": ".github/workflows/research-494839-native311-once.yml"
+        },
+        {
+          "name": "Observed identity run conclusion",
+          "pass": true,
+          "evidence": "failure"
+        },
+        {
+          "name": "Observed identity job",
+          "pass": true,
+          "evidence": 163124372550
+        },
+        {
+          "name": "Observed identity job run",
+          "pass": true,
+          "evidence": 52708410306
+        },
+        {
+          "name": "Observed identity job name",
+          "pass": true,
+          "evidence": "originals"
+        },
+        {
+          "name": "Observed identity job conclusion",
+          "pass": true,
+          "evidence": "failure"
+        },
+        {
+          "name": "Observed identity artifact",
+          "pass": true,
+          "evidence": 18223715820
+        },
+        {
+          "name": "Observed identity artifact name",
+          "pass": true,
+          "evidence": "p196-494839-native311-52708410306-1"
+        },
+        {
+          "name": "Observed identity artifact bytes",
+          "pass": true,
+          "evidence": 10829011
+        },
+        {
+          "name": "Observed identity artifact digest",
+          "pass": true,
+          "evidence": "sha256:82072ad2c1966385fed2a04e928543ca544581b2f3569d9cae9cb3bbdd46b8cd"
+        },
+        {
+          "name": "Observed identity artifact run",
+          "pass": true,
+          "evidence": 52708410306
+        },
+        {
+          "name": "Observed identity artifact head",
+          "pass": true,
+          "evidence": "9ab4ff8e11a86fb591b8621ce04f1bf1442573a7"
+        },
+        {
+          "name": "Run terminal",
+          "pass": true,
+          "evidence": "completed"
+        },
+        {
+          "name": "Job terminal",
+          "pass": true,
+          "evidence": "completed"
+        },
+        {
+          "name": "Artifact unexpired",
+          "pass": true,
+          "evidence": false
+        },
+        {
+          "name": "Separate recovery activation",
+          "pass": true,
+          "evidence": "Dedicated51 selector only"
+        },
+        {
+          "name": "Read-only permission",
+          "pass": true,
+          "evidence": "Read-only contents/actions"
+        },
+        {
+          "name": "No retry or cancellation",
+          "pass": true,
+          "evidence": "One original recovery attempt"
+        },
+        {
+          "name": "Unactivated template",
+          "pass": true,
+          "evidence": "Root fills sole stage parent/status/authorization"
+        },
+        {
+          "name": "No previous original identities",
+          "pass": true,
+          "evidence": "All exact predecessor identifiers replaced only in successor"
+        }
+      ],
+      "passed": 78,
+      "open_findings": [],
+      "counts": {
+        "function_count": 19,
+        "byte_identical_functions": 14,
+        "generation_only_functions": [
+          "validate_preparation",
+          "validate_activation",
+          "verify_native_metadata",
+          "original_record_presence",
+          "emit_selected"
+        ],
+        "exact_source_operations": 25
+      },
+      "scope": [
+        "Exact25-operation whole inverse restores frozen50 recovery source.",
+        "19 functions retain their full bodies after the specified generation/schema/run-number substitutions;14 bodies are byte-identical.",
+        "The same four fixed read-only API endpoints, redirect credential stripping, exact ZIP digest/size, safe member extraction, full raw/zlib hashes, bounded selector budget, and no extracted-file execution remain.",
+        "The workflow only changes generation/path literals, retaining contents:read/actions:read, attempt1,25-minute budget, isolated selector trigger, and preservation upload.",
+        "Terminal run/job/artifact identities are independently observed. Source/compiler/provider outcomes remain UNKNOWN until exact original records are recovered.",
+        "Root stages and activates separately; this preparation performs no native/recovery job, Git ref write, or original source reentry."
+      ]
+    }
+  },
+  "metadata_observation": {
+    "provenance": "Read-only GitHub connector observations made after the original run completed. These are preparation identity bindings, not original artifact member receipts.",
+    "native_run_raw": "{\"id\":52708410306,\"name\":\"P196 494839 reviewed native originals\",\"node_id\":\"WFR_kwLOVHvrqM8AAAAMRaqDwg\",\"head_branch\":\"main\",\"head_sha\":\"9ab4ff8e11a86fb591b8621ce04f1bf1442573a7\",\"path\":\".github/workflows/research-494839-native311-once.yml\",\"display_title\":\"research: activate reviewed Native51 seventeen-source original cohort\",\"run_number\":51,\"event\":\"push\",\"status\":\"completed\",\"conclusion\":\"failure\",\"workflow_id\":472486473,\"check_suite_id\":142548231598,\"check_suite_node_id\":\"CS_kwDOVHvrqM8AAAAhMIllrg\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/52708410306\",\"html_url\":\"https://github.com/taco-jpg/p196-algorithm/actions/runs/52708410306\",\"pull_requests\":[],\"created_at\":\"2026-12-30T08:04:52Z\",\"updated_at\":\"2026-12-30T08:09:33Z\",\"actor\":{\"login\":\"sodium-qed\",\"id\":128518157,\"node_id\":\"U_kgDOB6kIDQ\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/128518157?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/sodium-qed\",\"html_url\":\"https://github.com/sodium-qed\",\"followers_url\":\"https://api.github.com/users/sodium-qed/followers\",\"following_url\":\"https://api.github.com/users/sodium-qed/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/sodium-qed/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/sodium-qed/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/sodium-qed/subscriptions\",\"organizations_url\":\"https://api.github.com/users/sodium-qed/orgs\",\"repos_url\":\"https://api.github.com/users/sodium-qed/repos\",\"events_url\":\"https://api.github.com/users/sodium-qed/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/sodium-qed/received_events\",\"type\":\"User\",\"user_view_type\":\"public\",\"site_admin\":false},\"run_attempt\":1,\"referenced_workflows\":[],\"run_started_at\":\"2026-12-30T08:04:52Z\",\"triggering_actor\":{\"login\":\"sodium-qed\",\"id\":128518157,\"node_id\":\"U_kgDOB6kIDQ\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/128518157?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/sodium-qed\",\"html_url\":\"https://github.com/sodium-qed\",\"followers_url\":\"https://api.github.com/users/sodium-qed/followers\",\"following_url\":\"https://api.github.com/users/sodium-qed/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/sodium-qed/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/sodium-qed/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/sodium-qed/subscriptions\",\"organizations_url\":\"https://api.github.com/users/sodium-qed/orgs\",\"repos_url\":\"https://api.github.com/users/sodium-qed/repos\",\"events_url\":\"https://api.github.com/users/sodium-qed/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/sodium-qed/received_events\",\"type\":\"User\",\"user_view_type\":\"public\",\"site_admin\":false},\"jobs_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/52708410306/jobs\",\"logs_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/52708410306/logs\",\"check_suite_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/check-suites/142548231598\",\"artifacts_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/52708410306/artifacts\",\"cancel_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/52708410306/cancel\",\"rerun_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/52708410306/rerun\",\"previous_attempt_url\":null,\"workflow_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/workflows/472486473\",\"head_commit\":{\"id\":\"9ab4ff8e11a86fb591b8621ce04f1bf1442573a7\",\"tree_id\":\"72bbcb9b463e5108da4473fe53aa102f3dc2bae7\",\"message\":\"research: activate reviewed Native51 seventeen-source original cohort\",\"timestamp\":\"2026-12-30T08:04:48Z\",\"author\":{\"name\":\"sodium-qed\",\"email\":\"128518157+sodium-qed@users.noreply.github.com\"},\"committer\":{\"name\":\"sodium-qed\",\"email\":\"128518157+sodium-qed@users.noreply.github.com\"}},\"repository\":{\"id\":1417407400,\"node_id\":\"R_kgDOVHvrqA\",\"name\":\"p196-algorithm\",\"full_name\":\"taco-jpg/p196-algorithm\",\"private\":false,\"owner\":{\"login\":\"taco-jpg\",\"id\":173271134,\"node_id\":\"U_kgDOClPoXg\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/173271134?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/taco-jpg\",\"html_url\":\"https://github.com/taco-jpg\",\"followers_url\":\"https://api.github.com/users/taco-jpg/followers\",\"following_url\":\"https://api.github.com/users/taco-jpg/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/taco-jpg/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/taco-jpg/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/taco-jpg/subscriptions\",\"organizations_url\":\"https://api.github.com/users/taco-jpg/orgs\",\"repos_url\":\"https://api.github.com/users/taco-jpg/repos\",\"events_url\":\"https://api.github.com/users/taco-jpg/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/taco-jpg/received_events\",\"type\":\"User\",\"user_view_type\":\"public\",\"site_admin\":false},\"html_url\":\"https://github.com/taco-jpg/p196-algorithm\",\"description\":null,\"fork\":false,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm\",\"forks_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/forks\",\"keys_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/keys{/key_id}\",\"collaborators_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/collaborators{/collaborator}\",\"teams_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/teams\",\"hooks_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/hooks\",\"issue_events_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/issues/events{/number}\",\"events_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/events\",\"assignees_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/assignees{/user}\",\"branches_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/branches{/branch}\",\"tags_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/tags\",\"blobs_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs{/sha}\",\"git_tags_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/tags{/sha}\",\"git_refs_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/refs{/sha}\",\"trees_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees{/sha}\",\"statuses_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/statuses/{sha}\",\"languages_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/languages\",\"stargazers_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/stargazers\",\"contributors_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/contributors\",\"subscribers_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/subscribers\",\"subscription_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/subscription\",\"commits_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/commits{/sha}\",\"git_commits_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits{/sha}\",\"comments_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/comments{/number}\",\"issue_comment_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/issues/comments{/number}\",\"contents_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/contents/{+path}\",\"compare_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/compare/{base}...{head}\",\"merges_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/merges\",\"archive_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/{archive_format}{/ref}\",\"downloads_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/downloads\",\"issues_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/issues{/number}\",\"pulls_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/pulls{/number}\",\"milestones_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/milestones{/number}\",\"notifications_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/notifications{?since,all,participating}\",\"labels_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/labels{/name}\",\"releases_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/releases{/id}\",\"deployments_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/deployments\"},\"head_repository\":{\"id\":1417407400,\"node_id\":\"R_kgDOVHvrqA\",\"name\":\"p196-algorithm\",\"full_name\":\"taco-jpg/p196-algorithm\",\"private\":false,\"owner\":{\"login\":\"taco-jpg\",\"id\":173271134,\"node_id\":\"U_kgDOClPoXg\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/173271134?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/taco-jpg\",\"html_url\":\"https://github.com/taco-jpg\",\"followers_url\":\"https://api.github.com/users/taco-jpg/followers\",\"following_url\":\"https://api.github.com/users/taco-jpg/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/taco-jpg/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/taco-jpg/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/taco-jpg/subscriptions\",\"organizations_url\":\"https://api.github.com/users/taco-jpg/orgs\",\"repos_url\":\"https://api.github.com/users/taco-jpg/repos\",\"events_url\":\"https://api.github.com/users/taco-jpg/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/taco-jpg/received_events\",\"type\":\"User\",\"user_view_type\":\"public\",\"site_admin\":false},\"html_url\":\"https://github.com/taco-jpg/p196-algorithm\",\"description\":null,\"fork\":false,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm\",\"forks_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/forks\",\"keys_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/keys{/key_id}\",\"collaborators_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/collaborators{/collaborator}\",\"teams_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/teams\",\"hooks_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/hooks\",\"issue_events_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/issues/events{/number}\",\"events_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/events\",\"assignees_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/assignees{/user}\",\"branches_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/branches{/branch}\",\"tags_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/tags\",\"blobs_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs{/sha}\",\"git_tags_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/tags{/sha}\",\"git_refs_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/refs{/sha}\",\"trees_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees{/sha}\",\"statuses_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/statuses/{sha}\",\"languages_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/languages\",\"stargazers_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/stargazers\",\"contributors_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/contributors\",\"subscribers_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/subscribers\",\"subscription_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/subscription\",\"commits_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/commits{/sha}\",\"git_commits_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits{/sha}\",\"comments_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/comments{/number}\",\"issue_comment_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/issues/comments{/number}\",\"contents_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/contents/{+path}\",\"compare_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/compare/{base}...{head}\",\"merges_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/merges\",\"archive_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/{archive_format}{/ref}\",\"downloads_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/downloads\",\"issues_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/issues{/number}\",\"pulls_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/pulls{/number}\",\"milestones_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/milestones{/number}\",\"notifications_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/notifications{?since,all,participating}\",\"labels_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/labels{/name}\",\"releases_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/releases{/id}\",\"deployments_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/deployments\"}}",
+    "native_jobs_tool_fields": {
+      "jobs": [
+        {
+          "id": 163124372550,
+          "name": "originals",
+          "status": "completed",
+          "conclusion": "failure",
+          "run_id": 52708410306,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Hydrate pinned CP434 Git objects without checkout",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Restore exact providers and verify selected new sources",
+              "status": "completed",
+              "conclusion": "failure",
+              "number": 4
+            },
+            {
+              "name": "Preserve original receipts, full logs, exact sources, and candidate objects",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 10
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 11
+            }
+          ]
+        }
+      ]
+    },
+    "native_artifacts_tool_fields": {
+      "artifacts": [
+        {
+          "id": 18223715820,
+          "name": "p196-494839-native311-52708410306-1",
+          "size_in_bytes": 10829011,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/18223715820",
+          "archive_download_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/18223715820/zip",
+          "expired": false,
+          "created_at": "2026-12-30T08:09:30Z",
+          "expires_at": "2027-01-29T08:09:29Z",
+          "updated_at": "2026-12-30T08:09:30Z",
+          "digest": "sha256:82072ad2c1966385fed2a04e928543ca544581b2f3569d9cae9cb3bbdd46b8cd",
+          "workflow_run": {
+            "id": 52708410306,
+            "repository_id": 1417407400,
+            "head_repository_id": 1417407400,
+            "head_branch": "main",
+            "head_sha": "9ab4ff8e11a86fb591b8621ce04f1bf1442573a7"
+          }
+        }
+      ]
+    },
+    "original_zip_acquired_by_this_preparation": false,
+    "source_dispositions": "UNKNOWN_UNTIL_ORIGINAL_RECEIPTS",
+    "compiler_or_provider_or_source_invocations": "NOT_INFERRED_FROM_WORKFLOW_CONCLUSION"
+  },
+  "no_recovery_activation_by_agent": true,
+  "no_native_invocation": true,
+  "no_ref_action": true
+}
