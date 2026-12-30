@@ -98,10 +98,23 @@ def rewrite(text, source, target):
         )
     if source.endswith(('/run_all.sh', '/run.sh')):
         changed = changed.replace('agent04-data', 'cycle-data')
+    if source == 'sprint/agent-05/run_all.sh':
+        parse = 'python3 tools/parse_marks.py ../../../RESULTS.md data/three_digit_marks.json'
+        changed = changed.replace(parse, 'if [[ -f ../../../RESULTS.md ]]; then\n'
+                                  f'  {parse}\n'
+                                  'else\n'
+                                  '  test -s data/three_digit_marks.json\n'
+                                  'fi')
     return changed
 
 
 def update_catalog(path, new_body):
+    if path == 'README.md':
+        new_body = new_body.replace('Historical sprint packages with their original relative paths.',
+                                    'Computations and reports on prefix abstractions for the orbit of 196.')
+    if path == 'docs/RESEARCH_GUIDE.md':
+        new_body = new_body.replace('[sprint](', '[Actual-196 prefix abstractions](')
+        new_body = new_body.replace('[Sprint README](', '[Experiment index](')
     if path == 'tools/research_catalog.py':
         needle = "    if parts[1] in ('new_structures', 'decimal_frontier', 'neutral_band'):"
         replacement = (
@@ -117,6 +130,7 @@ def update_catalog(path, new_body):
             rf'| `{ROOT}/` | Preserved sprint research with its original relative paths. |\n',
             '',
         )
+        new_body = new_body.replace(f"'calculation/', '{ROOT}/'", "'calculation/'")
     return new_body
 
 
