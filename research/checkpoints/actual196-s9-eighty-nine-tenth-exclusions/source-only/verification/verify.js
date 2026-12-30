@@ -1,0 +1,34 @@
+function(input,H){
+ const checks=[];const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);const check=(label,pass)=>checks.push({label,pass:!!pass});
+ const source=input.source,audit=input.audit,api=input.api,closure=input.closure,data=input.data,roots=input.roots;
+ const pin=(s,t)=>eq(H(s),t);
+ const parsed=[...source.matchAll(/\.node\s+(\d+)\s+(\[[\d,\s]+\])\s+(\d+)/g)].map(m=>({code:+m[1],word:JSON.parse(m[2]),rank:+m[3]}));
+ const code=w=>w.reduce((n,x)=>19*n+x,1),byWord=new Map(data.nodes.map(x=>[x.word.join(","),x]));
+ check("exact source and audit identities",pin(source,api.source)&&pin(audit,api.audit));
+ check("complete154-byte six-caller public type",source.includes("theorem "+api.endpoints[0].name+api.endpoints[0].raw_type+" := by")&&pin(api.endpoints[0].raw_type,api.endpoints[0].raw_type_pin)&&api.endpoints[0].raw_type_pin.bytes===154&&eq(api.endpoints[0].explicit_callers,["k","W","d","hW","can","word"]));
+ check("full public type occurs in imported audit",audit.includes("example"+api.endpoints[0].raw_type+" := by"));
+ check("complete deadTenWords definition literal",source.includes(api.definitions[0].declaration)&&pin(api.definitions[0].declaration,api.definitions[0].pin));
+ const dead=JSON.parse(api.definitions[0].declaration.split(":=")[1].trim());
+ check("89 exact guarded roots, no outside root",dead.length===89&&new Set(dead.map(x=>x.join(","))).size===89&&eq(dead,data.roots.map(x=>x.word))&&dead.every(w=>roots.some(r=>eq(r.word,w))));
+ check("187 distinct literal certificate nodes",parsed.length===187&&new Set(parsed.map(x=>x.code)).size===187&&data.nodes.length===187&&parsed.every(x=>{const y=byWord.get(x.word.join(","));return y&&x.code===y.code&&x.rank===y.rank;}));
+ check("every code is exact and every word length10",parsed.every(x=>Number.isSafeInteger(x.code)&&x.code===code(x.word)&&x.word.length===10&&x.word.every(v=>Number.isInteger(v)&&v>=0&&v<=18)));
+ check("all five-pair reflection boundaries excluded",parsed.every(x=>x.word.some((v,i)=>v!==x.word[9-i])));
+ check("exact89 rank1 roots and98 inverse-empty leaves",data.nodes.filter(x=>x.rank===1).length===89&&data.nodes.filter(x=>x.rank===0).length===98&&data.nodes.filter(x=>x.rank===0).every(x=>x.ng.length===0&&x.g.length===0));
+ check("every selected ordered predecessor has strictly lower stored rank",data.nodes.every(x=>[...x.ng,...x.g].every(w=>byWord.has(w.join(","))&&byWord.get(w.join(",")).rank<x.rank)));
+ check("no pending terminal or undeclared certificate node",data.nodes.every(x=>x.type===1&&x.terminal===null)&&dead.every(w=>byWord.get(w.join(",")).rank===1));
+ check("six fresh original10 specializations remove pending9 imports",data.terminal_specializations.length===6&&data.terminal_specializations.every(x=>x.previous_type===4&&x.ng.length===0&&x.g.length===0)&&!source.includes("import P196.Actual196NongrowthAdjacency.S9FirstSeventeenNinthExclusions")&&!source.includes("import P196.Actual196NongrowthAdjacency.S9ProfileSevenNinthElevenFourteenExclusions"));
+ check("source directly checks original complete inverse relation",source.includes("CheckedRows certificate SevenColumn.prefixPredecessors := by\n  unfold CheckedRows\n  decide")&&source.includes("checkedRows_closed certificate_rows hit member"));
+ check("actual supplied predecessor and complete pointwise join retained",source.includes("previous_columns k W d clock can")&&source.includes("actual_mem_prefixPredecessors q K 10 ad (by decide) room")&&source.includes("image_ten q (columnSum d W) K W (by omega) join")&&source.includes("(k-1) K e room earlier selected"));
+ check("boundary proof uses width10 reflection before predecessor width10",source.includes("have wide : 11≤W")&&source.includes("by_cases boundary : W=10")&&source.includes("have s4 := currentAd.2.2.2.1 4")&&source.includes("have room : 10≤K"));
+ check("rank descent starts at original bound2",source.includes("∀ p ∈ deadTenWords, checkInitial certificate 1 p=true")&&source.includes("actual_bounded_rank_impossible 2 r (by omega) k W d hW can hit"));
+ const exactImports=source.split("\n").filter(x=>x.startsWith("import ")).map(x=>x.slice(7));
+ check("exact three accepted direct imports plus Lean",eq(exactImports,["Lean",...closure.direct_imports])&&closure.accepted_provider_count===106&&closure.pending_dependency_count===0&&closure.pending_dependencies.length===0);
+ check("imported closure remains literal",eq(closure.accepted_providers,input.reference_closure.accepted_providers)&&eq(closure.graph,input.reference_closure.graph)&&eq(closure.direct_imports,input.reference_closure.direct_imports));
+ check("all accepted dependency nodes are bound",closure.accepted_providers.length===106&&new Set(closure.accepted_providers.map(x=>x.module)).size===106&&closure.accepted_providers.every(x=>x.source.git_blob&&x.source.sha256&&x.object.git_blob&&x.object.sha256)&&closure.graph.holes.length===0&&closure.graph.cycles.length===0);
+ check("all seven imported full types preserved",api.imported_interfaces.length===7&&eq(api.imported_interfaces,input.reference_interfaces)&&api.imported_interfaces.every(t=>pin(t.raw_type,t.raw_type_pin)&&audit.includes("example"+t.raw_type+" := by\n  exact "+t.qualified_name+" "+t.explicit_callers.join(" "))));
+ check("all89 full literal callers present",dead.every(w=>audit.includes("(word : wordPrefix (columnSum d W) 10="+JSON.stringify(w)+") : False := by")));
+ check("audit prints new endpoint and seven imported axiom reports",audit.includes("#print axioms "+api.endpoints[0].qualified_name)&&api.imported_interfaces.every(t=>audit.includes("#print axioms "+t.qualified_name)));
+ check("no proof placeholders or custom axiom declarations",![source,audit].some(x=>/\bsorry\b|\badmit\b|\bnative_decide\b|^\s*axiom\s/m.test(x)));
+ check("entire two ninth guards and exact124 tenth survivors",roots.filter(r=>[0,10].includes(r.row)).every(r=>dead.some(w=>eq(w,r.word)))&&roots.filter(r=>!dead.some(w=>eq(w,r.word))).length===124);
+ return{schema:"P196_EIGHTY_NINE_TENTH_PREPARATION_V1",status:"SOURCE_ONLY_UNCOMPILED",checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass).length,checks,counts:{dead10:89,certificate:187,rank1:89,empty_leaves:98,accepted_imports:106,pending_imports:0,remaining_guarded10:124},scope:"Source/API/graph-data preparation only. Original inverse completeness and proof acceptance require Lean; no new inverse, native or accepted-provider replay occurs in this observer.",native_invocations:0,accepted_provider_replays:0};
+}
