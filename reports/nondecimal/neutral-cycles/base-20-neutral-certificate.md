@@ -1,4 +1,4 @@
-# Agent 116 — T7: explicit base-20 neutral certificate
+# Explicit base-20 neutral-band certificate
 
 ## Result and scope
 
@@ -23,7 +23,7 @@ strengthening is **COMPUTED exact rational elimination**, not a Lean theorem.
 
 All coefficients are least significant first. Complete data are supplied twice:
 
-- `calculation/agent-116/cert20.json`: all `(B,C,B2,C2,u,v)` edges.
+- `calculation/nondecimal/base-20/neutral-band/cert20.json`: all `(B,C,B2,C2,u,v)` edges.
 - `lean/P196/Agent116Base20Certificate/Certificate.lean`: eight named exterior
   words, eight named centers, the literal edge list, and six theorem endpoints.
 
@@ -61,7 +61,7 @@ orbit replay. This is base-20 digit reversal throughout.
 From repository root, with Python 3 and a C++17 compiler:
 
 ```bash
-python3 calculation/agent-116/base20_search.py --reconstruct --output /tmp/agent116-cert20-reconstructed.json
+python3 calculation/nondecimal/base-20/neutral-band/base20_search.py --reconstruct --output /tmp/agent116-cert20-reconstructed.json
 ```
 
 Output:
@@ -70,7 +70,7 @@ Output:
 {"status":"MIRROR_ACCEPTED","base":20,"period":8,"overflow":2,"exterior_trim":2,"center_trim":1,"max_B":91,"max_C":27}
 ```
 
-The script compiles the existing exact `bauto.cpp` and `cauto_fast.cpp` in a
+The script compiles the original `bauto_orig.cpp` translation unit and `cauto_fast.cpp` in a
 temporary directory. It uses these constructive source queries:
 
 ```bash
@@ -98,7 +98,7 @@ claim is made here. Agent107's separate completion audit retains its scope.
 ## Independent arithmetic replay — COMPUTED
 
 ```bash
-python3 calculation/agent-116/base20_replay.py --selftest --certificate calculation/agent-116/cert20.json --orbit-steps 1000
+python3 calculation/nondecimal/base-20/neutral-band/base20_replay.py --selftest --certificate calculation/nondecimal/base-20/neutral-band/cert20.json --orbit-steps 1000
 ```
 
 This verifier evaluates entire coefficient words as integers, obtains digits
@@ -160,8 +160,8 @@ different centers, different periods, and decimal certificates in general are
 outside its scope.
 
 ```bash
-python3 calculation/agent-116/base20_transfer.py --full-system
-python3 calculation/agent-116/base20_transfer.py --emit-equations
+python3 calculation/nondecimal/base-20/neutral-band/base20_transfer.py --full-system
+python3 calculation/nondecimal/base-20/neutral-band/base20_transfer.py --emit-equations
 ```
 
 The standard-library script independently extracts the actual carries and

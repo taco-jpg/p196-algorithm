@@ -98,7 +98,7 @@ source coefficient to be 4 or 13. The related
 [`V3JunctionTail.TailDynamics`](../lean/P196/V3JunctionTail/TailDynamics.lean)
 module proves subsequent terminal updates and the conditional
 `phase0_penultimate` restriction. Both are part of the earlier
-[`V3JunctionTail`](V3JunctionTail.md) result, published in commit
+[`V3JunctionTail`](bands/three-cell-junctions/right-boundary-dynamics.md) result, published in commit
 `c61f9b6e4ccfe02d2b098889b5f9bf8ea3cd519f`.
 
 The new `WidthFourTailBridge` imports `Ports` and proves the required

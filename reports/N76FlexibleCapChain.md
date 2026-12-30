@@ -6,7 +6,7 @@ Every bounded finite middle wordM supplies three consecutive original physical e
 
 ## A different phase6 source opens the connection
 
-The earlier [N76ResetCaps](N76ResetCaps.md) package proves that its literal source `cappedWord 0 0 4 M` cannot feed the literal next cap `cappedWord 8 1 0 N`. That scoped obstruction remains unchanged.
+The earlier [N76ResetCaps](boundaries/seam-period-76/reset-caps.md) package proves that its literal source `cappedWord 0 0 4 M` cannot feed the literal next cap `cappedWord 8 1 0 N`. That scoped obstruction remains unchanged.
 
 The present [PhaseSixFlexible](../lean/P196/N76FlexibleCapChain/PhaseSixFlexible.lean) source uses
 
