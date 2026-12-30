@@ -1,0 +1,434 @@
+{
+  "schema": "p196.second-and-eleven-inward-source-peer.v1",
+  "status": "CLOSED30_NO_SUBJECT_CORRECTION",
+  "subjects": [
+    {
+      "name": "SecondCoefficient",
+      "pin": {
+        "git_blob": "88e0e260cca6c70a1d90ac1ec5fb55207b863595",
+        "bytes": 6491,
+        "sha256": "29daa71bbe2a24547a957e07f67ba839f0a07e278d16cc444bbdcbb0e99bb648"
+      },
+      "complete_source": "import P196.NeutralNineCap.AlternatingOverflowFiniteHeadWindow\n\n/-! Exact second-coefficient transitions under finite original alternating\ncarry windows. All inlet bits are actual carries of the complete row. -/\nnamespace NeutralNineCap.AlternatingOverflowSecondCoefficient\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen NeutralNineCap.AlternatingOverflowFiniteHeadWindow\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 20000\n\n/-- Necessary second-coordinate edge for a physical flat/growing pair\nwhose source and target have the forced reverse inlet1. -/\ndef SecondEdge (x z : Nat) : Prop :=\n  (x=10 ∧ z=9) ∨\n  (x=11 ∧ (z=10 ∨ z=11)) ∨\n  (x=12 ∧ (z=12 ∨ z=13)) ∨\n  (x=13 ∧ (z=14 ∨ z=15)) ∨\n  (x=14 ∧ z=16) ∨\n  (x=15 ∧ (z=9 ∨ z=10)) ∨\n  (x=16 ∧ (z=11 ∨ z=12)) ∨\n  (x=17 ∧ (z=13 ∨ z=14)) ∨\n  (x=18 ∧ (z=15 ∨ z=16))\n\nprivate theorem second_edge_of_arithmetic (x y z d e f : Nat)\n    (hx : x≤18) (hd : d≤1) (hf : f≤1) (hz : 9≤z)\n    (hback : 1=(x+d)/10)\n    (hflat : y+10*(x/10+1)=2*x+d)\n    (hgrow : z+10*((y+1)/10+1)=y+17+1+e)\n    (hreverse : e=(y+f)/10) : SecondEdge x z := by\n  have hxlo : 9≤x := by omega\n  have hxCases : x=9 ∨ x=10 ∨ x=11 ∨ x=12 ∨ x=13 ∨ x=14 ∨ x=15 ∨ x=16 ∨ x=17 ∨ x=18 := by omega\n  have hdCases : d=0 ∨ d=1 := by omega\n  have hfCases : f=0 ∨ f=1 := by omega\n  have hy : y=2*x+d-10*(x/10+1) := by omega\n  rw [hy] at *\n  rcases hxCases with h|h|h|h|h|h|h|h|h|h <;>\n    rcases hdCases with hD|hD <;> rcases hfCases with hF|hF <;>\n    subst x <;> subst d <;> subst f <;>\n    simp only [Nat.reduceDiv,Nat.reduceMul,Nat.reduceAdd,Nat.reduceSub] at * <;>\n    unfold SecondEdge <;> omega\n\n/-- This transition table is derived from complete-row addition, rather\nthan freely assigned reverse carry bits. -/\ntheorem actual_pair_second_edge\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hhead : q 0=8) (hback : carry q (L-1)=1)\n    (hflat : carry q L=0)\n    (hgrow : carry (nextColumns q L) L=1)\n    (hbackNext : carry (nextColumns (nextColumns q L) L)\n      (nextWidth (nextColumns q L) L-1)=1) :\n    SecondEdge (q 1) (nextColumns (nextColumns q L) L 1) := by\n  have hL : 2≤L := by\n    by_cases h : 2≤L\n    · exact h\n    · have hpos := hAd.1\n      have hL1 : L=1 := by omega\n      have hc : carry q (L-1)=0 := by rw [hL1]; rfl\n      omega\n  let Q : Nat→Nat := nextColumns q L\n  let R : Nat→Nat := nextColumns Q L\n  have hw : nextWidth q L=L := by simp only [nextWidth,hflat,ite_true]\n  have hQ : Admissible L Q := by\n    simpa only [hw] using NormalizationBridge.admissible_next q L hAd\n  have hR : Admissible (nextWidth Q L) R :=\n    NormalizationBridge.admissible_next Q L hQ\n  have hg : carry Q L=1 := hgrow\n  have hwR : nextWidth Q L=L+1 := by\n    simp only [nextWidth,hg,Nat.one_ne_zero,if_false]\n  have hQzero : Q 0=17 := by\n    have he := next_column_no_overflow q L 0 hAd.1 hAd.2.2.2.1 hflat\n    have hc : carry q 1=0 := by change (q 0+0)/10=0; rw [hhead]\n    change Q 0+10*(carry q 1+carry q L)=2*q 0+0+carry q (L-1) at he\n    rw [hc,hflat,hhead,hback] at he\n    omega\n  have hc1 : carry q 1=0 := by change (q 0+0)/10=0; rw [hhead]\n  have hc2 : carry q 2=(q 1)/10 := by\n    change (q 1+carry q 1)/10=q 1/10\n    rw [hc1,Nat.add_zero]\n  have hs : L-1-1=L-2 := by omega\n  have hd := carry_bounded q L hAd.2.2.1 (L-2) (by omega)\n  have hx := hAd.2.2.1 1 (by omega)\n  have hrev := (folded_carry_transition q L 1 (by omega) hAd.2.2.2.1).2\n  rw [hs,hback] at hrev\n  have hfirst := next_column_no_overflow q L 1 (by omega) hAd.2.2.2.1 hflat\n  simp only [Nat.reduceAdd,hc1,hc2,hback,hs,Nat.add_zero] at hfirst\n  have hQ1 : carry Q 1=1 := by change (Q 0+0)/10=1; rw [hQzero]\n  have hQ2 : carry Q 2=(Q 1+1)/10 := by\n    change (Q 1+carry Q 1)/10=(Q 1+1)/10\n    rw [hQ1]\n  have hf := carry_bounded Q L hQ.2.2.1 (L-2) (by omega)\n  have hrevQ := (folded_carry_transition Q L 1 (by omega) hQ.2.2.2.1).2\n  rw [hs] at hrevQ\n  have hsecond := next_column_overflow_interior Q L 1\n    (by decide) (by omega) hQ.2.2.2.1 hg\n  have hs1 : L-1+1=L := by omega\n  simp only [Nat.reduceAdd,Nat.sub_self,hs1,hQzero,hQ1,hQ2,hg] at hsecond\n  have hRb := carry_bounded R (nextWidth Q L) hR.2.2.1\n    (nextWidth Q L-2) (by omega)\n  have hrevR := (folded_carry_transition R (nextWidth Q L) 1\n    (by omega) hR.2.2.2.1).2\n  have hsR : nextWidth Q L-1-1=nextWidth Q L-2 := by omega\n  rw [hsR] at hrevR\n  have hRb1 : carry R (nextWidth Q L-1)=1 := hbackNext\n  rw [hRb1] at hrevR\n  change SecondEdge (q 1) (R 1)\n  change Q 1+10*(q 1/10+1)=2*q 1+carry q (L-2) at hfirst\n  change R 1+10*((Q 1+1)/10+1)=Q 1+17+1+carry Q (L-1) at hsecond\n  have hz : 9≤R 1 := by omega\n  exact second_edge_of_arithmetic (q 1) (Q 1) (R 1)\n    (carry q (L-2)) (carry Q (L-1)) (carry Q (L-2))\n    hx hd hf hz hrev hfirst hsecond hrevQ\n\n/-- Eleven consecutive original clock values already enforce the\nsecond-coordinate edge. The two nine-clock windows overlap exactly. -/\ntheorem eleven_clocks_force_second_edge\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hclock : ∀ i,i<11→carry (iterPairs q L i).2 (iterPairs q L i).1=i%2) :\n    SecondEdge (q 1) ((iterPairs q L 2).2 1) := by\n  have h0 := nine_clock_values_force_initial_pair L q hAd\n    (hclock 0 (by decide)) (hclock 1 (by decide)) (hclock 2 (by decide))\n    (hclock 3 (by decide)) (hclock 4 (by decide)) (hclock 5 (by decide))\n    (hclock 6 (by decide)) (hclock 7 (by decide)) (hclock 8 (by decide))\n  have h2 := nine_clock_values_force_initial_pair\n    (iterPairs q L 2).1 (iterPairs q L 2).2\n    (CarryHistory.iterPairs_admissible q L 2 hAd)\n    (hclock 2 (by decide)) (hclock 3 (by decide)) (hclock 4 (by decide))\n    (hclock 5 (by decide)) (hclock 6 (by decide)) (hclock 7 (by decide))\n    (hclock 8 (by decide)) (hclock 9 (by decide)) (hclock 10 (by decide))\n  have hf : carry q L=0 := hclock 0 (by decide)\n  have hw : nextWidth q L=L := by simp only [nextWidth,hf,ite_true]\n  have hg : carry (nextColumns q L) L=1 := by\n    simpa only [iterPairs,hw] using hclock 1 (by decide)\n  have hb : carry (nextColumns (nextColumns q L) L)\n      (nextWidth (nextColumns q L) L-1)=1 := by\n    simpa only [iterPairs,hw] using h2.2.2\n  have he := actual_pair_second_edge L q hAd h0.1 h0.2.2 hf hg hb\n  simpa only [iterPairs,hw] using he\n\n#print axioms actual_pair_second_edge\n#print axioms eleven_clocks_force_second_edge\nend NeutralNineCap.AlternatingOverflowSecondCoefficient\n",
+      "own_declarations": [
+        {
+          "name": "SecondEdge",
+          "body": "def SecondEdge (x z : Nat) : Prop :=\n  (x=10 ∧ z=9) ∨\n  (x=11 ∧ (z=10 ∨ z=11)) ∨\n  (x=12 ∧ (z=12 ∨ z=13)) ∨\n  (x=13 ∧ (z=14 ∨ z=15)) ∨\n  (x=14 ∧ z=16) ∨\n  (x=15 ∧ (z=9 ∨ z=10)) ∨\n  (x=16 ∧ (z=11 ∨ z=12)) ∨\n  (x=17 ∧ (z=13 ∨ z=14)) ∨\n  (x=18 ∧ (z=15 ∨ z=16))\n\n",
+          "pin": {
+            "git_blob": "18dd99ab8571c5e300195539efd11c666b0f8cfc",
+            "bytes": 307,
+            "sha256": "a28d1a215fa565fd3935de766dfc59ea4b685156fca08d68d538c96523ff9eb3"
+          },
+          "start_line": 17
+        },
+        {
+          "name": "second_edge_of_arithmetic",
+          "body": "private theorem second_edge_of_arithmetic (x y z d e f : Nat)\n    (hx : x≤18) (hd : d≤1) (hf : f≤1) (hz : 9≤z)\n    (hback : 1=(x+d)/10)\n    (hflat : y+10*(x/10+1)=2*x+d)\n    (hgrow : z+10*((y+1)/10+1)=y+17+1+e)\n    (hreverse : e=(y+f)/10) : SecondEdge x z := by\n  have hxlo : 9≤x := by omega\n  have hxCases : x=9 ∨ x=10 ∨ x=11 ∨ x=12 ∨ x=13 ∨ x=14 ∨ x=15 ∨ x=16 ∨ x=17 ∨ x=18 := by omega\n  have hdCases : d=0 ∨ d=1 := by omega\n  have hfCases : f=0 ∨ f=1 := by omega\n  have hy : y=2*x+d-10*(x/10+1) := by omega\n  rw [hy] at *\n  rcases hxCases with h|h|h|h|h|h|h|h|h|h <;>\n    rcases hdCases with hD|hD <;> rcases hfCases with hF|hF <;>\n    subst x <;> subst d <;> subst f <;>\n    simp only [Nat.reduceDiv,Nat.reduceMul,Nat.reduceAdd,Nat.reduceSub] at * <;>\n    unfold SecondEdge <;> omega\n\n/-- This transition table is derived from complete-row addition, rather\nthan freely assigned reverse carry bits. -/\n",
+          "pin": {
+            "git_blob": "c347a343f5114dd807fc8515d24a26317fe30bba",
+            "bytes": 937,
+            "sha256": "10faa6d2683eb163f4301cda1144ed40001f3a04242897602aea5ab706139d87"
+          },
+          "start_line": 28
+        },
+        {
+          "name": "actual_pair_second_edge",
+          "body": "theorem actual_pair_second_edge\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hhead : q 0=8) (hback : carry q (L-1)=1)\n    (hflat : carry q L=0)\n    (hgrow : carry (nextColumns q L) L=1)\n    (hbackNext : carry (nextColumns (nextColumns q L) L)\n      (nextWidth (nextColumns q L) L-1)=1) :\n    SecondEdge (q 1) (nextColumns (nextColumns q L) L 1) := by\n  have hL : 2≤L := by\n    by_cases h : 2≤L\n    · exact h\n    · have hpos := hAd.1\n      have hL1 : L=1 := by omega\n      have hc : carry q (L-1)=0 := by rw [hL1]; rfl\n      omega\n  let Q : Nat→Nat := nextColumns q L\n  let R : Nat→Nat := nextColumns Q L\n  have hw : nextWidth q L=L := by simp only [nextWidth,hflat,ite_true]\n  have hQ : Admissible L Q := by\n    simpa only [hw] using NormalizationBridge.admissible_next q L hAd\n  have hR : Admissible (nextWidth Q L) R :=\n    NormalizationBridge.admissible_next Q L hQ\n  have hg : carry Q L=1 := hgrow\n  have hwR : nextWidth Q L=L+1 := by\n    simp only [nextWidth,hg,Nat.one_ne_zero,if_false]\n  have hQzero : Q 0=17 := by\n    have he := next_column_no_overflow q L 0 hAd.1 hAd.2.2.2.1 hflat\n    have hc : carry q 1=0 := by change (q 0+0)/10=0; rw [hhead]\n    change Q 0+10*(carry q 1+carry q L)=2*q 0+0+carry q (L-1) at he\n    rw [hc,hflat,hhead,hback] at he\n    omega\n  have hc1 : carry q 1=0 := by change (q 0+0)/10=0; rw [hhead]\n  have hc2 : carry q 2=(q 1)/10 := by\n    change (q 1+carry q 1)/10=q 1/10\n    rw [hc1,Nat.add_zero]\n  have hs : L-1-1=L-2 := by omega\n  have hd := carry_bounded q L hAd.2.2.1 (L-2) (by omega)\n  have hx := hAd.2.2.1 1 (by omega)\n  have hrev := (folded_carry_transition q L 1 (by omega) hAd.2.2.2.1).2\n  rw [hs,hback] at hrev\n  have hfirst := next_column_no_overflow q L 1 (by omega) hAd.2.2.2.1 hflat\n  simp only [Nat.reduceAdd,hc1,hc2,hback,hs,Nat.add_zero] at hfirst\n  have hQ1 : carry Q 1=1 := by change (Q 0+0)/10=1; rw [hQzero]\n  have hQ2 : carry Q 2=(Q 1+1)/10 := by\n    change (Q 1+carry Q 1)/10=(Q 1+1)/10\n    rw [hQ1]\n  have hf := carry_bounded Q L hQ.2.2.1 (L-2) (by omega)\n  have hrevQ := (folded_carry_transition Q L 1 (by omega) hQ.2.2.2.1).2\n  rw [hs] at hrevQ\n  have hsecond := next_column_overflow_interior Q L 1\n    (by decide) (by omega) hQ.2.2.2.1 hg\n  have hs1 : L-1+1=L := by omega\n  simp only [Nat.reduceAdd,Nat.sub_self,hs1,hQzero,hQ1,hQ2,hg] at hsecond\n  have hRb := carry_bounded R (nextWidth Q L) hR.2.2.1\n    (nextWidth Q L-2) (by omega)\n  have hrevR := (folded_carry_transition R (nextWidth Q L) 1\n    (by omega) hR.2.2.2.1).2\n  have hsR : nextWidth Q L-1-1=nextWidth Q L-2 := by omega\n  rw [hsR] at hrevR\n  have hRb1 : carry R (nextWidth Q L-1)=1 := hbackNext\n  rw [hRb1] at hrevR\n  change SecondEdge (q 1) (R 1)\n  change Q 1+10*(q 1/10+1)=2*q 1+carry q (L-2) at hfirst\n  change R 1+10*((Q 1+1)/10+1)=Q 1+17+1+carry Q (L-1) at hsecond\n  have hz : 9≤R 1 := by omega\n  exact second_edge_of_arithmetic (q 1) (Q 1) (R 1)\n    (carry q (L-2)) (carry Q (L-1)) (carry Q (L-2))\n    hx hd hf hz hrev hfirst hsecond hrevQ\n\n/-- Eleven consecutive original clock values already enforce the\nsecond-coordinate edge. The two nine-clock windows overlap exactly. -/\n",
+          "pin": {
+            "git_blob": "7123aa689ac4bf86c3ee7b4910f7c8d844bc18ac",
+            "bytes": 3134,
+            "sha256": "5f8cac59971bfe55ac8bc8f530ab4e234a631bf3f0a84af0b48029a1d60deb04"
+          },
+          "start_line": 48
+        },
+        {
+          "name": "eleven_clocks_force_second_edge",
+          "body": "theorem eleven_clocks_force_second_edge\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hclock : ∀ i,i<11→carry (iterPairs q L i).2 (iterPairs q L i).1=i%2) :\n    SecondEdge (q 1) ((iterPairs q L 2).2 1) := by\n  have h0 := nine_clock_values_force_initial_pair L q hAd\n    (hclock 0 (by decide)) (hclock 1 (by decide)) (hclock 2 (by decide))\n    (hclock 3 (by decide)) (hclock 4 (by decide)) (hclock 5 (by decide))\n    (hclock 6 (by decide)) (hclock 7 (by decide)) (hclock 8 (by decide))\n  have h2 := nine_clock_values_force_initial_pair\n    (iterPairs q L 2).1 (iterPairs q L 2).2\n    (CarryHistory.iterPairs_admissible q L 2 hAd)\n    (hclock 2 (by decide)) (hclock 3 (by decide)) (hclock 4 (by decide))\n    (hclock 5 (by decide)) (hclock 6 (by decide)) (hclock 7 (by decide))\n    (hclock 8 (by decide)) (hclock 9 (by decide)) (hclock 10 (by decide))\n  have hf : carry q L=0 := hclock 0 (by decide)\n  have hw : nextWidth q L=L := by simp only [nextWidth,hf,ite_true]\n  have hg : carry (nextColumns q L) L=1 := by\n    simpa only [iterPairs,hw] using hclock 1 (by decide)\n  have hb : carry (nextColumns (nextColumns q L) L)\n      (nextWidth (nextColumns q L) L-1)=1 := by\n    simpa only [iterPairs,hw] using h2.2.2\n  have he := actual_pair_second_edge L q hAd h0.1 h0.2.2 hf hg hb\n  simpa only [iterPairs,hw] using he\n\n",
+          "pin": {
+            "git_blob": "bdb27863a387628d848a0fe65ce2aa7779e95e22",
+            "bytes": 1331,
+            "sha256": "6046ab0cd738d3e49f8e756df807e90e737b299bf955861b912895d570db64da"
+          },
+          "start_line": 119
+        }
+      ]
+    },
+    {
+      "name": "ElevenDescent",
+      "pin": {
+        "git_blob": "dee5d969c4191a71a95e5d6c0a120d18fed4518e",
+        "bytes": 5247,
+        "sha256": "a78a82ec3fe19d0e67bc80c846418524c173523b318bdc4f2ff7643f8bdf31af"
+      },
+      "complete_source": "import P196.NeutralNineCap.AlternatingOverflowSecondCoefficient\n\n/-! A persistent physical second-coordinate11 edge forces strict\ndecrease of the third coefficient under the actual alternating clock. -/\nnamespace NeutralNineCap.AlternatingOverflowElevenDescent\n\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen NeutralNineCap.AlternatingOverflowSecondCoefficient\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\nprivate theorem scalar_third_descent (x y z d g : Nat)\n    (hx : x≤18) (hd : d≤1) (hg : g≤1)\n    (hback : 1=(x+d)/10)\n    (hflat : y+10*((x+1)/10+1)=2*x+1+d)\n    (hnext : z+10*(y/10)=y+3+(y+g)/10) : z<x := by\n  have hlo : 9≤x := by omega\n  have hxs : x=9 ∨ x=10 ∨ x=11 ∨ x=12 ∨ x=13 ∨ x=14 ∨ x=15 ∨ x=16 ∨ x=17 ∨ x=18 := by omega\n  have hds : d=0 ∨ d=1 := by omega\n  have hgs : g=0 ∨ g=1 := by omega\n  have hy : y=2*x+1+d-10*((x+1)/10+1) := by omega\n  rw [hy] at *\n  rcases hxs with h|h|h|h|h|h|h|h|h|h <;>\n    rcases hds with hD|hD <;> rcases hgs with hG|hG <;>\n    subst x <;> subst d <;> subst g <;>\n    simp only [Nat.reduceDiv,Nat.reduceMul,Nat.reduceAdd,Nat.reduceSub] at * <;>\n    omega\n\n/-- A real flat/growing pair preserving second coefficient11 strictly\ndecreases the third coefficient. Every reverse bit is an actual carry. -/\ntheorem actual_eleven_pair_third_descent\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hhead : q 0=8) (hsecond : q 1=11)\n    (hback : carry q (L-1)=1) (hflat : carry q L=0)\n    (hgrow : carry (nextColumns q L) L=1)\n    (hsecondNext : nextColumns (nextColumns q L) L 1=11) :\n    nextColumns (nextColumns q L) L 2<q 2 := by\n  have hL2 : 2≤L := by\n    by_cases h : 2≤L\n    · exact h\n    · have hpos := hAd.1\n      have hL1 : L=1 := by omega\n      have hc : carry q (L-1)=0 := by rw [hL1]; rfl\n      omega\n  have hL : 3≤L := by\n    by_cases h : 3≤L\n    · exact h\n    · have hLtwo : L=2 := by omega\n      have hs := hAd.2.2.2.1 0 hAd.1\n      have he : q 0=q 1 := by\n        simpa only [hLtwo,Nat.sub_zero,Nat.reduceSub] using hs\n      omega\n  let Q : Nat→Nat := nextColumns q L\n  let R : Nat→Nat := nextColumns Q L\n  have hw : nextWidth q L=L := by simp only [nextWidth,hflat,ite_true]\n  have hQ : Admissible L Q := by\n    simpa only [hw] using NormalizationBridge.admissible_next q L hAd\n  have hg : carry Q L=1 := hgrow\n  have hc1 : carry q 1=0 := by change (q 0+0)/10=0; rw [hhead]\n  have hc2 : carry q 2=1 := by\n    change (q 1+carry q 1)/10=1\n    rw [hc1,hsecond]\n  have hQ0 : Q 0=17 := by\n    have he := next_column_no_overflow q L 0 hAd.1 hAd.2.2.2.1 hflat\n    change Q 0+10*(carry q 1+carry q L)=2*q 0+0+carry q (L-1) at he\n    rw [hc1,hflat,hhead,hback] at he\n    omega\n  have hs1 : L-1-1=L-2 := by omega\n  have hd2 := carry_bounded q L hAd.2.2.1 (L-2) (by omega)\n  have he1 := next_column_no_overflow q L 1 (by omega) hAd.2.2.2.1 hflat\n  simp only [Nat.reduceAdd,hc1,hc2,hback,hs1,hsecond] at he1\n  change Q 1+10*(1+1)=2*11+0+carry q (L-2) at he1\n  have hQ1range : 2≤Q 1 ∧ Q 1≤3 := by omega\n  have hcQ1 : carry Q 1=1 := by change (Q 0+0)/10=1; rw [hQ0]\n  have hcQ2def : carry Q 2=(Q 1+1)/10 := by\n    change (Q 1+carry Q 1)/10=(Q 1+1)/10\n    rw [hcQ1]\n  have hcQ2 : carry Q 2=0 := by omega\n  have hf2 := carry_bounded Q L hQ.2.2.1 (L-2) (by omega)\n  have hrevQ1 := (folded_carry_transition Q L 1 (by omega) hQ.2.2.2.1).2\n  rw [hs1] at hrevQ1\n  have heQ : carry Q (L-1)=0 := by omega\n  have heGrow1 := next_column_overflow_interior Q L 1\n    (by decide) (by omega) hQ.2.2.2.1 hg\n  have hsBack1 : L-1+1=L := by omega\n  simp only [Nat.reduceAdd,Nat.sub_self,hsBack1,hg,hcQ1,hcQ2,hQ0,heQ] at heGrow1\n  have hR1 : R 1=11 := hsecondNext\n  change R 1+10*(0+1)=Q 1+17+1+0 at heGrow1\n  have hQ1 : Q 1=3 := by omega\n  have hd2one : carry q (L-2)=1 := by omega\n  have hs2 : L-1-2=L-3 := by omega\n  have hd3 := carry_bounded q L hAd.2.2.1 (L-3) (by omega)\n  have hx := hAd.2.2.1 2 (by omega)\n  have hrev2 := (folded_carry_transition q L 2 (by omega) hAd.2.2.2.1).2\n  rw [hs2,hd2one] at hrev2\n  have hc3 : carry q 3=(q 2+1)/10 := by\n    change (q 2+carry q 2)/10=(q 2+1)/10\n    rw [hc2]\n  have he2 := next_column_no_overflow q L 2 (by omega) hAd.2.2.2.1 hflat\n  simp only [Nat.reduceAdd,hc3,hc2,hd2one,hs2] at he2\n  change Q 2+10*((q 2+1)/10+1)=2*q 2+1+carry q (L-3) at he2\n  have hcQ3 : carry Q 3=Q 2/10 := by\n    change (Q 2+carry Q 2)/10=Q 2/10\n    rw [hcQ2,Nat.add_zero]\n  have hg3 := carry_bounded Q L hQ.2.2.1 (L-3) (by omega)\n  have hrevQ2 := (folded_carry_transition Q L 2 (by omega) hQ.2.2.2.1).2\n  rw [hs2] at hrevQ2\n  have heGrow2 := next_column_overflow_interior Q L 2\n    (by decide) (by omega) hQ.2.2.2.1 hg\n  have hsBack2 : L-2+1=L-1 := by omega\n  simp only [Nat.reduceAdd,Nat.reduceSub,hsBack2,hcQ3,hcQ2,hQ1,heQ] at heGrow2\n  change R 2+10*(Q 2/10+0)=Q 2+3+0+carry Q (L-2) at heGrow2\n  rw [hrevQ2] at heGrow2\n  have heGrow2' : R 2+10*(Q 2/10)=Q 2+3+(Q 2+carry Q (L-3))/10 := by\n    simpa only [Nat.add_zero] using heGrow2\n  exact scalar_third_descent (q 2) (Q 2) (R 2)\n    (carry q (L-3)) (carry Q (L-3)) hx hd3 hg3 hrev2 he2 heGrow2'\n\n#print axioms actual_eleven_pair_third_descent\nend NeutralNineCap.AlternatingOverflowElevenDescent\n",
+      "own_declarations": [
+        {
+          "name": "scalar_third_descent",
+          "body": "private theorem scalar_third_descent (x y z d g : Nat)\n    (hx : x≤18) (hd : d≤1) (hg : g≤1)\n    (hback : 1=(x+d)/10)\n    (hflat : y+10*((x+1)/10+1)=2*x+1+d)\n    (hnext : z+10*(y/10)=y+3+(y+g)/10) : z<x := by\n  have hlo : 9≤x := by omega\n  have hxs : x=9 ∨ x=10 ∨ x=11 ∨ x=12 ∨ x=13 ∨ x=14 ∨ x=15 ∨ x=16 ∨ x=17 ∨ x=18 := by omega\n  have hds : d=0 ∨ d=1 := by omega\n  have hgs : g=0 ∨ g=1 := by omega\n  have hy : y=2*x+1+d-10*((x+1)/10+1) := by omega\n  rw [hy] at *\n  rcases hxs with h|h|h|h|h|h|h|h|h|h <;>\n    rcases hds with hD|hD <;> rcases hgs with hG|hG <;>\n    subst x <;> subst d <;> subst g <;>\n    simp only [Nat.reduceDiv,Nat.reduceMul,Nat.reduceAdd,Nat.reduceSub] at * <;>\n    omega\n\n/-- A real flat/growing pair preserving second coefficient11 strictly\ndecreases the third coefficient. Every reverse bit is an actual carry. -/\n",
+          "pin": {
+            "git_blob": "f848deb2d7b957c50b6f3235ec0f75a13c681d10",
+            "bytes": 869,
+            "sha256": "f427fb247955cdc282cfd5510785a8476908c387dfa8ddd613edeb297b9b9cd1"
+          },
+          "start_line": 15
+        },
+        {
+          "name": "actual_eleven_pair_third_descent",
+          "body": "theorem actual_eleven_pair_third_descent\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hhead : q 0=8) (hsecond : q 1=11)\n    (hback : carry q (L-1)=1) (hflat : carry q L=0)\n    (hgrow : carry (nextColumns q L) L=1)\n    (hsecondNext : nextColumns (nextColumns q L) L 1=11) :\n    nextColumns (nextColumns q L) L 2<q 2 := by\n  have hL2 : 2≤L := by\n    by_cases h : 2≤L\n    · exact h\n    · have hpos := hAd.1\n      have hL1 : L=1 := by omega\n      have hc : carry q (L-1)=0 := by rw [hL1]; rfl\n      omega\n  have hL : 3≤L := by\n    by_cases h : 3≤L\n    · exact h\n    · have hLtwo : L=2 := by omega\n      have hs := hAd.2.2.2.1 0 hAd.1\n      have he : q 0=q 1 := by\n        simpa only [hLtwo,Nat.sub_zero,Nat.reduceSub] using hs\n      omega\n  let Q : Nat→Nat := nextColumns q L\n  let R : Nat→Nat := nextColumns Q L\n  have hw : nextWidth q L=L := by simp only [nextWidth,hflat,ite_true]\n  have hQ : Admissible L Q := by\n    simpa only [hw] using NormalizationBridge.admissible_next q L hAd\n  have hg : carry Q L=1 := hgrow\n  have hc1 : carry q 1=0 := by change (q 0+0)/10=0; rw [hhead]\n  have hc2 : carry q 2=1 := by\n    change (q 1+carry q 1)/10=1\n    rw [hc1,hsecond]\n  have hQ0 : Q 0=17 := by\n    have he := next_column_no_overflow q L 0 hAd.1 hAd.2.2.2.1 hflat\n    change Q 0+10*(carry q 1+carry q L)=2*q 0+0+carry q (L-1) at he\n    rw [hc1,hflat,hhead,hback] at he\n    omega\n  have hs1 : L-1-1=L-2 := by omega\n  have hd2 := carry_bounded q L hAd.2.2.1 (L-2) (by omega)\n  have he1 := next_column_no_overflow q L 1 (by omega) hAd.2.2.2.1 hflat\n  simp only [Nat.reduceAdd,hc1,hc2,hback,hs1,hsecond] at he1\n  change Q 1+10*(1+1)=2*11+0+carry q (L-2) at he1\n  have hQ1range : 2≤Q 1 ∧ Q 1≤3 := by omega\n  have hcQ1 : carry Q 1=1 := by change (Q 0+0)/10=1; rw [hQ0]\n  have hcQ2def : carry Q 2=(Q 1+1)/10 := by\n    change (Q 1+carry Q 1)/10=(Q 1+1)/10\n    rw [hcQ1]\n  have hcQ2 : carry Q 2=0 := by omega\n  have hf2 := carry_bounded Q L hQ.2.2.1 (L-2) (by omega)\n  have hrevQ1 := (folded_carry_transition Q L 1 (by omega) hQ.2.2.2.1).2\n  rw [hs1] at hrevQ1\n  have heQ : carry Q (L-1)=0 := by omega\n  have heGrow1 := next_column_overflow_interior Q L 1\n    (by decide) (by omega) hQ.2.2.2.1 hg\n  have hsBack1 : L-1+1=L := by omega\n  simp only [Nat.reduceAdd,Nat.sub_self,hsBack1,hg,hcQ1,hcQ2,hQ0,heQ] at heGrow1\n  have hR1 : R 1=11 := hsecondNext\n  change R 1+10*(0+1)=Q 1+17+1+0 at heGrow1\n  have hQ1 : Q 1=3 := by omega\n  have hd2one : carry q (L-2)=1 := by omega\n  have hs2 : L-1-2=L-3 := by omega\n  have hd3 := carry_bounded q L hAd.2.2.1 (L-3) (by omega)\n  have hx := hAd.2.2.1 2 (by omega)\n  have hrev2 := (folded_carry_transition q L 2 (by omega) hAd.2.2.2.1).2\n  rw [hs2,hd2one] at hrev2\n  have hc3 : carry q 3=(q 2+1)/10 := by\n    change (q 2+carry q 2)/10=(q 2+1)/10\n    rw [hc2]\n  have he2 := next_column_no_overflow q L 2 (by omega) hAd.2.2.2.1 hflat\n  simp only [Nat.reduceAdd,hc3,hc2,hd2one,hs2] at he2\n  change Q 2+10*((q 2+1)/10+1)=2*q 2+1+carry q (L-3) at he2\n  have hcQ3 : carry Q 3=Q 2/10 := by\n    change (Q 2+carry Q 2)/10=Q 2/10\n    rw [hcQ2,Nat.add_zero]\n  have hg3 := carry_bounded Q L hQ.2.2.1 (L-3) (by omega)\n  have hrevQ2 := (folded_carry_transition Q L 2 (by omega) hQ.2.2.2.1).2\n  rw [hs2] at hrevQ2\n  have heGrow2 := next_column_overflow_interior Q L 2\n    (by decide) (by omega) hQ.2.2.2.1 hg\n  have hsBack2 : L-2+1=L-1 := by omega\n  simp only [Nat.reduceAdd,Nat.reduceSub,hsBack2,hcQ3,hcQ2,hQ1,heQ] at heGrow2\n  change R 2+10*(Q 2/10+0)=Q 2+3+0+carry Q (L-2) at heGrow2\n  rw [hrevQ2] at heGrow2\n  have heGrow2' : R 2+10*(Q 2/10)=Q 2+3+(Q 2+carry Q (L-3))/10 := by\n    simpa only [Nat.add_zero] using heGrow2\n  exact scalar_third_descent (q 2) (Q 2) (R 2)\n    (carry q (L-3)) (carry Q (L-3)) hx hd3 hg3 hrev2 he2 heGrow2'\n\n",
+          "pin": {
+            "git_blob": "15841ede2682f7af08e5ab53f294ca01c7113074",
+            "bytes": 3778,
+            "sha256": "10b9f5219ba2df9c503b5437ecc6adc977510c9123098e9585806b5db64958f0"
+          },
+          "start_line": 34
+        }
+      ]
+    }
+  ],
+  "complete_consumed_regions": [
+    {
+      "source_pin": {
+        "git_blob_sha": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "carry_bounded",
+      "body": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1 := by\n  intro i\n  induction i with\n  | zero => intro _; simp [carry]\n  | succ i ih =>\n    intro hi\n    have hc := ih (by omega)\n    have hqi := hq i (by omega)\n    simp only [carry]\n    omega\n\n",
+      "pin": {
+        "git_blob": "15d19920feca208030dae2ceb9964e3b6072ce74",
+        "bytes": 323,
+        "sha256": "b59beec0f45c9fd7cf6f4c161052dae40616b9b54e675543885ff7b1f3f47cdb"
+      },
+      "start_line": 554
+    },
+    {
+      "source_pin": {
+        "git_blob_sha": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "next_column_no_overflow",
+      "body": "theorem next_column_no_overflow (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j))\n    (hc : carry q L = 0) :\n    nextColumns q L i + 10 * (carry q (i + 1) + carry q (L - i)) =\n      2 * q i + carry q i + carry q (L - 1 - i) := by\n  have hlow := column_equation q i\n  have hhigh := column_equation q (L - 1 - i)\n  have hind : L - 1 - i + 1 = L - i := by omega\n  rw [hind, ← hs i hi] at hhigh\n  simp only [nextColumns, hc, ite_true, columnSum, reflected]\n  omega\n\n/-- Overflow shifts the reflected alignment by one column. The new\nouter pair consists of the low output digit and the appended carry 1. -/\n",
+      "pin": {
+        "git_blob": "827aace766c01c6790a30f5824a0f658d2c827c0",
+        "bytes": 645,
+        "sha256": "187bb292fcf3abdc069a54dcc95b3f259adf5156a1132f0fe63bf105ba91bcf7"
+      },
+      "start_line": 1192
+    },
+    {
+      "source_pin": {
+        "git_blob_sha": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "next_column_overflow_interior",
+      "body": "theorem next_column_overflow_interior (q : Nat → Nat) (L i : Nat)\n    (hi0 : 0 < i) (hi : i < L)\n    (hs : ∀ j, j < L → q j = q (L - 1 - j))\n    (hc : carry q L = 1) :\n    nextColumns q L i + 10 * (carry q (i + 1) + carry q (L - i + 1)) =\n      q i + q (i - 1) + carry q i + carry q (L - i) := by\n  have hm : L - i < L := by omega\n  have hlow := column_equation q i\n  have hhigh := column_equation q (L - i)\n  have hind : L - 1 - (L - i) = i - 1 := by omega\n  have hsym := hs (L - i) hm\n  rw [hind] at hsym\n  rw [hsym] at hhigh\n  simp only [nextColumns, hc, Nat.one_ne_zero, if_false, columnSum,\n    reflected, Nat.add_sub_cancel]\n  simp only [extended, hi, hm, if_pos]\n  omega\n\n/-- The high carry can be read backwards when scanning the symmetric\ncolumn-sum word from the outside in. Together with the forward low carry,\nthis is the finite transducer's local consistency condition. -/\n",
+      "pin": {
+        "git_blob": "9b377c865fb51897b85b296e7237f582b1d8084d",
+        "bytes": 892,
+        "sha256": "deb461e7241993119c708191d19e7b18fa5e36fbb1c19fce831479d38d86474d"
+      },
+      "start_line": 1220
+    },
+    {
+      "source_pin": {
+        "git_blob_sha": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "folded_carry_transition",
+      "body": "theorem folded_carry_transition (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j)) :\n    carry q (i + 1) = (q i + carry q i) / 10 ∧\n    carry q (L - i) = (q i + carry q (L - 1 - i)) / 10 := by\n  constructor\n  · rfl\n  · have hind : L - i = (L - 1 - i) + 1 := by omega\n    rw [hind, carry, ← hs i hi]\n\n/-- Without overflow the emitted folded symbol is the sum of the two\ndigits calculated by the forward and backward carry states. -/\n",
+      "pin": {
+        "git_blob": "9cd0ba5e8d6c573b8e33f609e427bb3a067f8cbf",
+        "bytes": 478,
+        "sha256": "b59b57d27ded04d45c5e3dacadea39e776589a5dcdd1a8ac3d4310ebc021406a"
+      },
+      "start_line": 1241
+    },
+    {
+      "source_pin": {
+        "git_blob_sha": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "Admissible",
+      "body": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)\n\n/-- The two exact predecessor patterns producing a palindrome next. -/\n",
+      "pin": {
+        "git_blob": "4859fb24d26b358d21963adaf83d5491fafd7d56",
+        "bytes": 279,
+        "sha256": "726d057dda2bbfff3608df55b288ffa53d7dcb5d01d406d50cfe1d60c495653b"
+      },
+      "start_line": 1520
+    },
+    {
+      "source_pin": {
+        "git_blob_sha": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "nextWidth",
+      "body": "def nextWidth (q : Nat → Nat) (L : Nat) : Nat :=\n  if carry q L = 0 then L else L + 1\n\n/-- The exact finite-word admissibility conditions. Values outside the\nfirst L positions are irrelevant to digit representation. -/\n",
+      "pin": {
+        "git_blob": "a92c7caf91cc4964b1619a9b4edebd2bf487d5c0",
+        "bytes": 221,
+        "sha256": "9e62725ff43d099cd0e776621afc8f850599dbdefca2fbb07d408ad5033c659b"
+      },
+      "start_line": 1515
+    },
+    {
+      "source_pin": {
+        "git_blob_sha": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "admissible_next",
+      "body": "theorem admissible_next (q : Nat → Nat) (L : Nat) (ha : Admissible L q) :\n    Admissible (nextWidth q L) (nextColumns q L) := by\n  obtain ⟨n,d,_,hc,hr⟩ := valid_word_realizable q L ha.1 ha.2.1 ha.2.2.1 ha.2.2.2.1 ha.2.2.2.2\n  obtain ⟨e,he,hr'⟩ := representation_next n d q L hc hr\n  exact admissible_congr _ _ _ (canonical_admissible _ _ _ he) hr'\n\n",
+      "pin": {
+        "git_blob": "d4e2dff1118410da0455cff958f1e6626624df5d",
+        "bytes": 359,
+        "sha256": "4a858a25156afa02b499a06a31ea7fd411985e43c8061a8cfc41881ecbbd6342"
+      },
+      "start_line": 2560
+    },
+    {
+      "source_pin": {
+        "git_blob_sha": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "iterPairs",
+      "body": "def iterPairs (q : Nat → Nat) (L : Nat) : Nat → Nat × (Nat → Nat)\n  | 0 => (L,q)\n  | k+1 =>\n    let prev := iterPairs q L k\n    (nextWidth prev.2 prev.1, nextColumns prev.2 prev.1)\n\n/-- A numeric orbit realizes every iterated pair-sum state exactly. -/\n",
+      "pin": {
+        "git_blob": "e10d1ce793a7b3cb64a326dd71f8e0499eae1e14",
+        "bytes": 260,
+        "sha256": "39dd4fbec1faee69de0aa41098ef244bb8f524311a9ee1add5e65526b05f4526"
+      },
+      "start_line": 2393
+    },
+    {
+      "source_pin": {
+        "git_blob_sha": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "iterPairs_admissible",
+      "body": "theorem iterPairs_admissible (q : Nat → Nat) (L k : Nat) (ha : Admissible L q) :\n    Admissible (iterPairs q L k).1 (iterPairs q L k).2 := by\n  induction k with\n  | zero => exact ha\n  | succ k ih => exact NormalizationBridge.admissible_next _ _ ih\n\n/-- Direct exact-orbit version: equal complete carries through a horizon with\nfive non-overflows force equality of the initial q words. -/\n",
+      "pin": {
+        "git_blob": "5ff33a497ba52d5412038fb746e529cc55a8367c",
+        "bytes": 390,
+        "sha256": "dc58d5a354e9a16f2cd651ac46116fbe0003d38bf63eba2f71f53d2dce3096c0"
+      },
+      "start_line": 3469
+    },
+    {
+      "source_pin": {
+        "git_blob": "421beed2e4e5cea2fbdbad864f2cde4dcb3ed8fa",
+        "bytes": 4320,
+        "sha256": "b18d5f691cbeb4a942dc1e4bca8b9e3e6fa5008b6bdd3ec7126821d86137b4f5"
+      },
+      "name": "nine_clock_values_force_initial_pair",
+      "body": "theorem nine_clock_values_force_initial_pair\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (h0 : carry (iterPairs q L 0).2 (iterPairs q L 0).1=0)\n    (h1 : carry (iterPairs q L 1).2 (iterPairs q L 1).1=1)\n    (h2 : carry (iterPairs q L 2).2 (iterPairs q L 2).1=0)\n    (h3 : carry (iterPairs q L 3).2 (iterPairs q L 3).1=1)\n    (h4 : carry (iterPairs q L 4).2 (iterPairs q L 4).1=0)\n    (h5 : carry (iterPairs q L 5).2 (iterPairs q L 5).1=1)\n    (h6 : carry (iterPairs q L 6).2 (iterPairs q L 6).1=0)\n    (h7 : carry (iterPairs q L 7).2 (iterPairs q L 7).1=1)\n    (h8 : carry (iterPairs q L 8).2 (iterPairs q L 8).1=0) :\n    q 0=8 ∧ nextColumns q L 0=17 ∧ carry q (L-1)=1 := by\n  have hfirst := seven_clock_values_force_head_eight\n    L q hAd h0 h1 h2 h3 h4 h5 h6\n  have hnext : (iterPairs q L 2).2 0=8 :=\n    seven_clock_values_force_head_eight\n      (iterPairs q L 2).1 (iterPairs q L 2).2\n      (CarryHistory.iterPairs_admissible q L 2 hAd) h2 h3 h4 h5 h6 h7 h8\n  have hp := three_clock_values_give_pair_head_law L q hAd h0 h1 h2\n  have he : (iterPairs q L 2).2 0+9=\n      2*q 0+carry q (L-1) := hp.2.2.2\n  have hreverse : carry q (L-1)=1 := by omega\n  have hforward : nextColumns q L 0=17 := by\n    have hvalue : nextColumns q L 0=2*q 0+carry q (L-1) := hp.2.2.1\n    omega\n  exact ⟨hfirst,hforward,hreverse⟩\n\n",
+      "pin": {
+        "git_blob": "55205421fd1c017c7b45d7ce6657e112f37a455e",
+        "bytes": 1331,
+        "sha256": "29d5ac92bf77e12612f426b54234dafcb45f9fb3c23c86c043764e20fd7d6961"
+      },
+      "start_line": 64
+    }
+  ],
+  "foundation_complete_authority": {
+    "pin": {
+      "git_blob": "7a32a91d45ddce125e6a5c1c6bef66b9e1af0695",
+      "bytes": 326548,
+      "sha256": "7fc5627e908f63a170f2a0486c35558951ad72a689110d4b3d90a5b9fdc02be6"
+    },
+    "location": "complete_sources.P196.Foundations.LychrelDigitSums"
+  },
+  "current_accepted_restore": {
+    "git_blob": "ab2ae51282a924e4a866f24c866450ac01619a96",
+    "bytes": 5726,
+    "sha256": "9e6a27544b90cc98ff248a85dbc57635581794d13168ce4c6ad9c65ea46763ca"
+  },
+  "checks": [
+    {
+      "check": "SecondCoefficient full identity",
+      "pass": true
+    },
+    {
+      "check": "SecondCoefficient no hole/axiom",
+      "pass": true
+    },
+    {
+      "check": "SecondCoefficient complete declaration SecondEdge",
+      "pass": true
+    },
+    {
+      "check": "SecondCoefficient complete declaration second_edge_of_arithmetic",
+      "pass": true
+    },
+    {
+      "check": "SecondCoefficient complete declaration actual_pair_second_edge",
+      "pass": true
+    },
+    {
+      "check": "SecondCoefficient complete declaration eleven_clocks_force_second_edge",
+      "pass": true
+    },
+    {
+      "check": "ElevenDescent full identity",
+      "pass": true
+    },
+    {
+      "check": "ElevenDescent no hole/axiom",
+      "pass": true
+    },
+    {
+      "check": "ElevenDescent complete declaration scalar_third_descent",
+      "pass": true
+    },
+    {
+      "check": "ElevenDescent complete declaration actual_eleven_pair_third_descent",
+      "pass": true
+    },
+    {
+      "check": "L≥3 before coordinate2",
+      "pass": true
+    },
+    {
+      "check": "originalQ/R retained",
+      "pass": true
+    },
+    {
+      "check": "both second coordinates11",
+      "pass": true
+    },
+    {
+      "check": "reverse L-2 derived1",
+      "pass": true
+    },
+    {
+      "check": "both original L-3 carries",
+      "pass": true
+    },
+    {
+      "check": "growing reflected alignment",
+      "pass": true
+    },
+    {
+      "check": "no native_decide/sourceCheck",
+      "pass": true
+    },
+    {
+      "check": "overlapping nine-clock windows",
+      "pass": true
+    },
+    {
+      "check": "three actual second ports",
+      "pass": true
+    },
+    {
+      "check": "necessary SecondEdge conclusion",
+      "pass": true
+    },
+    {
+      "check": "retained supplier carry_bounded",
+      "pass": true
+    },
+    {
+      "check": "retained supplier next_column_no_overflow",
+      "pass": true
+    },
+    {
+      "check": "retained supplier next_column_overflow_interior",
+      "pass": true
+    },
+    {
+      "check": "retained supplier folded_carry_transition",
+      "pass": true
+    },
+    {
+      "check": "retained supplier Admissible",
+      "pass": true
+    },
+    {
+      "check": "retained supplier nextWidth",
+      "pass": true
+    },
+    {
+      "check": "retained supplier admissible_next",
+      "pass": true
+    },
+    {
+      "check": "retained supplier iterPairs",
+      "pass": true
+    },
+    {
+      "check": "retained supplier iterPairs_admissible",
+      "pass": true
+    },
+    {
+      "check": "retained supplier nine_clock_values_force_initial_pair",
+      "pass": true
+    }
+  ],
+  "check_count": 30,
+  "failed": 0,
+  "findings": [
+    {
+      "subject": "SecondCoefficient source88",
+      "finding": "The first transition is flat, so Q keeps widthL. The second is growing, so R=nextColumns Q L has widthL+1. Both coordinate1 terms use the correct complete q/Q rows; no target-width substitution appears in the source."
+    },
+    {
+      "subject": "SecondCoefficient actual ports",
+      "finding": "d=carry q(L-2), e=carry Q(L-1), f=carry Q(L-2) remain the exact original carries. The second-coordinate backward equations are taken at i=1. Target reverse carry1 gives z≥9; it is not replaced by an arbitrary target bit."
+    },
+    {
+      "subject": "SecondCoefficient arithmetic",
+      "finding": "The displayed SecondEdge is a necessary disjunction obtained from the original flat/growing equations and bounded carry bits. It does not assert that each listed edge has a complete symmetric-row realization."
+    },
+    {
+      "subject": "SecondCoefficient finite window",
+      "finding": "The two nine-clock applications are indexed0..8 and2..10 of the SAME iterPairs history. The first flat width identity is used before rewriting the two-step state; no quantifier exchange or independent rows occur."
+    },
+    {
+      "subject": "Eleven width",
+      "finding": "L=1 contradicts the given reverse carry1. L=2 contradicts symmetry together with q0=8 and q1=11. Thus every coordinate2 read and L-3 boundary is inside a legitimate source width."
+    },
+    {
+      "subject": "Eleven first ports",
+      "finding": "The flat second-coordinate equation gives Q1=2+d2. With Q0=17, the low carry at2 and reverse carry atL-1 ofQ are0. The growing equation andR1=11 forceQ1=3,d2=1. Neither is assumed independently."
+    },
+    {
+      "subject": "Eleven reflected alignment",
+      "finding": "At source i=2, L-1-2=L-3. At growing i=2, L-2+1=L-1. The latter reverse carry is the already-derived0, and carry Q(L-2) is rewritten through the original backward equation usingcarry Q(L-3). These are exactly the physical reflected coordinates."
+    },
+    {
+      "subject": "Eleven scalar descent",
+      "finding": "The private scalar lemma receivesq2,Q2,R2 and the actualq/Q L-3 carries. Its x≤18 and binary bounds come from original admissibility. The source equations forcex≥9, and the bounded arithmetic branches concludeR2<q2. The reviewer did not execute the branches or any kernel/tables."
+    },
+    {
+      "subject": "Eleven scope",
+      "finding": "The public theorem proves one strict third-coordinate descent for an actual11-to11 pair. It neither asserts an indefinitely fixed11 history nor a full all-time obstruction; Root owns that subsequent composition."
+    },
+    {
+      "subject": "Exterior cycles",
+      "finding": "The self11 edge needs actual reverse portd2=1 andQ1=3; self12 needsd2=0 andQ1=4. The visible12-13-14-16 cycle needsd2=1,0,0,1 andQ1=5,6,8,13. These labels remain obligations on actual rows, not free control inputs."
+    }
+  ],
+  "reviewer_preparation": "A source-string matcher initially expected the conclusion colon on the same line asSecondEdge. The exact newline-spanning statement was then matched before publication. No subject source, theorem, or original evidence changed.",
+  "native_status": {
+    "second": "Root-reported original final05 PASS; no original stage re-audit here.",
+    "eleven": "New Root-hosted group physicaleleven01 reserved/activated; no local proof ran after offline process-creation failure."
+  },
+  "operations": {
+    "native_calls": 0,
+    "accepted_replays": 0,
+    "scalar_or_table_evaluations": 0,
+    "source_edits": 0,
+    "object_body_requests": 0,
+    "original_endpoint_requests": 0,
+    "ref_mutations": 0
+  },
+  "P196": "No new native acceptance, HeadRigid7 proof, finite-index credit, or conjecture verdict."
+}
