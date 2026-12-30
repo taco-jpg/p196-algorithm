@@ -245,7 +245,8 @@ jobs:
           if __name__ == '__main__':
               main()
           PY
-          bash -n research/prefixes/forward-invariant-census/run.sh research/prefixes/forward-invariant-census/src/install_cert.sh
+          bash -n research/prefixes/forward-invariant-census/run.sh
+          bash -n research/prefixes/forward-invariant-census/src/install_cert.sh
           for source in research/prefixes/forward-invariant-census/src/*.c; do
             gcc -fsyntax-only "$source"
           done
@@ -259,10 +260,16 @@ jobs:
           from pathlib import Path
           import subprocess
           paths = {"research/checkpoints/494839-source-progress-cp435/frontier17-fifth-seventeen/source/P196/W20ScalarT240/Terminal57FiveSeventeenFifthSeventeenActual.lean":"142439dfaef3af314000d2eca781e042836acf4e","research/checkpoints/494839-source-progress-cp435/frontier17-fifth-seventeen/source/P196/W20ScalarT240/Terminal57FiveSeventeenFifthSeventeenAlgebra.lean":"ecc00c6000dae6b19a924e8b568836700c2d6bc7","research/checkpoints/494839-source-progress-cp435/frontier61-fourteen-fifth/source/P196/W20ScalarT240/Terminal57FiveSeventeenFifthSeventeenForwardActual.lean":"deba299b264eed8db52d512e57cc084617706cf1","research/checkpoints/494839-source-progress-cp435/frontier61-fourteen-fifth/source/P196/W20ScalarT240/Terminal61EightTwelveFourteenFifthActual.lean":"7886ac34f35e30422ccd9392c65b6e928244c5da","research/checkpoints/494839-source-progress-cp435/frontier61-fourteen-fifth/source/P196/W20ScalarT240/Terminal61EightTwelveFourteenFifthAlgebra.lean":"b32877036da6d71d7ea559f69f2409b80e950903","research/checkpoints/494839-source-progress-cp435/root69-ten-fourth/source/P196/W20ScalarT240/Terminal69TenFourthActual.lean":"ffbb4e904c90cbe89a4e05fcf101a3daa66b6321","research/checkpoints/494839-source-progress-cp435/root69-ten-fourth/source/P196/W20ScalarT240/Terminal69TenFourthAlgebra.lean":"cf3235eb7dd1398c0152af4d90dce04c1b8fbdcd","research/checkpoints/494839-source-progress-cp435/semantic65-seven-seven/source/P196/W20ScalarT240/Terminal61EightElevenFifteenSevenRefinedActual.lean":"0d6f20aceb2c591cf9528a190a104ada15e4a329","research/checkpoints/494839-source-progress-cp435/semantic65-seven-seven/source/P196/W20ScalarT240/Terminal65ThirteenSevenSevenClosedActual.lean":"98e5363e60934027f6b60cdbcc80fe65fbdc09cb","research/checkpoints/494839-source-progress-cp435/semantic65-seven-seven/source/P196/W20ScalarT240/Terminal65ThirteenSevenSevenClosedAlgebra.lean":"ad3e15071d578f5adc49b307dab3f5fa4f8a382e"}
-          for name, expected in paths.items():
-              actual = subprocess.check_output(['git','rev-parse','HEAD:'+name], text=True).strip()
-              if actual != expected:
-                  raise SystemExit(f'Unexpected checkpoint source at {name}')
+          live = {}
+          for name in paths:
+              actual = subprocess.run(['git','rev-parse','--verify','-q','HEAD:'+name], text=True, capture_output=True)
+              if actual.returncode == 0:
+                  live[name] = actual.stdout.strip()
+          if not live:
+              print('The newer checkpoint has already moved into Git history.')
+              raise SystemExit(0)
+          if live != paths:
+              raise SystemExit('The live checkpoint differs from the verified source objects')
           path = Path('docs/audit/archived_lean_paths.json')
           manifest = json.loads(path.read_bytes())
           prefix = 'research/checkpoints/494839-source-progress-cp435'
@@ -316,7 +323,14 @@ jobs:
           python3 -B tools/research_catalog.py --check 2>&1 | tee "$out/catalog-check.log"
           git add -A
           git diff --cached --check
-          git write-tree > "$out/checked-tree.txt"
+          tree=$(git write-tree)
+          echo "$tree" > "$out/checked-tree.txt"
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_COMMITTER_NAME='github-actions[bot]'
+          export GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          commit=$(git commit-tree "$tree" -p "$BASE" -m 'Organize research documents and consolidate the forward-invariant census' -m "Source candidate: $CANDIDATE. Verification: GitHub Actions run $GITHUB_RUN_ID.")
+          echo "$commit" > "$out/candidate-commit.txt"
+          git switch --detach "$commit"
       - name: Install Lean
         run: |
           set -euo pipefail
@@ -338,11 +352,8 @@ jobs:
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/description-verification"
-          tree=$(cat "$out/checked-tree.txt")
-          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_COMMITTER_NAME='github-actions[bot]'
-          export GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
-          export GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
-          commit=$(git commit-tree "$tree" -p "$BASE" -m 'Organize research documents and consolidate the forward-invariant census' -m "Source candidate: $CANDIDATE. Verification: GitHub Actions run $GITHUB_RUN_ID.")
+          commit=$(cat "$out/candidate-commit.txt")
+          test "$commit" = "$(git rev-parse HEAD)"
           echo "$commit" > "$out/verified-commit.txt"
           git push origin "$commit:refs/heads/verify/descriptive-research-paths-result"
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$BASE"
