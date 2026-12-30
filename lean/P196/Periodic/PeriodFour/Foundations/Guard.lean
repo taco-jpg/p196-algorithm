@@ -98,46 +98,49 @@ theorem pair_periodic_digits (A U C V Z : Word) (b h g n : Nat)
     pair (A ++ pow U (n+2) ++ C ++ pow V (n+2) ++ Z) =
       periodicWord (zipperOuter A V Z g) (zipperCenter U C V g)
         (zipperPeriod U V g) (n+1) := by
-  -- Keep the shared five-block interface; the spatial identity needs no center-length bound.
-  clear hC
-  let t := V.take g
-  let d := V.drop g
-  let l := A ++ pow U (n+1)
-  let m := U ++ C ++ t
-  let r := d ++ pow V (n+1) ++ Z
-  have ht : t.length = g := by simp [t, hV, Nat.min_eq_left hg]
-  have hd : d.length = 4 - g := by simp [d, hV]
-  have hsplit : V = t ++ d := (List.take_append_drop g V).symm
-  have hVpow : pow V (n+2) = (t ++ d) ++ pow V (n+1) :=
-    congrArg (fun z => z ++ pow V (n+1)) hsplit
-  have hsplitAll : A ++ pow U (n+2) ++ C ++ pow V (n+2) ++ Z = l ++ m ++ r := by
-    rw [pow_succ_right U (n+1), hVpow]
-    simp only [l, m, r, List.append_assoc]
-  have hlr : l.length = r.length := by
-    simp only [l, r, List.length_append, pow_length, hA, hU, hV, hZ, hd]
-    omega
-  have hVrev : V.reverse = d.reverse ++ t.reverse := by
-    rw [hsplit, List.reverse_append]
-  have hr : r.reverse = (Z.reverse ++ d.reverse) ++
-      pow (t.reverse ++ d.reverse) (n+1) := by
-    simp only [r, List.reverse_append, pow_reverse, hVrev, List.append_assoc]
-    rw [pow_rotate_append]
-  have hguard : A.length = (Z.reverse ++ d.reverse).length := by
-    simp only [List.length_append, List.length_reverse, hA, hZ, hd]
-    omega
-  have hperiod : U.length = (t.reverse ++ d.reverse).length := by
-    simp only [List.length_append, List.length_reverse, hU, ht, hd]
-    omega
-  have hz : zipAdd l r.reverse =
-      zipperOuter A V Z g ++ pow (zipperPeriod U V g) (n+1) := by
-    rw [hr]
-    change zipAdd (A ++ pow U (n+1))
-      ((Z.reverse ++ d.reverse) ++ pow (t.reverse ++ d.reverse) (n+1)) = _
-    rw [zipAdd_append_eq _ _ _ _ hguard, zipAdd_pow _ _ _ hperiod]
-    rfl
-  rw [hsplitAll, pair_three_parts l m r hlr, hz]
-  simp only [periodicWord, zipperCenter, m, t, List.reverse_append,
-    pow_reverse, List.append_assoc]
+  -- Retain the shared center-length interface and discharge its impossible empty case.
+  by_cases hEmpty : C = []
+  · subst C
+    simp at hC
+  ·
+    let t := V.take g
+    let d := V.drop g
+    let l := A ++ pow U (n+1)
+    let m := U ++ C ++ t
+    let r := d ++ pow V (n+1) ++ Z
+    have ht : t.length = g := by simp [t, hV, Nat.min_eq_left hg]
+    have hd : d.length = 4 - g := by simp [d, hV]
+    have hsplit : V = t ++ d := (List.take_append_drop g V).symm
+    have hVpow : pow V (n+2) = (t ++ d) ++ pow V (n+1) :=
+      congrArg (fun z => z ++ pow V (n+1)) hsplit
+    have hsplitAll : A ++ pow U (n+2) ++ C ++ pow V (n+2) ++ Z = l ++ m ++ r := by
+      rw [pow_succ_right U (n+1), hVpow]
+      simp only [l, m, r, List.append_assoc]
+    have hlr : l.length = r.length := by
+      simp only [l, r, List.length_append, pow_length, hA, hU, hV, hZ, hd]
+      omega
+    have hVrev : V.reverse = d.reverse ++ t.reverse := by
+      rw [hsplit, List.reverse_append]
+    have hr : r.reverse = (Z.reverse ++ d.reverse) ++
+        pow (t.reverse ++ d.reverse) (n+1) := by
+      simp only [r, List.reverse_append, pow_reverse, hVrev, List.append_assoc]
+      rw [pow_rotate_append]
+    have hguard : A.length = (Z.reverse ++ d.reverse).length := by
+      simp only [List.length_append, List.length_reverse, hA, hZ, hd]
+      omega
+    have hperiod : U.length = (t.reverse ++ d.reverse).length := by
+      simp only [List.length_append, List.length_reverse, hU, ht, hd]
+      omega
+    have hz : zipAdd l r.reverse =
+        zipperOuter A V Z g ++ pow (zipperPeriod U V g) (n+1) := by
+      rw [hr]
+      change zipAdd (A ++ pow U (n+1))
+        ((Z.reverse ++ d.reverse) ++ pow (t.reverse ++ d.reverse) (n+1)) = _
+      rw [zipAdd_append_eq _ _ _ _ hguard, zipAdd_pow _ _ _ hperiod]
+      rfl
+    rw [hsplitAll, pair_three_parts l m r hlr, hz]
+    simp only [periodicWord, zipperCenter, m, t, List.reverse_append,
+      pow_reverse, List.append_assoc]
 
 /-- Exact lengths of the three extracted output blocks. -/
 theorem zipper_block_lengths (A U C V Z : Word) (b h g : Nat)
