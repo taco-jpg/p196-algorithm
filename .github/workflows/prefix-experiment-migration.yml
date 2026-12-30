@@ -1,0 +1,97 @@
+name: Verify checkpoint custody and prefix experiment migration
+on:
+  push:
+    branches: [maintenance/verify-prefix-experiment-migration]
+permissions:
+  contents: write
+concurrency:
+  group: prefix-experiment-migration
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: github.repository == 'taco-jpg/p196-algorithm' && github.ref == 'refs/heads/maintenance/verify-prefix-experiment-migration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      ARCHIVE_CANDIDATE: ccd0b799cc772f0cb8fbad396bdf5e4af78cce59
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Reconcile with main and fetch pinned historical inputs
+        run: |
+          set -euo pipefail
+          cp .github/scripts/move_prefix_experiments.py "$RUNNER_TEMP/move_prefix_experiments.py"
+          git fetch --no-tags --depth=2 origin main
+          git switch --detach FETCH_HEAD
+          git rev-parse HEAD > "$RUNNER_TEMP/archive-base"
+          for sha in "$ARCHIVE_CANDIDATE" 4d4dd7f7a6b7310187c28fd19a79ecd81b584b27 ac6c154bdc8d5c9a4dafc08ffba9e34579f28476 39e7ef50f24e0034472ea72c41fae81991c9eba7 3f9c7b11fd03445bef34094afc33fdd6512778e1 8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7 9ff57c54751da220f1d2b1bac9e7774ccca7d0e6 c479ac69d22ef7313c70b64769ce94ab1021c59f e879d8e8ca113534f8f0ad56649d1719d42c3b74 ea713112f7766907e748751b1c599da42edd0c15 f53d96cfc8711d27bf2c3088667bcd0af26a66ed; do
+            git cat-file -e "$sha^{commit}" || git fetch --no-tags --depth=2 origin "$sha"
+          done
+          cat > "$RUNNER_TEMP/check-repository.sh" <<'CHECKS'
+          set -euo pipefail
+          base="$1"
+          python3 -B -m unittest discover -s tools -p 'test_*.py'
+          python3 -B tools/research_catalog.py --write
+          python3 -B tools/check_references.py --write
+          python3 -B tools/audit_checkpoints.py --write --check
+          python3 -B tools/research_catalog.py --write
+          python3 -B tools/research_catalog.py --check
+          python3 -B tools/check_references.py --check
+          python3 -B tools/audit_checkpoints.py --check
+          python3 -B tools/audit_preservation.py --check
+          python3 -B tools/check_documentation_language.py --check
+          git diff --exit-code "$base" -- lean/P196 lean/registry.json lean/registry.d
+          python3 -B tools/verify.py --changed "$base"
+          git add -A
+          git diff --cached --check
+          CHECKS
+          cat > "$RUNNER_TEMP/publish-tree.sh" <<'PUBLISH'
+          set -euo pipefail
+          base="$1"
+          live="$(git ls-remote origin refs/heads/main | cut -f1)"
+          if [ "$live" != "$base" ]; then
+            git fetch --no-tags --depth=1 origin "$live"
+            test "$(git rev-parse "$base^{tree}")" = "$(git rev-parse "$live^{tree}")"
+          fi
+          tree="$(git write-tree)"
+          commit="$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -p "$live" -m "$2" -m "Exact tree checked by GitHub Actions run $GITHUB_RUN_ID.")"
+          git push origin "$commit:refs/heads/main"
+          git switch --detach "$commit"
+          PUBLISH
+      - name: Check and publish the checkpoint custody repair
+        run: |
+          set -euo pipefail
+          base="$(cat "$RUNNER_TEMP/archive-base")"
+          if ! git merge-base --is-ancestor "$ARCHIVE_CANDIDATE" HEAD; then
+            git cherry-pick --no-commit "$ARCHIVE_CANDIDATE"
+          fi
+          bash "$RUNNER_TEMP/check-repository.sh" "$base" | tee "$RUNNER_TEMP/archive-gates.log"
+          if ! git diff --cached --quiet; then
+            bash "$RUNNER_TEMP/publish-tree.sh" "$base" 'Recognize exact historical Lean sources in the archival catalog'
+          fi
+      - name: Check and publish the prefix experiment migration
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=2 origin main
+          git switch --detach FETCH_HEAD
+          base="$(git rev-parse HEAD)"
+          python3 -B "$RUNNER_TEMP/move_prefix_experiments.py"
+          git diff --cached --binary --find-renames > "$RUNNER_TEMP/prefix-experiment-migration.patch"
+          bash "$RUNNER_TEMP/check-repository.sh" "$base" | tee "$RUNNER_TEMP/prefix-gates.log"
+          bash "$RUNNER_TEMP/publish-tree.sh" "$base" 'Organize actual-196 prefix experiments by subject'
+      - name: Preserve the verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prefix-experiment-migration
+          path: |
+            ${{ runner.temp }}/archive-base
+            ${{ runner.temp }}/*-gates.log
+            ${{ runner.temp }}/prefix-experiment-migration.patch
+          if-no-files-found: ignore
+      - name: Retire the temporary verification branch
+        if: success()
+        run: |
+          git push --force-with-lease="refs/heads/maintenance/verify-prefix-experiment-migration:$GITHUB_SHA" origin :refs/heads/maintenance/verify-prefix-experiment-migration
