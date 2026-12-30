@@ -79,7 +79,8 @@ def run(root, out):
     result = {"schema": "p196.terminal.maintenance-result.v1", "status": "RUNNING",
               "run_id": os.environ["GITHUB_RUN_ID"], "commit": os.environ["GITHUB_SHA"],
               "commands": [], "generated_changes": [], "all_required_checks_passed": False,
-              "native_actions": 0, "ref_mutations": 0, "proof_acceptance_credit": 0}
+              "native_actions": 0, "ref_mutations": 0, "proof_acceptance_credit": 0,
+              "diagnostic_only": True}
     activation, allowed, obsolete, generated = None, set(), set(), []
     def save():
         atomic_json(out / "RESULT.json", result)
@@ -125,6 +126,8 @@ def run(root, out):
             read_exact_tree_file(root, path, pin)
         for path, pin in activation["unchanged_policy_files"].items():
             read_exact_tree_file(root, path, pin)
+        for path, pin in activation["reviewed_maintenance_files"].items():
+            read_exact_tree_file(root, path, pin)
         return names
 
     save()
@@ -132,6 +135,9 @@ def run(root, out):
         activation, binding = load_activation(root, out / "control")
         result["activation_blob"] = binding["manifest"]["git_blob"]
         result["base_commit"] = activation["base_commit"]
+        require(activation["mode"] == "maintenance_only"
+                and activation.get("diagnostic_only") is True,
+                "This run permits diagnostic maintenance only")
         require(all(not row["path"].startswith("lean/") and row["path"] not in
                     ("tools/verify.py", "tools/lean_source.py")
                     for row in activation["delta"]),
@@ -169,8 +175,44 @@ def run(root, out):
             if not present:
                 command("history_" + source, ["git", "fetch", "--no-tags", "--depth=1",
                                              "origin", source])
+        compile_sources = sorted({path for path in activation["reviewed_maintenance_files"]
+                                  if path.endswith(".py")} |
+                                 {PACKET + "/prepare_closed_provider_refs.py",
+                                  PACKET + "/emit_maintenance_diagnostics.py"})
+        compile_code = (
+            "import pathlib,py_compile,sys\n"
+            "root=pathlib.Path(sys.argv[1]).resolve(); out=pathlib.Path(sys.argv[2]).resolve()\n"
+            "out.mkdir(parents=True,exist_ok=False)\n"
+            "for name in sys.argv[3:]:\n"
+            "    target=out/(name+'.pyc'); target.parent.mkdir(parents=True,exist_ok=True)\n"
+            "    py_compile.compile(str(root/name),cfile=str(target),doraise=True)\n"
+            "    print('PY_COMPILE_PASS',name,flush=True)\n"
+        )
+        b3410_metadata_code = "import json,sys\nfrom pathlib import Path\nsys.path.insert(0, \"tools\")\nimport prepare_git_evidence_refs as preparation\nimport git_evidence_reuse as evidence\nroot = Path(\".\").resolve()\ncommit = \"01d0d35da774b830313f7a4b0f15cb5c2c220a06\"\npresent = preparation.check_object(root, commit + \"^{commit}\")\nif not present:\n    preparation.fetch(root, \"--depth=1\", \"--filter=blob:none\", \"origin\", commit)\nevidence.require(preparation.check_object(root, commit + \"^{commit}\"), \"Exact M203 metadata commit unavailable\")\nrows = [\n    (\"HEAD\", \"research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers\",\n     \"1c3ca192537be4b3f09be997782da3faa81d878d\"),\n    (commit, \"research/checkpoints/direct196-5c8c/m203-original-object-routes\",\n     \"3ef2d22ce866eb7023fd6f87f1196e56e9f4bb62\"),\n]\nfor ref, path, tree in rows:\n    actual = evidence.git(root, \"ls-tree\", \"-z\", ref, \"--\", path)\n    expected = (\"040000 tree \" + tree + \"\\t\" + path + \"\\0\").encode(\"ascii\")\n    evidence.require(actual == expected, \"Exact B3410 metadata subtree differs\")\nprint(json.dumps({\"status\": \"EXACT_B3410_METADATA_READY\",\n                  \"commit\": commit, \"subtrees\": rows,\n                  \"requested_metadata_fetches\": 0 if present else 1,\n                  \"payload_acquisitions\": 0, \"native_actions\": 0}, sort_keys=True))\n"
+        repair_commands = [
+            ("typed-repair-py-compile", ["python3", "-B", "-c", compile_code,
+                                        str(root), str(out/"python-bytecode"), *compile_sources]),
+            ("diagnostic-export-tests", ["python3", "-B", PACKET + "/emit_maintenance_diagnostics.py",
+                                         "--self-test"]),
+            ("closed-provider-ref-tests", ["python3", "-B", PACKET + "/prepare_closed_provider_refs.py",
+                                            "--self-test"]),
+            ("closed-provider-metadata", ["python3", "-B", PACKET + "/prepare_closed_provider_refs.py",
+                                         "--checkout", str(root),
+                                         "--evidence", str(out/"closed-provider-metadata")]),
+            ("b3410-transport-metadata", ["python3", "-B", "-c", b3410_metadata_code]),
+            ("external-runtime-tests", ["python3", "-B", "tools/test_audit_external_runtime_manifest.py"]),
+            ("retained-text-tests", ["python3", "-B", "tools/test_audit_retained_nonjson_text.py"]),
+            ("public-export-tests", ["python3", "-B", "tools/test_audit_root797_public_exports.py",
+                                     "--repository", "."]),
+            ("closed-provider-tests", ["python3", "-B", "tools/test_audit_closed_provider_archives.py",
+                                      "--repository", "."]),
+            ("historical-control-tests", ["python3", "-B", "tools/test_audit_native494839_control_manifests.py"]),
+            ("b3410-transport-tests", ["python3", "-B", "tools/test_audit_b3410_transport_metadata.py",
+                                      "--repo", ".", "--inspect-originals"]),
+        ]
         commands = [
             ("evidence-refs", ["python3", "-B", "tools/prepare_git_evidence_refs.py", "--repo", ".", "--fetch-missing"]),
+            *repair_commands,
             ("tooling-tests", ["python3", "-B", "-m", "unittest", "discover", "-s", "tools", "-p", "test_*.py"]),
             ("catalog-write-initial", ["python3", "-B", "tools/research_catalog.py", "--write"]),
             ("references-write", ["python3", "-B", "tools/check_references.py", "--write"]),
@@ -230,6 +272,20 @@ def run(root, out):
             result["status"] = "FAILED_MAINTENANCE_EXPORT"
             result["export_failure_type"] = type(error).__name__
             result["export_failure"] = str(error)
+        diagnostic_tests = next((row for row in result["commands"]
+                                 if row["label"] == "diagnostic-export-tests"), None)
+        if diagnostic_tests is not None and diagnostic_tests["status"] == "PASS":
+            try:
+                from emit_maintenance_diagnostics import emit
+                result["diagnostic_export"] = emit(root, out, result)
+            except BaseException as error:
+                result["diagnostic_export"] = {"status": "FAILED_USE_ORIGINAL_ARTIFACT",
+                    "failure_type": type(error).__name__, "failure": str(error)}
+                if not result["status"].startswith("FAILED"):
+                    result["status"] = "FAILED_DIAGNOSTIC_EXPORT"
+        else:
+            result["diagnostic_export"] = {"status": "NOT_RUN_REQUIRED_SELF_TEST_DID_NOT_PASS",
+                                           "original_artifact_retained": True}
         result["elapsed_seconds"] = time.monotonic()-started
         save()
         raw_result = (out / "RESULT.json").read_bytes()

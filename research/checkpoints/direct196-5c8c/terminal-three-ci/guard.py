@@ -17,12 +17,26 @@ WORKFLOW = ".github/workflows/p196-terminal-three.yml"
 HEX40 = re.compile(r"[0-9a-f]{40}")
 
 MAINTENANCE_INPUT_PATHS = frozenset({
-    "tools/catalog_archived_lean.py",
-    "tools/catalog_frozen_lean.py",
-    "tools/test_catalog_frozen_lean.py",
+    "docs/REFERENCE_DISPOSITIONS.json",
     "docs/audit/frozen_lean_inputs.json",
     "docs/audit/frozen_lean_inputs.original_inventory.json",
-    "docs/REFERENCE_DISPOSITIONS.json",
+    "tools/audit_b3410_transport_metadata.py",
+    "tools/audit_checkpoints.py",
+    "tools/audit_closed_provider_archives.py",
+    "tools/audit_external_runtime_manifest.py",
+    "tools/audit_native494839_control_manifests.py",
+    "tools/audit_retained_nonjson_text.py",
+    "tools/audit_root797_public_exports.py",
+    "tools/catalog_archived_lean.py",
+    "tools/catalog_frozen_lean.py",
+    "tools/native494839_control_bindings.json",
+    "tools/test_audit_b3410_transport_metadata.py",
+    "tools/test_audit_closed_provider_archives.py",
+    "tools/test_audit_external_runtime_manifest.py",
+    "tools/test_audit_native494839_control_manifests.py",
+    "tools/test_audit_retained_nonjson_text.py",
+    "tools/test_audit_root797_public_exports.py",
+    "tools/test_catalog_frozen_lean.py",
 })
 
 def git(root, *args):
@@ -110,7 +124,9 @@ def load_activation(root, evidence):
             "Wrong activation schema")
     require(activation["repository"] == REPOSITORY and activation["ref"] == TEMP_REF,
             "Activation repository or ref differs")
-    require(activation["mode"] in ("maintenance_only", "native"), "Unknown activation mode")
+    require(activation["mode"] == "maintenance_only"
+            and activation.get("diagnostic_only") is True,
+            "This reviewed successor authorizes diagnostic maintenance only")
     require(activation["parents"] == parents and len(parents) == 1,
             "Exact sole activation parent differs")
     require(HEX40.fullmatch(activation["base_commit"]), "Invalid reviewed base")
@@ -123,10 +139,10 @@ def load_activation(root, evidence):
             and not event.get("deleted") and not event.get("forced"),
             "Push does not match reviewed forward activation")
     review = activation.get("independent_control_review")
-    if activation["mode"] == "native":
+    if activation["mode"] == "native" or activation.get("diagnostic_only") is True:
         require(isinstance(review, dict) and review.get("status") == "PASS"
                 and HEX40.fullmatch(review.get("map", "")),
-                "Native activation requires the genuine independent control review")
+                "This diagnostic activation requires the genuine independent control review")
     for ref in (activation["base_commit"], *parents):
         if subprocess.run(["git", "-C", str(root), "cat-file", "-e", ref + "^{commit}"],
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
@@ -146,12 +162,38 @@ def load_activation(root, evidence):
         require(pin["mode"] == "100644", "Execution payload mode must be100644")
         require(not path.endswith(".lean"), "Archive Lean bytes must have .lean.txt suffix")
         read_exact_tree_file(root, path, pin)
+    require(set(activation["unchanged_policy_files"]) == set([".github/workflows/verify.yml","AGENTS.md","tools/audit_preservation.py","tools/check_documentation_language.py","tools/check_references.py","tools/lean_source.py","tools/prepare_git_evidence_refs.py","tools/research_catalog.py","tools/verify.py"]),
+            "The nine unchanged original policy paths must remain exact")
     for path, pin in sorted(activation["unchanged_policy_files"].items()):
         require(tree_rows(root, activation["base_commit"], [path]).get(path) ==
                 {"mode": pin["mode"], "git_blob": pin["git_blob"]},
                 "Policy pin is not from the exact base")
         read_exact_tree_file(root, path, pin)
     maintenance_files = activation.get("reviewed_maintenance_files")
+    repaired_policy_path = "tools/audit_checkpoints.py"
+    expected_original_policy = {"mode":"100644","bytes":227720,"sha256":"eb3023bc2acac9068054f016b0cd9963dcaf86c942e017a0b10d053ba6ec031e","git_blob":"0a63d61147b036cd45114cb4a88f05101e750d63"}
+    policy_changes = activation.get("reviewed_policy_changes")
+    require(isinstance(policy_changes, dict)
+            and set(policy_changes) == {repaired_policy_path},
+            "Exact one reviewed policy replacement is required")
+    require(repaired_policy_path not in activation["unchanged_policy_files"],
+            "Edited checkpoint auditor cannot remain an unchanged policy")
+    replacement = policy_changes[repaired_policy_path]
+    require(isinstance(replacement, dict)
+            and set(replacement) == {"original", "selected"}
+            and replacement["original"] == expected_original_policy,
+            "Original checkpoint auditor identity differs")
+    require(tree_rows(root, activation["base_commit"], [repaired_policy_path]).get(repaired_policy_path)
+            == {"mode": expected_original_policy["mode"],
+                "git_blob": expected_original_policy["git_blob"]},
+            "Original auditor is not from the exact current base")
+    original_auditor = git(root, "cat-file", "blob", expected_original_policy["git_blob"])
+    require(identity(original_auditor) == {key: expected_original_policy[key]
+                                          for key in ("bytes", "sha256", "git_blob")},
+            "Original checkpoint auditor whole bytes differ")
+    require(isinstance(maintenance_files, dict)
+            and maintenance_files.get(repaired_policy_path) == replacement["selected"],
+            "Selected policy replacement is not the exact reviewed maintenance input")
     require(isinstance(maintenance_files, dict)
             and set(maintenance_files) == MAINTENANCE_INPUT_PATHS,
             "Exact reviewed frozen-input maintenance file set differs")
@@ -188,6 +230,7 @@ def load_activation(root, evidence):
                "base_commit": activation["base_commit"], "mode": activation["mode"],
                "reviewed_file_count": len(files),
                "reviewed_maintenance_file_count": len(maintenance_files),
+               "reviewed_policy_change_count": len(policy_changes),
                "delta_count": len(delta),
                "workflow_raw_bytes_checked": True, "git_modes_and_blobs_checked": True,
                "run_id": os.environ["GITHUB_RUN_ID"], "run_attempt": 1,

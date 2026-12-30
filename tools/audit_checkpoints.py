@@ -2490,13 +2490,19 @@ def run(verify_generated=False):
     structured_counts = Counter()
     structured_errors = []
     historical_empty_markers = []
+    historical_retained_texts = []
     from audit_historical_empty_start_markers import inspect as inspect_empty_start_marker
+    from audit_retained_nonjson_text import inspect as inspect_retained_nonjson_text
     for name in inventory:
         extension = Path(name).suffix.lower()
         if extension not in {".json", ".jsonl"}:
             continue
         line_number = None
         try:
+            retained_text = inspect_retained_nonjson_text(name, root=ROOT)
+            if retained_text is not None:
+                historical_retained_texts.append(retained_text)
+                continue
             empty_marker = inspect_empty_start_marker(name, root=ROOT)
             if empty_marker is not None:
                 historical_empty_markers.append(empty_marker)
@@ -2633,8 +2639,18 @@ def run(verify_generated=False):
         from audit_frozen_subtree_custody import inspect as inspect_frozen_subtree_custody
         from audit_root797_original254 import inspect as inspect_root797_original254
         from audit_root797_original254_admission import inspect as inspect_root797_original254_admission
+        from audit_root797_public_exports import inspect as inspect_root797_public_exports
+        from audit_external_runtime_manifest import inspect as inspect_external_runtime_manifest
+        from audit_closed_provider_archives import inspect as inspect_closed_provider_archives
+        from audit_native494839_control_manifests import inspect as inspect_native494839_control_manifests
+        from audit_b3410_transport_metadata import inspect as inspect_b3410_transport_metadata
         extra = (inspect_root797_original254_admission(name, value, rows, root=ROOT)
                  or inspect_root797_original254(name, value, rows, root=ROOT)
+                 or inspect_root797_public_exports(name, value, rows, root=ROOT)
+                 or inspect_external_runtime_manifest(name, value, rows, root=ROOT)
+                 or inspect_closed_provider_archives(name, value, rows, root=ROOT)
+                 or inspect_native494839_control_manifests(name, value, rows, check=check, root=ROOT)
+                 or inspect_b3410_transport_metadata(name, value, rows, root=ROOT)
                  or inspect_frozen_subtree_custody(name, value, rows, root=ROOT)
                  or inspect_git_snapshot_reuse(name, value, rows, root=ROOT)
                  or inspect_git_evidence_reuse(name, value, rows, root=ROOT)
@@ -3304,7 +3320,7 @@ def run(verify_generated=False):
     failures += sum(row["status"] == "inconsistent" for row in summary_checks)
     failures += len(structured_errors)
     failures += documentation.report["status"] == "failed"
-    return {"schema_version": 1, "scope": "All tracked and nonignored JSON research manifests, retained source/result paths and declared file hashes; generated-object hashes separately identified. All JSON and JSONL data also receive a syntax check, excluding this generated audit itself and the exact separately reported historical failed native receipt markers.", "manifest_count": len(manifests), "file_record_count": len(rows), "status_counts": dict(sorted(Counter(row["status"] for row in rows).items())), "failure_count": failures, "manifests": manifests, "records": rows, "generated_objects": generated, "summary_checks": summary_checks, "structured_data": {"parsed_file_counts": dict(sorted(structured_counts.items())), "historical_empty_markers": historical_empty_markers, "errors": structured_errors}, "documentation_translation_provenance": documentation.report}
+    return {"schema_version": 1, "scope": "All tracked and nonignored JSON research manifests, retained source/result paths and declared file hashes; generated-object hashes separately identified. All JSON and JSONL data also receive a syntax check, excluding this generated audit itself and the exact separately reported historical failed native receipt markers.", "manifest_count": len(manifests), "file_record_count": len(rows), "status_counts": dict(sorted(Counter(row["status"] for row in rows).items())), "failure_count": failures, "manifests": manifests, "records": rows, "generated_objects": generated, "summary_checks": summary_checks, "structured_data": {"parsed_file_counts": dict(sorted(structured_counts.items())), "historical_empty_markers": historical_empty_markers, "historical_retained_texts": historical_retained_texts, "errors": structured_errors}, "documentation_translation_provenance": documentation.report}
 
 
 def main():
