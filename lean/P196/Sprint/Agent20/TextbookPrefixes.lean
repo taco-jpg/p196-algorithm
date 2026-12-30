@@ -1,7 +1,7 @@
 import P196.Sprint.Agent20.PrefixFidelity
-import P196.Agent124FourDigit.A124F4Final
-import P196.Agent124FourDigit.A124F5Final
-import P196.Agent117P2641.A124117P2641K7Final
+import P196.PalindromePrefixAncestry.FourDigitFamilies.WidthFour.Conclusion
+import P196.PalindromePrefixAncestry.FourDigitFamilies.WidthFive.Conclusion
+import P196.PalindromePrefixAncestry.Prefix2641.SevenColumn.Conclusion
 
 /-!
 # Red team (sprint agent 20): the main-branch four-digit exclusions in textbook form

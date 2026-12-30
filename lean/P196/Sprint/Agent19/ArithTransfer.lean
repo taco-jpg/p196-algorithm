@@ -1,5 +1,5 @@
 import P196.Sprint.Agent19.Fidelity
-import P196.Agent118PrefixKernel.PrefixAncestry
+import P196.PalindromePrefixAncestry.SevenColumn.PrefixAncestry
 
 /-!
 # Agent 19 review: transfer of every prefix-exclusion format to plain arithmetic

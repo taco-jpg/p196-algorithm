@@ -1,4 +1,4 @@
-import P196.Agent117P2641.Agent124CodeCert
+import P196.PalindromePrefixAncestry.CertificateKernel.CodeCertificate
 
 /-! Generated certificate data (untrusted; kernel-checked use). -/
 namespace PrefixK45.NewK5

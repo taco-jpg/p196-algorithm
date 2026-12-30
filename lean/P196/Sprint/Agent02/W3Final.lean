@@ -1,5 +1,5 @@
 import P196.Sprint.Agent02.W3Check
-import P196.Agent124ForwardInvariant.A124W3Final
+import P196.PalindromePrefixAncestry.OrbitForwardInvariant.ThreeColumn.Conclusion
 
 /-!
 # The width-3 forward invariant is optimal, start-time independent, and it is exactly where

@@ -1,4 +1,4 @@
-import P196.Agent124ForwardInvariant.Agent124Forward
+import P196.PalindromePrefixAncestry.OrbitForwardInvariant.ForwardInvariant
 
 /-!
 # A 196-specific prefix endpoint that needs only long rows (sprint agent 02)
