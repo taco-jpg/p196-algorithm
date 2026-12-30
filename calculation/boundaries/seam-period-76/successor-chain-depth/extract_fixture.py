@@ -6,7 +6,7 @@
 import json, os, re, sys
 
 here = os.path.dirname(os.path.abspath(__file__))
-src = open(os.path.join(here, '..', '..', 'lean', 'P196', 'SeamPeriod76', 'AssemblyModEleven', 'Data.lean'), encoding='utf-8').read()
+src = open(os.path.join(here, '..', '..', '..', '..', 'lean', 'P196', 'SeamPeriod76', 'AssemblyModEleven', 'Data.lean'), encoding='utf-8').read()
 
 
 def table(name):

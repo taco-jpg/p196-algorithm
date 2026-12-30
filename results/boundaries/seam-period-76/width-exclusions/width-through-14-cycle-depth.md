@@ -13,4 +13,4 @@ So the hypothesis of `N76CycleLift` (the first 76 original edges accepted, seams
 Checks: `mw.py`, a Python mirror of the checker, matches ordinary big-integer reverse-and-add on 300 random (phase, seam) cases; every SAT chain was re-checked edge by edge with it.
 Measured: a uniformly random width-30 seam passes one original edge with probability 0.026..0.251 depending on the phase (2*10^5 samples per phase); the product over the 76 phases is 10^-67.2.
 Not claimed: widths >= 15 (UNDECIDED), other fixtures (N152, N228, T72, other displacements), any Lean statement, anything about 196.
-Reproduce: `calculation/n76_seam_chain_depth/README.md` (about 20 minutes in total).
+Reproduce: `calculation/boundaries/seam-period-76/successor-chain-depth/README.md` (about 20 minutes in total).

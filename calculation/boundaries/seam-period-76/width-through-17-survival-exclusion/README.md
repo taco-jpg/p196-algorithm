@@ -6,7 +6,7 @@ no statement about 196.
 
 ## Question and reduction
 
-Same question as `calculation/n76_seam_chain_depth/README.md` and `calculation/n76_seam_sat/README.md`: for the original
+Same question as `calculation/boundaries/seam-period-76/successor-chain-depth/README.md` and `calculation/boundaries/seam-period-76/carry-explicit-chain-sat/README.md`: for the original
 N76 fixture (`lean/P196/SeamPeriod76/AssemblyModEleven`: rec0/U20/V3, displacement 10, original moving trims) and a seam width W, does
 some seam Q_0 in {0..18}^W have accepted original edges at phases 0..75? `N76CycleLift.lychrel_from_first76_variable`
 turns 76 accepted edges that close up (Q_76 = Q_0) into a decimal Lychrel family.
@@ -66,7 +66,7 @@ Together with the notes above: no seam of width <= 17 has 76 consecutive accepte
 From the repository root (python3 and `pip install python-sat`):
 
 ```bash
-D=calculation/n76_seam_chain_w17
+D=calculation/boundaries/seam-period-76/width-through-17-survival-exclusion
 python3 $D/check_reference.py                                    # validation A-D
 for p in "3 3" "4 6" "5 7" "6 11" "7 13" "8 14" "9 15" "10 18" "11 21" "12 24" "13 25"; do
   set -- $p; python3 $D/seam_survival_sat.py $1 $2; python3 $D/seam_survival_sat.py $1 $(($2+1)); done   # SAT, then UNSAT (about 3 min)

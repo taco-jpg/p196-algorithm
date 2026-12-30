@@ -8,4 +8,4 @@ Checks: the port agrees with a direct port of `mwedgeOK` on 15120 edges, accepte
 Checks: SAT thresholds D(w) = 3,6,7,11,13,14,15,18,21,24,25 for w = 3..13 equal those of `N76SeamChainDepth` (independent encoder); every SAT model is replayed through the port.
 UNDECIDED: widths >= 18 (the width-18 run at d = 76 had not finished when this was written; `N76SeamChainSAT` has a width-18 seam with 37 accepted edges; D(w) is not monotone: D(14) = 36 > D(16) = 33).
 Not claimed: any Lean statement, any proof certificate, other fixtures (N152, N228, T72), other displacements or bases, the decimal conjecture, 196.
-Code, exact scope, reproduce commands: `calculation/n76_seam_chain_w17/README.md`.
+Code, exact scope, reproduce commands: `calculation/boundaries/seam-period-76/width-through-17-survival-exclusion/README.md`.

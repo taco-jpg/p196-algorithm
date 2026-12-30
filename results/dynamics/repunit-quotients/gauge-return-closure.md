@@ -10,4 +10,4 @@
 - **PAPER PROOF:** the direct compatibility graph of T3, published T4A/T4B, the full T5 gauge family, and the published T11 signed-word grammar has no edges after completing the guarded phases. Valid digit gauges do not alter the endpoints.
 - A concrete T4A gauge changes the quotient residue from $0$ to $10\pmod{11}$ across its unguarded bridge, so the scalar invariant must not be extended across bridges.
 - Scope: no impossibility claim for other bridge families, no all-time decimal orbit, The explicit gauge source is separately LEAN-VERIFIED; the full transition graph retains PAPER PROOF status. Decimal Lychrel existence remains **UNDECIDED**.
-- Proof: `reports/dynamics/repunit-quotients/gauge-return-closure.md`. Independent ordinary-integer controls: `python3 calculation/x07_five_return/gauge_closure_check.py`.
+- Proof: `reports/dynamics/repunit-quotients/gauge-return-closure.md`. Independent ordinary-integer controls: `python3 calculation/dynamics/renewal/five-addition-quotient-bridge/gauge_closure_check.py`.

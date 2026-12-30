@@ -55,7 +55,7 @@ The source-residue obstruction concerns the exact quotient `9*10^(h-1)-52`. At e
 
 ## Independent arithmetic checks
 
-Run `python3 calculation/x07_five_return/quotient_mod11.py`. It imports no P196 code and uses Python integers and literal decimal-string reversal. The completed run checked:
+Run `python3 calculation/dynamics/renewal/five-addition-quotient-bridge/quotient_mod11.py`. It imports no P196 code and uses Python integers and literal decimal-string reversal. The completed run checked:
 
 - all 99,999 positive q<100,000, including padded power-of-ten cases, against the reversal sign and both parity formulas;
 - all 9,090 multiples of 11 in that interval for the forward-invariant residue;

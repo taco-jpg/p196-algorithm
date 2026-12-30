@@ -12,7 +12,7 @@ Lists are least-significant-digit first, as in Lean.  check_reference.py validat
 """
 import re, sys, os
 
-REPO = os.environ.get("P196_REPO") or os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+REPO = os.environ.get("P196_REPO") or os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", ".."))
 
 def _parse_lists(name):
     src = open(os.path.join(REPO, "lean", "P196", "SeamPeriod76", "AssemblyModEleven", "Data.lean")).read()

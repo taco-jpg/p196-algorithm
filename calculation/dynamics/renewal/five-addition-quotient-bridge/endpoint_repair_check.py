@@ -177,7 +177,7 @@ def run(gc, name, d, a, b):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--repo", type=Path, default=Path(__file__).resolve().parents[2])
+    parser.add_argument("--repo", type=Path, default=Path(__file__).resolve().parents[4])
     args = parser.parse_args()
     source = args.repo / "calculation/new_structures/certificates/geometric-affine-words/geometric_checker.py"
     spec = importlib.util.spec_from_file_location("existing_N29_geometric_checker", source)
