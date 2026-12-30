@@ -1,4 +1,4 @@
-# PremiseBReachEqualsAgent120
+# Accepting reach histories and bounded exterior bijection
 
 **Claim (PAPER PROOF, lemmas checked exhaustively — COMPUTED; 2026-11-04).** Premise (B) of ReachDiskRounds6to8 holds for 9-wire
 streams. Fix base b, period T, clock g and stream e. Then the map v -> (trim v[t])_t is a bijection from the accepting reach
