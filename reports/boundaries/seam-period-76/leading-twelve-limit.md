@@ -57,12 +57,12 @@ All theorem namespaces remain `N76FlexibleCaps`.
 
 | Module | Registered endpoints |
 | --- | --- |
-| [LeadingTwelvePrefix.lean](../../../lean/P196/SeamPeriod76/LeadingTwelveLimit/LeadingTwelvePrefix.lean) | `odd12_nine_ten_prefix`, `leading12_phase10_prefix` |
-| [LeadingTwelveMiddle.lean](../../../lean/P196/SeamPeriod76/LeadingTwelveLimit/LeadingTwelveMiddle.lean) | `leading12_phase11_prefix`, `leading12_phase12_prefix` |
-| [LeadingTwelveLate.lean](../../../lean/P196/SeamPeriod76/LeadingTwelveLimit/LeadingTwelveLate.lean) | `leading12_phase13_prefix`, `leading12_phase14_prefix`, `leading12_phase15_prefix` |
-| [LeadingTwelveBarrier.lean](../../../lean/P196/SeamPeriod76/LeadingTwelveLimit/LeadingTwelveBarrier.lean) | `leading12_no_six_original_edges` |
+| [LeadingTwelvePrefix.lean](../../../lean/P196/Boundaries/Seam76/Leading12Limit/LeadingTwelvePrefix.lean) | `odd12_nine_ten_prefix`, `leading12_phase10_prefix` |
+| [LeadingTwelveMiddle.lean](../../../lean/P196/Boundaries/Seam76/Leading12Limit/LeadingTwelveMiddle.lean) | `leading12_phase11_prefix`, `leading12_phase12_prefix` |
+| [LeadingTwelveLate.lean](../../../lean/P196/Boundaries/Seam76/Leading12Limit/LeadingTwelveLate.lean) | `leading12_phase13_prefix`, `leading12_phase14_prefix`, `leading12_phase15_prefix` |
+| [LeadingTwelveBarrier.lean](../../../lean/P196/Boundaries/Seam76/Leading12Limit/LeadingTwelveBarrier.lean) | `leading12_no_six_original_edges` |
 
-The single registry root is `P196.SeamPeriod76.LeadingTwelveLimit.LeadingTwelveBarrier`. Its exact local closure contains these four modules. The canonical external import is `P196.SeamPeriod76.TenEdgeLimit.LeadingTenBarrier`; that parent must be available before the public gate. Its source is bound to the frozen parent candidate. No parent source is duplicated in this package.
+The single registry root is `P196.Boundaries.Seam76.Leading12Limit.LeadingTwelveBarrier`. Its exact local closure contains these four modules. The canonical external import is `P196.Boundaries.Seam76.TenEdgeLimit.LeadingTenBarrier`; that parent must be available before the public gate. Its source is bound to the frozen parent candidate. No parent source is duplicated in this package.
 
 ## Verification and retained attempts
 

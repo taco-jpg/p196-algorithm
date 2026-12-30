@@ -49,9 +49,9 @@ The full five-checkpoint **trace metadata** digest at step 20000 is `1d9bfad14d6
 
 From repository root:
 
-    bash calculation/new_structures/periodic/two-band-counter-rectangle-pumping/run.sh
+    bash calculation/bands/multiple/independent-counter-resource-transfer/run.sh
 
-Requirements: Python 3, `g++ -std=c++17`, and GMP development headers/libraries (`-lgmpxx -lgmp`). The full GMP replay is substantially slower than the digit-vector engine; do not interpret an interrupted GMP run as a check passing. The script runs all three modes and ends in `AGENT_W04_ALL_CHECKS_PASSED`. Every source file and the compact finite six-edge certificate are in `calculation/new_structures/periodic/two-band-counter-rectangle-pumping/`. No release zip, old source mutation, generated binaries or large trace bundles are needed.
+Requirements: Python 3, `g++ -std=c++17`, and GMP development headers/libraries (`-lgmpxx -lgmp`). The full GMP replay is substantially slower than the digit-vector engine; do not interpret an interrupted GMP run as a check passing. The script runs all three modes and ends in `AGENT_W04_ALL_CHECKS_PASSED`. Every source file and the compact finite six-edge certificate are in `calculation/bands/multiple/independent-counter-resource-transfer/`. No release zip, old source mutation, generated binaries or large trace bundles are needed.
 
 ## Honest limits
 

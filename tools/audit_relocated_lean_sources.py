@@ -29,14 +29,6 @@ def identity(raw):
             hashlib.sha256(raw).hexdigest(), len(raw))
 
 
-def retained_manifest_path(path, current):
-    """Exact old location of the one reviewed U5 publication manifest."""
-    if path == 'calculation/new_structures/boundaries/reflected-five-cut-interface/search_records/manifest.json':
-        require(identity(current)[1] == 'e0fe0f23355d4044b7e61b2a584b50b8526fffc2e33bf71f224dd3f53fbcdf63', 'Original U5 publication manifest changed')
-        return 'calculation/new_structures/U5Interface/search_records/manifest.json'
-    return path
-
-
 def require(ok, message):
     if not ok:
         raise ValueError(message)
@@ -208,28 +200,6 @@ def rewrite_imports(raw,mapping):
     return src.encode("utf-8")
 
 
-def rewrite_reviewed_source(raw, ledger, mapping):
-    """Import tokens plus exact recorded Lean.mkPrivateNameCore provider rebindings."""
-    modules=module_mapping(ledger)
-    out=rewrite_imports(raw,modules)
-    seen=set()
-    for item in mapping.get("private_module_rebindings", []):
-        old=item["provider_old"]; new=item["provider_new"]
-        decl=item["unchanged_user_declaration"]
-        require(item["consumer_old_path"] in {mapping["original_prefix"],mapping["current_prefix"]}
-                and item["consumer_new_path"]==mapping["current_prefix"]
-                and modules.get(old)==new
-                and isinstance(decl,str) and re.fullmatch(r"[A-Za-z0-9_'.]+",decl)
-                and (old,decl) not in seen,
-                "Invalid exact private-name provider relocation receipt")
-        seen.add((old,decl))
-        token=re.compile(rb'(Lean\.mkPrivateNameCore[ \t]+`)' + re.escape(old.encode()) +
-                         rb'([ \t\r\n]+`' + re.escape(decl.encode()) + rb')(?![A-Za-z0-9_\'.])')
-        out,count=token.subn(lambda hit:hit[1]+new.encode()+hit[2],out)
-        require(count==1,"Private provider rebinding does not match exactly one retained declaration")
-    return out
-
-
 def validate_payloads(*,old_path,expected,expected_bytes,expected_git_blob,
                       pinned_raw,retained_raw,current_raw,ledger):
     """Validate both independent historical snapshots and the exact mapped bytes."""
@@ -247,8 +217,8 @@ def validate_payloads(*,old_path,expected,expected_bytes,expected_git_blob,
             "Exact retained pre-migration source differs from preservation receipt")
     require(current_id[1]==mapping["current_sha256"],
             "Current renamed source differs from preservation receipt")
-    require(rewrite_reviewed_source(retained_raw,ledger,mapping)==current_raw,
-            "Relocated source differs outside exact mapped Lean import/private-provider tokens")
+    require(rewrite_imports(retained_raw,module_mapping(ledger))==current_raw,
+            "Relocated source differs outside exact mapped Lean import tokens")
     return {"mapping":mapping,"original_identity":old_id,
             "retained_identity":retained_id,"current_identity":current_id}
 
@@ -362,7 +332,7 @@ class RelocatedLeanAudit:
             retained=mapping["retained_snapshot"]
             self.retained_ancestor(retained)
             manifest_raw=self.current_file(manifest)
-            original_manifest=self.source(retained,retained_manifest_path(manifest,manifest_raw))
+            original_manifest=self.source(retained,manifest)
             require(manifest_raw==original_manifest,
                     "Original manifest absent or differs at exact retained pre-relocation snapshot")
             mi=identity(original_manifest)

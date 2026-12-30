@@ -20,7 +20,7 @@ Its conclusion is:
 
 The alternating sum starts with a positive sign at local seam index0. It is an integer sum, with Euclidean remainder modulo11. `hE` is the complete existing checker, including the canonical-number transition and nonpalindrome conditions. It is not a statement about an independently encoded SAT predicate.
 
-`Data.lean` fixes the following geometry. The root head `B_t` and outer band `U_t` are the eight literal rows of the existing fixture `calculation/moving_wall/lat_b10_p8_0.txt`, indexed by `t%8`; their lengths are39 and 20. The center-side band `V_t` has the six literal rows
+`Data.lean` fixes the following geometry. The root head `B_t` and outer band `U_t` are the eight literal rows of the existing fixture `calculation/boundaries/moving-wall/carry-corridors/lat_b10_p8_0.txt`, indexed by `t%8`; their lengths are39 and 20. The center-side band `V_t` has the six literal rows
 
 ```text
 [10,10,4], [5,2,5], [10,4,10], [2,5,5], [4,10,10], [5,5,2].
@@ -66,7 +66,7 @@ Here `leftWord = B ++ U^a ++ leftPadding` and `rightWord = rightPadding ++ V^k`.
 
 ## Coverage and six-copy agreement
 
-`seamTable` is the authoritative 38-pair table. Its target-index list equals `(List.range 76).filter (fun t => t%4==1 || t%4==2)`. `first_cases_table` binds it to the actual predecessor cases used by the filter theorem. The machine-readable copy is [seam_residues.json](../../../calculation/boundaries/seam-period-76/assembly-mod11-filters/seam_residues.json).
+`seamTable` is the authoritative 38-pair table. Its target-index list equals `(List.range 76).filter (fun t => t%4==1 || t%4==2)`. `first_cases_table` binds it to the actual predecessor cases used by the filter theorem. The machine-readable copy is [seam_residues.json](../../../calculation/n76_assembly_mod11/seam_residues.json).
 
 The full proposed assembly has456 phases: six copies of the local76-phase seam. `copy_0_checked` through `copy_5_checked` validate `CaseValid` against the actual absolute-phase geometry and trims in every copy. `observedTable` contains228 entries; its target indices are exactly the phases below456 congruent to1 or2 modulo4. `all_cases_table` binds those entries to the checked copy cases. `six_copy_consistency` proves that mapping every absolute phase to its remainder modulo76 produces exactly six copies of `seamTable`.
 
@@ -74,7 +74,7 @@ This agreement supplies no cross-copy contradiction. The number456 is the assemb
 
 ## Attribution and limitations
 
-The general modulo11 facts are existing work. `P196.Drafts.ComplementaryBulk.AlternatingCharge.AlternatingCharge` supplies the alternating-sum algebra and normalization congruence. `P196.CarryArithmetic.ModuloEleven.Words` supplies the folded-word parity identities. `P196.RootedAllPhaseMod11.Core` supplies the value congruence and ordinary preservation of zero residue. The complete canonical-number transition is supplied by `P196.MovingWall.Cert` and its existing dependencies. This package specializes these established results to the exact N76 assembly; it introduces no new modular law or transition checker.
+The general modulo11 facts are existing work. `P196.Bands.Complementary.AlternatingCharge.AlternatingCharge` supplies the alternating-sum algebra and normalization congruence. `P196.DigitCarry.Charges.FoldedWordsMod11.Words` supplies the folded-word parity identities. `P196.Boundaries.PeriodicCaps.RootedAllPhaseMod11.Core` supplies the value congruence and ordinary preservation of zero residue. The complete canonical-number transition is supplied by `P196.Bands.MovingWall.Cert` and its existing dependencies. This package specializes these established results to the exact N76 assembly; it introduces no new modular law or transition checker.
 
 The residue table is a necessary condition for the stated accepted-edge family. An exact encoding of that family already entails these conditions. Explicit gates may assist propagation, but no solver speedup is claimed. No theorem here identifies a separate binary predicate with `mwedgeOK`; a filtered UNSAT computation would require its own soundness bridge before excluding a broader search predicate.
 

@@ -38,7 +38,7 @@ For every q>=3 the following six words are a **five-edge positive chain** (not a
 
 All five reverse-add transitions are exact identities in Q[X]. None of these six words is a palindrome for any q>=3, established by the integer-root test. The source also runs genuine base-10 integer controls q=3,4,5,12,1000 and checks two deliberate failures: corrupt T2's last digit and assert that a false q+1 cycle is rejected.
 
-Reproduce with `python3 calculation/new_structures/certificates/geometric-affine-words/geometric_checker.py`; the program uses only the Python standard library. `geometric_control.json` stores the control sequence and exact checker output.
+Reproduce with `python3 calculation/certificates/geometric-words/affine-packets/geometric_checker.py`; the program uses only the Python standard library. `geometric_control.json` stores the control sequence and exact checker output.
 
 ## Constructive next direction
 Use the polynomial identity checker as a backend for synthesis: unknown literal boundary digits and repetition slopes lead to **coefficient constraints** rather than exponentially large integer words. Seek non-palindromic closing cycles first with two unequal affine bands and freely moving packet boundaries, then with alternating 0/9 bands and terminal q-growth. Unlike the previous bounded-centre exclusions, this tests the *possibility* of a new centre-free algebraic orbit. Whether a decimal closing cycle exists is **UNDECIDED**.

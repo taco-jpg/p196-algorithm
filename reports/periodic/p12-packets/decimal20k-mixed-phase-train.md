@@ -12,7 +12,7 @@ followed up to index 34,999 by the 9-periodic lattice word
 
     W2 = (1,10,8,5,9,16,0,9,11)
 
-then reflect. This is the p12/m9 base-10 phase-2 lattice from `calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt` and is self-contained in `longtrain.cpp`. Define packet
+then reflect. This is the p12/m9 base-10 phase-2 lattice from `calculation/boundaries/periodic-lattice-centres/data/lat_p12m9.txt` and is self-contained in `longtrain.cpp`. Define packet
 
     K = (6,1,0,1,11,14,10,6,11,16,1).
 
@@ -42,8 +42,8 @@ The two algorithms agree on every digit of every pairword, not only checkpoints 
 
 Run from the repository root:
 
-    sh calculation/new_structures/periodic/mixed-phase-packet-trains/run_longtrain.sh --quick
-    sh calculation/new_structures/periodic/mixed-phase-packet-trains/run_longtrain.sh
+    sh calculation/dynamics/collisions/period12-mixed-phase-trains/run_longtrain.sh --quick
+    sh calculation/dynamics/collisions/period12-mixed-phase-trains/run_longtrain.sh
 
 Dependencies: C++17 compiler, GNU GMP headers and `libgmpxx/libgmp`, Python 3. For direct fast isolation replay (without GMP): compile the same file, then run `longtrain 70000 20000 8000 22000 0`. The full GMP replay is `longtrain 70000 20000 8000 22000 1`. The runner includes all code and input constants needed to reproduce from this repository alone. Tested with g++14 and GMP in the working container. `tools/verify.py --changed` could not be run because the full repository checkout was not available through the local Git network. No Lean source is added.
 

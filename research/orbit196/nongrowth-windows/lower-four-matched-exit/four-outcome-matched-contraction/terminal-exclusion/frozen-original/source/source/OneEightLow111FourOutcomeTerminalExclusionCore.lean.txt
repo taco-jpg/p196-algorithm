@@ -1,0 +1,317 @@
+import OneEightLow111FourOutcomeMatchedContractionCore
+
+namespace P196.Research.OneEightLow111FourOutcomeTerminalExclusion
+open DecimalDigits FoldedDecimal Lychrel196
+open P196.Research.NineMatchedAncestorPorts
+open P196.Research.ActualAncestorPhaseClosure
+open P196.Research.OneEightLow111SmallSurvivorSuccessor
+open P196.Research.OneEightLow111FourLowerFiniteExit
+open P196.Research.OneEightLow111GlobalSmallModFive
+open P196.Research.OneEightLow111FourOutcomeMatchedContraction
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 2048
+set_option maxHeartbeats 8000000
+
+/- SOURCE_ONLY_UNCOMPILED.
+   The two retained terminal Matched1 alternatives in Source259 are excluded
+   by actual head/carry equations and the existing global D-small premise.
+   SAME finish and full259 parent; all24 existing inputs remain unchanged.
+   The accepted228 head-low-zero theorem is reused, not reproved.
+   Four exact row helpers receive zero new credit. No source245 import. -/
+
+private theorem row_bit (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i ≤ N) : carry X i ≤ 1 :=
+  carry_bounded X N hX.2.2.1 i hi
+
+private theorem row_high (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i < N) :
+    carry X (N - i) = (X i + carry X (N - (i + 1))) / 10 := by
+  have hind : N - 1 - i = N - (i + 1) := by omega
+  simpa only [hind] using (folded_carry_transition X N i hi hX.2.2.2.1).2
+
+private theorem row_low (X : Nat → Nat) (i : Nat) :
+    carry X (i + 1) = (X i + carry X i) / 10 := rfl
+
+private theorem row_ng (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i < N) (hc : carry X N = 0) :
+    nextColumns X N i = (X i + carry X i) % 10 +
+      (X i + carry X (N - (i + 1))) % 10 := by
+  have hind : N - 1 - i = N - (i + 1) := by omega
+  simpa only [hind] using folded_emission_no_overflow X N i hi hX.2.2.2.1 hc
+
+private theorem terminal_width (W L n : Nat)
+    (inside : n<W) (outside : ¬ n+1<W) (width : L=W+1) :
+    n+1=W ∧ L=n+2 := by omega
+
+private theorem terminal_row_indices (L n : Nat) (width : L=n+2) :
+    n<L ∧ 1<L ∧ L-1-n=1 ∧ L-(n+1)=1 ∧ L-(1+1)=n := by omega
+
+private theorem outer_head_one (u : Nat)
+    (equation : u+10*1=10+1) : u=1 := by omega
+
+private theorem terminal_two_rows (u t r : Nat)
+    (choices : u=0 ∨ u=10)
+    (tRow : t=(u+1)%10+u%10)
+    (rRow : r=t%10+t%10) : t=1 ∧ r=2 := by
+  have tOne : t=1 := by
+    rcases choices with zero | ten
+    · simpa only [zero,Nat.reduceAdd,Nat.reduceMod] using tRow
+    · simpa only [ten,Nat.reduceAdd,Nat.reduceMod] using tRow
+  have rTwo : r=2 := by
+    simpa only [tOne,Nat.reduceMod,Nat.reduceAdd] using rRow
+  exact ⟨tOne,rTwo⟩
+
+private theorem terminal_head_cases (u t r q : Nat)
+    (choices : u=0 ∨ u=10)
+    (tRow : t=1+(1+(u+1)/10)%10)
+    (rRow : r=t%10+t%10)
+    (qRow : q=r%10+r%10) :
+    (u=0 ∧ q=8) ∨ (u=10 ∧ q=12) := by
+  rcases choices with zero | ten
+  · have tTwo : t=2 := by
+      simpa only [zero,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] using tRow
+    have rFour : r=4 := by
+      simpa only [tTwo,Nat.reduceMod,Nat.reduceAdd] using rRow
+    have qEight : q=8 := by
+      simpa only [rFour,Nat.reduceMod,Nat.reduceAdd] using qRow
+    exact Or.inl ⟨zero,qEight⟩
+  · have tThree : t=3 := by
+      simpa only [ten,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] using tRow
+    have rSix : r=6 := by
+      simpa only [tThree,Nat.reduceMod,Nat.reduceAdd] using rRow
+    have qTwelve : q=12 := by
+      simpa only [rSix,Nat.reduceMod,Nat.reduceAdd] using qRow
+    exact Or.inr ⟨ten,qTwelve⟩
+
+private theorem head_eight_cannot_grow (d : Nat)
+    (bit : d≤1) (equation : 1=(8+d)/10) : False := by omega
+
+private theorem growing_twelve_head_three (b : Nat)
+    (equation : b+10*1=12+1) : b=3 := by omega
+
+private theorem zero_from_one (u : Nat) (equation : u+1=1) : u=0 := by omega
+
+private theorem p_head_ten_growing_u_head_one
+    (P U : Nat → Nat) (W : Nat) (hP : Admissible W P)
+    (grow : carry P W=1)
+    (hPU : ∀ s,s<W+1 → nextColumns P W s=U s) (head : P 0=10) :
+    U 0=1 := by
+  have pOne : carry P 1=1 := by
+    change (P 0+0)/10=1
+    simp only [head,Nat.reduceAdd,Nat.reduceDiv]
+  have emitted := next_column_overflow_outer P W hP.1 grow
+  have actual := hPU 0 (Nat.zero_lt_succ W)
+  rw [actual,pOne,head] at emitted
+  exact outer_head_one (U 0) emitted
+
+private theorem terminal_base_one (base W n : Nat)
+    (outside : ¬ n+1<W) (later : base≠1 → n+1<W) : base=1 := by
+  by_cases one : base=1
+  · exact one
+  · exact False.elim (outside (later one))
+
+private theorem terminal_low100_zero_or_ten_impossible
+    (P : (Nat → Nat))
+    (U : (Nat → Nat))
+    (W : Nat)
+    (L : Nat)
+    (n : Nat)
+    (hP : ((Admissible W) P))
+    (hU : ((Admissible L) U))
+    (hT : ((Admissible L) ((nextColumns U) L)))
+    (hR : ((Admissible L) ((nextColumns ((nextColumns U) L)) L)))
+    (hQ : ((Admissible L) ((nextColumns ((nextColumns ((nextColumns U) L)) L)) L)))
+    (hLW : (L = (W + 1)))
+    (hGrowP : (((carry P) W) = 1))
+    (hPU : (∀ s, ((s < (W + 1)) → ((((nextColumns P) W) s) = (U s)))))
+    (hP0 : ((P 0) = 10))
+    (hcU : (((carry U) L) = 0))
+    (hcT : (((carry ((nextColumns U) L)) L) = 0))
+    (hcR : (((carry ((nextColumns ((nextColumns U) L)) L)) L) = 0))
+    (hcQ : (((carry ((nextColumns ((nextColumns ((nextColumns U) L)) L)) L)) L) = 1))
+    (hcB : (((carry ((nextColumns ((nextColumns ((nextColumns ((nextColumns U) L)) L)) L)) L)) (L + 1)) = 0))
+    (hcC : (((carry ((nextColumns ((nextColumns ((nextColumns ((nextColumns ((nextColumns U) L)) L)) L)) L)) (L + 1))) (L + 1)) = 0))
+    (hsmall : (∀ s, ((s < (L + 1)) → ((((nextColumns ((nextColumns ((nextColumns ((nextColumns ((nextColumns ((nextColumns U) L)) L)) L)) L)) (L + 1))) (L + 1)) s) ≤ 9))))
+    (width : L=n+2) (choices : U n=0 ∨ U n=10)
+    (uLow : carry U n=1)
+    (tLow : carry (nextColumns U L) n=0)
+    (rLow : carry (nextColumns (nextColumns U L) L) n=0) : False := by
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let B := nextColumns Q L
+  let C := nextColumns B (L+1)
+  change Admissible L T at hT
+  change Admissible L R at hR
+  change Admissible L Q at hQ
+  change carry T L=0 at hcT
+  change carry R L=0 at hcR
+  change carry Q L=1 at hcQ
+  change carry B (L+1)=0 at hcB
+  change carry C (L+1)=0 at hcC
+  change ∀ s,s<L+1 → nextColumns C (L+1) s≤9 at hsmall
+  change carry T n=0 at tLow
+  change carry R n=0 at rLow
+  have indices := terminal_row_indices L n width
+  obtain ⟨nL,oneL,reflection,highN,highOne⟩ := indices
+  have headLow := head_ten_next_three_low_zero P U W L
+    hP hU hT hLW hGrowP hPU hP0 hcU hcT
+  change carry U 1=0 ∧ carry T 1=0 ∧ carry R 1=0 at headLow
+  have uHead : U 0=1 :=
+    p_head_ten_growing_u_head_one P U W hP hGrowP hPU hP0
+  have tAtN : T n=(U n+1)%10+U n%10 := by
+    have row := row_ng U L n hU nL hcU
+    change T n=(U n+carry U n)%10+
+      (U n+carry U (L-(n+1)))%10 at row
+    rw [uLow,highN,headLow.1,Nat.add_zero] at row
+    exact row
+  have rAtN : R n=T n%10+T n%10 := by
+    have row := row_ng T L n hT nL hcT
+    change R n=(T n+carry T n)%10+
+      (T n+carry T (L-(n+1)))%10 at row
+    simpa only [tLow,highN,headLow.2.1,Nat.add_zero] using row
+  have physical := terminal_two_rows (U n) (T n) (R n) choices tAtN rAtN
+  have uSymmetric : U n=U 1 := by
+    simpa only [reflection] using hU.2.2.2.1 n nL
+  have tFirst : T 1=1 := by
+    have symmetric : T n=T 1 := by
+      simpa only [reflection] using hT.2.2.2.1 n nL
+    exact symmetric.symm.trans physical.1
+  have rFirst : R 1=2 := by
+    have symmetric : R n=R 1 := by
+      simpa only [reflection] using hR.2.2.2.1 n nL
+    exact symmetric.symm.trans physical.2
+  have uInner : carry U (L-1)=(U n+1)/10 := by
+    have row := row_high U L 1 hU oneL
+    rw [highOne,uLow,←uSymmetric] at row
+    exact row
+  have tInner : carry T (L-1)=0 := by
+    have row := row_high T L 1 hT oneL
+    rw [highOne,tLow,tFirst] at row
+    exact row.trans (by decide)
+  have rInner : carry R (L-1)=0 := by
+    have row := row_high R L 1 hR oneL
+    rw [highOne,rLow,rFirst] at row
+    exact row.trans (by decide)
+  have tHead : T 0=1+(1+(U n+1)/10)%10 := by
+    have row := row_ng U L 0 hU hU.1 hcU
+    change T 0=(U 0+0)%10+(U 0+carry U (L-1))%10 at row
+    simpa only [uHead,uInner,Nat.reduceAdd,Nat.reduceMod] using row
+  have rHead : R 0=T 0%10+T 0%10 := by
+    have row := row_ng T L 0 hT hT.1 hcT
+    change R 0=(T 0+0)%10+(T 0+carry T (L-1))%10 at row
+    simpa only [tInner,Nat.add_zero] using row
+  have qHead : Q 0=R 0%10+R 0%10 := by
+    have row := row_ng R L 0 hR hR.1 hcR
+    change Q 0=(R 0+0)%10+(R 0+carry R (L-1))%10 at row
+    simpa only [rInner,Nat.add_zero] using row
+  have classified :=
+    terminal_head_cases (U n) (T 0) (R 0) (Q 0) choices tHead rHead qHead
+  rcases classified with ⟨_zero,qEight⟩ | ⟨_ten,qTwelve⟩
+  · have bit := row_bit Q L (L-1) hQ (Nat.sub_le _ _)
+    have row := row_high Q L 0 hQ hQ.1
+    change carry Q L=(Q 0+carry Q (L-1))/10 at row
+    rw [hcQ,qEight] at row
+    exact head_eight_cannot_grow (carry Q (L-1)) bit row
+  · have qOne : carry Q 1=1 := by
+      change (Q 0+0)/10=1
+      simp only [qTwelve,Nat.reduceAdd,Nat.reduceDiv]
+    have emitted := next_column_overflow_outer Q L hQ.1 hcQ
+    change B 0+10*carry Q 1=Q 0+1 at emitted
+    rw [qOne,qTwelve] at emitted
+    have bThree := growing_twelve_head_three (B 0) emitted
+    have hB : Admissible (L+1) B := by
+      have next := NormalizationBridge.admissible_next Q L hQ
+      simpa only [nextWidth,hcQ,Nat.one_ne_zero,if_false] using next
+    have ports := same_two_nongrowing_small_ports B (L+1) 0 hB
+      (Nat.zero_lt_succ L) hcB hcC (hsmall 0 (Nat.zero_lt_succ L))
+    exact ports.1.1 bThree
+
+theorem same_selected_zero_six_four_outcome_interior
+    (P U : Nat → Nat) (W L finish : Nat)
+    (hP : Admissible W P) (hU : Admissible L U)
+    (hT : Admissible L (nextColumns U L))
+    (hR : Admissible L (nextColumns (nextColumns U L) L))
+    (hQ : Admissible L (nextColumns (nextColumns (nextColumns U L) L) L))
+    (hLW : L=W+1) (hGrowP : carry P W=1)
+    (hPU : ∀ s,s<W+1 → nextColumns P W s=U s) (hP0 : P 0=10)
+    (hcU : carry U L=0) (hcT : carry (nextColumns U L) L=0)
+    (hcR : carry (nextColumns (nextColumns U L) L) L=0)
+    (hcQ : carry (nextColumns (nextColumns (nextColumns U L) L) L) L=1)
+    (hcB : carry
+      (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (L+1)=0)
+    (hcC : carry
+      (nextColumns (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (L+1)) (L+1)=0)
+    (hsmall : ∀ s,s<L+1 →
+      nextColumns
+        (nextColumns (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (L+1)) (L+1) s≤9)
+    (atExit : LowerFourMatchedExit P U W L finish)
+    (eighteen : nextColumns (nextColumns (nextColumns U L) L) L finish=18)
+    (upperPort : UpperMismatch P W ((finish+1)+1) →
+      carry U (L-(((finish+1)+1)+1))=0)   :
+    ((LowerFourMatchedExit P U W L finish ∧
+      (P (finish+1)=0 →
+        nextColumns (nextColumns (nextColumns U L) L) L (finish+1)=6 →
+        ZeroSixMaximumNextSupport P U W L finish)) ∧
+    (P (finish+1)=0 →
+      nextColumns (nextColumns (nextColumns U L) L) L (finish+1)=6 →
+      FourOutcomeMatchedContraction P U W L finish)) ∧
+    (P (finish+1)=0 →
+      nextColumns (nextColumns (nextColumns U L) L) L (finish+1)=6 →
+      (((finish+1)+1)+1)+1<W) := by
+  have parent := same_selected_zero_six_next_matched_contraction
+    P U W L finish hP hU hT hR hQ hLW hGrowP hPU hP0
+    hcU hcT hcR hcQ hcB hcC hsmall atExit eighteen upperPort
+  refine ⟨parent,?_⟩
+  intro pZero qSix
+  let n := ((finish+1)+1)+1
+  have contraction := parent.2 pZero qSix
+  obtain ⟨support,_cLow,_aBit,_bBit,_cBit,_tRow,_rRow,_qRow,branches⟩ := contraction
+  obtain ⟨inside,_uAtK,_tAtK,_rAtK,uLow,tLow,rLow,
+    _bFifteen,_bAtK,_bValue,_qOptions,_physical⟩ := support
+  change n<W at inside
+  change carry U n=1 at uLow
+  change carry (nextColumns U L) n=0 at tLow
+  change carry (nextColumns (nextColumns U L) L) n=0 at rLow
+  change n+1<W
+  by_cases further : n+1<W
+  · exact further
+  · have dimensions := terminal_width W L n inside further hLW
+    rcases branches with zero | three | four | five
+    · obtain ⟨_qZero,base,_choices,_matched,emission,_tBound,_rBound,
+        _outU,_outT,_outR,later⟩ := zero
+      change U n=9+base at emission
+      change (base≠1 → n+1<W) at later
+      have baseOne := terminal_base_one base W n further later
+      have uTen : U n=10 := by
+        simpa only [baseOne,Nat.reduceAdd] using emission
+      exact False.elim
+        (terminal_low100_zero_or_ten_impossible P U W L n
+          hP hU hT hR hQ hLW hGrowP hPU hP0
+          hcU hcT hcR hcQ hcB hcC hsmall dimensions.2 (Or.inr uTen)
+          uLow tLow rLow)
+    · obtain ⟨_qThree,_base,_choices,_matched,_emission,
+        _tLower,_tUpper,_rLower,_rUpper,_outU,_outT,_outR,later⟩ := three
+      change n+1<W at later
+      exact False.elim (further later)
+    · obtain ⟨_qFour,base,_choices,_matched,emission,
+        _tLower,_tUpper,_rLower,_rUpper,_outU,_outT,_outR,later⟩ := four
+      change U n+1=base at emission
+      change (base≠1 → n+1<W) at later
+      have baseOne := terminal_base_one base W n further later
+      have uZero : U n=0 := zero_from_one (U n) (emission.trans baseOne)
+      exact False.elim
+        (terminal_low100_zero_or_ten_impossible P U W L n
+          hP hU hT hR hQ hLW hGrowP hPU hP0
+          hcU hcT hcR hcQ hcB hcC hsmall dimensions.2 (Or.inl uZero)
+          uLow tLow rLow)
+    · obtain ⟨_qFive,_base,_choices,_matched,_emission,
+        _tLower,_tUpper,_rLower,_rUpper,_outU,_outT,_outR,later⟩ := five
+      change n+1<W at later
+      exact False.elim (further later)
+
+#check same_selected_zero_six_four_outcome_interior
+#print axioms same_selected_zero_six_four_outcome_interior
+
+end P196.Research.OneEightLow111FourOutcomeTerminalExclusion

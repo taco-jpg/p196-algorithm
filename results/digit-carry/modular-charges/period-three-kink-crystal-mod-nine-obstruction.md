@@ -6,5 +6,5 @@
 - The phase-18 crystal begins after 12 transitions of X23's initial (8,6,8); its periodic phase-zero row is (4,14,4).
 - Two independently replayed ordinary-decimal seeds verify the exact pairword and interior cycle for 144 steps. These replays are validation only and do not prove infinity.
 - **Redirect:** abandon the m3 fixed-column 72/144-step SAT cycle search, target 216-step closure, spatial-m6 period-96, or genuinely translating/renormalizing defects.
-- Full proof: [period three kink crystal mod nine obstruction](../../../reports/digit-carry/modular-charges/period-three-kink-crystal-mod-nine-obstruction.md); reproducer: `python3 calculation/new_structures/digit-carry/modular-charges/kink-crystal-mod-nine/kink_charge.py`.
+- Full proof: `reports/digit-carry/modular-charges/period-three-kink-crystal-mod-nine-obstruction.md`; reproducer: `python3 calculation/obstructions/kink-crystals/stationary-mod9-charge/kink_charge.py`.
 - No base-10 Lychrel number, positive finite certificate, arbitrarily moving kink exclusion, or all-cycle-period exclusion is claimed.

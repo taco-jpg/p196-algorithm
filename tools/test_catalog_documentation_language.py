@@ -19,7 +19,7 @@ class CatalogDocumentationLanguageTests(unittest.TestCase):
         self.write('lean/registry.json', json.dumps({'projects': {}}))
         (self.root / 'lean/registry.d').mkdir()
         self.write('docs/catalog/coverage_annotations.json', json.dumps({'coverage_documents': []}))
-        self.write('reports/verification/paper-statement-coverage.md', '# Existing statement assessments\n')
+        self.write('reports/PaperProofCoverage.md', '# Existing statement assessments\n')
         self.root_patch = patch.object(catalog, 'ROOT', self.root)
         self.git_patch = patch.object(catalog, 'git', lambda *args: ('\0'.join(self.paths) + '\0').encode())
         self.root_patch.start()
@@ -190,6 +190,67 @@ class CatalogDocumentationLanguageTests(unittest.TestCase):
         description = catalog.source_review_description(source)
         self.assertIn('Only a bounded statement is covered.', description)
         self.assertIn('reports/Frozen.en.md', description)
+
+    def test_subject_fragment_preserves_explicit_identity_and_reading_copy_navigation(self):
+        path = 'lean/registry.d/boundaries/uniform-caps/finite-example.json'
+        scope = 'Finite scope \u548c no infinite conclusion.'
+        document = self.registered_project(path, scope)
+        original, companion, _ = self.frozen_document()
+        raw = (self.root / path).read_bytes()
+        self.registry_translation(path, ['Fixture', 'scope'], scope,
+                                  'Finite scope and no infinite conclusion.')
+        inventory = catalog.inventory()
+        project = inventory[1][0]
+        _, sources = self.records(inventory)
+        self.assertEqual(project['name'], 'Fixture')
+        self.assertEqual(project['registry'], path)
+        self.assertEqual(project['display_name'], 'Finite example')
+        self.assertEqual(project['subject'], 'boundaries/uniform-caps')
+        self.assertEqual(project['citation_anchor'], 'fixture')
+        self.assertEqual(project['status'], 'registered-draft')
+        self.assertEqual(project['scope'], 'Finite scope and no infinite conclusion.')
+        for field in ('roots', 'modules', 'endpoints', 'endpoint_modules', 'origin'):
+            self.assertEqual(project[field], document['Fixture'][field], field)
+        description = catalog.source_review_description(sources[original], {'Fixture': project})
+        self.assertIn('[Finite example](DRAFT_INDEX.md#fixture)', description)
+        self.assertIn(companion, description)
+        self.assertEqual((self.root / path).read_bytes(), raw)
+
+    def test_subject_fragments_cannot_hide_duplicate_explicit_project_keys(self):
+        self.registered_project('lean/registry.d/boundaries/first-result.json')
+        self.registered_project('lean/registry.d/carry/second-result.json')
+        with self.assertRaisesRegex(ValueError, 'Duplicate registered project: Fixture'):
+            catalog.load_registry()
+
+    def test_translated_scope_cannot_change_raw_source_relationships(self):
+        path = 'lean/registry.d/boundaries/uniform-caps/finite-example.json'
+        scope = 'Conditional scope \u548c reports/RawProof.md only.'
+        self.registered_project(path, scope)
+        raw = (self.root / path).read_bytes()
+        self.write('reports/Frozen.md', '# Origin evidence\nNo complete-paper claim.\n')
+        self.write('reports/RawProof.md', '# Raw scope source\nConditional claim only.\n')
+        self.write('reports/NovelProof.md', '# Other source\nUnresolved claim only.\n')
+        observations = []
+        for displayed in ('Conditional scope and reports/RawProof.md only.',
+                          'Conditional scope and reports/NovelProof.md only.'):
+            with self.subTest(displayed=displayed):
+                self.registry_translation(path, ['Fixture', 'scope'], scope, displayed)
+                inventory = catalog.inventory()
+                project = inventory[1][0]
+                _, sources = self.records(inventory)
+                self.assertEqual(project['scope'], displayed)
+                self.assertEqual(project['registry_named_sources'], ['reports/RawProof.md'])
+                self.assertIn('Fixture', sources['reports/RawProof.md']['candidate_projects'])
+                self.assertNotIn('Fixture', sources['reports/NovelProof.md']['candidate_projects'])
+                self.assertEqual(sources['reports/Frozen.md']['origin_mappings'][0]['scope'], displayed)
+                fields = ('status', 'candidate_projects', 'candidate_project_evidence',
+                          'classification_basis', 'source_sha256')
+                observations.append({name: {field: sources[name][field] for field in fields}
+                                     for name in ('reports/Frozen.md', 'reports/RawProof.md',
+                                                  'reports/NovelProof.md')})
+                self.assertEqual((self.root / path).read_bytes(), raw)
+        self.assertEqual(observations[0], observations[1])
+
 
 
 if __name__ == '__main__':

@@ -24,7 +24,7 @@ For all `t=0..13`, the largest `Q_t` is **11**. Each source/target packet state 
 
 ## 3. Transparent collision trace and first boundary failure
 
-The reproducible CSV trace is `calculation/new_structures/periodic/affine-packets/hierarchical-fusion/overlap_capacity_check.txt`. Key time slices:
+The reproducible CSV trace is `calculation/certificates/polynomial-packets/affine-fusion-hierarchy/overlap/overlap_capacity_check.txt`. Key time slices:
 
 | t | required q | overlapping nonzero digit sites | maximum central aggregate | sites requiring cross-packet carry |
 | --- | ---: | ---: | ---: | ---: |
@@ -41,7 +41,7 @@ At state 14, four centre positions reach coefficient sum >=10. This is the first
 
 `overlap_capacity.cpp` includes the independently implemented `four_sheet_fast.cpp` per-packet engine. It verifies each universal affine gap bound, aggregation, nonpalindrome witness and packet transition. A separately implemented grade-school **whole-string decimal** reverse-and-add routine replays q=11,12,100,600 for 13 operations each and compares **every complete decimal string** at states t=0..13: 56 full-word identities, zero mismatches. Separately, `overlap_bigint.py` uses Python's arbitrary-precision native integers with `int(str(n)[::-1])` for an independent 56-state palindrome and arithmetic control, with SHA-256 orbit fingerprints. The deliberate failure control confirms t14 overcapacity (four sites, peak 14); it must not be misreported as an actual integer failure.
 
-Reproduce with `bash calculation/new_structures/periodic/affine-packets/hierarchical-fusion/overlap_reproduce.sh` (C++17 g++ and Python 3, no extra packages). The script compares the symbolic trace byte-for-byte against the committed trace. No Lean files were modified; the repository-wide Lean verifier was not run due missing Lean toolchain/remote git checkout, so this result is not labeled LEAN-VERIFIED.
+Reproduce with `bash calculation/new_structures/agent-X10/overlap_reproduce.sh` (C++17 g++ and Python 3, no extra packages). The script compares the symbolic trace byte-for-byte against the committed trace. No Lean files were modified; the repository-wide Lean verifier was not run due missing Lean toolchain/remote git checkout, so this result is not labeled LEAN-VERIFIED.
 
 ## 5. Scope and next constructive target
 

@@ -11,6 +11,6 @@ nontrivial SCCs.  The same binary and cap reproduce the base-9 control
 (`1100011000`, including the depth-61 period-4 SCC) and base-13 control
 (`1010010000`, including the depth-55 uniform SCC).
 
-Reproduce: `calculation/decimal_frontier/lattice_formats/code/f2_fixed_schedule_41_48.sh /tmp/agent335-f2`.
+Reproduce: `calculation/periodic/lattice-search/census-drivers/f2_fixed_schedule_41_48.sh /tmp/agent335-f2`.
 This excludes only these two fixed schedules in these eight bases; it makes no
 claim about other schedules, other bases, decimal, 196, or an infinite orbit.

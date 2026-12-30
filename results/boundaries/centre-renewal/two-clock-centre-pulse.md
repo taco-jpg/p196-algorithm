@@ -6,6 +6,6 @@ In all 989 twelve-step comparisons the cut moves -5 positions relative to the ch
 For q=1,r=850, the same entire-word insertion persists 1000 steps even though its 12-step drift first fails for the interval starting t=613 and alternating overflow first fails at t=622: a carry-dependent envelope mode change, not insertion death.
 For q=1, each r=1..100 has a measured first insertion-death time L(5k+s)=6k+(13,15,16,16,17)[s-1] for s=1..5; these are 100 finite instances, NOT an all-r theorem.
 An independent Python built-in-integer calculation replays all four base-10 orbits through 1000 additions (4004 whole-number/pairword comparisons; zero palindromes), separately from the coefficient engine.
-Reproduce: `python3 calculation/new_structures/boundaries/centre-renewal/dual-clock-insertion/beat.py` (Python 3.11+); compact output `calculation/new_structures/boundaries/centre-renewal/dual-clock-insertion/observations.json`.
-Details and proposed adaptive macro-certificate format: [two clock centre pulse](../../../reports/boundaries/centre-renewal/two-clock-centre-pulse.md).
+Reproduce: `python3 calculation/bands/multiple/two-clock-collision-envelope/beat.py` (Python 3.11+); compact output `calculation/bands/multiple/two-clock-collision-envelope/observations.json`.
+Details and proposed adaptive macro-certificate format: `reports/boundaries/centre-renewal/two-clock-centre-pulse.md`.
 **Not claimed:** a fixed integer with infinite survival, an all-r glider theorem, a Lean proof, a complete closed macro-edge, or any assertion about 196.

@@ -6,5 +6,5 @@ The affected sets first intersect at **t=836** (one position). For every earlier
 Outside the intersection, the first breakdown of that superposition is at **t=841** (two locations). The first *newly affected position outside the union* `S_B ∪ S_C` is **t=858, j=2415**.
 This is a constructive pulse-pulse collision mechanism: a daughter disturbance arises where neither pulse alone had changed the pairword, with exact measured onset latency 22 steps from first overlap.
 A second, independent Python arbitrary-precision replay checks all fields for **every t=0..900** (901 full four-orbit rows), reproducing all three event times. The C++ primary continues through 4000 steps.
-Reproduce `bash calculation/new_structures/periodic/spatial-twenty-gliders/pulse_train_run.sh`; source `pulse_train.cpp`, `pulse_train_check.py`, `pulse_train_independent.py`, `pulse_train_keyframes.csv` in the same directory.
-Details and conditional interpretation: [two pulse scattering](../../../reports/periodic/spatial-20-gliders/two-pulse-scattering.md). No repeated daughter macro-tile or autonomous source is established.
+Reproduce `bash calculation/dynamics/moving-fronts/sheared88-carry-tiles/pulse_train_run.sh`; source `pulse_train.cpp`, `pulse_train_check.py`, `pulse_train_independent.py`, `pulse_train_keyframes.csv` in the same directory.
+Details and conditional interpretation: `reports/periodic/spatial-20-gliders/two-pulse-scattering.md`. No repeated daughter macro-tile or autonomous source is established.

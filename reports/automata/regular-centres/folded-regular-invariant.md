@@ -28,7 +28,7 @@ Because `R_b` has finite states and bounded input/output lag (zero or one final 
 
 ## 2. Constructive use: moving phase front
 
-Start from the published decimal `p=8, m=20` SCC `rec0` (source file `calculation/decimal_frontier/lattice_formats/p8_scc.txt`). Let `B` be its first-time 39-symbol transient prefix and `W_t` the time-dependent 20-symbol bulk. Form a symmetric length-2000 pairword whose lower half is `B`, then unshifted `W_0` until position `300+offset`, then the same bulk shifted by `shift` modulo 20 until the centre; mirror around the centre. For `offset=0..19`, `shift=1..19`, test 380 separate initial *domain walls*. The natural language for search is `B U^a I V^c mirror(...)`, with a DFA tracking the active interface and its carry state. If an invariant DFA of this kind exists and excludes all-even words, the theorem proves a decimal Lychrel integer without solving a fixed-width periodic centre.
+Start from the published decimal `p=8, m=20` SCC `rec0` (source file `calculation/periodic/lattice-formats/p8_scc.txt`). Let `B` be its first-time 39-symbol transient prefix and `W_t` the time-dependent 20-symbol bulk. Form a symmetric length-2000 pairword whose lower half is `B`, then unshifted `W_0` until position `300+offset`, then the same bulk shifted by `shift` modulo 20 until the centre; mirror around the centre. For `offset=0..19`, `shift=1..19`, test 380 separate initial *domain walls*. The natural language for search is `B U^a I V^c mirror(...)`, with a DFA tracking the active interface and its carry state. If an invariant DFA of this kind exists and excludes all-even words, the theorem proves a decimal Lychrel integer without solving a fixed-width periodic centre.
 
 The literal uncorrected splices, however, emit an expanding defect interval rather than a stable travelling glider. For each time `t`, inspect indices `[seam-45,seam+160)` and record the first site not equal to the unshifted lattice `W_t` and the last not equal to the shifted lattice. Their inclusive span width at `t=8,16,32,64` has minimum `3,8,17,39`, median `7,13,26,55`, maximum `10,17,31,60` over the 380 cases; exact alternating overflow `10101010...` holds for every one of the 380 seeds through step 64. These are *finite observations*, not an exclusion of corrected moving fronts or longer-time dynamics. Independent ordinary decimal big-integer replay for three representative splices (2000 to 2032 digits, all 64 steps) reproduces the complete coefficient pairword at every step.
 
@@ -38,10 +38,10 @@ The literal uncorrected splices, however, emit an expanding defect interval rath
 
 From repository root:
 
-    python3 calculation/new_structures/automata/folded-regular-invariants/folded_transducer.py
-    python3 calculation/new_structures/automata/folded-regular-invariants/phasefront_scan.py --output /tmp/n04_scan.json
-    python3 calculation/new_structures/automata/folded-regular-invariants/independent_replay.py --output /tmp/n04_bigint.json
+    python3 calculation/automata/folded-invariants/phase-front-controls/folded_transducer.py
+    python3 calculation/automata/folded-invariants/phase-front-controls/phasefront_scan.py --output /tmp/n04_scan.json
+    python3 calculation/automata/folded-invariants/phase-front-controls/independent_replay.py --output /tmp/n04_bigint.json
 
-Exhaustive transducer control: b9 has 2,880 checked folded words with even n=2,4 and odd n=3,5; b10 has 3,960; each with all possible valid coefficients for n<=5. Separately 3,000 random words per base (lengths up to 201 digits), all checked against ordinary big-integer addition: zero disagreement in both suites. Both expected outputs and exact command summaries are in `calculation/new_structures/automata/folded-regular-invariants/*.json`. Python standard library only.
+Exhaustive transducer control: b9 has 2,880 checked folded words with even n=2,4 and odd n=3,5; b10 has 3,960; each with all possible valid coefficients for n<=5. Separately 3,000 random words per base (lengths up to 201 digits), all checked against ordinary big-integer addition: zero disagreement in both suites. Both expected outputs and exact command summaries are in `calculation/automata/folded-invariants/phase-front-controls/*.json`. Python standard library only.
 
 **Claim scope:** exact formal arithmetic and decidable finite-state invariant criterion for arbitrary `b>=2`; a computed 380-seed uncorrected phase-splice diagnostic to 64 decimal steps; three 64-step independent big-integer controls. **NOT CLAIMED:** existence of a nonempty decimal closed language/DFA, proof that any candidate orbit is Lychrel, exhaustive glider search, or a universal phase-wall-speed theorem.

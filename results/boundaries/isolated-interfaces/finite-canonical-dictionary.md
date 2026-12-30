@@ -10,5 +10,5 @@ Phase, orientation, and normalized core determine the transition without extra c
 Actual ordinary isolated transitions agree with this machine, and the recorded shift equals target cut minus source cut.
 Every legal complementary nonextreme phase enters the displayed six- or two-cycle; odd tails cannot occur in a positive-length return.
 Scope retains `H`, cyclic distinct-tail phases, and actual isolation hypotheses; no universal width bound or decimal Lychrel witness is supplied.
-Lean: `lean/P196/InterfaceDynamics/Dictionary/` (9 modules, 51 endpoints); registry: `lean/registry.d/PaperInterfaceDictionary.json`.
+Lean: `lean/P196/Bands/Interfaces/InterfaceDictionary/` (9 modules, 51 endpoints); registry: `lean/registry.d/bands/interfaces/interface-dictionary/InterfaceDictionary.json`.
 Details: `reports/boundaries/isolated-interfaces/finite-canonical-dictionary.md`.

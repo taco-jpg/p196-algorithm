@@ -1,0 +1,238 @@
+import P196.Direct196Nongrowth.NongrowingNineFrameGuardedFollowing
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+namespace P196.Direct196Nongrowth.SeventeenEighteenAfterNineGuard
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization
+open Direct196Nongrowth
+
+private theorem ng_emission (q : Nat → Nat) (L i : Nat)
+    (hng : carry q L = 0) :
+    nextColumns q L i = output q i + backOutput q L i := by
+  simp only [nextColumns, hng, if_true, columnSum, reflected, backOutput]
+
+private theorem ng_relation (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hng : carry q L = 0) :
+    nextColumns q L i + 10 * (carry q (i+1) + backCarry q L i) =
+      2 * q i + carry q i + backCarry q L (i+1) := by
+  have ef := column_equation q i
+  have eb := back_column_equation q L i ha.2.2.2.1 hi
+  have ee := ng_emission q L i hng
+  omega
+
+private theorem low_bounds (q : Nat → Nat) (i : Nat) :
+    10 * carry q (i+1) ≤ q i + carry q i ∧
+    q i + carry q i ≤ 10 * carry q (i+1) + 9 := by
+  have he := column_equation q i
+  have ho := output_bounded q i
+  omega
+
+private theorem back_bit (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) : backCarry q L i ≤ 1 :=
+  carry_bounded q L hq.2.2.1 (L-i) (Nat.sub_le _ _)
+
+private theorem back_bounds (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) :
+    10 * backCarry q L i ≤ q i + backCarry q L (i+1) ∧
+    q i + backCarry q L (i+1) ≤ 10 * backCarry q L i + 9 := by
+  have he := back_column_equation q L i ha.2.2.2.1 hi
+  have ho := output_bounded q (L-1-i)
+  change backOutput q L i ≤ 9 at ho
+  omega
+
+private theorem growth_identity (q : Nat → Nat) (N i : Nat)
+    (hq : Admissible N q) (hg : carry q N = 1)
+    (hi0 : 0 < i) (hi : i < N) :
+    nextColumns q N i + 10 * carry q (N-(i-1)) =
+      output q i + q (i-1) + carry q (N-i) := by
+  have he := next_column_overflow_interior q N i hi0 hi hq.2.2.2.1 hg
+  have hc := column_equation q i
+  have hind : N-i+1 = N-(i-1) := by omega
+  rw [hind] at he
+  omega
+
+theorem seventeen_eighteen_after_nine_guard_ports
+    (d u r q s v : Nat → Nat) (L i : Nat)
+    (hd : Admissible L d) (hu : Admissible L u)
+    (hr : Admissible L r) (hq : Admissible L q)
+    (hs : Admissible (L+1) s) (hv : Admissible (L+1) v)
+    (hRoom : 0<i ∧ i<L)
+    (hDNG : carry d L=0) (hUNG : carry u L=0)
+    (hRNG : carry r L=0) (hQGrow : carry q L=1)
+    (hSNG : carry s (L+1)=0)
+    (hDU : nextColumns d L i=u i) (hUR : nextColumns u L i=r i)
+    (hRQ : nextColumns r L i=q i) (hQS : nextColumns q L i=s i)
+    (hSV : nextColumns s (L+1) (i-1)=v (i-1) ∧
+      nextColumns s (L+1) i=v i)
+    (hDChoice : d i=17 ∨ d i=18)
+    (hLow : carry d i=0 ∧ carry u i=1 ∧ carry r i=1 ∧ carry q i=1)
+    (hBack : backCarry d L i=1 ∧ backCarry u L i=1 ∧ backCarry r L i=1)
+    (hPreviousQ : q (i-1)=16 ∧ backCarry q L (i-1)=1)
+    (hPreviousSV : s (i-1)=9 ∧ v (i-1)=9)
+    (hPreviousLowSV : carry s (i-1)=0 ∧ carry v (i-1)=0)
+    (hPreviousBackSV : backCarry s (L+1) (i-1)=1 ∧
+      backCarry v (L+1) (i-1)=1)
+    (hGuard : s i%5=0 ∨
+      (s i%5=1 ∧ 2*(carry s i+backCarry s (L+1) (i+1))+
+        (carry v i+backCarry v (L+1) (i+1))≤5) ∨
+      (s i%5=2 ∧ carry s i+backCarry s (L+1) (i+1)=0 ∧
+        carry v i+backCarry v (L+1) (i+1)≤1) ∨
+      (s i%5=4 ∧
+        (carry s i+backCarry s (L+1) (i+1)=2 ∨
+          (carry s i+backCarry s (L+1) (i+1)=1 ∧
+            1≤carry v i+backCarry v (L+1) (i+1))))) :
+    carry s i=0 ∧ carry v i=0 ∧
+    backCarry s (L+1) i=1 ∧ backCarry v (L+1) i=1 ∧
+    (([d i,u i,r i,q i,s i,v i]=[17,14,10,2,9,9] ∧
+      [carry d (i+1),carry u (i+1),carry r (i+1),carry q (i+1)]=[1,1,1,0] ∧
+      [backCarry d L (i+1),backCarry u L (i+1),backCarry r L (i+1)]=[0,1,1] ∧
+      backCarry q L i=0 ∧
+      [carry s (i+1),carry v (i+1)]=[0,0] ∧
+      [backCarry s (L+1) (i+1),backCarry v (L+1) (i+1)]=[1,1]) ∨
+    ([d i,u i,r i,q i,s i,v i]=[18,16,13,7,14,9] ∧
+      [carry d (i+1),carry u (i+1),carry r (i+1),carry q (i+1)]=[1,1,1,0] ∧
+      [backCarry d L (i+1),backCarry u L (i+1),backCarry r L (i+1)]=[0,0,0] ∧
+      backCarry q L i=0 ∧
+      [carry s (i+1),carry v (i+1)]=[1,0] ∧
+      [backCarry s (L+1) (i+1),backCarry v (L+1) (i+1)]=[1,1]) ∨
+    ([d i,u i,r i,q i,s i]=[18,16,13,8,15] ∧
+      v i=10+backCarry s (L+1) (i+1) ∧
+      [carry d (i+1),carry u (i+1),carry r (i+1),carry q (i+1)]=[1,1,1,0] ∧
+      [backCarry d L (i+1),backCarry u L (i+1),backCarry r L (i+1)]=[0,0,1] ∧
+      backCarry q L i=0 ∧ [carry s (i+1),carry v (i+1)]=[1,1]) ∨
+    ([d i,u i,r i,q i,s i,v i]=[18,17,15,11,9,9] ∧
+      [carry d (i+1),carry u (i+1),carry r (i+1),carry q (i+1)]=[1,1,1,1] ∧
+      [backCarry d L (i+1),backCarry u L (i+1),backCarry r L (i+1)]=[1,0,0] ∧
+      backCarry q L i=1 ∧
+      [carry s (i+1),carry v (i+1)]=[0,0] ∧
+      [backCarry s (L+1) (i+1),backCarry v (L+1) (i+1)]=[1,1])) := by
+  have hBefore : i-1+1=i := by omega
+  have hAfter : i-1+2=i+1 := by omega
+  have hOld :=
+    NongrowingNineFrameGuardedFollowing.nongrowing_nine_frame_guarded_following
+      s v (L+1) (i-1) hs hv (by omega) hSNG
+      ⟨hSV.1,by simpa only [hBefore] using hSV.2⟩
+      hPreviousSV hPreviousLowSV hPreviousBackSV
+      (by simpa only [hBefore,hAfter] using hGuard)
+  simp only [hBefore,hAfter] at hOld
+  obtain ⟨hSLow,hVLow,hSBack,hVBack,hCases⟩ := hOld
+  obtain ⟨hDL,hUL,hRL,hQL⟩ := hLow
+  obtain ⟨hDB,hUB,hRB⟩ := hBack
+  obtain ⟨hQPrevious,hQPreviousBack⟩ := hPreviousQ
+  have hDNextBit : backCarry d L (i+1)≤1 := back_bit d L (i+1) hd
+  have hUNextBit : backCarry u L (i+1)≤1 := back_bit u L (i+1) hu
+  have hRNextBit : backCarry r L (i+1)≤1 := back_bit r L (i+1) hr
+  have hQBit : backCarry q L i≤1 := back_bit q L i hq
+  have hQNextBit : backCarry q L (i+1)≤1 := back_bit q L (i+1) hq
+  have hDLow : 10*carry d (i+1)≤d i+carry d i ∧
+      d i+carry d i≤10*carry d (i+1)+9 := low_bounds d i
+  have hULow : 10*carry u (i+1)≤u i+carry u i ∧
+      u i+carry u i≤10*carry u (i+1)+9 := low_bounds u i
+  have hRLow : 10*carry r (i+1)≤r i+carry r i ∧
+      r i+carry r i≤10*carry r (i+1)+9 := low_bounds r i
+  have hQLow : 10*carry q (i+1)≤q i+carry q i ∧
+      q i+carry q i≤10*carry q (i+1)+9 := low_bounds q i
+  have hQBack : 10*backCarry q L i≤q i+backCarry q L (i+1) ∧
+      q i+backCarry q L (i+1)≤10*backCarry q L i+9 :=
+    back_bounds q L i hq hRoom.2
+  have hDUAt : u i+10*(carry d (i+1)+backCarry d L i)=
+      2*d i+carry d i+backCarry d L (i+1) := by
+    simpa only [hDU] using (ng_relation d L i hd hRoom.2 hDNG)
+  have hURAt : r i+10*(carry u (i+1)+backCarry u L i)=
+      2*u i+carry u i+backCarry u L (i+1) := by
+    simpa only [hUR] using (ng_relation u L i hu hRoom.2 hUNG)
+  have hRQAt : q i+10*(carry r (i+1)+backCarry r L i)=
+      2*r i+carry r i+backCarry r L (i+1) := by
+    simpa only [hRQ] using (ng_relation r L i hr hRoom.2 hRNG)
+  have hDNextLow : carry d (i+1)=1 := by omega
+  have hURange : 14≤u i ∧ u i≤17 := by omega
+  have hUNextLow : carry u (i+1)=1 := by omega
+  have hRRange : 9≤r i ∧ r i≤16 := by omega
+  have hRNextLow : carry r (i+1)=1 := by omega
+  have hQRange : q i≤14 := by omega
+  have hQGrowAt := growth_identity q L i hq hQGrow hRoom.1 hRoom.2
+  change nextColumns q L i+10*backCarry q L (i-1)=
+    output q i+q (i-1)+backCarry q L i at hQGrowAt
+  rw [hQS,hQPrevious,hQPreviousBack] at hQGrowAt
+  have hQColumn : output q i+10*carry q (i+1)=q i+carry q i :=
+    column_equation q i
+  have hSRelation : s i+10*carry q (i+1)=q i+7+backCarry q L i := by omega
+  have hSUpper : s i≤15 := by
+    by_cases hZero : carry q (i+1)=0
+    · have hQSmall : q i≤8 := by omega
+      have hQBZero : backCarry q L i=0 := by omega
+      omega
+    · omega
+  refine ⟨hSLow,hVLow,hSBack,hVBack,?_⟩
+  rcases hCases with hNine|hFourteen|hFifteen|hSixteen|hSeventeen
+  · obtain ⟨hSValue,hVValue,hSN,hVN,hSB,hVB⟩ := hNine
+    by_cases hQZero : carry q (i+1)=0
+    · have hQSmall : q i≤8 := by omega
+      have hQBZero : backCarry q L i=0 := by omega
+      have hQValue : q i=2 := by omega
+      have hRValue : r i=10 := by omega
+      have hRPort : backCarry r L (i+1)=1 := by omega
+      have hUValue : u i=14 := by omega
+      have hUPort : backCarry u L (i+1)=1 := by omega
+      have hDValue : d i=17 := by omega
+      have hDPort : backCarry d L (i+1)=0 := by omega
+      exact Or.inl ⟨by simp only [hDValue,hUValue,hRValue,hQValue,hSValue,hVValue],
+        by simp only [hDNextLow,hUNextLow,hRNextLow,hQZero],
+        by simp only [hDPort,hUPort,hRPort],hQBZero,
+        by simp only [hSN,hVN],by simp only [hSB,hVB]⟩
+    · have hQOne : carry q (i+1)=1 := by omega
+      have hQBackOne : backCarry q L i=1 := by omega
+      have hQValue : q i=11 := by omega
+      have hRValue : r i=15 := by omega
+      have hRPort : backCarry r L (i+1)=0 := by omega
+      have hUValue : u i=17 := by omega
+      have hUPort : backCarry u L (i+1)=0 := by omega
+      have hDValue : d i=18 := by omega
+      have hDPort : backCarry d L (i+1)=1 := by omega
+      exact Or.inr (Or.inr (Or.inr
+        ⟨by simp only [hDValue,hUValue,hRValue,hQValue,hSValue,hVValue],
+        by simp only [hDNextLow,hUNextLow,hRNextLow,hQOne],
+        by simp only [hDPort,hUPort,hRPort],hQBackOne,
+        by simp only [hSN,hVN],by simp only [hSB,hVB]⟩))
+  · obtain ⟨hSValue,hVValue,hSN,hVN,hSB,hVB⟩ := hFourteen
+    have hQZero : carry q (i+1)=0 := by omega
+    have hQSmall : q i≤8 := by omega
+    have hQBZero : backCarry q L i=0 := by omega
+    have hQValue : q i=7 := by omega
+    have hRValue : r i=13 := by omega
+    have hRPort : backCarry r L (i+1)=0 := by omega
+    have hUValue : u i=16 := by omega
+    have hUPort : backCarry u L (i+1)=0 := by omega
+    have hDValue : d i=18 := by omega
+    have hDPort : backCarry d L (i+1)=0 := by omega
+    exact Or.inr (Or.inl
+      ⟨by simp only [hDValue,hUValue,hRValue,hQValue,hSValue,hVValue],
+      by simp only [hDNextLow,hUNextLow,hRNextLow,hQZero],
+      by simp only [hDPort,hUPort,hRPort],hQBZero,
+      by simp only [hSN,hVN],by simp only [hSB,hVB]⟩)
+  · obtain ⟨hSValue,hVValue,hSN,hVN⟩ := hFifteen
+    have hQZero : carry q (i+1)=0 := by omega
+    have hQSmall : q i≤8 := by omega
+    have hQBZero : backCarry q L i=0 := by omega
+    have hQValue : q i=8 := by omega
+    have hRValue : r i=13 := by omega
+    have hRPort : backCarry r L (i+1)=1 := by omega
+    have hUValue : u i=16 := by omega
+    have hUPort : backCarry u L (i+1)=0 := by omega
+    have hDValue : d i=18 := by omega
+    have hDPort : backCarry d L (i+1)=0 := by omega
+    exact Or.inr (Or.inr (Or.inl
+      ⟨by simp only [hDValue,hUValue,hRValue,hQValue,hSValue],hVValue,
+      by simp only [hDNextLow,hUNextLow,hRNextLow,hQZero],
+      by simp only [hDPort,hUPort,hRPort],hQBZero,
+      by simp only [hSN,hVN]⟩))
+  · have hSValue := hSixteen.1
+    omega
+  · have hSValue := hSeventeen.1
+    omega
+
+end P196.Direct196Nongrowth.SeventeenEighteenAfterNineGuard

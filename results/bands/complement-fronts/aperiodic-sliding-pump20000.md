@@ -6,6 +6,6 @@ All 20,001 paired states are nonpalindromic, both independently GMP-replayed for
 The spatial-period-20 run remains >=2732, the moving-cut margin >=1366, while all **20,001 cyclic-rotation-normalized 20-word bulk necklaces** are distinct (finite horizon).
 This is not a stationary 8-phase pump: the measured bulk has **no temporal necklace recurrence** through step 20,000.
 Small q=100/101 control: 2500 complete pumped nonpalindromic steps, but the band collapses near 2558, so no infinite extrapolation.
-Code: calculation/new_structures/bands/complement-dual-fronts/sliding_pump_gmp.cpp; data: calculation/new_structures/bands/complement-dual-fronts/sliding_pump_20k.json.
-Reproduce: g++ -O3 -std=c++17 calculation/new_structures/bands/complement-dual-fronts/sliding_pump_gmp.cpp -lgmpxx -lgmp -o /tmp/w24pump && /tmp/w24pump 900 20000
-Detailed scope: reports/AgentW24AperiodicSlidingPump20000.md. **No infinite Lychrel certificate or Lean verification.**
+Code: calculation/bands/aperiodic/sliding-cuts-and-complement-fronts/sliding_pump_gmp.cpp; data: calculation/bands/aperiodic/sliding-cuts-and-complement-fronts/sliding_pump_20k.json.
+Reproduce: g++ -O3 -std=c++17 calculation/bands/aperiodic/sliding-cuts-and-complement-fronts/sliding_pump_gmp.cpp -lgmpxx -lgmp -o /tmp/w24pump && /tmp/w24pump 900 20000
+Detailed scope: reports/bands/complement-fronts/aperiodic-sliding-pump20000.md. **No infinite Lychrel certificate or Lean verification.**

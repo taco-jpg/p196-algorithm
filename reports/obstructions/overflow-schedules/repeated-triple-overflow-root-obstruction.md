@@ -1,7 +1,7 @@
 # Triple-ones root obstruction for all zero-run lengths and repetitions
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperTripleOnes](../../../lean/registry.d/PaperTripleOnes.json). See the [statement-level coverage evidence](../../verification/automaton-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperTripleOnes](../../../lean/registry.d/PaperTripleOnes.json). See the [statement-level coverage evidence](../../verification/paper-coverage/automaton-family-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF** for canonical-root first-coordinate time recurrence of the decimal exterior position automaton; **COMPUTED** independent finite checks. No complete decimal exterior, centre, or Lychrel number is claimed.
@@ -20,10 +20,10 @@ The Python script independently enumerates all one-block choices and verifies th
 
 **Run from the repository root:**
 
-`python3 calculation/decimal_frontier/triple_ones_root/root_theorem.py --rmax 60 --kmax 12`
+`python3 calculation/digit-carry/overflow-clocks/triple-ones/root_theorem.py --rmax 60 --kmax 12`
 
-`g++ -std=c++17 -O2 calculation/decimal_frontier/triple_ones_root/independent_root.cpp -o /tmp/agent12_triple_independent && /tmp/agent12_triple_independent 100 12`
+`g++ -std=c++17 -O2 calculation/digit-carry/overflow-clocks/triple-ones/independent_root.cpp -o /tmp/agent12_triple_independent && /tmp/agent12_triple_independent 100 12`
 
-`g++ -std=c++17 -O3 calculation/decimal_frontier/triple_ones_root/full_scc_controls.cpp -o /tmp/agent12_triple_controls && /tmp/agent12_triple_controls`
+`g++ -std=c++17 -O3 calculation/digit-carry/overflow-clocks/triple-ones/full_scc_controls.cpp -o /tmp/agent12_triple_controls && /tmp/agent12_triple_controls`
 
 **Limitation:** The surviving `r=4` root loops are necessary, not sufficient, for a complete exterior B-cycle or a centre. The higher-spatial-column existence problem for `(1110000)^k` is unresolved. Nothing here establishes a decimal Lychrel number or the status of 196.

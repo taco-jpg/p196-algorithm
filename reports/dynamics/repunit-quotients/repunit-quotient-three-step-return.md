@@ -1,13 +1,13 @@
 # A sharp three-step return to the X07 guard
 
 <!-- organization:coverage start -->
-> **Correction notice:** Historical broad interval claim refuted; repaired current actual-exit claims have separate Lean mappings. Evidence: [Y13_CORRECTION](../../synthesis_2026-10-31/Y13_CORRECTION.md), [PaperProofRecentAudit](../../verification/recent-statement-audit.md).
+> **Correction notice:** Historical broad interval claim refuted; repaired current actual-exit claims have separate Lean mappings. Evidence: [Y13_CORRECTION](../../obstructions/synthesis-2026-10-31/repunit-factor-correction.md), [PaperProofRecentAudit](../../verification/paper-coverage/recent-statement-audit.md).
 >
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperX07NextExit](../../../lean/registry.d/PaperX07NextExit.json), [PaperX07Predecessors](../../../lean/registry.d/PaperX07Predecessors.json), [PaperX07Rigidity](../../../lean/registry.d/PaperX07Rigidity.json), [PaperX07SecondDivisors](../../../lean/registry.d/PaperX07SecondDivisors.json), [PaperX07ShortReturns](../../../lean/registry.d/PaperX07ShortReturns.json). See the [statement-level coverage evidence](../../verification/recent-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperX07NextExit](../../../lean/registry.d/PaperX07NextExit.json), [PaperX07Predecessors](../../../lean/registry.d/PaperX07Predecessors.json), [PaperX07Rigidity](../../../lean/registry.d/PaperX07Rigidity.json), [PaperX07SecondDivisors](../../../lean/registry.d/PaperX07SecondDivisors.json), [PaperX07ShortReturns](../../../lean/registry.d/PaperX07ShortReturns.json). See the [statement-level coverage evidence](../../verification/paper-coverage/recent-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF · base 10 · all widths.** This repairs [#478](https://github.com/taco-jpg/p196-algorithm/issues/478).
-The [2026-10-31 counterexample](../../synthesis_2026-10-31/Y13_CORRECTION.md) to the original interval argument remains valid.
+The [2026-10-31 counterexample](../../obstructions/synthesis-2026-10-31/repunit-factor-correction.md) to the original interval argument remains valid.
 
 Write $M_j=10^j-1$, $H=10^h$ for $h\ge 1$. Let $R_j$ reverse exactly $j$ digits, padding on the left with zeroes.
 Use ordinary, unpadded reversal in $S(n)=n+\operatorname{rev}(n)$.
@@ -196,6 +196,6 @@ The construction requires a difference ending in 5. A repeatable return remains 
 
 ## Reproduction
 
-Run `python3 calculation/new_structures/dynamics/repunit-quotients/exponent-doubling/first_exit_rigidity.py` from the repository root.
+Run `python3 calculation/dynamics/repunit-renewal/first-exit-rigidity/first_exit_rigidity.py` from the repository root.
 The controls exhaust all guarded inputs at $h=1,\ldots,6$, then check the constructive family at every $h=3,\ldots,100$.
 The proof above applies to every width. No Lean verification or decimal Lychrel certificate is claimed.

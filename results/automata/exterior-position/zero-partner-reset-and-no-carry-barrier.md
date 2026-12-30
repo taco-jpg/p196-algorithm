@@ -7,6 +7,6 @@ The base bound is sharp for every `q>=1` at `b=2^(q+1)-1`, with explicit carries
 The all-base, all-`q` theorem requires no root-state, graph, length, or carry-pattern enumeration.
 It gives a rigorous pruning lemma for the still-**UNDECIDED** diagonal all-`r` graph, but does not prove its state-template exhaustiveness or exclude every terminal state.
 There is no claim about other local configurations, a complete Lychrel certificate, or decimal 196.
-Proof and sharpness: [zero partner reset and no carry barrier](../../../reports/automata/exterior-position/zero-partner-reset-and-no-carry-barrier.md).
+Proof and sharpness: `reports/automata/exterior-position/zero-partner-reset-and-no-carry-barrier.md`.
 Exact primary and independent controls, separate b9/b13 full reachable positive SCC controls, and commands:
-`bash calculation/decimal_frontier/lattice_formats/code/reproduce_zero_partner_reset.sh /tmp/a16-reset`.
+`bash calculation/digit-carry/rooted-cut-transfers/reset_run.sh /tmp/a16-reset`.

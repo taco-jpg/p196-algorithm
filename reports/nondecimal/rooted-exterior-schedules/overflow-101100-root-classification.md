@@ -1,7 +1,7 @@
 # Exact all-base canonical-root F1 classification for `101100`
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperRepeated101100](../../../lean/registry.d/PaperRepeated101100.json). See the [statement-level coverage evidence](../../verification/automaton-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperRepeated101100](../../../lean/registry.d/PaperRepeated101100.json). See the [statement-level coverage evidence](../../verification/paper-coverage/automaton-family-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF.** This concerns *only* a possible first spatial-column transition
@@ -45,7 +45,7 @@ engine's first-column positivity restriction remains satisfied.
 Hence the classification applies to all six time rotations.
 
 **Independent check (COMPUTED control, not exhaustive evidence for the theorem).**
-`python3 calculation/decimal_frontier/lattice_formats/code/base4_root_f1_check.py`
+`python3 calculation/digit-carry/rooted-cut-transfers/base4_f1.py`
 enumerates each initial coefficient and all 64 carry patterns for every
 base 2..200 and all six time rotations. It checks exactly 4 paths at
 b=4,5,6 and 0 at every other tested base, matching the proof.

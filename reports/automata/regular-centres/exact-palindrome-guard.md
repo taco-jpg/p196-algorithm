@@ -2,7 +2,7 @@
 
 ## The gap closed (PAPER PROOF; every length, not a horizon)
 
-N08's earlier folded-regular certificate `AgentN08FoldedRegular` used the
+N08's earlier folded-regular certificate [`AgentN08FoldedRegular`](folded-regular.md) used the
 sufficient safety condition that every pairword contain an odd coefficient.
 This discards genuinely non-palindromic normalized successors with *only even*
 coefficients. This report replaces the guard with an **exact** finite-state
@@ -88,7 +88,7 @@ This is an *unbounded-length finite computation*.
 ## Machine-checked computation and independent controls
 
 Run:
-  python3 calculation/new_structures/automata/exact-palindrome-guard/exact_palindrome_guard.py
+  python3 calculation/automata/folded-invariants/palindrome-preimages/exact_palindrome_guard.py
 
 The script constructs the exact product automaton; checks its emptiness
 for the entire decimal regular family, and finds a positive witness in

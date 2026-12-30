@@ -2,6 +2,9 @@
 """Independent payload/catalog audit; standard library only, no Lean execution."""
 import argparse,bz2,collections,csv,gzip,hashlib,io,json,lzma,os,re,stat,subprocess,tarfile,time,zipfile
 from pathlib import Path
+from registry_fragments import RegistryError, decode_registry, fragment_paths, parse_fragment
+from physical_migration import DEFAULT_MANIFEST, load_migration
+from check_documentation_language import english_registry_document
 ap=argparse.ArgumentParser(description=__doc__)
 ap.add_argument('--root',default='.')
 ap.add_argument('--output',required=True)
@@ -17,8 +20,12 @@ def check(ok,kind,**d):
 def readj(p):return json.loads((root/p).read_text())
 def readcsv(p,z=False):
  with (gzip.open if z else open)(root/p,'rt',encoding='utf-8',newline='') as f:return list(csv.DictReader(f))
+migration=load_migration(root)
+if migration.present:
+ for error in migration.validate():check(False,'physical-migration-validation',detail=error)
 csv.field_size_limit(32*1024*1024)
 paths={p.decode() for p in subprocess.check_output(['git','ls-files','--cached','--others','--exclude-standard','-z'],cwd=root).split(b'\0') if p}
+paths-={p.decode() for p in subprocess.check_output(['git','ls-files','--deleted','-z'],cwd=root).split(b'\0') if p}
 rows=readcsv('docs/catalog/files.csv');files={r['path']:r for r in rows}
 check(len(files)==len(rows),'duplicate-file-row')
 check(set(files)==paths,'file-inventory-set',missing=sorted(paths-set(files)),extra=sorted(set(files)-paths))
@@ -35,6 +42,13 @@ for p in sorted(paths):
   check(r['sha256']=='' and r['bytes']=='','generated-self-reference',path=p)
   check(r['entry_type']=='generated','generated-entry-type',path=p)
   continue
+ if p==DEFAULT_MANIFEST:
+  check(r['sha256']=='','migration-binding-self-reference',path=p)
+  check(r['bytes']==str(len(b)),'migration-binding-size',path=p)
+  check(r['entry_type']=='generated-input-binding','migration-binding-entry-type',path=p)
+  check(r['kind']=='generated-input-binding' and r['evidence_status']=='migration-input-binding-metadata','migration-binding-classification',path=p)
+  counts['input_binding_metadata_validated']+=1
+  continue
  check(r['sha256']==h,'file-sha256',path=p)
  check(r['bytes']==str(len(b)),'file-size',path=p)
  check(r['entry_type']==('symlink' if f.is_symlink() else 'file'),'file-entry-type',path=p)
@@ -42,7 +56,7 @@ for p in sorted(paths):
 summary=readj('docs/catalog/summary.json')
 check(summary['source_tree_fingerprint']==fp.hexdigest(),'aggregate-source-fingerprint')
 sources=readj('docs/catalog/sources.json');source_by_path={s['path']:s for s in sources}
-reviewed_logs={p for p in readj('docs/catalog/coverage_annotations.json').get('reviewed_sources',{}) if p.endswith('.log')}
+reviewed_logs={migration.resolve(p) for p in readj(migration.resolve('docs/catalog/coverage_annotations.json')).get('reviewed_sources',{}) if p.endswith('.log')}
 source_paths={p for p in paths-GENERATED if (Path(p).suffix.lower() in {'.md','.rst','.tex','.txt','.pdf'} or p in reviewed_logs) and (root/p).is_file() and not (root/p).is_symlink()}
 check(reviewed_logs<=source_paths,'missing-reviewed-log',missing=sorted(reviewed_logs-source_paths))
 check(len(source_by_path)==len(sources),'duplicate-source-row')
@@ -50,12 +64,25 @@ check(set(source_by_path)==source_paths,'source-inventory-set',missing=sorted(so
 for p,r in source_by_path.items():
  check(p in ids and r['source_sha256']==ids[p]['sha256'],'source-original-byte-identity',path=p)
  check(bool(r.get('status')) and bool(r.get('classification_basis')),'missing-source-classification',path=p)
-registry={};origins={}
-parts=[('lean/registry.json',readj('lean/registry.json')['projects'])]
-parts += [(p.relative_to(root).as_posix(),json.loads(p.read_text())) for p in sorted((root/'lean/registry.d').glob('*.json'))]
+registry={};origins={};presentations={}
+parts=[('lean/registry.json',decode_registry((root/'lean/registry.json').read_text(),'lean/registry.json')['projects'])]
+try:
+ for p in fragment_paths(root/'lean/registry.d'):
+  name,entry=parse_fragment(p.read_text(),p)
+  parts.append((p.relative_to(root).as_posix(),{name:entry}))
+except RegistryError as error:
+ check(False,'invalid-registry-fragment',detail=str(error))
 for p,entries in parts:
+ try:
+  raw_document={'projects':entries} if p=='lean/registry.json' else entries
+  display_document=english_registry_document(root,p,raw_document)
+  display_entries=display_document['projects'] if p=='lean/registry.json' else display_document
+ except (OSError,UnicodeError,ValueError) as error:
+  check(False,'invalid-registry-presentation',path=p,detail=str(error))
+  display_entries=entries
  for name,v in entries.items():
   check(name not in registry,'duplicate-registry-group',group=name);registry[name]=v;origins[name]=p
+  presentations[name]=display_entries[name]
 projects=readj('docs/catalog/projects.json');project_rows={p['name']:p for p in projects}
 check(len(project_rows)==len(projects),'duplicate-project-row')
 check(set(project_rows)==set(registry),'project-inventory-set')
@@ -64,16 +91,39 @@ for name,v in registry.items():
  for m in v['modules']:owners['lean/'+m.replace('.','/')+'.lean'].add(name)
  for e in v['endpoints']:epowners[e].add(name)
  if name not in project_rows:continue
- row=project_rows[name]
- for key in ('scope','roots','modules','endpoints'):
+ row=project_rows[name];presentation=presentations[name]
+ check(row.get('scope','')==presentation.get('scope',''),'project-original-field',group=name,field='scope')
+ for key in ('roots','modules','endpoints'):
   check(row.get(key)==v.get(key),'project-original-field',group=name,field=key)
- for key,default in [('endpoint_modules',{}),('claims',[]),('origin',{})]:
+ for key,default in [('endpoint_modules',{}),('claims',[])]:
   check(row.get(key,default)==v.get(key,default),'project-original-field',group=name,field=key)
+ expected_origin=v.get('origin',{})
+ if isinstance(expected_origin,dict) and 'status' in expected_origin:
+  expected_origin={**expected_origin,'status':presentation.get('origin',{}).get('status')}
+ check(row.get('origin',{})==expected_origin,'project-original-field',group=name,field='origin')
  check(row['registry']==origins[name],'project-registry-provenance',group=name)
- check(row.get('title')==(v.get('title') or name),'project-title',group=name)
+ origin=Path(origins[name])
+ if origin.parts[:2]==('lean','registry.d'):
+  label=re.sub(r'([A-Z]+)([A-Z][a-z])',r'\1 \2',origin.stem)
+  label=re.sub(r'([a-z0-9])([A-Z])',r'\1 \2',label)
+  label=' '.join(re.sub(r'[-_]+',' ',label).split())
+  label=label[:1].upper()+label[1:]
+  subject='/'.join(origin.parts[2:-1])
+ else:
+  label=' '.join(str(presentation.get('title') or name).split());subject=''
+ check(row.get('display_name')==label,'project-display-name',group=name)
+ check(row.get('subject')==subject,'project-subject',group=name)
+ check(row.get('citation_anchor')==re.sub(r'[^a-z0-9_-]','',name.lower()),'project-citation-identity',group=name)
+ check(row.get('title')==(presentation.get('title') or label),'project-title',group=name)
  check(row.get('status')==('registered-draft' if v.get('draft') else 'registered-result'),'project-status',group=name)
  check(row.get('draft',False)==bool(v.get('draft')),'project-draft-status',group=name)
-active={p for p in paths if p.endswith('.lean')}
+active={p for p in paths if p.startswith('lean/') and p.endswith('.lean')}
+excluded_lean={p for p in paths if p.endswith('.lean')}-active
+for p in sorted(excluded_lean):
+ if p not in files:continue
+ check(files[p]['kind']=='unverified-lean-source','excluded-lean-kind',path=p)
+ check(files[p]['evidence_status']=='unverified-lean-source','excluded-lean-evidence',path=p)
+ check(files[p]['registered_projects']=='','excluded-lean-ownership',path=p)
 check(set(owners)==active,'active-lean-ownership',unregistered=sorted(active-set(owners)),absent=sorted(set(owners)-active))
 for p,groups in owners.items():
  if p in files:check(files[p]['registered_projects'].split(';')==sorted(groups),'file-project-ownership',path=p)
@@ -101,7 +151,8 @@ def table_cells(line):
  return [v.strip() for v in parts]
 def clean(v):return re.sub(r'\s+',' ',v).strip()
 # Statement-table headers exclude cluster summaries and registry-count tables.
-for audit_name in ['reports/verification/paper-statement-coverage.md','reports/verification/legacy-statement-audit.md','reports/verification/recent-statement-audit.md','reports/verification/automaton-statement-audit.md']:
+for original_audit in ['reports/PaperProofCoverage.md','reports/PaperProofLegacyAudit.md','reports/PaperProofRecentAudit.md','reports/PaperProofAutomatonAudit.md']:
+ audit_name=migration.resolve(original_audit)
  inside=False;section=''
  for number,line in enumerate((root/audit_name).read_text().splitlines(),1):
   if line.startswith('#'):section=line.lstrip('# ').strip()
@@ -111,8 +162,8 @@ for audit_name in ['reports/verification/paper-statement-coverage.md','reports/v
    inside=True;continue
   if not inside or all(re.fullmatch(r':?-+:?',c.replace(' ','')) for c in cells):continue
   identity=audit_name+':'+str(number)
-  if audit_name.endswith('/recent-statement-audit.md') and len(cells)>=4:statement,mapping,qualification=cells[1],cells[2],' | '.join(cells[3:])
-  elif audit_name.endswith('/automaton-statement-audit.md') and len(cells)>=3:statement,mapping,qualification=cells[1],cells[2],' | '.join(cells[3:])
+  if original_audit.endswith('RecentAudit.md') and len(cells)>=4:statement,mapping,qualification=cells[1],cells[2],' | '.join(cells[3:])
+  elif original_audit.endswith('AutomatonAudit.md') and len(cells)>=3:statement,mapping,qualification=cells[1],cells[2],' | '.join(cells[3:])
   else:statement,mapping,qualification=cells[0],cells[1],' | '.join(cells[2:])
   raw_audit_rows[identity]={'audit':audit_name,'line':number,'section':section,'source_label':clean(cells[0]),'statement':clean(statement),'mapping':clean(mapping),'qualification':clean(qualification),'cells':cells}
 check(set(raw_audit_rows)==set(audit_rows),'raw-statement-table-coverage',missing=sorted(set(raw_audit_rows)-set(audit_rows)),extra=sorted(set(audit_rows)-set(raw_audit_rows)))
@@ -176,10 +227,10 @@ duplicate_counts={'exact_duplicate_groups':len(expected_duplicates),'current_exa
 for field,value in duplicate_counts.items():check(summary[field]==value,'duplicate-summary-count',field=field)
 counts.update(duplicate_counts)
 
-calculated={'all_accounted_files':len(paths),'source_files':len(paths-GENERATED),'generated_indexes':len(GENERATED),'source_documents':len(sources),'registered_projects':len(registry),'active_lean_modules':len(active),'endpoint_registrations_including_shared':sum(len(r['endpoints']) for r in registry.values()),'unique_endpoint_names':len(epowners),'statement_audit_rows':len(audit_rows),'archive_files':len(archive_paths),'archive_members':len(seen),'archive_file_members':types['file'],'archive_lean_members':counts['archive_lean_members']}
+calculated={'all_accounted_files':len(paths),'source_files':len(paths-GENERATED),'generated_indexes':len(GENERATED),'source_documents':len(sources),'registered_projects':len(registry),'active_lean_modules':len(active),'excluded_lean_sources':len(excluded_lean),'endpoint_registrations_including_shared':sum(len(r['endpoints']) for r in registry.values()),'unique_endpoint_names':len(epowners),'statement_audit_rows':len(audit_rows),'archive_files':len(archive_paths),'archive_members':len(seen),'archive_file_members':types['file'],'archive_lean_members':counts['archive_lean_members']}
 for k,v in calculated.items():check(summary[k]==v,'summary-count',field=k,expected=v,recorded=summary.get(k))
 check(summary['archive_member_type_counts']==dict(sorted(types.items())),'archive-type-counts')
-result={'schema':1,'status':'passed' if not errors else 'failed','independence':'Standard library only; no repository implementation imported.','counts':{**calculated,**dict(counts)},'source_tree_fingerprint':fp.hexdigest(),'errors':errors,'elapsed_seconds':round(time.monotonic()-started,3),'scope':'Every current file, source document, exported registry mapping, endpoint row, original statement-table row, exact-duplicate group, and recursively compressed member payload.','limits':['No Lean, solver, experiment, network retrieval or mathematical proof executed.','Lean import parsing and claim interpretation remain separate canonical verification and curated-source gates.','Classification text is required; its mathematical adequacy is reviewed separately.']}
+result={'schema':1,'status':'passed' if not errors else 'failed','independence':'Independent payload and ledger comparisons; shared registry schema, physical-migration readers, and validated English presentation reader; no catalog generator imported.','counts':{**calculated,**dict(counts)},'source_tree_fingerprint':fp.hexdigest(),'errors':errors,'elapsed_seconds':round(time.monotonic()-started,3),'scope':'Every current file, source document, exported registry mapping, endpoint row, original statement-table row, exact-duplicate group, and recursively compressed member payload. The canonical migration map is inventoried and fully validated without feeding its own generated-catalog bindings back into the aggregate fingerprint.','limits':['No Lean, solver, experiment, network retrieval or mathematical proof executed.','Lean import parsing and claim interpretation remain separate canonical verification and curated-source gates.','Classification text is required; its mathematical adequacy is reviewed separately.']}
 out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')
 print(json.dumps(result,indent=2,sort_keys=True))
 raise SystemExit(0 if not errors else 1)

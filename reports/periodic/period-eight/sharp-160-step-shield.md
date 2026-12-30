@@ -4,7 +4,7 @@ Label: LEAN-VERIFIED.
 
 ## What this closes
 
-The published `P8UniversalPump` proves exact ordinary normalization and a one-reference all-time criterion with the conservative reserve q>=T. The sharper two-inlet protected-prefix argument in `reports/Agent1P8Ref80Lift.md` was a paper proof. This package formalizes that argument for arbitrary bounded central words, verifies its 160-step q8 instance, and proves exact equivalence with the previous q160 target. The underlying insertion mathematics is attributed to `reports/AgentN10UniversalPumpLemma.md`; its Lean version is imported. The existing rec0 cap and tile tables are imported without duplication.
+The published [`P8UniversalPump`](universal-insertion-and-return-criterion.md) proves exact ordinary normalization and a one-reference all-time criterion with the conservative reserve q>=T. The sharper two-inlet protected-prefix argument in `reports/certificates/finite-core/p8-reference-width-conditional-all-time-lift.md` was a paper proof. This package formalizes that argument for arbitrary bounded central words, verifies its 160-step q8 instance, and proves exact equivalence with the previous q160 target. The underlying insertion mathematics is attributed to `reports/bands/guarded-shells/universal-pump-lemma.md`; its Lean version is imported. The existing rec0 cap and tile tables are imported without duplication.
 
 ## Complete one-step semantics
 

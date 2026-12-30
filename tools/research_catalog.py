@@ -12,6 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 import csv
 import gzip
 import hashlib
+import html
 import io
 import json
 import lzma
@@ -30,6 +31,8 @@ import source_coverage
 from check_documentation_language import (
     EXCEPTION_MANIFEST, english_registry_document, validate_exceptions,
 )
+from physical_migration import DEFAULT_MANIFEST, load_migration
+from registry_fragments import decode_registry, fragment_paths, parse_fragment
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUTS = ('docs/catalog/files.csv', 'docs/catalog/sources.json',
@@ -39,6 +42,10 @@ OUTPUTS = ('docs/catalog/files.csv', 'docs/catalog/sources.json',
            'docs/RESEARCH_INDEX.md', 'docs/DRAFT_INDEX.md', 'docs/FORMALIZATION_BACKLOG.md',
            'docs/FILE_INDEX.md', 'docs/ARCHIVE_CONTENTS.md', 'docs/COMPUTATION_INDEX.md')
 GENERATED = set(OUTPUTS)
+# The union map binds the generated catalog's blobs. Hashing that map back
+# into files.csv would create a self-reference. It stays inventoried and is
+# fully validated separately; no other input receives this narrow treatment.
+BINDING_METADATA = {DEFAULT_MANIFEST}
 OBSOLETE_OUTPUTS = {'docs/catalog/archives.csv'}
 LABELS = ('LEAN-VERIFIED', 'PAPER PROOF', 'COMPUTED', 'UNDECIDED')
 TEXT_SUFFIXES = ('.md', '.rst', '.tex', '.txt')
@@ -54,9 +61,9 @@ NAVIGATION_SOURCES = {
     'docs/audit/README.md', 'docs/audit/ARCHIVED_LEAN.md',
     'docs/audit/ORGANIZATION_2026-12-23.md',
     'tools/README.md', 'sprint/README.md', 'docs/CHECKPOINTS.md', 'docs/PRESERVATION.md',
-    'reports/verification/paper-statement-coverage.md', 'reports/verification/legacy-statement-audit.md',
-    'reports/verification/recent-statement-audit.md', 'reports/verification/automaton-statement-audit.md',
-    'reports/digit-carry/adjacent-statistics/adjacent-ones-four-and-five-column-transfer-counts.md', 'reports/automata/carry-transducers/exact-interval-preimages-formalization.md',
+    'reports/PaperProofCoverage.md', 'reports/PaperProofLegacyAudit.md',
+    'reports/PaperProofRecentAudit.md', 'reports/PaperProofAutomatonAudit.md',
+    'reports/PaperAdjacentTransferCountsCoverage.md', 'reports/automata/carry-transducers/exact-interval-preimages-formalization.md',
 }
 HISTORICAL_RESEARCH_SOURCES = {
     'docs/FOCUS_SWARM.md', 'docs/MORNING_REPORT_T.md', 'docs/GAP_MAP.md',
@@ -65,6 +72,7 @@ HISTORICAL_RESEARCH_SOURCES = {
 }
 ARCHIVE_SUFFIXES = ('.zip', '.whl', '.jar', '.tgz', '.tar.gz', '.tbz', '.tbz2', '.tar.bz2',
                     '.txz', '.tar.xz', '.tar', '.gz', '.bz2', '.xz')
+ARCHIVE_READ_CHUNK_BYTES = 1024 * 1024
 FILE_FIELDS = ['path', 'kind', 'entry_type', 'bytes', 'sha256', 'registered_projects', 'imports',
                'area', 'evidence_status', 'context_documents', 'canonical_alias']
 ENDPOINT_FIELDS = ['endpoint', 'registered_projects', 'declared_definition_modules', 'entry_modules', 'registries']
@@ -93,17 +101,16 @@ BACKLOG_STATUS_TITLES = {
 
 
 STATEMENT_AUDITS = (
-    'reports/verification/paper-statement-coverage.md', 'reports/verification/legacy-statement-audit.md',
-    'reports/verification/recent-statement-audit.md', 'reports/verification/automaton-statement-audit.md',
+    'reports/PaperProofCoverage.md', 'reports/PaperProofLegacyAudit.md',
+    'reports/PaperProofRecentAudit.md', 'reports/PaperProofAutomatonAudit.md',
 )
 MAINTENANCE_EVIDENCE = {
-    'docs/audit/archived_lean_paths.json', 'docs/audit/n76-flat-completeness-independent-643.json',
     'docs/catalog/coverage_annotations.json', 'docs/consolidation.json',
     'docs/verification_evidence.json', 'docs/history/git_refs_2026-12-23.json',
     'docs/GITHUB_REFERENCE_AUDIT.json', 'docs/REFERENCE_DISPOSITIONS.json',
     'reports/research/P8ReturnReachability/verification.json',
     'reports/research/V3NumericalReturn/verification.json',
-    'research/periodic-returns/t72-j24-exact-numerical-return/verification-excerpt.log',
+    'research/4363-t72-numeric-return/verification-excerpt.log',
     'reports/research/W20ScalarT240/Tail.api.patch',
     'reports/research/W20ScalarT240/provenance.json',
     'reports/research/W20ScalarT240/source_manifest.json',
@@ -247,6 +254,7 @@ MAINTENANCE_AUDIT_NAMES = {
     'missing_evidence_history.json', 'original-tree.tsv', 'preservation_changes.json',
     'reference_audit.json', 'archived_source_rules.json', 'archive_ci_tooling.json',
     'active_integration_binding.json',
+    'archived_lean_paths.json', 'n76-flat-completeness-independent-643.json',
 }
 SCOPE_PASSAGE = re.compile(
     r'\b(?:not (?:yet )?(?:proved|proven|formalized|claimed|supplied)|'
@@ -262,26 +270,32 @@ def git(*args):
 def module_path(module):
     return 'lean/' + module.replace('.', '/') + '.lean'
 
-def load_registry():
-    data = english_registry_document(
-        ROOT, 'lean/registry.json', json.loads((ROOT / 'lean/registry.json').read_text()))
+def load_registry(*, include_raw=False):
+    raw_data = decode_registry((ROOT / 'lean/registry.json').read_text(), 'lean/registry.json')
+    data = english_registry_document(ROOT, 'lean/registry.json', raw_data)
     projects = dict(data['projects'])
+    raw_projects = dict(raw_data['projects'])
     origins = {name: 'lean/registry.json' for name in projects}
-    for path in sorted((ROOT / 'lean/registry.d').glob('*.json')):
+    for path in fragment_paths(ROOT / 'lean/registry.d'):
+        name, entry = parse_fragment(path.read_text(), path)
         relative = path.relative_to(ROOT).as_posix()
-        fragment = english_registry_document(ROOT, relative, json.loads(path.read_text()))
-        if list(fragment) != [path.stem]:
-            raise ValueError(f'{path}: fragment must contain its own project')
-        for name, entry in fragment.items():
-            if name in projects:
-                raise ValueError(f'Duplicate registered project: {name}')
-            projects[name] = entry
-            origins[name] = relative
-    return projects, origins
+        presentation = english_registry_document(ROOT, relative, {name: entry})
+        if name in projects:
+            raise ValueError(f'Duplicate registered project: {name}')
+        projects[name] = presentation[name]
+        raw_projects[name] = entry
+        origins[name] = relative
+    return (projects, origins, raw_projects) if include_raw else (projects, origins)
+
+def active_lean_source(path):
+    """Only sources in the active Lean root require active module registration."""
+    return path.startswith('lean/') and path.endswith('.lean')
+
 
 def kind(path):
     p = Path(path)
     if path in GENERATED: return 'generated-index'
+    if path in BINDING_METADATA: return 'generated-input-binding'
     if p.suffix == '.lean': return 'lean-source'
     if path.endswith('.lean.in'): return 'lean-source-template'
     if path.startswith('lean/registry'): return 'endpoint-registry'
@@ -306,15 +320,99 @@ def clean(text): return re.sub(r'\s+', ' ', str(text)).strip()
 def escape(text): return clean(text).replace('|', '\\|')
 def link(path, label=None): return f'[{escape(label or path)}](<../{path}>)'
 def anchor(name): return re.sub(r'[^a-z0-9_-]', '', name.lower())
-def project_link(name):
-    page = 'DRAFT_INDEX.md' if name.startswith('Drafts.') else 'RESEARCH_INDEX.md'
-    return f'[{name}]({page}#{anchor(name)})'
+
+def subject_label(name):
+    """Make an already semantic path component readable without guessing scope."""
+    name = re.sub(r'([A-Z]+)([A-Z][a-z])', r'\1 \2', name)
+    name = re.sub(r'([a-z0-9])([A-Z])', r'\1 \2', name)
+    name = clean(re.sub(r'[-_]+', ' ', name))
+    return name[:1].upper() + name[1:]
+
+
+def project_display_metadata(name, entry, registry):
+    """Keep registry identity separate from subject-based reader navigation."""
+    path = Path(registry)
+    parts = path.parts
+    if parts[:2] == ('lean', 'registry.d'):
+        display_name = subject_label(path.stem)
+        subject = '/'.join(parts[2:-1])
+    else:
+        # The aggregate registry remains supported for unmigrated fixtures and
+        # consumers. An explicit title is authoritative when no subject path exists.
+        display_name = clean(entry.get('title') or name)
+        subject = ''
+    return {'display_name': display_name, 'subject': subject,
+            'citation_anchor': anchor(name)}
+
+
+def project_link(name, navigation=None):
+    if navigation is None:
+        page = 'DRAFT_INDEX.md' if name.startswith('Drafts.') else 'RESEARCH_INDEX.md'
+        return f'[{name}]({page}#{anchor(name)})'
+    project = navigation[name]
+    page = 'DRAFT_INDEX.md' if project['draft'] else 'RESEARCH_INDEX.md'
+    return f'[{escape(project["display_name"])}]({page}#{project["citation_anchor"]})'
+
+
+def project_heading_plan(projects):
+    """Keep every historical citation attached to its own semantic section."""
+    def slug(title):
+        title = html.unescape(re.sub(r'<[^>]+>', '', title)).lower()
+        return ''.join(char for char in title if char.isalnum() or char in ' _-').replace(' ', '-')
+
+    plan = {}
+    for draft, page_title in ((False, 'Research index'), (True, 'Registered draft index')):
+        rows = [row for row in projects if row['draft'] == draft]
+        reserved = {row['citation_anchor']: row['name'] for row in rows}
+        if len(reserved) != len(rows):
+            raise ValueError('Distinct projects have the same preserved citation anchor')
+        used = {slug(page_title)}
+        if used.intersection(reserved):
+            raise ValueError('A project citation collides with the catalog page title')
+        repetitions = collections.Counter(slug(row['display_name']) for row in rows)
+        for row in rows:
+            title = row['display_name']
+            subject = ' / '.join(subject_label(part) for part in row['subject'].split('/') if part)
+            qualified = title + ' — ' + (subject or 'Aggregate registry')
+            if repetitions[slug(title)] > 1:
+                title = qualified
+            number = 1
+            while slug(title) in used or (slug(title) in reserved and reserved[slug(title)] != row['name']):
+                title = qualified if number == 1 else qualified + f' ({number})'
+                number += 1
+            target = slug(title)
+            used.add(target)
+            plan[row['name']] = (title, target)
+    return plan
+
+
 def json_text(value): return json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + '\n'
 def csv_text(rows, fields):
     output = io.StringIO(newline='')
     writer = csv.DictWriter(output, fieldnames=fields, lineterminator='\n')
     writer.writeheader(); writer.writerows(rows)
     return output.getvalue()
+
+
+def migrated_markdown_links(document, text, migration):
+    """Update generated navigation links without rewriting quoted claim prose."""
+    if not migration.present:
+        return text
+    def replace(match):
+        label, href = match.groups()
+        angled = href.startswith('<') and href.endswith('>')
+        value = href[1:-1] if angled else href
+        target, separator, fragment = value.partition('#')
+        if not target or '://' in target or target.startswith(('mailto:', '/')):
+            return match.group(0)
+        original = os.path.normpath(str(Path(document).parent / target))
+        if original not in migration.moves:
+            return match.group(0)
+        current = migration.resolve(original)
+        relative = os.path.relpath(current, Path(document).parent).replace(os.sep, '/')
+        value = relative + (separator + fragment if separator else '')
+        return '[' + label + '](' + ('<' + value + '>' if angled else value) + ')'
+    return source_coverage.LINK.sub(replace, text)
 
 def group_backlog(backlog, group_plain_text=False):
     """Partition existing source statuses without changing any classification."""
@@ -339,7 +437,7 @@ def group_backlog(backlog, group_plain_text=False):
                          'sources': sorted(grouped[status], key=lambda source: source['path'])})
     return sections
 
-def source_review_description(source):
+def source_review_description(source, project_navigation=None):
     """Compact links in Markdown; complete scopes and passages remain in JSON."""
     parts, presentation, locations = [], [], collections.defaultdict(set)
     for row in source.get('audit_rows', []):
@@ -370,7 +468,7 @@ def source_review_description(source):
         parts.append('Open construction recorded separately from proof conversion.')
     if source.get('origin_mappings'):
         parts.append('Explicit registry origin: ' + ', '.join(
-            project_link(name) for name in sorted({m['project'] for m in source['origin_mappings']})) +
+            project_link(name, project_navigation) for name in sorted({m['project'] for m in source['origin_mappings']})) +
             '; only its exact scope is covered.')
     for key, description in (('scope_and_open_passages', 'Scope/open passages'),
                              ('failure_and_correction_passages', 'Failure/correction mentions')):
@@ -398,7 +496,7 @@ def source_review_description(source):
     return ' '.join(presentation + parts)
 
 
-def render_backlog_queue(backlog, group_plain_text=False):
+def render_backlog_queue(backlog, group_plain_text=False, project_navigation=None):
     """Return grouped navigation and one compact row for every source record."""
     sections = group_backlog(backlog, group_plain_text=group_plain_text)
     record_unit = 'source records' if group_plain_text else 'source documents'
@@ -422,8 +520,8 @@ def render_backlog_queue(backlog, group_plain_text=False):
                        '| Source | Assessment / scope evidence | Candidate Lean groups |\n'
                        '| --- | --- | --- |')])
         for source in section['sources']:
-            assessment = source_review_description(source)
-            candidates = ', '.join(project_link(name) for name in source['candidate_projects']) or 'No candidate located'
+            assessment = source_review_description(source, project_navigation)
+            candidates = ', '.join(project_link(name, project_navigation) for name in source['candidate_projects']) or 'No candidate located'
             status_cell = source['status'] + ' | ' if plain_text else ''
             queue.append(f'| {link(source["path"])} | {status_cell}{escape(assessment)} | {candidates} |')
         queue.extend(['', '[Back to queue overview](#queue-overview)\n'])
@@ -486,26 +584,30 @@ def audit_state(mapping, qualification='', known_projects=()):
     return 'review'
 
 
-def existing_coverage():
+def existing_coverage(migration=None):
     """Reuse all four maintained statement tables, retaining every exact row.
 
     The latest row in the primary table remains the source's primary assessment.
     Supplementary tables add scope evidence; they do not overwrite that review.
     """
     out = {}
+    migration = migration if migration is not None else load_migration(ROOT)
     listed = set(git('ls-files', '--cached', '--others', '--exclude-standard', '-z').decode().split('\0')) - {''}
     paths = {p for p in listed if p.endswith(TEXT_SUFFIXES + ('.pdf',))
              and p not in GENERATED and (ROOT / p).is_file()}
-    by_stem = collections.defaultdict(set)
-    moves = source_coverage.document_moves(ROOT)
+    moves = source_coverage.document_moves(ROOT, migration)
     former = {new: old for old, new in moves.items()}
+    by_stem = collections.defaultdict(set)
     for path in paths:
+        by_stem[Path(path).stem].add(path)
+        by_stem[Path(migration.original_path(path)).stem].add(path)
         by_stem[Path(former.get(path, path)).stem].add(path)
     stem_matcher = source_coverage.KeyMatcher(by_stem)
-    for audit_name in STATEMENT_AUDITS:
+    for original_audit in STATEMENT_AUDITS:
+        audit_name = migration.resolve(original_audit)
         audit = ROOT / audit_name
         if not audit.is_file():
-            if audit_name == STATEMENT_AUDITS[0]:
+            if original_audit == STATEMENT_AUDITS[0]:
                 raise ValueError(f'Missing primary statement audit: {audit_name}')
             continue  # Small isolated fixtures may omit the supplementary reports.
         section, previous = '', set()
@@ -524,13 +626,13 @@ def existing_coverage():
             for _, href in source_coverage.LINK.findall(first):
                 href = href.split('#', 1)[0].strip('<>')
                 if '://' in href or not href.endswith(TEXT_SUFFIXES + ('.pdf',)): continue
-                path = os.path.normpath(str(Path(audit_name).parent / href))
-                if path.startswith('../') or Path(path).is_absolute(): continue
+                path = source_coverage.resolve_document_link(ROOT, audit_name, href, migration)
+                if path is None: continue
                 if path not in paths:
                     raise ValueError(f'Coverage assessment points to missing source: {path}')
                 targets.add(path)
-            for path in re.findall(r'(?:reports|results|calculation|sprint|docs)/[A-Za-z0-9_./+%-]+\.(?:md|txt|rst|tex|pdf)', first):
-                path = moves.get(path, path)
+            for path in re.findall(r'(?:reports|results|calculation|sprint|docs|research|reproduction)/[A-Za-z0-9_./+%-]+\.(?:md|txt|rst|tex|pdf)', first):
+                path = migration.resolve(moves.get(path, path))
                 if path in paths: targets.add(path)
             if not targets:
                 for stem in stem_matcher.findall(first): targets.update(by_stem[stem])
@@ -539,9 +641,9 @@ def existing_coverage():
             targets.discard(audit_name)
             if not targets: continue
             previous = targets.copy()
-            if audit_name.endswith('/recent-statement-audit.md') and len(cells) >= 4:
+            if original_audit.endswith('RecentAudit.md') and len(cells) >= 4:
                 statement, mapping, qualification = cells[1], cells[2], ' | '.join(cells[3:])
-            elif audit_name.endswith('/automaton-statement-audit.md') and len(cells) >= 3:
+            elif original_audit.endswith('AutomatonAudit.md') and len(cells) >= 3:
                 statement, mapping, qualification = cells[1], cells[2], ' | '.join(cells[3:])
             else:
                 statement, mapping, qualification = first, cells[1], ' | '.join(cells[2:])
@@ -553,17 +655,41 @@ def existing_coverage():
             for path in sorted(targets):
                 entry = out.setdefault(path, {'audit_rows': []})
                 entry['audit_rows'].append(row)
-                if audit_name == STATEMENT_AUDITS[0] or 'assessment' not in entry:
+                if original_audit == STATEMENT_AUDITS[0] or 'assessment' not in entry:
                     entry.update(assessment=clean(mapping), hints=clean(qualification),
                                  evidence=audit_name, line=number)
     return out
 
 
-def computation_bundle(path, directory=False):
+# These research packages retain complete reproduction trees after the sprint
+# migration. Other research roots and historical checkpoints are not bundles.
+RESEARCH_COMPUTATION_BUNDLES = frozenset({
+    'research/prefixes/forward-core',
+    'research/prefixes/forward-invariant-census',
+    'research/prefixes/enriched-state-limits',
+    'research/prefixes/cycle-anatomy',
+    'research/prefixes/delay-witnesses',
+    'research/prefixes/statement-fidelity',
+    'research/certificates/prefix-chain-audit',
+})
+
+
+def computation_bundle(path, directory=False, migration=None):
     """Keep reproduction trees intact while giving each one a navigable home."""
     parts = Path(path).parts
-    if not parts or parts[0] not in ('calculation', 'sprint'):
+    if parts and parts[0] == 'research':
+        bundle = '/'.join(parts[:3])
+        if bundle in RESEARCH_COMPUTATION_BUNDLES and (directory or len(parts) > 3):
+            return bundle
         return None
+    if not parts or parts[0] not in ('calculation', 'sprint', 'reproduction', 'results'):
+        return None
+    if parts[0] == 'results' and len(parts) < (3 if directory else 4):
+        return None
+    if migration is not None and migration.present:
+        # Canonical subject trees use root / topic / reproduction-family.
+        depth = min(3, len(parts) if directory else len(parts) - 1)
+        return '/'.join(parts[:max(1, depth)])
     if len(parts) <= 2:
         return path if directory else parts[0]
     if parts[0] == 'sprint':
@@ -572,14 +698,10 @@ def computation_bundle(path, directory=False):
         depth = 3
         if parts[1] == 'decimal_frontier' and re.fullmatch(r'round\d+', parts[2]):
             depth = 4
-        if parts[1] == 'decimal_frontier' and parts[2] in ('exterior-censuses', 'exterior-roots', 'exterior-reachability', 'period-eight-centres', 'period12-seams'):
-            depth = 4
-        if parts[1] == 'new_structures' and parts[2] in ('automata', 'bands', 'boundaries', 'certificates', 'digit-carry', 'dynamics', 'obstructions', 'periodic'):
-            depth = 4
         return '/'.join(parts[:min(depth, len(parts) if directory else len(parts)-1)])
     return '/'.join(parts[:2])
 
-def registry_source_links(projects, source_paths):
+def registry_source_links(projects, source_paths, migration=None):
     """Recover explicit source names in registry scopes in the reverse direction.
 
     A scope may cite a source while formalizing only a subset or explaining an
@@ -588,39 +710,51 @@ def registry_source_links(projects, source_paths):
     unrelated reproduction note with the same basename.
     """
     paths = set(source_paths)
+    migration = migration if migration is not None else load_migration(ROOT)
+    moves = source_coverage.document_moves(ROOT, migration)
+    former = {new: old for old, new in moves.items()}
     named = collections.defaultdict(set)
     generic = {'readme', 'report', 'notes', 'final', 'target', 'summary', 'plan',
                'results', 'log', 'status', 'todo', 'ideas', 'changelog', 'instructions',
                'index', 'main', 'proof', 'proofs', 'data', 'checkpoints', 'expected', 'controls'}
     for path in paths:
-        p = Path(path)
-        if p.stem.lower() in generic:
-            continue
-        named[p.name].add(path)
-        if p.suffix in ('.md', '.rst', '.tex'):
-            named[p.stem].add(path)
+        for p in {Path(path), Path(migration.original_path(path)), Path(former.get(path, path))}:
+            if p.stem.lower() in generic:
+                continue
+            named[p.name].add(path)
+            if p.suffix in ('.md', '.rst', '.tex'):
+                named[p.stem].add(path)
     links = collections.defaultdict(set)
     for project, entry in projects.items():
-        scope = entry['scope']
+        scope = entry.get('scope', '')
         for token in re.findall(r'\b[A-Za-z][A-Za-z0-9_.-]*', scope):
             for path in named.get(token.rstrip('.,;:'), ()):
                 links[path].add(project)
-        for token in re.findall(r'(?:\./|\.\./)?(?:reports|results|calculation|sprint|docs)/[A-Za-z0-9_./+-]+', scope):
-            path = token.lstrip('./').rstrip('.,;:')
+        for token in re.findall(r'(?:\./|\.\./)?(?:reports|results|calculation|sprint|docs|research|reproduction)/[A-Za-z0-9_./+-]+', scope):
+            path = os.path.normpath(token.lstrip('./').rstrip('.,;:'))
+            if path == '..' or path.startswith('../'):
+                continue
+            path = migration.resolve(moves.get(path, path))
             if path in paths:
                 links[path].add(project)
     return links
 
 
-def registry_origin_links(projects, origins, source_paths):
+def registry_origin_links(projects, origins, source_paths, migration=None):
     """Resolve explicit current origin.source documents, preserving old provenance.
 
     Historical [Git ref, old Lean path] pairs are not current-file references.
     Bare document names resolve only when the basename is unique.
     """
     paths = set(source_paths)
+    migration = migration if migration is not None else load_migration(ROOT)
+    moves = source_coverage.document_moves(ROOT, migration)
+    former = {new: old for old, new in moves.items()}
     by_name = collections.defaultdict(set)
-    for path in paths: by_name[Path(path).name].add(path)
+    for path in paths:
+        by_name[Path(path).name].add(path)
+        by_name[Path(migration.original_path(path)).name].add(path)
+        by_name[Path(former.get(path, path)).name].add(path)
     links = collections.defaultdict(list)
     for name, entry in sorted(projects.items()):
         origin = entry.get('origin') or {}
@@ -631,11 +765,13 @@ def registry_origin_links(projects, origins, source_paths):
             value = reference.strip().strip(chr(96)).split('#', 1)[0]
             if not value.endswith(TEXT_SUFFIXES + ('.pdf',)): continue
             value = value.removeprefix('./')
+            value = source_coverage.resolve_reference(value, migration)
+            value = moves.get(value, value)
             candidates = {value} if value in paths else by_name.get(value, set()) if '/' not in value else set()
             if len(candidates) > 1:
                 raise ValueError(f'Ambiguous registry origin document: {name}: {reference}')
             if not candidates:
-                if value.startswith(('reports/', 'results/', 'docs/', 'calculation/', 'sprint/')):
+                if value.startswith(('reports/', 'results/', 'docs/', 'calculation/', 'sprint/', 'research/', 'reproduction/')):
                     raise ValueError(f'Missing registry origin document: {name}: {reference}')
                 continue  # An old proof-tree path is retained in origin, not reinterpreted.
             path = next(iter(candidates))
@@ -648,13 +784,14 @@ def registry_origin_links(projects, origins, source_paths):
     return links
 
 
-def consolidation_aliases(paths):
+def consolidation_aliases(paths, migration=None):
     """Read the single maintained consolidation ledger; do not infer aliases."""
-    ledger = ROOT / 'docs/consolidation.json'
+    migration = migration if migration is not None else load_migration(ROOT)
+    ledger = ROOT / migration.resolve('docs/consolidation.json')
     if not ledger.is_file(): return {}
     aliases = {}
     for item in json.loads(ledger.read_text(encoding='utf-8')).get('aliases', []):
-        alias, canonical = item['alias'], item['canonical']
+        alias, canonical = migration.resolve(item['alias']), migration.resolve(item['canonical'])
         if alias in aliases: raise ValueError(f'Duplicate consolidation alias: {alias}')
         if alias not in paths or canonical not in paths:
             raise ValueError(f'Consolidation alias has a missing current path: {alias} -> {canonical}')
@@ -684,7 +821,6 @@ def english_source_documents(texts):
                          '; '.join(error.format() for error in errors))
     rows = json.loads(manifest.read_text())['exceptions']
     return {row['path']: row['english_companion'] for row in rows if row['path'] in allowed}
-
 
 def readable_source_fields(source, original, companion, companion_path, companion_sha256):
     """Route prose to a line-preserving reading copy after classification.
@@ -735,7 +871,6 @@ def readable_source_fields(source, original, companion, companion_path, companio
             row['text'] = new_lines[index].strip()
             row['text_source_line'] = index + 1 + offset if line_key == 'line' else body_line_map[index]
 
-
 def suppress_source_code_excerpts(source):
     """Inventory source snapshots without presenting code comments as prose."""
     source['content_type'] = 'lean-source-snapshot'
@@ -770,25 +905,29 @@ def context_documents(path, source_paths, index=None):
     return []
 
 
-def file_evidence_status(path, row, source_paths, aliases):
+def file_evidence_status(path, row, source_paths, aliases, migration=None):
+    migration = migration if migration is not None else load_migration(ROOT)
+    original = migration.original_path(path)
     if path in GENERATED: return 'generated-navigation'
+    if path in BINDING_METADATA: return 'migration-input-binding-metadata'
     if path in aliases: return 'compatibility-alias-to-canonical-source'
-    if path.endswith('.lean'): return 'registered-lean-source'
+    if path.endswith('.lean'):
+        return 'registered-lean-source' if active_lean_source(path) else 'unverified-lean-source'
     if path.startswith('lean/registry'): return 'registered-statement-contract'
     if path in source_paths: return 'source-status-in-sources-json'
     if row['kind'] == 'archive': return 'archive-outside-active-build'
-    if (path in MAINTENANCE_EVIDENCE or
-            (path.startswith('docs/audit/') and Path(path).name in MAINTENANCE_AUDIT_NAMES) or
+    if (path in MAINTENANCE_EVIDENCE or original in MAINTENANCE_EVIDENCE or
+            (original.startswith('docs/audit/') and Path(original).name in MAINTENANCE_AUDIT_NAMES) or
             path.startswith(('tools/', '.github/')) or row['kind'] == 'project-configuration'):
         return 'maintenance-or-build-input'
     return 'artifact-needs-statement-mapping'
 
 
 def source_fingerprint(files):
-    """Fingerprint current nongenerated source bytes with unambiguous separators."""
+    """Fingerprint source bytes, excluding named outputs and their exact map."""
     digest = hashlib.sha256()
     for row in sorted(files, key=lambda row: row['path']):
-        if row['path'] not in GENERATED:
+        if row['path'] not in GENERATED | BINDING_METADATA:
             if not row['sha256']: raise ValueError(f'Missing source digest: {row["path"]}')
             digest.update((row['path'] + '\0' + row['sha256'] + '\0').encode('utf-8'))
     return digest.hexdigest()
@@ -819,6 +958,50 @@ def all_audit_rows(sources):
     return sorted(rows.values(), key=lambda row: (row['audit'], row['line']))
 
 
+def compressed_leaf_stats(payload, suffix):
+    """Hash/count bounded output chunks; validate all members before returning."""
+    digest, size = hashlib.sha256(), 0
+    if suffix == '.gz':
+        # GzipFile validates each trailer and supports the existing zero padding.
+        with gzip.open(io.BytesIO(payload), 'rb') as stream:
+            while chunk := stream.read(ARCHIVE_READ_CHUNK_BYTES):
+                digest.update(chunk)
+                size += len(chunk)
+        return size, digest.hexdigest()
+
+    # The whole-input bz2/lzma helpers can ignore a corrupt later member.
+    # Decode each member explicitly, including all bytes after its trailer.
+    if not payload and suffix == '.xz':
+        raise EOFError('Compressed data ended before the end-of-stream marker was reached')
+    offset = 0
+    view = memoryview(payload)
+    while offset < len(payload):
+        is_xz = suffix == '.xz' and payload.startswith(b'\xfd7zXZ\x00', offset)
+        decoder = bz2.BZ2Decompressor() if suffix == '.bz2' else lzma.LZMADecompressor()
+        while not decoder.eof:
+            data = b''
+            if decoder.needs_input:
+                if offset == len(payload):
+                    raise EOFError('Compressed data ended before the end-of-stream marker was reached')
+                end = min(offset + ARCHIVE_READ_CHUNK_BYTES, len(payload))
+                data = view[offset:end]
+                offset = end
+            chunk = decoder.decompress(data, max_length=ARCHIVE_READ_CHUNK_BYTES)
+            digest.update(chunk)
+            size += len(chunk)
+        offset -= len(decoder.unused_data)
+        del decoder
+        if is_xz:
+            # XZ format section 2.2 permits zero padding in multiples of four.
+            padding_start = offset
+            while offset < len(payload) and payload[offset] == 0:
+                offset += 1
+            if (offset - padding_start) % 4:
+                raise ValueError('XZ stream padding is not a multiple of four bytes')
+    # Empty bz2 input retains the existing empty-output behavior.
+    return size, digest.hexdigest()
+
+
 def scan_archives(paths, hashes):
     """Inventory all member types recursively, without extracting any path.
 
@@ -832,18 +1015,24 @@ def scan_archives(paths, hashes):
     def visit(top, name, payload, container, top_digest, depth):
         if depth > 8: raise ValueError(f'Archive nesting exceeds 8 levels: {container}')
         occurrences = collections.Counter()
-        def add(member, content=b'', entry_type='file', link_target=''):
+        def add(member, content=b'', entry_type='file', link_target='', *, file_stats=None):
             occurrences[member] += 1
             occurrence = occurrences[member]
             serials[top] += 1
             # Archive path plus storage-order ordinal is unambiguous even for
             # duplicate names; archive_sha256 separately pins the exact bytes.
             member_id = json.dumps([top, serials[top]], ensure_ascii=False, separators=(',', ':'))
-            digest = hashlib.sha256(content).hexdigest() if entry_type == 'file' else ''
             is_lean = entry_type == 'file' and member.endswith('.lean')
+            if file_stats is not None:
+                if entry_type != 'file' or is_lean or member.lower().endswith(ARCHIVE_SUFFIXES):
+                    raise ValueError('Streamed statistics require an ordinary archive leaf')
+                size, digest = file_stats
+            else:
+                size = len(content) if entry_type == 'file' else 0
+                digest = hashlib.sha256(content).hexdigest() if entry_type == 'file' else ''
             row = {'archive': top, 'archive_sha256': top_digest, 'container': container,
                    'member': member, 'occurrence': occurrence, 'member_id': member_id,
-                   'entry_type': entry_type, 'bytes': len(content) if entry_type == 'file' else 0,
+                   'entry_type': entry_type, 'bytes': size,
                    'sha256': digest, 'kind': 'lean-source' if is_lean else 'archive-material',
                    'link_target': link_target,
                    'imports': ';'.join(lean_source.imports(content.decode('utf-8'))) if is_lean else '',
@@ -875,8 +1064,13 @@ def scan_archives(paths, hashes):
                             add(entry.name, entry_type=entry_type, link_target=entry.linkname)
             else:
                 suffix, decompressor = next((suffix, fn) for suffix, fn in
-                    (('.gz', gzip.decompress), ('.bz2', bz2.decompress), ('.xz', lzma.decompress)) if lower.endswith(suffix))
-                add(Path(name).name[:-len(suffix)], decompressor(payload))
+                    (('.gz', gzip.decompress), ('.bz2', bz2.decompress),
+                     ('.xz', lzma.decompress)) if lower.endswith(suffix))
+                member = Path(name).name[:-len(suffix)]
+                if member.endswith('.lean') or member.lower().endswith(ARCHIVE_SUFFIXES):
+                    add(member, decompressor(payload))
+                else:
+                    add(member, file_stats=compressed_leaf_stats(payload, suffix))
         except (OSError, EOFError, ValueError, zipfile.BadZipFile, tarfile.TarError, lzma.LZMAError) as error:
             raise ValueError(f'Cannot completely inventory archive {top}, container {container}: {error}') from error
     for path in paths:
@@ -911,24 +1105,27 @@ def source_labels(text):
         found.add(label)
     return [label for label in LABELS if label in found]
 
-def source_status(path, text, mapped, coverage, projects):
+def source_status(path, text, mapped, coverage, projects, migration=None):
+    migration = migration if migration is not None else load_migration(ROOT)
+    original = migration.original_path(path)
     labels = source_labels(text)
     declared, _ = source_coverage.declared_labels(text)
-    name = Path(path).stem
+    name = Path(original).stem if Path(original).stem in projects else Path(path).stem
+    result_note = path.startswith('results/') or original.startswith('results/')
     assessment = coverage.get('assessment', '')
-    if path.startswith(('tools/', '.github/')) or path in NAVIGATION_SOURCES:
+    if path.startswith(('tools/', '.github/')) or path in NAVIGATION_SOURCES or original in NAVIGATION_SOURCES:
         return 'navigation-or-maintenance', labels
-    if path in HISTORICAL_RESEARCH_SOURCES:
+    if path in HISTORICAL_RESEARCH_SOURCES or original in HISTORICAL_RESEARCH_SOURCES:
         return 'historical-research-record', labels
-    if path == 'OPEN_PROBLEMS.md': return 'open-problems', labels
+    if original == 'OPEN_PROBLEMS.md': return 'open-problems', labels
     # Preserve the published semantic reviews, which distinguish a theorem's
     # domain boundary from separate claims actually made by its source.
     if '**Registered mixed-claim source**' in assessment:
-        if name not in projects or not path.startswith('results/'):
+        if name not in projects or not result_note:
             raise ValueError(f'Mixed-claim source has no same-name registered result: {path}')
         return 'registered-result-with-separate-claims', labels
     if '**Registered scope reviewed**' in assessment:
-        if name not in projects or not path.startswith('results/'):
+        if name not in projects or not result_note:
             raise ValueError(f'Scope-reviewed source has no same-name registered result: {path}')
         return ('registered-draft' if projects[name].get('draft') else 'registered-result'), labels
     state = audit_state(assessment, coverage.get('hints', ''), projects) if assessment else None
@@ -942,7 +1139,7 @@ def source_status(path, text, mapped, coverage, projects):
     if 'review' in states: return 'linked-lean-coverage-needs-review', labels
     if 'scoped' in states: return 'audited-statement-scope', labels
     if assessment: return 'linked-lean-coverage-needs-review', labels
-    if name in projects and path.startswith('results/') and 'LEAN-VERIFIED' in declared:
+    if name in projects and result_note and 'LEAN-VERIFIED' in declared:
         status = 'registered-draft' if projects[name].get('draft') else 'registered-result'
         if len(declared) > 1 or OPEN_OBLIGATION.search(text):
             status += '-with-separate-claims'
@@ -953,13 +1150,18 @@ def source_status(path, text, mapped, coverage, projects):
     if 'UNDECIDED' in declared or 'CONJECTURE' in declared: return 'open-or-mixed-research', labels
     if path.endswith(('.txt', '.log')): return 'plain-text-record-needs-review', labels
     if path.endswith('.pdf'): return 'unextracted-paper-needs-review', labels
-    if path.startswith(('reports/', 'results/', 'calculation/', 'sprint/', 'research/', 'docs/', 'chain_hunt_')):
+    if path.startswith(('reports/', 'results/', 'calculation/', 'sprint/', 'research/', 'reproduction/', 'docs/', 'chain_hunt_')):
         return 'unclassified-research-needs-review', labels
     return 'navigation-or-maintenance', labels
 
 
 def inventory():
-    projects, origins = load_registry()
+    migration = load_migration(ROOT)
+    if migration.present:
+        errors = migration.validate()
+        if errors:
+            raise ValueError('Physical migration validation failed: ' + '; '.join(errors[:20]))
+    presentations, origins, projects = load_registry(include_raw=True)
     print(f'[registry] {len(projects)} groups', flush=True)
     listed = set(git('ls-files', '--cached', '--others', '--exclude-standard', '-z').decode().split('\0')) - {''}
     def present(path):
@@ -971,11 +1173,11 @@ def inventory():
     require_no_nested_snapshot(present_paths)
     paths = sorted((present_paths - OBSOLETE_OUTPUTS) | GENERATED)
     print(f'[files] {len(paths)} paths', flush=True)
-    aliases = consolidation_aliases(set(paths))
+    aliases = consolidation_aliases(set(paths), migration)
     # Diagnostic logs become source records only through an explicit maintained
     # review. Other logs remain byte-inventoried artifacts, not prose claims.
-    annotation_path = ROOT / source_coverage.ANNOTATION_PATH
-    annotation = json.loads(annotation_path.read_text()) if annotation_path.is_file() else {}
+    annotation_path = ROOT / migration.resolve(source_coverage.ANNOTATION_PATH)
+    annotation = source_coverage.read_annotations(ROOT, migration) if annotation_path.is_file() else {}
     curated_logs = {p for p in annotation.get('reviewed_sources', {}) if p.endswith('.log')}
     hashes = collections.defaultdict(list)
     files, texts = [], {}
@@ -987,11 +1189,21 @@ def inventory():
         for endpoint, module in entry.get('endpoint_modules', {}).items():
             if endpoint not in entry['endpoints'] or module not in entry['modules']:
                 raise ValueError(f'{name}: invalid endpoint-module assignment: {endpoint} -> {module}')
+    active = {p for p in paths if active_lean_source(p)}
+    historical_lean = catalog_archived_lean.load(ROOT, paths)
+    excluded_lean = {p for p in paths if p.endswith('.lean')} - active
     registered = {module_path(m) for m in owners}
-    archived = catalog_archived_lean.load(ROOT, paths)
-    active = catalog_archived_lean.partition(paths, registered, archived)
+    if active != registered:
+        raise ValueError(f'Lean registry mismatch: unregistered={sorted(active-registered)}, missing={sorted(registered-active)}')
+    # The existing active-root gate remains literal. Other unregistered source
+    # archives stay unverified; the named historical subset gets its exact
+    # additional source/receipt/import-custody checks without active admission.
+    if catalog_archived_lean.partition(active | set(historical_lean), registered, historical_lean) != active:
+        raise ValueError('Archived Lean classification changed the active registry domain')
     def read_file(path):
-        row = {'path': path, 'kind': kind(path), 'entry_type': 'generated', 'bytes': '',
+        row = {'path': path,
+               'kind': 'unverified-lean-source' if path in excluded_lean or path in historical_lean else kind(path),
+               'entry_type': 'generated', 'bytes': '',
                'sha256': '', 'registered_projects': '', 'imports': '',
                'area': path.split('/', 1)[0] if '/' in path else 'root',
                'evidence_status': '', 'context_documents': '', 'canonical_alias': aliases.get(path, '')}
@@ -1005,10 +1217,12 @@ def inventory():
                 raw = source.read_bytes(); row['entry_type'] = 'file'
             else: raise ValueError(f'Unsupported repository entry requires explicit inventory support: {path}')
             row.update(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+            if path in BINDING_METADATA:
+                row.update(sha256='', entry_type='generated-input-binding')
             if (path.endswith(TEXT_SUFFIXES) or path in curated_logs) and row['entry_type'] == 'file':
                 text = raw.decode('utf-8')
             if path.endswith('.pdf') and row['entry_type'] == 'file': text = ''  # Accounted, not text-extracted.
-            if path.endswith('.lean') and row['entry_type'] == 'file':
+            if (path.endswith('.lean') or path in historical_lean) and row['entry_type'] == 'file':
                 if path in active:
                     row['registered_projects'] = ';'.join(sorted(owners.get(path[5:-5].replace('/', '.'), [])))
                 row['imports'] = ';'.join(lean_source.imports(raw.decode('utf-8')))
@@ -1019,28 +1233,48 @@ def inventory():
             if row['sha256']: hashes[row['sha256']].append(row['path'])
             if text is not None: texts[row['path']] = text
             files.append(row)
-    imports = [(row['path'], module) for row in files for module in row['imports'].split(';') if module]
-    catalog_archived_lean.check_imports(imports, active, archived, module_path)
-    moves = source_coverage.document_moves(ROOT)
-    former = {new: old for old, new in moves.items()}
-    coverage = existing_coverage()
+    # Excluded drafts retain parsed imports without active admission. The
+    # named, byte-pinned historical subset also checks its own original
+    # provider universe; it can never satisfy a current active dependency.
+    imports = [(row['path'], module) for row in files if row['path'] in active or row['path'] in historical_lean
+               for module in row['imports'].split(';') if module]
+    missing_imports = [(path, module) for path, module in imports
+                       if path in active and (module == 'P196' or module.startswith('P196.')) and module_path(module) not in active]
+    if missing_imports: raise ValueError(f'Missing repository Lean imports: {missing_imports}')
+    catalog_archived_lean.check_imports(imports, active, historical_lean, module_path)
+    coverage = existing_coverage(migration)
     print(f'[sources] {len(texts)} text documents; {len(coverage)} existing assessments', flush=True)
     pattern = re.compile(r'\b(?:Drafts\.)?[A-Za-z][A-Za-z0-9_]*\b')
-    # Registry scope, origin and theorem identifiers remain immutable. Resolve
-    # their original citations, then attach the evidence to the current path.
-    citations = set(texts) | {old for old, new in moves.items() if new in texts}
-    scope_links = collections.defaultdict(set)
-    for path, names in registry_source_links(projects, citations).items():
-        scope_links[moves.get(path, path)].update(names)
-    origin_links = collections.defaultdict(list)
-    for path, rows in registry_origin_links(projects, origins, citations).items():
-        origin_links[moves.get(path, path)].extend(rows)
+    scope_links = registry_source_links(projects, texts, migration)
+    origin_links = registry_origin_links(projects, origins, texts, migration)
+    computation_aliases = collections.defaultdict(set)
+    for old, move in migration.moves.items():
+        bundle = computation_bundle(move['new_path'], migration=migration)
+        if bundle:
+            for parent in Path(old).parents:
+                computation_aliases[parent.as_posix()].add(bundle)
+
+    def computation_references(text):
+        bundles = set()
+        for candidate in re.findall(r'\b(?:calculation|sprint|reproduction|results|research)/[A-Za-z0-9_./+%-]+', text):
+            candidate = os.path.normpath(candidate.rstrip('.,;:'))
+            if candidate == '..' or candidate.startswith('../'):
+                continue
+            current = migration.resolve(candidate)
+            if (ROOT / current).exists():
+                bundle = computation_bundle(current, (ROOT / current).is_dir(), migration)
+                if bundle:
+                    bundles.add(bundle)
+            else:
+                bundles.update(computation_aliases.get(candidate, ()))
+        return sorted(bundles)
     audit_matcher = source_coverage.KeyMatcher(projects)
     for assessment in coverage.values():
         for row in assessment.get('audit_rows', []):
             row['coverage_state'] = audit_state(row['mapping'], row['qualification'], projects)
             row['referenced_projects'] = sorted(set(audit_matcher.findall(
                 row['mapping'] + ' ' + row['qualification'])))
+    former = {new: old for old, new in source_coverage.document_moves(ROOT, migration).items()}
     sources = []
     for path, text in sorted(texts.items()):
         assessed = coverage.get(path, {})
@@ -1049,15 +1283,17 @@ def inventory():
             evidence[name].append('source-text')
         for name in set(pattern.findall(assessed.get('assessment', '') + ' ' + assessed.get('hints', ''))) & projects.keys():
             evidence[name].append('statement-assessment')
-        citation = former.get(path, path)
-        if Path(citation).stem in projects:
-            evidence[Path(citation).stem].append('same-name-registry')
+        if Path(path).stem in projects:
+            evidence[Path(path).stem].append('same-name-registry')
+        original_stem = Path(migration.original_path(path)).stem
+        if original_stem != Path(path).stem and original_stem in projects:
+            evidence[original_stem].append('historical-name-registry')
         for name in scope_links.get(path, ()):
             evidence[name].append('registry-scope-names-source')
         for mapping in origin_links.get(path, ()):
             evidence[mapping['project']].append('registry-origin-source')
         mapped = set(evidence)
-        status, labels = source_status(citation, text, mapped, assessed, projects)
+        status, labels = source_status(path, text, mapped, assessed, projects, migration)
         basis = ('Maintained statement assessment with exact row-level scope.' if assessed else
                  'Explicit source declarations and candidate relations; whole-source correspondence is not inferred.')
         if origin_links.get(path) and status == 'linked-lean-coverage-needs-review' and not assessed:
@@ -1067,7 +1303,7 @@ def inventory():
             status = 'source-cross-reference'
             basis = 'Explicit compatibility redirect in docs/consolidation.json; follow its canonical source.'
         heading = re.search(r'^#{1,3}\s+(.+)', text, re.M)
-        sources.append({'path': path, **({'former_path': citation} if path != citation else {}),
+        sources.append({'path': path, **({'former_path': former[path]} if path in former else {}),
                         'title': heading.group(1).strip() if heading else Path(path).stem,
                         'record_kind': 'plain-text-record' if path.endswith(('.txt', '.log')) else 'research-document',
                         'status': status, 'author_labels': labels, 'candidate_projects': sorted(mapped),
@@ -1080,13 +1316,8 @@ def inventory():
                         'failure_and_correction_passages': source_passages(text, FAILURE_PASSAGE),
                         'failure_or_correction_mentioned': bool(re.search(r'\b(refuted|counterexample|incorrect|failed|unsound|superseded|historical)\b', text, re.I)),
                         'open_obligation_mentioned': bool(OPEN_OBLIGATION.search(text)),
-                        'computation_bundles': sorted({
-                            computation_bundle(candidate.rstrip('.,;:'), (ROOT / candidate.rstrip('.,;:')).is_dir())
-                            for candidate in re.findall(r'\b(?:calculation|sprint)/[A-Za-z0-9_./+%-]+', text)
-                            if (ROOT / candidate.rstrip('.,;:')).exists()
-                            and computation_bundle(candidate.rstrip('.,;:'), (ROOT / candidate.rstrip('.,;:')).is_dir())
-                        })})
-    coverage_metadata = source_coverage.enrich_sources(ROOT, sources, texts, projects)
+                        'computation_bundles': computation_references(text)})
+    coverage_metadata = source_coverage.enrich_sources(ROOT, sources, texts, projects, origins, migration)
     # Every source record identifies the original file bytes. In particular,
     # unextracted PDFs must not inherit the digest of their empty text projection.
     source_hashes = {row['path']: row['sha256'] for row in files}
@@ -1097,6 +1328,10 @@ def inventory():
         source['source_sha256'] = source_hashes[source['path']]
         if not source['source_sha256']:
             raise ValueError(f'Source record has no original-byte fingerprint: {source["path"]}')
+        # Classification and source relationships above use unchanged raw registry scope.
+        # Only the displayed scope in an already established origin link is translated.
+        for mapping in source['origin_mappings']:
+            mapping['scope'] = presentations[mapping['project']].get('scope', '')
         if source['path'] in english_sources:
             companion = english_sources[source['path']]
             readable_source_fields(source, texts[source['path']], texts[companion], companion,
@@ -1107,13 +1342,15 @@ def inventory():
             source['status'] = 'source-cross-reference'
             source['canonical_source'] = aliases[source['path']]
     for row in files:
-        row['evidence_status'] = (archived[row['path']][0] if row['path'] in archived else
-                                  file_evidence_status(row['path'], row, source_paths, aliases))
+        row['evidence_status'] = (historical_lean[row['path']][0] if row['path'] in historical_lean else
+                                  file_evidence_status(row['path'], row, source_paths, aliases, migration))
         row['context_documents'] = ';'.join(context_documents(row['path'], source_paths, contexts))
     project_rows = []
-    for name, entry in sorted(projects.items()):
-        project_rows.append({'name': name, 'registry': origins[name], 'title': entry.get('title') or name,
-                             'scope': entry['scope'], 'draft': bool(entry.get('draft')),
+    for name, entry in sorted(presentations.items()):
+        display = project_display_metadata(name, entry, origins[name])
+        project_rows.append({'name': name, 'registry': origins[name], **display,
+                             'title': entry.get('title') or display['display_name'],
+                             'scope': entry.get('scope', ''), 'draft': bool(entry.get('draft')),
                              'status': 'registered-draft' if entry.get('draft') else 'registered-result',
                              'roots': entry['roots'], 'modules': entry['modules'], 'endpoints': entry['endpoints'],
                              'endpoint_modules': entry.get('endpoint_modules', {}), 'claims': entry.get('claims', []),
@@ -1125,6 +1362,8 @@ def inventory():
                                                   and source['status'] != 'navigation-or-maintenance'],
                              'registry_named_sources': sorted(path for path, names in scope_links.items() if name in names),
                              'related_sources': [s['path'] for s in sources if name in s['candidate_projects'] and s['status'] != 'navigation-or-maintenance']})
+    # Release decoded source text before scanning archive contents.
+    del texts
     print('[archives] inventorying compressed members', flush=True)
     archive_paths = [f['path'] for f in files if f['kind'] == 'archive' and f['entry_type'] == 'file']
     archives = scan_archives(archive_paths, hashes)
@@ -1143,7 +1382,9 @@ def inventory():
     current_duplicates = [row for row in duplicates if len(row['paths']) > 1]
     summary = {'schema': 3, 'source_files': len(paths)-len(GENERATED), 'generated_indexes': len(GENERATED),
                'all_accounted_files': len(paths), 'active_lean_modules': len(active),
-               'loose_archived_lean_files': len(archived),
+               'excluded_lean_sources': len(excluded_lean),
+               'loose_archived_lean_files': len(historical_lean),
+               'lean_scope_note': 'Registry and project-import checks cover .lean sources under lean/. Other .lean files remain fingerprinted and import-indexed as unverified-lean-source; this is not a proof-verification claim.',
                'registered_projects': len(projects), 'registered_draft_projects': sum(bool(p.get('draft')) for p in projects.values()),
                'endpoint_registrations_including_shared': sum(len(p['endpoints']) for p in projects.values()),
                'unique_endpoint_names': len({e for p in projects.values() for e in p['endpoints']}),
@@ -1153,7 +1394,9 @@ def inventory():
                    bool(s.get('curated_review', {}).get('manual_review')) for s in sources),
                'source_document_aliases': sorted(s['path'] for s in sources if s.get('canonical_source')),
                'source_tree_fingerprint': source_fingerprint(files),
-               'source_tree_fingerprint_algorithm': 'SHA-256 of sorted UTF-8 path + NUL + SHA256 + NUL, excluding only named generated outputs',
+               'source_tree_fingerprint_algorithm': 'SHA-256 of sorted UTF-8 path + NUL + SHA256 + NUL, excluding named generated outputs and only docs/history/physical_migration.json input-binding metadata',
+               'input_binding_metadata': sorted(set(paths) & BINDING_METADATA),
+               'input_binding_metadata_note': 'The exact canonical union map stays inventoried and fully validated. Its catalog hash is blank because it binds generated catalog blobs; the published Git commit binds the map bytes without a self-hash cycle. Other catalog inputs remain fingerprinted.',
                'statement_audits': sorted({row['audit'] for row in audit_rows}),
                'statement_audit_rows': len(audit_rows),
                'audit_authority_note': 'Four statement tables supply exact audit rows; the six coverage authorities also include two supplementary reports. Curated annotations remain separate evidence.',
@@ -1166,9 +1409,9 @@ def inventory():
                'archive_file_members': sum(a['entry_type'] == 'file' for a in archives),
                'archive_member_type_counts': dict(sorted(collections.Counter(a['entry_type'] for a in archives).items())),
                'archive_lean_members': sum(a['kind'] == 'lean-source' for a in archives),
-               'repository_import_edges_checked': sum((m.startswith('P196.') or m == 'P196') and p in active for p, m in imports),
-               'archival_import_edges_checked_against_pins': sum((m.startswith('P196.') or m == 'P196') and p in archived for p, m in imports),
-               'external_import_modules': sorted({m for _, m in imports if not m.startswith('P196.') and m != 'P196'}),
+               'repository_import_edges_checked': sum(m.startswith('P196.') or m == 'P196' for p, m in imports if p in active),
+               'archival_import_edges_checked_against_pins': sum(p in historical_lean for p, m in imports if m.startswith('P196.') or m == 'P196'),
+               'external_import_modules': sorted({m for p, m in imports if p in active and not m.startswith('P196.') and m != 'P196'}),
                'coverage_metadata': coverage_metadata,
                'exact_duplicate_groups': len(duplicates),
                'current_exact_duplicate_groups': len(current_duplicates),
@@ -1182,6 +1425,8 @@ def inventory():
 
 def render():
     files, projects, sources, backlog, archives, duplicates, summary = inventory()
+    migration = load_migration(ROOT)
+    navigation = {project['name']: project for project in projects}
     outputs = {
         'docs/catalog/files.csv': csv_text(files, FILE_FIELDS),
         'docs/catalog/sources.json': json_text(sources),
@@ -1204,8 +1449,19 @@ def render():
                    'These groups are explicitly marked as drafts in the registry. Their declarations are in the active build, but scientific review status remains distinct. The exact scope and endpoint contracts are preserved.\n']
     lines.append('The [draft groups](DRAFT_INDEX.md) have their own page. The linked registry and [projects.json](catalog/projects.json) contain every exact endpoint without repeating thousands of declaration names here.\n')
     lines.append('The [unique endpoint lookup](catalog/endpoints.csv) lists each declaration once, with all registered owners, explicitly declared definition modules and root entry modules. Missing definition assignments are left empty. Use python3 tools/research_catalog.py --query NAME to search existing source, endpoint, scope and correction records without rescanning archives.\n')
-    for p in projects:
-        section = [f'## {p["name"]}\n', f'**{p["status"]}** — {escape(p["title"])}\n', p['scope'] + '\n',
+    ordered_projects = sorted(projects, key=lambda row: (row['subject'], row['display_name'].casefold(), row['name']))
+    heading_plan = project_heading_plan(ordered_projects)
+    for p in ordered_projects:
+        # Registry keys remain stable lookup/provenance identities here. Their existing
+        # citation anchors keep historical references valid without using those
+        # keys as headings, visible link labels, or the primary ordering.
+        heading, heading_anchor = heading_plan[p['name']]
+        section = ([] if heading_anchor == p['citation_anchor'] else
+                   [f'<a id="{p["citation_anchor"]}"></a>\n'])
+        section += [f'## {escape(heading)}\n', f'**{p["status"]}** — {escape(p["title"])}\n']
+        if p['subject']:
+            section.append('**Subject:** ' + ' / '.join(subject_label(part) for part in p['subject'].split('/')) + '.\n')
+        section += [p['scope'] + '\n',
                   f'**Endpoint registry:** {link(p["registry"])}. **Modules:** {len(p["modules"])}. **Endpoint registrations:** {len(p["endpoints"])}.\n',
                   '**Root modules:** ' + ', '.join(link(module_path(m), m) for m in p['roots']) + '.\n']
         own = [s for s in p['related_sources'] if Path(s).stem == p['name']]
@@ -1220,15 +1476,16 @@ def render():
         (draft_lines if p['draft'] else lines).extend(section)
     outputs['docs/RESEARCH_INDEX.md'] = '\n'.join(lines)
     outputs['docs/DRAFT_INDEX.md'] = '\n'.join(draft_lines)
-    outputs['docs/FORMALIZATION_BACKLOG.md'] = render_backlog(header, sources, backlog, summary)
+    outputs['docs/FORMALIZATION_BACKLOG.md'] = render_backlog(header, sources, backlog, summary, navigation)
     outputs = render_file_indexes(outputs, header, summary, archives, duplicates)
-    outputs['docs/COMPUTATION_INDEX.md'] = render_computation_index(header, files, sources)
+    outputs['docs/COMPUTATION_INDEX.md'] = render_computation_index(header, files, sources, migration)
     for path in outputs:
         if path.endswith('.md'):
+            outputs[path] = migrated_markdown_links(path, outputs[path], migration)
             outputs[path] = '\n'.join(line.rstrip() for line in outputs[path].splitlines()).rstrip() + '\n'
     return outputs, summary
 
-def render_backlog(header, sources, backlog, summary):
+def render_backlog(header, sources, backlog, summary, project_navigation=None):
     meanings = collections.OrderedDict([
         ('registered-result-with-separate-claims', 'Registered endpoints coexist with additional computed, open or other claims.'),
         ('registered-draft-with-separate-claims', 'Registered draft endpoints coexist with additional claims.'),
@@ -1248,13 +1505,13 @@ def render_backlog(header, sources, backlog, summary):
         ('unclassified-research-needs-review', 'Preserved research still requiring claim-level classification.'),
         ('plain-text-records', 'Historical readmes, numerical output, job lists and checkpoints, including records without an explicit claim-level assessment.'),
     ])
-    overview, queue = render_backlog_queue(backlog, group_plain_text=True)
+    overview, queue = render_backlog_queue(backlog, group_plain_text=True, project_navigation=project_navigation)
     lines = [header, '# Formalization backlog and coverage review\n',
              '[Current state](CURRENT_STATE.md) · [Registered results](RESEARCH_INDEX.md) · [Computation folders](COMPUTATION_INDEX.md) · [All source records](catalog/sources.json)\n',
              '**A source in this queue is not necessarily an unproved theorem.** Multiple files may describe one result. The queue records unformalized assertions, partial conversions, computations, open problems, failed approaches and unresolved source mappings.\n',
-             'The detailed [paper coverage](../reports/verification/paper-statement-coverage.md), [legacy](../reports/verification/legacy-statement-audit.md), [recent](../reports/verification/recent-statement-audit.md) and [automaton](../reports/verification/automaton-statement-audit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.\n',
+             'The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.\n',
              f'**Coverage:** {summary["narrative_documents"]:,} research/guide documents and {summary["plain_text_records"]:,} plain-text records; {len(backlog):,} records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.\n',
-             f'Frozen packages contain {summary["archive_lean_members"]:,} Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.\n',
+             f'Frozen packages contain {summary["archive_lean_members"]:,} Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](archive/VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.\n',
              'All non-Lean files, including programs and raw computational artifacts, have an evidence role and nearby context in [files.csv](catalog/files.csv); archive members have their own complete ledger. Artifact review means that statement ownership still needs mapping, not that the data assert a theorem or that the result is unproved. Maintenance receipts are explicitly distinguished from mathematical artifacts.\n',
              'Complete [audit rows](catalog/audits.json), source passages, exact remaining clauses and correction evidence remain in the machine-readable records. The compact queue links those authorities and source line numbers rather than duplicating mathematical prose. A failure/correction mention is a review flag; it does not make every claim in that document a failed approach.\n',
              'Review flags such as “remaining” are not semantic judgments. Explicit source reviews can establish that a phrase is only a scope restriction. A registered theorem remains limited to its exact hypotheses and conclusion.\n',
@@ -1263,15 +1520,16 @@ def render_backlog(header, sources, backlog, summary):
     lines += ['', queue]
     return '\n'.join(lines) + '\n'
 
-def render_computation_index(header, files, sources):
+def render_computation_index(header, files, sources, migration=None):
+    migration = migration if migration is not None else load_migration(ROOT)
     groups = collections.defaultdict(list)
     related = collections.defaultdict(set)
     for row in files:
-        bundle = computation_bundle(row['path'])
+        bundle = computation_bundle(row['path'], migration=migration)
         if bundle:
             groups[bundle].append(row)
     for source in sources:
-        own = computation_bundle(source['path'])
+        own = computation_bundle(source['path'], migration=migration)
         if own:
             related[own].add(source['path'])
         if source['record_kind'] != 'plain-text-record':
@@ -1285,9 +1543,9 @@ def render_computation_index(header, files, sources):
             return (1, len(p.parts), path)
         preferred = p.name.lower() in ('readme.md', 'readme.txt', 'report.md', 'final.md', 'summary.md', 'target.md')
         return (2 if preferred else 3, len(p.parts), path)
-    lines = [header, '# Computation and sprint index\n',
+    lines = [header, '# Computation and reproduction index\n',
              '[Current research](CURRENT_STATE.md) · [Formal results](RESEARCH_INDEX.md) · [Coverage queue](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md)\n',
-             f'**{len(groups):,} reproduction folders, {sum(map(len, groups.values())):,} files.** Every tracked computation/sprint file belongs to one folder below. Stable paths retain the scripts’ relative imports and original evidence. Frozen releases appear in [archive contents](ARCHIVE_CONTENTS.md).\n',
+             f'**{len(groups):,} reproduction folders, {sum(map(len, groups.values())):,} files.** Computation, reproduction and subject result families are grouped below by their actual physical paths. Each family retains its programs, inputs and original evidence. Frozen releases appear in [archive contents](ARCHIVE_CONTENTS.md).\n',
              'The entry notes are local readmes or documents that explicitly mention a path in that folder. These references are navigation links, not claims of semantic coverage or successful reproduction. Read the note’s exact predicate, bounds, solver status and formalization assessment before reusing a result. The full source records and references are in [sources.json](catalog/sources.json).\n',
              '| Folder | Files | Program sources | Text records | Entry notes and citing reports |\n| --- | ---: | ---: | ---: | --- |']
     for bundle, rows in sorted(groups.items()):
@@ -1300,15 +1558,16 @@ def render_computation_index(header, files, sources):
 
 def render_file_indexes(outputs, header, summary, archives, duplicates):
     lines = [header, '# Complete file inventory\n',
-             f'Every current source file is listed in [files.csv](catalog/files.csv): **{summary["source_files"]:,} source files** plus **{len(GENERATED)} generated indexes**. Each nongenerated file has its byte size, SHA-256, category, entry type, registered Lean ownership, parsed imports, evidence role, nearby context documents and any canonical alias. Generated indexes have blank hashes to avoid self-reference; only the explicitly named outputs receive this exemption. Additional files in `docs/catalog/` are fingerprinted normally.\n',
-             'Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.json](catalog/sources.json) for paper/checkpoint/plain-text coverage, [the computation index](COMPUTATION_INDEX.md) for reproduction folders and their reports, and [archives.csv.gz](catalog/archives.csv.gz) for every compressed member. The member CSV is losslessly compressed with deterministic gzip to keep the repository practical to clone. Tracked and new nonignored files are covered. Ignored build products and Git object history are outside the working-tree inventory; historical refs are recorded in [ARCHIVE.md](../ARCHIVE.md).\n',
+             f'Every current source file is listed in [files.csv](catalog/files.csv): **{summary["source_files"]:,} source and input-metadata files** plus **{len(GENERATED)} generated indexes**. Each source file has its byte size, SHA-256, category, entry type, registered Lean ownership, parsed imports, evidence role, nearby context documents and any canonical alias. Generated indexes have blank hashes to avoid self-reference. Only the exact canonical `docs/history/physical_migration.json` binding map also has a blank catalog hash: it records the catalog output blobs, remains inventoried, and receives complete physical-migration validation. The published Git commit binds its exact bytes. All other files, including additional files in `docs/catalog/`, are fingerprinted normally.\n',
+             'Lean sources outside `lean/` remain in this inventory as `unverified-lean-source`, with their bytes, hashes and parsed imports. They are excluded from active registry/import checks and active-module counts; catalog classification does not certify them.\n',
+             'Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.json](catalog/sources.json) for paper/checkpoint/plain-text coverage, [the computation index](COMPUTATION_INDEX.md) for reproduction folders and their reports, and [archives.csv.gz](catalog/archives.csv.gz) for every compressed member. The member CSV is losslessly compressed with deterministic gzip to keep the repository practical to clone. Tracked and new nonignored files are covered. Ignored build products and Git object history are outside the working-tree inventory; historical refs are recorded in [archive history](archive/README.md).\n',
              '## By material type\n', '| Material | Files |\n| --- | ---: |']
     lines += [f'| {k} | {v:,} |' for k, v in summary['file_kind_counts'].items()]
     lines += ['\n## Evidence and provenance\n',
               'Evidence roles distinguish registered Lean inputs, independently checked historical source snapshots, original historical audit inputs, scoped source assessments, unresolved artifact ownership, historical archives, generated navigation and explicit maintenance receipts. A nearby README is context, not a proof certificate. Source records use the exact file-byte SHA-256 even when a PDF has not been text-extracted.\n',
               f'The nongenerated source-tree fingerprint is {summary["source_tree_fingerprint"]}. Its precise sorting and separator convention is recorded in summary.json; generated outputs alone are excluded to avoid a self-referential digest.\n',
               '\n## Directory responsibilities\n',
-              '| Directory | Responsibility |\n| --- | --- |\n| `lean/P196/` | Active formalizations, shared foundations and explicitly marked drafts. |\n| `lean/registry.json`, `lean/registry.d/` | Exact endpoint contracts, used to generate the result index. |\n| `results/` | Short result notes with scope and evidence labels. |\n| `reports/` | Paper proofs, longer arguments, audits and research reports. |\n| `calculation/` | Reproduction code, compact results, data and frozen releases. |\n| `sprint/` | Preserved sprint research with its original relative paths. |\n| `docs/` | Navigation, current checkpoint, inventories and historical coordination. |\n| `tools/` | Lean verification and repository consistency checks. |\n',
+              '| Directory | Responsibility |\n| --- | --- |\n| `lean/P196/` | Active formalizations, shared foundations and explicitly marked drafts. |\n| `lean/registry.json`, `lean/registry.d/` | Exact endpoint contracts, used to generate the result index. |\n| `results/` | Short result notes with scope and evidence labels. |\n| `reports/` | Paper proofs, longer arguments, audits and research reports. |\n| `calculation/` | Reproduction code, compact results, data and frozen releases. |\n| `research/` | Research packages, migrated sprint code and data, and historical checkpoints grouped by mathematical subject. |\n| `reproduction/` | Reproduction programs, supporting inputs and saved verification evidence grouped by mathematical subject. |\n| `docs/` | Navigation, current checkpoint, inventories and historical coordination. |\n| `tools/` | Lean verification and repository consistency checks. |\n',
               '## Exact duplicates and shared results\n',
               f'[duplicates.json](catalog/duplicates.json) groups {len(duplicates)} sets of byte-identical current files and archive members with a canonical navigation target. Independent controls and historical snapshots retain their provenance. Applied compatibility aliases and proof redirects are recorded in [consolidation.json](consolidation.json). Registered groups appear once in [RESEARCH_INDEX.md](RESEARCH_INDEX.md); shared modules and endpoints are not presented as new mathematics. Exact bytes do not establish semantic equivalence between different theorems.\n',
               f'Among current files alone there are {summary["current_exact_duplicate_groups"]} duplicate groups and {summary["current_extra_exact_copies"]} extra exact copies. {summary["current_duplicate_prose_groups"]} groups contain multiple current Markdown, RST, TeX or PDF copies. These are byte-identity counts, separate from the archive-inclusive grouping and the reviewed claim clusters.\n',
@@ -1320,15 +1579,15 @@ def render_file_indexes(outputs, header, summary, archives, duplicates):
     lines = [header, '# Frozen archive contents\n',
              f'The repository contains **{len(by_archive)} compressed files** with **{len(archives):,} entries**, of which **{summary["archive_file_members"]:,} are regular file members**, including **{summary["archive_lean_members"]:,} Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.\n',
              '**Verification boundary:** frozen historical releases and exactly classified loose historical Lean inputs are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.\n',
-             'Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](../ARCHIVE.md).\n',
+             'Pre-consolidation tags and obsolete/failed drafts are described in [archive history](archive/README.md).\n',
              '| Archive | Entries | Lean members | Regular-file bytes |\n| --- | ---: | ---: | ---: |']
     for path, entries in sorted(by_archive.items()):
         lines.append(f'| {link(path)} | {len(entries):,} | {sum(e["kind"] == "lean-source" for e in entries):,} | {sum(e["bytes"] for e in entries):,} |')
     lines += ['\n## Reading the offline math package\n',
-              '`math_v7.zip` preserves its historical README, but that recipe does not supply the active dependencies and Lake project and assumes a different extraction layout. Use the corrected [archive verification instructions](ARCHIVE_VERIFICATION.md) and the canonical [isolated runner](../tools/verify_archive.py). Preparation validates source imports and keeps the active project unchanged; it does not compile the archive.\n',
+              '`math_v7.zip` preserves its historical README, but that recipe does not supply the active dependencies and Lake project and assumes a different extraction layout. Use the corrected [archive verification instructions](archive/VERIFICATION.md) and the canonical [isolated runner](../tools/verify_archive.py). Preparation validates source imports and keeps the active project unchanged; it does not compile the archive.\n',
               '```bash\npython3 tools/verify_archive.py --audit-only --report-json /tmp/p196-archive-source-rules.json\npython3 tools/verify_archive.py --work-dir /tmp/p196-math-v7-audit --prepare-only\n```\n',
               'The package reports approximately 9 GB for some files, above the active repository\'s 8 GB per-file policy. Historical checks and a successful preparation are not a fresh full-build receipt. The historical grep of axiom output does not replace explicit endpoint whitelisting and kernel replay.\n',
-              'The [compatibility preparation helper](../tools/prepare_archive_audit.py) calls the same canonical preparation implementation. Full archive verification covers the archived modules and their exact active dependency closure; the normal project gate separately covers every active module. See [archive verification](ARCHIVE_VERIFICATION.md) for scope, resource requirements and retained historical receipts.\n',
+              'The [compatibility preparation helper](../tools/prepare_archive_audit.py) calls the same canonical preparation implementation. Full archive verification covers the archived modules and their exact active dependency closure; the normal project gate separately covers every active module. See [archive verification](archive/VERIFICATION.md) for scope, resource requirements and retained historical receipts.\n',
               'The compressed CSV can be read directly with Python:\n',
               '```python\nimport csv, gzip\n# AllRows modules can have import lists larger than Python\'s default CSV field limit.\ncsv.field_size_limit(16 * 1024 * 1024)\nwith gzip.open("docs/catalog/archives.csv.gz", "rt", newline="") as stream:\n    for member in csv.DictReader(stream):\n        pass  # member["member_id"] identifies an occurrence without extracting it\n```\n']
     outputs['docs/ARCHIVE_CONTENTS.md'] = '\n'.join(lines) + '\n'

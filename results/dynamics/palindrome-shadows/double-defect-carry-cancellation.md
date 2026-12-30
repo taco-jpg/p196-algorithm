@@ -6,6 +6,6 @@
 - 211 exact synchronized checkpoints with witness indices and full-word checks; 18 independent Python bigint gate controls at n=2001,6001,10001.
 - Important countercontrol `{1,2}` also cancels t107 charge but loses exterior witness t458 and length synchronization t520; no global recurrence claim.
 - Exact carry-equality firewall is a PAPER arithmetic identity, but persistent recurrence is UNDECIDED.
-- Reproduce: `bash calculation/new_structures/dynamics/palindrome-shadows/charge-selected-gates/pair_gate_reproduce.sh`.
-- Code/data: `calculation/new_structures/dynamics/palindrome-shadows/charge-selected-gates/{pair_gate.py,shadow_pair.cpp,independent_pair_gmp.cpp,pair_gate_reproduce.sh,pair_gate.csv,pair78_checkpoints.csv}`.
-- Analysis and explicit limitations: [double defect carry cancellation](../../../reports/dynamics/palindrome-shadows/double-defect-carry-cancellation.md).
+- Reproduce: `bash calculation/automata/carry-gates/charge-controlled-branching-pump/pair_gate_reproduce.sh`.
+- Code/data: `calculation/automata/carry-gates/charge-controlled-branching-pump/{pair_gate.py,shadow_pair.cpp,independent_pair_gmp.cpp,pair_gate_reproduce.sh,pair_gate.csv,pair78_checkpoints.csv}`.
+- Analysis and explicit limitations: `reports/dynamics/palindrome-shadows/double-defect-carry-cancellation.md`.

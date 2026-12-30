@@ -7,5 +7,5 @@ All four original integer certificates and the82-term mod4 obstruction are kerne
 The stated mod2 weights and general mod99 telescope are proved from actual carries; explicit CRT weights give every divisor of198.
 The final theorem uses exactly768 independent coordinates and normalization of v(0,0) as a residue class.
 Scope: this precise cyclic-bulk ansatz and test domain; no finite-centre, nonlinear-invariant, centre-width or Lychrel conclusion.
-Source: `reports/Agent3SpatialWeightsMod198.md`; details: `reports/digit-carry/charges/actual-carry-spatial-weights-mod198.md`.
-Lean: `lean/P196/CarryArithmetic/SpatialWeightsMod198/` (32modules,50endpoints); registry: `lean/registry.d/PaperSpatialWeightsMod198.json`.
+Source: `reports/digit-carry/covariance/spatial-weights-mod198.md`; details: `reports/digit-carry/charges/actual-carry-spatial-weights-mod198.md`.
+Lean: `lean/P196/Periodic/Bulk/SpatialWeightsMod198/` (32modules,50endpoints); registry: `lean/registry.d/periodic/bulk/spatial-weights-mod198/SpatialWeightsMod198.json`.

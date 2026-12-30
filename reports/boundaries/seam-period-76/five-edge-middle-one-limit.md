@@ -4,11 +4,11 @@
 
 The refined source `repairedSource (P ++ [0])` gives five consecutive original physical edges at phases6–10 for every bounded finiteP. WhenP has length13, all six seam words have width18. Its exact phase7 middle has the form `K = A ++ [1]`. For that family, the resulting next word cannot pass the original phase11 checker for any target.
 
-The positive construction is in [FiveEdges](../../../lean/P196/SeamPeriod76/FiveEdgeLimit/FiveEdges.lean). The matching limitation is in [MidOneBarrier](../../../lean/P196/SeamPeriod76/FiveEdgeLimit/MidOneBarrier.lean), using the same full-word functions and actual normalization carries. No claim about arbitrary N228 seams or all possible cap families follows.
+The positive construction is in [FiveEdges](../../../lean/P196/Boundaries/Seam76/FiveEdgeLimit/FiveEdges.lean). The matching limitation is in [MidOneBarrier](../../../lean/P196/Boundaries/Seam76/FiveEdgeLimit/MidOneBarrier.lean), using the same full-word functions and actual normalization carries. No claim about arbitrary N228 seams or all possible cap families follows.
 
 ## A sufficient actual phase10 source
 
-[PhaseTen](../../../lean/P196/SeamPeriod76/FiveEdgeLimit/PhaseTen.lean) proves that every bounded source `C ++ [4]` passes the original phase10 checker with its explicit output `tailFourOut C`.
+[PhaseTen](../../../lean/P196/Boundaries/Seam76/FiveEdgeLimit/PhaseTen.lean) proves that every bounded source `C ++ [4]` passes the original phase10 checker with its explicit output `tailFourOut C`.
 
 The complete physical window is `tailFourOut C ++ [5]`. Its low exit is0. The high exit is the actual carry from the reversed normalization ofC; both binary possibilities satisfy the prefix condition. The final5 supplies the required discarded right border.
 
@@ -22,7 +22,7 @@ Q := oddNineOut (tailTenOut (tailOutCore 16 5 (A ++ [1])))
 
 ## The required middle-ending1 form is actually attained
 
-The four-edge [N76TailFiveChain](forward-chains/terminal-five-four-edge-chain.md) theorem applies to `repairedSource M`. Here the free middle is specialized to `M = P ++ [0]`, so the initial word is
+The four-edge [N76TailFiveChain](terminal-five-four-edge-chain.md) theorem applies to `repairedSource M`. Here the free middle is specialized to `M = P ++ [0]`, so the initial word is
 
 ```lean
 repairedSource (P ++ [0]) = [7,18] ++ (P ++ [0,1,4])
@@ -50,7 +50,7 @@ All five statements use the unchanged original `mwedgeOK 10 (localEdge ...)` che
 
 ## The preceding coefficient fixes the limit
 
-Knowing only thatQ ends in4 is sufficient for phase10 acceptance. [MidOneBarrier](../../../lean/P196/SeamPeriod76/FiveEdgeLimit/MidOneBarrier.lean) strengthens the endpoint information to
+Knowing only thatQ ends in4 is sufficient for phase10 acceptance. [MidOneBarrier](../../../lean/P196/Boundaries/Seam76/FiveEdgeLimit/MidOneBarrier.lean) strengthens the endpoint information to
 
 ```lean
 Q = D ++ [x,4]
@@ -58,7 +58,7 @@ Q = D ++ [x,4]
 
 with boundedD and `6 ≤ x ≤ 9`. These values come from the actual normalization of `A ++ [1]`; no carry is selected independently.
 
-[PhaseElevenBarrier](../../../lean/P196/SeamPeriod76/FiveEdgeLimit/PhaseElevenBarrier.lean) proves that an actual phase10 successor of any such source ends in a coefficient between10 and 14. More precisely, with `c = (norm 10 D 0).2`, its last coefficient is
+[PhaseElevenBarrier](../../../lean/P196/Boundaries/Seam76/FiveEdgeLimit/PhaseElevenBarrier.lean) proves that an actual phase10 successor of any such source ends in a coefficient between10 and 14. More precisely, with `c = (norm 10 D 0).2`, its last coefficient is
 
 ```lean
 4 + (x + c) / 10 + x

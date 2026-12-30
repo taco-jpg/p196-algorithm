@@ -1,7 +1,7 @@
 # Agent14ParityFlip: parity-changing centre-frame complement classification
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [K1Finite](../../../lean/registry.d/K1Finite.json). See the [statement-level coverage evidence](../../verification/automaton-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [K1Finite](../../../lean/registry.d/K1Finite.json). See the [statement-level coverage evidence](../../verification/paper-coverage/automaton-family-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF.** Scope: the four already stored reachable decimal absorbing-lattice SCCs, p8/10101010 rec0/rec1 (m=20), rec2 (m=48), p12/100010001000 (m=9). No centre or Lychrel certificate is claimed.
@@ -23,9 +23,9 @@ Two complementary phase-changing returns must alternate even and odd lengths; th
 Reproduce from repository root:
 
 ```sh
-python3 calculation/decimal_frontier/lattice_kinks/code/parity_flip.py
-g++ -O2 -std=c++17 calculation/decimal_frontier/lattice_kinks/code/parity_flip_independent.cpp -o /tmp/p196_agent14_independent
+python3 calculation/digit-carry/carry-perturbations/charge-and-parity/parity_flip.py
+g++ -O2 -std=c++17 calculation/digit-carry/carry-perturbations/charge-and-parity/parity_flip_independent.cpp -o /tmp/p196_agent14_independent
 /tmp/p196_agent14_independent
 ```
 
-Both programs independently recover the published (coefficient) complement glides and the 80/192/72 centre-frame periods as positive controls, as well as the precise 18/62 parity-changing cases. The Python checker additionally checks complementary steady carries and period-preserving overflow. Inputs are existing `calculation/decimal_frontier/lattice_formats/p8_scc.txt` and `calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt`. No new exterior census, other bases, complete finite centre, 196-orbit claim, or Lean verification is asserted.
+Both programs independently recover the published (coefficient) complement glides and the 80/192/72 centre-frame periods as positive controls, as well as the precise 18/62 parity-changing cases. The Python checker additionally checks complementary steady carries and period-preserving overflow. Inputs are existing `calculation/periodic/lattice-formats/p8_scc.txt` and `calculation/boundaries/periodic-lattice-centres/data/lat_p12m9.txt`. No new exterior census, other bases, complete finite centre, 196-orbit claim, or Lean verification is asserted.

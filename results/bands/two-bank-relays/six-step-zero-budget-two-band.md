@@ -4,5 +4,5 @@ At k=30,80,200,1000, both canonical bulk lengths return exactly (k,k)->(k,k) aft
 COMPUTED 19^3 three-cell junction enumeration at k=50 (fixed x=14,y=4 and exterior 9/13): 6744 phase-valid bridges; 4 preserve both full band lengths after six steps: 555, 55(14), 5(14)5, 5(14)(14).
 **Not a certificate:** at t=12, lengths=(k-5,k-3); the exterior/junction do not return even though the two bulk lengths do at t=6.
 Independent Python BIGINT arithmetic checks the entire pairword, odd witnesses and palindrome test through 90/240/500/500 steps for k=30/80/200/1000.
-Reproduce: python3 calculation/new_structures/bands/two-bank-relays/neutral-six-phase-relay/scan_3core.py && python3 calculation/new_structures/bands/two-bank-relays/neutral-six-phase-relay/relay3.py.
-Data/code: calculation/new_structures/bands/two-bank-relays/neutral-six-phase-relay/relay3.json and the two Python scripts; report: reports/AgentX01SixStepZeroBudgetTwoBand.md. No Lean verification or infinite Lychrel claim.
+Reproduce: python3 calculation/bands/neutral-nine/overflow-locked-two-bank-relay/scan_3core.py && python3 calculation/bands/neutral-nine/overflow-locked-two-bank-relay/relay3.py.
+Data/code: calculation/bands/neutral-nine/overflow-locked-two-bank-relay/relay3.json and the two Python scripts; report: reports/bands/two-bank-relays/six-step-zero-budget-two-band.md. No Lean verification or infinite Lychrel claim.

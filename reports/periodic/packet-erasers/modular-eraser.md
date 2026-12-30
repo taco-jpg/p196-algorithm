@@ -42,8 +42,8 @@ This shows a **non-gauge, modulo-programmable exact one-time memory reset in the
 ## Reproduce
 
 \`\`\`sh
-python3 calculation/new_structures/periodic/modular-packet-eraser/certificate.py
-g++ -O3 -std=c++17 calculation/new_structures/periodic/modular-packet-eraser/modular_eraser.cpp -lgmpxx -lgmp -o /tmp/w28
+python3 calculation/dynamics/coalescence/modular-packet-eraser/certificate.py
+g++ -O3 -std=c++17 calculation/dynamics/coalescence/modular-packet-eraser/modular_eraser.cpp -lgmpxx -lgmp -o /tmp/w28
 /tmp/w28 260 20000
 \`\`\`
 

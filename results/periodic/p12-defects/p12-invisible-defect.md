@@ -11,5 +11,5 @@ it is `h=200+9k`, so the jump is `165+9k`. In fact 8 of 9 bulk
 spatial residues admit such an invisible symmetric ±9 change.
 This refutes only an **unconditional** constant one-step front-speed
 bound; persistent-defect bounds, periodic centres, decimal certificates,
-and the orbit of 196 remain UNDECIDED. Proof: [p12 invisible defect](../../../reports/periodic/p12-defects/p12-invisible-defect.md).
-Reproduce: `python3 calculation/decimal_frontier/lattice_kinks/code/reproduce_wall_jump.py`.
+and the orbit of 196 remain UNDECIDED. Proof: `reports/periodic/p12-defects/p12-invisible-defect.md`.
+Reproduce: `python3 calculation/boundaries/periodic-lattice-centres/local-diagnostics/reproduce_wall_jump.py`.

@@ -1,0 +1,9 @@
+function build(I){
+const H=new Function(I.hash_helper+";return{utf8,sha256,gitBlob};")(),P=new Function(I.parser+";return{decl};")(),pin=raw=>{const b=H.utf8(raw);return{git_blob:H.gitBlob(b),bytes:b.length,sha256:H.sha256(b)};};
+for(const x of[I.donor.source,I.donor.audit,I.foundation,I.strong.source,I.strong.audit,I.strong.peer]){const p=pin(x.raw);for(const k of["git_blob","bytes","sha256"])if(p[k]!==x.pin[k])throw Error("input identity");}
+const source="import P196.Foundations.LychrelDigitSums\nimport P196.Direct196Nongrowth.GrowingPreviousNineOneBackInlet\n\n/-! SOURCE_ONLY_UNCOMPILED. Retained previous F/A/E nine/fourteen/ten and current F at most nine. Actual reflected carries force F=A=nine. The existing previous-nine obstruction supplies reflected A zero, after which the actual growers give E=four,D=five. Later reflected E remains free. -/\n"+I.settings+"\nopen P196.Direct196Nongrowth\nnamespace "+I.module+"\n\n"+I.helpers+I.scalars+I.header+" := "+I.proof+"\n#print axioms "+I.endpoint+"\nend "+I.module+"\n";
+const d=P.decl(source,"theorem "+I.endpoint);if(d.names.length!==20)throw Error("full20 arity");
+const audit="import "+I.module+"\n\nset_option autoImplicit false\nopen FoldedDecimal\n\n"+d.header.replace("theorem "+I.endpoint,"example")+" := by\n  exact "+I.module+"."+I.endpoint+" "+d.names.join(" ")+"\n\n#print axioms "+I.module+"."+I.endpoint+"\n";
+const metadata={schema:"p196-seven-four-nine-fourteen-endpoints-v1",status:I.status,module:I.module,endpoints:[{name:I.endpoint,arity:20,arguments:d.names,complete_type:"∀ "+d.domain+", "+d.result}],source:pin(source),audit:pin(audit),dependency:I.strong.source.pin,qualification:I.strong.authority,native:0};
+return Object.fromEntries(Object.entries({source,audit,metadata:JSON.stringify(metadata,null,2)+"\n"}).map(([k,raw])=>[k,{raw,pin:pin(raw)}]));
+}

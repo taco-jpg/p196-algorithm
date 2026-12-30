@@ -5,11 +5,11 @@ at spatial width m>=2 only if b<=3*2^(m-1)-4.
 The bound is sharp for EVERY m>=2: in b=3*2^(m-1)-4, the first accepting
 width is exactly m (strengthening the prior infinite-family exterior theorem).
 All-parameter four-state corridor, one-carry lemma and terminal-predecessor
-proof: [period two overflow 01 sharp width](../../../reports/nondecimal/period-two-exteriors/period-two-overflow-01-sharp-width.md).
-Primary exact checker: `calculation/decimal_frontier/lattice_formats/code/period2_overflow01_sharp_width.py`.
+proof: `reports/nondecimal/period-two-exteriors/period-two-overflow-01-sharp-width.md`.
+Primary exact checker: `calculation/periodic/clock01-root-families/g01_sharp_width.py`.
 Independent original-equation checker:
-`calculation/decimal_frontier/lattice_formats/code/period2_overflow01_sharp_width_independent.py`.
-Commands: `python3 calculation/decimal_frontier/lattice_formats/code/period2_overflow01_sharp_width.py --prove 512`
-then `python3 calculation/decimal_frontier/lattice_formats/code/period2_overflow01_sharp_width_independent.py`
-and `python3 calculation/decimal_frontier/lattice_formats/code/period2_overflow01_sharp_width.py --controls`.
+`calculation/periodic/clock01-root-families/g01_sharp_width_independent.py`.
+Commands: `python3 calculation/periodic/clock01-root-families/g01_sharp_width.py --prove 512`
+then `python3 calculation/periodic/clock01-root-families/g01_sharp_width_independent.py`
+and `python3 calculation/periodic/clock01-root-families/g01_sharp_width.py --controls`.
 No centre closure, other format, decimal Lychrel result, or Lean verification is claimed.

@@ -14,7 +14,7 @@ The all-centre insertion mathematics comes from
 [AgentN10UniversalPumpLemma](../../bands/guarded-shells/universal-pump-lemma.md).
 [Agent1P8Ref80Lift](../../certificates/finite-core/p8-reference-width-conditional-all-time-lift.md) supplies the earlier paper criterion
 using a sharper two-inlet shield. The period240 paper threshold appears in
-`calculation/decimal_frontier/period-eight-centres/fixed-centre-period-sat-census/FINAL.md`, Section1.
+`calculation/boundaries/periodic-lattice-centres/sat-windows/FINAL.md`, Section1.
 These results are credited as prior mathematics. The new contribution is
 the complete kernel-checked normalization/pairing argument and its ordinary
 all-time consequence using the conservative reserve q0>=T.
@@ -108,10 +108,10 @@ the older paper's q0=5 threshold for T80 or q0=11 for T240.
 
 **Current coverage update (2026-12-23).** [P8SharpShield](sharp-160-step-shield.md)
 subsequently formalized the q8/time160 shield, and
-[P8SharpShield240](rec0-240-step-sharp-protection.md) proves `RawShield 11 240` and exact
+[P8SharpShield240](sharp-240-step-shield.md) proves `RawShield 11 240` and exact
 q11-to-q14 versus q240-to-q243 return equivalence. The q5/time80 paper threshold
 remains a distinct obligation in the reviewed registry.
-[P8SharpShield240.Trace80](../../../lean/P196/P8SharpShield240/Trace80.lean) is the final
+[P8SharpShield240.Trace80](../../../lean/P196/Periodic/Rec0/Shield240/Trace80.lean) is the final
 80-edge suffix of the time240 construction. None of these conditional return
 theorems supplies a returning centre. The present proof is sufficient for a
 candidate whose local junction equations establish the return at all widths.

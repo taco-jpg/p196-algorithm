@@ -6,6 +6,6 @@
 - Independent C++ digit-list reverse-add: every `t=0..20000` nonpalindromic; predicted quotient exterior matches through at least 72 complete bands.
 - Length increases by 10,000 digits to 22,078; same 20,000-step result for three different central cores.
 - Copy counts 301, 320, 400, 2100 also pass; independent Python big integers agree with C++ through 2,000 steps.
-- New guarded-prefix quotient soundness lemma and exact experimental scope: [decimal quotient shield20000](../../../reports/bands/guarded-shells/decimal-quotient-shield20000.md).
-- Code, generated phase data, exact commands and both independent checkers: `calculation/new_structures/bands/guarded-shell-pumping/`.
+- New guarded-prefix quotient soundness lemma and exact experimental scope: `reports/bands/guarded-shells/decimal-quotient-shield20000.md`.
+- Code, generated phase data, exact commands and both independent checkers: `calculation/bands/periodic/period8-quotient-shield-pumping/`.
 - **Not claimed:** an infinite decimal Lychrel, a self-renewing centre, or a Lean-verified certificate.

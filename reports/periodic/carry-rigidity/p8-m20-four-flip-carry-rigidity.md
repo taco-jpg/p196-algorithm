@@ -24,7 +24,7 @@ The two stand-alone source implementations are distinct: primary.py uses the int
 
 To reproduce from the repo root:
 
-    bash calculation/decimal_frontier/lattice_formats/hamming4/reproduce.sh
+    bash calculation/digit-carry/carry-perturbations/weight4/reproduce.sh
 
 For restartable disjoint partitions, set environment P196_H4_START and P196_H4_STOP to any half-open interval of first indices in [0,320], then combine the printed count vectors. Full all-mask independent execution takes longer than the optimized C++ cross-check used during development but requires only Python 3 standard library. No source or data necessary for verification is sandbox-only. No Lean files changed; the full local tools/verify.py --changed cannot be run without a complete checkout, but this commit changes non-Lean files only.
 

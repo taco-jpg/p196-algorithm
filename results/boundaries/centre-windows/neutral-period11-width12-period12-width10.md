@@ -8,8 +8,8 @@ width <=10 survives 80 steps for either parity (other exteriors are rotations).
 Each of 19 low-to-high first-digit prefixes per parity was exhausted (38/stream),
 with exactly zero survivors; all possible temporal periods are thereby excluded.
 Build and rerun the executable solver with resumable checkpoints and controls:
-`python3 calculation/decimal_frontier/lattice_formats/wide-neutral-controls/run_neutral_wide.py --workdir /tmp/agent4-k1`.
+`python3 calculation/boundaries/neutral-wide-centres/run_neutral_wide.py --workdir /tmp/agent4-k1`.
 The input data, independent 36-case direct-digit checker, six partition checks,
 and known base-26 positive control (width 3, survivors 4 and 2) are alongside it.
-Dependencies: existing `calculation/decimal_frontier/lattice_formats/code/kinkdfs_mask.cpp`.
+Dependencies: existing `calculation/periodic/lattice-search/finite-centre-search/kinkdfs_mask.cpp`.
 Not claimed: wider centres, other decimal exteriors, a certificate or 196 Lychrel.

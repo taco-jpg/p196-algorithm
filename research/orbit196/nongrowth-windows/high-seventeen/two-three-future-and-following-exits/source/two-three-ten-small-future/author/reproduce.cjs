@@ -1,0 +1,9 @@
+const fs=require("fs"),crypto=require("crypto"),path=require("path");
+const dir=__dirname,read=n=>fs.readFileSync(path.join(dir,n),"utf8"),json=n=>JSON.parse(read(n)),rep=json("REPRODUCTION.json"),hash=(a,b)=>crypto.createHash(a).update(b).digest("hex");
+for(const f of rep.files){const b=fs.readFileSync(path.join(dir,f.path));if(b.length!==f.bytes||hash("sha256",b)!==f.sha256||hash("sha1",Buffer.concat([Buffer.from("blob "+b.length+"\0"),b]))!==f.git_blob)throw Error(f.path);}
+const eq=(a,b,n)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(n);};
+const build=new Function(read("BUILDER.js")+"return buildTwoThreeFuture;")(),a=build(json("BUILD_INPUT.json")),b=build(json("BUILD_INPUT.json"));eq(a,b,"two builds");eq(a.source,read("NongrowingTwoThreeTenSmallFuture.lean"),"source");eq(a.audit,read("ImportedAudit.lean"),"audit");eq(a.metadata,json("METADATA.json"),"metadata");
+const author=new Function(read("AUTHOR.js")+"return checkTwoThreeFuture;")(),r=author(json("AUTHOR_INPUT.json"));eq(r,author(json("AUTHOR_INPUT.json")),"two author reports");eq(r,json("AUTHOR_REPORT.json"),"author report");
+const parts=json("LINEAR_REPORT.parts.json"),joined=parts.parts.map(p=>read(p.path)).join("");if(joined!==read("LINEAR_REPORT.json"))throw Error("report reassembly");
+const linear=new Function(read("LINEAR.js")+"return runLinearAuthor;")()(json("LINEAR_INPUT.json"));eq(linear,JSON.parse(joined),"linear certificate");
+console.log(JSON.stringify({status:"PASS_SOURCE_ONLY_UNCOMPILED",author_checks:r.check_count,linear_checks:linear.checks.length,new_implications:linear.implications,native_calls:0}));

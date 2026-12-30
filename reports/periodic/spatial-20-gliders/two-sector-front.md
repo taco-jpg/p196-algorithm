@@ -11,7 +11,7 @@ This is evidence for a *two-sector / 176-step* (two-copy) renormalisation coordi
 ## Data and reproduction
 All coefficients are pair sums d_j+d_{n-1-j}, indexed from the least-significant end. Input is the compact exact p8/rec0 data file created with the first result. This program imports that result's independent `check_digits.py` *digit-list* update only; it never uses the coefficient normalisation map as its evolution rule.
 
-    cd calculation/new_structures/boundaries/binary-emitter-seam-repair
+    cd calculation/boundaries/p8-m20/central-seam-repair
     python3 glider_renorm.py p8_rec0_rows.txt --c 20 --width 300
     python3 glider_renorm.py p8_rec0_rows.txt --c 30 --width 300
     python3 glider_renorm.py p8_rec0_rows.txt --c 40 --width 300

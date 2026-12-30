@@ -4,7 +4,7 @@ Status: PENDING CANONICAL VERIFICATION.
 
 ## Registered scope
 
-This group contains **3 modules / 9 public endpoints**. The canonical sources are `lean/P196/ScalarCapChecks240/Outer51Downstream.lean`, `Outer51DownstreamCaps.lean`, and `Outer51LightLimit.lean` in that same directory. The first two use namespace `W20ScalarT240.PrefixWindow45.Outer51Downstream`; the third uses `W20ScalarT240.Outer51LightLimit`.
+This group contains **3 modules / 9 public endpoints**. The canonical sources are `lean/P196/Boundaries/Scalar240/OuterColumns/Outer51Downstream.lean`, `Outer51DownstreamCaps.lean`, and `Outer51LightLimit.lean` in that same directory. The first two use namespace `W20ScalarT240.PrefixWindow45.Outer51Downstream`; the third uses `W20ScalarT240.Outer51LightLimit`.
 
 The actual-cap consumers require the original `capsB width rows = true` and one independent offset `b = 0 ∨ b = 80 ∨ b = 160`. Existing width bounds supply the required prefixes; no extra outer51, frozen-mask, or row-period premise remains.
 
@@ -52,7 +52,7 @@ The unchanged two-module arguments remain at [checkpoint027fc551](https://github
 
 Verification: source `a7842ebfc74bd383b390c66d07fd2092c1526cfc` against main `f53d96cfc8711d27bf2c3088667bcd0af26a66ed` passed the unchanged canonical gate for 50 selected modules, 19 groups and 133 endpoints. 40 modules reused exact previously accepted object keys; 10 received fresh official replay. The37 prior module keys remain byte-identical. Their original mathematical run remains a whole-run failure followed by a separately successful maintenance publication. Thirteen additional selected source modules supply the additional28 endpoints; the independently accepted MovingNineTail leaf is retained with its actual saved object, ledger and resource provenance. The two Ports modules retain the exact keys authenticated by their original passed canonical receipt and actual objects; their original serialized ledger was unavailable and is not claimed to have been archived. Their later maintenance failure remains explicit. Two unchanged peer dependencies retain their exact original accepted object keys; no replay-ledger entries were synthesized for them. Current recognized compilation/replay invocations ran under one worker and6GiB virtual memory. Known prior-plus-failed-attempt-plus-current per-module costs satisfied the1200-second resource bound. The exact failed run51629277338 remains failed; its seven compiled fresh objects were restored as unaccepted and received their first official replays here, while three missing objects were built after the two reviewed proof-body repairs. All84 matching restored object identities and their measured failed-attempt costs were retained. Costs from failed sources without reusable objects remain separate history. Ports prior costs are conservative32-second and17-second bounds from the original complete log; that historical run used an8GiB limit, and its exact per-module replay time and replay RSS remain unknown. Two historical exact-key reuses retain explicitly unresolved earlier cost and received no new invocation; no zero lifetime cost is claimed. The predecessor-five no16 endpoint retains its explicit fourth-coordinate lower-bound premise. The unconditional endpoints remain limited to their exact stated bounds. All registered hypotheses remain explicit. No cap witness or P196 resolution is asserted.
 
-[Canonical receipt](../../research/W20PredecessorIntegration/verification.json) · [Source manifest](../../research/W20PredecessorIntegration/source_manifest.json) · [Actual cache binding](../../research/W20PredecessorIntegration/cache-binding.json)
+[Canonical receipt](predecessor-integration/evidence/verification.json) · [Source manifest](predecessor-integration/evidence/source_manifest.json) · [Actual cache binding](predecessor-integration/evidence/cache-binding.json)
 
 <!-- w20-predecessor-integration:end -->
 
@@ -64,6 +64,6 @@ The original source a7842ebfc74bd383b390c66d07fd2092c1526cfc passed the unchange
 
 The report's canonical integration text was regenerated with the exact original report formatter and authenticated raw receipts, because the original artifact did not include the generated Markdown reports. All original proof, resource, archive, and serialized-ledger bytes are preserved separately. The full87 closure keeps its original pre-acceptance partial-artifact label. No cap witness or P196 resolution is asserted.
 
-[Original canonical receipt](../../research/W20PredecessorIntegration/verification.json) · [Original resources](../../research/W20PredecessorIntegration/resource-monitor.json) · [Publication recovery](../../research/W20Accepted50Publication/publication.json)
+[Original canonical receipt](predecessor-integration/evidence/verification.json) · [Original resources](predecessor-integration/evidence/resource-monitor.json) · [Publication recovery](publication-50/evidence/publication.json)
 
 <!-- accepted50-publication:end -->

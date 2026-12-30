@@ -5,7 +5,7 @@
 - **COMPUTED constructive control:** base-10 `12 9^q 34` follows five exact symbolic steps through six explicitly given nonpalindromic templates for **every** q>=3.
 - Checker output: 5/5 universal polynomial identities and 6/6 uniform nonpalindrome checks; ordinary-integer controls q=3,4,5,12,1000 pass.
 - A one-digit corrupted output and a nonclosing cycle are both rejected.
-- Reproduce: `python3 calculation/new_structures/certificates/geometric-affine-words/geometric_checker.py` (Python standard library only).
-- Sources: `calculation/new_structures/certificates/geometric-affine-words/geometric_checker.py`; compact data: `calculation/new_structures/certificates/geometric-affine-words/geometric_control.json`.
-- Proof and exact assumptions: [geometric words](../../../reports/certificates/affine-words/geometric-words.md).
+- Reproduce: `python3 calculation/certificates/geometric-words/affine-packets/geometric_checker.py` (Python standard library only).
+- Sources: `calculation/certificates/geometric-words/affine-packets/geometric_checker.py`; compact data: `calculation/certificates/geometric-words/affine-packets/geometric_control.json`.
+- Proof and exact assumptions: `reports/certificates/affine-words/geometric-words.md`.
 - **NOT CLAIMED:** a closing base-10 cycle, Lean verification, any infinite decimal seed or a proof about 196.

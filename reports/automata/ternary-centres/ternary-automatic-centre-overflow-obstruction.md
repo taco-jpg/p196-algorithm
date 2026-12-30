@@ -27,8 +27,8 @@ The recurrence gives `|L_8|=20` and `|L_6|=16`, with 13 distinct equality patter
 From repository root, with Python 3 and no dependencies:
 
 ```sh
-python3 calculation/decimal_frontier/ternary_overflow/proof.py
-python3 calculation/decimal_frontier/ternary_overflow/independent.py
+python3 calculation/obstructions/ternary-substitution/overflow-step/proof.py
+python3 calculation/obstructions/ternary-substitution/overflow-step/independent.py
 ```
 
 `proof.py` constructs the factor languages by the exact recursion and checks 100 canonical partition instances. `independent.py` separately generates a 65,536-symbol prefix of the substitution word (the complete `L_6/L_8` sets are independently confirmed), tests **all 27 raw mappings** of the three pair types to three output letters on all 20 source factors (540 incompatible cases), and compares the local equation to 2,500 ordinary big-integer reverse-and-add operations with base-`b` digit extraction in bases 2..29, alternating overflow-zero/overflow-one controls. It also replays the mandatory published base-9 `g=1100011000` exterior with `|B|=61` and both base-13 `g=1010010000` exteriors with `|B|=75,55`, first 30 overflow bits and 500 palindrome-free ordinary integer steps each. These controls are preexisting and are not new certificates.

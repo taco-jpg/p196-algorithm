@@ -11,5 +11,5 @@ inside such a perturbation contains an unchanged baseline cell.
 A <=36-state changed-edge DAG and independent 36-bit matrix closure
 prove the bounds, attained by known 7-column integer collision motifs.
 Reproduce (Python3 stdlib):
-`python3 calculation/decimal_frontier/lattice_kinks/sharp_streak/run_checks.py`
+`python3 calculation/digit-carry/lattice-carry-streaks/run_checks.py`
 No multistep, periodic-centre or decimal Lychrel conclusion.

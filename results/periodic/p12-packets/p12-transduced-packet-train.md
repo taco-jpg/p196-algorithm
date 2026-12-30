@@ -6,4 +6,4 @@ All six independently realized canonical 5,000-digit seeds (background, four sin
 
 **PAPER PROOF (conditional sufficient format).** The report proves an exact multi-packet carry-firewall composition lemma and specifies a finite-state, pumpable packet-train cycle criterion sufficient for an infinite nonpalindromic orbit if every symbolic edge, palindrome guard and nonshrinking-gap condition can be checked. No such decimal cycle has been found; no Lean theorem or conclusion about 196.
 
-Reproduce: `sh calculation/new_structures/periodic/mixed-phase-packet-trains/run.sh`; code and sample data under `calculation/new_structures/periodic/mixed-phase-packet-trains/`; full proof, shape and limitations in [p12 transduced packet train](../../../reports/periodic/p12-packets/p12-transduced-packet-train.md).
+Reproduce: `sh calculation/dynamics/collisions/period12-mixed-phase-trains/run.sh`; code and sample data under `calculation/dynamics/collisions/period12-mixed-phase-trains/`; full proof, shape and limitations in `reports/periodic/p12-packets/p12-transduced-packet-train.md`.

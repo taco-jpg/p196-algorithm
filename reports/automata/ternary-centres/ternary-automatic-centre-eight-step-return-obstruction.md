@@ -21,7 +21,7 @@ Overflow one changes the mirror partner by one column. Every generated coefficie
 
 ## Exact finite factor languages and computations
 
-Let `L_n` be the set of length-`n` factors of `x`. As proved in `Agent13TernaryOverflowObstruction`, `L_2={00,01,02,10,20}` and, for `n>=3`, `L_n` consists of the offset-0 and offset-1 length-`n` windows of `μ(L_ceil((n+1)/2))`; this is an exact terminating recurrence. In particular `|L_24|=64`, `|L_28|=72`, and `|L_32|=80`. The C++ primary program independently generates the same factor sets from the first 65,536 letters of `x`; equality with the exact recurrence is checked by the Python program, not assumed from a long prefix.
+Let `L_n` be the set of length-`n` factors of `x`. As proved in [`Agent13TernaryOverflowObstruction`](ternary-automatic-centre-overflow-obstruction.md), `L_2={00,01,02,10,20}` and, for `n>=3`, `L_n` consists of the offset-0 and offset-1 length-`n` windows of `μ(L_ceil((n+1)/2))`; this is an exact terminating recurrence. In particular `|L_24|=64`, `|L_28|=72`, and `|L_32|=80`. The C++ primary program independently generates the same factor sets from the first 65,536 letters of `x`; equality with the exact recurrence is checked by the Python program, not assumed from a long prefix.
 
 For the shorter necessary test (`n=24`), the C++ program enumerates **every one of the `19×18×17=5,814` ordered injective input coefficient tables** and **every one of the 72 exact source factors of length 28**, namely **418,608** source/table cases. It propagates the full set of words under each of the four possible boundary-carry choices at each of eight steps, with deterministic hash-set deduplication of **exact base-19 packed coefficient words** (no hash-only equivalence). At every final state, it compares the equality pattern against all factors of `L_24`, allowing arbitrary injective output coding. No case reached the 50,000-state cap (observed maximum 2,400 states). Exactly **16 matches** survived, all at these four input tables:
 
@@ -43,9 +43,9 @@ The Python checker separately validates the local formula against **3,000 ordina
 From repository root, with Python 3, standard C++17 compiler, and no third-party dependencies:
 
 ```sh
-sh calculation/decimal_frontier/ternary_p8/run.sh /tmp/agent13-ternary-p8
+sh calculation/obstructions/ternary-substitution/period8/run.sh /tmp/agent13-ternary-p8
 ```
 
-This builds `p8_nfa.cpp`, resumes `n24.tsv` at the next uncompleted table on restart (the output is **outside** the repository), runs the full exact 5,814-table census at cap 50,000, verifies every row via `verify.py`, runs `independent.py` and mandatory controls. The C++ calculation is exact, one-core, and below 8 GB; finite caps are explicitly checked to be unused. All code, scripts, commands, and compact summary data are committed together under `calculation/decimal_frontier/ternary_p8/`. No giant search logs or ephemeral probes are part of the result.
+This builds `p8_nfa.cpp`, resumes `n24.tsv` at the next uncompleted table on restart (the output is **outside** the repository), runs the full exact 5,814-table census at cap 50,000, verifies every row via `verify.py`, runs `independent.py` and mandatory controls. The C++ calculation is exact, one-core, and below 8 GB; finite caps are explicitly checked to be unused. All code, scripts, commands, and compact summary data are committed together under `calculation/obstructions/ternary-substitution/period8/`. No giant search logs or ephemeral probes are part of the result.
 
 **Boundary of the claim:** only the specified substitution, one prescribed eight-step overflow schedule, injective ternary start/end codings and an appropriately interior length-32 factor. It neither implies an all-width K1 kink obstruction nor proves or disproves that any base-10 Lychrel number exists.

@@ -4,5 +4,5 @@
 - For every h>=5 the exact source 9*10^(h-1)-52 has residue1 or5 modulo11, so scalar continuation from an 11-divisible quotient never reaches it.
 - The exact-source restriction is essential: odd-width gauge variants in `reports/dynamics/repunit-quotients/gauge-return-closure.md` escape that obstruction.
 - Whole-decimal interpretation requires the existing X07 guard; unguarded bridges and decimal existence remain undecided.
-- Lean: `lean/P196/RepunitQuotients/ModElevenDynamics.lean`; registry: `lean/registry.d/X07QuotientMod11.json`.
-- Report: `reports/dynamics/repunit-quotients/all-time-scalar-mod11-invariant.md`; controls: `python3 calculation/dynamics/renewal/five-addition-quotient-bridge/quotient_mod11.py`.
+- Lean: `lean/P196/Dynamics/RepunitQuotients/Mod11/Basic.lean`; registry: `lean/registry.d/dynamics/repunit-quotients/mod11/RepunitQuotientMod11Dynamics.json`.
+- Report: `reports/dynamics/repunit-quotients/all-time-scalar-mod11-invariant.md`; controls: `python3 calculation/bands/complementary-piston/five-return/quotient_mod11.py`.

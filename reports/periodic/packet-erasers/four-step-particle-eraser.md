@@ -24,7 +24,7 @@ At defect insertion cut s (s mod3 matched to (5,2,5)), the exact four-step local
 | 3 | 4,10,10,4 | 13,1,1,13 | 0,1,2,3 |
 | 4 | 5,5,2,5 | 5,5,2,5 | none anywhere |
 
-**Soundness (PAPER PROOF):** Apply the carry-gauge lemma of reports/AgentN28CarryGaugeFunnel.md. At a non-neutral coefficient P_i=x_i+9 z_i with 1<=x_i<=8, the carry out is z_i, independent of the entering carry. Hence inside these bulk windows the exact pairword map is a radius-one cellular update: for gamma=1, Q_i=x_i+x_{i-1}; for gamma=0, Q_i=2x_i+z_{i-1}+z_{i+1}-2z_i. The four steps above involve only coefficients from {1..8,10..17}, so there are no neutral 9 cells or exceptional 0/18 cells in the causal cones. Direct substitution into these two explicit formulas verifies the four table rows. Outside the radius-four causal cone, the two physical pairwords agree, and after t=4 they agree everywhere. This proves the local eraser for any sufficiently separated packets under the stated four-overflow itinerary, independently of the bulk length.
+**Soundness (PAPER PROOF):** Apply the carry-gauge lemma of reports/dynamics/collision-fibres/carry-gauge-funnel.md. At a non-neutral coefficient P_i=x_i+9 z_i with 1<=x_i<=8, the carry out is z_i, independent of the entering carry. Hence inside these bulk windows the exact pairword map is a radius-one cellular update: for gamma=1, Q_i=x_i+x_{i-1}; for gamma=0, Q_i=2x_i+z_{i-1}+z_{i+1}-2z_i. The four steps above involve only coefficients from {1..8,10..17}, so there are no neutral 9 cells or exceptional 0/18 cells in the causal cones. Direct substitution into these two explicit formulas verifies the four table rows. Outside the radius-four causal cone, the two physical pairwords agree, and after t=4 they agree everywhere. This proves the local eraser for any sufficiently separated packets under the stated four-overflow itinerary, independently of the bulk length.
 
 ## Rooted, real base-10 seed family
 
@@ -42,12 +42,12 @@ Two extreme seeds (no packets and all seven packets, each 641 decimal digits) we
 
 ## Reproduce (self-contained repo)
 
-    python3 calculation/new_structures/certificates/multiple-carry-loop-slots/particle_eraser.py --emit-dir /tmp
-    g++ -O3 -std=c++17 calculation/new_structures/certificates/multiple-carry-loop-slots/replay_int.cpp -o /tmp/n28_ordinary
+    python3 calculation/dynamics/coalescence/paired-insertion-and-carry-gauge/particle_eraser.py --emit-dir /tmp
+    g++ -O3 -std=c++17 calculation/dynamics/coalescence/paired-insertion-and-carry-gauge/replay_int.cpp -o /tmp/n28_ordinary
     /tmp/n28_ordinary /tmp/n28_eraser_base.seed 20000
     /tmp/n28_ordinary /tmp/n28_eraser_seven.seed 20000
 
-Source and full local table checks: calculation/new_structures/certificates/multiple-carry-loop-slots/particle_eraser.py. Compact expected controls: calculation/new_structures/certificates/multiple-carry-loop-slots/particle_eraser_observations.json. No third-party packages.
+Source and full local table checks: calculation/dynamics/coalescence/paired-insertion-and-carry-gauge/particle_eraser.py. Compact expected controls: calculation/dynamics/coalescence/paired-insertion-and-carry-gauge/particle_eraser_observations.json. No third-party packages.
 
 ## Next constructive direction
 

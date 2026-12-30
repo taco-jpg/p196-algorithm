@@ -1,6 +1,6 @@
 # Complete base-146 neutral-band reverse-and-add certificate
 
-**COMPUTED (base 146 only).** This supplies a new instance of the existing sound Agent120 neutral-band cycle format, not a new generic theorem and not a Lean kernel-verified instance. Every source, data file and control runner needed to reproduce the result is included in this same commit under `calculation/neutral_band/bases/base-146/`.
+**COMPUTED (base 146 only).** This supplies a new instance of the existing sound Agent120 neutral-band cycle format, not a new generic theorem and not a Lean kernel-verified instance. Every source, data file and control runner needed to reproduce the result is included in this same commit under `calculation/nondecimal/neutral-band/base146/`.
 
 ## Exact template and cycle
 
@@ -26,11 +26,11 @@ The C++17 `replay.cpp` independently constructs the digits and performs 20,000 o
 From the repository root, with only Python 3, a C++17 compiler and standard Unix shell utilities:
 
 ```bash
-bash calculation/neutral_band/bases/base-146/reproduce.sh
+bash calculation/nondecimal/neutral-band/base146/reproduce.sh
 ```
 
 This single script: (1) regenerates the certificate and requires `cmp` byte identity with the committed JSON; (2) runs the independent Python 1000-step bigint checker; (3) compiles the standalone C++ and checks all 20000 full digit-list steps; (4) compiles the repository's unchanged `bauto3.cpp`, runs mandatory positive control base9 `g=1100011000` with period-4 SCC depth61, and base13 `g=1010010000` with SCC singleton depths55/75. Control cap is 3,000,000 states. No code is sandbox-only. The wrapper uses a temporary directory and removes it on completion.
 
-Individual commands include `python3 calculation/neutral_band/bases/base-146/generate.py --output /tmp/agent10_b146.json`, `cmp /tmp/agent10_b146.json calculation/neutral_band/bases/base-146/cert_b146.json`, `python3 calculation/neutral_band/bases/base-146/check.py calculation/neutral_band/bases/base-146/cert_b146.json 1000`, and `c++ -O3 -std=c++17 calculation/neutral_band/bases/base-146/replay.cpp -o /tmp/replay146 && nice -n 10 /tmp/replay146 calculation/neutral_band/bases/base-146/cert_b146.json 20000`.
+Individual commands include `python3 calculation/nondecimal/neutral-band/base146/generate.py --output /tmp/agent10_b146.json`, `cmp /tmp/agent10_b146.json calculation/nondecimal/neutral-band/base146/cert_b146.json`, `python3 calculation/nondecimal/neutral-band/base146/check.py calculation/nondecimal/neutral-band/base146/cert_b146.json 1000`, and `c++ -O3 -std=c++17 calculation/nondecimal/neutral-band/base146/replay.cpp -o /tmp/replay146 && nice -n 10 /tmp/replay146 calculation/nondecimal/neutral-band/base146/cert_b146.json 20000`.
 
 Scope: finite certificate in **base 146, period 4** only. The result does not imply a base-10 certificate, a proof about 196, or a parameterized infinite family. Local git HTTPS/Lean 4.19.0 and `python3 tools/verify.py --changed` were unavailable; the non-Lean result was published via the connected GitHub Git Data API without claiming repository-wide or Lean verification.

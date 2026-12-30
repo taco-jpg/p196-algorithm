@@ -4,5 +4,5 @@
 **REDIRECT:** pair complementary rotation sheets to cancel charge, then test the stronger mod-9 cut constancy before trying carry/overflow repair.
 **COMPUTED controls only:** exact rational-phase cut arrangement and separate integer/schoolbook arithmetic checks; no finite-horizon survival result.
 **NOT LEAN-VERIFIED. NOT a base-10 Lychrel certificate.** No impossibility theorem for balanced multi-sheet cycles.
-Report: reports/AgentY15BeattyWindingCharge.md.
-Reproduce: python3 calculation/new_structures/digit-carry/modular-charges/beatty-winding/beatty_charge.py
+Report: reports/digit-carry/modular-charges/beatty-sheet-winding-charge.md.
+Reproduce: python3 calculation/obstructions/rotation-sheets/beatty-winding-charge/beatty_charge.py

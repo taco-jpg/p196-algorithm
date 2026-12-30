@@ -86,6 +86,6 @@ The clock used is the actual ordinary terminal carry. No supplied update, guesse
 | `FiniteMachine` | Concrete finite-record decoder and total finite transition function |
 | `Shifts` | Translation invariance and exact physical ordinary displacement |
 
-The root is `P196.InterfaceDynamics.Dictionary.Shifts`: nine modules and51 fully qualified endpoints. Every module compiles with Lean4.19.0 without Mathlib. Axiom reports use only `propext`, `Classical.choice`, and `Quot.sound`; the displayed finite phase checks use kernel evaluation. Official verification and lean4checker replay occur during integration.
+The root is `P196.Bands.Interfaces.InterfaceDictionary.Shifts`: nine modules and51 fully qualified endpoints. Every module compiles with Lean4.19.0 without Mathlib. Axiom reports use only `propext`, `Classical.choice`, and `Quot.sound`; the displayed finite phase checks use kernel evaluation. Official verification and lean4checker replay occur during integration.
 
 This is a conditional finite dictionary theorem. It supplies no universally valid interface-width bound, compatible finite growing template, accepted infinite ordinary orbit, or decimal Lychrel witness.

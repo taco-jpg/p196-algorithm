@@ -12,4 +12,4 @@ exhausts at depth 592, and visits none of those 8 targets.
 This does NOT decide temporal periods 32, 48, ...; other spatial periods,
 neutral exteriors, other overflow streams, centres or decimal Lychrel numbers.
 Reproduce with mandatory b9/b13 positive controls (C++17, <4 GiB):
-`bash calculation/decimal_frontier/lattice_formats/code/period16_m4_reproduce.sh /tmp/a11-m4`.
+`bash calculation/periodic/clock01-spatial-cycles/p16_m4_reproduce.sh /tmp/a11-m4`.

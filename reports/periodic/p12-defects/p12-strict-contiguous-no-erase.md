@@ -31,7 +31,7 @@ Because every possible positive-length path either revisits one of at most 36 st
 From the repository root, execute:
 
 ```
-python3 calculation/decimal_frontier/lattice_kinks/strict_contiguous_gamma0/run_checks.py
+python3 calculation/digit-carry/contiguous-nongrowth-carries/run_checks.py
 ```
 
 This runner requires only Python 3 and the **snapshot of the exact lattice input committed in this result**, and invokes:
@@ -41,4 +41,4 @@ This runner requires only Python 3 and the **snapshot of the exact lattice input
 
 Expected terminal lines: `STRICT_CONTIGUOUS_ALL_WIDTH_EXCLUSION_PASS 81 rooted start states`, `INDEPENDENT_MATRIX_81_ROOTS_EVEN_ODD_PASS`, `CANONICAL_BIGINT_7_COLUMN_POSITIVE_CONTROLS_PASS`, `CANONICAL_BIGINT_18_SINGLE_SITE_NEGATIVE_CONTROLS_PASS`, `FULL_TWO_ENGINE_REPRODUCIBILITY_PASS`. No external solver, Lean file or external data download is required. The mandatory base-9/base-13 automaton controls apply to **new exterior censuses**, which this result is not.
 
-The prior `Agent5P12BulkCollisionTransfer` found positive finite-support collisions with some coefficient positions unchanged. This new theorem identifies a stricter all-width obstruction and does not re-publish those positive collisions or assert any periodic centre obstruction.
+The prior [`Agent5P12BulkCollisionTransfer`](p12-bulk-collision-transfer.md) found positive finite-support collisions with some coefficient positions unchanged. This new theorem identifies a stricter all-width obstruction and does not re-publish those positive collisions or assert any periodic centre obstruction.

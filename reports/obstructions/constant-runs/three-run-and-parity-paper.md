@@ -1,7 +1,7 @@
 # REPORT_207 — Three-run and parity obstructions
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent2SaturatedProfile](../../../lean/registry.json), [PaperEvenProfiles](../../../lean/registry.d/PaperEvenProfiles.json), [PaperThreeRun](../../../lean/registry.d/PaperThreeRun.json). See the [statement-level coverage evidence](../../verification/legacy-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent2SaturatedProfile](../../../lean/registry.json), [PaperEvenProfiles](../../../lean/registry.d/PaperEvenProfiles.json), [PaperThreeRun](../../../lean/registry.d/PaperThreeRun.json). See the [statement-level coverage evidence](../../verification/paper-coverage/legacy-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 Agent #207 · Direction 7 · 2026-10-22
@@ -498,15 +498,15 @@ The relevant prior source files were opened and inspected:
   especially `DecimalDigits.step_palindrome_iff` and its overflow/nonoverflow
   components. The exact next-palindrome classification already appears
   there; it is prior work.
-- [SaturatedProfile/ReturnCertificate.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/ReturnCertificate.lean),
+- [Agent2SaturatedProfile/ReturnCertificate.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/ReturnCertificate.lean),
   including `LocalOK`, `Valid`, `StepPal`, and `certificate_sound`.
-- [SaturatedProfile/CertificatePhases.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/CertificatePhases.lean),
+- [Agent2SaturatedProfile/CertificatePhases.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/CertificatePhases.lean),
   including `valid_phase_even` and `valid_period_mod6`.
-- [SaturatedProfile/CertificateCarryBudget.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/CertificateCarryBudget.lean),
+- [Agent2SaturatedProfile/CertificateCarryBudget.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/CertificateCarryBudget.lean),
   including `certificate_carry_budget`.
 
 The phase and carry-budget restrictions were therefore omitted from
-the new results. Searches of `RESULTS.md`, `lean/registry.json`, and
+the new results. Searches of `docs/history/research/legacy-results.md`, `lean/registry.json`, and
 relevant Lean sources returned the following limited result: no explicit
 match for the three-run obstruction or the consecutive-even-profile theorem. Global novelty remains unclaimed.
 

@@ -1,7 +1,7 @@
 # Agent16F2Base4RootClassification
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperRepeated101100](../../../lean/registry.d/PaperRepeated101100.json). See the [statement-level coverage evidence](../../../reports/verification/paper-statement-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperRepeated101100](../../../lean/registry.d/automata/root-languages/repeated101100/Repeated101100.json). See the [statement-level coverage evidence](../../../reports/verification/paper-coverage/source-inventory-and-conversion-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF.** For the canonical root of the `bauto3` position automaton,
@@ -15,5 +15,5 @@ This is a necessary first-column filter, not a full reachable SCC criterion,
 not a complete band certificate, and not a result for other overflow words,
 other formats, base 10 Lychrel existence, or 196.
 
-Proof: [overflow 101100 root classification](../../../reports/nondecimal/rooted-exterior-schedules/overflow-101100-root-classification.md).
-Reproduce independent checks: `python3 calculation/decimal_frontier/lattice_formats/code/base4_root_f1_check.py`.
+Proof: `reports/nondecimal/rooted-exterior-schedules/overflow-101100-root-classification.md`.
+Reproduce independent checks: `python3 calculation/digit-carry/rooted-cut-transfers/base4_f1.py`.

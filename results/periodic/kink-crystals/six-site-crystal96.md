@@ -6,5 +6,5 @@
 - Explicit seed pairword B ++ W^400 ++ R^2500 ++ reverse(R^2500) ++ reverse(W^400) ++ reverse(B), with B,W constants in source: 46,078-digit positive decimal integer.
 - All t=0..20,000: full pairword agrees with independent GMP integer reverse-add, no palindrome, and alternating overflow schedule; final length 56,078 digits.
 - The W20 exterior prefix retains >=3,465 cells and R6 centre suffix >=7,498 at every checked state; the interface nonetheless grows to 17,037 cells, so **no infinite certificate** is claimed.
-- Reproduce: `cd calculation/new_structures/periodic/kink-crystals/distributed-three-site && g++ -O3 -std=c++17 crystal96.cpp -lgmpxx -lgmp -o crystal96 && ./crystal96 400 2500 20000 && g++ -O3 -std=c++17 ring6.cpp -o ring6 && ./ring6`.
-- Code/data: `calculation/new_structures/periodic/kink-crystals/distributed-three-site/`; discussion: [six site crystal96](../../../reports/periodic/kink-crystals/six-site-crystal96.md).
+- Reproduce: `cd calculation/periodic/kink-crystals/spatial3-and-spatial6 && g++ -O3 -std=c++17 crystal96.cpp -lgmpxx -lgmp -o crystal96 && ./crystal96 400 2500 20000 && g++ -O3 -std=c++17 ring6.cpp -o ring6 && ./ring6`.
+- Code/data: `calculation/periodic/kink-crystals/spatial3-and-spatial6/`; discussion: `reports/periodic/kink-crystals/six-site-crystal96.md`.

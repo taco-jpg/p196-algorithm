@@ -1,6 +1,6 @@
 # Agent N24: Decimal neutral/lattice conversion and a 20,000-step rooted hybrid orbit
 
-**COMPUTED, finite scope only.** This is *not* a base-10 Lychrel proof or an indefinitely repeatable certificate. All coefficients below are low-digit-first pair coefficients `P_i = d_i + d_{n-1-i}` in `0..18`. The p12/m9 lattice rows and width-34 rooted exterior come from `calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt` (repo data, not discovered here).
+**COMPUTED, finite scope only.** This is *not* a base-10 Lychrel proof or an indefinitely repeatable certificate. All coefficients below are low-digit-first pair coefficients `P_i = d_i + d_{n-1-i}` in `0..18`. The p12/m9 lattice rows and width-34 rooted exterior come from `calculation/boundaries/periodic-lattice-centres/data/lat_p12m9.txt` (repo data, not discovered here).
 
 ## New splice / conversion mechanism
 
@@ -35,7 +35,7 @@ A proposed state consists of temporal phase `t mod p`, a finite root `B_t`, a le
 From the repository root:
 
 ```
-cd calculation/new_structures/bands/hybrid-neutral-lattice
+cd calculation/bands/hybrid/neutral-lattice-carry-latches
 python3 replay_bigint.py hybrid_data.json 20000 > bigint.json
 python3 replay_digitlist.py hybrid_data.json 20000 > digitlist.json
 python3 small_probe.py hybrid_data.json

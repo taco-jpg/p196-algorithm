@@ -1,0 +1,9 @@
+function buildElevenFiveNine(input) {
+ const {H,U}=new Function(input.engine+input.parser+"return {H,U};")();
+ const ns="P196.Direct196Nongrowth.ElevenFiveNineRayObstruction";
+ const source="import P196.Direct196Nongrowth.GrowingMatchedNineZeroRay\n\n/-! SOURCE_ONLY_UNCOMPILED. Exact conditional inlet to the admitted reflected-zero nine ray. No guard or actual-orbit assertion is added. -/\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\nopen DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\nnamespace "+ns+"\n\n"+input.helper+"\n"+input.scalars+"\n"+input.coreHeader+input.coreBody+"\n"+input.carryHeader+input.carryBody+"\nend "+ns+"\n";
+ const names=["three_growing_eleven_five_nine_zero_back_impossible","three_growing_eleven_five_nine_reflected_one"];
+ const publics=names.map((name,index)=>{const z=U.signature(source,name);if(z.names.length!==[23,22][index])throw Error("Unexpected arity "+name);return{name,arity:z.names.length,header:z.header,names:z.names,returnType:z.returnType};});
+ const audit="import "+ns+"\n\nset_option autoImplicit false\nset_option Elab.async false\nopen DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\nnamespace P196.Direct196Nongrowth.ElevenFiveNineRayObstructionImportedAudit\n\n"+publics.map(p=>p.header.replace("theorem "+p.name,"theorem audited_"+p.name)+" := by\n  exact "+ns+"."+p.name+" "+p.names.join(" ")+"\n\n#print axioms "+ns+"."+p.name+"\n").join("\n")+"\nend P196.Direct196Nongrowth.ElevenFiveNineRayObstructionImportedAudit\n";
+ return{source,audit,metadata:{schema:"p196-eleven-five-nine-source-binding-v1",status:input.status,namespace:ns,source:H.textPin(source),audit:H.textPin(audit),publics,admittedRay:{source:H.textPin(input.admittedRaySource),admission:input.admission,arity:14},newMath:input.newMath,claim:input.claim,native:0,sourceCorrections:0}};
+}

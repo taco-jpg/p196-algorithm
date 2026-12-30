@@ -4,5 +4,5 @@ At the published W30 rank-two state `{(6,7,8,8,7),(12,11,10,10,11)}`, the allowe
 **Redirection:** a decimal certificate using this W30 carrier must prove a physically forced safe overflow/guard language or a permanent external odd witness and a regenerating finite boundary.
 **COMPUTED independent controls:** 102 full canonical seeds (`k=1..100,300,1000`) checked against both BigInt and unrelated schoolbook digit addition; exact pairword/overflow/output comparisons PASS.
 **Scope:** Counterexample to a hypothetical safety promotion, NOT a contradiction of W30's explicitly conditional bulk theorem, NOT a decimal infinite-Lychrel claim, NOT Lean verified.
-Proof and cross-wave claim audit: `reports/audit_2026-10-28/AUDIT_alltime_claims.md`.
-Reproduce: `node calculation/new_structures/obstructions/period-five-one-step-palindrome/one_step_palindrome_check.mjs`.
+Proof and cross-wave claim audit: `reports/verification/historical-audits/2026-10-28/all-time-claims-and-carry-safety.md`.
+Reproduce: `node calculation/obstructions/counterexamples/arbitrary-clock-safety/check_arbitrary_clock_counterexample.mjs`.

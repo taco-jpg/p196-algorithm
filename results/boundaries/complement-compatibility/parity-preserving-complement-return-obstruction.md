@@ -1,7 +1,7 @@
 # Agent14ComplementTwist
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [K1Finite](../../../lean/registry.d/K1Finite.json). See the [statement-level coverage evidence](../../../reports/verification/paper-statement-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [K1Finite](../../../lean/registry.d/periodic/bulk/finite-controls/K1Finite.json). See the [statement-level coverage evidence](../../../reports/verification/paper-coverage/source-inventory-and-conversion-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF.** In the four stored reachable decimal non-self-mirror lattices
@@ -15,5 +15,5 @@ This excludes *parity-preserving complement-twisted centre returns* of any
 finite width, not ordinary centres, other exteriors or any decimal Lychrel
 certificate.
 
-Proof: reports/Agent14ComplementTwist.md.
-Reproduce: python3 calculation/decimal_frontier/lattice_kinks/code/complement_twist.py.
+Proof: reports/boundaries/complement-compatibility/parity-preserving-complement-return-obstruction.md.
+Reproduce: python3 calculation/digit-carry/carry-perturbations/charge-and-parity/complement_twist.py.

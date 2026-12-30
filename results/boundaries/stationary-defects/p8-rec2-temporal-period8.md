@@ -7,8 +7,8 @@ bits, four descending digits) is exhausted after 2,852 reachable states and
 1,624 distinct directed edges, with no reachable directed cycles or caps.
 The C++ search and independently encoded tuple-Python checker agree for all
 48 phases; the unperturbed rec2 lattice passes all 48 positive controls.
-Reproduce: `sh calculation/decimal_frontier/lattice_kinks/code/rec2_t8_run.sh`.
-Sources: `calculation/decimal_frontier/lattice_kinks/code/rec2_t8_transfer.cpp`,
+Reproduce: `sh calculation/boundaries/periodic-lattice-centres/rec2-short-periods/rec2_t8_run.sh`.
+Sources: `calculation/boundaries/periodic-lattice-centres/rec2-short-periods/rec2_t8_transfer.cpp`,
 `rec2_t8_checker.py`, `rec2_t8_run.sh`, and `data/rec2_t8_rows.txt`.
 The original `data/lat2.txt` is independently cross-checked on each run.
 **Not claimed:** longer time periods, moving defects, any finite centre,

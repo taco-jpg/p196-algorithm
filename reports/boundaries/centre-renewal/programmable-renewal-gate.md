@@ -2,7 +2,7 @@
 **COMPUTED**, not a base-10 Lychrel existence proof. This builds on N18's three-renewal centre by making the *incoming central payload* variable and measuring its exact delayed scattering, not by repeating the earlier fixed-centre witnesses.
 
 ## Exact construction and semantics
-All words are least-significant-first pair coefficients. Read the rooted 39-by-8 exterior and the phase-0 spatial period-20 band W from `calculation/new_structures/bands/period-eight-renewal/lattice.txt` (47 rows: 39 of length 8, then 8 of length 20). Let B be the time-zero exterior column, and let U be 43 coefficients equal to 1 except `U[13]=7, U[20]=7, U[30]=6, U[40]=x, U[41]=y, U[42]=z`. Define `C=[8,0,0] ++ U ++ [16] ++ reverse(U) ++ [0,0,8]` (length 93), and for q>=1 the symmetric pairword `P(q;x,y,z)=B ++ W^q ++ C ++ reverse(W^q) ++ reverse(B)`. This is a valid decimal integer using digit pairs `(min(P_i,9), P_i-min(P_i,9))` and central digit 8; its first high-end digit is 8, hence no initial leading zero.
+All words are least-significant-first pair coefficients. Read the rooted 39-by-8 exterior and the phase-0 spatial period-20 band W from `calculation/boundaries/renewal/two-and-three-epoch-interfaces/lattice.txt` (47 rows: 39 of length 8, then 8 of length 20). Let B be the time-zero exterior column, and let U be 43 coefficients equal to 1 except `U[13]=7, U[20]=7, U[30]=6, U[40]=x, U[41]=y, U[42]=z`. Define `C=[8,0,0] ++ U ++ [16] ++ reverse(U) ++ [0,0,8]` (length 93), and for q>=1 the symmetric pairword `P(q;x,y,z)=B ++ W^q ++ C ++ reverse(W^q) ++ reverse(B)`. This is a valid decimal integer using digit pairs `(min(P_i,9), P_i-min(P_i,9))` and central digit 8; its first high-end digit is 8, hence no initial leading zero.
 
 A coefficient step normalizes `P` in base 10 with carry from the least significant end and pairs the resulting decimal digits against their reversal. This is exactly the pairword under true `N -> N+reverse(N)` (finite arithmetic identity). At time t, a full 20-column renewal is the exact equality of columns `[39..58]` to W (for q=1); for q>1 use the cut `39+20*(q-1)` to observe the centre-facing W after removing q-1 outer bands. The check also enforces all 39 time-phase exterior columns (index j, phase t mod 8). An odd exterior coefficient at every checked phase proves the ordinary integer cannot be palindromic.
 
@@ -18,12 +18,12 @@ Two independently written C++ arithmetic paths also validate the (0,0,0) codewor
 
 ## Reproduce (repository root)
 ```
-g++ -std=c++17 -O3 -Wall -Wextra -Werror calculation/new_structures/boundaries/programmable-renewal-gates/renewal_gate.cpp -o /tmp/w20_gate
-/tmp/w20_gate scan calculation/new_structures/bands/period-eight-renewal/lattice.txt
-python3 calculation/new_structures/boundaries/programmable-renewal-gates/ordinary_integer_oracle.py calculation/new_structures/bands/period-eight-renewal/lattice.txt
-/tmp/w20_gate long calculation/new_structures/bands/period-eight-renewal/lattice.txt 240 20000
-g++ -std=c++17 -O3 -Wall -Wextra -Werror calculation/new_structures/boundaries/programmable-renewal-gates/independent_gmp.cpp -lgmpxx -lgmp -o /tmp/w20_gmp
-/tmp/w20_gmp calculation/new_structures/bands/period-eight-renewal/lattice.txt 240 20000
+g++ -std=c++17 -O3 -Wall -Wextra -Werror calculation/dynamics/collisions/programmable-delay-gates/renewal_gate.cpp -o /tmp/w20_gate
+/tmp/w20_gate scan calculation/boundaries/renewal/two-and-three-epoch-interfaces/lattice.txt
+python3 calculation/dynamics/collisions/programmable-delay-gates/ordinary_integer_oracle.py calculation/boundaries/renewal/two-and-three-epoch-interfaces/lattice.txt
+/tmp/w20_gate long calculation/boundaries/renewal/two-and-three-epoch-interfaces/lattice.txt 240 20000
+g++ -std=c++17 -O3 -Wall -Wextra -Werror calculation/dynamics/collisions/programmable-delay-gates/independent_gmp.cpp -lgmpxx -lgmp -o /tmp/w20_gmp
+/tmp/w20_gmp calculation/boundaries/renewal/two-and-three-epoch-interfaces/lattice.txt 240 20000
 ```
 
 ## What remains open

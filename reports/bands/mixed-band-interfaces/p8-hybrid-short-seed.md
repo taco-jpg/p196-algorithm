@@ -1,6 +1,6 @@
 # Agent N24: Shorter decimal 20,000-step hybrid from the period-8/m48 lattice
 
-**COMPUTED (finite steps 0..20,000).** A second, distinct decimal neutral/lattice splice with a shorter initial seed and slower observed inward defect-front motion. This is not a base-10 infinite Lychrel certificate. The earlier N24 p12/m9 result is `AgentN24HybridNeutralLatticeFront.md`; this result instead uses the known rooted `lat2.txt` rec2 lattice (`p=8`, `m=48`, 11-coefficient root).
+**COMPUTED (finite steps 0..20,000).** A second, distinct decimal neutral/lattice splice with a shorter initial seed and slower observed inward defect-front motion. This is not a base-10 infinite Lychrel certificate. The earlier N24 p12/m9 result is [`AgentN24HybridNeutralLatticeFront.md`](hybrid-neutral-lattice-front.md); this result instead uses the known rooted `lat2.txt` rec2 lattice (`p=8`, `m=48`, 11-coefficient root).
 
 ## Exact construction
 
@@ -8,7 +8,7 @@ The low-digit-first symmetric pairword is
 
 `P0 = B0 ++ W0^67 ++ 9^20 ++ [18] ++ 9^20 ++ reverse(W0^67) ++ reverse(B0)`.
 
-Here `B0=(17,5,0,2,1,9,15,18,14,9,3)` and `W0` is the full 48-coefficient rec2 spatial period from `calculation/decimal_frontier/lattice_kinks/data/lat2.txt`. Complete 8 temporal rows of both B and W, and overflows `g=10101010`, are frozen in `calculation/new_structures/bands/hybrid-neutral-lattice/p8_hybrid_data.json`. Split mirrored pair coefficient `p` into decimal digits `(min(9,p),p-min(9,p))` and the central 18 into decimal digit 9, obtaining a concrete valid 6,495-digit integer. Each replay engine constructs it independently from the data.
+Here `B0=(17,5,0,2,1,9,15,18,14,9,3)` and `W0` is the full 48-coefficient rec2 spatial period from `calculation/boundaries/periodic-lattice-centres/data/lat2.txt`. Complete 8 temporal rows of both B and W, and overflows `g=10101010`, are frozen in `calculation/bands/hybrid/neutral-lattice-carry-latches/p8_hybrid_data.json`. Split mirrored pair coefficient `p` into decimal digits `(min(9,p),p-min(9,p))` and the central 18 into decimal digit 9, obtaining a concrete valid 6,495-digit integer. Each replay engine constructs it independently from the data.
 
 ## Two independent full decimal replays
 
@@ -29,7 +29,7 @@ Rooted lattice length (following the 11-coefficient root) at steps 0, 1000, 5000
 ## Reproduce in one command
 
 ```sh
-python3 calculation/new_structures/bands/hybrid-neutral-lattice/reproduce_p8.py 20000
+python3 calculation/bands/hybrid/neutral-lattice-carry-latches/reproduce_p8.py 20000
 ```
 
-The command runs both independent arithmetic implementations, checks matching full-number SHA-256 fingerprints, runs a deliberate expected-root corruption control and positive `56 -> 121` palindrome control, checks the carry conversion, and asserts the expected finite 20k endpoint. A 100-step smoke control is `python3 calculation/new_structures/bands/hybrid-neutral-lattice/reproduce_p8.py 100`. Exact input and 21 sampled data are in `calculation/new_structures/bands/hybrid-neutral-lattice/{p8_hybrid_data.json,p8_bigint_evidence.json}`; independent checkers are in the same agent directory, introduced in the preceding result commit. Git shell DNS prevents local repository `tools/verify.py --changed`; no Lean files and no `LEAN-VERIFIED` claim.
+The command runs both independent arithmetic implementations, checks matching full-number SHA-256 fingerprints, runs a deliberate expected-root corruption control and positive `56 -> 121` palindrome control, checks the carry conversion, and asserts the expected finite 20k endpoint. A 100-step smoke control is `python3 calculation/bands/hybrid/neutral-lattice-carry-latches/reproduce_p8.py 100`. Exact input and 21 sampled data are in `calculation/bands/hybrid/neutral-lattice-carry-latches/{p8_hybrid_data.json,p8_bigint_evidence.json}`; independent checkers are in the same agent directory, introduced in the preceding result commit. Git shell DNS prevents local repository `tools/verify.py --changed`; no Lean files and no `LEAN-VERIFIED` claim.

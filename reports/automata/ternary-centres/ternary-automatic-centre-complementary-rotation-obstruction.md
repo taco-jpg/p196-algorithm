@@ -1,6 +1,6 @@
 # Eight-step complementary-rotation obstruction for a decimal ternary automatic centre
 
-**PAPER PROOF** with a complete finite-state enumeration and independent arithmetic checks. This extends the distinct earlier result `Agent13TernaryP8PhaseReturn` from overflow word `10101010` to its complementary phase `01010101`. It is not a certificate for a decimal Lychrel number, not a general kink impossibility theorem, and is not Lean-verified.
+**PAPER PROOF** with a complete finite-state enumeration and independent arithmetic checks. This extends the distinct earlier result [`Agent13TernaryP8PhaseReturn`](ternary-automatic-centre-eight-step-return-obstruction.md) from overflow word `10101010` to its complementary phase `01010101`. It is not a certificate for a decimal Lychrel number, not a general kink impossibility theorem, and is not Lean-verified.
 
 ## Exact theorem and limits
 
@@ -31,9 +31,9 @@ Further independent checks: **3,000** ordinary big-integer digit/reverse-add cas
 From the repository root, with a C++17 compiler and Python 3, no other dependencies:
 
 ```sh
-sh calculation/decimal_frontier/ternary_p8_rotation/run.sh /tmp/agent13-ternary-p8-rotation
+sh calculation/obstructions/ternary-substitution/period8-rotated/run.sh /tmp/agent13-ternary-p8-rotation
 ```
 
-The runner compiles `p8_nfa_rotated.cpp`, runs a resumable single-process nicened exact census in 500-table shards, writes the full TSV to the specified external directory, runs `verify_rotation.py` with independent checks in fresh subprocess batches, and performs the base-9/base-13 positive controls. Source, independent checker, compact exception data, and exact commands are committed together in `calculation/decimal_frontier/ternary_p8_rotation/`. The full `python3 tools/verify.py --changed` could not run in the local environment (no checkout/Lean), so this result claims PAPER PROOF and finite exact computation, not LEAN-VERIFIED.
+The runner compiles `p8_nfa_rotated.cpp`, runs a resumable single-process nicened exact census in 500-table shards, writes the full TSV to the specified external directory, runs `verify_rotation.py` with independent checks in fresh subprocess batches, and performs the base-9/base-13 positive controls. Source, independent checker, compact exception data, and exact commands are committed together in `calculation/obstructions/ternary-substitution/period8-rotated/`. The full `python3 tools/verify.py --changed` could not run in the local environment (no checkout/Lean), so this result claims PAPER PROOF and finite exact computation, not LEAN-VERIFIED.
 
 **No claim that a decimal Lychrel integer exists or cannot exist is made.**

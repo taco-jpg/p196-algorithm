@@ -36,7 +36,7 @@ equals this construction; its length and phase/value bounds are also checked.
 ## Actual phase151 and phase152
 
 The imported
-[`N76MovingCutPorts`](../seam-period-76/moving-cut-controls/actual-moving-cut-ports.md) theorem `accepted_odd_cut`
+[`N76MovingCutPorts`](../seam-period-76/moving-cut-ports.md) theorem `accepted_odd_cut`
 uses two consecutive original local edges. Its low exits and successor
 terminal are consequences of actual whole-source normalization. The current
 package applies that existing theorem without repeating its scalar
@@ -97,7 +97,7 @@ completed **ALL CHECKS PASSED**: one build, one fresh official independent
 kernel replay, and six permitted-axiom endpoint audits. It used63.009 seconds,
 44.691 CPU seconds, and 469452KiB peak child RSS on one CPU with an8GiB limit.
 The module is
-[`N152OddTails.lean`](../../../lean/P196/SeamPeriod152/OddTerminalCoefficients.lean).
+[`N152OddTails.lean`](../../../lean/P196/Boundaries/Seam152/OddTails/N152OddTails.lean).
 
 No solver was run for this result. The equalities leave the remaining
 coefficients, complete physical compatibility, and return construction

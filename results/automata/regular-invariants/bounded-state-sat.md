@@ -12,5 +12,5 @@ format to a DFA is claimed; a safe regular invariant covering a particular famil
 Calibration: the template languages of the known certificates have roughly 25 (base 26), 170 (base 11) and several hundred
 states (bases 9, 17) [estimate, not minimal sizes]; the direct search does not reach that (base 3: k = 10 direct SAT 12 min and
 k = 12 CEGIS about 30 min unfinished), so this is a sound general synthesizer/checker, not a decimal certificate. Not claimed: any bound beyond the stated k; anything about 196.
-Code: `calculation/dfa_invariant/` (README.md; `python3 test_folded.py`, `python3 synth.py 10 4`, `python3 cegis.py 2 1 7`,
+Code: `calculation/automata/folded-invariant-synthesis/` (README.md; `python3 test_folded.py`, `python3 synth.py 10 4`, `python3 cegis.py 2 1 7`,
 `python3 check.py models/cegis_b2_k7.json 16`).

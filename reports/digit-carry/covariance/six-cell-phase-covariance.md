@@ -29,7 +29,7 @@ The Boolean zeta transform from six-cell mask indicator functions to all square-
 
 From repository root (C++17 standard library only; generated witness files in /tmp):
 
-    D=calculation/decimal_frontier/lattice_kinks/six-cell-phase-covariance
+    D=calculation/digit-carry/physical-carry-invariants/six-cell-covariance
     mkdir -p /tmp/agent3_six_witness
     c++ -O3 -std=c++17 "$D/primary.cpp" -o /tmp/agent3_six_primary
     /tmp/agent3_six_primary /tmp/agent3_six_witness "$D"

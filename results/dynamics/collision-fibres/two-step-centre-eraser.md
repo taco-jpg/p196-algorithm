@@ -5,5 +5,5 @@
 - **PAPER PROOF with AgentW07UniformBackwardFibres:** q>=300 guarantees nonpalindromic states t=0..20000 for this enlarged family; t0 has odd exterior coefficient17; both first-successor pairwords agree; t>=2 are the identical certified ordinary integer.
 - **COMPUTED:** q300 mutated-centre direct decimal-digit replay for 20,000 steps: zero palindromes, all phase-eight 39-coefficient caps, at least 72 complete phase-20 bands at all 20,001 states, 10,000 length overflows, final 22,078 digits, FNV64 10989435956851471335.
 - Independent GMP 20,000-step modified-centre q300 replay agrees. Python ordinary-bigint + inverse-decoder controls q=0..100,300,301; centre-5 negative control rejects step-2 merger.
-- Source/tests: calculation/new_structures/dynamics/backward-fibres-and-carry-erasers/; reproduce: sh calculation/new_structures/dynamics/backward-fibres-and-carry-erasers/two_step_run.sh (C++17/GMP). Proof: reports/AgentW07TwoStepCentreEraser.md.
+- Source/tests: calculation/dynamics/preimages/two-step-centre-erasers/; reproduce: sh calculation/dynamics/preimages/two-step-centre-erasers/two_step_run.sh (C++17/GMP). Proof: reports/dynamics/collision-fibres/two-step-centre-eraser.md.
 - **UNDECIDED:** any fixed-seed infinite base-10 orbit or a Lychrel certificate; no result about 196. Finite centre eraser, not a recurrent band.

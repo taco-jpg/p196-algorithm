@@ -1,0 +1,15 @@
+function build(I){
+const H=new Function(I.hash_helper+";return{utf8,sha256,gitBlob};")(),P=new Function(I.parser+";return{decl};")();
+const pin=s=>{const b=H.utf8(s);return{git_blob:H.gitBlob(b),bytes:b.length,sha256:H.sha256(b)};};
+const p=P.decl(I.parent.source.raw,"theorem "+I.parent.endpoint);
+if(p.header.split(I.sourceOldPal).length!==2||I.parent.audit.raw.split(I.auditOldPal).length!==2)throw Error("Nonunique Pal occurrence");
+const header=p.header.replace("theorem "+I.parent.endpoint,"theorem "+I.endpoint).replace(I.sourceOldPal,I.sourceNewPal);
+const source=I.imports.map(x=>"import "+x).join("\n")+"\n\n/-! SOURCE_ONLY_UNCOMPILED. SAME F16eight/F17ten history retains both M phases and the following all-nine older row. -/\n"+I.settings+"\nnamespace "+I.module+"\n\n"+I.donor.literal_helpers+header+" := "+I.proof+"\n\n#print axioms "+I.endpoint+"\nend "+I.module+"\n";
+const oldfq=I.parent.module+"."+I.parent.endpoint,newfq=I.module+"."+I.endpoint;
+const audit=I.parent.audit.raw.replace("import "+I.parent.module+"\n","import "+I.module+"\n").split(oldfq).join(newfq).replace(I.auditOldPal,I.auditNewPal);
+const d=P.decl(source,"theorem "+I.endpoint),a=P.decl(audit,"example");if(d.names.length!==24)throw Error("Original24");
+const metadata=JSON.stringify({schema:"p196-following-nine-actual24-endpoints-v1",status:I.status,module:I.module,endpoints:[{name:I.endpoint,arity:24,arguments:d.names,complete_type:"∀ "+d.domain+", "+d.result,expanded_audit_type:a.result}],source:pin(source),audit:pin(audit),dependencies:{parent:I.parent.source.pin,point:I.point.source.pin,old32:I.old32.source.pin},native:0},null,2)+"\n";
+const ledger=JSON.stringify({schema:"p196-following-nine-actual24-ledger-v1",status:I.status,domain:d.domain,same_witnesses:["j","k","m","w","J","K","N","Q","matchedStop"],extra:I.extra,paths:I.paths,application:{endpoint:I.point.module+"."+I.point.endpoint,arity:31,index:17},internal_room:["Retained16≤N plus F2thirteen/F14two excludesN16.","F2thirteen/F15ten excludesN17.","The retained F17ten and F1sixteen excludeN18 at SAME width19.","Thus18<N, without an additional caller or future guard."],inlet:{M16:18,lowM17:1,backM16:1,K17:15,lowKJCB18:"1100",backKJCB18:"0011"},conclusion:"Both current M17six/fifteen and following M18three/twelve phases remain; K/J/C/B/F18 are allnine, with exact low19/reflected19 ports. ReflectedM19 is not fixed.",full_parent_retained:true,new_actual_premises:[],new_future_guards:[],authority:{parent:I.parent.authority,point:I.point.authority,old32:I.old32.authority},native:0},null,2)+"\n";
+const inverse=JSON.stringify({schema:"p196-following-nine-actual24-inverse-v1",parent_source:I.parent.source.pin,parent_audit:I.parent.audit.pin,current_source:pin(source),current_audit:pin(audit),source_header:{old:p.header,new:d.header},pal_change:{source_old:I.sourceOldPal,source_new:I.sourceNewPal,audit_old:I.auditOldPal,audit_new:I.auditNewPal},source_helpers:pin(I.donor.literal_helpers),proof:pin(I.proof),native:0},null,2)+"\n";
+return Object.fromEntries(Object.entries({source,audit,metadata,ledger,inverse}).map(([k,raw])=>[k,{raw,pin:pin(raw)}]));
+}

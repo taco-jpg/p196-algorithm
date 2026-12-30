@@ -1,12 +1,12 @@
-> Historical research checkpoint. Mathematical statements below retain their original scope and evidence. Agent assignments, issue-routing instructions, priorities, and statements of what was then missing are dated snapshots. Consult [current open problems](../../../OPEN_PROBLEMS.md), the [research overview](../../CURRENT_STATE.md), and the [checkpoint reconciliation](../../CHECKPOINTS.md) before resuming work.
+> Historical research checkpoint. Mathematical statements below retain their original scope and evidence. Agent assignments, issue-routing instructions, priorities, and statements of what was then missing are dated snapshots. Consult [current open problems](../../OPEN_PROBLEMS.md), the [research overview](../../CURRENT_STATE.md), and the [checkpoint reconciliation](../../CHECKPOINTS.md) before resuming work.
 
 # T02: literature tools for the decimal repair interface
 
-**Scope, 2026-10-28.** This is a focused literature-to-tool transfer, not a claimed base-10 Lychrel number. Code is in calculation/new_structures/T02/port_contract.py and the scoped result is results/T02FullBandPortCriterion.md. Finite-horizon survival is deliberately not used as evidence of an infinite orbit.
+**Scope, 2026-10-28.** This is a focused literature-to-tool transfer, not a claimed base-10 Lychrel number. Code is in calculation/boundaries/p8-m20/full-band-port-contract/port_contract.py and the scoped result is results/boundaries/ports/p8m20-full-band-criterion.md. Finite-horizon survival is deliberately not used as evidence of an infinite orbit.
 
 ## What needs proving
 
-For the rooted decimal period-8, spatial-period-20 exterior in calculation/new_structures/agent-N10/phase.json, a word has palindromic pair coefficients B_t W_t^k C_t reverse(W_t^k) reverse(B_t), with k symbolic. The missing **all-time** lemma is a physically realizable, closed seam/centre transition that never spends the band budget and excludes every palindrome. Existing finite gliders lose the guard. A practical proof requires an exact transition relation for all k, a safe phase-indexed inductive language, and a *canonical decimal seed* in that language.
+For the rooted decimal period-8, spatial-period-20 exterior in calculation/bands/periodic/period8-quotient-shield-pumping/phase.json, a word has palindromic pair coefficients B_t W_t^k C_t reverse(W_t^k) reverse(B_t), with k symbolic. The missing **all-time** lemma is a physically realizable, closed seam/centre transition that never spends the band budget and excludes every palindrome. Existing finite gliders lose the guard. A practical proof requires an exact transition relation for all k, a safe phase-indexed inductive language, and a *canonical decimal seed* in that language.
 
 ## Carry automata and Walnut-style predicates
 
@@ -47,7 +47,7 @@ The low output digit is (x+l) mod 10, the upper output digit is (x+r') mod 10. W
 
 This is an **if and only if** all-width one-step carry-port criterion, not merely a sufficient worst-case erosion bound. The forbidden carry causes *exactly one* output mismatch, in the final coefficient of the full protected prefix. Thus the exact zero-loss interface demand for successive phase transitions is u_1=u_3=1 and u_5=u_7=0. The initial B/W prefixes already have odd pair coefficients, so full-band preservation plus dynamic realization of the port for all phases would preserve a nonpalindrome witness.
 
-The code independently reconstructs canonical decimal integers, applies actual arbitrary-precision Python integer reverse-and-add, and compares 5,600 one-step outputs at widths k=1,2,3,5,8 and randomly varied palindromic centres. Both seam carry classes occur in every phase. These finite real-integer tests validate implementation; the universal-k claim rests **only** on the two-state transfer fixed-point proof. Reproduce with python3 calculation/new_structures/T02/port_contract.py.
+The code independently reconstructs canonical decimal integers, applies actual arbitrary-precision Python integer reverse-and-add, and compares 5,600 one-step outputs at widths k=1,2,3,5,8 and randomly varied palindromic centres. Both seam carry classes occur in every phase. These finite real-integer tests validate implementation; the universal-k claim rests **only** on the two-state transfer fixed-point proof. Reproduce with python3 calculation/boundaries/p8-m20/full-band-port-contract/port_contract.py.
 
 **Exact unresolved lemma:** produce a nonempty, canonical-integer-rooted centre-language cycle that enforces u_1=u_3=1 and u_5=u_7=0 at *every* eight-phase repetition (or a certified alternative collision that restores a lost full W block), while maintaining k>=1. No such cycle has been found in T02. A nonzero positive-gain repaired cycle plus all-phase nonpalindrome guards, not another long trajectory, is required for an ALERT.
 

@@ -1,10 +1,10 @@
 # Least cycle periods: completion of the affine and permutation proof maps
 
-**LEAN-VERIFIED.** Sources: `reports/REPORT_215.md`, Section 6, equations (35)–(36) and the preceding choice of the least common multiple; `reports/REPORT_205.md`, Theorem C.1, equations (C2)–(C3). The five new modules and 27 endpoints are registered under `PaperLeastCyclePeriods`.
+**LEAN-VERIFIED.** Sources: `reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md`, Section 6, equations (35)–(36) and the preceding choice of the least common multiple; `reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md`, Theorem C.1, equations (C2)–(C3). The five new modules and 27 endpoints are registered under `PaperLeastCyclePeriods`.
 
 ## The exact previously missing statement
 
-`PaperAffineDynamics` proved the general conserved-matrix graph theorem, genuine matrix periodicity for any positive common cycle period, and the full affine finite-guard criterion. Its automatically chosen period was a product of selected return periods. `PaperPermutationReturns` proved the full zero-transient permutation phase, growth, and ordinary-return results, including least individual cycle lengths, but also used an arbitrary common order when constructing a period automatically.
+[`PaperAffineDynamics`](conserved-graph-and-finite-guards.md) proved the general conserved-matrix graph theorem, genuine matrix periodicity for any positive common cycle period, and the full affine finite-guard criterion. Its automatically chosen period was a product of selected return periods. [`PaperPermutationReturns`](permutation-phases-guards-and-cycle-drifts.md) proved the full zero-transient permutation phase, growth, and ordinary-return results, including least individual cycle lengths, but also used an arbitrary common order when constructing a period automatically.
 
 This package closes that specific gap. It proves the literal least-common-multiple choice in REPORT215 and the genuine global permutation order in REPORT205. The earlier structural, drift, and ordinary-return theorems are imported and reused, rather than replaced by new recurrences.
 

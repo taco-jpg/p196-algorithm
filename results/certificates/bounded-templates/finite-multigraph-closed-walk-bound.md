@@ -10,4 +10,4 @@ Actual traversal counts supply all vertex-incidence equations; the reconstructed
 A proved maximal-trail/splicing argument produces an actual Euler walk that is a permutation of all copies, with no connectivity or Euler witness assumed.
 Nonnegative, specified-positive, some-positive and all-positive totals are covered, including zero-coordinate and zero-weight-bound cases.
 No larger replacement cutoff, Theorem201.5 finite search/threshold claim, concrete decimal certificate or196 conclusion is asserted here.
-Lean: `lean/P196/TemplateCertificates/ClosedWalkBound/`; registry: `lean/registry.d/PaperClosedWalkBound.json`; [proof coverage](../../../reports/certificates/bounded-templates/finite-multigraph-closed-walk-bound.md).
+Lean: `lean/P196/Certificates/Graphs/ClosedWalkBound/`; registry: `lean/registry.d/certificates/graphs/closed-walk-bound/ClosedWalkBound.json`; [proof coverage](../../../reports/certificates/bounded-templates/finite-multigraph-closed-walk-bound.md).

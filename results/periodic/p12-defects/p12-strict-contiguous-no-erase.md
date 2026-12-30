@@ -9,7 +9,7 @@ All nine spatial residues and all widths have zero accepting paths
 in the exhaustive 36-state carry graph; positive collisions requiring an
 unchanged internal site remain possible. Both input parities tested.
 Reproduce (Python3 stdlib, no cap):
-`python3 calculation/decimal_frontier/lattice_kinks/strict_contiguous_gamma0/run_checks.py`
+`python3 calculation/digit-carry/contiguous-nongrowth-carries/run_checks.py`
 Source, lattice snapshot, 81-root counts, independent checker:
-`calculation/decimal_frontier/lattice_kinks/strict_contiguous_gamma0/`.
+`calculation/digit-carry/contiguous-nongrowth-carries/`.
 No K1 centre nonexistence, multistep no-go, decimal certificate or 196 claim.

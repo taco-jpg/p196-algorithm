@@ -28,9 +28,9 @@ When m is even, b²-1 divides b^m-1, hence the number of valid z is gcd(M,b²-1)
 
 For b=10, m=48 and M=99, the weights are q[i]=10^i z, with 99 choices of z. By CRT, this carries precisely the familiar sum modulo 9 (10=1) and alternating sum modulo 11 (10=-1); there is no additional independent carry-free linear residue. For overflow word 10101010 the multiplier over eight steps is 2^4 11^4 = 22 (mod 99), and over 192 steps it is 22^96 = 55 (mod 99). A *cyclic-bulk charge* closing after 192 steps must therefore satisfy 54Q=0 (mod 99), or Q=0 (mod 11).
 
-Direct checking of calculation/decimal_frontier/lattice_kinks/data/lat2.txt finds zero charge modulo 99 on every one of the eight 48-cell rows. The ascending and reconstructed descending carry chains satisfy every one of the 384 bulk updates. Thus no all-width centre obstruction follows from this fully classified family of linear carry-eliminating charges.
+Direct checking of calculation/boundaries/periodic-lattice-centres/data/lat2.txt finds zero charge modulo 99 on every one of the eight 48-cell rows. The ascending and reconstructed descending carry chains satisfy every one of the 384 bulk updates. Thus no all-width centre obstruction follows from this fully classified family of linear carry-eliminating charges.
 
 **Not claimed:** The classification does not rule out nonlinear charges, spatially varying boundary terms, use of actual correlated carry bits, time-dependent weight families, wider centres, or a decimal certificate. In particular it is not an exclusion of any width. The PAPER PROOF is independent of the auxiliary COMPUTED tests, and is not Lean-verified.
 
 Reproduction (standard library only):
-    python3 calculation/decimal_frontier/lattice_kinks/code/charge_invariants.py
+    python3 calculation/digit-carry/physical-carry-invariants/source-flux/charge_invariants.py

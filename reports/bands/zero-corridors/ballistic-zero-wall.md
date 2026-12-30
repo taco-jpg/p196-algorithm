@@ -34,7 +34,7 @@ The constructive next search is a boundary gate that **adds zero cells** (a nega
 ## Reproduction
 
 ~~~sh
-bash calculation/new_structures/bands/carry-shadow-zero-walls/wall_reproduce.sh
+bash calculation/dynamics/moving-fronts/zero-domain-carry-shadows/wall_reproduce.sh
 ~~~
 
 This builds both independent C++17 sources, checks 74,927 ordinary decimal iterates, every moving wall transition and all stored compact controls; no external data, binary archive, or web access is used. The source files are bubble_lifetime.cpp (little-endian digit-vector arithmetic), wall_independent.cpp (MSB-first decimal-string addition), and expected_wall.json.

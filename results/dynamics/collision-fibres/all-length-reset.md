@@ -4,6 +4,6 @@
 - Full proof: only four output digits differ, +1,-1,+1,-1, at two symmetric pairs in the n+1-digit result.
 - Decimal p8/m20 corollary: A=B++W^k, T=W^j++[C]++reverse(W^j), all k,j>=0,L>=1, C even 0..18. **PAPER PROOF sharp iff:** reset exactly when j>=1 or C>=10.
 - **COMPUTED controls:** 22,000 bounded cases, 300 large random cases, 30 independent BIGINT pairs, 7,250 randomized all-base cases (bases 2..30).
-- Reproduce under calculation/new_structures/dynamics/regular-carry-erasure-and-resets/: reset_all_lengths.py and generic_reset_control.py.
-- Complete theorem, proof, and limitations: reports/AgentW06AllLengthReset.md.
+- Reproduce under calculation/automata/synchronizing/regular-carry-erasure/: reset_all_lengths.py and generic_reset_control.py.
+- Complete theorem, proof, and limitations: reports/dynamics/collision-fibres/all-length-reset.md.
 - Neither Lean-verified nor a decimal Lychrel/infinite-palindrome-avoidance certificate.

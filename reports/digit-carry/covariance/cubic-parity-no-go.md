@@ -33,8 +33,8 @@ rank_witness.json contains 232 distinct tags (t,j,s,u) selected deterministicall
 
 From repository root run, in order:
 
-    python3 calculation/decimal_frontier/lattice_kinks/cubic-local-parity/generate.py
-    python3 calculation/decimal_frontier/lattice_kinks/cubic-local-parity/verify.py
-    python3 calculation/decimal_frontier/lattice_kinks/cubic-local-parity/independent_check.py
+    python3 calculation/digit-carry/physical-carry-invariants/cubic-parity/generate.py
+    python3 calculation/digit-carry/physical-carry-invariants/cubic-parity/verify.py
+    python3 calculation/digit-carry/physical-carry-invariants/cubic-parity/independent_check.py
 
 The primary verifier additionally tests 10,000 random 48-cell cyclic words and 8,000 covariance equations; the independent checker performs 10,000 separate digit-normalization/carry-run controls. These random tests are supplementary; the 232-row rank certificate and 1,444-edge coboundary certificate are exhaustive and sufficient. No arbitrary finite centre, boundary source, nonlocal charge, degree>=4 polynomial, nonlinear centre transfer, actual integer orbit or base-10 Lychrel number is decided. This is PAPER PROOF, not LEAN-VERIFIED.

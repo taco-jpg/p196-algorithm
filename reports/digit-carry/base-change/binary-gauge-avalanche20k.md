@@ -4,7 +4,7 @@
 > **Coverage cross-reference:** Mapped subsets and supporting results: [PaperCarryBaseChange](../../../lean/registry.d/PaperCarryBaseChange.json). See the [statement-level coverage evidence](../../../docs/FORMALIZATION_BACKLOG.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
-**Current coverage.** Section 1's exact carry-coboundary formula, all-length carry history, final carry, canonical input scaling and ordinary one-step numeric bridge are formalized in [PaperCarryBaseChange](../../../lean/registry.d/PaperCarryBaseChange.json); see the scoped [paper-proof coverage audit](../../verification/paper-statement-coverage.md). The affine run-length checker semantics retain **PAPER PROOF** status, and the concrete 20,000-step run and independent controls are **COMPUTED**. No infinite decimal Lychrel certificate is claimed. The paper argument below is preserved, with the `k=1` caveat made explicit.
+**Current coverage.** Section 1's exact carry-coboundary formula, all-length carry history, final carry, canonical input scaling and ordinary one-step numeric bridge are formalized in [PaperCarryBaseChange](../../../lean/registry.d/PaperCarryBaseChange.json); see the scoped [paper-proof coverage audit](../../verification/paper-coverage/source-inventory-and-conversion-coverage.md). The affine run-length checker semantics retain **PAPER PROOF** status, and the concrete 20,000-step run and independent controls are **COMPUTED**. No infinite decimal Lychrel certificate is claimed. The paper argument below is preserved, with the `k=1` caveat made explicit.
 
 ## 1. A carry-preserving but *not* digit-preserving base change
 
@@ -18,7 +18,7 @@ Indeed `kq+c < B` in the first branch, `kq+c = B-1+c` in the second, and `B <= k
 
 `E_i = k*e_i + (k-1)*(c_{i+1}-c_i)`.
 
-Both output lengths are `L+c_L`. When `c_L=1`, both arithmetic outputs append the *same digit 1*, which is **not** multiplied by `k`. Thus this is a carry coboundary, not a conjugacy of complete orbits; for `k>1`, the delta term vanishes exactly at columns where the carry bit is constant; for `k=1`, it vanishes at every column, regardless of carry changes. This exact derivative suggests a search representation with a carried binary base word and sparse signed `±(k-1)` shocks at carry transitions. Direct literal binary-digit substitution fails, as documented earlier in [uniform codeblock obstructions paper](../../obstructions/binary-embedding/uniform-codeblock-obstructions-paper.md) and [exact carries and decimal obstruction paper](../../nondecimal/seal-families/exact-carries-and-decimal-obstruction-paper.md); this construction does **not** claim to evade those literal-code obstructions by an infinite embedding.
+Both output lengths are `L+c_L`. When `c_L=1`, both arithmetic outputs append the *same digit 1*, which is **not** multiplied by `k`. Thus this is a carry coboundary, not a conjugacy of complete orbits; for `k>1`, the delta term vanishes exactly at columns where the carry bit is constant; for `k=1`, it vanishes at every column, regardless of carry changes. This exact derivative suggests a search representation with a carried binary base word and sparse signed `±(k-1)` shocks at carry transitions. Direct literal binary-digit substitution fails, as documented earlier in `reports/obstructions/binary-embedding/uniform-codeblock-obstructions-paper.md` and `reports/nondecimal/seal-families/exact-carries-and-decimal-obstruction-paper.md`; this construction does **not** claim to evade those literal-code obstructions by an infinite embedding.
 
 For `b=2,k=9,B=10`, start with the known binary-family word `W_r=10(1^r)01(0^r)` (`r>=2`) and apply the digit lift: `N_r=90(9^r)09(0^r)`. The first binary carry word changes from 0 to 1 at column `r` and back from 1 to 0 at column `2r+2` (low-first indices). Exactly those two columns generate the `+8` and `-8` changes in the first lifted decimal successor relative to nine times the binary output digits. A localized first-step deviation does not imply that the decimal and binary pairword dynamics will remain conjugate.
 
@@ -45,14 +45,14 @@ Independently, `lift_replay.cpp` constructs `r=14000` as an explicit decimal dig
 Reproduction from the repository root:
 
 ```sh
-g++ -O3 -std=c++17 calculation/new_structures/digit-carry/base-change/binary-quaternary-gauge/affine_carry.cpp -o /tmp/x28_affine
+g++ -O3 -std=c++17 calculation/dynamics/coalescence/binary-quaternary-gauge-shocks/affine_carry.cpp -o /tmp/x28_affine
 /tmp/x28_affine 14000 20000
-python3 calculation/new_structures/digit-carry/base-change/binary-quaternary-gauge/carry_gauge.py 25000
-g++ -O3 -std=c++17 calculation/new_structures/digit-carry/base-change/binary-quaternary-gauge/lift_replay.cpp -lgmpxx -lgmp -o /tmp/x28_replay
+python3 calculation/dynamics/coalescence/binary-quaternary-gauge-shocks/carry_gauge.py 25000
+g++ -O3 -std=c++17 calculation/dynamics/coalescence/binary-quaternary-gauge-shocks/lift_replay.cpp -lgmpxx -lgmp -o /tmp/x28_replay
 /tmp/x28_replay 14000 20000
 ```
 
-Compact logs: `calculation/new_structures/digit-carry/base-change/binary-quaternary-gauge/affine_14000_20000.txt` and `calculation/new_structures/digit-carry/base-change/binary-quaternary-gauge/replay_14000_20000.txt`. They are **not** full orbit traces or evidence of infinite survival.
+Compact logs: `calculation/dynamics/coalescence/binary-quaternary-gauge-shocks/affine_14000_20000.txt` and `calculation/dynamics/coalescence/binary-quaternary-gauge-shocks/replay_14000_20000.txt`. They are **not** full orbit traces or evidence of infinite survival.
 
 ## 4. What breaks, and a structural next construction
 

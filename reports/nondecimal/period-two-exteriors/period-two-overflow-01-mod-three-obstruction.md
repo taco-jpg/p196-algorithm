@@ -54,7 +54,7 @@ rotation of the temporal overflow word gives the equivalent `g=10` result.
 
 ## Exact finite checks (not the proof)
 
-Run `python3 calculation/decimal_frontier/lattice_formats/code/period2_overflow01_mod3_check.py`.
+Run `python3 calculation/periodic/clock01-root-families/g01_mod3_check.py`.
 The independent digit-level enumerator checks every legal transition
 from every one-carry cut state (plus the root) for bases
 `b=4,7,...,100`: 13,860 edge checks, no violation, and the two

@@ -6,7 +6,7 @@ The original N228 acceptance predicate plus `Width18 Q` implies 114 necessary mo
 
 ## Physical premises and lap boundaries
 
-The only physical premises are `N228Construction.First228 Q` and `N228Construction.Width18 Q`, from [`N228CycleLift`](cycle-lift-scalar-compatibility.md). `First228` checks the original absolute-phase edge
+The only physical premises are `N228Construction.First228 Q` and `N228Construction.Width18 Q`, from [`N228CycleLift`](three-lap-cycle-lift.md). `First228` checks the original absolute-phase edge
 
 ```lean
 N76CycleLift.localEdge t (Q (t % 228)) (Q ((t + 1) % 228))

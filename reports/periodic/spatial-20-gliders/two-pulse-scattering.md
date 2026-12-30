@@ -4,7 +4,7 @@
 
 ## Four explicit seeds and four actual orbits
 
-The root is the first reachable period-8, period-20 decimal pair-coefficient lattice in `calculation/decimal_frontier/lattice_formats/p8_scc.txt`. Source files embed its 39 root coefficients and 20 cyclic coefficients, so all seeds are generated reproducibly with no repository external input. Let `P_j` be the (palindromic) paired-digit sum at least-significant-first index j. Each coefficient q is lifted to real decimal digits `(min(q,9),q-min(q,9))`, with reflected digit placement, yielding four positive initial integers, each 10400 decimal digits:
+The root is the first reachable period-8, period-20 decimal pair-coefficient lattice in `calculation/periodic/lattice-formats/p8_scc.txt`. Source files embed its 39 root coefficients and 20 cyclic coefficients, so all seeds are generated reproducibly with no repository external input. Let `P_j` be the (palindromic) paired-digit sum at least-significant-first index j. Each coefficient q is lifted to real decimal digits `(min(q,9),q-min(q,9))`, with reflected digit placement, yielding four positive initial integers, each 10400 decimal digits:
 
 * A: base seed, with clean lattice path+cyclic bulk.
 * B: perturb j in [1800,1849], replacing q by `(7*j+11)%19`; all other q unchanged.
@@ -34,7 +34,7 @@ Beyond first emergence, the daughter set need not form a stable coherent glider:
 To reproduce the entire result with Python 3.11+ and a C++17 compiler:
 
 ```sh
-bash calculation/new_structures/periodic/spatial-twenty-gliders/pulse_train_run.sh
+bash calculation/dynamics/moving-fronts/sheared88-carry-tiles/pulse_train_run.sh
 ```
 
 It prints `AGENT_N13_PULSE_TRAIN_INTERFERENCE_PASS` only after the 4000-step primary, full positive milestones, keyframe-byte comparison and the 901-step independent native-integer control pass.

@@ -11,5 +11,5 @@ The 24 witnesses match the previous single-site table; the new result
 is that the other three starts are impossible at ANY finite bulk width.
 This excludes neither centre-reaching/exterior perturbations nor
 periodic centres, decimal certificates, or the orbit of 196.
-Proof: [p12 overflow transfer](../../../reports/periodic/p12-defects/p12-overflow-transfer.md).
-Reproduce: `python3 calculation/decimal_frontier/lattice_kinks/code/k2_overflow_transfer.py`.
+Proof: `reports/periodic/p12-defects/p12-overflow-transfer.md`.
+Reproduce: `python3 calculation/boundaries/period12-two-sided-transfer/k2_overflow_transfer.py`.

@@ -24,10 +24,10 @@ At transition 233 (t=232, zero-based), the w1 high-side carry becomes 0 rather t
 
 ## Reproduction (no third-party packages)
 Run from repo root:
-- python3 calculation/new_structures/certificates/multiple-carry-loop-slots/paired_pump.py
-- python3 calculation/new_structures/certificates/multiple-carry-loop-slots/paired_pump.py --mode survey --k 240 --steps 300
-- python3 calculation/new_structures/certificates/multiple-carry-loop-slots/paired_pump.py --mode seed --k 240 > /tmp/n28.seed
-- g++ -O3 -std=c++17 calculation/new_structures/certificates/multiple-carry-loop-slots/replay_int.cpp -o /tmp/n28_replay
+- python3 calculation/dynamics/coalescence/paired-insertion-and-carry-gauge/paired_pump.py
+- python3 calculation/dynamics/coalescence/paired-insertion-and-carry-gauge/paired_pump.py --mode survey --k 240 --steps 300
+- python3 calculation/dynamics/coalescence/paired-insertion-and-carry-gauge/paired_pump.py --mode seed --k 240 > /tmp/n28.seed
+- g++ -O3 -std=c++17 calculation/dynamics/coalescence/paired-insertion-and-carry-gauge/replay_int.cpp -o /tmp/n28_replay
 - /tmp/n28_replay /tmp/n28.seed 20000
 
 Python bigint checks: 5 distinct independent count increments, 233 states each, **1165** pairword equalities and nonpalindrome checks, through t=232. Independent C++ digit-list orbit: 20,000 steps with no palindrome for k=(240,240,240), |N_20000|=10188 digits; FNV64 7968309113495131358, carry-induced length increases 8259. The 20,000-step replay is only a *finite observation*: the parametric pairword contract was not certified beyond t=231->232. Checks in data.json. The Lean proof path is to encode normalize_insert_loop, pairs_insert_sym, commute_pumps, and a decidable finite-edge checker, followed by a cycle induction.

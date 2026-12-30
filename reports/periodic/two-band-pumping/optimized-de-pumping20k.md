@@ -28,6 +28,6 @@ The length-100 condition is locally tight at this boundary: with k=13313 the dir
 
 ## Reproduce and limits
 
-    bash calculation/new_structures/periodic/counter-synchronized-pumping/run_optimized.sh
+    bash calculation/bands/multiple/synchronized-counter-pumping/run_optimized.sh
 
 This compiles two independent engines (`bulk20k_digits.cpp`, `bulk20k_gmp.cpp`), uses GMP-only step-10000 checkpoint so no other engine bootstraps it, compares all 20,001 per-state records, verifies the SHA256 and compact data under `optimized_checkpoints.csv`, checks all 12 matrix identities and 20,000 aligned overlaps, replays both k=13314 and k=13315 and checks exact full folded-word de-pumping and odd witnesses, and confirms the adjacent k=13313 shape threshold. Requires GMP/g++, Python3, sha256sum. The finite pairword and counter claims are **not** an infinite-time certificate; bulk lengths remain erosive and a replenishing outer rewrite is still missing. No Lean claim.

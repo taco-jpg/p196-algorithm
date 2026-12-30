@@ -8,8 +8,8 @@ Independent full-decimal schoolbook arithmetic checked **ALL 20,001 full words**
 Independent full-word 20,000-step controls `(q,r)=(11985,11985)` and `(20000,-7976)` also pass, including a negative-r instance.
 Independent Python `int` reverse-add reproduces all 264 steps at `(164,165),(179,191),(212,164)` (uniform q,r>=162 initial control).
 At `q=r=200`, first actual guard failure and first integer/template mismatch both t=329, demonstrating finite-horizon exhaustion.
-Code: `calculation/new_structures/periodic/affine-packets/hierarchical-fusion/{four_sheet.py,four_sheet_fast.cpp,poly_guard.cpp,decimal_replay.cpp,reproduce.sh}`.
+Code: `calculation/certificates/polynomial-packets/affine-fusion-hierarchy/{four_sheet.py,four_sheet_fast.cpp,poly_guard.cpp,decimal_replay.cpp,reproduce.sh}`.
 Data: same directory `{four_sheet_data.json,fast_20k.csv,poly_guard.txt,replay_20k.txt,replay_wedge_20k.txt,replay_min_wedge_20k.txt,replay_collision.txt}`.
-Reproduce: `bash calculation/new_structures/periodic/affine-packets/hierarchical-fusion/reproduce.sh` (Python 3 and C++17, no dependencies).
-Proof and scope: [four sheet multi gap20000](../../../reports/periodic/affine-packets/four-sheet-multi-gap20000.md).
+Reproduce: `bash calculation/certificates/polynomial-packets/affine-fusion-hierarchy/four-sheet/reproduce.sh` (Python 3 and C++17, no dependencies).
+Proof and scope: `reports/periodic/affine-packets/four-sheet-multi-gap20000.md`.
 **NOT CLAIMED:** an infinite base-10 Lychrel orbit, a closing parameter-growth cycle, 196, or Lean verification.

@@ -6,7 +6,7 @@ A second q=350, x=1500 run t=0..3000 reproduces exactly the same stabilization t
 Independent ordinary GMP n + reverse(n) uses next-integer decimal digits to recover carries via (P_i+c_i−digit_i)/10; all three q=140, x=960 seeds agree at every pair coefficient and carry check for t=0..1792 (5379 whole-number states), with no palindromes; the four-port recurrence is exact for t=422..1000 (A) and t=497..1000 (D).
 In the joint stable interval t=497..4208, immediately preceding runs of coefficient 9 at the four ports have maximum lengths (3,1,0,3), for BOTH A and D; thus each port is locally pinned by at most four preceding coefficients (elementary carry-forcing lemma in the report).
 This is a finite **two-ended carry-interface**, not merely a moving digit pattern. The 792-step port source is NOT proven to self-generate forever; the entire packet wake grows and there is no regenerative infinite certificate.
-Reproduce: sh calculation/new_structures/periodic/mixed-clock-packets/counterpropagating-ports/run_ports.sh (requires C++17 and GMP).
-Code and fixture: calculation/new_structures/periodic/mixed-clock-packets/counterpropagating-ports/{carry_ports.cpp,carry_ports_gmp.cpp,carry_ports_expected.txt,run_ports.sh}.
-Details and exact limits: reports/AgentX25ClockedCarryPorts.md.
+Reproduce: sh calculation/dynamics/moving-fronts/mixed-clock-carry-ports/run_ports.sh (requires C++17 and GMP).
+Code and fixture: calculation/dynamics/moving-fronts/mixed-clock-carry-ports/{carry_ports.cpp,carry_ports_gmp.cpp,carry_ports_expected.txt,run_ports.sh}.
+Details and exact limits: reports/periodic/mixed-clock-packets/clocked-carry-ports.md.
 Next: finite transfer-semigroup proof that the 792-step boundary contract is stable for all pumped band lengths, then a wake-erasing collision tile.

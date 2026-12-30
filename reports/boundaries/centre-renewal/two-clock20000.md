@@ -20,13 +20,13 @@ The last shorter integer has 62165 digits, and k_20000=22749. FNV64 hashes of th
 
 ## Status and next constructive condition
 
-This is stronger than a passive large-seed no-palindrome check because every one of 20,001 complete paired states obeys a nontrivial *relational* centre-insertion law, a six-phase symbol clock, a 264-step absolute spatial drift, and an exterior phase witness. However, it is still a finite reservoir construction; its splice moving -44 per beat does not prove replenishment of the outer lattice, and a common orbit prefix is not a finite template cycle. The missing infinite certificate would need a return edge that regenerates the expended exterior while retaining the reflected centre-insertion gate, expressed through the two-counter macro-interface of reports/AgentX12TwoClockCentrePulse.md. No result about 196 is obtained.
+This is stronger than a passive large-seed no-palindrome check because every one of 20,001 complete paired states obeys a nontrivial *relational* centre-insertion law, a six-phase symbol clock, a 264-step absolute spatial drift, and an exterior phase witness. However, it is still a finite reservoir construction; its splice moving -44 per beat does not prove replenishment of the outer lattice, and a common orbit prefix is not a finite template cycle. The missing infinite certificate would need a return edge that regenerates the expended exterior while retaining the reflected centre-insertion gate, expressed through the two-counter macro-interface of reports/boundaries/centre-renewal/two-clock-centre-pulse.md. No result about 196 is obtained.
 
 ## Reproduction
 
 From the repo root:
 
-    g++ -O3 -std=c++17 calculation/new_structures/boundaries/centre-renewal/dual-clock-insertion/beat20k.cpp -o /tmp/agent_x12_20k
+    g++ -O3 -std=c++17 calculation/bands/multiple/two-clock-collision-envelope/beat20k.cpp -o /tmp/agent_x12_20k
     /tmp/agent_x12_20k 300 20000 20000
 
 A smaller positive control: `/tmp/agent_x12_20k 20 200 200` gives final hashes `cacde6f3b12578e8` and `13d0cbbde8abc632`, seed/final length 1365/1465.

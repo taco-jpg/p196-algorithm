@@ -1,0 +1,182 @@
+{
+  "schema": "p196-six-seven-four51-native-handoff-v1",
+  "status": "SOURCE_REVIEWED_NATIVE_PENDING",
+  "proposed_owner": 365,
+  "repository": "taco-jpg/p196-algorithm",
+  "research_commit": "4038d854373384028227f77f09a4055b32ec271d",
+  "modules": [
+    {
+      "module": "P196.Direct196Nongrowth.TwoThreeFourFollowingRefinement",
+      "source_path": "lean/P196/Direct196Nongrowth/TwoThreeFourFollowingRefinement.lean",
+      "audit_path": "lean/TwoThreeFourFollowingRefinementAudit.lean",
+      "source": {
+        "bytes": 11557,
+        "sha256": "87a6fe250a53e6dc6e537c99f7c53baf6df4edf716a47d60895be918685b2d59",
+        "git_blob": "74c7493734ecd7c646a6c272b694cebb699c9345",
+        "raw": "import P196.Foundations.LychrelDigitSums\n\n/-!\nSOURCE_ONLY_UNCOMPILED. New SAME-word continuation for the F16six/seven S16four cases. Two growth equations with previous A/E seven/ten or eight/eleven give D<=9 or D<=11. Nongrowing reflected100 with low00 and D<=9 is impossible; reflected101 with low001 and D<=11 forces D9/U9/R18 and correlated Q17/18. Actual original24 attachment and native verification remain separate obligations. No additional palindrome guard or older-word hypothesis occurs here.\n-/\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\nopen DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\nnamespace P196.Direct196Nongrowth.TwoThreeFourFollowingRefinement\n\nprivate theorem back_bit (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) : backCarry q L i ≤ 1 :=\n  carry_bounded q L ha.2.2.1 (L - i) (Nat.sub_le _ _)\n\n\nprivate theorem growing_balance (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hi0 : 0 < i) (hi : i < L)\n    (hGrow : carry q L = 1) :\n    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L (i - 1)) =\n      q i + q (i - 1) + carry q i + backCarry q L i := by\n  have he := next_column_overflow_interior q L i hi0 hi ha.2.2.2.1 hGrow\n  have hind : L - i + 1 = L - (i - 1) := by omega\n  rw [hind] at he\n  exact he\n\n\nprivate theorem nongrowing_balance (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hi : i < L) (hGrow : carry q L = 0) :\n    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L i) =\n      2 * q i + carry q i + backCarry q L (i + 1) := by\n  have he := next_column_no_overflow q L i hi ha.2.2.2.1 hGrow\n  have hind : L - 1 - i = L - (i + 1) := by omega\n  rw [hind] at he\n  exact he\n\n\nprivate theorem column_constraints (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hi : i<L) :\n    q i≤18 ∧ carry q i≤1 ∧ carry q (i+1)≤1 ∧\n    backCarry q L i≤1 ∧ backCarry q L (i+1)≤1 ∧\n    10*carry q (i+1)≤q i+carry q i ∧\n    q i+carry q i≤10*carry q (i+1)+9 ∧\n    10*backCarry q L i≤q i+backCarry q L (i+1) ∧\n    q i+backCarry q L (i+1)≤10*backCarry q L i+9 := by\n  have hBound := ha.2.2.1 i hi\n  have hLow := carry_bounded q L ha.2.2.1 i (by omega)\n  have hLowNext := carry_bounded q L ha.2.2.1 (i+1) (by omega)\n  have hBack := back_bit q L i ha\n  have hBackNext := back_bit q L (i+1) ha\n  have hLEq := column_equation q i\n  have hLBound := output_bounded q i\n  have hBEq := back_column_equation q L i ha.2.2.2.1 hi\n  have hBBound : backOutput q L i≤9 := output_bounded q (L-1-i)\n  omega\n\n\nprivate theorem narrow_growing_bound\n    (a e an ab p : Nat) (_hAB : ab≤1)\n    (_hLow : 10*an≤a ∧ a≤10*an+9)\n    (_hMap : e+10*an=a+p+ab) : e≤p+10 := by\n  omega\n\nprivate theorem narrow_last_seven\n    (e d en eb ebn : Nat) (_hE : e≤17)\n    (_hENext : 10*en≤e+1 ∧ e+1≤10*en+9)\n    (_hEB : eb≤1) (_hEBN : ebn≤1)\n    (_hEBack : 10*eb≤e+ebn)\n    (_hMap : d+10*(en+1)=e+11+eb) : d≤9 := by\n  omega\n\nprivate theorem narrow_last_eight\n    (e d en eb ebn : Nat) (_hE : e≤18)\n    (_hENext : 10*en≤e+1 ∧ e+1≤10*en+9)\n    (_hEB : eb≤1) (_hEBN : ebn≤1)\n    (_hEBack : 10*eb≤e+ebn)\n    (_hMap : d+10*(en+1)=e+12+eb) : d≤11 := by\n  omega\n\nprivate theorem narrow_one_zero_nine\n    (d u dn un db ub : Nat)\n    (_hD : d≤9) (_hDB : db≤1) (_hUB : ub≤1)\n    (_hDLow : 10*dn≤d ∧ d≤10*dn+9)\n    (_hULow : 10*un≤u ∧ u≤10*un+9)\n    (_hDBack : 10≤d+db) (_hUBack : u+ub≤9)\n    (_hMap : u+10*(dn+1)=2*d+db) :\n    d=9 ∧ u=9 ∧ dn=0 ∧ un=0 ∧ db=1 ∧ ub=0 := by\n  have hd : d=9 := by omega\n  have hdn : dn=0 := by omega\n  have hdb : db=1 := by omega\n  have hu : u=9 := by omega\n  have hun : un=0 := by omega\n  have hub : ub=0 := by omega\n  exact ⟨hd,hu,hdn,hun,hdb,hub⟩\n\nprivate theorem narrow_one_zero_one\n    (d u r dn un db ub rb : Nat)\n    (_hD : d≤11) (_hDB : db≤1) (_hUB : ub≤1) (_hRB : rb≤1)\n    (_hDLow : 10*dn≤d ∧ d≤10*dn+9)\n    (_hULow : 10*un≤u ∧ u≤10*un+9)\n    (_hDBack : 10≤d+db) (_hUBack : u+ub≤9)\n    (_hRBack : 10≤r+rb)\n    (_hDU : u+10*(dn+1)=2*d+db)\n    (_hUR : r+10*un=2*u+ub) :\n    d=9 ∧ u=9 ∧ r=18 ∧ dn=0 ∧ un=0 ∧ db=1 ∧ ub=0 := by\n  have hSmall : d≤9 := by\n    apply Classical.byContradiction\n    intro h\n    have hdn : dn=1 := by omega\n    have hu : u≤3 := by omega\n    have hun : un=0 := by omega\n    have hr : r≤7 := by omega\n    omega\n  have hn := narrow_one_zero_nine d u dn un db ub hSmall _hDB _hUB\n    _hDLow _hULow _hDBack _hUBack _hDU\n  have hr : r=18 := by omega\n  exact ⟨hn.1,hn.2.1,hr,hn.2.2.1,hn.2.2.2.1,hn.2.2.2.2.1,hn.2.2.2.2.2⟩\n\nprivate theorem narrow_r_eighteen_q\n    (r q rn rb : Nat) (_hR : r=18) (_hRB : rb≤1)\n    (_hRLow : 10*rn≤r+1 ∧ r+1≤10*rn+9)\n    (_hRQ : q+10*(rn+1)=2*r+1+rb) :\n    rn=1 ∧ ((q=17 ∧ rb=0) ∨ (q=18 ∧ rb=1)) := by\n  omega\n\nprivate theorem narrow_nine_r\n    (r un ub : Nat) (_hUN : un=0) (_hUB : ub=0)\n    (_hMap : r+10*un=18+ub) : r=18 := by\n  omega\n\n\ntheorem two_growing_seven_eight_following_bound\n    (a e d : Nat → Nat) (N i : Nat)\n    (ha : Admissible N a) (he : Admissible (N+1) e)\n    (hi0 : 0<i) (hi : i<N)\n    (hAG : carry a N=1) (hEG : carry e (N+1)=1)\n    (hAE : nextColumns a N i=e i) (hED : nextColumns e (N+1) i=d i)\n    (hPrev : (a (i-1)=7 ∧ e (i-1)=10) ∨\n      (a (i-1)=8 ∧ e (i-1)=11))\n    (hLow : carry a i=0 ∧ carry e i=1)\n    (hBackPrev : backCarry a N (i-1)=0 ∧ backCarry e (N+1) (i-1)=1) :\n    (a (i-1)=7 ∧ e (i-1)=10 ∧ d i≤9) ∨\n    (a (i-1)=8 ∧ e (i-1)=11 ∧ d i≤11) := by\n  have hEi : i<N+1 := Nat.lt_trans hi (Nat.lt_succ_self N)\n  have hAC := column_constraints a N i ha hi\n  have hEC := column_constraints e (N+1) i he hEi\n  have hAM := growing_balance a N i ha hi0 hi hAG\n  rw [hAE] at hAM\n  have hEM := growing_balance e (N+1) i he hi0 hEi hEG\n  rw [hED] at hEM\n  have hALow : 10*carry a (i+1)≤a i ∧ a i≤10*carry a (i+1)+9 := by\n    simpa only [hLow.1,Nat.add_zero] using\n      And.intro hAC.2.2.2.2.2.1 hAC.2.2.2.2.2.2.1\n  have hELow : 10*carry e (i+1)≤e i+1 ∧ e i+1≤10*carry e (i+1)+9 := by\n    simpa only [hLow.2] using\n      And.intro hEC.2.2.2.2.2.1 hEC.2.2.2.2.2.2.1\n  rcases hPrev with hSeven | hEight\n  · have hAEq : e i+10*carry a (i+1)=a i+7+backCarry a N i := by\n      simpa only [hSeven.1,hLow.1,hBackPrev.1,Nat.add_zero] using hAM\n    have hEBound := narrow_growing_bound (a i) (e i) (carry a (i+1))\n      (backCarry a N i) 7 hAC.2.2.2.1 hALow hAEq\n    have hEDq : d i+10*(carry e (i+1)+1)=e i+11+backCarry e (N+1) i := by\n      simpa only [hSeven.2,hLow.2,hBackPrev.2] using hEM\n    have hDBound := narrow_last_seven (e i) (d i) (carry e (i+1))\n      (backCarry e (N+1) i) (backCarry e (N+1) (i+1)) hEBound hELow\n      hEC.2.2.2.1 hEC.2.2.2.2.1 hEC.2.2.2.2.2.2.2.1 hEDq\n    exact Or.inl ⟨hSeven.1,hSeven.2,hDBound⟩\n  · have hAEq : e i+10*carry a (i+1)=a i+8+backCarry a N i := by\n      simpa only [hEight.1,hLow.1,hBackPrev.1,Nat.add_zero] using hAM\n    have hEBound := narrow_growing_bound (a i) (e i) (carry a (i+1))\n      (backCarry a N i) 8 hAC.2.2.2.1 hALow hAEq\n    have hEDq : d i+10*(carry e (i+1)+1)=e i+12+backCarry e (N+1) i := by\n      simpa only [hEight.2,hLow.2,hBackPrev.2] using hEM\n    have hDBound := narrow_last_eight (e i) (d i) (carry e (i+1))\n      (backCarry e (N+1) i) (backCarry e (N+1) (i+1)) hEBound hELow\n      hEC.2.2.2.1 hEC.2.2.2.2.1 hEC.2.2.2.2.2.2.2.1 hEDq\n    exact Or.inr ⟨hEight.1,hEight.2,hDBound⟩\n\n\ntheorem bounded_one_zero_zero_impossible\n    (d u r : Nat → Nat) (N i : Nat)\n    (hd : Admissible N d) (hu : Admissible N u) (hr : Admissible N r)\n    (hi : i<N) (hDNG : carry d N=0) (hUNG : carry u N=0)\n    (hDU : nextColumns d N i=u i) (hUR : nextColumns u N i=r i)\n    (hLow : carry d i=0 ∧ carry u i=0)\n    (hBack : backCarry d N i=1 ∧ backCarry u N i=0 ∧ backCarry r N i=0)\n    (hBound : d i≤9) : False := by\n  have hDC := column_constraints d N i hd hi\n  have hUC := column_constraints u N i hu hi\n  have hRC := column_constraints r N i hr hi\n  have hDM := nongrowing_balance d N i hd hi hDNG\n  rw [hDU] at hDM\n  have hUM := nongrowing_balance u N i hu hi hUNG\n  rw [hUR] at hUM\n  have hDNine := narrow_one_zero_nine (d i) (u i)\n    (carry d (i+1)) (carry u (i+1))\n    (backCarry d N (i+1)) (backCarry u N (i+1)) hBound\n    hDC.2.2.2.2.1 hUC.2.2.2.2.1\n    (by simpa only [hLow.1,Nat.add_zero] using\n      And.intro hDC.2.2.2.2.2.1 hDC.2.2.2.2.2.2.1)\n    (by simpa only [hLow.2,Nat.add_zero] using\n      And.intro hUC.2.2.2.2.2.1 hUC.2.2.2.2.2.2.1)\n    (by simpa only [hBack.1] using hDC.2.2.2.2.2.2.2.1)\n    (by simpa only [hBack.2.1,Nat.mul_zero,Nat.zero_add] using hUC.2.2.2.2.2.2.2.2)\n    (by simpa only [hLow.1,hBack.1,Nat.add_zero] using hDM)\n  have hREq : r i+10*carry u (i+1)=18+backCarry u N (i+1) := by\n    simpa only [hDNine.2.1,hLow.2,hBack.2.1,Nat.add_zero] using hUM\n  have hR : r i=18 := narrow_nine_r (r i) (carry u (i+1))\n    (backCarry u N (i+1)) hDNine.2.2.2.1 hDNine.2.2.2.2.2 hREq\n  have hRUpper : r i+backCarry r N (i+1)≤9 := by\n    simpa only [hBack.2.2,Nat.mul_zero,Nat.zero_add] using hRC.2.2.2.2.2.2.2.2\n  omega\n\n\ntheorem bounded_one_zero_one_ports\n    (d u r q : Nat → Nat) (N i : Nat)\n    (hd : Admissible N d) (hu : Admissible N u) (hr : Admissible N r)\n    (hi : i<N) (hDNG : carry d N=0) (hUNG : carry u N=0) (hRNG : carry r N=0)\n    (hDU : nextColumns d N i=u i) (hUR : nextColumns u N i=r i)\n    (hRQ : nextColumns r N i=q i)\n    (hLow : carry d i=0 ∧ carry u i=0 ∧ carry r i=1)\n    (hBack : backCarry d N i=1 ∧ backCarry u N i=0 ∧ backCarry r N i=1)\n    (hBound : d i≤11) :\n    d i=9 ∧ u i=9 ∧ r i=18 ∧\n    carry d (i+1)=0 ∧ carry u (i+1)=0 ∧ carry r (i+1)=1 ∧\n    backCarry d N (i+1)=1 ∧ backCarry u N (i+1)=0 ∧\n    ((q i=17 ∧ backCarry r N (i+1)=0) ∨\n      (q i=18 ∧ backCarry r N (i+1)=1)) := by\n  have hDC := column_constraints d N i hd hi\n  have hUC := column_constraints u N i hu hi\n  have hRC := column_constraints r N i hr hi\n  have hDM := nongrowing_balance d N i hd hi hDNG\n  rw [hDU] at hDM\n  have hUM := nongrowing_balance u N i hu hi hUNG\n  rw [hUR] at hUM\n  have hRM := nongrowing_balance r N i hr hi hRNG\n  rw [hRQ] at hRM\n  have hPorts := narrow_one_zero_one (d i) (u i) (r i)\n    (carry d (i+1)) (carry u (i+1))\n    (backCarry d N (i+1)) (backCarry u N (i+1)) (backCarry r N (i+1)) hBound\n    hDC.2.2.2.2.1 hUC.2.2.2.2.1 hRC.2.2.2.2.1\n    (by simpa only [hLow.1,Nat.add_zero] using\n      And.intro hDC.2.2.2.2.2.1 hDC.2.2.2.2.2.2.1)\n    (by simpa only [hLow.2.1,Nat.add_zero] using\n      And.intro hUC.2.2.2.2.2.1 hUC.2.2.2.2.2.2.1)\n    (by simpa only [hBack.1] using hDC.2.2.2.2.2.2.2.1)\n    (by simpa only [hBack.2.1,Nat.mul_zero,Nat.zero_add] using hUC.2.2.2.2.2.2.2.2)\n    (by simpa only [hBack.2.2] using hRC.2.2.2.2.2.2.2.1)\n    (by simpa only [hLow.1,hBack.1,Nat.add_zero] using hDM)\n    (by simpa only [hLow.2.1,hBack.2.1,Nat.add_zero] using hUM)\n  have hQPorts := narrow_r_eighteen_q (r i) (q i) (carry r (i+1))\n    (backCarry r N (i+1)) hPorts.2.2.1 hRC.2.2.2.2.1\n    (by simpa only [hLow.2.2] using\n      And.intro hRC.2.2.2.2.2.1 hRC.2.2.2.2.2.2.1)\n    (by simpa only [hLow.2.2,hBack.2.2] using hRM)\n  exact ⟨hPorts.1,hPorts.2.1,hPorts.2.2.1,hPorts.2.2.2.1,\n    hPorts.2.2.2.2.1,hQPorts.1,hPorts.2.2.2.2.2.1,hPorts.2.2.2.2.2.2,hQPorts.2⟩\n\n#print axioms two_growing_seven_eight_following_bound\n#print axioms bounded_one_zero_zero_impossible\n#print axioms bounded_one_zero_one_ports\nend P196.Direct196Nongrowth.TwoThreeFourFollowingRefinement\n"
+      },
+      "audit": {
+        "bytes": 2588,
+        "sha256": "a2a42855eb000bd49844782ce7e7400d0a3c621a806b26530cd54cc21ce2e699",
+        "git_blob": "997f380b946396d1fe9c68336551f4f594650574",
+        "raw": "import P196.Direct196Nongrowth.TwoThreeFourFollowingRefinement\n\nset_option autoImplicit false\nopen DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\n\nexample\n    (a e d : Nat → Nat) (N i : Nat)\n    (ha : Admissible N a) (he : Admissible (N+1) e)\n    (hi0 : 0<i) (hi : i<N)\n    (hAG : carry a N=1) (hEG : carry e (N+1)=1)\n    (hAE : nextColumns a N i=e i) (hED : nextColumns e (N+1) i=d i)\n    (hPrev : (a (i-1)=7 ∧ e (i-1)=10) ∨\n      (a (i-1)=8 ∧ e (i-1)=11))\n    (hLow : carry a i=0 ∧ carry e i=1)\n    (hBackPrev : backCarry a N (i-1)=0 ∧ backCarry e (N+1) (i-1)=1) :\n    (a (i-1)=7 ∧ e (i-1)=10 ∧ d i≤9) ∨\n    (a (i-1)=8 ∧ e (i-1)=11 ∧ d i≤11)  := by\n  exact P196.Direct196Nongrowth.TwoThreeFourFollowingRefinement.two_growing_seven_eight_following_bound a e d N i ha he hi0 hi hAG hEG hAE hED hPrev hLow hBackPrev\n\n#print axioms P196.Direct196Nongrowth.TwoThreeFourFollowingRefinement.two_growing_seven_eight_following_bound\n\nexample\n    (d u r : Nat → Nat) (N i : Nat)\n    (hd : Admissible N d) (hu : Admissible N u) (hr : Admissible N r)\n    (hi : i<N) (hDNG : carry d N=0) (hUNG : carry u N=0)\n    (hDU : nextColumns d N i=u i) (hUR : nextColumns u N i=r i)\n    (hLow : carry d i=0 ∧ carry u i=0)\n    (hBack : backCarry d N i=1 ∧ backCarry u N i=0 ∧ backCarry r N i=0)\n    (hBound : d i≤9) : False  := by\n  exact P196.Direct196Nongrowth.TwoThreeFourFollowingRefinement.bounded_one_zero_zero_impossible d u r N i hd hu hr hi hDNG hUNG hDU hUR hLow hBack hBound\n\n#print axioms P196.Direct196Nongrowth.TwoThreeFourFollowingRefinement.bounded_one_zero_zero_impossible\n\nexample\n    (d u r q : Nat → Nat) (N i : Nat)\n    (hd : Admissible N d) (hu : Admissible N u) (hr : Admissible N r)\n    (hi : i<N) (hDNG : carry d N=0) (hUNG : carry u N=0) (hRNG : carry r N=0)\n    (hDU : nextColumns d N i=u i) (hUR : nextColumns u N i=r i)\n    (hRQ : nextColumns r N i=q i)\n    (hLow : carry d i=0 ∧ carry u i=0 ∧ carry r i=1)\n    (hBack : backCarry d N i=1 ∧ backCarry u N i=0 ∧ backCarry r N i=1)\n    (hBound : d i≤11) :\n    d i=9 ∧ u i=9 ∧ r i=18 ∧\n    carry d (i+1)=0 ∧ carry u (i+1)=0 ∧ carry r (i+1)=1 ∧\n    backCarry d N (i+1)=1 ∧ backCarry u N (i+1)=0 ∧\n    ((q i=17 ∧ backCarry r N (i+1)=0) ∨\n      (q i=18 ∧ backCarry r N (i+1)=1))  := by\n  exact P196.Direct196Nongrowth.TwoThreeFourFollowingRefinement.bounded_one_zero_one_ports d u r q N i hd hu hr hi hDNG hUNG hRNG hDU hUR hRQ hLow hBack hBound\n\n#print axioms P196.Direct196Nongrowth.TwoThreeFourFollowingRefinement.bounded_one_zero_one_ports\n\n"
+      },
+      "public_endpoints": [
+        {
+          "name": "two_growing_seven_eight_following_bound",
+          "arity": 16,
+          "arguments": [
+            "a",
+            "e",
+            "d",
+            "N",
+            "i",
+            "ha",
+            "he",
+            "hi0",
+            "hi",
+            "hAG",
+            "hEG",
+            "hAE",
+            "hED",
+            "hPrev",
+            "hLow",
+            "hBackPrev"
+          ],
+          "header": "theorem two_growing_seven_eight_following_bound\n    (a e d : Nat → Nat) (N i : Nat)\n    (ha : Admissible N a) (he : Admissible (N+1) e)\n    (hi0 : 0<i) (hi : i<N)\n    (hAG : carry a N=1) (hEG : carry e (N+1)=1)\n    (hAE : nextColumns a N i=e i) (hED : nextColumns e (N+1) i=d i)\n    (hPrev : (a (i-1)=7 ∧ e (i-1)=10) ∨\n      (a (i-1)=8 ∧ e (i-1)=11))\n    (hLow : carry a i=0 ∧ carry e i=1)\n    (hBackPrev : backCarry a N (i-1)=0 ∧ backCarry e (N+1) (i-1)=1) :\n    (a (i-1)=7 ∧ e (i-1)=10 ∧ d i≤9) ∨\n    (a (i-1)=8 ∧ e (i-1)=11 ∧ d i≤11) ",
+          "returnType": "(a (i-1)=7 ∧ e (i-1)=10 ∧ d i≤9) ∨\n    (a (i-1)=8 ∧ e (i-1)=11 ∧ d i≤11)"
+        },
+        {
+          "name": "bounded_one_zero_zero_impossible",
+          "arity": 16,
+          "arguments": [
+            "d",
+            "u",
+            "r",
+            "N",
+            "i",
+            "hd",
+            "hu",
+            "hr",
+            "hi",
+            "hDNG",
+            "hUNG",
+            "hDU",
+            "hUR",
+            "hLow",
+            "hBack",
+            "hBound"
+          ],
+          "header": "theorem bounded_one_zero_zero_impossible\n    (d u r : Nat → Nat) (N i : Nat)\n    (hd : Admissible N d) (hu : Admissible N u) (hr : Admissible N r)\n    (hi : i<N) (hDNG : carry d N=0) (hUNG : carry u N=0)\n    (hDU : nextColumns d N i=u i) (hUR : nextColumns u N i=r i)\n    (hLow : carry d i=0 ∧ carry u i=0)\n    (hBack : backCarry d N i=1 ∧ backCarry u N i=0 ∧ backCarry r N i=0)\n    (hBound : d i≤9) : False ",
+          "returnType": "False"
+        },
+        {
+          "name": "bounded_one_zero_one_ports",
+          "arity": 19,
+          "arguments": [
+            "d",
+            "u",
+            "r",
+            "q",
+            "N",
+            "i",
+            "hd",
+            "hu",
+            "hr",
+            "hi",
+            "hDNG",
+            "hUNG",
+            "hRNG",
+            "hDU",
+            "hUR",
+            "hRQ",
+            "hLow",
+            "hBack",
+            "hBound"
+          ],
+          "header": "theorem bounded_one_zero_one_ports\n    (d u r q : Nat → Nat) (N i : Nat)\n    (hd : Admissible N d) (hu : Admissible N u) (hr : Admissible N r)\n    (hi : i<N) (hDNG : carry d N=0) (hUNG : carry u N=0) (hRNG : carry r N=0)\n    (hDU : nextColumns d N i=u i) (hUR : nextColumns u N i=r i)\n    (hRQ : nextColumns r N i=q i)\n    (hLow : carry d i=0 ∧ carry u i=0 ∧ carry r i=1)\n    (hBack : backCarry d N i=1 ∧ backCarry u N i=0 ∧ backCarry r N i=1)\n    (hBound : d i≤11) :\n    d i=9 ∧ u i=9 ∧ r i=18 ∧\n    carry d (i+1)=0 ∧ carry u (i+1)=0 ∧ carry r (i+1)=1 ∧\n    backCarry d N (i+1)=1 ∧ backCarry u N (i+1)=0 ∧\n    ((q i=17 ∧ backCarry r N (i+1)=0) ∨\n      (q i=18 ∧ backCarry r N (i+1)=1)) ",
+          "returnType": "d i=9 ∧ u i=9 ∧ r i=18 ∧\n    carry d (i+1)=0 ∧ carry u (i+1)=0 ∧ carry r (i+1)=1 ∧\n    backCarry d N (i+1)=1 ∧ backCarry u N (i+1)=0 ∧\n    ((q i=17 ∧ backCarry r N (i+1)=0) ∨\n      (q i=18 ∧ backCarry r N (i+1)=1))"
+        }
+      ]
+    }
+  ],
+  "scope": {
+    "fresh_modules": 1,
+    "public_endpoints": 3,
+    "explicit_arguments": 51,
+    "arities": [
+      16,
+      16,
+      19
+    ],
+    "compile_same_object_replay_literal_import_audit": true,
+    "accepted_dependency_recompiles": 0
+  },
+  "context": [
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "selected_source": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "accepted_object": "63f80c5d3211e3835241337b7622593246519fb3",
+      "copy_authority": "13e2d761d4eebec5942198e0fe67983e635ff06e"
+    }
+  ],
+  "reviews": {
+    "author": {
+      "checks": 131,
+      "linear_checks": 240,
+      "linear_implications": 9,
+      "linear_clauses": 225,
+      "report": {
+        "bytes": 19448,
+        "sha256": "39403a62368850d1f84b402d5c82d8d8056dd00b8955176a6b989042bf77c62b",
+        "git_blob": "a46c7131c05ee7b431307af0ab01c57b34856b10"
+      },
+      "linear_report": {
+        "bytes": 1399201,
+        "sha256": "716f54570279e8f8fb863f09e9cc153214c6eba9f4aa67bdd814acecd7ad28d1",
+        "git_blob": "dd4183feb15e40e8e625987534d506b52186e153"
+      },
+      "reproduction": {
+        "bytes": 5362,
+        "sha256": "96ae494c8813f4ab2ea8d902ce10bad795d29601d6a5cca06b80d37f92cae84b",
+        "git_blob": "d50ce1c1a164ae8bd12ddba2ee1dbc126b9c05ea"
+      }
+    },
+    "independent": {
+      "agent": 388,
+      "checks": 275,
+      "findings": 20,
+      "complete_reduced_nat_cases": 144,
+      "conjunction_projections": 53,
+      "new_scalar_implications": 7,
+      "report": {
+        "bytes": 83538,
+        "sha256": "f09c9f73a5527848106dd9d8c15d83aa301835b30416bc252e151d0ceabd149f",
+        "git_blob": "607299efc1fb7b34e138ffe45465c8b8536f1d9c"
+      },
+      "reproduction": {
+        "bytes": 3738,
+        "sha256": "3cb84bf5d0e8180b752a44b7147f2b1d907aee80bfe781d32737aaaee55b4acb",
+        "git_blob": "651946f3e0de668cef27f69c7969b3ea7fd074c5"
+      }
+    },
+    "old_source_suites_replayed": 0
+  },
+  "source_native_attempts": 0,
+  "source_readiness_correction_before_peer": {
+    "bytes": 1295,
+    "sha256": "4feb44a5f9ccb78f41a2e32ab5ed8cfea0d6e202d6cdd41cf86269378ad1a785",
+    "git_blob": "60c1122866929dfe16462aa614f9dbde5a5c9a37"
+  },
+  "source_corrections_after_peer": 0,
+  "public_claim": "Conditional SAME-word arithmetic and carry obstruction. Actual196 branch attachment owned386; no native or global closure.",
+  "resource_proposal": {
+    "active_seconds": 180,
+    "cleanup_seconds": 5,
+    "rss_limit_bytes": 3221225472,
+    "scope": "First exact selected source compile, same-object replay and all full16/16/19 imported audits. Foundation exact accepted13e2 copy-only. Preserve any existing reservation or debit; no reset or competing executor."
+  },
+  "native_bindings": null,
+  "original_entry_or_global_claim": false,
+  "P196": "UNDECIDED"
+}

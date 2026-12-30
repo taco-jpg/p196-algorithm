@@ -17,7 +17,7 @@ The infinite orbit-avoidance assertion is left as an explicitly named
 proposition; it is not assumed as an axiom and has no claimed proof.
 
 Verified with Lean 4.19.0 (commit 6caaee842e94), using only Std.
-To check this standalone file: lean Lychrel196Research.lean
+To check this standalone file: cd lean && lake env lean P196/Foundations/LychrelDigitSums.lean
 
 Contents:
 1. Executable decimal reversal, exact open statements, modulo-9 lemma,
@@ -1020,7 +1020,7 @@ The hypotheses must hold for every valid state, not merely a finite set
 of tested values.
 
 This section is included in the standalone file. Check the whole file with:
-  lean Lychrel196Research.lean
+  cd lean && lake env lean P196/Foundations/LychrelDigitSums.lean
 -/
 
 namespace LychrelCertificates

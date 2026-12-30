@@ -1,6 +1,6 @@
 # Constructive decimal quotient guard transport with a 136-state erosion cycle
 
-**Label: PAPER PROOF**, finite base-10 local identities independently audited COMPUTED. This is a sharpening of `AgentN10ArbitraryFiniteDecimalShell`, not an exclusion of any centre.
+**Label: PAPER PROOF**, finite base-10 local identities independently audited COMPUTED. This is a sharpening of [`AgentN10ArbitraryFiniteDecimalShell`](arbitrary-finite-decimal-shell.md), not an exclusion of any centre.
 
 ## Arbitrary spatial-cut lemma
 The prior result only guaranteed that r complete W periods shrink to r-1 after each step. We now permit a *partial* final period. Fix phase t in {0,...,7}, any r>=1 and residue j in {0,...,19}, and put `A=B_t ++ W_t^r ++ W_t[:j]`, with length `h=39+20r+j`. Let `P=A ++ C ++ reverse(A)` for any palindromic central coefficient word C. Define `d=2` if `A[-1]=9`, otherwise `d=1`. Then the actual one-step coefficient pairword T(P) agrees exactly with `B_(t+1) ++ W_(t+1)^infinity` through its first **h-d coefficients**; its decimal overflow equals `(10101010)[t]`. Thus the exterior cut can advance inward by no more than two coefficient positions per step. Both source and target high sides are reflected by palindromicity.
@@ -26,7 +26,7 @@ At H=20,000, `20,000=147*136+8`, the first eight losses total eight, so `D(20,00
 
 ## Reproduction
 ```sh
-sh calculation/new_structures/bands/guarded-shell-pumping/run_guard.sh
+sh calculation/bands/periodic/period8-quotient-shield-pumping/run_guard.sh
 ```
 Regenerates phase data, executes the 4,800 symbolic and 3,840 genuine-integer checks, computes the exact 136-cycle loss, then independently replays the 41,318-digit seed for 20,000 steps in C++.
 

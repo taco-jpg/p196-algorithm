@@ -1,0 +1,195 @@
+import P196.Foundations.LychrelDigitSums
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+namespace P196.Direct196Nongrowth.NongrowingNineFrameGuardedFollowing
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization
+open Direct196Nongrowth
+
+private theorem ng_emission (q : Nat → Nat) (L i : Nat)
+    (hng : carry q L = 0) :
+    nextColumns q L i = output q i + backOutput q L i := by
+  simp only [nextColumns, hng, if_true, columnSum, reflected, backOutput]
+
+private theorem ng_relation (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hng : carry q L = 0) :
+    nextColumns q L i + 10 * (carry q (i+1) + backCarry q L i) =
+      2 * q i + carry q i + backCarry q L (i+1) := by
+  have ef := column_equation q i
+  have eb := back_column_equation q L i ha.2.2.2.1 hi
+  have ee := ng_emission q L i hng
+  omega
+
+private theorem low_bounds (q : Nat → Nat) (i : Nat) :
+    10 * carry q (i+1) ≤ q i + carry q i ∧
+    q i + carry q i ≤ 10 * carry q (i+1) + 9 := by
+  have he := column_equation q i
+  have ho := output_bounded q i
+  omega
+
+private theorem back_bit (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) : backCarry q L i ≤ 1 :=
+  carry_bounded q L hq.2.2.1 (L-i) (Nat.sub_le _ _)
+
+private theorem back_bounds (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) :
+    10 * backCarry q L i ≤ q i + backCarry q L (i+1) ∧
+    q i + backCarry q L (i+1) ≤ 10 * backCarry q L i + 9 := by
+  have he := back_column_equation q L i ha.2.2.2.1 hi
+  have ho := output_bounded q (L-1-i)
+  change backOutput q L i ≤ 9 at ho
+  omega
+
+private def nineBoundarySource : Nat → Nat :=
+  fun n : Nat =>
+      if n=0 ∨ n=7 then 1 else
+      if n=1 ∨ n=6 then 9 else
+      if n=2 ∨ n=5 then 17 else 0
+
+private theorem nineBoundarySource_admissible :
+    Admissible 8 nineBoundarySource := by
+  refine ⟨by decide,by decide,?_,?_,?_⟩
+  · intro i hi
+    have hCases : i=0 ∨ i=1 ∨ i=2 ∨ i=3 ∨ i=4 ∨ i=5 ∨ i=6 ∨ i=7 := by omega
+    rcases hCases with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide
+  · intro i hi
+    have hCases : i=0 ∨ i=1 ∨ i=2 ∨ i=3 ∨ i=4 ∨ i=5 ∨ i=6 ∨ i=7 := by omega
+    rcases hCases with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide
+  · intro i hi heq
+    omega
+
+theorem nongrowing_nine_frame_guarded_following
+    (s v : Nat → Nat) (L i : Nat)
+    (hs : Admissible L s) (hv : Admissible L v)
+    (hRoom : i+1<L) (hNG : carry s L=0)
+    (hSV : nextColumns s L i=v i ∧ nextColumns s L (i+1)=v (i+1))
+    (hCurrent : s i=9 ∧ v i=9)
+    (hLow : carry s i=0 ∧ carry v i=0)
+    (hBack : backCarry s L i=1 ∧ backCarry v L i=1)
+    (hGuard : s (i+1)%5=0 ∨
+      (s (i+1)%5=1 ∧
+        2*(carry s (i+1)+backCarry s L (i+2))+
+          (carry v (i+1)+backCarry v L (i+2))≤5) ∨
+      (s (i+1)%5=2 ∧ carry s (i+1)+backCarry s L (i+2)=0 ∧
+        carry v (i+1)+backCarry v L (i+2)≤1) ∨
+      (s (i+1)%5=4 ∧
+        (carry s (i+1)+backCarry s L (i+2)=2 ∨
+          (carry s (i+1)+backCarry s L (i+2)=1 ∧
+            1≤carry v (i+1)+backCarry v L (i+2))))) :
+    carry s (i+1)=0 ∧ carry v (i+1)=0 ∧
+    backCarry s L (i+1)=1 ∧ backCarry v L (i+1)=1 ∧
+    ((s (i+1)=9 ∧ v (i+1)=9 ∧
+        carry s (i+2)=0 ∧ carry v (i+2)=0 ∧
+        backCarry s L (i+2)=1 ∧ backCarry v L (i+2)=1) ∨
+      (s (i+1)=14 ∧ v (i+1)=9 ∧
+        carry s (i+2)=1 ∧ carry v (i+2)=0 ∧
+        backCarry s L (i+2)=1 ∧ backCarry v L (i+2)=1) ∨
+      (s (i+1)=15 ∧ v (i+1)=10+backCarry s L (i+2) ∧
+        carry s (i+2)=1 ∧ carry v (i+2)=1) ∨
+      (s (i+1)=16 ∧ v (i+1)=12+backCarry s L (i+2) ∧
+        carry s (i+2)=1 ∧ carry v (i+2)=1) ∨
+      (s (i+1)=17 ∧ v (i+1)=14 ∧
+        carry s (i+2)=1 ∧ carry v (i+2)=1 ∧
+        backCarry s L (i+2)=0)) := by
+  obtain ⟨hSNine,hVNine⟩ := hCurrent
+  obtain ⟨hSLow,hVLow⟩ := hLow
+  obtain ⟨hSBack,hVBack⟩ := hBack
+  have hi : i<L := by omega
+  have hIndex : i+1+1=i+2 := by omega
+  have hSBit : backCarry s L (i+1)≤1 := back_bit s L (i+1) hs
+  have hVBit : backCarry v L (i+1)≤1 := back_bit v L (i+1) hv
+  have hSAfterBit : backCarry s L (i+2)≤1 := back_bit s L (i+2) hs
+  have hVAfterBit : backCarry v L (i+2)≤1 := back_bit v L (i+2) hv
+  have hSLower : 10*carry s (i+1)≤s i+carry s i ∧
+      s i+carry s i≤10*carry s (i+1)+9 := low_bounds s i
+  have hVLower : 10*carry v (i+1)≤v i+carry v i ∧
+      v i+carry v i≤10*carry v (i+1)+9 := low_bounds v i
+  have hSReflected : 10*backCarry s L i≤s i+backCarry s L (i+1) ∧
+      s i+backCarry s L (i+1)≤10*backCarry s L i+9 :=
+    back_bounds s L i hs hi
+  have hVReflected : 10*backCarry v L i≤v i+backCarry v L (i+1) ∧
+      v i+backCarry v L (i+1)≤10*backCarry v L i+9 :=
+    back_bounds v L i hv hi
+  have hSNextLow : carry s (i+1)=0 := by omega
+  have hVNextLow : carry v (i+1)=0 := by omega
+  have hSNextBack : backCarry s L (i+1)=1 := by omega
+  have hVNextBack : backCarry v L (i+1)=1 := by omega
+  have hSAfterLow : 10*carry s (i+2)≤s (i+1)+carry s (i+1) ∧
+      s (i+1)+carry s (i+1)≤10*carry s (i+2)+9 := by
+    simpa only [hIndex] using (low_bounds s (i+1))
+  have hVAfterLow : 10*carry v (i+2)≤v (i+1)+carry v (i+1) ∧
+      v (i+1)+carry v (i+1)≤10*carry v (i+2)+9 := by
+    simpa only [hIndex] using (low_bounds v (i+1))
+  have hSAfterBack : 10*backCarry s L (i+1)≤s (i+1)+backCarry s L (i+2) ∧
+      s (i+1)+backCarry s L (i+2)≤10*backCarry s L (i+1)+9 := by
+    simpa only [hIndex] using (back_bounds s L (i+1) hs hRoom)
+  have hVAfterBack : 10*backCarry v L (i+1)≤v (i+1)+backCarry v L (i+2) ∧
+      v (i+1)+backCarry v L (i+2)≤10*backCarry v L (i+1)+9 := by
+    simpa only [hIndex] using (back_bounds v L (i+1) hv hRoom)
+  have hMap : v (i+1)+10*(carry s (i+2)+backCarry s L (i+1))=
+      2*s (i+1)+carry s (i+1)+backCarry s L (i+2) := by
+    simpa only [hIndex,hSV.2] using (ng_relation s L (i+1) hs hRoom hNG)
+  have hSRange : 9≤s (i+1) ∧ s (i+1)≤18 := by
+    have hBound := hs.2.2.1 (i+1) hRoom
+    omega
+  have hVLowerBound : 9≤v (i+1) := by omega
+  have hNotEighteen : s (i+1)≠18 := by
+    intro h
+    simp [h] at hGuard
+  refine ⟨hSNextLow,hVNextLow,hSNextBack,hVNextBack,?_⟩
+  by_cases hNine : s (i+1)=9
+  · have hSA : carry s (i+2)=0 := by omega
+    have hSB : backCarry s L (i+2)=1 := by omega
+    have hVValue : v (i+1)=9 := by omega
+    have hVA : carry v (i+2)=0 := by omega
+    have hVB : backCarry v L (i+2)=1 := by omega
+    exact Or.inl ⟨hNine,hVValue,hSA,hVA,hSB,hVB⟩
+  · have hSA : carry s (i+2)=1 := by omega
+    have hSLarge : 14≤s (i+1) := by omega
+    by_cases hFourteen : s (i+1)=14
+    · have hSB : backCarry s L (i+2)=1 := by omega
+      have hVValue : v (i+1)=9 := by omega
+      have hVA : carry v (i+2)=0 := by omega
+      have hVB : backCarry v L (i+2)=1 := by omega
+      exact Or.inr (Or.inl ⟨hFourteen,hVValue,hSA,hVA,hSB,hVB⟩)
+    · by_cases hFifteen : s (i+1)=15
+      · have hVValue : v (i+1)=10+backCarry s L (i+2) := by omega
+        have hVA : carry v (i+2)=1 := by omega
+        exact Or.inr (Or.inr (Or.inl ⟨hFifteen,hVValue,hSA,hVA⟩))
+      · by_cases hSixteen : s (i+1)=16
+        · have hVValue : v (i+1)=12+backCarry s L (i+2) := by omega
+          have hVA : carry v (i+2)=1 := by omega
+          exact Or.inr (Or.inr (Or.inr (Or.inl ⟨hSixteen,hVValue,hSA,hVA⟩)))
+        · have hSeventeen : s (i+1)=17 := by omega
+          have hSB : backCarry s L (i+2)=0 := by
+            have hReduced := hGuard
+            simp only [hSeventeen,hSNextLow,hVNextLow,Nat.zero_add] at hReduced
+            omega
+          have hVValue : v (i+1)=14 := by omega
+          have hVA : carry v (i+2)=1 := by omega
+          exact Or.inr (Or.inr (Or.inr (Or.inr ⟨hSeventeen,hVValue,hSA,hVA,hSB⟩)))
+
+theorem nine_frame_seventeen_boundary :
+    let s : Nat → Nat := fun n : Nat =>
+      if n=0 ∨ n=7 then 1 else
+      if n=1 ∨ n=6 then 9 else
+      if n=2 ∨ n=5 then 17 else 0
+    let v := nextColumns s 8
+    Admissible 8 s ∧ Admissible 8 v ∧ carry s 8=0 ∧ carry v 8=0 ∧
+    [v 0,v 1,v 2,v 3,v 4,v 5,v 6,v 7]=[3,9,14,1,1,14,9,3] ∧
+    [s 1,v 1,s 2,v 2]=[9,9,17,14] ∧
+    [carry s 1,carry v 1,carry s 2,carry v 2]=[0,0,0,0] ∧
+    [backCarry s 8 1,backCarry v 8 1,backCarry s 8 2,backCarry v 8 2]=[1,1,1,1] ∧
+    (s 2%5=2 ∧ carry s 2+backCarry s 8 3=0 ∧
+      carry v 2+backCarry v 8 3≤1) := by
+  have hWidth : nextWidth nineBoundarySource 8=8 := by decide
+  have hV : Admissible 8 (nextColumns nineBoundarySource 8) := by
+    simpa only [hWidth] using
+      (NormalizationBridge.admissible_next nineBoundarySource 8 nineBoundarySource_admissible)
+  refine ⟨nineBoundarySource_admissible,hV,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide
+
+end P196.Direct196Nongrowth.NongrowingNineFrameGuardedFollowing

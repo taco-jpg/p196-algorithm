@@ -15,9 +15,9 @@ In the 196-shell hybrid, an odd pair coefficient occurs within the first 19 site
 
 Reproduce:
 ```sh
-c++ -O3 -std=c++17 calculation/new_structures/boundaries/nine-recharge-and-orbit196-witnesses/prefix_witness.cpp -o /tmp/w27-witness
+c++ -O3 -std=c++17 calculation/bands/neutral-nine/seed196-shell-graft-recharge/prefix_witness.cpp -o /tmp/w27-witness
 /tmp/w27-witness
-python3 calculation/new_structures/boundaries/nine-recharge-and-orbit196-witnesses/prefix_oracle.py
+python3 calculation/bands/neutral-nine/seed196-shell-graft-recharge/prefix_oracle.py
 ```
 The C++ integer engine evolves all decimal digits and computes the first mismatch and odd-pair index at each state, failing if the prescribed bound is violated; it handles the three early even exceptions explicitly. Independent Python arbitrary-precision integer controls cover 196 t=0..1000 (max first odd 11 at t105) and hybrid t=0..160 (max 6 at t12). The earlier N11 million-step replay independently confirms the arithmetic trajectory length but not these new local-witness maxima.
 

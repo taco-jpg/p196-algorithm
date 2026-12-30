@@ -18,14 +18,14 @@ The small transducer predicts the next observed central row in all 19,999 transi
 
 ## Independent reproducibility
 
-All resources under calculation/new_structures/periodic/cyclic-carry-moat/:
+All resources under calculation/bands/periodic/cyclic-carry-moat5346/:
 - cyclic_clock.py enumerates the entire 9,999-state toroidal graph, asserting its unique all-nonpalindromic four-cycle.
 - period4_replay.cpp performs literal decimal least-significant-first carry addition, checks every state's palindrome status, checks every digit and paired-coefficient in its guarded interval, and validates the independent four-site carry predictor.
 - gmp_replay.cpp uses GNU MP mpz_class for arbitrary-precision addition; it independently converts the full integer to decimal, reverses its canonical decimal string, parses that integer and adds it. It never uses the digit-array update or period assumptions.
 - checkpoints.tsv has 21 checkpoints spaced 1,000 steps apart, each recording length, cumulative overflow count, central tile, per-step period errors, and an FNV-1a 64-bit hash over all decimal digits in LSB-first order.
 - run.sh compiles both engines, runs the exact 20,000 transitions, compares both engines' whole-number hashes, length and overflow counts at all 21 checkpoints, and compares the digit results with the committed TSV fixture.
 
-Execute: bash calculation/new_structures/periodic/cyclic-carry-moat/run.sh (requires Python 3, C++17, g++, libgmpxx and libgmp). Palindrome checks do NOT depend on hashes; each implementation scans all decimal digits at every step. Hashes serve only as independent whole-number checkpoint comparisons.
+Execute: bash calculation/bands/periodic/cyclic-carry-moat5346/run.sh (requires Python 3, C++17, g++, libgmpxx and libgmp). Palindrome checks do NOT depend on hashes; each implementation scans all decimal digits at every step. Hashes serve only as independent whole-number checkpoint comparisons.
 
 ## Positive research direction
 

@@ -112,7 +112,7 @@ its ordinary integer at time `11+c` before the next exit.
 ## Verification and remaining source coverage
 
 The registry contains 23 modules and 28 endpoints, rooted at
-`P196.RenewalSourceObstructions.Predecessors.Main`. The complete root builds under Lean 4.19.0.
+`P196.Dynamics.RepunitQuotients.Predecessors.Main`. The complete root builds under Lean 4.19.0.
 All printed public axiom reports contain only the permitted Lean axioms.
 Independent semantic review checked the actual quotient-window bridge and the
 necessary shortest-return prefix bridge against the paper.

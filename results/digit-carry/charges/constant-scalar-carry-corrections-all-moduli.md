@@ -6,6 +6,6 @@ The binary descending carries satisfy the actual cyclic schoolbook recurrence an
 All three exact gcd witnesses and the two explicit Bezout identities are kernel-checked from the imported `K1Charges` data.
 The stronger integer statement is `ScalarCorrection M alpha <-> M | 99 and M | alpha`, with no finite modulus cap.
 Scope: this constant scalar, fixed `10^j`-weighted cyclic bulk ansatz only; no phase/spatial variation, nonlinear observable, centre-width exclusion, or decimal Lychrel certificate.
-Lean: `lean/P196/CarryArithmetic/ScalarModuli/` (4 modules, 19 registered endpoints).
-Registry: `lean/registry.d/PaperScalarCarryModuli.json`.
+Lean: `lean/P196/Periodic/Bulk/ScalarCarryModuli/` (4 modules, 19 registered endpoints).
+Registry: `lean/registry.d/periodic/bulk/scalar-carry-moduli/ScalarCarryModuli.json`.
 Source and proof map: `reports/digit-carry/charges/constant-scalar-carry-corrections-all-moduli.md`.

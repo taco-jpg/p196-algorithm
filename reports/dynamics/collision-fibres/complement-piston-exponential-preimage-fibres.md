@@ -4,7 +4,7 @@
 
 ## Exact inverse symmetry (all m, h)
 
-From `AgentX07RepunitQuotient`, for `0<q<10^h`, `q=2 (mod 9)`, `m=digitlen(q)`, `A=10^m-q`:
+From [`AgentX07RepunitQuotient`](../repunit-quotients/scalar-repunit-quotient-renewal.md), for `0<q<10^h`, `q=2 (mod 9)`, `m=digitlen(q)`, `A=10^m-q`:
 
     RAA((10^h-1)*q) = (10^h-1) * (10^m + 1 + rev_m(A) - A).
 
@@ -48,4 +48,4 @@ A **third, independent route** applies genuine full-decimal reverse-and-add to t
 
 The antisymmetric quotient difference offers an explicit, high-multiplicity **inverse construction** for targeted protected successors. Instead of enumerating every long decimal prefix, a bridge solver may search only `D_m(A)` and then populate the symmetric *gauge fibre* to satisfy separate exterior or collision constraints. The concrete collapse here does not regenerate the repunit exponent; the current search still needs an all-parameter renewal bridge `h -> h'>h` to reach an infinite proof. No exclusion or infinite-base-10 claim is made.
 
-Reproduce with `sh calculation/new_structures/dynamics/repunit-quotients/complement-piston/gauge_run.sh` (requires GMP development headers). Code: `gauge_preimages.py`, `scalar_trace.cpp`, `gmp_replay.cpp`; retained compact evidence `gauge_counts.json`, `gauge_measurements.json`. These files import the earlier mathematical quotient lemma, not duplicate its implementation.
+Reproduce with `sh calculation/dynamics/repunit-renewal/complement-nine-piston/gauge_run.sh` (requires GMP development headers). Code: `gauge_preimages.py`, `scalar_trace.cpp`, `gmp_replay.cpp`; retained compact evidence `gauge_counts.json`, `gauge_measurements.json`. These files import the earlier mathematical quotient lemma, not duplicate its implementation.

@@ -4,7 +4,7 @@
 
 ## Original pair word and local switch
 
-Read the phase `t=1` exterior B and spatial-period-9 row W from `calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt` (base b=10, p=12, m=9, `g=100010001000`). Form a symmetric coefficient word P_n of length n, with low half given by B followed by the cyclic W row and high half its reflection. For odd n, if necessary choose an even centre coefficient by changing only the central unbounded core cell. Every coefficient is in 0..18, and the exterior coefficient at each end is positive and less than 9, so the word can be realized by an ordinary canonical n-digit integer and its normalization has no final carry.
+Read the phase `t=1` exterior B and spatial-period-9 row W from `calculation/boundaries/periodic-lattice-centres/data/lat_p12m9.txt` (base b=10, p=12, m=9, `g=100010001000`). Form a symmetric coefficient word P_n of length n, with low half given by B followed by the cyclic W row and high half its reflection. For odd n, if necessary choose an even centre coefficient by changing only the central unbounded core cell. Every coefficient is in 0..18, and the exterior coefficient at each end is positive and less than 9, so the word can be realized by an ordinary canonical n-digit integer and its normalization has no final carry.
 
 At every lower index j with `j≡59 (mod 9)` sufficiently far from the centre, the seven consecutive bulk coefficients are
 
@@ -14,7 +14,7 @@ Define a **switch** at j that replaces them, and simultaneously replaces their r
 
     A' = [9,5,0,15,3,12,14].
 
-The published `Agent5P12BulkCollisionTransfer` two-sided carry equations provide an accepting seven-edge path: both the lower incoming and reversed-upper outgoing carries at the inward cut equal those of the original lattice; all seven next pair coefficients agree; no difference leaks into either side of the switch. The reproducible arithmetic checker from that result verifies every edge. Thus this local switch is an exact, self-contained invisible substitution for the ONE-step pair-word map, not a heuristic.
+The published [`Agent5P12BulkCollisionTransfer`](p12-bulk-collision-transfer.md) two-sided carry equations provide an accepting seven-edge path: both the lower incoming and reversed-upper outgoing carries at the inward cut equal those of the original lattice; all seven next pair coefficients agree; no difference leaks into either side of the switch. The reproducible arithmetic checker from that result verifies every edge. Thus this local switch is an exact, self-contained invisible substitution for the ONE-step pair-word map, not a heuristic.
 
 ## Independent switches and the all-k lower bound
 
@@ -35,7 +35,7 @@ Equivalently, along the infinite even-length progression n=218,236,254,... the o
 Run from the repository root:
 
 ```
-python3 calculation/decimal_frontier/lattice_kinks/code/k2_multi_fiber.py
+python3 calculation/boundaries/period12-two-sided-transfer/k2_multi_fiber.py
 ```
 
 The checker imports the already committed independent digit-splitting and ordinary grade-school reverse-and-add routines from `k2_gate_extension.py`; it constructs Q_S for every S at k=1,...,10 and k=12, for both centre parities through k=10. At k=12 it checks all 4096 distinct words and their exact complete successor pair words. It additionally uses a separate Python big-integer conversion and arithmetic (`N+reverse(N)`) for selected masks through k=7, agreeing with the digit-list routine. All subset masks pass. The finite tests validate the explicit construction; the proof for **all k** is the exact carry-boundary concatenation argument above.

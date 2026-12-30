@@ -4,5 +4,5 @@
 **LEAN-VERIFIED:** the exposed-radix relation at b=10 is equivalent to the pre-existing `AuditE.walk` checker.
 This extends the existing decimal-only proof rather than duplicating its finite lookup tables.
 Source: unique-predecessor portion of `results/obstructions/absorbing-lattices/all-base-extreme-uniform-isolation.md`.
-Code: `lean/P196/CyclicRootGeometry/ExtremeIsolation/Main.lean`; endpoints: `lean/registry.d/PaperExtremeIsolation.json`.
+Code: `lean/P196/Obstructions/UniformTargets/ExtremeIsolation/Main.lean`; endpoints: `lean/registry.d/obstructions/uniform-targets/extreme-isolation/ExtremeIsolation.json`.
 Physical-root unreachability, the decimal cycle census, nonuniform targets, and decimal Lychrel existence are outside this formalization.

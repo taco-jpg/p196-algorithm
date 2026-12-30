@@ -5,11 +5,12 @@ from pathlib import Path
 import tempfile
 import unittest
 import catalog_archived_lean as archive
+from frozen_test_inputs import fixture_root
 
 class CP433ArchiveTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory(); self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name); original = Path(__file__).resolve().parents[1]
+        self.root = Path(temp.name); original = fixture_root("catalogue-cp433")
         manifest = json.loads((original/archive.MANIFEST).read_bytes())
         self.entry = copy.deepcopy(next(x for x in manifest['checkpoints'] if x.get('layout') == archive.CP433_LAYOUT))
         for name in list(self.entry['git_blobs']) + [archive.CP433_ROOT+'/'+x for x in archive.CP433_EVIDENCE]:
@@ -58,5 +59,24 @@ class CP433ArchiveTests(unittest.TestCase):
         self.write(name,raw);self.write(archive.CP433_ROOT+'/extra.lean',b'')
         with self.assertRaisesRegex(ValueError,'Lean registry mismatch'):
             archive.partition(self.paths(),set(),self.load())
+
+    def test_physical_subject_routes_preserve_exact_original_scope(self):
+        before = self.load()
+        for original in sorted(self.paths() - {archive.MANIFEST}):
+            current = archive.current_path(set(), original)
+            self.assertNotEqual(current, original)
+            raw = (self.root / original).read_bytes()
+            self.write(current, raw)
+            (self.root / original).unlink()
+        after = self.load()
+        self.assertEqual(after, {archive.current_path(set(), name): value
+                                 for name, value in before.items()})
+        self.assertEqual(archive.partition(self.paths(), set(), after), set())
+        original = next(iter(self.entry['git_blobs']))
+        current = archive.current_path(set(), original)
+        self.write(original, (self.root / current).read_bytes())
+        with self.assertRaisesRegex(ValueError, 'ambiguous original/current archive path'):
+            self.load()
+
 
 if __name__=='__main__':unittest.main()

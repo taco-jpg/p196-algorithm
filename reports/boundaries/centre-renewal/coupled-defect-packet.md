@@ -26,7 +26,7 @@ The exact q245 computation supplies every finite hypothesis with H=20000 and pre
 
 ## Reproduction and search provenance
 
-g++ -std=c++17 -O3 calculation/new_structures/boundaries/centre-renewal/coupled-defect-packet/packet_replay.cpp -lgmpxx -lgmp -o /tmp/x15_packet
+g++ -std=c++17 -O3 calculation/dynamics/moving-packets/compensated-inner-defect/packet_replay.cpp -lgmpxx -lgmp -o /tmp/x15_packet
 /tmp/x15_packet 6 352 0
 /tmp/x15_packet 6 352 2
 /tmp/x15_packet 6 352 1

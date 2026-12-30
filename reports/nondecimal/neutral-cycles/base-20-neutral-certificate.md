@@ -24,7 +24,7 @@ strengthening is **COMPUTED exact rational elimination**, not a Lean theorem.
 All coefficients are least significant first. Complete data are supplied twice:
 
 - `calculation/nondecimal/neutral-band/base20/cert20.json`: all `(B,C,B2,C2,u,v)` edges.
-- `lean/P196/Base20NeutralBandCertificate/Certificate.lean`: eight named exterior
+- `lean/P196/Nondecimal/NeutralBands/Base20/Certificate.lean`: eight named exterior
   words, eight named centers, the literal edge list, and six theorem endpoints.
 
 The stored certificate uses this phase order:
@@ -175,7 +175,7 @@ This stronger computation has the same explicit frozen-itinerary limitation.
 ## Lean verification
 
 The only imported result is the existing
-`P196.Drafts.NeutralBandCalibration.Certificate`.
+`P196.Nondecimal.PowerOfTwo.NeutralBandCalibration.Certificate`.
 Registered endpoints under `Agent116.Base20` are:
 
 ```text

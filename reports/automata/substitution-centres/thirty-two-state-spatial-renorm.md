@@ -1,6 +1,6 @@
 # A 32-state exact dyadic spatial renormalization after fifteen decimal reverse-and-add steps
 
-**PAPER PROOF** (all spatial heights h>=7, at temporal step **exactly t=15**, for an explicitly bounded interior region). The proof uses the previously established all-height 15-step bounded-neutral carry theorem of `AgentN15DyadicFifteenStepNeutralRun`, finite substitution-factor closure, and a new minimal quotient calculation. It neither proves a time-periodic return nor a decimal Lychrel number.
+**PAPER PROOF** (all spatial heights h>=7, at temporal step **exactly t=15**, for an explicitly bounded interior region). The proof uses the previously established all-height 15-step bounded-neutral carry theorem of [`AgentN15DyadicFifteenStepNeutralRun`](dyadic-fifteen-step-neutral-run.md), finite substitution-factor closure, and a new minimal quotient calculation. It neither proves a time-periodic return nor a decimal Lychrel number.
 
 ## 1. Defining a height-independent state and its output
 
@@ -67,7 +67,7 @@ The separate C++ source `renorm32_independent.cpp` does *not* use the symbolic p
 From the repo root run:
 
 ```
-sh calculation/new_structures/automata/dyadic-core-shielding/run_renorm32.sh
+sh calculation/automata/morphic-words/dyadic-carry-renormalization/run_renorm32.sh
 ```
 
 The runner verifies the existing all-height bounded-neutral carry premise, regenerates the 240-state and 32-state tables exactly, compiles the independent integer checker, and prints both `DYADIC_SPATIAL_SUBSTITUTION_COMPOSITION_PASS` and `RENORM_ORDINARY_DECIMAL_PASS`.

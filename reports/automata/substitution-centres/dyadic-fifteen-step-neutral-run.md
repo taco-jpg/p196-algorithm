@@ -1,10 +1,10 @@
 # A 15-step all-height decimal dyadic construction using bounded-neutral carry transport
 
-**PAPER PROOF**, exact finite scope: all h>=2 and only times 0..15. No Lean result, infinite certificate, or assertion about 196. A new uniform two-ended carry-locality format extends `AgentN15DyadicSevenEdgeLocality` through eight further temporal transitions, even though coefficient 9 occurs in the bulk.
+**PAPER PROOF**, exact finite scope: all h>=2 and only times 0..15. No Lean result, infinite certificate, or assertion about 196. A new uniform two-ended carry-locality format extends [`AgentN15DyadicSevenEdgeLocality`](dyadic-seven-edge-locality.md) through eight further temporal transitions, even though coefficient 9 occurs in the bulk.
 
 ## 1. All-height family and the new carry rule
 
-Let `sigma(14)=14,16`, `sigma(16)=16,14`. With `w_h=sigma^h(14)` and `H=[4]++w_h`, define the palindromic decimal pairword `P_0(h)=H++reverse(H)` (least-significant coefficient first). Choose the positive genuine decimal N_0(h) whose first and final digits are 0,4 and whose other opposing digit pairs are `(w_i-9,9)`. Thus its initial pairword is exactly P_0(h). As previously established, three exact steps give a uniform `P_3(h)=G_h++reverse(G_h)`, with `G_h=[1,0,14,5]++` a 3-letter sliding-block code of w_h, plus one exceptional final coefficient. The exact formulas for those three steps are in `AgentN15DyadicSevenEdgeLocality` and independently reimplemented here in `ca_bounded.py`.
+Let `sigma(14)=14,16`, `sigma(16)=16,14`. With `w_h=sigma^h(14)` and `H=[4]++w_h`, define the palindromic decimal pairword `P_0(h)=H++reverse(H)` (least-significant coefficient first). Choose the positive genuine decimal N_0(h) whose first and final digits are 0,4 and whose other opposing digit pairs are `(w_i-9,9)`. Thus its initial pairword is exactly P_0(h). As previously established, three exact steps give a uniform `P_3(h)=G_h++reverse(G_h)`, with `G_h=[1,0,14,5]++` a 3-letter sliding-block code of w_h, plus one exceptional final coefficient. The exact formulas for those three steps are in [`AgentN15DyadicSevenEdgeLocality`](dyadic-seven-edge-locality.md) and independently reimplemented here in `ca_bounded.py`.
 
 For an arbitrary base-b palindromic pair-coefficient word P of length n, normalisation emits a carry bit c_i into position i. A coefficient exactly b-1 transmits the incoming bit; any coefficient other than b-1 fixes the outgoing bit to `a(P_i)=floor(P_i/b)`. **Bounded-neutral carry lemma:** if no two consecutive coefficients equal b-1, then the carry into an interior cell depends only on the preceding one or two pair coefficients. By symmetry, the carry into the mirror-partner cell depends on the succeeding one or two coefficients, with a one-position shift if the output length increases. This statement is exact in every base and is proved directly from column arithmetic, not inferred by simulation.
 
@@ -59,7 +59,7 @@ A separate C++ implementation `ca_bounded_independent.cpp` constructs the N_0(h)
 Run from repository root:
 
 ```
-sh calculation/new_structures/automata/dyadic-core-shielding/run_bounded.sh
+sh calculation/automata/morphic-words/dyadic-carry-renormalization/run_bounded.sh
 ```
 
 The runner regenerates and verifies the committed JSON evidence and executes the independent C++ digit-list checker, returning `AGENT_N15_15_STEP_ALL_LEVEL_LOCAL_CERT_PASS` and `INDEPENDENT_DECIMAL_BOUND_RUN_PASS`. This new **bounded-neutral transfer format** is a practical search ingredient for hierarchical bands. A future infinite proof would require a time-dependent renormalisation edge mapping one entire dyadic block to a next-scale template, preserving a nonpalindromic witness for *all* temporal blocks. No such infinite closure is established here.

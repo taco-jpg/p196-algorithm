@@ -1,7 +1,7 @@
 # All-repetition sixth-column obstruction in the decimal position automaton
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperAdjacentOnes](../../../lean/registry.d/PaperAdjacentOnes.json). See the [statement-level coverage evidence](../../verification/automaton-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperAdjacentOnes](../../../lean/registry.d/PaperAdjacentOnes.json). See the [statement-level coverage evidence](../../verification/paper-coverage/automaton-family-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF (every integer k>=1).** Complete **COMPUTED** finite transition check, independently confirmed by whole-time arithmetic. This excludes all spatially periodic exteriors with **time-rooted overflow schedule g=(11000)^k** for any repetition count `k`. It is *not* a decimal Lychrel certificate, not a proof about the orbit of 196, and not a statement about any other overflow schedule.
@@ -19,7 +19,7 @@ In base 10, the exact `bauto3.cpp` position automaton associates with each spati
 
 For the canonical root, `L=0`, `H=g`, `Y=1` at overflow positions, and the initial coefficient is at least 1. For every fixed temporal period `p=5k`, an edge of the position automaton requires `x_p=x_0`; at the next spatial column, the resulting temporal carry state is reused. This is precisely the recurrence used by both the finite transfer code and independent numerical checker.
 
-The committed PAPER PROOF `Agent12ThreeColumnAllK` shows, for every `k>=1`, that the first three spatial coefficients have the forced time blocks `(9,10,1,2,4)`, `(13,3,4,8,16)`, `(15,10,4,8,17)` repeated k times, and that the third outgoing carries can be independently `(a,b,0,1,0)` on each five-time block. This yields a *complete*, not heuristic, five-step transfer for fourth/fifth/sixth columns. The complementary fourth- and fifth-column all-k lemmas are also committed on main (`Agent12FourthColumnAllK` and `Agent12FifthColumnAllK`).
+The committed PAPER PROOF [`Agent12ThreeColumnAllK`](repeated-11000-three-column-rigidity.md) shows, for every `k>=1`, that the first three spatial coefficients have the forced time blocks `(9,10,1,2,4)`, `(13,3,4,8,16)`, `(15,10,4,8,17)` repeated k times, and that the third outgoing carries can be independently `(a,b,0,1,0)` on each five-time block. This yields a *complete*, not heuristic, five-step transfer for fourth/fifth/sixth columns. The complementary fourth- and fifth-column all-k lemmas are also committed on main ([`Agent12FourthColumnAllK`](repeated-11000-fourth-column-transfer.md) and [`Agent12FifthColumnAllK`](repeated-11000-fifth-column-obstruction.md)).
 
 ## 2. Complete five-time transfer through column five
 
@@ -70,7 +70,7 @@ Fix **any** `k>=1`, `p=5k`, and the time-rooted word `g=(11000)^k` in the exact 
 
 ## 5. Independent whole-time arithmetic validation and mandatory controls
 
-`calculation/decimal_frontier/sixcol_allk/sixcol_whole_time.cpp` checks the same conclusion via a *separate* original-time arithmetic DP, not using any five-time-step graph. The only input from the proved five-column lemma is the necessary starting fourth/fifth boundary triple set `S × {0,...,18}`. For every one of those 57 starting triples it explicitly propagates the original coefficient/carry equations at every time `t=0..5k-1` through all 19³ triples and all `c4,c5,c6 in {0,1}`, with no restrictions on intermediate fifth-column block boundaries or unverified symmetries. It counts exact returns to the initial triple, and reports zero for every `k=1,...,8`. These are independent finite control runs, **not** the basis for the all-k proof.
+`calculation/obstructions/overflow11000/six-columns/sixcol_whole_time.cpp` checks the same conclusion via a *separate* original-time arithmetic DP, not using any five-time-step graph. The only input from the proved five-column lemma is the necessary starting fourth/fifth boundary triple set `S × {0,...,18}`. For every one of those 57 starting triples it explicitly propagates the original coefficient/carry equations at every time `t=0..5k-1` through all 19³ triples and all `c4,c5,c6 in {0,1}`, with no restrictions on intermediate fifth-column block boundaries or unverified symmetries. It counts exact returns to the initial triple, and reports zero for every `k=1,...,8`. These are independent finite control runs, **not** the basis for the all-k proof.
 
 A third independent C++ implementation `full_scc_controls.cpp` reproduces the mandatory full-exterior control data: base 9, overflow `1100011000`, **956310** reachable states, **1005301** edges and **7** nontrivial SCCs (depth-61 period-4 cycles); base 13, overflow `1010010000`, **250302** states, **254201** edges and **5** SCCs (self-loops at depths 55 and 75); base 17, overflow `1100011000`, **one** state and **zero** edges.
 
@@ -79,10 +79,10 @@ A third independent C++ implementation `full_scc_controls.cpp` reproduces the ma
 From repository root, Python 3 and a standard C++17 compiler suffice:
 
 ```
-python3 calculation/decimal_frontier/sixcol_allk/sixcol_transfer.py
-c++ -O2 -std=c++17 calculation/decimal_frontier/sixcol_allk/sixcol_whole_time.cpp -o /tmp/p196_sixcol_whole
+python3 calculation/obstructions/overflow11000/six-columns/sixcol_transfer.py
+c++ -O2 -std=c++17 calculation/obstructions/overflow11000/six-columns/sixcol_whole_time.cpp -o /tmp/p196_sixcol_whole
 nice -n 10 /tmp/p196_sixcol_whole 8
-c++ -O2 -std=c++17 calculation/decimal_frontier/sixcol_allk/full_scc_controls.cpp -o /tmp/p196_sixcol_controls
+c++ -O2 -std=c++17 calculation/obstructions/overflow11000/six-columns/full_scc_controls.cpp -o /tmp/p196_sixcol_controls
 nice -n 10 /tmp/p196_sixcol_controls
 ```
 

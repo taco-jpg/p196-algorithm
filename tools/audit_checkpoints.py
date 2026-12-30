@@ -24,10 +24,11 @@ import subprocess
 import tarfile
 import zipfile
 import zlib
+from audit_r627_checkpoint import inspect as inspect_r627_checkpoint
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "docs/audit"
-GENERATED_MANIFEST = "calculation/decimal_frontier/lattice_kinks/three-cell-boolean-classification/manifest.json"
+GENERATED_MANIFEST = "calculation/decimal_frontier/lattice_kinks/agent3_threecell_boolean/manifest.json"
 # Exact pre-repair source retained in Git; this is not a compilation receipt.
 COMPACT21_RECOVERY_SOURCE = "ac6c154bdc8d5c9a4dafc08ffba9e34579f28476"
 STRICT_PACKET_SCHEMAS = {
@@ -187,6 +188,7 @@ class DocumentationTranslationProvenance:
     MAX_EXPANDED_BYTES = 128 * 1024 ** 2
     MAX_DOCUMENT_BYTES = 16 * 1024 ** 2
     MAX_DOCUMENTS = 8192
+    MAX_MIGRATION_BYTES = 160 * 1024 ** 2
     DOCUMENT_ROLES = frozenset({"file", "source", "transported-file",
                                "retained-checkpoint-file", "additive-compatibility-map",
                                "historical-checkpoint-document"})
@@ -194,6 +196,8 @@ class DocumentationTranslationProvenance:
     def __init__(self, root):
         self.root = Path(root).resolve()
         self.documents, self.originals = {}, {}
+        self.schema_version = 1
+        self._manifest_bindings, self._source_contexts = {}, {}
         self.report = {"path": self.PATH, "status": "absent",
                        "compiler_acceptance_claimed": False,
                        "canonical_acceptance_claimed": False}
@@ -202,8 +206,14 @@ class DocumentationTranslationProvenance:
                 return
             value = json.loads(self._read(self.PATH), object_pairs_hook=self._unique_object)
             self._need(isinstance(value, dict) and type(value.get("schema_version")) is int
-                       and value["schema_version"] == 1 and _digest(value.get("source_commit"), 40),
+                       and value["schema_version"] in {1, 2} and _digest(value.get("source_commit"), 40),
                        "Invalid documentation translation provenance schema or source commit")
+            self.schema_version = value["schema_version"]
+            if self.schema_version == 2:
+                self._need(set(value) == {"schema_version", "source_commit", "archive",
+                                          "documents", "migration"},
+                           "Unexpected migrated documentation provenance fields")
+                self._prepare_migration(value["migration"])
             archive, documents = value.get("archive"), value.get("documents")
             self._need(isinstance(archive, dict) and _safe_relative(archive.get("path"))
                        and archive["path"].startswith("docs/audit/")
@@ -216,19 +226,34 @@ class DocumentationTranslationProvenance:
                        "Empty or oversized documentation provenance map")
             for name, document in documents.items():
                 self._need(_safe_relative(name) and name.endswith(".md")
-                           and isinstance(document, dict) and document.get("archive_member") == name
-                           and _safe_relative(document.get("current_path", name))
-                           and document.get("current_path", name).endswith(".md"),
+                           and isinstance(document, dict) and document.get("archive_member") == name,
                            "Unsafe or non-Markdown documentation identity")
                 original, current, manifests = (document.get(key) for key in ("original", "current", "manifests"))
-                self._need(self._identity(original, git_blob=True) and self._identity(current)
+                self._need(self._identity(original, git_blob=True)
+                           and (self._current_identity(current) if self.schema_version == 2
+                                else self._identity(current))
                            and original["sha256"] != current["sha256"]
                            and isinstance(manifests, dict)
                            and all(_safe_relative(path) and path.endswith(".json")
-                                   and isinstance(pin, dict) and _digest(pin.get("sha256"), 64)
-                                   and _digest(pin.get("git_blob_sha1"), 40)
+                                   and (self._migrated_manifest_identity(pin) if self.schema_version == 2
+                                        else isinstance(pin, dict) and _digest(pin.get("sha256"), 64)
+                                        and _digest(pin.get("git_blob_sha1"), 40))
                                    for path, pin in manifests.items()),
                            "Malformed original/current document or manifest identity: " + name)
+                if self.schema_version == 2:
+                    fields = {"archive_member", "original", "current", "manifests"}
+                    self._need(set(document) in (fields, fields | {"preserved_original"})
+                               and current["path"].endswith(".md"),
+                               "Unexpected migrated document fields or current suffix: " + name)
+                    if "preserved_original" in document:
+                        preserved = document["preserved_original"]
+                        self._need(self._current_identity(preserved)
+                                   and preserved["path"].endswith(".md")
+                                   and preserved["path"] != current["path"]
+                                   and current["post_baseline_origin"] is not None
+                                   and all(preserved[key] == original[key]
+                                           for key in ("bytes", "sha256", "git_blob_sha1")),
+                                   "Invalid preserved-original/English-companion binding: " + name)
             packed = self._read(archive["path"], self.MAX_ARCHIVE_BYTES)
             self._need(len(packed) == archive["bytes"]
                        and hashlib.sha256(packed).hexdigest() == archive["sha256"],
@@ -253,28 +278,59 @@ class DocumentationTranslationProvenance:
                                "Original documentation identity differs: " + member.name)
                     originals[member.name] = raw
             self._need(set(originals) == set(documents), "Documentation archive omits a declared original")
-            manifests_seen = {}
-            current_documents = {}
+            manifests_seen, current_documents, manifest_locations, document_locations = {}, {}, {}, {}
+            current_bindings = {}
             for name, document in documents.items():
-                current_name = document.get("current_path", name)
-                self._need(current_name not in current_documents, "Duplicate current documentation path")
-                self._need(self._matches(self._read(current_name, self.MAX_DOCUMENT_BYTES), document["current"]),
-                           "English documentation identity differs: " + name)
+                current_name = document["current"]["path"] if self.schema_version == 2 else name
+                if self.schema_version == 2:
+                    claims = [("current", current_name)]
+                    if "preserved_original" in document:
+                        claims.append(("preserved_original", document["preserved_original"]["path"]))
+                    for role, location in claims:
+                        self._need(location not in document_locations,
+                                   "Path claimed by multiple document bindings: " + location)
+                        document_locations[location] = (name, role)
+                self._need(current_name not in current_documents,
+                           "Multiple archived documents claim one current path: " + current_name)
+                if self.schema_version == 2:
+                    self._validate_document_current(name, document)
+                else:
+                    self._need(self._matches(self._read(name, self.MAX_DOCUMENT_BYTES), document["current"]),
+                               "English documentation identity differs: " + name)
                 current_documents[current_name] = document
+                current_bindings[name] = {}
                 for manifest, pin in document["manifests"].items():
                     self._need(manifest not in manifests_seen or manifests_seen[manifest] == pin,
                                "Conflicting documentation manifest bindings: " + manifest)
-                    if manifest not in manifests_seen:
+                    if self.schema_version == 2:
+                        current_manifest = pin["current"]["path"]
+                        self._need(current_manifest.endswith(".json")
+                                   and (current_manifest not in manifest_locations
+                                        or manifest_locations[current_manifest] == manifest),
+                                   "Ambiguous migrated documentation manifest: " + current_manifest)
+                        manifest_locations[current_manifest] = manifest
+                        if manifest not in manifests_seen:
+                            self._original_manifest_bytes(manifest, pin["original"], value["source_commit"])
+                            self._validate_current(manifest, pin["current"])
+                        current_bindings[name][current_manifest] = (manifest, pin)
+                    elif manifest not in manifests_seen:
                         self._need(self._manifest_matches(manifest, pin),
                                    "Original documentation manifest identity differs: " + manifest)
-                        manifests_seen[manifest] = pin
+                    manifests_seen[manifest] = pin
             self.documents, self.originals = current_documents, originals
+            self._manifest_bindings = current_bindings
             self.archive, self.source_commit = archive, value["source_commit"]
             self.report.update(status="verified-archive-provenance", archived_document_count=len(documents),
                                bound_manifest_count=len(manifests_seen), archive_path=archive["path"],
                                archive_sha256=archive["sha256"], recorded_source_commit=self.source_commit)
+            if self.schema_version == 2:
+                self._map_unchanged()
+                self.report.update(schema_version=2, migration_path=self._migration_path,
+                                   migration_base_commit=self._migration.document["base_commit"],
+                                   original_manifest_context=self.source_commit,
+                                   current_document_count=len(current_documents))
         except (OSError, ValueError, TypeError, KeyError, UnicodeError, tarfile.TarError,
-                EOFError, zlib.error) as error:
+                EOFError, zlib.error, ImportError, subprocess.SubprocessError) as error:
             self.report.update(status="failed", error=str(error))
 
     @staticmethod
@@ -328,6 +384,163 @@ class DocumentationTranslationProvenance:
                 and hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
                 == pin["git_blob_sha1"])
 
+
+    @classmethod
+    def _current_identity(cls, value):
+        return (cls._identity(value, git_blob=True)
+                and set(value) == {"path", "bytes", "sha256", "git_blob_sha1", "post_baseline_origin"}
+                and _safe_relative(value["path"])
+                and (value["post_baseline_origin"] is None
+                     or isinstance(value["post_baseline_origin"], dict)))
+
+    @classmethod
+    def _migrated_manifest_identity(cls, value):
+        if not isinstance(value, dict) or set(value) != {"original", "current"}:
+            return False
+        pin = value["original"]
+        return (isinstance(pin, dict)
+                and set(pin) in ({"sha256", "git_blob_sha1"}, {"bytes", "sha256", "git_blob_sha1"})
+                and _digest(pin.get("sha256"), 64) and _digest(pin.get("git_blob_sha1"), 40)
+                and ("bytes" not in pin or cls._identity(pin, git_blob=True))
+                and cls._current_identity(value["current"]))
+
+    @staticmethod
+    def _stamp(path):
+        value = path.stat()
+        return (value.st_dev, value.st_ino, value.st_size, value.st_mode,
+                value.st_mtime_ns, value.st_ctime_ns)
+
+    def _prepare_migration(self, binding):
+        # This is the existing one-hop map, not a second alias or migration map.
+        from physical_migration import DEFAULT_MANIFEST, PhysicalMigration
+        from checkpoint_history import post_baseline_origins
+        self._need(isinstance(binding, dict) and set(binding) == {"path", "base_commit"}
+                   and binding["path"] == DEFAULT_MANIFEST and _digest(binding["base_commit"], 40),
+                   "Exact shared physical migration path/base required")
+        path = self._path(DEFAULT_MANIFEST)
+        before = self._stamp(path)
+        raw = self._read(DEFAULT_MANIFEST, self.MAX_MIGRATION_BYTES)
+        self._need(self._stamp(path) == before, "Physical migration changed during provenance read")
+        value = json.loads(raw, object_pairs_hook=self._unique_object)
+        self._need(isinstance(value, dict) and type(value.get("schema_version")) is int
+                   and value["schema_version"] == 1 and value.get("base_commit") == binding["base_commit"],
+                   "Physical preservation base differs; HEAD is not a substitute")
+        self._PhysicalMigration = PhysicalMigration
+        self._migration = PhysicalMigration(self.root, value)
+        self._migration_path, self._migration_stamp = DEFAULT_MANIFEST, before
+        self._post_baseline_origins = post_baseline_origins(value)
+        self._moved_destinations = {row["new_path"] for row in self._migration.moves.values()}
+        self._baseline_entries = self._source_context(binding["base_commit"])[1]
+
+    def _map_unchanged(self):
+        self._need(self._stamp(self._path(self._migration_path)) == self._migration_stamp,
+                   "Physical migration changed after documentation validation")
+
+    def _source_context(self, commit):
+        self._need(_digest(commit, 40), "Exact original commit required")
+        if commit not in self._source_contexts:
+            result = subprocess.run(["git", "cat-file", "-t", commit], cwd=self.root,
+                                    capture_output=True, timeout=30)
+            self._need(result.returncode == 0 and result.stdout.strip() == b"commit",
+                       "Documentation source context is not an available exact commit: " + commit)
+            source = self._PhysicalMigration(self.root, {"schema_version": 1, "base_commit": commit,
+                                                         "moves": [], "edits": []})
+            self._source_contexts[commit] = (source, source.baseline_entries())
+        return self._source_contexts[commit]
+
+    def _original_manifest_bytes(self, name, pin, commit):
+        # The original manifest belongs to recorded source_commit (2e2 in the
+        # incoming delivery). read_before belongs to preservation base517 and
+        # must never substitute either current English bytes or baseline bytes.
+        source, entries = self._source_context(commit)
+        entry = entries.get(name)
+        self._need(entry is not None and entry["kind"] == "blob"
+                   and entry["git_mode"] in {"100644", "100755"}
+                   and entry["git_blob_sha1"] == pin["git_blob_sha1"],
+                   "Original manifest is absent from its exact recorded context: " + name)
+        size = subprocess.run(["git", "cat-file", "-s", entry["git_blob_sha1"]], cwd=self.root,
+                              capture_output=True, timeout=30)
+        self._need(size.returncode == 0 and size.stdout.strip().isdigit()
+                   and int(size.stdout.strip()) <= self.MAX_DOCUMENT_BYTES,
+                   "Original manifest exceeds its audit bound")
+        raw = source._original_blob(name, {"old_blob": entry["git_blob_sha1"],
+                                          "old_mode": entry["git_mode"]})
+        self._need(hashlib.sha256(raw).hexdigest() == pin["sha256"]
+                   and hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+                   == pin["git_blob_sha1"]
+                   and ("bytes" not in pin or len(raw) == pin["bytes"]),
+                   "Original manifest body identity differs: " + name)
+        return raw
+
+    def _validate_document_current(self, original_name, document):
+        preserved = document.get("preserved_original")
+        if preserved is None:
+            return self._validate_current(original_name, document["current"])
+        current, original = document["current"], document["original"]
+        self._need(self._current_identity(preserved)
+                   and preserved["path"] != current["path"]
+                   and current["post_baseline_origin"] is not None
+                   and all(preserved[key] == original[key]
+                           for key in ("bytes", "sha256", "git_blob_sha1")),
+                   "Invalid preserved-original/English-companion identity")
+        preserved_path = self._path(preserved["path"])
+        stamp = self._stamp(preserved_path)
+        self._validate_current(original_name, preserved)
+        raw = self._validate_current(original_name, current, companion=True)
+        self._need(self._stamp(preserved_path) == stamp,
+                   "Preserved original changed while validating its reading copy")
+        return raw
+
+    def _validate_current(self, original_name, pin, *, companion=False):
+        self._need(self._current_identity(pin), "Malformed migrated current identity")
+        self._map_unchanged()
+        name, origin = pin["path"], pin["post_baseline_origin"]
+        self._need(not companion or origin is not None,
+                   "Additional English companion requires explicit post-baseline ownership")
+        path = self._path(name)
+        stamp = self._stamp(path)
+        raw = self._read(name, self.MAX_DOCUMENT_BYTES)
+        self._need(self._stamp(path) == stamp and self._matches(raw, pin, git_blob=True),
+                   "Migrated current body differs: " + name)
+        mode = "100755" if path.stat().st_mode & 0o100 else "100644"
+        if origin is None:
+            entry = self._baseline_entries.get(original_name)
+            self._need(entry is not None and entry["kind"] == "blob"
+                       and entry["git_mode"] in {"100644", "100755"}
+                       and self._migration.resolve(original_name) == name
+                       and self._migration.original_path(name) == original_name
+                       and name not in self._migration.new_files,
+                       "Stale, ambiguous or non-one-hop baseline current locator: " + original_name)
+            # Validate the existing reversible preservation record, but discard
+            # its baseline payload. It is never the archived2e2 prose returned.
+            baseline = self._migration.read_before(original_name)
+            self._need(hashlib.sha1(b"blob " + str(len(baseline)).encode() + b"\0" + baseline).hexdigest()
+                       == entry["git_blob_sha1"] and mode == entry["git_mode"],
+                       "Physical baseline/current ownership differs: " + name)
+        else:
+            row = self._migration.new_files.get(name)
+            declared = self._post_baseline_origins.get(name)
+            self._need((original_name not in self._baseline_entries or companion)
+                       and name not in self._moved_destinations and name not in self._baseline_entries
+                       and name not in self._migration.edits and row is not None
+                       and origin == declared and origin.get("source_path") == original_name
+                       and row["blob"] == pin["git_blob_sha1"]
+                       and row["mode"] == mode == origin.get("source_mode"),
+                       "Explicit post-baseline current ownership differs: " + name)
+            _source, entries = self._source_context(origin["source_commit"])
+            entry = entries.get(original_name)
+            self._need(entry is not None and entry["kind"] == "blob"
+                       and entry["git_blob_sha1"] == origin["source_blob"]
+                       and entry["git_mode"] == origin["source_mode"],
+                       "Post-baseline source tuple is absent from its exact context: " + name)
+            self._need(("sha256" not in row or row["sha256"] == pin["sha256"])
+                       and ("bytes" not in row or type(row["bytes"]) is int
+                            and row["bytes"] == pin["bytes"]),
+                       "Current post-baseline identity metadata differs: " + name)
+        self._need(self._stamp(path) == stamp, "Migrated current file changed during validation")
+        self._map_unchanged()
+        return raw
+
     def historical_bytes(self, row, path, raw):
         """Record exact old Markdown identity without relabeling current bytes."""
         if (self.report["status"] != "verified-archive-provenance"
@@ -343,13 +556,20 @@ class DocumentationTranslationProvenance:
                        and self._path(relative) == candidate.resolve()
                        and not any(parent.is_symlink() for parent in [candidate, *candidate.parents]),
                        "Unbound or symlinked documentation target")
-            self._need(self._matches(raw, document["current"])
+            self._need(self._matches(raw, document["current"], git_blob=self.schema_version == 2)
                        and self._read(relative, self.MAX_DOCUMENT_BYTES) == raw,
                        "English documentation changed after provenance validation")
             manifest = row["manifest"]
-            self._need(manifest in document["manifests"]
-                       and self._manifest_matches(manifest, document["manifests"][manifest]),
-                       "Unbound or changed original documentation manifest")
+            if self.schema_version == 2:
+                bound = self._manifest_bindings[document["archive_member"]].get(manifest)
+                self._need(bound is not None, "Unbound current documentation manifest")
+                original_manifest, manifest_binding = bound
+                self._validate_document_current(document["archive_member"], document)
+                self._validate_current(original_manifest, manifest_binding["current"])
+            else:
+                self._need(manifest in document["manifests"]
+                           and self._manifest_matches(manifest, document["manifests"][manifest]),
+                           "Unbound or changed original documentation manifest")
             original = document["original"]
             self._need(row["expected_sha256"] == original["sha256"]
                        and ("expected_bytes" not in row or
@@ -357,7 +577,7 @@ class DocumentationTranslationProvenance:
                        and ("expected_git_blob_sha1" not in row
                             or row["expected_git_blob_sha1"] == original["git_blob_sha1"]),
                        "Declared documentation identity does not match the archived original")
-        except (OSError, ValueError, KeyError, TypeError):
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
             return None
         row.update(status="verified-historical-documentation", resolved_path=relative,
                    provenance_path=self.PATH, recorded_source_commit=self.source_commit,
@@ -366,12 +586,29 @@ class DocumentationTranslationProvenance:
                    snapshot_bytes=original["bytes"], snapshot_git_blob_sha1=original["git_blob_sha1"],
                    compiler_acceptance_claimed=False, canonical_acceptance_claimed=False,
                    detail="Exact retained original Markdown satisfies this unchanged manifest; the English reading copy has a separately bound current identity. This is documentation provenance only.")
+        if self.schema_version == 2:
+            row.update(provenance_schema_version=2, original_manifest_path=original_manifest,
+                       original_manifest_sha256=manifest_binding["original"]["sha256"],
+                       current_manifest_path=manifest,
+                       current_manifest_sha256=manifest_binding["current"]["sha256"],
+                       migration_path=self._migration_path,
+                       migration_base_commit=self._migration.document["base_commit"],
+                       detail="Exact archived original Markdown is independently bound to the recorded source manifest; "
+                              "the current document and current manifest have separate identities and explicit "
+                              "one-hop migration ownership. This is documentation provenance only.")
+        if self.schema_version == 2 and "preserved_original" in document:
+            preserved = document["preserved_original"]
+            row.update(preserved_original_path=preserved["path"],
+                       preserved_original_sha256=preserved["sha256"],
+                       preserved_original_bytes=preserved["bytes"],
+                       preserved_original_git_blob_sha1=preserved["git_blob_sha1"],
+                       current_document_kind="additional-english-reading-copy")
         return self.originals[document["archive_member"]]
 
 
-def inspect_historical_checkpoint_documents(name, value, check):
+def inspect_historical_checkpoint_documents(name, value, check, *, validator_role=None):
     """Keep immutable checkpoint prose hashes alongside corrected current docs."""
-    binding = HISTORICAL_CHECKPOINT_DOCUMENTS.get(name)
+    binding = HISTORICAL_CHECKPOINT_DOCUMENTS.get(validator_role or name)
     if binding is None:
         return None
     raw = (ROOT / name).read_bytes()
@@ -412,9 +649,9 @@ def inspect_historical_checkpoint_documents(name, value, check):
             "compiler_acceptance_claimed": False}
 
 
-def inspect_pinned_historical_transport(name, value, records, check=None):
+def inspect_pinned_historical_transport(name, value, records, check=None, *, validator_role=None):
     """Validate every original output against an explicit immutable source."""
-    binding = HISTORICAL_TRANSPORT_BINDINGS.get(name)
+    binding = HISTORICAL_TRANSPORT_BINDINGS.get(validator_role or name)
     if binding is None:
         return None
     errors = []
@@ -435,7 +672,7 @@ def inspect_pinned_historical_transport(name, value, records, check=None):
         history = value.get("preservation_ledger") if isinstance(value, dict) else None
         target = "docs/audit/preservation_changes.json"
         valid_ledger = (
-            name == "reports/research/AAECPrefixThreeReportIntake01/manifest.json"
+            (validator_role or name) == "reports/research/AAECPrefixThreeReportIntake01/manifest.json"
             and isinstance(value, dict) and value.get("schema") == "p196.prefix3_reports.no_ref_input.v1"
             and isinstance(ledger, dict) and ledger.get("path") == target
             and isinstance(files, dict) and bool(files)
@@ -551,9 +788,10 @@ def inspect_pinned_historical_transport(name, value, records, check=None):
     }
 
 
-def inspect_historical_lean_manifest(name, value):
+def inspect_historical_lean_manifest(name, value, *, validator_role=None):
     """Check a historical schema and receipt without asserting today's identity."""
-    if not (name.startswith("docs/audit/history/") and name.endswith("_lean_input_manifest.json")):
+    role = validator_role or name
+    if not (role.startswith("docs/audit/history/") and role.endswith("_lean_input_manifest.json")):
         return None
     errors = []
     value = value if isinstance(value, dict) else {}
@@ -643,8 +881,8 @@ def archive17_status_bindings(ten, seventeen):
     return {"previous": previous, "retained": retained, "current": current}
 
 
-def inspect_archive17_transport(name, value, inventory, records):
-    if name != ARCHIVE17_TRANSPORT_PATH:
+def inspect_archive17_transport(name, value, inventory, records, *, validator_role=None):
+    if (validator_role or name) != ARCHIVE17_TRANSPORT_PATH:
         return None
     errors, external = [], []
     raw = (ROOT / name).read_bytes()
@@ -1185,9 +1423,9 @@ def inspect_positive_sample_manifest(name, value, check):
             "errors": [] if valid else ["Positive sample source, dependency, registry, endpoint or retained repair history differs"]}
 
 
-def inspect_serotine4_uncompiled_sources(name, value, check):
+def inspect_serotine4_uncompiled_sources(name, value, check, *, validator_role=None):
     """Bind the explicitly uncompiled fourth-projection text snapshots."""
-    if name != "research/checkpoints/serotine4-stationary-fourth-projection/SOURCE_MANIFEST.json":
+    if (validator_role or name) != "research/checkpoints/serotine4-stationary-fourth-projection/SOURCE_MANIFEST.json":
         return None
     prefix = "P196.UniformSixRelaxationProbe."
     expected = {prefix + suffix for suffix in (
@@ -1218,9 +1456,9 @@ def inspect_serotine4_uncompiled_sources(name, value, check):
             "compiler_acceptance_claimed": False, "canonical_acceptance_claimed": False}
 
 
-def inspect_serotine4_object_archive(name, value, check, records):
+def inspect_serotine4_object_archive(name, value, check, records, *, validator_role=None):
     """Check retained source, encoded transport and decoded object identities."""
-    if name != "research/checkpoints/serotine4-stationary-pathlift/publication/objects/manifest.json":
+    if (validator_role or name) != "research/checkpoints/serotine4-stationary-pathlift/publication/objects/manifest.json":
         return None
     expected = {"StationaryTripleCycle", "StationaryTripleProjection",
                 "StationaryTriplePathLift", "StationaryTripleFiniteLift"}
@@ -1288,9 +1526,10 @@ SEROTINE_ARCHIVE_MANIFEST_BLOBS = {
 }
 
 
-def inspect_serotine5_and10_archival_manifests(name, value, check):
+def inspect_serotine5_and10_archival_manifests(name, value, check, *, validator_role=None):
     """Validate these immutable original manifests against explicit archive paths."""
-    if name not in SEROTINE_ARCHIVE_MANIFEST_BLOBS:
+    role = validator_role or name
+    if role not in SEROTINE_ARCHIVE_MANIFEST_BLOBS:
         return None
     import base64
     import gzip
@@ -1385,11 +1624,11 @@ def inspect_serotine5_and10_archival_manifests(name, value, check):
         raw = body(name)
         manifest_blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
         require(isinstance(value, dict) and json.loads(raw) == value
-                and manifest_blob == SEROTINE_ARCHIVE_MANIFEST_BLOBS[name],
+                and manifest_blob == SEROTINE_ARCHIVE_MANIFEST_BLOBS[role],
                 "Original archived manifest bytes changed")
         result["original_manifest_git_blob_sha1"] = manifest_blob
 
-        if name.endswith("/neutral_run_manifest.json"):
+        if role.endswith("/neutral_run_manifest.json"):
             modules = value.get("modules")
             expected_receipts = {
                 "NineRuns": ("nine-runs-build-04.json", "nine-runs-official-replay-02.json"),
@@ -1449,7 +1688,7 @@ def inspect_serotine5_and10_archival_manifests(name, value, check):
                 keep(folder / (filename.removesuffix(".json") + ".log"))
             require(value.get("computed_data") == "neutral_run_flanks.json", "Original data path differs")
             keep(folder / value["computed_data"])
-        elif "/finite/" in name:
+        elif "/finite/" in role:
             require(value.get("schema") == "p196-finite-rank-publication-manifest-1"
                     and value.get("repository") == "taco-jpg/p196-algorithm"
                     and _digest(value.get("original_source_blob"), 40)
@@ -1520,9 +1759,9 @@ SEROTINE13_MINIMUM_WIDTH_MANIFEST = "research/checkpoints/serotine13-nonfull-b-2
 SEROTINE13_MINIMUM_WIDTH_MANIFEST_BLOB = "78a40e958c80e2cc4d27e499ce35b7a36a9669e0"
 
 
-def inspect_serotine13_minimum_width_archive(name, value, check, records):
+def inspect_serotine13_minimum_width_archive(name, value, check, records, *, validator_role=None):
     """Validate original transport/source/object bytes without proof execution."""
-    if name != SEROTINE13_MINIMUM_WIDTH_MANIFEST:
+    if (validator_role or name) != SEROTINE13_MINIMUM_WIDTH_MANIFEST:
         return None
     import zlib
 
@@ -2309,8 +2548,9 @@ _SX_MANIFEST_BLOBS = {
 }
 
 
-def inspect_serotine_extra(name, value, inventory, records, *, root, provenance=None):
-    handler = _SX_HANDLERS.get(name)
+def inspect_serotine_extra(name, value, inventory, records, *, root, validator_role=None, provenance=None):
+    role = validator_role or name
+    handler = _SX_HANDLERS.get(role)
     if handler is None:
         return None
     report = {"path": name, "schema": "retained-serotine-evidence-v1", "status": "inspected-archive-metadata",
@@ -2323,7 +2563,7 @@ def inspect_serotine_extra(name, value, inventory, records, *, root, provenance=
         relative = name[len(packet.prefix) + 1:]
         raw = packet.read(relative)
         blob = hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
-        _sx_need(blob == _SX_MANIFEST_BLOBS[name] and json.loads(raw) == value,
+        _sx_need(blob == _SX_MANIFEST_BLOBS[role] and json.loads(raw) == value,
                  "Original supported historical manifest bytes changed")
         handler(packet, value)
     except (ValueError, TypeError, KeyError, AttributeError, IndexError, OSError, UnicodeError,
@@ -2341,9 +2581,9 @@ SEROTINE13_PHYSICAL_HISTORY_ARCHIVED_OBJECTS = frozenset({
 })
 
 
-def inspect_serotine13_physical_history_archive(name, value, check, records):
+def inspect_serotine13_physical_history_archive(name, value, check, records, *, validator_role=None):
     """Bind the original archive, retained history, and three archived objects."""
-    if name != SEROTINE13_PHYSICAL_HISTORY_MANIFEST:
+    if (validator_role or name) != SEROTINE13_PHYSICAL_HISTORY_MANIFEST:
         return None
     result = {"path": name, "schema": "pinned physical-and-history archive member identities",
               "status": "needs-schema-review", "errors": [], "compiler_acceptance_claimed": False,
@@ -2436,6 +2676,147 @@ def inspect_serotine13_physical_history_archive(name, value, check, records):
     return result
 
 
+def inspect_a85_checkpoint(name, value, records, *, root, validator_role=None):
+    """Use the exact incoming validator only in its original source namespace.
+
+    The bounded migration adapter invokes this on baseline bytes only for an
+    explicitly historical, unchanged receipt. A current renamed manifest must
+    not borrow that context or fall through to a generic compatibility map.
+    """
+    import audit_a85_export
+    role = validator_role or name
+    if role != audit_a85_export.BINDING["manifest_path"]:
+        return None
+    if name != role:
+        return {"path": name, "schema": "exact-original-A6-archive-and-current-source-identities",
+                "status": "needs-schema-review", "compiler_acceptance_claimed": False,
+                "canonical_acceptance_claimed": False, "proofs_rerun_by_this_review": False,
+                "ledger_entries_created_or_modified": False,
+                "errors": ["This original-path-bound receipt requires an individually declared immutable historical context. Current renamed inputs cannot inherit its source/object identities."]}
+    return audit_a85_export.inspect_a85_export(name, value, records, root=root)
+
+
+def inspect_legacy_named_checkpoint(name, value, check, records, *, validator_role=None):
+    """Keep named packet contracts ahead of every generic shape recognizer."""
+    role = validator_role or name
+    try:
+        if role == "research/checkpoints/494839-w20-paired-ends/MANIFEST.json":
+            # Preserve the pre-verification manifest. The frozen Lean text was
+            # published with .txt to avoid creating a second active module;
+            # the README may acquire a current-status banner after that snapshot.
+            source_manifest = ROOT / "reports/research/W20PairedEndSupport/source_manifest.json"
+            source_record = json.loads(source_manifest.read_text()) if source_manifest.is_file() else {}
+            snapshot = source_record.get("source_commit", "")
+            expected_names = {"INDEPENDENT_SOURCE_REVIEW.json", "P196/W20ScalarT240/PairedEndSupport.lean",
+                              "README.md", "cost_from_existing_tables.json"}
+            declared = value.get("files", [])
+            if (isinstance(declared, list) and len(declared) == len(expected_names)
+                    and all(isinstance(row, dict) and isinstance(row.get("path"), str)
+                            and isinstance(row.get("sha256"), str)
+                            and re.fullmatch(r"[0-9a-f]{64}", row["sha256"])
+                            and isinstance(row.get("bytes"), int) for row in declared)
+                    and {row["path"] for row in declared} == expected_names
+                    and isinstance(snapshot, str) and re.fullmatch(r"[0-9a-f]{40}", snapshot)):
+                for row in declared:
+                    original = row["path"]
+                    retained = original + ".txt" if original.endswith(".lean") else original
+                    check(name, retained, row["sha256"], row["bytes"],
+                          historical=original if retained != original else None,
+                          snapshot=snapshot if original == "README.md" else None)
+                schema = "frozen paired-end source and historical document identities"
+            else:
+                schema = "unsupported"
+        elif role == "reports/research/W20Joint44/precompile-manifest.json":
+            # The original generator used scratch names. Retain that manifest
+            # and validate the exact emitted source and frozen input now kept
+            # in the published package; no generation or compilation occurs.
+            check(name, "lean/P196/W20ScalarT240/Row239JointCertificate.lean",
+                  value["source_sha256"], historical=value["source"], role="generated-source")
+            check(name, "input-row239.json", value["input_sha256"],
+                  historical="row239-certificate.json", role="frozen-input")
+            schema = "historical precompile source and frozen input"
+        elif role == "research/checkpoints/494839-w20-reset-reuse/manifest.json":
+            targets = {
+                "P196/EvenPeriodAffineReset/Core.lean": "Core.lean.txt",
+                "P196/W20ScalarT240/PhaseCharge.lean": "PhaseCharge.lean.txt",
+                "PhaseCharge.original.lean": "../494839-w20-charge/PhaseCharge.lean.txt",
+            }
+            declared = {key for key, digest in value.items()
+                        if isinstance(digest, str) and re.fullmatch(r"[0-9a-f]{64}", digest)}
+            if declared == set(targets):
+                for target, retained in targets.items():
+                    check(name, retained, value[target], historical=target, role="retained-draft-source")
+                schema = "historical reset replacement and original source identities"
+            else:
+                schema = "unsupported"
+        elif role == "research/checkpoints/494839-w20-support/manifest.json":
+            check(name, "ChargeSupport.lean.txt", value["source_sha256"], role="retained-draft-source")
+            check(name, "Paths.lean.txt", value["paths_source_sha256"], role="retained-established-dependency")
+            check(name, value["phase_charge_source"], role="current-dependency-path")
+            schema = "historical row-support source and established dependency"
+        elif role == "reports/research/W20ScalarT240PhaseMass/isolated-manifest.json":
+            # Original names are ZIP members; the final key is a fingerprint
+            # of a separate dependency archive. Preserve the source manifest.
+            review = json.loads((ROOT / Path(name).parent / "source-review.json").read_text())
+            snapshot = review.get("original_commit", "")
+            if (not re.fullmatch(r"[0-9a-f]{40}", snapshot)
+                    or not all(isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v)
+                               for v in value.values())):
+                schema = "unsupported"
+            else:
+                prefix = "research/checkpoints/4363-w20-t240/receipts/"
+                archive_path = prefix + "phase-mass-verified.zip"
+                saved = subprocess.run(["git", "show", snapshot + ":" + archive_path], cwd=ROOT, capture_output=True)
+                archive = None
+                if saved.returncode == 0:
+                    try:
+                        archive = zipfile.ZipFile(io.BytesIO(saved.stdout))
+                    except zipfile.BadZipFile:
+                        pass
+                declared = {k: v for k, v in value.items() if k != "base_closure_archive_sha256"}
+                declared["phase-mass-manifest.json"] = hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
+                for target, expected in declared.items():
+                    row = {"manifest": name, "declared_path": target, "role": "historical-archive-member",
+                           "snapshot_commit": snapshot, "snapshot_path": archive_path, "archive_member": target,
+                           "expected_sha256": expected, "resolved_path": ""}
+                    if archive is None or target not in archive.namelist():
+                        row.update(status="missing", detail="Fetch the pinned original commit; its declared historical ZIP member must be present.")
+                    else:
+                        payload = archive.read(target)
+                        digest = hashlib.sha256(payload).hexdigest()
+                        row.update(bytes=len(payload), actual_sha256=digest,
+                                   archive_sha256=hashlib.sha256(saved.stdout).hexdigest(),
+                                   status="verified-historical-archive" if digest == expected else "digest-mismatch",
+                                   detail="Exact member read from a pinned Git archive; historical byte identity is not a current build receipt.")
+                    records.append(row)
+                if archive is not None:
+                    archive.close()
+                dependency_path = prefix + "mass-verified-closure.zip"
+                dependency = subprocess.run(["git", "show", snapshot + ":" + dependency_path], cwd=ROOT, capture_output=True)
+                expected = value["base_closure_archive_sha256"]
+                digest = hashlib.sha256(dependency.stdout).hexdigest()
+                records.append({"manifest": name, "declared_path": "base_closure_archive_sha256",
+                             "role": "historical-dependency-archive", "snapshot_commit": snapshot,
+                             "snapshot_path": dependency_path, "resolved_path": "",
+                             "expected_sha256": expected, "actual_sha256": digest,
+                             "bytes": len(dependency.stdout),
+                             "status": "missing" if dependency.returncode else ("verified-historical-git" if digest == expected else "digest-mismatch"),
+                             "detail": "Dependency fingerprint checked against its exact pinned Git archive; no code is executed."})
+                for original, retained in {"PhaseMass.lean": "OriginalPhaseMass.lean.txt",
+                                           "phase-mass-verification.json": "isolated-verification.json",
+                                           "phase-mass-export.json": "phase-mass-export.json"}.items():
+                    check(name, retained, value[original], role="retained-isolated-copy")
+                schema = "pinned historical archive members and dependency fingerprint"
+        else:
+            return None
+        return {"path": name, "schema": schema,
+                "status": "inspected" if schema != "unsupported" else "needs-schema-review"}
+    except (KeyError, TypeError, ValueError, AttributeError, OSError,
+            zipfile.BadZipFile, subprocess.SubprocessError) as error:
+        return {"path": name, "schema": "named checkpoint contract",
+                "status": "needs-schema-review", "errors": [str(error)]}
+
+
 # These three historical manifests identify the pre-migration documentation
 # tools by exact byte digest. The retained files are the original Git blobs,
 # never imports or evidence of acceptance for the current maintenance code.
@@ -2459,31 +2840,45 @@ def historical_document_tool(root, manifest, target):
         return None
     if hashlib.sha256((root / manifest).read_bytes()).hexdigest() != binding[0]:
         return None
-    return root / "docs/audit/history/tooling/24312e30" / (Path(target).name + ".original")
+    return root / "docs/audit/history/tooling/document-move-preimages" / (Path(target).name + ".original")
 
 
-def run(verify_generated=False):
+def _run_snapshot(verify_generated=False, *, inventory=None, selected_manifests=None,
+                  include_summary=True, generated_manifest=None, generated_inputs=None,
+                  summary_checkpoint=None, previous_audit=None, validator_roles=None,
+                  empty_marker_paths=None):
     from source_coverage import document_moves
     moved_documents = document_moves(ROOT)
     from audit_relocated_lean_sources import RelocatedLeanAudit, D64B_CLOSING_SOURCE_PINS, d64b_closing_source_pin
     relocated_lean = RelocatedLeanAudit(ROOT)
     from audit_historical_organization import HistoricalOrganizationAudit
     historical_organization = HistoricalOrganizationAudit(ROOT)
-    raw = subprocess.check_output(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT).decode().split("\0")
-    deleted = set(subprocess.check_output(["git", "ls-files", "--deleted", "-z"], cwd=ROOT).decode().split("\0"))
+    if inventory is None:
+        raw = subprocess.check_output(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT).decode().split("\0")
+        deleted = set(subprocess.check_output(["git", "ls-files", "--deleted", "-z"], cwd=ROOT).decode().split("\0"))
+        inventory = {p for p in raw if p and p not in deleted}
     # The generated audit is an output, not another research manifest. Excluding
     # it explicitly keeps this gate valid after the audit itself is committed.
     own_output = "docs/audit/checkpoint_audit.json"
-    inventory = sorted({p for p in raw if p and p not in deleted and p != own_output})
+    inventory = sorted({p for p in inventory if p != own_output})
     from checkpoint_snapshot_guard import require_no_nested_snapshot
     require_no_nested_snapshot(inventory)
-    paths = [p for p in inventory if p.lower().endswith(".json") and "manifest" in Path(p).name.lower()]
+    if selected_manifests is None:
+        paths = [p for p in inventory if p.lower().endswith(".json") and "manifest" in Path(p).name.lower()]
+    else:
+        # An explicit inventory retains a manifest's role after a descriptive
+        # rename, even when its new basename no longer contains "manifest".
+        paths = [p for p in inventory if p in selected_manifests]
     rows = []
     manifests = []
     generated = []
     documentation = DocumentationTranslationProvenance(ROOT)
-    previous_path = DATA / "checkpoint_audit.json"
+    previous_path = ROOT / previous_audit if previous_audit else DATA / "checkpoint_audit.json"
     previous = json.loads(previous_path.read_text()) if previous_path.exists() else {}
+    generated_manifest = generated_manifest or GENERATED_MANIFEST
+    if generated_inputs is None:
+        generated_inputs = {f: (Path(generated_manifest).parent / f).as_posix()
+                            for f in ("verify.py", "model.py", "lat2.txt", "counterexample.json", "manifest.json")}
 
     # JSONL fixtures must remain machine-readable; a plain human summary on the
     # last line previously made two otherwise valid N21 traces fail parsing.
@@ -2497,7 +2892,8 @@ def run(verify_generated=False):
             continue
         line_number = None
         try:
-            empty_marker = inspect_empty_start_marker(name, root=ROOT)
+            binding = (empty_marker_paths or {}).get(name, {})
+            empty_marker = inspect_empty_start_marker(name, root=ROOT, **binding)
             if empty_marker is not None:
                 historical_empty_markers.append(empty_marker)
                 continue
@@ -2512,29 +2908,8 @@ def run(verify_generated=False):
         except (ValueError, UnicodeError, OSError) as error:
             structured_errors.append({"path": name, "line": line_number, "error": str(error)})
 
-    u5_manifest_path = 'calculation/new_structures/boundaries/reflected-five-cut-interface/search_records/manifest.json'
-    u5_manifest_sha256 = 'e0fe0f23355d4044b7e61b2a584b50b8526fffc2e33bf71f224dd3f53fbcdf63'
-    def u5_current_target(manifest, target):
-        # Only this exact, immutable published manifest has moved alongside
-        # its subject archive. Preserve its old path strings and hashes.
-        if manifest != u5_manifest_path or hashlib.sha256((ROOT / manifest).read_bytes()).hexdigest() != u5_manifest_sha256:
-            return target
-        for before, after in (
-            ("calculation/new_structures/U5Interface/", "calculation/new_structures/boundaries/reflected-five-cut-interface/"),
-            ("lean/P196/U5Interface/", "lean/P196/PeriodicBulkInterfaces/FiveCut124/"),
-        ):
-            if target.startswith(before):
-                return after + target[len(before):]
-        return {
-            "reports/U5Interface.md": "reports/boundaries/isolated-interfaces/width-five-interface-certificate.md",
-            "results/U5Interface.md": "results/boundaries/isolated-interfaces/width-five-interface-certificate.md",
-        }.get(target, target)
-
     def check(manifest, target, expected=None, expected_bytes=None, historical=None, role="file", snapshot=None,
               expected_git_blob=None):
-        if snapshot is None and target.startswith("lean/") and not (ROOT / target).is_file():
-            snapshot = historical_organization.source_snapshot(manifest, historical or target, role, u5_current_target(manifest, target),
-                                                                expected, expected_bytes, expected_git_blob)
         relocation_row = relocated_lean.inspect(manifest, target, expected, expected_bytes, snapshot, role, expected_git_blob, historical)
         if relocation_row is not None:
             rows.append(relocation_row)
@@ -2544,15 +2919,14 @@ def run(verify_generated=False):
         if role == "transported-file" or target.startswith(("calculation/", "lean/", "reports/", "results/", "docs/", "tools/", "reproduction/")):
             candidate = ROOT / target
         row = {"manifest": manifest, "declared_path": historical or target, "role": role}
-        current_target = u5_current_target(manifest, target)
-        if expected and current_target != target:
-            candidate = ROOT / current_target
         if expected and candidate.is_file():
-            snapshot_tool = historical_document_tool(ROOT, manifest, target)
-            if snapshot_tool is not None:
-                row["current_sha256"] = hashlib.sha256(candidate.read_bytes()).hexdigest()
-                historical = target
-                candidate = snapshot_tool
+            current_digest = hashlib.sha256(candidate.read_bytes()).hexdigest()
+            if current_digest != expected:
+                snapshot_tool = historical_document_tool(ROOT, manifest, target)
+                if snapshot_tool is not None and snapshot_tool.is_file():
+                    row["current_sha256"] = current_digest
+                    historical = historical or target
+                    candidate = snapshot_tool
         if not candidate.is_file():
             row.update(status="missing", resolved_path=str(candidate.relative_to(ROOT)) if candidate.is_relative_to(ROOT) else "", detail="Declared result or retained source is absent.")
         else:
@@ -2600,6 +2974,10 @@ def run(verify_generated=False):
         rows.append(row)
 
     for name in paths:
+        # A migration changes the physical location, never a named validator's
+        # contract. Only dispatch uses the immutable original role; all reads,
+        # payload references and reported paths continue to use the actual tree.
+        validator_role = (validator_roles or {}).get(name, name)
         value = json.loads((ROOT / name).read_text())
         strict_packet = isinstance(value, dict) and value.get("schema") in STRICT_PACKET_SCHEMAS
         if strict_packet and "files" in value:
@@ -2618,56 +2996,51 @@ def run(verify_generated=False):
                 continue
             for target, row in mapping.items():
                 check(name, target, row["sha256"], row["bytes"], role="additive-compatibility-map")
-        from audit_r627_checkpoint import inspect as inspect_r627_checkpoint
-        from audit_manager529_zero_orbit import inspect as inspect_manager529_zero_orbit
+        from audit_zero_orbit_custody import inspect as inspect_zero_orbit_custody
         from audit_earlier000_second_native import inspect as inspect_earlier000_second_native
-        from audit_manager630_checkpoint import inspect as inspect_manager630_checkpoint
-        from audit_manager_transport import inspect as inspect_manager_transport
-        from audit_manager_common_provider import inspect as inspect_manager_common_provider
-        from audit_agent639_terminal_providers import inspect as inspect_agent639_terminal_providers
+        from audit_partial_archive_custody import inspect as inspect_partial_archive_custody
+        from audit_historical_checkpoint_transports import inspect as inspect_historical_checkpoint_transports
+        from audit_common_provider_transports import inspect as inspect_common_provider_transports
+        from audit_terminal_provider_custody import inspect as inspect_terminal_provider_custody
         from audit_earlier100_provider_custody import inspect as inspect_earlier100_provider_custody
         from audit_current_mask_checkpoint import inspect as inspect_current_mask_checkpoint
-        from audit_native43_original_manifests import inspect as inspect_native43_original_manifests
+        from audit_original_native_manifests import inspect as inspect_original_native_manifests
         from git_evidence_reuse import inspect as inspect_git_evidence_reuse
         from git_snapshot_reuse import inspect as inspect_git_snapshot_reuse
-        from audit_frozen_subtree_custody import inspect as inspect_frozen_subtree_custody
-        from audit_root797_original254 import inspect as inspect_root797_original254
-        from audit_root797_original254_admission import inspect as inspect_root797_original254_admission
-        extra = (inspect_root797_original254_admission(name, value, rows, root=ROOT)
-                 or inspect_root797_original254(name, value, rows, root=ROOT)
-                 or inspect_frozen_subtree_custody(name, value, rows, root=ROOT)
-                 or inspect_git_snapshot_reuse(name, value, rows, root=ROOT)
+        extra = (inspect_git_snapshot_reuse(name, value, rows, root=ROOT)
                  or inspect_git_evidence_reuse(name, value, rows, root=ROOT)
-                 or inspect_r627_checkpoint(name, value, rows, root=ROOT)
-                 or inspect_manager529_zero_orbit(name, value, rows, check=check, root=ROOT)
+                 or inspect_zero_orbit_custody(name, value, rows, check=check, root=ROOT)
                  or inspect_earlier000_second_native(name, value, rows, root=ROOT)
-                 or inspect_manager630_checkpoint(name, value, rows, check=check, root=ROOT)
-                 or inspect_manager_transport(name, value, rows, check=check, root=ROOT)
-                 or inspect_manager_common_provider(name, value, rows, check=check, root=ROOT)
-                 or inspect_agent639_terminal_providers(name, value, rows, root=ROOT)
+                 or inspect_partial_archive_custody(name, value, rows, check=check, root=ROOT)
+                 or inspect_historical_checkpoint_transports(name, value, rows, check=check, root=ROOT)
+                 or inspect_common_provider_transports(name, value, rows, check=check, root=ROOT)
+                 or inspect_terminal_provider_custody(name, value, rows, root=ROOT)
                  or inspect_earlier100_provider_custody(name, value, rows, root=ROOT)
                  or inspect_current_mask_checkpoint(name, value, rows, check=check, root=ROOT)
-                 or inspect_native43_original_manifests(name, value, rows, check=check, root=ROOT)
-                 or inspect_serotine4_uncompiled_sources(name, value, check)
-                 or inspect_serotine4_object_archive(name, value, check, rows)
-                 or inspect_serotine5_and10_archival_manifests(name, value, check)
-                 or inspect_serotine13_minimum_width_archive(name, value, check, rows)
-                 or inspect_serotine13_physical_history_archive(name, value, check, rows)
-                 or inspect_serotine_extra(name, value, inventory, rows, root=ROOT, provenance=documentation)
-                 or inspect_pinned_historical_transport(name, value, rows, check=check)
-                 or inspect_historical_checkpoint_documents(name, value, check)
-                 or inspect_historical_lean_manifest(name, value)
+                 or inspect_original_native_manifests(name, value, rows, check=check, root=ROOT)
+                 or inspect_r627_checkpoint(name, value, rows, root=ROOT, validator_role=validator_role)
+                 or inspect_a85_checkpoint(name, value, rows, root=ROOT, validator_role=validator_role)
+                 or inspect_legacy_named_checkpoint(name, value, check, rows, validator_role=validator_role)
+                 or inspect_serotine4_uncompiled_sources(name, value, check, validator_role=validator_role)
+                 or inspect_serotine4_object_archive(name, value, check, rows, validator_role=validator_role)
+                 or inspect_serotine5_and10_archival_manifests(name, value, check, validator_role=validator_role)
+                 or inspect_serotine13_minimum_width_archive(name, value, check, rows, validator_role=validator_role)
+                 or inspect_serotine13_physical_history_archive(name, value, check, rows, validator_role=validator_role)
+                 or inspect_serotine_extra(name, value, inventory, rows, root=ROOT, validator_role=validator_role, provenance=documentation)
+                 or inspect_pinned_historical_transport(name, value, rows, validator_role=validator_role, check=check)
+                 or inspect_historical_checkpoint_documents(name, value, check, validator_role=validator_role)
+                 or inspect_historical_lean_manifest(name, value, validator_role=validator_role)
                  or inspect_progress_manifest(name, value)
                  or inspect_positive_sample_manifest(name, value, check)
-                 or inspect_archive17_transport(name, value, inventory, rows)
+                 or inspect_archive17_transport(name, value, inventory, rows, validator_role=validator_role)
                  or inspect_transport_manifest(name, value, inventory, check))
         if extra is not None:
             manifests.append(extra)
             continue
-        if name == "lean/lake-manifest.json":
+        if validator_role == "lean/lake-manifest.json":
             manifests.append({"path": name, "schema": "Lake dependency configuration", "status": "parsed", "note": "No research-file hashes; Lean build audit owns dependency validation."})
             continue
-        if name == "docs/audit/lean_input_manifest.json":
+        if validator_role == "docs/audit/lean_input_manifest.json":
             identities = value.get("input_git_blob_sha1", {})
             valid = (isinstance(identities, dict) and value.get("input_count") == len(identities)
                      and all(isinstance(digest, str) and re.fullmatch(r"[0-9a-f]{40}", digest)
@@ -2678,12 +3051,14 @@ def run(verify_generated=False):
                               "input_count": len(identities), "validator": "tools/check_lean_evidence.py",
                               "note": "Exact mathematical input identity is checked by the maintained Lean evidence gate; this checkpoint gate validates the schema without duplicating that whole-tree check or claiming a new build."})
             continue
-        if name == GENERATED_MANIFEST:
-            entry = {"manifest": name, "status": "generated-not-rerun", "keys": sorted(value), "command": "python3 calculation/decimal_frontier/lattice_kinks/three-cell-boolean-classification/verify.py", "note": "These are hashes of deterministic generated JSON objects, not missing committed files."}
-            inputs = {str((Path(name).parent / f).as_posix()): hashlib.sha256((ROOT / Path(name).parent / f).read_bytes()).hexdigest() for f in ("verify.py", "model.py", "lat2.txt", "counterexample.json", "manifest.json")}
+        if name == generated_manifest:
+            command = "python3 " + generated_inputs["verify.py"]
+            entry = {"manifest": name, "status": "generated-not-rerun", "keys": sorted(value), "command": command, "note": "These are hashes of deterministic generated JSON objects, not missing committed files."}
+            inputs = {path: hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
+                      for path in generated_inputs.values()}
             entry["input_sha256"] = inputs
             if verify_generated:
-                proc = subprocess.run(["python3", str(ROOT / "calculation/decimal_frontier/lattice_kinks/three-cell-boolean-classification/verify.py")], cwd=ROOT, capture_output=True, text=True, timeout=180)
+                proc = subprocess.run(["python3", str(ROOT / generated_inputs["verify.py"])], cwd=ROOT, capture_output=True, text=True, timeout=180)
                 entry.update(status="verified" if proc.returncode == 0 else "failed", exit_code=proc.returncode, output=proc.stdout + proc.stderr)
             else:
                 old = next((x for x in previous.get("generated_objects", []) if x.get("manifest") == name), {})
@@ -2704,32 +3079,6 @@ def run(verify_generated=False):
                 check(name, target, row.get("sha256"), row.get("bytes"),
                       snapshot=pin, expected_git_blob=row.get("git_blob") if pin is not None else None)
             schema = "relative file hash map"
-        elif name == "research/checkpoints/494839-w20-paired-ends/MANIFEST.json":
-            # Preserve the pre-verification manifest. The frozen Lean text was
-            # published with .txt to avoid creating a second active module;
-            # the README may acquire a current-status banner after that snapshot.
-            source_manifest = ROOT / "reports/research/W20PairedEndSupport/source_manifest.json"
-            source_record = json.loads(source_manifest.read_text()) if source_manifest.is_file() else {}
-            snapshot = source_record.get("source_commit", "")
-            expected_names = {"INDEPENDENT_SOURCE_REVIEW.json", "P196/W20ScalarT240/PairedEndSupport.lean",
-                              "README.md", "cost_from_existing_tables.json"}
-            declared = value.get("files", [])
-            if (isinstance(declared, list) and len(declared) == len(expected_names)
-                    and all(isinstance(row, dict) and isinstance(row.get("path"), str)
-                            and isinstance(row.get("sha256"), str)
-                            and re.fullmatch(r"[0-9a-f]{64}", row["sha256"])
-                            and isinstance(row.get("bytes"), int) for row in declared)
-                    and {row["path"] for row in declared} == expected_names
-                    and isinstance(snapshot, str) and re.fullmatch(r"[0-9a-f]{40}", snapshot)):
-                for row in declared:
-                    original = row["path"]
-                    retained = original + ".txt" if original.endswith(".lean") else original
-                    check(name, retained, row["sha256"], row["bytes"],
-                          historical=original if retained != original else None,
-                          snapshot=snapshot if original == "README.md" else None)
-                schema = "frozen paired-end source and historical document identities"
-            else:
-                schema = "unsupported"
         elif isinstance(value, dict) and isinstance(value.get("files"), list):
             for row in value["files"]:
                 check(name, row["path"], row.get("sha256"), row.get("bytes"))
@@ -3009,9 +3358,8 @@ def run(verify_generated=False):
                     check(name, target, entry["sha256"], entry["bytes"], historical=entry["path"],
                           snapshot=COMPACT21_RECOVERY_SOURCE, role="original-negative-source")
                 check(name, "certificate.json", value["certificate_sha256"], role="frozen-input")
-                check(name, "reproduction/seed-196-twenty-one-state-certificate-recovery/generate_negative_sources.py",
+                check(name, "reproduction/actual196_twenty_one_recovery_41ada/generate_negative_sources.py",
                       value["generator_sha256"], snapshot=COMPACT21_RECOVERY_SOURCE,
-                      historical="reproduction/actual196_twenty_one_recovery_41ada/generate_negative_sources.py",
                       role="original-negative-generator")
             schema = "historical generated negatives and exact pre-repair source identities" if valid else "unsupported"
         elif isinstance(value, dict) and value.get("schema") in {
@@ -3066,12 +3414,6 @@ def run(verify_generated=False):
                         receipt = json.loads(receipt_path.read_text()) if receipt_path.is_file() else {}
                         source_path = ROOT / entry["path"]
                         raw = source_path.read_bytes() if source_path.is_file() else b""
-                        if hashlib.sha256(raw).hexdigest() != entry[sha_key]:
-                            retained = historical_organization.bound_bytes(
-                                name, entry["path"], "original-import-identity", entry["path"],
-                                entry[sha_key], entry.get("source_bytes"), entry.get("git_blob"))
-                            if retained is not None:
-                                raw = retained
                         delta = value.get("only_source_delta", {})
                         changed = entry["module"] == delta.get("module")
                         if changed:
@@ -3171,87 +3513,6 @@ def run(verify_generated=False):
                         schema = "canonical repaired sources, endpoints and dependency identities" if scope_valid else "unsupported"
                     else:
                         schema = "canonical import port and retained original receipts" if scope_valid else "unsupported"
-        elif name == "reports/research/W20Joint44/precompile-manifest.json":
-            # The original generator used scratch names. Retain that manifest
-            # and validate the exact emitted source and frozen input now kept
-            # in the published package; no generation or compilation occurs.
-            check(name, "lean/P196/W20ScalarT240/Row239JointCertificate.lean",
-                  value["source_sha256"], historical=value["source"], role="generated-source")
-            check(name, "input-row239.json", value["input_sha256"],
-                  historical="row239-certificate.json", role="frozen-input")
-            schema = "historical precompile source and frozen input"
-        elif name == "research/checkpoints/494839-w20-reset-reuse/manifest.json":
-            targets = {
-                "P196/EvenPeriodAffineReset/Core.lean": "Core.lean.txt",
-                "P196/W20ScalarT240/PhaseCharge.lean": "PhaseCharge.lean.txt",
-                "PhaseCharge.original.lean": "../494839-w20-charge/PhaseCharge.lean.txt",
-            }
-            declared = {key for key, digest in value.items()
-                        if isinstance(digest, str) and re.fullmatch(r"[0-9a-f]{64}", digest)}
-            if declared == set(targets):
-                for target, retained in targets.items():
-                    check(name, retained, value[target], historical=target, role="retained-draft-source")
-                schema = "historical reset replacement and original source identities"
-            else:
-                schema = "unsupported"
-        elif name == "research/checkpoints/494839-w20-support/manifest.json":
-            check(name, "ChargeSupport.lean.txt", value["source_sha256"], role="retained-draft-source")
-            check(name, "Paths.lean.txt", value["paths_source_sha256"], role="retained-established-dependency")
-            check(name, value["phase_charge_source"], role="current-dependency-path")
-            schema = "historical row-support source and established dependency"
-        elif name == "reports/research/W20ScalarT240PhaseMass/isolated-manifest.json":
-            # Original names are ZIP members; the final key is a fingerprint
-            # of a separate dependency archive. Preserve the source manifest.
-            review = json.loads((ROOT / Path(name).parent / "source-review.json").read_text())
-            snapshot = review.get("original_commit", "")
-            if (not re.fullmatch(r"[0-9a-f]{40}", snapshot)
-                    or not all(isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v)
-                               for v in value.values())):
-                schema = "unsupported"
-            else:
-                prefix = "research/checkpoints/4363-w20-t240/receipts/"
-                archive_path = prefix + "phase-mass-verified.zip"
-                saved = subprocess.run(["git", "show", snapshot + ":" + archive_path], cwd=ROOT, capture_output=True)
-                archive = None
-                if saved.returncode == 0:
-                    try:
-                        archive = zipfile.ZipFile(io.BytesIO(saved.stdout))
-                    except zipfile.BadZipFile:
-                        pass
-                declared = {k: v for k, v in value.items() if k != "base_closure_archive_sha256"}
-                declared["phase-mass-manifest.json"] = hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
-                for target, expected in declared.items():
-                    row = {"manifest": name, "declared_path": target, "role": "historical-archive-member",
-                           "snapshot_commit": snapshot, "snapshot_path": archive_path, "archive_member": target,
-                           "expected_sha256": expected, "resolved_path": ""}
-                    if archive is None or target not in archive.namelist():
-                        row.update(status="missing", detail="Fetch the pinned original commit; its declared historical ZIP member must be present.")
-                    else:
-                        payload = archive.read(target)
-                        digest = hashlib.sha256(payload).hexdigest()
-                        row.update(bytes=len(payload), actual_sha256=digest,
-                                   archive_sha256=hashlib.sha256(saved.stdout).hexdigest(),
-                                   status="verified-historical-archive" if digest == expected else "digest-mismatch",
-                                   detail="Exact member read from a pinned Git archive; historical byte identity is not a current build receipt.")
-                    rows.append(row)
-                if archive is not None:
-                    archive.close()
-                dependency_path = prefix + "mass-verified-closure.zip"
-                dependency = subprocess.run(["git", "show", snapshot + ":" + dependency_path], cwd=ROOT, capture_output=True)
-                expected = value["base_closure_archive_sha256"]
-                digest = hashlib.sha256(dependency.stdout).hexdigest()
-                rows.append({"manifest": name, "declared_path": "base_closure_archive_sha256",
-                             "role": "historical-dependency-archive", "snapshot_commit": snapshot,
-                             "snapshot_path": dependency_path, "resolved_path": "",
-                             "expected_sha256": expected, "actual_sha256": digest,
-                             "bytes": len(dependency.stdout),
-                             "status": "missing" if dependency.returncode else ("verified-historical-git" if digest == expected else "digest-mismatch"),
-                             "detail": "Dependency fingerprint checked against its exact pinned Git archive; no code is executed."})
-                for original, retained in {"PhaseMass.lean": "OriginalPhaseMass.lean.txt",
-                                           "phase-mass-verification.json": "isolated-verification.json",
-                                           "phase-mass-export.json": "phase-mass-export.json"}.items():
-                    check(name, retained, value[original], role="retained-isolated-copy")
-                schema = "pinned historical archive members and dependency fingerprint"
         elif isinstance(value, dict) and value and all(isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v) for v in value.values()):
             for target, digest in value.items():
                 check(name, target, digest)
@@ -3270,8 +3531,6 @@ def run(verify_generated=False):
                             if row["results_key"] not in retained:
                                 rows[-1].update(status="missing", detail="Consolidated result file exists, but the declared member is absent.")
             for target in value.get("prior_art", []):
-                # A prior-art citation has no digest. Keep the original name
-                # and require an existing file at its recorded destination.
                 check(name, moved_documents.get(target, target), role="prior-art")
                 rows[-1]["declared_path"] = target
             schema = "run provenance and result paths"
@@ -3281,9 +3540,9 @@ def run(verify_generated=False):
 
     # Cross-check the recent checkpoint's stated model totals against its lane
     # summaries. These arithmetic checks preserve the distinct search predicates.
-    checkpoint = ROOT / "calculation/new_structures/dynamics/repunit-quotients/repeatability-search/checkpoint.json"
+    checkpoint = ROOT / (summary_checkpoint or "calculation/new_structures/X07RenewalSearch20261221/checkpoint.json")
     summary_checks = []
-    if checkpoint.exists():
+    if include_summary and checkpoint.exists():
         value = json.loads(checkpoint.read_text())
         a = value["lane_summaries"]["research_synthesis"]
         b = value["lane_summaries"]["research_ancestry"]
@@ -3296,6 +3555,11 @@ def run(verify_generated=False):
         for key, (actual, recorded) in tests.items():
             summary_checks.append({"checkpoint": checkpoint.relative_to(ROOT).as_posix(), "field": key, "sum_of_lanes": actual, "recorded": recorded, "status": "consistent" if actual == recorded else "inconsistent"})
 
+    for row in manifests + rows + generated:
+        physical = row.get("path", row.get("manifest"))
+        original = (validator_roles or {}).get(physical, physical)
+        if physical != original:
+            row["original_validator_path"] = original
     failures = sum(row["status"] in {"missing", "digest-mismatch", "size-mismatch"} for row in rows)
     # A stale or absent generated-object receipt is not a passing manifest.
     # Require its existing deterministic checker to be run explicitly instead
@@ -3305,6 +3569,15 @@ def run(verify_generated=False):
     failures += len(structured_errors)
     failures += documentation.report["status"] == "failed"
     return {"schema_version": 1, "scope": "All tracked and nonignored JSON research manifests, retained source/result paths and declared file hashes; generated-object hashes separately identified. All JSON and JSONL data also receive a syntax check, excluding this generated audit itself and the exact separately reported historical failed native receipt markers.", "manifest_count": len(manifests), "file_record_count": len(rows), "status_counts": dict(sorted(Counter(row["status"] for row in rows).items())), "failure_count": failures, "manifests": manifests, "records": rows, "generated_objects": generated, "summary_checks": summary_checks, "structured_data": {"parsed_file_counts": dict(sorted(structured_counts.items())), "historical_empty_markers": historical_empty_markers, "errors": structured_errors}, "documentation_translation_provenance": documentation.report}
+
+
+def run(verify_generated=False):
+    # Named packet schemas deliberately retain their original module names and
+    # hashes.  The migration adapter separates that provenance universe from
+    # current physical manifests; it never certifies a renamed Lean identity.
+    import sys
+    from checkpoint_migration import audit_migrated_checkpoints
+    return audit_migrated_checkpoints(sys.modules[__name__], verify_generated)
 
 
 def main():
@@ -3323,6 +3596,12 @@ def main():
         for row in result["records"]:
             if row["status"] == "verified-historical-map":
                 writer.writerow({"manifest": row["manifest"], "declared_path": row["declared_path"], "resolved_path": row["resolved_path"], "sha256": row["actual_sha256"], "status": row["status"]})
+            elif (row.get("verification_scope") == "historical-baseline-only"
+                  and row.get("historical_status") == "verified-historical-map"
+                  and row["status"] == "verified-historical-git"):
+                writer.writerow({"manifest": row["manifest"], "declared_path": row["declared_path"],
+                                 "resolved_path": "git:" + row["snapshot_commit"] + ":" + row["snapshot_path"],
+                                 "sha256": row["snapshot_sha256"], "status": row["status"]})
             elif (row["status"] == "verified-historical-git"
                   and (row.get("role") == "historical-checkpoint-document" or "relocation_snapshot" in row or row.get("historical_organization_binding"))):
                 writer.writerow({"manifest": row["manifest"], "declared_path": row["declared_path"],
@@ -3336,6 +3615,8 @@ def main():
     print(f"Manifests: {result['manifest_count']}; file records: {result['file_record_count']}; failures: {result['failure_count']}")
     print(json.dumps(result["status_counts"], sort_keys=True))
     print("Structured data: " + json.dumps(result["structured_data"]["parsed_file_counts"], sort_keys=True))
+    for error in result.get("migration_errors", []):
+        print("Migration: " + error)
     provenance = result.get("documentation_translation_provenance", {})
     if provenance.get("status") == "failed":
         print(f"{provenance['path']}: documentation provenance error: {provenance['error']}")

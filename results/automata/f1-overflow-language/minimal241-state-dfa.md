@@ -1,7 +1,7 @@
 # Agent9F1MinimalDFA
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [F1Semigroup](../../../lean/registry.d/F1Semigroup.json). See the [statement-level coverage evidence](../../../reports/verification/paper-statement-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [F1Semigroup](../../../lean/registry.d/automata/overflow-words/first-coordinate/F1Semigroup.json). See the [statement-level coverage evidence](../../../reports/verification/paper-coverage/source-inventory-and-conversion-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF / exact finite-state computation.** The base-10 first-coordinate
@@ -15,5 +15,5 @@ distinct right languages, hence the quotient DFA is minimal.
 **COMPUTED.** 12,000 random direct evaluations and exact accepted-root-word
 counts for each length 0..60 agree with the original 434-state automaton;
 published p36/p40/p60 necklace controls are reproduced.
-Reproduce or generate 241-row JSON: `python3 calculation/decimal_frontier/exterior_census/py/f1_minimal_dfa.py /tmp/f1_241.json`.
+Reproduce or generate 241-row JSON: `python3 calculation/periodic/decimal-exteriors/census/py/f1_minimal_dfa.py /tmp/f1_241.json`.
 **Not claimed:** any full exterior B-cycle, centre, or decimal Lychrel number.

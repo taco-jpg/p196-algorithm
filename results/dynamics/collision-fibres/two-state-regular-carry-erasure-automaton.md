@@ -4,5 +4,5 @@
 - Every accepted mask word at fixed M and even C in 0..18 yields the identical entire first-step pairword and **identical full integer after the second reverse-add**. A precise four-impulse proof is in the report.
 - **COMPUTED:** for M=320,C=18, all A(320) distinct 12,879-digit seeds avoid palindromes through 20,000 steps by the proved synchronization plus independent GMP/digit-array 20k baseline replay from AgentW06RegularCarryErase; final length 22,879, FNV64 3bba2a5955eee568.
 - Controls: 37,280 exhaustive one-block/centre cases, 280 multiblock random cases up to M=1000, 35 independent Python BIGINT pairs, invalid adjacent-toggle control, exact transfer matrix.
-- Code: calculation/new_structures/dynamics/regular-carry-erasure-and-resets/{regular16_automaton.py,regular16_observations.json}. Detailed proof and commands: reports/AgentW06Regular16Automaton.md.
+- Code: calculation/automata/synchronizing/regular-carry-erasure/{regular16_automaton.py,regular16_observations.json}. Detailed proof and commands: reports/dynamics/collision-fibres/two-state-regular-carry-erasure-automaton.md.
 - Not claimed: every erasing mask, infinite Lychrel orbit, regenerative junction, or Lean verification.

@@ -32,11 +32,11 @@ The packet has asymmetric outward/inward tip clocks with rational velocities +54
 ## Reproduce
 From the repository root:
 
-    g++ -O3 -std=c++17 calculation/new_structures/periodic/mixed-clock-packets/counterpropagating-ports/dual_front.cpp -o /tmp/x25_front
+    g++ -O3 -std=c++17 calculation/dynamics/moving-fronts/mixed-clock-carry-ports/dual_front.cpp -o /tmp/x25_front
     /tmp/x25_front 600 2500 5000 > /tmp/x25_front.txt
-    diff -u calculation/new_structures/periodic/mixed-clock-packets/counterpropagating-ports/dual_front_expected.txt /tmp/x25_front.txt
+    diff -u calculation/dynamics/moving-fronts/mixed-clock-carry-ports/dual_front_expected.txt /tmp/x25_front.txt
     /tmp/x25_front 350 1500 3000
-    g++ -O3 -std=c++17 calculation/new_structures/periodic/mixed-clock-packets/counterpropagating-ports/dual_gmp.cpp -lgmpxx -lgmp -o /tmp/x25_gmp
+    g++ -O3 -std=c++17 calculation/dynamics/moving-fronts/mixed-clock-carry-ports/dual_gmp.cpp -lgmpxx -lgmp -o /tmp/x25_gmp
     /tmp/x25_gmp 140 960 1792
 
 Both stand-alone C++ executables and the GMP differential test were run locally. The sandbox cannot clone the live GitHub repository due to DNS and has no Lean 4.19.0 installation, so a repository-wide tools/verify.py --changed was not run. No Lean files changed.

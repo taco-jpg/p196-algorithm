@@ -6,4 +6,4 @@
 - Central Q -> Q+1 pairword insertion holds at all 20,001 checked states. A conditional all-length insertion lemma extends this finite 20k bound to every Q>=6500, not to infinite time.
 - One mirrored [5,2,5]->[7,7,7] packet yields equal full pairwords at t4 and equal integers at t5; seven independent switches yield 128 distinct Q=6500 seeds merging at t5 (independent Python bigint), inheriting the 20k replay.
 - Separate 0/9 reset combination fails full P1 equality in 720 specified sampled configurations; redirects to the p3 eraser + centre-18 construction, not an exclusion theorem.
-- Code and compact data: calculation/new_structures/periodic/packet-erasers/cross-phase-reservoir/; report: reports/AgentX29CrossPhaseEraserReservoir.md.
+- Code and compact data: calculation/dynamics/coalescence/cross-phase-eraser-reservoir/; report: reports/periodic/packet-erasers/cross-phase-eraser-reservoir.md.

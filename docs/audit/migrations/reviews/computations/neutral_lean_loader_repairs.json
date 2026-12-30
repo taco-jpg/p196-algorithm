@@ -1,0 +1,1461 @@
+{
+  "schema_version": 1,
+  "source_commit": "dfacc8ba1d6b459a3a1c22752bcadd315acda2d6",
+  "map_commit": "de3bd027b4960c59863bef98179d682c41637a1a",
+  "map_sha256": "ff48db8e8051e5fcdb55d34359d05266651ed28cbdca8d5e20b5379c045cd4bc",
+  "computational_manifest_sha256": "f523a997369735522136fb2221adec93b5c5d409550dc0878161839280cdf795",
+  "script_sha256": "4a5ce1f5666dea57c533b36df9ca3e53f9f030b6302a65fe0a33519cdfaf283d",
+  "applied": true,
+  "scope_paths_scanned": 6143,
+  "explicit_frozen_inputs": 49,
+  "content_edits_offset_unit": "UTF-8 byte offsets into original before body; inserted spans have old=\"\"; inverse adjusts cumulative byte deltas.",
+  "proposed_files": 5,
+  "proposed_edit_blocks": 20,
+  "proposals": [
+    {
+      "path": "calculation/bands/neutral-template-theory/mirror.py",
+      "original_path": "calculation/decimal_frontier/theory/mirror.py",
+      "old_blob": "1db373e63a1f3c31eb90a99cd559d2b18aff62a4",
+      "new_blob": "625de4baf74235cfa48b185cc39f48f7bdb26b9b",
+      "before_sha256": "73b024e06847600b5f4c8cd68854a3a651eb15f126910b6dee657516a2f80e37",
+      "after_sha256": "e74d97a83f2ad363b3bdd510536b06e01724af9b563435b01f7f451e8f8a8bad",
+      "before": "#!/usr/bin/env python3\n\"\"\"Search for neutral one-band return certificates (Agent #120 format) in any base, in particular base 10.\n\nBackground. lean/P196/Nondecimal/PowerOfTwo/NeutralBandCalibration proves, for EVERY base b >= 2, that a cycle\ncertificate accepted by `Agent120.Neutral.cycleOK b es B C` gives a base-b Lychrel number\n(`lychrel_of_cycle`). The template is the coefficient word (least significant first)\n\n    tmpl b B C g = B ++ (b-1)^g ++ C ++ (b-1)^g ++ reverse B\n\n(two bands of neutral coefficients b-1, i.e. pair sum 9 in base 10). Certificates are known and\nkernel-checked in bases 2, 4, 8, 16, 32 (A120PowerTwo) and 11, 17, 26 (Agent213KnownBaseMechanisms).\n**No base-10 certificate is known.** One would prove that a decimal Lychrel number exists.\n\nThis file is an exact Python mirror of the Lean definitions (norm, e1, e2, DB, DC, DR, gam, xd, yd, nextB,\nnextC, Hyp, edgeOK, cycleOK). Between edges the only freedom is how many neutral coefficients are moved\ninto the band; `step` moves the maximal number (this is without loss of generality, because a neutral\ncoefficient next to the band behaves exactly like a band coefficient), so from a given (B, C) the\ncanonical run is deterministic.\n\nValidation (python3 calculation/bands/neutral/neutral_band_search.py selftest): the mirror accepts every Lean\ncertificate in A120PowerTwo (bases 2..32) and Agent213KnownBaseMechanisms (11, 17, 26), the canonical run\nreproduces each cycle, and the orbit scan finds the certificate cycle at every step of the real orbits\nof the base-11 and base-26 Lychrel seeds.\n\nUsage:\n    python3 neutral_band_search.py selftest\n    python3 neutral_band_search.py small  <maxLenB> <maxLenC>      # every (B, C), C symmetric, base 10\n    python3 neutral_band_search.py orbits <steps> <seed> ...        # scan decimal orbits for templates\n\nResults so far (2026-10-25, base 10): see the \"Neutral-band search\" paragraph in RESULTS.md.\nA cycle printed with gain >= gam is a candidate certificate; check it with `cycleOK 10` in Lean\n(`decide`) before claiming anything.\n\"\"\"\nimport itertools, collections, re, sys, os\n\n\n# ---- exact mirror of A120Base / A120Template / A120Certificate ----\ndef norm(b, w, c):\n    out = []\n    for v in w:\n        out.append((v + c) % b); c = (v + c) // b\n    return out, c\ndef e1(b, B): return norm(b, B, 0)[1]\ndef e2(b, B, C): return norm(b, C, e1(b, B))[1]\ndef DB(b, B): return norm(b, B, 0)[0]\ndef DC(b, B, C): return norm(b, C, e1(b, B))[0]\ndef DR(b, B, C): return norm(b, B[::-1], e2(b, B, C))[0]\ndef gam(b, B, C): return norm(b, B[::-1], e2(b, B, C))[1]\ndef xd(b, B): return (b - 1) * (1 - e1(b, B))\ndef yd(b, B, C): return (b - 1) * (1 - e2(b, B, C))\ndef _zw(x, y): return [p + q for p, q in zip(x, y)]\ndef nextB(b, B, C):\n    if gam(b, B, C) == 0: return _zw(DB(b, B), DR(b, B, C)[::-1])\n    return _zw(DB(b, B) + [xd(b, B)], [1] + DR(b, B, C)[::-1])\ndef nextC(b, B, C):\n    d = DC(b, B, C)\n    if gam(b, B, C) == 0: return _zw(d, d[::-1])\n    y = yd(b, B, C); return _zw(d + [y], [y] + d[::-1])\ndef hyp(b, B, C):\n    return (b >= 2 and all(v <= 2 * (b - 1) for v in B) and all(v <= 2 * (b - 1) for v in C)\n            and (not B or B[0] != 0) and e1(b, B) != e2(b, B, C))\ndef edgeOK(b, E):\n    B, C, B2, C2, u, v = E\n    return hyp(b, B, C) and nextB(b, B, C) == B2 + [b - 1] * u and nextC(b, B, C) == [b - 1] * v + C2 + [b - 1] * v\ndef cycleOK(b, es, B, C):\n    if not es: return False\n    cb, cc = B, C\n    for E in es:\n        if (E[0], E[1]) != (cb, cc) or not edgeOK(b, E): return False\n        cb, cc = E[2], E[3]\n    return (cb, cc) == (B, C) and sum(gam(b, E[0], E[1]) for E in es) <= sum(E[4] + E[5] for E in es)\n\n\n# ---- canonical deterministic run ----\ndef trim(b, B2, C2):\n    u = 0\n    while B2 and B2[-1] == b - 1: B2 = B2[:-1]; u += 1\n    v = 0\n    while len(C2) >= 2 and C2[0] == b - 1 and C2[-1] == b - 1: C2 = C2[1:-1]; v += 1\n    return B2, C2, u, v\ndef step(b, B, C):\n    if not hyp(b, B, C): return None\n    B2, C2, u, v = trim(b, nextB(b, B, C), nextC(b, B, C))\n    return (B, C, B2, C2, u, v)\ndef run(b, B, C, maxsteps=2000, maxlen=400):\n    \"\"\"('cycle', edges) | ('break', t) | ('grow', t) | ('long', maxsteps)\"\"\"\n    seen, es, cur = {}, [], (tuple(B), tuple(C))\n    for t in range(maxsteps):\n        if cur in seen: return ('cycle', es[seen[cur]:])\n        seen[cur] = t\n        E = step(b, list(cur[0]), list(cur[1]))\n        if E is None: return ('break', t)\n        es.append(E); cur = (tuple(E[2]), tuple(E[3]))\n        if len(cur[0]) + len(cur[1]) > maxlen: return ('grow', t)\n    return ('long', maxsteps)\ndef is_cert(b, es):\n    return sum(e[4] + e[5] for e in es) >= sum(gam(b, e[0], e[1]) for e in es)\n\n\n# ---- templates inside real orbits ----\ndef digits(b, x):\n    d = []\n    while x: d.append(x % b); x //= b\n    return d\ndef template_of(b, x, ming=2):\n    \"\"\"the (B, C, g) decomposition of the pair word of x with the longest outer neutral band\"\"\"\n    d = digits(b, x); P = _zw(d, d[::-1]); n = len(P); i = 0; best = None\n    while i < n // 2:\n        if P[i] == b - 1:\n            j = i\n            while j < n and P[j] == b - 1: j += 1\n            g = min(j - i, (n - 2 * i) // 2)\n            if g >= ming and i > 0 and (best is None or g > best[2]): best = (P[:i], P[i + g:n - i - g], g)\n            i = j\n        else: i += 1\n    return best\ndef rev_add(b, x):\n    d = digits(b, x); return x + sum(v * b ** k for k, v in enumerate(d[::-1]))\n\n\ndef _lean_certs():\n    root = \"/home/claude/taco-jpg/p196-algorithm/lean/P196\"\n    out = []\n    L = lambda s: [int(x) for x in s.split(\",\")] if s.strip() else []\n    src = open(os.path.join(root, \"Drafts\", \"Agent120NeutralBandCalibration\", \"A120PowerTwo.lean\")).read()\n    for m in re.finditer(r\"def cert(\\d+) : List Edge :=\\s*(\\[.*?\\])\\n\\n\", src, re.S):\n        es = [(L(e[1]), L(e[2]), L(e[3]), L(e[4]), int(e[5]), int(e[6])) for e in\n              re.finditer(r\"⟨\\[([^\\]]*)\\], \\[([^\\]]*)\\], \\[([^\\]]*)\\], \\[([^\\]]*)\\], (\\d+), (\\d+)⟩\", m[2])]\n        out.append((int(m[1]), es))\n    src = open(os.path.join(root, \"Agent213KnownBaseMechanisms\", \"KnownBases.lean\")).read()\n    defs = {m[1]: L(m[2]) for m in re.finditer(r\"def (\\w+)\\s*:\\s*List Nat\\s*:=\\s*\\[([^\\]]*)\\]\", src)}\n    for m in re.finditer(r\"def cert(\\d+)\\s*:\\s*List Edge\\s*:=\\s*(\\[.*?\\])\\n\\n\", src, re.S):\n        es = [(defs[e[1]], defs[e[2]], defs[e[3]], defs[e[4]], int(e[5]), int(e[6])) for e in\n              re.finditer(r\"⟨(\\w+), (\\w+), (\\w+), (\\w+), (\\d+), (\\d+)⟩\", m[2])]\n        out.append((int(m[1]), es))\n    return out\n\n\ndef selftest():\n    ok = True\n    for b, es in _lean_certs():\n        r = run(b, es[0][0], es[0][1])\n        good = cycleOK(b, es, es[0][0], es[0][1]) and r[0] == 'cycle' and len(r[1]) == len(es) and is_cert(b, r[1])\n        print(f\"base {b}: {len(es)} edges, cycleOK {cycleOK(b, es, es[0][0], es[0][1])}, canonical run {r[0]}\")\n        ok &= good\n        if b in (11, 26):\n            x = sum(v * b ** k for k, v in enumerate(es[0][0] + [b - 1] * 6 + es[0][1] + [b - 1] * 6 + es[0][0][::-1]))\n            for t in range(8):\n                B, C, g = template_of(b, x); rr = run(b, B, C); ok &= rr[0] == 'cycle' and is_cert(b, rr[1])\n                x = rev_add(b, x)\n            print(f\"  orbit scan of the base-{b} seed finds the certificate at 8 consecutive steps\")\n    print(\"SELFTEST\", \"PASSED\" if ok else \"FAILED\"); return ok\n\n\ndef small(LB, LC, b=10):\n    res, cycles, longest = collections.Counter(), [], (0, None)\n    def sym(L):\n        for half in itertools.product(range(2 * b - 1), repeat=(L + 1) // 2):\n            yield list(half) + list(half[:L // 2][::-1])\n    for lb in range(1, LB + 1):\n        for B in itertools.product(range(2 * b - 1), repeat=lb):\n            if B[0] == 0: continue\n            for lc in range(LC + 1):\n                for C in sym(lc):\n                    r = run(b, list(B), C, maxsteps=400, maxlen=80); res[r[0]] += 1\n                    if r[0] == 'cycle': cycles.append((B, tuple(C), r[1]))\n                    elif r[0] == 'break' and r[1] > longest[0]: longest = (r[1], (B, tuple(C)))\n    print(f\"base {b}, |B| <= {LB}, symmetric |C| <= {LC}: {dict(res)}; longest run before break {longest}\")\n    for B, C, es in cycles:\n        print(\"CYCLE\", B, C, len(es), \"edges\", \"CERTIFICATE CANDIDATE\" if is_cert(b, es) else \"(gain < overflows)\")\n\n\ndef orbits(steps, seeds, b=10):\n    for s in seeds:\n        x, out, best, cyc = s, collections.Counter(), 0, 0\n        for t in range(steps):\n            tp = template_of(b, x)\n            if tp:\n                r = run(b, tp[0], tp[1], maxsteps=3000, maxlen=400); out[r[0]] += 1\n                if r[0] == 'break': best = max(best, r[1])\n                if r[0] == 'cycle':\n                    cyc += 1; print(\"CYCLE seed\", s, \"t\", t, \"CERTIFICATE CANDIDATE\" if is_cert(b, r[1]) else \"\")\n            x = rev_add(b, x)\n        print(f\"seed {s}: {sum(out.values())} template occurrences {dict(out)}, longest run before break {best}, cycles {cyc}\")\n\n\nif __name__ == \"__main__\":\n    a = sys.argv[1:]\n    if not a or a[0] == \"selftest\": sys.exit(0 if selftest() else 1)\n    if a[0] == \"small\": small(int(a[1]), int(a[2]))\n    if a[0] == \"orbits\": orbits(int(a[1]), [int(s) for s in a[2:]])\n",
+      "after": "#!/usr/bin/env python3\n\"\"\"Search for neutral one-band return certificates (Agent #120 format) in any base, in particular base 10.\n\nBackground. lean/P196/Nondecimal/PowerOfTwo/NeutralBandCalibration proves, for EVERY base b >= 2, that a cycle\ncertificate accepted by `Agent120.Neutral.cycleOK b es B C` gives a base-b Lychrel number\n(`lychrel_of_cycle`). The template is the coefficient word (least significant first)\n\n    tmpl b B C g = B ++ (b-1)^g ++ C ++ (b-1)^g ++ reverse B\n\n(two bands of neutral coefficients b-1, i.e. pair sum 9 in base 10). Certificates are known and\nkernel-checked in bases 2, 4, 8, 16, 32 (A120PowerTwo) and 11, 17, 26 (Agent213KnownBaseMechanisms).\n**No base-10 certificate is known.** One would prove that a decimal Lychrel number exists.\n\nThis file is an exact Python mirror of the Lean definitions (norm, e1, e2, DB, DC, DR, gam, xd, yd, nextB,\nnextC, Hyp, edgeOK, cycleOK). Between edges the only freedom is how many neutral coefficients are moved\ninto the band; `step` moves the maximal number (this is without loss of generality, because a neutral\ncoefficient next to the band behaves exactly like a band coefficient), so from a given (B, C) the\ncanonical run is deterministic.\n\nValidation (python3 calculation/bands/neutral/neutral_band_search.py selftest): the mirror accepts every Lean\ncertificate in A120PowerTwo (bases 2..32) and Agent213KnownBaseMechanisms (11, 17, 26), the canonical run\nreproduces each cycle, and the orbit scan finds the certificate cycle at every step of the real orbits\nof the base-11 and base-26 Lychrel seeds.\n\nUsage:\n    python3 neutral_band_search.py selftest\n    python3 neutral_band_search.py small  <maxLenB> <maxLenC>      # every (B, C), C symmetric, base 10\n    python3 neutral_band_search.py orbits <steps> <seed> ...        # scan decimal orbits for templates\n\nResults so far (2026-10-25, base 10): see the \"Neutral-band search\" paragraph in RESULTS.md.\nA cycle printed with gain >= gam is a candidate certificate; check it with `cycleOK 10` in Lean\n(`decide`) before claiming anything.\n\"\"\"\nimport itertools, collections, re, sys, os\nfrom pathlib import Path\n\n\n# ---- exact mirror of A120Base / A120Template / A120Certificate ----\ndef norm(b, w, c):\n    out = []\n    for v in w:\n        out.append((v + c) % b); c = (v + c) // b\n    return out, c\ndef e1(b, B): return norm(b, B, 0)[1]\ndef e2(b, B, C): return norm(b, C, e1(b, B))[1]\ndef DB(b, B): return norm(b, B, 0)[0]\ndef DC(b, B, C): return norm(b, C, e1(b, B))[0]\ndef DR(b, B, C): return norm(b, B[::-1], e2(b, B, C))[0]\ndef gam(b, B, C): return norm(b, B[::-1], e2(b, B, C))[1]\ndef xd(b, B): return (b - 1) * (1 - e1(b, B))\ndef yd(b, B, C): return (b - 1) * (1 - e2(b, B, C))\ndef _zw(x, y): return [p + q for p, q in zip(x, y)]\ndef nextB(b, B, C):\n    if gam(b, B, C) == 0: return _zw(DB(b, B), DR(b, B, C)[::-1])\n    return _zw(DB(b, B) + [xd(b, B)], [1] + DR(b, B, C)[::-1])\ndef nextC(b, B, C):\n    d = DC(b, B, C)\n    if gam(b, B, C) == 0: return _zw(d, d[::-1])\n    y = yd(b, B, C); return _zw(d + [y], [y] + d[::-1])\ndef hyp(b, B, C):\n    return (b >= 2 and all(v <= 2 * (b - 1) for v in B) and all(v <= 2 * (b - 1) for v in C)\n            and (not B or B[0] != 0) and e1(b, B) != e2(b, B, C))\ndef edgeOK(b, E):\n    B, C, B2, C2, u, v = E\n    return hyp(b, B, C) and nextB(b, B, C) == B2 + [b - 1] * u and nextC(b, B, C) == [b - 1] * v + C2 + [b - 1] * v\ndef cycleOK(b, es, B, C):\n    if not es: return False\n    cb, cc = B, C\n    for E in es:\n        if (E[0], E[1]) != (cb, cc) or not edgeOK(b, E): return False\n        cb, cc = E[2], E[3]\n    return (cb, cc) == (B, C) and sum(gam(b, E[0], E[1]) for E in es) <= sum(E[4] + E[5] for E in es)\n\n\n# ---- canonical deterministic run ----\ndef trim(b, B2, C2):\n    u = 0\n    while B2 and B2[-1] == b - 1: B2 = B2[:-1]; u += 1\n    v = 0\n    while len(C2) >= 2 and C2[0] == b - 1 and C2[-1] == b - 1: C2 = C2[1:-1]; v += 1\n    return B2, C2, u, v\ndef step(b, B, C):\n    if not hyp(b, B, C): return None\n    B2, C2, u, v = trim(b, nextB(b, B, C), nextC(b, B, C))\n    return (B, C, B2, C2, u, v)\ndef run(b, B, C, maxsteps=2000, maxlen=400):\n    \"\"\"('cycle', edges) | ('break', t) | ('grow', t) | ('long', maxsteps)\"\"\"\n    seen, es, cur = {}, [], (tuple(B), tuple(C))\n    for t in range(maxsteps):\n        if cur in seen: return ('cycle', es[seen[cur]:])\n        seen[cur] = t\n        E = step(b, list(cur[0]), list(cur[1]))\n        if E is None: return ('break', t)\n        es.append(E); cur = (tuple(E[2]), tuple(E[3]))\n        if len(cur[0]) + len(cur[1]) > maxlen: return ('grow', t)\n    return ('long', maxsteps)\ndef is_cert(b, es):\n    return sum(e[4] + e[5] for e in es) >= sum(gam(b, e[0], e[1]) for e in es)\n\n\n# ---- templates inside real orbits ----\ndef digits(b, x):\n    d = []\n    while x: d.append(x % b); x //= b\n    return d\ndef template_of(b, x, ming=2):\n    \"\"\"the (B, C, g) decomposition of the pair word of x with the longest outer neutral band\"\"\"\n    d = digits(b, x); P = _zw(d, d[::-1]); n = len(P); i = 0; best = None\n    while i < n // 2:\n        if P[i] == b - 1:\n            j = i\n            while j < n and P[j] == b - 1: j += 1\n            g = min(j - i, (n - 2 * i) // 2)\n            if g >= ming and i > 0 and (best is None or g > best[2]): best = (P[:i], P[i + g:n - i - g], g)\n            i = j\n        else: i += 1\n    return best\ndef rev_add(b, x):\n    d = digits(b, x); return x + sum(v * b ** k for k, v in enumerate(d[::-1]))\n\n\ndef _lean_certs():\n    root = str((next(p for p in Path(__file__).resolve().parents if (p / \"AGENTS.md\").is_file() and (p / \"lean\").is_dir())) / \"lean\" / \"P196\")\n    out = []\n    L = lambda s: [int(x) for x in s.split(\",\")] if s.strip() else []\n    src = open(os.path.join(root, \"Nondecimal\", \"PowerOfTwo\", \"NeutralBandCalibration\", \"PowerTwo.lean\")).read()\n    for m in re.finditer(r\"def cert(\\d+) : List Edge :=\\s*(\\[.*?\\])\\n\\n\", src, re.S):\n        es = [(L(e[1]), L(e[2]), L(e[3]), L(e[4]), int(e[5]), int(e[6])) for e in\n              re.finditer(r\"⟨\\[([^\\]]*)\\], \\[([^\\]]*)\\], \\[([^\\]]*)\\], \\[([^\\]]*)\\], (\\d+), (\\d+)⟩\", m[2])]\n        out.append((int(m[1]), es))\n    src = open(os.path.join(root, \"Nondecimal\", \"NeutralBands\", \"KnownBases\", \"KnownBases.lean\")).read()\n    defs = {m[1]: L(m[2]) for m in re.finditer(r\"def (\\w+)\\s*:\\s*List Nat\\s*:=\\s*\\[([^\\]]*)\\]\", src)}\n    for m in re.finditer(r\"def cert(\\d+)\\s*:\\s*List Edge\\s*:=\\s*(\\[.*?\\])\\n\\n\", src, re.S):\n        es = [(defs[e[1]], defs[e[2]], defs[e[3]], defs[e[4]], int(e[5]), int(e[6])) for e in\n              re.finditer(r\"⟨(\\w+), (\\w+), (\\w+), (\\w+), (\\d+), (\\d+)⟩\", m[2])]\n        out.append((int(m[1]), es))\n    return out\n\n\ndef selftest():\n    ok = True\n    for b, es in _lean_certs():\n        r = run(b, es[0][0], es[0][1])\n        good = cycleOK(b, es, es[0][0], es[0][1]) and r[0] == 'cycle' and len(r[1]) == len(es) and is_cert(b, r[1])\n        print(f\"base {b}: {len(es)} edges, cycleOK {cycleOK(b, es, es[0][0], es[0][1])}, canonical run {r[0]}\")\n        ok &= good\n        if b in (11, 26):\n            x = sum(v * b ** k for k, v in enumerate(es[0][0] + [b - 1] * 6 + es[0][1] + [b - 1] * 6 + es[0][0][::-1]))\n            for t in range(8):\n                B, C, g = template_of(b, x); rr = run(b, B, C); ok &= rr[0] == 'cycle' and is_cert(b, rr[1])\n                x = rev_add(b, x)\n            print(f\"  orbit scan of the base-{b} seed finds the certificate at 8 consecutive steps\")\n    print(\"SELFTEST\", \"PASSED\" if ok else \"FAILED\"); return ok\n\n\ndef small(LB, LC, b=10):\n    res, cycles, longest = collections.Counter(), [], (0, None)\n    def sym(L):\n        for half in itertools.product(range(2 * b - 1), repeat=(L + 1) // 2):\n            yield list(half) + list(half[:L // 2][::-1])\n    for lb in range(1, LB + 1):\n        for B in itertools.product(range(2 * b - 1), repeat=lb):\n            if B[0] == 0: continue\n            for lc in range(LC + 1):\n                for C in sym(lc):\n                    r = run(b, list(B), C, maxsteps=400, maxlen=80); res[r[0]] += 1\n                    if r[0] == 'cycle': cycles.append((B, tuple(C), r[1]))\n                    elif r[0] == 'break' and r[1] > longest[0]: longest = (r[1], (B, tuple(C)))\n    print(f\"base {b}, |B| <= {LB}, symmetric |C| <= {LC}: {dict(res)}; longest run before break {longest}\")\n    for B, C, es in cycles:\n        print(\"CYCLE\", B, C, len(es), \"edges\", \"CERTIFICATE CANDIDATE\" if is_cert(b, es) else \"(gain < overflows)\")\n\n\ndef orbits(steps, seeds, b=10):\n    for s in seeds:\n        x, out, best, cyc = s, collections.Counter(), 0, 0\n        for t in range(steps):\n            tp = template_of(b, x)\n            if tp:\n                r = run(b, tp[0], tp[1], maxsteps=3000, maxlen=400); out[r[0]] += 1\n                if r[0] == 'break': best = max(best, r[1])\n                if r[0] == 'cycle':\n                    cyc += 1; print(\"CYCLE seed\", s, \"t\", t, \"CERTIFICATE CANDIDATE\" if is_cert(b, r[1]) else \"\")\n            x = rev_add(b, x)\n        print(f\"seed {s}: {sum(out.values())} template occurrences {dict(out)}, longest run before break {best}, cycles {cyc}\")\n\n\nif __name__ == \"__main__\":\n    a = sys.argv[1:]\n    if not a or a[0] == \"selftest\": sys.exit(0 if selftest() else 1)\n    if a[0] == \"small\": small(int(a[1]), int(a[2]))\n    if a[0] == \"orbits\": orbits(int(a[1]), [int(s) for s in a[2:]])\n",
+      "old_mode": "0o644",
+      "new_mode": "0o644",
+      "content_edits": [
+        {
+          "offset": 2108,
+          "old": "",
+          "new": "from pathlib import Path\n",
+          "kind": "standard-library root-discovery import"
+        },
+        {
+          "offset": 5447,
+          "old": "\"/home/claude/taco-jpg/p196-algorithm/lean/P196\"",
+          "new": "str((next(p for p in Path(__file__).resolve().parents if (p / \"AGENTS.md\").is_file() and (p / \"lean\").is_dir())) / \"lean\" / \"P196\")",
+          "kind": "repository-root expression"
+        },
+        {
+          "offset": 5594,
+          "old": "os.path.join(root, \"Drafts\", \"Agent120NeutralBandCalibration\", \"A120PowerTwo.lean\")",
+          "new": "os.path.join(root, \"Nondecimal\", \"PowerOfTwo\", \"NeutralBandCalibration\", \"PowerTwo.lean\")",
+          "kind": "canonical certificate input"
+        },
+        {
+          "offset": 6017,
+          "old": "os.path.join(root, \"Agent213KnownBaseMechanisms\", \"KnownBases.lean\")",
+          "new": "os.path.join(root, \"Nondecimal\", \"NeutralBands\", \"KnownBases\", \"KnownBases.lean\")",
+          "kind": "canonical certificate input"
+        }
+      ],
+      "inverse_bytes_verified": true,
+      "target_evidence": [
+        {
+          "original_path": "lean/P196/Drafts/Agent120NeutralBandCalibration/A120PowerTwo.lean",
+          "canonical_path": "lean/P196/Nondecimal/PowerOfTwo/NeutralBandCalibration/PowerTwo.lean",
+          "original_commit": "4caa062d52dbbd45ddbb2d5ce3d6644f5f04a4e1",
+          "canonical_commit": "de3bd027b4960c59863bef98179d682c41637a1a",
+          "original_blob": "2122caa51c7c8bc37e33f979cb3ad7b619ffc618",
+          "canonical_blob": "18abd5a4030cf3e15586f676c48023a93cc1cdc3",
+          "original_sha256": "f74f981f66f501b511b195f45c2d4fdb1af45cdf6a84c701aeaf368b8e2d7c23",
+          "canonical_sha256": "f363262ac038acb9e75b9b09c7d7d639b14f275b01769f75ed466a42c5fed1be",
+          "non_import_bytes_identical": true,
+          "non_import_sha256": "310eb871a746793611ec0ebab22e3244f5d248233225c4e85966ba531230b931",
+          "original_imports": [
+            "import P196.Drafts.Agent120NeutralBandCalibration.A120Certificate"
+          ],
+          "canonical_imports": [
+            "import P196.Nondecimal.PowerOfTwo.NeutralBandCalibration.Certificate"
+          ],
+          "mapped_source_row": {
+            "old_path": "lean/P196/Drafts/Agent120NeutralBandCalibration/A120PowerTwo.lean",
+            "new_path": "lean/P196/Nondecimal/PowerOfTwo/NeutralBandCalibration/PowerTwo.lean",
+            "old_blob": "2122caa51c7c8bc37e33f979cb3ad7b619ffc618",
+            "new_blob": "18abd5a4030cf3e15586f676c48023a93cc1cdc3",
+            "old_mode": "100644",
+            "new_mode": "100644",
+            "old_sha256": "f74f981f66f501b511b195f45c2d4fdb1af45cdf6a84c701aeaf368b8e2d7c23",
+            "new_sha256": "f363262ac038acb9e75b9b09c7d7d639b14f275b01769f75ed466a42c5fed1be",
+            "reason": "The existing source proves or specifies # Agent #120: kernel-checked neutral-band certificates in bases 2, 4, 8, 16, 32 These are **not decimal results** and say nothing about 196. They calibrate the base-generic template method of `A120Certificate` against bases where Lychrel numbers are known to exist (all powers of two; no novelty is claimed). For `b = 2^m` the certified cycle starts at exterior `[b]` and center `[b-2, b-2]` and has `2m + 2` edges, two overflows and three neutral coefficients moved into the band per cycle (net gap ",
+            "subject": "nondecimal",
+            "original_group": "Drafts/Agent120NeutralBandCalibration",
+            "content_status": "module-references-only",
+            "transformations": [
+              {
+                "start": 7,
+                "end": 65,
+                "before": "P196.Drafts.Agent120NeutralBandCalibration.A120Certificate",
+                "after": "P196.Nondecimal.PowerOfTwo.NeutralBandCalibration.Certificate",
+                "kind": "import"
+              }
+            ]
+          }
+        },
+        {
+          "original_path": "lean/P196/Agent213KnownBaseMechanisms/KnownBases.lean",
+          "canonical_path": "lean/P196/Nondecimal/NeutralBands/KnownBases/KnownBases.lean",
+          "original_commit": "4caa062d52dbbd45ddbb2d5ce3d6644f5f04a4e1",
+          "canonical_commit": "de3bd027b4960c59863bef98179d682c41637a1a",
+          "original_blob": "6d55f0ec222bc62643dcec44e97e39c6e189997b",
+          "canonical_blob": "5f65cc093e5ab8c32863ad7538631097ef94e7fe",
+          "original_sha256": "20285509979702811ad22f95cbcfe87b8156983ce4c550b29359156cfa75c5af",
+          "canonical_sha256": "e6dfdb57a2dee6788ca66f1d476eb390719a290eb0629aee61ae2bd03c372725",
+          "non_import_bytes_identical": true,
+          "non_import_sha256": "bcafd983852b3157eca3c015c00f5f0745d75fda3cdb29f37145df26b2601077",
+          "original_imports": [
+            "import P196.Drafts.Agent120NeutralBandCalibration.A120Certificate"
+          ],
+          "canonical_imports": [
+            "import P196.Nondecimal.PowerOfTwo.NeutralBandCalibration.Certificate"
+          ],
+          "mapped_source_row": {
+            "old_path": "lean/P196/Agent213KnownBaseMechanisms/KnownBases.lean",
+            "new_path": "lean/P196/Nondecimal/NeutralBands/KnownBases/KnownBases.lean",
+            "old_blob": "6d55f0ec222bc62643dcec44e97e39c6e189997b",
+            "new_blob": "5f65cc093e5ab8c32863ad7538631097ef94e7fe",
+            "old_mode": "100644",
+            "new_mode": "100644",
+            "old_sha256": "20285509979702811ad22f95cbcfe87b8156983ce4c550b29359156cfa75c5af",
+            "new_sha256": "e6dfdb57a2dee6788ca66f1d476eb390719a290eb0629aee61ae2bd03c372725",
+            "reason": "Certified neutral-band constructions in bases 11, 17 and 26, with a separate specified center-itinerary rigidity result.",
+            "subject": "nondecimal",
+            "original_group": "Agent213KnownBaseMechanisms",
+            "content_status": "module-references-only",
+            "transformations": [
+              {
+                "start": 7,
+                "end": 65,
+                "before": "P196.Drafts.Agent120NeutralBandCalibration.A120Certificate",
+                "after": "P196.Nondecimal.PowerOfTwo.NeutralBandCalibration.Certificate",
+                "kind": "import"
+              }
+            ]
+          }
+        }
+      ],
+      "validation": {
+        "python_parse": true,
+        "approved_nodes_only_ast_equivalence": true,
+        "allowed_added_import": "from pathlib import Path",
+        "allowed_expression_replacements": 3,
+        "loader_matches_accepted_function_byte_for_byte": true,
+        "accepted_loader_sha256": "11ce7ccc20ceb1b2d2a9f2ac7b1f8c9a51941438e5b28edc5af2e375f0e2c35f",
+        "unchanged_parser_bytes_sha256": "94459855e1640cef20421c4301e00a7354653f7ad61f2306f557a4929f691071",
+        "original4caa_parser_bytes_identical": true,
+        "unchanged_other_functions": [
+          {
+            "name": "norm",
+            "unchanged_source_sha256": "43e1594de71c4381b24f313f3343eb43a15ddb995b43518b1a0b670749a1e423"
+          },
+          {
+            "name": "e1",
+            "unchanged_source_sha256": "cdb51abe00d5f308b6211e18a36e20df7b13e1be8a483c90470d0016633f2e87"
+          },
+          {
+            "name": "e2",
+            "unchanged_source_sha256": "fb096038400538a09a586078ff4b2865cfc7451fc4a61e512ded1c137785a05a"
+          },
+          {
+            "name": "DB",
+            "unchanged_source_sha256": "32c0b5a574faebfb20c5ef0a8b6eab13bbf661f681e2453b4919972f05f1100a"
+          },
+          {
+            "name": "DC",
+            "unchanged_source_sha256": "c590c7f34372b5640e0e8f75e109a0aecd45a1c514c34f7a108a005a67e214d7"
+          },
+          {
+            "name": "DR",
+            "unchanged_source_sha256": "6bd8480337e1e9fcfe0835691bbb549961f1a19846bd0637d9c8680f070d1569"
+          },
+          {
+            "name": "gam",
+            "unchanged_source_sha256": "1308205ed8477a043c134bf22d682c7d8b94cb15759c5c0ef3cb6e4218b2cf15"
+          },
+          {
+            "name": "xd",
+            "unchanged_source_sha256": "17277319985fc0320320697495f5751c5f73f1380445ba9864b3bddcd910d824"
+          },
+          {
+            "name": "yd",
+            "unchanged_source_sha256": "4a08b704224d287ca242f4bdc660a4ff46e6a22b47a46a128301f4baf8f8cb35"
+          },
+          {
+            "name": "_zw",
+            "unchanged_source_sha256": "1729190c7be2a9e0c97ad77d11583234da696c38d83522d4caea349e018b5af1"
+          },
+          {
+            "name": "nextB",
+            "unchanged_source_sha256": "3fed24cfa57086dfe4064f11680b0ba148332dfcd178b97073f20f55b9213a02"
+          },
+          {
+            "name": "nextC",
+            "unchanged_source_sha256": "85b4b77123599646257bca51dcd66a718b14eb73090d190ce871921167cc240e"
+          },
+          {
+            "name": "hyp",
+            "unchanged_source_sha256": "24fb1af6b60aafb86bbe09235d2a839bace015b609248cc4aa6fc5413e9f3dcb"
+          },
+          {
+            "name": "edgeOK",
+            "unchanged_source_sha256": "e81594ee2e9ad2a4b0f496959577b3ced7c80706d16706902fe8adc06d33186d"
+          },
+          {
+            "name": "cycleOK",
+            "unchanged_source_sha256": "5800c1ce842bdd8ec5bac010a696ffd4c84d7ef299d3a0468945cb28d12043fe"
+          },
+          {
+            "name": "trim",
+            "unchanged_source_sha256": "836f84cb0bc9f090472a65e6c91650c62dccb3a3d05c86e3b7d709c4c057da18"
+          },
+          {
+            "name": "step",
+            "unchanged_source_sha256": "117cd0b56539df006c081698eb2adb5507dcc5dd9dd3e509fc968818c514ace5"
+          },
+          {
+            "name": "run",
+            "unchanged_source_sha256": "0e0888015d04b7dd505f6a6873354691b3b145a7f1dfff52990dd62f7dbd8433"
+          },
+          {
+            "name": "is_cert",
+            "unchanged_source_sha256": "82c4b8789cc911d5f0f70359ad13262897413ebd440b3966722fd98261539b33"
+          },
+          {
+            "name": "digits",
+            "unchanged_source_sha256": "6d8def5750474a9e2bd6a5f57e4e7b6cf8e51f05528113040f64f73a7b5ff388"
+          },
+          {
+            "name": "template_of",
+            "unchanged_source_sha256": "02327a78cf1f384400aa60f70540991a4fbfd7bf31e8cc08dc3002bf155fdd0a"
+          },
+          {
+            "name": "rev_add",
+            "unchanged_source_sha256": "6b3d29830ab4441b31f10c4121278acffb4bb9f33c3ce4ec3f9300754cf2b062"
+          },
+          {
+            "name": "selftest",
+            "unchanged_source_sha256": "cde2dd274f65dc8e20583e821b3514707029024a69495d08f6b4c337d7aebb90"
+          },
+          {
+            "name": "small",
+            "unchanged_source_sha256": "8b0f8418a14d68d8134ce85a3f7177ab38ec69adcd08b5ac70d7f09d30a1eec4"
+          },
+          {
+            "name": "orbits",
+            "unchanged_source_sha256": "6fcb057d6de56dd458627cd1688a91f13d594c137aac0c9fb5f2c93209bf8466"
+          }
+        ]
+      }
+    },
+    {
+      "path": "calculation/dynamics/orbit-regularity/nbs.py",
+      "original_path": "calculation/decimal_frontier/orbits/nbs.py",
+      "old_blob": "1db373e63a1f3c31eb90a99cd559d2b18aff62a4",
+      "new_blob": "625de4baf74235cfa48b185cc39f48f7bdb26b9b",
+      "before_sha256": "73b024e06847600b5f4c8cd68854a3a651eb15f126910b6dee657516a2f80e37",
+      "after_sha256": "e74d97a83f2ad363b3bdd510536b06e01724af9b563435b01f7f451e8f8a8bad",
+      "before": "#!/usr/bin/env python3\n\"\"\"Search for neutral one-band return certificates (Agent #120 format) in any base, in particular base 10.\n\nBackground. lean/P196/Nondecimal/PowerOfTwo/NeutralBandCalibration proves, for EVERY base b >= 2, that a cycle\ncertificate accepted by `Agent120.Neutral.cycleOK b es B C` gives a base-b Lychrel number\n(`lychrel_of_cycle`). The template is the coefficient word (least significant first)\n\n    tmpl b B C g = B ++ (b-1)^g ++ C ++ (b-1)^g ++ reverse B\n\n(two bands of neutral coefficients b-1, i.e. pair sum 9 in base 10). Certificates are known and\nkernel-checked in bases 2, 4, 8, 16, 32 (A120PowerTwo) and 11, 17, 26 (Agent213KnownBaseMechanisms).\n**No base-10 certificate is known.** One would prove that a decimal Lychrel number exists.\n\nThis file is an exact Python mirror of the Lean definitions (norm, e1, e2, DB, DC, DR, gam, xd, yd, nextB,\nnextC, Hyp, edgeOK, cycleOK). Between edges the only freedom is how many neutral coefficients are moved\ninto the band; `step` moves the maximal number (this is without loss of generality, because a neutral\ncoefficient next to the band behaves exactly like a band coefficient), so from a given (B, C) the\ncanonical run is deterministic.\n\nValidation (python3 calculation/bands/neutral/neutral_band_search.py selftest): the mirror accepts every Lean\ncertificate in A120PowerTwo (bases 2..32) and Agent213KnownBaseMechanisms (11, 17, 26), the canonical run\nreproduces each cycle, and the orbit scan finds the certificate cycle at every step of the real orbits\nof the base-11 and base-26 Lychrel seeds.\n\nUsage:\n    python3 neutral_band_search.py selftest\n    python3 neutral_band_search.py small  <maxLenB> <maxLenC>      # every (B, C), C symmetric, base 10\n    python3 neutral_band_search.py orbits <steps> <seed> ...        # scan decimal orbits for templates\n\nResults so far (2026-10-25, base 10): see the \"Neutral-band search\" paragraph in RESULTS.md.\nA cycle printed with gain >= gam is a candidate certificate; check it with `cycleOK 10` in Lean\n(`decide`) before claiming anything.\n\"\"\"\nimport itertools, collections, re, sys, os\n\n\n# ---- exact mirror of A120Base / A120Template / A120Certificate ----\ndef norm(b, w, c):\n    out = []\n    for v in w:\n        out.append((v + c) % b); c = (v + c) // b\n    return out, c\ndef e1(b, B): return norm(b, B, 0)[1]\ndef e2(b, B, C): return norm(b, C, e1(b, B))[1]\ndef DB(b, B): return norm(b, B, 0)[0]\ndef DC(b, B, C): return norm(b, C, e1(b, B))[0]\ndef DR(b, B, C): return norm(b, B[::-1], e2(b, B, C))[0]\ndef gam(b, B, C): return norm(b, B[::-1], e2(b, B, C))[1]\ndef xd(b, B): return (b - 1) * (1 - e1(b, B))\ndef yd(b, B, C): return (b - 1) * (1 - e2(b, B, C))\ndef _zw(x, y): return [p + q for p, q in zip(x, y)]\ndef nextB(b, B, C):\n    if gam(b, B, C) == 0: return _zw(DB(b, B), DR(b, B, C)[::-1])\n    return _zw(DB(b, B) + [xd(b, B)], [1] + DR(b, B, C)[::-1])\ndef nextC(b, B, C):\n    d = DC(b, B, C)\n    if gam(b, B, C) == 0: return _zw(d, d[::-1])\n    y = yd(b, B, C); return _zw(d + [y], [y] + d[::-1])\ndef hyp(b, B, C):\n    return (b >= 2 and all(v <= 2 * (b - 1) for v in B) and all(v <= 2 * (b - 1) for v in C)\n            and (not B or B[0] != 0) and e1(b, B) != e2(b, B, C))\ndef edgeOK(b, E):\n    B, C, B2, C2, u, v = E\n    return hyp(b, B, C) and nextB(b, B, C) == B2 + [b - 1] * u and nextC(b, B, C) == [b - 1] * v + C2 + [b - 1] * v\ndef cycleOK(b, es, B, C):\n    if not es: return False\n    cb, cc = B, C\n    for E in es:\n        if (E[0], E[1]) != (cb, cc) or not edgeOK(b, E): return False\n        cb, cc = E[2], E[3]\n    return (cb, cc) == (B, C) and sum(gam(b, E[0], E[1]) for E in es) <= sum(E[4] + E[5] for E in es)\n\n\n# ---- canonical deterministic run ----\ndef trim(b, B2, C2):\n    u = 0\n    while B2 and B2[-1] == b - 1: B2 = B2[:-1]; u += 1\n    v = 0\n    while len(C2) >= 2 and C2[0] == b - 1 and C2[-1] == b - 1: C2 = C2[1:-1]; v += 1\n    return B2, C2, u, v\ndef step(b, B, C):\n    if not hyp(b, B, C): return None\n    B2, C2, u, v = trim(b, nextB(b, B, C), nextC(b, B, C))\n    return (B, C, B2, C2, u, v)\ndef run(b, B, C, maxsteps=2000, maxlen=400):\n    \"\"\"('cycle', edges) | ('break', t) | ('grow', t) | ('long', maxsteps)\"\"\"\n    seen, es, cur = {}, [], (tuple(B), tuple(C))\n    for t in range(maxsteps):\n        if cur in seen: return ('cycle', es[seen[cur]:])\n        seen[cur] = t\n        E = step(b, list(cur[0]), list(cur[1]))\n        if E is None: return ('break', t)\n        es.append(E); cur = (tuple(E[2]), tuple(E[3]))\n        if len(cur[0]) + len(cur[1]) > maxlen: return ('grow', t)\n    return ('long', maxsteps)\ndef is_cert(b, es):\n    return sum(e[4] + e[5] for e in es) >= sum(gam(b, e[0], e[1]) for e in es)\n\n\n# ---- templates inside real orbits ----\ndef digits(b, x):\n    d = []\n    while x: d.append(x % b); x //= b\n    return d\ndef template_of(b, x, ming=2):\n    \"\"\"the (B, C, g) decomposition of the pair word of x with the longest outer neutral band\"\"\"\n    d = digits(b, x); P = _zw(d, d[::-1]); n = len(P); i = 0; best = None\n    while i < n // 2:\n        if P[i] == b - 1:\n            j = i\n            while j < n and P[j] == b - 1: j += 1\n            g = min(j - i, (n - 2 * i) // 2)\n            if g >= ming and i > 0 and (best is None or g > best[2]): best = (P[:i], P[i + g:n - i - g], g)\n            i = j\n        else: i += 1\n    return best\ndef rev_add(b, x):\n    d = digits(b, x); return x + sum(v * b ** k for k, v in enumerate(d[::-1]))\n\n\ndef _lean_certs():\n    root = \"/home/claude/taco-jpg/p196-algorithm/lean/P196\"\n    out = []\n    L = lambda s: [int(x) for x in s.split(\",\")] if s.strip() else []\n    src = open(os.path.join(root, \"Drafts\", \"Agent120NeutralBandCalibration\", \"A120PowerTwo.lean\")).read()\n    for m in re.finditer(r\"def cert(\\d+) : List Edge :=\\s*(\\[.*?\\])\\n\\n\", src, re.S):\n        es = [(L(e[1]), L(e[2]), L(e[3]), L(e[4]), int(e[5]), int(e[6])) for e in\n              re.finditer(r\"⟨\\[([^\\]]*)\\], \\[([^\\]]*)\\], \\[([^\\]]*)\\], \\[([^\\]]*)\\], (\\d+), (\\d+)⟩\", m[2])]\n        out.append((int(m[1]), es))\n    src = open(os.path.join(root, \"Agent213KnownBaseMechanisms\", \"KnownBases.lean\")).read()\n    defs = {m[1]: L(m[2]) for m in re.finditer(r\"def (\\w+)\\s*:\\s*List Nat\\s*:=\\s*\\[([^\\]]*)\\]\", src)}\n    for m in re.finditer(r\"def cert(\\d+)\\s*:\\s*List Edge\\s*:=\\s*(\\[.*?\\])\\n\\n\", src, re.S):\n        es = [(defs[e[1]], defs[e[2]], defs[e[3]], defs[e[4]], int(e[5]), int(e[6])) for e in\n              re.finditer(r\"⟨(\\w+), (\\w+), (\\w+), (\\w+), (\\d+), (\\d+)⟩\", m[2])]\n        out.append((int(m[1]), es))\n    return out\n\n\ndef selftest():\n    ok = True\n    for b, es in _lean_certs():\n        r = run(b, es[0][0], es[0][1])\n        good = cycleOK(b, es, es[0][0], es[0][1]) and r[0] == 'cycle' and len(r[1]) == len(es) and is_cert(b, r[1])\n        print(f\"base {b}: {len(es)} edges, cycleOK {cycleOK(b, es, es[0][0], es[0][1])}, canonical run {r[0]}\")\n        ok &= good\n        if b in (11, 26):\n            x = sum(v * b ** k for k, v in enumerate(es[0][0] + [b - 1] * 6 + es[0][1] + [b - 1] * 6 + es[0][0][::-1]))\n            for t in range(8):\n                B, C, g = template_of(b, x); rr = run(b, B, C); ok &= rr[0] == 'cycle' and is_cert(b, rr[1])\n                x = rev_add(b, x)\n            print(f\"  orbit scan of the base-{b} seed finds the certificate at 8 consecutive steps\")\n    print(\"SELFTEST\", \"PASSED\" if ok else \"FAILED\"); return ok\n\n\ndef small(LB, LC, b=10):\n    res, cycles, longest = collections.Counter(), [], (0, None)\n    def sym(L):\n        for half in itertools.product(range(2 * b - 1), repeat=(L + 1) // 2):\n            yield list(half) + list(half[:L // 2][::-1])\n    for lb in range(1, LB + 1):\n        for B in itertools.product(range(2 * b - 1), repeat=lb):\n            if B[0] == 0: continue\n            for lc in range(LC + 1):\n                for C in sym(lc):\n                    r = run(b, list(B), C, maxsteps=400, maxlen=80); res[r[0]] += 1\n                    if r[0] == 'cycle': cycles.append((B, tuple(C), r[1]))\n                    elif r[0] == 'break' and r[1] > longest[0]: longest = (r[1], (B, tuple(C)))\n    print(f\"base {b}, |B| <= {LB}, symmetric |C| <= {LC}: {dict(res)}; longest run before break {longest}\")\n    for B, C, es in cycles:\n        print(\"CYCLE\", B, C, len(es), \"edges\", \"CERTIFICATE CANDIDATE\" if is_cert(b, es) else \"(gain < overflows)\")\n\n\ndef orbits(steps, seeds, b=10):\n    for s in seeds:\n        x, out, best, cyc = s, collections.Counter(), 0, 0\n        for t in range(steps):\n            tp = template_of(b, x)\n            if tp:\n                r = run(b, tp[0], tp[1], maxsteps=3000, maxlen=400); out[r[0]] += 1\n                if r[0] == 'break': best = max(best, r[1])\n                if r[0] == 'cycle':\n                    cyc += 1; print(\"CYCLE seed\", s, \"t\", t, \"CERTIFICATE CANDIDATE\" if is_cert(b, r[1]) else \"\")\n            x = rev_add(b, x)\n        print(f\"seed {s}: {sum(out.values())} template occurrences {dict(out)}, longest run before break {best}, cycles {cyc}\")\n\n\nif __name__ == \"__main__\":\n    a = sys.argv[1:]\n    if not a or a[0] == \"selftest\": sys.exit(0 if selftest() else 1)\n    if a[0] == \"small\": small(int(a[1]), int(a[2]))\n    if a[0] == \"orbits\": orbits(int(a[1]), [int(s) for s in a[2:]])\n",
+      "after": "#!/usr/bin/env python3\n\"\"\"Search for neutral one-band return certificates (Agent #120 format) in any base, in particular base 10.\n\nBackground. lean/P196/Nondecimal/PowerOfTwo/NeutralBandCalibration proves, for EVERY base b >= 2, that a cycle\ncertificate accepted by `Agent120.Neutral.cycleOK b es B C` gives a base-b Lychrel number\n(`lychrel_of_cycle`). The template is the coefficient word (least significant first)\n\n    tmpl b B C g = B ++ (b-1)^g ++ C ++ (b-1)^g ++ reverse B\n\n(two bands of neutral coefficients b-1, i.e. pair sum 9 in base 10). Certificates are known and\nkernel-checked in bases 2, 4, 8, 16, 32 (A120PowerTwo) and 11, 17, 26 (Agent213KnownBaseMechanisms).\n**No base-10 certificate is known.** One would prove that a decimal Lychrel number exists.\n\nThis file is an exact Python mirror of the Lean definitions (norm, e1, e2, DB, DC, DR, gam, xd, yd, nextB,\nnextC, Hyp, edgeOK, cycleOK). Between edges the only freedom is how many neutral coefficients are moved\ninto the band; `step` moves the maximal number (this is without loss of generality, because a neutral\ncoefficient next to the band behaves exactly like a band coefficient), so from a given (B, C) the\ncanonical run is deterministic.\n\nValidation (python3 calculation/bands/neutral/neutral_band_search.py selftest): the mirror accepts every Lean\ncertificate in A120PowerTwo (bases 2..32) and Agent213KnownBaseMechanisms (11, 17, 26), the canonical run\nreproduces each cycle, and the orbit scan finds the certificate cycle at every step of the real orbits\nof the base-11 and base-26 Lychrel seeds.\n\nUsage:\n    python3 neutral_band_search.py selftest\n    python3 neutral_band_search.py small  <maxLenB> <maxLenC>      # every (B, C), C symmetric, base 10\n    python3 neutral_band_search.py orbits <steps> <seed> ...        # scan decimal orbits for templates\n\nResults so far (2026-10-25, base 10): see the \"Neutral-band search\" paragraph in RESULTS.md.\nA cycle printed with gain >= gam is a candidate certificate; check it with `cycleOK 10` in Lean\n(`decide`) before claiming anything.\n\"\"\"\nimport itertools, collections, re, sys, os\nfrom pathlib import Path\n\n\n# ---- exact mirror of A120Base / A120Template / A120Certificate ----\ndef norm(b, w, c):\n    out = []\n    for v in w:\n        out.append((v + c) % b); c = (v + c) // b\n    return out, c\ndef e1(b, B): return norm(b, B, 0)[1]\ndef e2(b, B, C): return norm(b, C, e1(b, B))[1]\ndef DB(b, B): return norm(b, B, 0)[0]\ndef DC(b, B, C): return norm(b, C, e1(b, B))[0]\ndef DR(b, B, C): return norm(b, B[::-1], e2(b, B, C))[0]\ndef gam(b, B, C): return norm(b, B[::-1], e2(b, B, C))[1]\ndef xd(b, B): return (b - 1) * (1 - e1(b, B))\ndef yd(b, B, C): return (b - 1) * (1 - e2(b, B, C))\ndef _zw(x, y): return [p + q for p, q in zip(x, y)]\ndef nextB(b, B, C):\n    if gam(b, B, C) == 0: return _zw(DB(b, B), DR(b, B, C)[::-1])\n    return _zw(DB(b, B) + [xd(b, B)], [1] + DR(b, B, C)[::-1])\ndef nextC(b, B, C):\n    d = DC(b, B, C)\n    if gam(b, B, C) == 0: return _zw(d, d[::-1])\n    y = yd(b, B, C); return _zw(d + [y], [y] + d[::-1])\ndef hyp(b, B, C):\n    return (b >= 2 and all(v <= 2 * (b - 1) for v in B) and all(v <= 2 * (b - 1) for v in C)\n            and (not B or B[0] != 0) and e1(b, B) != e2(b, B, C))\ndef edgeOK(b, E):\n    B, C, B2, C2, u, v = E\n    return hyp(b, B, C) and nextB(b, B, C) == B2 + [b - 1] * u and nextC(b, B, C) == [b - 1] * v + C2 + [b - 1] * v\ndef cycleOK(b, es, B, C):\n    if not es: return False\n    cb, cc = B, C\n    for E in es:\n        if (E[0], E[1]) != (cb, cc) or not edgeOK(b, E): return False\n        cb, cc = E[2], E[3]\n    return (cb, cc) == (B, C) and sum(gam(b, E[0], E[1]) for E in es) <= sum(E[4] + E[5] for E in es)\n\n\n# ---- canonical deterministic run ----\ndef trim(b, B2, C2):\n    u = 0\n    while B2 and B2[-1] == b - 1: B2 = B2[:-1]; u += 1\n    v = 0\n    while len(C2) >= 2 and C2[0] == b - 1 and C2[-1] == b - 1: C2 = C2[1:-1]; v += 1\n    return B2, C2, u, v\ndef step(b, B, C):\n    if not hyp(b, B, C): return None\n    B2, C2, u, v = trim(b, nextB(b, B, C), nextC(b, B, C))\n    return (B, C, B2, C2, u, v)\ndef run(b, B, C, maxsteps=2000, maxlen=400):\n    \"\"\"('cycle', edges) | ('break', t) | ('grow', t) | ('long', maxsteps)\"\"\"\n    seen, es, cur = {}, [], (tuple(B), tuple(C))\n    for t in range(maxsteps):\n        if cur in seen: return ('cycle', es[seen[cur]:])\n        seen[cur] = t\n        E = step(b, list(cur[0]), list(cur[1]))\n        if E is None: return ('break', t)\n        es.append(E); cur = (tuple(E[2]), tuple(E[3]))\n        if len(cur[0]) + len(cur[1]) > maxlen: return ('grow', t)\n    return ('long', maxsteps)\ndef is_cert(b, es):\n    return sum(e[4] + e[5] for e in es) >= sum(gam(b, e[0], e[1]) for e in es)\n\n\n# ---- templates inside real orbits ----\ndef digits(b, x):\n    d = []\n    while x: d.append(x % b); x //= b\n    return d\ndef template_of(b, x, ming=2):\n    \"\"\"the (B, C, g) decomposition of the pair word of x with the longest outer neutral band\"\"\"\n    d = digits(b, x); P = _zw(d, d[::-1]); n = len(P); i = 0; best = None\n    while i < n // 2:\n        if P[i] == b - 1:\n            j = i\n            while j < n and P[j] == b - 1: j += 1\n            g = min(j - i, (n - 2 * i) // 2)\n            if g >= ming and i > 0 and (best is None or g > best[2]): best = (P[:i], P[i + g:n - i - g], g)\n            i = j\n        else: i += 1\n    return best\ndef rev_add(b, x):\n    d = digits(b, x); return x + sum(v * b ** k for k, v in enumerate(d[::-1]))\n\n\ndef _lean_certs():\n    root = str((next(p for p in Path(__file__).resolve().parents if (p / \"AGENTS.md\").is_file() and (p / \"lean\").is_dir())) / \"lean\" / \"P196\")\n    out = []\n    L = lambda s: [int(x) for x in s.split(\",\")] if s.strip() else []\n    src = open(os.path.join(root, \"Nondecimal\", \"PowerOfTwo\", \"NeutralBandCalibration\", \"PowerTwo.lean\")).read()\n    for m in re.finditer(r\"def cert(\\d+) : List Edge :=\\s*(\\[.*?\\])\\n\\n\", src, re.S):\n        es = [(L(e[1]), L(e[2]), L(e[3]), L(e[4]), int(e[5]), int(e[6])) for e in\n              re.finditer(r\"⟨\\[([^\\]]*)\\], \\[([^\\]]*)\\], \\[([^\\]]*)\\], \\[([^\\]]*)\\], (\\d+), (\\d+)⟩\", m[2])]\n        out.append((int(m[1]), es))\n    src = open(os.path.join(root, \"Nondecimal\", \"NeutralBands\", \"KnownBases\", \"KnownBases.lean\")).read()\n    defs = {m[1]: L(m[2]) for m in re.finditer(r\"def (\\w+)\\s*:\\s*List Nat\\s*:=\\s*\\[([^\\]]*)\\]\", src)}\n    for m in re.finditer(r\"def cert(\\d+)\\s*:\\s*List Edge\\s*:=\\s*(\\[.*?\\])\\n\\n\", src, re.S):\n        es = [(defs[e[1]], defs[e[2]], defs[e[3]], defs[e[4]], int(e[5]), int(e[6])) for e in\n              re.finditer(r\"⟨(\\w+), (\\w+), (\\w+), (\\w+), (\\d+), (\\d+)⟩\", m[2])]\n        out.append((int(m[1]), es))\n    return out\n\n\ndef selftest():\n    ok = True\n    for b, es in _lean_certs():\n        r = run(b, es[0][0], es[0][1])\n        good = cycleOK(b, es, es[0][0], es[0][1]) and r[0] == 'cycle' and len(r[1]) == len(es) and is_cert(b, r[1])\n        print(f\"base {b}: {len(es)} edges, cycleOK {cycleOK(b, es, es[0][0], es[0][1])}, canonical run {r[0]}\")\n        ok &= good\n        if b in (11, 26):\n            x = sum(v * b ** k for k, v in enumerate(es[0][0] + [b - 1] * 6 + es[0][1] + [b - 1] * 6 + es[0][0][::-1]))\n            for t in range(8):\n                B, C, g = template_of(b, x); rr = run(b, B, C); ok &= rr[0] == 'cycle' and is_cert(b, rr[1])\n                x = rev_add(b, x)\n            print(f\"  orbit scan of the base-{b} seed finds the certificate at 8 consecutive steps\")\n    print(\"SELFTEST\", \"PASSED\" if ok else \"FAILED\"); return ok\n\n\ndef small(LB, LC, b=10):\n    res, cycles, longest = collections.Counter(), [], (0, None)\n    def sym(L):\n        for half in itertools.product(range(2 * b - 1), repeat=(L + 1) // 2):\n            yield list(half) + list(half[:L // 2][::-1])\n    for lb in range(1, LB + 1):\n        for B in itertools.product(range(2 * b - 1), repeat=lb):\n            if B[0] == 0: continue\n            for lc in range(LC + 1):\n                for C in sym(lc):\n                    r = run(b, list(B), C, maxsteps=400, maxlen=80); res[r[0]] += 1\n                    if r[0] == 'cycle': cycles.append((B, tuple(C), r[1]))\n                    elif r[0] == 'break' and r[1] > longest[0]: longest = (r[1], (B, tuple(C)))\n    print(f\"base {b}, |B| <= {LB}, symmetric |C| <= {LC}: {dict(res)}; longest run before break {longest}\")\n    for B, C, es in cycles:\n        print(\"CYCLE\", B, C, len(es), \"edges\", \"CERTIFICATE CANDIDATE\" if is_cert(b, es) else \"(gain < overflows)\")\n\n\ndef orbits(steps, seeds, b=10):\n    for s in seeds:\n        x, out, best, cyc = s, collections.Counter(), 0, 0\n        for t in range(steps):\n            tp = template_of(b, x)\n            if tp:\n                r = run(b, tp[0], tp[1], maxsteps=3000, maxlen=400); out[r[0]] += 1\n                if r[0] == 'break': best = max(best, r[1])\n                if r[0] == 'cycle':\n                    cyc += 1; print(\"CYCLE seed\", s, \"t\", t, \"CERTIFICATE CANDIDATE\" if is_cert(b, r[1]) else \"\")\n            x = rev_add(b, x)\n        print(f\"seed {s}: {sum(out.values())} template occurrences {dict(out)}, longest run before break {best}, cycles {cyc}\")\n\n\nif __name__ == \"__main__\":\n    a = sys.argv[1:]\n    if not a or a[0] == \"selftest\": sys.exit(0 if selftest() else 1)\n    if a[0] == \"small\": small(int(a[1]), int(a[2]))\n    if a[0] == \"orbits\": orbits(int(a[1]), [int(s) for s in a[2:]])\n",
+      "old_mode": "0o644",
+      "new_mode": "0o644",
+      "content_edits": [
+        {
+          "offset": 2108,
+          "old": "",
+          "new": "from pathlib import Path\n",
+          "kind": "standard-library root-discovery import"
+        },
+        {
+          "offset": 5447,
+          "old": "\"/home/claude/taco-jpg/p196-algorithm/lean/P196\"",
+          "new": "str((next(p for p in Path(__file__).resolve().parents if (p / \"AGENTS.md\").is_file() and (p / \"lean\").is_dir())) / \"lean\" / \"P196\")",
+          "kind": "repository-root expression"
+        },
+        {
+          "offset": 5594,
+          "old": "os.path.join(root, \"Drafts\", \"Agent120NeutralBandCalibration\", \"A120PowerTwo.lean\")",
+          "new": "os.path.join(root, \"Nondecimal\", \"PowerOfTwo\", \"NeutralBandCalibration\", \"PowerTwo.lean\")",
+          "kind": "canonical certificate input"
+        },
+        {
+          "offset": 6017,
+          "old": "os.path.join(root, \"Agent213KnownBaseMechanisms\", \"KnownBases.lean\")",
+          "new": "os.path.join(root, \"Nondecimal\", \"NeutralBands\", \"KnownBases\", \"KnownBases.lean\")",
+          "kind": "canonical certificate input"
+        }
+      ],
+      "inverse_bytes_verified": true,
+      "target_evidence": [
+        {
+          "original_path": "lean/P196/Drafts/Agent120NeutralBandCalibration/A120PowerTwo.lean",
+          "canonical_path": "lean/P196/Nondecimal/PowerOfTwo/NeutralBandCalibration/PowerTwo.lean",
+          "original_commit": "4caa062d52dbbd45ddbb2d5ce3d6644f5f04a4e1",
+          "canonical_commit": "de3bd027b4960c59863bef98179d682c41637a1a",
+          "original_blob": "2122caa51c7c8bc37e33f979cb3ad7b619ffc618",
+          "canonical_blob": "18abd5a4030cf3e15586f676c48023a93cc1cdc3",
+          "original_sha256": "f74f981f66f501b511b195f45c2d4fdb1af45cdf6a84c701aeaf368b8e2d7c23",
+          "canonical_sha256": "f363262ac038acb9e75b9b09c7d7d639b14f275b01769f75ed466a42c5fed1be",
+          "non_import_bytes_identical": true,
+          "non_import_sha256": "310eb871a746793611ec0ebab22e3244f5d248233225c4e85966ba531230b931",
+          "original_imports": [
+            "import P196.Drafts.Agent120NeutralBandCalibration.A120Certificate"
+          ],
+          "canonical_imports": [
+            "import P196.Nondecimal.PowerOfTwo.NeutralBandCalibration.Certificate"
+          ],
+          "mapped_source_row": {
+            "old_path": "lean/P196/Drafts/Agent120NeutralBandCalibration/A120PowerTwo.lean",
+            "new_path": "lean/P196/Nondecimal/PowerOfTwo/NeutralBandCalibration/PowerTwo.lean",
+            "old_blob": "2122caa51c7c8bc37e33f979cb3ad7b619ffc618",
+            "new_blob": "18abd5a4030cf3e15586f676c48023a93cc1cdc3",
+            "old_mode": "100644",
+            "new_mode": "100644",
+            "old_sha256": "f74f981f66f501b511b195f45c2d4fdb1af45cdf6a84c701aeaf368b8e2d7c23",
+            "new_sha256": "f363262ac038acb9e75b9b09c7d7d639b14f275b01769f75ed466a42c5fed1be",
+            "reason": "The existing source proves or specifies # Agent #120: kernel-checked neutral-band certificates in bases 2, 4, 8, 16, 32 These are **not decimal results** and say nothing about 196. They calibrate the base-generic template method of `A120Certificate` against bases where Lychrel numbers are known to exist (all powers of two; no novelty is claimed). For `b = 2^m` the certified cycle starts at exterior `[b]` and center `[b-2, b-2]` and has `2m + 2` edges, two overflows and three neutral coefficients moved into the band per cycle (net gap ",
+            "subject": "nondecimal",
+            "original_group": "Drafts/Agent120NeutralBandCalibration",
+            "content_status": "module-references-only",
+            "transformations": [
+              {
+                "start": 7,
+                "end": 65,
+                "before": "P196.Drafts.Agent120NeutralBandCalibration.A120Certificate",
+                "after": "P196.Nondecimal.PowerOfTwo.NeutralBandCalibration.Certificate",
+                "kind": "import"
+              }
+            ]
+          }
+        },
+        {
+          "original_path": "lean/P196/Agent213KnownBaseMechanisms/KnownBases.lean",
+          "canonical_path": "lean/P196/Nondecimal/NeutralBands/KnownBases/KnownBases.lean",
+          "original_commit": "4caa062d52dbbd45ddbb2d5ce3d6644f5f04a4e1",
+          "canonical_commit": "de3bd027b4960c59863bef98179d682c41637a1a",
+          "original_blob": "6d55f0ec222bc62643dcec44e97e39c6e189997b",
+          "canonical_blob": "5f65cc093e5ab8c32863ad7538631097ef94e7fe",
+          "original_sha256": "20285509979702811ad22f95cbcfe87b8156983ce4c550b29359156cfa75c5af",
+          "canonical_sha256": "e6dfdb57a2dee6788ca66f1d476eb390719a290eb0629aee61ae2bd03c372725",
+          "non_import_bytes_identical": true,
+          "non_import_sha256": "bcafd983852b3157eca3c015c00f5f0745d75fda3cdb29f37145df26b2601077",
+          "original_imports": [
+            "import P196.Drafts.Agent120NeutralBandCalibration.A120Certificate"
+          ],
+          "canonical_imports": [
+            "import P196.Nondecimal.PowerOfTwo.NeutralBandCalibration.Certificate"
+          ],
+          "mapped_source_row": {
+            "old_path": "lean/P196/Agent213KnownBaseMechanisms/KnownBases.lean",
+            "new_path": "lean/P196/Nondecimal/NeutralBands/KnownBases/KnownBases.lean",
+            "old_blob": "6d55f0ec222bc62643dcec44e97e39c6e189997b",
+            "new_blob": "5f65cc093e5ab8c32863ad7538631097ef94e7fe",
+            "old_mode": "100644",
+            "new_mode": "100644",
+            "old_sha256": "20285509979702811ad22f95cbcfe87b8156983ce4c550b29359156cfa75c5af",
+            "new_sha256": "e6dfdb57a2dee6788ca66f1d476eb390719a290eb0629aee61ae2bd03c372725",
+            "reason": "Certified neutral-band constructions in bases 11, 17 and 26, with a separate specified center-itinerary rigidity result.",
+            "subject": "nondecimal",
+            "original_group": "Agent213KnownBaseMechanisms",
+            "content_status": "module-references-only",
+            "transformations": [
+              {
+                "start": 7,
+                "end": 65,
+                "before": "P196.Drafts.Agent120NeutralBandCalibration.A120Certificate",
+                "after": "P196.Nondecimal.PowerOfTwo.NeutralBandCalibration.Certificate",
+                "kind": "import"
+              }
+            ]
+          }
+        }
+      ],
+      "validation": {
+        "python_parse": true,
+        "approved_nodes_only_ast_equivalence": true,
+        "allowed_added_import": "from pathlib import Path",
+        "allowed_expression_replacements": 3,
+        "loader_matches_accepted_function_byte_for_byte": true,
+        "accepted_loader_sha256": "11ce7ccc20ceb1b2d2a9f2ac7b1f8c9a51941438e5b28edc5af2e375f0e2c35f",
+        "unchanged_parser_bytes_sha256": "94459855e1640cef20421c4301e00a7354653f7ad61f2306f557a4929f691071",
+        "original4caa_parser_bytes_identical": true,
+        "unchanged_other_functions": [
+          {
+            "name": "norm",
+            "unchanged_source_sha256": "43e1594de71c4381b24f313f3343eb43a15ddb995b43518b1a0b670749a1e423"
+          },
+          {
+            "name": "e1",
+            "unchanged_source_sha256": "cdb51abe00d5f308b6211e18a36e20df7b13e1be8a483c90470d0016633f2e87"
+          },
+          {
+            "name": "e2",
+            "unchanged_source_sha256": "fb096038400538a09a586078ff4b2865cfc7451fc4a61e512ded1c137785a05a"
+          },
+          {
+            "name": "DB",
+            "unchanged_source_sha256": "32c0b5a574faebfb20c5ef0a8b6eab13bbf661f681e2453b4919972f05f1100a"
+          },
+          {
+            "name": "DC",
+            "unchanged_source_sha256": "c590c7f34372b5640e0e8f75e109a0aecd45a1c514c34f7a108a005a67e214d7"
+          },
+          {
+            "name": "DR",
+            "unchanged_source_sha256": "6bd8480337e1e9fcfe0835691bbb549961f1a19846bd0637d9c8680f070d1569"
+          },
+          {
+            "name": "gam",
+            "unchanged_source_sha256": "1308205ed8477a043c134bf22d682c7d8b94cb15759c5c0ef3cb6e4218b2cf15"
+          },
+          {
+            "name": "xd",
+            "unchanged_source_sha256": "17277319985fc0320320697495f5751c5f73f1380445ba9864b3bddcd910d824"
+          },
+          {
+            "name": "yd",
+            "unchanged_source_sha256": "4a08b704224d287ca242f4bdc660a4ff46e6a22b47a46a128301f4baf8f8cb35"
+          },
+          {
+            "name": "_zw",
+            "unchanged_source_sha256": "1729190c7be2a9e0c97ad77d11583234da696c38d83522d4caea349e018b5af1"
+          },
+          {
+            "name": "nextB",
+            "unchanged_source_sha256": "3fed24cfa57086dfe4064f11680b0ba148332dfcd178b97073f20f55b9213a02"
+          },
+          {
+            "name": "nextC",
+            "unchanged_source_sha256": "85b4b77123599646257bca51dcd66a718b14eb73090d190ce871921167cc240e"
+          },
+          {
+            "name": "hyp",
+            "unchanged_source_sha256": "24fb1af6b60aafb86bbe09235d2a839bace015b609248cc4aa6fc5413e9f3dcb"
+          },
+          {
+            "name": "edgeOK",
+            "unchanged_source_sha256": "e81594ee2e9ad2a4b0f496959577b3ced7c80706d16706902fe8adc06d33186d"
+          },
+          {
+            "name": "cycleOK",
+            "unchanged_source_sha256": "5800c1ce842bdd8ec5bac010a696ffd4c84d7ef299d3a0468945cb28d12043fe"
+          },
+          {
+            "name": "trim",
+            "unchanged_source_sha256": "836f84cb0bc9f090472a65e6c91650c62dccb3a3d05c86e3b7d709c4c057da18"
+          },
+          {
+            "name": "step",
+            "unchanged_source_sha256": "117cd0b56539df006c081698eb2adb5507dcc5dd9dd3e509fc968818c514ace5"
+          },
+          {
+            "name": "run",
+            "unchanged_source_sha256": "0e0888015d04b7dd505f6a6873354691b3b145a7f1dfff52990dd62f7dbd8433"
+          },
+          {
+            "name": "is_cert",
+            "unchanged_source_sha256": "82c4b8789cc911d5f0f70359ad13262897413ebd440b3966722fd98261539b33"
+          },
+          {
+            "name": "digits",
+            "unchanged_source_sha256": "6d8def5750474a9e2bd6a5f57e4e7b6cf8e51f05528113040f64f73a7b5ff388"
+          },
+          {
+            "name": "template_of",
+            "unchanged_source_sha256": "02327a78cf1f384400aa60f70540991a4fbfd7bf31e8cc08dc3002bf155fdd0a"
+          },
+          {
+            "name": "rev_add",
+            "unchanged_source_sha256": "6b3d29830ab4441b31f10c4121278acffb4bb9f33c3ce4ec3f9300754cf2b062"
+          },
+          {
+            "name": "selftest",
+            "unchanged_source_sha256": "cde2dd274f65dc8e20583e821b3514707029024a69495d08f6b4c337d7aebb90"
+          },
+          {
+            "name": "small",
+            "unchanged_source_sha256": "8b0f8418a14d68d8134ce85a3f7177ab38ec69adcd08b5ac70d7f09d30a1eec4"
+          },
+          {
+            "name": "orbits",
+            "unchanged_source_sha256": "6fcb057d6de56dd458627cd1688a91f13d594c137aac0c9fb5f2c93209bf8466"
+          }
+        ]
+      }
+    },
+    {
+      "path": "calculation/certificates/reach-exterior-correspondence/src/neutral_band_search.py",
+      "original_path": "calculation/decimal_frontier/round11/premiseB/src/neutral_band_search.py",
+      "old_blob": "11533cc830a0f96a575c1f20e1414a6b6d10425f",
+      "new_blob": "625de4baf74235cfa48b185cc39f48f7bdb26b9b",
+      "before_sha256": "756ce14110d4baaba27625739875b3d5d0ca37b5e3d1d244156de81690215f62",
+      "after_sha256": "e74d97a83f2ad363b3bdd510536b06e01724af9b563435b01f7f451e8f8a8bad",
+      "before": "#!/usr/bin/env python3\n\"\"\"Search for neutral one-band return certificates (Agent #120 format) in any base, in particular base 10.\n\nBackground. lean/P196/Nondecimal/PowerOfTwo/NeutralBandCalibration proves, for EVERY base b >= 2, that a cycle\ncertificate accepted by `Agent120.Neutral.cycleOK b es B C` gives a base-b Lychrel number\n(`lychrel_of_cycle`). The template is the coefficient word (least significant first)\n\n    tmpl b B C g = B ++ (b-1)^g ++ C ++ (b-1)^g ++ reverse B\n\n(two bands of neutral coefficients b-1, i.e. pair sum 9 in base 10). Certificates are known and\nkernel-checked in bases 2, 4, 8, 16, 32 (A120PowerTwo) and 11, 17, 26 (Agent213KnownBaseMechanisms).\n**No base-10 certificate is known.** One would prove that a decimal Lychrel number exists.\n\nThis file is an exact Python mirror of the Lean definitions (norm, e1, e2, DB, DC, DR, gam, xd, yd, nextB,\nnextC, Hyp, edgeOK, cycleOK). Between edges the only freedom is how many neutral coefficients are moved\ninto the band; `step` moves the maximal number (this is without loss of generality, because a neutral\ncoefficient next to the band behaves exactly like a band coefficient), so from a given (B, C) the\ncanonical run is deterministic.\n\nValidation (python3 calculation/bands/neutral/neutral_band_search.py selftest): the mirror accepts every Lean\ncertificate in A120PowerTwo (bases 2..32) and Agent213KnownBaseMechanisms (11, 17, 26), the canonical run\nreproduces each cycle, and the orbit scan finds the certificate cycle at every step of the real orbits\nof the base-11 and base-26 Lychrel seeds.\n\nUsage:\n    python3 neutral_band_search.py selftest\n    python3 neutral_band_search.py small  <maxLenB> <maxLenC>      # every (B, C), C symmetric, base 10\n    python3 neutral_band_search.py orbits <steps> <seed> ...        # scan decimal orbits for templates\n\nResults so far (2026-10-25, base 10): see the \"Neutral-band search\" paragraph in RESULTS.md.\nA cycle printed with gain >= gam is a candidate certificate; check it with `cycleOK 10` in Lean\n(`decide`) before claiming anything.\n\"\"\"\nimport itertools, collections, re, sys, os\n\n\n# ---- exact mirror of A120Base / A120Template / A120Certificate ----\ndef norm(b, w, c):\n    out = []\n    for v in w:\n        out.append((v + c) % b); c = (v + c) // b\n    return out, c\ndef e1(b, B): return norm(b, B, 0)[1]\ndef e2(b, B, C): return norm(b, C, e1(b, B))[1]\ndef DB(b, B): return norm(b, B, 0)[0]\ndef DC(b, B, C): return norm(b, C, e1(b, B))[0]\ndef DR(b, B, C): return norm(b, B[::-1], e2(b, B, C))[0]\ndef gam(b, B, C): return norm(b, B[::-1], e2(b, B, C))[1]\ndef xd(b, B): return (b - 1) * (1 - e1(b, B))\ndef yd(b, B, C): return (b - 1) * (1 - e2(b, B, C))\ndef _zw(x, y): return [p + q for p, q in zip(x, y)]\ndef nextB(b, B, C):\n    if gam(b, B, C) == 0: return _zw(DB(b, B), DR(b, B, C)[::-1])\n    return _zw(DB(b, B) + [xd(b, B)], [1] + DR(b, B, C)[::-1])\ndef nextC(b, B, C):\n    d = DC(b, B, C)\n    if gam(b, B, C) == 0: return _zw(d, d[::-1])\n    y = yd(b, B, C); return _zw(d + [y], [y] + d[::-1])\ndef hyp(b, B, C):\n    return (b >= 2 and all(v <= 2 * (b - 1) for v in B) and all(v <= 2 * (b - 1) for v in C)\n            and (not B or B[0] != 0) and e1(b, B) != e2(b, B, C))\ndef edgeOK(b, E):\n    B, C, B2, C2, u, v = E\n    return hyp(b, B, C) and nextB(b, B, C) == B2 + [b - 1] * u and nextC(b, B, C) == [b - 1] * v + C2 + [b - 1] * v\ndef cycleOK(b, es, B, C):\n    if not es: return False\n    cb, cc = B, C\n    for E in es:\n        if (E[0], E[1]) != (cb, cc) or not edgeOK(b, E): return False\n        cb, cc = E[2], E[3]\n    return (cb, cc) == (B, C) and sum(gam(b, E[0], E[1]) for E in es) <= sum(E[4] + E[5] for E in es)\n\n\n# ---- canonical deterministic run ----\ndef trim(b, B2, C2):\n    u = 0\n    while B2 and B2[-1] == b - 1: B2 = B2[:-1]; u += 1\n    v = 0\n    while len(C2) >= 2 and C2[0] == b - 1 and C2[-1] == b - 1: C2 = C2[1:-1]; v += 1\n    return B2, C2, u, v\ndef step(b, B, C):\n    if not hyp(b, B, C): return None\n    B2, C2, u, v = trim(b, nextB(b, B, C), nextC(b, B, C))\n    return (B, C, B2, C2, u, v)\ndef run(b, B, C, maxsteps=2000, maxlen=400):\n    \"\"\"('cycle', edges) | ('break', t) | ('grow', t) | ('long', maxsteps)\"\"\"\n    seen, es, cur = {}, [], (tuple(B), tuple(C))\n    for t in range(maxsteps):\n        if cur in seen: return ('cycle', es[seen[cur]:])\n        seen[cur] = t\n        E = step(b, list(cur[0]), list(cur[1]))\n        if E is None: return ('break', t)\n        es.append(E); cur = (tuple(E[2]), tuple(E[3]))\n        if len(cur[0]) + len(cur[1]) > maxlen: return ('grow', t)\n    return ('long', maxsteps)\ndef is_cert(b, es):\n    return sum(e[4] + e[5] for e in es) >= sum(gam(b, e[0], e[1]) for e in es)\n\n\n# ---- templates inside real orbits ----\ndef digits(b, x):\n    d = []\n    while x: d.append(x % b); x //= b\n    return d\ndef template_of(b, x, ming=2):\n    \"\"\"the (B, C, g) decomposition of the pair word of x with the longest outer neutral band\"\"\"\n    d = digits(b, x); P = _zw(d, d[::-1]); n = len(P); i = 0; best = None\n    while i < n // 2:\n        if P[i] == b - 1:\n            j = i\n            while j < n and P[j] == b - 1: j += 1\n            g = min(j - i, (n - 2 * i) // 2)\n            if g >= ming and i > 0 and (best is None or g > best[2]): best = (P[:i], P[i + g:n - i - g], g)\n            i = j\n        else: i += 1\n    return best\ndef rev_add(b, x):\n    d = digits(b, x); return x + sum(v * b ** k for k, v in enumerate(d[::-1]))\n\n\ndef _lean_certs():\n    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), \"..\", \"lean\", \"P196\")\n    out = []\n    L = lambda s: [int(x) for x in s.split(\",\")] if s.strip() else []\n    src = open(os.path.join(root, \"Drafts\", \"Agent120NeutralBandCalibration\", \"A120PowerTwo.lean\")).read()\n    for m in re.finditer(r\"def cert(\\d+) : List Edge :=\\s*(\\[.*?\\])\\n\\n\", src, re.S):\n        es = [(L(e[1]), L(e[2]), L(e[3]), L(e[4]), int(e[5]), int(e[6])) for e in\n              re.finditer(r\"⟨\\[([^\\]]*)\\], \\[([^\\]]*)\\], \\[([^\\]]*)\\], \\[([^\\]]*)\\], (\\d+), (\\d+)⟩\", m[2])]\n        out.append((int(m[1]), es))\n    src = open(os.path.join(root, \"Agent213KnownBaseMechanisms\", \"KnownBases.lean\")).read()\n    defs = {m[1]: L(m[2]) for m in re.finditer(r\"def (\\w+)\\s*:\\s*List Nat\\s*:=\\s*\\[([^\\]]*)\\]\", src)}\n    for m in re.finditer(r\"def cert(\\d+)\\s*:\\s*List Edge\\s*:=\\s*(\\[.*?\\])\\n\\n\", src, re.S):\n        es = [(defs[e[1]], defs[e[2]], defs[e[3]], defs[e[4]], int(e[5]), int(e[6])) for e in\n              re.finditer(r\"⟨(\\w+), (\\w+), (\\w+), (\\w+), (\\d+), (\\d+)⟩\", m[2])]\n        out.append((int(m[1]), es))\n    return out\n\n\ndef selftest():\n    ok = True\n    for b, es in _lean_certs():\n        r = run(b, es[0][0], es[0][1])\n        good = cycleOK(b, es, es[0][0], es[0][1]) and r[0] == 'cycle' and len(r[1]) == len(es) and is_cert(b, r[1])\n        print(f\"base {b}: {len(es)} edges, cycleOK {cycleOK(b, es, es[0][0], es[0][1])}, canonical run {r[0]}\")\n        ok &= good\n        if b in (11, 26):\n            x = sum(v * b ** k for k, v in enumerate(es[0][0] + [b - 1] * 6 + es[0][1] + [b - 1] * 6 + es[0][0][::-1]))\n            for t in range(8):\n                B, C, g = template_of(b, x); rr = run(b, B, C); ok &= rr[0] == 'cycle' and is_cert(b, rr[1])\n                x = rev_add(b, x)\n            print(f\"  orbit scan of the base-{b} seed finds the certificate at 8 consecutive steps\")\n    print(\"SELFTEST\", \"PASSED\" if ok else \"FAILED\"); return ok\n\n\ndef small(LB, LC, b=10):\n    res, cycles, longest = collections.Counter(), [], (0, None)\n    def sym(L):\n        for half in itertools.product(range(2 * b - 1), repeat=(L + 1) // 2):\n            yield list(half) + list(half[:L // 2][::-1])\n    for lb in range(1, LB + 1):\n        for B in itertools.product(range(2 * b - 1), repeat=lb):\n            if B[0] == 0: continue\n            for lc in range(LC + 1):\n                for C in sym(lc):\n                    r = run(b, list(B), C, maxsteps=400, maxlen=80); res[r[0]] += 1\n                    if r[0] == 'cycle': cycles.append((B, tuple(C), r[1]))\n                    elif r[0] == 'break' and r[1] > longest[0]: longest = (r[1], (B, tuple(C)))\n    print(f\"base {b}, |B| <= {LB}, symmetric |C| <= {LC}: {dict(res)}; longest run before break {longest}\")\n    for B, C, es in cycles:\n        print(\"CYCLE\", B, C, len(es), \"edges\", \"CERTIFICATE CANDIDATE\" if is_cert(b, es) else \"(gain < overflows)\")\n\n\ndef orbits(steps, seeds, b=10):\n    for s in seeds:\n        x, out, best, cyc = s, collections.Counter(), 0, 0\n        for t in range(steps):\n            tp = template_of(b, x)\n            if tp:\n                r = run(b, tp[0], tp[1], maxsteps=3000, maxlen=400); out[r[0]] += 1\n                if r[0] == 'break': best = max(best, r[1])\n                if r[0] == 'cycle':\n                    cyc += 1; print(\"CYCLE seed\", s, \"t\", t, \"CERTIFICATE CANDIDATE\" if is_cert(b, r[1]) else \"\")\n            x = rev_add(b, x)\n        print(f\"seed {s}: {sum(out.values())} template occurrences {dict(out)}, longest run before break {best}, cycles {cyc}\")\n\n\nif __name__ == \"__main__\":\n    a = sys.argv[1:]\n    if not a or a[0] == \"selftest\": sys.exit(0 if selftest() else 1)\n    if a[0] == \"small\": small(int(a[1]), int(a[2]))\n    if a[0] == \"orbits\": orbits(int(a[1]), [int(s) for s in a[2:]])\n",
+      "after": "#!/usr/bin/env python3\n\"\"\"Search for neutral one-band return certificates (Agent #120 format) in any base, in particular base 10.\n\nBackground. lean/P196/Nondecimal/PowerOfTwo/NeutralBandCalibration proves, for EVERY base b >= 2, that a cycle\ncertificate accepted by `Agent120.Neutral.cycleOK b es B C` gives a base-b Lychrel number\n(`lychrel_of_cycle`). The template is the coefficient word (least significant first)\n\n    tmpl b B C g = B ++ (b-1)^g ++ C ++ (b-1)^g ++ reverse B\n\n(two bands of neutral coefficients b-1, i.e. pair sum 9 in base 10). Certificates are known and\nkernel-checked in bases 2, 4, 8, 16, 32 (A120PowerTwo) and 11, 17, 26 (Agent213KnownBaseMechanisms).\n**No base-10 certificate is known.** One would prove that a decimal Lychrel number exists.\n\nThis file is an exact Python mirror of the Lean definitions (norm, e1, e2, DB, DC, DR, gam, xd, yd, nextB,\nnextC, Hyp, edgeOK, cycleOK). Between edges the only freedom is how many neutral coefficients are moved\ninto the band; `step` moves the maximal number (this is without loss of generality, because a neutral\ncoefficient next to the band behaves exactly like a band coefficient), so from a given (B, C) the\ncanonical run is deterministic.\n\nValidation (python3 calculation/bands/neutral/neutral_band_search.py selftest): the mirror accepts every Lean\ncertificate in A120PowerTwo (bases 2..32) and Agent213KnownBaseMechanisms (11, 17, 26), the canonical run\nreproduces each cycle, and the orbit scan finds the certificate cycle at every step of the real orbits\nof the base-11 and base-26 Lychrel seeds.\n\nUsage:\n    python3 neutral_band_search.py selftest\n    python3 neutral_band_search.py small  <maxLenB> <maxLenC>      # every (B, C), C symmetric, base 10\n    python3 neutral_band_search.py orbits <steps> <seed> ...        # scan decimal orbits for templates\n\nResults so far (2026-10-25, base 10): see the \"Neutral-band search\" paragraph in RESULTS.md.\nA cycle printed with gain >= gam is a candidate certificate; check it with `cycleOK 10` in Lean\n(`decide`) before claiming anything.\n\"\"\"\nimport itertools, collections, re, sys, os\nfrom pathlib import Path\n\n\n# ---- exact mirror of A120Base / A120Template / A120Certificate ----\ndef norm(b, w, c):\n    out = []\n    for v in w:\n        out.append((v + c) % b); c = (v + c) // b\n    return out, c\ndef e1(b, B): return norm(b, B, 0)[1]\ndef e2(b, B, C): return norm(b, C, e1(b, B))[1]\ndef DB(b, B): return norm(b, B, 0)[0]\ndef DC(b, B, C): return norm(b, C, e1(b, B))[0]\ndef DR(b, B, C): return norm(b, B[::-1], e2(b, B, C))[0]\ndef gam(b, B, C): return norm(b, B[::-1], e2(b, B, C))[1]\ndef xd(b, B): return (b - 1) * (1 - e1(b, B))\ndef yd(b, B, C): return (b - 1) * (1 - e2(b, B, C))\ndef _zw(x, y): return [p + q for p, q in zip(x, y)]\ndef nextB(b, B, C):\n    if gam(b, B, C) == 0: return _zw(DB(b, B), DR(b, B, C)[::-1])\n    return _zw(DB(b, B) + [xd(b, B)], [1] + DR(b, B, C)[::-1])\ndef nextC(b, B, C):\n    d = DC(b, B, C)\n    if gam(b, B, C) == 0: return _zw(d, d[::-1])\n    y = yd(b, B, C); return _zw(d + [y], [y] + d[::-1])\ndef hyp(b, B, C):\n    return (b >= 2 and all(v <= 2 * (b - 1) for v in B) and all(v <= 2 * (b - 1) for v in C)\n            and (not B or B[0] != 0) and e1(b, B) != e2(b, B, C))\ndef edgeOK(b, E):\n    B, C, B2, C2, u, v = E\n    return hyp(b, B, C) and nextB(b, B, C) == B2 + [b - 1] * u and nextC(b, B, C) == [b - 1] * v + C2 + [b - 1] * v\ndef cycleOK(b, es, B, C):\n    if not es: return False\n    cb, cc = B, C\n    for E in es:\n        if (E[0], E[1]) != (cb, cc) or not edgeOK(b, E): return False\n        cb, cc = E[2], E[3]\n    return (cb, cc) == (B, C) and sum(gam(b, E[0], E[1]) for E in es) <= sum(E[4] + E[5] for E in es)\n\n\n# ---- canonical deterministic run ----\ndef trim(b, B2, C2):\n    u = 0\n    while B2 and B2[-1] == b - 1: B2 = B2[:-1]; u += 1\n    v = 0\n    while len(C2) >= 2 and C2[0] == b - 1 and C2[-1] == b - 1: C2 = C2[1:-1]; v += 1\n    return B2, C2, u, v\ndef step(b, B, C):\n    if not hyp(b, B, C): return None\n    B2, C2, u, v = trim(b, nextB(b, B, C), nextC(b, B, C))\n    return (B, C, B2, C2, u, v)\ndef run(b, B, C, maxsteps=2000, maxlen=400):\n    \"\"\"('cycle', edges) | ('break', t) | ('grow', t) | ('long', maxsteps)\"\"\"\n    seen, es, cur = {}, [], (tuple(B), tuple(C))\n    for t in range(maxsteps):\n        if cur in seen: return ('cycle', es[seen[cur]:])\n        seen[cur] = t\n        E = step(b, list(cur[0]), list(cur[1]))\n        if E is None: return ('break', t)\n        es.append(E); cur = (tuple(E[2]), tuple(E[3]))\n        if len(cur[0]) + len(cur[1]) > maxlen: return ('grow', t)\n    return ('long', maxsteps)\ndef is_cert(b, es):\n    return sum(e[4] + e[5] for e in es) >= sum(gam(b, e[0], e[1]) for e in es)\n\n\n# ---- templates inside real orbits ----\ndef digits(b, x):\n    d = []\n    while x: d.append(x % b); x //= b\n    return d\ndef template_of(b, x, ming=2):\n    \"\"\"the (B, C, g) decomposition of the pair word of x with the longest outer neutral band\"\"\"\n    d = digits(b, x); P = _zw(d, d[::-1]); n = len(P); i = 0; best = None\n    while i < n // 2:\n        if P[i] == b - 1:\n            j = i\n            while j < n and P[j] == b - 1: j += 1\n            g = min(j - i, (n - 2 * i) // 2)\n            if g >= ming and i > 0 and (best is None or g > best[2]): best = (P[:i], P[i + g:n - i - g], g)\n            i = j\n        else: i += 1\n    return best\ndef rev_add(b, x):\n    d = digits(b, x); return x + sum(v * b ** k for k, v in enumerate(d[::-1]))\n\n\ndef _lean_certs():\n    root = str((next(p for p in Path(__file__).resolve().parents if (p / \"AGENTS.md\").is_file() and (p / \"lean\").is_dir())) / \"lean\" / \"P196\")\n    out = []\n    L = lambda s: [int(x) for x in s.split(\",\")] if s.strip() else []\n    src = open(os.path.join(root, \"Nondecimal\", \"PowerOfTwo\", \"NeutralBandCalibration\", \"PowerTwo.lean\")).read()\n    for m in re.finditer(r\"def cert(\\d+) : List Edge :=\\s*(\\[.*?\\])\\n\\n\", src, re.S):\n        es = [(L(e[1]), L(e[2]), L(e[3]), L(e[4]), int(e[5]), int(e[6])) for e in\n              re.finditer(r\"⟨\\[([^\\]]*)\\], \\[([^\\]]*)\\], \\[([^\\]]*)\\], \\[([^\\]]*)\\], (\\d+), (\\d+)⟩\", m[2])]\n        out.append((int(m[1]), es))\n    src = open(os.path.join(root, \"Nondecimal\", \"NeutralBands\", \"KnownBases\", \"KnownBases.lean\")).read()\n    defs = {m[1]: L(m[2]) for m in re.finditer(r\"def (\\w+)\\s*:\\s*List Nat\\s*:=\\s*\\[([^\\]]*)\\]\", src)}\n    for m in re.finditer(r\"def cert(\\d+)\\s*:\\s*List Edge\\s*:=\\s*(\\[.*?\\])\\n\\n\", src, re.S):\n        es = [(defs[e[1]], defs[e[2]], defs[e[3]], defs[e[4]], int(e[5]), int(e[6])) for e in\n              re.finditer(r\"⟨(\\w+), (\\w+), (\\w+), (\\w+), (\\d+), (\\d+)⟩\", m[2])]\n        out.append((int(m[1]), es))\n    return out\n\n\ndef selftest():\n    ok = True\n    for b, es in _lean_certs():\n        r = run(b, es[0][0], es[0][1])\n        good = cycleOK(b, es, es[0][0], es[0][1]) and r[0] == 'cycle' and len(r[1]) == len(es) and is_cert(b, r[1])\n        print(f\"base {b}: {len(es)} edges, cycleOK {cycleOK(b, es, es[0][0], es[0][1])}, canonical run {r[0]}\")\n        ok &= good\n        if b in (11, 26):\n            x = sum(v * b ** k for k, v in enumerate(es[0][0] + [b - 1] * 6 + es[0][1] + [b - 1] * 6 + es[0][0][::-1]))\n            for t in range(8):\n                B, C, g = template_of(b, x); rr = run(b, B, C); ok &= rr[0] == 'cycle' and is_cert(b, rr[1])\n                x = rev_add(b, x)\n            print(f\"  orbit scan of the base-{b} seed finds the certificate at 8 consecutive steps\")\n    print(\"SELFTEST\", \"PASSED\" if ok else \"FAILED\"); return ok\n\n\ndef small(LB, LC, b=10):\n    res, cycles, longest = collections.Counter(), [], (0, None)\n    def sym(L):\n        for half in itertools.product(range(2 * b - 1), repeat=(L + 1) // 2):\n            yield list(half) + list(half[:L // 2][::-1])\n    for lb in range(1, LB + 1):\n        for B in itertools.product(range(2 * b - 1), repeat=lb):\n            if B[0] == 0: continue\n            for lc in range(LC + 1):\n                for C in sym(lc):\n                    r = run(b, list(B), C, maxsteps=400, maxlen=80); res[r[0]] += 1\n                    if r[0] == 'cycle': cycles.append((B, tuple(C), r[1]))\n                    elif r[0] == 'break' and r[1] > longest[0]: longest = (r[1], (B, tuple(C)))\n    print(f\"base {b}, |B| <= {LB}, symmetric |C| <= {LC}: {dict(res)}; longest run before break {longest}\")\n    for B, C, es in cycles:\n        print(\"CYCLE\", B, C, len(es), \"edges\", \"CERTIFICATE CANDIDATE\" if is_cert(b, es) else \"(gain < overflows)\")\n\n\ndef orbits(steps, seeds, b=10):\n    for s in seeds:\n        x, out, best, cyc = s, collections.Counter(), 0, 0\n        for t in range(steps):\n            tp = template_of(b, x)\n            if tp:\n                r = run(b, tp[0], tp[1], maxsteps=3000, maxlen=400); out[r[0]] += 1\n                if r[0] == 'break': best = max(best, r[1])\n                if r[0] == 'cycle':\n                    cyc += 1; print(\"CYCLE seed\", s, \"t\", t, \"CERTIFICATE CANDIDATE\" if is_cert(b, r[1]) else \"\")\n            x = rev_add(b, x)\n        print(f\"seed {s}: {sum(out.values())} template occurrences {dict(out)}, longest run before break {best}, cycles {cyc}\")\n\n\nif __name__ == \"__main__\":\n    a = sys.argv[1:]\n    if not a or a[0] == \"selftest\": sys.exit(0 if selftest() else 1)\n    if a[0] == \"small\": small(int(a[1]), int(a[2]))\n    if a[0] == \"orbits\": orbits(int(a[1]), [int(s) for s in a[2:]])\n",
+      "old_mode": "0o644",
+      "new_mode": "0o644",
+      "content_edits": [
+        {
+          "offset": 2108,
+          "old": "",
+          "new": "from pathlib import Path\n",
+          "kind": "standard-library root-discovery import"
+        },
+        {
+          "offset": 5447,
+          "old": "os.path.join(os.path.dirname(os.path.abspath(__file__)), \"..\", \"lean\", \"P196\")",
+          "new": "str((next(p for p in Path(__file__).resolve().parents if (p / \"AGENTS.md\").is_file() and (p / \"lean\").is_dir())) / \"lean\" / \"P196\")",
+          "kind": "repository-root expression"
+        },
+        {
+          "offset": 5624,
+          "old": "os.path.join(root, \"Drafts\", \"Agent120NeutralBandCalibration\", \"A120PowerTwo.lean\")",
+          "new": "os.path.join(root, \"Nondecimal\", \"PowerOfTwo\", \"NeutralBandCalibration\", \"PowerTwo.lean\")",
+          "kind": "canonical certificate input"
+        },
+        {
+          "offset": 6047,
+          "old": "os.path.join(root, \"Agent213KnownBaseMechanisms\", \"KnownBases.lean\")",
+          "new": "os.path.join(root, \"Nondecimal\", \"NeutralBands\", \"KnownBases\", \"KnownBases.lean\")",
+          "kind": "canonical certificate input"
+        }
+      ],
+      "inverse_bytes_verified": true,
+      "target_evidence": [
+        {
+          "original_path": "lean/P196/Drafts/Agent120NeutralBandCalibration/A120PowerTwo.lean",
+          "canonical_path": "lean/P196/Nondecimal/PowerOfTwo/NeutralBandCalibration/PowerTwo.lean",
+          "original_commit": "4caa062d52dbbd45ddbb2d5ce3d6644f5f04a4e1",
+          "canonical_commit": "de3bd027b4960c59863bef98179d682c41637a1a",
+          "original_blob": "2122caa51c7c8bc37e33f979cb3ad7b619ffc618",
+          "canonical_blob": "18abd5a4030cf3e15586f676c48023a93cc1cdc3",
+          "original_sha256": "f74f981f66f501b511b195f45c2d4fdb1af45cdf6a84c701aeaf368b8e2d7c23",
+          "canonical_sha256": "f363262ac038acb9e75b9b09c7d7d639b14f275b01769f75ed466a42c5fed1be",
+          "non_import_bytes_identical": true,
+          "non_import_sha256": "310eb871a746793611ec0ebab22e3244f5d248233225c4e85966ba531230b931",
+          "original_imports": [
+            "import P196.Drafts.Agent120NeutralBandCalibration.A120Certificate"
+          ],
+          "canonical_imports": [
+            "import P196.Nondecimal.PowerOfTwo.NeutralBandCalibration.Certificate"
+          ],
+          "mapped_source_row": {
+            "old_path": "lean/P196/Drafts/Agent120NeutralBandCalibration/A120PowerTwo.lean",
+            "new_path": "lean/P196/Nondecimal/PowerOfTwo/NeutralBandCalibration/PowerTwo.lean",
+            "old_blob": "2122caa51c7c8bc37e33f979cb3ad7b619ffc618",
+            "new_blob": "18abd5a4030cf3e15586f676c48023a93cc1cdc3",
+            "old_mode": "100644",
+            "new_mode": "100644",
+            "old_sha256": "f74f981f66f501b511b195f45c2d4fdb1af45cdf6a84c701aeaf368b8e2d7c23",
+            "new_sha256": "f363262ac038acb9e75b9b09c7d7d639b14f275b01769f75ed466a42c5fed1be",
+            "reason": "The existing source proves or specifies # Agent #120: kernel-checked neutral-band certificates in bases 2, 4, 8, 16, 32 These are **not decimal results** and say nothing about 196. They calibrate the base-generic template method of `A120Certificate` against bases where Lychrel numbers are known to exist (all powers of two; no novelty is claimed). For `b = 2^m` the certified cycle starts at exterior `[b]` and center `[b-2, b-2]` and has `2m + 2` edges, two overflows and three neutral coefficients moved into the band per cycle (net gap ",
+            "subject": "nondecimal",
+            "original_group": "Drafts/Agent120NeutralBandCalibration",
+            "content_status": "module-references-only",
+            "transformations": [
+              {
+                "start": 7,
+                "end": 65,
+                "before": "P196.Drafts.Agent120NeutralBandCalibration.A120Certificate",
+                "after": "P196.Nondecimal.PowerOfTwo.NeutralBandCalibration.Certificate",
+                "kind": "import"
+              }
+            ]
+          }
+        },
+        {
+          "original_path": "lean/P196/Agent213KnownBaseMechanisms/KnownBases.lean",
+          "canonical_path": "lean/P196/Nondecimal/NeutralBands/KnownBases/KnownBases.lean",
+          "original_commit": "4caa062d52dbbd45ddbb2d5ce3d6644f5f04a4e1",
+          "canonical_commit": "de3bd027b4960c59863bef98179d682c41637a1a",
+          "original_blob": "6d55f0ec222bc62643dcec44e97e39c6e189997b",
+          "canonical_blob": "5f65cc093e5ab8c32863ad7538631097ef94e7fe",
+          "original_sha256": "20285509979702811ad22f95cbcfe87b8156983ce4c550b29359156cfa75c5af",
+          "canonical_sha256": "e6dfdb57a2dee6788ca66f1d476eb390719a290eb0629aee61ae2bd03c372725",
+          "non_import_bytes_identical": true,
+          "non_import_sha256": "bcafd983852b3157eca3c015c00f5f0745d75fda3cdb29f37145df26b2601077",
+          "original_imports": [
+            "import P196.Drafts.Agent120NeutralBandCalibration.A120Certificate"
+          ],
+          "canonical_imports": [
+            "import P196.Nondecimal.PowerOfTwo.NeutralBandCalibration.Certificate"
+          ],
+          "mapped_source_row": {
+            "old_path": "lean/P196/Agent213KnownBaseMechanisms/KnownBases.lean",
+            "new_path": "lean/P196/Nondecimal/NeutralBands/KnownBases/KnownBases.lean",
+            "old_blob": "6d55f0ec222bc62643dcec44e97e39c6e189997b",
+            "new_blob": "5f65cc093e5ab8c32863ad7538631097ef94e7fe",
+            "old_mode": "100644",
+            "new_mode": "100644",
+            "old_sha256": "20285509979702811ad22f95cbcfe87b8156983ce4c550b29359156cfa75c5af",
+            "new_sha256": "e6dfdb57a2dee6788ca66f1d476eb390719a290eb0629aee61ae2bd03c372725",
+            "reason": "Certified neutral-band constructions in bases 11, 17 and 26, with a separate specified center-itinerary rigidity result.",
+            "subject": "nondecimal",
+            "original_group": "Agent213KnownBaseMechanisms",
+            "content_status": "module-references-only",
+            "transformations": [
+              {
+                "start": 7,
+                "end": 65,
+                "before": "P196.Drafts.Agent120NeutralBandCalibration.A120Certificate",
+                "after": "P196.Nondecimal.PowerOfTwo.NeutralBandCalibration.Certificate",
+                "kind": "import"
+              }
+            ]
+          }
+        }
+      ],
+      "validation": {
+        "python_parse": true,
+        "approved_nodes_only_ast_equivalence": true,
+        "allowed_added_import": "from pathlib import Path",
+        "allowed_expression_replacements": 3,
+        "loader_matches_accepted_function_byte_for_byte": true,
+        "accepted_loader_sha256": "11ce7ccc20ceb1b2d2a9f2ac7b1f8c9a51941438e5b28edc5af2e375f0e2c35f",
+        "unchanged_parser_bytes_sha256": "94459855e1640cef20421c4301e00a7354653f7ad61f2306f557a4929f691071",
+        "original4caa_parser_bytes_identical": true,
+        "unchanged_other_functions": [
+          {
+            "name": "norm",
+            "unchanged_source_sha256": "43e1594de71c4381b24f313f3343eb43a15ddb995b43518b1a0b670749a1e423"
+          },
+          {
+            "name": "e1",
+            "unchanged_source_sha256": "cdb51abe00d5f308b6211e18a36e20df7b13e1be8a483c90470d0016633f2e87"
+          },
+          {
+            "name": "e2",
+            "unchanged_source_sha256": "fb096038400538a09a586078ff4b2865cfc7451fc4a61e512ded1c137785a05a"
+          },
+          {
+            "name": "DB",
+            "unchanged_source_sha256": "32c0b5a574faebfb20c5ef0a8b6eab13bbf661f681e2453b4919972f05f1100a"
+          },
+          {
+            "name": "DC",
+            "unchanged_source_sha256": "c590c7f34372b5640e0e8f75e109a0aecd45a1c514c34f7a108a005a67e214d7"
+          },
+          {
+            "name": "DR",
+            "unchanged_source_sha256": "6bd8480337e1e9fcfe0835691bbb549961f1a19846bd0637d9c8680f070d1569"
+          },
+          {
+            "name": "gam",
+            "unchanged_source_sha256": "1308205ed8477a043c134bf22d682c7d8b94cb15759c5c0ef3cb6e4218b2cf15"
+          },
+          {
+            "name": "xd",
+            "unchanged_source_sha256": "17277319985fc0320320697495f5751c5f73f1380445ba9864b3bddcd910d824"
+          },
+          {
+            "name": "yd",
+            "unchanged_source_sha256": "4a08b704224d287ca242f4bdc660a4ff46e6a22b47a46a128301f4baf8f8cb35"
+          },
+          {
+            "name": "_zw",
+            "unchanged_source_sha256": "1729190c7be2a9e0c97ad77d11583234da696c38d83522d4caea349e018b5af1"
+          },
+          {
+            "name": "nextB",
+            "unchanged_source_sha256": "3fed24cfa57086dfe4064f11680b0ba148332dfcd178b97073f20f55b9213a02"
+          },
+          {
+            "name": "nextC",
+            "unchanged_source_sha256": "85b4b77123599646257bca51dcd66a718b14eb73090d190ce871921167cc240e"
+          },
+          {
+            "name": "hyp",
+            "unchanged_source_sha256": "24fb1af6b60aafb86bbe09235d2a839bace015b609248cc4aa6fc5413e9f3dcb"
+          },
+          {
+            "name": "edgeOK",
+            "unchanged_source_sha256": "e81594ee2e9ad2a4b0f496959577b3ced7c80706d16706902fe8adc06d33186d"
+          },
+          {
+            "name": "cycleOK",
+            "unchanged_source_sha256": "5800c1ce842bdd8ec5bac010a696ffd4c84d7ef299d3a0468945cb28d12043fe"
+          },
+          {
+            "name": "trim",
+            "unchanged_source_sha256": "836f84cb0bc9f090472a65e6c91650c62dccb3a3d05c86e3b7d709c4c057da18"
+          },
+          {
+            "name": "step",
+            "unchanged_source_sha256": "117cd0b56539df006c081698eb2adb5507dcc5dd9dd3e509fc968818c514ace5"
+          },
+          {
+            "name": "run",
+            "unchanged_source_sha256": "0e0888015d04b7dd505f6a6873354691b3b145a7f1dfff52990dd62f7dbd8433"
+          },
+          {
+            "name": "is_cert",
+            "unchanged_source_sha256": "82c4b8789cc911d5f0f70359ad13262897413ebd440b3966722fd98261539b33"
+          },
+          {
+            "name": "digits",
+            "unchanged_source_sha256": "6d8def5750474a9e2bd6a5f57e4e7b6cf8e51f05528113040f64f73a7b5ff388"
+          },
+          {
+            "name": "template_of",
+            "unchanged_source_sha256": "02327a78cf1f384400aa60f70540991a4fbfd7bf31e8cc08dc3002bf155fdd0a"
+          },
+          {
+            "name": "rev_add",
+            "unchanged_source_sha256": "6b3d29830ab4441b31f10c4121278acffb4bb9f33c3ce4ec3f9300754cf2b062"
+          },
+          {
+            "name": "selftest",
+            "unchanged_source_sha256": "cde2dd274f65dc8e20583e821b3514707029024a69495d08f6b4c337d7aebb90"
+          },
+          {
+            "name": "small",
+            "unchanged_source_sha256": "8b0f8418a14d68d8134ce85a3f7177ab38ec69adcd08b5ac70d7f09d30a1eec4"
+          },
+          {
+            "name": "orbits",
+            "unchanged_source_sha256": "6fcb057d6de56dd458627cd1688a91f13d594c137aac0c9fb5f2c93209bf8466"
+          }
+        ]
+      }
+    },
+    {
+      "path": "calculation/periodic/decimal-exteriors/clock0001-multiples-of12/py/neutral_band_search.py",
+      "original_path": "calculation/decimal_frontier/round11/chain1_3divr/py/neutral_band_search.py",
+      "old_blob": "11533cc830a0f96a575c1f20e1414a6b6d10425f",
+      "new_blob": "625de4baf74235cfa48b185cc39f48f7bdb26b9b",
+      "before_sha256": "756ce14110d4baaba27625739875b3d5d0ca37b5e3d1d244156de81690215f62",
+      "after_sha256": "e74d97a83f2ad363b3bdd510536b06e01724af9b563435b01f7f451e8f8a8bad",
+      "before": "#!/usr/bin/env python3\n\"\"\"Search for neutral one-band return certificates (Agent #120 format) in any base, in particular base 10.\n\nBackground. lean/P196/Nondecimal/PowerOfTwo/NeutralBandCalibration proves, for EVERY base b >= 2, that a cycle\ncertificate accepted by `Agent120.Neutral.cycleOK b es B C` gives a base-b Lychrel number\n(`lychrel_of_cycle`). The template is the coefficient word (least significant first)\n\n    tmpl b B C g = B ++ (b-1)^g ++ C ++ (b-1)^g ++ reverse B\n\n(two bands of neutral coefficients b-1, i.e. pair sum 9 in base 10). Certificates are known and\nkernel-checked in bases 2, 4, 8, 16, 32 (A120PowerTwo) and 11, 17, 26 (Agent213KnownBaseMechanisms).\n**No base-10 certificate is known.** One would prove that a decimal Lychrel number exists.\n\nThis file is an exact Python mirror of the Lean definitions (norm, e1, e2, DB, DC, DR, gam, xd, yd, nextB,\nnextC, Hyp, edgeOK, cycleOK). Between edges the only freedom is how many neutral coefficients are moved\ninto the band; `step` moves the maximal number (this is without loss of generality, because a neutral\ncoefficient next to the band behaves exactly like a band coefficient), so from a given (B, C) the\ncanonical run is deterministic.\n\nValidation (python3 calculation/bands/neutral/neutral_band_search.py selftest): the mirror accepts every Lean\ncertificate in A120PowerTwo (bases 2..32) and Agent213KnownBaseMechanisms (11, 17, 26), the canonical run\nreproduces each cycle, and the orbit scan finds the certificate cycle at every step of the real orbits\nof the base-11 and base-26 Lychrel seeds.\n\nUsage:\n    python3 neutral_band_search.py selftest\n    python3 neutral_band_search.py small  <maxLenB> <maxLenC>      # every (B, C), C symmetric, base 10\n    python3 neutral_band_search.py orbits <steps> <seed> ...        # scan decimal orbits for templates\n\nResults so far (2026-10-25, base 10): see the \"Neutral-band search\" paragraph in RESULTS.md.\nA cycle printed with gain >= gam is a candidate certificate; check it with `cycleOK 10` in Lean\n(`decide`) before claiming anything.\n\"\"\"\nimport itertools, collections, re, sys, os\n\n\n# ---- exact mirror of A120Base / A120Template / A120Certificate ----\ndef norm(b, w, c):\n    out = []\n    for v in w:\n        out.append((v + c) % b); c = (v + c) // b\n    return out, c\ndef e1(b, B): return norm(b, B, 0)[1]\ndef e2(b, B, C): return norm(b, C, e1(b, B))[1]\ndef DB(b, B): return norm(b, B, 0)[0]\ndef DC(b, B, C): return norm(b, C, e1(b, B))[0]\ndef DR(b, B, C): return norm(b, B[::-1], e2(b, B, C))[0]\ndef gam(b, B, C): return norm(b, B[::-1], e2(b, B, C))[1]\ndef xd(b, B): return (b - 1) * (1 - e1(b, B))\ndef yd(b, B, C): return (b - 1) * (1 - e2(b, B, C))\ndef _zw(x, y): return [p + q for p, q in zip(x, y)]\ndef nextB(b, B, C):\n    if gam(b, B, C) == 0: return _zw(DB(b, B), DR(b, B, C)[::-1])\n    return _zw(DB(b, B) + [xd(b, B)], [1] + DR(b, B, C)[::-1])\ndef nextC(b, B, C):\n    d = DC(b, B, C)\n    if gam(b, B, C) == 0: return _zw(d, d[::-1])\n    y = yd(b, B, C); return _zw(d + [y], [y] + d[::-1])\ndef hyp(b, B, C):\n    return (b >= 2 and all(v <= 2 * (b - 1) for v in B) and all(v <= 2 * (b - 1) for v in C)\n            and (not B or B[0] != 0) and e1(b, B) != e2(b, B, C))\ndef edgeOK(b, E):\n    B, C, B2, C2, u, v = E\n    return hyp(b, B, C) and nextB(b, B, C) == B2 + [b - 1] * u and nextC(b, B, C) == [b - 1] * v + C2 + [b - 1] * v\ndef cycleOK(b, es, B, C):\n    if not es: return False\n    cb, cc = B, C\n    for E in es:\n        if (E[0], E[1]) != (cb, cc) or not edgeOK(b, E): return False\n        cb, cc = E[2], E[3]\n    return (cb, cc) == (B, C) and sum(gam(b, E[0], E[1]) for E in es) <= sum(E[4] + E[5] for E in es)\n\n\n# ---- canonical deterministic run ----\ndef trim(b, B2, C2):\n    u = 0\n    while B2 and B2[-1] == b - 1: B2 = B2[:-1]; u += 1\n    v = 0\n    while len(C2) >= 2 and C2[0] == b - 1 and C2[-1] == b - 1: C2 = C2[1:-1]; v += 1\n    return B2, C2, u, v\ndef step(b, B, C):\n    if not hyp(b, B, C): return None\n    B2, C2, u, v = trim(b, nextB(b, B, C), nextC(b, B, C))\n    return (B, C, B2, C2, u, v)\ndef run(b, B, C, maxsteps=2000, maxlen=400):\n    \"\"\"('cycle', edges) | ('break', t) | ('grow', t) | ('long', maxsteps)\"\"\"\n    seen, es, cur = {}, [], (tuple(B), tuple(C))\n    for t in range(maxsteps):\n        if cur in seen: return ('cycle', es[seen[cur]:])\n        seen[cur] = t\n        E = step(b, list(cur[0]), list(cur[1]))\n        if E is None: return ('break', t)\n        es.append(E); cur = (tuple(E[2]), tuple(E[3]))\n        if len(cur[0]) + len(cur[1]) > maxlen: return ('grow', t)\n    return ('long', maxsteps)\ndef is_cert(b, es):\n    return sum(e[4] + e[5] for e in es) >= sum(gam(b, e[0], e[1]) for e in es)\n\n\n# ---- templates inside real orbits ----\ndef digits(b, x):\n    d = []\n    while x: d.append(x % b); x //= b\n    return d\ndef template_of(b, x, ming=2):\n    \"\"\"the (B, C, g) decomposition of the pair word of x with the longest outer neutral band\"\"\"\n    d = digits(b, x); P = _zw(d, d[::-1]); n = len(P); i = 0; best = None\n    while i < n // 2:\n        if P[i] == b - 1:\n            j = i\n            while j < n and P[j] == b - 1: j += 1\n            g = min(j - i, (n - 2 * i) // 2)\n            if g >= ming and i > 0 and (best is None or g > best[2]): best = (P[:i], P[i + g:n - i - g], g)\n            i = j\n        else: i += 1\n    return best\ndef rev_add(b, x):\n    d = digits(b, x); return x + sum(v * b ** k for k, v in enumerate(d[::-1]))\n\n\ndef _lean_certs():\n    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), \"..\", \"lean\", \"P196\")\n    out = []\n    L = lambda s: [int(x) for x in s.split(\",\")] if s.strip() else []\n    src = open(os.path.join(root, \"Drafts\", \"Agent120NeutralBandCalibration\", \"A120PowerTwo.lean\")).read()\n    for m in re.finditer(r\"def cert(\\d+) : List Edge :=\\s*(\\[.*?\\])\\n\\n\", src, re.S):\n        es = [(L(e[1]), L(e[2]), L(e[3]), L(e[4]), int(e[5]), int(e[6])) for e in\n              re.finditer(r\"⟨\\[([^\\]]*)\\], \\[([^\\]]*)\\], \\[([^\\]]*)\\], \\[([^\\]]*)\\], (\\d+), (\\d+)⟩\", m[2])]\n        out.append((int(m[1]), es))\n    src = open(os.path.join(root, \"Agent213KnownBaseMechanisms\", \"KnownBases.lean\")).read()\n    defs = {m[1]: L(m[2]) for m in re.finditer(r\"def (\\w+)\\s*:\\s*List Nat\\s*:=\\s*\\[([^\\]]*)\\]\", src)}\n    for m in re.finditer(r\"def cert(\\d+)\\s*:\\s*List Edge\\s*:=\\s*(\\[.*?\\])\\n\\n\", src, re.S):\n        es = [(defs[e[1]], defs[e[2]], defs[e[3]], defs[e[4]], int(e[5]), int(e[6])) for e in\n              re.finditer(r\"⟨(\\w+), (\\w+), (\\w+), (\\w+), (\\d+), (\\d+)⟩\", m[2])]\n        out.append((int(m[1]), es))\n    return out\n\n\ndef selftest():\n    ok = True\n    for b, es in _lean_certs():\n        r = run(b, es[0][0], es[0][1])\n        good = cycleOK(b, es, es[0][0], es[0][1]) and r[0] == 'cycle' and len(r[1]) == len(es) and is_cert(b, r[1])\n        print(f\"base {b}: {len(es)} edges, cycleOK {cycleOK(b, es, es[0][0], es[0][1])}, canonical run {r[0]}\")\n        ok &= good\n        if b in (11, 26):\n            x = sum(v * b ** k for k, v in enumerate(es[0][0] + [b - 1] * 6 + es[0][1] + [b - 1] * 6 + es[0][0][::-1]))\n            for t in range(8):\n                B, C, g = template_of(b, x); rr = run(b, B, C); ok &= rr[0] == 'cycle' and is_cert(b, rr[1])\n                x = rev_add(b, x)\n            print(f\"  orbit scan of the base-{b} seed finds the certificate at 8 consecutive steps\")\n    print(\"SELFTEST\", \"PASSED\" if ok else \"FAILED\"); return ok\n\n\ndef small(LB, LC, b=10):\n    res, cycles, longest = collections.Counter(), [], (0, None)\n    def sym(L):\n        for half in itertools.product(range(2 * b - 1), repeat=(L + 1) // 2):\n            yield list(half) + list(half[:L // 2][::-1])\n    for lb in range(1, LB + 1):\n        for B in itertools.product(range(2 * b - 1), repeat=lb):\n            if B[0] == 0: continue\n            for lc in range(LC + 1):\n                for C in sym(lc):\n                    r = run(b, list(B), C, maxsteps=400, maxlen=80); res[r[0]] += 1\n                    if r[0] == 'cycle': cycles.append((B, tuple(C), r[1]))\n                    elif r[0] == 'break' and r[1] > longest[0]: longest = (r[1], (B, tuple(C)))\n    print(f\"base {b}, |B| <= {LB}, symmetric |C| <= {LC}: {dict(res)}; longest run before break {longest}\")\n    for B, C, es in cycles:\n        print(\"CYCLE\", B, C, len(es), \"edges\", \"CERTIFICATE CANDIDATE\" if is_cert(b, es) else \"(gain < overflows)\")\n\n\ndef orbits(steps, seeds, b=10):\n    for s in seeds:\n        x, out, best, cyc = s, collections.Counter(), 0, 0\n        for t in range(steps):\n            tp = template_of(b, x)\n            if tp:\n                r = run(b, tp[0], tp[1], maxsteps=3000, maxlen=400); out[r[0]] += 1\n                if r[0] == 'break': best = max(best, r[1])\n                if r[0] == 'cycle':\n                    cyc += 1; print(\"CYCLE seed\", s, \"t\", t, \"CERTIFICATE CANDIDATE\" if is_cert(b, r[1]) else \"\")\n            x = rev_add(b, x)\n        print(f\"seed {s}: {sum(out.values())} template occurrences {dict(out)}, longest run before break {best}, cycles {cyc}\")\n\n\nif __name__ == \"__main__\":\n    a = sys.argv[1:]\n    if not a or a[0] == \"selftest\": sys.exit(0 if selftest() else 1)\n    if a[0] == \"small\": small(int(a[1]), int(a[2]))\n    if a[0] == \"orbits\": orbits(int(a[1]), [int(s) for s in a[2:]])\n",
+      "after": "#!/usr/bin/env python3\n\"\"\"Search for neutral one-band return certificates (Agent #120 format) in any base, in particular base 10.\n\nBackground. lean/P196/Nondecimal/PowerOfTwo/NeutralBandCalibration proves, for EVERY base b >= 2, that a cycle\ncertificate accepted by `Agent120.Neutral.cycleOK b es B C` gives a base-b Lychrel number\n(`lychrel_of_cycle`). The template is the coefficient word (least significant first)\n\n    tmpl b B C g = B ++ (b-1)^g ++ C ++ (b-1)^g ++ reverse B\n\n(two bands of neutral coefficients b-1, i.e. pair sum 9 in base 10). Certificates are known and\nkernel-checked in bases 2, 4, 8, 16, 32 (A120PowerTwo) and 11, 17, 26 (Agent213KnownBaseMechanisms).\n**No base-10 certificate is known.** One would prove that a decimal Lychrel number exists.\n\nThis file is an exact Python mirror of the Lean definitions (norm, e1, e2, DB, DC, DR, gam, xd, yd, nextB,\nnextC, Hyp, edgeOK, cycleOK). Between edges the only freedom is how many neutral coefficients are moved\ninto the band; `step` moves the maximal number (this is without loss of generality, because a neutral\ncoefficient next to the band behaves exactly like a band coefficient), so from a given (B, C) the\ncanonical run is deterministic.\n\nValidation (python3 calculation/bands/neutral/neutral_band_search.py selftest): the mirror accepts every Lean\ncertificate in A120PowerTwo (bases 2..32) and Agent213KnownBaseMechanisms (11, 17, 26), the canonical run\nreproduces each cycle, and the orbit scan finds the certificate cycle at every step of the real orbits\nof the base-11 and base-26 Lychrel seeds.\n\nUsage:\n    python3 neutral_band_search.py selftest\n    python3 neutral_band_search.py small  <maxLenB> <maxLenC>      # every (B, C), C symmetric, base 10\n    python3 neutral_band_search.py orbits <steps> <seed> ...        # scan decimal orbits for templates\n\nResults so far (2026-10-25, base 10): see the \"Neutral-band search\" paragraph in RESULTS.md.\nA cycle printed with gain >= gam is a candidate certificate; check it with `cycleOK 10` in Lean\n(`decide`) before claiming anything.\n\"\"\"\nimport itertools, collections, re, sys, os\nfrom pathlib import Path\n\n\n# ---- exact mirror of A120Base / A120Template / A120Certificate ----\ndef norm(b, w, c):\n    out = []\n    for v in w:\n        out.append((v + c) % b); c = (v + c) // b\n    return out, c\ndef e1(b, B): return norm(b, B, 0)[1]\ndef e2(b, B, C): return norm(b, C, e1(b, B))[1]\ndef DB(b, B): return norm(b, B, 0)[0]\ndef DC(b, B, C): return norm(b, C, e1(b, B))[0]\ndef DR(b, B, C): return norm(b, B[::-1], e2(b, B, C))[0]\ndef gam(b, B, C): return norm(b, B[::-1], e2(b, B, C))[1]\ndef xd(b, B): return (b - 1) * (1 - e1(b, B))\ndef yd(b, B, C): return (b - 1) * (1 - e2(b, B, C))\ndef _zw(x, y): return [p + q for p, q in zip(x, y)]\ndef nextB(b, B, C):\n    if gam(b, B, C) == 0: return _zw(DB(b, B), DR(b, B, C)[::-1])\n    return _zw(DB(b, B) + [xd(b, B)], [1] + DR(b, B, C)[::-1])\ndef nextC(b, B, C):\n    d = DC(b, B, C)\n    if gam(b, B, C) == 0: return _zw(d, d[::-1])\n    y = yd(b, B, C); return _zw(d + [y], [y] + d[::-1])\ndef hyp(b, B, C):\n    return (b >= 2 and all(v <= 2 * (b - 1) for v in B) and all(v <= 2 * (b - 1) for v in C)\n            and (not B or B[0] != 0) and e1(b, B) != e2(b, B, C))\ndef edgeOK(b, E):\n    B, C, B2, C2, u, v = E\n    return hyp(b, B, C) and nextB(b, B, C) == B2 + [b - 1] * u and nextC(b, B, C) == [b - 1] * v + C2 + [b - 1] * v\ndef cycleOK(b, es, B, C):\n    if not es: return False\n    cb, cc = B, C\n    for E in es:\n        if (E[0], E[1]) != (cb, cc) or not edgeOK(b, E): return False\n        cb, cc = E[2], E[3]\n    return (cb, cc) == (B, C) and sum(gam(b, E[0], E[1]) for E in es) <= sum(E[4] + E[5] for E in es)\n\n\n# ---- canonical deterministic run ----\ndef trim(b, B2, C2):\n    u = 0\n    while B2 and B2[-1] == b - 1: B2 = B2[:-1]; u += 1\n    v = 0\n    while len(C2) >= 2 and C2[0] == b - 1 and C2[-1] == b - 1: C2 = C2[1:-1]; v += 1\n    return B2, C2, u, v\ndef step(b, B, C):\n    if not hyp(b, B, C): return None\n    B2, C2, u, v = trim(b, nextB(b, B, C), nextC(b, B, C))\n    return (B, C, B2, C2, u, v)\ndef run(b, B, C, maxsteps=2000, maxlen=400):\n    \"\"\"('cycle', edges) | ('break', t) | ('grow', t) | ('long', maxsteps)\"\"\"\n    seen, es, cur = {}, [], (tuple(B), tuple(C))\n    for t in range(maxsteps):\n        if cur in seen: return ('cycle', es[seen[cur]:])\n        seen[cur] = t\n        E = step(b, list(cur[0]), list(cur[1]))\n        if E is None: return ('break', t)\n        es.append(E); cur = (tuple(E[2]), tuple(E[3]))\n        if len(cur[0]) + len(cur[1]) > maxlen: return ('grow', t)\n    return ('long', maxsteps)\ndef is_cert(b, es):\n    return sum(e[4] + e[5] for e in es) >= sum(gam(b, e[0], e[1]) for e in es)\n\n\n# ---- templates inside real orbits ----\ndef digits(b, x):\n    d = []\n    while x: d.append(x % b); x //= b\n    return d\ndef template_of(b, x, ming=2):\n    \"\"\"the (B, C, g) decomposition of the pair word of x with the longest outer neutral band\"\"\"\n    d = digits(b, x); P = _zw(d, d[::-1]); n = len(P); i = 0; best = None\n    while i < n // 2:\n        if P[i] == b - 1:\n            j = i\n            while j < n and P[j] == b - 1: j += 1\n            g = min(j - i, (n - 2 * i) // 2)\n            if g >= ming and i > 0 and (best is None or g > best[2]): best = (P[:i], P[i + g:n - i - g], g)\n            i = j\n        else: i += 1\n    return best\ndef rev_add(b, x):\n    d = digits(b, x); return x + sum(v * b ** k for k, v in enumerate(d[::-1]))\n\n\ndef _lean_certs():\n    root = str((next(p for p in Path(__file__).resolve().parents if (p / \"AGENTS.md\").is_file() and (p / \"lean\").is_dir())) / \"lean\" / \"P196\")\n    out = []\n    L = lambda s: [int(x) for x in s.split(\",\")] if s.strip() else []\n    src = open(os.path.join(root, \"Nondecimal\", \"PowerOfTwo\", \"NeutralBandCalibration\", \"PowerTwo.lean\")).read()\n    for m in re.finditer(r\"def cert(\\d+) : List Edge :=\\s*(\\[.*?\\])\\n\\n\", src, re.S):\n        es = [(L(e[1]), L(e[2]), L(e[3]), L(e[4]), int(e[5]), int(e[6])) for e in\n              re.finditer(r\"⟨\\[([^\\]]*)\\], \\[([^\\]]*)\\], \\[([^\\]]*)\\], \\[([^\\]]*)\\], (\\d+), (\\d+)⟩\", m[2])]\n        out.append((int(m[1]), es))\n    src = open(os.path.join(root, \"Nondecimal\", \"NeutralBands\", \"KnownBases\", \"KnownBases.lean\")).read()\n    defs = {m[1]: L(m[2]) for m in re.finditer(r\"def (\\w+)\\s*:\\s*List Nat\\s*:=\\s*\\[([^\\]]*)\\]\", src)}\n    for m in re.finditer(r\"def cert(\\d+)\\s*:\\s*List Edge\\s*:=\\s*(\\[.*?\\])\\n\\n\", src, re.S):\n        es = [(defs[e[1]], defs[e[2]], defs[e[3]], defs[e[4]], int(e[5]), int(e[6])) for e in\n              re.finditer(r\"⟨(\\w+), (\\w+), (\\w+), (\\w+), (\\d+), (\\d+)⟩\", m[2])]\n        out.append((int(m[1]), es))\n    return out\n\n\ndef selftest():\n    ok = True\n    for b, es in _lean_certs():\n        r = run(b, es[0][0], es[0][1])\n        good = cycleOK(b, es, es[0][0], es[0][1]) and r[0] == 'cycle' and len(r[1]) == len(es) and is_cert(b, r[1])\n        print(f\"base {b}: {len(es)} edges, cycleOK {cycleOK(b, es, es[0][0], es[0][1])}, canonical run {r[0]}\")\n        ok &= good\n        if b in (11, 26):\n            x = sum(v * b ** k for k, v in enumerate(es[0][0] + [b - 1] * 6 + es[0][1] + [b - 1] * 6 + es[0][0][::-1]))\n            for t in range(8):\n                B, C, g = template_of(b, x); rr = run(b, B, C); ok &= rr[0] == 'cycle' and is_cert(b, rr[1])\n                x = rev_add(b, x)\n            print(f\"  orbit scan of the base-{b} seed finds the certificate at 8 consecutive steps\")\n    print(\"SELFTEST\", \"PASSED\" if ok else \"FAILED\"); return ok\n\n\ndef small(LB, LC, b=10):\n    res, cycles, longest = collections.Counter(), [], (0, None)\n    def sym(L):\n        for half in itertools.product(range(2 * b - 1), repeat=(L + 1) // 2):\n            yield list(half) + list(half[:L // 2][::-1])\n    for lb in range(1, LB + 1):\n        for B in itertools.product(range(2 * b - 1), repeat=lb):\n            if B[0] == 0: continue\n            for lc in range(LC + 1):\n                for C in sym(lc):\n                    r = run(b, list(B), C, maxsteps=400, maxlen=80); res[r[0]] += 1\n                    if r[0] == 'cycle': cycles.append((B, tuple(C), r[1]))\n                    elif r[0] == 'break' and r[1] > longest[0]: longest = (r[1], (B, tuple(C)))\n    print(f\"base {b}, |B| <= {LB}, symmetric |C| <= {LC}: {dict(res)}; longest run before break {longest}\")\n    for B, C, es in cycles:\n        print(\"CYCLE\", B, C, len(es), \"edges\", \"CERTIFICATE CANDIDATE\" if is_cert(b, es) else \"(gain < overflows)\")\n\n\ndef orbits(steps, seeds, b=10):\n    for s in seeds:\n        x, out, best, cyc = s, collections.Counter(), 0, 0\n        for t in range(steps):\n            tp = template_of(b, x)\n            if tp:\n                r = run(b, tp[0], tp[1], maxsteps=3000, maxlen=400); out[r[0]] += 1\n                if r[0] == 'break': best = max(best, r[1])\n                if r[0] == 'cycle':\n                    cyc += 1; print(\"CYCLE seed\", s, \"t\", t, \"CERTIFICATE CANDIDATE\" if is_cert(b, r[1]) else \"\")\n            x = rev_add(b, x)\n        print(f\"seed {s}: {sum(out.values())} template occurrences {dict(out)}, longest run before break {best}, cycles {cyc}\")\n\n\nif __name__ == \"__main__\":\n    a = sys.argv[1:]\n    if not a or a[0] == \"selftest\": sys.exit(0 if selftest() else 1)\n    if a[0] == \"small\": small(int(a[1]), int(a[2]))\n    if a[0] == \"orbits\": orbits(int(a[1]), [int(s) for s in a[2:]])\n",
+      "old_mode": "0o644",
+      "new_mode": "0o644",
+      "content_edits": [
+        {
+          "offset": 2108,
+          "old": "",
+          "new": "from pathlib import Path\n",
+          "kind": "standard-library root-discovery import"
+        },
+        {
+          "offset": 5447,
+          "old": "os.path.join(os.path.dirname(os.path.abspath(__file__)), \"..\", \"lean\", \"P196\")",
+          "new": "str((next(p for p in Path(__file__).resolve().parents if (p / \"AGENTS.md\").is_file() and (p / \"lean\").is_dir())) / \"lean\" / \"P196\")",
+          "kind": "repository-root expression"
+        },
+        {
+          "offset": 5624,
+          "old": "os.path.join(root, \"Drafts\", \"Agent120NeutralBandCalibration\", \"A120PowerTwo.lean\")",
+          "new": "os.path.join(root, \"Nondecimal\", \"PowerOfTwo\", \"NeutralBandCalibration\", \"PowerTwo.lean\")",
+          "kind": "canonical certificate input"
+        },
+        {
+          "offset": 6047,
+          "old": "os.path.join(root, \"Agent213KnownBaseMechanisms\", \"KnownBases.lean\")",
+          "new": "os.path.join(root, \"Nondecimal\", \"NeutralBands\", \"KnownBases\", \"KnownBases.lean\")",
+          "kind": "canonical certificate input"
+        }
+      ],
+      "inverse_bytes_verified": true,
+      "target_evidence": [
+        {
+          "original_path": "lean/P196/Drafts/Agent120NeutralBandCalibration/A120PowerTwo.lean",
+          "canonical_path": "lean/P196/Nondecimal/PowerOfTwo/NeutralBandCalibration/PowerTwo.lean",
+          "original_commit": "4caa062d52dbbd45ddbb2d5ce3d6644f5f04a4e1",
+          "canonical_commit": "de3bd027b4960c59863bef98179d682c41637a1a",
+          "original_blob": "2122caa51c7c8bc37e33f979cb3ad7b619ffc618",
+          "canonical_blob": "18abd5a4030cf3e15586f676c48023a93cc1cdc3",
+          "original_sha256": "f74f981f66f501b511b195f45c2d4fdb1af45cdf6a84c701aeaf368b8e2d7c23",
+          "canonical_sha256": "f363262ac038acb9e75b9b09c7d7d639b14f275b01769f75ed466a42c5fed1be",
+          "non_import_bytes_identical": true,
+          "non_import_sha256": "310eb871a746793611ec0ebab22e3244f5d248233225c4e85966ba531230b931",
+          "original_imports": [
+            "import P196.Drafts.Agent120NeutralBandCalibration.A120Certificate"
+          ],
+          "canonical_imports": [
+            "import P196.Nondecimal.PowerOfTwo.NeutralBandCalibration.Certificate"
+          ],
+          "mapped_source_row": {
+            "old_path": "lean/P196/Drafts/Agent120NeutralBandCalibration/A120PowerTwo.lean",
+            "new_path": "lean/P196/Nondecimal/PowerOfTwo/NeutralBandCalibration/PowerTwo.lean",
+            "old_blob": "2122caa51c7c8bc37e33f979cb3ad7b619ffc618",
+            "new_blob": "18abd5a4030cf3e15586f676c48023a93cc1cdc3",
+            "old_mode": "100644",
+            "new_mode": "100644",
+            "old_sha256": "f74f981f66f501b511b195f45c2d4fdb1af45cdf6a84c701aeaf368b8e2d7c23",
+            "new_sha256": "f363262ac038acb9e75b9b09c7d7d639b14f275b01769f75ed466a42c5fed1be",
+            "reason": "The existing source proves or specifies # Agent #120: kernel-checked neutral-band certificates in bases 2, 4, 8, 16, 32 These are **not decimal results** and say nothing about 196. They calibrate the base-generic template method of `A120Certificate` against bases where Lychrel numbers are known to exist (all powers of two; no novelty is claimed). For `b = 2^m` the certified cycle starts at exterior `[b]` and center `[b-2, b-2]` and has `2m + 2` edges, two overflows and three neutral coefficients moved into the band per cycle (net gap ",
+            "subject": "nondecimal",
+            "original_group": "Drafts/Agent120NeutralBandCalibration",
+            "content_status": "module-references-only",
+            "transformations": [
+              {
+                "start": 7,
+                "end": 65,
+                "before": "P196.Drafts.Agent120NeutralBandCalibration.A120Certificate",
+                "after": "P196.Nondecimal.PowerOfTwo.NeutralBandCalibration.Certificate",
+                "kind": "import"
+              }
+            ]
+          }
+        },
+        {
+          "original_path": "lean/P196/Agent213KnownBaseMechanisms/KnownBases.lean",
+          "canonical_path": "lean/P196/Nondecimal/NeutralBands/KnownBases/KnownBases.lean",
+          "original_commit": "4caa062d52dbbd45ddbb2d5ce3d6644f5f04a4e1",
+          "canonical_commit": "de3bd027b4960c59863bef98179d682c41637a1a",
+          "original_blob": "6d55f0ec222bc62643dcec44e97e39c6e189997b",
+          "canonical_blob": "5f65cc093e5ab8c32863ad7538631097ef94e7fe",
+          "original_sha256": "20285509979702811ad22f95cbcfe87b8156983ce4c550b29359156cfa75c5af",
+          "canonical_sha256": "e6dfdb57a2dee6788ca66f1d476eb390719a290eb0629aee61ae2bd03c372725",
+          "non_import_bytes_identical": true,
+          "non_import_sha256": "bcafd983852b3157eca3c015c00f5f0745d75fda3cdb29f37145df26b2601077",
+          "original_imports": [
+            "import P196.Drafts.Agent120NeutralBandCalibration.A120Certificate"
+          ],
+          "canonical_imports": [
+            "import P196.Nondecimal.PowerOfTwo.NeutralBandCalibration.Certificate"
+          ],
+          "mapped_source_row": {
+            "old_path": "lean/P196/Agent213KnownBaseMechanisms/KnownBases.lean",
+            "new_path": "lean/P196/Nondecimal/NeutralBands/KnownBases/KnownBases.lean",
+            "old_blob": "6d55f0ec222bc62643dcec44e97e39c6e189997b",
+            "new_blob": "5f65cc093e5ab8c32863ad7538631097ef94e7fe",
+            "old_mode": "100644",
+            "new_mode": "100644",
+            "old_sha256": "20285509979702811ad22f95cbcfe87b8156983ce4c550b29359156cfa75c5af",
+            "new_sha256": "e6dfdb57a2dee6788ca66f1d476eb390719a290eb0629aee61ae2bd03c372725",
+            "reason": "Certified neutral-band constructions in bases 11, 17 and 26, with a separate specified center-itinerary rigidity result.",
+            "subject": "nondecimal",
+            "original_group": "Agent213KnownBaseMechanisms",
+            "content_status": "module-references-only",
+            "transformations": [
+              {
+                "start": 7,
+                "end": 65,
+                "before": "P196.Drafts.Agent120NeutralBandCalibration.A120Certificate",
+                "after": "P196.Nondecimal.PowerOfTwo.NeutralBandCalibration.Certificate",
+                "kind": "import"
+              }
+            ]
+          }
+        }
+      ],
+      "validation": {
+        "python_parse": true,
+        "approved_nodes_only_ast_equivalence": true,
+        "allowed_added_import": "from pathlib import Path",
+        "allowed_expression_replacements": 3,
+        "loader_matches_accepted_function_byte_for_byte": true,
+        "accepted_loader_sha256": "11ce7ccc20ceb1b2d2a9f2ac7b1f8c9a51941438e5b28edc5af2e375f0e2c35f",
+        "unchanged_parser_bytes_sha256": "94459855e1640cef20421c4301e00a7354653f7ad61f2306f557a4929f691071",
+        "original4caa_parser_bytes_identical": true,
+        "unchanged_other_functions": [
+          {
+            "name": "norm",
+            "unchanged_source_sha256": "43e1594de71c4381b24f313f3343eb43a15ddb995b43518b1a0b670749a1e423"
+          },
+          {
+            "name": "e1",
+            "unchanged_source_sha256": "cdb51abe00d5f308b6211e18a36e20df7b13e1be8a483c90470d0016633f2e87"
+          },
+          {
+            "name": "e2",
+            "unchanged_source_sha256": "fb096038400538a09a586078ff4b2865cfc7451fc4a61e512ded1c137785a05a"
+          },
+          {
+            "name": "DB",
+            "unchanged_source_sha256": "32c0b5a574faebfb20c5ef0a8b6eab13bbf661f681e2453b4919972f05f1100a"
+          },
+          {
+            "name": "DC",
+            "unchanged_source_sha256": "c590c7f34372b5640e0e8f75e109a0aecd45a1c514c34f7a108a005a67e214d7"
+          },
+          {
+            "name": "DR",
+            "unchanged_source_sha256": "6bd8480337e1e9fcfe0835691bbb549961f1a19846bd0637d9c8680f070d1569"
+          },
+          {
+            "name": "gam",
+            "unchanged_source_sha256": "1308205ed8477a043c134bf22d682c7d8b94cb15759c5c0ef3cb6e4218b2cf15"
+          },
+          {
+            "name": "xd",
+            "unchanged_source_sha256": "17277319985fc0320320697495f5751c5f73f1380445ba9864b3bddcd910d824"
+          },
+          {
+            "name": "yd",
+            "unchanged_source_sha256": "4a08b704224d287ca242f4bdc660a4ff46e6a22b47a46a128301f4baf8f8cb35"
+          },
+          {
+            "name": "_zw",
+            "unchanged_source_sha256": "1729190c7be2a9e0c97ad77d11583234da696c38d83522d4caea349e018b5af1"
+          },
+          {
+            "name": "nextB",
+            "unchanged_source_sha256": "3fed24cfa57086dfe4064f11680b0ba148332dfcd178b97073f20f55b9213a02"
+          },
+          {
+            "name": "nextC",
+            "unchanged_source_sha256": "85b4b77123599646257bca51dcd66a718b14eb73090d190ce871921167cc240e"
+          },
+          {
+            "name": "hyp",
+            "unchanged_source_sha256": "24fb1af6b60aafb86bbe09235d2a839bace015b609248cc4aa6fc5413e9f3dcb"
+          },
+          {
+            "name": "edgeOK",
+            "unchanged_source_sha256": "e81594ee2e9ad2a4b0f496959577b3ced7c80706d16706902fe8adc06d33186d"
+          },
+          {
+            "name": "cycleOK",
+            "unchanged_source_sha256": "5800c1ce842bdd8ec5bac010a696ffd4c84d7ef299d3a0468945cb28d12043fe"
+          },
+          {
+            "name": "trim",
+            "unchanged_source_sha256": "836f84cb0bc9f090472a65e6c91650c62dccb3a3d05c86e3b7d709c4c057da18"
+          },
+          {
+            "name": "step",
+            "unchanged_source_sha256": "117cd0b56539df006c081698eb2adb5507dcc5dd9dd3e509fc968818c514ace5"
+          },
+          {
+            "name": "run",
+            "unchanged_source_sha256": "0e0888015d04b7dd505f6a6873354691b3b145a7f1dfff52990dd62f7dbd8433"
+          },
+          {
+            "name": "is_cert",
+            "unchanged_source_sha256": "82c4b8789cc911d5f0f70359ad13262897413ebd440b3966722fd98261539b33"
+          },
+          {
+            "name": "digits",
+            "unchanged_source_sha256": "6d8def5750474a9e2bd6a5f57e4e7b6cf8e51f05528113040f64f73a7b5ff388"
+          },
+          {
+            "name": "template_of",
+            "unchanged_source_sha256": "02327a78cf1f384400aa60f70540991a4fbfd7bf31e8cc08dc3002bf155fdd0a"
+          },
+          {
+            "name": "rev_add",
+            "unchanged_source_sha256": "6b3d29830ab4441b31f10c4121278acffb4bb9f33c3ce4ec3f9300754cf2b062"
+          },
+          {
+            "name": "selftest",
+            "unchanged_source_sha256": "cde2dd274f65dc8e20583e821b3514707029024a69495d08f6b4c337d7aebb90"
+          },
+          {
+            "name": "small",
+            "unchanged_source_sha256": "8b0f8418a14d68d8134ce85a3f7177ab38ec69adcd08b5ac70d7f09d30a1eec4"
+          },
+          {
+            "name": "orbits",
+            "unchanged_source_sha256": "6fcb057d6de56dd458627cd1688a91f13d594c137aac0c9fb5f2c93209bf8466"
+          }
+        ]
+      }
+    },
+    {
+      "path": "calculation/periodic/decimal-exteriors/periods49-56/py/neutral_band_search.py",
+      "original_path": "calculation/decimal_frontier/round12/ext49to56/py/neutral_band_search.py",
+      "old_blob": "11533cc830a0f96a575c1f20e1414a6b6d10425f",
+      "new_blob": "625de4baf74235cfa48b185cc39f48f7bdb26b9b",
+      "before_sha256": "756ce14110d4baaba27625739875b3d5d0ca37b5e3d1d244156de81690215f62",
+      "after_sha256": "e74d97a83f2ad363b3bdd510536b06e01724af9b563435b01f7f451e8f8a8bad",
+      "before": "#!/usr/bin/env python3\n\"\"\"Search for neutral one-band return certificates (Agent #120 format) in any base, in particular base 10.\n\nBackground. lean/P196/Nondecimal/PowerOfTwo/NeutralBandCalibration proves, for EVERY base b >= 2, that a cycle\ncertificate accepted by `Agent120.Neutral.cycleOK b es B C` gives a base-b Lychrel number\n(`lychrel_of_cycle`). The template is the coefficient word (least significant first)\n\n    tmpl b B C g = B ++ (b-1)^g ++ C ++ (b-1)^g ++ reverse B\n\n(two bands of neutral coefficients b-1, i.e. pair sum 9 in base 10). Certificates are known and\nkernel-checked in bases 2, 4, 8, 16, 32 (A120PowerTwo) and 11, 17, 26 (Agent213KnownBaseMechanisms).\n**No base-10 certificate is known.** One would prove that a decimal Lychrel number exists.\n\nThis file is an exact Python mirror of the Lean definitions (norm, e1, e2, DB, DC, DR, gam, xd, yd, nextB,\nnextC, Hyp, edgeOK, cycleOK). Between edges the only freedom is how many neutral coefficients are moved\ninto the band; `step` moves the maximal number (this is without loss of generality, because a neutral\ncoefficient next to the band behaves exactly like a band coefficient), so from a given (B, C) the\ncanonical run is deterministic.\n\nValidation (python3 calculation/bands/neutral/neutral_band_search.py selftest): the mirror accepts every Lean\ncertificate in A120PowerTwo (bases 2..32) and Agent213KnownBaseMechanisms (11, 17, 26), the canonical run\nreproduces each cycle, and the orbit scan finds the certificate cycle at every step of the real orbits\nof the base-11 and base-26 Lychrel seeds.\n\nUsage:\n    python3 neutral_band_search.py selftest\n    python3 neutral_band_search.py small  <maxLenB> <maxLenC>      # every (B, C), C symmetric, base 10\n    python3 neutral_band_search.py orbits <steps> <seed> ...        # scan decimal orbits for templates\n\nResults so far (2026-10-25, base 10): see the \"Neutral-band search\" paragraph in RESULTS.md.\nA cycle printed with gain >= gam is a candidate certificate; check it with `cycleOK 10` in Lean\n(`decide`) before claiming anything.\n\"\"\"\nimport itertools, collections, re, sys, os\n\n\n# ---- exact mirror of A120Base / A120Template / A120Certificate ----\ndef norm(b, w, c):\n    out = []\n    for v in w:\n        out.append((v + c) % b); c = (v + c) // b\n    return out, c\ndef e1(b, B): return norm(b, B, 0)[1]\ndef e2(b, B, C): return norm(b, C, e1(b, B))[1]\ndef DB(b, B): return norm(b, B, 0)[0]\ndef DC(b, B, C): return norm(b, C, e1(b, B))[0]\ndef DR(b, B, C): return norm(b, B[::-1], e2(b, B, C))[0]\ndef gam(b, B, C): return norm(b, B[::-1], e2(b, B, C))[1]\ndef xd(b, B): return (b - 1) * (1 - e1(b, B))\ndef yd(b, B, C): return (b - 1) * (1 - e2(b, B, C))\ndef _zw(x, y): return [p + q for p, q in zip(x, y)]\ndef nextB(b, B, C):\n    if gam(b, B, C) == 0: return _zw(DB(b, B), DR(b, B, C)[::-1])\n    return _zw(DB(b, B) + [xd(b, B)], [1] + DR(b, B, C)[::-1])\ndef nextC(b, B, C):\n    d = DC(b, B, C)\n    if gam(b, B, C) == 0: return _zw(d, d[::-1])\n    y = yd(b, B, C); return _zw(d + [y], [y] + d[::-1])\ndef hyp(b, B, C):\n    return (b >= 2 and all(v <= 2 * (b - 1) for v in B) and all(v <= 2 * (b - 1) for v in C)\n            and (not B or B[0] != 0) and e1(b, B) != e2(b, B, C))\ndef edgeOK(b, E):\n    B, C, B2, C2, u, v = E\n    return hyp(b, B, C) and nextB(b, B, C) == B2 + [b - 1] * u and nextC(b, B, C) == [b - 1] * v + C2 + [b - 1] * v\ndef cycleOK(b, es, B, C):\n    if not es: return False\n    cb, cc = B, C\n    for E in es:\n        if (E[0], E[1]) != (cb, cc) or not edgeOK(b, E): return False\n        cb, cc = E[2], E[3]\n    return (cb, cc) == (B, C) and sum(gam(b, E[0], E[1]) for E in es) <= sum(E[4] + E[5] for E in es)\n\n\n# ---- canonical deterministic run ----\ndef trim(b, B2, C2):\n    u = 0\n    while B2 and B2[-1] == b - 1: B2 = B2[:-1]; u += 1\n    v = 0\n    while len(C2) >= 2 and C2[0] == b - 1 and C2[-1] == b - 1: C2 = C2[1:-1]; v += 1\n    return B2, C2, u, v\ndef step(b, B, C):\n    if not hyp(b, B, C): return None\n    B2, C2, u, v = trim(b, nextB(b, B, C), nextC(b, B, C))\n    return (B, C, B2, C2, u, v)\ndef run(b, B, C, maxsteps=2000, maxlen=400):\n    \"\"\"('cycle', edges) | ('break', t) | ('grow', t) | ('long', maxsteps)\"\"\"\n    seen, es, cur = {}, [], (tuple(B), tuple(C))\n    for t in range(maxsteps):\n        if cur in seen: return ('cycle', es[seen[cur]:])\n        seen[cur] = t\n        E = step(b, list(cur[0]), list(cur[1]))\n        if E is None: return ('break', t)\n        es.append(E); cur = (tuple(E[2]), tuple(E[3]))\n        if len(cur[0]) + len(cur[1]) > maxlen: return ('grow', t)\n    return ('long', maxsteps)\ndef is_cert(b, es):\n    return sum(e[4] + e[5] for e in es) >= sum(gam(b, e[0], e[1]) for e in es)\n\n\n# ---- templates inside real orbits ----\ndef digits(b, x):\n    d = []\n    while x: d.append(x % b); x //= b\n    return d\ndef template_of(b, x, ming=2):\n    \"\"\"the (B, C, g) decomposition of the pair word of x with the longest outer neutral band\"\"\"\n    d = digits(b, x); P = _zw(d, d[::-1]); n = len(P); i = 0; best = None\n    while i < n // 2:\n        if P[i] == b - 1:\n            j = i\n            while j < n and P[j] == b - 1: j += 1\n            g = min(j - i, (n - 2 * i) // 2)\n            if g >= ming and i > 0 and (best is None or g > best[2]): best = (P[:i], P[i + g:n - i - g], g)\n            i = j\n        else: i += 1\n    return best\ndef rev_add(b, x):\n    d = digits(b, x); return x + sum(v * b ** k for k, v in enumerate(d[::-1]))\n\n\ndef _lean_certs():\n    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), \"..\", \"lean\", \"P196\")\n    out = []\n    L = lambda s: [int(x) for x in s.split(\",\")] if s.strip() else []\n    src = open(os.path.join(root, \"Drafts\", \"Agent120NeutralBandCalibration\", \"A120PowerTwo.lean\")).read()\n    for m in re.finditer(r\"def cert(\\d+) : List Edge :=\\s*(\\[.*?\\])\\n\\n\", src, re.S):\n        es = [(L(e[1]), L(e[2]), L(e[3]), L(e[4]), int(e[5]), int(e[6])) for e in\n              re.finditer(r\"⟨\\[([^\\]]*)\\], \\[([^\\]]*)\\], \\[([^\\]]*)\\], \\[([^\\]]*)\\], (\\d+), (\\d+)⟩\", m[2])]\n        out.append((int(m[1]), es))\n    src = open(os.path.join(root, \"Agent213KnownBaseMechanisms\", \"KnownBases.lean\")).read()\n    defs = {m[1]: L(m[2]) for m in re.finditer(r\"def (\\w+)\\s*:\\s*List Nat\\s*:=\\s*\\[([^\\]]*)\\]\", src)}\n    for m in re.finditer(r\"def cert(\\d+)\\s*:\\s*List Edge\\s*:=\\s*(\\[.*?\\])\\n\\n\", src, re.S):\n        es = [(defs[e[1]], defs[e[2]], defs[e[3]], defs[e[4]], int(e[5]), int(e[6])) for e in\n              re.finditer(r\"⟨(\\w+), (\\w+), (\\w+), (\\w+), (\\d+), (\\d+)⟩\", m[2])]\n        out.append((int(m[1]), es))\n    return out\n\n\ndef selftest():\n    ok = True\n    for b, es in _lean_certs():\n        r = run(b, es[0][0], es[0][1])\n        good = cycleOK(b, es, es[0][0], es[0][1]) and r[0] == 'cycle' and len(r[1]) == len(es) and is_cert(b, r[1])\n        print(f\"base {b}: {len(es)} edges, cycleOK {cycleOK(b, es, es[0][0], es[0][1])}, canonical run {r[0]}\")\n        ok &= good\n        if b in (11, 26):\n            x = sum(v * b ** k for k, v in enumerate(es[0][0] + [b - 1] * 6 + es[0][1] + [b - 1] * 6 + es[0][0][::-1]))\n            for t in range(8):\n                B, C, g = template_of(b, x); rr = run(b, B, C); ok &= rr[0] == 'cycle' and is_cert(b, rr[1])\n                x = rev_add(b, x)\n            print(f\"  orbit scan of the base-{b} seed finds the certificate at 8 consecutive steps\")\n    print(\"SELFTEST\", \"PASSED\" if ok else \"FAILED\"); return ok\n\n\ndef small(LB, LC, b=10):\n    res, cycles, longest = collections.Counter(), [], (0, None)\n    def sym(L):\n        for half in itertools.product(range(2 * b - 1), repeat=(L + 1) // 2):\n            yield list(half) + list(half[:L // 2][::-1])\n    for lb in range(1, LB + 1):\n        for B in itertools.product(range(2 * b - 1), repeat=lb):\n            if B[0] == 0: continue\n            for lc in range(LC + 1):\n                for C in sym(lc):\n                    r = run(b, list(B), C, maxsteps=400, maxlen=80); res[r[0]] += 1\n                    if r[0] == 'cycle': cycles.append((B, tuple(C), r[1]))\n                    elif r[0] == 'break' and r[1] > longest[0]: longest = (r[1], (B, tuple(C)))\n    print(f\"base {b}, |B| <= {LB}, symmetric |C| <= {LC}: {dict(res)}; longest run before break {longest}\")\n    for B, C, es in cycles:\n        print(\"CYCLE\", B, C, len(es), \"edges\", \"CERTIFICATE CANDIDATE\" if is_cert(b, es) else \"(gain < overflows)\")\n\n\ndef orbits(steps, seeds, b=10):\n    for s in seeds:\n        x, out, best, cyc = s, collections.Counter(), 0, 0\n        for t in range(steps):\n            tp = template_of(b, x)\n            if tp:\n                r = run(b, tp[0], tp[1], maxsteps=3000, maxlen=400); out[r[0]] += 1\n                if r[0] == 'break': best = max(best, r[1])\n                if r[0] == 'cycle':\n                    cyc += 1; print(\"CYCLE seed\", s, \"t\", t, \"CERTIFICATE CANDIDATE\" if is_cert(b, r[1]) else \"\")\n            x = rev_add(b, x)\n        print(f\"seed {s}: {sum(out.values())} template occurrences {dict(out)}, longest run before break {best}, cycles {cyc}\")\n\n\nif __name__ == \"__main__\":\n    a = sys.argv[1:]\n    if not a or a[0] == \"selftest\": sys.exit(0 if selftest() else 1)\n    if a[0] == \"small\": small(int(a[1]), int(a[2]))\n    if a[0] == \"orbits\": orbits(int(a[1]), [int(s) for s in a[2:]])\n",
+      "after": "#!/usr/bin/env python3\n\"\"\"Search for neutral one-band return certificates (Agent #120 format) in any base, in particular base 10.\n\nBackground. lean/P196/Nondecimal/PowerOfTwo/NeutralBandCalibration proves, for EVERY base b >= 2, that a cycle\ncertificate accepted by `Agent120.Neutral.cycleOK b es B C` gives a base-b Lychrel number\n(`lychrel_of_cycle`). The template is the coefficient word (least significant first)\n\n    tmpl b B C g = B ++ (b-1)^g ++ C ++ (b-1)^g ++ reverse B\n\n(two bands of neutral coefficients b-1, i.e. pair sum 9 in base 10). Certificates are known and\nkernel-checked in bases 2, 4, 8, 16, 32 (A120PowerTwo) and 11, 17, 26 (Agent213KnownBaseMechanisms).\n**No base-10 certificate is known.** One would prove that a decimal Lychrel number exists.\n\nThis file is an exact Python mirror of the Lean definitions (norm, e1, e2, DB, DC, DR, gam, xd, yd, nextB,\nnextC, Hyp, edgeOK, cycleOK). Between edges the only freedom is how many neutral coefficients are moved\ninto the band; `step` moves the maximal number (this is without loss of generality, because a neutral\ncoefficient next to the band behaves exactly like a band coefficient), so from a given (B, C) the\ncanonical run is deterministic.\n\nValidation (python3 calculation/bands/neutral/neutral_band_search.py selftest): the mirror accepts every Lean\ncertificate in A120PowerTwo (bases 2..32) and Agent213KnownBaseMechanisms (11, 17, 26), the canonical run\nreproduces each cycle, and the orbit scan finds the certificate cycle at every step of the real orbits\nof the base-11 and base-26 Lychrel seeds.\n\nUsage:\n    python3 neutral_band_search.py selftest\n    python3 neutral_band_search.py small  <maxLenB> <maxLenC>      # every (B, C), C symmetric, base 10\n    python3 neutral_band_search.py orbits <steps> <seed> ...        # scan decimal orbits for templates\n\nResults so far (2026-10-25, base 10): see the \"Neutral-band search\" paragraph in RESULTS.md.\nA cycle printed with gain >= gam is a candidate certificate; check it with `cycleOK 10` in Lean\n(`decide`) before claiming anything.\n\"\"\"\nimport itertools, collections, re, sys, os\nfrom pathlib import Path\n\n\n# ---- exact mirror of A120Base / A120Template / A120Certificate ----\ndef norm(b, w, c):\n    out = []\n    for v in w:\n        out.append((v + c) % b); c = (v + c) // b\n    return out, c\ndef e1(b, B): return norm(b, B, 0)[1]\ndef e2(b, B, C): return norm(b, C, e1(b, B))[1]\ndef DB(b, B): return norm(b, B, 0)[0]\ndef DC(b, B, C): return norm(b, C, e1(b, B))[0]\ndef DR(b, B, C): return norm(b, B[::-1], e2(b, B, C))[0]\ndef gam(b, B, C): return norm(b, B[::-1], e2(b, B, C))[1]\ndef xd(b, B): return (b - 1) * (1 - e1(b, B))\ndef yd(b, B, C): return (b - 1) * (1 - e2(b, B, C))\ndef _zw(x, y): return [p + q for p, q in zip(x, y)]\ndef nextB(b, B, C):\n    if gam(b, B, C) == 0: return _zw(DB(b, B), DR(b, B, C)[::-1])\n    return _zw(DB(b, B) + [xd(b, B)], [1] + DR(b, B, C)[::-1])\ndef nextC(b, B, C):\n    d = DC(b, B, C)\n    if gam(b, B, C) == 0: return _zw(d, d[::-1])\n    y = yd(b, B, C); return _zw(d + [y], [y] + d[::-1])\ndef hyp(b, B, C):\n    return (b >= 2 and all(v <= 2 * (b - 1) for v in B) and all(v <= 2 * (b - 1) for v in C)\n            and (not B or B[0] != 0) and e1(b, B) != e2(b, B, C))\ndef edgeOK(b, E):\n    B, C, B2, C2, u, v = E\n    return hyp(b, B, C) and nextB(b, B, C) == B2 + [b - 1] * u and nextC(b, B, C) == [b - 1] * v + C2 + [b - 1] * v\ndef cycleOK(b, es, B, C):\n    if not es: return False\n    cb, cc = B, C\n    for E in es:\n        if (E[0], E[1]) != (cb, cc) or not edgeOK(b, E): return False\n        cb, cc = E[2], E[3]\n    return (cb, cc) == (B, C) and sum(gam(b, E[0], E[1]) for E in es) <= sum(E[4] + E[5] for E in es)\n\n\n# ---- canonical deterministic run ----\ndef trim(b, B2, C2):\n    u = 0\n    while B2 and B2[-1] == b - 1: B2 = B2[:-1]; u += 1\n    v = 0\n    while len(C2) >= 2 and C2[0] == b - 1 and C2[-1] == b - 1: C2 = C2[1:-1]; v += 1\n    return B2, C2, u, v\ndef step(b, B, C):\n    if not hyp(b, B, C): return None\n    B2, C2, u, v = trim(b, nextB(b, B, C), nextC(b, B, C))\n    return (B, C, B2, C2, u, v)\ndef run(b, B, C, maxsteps=2000, maxlen=400):\n    \"\"\"('cycle', edges) | ('break', t) | ('grow', t) | ('long', maxsteps)\"\"\"\n    seen, es, cur = {}, [], (tuple(B), tuple(C))\n    for t in range(maxsteps):\n        if cur in seen: return ('cycle', es[seen[cur]:])\n        seen[cur] = t\n        E = step(b, list(cur[0]), list(cur[1]))\n        if E is None: return ('break', t)\n        es.append(E); cur = (tuple(E[2]), tuple(E[3]))\n        if len(cur[0]) + len(cur[1]) > maxlen: return ('grow', t)\n    return ('long', maxsteps)\ndef is_cert(b, es):\n    return sum(e[4] + e[5] for e in es) >= sum(gam(b, e[0], e[1]) for e in es)\n\n\n# ---- templates inside real orbits ----\ndef digits(b, x):\n    d = []\n    while x: d.append(x % b); x //= b\n    return d\ndef template_of(b, x, ming=2):\n    \"\"\"the (B, C, g) decomposition of the pair word of x with the longest outer neutral band\"\"\"\n    d = digits(b, x); P = _zw(d, d[::-1]); n = len(P); i = 0; best = None\n    while i < n // 2:\n        if P[i] == b - 1:\n            j = i\n            while j < n and P[j] == b - 1: j += 1\n            g = min(j - i, (n - 2 * i) // 2)\n            if g >= ming and i > 0 and (best is None or g > best[2]): best = (P[:i], P[i + g:n - i - g], g)\n            i = j\n        else: i += 1\n    return best\ndef rev_add(b, x):\n    d = digits(b, x); return x + sum(v * b ** k for k, v in enumerate(d[::-1]))\n\n\ndef _lean_certs():\n    root = str((next(p for p in Path(__file__).resolve().parents if (p / \"AGENTS.md\").is_file() and (p / \"lean\").is_dir())) / \"lean\" / \"P196\")\n    out = []\n    L = lambda s: [int(x) for x in s.split(\",\")] if s.strip() else []\n    src = open(os.path.join(root, \"Nondecimal\", \"PowerOfTwo\", \"NeutralBandCalibration\", \"PowerTwo.lean\")).read()\n    for m in re.finditer(r\"def cert(\\d+) : List Edge :=\\s*(\\[.*?\\])\\n\\n\", src, re.S):\n        es = [(L(e[1]), L(e[2]), L(e[3]), L(e[4]), int(e[5]), int(e[6])) for e in\n              re.finditer(r\"⟨\\[([^\\]]*)\\], \\[([^\\]]*)\\], \\[([^\\]]*)\\], \\[([^\\]]*)\\], (\\d+), (\\d+)⟩\", m[2])]\n        out.append((int(m[1]), es))\n    src = open(os.path.join(root, \"Nondecimal\", \"NeutralBands\", \"KnownBases\", \"KnownBases.lean\")).read()\n    defs = {m[1]: L(m[2]) for m in re.finditer(r\"def (\\w+)\\s*:\\s*List Nat\\s*:=\\s*\\[([^\\]]*)\\]\", src)}\n    for m in re.finditer(r\"def cert(\\d+)\\s*:\\s*List Edge\\s*:=\\s*(\\[.*?\\])\\n\\n\", src, re.S):\n        es = [(defs[e[1]], defs[e[2]], defs[e[3]], defs[e[4]], int(e[5]), int(e[6])) for e in\n              re.finditer(r\"⟨(\\w+), (\\w+), (\\w+), (\\w+), (\\d+), (\\d+)⟩\", m[2])]\n        out.append((int(m[1]), es))\n    return out\n\n\ndef selftest():\n    ok = True\n    for b, es in _lean_certs():\n        r = run(b, es[0][0], es[0][1])\n        good = cycleOK(b, es, es[0][0], es[0][1]) and r[0] == 'cycle' and len(r[1]) == len(es) and is_cert(b, r[1])\n        print(f\"base {b}: {len(es)} edges, cycleOK {cycleOK(b, es, es[0][0], es[0][1])}, canonical run {r[0]}\")\n        ok &= good\n        if b in (11, 26):\n            x = sum(v * b ** k for k, v in enumerate(es[0][0] + [b - 1] * 6 + es[0][1] + [b - 1] * 6 + es[0][0][::-1]))\n            for t in range(8):\n                B, C, g = template_of(b, x); rr = run(b, B, C); ok &= rr[0] == 'cycle' and is_cert(b, rr[1])\n                x = rev_add(b, x)\n            print(f\"  orbit scan of the base-{b} seed finds the certificate at 8 consecutive steps\")\n    print(\"SELFTEST\", \"PASSED\" if ok else \"FAILED\"); return ok\n\n\ndef small(LB, LC, b=10):\n    res, cycles, longest = collections.Counter(), [], (0, None)\n    def sym(L):\n        for half in itertools.product(range(2 * b - 1), repeat=(L + 1) // 2):\n            yield list(half) + list(half[:L // 2][::-1])\n    for lb in range(1, LB + 1):\n        for B in itertools.product(range(2 * b - 1), repeat=lb):\n            if B[0] == 0: continue\n            for lc in range(LC + 1):\n                for C in sym(lc):\n                    r = run(b, list(B), C, maxsteps=400, maxlen=80); res[r[0]] += 1\n                    if r[0] == 'cycle': cycles.append((B, tuple(C), r[1]))\n                    elif r[0] == 'break' and r[1] > longest[0]: longest = (r[1], (B, tuple(C)))\n    print(f\"base {b}, |B| <= {LB}, symmetric |C| <= {LC}: {dict(res)}; longest run before break {longest}\")\n    for B, C, es in cycles:\n        print(\"CYCLE\", B, C, len(es), \"edges\", \"CERTIFICATE CANDIDATE\" if is_cert(b, es) else \"(gain < overflows)\")\n\n\ndef orbits(steps, seeds, b=10):\n    for s in seeds:\n        x, out, best, cyc = s, collections.Counter(), 0, 0\n        for t in range(steps):\n            tp = template_of(b, x)\n            if tp:\n                r = run(b, tp[0], tp[1], maxsteps=3000, maxlen=400); out[r[0]] += 1\n                if r[0] == 'break': best = max(best, r[1])\n                if r[0] == 'cycle':\n                    cyc += 1; print(\"CYCLE seed\", s, \"t\", t, \"CERTIFICATE CANDIDATE\" if is_cert(b, r[1]) else \"\")\n            x = rev_add(b, x)\n        print(f\"seed {s}: {sum(out.values())} template occurrences {dict(out)}, longest run before break {best}, cycles {cyc}\")\n\n\nif __name__ == \"__main__\":\n    a = sys.argv[1:]\n    if not a or a[0] == \"selftest\": sys.exit(0 if selftest() else 1)\n    if a[0] == \"small\": small(int(a[1]), int(a[2]))\n    if a[0] == \"orbits\": orbits(int(a[1]), [int(s) for s in a[2:]])\n",
+      "old_mode": "0o644",
+      "new_mode": "0o644",
+      "content_edits": [
+        {
+          "offset": 2108,
+          "old": "",
+          "new": "from pathlib import Path\n",
+          "kind": "standard-library root-discovery import"
+        },
+        {
+          "offset": 5447,
+          "old": "os.path.join(os.path.dirname(os.path.abspath(__file__)), \"..\", \"lean\", \"P196\")",
+          "new": "str((next(p for p in Path(__file__).resolve().parents if (p / \"AGENTS.md\").is_file() and (p / \"lean\").is_dir())) / \"lean\" / \"P196\")",
+          "kind": "repository-root expression"
+        },
+        {
+          "offset": 5624,
+          "old": "os.path.join(root, \"Drafts\", \"Agent120NeutralBandCalibration\", \"A120PowerTwo.lean\")",
+          "new": "os.path.join(root, \"Nondecimal\", \"PowerOfTwo\", \"NeutralBandCalibration\", \"PowerTwo.lean\")",
+          "kind": "canonical certificate input"
+        },
+        {
+          "offset": 6047,
+          "old": "os.path.join(root, \"Agent213KnownBaseMechanisms\", \"KnownBases.lean\")",
+          "new": "os.path.join(root, \"Nondecimal\", \"NeutralBands\", \"KnownBases\", \"KnownBases.lean\")",
+          "kind": "canonical certificate input"
+        }
+      ],
+      "inverse_bytes_verified": true,
+      "target_evidence": [
+        {
+          "original_path": "lean/P196/Drafts/Agent120NeutralBandCalibration/A120PowerTwo.lean",
+          "canonical_path": "lean/P196/Nondecimal/PowerOfTwo/NeutralBandCalibration/PowerTwo.lean",
+          "original_commit": "4caa062d52dbbd45ddbb2d5ce3d6644f5f04a4e1",
+          "canonical_commit": "de3bd027b4960c59863bef98179d682c41637a1a",
+          "original_blob": "2122caa51c7c8bc37e33f979cb3ad7b619ffc618",
+          "canonical_blob": "18abd5a4030cf3e15586f676c48023a93cc1cdc3",
+          "original_sha256": "f74f981f66f501b511b195f45c2d4fdb1af45cdf6a84c701aeaf368b8e2d7c23",
+          "canonical_sha256": "f363262ac038acb9e75b9b09c7d7d639b14f275b01769f75ed466a42c5fed1be",
+          "non_import_bytes_identical": true,
+          "non_import_sha256": "310eb871a746793611ec0ebab22e3244f5d248233225c4e85966ba531230b931",
+          "original_imports": [
+            "import P196.Drafts.Agent120NeutralBandCalibration.A120Certificate"
+          ],
+          "canonical_imports": [
+            "import P196.Nondecimal.PowerOfTwo.NeutralBandCalibration.Certificate"
+          ],
+          "mapped_source_row": {
+            "old_path": "lean/P196/Drafts/Agent120NeutralBandCalibration/A120PowerTwo.lean",
+            "new_path": "lean/P196/Nondecimal/PowerOfTwo/NeutralBandCalibration/PowerTwo.lean",
+            "old_blob": "2122caa51c7c8bc37e33f979cb3ad7b619ffc618",
+            "new_blob": "18abd5a4030cf3e15586f676c48023a93cc1cdc3",
+            "old_mode": "100644",
+            "new_mode": "100644",
+            "old_sha256": "f74f981f66f501b511b195f45c2d4fdb1af45cdf6a84c701aeaf368b8e2d7c23",
+            "new_sha256": "f363262ac038acb9e75b9b09c7d7d639b14f275b01769f75ed466a42c5fed1be",
+            "reason": "The existing source proves or specifies # Agent #120: kernel-checked neutral-band certificates in bases 2, 4, 8, 16, 32 These are **not decimal results** and say nothing about 196. They calibrate the base-generic template method of `A120Certificate` against bases where Lychrel numbers are known to exist (all powers of two; no novelty is claimed). For `b = 2^m` the certified cycle starts at exterior `[b]` and center `[b-2, b-2]` and has `2m + 2` edges, two overflows and three neutral coefficients moved into the band per cycle (net gap ",
+            "subject": "nondecimal",
+            "original_group": "Drafts/Agent120NeutralBandCalibration",
+            "content_status": "module-references-only",
+            "transformations": [
+              {
+                "start": 7,
+                "end": 65,
+                "before": "P196.Drafts.Agent120NeutralBandCalibration.A120Certificate",
+                "after": "P196.Nondecimal.PowerOfTwo.NeutralBandCalibration.Certificate",
+                "kind": "import"
+              }
+            ]
+          }
+        },
+        {
+          "original_path": "lean/P196/Agent213KnownBaseMechanisms/KnownBases.lean",
+          "canonical_path": "lean/P196/Nondecimal/NeutralBands/KnownBases/KnownBases.lean",
+          "original_commit": "4caa062d52dbbd45ddbb2d5ce3d6644f5f04a4e1",
+          "canonical_commit": "de3bd027b4960c59863bef98179d682c41637a1a",
+          "original_blob": "6d55f0ec222bc62643dcec44e97e39c6e189997b",
+          "canonical_blob": "5f65cc093e5ab8c32863ad7538631097ef94e7fe",
+          "original_sha256": "20285509979702811ad22f95cbcfe87b8156983ce4c550b29359156cfa75c5af",
+          "canonical_sha256": "e6dfdb57a2dee6788ca66f1d476eb390719a290eb0629aee61ae2bd03c372725",
+          "non_import_bytes_identical": true,
+          "non_import_sha256": "bcafd983852b3157eca3c015c00f5f0745d75fda3cdb29f37145df26b2601077",
+          "original_imports": [
+            "import P196.Drafts.Agent120NeutralBandCalibration.A120Certificate"
+          ],
+          "canonical_imports": [
+            "import P196.Nondecimal.PowerOfTwo.NeutralBandCalibration.Certificate"
+          ],
+          "mapped_source_row": {
+            "old_path": "lean/P196/Agent213KnownBaseMechanisms/KnownBases.lean",
+            "new_path": "lean/P196/Nondecimal/NeutralBands/KnownBases/KnownBases.lean",
+            "old_blob": "6d55f0ec222bc62643dcec44e97e39c6e189997b",
+            "new_blob": "5f65cc093e5ab8c32863ad7538631097ef94e7fe",
+            "old_mode": "100644",
+            "new_mode": "100644",
+            "old_sha256": "20285509979702811ad22f95cbcfe87b8156983ce4c550b29359156cfa75c5af",
+            "new_sha256": "e6dfdb57a2dee6788ca66f1d476eb390719a290eb0629aee61ae2bd03c372725",
+            "reason": "Certified neutral-band constructions in bases 11, 17 and 26, with a separate specified center-itinerary rigidity result.",
+            "subject": "nondecimal",
+            "original_group": "Agent213KnownBaseMechanisms",
+            "content_status": "module-references-only",
+            "transformations": [
+              {
+                "start": 7,
+                "end": 65,
+                "before": "P196.Drafts.Agent120NeutralBandCalibration.A120Certificate",
+                "after": "P196.Nondecimal.PowerOfTwo.NeutralBandCalibration.Certificate",
+                "kind": "import"
+              }
+            ]
+          }
+        }
+      ],
+      "validation": {
+        "python_parse": true,
+        "approved_nodes_only_ast_equivalence": true,
+        "allowed_added_import": "from pathlib import Path",
+        "allowed_expression_replacements": 3,
+        "loader_matches_accepted_function_byte_for_byte": true,
+        "accepted_loader_sha256": "11ce7ccc20ceb1b2d2a9f2ac7b1f8c9a51941438e5b28edc5af2e375f0e2c35f",
+        "unchanged_parser_bytes_sha256": "94459855e1640cef20421c4301e00a7354653f7ad61f2306f557a4929f691071",
+        "original4caa_parser_bytes_identical": true,
+        "unchanged_other_functions": [
+          {
+            "name": "norm",
+            "unchanged_source_sha256": "43e1594de71c4381b24f313f3343eb43a15ddb995b43518b1a0b670749a1e423"
+          },
+          {
+            "name": "e1",
+            "unchanged_source_sha256": "cdb51abe00d5f308b6211e18a36e20df7b13e1be8a483c90470d0016633f2e87"
+          },
+          {
+            "name": "e2",
+            "unchanged_source_sha256": "fb096038400538a09a586078ff4b2865cfc7451fc4a61e512ded1c137785a05a"
+          },
+          {
+            "name": "DB",
+            "unchanged_source_sha256": "32c0b5a574faebfb20c5ef0a8b6eab13bbf661f681e2453b4919972f05f1100a"
+          },
+          {
+            "name": "DC",
+            "unchanged_source_sha256": "c590c7f34372b5640e0e8f75e109a0aecd45a1c514c34f7a108a005a67e214d7"
+          },
+          {
+            "name": "DR",
+            "unchanged_source_sha256": "6bd8480337e1e9fcfe0835691bbb549961f1a19846bd0637d9c8680f070d1569"
+          },
+          {
+            "name": "gam",
+            "unchanged_source_sha256": "1308205ed8477a043c134bf22d682c7d8b94cb15759c5c0ef3cb6e4218b2cf15"
+          },
+          {
+            "name": "xd",
+            "unchanged_source_sha256": "17277319985fc0320320697495f5751c5f73f1380445ba9864b3bddcd910d824"
+          },
+          {
+            "name": "yd",
+            "unchanged_source_sha256": "4a08b704224d287ca242f4bdc660a4ff46e6a22b47a46a128301f4baf8f8cb35"
+          },
+          {
+            "name": "_zw",
+            "unchanged_source_sha256": "1729190c7be2a9e0c97ad77d11583234da696c38d83522d4caea349e018b5af1"
+          },
+          {
+            "name": "nextB",
+            "unchanged_source_sha256": "3fed24cfa57086dfe4064f11680b0ba148332dfcd178b97073f20f55b9213a02"
+          },
+          {
+            "name": "nextC",
+            "unchanged_source_sha256": "85b4b77123599646257bca51dcd66a718b14eb73090d190ce871921167cc240e"
+          },
+          {
+            "name": "hyp",
+            "unchanged_source_sha256": "24fb1af6b60aafb86bbe09235d2a839bace015b609248cc4aa6fc5413e9f3dcb"
+          },
+          {
+            "name": "edgeOK",
+            "unchanged_source_sha256": "e81594ee2e9ad2a4b0f496959577b3ced7c80706d16706902fe8adc06d33186d"
+          },
+          {
+            "name": "cycleOK",
+            "unchanged_source_sha256": "5800c1ce842bdd8ec5bac010a696ffd4c84d7ef299d3a0468945cb28d12043fe"
+          },
+          {
+            "name": "trim",
+            "unchanged_source_sha256": "836f84cb0bc9f090472a65e6c91650c62dccb3a3d05c86e3b7d709c4c057da18"
+          },
+          {
+            "name": "step",
+            "unchanged_source_sha256": "117cd0b56539df006c081698eb2adb5507dcc5dd9dd3e509fc968818c514ace5"
+          },
+          {
+            "name": "run",
+            "unchanged_source_sha256": "0e0888015d04b7dd505f6a6873354691b3b145a7f1dfff52990dd62f7dbd8433"
+          },
+          {
+            "name": "is_cert",
+            "unchanged_source_sha256": "82c4b8789cc911d5f0f70359ad13262897413ebd440b3966722fd98261539b33"
+          },
+          {
+            "name": "digits",
+            "unchanged_source_sha256": "6d8def5750474a9e2bd6a5f57e4e7b6cf8e51f05528113040f64f73a7b5ff388"
+          },
+          {
+            "name": "template_of",
+            "unchanged_source_sha256": "02327a78cf1f384400aa60f70540991a4fbfd7bf31e8cc08dc3002bf155fdd0a"
+          },
+          {
+            "name": "rev_add",
+            "unchanged_source_sha256": "6b3d29830ab4441b31f10c4121278acffb4bb9f33c3ce4ec3f9300754cf2b062"
+          },
+          {
+            "name": "selftest",
+            "unchanged_source_sha256": "cde2dd274f65dc8e20583e821b3514707029024a69495d08f6b4c337d7aebb90"
+          },
+          {
+            "name": "small",
+            "unchanged_source_sha256": "8b0f8418a14d68d8134ce85a3f7177ab38ec69adcd08b5ac70d7f09d30a1eec4"
+          },
+          {
+            "name": "orbits",
+            "unchanged_source_sha256": "6fcb057d6de56dd458627cd1688a91f13d594c137aac0c9fb5f2c93209bf8466"
+          }
+        ]
+      }
+    }
+  ],
+  "unchanged_accepted_helpers": [
+    {
+      "path": "calculation/bands/neutral/bases/nb_mirror.py",
+      "sha256": "3ee9ba290f3c369046b9eaa6d67b185011e79be71ee8eed4c411389291fc38b0",
+      "blob": "831ff6519a5a4a058f465006c3033de9f34f544b"
+    },
+    {
+      "path": "calculation/bands/neutral/neutral_band_search.py",
+      "sha256": "e74d97a83f2ad363b3bdd510536b06e01724af9b563435b01f7f451e8f8a8bad",
+      "blob": "625de4baf74235cfa48b185cc39f48f7bdb26b9b"
+    }
+  ],
+  "unchanged_explicit_frozen_inputs": [
+    {
+      "path": "calculation/bands/nested-band-junctions/ifd_sub.patch",
+      "sha256": "f6f5c6b04f85ac6a22f944e847390fd813ae45b761f631588e9347cac2c50ff6",
+      "blob": "d07de49478564a21d60b5b3e08319695009d52b9"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/bundle_v1/bundle_audit_receipt.json",
+      "sha256": "457a4ef7d7111a984046158e746eef57f33a3a03641eeca58434d672a32001cb",
+      "blob": "1d6d48ff765be50674bfb057a8580323a81613bf"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/bundle_v1/bundle_controls.py",
+      "sha256": "b064e053b859da6aaf581732910044b8355617586f101e466eac2324ed995990",
+      "blob": "9ff373291c031ef4a655720f39dcee7161d18f46"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/bundle_v1/f2_audit_receipt.json",
+      "sha256": "074c4316fa6eec258fadf7bd461b04545a0aec5b63776283cd6f4548d0e225f6",
+      "blob": "a3919ed827f10a4176b8b17c3711a21a47c6a256"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/bundle_v1/f2_controls.py",
+      "sha256": "846b155ab771603da97836ac1b8e6611873a143611662125b03b063a2ef40cb7",
+      "blob": "15a9b020357a1f1079d9596c3112d342d8db7f14"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/bundle_v1/manifest.json",
+      "sha256": "436d12a409779abf8850df51644a7b457b3a7463ce28842b849c36f67a1b81b5",
+      "blob": "581503f823fa408c8cc17cf5231c40bff82c4cba"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/bundle_v1/phase0_mod11_filter.py",
+      "sha256": "8f6efdef992897cc2b4ba889cad024cf8835e1863e02a60c551e1ed5121cdf40",
+      "blob": "e733879256f4f1f648806ca1d206d46ef45c57b5"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/bundle_v1/phase0_mod11_filter.standalone.py",
+      "sha256": "d92d8e66dbb09bc13149dc189832f438d170efe67dcb37ea93727c18878139ec",
+      "blob": "245cabc9fded26eab22cfa5fb94d7cbe9195236b"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/bundle_v1/second_column_filter.py",
+      "sha256": "80290caa843a5e00bb5d641bad3164038a74e3d05f331d1858d6b727d32c0b2c",
+      "blob": "00c5b3366bfe9afbb74a384052c086e178761cef"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/bundle_v1/u5_f2_dp.json",
+      "sha256": "81301d9cfd3d927d3bd5db6b16eb3d36fc42900087924300d9278dcd4c905fdd",
+      "blob": "de5afa939a7d2a21af5feffe2aabad442755fee5"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/bundle_v1/u5_f2_dp.py",
+      "sha256": "473bfdfd67c49d90c711166db32f5967e87a7576422278c128446988ad2eb904",
+      "blob": "038e284398411df443bfcb400b92da0a841e6c03"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/column_pdr.py",
+      "sha256": "598ff56c369d3940ff0da18d725b4f536eabf49c5e50ca5349ae32fc0deb6365",
+      "blob": "d215a90936bb0a91eb50290f72aede3fd6999809"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/column_pdr_no_xform_snapshot.py",
+      "sha256": "1d8350a9d51c7491f0665e448137823e1df12295a520900c573a7f66294a401b",
+      "blob": "4575aed0a13ee0555f0d372d068ba8e89154f6f9"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/extract_pdr_path.py",
+      "sha256": "74d0c8e6586d14220717d5d87216121ded14559e1fe42558a9da476220c4ca4f",
+      "blob": "9d28349dbf9af6baf7f17600515e25ada7f5b167"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/filter_sat.py",
+      "sha256": "4dbf2d135a2f86dbab09eccb0276971e25ca6dc8c7322de4198ca34b521778e3",
+      "blob": "dad2374b1a1a816c1f1df597b919bad828983198"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/prepare_multicut_distances.py",
+      "sha256": "511b6573c12ab4be411220b6e7aab85ba1a239bb577b74f8c21c46334d08bf88",
+      "blob": "32a29dde69fca0b3ca0bb43634f67f086ce0dbc2"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/query_export_diagnostic.py",
+      "sha256": "66909de5d90c26b96108f291bae29db6d45ad251366a0967ef87c2d56c113c6f",
+      "blob": "fd5e3634625ec18a567a426521bd591758e25137"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/suffix_w32/conditional_suffix_filters.py",
+      "sha256": "5e6dec3739e4bb8f26054ac4a758472ba70bc2af740aa891800e1ad700baeaae",
+      "blob": "8beafc5aa2b16967decb9e3adb49ace086e8c752"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/suffix_w32/manifest.json",
+      "sha256": "f8928f7e16b672332b42295527df0dc17adabd424fdf70704e1482011f8bb54a",
+      "blob": "923bff1e32cb537f2f56ad3d7ff7aa37272e38d9"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/suffix_w32/multicut_window_filters.py",
+      "sha256": "c1f806cfa873d67efa0f7d7fc748621f0b5b607206b486c11d5bde430f824f0f",
+      "blob": "17910a953f6f60a268836a55887c70be4aa3d2d2"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/suffix_w32/u5_cut_interfaces.py",
+      "sha256": "a6673f053af0c75f6460ee44af4ff8825c8ffea3d5d9fbee48a31b40def31f5f",
+      "blob": "5f3c83056c4aaa3c21ef26585d867270cd83f71a"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/suffix_w32/u5_multicut_sat.py",
+      "sha256": "ce7ce7f7dd6bfbe91400d76b76d61a948858520c6f7bf41437a3630378fc62f6",
+      "blob": "638924525140e3b51597173e484f5e3a244bce9b"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/target_windows.cpp",
+      "sha256": "bf7fce2f1189ac7b4acd05586ac6abb49926f275228f69c1b0e0c4ce2d763f42",
+      "blob": "c5ae1088a2d6d018957125fd21c71cb072242f8f"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/u5_multicut_w32.source.py",
+      "sha256": "6a2a070ce745f84ed3dd748b65038f49232acfc92d2a6b8f97444ba780262ff1",
+      "blob": "0abeda97b3251c612bfd049715aa06e78b4f7068"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/union_w32/manifest.json",
+      "sha256": "e80ac5946577ed660a8976b9ea8123b842a091d41e0ac0d1324affa20f7ec798",
+      "blob": "d391252cb1b2478dfc662eae5cc2d5044deafee4"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/union_w32/multicut_window_filters.py",
+      "sha256": "3e43a8afc63ed9106b0cc9bb0b4a399856561073d931ac6aa76b73816e3b5e4c",
+      "blob": "8ee281f0a7f4cc08d2b72743c939bc3ea7985553"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/union_w32/u5_cut_interfaces.py",
+      "sha256": "a6673f053af0c75f6460ee44af4ff8825c8ffea3d5d9fbee48a31b40def31f5f",
+      "blob": "5f3c83056c4aaa3c21ef26585d867270cd83f71a"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/union_w32/u5_multicut_sat.py",
+      "sha256": "67b742ddb111a2139dfa34480918c1139e2b1405590a8603819738d7935b6ec3",
+      "blob": "fcaf15b1a147f8eb87eb636fb2c1a2b69aa7da6f"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/width6/bandsat.py",
+      "sha256": "15bdf9eb55fcaddcad8b659a777182a922c5a3d0f8c3634fa5556c00f052a08f",
+      "blob": "687bcfe6e80163774753e930e8d125247619eb00"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/width6/conditional_suffix_filters.py",
+      "sha256": "5e6dec3739e4bb8f26054ac4a758472ba70bc2af740aa891800e1ad700baeaae",
+      "blob": "8beafc5aa2b16967decb9e3adb49ace086e8c752"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/width6/extract_u5.py",
+      "sha256": "ec654a8a70fb8f84f2484ab079bb0a83e692244adb926918adfdbe1960e97bad",
+      "blob": "a679079b9d7845fe3251d26068e14cffadc56acb"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/width6/manifest.json",
+      "sha256": "5e4475230e2deb0d6aedfa9ef4aea19c1f6b1f2896f43c0171960d246875906a",
+      "blob": "b8c25d581692021ba8971787076e7952b6ac8119"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/width6/multicut_window_filters.py",
+      "sha256": "c1f806cfa873d67efa0f7d7fc748621f0b5b607206b486c11d5bde430f824f0f",
+      "blob": "17910a953f6f60a268836a55887c70be4aa3d2d2"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/width6/root_sat.py",
+      "sha256": "263c993154c193110dbe9830afe2a2f4e01f7bbb7d9632f8b7edc67cf74baf27",
+      "blob": "036caeedbc7b0f004a651b9c7463708615b1802d"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/width6/target.json",
+      "sha256": "5c8af113e6aad6feaca6ac4d0d3c9b433ec29485472e6f32d5709fab958d93f3",
+      "blob": "6be8092367188edc8772925ecf11a9b3812a7b40"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/width6/target_filtered_sat.py",
+      "sha256": "e5737dd8c5d510abbec571010a059df9c3262d5c39d839bbf83e270f161ececf",
+      "blob": "3291ced9f9d511b7f1194404cc2ca7d112d561ac"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/width6/u5_cut_interfaces.py",
+      "sha256": "a6673f053af0c75f6460ee44af4ff8825c8ffea3d5d9fbee48a31b40def31f5f",
+      "blob": "5f3c83056c4aaa3c21ef26585d867270cd83f71a"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/width6/u5_multicut_sat.py",
+      "sha256": "ce7ce7f7dd6bfbe91400d76b76d61a948858520c6f7bf41437a3630378fc62f6",
+      "blob": "638924525140e3b51597173e484f5e3a244bce9b"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/width6/u5_table.py",
+      "sha256": "db7ea85d5ed63aeb2c920fe216e7437a971af29585b065708f590f13e4902c0d",
+      "blob": "c68bc607d963b5dfe677fb1757c301a46ba72e58"
+    },
+    {
+      "path": "calculation/boundaries/reflected-five-interface/search_records/frozen_sources/window_dump.cpp",
+      "sha256": "f8356dde93b88e3761aa42997a2caf23f2acaa7b77ec40dd4ecc76123049a9eb",
+      "blob": "d7db7697db9d2e6ce76df1913148247cd45ecde1"
+    },
+    {
+      "path": "calculation/digit-carry/charges/p16-m4-cycle-census/history/verify_p16_m4_48cycle.py.original.bin",
+      "sha256": "81607bf7ad72b7acbe0b1f08f3dea2560db58547868c34a8f8dd19fa14fa4fb2",
+      "blob": "f257523e980b62fcb91df90c3ae7d458544d17dd"
+    },
+    {
+      "path": "calculation/nondecimal/neutral-band/controls-and-open-bases/Base6.lean.in",
+      "sha256": "bb72a2b1d54021581fb0f453c5fa867a2890fae3a6f0bdd883275cae4737de8f",
+      "blob": "f38fcab674a1f88f8f94502656cd7f735513cd41"
+    },
+    {
+      "path": "reproduction/orbit196/twenty-one-state-certificate/generate_negative_sources.py",
+      "sha256": "aa6827c72f9ae87cea884d89108c9c4b76239f9a0e92d9249ee6d3c8365d5991",
+      "blob": "e4bd89140a20cccd97800ba719bcdd870df9d72d"
+    },
+    {
+      "path": "reproduction/orbit196/twenty-one-state-certificate/history/MinimumStates_original.lean.txt",
+      "sha256": "f4da15fb63c5ed75af02170f6db393517a56e4f674833ea9869017793f77bc1a",
+      "blob": "1cf9fa8a953a0db543e6df3724d62fa5ac29a4c7"
+    },
+    {
+      "path": "reproduction/orbit196/twenty-one-state-certificate/original_extractor.py",
+      "sha256": "840fb5bba8e679c05031dbf4f9a1e7596ff068c668379e1b750b8ec3ca44ebc9",
+      "blob": "c80d8092d32b593579d8038abb903ffc0ef957a0"
+    },
+    {
+      "path": "reproduction/orbit196/twenty-one-state-certificate/prepare_canonical.py",
+      "sha256": "56df50380bc0b5c1b113c09c905ebea8991e0541b9db8a337ed94eca37fe77d4",
+      "blob": "cf8c8d658fc3a8a62651379145c6d49ebbecec14"
+    },
+    {
+      "path": "reproduction/orbit196/twenty-one-state-certificate/recover_certificate.py",
+      "sha256": "c553f7d6562f0f9473692775441bbf76ef0dd94a49f27016dbce519df5cadd33",
+      "blob": "94bad3068e727d9367ce0e5124e6275669fde0f5"
+    },
+    {
+      "path": "reproduction/orbit196/twenty-one-state-certificate/restore_comparisons_data.py",
+      "sha256": "99a2429fa501bcec76b5abdac88a7d82bd687399f7762b09906a7a38769fd17c",
+      "blob": "4992e102d9dd3e2becff1c380746c4a86a58097c"
+    },
+    {
+      "path": "reproduction/orbit196/twenty-one-state-certificate/retained_data.json",
+      "sha256": "184fa4e342f3ee046babc89683c52238f701087438636865e9bdd19af9f42cec",
+      "blob": "06545b4118d5ed53c8442a99c96ccc6f0353c7da"
+    }
+  ],
+  "bounded_inventory": {
+    "path": "/workspace/scratch/1384172684a8/neutral_lean_loader_inventory.json",
+    "sha256": "7d7b9a9940e0a2e1f1135b53db7a53693a39f27388dd51aec3783fc89c363201"
+  },
+  "extraction_evidence": {
+    "path": "/workspace/scratch/1384172684a8/neutral_lean_loader_extraction_evidence.json",
+    "sha256": "7e37169c006c6488766555c0393324f91dfa2a40223e8491f63d36c55b7ae718"
+  },
+  "errors": [],
+  "repository_writes": 5,
+  "mathematical_searches": 0
+}

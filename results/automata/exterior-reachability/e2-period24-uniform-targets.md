@@ -7,7 +7,7 @@ with none of the 64 legal first-column successors present (state cap 2,400,000).
 The independent four-time-step rotation quotient agrees: 286,534 unique quotient
 states, depth 10, EXHAUSTED, with no hit among 14 canonical first-column successors
 (state cap 300,000); reverse/forward edge checks agree.
-Reproduce with `c++ -std=c++17 -O3 calculation/decimal_frontier/lattice_formats/code/e2_period24.cpp -o /tmp/a10`:
+Reproduce with `c++ -std=c++17 -O3 calculation/periodic/clock01-root-families/e2_p24.cpp -o /tmp/a10`:
 `/tmp/a10 10 000100010001000100010001 2400000 backraw`;
 `/tmp/a10 10 000100010001000100010001 300000 back`.
 Controls (same engine): b9 `1100011000` period-4 SCC depth 61; b13 `1010010000`

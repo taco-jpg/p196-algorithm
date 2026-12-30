@@ -34,7 +34,7 @@ The six selected full-string digests for D agree *exactly* between implementatio
 Reproduce from repository root:
 
 ```sh
-bash calculation/new_structures/periodic/spatial-20-glider-scattering/run.sh
+bash calculation/dynamics/collisions/three-body-glider-scattering/run.sh
 ```
 
 Dependencies: `g++` C++17, GNU GMP C++ development libraries, Python 3.11+. No third-party downloaded data, binary, or solver. The wrapper builds both engines, replays **all four** 20,000-step GMP orbits, executes the wrong-phase negative control, checks every expected summary, and prints `AGENT_W01_TWO_PULSE_20K_PASS` only on success. The compact text `expected.txt` contains the control digests and primary measured event counts.

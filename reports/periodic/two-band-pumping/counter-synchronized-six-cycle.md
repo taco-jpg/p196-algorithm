@@ -1,6 +1,6 @@
 # Agent N19: synchronized-counter centre and a six-phase decimal clock
 
-> **Correction to the historical full-width shielding claim.** The paragraph below that sends a full symmetric run of length `k` to at least `k-1` entries independently of overflow is false. The [independent N19 audit](../../audit_2026-10-28/AUDIT_N16-N30.md) gives an actual decimal counterexample and the sharp corrected bound `k-2+gamma` for `k >= 3`, where `gamma` is the actual overflow bit. A folded half-width convention is different. The original text is retained as research history; use the corrected statement when reusing or formalizing this argument.
+> **Correction to the historical full-width shielding claim.** The paragraph below that sends a full symmetric run of length `k` to at least `k-1` entries independently of overflow is false. The [independent N19 audit](../../verification/historical-audits/2026-10-28/central-band-indexing-correction.md) gives an actual decimal counterexample and the sharp corrected bound `k-2+gamma` for `k >= 3`, where `gamma` is the actual overflow bit. A folded half-width convention is different. The original text is retained as research history; use the corrected statement when reusing or formalizing this argument.
 
 **Labels:** PAPER PROOF for the conditional counter-certificate soundness and the six-cycle central light-cone lemma; COMPUTED for the explicit six-step decimal family at the listed widths and for 20,000-step independent replays; UNDECIDED for an infinite decimal orbit or universal six-edge instance proof.
 
@@ -41,12 +41,12 @@ The six-cycle corridor is **not** an infinite Lychrel proof: a finite initial co
 From repo root, with Python 3 and a C++17 compiler plus GMP development libraries:
 
 ```
-python3 calculation/new_structures/periodic/counter-synchronized-pumping/counter_six.py
-python3 calculation/new_structures/periodic/counter-synchronized-pumping/fold_check.py
-g++ -O3 -std=c++17 calculation/new_structures/periodic/counter-synchronized-pumping/replay_digits.cpp -o /tmp/n19_digits
+python3 calculation/bands/multiple/synchronized-counter-pumping/counter_six.py
+python3 calculation/bands/multiple/synchronized-counter-pumping/fold_check.py
+g++ -O3 -std=c++17 calculation/bands/multiple/synchronized-counter-pumping/replay_digits.cpp -o /tmp/n19_digits
 /tmp/n19_digits 22000 20000
-g++ -O3 -std=c++17 calculation/new_structures/periodic/counter-synchronized-pumping/replay_gmp.cpp -lgmpxx -lgmp -o /tmp/n19_gmp
+g++ -O3 -std=c++17 calculation/bands/multiple/synchronized-counter-pumping/replay_gmp.cpp -lgmpxx -lgmp -o /tmp/n19_gmp
 /tmp/n19_gmp 22000 20000
 ```
 
-Compare the FNV64 checkpoints and minimum width with `calculation/new_structures/periodic/counter-synchronized-pumping/checkpoints.csv`. All claims are decimal-only where marked COMPUTED, all parameter-wide theorem claims are conditional or labelled PAPER PROOF above. No Lean verification is claimed.
+Compare the FNV64 checkpoints and minimum width with `calculation/bands/multiple/synchronized-counter-pumping/checkpoints.csv`. All claims are decimal-only where marked COMPUTED, all parameter-wide theorem claims are conditional or labelled PAPER PROOF above. No Lean verification is claimed.

@@ -7,7 +7,7 @@
 - Both disjoint 80-site pairword windows at indices 5,039..5,118 (m20) and 28,039..28,118 (m4) match their phase-exact cyclic bulk words at EVERY state, and every overflow follows 10101010.
 - Full schoolbook digit addition agrees with independent coefficient normalization on every edge; GNU GMP agrees for first 20 edges; independent Python big-integer arithmetic agrees through 1,000 steps on smaller (k=150,r=500) control.
 - Output FNV64 over final decimal digits, least significant first, initial offset 1469598103934665603: `3f6aaae5052be7bc`.
-- Reproduce: `python3 calculation/new_structures/bands/heteroclinic-mixed-band-interfaces/band_first.py`; `g++ -O3 -std=c++17 calculation/new_structures/bands/heteroclinic-mixed-band-interfaces/twoband.cpp -lgmpxx -lgmp -o /tmp/w25 && /tmp/w25 500 9000 20000`.
-- Independent control: `python3 calculation/new_structures/bands/heteroclinic-mixed-band-interfaces/bigint_control.py 150 500 1000`.
+- Reproduce: `python3 calculation/boundaries/mixed-periods/period20-period4-junction/band_first.py`; `g++ -O3 -std=c++17 calculation/boundaries/mixed-periods/period20-period4-junction/twoband.cpp -lgmpxx -lgmp -o /tmp/w25 && /tmp/w25 500 9000 20000`.
+- Independent control: `python3 calculation/boundaries/mixed-periods/period20-period4-junction/bigint_control.py 150 500 1000`.
 - Neither the complete m4 band nor the junction is proved invariant for unbounded time. This is finite survival, not a base-10 Lychrel proof.
-- See [band first mixed4](../../../reports/bands/mixed-band-interfaces/band-first-mixed4.md) for bulk equations and the precise missing interface closure.
+- See `reports/bands/mixed-band-interfaces/band-first-mixed4.md` for bulk equations and the precise missing interface closure.

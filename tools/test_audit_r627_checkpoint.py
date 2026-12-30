@@ -17,15 +17,15 @@ class R627Tests(unittest.TestCase):
         archive = self.root / r627.BASE
         # Copy the retained packet and all prior declared file targets. This
         # tests the genuine archived bytes, not an invented passing manifest.
-        shutil.copytree(original_root / r627.PACKET, self.root / r627.PACKET)
-        original = original_root / r627.ORIGINAL
+        shutil.copytree(r627.locate(original_root, r627.PACKET), self.root / r627.PACKET)
+        original = r627.locate(original_root, r627.ORIGINAL)
         dest = self.root / r627.ORIGINAL
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(original, dest)
         old = json.loads(original.read_bytes())
         for target in old["files"]:
             source = (original.parent / target).resolve()
-            target_path = self.root / source.relative_to(original_root)
+            target_path = self.root / r627.original_path(source.relative_to(original_root).as_posix())
             target_path.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target_path)
 
@@ -61,7 +61,14 @@ class R627Tests(unittest.TestCase):
 
     def test_altered_copied_manifest_fails(self):
         path = self.root / r627.PREVIOUS
-        path.write_bytes(path.read_bytes() + b"\n")
+        saved = path.read_bytes()
+        path.write_bytes(saved + b"\n")
+        result, _ = self.audit(r627.PREVIOUS)
+        self.assertEqual(result["status"], "needs-schema-review")
+        path.write_bytes(saved)
+        original = self.root / (r627.PREVIOUS + ".original")
+        self.assertTrue(original.is_file())
+        original.write_bytes(original.read_bytes() + b"\n")
         result, _ = self.audit(r627.PREVIOUS)
         self.assertEqual(result["status"], "needs-schema-review")
 

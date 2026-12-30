@@ -17,7 +17,7 @@ BASE = "refs/p196/worker-base"
 # Cone mode would also pull the large release archives in calculation/.
 PATTERNS = (
     "/*", "!/*/", "/lean/", "/tools/",
-    "/calculation/new_structures/certificates/two-epoch-alert-regressions/",
+    "/calculation/new_structures/U44/",
     "/calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt",
     # The same two inputs in the proposed topic layout (519f1ffb).
     "/calculation/certificates/trace-checking/two-epoch-alert-regressions/test_alert_check.py",

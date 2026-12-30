@@ -14,12 +14,12 @@ Let P_c (least-significant coefficient first) be B ++ W^c ++ Q ++ reverse(Q) ++ 
 
 Reproduce from repository root:
 
-    g++ -O3 -std=c++17 calculation/new_structures/boundaries/decimal-carry-patch/replay.cpp -o /tmp/w21_replay
+    g++ -O3 -std=c++17 calculation/boundaries/p8-m20/terminal-carry-provenance-repair/replay.cpp -o /tmp/w21_replay
     /tmp/w21_replay 225 20000
     /tmp/w21_replay 225 20262
-    g++ -O3 -std=c++17 calculation/new_structures/boundaries/decimal-carry-patch/gmp.cpp -lgmpxx -lgmp -o /tmp/w21_gmp
+    g++ -O3 -std=c++17 calculation/boundaries/p8-m20/terminal-carry-provenance-repair/gmp.cpp -lgmpxx -lgmp -o /tmp/w21_gmp
     /tmp/w21_gmp 225 20000
-    g++ -O3 -std=c++17 calculation/new_structures/boundaries/decimal-carry-patch/plateau_search.cpp -o /tmp/w21_search
+    g++ -O3 -std=c++17 calculation/boundaries/p8-m20/terminal-carry-provenance-repair/plateau_search.cpp -o /tmp/w21_search
     /tmp/w21_search 350000
 
 Compact checksums are in trace.txt. **Not claimed:** an infinite base-10 Lychrel number, a repeating centre, a Lean theorem, or the first-failure formula at untested c. A constructive next direction is a *pair of terminal patches* with compatible incoming/outgoing two-sided carry signatures after an 88-step macro-cycle, instead of merely increasing initial shielding. Local git clone failed DNS; repository-wide tools/verify.py --changed could not be executed without a checkout. Both arithmetic C++ implementations and the deterministic search compiled and ran locally.

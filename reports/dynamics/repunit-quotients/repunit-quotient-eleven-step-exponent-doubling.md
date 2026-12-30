@@ -1,7 +1,7 @@
 # Doubling the X07 exponent in eleven decimal additions
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperX07NextExit](../../../lean/registry.d/PaperX07NextExit.json), [PaperX07PalindromicSources](../../../lean/registry.d/PaperX07PalindromicSources.json), [PaperX07Predecessors](../../../lean/registry.d/PaperX07Predecessors.json), [PaperX07Renewal](../../../lean/registry.d/PaperX07Renewal.json), [PaperX07Rigidity](../../../lean/registry.d/PaperX07Rigidity.json), [PaperX07SecondDivisors](../../../lean/registry.d/PaperX07SecondDivisors.json). See the [statement-level coverage evidence](../../verification/recent-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperX07NextExit](../../../lean/registry.d/PaperX07NextExit.json), [PaperX07PalindromicSources](../../../lean/registry.d/PaperX07PalindromicSources.json), [PaperX07Predecessors](../../../lean/registry.d/PaperX07Predecessors.json), [PaperX07Renewal](../../../lean/registry.d/PaperX07Renewal.json), [PaperX07Rigidity](../../../lean/registry.d/PaperX07Rigidity.json), [PaperX07SecondDivisors](../../../lean/registry.d/PaperX07SecondDivisors.json). See the [statement-level coverage evidence](../../verification/paper-coverage/recent-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 ## 1. What can repeat?
@@ -250,8 +250,8 @@ For a full-width exit at $2h$, those thirteen predecessor widths are at least $2
 
 ### Reproduction and scope
 
-**COMPUTED.** Run the [Python checker](../../../calculation/new_structures/dynamics/repunit-quotients/exponent-doubling/renewal_identity.py) from the repository root.
+**COMPUTED.** Run the [Python checker](../../../calculation/new_structures/agent-Y13/X07_Renewal.py) from the repository root.
 
-    python3 calculation/new_structures/dynamics/repunit-quotients/exponent-doubling/renewal_identity.py
+    python3 calculation/dynamics/repunit-renewal/first-exit-rigidity/repunit_renewal.py
 
 It checks the local carry table and both predecessor calculations without a state cap. A second implementation checks the backward transitions by forward subtraction on all $18\cdot19^3$ possible outer prefixes with either inner borrow. Separate tests cover all 127 block strings of length zero through six, all 480 even widths from 42 through 1000, and all 61,000 nonpalindromic exits from guarded inputs at widths one through six, including 120 three-addition returns. The next-exit formula is tested at every original width from 3 through 1000. No Lean verification is claimed.

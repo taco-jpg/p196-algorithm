@@ -26,7 +26,7 @@ The same method for q=100/101 independently passed all t=0..2500 (2501 states) w
 
 ## Reproduction
 
-    g++ -O3 -std=c++17 calculation/new_structures/bands/complement-dual-fronts/sliding_pump_gmp.cpp -lgmpxx -lgmp -o /tmp/w24pump
+    g++ -O3 -std=c++17 calculation/bands/aperiodic/sliding-cuts-and-complement-fronts/sliding_pump_gmp.cpp -lgmpxx -lgmp -o /tmp/w24pump
     /tmp/w24pump 100 2500
     /tmp/w24pump 900 20000 > /tmp/w24pump20k.json
 

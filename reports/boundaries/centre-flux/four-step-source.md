@@ -4,7 +4,7 @@
 
 ## The theorem
 
-Let `P_t` be the symmetric pair word of a genuine base-10 reverse-and-add orbit. Suppose the starting length `n_0` is **even** and the next four actual overflow bits are `g_0,g_1,g_2,g_3 = 1,0,1,0`. Let `Z_t` be the *physical midpoint source* in the exact weighted half-word boundary-flux identity of [centre boundary flux](centre-boundary-flux.md), with modulus `99`:
+Let `P_t` be the symmetric pair word of a genuine base-10 reverse-and-add orbit. Suppose the starting length `n_0` is **even** and the next four actual overflow bits are `g_0,g_1,g_2,g_3 = 1,0,1,0`. Let `Z_t` be the *physical midpoint source* in the exact weighted half-word boundary-flux identity of `reports/boundaries/centre-flux/centre-boundary-flux.md`, with modulus `99`:
 
 `Q_(t+1) = A_t Q_t + X_t + Z_t (mod 99)`, where `A_t=11` if `g_t=1`, otherwise `2`.
 
@@ -30,11 +30,11 @@ After four steps the length has increased by two and is even again. Therefore th
 
 ## Consequence for the decimal p8/m48 rec2 lattice
 
-The rec2 overflow word is `(1010)^2`, and every compatible centre return has period `T=192k`. In initial length classes `n_0=400+o+96r`, `o=0,2`, the length is even at every four-step block boundary. Hence the *entire central source* in the 192k-step boundary-flux closure is `0 (mod 9)` **identically**, regardless of centre width or internal digits. The previously proved rec2 exterior source is also `0 (mod 9)` at all 48 lattice cuts (see [centre boundary flux](centre-boundary-flux.md)). Thus the necessary mod-9 condition on total source from that report is automatically true for `o=0,2` and cannot provide an all-width obstruction in those classes. This does not say anything about the existence of a real returned centre, or about other moduli.
+The rec2 overflow word is `(1010)^2`, and every compatible centre return has period `T=192k`. In initial length classes `n_0=400+o+96r`, `o=0,2`, the length is even at every four-step block boundary. Hence the *entire central source* in the 192k-step boundary-flux closure is `0 (mod 9)` **identically**, regardless of centre width or internal digits. The previously proved rec2 exterior source is also `0 (mod 9)` at all 48 lattice cuts (see `reports/boundaries/centre-flux/centre-boundary-flux.md`). Thus the necessary mod-9 condition on total source from that report is automatically true for `o=0,2` and cannot provide an all-width obstruction in those classes. This does not say anything about the existence of a real returned centre, or about other moduli.
 
 ## Finite exact sharpness control (COMPUTED, not a centre census)
 
-`calculation/decimal_frontier/lattice_kinks/code/fourstep_source.cpp` enumerates **every** central free half-word of width exactly 5 against the stored rec2 exterior, with initial lengths `400+o` for all four `o`. The other coefficients are the exact rec2 lattice and its mirror, and the centre coefficient is constrained even when the input length is odd. Each candidate is replayed by the direct schoolbook pair-word carry algorithm for four steps; the prescribed overflow schedule is checked. The enumerator is restartable through optional local checkpoint files (not committed).
+`calculation/digit-carry/physical-carry-invariants/source-flux/fourstep_source.cpp` enumerates **every** central free half-word of width exactly 5 against the stored rec2 exterior, with initial lengths `400+o` for all four `o`. The other coefficients are the exact rec2 lattice and its mirror, and the centre coefficient is constrained even when the input length is odd. Each candidate is replayed by the direct schoolbook pair-word carry algorithm for four steps; the prescribed overflow schedule is checked. The enumerator is restartable through optional local checkpoint files (not committed).
 
 | initial `o` | enumerated centre words | distinct `S4 mod 99` |
 |---|---:|---:|
@@ -43,12 +43,12 @@ The rec2 overflow word is `(1010)^2`, and every compatible centre return has per
 | 2 | 2,476,099 (`19^5`) | **11**, exactly `{0,9,18,...,90}` |
 | 3 | 1,303,210 (`19^4*10`) | **90** |
 
-Thus the even-start universal upper bound of 11 residues is *attained* by genuine four-step rec2-centred pair-word evolutions of width 5. The odd-start counts are controls only; their 90-residue restriction is already accounted for by the earlier paired-source theorem [pair source closure](pair-source-closure.md). No four-step survivor is asserted to return or to persist indefinitely.
+Thus the even-start universal upper bound of 11 residues is *attained* by genuine four-step rec2-centred pair-word evolutions of width 5. The odd-start counts are controls only; their 90-residue restriction is already accounted for by the earlier paired-source theorem `reports/boundaries/centre-flux/pair-source-closure.md`. No four-step survivor is asserted to return or to persist indefinitely.
 
 Reproduce from repository root:
 
-`c++ -O3 -std=c++17 calculation/decimal_frontier/lattice_kinks/code/fourstep_source.cpp -o /tmp/agent3_fourstep`
+`c++ -O3 -std=c++17 calculation/digit-carry/physical-carry-invariants/source-flux/fourstep_source.cpp -o /tmp/agent3_fourstep`
 
-`/tmp/agent3_fourstep calculation/decimal_frontier/lattice_kinks/data/lat2.txt /tmp/agent3_fourstep_state`
+`/tmp/agent3_fourstep calculation/boundaries/periodic-lattice-centres/data/lat2.txt /tmp/agent3_fourstep_state`
 
 The code uses no external libraries and runs one process, with constant-size residue storage and bounded digit vectors. The PAPER PROOF is width-independent; the finite width-5 enumeration demonstrates sharpness but does not claim an all-width census, a periodic centre, or a decimal certificate.

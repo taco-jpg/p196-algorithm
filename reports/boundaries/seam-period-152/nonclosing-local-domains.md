@@ -67,8 +67,8 @@ This is a necessary interface for a fixed construction. It does not assert a for
 
 ## Source map
 
-- `lean/P196/SeamPeriod152/LocalDomains/Window.lean`: local predicates, completion, actual bounds, and imported coordinate reuse.
-- `lean/P196/SeamPeriod152/LocalDomains/LocalRows.lean`: physical row bridges with localized acceptance.
-- `lean/P196/SeamPeriod152/LocalDomains/Facts.lean`: unchanged original-facts record and imported algebraic conclusions.
-- `lean/P196/SeamPeriod152/LocalDomains/Coefficients.lean`: direct seam coordinates, literal domains, and certified bounds.
-- `lean/P196/SeamPeriod152/LocalDomains/Transport.lean`: actual two-window transport and N152 target corollaries.
+- `lean/P196/Boundaries/Seam152/LocalDomains/Window.lean`: local predicates, completion, actual bounds, and imported coordinate reuse.
+- `lean/P196/Boundaries/Seam152/LocalDomains/LocalRows.lean`: physical row bridges with localized acceptance.
+- `lean/P196/Boundaries/Seam152/LocalDomains/Facts.lean`: unchanged original-facts record and imported algebraic conclusions.
+- `lean/P196/Boundaries/Seam152/LocalDomains/Coefficients.lean`: direct seam coordinates, literal domains, and certified bounds.
+- `lean/P196/Boundaries/Seam152/LocalDomains/Transport.lean`: actual two-window transport and N152 target corollaries.

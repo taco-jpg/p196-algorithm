@@ -12,4 +12,4 @@ plus a far separated noninvisible single-column 4->5 change.
 This refutes only an UNCONDITIONAL one-step front-speed cap for
 possibly disconnected defects, not a connected-defect bound,
 periodic-centre existence, or decimal Lychrel status.
-Proof: [p12 non erasing front jump](../../../reports/periodic/p12-defects/p12-non-erasing-front-jump.md); reproduce: `python3 calculation/decimal_frontier/lattice_kinks/code/k2_delayed_front.py`.
+Proof: `reports/periodic/p12-defects/p12-non-erasing-front-jump.md`; reproduce: `python3 calculation/boundaries/period12-two-sided-transfer/k2_delayed_front.py`.

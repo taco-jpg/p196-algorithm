@@ -1,6 +1,6 @@
 # EPOCH_INVARIANTS: rooted decimal W9/U3 seam-map gates
 
-> **Historical research note with its original scope preserved.** The equations below are necessary-condition claims for the specified rooted family, not an accepted returning seam or a current construction assignment. Later scoped exclusions include [T12NoTemplateReturn](../../../../results/obstructions/finite-centres/rooted-120-step-template-no-return.md). See [CURRENT_STATE](../../../CURRENT_STATE.md) for the present proof obligations and [the paper-proof coverage audit](../../../../reports/verification/paper-statement-coverage.md) for statement-level formalization boundaries.
+> **Historical research note with its original scope preserved.** The equations below are necessary-condition claims for the specified rooted family, not an accepted returning seam or a current construction assignment. Later scoped exclusions include [T12NoTemplateReturn](../../../../results/obstructions/tstar-renewal/all-multiples-template-return.md). See [CURRENT_STATE](../../../CURRENT_STATE.md) for the present proof obligations and [the paper-proof coverage audit](../../../../reports/verification/paper-coverage/source-inventory-and-conversion-coverage.md) for statement-level formalization boundaries.
 
 **PAPER PROOF.** Necessary conditions for all widths; **NOT** a decimal Lychrel certificate or an all-time returning seam.
 
@@ -10,7 +10,7 @@ Work with least-significant-first genuine palindromic pair-coefficient words P_t
 
     S_(t+1) = 2*S_t - 18*c_t.                            (1)
 
-The rooted phase-0 p12/m9 values in calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt are B34 (sum 307), W9 (sum 60). For canonical T(q,k;J,U,C)=H++C++reverse(H), H=B++W^q++J++U^k, take |U|=3, sum(U)=27 and palindromic C (with an even middle coefficient for odd |C|). Then
+The rooted phase-0 p12/m9 values in calculation/boundaries/periodic-lattice-centres/data/lat_p12m9.txt are B34 (sum 307), W9 (sum 60). For canonical T(q,k;J,U,C)=H++C++reverse(H), H=B++W^q++J++U^k, take |U|=3, sum(U)=27 and palindromic C (with an even middle coefficient for odd |C|). Then
 
     S_0 = 614 + 120q + 54k + 2sum(J) + sum(C).            (2)
 
@@ -56,7 +56,7 @@ In particular a fixed seam has n_121=n_1 (mod27), and for a moving seam n_121-n_
 
 ## Reproduction and precise limitation
 
-Run python3 calculation/new_structures/S20/carry81.py. It uses independently computed Python big-integer n+rev(n) and schoolbook LSD digit arrays on the rooted R02 J19 one-epoch near miss, an even-centre case, and an odd-centre case, at independent (q,k)=(20,20),(21,23),(40,40),(80,80),(160,160). All 120 phase updates agree, including actual overflow 1000 repeated 30 times, carry-count identity and palindrome projection. All tested cases fail a stationary return; that finite diagnostic is NOT evidence of a no-go for other seams. Equations (1)-(6), unlike those tests, are exact mathematical necessities **for every width** under the explicit 120-return hypothesis. Neither existence nor impossibility of a decimal Lychrel number follows.
+Run python3 calculation/digit-carry/charges/clock120-weighted-mod81/carry81.py. It uses independently computed Python big-integer n+rev(n) and schoolbook LSD digit arrays on the rooted R02 J19 one-epoch near miss, an even-centre case, and an odd-centre case, at independent (q,k)=(20,20),(21,23),(40,40),(80,80),(160,160). All 120 phase updates agree, including actual overflow 1000 repeated 30 times, carry-count identity and palindrome projection. All tested cases fail a stationary return; that finite diagnostic is NOT evidence of a no-go for other seams. Equations (1)-(6), unlike those tests, are exact mathematical necessities **for every width** under the explicit 120-return hypothesis. Neither existence nor impossibility of a decimal Lychrel number follows.
 
 ## 6. Exact weighted-carry mass lift (stronger than the mod-9 projection)
 
@@ -78,4 +78,4 @@ For a stationary interface, substituting (2) gives
 
 Unlike the mod-9 projection (4), this gate depends on q modulo 27 and k modulo 3. Combined with R05's mod-101 q,k modulo-4 conditions, a residue-complete finite probe requires 108 q classes and 12 k classes. Such a finite grid remains only a search filter, not a proof of the parameter-uniform return.
 
-The higher 3-adic congruences are projections of the same exact carry-mass equality, not independent laws beyond it. The compiled independent verifier is calculation/new_structures/S20/carry3adic.cpp; run g++ -O3 -std=c++20 calculation/new_structures/S20/carry3adic.cpp -o /tmp/carry3adic && /tmp/carry3adic. It checks the rooted B/W words against lat_p12m9.txt and compares a genuine cpp_int reverse-add orbit against an independent LSD-first carry engine at q=20,40,80,160, k=2q, including even- and odd-centre controls.
+The higher 3-adic congruences are projections of the same exact carry-mass equality, not independent laws beyond it. The compiled independent verifier is calculation/digit-carry/charges/clock120-weighted-mod81/carry3adic.cpp; run g++ -O3 -std=c++20 calculation/digit-carry/charges/clock120-weighted-mod81/carry3adic.cpp -o /tmp/carry3adic && /tmp/carry3adic. It checks the rooted B/W words against lat_p12m9.txt and compares a genuine cpp_int reverse-add orbit against an independent LSD-first carry engine at q=20,40,80,160, k=2q, including even- and odd-centre controls.

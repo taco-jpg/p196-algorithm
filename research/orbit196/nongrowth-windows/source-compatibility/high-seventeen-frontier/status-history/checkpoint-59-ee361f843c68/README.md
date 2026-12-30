@@ -1,0 +1,13 @@
+# P196 continuation258 — current v59
+
+P196 UNDECIDED. 7/7 original universalFalse targets remain open; zero global closures. Snapshot directory: reports/research/Direct196Nongrowth/SixSevenFourAndNineHighRefinement. Parent: 4038d854373384028227f77f09a4055b32ec271d. Main301 retains ownership.
+
+New TwoThreeFourFollowingRefinement source74c749/audit997f has full16/16/19 endpoints. Two growth equations with preceding A/E7/10 or8/11 force nextD<=9/11. Nongrowing reflected100/lower00 with D<=9 is impossible; reflected101/lower001 with D<=11 gives D9/U9/R18 和 correlated Q17/18 with every derived carry. Existing baeb28 S4 cases provide these inlets: F16six loses S16four; F16seven/S16four has the exact next branch. Actual24 attachment belongs to386 和 is still in progress. No extra next palindrome guard or older-word premise is used. Complete author131 plus universal240/9implications/225clauses; independent388275/20; native365 request11997. Source-only until compilation, same-object replay 和 full audit are accepted. Earlier830b bare-tactic draft 和 the selected proof-only correction are preserved.
+
+This snapshot physically includes actual3743/audit4289, retaining whole627a 和 the original24 domain. In the existing F11nine/F12fourteen/F13eleven/F14fifteen branch it adds F15<=16 while retaining F15!=9. Supplier7b12 full38 gives SAME S14three when F15>=17. Late actual5bb14/F15!=8 arrived after artifact freeze; its exact remote reproduction49d8 is recorded for the next publication. No claim of native acceptance.
+
+Late peers are now physically included: baeb28 independent535/18, suppliers226/227 independent349/18, nine supplier69eade401/18, actual5bb226569/22. The4,155,588-byte last report is verified from six complete chunks; no direct whole GET.387 continues ca3c/627a review without repeating supplier suites.
+
+Support229–231 complete39-file transferfc2f is included. Their exact SAME-row future restrictions remain source-only; upstream229 actual attachment remains open. Six-module219–222+224/225 native inputced911 is inactive, with all existing source/debit identities retained. Root51 exact native input883ba3 is ready for365.365 reports actualSmall60 review underway; Root370 has not received or adopted that result. Sharp56 remains source-ready after Next48's earlier scoped admission.
+
+The original joint local calculation has254 projected states; it is preserved as computational evidence, separate from the stronger analytic Lean source. Exact sources, inputs, checkers, failed attempts, full reports, reproductions 和 pending obligations are included. Work continues immediately after this checkpoint.

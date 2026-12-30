@@ -31,9 +31,9 @@ For this result, the base trajectory uses `u=v=40001`, so the crude guard `40001
 
 Reproduction from repository root:
 
-`python3 calculation/new_structures/bands/carry-free-splicing-firewall/run.py --steps 20000 --gap 40001`
+`python3 calculation/bands/zero-sectors/reflected-splicing-and-recharge/run.py --steps 20000 --gap 40001`
 
-`python3 calculation/new_structures/bands/carry-free-splicing-firewall/splice.py`
+`python3 calculation/bands/zero-sectors/reflected-splicing-and-recharge/splice.py`
 
 Both tests use only Python 3 and `g++ -std=c++17`, with no external packages; 20,000-step runs generate temporary trace/final files and compare both arithmetic engines byte-for-byte, and output concise checkpoints. Checkpoint data in `checkpoints.json`. No GitHub network access or Lean is required for reproduction.
 

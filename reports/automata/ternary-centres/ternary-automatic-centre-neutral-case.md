@@ -1,12 +1,12 @@
 # Closing the decimal ternary automatic-centre overflow-one case
 
-**PAPER PROOF** using a finite exhaustive lemma, independent big-integer replay, and all-boundary-carry verification. Extends the already committed `Agent13TernaryOverflowObstruction` from nonneutral ternary coefficient tables to **all pairwise-distinct decimal tables**, including those containing `9`. It does not give a decimal Lychrel number or exclude multistep phase-changing centres.
+**PAPER PROOF** using a finite exhaustive lemma, independent big-integer replay, and all-boundary-carry verification. Extends the already committed [`Agent13TernaryOverflowObstruction`](ternary-automatic-centre-overflow-obstruction.md) from nonneutral ternary coefficient tables to **all pairwise-distinct decimal tables**, including those containing `9`. It does not give a decimal Lychrel number or exclude multistep phase-changing centres.
 
 ## Scope and theorem
 
 Let `μ(0)=01, μ(1)=02, μ(2)=00`, `x=lim μ^k(0)`, and let `P` be a palindromic base-10 pair-coefficient word. Suppose an interior length-16 factor of its lower half is an injective coding `a(x_i)` of an arbitrary factor of `x`, where `a_0,a_1,a_2` are pairwise distinct in `[0,18]`. Suppose ordinary reverse-and-add on `val_10(P)` has overflow `γ=1`, and suppose the six output pair coefficients aligned with interior positions `i=5,...,10` are required to be some length-six factor of `x` under an injective target coefficient coding. **These conditions are inconsistent.** Source/target factor shifts are arbitrary, and the literal exterior may be arbitrary as long as these positions stay interior and the stated overflow occurs.
 
-The earlier `Agent13TernaryOverflowObstruction` proves the stronger base-generic statement for all input tables with no neutral coefficient. The new case is exactly the `3·18·17=918` injective decimal coefficient tables containing `9` (the only neutral coefficient). Together, the two results cover all `19·18·17=5814` injective three-coefficient decimal input tables at an overflowing step.
+The earlier [`Agent13TernaryOverflowObstruction`](ternary-automatic-centre-overflow-obstruction.md) proves the stronger base-generic statement for all input tables with no neutral coefficient. The new case is exactly the `3·18·17=918` injective decimal coefficient tables containing `9` (the only neutral coefficient). Together, the two results cover all `19·18·17=5814` injective three-coefficient decimal input tables at an overflowing step.
 
 ## Why a finite core window is enough
 
@@ -25,9 +25,9 @@ The terminating exact factor recurrence is `L_2={00,01,02,10,20}` and, for `n>=3
 Run from repository root, Python 3 standard library only:
 
 ```sh
-python3 calculation/decimal_frontier/ternary_neutral/neutral_proof.py
-python3 calculation/decimal_frontier/ternary_neutral/neutral_independent.py
-python3 calculation/decimal_frontier/ternary_neutral/controls.py
+python3 calculation/obstructions/ternary-substitution/neutral-letter/neutral_proof.py
+python3 calculation/obstructions/ternary-substitution/neutral-letter/neutral_independent.py
+python3 calculation/obstructions/ternary-substitution/neutral-letter/controls.py
 ```
 
 The independent checker derives `L_16` and `L_6` from an actual 65,536-symbol substitution fixed-word prefix, not the primary factor recursion. For each of the 36,720 inputs, it creates a palindromic pair word with overflow one, performs **ordinary Python big-integer base-10 digit extraction and reverse-and-add**, computes the exact next pair word, and independently rejects the same 36,720 cases. The required published positive controls for base 9 (`g=1100011000`, `|B|=61`) and base 13 (`g=1010010000`, `|B|=75,55`) plus the prior all-base nonneutral lemma are run by the `controls.py` script using existing committed source within this repository, with no machine-local data.

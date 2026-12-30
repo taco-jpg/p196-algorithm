@@ -4,7 +4,7 @@
 
 ## Quantified result
 
-Use the repository's physical period-eight, spatial-period-48 root `B_t` (11 entries) and `W_t` (48 entries) in `calculation/new_structures/periodic/spatial-forty-eight-centre-repair/{B.csv,rows.csv}`, least significant coefficient first. Write `U=(10,4,10)`. For arbitrary independent integers `q>=5,k>=34` and `d` in `{-5,4}` define
+Use the repository's physical period-eight, spatial-period-48 root `B_t` (11 entries) and `W_t` (48 entries) in `calculation/boundaries/p8-m48/drifting-centre-and-wall-repair/{B.csv,rows.csv}`, least significant coefficient first. Write `U=(10,4,10)`. For arbitrary independent integers `q>=5,k>=34` and `d` in `{-5,4}` define
 
 ```
 H(q,k,d) = B_0 ++ W_0^q ++ [3,4] ++ U^k ++ [10,4],
@@ -28,6 +28,6 @@ Apply the lemma to W-block insertion (width 48, fixed cut `11+2*48`) and U-block
 
 ## Reproduce and cross-check
 
-At repository root run `bash calculation/new_structures/periodic/spatial-forty-eight-centre-repair/repair72_run.sh`. This compiles `repair72_pump.cpp` and prints zero W, U, and four-corner insertion/carry errors across 73 steps for both heads at base `(5,34)` and multiple additional widths. The independent `repair72_bigint.py` constructs the true **canonical decimal integer** by digit splitting and uses Python arbitrary-precision integers plus decimal-string reversal for every one of 72 real steps, independently checking all root, palindrome, gamma, and 72-step W-coefficient claims for `(q,k)=(5,34),(6,36),(8,36),(10,80),(16,80),(32,160),(64,160),(128,240)`, both d. Output lengths range from 713 to 13,757 initial digits. The two-step coalescence is checked by full-integer equality, not pairword equality.
+At repository root run `bash calculation/boundaries/p8-m48/drifting-centre-and-wall-repair/repair72_run.sh`. This compiles `repair72_pump.cpp` and prints zero W, U, and four-corner insertion/carry errors across 73 steps for both heads at base `(5,34)` and multiple additional widths. The independent `repair72_bigint.py` constructs the true **canonical decimal integer** by digit splitting and uses Python arbitrary-precision integers plus decimal-string reversal for every one of 72 real steps, independently checking all root, palindrome, gamma, and 72-step W-coefficient claims for `(q,k)=(5,34),(6,36),(8,36),(10,80),(16,80),(32,160),(64,160),(128,240)`, both d. Output lengths range from 713 to 13,757 initial digits. The two-step coalescence is checked by full-integer equality, not pairword equality.
 
 **Missing next lemma:** find a phase-indexed U-head *emitter*, not merely this *eraser/reflector*, that replaces the U3 copies consumed in one macro and returns its full seam/carry state. The present theorem does not authorize any positive-time self-return, arbitrary restart from its t72 centre, or inference of nonpalindromicity after t72.

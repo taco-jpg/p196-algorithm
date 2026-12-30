@@ -12,4 +12,4 @@ subgraph of the 36-state gamma0/684-state gamma1 transfer is acyclic.
 This is a connected-excursion bound ONLY: independent later defects
 can cause arbitrarily delayed visible mismatches, as proved separately.
 Scope excludes exterior/centre-reaching defects, multi-step centre return, any decimal certificate, and the orbit of 196.
-Proof: [p12 carry excursion bound](../../../reports/periodic/p12-defects/p12-carry-excursion-bound.md); reproduce: `python3 calculation/decimal_frontier/lattice_kinks/code/k2_component_dag.py`.
+Proof: `reports/periodic/p12-defects/p12-carry-excursion-bound.md`; reproduce: `python3 calculation/boundaries/period12-two-sided-transfer/k2_component_dag.py`.

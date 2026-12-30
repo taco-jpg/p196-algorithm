@@ -56,6 +56,16 @@ class GuardTests(unittest.TestCase):
         paths |= {name.replace('/a/', '/b/', 1) for name in a if '/.github/' in name}
         self.assertFalse(guard.detect(paths))
 
+    def test_canonical_subject_root_has_the_same_guard(self):
+        root = 'research/automata/incoming-widths/source-history/frozen-original/'
+        result = guard.detect(snapshot(root=root))
+        self.assertEqual([(row['root'], row['paths'], row['lean_files'],
+                           row['workflow_files'], row['registry_files']) for row in result],
+                         [(root[:-1], 1000, 100, 3, 1)])
+        with self.assertRaisesRegex(ValueError, '1,000 paths.*100 nested Lean sources'):
+            guard.require_no_nested_snapshot(snapshot(root=root))
+        self.assertFalse(guard.detect(snapshot(root=root, total=999)))
+
     def test_prepublication_index_sees_untracked_and_deleted(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

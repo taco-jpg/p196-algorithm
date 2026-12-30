@@ -6,5 +6,5 @@
 - The rightmost defects lie at x=66n-4 (rotations 0,2) or x=66n-1 (1,3), n=t/88.
 - The junction is thus a growing **two-front wedge**, rather than a closed bounded glider in the tested range; this suggests designing an opposing repair/scattering front.
 - An independent ordinary decimal digit-array reverse/add orbit with k=200,r=1000 matches the conditional interface at all 1701 inspected coefficients for **every one of 705 states** (1,199,205 exact equalities). Final decimal length 16,430.
-- Commands: `python3 calculation/new_structures/bands/heteroclinic-mixed-band-interfaces/heteroclinic.py` and `python3 calculation/new_structures/bands/heteroclinic-mixed-band-interfaces/interface_real_check.py`.
+- Commands: `python3 calculation/boundaries/mixed-periods/period20-period4-junction/heteroclinic.py` and `python3 calculation/boundaries/mixed-periods/period20-period4-junction/interface_real_check.py`.
 - Scope excludes a proof of the observed 88-step speed law at arbitrary n, a rooted global interface cycle, and any base-10 Lychrel number.

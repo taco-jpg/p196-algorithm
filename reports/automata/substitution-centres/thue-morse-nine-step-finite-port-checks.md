@@ -1,6 +1,6 @@
 # Agent X16: nine-step Thue-Morse neutral-port reset and a six-bit centre guard
 
-**COMPUTED, exactly stated finite scope.** Follow-up to the all-width three-step PAPER-PROOF `AgentX16ForcedCarryReset`. This report does not claim a universal nine-step theorem or an infinite decimal Lychrel orbit.
+**COMPUTED, exactly stated finite scope.** Follow-up to the all-width three-step PAPER-PROOF [`AgentX16ForcedCarryReset`](forced-carry-reset.md). This report does not claim a universal nine-step theorem or an infinite decimal Lychrel orbit.
 
 Start in base 10 from the symmetric pairword `P0_i=17-3*u(min(i,n-1-i))`, `u(x)=popcount(x) mod 2`, `n=2k+8`, with integer seed reconstructed by splitting each symmetric coefficient into valid digits. After three steps, PAPER PROOF established the neutral-free `{2,8,14}` interior at t=2 and exactly two neutral 9-ports at t=3. Extending the *genuine* digit-level dynamics to t=9 produces a surprising time-dependent regeneration: many coefficient-9 sites appear in phases t=6,7,8, but the t=9 configuration collapses back to two boundary ports, with at most one extra symmetric *central* pair in the tested range.
 
@@ -12,4 +12,4 @@ The centre guard `s(k) not in {101100,001101}` is itself binary-automatic: the s
 
 **What breaks:** t=9 does NOT yet reproduce the t=3 pairword alphabet or carry interface; only the sparsity/location of the neutral ports returns. The next construction should synthesize a finite-state *two-port return map* on the non-neutral symbols, with the six-bit guard as a selectable regular subfamily; merely repeating the observed nine-step neutral-count pattern would not prove anything infinite.
 
-Reproduce: `python3 calculation/new_structures/automata/substitution-centres/nine-step-reset/neutral_ports_t9.py`. Compact data in `calculation/new_structures/automata/substitution-centres/nine-step-reset/neutral_ports_t9_data.json`. No Lean and no full repo verification (no isolated checkout/toolchain).
+Reproduce: `python3 calculation/automata/morphic-words/thue-morse-carry-ribbon/neutral_ports_t9.py`. Compact data in `calculation/automata/morphic-words/thue-morse-carry-ribbon/neutral_ports_t9_data.json`. No Lean and no full repo verification (no isolated checkout/toolchain).

@@ -12,8 +12,8 @@ By composition the reductions work in arbitrary contexts and for multiple indepe
 **Constructive strict-gain control.** Define symmetric least-significant-first P(k)=[4,18]++[10,12,12]^k++[0]++[12,12,10]^k++[18,4], k>=1. All pair coefficients are even, so the odd-pair rule cannot help. For the outermost coefficient 4 split digits (low,high)=(0,4), for other low-half coefficients p split (min(9,p),p-min(9,p)), and set the central digit 0. This gives a canonical nonpalindrome N(k). The only needed exponent representatives give identical successor frequency mask 830 (seven odd-frequency digits) and edge mask 576742227289321472 (seven odd edges). Thus N(k)+reverse(N(k)) is nonpalindromic for EVERY integer k>=1. This is a universal ONE-STEP family, not a closed orbit.
 
 **Reproduce** from repository root:
-python3 calculation/new_structures/automata/carry-parikh-and-higher-grams/certificate.py
-g++ -std=c++17 -O3 calculation/new_structures/automata/carry-parikh-and-higher-grams/replay.cpp -lgmpxx -lgmp -o /tmp/w29_replay
+python3 calculation/certificates/finite-quotients/carry-spectrum-higher-grams/certificate.py
+g++ -std=c++17 -O3 calculation/certificates/finite-quotients/carry-spectrum-higher-grams/replay.cpp -lgmpxx -lgmp -o /tmp/w29_replay
 /tmp/w29_replay 196 20000
 /tmp/w29_replay 88Z14000 20000
 /tmp/w29_replay --sweep

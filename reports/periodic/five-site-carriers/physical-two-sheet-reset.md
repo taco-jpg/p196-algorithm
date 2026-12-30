@@ -13,7 +13,7 @@ P0 = B0 ++ W0^300 ++ (17,3,14,3,17)^8400
 
 where B0 has 39 coefficients and W0 has 20 (the previously published p8/m20 decimal exterior). This particular integer's true overflow sequence has `gamma_t=1` at even t and `gamma_t=0` at odd t through edge 26,709; at edge 26,710, the expected 1 switches to actual 0. The earlier W30 independent arbitrary-precision/digit-array replay verifies the *entire true number* and *entire true pairword* at all 50,474 states t=0..50,473. Accordingly, every overflow bit used here through t=27,390 is physically realized, not selected in an abstract automaton only.
 
-For the local five-site row r of pair coefficients, the preceding `AgentW30AdaptiveCarryFibre50473` proof/report defines the unique forward/backward cyclic carry fibres `cl,ch` (provided r is not all9) and the two labelled transitions:
+For the local five-site row r of pair coefficients, the preceding [`AgentW30AdaptiveCarryFibre50473`](adaptive-carry-fibre50473.md) proof/report defines the unique forward/backward cyclic carry fibres `cl,ch` (provided r is not all9) and the two labelled transitions:
 
 ```
 F_gamma(r)_i = ((r_i + cl_i) mod 10)
@@ -86,10 +86,10 @@ The same pairword-only C++ propagation visits t=0..85,000 with **at least one od
 ## Reproduce and constructive next direction
 
 ```
-sh calculation/new_structures/periodic/five-site-adaptive-carriers/run_sync.sh
-sh calculation/new_structures/periodic/five-site-adaptive-carriers/run_reset.sh
+sh calculation/automata/carry-fibres/five-site-mirror-carriers/run_sync.sh
+sh calculation/automata/carry-fibres/five-site-mirror-carriers/run_reset.sh
 ```
 
-The first command builds the true-pairword gamma extractor, traverses the exact 1,800-state graph under the actual 60,000-bit gamma prefix, produces/verifies `sync_physical.json`, and independently checks the compact 32-state/680-bit reset and its infinite complement closure lemma's finite hypotheses. The optional second additionally does the 85,000-step parity/front probe (including the first centre loss); it can take longer under heavy shared CPU load. Compact deterministic data are `sync_physical.json` and `front_contacts.json`, and the code is alongside the earlier W30 sources in `calculation/new_structures/periodic/five-site-adaptive-carriers/`.
+The first command builds the true-pairword gamma extractor, traverses the exact 1,800-state graph under the actual 60,000-bit gamma prefix, produces/verifies `sync_physical.json`, and independently checks the compact 32-state/680-bit reset and its infinite complement closure lemma's finite hypotheses. The optional second additionally does the 85,000-step parity/front probe (including the first centre loss); it can take longer under heavy shared CPU load. Compact deterministic data are `sync_physical.json` and `front_contacts.json`, and the code is alongside the earlier W30 sources in `calculation/automata/carry-fibres/five-site-mirror-carriers/`.
 
 The next actual *certificate* target is an absorbing/recharging **outer interface** that keeps a nonempty finite-width representative of the rank-two carrier away from its boundary while supplying a persistent odd coefficient or stronger palindrome-excluding witness. The local automaton now tolerates every real overflow switch and needs just one binary centre-state bit after a real 680-step reset, but neither the external safety witness nor a nondepleting interface has been proved. Nothing here establishes or refutes a base-10 Lychrel number, and no Lean proof is claimed.

@@ -69,7 +69,7 @@ For each geometric radius `R`, choose `n=r=1`, `m=2*R+1`, and observed index `R+
 | `Memory` | Complete parameterized D2 words, exact folds, canonical positive realizations |
 | `Nonlocal` | Full neutral-interval contrast and the all-radius ordinary obstruction |
 
-There are eight modules and 33 fully qualified registered endpoints. The root is `P196.RunLengthDynamics.RunRewrite.Nonlocal`. Each endpoint has an axiom report; only `propext`, `Classical.choice`, and `Quot.sound` occur. The parent verification process additionally replays the registered modules with the repository's official verifier and lean4checker.
+There are eight modules and 33 fully qualified registered endpoints. The root is `P196.DigitCarry.RunDynamics.RunRewrite.Nonlocal`. Each endpoint has an axiom report; only `propext`, `Classical.choice`, and `Quot.sound` occur. The parent verification process additionally replays the registered modules with the repository's official verifier and lean4checker.
 
 ## Remaining source obligations
 

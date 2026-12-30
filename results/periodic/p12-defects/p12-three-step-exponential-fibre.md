@@ -7,8 +7,8 @@ into ONE identical integer after THREE ordinary reverse-and-add steps.
 They remain pairwise distinct through steps 0,1,2; all second-step
 pairwords agree. Each switch has exact first-step lower response (+9,0,-9),
 translated by multiples of nine spatial columns. The carry-reset/period-9
-independence proof is [p12 three step exponential fibre](../../../reports/periodic/p12-defects/p12-three-step-exponential-fibre.md).
+independence proof is `reports/periodic/p12-defects/p12-three-step-exponential-fibre.md`.
 Source, lattice data, primary composition certificate, independent big-int
-checker and exact controls: `calculation/decimal_frontier/lattice_kinks/three_step_fibre/`.
-Reproduce: `python3 calculation/decimal_frontier/lattice_kinks/three_step_fibre/run_checks.py`.
+checker and exact controls: `calculation/dynamics/three-step-carry-fibres/`.
+Reproduce: `python3 calculation/dynamics/three-step-carry-fibres/run_checks.py`.
 No periodic centre, decimal Lychrel number or infinite orbit is claimed.

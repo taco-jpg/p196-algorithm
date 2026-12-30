@@ -5,5 +5,5 @@
 - Changing just `k=1` to `k=3` gives equal entering carries `0/0` and a 4,916-column neutral corridor, preserving 4,978 matched high digits at t=108.
 - Positive seed `Q_3`: exact decimal 20,001 states through t=20000, no palindrome, >=2,151 identical exterior digits per end; independent GMP/full decimal word agreement every step, final length 18,316.
 - Exact 15-offset t=107..109 charge-table data and a base-generic carry firewall identity (PAPER PROOF), but no infinite closed certificate or Lean proof.
-- Reproduce: `bash calculation/new_structures/dynamics/palindrome-shadows/charge-selected-gates/charge_gate_reproduce.sh`.
-- Code/data: `calculation/new_structures/dynamics/palindrome-shadows/charge-selected-gates/charge_gate.py`, `charge_gate.csv`, `independent_offset_gmp.cpp`, `charge_gate_reproduce.sh`; details in [charge selected gate](../../../reports/dynamics/palindrome-shadows/charge-selected-gate.md).
+- Reproduce: `bash calculation/automata/carry-gates/charge-controlled-branching-pump/charge_gate_reproduce.sh`.
+- Code/data: `calculation/automata/carry-gates/charge-controlled-branching-pump/charge_gate.py`, `charge_gate.csv`, `independent_offset_gmp.cpp`, `charge_gate_reproduce.sh`; details in `reports/dynamics/palindrome-shadows/charge-selected-gate.md`.

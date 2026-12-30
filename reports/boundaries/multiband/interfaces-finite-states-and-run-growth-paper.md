@@ -1,7 +1,7 @@
 # REPORT_205 — Interfaces, finite states, and run-length growth
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent205InterfaceGrowth](../../../lean/registry.json), [Agent2SaturatedProfile](../../../lean/registry.json), [CertificateBounds208](../../../lean/registry.json), [CertificateToLychrel](../../../lean/registry.json), [PaperAdjacentModuli](../../../lean/registry.d/PaperAdjacentModuli.json), [PaperAffineRuns](../../../lean/registry.d/PaperAffineRuns.json). See the [statement-level coverage evidence](../../verification/legacy-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent205InterfaceGrowth](../../../lean/registry.json), [Agent2SaturatedProfile](../../../lean/registry.json), [CertificateBounds208](../../../lean/registry.json), [CertificateToLychrel](../../../lean/registry.json), [PaperAdjacentModuli](../../../lean/registry.d/PaperAdjacentModuli.json), [PaperAffineRuns](../../../lean/registry.d/PaperAffineRuns.json). See the [statement-level coverage evidence](../../verification/paper-coverage/legacy-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 Agent #205 · direction 5 · 2026-10-22
@@ -12,7 +12,7 @@ Agent #205 · direction 5 · 2026-10-22
 
 ## Status and relation to the existing framework
 
-**LEAN-VERIFIED** below refers only to the new generic arithmetic module `lean/P196/CyclicInterfaceGuard/CyclicGuards.lean`, compiled with Lean 4.19.0 and audited at its 7 registered endpoints. **THEOREM** identifies a complete written proof. The multi-band, spatial-symmetry, and matrix arguments are written proofs, with Lean formalization remaining outstanding. **IDEA** identifies a proposed use or an unresolved construction task.
+**LEAN-VERIFIED** below refers only to the new generic arithmetic module `lean/P196/Boundaries/CyclicReserves/CyclicGuards.lean`, compiled with Lean 4.19.0 and audited at its 7 registered endpoints. **THEOREM** identifies a complete written proof. The multi-band, spatial-symmetry, and matrix arguments are written proofs, with Lean formalization remaining outstanding. **IDEA** identifies a proposed use or an unresolved construction task.
 
 The inspected repository baseline is commit `c6902ac6c366ce018e68a810f58b400dda07145a`. Existing results already establish the complementary two-band step identity, certificate soundness, two-band width accounting, the upper overflow budget, and six-phase divisibility by 9. The present multi-band theorem extends the charge calculation to arbitrary distinct adjacent six-cycle phases; the new Lean module establishes the converse guard-feasibility direction. Existing results are attributed in the sources section. Strict growth of every run is stronger than what a Lychrel certificate requires: nonnegative gains with at least 1 positive coordinate may suffice once every other checker condition holds.
 
@@ -1296,7 +1296,7 @@ Executed repository verification output:
 [rules] 4824 Lean files, 288 projects, OK
 [changed] against origin/main: 1 new/changed Lean file(s); building 1 module(s); auditing 1 project(s)
 [build] up to 1 Lean file(s) at a time
-✔ [2/2] Built P196.CyclicInterfaceGuard.CyclicGuards
+✔ [2/2] Built P196.Agent205InterfaceGrowth.CyclicGuards
 Build completed successfully.
 [build] OK
 [axioms] 7 endpoints checked
@@ -1344,4 +1344,4 @@ All repository links below are pinned to the inspected baseline. These are sourc
 - [Existing physical overflow budget: CertificateCarryBudget.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/CertificateCarryBudget.lean).
 - [Existing two-band six-phase divisibility and period restrictions: CertificateConsequences.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/CertificateConsequences.lean).
 - [Existing positive symbolic-value growth: SymbolicGrowth.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/CertificateToLychrel/SymbolicGrowth.lean).
-- [New Lean source in this change: CyclicGuards.lean](../../../lean/P196/CyclicInterfaceGuard/CyclicGuards.lean).
+- [New Lean source in this change: CyclicGuards.lean](../../../lean/P196/Boundaries/CyclicReserves/CyclicGuards.lean).

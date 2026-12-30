@@ -99,21 +99,3 @@ class ExactD64bClosingPinTests(unittest.TestCase):
             self.assertIsNone(h.d64b_closing_source_pin(name,target+"x",raw))
             with self.assertRaises(ValueError):
                 h.d64b_closing_source_pin(name,target,raw+b" ")
-
-
-class ExactPrivateProviderTests(unittest.TestCase):
-    def test_exact_provider_and_unchanged_declaration_only(self):
-        old="lean/P196/Legacy/Consumer.lean";new="lean/P196/Subject/Consumer.lean"
-        dep="lean/P196/Legacy/Provider.lean";newdep="lean/P196/Subject/Provider.lean"
-        mapping={"original_prefix":old,"current_prefix":new,"private_module_rebindings":[
-            {"consumer_old_path":old,"consumer_new_path":new,"provider_old":"P196.Legacy.Provider",
-             "provider_new":"P196.Subject.Provider","unchanged_user_declaration":"X.private_decl"}]}
-        ledger={"path_mappings":[mapping,{"original_prefix":dep,"current_prefix":newdep}]}
-        source=b"import P196.Legacy.Provider\n  let n := Lean.mkPrivateNameCore `P196.Legacy.Provider\n    `X.private_decl\n"
-        wanted=source.replace(b"P196.Legacy.Provider",b"P196.Subject.Provider")
-        self.assertEqual(h.rewrite_reviewed_source(source,ledger,mapping),wanted)
-        item=mapping["private_module_rebindings"][0]
-        item["unchanged_user_declaration"]="X.other"
-        with self.assertRaises(ValueError):h.rewrite_reviewed_source(source,ledger,mapping)
-        item["unchanged_user_declaration"]="X.private_decl";item["provider_new"]="P196.Wrong.Provider"
-        with self.assertRaises(ValueError):h.rewrite_reviewed_source(source,ledger,mapping)

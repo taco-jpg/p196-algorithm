@@ -6,6 +6,6 @@
 - Sound one-step rule: `T(P(t,r,C))` has prefix `B_(t+1) ++ W_(t+1)^(r-1)` for **all** palindromic centres `C` and all `r>=1`. Thus `r_t>=k-t` by induction.
 - Each eight-phase `B_t` contains an odd coefficient; a palindrome would have all even pair coefficients, hence none occurs through step H.
 - Length at step t is exactly `78+40k+ceil(t/2)`. The guard may be exhausted after the prescribed finite horizon.
-- Source and independent controls: `calculation/new_structures/bands/guarded-shell-pumping/run_shell.sh` (384 symbolic checks, 3200 real integer controls).
-- Proof / precise non-claim / Lean sketch: [arbitrary finite decimal shell](../../../reports/bands/guarded-shells/arbitrary-finite-decimal-shell.md).
+- Source and independent controls: `calculation/bands/periodic/period8-quotient-shield-pumping/run_shell.sh` (384 symbolic checks, 3200 real integer controls).
+- Proof / precise non-claim / Lean sketch: `reports/bands/guarded-shells/arbitrary-finite-decimal-shell.md`.
 - **Not claimed:** a single integer with infinitely many non-palindromic iterates, or a decimal Lychrel certificate.

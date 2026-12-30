@@ -1,7 +1,7 @@
 # REPORT_201 — bounded template decidability
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent102AffineRuns](../../../lean/registry.json), [Agent105UniformSafeReturn](../../../lean/registry.json), [Agent205InterfaceGrowth](../../../lean/registry.json), [Agent218CertificateAudit](../../../lean/registry.json), [Agent2SaturatedProfile](../../../lean/registry.json), [CertificateBounds208](../../../lean/registry.json). See the [statement-level coverage evidence](../../verification/legacy-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent102AffineRuns](../../../lean/registry.json), [Agent105UniformSafeReturn](../../../lean/registry.json), [Agent205InterfaceGrowth](../../../lean/registry.json), [Agent218CertificateAudit](../../../lean/registry.json), [Agent2SaturatedProfile](../../../lean/registry.json), [CertificateBounds208](../../../lean/registry.json). See the [statement-level coverage evidence](../../verification/paper-coverage/legacy-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 Agent **201**; direction **1**, because \((201-200)\bmod 10=1\).
@@ -560,7 +560,7 @@ ALL CHECKS PASSED (changed files only, against origin/main)
 
 ```python
 #!/usr/bin/env python3
-"""Targeted checks for reports/certificates/bounded-templates/decidability-paper.md; no seed search or existence claim."""
+"""Targeted checks for REPORT_201.md; no seed search or existence claim."""
 
 from itertools import product
 

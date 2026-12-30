@@ -1,6 +1,6 @@
 # N01: a decimal two-lattice orbit with 20,000 verified additions
 
-**COMPUTED; one explicit finite orbit and its shape only.** This is not a proof of infinite palindrome avoidance, a periodic template cycle, or a result about the 196 orbit. No Lean proof is asserted. It is a new constructive decimal mechanism beyond exclusion/census results. The preceding exact all-k 128-edge family and finite 80-state carry edge soundness are in reports/AgentN01LockedTwoBandDiagonal.md and reports/AgentN01TwoBand128StepChain.md.
+**COMPUTED; one explicit finite orbit and its shape only.** This is not a proof of infinite palindrome avoidance, a periodic template cycle, or a result about the 196 orbit. No Lean proof is asserted. It is a new constructive decimal mechanism beyond exclusion/census results. The preceding exact all-k 128-edge family and finite 80-state carry edge soundness are in reports/certificates/counter-pumping/locked-two-band-diagonal.md and reports/periodic/two-band-pumping/two-band128-step-chain.md.
 
 ## Explicit seed
 Use least-significant-first coefficient arrays B (39 entries), W (20 entries), V (48 entries) as given verbatim in replay20k.cpp and reproduce.py, with B corrected to exactly match the initial depth-39 rec0 exterior path in lattice_formats/p8_scc.txt. With k=500 set
@@ -42,11 +42,11 @@ At t=20,000 the 20-band rooted intact run is [39,5494), whereas the 48-band long
 ## Reproduction
 From repository root, with no downloaded external data:
 
-    g++ -O3 -std=c++17 calculation/new_structures/periodic/two-band-diagonal-pumping/replay20k.cpp -o /tmp/n01_replay
+    g++ -O3 -std=c++17 calculation/bands/multiple/synchronized-period20-period48/replay20k.cpp -o /tmp/n01_replay
     /tmp/n01_replay 500 20000
-    g++ -O3 -std=c++17 calculation/new_structures/periodic/two-band-diagonal-pumping/replay_gmp20k.cpp -lgmpxx -lgmp -o /tmp/n01_gmp
+    g++ -O3 -std=c++17 calculation/bands/multiple/synchronized-period20-period48/replay_gmp20k.cpp -lgmpxx -lgmp -o /tmp/n01_gmp
     /tmp/n01_gmp 500 20000
-    g++ -O3 -std=c++17 calculation/new_structures/periodic/two-band-diagonal-pumping/front_probe.cpp -o /tmp/n01_front
+    g++ -O3 -std=c++17 calculation/bands/multiple/synchronized-period20-period48/front_probe.cpp -o /tmp/n01_front
     /tmp/n01_front
 
-The first two print FNV64=3fc9680e7260649, and the final probe prints the nine-row CSV captured verbatim in calculation/new_structures/periodic/two-band-diagonal-pumping/fronts.csv. All computations use deterministic, explicitly defined seed arrays. Local replay completed; repository-wide verify.py was not available, and Lean is not claimed.
+The first two print FNV64=3fc9680e7260649, and the final probe prints the nine-row CSV captured verbatim in calculation/bands/multiple/synchronized-period20-period48/fronts.csv. All computations use deterministic, explicitly defined seed arrays. Local replay completed; repository-wide verify.py was not available, and Lean is not claimed.

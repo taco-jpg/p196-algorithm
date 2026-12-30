@@ -20,7 +20,7 @@ Previous base q=300: independent true decimal digit-vector and GMP mpz_class 20,
 New base q=301: complete direct decimal digit-vector 20,000-step replay has final 22,118 digits, min73 bands, same 10,000 overflow bits, FNV64=2676930820902518277. Separate GMP code in gmp_check.cpp repeats ALL 20,000 steps and independently checks the identical result. Base q=320 actual digit-vector test also has 10,000 overflows and min92 bands, final 22,878 digits and FNV64=6916198416407145479.
 The additional uniform_pairword.cpp independently computes two different ordinary integer sequences q=300 and q=301, forms their complete symmetric pairwords at every t=0..20000, and checks literal equality with the phase-correct inserted word. Every one of 20,001 comparisons passes, not just exterior windows or checksums. Changing one phase coefficient causes a failure at t=0 as a negative control.
 Reproduce from repository root:
-    sh calculation/new_structures/dynamics/backward-fibres-and-carry-erasers/uniform_run.sh
+    sh calculation/dynamics/preimages/two-step-centre-erasers/uniform_run.sh
 The script compiles C++17 sources and GMP, executes the previous W07 base-q=300 inverse/fibre/long-orbit regressions, the new pairword identity and corruption control, and a full independent q=301 GMP replay. No Lean files have been changed, and no Lean verification is asserted.
 
 ## Remaining gap

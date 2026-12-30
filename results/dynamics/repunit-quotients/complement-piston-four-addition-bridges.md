@@ -8,5 +8,5 @@
 - The next exits do not immediately restart either displayed family. Indefinite composition remains UNDECIDED; no decimal Lychrel or Lean claim.
 - Prior Y13 three-addition rigidity and eleven-addition doubling are dependencies, not new results.
 - Report: [AgentX07FourStepBridges](../../../reports/dynamics/repunit-quotients/complement-piston-four-addition-bridges.md).
-- Code/data: `calculation/new_structures/dynamics/repunit-quotients/four-addition-bridges/four_step_bridges.py` and adjacent `.json`.
-- Reproduce: `python3 calculation/new_structures/dynamics/repunit-quotients/four-addition-bridges/four_step_bridges.py`.
+- Code/data: `calculation/dynamics/repunit-renewal/four-step-bridges/four_step_bridges.py` and adjacent `.json`.
+- Reproduce: `python3 calculation/dynamics/repunit-renewal/four-step-bridges/four_step_bridges.py`.

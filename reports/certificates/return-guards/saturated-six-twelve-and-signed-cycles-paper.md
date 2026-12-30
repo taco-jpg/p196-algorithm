@@ -1,7 +1,7 @@
 # REPORT_218 — Return-certificate satisfiability audit
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent218CertificateAudit](../../../lean/registry.json), [Agent2SaturatedProfile](../../../lean/registry.json), [CertificateToLychrel](../../../lean/registry.json), [Core](../../../lean/registry.json), [PaperSaturated612](../../../lean/registry.d/PaperSaturated612.json), [PaperSignedCycleSoundness](../../../lean/registry.d/PaperSignedCycleSoundness.json). See the [statement-level coverage evidence](../../verification/legacy-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent218CertificateAudit](../../../lean/registry.json), [Agent2SaturatedProfile](../../../lean/registry.json), [CertificateToLychrel](../../../lean/registry.json), [Core](../../../lean/registry.json), [PaperSaturated612](../../../lean/registry.d/PaperSaturated612.json), [PaperSignedCycleSoundness](../../../lean/registry.d/PaperSignedCycleSoundness.json). See the [statement-level coverage evidence](../../verification/paper-coverage/legacy-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 Agent #218; direction 8. Source snapshot: `c6902ac6c366ce018e68a810f58b400dda07145a`. Toolchain: Lean 4.19.0, core + Std, without Mathlib.
@@ -319,7 +319,7 @@ d_i=\gamma_i+j_i+j_{1,i}-2,
 \qquad D=\sum_{i<P}d_i,\quad E=\sum_{i<P}e_i.
 \]
 
-**LEAN-VERIFIED:** the four original natural-number lower-bound clauses can be filled iff \(D\ge0\) and \(E\ge0\). This is the exact statement `Agent218.ThresholdFeasibility.thresholdsFit_iff`; the source is `lean/P196/ReturnCertificateAudit/ThresholdFeasibility.lean`.
+**LEAN-VERIFIED:** the four original natural-number lower-bound clauses can be filled iff \(D\ge0\) and \(E\ge0\). This is the exact statement `Agent218.ThresholdFeasibility.thresholdsFit_iff`; the source is `lean/P196/Boundaries/CyclicReserves/ThresholdFeasibility.lean`.
 
 **THEOREM — complete proof.** For one coordinate the constraints are \(\ell_i\ge2\) and \(\ell_{i+1\bmod P}\le\ell_i+d_i\). Summation gives \(D\ge0\). Conversely set \(p_0=0\), \(p_i=\sum_{t<i}d_t\), \(M=2-\min_{0\le i<P}p_i\), and \(\ell_i=M+p_i\). Each threshold is an integer at least 2. Every edge before the last satisfies equality. The last edge satisfies
 

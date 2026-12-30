@@ -1,0 +1,12 @@
+import fs from "node:fs";
+const read=p=>fs.readFileSync(p,"utf8");
+const input=JSON.parse(read("BUILD_INPUT.json"));
+const build=new Function(read("build.js")+"return buildActualPortModule;")();
+const first=build(input),second=build(input);
+if(JSON.stringify(first)!==JSON.stringify(second))throw Error("build repeat differs");
+for(const [key,path]of [["source","Source.lean.txt"],["audit","ImportedAudit.lean.txt"],["metadata","ENDPOINTS.json"]])if(first[key]!==read(path))throw Error("build output differs: "+key);
+const author=new Function(read("author_review.js")+"return review;")();
+const ai=JSON.parse(read("AUTHOR_INPUT.json"));
+const a=JSON.stringify(author(ai),null,2)+"\n",b=JSON.stringify(author(ai),null,2)+"\n";
+if(a!==b||a!==read("AUTHOR_REPORT.json"))throw Error("author outputs differ");
+console.log("Exact existing-proof ports exposure reproduced; Lean execution still required.");

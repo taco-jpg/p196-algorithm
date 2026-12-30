@@ -9,5 +9,5 @@ Their actual ordinary successors have pair words 1 2^(n-1) 1, whose capped middl
 The capped successors differ both as complete run descriptions and as expanded words; no exact deterministic cap quotient exists on all positive integers.
 Both explicit ordinary integers have a palindrome at orbit step 2, proved through the original ordinary-step bridge.
 No undecidability, arbitrary-template exclusion, infinite nonpalindromic orbit or 196 conclusion is claimed.
-Lean: `lean/P196/TemplateCertificates/CapBounds/`; registry: `lean/registry.d/PaperTemplateCaps.json`.
+Lean: `lean/P196/Certificates/Returns/TemplateCaps/`; registry: `lean/registry.d/certificates/returns/template-caps/TemplateCaps.json`.
 Coverage and semantics: [PaperTemplateCaps.md](../../../reports/certificates/bounded-templates/empty-templates-and-independent-run-caps.md).

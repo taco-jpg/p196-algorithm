@@ -6,5 +6,5 @@ For every k>=0, an actual(1010)^k segment has exact length growth2k and total we
 The explicit central-sum formula and both rec2 even initial-length classes400+o+96r, o=0,2, follow.
 No centre-periodicity or exterior-shape premise is needed for the universal cancellation; no actual return or decimal Lychrel number is constructed.
 The source's separately labeled COMPUTED width5 sharpness and odd-start counts are excluded.
-Lean: `lean/P196/CentreGeometry/FourStepSource/` (3 modules;15 endpoints).
-Registry: `lean/registry.d/PaperFourStepCentreSource.json`; details: `reports/digit-carry/conservation/four-step-centre-source-cancellation.md`.
+Lean: `lean/P196/DigitCarry/Centres/FourStepCentreSource/` (3 modules;15 endpoints).
+Registry: `lean/registry.d/digit-carry/centres/four-step-centre-source/FourStepCentreSource.json`; details: `reports/digit-carry/conservation/four-step-centre-source-cancellation.md`.

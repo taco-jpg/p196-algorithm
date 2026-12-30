@@ -2,7 +2,7 @@
 
 ## Source and theorem
 
-This package formalizes the complete mathematical claim in `reports/Agent3ScalarCarryModuli.md` and `results/Agent3ScalarCarryModuli.md`. The data are the eight decimal rec2 coefficient rows of spatial width 48 and overflow word `10101010`, imported directly from the already registered `K1Charges.W2`, `A2`, and `gam`.
+This package formalizes the complete mathematical claim in `reports/digit-carry/covariance/scalar-carry-moduli.md` and `results/digit-carry/covariance/scalar-carry-moduli.md`. The data are the eight decimal rec2 coefficient rows of spatial width 48 and overflow word `10101010`, imported directly from the already registered `K1Charges.W2`, `A2`, and `gam`.
 
 For each row let
 

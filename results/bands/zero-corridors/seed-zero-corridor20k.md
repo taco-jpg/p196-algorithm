@@ -7,6 +7,6 @@
 - Complete per-state traces compared bytewise; independent SHA256 controls in run_checks.sh.
 - Each seed remains nonpalindromic for the same horizon after ANY further central-zero padding (paper lemma).
 - Scope excludes eventual behavior, arbitrary seeds, period closure, an infinite decimal certificate, and 196.
-- Code: calculation/new_structures/bands/zero-wall-collisions/{seed_cones.cpp,gmp_replay.cpp,test_padding.py,run_checks.sh}.
-- Compact data: calculation/new_structures/bands/zero-wall-collisions/checkpoints.csv.
-- Proof argument, limits, exact commands: reports/AgentN12SeedZeroCorridor20k.md.
+- Code: calculation/dynamics/collisions/zero-corridor-defect-birth/{seed_cones.cpp,gmp_replay.cpp,test_padding.py,run_checks.sh}.
+- Compact data: calculation/dynamics/collisions/zero-corridor-defect-birth/checkpoints.csv.
+- Proof argument, limits, exact commands: reports/bands/zero-corridors/seed-zero-corridor20k.md.

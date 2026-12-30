@@ -8,5 +8,5 @@ Five independent decimal digit-array realizations `(m,n)=(40,40),(41,40),(40,41)
 **PAPER PROOF arithmetic:** any 8r-step fixed-junction return that increases both repeated bands by a,b copies must satisfy `r=10a+24b`; the first positive dual-band resonance is **272 steps**, `(a,b)=(1,1)`.
 At t=272 the physical orbit restores both bulk words but differs from the proposed reindexed seed at 3,993 coefficients; at t=480 the fixed junction differs in 391 coefficients. This identifies a regenerating junction as the missing component, **not** a no-go for general two-parameter templates.
 No infinite decimal certificate, claim about 196, or Lean verification is made.
-Reproduce: `g++ -O3 -std=c++17 calculation/new_structures/periodic/two-band-pumping/independent-dual-counter/two_counter.cpp -o /tmp/x20 && /tmp/x20 480`; see report for independent long replays.
-Sources: `calculation/new_structures/periodic/two-band-pumping/independent-dual-counter/{two_counter.cpp,asymmetric20k.cpp,resonance.cpp,spotcheck.py,expected.json}`; [independent dual counter](../../../reports/periodic/two-band-pumping/independent-dual-counter.md).
+Reproduce: `g++ -O3 -std=c++17 calculation/bands/multiple/independent20-48-counters/two_counter.cpp -o /tmp/x20 && /tmp/x20 480`; see report for independent long replays.
+Sources: `calculation/bands/multiple/independent20-48-counters/{two_counter.cpp,asymmetric20k.cpp,resonance.cpp,spotcheck.py,expected.json}`; `reports/periodic/two-band-pumping/independent-dual-counter.md`.

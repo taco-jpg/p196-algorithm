@@ -5,6 +5,6 @@ For EVERY t=0..1016, a_(t+8,0)=a_(t,0) and a_(t+8,136)=10^4 a_(t,136); 1,017 pai
 This isolates a two-coordinate periodic/scaling boundary controller while the three intermediate coefficients carry the nonautonomous junction dynamics.
 The natural fixed 5x5 rational matrix for the whole 8-step update is not supported: five sample vectors have rank 5 modulo 1,000,000,007, and the resulting unique matrix fails at its sixth transition (t=40 to 48). **Redirect:** add a seam/wall-state variable rather than a fixed homogeneous 5x5 map.
 This is not an infinite recurrence: all equalities have the exact finite scope above; no decimal Lychrel certificate.
-Reproduce: `python3 calculation/new_structures/certificates/five-monomial-affine-boundary-cocycle/run_fast.py && python3 calculation/new_structures/certificates/five-monomial-affine-boundary-cocycle/boundary_cocycle.py`.
-Source/data: `calculation/new_structures/certificates/five-monomial-affine-boundary-cocycle/{boundary_cocycle.py,boundary_cocycle_expected.json}`; explanation: [five term affine boundary cocycle](../../../reports/periodic/affine-packets/five-term-affine-boundary-cocycle.md).
+Reproduce: `python3 calculation/certificates/polynomial-packets/affine-five-term-boundary-cocycle/run_fast.py && python3 calculation/certificates/polynomial-packets/affine-five-term-boundary-cocycle/boundary_cocycle.py`.
+Source/data: `calculation/certificates/polynomial-packets/affine-five-term-boundary-cocycle/{boundary_cocycle.py,boundary_cocycle_expected.json}`; explanation: `reports/periodic/affine-packets/five-term-affine-boundary-cocycle.md`.
 No Lean toolchain or repository verifier run; no Lean files changed.

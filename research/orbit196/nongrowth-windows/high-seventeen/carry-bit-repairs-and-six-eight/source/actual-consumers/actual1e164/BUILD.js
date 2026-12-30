@@ -1,0 +1,15 @@
+function build(I){
+const H=new Function(I.hash_helper+";return{utf8,sha256,gitBlob};")(),P=new Function(I.parser+";return{decl};")();
+const pin=s=>{const b=H.utf8(s);return{git_blob:H.gitBlob(b),bytes:b.length,sha256:H.sha256(b)}};
+const p=P.decl(I.parent.source.raw,"theorem "+I.parent.endpoint);
+if(p.header.split(I.sourceOldPal).length!==2||I.parent.audit.raw.split(I.auditOldPal).length!==2)throw Error("Nonunique Pal occurrence");
+const header=p.header.replace("theorem "+I.parent.endpoint,"theorem "+I.endpoint).replace(I.sourceOldPal,I.sourceNewPal);
+const source=I.imports.map(x=>"import "+x).join("\n")+"\n\n/-! SOURCE_ONLY_UNCOMPILED. SAME one-five-two F15ten next-column attachment. -/\n"+I.settings+"\nnamespace "+I.module+"\n\n"+I.donor.literal_helpers+header+" := "+I.proof+"\n\n#print axioms "+I.endpoint+"\nend "+I.module+"\n";
+const oldfq=I.parent.module+"."+I.parent.endpoint,newfq=I.module+"."+I.endpoint;
+const audit=I.parent.audit.raw.replace("import "+I.parent.module+"\n","import "+I.module+"\n").split(oldfq).join(newfq).replace(I.auditOldPal,I.auditNewPal);
+const d=P.decl(source,"theorem "+I.endpoint),a=P.decl(audit,"example");
+if(d.names.length!==24)throw Error("Original24");
+const metadata=JSON.stringify({schema:"p196-one-five-two-ten-next-actual24-endpoints-v1",status:I.status,module:I.module,endpoints:[{name:I.endpoint,arity:24,arguments:d.names,complete_type:"∀ "+d.domain+", "+d.result,expanded_audit_type:a.result}],source:pin(source),audit:pin(audit),dependencies:{parent:I.parent.source.pin,ports:I.ports.source.pin,next:I.next.source.pin,future:I.future.source.pin,older_bound:I.older_bound.pin,frame:I.frame.source.pin,allguards:I.allguards.source.pin},native:0},null,2)+"\n";
+const ledger=JSON.stringify({schema:"p196-one-five-two-ten-next-actual24-ledger-v1",status:I.status,domain:d.domain,same_witnesses:["j","k","m","w","J","K","N","Q","matchedStop"],extra:I.extra,paths:I.paths,applications:[{endpoint:"high_seventeen_one_five_two_small_ports",arity:30,index:13},{endpoint:"ten_zero_nine_ten_ports",arity:25,index:15},{endpoint:"growing_next_bound_of_matched_previous",arity:10,index:15,bound_base:0},{endpoint:"low_one_three_high_small_profiles",arity:23,index:16},{endpoint:"three_growing_ten_small_profiles",arity:21,index:16},{endpoint:"reflected_fifteen_small_guard_impossible",arity:27,index:16},{endpoint:"two_nongrowing_zero_zero_one_bound",arity:15,index:16}],derived_room:"Parent16≤N plus N16⇒Fwidth17⇒F2=F14 contradicts13=2, so16<N internally.",derived_age:"SAME current canonical width bound and L=N+4 give8≤t.",guard_scope:"Only the Q15fifteen branch uses actual S16 low1 to exclude residues2/3. Q15ten uses no residue-two exclusion; full15 yields D16between2and4.",conclusions:"F16six/seven/eight/nine; nonnine impliesK16eight; complete old-port export, next25/23, correlated Q15ten row and full21 retained.",new_actual_premises:[],same_actual_guard_added_as_caller:false,full_parent_retained:true,all_m_phases_retained:true,native:0},null,2)+"\n";
+return Object.fromEntries(Object.entries({source,audit,metadata,ledger}).map(([k,raw])=>[k,{raw,pin:pin(raw)}]));
+}

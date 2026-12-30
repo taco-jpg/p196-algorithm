@@ -2,7 +2,7 @@
 
 ## Source and exact scope
 
-This package converts the complete mathematical proof in [Agent3PairSourceClosure](../../boundaries/centre-flux/pair-source-closure.md), including its finite rec2 arithmetic and the all-width extension. The original computational reference is `calculation/decimal_frontier/lattice_kinks/code/pair_source_closure.py`; the literal rec2 data and cyclic carries are imported from the already verified `PaperCentreBoundaryFlux` and `PaperSpatialWeightsMod198` packages.
+This package converts the complete mathematical proof in [Agent3PairSourceClosure](../../boundaries/centre-flux/pair-source-closure.md), including its finite rec2 arithmetic and the all-width extension. The original computational reference is `calculation/digit-carry/physical-carry-invariants/source-flux/pair_source_closure.py`; the literal rec2 data and cyclic carries are imported from the already verified `PaperCentreBoundaryFlux` and `PaperSpatialWeightsMod198` packages.
 
 There are eight modules and 40 registered endpoints. The main actual-orbit conclusion is the source's necessary restriction
 
@@ -105,7 +105,7 @@ For a genuine return, the frozen physical length theorem derives \(T=192k\) and 
 
 Combining that actual excluded class with the exact rec2 arithmetic gives \(D_0\not\equiv8\). `defect_as_window` identifies the formal difference of charges with the source's literal weighted coefficient-difference sum. `defect_cut_independent` proves exact equality when the cut moves within the frozen exterior. `ordinary_return_defect_exclusion` states the final result using the initial canonical ordinary digit length and that explicit weighted window.
 
-For even initial classes, the proved relaxation is all99 residues and supplies no source-only exclusion. This does not remove the distinct four-step physical restrictions proved in `PaperFourStepCentreSource`: the two-step relaxation deliberately forgets correlations between pairs.
+For even initial classes, the proved relaxation is all99 residues and supplies no source-only exclusion. This does not remove the distinct four-step physical restrictions proved in [`PaperFourStepCentreSource`](four-step-centre-source-cancellation.md): the two-step relaxation deliberately forgets correlations between pairs.
 
 ## Verification and limits
 
@@ -113,4 +113,4 @@ All eight modules compile under Lean4.19.0. Independent `lean4checker` replay pa
 
 The proof covers every mathematical theorem in the source report. The separate random-window controls and numerical192/384/576-step demonstrations are not used to establish the unbounded statements. No periodic centre is constructed, no allowed residue is certified realizable, no unrestricted all-width centre nonexistence is claimed, and no decimal Lychrel instance or all-time ordinary orbit is proved.
 
-Files: `lean/P196/CentreGeometry/PairSourceClosure/`; registry fragment: `lean/registry.d/PaperPairSourceClosure.json`; compact result: [PaperPairSourceClosure](../../../results/digit-carry/conservation/physical-paired-source-closure.md).
+Files: `lean/P196/DigitCarry/Centres/PairSourceClosure/`; registry fragment: `lean/registry.d/digit-carry/centres/pair-source-closure/PairSourceClosure.json`; compact result: [PaperPairSourceClosure](../../../results/digit-carry/conservation/physical-paired-source-closure.md).

@@ -22,5 +22,5 @@ After collision, the centre becomes nonuniform but the outer neutral template su
 ## Reproduction and independent controls
 The new front_check.cpp includes the previously committed replay.cpp implementation (in the same directory), which already independently compares ordinary decimal schoolbook addition and the exact neutral-template recurrence at every full pairword, including nonpalindromicity. front_check.cpp adds an independently evaluated central-run length and cumulative ordinary-digit overflow count, checks the identity at every eligible state, and records the first collision and carry-flip failure.
 A completely separate Python arbitrary-precision-bigint engine independent_front.py reconstructs and adds actual decimal integers by string reversal, checks every coefficient of the full pairword, and validates the front law through collision for m=80,200 (collisions t=187,478); no C++ arithmetic is called. front_expected.json contains the exact observed counters.
-Run from the repo root: sh calculation/new_structures/boundaries/central-overflow-repair/run_front.sh (standard Python3 and C++17).
+Run from the repo root: sh calculation/bands/nested/overflow-clocked-central-front/run_front.sh (standard Python3 and C++17).
 No Lean verification, no infinite decimal Lychrel number, and no assertion about 196 is made.

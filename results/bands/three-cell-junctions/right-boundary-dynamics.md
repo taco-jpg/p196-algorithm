@@ -10,5 +10,5 @@ At even phases for nonempty sources, it is equivalent to the actual tail conditi
 The existing W14 paper gauge mechanism is formalized here: terminal4/13 with preceding1/10 gives the same full next junction component.
 No source equality, returned junction, V-block peeling, finite-width exclusion, or decimal witness follows.
 No new solver or search coverage; the concrete72-phase construction remains unresolved.
-Lean: `lean/P196/MovingWallRegeneration/JunctionTail/`; registry: `lean/registry.d/V3JunctionTail.json`.
+Lean: `lean/P196/Boundaries/V3Junctions/JunctionTail/`; registry: `lean/registry.d/boundaries/v3-junctions/junction-tail/V3JunctionTail.json`.
 Exact premises, W14/N28 attribution, and verification: `reports/bands/three-cell-junctions/right-boundary-dynamics.md`.

@@ -20,10 +20,10 @@ The new actionable target is a centre/interface rule with z(t+period)>=z(t), ide
 
 Reproduce from repository root (C++17, libgmp):
 ```sh
-g++ -O3 -std=c++17 calculation/new_structures/bands/zero-corridors/commuting-budget/hybrid.cpp -o /tmp/x04
-/tmp/x04 calculation/new_structures/bands/decimal-protected-exteriors/rows.txt 300 14000 20000
-g++ -O3 -std=c++17 calculation/new_structures/bands/zero-corridors/commuting-budget/gmp_check.cpp -lgmp -o /tmp/x04g
-/tmp/x04g calculation/new_structures/bands/decimal-protected-exteriors/rows.txt 300 14000 20000 --single
-/tmp/x04g calculation/new_structures/bands/decimal-protected-exteriors/rows.txt 300 14000 2000
+g++ -O3 -std=c++17 calculation/bands/zero-sectors/commuting-corridor-insertions/hybrid.cpp -o /tmp/x04
+/tmp/x04 calculation/dynamics/moving-fronts/defect22-regeneration-pulses/rows.txt 300 14000 20000
+g++ -O3 -std=c++17 calculation/bands/zero-sectors/commuting-corridor-insertions/gmp_check.cpp -lgmp -o /tmp/x04g
+/tmp/x04g calculation/dynamics/moving-fronts/defect22-regeneration-pulses/rows.txt 300 14000 20000 --single
+/tmp/x04g calculation/dynamics/moving-fronts/defect22-regeneration-pulses/rows.txt 300 14000 2000
 ```
 No Lean proof, no claims after step 20,000, and no claim about the 196 orbit.

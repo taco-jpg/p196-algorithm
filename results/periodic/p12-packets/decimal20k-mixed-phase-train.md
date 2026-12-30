@@ -7,6 +7,6 @@ Initial lower-half pair coefficients are the p12/m9 phase-2 exterior block B2 fo
 The main result is an explicit **finite-time** candidate family and four independently checked integer realizations, not an infinite base-10 Lychrel proof and not a certificate cycle. The central packet interiors are nonperiodic and grow; no bounded glider or long-term renormalization rule is claimed.
 
 Reproduce, including a positive short control, an intentionally corrupted-integer negative control, a separate Python built-in-int checker, the 20,000-step GMP replay and a full trace comparison:
-`sh calculation/new_structures/periodic/mixed-phase-packet-trains/run_longtrain.sh`.
+`sh calculation/dynamics/collisions/period12-mixed-phase-trains/run_longtrain.sh`.
 
-Files: `calculation/new_structures/periodic/mixed-phase-packet-trains/{longtrain.cpp,check_longtrain.py,run_longtrain.sh,trace_longtrain.txt}`. Detailed mechanism, seed definition and scope: [decimal20k mixed phase train](../../../reports/periodic/p12-packets/decimal20k-mixed-phase-train.md).
+Files: `calculation/dynamics/collisions/period12-mixed-phase-trains/{longtrain.cpp,check_longtrain.py,run_longtrain.sh,trace_longtrain.txt}`. Detailed mechanism, seed definition and scope: `reports/periodic/p12-packets/decimal20k-mixed-phase-train.md`.

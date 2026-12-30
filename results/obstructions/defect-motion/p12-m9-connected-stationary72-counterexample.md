@@ -10,6 +10,6 @@ Both symmetric pair words yield canonical decimal seeds.
 After 72 ordinary integer reverse-and-add steps both have 818 digits;
 the nonzero successor pair-word difference still begins at index 180.
 
-Reproduce: `python3 calculation/decimal_frontier/lattice_kinks/code/k2_connected72_counterexample.py`.
+Reproduce: `python3 calculation/boundaries/period12-two-sided-transfer/k2_connected72_counterexample.py`.
 Independent schoolbook and big-integer arithmetic agree at all 72 steps.
 Not claimed: minimal width, all-width bounds, a periodic centre, or Lychrel existence.

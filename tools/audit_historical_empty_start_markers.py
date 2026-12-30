@@ -64,24 +64,35 @@ def read(root, name):
     return path.read_bytes()
 
 
-def inspect(name, *, root):
-    if name not in MARKERS:
+def inspect(name, *, root, original_name=None, path_map=None):
+    original_name = name if original_name is None else original_name
+    if original_name not in MARKERS:
+        require(path_map is None, "An unlisted empty marker cannot use a physical path binding")
         return None
-    spec = MARKERS[name]
-    base = spec.get("base", Path(name).parent.parent.as_posix())
-    rel = Path(name).relative_to(base).as_posix()
+    spec = MARKERS[original_name]
+    base = spec.get("base", Path(original_name).parent.parent.as_posix())
+    rel = Path(original_name).relative_to(base).as_posix()
+    manifest_original = base + "/MANIFEST.json"
+    failure_original = base + "/" + spec["failure"]
+    required = {original_name, manifest_original, failure_original}
+    path_map = {key: key for key in required} if path_map is None else path_map
+    require(isinstance(path_map, dict) and set(path_map) == required
+            and all(isinstance(value, str) for value in path_map.values())
+            and len(set(path_map.values())) == len(required)
+            and path_map[original_name] == name,
+            "Historical empty-marker physical binding differs")
     raw = read(root, name)
     require(raw == b"", "Historical interrupted native receipt marker must retain exact empty bytes")
-    manifest_path = base + "/MANIFEST.json"
+    manifest_path = path_map[manifest_original]
     raw_manifest = read(root, manifest_path)
     require(blob(raw_manifest) == spec["manifest"], "Historical empty-marker manifest identity differs")
     manifest = json.loads(raw_manifest)
     entries = manifest if isinstance(manifest, list) else manifest["files"]
-    matching = [r for r in entries if r.get("path", r.get("checkpoint_path")) in {rel, name}]
+    matching = [r for r in entries if r.get("path", r.get("checkpoint_path")) in {rel, original_name}]
     require(len(matching) == 1 and matching[0]["bytes"] == 0
             and matching[0]["sha256"] == EMPTY_SHA256,
             "Historical empty-marker manifest does not bind exact retained bytes")
-    failure_path = base + "/" + spec["failure"]
+    failure_path = path_map[failure_original]
     raw_failure = read(root, failure_path)
     require(blob(raw_failure) == spec["failure_blob"], "Historical startup failure receipt differs")
     failure = json.loads(raw_failure)
@@ -89,7 +100,8 @@ def inspect(name, *, root):
             and ("native_field" not in spec or failure[spec["native_field"]] is False)
             and all(failure.get(k) == v for k, v in spec.get("checks", {}).items()),
             "Historical startup failure scope differs")
-    return {"path": name, "status": "verified-historical-empty-native-receipt-marker",
+    return {"path": name, "original_path": original_name,
+            "status": "verified-historical-empty-native-receipt-marker",
             "bytes": 0, "sha256": EMPTY_SHA256, "manifest": manifest_path,
             "manifest_git_blob_sha1": spec["manifest"], "failure_receipt": failure_path,
             "failure_receipt_git_blob_sha1": spec["failure_blob"],

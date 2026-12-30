@@ -22,7 +22,7 @@ Separately, exhaustive enumeration of all 34,236 valid additional two-site +/-1 
 
 From repository root:
 
-    python3 calculation/decimal_frontier/lattice_kinks/local-perturbation-radius/verify.py
-    python3 calculation/decimal_frontier/lattice_kinks/local-perturbation-radius/independent_check.py
+    python3 calculation/digit-carry/physical-carry-invariants/perturbation-radius/verify.py
+    python3 calculation/digit-carry/physical-carry-invariants/perturbation-radius/independent_check.py
 
 Both scripts recompute the 388/396/398/400 rank hierarchy. The independent checker implements ordinary cyclic decimal digit normalization rather than importing the primary pair-word update, and independently checks all two-site separations and all contiguous triples. Data and code are included in this one non-Lean commit, including the exact lattice, 14 graph potentials, and 400 independent witness tags. No statement about a finite-centre existence or nonexistence, any decimal Lychrel orbit, or the orbit of 196 is claimed. PAPER PROOF, not LEAN-VERIFIED.

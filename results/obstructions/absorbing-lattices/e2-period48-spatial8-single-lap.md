@@ -10,6 +10,6 @@ counts; both methods reproduce the `m=4` control (96 primitive returns among
 14,440 indexed starts). Mandatory b9 `1100011000` and b13 `1010010000`
 full-SCC controls passed. No state or time cap in the completed census.
 Reproduce (nice, checkpointed):
-`bash calculation/decimal_frontier/lattice_formats/code/period48_m8_reproduce.sh /tmp/a11-p48-m8`.
+`bash calculation/periodic/clock01-spatial-cycles/p48_m8_reproduce.sh /tmp/a11-p48-m8`.
 Not claimed: m8 temporal periods longer than 48, other spatial periods,
 root reachability of any other bulk, a centre, or decimal Lychrel existence.

@@ -7,5 +7,5 @@ The independent centre-origin front `C(t)` satisfies `C(t+22)=C(t)-5` for **ever
 The two moving fronts meet at **t=3426** (`R=4434, C=4433`); the predicted right-edge 22-step translation first disagrees with the observed orbit at **t=3428**.
 The pulse expansion thus has two distinct ballistic speeds before collision; its later failure is a concrete *interaction with the centre-origin wave*, not evidence against unrelated glider constructions.
 A separate Python arbitrary-precision three-orbit reverse-and-add replay agrees with **all 801 time rows t=0..800** (first/last defect, changed-pair count, centre front, length).
-Reproduce: `bash calculation/new_structures/periodic/spatial-twenty-gliders/pulse_run.sh`, using `pulse_collision.cpp`, `pulse_check.py`, `pulse_independent.py`, `pulse_keyframes.csv` in that directory.
-Details: [bipolar pulse collision](../../../reports/periodic/spatial-20-gliders/bipolar-pulse-collision.md). Neither perpetual fronts nor an indefinitely maintained exterior is claimed.
+Reproduce: `bash calculation/dynamics/moving-fronts/sheared88-carry-tiles/pulse_run.sh`, using `pulse_collision.cpp`, `pulse_check.py`, `pulse_independent.py`, `pulse_keyframes.csv` in that directory.
+Details: `reports/periodic/spatial-20-gliders/bipolar-pulse-collision.md`. Neither perpetual fronts nor an indefinitely maintained exterior is claimed.

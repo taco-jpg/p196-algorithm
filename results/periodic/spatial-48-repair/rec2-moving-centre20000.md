@@ -5,6 +5,6 @@
 - Stronger digit-array replay: the maximal matched rec2/m48 band is **at least 1,900 coefficients at every step**; length 9,629 -> 19,629.
 - Drifting-centre mechanism: front site 4,811 -> 1,911; centre half-width 4 -> 7,904 (central defect grows, not periodic).
 - First exterior-clock failure occurs at step **33,062**; no assertion of infinite survival or a decimal Lychrel number.
-- Full exact code, 48-site eight-phase data, independent checks, corruption and palindrome controls: `calculation/new_structures/periodic/spatial-forty-eight-centre-repair/`.
-- Reproduce: `bash calculation/new_structures/periodic/spatial-forty-eight-centre-repair/run.sh` (requires g++, GMP/gmpxx, Python3).
-- Details/precise caveats: [rec2 moving centre20000](../../../reports/periodic/spatial-48-repair/rec2-moving-centre20000.md).
+- Full exact code, 48-site eight-phase data, independent checks, corruption and palindrome controls: `calculation/boundaries/p8-m48/drifting-centre-and-wall-repair/`.
+- Reproduce: `bash calculation/boundaries/p8-m48/drifting-centre-and-wall-repair/run.sh` (requires g++, GMP/gmpxx, Python3).
+- Details/precise caveats: `reports/periodic/spatial-48-repair/rec2-moving-centre20000.md`.

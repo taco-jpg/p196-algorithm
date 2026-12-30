@@ -6,5 +6,5 @@ The all-length forward-closure and parity safety conditions reduce to finite gra
 The one-state all-positive DFA is forward-closed but not palindrome-safe; the simple odd-pair DFA is palindrome-safe but not closed (`10 -> 11`).
 In 196's first 20,001 states, 19,998 have an odd mirror-pair coefficient; first failure at step 8, so a moving two-track mismatch witness is needed.
 This is a new *sound format*, not a decimal invariant or an infinite-orbit certificate; no base-10 or 196 Lychrel claim.
-Code and data: `calculation/new_structures/automata/two-track-safety/`; full soundness argument: [folded regular safety](../../../reports/automata/regular-centres/folded-regular-safety.md).
-Reproduce: `bash calculation/new_structures/automata/two-track-safety/reproduce.sh`.
+Code and data: `calculation/automata/folded-invariants/two-track-safety/`; full soundness argument: `reports/automata/regular-centres/folded-regular-safety.md`.
+Reproduce: `bash calculation/automata/folded-invariants/two-track-safety/reproduce.sh`.

@@ -1,7 +1,7 @@
 # AgentS12EvenCentre101Projection
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperPhysical101](../../../lean/registry.d/PaperPhysical101.json). See the [statement-level coverage evidence](../../../reports/verification/paper-statement-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperPhysical101](../../../lean/registry.d/digit-carry/flux/physical101/Physical101.json). See the [statement-level coverage evidence](../../../reports/verification/paper-coverage/source-inventory-and-conversion-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF, modulo-101 structure for every even-centre rooted T* pairword, all q,k. NOT a decimal Lychrel certificate.**
@@ -28,7 +28,7 @@ S12 independently rederives R05's exact physical mod101
 this gives a sound 16-class (q mod4,k mod4) necessary guard.
 Without the *actual physical carries* it provides no no-go.
 
-**Reproduction:** calculation/new_structures/digit-carry/even-centre-mod101-cocycles/mod101_even.py,
+**Reproduction:** calculation/digit-carry/cocycles/even-centre-modular-projection/mod101_even.py,
 with genuine independent native-bigint and digit-vector
 120-step controls at 20 q,k classes. Scope is the all-width
 modular identities, NOT a positive 120-step physical seam return.

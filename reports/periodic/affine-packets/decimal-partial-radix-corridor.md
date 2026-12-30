@@ -24,6 +24,6 @@ At t=175 for qbase=50, the one-copy insertion relation U_t ++ [99]^q ++ W_t is n
 
 Run from repository root:
 
-    bash calculation/new_structures/bands/nine-reservoir-transducer/reproduce_corridor.sh
+    bash calculation/bands/neutral-nine/uniform-finite-horizon-pumping/reproduce_corridor.sh
 
 The one-command runner generates the entire 175-state data JSON in /tmp, checks its SHA-256 76e9c877fa07b580e31e167d74ea8641eb0e54e443ebe1721337ecf204ac2882, executes 174 exact symbolic steps and the seven independent ordinary big-integer controls. The input base-9 source and first sparse-polynomial format are in the immediately preceding N23 commit. No shell checkout was available to run tools/verify.py --changed; standalone controls passed.

@@ -1,7 +1,7 @@
 # Agent9F1PowerClosure
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [F1Semigroup](../../../lean/registry.d/F1Semigroup.json). See the [statement-level coverage evidence](../../../reports/verification/paper-statement-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [F1Semigroup](../../../lean/registry.d/automata/overflow-words/first-coordinate/F1Semigroup.json). See the [statement-level coverage evidence](../../../reports/verification/paper-coverage/source-inventory-and-conversion-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF with exhaustive exact finite-state check.** In base 10, a binary
@@ -15,5 +15,5 @@ the number N(p,G) of accepted necklaces satisfies
 N(p,G) = (1/p) sum_{k | gcd(p,G)} phi(k) A(p/k,G/k);
 primitive necklaces use the same formula with Mobius mu(k) instead of phi(k).
 **COMPUTED.** Independent Burnside engine agrees for every p<=60 and weight G.
-Reproduce: `python3 calculation/decimal_frontier/exterior_census/py/f1_power_closure.py 60`.
+Reproduce: `python3 calculation/periodic/decimal-exteriors/census/py/f1_power_closure.py 60`.
 **Not claimed:** any full exterior B-cycle, absorbing centre or decimal Lychrel number.

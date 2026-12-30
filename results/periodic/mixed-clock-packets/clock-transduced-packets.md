@@ -5,8 +5,8 @@ The exact seven-orbit C++ pairword census for q=220, k=1..8 finds nonlinear onse
 The first genuinely new daughter cell occurs at order-sensitive later times (full table in collision_table.jsonl).
 Independent ordinary Python big integers replay ALL seven 5685-digit k=2 seeds for t=0..1000: no palindromes, full pairwords, p8 exterior phase and overflow clock, both interaction/daughter events.
 The p12 symbols do NOT retain their independent p12 overflow schedule; actual p8 global overflow drives them.
-Code and data: calculation/new_structures/periodic/mixed-clock-packets/counterpropagating-ports/{collision.cpp,independent_bigint.py,collision_table.jsonl}.
-Report and conditional sheared-tile soundness statement: reports/AgentX25ClockTransducedPackets.md.
-Reproduce: g++ -O3 -std=c++17 calculation/new_structures/periodic/mixed-clock-packets/counterpropagating-ports/collision.cpp -o /tmp/x25 && /tmp/x25 220 2200
-Integer replay: python3 calculation/new_structures/periodic/mixed-clock-packets/counterpropagating-ports/independent_bigint.py --q 140 --gap 360 --steps 1000
+Code and data: calculation/dynamics/moving-fronts/mixed-clock-carry-ports/{collision.cpp,independent_bigint.py,collision_table.jsonl}.
+Report and conditional sheared-tile soundness statement: reports/periodic/mixed-clock-packets/clock-transduced-packets.md.
+Reproduce: g++ -O3 -std=c++17 calculation/dynamics/moving-fronts/mixed-clock-carry-ports/collision.cpp -o /tmp/x25 && /tmp/x25 220 2200
+Integer replay: python3 calculation/dynamics/moving-fronts/mixed-clock-carry-ports/independent_bigint.py --q 140 --gap 360 --steps 1000
 Next: construct a 198-step/180-column carry-port recurrence tile, then search for wake-erasing regenerative collisions.

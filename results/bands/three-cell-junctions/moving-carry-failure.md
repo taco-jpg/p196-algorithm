@@ -7,5 +7,5 @@ A separate deterministic RIGHT factorization has no trim2 refund through the nex
 Its later rows and two-tile deficit are conditional RIGHT facts, not whole transitions after14.
 No alternative cap family, moving-cut schedule, unrestricted decimal orbit, or196 is excluded.
 No source-compatible return or decimal Lychrel witness is supplied.
-Lean: `lean/P196/MovingWallRegeneration/MovingCarryFailure/`; three modules and eighteen endpoints.
-Scope: `reports/bands/three-cell-junctions/moving-carry-failure.md`; registry: `lean/registry.d/V3MovingCarryFailure.json`.
+Lean: `lean/P196/Boundaries/V3Junctions/MovingCarryFailure/`; three modules and eighteen endpoints.
+Scope: `reports/bands/three-cell-junctions/moving-carry-failure.md`; registry: `lean/registry.d/boundaries/v3-junctions/moving-carry-failure/V3MovingCarryFailure.json`.

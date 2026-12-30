@@ -7,6 +7,6 @@ The update multipliers are `2` and `b+1`; both follow from literal cyclic `TStep
 For decimal period48, there are 99 classes; their information is exactly ordinary sum mod9 and alternating sum mod11, and every class vanishes on every rec2 row.
 An actual 192-step `1010...` charge return forces `99 | 54Q` and `Q=0 mod11`, reusing the existing multiplier arithmetic.
 Scope: cyclic bulk and independent formal carries only; no physical-correlation classification, finite-centre boundary law, nonlinear invariant, centre-width exclusion, or decimal certificate.
-Lean: `lean/P196/BulkCarryArithmetic/LinearCharges/` (10 modules, 39 registered endpoints).
-Registry: `lean/registry.d/PaperBulkLinearCharges.json`.
+Lean: `lean/P196/Periodic/Bulk/BulkLinearCharges/` (10 modules, 39 registered endpoints).
+Registry: `lean/registry.d/periodic/bulk/bulk-linear-charges/BulkLinearCharges.json`.
 Source and proof map: `reports/digit-carry/charges/universal-cyclic-bulk-linear-charges.md`.

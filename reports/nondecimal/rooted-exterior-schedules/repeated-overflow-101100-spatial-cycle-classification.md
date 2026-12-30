@@ -1,12 +1,12 @@
 # All-period rooted spatial-cycle classification for `(101100)^k`
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperRepeated101100Exterior](../../../lean/registry.d/PaperRepeated101100Exterior.json). See the [statement-level coverage evidence](../../verification/automaton-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperRepeated101100Exterior](../../../lean/registry.d/PaperRepeated101100Exterior.json). See the [statement-level coverage evidence](../../verification/paper-coverage/automaton-family-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF + COMPUTED, exhaustive exact finite relations.** This result
 concerns the position automaton implemented in the repository's
-`calculation/decimal_frontier/lattice_formats/code/bauto3.cpp` (pair
+`calculation/periodic/lattice-search/position-automata/bauto3.cpp` (pair
 coefficients least-significant-first). It does **not** assert that any
 particular integer, especially 196, is a decimal Lychrel number.
 
@@ -22,7 +22,7 @@ integer bases and all temporal multiples `k`, with no graph-size cap.
 
 ## Six-step first-column input, valid for every `k`
 
-The earlier [repeated overflow 101100 root histories](../../../results/nondecimal/rooted-exterior-schedules/repeated-overflow-101100-root-histories.md) proves that the
+The earlier `results/nondecimal/rooted-exterior-schedules/repeated-overflow-101100-root-histories.md` proves that the
 first spatial coefficient word of any time-closed history is exactly a
 six-periodic repetition of the following table. Carries at times 0 and
 3 are arbitrary bits `a,d`, independently for each six-step block.
@@ -78,7 +78,7 @@ length `k` in this finite six-step graph; no such walk exists for
 b5 or b6, irrespective of k. As the first spatial-column restriction
 is necessary for any reachable SCC, all bases except 4 are excluded.
 
-In base 4, [overflow 101100 reachable scc classification](../../../results/nondecimal/rooted-exterior-schedules/overflow-101100-reachable-scc-classification.md) provides an actual
+In base 4, `results/nondecimal/rooted-exterior-schedules/overflow-101100-reachable-scc-classification.md` provides an actual
 reachable self-loop for the primitive six-step word, checked against
 all 957 reachable states. Repeat its six-time trajectory `k` times,
 including the finite root-to-loop path, to produce a rooted cyclic
@@ -91,11 +91,11 @@ This proves the stated all-base, all-k classification.
 Run from the repository root:
 
 ```
-bash calculation/decimal_frontier/lattice_formats/code/reproduce_second_column_transfer.sh /tmp/agent16-second
+bash calculation/digit-carry/rooted-cut-transfers/second_run.sh /tmp/agent16-second
 ```
 
 The script uses only Python 3 standard library, C++17 and the already
-committed `root_graph.cpp`. It executes both exact six-step
+committed `agent16_root_graph.cpp`. It executes both exact six-step
 transfer algorithms for b4/5/6 and all six phases, compares every
 mode-labelled weighted edge, checks directed cycles independently,
 checks the above exact edge-count and b5/b6 edge tables, runs an

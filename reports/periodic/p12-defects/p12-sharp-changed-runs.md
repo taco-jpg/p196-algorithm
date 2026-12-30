@@ -35,7 +35,7 @@ The independent checker does NOT import the primary implementation. It builds it
 Run from the repository root:
 
 ```
-python3 calculation/decimal_frontier/lattice_kinks/sharp_streak/run_checks.py
+python3 calculation/digit-carry/lattice-carry-streaks/run_checks.py
 ```
 
 The one atomic result contains `sharp_streak.py`, `independent_checker.py`, `run_checks.py`, the exact compact `lattice_input.txt` snapshot, `bounds.json`, this proof report, and the <=15-line result note. No third-party packages or network access are required. Terminal control lines include `SHARP_RUN_BOUND_3_5_ALL_WIDTH_PASS`, `INDEPENDENT_BITSET_36_STATE_GRAPH_PASS`, `INDEPENDENT_BIGINT_SHARPNESS_CONTROLS_PASS` and `SHARP_STREAK_FULL_REPRODUCTION_PASS`. The base-9/base-13 mandatory controls are for new exterior censuses, which this is not. This strictly strengthens the one-step no-fully-contiguous-erasure theorem but does not assert any new general no-centre result.

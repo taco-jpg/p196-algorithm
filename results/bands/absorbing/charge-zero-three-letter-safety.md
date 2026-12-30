@@ -7,5 +7,5 @@ The reverse-direction cyclic carry and forward cyclic carry each reset within on
 An actual palindrome has pair-coefficient word consisting entirely of even entries. Therefore **any genuinely protected complete U3 bulk row in S is an all-time nonpalindrome witness**, regardless of outer seam/centre details.
 Scope: this proves *safety conditional on surviving a protected bulk block*, not that one survives forever, nor a complete 120-edge rooted decimal renewal.
 Independent ordinary-bigint/digit-array controls at q=k=20,40,80,160, and exact 120-phase protected-interior checks for all 30 rows at q=20,k=160, pass.
-Reproduce: `python3 calculation/new_structures/bands/charge-zero-three-letter-safety/odd_witness.py`.
+Reproduce: `python3 calculation/digit-carry/carries/charge-zero-odd-safety/odd_witness.py`.
 Missing lemma it supplies to an all-time proof: **phase-independent nonpalindromicity of the protected charge-zero U3 band**; regenerative W9|U3 seam return remains UNDECIDED.

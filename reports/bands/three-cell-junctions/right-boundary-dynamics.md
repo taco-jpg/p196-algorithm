@@ -134,8 +134,8 @@ returning sequence could require terminal 13 even though its successor agrees
 with the terminal-4 representative.
 
 The mathematical erasure mechanism is already the PAPER PROOF in
-`reports/AgentW14LocalCarryGauge20k.md`, with the globally nonneutral version in
-`reports/AgentN28CarryGaugeFunnel.md`. No applicable Lean erasure API was found
+`reports/periodic/packet-erasers/local-carry-gauge20k.md`, with the globally nonneutral version in
+`reports/dynamics/collision-fibres/carry-gauge-funnel.md`. No applicable Lean erasure API was found
 in the audited public sources. This module supplies only the scoped original
 `mwNextJ` formalization needed for these boundary conditions; it does not claim
 discovery of the general gauge mechanism.

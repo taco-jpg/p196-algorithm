@@ -12,7 +12,7 @@ It has 46,078 coefficients. To obtain an explicit positive integer N0, for each 
 
 ## Reproduction and independent arithmetic
 
-`cd calculation/new_structures/periodic/kink-crystals/distributed-three-site`
+`cd calculation/periodic/kink-crystals/spatial3-and-spatial6`
 `g++ -O3 -std=c++17 crystal18.cpp -lgmpxx -lgmp -o crystal18`
 `./crystal18 400 5000 20000`
 

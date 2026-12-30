@@ -1,0 +1,19 @@
+function build(I){
+const H=new Function(I.hash_helper+";return{utf8,sha256,gitBlob};")(),P=new Function(I.parser+";return{decl,prop,compact};")();
+function pin(raw){const b=H.utf8(raw);return{git_blob:H.gitBlob(b),bytes:b.length,sha256:H.sha256(b)};}
+function verify(x){if(x&&typeof x==="object"){if(typeof x.raw==="string"&&x.pin){const p=pin(x.raw);for(const k of["git_blob","bytes","sha256"])if(p[k]!==x.pin[k])throw Error("input identity "+x.pin.git_blob);}else for(const v of Object.values(x))verify(v);}}
+verify({parent:I.parent,generic:I.generic,double:I.double,foundation:I.foundation});
+for(const kind of["source","audit"]){const o=P.prop(I[kind+"OldPal"]),n=P.prop(I[kind+"NewPal"]);if(P.compact(o.right.raw)!==P.compact(n.right.left.raw)||P.compact(n.right.right.raw)!==P.compact(P.prop(I.extra).raw))throw Error("whole parent grouping "+kind);}
+const old=P.decl(I.parent.source.raw,"theorem "+I.parent.endpoint);
+if(old.header.split(I.sourceOldPal).length!==2||I.parent.audit.raw.split(I.auditOldPal).length!==2)throw Error("unique parent implication");
+const header=old.header.replace("theorem "+I.parent.endpoint,"theorem "+I.endpoint).replace(I.sourceOldPal,I.sourceNewPal);
+const source=I.imports.map(x=>"import "+x).join("\n")+"\n\n/-! SOURCE_ONLY_UNCOMPILED. Preserve the complete original24 domain, SAME witnesses and matched stop. On the retained F18four/D19four branch, existing SAME S19/S20 guards and the new exact carry alternatives force D20 at least two, F20 in seven through nine, and U19/R19/Q19/S19 nine/eighteen/seventeen/nine with correlated reflected ports. No new caller, carry, room or guard. -/\n"+I.settings+"\nnamespace "+I.module+"\n\n"+header+" := "+I.proof+"\n#print axioms "+I.endpoint+"\nend "+I.module+"\n";
+const oldfq=I.parent.module+"."+I.parent.endpoint,newfq=I.module+"."+I.endpoint;
+const audit=I.parent.audit.raw.replace("import "+I.parent.module+"\n","import "+I.module+"\n").split(oldfq).join(newfq).replace(I.auditOldPal,I.auditNewPal);
+const d=P.decl(source,"theorem "+I.endpoint),a=P.decl(audit,"example");
+if(d.names.length!==24||d.domain!==old.domain)throw Error("original24 domain");
+const metadata={schema:"p196-seven-four-D4-contraction-actual24-endpoints-v1",status:I.status,module:I.module,endpoints:[{name:I.endpoint,arity:24,arguments:d.names,domain:d.domain,complete_type:"∀ "+d.domain+", "+d.result,expanded_audit_type:a.result}],source:pin(source),audit:pin(audit),dependencies:{parent:I.parent.source.pin,generic:I.generic.source.pin,double:I.double.source.pin},native:0};
+const ledger={schema:"p196-seven-four-D4-contraction-actual24-ledger-v1",original24:d.names,sameWitnesses:["j","k","m","w","J","K","N","Q","matchedStop"],extra:I.extra,paths:I.paths,calls:I.calls,primarySupplierArguments:40,guardArguments:8,room:"Retained27<=N and U=N+1 supply current19/next20 at widthU+3 and bothS guards at widthU+4 internally.",wholeParent:true,noNewCallerPremises:[],noNewFutureGuards:true,freePorts:"Current U19/R19/Q19/S19 and U reflected19/20,R reflected20 remain correlated. No free reflected-afterD/U/R/Q bit is fixed except as derived by actual maps. All original M phases/K20 alternatives remain.",supplierQualifications:{parent:I.parent.authority,generic:I.generic.authority},native:0};
+const inverse={schema:"p196-seven-four-D4-contraction-actual24-inverse-v1",parentSource:I.parent.source.pin,parentAudit:I.parent.audit.pin,source:pin(source),audit:pin(audit),palChange:{sourceOld:I.sourceOldPal,sourceNew:I.sourceNewPal,auditOld:I.auditOldPal,auditNew:I.auditNewPal},proof:I.proof,noPrivateProofCopies:true};
+return Object.fromEntries(Object.entries({source,audit,metadata:JSON.stringify(metadata,null,2)+"\n",ledger:JSON.stringify(ledger,null,2)+"\n",inverse:JSON.stringify(inverse,null,2)+"\n"}).map(([k,raw])=>[k,{raw,pin:pin(raw)}]));
+}

@@ -1,0 +1,20 @@
+function build(I){
+ const H=new Function(I.hash_helper+";return{utf8,sha256,gitBlob};")(),P=new Function(I.parser+";return{decl,prop,compact};")();
+ const pin=raw=>({git_blob:H.gitBlob(H.utf8(raw)),bytes:H.utf8(raw).length,sha256:H.sha256(H.utf8(raw))});
+ function verify(x){if(x&&typeof x==="object"){if(typeof x.raw==="string"&&x.pin){const p=pin(x.raw);for(const k of["git_blob","bytes","sha256"])if(p[k]!==x.pin[k])throw Error("input pin "+x.pin.git_blob);}else for(const v of Object.values(x))verify(v);}}
+ verify({parent:I.parent,generic:I.generic,donor:I.donor,foundation:I.foundation});
+ if(!I.donor.source.raw.includes(I.helpers)||!I.donor.source.raw.includes(I.canonical))throw Error("literal canonical donor");
+ for(const kind of["source","audit"]){const a=P.prop(I[kind+"OldPal"]),b=P.prop(I[kind+"NewPal"]);if(P.compact(a.right.raw)!==P.compact(b.right.left.raw)||P.compact(b.right.right.raw)!==P.compact(P.prop(I.extra).raw))throw Error("whole parent inverse "+kind);}
+ const old=P.decl(I.parent.source.raw,"theorem "+I.parent.endpoint);
+ if(old.header.split(I.sourceOldPal).length!==2||I.parent.audit.raw.split(I.auditOldPal).length!==2)throw Error("unique parent Pal block");
+ const header=old.header.replace("theorem "+I.parent.endpoint,"theorem "+I.endpoint).replace(I.sourceOldPal,I.sourceNewPal);
+ const source=I.imports.map(x=>"import "+x).join("\n")+"\n\n/-! SOURCE_ONLY_UNCOMPILED. Retain the entire original24 parent, SAME witnesses and matched stop. On the retained D19four/F20seven branch, join all four F21 values to the SAME older nongrowing rows and mixed growing M row. Reflected M22 stays free. No caller, guard or room premise is added. -/\n"+I.settings+"\nnamespace "+I.module+"\n\n"+I.helpers+header+" := "+I.proof+"\n#print axioms "+I.endpoint+"\nend "+I.module+"\n";
+ const oldfq=I.parent.module+"."+I.parent.endpoint,newfq=I.module+"."+I.endpoint;
+ const audit=I.parent.audit.raw.replace("import "+I.parent.module+"\n","import "+I.module+"\n").split(oldfq).join(newfq).replace(I.auditOldPal,I.auditNewPal);
+ const d=P.decl(source,"theorem "+I.endpoint),a=P.decl(audit,"example");
+ if(d.names.length!==24||d.domain!==old.domain)throw Error("original24 domain changed");
+ const metadata={schema:"direct196-d4-older-actual24-metadata-v1",status:I.status,module:I.module,endpoints:[{name:I.endpoint,arity:24,arguments:d.names,domain:d.domain,complete_type:"∀ "+d.domain+", "+d.result,expanded_audit_type:a.result}],source:pin(source),audit:pin(audit),dependencies:{parent:I.parent.source.pin,generic:I.generic.source.pin,canonicalDonor:I.donor.source.pin},native:0};
+ const ledger={schema:"direct196-d4-older-actual24-ledger-v1",original24:d.names,sameWitnesses:["j","k","m","w","J","K","N","Q","matchedStop"],paths:I.paths,extra:I.extra,calls:I.calls,primarySupplierArguments:36,newCarryBoundArguments:15,guardIndices:[],room:"Retained27<=N supplies21<N and21<N+1; numeric width upper bound plus current canonical width supplies8<=t.",literalCanonicalHelpers:I.donor.privateNames,literalCanonicalSetup:I.canonical,canonicalDonor:I.donor.authority,wholeParent:true,newCallerPremises:[],newGuardPremises:[],freePorts:"M reflected22 stays free; all four F/K/J/C/B rows retain correlated reflected22 bits; mixed lowerM21zero and previous/current M reflected one remain distinct.",supplierQualifications:{parent:I.parent.authority,generic:I.generic.authority},native:0};
+ const inverse={schema:"direct196-d4-older-actual24-inverse-v1",parentSource:I.parent.source.pin,parentAudit:I.parent.audit.pin,source:pin(source),audit:pin(audit),palChange:{sourceOld:I.sourceOldPal,sourceNew:I.sourceNewPal,auditOld:I.auditOldPal,auditNew:I.auditNewPal},proof:I.proof,literalPrivateHelpers:I.helpers,literalCanonicalSetup:I.canonical,canonicalDonor:I.donor.source.pin};
+ return Object.fromEntries(Object.entries({source,audit,metadata:JSON.stringify(metadata,null,2)+"\n",ledger:JSON.stringify(ledger,null,2)+"\n",inverse:JSON.stringify(inverse,null,2)+"\n"}).map(([k,raw])=>[k,{raw,pin:pin(raw)}]));
+}

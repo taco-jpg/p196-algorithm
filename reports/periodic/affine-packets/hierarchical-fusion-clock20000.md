@@ -12,7 +12,7 @@ Store all digit coefficient words least-significant first. The six symbolic pack
 
 `0, q, q+R, q+R+4, q+2R+4, 2q+2R+4`.
 
-They pair under reflection about the top numeral exponent because each mirror pair of bases sums to `B=2q+2R+4`. Initially, the nonempty packet rows are `P0=[5,7]`, `P1=[7,3]`, `P2=[8,7]`, and `P5=[8,8]`; the other rows are empty. For every state with a canonical aggregate, local packet `P_i` updates via a base-10 digit carry normalization of the sum of itself and the reverse of packet `P_(5-i)` about the high packet's local leading exponent `h`. The four exteriors are held apart by the variable gaps; central packets P2/P3 are deliberately allowed to overlap while their aggregate decimal coefficients stay below 10, precisely as proved in [transparent overlap format](../../certificates/affine-words/transparent-overlap-format.md).
+They pair under reflection about the top numeral exponent because each mirror pair of bases sums to `B=2q+2R+4`. Initially, the nonempty packet rows are `P0=[5,7]`, `P1=[7,3]`, `P2=[8,7]`, and `P5=[8,8]`; the other rows are empty. For every state with a canonical aggregate, local packet `P_i` updates via a base-10 digit carry normalization of the sum of itself and the reverse of packet `P_(5-i)` about the high packet's local leading exponent `h`. The four exteriors are held apart by the variable gaps; central packets P2/P3 are deliberately allowed to overlap while their aggregate decimal coefficients stay below 10, precisely as proved in `reports/certificates/affine-words/transparent-overlap-format.md`.
 
 At t=13, normalize the sum of P2 (base q+R) and P3 (base q+R+4) into ONE canonical centre packet C anchored at q+R. The six-sheet representation becomes the symmetric five-sheet arrangement
 
@@ -73,7 +73,7 @@ For independent tests, `hierarchical_fusion_replay.cpp` builds the **entire ordi
 - R110 q12040: `5249565364949052768`;
 - R165 q11971: `10506554422228640177`.
 
-Thus there are 60,003 explicitly replayed nonpalindromic decimal states, plus the universal exact packet/shield statement for these three infinite *parameter* families up to a finite horizon. The stored compact checkpoint traces (not 60,003 giant numerals) can be reproduced by `bash calculation/new_structures/periodic/affine-packets/hierarchical-fusion/reproduce_clocked.sh`, requiring g++ and standard tools. This script tests each clocked case, its universal shield, all whole-digit arithmetic, and the clock scan. No Lean files were touched. The repository-wide Lean verifier was unavailable locally; this is not a Lean-verification claim.
+Thus there are 60,003 explicitly replayed nonpalindromic decimal states, plus the universal exact packet/shield statement for these three infinite *parameter* families up to a finite horizon. The stored compact checkpoint traces (not 60,003 giant numerals) can be reproduced by `bash calculation/certificates/polynomial-packets/affine-fusion-hierarchy/two-stage-clock/reproduce_clocked.sh`, requiring g++ and standard tools. This script tests each clocked case, its universal shield, all whole-digit arithmetic, and the clock scan. No Lean files were touched. The repository-wide Lean verifier was unavailable locally; this is not a Lean-verification claim.
 
 ## 4. The specific missing infinite condition
 

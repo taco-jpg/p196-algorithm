@@ -47,12 +47,12 @@ At t=8,88,272,480, the actual `(A,W,V)` phase-0 bulk words all return, consisten
 From the repository root (all sources are C++17 standard library except Python 3 for the optional independent short check):
 
 ```sh
-g++ -O3 -std=c++17 calculation/new_structures/periodic/two-band-pumping/independent-dual-counter/two_counter.cpp -o /tmp/x20
+g++ -O3 -std=c++17 calculation/bands/multiple/independent20-48-counters/two_counter.cpp -o /tmp/x20
 /tmp/x20 480
-g++ -O3 -std=c++17 calculation/new_structures/periodic/two-band-pumping/independent-dual-counter/resonance.cpp -o /tmp/x20_res
+g++ -O3 -std=c++17 calculation/bands/multiple/independent20-48-counters/resonance.cpp -o /tmp/x20_res
 /tmp/x20_res
-python3 calculation/new_structures/periodic/two-band-pumping/independent-dual-counter/spotcheck.py
-g++ -O3 -std=c++17 calculation/new_structures/periodic/two-band-pumping/independent-dual-counter/asymmetric20k.cpp -o /tmp/x20_big
+python3 calculation/bands/multiple/independent20-48-counters/spotcheck.py
+g++ -O3 -std=c++17 calculation/bands/multiple/independent20-48-counters/asymmetric20k.cpp -o /tmp/x20_big
 /tmp/x20_big 427 509 20000
 /tmp/x20_big 509 427 20000
 ```

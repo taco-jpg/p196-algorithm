@@ -1,7 +1,7 @@
 # Agent-14: a no-go for physically aligned complement-twisted centre returns
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [K1Finite](../../../lean/registry.d/K1Finite.json), [PaperCarryCentralizer](../../../lean/registry.d/PaperCarryCentralizer.json). See the [statement-level coverage evidence](../../verification/automaton-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [K1Finite](../../../lean/registry.d/K1Finite.json), [PaperCarryCentralizer](../../../lean/registry.d/PaperCarryCentralizer.json). See the [statement-level coverage evidence](../../verification/paper-coverage/automaton-family-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF.** Scope: precisely the four stored reachable base-10 absorbing
@@ -51,10 +51,10 @@ worth testing, but none is aligned to the moving decimal centre here.
 
 Reproduce from the repository root:
 
-    python3 calculation/decimal_frontier/lattice_kinks/code/complement_twist.py
+    python3 calculation/digit-carry/carry-perturbations/charge-and-parity/complement_twist.py
 
-Input: `calculation/decimal_frontier/lattice_formats/p8_scc.txt` and
-`calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt`. The
+Input: `calculation/periodic/lattice-formats/p8_scc.txt` and
+`calculation/boundaries/periodic-lattice-centres/data/lat_p12m9.txt`. The
 script checks exact stored SCC words and the general complement/carry
 identity for bases 2..32. No new exterior census or Lean file is claimed.
 No base-10 nonpalindromic infinite orbit, impossibility of a finite

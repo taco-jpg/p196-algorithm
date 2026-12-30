@@ -35,11 +35,11 @@ The format accepts only finite affine strips with nondecreasing slopes/intercept
 
 Run from the repository root:
 
-    python3 -m py_compile calculation/new_structures/certificates/affine-sheets/affine_sheet.py
-    python3 calculation/new_structures/certificates/affine-sheets/affine_sheet.py --self-test --control-b9 --replay 20000
+    python3 -m py_compile calculation/certificates/spacetime/affine-strips/affine_sheet.py
+    python3 calculation/certificates/spacetime/affine-strips/affine_sheet.py --self-test --control-b9 --replay 20000
 
 The script reads the existing in-repository b9 controls from
-calculation/decimal_frontier/lattice_formats/cert_b9_rec0.json and cert_b9_rec1.json; it does NOT duplicate their contents. It derives ordinary normalized digit lists for 3 cycle lengths at every phase from B_t and w_t, independently obtains their integer addition carry words, and infers a stationary cut at index 62 with exactly G=4 new digits/carries inserted per T=10 steps. Both undergo the exact finite arithmetic checker and independent full-digit, ordinary-addition replay, checking the complete predicted digit word and nonpalindromicity at EVERY step.
+calculation/periodic/lattice-formats/cert_b9_rec0.json and cert_b9_rec1.json; it does NOT duplicate their contents. It derives ordinary normalized digit lists for 3 cycle lengths at every phase from B_t and w_t, independently obtains their integer addition carry words, and infers a stationary cut at index 62 with exactly G=4 new digits/carries inserted per T=10 steps. Both undergo the exact finite arithmetic checker and independent full-digit, ordinary-addition replay, checking the complete predicted digit word and nonpalindromicity at EVERY step.
 
 | Published control | Q | M | q values | exact local digit equations | independent full-digit replay | final digits |
 | --- | ---: | ---: | ---: | ---: | --- | ---: |

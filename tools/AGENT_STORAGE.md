@@ -101,7 +101,7 @@ inspect a specific checkpoint, select its directory in just the worker
 that needs it.
 
 ```sh
-git -C worker-a sparse-checkout add '/research/checkpoints/13b-canonical-main-integration01/'
+git -C worker-a sparse-checkout add '/research/orbit196/nongrowth-windows/source-history/actual-ancestry-and-growing-word-restrictions/'
 ```
 
 Use a complete checkout for the [publication checks](README.md). With

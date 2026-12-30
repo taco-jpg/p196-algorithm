@@ -27,7 +27,7 @@ The first position starts from `(L,H,y)=((0,0),(0,1),1)` and requires
 predicate is `l0+h0=l1+h1=1` and `y=(b-1)l1`.
 
 The one-carry invariant (proved fully for all `b>=2` by the two strict
-inequalities in [period two overflow 01 odd base obstruction](period-two-overflow-01-odd-base-obstruction.md)) says the first column
+inequalities in `reports/nondecimal/period-two-exteriors/period-two-overflow-01-odd-base-obstruction.md`) says the first column
 has `a+e=1`, and every successor of a state with `l0+l1=1` also has
 `a+e=1`. Thus the root is the only reachable `L=(0,0)` state and
 `L=(1,1)` is never reachable. Every later state has one of exactly two
@@ -54,16 +54,16 @@ actual `c0,c1`. Conversely, each emitted edge passes all original exact
 column equations and thus is a legal edge. Breadth-first traversal of
 this graph finds an accepting state iff a neutral exterior B-cycle exists
 for this overflow word at some width, by the exact position-automaton
-acceptance correspondence stated in `calculation/decimal_frontier/exterior_census/EXTERIOR.md`.
+acceptance correspondence stated in `calculation/periodic/decimal-exteriors/census/EXTERIOR.md`.
 A direct-address visitation array of `16b` bits/bytes and a queue of at
 most `8b+1` states makes the entire decision finite and linear in b.
 
 ## Reproduction and safeguards
 
-`calculation/decimal_frontier/lattice_formats/code/period2_overflow01_even_fast.cpp`
+`calculation/periodic/clock01-root-families/g01_even_fast.cpp`
 is the executable exact affine BFS, with an append-only base-by-base CSV
 checkpoint to resume a census without repeating completed bases.
-`c++ -O3 -std=c++17 period2_overflow01_even_fast.cpp -o /tmp/a10g01`;
+`c++ -O3 -std=c++17 agent10_g01_even_fast.cpp -o /tmp/a10g01`;
 `/tmp/a10g01 2 10000 /tmp/a10-g01.csv`.
 The independent generic position automaton agrees on all 299 bases
 `b=2..300`: visited-state counts and first accepting widths match exactly.

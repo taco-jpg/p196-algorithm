@@ -1,7 +1,7 @@
 # REPORT_214 — Periodic bands of spatial periods 1–4
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent1PeriodicPhaseCatalog](../../../lean/registry.json), [Agent1PeriodicReturnClock](../../../lean/registry.json), [PaperBulkExamples](../../../lean/registry.d/PaperBulkExamples.json), [PaperBulkFixedPoints](../../../lean/registry.d/PaperBulkFixedPoints.json), [PaperForcedOverflow](../../../lean/registry.d/PaperForcedOverflow.json), [PaperLowCenters](../../../lean/registry.d/PaperLowCenters.json). See the [statement-level coverage evidence](../../verification/legacy-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent1PeriodicPhaseCatalog](../../../lean/registry.json), [Agent1PeriodicReturnClock](../../../lean/registry.json), [PaperBulkExamples](../../../lean/registry.d/PaperBulkExamples.json), [PaperBulkFixedPoints](../../../lean/registry.d/PaperBulkFixedPoints.json), [PaperForcedOverflow](../../../lean/registry.d/PaperForcedOverflow.json), [PaperLowCenters](../../../lean/registry.d/PaperLowCenters.json). See the [statement-level coverage evidence](../../verification/paper-coverage/legacy-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 Agent: **214**. Direction: **4**. Date: **2026-10-22**.
@@ -18,12 +18,12 @@ Repository base inspected: `c6902ac6c366ce018e68a810f58b400dda07145a`.
 
 **LEAN-VERIFIED — existing repository results, cited rather than rebuilt here.** The repository already provides stable repeated-block normalization and exact period-4 quotient bookkeeping. Relevant inspected sources are:
 
-- [`Agent1PeriodicDigits.lean`](../../../lean/P196/Foundations/PeriodicQuotient/Normalization/DigitDecomposition.lean): `normalize_periodicWord`, `scan_carry_stable`.
-- [`Agent1PeriodicPhase.lean`](../../../lean/P196/Foundations/PeriodicQuotient/PhaseDynamics/PeriodFourUpdate.lean): `terminalCarry_eq_of_nonNine`, `rawPeriod_eq_phaseImage`.
-- [`Agent1PeriodicQuotient.lean`](../../../lean/P196/Foundations/PeriodicQuotient/Stripping/WholePeriodQuotient.lean): `quotient_step_bounded`, `quotient_width_balance`.
-- [`Agent1PeriodicPhaseCatalog.lean`](../../../lean/P196/PeriodicReturnFamilies/PhaseCatalog/PeriodicPhaseCatalog.lean): the retained 59-phase, 124-labelled-edge catalog. Its coverage requires initial catalog membership; its domain excludes arbitrary period-4 blocks.
+- [`Agent1PeriodicDigits.lean`](../../../lean/P196/Foundations/Agent1PeriodicDigits.lean): `normalize_periodicWord`, `scan_carry_stable`.
+- [`Agent1PeriodicPhase.lean`](../../../lean/P196/Foundations/Agent1PeriodicPhase.lean): `terminalCarry_eq_of_nonNine`, `rawPeriod_eq_phaseImage`.
+- [`Agent1PeriodicQuotient.lean`](../../../lean/P196/Foundations/Agent1PeriodicQuotient.lean): `quotient_step_bounded`, `quotient_width_balance`.
+- [`Agent1PeriodicPhaseCatalog.lean`](../../../lean/P196/Periodic/PeriodFour/GraphModels/PhaseCatalog.lean): the retained 59-phase, 124-labelled-edge catalog. Its coverage requires initial catalog membership; its domain excludes arbitrary period-4 blocks.
 - [`persist_exterior_bulk_collapse.lean`](../../../lean/P196/Drafts/Research/persist_exterior_bulk_collapse.lean): the specific alternating 13/14 collapse to 9, which is a special case of Section 4.
-- [`Agent112TwoPhaseObstruction`](../../../lean/P196/Drafts/PeriodicStrips/TwoPhaseObstruction): temporal alternation of constant bands 6 and 12 at a fixed cut. Its hypotheses differ from the spatial-period-2 statement below.
+- [`Agent112TwoPhaseObstruction`](../../../lean/P196/Drafts/Agent112TwoPhaseObstruction): temporal alternation of constant bands 6 and 12 at a fixed cut. Its hypotheses differ from the spatial-period-2 statement below.
 
 **IDEA — verification status:** New Lean modules submitted: **0**. The new results carry the label **THEOREM** because complete mathematical proofs are supplied. Numerical checks validate formulas and displayed examples; the proofs establish the general statements. The existing Lean definitions establish context, without a claim that the new theorems were checked by Lean.
 
@@ -532,7 +532,7 @@ m\ge \left\lceil\frac{8|w|g}{3}\right\rceil.
 
 **IDEA — remaining scope:** The general mixed-clock recurrence classification for periods 3 and 4 remains open in this report. The forced-overflow classification in Section 5 supplies exact algebraic information, but its cycles alone cannot meet the finite-word clock requirement. The strongest unconditional construction obstruction obtained here is Section 4.3.
 
-**LEAN-VERIFIED — comparison with prior accounting:** For the existing exact period-4 quotient-return setting, the repository's [`quotient_return_clock_gain`](../../../lean/P196/PeriodicReturnFamilies/ReturnClock/PeriodicReturnClock.lean) already supplies the stronger bound \(m\ge16g\). The elementary bound above extends immediately to period 3; the existing period-4 accounting remains stronger.
+**LEAN-VERIFIED — comparison with prior accounting:** For the existing exact period-4 quotient-return setting, the repository's [`quotient_return_clock_gain`](../../../lean/P196/Periodic/PeriodFour/ReturnBounds/ReturnClock.lean) already supplies the stronger bound \(m\ge16g\). The elementary bound above extends immediately to period 3; the existing period-4 accounting remains stronger.
 
 ## 8. IDEA — reproducible numerical validation
 

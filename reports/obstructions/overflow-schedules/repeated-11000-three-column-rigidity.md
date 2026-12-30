@@ -1,7 +1,7 @@
 # All-repetition three-column decimal exterior rigidity
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperAdjacentCounts](../../../lean/registry.d/PaperAdjacentCounts.json). See the [statement-level coverage evidence](../../verification/automaton-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperAdjacentCounts](../../../lean/registry.d/PaperAdjacentCounts.json). See the [statement-level coverage evidence](../../verification/paper-coverage/automaton-family-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF** (conditional only on the elementary position-column recurrence stated below), with **COMPUTED** exhaustive finite transfer tables. This does **not** give a base-10 reverse-and-add certificate.
@@ -19,7 +19,7 @@ Fix an arbitrary integer `k >= 1`, base `b=10`, and **time-rooted** overflow wor
  Y_next[t] = ((x_t+c_t) mod 10), at times g_t=1.
 ```
 
-These formulas are exactly the `transitions` equations of `calculation/decimal_frontier/lattice_formats/code/bauto3.cpp`; all coefficients generated in the checked tables lie in `[0,18]`.
+These formulas are exactly the `transitions` equations of `calculation/periodic/lattice-search/position-automata/bauto3.cpp`; all coefficients generated in the checked tables lie in `[0,18]`.
 
 ## Exhaustive five-time-step transfer enumeration (finite lemma)
 
@@ -42,10 +42,10 @@ This does **not** imply those three-column prefixes extend to a fourth column, r
 From the repository root:
 
 ```
-python3 calculation/decimal_frontier/threecol_allk/block_graph.py
-c++ -O2 -std=c++17 calculation/decimal_frontier/threecol_allk/independent_whole_period.cpp -o /tmp/p196_threecol_independent
+python3 calculation/digit-carry/overflow11000/three-columns/block_graph.py
+c++ -O2 -std=c++17 calculation/digit-carry/overflow11000/three-columns/independent_whole_period.cpp -o /tmp/p196_threecol_independent
 /tmp/p196_threecol_independent 8
-c++ -O2 -std=c++17 calculation/decimal_frontier/threecol_allk/full_scc_controls.cpp -o /tmp/p196_threecol_full_controls
+c++ -O2 -std=c++17 calculation/digit-carry/overflow11000/three-columns/full_scc_controls.cpp -o /tmp/p196_threecol_full_controls
 /tmp/p196_threecol_full_controls
 ```
 

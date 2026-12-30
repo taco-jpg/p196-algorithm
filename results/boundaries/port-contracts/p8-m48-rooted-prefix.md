@@ -8,4 +8,4 @@ The transfer state set stabilizes after one 48-coefficient band, so induction co
 
 **Scope:** all-width one-step rooted-prefix contract only. The canonical symmetric growing-centre realization, full template return, all-time guard, and decimal Lychrel certificate remain UNDECIDED.
 
-Reproduce: python3 calculation/new_structures/boundaries/period-eight-spatial48-rooted-port-contract/port_contract.py. Inputs: calculation/new_structures/boundaries/period-eight-spatial48-rooted-port-contract/p8m48_inputs.json.
+Reproduce: python3 calculation/boundaries/p8-m48/all-width-seam-carries/port_contract.py. Inputs: calculation/boundaries/p8-m48/all-width-seam-carries/p8m48_inputs.json.

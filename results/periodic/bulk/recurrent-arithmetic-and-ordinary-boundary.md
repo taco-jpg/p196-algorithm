@@ -9,5 +9,5 @@ The least labeled and complementary-pair periods are exactly the `+1` and `±1` 
 All labeled returns are multiples of the least order; bulk exists iff `b-1` is not a power of two.
 Exact alphabets/periods cover bases 2,10,11,17,20,26 and all power-of-two bases; decimal all-time restrictions are explicit.
 Scope: scalar bulk compatibility and necessary ordinary band-return conditions; no finite integer return or decimal Lychrel existence is inferred.
-Lean: `lean/P196/BulkCarryArithmetic/Arithmetic/` (8 modules, 44 registered endpoints).
-Registry: `lean/registry.d/PaperBulkArithmetic.json`; details: `reports/periodic/bulk/recurrent-arithmetic-and-ordinary-boundary.md`.
+Lean: `lean/P196/Periodic/Bulk/BulkArithmetic/` (8 modules, 44 registered endpoints).
+Registry: `lean/registry.d/periodic/bulk/bulk-arithmetic/BulkArithmetic.json`; details: `reports/periodic/bulk/recurrent-arithmetic-and-ordinary-boundary.md`.

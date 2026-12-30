@@ -8,5 +8,5 @@ The physical mass theorem, divisor transport, and 196 residue exclusion are impo
 Three modules /10 endpoints compiled and passed official kernel replay with standard axioms.
 This excludes the specific N152 route to196; decimal Lychrel existence and the196 conjecture remain unresolved.
 No accepted seam, new numerical invocation, or unchanged input rerun is supplied.
-Sources: `lean/P196/SeamPeriod152/SeedOrbitDisjointness/`; registry: `lean/registry.d/N152SeedReachability.json`.
+Sources: `lean/P196/Boundaries/Seam152/SeedReachability/`; registry: `lean/registry.d/boundaries/seam152/seed-reachability/N152SeedReachability.json`.
 Full argument and attribution: `reports/boundaries/seam-period-152/seed-disjointness-from-orbit196.md`.

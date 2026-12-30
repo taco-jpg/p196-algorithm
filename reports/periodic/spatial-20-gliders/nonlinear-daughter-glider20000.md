@@ -1,6 +1,6 @@
 # Agent W01: a phase-locked nonlinear daughter glider survives two-pulse scattering
 
-**COMPUTED**, finite decimal reverse-and-add statement only. A new **interaction-only** moving defect is extracted from four exact 24,000-digit seeds (A clean, B patch X, C patch Y, D both) and checked for steps 0..20,000. This is *not* a decimal Lychrel certificate, proof about 196, or infinite scattering law. Initial numbers and the two disjoint 50-pair changes at j=6000 and j=8000 are completely specified in `AgentW01CollisionProtectedGlider20000`.
+**COMPUTED**, finite decimal reverse-and-add statement only. A new **interaction-only** moving defect is extracted from four exact 24,000-digit seeds (A clean, B patch X, C patch Y, D both) and checked for steps 0..20,000. This is *not* a decimal Lychrel certificate, proof about 196, or infinite scattering law. Initial numbers and the two disjoint 50-pair changes at j=6000 and j=8000 are completely specified in [`AgentW01CollisionProtectedGlider20000`](collision-protected-glider20000.md).
 
 Let `q_K(t,j)` be the paired coefficient (sum of two mirrored ordinary decimal digits) of orbit K. Define the **signed interaction residual**, rather than a set union of affected positions,
 
@@ -27,7 +27,7 @@ At t=20,000, `g=3459`, rightmost residual index 16999, 13,018 nonzero residual c
 One-command reproduction, C++17/GMP/Python3, no network and no external data:
 
 ```sh
-bash calculation/new_structures/periodic/spatial-20-glider-scattering/residual_run.sh
+bash calculation/dynamics/collisions/three-body-glider-scattering/residual_run.sh
 ```
 
 The script compiles the two independent engines, runs the full 20,000-step residual profile and the 6,000-step independent GMP control, tests the wrong-shift mutation, validates the exact counts using `residual_verify.py`, then prints `AGENT_W01_NONLINEAR_DAUGHTER_20K_PASS`.

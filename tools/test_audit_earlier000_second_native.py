@@ -7,6 +7,7 @@ import tempfile
 import unittest
 
 import audit_earlier000_second_native as audit
+from frozen_test_inputs import fixture_root
 
 
 class Earlier000NativeTests(unittest.TestCase):
@@ -14,7 +15,7 @@ class Earlier000NativeTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        original = Path(os.environ.get("P196_TEST_FIXTURE_ROOT", Path(__file__).resolve().parents[1]))
+        original = fixture_root("earlier000-second-native")
         shutil.copytree(original / audit.BASE, self.root / audit.BASE)
 
     def inspect(self, name=audit.MANIFEST):

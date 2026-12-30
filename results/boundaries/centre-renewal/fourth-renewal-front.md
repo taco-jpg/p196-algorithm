@@ -5,6 +5,6 @@
 - Centre length before trimming at times 88,176,264,352 is respectively 211,255,299,343 for q=1. Each complete renewal removes 40 coefficients and leaves centre length growth +44 per 88-step macrocycle.
 - All 352 overflow steps have the expected alternating 1010 clock and all 39 exterior columns match their time phase in each replay.
 - C++ deterministic nonexhaustive beam checked 46,430 distinct U candidates at n=60 (beam=128, 12 rounds, RNG seed 777); no exhaustive or optimality assertion.
-- Reproduce: from calculation/new_structures/bands/guarded-shells/nonperiodic-centre-beam run g++ -O3 -std=c++17 beam.cpp -o beam && ./beam 60 128 12 777 && python3 replay.py.
-- Code/data: calculation/new_structures/bands/guarded-shells/nonperiodic-centre-beam/{beam.cpp,replay.py,candidate.json}; lattice data imported from calculation/new_structures/bands/period-eight-renewal/lattice.txt.
+- Reproduce: from calculation/boundaries/renewal/long-centre-three-epoch-front run g++ -O3 -std=c++17 beam.cpp -o beam && ./beam 60 128 12 777 && python3 replay.py.
+- Code/data: calculation/boundaries/renewal/long-centre-three-epoch-front/{beam.cpp,replay.py,candidate.json}; lattice data imported from calculation/boundaries/renewal/two-and-three-epoch-interfaces/lattice.txt.
 - **UNDECIDED:** a fourth renewal, an indefinitely replenishing centre, any decimal Lychrel number, and any Lean proof.

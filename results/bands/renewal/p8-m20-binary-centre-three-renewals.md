@@ -6,6 +6,6 @@ Set C=[8,0,0] ++ U ++ [16] ++ reverse(U) ++ [0,0,8] and P_q=B ++ W^q ++ C ++ rev
 At the fourth macro (352), after removing B and the q-1 spare bands, the attempted new W matches exactly 2/20 coefficients in all 32,768 cases; there is no closed cycle.
 **Independent ordinary decimal-digit controls**: 8 centre selections, q=1..4 (32 seeds) through 352 steps agree at every full pairword; no palindrome.
 **Independent long replay**: q=225, mask=4095, special=7 gives 9,165 to 19,165 decimal digits at step 20,000; GMP big integer, schoolbook digit list, and coefficient engine agree every step, with prescribed 39-column exterior and zero palindromes.
-Reproduce: cd calculation/new_structures/bands/binary-centre-three-renewals && c++ -O3 -std=c++17 alphabet_renewal.cpp -lgmpxx -lgmp -o alphabet_renewal && ./alphabet_renewal lattice.txt 4096 && ./alphabet_renewal lattice.txt 1 --long
-Code/data: calculation/new_structures/bands/binary-centre-three-renewals/{alphabet_renewal.cpp,lattice.txt,observations.json}.
+Reproduce: cd calculation/boundaries/renewal/binary-centre-alphabet && c++ -O3 -std=c++17 alphabet_renewal.cpp -lgmpxx -lgmp -o alphabet_renewal && ./alphabet_renewal lattice.txt 4096 && ./alphabet_renewal lattice.txt 1 --long
+Code/data: calculation/boundaries/renewal/binary-centre-alphabet/{alphabet_renewal.cpp,lattice.txt,observations.json}.
 No all-2^40 theorem, no 4th renewal, no self-replenishing centre, no universal q, no Lean verification, and no decimal Lychrel claim.

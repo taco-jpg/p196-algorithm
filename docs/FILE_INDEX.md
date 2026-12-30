@@ -2,7 +2,7 @@
 
 # Complete file inventory
 
-Every current source file is listed in [files.csv](catalog/files.csv): **39,011 source files** plus **14 generated indexes**. Each nongenerated file has its byte size, SHA-256, category, entry type, registered Lean ownership, parsed imports, evidence role, nearby context documents and any canonical alias. Generated indexes have blank hashes to avoid self-reference; only the explicitly named outputs receive this exemption. Additional files in `docs/catalog/` are fingerprinted normally.
+Every current source file is listed in [files.csv](catalog/files.csv): **17,748 source files** plus **14 generated indexes**. Each nongenerated file has its byte size, SHA-256, category, entry type, registered Lean ownership, parsed imports, evidence role, nearby context documents and any canonical alias. Generated indexes have blank hashes to avoid self-reference; only the explicitly named outputs receive this exemption. Additional files in `docs/catalog/` are fingerprinted normally.
 
 Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.json](catalog/sources.json) for paper/checkpoint/plain-text coverage, [the computation index](COMPUTATION_INDEX.md) for reproduction folders and their reports, and [archives.csv.gz](catalog/archives.csv.gz) for every compressed member. The member CSV is losslessly compressed with deterministic gzip to keep the repository practical to clone. Tracked and new nonignored files are covered. Ignored build products and Git object history are outside the working-tree inventory; historical refs are recorded in [ARCHIVE.md](../ARCHIVE.md).
 
@@ -10,30 +10,30 @@ Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.j
 
 | Material | Files |
 | --- | ---: |
-| archive | 562 |
-| checkpoint-or-ledger | 80 |
-| computation-source | 3,673 |
-| data-or-support | 18,442 |
-| endpoint-registry | 357 |
+| archive | 133 |
+| checkpoint-or-ledger | 22 |
+| computation-source | 2,854 |
+| data-or-support | 3,903 |
+| endpoint-registry | 294 |
 | engine-or-web-document | 1 |
 | figure-export | 2 |
 | generated-index | 14 |
-| lean-source | 7,592 |
-| lean-source-template | 1,245 |
+| lean-source | 7,000 |
+| lean-source-template | 2 |
 | paper-export | 1 |
-| plain-text-record | 4,320 |
-| project-configuration | 119 |
-| project-guide | 406 |
-| report | 595 |
-| research-document | 782 |
-| result-note | 697 |
-| verification-tool | 137 |
+| plain-text-record | 1,344 |
+| project-configuration | 85 |
+| project-guide | 176 |
+| report | 587 |
+| research-document | 581 |
+| result-note | 695 |
+| verification-tool | 68 |
 
 ## Evidence and provenance
 
-Evidence roles distinguish registered Lean inputs, independently checked historical source snapshots, original historical audit inputs, scoped source assessments, unresolved artifact ownership, historical archives, generated navigation and explicit maintenance receipts. A nearby README is context, not a proof certificate. Source records use the exact file-byte SHA-256 even when a PDF has not been text-extracted.
+Evidence roles distinguish registered Lean inputs, scoped source assessments, unresolved artifact ownership, historical archives, generated navigation and explicit maintenance receipts. A nearby README is context, not a proof certificate. Source records use the exact file-byte SHA-256 even when a PDF has not been text-extracted.
 
-The nongenerated source-tree fingerprint is e2519c5e3dc054b66d3c26db3f0d2e66d3d856ea187966c358ec6160c4b65481. Its precise sorting and separator convention is recorded in summary.json; generated outputs alone are excluded to avoid a self-referential digest.
+The nongenerated source-tree fingerprint is 6db5f3959246b756ade2a3463bdd36a6648001d257c5b259df27e0ff51dc3aee. Its precise sorting and separator convention is recorded in summary.json; generated outputs alone are excluded to avoid a self-referential digest.
 
 
 ## Directory responsibilities
@@ -51,9 +51,9 @@ The nongenerated source-tree fingerprint is e2519c5e3dc054b66d3c26db3f0d2e66d3d8
 
 ## Exact duplicates and shared results
 
-[duplicates.json](catalog/duplicates.json) groups 4416 sets of byte-identical current files and archive members with a canonical navigation target. Independent controls and historical snapshots retain their provenance. Applied compatibility aliases and proof redirects are recorded in [consolidation.json](consolidation.json). Registered groups appear once in [RESEARCH_INDEX.md](RESEARCH_INDEX.md); shared modules and endpoints are not presented as new mathematics. Exact bytes do not establish semantic equivalence between different theorems.
+[duplicates.json](catalog/duplicates.json) groups 1009 sets of byte-identical current files and archive members with a canonical navigation target. Independent controls and historical snapshots retain their provenance. Applied compatibility aliases and proof redirects are recorded in [consolidation.json](consolidation.json). Registered groups appear once in [RESEARCH_INDEX.md](RESEARCH_INDEX.md); shared modules and endpoints are not presented as new mathematics. Exact bytes do not establish semantic equivalence between different theorems.
 
-Among current files alone there are 1410 duplicate groups and 2360 extra exact copies. 6 groups contain multiple current Markdown, RST, TeX or PDF copies. These are byte-identity counts, separate from the archive-inclusive grouping and the reviewed claim clusters.
+Among current files alone there are 412 duplicate groups and 635 extra exact copies. 1 groups contain multiple current Markdown, RST, TeX or PDF copies. These are byte-identity counts, separate from the archive-inclusive grouping and the reviewed claim clusters.
 
 ## Maintenance
 
@@ -63,4 +63,4 @@ python3 tools/research_catalog.py --check
 python3 tools/verify.py --changed
 ```
 
-Regenerate after adding, moving or changing source files. The check rejects stale indexes, incomplete archive reads, missing registered modules, invalid endpoint-module mappings, active Lean files omitted from the registry and unresolved repository imports (15,307 checked edges). External toolchain imports remain the compiler's responsibility. It does not certify mathematical prose. Writes replace each completed output atomically.
+Regenerate after adding, moving or changing source files. The check rejects stale indexes, incomplete archive reads, missing registered modules, invalid endpoint-module mappings, active Lean files omitted from the registry and unresolved repository imports (14,546 checked edges). External toolchain imports remain the compiler's responsibility. It does not certify mathematical prose. Writes replace each completed output atomically.

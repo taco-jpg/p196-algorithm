@@ -4,7 +4,7 @@ Labels: **PAPER PROOF** for the zero-gap carry latch, **COMPUTED** for the speci
 
 ## Structural format and newly discovered regeneration
 
-Write actual, least-significant-first decimal digits as `A ++ 9^L ++ H`, with `|A|=|H|=m`, `H[i]=9-A[i]` (same direction, not reversal), `A[m-1]<=8`, and `sum(A)=8 (mod 9)`. Allow `L=0` as a valid empty central domain. The long-core piston theorem in `AgentX07ComplementPistonProof.md` proves closure for `L>=1` and nonpalindromicity. Here we establish the additional **zero-gap latch**: at `L=0`, if the low half of the pairword normalizes with outgoing carry `alpha=1`, the next integer is still `A' ++ H'` with the same complement, innermost-digit and charge conditions, and has no length overflow. The latch may persist for multiple steps. If `alpha=0`, this exact argument stops; the resulting digits are independently simulated rather than assumed to repair.
+Write actual, least-significant-first decimal digits as `A ++ 9^L ++ H`, with `|A|=|H|=m`, `H[i]=9-A[i]` (same direction, not reversal), `A[m-1]<=8`, and `sum(A)=8 (mod 9)`. Allow `L=0` as a valid empty central domain. The long-core piston theorem in [`AgentX07ComplementPistonProof.md`](complement-nine-conditional-frontier-law.md) proves closure for `L>=1` and nonpalindromicity. Here we establish the additional **zero-gap latch**: at `L=0`, if the low half of the pairword normalizes with outgoing carry `alpha=1`, the next integer is still `A' ++ H'` with the same complement, innermost-digit and charge conditions, and has no length overflow. The latch may persist for multiple steps. If `alpha=0`, this exact argument stops; the resulting digits are independently simulated rather than assumed to repair.
 
 A genuine repair is an ordinary decimal reverse-and-add orbit that starts in this `L=0` family, **leaves** it at some earlier state, reaches no palindrome in between, then **returns** to the protected family with `L>=1`. Thus it creates a new central nine-run after the old run has vanished; mere survival with no digit-core regeneration is not counted.
 
@@ -32,6 +32,6 @@ Every one of the 136 witnesses passes an **independent Python big-integer** reve
 
 Reproduce from the repository root:
 
-    sh calculation/new_structures/dynamics/repunit-quotients/complement-piston/renewal_run.sh
+    sh calculation/dynamics/repunit-renewal/complement-nine-piston/renewal_run.sh
 
 The script compiles the independent C++ digit scanner, exhaustively recomputes the complete 136-record JSON fixture, replays every witness with Python arbitrary-precision integers, and checks the two long examples. No SAT, probabilistic search, infinite-horizon conclusion, base-10 Lychrel theorem, or Lean checker is claimed. **Next construction:** combine two staggered regeneration defects, since a single repaired centre of length 1 or 2 is consumed quickly and the one-gap relay does not repeat in the checked window.

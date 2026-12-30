@@ -22,4 +22,4 @@ The periodic run shrinks from 15997 to 3941, while disagreement grows beyond 210
 
 ## Reproduce
 
-Compile phase_shadow.cpp and independent_limb.cpp using C++17 -O3. Run each with arguments "12000 4000 1 1 20000". For extra checks run phase_shadow with "12000 4000 80 1 20000", "12000 4000 1 2 20000", "12000 4000 80 2 20000", "12000 4000 1 3 20000". Run independent_limb with "10000 3333 1 1 20000". Compact stage checkpoints including independent FNV64 hashes: calculation/new_structures/periodic/cyclic-carry-crystals/multicolour-dipoles/checkpoints.csv. No Lean files or shared sources were modified.
+Compile phase_shadow.cpp and independent_limb.cpp using C++17 -O3. Run each with arguments "12000 4000 1 1 20000". For extra checks run phase_shadow with "12000 4000 80 1 20000", "12000 4000 1 2 20000", "12000 4000 80 2 20000", "12000 4000 1 3 20000". Run independent_limb with "10000 3333 1 1 20000". Compact stage checkpoints including independent FNV64 hashes: calculation/dynamics/preimages/anti-mirror-dipole-alphabets/checkpoints.csv. No Lean files or shared sources were modified.

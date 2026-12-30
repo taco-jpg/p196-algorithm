@@ -4,7 +4,7 @@ Labels: **PAPER PROOF** for the conditional interval-propagation argument, **COM
 
 ## Input and exact bulk rule
 
-This uses the explicit seed, coefficient normalization and exact 9-free piecewise-affine local formulas in [odd five carrier](../../../results/periodic/five-site-carriers/odd-five-carrier.md) and [odd five carrier](odd-five-carrier.md). In particular, for pairword coefficients `P_i!=9` and their immediate neighbours also not 9, the next low-half coefficient is:
+This uses the explicit seed, coefficient normalization and exact 9-free piecewise-affine local formulas in `results/periodic/five-site-carriers/odd-five-carrier.md` and `reports/periodic/five-site-carriers/odd-five-carrier.md`. In particular, for pairword coefficients `P_i!=9` and their immediate neighbours also not 9, the next low-half coefficient is:
 
 ```
 gamma 0: 2*P_i + h(P_(i-1)) + h(P_(i+1)) - 20*h(P_i)
@@ -43,7 +43,7 @@ Proof by induction: `t=0` holds because the full central island consists of 8,40
 
 Result: 26,710 consecutive additions pass, all 26,711 integer states are nonpalindromic and match the phase-clocked odd wave on every coefficient of the protected interval. The final length is 67,433 digits, 13,355 length overflows have occurred, the guarded interval has 1,931 coefficients, and 1,544 of those coefficients are odd. A one-more-edge run reports the exact **first failed overflow edge** at `t=26710`: expected gamma 1, observed gamma 0. The previous state is still nonpalindromic and has a healthy protected odd region. The failure is specifically of the *external alternating overflow schedule*, not of the pairword arithmetic or the physical existence of the seed.
 
-Run `sh calculation/new_structures/periodic/five-site-adaptive-carriers/run_asym.sh` for the positive replay. Set `W30_TEST_BREAK=1` for an additional independently caught bad-clock edge; the script requires the predicted failure. `mirror_26710.json` contains a compact checkpoint trace, the exact formula and break descriptor. The independent local-wave/reflection controls in `test_mirror_lock.py` check the exact 40 rows, eight-step translation and reflection classes for 4,040 integer times (periodicity makes this a regression check, not the mathematical reason they hold for all times).
+Run `sh calculation/automata/carry-fibres/five-site-mirror-carriers/run_asym.sh` for the positive replay. Set `W30_TEST_BREAK=1` for an additional independently caught bad-clock edge; the script requires the predicted failure. `mirror_26710.json` contains a compact checkpoint trace, the exact formula and break descriptor. The independent local-wave/reflection controls in `test_mirror_lock.py` check the exact 40 rows, eight-step translation and reflection classes for 4,040 integer times (periodicity makes this a regression check, not the mathematical reason they hold for all times).
 
 ## Next constructive direction
 

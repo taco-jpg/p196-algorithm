@@ -7,9 +7,9 @@ Full 96-bit cut-state DFS (cap 3,000,000 states/phase): all 48 decided,
 Independent C++ Kahn elimination after exact time-shift-8 quotient:
 3,466,248 states, 2,758,832 distinct edges, zero cyclic cores.
 Python carry arithmetic checks all 48 lattice positive controls.
-Reproduce from root: `sh calculation/decimal_frontier/lattice_kinks/code/rec2_t24_run.sh`.
-Sources: `calculation/decimal_frontier/lattice_kinks/code/rec2_t24_raw.cpp`,
+Reproduce from root: `sh calculation/boundaries/periodic-lattice-centres/rec2-short-periods/rec2_t24_run.sh`.
+Sources: `calculation/boundaries/periodic-lattice-centres/rec2-short-periods/rec2_t24_raw.cpp`,
 `rec2_t24_kahn.cpp`, `rec2_t24_controls.py`, `rec2_t24_run.sh`;
-input `calculation/decimal_frontier/lattice_kinks/data/rec2_t24_rows.txt`
+input `calculation/boundaries/periodic-lattice-centres/data/rec2_t24_rows.txt`
 (checked against existing `data/lat2.txt`).
 Not claimed: temporal periods >=32, moving fronts, a certificate, or 196.

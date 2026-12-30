@@ -41,6 +41,6 @@ This is a *format theorem*, **not** a closed finite decimal `S`. Unrestricted-et
 
 ## Reproduction and scope
 
-Run `bash calculation/new_structures/dynamics/parity-witnesses/parity-beacons/reproduce.sh`. The 20,000-state cross-check requires C++17 plus GMP and the 100,000-state audit requires C++17 only. `prefix_abstract.py` is a pure Python3 graph implementation; it computes exact transitions but its depth/cap outcomes are not no-go theorems.
+Run `bash calculation/digit-carry/parity/seed-beacons-and-regeneration/reproduce.sh`. The 20,000-state cross-check requires C++17 plus GMP and the 100,000-state audit requires C++17 only. `prefix_abstract.py` is a pure Python3 graph implementation; it computes exact transitions but its depth/cap outcomes are not no-go theorems.
 
 Not claimed: actual 196, a periodic terminal template, a self-contained decimal infinite certificate, a new Lean-verified theorem, or any statement that 96 digits is a globally smallest seed. All 100,000-step statements are finite and conditional only on literal-digit computation.

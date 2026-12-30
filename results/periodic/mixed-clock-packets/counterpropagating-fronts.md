@@ -6,7 +6,7 @@ A's RIGHT front has an identical moving 101-coefficient window after **792** ste
 A different q=350, x=1500 run through 3000 steps independently reproduces all four stabilization thresholds.
 Independent genuine GMP integer n+reverse(n) replay for ALL THREE q=140, x=960 integers checks every full pairword at t=0..1792 (5379 states, zero palindromes), and independently recovers all four moving-window laws and thresholds.
 The right 792-clock has a bounded recurrent *tip* but an expanding nonperiodic wake; the recurrence has not been proved for unbounded time or any symbolic buffer length.
-Code/data: calculation/new_structures/periodic/mixed-clock-packets/counterpropagating-ports/{dual_front.cpp,dual_gmp.cpp,dual_front_expected.txt}; detailed limits: reports/AgentX25CounterpropagatingFronts.md.
-Reproduce: g++ -O3 -std=c++17 calculation/new_structures/periodic/mixed-clock-packets/counterpropagating-ports/dual_front.cpp -o /tmp/x25f && /tmp/x25f 600 2500 5000
-Independent: g++ -O3 -std=c++17 calculation/new_structures/periodic/mixed-clock-packets/counterpropagating-ports/dual_gmp.cpp -lgmpxx -lgmp -o /tmp/x25g && /tmp/x25g 140 960 1792
+Code/data: calculation/dynamics/moving-fronts/mixed-clock-carry-ports/{dual_front.cpp,dual_gmp.cpp,dual_front_expected.txt}; detailed limits: reports/periodic/mixed-clock-packets/counterpropagating-fronts.md.
+Reproduce: g++ -O3 -std=c++17 calculation/dynamics/moving-fronts/mixed-clock-carry-ports/dual_front.cpp -o /tmp/x25f && /tmp/x25f 600 2500 5000
+Independent: g++ -O3 -std=c++17 calculation/dynamics/moving-fronts/mixed-clock-carry-ports/dual_gmp.cpp -lgmpxx -lgmp -o /tmp/x25g && /tmp/x25g 140 960 1792
 Next: seek a 792-step two-ended carry-port self-generator and a nonlinear collision output that erases the wake rather than merely emitting finite-time frontier clocks.

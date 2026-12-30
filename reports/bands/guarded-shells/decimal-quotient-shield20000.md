@@ -2,7 +2,7 @@
 **Label: COMPUTED** for all finite decimal trajectories below. The guarded-prefix lemma is a separate elementary PAPER PROOF. No Lean certificate and no infinite nonpalindrome claim.
 
 ## Construction
-Coefficient words are least-significant first. Let `B` be the 39 coefficients and `W` the 20 coefficients in `calculation/new_structures/bands/guarded-shell-pumping/phase.json`. These are the already known decimal p8 rec0 exterior and lattice, from `calculation/decimal_frontier/lattice_formats/p8_scc.txt`; their discovery is **not** claimed here.
+Coefficient words are least-significant first. Let `B` be the 39 coefficients and `W` the 20 coefficients in `calculation/bands/periodic/period8-quotient-shield-pumping/phase.json`. These are the already known decimal p8 rec0 exterior and lattice, from `calculation/periodic/lattice-formats/p8_scc.txt`; their discovery is **not** claimed here.
 For integer `k>=1` and an even-length palindromic central coefficient word `C`, form
 `P(k,C) = B ++ W^k ++ C ++ reverse(W^k) ++ reverse(B)`.
 Realize each coefficient `p` (0..18) as decimal digit pair `(floor(p/2), p-floor(p/2))`. This determines an ordinary positive integer with no leading zero. The tested core options are empty, `[0,18,18,0]`, `[2,4,4,2]`, `[9,6,6,9]`.
@@ -25,7 +25,7 @@ Let `P,Q` be palindromic length-n pair-coefficient words (entries 0..2b-2) agree
 
 ## Reproduction from repository alone
 ```sh
-cd calculation/new_structures/bands/guarded-shell-pumping
+cd calculation/bands/periodic/period8-quotient-shield-pumping
 sh run.sh
 # or manually:
 python3 build_phase.py

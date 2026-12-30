@@ -27,8 +27,8 @@ These residues are compatible. They do not prove that a cap exists or that a ret
 ## Reuse, verification and recovery
 
 Canonical sources:
-- lean/P196/ScalarCapChecks240/Charge.lean
-- lean/P196/ScalarCapChecks240/PhaseCharge.lean
+- lean/P196/W20ScalarT240/Charge.lean
+- lean/P196/W20ScalarT240/PhaseCharge.lean
 
 Existing normalization charge and word algebra are imported unchanged. The original computational moving_scalar_seam.py already contains the mod9 moving-window law and its full-period compatibility gate; those are credited and not reproved. The generic arbitrary-even-period scalar reset is imported byte-for-byte from13b's checked publication481/8023934659;4363 retains inner-column and scalar-gauge transport work.
 
@@ -40,4 +40,4 @@ Coordination: issue481/8023528585. The complete constructor remains4363-owned; n
 
 ## Literal table export
 
-The unchanged literal tables are checked by phase_charge_table_verified and bound by caps_phase_charge_table. The canonical gate runs the exact preserved ExportPhaseCharges.lean.txt in a temporary Lean source and saves reports/research/W20Charge/phase_charges.json. That export is generated only after the source compiler/replay gate passes.
+The unchanged literal tables are checked by phase_charge_table_verified and bound by caps_phase_charge_table. The canonical gate runs the exact preserved ExportPhaseCharges.lean.txt in a temporary Lean source and saves reports/boundaries/scalar-240/full-row-alternating-charge/evidence/phase_charges.json. That export is generated only after the source compiler/replay gate passes.

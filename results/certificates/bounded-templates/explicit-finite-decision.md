@@ -10,4 +10,4 @@ Advance edges retain the exact clock and signed gains; accepting reset edges are
 Every augmented cycle contains a reset; a proved vertex-count cycle cutoff makes the actual finite closed-walk enumeration complete.
 The executable Boolean boundedDecision is true exactly when such an original checked certificate exists, and false exactly when none exists at that cap.
 A positive answer implies an ordinary positive integer with no palindromic iterate through the unchanged checker; no accepting instance, practical enumeration claim, 201.6 extension or conclusion about196 is asserted.
-Lean: `lean/P196/TemplateCertificates/Decision/`; registry: `lean/registry.d/PaperTemplateDecision.json`; [coverage](../../../reports/certificates/bounded-templates/explicit-finite-decision.md).
+Lean: `lean/P196/Certificates/Returns/TemplateDecision/`; registry: `lean/registry.d/certificates/returns/template-decision/TemplateDecision.json`; [coverage](../../../reports/certificates/bounded-templates/explicit-finite-decision.md).

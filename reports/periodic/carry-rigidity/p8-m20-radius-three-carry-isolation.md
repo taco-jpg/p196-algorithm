@@ -30,6 +30,6 @@ The compact rec0 input rows.txt are checked against the existing canonical latti
 
 Reproduce from repository root, Python 3 standard library and bounded single-core low-priority executions:
 
-    bash calculation/decimal_frontier/lattice_formats/hamming3/reproduce.sh
+    bash calculation/digit-carry/carry-perturbations/weight3/reproduce.sh
 
 The complete primary/independent source, both compact input files, regression controls (inside independent source), exact counts and command script are supplied together under calculation/decimal_frontier/lattice_formats/hamming3/. This is not a Lean result. No claim is made about central closure, actual integer reverse-and-add trajectories, decimal Lychrel numbers, the orbit of 196, different carry itineraries at distance >=4, other spatial periods or temporal superperiods.

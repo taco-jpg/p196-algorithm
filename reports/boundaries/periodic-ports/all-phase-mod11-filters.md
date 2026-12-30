@@ -11,7 +11,7 @@ Let `B : Nat → List Nat` give the exterior coefficient head at each phase. All
 | R6 | `[18,12,6,6,12,18]` | 0 | 96 | Exactly `t%4=1` or `t%4=2`, 48 phases | `r6_all_phase_filters` |
 | V3 | `[10,10,4]` | 2 | 144 | Every `0≤t<144` | `v3_all_phase_filters` |
 
-For each case `c` in the corresponding checked list, the conclusion is `alternatingSum (B c.target) % 11 = c.residue`. Separate coverage theorems identify the lists of target indices exactly. The machine-readable copy is [phase_residues.json](../../../calculation/digit-carry/modular-charges/all-phase-rooted-width64/phase_residues.json); the authoritative tables are the Lean definitions `r6Cases` and `v3Cases`. In particular, phase1 gives R6 residue2 and V3 residue7, agreeing with the preceding phase-one application. The new coverage extends those specific filters to the remaining listed phases.
+For each case `c` in the corresponding checked list, the conclusion is `alternatingSum (B c.target) % 11 = c.residue`. Separate coverage theorems identify the lists of target indices exactly. The machine-readable copy is [phase_residues.json](../../../calculation/rooted_all_phase_mod11/phase_residues.json); the authoritative tables are the Lean definitions `r6Cases` and `v3Cases`. In particular, phase1 gives R6 residue2 and V3 residue7, agreeing with the preceding phase-one application. The new coverage extends those specific filters to the remaining listed phases.
 
 ## Why each filter follows from two checked edges
 
@@ -27,9 +27,9 @@ For period3 bands, either parity of central width can be selected while keeping 
 
 ## Attribution and scope
 
-The modulo11 arithmetic is established background. `P196.Drafts.ComplementaryBulk.AlternatingCharge.AlternatingCharge` already contains alternating-sum identities, normalization congruence, overflow reset and scalar exterior charge results. `PaperMod11` formalizes the parity-correct gates for folded words and counter progressions. The small value/step congruence lemmas in `Core.lean` support this application and are not presented as new modular laws.
+The modulo11 arithmetic is established background. `P196.Bands.Complementary.AlternatingCharge.AlternatingCharge` already contains alternating-sum identities, normalization congruence, overflow reset and scalar exterior charge results. `PaperMod11` formalizes the parity-correct gates for folded words and counter progressions. The small value/step congruence lemmas in `Core.lean` support this application and are not presented as new modular laws.
 
-The exact ordinary transition is supplied by the existing `P196.LatticeBand.Cert` and `P196.LatticeBand.Step` modules, ultimately using `Agent120.Neutral` canonical digits and ordinary reverse-and-add. No new checker or reversal implementation is introduced. The literal bulk rows are the rows used by the existing rooted `compute_bg` targets; the finite Lean checks establish every fact needed from them.
+The exact ordinary transition is supplied by the existing `P196.Bands.Lattice.Cert` and `P196.Bands.Lattice.Step` modules, ultimately using `Agent120.Neutral` canonical digits and ordinary reverse-and-add. No new checker or reversal implementation is introduced. The literal bulk rows are the rows used by the existing rooted `compute_bg` targets; the finite Lean checks establish every fact needed from them.
 
 These residue gates are consequences of the exact accepted edges. They add no mathematically independent restriction to a complete exact encoding. Explicit gates may help a solver propagate those consequences, but no speedup is claimed. The theorem does not prove that a separate binary SAT predicate is equivalent to `ledgeOK`; a filtered UNSAT answer requires its own soundness argument before it can exclude a broader search predicate.
 

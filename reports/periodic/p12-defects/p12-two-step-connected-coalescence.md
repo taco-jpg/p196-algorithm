@@ -4,7 +4,7 @@
 
 ## Setting and exact construction
 
-Read `calculation/decimal_frontier/lattice_kinks/two_step_connected/lattice_input.txt`: base 10, temporal period 12, exterior width 34, spatial band period 9, overflow schedule `100010001000`. At time phase `t` and length `n`, define a symmetric coefficient word `P` of length `n` by taking the first 34 lower-half coefficients from the stored exterior row, then `W_t[(i-34) mod 9]` until the centre, and reflecting. For odd `n`, choose the single centre coefficient even, by adding 1 if odd and below 18, otherwise subtracting 1. This is an admissible palindromic pairword (coefficients 0..18 and even at a singleton centre). Its first coefficient is positive.
+Read `calculation/dynamics/two-step-connected-fibres/lattice_input.txt`: base 10, temporal period 12, exterior width 34, spatial band period 9, overflow schedule `100010001000`. At time phase `t` and length `n`, define a symmetric coefficient word `P` of length `n` by taking the first 34 lower-half coefficients from the stored exterior row, then `W_t[(i-34) mod 9]` until the centre, and reflecting. For odd `n`, choose the single centre coefficient even, by adding 1 if odd and below 18, otherwise subtracting 1. This is an admissible palindromic pairword (coefficients 0..18 and even at a singleton centre). Its first coefficient is positive.
 
 The 15 certified triples `(t,r,[v0,v1,v2])` are exactly those in `motifs.json`: five each for `t=3,7,11`. Fix any one triple and a nonnegative integer `k`, set `j=52+r+9k`, and choose an integer length `n` with `j+30 < floor(n/2)` (and large enough for the external block). Form `Q` by replacing `P_j,P_(j+1),P_(j+2)` and their three reflected mates with `v0,v1,v2`. Each replacement differs from its baseline coefficient; no other coefficient changes. The resulting coefficient word remains palindromic and admissible, with the same leading coefficient and singleton centre (when odd).
 
@@ -25,7 +25,7 @@ To see why the integers cannot coalesce at step 2, let `i` be the smallest posit
 Run from repository root:
 
 ```
-python3 calculation/decimal_frontier/lattice_kinks/two_step_connected/run_checks.py
+python3 calculation/dynamics/two-step-connected-fibres/run_checks.py
 ```
 
 `local_certificate.py` verifies the exact 15 motif rows, nine-position translation, both remote upper carry boundary bits and finite two-step carry cones; `independent_bigint.py` is independent of this checker and of the C++ discovery engine. It constructs 750 concrete canonical integer pairs at lengths 200,201,218,219,400,401,418,419,800,801,1800,1801 with shifts 0,9,18,36,72 where the margin holds; at every time it cross-checks direct Python big-integer reverse-and-add, independent digit-list schoolbook addition and coefficient-word normalization, including exact equality at step 3 and inequality at steps 0,1,2.

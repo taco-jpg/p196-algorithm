@@ -6,7 +6,7 @@
 - The complete 256-input Boolean function has a **12-node reduced ordered BDD** (explicit data) and degree-7 algebraic normal form with 135 nonzero terms.
 - Independent Python bigint and C++ decimal digit engines exhaustively agree at n2001; additionally at n6001; C++ fully verifies n10001 and n20001.
 - Local proof: carry transmission through coefficient 9 is exact; generalised length-pumping and time-cycle recurrence are **NOT** proved.
-- Reproduce: `bash calculation/new_structures/dynamics/palindrome-shadows/charge-selected-gates/charge_logic_reproduce.sh` (`DEEP=1` reruns the Python n6001 table).
-- Code/data: `calculation/new_structures/dynamics/palindrome-shadows/charge-selected-gates/{charge_logic.py,charge_logic.cpp,charge_logic_bdd.py,charge_logic_reproduce.sh,charge_logic_2001.csv,charge_logic_bdd.json}`.
-- Detailed scope and interpretation: [programmable charge gate](../../../reports/dynamics/palindrome-shadows/programmable-charge-gate.md).
+- Reproduce: `bash calculation/automata/carry-gates/charge-controlled-branching-pump/charge_logic_reproduce.sh` (`DEEP=1` reruns the Python n6001 table).
+- Code/data: `calculation/automata/carry-gates/charge-controlled-branching-pump/{charge_logic.py,charge_logic.cpp,charge_logic_bdd.py,charge_logic_reproduce.sh,charge_logic_2001.csv,charge_logic_bdd.json}`.
+- Detailed scope and interpretation: `reports/dynamics/palindrome-shadows/programmable-charge-gate.md`.
 - Not a base-10 Lychrel certificate or Lean theorem.

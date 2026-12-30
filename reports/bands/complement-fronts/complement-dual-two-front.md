@@ -21,7 +21,7 @@ This gives a certificate-design primitive with an exact neutral 9-sum bulk and a
 
 ## New concrete decimal two-front mechanism (COMPUTED)
 
-Use the FIRST SCC of calculation/decimal_frontier/lattice_formats/p8_scc.txt: its time-0 rooted path B has length 39 and spatial-periodic W has length 20. Define H_q = (18-B) ++ (18-W)^q, where subtraction is entrywise, and P_q = H_q ++ reverse(H_q). Construct a physical decimal seed with digit at lower index i equal to max(0,P_q[i]-9) and its reflected digit equal to min(9,P_q[i]); it has 78+40q digits and leading digit 1. This is a genuinely different trajectory from the original N02 seed, which uses the uncomplemented pairword. Unlike the N02 periodic exterior rooted at column 39, this companion develops an additional OUTER advancing defect front.
+Use the FIRST SCC of calculation/periodic/lattice-formats/p8_scc.txt: its time-0 rooted path B has length 39 and spatial-periodic W has length 20. Define H_q = (18-B) ++ (18-W)^q, where subtraction is entrywise, and P_q = H_q ++ reverse(H_q). Construct a physical decimal seed with digit at lower index i equal to max(0,P_q[i]-9) and its reflected digit equal to min(9,P_q[i]); it has 78+40q digits and leading digit 1. This is a genuinely different trajectory from the original N02 seed, which uses the uncomplemented pairword. Unlike the N02 periodic exterior rooted at column 39, this companion develops an additional OUTER advancing defect front.
 
 For q=900, the independent C++ digit-array reverse-and-add engine and GNU GMP mpz_class base-10 integer engine produced **identical complete integers after every one of 20,000 additions**. Every state t=0..20000 was explicitly tested for digit palindrome and had none. At every state we computed the longest contiguous run of positions i in the lower half for which P_t[i]=P_t[i+20], with i+20 also in the lower half; its minimum size was 2732. These coefficients define a genuine period-20 word on a long open interval, not merely an aggregate count. No assumed theoretical recurrence is used to evolve either integer.
 
@@ -33,8 +33,8 @@ The two-front phenomenon differs from a centre-only eroding p8 exterior: the com
 
 From the repository root:
 
-    python3 calculation/new_structures/bands/complement-dual-fronts/complement_carry.py
-    g++ -O3 -std=c++17 -Wall -Wextra calculation/new_structures/bands/complement-dual-fronts/dual_front.cpp -lgmpxx -lgmp -o /tmp/w24dual
+    python3 calculation/bands/aperiodic/sliding-cuts-and-complement-fronts/complement_carry.py
+    g++ -O3 -std=c++17 -Wall -Wextra calculation/bands/aperiodic/sliding-cuts-and-complement-fronts/dual_front.cpp -lgmpxx -lgmp -o /tmp/w24dual
     /tmp/w24dual 30 300
     /tmp/w24dual 900 20000 > /tmp/w24_dual_replay.json
 

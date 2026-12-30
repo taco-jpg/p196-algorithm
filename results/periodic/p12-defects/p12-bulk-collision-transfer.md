@@ -11,5 +11,5 @@ admit no bulk-supported one-step-invisible perturbation of any width.
 Phases t=3,7,11 have no viable starts, agreeing with the existing gate.
 This is not an exclusion of arbitrary central/exterior modifications,
 not a periodic-centre certificate, and not a decimal Lychrel result.
-Proof: [p12 bulk collision transfer](../../../reports/periodic/p12-defects/p12-bulk-collision-transfer.md).
-Reproduce: `python3 calculation/decimal_frontier/lattice_kinks/code/k2_gate_extension.py`.
+Proof: `reports/periodic/p12-defects/p12-bulk-collision-transfer.md`.
+Reproduce: `python3 calculation/boundaries/period12-two-sided-transfer/k2_gate_extension.py`.

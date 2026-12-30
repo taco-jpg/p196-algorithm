@@ -8,5 +8,5 @@ All30 charge-zero motifs reset actual carries; the full five-copy source delta h
 The existing even-center mod11 result and actual mod9 epoch mass conservation are reused.
 Scope: necessary physical checksums and complete bounded-coefficient projections; no seam existence, arbitrary residue carry compatibility, nonpalindrome safety or decimal Lychrel certificate.
 The separate R18 fixed-seam center-independence extension and finite implementation controls are outside this package.
-Lean: `lean/P196/CarryArithmetic/PhysicalModulo101/` (15 modules,70 endpoints); registry: `lean/registry.d/PaperPhysical101.json`.
+Lean: `lean/P196/DigitCarry/Flux/Physical101/` (15 modules,70 endpoints); registry: `lean/registry.d/digit-carry/flux/physical101/Physical101.json`.
 Detailed source map and proof scope: `reports/digit-carry/charges/physical-mod101-projection-and-cocycles.md`.

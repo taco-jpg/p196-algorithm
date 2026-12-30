@@ -1,0 +1,1 @@
+return function(I,H){const source=I.source_prefix+I.literal_private_helper+"\n"+I.physical_adapter;const audit=I.audit;const s=H.textPin(source),a=H.textPin(audit);if(s.git_blob!==I.source_expected.git_blob||a.git_blob!==I.audit_expected.git_blob)throw Error("first build identity");return {source,audit,source_pin:s,audit_pin:a};};

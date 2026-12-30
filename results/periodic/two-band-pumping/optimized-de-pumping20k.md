@@ -3,6 +3,6 @@
 - New bidirectional finite-monoid de-pumping: the 40-state Boolean matrices of the 12 clock/gamma physical columns satisfy `M²=M`; removing 1,686 cells per bulk from previously certified k=15000 preserves all 20,000 exact edges, with aligned overlap minima 134/100.
 - **COMPUTED:** shorter k=13314 seed has 53,264 digits; after 20,000 steps it has 61,497 digits, bulk lengths 134/100 and junction width 13,183. Entire independent GMP and direct digit-vector 20,001-row trace agree; SHA256 `0992a0a6c9922c58ef7ce696b8496227974ac01eec066289ca41d8019c5a40fe`.
 - Adjacent positive-witness boundary control: k=13313 fails the specified 100-cell **shape** threshold at t=19999 (NOT a claim of palindrome or a no-go for any other construction).
-- Reproduce: `bash calculation/new_structures/periodic/counter-synchronized-pumping/run_optimized.sh`; independent source in earlier N19 commits plus this exact script and compact checkpoints `calculation/new_structures/periodic/counter-synchronized-pumping/optimized_checkpoints.csv`.
-- Full proof and precise limitations: [optimized de pumping20k](../../../reports/periodic/two-band-pumping/optimized-de-pumping20k.md).
+- Reproduce: `bash calculation/bands/multiple/synchronized-counter-pumping/run_optimized.sh`; independent source in earlier N19 commits plus this exact script and compact checkpoints `calculation/bands/multiple/synchronized-counter-pumping/optimized_checkpoints.csv`.
+- Full proof and precise limitations: `reports/periodic/two-band-pumping/optimized-de-pumping20k.md`.
 - **UNDECIDED:** no infinite-time Lychrel certificate, no Lean proof, no claim about 196.

@@ -1,10 +1,10 @@
 # Agent-X28: a base-4 carry-gauge shock with an 18-step decimal band switch
 
-**Classification:** PAPER PROOF (soundness of the affine RLE carry semantics, already established in the companion `AgentX28BinaryGaugeAvalanche20k` report); COMPUTED (20,001 exact symbolic states for all `r>=12062`, and independent every-step GMP/digit-list validation of the explicit 24,128-digit seed). This is not an infinite base-10 Lychrel certificate.
+**Classification:** PAPER PROOF (soundness of the affine RLE carry semantics, already established in the companion [`AgentX28BinaryGaugeAvalanche20k`](binary-gauge-avalanche20k.md) report); COMPUTED (20,001 exact symbolic states for all `r>=12062`, and independent every-step GMP/digit-list validation of the explicit 24,128-digit seed). This is not an infinite base-10 Lychrel certificate.
 
 ## New construction from the quaternary source
 
-The power-of-two family in [exact carries and decimal obstruction paper](../../nondecimal/seal-families/exact-carries-and-decimal-obstruction-paper.md) includes the canonical base-4 word `W_r=10(3^r)23(0^r)`, for `r>=2`. Its proven base-4 orbit grows by returning to a template after a finite cycle. Apply the exact carry-gauge embedding (`b=4,k=3`, `B=k(b-1)+1=10`): multiply *input* digits `0,1,2,3` by 3, producing the DECIMAL number
+The power-of-two family in `reports/nondecimal/seal-families/exact-carries-and-decimal-obstruction-paper.md` includes the canonical base-4 word `W_r=10(3^r)23(0^r)`, for `r>=2`. Its proven base-4 orbit grows by returning to a template after a finite cycle. Apply the exact carry-gauge embedding (`b=4,k=3`, `B=k(b-1)+1=10`): multiply *input* digits `0,1,2,3` by 3, producing the DECIMAL number
 
 `N_r = 30(9^r)69(0^r)`.
 
@@ -29,11 +29,11 @@ The smallest certified seed improves the binary-gauge example's 28,004 digits by
 From repository root:
 
 ```sh
-g++ -O3 -std=c++17 calculation/new_structures/digit-carry/base-change/binary-quaternary-gauge/quaternary_affine.cpp -o /tmp/x28q_affine
+g++ -O3 -std=c++17 calculation/dynamics/coalescence/binary-quaternary-gauge-shocks/quaternary_affine.cpp -o /tmp/x28q_affine
 /tmp/x28q_affine 12062 20000
 
-g++ -O3 -std=c++17 calculation/new_structures/digit-carry/base-change/binary-quaternary-gauge/quaternary_replay.cpp -lgmpxx -lgmp -o /tmp/x28q_gmp
+g++ -O3 -std=c++17 calculation/dynamics/coalescence/binary-quaternary-gauge-shocks/quaternary_replay.cpp -lgmpxx -lgmp -o /tmp/x28q_gmp
 /tmp/x28q_gmp 12062 20000
 ```
 
-Reference output files: `calculation/new_structures/digit-carry/base-change/binary-quaternary-gauge/quaternary_affine_12062_20000.txt` and `calculation/new_structures/digit-carry/base-change/binary-quaternary-gauge/quaternary_replay_12062_20000.txt`. The family claim is **COMPUTED finite-horizon** supported by a PAPER PROOF of sound symbolic semantics. Neither a decimal Lychrel number nor a Lean-verified theorem has been established.
+Reference output files: `calculation/dynamics/coalescence/binary-quaternary-gauge-shocks/quaternary_affine_12062_20000.txt` and `calculation/dynamics/coalescence/binary-quaternary-gauge-shocks/quaternary_replay_12062_20000.txt`. The family claim is **COMPUTED finite-horizon** supported by a PAPER PROOF of sound symbolic semantics. Neither a decimal Lychrel number nor a Lean-verified theorem has been established.

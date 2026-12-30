@@ -18,13 +18,13 @@ nonrestart results were treated as completed work. Earlier insertion searches,
 the quotient-17039 walks, and the targeted four-pair predecessor queries were
 excluded from the new scope.
 
-The existing [MultiCounterJunction](../../boundaries/multiband/multi-counter-junction-format-and-obstructions.md) obstructions also
+The existing [MultiCounterJunction](../../certificates/multicounter-junctions/quotient-vass-soundness-and-obstructions.md) obstructions also
 supersede older suggestions to search wider centres in the specified neutral
 p11/p12 band architectures. Those results are restricted to their stated
 band/orbit hypotheses; they do not exclude all decimal reverse-and-add orbits.
 
 All new files are under
-[`calculation/new_structures/dynamics/repunit-quotients/repeatability-search`](../../../calculation/new_structures/dynamics/repunit-quotients/repeatability-search/).
+[`calculation/dynamics/repunit-renewal/search-2026-12-21`](../../../calculation/new_structures/X07RenewalSearch20261221/).
 Historical local filenames in `checkpoint.json` are logical references, not
 bundled copies of prior work.
 
@@ -45,7 +45,7 @@ two-band variant uses $x_m=A U_3^m B V_4^m C$.
 
 The nine models returned four scoped UNSAT statuses and five timeout/UNKNOWN
 statuses. Complete commands, dimensions and durations are in
-[`research_synthesis/results.json`](../../../calculation/new_structures/dynamics/repunit-quotients/repeatability-search/research_synthesis/results.json).
+[`research_synthesis/results.json`](../../../calculation/new_structures/X07RenewalSearch20261221/research_synthesis/results.json).
 
 | Collars $(|A|,|B|)$ | Block length | Additions | Linked sizes | Growth restriction | Solver outcome |
 | --- | ---: | ---: | --- | --- | --- |
@@ -96,7 +96,7 @@ The last model uses existing outer coefficient ports $(17,5,0,2,1)$ and
 $(17,8,17,13,2)$ to select compatible local transitions. The full interior
 return still failed under the selected constraints. Exact ports, source
 versions and commands are in
-[`research_ancestry/results.json`](../../../calculation/new_structures/dynamics/repunit-quotients/repeatability-search/research_ancestry/results.json).
+[`research_ancestry/results.json`](../../../calculation/new_structures/X07RenewalSearch20261221/research_ancestry/results.json).
 
 ## 4. Two-counter relay
 
@@ -127,7 +127,7 @@ The executed detector allowed rational shifts before integrality was added.
 Its zero-candidate outcome persists under the stricter acceptance rule. The
 saved source was not rerun over the completed sweeps. Detailed provenance,
 logs and dependency hashes are in
-[`research_relay/results.json`](../../../calculation/new_structures/dynamics/repunit-quotients/repeatability-search/research_relay/results.json).
+[`research_relay/results.json`](../../../calculation/new_structures/X07RenewalSearch20261221/research_relay/results.json).
 
 ## 5. Scalar quotient cycle discovery
 
@@ -143,7 +143,7 @@ nonprimitive inserted blocks, arbitrary multi-block templates or longer cycles.
 The C++ scalar step was separately compared with the integer formula on
 10,005 deterministic inputs. The saved reference checker reconstructs that
 already-executed one-off validation. Commands and exact scope appear in
-[`research_quotient/results.json`](../../../calculation/new_structures/dynamics/repunit-quotients/repeatability-search/research_quotient/results.json).
+[`research_quotient/results.json`](../../../calculation/new_structures/X07RenewalSearch20261221/research_quotient/results.json).
 
 ## 6. Provenance, verification and remaining condition
 
@@ -168,13 +168,13 @@ No file in the checkpoint establishes that condition. No Lean module is added.
 Publication validation: repository changed-file checks ended with `ALL CHECKS PASSED`.
 The rules scan covered 5,281 Lean files and 310 projects; zero Lean modules
 changed. Source syntax, JSON, compressed-data identity and portable dependency
-loading passed. [Validation details](../../../calculation/new_structures/dynamics/repunit-quotients/repeatability-search/validation.json)
+loading passed. [Validation details](../../../calculation/new_structures/X07RenewalSearch20261221/validation.json)
 state the exact comparison base and scope. No Lean verification of the search
 conclusions is implied.
 
 ## Concurrent checkpoint
 
-[RenewalSynthesis20261221](../renewal/reproducible-model-synthesis-2026-12-21.md) landed during publication
+[RenewalSynthesis20261221](../../boundaries/renewal-searches/reproducible-synthesis-and-bounded-outcomes.md) landed during publication
 at `5bf66a61eab26010b902bffa96a0a5029292e796`. Its literal-return batch uses
 linked counts 3,4 with its stated collar combinations; the exact predicates
 here are recorded separately. Its universal physical-prefix safe-set graph

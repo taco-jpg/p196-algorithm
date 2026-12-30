@@ -1,0 +1,241 @@
+import P196.Foundations.LychrelDigitSums
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+namespace P196.Direct196Nongrowth.SevenSeventeenEightZeroBackFuture
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization
+open Direct196Nongrowth
+
+private theorem back_equation (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hi : i < L) :
+    carry q (L-i) = (q i + carry q (L-(i+1))) / 10 := by
+  have he := (folded_carry_transition q L i hi hq.2.2.2.1).2
+  have hind : L-1-i = L-(i+1) := by omega
+  simpa only [hind] using he
+
+private theorem growth_identity (q : Nat → Nat) (N i : Nat)
+    (hq : Admissible N q) (hg : carry q N = 1)
+    (hi0 : 0 < i) (hi : i < N) :
+    nextColumns q N i + 10 * carry q (N-(i-1)) =
+      output q i + q (i-1) + carry q (N-i) := by
+  have he := next_column_overflow_interior q N i hi0 hi hq.2.2.2.1 hg
+  have hc := column_equation q i
+  have hind : N-i+1 = N-(i-1) := by omega
+  rw [hind] at he
+  omega
+
+private theorem incoming_a_base (a alpha delta back lowNext c : Nat)
+    (ha : a≤18) (hAlpha : alpha≤1) (hDelta : delta≤1)
+    (hC0 : 1≤c) (hC8 : c≤8)
+    (hBack : back=(a+delta)/10) (hLow : lowNext=(a+alpha)/10)
+    (hBalance : a+back=c+10*lowNext) :
+    a=c+9*back ∧ lowNext=back := by
+  by_cases hSmall : a≤8
+  · have hBDiv : (a+delta)/10=0 := Nat.div_eq_of_lt (by omega)
+    have hLDiv : (a+alpha)/10=0 := Nat.div_eq_of_lt (by omega)
+    rw [hBDiv] at hBack
+    rw [hLDiv] at hLow
+    omega
+  · by_cases hNine : a=9
+    · have hBackBound : back≤1 := by omega
+      have hLowBound : lowNext≤1 := by omega
+      omega
+    · have hBDiv : (a+delta)/10=1 := by
+        clear hBalance
+        omega
+      have hLDiv : (a+alpha)/10=1 := by
+        clear hBalance
+        omega
+      rw [hBDiv] at hBack
+      rw [hLDiv] at hLow
+      omega
+
+private theorem physical_matched_growing_offset
+    (q : Nat → Nat) (L i base c h : Nat)
+    (hq : Admissible L q)
+    (hRoom : 0<i ∧ i<L)
+    (hGrow : carry q L=1)
+    (hPrevious : q (i-1)=base+9*h)
+    (hLow : carry q i=h)
+    (hBackPrevious : backCarry q L (i-1)=h)
+    (hNext : nextColumns q L i=base+c)
+    (hOffset : 1≤c ∧ c≤8) :
+    q i=c+9*backCarry q L i ∧
+    carry q (i+1)=backCarry q L i := by
+  have hGrowth := growth_identity q L i hq hGrow hRoom.1 hRoom.2
+  change nextColumns q L i+10*backCarry q L (i-1)=
+    output q i+q (i-1)+backCarry q L i at hGrowth
+  rw [hNext,hPrevious,hBackPrevious] at hGrowth
+  have hColumn := column_equation q i
+  rw [hLow] at hColumn
+  have hBalance : q i+backCarry q L i=c+10*carry q (i+1) := by omega
+  have hBack := back_equation q L i hq hRoom.2
+  change backCarry q L i=(q i+backCarry q L (i+1))/10 at hBack
+  have hLowRec : carry q (i+1)=(q i+carry q i)/10 := rfl
+  have hLowBit : carry q i≤1 :=
+    carry_bounded q L hq.2.2.1 i (Nat.le_of_lt hRoom.2)
+  have hInnerBit : backCarry q L (i+1)≤1 :=
+    carry_bounded q L hq.2.2.1 (L-(i+1)) (Nat.sub_le _ _)
+  exact incoming_a_base (q i) (carry q i) (backCarry q L (i+1))
+    (backCarry q L i) (carry q (i+1)) c
+    (hq.2.2.1 i hRoom.2) hLowBit hInnerBit hOffset.1 hOffset.2
+    hBack hLowRec hBalance
+
+private theorem back_bit (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) : backCarry q L i ≤ 1 :=
+  carry_bounded q L ha.2.2.1 (L - i) (Nat.sub_le _ _)
+
+private theorem growing_balance (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi0 : 0 < i) (hi : i < L)
+    (hGrow : carry q L = 1) :
+    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L (i - 1)) =
+      q i + q (i - 1) + carry q i + backCarry q L i := by
+  have he := next_column_overflow_interior q L i hi0 hi ha.2.2.2.1 hGrow
+  have hind : L - i + 1 = L - (i - 1) := by omega
+  rw [hind] at he
+  exact he
+
+private theorem nongrowing_balance (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hGrow : carry q L = 0) :
+    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L i) =
+      2 * q i + carry q i + backCarry q L (i + 1) := by
+  have he := next_column_no_overflow q L i hi ha.2.2.2.1 hGrow
+  have hind : L - 1 - i = L - (i + 1) := by omega
+  rw [hind] at he
+  exact he
+
+private theorem column_constraints (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i<L) :
+    q i≤18 ∧ carry q i≤1 ∧ carry q (i+1)≤1 ∧
+    backCarry q L i≤1 ∧ backCarry q L (i+1)≤1 ∧
+    10*carry q (i+1)≤q i+carry q i ∧
+    q i+carry q i≤10*carry q (i+1)+9 ∧
+    10*backCarry q L i≤q i+backCarry q L (i+1) ∧
+    q i+backCarry q L (i+1)≤10*backCarry q L i+9 := by
+  have hBound := ha.2.2.1 i hi
+  have hLow := carry_bounded q L ha.2.2.1 i (by omega)
+  have hLowNext := carry_bounded q L ha.2.2.1 (i+1) (by omega)
+  have hBack := back_bit q L i ha
+  have hBackNext := back_bit q L (i+1) ha
+  have hLEq := column_equation q i
+  have hLBound := output_bounded q i
+  have hBEq := back_column_equation q L i ha.2.2.2.1 hi
+  have hBBound : backOutput q L i≤9 := output_bounded q (L-1-i)
+  omega
+
+theorem three_growing_seven_seventeen_eight_zero_back
+    (f a e d : Nat → Nat) (N i : Nat)
+    (hf : Admissible N f) (ha : Admissible (N+1) a)
+    (he : Admissible (N+2) e) (hd : Admissible (N+3) d)
+    (hRoom : 0<i ∧ i<N)
+    (hFGrow : carry f N=1) (hAGrow : carry a (N+1)=1)
+    (hEGrow : carry e (N+2)=1)
+    (hFA : nextColumns f N i=a i)
+    (hAE : nextColumns a (N+1) i=e i)
+    (hED : nextColumns e (N+2) i=d i)
+    (hPrevious : f (i-1)=7 ∧ a (i-1)=17 ∧ e (i-1)=8)
+    (hLow : carry f i=0 ∧ carry a i=1 ∧ carry e i=0 ∧ carry d i=1)
+    (hPreviousBack : backCarry f N (i-1)=0 ∧
+      backCarry a (N+1) (i-1)=1 ∧ backCarry e (N+2) (i-1)=0)
+    (hDBack : backCarry d (N+3) i=0) :
+    a i=11 ∧ e i=10 ∧ d i=9 ∧
+    f i=4+9*backCarry f N i ∧ carry f (i+1)=backCarry f N i ∧
+    carry a (i+1)=1 ∧ carry e (i+1)=1 ∧ carry d (i+1)=1 ∧
+    backCarry a (N+1) i=1 ∧ backCarry e (N+2) i=1 ∧
+    backCarry d (N+3) (i+1)=0 := by
+  obtain ⟨hPF,hPA,hPE⟩ := hPrevious
+  obtain ⟨hFL,hAL,hEL,hDL⟩ := hLow
+  obtain ⟨hPFB,hPAB,hPEB⟩ := hPreviousBack
+  have hFC := column_constraints f N i hf hRoom.2
+  have hAC := column_constraints a (N+1) i ha (by omega)
+  have hEC := column_constraints e (N+2) i he (by omega)
+  have hDC := column_constraints d (N+3) i hd (by omega)
+  have hGFA := growing_balance f N i hf hRoom.1 hRoom.2 hFGrow
+  rw [hFA] at hGFA
+  have hGAE := growing_balance a (N+1) i ha hRoom.1 (by omega) hAGrow
+  rw [hAE] at hGAE
+  have hGED := growing_balance e (N+2) i he hRoom.1 (by omega) hEGrow
+  rw [hED] at hGED
+  have hARange : 7≤a i ∧ a i≤17 := by omega
+  have hACases : carry a (i+1)=0 ∨ carry a (i+1)=1 := by omega
+  have hEMin : 7≤e i := by
+    rcases hACases with hZero|hOne
+    · omega
+    · omega
+  have hDMax : d i≤9 := by omega
+  have hENext : carry e (i+1)=1 := by omega
+  have hEBack : backCarry e (N+2) i=1 := by omega
+  have hEValue : e i=10 := by omega
+  have hDValue : d i=9 := by omega
+  have hANext : carry a (i+1)=1 := by omega
+  have hABack : backCarry a (N+1) i=1 := by omega
+  have hAValue : a i=11 := by omega
+  have hDNext : carry d (i+1)=1 := by omega
+  have hDNextBack : backCarry d (N+3) (i+1)=0 := by omega
+  have hMatch := physical_matched_growing_offset f N i 7 4 0 hf hRoom hFGrow
+    (by simpa only [Nat.mul_zero,Nat.add_zero] using hPF)
+    hFL hPFB (by simpa only [hFA] using hAValue) ⟨by decide,by decide⟩
+  exact ⟨hAValue,hEValue,hDValue,hMatch.1,hMatch.2,hANext,hENext,hDNext,
+    hABack,hEBack,hDNextBack⟩
+
+theorem seven_seventeen_eight_q_eight_guard_impossible
+    (f a e d u r q s : Nat → Nat) (N i : Nat)
+    (hf : Admissible N f) (ha : Admissible (N+1) a)
+    (he : Admissible (N+2) e) (hd : Admissible (N+3) d)
+    (hu : Admissible (N+3) u) (hr : Admissible (N+3) r)
+    (hq : Admissible (N+3) q)
+    (hRoom : 0<i ∧ i<N)
+    (hFGrow : carry f N=1) (hAGrow : carry a (N+1)=1)
+    (hEGrow : carry e (N+2)=1)
+    (hDNG : carry d (N+3)=0) (hUNG : carry u (N+3)=0)
+    (hRNG : carry r (N+3)=0) (hQGrow : carry q (N+3)=1)
+    (hFA : nextColumns f N i=a i) (hAE : nextColumns a (N+1) i=e i)
+    (hED : nextColumns e (N+2) i=d i)
+    (hDU : nextColumns d (N+3) i=u i) (hUR : nextColumns u (N+3) i=r i)
+    (hRQ : nextColumns r (N+3) i=q i) (hQS : nextColumns q (N+3) i=s i)
+    (hPrevious : f (i-1)=7 ∧ a (i-1)=17 ∧ e (i-1)=8)
+    (hLow : carry f i=0 ∧ carry a i=1 ∧ carry e i=0 ∧
+      carry d i=1 ∧ carry u i=1 ∧ carry r i=1 ∧ carry q i=0)
+    (hPreviousBack : backCarry f N (i-1)=0 ∧
+      backCarry a (N+1) (i-1)=1 ∧ backCarry e (N+2) (i-1)=0)
+    (hBack : backCarry d (N+3) i=0 ∧
+      backCarry u (N+3) i=0 ∧ backCarry r (N+3) i=1)
+    (hPreviousQ : q (i-1)=8 ∧ backCarry q (N+3) (i-1)=0)
+    (hSNotEight : s i≠8) :
+    False := by
+  obtain ⟨hFL,hAL,hEL,hDL,hUL,hRL,hQL⟩ := hLow
+  obtain ⟨hDB,hUB,hRB⟩ := hBack
+  obtain ⟨hQP,hQPB⟩ := hPreviousQ
+  have hCore := three_growing_seven_seventeen_eight_zero_back
+    f a e d N i hf ha he hd hRoom hFGrow hAGrow hEGrow hFA hAE hED
+    hPrevious ⟨hFL,hAL,hEL,hDL⟩ hPreviousBack hDB
+  obtain ⟨hAValue,hEValue,hDValue,hFValue,hFNext,hANext,hENext,hDNext,
+    hABack,hEBack,hDNextBack⟩ := hCore
+  have hUC := column_constraints u (N+3) i hu (by omega)
+  have hRC := column_constraints r (N+3) i hr (by omega)
+  have hQC := column_constraints q (N+3) i hq (by omega)
+  have hDUAt := nongrowing_balance d (N+3) i hd (by omega) hDNG
+  rw [hDU] at hDUAt
+  have hUValue : u i=9 := by omega
+  have hUNext : carry u (i+1)=1 := by omega
+  have hUNextBack : backCarry u (N+3) (i+1)=0 := by omega
+  have hURAt := nongrowing_balance u (N+3) i hu (by omega) hUNG
+  rw [hUR] at hURAt
+  have hRValue : r i=9 := by omega
+  have hRNext : carry r (i+1)=1 := by omega
+  have hRNextBack : backCarry r (N+3) (i+1)=1 := by omega
+  have hRQAt := nongrowing_balance r (N+3) i hr (by omega) hRNG
+  rw [hRQ] at hRQAt
+  have hQValue : q i=0 := by omega
+  have hQNext : carry q (i+1)=0 := by omega
+  have hQBack : backCarry q (N+3) i=0 := by omega
+  have hQSAt := growing_balance q (N+3) i hq hRoom.1 (by omega) hQGrow
+  rw [hQS] at hQSAt
+  have hSValue : s i=8 := by omega
+  exact hSNotEight hSValue
+
+end P196.Direct196Nongrowth.SevenSeventeenEightZeroBackFuture

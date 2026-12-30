@@ -5,4 +5,4 @@
 - Independent Python arbitrary-precision replays: **510 seeds**, every history of 0..7 return blocks and both cuts; exact 17-step profiles, no palindromes and overflow `1010101010101010` in every case.
 - Independent C++ normal-digit replay: 200 alternating return blocks, cut 2, **37,893** starting digits, **20,000** steps, no palindrome, overflow `10` throughout; minimum matched exterior prefix **16,370** columns; full-word repair at steps 9 and 10.
 - The matching complete pairword **fails again at step 11**. No closed bridge cycle, all-time template, Lean theorem, or decimal Lychrel number is claimed.
-- Reproduction and compact data: `calculation/new_structures/boundaries/centre-renewal/delayed-bridge-repair/`; proof obligations and exact limitations: [delayed centre repair](../../../reports/boundaries/centre-renewal/delayed-centre-repair.md).
+- Reproduction and compact data: `calculation/boundaries/renewal/delayed-off-phase-repair/`; proof obligations and exact limitations: `reports/boundaries/centre-renewal/delayed-centre-repair.md`.

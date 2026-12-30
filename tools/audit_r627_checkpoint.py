@@ -14,6 +14,7 @@ import posixpath
 import re
 
 BASE = "research/checkpoints/canonical-alternating-121"
+PHYSICAL_BASE = "research/digit-carry/alternating-sums/source-history/mod-121-and-1331"
 PACKET = BASE + "/continuation-r627"
 NEW = PACKET + "/manifest.json"
 PREVIOUS = PACKET + "/previous-manifest.json"
@@ -53,12 +54,31 @@ def safe_path(path):
             and PurePosixPath(path).as_posix() == path)
 
 
+def original_path(path):
+    if path == PHYSICAL_BASE or path.startswith(PHYSICAL_BASE + "/"):
+        return BASE + path[len(PHYSICAL_BASE):]
+    return path
+
+
+def locate(root, path):
+    """Resolve only this named checkpoint, preserving the original-context view."""
+    require(safe_path(path), "Unsafe retained path: " + str(path))
+    original = root / path
+    if path == BASE or path.startswith(BASE + "/"):
+        current = root / (PHYSICAL_BASE + path[len(BASE):])
+        require(not (original.exists() and current.exists()),
+                "Ambiguous original/current r627 payload: " + path)
+        if not original.exists() and not original.is_symlink():
+            return current
+    return original
+
+
 def read(root, manifest, path, rows, *, digest=None, size=None, git_blob=None,
          historical=None, role="frozen-r627-payload"):
     require(safe_path(path), "Unsafe retained path: " + str(path))
-    candidate = root / path
+    candidate = locate(root, path)
     row = {"manifest": manifest, "declared_path": historical or path,
-           "role": role, "resolved_path": path}
+           "role": role, "resolved_path": candidate.relative_to(root).as_posix()}
     if historical is not None:
         row.update(original_manifest=ORIGINAL, original_commit=ORIGINAL_COMMIT)
     if digest is not None:
@@ -90,7 +110,7 @@ def read(root, manifest, path, rows, *, digest=None, size=None, git_blob=None,
 def canonical_mode(root):
     # PR531 preserved all three originals while creating a current-location
     # inventory. Do not silently fall back if only part of the custody set exists.
-    originals = [(root / (p + ".original")).exists()
+    originals = [locate(root, p + ".original").exists()
                  for p in (NEW, PREVIOUS, SUMS)]
     require(all(originals) or not any(originals),
             "Incomplete canonical-original custody set")
@@ -366,8 +386,10 @@ def continuation(root, name, value, rows):
     require(restored_names == recovered - {"Alternating121"}, "Restored object receipt scope differs")
 
 
-def inspect(name, value, rows, *, root):
+def inspect(name, value, rows, *, root, validator_role=None):
     """Handle the two PR527 manifests, including exact PR531 custody views."""
+    reported_name = name
+    name = original_path(validator_role or name)
     if name not in {NEW, PREVIOUS}:
         return None
     schema = ("frozen PR527 continuation source/object/endpoint/dependency receipts"
@@ -378,7 +400,7 @@ def inspect(name, value, rows, *, root):
         else:
             previous(root, name, value, rows)
     except (OSError, ValueError, KeyError, TypeError, AttributeError, EOFError) as error:
-        return {"path": name, "schema": schema, "status": "needs-schema-review",
+        return {"path": reported_name, "schema": schema, "status": "needs-schema-review",
                 "note": str(error)}
-    return {"path": name, "schema": schema, "status": "inspected",
+    return {"path": reported_name, "schema": schema, "status": "inspected",
             "note": "Historical custody and recorded receipts only; no new Lean execution or proof promotion."}

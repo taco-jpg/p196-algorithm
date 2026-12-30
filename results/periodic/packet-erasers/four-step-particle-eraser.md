@@ -4,5 +4,5 @@
 - **COMPUTED controls:** all 128 variants for M=7, k=80, independently checked by coefficient normalization, ordinary digits, and Python big integers; plus 30 randomized 40-packet variants.
 - **20,000-step finite replay:** two extreme 641-digit seeds both avoid palindromes and converge to the same 8,914-digit endpoint, FNV64 4126939692961530337. Since all 128 coalesce at t=5, they share this finite survival observation.
 - Not claimed: an infinitely recurring packet source, a base-10 Lychrel certificate, or Lean verification.
-- Source: calculation/new_structures/certificates/multiple-carry-loop-slots/particle_eraser.py and the previously committed independent replay_int.cpp; data: particle_eraser_observations.json.
-- Full local four-step truth table, proof and reproduction: reports/AgentN28FourStepParticleEraser.md.
+- Source: calculation/dynamics/coalescence/paired-insertion-and-carry-gauge/particle_eraser.py and the previously committed independent replay_int.cpp; data: particle_eraser_observations.json.
+- Full local four-step truth table, proof and reproduction: reports/periodic/packet-erasers/four-step-particle-eraser.md.

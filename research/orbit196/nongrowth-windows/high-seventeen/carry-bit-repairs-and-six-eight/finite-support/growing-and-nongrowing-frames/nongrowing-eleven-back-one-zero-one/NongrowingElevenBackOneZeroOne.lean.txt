@@ -1,0 +1,129 @@
+import P196.Foundations.LychrelDigitSums
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+namespace P196.Direct196Nongrowth.NongrowingElevenBackOneZeroOne
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization
+open Direct196Nongrowth
+
+private theorem ng_emission (q : Nat → Nat) (L i : Nat)
+    (hng : carry q L = 0) :
+    nextColumns q L i = output q i + backOutput q L i := by
+  simp only [nextColumns, hng, if_true, columnSum, reflected, backOutput]
+
+private theorem ng_relation (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hng : carry q L = 0) :
+    nextColumns q L i + 10 * (carry q (i+1) + backCarry q L i) =
+      2 * q i + carry q i + backCarry q L (i+1) := by
+  have ef := column_equation q i
+  have eb := back_column_equation q L i ha.2.2.2.1 hi
+  have ee := ng_emission q L i hng
+  omega
+
+private theorem low_bit (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hi : i ≤ L) : carry q i ≤ 1 :=
+  carry_bounded q L hq.2.2.1 i hi
+
+private theorem low_bounds (q : Nat → Nat) (i : Nat) :
+    10 * carry q (i+1) ≤ q i + carry q i ∧
+    q i + carry q i ≤ 10 * carry q (i+1) + 9 := by
+  have he := column_equation q i
+  have ho := output_bounded q i
+  omega
+
+private theorem back_bit (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) : backCarry q L i ≤ 1 :=
+  carry_bounded q L hq.2.2.1 (L-i) (Nat.sub_le _ _)
+
+private theorem back_bounds (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) :
+    10 * backCarry q L i ≤ q i + backCarry q L (i+1) ∧
+    q i + backCarry q L (i+1) ≤ 10 * backCarry q L i + 9 := by
+  have he := back_column_equation q L i ha.2.2.2.1 hi
+  have ho := output_bounded q (L-1-i)
+  change backOutput q L i ≤ 9 at ho
+  omega
+
+private theorem two_ng_eleven_values
+    (u r db ub rb : Nat) (hDB : db≤1) (hUB : ub≤1) (hRB : rb≤1)
+    (hU : u=2+db) (hR : r=2*u+1+ub) (hBackR : 10≤r+rb) : False := by
+  by_cases hZero : db=0
+  · omega
+  · have hOne : db=1 := by omega
+    omega
+
+theorem nongrowing_eleven_back_one_zero_one_impossible
+    (d u r : Nat → Nat) (N i : Nat)
+    (hd : Admissible N d) (hu : Admissible N u) (hr : Admissible N r)
+    (hi : i<N) (hDNG : carry d N=0) (hUNG : carry u N=0)
+    (hDU : nextColumns d N i=u i) (hUR : nextColumns u N i=r i)
+    (hLow : carry d i=0 ∧ carry u i=1)
+    (hBack : backCarry d N i=1 ∧ backCarry u N i=0 ∧ backCarry r N i=1) :
+    d i≠11 := by
+  obtain ⟨hDL,hUL⟩ := hLow
+  obtain ⟨hDB,hUB,hRB⟩ := hBack
+  intro hEleven
+  have hBackBit_d_current : backCarry d N i≤1 := back_bit d N i hd
+  have hLowBit_d_current : carry d i≤1 := low_bit d N i hd (by omega)
+  have hBackBit_d_next : backCarry d N (i+1)≤1 := back_bit d N (i+1) hd
+  have hLowBit_d_next : carry d (i+1)≤1 := low_bit d N (i+1) hd (by omega)
+  have hCoeff_d : d i≤18 := hd.2.2.1 i (by omega)
+  have hOutput_d : output d i≤9 := output_bounded d i
+  have hLow_d :
+      10*carry d (i+1)≤d i+carry d i ∧
+      d i+carry d i≤10*carry d (i+1)+9 := low_bounds d i
+  have hBack_d :
+      10*backCarry d N i≤d i+backCarry d N (i+1) ∧
+      d i+backCarry d N (i+1)≤10*backCarry d N i+9 :=
+    back_bounds d N i hd (by omega)
+  have hColumn_d :
+      output d i+10*carry d (i+1)=d i+carry d i := column_equation d i
+  have hBackBit_u_current : backCarry u N i≤1 := back_bit u N i hu
+  have hLowBit_u_current : carry u i≤1 := low_bit u N i hu (by omega)
+  have hBackBit_u_next : backCarry u N (i+1)≤1 := back_bit u N (i+1) hu
+  have hLowBit_u_next : carry u (i+1)≤1 := low_bit u N (i+1) hu (by omega)
+  have hCoeff_u : u i≤18 := hu.2.2.1 i (by omega)
+  have hOutput_u : output u i≤9 := output_bounded u i
+  have hLow_u :
+      10*carry u (i+1)≤u i+carry u i ∧
+      u i+carry u i≤10*carry u (i+1)+9 := low_bounds u i
+  have hBack_u :
+      10*backCarry u N i≤u i+backCarry u N (i+1) ∧
+      u i+backCarry u N (i+1)≤10*backCarry u N i+9 :=
+    back_bounds u N i hu (by omega)
+  have hColumn_u :
+      output u i+10*carry u (i+1)=u i+carry u i := column_equation u i
+  have hBackBit_r_current : backCarry r N i≤1 := back_bit r N i hr
+  have hLowBit_r_current : carry r i≤1 := low_bit r N i hr (by omega)
+  have hBackBit_r_next : backCarry r N (i+1)≤1 := back_bit r N (i+1) hr
+  have hLowBit_r_next : carry r (i+1)≤1 := low_bit r N (i+1) hr (by omega)
+  have hCoeff_r : r i≤18 := hr.2.2.1 i (by omega)
+  have hOutput_r : output r i≤9 := output_bounded r i
+  have hLow_r :
+      10*carry r (i+1)≤r i+carry r i ∧
+      r i+carry r i≤10*carry r (i+1)+9 := low_bounds r i
+  have hBack_r :
+      10*backCarry r N i≤r i+backCarry r N (i+1) ∧
+      r i+backCarry r N (i+1)≤10*backCarry r N i+9 :=
+    back_bounds r N i hr (by omega)
+  have hColumn_r :
+      output r i+10*carry r (i+1)=r i+carry r i := column_equation r i
+  have hStep_d := ng_relation d N i hd (by omega) hDNG
+  rw [hDU] at hStep_d
+  have hStep_u := ng_relation u N i hu (by omega) hUNG
+  rw [hUR] at hStep_u
+  have hDLNext : carry d (i+1)=1 := by omega
+  have hUValue : u i=2+backCarry d N (i+1) := by omega
+  have hUUpper : u i≤3 := by omega
+  have hULNext : carry u (i+1)=0 := by omega
+  have hRValue : r i=2*u i+1+backCarry u N (i+1) := by omega
+  have hRLower : 10≤r i+backCarry r N (i+1) := by omega
+  exact two_ng_eleven_values (u i) (r i)
+    (backCarry d N (i+1)) (backCarry u N (i+1)) (backCarry r N (i+1))
+    hBackBit_d_next hBackBit_u_next hBackBit_r_next hUValue hRValue hRLower
+
+end P196.Direct196Nongrowth.NongrowingElevenBackOneZeroOne

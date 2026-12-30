@@ -1,0 +1,5 @@
+> **Archived research and reproduction context.** Read the [original-snapshot reproduction guide](../../../../../docs/reproduction/ARCHIVED_RESEARCH.md). The command blocks and saved verification records below use the original snapshot `150879adbd4c6903b98dae269e22161458c384e8` and its original module identities. Run them only in the isolated original worktree described there. A moved source or a historical success is not current Lean acceptance. Failed, uncompiled, conditional, and superseded items retain their stated status.
+>
+> The complete original document and path remain in [preserved Git history](https://github.com/taco-jpg/p196-algorithm/blob/150879adbd4c6903b98dae269e22161458c384e8/research/checkpoints/x07-shared-exit/pending/README.md).
+
+This folder preserves the three historical sources from [8a4acec](https://github.com/taco-jpg/p196-algorithm/commit/8a4acec28cbb8ca4303d9721c07de92af913bd90). ExitPalindrome and ExitGuard passed unchanged. The successful [ExitStability](../check/ExitStability.lean.in) has small corrections. See the [verification record](../README.md) for exact hashes and commands.

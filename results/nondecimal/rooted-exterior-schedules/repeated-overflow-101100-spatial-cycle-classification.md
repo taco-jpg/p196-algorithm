@@ -1,7 +1,7 @@
 # Agent16F2RepeatedSecondNoGo
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperRepeated101100Exterior](../../../lean/registry.d/PaperRepeated101100Exterior.json). See the [statement-level coverage evidence](../../../reports/verification/paper-statement-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperRepeated101100Exterior](../../../lean/registry.d/automata/root-languages/repeated101100-exterior/Repeated101100Exterior.json). See the [statement-level coverage evidence](../../../reports/verification/paper-coverage/source-inventory-and-conversion-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF + COMPUTED (exhaustive, no cap).** For all integers `k>=1`,
@@ -14,7 +14,7 @@ that no time-closed second-column path exists at any multiplier `k`:
 all mode-labelled transfer graphs are acyclic in all six phases.
 The published base-4 reachable cyclic SCC lifts by temporal repetition.
 Complete exact equations, checked tables, and proof:
-[repeated overflow 101100 spatial cycle classification](../../../reports/nondecimal/rooted-exterior-schedules/repeated-overflow-101100-spatial-cycle-classification.md).
+`reports/nondecimal/rooted-exterior-schedules/repeated-overflow-101100-spatial-cycle-classification.md`.
 Reproduce including independent checkers and base9/base13 controls:
-`bash calculation/decimal_frontier/lattice_formats/code/reproduce_second_column_transfer.sh /tmp/a16`.
+`bash calculation/digit-carry/rooted-cut-transfers/second_run.sh /tmp/a16`.
 No other overflow word, centre, decimal Lychrel number or 196 claim.

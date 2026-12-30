@@ -23,9 +23,9 @@ The minimum centre-9 and coefficient-18 lengths over ALL 20,001 states are 5; 8,
 
 Reproduce (no libraries beyond C++17 and Python3):
 ```sh
-c++ -O3 -std=c++17 calculation/new_structures/boundaries/nine-recharge-and-orbit196-witnesses/hybrid.cpp -o /tmp/w27
+c++ -O3 -std=c++17 calculation/bands/neutral-nine/seed196-shell-graft-recharge/hybrid.cpp -o /tmp/w27
 /tmp/w27 6005 20000
-python3 calculation/new_structures/boundaries/nine-recharge-and-orbit196-witnesses/lemma_check.py
+python3 calculation/bands/neutral-nine/seed196-shell-graft-recharge/lemma_check.py
 ```
 
 ## Connection to the true 196 problem

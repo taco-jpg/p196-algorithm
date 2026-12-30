@@ -10,4 +10,4 @@ Ordinary UniformReturn families supply matrix conservation through actual decima
 All three source control examples are proved for all time; a transient-feeding example distinguishes general drift from original cycle offsets.
 Scope: all finite dimensions and integral offsets; no assumed graph periodicity, stride, or future guard sequence.
 Companion coverage: [PaperPermutationReturns](permutation-phases-guards-and-cycle-drifts.md) proves least individual cycle lengths, the sharper permutation-only phase window and cycle-drift iff. A least global order/LCM computation remains outside both packages.
-Lean: `lean/P196/AffineReturnDynamics/Dynamics/`; registry: `lean/registry.d/PaperAffineDynamics.json`; details: `reports/dynamics/affine-returns/conserved-graph-and-finite-guards.md`.
+Lean: `lean/P196/Periodic/AffineReturns/AffineDynamics/`; registry: `lean/registry.d/periodic/affine-returns/affine-dynamics/AffineDynamics.json`; details: `reports/dynamics/affine-returns/conserved-graph-and-finite-guards.md`.

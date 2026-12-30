@@ -24,7 +24,7 @@ The 20,000-step run uses the 200-block word `(AB)^100` and `j=2`. Input decimal 
 ## Reproduce
 
 ```sh
-cd calculation/new_structures/boundaries/centre-renewal/delayed-bridge-repair
+cd calculation/boundaries/renewal/delayed-off-phase-repair
 g++ -O3 -std=c++17 -o bridge_automaton bridge_automaton.cpp
 ./bridge_automaton 500000 > /tmp/x03-rebuilt.txt
 cmp /tmp/x03-rebuilt.txt bridge_witness.txt

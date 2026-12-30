@@ -4,7 +4,7 @@
 
 ## The exact family
 
-Let `B,W,V` be the period-20/period-48 decimal coefficient arrays in `calculation/new_structures/periodic/two-band-pumping/independent-dual-counter/two_counter.cpp`. All coefficient words below are least significant first and coefficient entries may be as large as 18. Define
+Let `B,W,V` be the period-20/period-48 decimal coefficient arrays in `calculation/bands/multiple/independent20-48-counters/two_counter.cpp`. All coefficient words below are least significant first and coefficient entries may be as large as 18. Define
 
 `H(m,n) = B ++ W^m ++ [9] ++ V^n`,
 `P0(m,n) = H(m,n) ++ [9] ++ reverse(H(m,n))`,
@@ -15,7 +15,7 @@ The theorem covers **every** integer pair `(m,n)` in the union of two northeast 
 - `m >= 427` and `n >= 509`;
 - `m >= 509` and `n >= 427`.
 
-Let the two real baseline pairword trajectories be `P_t^A=P_t(427,509)` and `P_t^B=P_t(509,427)`, including t=0 as the initial palindrome-symmetric coefficient word and t>=1 as the actual pairword of the preceding ordinary decimal integer. Both baseline decimal integers were independently replayed for 20,000 additions using decimal digit-array arithmetic and a **different** base-10^9 limb implementation, with complete numerical equality at every step and no palindrome ([independent dual counter](../../../results/periodic/two-band-pumping/independent-dual-counter.md)).
+Let the two real baseline pairword trajectories be `P_t^A=P_t(427,509)` and `P_t^B=P_t(509,427)`, including t=0 as the initial palindrome-symmetric coefficient word and t>=1 as the actual pairword of the preceding ordinary decimal integer. Both baseline decimal integers were independently replayed for 20,000 additions using decimal digit-array arithmetic and a **different** base-10^9 limb implementation, with complete numerical equality at every step and no palindrome (`results/periodic/two-band-pumping/independent-dual-counter.md`).
 
 At each t define `I_W,t` as insertion of one period-20 bulk word `W_t` at zero-based low-half coefficient position `x_W=39+600=639`, and simultaneous insertion of the reflected reversed word at the symmetric high-half cut. Define `I_V,t` similarly for the period-48 word `V_t` at `x_V=39+20m0+1+15168`, where m0 is the baseline's first counter. The low-half index of the V cut shifts by +20 for each prior W insertion, as dictated by ordinary concatenation. Both cuts are chosen at integer multiples of their respective periods deep inside two exact periodic regions, leaving at least two complete periods on either side. The insertion operations are well-defined on whole palindrome-symmetric coefficient words; they commute when their shifted cut coordinates are interpreted consistently.
 
@@ -58,13 +58,13 @@ Independent Python built-in arbitrary-precision `int` checks (64 ordinary additi
 
 ```sh
 # From repository root
-g++ -O3 -std=c++17 calculation/new_structures/periodic/two-band-pumping/independent-dual-counter/pump_guard20k.cpp -o /tmp/x20pump
+g++ -O3 -std=c++17 calculation/bands/multiple/independent20-48-counters/pump_guard20k.cpp -o /tmp/x20pump
 /tmp/x20pump 427 509 10000 0
 /tmp/x20pump 427 509 20001 10000
 /tmp/x20pump 509 427 10000 0
 /tmp/x20pump 509 427 20001 10000
 # Independent baseline integer replays (both must pass):
-g++ -O3 -std=c++17 calculation/new_structures/periodic/two-band-pumping/independent-dual-counter/asymmetric20k.cpp -o /tmp/x20_big
+g++ -O3 -std=c++17 calculation/bands/multiple/independent20-48-counters/asymmetric20k.cpp -o /tmp/x20_big
 /tmp/x20_big 427 509 20000
 /tmp/x20_big 509 427 20000
 ```

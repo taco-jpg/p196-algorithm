@@ -1,0 +1,20 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import crypto from "node:crypto";
+const dir=process.argv[2]||".";
+const read=name=>fs.readFile(path.join(dir,name),"utf8");
+const pin=raw=>{const b=Buffer.from(raw,"utf8");return{bytes:b.length,sha256:crypto.createHash("sha256").update(b).digest("hex"),git_blob:crypto.createHash("sha1").update(Buffer.concat([Buffer.from("blob "+b.length+String.fromCharCode(0)),b])).digest("hex")};};
+const recipe=JSON.parse(await read("REPRODUCTION.json")),raws={};
+for(const m of recipe.members){const raw=await read(m.path),got=pin(raw);for(const k of["bytes","sha256","git_blob"])if(got[k]!==m[k])throw Error("pin mismatch "+m.path+" "+k);raws[m.path]=raw;}
+const build=new Function("input",raws["BUILD_CODE.js"]);
+const first=build(raws["BUILD_INPUTS.json"]),second=build(raws["BUILD_INPUTS.json"]);
+if(JSON.stringify(first)!==JSON.stringify(second))throw Error("packaging builds differ");
+for(const [key,file]of [["metadata","ENDPOINTS.json"],["source_archive","SOURCE_ARCHIVE.json"],["handoff","INACTIVE_HANDOFF.json"]])if(first[key]!==raws[file])throw Error("packaging output mismatch "+key);
+const input=JSON.stringify({build_input:JSON.parse(raws["BUILD_INPUTS.json"]),outputs:first},null,2)+"\n";
+const manifest=JSON.parse(raws["PACKAGING_INPUT_MANIFEST.json"]),ip=pin(input);
+for(const k of["bytes","sha256","git_blob"])if(ip[k]!==manifest.whole[k])throw Error("complete packaging input mismatch "+k);
+const check=new Function("input",raws["PACKAGING_CHECKER.js"]);
+const a=check(input),b=check(input);
+if(a!==b||a!==raws["PACKAGING_REPORT.json"])throw Error("whole packaging report mismatch");
+const report=JSON.parse(a);
+process.stdout.write(JSON.stringify({status:report.status,checks:report.checks,findings:report.findings,current_bindings:report.current_bindings,native:0})+"\n");

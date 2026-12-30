@@ -152,6 +152,35 @@ class HistoryDagTests(unittest.TestCase):
         self.assertEqual(self.git("ls-remote", "--heads", "origin", "main").stdout.split()[0], candidate)
 
 
+class RepairLeasePreservationTests(unittest.TestCase):
+    def test_refresh_preserves_lease_without_rebinding_it_to_another_head(self):
+        main, old_head, new_head = "1" * 40, "2" * 40, "3" * 40
+        name = "research/owned-repair"
+        lease = {"head": old_head, "owner": 76, "event": 2424, "state": "active",
+                 "issued_at": "2026-12-24T20:00:00Z", "expires_at": "2026-12-24T21:00:00Z"}
+        original = {"schema_version": 1, "repository": reconcile.retirement.REPOSITORY,
+                    "snapshot_main": main,
+                    "branches": [{"name": name, "head": old_head, "active_repair_lease": lease}]}
+        def git(*args, **kwargs):
+            if args[0] == "rev-parse":
+                return subprocess.CompletedProcess(args, 0, "4" * 40 + "\n", "")
+            if args[0] == "rev-list":
+                return subprocess.CompletedProcess(args, 0, "0\n", "")
+            raise AssertionError(args)
+        now = reconcile.retirement.datetime(2026, 12, 24, 20, 30,
+                                             tzinfo=reconcile.retirement.timezone.utc)
+        for current, expected_state in ((old_head, "active"), (new_head, "mismatched_head")):
+            with self.subTest(current=current), \
+                    mock.patch.object(reconcile, "reachable", return_value={main, old_head, new_head}), \
+                    mock.patch.object(reconcile, "git", side_effect=git):
+                revised = reconcile.updated_receipt(original, {"main": main, name: current},
+                    main, [main, current], {main, old_head, new_head})
+            row = revised["branches"][0]
+            self.assertEqual(row["active_repair_lease"], lease)
+            self.assertIsNot(row["active_repair_lease"], lease)
+            self.assertEqual(reconcile.retirement.repair_lease_state(row, now=now)[0], expected_state)
+
+
 class TemporaryRetirementWorkflowPauseTests(unittest.TestCase):
     def retirement_context(self, ref="refs/heads/main", event="workflow_run"):
         return {
@@ -305,11 +334,20 @@ class TemporaryRetirementWorkflowPauseTests(unittest.TestCase):
                 hooks = evidence / "push-hooks"
                 old = {"snapshot_main": base}
                 observed = []
+                custody = object()
+                catalog = object()
+                cleanup = {"complete": True, "failures": []}
 
                 def gate_process(args, **kwargs):
                     observed.append(list(args))
                     code = 1 if len(observed) - 1 == failed_gate else 0
                     return subprocess.CompletedProcess(args, code, "", "")
+
+                def catalog_process(context, args, log, *, timeout):
+                    self.assertIs(context, catalog)
+                    self.assertEqual(log, evidence / "gate-1.log")
+                    self.assertEqual(timeout, 1500)
+                    return gate_process(args)
 
                 def history_candidate(*args, **kwargs):
                     self.assertEqual(observed, expected_commands)
@@ -331,11 +369,21 @@ class TemporaryRetirementWorkflowPauseTests(unittest.TestCase):
                     "create_history_commit": mock.Mock(side_effect=history_candidate),
                     "publish_candidate": mock.Mock(side_effect=publish_result),
                 }
+                accounting_operations = {
+                    "Custody": mock.Mock(return_value=custody),
+                    "update_history": mock.Mock(),
+                    "capture_catalog": mock.Mock(return_value=catalog),
+                    "run_catalog": mock.Mock(side_effect=catalog_process),
+                    "account_catalog": mock.Mock(),
+                    "cleanup_decision": mock.Mock(return_value=cleanup),
+                }
                 result = {"safe_retry": False}
                 # Only this fixture unpauses. Every Git/API/process boundary is mocked.
+                # The retained migration accounting interface is mocked and asserted too.
                 with mock.patch.dict(reconcile.os.environ, self.retirement_context(), clear=True), \
                         mock.patch.object(reconcile.retirement, "RETIREMENT_APPLY_PAUSED", False), \
                         mock.patch.multiple(reconcile, **operations), \
+                        mock.patch.multiple(reconcile.accounting, **accounting_operations), \
                         mock.patch.object(reconcile.retirement, "merged_pr_branch", return_value={"head": base}), \
                         mock.patch.object(reconcile.retirement, "remote_heads", return_value={"main": base, "research/new": new}), \
                         mock.patch.object(reconcile.tempfile, "mkdtemp", return_value=str(owner)), \
@@ -351,8 +399,24 @@ class TemporaryRetirementWorkflowPauseTests(unittest.TestCase):
                 self.assertEqual(process.call_args_list, [
                     mock.call(args, cwd=worktree, stdout=mock.ANY, stderr=subprocess.STDOUT,
                               text=True, shell=False, timeout=1500)
-                    for args in expected_commands[:count]
+                    for args in expected_commands[1:count]
                 ])
+                accounting_operations["Custody"].assert_called_once_with(worktree, evidence, base)
+                accounting_operations["update_history"].assert_called_once_with(
+                    worktree, evidence / "history-accounting", base, {
+                        reconcile.RECEIPT: (json.dumps(old, indent=2) + "\n").encode("utf-8"),
+                        reconcile.HISTORY: b"# Retained history\n",
+                    }, custody=custody)
+                accounting_operations["capture_catalog"].assert_called_once_with(
+                    worktree, evidence / "catalog-accounting", base, custody=custody)
+                accounting_operations["run_catalog"].assert_called_once_with(
+                    catalog, expected_commands[0], evidence / "gate-1.log", timeout=1500)
+                if failed_gate == 0:
+                    accounting_operations["account_catalog"].assert_not_called()
+                else:
+                    accounting_operations["account_catalog"].assert_called_once_with(catalog)
+                accounting_operations["cleanup_decision"].assert_called_once_with(custody)
+                self.assertEqual(result["worktree_custody"], cleanup)
                 receipt = json.loads((evidence / "gates.json").read_text(encoding="utf-8"))
                 self.assertEqual(receipt, {"gates": [
                     {"command": args, "returncode": int(index == failed_gate), "log": f"gate-{index + 1}.log"}

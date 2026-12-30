@@ -5,11 +5,10 @@ import shutil
 import tempfile
 import unittest
 import audit_earlier100_provider_custody as audit
+from frozen_test_inputs import fixture_root
 
-ROOT=Path(__file__).resolve().parents[1]
-if not (ROOT/audit.COMMON).is_file():
-    ROOT=ROOT/"p196-canonical-repair-worktree"
-PRE_ROOT=ROOT if (ROOT/audit.PRE_RECEIPT).is_file() else Path(__file__).resolve().parent/"pre-fixture"
+ROOT=fixture_root("earlier100-provider-custody")
+PRE_ROOT=ROOT
 
 
 class ProviderCustodyTests(unittest.TestCase):

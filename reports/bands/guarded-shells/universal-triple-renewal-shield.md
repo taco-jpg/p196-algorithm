@@ -25,10 +25,10 @@ The portable script affine_cone.py implements this exact rule and requires at EA
 ## Exact output and controls
 At times 0,88,176,264, the numbers of certified prefix coefficients are [206,162,114,67]; overflow count=132 and the first known odd-coefficient witness positions for phases 0..7 are [0,1,0,4,0,7,0,2].
 Command from repo root:
-python3 calculation/new_structures/bands/universal-triple-renewal-shield/affine_cone.py
-Expected compact JSON is in calculation/new_structures/bands/universal-triple-renewal-shield/expectation.json.
+python3 calculation/prefixes/causal-cones/unknown-centre88-shield/affine_cone.py
+Expected compact JSON is in calculation/prefixes/causal-cones/unknown-centre88-shield/expectation.json.
 An independent ordinary Python big-integer engine (decimal text reverse and addition, not the pair-coefficient recurrence) constructs 45 integer seeds, with nine independently randomized palindromic central lengths 0,1,2,3,7,17,47,180,600, and checks every one of the 265 states, the 8-phase root, three band-return checkpoints, growth and nonpalindromicity. It also mutates U[13] to 6 and observes a failure of the 176-step band return.
-Run: (cd calculation/new_structures/bands/universal-triple-renewal-shield && python3 ordinary_integer_check.py)
+Run: (cd calculation/prefixes/causal-cones/unknown-centre88-shield && python3 ordinary_integer_check.py)
 Python 3 standard library only. No Lean compilation performed.
 
 ## Why this is a two-scale result and what fails

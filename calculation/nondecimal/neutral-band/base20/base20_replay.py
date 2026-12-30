@@ -107,7 +107,7 @@ def template(base: int, B: list[int], C: list[int], gap: int) -> int:
 
 
 def load_mirror():
-    path = ROOT / "calculation/neutral_band_search.py"
+    path = ROOT / "calculation/bands/neutral/neutral_band_search.py"
     spec = importlib.util.spec_from_file_location("a116_mirror_oracle", path)
     require(spec is not None and spec.loader is not None, "mirror import failed")
     module = importlib.util.module_from_spec(spec)

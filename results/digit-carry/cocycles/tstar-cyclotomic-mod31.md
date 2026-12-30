@@ -8,4 +8,4 @@ For `Phi(x)=1+x^3+x^6+x^9+x^12`, the exact T* endpoint difference `T(q,k+5)-T(q,
 
 `sum_t product_(s>t)(1+2^gamma_s) * [8K_t(2)+19*2^(n_t+gamma_t-2)K_t(16)] = 0 (mod 31)`.
 
-This is an exact all-width necessary condition, not a sufficient return test, a no-go theorem for all seams, or a decimal Lychrel certificate. Checker: `calculation/new_structures/digit-carry/tstar-cyclotomic-mod31-cocycle/cyclotomic_cocycle.py`.
+This is an exact all-width necessary condition, not a sufficient return test, a no-go theorem for all seams, or a decimal Lychrel certificate. Checker: `calculation/digit-carry/cocycles/cyclotomic-carry/cyclotomic_cocycle.py`.

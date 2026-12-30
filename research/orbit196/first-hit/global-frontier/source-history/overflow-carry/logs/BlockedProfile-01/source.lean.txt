@@ -1,0 +1,123 @@
+import P196.Direct196Overflow.ProfileOccurrence
+
+namespace P196.Direct196Overflow.CarryPartition
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap NormalizationBridge
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 1800000
+
+
+open DecimalMass
+
+
+open DecimalWidthGrowth
+
+open DecimalQuantitativeMass
+
+/-- A blocked word cannot have crossed a width boundary earlier.
+Every earlier canonical row has this same width, is itself blocked,
+and has enough potential to account for every intervening clock. -/
+theorem blocked_ancestry (n t L : Nat) (p q : Nat → Nat) (hn : 0<n)
+    (hp : Canonical (orbit n t) p L)
+    (e : ∀ i, i<L → columnSum p L i=q i)
+    (bad : ¬Window L (4-DecimalWidthGrowth.lowerPotential (q 0)) q)
+    (j : Nat) (hj : j≤t) :
+    ∃ x, Canonical (orbit n j) x L ∧
+      t-j+DecimalWidthGrowth.lowerPotential (q 0) ≤
+        DecimalWidthGrowth.lowerPotential (columnSum x L 0) ∧
+      ¬Window L (4-DecimalWidthGrowth.lowerPotential (columnSum x L 0)) (columnSum x L) := by
+  induction t generalizing p q j with
+  | zero =>
+    rw [show j=0 by omega]
+    refine ⟨p,hp,?_,?_⟩
+    · rw [e 0 hp.1]; omega
+    · intro h
+      apply bad
+      rw [← e 0 hp.1]
+      apply (window_iff_band q L _ hp.1).mpr
+      obtain ⟨a,u,k,v,ha,hu,hk,hv,eq,seg⟩ := window_to_band _ _ _ hp.1 h
+      exact ⟨a,u,k,v,ha,hu,hk,hv,fun i hi => (eq i hi).trans (e i hi),seg⟩
+  | succ t ih =>
+    by_cases endNow : j=t+1
+    · rw [endNow]
+      refine ⟨p,hp,?_,?_⟩
+      · rw [e 0 hp.1]; omega
+      · intro h
+        apply bad
+        rw [← e 0 hp.1]
+        apply (window_iff_band q L _ hp.1).mpr
+        obtain ⟨a,u,k,v,ha,hu,hk,hv,eq,seg⟩ := window_to_band _ _ _ hp.1 h
+        exact ⟨a,u,k,v,ha,hu,hk,hv,fun i hi => (eq i hi).trans (e i hi),seg⟩
+    obtain ⟨u,W,hu⟩ := canonical_exists _ (orbit_positive n hn t)
+    have im := canonical_target_image _ W L u p q hu hp e
+    have hw := im.width
+    unfold nextWidth at hw
+    split at hw
+    · rename_i hz
+      subst W
+      have he := lower_potential_step _ _ im.valid
+      rw [← im.width,← im.agrees 0 hp.1] at he
+      have par : P196.Direct196Inverse.Parent L (columnSum u L) q :=
+        ⟨im.valid,hz,fun i hi => (im.agrees i hi).symm⟩
+      have prev : ¬Window L (4-lowerPotential (columnSum u L 0)) (columnSum u L) := by
+        intro w
+        apply bad
+        apply window_shorten q L (4-lowerPotential (columnSum u L 0)+1)
+        rw [Window]
+        exact Or.inr ⟨_,par,w⟩
+      obtain ⟨x,hx,hb,neg⟩ := ih u (columnSum u L) hu (fun _ _ => rfl) prev j (by omega)
+      exact ⟨x,hx,by omega,neg⟩
+    · have he : W=L-1 := by omega
+      have hg := (gate_iff q L hp.1).mpr
+        ⟨orbit n t,u,p,orbit_positive n hn t,by rw [← he]; exact hu,hp,e⟩
+      exact False.elim (bad (window_mono q L 0 _ (Nat.zero_le _) hg))
+
+private theorem units_eq (n L : Nat) (d : Nat → Nat) (hd : Canonical n d L) :
+    n%10=d 0 := by
+  have hl := hd.1
+  have h := hd.2.1 0 hl
+  have he := hd.2.2.2
+  cases L with
+  | zero => omega
+  | succ k =>
+    rw [value_shift] at he
+    omega
+
+/-- A target-only exclusion uniform in the observation time and width.
+The allowed initial digits include the units digit of 196. -/
+theorem blocked_all_times (q d : Nat → Nat) (L : Nat) (h : Profile q d L)
+    (bad : ¬Window L 2 q) (n : Nat) (hn : 0<n) (low : 6≤n%10)
+    (t : Nat) : orbit n t≠value d L := by
+  intro he
+  obtain ⟨_,_,h5,_,hq⟩ := head_boundary q d L h
+  cases t with
+  | zero =>
+    have hd := (profile_number q d L h).1
+    change n=value d L at he
+    rw [← he] at hd
+    rw [units_eq n L d hd] at low
+    omega
+  | succ t =>
+    obtain ⟨p,W,hp⟩ := canonical_exists _ (orbit_positive n hn t)
+    obtain ⟨hw,hpair,_⟩ := prior_forced q d L h _ _ p hp he
+    subst W
+    have hu : lowerPotential (q 0)=2 := by rw [hq]; decide
+    have neg : ¬ Window L (4-lowerPotential (q 0)) q := by rw [hu]; exact bad
+    obtain ⟨x,hx,hb,_⟩ := blocked_ancestry n t L p q hn hp hpair neg 0 (Nat.zero_le _)
+    rw [units_eq n L x hx] at low
+    have ht : 6≤columnSum x L 0 := by
+      unfold columnSum
+      omega
+    have hv : lowerPotential (columnSum x L 0)≤1 := by
+      unfold lowerPotential
+      split <;> omega
+    omega
+
+theorem blocked_196 (q d : Nat → Nat) (L : Nat) (h : Profile q d L)
+    (bad : ¬Window L 2 q) (t : Nat) : orbit 196 t≠value d L := by
+  exact blocked_all_times q d L h bad 196 (by decide) (by decide) t
+
+end P196.Direct196Overflow.CarryPartition

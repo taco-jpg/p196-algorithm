@@ -25,16 +25,16 @@ Then **every N_t is nonpalindromic**, so `N0` is a base-10 Lychrel number.
 
 ## Actual decimal trace + independent controls (COMPUTED)
 
-Using the previously committed `p8_hybrid_data.json` seed, the **schoolbook digit-list oracle** computes full `N_t` for `t=0..20000`, and independently computes `u_k` by sequentially carrying the **actual** `P(N_{2k+1})` coefficients all the way from digit zero to the penultimate position. Exactly **10,000/10,000 actual odd-time carry ports** match `0011` periodic, and the projected `(P0,P1)` phase agrees at *all 20,001 checked times*, with no palindrome. The full final decimal SHA-256 is `e3e9530f676dbb4adb69d94ad127fa7079bfdf54251fcc839b7db55aa8cbfa71`, identical to the independent ordinary-bigint replay in `AgentN24P8HybridShortSeed`. For all the 20,000 computed steps, the earlier result shows that the rooted period-8 lattice remains intact for 256 coefficients, so this is a **finite-lived** physical carry source, not a closed perpetual clock.
+Using the previously committed `p8_hybrid_data.json` seed, the **schoolbook digit-list oracle** computes full `N_t` for `t=0..20000`, and independently computes `u_k` by sequentially carrying the **actual** `P(N_{2k+1})` coefficients all the way from digit zero to the penultimate position. Exactly **10,000/10,000 actual odd-time carry ports** match `0011` periodic, and the projected `(P0,P1)` phase agrees at *all 20,001 checked times*, with no palindrome. The full final decimal SHA-256 is `e3e9530f676dbb4adb69d94ad127fa7079bfdf54251fcc839b7db55aa8cbfa71`, identical to the independent ordinary-bigint replay in [`AgentN24P8HybridShortSeed`](../../bands/mixed-band-interfaces/p8-hybrid-short-seed.md). For all the 20,000 computed steps, the earlier result shows that the rooted period-8 lattice remains intact for 256 coefficients, so this is a **finite-lived** physical carry source, not a closed perpetual clock.
 
 A separate test constructs 30,000 random 10-digit nonzero decimal numbers with random `P0 in 1..18`, `P1 in 0..18`, carry bit `u in {0,1}` forced exactly by symmetric coefficient `P2=0` or `18`, and checks the projected formula against **independent full digit-list reverse-and-add**. All 30,000 trials pass. The positive controls also verify all eight halves of the four-state latch table directly with both choices of irrelevant even-phase input carry.
 
 ## Code and exact commands
 
-`calculation/new_structures/bands/hybrid-neutral-lattice/carry_latch.py` contains the self-contained finite projected transducer, paper-theorem row checker, 30k physical controls, and the digit-list 20k physical carry-source replay. `carry_latch_evidence.json` records all checkpoints and final SHA. Source input is the existing `p8_hybrid_data.json` in the same directory. Reproduce from repo root:
+`calculation/bands/hybrid/neutral-lattice-carry-latches/carry_latch.py` contains the self-contained finite projected transducer, paper-theorem row checker, 30k physical controls, and the digit-list 20k physical carry-source replay. `carry_latch_evidence.json` records all checkpoints and final SHA. Source input is the existing `p8_hybrid_data.json` in the same directory. Reproduce from repo root:
 
 ```sh
-cd calculation/new_structures/bands/hybrid-neutral-lattice
+cd calculation/bands/hybrid/neutral-lattice-carry-latches
 python3 carry_latch.py p8_hybrid_data.json 20000 > /tmp/carry_latch_evidence.json
 python3 reproduce_p8.py 20000
 ```

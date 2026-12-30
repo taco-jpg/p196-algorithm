@@ -6,6 +6,7 @@ import tempfile
 import unittest
 
 import catalog_archived_lean as archive
+from frozen_test_inputs import fixture_root
 
 
 class CP431ArchiveTests(unittest.TestCase):
@@ -13,7 +14,7 @@ class CP431ArchiveTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
-        original = Path(__file__).resolve().parents[1]
+        original = fixture_root("catalogue-cp431")
         manifest = json.loads((original / archive.MANIFEST).read_bytes())
         self.entry = copy.deepcopy(next(row for row in manifest['checkpoints'] if row.get('layout') == archive.CP431_LAYOUT))
         files = list(self.entry['git_blobs']) + [archive.CP431_ROOT + '/' + n for n in archive.CP431_EVIDENCE]
@@ -107,6 +108,25 @@ class CP431ArchiveTests(unittest.TestCase):
         self.write(name,b'')
         self.save()
         with self.assertRaisesRegex(ValueError, 'CP431 manifest contains unclassified paths'):
+            self.load()
+
+
+    def test_physical_subject_routes_preserve_exact_original_scope(self):
+        before = self.load()
+        for original in sorted(self.paths() - {archive.MANIFEST}):
+            current = archive.current_path(set(), original)
+            self.assertNotEqual(current, original)
+            raw = (self.root / original).read_bytes()
+            self.write(current, raw)
+            (self.root / original).unlink()
+        after = self.load()
+        self.assertEqual(after, {archive.current_path(set(), name): value
+                                 for name, value in before.items()})
+        self.assertEqual(archive.partition(self.paths(), set(), after), set())
+        original = next(iter(self.entry['git_blobs']))
+        current = archive.current_path(set(), original)
+        self.write(original, (self.root / current).read_bytes())
+        with self.assertRaisesRegex(ValueError, 'ambiguous original/current archive path'):
             self.load()
 
 

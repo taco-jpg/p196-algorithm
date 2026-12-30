@@ -5,5 +5,5 @@ Thus no pair-sum-only language whose every realization is nonpalindromic can con
 **COMPUTED:** Exact full-length DFA graph-closure prototype, independent checks on 95,698 arithmetic inputs and the strict expressivity witness pass.
 The all-positive DFA is forward-closed but not palindrome-free; the mismatched-pair DFA is palindrome-free but not forward-closed (`10 -> 11`).
 No decimal invariant, Lychrel certificate, infinite-orbit result or Lean endpoint is claimed.
-Reproduce: `bash calculation/new_structures/automata/two-track-safety/two_track_reproduce.sh`.
-Code: `calculation/new_structures/automata/two-track-safety/two_track_certificate.py` and `independent_two_track.py`; proof: [two track strict safety](../../../reports/automata/regular-centres/two-track-strict-safety.md).
+Reproduce: `bash calculation/automata/folded-invariants/two-track-safety/two_track_reproduce.sh`.
+Code: `calculation/automata/folded-invariants/two-track-safety/two_track_certificate.py` and `independent_two_track.py`; proof: `reports/automata/regular-centres/two-track-strict-safety.md`.

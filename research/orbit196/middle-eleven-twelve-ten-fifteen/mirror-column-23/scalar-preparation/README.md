@@ -1,0 +1,3 @@
+# Mirror23 current scalar preparation
+
+Two exact Lean proof fragments and the complete current scalar report support the pending full original17 Mirror23 consumer. The source is uncompiled; no standalone endpoint or native result is claimed. The predecessor identity has one admissible bounded port; all eight Q21=10/Q22=16 future ports contradict the existing small-output bounds. Q22=18 is retained. The existing accepted mirror-tail theorem is reused by the full consumer, not re-proved. Root's scalar report should be authenticated without repeating its generation. The complete source/audit remains assigned to Cap under Root64's precise source claim.

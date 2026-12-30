@@ -5,5 +5,5 @@
 - Finite 73-phase **two-counter carry-pumping** proof checks commuting W48/U3 insertions, both reflected high/low carry fixed points and literal 2x2 parameter corner at every step.
 - The two heads `d=-5` and `d=+4` coalesce at t2; eight width-pairs independently replayed with real Python big integers for both heads.
 - Not an all-time return: inner U3 copies deplete and junction does not recur. No decimal Lychrel certificate, no claim about 196, no ALERT.
-- Sources and commands: `calculation/new_structures/periodic/spatial-forty-eight-centre-repair/{repair72_pump.cpp,repair72_bigint.py,repair72_run.sh}`; `bash calculation/new_structures/periodic/spatial-forty-eight-centre-repair/repair72_run.sh`.
-- Full soundness statement/proof scope: [rec2 u3 wall repair72](../../../reports/periodic/spatial-48-repair/rec2-u3-wall-repair72.md).
+- Sources and commands: `calculation/boundaries/p8-m48/drifting-centre-and-wall-repair/{repair72_pump.cpp,repair72_bigint.py,repair72_run.sh}`; `bash calculation/boundaries/p8-m48/drifting-centre-and-wall-repair/repair72_run.sh`.
+- Full soundness statement/proof scope: `reports/periodic/spatial-48-repair/rec2-u3-wall-repair72.md`.

@@ -10,5 +10,5 @@ Explicit positive canonical ordinary integer realizations and complete successor
 For every radius, equal-width ordinary inputs have identical local windows at the same index but different next coefficients.
 No bounded-radius rule exists even if it also receives the full width and absolute index.
 Scope: D1–D2 only; D3–D7 isolated-interface dynamics, finite-template certificates, and decimal Lychrel existence are separate.
-Lean: `lean/P196/RunLengthDynamics/RunRewrite/` (8 modules, 33 endpoints); registry: `lean/registry.d/PaperRunRewrite.json`.
+Lean: `lean/P196/DigitCarry/RunDynamics/RunRewrite/` (8 modules, 33 endpoints); registry: `lean/registry.d/digit-carry/run-dynamics/run-rewrite/RunRewrite.json`.
 Details: `reports/bands/constant-runs/run-rewrite-and-neutral-carry-memory.md`.

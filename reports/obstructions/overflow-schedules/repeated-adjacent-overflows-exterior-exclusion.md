@@ -1,7 +1,7 @@
 # PAPER PROOF: no decimal canonical-root exterior cycles for (11 0^r)^k, all r,k>=1
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperAdjacentCounts](../../../lean/registry.d/PaperAdjacentCounts.json), [PaperAdjacentOnes](../../../lean/registry.d/PaperAdjacentOnes.json). See the [statement-level coverage evidence](../../verification/automaton-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperAdjacentCounts](../../../lean/registry.d/PaperAdjacentCounts.json), [PaperAdjacentOnes](../../../lean/registry.d/PaperAdjacentOnes.json). See the [statement-level coverage evidence](../../verification/paper-coverage/automaton-family-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF** for all integers `r>=1` and `k>=1`. This is an all-spatial-width exclusion in the exact `bauto3`/`bauto5` canonical-root position automaton for the *specific* time-rooted overflow family `g=(11 0^r)^k`. It does **not** settle the Lychrel problem in decimal or the orbit of 196. No Lean theorem is claimed.
@@ -16,7 +16,7 @@ Write `m=r+2` and `g=(1,1,0,...,0)^k`, with `r` consecutive zero bits, at base `
  x_(mk)=x_0.
 ```
 
-These are the literal root equations in `calculation/decimal_frontier/lattice_formats/code/bauto3.cpp` and are reimplemented independently in the two new checkers. For a whole time-closed prefix of any number of spatial columns, this first-coordinate closure is **necessary**, regardless of exterior or centre format.
+These are the literal root equations in `calculation/periodic/lattice-search/position-automata/bauto3.cpp` and are reimplemented independently in the two new checkers. For a whole time-closed prefix of any number of spatial columns, this first-coordinate closure is **necessary**, regardless of exterior or centre format.
 
 ## 2. A complete elementary classification of one temporal block
 
@@ -41,7 +41,7 @@ For any one-block continuation with **another identical `(11 0^r)` block**, the 
 
 ## 3. Eliminate the sole exceptional zero-run length r=3
 
-When `r=3`, the overflow schedule is `g=(11000)^k`. The already committed complete all-k PAPER PROOF `Agent12SixthColumnNoGoAllK` (commit `6a9ad209`) proves that, for every `k>=1`, the canonical-root automaton admits **no time-closed SIX-spatial-column prefix**. Its exhaustive finite sixth-column graph has 25 participating states, 54 ordered edges and 104 exact carry paths; crucially the set of 9 source boundary states and 16 target boundary states are disjoint, so no two consecutive five-step sixth-column transfers can occur. Its proof and exact reproducer are in [repeated 11000 sixth column obstruction](repeated-11000-sixth-column-obstruction.md) and `calculation/decimal_frontier/sixcol_allk/sixcol_transfer.py`, available on `main`.
+When `r=3`, the overflow schedule is `g=(11000)^k`. The already committed complete all-k PAPER PROOF [`Agent12SixthColumnNoGoAllK`](repeated-11000-sixth-column-obstruction.md) (commit `6a9ad209`) proves that, for every `k>=1`, the canonical-root automaton admits **no time-closed SIX-spatial-column prefix**. Its exhaustive finite sixth-column graph has 25 participating states, 54 ordered edges and 104 exact carry paths; crucially the set of 9 source boundary states and 16 target boundary states are disjoint, so no two consecutive five-step sixth-column transfers can occur. Its proof and exact reproducer are in `reports/obstructions/overflow-schedules/repeated-11000-sixth-column-obstruction.md` and [calculation/decimal_frontier/sixcol_allk/sixcol_transfer.py](../../../calculation/obstructions/overflow11000/six-columns/sixcol_transfer.py), available on `main`.
 
 If a reachable spatially periodic SCC existed for `g=(11000)^k`, the root-to-SCC path plus repetitions of the SCC would yield paths of arbitrarily large spatial length, in particular six spatial columns. This contradicts that complete sixth-column obstruction. Combining this with Section 2 proves the theorem for **every** `r>=1,k>=1`: no rooted reachable spatial SCC for the specified overflow family.
 
@@ -58,11 +58,11 @@ The previously committed `sixcol_allk/sixcol_transfer.py` independently reconstr
 No packages beyond Python 3 and a C++17 compiler:
 
 ```
-python3 calculation/decimal_frontier/adjacent_ones_family/family_exact.py --rmax 50 --kmax 12
-c++ -O2 -std=c++17 calculation/decimal_frontier/adjacent_ones_family/family_independent.cpp -o /tmp/p196_adjacent_independent
+python3 calculation/obstructions/overflow-clocks/adjacent-ones/family_exact.py --rmax 50 --kmax 12
+c++ -O2 -std=c++17 calculation/obstructions/overflow-clocks/adjacent-ones/family_independent.cpp -o /tmp/p196_adjacent_independent
 nice -n 10 /tmp/p196_adjacent_independent 100 12
-python3 calculation/decimal_frontier/sixcol_allk/sixcol_transfer.py
-c++ -O2 -std=c++17 calculation/decimal_frontier/adjacent_ones_family/full_scc_controls.cpp -o /tmp/p196_adjacent_controls
+python3 calculation/obstructions/overflow11000/six-columns/sixcol_transfer.py
+c++ -O2 -std=c++17 calculation/obstructions/overflow-clocks/adjacent-ones/full_scc_controls.cpp -o /tmp/p196_adjacent_controls
 nice -n 10 /tmp/p196_adjacent_controls
 ```
 

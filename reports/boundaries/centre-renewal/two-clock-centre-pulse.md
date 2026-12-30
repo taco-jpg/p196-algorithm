@@ -45,5 +45,5 @@ The W band has a temporal eight-phase exterior schedule, the U band a six-phase 
 
 No 264-step renormalization return with nonnegative two-counter growth has been found; the observed inward outer-front loss of 60 per 264 is not replenished by the extra inner pair. The finite pulse law is not an infinite decimal Lychrel witness and says nothing about the orbit of 196. The next constructive search is a carry-gated renewal edge compensating the outward clock's -60 displacement, not another unbounded initial-reservoir replay.
 
-Run `python3 calculation/new_structures/boundaries/centre-renewal/dual-clock-insertion/beat.py`. The Python result file `observations.json` records the exact observed scopes. GitHub DNS prevents local cloning in this environment, so repository-wide `tools/verify.py --changed` was not run. No Lean files were added.
+Run `python3 calculation/bands/multiple/two-clock-collision-envelope/beat.py`. The Python result file `observations.json` records the exact observed scopes. GitHub DNS prevents local cloning in this environment, so repository-wide `tools/verify.py --changed` was not run. No Lean files were added.
 

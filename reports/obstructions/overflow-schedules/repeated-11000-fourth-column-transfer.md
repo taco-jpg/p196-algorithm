@@ -1,7 +1,7 @@
 # Four-column all-period transfer for the decimal time-rooted overflow schedule (11000)^k
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperAdjacentTransferCounts](../../../lean/registry.d/PaperAdjacentTransferCounts.json). See the [statement-level coverage evidence](../../digit-carry/adjacent-statistics/adjacent-ones-four-and-five-column-transfer-counts.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperAdjacentTransferCounts](../../../lean/registry.d/PaperAdjacentTransferCounts.json). See the [statement-level coverage evidence](../../automata/adjacent-ones/fourth-fifth-column-transfer-counts.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF** (for *every* integer `k>=1`), with complete small **COMPUTED** transfer enumeration and independent whole-time checks. This is a classification of **time-closed first-four spatial columns in the exact `bauto3` position automaton**, not a decimal Lychrel number, centre certificate, or even an accepting exterior SCC.
@@ -19,7 +19,7 @@ Base `b=10`, `p=5k`, overflow word `g=(11000)^k`, canonical initial spatial stat
 
 All coefficients are from `0..18`; at the canonical first spatial column `x_0>=1`. Every column must close after exactly `p` times, `x_p=x_0`. These are the unmodified `bauto3.cpp` equations and are independently reproduced by `fourcol_independent.cpp`.
 
-The previously published [repeated 11000 three column rigidity](../../../results/obstructions/overflow-schedules/repeated-11000-three-column-rigidity.md) (commit `a5dd730e`) proves, for **every** `k>=1`, that the unique coefficient histories at columns 1, 2, 3 are the five-time blocks `(9,10,1,2,4)`, `(13,3,4,8,16)`, `(15,10,4,8,17)` repeated `k` times. Exactly one third-column incoming carry schedule allows three-column time closure; its **outgoing carry** is freely `(a_i,b_i,0,1,0)` for each time block `i`, with `a_i,b_i independently in {0,1}`. Thus the fourth column receives on each five-time block:
+The previously published [results/Agent12ThreeColumnAllK.md](../../../results/obstructions/overflow-schedules/repeated-11000-three-column-rigidity.md) (commit `a5dd730e`) proves, for **every** `k>=1`, that the unique coefficient histories at columns 1, 2, 3 are the five-time blocks `(9,10,1,2,4)`, `(13,3,4,8,16)`, `(15,10,4,8,17)` repeated `k` times. Exactly one third-column incoming carry schedule allows three-column time closure; its **outgoing carry** is freely `(a_i,b_i,0,1,0)` for each time block `i`, with `a_i,b_i independently in {0,1}`. Thus the fourth column receives on each five-time block:
 
 ```
  g = 1,1,0,0,0
@@ -92,10 +92,10 @@ A third independent C++ full-SCC implementation reproduces the mandatory control
 From repository root, no package beyond Python 3 and a standard C++17 compiler is needed:
 
 ```
-python3 calculation/decimal_frontier/fourcol_allk/fourcol_block_graph.py
-c++ -O2 -std=c++17 calculation/decimal_frontier/fourcol_allk/fourcol_independent.cpp -o /tmp/p196_fourcol_independent
+python3 calculation/digit-carry/overflow11000/four-columns/fourcol_block_graph.py
+c++ -O2 -std=c++17 calculation/digit-carry/overflow11000/four-columns/fourcol_independent.cpp -o /tmp/p196_fourcol_independent
 nice -n 10 /tmp/p196_fourcol_independent 8
-c++ -O2 -std=c++17 calculation/decimal_frontier/fourcol_allk/full_scc_controls.cpp -o /tmp/p196_fourcol_scc_controls
+c++ -O2 -std=c++17 calculation/digit-carry/overflow11000/four-columns/full_scc_controls.cpp -o /tmp/p196_fourcol_scc_controls
 nice -n 10 /tmp/p196_fourcol_scc_controls
 ```
 

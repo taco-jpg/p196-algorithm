@@ -32,7 +32,7 @@ A full decimal closed graph is **not** provided here, so this is a new **soundne
 
 ## Numerical controls, with exact scopes
 
-Run `python3 calculation/new_structures/dynamics/parity-witnesses/parity-beacons/regenerate.py`. It examines every integer from base `b` through `b^5-1` (all canonical 2..5-digit integers) for `b=2,4,6,8,10`, classifying the cases by whether the source pairword has any odd coefficient, or has no high coefficient and a palindromic successor, or has a high coefficient and exactly the predicted next odd position. Counts:
+Run `python3 calculation/digit-carry/parity/seed-beacons-and-regeneration/regenerate.py`. It examines every integer from base `b` through `b^5-1` (all canonical 2..5-digit integers) for `b=2,4,6,8,10`, classifying the cases by whether the source pairword has any odd coefficient, or has no high coefficient and a palindromic successor, or has a high coefficient and exactly the predicted next odd position. Counts:
 
 | base | odd input pairword | all-even, no high, next palindrome | all-even, high, regenerated odd | total |
 |---:|---:|---:|---:|---:|
@@ -44,7 +44,7 @@ Run `python3 calculation/new_structures/dynamics/parity-witnesses/parity-beacons
 
 It additionally tests 16,000 seeded random canonical 2..199-digit inputs, in bases 2,4,6,8,10,12,16,32; no counterexample. These enumerations are controls, not the proof.
 
-Run `c++ -O3 -std=c++17 calculation/new_structures/dynamics/parity-witnesses/parity-beacons/outage196.cpp -o /tmp/x27outage && /tmp/x27outage 100000`. This standalone literal-digit decimal engine lists the **three** all-even-pairword phases of actual seed 196 in the first 100,000 steps: `(t,n,j,odd-index-next)=(8,7,0,0), (13,9,3,2), (19,11,1,0)`; each successor is nonpalindromic with the advertised new odd coefficient. There are no other all-even phases in the scanned 100,001 states. This is numerical observation, not a proof of 196's infinite trajectory.
+Run `c++ -O3 -std=c++17 calculation/digit-carry/parity/seed-beacons-and-regeneration/outage196.cpp -o /tmp/x27outage && /tmp/x27outage 100000`. This standalone literal-digit decimal engine lists the **three** all-even-pairword phases of actual seed 196 in the first 100,000 steps: `(t,n,j,odd-index-next)=(8,7,0,0), (13,9,3,2), (19,11,1,0)`; each successor is nonpalindromic with the advertised new odd coefficient. There are no other all-even phases in the scanned 100,001 states. This is numerical observation, not a proof of 196's infinite trajectory.
 
 ## Lean 4.19 proof sketch (not compiled, not LEAN-VERIFIED)
 

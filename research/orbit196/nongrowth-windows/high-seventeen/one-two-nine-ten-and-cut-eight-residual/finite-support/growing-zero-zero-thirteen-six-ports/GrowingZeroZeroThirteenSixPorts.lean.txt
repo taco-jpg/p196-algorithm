@@ -1,0 +1,480 @@
+import P196.Direct196Nongrowth.GrowingZeroZeroThirteenNoFifteen
+import P196.Direct196Nongrowth.GrowingMatchedOffset
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+namespace P196.Direct196Nongrowth.GrowingZeroZeroThirteenSixPorts
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization
+open Direct196Nongrowth
+
+private theorem ng_emission (q : Nat → Nat) (L i : Nat)
+    (hng : carry q L = 0) :
+    nextColumns q L i = output q i + backOutput q L i := by
+  simp only [nextColumns, hng, if_true, columnSum, reflected, backOutput]
+
+private theorem ng_relation (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hng : carry q L = 0) :
+    nextColumns q L i + 10 * (carry q (i+1) + backCarry q L i) =
+      2 * q i + carry q i + backCarry q L (i+1) := by
+  have ef := column_equation q i
+  have eb := back_column_equation q L i ha.2.2.2.1 hi
+  have ee := ng_emission q L i hng
+  omega
+
+private theorem low_bit (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hi : i ≤ L) : carry q i ≤ 1 :=
+  carry_bounded q L hq.2.2.1 i hi
+
+private theorem low_bounds (q : Nat → Nat) (i : Nat) :
+    10 * carry q (i+1) ≤ q i + carry q i ∧
+    q i + carry q i ≤ 10 * carry q (i+1) + 9 := by
+  have he := column_equation q i
+  have ho := output_bounded q i
+  omega
+
+private theorem back_bit (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) : backCarry q L i ≤ 1 :=
+  carry_bounded q L hq.2.2.1 (L-i) (Nat.sub_le _ _)
+
+private theorem back_bounds (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) :
+    10 * backCarry q L i ≤ q i + backCarry q L (i+1) ∧
+    q i + backCarry q L (i+1) ≤ 10 * backCarry q L i + 9 := by
+  have he := back_column_equation q L i ha.2.2.2.1 hi
+  have ho := output_bounded q (L-1-i)
+  change backOutput q L i ≤ 9 at ho
+  omega
+
+private theorem growth_identity (q : Nat → Nat) (N i : Nat)
+    (hq : Admissible N q) (hg : carry q N = 1)
+    (hi0 : 0 < i) (hi : i < N) :
+    nextColumns q N i + 10 * carry q (N-(i-1)) =
+      output q i + q (i-1) + carry q (N-i) := by
+  have he := next_column_overflow_interior q N i hi0 hi hq.2.2.2.1 hg
+  have hc := column_equation q i
+  have hind : N-i+1 = N-(i-1) := by omega
+  rw [hind] at he
+  omega
+
+theorem growing_zero_zero_thirteen_six_ports
+    (m k j c b f : Nat → Nat) (N i : Nat)
+    (hm : Admissible N m) (hk : Admissible (N+1) k)
+    (hj : Admissible (N+1) j) (hc : Admissible (N+1) c)
+    (hb : Admissible (N+1) b) (hi0 : 0<i) (hi : i+1<N)
+    (hMGrow : carry m N=1)
+    (hKNG : carry k (N+1)=0) (hJNG : carry j (N+1)=0)
+    (hCNG : carry c (N+1)=0) (hBNG : carry b (N+1)=0)
+    (hMK : ∀ r, r<N+1 → nextColumns m N r=k r)
+    (hKJ : ∀ r, r<N+1 → nextColumns k (N+1) r=j r)
+    (hJC : ∀ r, r<N+1 → nextColumns j (N+1) r=c r)
+    (hCB : ∀ r, r<N+1 → nextColumns c (N+1) r=b r)
+    (hBF : nextColumns b (N+1) i=f i)
+    (hPrevious : m (i-1)=9) (hMLow : carry m i=1)
+    (hMBack : backCarry m N i=0)
+    (hLow : carry k i=0 ∧ carry j i=1 ∧ carry c i=0 ∧ carry b i=0)
+    (hBack : backCarry k (N+1) i=1 ∧ backCarry j (N+1) i=0 ∧
+      backCarry c (N+1) i=0 ∧ backCarry b (N+1) i=0) 
+    (hBFNext : nextColumns b (N+1) (i+1)=f (i+1)) 
+    (hBFAfter : nextColumns b (N+1) (i+2)=f (i+2))
+    (hRoomThree : i+3<N) 
+    (hBFAfterNext : nextColumns b (N+1) (i+3)=f (i+3)) :
+    ((((m i=0 ∧ k i=10 ∧
+    j i=backCarry k (N+1) (i+1) ∧
+    c i=1+2*backCarry k (N+1) (i+1)+backCarry j (N+1) (i+1) ∧
+    b i=2+4*backCarry k (N+1) (i+1)+
+      2*backCarry j (N+1) (i+1)+backCarry c (N+1) (i+1) ∧
+    f i=4+8*backCarry k (N+1) (i+1)+4*backCarry j (N+1) (i+1)+
+      2*backCarry c (N+1) (i+1)+backCarry b (N+1) (i+1) ∧
+    carry m (i+1)=0 ∧ carry k (i+1)=1 ∧
+    carry j (i+1)=0 ∧ carry c (i+1)=0 ∧ carry b (i+1)=0 ∧
+    f i≠18) ∧
+    (f i≠13)) ∧
+    (f i=4 →
+    m (i+1)=0 ∧ k (i+1)=0 ∧ backCarry m N (i+1)=0 ∧
+    j (i+1)=1+backCarry k (N+1) (i+2) ∧
+    c (i+1)=2+2*backCarry k (N+1) (i+2)+backCarry j (N+1) (i+2) ∧
+    b (i+1)=4+4*backCarry k (N+1) (i+2)+
+      2*backCarry j (N+1) (i+2)+backCarry c (N+1) (i+2) ∧
+    f (i+1)=8+8*backCarry k (N+1) (i+2)+4*backCarry j (N+1) (i+2)+
+      2*backCarry c (N+1) (i+2)+backCarry b (N+1) (i+2) ∧
+    8≤f (i+1) ∧
+    carry m (i+2)=0 ∧ carry k (i+2)=0 ∧ carry j (i+2)=0 ∧
+    carry c (i+2)=0 ∧ carry b (i+2)=0)) ∧
+    (f i=4 → f (i+1)=13 → f (i+2)≠15)) ∧
+    (f i=4 → f (i+1)=13 → f (i+2)=6 →
+    let p := i+2
+    m p=6+9*backCarry m N p ∧ carry m (p+1)=backCarry m N p ∧
+    k p=6 ∧ j p=13 ∧ c p=6 ∧ b p=13 ∧
+    carry k (p+1)=0 ∧ carry j (p+1)=1 ∧ carry c (p+1)=0 ∧ carry b (p+1)=1 ∧
+    backCarry k (N+1) (p+1)=1 ∧ backCarry j (N+1) (p+1)=0 ∧
+    backCarry c (N+1) (p+1)=1 ∧ backCarry b (N+1) (p+1)=0 ∧
+    (k (p+1)=9 ∨ k (p+1)=12 ∨ k (p+1)=13 ∨ k (p+1)=14) ∧
+    m (p+1)=(k (p+1)-6)+9*backCarry m N (p+1) ∧
+    carry m (p+1+1)=backCarry m N (p+1) ∧
+    1≤f (p+1) ∧
+    ((k (p+1)=9 ∨ k (p+1)=14) →
+      j (p+1)=9 ∧ c (p+1)=9 ∧ b (p+1)=9 ∧ f (p+1)=9) ∧
+    (f (p+1)≠9 → k (p+1)=12 ∨ k (p+1)=13)) := by
+  have hOld := GrowingZeroZeroThirteenNoFifteen.growing_zero_zero_thirteen_not_fifteen
+    m k j c b f N i hm hk hj hc hb hi0 hi hMGrow hKNG hJNG hCNG hBNG
+    hMK hKJ hJC hCB hBF hPrevious hMLow hMBack hLow hBack hBFNext hBFAfter hRoomThree
+  refine ⟨hOld,?_⟩
+  intro hFour hThirteen hSix
+  obtain ⟨hMNext,hKNext,hMBNext,hJNext,hCNext,hBNext,hFNext,_hFNextLower,
+    hMLAfter,hKLAfter,hJLAfter,hCLAfter,hBLAfter⟩ := hOld.1.2 hFour
+  let p := i+2
+  have hFCurrent : f p=6 := hSix
+  have hp : p+1<N := by dsimp only [p]; omega
+  have hPrevIndex : p-1=i+1 := by dsimp only [p]; omega
+  have hBitK : backCarry k (N+1) p≤1 := back_bit k (N+1) p hk
+  have hBitJ : backCarry j (N+1) p≤1 := back_bit j (N+1) p hj
+  have hBitC : backCarry c (N+1) p≤1 := back_bit c (N+1) p hc
+  have hBitB : backCarry b (N+1) p≤1 := back_bit b (N+1) p hb
+  have hKB : backCarry k (N+1) p=0 := by
+    change backCarry k (N+1) (i+2)=0
+    change backCarry k (N+1) (i+2)≤1 at hBitK
+    change backCarry j (N+1) (i+2)≤1 at hBitJ
+    change backCarry c (N+1) (i+2)≤1 at hBitC
+    change backCarry b (N+1) (i+2)≤1 at hBitB
+    omega
+  have hJB : backCarry j (N+1) p=1 := by
+    change backCarry j (N+1) (i+2)=1
+    dsimp only [p] at hBitK hBitJ hBitC hBitB hKB
+    omega
+  have hCBp : backCarry c (N+1) p=0 := by
+    change backCarry c (N+1) (i+2)=0
+    dsimp only [p] at hBitK hBitJ hBitC hBitB hKB hJB
+    omega
+  have hBB : backCarry b (N+1) p=1 := by
+    change backCarry b (N+1) (i+2)=1
+    dsimp only [p] at hBitK hBitJ hBitC hBitB hKB hJB hCBp
+    omega
+  have hML : carry m p=0 := hMLAfter
+  have hKL : carry k p=0 := hKLAfter
+  have hJL : carry j p=0 := hJLAfter
+  have hCL : carry c p=0 := hCLAfter
+  have hBL : carry b p=0 := hBLAfter
+  have hMPrevious : m (p-1)=0 := by
+    rw [hPrevIndex]
+    exact hMNext
+  have hMBPrevious : backCarry m N (p-1)=0 := by
+    rw [hPrevIndex]
+    exact hMBNext
+  have hBitBack_m_current : backCarry m N p≤1 := back_bit m N p hm
+  have hBitLow_m_current : carry m p≤1 := low_bit m N p hm (by omega)
+  have hBitBack_m_current_after : backCarry m N (p+1)≤1 := back_bit m N (p+1) hm
+  have hBitLow_m_current_after : carry m (p+1)≤1 := low_bit m N (p+1) hm (by omega)
+  have hCoeff_m_current : m p≤18 := hm.2.2.1 p (by omega)
+  have hOut_m_current : output m p≤9 := output_bounded m p
+  have hLow_m_current :
+      10*carry m (p+1)≤m p+carry m p ∧
+      m p+carry m p≤10*carry m (p+1)+9 := low_bounds m p
+  have hBack_m_current :
+      10*backCarry m N p≤m p+backCarry m N (p+1) ∧
+      m p+backCarry m N (p+1)≤10*backCarry m N p+9 :=
+    back_bounds m N p hm (by omega)
+  have hColumn_m_current :
+      output m p+10*carry m (p+1)=m p+carry m p := column_equation m p
+  have hBitBack_k_current : backCarry k (N+1) p≤1 := back_bit k (N+1) p hk
+  have hBitLow_k_current : carry k p≤1 := low_bit k (N+1) p hk (by omega)
+  have hBitBack_k_current_after : backCarry k (N+1) (p+1)≤1 := back_bit k (N+1) (p+1) hk
+  have hBitLow_k_current_after : carry k (p+1)≤1 := low_bit k (N+1) (p+1) hk (by omega)
+  have hCoeff_k_current : k p≤18 := hk.2.2.1 p (by omega)
+  have hOut_k_current : output k p≤9 := output_bounded k p
+  have hLow_k_current :
+      10*carry k (p+1)≤k p+carry k p ∧
+      k p+carry k p≤10*carry k (p+1)+9 := low_bounds k p
+  have hBack_k_current :
+      10*backCarry k (N+1) p≤k p+backCarry k (N+1) (p+1) ∧
+      k p+backCarry k (N+1) (p+1)≤10*backCarry k (N+1) p+9 :=
+    back_bounds k (N+1) p hk (by omega)
+  have hColumn_k_current :
+      output k p+10*carry k (p+1)=k p+carry k p := column_equation k p
+  have hBitBack_k_next : backCarry k (N+1) (p+1)≤1 := back_bit k (N+1) (p+1) hk
+  have hBitLow_k_next : carry k (p+1)≤1 := low_bit k (N+1) (p+1) hk (by omega)
+  have hBitBack_k_next_after : backCarry k (N+1) (p+1+1)≤1 := back_bit k (N+1) (p+1+1) hk
+  have hBitLow_k_next_after : carry k (p+1+1)≤1 := low_bit k (N+1) (p+1+1) hk (by omega)
+  have hCoeff_k_next : k (p+1)≤18 := hk.2.2.1 (p+1) (by omega)
+  have hOut_k_next : output k (p+1)≤9 := output_bounded k (p+1)
+  have hLow_k_next :
+      10*carry k (p+1+1)≤k (p+1)+carry k (p+1) ∧
+      k (p+1)+carry k (p+1)≤10*carry k (p+1+1)+9 := low_bounds k (p+1)
+  have hBack_k_next :
+      10*backCarry k (N+1) (p+1)≤k (p+1)+backCarry k (N+1) (p+1+1) ∧
+      k (p+1)+backCarry k (N+1) (p+1+1)≤10*backCarry k (N+1) (p+1)+9 :=
+    back_bounds k (N+1) (p+1) hk (by omega)
+  have hColumn_k_next :
+      output k (p+1)+10*carry k (p+1+1)=k (p+1)+carry k (p+1) := column_equation k (p+1)
+  have hBitBack_j_current : backCarry j (N+1) p≤1 := back_bit j (N+1) p hj
+  have hBitLow_j_current : carry j p≤1 := low_bit j (N+1) p hj (by omega)
+  have hBitBack_j_current_after : backCarry j (N+1) (p+1)≤1 := back_bit j (N+1) (p+1) hj
+  have hBitLow_j_current_after : carry j (p+1)≤1 := low_bit j (N+1) (p+1) hj (by omega)
+  have hCoeff_j_current : j p≤18 := hj.2.2.1 p (by omega)
+  have hOut_j_current : output j p≤9 := output_bounded j p
+  have hLow_j_current :
+      10*carry j (p+1)≤j p+carry j p ∧
+      j p+carry j p≤10*carry j (p+1)+9 := low_bounds j p
+  have hBack_j_current :
+      10*backCarry j (N+1) p≤j p+backCarry j (N+1) (p+1) ∧
+      j p+backCarry j (N+1) (p+1)≤10*backCarry j (N+1) p+9 :=
+    back_bounds j (N+1) p hj (by omega)
+  have hColumn_j_current :
+      output j p+10*carry j (p+1)=j p+carry j p := column_equation j p
+  have hBitBack_j_next : backCarry j (N+1) (p+1)≤1 := back_bit j (N+1) (p+1) hj
+  have hBitLow_j_next : carry j (p+1)≤1 := low_bit j (N+1) (p+1) hj (by omega)
+  have hBitBack_j_next_after : backCarry j (N+1) (p+1+1)≤1 := back_bit j (N+1) (p+1+1) hj
+  have hBitLow_j_next_after : carry j (p+1+1)≤1 := low_bit j (N+1) (p+1+1) hj (by omega)
+  have hCoeff_j_next : j (p+1)≤18 := hj.2.2.1 (p+1) (by omega)
+  have hOut_j_next : output j (p+1)≤9 := output_bounded j (p+1)
+  have hLow_j_next :
+      10*carry j (p+1+1)≤j (p+1)+carry j (p+1) ∧
+      j (p+1)+carry j (p+1)≤10*carry j (p+1+1)+9 := low_bounds j (p+1)
+  have hBack_j_next :
+      10*backCarry j (N+1) (p+1)≤j (p+1)+backCarry j (N+1) (p+1+1) ∧
+      j (p+1)+backCarry j (N+1) (p+1+1)≤10*backCarry j (N+1) (p+1)+9 :=
+    back_bounds j (N+1) (p+1) hj (by omega)
+  have hColumn_j_next :
+      output j (p+1)+10*carry j (p+1+1)=j (p+1)+carry j (p+1) := column_equation j (p+1)
+  have hBitBack_c_current : backCarry c (N+1) p≤1 := back_bit c (N+1) p hc
+  have hBitLow_c_current : carry c p≤1 := low_bit c (N+1) p hc (by omega)
+  have hBitBack_c_current_after : backCarry c (N+1) (p+1)≤1 := back_bit c (N+1) (p+1) hc
+  have hBitLow_c_current_after : carry c (p+1)≤1 := low_bit c (N+1) (p+1) hc (by omega)
+  have hCoeff_c_current : c p≤18 := hc.2.2.1 p (by omega)
+  have hOut_c_current : output c p≤9 := output_bounded c p
+  have hLow_c_current :
+      10*carry c (p+1)≤c p+carry c p ∧
+      c p+carry c p≤10*carry c (p+1)+9 := low_bounds c p
+  have hBack_c_current :
+      10*backCarry c (N+1) p≤c p+backCarry c (N+1) (p+1) ∧
+      c p+backCarry c (N+1) (p+1)≤10*backCarry c (N+1) p+9 :=
+    back_bounds c (N+1) p hc (by omega)
+  have hColumn_c_current :
+      output c p+10*carry c (p+1)=c p+carry c p := column_equation c p
+  have hBitBack_c_next : backCarry c (N+1) (p+1)≤1 := back_bit c (N+1) (p+1) hc
+  have hBitLow_c_next : carry c (p+1)≤1 := low_bit c (N+1) (p+1) hc (by omega)
+  have hBitBack_c_next_after : backCarry c (N+1) (p+1+1)≤1 := back_bit c (N+1) (p+1+1) hc
+  have hBitLow_c_next_after : carry c (p+1+1)≤1 := low_bit c (N+1) (p+1+1) hc (by omega)
+  have hCoeff_c_next : c (p+1)≤18 := hc.2.2.1 (p+1) (by omega)
+  have hOut_c_next : output c (p+1)≤9 := output_bounded c (p+1)
+  have hLow_c_next :
+      10*carry c (p+1+1)≤c (p+1)+carry c (p+1) ∧
+      c (p+1)+carry c (p+1)≤10*carry c (p+1+1)+9 := low_bounds c (p+1)
+  have hBack_c_next :
+      10*backCarry c (N+1) (p+1)≤c (p+1)+backCarry c (N+1) (p+1+1) ∧
+      c (p+1)+backCarry c (N+1) (p+1+1)≤10*backCarry c (N+1) (p+1)+9 :=
+    back_bounds c (N+1) (p+1) hc (by omega)
+  have hColumn_c_next :
+      output c (p+1)+10*carry c (p+1+1)=c (p+1)+carry c (p+1) := column_equation c (p+1)
+  have hBitBack_b_current : backCarry b (N+1) p≤1 := back_bit b (N+1) p hb
+  have hBitLow_b_current : carry b p≤1 := low_bit b (N+1) p hb (by omega)
+  have hBitBack_b_current_after : backCarry b (N+1) (p+1)≤1 := back_bit b (N+1) (p+1) hb
+  have hBitLow_b_current_after : carry b (p+1)≤1 := low_bit b (N+1) (p+1) hb (by omega)
+  have hCoeff_b_current : b p≤18 := hb.2.2.1 p (by omega)
+  have hOut_b_current : output b p≤9 := output_bounded b p
+  have hLow_b_current :
+      10*carry b (p+1)≤b p+carry b p ∧
+      b p+carry b p≤10*carry b (p+1)+9 := low_bounds b p
+  have hBack_b_current :
+      10*backCarry b (N+1) p≤b p+backCarry b (N+1) (p+1) ∧
+      b p+backCarry b (N+1) (p+1)≤10*backCarry b (N+1) p+9 :=
+    back_bounds b (N+1) p hb (by omega)
+  have hColumn_b_current :
+      output b p+10*carry b (p+1)=b p+carry b p := column_equation b p
+  have hBitBack_b_next : backCarry b (N+1) (p+1)≤1 := back_bit b (N+1) (p+1) hb
+  have hBitLow_b_next : carry b (p+1)≤1 := low_bit b (N+1) (p+1) hb (by omega)
+  have hBitBack_b_next_after : backCarry b (N+1) (p+1+1)≤1 := back_bit b (N+1) (p+1+1) hb
+  have hBitLow_b_next_after : carry b (p+1+1)≤1 := low_bit b (N+1) (p+1+1) hb (by omega)
+  have hCoeff_b_next : b (p+1)≤18 := hb.2.2.1 (p+1) (by omega)
+  have hOut_b_next : output b (p+1)≤9 := output_bounded b (p+1)
+  have hLow_b_next :
+      10*carry b (p+1+1)≤b (p+1)+carry b (p+1) ∧
+      b (p+1)+carry b (p+1)≤10*carry b (p+1+1)+9 := low_bounds b (p+1)
+  have hBack_b_next :
+      10*backCarry b (N+1) (p+1)≤b (p+1)+backCarry b (N+1) (p+1+1) ∧
+      b (p+1)+backCarry b (N+1) (p+1+1)≤10*backCarry b (N+1) (p+1)+9 :=
+    back_bounds b (N+1) (p+1) hb (by omega)
+  have hColumn_b_next :
+      output b (p+1)+10*carry b (p+1+1)=b (p+1)+carry b (p+1) := column_equation b (p+1)
+  have hp0 : 0<p := by dsimp only [p]; omega
+  have hGrowthCurrent := growth_identity m N p hm hMGrow hp0 (by omega)
+  change nextColumns m N p+10*backCarry m N (p-1)=
+    output m p+m (p-1)+backCarry m N p at hGrowthCurrent
+  rw [hMK p (by omega)] at hGrowthCurrent
+  have hSuccessorPrevious : p+1-1=p := by omega
+  have hGrowthNext := growth_identity m N (p+1) hm hMGrow (by omega) hp
+  change nextColumns m N (p+1)+10*backCarry m N (p+1-1)=
+    output m (p+1)+m (p+1-1)+backCarry m N (p+1) at hGrowthNext
+  rw [hSuccessorPrevious,hMK (p+1) (by omega)] at hGrowthNext
+  have hNg_k_current := ng_relation k (N+1) p hk (by omega) hKNG
+  change nextColumns k (N+1) p+10*(carry k (p+1)+backCarry k (N+1) p)=
+    2*k p+carry k p+backCarry k (N+1) (p+1) at hNg_k_current
+  rw [hKJ p (by omega)] at hNg_k_current
+  have hNg_k_next := ng_relation k (N+1) (p+1) hk (by omega) hKNG
+  change nextColumns k (N+1) (p+1)+10*(carry k (p+1+1)+backCarry k (N+1) (p+1))=
+    2*k (p+1)+carry k (p+1)+backCarry k (N+1) (p+1+1) at hNg_k_next
+  rw [hKJ (p+1) (by omega)] at hNg_k_next
+  have hNg_j_current := ng_relation j (N+1) p hj (by omega) hJNG
+  change nextColumns j (N+1) p+10*(carry j (p+1)+backCarry j (N+1) p)=
+    2*j p+carry j p+backCarry j (N+1) (p+1) at hNg_j_current
+  rw [hJC p (by omega)] at hNg_j_current
+  have hNg_j_next := ng_relation j (N+1) (p+1) hj (by omega) hJNG
+  change nextColumns j (N+1) (p+1)+10*(carry j (p+1+1)+backCarry j (N+1) (p+1))=
+    2*j (p+1)+carry j (p+1)+backCarry j (N+1) (p+1+1) at hNg_j_next
+  rw [hJC (p+1) (by omega)] at hNg_j_next
+  have hNg_c_current := ng_relation c (N+1) p hc (by omega) hCNG
+  change nextColumns c (N+1) p+10*(carry c (p+1)+backCarry c (N+1) p)=
+    2*c p+carry c p+backCarry c (N+1) (p+1) at hNg_c_current
+  rw [hCB p (by omega)] at hNg_c_current
+  have hNg_c_next := ng_relation c (N+1) (p+1) hc (by omega) hCNG
+  change nextColumns c (N+1) (p+1)+10*(carry c (p+1+1)+backCarry c (N+1) (p+1))=
+    2*c (p+1)+carry c (p+1)+backCarry c (N+1) (p+1+1) at hNg_c_next
+  rw [hCB (p+1) (by omega)] at hNg_c_next
+  have hNg_b_current := ng_relation b (N+1) p hb (by omega) hBNG
+  change nextColumns b (N+1) p+10*(carry b (p+1)+backCarry b (N+1) p)=
+    2*b p+carry b p+backCarry b (N+1) (p+1) at hNg_b_current
+  have hBFAt : nextColumns b (N+1) p=f p := hBFAfter
+  rw [hBFAt] at hNg_b_current
+  have hNg_b_next := ng_relation b (N+1) (p+1) hb (by omega) hBNG
+  change nextColumns b (N+1) (p+1)+10*(carry b (p+1+1)+backCarry b (N+1) (p+1))=
+    2*b (p+1)+carry b (p+1)+backCarry b (N+1) (p+1+1) at hNg_b_next
+  have hBNextIndex : p+1=i+3 := by dsimp only [p]; omega
+  have hBFAfterNextAt : nextColumns b (N+1) (p+1)=f (p+1) := by
+    simpa only [hBNextIndex] using hBFAfterNext
+  rw [hBFAfterNextAt] at hNg_b_next
+  have hKUpper : k p≤9 := by omega
+  have hJLower : 9≤j p := by omega
+  have hCUpper : c p≤9 := by omega
+  have hBLower : 9≤b p := by omega
+  have hKLNext : carry k (p+1)=0 := by omega
+  have hCLNext : carry c (p+1)=0 := by omega
+  have hBLNext : carry b (p+1)=1 := by
+    by_cases hNine : b p=9
+    · have hBBNext : backCarry b (N+1) (p+1)=1 := by omega
+      have hBLZero : carry b (p+1)=0 := by omega
+      omega
+    · omega
+  have hBThirteen : b p=13 := by omega
+  have hBBNext : backCarry b (N+1) (p+1)=0 := by omega
+  have hCSix : c p=6 := by omega
+  have hCBNext : backCarry c (N+1) (p+1)=1 := by omega
+  have hJLNext : carry j (p+1)=1 := by
+    by_cases hNine : j p=9
+    · have hJBNext : backCarry j (N+1) (p+1)=1 := by omega
+      have hJLZero : carry j (p+1)=0 := by omega
+      omega
+    · omega
+  have hJThirteen : j p=13 := by omega
+  have hJBNext : backCarry j (N+1) (p+1)=0 := by omega
+  have hKSix : k p=6 := by omega
+  have hKBNext : backCarry k (N+1) (p+1)=1 := by omega
+  have hMPreviousAt : m (p-1)=0+9*0 := by omega
+  have hMKSix : nextColumns m N p=0+6 := by
+    rw [hMK p (by omega)]
+    exact hKSix
+  have hMatchedCurrent := GrowingMatchedOffset.physical_matched_growing_offset
+    m N p 0 6 0 hm ⟨hp0,by omega⟩ hMGrow hMPreviousAt hML hMBPrevious hMKSix
+    ⟨by omega,by omega⟩
+  have hMCurrent : m p=6+9*backCarry m N p := hMatchedCurrent.1
+  have hMLNext : carry m (p+1)=backCarry m N p := hMatchedCurrent.2
+  have hKNextLower : 9≤k (p+1) := by omega
+  have hJNextUpper : j (p+1)≤9 := by omega
+  have hCNextLower : 9≤c (p+1) := by omega
+  have hBNextUpper : b (p+1)≤9 := by omega
+  have hKNextUpper : k (p+1)≤14 := by
+    by_cases hNine : k (p+1)=9
+    · omega
+    · have hKLAfterNext : carry k (p+1+1)=1 := by omega
+      omega
+  have hKNextCases : k (p+1)=9 ∨ k (p+1)=12 ∨ k (p+1)=13 ∨ k (p+1)=14 := by
+    by_cases hNine : k (p+1)=9
+    · exact Or.inl hNine
+    · have hKLAfterNext : carry k (p+1+1)=1 := by omega
+      have hAtLeastTwelve : 12≤k (p+1) := by
+        by_cases hSmall : k (p+1)≤11
+        · have hJSmall : j (p+1)≤3 := by omega
+          have hJLAfterNext : carry j (p+1+1)=0 := by omega
+          have hCSmall : c (p+1)≤8 := by omega
+          omega
+        · omega
+      omega
+  have hPreviousNext : m (p+1-1)=6+9*backCarry m N p := by
+    rw [hSuccessorPrevious]
+    exact hMCurrent
+  have hBackPreviousNext : backCarry m N (p+1-1)=backCarry m N p := by
+    rw [hSuccessorPrevious]
+  have hMKNextOffset : nextColumns m N (p+1)=6+(k (p+1)-6) := by
+    rw [hMK (p+1) (by omega)]
+    omega
+  have hMatchedNext := GrowingMatchedOffset.physical_matched_growing_offset
+    m N (p+1) 6 (k (p+1)-6) (backCarry m N p) hm
+    ⟨by omega,hp⟩ hMGrow hPreviousNext hMLNext hBackPreviousNext hMKNextOffset
+    ⟨by omega,by omega⟩
+  have hFPositive : 1≤f (p+1) := by
+    by_cases hNine : b (p+1)=9
+    · have hBLAfterNext : carry b (p+1+1)=1 := by omega
+      have hBBAfterNext : backCarry b (N+1) (p+1+1)=0 := by omega
+      omega
+    · have hBLAfterNext : carry b (p+1+1)=0 := by omega
+      omega
+  have hJNextNineFrame : j (p+1)=9 →
+      c (p+1)=9 ∧ b (p+1)=9 ∧ f (p+1)=9 := by
+    intro hJNine
+    have hJLAfterNext : carry j (p+1+1)=1 := by omega
+    have hJBAfterNext : backCarry j (N+1) (p+1+1)=0 := by omega
+    have hCNine : c (p+1)=9 := by omega
+    have hCLAfterNext : carry c (p+1+1)=0 := by omega
+    have hCBAfterNext : backCarry c (N+1) (p+1+1)=1 := by omega
+    have hBNine : b (p+1)=9 := by omega
+    have hBLAfterNext : carry b (p+1+1)=1 := by omega
+    have hBBAfterNext : backCarry b (N+1) (p+1+1)=0 := by omega
+    exact ⟨hCNine,hBNine,by omega⟩
+  have hNineExit : (k (p+1)=9 ∨ k (p+1)=14) →
+      j (p+1)=9 ∧ c (p+1)=9 ∧ b (p+1)=9 ∧ f (p+1)=9 := by
+    intro hKNineOrFourteen
+    have hJNextNine : j (p+1)=9 := by
+      rcases hKNineOrFourteen with hKNine | hKFourteen
+      · have hKLAfterNext : carry k (p+1+1)=0 := by omega
+        have hKBAfterNext : backCarry k (N+1) (p+1+1)=1 := by omega
+        omega
+      · have hKLAfterNext : carry k (p+1+1)=1 := by omega
+        by_cases hJEight : j (p+1)=8
+        · have hJLAfterNext : carry j (p+1+1)=0 := by omega
+          have hCLower : 17≤c (p+1) := by omega
+          have hCLAfterNext : carry c (p+1+1)=1 := by omega
+          have hBLower : 14≤b (p+1) := by omega
+          omega
+        · omega
+    exact ⟨hJNextNine,hJNextNineFrame hJNextNine⟩
+  have hNonNine : f (p+1)≠9 → k (p+1)=12 ∨ k (p+1)=13 := by
+    intro hFNotNine
+    rcases hKNextCases with hNine | hTwelve | hThirteen | hFourteen
+    · exact False.elim (hFNotNine (hNineExit (Or.inl hNine)).2.2.2)
+    · exact Or.inl hTwelve
+    · exact Or.inr hThirteen
+    · exact False.elim (hFNotNine (hNineExit (Or.inr hFourteen)).2.2.2)
+  exact ⟨hMCurrent,hMLNext,hKSix,hJThirteen,hCSix,hBThirteen,
+    hKLNext,hJLNext,hCLNext,hBLNext,hKBNext,hJBNext,hCBNext,hBBNext,
+    hKNextCases,hMatchedNext.1,hMatchedNext.2,hFPositive,hNineExit,hNonNine⟩
+
+theorem six_following_room (f : Nat → Nat) (W : Nat)
+    (hf : Admissible W f) (hW : 17≤W) (hZero : f 0=18)
+    (hOne : f 1=16) (hSixteen : f 16=6) : 19≤W := by
+  have hW18 : 18≤W := by
+    by_cases hSeventeen : W=17
+    · have hSym := hf.2.2.2.1 0 (by omega)
+      have hIndex : W-1-0=16 := by omega
+      rw [hIndex] at hSym
+      omega
+    · omega
+  by_cases hEighteen : W=18
+  · have hSym := hf.2.2.2.1 1 (by omega)
+    have hIndex : W-1-1=16 := by omega
+    rw [hIndex] at hSym
+    omega
+  · omega
+
+end P196.Direct196Nongrowth.GrowingZeroZeroThirteenSixPorts

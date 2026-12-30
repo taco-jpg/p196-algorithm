@@ -8,4 +8,4 @@ Return transport and common-divisor amplification prove the obstruction; no abst
 A quantified 2^r divisor law gives constant output after twenty steps, using the actual ordinary clock to derive a no-overflow in each four-step block.
 Canonical positive integer inputs supply that clock; the exact persistent-bulk equations remain explicit hypotheses.
 The ordinary return convenience corollary assumes duration at least four. No finite embedding, moving-interface replacement, constant-piece bound, or Lychrel certificate is claimed.
-Lean: `lean/P196/BulkCarryArithmetic/MixedCarries/`; 5 modules; 18 endpoints in `lean/registry.d/PaperMixedCarries.json`.
+Lean: `lean/P196/Periodic/Bulk/MixedCarries/`; 5 modules; 18 endpoints in `lean/registry.d/periodic/bulk/mixed-carries/MixedCarries.json`.

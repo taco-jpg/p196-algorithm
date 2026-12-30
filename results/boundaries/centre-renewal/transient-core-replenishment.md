@@ -4,7 +4,7 @@
 - Central width 44000 initially, 44008 after four/six steps, 44001 at step24, 30723 at step20000; final number has 52261 digits.
 - Final LSD-first FNV64 checksum c8ea7c7e51e14bd9; independent base-1000 limb and decimal digit array engines match all checkpoints.
 - **PAPER PROOF** of centre insertion pump and conditional nonnegative-budget emitter-cycle criterion, with finite 24-edge control: for all k>=28 the first 24 steps have k-independent caps and centre width 2k+beta_t, beta24=+1, and odd cap guard.
-- Scope, proof, obstacle: reports/AgentW09TransientCoreReplenishment.md.
-- Code, exact checkpoints, controls: calculation/new_structures/boundaries/centre-core-replenishment/.
-- Reproduce: sh calculation/new_structures/boundaries/centre-core-replenishment/reproduce.sh.
+- Scope, proof, obstacle: reports/boundaries/centre-renewal/transient-core-replenishment.md.
+- Code, exact checkpoints, controls: calculation/boundaries/renewal/sixty-step-core-recharge/.
+- Reproduce: sh calculation/boundaries/renewal/sixty-step-core-recharge/reproduce.sh.
 - **UNDECIDED** cap recurrence and infinite Lychrel; no Lean verification, no 196 claim.

@@ -6,6 +6,6 @@ The exact SAT window map gives maximum survival horizons 33, 36, and 32 for the 
 
 Thus every possible periodic kink of this stated width is excluded, irrespective of its temporal period.  This is not an exclusion at any other width and does not settle base 10 or 196.
 
-Reproduce with `cd calculation/decimal_frontier/lattice_kinks/code` and `python3 lifet.py ../data/lat_p12m9.txt 8 O 16` for `O=0,1,2` (Python `python-sat`/CaDiCaL).  The stored lattice is the period-9 SCC from `bauto3 10 12 12 -g 100010001000`.
+Reproduce with `cd calculation/boundaries/periodic-lattice-centres/search-engines` and `python3 lifet.py ../data/lat_p12m9.txt 8 O 16` for `O=0,1,2` (Python `python-sat`/CaDiCaL).  The stored lattice is the period-9 SCC from `bauto3 10 12 12 -g 100010001000`.
 
-Paths: `calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt`; `calculation/decimal_frontier/lattice_kinks/code/sat_kink.py`; `calculation/decimal_frontier/lattice_kinks/code/lifet.py`.
+Paths: `calculation/boundaries/periodic-lattice-centres/data/lat_p12m9.txt`; `calculation/boundaries/periodic-lattice-centres/search-engines/sat_kink.py`; `calculation/boundaries/periodic-lattice-centres/search-engines/lifet.py`.

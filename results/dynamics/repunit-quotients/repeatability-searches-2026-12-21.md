@@ -7,4 +7,4 @@
 - Existing binary positive controls passed; every negative outcome retains its exact model, threshold, clock and detector scope.
 - No general exclusion, all-parameter decimal return, decimal Lychrel number or Lean proof is claimed.
 - Report: [X07RenewalSearch20261221](../../../reports/dynamics/repunit-quotients/repeatability-searches-2026-12-21.md).
-- Code, data, commands and provenance: [checkpoint](../../../calculation/new_structures/dynamics/repunit-quotients/repeatability-search/).
+- Code, data, commands and provenance: [checkpoint](../../../calculation/dynamics/repunit-renewal/search-2026-12-21/).

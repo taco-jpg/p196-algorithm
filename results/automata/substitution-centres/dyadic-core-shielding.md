@@ -4,4 +4,4 @@ For shell width 2^h and exterior-prefix 16, the EXACT first differing step is h6
 Two independent engines reproduce every crossing: ordinary decimal digit-list reverse-and-add on both *actual integers*, and pairword carry normalisation. A third Python bigint checker verifies prefix-16 crossings h4..10.
 Initial pairwords have the explicit nested form `(4 ++ sigma^h(14)) ++ [c] ++ reverse(4 ++ sigma^h(14))`, `c=0 or 18`, `sigma(14)=14,16`, `sigma(16)=16,14`.
 This is a *transient shielding mechanism*, not a periodic glider, not a proof of all-h linear-time shielding, and not a base-10 Lychrel certificate.
-Reproduce: `sh calculation/new_structures/automata/dyadic-core-shielding/run_shield.sh`. Detailed scope/proof obligations: [dyadic core shielding](../../../reports/automata/substitution-centres/dyadic-core-shielding.md).
+Reproduce: `sh calculation/automata/morphic-words/dyadic-carry-renormalization/run_shield.sh`. Detailed scope/proof obligations: `reports/automata/substitution-centres/dyadic-core-shielding.md`.

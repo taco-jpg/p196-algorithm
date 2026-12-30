@@ -42,7 +42,7 @@ Independent bigint-versus-quotient checks find the **first unprotected indices**
 
 ## A concrete modular renewal ladder: h=4,6 -> h=8
 
-The `AgentX07CollisionRepair` exhaustive census starts with `h=m=4` or `h=m=6` and an empty central 9-run, then loses the protected format. **All 136 independent positive repairs (not merely the two controls)** re-enter at **h=8** with the quotient still equal to `2 (mod9)`:
+The [`AgentX07CollisionRepair`](../../bands/complement-piston/complement-piston-post-collision-repair.md) exhaustive census starts with `h=m=4` or `h=m=6` and an empty central 9-run, then loses the protected format. **All 136 independent positive repairs (not merely the two controls)** re-enter at **h=8** with the quotient still equal to `2 (mod9)`:
 
 | starting h | repairs | recovered h | recovered quotient length m | recovered inner-9 count |
 |---|---:|---:|---:|---:|
@@ -55,7 +55,7 @@ Two explicit **factor births** after real nonpalindromic bridge sequences:
     94780521 --(19 steps)--> 838016291619837 = (10^8-1)*8380163;
     996508003491 --(7 steps)--> 75454399245456 = (10^8-1)*754544.
 
-Both quotients are `2 (mod9)`. Before the bridge, the seeds have h=4 and h=6; the new larger factor `10^8-1` appears at the protected return, an arithmetic renormalization event not implied by the one-piston recurrence. The bridge safety and every transition were checked by independent ordinary-integer arithmetic in the earlier `AgentX07CollisionRepair` result. **This is not a repeated ladder:** no second valid repair was found in its 200-step exhaustive window; 300,000 random width-8 control starts also showed none through their 100-step pilot, but no global exclusion follows.
+Both quotients are `2 (mod9)`. Before the bridge, the seeds have h=4 and h=6; the new larger factor `10^8-1` appears at the protected return, an arithmetic renormalization event not implied by the one-piston recurrence. The bridge safety and every transition were checked by independent ordinary-integer arithmetic in the earlier [`AgentX07CollisionRepair`](../../bands/complement-piston/complement-piston-post-collision-repair.md) result. **This is not a repeated ladder:** no second valid repair was found in its 200-step exhaustive window; 300,000 random width-8 control starts also showed none through their 100-step pilot, but no global exclusion follows.
 
 ## Soundness criterion for an eventual infinite certificate (PAPER PROOF)
 
@@ -63,6 +63,6 @@ A *repunit-quotient renewal certificate* is a family of guarded stage descriptio
 
 ## Reproducibility and exact coverage
 
-Run `sh calculation/new_structures/dynamics/repunit-quotients/complement-piston/quotient_run.sh`. `quotient_kernel.py` independently checks **all** guarded q for h=1..6 (123,456 states), including actual decimal reversal identities and short-step palindrome safety; it separately compares scalar and ordinary big-integer orbits for n=20,50,100 through the first failed guard and independently rechecks the h=8 quotient/factor for all 136 earlier repair events. Compact counts and control quotients: `calculation/new_structures/dynamics/repunit-quotients/complement-piston/quotient_measurements.json`; it imports the previously committed `renewal_events.json` rather than duplicating 136 records.
+Run `sh calculation/dynamics/repunit-renewal/complement-nine-piston/quotient_run.sh`. `quotient_kernel.py` independently checks **all** guarded q for h=1..6 (123,456 states), including actual decimal reversal identities and short-step palindrome safety; it separately compares scalar and ordinary big-integer orbits for n=20,50,100 through the first failed guard and independently rechecks the h=8 quotient/factor for all 136 earlier repair events. Compact counts and control quotients: `calculation/dynamics/repunit-renewal/complement-nine-piston/quotient_measurements.json`; it imports the previously committed `renewal_events.json` rather than duplicating 136 records.
 
 Next concrete search direction: synthesize a **second** exact bridge h=8 -> h'>8 by solving an arithmetic quotient and carry-constrained inverse problem. A one-off h=4/6 ->8 bridge is insufficient to prove any decimal Lychrel orbit.

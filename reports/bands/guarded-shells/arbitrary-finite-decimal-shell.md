@@ -3,7 +3,7 @@
 **Label: PAPER PROOF**, with exact finite coefficient arithmetic cross-checked by two independent COMPUTED programs. The result constructs arbitrarily long *finite* decimal reverse-and-add orbits without palindromes; it is **not** a base-10 Lychrel number.
 
 ## Universal eroding-shell rule
-Take the already known base-10 period-eight, spatial-period-20 lattice and 39-column exterior `B_t,W_t` (t modulo eight, all words explicit in `calculation/new_structures/bands/guarded-shell-pumping/phase.json`). All coefficient words are least-significant first and palindromic, with values in 0..18. For any integer r>=1 and any finite palindromic central coefficient word C, define
+Take the already known base-10 period-eight, spatial-period-20 lattice and 39-column exterior `B_t,W_t` (t modulo eight, all words explicit in `calculation/bands/periodic/period8-quotient-shield-pumping/phase.json`). All coefficient words are least-significant first and palindromic, with values in 0..18. For any integer r>=1 and any finite palindromic central coefficient word C, define
 `P(t,r,C)=B_t ++ W_t^r ++ C ++ reverse(W_t^r) ++ reverse(B_t)`.
 Write T for carry-normalization followed by pairing of the resulting digits under reversal, including the possible leading carry as a new digit.
 
@@ -25,7 +25,7 @@ The overflow stream repeats `10101010`, hence `n_t=n_0+ceil(t/2)`. In particular
 
 ## Reproduction and Lean plan
 ```sh
-sh calculation/new_structures/bands/guarded-shell-pumping/run_shell.sh
+sh calculation/bands/periodic/period8-quotient-shield-pumping/run_shell.sh
 ```
 The script regenerates the phase data and runs both independent controls without external packages. A Lean formalization would use `norm_append`, absorbing-band carry fixed points, and a lemma computing the first `39+20(r-1)` pairword coefficients from the above factorization, with eight phase identities discharged by `decide +kernel`. No Lean proof is claimed.
 

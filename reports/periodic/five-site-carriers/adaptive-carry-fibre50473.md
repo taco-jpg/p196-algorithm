@@ -1,6 +1,6 @@
 # Agent W30: arbitrary-overflow cyclic carry fibres and the decimal 50,473-step centre
 
-**Status: COMPUTED**, with an elementary **conditional one-step soundness argument** below. No infinite decimal orbit is established, and nothing here is Lean-verified. Follows directly from W30's committed `AgentW30OddFiveCarrier` and `AgentW30MirrorLockedCarrier26710` results, using the *same* explicit seed.
+**Status: COMPUTED**, with an elementary **conditional one-step soundness argument** below. No infinite decimal orbit is established, and nothing here is Lean-verified. Follows directly from W30's committed [`AgentW30OddFiveCarrier`](odd-five-carrier.md) and [`AgentW30MirrorLockedCarrier26710`](mirror-locked-carrier26710.md) results, using the *same* explicit seed.
 
 ## Why this is not the old 40-phase pump
 
@@ -47,7 +47,7 @@ P0 = B0 ++ (W0)^300 ++ (17,3,14,3,17)^8400
    ++ reverse((W0)^300) ++ reverse(B0).
 ```
 
-Here `B0` is the length-39 and `W0` the length-20 decimal p8/m20 exterior from `calculation/new_structures/bands/guarded-shell-pumping/phase.json`; both literal blocks are also included in W30's self-contained `replay.cpp`. The canonical seed has 54,078 digits. At *every* time t, compute gamma from the true pairword addition, apply the appropriate `F_gamma` to the five-site row, and compare the 2,001 coefficients centered at `floor(n_t/2)` to the phase-independent periodic prediction.
+Here `B0` is the length-39 and `W0` the length-20 decimal p8/m20 exterior from `calculation/bands/periodic/period8-quotient-shield-pumping/phase.json`; both literal blocks are also included in W30's self-contained `replay.cpp`. The canonical seed has 54,078 digits. At *every* time t, compute gamma from the true pairword addition, apply the appropriate `F_gamma` to the five-site row, and compare the 2,001 coefficients centered at `floor(n_t/2)` to the phase-independent periodic prediction.
 
 `adaptive_replay.cpp` independently advances (1) a pairword-normalization engine, (2) ordinary decimal digit-array addition, and (3) a separate arbitrary-precision base-10^9 limb integer that reverses **its own canonical string** and adds its own limbs. It checks the **entire true integer string** and **entire true pairword** at every one of **50,474 states**, checks for a palindrome at every state, and checks all 2,001 centre positions at every t from 0 through 50,472. The actual gamma is used throughout; no forced clock remains. At t=50,473 exactly one coefficient, at offset +1,000 from the midpoint, first disagrees with the predicted 5-period row (its reflected partner is immediately outside the sampled 2,001-site window). This is a **local boundary disturbance**, not a palindrome. The full integer is still nonpalindromic there.
 
@@ -71,7 +71,7 @@ The first departure from the old fixed clock is the edge at t=26,710; the first 
 From repository root run:
 
 ```
-sh calculation/new_structures/periodic/five-site-adaptive-carriers/run_adaptive.sh
+sh calculation/automata/carry-fibres/five-site-mirror-carriers/run_adaptive.sh
 ```
 
 The script first exhaustively traverses the finite two-labelled graph and executes **both** overflow controls against real Python integers, then compiles the full replay with `g++ -std=c++17 -O3 -Wall -Wextra` and runs 50,473 true additions with exact whole-number and whole-pairword checking. It generates a deterministic graph summary `adaptive_graph1800.json`; `adaptive_50473.json` records full-number checkpoints and exact failure. `fibre_graph.py` is intentionally standalone and can be reused to explore shorter safe SCC subgraphs or candidate interface compatibility conditions.

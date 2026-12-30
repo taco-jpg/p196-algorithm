@@ -22,7 +22,7 @@ Thus the frontier remains **strictly outside its initial position at every eight
 At repository root run:
 
 ```sh
-bash calculation/new_structures/periodic/spatial-forty-eight-centre-repair/run_outward.sh
+bash calculation/boundaries/p8-m48/drifting-centre-and-wall-repair/run_outward.sh
 ```
 
 It compiles the independent C++ digit, GMP, and coefficient engines and reruns exact checks. It verifies the first rec2 exterior failure in a 50,000-step diagnostic, checks a deliberately corrupted `W_0` is rejected, and checks the ordinary decimal seed 89 first reaches the palindrome 8813200023188 at step 24. `outward_stats.csv` gives compact logged snapshots. `front_optim.cpp` supplies the deterministic fixed-seed evolutionary search used to discover the centre (optional, not needed for verification); its fitness rewards positive minimum eight-step front displacement. All claims are **COMPUTED** only. This constructive short-lived forward-glider-like mechanism redirects the search to an **outward boundary renewal / centre-repair transducer** which prevents the empirically observed t=136..184 reversal, rather than any dead-family exclusion census.

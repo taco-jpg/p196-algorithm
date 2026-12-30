@@ -6,5 +6,5 @@
 - The residual remains confined to three gap-5-connected mismatch clusters (two reflected joint cones and one centre mismatch) at every measured snapshot. Its size increases 627,1247,...,7629 through t=3264; the finite macro is NOT closed.
 - At h=12, phi=0 after a full 12-phase circuit, but 7,629 defects remain. A phase clock alone does not heal the seam.
 - Ordinary byte-digit evolution and independent GMP arbitrary-precision reverse-add reproduce all 12 full mismatch counts and nonpalindromicity.
-- Reproduce `sh calculation/new_structures/periodic/two-band-phase-twisted-pumping/run_twisted.sh`; source/checker/data under `calculation/new_structures/periodic/two-band-phase-twisted-pumping/{twisted_macro.cpp,twisted_macro_gmp.cpp,run_twisted.sh,phase_observations.txt}`.
-- Full proof scope and construction: [phase twisted272 macro](../../../reports/periodic/two-band-pumping/phase-twisted272-macro.md). Not a decimal Lychrel certificate or a result about 196.
+- Reproduce `sh calculation/bands/multiple/skew-two-clock-pumping/run_twisted.sh`; source/checker/data under `calculation/bands/multiple/skew-two-clock-pumping/{twisted_macro.cpp,twisted_macro_gmp.cpp,run_twisted.sh,phase_observations.txt}`.
+- Full proof scope and construction: `reports/periodic/two-band-pumping/phase-twisted272-macro.md`. Not a decimal Lychrel certificate or a result about 196.

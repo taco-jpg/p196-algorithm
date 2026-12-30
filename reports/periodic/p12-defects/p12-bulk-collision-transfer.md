@@ -4,7 +4,7 @@
 
 ## Setting and exact finite reduction
 
-Use the 12 temporal rows and carries of `calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt`, with base 10, exterior width 34, spatial period 9, and overflow word `100010001000`. A *bulk-supported perturbation* replaces finitely many coefficients at sites `i` and `n-1-i` in a symmetric pair-coefficient word P, changing nothing in the exterior or in the centre. Every changed lower-half position, and at least two further unchanged positions before the centre, lie in the established periodic bulk. The corresponding original and modified coefficient words are admissible (entries 0..18, odd centre even); both are assumed to have terminal carry zero, as P does in the nine `gam=0` phases. Repeated lengthening of the unmodified bulk is allowed, subject only to these margin conditions.
+Use the 12 temporal rows and carries of `calculation/boundaries/periodic-lattice-centres/data/lat_p12m9.txt`, with base 10, exterior width 34, spatial period 9, and overflow word `100010001000`. A *bulk-supported perturbation* replaces finitely many coefficients at sites `i` and `n-1-i` in a symmetric pair-coefficient word P, changing nothing in the exterior or in the centre. Every changed lower-half position, and at least two further unchanged positions before the centre, lie in the established periodic bulk. The corresponding original and modified coefficient words are admissible (entries 0..18, odd centre even); both are assumed to have terminal carry zero, as P does in the nine `gam=0` phases. Repeated lengthening of the unmodified bulk is allowed, subject only to these margin conditions.
 
 At one mirrored pair of bulk positions `i` and `i'=n-1-i`, write `q=P_i=P_i'`, and let `s` be the pair of NORMALIZED digits, `s=O_i+O_i'`, for the baseline. Scan from exterior toward the centre. The modified incoming carry at the lower position is `a`, while `b` is its outgoing carry at the upper mirrored position, that is the modified carry **into `i'+1`**. Choose the replacement coefficient `x` in 0..18 and an incoming upper carry `u` in {0,1}. The exact two-sided normalized digit equations are
 
@@ -35,7 +35,7 @@ Temporal phase t | First lower residue r admitting a finite bulk-supported colli
 10 | 1 | 7
 11 | none | none
 
-No other start residue in those phases has an accepting path. In particular, for each of phases 1,2,5,6,9,10, the **other** candidate gate from `Agent5Gamma0FirstDefectGate` does not extend to any centre-separated finite-support collision of arbitrary width. This is a genuine extension of the prior single-site response and first-defect necessary-gate results, not another finite-width SAT slice. The result does **not** claim that the displayed shortest replacement is the unique longer word at the viable residue.
+No other start residue in those phases has an accepting path. In particular, for each of phases 1,2,5,6,9,10, the **other** candidate gate from [`Agent5Gamma0FirstDefectGate`](gamma0-first-defect-gate.md) does not extend to any centre-separated finite-support collision of arbitrary width. This is a genuine extension of the prior single-site response and first-defect necessary-gate results, not another finite-width SAT slice. The result does **not** claim that the displayed shortest replacement is the unique longer word at the viable residue.
 
 There are only two spatial replacement motifs, repeated after the indicated temporal phase shifts:
 
@@ -54,7 +54,7 @@ For each phase, place its seven coefficients at any lower-half bulk index with t
 Run, from the repository root:
 
 ```
-python3 calculation/decimal_frontier/lattice_kinks/code/k2_gate_extension.py
+python3 calculation/boundaries/period12-two-sided-transfer/k2_gate_extension.py
 ```
 
 This Python script reads the checked-in lattice rows, constructs the full 36-state transfer (the enumerated outgoing edges for x=0..18, u=0 or1), and performs exhaustive BFS for all 9 residues in each of the 9 no-overflow phases; failed BFS searches fully exhaust the reachable finite graph. It also checks the 9-periodic row/carry data independently against full-word arithmetic, constructs concrete palindromic coefficient words at lengths 200,201,210,211,400,401,418,419,700,701,1800,1801 with multiple shifts of each successful motif, and verifies full next pairwords by (a) independent coefficient normalization and (b) ordinary decimal digit-list reverse-and-add of canonical realizing seeds. A separate Python big-integer conversion and reverse-and-add verifies selected lengths 200,400,701,1800, not merely the pairword model. Every test passes. There are **no** control censuses over other bases in this result; the base-9/base-13 controls are required before *new exterior censuses*, whereas this is a self-contained finite p12 centre-response classification, not an exterior census.

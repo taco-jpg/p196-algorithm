@@ -57,7 +57,7 @@ Both cases contradict existence of an outgoing edge. Every inequality holds for 
 
 From the repository root:
 
-    bash calculation/decimal_frontier/lattice_formats/code/reproduce_depth4_interior.sh /tmp/a16-interior
+    bash calculation/digit-carry/rooted-cut-transfers/interior_run.sh /tmp/a16-interior
 
 The script compiles the standalone exact C++ temporal-column DFS, tests all `8(r-2)` claimed no-edge states in **every r=4..12**, and checks the six positive boundary cases `j=r-2,r-1` (32 exact carry paths, not part of the negative theorem). A separate Python implementation exhaustively counts each input coefficient/carry history for `r=4..7` and checks the proof inequalities for sample `r` up to 1024. Finally it recompiles the earlier independent full-root C++ enumerator and reproduces the mandatory **base-9, `g=1100011000`** (956310 reachable states, seven cyclic SCCs, two depth-61 period-4 SCCs) and **base-13, `g=1010010000`** (250302 states, five cyclic SCCs, depths 55/75) controls.
 

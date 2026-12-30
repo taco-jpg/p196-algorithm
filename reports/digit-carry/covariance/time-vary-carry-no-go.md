@@ -36,4 +36,4 @@ For every M dividing 99 choose `alpha_(t,j)=0` for all 384 entries. Then `C_t(P)
 
 A fixed multiplier `10^j` on P, a cyclic spatial bulk and universal local one-site covariance are essential assumptions. Time-dependent weights on P, nonlinear or nonlocal corrections, finite-centre boundary flux, and actual full-template reachability are **not** excluded. No finite-width centre census, decimal certificate or Lean proof is claimed.
 
-Reproduction (standard Python 3 only): run both scripts in `calculation/decimal_frontier/lattice_kinks/time-varying-carry/` as documented in README. Controls include all eight rec2 phase transitions, exact witness coefficient vectors, and 2,400 random cyclic row steps across M=3,9,11,33,99. The 1.95 KB lattice data snapshot is in the same commit.
+Reproduction (standard Python 3 only): run both scripts in `calculation/digit-carry/physical-carry-invariants/time-varying-carries/` as documented in README. Controls include all eight rec2 phase transitions, exact witness coefficient vectors, and 2,400 random cyclic row steps across M=3,9,11,33,99. The 1.95 KB lattice data snapshot is in the same commit.

@@ -9,7 +9,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 import subprocess
 
-PREFIX = 'research/checkpoints/'
+PREFIX = 'research/'
 MIN_FILES = 1000
 MIN_LEAN = 100
 MIN_WORKFLOWS = 3
@@ -22,7 +22,7 @@ def detect(paths):
 
     Identify a nested repo root by exact Lean, workflow, registry and README
     layout; count unique actual paths underneath it without opening any blob.
-    Scope below research/checkpoints/<checkpoint>, including deeper nesting.
+    Scope below mathematical subject directories, including deeper nesting.
     Large scoped evidence, standalone original Lean files, compact manifests,
     and historical tags are not forbidden merely because of their size/name.
     """
@@ -72,7 +72,7 @@ def require_no_nested_snapshot(paths):
                  f"{row['workflow_files']} workflows, {row['registry_files']} registry files, README; "
                  f"repository directories {', '.join(row['broad_directories'])}"
                  for row in findings]
-        raise ValueError('Loose nested repository snapshot is not permitted in a checkpoint. '
+        raise ValueError('Loose nested repository snapshot is not permitted in a research subject. '
                          'Preserve exact source in a retained Git tag and use a compact '
                          'p196-git-frozen-snapshot-v1 custody manifest verified by the checkpoint audit. '
                          'Do not delete originals without verified custody.\n' + '\n'.join(lines))

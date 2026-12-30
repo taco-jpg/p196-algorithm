@@ -1,6 +1,6 @@
 # Agent X11: quadratic-rotation sheets for decimal reverse-add
 
-> **Correction to the historical edge-soundness specification.** The numbered certificate conditions below omit the terminal-carry equation `C_p(q,n) = gamma`. Without it the proposed criterion admits false reverse-and-add edges. The [independent X11 audit](../../audit_2026-10-28/AUDIT_X11-X20.md) supplies counterexamples and the corrected condition. The original statement is retained as research history; its uncorrected criterion must not be used to certify a physical edge. The audit does not refute the separately recorded finite replay.
+> **Correction to the historical edge-soundness specification.** The numbered certificate conditions below omit the terminal-carry equation `C_p(q,n) = gamma`. Without it the proposed criterion admits false reverse-and-add edges. The [independent X11 audit](../../verification/historical-audits/2026-10-28/rotation-sheet-terminal-carry-correction.md) supplies counterexamples and the corrected condition. The original statement is retained as research history; its uncorrected criterion must not be used to certify a physical edge. The audit does not refute the separately recorded finite replay.
 
 ## Claim and limitations
 
@@ -44,4 +44,4 @@ Take the LSD-first real decimal seed `[7+s_0,...,7+s_1499] ++ [9]*1500`, 3,000 d
 
 The theta-0 seed also survives **20,000** actual steps with no palindrome: two separate complete-integer algorithms, GNU GMP arithmetic and schoolbook decimal vectors, agree on the **whole numeral at every step**, final digit count 11,271, full-vector FNV64 10703165220441700701, mismatches 0. These finite-time checks do NOT assert that the bulk persists intact forever. Indeed, the number of cut intervals rises from 2 to 54 by time 88; no finite recurrent phase/cut-cycle or centre closure is known. The constructive redirect is a rank-two phase-winding/expanding-interface cycle, not a finite-horizon infinity inference.
 
-Reproduce with code and concise data at `calculation/new_structures/certificates/affine-words/rotation-cell-exhaustion/README.md`. This environment has no GitHub shell checkout or Lean 4.19.0; `tools/verify.py --changed` could not be run, and no Lean changes were made.
+Reproduce with code and concise data at `calculation/certificates/rotation-sheets/golden-beatty-and-rooted-controls/README.md`. This environment has no GitHub shell checkout or Lean 4.19.0; `tools/verify.py --changed` could not be run, and no Lean changes were made.

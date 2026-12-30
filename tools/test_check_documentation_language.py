@@ -257,6 +257,90 @@ class DocumentationLanguageTests(unittest.TestCase):
             self.assertEqual(language.main(["--root", str(self.root)]), 1)
         self.assertIn("FAIL: cannot enumerate", output.getvalue())
 
+    def semantic_registry_fixture(self):
+        old, value, row = self.registry_fixture(fragment=True)
+        path = "lean/registry.d/boundaries/uniform-caps/finite-example.json"
+        self.put(path, (self.root / old).read_text(encoding="utf-8"))
+        (self.root / old).unlink()
+        return path, value, dict(row, path=path)
+
+    def test_recursive_fragment_uses_sole_project_key_not_filename(self):
+        path, value, row = self.semantic_registry_fixture()
+        raw = (self.root / path).read_bytes()
+        self.registry_overlay([row])
+        result = language.english_registry_document(self.root, path, value)
+        self.assertEqual(result["Example"]["scope"], "Source and target agree.")
+        for field in ("title", "roots", "modules", "endpoints", "origin"):
+            self.assertEqual(result["Example"][field], value["Example"][field], field)
+        self.assertEqual(language.check(self.root, [path, language.REGISTRY_ENGLISH]), (2, []))
+        self.assertEqual((self.root / path).read_bytes(), raw)
+        self.assertEqual(value["Example"]["scope"], "Source \u548c target agree.")
+
+    def test_recursive_overlay_rejects_stale_paths_hashes_and_proof_pointers(self):
+        path, value, row = self.semantic_registry_fixture()
+        changes = [
+            {"path": "lean/registry.d/Example.json"},
+            {"path": "lean/registry.d/boundaries/../uniform-caps/finite-example.json"},
+            {"path": "lean/registry.d//boundaries/uniform-caps/finite-example.json"},
+            {"path": "lean/registry.d/boundaries/.lake/finite-example.json"},
+            {"path": "lean/registry.d/boundaries/*.json"},
+            {"path": "reports/finite-example.json"},
+            {"pointer": ["finite-example", "scope"]},
+            {"pointer": ["Example", "modules"]},
+            {"pointer": ["Example", "roots"]},
+            {"pointer": ["Example", "endpoints"]},
+            {"pointer": ["Example", "endpoint_modules"]},
+            {"pointer": ["Example", "claims"]},
+            {"pointer": ["Example", "origin", "source"]},
+            {"pointer": ["allowed_axioms"]},
+            {"original_sha256": "0" * 64},
+        ]
+        raw = (self.root / path).read_bytes()
+        for change in changes:
+            with self.subTest(change=change):
+                self.registry_overlay([dict(row, **change)])
+                with self.assertRaises(ValueError):
+                    language.english_registry_document(self.root, path, value)
+                self.assertEqual((self.root / path).read_bytes(), raw)
+
+    def test_recursive_fragment_shape_and_duplicate_raw_json_fail_without_overlay(self):
+        path, value, _ = self.semantic_registry_fixture()
+        entry = json.dumps(value["Example"])
+        malformed = [
+            "{}",
+            '{"Example":' + entry + ',"Other":' + entry + "}",
+            '{"Example":' + entry + ',"Example":' + entry + "}",
+            '{"Example":{"scope":"First","scope":"Second"}}',
+            '{"Example":null}',
+            '{"":' + entry + "}",
+        ]
+        for text in malformed:
+            with self.subTest(text=text):
+                self.put(path, text)
+                count, findings = language.check(self.root, [path])
+                self.assertEqual(count, 1)
+                self.assertTrue(any(f.problem == "invalid registry presentation" for f in findings), findings)
+                self.assertEqual((self.root / path).read_text(encoding="utf-8"), text)
+
+    def test_recursive_overlay_rejects_subject_symlink(self):
+        path, value, row = self.semantic_registry_fixture()
+        alias = self.root / "lean/registry.d/boundaries/alias"
+        alias.symlink_to("uniform-caps", target_is_directory=True)
+        linked = "lean/registry.d/boundaries/alias/finite-example.json"
+        self.registry_overlay([dict(row, path=linked)])
+        with self.assertRaisesRegex(ValueError, "subject directory is a symlink"):
+            language.english_registry_document(self.root, path, value)
+
+    def test_relocated_preflight_metadata_remains_in_language_boundary(self):
+        selected = self.put("docs/audit/history/archive-verification/preflight-2026-12-23.json",
+                            json.dumps({"scope": "Source \u548c target."}))
+        historical = self.put("docs/audit/history/unrelated-original.json",
+                              json.dumps({"original_content": "Preserved \u548c bytes."}))
+        count, findings = language.check(self.root, [selected, historical])
+        self.assertEqual(count, 1)
+        self.assertEqual({finding.path for finding in findings}, {selected})
+
+
 
 if __name__ == "__main__":
     unittest.main()

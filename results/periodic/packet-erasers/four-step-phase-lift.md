@@ -5,4 +5,4 @@
 - **COMPUTED:** All 27/27 q65,M3 options verified by coefficient arithmetic; 36 independently checked Python big-integer and digit-vector controls through integer step 5.
 - **COMPUTED:** For q=300,M=25, ordinary digit-array and independent GMP reverse-add agree at every t=0..20,000. All states are nonpalindromic, with a 39-column odd exterior and 60 complete phase-8/period-20 bands. Length 12,080->22,080 digits; 10,000 overflows; final FNV64 6268b4257ba99e6f.
 - **NOT CLAIMED:** an infinite decimal Lychrel orbit or any regenerated exterior band, a Lean certificate, or closure of a temporal renewal cycle.
-- Reproduce: sh calculation/new_structures/periodic/charge-balanced-packet-erasers/run_phase1.sh; sources and data in that directory; full soundness argument in reports/AgentW13FourStepPhaseLift.md.
+- Reproduce: sh calculation/dynamics/coalescence/charge-balanced-phase-lift/run_phase1.sh; sources and data in that directory; full soundness argument in reports/periodic/packet-erasers/four-step-phase-lift.md.

@@ -44,4 +44,4 @@ with even p; each four-step boundary remains at even length. `all_even_central_s
 
 The source's width5 residue-attainment census and odd-start counts are explicitly COMPUTED controls; they are not claimed by this mathematical conversion. The package proves no returned centre, centre-width exclusion, infinite orbit, or decimal Lychrel existence.
 
-All three modules compile with Lean4.19.0 and pass independent local lean4checker replay. The15 registered endpoint axiom prints contain only permitted standard axioms. A separate read-only semantic review passed against the complete source mathematical claim. Files are `Actual.lean`, `Four.lean`, and `Main.lean`; the exact endpoint map is in `lean/registry.d/PaperFourStepCentreSource.json`.
+All three modules compile with Lean4.19.0 and pass independent local lean4checker replay. The15 registered endpoint axiom prints contain only permitted standard axioms. A separate read-only semantic review passed against the complete source mathematical claim. Files are `Actual.lean`, `Four.lean`, and `Main.lean`; the exact endpoint map is in `lean/registry.d/digit-carry/centres/four-step-centre-source/FourStepCentreSource.json`.

@@ -1,7 +1,7 @@
 # REPORT_212 — base arithmetic and a decimal template obstruction
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent2SaturatedProfile](../../../lean/registry.json), [PaperBulkArithmetic](../../../lean/registry.d/PaperBulkArithmetic.json), [PaperRegularFamily](../../../lean/registry.d/PaperRegularFamily.json), [PaperRegularNoReturn](../../../lean/registry.d/PaperRegularNoReturn.json). See the [statement-level coverage evidence](../../verification/legacy-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent2SaturatedProfile](../../../lean/registry.json), [PaperBulkArithmetic](../../../lean/registry.d/PaperBulkArithmetic.json), [PaperRegularFamily](../../../lean/registry.d/PaperRegularFamily.json), [PaperRegularNoReturn](../../../lean/registry.d/PaperRegularNoReturn.json). See the [statement-level coverage evidence](../../verification/paper-coverage/legacy-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **Agent:** #212. **Direction:** 2. **Date:** 2026-10-22.
@@ -270,7 +270,7 @@ The opened primary-source reproductions of David Seal's January 1996 post give t
 
 ## 5. IDEA — relation to the repository and the sharp remaining question
 
-At the inspected commit, `lean/P196/SaturatedProfile/TemplateStep.lean` defines
+At the inspected commit, [lean/P196/Agent2SaturatedProfile/TemplateStep.lean](../../../lean/P196/Bands/SaturatedEightCycle/TemplateStep.lean) defines
 \[
 B\,c^g\,A\,(18-c)^h\,C\,(18-c)^h\,
 A^{\mathrm{rev}}\,c^g\,B^{\mathrm{rev}},

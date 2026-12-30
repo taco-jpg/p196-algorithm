@@ -1,0 +1,10 @@
+function build(I){
+const H=new Function(I.hash_helper+";return{utf8,sha256,gitBlob};")(),P=new Function(I.parser+";return{decl,compact};")();
+function pin(raw){const b=H.utf8(raw);return{git_blob:H.gitBlob(b),bytes:b.length,sha256:H.sha256(b)};}
+for(const x of[I.foundation,I.helperDonor,I.helperDonorAdmission,I.olderBound]){const p=pin(x.raw);for(const k of["git_blob","bytes","sha256"])if(p[k]!==x.pin[k])throw Error("exact input "+k);}
+const source="import P196.Foundations.LychrelDigitSums\n\n/-! SOURCE_ONLY_UNCOMPILED. A matched base-one growing input with current output eleven forces the exact current/next carry frame. No finite-ray theorem or actual196 branch is applied here. -/\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\nopen DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\nnamespace "+I.module+"\n\n"+I.helpers+"\n"+I.scalar+I.public+"#print axioms "+I.endpoint+"\nend "+I.module+"\n";
+const d=P.decl(source,"theorem "+I.endpoint);if(d.names.length!==9)throw Error("full9");
+const audit="import "+I.module+"\n\nset_option autoImplicit false\nopen DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\n\n"+d.header.replace("theorem "+I.endpoint,"example")+" := by\n  exact "+I.module+"."+I.endpoint+" "+d.names.join(" ")+"\n\n#print axioms "+I.module+"."+I.endpoint+"\n";
+const metadata={schema:"p196-growing-matched-one-eleven-endpoints-v1",status:I.status,module:I.module,source:pin(source),audit:pin(audit),endpoints:[{name:I.endpoint,arity:9,header:d.header,arguments:d.names,result:d.result}],helpers:{literalDonor:I.helperDonor.pin,names:["back_bit","growing_balance"],newScalar:"one_eleven_scalar"},actualAttachment:false,rayApplied:false,native:0};
+return Object.fromEntries(Object.entries({source,audit,metadata:JSON.stringify(metadata,null,2)+"\n"}).map(([k,raw])=>[k,{raw,pin:pin(raw)}]));
+}

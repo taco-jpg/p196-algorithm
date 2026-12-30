@@ -4,5 +4,5 @@ The two-band pairword shape is preserved in all 129 states, with source integer 
 Each of 128 temporal edges is certified with the full 80-state two-ended carry matrices and synchronized parameter powers (joint preperiod 1 and period 1).
 Independent ordinary Python-bigint reverse-and-add at k=20 confirms every template, every addition and palindrome avoidance.
 The fixed junction width is 616; the finite centre suffix grows from 80 to 112, so this is NOT a temporal cycle and NOT a decimal Lychrel proof.
-Reproduce: `python3 calculation/new_structures/periodic/two-band-diagonal-pumping/chain128.py`.
-Files: calculation/new_structures/periodic/two-band-diagonal-pumping/chain128.py, calculation/new_structures/periodic/two-band-diagonal-pumping/chain128_expected.json, reports/AgentN01TwoBand128StepChain.md.
+Reproduce: `python3 calculation/bands/multiple/synchronized-period20-period48/chain128.py`.
+Files: calculation/bands/multiple/synchronized-period20-period48/chain128.py, calculation/bands/multiple/synchronized-period20-period48/chain128_expected.json, reports/periodic/two-band-pumping/two-band128-step-chain.md.

@@ -1,7 +1,7 @@
 # Agent9F1AllPeriodRecurrence
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [F1Semigroup](../../../lean/registry.d/F1Semigroup.json). See the [statement-level coverage evidence](../../../reports/verification/paper-statement-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [F1Semigroup](../../../lean/registry.d/automata/overflow-words/first-coordinate/F1Semigroup.json). See the [statement-level coverage evidence](../../../reports/verification/paper-coverage/source-inventory-and-conversion-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF + exact finite-state integer check.** Let a(n) be the number of
@@ -14,5 +14,5 @@ Proof certificate: the 18-state F1 NFA yields 434 reachable Boolean relations;
 for their full integer vector F of diagonal-nonempty states, q(T)F=0 pointwise,
 q(T)=T^10-T^8-T^7-T^6-T^5-T^3-2T, T=append both labels.
 Minimal order 10: integer Hankel determinant -17378887139328 is nonzero.
-Reproduce: `python3 calculation/decimal_frontier/exterior_census/py/f1_rooted_recurrence.py`.
+Reproduce: `python3 calculation/periodic/decimal-exteriors/census/py/f1_rooted_recurrence.py`.
 **Not claimed:** exact full B-cycle enumeration, a Lychrel number, or a decimal certificate.

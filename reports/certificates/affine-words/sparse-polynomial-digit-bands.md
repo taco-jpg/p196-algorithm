@@ -34,6 +34,6 @@ Both arrows are verified by exact polynomial coefficients with internal two-digi
 
 Run from repository root:
 
-    bash calculation/new_structures/bands/nine-reservoir-transducer/reproduce.sh
+    bash calculation/bands/neutral-nine/uniform-finite-horizon-pumping/reproduce.sh
 
-All checker/source/independent arithmetic control files are in calculation/new_structures/bands/nine-reservoir-transducer/. The deterministic generated base-9 JSON and C++ text signatures are SHA-256 1b643c058c5ae26d1a1851a69f513988f9b5e27727be0e8b5a6e7f45a5c243d7 and 57b40746c09f824a7e1c1a44bf2cf7eee035417b71ffad6d52ece04925bef3b3. No wider-centre exclusion, dead-family census, base-10 infinite certificate, or Lean claim is made. Full repository verify.py --changed is unavailable without a working GitHub shell checkout; standalone checks passed.
+All checker/source/independent arithmetic control files are in calculation/new_structures/agent-N23/. The deterministic generated base-9 JSON and C++ text signatures are SHA-256 1b643c058c5ae26d1a1851a69f513988f9b5e27727be0e8b5a6e7f45a5c243d7 and 57b40746c09f824a7e1c1a44bf2cf7eee035417b71ffad6d52ece04925bef3b3. No wider-centre exclusion, dead-family census, base-10 infinite certificate, or Lean claim is made. Full repository verify.py --changed is unavailable without a working GitHub shell checkout; standalone checks passed.

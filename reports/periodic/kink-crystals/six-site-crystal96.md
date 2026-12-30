@@ -4,7 +4,7 @@
 
 ## Exact six-site bulk census
 
-Represent the least-significant-first pair coefficient row as (a,b,c,c,b,a), with a,b,c in 0..18 and not all 9. There are 19^3-1 = 6,858 starts. For each phase of the alternating overflow schedule gamma=(10)^infinity, apply the exact cyclic forward/backward carry map F_gamma described in [distributed kink crystal18](distributed-kink-crystal18.md), generalized to spatial period six. The complete finite enumeration is `ring6.cpp`; reproduce with `g++ -O3 -std=c++17 ring6.cpp -o ring6 && ./ring6`.
+Represent the least-significant-first pair coefficient row as (a,b,c,c,b,a), with a,b,c in 0..18 and not all 9. There are 19^3-1 = 6,858 starts. For each phase of the alternating overflow schedule gamma=(10)^infinity, apply the exact cyclic forward/backward carry map F_gamma described in `reports/periodic/kink-crystals/distributed-kink-crystal18.md`, generalized to spatial period six. The complete finite enumeration is `ring6.cpp`; reproduce with `g++ -O3 -std=c++17 ring6.cpp -o ring6 && ./ring6`.
 
 Every one of the 6,858 starts is followed for at most 2,000 transitions (phase and all six coefficients included in the seen-state key). Exactly 6,854 enter a periodic functional orbit without entering the neutral all-9 row; the other FOUR enter this row, where a cyclic carry is not uniquely determined by the periodic bulk and this checker deliberately stops without asserting a unique orbit. For the 6,854 uniquely defined trajectories, minimal eventual periods and counts are 2:18, 6:1636, 12:222, 18:3000, 24:10, 36:1572, 96:396. All numbers count initial reflection-symmetric triples, not distinct cycles or reachable rooted exteriors. They sum to 6,854. The four neutral arrivals remain outside this classification.
 

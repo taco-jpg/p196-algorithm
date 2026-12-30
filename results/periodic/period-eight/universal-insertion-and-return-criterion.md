@@ -10,5 +10,5 @@ A nonnegative tile gain then supplies an ordinary positive all-time Lychrel cert
 The T240/q240/gain3 specialization retains its unproved raw-return premise.
 No returning centre, decimal witness or conclusion about196 is supplied.
 The older paper's sharper q5/q11 shield thresholds are outside this formalization.
-Lean: `lean/P196/P8UniversalPump/`; registry: `lean/registry.d/P8UniversalPump.json`.
-Detailed proof and attribution: `reports/P8UniversalPump.md`.
+Lean: `lean/P196/Periodic/Rec0/UniversalPump/`; registry: `lean/registry.d/periodic/rec0/universal-pump/P8UniversalPump.json`.
+Detailed proof and attribution: `reports/periodic/period-eight/universal-insertion-and-return-criterion.md`.

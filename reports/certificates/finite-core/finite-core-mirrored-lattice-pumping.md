@@ -1,7 +1,7 @@
 # Finite-core mirrored-lattice pumping: exact sufficient cycle criterion
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [MovingWall](../../../lean/registry.d/MovingWall.json), [MultiCounterJunction](../../../lean/registry.d/MultiCounterJunction.json). See the [statement-level coverage evidence](../../verification/automaton-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [MovingWall](../../../lean/registry.d/MovingWall.json), [MultiCounterJunction](../../../lean/registry.d/MultiCounterJunction.json). See the [statement-level coverage evidence](../../verification/paper-coverage/automaton-family-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF.** This establishes a new finite, base-generic sufficient criterion for a *periodic band with a finite palindromic core* to propagate under ordinary reverse-and-add, without requiring an already self-mirror bulk lattice. The criterion has a source-level Boolean implementation and positive controls in bases 9 and 26. **It is not Lean-verified.** It does not supply a decimal certificate or prove anything about 196.
@@ -79,7 +79,7 @@ The word-commutation condition is sufficient, **not necessary**; failure to sati
 From the repository root (Python 3 only; no external dependency):
 
 ```
-python3 calculation/decimal_frontier/finite_core_pumping/finite_core_check.py .
+python3 calculation/bands/finite-core-pumping/controls/finite_core_check.py .
 ```
 
 The one script implements the complete finite word-algebra checker and an independently written Python big-integer place-value/digit-list reverse-add checker. It parses existing base-13 control coefficients from the two pre-registered Lean source files already in this repository. Its deterministic randomized test runs 2,000 input templates at four repetition counts (8,000 canonical-digit and pair-word comparisons).

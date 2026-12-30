@@ -1,0 +1,602 @@
+ded n hn (digitSum n)\n  rw [hconstant t] at ht\n  omega\n\n#print axioms length_le_of_zero_runs\n#print axioms iterPairs_wordSum\n#print axioms digitSum_unbounded\n#print axioms not_constant_digitSum\n\nend DecimalUnboundedMass\n\n\n/- Source module: MassConsequences.lean -/\n\nnamespace DecimalUnboundedMass\n\nopen DecimalMass DecimalDigits Lychrel196\n\n/-- The digit sums exceed any bound arbitrarily late in every positive\nordinary decimal reverse-and-add orbit. -/\ntheorem digitSum_unbounded_after (n : Nat) (hn : 0 < n) (B start : Nat) :\n    ∃ t, start ≤ t ∧ B < digitSum (orbit n t) := by\n  obtain ⟨k, hk⟩ := digitSum_unbounded (orbit n start)\n    (orbit_positive n hn start) B\n  refine ⟨start + k, by omega, ?_⟩\n  rw [LychrelCertificates.orbit_add]\n  exact hk\n\n/-- No positive orbit can eventually remain below a fixed digit-sum bound. -/\ntheorem not_eventually_bounded_digitSum (n : Nat) (hn : 0 < n) :\n    ¬ ∃ start B, ∀ t, start ≤ t → digitSum (orbit n t) ≤ B := by\n  rintro ⟨start, B, hb⟩\n  obtain ⟨t, ht, hgt⟩ := digitSum_unbounded_after n hn B start\n  have hle := hb t ht\n  omega\n\n/-- A genuine all-time statement about 196, independent of whether its\norbit ever reaches a palindrome. -/\ntheorem digitSum_196_unbounded_after (B start : Nat) :\n    ∃ t, start ≤ t ∧ B < digitSum (orbit 196 t) :=\n  digitSum_unbounded_after 196 (by decide) B start\n\n#print axioms digitSum_unbounded_after\n#print axioms not_eventually_bounded_digitSum\n#print axioms digitSum_196_unbounded_after\n\nend DecimalUnboundedMass\n\n\n/- Source module: QuantitativeMass.lean -/\n\n/-!\n# Effective digit-sum escape and running-maximum bounds\n\nThis continuation uses only Lean 4.19 and Std. It supplies a computable\ndecimal length, an explicit finite-time escape bound for the ordinary\ndecimal reverse-and-add orbit, and an exact inequality for its running\nmaximum digit sum. All carry propagation and numeric representation\nhypotheses are discharged using the imported theorems.\n-/\n\nnamespace DecimalQuantitativeMass\n\nopen DecimalDigits DecimalMass FoldedDecimal OverflowCarryNormalization\n  CarryHistory Lychrel196 DecimalZeroGap DecimalUnboundedMass\n\n/-- Canonical decimal length; zero has length zero. -/\ndef decimalLength (n : Nat) : Nat :=\n  if h : n = 0 then 0 else decimalLength (n / 10) + 1\ntermination_by n\ndecreasing_by\n  exact Nat.div_lt_self (Nat.pos_of_ne_zero h) (by decide)\n\ntheorem decimalLength_zero : decimalLength 0 = 0 := by\n  rw [decimalLength]\n  simp\n\n/-- The ordinary division algorithm counts the length of every decimal\nrepresentation whose leading digit is nonzero. -/\ntheorem decimalLength_value (d : Nat → Nat) (L : Nat)\n    (hd : ∀ i, i < L → d i ≤ 9)\n    (hlead : L = 0 ∨ 0 < d (L - 1)) :\n    decimalLength (value d L) = L := by\n  induction L generalizing d with\n  | zero => exact decimalLength_zero\n  | succ L ih =>\n    have hlead' : 0 < d L := by simpa using hlead\n    have hp : 0 < value d (L + 1) :=\n      value_positive d (L + 1) (by omega) (by simpa using hlead')\n    have hd0 := hd 0 (by omega)\n    have hdiv : value d (L + 1) / 10 = value (fun i => d (i + 1)) L := by\n      rw [value_shift]\n      omega\n    have htail : L = 0 ∨ 0 < (fun i => d (i + 1)) (L - 1) := by\n      by_cases hL : L = 0\n      · exact Or.inl hL\n      · right\n        have heq : L - 1 + 1 = L := by omega\n        simpa only [heq] using hlead'\n    rw [decimalLength]\n    simp only [Nat.ne_of_gt hp, ↓reduceDIte]\n    rw [hdiv, ih (fun i => d (i + 1)) (fun i hi => hd (i + 1) (by omega)) htail]\n\ntheorem decimalLength_of_canonical (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : decimalLength n = L := by\n  rw [← hc.2.2.2]\n  exact decimalLength_value d L hc.2.1 (Or.inr hc.2.2.1)\n\n/-- Uniform zero-run budget for a digit-sum ceiling `B`. -/\ndef gapBound (L B : Nat) : Nat := max L (2 * B + 2)\n\n/-- A coarse width bound whenever all digit sums remain at most `B`. -/\ndef widthBound (L B : Nat) : Nat := (2 * B + 1) * (gapBound L B + 1)\n\n/-- The guaranteed digit-sum escape horizon, retaining the initial width. -/\ndef escapeBound (L B : Nat) : Nat := 4 * (widthBound L B - L) + 5\n\ntheorem initial_le_widthBound (L B : Nat) : L ≤ widthBound L B := by\n  have hgap : L ≤ gapBound L B := Nat.le_max_left _ _\n  have hm := Nat.mul_le_mul_right (gapBound L B + 1)\n    (show 1 ≤ 2 * B + 1 by omega)\n  simp only [Nat.one_mul] at hm\n  unfold widthBound\n  omega\n\n/-- A digit-sum bound through a finite horizon gives the same uniform\nwidth bound at every time up to that horizon. -/\ntheorem bounded_prefix_width (n : Nat) (d : Nat → Nat) (L B N : Nat)\n    (hc : Canonical n d L)\n    (hs : ∀ t, t ≤ N → digitSum (orbit n t) ≤ B) :\n    ∀ t, t ≤ N → (iterPairs (columnSum d L) L t).1 ≤ widthBound L B := by\n  let q := columnSum d L\n  let K := gapBound L B\n  have ha : Admissible L q := NormalizationBridge.canonical_admissible n d L hc\n  have hK : 2 * B + 2 ≤ K := Nat.le_max_right _ _\n  have hLK : L ≤ K := Nat.le_max_left _ _\n  have hm : ∀ t, t ≤ N →\n      wordSum (iterPairs q L t).2 (iterPairs q L t).1 ≤ 2 * B := by\n    intro t ht\n    rw [iterPairs_wordSum n d q L t hc (fun _ _ => rfl)]\n    exact Nat.mul_le_mul_left 2 (hs t ht)\n  have hz : ∀ t, t ≤ N → ZeroBound (iterPairs q L t).2 (iterPairs q L t).1 K := by\n    intro t\n    induction t with\n    | zero =>\n      intro _ a k _ hlen _\n      change a + k ≤ L at hlen\n      omega\n    | succ t ih =>\n      intro ht\n      exact zeroBound_next (iterPairs q L t).2 (iterPairs q L t).1 (2 * B) K\n        (iterPairs_admissible q L t ha) (hm t (by omega)) (ih (by omega)) hK\n  intro t ht\n  exact length_le_of_mass_zero_runs (iterPairs q L t).2\n    (iterPairs q L t).1 (2 * B) K (hm t ht) (hz t ht)\n\n/-- A finite digit-sum ceiling constrains the elapsed time. -/\ntheorem bounded_prefix_time (n : Nat) (d : Nat → Nat) (L B N : Nat)\n    (hc : Canonical n d L)\n    (hs : ∀ t, t ≤ N → digitSum (orbit n t) ≤ B) :\n    N + 4 * L ≤ 4 * widthBound L B + 4 := by\n  have ha := NormalizationBridge.canonical_admissible n d L hc\n  have hg := DecimalWidthGrowth.width_lower_bound (columnSum d L) L N ha\n  have hw := bounded_prefix_width n d L B N hc hs N (Nat.le_refl N)\n  omega\n\n/-- Explicit escape for every canonical positive input. No initial\ndigit-sum bound is needed: if it already exceeds `B`, time zero works. -/\ntheorem digitSum_escape_of_canonical (n : Nat) (d : Nat → Nat) (L B : Nat)\n    (hc : Canonical n d L) :\n    ∃ t, t ≤ escapeBound L B ∧ B < digitSum (orbit n t) := by\n  apply Classical.byContradiction\n  intro hnone\n  have hs : ∀ t, t ≤ escapeBound L B → digitSum (orbit n t) ≤ B := by\n    intro t ht\n    have hnot : ¬ B < digitSum (orbit n t) := by\n      intro hgt\n      exact hnone ⟨t, ht, hgt⟩\n    omega\n  have hh := bounded_prefix_time n d L B (escapeBound L B) hc hs\n  have hinit := initial_le_widthBound L B\n  unfold escapeBound at hh\n  omega\n\n/-- Fully numeric finite-time escape: a positive ordinary integer orbit\nexceeds every digit-sum ceiling by an explicit computable horizon. -/\ntheorem digitSum_escape (n : Nat) (hn : 0 < n) (B : Nat) :\n    ∃ t, t ≤ escapeBound (decimalLength n) B ∧ B < digitSum (orbit n t) := by\n  obtain ⟨d, L, hc⟩ := canonical_exists n hn\n  have hlength := decimalLength_of_canonical n d L hc\n  rw [hlength]\n  exact digitSum_escape_of_canonical n d L B hc\n\n/-- The slightly simpler coarse horizon requested without a subtraction. -/\ntheorem digitSum_escape_coarse (n : Nat) (hn : 0 < n) (B : Nat) :\n    ∃ t, t ≤ 4 * widthBound (decimalLength n) B + 5 ∧\n      B < digitSum (orbit n t) := by\n  obtain ⟨t, ht, hgt⟩ := digitSum_escape n hn B\n  refine ⟨t, ?_, hgt⟩\n  unfold escapeBound at ht\n  omega\n\n/-- The maximum ordinary digit sum among the first `N + 1` orbit states. -/\ndef runningMax (n : Nat) : Nat → Nat\n  | 0 => digitSum n\n  | N + 1 => max (runningMax n N) (digitSum (orbit n (N + 1)))\n\ntheorem digitSum_le_runningMax (n N t : Nat) (ht : t ≤ N) :\n    digitSum (orbit n t) ≤ runningMax n N := by\n  induction N with\n  | zero =>\n    have heq : t = 0 := by omega\n    subst t\n    exact Nat.le_refl _\n  | succ N ih =>\n    by_cases htN : t ≤ N\n    · exact Nat.le_trans (ih htN) (Nat.le_max_left _ _)\n    · have heq : t = N + 1 := by omega\n      subst t\n      exact Nat.le_max_right _ _\n\n/-- The recursively computed running maximum is attained by an actual\nstate within the claimed finite horizon. -/\ntheorem runningMax_attained (n N : Nat) :\n    ∃ t, t ≤ N ∧ digitSum (orbit n t) = runningMax n N := by\n  induction N with\n  | zero => exact ⟨0, Nat.le_refl _, rfl⟩\n  | succ N ih =>\n    by_cases hnew : runningMax n N ≤ digitSum (orbit n (N + 1))\n    · refine ⟨N + 1, Nat.le_refl _, ?_⟩\n      simp only [runningMax, Nat.max_eq_right hnew]\n    · obtain ⟨t, ht, heq⟩ := ih\n      refine ⟨t, by omega, ?_⟩\n      have hold : digitSum (orbit n (N + 1)) ≤ runningMax n N := by omega\n      simpa only [runningMax, Nat.max_eq_left hold] using heq\n\n/-- Exact lower-growth constraint on the running maximum. For fixed\ninitial length its right side is quadratic in the maximum digit sum. -/\ntheorem runningMax_lower_bound (n : Nat) (hn : 0 < n) (N : Nat) :\n    N + 4 * decimalLength n ≤\n      4 * ((2 * runningMax n N + 1) *\n        (max (decimalLength n) (2 * runningMax n N + 2) + 1)) + 4 := by\n  obtain ⟨d, L, hc⟩ := canonical_exists n hn\n  have hlength := decimalLength_of_canonical n d L hc\n  rw [hlength]\n  exact bounded_prefix_time n d L (runningMax n N) N hc\n    (fun t ht => digitSum_le_runningMax n N t ht)\n\n#print axioms decimalLength_of_canonical\n#print axioms bounded_prefix_time\n#print axioms digitSum_escape\n#print axioms digitSum_escape_coarse\n#print axioms runningMax_attained\n#print axioms runningMax_lower_bound\n\nend DecimalQuantitativeMass\n"
+    }
+  },
+  "certificates": [
+    {
+      "name": "nine_thirteen_core",
+      "vars": [
+        "f",
+        "a",
+        "e",
+        "fn",
+        "an",
+        "ab",
+        "eb",
+        "ebn"
+      ],
+      "premises": [
+        "f≤9",
+        "an≤1",
+        "ab≤1",
+        "ebn≤1",
+        "10*fn≤f",
+        "a+1≤10*an+9",
+        "a≤10*ab+9",
+        "10*eb≤e+ebn",
+        "e+ebn≤10*eb+9",
+        "a+10*fn=f+9",
+        "e+10*(an+1)=a+14+ab"
+      ],
+      "steps": [
+        {
+          "id": "fn10",
+          "sum": [
+            [
+              "p0",
+              1
+            ],
+            [
+              "p4",
+              1
+            ]
+          ]
+        },
+        {
+          "id": "fnhi",
+          "round": "fn10",
+          "divisor": 10
+        },
+        {
+          "id": "aPos",
+          "sum": [
+            [
+              "p9+",
+              1
+            ],
+            [
+              "fnhi",
+              10
+            ]
+          ]
+        },
+        {
+          "id": "aNeg",
+          "sum": [
+            [
+              "p9-",
+              1
+            ],
+            [
+              "nat_fn",
+              10
+            ]
+          ]
+        },
+        {
+          "id": "an10",
+          "sum": [
+            [
+              "p5",
+              1
+            ],
+            [
+              "aPos",
+              1
+            ],
+            [
+              "nat_f",
+              1
+            ]
+          ]
+        },
+        {
+          "id": "anlo",
+          "round": "an10",
+          "divisor": 10
+        },
+        {
+          "id": "ePos",
+          "sum": [
+            [
+              "p10+",
+              1
+            ],
+            [
+              "aPos",
+              1
+            ],
+            [
+              "p1",
+              10
+            ]
+          ]
+        },
+        {
+          "id": "eNeg",
+          "sum": [
+            [
+              "p10-",
+              1
+            ],
+            [
+              "aNeg",
+              1
+            ],
+            [
+              "anlo",
+              10
+            ]
+          ]
+        }
+      ],
+      "goals": [
+        {
+          "text": "fn=0",
+          "positive": "nat_fn",
+          "negative": "fnhi"
+        },
+        {
+          "text": "a=f+9",
+          "positive": "aPos",
+          "negative": "aNeg"
+        },
+        {
+          "text": "an=1",
+          "positive": "anlo",
+          "negative": "p1"
+        },
+        {
+          "text": "e=f+3+ab",
+          "positive": "ePos",
+          "negative": "eNeg"
+        }
+      ]
+    },
+    {
+      "name": "nine_thirteen_zero",
+      "vars": [
+        "f",
+        "a",
+        "e",
+        "fn",
+        "an",
+        "ab",
+        "eb",
+        "ebn"
+      ],
+      "premises": [
+        "f≤9",
+        "an≤1",
+        "ab≤1",
+        "ebn≤1",
+        "10*fn≤f",
+        "a+1≤10*an+9",
+        "a≤10*ab+9",
+        "10*eb≤e+ebn",
+        "e+ebn≤10*eb+9",
+        "a+10*fn=f+9",
+        "e+10*(an+1)=a+14+ab",
+        "eb=0"
+      ],
+      "steps": [
+        {
+          "id": "fn10",
+          "sum": [
+            [
+              "p0",
+              1
+            ],
+            [
+              "p4",
+              1
+            ]
+          ]
+        },
+        {
+          "id": "fnhi",
+          "round": "fn10",
+          "divisor": 10
+        },
+        {
+          "id": "aPos",
+          "sum": [
+            [
+              "p9+",
+              1
+            ],
+            [
+              "fnhi",
+              10
+            ]
+          ]
+        },
+        {
+          "id": "aNeg",
+          "sum": [
+            [
+              "p9-",
+              1
+            ],
+            [
+              "nat_fn",
+              10
+            ]
+          ]
+        },
+        {
+          "id": "an10",
+          "sum": [
+            [
+              "p5",
+              1
+            ],
+            [
+              "aPos",
+              1
+            ],
+            [
+              "nat_f",
+              1
+            ]
+          ]
+        },
+        {
+          "id": "anlo",
+          "round": "an10",
+          "divisor": 10
+        },
+        {
+          "id": "ePos",
+          "sum": [
+            [
+              "p10+",
+              1
+            ],
+            [
+              "aPos",
+              1
+            ],
+            [
+              "p1",
+              10
+            ]
+          ]
+        },
+        {
+          "id": "eNeg",
+          "sum": [
+            [
+              "p10-",
+              1
+            ],
+            [
+              "aNeg",
+              1
+            ],
+            [
+              "anlo",
+              10
+            ]
+          ]
+        },
+        {
+          "id": "fAbLower",
+          "sum": [
+            [
+              "p6",
+              1
+            ],
+            [
+              "aPos",
+              1
+            ]
+          ]
+        },
+        {
+          "id": "fAbUpper",
+          "sum": [
+            [
+              "p8",
+              1
+            ],
+            [
+              "p11-",
+              10
+            ],
+            [
+              "ePos",
+              1
+            ],
+            [
+              "nat_ebn",
+              1
+            ]
+          ]
+        },
+        {
+          "id": "elevenF",
+          "sum": [
+            [
+              "fAbUpper",
+              10
+            ],
+            [
+              "fAbLower",
+              1
+            ]
+          ]
+        },
+        {
+          "id": "fhi",
+          "round": "elevenF",
+          "divisor": 11
+        }
+      ],
+      "goals": [
+        {
+          "text": "f≤5",
+          "bound": "fhi"
+        }
+      ]
+    },
+    {
+      "name": "nine_thirteen_one",
+      "vars": [
+        "f",
+        "a",
+        "e",
+        "fn",
+        "an",
+        "ab",
+        "eb",
+        "ebn"
+      ],
+      "premises": [
+        "f≤9",
+        "an≤1",
+        "ab≤1",
+        "ebn≤1",
+        "10*fn≤f",
+        "a+1≤10*an+9",
+        "a≤10*ab+9",
+        "10*eb≤e+ebn",
+        "e+ebn≤10*eb+9",
+        "a+10*fn=f+9",
+        "e+10*(an+1)=a+14+ab",
+        "eb=1"
+      ],
+      "steps": [
+        {
+          "id": "fn10",
+          "sum": [
+            [
+              "p0",
+              1
+            ],
+            [
+              "p4",
+              1
+            ]
+          ]
+        },
+        {
+          "id": "fnhi",
+          "round": "fn10",
+          "divisor": 10
+        },
+        {
+          "id": "aPos",
+          "sum": [
+            [
+              "p9+",
+              1
+            ],
+            [
+              "fnhi",
+              10
+            ]
+          ]
+        },
+        {
+          "id": "aNeg",
+          "sum": [
+            [
+              "p9-",
+              1
+            ],
+            [
+              "nat_fn",
+              10
+            ]
+          ]
+        },
+        {
+          "id": "an10",
+          "sum": [
+            [
+              "p5",
+              1
+            ],
+            [
+              "aPos",
+              1
+            ],
+            [
+              "nat_f",
+              1
+            ]
+          ]
+        },
+        {
+          "id": "anlo",
+          "round": "an10",
+          "divisor": 10
+        },
+        {
+          "id": "ePos",
+          "sum": [
+            [
+              "p10+",
+              1
+            ],
+            [
+              "aPos",
+              1
+            ],
+            [
+              "p1",
+              10
+            ]
+          ]
+        },
+        {
+          "id": "eNeg",
+          "sum": [
+            [
+              "p10-",
+              1
+            ],
+            [
+              "aNeg",
+              1
+            ],
+            [
+              "anlo",
+              10
+            ]
+          ]
+        },
+        {
+          "id": "flo",
+          "sum": [
+            [
+              "p7",
+              1
+            ],
+            [
+              "p11+",
+              10
+            ],
+            [
+              "eNeg",
+              1
+            ],
+            [
+              "p2",
+              1
+            ],
+            [
+              "p3",
+              1
+            ]
+          ]
+        }
+      ],
+      "goals": [
+        {
+          "text": "5≤f",
+          "bound": "flo"
+        }
+      ]
+    },
+    {
+      "name": "previous_nine_zero_back",
+      "vars": [
+        "out",
+        "b"
+      ],
+      "premises": [
+        "out=9+b",
+        "out≤9"
+      ],
+      "steps": [
+        {
+          "id": "bhi",
+          "sum": [
+            [
+              "p0+",
+              1
+            ],
+            [
+              "p1",
+              1
+            ]
+          ]
+        }
+      ],
+      "goals": [
+        {
+          "text": "b=0",
+          "positive": "nat_b",
+          "negative": "bhi"
+        }
+      ]
+    },
+    {
+      "name": "drop_nonnegative_following_back",
+      "vars": [
+        "a",
+        "ab",
+        "abn"
+      ],
+      "premises": [
+        "a+abn≤10*ab+9"
+      ],
+      "steps": [
+        {
+          "id": "ahi",
+          "sum": [
+            [
+              "p0",
+              1
+            ],
+            [
+              "nat_abn",
+              1
+            ]
+          ]
+        }
+      ],
+      "goals": [
+        {
+          "text": "a≤10*ab+9",
+          "bound": "ahi"
+        }
+      ]
+    }
+  ],
+  "boundary_witnesses": [
+    {
+      "f": 5,
+      "a": 14,
+      "e": 9,
+      "fn": 0,
+      "an": 1,
+      "ab": 1,
+      "eb": 0,
+      "ebn": 0
+    },
+    {
+      "f": 5,
+      "a": 14,
+      "e": 9,
+      "fn": 0,
+      "an": 1,
+      "ab": 1,
+      "eb": 1,
+      "ebn": 1
+    }
+  ],
+  "boundary_qualification": "Two explicit scalar boundary valuations, not a word realization or a census.",
+  "reviewer_history": [],
+  "activity": {
+    "native": 0,
+    "host": 0,
+    "ref": 0,
+    "activation": 0,
+    "old_suite_replays": 0,
+    "author_builders": 0,
+    "solver_search": 0,
+    "enumeration": 0
+  }
+}

@@ -31,9 +31,9 @@ The existing `phase_packet.py` constructs a real positive 6071-digit integer who
 
 ## Reproduction (from repository root)
 ```sh
-python3 calculation/new_structures/periodic/period-twelve-packets/sat_glider.py --H 5 --phase 2 --free --one-shot --drift 1 --wide 3 --margin 6 --M 48 --origin 990 --first 18 --timeout 4500 --output /tmp/n05-h5.smt2
-python3 calculation/new_structures/periodic/period-twelve-packets/phase_packet.py --steps 1000 --band 3000 --x 1008 --phase 2 --patch 6,3,7 > /tmp/n05-h5-int.json
+python3 calculation/dynamics/moving-packets/synthesized-glider-rebound/sat_glider.py --H 5 --phase 2 --free --one-shot --drift 1 --wide 3 --margin 6 --M 48 --origin 990 --first 18 --timeout 4500 --output /tmp/n05-h5.smt2
+python3 calculation/dynamics/moving-packets/synthesized-glider-rebound/phase_packet.py --steps 1000 --band 3000 --x 1008 --phase 2 --patch 6,3,7 > /tmp/n05-h5-int.json
 ```
 The first command uses libz3.so.4 via ctypes (no Python z3 package needed), or its emitted SMT-LIB assertions may be solved by an independent SMT-LIB solver. It always checks the decoded SAT model against the independent finite local carry evaluator before announcing success. The second is independent arbitrary-precision integer replay. Exact checks and data are in `sat_h5_witness.json`.
 
-This positive finite-propagation mechanism motivates a **144-step diagonal-strip returning SAT search** as in `AgentN05BalancedGliderStrip`; no 144-step model has been obtained.
+This positive finite-propagation mechanism motivates a **144-step diagonal-strip returning SAT search** as in [`AgentN05BalancedGliderStrip`](../../certificates/travelling-defects/balanced-glider-strip.md); no 144-step model has been obtained.

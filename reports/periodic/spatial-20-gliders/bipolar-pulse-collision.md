@@ -4,7 +4,7 @@
 
 ## Construction
 
-Use the first reachable decimal period-8, spatial-period-20 lattice from `calculation/decimal_frontier/lattice_formats/p8_scc.txt`. The self-contained test code hardcodes its root path of 39 pair coefficients and its period-20 bulk. Every lower-half pair coefficient q lifts to valid actual decimal digits `(min(q,9),q-min(q,9))` on reflected least-significant/most-significant sides; thus the underlying decimal integers are fully defined and reproducible without the external SCC file.
+Use the first reachable decimal period-8, spatial-period-20 lattice from `calculation/periodic/lattice-formats/p8_scc.txt`. The self-contained test code hardcodes its root path of 39 pair coefficients and its period-20 bulk. Every lower-half pair coefficient q lifts to valid actual decimal digits `(min(q,9),q-min(q,9))` on reflected least-significant/most-significant sides; thus the underlying decimal integers are fully defined and reproducible without the external SCC file.
 
 - `A`: unmodified initial halfwidth H=5200, length 10400 decimal digits.
 - `B`: same H, but change the lower-half pair coefficients at j=2000..2099 to `(7*j+11)%19`, with matching reflected coefficients. Exterior and centre initially remain identical to A; only a finite **interior pulse** differs.
@@ -22,7 +22,7 @@ At all indicated integer start times, direct 22-step comparisons of the exact **
 | `R` (pulse inner edge) | `R(t+22)=R(t)+15`, inward | t=10..3405 | 3396 |
 | `Cfront` (centre-origin outer wall) | `Cfront(t+22)=Cfront(t)-5`, outward | t=52..5978 | 5927 |
 
-The two pulse edges initially enclose about 100 paired positions. Before interaction, their measured relative separation grows by **20 cells per 22 steps**. This is not the same as the central patch experiment `AgentN13DecimalShearedFront22`: here an actual finite pulse has two tracked boundary interfaces, one moving inward faster than the nominal growth of the digit-string centre, the other outward. The clean reference C locates a **third** front that comes from the original finite seed's central mirror-gluing defect, despite initially sharing A's same rooted exterior.
+The two pulse edges initially enclose about 100 paired positions. Before interaction, their measured relative separation grows by **20 cells per 22 steps**. This is not the same as the central patch experiment [`AgentN13DecimalShearedFront22`](decimal-sheared-front22.md): here an actual finite pulse has two tracked boundary interfaces, one moving inward faster than the nominal growth of the digit-string centre, the other outward. The clean reference C locates a **third** front that comes from the original finite seed's central mirror-gluing defect, despite initially sharing A's same rooted exterior.
 
 At step t=3400 the pulse inner edge `R=4416`, centre wall `Cfront=4439`, gap 23. By t=3425, `R=4433`, `Cfront=4434`, gap 1. At step **3426**, `R=4434` and `Cfront=4433`: their order crosses, the first such recorded crossing. From a 22-phase inner-edge extrapolation anchored at t=3300, **the first actual deviation occurs at t=3428** (observed R=4437 vs predicted R=4435). The discrepancy begins exactly as the two fronts have collided. This gives a concrete mechanism for why one separately stable moving local wall cannot be blindly extended across the nonperiodic centre wave.
 
@@ -35,7 +35,7 @@ The experiment is constructive data for a three-interface format: an outward pul
 One command from any repository root:
 
 ```sh
-bash calculation/new_structures/periodic/spatial-twenty-gliders/pulse_run.sh
+bash calculation/dynamics/moving-fronts/sheared88-carry-tiles/pulse_run.sh
 ```
 
 On success this prints `AGENT_N13_BIPOLAR_PULSE_COLLISION_PASS`. The source, independent checker, full data generator and exact keyframes are all committed in the same result; no internet access or precomputed hidden files are necessary. The uncommitted full dense table is regenerated, not assumed. Python 3.11+ and a C++17 compiler are required.

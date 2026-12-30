@@ -4,7 +4,7 @@
 
 ## 1. Exact source law already established
 
-Use the physically correlated-carry boundary-flux theorem in [centre boundary flux](centre-boundary-flux.md), not independent fictitious carries. For a lower-half cut `L` frozen inside the lattice, write
+Use the physically correlated-carry boundary-flux theorem in `reports/boundaries/centre-flux/centre-boundary-flux.md`, not independent fictitious carries. For a lower-half cut `L` frozen inside the lattice, write
 
 `Q_t = sum_{i=L}^{ceil(n_t/2)-1} 10^i P_t[i] (mod 99)`.
 
@@ -60,4 +60,4 @@ This is checked with exact integer arithmetic at every cut; no search cap or sta
 
 ## Reproduction and limitations
 
-Run `python3 calculation/decimal_frontier/lattice_kinks/code/pair_source_closure.py calculation/decimal_frontier/lattice_kinks/data/lat2.txt` (standard library). The script checks all 48 spatial cuts, four initial length classes, and 192/384/576-step relaxed closures; it independently checks 400 physical four-step rec2 centre windows (1,600 exact carry transitions), including the fixed-cut boundary identity and the paired midpoint alphabets. The proof handles all `k>=1` via the two-step CRT argument. No Lean verification, base-10 certificate, actual periodic-centre witness, or unrestricted all-width nonexistence is claimed.
+Run `python3 calculation/digit-carry/physical-carry-invariants/source-flux/pair_source_closure.py calculation/boundaries/periodic-lattice-centres/data/lat2.txt` (standard library). The script checks all 48 spatial cuts, four initial length classes, and 192/384/576-step relaxed closures; it independently checks 400 physical four-step rec2 centre windows (1,600 exact carry transitions), including the fixed-cut boundary identity and the paired midpoint alphabets. The proof handles all `k>=1` via the two-step CRT argument. No Lean verification, base-10 certificate, actual periodic-centre witness, or unrestricted all-width nonexistence is claimed.

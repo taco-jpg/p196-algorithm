@@ -86,7 +86,7 @@ Consequently, `nonpal_exit_iff` proves that an exit is safe exactly when `A<R_h(
 
 ## 4. Files, verification, and integration
 
-The six modules are `Padding`, `Digits`, `Basic`, `Guard`, `Complement`, and `Exit`, all under `lean/P196/RepunitQuotients/GuardedArithmetic/`. The registry fragment lists 15 public endpoints. The source contains no `sorry`, `admit`, `native_decide`, custom axioms, or kernel-bypassing metaprogramming.
+The six modules are `Padding`, `Digits`, `Basic`, `Guard`, `Complement`, and `Exit`, all under `lean/P196/Dynamics/RepunitQuotients/OrdinaryBridge/`. The registry fragment lists 15 public endpoints. The source contains no `sorry`, `admit`, `native_decide`, custom axioms, or kernel-bypassing metaprogramming.
 
 From the repository root, run `python3 tools/verify.py --changed` for this change. It checks the repository rules, builds the changed modules, independently replays their declarations through `lean4checker`, and audits the registered endpoints. The pinned toolchain is Lean 4.19.0; Mathlib is unnecessary. An independent semantic audit checked canonical versus padded reversal, the strict digit interval, the different guard ranges in the two orbit theorems, and the exact exit criterion.
 

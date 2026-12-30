@@ -34,9 +34,9 @@ The independent ordinary decimal arithmetic script `integer_collision.py` proves
 
 ## Exact reproduction
 ```sh
-python3 calculation/new_structures/periodic/period-twelve-packets/sat_h9_rebound.py
-python3 calculation/new_structures/periodic/period-twelve-packets/integer_collision.py
-python3 calculation/new_structures/periodic/period-twelve-packets/phase_packet.py --steps 1000 --band 3000 --x 1008 --phase 7 --patch 17,8,0,2
-python3 calculation/new_structures/periodic/period-twelve-packets/phase_packet.py --steps 1000 --band 3000 --x 1008 --phase 7 --patch 17,3,10,6
+python3 calculation/dynamics/moving-packets/synthesized-glider-rebound/sat_h9_rebound.py
+python3 calculation/dynamics/moving-packets/synthesized-glider-rebound/integer_collision.py
+python3 calculation/dynamics/moving-packets/synthesized-glider-rebound/phase_packet.py --steps 1000 --band 3000 --x 1008 --phase 7 --patch 17,8,0,2
+python3 calculation/dynamics/moving-packets/synthesized-glider-rebound/phase_packet.py --steps 1000 --band 3000 --x 1008 --phase 7 --patch 17,3,10,6
 ```
 Only the SAT script needs `libz3.so.4`; the others need Python 3. A candidate for next research is to couple this non-injective two-to-one junction with its own temporal/spatial phase copies to obtain return paths, rather than search only for same-width deterministic packets.

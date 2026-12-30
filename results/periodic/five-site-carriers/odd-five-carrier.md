@@ -4,5 +4,5 @@
 **COMPUTED (ordinary integers):** The explicitly realizable decimal seed with pairword `B0 ++ W0^300 ++ V^8400 ++ reverse(W0^300) ++ reverse(B0)`, `V=[17,3,14,3,17]` and published N10 `B0,W0`, survives **20,000** additions without a palindrome; its entire pairword and a two-sided guarded odd-carrier island agree at **every one** of 20,001 states with independent base-10^9 arbitrary-precision integer arithmetic.
 Initial length 54,078 digits, final length 64,078; alternating overflow has exactly 10,000 ones. The guarded 5-periodic interval has length 41,996 initially and 1,996 at step 20,000.
 **Scope:** A new concrete finite-horizon *moving odd wave inside an otherwise distinct p8/m20 exterior*, NOT an infinite decimal certificate. The conservative corridor shrinks two cells per update, and a self-replenishing edge/interface is not established.
-Code and data: `calculation/new_structures/periodic/five-site-adaptive-carriers/`; full formulas and replay conditions: [odd five carrier](../../../reports/periodic/five-site-carriers/odd-five-carrier.md).
-Reproduce: `sh calculation/new_structures/periodic/five-site-adaptive-carriers/run.sh` (optional extra GMP short control with `W30_GMP=1`). No Lean file was changed.
+Code and data: `calculation/automata/carry-fibres/five-site-mirror-carriers/`; full formulas and replay conditions: `reports/periodic/five-site-carriers/odd-five-carrier.md`.
+Reproduce: `sh calculation/automata/carry-fibres/five-site-mirror-carriers/run.sh` (optional extra GMP short control with `W30_GMP=1`). No Lean file was changed.

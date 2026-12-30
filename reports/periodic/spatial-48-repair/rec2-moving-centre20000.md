@@ -17,7 +17,7 @@ A short centred-seam transient is unusual: for `q=100`, `L_0=4800`, while the fi
 Run from repository root:
 
 ```
-bash calculation/new_structures/periodic/spatial-forty-eight-centre-repair/run.sh
+bash calculation/boundaries/p8-m48/drifting-centre-and-wall-repair/run.sh
 ```
 
 - `replay_digits.cpp`: exact native decimal digit-vector addition, checks **all** 20,001 pairword prefixes, whole-number palindrome, all 20,000 overflow bits and the maximal lattice match. Its output checks full-number checkpoints at 18 selected times.

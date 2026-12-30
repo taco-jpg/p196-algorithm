@@ -1,6 +1,6 @@
 # Decimal 88/20 travelling interface: explicit positive spatiotemporal mechanism
 
-**Label: COMPUTED**, exact stated finite trajectories only. Existing phase exterior `B_t,W_t` comes from `calculation/decimal_frontier/lattice_formats/p8_scc.txt`; its discovery is not new. The new observation is a coherent moving defect profile, with a strict 88-step time/20-column spatial return for the **entire 120-column local window**, rather than merely the periodic bulk or a matching-prefix count.
+**Label: COMPUTED**, exact stated finite trajectories only. Existing phase exterior `B_t,W_t` comes from `calculation/periodic/lattice-formats/p8_scc.txt`; its discovery is not new. The new observation is a coherent moving defect profile, with a strict 88-step time/20-column spatial return for the **entire 120-column local window**, rather than merely the periodic bulk or a matching-prefix count.
 
 ## Measurement
 For an actual decimal integer N_t, define its palindromic pair-coefficient word P_t by `P_t[i] = digit_i(N_t)+digit_(n_t-1-i)(N_t)`. The coefficient word is always palindromic even when N_t itself is not. Let `h_t` be the first coefficient position where P_t disagrees with `B_(t mod 8) ++ W_(t mod 8)^infinity` (take h_t=n_t/2 if there is no mismatch in the lower half). Define the 120-cell moving window `K_t = P_t[h_t-40:h_t+80]`, whose first mismatching position is at index40.
@@ -36,6 +36,6 @@ This is not a certificate of a fixed decimal Lychrel number: the finite initial 
 
 ## Exact reproduction
 ```sh
-sh calculation/new_structures/bands/guarded-shell-pumping/run_glider.sh
+sh calculation/bands/periodic/period8-quotient-shield-pumping/run_glider.sh
 ```
 Uses C++17 compiler and Python standard library, no third-party dependencies. Replays five 20,000-step actual decimal orbits and two independent Python 1,400-step actual-bigint controls, verifying the 22-step scalar loss and 88-step full-window recurrence. Source `glider.cpp`, `glider_bigint.py`, `run_glider.sh`; compact observed wave metadata `glider_observations.json`. Repository-wide `tools/verify.py --changed` could not be run in the container without an accessible GitHub checkout; no Lean files are changed.

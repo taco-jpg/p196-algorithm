@@ -7,5 +7,5 @@ The original seven phase-multiplier identities, both earlier three-witness syste
 Unbounded integer elimination proves necessity; the actual cyclic carry telescope proves sufficiency with beta=1 and alpha=0.
 No adjacent-pair covariance premise, assumed matrix solution, or modulus search cap is used.
 Scope: decimal cyclic bulk, p8/m48 rec2 and the stated geometric pair-weight ansatzes; no nonlinear/nonlocal charge, finite-centre, orbit, or Lychrel conclusion.
-Lean: `lean/P196/CarryArithmetic/PhaseCovariance/`; registry: `lean/registry.d/PaperPhaseCarryCovariance.json`.
+Lean: `lean/P196/Periodic/Bulk/PhaseCarryCovariance/`; registry: `lean/registry.d/periodic/bulk/phase-carry-covariance/PhaseCarryCovariance.json`.
 Source-to-endpoint map: `reports/digit-carry/charges/all-modulus-phase-carry-covariance.md`.

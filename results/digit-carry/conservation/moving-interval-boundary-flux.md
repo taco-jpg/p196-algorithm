@@ -8,5 +8,5 @@
 - Kernel-checked `19 -> 110` demonstrates that deleting the moving-cut terms can give a false residue.
 - This formalizes and extends the existing fixed-interval flux method; it is not a new discovery of the mod-9 law.
 - No decimal Lychrel witness or conjecture resolution is claimed.
-- Proofs: `lean/P196/MovingCorridorFlux/`; registry: `lean/registry.d/MovingCorridorFlux.json`.
+- Proofs: `lean/P196/DigitCarry/Flux/MovingCorridorFlux/`; registry: `lean/registry.d/digit-carry/flux/moving-corridor-flux/MovingCorridorFlux.json`.
 - [Statement, provenance and verification](../../../reports/digit-carry/conservation/moving-interval-boundary-flux.md).

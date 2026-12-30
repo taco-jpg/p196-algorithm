@@ -12,4 +12,4 @@ the next pair word identical if the first mismatch is safely inside the
 bulk in one of those phases. This is an all-bulk-width, one-step obstruction.
 Scope excludes other phases, first mismatches at the exterior/centre,
 periodic-centre existence, decimal certificates, and 196.
-Proof: [gamma0 first defect gate](../../../reports/periodic/p12-defects/gamma0-first-defect-gate.md); reproduce: `python3 calculation/decimal_frontier/lattice_kinks/code/gamma0_gate.py`.
+Proof: `reports/periodic/p12-defects/gamma0-first-defect-gate.md`; reproduce: `python3 calculation/boundaries/periodic-lattice-centres/local-diagnostics/gamma0_gate.py`.

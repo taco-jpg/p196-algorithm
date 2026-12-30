@@ -5,6 +5,6 @@
 - Hence `D(H)=140*floor(H/136)+prefixloss[H mod 136]` is a proven guard loss bound. At H=20,000: `D=20,588`.
 - `k=1+ceil(D(H)/20)` complete initial W copies guarantee at least one full W at every step through H and thus no palindrome; H20,000 needs k=1,031, initial 41,318 decimal digits.
 - Independent ordinary-digit C++ replay of that 41,318-digit seed passes 20,000 steps, retaining 803 full lattice bands (far better than the conservative one-band proof).
-- Reproducer: `sh calculation/new_structures/bands/guarded-shell-pumping/run_guard.sh` (4,800 formal-symbol cut tests, 3,840 actual big-integer controls, 20,000-step C++ replay).
-- Proof and exact limitations: [sharp guard speed](../../../reports/bands/guarded-shells/sharp-guard-speed.md).
+- Reproducer: `sh calculation/bands/periodic/period8-quotient-shield-pumping/run_guard.sh` (4,800 formal-symbol cut tests, 3,840 actual big-integer controls, 20,000-step C++ replay).
+- Proof and exact limitations: `reports/bands/guarded-shells/sharp-guard-speed.md`.
 - **Not claimed:** an infinite single-number Lychrel orbit or a self-renewing centre.

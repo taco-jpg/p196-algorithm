@@ -1,7 +1,7 @@
 # Agent S38: odd-centre folded endpoint moment and epoch target
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperPhysical101](../../../lean/registry.d/PaperPhysical101.json). See the [statement-level coverage evidence](../../verification/recent-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperPhysical101](../../../lean/registry.d/PaperPhysical101.json). See the [statement-level coverage evidence](../../verification/paper-coverage/recent-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **Label: PAPER PROOF.** This supplies the endpoint residue formula needed to apply the physical mod-101 carry cocycle when the T* coefficient centre has odd length. It does not prove a seam return.
@@ -39,6 +39,6 @@ This is a parity-complete necessary checksum for the 120-step seam search. It is
 
 ## Independent controls
 
-Run python3 calculation/new_structures/digit-carry/odd-centre-mod101-cocycles/verify_odd_centre_endpoint.py. The verifier passed 8,370 controls. It checks the folded formula and the k -> k+5 moment update against direct coefficient evaluation; on the full q,k grid in {20,40,80,160}, it additionally checks the physical one-step cocycle against Python arbitrary-precision n + reverse(n), a fresh-buffer schoolbook digit adder, and coefficient normalization. The off-diagonal q=20..23, k=40..43 grid checks all 16 q/k mod-4 phase classes across every U motif, junction, and odd centre.
+Run python3 calculation/digit-carry/cocycles/odd-centre-endpoint-moments/verify_odd_centre_endpoint.py. The verifier passed 8,370 controls. It checks the folded formula and the k -> k+5 moment update against direct coefficient evaluation; on the full q,k grid in {20,40,80,160}, it additionally checks the physical one-step cocycle against Python arbitrary-precision n + reverse(n), a fresh-buffer schoolbook digit adder, and coefficient normalization. The off-diagonal q=20..23, k=40..43 grid checks all 16 q/k mod-4 phase classes across every U motif, junction, and odd centre.
 
 **Exact contribution to the all-time proof:** the mod-101 epoch cocycle now has an exact folded endpoint target for odd-centre T* states, so the odd branch cannot be silently omitted from seam constraints. No self-reproducing seam or decimal Lychrel number is claimed.

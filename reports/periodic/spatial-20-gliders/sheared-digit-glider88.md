@@ -4,9 +4,9 @@
 
 ## Data and construction
 
-Both seeds are generated directly (no external repository data needed) from the reachable period-8/pair-period-20 exterior already tracked in `calculation/decimal_frontier/lattice_formats/p8_scc.txt`: 39-entry phase-zero root path and 20-entry cyclic bulk. For H=5200, the coefficient word P (LSB first) has 10400 entries and is symmetric, with lower-half entries `PATH[j]` for 0<=j<39 and `CYC[(j-39)%20]` afterward. Seed A uses all these entries; Seed B changes the last 100 lower-half entries to `(7*j+11)%19`, mirroring those changed coefficients. Lift each pair coefficient q to an actual digit pair `(min(q,9),q-min(q,9))`. Both leading digits are nonzero. This constructs two distinct valid 10400-digit decimal integers. Their initial paired-coefficient words agree on the exterior and differ near the centre.
+Both seeds are generated directly (no external repository data needed) from the reachable period-8/pair-period-20 exterior already tracked in `calculation/periodic/lattice-formats/p8_scc.txt`: 39-entry phase-zero root path and 20-entry cyclic bulk. For H=5200, the coefficient word P (LSB first) has 10400 entries and is symmetric, with lower-half entries `PATH[j]` for 0<=j<39 and `CYC[(j-39)%20]` afterward. Seed A uses all these entries; Seed B changes the last 100 lower-half entries to `(7*j+11)%19`, mirroring those changed coefficients. Lift each pair coefficient q to an actual digit pair `(min(q,9),q-min(q,9))`. Both leading digits are nonzero. This constructs two distinct valid 10400-digit decimal integers. Their initial paired-coefficient words agree on the exterior and differ near the centre.
 
-Let `A_t`, `B_t` be the ordinary decimal digit lists under `T(N)=N+reverse(N)`. Let `f(t)` be the smallest index j where the sum of the two mirrored digits of `A_t` differs from that of `B_t` (both lists are least-significant-first when indexing). Previous result `AgentN13DecimalShearedFront22` established `f(t+22)=f(t)-5` on 18..19978, and a 20,000-step nonpalindromicity witness. The present result does **not** infer the actual digit equality from that pair-sum equality. It tests the full digits.
+Let `A_t`, `B_t` be the ordinary decimal digit lists under `T(N)=N+reverse(N)`. Let `f(t)` be the smallest index j where the sum of the two mirrored digits of `A_t` differs from that of `B_t` (both lists are least-significant-first when indexing). Previous result [`AgentN13DecimalShearedFront22`](decimal-sheared-front22.md) established `f(t+22)=f(t)-5` on 18..19978, and a 20,000-step nonpalindromicity witness. The present result does **not** infer the actual digit equality from that pair-sum equality. It tests the full digits.
 
 ## New exact finite-window observation
 
@@ -27,7 +27,7 @@ Source `glider.cpp` uses a self-contained byte-array decimal digit carry loop. I
 Reproduce from the repository root:
 
 ```sh
-bash calculation/new_structures/periodic/spatial-twenty-gliders/glider_run.sh
+bash calculation/dynamics/moving-fronts/sheared88-carry-tiles/glider_run.sh
 ```
 
 Dependencies: GNU-compatible C++17 compiler and Python 3.11+ (Python needs `sys.set_int_max_str_digits`). No external data, internet access, downloaded binaries, hidden seed files or solvers are required. Complexity is O(20000 * ~20000) digit operations in the C++ full replay. The Python control is restricted to 2000 steps to keep the independent bigint check lightweight.

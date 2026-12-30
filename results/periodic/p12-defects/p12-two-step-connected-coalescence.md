@@ -9,7 +9,7 @@ pairwords differ, their second successor pairwords are identical, and their
 actual reverse-and-add integers first become equal at step THREE.
 This holds at arbitrarily large widths; the two digits at the centre are
 not fixed by the proof. The exact reset-carry/local-cone proof and fifteen
-motifs are in [p12 two step connected coalescence](../../../reports/periodic/p12-defects/p12-two-step-connected-coalescence.md).
-Reproduce: `python3 calculation/decimal_frontier/lattice_kinks/two_step_connected/run_checks.py`.
+motifs are in `reports/periodic/p12-defects/p12-two-step-connected-coalescence.md`.
+Reproduce: `python3 calculation/dynamics/two-step-connected-fibres/run_checks.py`.
 The same directory contains discovery C++, an independent ordinary-integer
 and schoolbook checker, motifs, and lattice data. No periodic centre or Lychrel certificate is claimed.

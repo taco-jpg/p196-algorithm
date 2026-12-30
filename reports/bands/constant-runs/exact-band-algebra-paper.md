@@ -1,7 +1,7 @@
 # REPORT_220 — Exact constant-band algebra
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent2SaturatedProfile](../../../lean/registry.json), [PaperBandBudgets](../../../lean/registry.d/PaperBandBudgets.json), [PaperEvenProfiles](../../../lean/registry.d/PaperEvenProfiles.json). See the [statement-level coverage evidence](../../verification/legacy-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent2SaturatedProfile](../../../lean/registry.json), [PaperBandBudgets](../../../lean/registry.d/PaperBandBudgets.json), [PaperEvenProfiles](../../../lean/registry.d/PaperEvenProfiles.json). See the [statement-level coverage evidence](../../verification/paper-coverage/legacy-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **Agent:** 220. **Direction:** 0. **Date:** 2026-10-22.

@@ -7,5 +7,5 @@ All228 odd-center entries in the six-copy, 456-phase assembly agree on those38 r
 Each case uses an even palindromic source center, one or two actual checked steps, and odd-target charge extraction with the full root retained.
 Existing modulo11 laws and moving-wall soundness are imported.
 No SAT/checker equivalence, accepted edge/cycle existence, infinite orbit, or decimal Lychrel witness is asserted.
-Lean: `lean/P196/SeamPeriod76/AssemblyModEleven/`; registry: `lean/registry.d/N76AssemblyMod11.json`.
-Table: `calculation/boundaries/seam-period-76/assembly-mod11-filters/seam_residues.json`; report: `reports/boundaries/seam-period-76/assembly-mod11-filters.md`.
+Lean: `lean/P196/Boundaries/Seam76/AssemblyMod11/`; registry: `lean/registry.d/boundaries/seam76/assembly-mod11/N76AssemblyMod11.json`.
+Table: `calculation/boundaries/period76/mod11-assembly/seam_residues.json`; report: `reports/boundaries/seam-period-76/assembly-mod11-filters.md`.

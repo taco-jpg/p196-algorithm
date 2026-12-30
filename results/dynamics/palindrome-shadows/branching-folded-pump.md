@@ -6,7 +6,7 @@
 - Later finite branch classes (leftmost cut, block) never exceed **4** for n1001 and **5** for n2001 in the checked horizons.
 - Pump lifetime: n1001 all 256 valid through t775, first failure t776, none by t813; n2001 all through t1601, first failure t1602, none by t1667.
 - **Failure means insertion relation fails, NOT palindrome reached.** There is no infinite time or universal-length invariance assertion.
-- Reproduce: `bash calculation/new_structures/dynamics/palindrome-shadows/charge-selected-gates/pump_renewal_reproduce.sh`; optional `DEEP=1` repeats the bigger Python 256-mask uniform test.
-- Source and checkpoints: `calculation/new_structures/dynamics/palindrome-shadows/charge-selected-gates/{pump_fold.py,pump_gate.py,pump_partitions.cpp,pump_renewal_reproduce.sh,pump_left_108.csv,pump_gate_2001.csv,pump_partition_checkpoints.csv}`.
-- Exact scope, conditional certificate-format direction and limitations: [branching folded pump](../../../reports/dynamics/palindrome-shadows/branching-folded-pump.md).
+- Reproduce: `bash calculation/automata/carry-gates/charge-controlled-branching-pump/pump_renewal_reproduce.sh`; optional `DEEP=1` repeats the bigger Python 256-mask uniform test.
+- Source and checkpoints: `calculation/automata/carry-gates/charge-controlled-branching-pump/{pump_fold.py,pump_gate.py,pump_partitions.cpp,pump_renewal_reproduce.sh,pump_left_108.csv,pump_gate_2001.csv,pump_partition_checkpoints.csv}`.
+- Exact scope, conditional certificate-format direction and limitations: `reports/dynamics/palindrome-shadows/branching-folded-pump.md`.
 - Further 256-mask n3001/n3017 and n4001/n4017 controls: first failures t2426/t3253, no fold pump left by t2515/t3352; at most 4/5 classes; reproduce with `EXTRA=1`.

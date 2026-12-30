@@ -8,6 +8,70 @@ import stat
 MANIFEST = 'docs/audit/archived_lean_paths.json'
 
 
+# Fixed mathematical locations preserve all original receipt keys and bytes.
+ORIGINAL_ROOT = 'research/checkpoints/n76-flat-completeness'
+CURRENT_ROOT = 'research/boundaries/seam228/flat-realization-and-eight-band-gaps'
+ARCHIVE_ROOTS = {
+    "research/checkpoints/n76-flat-completeness": "research/boundaries/seam228/flat-realization-and-eight-band-gaps",
+    "research/checkpoints/earlier010-native533": "research/orbit196/nongrowth-windows/history-010-carry-restrictions/source-history/frozen-original",
+    "research/checkpoints/earlier100-second-column": "research/orbit196/nongrowth-windows/history-100-second-column/source-history/frozen-original",
+    "research/checkpoints/earlier100-ten-sixteen-two607": "research/orbit196/nongrowth-windows/history-100-ten-sixteen-two/source-history/frozen-original",
+    "research/checkpoints/earlier100-u18-ancestry607": "research/orbit196/nongrowth-windows/history-100-upper-eighteen-ancestry/source-history/frozen-original",
+    "research/checkpoints/earlier100-u18-f5-607": "research/orbit196/nongrowth-windows/history-100-upper-eighteen-five-edge/source-history/frozen-original",
+    "research/checkpoints/manager529-k3-mandatory-fields": "research/orbit196/nongrowth-windows/earlier-history-profiles/source-history/frozen-original/k3-mandatory-fields",
+    "research/checkpoints/manager529-terminal-tail-head": "research/orbit196/nongrowth-windows/earlier-history-profiles/source-history/frozen-original/terminal-tail-head",
+    "research/checkpoints/494839-source-progress-cp431": "research/boundaries/terminal-carry/terminal-57-and-61/source-history/frozen-original/source-progress",
+    "research/checkpoints/494839-source-progress-cp432/frontier17_seventh": "research/boundaries/terminal-carry/terminal-57-and-61/fourth-column-seventeen/seventh-column-bounds",
+    "research/checkpoints/494839-source-progress-cp432/frontier43_additional": "research/boundaries/terminal-carry/source-repairs/closed-frontier-followups",
+    "research/checkpoints/494839-source-progress-cp432/frontier43_repairs": "research/boundaries/terminal-carry/source-repairs/closed-frontier-algebra",
+    "research/checkpoints/494839-source-progress-cp432/frontier_refined_peer": "research/boundaries/terminal-carry/terminal-57-and-61/refined-eleven-fifteen/review",
+    "research/checkpoints/494839-source-progress-cp432/native44_draft": "docs/history/infrastructure/verification/terminal-carry-successor-batch/initial-draft",
+    "research/checkpoints/494839-source-progress-cp432/original43": "docs/history/infrastructure/artifact-recovery/original-runs/52651592740/attempt1/initial-records",
+    "research/checkpoints/494839-source-progress-cp432/root43_seven_repairs": "research/boundaries/terminal-carry/source-repairs/seven-original-rejections",
+    "research/checkpoints/494839-source-progress-cp432/root61_fifteen_refined_current": "research/boundaries/terminal-carry/terminal-57-and-61/refined-eleven-fifteen/source-packet",
+    "research/checkpoints/494839-source-progress-cp432/root69_ten_fourth": "research/boundaries/terminal-carry/terminal-69/second-column-ten/fourth-column-search",
+    "research/checkpoints/494839-source-progress-cp432/semantic43_copied": "research/boundaries/terminal-carry/source-repairs/actual-profile-normalization",
+    "research/checkpoints/494839-source-progress-cp432/semantic43_repairs": "research/boundaries/terminal-carry/source-repairs/actual-history-profiles",
+    "research/checkpoints/494839-source-progress-cp432/semantic69_future": "research/boundaries/terminal-carry/terminal-65-through-73/small-late-profiles",
+    "research/checkpoints/494839-source-progress-cp433/frontier17_sixth_nine": "research/boundaries/terminal-carry/terminal-57-and-61/fourth-column-seventeen/sixth-column-nine",
+    "research/checkpoints/494839-source-progress-cp433/legacy39_zero_peer": "research/boundaries/terminal-carry/source-repairs/eighth-column-resource-bound/review",
+    "research/checkpoints/494839-source-progress-cp433/legacy39_zero_repair": "research/boundaries/terminal-carry/source-repairs/eighth-column-resource-bound/source-packet",
+    "research/checkpoints/494839-source-progress-cp433/native44": "docs/history/infrastructure/verification/terminal-carry-successor-batch/reviewed-draft",
+    "research/checkpoints/494839-source-progress-cp433/native44_lexical_peer": "docs/history/infrastructure/verification/terminal-carry-successor-batch/lexical-review",
+    "research/checkpoints/494839-source-progress-cp433/root43_oom_peer": "research/boundaries/terminal-carry/source-repairs/seven-original-rejections/resource-review",
+    "research/checkpoints/494839-source-progress-cp433/semantic13_seven_late": "research/boundaries/terminal-carry/terminal-65-through-73/original-fourth-thirteen"
+}
+# Multi-subject checkpoint metadata has an exact document route, not a source prefix.
+ARCHIVE_EXACT_PATHS = {
+    "research/checkpoints/494839-source-progress-cp432/CHECKPOINT.json": "docs/history/research-intake/terminal-carry/source-continuation-432.json",
+    "research/checkpoints/494839-source-progress-cp433/CHECKPOINT.json": "docs/history/research-intake/terminal-carry/source-continuation-433.json"
+}
+
+# Exact old provider sources are historical inputs, separate from active sources.
+HISTORICAL_PROVIDER_PATHS = {
+    "lean/P196/Foundations/LychrelDigitSums.lean": "research/digit-carry/alternating-sums/source-history/mod-121-and-1331/continuation-r627/imports/P196/Foundations/LychrelDigitSums.lean.in",
+    "lean/P196/Drafts/ResearchMainExistenceAttempt/PrefixObstruction.lean": "research/orbit196/nongrowth-windows/history-100-upper-eighteen-five-edge/source-history/frozen-original/cache-export/providers/PrefixObstruction.lean"
+}
+
+
+def current_path(paths, name):
+    mapped = ARCHIVE_EXACT_PATHS.get(name, name)
+    for original, current in ARCHIVE_ROOTS.items():
+        if name.startswith(original + '/'):
+            mapped = current + name[len(original):]
+            if original == ORIGINAL_ROOT and mapped.endswith('.lean'):
+                mapped += '.in'
+            break
+    require(not (mapped != name and name in paths and mapped in paths),
+            'ambiguous original/current archive path ' + name)
+    return name if name in paths else mapped
+
+
+def historical_provider_path(paths, name):
+    retained = HISTORICAL_PROVIDER_PATHS.get(name)
+    return retained if retained in paths else name
+
+
 def digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
@@ -22,6 +86,7 @@ def require(condition, message):
 
 
 def regular(root, paths, name):
+    name = current_path(paths, name)
     path = PurePosixPath(name)
     require(path.as_posix() == name and not path.is_absolute() and '..' not in path.parts,
             'unsafe path ' + name)
@@ -198,7 +263,8 @@ def load_earlier010(root, paths, entry):
     for name, pin in EARLIER010_METADATA.items():
         pinned(root, paths, prefix + name, pin)
     for module, pin in EARLIER010_PROVIDERS.items():
-        pinned(root, paths, 'lean/' + module.replace('.', '/') + '.lean', pin)
+        original = 'lean/' + module.replace('.', '/') + '.lean'
+        pinned(root, paths, historical_provider_path(paths, original), pin)
     require(set(EARLIER010_CHECKED) == set(EARLIER010_MODULES), 'earlier010 module set differs')
     closure = frozenset(EARLIER010_PROVIDERS) | {EARLIER010_NAMESPACE + m for m in EARLIER010_MODULES}
     archive = {}
@@ -662,12 +728,17 @@ def load(root, paths):
                 archived[name] = (role, closure)
                 seen.add(name)
         require(seen == set(entry['git_blobs']), 'manifest contains unclassified paths')
-    return archived
+    selected = {}
+    for name, record in archived.items():
+        current = current_path(paths, name)
+        require(current not in selected, 'duplicate current archived path ' + current)
+        selected[current] = record
+    return selected
 
 
 def partition(paths, registered, archived):
     """Every raw Lean path must be registered or explicitly content-bound historical evidence."""
-    raw = {p for p in paths if p.endswith('.lean')}
+    raw = {p for p in paths if p.endswith('.lean') or p in archived}
     require(not (set(archived) & registered), 'archive overlaps active registry')
     require(set(archived) <= raw, 'archived path missing from inventory')
     active = raw - set(archived)

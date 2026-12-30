@@ -36,7 +36,9 @@ signal.signal(signal.SIGINT,signal.SIG_IGN)
 path=Path(sys.argv[1]);ready=Path(sys.argv[2])
 with path.open("ab",buffering=0) as out:
     out.write(b"original-partial-cache\\x00\\xff")
-    ready.write_text(str(os.getpid()))
+    pending_ready = ready.with_suffix(".pending")
+    pending_ready.write_text(str(os.getpid()))
+    pending_ready.replace(ready)
     while True:
         out.write(b"x")
         time.sleep(0.005)

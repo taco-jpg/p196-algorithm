@@ -1,7 +1,7 @@
 # Parametric root-column closure for a family of overflow schedules
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperParametricRoot](../../../lean/registry.d/PaperParametricRoot.json). See the [statement-level coverage evidence](../../verification/automaton-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperParametricRoot](../../../lean/registry.d/PaperParametricRoot.json). See the [statement-level coverage evidence](../../verification/paper-coverage/automaton-family-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF.** Let `r>=1`, `a=2^r`, `p=2r+4`, and
@@ -57,7 +57,7 @@ rotation gives solutions for every time rotation, and any solution of a
 rotated word rotates back to the fixed word (the first bit is 1, so its
 coefficient is at least b-1). The same classification applies to all p rotations.
 
-**Independent controls.** `python3 calculation/decimal_frontier/lattice_formats/code/parameterized_f1_f2_census.py`
+**Independent controls.** `python3 calculation/digit-carry/rooted-cut-transfers/param_f1.py`
 uses bit-by-bit dynamic programming, not this congruence proof, to count
 all canonical-root paths for r=1..7, every base b=2..2^(r+2)+3,
 and every rotation. All tests passed with four or zero paths as stated.

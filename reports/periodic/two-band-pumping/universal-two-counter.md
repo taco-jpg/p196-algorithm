@@ -4,7 +4,7 @@
 
 ## The statement
 
-For every integer `k>=5`, define folded coefficient word (least-significant-first) `H_t(k) = L_t ++ [u_t]^(k-a_t) ++ J_t ++ [v_t]^(k-b_t) ++ R_t`, with the seven rows `(L,u,a,J,v,b,R)` specified in [counter synchronized six cycle](counter-synchronized-six-cycle.md). Form its symmetric whole word `P_t(k)=H_t(k)++reverse(H_t(k))` at t=0,5,6 and `P_t(k)=H_t(k)++reverse(dropLast(H_t(k)))` at t=1,2,3,4. The central coefficient in the odd cases is even. Let `step` be the exact pairword digit-normalization/reversal map derived from `n+reverse(n)`. Then **for all k>=5 and all t=0..5, `step(P_t(k))=P_{t+1}(k)`**. The six overflows are `1,0,0,0,1,0` (initial length `4k+8`, final length `4k+10`). Every P_t contains an odd coefficient, so every one of the seven states is nonpalindromic for *any* physical realization of the pairwords. A canonical positive-leading seed is supplied by the earlier `counter_six.py`.
+For every integer `k>=5`, define folded coefficient word (least-significant-first) `H_t(k) = L_t ++ [u_t]^(k-a_t) ++ J_t ++ [v_t]^(k-b_t) ++ R_t`, with the seven rows `(L,u,a,J,v,b,R)` specified in `reports/periodic/two-band-pumping/counter-synchronized-six-cycle.md`. Form its symmetric whole word `P_t(k)=H_t(k)++reverse(H_t(k))` at t=0,5,6 and `P_t(k)=H_t(k)++reverse(dropLast(H_t(k)))` at t=1,2,3,4. The central coefficient in the odd cases is even. Let `step` be the exact pairword digit-normalization/reversal map derived from `n+reverse(n)`. Then **for all k>=5 and all t=0..5, `step(P_t(k))=P_{t+1}(k)`**. The six overflows are `1,0,0,0,1,0` (initial length `4k+8`, final length `4k+10`). Every P_t contains an odd coefficient, so every one of the seven states is nonpalindromic for *any* physical realization of the pairwords. A canonical positive-leading seed is supplied by the earlier `counter_six.py`.
 
 In particular the initial two synchronized block counters `(k,k)` become `(k-5,k-2)` after the six-step clock, with the **same** bulk symbols `(8,16)` at both ends of the clock. The difference of 3 proves a physical *counter-skew propagation* without postulating a periodic finite centre. This is an exact one-pass transport identity, **not a closed template cycle**: the finite outer/junction words also change.
 
@@ -23,9 +23,9 @@ The 40x40 Boolean transition matrices of **each** of these twelve columns satisf
 ## Reproduce from the repository
 
 ```
-python3 calculation/new_structures/periodic/counter-synchronized-pumping/unary_allk.py
-python3 calculation/new_structures/periodic/counter-synchronized-pumping/fold_check.py
-python3 calculation/new_structures/periodic/counter-synchronized-pumping/counter_six.py
+python3 calculation/bands/multiple/synchronized-counter-pumping/unary_allk.py
+python3 calculation/bands/multiple/synchronized-counter-pumping/fold_check.py
+python3 calculation/bands/multiple/synchronized-counter-pumping/counter_six.py
 ```
 
 The universal proof checker prints six `EDGE` lines, each with `(mu,period)=(1,1)` for *both* matrices, followed by `ALL SIX EDGES TRUE FOR EVERY INTEGER k>=5`. It does **not** use a width cap to infer a universal claim: the cap 64 in `eventual()` is only a fail-closed resource guard, and the actual matrices repeat at power 2 in every case. The existing six-phase propagation still does not provide a replenishing outer boundary, nondecreasing counter update, or an infinite decimal certificate. The next constructive target is to glue a second emitter to turn the measured counter skew into an expanding 2-counter cycle while retaining the odd-coefficient safety guard.

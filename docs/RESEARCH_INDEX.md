@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-658 registered groups; 7,422 distinct active Lean modules; 13,150 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+595 registered groups; 7,000 distinct active Lean modules; 12,569 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -22,27 +22,7 @@ A second certificate format, proved sound for every base: templates B ++ c^l ++ 
 
 **Root modules:** [P196.AbsorbingBand.Base13](<../lean/P196/AbsorbingBand/Base13.lean>), [P196.AbsorbingBand.Base13b](<../lean/P196/AbsorbingBand/Base13b.lean>), [P196.AbsorbingBand.Base13N0](<../lean/P196/AbsorbingBand/Base13N0.lean>), [P196.AbsorbingBand.Base13Check](<../lean/P196/AbsorbingBand/Base13Check.lean>), [P196.AbsorbingBand.Base13Neg](<../lean/P196/AbsorbingBand/Base13Neg.lean>).
 
-**Sources recorded in registry origin metadata:** [reports/nondecimal/base13/absorbing-band-certificate.md](<../reports/nondecimal/base13/absorbing-band-certificate.md>). This is a scoped correspondence, not full-paper coverage.
-
-## Actual196AdjacentCounts
-
-**registered-result** — Adjacent pair counts and finite lookahead do not determine a safe 196 invariant
-
-Excludes two precise decision rules for every invariant on admissible folded words starting from 196. Both know exact length, center and ordered adjacent pair counts. One also knows four pairs at both ends, position classes modulo four, the column value modulo 9999 and twenty forbidden flags. The other uses eight pairs at both ends, the column value modulo nine and twenty-seven flags. Neither exclusion decides the conjecture.
-
-**Endpoint registry:** [lean/registry.d/Actual196AdjacentCounts.json](<../lean/registry.d/Actual196AdjacentCounts.json>). **Modules:** 14. **Endpoint registrations:** 4.
-
-**Root modules:** [P196.FoldedDFAMonitor.AdjacentCounts.Boolean](<../lean/P196/FoldedDFAMonitor/AdjacentCounts/Boolean.lean>).
-
-## Actual196AdjacentSwaps
-
-**registered-result** — Forty-three necessary noncommuting transition pairs for decimal 196
-
-A checked adjacent swap in a forced folded input distinguishes the states reached after the two orders. Forty-three unordered pairs have explicit admissible witnesses and forbidden histories. Every passing Boolean automaton must have a noncommuting transition action for each pair. No existence conclusion.
-
-**Endpoint registry:** [lean/registry.d/Actual196AdjacentSwaps.json](<../lean/registry.d/Actual196AdjacentSwaps.json>). **Modules:** 10. **Endpoint registrations:** 2.
-
-**Root modules:** [P196.FoldedDFAMonitor.AdjacentSwaps.All](<../lean/P196/FoldedDFAMonitor/AdjacentSwaps/All.lean>).
+**Sources recorded in registry origin metadata:** [reports/REPORT_ABSORBING_BAND.md](<../reports/REPORT_ABSORBING_BAND.md>). This is a scoped correspondence, not full-paper coverage.
 
 ## Actual196AnchorNormalForm
 
@@ -84,28 +64,6 @@ For N≤K preserve the full accepted Word language, start state and original Clo
 
 **Root modules:** [P196.FoldedDFAMonitor.DFAStatePadding](<../lean/P196/FoldedDFAMonitor/DFAStatePadding.lean>).
 
-## Actual196DistinctNonidempotentLetterActions
-
-**registered-result** — Distinct and non-idempotent letter actions for a passing decimal 196 checker
-
-Proves all 19 letter transition functions are pairwise distinct and none is idempotent. All comparisons act on the original Boolean folded DFA. Uses 189 direct word substitutions and a two-exchange obstruction for letters 0 and 5. No state-count or existence conclusion.
-
-**Endpoint registry:** [lean/registry.d/Actual196DistinctNonidempotentLetterActions.json](<../lean/registry.d/Actual196DistinctNonidempotentLetterActions.json>). **Modules:** 21. **Endpoint registrations:** 3.
-
-**Root modules:** [P196.FoldedDFAMonitor.TransitionActions.All](<../lean/P196/FoldedDFAMonitor/TransitionActions/All.lean>).
-
-## Actual196FixedTransitionCompletion
-
-**registered-result** — Existence criterion for the actual 196 checker with fixed transitions
-
-Proves existence of final masks and all original Boolean rows for a fixed transition table iff its least terminal closure avoids forbidden cells. The forbidden-path criterion needs at most 11N - 1 arithmetic edges for N states, with all admissible input widths. Uses canonical Boolean completeness. Separately verifies state-dependent parity-copy relabeling and local tree-edge normalization for a lifted transition table. Separately verifies three pairwise distinguishable prefixes of the actual computation and excludes a binary fiber over any projection identifying them. Proves that consistent prefix labels extend to deterministic transitions preserving the allowed edge relation. No transition table or passing witness is asserted.
-
-**Endpoint registry:** [lean/registry.d/Actual196FixedTransitionCompletion.json](<../lean/registry.d/Actual196FixedTransitionCompletion.json>). **Modules:** 7. **Endpoint registrations:** 11.
-
-**Root modules:** [P196.FoldedDFAMonitor.TerminalSaturation.Boolean](<../lean/P196/FoldedDFAMonitor/TerminalSaturation/Boolean.lean>), [P196.FoldedDFAMonitor.TerminalSaturation.JointCut](<../lean/P196/FoldedDFAMonitor/TerminalSaturation/JointCut.lean>), [P196.FoldedDFAMonitor.TerminalSaturation.Bounded](<../lean/P196/FoldedDFAMonitor/TerminalSaturation/Bounded.lean>), [P196.FoldedDFAMonitor.TerminalSaturation.ParityCover](<../lean/P196/FoldedDFAMonitor/TerminalSaturation/ParityCover.lean>), [P196.FoldedDFAMonitor.TerminalSaturation.TagTriangle](<../lean/P196/FoldedDFAMonitor/TerminalSaturation/TagTriangle.lean>), [P196.FoldedDFAMonitor.TerminalSaturation.ObservedPrefixCompletion](<../lean/P196/FoldedDFAMonitor/TerminalSaturation/ObservedPrefixCompletion.lean>).
-
-**Sources named by the registry scope:** [calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md](<../calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md>). The scope still determines the covered subset.
-
 ## Actual196FoldedDFAMinimumStates
 
 **registered-result** — Actual 196 folded invariant needs at least 20 total DFA states
@@ -115,46 +73,6 @@ For the original full folded-coefficient DFA, acceptance of the canonical 196 se
 **Endpoint registry:** [lean/registry.d/Actual196FoldedDFAMinimumStates.json](<../lean/registry.d/Actual196FoldedDFAMinimumStates.json>). **Modules:** 15. **Endpoint registrations:** 48.
 
 **Root modules:** [P196.FoldedDFAMonitor.TwentyStateLowerBound.GenericMinimumStates](<../lean/P196/FoldedDFAMonitor/TwentyStateLowerBound/GenericMinimumStates.lean>), [P196.FoldedDFAMonitor.NativeRefinements.Candidate110Negative](<../lean/P196/FoldedDFAMonitor/NativeRefinements/Candidate110Negative.lean>).
-
-## Actual196ForcedTransitionCollisions
-
-**registered-result** — Eighteen noninjective letter transitions for any passing decimal 196 checker
-
-Uniform insertion of repeated symbols in an accepted folded word. For every x from 0 through 17 at least two distinct states must merge on x in any finite machine passing the original Boolean check. No restriction on symbol 18 is claimed. No existence conclusion. Also proves the mandatory distinction between the folded input at step 62 and that of 8409.
-
-**Endpoint registry:** [lean/registry.d/Actual196ForcedTransitionCollisions.json](<../lean/registry.d/Actual196ForcedTransitionCollisions.json>). **Modules:** 4. **Endpoint registrations:** 6.
-
-**Root modules:** [P196.FoldedDFAMonitor.ForcedTransitionCollisions.Letters](<../lean/P196/FoldedDFAMonitor/ForcedTransitionCollisions/Letters.lean>), [P196.FoldedDFAMonitor.ForcedTransitionCollisions.Separation](<../lean/P196/FoldedDFAMonitor/ForcedTransitionCollisions/Separation.lean>).
-
-## Actual196FortyFiveStateLowerBound
-
-**registered-result** — At least forty-five states for any passing decimal 196 certificate
-
-Reuses the forty-three-prefix basis. Exhausts six cases for one extra prefix state using fourteen separation rows and exact joint substitutions. No existence claim for any size.
-
-**Endpoint registry:** [lean/registry.d/Actual196FortyFiveStateLowerBound.json](<../lean/registry.d/Actual196FortyFiveStateLowerBound.json>). **Modules:** 22. **Endpoint registrations:** 3.
-
-**Root modules:** [P196.FoldedDFAMonitor.FortyFiveStateLowerBound.All](<../lean/P196/FoldedDFAMonitor/FortyFiveStateLowerBound/All.lean>).
-
-## Actual196FortyFourStateLowerBound
-
-**registered-result** — At least 44 states for the actual 196 Boolean certificate
-
-Collision traces for the folded-word DFA with full closure, safety and the actual 196 seed. This proves a necessary bound only. Existence at 44 states or more and the decimal 196 conjecture remain open.
-
-**Endpoint registry:** [lean/registry.d/Actual196FortyFourStateLowerBound.json](<../lean/registry.d/Actual196FortyFourStateLowerBound.json>). **Modules:** 49. **Endpoint registrations:** 6.
-
-**Root modules:** [P196.FoldedDFAMonitor.FortyFourStateLowerBound.BooleanBound](<../lean/P196/FoldedDFAMonitor/FortyFourStateLowerBound/BooleanBound.lean>), [P196.FoldedDFAMonitor.FortyFourStateLowerBound.Boolean44](<../lean/P196/FoldedDFAMonitor/FortyFourStateLowerBound/Boolean44.lean>).
-
-## Actual196FortySixStateLowerBound
-
-**registered-result** — At least forty-six states for any passing decimal 196 certificate
-
-Covers every 45-state assignment in six prefix cases, with fourteen extensions, twenty separation rows and fifty-seven joint contradiction traces. A necessary bound only.
-
-**Endpoint registry:** [lean/registry.d/Actual196FortySixStateLowerBound.json](<../lean/registry.d/Actual196FortySixStateLowerBound.json>). **Modules:** 42. **Endpoint registrations:** 2.
-
-**Root modules:** [P196.FoldedDFAMonitor.FortySixStateLowerBound.All](<../lean/P196/FoldedDFAMonitor/FortySixStateLowerBound/All.lean>).
 
 ## Actual196NativeSamples
 
@@ -195,26 +113,6 @@ Original folded successor closure and acceptance of the actual196 seed force acc
 **Endpoint registry:** [lean/registry.d/Actual196PositiveSampleProvenance.json](<../lean/registry.d/Actual196PositiveSampleProvenance.json>). **Modules:** 5. **Endpoint registrations:** 51.
 
 **Root modules:** [P196.FoldedDFAMonitor.ActualPositiveSamples.Collection](<../lean/P196/FoldedDFAMonitor/ActualPositiveSamples/Collection.lean>).
-
-## Actual196PowerRefinement
-
-**registered-result** — One hundred nineteen further inequalities between powers of decimal 196 letter actions
-
-Distinct finite repeated-word actions forced by exact decimal paths from literal 196. Eight specified letters differ as functions from each of their third through twelfth powers. General existence and a sharp state bound remain open.
-
-**Endpoint registry:** [lean/registry.d/Actual196PowerRefinement.json](<../lean/registry.d/Actual196PowerRefinement.json>). **Modules:** 29. **Endpoint registrations:** 2.
-
-**Root modules:** [P196.FoldedDFAMonitor.PowerRefinement.All](<../lean/P196/FoldedDFAMonitor/PowerRefinement/All.lean>).
-
-## Actual196TransitionImageBounds
-
-**registered-result** — Lower bounds on the images of all 19 decimal 196 letter transitions
-
-For each letter the listed number of distinct states must occur in the image of its transition. Proves these necessary bounds by 329 exact prefix collision refutations from the literal 196 trajectory. No certificate existence or stronger total state lower bound is claimed.
-
-**Endpoint registry:** [lean/registry.d/Actual196TransitionImageBounds.json](<../lean/registry.d/Actual196TransitionImageBounds.json>). **Modules:** 21. **Endpoint registrations:** 2.
-
-**Root modules:** [P196.FoldedDFAMonitor.TransitionImages.All](<../lean/P196/FoldedDFAMonitor/TransitionImages/All.lean>).
 
 ## Actual196TwentyOneQueryAssignments
 
@@ -264,7 +162,7 @@ Sharp maximum cardinality of complete positive ordinary-integer reverse-add pred
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 17. **Endpoint registrations:** 41.
 
-**Root modules:** [P196.DigitSplitFibers.AllWidthMaximum.SharpCardinality](<../lean/P196/DigitSplitFibers/AllWidthMaximum/SharpCardinality.lean>).
+**Root modules:** [P196.Agent101AllWidthMaximum.Agent101AllWidthMaximum](<../lean/P196/Agent101AllWidthMaximum/Agent101AllWidthMaximum.lean>).
 
 ## Agent101DigitSplit
 
@@ -274,7 +172,7 @@ Complete canonical finite digit splitting and ordinary integer inverse fibers at
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 5. **Endpoint registrations:** 11.
 
-**Root modules:** [P196.DigitSplitFibers.Enumeration.NumericFibers](<../lean/P196/DigitSplitFibers/Enumeration/NumericFibers.lean>).
+**Root modules:** [P196.Agent101DigitSplit.Agent101NumericFibers](<../lean/P196/Agent101DigitSplit/Agent101NumericFibers.lean>).
 
 ## Agent101NonpalindromicFibers
 
@@ -284,7 +182,7 @@ Complete initially palindromic and nonpalindromic sublists of every prescribed o
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 7. **Endpoint registrations:** 28.
 
-**Root modules:** [P196.DigitSplitFibers.PalindromePartition.NonpalindromicFibers](<../lean/P196/DigitSplitFibers/PalindromePartition/NonpalindromicFibers.lean>).
+**Root modules:** [P196.Agent101NonpalindromicFibers.Agent101NonpalindromicFibers](<../lean/P196/Agent101NonpalindromicFibers/Agent101NonpalindromicFibers.lean>).
 
 ## Agent101ProtectedFamily
 
@@ -294,7 +192,7 @@ Exact complete integer digit-split family for the specified Agent3 profiles:5*11
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 25. **Endpoint registrations:** 10.
 
-**Root modules:** [P196.ProtectedCoefficientFamilies.FiniteHorizonFamily](<../lean/P196/ProtectedCoefficientFamilies/FiniteHorizonFamily.lean>).
+**Root modules:** [P196.Agent101ProtectedFamily.Agent101ProtectedFamily](<../lean/P196/Agent101ProtectedFamily/Agent101ProtectedFamily.lean>).
 
 ## Agent102AffineBoundary
 
@@ -304,7 +202,7 @@ Explicit affine run-word boundary examples, including failure of a template-inde
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 4. **Endpoint registrations:** 12.
 
-**Root modules:** [P196.AffineReturnDynamics.RunWords.Boundaries.BoundaryWitnesses](<../lean/P196/AffineReturnDynamics/RunWords/Boundaries/BoundaryWitnesses.lean>).
+**Root modules:** [P196.Agent102AffineBoundary.Agent102AffineBoundary](<../lean/P196/Agent102AffineBoundary/Agent102AffineBoundary.lean>).
 
 ## Agent102AffineParameterIntervals
 
@@ -314,7 +212,7 @@ Exact finite interval unions for equality and palindrome parameters of actual In
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 13. **Endpoint registrations:** 138.
 
-**Root modules:** [P196.AffineReturnDynamics.RunWords.ParameterSets.ParameterSetControls](<../lean/P196/AffineReturnDynamics/RunWords/ParameterSets/ParameterSetControls.lean>).
+**Root modules:** [P196.Agent102AffineParameterIntervals.Agent102ParameterSetControls](<../lean/P196/Agent102AffineParameterIntervals/Agent102ParameterSetControls.lean>).
 
 ## Agent102AffineRuns
 
@@ -324,7 +222,7 @@ Literal affine run words: exact coverage, clipped-length endpoints, computable e
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 7. **Endpoint registrations:** 96.
 
-**Root modules:** [P196.AffineReturnDynamics.RunWords.Boundaries.BoundaryWitnesses](<../lean/P196/AffineReturnDynamics/RunWords/Boundaries/BoundaryWitnesses.lean>), [P196.AffineReturnDynamics.RunWords.EventualDecisions.EndpointDecision](<../lean/P196/AffineReturnDynamics/RunWords/EventualDecisions/EndpointDecision.lean>).
+**Root modules:** [P196.Agent102AffineBoundary.Agent102AffineBoundary](<../lean/P196/Agent102AffineBoundary/Agent102AffineBoundary.lean>), [P196.Agent102AffineRuns.Agent102AffineDecision](<../lean/P196/Agent102AffineRuns/Agent102AffineDecision.lean>).
 
 ## Agent102AffineScalar
 
@@ -334,7 +232,7 @@ Explicit eventual positive-part identity and lexicographic comparison stability 
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 2. **Endpoint registrations:** 17.
 
-**Root modules:** [P196.AffineReturnDynamics.RunWords.Scalars.AffineArithmetic](<../lean/P196/AffineReturnDynamics/RunWords/Scalars/AffineArithmetic.lean>).
+**Root modules:** [P196.Agent102AffineScalar.Agent102AffineArithmetic](<../lean/P196/Agent102AffineScalar/Agent102AffineArithmetic.lean>).
 
 ## Agent102AllParameterDecisions
 
@@ -344,7 +242,7 @@ Exact compressed literal-run equality at arbitrary parameters; sound and complet
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 10. **Endpoint registrations:** 144.
 
-**Root modules:** [P196.AffineReturnDynamics.RunWords.AllParameterDecisions.AllParameterControls](<../lean/P196/AffineReturnDynamics/RunWords/AllParameterDecisions/AllParameterControls.lean>).
+**Root modules:** [P196.Agent102AllParameterDecisions.Agent102AllParameterControls](<../lean/P196/Agent102AllParameterDecisions/Agent102AllParameterControls.lean>).
 
 ## Agent104ExactMass
 
@@ -354,7 +252,7 @@ Exact mass/9 zero-gap transport, finite actual-orbit digit-sum ceilings, explici
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 6. **Endpoint registrations:** 11.
 
-**Root modules:** [P196.DecimalProfiles.ExactMass.FiniteMassBound](<../lean/P196/DecimalProfiles/ExactMass/FiniteMassBound.lean>).
+**Root modules:** [P196.Agent104ExactMass.Agent104FiniteMassBound](<../lean/P196/Agent104ExactMass/Agent104FiniteMassBound.lean>).
 
 ## Agent104P620Witness
 
@@ -364,7 +262,7 @@ Exact positive ordinary seed 19014942070 reaches palindrome 62003033030026 at ti
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 11. **Endpoint registrations:** 7.
 
-**Root modules:** [P196.SevenColumnCertificates.Prefix620.Witness](<../lean/P196/SevenColumnCertificates/Prefix620/Witness.lean>).
+**Root modules:** [P196.Agent104P620Witness.Agent104620Witness](<../lean/P196/Agent104P620Witness/Agent104620Witness.lean>).
 
 ## Agent104Prefix739
 
@@ -374,7 +272,7 @@ Seven-column prefix certificate: every positive seed that reaches a palindrome b
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 346. **Endpoint registrations:** 3.
 
-**Root modules:** [P196.SevenColumnCertificates.Prefix739.Conclusion739](<../lean/P196/SevenColumnCertificates/Prefix739/Conclusion739.lean>).
+**Root modules:** [P196.Agent104Prefix739.Conclusion739](<../lean/P196/Agent104Prefix739/Conclusion739.lean>).
 
 ## Agent105AffineComponents
 
@@ -384,7 +282,7 @@ Supporting interfaces only: actual expanded affine-run word operations, finite-t
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 6. **Endpoint registrations:** 40.
 
-**Root modules:** [P196.AffineReturnDynamics.ActualWords.Components.AffineBasics](<../lean/P196/AffineReturnDynamics/ActualWords/Components/AffineBasics.lean>), [P196.AffineReturnDynamics.ActualWords.Components.TailSelection](<../lean/P196/AffineReturnDynamics/ActualWords/Components/TailSelection.lean>), [P196.AffineReturnDynamics.ActualWords.Components.ReturnTimeBound](<../lean/P196/AffineReturnDynamics/ActualWords/Components/ReturnTimeBound.lean>).
+**Root modules:** [P196.Agent105AffineComponents.Agent105AffineBasics](<../lean/P196/Agent105AffineComponents/Agent105AffineBasics.lean>), [P196.Agent105AffineComponents.Agent105TailSelection](<../lean/P196/Agent105AffineComponents/Agent105TailSelection.lean>), [P196.Agent105AffineComponents.Agent105ReturnTimeBound](<../lean/P196/Agent105AffineComponents/Agent105ReturnTimeBound.lean>).
 
 ## Agent105AllPredecessors
 
@@ -394,7 +292,7 @@ Executable complete duplicate-free list of all positive ordinary integer reverse
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 15. **Endpoint registrations:** 18.
 
-**Root modules:** [P196.DecimalInverseFibers.AllPredecessors.Predecessors](<../lean/P196/DecimalInverseFibers/AllPredecessors/Predecessors.lean>), [P196.DecimalInverseFibers.AllPredecessors.PredecessorControls](<../lean/P196/DecimalInverseFibers/AllPredecessors/PredecessorControls.lean>).
+**Root modules:** [P196.Agent105AllPredecessors.Agent105Predecessors9df76b](<../lean/P196/Agent105AllPredecessors/Agent105Predecessors9df76b.lean>), [P196.Agent105AllPredecessors.Agent105PredecessorControls9df76b](<../lean/P196/Agent105AllPredecessors/Agent105PredecessorControls9df76b.lean>).
 
 ## Agent105InverseBoundaries
 
@@ -404,7 +302,7 @@ One-step ordinary decimal reverse-add: different-width predecessor necessary con
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 9. **Endpoint registrations:** 38.
 
-**Root modules:** [P196.DecimalInverseFibers.WidthBoundaries.CrossWidth](<../lean/P196/DecimalInverseFibers/WidthBoundaries/CrossWidth.lean>), [P196.DecimalInverseFibers.WidthBoundaries.CrossWidthWitness](<../lean/P196/DecimalInverseFibers/WidthBoundaries/CrossWidthWitness.lean>), [P196.DecimalInverseFibers.WidthBoundaries.PalindromeImage](<../lean/P196/DecimalInverseFibers/WidthBoundaries/PalindromeImage.lean>).
+**Root modules:** [P196.Agent105InverseBoundaries.Agent105CrossWidth9df76b](<../lean/P196/Agent105InverseBoundaries/Agent105CrossWidth9df76b.lean>), [P196.Agent105InverseBoundaries.Agent105CrossWidthWitness9df76b](<../lean/P196/Agent105InverseBoundaries/Agent105CrossWidthWitness9df76b.lean>), [P196.Agent105InverseBoundaries.Agent105PalindromeImage9df76b](<../lean/P196/Agent105InverseBoundaries/Agent105PalindromeImage9df76b.lean>).
 
 ## Agent105NormalizeReview
 
@@ -414,7 +312,7 @@ Actual Agent8 normalization of arbitrary signed-affine finite run lists with sym
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 10. **Endpoint registrations:** 16.
 
-**Root modules:** [P196.AffineReturnDynamics.ActualWords.Normalization.AffineNormalize](<../lean/P196/AffineReturnDynamics/ActualWords/Normalization/AffineNormalize.lean>).
+**Root modules:** [P196.Agent105NormalizeReview.Agent105AffineNormalize](<../lean/P196/Agent105NormalizeReview/Agent105AffineNormalize.lean>).
 
 ## Agent105NumericDecoder
 
@@ -424,7 +322,7 @@ Complete executable two-ended numerical target decoder at every prescribed sourc
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 12. **Endpoint registrations:** 29.
 
-**Root modules:** [P196.DecimalInverseFibers.NumericDecoder.NumericDecoder](<../lean/P196/DecimalInverseFibers/NumericDecoder/NumericDecoder.lean>), [P196.DecimalInverseFibers.NumericDecoder.DecoderControls](<../lean/P196/DecimalInverseFibers/NumericDecoder/DecoderControls.lean>).
+**Root modules:** [P196.Agent105NumericDecoder.Agent105NumericDecoder9df76b](<../lean/P196/Agent105NumericDecoder/Agent105NumericDecoder9df76b.lean>), [P196.Agent105NumericDecoder.Agent105DecoderControls9df76b](<../lean/P196/Agent105NumericDecoder/Agent105DecoderControls9df76b.lean>).
 
 ## Agent105UniformIntegerReturn
 
@@ -434,7 +332,7 @@ Plain and safe uniform positive pair-word returns for original Agent8 affine-run
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 26. **Endpoint registrations:** 115.
 
-**Root modules:** [P196.AffineReturnDynamics.UniformReturns.Integer.UniformIntegerReturn](<../lean/P196/AffineReturnDynamics/UniformReturns/Integer/UniformIntegerReturn.lean>).
+**Root modules:** [P196.Agent105UniformIntegerReturn.Agent105UniformIntegerReturn](<../lean/P196/Agent105UniformIntegerReturn/Agent105UniformIntegerReturn.lean>).
 
 ## Agent105UniformSafeReturn
 
@@ -444,17 +342,17 @@ Actual Agent8 list dynamics: eventual positive safe-return existence on a fixed 
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 20. **Endpoint registrations:** 106.
 
-**Root modules:** [P196.AffineReturnDynamics.UniformReturns.Safe.UniformReturn](<../lean/P196/AffineReturnDynamics/UniformReturns/Safe/UniformReturn.lean>).
+**Root modules:** [P196.Agent105UniformSafeReturn.Agent105UniformReturn](<../lean/P196/Agent105UniformSafeReturn/Agent105UniformReturn.lean>).
 
 ## Agent107FoldedTransducer
 
 **registered-result** — Agent107FoldedTransducer
 
-Exact 872 edges and 251 terminal rows of the original 46-state folded transducer, complete finite paths, four-branch output, and one-step realization for ordinary positive integers; does not provide a safe, closed language or an infinite nonpalindromic conclusion.
+原 46 状态 folded transducer 的精确 872 边/251 终止行、完整有限路径、四分支输出 and 普通正整数一步实现；不提供安全闭合语言或无限不回文结论。
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 12. **Endpoint registrations:** 49.
 
-**Root modules:** [P196.FoldedCarryTransducer.Graph](<../lean/P196/FoldedCarryTransducer/Graph.lean>), [P196.FoldedCarryTransducer.Boundary](<../lean/P196/FoldedCarryTransducer/Boundary.lean>).
+**Root modules:** [P196.Agent107FoldedTransducer.Agent107TransducerGraph](<../lean/P196/Agent107FoldedTransducer/Agent107TransducerGraph.lean>), [P196.Agent107FoldedTransducer.Agent107TransducerBoundary](<../lean/P196/Agent107FoldedTransducer/Agent107TransducerBoundary.lean>).
 
 ## Agent10CarryObservability
 
@@ -464,7 +362,7 @@ Scoped carry-observability results for unchanged ordinary decimal dynamics: at l
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 11. **Endpoint registrations:** 49.
 
-**Root modules:** [P196.CarryObservability.PrefixObstructions.PrefixExclusion](<../lean/P196/CarryObservability/PrefixObstructions/PrefixExclusion.lean>), [P196.CarryObservability.PrefixObstructions.SixCarryCounterexample](<../lean/P196/CarryObservability/PrefixObstructions/SixCarryCounterexample.lean>).
+**Root modules:** [P196.Agent10CarryObservability.Agent10PrefixExclusion](<../lean/P196/Agent10CarryObservability/Agent10PrefixExclusion.lean>), [P196.Agent10CarryObservability.Agent10SixCarryCounterexample](<../lean/P196/Agent10CarryObservability/Agent10SixCarryCounterexample.lean>).
 
 ## Agent10EightCarry
 
@@ -474,7 +372,7 @@ Every admissible width has at least three nonoverflows in seven actual transitio
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 8. **Endpoint registrations:** 26.
 
-**Root modules:** [P196.CarryObservability.EightStepRecovery.EightCarry](<../lean/P196/CarryObservability/EightStepRecovery/EightCarry.lean>).
+**Root modules:** [P196.Agent10EightCarry.Agent10EightCarry](<../lean/P196/Agent10EightCarry/Agent10EightCarry.lean>).
 
 ## Agent10NineCarrySharp
 
@@ -484,7 +382,7 @@ Exact uniform complete-carry observation threshold nine for all active initial p
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 16. **Endpoint registrations:** 122.
 
-**Root modules:** [P196.CarryObservability.TwoPairReconstruction.ThreeColumnCarry](<../lean/P196/CarryObservability/TwoPairReconstruction/ThreeColumnCarry.lean>), [P196.CarryObservability.PrefixObstructions.SixCarryCounterexample](<../lean/P196/CarryObservability/PrefixObstructions/SixCarryCounterexample.lean>), [P196.CarryObservability.NineStepSharpness.SevenCarryCounterexample](<../lean/P196/CarryObservability/NineStepSharpness/SevenCarryCounterexample.lean>), [P196.CarryObservability.NineStepSharpness.NineCarrySharp](<../lean/P196/CarryObservability/NineStepSharpness/NineCarrySharp.lean>).
+**Root modules:** [P196.Agent10TwoPairReconstruction.Agent10ThreeColumnCarry](<../lean/P196/Agent10TwoPairReconstruction/Agent10ThreeColumnCarry.lean>), [P196.Agent10CarryObservability.Agent10SixCarryCounterexample](<../lean/P196/Agent10CarryObservability/Agent10SixCarryCounterexample.lean>), [P196.Agent10NineCarrySharp.Agent10SevenCarryCounterexample](<../lean/P196/Agent10NineCarrySharp/Agent10SevenCarryCounterexample.lean>), [P196.Agent10NineCarrySharp.Agent10NineCarrySharp](<../lean/P196/Agent10NineCarrySharp/Agent10NineCarrySharp.lean>).
 
 ## Agent10TwoPairReconstruction
 
@@ -494,7 +392,7 @@ Complete earlier Agent10 carry-observability closure, plus universal reconstruct
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 13. **Endpoint registrations:** 83.
 
-**Root modules:** [P196.CarryObservability.TwoPairReconstruction.ThreeColumnCarry](<../lean/P196/CarryObservability/TwoPairReconstruction/ThreeColumnCarry.lean>), [P196.CarryObservability.PrefixObstructions.SixCarryCounterexample](<../lean/P196/CarryObservability/PrefixObstructions/SixCarryCounterexample.lean>).
+**Root modules:** [P196.Agent10TwoPairReconstruction.Agent10ThreeColumnCarry](<../lean/P196/Agent10TwoPairReconstruction/Agent10ThreeColumnCarry.lean>), [P196.Agent10CarryObservability.Agent10SixCarryCounterexample](<../lean/P196/Agent10CarryObservability/Agent10SixCarryCounterexample.lean>).
 
 ## Agent113FiveLayer
 
@@ -504,7 +402,7 @@ If X has width at least five and its outer pair sums follow the stated pattern, 
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 101. **Endpoint registrations:** 28.
 
-**Root modules:** [P196.OuterPairSumObstructions.FiveLayer.FiveLayer](<../lean/P196/OuterPairSumObstructions/FiveLayer/FiveLayer.lean>), [P196.OuterPairSumObstructions.FiveLayer.FourColumnChain](<../lean/P196/OuterPairSumObstructions/FiveLayer/FourColumnChain.lean>).
+**Root modules:** [P196.Agent113FiveLayer.FiveLayer](<../lean/P196/Agent113FiveLayer/FiveLayer.lean>), [P196.Agent113FiveLayer.FourColumnChain](<../lean/P196/Agent113FiveLayer/FourColumnChain.lean>).
 
 ## Agent113TripleMaximality
 
@@ -514,7 +412,7 @@ All 32 complementary descending prefixes have first-edge-no-overflow abstract th
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 4. **Endpoint registrations:** 42.
 
-**Root modules:** [P196.OuterPairSumObstructions.TripleMaximality.TripleRepeat](<../lean/P196/OuterPairSumObstructions/TripleMaximality/TripleRepeat.lean>).
+**Root modules:** [P196.Agent113TripleMaximality.Agent113TripleRepeat](<../lean/P196/Agent113TripleMaximality/Agent113TripleRepeat.lean>).
 
 ## Agent116Base20Certificate
 
@@ -524,9 +422,9 @@ An explicit period-eight base-20 neutral-band cycle accepted by Agent120.Neutral
 
 **Endpoint registry:** [lean/registry.d/Agent116Base20Certificate.json](<../lean/registry.d/Agent116Base20Certificate.json>). **Modules:** 1. **Endpoint registrations:** 6.
 
-**Root modules:** [P196.Base20NeutralBandCertificate.Certificate](<../lean/P196/Base20NeutralBandCertificate/Certificate.lean>).
+**Root modules:** [P196.Agent116Base20Certificate.Certificate](<../lean/P196/Agent116Base20Certificate/Certificate.lean>).
 
-**Sources recorded in registry origin metadata:** [reports/nondecimal/neutral-cycles/base-20-neutral-certificate.md](<../reports/nondecimal/neutral-cycles/base-20-neutral-certificate.md>), [results/nondecimal/neutral-cycles/base-20-neutral-certificate.md](<../results/nondecimal/neutral-cycles/base-20-neutral-certificate.md>). This is a scoped correspondence, not full-paper coverage.
+**Result documentation:** [reports/Agent116Base20Certificate.md](<../reports/Agent116Base20Certificate.md>), [results/Agent116Base20Certificate.md](<../results/Agent116Base20Certificate.md>).
 
 ## Agent117P2641
 
@@ -536,7 +434,7 @@ Ordinary reverse-and-add ancestry bound t <= 6 for every positive A ending at a 
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 103. **Endpoint registrations:** 2.
 
-**Root modules:** [P196.PalindromePrefixAncestry.Prefix2641.SevenColumn.Conclusion](<../lean/P196/PalindromePrefixAncestry/Prefix2641/SevenColumn/Conclusion.lean>).
+**Root modules:** [P196.Agent117P2641.A124117P2641K7Final](<../lean/P196/Agent117P2641/A124117P2641K7Final.lean>).
 
 ## Agent117RemainingCycles
 
@@ -546,7 +444,7 @@ Method limits, not exclusions: for 14 three-digit prefixes (112, 138, 164, 198, 
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 20. **Endpoint registrations:** 106.
 
-**Root modules:** [P196.PalindromePrefixAncestry.BackwardCycleObstructions.Projection](<../lean/P196/PalindromePrefixAncestry/BackwardCycleObstructions/Projection.lean>), [P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix112Width8](<../lean/P196/PalindromePrefixAncestry/BackwardCycleObstructions/Prefix112Width8.lean>), [P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix138Width7](<../lean/P196/PalindromePrefixAncestry/BackwardCycleObstructions/Prefix138Width7.lean>), [P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix164Width7](<../lean/P196/PalindromePrefixAncestry/BackwardCycleObstructions/Prefix164Width7.lean>), [P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix198Width7](<../lean/P196/PalindromePrefixAncestry/BackwardCycleObstructions/Prefix198Width7.lean>), [P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix248Width7](<../lean/P196/PalindromePrefixAncestry/BackwardCycleObstructions/Prefix248Width7.lean>), [P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix275Width8](<../lean/P196/PalindromePrefixAncestry/BackwardCycleObstructions/Prefix275Width8.lean>), [P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix398Width7](<../lean/P196/PalindromePrefixAncestry/BackwardCycleObstructions/Prefix398Width7.lean>), [P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix626Width7](<../lean/P196/PalindromePrefixAncestry/BackwardCycleObstructions/Prefix626Width7.lean>), [P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix710Width7](<../lean/P196/PalindromePrefixAncestry/BackwardCycleObstructions/Prefix710Width7.lean>), [P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix716Width7](<../lean/P196/PalindromePrefixAncestry/BackwardCycleObstructions/Prefix716Width7.lean>), [P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix790Width7](<../lean/P196/PalindromePrefixAncestry/BackwardCycleObstructions/Prefix790Width7.lean>), [P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix911Width7](<../lean/P196/PalindromePrefixAncestry/BackwardCycleObstructions/Prefix911Width7.lean>), [P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix936Width7](<../lean/P196/PalindromePrefixAncestry/BackwardCycleObstructions/Prefix936Width7.lean>), [P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix952Width7](<../lean/P196/PalindromePrefixAncestry/BackwardCycleObstructions/Prefix952Width7.lean>).
+**Root modules:** [P196.Agent117RemainingCycles.Projection](<../lean/P196/Agent117RemainingCycles/Projection.lean>), [P196.Agent117RemainingCycles.Cycle112_k8](<../lean/P196/Agent117RemainingCycles/Cycle112_k8.lean>), [P196.Agent117RemainingCycles.Cycle138_k7](<../lean/P196/Agent117RemainingCycles/Cycle138_k7.lean>), [P196.Agent117RemainingCycles.Cycle164_k7](<../lean/P196/Agent117RemainingCycles/Cycle164_k7.lean>), [P196.Agent117RemainingCycles.Cycle198_k7](<../lean/P196/Agent117RemainingCycles/Cycle198_k7.lean>), [P196.Agent117RemainingCycles.Cycle248_k7](<../lean/P196/Agent117RemainingCycles/Cycle248_k7.lean>), [P196.Agent117RemainingCycles.Cycle275_k8](<../lean/P196/Agent117RemainingCycles/Cycle275_k8.lean>), [P196.Agent117RemainingCycles.Cycle398_k7](<../lean/P196/Agent117RemainingCycles/Cycle398_k7.lean>), [P196.Agent117RemainingCycles.Cycle626_k7](<../lean/P196/Agent117RemainingCycles/Cycle626_k7.lean>), [P196.Agent117RemainingCycles.Cycle710_k7](<../lean/P196/Agent117RemainingCycles/Cycle710_k7.lean>), [P196.Agent117RemainingCycles.Cycle716_k7](<../lean/P196/Agent117RemainingCycles/Cycle716_k7.lean>), [P196.Agent117RemainingCycles.Cycle790_k7](<../lean/P196/Agent117RemainingCycles/Cycle790_k7.lean>), [P196.Agent117RemainingCycles.Cycle911_k7](<../lean/P196/Agent117RemainingCycles/Cycle911_k7.lean>), [P196.Agent117RemainingCycles.Cycle936_k7](<../lean/P196/Agent117RemainingCycles/Cycle936_k7.lean>), [P196.Agent117RemainingCycles.Cycle952_k7](<../lean/P196/Agent117RemainingCycles/Cycle952_k7.lean>).
 
 ## Agent118PrefixKernel
 
@@ -556,7 +454,7 @@ Kernel-checked prefix certificates (Agent #118): every positive seed that reache
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1551. **Endpoint registrations:** 28.
 
-**Root modules:** [P196.PalindromePrefixAncestry.SevenColumn.Prefix217.Conclusion](<../lean/P196/PalindromePrefixAncestry/SevenColumn/Prefix217/Conclusion.lean>), [P196.PalindromePrefixAncestry.SevenColumn.Prefix777.Conclusion](<../lean/P196/PalindromePrefixAncestry/SevenColumn/Prefix777/Conclusion.lean>), [P196.PalindromePrefixAncestry.SevenColumn.Prefix218.PositiveControls](<../lean/P196/PalindromePrefixAncestry/SevenColumn/Prefix218/PositiveControls.lean>), [P196.PalindromePrefixAncestry.SevenColumn.Witnesses](<../lean/P196/PalindromePrefixAncestry/SevenColumn/Witnesses.lean>), [P196.PalindromePrefixAncestry.SevenColumn.Prefix218.Conclusion](<../lean/P196/PalindromePrefixAncestry/SevenColumn/Prefix218/Conclusion.lean>).
+**Root modules:** [P196.Agent118PrefixKernel.Conclusion217](<../lean/P196/Agent118PrefixKernel/Conclusion217.lean>), [P196.Agent118PrefixKernel.Conclusion777](<../lean/P196/Agent118PrefixKernel/Conclusion777.lean>), [P196.Agent118PrefixKernel.Controls218](<../lean/P196/Agent118PrefixKernel/Controls218.lean>), [P196.Agent118PrefixKernel.Witnesses](<../lean/P196/Agent118PrefixKernel/Witnesses.lean>), [P196.Agent118PrefixKernel.Conclusion218](<../lean/P196/Agent118PrefixKernel/Conclusion218.lean>).
 
 ## Agent119EightFamilies
 
@@ -566,7 +464,7 @@ For d in {1,2,3,4,6,7,8,9} and every r, the palindrome dd 0^(2r) dd (= 11·d·(1
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 6. **Endpoint registrations:** 85.
 
-**Root modules:** [P196.EightPalindromeFamilyExclusions.EightFamilies](<../lean/P196/EightPalindromeFamilyExclusions/EightFamilies.lean>), [P196.EightPalindromeFamilyExclusions.TemporalResidues](<../lean/P196/EightPalindromeFamilyExclusions/TemporalResidues.lean>).
+**Root modules:** [P196.Agent119EightFamilies.EightFamilies](<../lean/P196/Agent119EightFamilies/EightFamilies.lean>), [P196.Agent119EightFamilies.TemporalResidues](<../lean/P196/Agent119EightFamilies/TemporalResidues.lean>).
 
 ## Agent124ForwardInvariant
 
@@ -576,7 +474,7 @@ An explicit list `excluded` of 277 digit prefixes: no iterate of 196, at any tim
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 22. **Endpoint registrations:** 2.
 
-**Root modules:** [P196.PalindromePrefixAncestry.OrbitForwardInvariant.ThreeColumn.Summary](<../lean/P196/PalindromePrefixAncestry/OrbitForwardInvariant/ThreeColumn/Summary.lean>).
+**Root modules:** [P196.Agent124ForwardInvariant.A124W3Summary](<../lean/P196/Agent124ForwardInvariant/A124W3Summary.lean>).
 
 ## Agent124FourDigit
 
@@ -586,7 +484,7 @@ Refinements by longer digit prefixes (lists `entries00`, `entries01`, ... in the
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 100. **Endpoint registrations:** 24.
 
-**Root modules:** [P196.PalindromePrefixAncestry.FourDigitFamilies.WidthFour.Conclusion](<../lean/P196/PalindromePrefixAncestry/FourDigitFamilies/WidthFour/Conclusion.lean>), [P196.PalindromePrefixAncestry.FourDigitFamilies.WidthFive.Conclusion](<../lean/P196/PalindromePrefixAncestry/FourDigitFamilies/WidthFive/Conclusion.lean>).
+**Root modules:** [P196.Agent124FourDigit.A124F4Final](<../lean/P196/Agent124FourDigit/A124F4Final.lean>), [P196.Agent124FourDigit.A124F5Final](<../lean/P196/Agent124FourDigit/A124F5Final.lean>).
 
 ## Agent124Prefix620
 
@@ -596,7 +494,7 @@ Every positive seed that reaches a palindrome beginning with 620 does so within 
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 327. **Endpoint registrations:** 2.
 
-**Root modules:** [P196.PalindromePrefixAncestry.Prefix620.SevenColumn.Conclusion](<../lean/P196/PalindromePrefixAncestry/Prefix620/SevenColumn/Conclusion.lean>).
+**Root modules:** [P196.Agent124Prefix620.A124Prefix620Final](<../lean/P196/Agent124Prefix620/A124Prefix620Final.lean>).
 
 ## Agent124PrefixFiveSix
 
@@ -606,7 +504,7 @@ For each of 33 three-digit prefix classes (a, b, c) there is an ancestry bound o
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 358. **Endpoint registrations:** 3.
 
-**Root modules:** [P196.PalindromePrefixAncestry.ThreeDigitFamilies.Summary](<../lean/P196/PalindromePrefixAncestry/ThreeDigitFamilies/Summary.lean>).
+**Root modules:** [P196.Agent124PrefixFiveSix.Agent124PrefixSummary](<../lean/P196/Agent124PrefixFiveSix/Agent124PrefixSummary.lean>).
 
 ## Agent14CarryfreeSaturation
 
@@ -616,7 +514,7 @@ For every odd L>=5 all99classes and every even L>=2 all9classes, exact canonical
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 5. **Endpoint registrations:** 22.
 
-**Root modules:** [P196.CarryfreeSaturation.CarryfreeSaturation](<../lean/P196/CarryfreeSaturation/CarryfreeSaturation.lean>).
+**Root modules:** [P196.Agent14CarryfreeSaturation.Agent14CarryfreeSaturation](<../lean/P196/Agent14CarryfreeSaturation/Agent14CarryfreeSaturation.lean>).
 
 ## Agent14SpectralInjectivity
 
@@ -626,7 +524,7 @@ Exact T/R recurrence domination and fixed-width injectivity on arbitrary symmetr
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 4. **Endpoint registrations:** 15.
 
-**Root modules:** [P196.CarryfreeSpectralInjectivity.SpectralDecimal](<../lean/P196/CarryfreeSpectralInjectivity/SpectralDecimal.lean>).
+**Root modules:** [P196.Agent14SpectralInjectivity.Agent14SpectralDecimal](<../lean/P196/Agent14SpectralInjectivity/Agent14SpectralDecimal.lean>).
 
 ## Agent1GroupIII
 
@@ -636,7 +534,7 @@ Seven-core GroupIII actual two-step delayed repair for all r>=1 and all canonica
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 8. **Endpoint registrations:** 5.
 
-**Root modules:** [P196.PeriodicGroupIII.Core.GroupIIINumeric](<../lean/P196/PeriodicGroupIII/Core/GroupIIINumeric.lean>).
+**Root modules:** [P196.Agent1GroupIII.Agent1GroupIIINumeric](<../lean/P196/Agent1GroupIII/Agent1GroupIIINumeric.lean>).
 
 ## Agent1GroupIIIHandoff
 
@@ -646,7 +544,7 @@ Fixed original GroupIII(1,10,6): sharp second repair iff r>=2, genuine first/thi
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 10. **Endpoint registrations:** 7.
 
-**Root modules:** [P196.PeriodicGroupIII.Handoff.GroupIIIHandoffNumeric](<../lean/P196/PeriodicGroupIII/Handoff/GroupIIIHandoffNumeric.lean>).
+**Root modules:** [P196.Agent1GroupIIIHandoff.Agent1GroupIIIHandoffNumeric](<../lean/P196/Agent1GroupIIIHandoff/Agent1GroupIIIHandoffNumeric.lean>).
 
 ## Agent1PeriodicCycleAdapter
 
@@ -656,7 +554,7 @@ Conditional realization of repeated copies of one supplied positive-length exact
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 30. **Endpoint registrations:** 12.
 
-**Root modules:** [P196.PeriodicReturnFamilies.CycleAdapter.PeriodicCycleNumeric](<../lean/P196/PeriodicReturnFamilies/CycleAdapter/PeriodicCycleNumeric.lean>).
+**Root modules:** [P196.Agent1PeriodicCycleAdapter.Agent1PeriodicCycleNumeric](<../lean/P196/Agent1PeriodicCycleAdapter/Agent1PeriodicCycleNumeric.lean>).
 
 ## Agent1PeriodicEighteenReturn
 
@@ -666,7 +564,7 @@ An exact positive-length period-four quotient path from original-valid initial d
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 31. **Endpoint registrations:** 8.
 
-**Root modules:** [P196.PeriodicReturnFamilies.EighteenReturn.PeriodicEighteenReturn](<../lean/P196/PeriodicReturnFamilies/EighteenReturn/PeriodicEighteenReturn.lean>).
+**Root modules:** [P196.Agent1PeriodicEighteenReturn.Agent1PeriodicEighteenReturn](<../lean/P196/Agent1PeriodicEighteenReturn/Agent1PeriodicEighteenReturn.lean>).
 
 ## Agent1PeriodicGuard
 
@@ -676,7 +574,7 @@ Exact all-exponent raw period-four guard extraction from literal k=3 output slic
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 12. **Endpoint registrations:** 10.
 
-**Root modules:** [P196.Foundations.PeriodicQuotient.Normalization.RawGuardFacts](<../lean/P196/Foundations/PeriodicQuotient/Normalization/RawGuardFacts.lean>), [P196.PeriodicReturnFamilies.Guard.PeriodicNumeric](<../lean/P196/PeriodicReturnFamilies/Guard/PeriodicNumeric.lean>).
+**Root modules:** [P196.Foundations.Agent1PeriodicGuardFacts](<../lean/P196/Foundations/Agent1PeriodicGuardFacts.lean>), [P196.Agent1PeriodicGuard.Agent1PeriodicNumeric](<../lean/P196/Agent1PeriodicGuard/Agent1PeriodicNumeric.lean>).
 
 ## Agent1PeriodicGuardedPath
 
@@ -686,7 +584,7 @@ A supplied exact finite period-four quotient path with a natural copy schedule, 
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 22. **Endpoint registrations:** 6.
 
-**Root modules:** [P196.PeriodicReturnFamilies.GuardedPath.PeriodicGuardedPath](<../lean/P196/PeriodicReturnFamilies/GuardedPath/PeriodicGuardedPath.lean>).
+**Root modules:** [P196.Agent1PeriodicGuardedPath.Agent1PeriodicGuardedPath](<../lean/P196/Agent1PeriodicGuardedPath/Agent1PeriodicGuardedPath.lean>).
 
 ## Agent1PeriodicNineCenter
 
@@ -696,7 +594,7 @@ For any nonempty period w and arbitrary center K, the original maximal center-st
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 17. **Endpoint registrations:** 4.
 
-**Root modules:** [P196.PeriodicReturnFamilies.NineCenter.PeriodicNinesCenter](<../lean/P196/PeriodicReturnFamilies/NineCenter/PeriodicNinesCenter.lean>).
+**Root modules:** [P196.Agent1PeriodicNineCenter.Agent1PeriodicNinesCenter](<../lean/P196/Agent1PeriodicNineCenter/Agent1PeriodicNinesCenter.lean>).
 
 ## Agent1PeriodicNineClockStrip
 
@@ -706,7 +604,7 @@ The original maximal center-strip algorithm retracts every center with no whole 
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 32. **Endpoint registrations:** 5.
 
-**Root modules:** [P196.PeriodicReturnFamilies.NineClockStrip.PeriodicNinesSharpExcursion](<../lean/P196/PeriodicReturnFamilies/NineClockStrip/PeriodicNinesSharpExcursion.lean>).
+**Root modules:** [P196.Agent1PeriodicNineClockStrip.Agent1PeriodicNinesSharpExcursion](<../lean/P196/Agent1PeriodicNineClockStrip/Agent1PeriodicNinesSharpExcursion.lean>).
 
 ## Agent1PeriodicNineControl
 
@@ -716,7 +614,7 @@ One explicit finite control B=[1], H=[9,9,9,14,18,18,14,9,9,9], w=[9,9,9,9]: ori
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 15. **Endpoint registrations:** 1.
 
-**Root modules:** [P196.PeriodicReturnFamilies.NineControl.PeriodicNinesExtraStrip](<../lean/P196/PeriodicReturnFamilies/NineControl/PeriodicNinesExtraStrip.lean>).
+**Root modules:** [P196.Agent1PeriodicNineControl.Agent1PeriodicNinesExtraStrip](<../lean/P196/Agent1PeriodicNineControl/Agent1PeriodicNinesExtraStrip.lean>).
 
 ## Agent1PeriodicNineCycle
 
@@ -726,7 +624,7 @@ An exact finite quotient path whose initial and final periods both equal [9,9,9,
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 34. **Endpoint registrations:** 5.
 
-**Root modules:** [P196.PeriodicReturnFamilies.NineCycle.PeriodicNinesCycle](<../lean/P196/PeriodicReturnFamilies/NineCycle/PeriodicNinesCycle.lean>).
+**Root modules:** [P196.Agent1PeriodicNineCycle.Agent1PeriodicNinesCycle](<../lean/P196/Agent1PeriodicNineCycle/Agent1PeriodicNinesCycle.lean>).
 
 ## Agent1PeriodicNineExcursion
 
@@ -736,7 +634,7 @@ Exact actual additional-strip/clock ledger for the all-nine four-entry phase, re
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 29. **Endpoint registrations:** 6.
 
-**Root modules:** [P196.PeriodicReturnFamilies.NineExcursion.PeriodicNinesExcursion](<../lean/P196/PeriodicReturnFamilies/NineExcursion/PeriodicNinesExcursion.lean>).
+**Root modules:** [P196.Agent1PeriodicNineExcursion.Agent1PeriodicNinesExcursion](<../lean/P196/Agent1PeriodicNineExcursion/Agent1PeriodicNinesExcursion.lean>).
 
 ## Agent1PeriodicOuterCatalog
 
@@ -746,7 +644,7 @@ Actual original-valid period-four maximal quotient transitions project into the 
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 25. **Endpoint registrations:** 18.
 
-**Root modules:** [P196.PeriodicReturnFamilies.OuterCatalog.PeriodicOuterCatalog](<../lean/P196/PeriodicReturnFamilies/OuterCatalog/PeriodicOuterCatalog.lean>).
+**Root modules:** [P196.Agent1PeriodicOuterCatalog.Agent1PeriodicOuterCatalog](<../lean/P196/Agent1PeriodicOuterCatalog/Agent1PeriodicOuterCatalog.lean>).
 
 ## Agent1PeriodicPhaseCatalog
 
@@ -756,7 +654,7 @@ Actual bounded period-four raw transitions project into the exact retained59-pha
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 20. **Endpoint registrations:** 9.
 
-**Root modules:** [P196.PeriodicReturnFamilies.PhaseCatalog.PeriodicPhaseCatalog](<../lean/P196/PeriodicReturnFamilies/PhaseCatalog/PeriodicPhaseCatalog.lean>).
+**Root modules:** [P196.Agent1PeriodicPhaseCatalog.Agent1PeriodicPhaseCatalog](<../lean/P196/Agent1PeriodicPhaseCatalog/Agent1PeriodicPhaseCatalog.lean>).
 
 ## Agent1PeriodicPrefixSaturation
 
@@ -766,7 +664,7 @@ Necessary actual three-column projection of the original maximal period-four quo
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 58. **Endpoint registrations:** 9.
 
-**Root modules:** [P196.PeriodicReturnFamilies.PrefixSaturation.PeriodicInitialUnsaturated](<../lean/P196/PeriodicReturnFamilies/PrefixSaturation/PeriodicInitialUnsaturated.lean>).
+**Root modules:** [P196.Agent1PeriodicPrefixSaturation.Agent1PeriodicInitialUnsaturated](<../lean/P196/Agent1PeriodicPrefixSaturation/Agent1PeriodicInitialUnsaturated.lean>).
 
 ## Agent1PeriodicQuotient
 
@@ -776,7 +674,7 @@ Exact executable maximal whole-period stripping, original rawguard composition f
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 14. **Endpoint registrations:** 9.
 
-**Root modules:** [P196.Foundations.PeriodicQuotient.Stripping.WholePeriodQuotient](<../lean/P196/Foundations/PeriodicQuotient/Stripping/WholePeriodQuotient.lean>).
+**Root modules:** [P196.Foundations.Agent1PeriodicQuotient](<../lean/P196/Foundations/Agent1PeriodicQuotient.lean>).
 
 ## Agent1PeriodicReducedCore
 
@@ -786,7 +684,7 @@ An exact positive-length full quotient return from original-valid initial data w
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 48. **Endpoint registrations:** 2.
 
-**Root modules:** [P196.PeriodicReturnFamilies.ReducedCore.PeriodicReturnReducedCore](<../lean/P196/PeriodicReturnFamilies/ReducedCore/PeriodicReturnReducedCore.lean>).
+**Root modules:** [P196.Agent1PeriodicReducedCore.Agent1PeriodicReturnReducedCore](<../lean/P196/Agent1PeriodicReducedCore/Agent1PeriodicReturnReducedCore.lean>).
 
 ## Agent1PeriodicReturnClock
 
@@ -796,7 +694,7 @@ Necessary clock and signed exponent-gain bounds for finite exact period-four quo
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 21. **Endpoint registrations:** 4.
 
-**Root modules:** [P196.PeriodicReturnFamilies.ReturnClock.PeriodicReturnClock](<../lean/P196/PeriodicReturnFamilies/ReturnClock/PeriodicReturnClock.lean>).
+**Root modules:** [P196.Agent1PeriodicReturnClock.Agent1PeriodicReturnClock](<../lean/P196/Agent1PeriodicReturnClock/Agent1PeriodicReturnClock.lean>).
 
 ## Agent1PeriodicReturnCore
 
@@ -806,7 +704,7 @@ Positive complete tuple returns of exact finite original-valid catalog-supported
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 38. **Endpoint registrations:** 14.
 
-**Root modules:** [P196.PeriodicReturnFamilies.ReturnCore.PeriodicReturnCore](<../lean/P196/PeriodicReturnFamilies/ReturnCore/PeriodicReturnCore.lean>).
+**Root modules:** [P196.Agent1PeriodicReturnCore.Agent1PeriodicReturnCore](<../lean/P196/Agent1PeriodicReturnCore/Agent1PeriodicReturnCore.lean>).
 
 ## Agent1PeriodicReturnUpperGap
 
@@ -816,7 +714,7 @@ Unchanged phase-catalog incoming initial-phase clock1, transported to the last l
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 41. **Endpoint registrations:** 5.
 
-**Root modules:** [P196.PeriodicReturnFamilies.ReturnUpperGap.PeriodicReturnUpper](<../lean/P196/PeriodicReturnFamilies/ReturnUpperGap/PeriodicReturnUpper.lean>).
+**Root modules:** [P196.Agent1PeriodicReturnUpperGap.Agent1PeriodicReturnUpper](<../lean/P196/Agent1PeriodicReturnUpperGap/Agent1PeriodicReturnUpper.lean>).
 
 ## Agent1PeriodicSafety
 
@@ -826,7 +724,7 @@ Exact original periodic safe Boolean vs BadWord and every canonical next output 
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 21. **Endpoint registrations:** 6.
 
-**Root modules:** [P196.PeriodicReturnFamilies.Safety.PeriodicSafetyNumeric](<../lean/P196/PeriodicReturnFamilies/Safety/PeriodicSafetyNumeric.lean>), [P196.PeriodicReturnFamilies.Safety.PeriodicSafetyBoundary](<../lean/P196/PeriodicReturnFamilies/Safety/PeriodicSafetyBoundary.lean>).
+**Root modules:** [P196.Agent1PeriodicSafety.Agent1PeriodicSafetyNumeric](<../lean/P196/Agent1PeriodicSafety/Agent1PeriodicSafetyNumeric.lean>), [P196.Agent1PeriodicSafety.Agent1PeriodicSafetyBoundary](<../lean/P196/Agent1PeriodicSafety/Agent1PeriodicSafetyBoundary.lean>).
 
 ## Agent1PeriodicValidity
 
@@ -836,7 +734,7 @@ Exact original ValidPeriodic preservation of raw and maximal quotient state, all
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 17. **Endpoint registrations:** 10.
 
-**Root modules:** [P196.Foundations.PeriodicQuotient.Validity.ValidityPreservation](<../lean/P196/Foundations/PeriodicQuotient/Validity/ValidityPreservation.lean>).
+**Root modules:** [P196.Foundations.Agent1PeriodicValidity](<../lean/P196/Foundations/Agent1PeriodicValidity.lean>).
 
 ## Agent1PeriodicWidthProjection
 
@@ -846,7 +744,7 @@ The compositional eight-residue lift of the original 878-node/1458-labelled-edge
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 30. **Endpoint registrations:** 16.
 
-**Root modules:** [P196.PeriodicReturnFamilies.WidthProjection.PeriodicWidthLift](<../lean/P196/PeriodicReturnFamilies/WidthProjection/PeriodicWidthLift.lean>), [P196.Foundations.PeriodicQuotient.Accounting.SignedWidthPath](<../lean/P196/Foundations/PeriodicQuotient/Accounting/SignedWidthPath.lean>), [P196.PeriodicReturnFamilies.WidthProjection.PeriodicWidthNumeric](<../lean/P196/PeriodicReturnFamilies/WidthProjection/PeriodicWidthNumeric.lean>).
+**Root modules:** [P196.Agent1PeriodicWidthProjection.Agent1PeriodicWidthLift](<../lean/P196/Agent1PeriodicWidthProjection/Agent1PeriodicWidthLift.lean>), [P196.Foundations.Agent1PeriodicWidthPath](<../lean/P196/Foundations/Agent1PeriodicWidthPath.lean>), [P196.Agent1PeriodicWidthProjection.Agent1PeriodicWidthNumeric](<../lean/P196/Agent1PeriodicWidthProjection/Agent1PeriodicWidthNumeric.lean>).
 
 ## Agent1PeriodicZeroCycle
 
@@ -856,7 +754,7 @@ Exact literal maximal zero-period quotient has no positive return from any origi
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 24. **Endpoint registrations:** 7.
 
-**Root modules:** [P196.PeriodicReturnFamilies.ZeroCycle.PeriodicZeroCycle](<../lean/P196/PeriodicReturnFamilies/ZeroCycle/PeriodicZeroCycle.lean>).
+**Root modules:** [P196.Agent1PeriodicZeroCycle.Agent1PeriodicZeroCycle](<../lean/P196/Agent1PeriodicZeroCycle/Agent1PeriodicZeroCycle.lean>).
 
 ## Agent1PeriodicZeroEscape
 
@@ -866,7 +764,7 @@ For every original valid zero-period exact quotient state and every natural cap 
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 26. **Endpoint registrations:** 6.
 
-**Root modules:** [P196.PeriodicReturnFamilies.ZeroEscape.PeriodicZeroEscape](<../lean/P196/PeriodicReturnFamilies/ZeroEscape/PeriodicZeroEscape.lean>).
+**Root modules:** [P196.Agent1PeriodicZeroEscape.Agent1PeriodicZeroEscape](<../lean/P196/Agent1PeriodicZeroEscape/Agent1PeriodicZeroEscape.lean>).
 
 ## Agent1PeriodicZeroFoundation
 
@@ -876,7 +774,7 @@ Checked pointwise ordinaryrealizability ofValidPeriodic andexactzero-periodstabi
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 19. **Endpoint registrations:** 4.
 
-**Root modules:** [P196.Foundations.PeriodicQuotient.Validity.OrdinaryDecimalRealization](<../lean/P196/Foundations/PeriodicQuotient/Validity/OrdinaryDecimalRealization.lean>), [P196.Foundations.PeriodicQuotient.PhaseDynamics.ZeroPeriodPreservation](<../lean/P196/Foundations/PeriodicQuotient/PhaseDynamics/ZeroPeriodPreservation.lean>).
+**Root modules:** [P196.Foundations.Agent1PeriodicRealizability](<../lean/P196/Foundations/Agent1PeriodicRealizability.lean>), [P196.Foundations.Agent1PeriodicZeroPeriod](<../lean/P196/Foundations/Agent1PeriodicZeroPeriod.lean>).
 
 ## Agent1PeriodicZeroWidthLoop
 
@@ -886,7 +784,7 @@ An explicit sixteen-edge labelled closed walk with eight clocks in the necessary
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 37. **Endpoint registrations:** 11.
 
-**Root modules:** [P196.PeriodicReturnFamilies.ZeroWidthLoop.PeriodicZeroWidthLoop](<../lean/P196/PeriodicReturnFamilies/ZeroWidthLoop/PeriodicZeroWidthLoop.lean>).
+**Root modules:** [P196.Agent1PeriodicZeroWidthLoop.Agent1PeriodicZeroWidthLoop](<../lean/P196/Agent1PeriodicZeroWidthLoop/Agent1PeriodicZeroWidthLoop.lean>).
 
 ## Agent1Pr104Repair
 
@@ -896,7 +794,7 @@ Original Agent114 six short-r firsteleven theorems with isolated timezero proofr
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 7. **Endpoint registrations:** 6.
 
-**Root modules:** [P196.DelayedOverlapSafety.ShortRFirst11](<../lean/P196/DelayedOverlapSafety/ShortRFirst11.lean>).
+**Root modules:** [P196.Agent1Pr104Repair.Agent114ShortRFirst11](<../lean/P196/Agent1Pr104Repair/Agent114ShortRFirst11.lean>).
 
 ## Agent1RepeatedBlock
 
@@ -906,7 +804,7 @@ Exact repeated-block normalization, fixed contexts, independent two-band carry i
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 8. **Endpoint registrations:** 14.
 
-**Root modules:** [P196.RepeatedBlockBoundary.RepeatedBlockBoundary](<../lean/P196/RepeatedBlockBoundary/RepeatedBlockBoundary.lean>).
+**Root modules:** [P196.Agent1RepeatedBlock.Agent1RepeatedBlockBoundary](<../lean/P196/Agent1RepeatedBlock/Agent1RepeatedBlockBoundary.lean>).
 
 ## Agent205InterfaceGrowth
 
@@ -916,9 +814,9 @@ LEAN-VERIFIED: for a positive finite cycle of signed integer increments with arb
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 7.
 
-**Root modules:** [P196.CyclicInterfaceGuard.CyclicGuards](<../lean/P196/CyclicInterfaceGuard/CyclicGuards.lean>).
+**Root modules:** [P196.Agent205InterfaceGrowth.CyclicGuards](<../lean/P196/Agent205InterfaceGrowth/CyclicGuards.lean>).
 
-**Sources named by the registry scope:** [reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md](<../reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_205.md](<../reports/REPORT_205.md>). The scope still determines the covered subset.
 
 ## Agent213KnownBaseMechanisms
 
@@ -928,9 +826,9 @@ Kernel-checked neutral-band return certificates in bases 11, 17, 26 yield Lychre
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 2. **Endpoint registrations:** 20.
 
-**Root modules:** [P196.KnownNondecimalBaseMechanisms.CenterRigidity](<../lean/P196/KnownNondecimalBaseMechanisms/CenterRigidity.lean>), [P196.KnownNondecimalBaseMechanisms.KnownBases](<../lean/P196/KnownNondecimalBaseMechanisms/KnownBases.lean>).
+**Root modules:** [P196.Agent213KnownBaseMechanisms.CenterRigidity](<../lean/P196/Agent213KnownBaseMechanisms/CenterRigidity.lean>), [P196.Agent213KnownBaseMechanisms.KnownBases](<../lean/P196/Agent213KnownBaseMechanisms/KnownBases.lean>).
 
-**Sources named by the registry scope:** [reports/nondecimal/seal-families/known-base-constructions-and-centre-rigidity-paper.md](<../reports/nondecimal/seal-families/known-base-constructions-and-centre-rigidity-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_213.md](<../reports/REPORT_213.md>). The scope still determines the covered subset.
 
 ## Agent218CertificateAudit
 
@@ -940,9 +838,9 @@ For a fixed cyclic transition list, the original return-checker lower-bound clau
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 3. **Endpoint registrations:** 11.
 
-**Root modules:** [P196.ReturnCertificateAudit.ThresholdFeasibility](<../lean/P196/ReturnCertificateAudit/ThresholdFeasibility.lean>), [P196.ReturnCertificateAudit.TemplateReframe](<../lean/P196/ReturnCertificateAudit/TemplateReframe.lean>), [P196.ReturnCertificateAudit.SixPhaseCounterexample](<../lean/P196/ReturnCertificateAudit/SixPhaseCounterexample.lean>).
+**Root modules:** [P196.Agent218CertificateAudit.ThresholdFeasibility](<../lean/P196/Agent218CertificateAudit/ThresholdFeasibility.lean>), [P196.Agent218CertificateAudit.TemplateReframe](<../lean/P196/Agent218CertificateAudit/TemplateReframe.lean>), [P196.Agent218CertificateAudit.SixPhaseCounterexample](<../lean/P196/Agent218CertificateAudit/SixPhaseCounterexample.lean>).
 
-**Sources named by the registry scope:** [reports/certificates/return-guards/saturated-six-twelve-and-signed-cycles-paper.md](<../reports/certificates/return-guards/saturated-six-twelve-and-signed-cycles-paper.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [reports/REPORT_218.md](<../reports/REPORT_218.md>). The scope still determines the covered subset.
 
 ## Agent2OverflowFibers
 
@@ -952,7 +850,7 @@ For every input width L>=2, the complete canonical coefficient-word fiber of the
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 7. **Endpoint registrations:** 6.
 
-**Root modules:** [P196.OverflowFibers.OverflowFibers](<../lean/P196/OverflowFibers/OverflowFibers.lean>).
+**Root modules:** [P196.Agent2OverflowFibers.Agent2OverflowFibers](<../lean/P196/Agent2OverflowFibers/Agent2OverflowFibers.lean>).
 
 ## Agent2SaturatedProfile
 
@@ -962,7 +860,7 @@ Exact conditional saturated eight-cycle targets from Agent #215, actual whole-wo
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 17. **Endpoint registrations:** 5.
 
-**Root modules:** [P196.SaturatedProfile.SaturatedProfile](<../lean/P196/SaturatedProfile/SaturatedProfile.lean>).
+**Root modules:** [P196.Agent2SaturatedProfile.Agent2SaturatedProfile](<../lean/P196/Agent2SaturatedProfile/Agent2SaturatedProfile.lean>).
 
 ## Agent315Orbit196Residues
 
@@ -972,7 +870,7 @@ No iterate of 196 is divisible by 3 (hence not by 9) (`not_dvd3_orbit196`, `not_
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 3. **Endpoint registrations:** 4.
 
-**Root modules:** [P196.Orbit196ModularResidues.Orbit196Mod3](<../lean/P196/Orbit196ModularResidues/Orbit196Mod3.lean>), [P196.Orbit196ModularResidues.Orbit196Mod9](<../lean/P196/Orbit196ModularResidues/Orbit196Mod9.lean>).
+**Root modules:** [P196.Agent315Orbit196Residues.Orbit196Mod3](<../lean/P196/Agent315Orbit196Residues/Orbit196Mod3.lean>), [P196.Agent315Orbit196Residues.Orbit196Mod9](<../lean/P196/Agent315Orbit196Residues/Orbit196Mod9.lean>).
 
 ## Agent51OverflowSaturation
 
@@ -982,7 +880,7 @@ Exact source Theorem 3 overflow saturation, all L>=18 and all s<9, with actual p
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 5. **Endpoint registrations:** 52.
 
-**Root modules:** [P196.OverflowSaturation.Saturation](<../lean/P196/OverflowSaturation/Saturation.lean>).
+**Root modules:** [P196.Agent51OverflowSaturation.Saturation](<../lean/P196/Agent51OverflowSaturation/Saturation.lean>).
 
 ## Agent51ReciprocalMoment
 
@@ -992,7 +890,7 @@ Exact reciprocal first moment and derivative redundancy modulo9, all fixed natur
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 3. **Endpoint registrations:** 50.
 
-**Root modules:** [P196.ReciprocalMoment.ReciprocalMoment](<../lean/P196/ReciprocalMoment/ReciprocalMoment.lean>).
+**Root modules:** [P196.Agent51ReciprocalMoment.ReciprocalMoment](<../lean/P196/Agent51ReciprocalMoment/ReciprocalMoment.lean>).
 
 ## Agent5EvenBaseAbsorption
 
@@ -1002,7 +900,7 @@ Initial-validity propagation for odd m>=1, positive-head overflow within a power
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 5. **Endpoint registrations:** 47.
 
-**Root modules:** [P196.EvenBaseAbsorption.FiniteOverflow](<../lean/P196/EvenBaseAbsorption/FiniteOverflow.lean>).
+**Root modules:** [P196.Agent5EvenBaseAbsorption.FiniteOverflow](<../lean/P196/Agent5EvenBaseAbsorption/FiniteOverflow.lean>).
 
 ## Agent5ExactDigitStreams
 
@@ -1012,7 +910,7 @@ Exact executable low10-adic and high fractional decimal streams, coherent digit 
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 9. **Endpoint registrations:** 30.
 
-**Root modules:** [P196.DigitStreams.ExactDigitStreams.CoordinateOnlyStreams](<../lean/P196/DigitStreams/ExactDigitStreams/CoordinateOnlyStreams.lean>).
+**Root modules:** [P196.Agent5ExactDigitStreams.CoordinateOnlyStreams](<../lean/P196/Agent5ExactDigitStreams/CoordinateOnlyStreams.lean>).
 
 ## Agent5OrdinaryStreamPrefix
 
@@ -1022,7 +920,7 @@ The exact first B.length+1 paired coefficients after one actual reverseAddDigits
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 15. **Endpoint registrations:** 6.
 
-**Root modules:** [P196.DigitStreams.OrdinaryStreamPrefix.OrdinaryStreamStep](<../lean/P196/DigitStreams/OrdinaryStreamPrefix/OrdinaryStreamStep.lean>).
+**Root modules:** [P196.Agent5OrdinaryStreamPrefix.OrdinaryStreamStep](<../lean/P196/Agent5OrdinaryStreamPrefix/OrdinaryStreamStep.lean>).
 
 ## Agent5StreamAgreementWindow
 
@@ -1032,7 +930,7 @@ Exact finite one-step literal-stream agreement through q <= gap + outgoing carry
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 17. **Endpoint registrations:** 26.
 
-**Root modules:** [P196.DigitStreams.StreamAgreementWindow.StreamAgreementWindow](<../lean/P196/DigitStreams/StreamAgreementWindow/StreamAgreementWindow.lean>), [P196.DigitStreams.StreamAgreementWindow.StreamWindowSharpness](<../lean/P196/DigitStreams/StreamAgreementWindow/StreamWindowSharpness.lean>).
+**Root modules:** [P196.Agent5StreamAgreementWindow.StreamAgreementWindow](<../lean/P196/Agent5StreamAgreementWindow/StreamAgreementWindow.lean>), [P196.Agent5StreamAgreementWindow.StreamWindowSharpness](<../lean/P196/Agent5StreamAgreementWindow/StreamWindowSharpness.lean>).
 
 ## Agent6CertificateCoordinateAudit
 
@@ -1042,7 +940,7 @@ Original full checker acceptance implies normalized-row signed-beta cancellation
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 20. **Endpoint registrations:** 29.
 
-**Root modules:** [P196.CertificateCoordinates.CertificateCoordinateAudit.CertificateControls](<../lean/P196/CertificateCoordinates/CertificateCoordinateAudit/CertificateControls.lean>).
+**Root modules:** [P196.Agent6CertificateCoordinateAudit.CertificateControls](<../lean/P196/Agent6CertificateCoordinateAudit/CertificateControls.lean>).
 
 ## Agent6CoordinateDynamics
 
@@ -1052,7 +950,7 @@ Exact finite exterior overflow/rho quotient; signed beta update; nonzero and sig
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 9. **Endpoint registrations:** 58.
 
-**Root modules:** [P196.CertificateCoordinates.CoordinateDynamics.CoordinateCycle](<../lean/P196/CertificateCoordinates/CoordinateDynamics/CoordinateCycle.lean>).
+**Root modules:** [P196.Agent6CoordinateDynamics.CoordinateCycle](<../lean/P196/Agent6CoordinateDynamics/CoordinateCycle.lean>).
 
 ## Agent6CoordinateThreshold
 
@@ -1062,7 +960,7 @@ Exact finite exterior overflow/rho quotient, sharp phase domain, and bounded zer
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 4. **Endpoint registrations:** 16.
 
-**Root modules:** [P196.CertificateCoordinates.CoordinateThreshold.CoordinateThreshold](<../lean/P196/CertificateCoordinates/CoordinateThreshold/CoordinateThreshold.lean>).
+**Root modules:** [P196.Agent6CoordinateThreshold.CoordinateThreshold](<../lean/P196/Agent6CoordinateThreshold/CoordinateThreshold.lean>).
 
 ## Agent6NormalizedCarryAccounting
 
@@ -1072,7 +970,7 @@ Numeric carry survives suffix stripping under c<=18 or bounded raw B. Under boun
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 21. **Endpoint registrations:** 16.
 
-**Root modules:** [P196.CertificateCoordinates.NormalizedCarryAccounting.CarryControls](<../lean/P196/CertificateCoordinates/NormalizedCarryAccounting/CarryControls.lean>).
+**Root modules:** [P196.Agent6NormalizedCarryAccounting.CarryControls](<../lean/P196/Agent6NormalizedCarryAccounting/CarryControls.lean>).
 
 ## Agent8CommonOverflowDefect
 
@@ -1082,7 +980,7 @@ Exact common-carry antisymmetric normalized-digit transport, ordinary-decimal tw
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 8. **Endpoint registrations:** 7.
 
-**Root modules:** [P196.CommonOverflowDefect.DefectWitness](<../lean/P196/CommonOverflowDefect/DefectWitness.lean>).
+**Root modules:** [P196.Agent8CommonOverflowDefect.Agent8DefectWitness](<../lean/P196/Agent8CommonOverflowDefect/Agent8DefectWitness.lean>).
 
 ## Agent9DigitSumWindows
 
@@ -1092,7 +990,7 @@ Quantitative digit-sum escape for 196: for every bound B and start s there is a 
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 13. **Endpoint registrations:** 12.
 
-**Root modules:** [P196.DigitSumWindows.UniformDecimal](<../lean/P196/DigitSumWindows/UniformDecimal.lean>), [P196.DigitSumWindows.SharpUniformDecimal](<../lean/P196/DigitSumWindows/SharpUniformDecimal.lean>), [P196.DigitSumWindows.DecimalFactorialEscape](<../lean/P196/DigitSumWindows/DecimalFactorialEscape.lean>), [P196.DigitSumWindows.DigitSumIntervalCounts](<../lean/P196/DigitSumWindows/DigitSumIntervalCounts.lean>).
+**Root modules:** [P196.Agent9DigitSumWindows.UniformDecimal](<../lean/P196/Agent9DigitSumWindows/UniformDecimal.lean>), [P196.Agent9DigitSumWindows.SharpUniformDecimal](<../lean/P196/Agent9DigitSumWindows/SharpUniformDecimal.lean>), [P196.Agent9DigitSumWindows.Agent9DecimalFactorialEscape](<../lean/P196/Agent9DigitSumWindows/Agent9DecimalFactorialEscape.lean>), [P196.Agent9DigitSumWindows.Agent9DigitSumIntervalCounts](<../lean/P196/Agent9DigitSumWindows/Agent9DigitSumIntervalCounts.lean>).
 
 ## AllTimePowerResidues
 
@@ -1114,6 +1012,8 @@ A twelve-edge base-6 neutral-band cycle (exterior period 4, overflow and carry s
 
 **Root modules:** [P196.Base6HughesNeutralCycle.Base6](<../lean/P196/Base6HughesNeutralCycle/Base6.lean>).
 
+**Result documentation:** [results/Base6HughesNeutralCycle.md](<../results/Base6HughesNeutralCycle.md>).
+
 ## BidirectionalWordDecoder
 
 **registered-result** — Sharp constructive decoding of exterior observations
@@ -1133,6 +1033,8 @@ The five-bit coefficient bound is exactly q<=18. The factored Boolean normalizat
 **Endpoint registry:** [lean/registry.d/BooleanCapCircuit.json](<../lean/registry.d/BooleanCapCircuit.json>). **Modules:** 1. **Endpoint registrations:** 3.
 
 **Root modules:** [P196.BooleanCapCircuit.TruthTable](<../lean/P196/BooleanCapCircuit/TruthTable.lean>).
+
+**Result documentation:** [results/BooleanCapCircuit.md](<../results/BooleanCapCircuit.md>).
 
 ## BoundaryOrdinaryStreams
 
@@ -1224,7 +1126,9 @@ For every literal PaperCentreEndpoints.Cycle K p s with K>=1 and initial central
 
 **Root modules:** [P196.CentreEndpointDensity.Main](<../lean/P196/CentreEndpointDensity/Main.lean>).
 
-**Sources named by the registry scope:** [reports/certificates/return-guards/saturated-six-twelve-strict-overflow-bound.md](<../reports/certificates/return-guards/saturated-six-twelve-strict-overflow-bound.md>), [results/certificates/return-guards/saturated-six-twelve-strict-overflow-bound.md](<../results/certificates/return-guards/saturated-six-twelve-strict-overflow-bound.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/CentreEndpointDensity.md](<../reports/CentreEndpointDensity.md>), [results/CentreEndpointDensity.md](<../results/CentreEndpointDensity.md>).
+
+**Sources named by the registry scope:** [reports/PaperSaturated612.md](<../reports/PaperSaturated612.md>), [results/PaperSaturated612.md](<../results/PaperSaturated612.md>). The scope still determines the covered subset.
 
 ## CertificateBounds208
 
@@ -1276,16 +1180,6 @@ At every natural width, symmetric coefficient words bounded by eighteen agree at
 
 **Root modules:** [P196.CommonOverflowRigidity.Main](<../lean/P196/CommonOverflowRigidity/Main.lean>).
 
-## CompatibleRightFourDefects
-
-**registered-result** — Compatible returning RIGHT four non-nine coefficients
-
-LeftCaps228 P with ReturningNeutralRightCap for the SAME actual leftCarry(P t,t), all original 228 rows including 227->0. Each independent root 0/76/152 has at least four non-nine coefficients; every RIGHT row t<228 has free width at least four. No separately assumed width, nonemptiness or fixed carry; no isolated cap exclusion, witness or P196 verdict.
-
-**Endpoint registry:** [lean/registry.d/CompatibleRightFourDefects.json](<../lean/registry.d/CompatibleRightFourDefects.json>). **Modules:** 1. **Endpoint registrations:** 2.
-
-**Root modules:** [P196.NeutralNineCap.CompatibleRightFourDefects](<../lean/P196/NeutralNineCap/CompatibleRightFourDefects.lean>).
-
 ## CompleteExteriorFibers
 
 **registered-result** — Complete exterior stream fibers have at most two valid states
@@ -1324,7 +1218,7 @@ Previously accepted thirteen-prefix closure together with four independently rev
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 37. **Endpoint registrations:** 25.
 
-**Root modules:** [P196.Core.OuterOrbit](<../lean/P196/Core/OuterOrbit.lean>), [P196.Core.AlternatingScalarBoundary](<../lean/P196/Core/AlternatingScalarBoundary.lean>), [P196.Core.HighBaseFirstHit](<../lean/P196/Core/HighBaseFirstHit.lean>), [P196.CarryObservability.EightStepRecovery.DifferenceObservability](<../lean/P196/CarryObservability/EightStepRecovery/DifferenceObservability.lean>), [P196.Core.TwoDigitMain](<../lean/P196/Core/TwoDigitMain.lean>).
+**Root modules:** [P196.Core.OuterOrbit](<../lean/P196/Core/OuterOrbit.lean>), [P196.Core.AlternatingScalarBoundary](<../lean/P196/Core/AlternatingScalarBoundary.lean>), [P196.Core.HighBaseFirstHit](<../lean/P196/Core/HighBaseFirstHit.lean>), [P196.Agent10EightCarry.DifferenceObservability](<../lean/P196/Agent10EightCarry/DifferenceObservability.lean>), [P196.Core.TwoDigitMain](<../lean/P196/Core/TwoDigitMain.lean>).
 
 ## CrossWidthCollisionPaths
 
@@ -1366,16 +1260,6 @@ Let C_L be the length of the unchanged CrossWidthTargetCensus.targets L list, wh
 
 **Root modules:** [P196.CrossWidthTargetRecurrence.Evaluator](<../lean/P196/CrossWidthTargetRecurrence/Evaluator.lean>).
 
-## D64CarryPrefixGateDependencies
-
-**registered-result** — Isolated verification of D64CarryPrefixGateDependencies
-
-Previously published dependencies restored at their original module paths for this isolated gate; no new mathematical result claimed.
-
-**Endpoint registry:** [lean/registry.d/D64CarryPrefixGateDependencies.json](<../lean/registry.d/D64CarryPrefixGateDependencies.json>). **Modules:** 3. **Endpoint registrations:** 8.
-
-**Root modules:** [P196.ThreeLapSeamCycles.IndexedPrefixCertificate.Basic](<../lean/P196/ThreeLapSeamCycles/IndexedPrefixCertificate/Basic.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.ClosingPair.Core](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/ClosingPair/Core.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_4_4.Scalars](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_4_4/Scalars.lean>).
-
 ## DecimalColumnEncoding
 
 **registered-result** — Exact decimal-column encoding, width induction, and physical root regression control
@@ -1386,7 +1270,9 @@ Proves equivalence of the bounded five-bit carry encoding with ordinary decimal 
 
 **Root modules:** [P196.DecimalColumnEncoding.Reachability](<../lean/P196/DecimalColumnEncoding/Reachability.lean>), [P196.DecimalColumnEncoding.KnownRootControl](<../lean/P196/DecimalColumnEncoding/KnownRootControl.lean>), [P196.DecimalColumnEncoding.RejectedStartedClause](<../lean/P196/DecimalColumnEncoding/RejectedStartedClause.lean>), [P196.DecimalColumnEncoding.TemporalWindow](<../lean/P196/DecimalColumnEncoding/TemporalWindow.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/period12-seams/one-period-template-return-sat-exclusion/tables.md](<../calculation/decimal_frontier/period12-seams/one-period-template-return-sat-exclusion/tables.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/DecimalColumnEncoding.md](<../reports/DecimalColumnEncoding.md>), [results/DecimalColumnEncoding.md](<../results/DecimalColumnEncoding.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round12/t12_m1/tables.md](<../calculation/decimal_frontier/round12/t12_m1/tables.md>). The scope still determines the covered subset.
 
 ## DigitSumElevenClassification
 
@@ -1448,6 +1334,8 @@ Unchanged established source by13b, issue481/8023934659. Any positive even perio
 
 **Root modules:** [P196.EvenPeriodAffineReset.Core](<../lean/P196/EvenPeriodAffineReset/Core.lean>).
 
+**Result documentation:** [reports/EvenPeriodAffineReset.md](<../reports/EvenPeriodAffineReset.md>).
+
 ## EvenTargetPredecessorParity
 
 **registered-result** — Closed-form complete predecessor parity for every even target
@@ -1498,7 +1386,9 @@ In the single-position cut automaton (pair coefficient x, lower carry l, previou
 
 **Root modules:** [P196.ExtremeUniformIsolation10.Main](<../lean/P196/ExtremeUniformIsolation10/Main.lean>).
 
-**Sources named by the registry scope:** [results/obstructions/absorbing-lattices/all-base-extreme-uniform-isolation.md](<../results/obstructions/absorbing-lattices/all-base-extreme-uniform-isolation.md>). The scope still determines the covered subset.
+**Result documentation:** [results/ExtremeUniformIsolation10.md](<../results/ExtremeUniformIsolation10.md>).
+
+**Sources named by the registry scope:** [results/E2ExtremeUniformIsolation.md](<../results/E2ExtremeUniformIsolation.md>). The scope still determines the covered subset.
 
 ## F1Semigroup
 
@@ -1510,9 +1400,11 @@ LEAN-VERIFIED statements about the first-coordinate NFA filter of EXTERIOR.md 2.
 
 **Root modules:** [P196.F1Semigroup.F1Distinct](<../lean/P196/F1Semigroup/F1Distinct.lean>), [P196.F1Semigroup.F1Recurrence](<../lean/P196/F1Semigroup/F1Recurrence.lean>), [P196.F1Semigroup.F1PowerHist](<../lean/P196/F1Semigroup/F1PowerHist.lean>).
 
+**Result documentation:** [results/F1Semigroup.md](<../results/F1Semigroup.md>).
+
 **Sources named by the registry scope:** [OPEN_PROBLEMS.md](<../OPEN_PROBLEMS.md>), [calculation/decimal_frontier/exterior_census/EXTERIOR.md](<../calculation/decimal_frontier/exterior_census/EXTERIOR.md>). The scope still determines the covered subset.
 
-**Sources recorded in registry origin metadata:** [results/automata/f1-overflow-language/all-period-count-recurrence.md](<../results/automata/f1-overflow-language/all-period-count-recurrence.md>), [results/automata/f1-overflow-language/minimal241-state-dfa.md](<../results/automata/f1-overflow-language/minimal241-state-dfa.md>), [results/automata/f1-overflow-language/power-closure.md](<../results/automata/f1-overflow-language/power-closure.md>). This is a scoped correspondence, not full-paper coverage.
+**Sources recorded in registry origin metadata:** [results/Agent9F1AllPeriodRecurrence.md](<../results/Agent9F1AllPeriodRecurrence.md>), [results/Agent9F1MinimalDFA.md](<../results/Agent9F1MinimalDFA.md>), [results/Agent9F1PowerClosure.md](<../results/Agent9F1PowerClosure.md>). This is a scoped correspondence, not full-paper coverage.
 
 ## FibonacciRateCriterion
 
@@ -1564,6 +1456,8 @@ Any phase10 source6::A is incompatible with the conjunction of six original chec
 
 **Root modules:** [P196.GeneralHeadSixBarrier.HeadSixBarrier](<../lean/P196/GeneralHeadSixBarrier/HeadSixBarrier.lean>).
 
+**Result documentation:** [reports/GeneralHeadSixBarrier.md](<../reports/GeneralHeadSixBarrier.md>), [results/GeneralHeadSixBarrier.md](<../results/GeneralHeadSixBarrier.md>).
+
 ## InverseFiberGrowth
 
 **registered-result** — Rational exponential bounds for exact folded coefficient fibers
@@ -1584,7 +1478,9 @@ LEAN-VERIFIED finite statements about the K1 results of Agents 2, 3, 5 and 14, e
 
 **Root modules:** [P196.K1Finite.K1Charges](<../lean/P196/K1Finite/K1Charges.lean>), [P196.K1Finite.K1Kernel](<../lean/P196/K1Finite/K1Kernel.lean>), [P196.K1Finite.K1KernelN400](<../lean/P196/K1Finite/K1KernelN400.lean>), [P196.K1Finite.K1KernelN401](<../lean/P196/K1Finite/K1KernelN401.lean>), [P196.K1Finite.K1KernelNonOverflowA](<../lean/P196/K1Finite/K1KernelNonOverflowA.lean>), [P196.K1Finite.K1KernelNonOverflowB](<../lean/P196/K1Finite/K1KernelNonOverflowB.lean>), [P196.K1Finite.K1KernelNonOverflowC](<../lean/P196/K1Finite/K1KernelNonOverflowC.lean>), [P196.K1Finite.K1Stationary](<../lean/P196/K1Finite/K1Stationary.lean>), [P196.K1Finite.K1Twist](<../lean/P196/K1Finite/K1Twist.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/period12-seams/one-period-template-return-sat-exclusion/tables.md](<../calculation/decimal_frontier/period12-seams/one-period-template-return-sat-exclusion/tables.md>), [calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md](<../calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md>), [reports/audit_2026-10-28/FORMALIZATION_K1.md](<../reports/audit_2026-10-28/FORMALIZATION_K1.md>). The scope still determines the covered subset.
+**Result documentation:** [results/K1Finite.md](<../results/K1Finite.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round12/t12_m1/tables.md](<../calculation/decimal_frontier/round12/t12_m1/tables.md>), [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>), [reports/audit_2026-10-28/FORMALIZATION_K1.md](<../reports/audit_2026-10-28/FORMALIZATION_K1.md>). The scope still determines the covered subset.
 
 **Sources recorded in registry origin metadata:** [reports/audit_2026-10-28/AUDIT_K1.md](<../reports/audit_2026-10-28/AUDIT_K1.md>). This is a scoped correspondence, not full-paper coverage.
 
@@ -1598,7 +1494,9 @@ A third certificate format, proved sound for every base: templates B ++ band(W, 
 
 **Root modules:** [P196.LatticeBand.Base9](<../lean/P196/LatticeBand/Base9.lean>), [P196.LatticeBand.Base9b](<../lean/P196/LatticeBand/Base9b.lean>).
 
-**Sources recorded in registry origin metadata:** [reports/nondecimal/base9/periodic-lattice-certificate.md](<../reports/nondecimal/base9/periodic-lattice-certificate.md>). This is a scoped correspondence, not full-paper coverage.
+**Result documentation:** [results/LatticeBand.md](<../results/LatticeBand.md>).
+
+**Sources recorded in registry origin metadata:** [reports/REPORT_LATTICE_BAND.md](<../reports/REPORT_LATTICE_BAND.md>). This is a scoped correspondence, not full-paper coverage.
 
 ## LayeredDomainCompleteness
 
@@ -1610,6 +1508,8 @@ For an arbitrary type, a finite horizon, retained-value predicates, an edge rela
 
 **Root modules:** [P196.LayeredDomainCompleteness.Edges](<../lean/P196/LayeredDomainCompleteness/Edges.lean>).
 
+**Result documentation:** [results/LayeredDomainCompleteness.md](<../results/LayeredDomainCompleteness.md>).
+
 ## Left17CapSearch
 
 **registered-result** — Certified modular row binding for the original left-width17 cap search
@@ -1619,6 +1519,8 @@ Specialization of existing certified rotation-zero rows and all-odd-width scalar
 **Endpoint registry:** [lean/registry.d/Left17CapSearch.json](<../lean/registry.d/Left17CapSearch.json>). **Modules:** 1. **Endpoint registrations:** 2.
 
 **Root modules:** [P196.Left17CapSearch.Rows](<../lean/P196/Left17CapSearch/Rows.lean>).
+
+**Result documentation:** [results/Left17CapSearch.md](<../results/Left17CapSearch.md>).
 
 ## LowDigitSumTermination
 
@@ -1652,13 +1554,15 @@ For 0 < j and 2*j <= L in the unchanged Agent124.PrefixK.symWords enumeration, c
 
 ## MovingCorridorFlux
 
-**registered-result** — Physical carry conservation with both moving cuts and arbitrary-period translated returns
+**registered-result** — Physical carry conservation with both moving cuts 和 arbitrary-period translated returns
 
-For every base b>=2 and positive ordinary reverse-add seed, proves exact integer carry accounting on arbitrary finite moving intervals, including entering/leaving masses at both cuts. The final ordinary_orbit_translated_flux_dvd theorem derives all coefficient/carry fields from canonical ordinary-orbit digits, requires only valid intervals and a literal shifted return, and proves the weighted boundary flux divisible by every common divisor of b-1 and 2^period-1. Includes the decimal period76 divisor3 specialization and a kernel-checked 19->110 boundary-omission counterexample. Formalizes/extends existing interval-flux papers; does not construct a returned corridor, exclude all corridors, establish nonpalindromicity, or prove a decimal Lychrel witness.
+For every base b>=2 和 positive ordinary reverse-add seed, proves exact integer carry accounting on arbitrary finite moving intervals, including entering/leaving masses at both cuts. The final ordinary_orbit_translated_flux_dvd theorem derives all coefficient/carry fields from canonical ordinary-orbit digits, requires only valid intervals 和 a literal shifted return, 和 proves the weighted boundary flux divisible by every common divisor of b-1 和 2^period-1. Includes the decimal period76 divisor3 specialization 和 a kernel-checked 19->110 boundary-omission counterexample. Formalizes/extends existing interval-flux papers; does not construct a returned corridor, exclude all corridors, establish nonpalindromicity, or prove a decimal Lychrel witness.
 
 **Endpoint registry:** [lean/registry.d/MovingCorridorFlux.json](<../lean/registry.d/MovingCorridorFlux.json>). **Modules:** 5. **Endpoint registrations:** 13.
 
 **Root modules:** [P196.MovingCorridorFlux.OrdinaryOrbit](<../lean/P196/MovingCorridorFlux/OrdinaryOrbit.lean>), [P196.MovingCorridorFlux.BoundaryExample](<../lean/P196/MovingCorridorFlux/BoundaryExample.lean>).
+
+**Result documentation:** [reports/MovingCorridorFlux.md](<../reports/MovingCorridorFlux.md>), [results/MovingCorridorFlux.md](<../results/MovingCorridorFlux.md>).
 
 ## MovingWall
 
@@ -1670,17 +1574,19 @@ Defines a unified two-band moving-wall template mwtm B U J V C a k (outer exteri
 
 **Root modules:** [P196.MovingWall.Base9Control](<../lean/P196/MovingWall/Base9Control.lean>), [P196.MovingWall.Base13Control](<../lean/P196/MovingWall/Base13Control.lean>), [P196.MovingWall.P11WireNoGo](<../lean/P196/MovingWall/P11WireNoGo.lean>), [P196.MovingWall.P12WireNoGo](<../lean/P196/MovingWall/P12WireNoGo.lean>).
 
-**Sources recorded in registry origin metadata:** [reports/boundaries/moving-walls/certificate-format-and-wire-impossibility.md](<../reports/boundaries/moving-walls/certificate-format-and-wire-impossibility.md>), [results/boundaries/moving-walls/certificate-format-and-wire-impossibility.md](<../results/boundaries/moving-walls/certificate-format-and-wire-impossibility.md>). This is a scoped correspondence, not full-paper coverage.
+**Sources recorded in registry origin metadata:** [reports/MovingWallFormatAndWireNoGo.md](<../reports/MovingWallFormatAndWireNoGo.md>), [results/MovingWallFormatAndWireNoGo.md](<../results/MovingWallFormatAndWireNoGo.md>). This is a scoped correspondence, not full-paper coverage.
 
 ## MovingWallLeftPort
 
 **registered-result** — Correct source-side high-carry range at a moving wall
 
-Proves that a shared nonneutral source coefficient at index k forces agreement of actual mirrored normalization carries at all c<=k, using the existing absorbing-column theorem. For a last preceding non9 at L-sg-1, derives the safe strict mask c<L-sg. An ordinary positive-number control proves equal source and next four-pair prefixes with different high carries at cut4. Supports the one-index mw_sat5 correction; does not establish full C++ encoder equivalence, a new seam existence/exclusion, or a decimal Lychrel certificate.
+Proves that a shared nonneutral source coefficient at index k forces agreement of actual mirrored normalization carries at all c<=k, using the existing absorbing-column theorem. For a last preceding non9 at L-sg-1, derives the safe strict mask c<L-sg. An ordinary positive-number control proves equal source 和 next four-pair prefixes with different high carries at cut4. Supports the one-index mw_sat5 correction; does not establish full C++ encoder equivalence, a new seam existence/exclusion, or a decimal Lychrel certificate.
 
 **Endpoint registry:** [lean/registry.d/MovingWallLeftPort.json](<../lean/registry.d/MovingWallLeftPort.json>). **Modules:** 2. **Endpoint registrations:** 4.
 
 **Root modules:** [P196.MovingWallLeftPort.Reset](<../lean/P196/MovingWallLeftPort/Reset.lean>), [P196.MovingWallLeftPort.OrdinaryControl](<../lean/P196/MovingWallLeftPort/OrdinaryControl.lean>).
+
+**Result documentation:** [reports/MovingWallLeftPort.md](<../reports/MovingWallLeftPort.md>), [results/MovingWallLeftPort.md](<../results/MovingWallLeftPort.md>).
 
 ## MultiCounterJunction
 
@@ -1692,7 +1598,7 @@ Defines arbitrary-dimension multi-counter junction templates (`MState`, `evalTmp
 
 **Root modules:** [P196.MultiCounterJunction.Controls](<../lean/P196/MultiCounterJunction/Controls.lean>), [P196.MultiCounterJunction.Transducer](<../lean/P196/MultiCounterJunction/Transducer.lean>), [P196.MultiCounterJunction.NoGoRAA](<../lean/P196/MultiCounterJunction/NoGoRAA.lean>), [P196.MultiCounterJunction.NoGoB7M6](<../lean/P196/MultiCounterJunction/NoGoB7M6.lean>).
 
-**Sources named by the registry scope:** [reports/boundaries/multiband/multi-counter-junction-format-and-obstructions.md](<../reports/boundaries/multiband/multi-counter-junction-format-and-obstructions.md>), [results/boundaries/multiband/multi-counter-junction-format-and-obstructions.md](<../results/boundaries/multiband/multi-counter-junction-format-and-obstructions.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/MultiCounterJunction.md](<../reports/MultiCounterJunction.md>), [results/MultiCounterJunction.md](<../results/MultiCounterJunction.md>).
 
 ## N152CarryCoordinates
 
@@ -1702,7 +1608,9 @@ For the original rec0/U20/V3 fixture with Width18 and all152 original modulo152 
 
 **Endpoint registry:** [lean/registry.d/N152CarryCoordinates.json](<../lean/registry.d/N152CarryCoordinates.json>). **Modules:** 6. **Endpoint registrations:** 39.
 
-**Root modules:** [P196.SeamPeriod152.CarryCoordinates.ExtendedNamedCarries](<../lean/P196/SeamPeriod152/CarryCoordinates/ExtendedNamedCarries.lean>).
+**Root modules:** [P196.N152CarryCoordinates.ExtendedNamedCarries](<../lean/P196/N152CarryCoordinates/ExtendedNamedCarries.lean>).
+
+**Result documentation:** [reports/N152CarryCoordinates.md](<../reports/N152CarryCoordinates.md>), [results/N152CarryCoordinates.md](<../results/N152CarryCoordinates.md>).
 
 ## N152CarrySeparation
 
@@ -1712,21 +1620,23 @@ Source-preserved publication of previously private literal carry calculus and sy
 
 **Endpoint registry:** [lean/registry.d/N152CarrySeparation.json](<../lean/registry.d/N152CarrySeparation.json>). **Modules:** 31. **Endpoint registrations:** 224.
 
-**Root modules:** [P196.SeamPeriod152.CarrySeparation.AlternateEntry](<../lean/P196/SeamPeriod152/CarrySeparation/AlternateEntry.lean>), [P196.SeamPeriod152.CarrySeparation.Cap19Entry](<../lean/P196/SeamPeriod152/CarrySeparation/Cap19Entry.lean>), [P196.SeamPeriod152.CarrySeparation.Cap19Suffix](<../lean/P196/SeamPeriod152/CarrySeparation/Cap19Suffix.lean>), [P196.SeamPeriod152.CarrySeparation.Cap20Suffix](<../lean/P196/SeamPeriod152/CarrySeparation/Cap20Suffix.lean>), [P196.SeamPeriod152.CarrySeparation.Cap22Entry](<../lean/P196/SeamPeriod152/CarrySeparation/Cap22Entry.lean>), [P196.SeamPeriod152.CarrySeparation.Cap24Suffix](<../lean/P196/SeamPeriod152/CarrySeparation/Cap24Suffix.lean>), [P196.SeamPeriod152.CarrySeparation.Cap33Entry](<../lean/P196/SeamPeriod152/CarrySeparation/Cap33Entry.lean>), [P196.SeamPeriod152.CarrySeparation.Cap33PrefixGate](<../lean/P196/SeamPeriod152/CarrySeparation/Cap33PrefixGate.lean>), [P196.SeamPeriod152.CarrySeparation.CarrySeparation](<../lean/P196/SeamPeriod152/CarrySeparation/CarrySeparation.lean>), [P196.SeamPeriod152.CarrySeparation.NeutralEvenBarrier](<../lean/P196/SeamPeriod152/CarrySeparation/NeutralEvenBarrier.lean>), [P196.SeamPeriod152.CarrySeparation.NeutralEvenRepair](<../lean/P196/SeamPeriod152/CarrySeparation/NeutralEvenRepair.lean>), [P196.SeamPeriod152.CarrySeparation.NeutralRunInverse](<../lean/P196/SeamPeriod152/CarrySeparation/NeutralRunInverse.lean>), [P196.SeamPeriod152.CarrySeparation.PhaseSevenCutJoin](<../lean/P196/SeamPeriod152/CarrySeparation/PhaseSevenCutJoin.lean>), [P196.SeamPeriod152.CarrySeparation.PhaseSevenRenewalHead](<../lean/P196/SeamPeriod152/CarrySeparation/PhaseSevenRenewalHead.lean>), [P196.SeamPeriod152.CarrySeparation.PhaseSevenTwelve](<../lean/P196/SeamPeriod152/CarrySeparation/PhaseSevenTwelve.lean>), [P196.SeamPeriod152.CarrySeparation.PhaseThirtyFourRightEnd](<../lean/P196/SeamPeriod152/CarrySeparation/PhaseThirtyFourRightEnd.lean>), [P196.SeamPeriod152.CarrySeparation.RenewalPrefixBarrier](<../lean/P196/SeamPeriod152/CarrySeparation/RenewalPrefixBarrier.lean>), [P196.SeamPeriod152.CarrySeparation.RepairedEntry](<../lean/P196/SeamPeriod152/CarrySeparation/RepairedEntry.lean>), [P196.SeamPeriod152.CarrySeparation.RepairedUniform](<../lean/P196/SeamPeriod152/CarrySeparation/RepairedUniform.lean>), [P196.SeamPeriod152.CarrySeparation.ReturnEntry14](<../lean/P196/SeamPeriod152/CarrySeparation/ReturnEntry14.lean>), [P196.SeamPeriod152.CarrySeparation.S2RenewalGate](<../lean/P196/SeamPeriod152/CarrySeparation/S2RenewalGate.lean>), [P196.SeamPeriod152.CarrySeparation.SevenFrameConstruct](<../lean/P196/SeamPeriod152/CarrySeparation/SevenFrameConstruct.lean>), [P196.SeamPeriod152.CarrySeparation.SevenFrameEntry](<../lean/P196/SeamPeriod152/CarrySeparation/SevenFrameEntry.lean>), [P196.SeamPeriod152.CarrySeparation.SevenFrameLiteralBridge](<../lean/P196/SeamPeriod152/CarrySeparation/SevenFrameLiteralBridge.lean>), [P196.SeamPeriod152.CarrySeparation.ShortRenewalGate](<../lean/P196/SeamPeriod152/CarrySeparation/ShortRenewalGate.lean>), [P196.SeamPeriod152.CarrySeparation.TerminalFourObstruction](<../lean/P196/SeamPeriod152/CarrySeparation/TerminalFourObstruction.lean>), [P196.SeamPeriod152.CarrySeparation.TerminalPrefixConstruct](<../lean/P196/SeamPeriod152/CarrySeparation/TerminalPrefixConstruct.lean>), [P196.SeamPeriod152.CarrySeparation.TerminalPrefixProduct](<../lean/P196/SeamPeriod152/CarrySeparation/TerminalPrefixProduct.lean>), [P196.SeamPeriod152.CarrySeparation.TraceExit](<../lean/P196/SeamPeriod152/CarrySeparation/TraceExit.lean>), [P196.SeamPeriod152.CarrySeparation.TwoColumnJoin](<../lean/P196/SeamPeriod152/CarrySeparation/TwoColumnJoin.lean>), [P196.SeamPeriod152.CarrySeparation.WidthEighteenRepair](<../lean/P196/SeamPeriod152/CarrySeparation/WidthEighteenRepair.lean>).
+**Root modules:** [P196.N152CarrySeparation.AlternateEntry](<../lean/P196/N152CarrySeparation/AlternateEntry.lean>), [P196.N152CarrySeparation.Cap19Entry](<../lean/P196/N152CarrySeparation/Cap19Entry.lean>), [P196.N152CarrySeparation.Cap19Suffix](<../lean/P196/N152CarrySeparation/Cap19Suffix.lean>), [P196.N152CarrySeparation.Cap20Suffix](<../lean/P196/N152CarrySeparation/Cap20Suffix.lean>), [P196.N152CarrySeparation.Cap22Entry](<../lean/P196/N152CarrySeparation/Cap22Entry.lean>), [P196.N152CarrySeparation.Cap24Suffix](<../lean/P196/N152CarrySeparation/Cap24Suffix.lean>), [P196.N152CarrySeparation.Cap33Entry](<../lean/P196/N152CarrySeparation/Cap33Entry.lean>), [P196.N152CarrySeparation.Cap33PrefixGate](<../lean/P196/N152CarrySeparation/Cap33PrefixGate.lean>), [P196.N152CarrySeparation.CarrySeparation](<../lean/P196/N152CarrySeparation/CarrySeparation.lean>), [P196.N152CarrySeparation.NeutralEvenBarrier](<../lean/P196/N152CarrySeparation/NeutralEvenBarrier.lean>), [P196.N152CarrySeparation.NeutralEvenRepair](<../lean/P196/N152CarrySeparation/NeutralEvenRepair.lean>), [P196.N152CarrySeparation.NeutralRunInverse](<../lean/P196/N152CarrySeparation/NeutralRunInverse.lean>), [P196.N152CarrySeparation.PhaseSevenCutJoin](<../lean/P196/N152CarrySeparation/PhaseSevenCutJoin.lean>), [P196.N152CarrySeparation.PhaseSevenRenewalHead](<../lean/P196/N152CarrySeparation/PhaseSevenRenewalHead.lean>), [P196.N152CarrySeparation.PhaseSevenTwelve](<../lean/P196/N152CarrySeparation/PhaseSevenTwelve.lean>), [P196.N152CarrySeparation.PhaseThirtyFourRightEnd](<../lean/P196/N152CarrySeparation/PhaseThirtyFourRightEnd.lean>), [P196.N152CarrySeparation.RenewalPrefixBarrier](<../lean/P196/N152CarrySeparation/RenewalPrefixBarrier.lean>), [P196.N152CarrySeparation.RepairedEntry](<../lean/P196/N152CarrySeparation/RepairedEntry.lean>), [P196.N152CarrySeparation.RepairedUniform](<../lean/P196/N152CarrySeparation/RepairedUniform.lean>), [P196.N152CarrySeparation.ReturnEntry14](<../lean/P196/N152CarrySeparation/ReturnEntry14.lean>), [P196.N152CarrySeparation.S2RenewalGate](<../lean/P196/N152CarrySeparation/S2RenewalGate.lean>), [P196.N152CarrySeparation.SevenFrameConstruct](<../lean/P196/N152CarrySeparation/SevenFrameConstruct.lean>), [P196.N152CarrySeparation.SevenFrameEntry](<../lean/P196/N152CarrySeparation/SevenFrameEntry.lean>), [P196.N152CarrySeparation.SevenFrameLiteralBridge](<../lean/P196/N152CarrySeparation/SevenFrameLiteralBridge.lean>), [P196.N152CarrySeparation.ShortRenewalGate](<../lean/P196/N152CarrySeparation/ShortRenewalGate.lean>), [P196.N152CarrySeparation.TerminalFourObstruction](<../lean/P196/N152CarrySeparation/TerminalFourObstruction.lean>), [P196.N152CarrySeparation.TerminalPrefixConstruct](<../lean/P196/N152CarrySeparation/TerminalPrefixConstruct.lean>), [P196.N152CarrySeparation.TerminalPrefixProduct](<../lean/P196/N152CarrySeparation/TerminalPrefixProduct.lean>), [P196.N152CarrySeparation.TraceExit](<../lean/P196/N152CarrySeparation/TraceExit.lean>), [P196.N152CarrySeparation.TwoColumnJoin](<../lean/P196/N152CarrySeparation/TwoColumnJoin.lean>), [P196.N152CarrySeparation.WidthEighteenRepair](<../lean/P196/N152CarrySeparation/WidthEighteenRepair.lean>).
 
-**Sources named by the registry scope:** [research/checkpoints/d64b-c14-backward40to43-checked03/publication.md](<../research/checkpoints/d64b-c14-backward40to43-checked03/publication.md>), [research/checkpoints/d64b-root-checked-prefixes122/C14Consumer/publication.md](<../research/checkpoints/d64b-root-checked-prefixes122/C14Consumer/publication.md>), [research/checkpoints/d64b-root-checked-prefixes122/C14TwoSources/publication.md](<../research/checkpoints/d64b-root-checked-prefixes122/C14TwoSources/publication.md>), [research/checkpoints/d64b-root-checked-prefixes122/C5/publication.md](<../research/checkpoints/d64b-root-checked-prefixes122/C5/publication.md>), [research/checkpoints/d64b-root-checked-prefixes122/C5Factored38To40/publication.md](<../research/checkpoints/d64b-root-checked-prefixes122/C5Factored38To40/publication.md>), [research/checkpoints/d64b-root-checked-prefixes122/HalignDiagnostic/publication.md](<../research/checkpoints/d64b-root-checked-prefixes122/HalignDiagnostic/publication.md>), [research/checkpoints/d64b-root-checked-prefixes122/No42/publication.md](<../research/checkpoints/d64b-root-checked-prefixes122/No42/publication.md>), [research/checkpoints/d64b-root-checked-prefixes122/No45/publication.md](<../research/checkpoints/d64b-root-checked-prefixes122/No45/publication.md>), [research/checkpoints/d64b-root-checked-prefixes122/Residual06/publication.md](<../research/checkpoints/d64b-root-checked-prefixes122/Residual06/publication.md>), [research/checkpoints/d64b-whole5-twelve856-main-20261223/whole5/publication.md](<../research/checkpoints/d64b-whole5-twelve856-main-20261223/whole5/publication.md>). The scope still determines the covered subset.
+**Result documentation:** [results/N152CarrySeparation.md](<../results/N152CarrySeparation.md>).
 
 ## N152CycleLift
 
 **registered-result** — Exact two-lap N76 seam cycle lift
 
-For the original rec0/U20/V3 N76 moving-cut fixture, acceptance of all152 original edge152 checks with seam indices modulo152 implies all456 original absolute-phase checks. Q76=Q0 is never assumed. The original MovingWall cycle then gives an ordinary456-step return with outer/inner repeat gains3/18 and a positive all-time decimal Lychrel seed for a,k>=2. Acceptance and all-time endpoints have no width premise; the width18 predicate equivalence is separately recorded. Actual bounds come from acceptance; there is no model-row, residue, independent-carry, saved-domain, or solver premise. The public N76 raw-list phase transport, numeric ledger, seed, and seed positivity are reused. No accepted seam table, decimal Lychrel witness, unrestricted N76 exclusion, or verdict on196 is supplied. For explicit Width18 Q, actual acceptance additionally implies both-lap charge residues and all76 exported bounded affine gates. The literal export is kernel-tied to the imported table; the canonical quotient bounds are proved, with safe original[-16,16] gate bounds. No residue or independent quotient premise is added.
+For the original rec0/U20/V3 N76 moving-cut fixture, acceptance of all152 original edge152 checks with seam indices modulo152 implies all456 original absolute-phase checks. Q76=Q0 is never assumed. The original MovingWall cycle then gives an ordinary456-step return with outer/inner repeat gains3/18 和 a positive all-time decimal Lychrel seed for a,k>=2. Acceptance 和 all-time endpoints have no width premise; the width18 predicate equivalence is separately recorded. Actual bounds come from acceptance; there is no model-row, residue, independent-carry, saved-domain, or solver premise. The public N76 raw-list phase transport, numeric ledger, seed, 和 seed positivity are reused. No accepted seam table, decimal Lychrel witness, unrestricted N76 exclusion, or verdict on196 is supplied. For explicit Width18 Q, actual acceptance additionally implies both-lap charge residues and all76 exported bounded affine gates. The literal export is kernel-tied to the imported table; the canonical quotient bounds are proved, with safe original[-16,16] gate bounds. No residue or independent quotient premise is added.
 
 **Endpoint registry:** [lean/registry.d/N152CycleLift.json](<../lean/registry.d/N152CycleLift.json>). **Modules:** 6. **Endpoint registrations:** 32.
 
-**Root modules:** [P196.SeamPeriod152.CycleLift.Assembly](<../lean/P196/SeamPeriod152/CycleLift/Assembly.lean>), [P196.SeamPeriod152.CycleLift.Gates](<../lean/P196/SeamPeriod152/CycleLift/Gates.lean>).
+**Root modules:** [P196.N152CycleLift.Assembly](<../lean/P196/N152CycleLift/Assembly.lean>), [P196.N152CycleLift.Gates](<../lean/P196/N152CycleLift/Gates.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md](<../calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/N152CycleLift.md](<../reports/N152CycleLift.md>), [results/N152CycleLift.md](<../results/N152CycleLift.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
 
 ## N152EvenTails
 
@@ -1736,7 +1646,9 @@ Actual first152 modulo152 acceptance and Width18 imply source terminal<=17, succ
 
 **Endpoint registry:** [lean/registry.d/N152EvenTails.json](<../lean/registry.d/N152EvenTails.json>). **Modules:** 1. **Endpoint registrations:** 5.
 
-**Root modules:** [P196.SeamPeriod152.EvenTerminalBounds](<../lean/P196/SeamPeriod152/EvenTerminalBounds.lean>).
+**Root modules:** [P196.N152EvenTails.N152EvenTails](<../lean/P196/N152EvenTails/N152EvenTails.lean>).
+
+**Result documentation:** [reports/N152EvenTails.md](<../reports/N152EvenTails.md>), [results/N152EvenTails.md](<../results/N152EvenTails.md>).
 
 ## N152HeadHighCouplings
 
@@ -1746,9 +1658,11 @@ Original Width18 modulo152 edge acceptance implies four exact actual head/high e
 
 **Endpoint registry:** [lean/registry.d/N152HeadHighCouplings.json](<../lean/registry.d/N152HeadHighCouplings.json>). **Modules:** 1. **Endpoint registrations:** 7.
 
-**Root modules:** [P196.SeamPeriod152.HeadHighCarryCouplings](<../lean/P196/SeamPeriod152/HeadHighCarryCouplings.lean>).
+**Root modules:** [P196.N152HeadHighCouplings.HeadHighCouplings](<../lean/P196/N152HeadHighCouplings/HeadHighCouplings.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/period12-seams/one-period-template-return-sat-exclusion/tables.md](<../calculation/decimal_frontier/period12-seams/one-period-template-return-sat-exclusion/tables.md>), [calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md](<../calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/N152HeadHighCouplings.md](<../reports/N152HeadHighCouplings.md>), [results/N152HeadHighCouplings.md](<../results/N152HeadHighCouplings.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round12/t12_m1/tables.md](<../calculation/decimal_frontier/round12/t12_m1/tables.md>), [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
 
 ## N152LapCharge
 
@@ -1758,7 +1672,9 @@ Original modulo152 edge acceptance supplies the recovered mod9 mass recurrence u
 
 **Endpoint registry:** [lean/registry.d/N152LapCharge.json](<../lean/registry.d/N152LapCharge.json>). **Modules:** 7. **Endpoint registrations:** 23.
 
-**Root modules:** [P196.SeamPeriod152.LapCharge.PhysicalExport](<../lean/P196/SeamPeriod152/LapCharge/PhysicalExport.lean>).
+**Root modules:** [P196.N152LapCharge.PhysicalExport](<../lean/P196/N152LapCharge/PhysicalExport.lean>).
+
+**Result documentation:** [reports/N152LapCharge.md](<../reports/N152LapCharge.md>), [results/N152LapCharge.md](<../results/N152LapCharge.md>).
 
 ## N152LocalDomains
 
@@ -1768,9 +1684,11 @@ Actual N152 source windows20..34 and96..110, with seam widths18 through35 and111
 
 **Endpoint registry:** [lean/registry.d/N152LocalDomains.json](<../lean/registry.d/N152LocalDomains.json>). **Modules:** 5. **Endpoint registrations:** 18.
 
-**Root modules:** [P196.SeamPeriod152.LocalDomains.Transport](<../lean/P196/SeamPeriod152/LocalDomains/Transport.lean>).
+**Root modules:** [P196.N152LocalDomains.Transport](<../lean/P196/N152LocalDomains/Transport.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md](<../calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/N152LocalDomains.md](<../reports/N152LocalDomains.md>), [results/N152LocalDomains.md](<../results/N152LocalDomains.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
 
 ## N152OddTails
 
@@ -1780,9 +1698,11 @@ For the original rec0/U20/V3 decimal fixture, Width18 and all152 actual modulo15
 
 **Endpoint registry:** [lean/registry.d/N152OddTails.json](<../lean/registry.d/N152OddTails.json>). **Modules:** 1. **Endpoint registrations:** 6.
 
-**Root modules:** [P196.SeamPeriod152.OddTerminalCoefficients](<../lean/P196/SeamPeriod152/OddTerminalCoefficients.lean>).
+**Root modules:** [P196.N152OddTails.N152OddTails](<../lean/P196/N152OddTails/N152OddTails.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md](<../calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/N152OddTails.md](<../reports/N152OddTails.md>), [results/N152OddTails.md](<../results/N152OddTails.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
 
 ## N152SeedReachability
 
@@ -1792,157 +1712,9 @@ For the exact rec0/U20/V3 seed family, actual acceptance of every original N152A
 
 **Endpoint registry:** [lean/registry.d/N152SeedReachability.json](<../lean/registry.d/N152SeedReachability.json>). **Modules:** 3. **Endpoint registrations:** 10.
 
-**Root modules:** [P196.SeamPeriod152.SeedOrbitDisjointness.AcceptedSeparation](<../lean/P196/SeamPeriod152/SeedOrbitDisjointness/AcceptedSeparation.lean>).
+**Root modules:** [P196.N152SeedReachability.AcceptedSeparation](<../lean/P196/N152SeedReachability/AcceptedSeparation.lean>).
 
-## N228ClosingPrefix844
-
-**registered-result** — Original closing prefix84 forces third coefficient18
-
-Necessary consequence of the two actual original closing edges; P196 remains unresolved.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix844.json](<../lean/registry.d/N228ClosingPrefix844.json>). **Modules:** 2. **Endpoint registrations:** 4.
-
-**Root modules:** [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_4_4.Core](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_4_4/Core.lean>).
-
-## N228ClosingPrefix856
-
-**registered-result** — Original closing856 conditional fifth bounds
-
-Conditional fifth-coefficient bounds for six explicit actual root cells [8,5,6,w,x,u]++T, at independent roots0,76,152: w8 implies x0/1/9, w16 implies x<=9, w17 implies x>=8. No width-five assertion and no exclusion of the currently retained w7 branch.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix856.json](<../lean/registry.d/N228ClosingPrefix856.json>). **Modules:** 2. **Endpoint registrations:** 8.
-
-**Root modules:** [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5_6.Core](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5_6/Core.lean>).
-
-## N228ClosingPrefix856EightEdges
-
-**registered-result** — Actual eight-edge closing856 predecessor constraint
-
-For each actual First228 Q, independently indexed k:Fin3 and arbitrary finite T, Q(76*k)=8::5::6::T implies Q((76*k+222)%228)=4::7::A for some finite A. Eight actual incoming edges68..75 share every intermediate word. No width, mass or equal-root premise is added. Necessary predecessor condition only.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix856EightEdges.json](<../lean/registry.d/N228ClosingPrefix856EightEdges.json>). **Modules:** 3. **Endpoint registrations:** 11.
-
-**Root modules:** [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5_6.EightEdges.Scalars](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5_6/EightEdges/Scalars.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5_6.EightEdges.Core](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5_6/EightEdges/Core.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5_6.EightEdges.First228](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5_6/EightEdges/First228.lean>).
-
-## N228ClosingPrefix856FourEdges
-
-**registered-result** — Actual four-edge closing856 predecessor constraint
-
-For every original First228 Q and independently indexed k:Fin3, Q(76*k)=8::5::6::T implies Q((76*k+226)%228)=1::12::9::3::A for some finite A. No width, mass or equal-root premise. Necessary predecessor condition only; no root856 exclusion or P196 resolution.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix856FourEdges.json](<../lean/registry.d/N228ClosingPrefix856FourEdges.json>). **Modules:** 3. **Endpoint registrations:** 7.
-
-**Root modules:** [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5_6.FourEdges.Scalars](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5_6/FourEdges/Scalars.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5_6.FourEdges.Core](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5_6/FourEdges/Core.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5_6.FourEdges.First228](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5_6/FourEdges/First228.lean>).
-
-## N228ClosingPrefix856SixEdges
-
-**registered-result** — Actual six-edge closing856 predecessor constraint
-
-For every actual First228 Q, independently indexed k:Fin3, and arbitrary finite T, Q(76*k)=8::5::6::T implies Q((76*k+224)%228)=1::4::A for some finite A. Six actual incoming edges70..75 share all intermediate words. No width, mass or equal-root premise. Necessary predecessor condition only.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix856SixEdges.json](<../lean/registry.d/N228ClosingPrefix856SixEdges.json>). **Modules:** 3. **Endpoint registrations:** 10.
-
-**Root modules:** [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5_6.SixEdges.Scalars](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5_6/SixEdges/Scalars.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5_6.SixEdges.Core](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5_6/SixEdges/Core.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5_6.SixEdges.First228](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5_6/SixEdges/First228.lean>).
-
-## N228ClosingPrefix856TenEdges
-
-**registered-result** — Actual ten-edge closing856 predecessor constraint
-
-For each independently indexed original First228 root Q(76*k)=8::5::6::T, the actual phase68 source Q((76*k+220)%228) begins7,13,18. Ten original incoming phases66..75 share every intermediate word. Arbitrary finite tail, with physical length derived in the same chain. Necessary predecessor condition only; no root856 exclusion.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix856TenEdges.json](<../lean/registry.d/N228ClosingPrefix856TenEdges.json>). **Modules:** 3. **Endpoint registrations:** 11.
-
-**Root modules:** [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5_6.TenEdges.Scalars](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5_6/TenEdges/Scalars.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5_6.TenEdges.Core](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5_6/TenEdges/Core.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5_6.TenEdges.First228](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5_6/TenEdges/First228.lean>).
-
-## N228ClosingPrefix856TwelveEdges
-
-**registered-result** — Actual twelve-edge closing856 predecessor constraints
-
-For each actual First228 root856, the same twelve incoming edges64..75 force phase66 head5, phase65 head12 with its actual tail reverse carry0=1, and phase64 head9 with actual tail reverse carry1=0 or head18. Original roots independently0/76/152. Necessary predecessor condition only.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix856TwelveEdges.json](<../lean/registry.d/N228ClosingPrefix856TwelveEdges.json>). **Modules:** 3. **Endpoint registrations:** 13.
-
-**Root modules:** [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5_6.TwelveEdges.Scalars](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5_6/TwelveEdges/Scalars.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5_6.TwelveEdges.Core](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5_6/TwelveEdges/Core.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5_6.TwelveEdges.First228](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5_6/TwelveEdges/First228.lean>).
-
-## N228ClosingPrefix85And86Post107
-
-**registered-result** — Correlated phase60 through phase74 necessary constraints for leading85 and86
-
-Necessary same-Q actual-lap constraints and local exclusions for leading85/86, retaining complete finite tails, actual shared words and correlated carries. Twenty-five source-reviewed new symbolic modules; no whole85/86 exclusion, global First228 nonexistence, original196 entry, Python-language semantics, candidate existence or solver result is claimed.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix85And86Post107.json](<../lean/registry.d/N228ClosingPrefix85And86Post107.json>). **Modules:** 25. **Endpoint registrations:** 68.
-
-**Root modules:** [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5.Phase60Bounds](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5/Phase60Bounds.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5.Phase60SeventeenBounds](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5/Phase60SeventeenBounds.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5.Phase61Sources](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5/Phase61Sources.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5.Phase61Exclusions](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5/Phase61Exclusions.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5.Phase61Triples](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5/Phase61Triples.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5.Phase61FiveExclusions](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5/Phase61FiveExclusions.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5.Phase63Source](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5/Phase63Source.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5.Phase62Exclusions](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5/Phase62Exclusions.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5.Phase62Preimages](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5/Phase62Preimages.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5.Phase67Source](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5/Phase67Source.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5.Phase65Sources](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5/Phase65Sources.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5.Phase64Exclusion](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5/Phase64Exclusion.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5.Phase65ThreeCases](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5/Phase65ThreeCases.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5.Phase64Preimages](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5/Phase64Preimages.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5.Phase62ThirdBounds](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5/Phase62ThirdBounds.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5.Phase64EighteenBounds](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5/Phase64EighteenBounds.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5.Phase64TenSources](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5/Phase64TenSources.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5.Phase64MiddleRefinement](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5/Phase64MiddleRefinement.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5.Phase63Triples](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5/Phase63Triples.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5.Phase64Survivors](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5/Phase64Survivors.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5.Phase62Survivors](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5/Phase62Survivors.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5.Phase62SharpSurvivors](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5/Phase62SharpSurvivors.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_6.LowBranchPhase71](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_6/LowBranchPhase71.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_6.MiddleBranchPhase71](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_6/MiddleBranchPhase71.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_6.Phase72SixCases](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_6/Phase72SixCases.lean>).
-
-## N228ClosingPrefix85Phase55HighBranch
-
-**registered-result** — Complete phase54/55 exclusions for the general85 high-branch predecessors
-
-Complete phase54/55 arithmetic bounds and actual-source preimages exclude phase56 prefixes12,18 and3,18,16 at every independent original lap. Arbitrary finite tails and full borders2/4 are retained. No whole85 or whole-high-branch exclusion.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix85Phase55HighBranch.json](<../lean/registry.d/N228ClosingPrefix85Phase55HighBranch.json>). **Modules:** 1. **Endpoint registrations:** 8.
-
-**Root modules:** [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5.Phase55HighBranchExclusions](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5/Phase55HighBranchExclusions.lean>).
-
-## N228ClosingPrefix86
-
-**registered-result** — Actual incoming words and carries for the leading86 family
-
-Necessary actual incoming-word and carry constraints for Q(76*k.val)=[8,6]++T, for the same Q and arbitrary finite T at each k:Fin 3. No whole-prefix exclusion or existence result. The phase75 remainder may be empty; this gate claims only the three reviewed necessary endpoints, including a physical third coefficient.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix86.json](<../lean/registry.d/N228ClosingPrefix86.json>). **Modules:** 1. **Endpoint registrations:** 3.
-
-**Root modules:** [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_6.Core](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_6/Core.lean>).
-
-## N228ClosingPrefix86EarlierStructure
-
-**registered-result** — Four necessary earlier prefixes for each actual leading86 root
-
-For the same actual First228 Q and each independent k:Fin 3, Q(76*k.val)=8::6::T implies that Q((76*k.val+226)%228) has one of the four necessary prefixes [1,3,0], [1,12,0], [10,12,0], [1,12,9]. In the last case the same physical suffix A satisfies exitCarry A.reverse 1=1. The complete phase73 edge cannot produce prefix [10,3,0]. All four actual incoming words and arbitrary finite tails are retained; no width, mass or equality-between-roots premise. Necessary structure only; no whole Prefix86 exclusion or global First228 existence/nonexistence claim.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix86EarlierStructure.json](<../lean/registry.d/N228ClosingPrefix86EarlierStructure.json>). **Modules:** 6. **Endpoint registrations:** 3.
-
-**Root modules:** [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_6.EarlierStructure](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_6/EarlierStructure.lean>).
-
-## N228ClosingPrefix86General85Extended
-
-**registered-result** — Actual Prefix86 low-third structure and extended Prefix85 closing chain
-
-Necessary same-Q actual-lap closing constraints for leading86 and general85, with complete finite tails, actual suffix carries and original boundary words retained. Five new symbolic sources, seven byte-identical previously checked dependencies. No whole85/86 exclusion or global First228 conclusion.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix86General85Extended.json](<../lean/registry.d/N228ClosingPrefix86General85Extended.json>). **Modules:** 12. **Endpoint registrations:** 16.
-
-**Root modules:** [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_6.Phase72LowThird](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_6/Phase72LowThird.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5.Phase73Tail](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5/Phase73Tail.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5.SixEdges](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5/SixEdges.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5.Phase71Source](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5/Phase71Source.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5.ExtendedChain](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5/ExtendedChain.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5_6.SixEdges.Core](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5_6/SixEdges/Core.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5_6.EightEdges.Core](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5_6/EightEdges/Core.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5_6.EightEdges.Scalars](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5_6/EightEdges/Scalars.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5_6.TenEdges.Core](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5_6/TenEdges/Core.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5_6.TenEdges.Scalars](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5_6/TenEdges/Scalars.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5_6.TwelveEdges.Core](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5_6/TwelveEdges/Core.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5_6.TwelveEdges.Scalars](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5_6/TwelveEdges/Scalars.lean>).
-
-## N228ClosingPrefix86Phases7273
-
-**registered-result** — Three necessary phase74 prefixes for each actual leading86 root
-
-For the same actual First228 Q and each independent k:Fin 3, Q(76*k.val)=8::6::T forces Q((76*k.val+226)%228) to begin [1,3,0], [1,12,0], or [1,12,9]. The last case retains exitCarry A.reverse 1=1 for its same physical suffix A. Exact phase73 predecessor APIs retain the actual source words and suffix carries. The phase72 high-tail exclusion applies only to target [14,15,9] with its actual suffix reverse-input0 carry equal to1, removing the former phase74 [10,12,0] case. All four incoming words and arbitrary finite tails are shared across the proof. No width, mass, equal-root, existence, whole Prefix86 exclusion or global First228 conclusion.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix86Phases7273.json](<../lean/registry.d/N228ClosingPrefix86Phases7273.json>). **Modules:** 9. **Endpoint registrations:** 11.
-
-**Root modules:** [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_6.Phase74HeadOne](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_6/Phase74HeadOne.lean>).
-
-## N228ClosingPrefix86Sharp85
-
-**registered-result** — Actual Prefix86 phase73 refinement and general Prefix85 closing structure
-
-Two necessary constraints for original First228 on the same actual Q and each independent k:Fin 3. A leading86 lap root forces its phase73 word to begin [10,1,0] or [10,5,10] with actual reverse-input0 suffix carry0, or [10,5,9] with actual suffix carry1. The new phase72 high-tail lemma removes the prior [10,5,14] alternative. Separately, a leading85 lap root has phase74 source [1,12,9] with actual reverse-input1 suffix carry0 and phase75 source [6,4,2] with actual reverse-input0 suffix carry1, retaining the exact physical root-tail expression. All middle words, terminal borders and arbitrary finite tails remain shared; no width, mass or equal-root premise and no whole85/86 exclusion, existence, global First228 or original196 conclusion.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix86Sharp85.json](<../lean/registry.d/N228ClosingPrefix86Sharp85.json>). **Modules:** 2. **Endpoint registrations:** 8.
-
-**Root modules:** [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_6.Phase73Sharp](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_6/Phase73Sharp.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_5.Core](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_5/Core.lean>).
-
-## N228ClosingPrefix87
-
-**registered-result** — Isolated verification of N228ClosingPrefix87
-
-Exact original First228 necessary conditions; P196 unresolved. CI outcome pending.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix87.json](<../lean/registry.d/N228ClosingPrefix87.json>). **Modules:** 2. **Endpoint registrations:** 5.
-
-**Root modules:** [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_7.Scalars](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_7/Scalars.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_7.Core](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix8_7/Core.lean>).
+**Result documentation:** [reports/N152SeedReachability.md](<../reports/N152SeedReachability.md>), [results/N152SeedReachability.md](<../results/N152SeedReachability.md>).
 
 ## N228CycleLift
 
@@ -1952,9 +1724,11 @@ Original first228 seam acceptance implies all456 original MovingWall checks and 
 
 **Endpoint registry:** [lean/registry.d/N228CycleLift.json](<../lean/registry.d/N228CycleLift.json>). **Modules:** 8. **Endpoint registrations:** 26.
 
-**Root modules:** [P196.ThreeLapSeamCycles.CycleLift.SeedCompatibility](<../lean/P196/ThreeLapSeamCycles/CycleLift/SeedCompatibility.lean>), [P196.ThreeLapSeamCycles.CycleLift.PhaseRows](<../lean/P196/ThreeLapSeamCycles/CycleLift/PhaseRows.lean>).
+**Root modules:** [P196.N228CycleLift.SeedCompatibility](<../lean/P196/N228CycleLift/SeedCompatibility.lean>), [P196.N228CycleLift.PhaseRows](<../lean/P196/N228CycleLift/PhaseRows.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md](<../calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/N228CycleLift.md](<../reports/N228CycleLift.md>), [results/N228CycleLift.md](<../results/N228CycleLift.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
 
 ## N228LapRotation
 
@@ -1964,7 +1738,9 @@ Actual First228 acceptance is preserved by rotateLaps(Q,j)(t)=Q((t+76*j)%228), j
 
 **Endpoint registry:** [lean/registry.d/N228LapRotation.json](<../lean/registry.d/N228LapRotation.json>). **Modules:** 1. **Endpoint registrations:** 4.
 
-**Root modules:** [P196.ThreeLapSeamCycles.LapRotation.LapRotation](<../lean/P196/ThreeLapSeamCycles/LapRotation/LapRotation.lean>).
+**Root modules:** [P196.N228LapRotation.LapRotation](<../lean/P196/N228LapRotation/LapRotation.lean>).
+
+**Result documentation:** [reports/N228LapRotation.md](<../reports/N228LapRotation.md>), [results/N228LapRotation.md](<../results/N228LapRotation.md>).
 
 ## N228MassEncoding
 
@@ -1974,7 +1750,9 @@ Every original First228 stream has all228 mod9 mass rows from the existing advan
 
 **Endpoint registry:** [lean/registry.d/N228MassEncoding.json](<../lean/registry.d/N228MassEncoding.json>). **Modules:** 1. **Endpoint registrations:** 2.
 
-**Root modules:** [P196.ThreeLapSeamCycles.MassEncoding.Basic](<../lean/P196/ThreeLapSeamCycles/MassEncoding/Basic.lean>).
+**Root modules:** [P196.N228MassEncoding.Basic](<../lean/P196/N228MassEncoding/Basic.lean>).
+
+**Result documentation:** [results/N228MassEncoding.md](<../results/N228MassEncoding.md>).
 
 ## N228Mod11Rows
 
@@ -1984,7 +1762,9 @@ Under original First228 and Width18, the existing38 seamTable charge cases const
 
 **Endpoint registry:** [lean/registry.d/N228Mod11Rows.json](<../lean/registry.d/N228Mod11Rows.json>). **Modules:** 1. **Endpoint registrations:** 7.
 
-**Root modules:** [P196.ThreeLapSeamCycles.ModElevenRows.Mod11Rows](<../lean/P196/ThreeLapSeamCycles/ModElevenRows/Mod11Rows.lean>).
+**Root modules:** [P196.N228Mod11Rows.Mod11Rows](<../lean/P196/N228Mod11Rows/Mod11Rows.lean>).
+
+**Result documentation:** [reports/N228Mod11Rows.md](<../reports/N228Mod11Rows.md>), [results/N228Mod11Rows.md](<../results/N228Mod11Rows.md>).
 
 ## N228OddCellJoin
 
@@ -1994,7 +1774,9 @@ Exact unchanged source by d64b, issue476/8021513351. Its76 tuples are equivalent
 
 **Endpoint registry:** [lean/registry.d/N228OddCellJoin.json](<../lean/registry.d/N228OddCellJoin.json>). **Modules:** 1. **Endpoint registrations:** 6.
 
-**Root modules:** [P196.ThreeLapSeamCycles.OddNormalization.CellJoin.Basic](<../lean/P196/ThreeLapSeamCycles/OddNormalization/CellJoin/Basic.lean>).
+**Root modules:** [P196.N228OddCellJoin.Basic](<../lean/P196/N228OddCellJoin/Basic.lean>).
+
+**Result documentation:** [reports/N228OddCellJoin.md](<../reports/N228OddCellJoin.md>).
 
 ## N228OddRowSupportOriginal
 
@@ -2004,7 +1786,9 @@ Unchanged d64b OriginalRow4beb6eb43faff14a47fb85ff3148b4c4d228834028fa2f0849d8d0
 
 **Endpoint registry:** [lean/registry.d/N228OddRowSupportOriginal.json](<../lean/registry.d/N228OddRowSupportOriginal.json>). **Modules:** 1. **Endpoint registrations:** 5.
 
-**Root modules:** [P196.ThreeLapSeamCycles.OddNormalization.RowSupport.OriginalRow](<../lean/P196/ThreeLapSeamCycles/OddNormalization/RowSupport/OriginalRow.lean>).
+**Root modules:** [P196.N228OddRowSupport.OriginalRow](<../lean/P196/N228OddRowSupport/OriginalRow.lean>).
+
+**Result documentation:** [reports/N228OddRowSupportOriginal.md](<../reports/N228OddRowSupportOriginal.md>).
 
 ## N228OddRowSupportPaths
 
@@ -2014,97 +1798,9 @@ Unchanged established generic path module by d64b, issue481/8022504958. Complete
 
 **Endpoint registry:** [lean/registry.d/N228OddRowSupportPaths.json](<../lean/registry.d/N228OddRowSupportPaths.json>). **Modules:** 1. **Endpoint registrations:** 5.
 
-**Root modules:** [P196.ThreeLapSeamCycles.OddNormalization.RowSupport.Paths](<../lean/P196/ThreeLapSeamCycles/OddNormalization/RowSupport/Paths.lean>).
+**Root modules:** [P196.N228OddRowSupport.Paths](<../lean/P196/N228OddRowSupport/Paths.lean>).
 
-## N228OpeningHeads
-
-**registered-result** — Actual root-head domain from four original opening edges
-
-For arbitrary nonempty root a::T, four actual original opening edges force a in{8,17,18}. The First228 endpoint holds at all3 independently indexed lap roots with arbitrary tail and width. Necessary condition only; no P196 resolution.
-
-**Endpoint registry:** [lean/registry.d/N228OpeningHeads.json](<../lean/registry.d/N228OpeningHeads.json>). **Modules:** 1. **Endpoint registrations:** 3.
-
-**Root modules:** [P196.ThreeLapSeamCycles.ReturningRootPairs.OpeningHeads](<../lean/P196/ThreeLapSeamCycles/ReturningRootPairs/OpeningHeads.lean>).
-
-## N228RootPrefix17413
-
-**registered-result** — Original arbitrary-tail root prefix17413 is impossible
-
-At each independent original First228 root0,76,152, [17,4,13] is impossible with any finite tail. All nineteen fourth coefficients use exact predecessor theorems; the exact three-cell case is excluded directly by original frame windows. No width, equal-root, or mass premise is added.
-
-**Endpoint registry:** [lean/registry.d/N228RootPrefix17413.json](<../lean/registry.d/N228RootPrefix17413.json>). **Modules:** 37. **Endpoint registrations:** 116.
-
-**Root modules:** [P196.ThreeLapSeamCycles.OpeningRootPrefixes.Prefix17_4_13.Basic](<../lean/P196/ThreeLapSeamCycles/OpeningRootPrefixes/Prefix17_4_13/Basic.lean>).
-
-## N228RootPrefix1741314
-
-**registered-result** — Original whole fourth14 root prefix exclusion
-
-Every independently indexed original First228 root0,76,152 forbids [17,4,13,14] with arbitrary remaining suffix and no width premise. Seven new modules bind 535 saved paired indices to three existing suffix chains. Four unchanged checked closing dependencies are reintroduced. Four/five-cell words use actual closing borders; six-or-more uses checked StrictEven and checked1418.
-
-**Endpoint registry:** [lean/registry.d/N228RootPrefix1741314.json](<../lean/registry.d/N228RootPrefix1741314.json>). **Modules:** 11. **Endpoint registrations:** 26.
-
-**Root modules:** [P196.ThreeLapSeamCycles.OpeningRootPrefixes.Prefix17_4_13_14.Basic](<../lean/P196/ThreeLapSeamCycles/OpeningRootPrefixes/Prefix17_4_13_14/Basic.lean>).
-
-## N228RootPrefix174131418
-
-**registered-result** — Original arbitrary-tail root prefix174131418 is impossible
-
-Each independently indexed original First228 root0,76,152 cannot begin [17,4,13,14,18], with arbitrary remaining physical tail. One new first-edge certificate joins the already checked1741359.phase1 family; all remaining22 actual transfers are reused. No width, mass, equal-root premise or whole fourth14 exclusion.
-
-**Endpoint registry:** [lean/registry.d/N228RootPrefix174131418.json](<../lean/registry.d/N228RootPrefix174131418.json>). **Modules:** 1. **Endpoint registrations:** 4.
-
-**Root modules:** [P196.ThreeLapSeamCycles.OpeningRootPrefixes.Prefix17_4_13_14_18.Basic](<../lean/P196/ThreeLapSeamCycles/OpeningRootPrefixes/Prefix17_4_13_14_18/Basic.lean>).
-
-## N228RootPrefix174132
-
-**registered-result** — Isolated verification of N228RootPrefix174132
-
-Exact original First228 necessary conditions; P196 unresolved. CI outcome pending.
-
-**Endpoint registry:** [lean/registry.d/N228RootPrefix174132.json](<../lean/registry.d/N228RootPrefix174132.json>). **Modules:** 2. **Endpoint registrations:** 3.
-
-**Root modules:** [P196.ThreeLapSeamCycles.OpeningRootPrefixes.Prefix17_4_13_2.Data](<../lean/P196/ThreeLapSeamCycles/OpeningRootPrefixes/Prefix17_4_13_2/Data.lean>), [P196.ThreeLapSeamCycles.OpeningRootPrefixes.Prefix17_4_13_2.Basic](<../lean/P196/ThreeLapSeamCycles/OpeningRootPrefixes/Prefix17_4_13_2/Basic.lean>).
-
-## N228RootPrefix174133
-
-**registered-result** — Isolated verification of N228RootPrefix174133
-
-Exact original First228 necessary conditions; P196 unresolved. CI outcome pending.
-
-**Endpoint registry:** [lean/registry.d/N228RootPrefix174133.json](<../lean/registry.d/N228RootPrefix174133.json>). **Modules:** 2. **Endpoint registrations:** 4.
-
-**Root modules:** [P196.ThreeLapSeamCycles.OpeningRootPrefixes.Prefix17_4_13_3.Data](<../lean/P196/ThreeLapSeamCycles/OpeningRootPrefixes/Prefix17_4_13_3/Data.lean>), [P196.ThreeLapSeamCycles.OpeningRootPrefixes.Prefix17_4_13_3.Basic](<../lean/P196/ThreeLapSeamCycles/OpeningRootPrefixes/Prefix17_4_13_3/Basic.lean>).
-
-## N228RootPrefix174134
-
-**registered-result** — Original First228 prefix174134 exclusion
-
-Prepared actual arbitrary-tail four-cell exclusion. Compilation and official replay pending; no17413 triple claim. P196 unresolved.
-
-**Endpoint registry:** [lean/registry.d/N228RootPrefix174134.json](<../lean/registry.d/N228RootPrefix174134.json>). **Modules:** 2. **Endpoint registrations:** 5.
-
-**Root modules:** [P196.ThreeLapSeamCycles.OpeningRootPrefixes.Prefix17_4_13_4.Data](<../lean/P196/ThreeLapSeamCycles/OpeningRootPrefixes/Prefix17_4_13_4/Data.lean>), [P196.ThreeLapSeamCycles.OpeningRootPrefixes.Prefix17_4_13_4.Basic](<../lean/P196/ThreeLapSeamCycles/OpeningRootPrefixes/Prefix17_4_13_4/Basic.lean>).
-
-## N228RootPrefix174135
-
-**registered-result** — Whole fourth5 exclusion from the closing residual and saved opening joins
-
-Every independently indexed original First228 root0,76,152 forbids [17,4,13,5] with arbitrary finite suffix. The previously checked closing restriction leaves fifth coefficients0,1,2. Six new opening transfer checks reach already checked same-phase families on the same actual intermediate words and tails. No fixed-width or equal-root hypothesis is used.
-
-**Endpoint registry:** [lean/registry.d/N228RootPrefix174135.json](<../lean/registry.d/N228RootPrefix174135.json>). **Modules:** 4. **Endpoint registrations:** 23.
-
-**Root modules:** [P196.ThreeLapSeamCycles.OpeningRootPrefixes.Prefix17_4_13_5.Basic](<../lean/P196/ThreeLapSeamCycles/OpeningRootPrefixes/Prefix17_4_13_5/Basic.lean>).
-
-## N228RootPrefix1741359
-
-**registered-result** — Original First228 prefix1741359 exclusion
-
-Prepared actual arbitrary-tail five-cell exclusion; compilation and official replay pending. The four-cell parent174135 is not excluded. P196 unresolved.
-
-**Endpoint registry:** [lean/registry.d/N228RootPrefix1741359.json](<../lean/registry.d/N228RootPrefix1741359.json>). **Modules:** 7. **Endpoint registrations:** 8.
-
-**Root modules:** [P196.ThreeLapSeamCycles.OpeningRootPrefixes.Prefix17_4_13_5_9.Data](<../lean/P196/ThreeLapSeamCycles/OpeningRootPrefixes/Prefix17_4_13_5_9/Data.lean>), [P196.ThreeLapSeamCycles.OpeningRootPrefixes.Prefix17_4_13_5_9.Phase00](<../lean/P196/ThreeLapSeamCycles/OpeningRootPrefixes/Prefix17_4_13_5_9/Phase00.lean>), [P196.ThreeLapSeamCycles.OpeningRootPrefixes.Prefix17_4_13_5_9.Phase04](<../lean/P196/ThreeLapSeamCycles/OpeningRootPrefixes/Prefix17_4_13_5_9/Phase04.lean>), [P196.ThreeLapSeamCycles.OpeningRootPrefixes.Prefix17_4_13_5_9.Phase08](<../lean/P196/ThreeLapSeamCycles/OpeningRootPrefixes/Prefix17_4_13_5_9/Phase08.lean>), [P196.ThreeLapSeamCycles.OpeningRootPrefixes.Prefix17_4_13_5_9.Phase12](<../lean/P196/ThreeLapSeamCycles/OpeningRootPrefixes/Prefix17_4_13_5_9/Phase12.lean>), [P196.ThreeLapSeamCycles.OpeningRootPrefixes.Prefix17_4_13_5_9.Phase16](<../lean/P196/ThreeLapSeamCycles/OpeningRootPrefixes/Prefix17_4_13_5_9/Phase16.lean>), [P196.ThreeLapSeamCycles.OpeningRootPrefixes.Prefix17_4_13_5_9.Basic](<../lean/P196/ThreeLapSeamCycles/OpeningRootPrefixes/Prefix17_4_13_5_9/Basic.lean>).
+**Result documentation:** [reports/N228OddRowSupportPaths.md](<../reports/N228OddRowSupportPaths.md>).
 
 ## N228SpatialEightB
 
@@ -2114,7 +1810,7 @@ Original228-clock literal reset collars for historical band [16,5,6,2,14,1,16,0]
 
 **Endpoint registry:** [lean/registry.d/N228SpatialEightB.json](<../lean/registry.d/N228SpatialEightB.json>). **Modules:** 10. **Endpoint registrations:** 19.
 
-**Root modules:** [P196.ThreeLapSeamCycles.SpatialCollars.EightCellB.Caps](<../lean/P196/ThreeLapSeamCycles/SpatialCollars/EightCellB/Caps.lean>), [P196.ThreeLapSeamCycles.SpatialCollars.EightCellB.RootCharge](<../lean/P196/ThreeLapSeamCycles/SpatialCollars/EightCellB/RootCharge.lean>), [P196.ThreeLapSeamCycles.SpatialCollars.EightCellB.Peeling](<../lean/P196/ThreeLapSeamCycles/SpatialCollars/EightCellB/Peeling.lean>), [P196.ThreeLapSeamCycles.SpatialCollars.EightCellB.HalfShift](<../lean/P196/ThreeLapSeamCycles/SpatialCollars/EightCellB/HalfShift.lean>), [P196.ThreeLapSeamCycles.SpatialCollars.EightCellB.Covariance](<../lean/P196/ThreeLapSeamCycles/SpatialCollars/EightCellB/Covariance.lean>).
+**Root modules:** [P196.N228SpatialEightB.Caps](<../lean/P196/N228SpatialEightB/Caps.lean>), [P196.N228SpatialEightB.RootCharge](<../lean/P196/N228SpatialEightB/RootCharge.lean>), [P196.N228SpatialEightB.Peeling](<../lean/P196/N228SpatialEightB/Peeling.lean>), [P196.N228SpatialEightB.HalfShift](<../lean/P196/N228SpatialEightB/HalfShift.lean>), [P196.N228SpatialEightB.Covariance](<../lean/P196/N228SpatialEightB/Covariance.lean>).
 
 ## N228SpatialFourBulk
 
@@ -2124,7 +1820,9 @@ Existing mixed-clock spatial4 mechanism specialized to original N76 crop/high cl
 
 **Endpoint registry:** [lean/registry.d/N228SpatialFourBulk.json](<../lean/registry.d/N228SpatialFourBulk.json>). **Modules:** 1. **Endpoint registrations:** 6.
 
-**Root modules:** [P196.ThreeLapSeamCycles.SpatialCollars.FourCellBulk.Core](<../lean/P196/ThreeLapSeamCycles/SpatialCollars/FourCellBulk/Core.lean>).
+**Root modules:** [P196.N228SpatialFourBulk.Core](<../lean/P196/N228SpatialFourBulk/Core.lean>).
+
+**Result documentation:** [results/N228SpatialFourBulk.md](<../results/N228SpatialFourBulk.md>).
 
 ## N228SpatialThreeBulk
 
@@ -2134,7 +1832,9 @@ Historical spatial-three bulk with the exact original clock and crops. Existing 
 
 **Endpoint registry:** [lean/registry.d/N228SpatialThreeBulk.json](<../lean/registry.d/N228SpatialThreeBulk.json>). **Modules:** 11. **Endpoint registrations:** 37.
 
-**Root modules:** [P196.ThreeLapSeamCycles.SpatialCollars.ThreeCellBulk.PeriodObstruction](<../lean/P196/ThreeLapSeamCycles/SpatialCollars/ThreeCellBulk/PeriodObstruction.lean>), [P196.ThreeLapSeamCycles.SpatialCollars.ThreeCellBulk.MassObstruction](<../lean/P196/ThreeLapSeamCycles/SpatialCollars/ThreeCellBulk/MassObstruction.lean>), [P196.ThreeLapSeamCycles.SpatialCollars.ThreeCellBulk.RootPin](<../lean/P196/ThreeLapSeamCycles/SpatialCollars/ThreeCellBulk/RootPin.lean>).
+**Root modules:** [P196.N228SpatialThreeBulk.PeriodObstruction](<../lean/P196/N228SpatialThreeBulk/PeriodObstruction.lean>), [P196.N228SpatialThreeBulk.MassObstruction](<../lean/P196/N228SpatialThreeBulk/MassObstruction.lean>), [P196.N228SpatialThreeBulk.RootPin](<../lean/P196/N228SpatialThreeBulk/RootPin.lean>).
+
+**Result documentation:** [results/N228SpatialThreeBulk.md](<../results/N228SpatialThreeBulk.md>).
 
 ## N76AdjustableEntry
 
@@ -2144,7 +1844,9 @@ For every bounded finite U, exact original physical edges5 and6 connect predeces
 
 **Endpoint registry:** [lean/registry.d/N76AdjustableEntry.json](<../lean/registry.d/N76AdjustableEntry.json>). **Modules:** 3. **Endpoint registrations:** 10.
 
-**Root modules:** [P196.SeamPeriod76.AdjustableEntry.EntryPorts](<../lean/P196/SeamPeriod76/AdjustableEntry/EntryPorts.lean>).
+**Root modules:** [P196.N76AdjustableEntry.EntryPorts](<../lean/P196/N76AdjustableEntry/EntryPorts.lean>).
+
+**Result documentation:** [reports/N76AdjustableEntry.md](<../reports/N76AdjustableEntry.md>), [results/N76AdjustableEntry.md](<../results/N76AdjustableEntry.md>).
 
 ## N76ArbitraryWidthCharge
 
@@ -2154,29 +1856,35 @@ For every original First228 accepted stream Q, every seam has the same arbitrary
 
 **Endpoint registry:** [lean/registry.d/N76ArbitraryWidthCharge.json](<../lean/registry.d/N76ArbitraryWidthCharge.json>). **Modules:** 12. **Endpoint registrations:** 14.
 
-**Root modules:** [P196.SeamPeriod76.ArbitraryWidthCharge.Rows](<../lean/P196/SeamPeriod76/ArbitraryWidthCharge/Rows.lean>).
+**Root modules:** [P196.N76ArbitraryWidthCharge.Rows](<../lean/P196/N76ArbitraryWidthCharge/Rows.lean>).
+
+**Result documentation:** [results/N76ArbitraryWidthCharge.md](<../results/N76ArbitraryWidthCharge.md>).
 
 ## N76AssemblyMod11
 
 **registered-result** — Exact modulo-11 seam filters for the rec0/N76/V3 moving-wall assembly
 
-For the literal rec0 root/U20 outer-band/V3 center assembly with displacement floor(10*t/76), unknown length-18 seam words Q(t mod 76), and the exact adapter trim counts, full decimal MovingWall.mwedgeOK acceptance at every phase t<76 implies the listed 38 local alternating-sum residues modulo11. Coverage is exactly t mod 4 in {1,2}. Finite kernel checks validate predecessor geometry, stocks, and residue extraction in all six copies through the 456-phase assembly, and verify that all 228 odd-center entries agree modulo76. The full root contribution is retained; source-even folded-word symmetry and one or two actual checked transitions supply each condition. Existing modular laws and checker semantics are reused. No SAT-to-checker equivalence, accepted edge or cycle existence, infinite orbit, or decimal Lychrel witness is asserted.
+For the literal rec0 root/U20 outer-band/V3 center assembly with displacement floor(10*t/76), unknown length-18 seam words Q(t mod 76), 和 the exact adapter trim counts, full decimal MovingWall.mwedgeOK acceptance at every phase t<76 implies the listed 38 local alternating-sum residues modulo11. Coverage is exactly t mod 4 in {1,2}. Finite kernel checks validate predecessor geometry, stocks, 和 residue extraction in all six copies through the 456-phase assembly, 和 verify that all 228 odd-center entries agree modulo76. The full root contribution is retained; source-even folded-word symmetry 和 one or two actual checked transitions supply each condition. Existing modular laws 和 checker semantics are reused. No SAT-to-checker equivalence, accepted edge or cycle existence, infinite orbit, or decimal Lychrel witness is asserted.
 
 **Endpoint registry:** [lean/registry.d/N76AssemblyMod11.json](<../lean/registry.d/N76AssemblyMod11.json>). **Modules:** 3. **Endpoint registrations:** 6.
 
-**Root modules:** [P196.SeamPeriod76.AssemblyModEleven.Filters](<../lean/P196/SeamPeriod76/AssemblyModEleven/Filters.lean>).
+**Root modules:** [P196.N76AssemblyMod11.Filters](<../lean/P196/N76AssemblyMod11/Filters.lean>).
+
+**Result documentation:** [reports/N76AssemblyMod11.md](<../reports/N76AssemblyMod11.md>), [results/N76AssemblyMod11.md](<../results/N76AssemblyMod11.md>).
 
 ## N76BoundaryControlCoverage
 
 **registered-result** — Actual N76 homogeneous LEFT6 carry coverage
 
-For the fixed original N76AssemblyMod11 fixture and each t<76, an actual mwedgeOK 10 accepted edge whose source Q t has its first six coefficients equal to the homogeneous public U continuation forces the actual high carry at junction cut s=floor(10*t/76) and at s-neutralRun(t) to equal the periodic U high carry. No local seam-width, right-control, independent carry, model-row, narrowed-domain or solver-outcome premise is assumed. The preceding neutral run has length one only at t=19,26,68; the cut is in range. A width 18 LEFT6/RIGHT5 Shape corollary supplies this implication at all 76 phases. This resolves the extra-port coverage question for that discarded boundary choice, not a physical exclusion or a verified interpretation/UNSAT proof of the historical CNF. Unrestricted N76 and the ordinary-decimal existence conjecture remain unresolved.
+For the fixed original N76AssemblyMod11 fixture and each t<76, an actual mwedgeOK 10 accepted edge whose source Q t has its first six coefficients equal to the homogeneous public U continuation forces the actual high carry at junction cut s=floor(10*t/76) 和 at s-neutralRun(t) to equal the periodic U high carry. No local seam-width, right-control, independent carry, model-row, narrowed-domain or solver-outcome premise is assumed. The preceding neutral run has length one only at t=19,26,68; the cut is in range. A width 18 LEFT6/RIGHT5 Shape corollary supplies this implication at all 76 phases. This resolves the extra-port coverage question for that discarded boundary choice, not a physical exclusion or a verified interpretation/UNSAT proof of the historical CNF. Unrestricted N76 和 the ordinary-decimal existence conjecture remain unresolved.
 
 **Endpoint registry:** [lean/registry.d/N76BoundaryControlCoverage.json](<../lean/registry.d/N76BoundaryControlCoverage.json>). **Modules:** 1. **Endpoint registrations:** 5.
 
-**Root modules:** [P196.SeamPeriod76.BoundaryControlCoverage.Coverage](<../lean/P196/SeamPeriod76/BoundaryControlCoverage/Coverage.lean>).
+**Root modules:** [P196.N76BoundaryControlCoverage.Coverage](<../lean/P196/N76BoundaryControlCoverage/Coverage.lean>).
 
-**Sources named by the registry scope:** [reports/boundaries/seam-period-76/assembly-mod11-filters.md](<../reports/boundaries/seam-period-76/assembly-mod11-filters.md>), [results/boundaries/seam-period-76/assembly-mod11-filters.md](<../results/boundaries/seam-period-76/assembly-mod11-filters.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/N76BoundaryControlCoverage.md](<../reports/N76BoundaryControlCoverage.md>), [results/N76BoundaryControlCoverage.md](<../results/N76BoundaryControlCoverage.md>).
+
+**Sources named by the registry scope:** [reports/N76AssemblyMod11.md](<../reports/N76AssemblyMod11.md>), [results/N76AssemblyMod11.md](<../results/N76AssemblyMod11.md>). The scope still determines the covered subset.
 
 ## N76ChargeBinaryEncoding
 
@@ -2186,29 +1894,35 @@ Width64 original First228 charge rows admit an unsigned8-bit quotient after addi
 
 **Endpoint registry:** [lean/registry.d/N76ChargeBinaryEncoding.json](<../lean/registry.d/N76ChargeBinaryEncoding.json>). **Modules:** 1. **Endpoint registrations:** 1.
 
-**Root modules:** [P196.SeamPeriod76.ChargeBinaryEncoding.Basic](<../lean/P196/SeamPeriod76/ChargeBinaryEncoding/Basic.lean>).
+**Root modules:** [P196.N76ChargeBinaryEncoding.Basic](<../lean/P196/N76ChargeBinaryEncoding/Basic.lean>).
+
+**Result documentation:** [results/N76ChargeBinaryEncoding.md](<../results/N76ChargeBinaryEncoding.md>).
 
 ## N76CycleLift
 
 **registered-result** — Original N76 acceptance lifts from 76 to 456 without a seam-width premise
 
-For any family Q : Nat -> List Nat in the fixed original N76AssemblyMod11 construction, acceptance by mwedgeOK 10 of all first 76 original edges is equivalent to acceptance of all 456 original edges. No seam-width premise is required. Every seam coefficient bound and every actual normalization carry bound is derived from those first 76 acceptances. Exact raw-list border identities handle absolute phase rotations, actual carry ports, overflow alignment, and moving pJL/pJR trims. The original cycle has sumA=915, sumK=930, minA=minK=2, and gains (3,18). For every a,k>=2, its ordinary decimal iterate after 456 steps is seed Q (a+3) (k+18), and seed Q a k is positive and Lychrel in base 10. The theorem supplies no accepted Q, concrete decimal Lychrel witness, N76 existence decision, or decision of the orbit of 196. The checked width-18 specialization remains in the import closure but is not a premise of the strongest endpoints.
+For any family Q : Nat -> List Nat in the fixed original N76AssemblyMod11 construction, acceptance by mwedgeOK 10 of all first 76 original edges is equivalent to acceptance of all 456 original edges. No seam-width premise is required. Every seam coefficient bound 和 every actual normalization carry bound is derived from those first 76 acceptances. Exact raw-list border identities handle absolute phase rotations, actual carry ports, overflow alignment, 和 moving pJL/pJR trims. The original cycle has sumA=915, sumK=930, minA=minK=2, 和 gains (3,18). For every a,k>=2, its ordinary decimal iterate after 456 steps is seed Q (a+3) (k+18), 和 seed Q a k is positive 和 Lychrel in base 10. The theorem supplies no accepted Q, concrete decimal Lychrel witness, N76 existence decision, or decision of the orbit of 196. The checked width-18 specialization remains in the import closure but is not a premise of the strongest endpoints.
 
 **Endpoint registry:** [lean/registry.d/N76CycleLift.json](<../lean/registry.d/N76CycleLift.json>). **Modules:** 32. **Endpoint registrations:** 49.
 
-**Root modules:** [P196.SeamPeriod76.CycleLift.VariableLift](<../lean/P196/SeamPeriod76/CycleLift/VariableLift.lean>).
+**Root modules:** [P196.N76CycleLift.VariableLift](<../lean/P196/N76CycleLift/VariableLift.lean>).
 
-**Sources named by the registry scope:** [reports/boundaries/seam-period-76/assembly-mod11-filters.md](<../reports/boundaries/seam-period-76/assembly-mod11-filters.md>), [results/boundaries/seam-period-76/assembly-mod11-filters.md](<../results/boundaries/seam-period-76/assembly-mod11-filters.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/N76CycleLift.md](<../reports/N76CycleLift.md>), [results/N76CycleLift.md](<../results/N76CycleLift.md>).
+
+**Sources named by the registry scope:** [reports/N76AssemblyMod11.md](<../reports/N76AssemblyMod11.md>), [results/N76AssemblyMod11.md](<../results/N76AssemblyMod11.md>). The scope still determines the covered subset.
 
 ## N76DeterministicSuccessor
 
 **registered-result** — Exact guarded successor for the original N76 moving seam
 
-For every original N76 phase t<456, an accepted local edge Q→Z is equivalent to all actual source/border/window guards and Z equal to the unique deterministic crop of the normalized middle window. Accepted edges preserve width. No fixed width, nonempty seam, independently selected carry or modular filter is assumed. This is a constructive validation interface, not an accepted path, width exclusion, cycle, decimal Lychrel witness or196 decision.
+For every original N76 phase t<456, an accepted local edge Q→Z is equivalent to all actual source/border/window guards 和 Z equal to the unique deterministic crop of the normalized middle window. Accepted edges preserve width. No fixed width, nonempty seam, independently selected carry or modular filter is assumed. This is a constructive validation interface, not an accepted path, width exclusion, cycle, decimal Lychrel witness or196 decision.
 
 **Endpoint registry:** [lean/registry.d/N76DeterministicSuccessor.json](<../lean/registry.d/N76DeterministicSuccessor.json>). **Modules:** 2. **Endpoint registrations:** 9.
 
-**Root modules:** [P196.SeamPeriod76.DeterministicSuccessor.NextSeam](<../lean/P196/SeamPeriod76/DeterministicSuccessor/NextSeam.lean>).
+**Root modules:** [P196.N76DeterministicSuccessor.NextSeam](<../lean/P196/N76DeterministicSuccessor/NextSeam.lean>).
+
+**Result documentation:** [reports/N76DeterministicSuccessor.md](<../reports/N76DeterministicSuccessor.md>), [results/N76DeterministicSuccessor.md](<../results/N76DeterministicSuccessor.md>).
 
 ## N76EarlyAncestry
 
@@ -2218,7 +1932,9 @@ No conjunction of four original localEdge acceptance statements at phases2,3,4,5
 
 **Endpoint registry:** [lean/registry.d/N76EarlyAncestry.json](<../lean/registry.d/N76EarlyAncestry.json>). **Modules:** 11. **Endpoint registrations:** 34.
 
-**Root modules:** [P196.SeamPeriod76.EarlyAncestry.OriginalPhaseFive](<../lean/P196/SeamPeriod76/EarlyAncestry/OriginalPhaseFive.lean>), [P196.SeamPeriod76.EarlyAncestry.PhaseThreeNine](<../lean/P196/SeamPeriod76/EarlyAncestry/PhaseThreeNine.lean>).
+**Root modules:** [P196.N76EarlyAncestry.OriginalPhaseFive](<../lean/P196/N76EarlyAncestry/OriginalPhaseFive.lean>), [P196.N76EarlyAncestry.PhaseThreeNine](<../lean/P196/N76EarlyAncestry/PhaseThreeNine.lean>).
+
+**Result documentation:** [reports/N76EarlyAncestry.md](<../reports/N76EarlyAncestry.md>), [results/N76EarlyAncestry.md](<../results/N76EarlyAncestry.md>).
 
 ## N76EarlyResetEntryLimit
 
@@ -2228,7 +1944,9 @@ Original phase4 acceptance into any target A++[s,11,0,2] implies s<=11 at every 
 
 **Endpoint registry:** [lean/registry.d/N76EarlyResetEntryLimit.json](<../lean/registry.d/N76EarlyResetEntryLimit.json>). **Modules:** 2. **Endpoint registrations:** 5.
 
-**Root modules:** [P196.SeamPeriod76.EarlyResetEntryLimit.PhaseFourResetInverse](<../lean/P196/SeamPeriod76/EarlyResetEntryLimit/PhaseFourResetInverse.lean>).
+**Root modules:** [P196.N76EarlyResetEntryLimit.PhaseFourResetInverse](<../lean/P196/N76EarlyResetEntryLimit/PhaseFourResetInverse.lean>).
+
+**Result documentation:** [reports/N76EarlyResetEntryLimit.md](<../reports/N76EarlyResetEntryLimit.md>), [results/N76EarlyResetEntryLimit.md](<../results/N76EarlyResetEntryLimit.md>).
 
 ## N76FiveEdgeLimit
 
@@ -2238,7 +1956,9 @@ For every bounded finite P, repairedSource(P++[0])=[7,18]++P++[0,1,4] has five c
 
 **Endpoint registry:** [lean/registry.d/N76FiveEdgeLimit.json](<../lean/registry.d/N76FiveEdgeLimit.json>). **Modules:** 4. **Endpoint registrations:** 11.
 
-**Root modules:** [P196.SeamPeriod76.FiveEdgeLimit.FiveEdges](<../lean/P196/SeamPeriod76/FiveEdgeLimit/FiveEdges.lean>), [P196.SeamPeriod76.FiveEdgeLimit.MidOneBarrier](<../lean/P196/SeamPeriod76/FiveEdgeLimit/MidOneBarrier.lean>).
+**Root modules:** [P196.N76FiveEdgeLimit.FiveEdges](<../lean/P196/N76FiveEdgeLimit/FiveEdges.lean>), [P196.N76FiveEdgeLimit.MidOneBarrier](<../lean/P196/N76FiveEdgeLimit/MidOneBarrier.lean>).
+
+**Result documentation:** [reports/N76FiveEdgeLimit.md](<../reports/N76FiveEdgeLimit.md>), [results/N76FiveEdgeLimit.md](<../results/N76FiveEdgeLimit.md>).
 
 ## N76FlexibleCapChain
 
@@ -2248,7 +1968,9 @@ For every bounded finite middle word M, the alternative actual phase6 source [7,
 
 **Endpoint registry:** [lean/registry.d/N76FlexibleCapChain.json](<../lean/registry.d/N76FlexibleCapChain.json>). **Modules:** 5. **Endpoint registrations:** 16.
 
-**Root modules:** [P196.SeamPeriod76.FlexibleCapChain.ThreeEdges](<../lean/P196/SeamPeriod76/FlexibleCapChain/ThreeEdges.lean>).
+**Root modules:** [P196.N76FlexibleCapChain.ThreeEdges](<../lean/P196/N76FlexibleCapChain/ThreeEdges.lean>).
+
+**Result documentation:** [reports/N76FlexibleCapChain.md](<../reports/N76FlexibleCapChain.md>), [results/N76FlexibleCapChain.md](<../results/N76FlexibleCapChain.md>).
 
 ## N76ForwardSeventeen
 
@@ -2258,51 +1980,61 @@ Three bounded full-word original-checker families: inner[11,10,12,10]++B++[3,9,1
 
 **Endpoint registry:** [lean/registry.d/N76ForwardSeventeen.json](<../lean/registry.d/N76ForwardSeventeen.json>). **Modules:** 13. **Endpoint registrations:** 37.
 
-**Root modules:** [P196.SeamPeriod76.ForwardSeventeen.LeadingElevenSixteen](<../lean/P196/SeamPeriod76/ForwardSeventeen/LeadingElevenSixteen.lean>), [P196.SeamPeriod76.ForwardSeventeen.CompatibleElevenSeventeen](<../lean/P196/SeamPeriod76/ForwardSeventeen/CompatibleElevenSeventeen.lean>).
+**Root modules:** [P196.N76ForwardSeventeen.LeadingElevenSixteen](<../lean/P196/N76ForwardSeventeen/LeadingElevenSixteen.lean>), [P196.N76ForwardSeventeen.CompatibleElevenSeventeen](<../lean/P196/N76ForwardSeventeen/CompatibleElevenSeventeen.lean>).
+
+**Result documentation:** [reports/N76ForwardSeventeen.md](<../reports/N76ForwardSeventeen.md>), [results/N76ForwardSeventeen.md](<../results/N76ForwardSeventeen.md>).
 
 ## N76InternalR6Separator
 
 **registered-result** — Actual N76 internal6/12 separator exclusion
 
-For the fixed original N76AssemblyMod11 construction, all76 original mwedgeOK10 edge acceptances exclude the simultaneous width18 separator condition Q_t[8]=Q_t[9]=6 at every even t and 12 at every odd t,0<=t<76. Indices are zero-based raw pair-coefficient indices. The proof extracts actual normalization carries and the original moving-trim equations, propagates a finite scalar clock through the true displacement, and contradicts the fixed outer coefficient at phase24/historical column24. No integer-model row, modulo11 condition, independent carry, saved domain, solver outcome, or preselected boundary path is a premise. The result excludes this152-pin subset only; unrestricted N76 acceptance, a decimal Lychrel witness, and the orbit of196 remain unresolved.
+For the fixed original N76AssemblyMod11 construction, all76 original mwedgeOK10 edge acceptances exclude the simultaneous width18 separator condition Q_t[8]=Q_t[9]=6 at every even t 和12 at every odd t,0<=t<76. Indices are zero-based raw pair-coefficient indices. The proof extracts actual normalization carries 和 the original moving-trim equations, propagates a finite scalar clock through the true displacement, 和 contradicts the fixed outer coefficient at phase24/historical column24. No integer-model row, modulo11 condition, independent carry, saved domain, solver outcome, or preselected boundary path is a premise. The result excludes this152-pin subset only; unrestricted N76 acceptance, a decimal Lychrel witness, 和 the orbit of196 remain unresolved.
 
 **Endpoint registry:** [lean/registry.d/N76InternalR6Separator.json](<../lean/registry.d/N76InternalR6Separator.json>). **Modules:** 4. **Endpoint registrations:** 11.
 
-**Root modules:** [P196.SeamPeriod76.InternalSixTwelveSeparator.R6Exclusion](<../lean/P196/SeamPeriod76/InternalSixTwelveSeparator/R6Exclusion.lean>).
+**Root modules:** [P196.N76InternalR6Separator.R6Exclusion](<../lean/P196/N76InternalR6Separator/R6Exclusion.lean>).
 
-**Sources named by the registry scope:** [reports/boundaries/seam-period-76/assembly-mod11-filters.md](<../reports/boundaries/seam-period-76/assembly-mod11-filters.md>), [results/boundaries/seam-period-76/assembly-mod11-filters.md](<../results/boundaries/seam-period-76/assembly-mod11-filters.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/N76InternalR6Separator.md](<../reports/N76InternalR6Separator.md>), [results/N76InternalR6Separator.md](<../results/N76InternalR6Separator.md>).
+
+**Sources named by the registry scope:** [reports/N76AssemblyMod11.md](<../reports/N76AssemblyMod11.md>), [results/N76AssemblyMod11.md](<../results/N76AssemblyMod11.md>). The scope still determines the covered subset.
 
 ## N76Leading11Chain
 
 **registered-result** — Nine original edges7 through15 from the repaired leading11 family
 
-For every bounded finite B, let K=[11,10,12,10]++B++[3,9,10,4]. The exact complete source incomingTail16,5(K) supplies nine consecutive original localEdge acceptances7..15, with literally shared complete successor words. B.length7 gives all ten complete word widths18, including the target after phase15. New actual prefix transport gives the phase15 source [11,9,10]++A with bounded A. Actual normalization forces inward high carry1 and whole high exit1; the full original window retains discarded left coefficient3. Earlier right-suffix39104 arithmetic is reused. No predecessor before7, original16 acceptance, return, closed76/228 seam, arbitrary N228 solution, ordinary196 entry or P196 decision is asserted.
+For every bounded finite B, let K=[11,10,12,10]++B++[3,9,10,4]. The exact complete source incomingTail16,5(K) supplies nine consecutive original localEdge acceptances7..15, with literally shared complete successor words. B.length7 gives all ten complete word widths18, including the target after phase15. New actual prefix transport gives the phase15 source [11,9,10]++A with bounded A. Actual normalization forces inward high carry1 和 whole high exit1; the full original window retains discarded left coefficient3. Earlier right-suffix39104 arithmetic is reused. No predecessor before7, original16 acceptance, return, closed76/228 seam, arbitrary N228 solution, ordinary196 entry or P196 decision is asserted.
 
 **Endpoint registry:** [lean/registry.d/N76Leading11Chain.json](<../lean/registry.d/N76Leading11Chain.json>). **Modules:** 5. **Endpoint registrations:** 11.
 
-**Root modules:** [P196.SeamPeriod76.LeadingElevenChain.LeadingElevenAssembly](<../lean/P196/SeamPeriod76/LeadingElevenChain/LeadingElevenAssembly.lean>).
+**Root modules:** [P196.N76Leading11Chain.LeadingElevenAssembly](<../lean/P196/N76Leading11Chain/LeadingElevenAssembly.lean>).
+
+**Result documentation:** [reports/N76Leading11Chain.md](<../reports/N76Leading11Chain.md>), [results/N76Leading11Chain.md](<../results/N76Leading11Chain.md>).
 
 ## N76Leading12Limit
 
 **registered-result** — Leading12 obstruction for six original checker edges10 through15
 
-For every bounded finite Z and arbitrary target Y, define Q10=oddNineOut(tailTenOut(tailOutCore16,5(12::Z))), Q11=nextSeam10 Q10, Q12=oddNineOut Q11, Q13=nextSeam12 Q12, Q14=oddThirteenOut Q13, Q15=nextSeam14 Q14. The conjunction of the six complete original localEdge checkers10..15 on these shared words and final target Y is false. The first five acceptance premises supply the intermediate source bounds inside the contradiction proof. Actual coupled normalization forces Q15 head10,12,or13, while the existing phase15 physical table requires11. No width or right-tail premise is imposed on Z. No particular earlier edge is claimed to fail unconditionally; no first-five acceptance, predecessor, closed cycle, ordinary196 entry or P196 decision is asserted.
+For every bounded finite Z 和 arbitrary target Y, define Q10=oddNineOut(tailTenOut(tailOutCore16,5(12::Z))), Q11=nextSeam10 Q10, Q12=oddNineOut Q11, Q13=nextSeam12 Q12, Q14=oddThirteenOut Q13, Q15=nextSeam14 Q14. The conjunction of the six complete original localEdge checkers10..15 on these shared words 和 final target Y is false. The first five acceptance premises supply the intermediate source bounds inside the contradiction proof. Actual coupled normalization forces Q15 head10,12,or13, while the existing phase15 physical table requires11. No width or right-tail premise is imposed on Z. No particular earlier edge is claimed to fail unconditionally; no first-five acceptance, predecessor, closed cycle, ordinary196 entry or P196 decision is asserted.
 
 **Endpoint registry:** [lean/registry.d/N76Leading12Limit.json](<../lean/registry.d/N76Leading12Limit.json>). **Modules:** 4. **Endpoint registrations:** 8.
 
-**Root modules:** [P196.SeamPeriod76.LeadingTwelveLimit.LeadingTwelveBarrier](<../lean/P196/SeamPeriod76/LeadingTwelveLimit/LeadingTwelveBarrier.lean>).
+**Root modules:** [P196.N76Leading12Limit.LeadingTwelveBarrier](<../lean/P196/N76Leading12Limit/LeadingTwelveBarrier.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md](<../calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/N76Leading12Limit.md](<../reports/N76Leading12Limit.md>), [results/N76Leading12Limit.md](<../results/N76Leading12Limit.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
 
 ## N76Leaf162Checked
 
 **registered-result** — Checked conditional incompatibility of the N76 Leaf162 premises
 
-Publication of the existing fixed, kernel-checked conditional Leaf162 certificate: for x : Nat → Int, the 79 listed finite-domain premises, 38 listed signed-integer Covered row premises, and branch equalities x 503 = 5, x 4768 = 1, x 4769 = 1 imply False. Eight existing subleaf proofs exhaust the further case splits in the wrapper. All 13 original theorem signatures are retained. The sole proof repair replaces an unavailable Std-only by_contra tactic with Classical.byContradiction and intro; public packaging changes import paths and a source-provenance comment only. This package supplies no physical-model projection, parent partition covering other root branches, global N76 exclusion, accepted moving-wall edge or cycle, decimal witness, all-time finding, or new solver algorithm.
+Publication of the existing fixed, kernel-checked conditional Leaf162 certificate: for x : Nat → Int, the 79 listed finite-domain premises, 38 listed signed-integer Covered row premises, 和 branch equalities x 503 = 5, x 4768 = 1, x 4769 = 1 imply False. Eight existing subleaf proofs exhaust the further case splits in the wrapper. All 13 original theorem signatures are retained. The sole proof repair replaces an unavailable Std-only by_contra tactic with Classical.byContradiction 和 intro; public packaging changes import paths 和 a source-provenance comment only. This package supplies no physical-model projection, parent partition covering other root branches, global N76 exclusion, accepted moving-wall edge or cycle, decimal witness, all-time finding, or new solver algorithm.
 
 **Endpoint registry:** [lean/registry.d/N76Leaf162Checked.json](<../lean/registry.d/N76Leaf162Checked.json>). **Modules:** 10. **Endpoint registrations:** 13.
 
-**Root modules:** [P196.SeamPeriod76.Leaf162Checked.Split.Split162](<../lean/P196/SeamPeriod76/Leaf162Checked/Split/Split162.lean>).
+**Root modules:** [P196.N76Leaf162Checked.Split.Split162](<../lean/P196/N76Leaf162Checked/Split/Split162.lean>).
+
+**Result documentation:** [reports/N76Leaf162Checked.md](<../reports/N76Leaf162Checked.md>), [results/N76Leaf162Checked.md](<../results/N76Leaf162Checked.md>).
 
 ## N76LiteralBridge
 
@@ -2312,19 +2044,23 @@ Identifies the literal frame normalizer and both actual carry exits with the ori
 
 **Endpoint registry:** [lean/registry.d/N76LiteralBridge.json](<../lean/registry.d/N76LiteralBridge.json>). **Modules:** 12. **Endpoint registrations:** 65.
 
-**Root modules:** [P196.SeamPeriod76.LiteralCheckerBridge.Adapter](<../lean/P196/SeamPeriod76/LiteralCheckerBridge/Adapter.lean>), [P196.SeamPeriod76.LiteralCheckerBridge.CarryCountCuts](<../lean/P196/SeamPeriod76/LiteralCheckerBridge/CarryCountCuts.lean>), [P196.SeamPeriod76.LiteralCheckerBridge.OriginalGate](<../lean/P196/SeamPeriod76/LiteralCheckerBridge/OriginalGate.lean>), [P196.SeamPeriod76.LiteralCheckerBridge.PeriodicAdapter](<../lean/P196/SeamPeriod76/LiteralCheckerBridge/PeriodicAdapter.lean>), [P196.SeamPeriod76.LiteralCheckerBridge.PhaseNineteenHeadGate](<../lean/P196/SeamPeriod76/LiteralCheckerBridge/PhaseNineteenHeadGate.lean>), [P196.SeamPeriod76.LiteralCheckerBridge.PhaseTwentyEightRightEnd](<../lean/P196/SeamPeriod76/LiteralCheckerBridge/PhaseTwentyEightRightEnd.lean>), [P196.SeamPeriod76.LiteralCheckerBridge.PhaseTwentyFourPredecessor](<../lean/P196/SeamPeriod76/LiteralCheckerBridge/PhaseTwentyFourPredecessor.lean>), [P196.SeamPeriod76.LiteralCheckerBridge.PhaseTwentyRightEnd](<../lean/P196/SeamPeriod76/LiteralCheckerBridge/PhaseTwentyRightEnd.lean>), [P196.SeamPeriod76.LiteralCheckerBridge.PhaseTwentyTwoHeadGate](<../lean/P196/SeamPeriod76/LiteralCheckerBridge/PhaseTwentyTwoHeadGate.lean>), [P196.SeamPeriod76.LiteralCheckerBridge.RepairedOriginal](<../lean/P196/SeamPeriod76/LiteralCheckerBridge/RepairedOriginal.lean>), [P196.SeamPeriod76.LiteralCheckerBridge.RepairedSixteen](<../lean/P196/SeamPeriod76/LiteralCheckerBridge/RepairedSixteen.lean>), [P196.SeamPeriod76.LiteralCheckerBridge.TerminalRightEnd](<../lean/P196/SeamPeriod76/LiteralCheckerBridge/TerminalRightEnd.lean>).
+**Root modules:** [P196.N76LiteralBridge.Adapter](<../lean/P196/N76LiteralBridge/Adapter.lean>), [P196.N76LiteralBridge.CarryCountCuts](<../lean/P196/N76LiteralBridge/CarryCountCuts.lean>), [P196.N76LiteralBridge.OriginalGate](<../lean/P196/N76LiteralBridge/OriginalGate.lean>), [P196.N76LiteralBridge.PeriodicAdapter](<../lean/P196/N76LiteralBridge/PeriodicAdapter.lean>), [P196.N76LiteralBridge.PhaseNineteenHeadGate](<../lean/P196/N76LiteralBridge/PhaseNineteenHeadGate.lean>), [P196.N76LiteralBridge.PhaseTwentyEightRightEnd](<../lean/P196/N76LiteralBridge/PhaseTwentyEightRightEnd.lean>), [P196.N76LiteralBridge.PhaseTwentyFourPredecessor](<../lean/P196/N76LiteralBridge/PhaseTwentyFourPredecessor.lean>), [P196.N76LiteralBridge.PhaseTwentyRightEnd](<../lean/P196/N76LiteralBridge/PhaseTwentyRightEnd.lean>), [P196.N76LiteralBridge.PhaseTwentyTwoHeadGate](<../lean/P196/N76LiteralBridge/PhaseTwentyTwoHeadGate.lean>), [P196.N76LiteralBridge.RepairedOriginal](<../lean/P196/N76LiteralBridge/RepairedOriginal.lean>), [P196.N76LiteralBridge.RepairedSixteen](<../lean/P196/N76LiteralBridge/RepairedSixteen.lean>), [P196.N76LiteralBridge.TerminalRightEnd](<../lean/P196/N76LiteralBridge/TerminalRightEnd.lean>).
+
+**Result documentation:** [results/N76LiteralBridge.md](<../results/N76LiteralBridge.md>).
 
 ## N76LocalRestrictions
 
-**registered-result** — Actual N76 Leaf84 and Leaf88 coefficient restrictions
+**registered-result** — Actual N76 Leaf84 和 Leaf88 coefficient restrictions
 
-For the fixed N76AssemblyMod11 construction, assume every seam Q t for t < 76 has length 18 and every original edge is accepted by mwedgeOK 10. Then Q28[16] = 11 implies Q28[15] >= 9, and Q30[16] = 5 implies Q30[17] >= 9, using zero-based raw pair-coefficient indices. The saved Leaf84 and Leaf88 integer certificates are instantiated with actual normalization carries and raw list transitions; both additional projected rows, every narrowed domain, and every fixed carry are derived. No separate integer-model row, narrowed-domain, fixed-carry, or projected-row premise remains in the final physical conclusions. These are local necessary restrictions for this fixed fixture; they prove no global N76 exclusion, accepted assembly, returning junction, decimal Lychrel witness, or decision of the orbit of 196. The recovered historical leaves are not an exhaustive N76 partition.
+For the fixed N76AssemblyMod11 construction, assume every seam Q t for t < 76 has length 18 和 every original edge is accepted by mwedgeOK 10. Then Q28[16] = 11 implies Q28[15] >= 9, 和 Q30[16] = 5 implies Q30[17] >= 9, using zero-based raw pair-coefficient indices. The saved Leaf84 和 Leaf88 integer certificates are instantiated with actual normalization carries 和 raw list transitions; both additional projected rows, every narrowed domain, 和 every fixed carry are derived. No separate integer-model row, narrowed-domain, fixed-carry, or projected-row premise remains in the final physical conclusions. These are local necessary restrictions for this fixed fixture; they prove no global N76 exclusion, accepted assembly, returning junction, decimal Lychrel witness, or decision of the orbit of 196. The recovered historical leaves are not an exhaustive N76 partition.
 
 **Endpoint registry:** [lean/registry.d/N76LocalRestrictions.json](<../lean/registry.d/N76LocalRestrictions.json>). **Modules:** 6. **Endpoint registrations:** 13.
 
-**Root modules:** [P196.SeamPeriod76.LocalRestrictions.SuffixConstraints](<../lean/P196/SeamPeriod76/LocalRestrictions/SuffixConstraints.lean>).
+**Root modules:** [P196.N76LocalRestrictions.SuffixConstraints](<../lean/P196/N76LocalRestrictions/SuffixConstraints.lean>).
 
-**Sources named by the registry scope:** [reports/boundaries/seam-period-76/assembly-mod11-filters.md](<../reports/boundaries/seam-period-76/assembly-mod11-filters.md>), [results/boundaries/seam-period-76/assembly-mod11-filters.md](<../results/boundaries/seam-period-76/assembly-mod11-filters.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/N76LocalRestrictions.md](<../reports/N76LocalRestrictions.md>), [results/N76LocalRestrictions.md](<../results/N76LocalRestrictions.md>).
+
+**Sources named by the registry scope:** [reports/N76AssemblyMod11.md](<../reports/N76AssemblyMod11.md>), [results/N76AssemblyMod11.md](<../results/N76AssemblyMod11.md>). The scope still determines the covered subset.
 
 ## N76MovingCutPorts
 
@@ -2334,9 +2070,11 @@ Original decimal rec0/U20/V3 N76 localEdge acceptance implies exact head and act
 
 **Endpoint registry:** [lean/registry.d/N76MovingCutPorts.json](<../lean/registry.d/N76MovingCutPorts.json>). **Modules:** 11. **Endpoint registrations:** 36.
 
-**Root modules:** [P196.SeamPeriod76.MovingCutPorts.PhaseCoverage](<../lean/P196/SeamPeriod76/MovingCutPorts/PhaseCoverage.lean>), [P196.SeamPeriod76.MovingCutPorts.TwoLapHeadBounds](<../lean/P196/SeamPeriod76/MovingCutPorts/TwoLapHeadBounds.lean>).
+**Root modules:** [P196.N76MovingCutPorts.PhaseCoverage](<../lean/P196/N76MovingCutPorts/PhaseCoverage.lean>), [P196.N76MovingCutPorts.N152HeadBounds](<../lean/P196/N76MovingCutPorts/N152HeadBounds.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md](<../calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/N76MovingCutPorts.md](<../reports/N76MovingCutPorts.md>), [results/N76MovingCutPorts.md](<../results/N76MovingCutPorts.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
 
 ## N76PhaseFourEntry
 
@@ -2346,7 +2084,9 @@ For every bounded finite P and q,r,s<=1, fourthSource=[2,2,8+q,2-q]++P++[10*r,7,
 
 **Endpoint registry:** [lean/registry.d/N76PhaseFourEntry.json](<../lean/registry.d/N76PhaseFourEntry.json>). **Modules:** 10. **Endpoint registrations:** 22.
 
-**Root modules:** [P196.SeamPeriod76.PhaseFourEntry.PhaseFourAssembly](<../lean/P196/SeamPeriod76/PhaseFourEntry/PhaseFourAssembly.lean>).
+**Root modules:** [P196.N76PhaseFourEntry.PhaseFourAssembly](<../lean/P196/N76PhaseFourEntry/PhaseFourAssembly.lean>).
+
+**Result documentation:** [reports/N76PhaseFourEntry.md](<../reports/N76PhaseFourEntry.md>), [results/N76PhaseFourEntry.md](<../results/N76PhaseFourEntry.md>).
 
 ## N76PhaseThirtySixRightTail
 
@@ -2356,19 +2096,23 @@ For any prefix P and actual shared intermediate words accepted by full original 
 
 **Endpoint registry:** [lean/registry.d/N76PhaseThirtySixRightTail.json](<../lean/registry.d/N76PhaseThirtySixRightTail.json>). **Modules:** 4. **Endpoint registrations:** 12.
 
-**Root modules:** [P196.SeamPeriod76.PhaseThirtySixRightTail.SubsequentPorts](<../lean/P196/SeamPeriod76/PhaseThirtySixRightTail/SubsequentPorts.lean>).
+**Root modules:** [P196.N76PhaseThirtySixRightTail.SubsequentPorts](<../lean/P196/N76PhaseThirtySixRightTail/SubsequentPorts.lean>).
+
+**Result documentation:** [results/N76PhaseThirtySixRightTail.md](<../results/N76PhaseThirtySixRightTail.md>).
 
 ## N76PhysicalBridge
 
 **registered-result** — Actual normalization implies the N76 Leaf162 suffix restriction
 
-For the fixed N76AssemblyMod11 construction, assume every seam Q t for t < 76 is of length 18 and every original edge is accepted by mwedgeOK 10. Then Q27[17] = 5 implies Q30[16] <= 8 or Q30[17] <= 8, using zero-based raw pair-coefficient indices. All 79 finite domains and 38 Covered rows of the imported Leaf162 certificate are derived from actual normalization carries and raw list transitions. No separate model-row, narrowed-domain, or projected-row hypothesis remains. This supplies a local necessary restriction; it proves no global N76 exclusion, accepted assembly, returning junction, decimal Lychrel witness, or decision of the orbit of 196. The 44 recovered historical leaves are not an exhaustive N76 partition.
+For the fixed N76AssemblyMod11 construction, assume every seam Q t for t < 76 is of length 18 和 every original edge is accepted by mwedgeOK 10. Then Q27[17] = 5 implies Q30[16] <= 8 or Q30[17] <= 8, using zero-based raw pair-coefficient indices. All 79 finite domains 和 38 Covered rows of the imported Leaf162 certificate are derived from actual normalization carries 和 raw list transitions. No separate model-row, narrowed-domain, or projected-row hypothesis remains. This supplies a local necessary restriction; it proves no global N76 exclusion, accepted assembly, returning junction, decimal Lychrel witness, or decision of the orbit of 196. The 44 recovered historical leaves are not an exhaustive N76 partition.
 
 **Endpoint registry:** [lean/registry.d/N76PhysicalBridge.json](<../lean/registry.d/N76PhysicalBridge.json>). **Modules:** 21. **Endpoint registrations:** 13.
 
-**Root modules:** [P196.SeamPeriod76.PhysicalNormalizationBridge.SuffixConstraint](<../lean/P196/SeamPeriod76/PhysicalNormalizationBridge/SuffixConstraint.lean>).
+**Root modules:** [P196.N76PhysicalBridge.SuffixConstraint](<../lean/P196/N76PhysicalBridge/SuffixConstraint.lean>).
 
-**Sources named by the registry scope:** [reports/boundaries/seam-period-76/assembly-mod11-filters.md](<../reports/boundaries/seam-period-76/assembly-mod11-filters.md>), [results/boundaries/seam-period-76/assembly-mod11-filters.md](<../results/boundaries/seam-period-76/assembly-mod11-filters.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/N76PhysicalBridge.md](<../reports/N76PhysicalBridge.md>), [results/N76PhysicalBridge.md](<../results/N76PhysicalBridge.md>).
+
+**Sources named by the registry scope:** [reports/N76AssemblyMod11.md](<../reports/N76AssemblyMod11.md>), [results/N76AssemblyMod11.md](<../results/N76AssemblyMod11.md>). The scope still determines the covered subset.
 
 ## N76ResetCaps
 
@@ -2378,17 +2122,21 @@ For every canonical phase t:Fin76 and every finite middle word M bounded by18, e
 
 **Endpoint registry:** [lean/registry.d/N76ResetCaps.json](<../lean/registry.d/N76ResetCaps.json>). **Modules:** 5. **Endpoint registrations:** 14.
 
-**Root modules:** [P196.SeamPeriod76.ResetCaps.CapAcceptance](<../lean/P196/SeamPeriod76/ResetCaps/CapAcceptance.lean>), [P196.SeamPeriod76.ResetCaps.PhaseSix](<../lean/P196/SeamPeriod76/ResetCaps/PhaseSix.lean>).
+**Root modules:** [P196.N76ResetCaps.CapAcceptance](<../lean/P196/N76ResetCaps/CapAcceptance.lean>), [P196.N76ResetCaps.PhaseSix](<../lean/P196/N76ResetCaps/PhaseSix.lean>).
+
+**Result documentation:** [reports/N76ResetCaps.md](<../reports/N76ResetCaps.md>), [results/N76ResetCaps.md](<../results/N76ResetCaps.md>).
 
 ## N76ResetEntryLimits
 
-**registered-result** — Six original reset edges and exact phase6 entry limits
+**registered-result** — Six original reset edges 和 exact phase6 entry limits
 
-For bounded U the literal reset037 phase7 source [8,16]++((10::U)++[0,3,7])++[7] has six connected original checker edges7..12; U.length11 gives seven widths18. The parameterized source has the same edges for s<=9 under the actual condition s+norm10(10::U,1).exit<=9; the named s9 specialization uses that actual exit0. For every original phase6 target A++[s,3,7,7], the complete-window projection derives all source bounds and forces s>=9, excluding every s<=8 and literal reset037. For s9 the actual target-prefix exit norm10(A,0) is nonzero. Thus the exact conditional9 zero-prefix-exit source has no original phase6 predecessor, at any width. Exit1 suffix9 targets, other reset families, arbitrary seams and ordinary196 entry remain outside these exclusions. No phase13 acceptance, closed cycle, all-time decimal family, numerical verdict or196 conjecture decision is asserted.
+For bounded U the literal reset037 phase7 source [8,16]++((10::U)++[0,3,7])++[7] has six connected original checker edges7..12; U.length11 gives seven widths18. The parameterized source has the same edges for s<=9 under the actual condition s+norm10(10::U,1).exit<=9; the named s9 specialization uses that actual exit0. For every original phase6 target A++[s,3,7,7], the complete-window projection derives all source bounds 和 forces s>=9, excluding every s<=8 和 literal reset037. For s9 the actual target-prefix exit norm10(A,0) is nonzero. Thus the exact conditional9 zero-prefix-exit source has no original phase6 predecessor, at any width. Exit1 suffix9 targets, other reset families, arbitrary seams 和 ordinary196 entry remain outside these exclusions. No phase13 acceptance, closed cycle, all-time decimal family, numerical verdict or196 conjecture decision is asserted.
 
 **Endpoint registry:** [lean/registry.d/N76ResetEntryLimits.json](<../lean/registry.d/N76ResetEntryLimits.json>). **Modules:** 11. **Endpoint registrations:** 26.
 
-**Root modules:** [P196.SeamPeriod76.ResetEntryLimits.ResetSevenAssembly](<../lean/P196/SeamPeriod76/ResetEntryLimits/ResetSevenAssembly.lean>), [P196.SeamPeriod76.ResetEntryLimits.ResetVariableAssembly](<../lean/P196/SeamPeriod76/ResetEntryLimits/ResetVariableAssembly.lean>), [P196.SeamPeriod76.ResetEntryLimits.ActualAncestry](<../lean/P196/SeamPeriod76/ResetEntryLimits/ActualAncestry.lean>).
+**Root modules:** [P196.N76ResetEntryLimits.ResetSevenAssembly](<../lean/P196/N76ResetEntryLimits/ResetSevenAssembly.lean>), [P196.N76ResetEntryLimits.ResetVariableAssembly](<../lean/P196/N76ResetEntryLimits/ResetVariableAssembly.lean>), [P196.N76ResetEntryLimits.ActualAncestry](<../lean/P196/N76ResetEntryLimits/ActualAncestry.lean>).
+
+**Result documentation:** [reports/N76ResetEntryLimits.md](<../reports/N76ResetEntryLimits.md>), [results/N76ResetEntryLimits.md](<../results/N76ResetEntryLimits.md>).
 
 ## N76SevenEdgeLimit
 
@@ -2398,7 +2146,9 @@ For every bounded finite U, exact chainWord at phases5 through12 supplies seven 
 
 **Endpoint registry:** [lean/registry.d/N76SevenEdgeLimit.json](<../lean/registry.d/N76SevenEdgeLimit.json>). **Modules:** 8. **Endpoint registrations:** 18.
 
-**Root modules:** [P196.SeamPeriod76.SevenEdgeLimit.SevenEdges](<../lean/P196/SeamPeriod76/SevenEdgeLimit/SevenEdges.lean>).
+**Root modules:** [P196.N76SevenEdgeLimit.SevenEdges](<../lean/P196/N76SevenEdgeLimit/SevenEdges.lean>).
+
+**Result documentation:** [reports/N76SevenEdgeLimit.md](<../reports/N76SevenEdgeLimit.md>), [results/N76SevenEdgeLimit.md](<../results/N76SevenEdgeLimit.md>).
 
 ## N76TailFiveChain
 
@@ -2408,7 +2158,9 @@ For every bounded finite middle M, repairedSource M=[7,18]++M++[1,4] has four co
 
 **Endpoint registry:** [lean/registry.d/N76TailFiveChain.json](<../lean/registry.d/N76TailFiveChain.json>). **Modules:** 3. **Endpoint registrations:** 10.
 
-**Root modules:** [P196.SeamPeriod76.TerminalFiveFourEdgeChain.PhaseSixTail](<../lean/P196/SeamPeriod76/TerminalFiveFourEdgeChain/PhaseSixTail.lean>).
+**Root modules:** [P196.N76TailFiveChain.PhaseSixTail](<../lean/P196/N76TailFiveChain/PhaseSixTail.lean>).
+
+**Result documentation:** [reports/N76TailFiveChain.md](<../reports/N76TailFiveChain.md>), [results/N76TailFiveChain.md](<../results/N76TailFiveChain.md>).
 
 ## N76TenEdgeChain
 
@@ -2418,7 +2170,9 @@ For every bounded finite V, chainWord supplies ten connected original decimal lo
 
 **Endpoint registry:** [lean/registry.d/N76TenEdgeChain.json](<../lean/registry.d/N76TenEdgeChain.json>). **Modules:** 16. **Endpoint registrations:** 34.
 
-**Root modules:** [P196.SeamPeriod76.TerminalFiveTenEdgeChain.TenEdges](<../lean/P196/SeamPeriod76/TerminalFiveTenEdgeChain/TenEdges.lean>).
+**Root modules:** [P196.N76TenEdgeChain.TenEdges](<../lean/P196/N76TenEdgeChain/TenEdges.lean>).
+
+**Result documentation:** [reports/N76TenEdgeChain.md](<../reports/N76TenEdgeChain.md>), [results/N76TenEdgeChain.md](<../results/N76TenEdgeChain.md>).
 
 ## N76TenEdgeLimit
 
@@ -2428,9 +2182,11 @@ For every bounded finite B, the exact positive source[8,16]++((10::B)++[3,9,10,4
 
 **Endpoint registry:** [lean/registry.d/N76TenEdgeLimit.json](<../lean/registry.d/N76TenEdgeLimit.json>). **Modules:** 4. **Endpoint registrations:** 9.
 
-**Root modules:** [P196.SeamPeriod76.TenEdgeLimit.LeadingTenBarrier](<../lean/P196/SeamPeriod76/TenEdgeLimit/LeadingTenBarrier.lean>).
+**Root modules:** [P196.N76TenEdgeLimit.LeadingTenBarrier](<../lean/P196/N76TenEdgeLimit/LeadingTenBarrier.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md](<../calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md>), [reports/boundaries/seam-period-76/forward-chains/terminal-five-ten-edge-chain.md](<../reports/boundaries/seam-period-76/forward-chains/terminal-five-ten-edge-chain.md>), [results/boundaries/seam-period-76/forward-chains/terminal-five-ten-edge-chain.md](<../results/boundaries/seam-period-76/forward-chains/terminal-five-ten-edge-chain.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/N76TenEdgeLimit.md](<../reports/N76TenEdgeLimit.md>), [results/N76TenEdgeLimit.md](<../results/N76TenEdgeLimit.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>), [reports/N76TenEdgeChain.md](<../reports/N76TenEdgeChain.md>), [results/N76TenEdgeChain.md](<../results/N76TenEdgeChain.md>). The scope still determines the covered subset.
 
 ## N76TerminalFiveEntry
 
@@ -2440,7 +2196,9 @@ For every bounded finite V, resetCore(V)=10::V++[0,0] supplies original phase5 p
 
 **Endpoint registry:** [lean/registry.d/N76TerminalFiveEntry.json](<../lean/registry.d/N76TerminalFiveEntry.json>). **Modules:** 3. **Endpoint registrations:** 10.
 
-**Root modules:** [P196.SeamPeriod76.TerminalFiveEntry.TerminalFivePorts](<../lean/P196/SeamPeriod76/TerminalFiveEntry/TerminalFivePorts.lean>).
+**Root modules:** [P196.N76TerminalFiveEntry.TerminalFivePorts](<../lean/P196/N76TerminalFiveEntry/TerminalFivePorts.lean>).
+
+**Result documentation:** [reports/N76TerminalFiveEntry.md](<../reports/N76TerminalFiveEntry.md>), [results/N76TerminalFiveEntry.md](<../results/N76TerminalFiveEntry.md>).
 
 ## N76TerminalFourChain
 
@@ -2450,19 +2208,23 @@ For every bounded W, the explicit reset[9,3,10]++W++[0,0,11] gives original5/6 e
 
 **Endpoint registry:** [lean/registry.d/N76TerminalFourChain.json](<../lean/registry.d/N76TerminalFourChain.json>). **Modules:** 7. **Endpoint registrations:** 15.
 
-**Root modules:** [P196.SeamPeriod76.TerminalFourChain.TerminalFourSeventeenAssembly](<../lean/P196/SeamPeriod76/TerminalFourChain/TerminalFourSeventeenAssembly.lean>).
+**Root modules:** [P196.N76TerminalFourChain.TerminalFourSeventeenAssembly](<../lean/P196/N76TerminalFourChain/TerminalFourSeventeenAssembly.lean>).
+
+**Result documentation:** [reports/N76TerminalFourChain.md](<../reports/N76TerminalFourChain.md>), [results/N76TerminalFourChain.md](<../results/N76TerminalFourChain.md>).
 
 ## N76WidthFourExclusion
 
 **registered-result** — Original N76 width-four seam exclusion in seven edges
 
-For the fixed decimal rec0/U20/V3 N76 displacement10 fixture, no family Q of natural-coefficient seams with (Q 0).length=4 can satisfy the seven original mwedgeOK 10 localEdge acceptances at phases0..6. Only initial width4 and those actual acceptances are assumed: coefficient bounds and later widths are derived. Consequently no width4 family satisfies the first76 original cyclic edge acceptances. The checked execution is equivalent to the original guarded successor; all 19^4=130321 ordered initial seams are covered, using the existing V3JunctionTail terminal classification at the exactly matched phase0 boundary. This excludes only that fixed initial alignment and width. It does not exclude other widths, construct a returning family, prove decimal Lychrel existence, or decide the orbit of196.
+For the fixed decimal rec0/U20/V3 N76 displacement10 fixture, no family Q of natural-coefficient seams with (Q 0).length=4 can satisfy the seven original mwedgeOK 10 localEdge acceptances at phases0..6. Only initial width4 和 those actual acceptances are assumed: coefficient bounds 和 later widths are derived. Consequently no width4 family satisfies the first76 original cyclic edge acceptances. The checked execution is equivalent to the original guarded successor; all 19^4=130321 ordered initial seams are covered, using the existing V3JunctionTail terminal classification at the exactly matched phase0 boundary. This excludes only that fixed initial alignment 和 width. It does not exclude other widths, construct a returning family, prove decimal Lychrel existence, or decide the orbit of196.
 
 **Endpoint registry:** [lean/registry.d/N76WidthFourExclusion.json](<../lean/registry.d/N76WidthFourExclusion.json>). **Modules:** 23. **Endpoint registrations:** 30.
 
-**Root modules:** [P196.SeamPeriod76.WidthFourExclusion.WidthFourExclusion](<../lean/P196/SeamPeriod76/WidthFourExclusion/WidthFourExclusion.lean>).
+**Root modules:** [P196.N76WidthFourExclusion.WidthFourExclusion](<../lean/P196/N76WidthFourExclusion/WidthFourExclusion.lean>).
 
-**Sources named by the registry scope:** [reports/bands/three-cell-junctions/right-boundary-dynamics.md](<../reports/bands/three-cell-junctions/right-boundary-dynamics.md>), [results/bands/three-cell-junctions/right-boundary-dynamics.md](<../results/bands/three-cell-junctions/right-boundary-dynamics.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/N76WidthFourExclusion.md](<../reports/N76WidthFourExclusion.md>), [results/N76WidthFourExclusion.md](<../results/N76WidthFourExclusion.md>).
+
+**Sources named by the registry scope:** [reports/V3JunctionTail.md](<../reports/V3JunctionTail.md>), [results/V3JunctionTail.md](<../results/V3JunctionTail.md>). The scope still determines the covered subset.
 
 ## NativeCNFClauseCompleteness
 
@@ -2494,7 +2256,7 @@ Every original DFA has an exact semantic assignment to the canonical19-symbol/11
 
 **Root modules:** [P196.FoldedDFAMonitor.NativeEncodingCompleteness.SafetyWitness](<../lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/SafetyWitness.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md](<../calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
 
 ## NativeVendorClosureCompleteness
 
@@ -2516,187 +2278,7 @@ Proves general soundness (any base b >= 2) of the two-level absorbing-band forma
 
 **Root modules:** [P196.NestedBand.Base9Control](<../lean/P196/NestedBand/Base9Control.lean>), [P196.NestedBand.WireNoGo](<../lean/P196/NestedBand/WireNoGo.lean>).
 
-## NeutralNineCompatibleFourSpacer
-
-**registered-result** — Actual compatible LEFT/RIGHT exclusion of all head-four spacer lengths
-
-One endpoint derives the required suffix alternatives from the original LEFT caps and actual compatible RIGHT return, then excludes every root 4 :: replicate m 9 ++ [d,u,4]. The exact actual LEFT carry must equal fixedCarry 0 at all 228 edges. No independent RIGHT carry, 76-row identification, arbitrary-carry exclusion, positive witness, seed196 entry or P196 verdict is asserted.
-
-**Endpoint registry:** [lean/registry.d/NeutralNineCompatibleFourSpacer.json](<../lean/registry.d/NeutralNineCompatibleFourSpacer.json>). **Modules:** 1. **Endpoint registrations:** 1.
-
-**Root modules:** [P196.NeutralNineCap.CompatibleFourSpacerObstruction](<../lean/P196/NeutralNineCap/CompatibleFourSpacerObstruction.lean>).
-
-## NeutralNineCompatibleHead18Pairs
-
-**registered-result** — Compatible neutral caps inherit original head18 second16 or18
-
-At each independent root0,76,152, LeftCaps228 P with a nonempty ReturningNeutralRightCap under the SAME actual leftCarry implies that a LEFT prefix[18,b] has b=16 or18. Exact archived First228 restrictions are restored as dependencies; only these two typed compatibility endpoints are new.
-
-**Endpoint registry:** [lean/registry.d/NeutralNineCompatibleHead18Pairs.json](<../lean/registry.d/NeutralNineCompatibleHead18Pairs.json>). **Modules:** 31. **Endpoint registrations:** 2.
-
-**Root modules:** [P196.NeutralNineCap.CompatibleHead18Pairs](<../lean/P196/NeutralNineCap/CompatibleHead18Pairs.lean>).
-
-## NeutralNineCompatiblePair17413
-
-**registered-result** — Compatible neutral pair and original whole17413 exclusion
-
-One new thin consumer of accepted same-carry neutral gluing and original First228 exclusion. Nine exact accepted prerequisite modules are recovered without source changes. RIGHT rows are explicitly nonempty. No isolated LEFT-cap or global head17 exclusion, no cap construction, no new finite enumeration.
-
-**Endpoint registry:** [lean/registry.d/NeutralNineCompatiblePair17413.json](<../lean/registry.d/NeutralNineCompatiblePair17413.json>). **Modules:** 10. **Endpoint registrations:** 4.
-
-**Root modules:** [P196.NeutralNineCap.CompatiblePair17413](<../lean/P196/NeutralNineCap/CompatiblePair17413.lean>).
-
-## NeutralNineCompatibleRightRootThird
-
-**registered-result** — Compatible returning RIGHT three-cell root suffix
-
-LeftCaps228 P and ReturningNeutralRightCap for the same actual leftCarry(P t,t), with all original228 rows and227->0. At each independent0/76/152 root, RIGHT=A++[d,u,4], u1/10 and d1/3/5/10/12/14; arbitrary preceding RIGHT cells. Constant width gives free RIGHT width>=3 at every t<228. No explicit width/nonempty/fixed-carry premise, isolated RIGHT claim, converse or P196 verdict.
-
-**Endpoint registry:** [lean/registry.d/NeutralNineCompatibleRightRootThird.json](<../lean/registry.d/NeutralNineCompatibleRightRootThird.json>). **Modules:** 1. **Endpoint registrations:** 2.
-
-**Root modules:** [P196.NeutralNineCap.CompatibleRightRootThird](<../lean/P196/NeutralNineCap/CompatibleRightRootThird.lean>).
-
-## NeutralNineFixedCarryFiveSevenOptions
-
-**registered-result** — Necessary actual second-cell choices for fixed-carry heads five and seven
-
-One new module and two endpoints. Under exact fixedCarry 0 full ReturningNeutralRightCap, root 5 :: u :: T forces u in [8,17], and root 7 :: u :: T forces u in [2,11]. Every quotient uses the same actual reverse-rest carry, and the remaining tail is arbitrary. These are necessary choices only; no existence of any choice, root enumeration, offset-two counterpart, returned tail, compatible-LEFT consumer, lap rotation or P196 verdict is asserted.
-
-**Endpoint registry:** [lean/registry.d/NeutralNineFixedCarryFiveSevenOptions.json](<../lean/registry.d/NeutralNineFixedCarryFiveSevenOptions.json>). **Modules:** 1. **Endpoint registrations:** 2.
-
-**Root modules:** [P196.NeutralNineCap.FixedCarryFiveSevenOptions](<../lean/P196/NeutralNineCap/FixedCarryFiveSevenOptions.lean>).
-
-## NeutralNineFixedCarryFiveSevenPairs
-
-**registered-result** — Actual second-cell exclusions for fixed-carry heads five and seven
-
-One new module and two endpoints. Exact fixedCarry 0 full ReturningNeutralRightCap is retained. Roots 5 :: 9 :: T and 7 :: 9 :: T are excluded for arbitrary finite T by the accepted head trajectory and same-row second-cell equations. No root evaluation, returned tail, arbitrary-carry claim, compatible-LEFT consumer, lap rotation or seed196 entry is included.
-
-**Endpoint registry:** [lean/registry.d/NeutralNineFixedCarryFiveSevenPairs.json](<../lean/registry.d/NeutralNineFixedCarryFiveSevenPairs.json>). **Modules:** 1. **Endpoint registrations:** 2.
-
-**Root modules:** [P196.NeutralNineCap.FixedCarryFiveSevenPairs](<../lean/P196/NeutralNineCap/FixedCarryFiveSevenPairs.lean>).
-
-## NeutralNineFixedCarryFourSecond
-
-**registered-result** — Head-four actual second-cell and reverse-exit constraints
-
-Full original fixedCarry0 return; arbitrary tail; head4 forces second9 and original reverse-rest exit1. No returned peeled tail, arbitrary-carry claim, or P196 verdict.
-
-**Endpoint registry:** [lean/registry.d/NeutralNineFixedCarryFourSecond.json](<../lean/registry.d/NeutralNineFixedCarryFourSecond.json>). **Modules:** 1. **Endpoint registrations:** 2.
-
-**Root modules:** [P196.NeutralNineCap.FixedCarryFourSecond](<../lean/P196/NeutralNineCap/FixedCarryFourSecond.lean>).
-
-## NeutralNineFourSpacerLap
-
-**registered-result** — All three original compatible lap roots exclude the head-four spacer family
-
-Rotate every one of the original228 edges together with the actual carry stream, then use fixedCarry0 invariance to apply the accepted all-length spacer obstruction at each independent root0/76/152. The LEFTcaps supply the suffix restrictions at the same indexed root. No lap-row equality, shortened cycle, arbitrary-carry family exclusion, positive return witness or P196 verdict is asserted.
-
-**Endpoint registry:** [lean/registry.d/NeutralNineFourSpacerLap.json](<../lean/registry.d/NeutralNineFourSpacerLap.json>). **Modules:** 1. **Endpoint registrations:** 3.
-
-**Root modules:** [P196.NeutralNineCap.FourSpacerLapObstruction](<../lean/P196/NeutralNineCap/FourSpacerLapObstruction.lean>).
-
-## NeutralNineFourSpacerOpening
-
-**registered-result** — Same-row opening obstruction for the head-four spacer family
-
-One new module with two endpoints. Under the exact original ReturningNeutralRightCap with fixedCarry 0, a root 4 :: 9 :: T forces the actual reverse-rest exit to equal one. For every positive spacer length, the four-spacer charge alternatives then reduce to (d,u)=(12,10) or (14,1). All actual rows, the same reverse-rest carry, all 228 edges and genuine closure remain premises. No return witness, root enumeration, width bound, exact196 entry or P196 verdict is asserted. The module and its new FourSpacerReturn dependency require successful compilation and fresh replay before acceptance.
-
-**Endpoint registry:** [lean/registry.d/NeutralNineFourSpacerOpening.json](<../lean/registry.d/NeutralNineFourSpacerOpening.json>). **Modules:** 1. **Endpoint registrations:** 2.
-
-**Root modules:** [P196.NeutralNineCap.FixedCarryFourSpacerOpening](<../lean/P196/NeutralNineCap/FixedCarryFourSpacerOpening.lean>).
-
-## NeutralNineFourSpacerReturn
-
-**registered-result** — Necessary charge and suffix choices for a four-spacer returning RIGHT root
-
-One new module at arbitrary spacer length. The exact alternating charge of 4 :: replicate m 9 ++ [d,u,4], the existing modulo-eleven charge table and explicit suffix alternatives force odd m and four necessary (d,u) pairs. The returning endpoint applies independently at roots 0, 76 and 152. The compatible endpoint retains all actual LEFT rows and their same transmitted carry, the complete 228 RIGHT edges and genuine 227-to-0 closure. No return witness, finite root census, exact196 entry or P196 verdict is asserted.
-
-**Endpoint registry:** [lean/registry.d/NeutralNineFourSpacerReturn.json](<../lean/registry.d/NeutralNineFourSpacerReturn.json>). **Modules:** 1. **Endpoint registrations:** 4.
-
-**Root modules:** [P196.NeutralNineCap.FourSpacerReturn](<../lean/P196/NeutralNineCap/FourSpacerReturn.lean>).
-
-**Sources named by the registry scope:** [calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md](<../calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md>). The scope still determines the covered subset.
-
-## NeutralNineFourSpacerStepTwo
-
-**registered-result** — Exact symbolic first-two-edge reduction of the four-spacer suffix family
-
-One new module with two endpoints. The unchanged original fixedCarry 0 return forces d=14,u=1 for every positive spacer length in the explicit six-d/two-u family, and forces actual row two to be replicate (m+2) 9 ++ [12,10]. Complete phase-zero/one windows retain their original target borders and phase-two opposition; no finite root set is evaluated and no returned peeled tail is assumed. All actual 228 edges and closure remain in the return premise.
-
-**Endpoint registry:** [lean/registry.d/NeutralNineFourSpacerStepTwo.json](<../lean/registry.d/NeutralNineFourSpacerStepTwo.json>). **Modules:** 1. **Endpoint registrations:** 2.
-
-**Root modules:** [P196.NeutralNineCap.FixedCarryFourSpacerStepTwo](<../lean/P196/NeutralNineCap/FixedCarryFourSpacerStepTwo.lean>).
-
-## NeutralNineFourSpacerTerminal
-
-**registered-result** — Original phase-four exterior exclusion of the complete four-spacer family
-
-One new module with two endpoints. Under the exact fixedCarry 0 stream, no root 4 :: replicate m 9 ++ [d,u,4] returns, for arbitrary m and the explicit six d/two u alternatives. Existing charge handles zero/even lengths. Symbolic full phase-two/three windows propagate the surviving suffix, and the exact original phase-four exterior emits12 against required5. Both collars and both normalization carries are retained; no finite root census, complement symmetry, returned peeled tail, arbitrary-carry exclusion, seed196 entry or P196 verdict is asserted.
-
-**Endpoint registry:** [lean/registry.d/NeutralNineFourSpacerTerminal.json](<../lean/registry.d/NeutralNineFourSpacerTerminal.json>). **Modules:** 1. **Endpoint registrations:** 2.
-
-**Root modules:** [P196.NeutralNineCap.FixedCarryFourSpacerTerminal](<../lean/P196/NeutralNineCap/FixedCarryFourSpacerTerminal.lean>).
-
-## NeutralNineRightAutomaticWidth
-
-**registered-result** — Actual neutral RIGHT automatic width and nonemptiness
-
-ReturningNeutralRightCap with arbitrary actual C forces constant positive free width, all nonempty rows, actual reverse-carry opposition and the existing charge law. No cap existence or width-six exclusion.
-
-**Endpoint registry:** [lean/registry.d/NeutralNineRightAutomaticWidth.json](<../lean/registry.d/NeutralNineRightAutomaticWidth.json>). **Modules:** 1. **Endpoint registrations:** 7.
-
-**Root modules:** [P196.NeutralNineCap.AutomaticWidth](<../lean/P196/NeutralNineCap/AutomaticWidth.lean>).
-
-## NeutralRightConstructiveConverse
-
-**registered-result** — Exact prescribed neutral RIGHT converse and positive seven-cell certificate interface
-
-Two new modules: the exact constructive converse and its positive seven-cell checkRoot interface; five exact archived structural dependency restorations. All 228 physical edges, endpoint closure and each actual prescribed inlet remain required. The finite physical query is not invoked by this gate; no positive root or First228 witness is asserted.
-
-**Endpoint registry:** [lean/registry.d/NeutralRightConstructiveConverse.json](<../lean/registry.d/NeutralRightConstructiveConverse.json>). **Modules:** 7. **Endpoint registrations:** 28.
-
-**Root modules:** [P196.NeutralNineCap.RootTenGate](<../lean/P196/NeutralNineCap/RootTenGate.lean>), [P196.NeutralNineCap.SparseCharge](<../lean/P196/NeutralNineCap/SparseCharge.lean>), [P196.NeutralNineCap.SparseFour](<../lean/P196/NeutralNineCap/SparseFour.lean>), [P196.NeutralNineRightFiniteSearch.Core](<../lean/P196/NeutralNineRightFiniteSearch/Core.lean>), [P196.NeutralNineRightWidthFour.Core](<../lean/P196/NeutralNineRightWidthFour/Core.lean>), [P196.NeutralNineRightFiniteSearch.Converse](<../lean/P196/NeutralNineRightFiniteSearch/Converse.lean>), [P196.NeutralNineRightWidthSevenConstruction.RootCheck](<../lean/P196/NeutralNineRightWidthSevenConstruction/RootCheck.lean>).
-
-## NeutralRightFixedCarryHead
-
-**registered-result** — Necessary free RIGHT root heads for the two prescribed returning carry streams
-
-One new arbitrary-width module. A returning neutral RIGHT cap for fixedCarry 0 or fixedCarry 2 has the stated necessary first-cell alternatives. Every actual row and carry is retained, with all 228 edges and genuine 227-to-0 closure inherited from ReturningNeutralRightCap. No root census, excluded finite block, cap witness or exact196 entry is asserted.
-
-**Endpoint registry:** [lean/registry.d/NeutralRightFixedCarryHead.json](<../lean/registry.d/NeutralRightFixedCarryHead.json>). **Modules:** 1. **Endpoint registrations:** 5.
-
-**Root modules:** [P196.NeutralNineCap.FixedCarryHead](<../lean/P196/NeutralNineCap/FixedCarryHead.lean>).
-
-## NeutralRightFixedCarryOpening
-
-**registered-result** — Necessary second cells and first eight actual RIGHT heads for two prescribed carry streams
-
-The second-cell theorem uses actual rows0 through4 under Q0=9::x::T. The opening trace retains heads0 through7 and the full moving phase7. Both retain ReturningNeutralRightCap, all228 independent rows, SAME prescribed carry and227-to0 closure. No peeled full return, persistent first-defect position, root census, compatible witness or exact196 entry is claimed.
-
-**Endpoint registry:** [lean/registry.d/NeutralRightFixedCarryOpening.json](<../lean/registry.d/NeutralRightFixedCarryOpening.json>). **Modules:** 2. **Endpoint registrations:** 10.
-
-**Root modules:** [P196.NeutralNineCap.FixedCarrySecond](<../lean/P196/NeutralNineCap/FixedCarrySecond.lean>), [P196.NeutralNineCap.FixedCarryOpeningTrace](<../lean/P196/NeutralNineCap/FixedCarryOpeningTrace.lean>).
-
-## NeutralRightWidthSevenBlocks01
-
-**registered-result** — Exact RIGHT7 blocks 9,9 and 9,8 with shared certificate and prefix interfaces
-
-Four new modules only. Two exact completed leading-pair blocks receive separate literal kernel obligations; the same full 228-edge check, signed alternating charge and prescribed offsets 0/2 are retained. Generic BlockCheck and symbolic PrefixScope are compiled once. No other leading pair, arbitrary carry function, positive cap or First228 witness is asserted.
-
-**Endpoint registry:** [lean/registry.d/NeutralRightWidthSevenBlocks01.json](<../lean/registry.d/NeutralRightWidthSevenBlocks01.json>). **Modules:** 4. **Endpoint registrations:** 16.
-
-**Root modules:** [P196.NeutralNineRightWidthSevenConstruction.BlockCheck](<../lean/P196/NeutralNineRightWidthSevenConstruction/BlockCheck.lean>), [P196.NeutralNineRightWidthSevenConstruction.PrefixScope](<../lean/P196/NeutralNineRightWidthSevenConstruction/PrefixScope.lean>), [P196.NeutralNineRightWidthSevenConstruction.Block99](<../lean/P196/NeutralNineRightWidthSevenConstruction/Block99.lean>), [P196.NeutralNineRightWidthSevenConstruction.Block98](<../lean/P196/NeutralNineRightWidthSevenConstruction/Block98.lean>).
-
-## NeutralRightWidthSevenHeadFour
-
-**registered-result** — Four exact width-seven head-four construction checks
-
-Only the four literal roots [4,9,9,9,1,10,4], [4,9,9,9,3,1,4], [4,9,9,9,12,10,4], and [4,9,9,9,14,1,4], under fixedCarry 0, are queried. Each original RootCertificate includes all 228 physical edges, exact final root equality, and every prescribed inlet. No other width or carry stream, and no First228 witness or resolution of P196, is asserted.
-
-**Endpoint registry:** [lean/registry.d/NeutralRightWidthSevenHeadFour.json](<../lean/registry.d/NeutralRightWidthSevenHeadFour.json>). **Modules:** 1. **Endpoint registrations:** 7.
-
-**Root modules:** [P196.NeutralNineRightWidthSevenConstruction.HeadFour](<../lean/P196/NeutralNineRightWidthSevenConstruction/HeadFour.lean>).
+**Result documentation:** [reports/NestedBand.md](<../reports/NestedBand.md>), [results/NestedBand.md](<../results/NestedBand.md>).
 
 ## OddPredecessorTargetCensus
 
@@ -2758,7 +2340,7 @@ For every positive exponent e and every natural t, exactly gcd(e,6) distinct res
 
 **Root modules:** [P196.OrbitPowerResidues.Main](<../lean/P196/OrbitPowerResidues/Main.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md](<../calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
 
 ## OrdinaryExteriorHistories
 
@@ -2790,66 +2372,6 @@ The executable list allBelow N contains exactly once every target Y below the ex
 
 **Root modules:** [P196.OrdinaryImageSparsity.Integration](<../lean/P196/OrdinaryImageSparsity/Integration.lean>).
 
-## OriginalCompatibleCountFlux
-
-**registered-result** — Quantitative aggregate carry-count constraints for actual First228 and compatible caps
-
-Conditional exact adjacent-lap flux and width bounds, including explicit seed196-entry consequences. Both actual normalization totals and the same transmitted carry are retained. No terminal-carry-to-count-equality implication or First228 existence claim.
-
-**Endpoint registry:** [lean/registry.d/OriginalCompatibleCountFlux.json](<../lean/registry.d/OriginalCompatibleCountFlux.json>). **Modules:** 2. **Endpoint registrations:** 13.
-
-**Root modules:** [P196.ThreeLapSeamCycles.CarryHistory.CountFlux](<../lean/P196/ThreeLapSeamCycles/CarryHistory/CountFlux.lean>), [P196.NeutralNineCap.CompatibleCountFlux](<../lean/P196/NeutralNineCap/CompatibleCountFlux.lean>).
-
-## OriginalHead17Complementary
-
-**registered-result** — Original no-prefix1715 and even-second third-cell necessities
-
-Original First228 only: exclude [17,15] and derive w=9 or2*v+5<=w for root[17,2*v,w],3<=v<=6. Arbitrary finite tails, original closing pair and independent roots retained.
-
-**Endpoint registry:** [lean/registry.d/OriginalHead17Complementary.json](<../lean/registry.d/OriginalHead17Complementary.json>). **Modules:** 2. **Endpoint registrations:** 6.
-
-**Root modules:** [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Head17.NoPrefix1715](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Head17/NoPrefix1715.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Head17.EvenSecondThird](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Head17/EvenSecondThird.lean>).
-
-## OriginalHead17Necessities
-
-**registered-result** — Original First228 head17 second and third coefficient necessities
-
-Same original incoming74/75 pair at independent roots0/76/152; root17 has second<=15; second3/5/7 has third<=10/12/14. Arbitrary finite tails/width and actual carries; no isolated LEFT-cap exclusion.
-
-**Endpoint registry:** [lean/registry.d/OriginalHead17Necessities.json](<../lean/registry.d/OriginalHead17Necessities.json>). **Modules:** 2. **Endpoint registrations:** 7.
-
-**Root modules:** [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Head17.Second](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Head17/Second.lean>), [P196.ThreeLapSeamCycles.ClosingRootPrefixes.Head17.OddSecondThird](<../lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Head17/OddSecondThird.lean>).
-
-## OriginalRootFourthLast
-
-**registered-result** — Original First228 coupled fourth-last root necessity
-
-Original First228 at each independent k:Fin3, with explicit root length at least four and arbitrary finite earlier A. Root=A++[e,d,u,4], u in {1,10}, FourthLastAllowed e d. SAME closing75 and outgoing0..4, actual coupled carries. Fourth-last9 permits only third-last3/5/10. No existence, converse, isolated LEFT or arbitrary-width collar exclusion is claimed.
-
-**Endpoint registry:** [lean/registry.d/OriginalRootFourthLast.json](<../lean/registry.d/OriginalRootFourthLast.json>). **Modules:** 1. **Endpoint registrations:** 3.
-
-**Root modules:** [P196.ThreeLapSeamCycles.ClosingRootSuffixes.RootSuffixFourth](<../lean/P196/ThreeLapSeamCycles/ClosingRootSuffixes/RootSuffixFourth.lean>).
-
-## OriginalRootSuffix
-
-**registered-result** — Original First228 root suffix necessity
-
-Original First228: each independent root of length at least two ends in [1,4] or [10,4]. SAME original closing phase75 and outgoing phases0,1,2; arbitrary remaining coefficients and actual carries. Prefix[17,14] supplies the length premise. No isolated LEFT converse or P196 verdict.
-
-**Endpoint registry:** [lean/registry.d/OriginalRootSuffix.json](<../lean/registry.d/OriginalRootSuffix.json>). **Modules:** 1. **Endpoint registrations:** 3.
-
-**Root modules:** [P196.ThreeLapSeamCycles.ClosingRootSuffixes.RootSuffix](<../lean/P196/ThreeLapSeamCycles/ClosingRootSuffixes/RootSuffix.lean>).
-
-## OriginalRootThirdLast
-
-**registered-result** — Original First228 third-last root coefficient necessity
-
-Original First228, arbitrary independent k : Fin 3 and explicit root length at least three: root = A ++ [d,u,4], u in {1,10}, d in {1,3,5,10,12,14}. SAME closing phase75 and outgoing phases0..4, actual correlated carries and arbitrary finite earlier A. No cap sufficiency, isolated LEFT claim, width census or P196 verdict.
-
-**Endpoint registry:** [lean/registry.d/OriginalRootThirdLast.json](<../lean/registry.d/OriginalRootThirdLast.json>). **Modules:** 1. **Endpoint registrations:** 2.
-
-**Root modules:** [P196.ThreeLapSeamCycles.ClosingRootSuffixes.RootSuffixThird](<../lean/P196/ThreeLapSeamCycles/ClosingRootSuffixes/RootSuffixThird.lean>).
-
 ## OriginalStreamSuccessor
 
 **registered-result** — Exact exterior successor decoding and future coalescence from original streams
@@ -2859,26 +2381,6 @@ An explicit total executable function of a cutoff and two finite lists reconstru
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 54. **Endpoint registrations:** 8.
 
 **Root modules:** [P196.OriginalStreamSuccessor.Controls](<../lean/P196/OriginalStreamSuccessor/Controls.lean>).
-
-## OriginalThreeLapCarryHistory
-
-**registered-result** — Original First228 full-history window coalescence and three-lap separation
-
-Actual arbitrary-width First228; SAME two full carry histories, arbitrary10-edge windows and true228return. Conditional whole-lap collapse or every-window separation; no terminal-carry periodicity substitution, construction, impossibility or P196 verdict.
-
-**Endpoint registry:** [lean/registry.d/OriginalThreeLapCarryHistory.json](<../lean/registry.d/OriginalThreeLapCarryHistory.json>). **Modules:** 1. **Endpoint registrations:** 9.
-
-**Root modules:** [P196.ThreeLapSeamCycles.CarryHistory.ThreeLap](<../lean/P196/ThreeLapSeamCycles/CarryHistory/ThreeLap.lean>).
-
-## OriginalWidthFiveSuffix
-
-**registered-result** — Original First228 width-five root exclusion by complete literal steps
-
-Original First228 at all three independent roots. Accepted head and suffix necessities cover all684 five-cell words; the new finite certificate checks complete original literal Accept with both borders. No isolated cap exclusion, witness or P196 verdict.
-
-**Endpoint registry:** [lean/registry.d/OriginalWidthFiveSuffix.json](<../lean/registry.d/OriginalWidthFiveSuffix.json>). **Modules:** 1. **Endpoint registrations:** 4.
-
-**Root modules:** [P196.ThreeLapSeamCycles.WidthFiveSuffix.WidthFive](<../lean/P196/ThreeLapSeamCycles/WidthFiveSuffix/WidthFive.lean>).
 
 ## P8ReturnReachability
 
@@ -2890,6 +2392,8 @@ Complete literal rec0 returns fix the ordinary seed modulo 9. Return times nonze
 
 **Root modules:** [P196.P8ReturnReachability.Check](<../lean/P196/P8ReturnReachability/Check.lean>), [P196.P8ReturnReachability.Reentry](<../lean/P196/P8ReturnReachability/Reentry.lean>), [P196.P8ReturnReachability.Charge](<../lean/P196/P8ReturnReachability/Charge.lean>).
 
+**Result documentation:** [reports/P8ReturnReachability.md](<../reports/P8ReturnReachability.md>).
+
 ## P8SharpShield
 
 **registered-result** — Exact two-inlet rec0 shield and sharp 160-step raw-return equivalence
@@ -2900,7 +2404,9 @@ Formalizes the previously paper-only protected-prefix argument using actual cano
 
 **Root modules:** [P196.P8SharpShield.Shield160](<../lean/P196/P8SharpShield/Shield160.lean>).
 
-**Sources named by the registry scope:** [reports/periodic/period-eight/universal-insertion-and-return-criterion.md](<../reports/periodic/period-eight/universal-insertion-and-return-criterion.md>), [results/periodic/period-eight/universal-insertion-and-return-criterion.md](<../results/periodic/period-eight/universal-insertion-and-return-criterion.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/P8SharpShield.md](<../reports/P8SharpShield.md>), [results/P8SharpShield.md](<../results/P8SharpShield.md>).
+
+**Sources named by the registry scope:** [reports/P8UniversalPump.md](<../reports/P8UniversalPump.md>), [results/P8UniversalPump.md](<../results/P8UniversalPump.md>). The scope still determines the covered subset.
 
 ## P8SharpShield240
 
@@ -2912,6 +2418,8 @@ For every bounded finite centre, including empty or nonsymmetric centres, the ac
 
 **Root modules:** [P196.P8SharpShield240.Shield240](<../lean/P196/P8SharpShield240/Shield240.lean>).
 
+**Result documentation:** [reports/P8SharpShield240.md](<../reports/P8SharpShield240.md>).
+
 ## P8UniversalPump
 
 **registered-result** — Exact rec0 arbitrary-centre insertion and single-reference all-time lift
@@ -2922,7 +2430,9 @@ Formalizes the previously paper-only AgentN10UniversalPumpLemma for the existing
 
 **Root modules:** [P196.P8UniversalPump.Main](<../lean/P196/P8UniversalPump/Main.lean>).
 
-**Sources named by the registry scope:** [reports/bands/guarded-shells/universal-pump-lemma.md](<../reports/bands/guarded-shells/universal-pump-lemma.md>), [results/bands/guarded-shells/universal-pump-lemma.md](<../results/bands/guarded-shells/universal-pump-lemma.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/P8UniversalPump.md](<../reports/P8UniversalPump.md>), [results/P8UniversalPump.md](<../results/P8UniversalPump.md>).
+
+**Sources named by the registry scope:** [reports/AgentN10UniversalPumpLemma.md](<../reports/AgentN10UniversalPumpLemma.md>), [results/AgentN10UniversalPumpLemma.md](<../results/AgentN10UniversalPumpLemma.md>). The scope still determines the covered subset.
 
 ## PalindromeRuns
 
@@ -2938,13 +2448,15 @@ For every canonical positive ordinary decimal seed n with digits d, the states a
 
 **registered-result** — Actual center-itinerary rigidity and neutral representation obstruction from REPORT_213
 
-Formalizes REPORT_213 sections 5–7. The exact four actual Agent120.Neutral.norm center computations, full carry words 01001/10110/011111/110000, and the prescribed leading (b-1) insertion and terminal-zero return hold if and only if (b,a,c,d)=(26,6,14,7); this closes the missing bridge to Agent213.center_rigidity and includes the concrete converse. The specified transported single columns force bases 11 and 17 (the latter with b>=10), with exact decimal failure outputs. For arbitrary interleavings of fixed blocks and nonneutral constant runs, the neutral-symbol count is bounded by the total fixed-block length, excluding all uniformly bounded representations of families with at least 2n neutral symbols. Other carry itineraries, freely redesigned transplants, general certificate satisfiability, and decimal Lychrel existence are not claimed. Other legacy-paper obligations remain as recorded in reports/verification/legacy-statement-audit.md.
+Formalizes REPORT_213 sections 5–7. The exact four actual Agent120.Neutral.norm center computations, full carry words 01001/10110/011111/110000, and the prescribed leading (b-1) insertion and terminal-zero return hold if and only if (b,a,c,d)=(26,6,14,7); this closes the missing bridge to Agent213.center_rigidity and includes the concrete converse. The specified transported single columns force bases 11 and 17 (the latter with b>=10), with exact decimal failure outputs. For arbitrary interleavings of fixed blocks and nonneutral constant runs, the neutral-symbol count is bounded by the total fixed-block length, excluding all uniformly bounded representations of families with at least 2n neutral symbols. Other carry itineraries, freely redesigned transplants, general certificate satisfiability, and decimal Lychrel existence are not claimed. Other legacy-paper obligations remain as recorded in reports/PaperProofLegacyAudit.md.
 
 **Endpoint registry:** [lean/registry.d/Paper213.json](<../lean/registry.d/Paper213.json>). **Modules:** 2. **Endpoint registrations:** 16.
 
-**Root modules:** [P196.NeutralRepresentation.ActualCentreItineraries.CenterItinerary](<../lean/P196/NeutralRepresentation/ActualCentreItineraries/CenterItinerary.lean>), [P196.NeutralRepresentation.ActualCentreItineraries.Representation](<../lean/P196/NeutralRepresentation/ActualCentreItineraries/Representation.lean>).
+**Root modules:** [P196.Paper213.CenterItinerary](<../lean/P196/Paper213/CenterItinerary.lean>), [P196.Paper213.Representation](<../lean/P196/Paper213/Representation.lean>).
 
-**Sources named by the registry scope:** [reports/nondecimal/seal-families/known-base-constructions-and-centre-rigidity-paper.md](<../reports/nondecimal/seal-families/known-base-constructions-and-centre-rigidity-paper.md>), [reports/verification/legacy-statement-audit.md](<../reports/verification/legacy-statement-audit.md>). The scope still determines the covered subset.
+**Result documentation:** [results/Paper213.md](<../results/Paper213.md>).
+
+**Sources named by the registry scope:** [reports/PaperProofLegacyAudit.md](<../reports/PaperProofLegacyAudit.md>), [reports/REPORT_213.md](<../reports/REPORT_213.md>). The scope still determines the covered subset.
 
 ## PaperAdjacentCounts
 
@@ -2954,9 +2466,11 @@ Formalizes the all-r,k root-history count in Agent12AdjacentOnesFamilyNoGo secti
 
 **Endpoint registry:** [lean/registry.d/PaperAdjacentCounts.json](<../lean/registry.d/PaperAdjacentCounts.json>). **Modules:** 7. **Endpoint registrations:** 24.
 
-**Root modules:** [P196.AdjacentDigitStatistics.PairCounts.Main](<../lean/P196/AdjacentDigitStatistics/PairCounts/Main.lean>).
+**Root modules:** [P196.PaperAdjacentCounts.Main](<../lean/P196/PaperAdjacentCounts/Main.lean>).
 
-**Sources named by the registry scope:** [reports/obstructions/overflow-schedules/repeated-11000-three-column-rigidity.md](<../reports/obstructions/overflow-schedules/repeated-11000-three-column-rigidity.md>), [reports/obstructions/overflow-schedules/repeated-adjacent-overflows-exterior-exclusion.md](<../reports/obstructions/overflow-schedules/repeated-adjacent-overflows-exterior-exclusion.md>), [results/obstructions/overflow-schedules/repeated-11000-three-column-rigidity.md](<../results/obstructions/overflow-schedules/repeated-11000-three-column-rigidity.md>), [results/obstructions/overflow-schedules/repeated-adjacent-overflows-exterior-exclusion.md](<../results/obstructions/overflow-schedules/repeated-adjacent-overflows-exterior-exclusion.md>). The scope still determines the covered subset.
+**Result documentation:** [results/PaperAdjacentCounts.md](<../results/PaperAdjacentCounts.md>).
+
+**Sources named by the registry scope:** [reports/Agent12AdjacentOnesFamilyNoGo.md](<../reports/Agent12AdjacentOnesFamilyNoGo.md>), [reports/Agent12ThreeColumnAllK.md](<../reports/Agent12ThreeColumnAllK.md>), [results/Agent12AdjacentOnesFamilyNoGo.md](<../results/Agent12AdjacentOnesFamilyNoGo.md>), [results/Agent12ThreeColumnAllK.md](<../results/Agent12ThreeColumnAllK.md>). The scope still determines the covered subset.
 
 ## PaperAdjacentModuli
 
@@ -2966,9 +2480,11 @@ Completes REPORT_205 Theorem A using published PaperMultiBand actual normalizati
 
 **Endpoint registry:** [lean/registry.d/PaperAdjacentModuli.json](<../lean/registry.d/PaperAdjacentModuli.json>). **Modules:** 3. **Endpoint registrations:** 22.
 
-**Root modules:** [P196.AdjacentDigitStatistics.ModularCounts.Returns](<../lean/P196/AdjacentDigitStatistics/ModularCounts/Returns.lean>).
+**Root modules:** [P196.PaperAdjacentModuli.Returns](<../lean/P196/PaperAdjacentModuli/Returns.lean>).
 
-**Sources named by the registry scope:** [reports/bands/mixed-band-interfaces/multiband-transitions-residues-and-return-budgets.md](<../reports/bands/mixed-band-interfaces/multiband-transitions-residues-and-return-budgets.md>), [reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md](<../reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md>), [results/bands/mixed-band-interfaces/multiband-transitions-residues-and-return-budgets.md](<../results/bands/mixed-band-interfaces/multiband-transitions-residues-and-return-budgets.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperAdjacentModuli.md](<../reports/PaperAdjacentModuli.md>), [results/PaperAdjacentModuli.md](<../results/PaperAdjacentModuli.md>).
+
+**Sources named by the registry scope:** [reports/PaperMultiBand.md](<../reports/PaperMultiBand.md>), [reports/REPORT_205.md](<../reports/REPORT_205.md>), [results/PaperMultiBand.md](<../results/PaperMultiBand.md>). The scope still determines the covered subset.
 
 ## PaperAdjacentOnes
 
@@ -2978,9 +2494,11 @@ Formalizes the all-r,k exclusion of Agent12AdjacentOnesFamilyNoGo and the all-k 
 
 **Endpoint registry:** [lean/registry.d/PaperAdjacentOnes.json](<../lean/registry.d/PaperAdjacentOnes.json>). **Modules:** 16. **Endpoint registrations:** 22.
 
-**Root modules:** [P196.AdjacentDigitStatistics.AdjacentOnes.Main](<../lean/P196/AdjacentDigitStatistics/AdjacentOnes/Main.lean>).
+**Root modules:** [P196.PaperAdjacentOnes.Main](<../lean/P196/PaperAdjacentOnes/Main.lean>).
 
-**Sources named by the registry scope:** [reports/obstructions/overflow-schedules/repeated-11000-sixth-column-obstruction.md](<../reports/obstructions/overflow-schedules/repeated-11000-sixth-column-obstruction.md>), [reports/obstructions/overflow-schedules/repeated-11000-three-column-rigidity.md](<../reports/obstructions/overflow-schedules/repeated-11000-three-column-rigidity.md>), [reports/obstructions/overflow-schedules/repeated-adjacent-overflows-exterior-exclusion.md](<../reports/obstructions/overflow-schedules/repeated-adjacent-overflows-exterior-exclusion.md>), [results/obstructions/overflow-schedules/repeated-11000-sixth-column-obstruction.md](<../results/obstructions/overflow-schedules/repeated-11000-sixth-column-obstruction.md>), [results/obstructions/overflow-schedules/repeated-11000-three-column-rigidity.md](<../results/obstructions/overflow-schedules/repeated-11000-three-column-rigidity.md>), [results/obstructions/overflow-schedules/repeated-adjacent-overflows-exterior-exclusion.md](<../results/obstructions/overflow-schedules/repeated-adjacent-overflows-exterior-exclusion.md>). The scope still determines the covered subset.
+**Result documentation:** [results/PaperAdjacentOnes.md](<../results/PaperAdjacentOnes.md>).
+
+**Sources named by the registry scope:** [reports/Agent12AdjacentOnesFamilyNoGo.md](<../reports/Agent12AdjacentOnesFamilyNoGo.md>), [reports/Agent12SixthColumnNoGoAllK.md](<../reports/Agent12SixthColumnNoGoAllK.md>), [reports/Agent12ThreeColumnAllK.md](<../reports/Agent12ThreeColumnAllK.md>), [results/Agent12AdjacentOnesFamilyNoGo.md](<../results/Agent12AdjacentOnesFamilyNoGo.md>), [results/Agent12SixthColumnNoGoAllK.md](<../results/Agent12SixthColumnNoGoAllK.md>), [results/Agent12ThreeColumnAllK.md](<../results/Agent12ThreeColumnAllK.md>). The scope still determines the covered subset.
 
 ## PaperAdjacentTransferCounts
 
@@ -2990,9 +2508,11 @@ Formalizes the all-k history-count theorems, the displayed recurrent weighted ma
 
 **Endpoint registry:** [lean/registry.d/PaperAdjacentTransferCounts.json](<../lean/registry.d/PaperAdjacentTransferCounts.json>). **Modules:** 15. **Endpoint registrations:** 28.
 
-**Root modules:** [P196.AdjacentDigitStatistics.TransferCounts.Main](<../lean/P196/AdjacentDigitStatistics/TransferCounts/Main.lean>).
+**Root modules:** [P196.PaperAdjacentTransferCounts.Main](<../lean/P196/PaperAdjacentTransferCounts/Main.lean>).
 
-**Sources named by the registry scope:** [reports/obstructions/overflow-schedules/repeated-11000-fifth-column-obstruction.md](<../reports/obstructions/overflow-schedules/repeated-11000-fifth-column-obstruction.md>), [reports/obstructions/overflow-schedules/repeated-11000-fourth-column-transfer.md](<../reports/obstructions/overflow-schedules/repeated-11000-fourth-column-transfer.md>), [results/obstructions/overflow-schedules/repeated-11000-fifth-column-obstruction.md](<../results/obstructions/overflow-schedules/repeated-11000-fifth-column-obstruction.md>), [results/obstructions/overflow-schedules/repeated-11000-fourth-column-transfer.md](<../results/obstructions/overflow-schedules/repeated-11000-fourth-column-transfer.md>). The scope still determines the covered subset.
+**Result documentation:** [results/PaperAdjacentTransferCounts.md](<../results/PaperAdjacentTransferCounts.md>).
+
+**Sources named by the registry scope:** [reports/Agent12FifthColumnAllK.md](<../reports/Agent12FifthColumnAllK.md>), [reports/Agent12FourthColumnAllK.md](<../reports/Agent12FourthColumnAllK.md>), [results/Agent12FifthColumnAllK.md](<../results/Agent12FifthColumnAllK.md>), [results/Agent12FourthColumnAllK.md](<../results/Agent12FourthColumnAllK.md>). The scope still determines the covered subset.
 
 ## PaperAffineDynamics
 
@@ -3002,9 +2522,11 @@ Formalizes the general conserved integer-matrix graph classification and finite 
 
 **Endpoint registry:** [lean/registry.d/PaperAffineDynamics.json](<../lean/registry.d/PaperAffineDynamics.json>). **Modules:** 8. **Endpoint registrations:** 37.
 
-**Root modules:** [P196.AffineReturnDynamics.Dynamics.Ordinary](<../lean/P196/AffineReturnDynamics/Dynamics/Ordinary.lean>).
+**Root modules:** [P196.PaperAffineDynamics.Ordinary](<../lean/P196/PaperAffineDynamics/Ordinary.lean>).
 
-**Sources named by the registry scope:** [reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md](<../reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md>), [results/dynamics/affine-returns/width-conservation-permutations.md](<../results/dynamics/affine-returns/width-conservation-permutations.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperAffineDynamics.md](<../reports/PaperAffineDynamics.md>), [results/PaperAffineDynamics.md](<../results/PaperAffineDynamics.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_215.md](<../reports/REPORT_215.md>), [results/PaperAffineRuns.md](<../results/PaperAffineRuns.md>). The scope still determines the covered subset.
 
 ## PaperAffineRuns
 
@@ -3014,9 +2536,11 @@ Formalizes REPORT_215 section 6 equations (32) and (34), and REPORT_205 Theorem 
 
 **Endpoint registry:** [lean/registry.d/PaperAffineRuns.json](<../lean/registry.d/PaperAffineRuns.json>). **Modules:** 6. **Endpoint registrations:** 15.
 
-**Root modules:** [P196.AffineReturnDynamics.Runs.Order](<../lean/P196/AffineReturnDynamics/Runs/Order.lean>).
+**Root modules:** [P196.PaperAffineRuns.Order](<../lean/P196/PaperAffineRuns/Order.lean>).
 
-**Sources named by the registry scope:** [reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md](<../reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md>), [reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md](<../reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [results/PaperAffineRuns.md](<../results/PaperAffineRuns.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_205.md](<../reports/REPORT_205.md>), [reports/REPORT_215.md](<../reports/REPORT_215.md>). The scope still determines the covered subset.
 
 ## PaperBandBudgets
 
@@ -3026,9 +2550,11 @@ Converts REPORT_220 Theorems1–4 and6–8, reusing the already verified Theorem
 
 **Endpoint registry:** [lean/registry.d/PaperBandBudgets.json](<../lean/registry.d/PaperBandBudgets.json>). **Modules:** 10. **Endpoint registrations:** 58.
 
-**Root modules:** [P196.RunLengthDynamics.BandBudgets.Main](<../lean/P196/RunLengthDynamics/BandBudgets/Main.lean>).
+**Root modules:** [P196.PaperBandBudgets.Main](<../lean/P196/PaperBandBudgets/Main.lean>).
 
-**Sources named by the registry scope:** [reports/bands/constant-runs/exact-band-algebra-paper.md](<../reports/bands/constant-runs/exact-band-algebra-paper.md>), [results/boundaries/centre-windows/ordinary-complete-profile-parity.md](<../results/boundaries/centre-windows/ordinary-complete-profile-parity.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperBandBudgets.md](<../reports/PaperBandBudgets.md>), [results/PaperBandBudgets.md](<../results/PaperBandBudgets.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_220.md](<../reports/REPORT_220.md>), [results/PaperEvenProfiles.md](<../results/PaperEvenProfiles.md>). The scope still determines the covered subset.
 
 ## PaperBoundedTemplateGraph
 
@@ -3038,9 +2564,11 @@ Formalizes REPORT_201 Theorem 201.2 and its exact original-threshold/nonnegative
 
 **Endpoint registry:** [lean/registry.d/PaperBoundedTemplateGraph.json](<../lean/registry.d/PaperBoundedTemplateGraph.json>). **Modules:** 6. **Endpoint registrations:** 40.
 
-**Root modules:** [P196.TemplateCertificates.BoundedGraph.Main](<../lean/P196/TemplateCertificates/BoundedGraph/Main.lean>).
+**Root modules:** [P196.PaperBoundedTemplateGraph.Main](<../lean/P196/PaperBoundedTemplateGraph/Main.lean>).
 
-**Sources named by the registry scope:** [reports/certificates/bounded-templates/decidability-paper.md](<../reports/certificates/bounded-templates/decidability-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperBoundedTemplateGraph.md](<../reports/PaperBoundedTemplateGraph.md>), [results/PaperBoundedTemplateGraph.md](<../results/PaperBoundedTemplateGraph.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_201.md](<../reports/REPORT_201.md>). The scope still determines the covered subset.
 
 ## PaperBulkArithmetic
 
@@ -3050,9 +2578,11 @@ Completes REPORT_202 section 4 and REPORT_212 section 3 for arbitrary base b>=2.
 
 **Endpoint registry:** [lean/registry.d/PaperBulkArithmetic.json](<../lean/registry.d/PaperBulkArithmetic.json>). **Modules:** 8. **Endpoint registrations:** 44.
 
-**Root modules:** [P196.BulkCarryArithmetic.Arithmetic.Examples](<../lean/P196/BulkCarryArithmetic/Arithmetic/Examples.lean>).
+**Root modules:** [P196.PaperBulkArithmetic.Examples](<../lean/P196/PaperBulkArithmetic/Examples.lean>).
 
-**Sources named by the registry scope:** [reports/bands/complementary/arithmetic-conditions-paper.md](<../reports/bands/complementary/arithmetic-conditions-paper.md>), [reports/obstructions/decimal-regular-family/base-arithmetic-and-template-paper.md](<../reports/obstructions/decimal-regular-family/base-arithmetic-and-template-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperBulkArithmetic.md](<../reports/PaperBulkArithmetic.md>), [results/PaperBulkArithmetic.md](<../results/PaperBulkArithmetic.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_202.md](<../reports/REPORT_202.md>), [reports/REPORT_212.md](<../reports/REPORT_212.md>). The scope still determines the covered subset.
 
 ## PaperBulkExamples
 
@@ -3062,9 +2592,11 @@ Formalizes REPORT_204 Theorem6's three displayed bulk cycles, Theorem7's exact o
 
 **Endpoint registry:** [lean/registry.d/PaperBulkExamples.json](<../lean/registry.d/PaperBulkExamples.json>). **Modules:** 5. **Endpoint registrations:** 25.
 
-**Root modules:** [P196.BulkCarryArithmetic.Examples.Controls](<../lean/P196/BulkCarryArithmetic/Examples/Controls.lean>).
+**Root modules:** [P196.PaperBulkExamples.Controls](<../lean/P196/PaperBulkExamples/Controls.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/period12-seams/one-period-template-return-sat-exclusion/tables.md](<../calculation/decimal_frontier/period12-seams/one-period-template-return-sat-exclusion/tables.md>), [reports/periodic/bulk/exact-maps-and-obstructions-paper.md](<../reports/periodic/bulk/exact-maps-and-obstructions-paper.md>), [reports/periodic/bulk/spatial-periods-one-through-four-paper.md](<../reports/periodic/bulk/spatial-periods-one-through-four-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperBulkExamples.md](<../reports/PaperBulkExamples.md>), [results/PaperBulkExamples.md](<../results/PaperBulkExamples.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round12/t12_m1/tables.md](<../calculation/decimal_frontier/round12/t12_m1/tables.md>), [reports/REPORT_204.md](<../reports/REPORT_204.md>), [reports/REPORT_214.md](<../reports/REPORT_214.md>). The scope still determines the covered subset.
 
 ## PaperBulkFixedPoints
 
@@ -3074,9 +2606,11 @@ LEAN-VERIFIED formalization of REPORT_204 Theorem 2 and REPORT_214 Section 3, st
 
 **Endpoint registry:** [lean/registry.d/PaperBulkFixedPoints.json](<../lean/registry.d/PaperBulkFixedPoints.json>). **Modules:** 1. **Endpoint registrations:** 11.
 
-**Root modules:** [P196.BulkCarryArithmetic.FixedPoints.Main](<../lean/P196/BulkCarryArithmetic/FixedPoints/Main.lean>).
+**Root modules:** [P196.PaperBulkFixedPoints.Main](<../lean/P196/PaperBulkFixedPoints/Main.lean>).
 
-**Sources named by the registry scope:** [reports/periodic/bulk/exact-maps-and-obstructions-paper.md](<../reports/periodic/bulk/exact-maps-and-obstructions-paper.md>), [reports/periodic/bulk/spatial-periods-one-through-four-paper.md](<../reports/periodic/bulk/spatial-periods-one-through-four-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [results/PaperBulkFixedPoints.md](<../results/PaperBulkFixedPoints.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_204.md](<../reports/REPORT_204.md>), [reports/REPORT_214.md](<../reports/REPORT_214.md>). The scope still determines the covered subset.
 
 ## PaperBulkLinearCharges
 
@@ -3086,9 +2620,11 @@ Formalizes the complete theorem and decimal rec2 consequences in reports/Agent3B
 
 **Endpoint registry:** [lean/registry.d/PaperBulkLinearCharges.json](<../lean/registry.d/PaperBulkLinearCharges.json>). **Modules:** 10. **Endpoint registrations:** 39.
 
-**Root modules:** [P196.BulkCarryArithmetic.LinearCharges.Iteration](<../lean/P196/BulkCarryArithmetic/LinearCharges/Iteration.lean>).
+**Root modules:** [P196.PaperBulkLinearCharges.Iteration](<../lean/P196/PaperBulkLinearCharges/Iteration.lean>).
 
-**Sources named by the registry scope:** [reports/digit-carry/covariance/bulk-linear-charges.md](<../reports/digit-carry/covariance/bulk-linear-charges.md>), [results/digit-carry/covariance/bulk-linear-charges.md](<../results/digit-carry/covariance/bulk-linear-charges.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperBulkLinearCharges.md](<../reports/PaperBulkLinearCharges.md>), [results/PaperBulkLinearCharges.md](<../results/PaperBulkLinearCharges.md>).
+
+**Sources named by the registry scope:** [reports/Agent3BulkLinearCharges.md](<../reports/Agent3BulkLinearCharges.md>), [results/Agent3BulkLinearCharges.md](<../results/Agent3BulkLinearCharges.md>). The scope still determines the covered subset.
 
 ## PaperCarryBaseChange
 
@@ -3098,9 +2634,11 @@ LEAN-VERIFIED formalization of reports/AgentX28BinaryGaugeAvalanche20k.md Sectio
 
 **Endpoint registry:** [lean/registry.d/PaperCarryBaseChange.json](<../lean/registry.d/PaperCarryBaseChange.json>). **Modules:** 1. **Endpoint registrations:** 17.
 
-**Root modules:** [P196.CarryArithmetic.BaseChange.Main](<../lean/P196/CarryArithmetic/BaseChange/Main.lean>).
+**Root modules:** [P196.PaperCarryBaseChange.Main](<../lean/P196/PaperCarryBaseChange/Main.lean>).
 
-**Sources named by the registry scope:** [reports/digit-carry/base-change/binary-gauge-avalanche20k.md](<../reports/digit-carry/base-change/binary-gauge-avalanche20k.md>), [results/digit-carry/base-change/binary-gauge-avalanche20k.md](<../results/digit-carry/base-change/binary-gauge-avalanche20k.md>). The scope still determines the covered subset.
+**Result documentation:** [results/PaperCarryBaseChange.md](<../results/PaperCarryBaseChange.md>).
+
+**Sources named by the registry scope:** [reports/AgentX28BinaryGaugeAvalanche20k.md](<../reports/AgentX28BinaryGaugeAvalanche20k.md>), [results/AgentX28BinaryGaugeAvalanche20k.md](<../results/AgentX28BinaryGaugeAvalanche20k.md>). The scope still determines the covered subset.
 
 ## PaperCarryCentralizer
 
@@ -3110,9 +2648,11 @@ Formalizes the universal columnwise classification, exact all-length normalizati
 
 **Endpoint registry:** [lean/registry.d/PaperCarryCentralizer.json](<../lean/registry.d/PaperCarryCentralizer.json>). **Modules:** 4. **Endpoint registrations:** 20.
 
-**Root modules:** [P196.CarryArithmetic.Centralizer.Translations](<../lean/P196/CarryArithmetic/Centralizer/Translations.lean>).
+**Root modules:** [P196.PaperCarryCentralizer.Translations](<../lean/P196/PaperCarryCentralizer/Translations.lean>).
 
-**Sources named by the registry scope:** [calculation/new_structures/digit-carry/alphabet-centralizer-and-rooted-rigidity/proof.md](<../calculation/new_structures/digit-carry/alphabet-centralizer-and-rooted-rigidity/proof.md>). The scope still determines the covered subset.
+**Result documentation:** [results/PaperCarryCentralizer.md](<../results/PaperCarryCentralizer.md>).
+
+**Sources named by the registry scope:** [calculation/new_structures/Q09/proof.md](<../calculation/new_structures/Q09/proof.md>). The scope still determines the covered subset.
 
 ## PaperCentreAbstraction
 
@@ -3122,9 +2662,11 @@ Completes REPORT_216 Theorems2–3. Exactly29 states retain only decimal width p
 
 **Endpoint registry:** [lean/registry.d/PaperCentreAbstraction.json](<../lean/registry.d/PaperCentreAbstraction.json>). **Modules:** 7. **Endpoint registrations:** 29.
 
-**Root modules:** [P196.CentreGeometry.Abstraction.Main](<../lean/P196/CentreGeometry/Abstraction/Main.lean>).
+**Root modules:** [P196.PaperCentreAbstraction.Main](<../lean/P196/PaperCentreAbstraction/Main.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md](<../calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md>), [reports/obstructions/finite-centres/centre-abstraction-and-run-renewal-paper.md](<../reports/obstructions/finite-centres/centre-abstraction-and-run-renewal-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperCentreAbstraction.md](<../reports/PaperCentreAbstraction.md>), [results/PaperCentreAbstraction.md](<../results/PaperCentreAbstraction.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>), [reports/REPORT_216.md](<../reports/REPORT_216.md>). The scope still determines the covered subset.
 
 ## PaperCentreBoundaryFlux
 
@@ -3134,9 +2676,11 @@ Formalizes reports/Agent3CentreBoundaryFlux.md: for every base b>=2 and canonica
 
 **Endpoint registry:** [lean/registry.d/PaperCentreBoundaryFlux.json](<../lean/registry.d/PaperCentreBoundaryFlux.json>). **Modules:** 11. **Endpoint registrations:** 52.
 
-**Root modules:** [P196.CentreGeometry.BoundaryFlux.Main](<../lean/P196/CentreGeometry/BoundaryFlux/Main.lean>).
+**Root modules:** [P196.PaperCentreBoundaryFlux.Main](<../lean/P196/PaperCentreBoundaryFlux/Main.lean>).
 
-**Sources named by the registry scope:** [reports/boundaries/centre-flux/centre-boundary-flux.md](<../reports/boundaries/centre-flux/centre-boundary-flux.md>), [results/boundaries/centre-flux/centre-boundary-flux.md](<../results/boundaries/centre-flux/centre-boundary-flux.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperCentreBoundaryFlux.md](<../reports/PaperCentreBoundaryFlux.md>), [results/PaperCentreBoundaryFlux.md](<../results/PaperCentreBoundaryFlux.md>).
+
+**Sources named by the registry scope:** [reports/Agent3CentreBoundaryFlux.md](<../reports/Agent3CentreBoundaryFlux.md>), [results/Agent3CentreBoundaryFlux.md](<../results/Agent3CentreBoundaryFlux.md>). The scope still determines the covered subset.
 
 ## PaperCentreEndpoints
 
@@ -3146,7 +2690,9 @@ Converts the complete mathematical theorem cluster of REPORT219 section5. For ev
 
 **Endpoint registry:** [lean/registry.d/PaperCentreEndpoints.json](<../lean/registry.d/PaperCentreEndpoints.json>). **Modules:** 10. **Endpoint registrations:** 61.
 
-**Root modules:** [P196.CentreGeometry.Endpoints.Main](<../lean/P196/CentreGeometry/Endpoints/Main.lean>).
+**Root modules:** [P196.PaperCentreEndpoints.Main](<../lean/P196/PaperCentreEndpoints/Main.lean>).
+
+**Result documentation:** [reports/PaperCentreEndpoints.md](<../reports/PaperCentreEndpoints.md>), [results/PaperCentreEndpoints.md](<../results/PaperCentreEndpoints.md>).
 
 ## PaperChargeSaturation
 
@@ -3156,9 +2702,11 @@ Formalizes the mathematical modular-feasibility proof in Agent14ChargeSaturation
 
 **Endpoint registry:** [lean/registry.d/PaperChargeSaturation.json](<../lean/registry.d/PaperChargeSaturation.json>). **Modules:** 3. **Endpoint registrations:** 11.
 
-**Root modules:** [P196.CarryArithmetic.ChargeSaturation.Main](<../lean/P196/CarryArithmetic/ChargeSaturation/Main.lean>).
+**Root modules:** [P196.PaperChargeSaturation.Main](<../lean/P196/PaperChargeSaturation/Main.lean>).
 
-**Sources named by the registry scope:** [reports/boundaries/complement-compatibility/complemented-centre-modular-feasibility.md](<../reports/boundaries/complement-compatibility/complemented-centre-modular-feasibility.md>), [results/boundaries/complement-compatibility/complemented-centre-modular-feasibility.md](<../results/boundaries/complement-compatibility/complemented-centre-modular-feasibility.md>). The scope still determines the covered subset.
+**Result documentation:** [results/PaperChargeSaturation.md](<../results/PaperChargeSaturation.md>).
+
+**Sources named by the registry scope:** [reports/Agent14ChargeSaturation.md](<../reports/Agent14ChargeSaturation.md>), [results/Agent14ChargeSaturation.md](<../results/Agent14ChargeSaturation.md>). The scope still determines the covered subset.
 
 ## PaperClosedWalkBound
 
@@ -3168,9 +2716,11 @@ Formalizes REPORT_201 Theorem201.4 in full. For an arbitrary finite directed mul
 
 **Endpoint registry:** [lean/registry.d/PaperClosedWalkBound.json](<../lean/registry.d/PaperClosedWalkBound.json>). **Modules:** 13. **Endpoint registrations:** 23.
 
-**Root modules:** [P196.TemplateCertificates.ClosedWalkBound.Main](<../lean/P196/TemplateCertificates/ClosedWalkBound/Main.lean>).
+**Root modules:** [P196.PaperClosedWalkBound.Main](<../lean/P196/PaperClosedWalkBound/Main.lean>).
 
-**Sources named by the registry scope:** [reports/certificates/bounded-templates/decidability-paper.md](<../reports/certificates/bounded-templates/decidability-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperClosedWalkBound.md](<../reports/PaperClosedWalkBound.md>), [results/PaperClosedWalkBound.md](<../results/PaperClosedWalkBound.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_201.md](<../reports/REPORT_201.md>). The scope still determines the covered subset.
 
 ## PaperCompanionRuns
 
@@ -3180,9 +2730,11 @@ Completes the new paper claims in REPORT_216 Theorems4–6. On every actual admi
 
 **Endpoint registry:** [lean/registry.d/PaperCompanionRuns.json](<../lean/registry.d/PaperCompanionRuns.json>). **Modules:** 8. **Endpoint registrations:** 31.
 
-**Root modules:** [P196.RunLengthDynamics.CompanionRuns.Main](<../lean/P196/RunLengthDynamics/CompanionRuns/Main.lean>).
+**Root modules:** [P196.PaperCompanionRuns.Main](<../lean/P196/PaperCompanionRuns/Main.lean>).
 
-**Sources named by the registry scope:** [reports/obstructions/finite-centres/centre-abstraction-and-run-renewal-paper.md](<../reports/obstructions/finite-centres/centre-abstraction-and-run-renewal-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperCompanionRuns.md](<../reports/PaperCompanionRuns.md>), [results/PaperCompanionRuns.md](<../results/PaperCompanionRuns.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_216.md](<../reports/REPORT_216.md>). The scope still determines the covered subset.
 
 ## PaperCyclicMinima
 
@@ -3192,9 +2744,11 @@ Completes REPORT_208 section4.2. For every positive period and signed gain cycle
 
 **Endpoint registry:** [lean/registry.d/PaperCyclicMinima.json](<../lean/registry.d/PaperCyclicMinima.json>). **Modules:** 4. **Endpoint registrations:** 19.
 
-**Root modules:** [P196.CyclicRootGeometry.CyclicMinima.Main](<../lean/P196/CyclicRootGeometry/CyclicMinima/Main.lean>).
+**Root modules:** [P196.PaperCyclicMinima.Main](<../lean/P196/PaperCyclicMinima/Main.lean>).
 
-**Sources named by the registry scope:** [reports/certificates/return-guards/satisfiability-and-thresholds-paper.md](<../reports/certificates/return-guards/satisfiability-and-thresholds-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperCyclicMinima.md](<../reports/PaperCyclicMinima.md>), [results/PaperCyclicMinima.md](<../results/PaperCyclicMinima.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_208.md](<../reports/REPORT_208.md>). The scope still determines the covered subset.
 
 ## PaperEvenProfiles
 
@@ -3204,33 +2758,39 @@ LEAN-VERIFIED formalization of REPORT_207 Sections 4-5 (Theorems 207.3-207.4 and
 
 **Endpoint registry:** [lean/registry.d/PaperEvenProfiles.json](<../lean/registry.d/PaperEvenProfiles.json>). **Modules:** 2. **Endpoint registrations:** 25.
 
-**Root modules:** [P196.BoundaryProfiles.EvenProfiles.Budgets](<../lean/P196/BoundaryProfiles/EvenProfiles/Budgets.lean>).
+**Root modules:** [P196.PaperEvenProfiles.Budgets](<../lean/P196/PaperEvenProfiles/Budgets.lean>).
 
-**Sources named by the registry scope:** [reports/bands/constant-runs/exact-band-algebra-paper.md](<../reports/bands/constant-runs/exact-band-algebra-paper.md>), [reports/obstructions/constant-runs/three-run-and-parity-paper.md](<../reports/obstructions/constant-runs/three-run-and-parity-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [results/PaperEvenProfiles.md](<../results/PaperEvenProfiles.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_207.md](<../reports/REPORT_207.md>), [reports/REPORT_220.md](<../reports/REPORT_220.md>). The scope still determines the covered subset.
 
 ## PaperExtremeIsolation
 
 **registered-result** — All-base unique predecessor theorems for extreme uniform lattice targets
 
-Formalizes the all-radix unique-predecessor portion of results/obstructions/absorbing-lattices/all-base-extreme-uniform-isolation.md for every b >= 2 and every finite temporal overflow word. Exact carry trajectories into the lower or upper uniform target are uniquely the constant canonical trajectories, and both canonical trajectories exist. A nonempty closed word forces the initial coefficient to be the corresponding extreme. The radix-10 relation is proved equivalent to the already-registered AuditE.walk checker. Does not formalize physical-root unreachability, the separate decimal uniform-cycle census, nonuniform lattice exclusions, or decimal Lychrel existence.
+Formalizes the all-radix unique-predecessor portion of results/E2ExtremeUniformIsolation.md for every b >= 2 and every finite temporal overflow word. Exact carry trajectories into the lower or upper uniform target are uniquely the constant canonical trajectories, and both canonical trajectories exist. A nonempty closed word forces the initial coefficient to be the corresponding extreme. The radix-10 relation is proved equivalent to the already-registered AuditE.walk checker. Does not formalize physical-root unreachability, the separate decimal uniform-cycle census, nonuniform lattice exclusions, or decimal Lychrel existence.
 
 **Endpoint registry:** [lean/registry.d/PaperExtremeIsolation.json](<../lean/registry.d/PaperExtremeIsolation.json>). **Modules:** 1. **Endpoint registrations:** 9.
 
-**Root modules:** [P196.CyclicRootGeometry.ExtremeIsolation.Main](<../lean/P196/CyclicRootGeometry/ExtremeIsolation/Main.lean>).
+**Root modules:** [P196.PaperExtremeIsolation.Main](<../lean/P196/PaperExtremeIsolation/Main.lean>).
 
-**Sources named by the registry scope:** [results/obstructions/absorbing-lattices/all-base-extreme-uniform-isolation.md](<../results/obstructions/absorbing-lattices/all-base-extreme-uniform-isolation.md>). The scope still determines the covered subset.
+**Result documentation:** [results/PaperExtremeIsolation.md](<../results/PaperExtremeIsolation.md>).
+
+**Sources named by the registry scope:** [results/E2ExtremeUniformIsolation.md](<../results/E2ExtremeUniformIsolation.md>). The scope still determines the covered subset.
 
 ## PaperExtremeRoots
 
 **registered-result** — All-base physical-root unreachability of the two extreme uniform cuts
 
-Completes the physical-root paragraph of results/obstructions/absorbing-lattices/all-base-extreme-uniform-isolation.md for every radix b >= 2, every positive temporal period, every binary overflow stream, and every positive spatial depth. Physical prefixes use the original MultiCounterJunction.TStep, canonical root states, bounded pair coefficients, temporal coefficient closure, and the canonical positive first coefficient. Carry bounds and the bridge to the previously verified all-base predecessor trace are derived. Every incoming extreme cut propagates backward; the lower case contradicts the positive first coefficient even for the all-zero overflow stream, and the upper case contradicts the root low carry. The cut forgets the mismatch flag and non-overflow delayed digit, so those fields are not extra hypotheses. Does not claim the separate decimal uniform-cycle census, nonuniform lattice SCC exclusion, arbitrary ordinary-integer realization of the position automaton, or a decimal Lychrel number.
+Completes the physical-root paragraph of results/E2ExtremeUniformIsolation.md for every radix b >= 2, every positive temporal period, every binary overflow stream, and every positive spatial depth. Physical prefixes use the original MultiCounterJunction.TStep, canonical root states, bounded pair coefficients, temporal coefficient closure, and the canonical positive first coefficient. Carry bounds and the bridge to the previously verified all-base predecessor trace are derived. Every incoming extreme cut propagates backward; the lower case contradicts the positive first coefficient even for the all-zero overflow stream, and the upper case contradicts the root low carry. The cut forgets the mismatch flag and non-overflow delayed digit, so those fields are not extra hypotheses. Does not claim the separate decimal uniform-cycle census, nonuniform lattice SCC exclusion, arbitrary ordinary-integer realization of the position automaton, or a decimal Lychrel number.
 
 **Endpoint registry:** [lean/registry.d/PaperExtremeRoots.json](<../lean/registry.d/PaperExtremeRoots.json>). **Modules:** 3. **Endpoint registrations:** 11.
 
-**Root modules:** [P196.CyclicRootGeometry.ExtremeRoots.Main](<../lean/P196/CyclicRootGeometry/ExtremeRoots/Main.lean>).
+**Root modules:** [P196.PaperExtremeRoots.Main](<../lean/P196/PaperExtremeRoots/Main.lean>).
 
-**Sources named by the registry scope:** [results/obstructions/absorbing-lattices/all-base-extreme-uniform-isolation.md](<../results/obstructions/absorbing-lattices/all-base-extreme-uniform-isolation.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperExtremeRoots.md](<../reports/PaperExtremeRoots.md>), [results/PaperExtremeRoots.md](<../results/PaperExtremeRoots.md>).
+
+**Sources named by the registry scope:** [results/E2ExtremeUniformIsolation.md](<../results/E2ExtremeUniformIsolation.md>). The scope still determines the covered subset.
 
 ## PaperFiniteArithmetic
 
@@ -3240,9 +2800,11 @@ Formalizes REPORT_201 Theorem201.7 for arbitrary finite signed integer matrices 
 
 **Endpoint registry:** [lean/registry.d/PaperFiniteArithmetic.json](<../lean/registry.d/PaperFiniteArithmetic.json>). **Modules:** 7. **Endpoint registrations:** 35.
 
-**Root modules:** [P196.FiniteCarryArithmetic.Arithmetic.Main](<../lean/P196/FiniteCarryArithmetic/Arithmetic/Main.lean>).
+**Root modules:** [P196.PaperFiniteArithmetic.Main](<../lean/P196/PaperFiniteArithmetic/Main.lean>).
 
-**Sources named by the registry scope:** [reports/certificates/bounded-templates/decidability-paper.md](<../reports/certificates/bounded-templates/decidability-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperFiniteArithmetic.md](<../reports/PaperFiniteArithmetic.md>), [results/PaperFiniteArithmetic.md](<../results/PaperFiniteArithmetic.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_201.md](<../reports/REPORT_201.md>). The scope still determines the covered subset.
 
 ## PaperForcedOverflow
 
@@ -3252,9 +2814,11 @@ Formalizes REPORT_214 Section 5's complete recurrent saturated forced-overflow c
 
 **Endpoint registry:** [lean/registry.d/PaperForcedOverflow.json](<../lean/registry.d/PaperForcedOverflow.json>). **Modules:** 22. **Endpoint registrations:** 37.
 
-**Root modules:** [P196.BulkCarryArithmetic.ForcedOverflow.Main](<../lean/P196/BulkCarryArithmetic/ForcedOverflow/Main.lean>).
+**Root modules:** [P196.PaperForcedOverflow.Main](<../lean/P196/PaperForcedOverflow/Main.lean>).
 
-**Sources named by the registry scope:** [reports/periodic/bulk/spatial-periods-one-through-four-paper.md](<../reports/periodic/bulk/spatial-periods-one-through-four-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperForcedOverflow.md](<../reports/PaperForcedOverflow.md>), [results/PaperForcedOverflow.md](<../results/PaperForcedOverflow.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_214.md](<../reports/REPORT_214.md>). The scope still determines the covered subset.
 
 ## PaperFourStepCentreSource
 
@@ -3264,9 +2828,11 @@ Converts the full PAPER PROOF in reports/Agent3FourStepSource.md. For any actual
 
 **Endpoint registry:** [lean/registry.d/PaperFourStepCentreSource.json](<../lean/registry.d/PaperFourStepCentreSource.json>). **Modules:** 3. **Endpoint registrations:** 15.
 
-**Root modules:** [P196.CentreGeometry.FourStepSource.Main](<../lean/P196/CentreGeometry/FourStepSource/Main.lean>).
+**Root modules:** [P196.PaperFourStepCentreSource.Main](<../lean/P196/PaperFourStepCentreSource/Main.lean>).
 
-**Sources named by the registry scope:** [reports/boundaries/centre-flux/four-step-source.md](<../reports/boundaries/centre-flux/four-step-source.md>), [results/boundaries/centre-flux/four-step-source.md](<../results/boundaries/centre-flux/four-step-source.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperFourStepCentreSource.md](<../reports/PaperFourStepCentreSource.md>), [results/PaperFourStepCentreSource.md](<../results/PaperFourStepCentreSource.md>).
+
+**Sources named by the registry scope:** [reports/Agent3FourStepSource.md](<../reports/Agent3FourStepSource.md>), [results/Agent3FourStepSource.md](<../results/Agent3FourStepSource.md>). The scope still determines the covered subset.
 
 ## PaperIndependentPhases
 
@@ -3276,9 +2842,11 @@ Converts REPORT_208 section7 mathematical claims. Specializes the verified arbit
 
 **Endpoint registry:** [lean/registry.d/PaperIndependentPhases.json](<../lean/registry.d/PaperIndependentPhases.json>). **Modules:** 4. **Endpoint registrations:** 23.
 
-**Root modules:** [P196.PeriodicCarryStructure.IndependentPhases.Family](<../lean/P196/PeriodicCarryStructure/IndependentPhases/Family.lean>).
+**Root modules:** [P196.PaperIndependentPhases.Family](<../lean/P196/PaperIndependentPhases/Family.lean>).
 
-**Sources named by the registry scope:** [reports/certificates/return-guards/satisfiability-and-thresholds-paper.md](<../reports/certificates/return-guards/satisfiability-and-thresholds-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperIndependentPhases.md](<../reports/PaperIndependentPhases.md>), [results/PaperIndependentPhases.md](<../results/PaperIndependentPhases.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_208.md](<../reports/REPORT_208.md>). The scope still determines the covered subset.
 
 ## PaperInterfaceDictionary
 
@@ -3288,9 +2856,11 @@ Converts REPORT_205 D6. Constructs canonical first/last-departure core normaliza
 
 **Endpoint registry:** [lean/registry.d/PaperInterfaceDictionary.json](<../lean/registry.d/PaperInterfaceDictionary.json>). **Modules:** 9. **Endpoint registrations:** 51.
 
-**Root modules:** [P196.InterfaceDynamics.Dictionary.Shifts](<../lean/P196/InterfaceDynamics/Dictionary/Shifts.lean>).
+**Root modules:** [P196.PaperInterfaceDictionary.Shifts](<../lean/P196/PaperInterfaceDictionary/Shifts.lean>).
 
-**Sources named by the registry scope:** [reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md](<../reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperInterfaceDictionary.md](<../reports/PaperInterfaceDictionary.md>), [results/PaperInterfaceDictionary.md](<../results/PaperInterfaceDictionary.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_205.md](<../reports/REPORT_205.md>). The scope still determines the covered subset.
 
 ## PaperInterfaceGrowth
 
@@ -3300,9 +2870,11 @@ Converts REPORT_205 D4-D5 with actual ordinary semantics. Canonical first-depart
 
 **Endpoint registry:** [lean/registry.d/PaperInterfaceGrowth.json](<../lean/registry.d/PaperInterfaceGrowth.json>). **Modules:** 7. **Endpoint registrations:** 34.
 
-**Root modules:** [P196.InterfaceDynamics.Growth.Lengths](<../lean/P196/InterfaceDynamics/Growth/Lengths.lean>).
+**Root modules:** [P196.PaperInterfaceGrowth.Lengths](<../lean/P196/PaperInterfaceGrowth/Lengths.lean>).
 
-**Sources named by the registry scope:** [reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md](<../reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperInterfaceGrowth.md](<../reports/PaperInterfaceGrowth.md>), [results/PaperInterfaceGrowth.md](<../results/PaperInterfaceGrowth.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_205.md](<../reports/REPORT_205.md>). The scope still determines the covered subset.
 
 ## PaperInterfaceSymmetry
 
@@ -3312,9 +2884,11 @@ Converts REPORT_205 D7 including actual carry/digit complement, both update mode
 
 **Endpoint registry:** [lean/registry.d/PaperInterfaceSymmetry.json](<../lean/registry.d/PaperInterfaceSymmetry.json>). **Modules:** 6. **Endpoint registrations:** 23.
 
-**Root modules:** [P196.InterfaceDynamics.Symmetry.Trace](<../lean/P196/InterfaceDynamics/Symmetry/Trace.lean>).
+**Root modules:** [P196.PaperInterfaceSymmetry.Trace](<../lean/P196/PaperInterfaceSymmetry/Trace.lean>).
 
-**Sources named by the registry scope:** [reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md](<../reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperInterfaceSymmetry.md](<../reports/PaperInterfaceSymmetry.md>), [results/PaperInterfaceSymmetry.md](<../results/PaperInterfaceSymmetry.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_205.md](<../reports/REPORT_205.md>). The scope still determines the covered subset.
 
 ## PaperIntervalPreimage
 
@@ -3324,9 +2898,11 @@ Formalizes the complete mathematical algorithm theorem in Agent16F2ExactInterval
 
 **Endpoint registry:** [lean/registry.d/PaperIntervalPreimage.json](<../lean/registry.d/PaperIntervalPreimage.json>). **Modules:** 6. **Endpoint registrations:** 26.
 
-**Root modules:** [P196.CarryPreimageTransducers.IntervalPreimage.Main](<../lean/P196/CarryPreimageTransducers/IntervalPreimage/Main.lean>).
+**Root modules:** [P196.PaperIntervalPreimage.Main](<../lean/P196/PaperIntervalPreimage/Main.lean>).
 
-**Sources named by the registry scope:** [reports/automata/exterior-position/integer-interval-backward-feasibility.md](<../reports/automata/exterior-position/integer-interval-backward-feasibility.md>), [results/automata/exterior-position/integer-interval-backward-feasibility.md](<../results/automata/exterior-position/integer-interval-backward-feasibility.md>). The scope still determines the covered subset.
+**Result documentation:** [results/PaperIntervalPreimage.md](<../results/PaperIntervalPreimage.md>).
+
+**Sources named by the registry scope:** [reports/Agent16F2ExactIntervalPreimage.md](<../reports/Agent16F2ExactIntervalPreimage.md>), [results/Agent16F2ExactIntervalPreimage.md](<../results/Agent16F2ExactIntervalPreimage.md>). The scope still determines the covered subset.
 
 ## PaperIsolatedInterfaces
 
@@ -3336,9 +2912,11 @@ Completes REPORT_205 Theorem D3 and its quantitative finite-word isolation condi
 
 **Endpoint registry:** [lean/registry.d/PaperIsolatedInterfaces.json](<../lean/registry.d/PaperIsolatedInterfaces.json>). **Modules:** 7. **Endpoint registrations:** 27.
 
-**Root modules:** [P196.InterfaceDynamics.Isolation.Ordinary](<../lean/P196/InterfaceDynamics/Isolation/Ordinary.lean>).
+**Root modules:** [P196.PaperIsolatedInterfaces.Ordinary](<../lean/P196/PaperIsolatedInterfaces/Ordinary.lean>).
 
-**Sources named by the registry scope:** [reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md](<../reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperIsolatedInterfaces.md](<../reports/PaperIsolatedInterfaces.md>), [results/PaperIsolatedInterfaces.md](<../results/PaperIsolatedInterfaces.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_205.md](<../reports/REPORT_205.md>). The scope still determines the covered subset.
 
 ## PaperLeastCyclePeriods
 
@@ -3348,9 +2926,11 @@ Completes the least-global-period qualification in REPORT_215 section6 and REPOR
 
 **Endpoint registry:** [lean/registry.d/PaperLeastCyclePeriods.json](<../lean/registry.d/PaperLeastCyclePeriods.json>). **Modules:** 5. **Endpoint registrations:** 27.
 
-**Root modules:** [P196.AffineReturnDynamics.LeastPeriods.Ordinary](<../lean/P196/AffineReturnDynamics/LeastPeriods/Ordinary.lean>).
+**Root modules:** [P196.PaperLeastCyclePeriods.Ordinary](<../lean/P196/PaperLeastCyclePeriods/Ordinary.lean>).
 
-**Sources named by the registry scope:** [reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md](<../reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md>), [reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md](<../reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md>), [reports/dynamics/affine-returns/conserved-graph-and-finite-guards.md](<../reports/dynamics/affine-returns/conserved-graph-and-finite-guards.md>), [reports/dynamics/affine-returns/permutation-phases-guards-and-cycle-drifts.md](<../reports/dynamics/affine-returns/permutation-phases-guards-and-cycle-drifts.md>), [results/dynamics/affine-returns/conserved-graph-and-finite-guards.md](<../results/dynamics/affine-returns/conserved-graph-and-finite-guards.md>), [results/dynamics/affine-returns/permutation-phases-guards-and-cycle-drifts.md](<../results/dynamics/affine-returns/permutation-phases-guards-and-cycle-drifts.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperLeastCyclePeriods.md](<../reports/PaperLeastCyclePeriods.md>), [results/PaperLeastCyclePeriods.md](<../results/PaperLeastCyclePeriods.md>).
+
+**Sources named by the registry scope:** [reports/PaperAffineDynamics.md](<../reports/PaperAffineDynamics.md>), [reports/PaperPermutationReturns.md](<../reports/PaperPermutationReturns.md>), [reports/REPORT_205.md](<../reports/REPORT_205.md>), [reports/REPORT_215.md](<../reports/REPORT_215.md>), [results/PaperAffineDynamics.md](<../results/PaperAffineDynamics.md>), [results/PaperPermutationReturns.md](<../results/PaperPermutationReturns.md>). The scope still determines the covered subset.
 
 ## PaperLength
 
@@ -3360,9 +2940,11 @@ Formalizes the mathematical claims in N09P12DualGrowth240Gate, Z45GrowingSeamLen
 
 **Endpoint registry:** [lean/registry.d/PaperLength.json](<../lean/registry.d/PaperLength.json>). **Modules:** 2. **Endpoint registrations:** 17.
 
-**Root modules:** [P196.PeriodicCarryStructure.LengthAndCutShifts.CutShift](<../lean/P196/PeriodicCarryStructure/LengthAndCutShifts/CutShift.lean>).
+**Root modules:** [P196.PaperLength.CutShift](<../lean/P196/PaperLength/CutShift.lean>).
 
-**Sources named by the registry scope:** [reports/dynamics/renewal/p12-m9-dual-growth-240-step-gate.md](<../reports/dynamics/renewal/p12-m9-dual-growth-240-step-gate.md>), [results/boundaries/moving-walls/120-step-growing-seam-length-ledger.md](<../results/boundaries/moving-walls/120-step-growing-seam-length-ledger.md>), [results/boundaries/moving-walls/rooted-nine-band-cut-shift-obstruction.md](<../results/boundaries/moving-walls/rooted-nine-band-cut-shift-obstruction.md>), [results/dynamics/renewal/p12-m9-dual-growth-240-step-gate.md](<../results/dynamics/renewal/p12-m9-dual-growth-240-step-gate.md>). The scope still determines the covered subset.
+**Result documentation:** [results/PaperLength.md](<../results/PaperLength.md>).
+
+**Sources named by the registry scope:** [reports/N09P12DualGrowth240Gate.md](<../reports/N09P12DualGrowth240Gate.md>), [results/N09P12DualGrowth240Gate.md](<../results/N09P12DualGrowth240Gate.md>), [results/Z45GrowingSeamLengthLedger.md](<../results/Z45GrowingSeamLengthLedger.md>), [results/Z45RootedCutShiftObstruction.md](<../results/Z45RootedCutShiftObstruction.md>). The scope still determines the covered subset.
 
 ## PaperLowCenters
 
@@ -3372,9 +2954,11 @@ Formalizes REPORT_206 section 3.5, section 4, section 5, section 6.3, and sectio
 
 **Endpoint registry:** [lean/registry.d/PaperLowCenters.json](<../lean/registry.d/PaperLowCenters.json>). **Modules:** 4. **Endpoint registrations:** 28.
 
-**Root modules:** [P196.CentreGeometry.LowCentres.Quantitative](<../lean/P196/CentreGeometry/LowCentres/Quantitative.lean>).
+**Root modules:** [P196.PaperLowCenters.Quantitative](<../lean/P196/PaperLowCenters/Quantitative.lean>).
 
-**Sources named by the registry scope:** [reports/obstructions/finite-centres/palindrome-conditions-and-centre-paper.md](<../reports/obstructions/finite-centres/palindrome-conditions-and-centre-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [results/PaperLowCenters.md](<../results/PaperLowCenters.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_206.md](<../reports/REPORT_206.md>). The scope still determines the covered subset.
 
 ## PaperMixedCarries
 
@@ -3384,9 +2968,11 @@ Formalizes REPORT_204 Theorem 5 and its quantitative consequence for arbitrary s
 
 **Endpoint registry:** [lean/registry.d/PaperMixedCarries.json](<../lean/registry.d/PaperMixedCarries.json>). **Modules:** 5. **Endpoint registrations:** 18.
 
-**Root modules:** [P196.BulkCarryArithmetic.MixedCarries.Ordinary](<../lean/P196/BulkCarryArithmetic/MixedCarries/Ordinary.lean>).
+**Root modules:** [P196.PaperMixedCarries.Ordinary](<../lean/P196/PaperMixedCarries/Ordinary.lean>).
 
-**Sources named by the registry scope:** [reports/periodic/bulk/exact-maps-and-obstructions-paper.md](<../reports/periodic/bulk/exact-maps-and-obstructions-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperMixedCarries.md](<../reports/PaperMixedCarries.md>), [results/PaperMixedCarries.md](<../results/PaperMixedCarries.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_204.md](<../reports/REPORT_204.md>). The scope still determines the covered subset.
 
 ## PaperMod11
 
@@ -3396,9 +2982,11 @@ Exact alternating-sum identities and necessary-and-sufficient zero-residue gates
 
 **Endpoint registry:** [lean/registry.d/PaperMod11.json](<../lean/registry.d/PaperMod11.json>). **Modules:** 3. **Endpoint registrations:** 18.
 
-**Root modules:** [P196.CarryArithmetic.ModuloEleven.Rooted](<../lean/P196/CarryArithmetic/ModuloEleven/Rooted.lean>).
+**Root modules:** [P196.PaperMod11.Rooted](<../lean/P196/PaperMod11/Rooted.lean>).
 
-**Sources named by the registry scope:** [results/digit-carry/modular-charge/p12-m9-mod11-centre-parity-correction.md](<../results/digit-carry/modular-charge/p12-m9-mod11-centre-parity-correction.md>), [results/digit-carry/modular-charges/band-parity-mod11.md](<../results/digit-carry/modular-charges/band-parity-mod11.md>), [results/digit-carry/modular-charges/reachable-phase-progression-mod11.md](<../results/digit-carry/modular-charges/reachable-phase-progression-mod11.md>). The scope still determines the covered subset.
+**Result documentation:** [results/PaperMod11.md](<../results/PaperMod11.md>).
+
+**Sources named by the registry scope:** [results/AgentR33P12Mod11ParityCorrection.md](<../results/AgentR33P12Mod11ParityCorrection.md>), [results/S42BandParityMod11.md](<../results/S42BandParityMod11.md>), [results/S42PhaseProgressionMod11.md](<../results/S42PhaseProgressionMod11.md>). The scope still determines the covered subset.
 
 ## PaperMultiBand
 
@@ -3408,9 +2996,11 @@ Completes REPORT_215 sections2-4, using the separately verified PaperSuffixBudge
 
 **Endpoint registry:** [lean/registry.d/PaperMultiBand.json](<../lean/registry.d/PaperMultiBand.json>). **Modules:** 16. **Endpoint registrations:** 45.
 
-**Root modules:** [P196.InterfaceDynamics.Multiband.Main](<../lean/P196/InterfaceDynamics/Multiband/Main.lean>).
+**Root modules:** [P196.PaperMultiBand.Main](<../lean/P196/PaperMultiBand/Main.lean>).
 
-**Sources named by the registry scope:** [reports/bands/constant-runs/exact-suffix-gain-budgets.md](<../reports/bands/constant-runs/exact-suffix-gain-budgets.md>), [reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md](<../reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md>), [results/bands/constant-runs/exact-suffix-gain-budgets.md](<../results/bands/constant-runs/exact-suffix-gain-budgets.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperMultiBand.md](<../reports/PaperMultiBand.md>), [results/PaperMultiBand.md](<../results/PaperMultiBand.md>).
+
+**Sources named by the registry scope:** [reports/PaperSuffixBudgets.md](<../reports/PaperSuffixBudgets.md>), [reports/REPORT_215.md](<../reports/REPORT_215.md>), [results/PaperSuffixBudgets.md](<../results/PaperSuffixBudgets.md>). The scope still determines the covered subset.
 
 ## PaperMultiBandSafety
 
@@ -3420,9 +3010,11 @@ Converts REPORT_215 section5 using the original arbitrary mirrored-band semantic
 
 **Endpoint registry:** [lean/registry.d/PaperMultiBandSafety.json](<../lean/registry.d/PaperMultiBandSafety.json>). **Modules:** 8. **Endpoint registrations:** 33.
 
-**Root modules:** [P196.InterfaceDynamics.MultibandSafety.Main](<../lean/P196/InterfaceDynamics/MultibandSafety/Main.lean>).
+**Root modules:** [P196.PaperMultiBandSafety.Main](<../lean/P196/PaperMultiBandSafety/Main.lean>).
 
-**Sources named by the registry scope:** [reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md](<../reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperMultiBandSafety.md](<../reports/PaperMultiBandSafety.md>), [results/PaperMultiBandSafety.md](<../results/PaperMultiBandSafety.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_215.md](<../reports/REPORT_215.md>). The scope still determines the covered subset.
 
 ## PaperPairSourceClosure
 
@@ -3432,9 +3024,11 @@ Converts the complete mathematical proof in reports/Agent3PairSourceClosure.md. 
 
 **Endpoint registry:** [lean/registry.d/PaperPairSourceClosure.json](<../lean/registry.d/PaperPairSourceClosure.json>). **Modules:** 8. **Endpoint registrations:** 40.
 
-**Root modules:** [P196.CentreGeometry.PairSourceClosure.Main](<../lean/P196/CentreGeometry/PairSourceClosure/Main.lean>).
+**Root modules:** [P196.PaperPairSourceClosure.Main](<../lean/P196/PaperPairSourceClosure/Main.lean>).
 
-**Sources named by the registry scope:** [reports/boundaries/centre-flux/pair-source-closure.md](<../reports/boundaries/centre-flux/pair-source-closure.md>), [results/boundaries/centre-flux/pair-source-closure.md](<../results/boundaries/centre-flux/pair-source-closure.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperPairSourceClosure.md](<../reports/PaperPairSourceClosure.md>), [results/PaperPairSourceClosure.md](<../results/PaperPairSourceClosure.md>).
+
+**Sources named by the registry scope:** [reports/Agent3PairSourceClosure.md](<../reports/Agent3PairSourceClosure.md>), [results/Agent3PairSourceClosure.md](<../results/Agent3PairSourceClosure.md>). The scope still determines the covered subset.
 
 ## PaperParametricRoot
 
@@ -3444,9 +3038,11 @@ Formalizes the complete mathematical theorem in Agent16F2ParametricRootFamily. F
 
 **Endpoint registry:** [lean/registry.d/PaperParametricRoot.json](<../lean/registry.d/PaperParametricRoot.json>). **Modules:** 6. **Endpoint registrations:** 20.
 
-**Root modules:** [P196.CarryPreimageTransducers.ParametricRoot.Main](<../lean/P196/CarryPreimageTransducers/ParametricRoot/Main.lean>).
+**Root modules:** [P196.PaperParametricRoot.Main](<../lean/P196/PaperParametricRoot/Main.lean>).
 
-**Sources named by the registry scope:** [reports/nondecimal/rooted-exterior-schedules/power-of-two-overflow-root-family.md](<../reports/nondecimal/rooted-exterior-schedules/power-of-two-overflow-root-family.md>), [results/nondecimal/rooted-exterior-schedules/power-of-two-overflow-root-family.md](<../results/nondecimal/rooted-exterior-schedules/power-of-two-overflow-root-family.md>). The scope still determines the covered subset.
+**Result documentation:** [results/PaperParametricRoot.md](<../results/PaperParametricRoot.md>).
+
+**Sources named by the registry scope:** [reports/Agent16F2ParametricRootFamily.md](<../reports/Agent16F2ParametricRootFamily.md>), [results/Agent16F2ParametricRootFamily.md](<../results/Agent16F2ParametricRootFamily.md>). The scope still determines the covered subset.
 
 ## PaperParametricTwoColumns
 
@@ -3456,9 +3052,11 @@ Formalizes the complete construction theorem of Agent16F2TwoColumnFamily. For ev
 
 **Endpoint registry:** [lean/registry.d/PaperParametricTwoColumns.json](<../lean/registry.d/PaperParametricTwoColumns.json>). **Modules:** 6. **Endpoint registrations:** 18.
 
-**Root modules:** [P196.CarryPreimageTransducers.ParametricTwoColumns.Main](<../lean/P196/CarryPreimageTransducers/ParametricTwoColumns/Main.lean>).
+**Root modules:** [P196.PaperParametricTwoColumns.Main](<../lean/P196/PaperParametricTwoColumns/Main.lean>).
 
-**Sources named by the registry scope:** [reports/nondecimal/rooted-exterior-schedules/power-of-two-overflow-two-column-paths.md](<../reports/nondecimal/rooted-exterior-schedules/power-of-two-overflow-two-column-paths.md>), [results/nondecimal/rooted-exterior-schedules/parametric-canonical-roots-all-bases-and-phases.md](<../results/nondecimal/rooted-exterior-schedules/parametric-canonical-roots-all-bases-and-phases.md>), [results/nondecimal/rooted-exterior-schedules/power-of-two-overflow-two-column-paths.md](<../results/nondecimal/rooted-exterior-schedules/power-of-two-overflow-two-column-paths.md>). The scope still determines the covered subset.
+**Result documentation:** [results/PaperParametricTwoColumns.md](<../results/PaperParametricTwoColumns.md>).
+
+**Sources named by the registry scope:** [reports/Agent16F2TwoColumnFamily.md](<../reports/Agent16F2TwoColumnFamily.md>), [results/Agent16F2TwoColumnFamily.md](<../results/Agent16F2TwoColumnFamily.md>), [results/PaperParametricRoot.md](<../results/PaperParametricRoot.md>). The scope still determines the covered subset.
 
 ## PaperPeriodTwoBound
 
@@ -3468,9 +3066,11 @@ Converts all of REPORT_204 Theorem4 and both stated consequences. Every bounded 
 
 **Endpoint registry:** [lean/registry.d/PaperPeriodTwoBound.json](<../lean/registry.d/PaperPeriodTwoBound.json>). **Modules:** 9. **Endpoint registrations:** 47.
 
-**Root modules:** [P196.RunLengthDynamics.PeriodTwoBound.Main](<../lean/P196/RunLengthDynamics/PeriodTwoBound/Main.lean>).
+**Root modules:** [P196.PaperPeriodTwoBound.Main](<../lean/P196/PaperPeriodTwoBound/Main.lean>).
 
-**Sources named by the registry scope:** [reports/periodic/bulk/exact-maps-and-obstructions-paper.md](<../reports/periodic/bulk/exact-maps-and-obstructions-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperPeriodTwoBound.md](<../reports/PaperPeriodTwoBound.md>), [results/PaperPeriodTwoBound.md](<../results/PaperPeriodTwoBound.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_204.md](<../reports/REPORT_204.md>). The scope still determines the covered subset.
 
 ## PaperPeriodicCarry
 
@@ -3480,9 +3080,11 @@ Completes REPORT_204 Theorem1 and REPORT_214 Section2 for every positive decimal
 
 **Endpoint registry:** [lean/registry.d/PaperPeriodicCarry.json](<../lean/registry.d/PaperPeriodicCarry.json>). **Modules:** 5. **Endpoint registrations:** 30.
 
-**Root modules:** [P196.AffineReturnDynamics.PeriodicCarry.Main](<../lean/P196/AffineReturnDynamics/PeriodicCarry/Main.lean>).
+**Root modules:** [P196.PaperPeriodicCarry.Main](<../lean/P196/PaperPeriodicCarry/Main.lean>).
 
-**Sources named by the registry scope:** [reports/periodic/bulk/exact-maps-and-obstructions-paper.md](<../reports/periodic/bulk/exact-maps-and-obstructions-paper.md>), [reports/periodic/bulk/spatial-periods-one-through-four-paper.md](<../reports/periodic/bulk/spatial-periods-one-through-four-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperPeriodicCarry.md](<../reports/PaperPeriodicCarry.md>), [results/PaperPeriodicCarry.md](<../results/PaperPeriodicCarry.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_204.md](<../reports/REPORT_204.md>), [reports/REPORT_214.md](<../reports/REPORT_214.md>). The scope still determines the covered subset.
 
 ## PaperPermutationReturns
 
@@ -3492,9 +3094,11 @@ Formalizes REPORT_205 Theorem C.1 and the global-permutation cycle-drift paragra
 
 **Endpoint registry:** [lean/registry.d/PaperPermutationReturns.json](<../lean/registry.d/PaperPermutationReturns.json>). **Modules:** 5. **Endpoint registrations:** 24.
 
-**Root modules:** [P196.AffineReturnDynamics.PermutationReturns.Ordinary](<../lean/P196/AffineReturnDynamics/PermutationReturns/Ordinary.lean>).
+**Root modules:** [P196.PaperPermutationReturns.Ordinary](<../lean/P196/PaperPermutationReturns/Ordinary.lean>).
 
-**Sources named by the registry scope:** [reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md](<../reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md>), [reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md](<../reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperPermutationReturns.md](<../reports/PaperPermutationReturns.md>), [results/PaperPermutationReturns.md](<../results/PaperPermutationReturns.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_205.md](<../reports/REPORT_205.md>), [reports/REPORT_215.md](<../reports/REPORT_215.md>). The scope still determines the covered subset.
 
 ## PaperPhaseCarryCovariance
 
@@ -3504,9 +3108,11 @@ Formalizes the complete mathematical theorems in reports/Agent3PhaseBetaNoGo.md,
 
 **Endpoint registry:** [lean/registry.d/PaperPhaseCarryCovariance.json](<../lean/registry.d/PaperPhaseCarryCovariance.json>). **Modules:** 7. **Endpoint registrations:** 37.
 
-**Root modules:** [P196.CarryArithmetic.PhaseCovariance.Main](<../lean/P196/CarryArithmetic/PhaseCovariance/Main.lean>).
+**Root modules:** [P196.PaperPhaseCarryCovariance.Main](<../lean/P196/PaperPhaseCarryCovariance/Main.lean>).
 
-**Sources named by the registry scope:** [reports/digit-carry/covariance/phase-beta-no-go.md](<../reports/digit-carry/covariance/phase-beta-no-go.md>), [reports/digit-carry/covariance/time-vary-carry-no-go.md](<../reports/digit-carry/covariance/time-vary-carry-no-go.md>), [reports/digit-carry/covariance/vector-carry-covariance.md](<../reports/digit-carry/covariance/vector-carry-covariance.md>), [results/digit-carry/covariance/phase-beta-no-go.md](<../results/digit-carry/covariance/phase-beta-no-go.md>), [results/digit-carry/covariance/time-vary-carry-no-go.md](<../results/digit-carry/covariance/time-vary-carry-no-go.md>), [results/digit-carry/covariance/vector-carry-covariance.md](<../results/digit-carry/covariance/vector-carry-covariance.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperPhaseCarryCovariance.md](<../reports/PaperPhaseCarryCovariance.md>), [results/PaperPhaseCarryCovariance.md](<../results/PaperPhaseCarryCovariance.md>).
+
+**Sources named by the registry scope:** [reports/Agent3PhaseBetaNoGo.md](<../reports/Agent3PhaseBetaNoGo.md>), [reports/Agent3TimeVaryCarryNoGo.md](<../reports/Agent3TimeVaryCarryNoGo.md>), [reports/Agent3VectorCarryCovariance.md](<../reports/Agent3VectorCarryCovariance.md>), [results/Agent3PhaseBetaNoGo.md](<../results/Agent3PhaseBetaNoGo.md>), [results/Agent3TimeVaryCarryNoGo.md](<../results/Agent3TimeVaryCarryNoGo.md>), [results/Agent3VectorCarryCovariance.md](<../results/Agent3VectorCarryCovariance.md>). The scope still determines the covered subset.
 
 ## PaperPhysical101
 
@@ -3516,9 +3122,11 @@ Converts the full mathematical claims of AgentS12EvenCentre101Projection, AgentS
 
 **Endpoint registry:** [lean/registry.d/PaperPhysical101.json](<../lean/registry.d/PaperPhysical101.json>). **Modules:** 15. **Endpoint registrations:** 70.
 
-**Root modules:** [P196.CarryArithmetic.PhysicalModulo101.Main](<../lean/P196/CarryArithmetic/PhysicalModulo101/Main.lean>).
+**Root modules:** [P196.PaperPhysical101.Main](<../lean/P196/PaperPhysical101/Main.lean>).
 
-**Sources named by the registry scope:** [reports/digit-carry/modular-charges/odd-centre-mod-101-carry-source-delta.md](<../reports/digit-carry/modular-charges/odd-centre-mod-101-carry-source-delta.md>), [reports/digit-carry/modular-charges/odd-centre-mod-101-endpoint-moment.md](<../reports/digit-carry/modular-charges/odd-centre-mod-101-endpoint-moment.md>), [results/digit-carry/modular-charge/even-centre-mod101-carry-source-increment.md](<../results/digit-carry/modular-charge/even-centre-mod101-carry-source-increment.md>), [results/digit-carry/modular-charge/even-centre-mod101-projection.md](<../results/digit-carry/modular-charge/even-centre-mod101-projection.md>), [results/digit-carry/modular-charges/odd-centre-mod-101-carry-source-delta.md](<../results/digit-carry/modular-charges/odd-centre-mod-101-carry-source-delta.md>), [results/digit-carry/modular-charges/odd-centre-mod-101-endpoint-moment.md](<../results/digit-carry/modular-charges/odd-centre-mod-101-endpoint-moment.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperPhysical101.md](<../reports/PaperPhysical101.md>), [results/PaperPhysical101.md](<../results/PaperPhysical101.md>).
+
+**Sources named by the registry scope:** [reports/AgentS38OddCentreCarrySourceDelta.md](<../reports/AgentS38OddCentreCarrySourceDelta.md>), [reports/AgentS38OddCentreEndpointMoment.md](<../reports/AgentS38OddCentreEndpointMoment.md>), [results/AgentS12EvenCentre101Projection.md](<../results/AgentS12EvenCentre101Projection.md>), [results/AgentS12EvenCentreCarrySourceDelta.md](<../results/AgentS12EvenCentreCarrySourceDelta.md>), [results/AgentS38OddCentreCarrySourceDelta.md](<../results/AgentS38OddCentreCarrySourceDelta.md>), [results/AgentS38OddCentreEndpointMoment.md](<../results/AgentS38OddCentreEndpointMoment.md>). The scope still determines the covered subset.
 
 ## PaperPureProfiles
 
@@ -3528,9 +3136,11 @@ Formalizes the mathematical theorems of REPORT_202 sections 1–3. The complete 
 
 **Endpoint registry:** [lean/registry.d/PaperPureProfiles.json](<../lean/registry.d/PaperPureProfiles.json>). **Modules:** 8. **Endpoint registrations:** 37.
 
-**Root modules:** [P196.BoundaryProfiles.PureProfiles.Sharpness](<../lean/P196/BoundaryProfiles/PureProfiles/Sharpness.lean>).
+**Root modules:** [P196.PaperPureProfiles.Sharpness](<../lean/P196/PaperPureProfiles/Sharpness.lean>).
 
-**Sources named by the registry scope:** [reports/bands/complementary/arithmetic-conditions-paper.md](<../reports/bands/complementary/arithmetic-conditions-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [results/PaperPureProfiles.md](<../results/PaperPureProfiles.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_202.md](<../reports/REPORT_202.md>). The scope still determines the covered subset.
 
 ## PaperRegularFamily
 
@@ -3540,9 +3150,11 @@ Formalizes REPORT_202 section 5, REPORT_203 Theorem R and its regular-reset obst
 
 **Endpoint registry:** [lean/registry.d/PaperRegularFamily.json](<../lean/registry.d/PaperRegularFamily.json>). **Modules:** 8. **Endpoint registrations:** 51.
 
-**Root modules:** [P196.RegularInvariantLanguages.RegularFamilies.Decimal](<../lean/P196/RegularInvariantLanguages/RegularFamilies/Decimal.lean>).
+**Root modules:** [P196.PaperRegularFamily.Decimal](<../lean/P196/PaperRegularFamily/Decimal.lean>).
 
-**Sources named by the registry scope:** [reports/bands/complementary/arithmetic-conditions-paper.md](<../reports/bands/complementary/arithmetic-conditions-paper.md>), [reports/nondecimal/seal-families/exact-carries-and-decimal-obstruction-paper.md](<../reports/nondecimal/seal-families/exact-carries-and-decimal-obstruction-paper.md>), [reports/obstructions/decimal-regular-family/base-arithmetic-and-template-paper.md](<../reports/obstructions/decimal-regular-family/base-arithmetic-and-template-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperRegularFamily.md](<../reports/PaperRegularFamily.md>), [results/PaperRegularFamily.md](<../results/PaperRegularFamily.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_202.md](<../reports/REPORT_202.md>), [reports/REPORT_203.md](<../reports/REPORT_203.md>), [reports/REPORT_212.md](<../reports/REPORT_212.md>). The scope still determines the covered subset.
 
 ## PaperRegularNoReturn
 
@@ -3552,9 +3164,11 @@ Completes REPORT_212 section 2 including all sixteen universal digit transitions
 
 **Endpoint registry:** [lean/registry.d/PaperRegularNoReturn.json](<../lean/registry.d/PaperRegularNoReturn.json>). **Modules:** 7. **Endpoint registrations:** 24.
 
-**Root modules:** [P196.RegularInvariantLanguages.NoReturn.Values](<../lean/P196/RegularInvariantLanguages/NoReturn/Values.lean>).
+**Root modules:** [P196.PaperRegularNoReturn.Values](<../lean/P196/PaperRegularNoReturn/Values.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md](<../calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md>), [reports/obstructions/decimal-regular-family/base-arithmetic-and-template-paper.md](<../reports/obstructions/decimal-regular-family/base-arithmetic-and-template-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperRegularNoReturn.md](<../reports/PaperRegularNoReturn.md>), [results/PaperRegularNoReturn.md](<../results/PaperRegularNoReturn.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>), [reports/REPORT_212.md](<../reports/REPORT_212.md>). The scope still determines the covered subset.
 
 ## PaperRepeated101100
 
@@ -3564,9 +3178,11 @@ Formalizes the complete mathematical claims in Agent16F2Repeated101100 and Agent
 
 **Endpoint registry:** [lean/registry.d/PaperRepeated101100.json](<../lean/registry.d/PaperRepeated101100.json>). **Modules:** 6. **Endpoint registrations:** 23.
 
-**Root modules:** [P196.CarryPreimageTransducers.Repeated101100.Main](<../lean/P196/CarryPreimageTransducers/Repeated101100/Main.lean>).
+**Root modules:** [P196.PaperRepeated101100.Main](<../lean/P196/PaperRepeated101100/Main.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md](<../calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md>), [reports/nondecimal/rooted-exterior-schedules/overflow-101100-root-classification.md](<../reports/nondecimal/rooted-exterior-schedules/overflow-101100-root-classification.md>), [reports/nondecimal/rooted-exterior-schedules/repeated-overflow-101100-root-histories.md](<../reports/nondecimal/rooted-exterior-schedules/repeated-overflow-101100-root-histories.md>), [results/nondecimal/rooted-exterior-schedules/overflow-101100-root-classification.md](<../results/nondecimal/rooted-exterior-schedules/overflow-101100-root-classification.md>), [results/nondecimal/rooted-exterior-schedules/repeated-overflow-101100-root-histories.md](<../results/nondecimal/rooted-exterior-schedules/repeated-overflow-101100-root-histories.md>). The scope still determines the covered subset.
+**Result documentation:** [results/PaperRepeated101100.md](<../results/PaperRepeated101100.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>), [reports/Agent16F2Base4RootClassification.md](<../reports/Agent16F2Base4RootClassification.md>), [reports/Agent16F2Repeated101100.md](<../reports/Agent16F2Repeated101100.md>), [results/Agent16F2Base4RootClassification.md](<../results/Agent16F2Base4RootClassification.md>), [results/Agent16F2Repeated101100.md](<../results/Agent16F2Repeated101100.md>). The scope still determines the covered subset.
 
 ## PaperRepeated101100Exterior
 
@@ -3576,9 +3192,11 @@ Formalizes the complete mathematical all-base, all-repetition, all-rotation reac
 
 **Endpoint registry:** [lean/registry.d/PaperRepeated101100Exterior.json](<../lean/registry.d/PaperRepeated101100Exterior.json>). **Modules:** 8. **Endpoint registrations:** 24.
 
-**Root modules:** [P196.CarryPreimageTransducers.Repeated101100Exterior.Main](<../lean/P196/CarryPreimageTransducers/Repeated101100Exterior/Main.lean>).
+**Root modules:** [P196.PaperRepeated101100Exterior.Main](<../lean/P196/PaperRepeated101100Exterior/Main.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md](<../calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md>), [reports/nondecimal/rooted-exterior-schedules/overflow-101100-reachable-scc-classification.md](<../reports/nondecimal/rooted-exterior-schedules/overflow-101100-reachable-scc-classification.md>), [reports/nondecimal/rooted-exterior-schedules/repeated-overflow-101100-spatial-cycle-classification.md](<../reports/nondecimal/rooted-exterior-schedules/repeated-overflow-101100-spatial-cycle-classification.md>), [results/nondecimal/rooted-exterior-schedules/overflow-101100-reachable-scc-classification.md](<../results/nondecimal/rooted-exterior-schedules/overflow-101100-reachable-scc-classification.md>), [results/nondecimal/rooted-exterior-schedules/repeated-overflow-101100-spatial-cycle-classification.md](<../results/nondecimal/rooted-exterior-schedules/repeated-overflow-101100-spatial-cycle-classification.md>). The scope still determines the covered subset.
+**Result documentation:** [results/PaperRepeated101100Exterior.md](<../results/PaperRepeated101100Exterior.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>), [reports/Agent16F2FixedBase4AllBase.md](<../reports/Agent16F2FixedBase4AllBase.md>), [reports/Agent16F2RepeatedSecondNoGo.md](<../reports/Agent16F2RepeatedSecondNoGo.md>), [results/Agent16F2FixedBase4AllBase.md](<../results/Agent16F2FixedBase4AllBase.md>), [results/Agent16F2RepeatedSecondNoGo.md](<../results/Agent16F2RepeatedSecondNoGo.md>). The scope still determines the covered subset.
 
 ## PaperRootFactorBasis
 
@@ -3588,9 +3206,11 @@ Converts the complete mathematical PAPERPROOF in Agent12RootFactorBasis: open de
 
 **Endpoint registry:** [lean/registry.d/PaperRootFactorBasis.json](<../lean/registry.d/PaperRootFactorBasis.json>). **Modules:** 8. **Endpoint registrations:** 37.
 
-**Root modules:** [P196.CyclicRootGeometry.RootFactorBasis.Main](<../lean/P196/CyclicRootGeometry/RootFactorBasis/Main.lean>).
+**Root modules:** [P196.PaperRootFactorBasis.Main](<../lean/P196/PaperRootFactorBasis/Main.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md](<../calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md>), [results/automata/root-languages/complete-decimal-forbidden-factor-basis.md](<../results/automata/root-languages/complete-decimal-forbidden-factor-basis.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperRootFactorBasis.md](<../reports/PaperRootFactorBasis.md>), [results/PaperRootFactorBasis.md](<../results/PaperRootFactorBasis.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>), [results/Agent12RootFactorBasis.md](<../results/Agent12RootFactorBasis.md>). The scope still determines the covered subset.
 
 ## PaperRootRun
 
@@ -3600,9 +3220,11 @@ Formalizes the mathematical proofs in Agent12RootRunObstruction and Agent12Forbi
 
 **Endpoint registry:** [lean/registry.d/PaperRootRun.json](<../lean/registry.d/PaperRootRun.json>). **Modules:** 3. **Endpoint registrations:** 16.
 
-**Root modules:** [P196.CyclicRootGeometry.RootRuns.Cyclic](<../lean/P196/CyclicRootGeometry/RootRuns/Cyclic.lean>).
+**Root modules:** [P196.PaperRootRun.Cyclic](<../lean/P196/PaperRootRun/Cyclic.lean>).
 
-**Sources named by the registry scope:** [results/automata/root-languages/forbidden-cyclic-factors-necklaces-to32.md](<../results/automata/root-languages/forbidden-cyclic-factors-necklaces-to32.md>), [results/obstructions/root-schedules/two-overflows-zero-run-bound.md](<../results/obstructions/root-schedules/two-overflows-zero-run-bound.md>). The scope still determines the covered subset.
+**Result documentation:** [results/PaperRootRun.md](<../results/PaperRootRun.md>).
+
+**Sources named by the registry scope:** [results/Agent12ForbiddenNecklaces32.md](<../results/Agent12ForbiddenNecklaces32.md>), [results/Agent12RootRunObstruction.md](<../results/Agent12RootRunObstruction.md>). The scope still determines the covered subset.
 
 ## PaperRootedSymmetry
 
@@ -3612,9 +3234,11 @@ Formalizes the all-centre theorem of calculation/new_structures/Q09/rigidity_pro
 
 **Endpoint registry:** [lean/registry.d/PaperRootedSymmetry.json](<../lean/registry.d/PaperRootedSymmetry.json>). **Modules:** 4. **Endpoint registrations:** 25.
 
-**Root modules:** [P196.CyclicRootGeometry.RootedSymmetry.Period12](<../lean/P196/CyclicRootGeometry/RootedSymmetry/Period12.lean>), [P196.CyclicRootGeometry.RootedSymmetry.Classification](<../lean/P196/CyclicRootGeometry/RootedSymmetry/Classification.lean>).
+**Root modules:** [P196.PaperRootedSymmetry.Period12](<../lean/P196/PaperRootedSymmetry/Period12.lean>), [P196.PaperRootedSymmetry.Classification](<../lean/P196/PaperRootedSymmetry/Classification.lean>).
 
-**Sources named by the registry scope:** [calculation/new_structures/digit-carry/alphabet-centralizer-and-rooted-rigidity/rigidity_proof.md](<../calculation/new_structures/digit-carry/alphabet-centralizer-and-rooted-rigidity/rigidity_proof.md>). The scope still determines the covered subset.
+**Result documentation:** [results/PaperRootedSymmetry.md](<../results/PaperRootedSymmetry.md>).
+
+**Sources named by the registry scope:** [calculation/new_structures/Q09/rigidity_proof.md](<../calculation/new_structures/Q09/rigidity_proof.md>). The scope still determines the covered subset.
 
 ## PaperRunRewrite
 
@@ -3624,9 +3248,11 @@ Completes REPORT_205 Theorems D1 and D2. For every bounded symmetric decimal coe
 
 **Endpoint registry:** [lean/registry.d/PaperRunRewrite.json](<../lean/registry.d/PaperRunRewrite.json>). **Modules:** 8. **Endpoint registrations:** 33.
 
-**Root modules:** [P196.RunLengthDynamics.RunRewrite.Nonlocal](<../lean/P196/RunLengthDynamics/RunRewrite/Nonlocal.lean>).
+**Root modules:** [P196.PaperRunRewrite.Nonlocal](<../lean/P196/PaperRunRewrite/Nonlocal.lean>).
 
-**Sources named by the registry scope:** [reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md](<../reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperRunRewrite.md](<../reports/PaperRunRewrite.md>), [results/PaperRunRewrite.md](<../results/PaperRunRewrite.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_205.md](<../reports/REPORT_205.md>). The scope still determines the covered subset.
 
 ## PaperSaturated612
 
@@ -3636,9 +3262,11 @@ Converts REPORT_218 section2. Every accepted unchanged Agent109.Cert certificate
 
 **Endpoint registry:** [lean/registry.d/PaperSaturated612.json](<../lean/registry.d/PaperSaturated612.json>). **Modules:** 5. **Endpoint registrations:** 19.
 
-**Root modules:** [P196.ReturnGuardCertificates.SaturatedSixTwelve.Main](<../lean/P196/ReturnGuardCertificates/SaturatedSixTwelve/Main.lean>).
+**Root modules:** [P196.PaperSaturated612.Main](<../lean/P196/PaperSaturated612/Main.lean>).
 
-**Sources named by the registry scope:** [reports/certificates/return-guards/saturated-six-twelve-and-signed-cycles-paper.md](<../reports/certificates/return-guards/saturated-six-twelve-and-signed-cycles-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperSaturated612.md](<../reports/PaperSaturated612.md>), [results/PaperSaturated612.md](<../results/PaperSaturated612.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_218.md](<../reports/REPORT_218.md>). The scope still determines the covered subset.
 
 ## PaperSaturatedReturn
 
@@ -3648,9 +3276,11 @@ Completes REPORT_219 Section4 for ordinary positive base10 reverse-and-add. Cano
 
 **Endpoint registry:** [lean/registry.d/PaperSaturatedReturn.json](<../lean/registry.d/PaperSaturatedReturn.json>). **Modules:** 5. **Endpoint registrations:** 32.
 
-**Root modules:** [P196.ReturnGuardCertificates.SaturatedReturns.Main](<../lean/P196/ReturnGuardCertificates/SaturatedReturns/Main.lean>).
+**Root modules:** [P196.PaperSaturatedReturn.Main](<../lean/P196/PaperSaturatedReturn/Main.lean>).
 
-**Sources named by the registry scope:** [reports/dynamics/two-ended-limit/global-renormalisation-and-finite-centre-paper.md](<../reports/dynamics/two-ended-limit/global-renormalisation-and-finite-centre-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperSaturatedReturn.md](<../reports/PaperSaturatedReturn.md>), [results/PaperSaturatedReturn.md](<../results/PaperSaturatedReturn.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_219.md](<../reports/REPORT_219.md>). The scope still determines the covered subset.
 
 ## PaperScalarCarryModuli
 
@@ -3660,9 +3290,11 @@ Formalizes reports/Agent3ScalarCarryModuli.md in full for the fixed decimal peri
 
 **Endpoint registry:** [lean/registry.d/PaperScalarCarryModuli.json](<../lean/registry.d/PaperScalarCarryModuli.json>). **Modules:** 4. **Endpoint registrations:** 19.
 
-**Root modules:** [P196.CarryArithmetic.ScalarModuli.Main](<../lean/P196/CarryArithmetic/ScalarModuli/Main.lean>).
+**Root modules:** [P196.PaperScalarCarryModuli.Main](<../lean/P196/PaperScalarCarryModuli/Main.lean>).
 
-**Sources named by the registry scope:** [reports/digit-carry/covariance/scalar-carry-moduli.md](<../reports/digit-carry/covariance/scalar-carry-moduli.md>), [results/digit-carry/covariance/scalar-carry-moduli.md](<../results/digit-carry/covariance/scalar-carry-moduli.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperScalarCarryModuli.md](<../reports/PaperScalarCarryModuli.md>), [results/PaperScalarCarryModuli.md](<../results/PaperScalarCarryModuli.md>).
+
+**Sources named by the registry scope:** [reports/Agent3ScalarCarryModuli.md](<../reports/Agent3ScalarCarryModuli.md>), [results/Agent3ScalarCarryModuli.md](<../results/Agent3ScalarCarryModuli.md>). The scope still determines the covered subset.
 
 ## PaperSealFamilies
 
@@ -3672,9 +3304,11 @@ Converts REPORT_203 carry-neutral insertion and the complete printed base11/base
 
 **Endpoint registry:** [lean/registry.d/PaperSealFamilies.json](<../lean/registry.d/PaperSealFamilies.json>). **Modules:** 9. **Endpoint registrations:** 53.
 
-**Root modules:** [P196.ReturnGuardCertificates.SealFamilies.Main](<../lean/P196/ReturnGuardCertificates/SealFamilies/Main.lean>).
+**Root modules:** [P196.PaperSealFamilies.Main](<../lean/P196/PaperSealFamilies/Main.lean>).
 
-**Sources named by the registry scope:** [reports/automata/regular-invariants/all-base-regular-doubling-reset-family.md](<../reports/automata/regular-invariants/all-base-regular-doubling-reset-family.md>), [reports/nondecimal/seal-families/exact-carries-and-decimal-obstruction-paper.md](<../reports/nondecimal/seal-families/exact-carries-and-decimal-obstruction-paper.md>), [results/automata/regular-invariants/all-base-regular-doubling-reset-family.md](<../results/automata/regular-invariants/all-base-regular-doubling-reset-family.md>), [results/nondecimal/neutral-cycles/actual-centre-itinerary-and-neutral-representation-rigidity.md](<../results/nondecimal/neutral-cycles/actual-centre-itinerary-and-neutral-representation-rigidity.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperSealFamilies.md](<../reports/PaperSealFamilies.md>), [results/PaperSealFamilies.md](<../results/PaperSealFamilies.md>).
+
+**Sources named by the registry scope:** [reports/PaperRegularFamily.md](<../reports/PaperRegularFamily.md>), [reports/REPORT_203.md](<../reports/REPORT_203.md>), [results/Paper213.md](<../results/Paper213.md>), [results/PaperRegularFamily.md](<../results/PaperRegularFamily.md>). The scope still determines the covered subset.
 
 ## PaperSharpReserves
 
@@ -3684,7 +3318,9 @@ Converts the remaining mathematical claims of REPORT210 sections5–7, reusing f
 
 **Endpoint registry:** [lean/registry.d/PaperSharpReserves.json](<../lean/registry.d/PaperSharpReserves.json>). **Modules:** 10. **Endpoint registrations:** 53.
 
-**Root modules:** [P196.BoundaryProfiles.SharpReserves.Main](<../lean/P196/BoundaryProfiles/SharpReserves/Main.lean>).
+**Root modules:** [P196.PaperSharpReserves.Main](<../lean/P196/PaperSharpReserves/Main.lean>).
+
+**Result documentation:** [reports/PaperSharpReserves.md](<../reports/PaperSharpReserves.md>), [results/PaperSharpReserves.md](<../results/PaperSharpReserves.md>).
 
 ## PaperSignedCycleSoundness
 
@@ -3694,9 +3330,11 @@ Converts the previously paper-only global criterion in REPORT_218 section4. A fi
 
 **Endpoint registry:** [lean/registry.d/PaperSignedCycleSoundness.json](<../lean/registry.d/PaperSignedCycleSoundness.json>). **Modules:** 5. **Endpoint registrations:** 21.
 
-**Root modules:** [P196.ReturnGuardCertificates.SignedCycleSoundness.Main](<../lean/P196/ReturnGuardCertificates/SignedCycleSoundness/Main.lean>).
+**Root modules:** [P196.PaperSignedCycleSoundness.Main](<../lean/P196/PaperSignedCycleSoundness/Main.lean>).
 
-**Sources named by the registry scope:** [reports/certificates/return-guards/saturated-six-twelve-and-signed-cycles-paper.md](<../reports/certificates/return-guards/saturated-six-twelve-and-signed-cycles-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperSignedCycleSoundness.md](<../reports/PaperSignedCycleSoundness.md>), [results/PaperSignedCycleSoundness.md](<../results/PaperSignedCycleSoundness.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_218.md](<../reports/REPORT_218.md>). The scope still determines the covered subset.
 
 ## PaperSignedPadding
 
@@ -3706,9 +3344,11 @@ Converts all of REPORT_208 section6: actual original-normalizer augmented suffix
 
 **Endpoint registry:** [lean/registry.d/PaperSignedPadding.json](<../lean/registry.d/PaperSignedPadding.json>). **Modules:** 9. **Endpoint registrations:** 66.
 
-**Root modules:** [P196.ReturnGuardCertificates.SignedPadding.Main](<../lean/P196/ReturnGuardCertificates/SignedPadding/Main.lean>).
+**Root modules:** [P196.PaperSignedPadding.Main](<../lean/P196/PaperSignedPadding/Main.lean>).
 
-**Sources named by the registry scope:** [reports/certificates/return-guards/satisfiability-and-thresholds-paper.md](<../reports/certificates/return-guards/satisfiability-and-thresholds-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperSignedPadding.md](<../reports/PaperSignedPadding.md>), [results/PaperSignedPadding.md](<../results/PaperSignedPadding.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_208.md](<../reports/REPORT_208.md>). The scope still determines the covered subset.
 
 ## PaperSpatialWeightsMod198
 
@@ -3718,9 +3358,11 @@ Formalizes the complete all-modulus theorem in reports/Agent3SpatialWeightsMod19
 
 **Endpoint registry:** [lean/registry.d/PaperSpatialWeightsMod198.json](<../lean/registry.d/PaperSpatialWeightsMod198.json>). **Modules:** 32. **Endpoint registrations:** 50.
 
-**Root modules:** [P196.CarryArithmetic.SpatialWeightsMod198.Main](<../lean/P196/CarryArithmetic/SpatialWeightsMod198/Main.lean>).
+**Root modules:** [P196.PaperSpatialWeightsMod198.Main](<../lean/P196/PaperSpatialWeightsMod198/Main.lean>).
 
-**Sources named by the registry scope:** [reports/digit-carry/covariance/spatial-weights-mod198.md](<../reports/digit-carry/covariance/spatial-weights-mod198.md>), [results/digit-carry/covariance/spatial-weights-mod198.md](<../results/digit-carry/covariance/spatial-weights-mod198.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperSpatialWeightsMod198.md](<../reports/PaperSpatialWeightsMod198.md>), [results/PaperSpatialWeightsMod198.md](<../results/PaperSpatialWeightsMod198.md>).
+
+**Sources named by the registry scope:** [reports/Agent3SpatialWeightsMod198.md](<../reports/Agent3SpatialWeightsMod198.md>), [results/Agent3SpatialWeightsMod198.md](<../results/Agent3SpatialWeightsMod198.md>). The scope still determines the covered subset.
 
 ## PaperSuffixBudgets
 
@@ -3730,9 +3372,11 @@ Formalizes REPORT_215 section4 equation25 and the exact suffix-divisibility opti
 
 **Endpoint registry:** [lean/registry.d/PaperSuffixBudgets.json](<../lean/registry.d/PaperSuffixBudgets.json>). **Modules:** 6. **Endpoint registrations:** 25.
 
-**Root modules:** [P196.RunLengthDynamics.SuffixBudgets.Examples](<../lean/P196/RunLengthDynamics/SuffixBudgets/Examples.lean>).
+**Root modules:** [P196.PaperSuffixBudgets.Examples](<../lean/P196/PaperSuffixBudgets/Examples.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md](<../calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md>), [reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md](<../reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperSuffixBudgets.md](<../reports/PaperSuffixBudgets.md>), [results/PaperSuffixBudgets.md](<../results/PaperSuffixBudgets.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>), [reports/REPORT_215.md](<../reports/REPORT_215.md>). The scope still determines the covered subset.
 
 ## PaperTemplateCaps
 
@@ -3742,9 +3386,11 @@ Formalizes REPORT_201 Theorems 201.5a and 201.8 with complete source semantics. 
 
 **Endpoint registry:** [lean/registry.d/PaperTemplateCaps.json](<../lean/registry.d/PaperTemplateCaps.json>). **Modules:** 5. **Endpoint registrations:** 31.
 
-**Root modules:** [P196.TemplateCertificates.CapBounds.Main](<../lean/P196/TemplateCertificates/CapBounds/Main.lean>).
+**Root modules:** [P196.PaperTemplateCaps.Main](<../lean/P196/PaperTemplateCaps/Main.lean>).
 
-**Sources named by the registry scope:** [reports/certificates/bounded-templates/decidability-paper.md](<../reports/certificates/bounded-templates/decidability-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperTemplateCaps.md](<../reports/PaperTemplateCaps.md>), [results/PaperTemplateCaps.md](<../results/PaperTemplateCaps.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_201.md](<../reports/REPORT_201.md>). The scope still determines the covered subset.
 
 ## PaperTemplateDecision
 
@@ -3754,9 +3400,11 @@ Completes REPORT_201 Theorem201.5 for every natural block cap b, including zero,
 
 **Endpoint registry:** [lean/registry.d/PaperTemplateDecision.json](<../lean/registry.d/PaperTemplateDecision.json>). **Modules:** 6. **Endpoint registrations:** 32.
 
-**Root modules:** [P196.TemplateCertificates.Decision.Main](<../lean/P196/TemplateCertificates/Decision/Main.lean>).
+**Root modules:** [P196.PaperTemplateDecision.Main](<../lean/P196/PaperTemplateDecision/Main.lean>).
 
-**Sources named by the registry scope:** [reports/certificates/bounded-templates/decidability-paper.md](<../reports/certificates/bounded-templates/decidability-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperTemplateDecision.md](<../reports/PaperTemplateDecision.md>), [results/PaperTemplateDecision.md](<../results/PaperTemplateDecision.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_201.md](<../reports/REPORT_201.md>). The scope still determines the covered subset.
 
 ## PaperThreeRun
 
@@ -3766,9 +3414,11 @@ Formalizes REPORT_207 Theorems 207.1–207.2 and its three sharpness controls in
 
 **Endpoint registry:** [lean/registry.d/PaperThreeRun.json](<../lean/registry.d/PaperThreeRun.json>). **Modules:** 10. **Endpoint registrations:** 50.
 
-**Root modules:** [P196.RunLengthDynamics.ThreeRun.Witnesses](<../lean/P196/RunLengthDynamics/ThreeRun/Witnesses.lean>).
+**Root modules:** [P196.PaperThreeRun.Witnesses](<../lean/P196/PaperThreeRun/Witnesses.lean>).
 
-**Sources named by the registry scope:** [reports/obstructions/constant-runs/three-run-and-parity-paper.md](<../reports/obstructions/constant-runs/three-run-and-parity-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperThreeRun.md](<../reports/PaperThreeRun.md>), [results/PaperThreeRun.md](<../results/PaperThreeRun.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_207.md](<../reports/REPORT_207.md>). The scope still determines the covered subset.
 
 ## PaperTripleOnes
 
@@ -3778,9 +3428,11 @@ Formalizes Agent12TripleOnesRoot for every zero-run length r>=1 and repetition k
 
 **Endpoint registry:** [lean/registry.d/PaperTripleOnes.json](<../lean/registry.d/PaperTripleOnes.json>). **Modules:** 5. **Endpoint registrations:** 17.
 
-**Root modules:** [P196.AdjacentDigitStatistics.TripleOnes.Columns](<../lean/P196/AdjacentDigitStatistics/TripleOnes/Columns.lean>).
+**Root modules:** [P196.PaperTripleOnes.Columns](<../lean/P196/PaperTripleOnes/Columns.lean>).
 
-**Sources named by the registry scope:** [reports/obstructions/overflow-schedules/repeated-triple-overflow-root-obstruction.md](<../reports/obstructions/overflow-schedules/repeated-triple-overflow-root-obstruction.md>), [results/obstructions/constant-runs/canonical-root-and-cyclic-forbidden-factors.md](<../results/obstructions/constant-runs/canonical-root-and-cyclic-forbidden-factors.md>), [results/obstructions/overflow-schedules/repeated-triple-overflow-root-obstruction.md](<../results/obstructions/overflow-schedules/repeated-triple-overflow-root-obstruction.md>). The scope still determines the covered subset.
+**Result documentation:** [results/PaperTripleOnes.md](<../results/PaperTripleOnes.md>).
+
+**Sources named by the registry scope:** [reports/Agent12TripleOnesRoot.md](<../reports/Agent12TripleOnesRoot.md>), [results/Agent12TripleOnesRoot.md](<../results/Agent12TripleOnesRoot.md>), [results/PaperRootRun.md](<../results/PaperRootRun.md>). The scope still determines the covered subset.
 
 ## PaperTwoCell
 
@@ -3790,9 +3442,11 @@ LEAN-VERIFIED formalization of reports/AgentY09TwoCellOverflowCollapse.md and th
 
 **Endpoint registry:** [lean/registry.d/PaperTwoCell.json](<../lean/registry.d/PaperTwoCell.json>). **Modules:** 2. **Endpoint registrations:** 28.
 
-**Root modules:** [P196.PeriodicCarryStructure.TwoCellCycles.DecimalCycles](<../lean/P196/PeriodicCarryStructure/TwoCellCycles/DecimalCycles.lean>).
+**Root modules:** [P196.PaperTwoCell.DecimalCycles](<../lean/P196/PaperTwoCell/DecimalCycles.lean>).
 
-**Sources named by the registry scope:** [reports/obstructions/band-renewal/two-cell-overflow-bulk-collapse.md](<../reports/obstructions/band-renewal/two-cell-overflow-bulk-collapse.md>), [reports/periodic/bulk/exact-maps-and-obstructions-paper.md](<../reports/periodic/bulk/exact-maps-and-obstructions-paper.md>), [reports/periodic/bulk/spatial-periods-one-through-four-paper.md](<../reports/periodic/bulk/spatial-periods-one-through-four-paper.md>), [results/obstructions/band-renewal/two-cell-overflow-bulk-collapse.md](<../results/obstructions/band-renewal/two-cell-overflow-bulk-collapse.md>). The scope still determines the covered subset.
+**Result documentation:** [results/PaperTwoCell.md](<../results/PaperTwoCell.md>).
+
+**Sources named by the registry scope:** [reports/AgentY09TwoCellOverflowCollapse.md](<../reports/AgentY09TwoCellOverflowCollapse.md>), [reports/REPORT_204.md](<../reports/REPORT_204.md>), [reports/REPORT_214.md](<../reports/REPORT_214.md>), [results/AgentY09TwoCellOverflowCollapse.md](<../results/AgentY09TwoCellOverflowCollapse.md>). The scope still determines the covered subset.
 
 ## PaperTwoEndedBoundary
 
@@ -3802,9 +3456,11 @@ Completes REPORT_219 Sections2–3 in the product topology of bounded decimal en
 
 **Endpoint registry:** [lean/registry.d/PaperTwoEndedBoundary.json](<../lean/registry.d/PaperTwoEndedBoundary.json>). **Modules:** 8. **Endpoint registrations:** 56.
 
-**Root modules:** [P196.BoundaryProfiles.TwoEndedBoundary.Main](<../lean/P196/BoundaryProfiles/TwoEndedBoundary/Main.lean>).
+**Root modules:** [P196.PaperTwoEndedBoundary.Main](<../lean/P196/PaperTwoEndedBoundary/Main.lean>).
 
-**Sources named by the registry scope:** [reports/dynamics/two-ended-limit/global-renormalisation-and-finite-centre-paper.md](<../reports/dynamics/two-ended-limit/global-renormalisation-and-finite-centre-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperTwoEndedBoundary.md](<../reports/PaperTwoEndedBoundary.md>), [results/PaperTwoEndedBoundary.md](<../results/PaperTwoEndedBoundary.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_219.md](<../reports/REPORT_219.md>). The scope still determines the covered subset.
 
 ## PaperUniformCycles
 
@@ -3814,9 +3470,11 @@ Completes the uniform spatial-period-one part of REPORT_204 Theorem 3 and the ov
 
 **Endpoint registry:** [lean/registry.d/PaperUniformCycles.json](<../lean/registry.d/PaperUniformCycles.json>). **Modules:** 2. **Endpoint registrations:** 14.
 
-**Root modules:** [P196.AffineReturnDynamics.UniformCycles.Main](<../lean/P196/AffineReturnDynamics/UniformCycles/Main.lean>).
+**Root modules:** [P196.PaperUniformCycles.Main](<../lean/P196/PaperUniformCycles/Main.lean>).
 
-**Sources named by the registry scope:** [reports/periodic/bulk/exact-maps-and-obstructions-paper.md](<../reports/periodic/bulk/exact-maps-and-obstructions-paper.md>), [reports/periodic/bulk/spatial-periods-one-through-four-paper.md](<../reports/periodic/bulk/spatial-periods-one-through-four-paper.md>), [results/periodic/bulk/all-radix-two-cell-cyclic-bulk-collapse.md](<../results/periodic/bulk/all-radix-two-cell-cyclic-bulk-collapse.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperUniformCycles.md](<../reports/PaperUniformCycles.md>), [results/PaperUniformCycles.md](<../results/PaperUniformCycles.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_204.md](<../reports/REPORT_204.md>), [reports/REPORT_214.md](<../reports/REPORT_214.md>), [results/PaperTwoCell.md](<../results/PaperTwoCell.md>). The scope still determines the covered subset.
 
 ## PaperUniformTemplates
 
@@ -3826,9 +3484,11 @@ Completes REPORT_201 Theorem201.6 for every r>=1, fixed-block bound B>=0, lower 
 
 **Endpoint registry:** [lean/registry.d/PaperUniformTemplates.json](<../lean/registry.d/PaperUniformTemplates.json>). **Modules:** 17. **Endpoint registrations:** 59.
 
-**Root modules:** [P196.TemplateCertificates.UniformTemplates.Main](<../lean/P196/TemplateCertificates/UniformTemplates/Main.lean>).
+**Root modules:** [P196.PaperUniformTemplates.Main](<../lean/P196/PaperUniformTemplates/Main.lean>).
 
-**Sources named by the registry scope:** [reports/certificates/bounded-templates/decidability-paper.md](<../reports/certificates/bounded-templates/decidability-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperUniformTemplates.md](<../reports/PaperUniformTemplates.md>), [results/PaperUniformTemplates.md](<../results/PaperUniformTemplates.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_201.md](<../reports/REPORT_201.md>). The scope still determines the covered subset.
 
 ## PaperX07NextExit
 
@@ -3838,9 +3498,11 @@ Formalizes the final next-exit argument in AgentY13FirstExitRepunitRigidity Sect
 
 **Endpoint registry:** [lean/registry.d/PaperX07NextExit.json](<../lean/registry.d/PaperX07NextExit.json>). **Modules:** 4. **Endpoint registrations:** 12.
 
-**Root modules:** [P196.RenewalSourceObstructions.NextExit.Main](<../lean/P196/RenewalSourceObstructions/NextExit/Main.lean>).
+**Root modules:** [P196.PaperX07NextExit.Main](<../lean/P196/PaperX07NextExit/Main.lean>).
 
-**Sources named by the registry scope:** [reports/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md](<../reports/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md>), [reports/dynamics/repunit-quotients/repunit-quotient-three-step-return.md](<../reports/dynamics/repunit-quotients/repunit-quotient-three-step-return.md>), [results/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md](<../results/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md>), [results/dynamics/repunit-quotients/repunit-quotient-three-step-return.md](<../results/dynamics/repunit-quotients/repunit-quotient-three-step-return.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperX07NextExit.md](<../reports/PaperX07NextExit.md>), [results/PaperX07NextExit.md](<../results/PaperX07NextExit.md>).
+
+**Sources named by the registry scope:** [reports/AgentY13FirstExitRepunitRigidity.md](<../reports/AgentY13FirstExitRepunitRigidity.md>), [reports/AgentY13X07Renewal.md](<../reports/AgentY13X07Renewal.md>), [results/AgentY13FirstExitRepunitRigidity.md](<../results/AgentY13FirstExitRepunitRigidity.md>), [results/AgentY13X07Renewal.md](<../results/AgentY13X07Renewal.md>). The scope still determines the covered subset.
 
 ## PaperX07PalindromicSources
 
@@ -3850,9 +3512,11 @@ Completes AgentY13X07Renewal Section 2 for every nonempty palindromic list of no
 
 **Endpoint registry:** [lean/registry.d/PaperX07PalindromicSources.json](<../lean/registry.d/PaperX07PalindromicSources.json>). **Modules:** 9. **Endpoint registrations:** 30.
 
-**Root modules:** [P196.RenewalSourceObstructions.PalindromicSources.Main](<../lean/P196/RenewalSourceObstructions/PalindromicSources/Main.lean>).
+**Root modules:** [P196.PaperX07PalindromicSources.Main](<../lean/P196/PaperX07PalindromicSources/Main.lean>).
 
-**Sources named by the registry scope:** [reports/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md](<../reports/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md>), [results/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md](<../results/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperX07PalindromicSources.md](<../reports/PaperX07PalindromicSources.md>), [results/PaperX07PalindromicSources.md](<../results/PaperX07PalindromicSources.md>).
+
+**Sources named by the registry scope:** [reports/AgentY13X07Renewal.md](<../reports/AgentY13X07Renewal.md>), [results/AgentY13X07Renewal.md](<../results/AgentY13X07Renewal.md>). The scope still determines the covered subset.
 
 ## PaperX07Predecessors
 
@@ -3862,9 +3526,11 @@ Formalizes the remaining predecessor and return-length arguments of AgentY13X07R
 
 **Endpoint registry:** [lean/registry.d/PaperX07Predecessors.json](<../lean/registry.d/PaperX07Predecessors.json>). **Modules:** 23. **Endpoint registrations:** 28.
 
-**Root modules:** [P196.RenewalSourceObstructions.Predecessors.Main](<../lean/P196/RenewalSourceObstructions/Predecessors/Main.lean>).
+**Root modules:** [P196.PaperX07Predecessors.Main](<../lean/P196/PaperX07Predecessors/Main.lean>).
 
-**Sources named by the registry scope:** [reports/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md](<../reports/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md>), [results/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md](<../results/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperX07Predecessors.md](<../reports/PaperX07Predecessors.md>), [results/PaperX07Predecessors.md](<../results/PaperX07Predecessors.md>).
+
+**Sources named by the registry scope:** [reports/AgentY13X07Renewal.md](<../reports/AgentY13X07Renewal.md>), [results/AgentY13X07Renewal.md](<../results/AgentY13X07Renewal.md>). The scope still determines the covered subset.
 
 ## PaperX07Renewal
 
@@ -3874,9 +3540,11 @@ The full all-width eleven-addition doubling existence theorem from AgentY13X07Re
 
 **Endpoint registry:** [lean/registry.d/PaperX07Renewal.json](<../lean/registry.d/PaperX07Renewal.json>). **Modules:** 6. **Endpoint registrations:** 20.
 
-**Root modules:** [P196.RenewalSourceObstructions.Renewal.Renewal](<../lean/P196/RenewalSourceObstructions/Renewal/Renewal.lean>).
+**Root modules:** [P196.PaperX07Renewal.Renewal](<../lean/P196/PaperX07Renewal/Renewal.lean>).
 
-**Sources named by the registry scope:** [reports/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md](<../reports/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md>), [results/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md](<../results/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperX07Renewal.md](<../reports/PaperX07Renewal.md>), [results/PaperX07Renewal.md](<../results/PaperX07Renewal.md>).
+
+**Sources named by the registry scope:** [reports/AgentY13X07Renewal.md](<../reports/AgentY13X07Renewal.md>), [results/AgentY13X07Renewal.md](<../results/AgentY13X07Renewal.md>). The scope still determines the covered subset.
 
 ## PaperX07Rigidity
 
@@ -3886,9 +3554,11 @@ Universal actual-orbit classification from AgentY13X07Renewal Sections 4-5 and t
 
 **Endpoint registry:** [lean/registry.d/PaperX07Rigidity.json](<../lean/registry.d/PaperX07Rigidity.json>). **Modules:** 15. **Endpoint registrations:** 22.
 
-**Root modules:** [P196.RenewalSourceObstructions.SourceRigidity.Main](<../lean/P196/RenewalSourceObstructions/SourceRigidity/Main.lean>).
+**Root modules:** [P196.PaperX07Rigidity.Main](<../lean/P196/PaperX07Rigidity/Main.lean>).
 
-**Sources named by the registry scope:** [reports/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md](<../reports/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md>), [reports/dynamics/repunit-quotients/repunit-quotient-three-step-return.md](<../reports/dynamics/repunit-quotients/repunit-quotient-three-step-return.md>), [reports/dynamics/repunit-quotients/three-addition-return-construction.md](<../reports/dynamics/repunit-quotients/three-addition-return-construction.md>), [results/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md](<../results/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md>), [results/dynamics/repunit-quotients/repunit-quotient-three-step-return.md](<../results/dynamics/repunit-quotients/repunit-quotient-three-step-return.md>), [results/dynamics/repunit-quotients/three-addition-return-construction.md](<../results/dynamics/repunit-quotients/three-addition-return-construction.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperX07Rigidity.md](<../reports/PaperX07Rigidity.md>), [results/PaperX07Rigidity.md](<../results/PaperX07Rigidity.md>).
+
+**Sources named by the registry scope:** [reports/AgentY13FirstExitRepunitRigidity.md](<../reports/AgentY13FirstExitRepunitRigidity.md>), [reports/AgentY13X07Renewal.md](<../reports/AgentY13X07Renewal.md>), [reports/PaperX07ShortReturns.md](<../reports/PaperX07ShortReturns.md>), [results/AgentY13FirstExitRepunitRigidity.md](<../results/AgentY13FirstExitRepunitRigidity.md>), [results/AgentY13X07Renewal.md](<../results/AgentY13X07Renewal.md>), [results/PaperX07ShortReturns.md](<../results/PaperX07ShortReturns.md>). The scope still determines the covered subset.
 
 ## PaperX07SecondDivisors
 
@@ -3898,9 +3568,11 @@ Complete actual-orbit divisor classification from the repaired AgentY13FirstExit
 
 **Endpoint registry:** [lean/registry.d/PaperX07SecondDivisors.json](<../lean/registry.d/PaperX07SecondDivisors.json>). **Modules:** 8. **Endpoint registrations:** 16.
 
-**Root modules:** [P196.RenewalSourceObstructions.SecondDivisors.Main](<../lean/P196/RenewalSourceObstructions/SecondDivisors/Main.lean>).
+**Root modules:** [P196.PaperX07SecondDivisors.Main](<../lean/P196/PaperX07SecondDivisors/Main.lean>).
 
-**Sources named by the registry scope:** [reports/dynamics/repunit-quotients/repunit-quotient-three-step-return.md](<../reports/dynamics/repunit-quotients/repunit-quotient-three-step-return.md>), [results/dynamics/repunit-quotients/repunit-quotient-three-step-return.md](<../results/dynamics/repunit-quotients/repunit-quotient-three-step-return.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperX07SecondDivisors.md](<../reports/PaperX07SecondDivisors.md>), [results/PaperX07SecondDivisors.md](<../results/PaperX07SecondDivisors.md>).
+
+**Sources named by the registry scope:** [reports/AgentY13FirstExitRepunitRigidity.md](<../reports/AgentY13FirstExitRepunitRigidity.md>), [results/AgentY13FirstExitRepunitRigidity.md](<../results/AgentY13FirstExitRepunitRigidity.md>). The scope still determines the covered subset.
 
 ## PaperX07ShortReturns
 
@@ -3910,9 +3582,11 @@ Exact constructive existence theorem from Section 5 of the repaired AgentY13Firs
 
 **Endpoint registry:** [lean/registry.d/PaperX07ShortReturns.json](<../lean/registry.d/PaperX07ShortReturns.json>). **Modules:** 3. **Endpoint registrations:** 14.
 
-**Root modules:** [P196.RenewalSourceObstructions.ShortReturns.Construction](<../lean/P196/RenewalSourceObstructions/ShortReturns/Construction.lean>).
+**Root modules:** [P196.PaperX07ShortReturns.Construction](<../lean/P196/PaperX07ShortReturns/Construction.lean>).
 
-**Sources named by the registry scope:** [reports/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md](<../reports/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md>), [reports/dynamics/repunit-quotients/repunit-quotient-three-step-return.md](<../reports/dynamics/repunit-quotients/repunit-quotient-three-step-return.md>), [results/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md](<../results/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md>), [results/dynamics/repunit-quotients/repunit-quotient-three-step-return.md](<../results/dynamics/repunit-quotients/repunit-quotient-three-step-return.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/PaperX07ShortReturns.md](<../reports/PaperX07ShortReturns.md>), [results/PaperX07ShortReturns.md](<../results/PaperX07ShortReturns.md>).
+
+**Sources named by the registry scope:** [reports/AgentY13FirstExitRepunitRigidity.md](<../reports/AgentY13FirstExitRepunitRigidity.md>), [reports/AgentY13X07Renewal.md](<../reports/AgentY13X07Renewal.md>), [results/AgentY13FirstExitRepunitRigidity.md](<../results/AgentY13FirstExitRepunitRigidity.md>), [results/AgentY13X07Renewal.md](<../results/AgentY13X07Renewal.md>). The scope still determines the covered subset.
 
 ## PaperZeroPartnerReset
 
@@ -3922,9 +3596,11 @@ Formalizes the unbounded theorem and sharpness in reports/Agent16F2ZeroPartnerRe
 
 **Endpoint registry:** [lean/registry.d/PaperZeroPartnerReset.json](<../lean/registry.d/PaperZeroPartnerReset.json>). **Modules:** 2. **Endpoint registrations:** 8.
 
-**Root modules:** [P196.CarryPreimageTransducers.ZeroPartnerReset.Sharpness](<../lean/P196/CarryPreimageTransducers/ZeroPartnerReset/Sharpness.lean>).
+**Root modules:** [P196.PaperZeroPartnerReset.Sharpness](<../lean/P196/PaperZeroPartnerReset/Sharpness.lean>).
 
-**Sources named by the registry scope:** [reports/automata/exterior-position/zero-partner-reset-and-no-carry-barrier.md](<../reports/automata/exterior-position/zero-partner-reset-and-no-carry-barrier.md>), [results/automata/exterior-position/zero-partner-reset-and-no-carry-barrier.md](<../results/automata/exterior-position/zero-partner-reset-and-no-carry-barrier.md>). The scope still determines the covered subset.
+**Result documentation:** [results/PaperZeroPartnerReset.md](<../results/PaperZeroPartnerReset.md>).
+
+**Sources named by the registry scope:** [reports/Agent16F2ZeroPartnerReset.md](<../reports/Agent16F2ZeroPartnerReset.md>), [results/Agent16F2ZeroPartnerReset.md](<../results/Agent16F2ZeroPartnerReset.md>). The scope still determines the covered subset.
 
 ## PeriodicCapDynamics
 
@@ -3935,6 +3611,8 @@ LEAN-VERIFIED executable cap step equals the complete original Accept predicate.
 **Endpoint registry:** [lean/registry.d/PeriodicCapDynamics.json](<../lean/registry.d/PeriodicCapDynamics.json>). **Modules:** 1. **Endpoint registrations:** 6.
 
 **Root modules:** [P196.PeriodicCapReturn.Dynamics](<../lean/P196/PeriodicCapReturn/Dynamics.lean>).
+
+**Result documentation:** [results/PeriodicCapDynamics.md](<../results/PeriodicCapDynamics.md>).
 
 ## PeriodicCapGluing
 
@@ -3956,6 +3634,8 @@ Four supplied physical-head equations with binary inlets imply initial head8,17,
 
 **Root modules:** [P196.PeriodicCapReturn.LeftFiveHeadArithmetic](<../lean/P196/PeriodicCapReturn/LeftFiveHeadArithmetic.lean>).
 
+**Result documentation:** [results/PeriodicCapLeftFiveHeadArithmetic.md](<../results/PeriodicCapLeftFiveHeadArithmetic.md>).
+
 ## PeriodicCapReturn
 
 **registered-result** — Longer physical cap returns and spatial-three lap constraints
@@ -3965,6 +3645,8 @@ LEAN-VERIFIED open 456-step fixture blocks transport their actual final seams. E
 **Endpoint registry:** [lean/registry.d/PeriodicCapReturn.json](<../lean/registry.d/PeriodicCapReturn.json>). **Modules:** 3. **Endpoint registrations:** 17.
 
 **Root modules:** [P196.PeriodicCapReturn.SpatialThree](<../lean/P196/PeriodicCapReturn/SpatialThree.lean>).
+
+**Result documentation:** [results/PeriodicCapReturn.md](<../results/PeriodicCapReturn.md>).
 
 ## PeriodicCapRightExterior
 
@@ -3976,6 +3658,8 @@ Necessary boundary domains for the original full 684-row spatial-three RightCaps
 
 **Root modules:** [P196.PeriodicCapReturn.RightExterior](<../lean/P196/PeriodicCapReturn/RightExterior.lean>), [P196.PeriodicCapReturn.RightRoot114](<../lean/P196/PeriodicCapReturn/RightRoot114.lean>).
 
+**Result documentation:** [results/PeriodicCapRightExterior.md](<../results/PeriodicCapRightExterior.md>).
+
 ## PeriodicCapRightRootEight
 
 **registered-result** — Original684 spatial-three RIGHT cap eight-edge root heads
@@ -3986,6 +3670,8 @@ Necessary head constraints for the original684 independently indexed RIGHT cap r
 
 **Root modules:** [P196.PeriodicCapReturn.RightRootEight](<../lean/P196/PeriodicCapReturn/RightRootEight.lean>).
 
+**Result documentation:** [results/PeriodicCapRightRootEight.md](<../results/PeriodicCapRightRootEight.md>).
+
 ## PeriodicCapRightRootSixteen
 
 **registered-result** — Original684 spatial-three RIGHT cap sixteen-edge root pairs
@@ -3995,6 +3681,8 @@ Necessary first-two-cell constraints for original684 independently indexed RIGHT
 **Endpoint registry:** [lean/registry.d/PeriodicCapRightRootSixteen.json](<../lean/registry.d/PeriodicCapRightRootSixteen.json>). **Modules:** 5. **Endpoint registrations:** 7.
 
 **Root modules:** [P196.PeriodicCapReturn.RightRootSixteen.Core](<../lean/P196/PeriodicCapReturn/RightRootSixteen/Core.lean>).
+
+**Result documentation:** [results/PeriodicCapRightRootSixteen.md](<../results/PeriodicCapRightRootSixteen.md>).
 
 ## PeriodicCapRootRestrictions
 
@@ -4016,6 +3704,8 @@ A modulo-11 alternating-charge recurrence for each complete physical spatial-thr
 
 **Root modules:** [P196.PeriodicCapReturn.SpatialThreeCharge](<../lean/P196/PeriodicCapReturn/SpatialThreeCharge.lean>).
 
+**Result documentation:** [results/PeriodicCapSpatialThreeCharge.md](<../results/PeriodicCapSpatialThreeCharge.md>).
+
 ## PeriodicCapSpatialThreeLeftCharge
 
 **registered-result** — Original spatial-three LEFT cap alternating charge
@@ -4025,6 +3715,8 @@ A modulo-11 alternating-charge recurrence for complete physical spatial-three LE
 **Endpoint registry:** [lean/registry.d/PeriodicCapSpatialThreeLeftCharge.json](<../lean/registry.d/PeriodicCapSpatialThreeLeftCharge.json>). **Modules:** 1. **Endpoint registrations:** 4.
 
 **Root modules:** [P196.PeriodicCapReturn.SpatialThreeLeftCharge](<../lean/P196/PeriodicCapReturn/SpatialThreeLeftCharge.lean>).
+
+**Result documentation:** [results/PeriodicCapSpatialThreeLeftCharge.md](<../results/PeriodicCapSpatialThreeLeftCharge.md>).
 
 ## PeriodicCapSpatialThreeRight24
 
@@ -4036,6 +3728,8 @@ A true result of the existing complete rightRowsB684 checker plus all684 explici
 
 **Root modules:** [P196.PeriodicCapReturn.SpatialThreeRight24](<../lean/P196/PeriodicCapReturn/SpatialThreeRight24.lean>).
 
+**Result documentation:** [results/PeriodicCapSpatialThreeRight24.md](<../results/PeriodicCapSpatialThreeRight24.md>).
+
 ## PeriodicCapWidth
 
 **registered-result** — Constant physical-cap width at arbitrary returns
@@ -4045,6 +3739,8 @@ LEAN-VERIFIED: resetting-tile physical frames satisfy the original Shape predica
 **Endpoint registry:** [lean/registry.d/PeriodicCapWidth.json](<../lean/registry.d/PeriodicCapWidth.json>). **Modules:** 1. **Endpoint registrations:** 5.
 
 **Root modules:** [P196.PeriodicCapReturn.Width](<../lean/P196/PeriodicCapReturn/Width.lean>).
+
+**Result documentation:** [results/PeriodicCapWidth.md](<../results/PeriodicCapWidth.md>).
 
 ## PeriodicLeftFiveExclusion
 
@@ -4056,11 +3752,13 @@ Candidate original-predicate width-five exclusion awaiting the complete canonica
 
 **Root modules:** [P196.PeriodicCapReturn.LeftFive](<../lean/P196/PeriodicCapReturn/LeftFive.lean>).
 
+**Result documentation:** [results/PeriodicLeftFiveExclusion.md](<../results/PeriodicLeftFiveExclusion.md>).
+
 ## PeriodicResetTiles
 
 **registered-result** — Finite reset-tile cap assembly
 
-LEAN-VERIFIED collar interface reusing periodic gluing and original decimal assembly. Positive sufficiency only; no cap pair or actual Lychrel instance supplied.
+LEAN-VERIFIED collar interface reusing periodic gluing 和 original decimal assembly. Positive sufficiency only; no cap pair or actual Lychrel instance supplied.
 
 **Endpoint registry:** [lean/registry.d/PeriodicResetTiles.json](<../lean/registry.d/PeriodicResetTiles.json>). **Modules:** 1. **Endpoint registrations:** 6.
 
@@ -4186,17 +3884,21 @@ For the literal R6 period96 and V3 period144 band/reflection tables, if every co
 
 **Root modules:** [P196.RootedAllPhaseMod11.Filters](<../lean/P196/RootedAllPhaseMod11/Filters.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/period12-seams/one-period-template-return-sat-exclusion/tables.md](<../calculation/decimal_frontier/period12-seams/one-period-template-return-sat-exclusion/tables.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/RootedAllPhaseMod11.md](<../reports/RootedAllPhaseMod11.md>), [results/RootedAllPhaseMod11.md](<../results/RootedAllPhaseMod11.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round12/t12_m1/tables.md](<../calculation/decimal_frontier/round12/t12_m1/tables.md>). The scope still determines the covered subset.
 
 ## RootedPhaseOneMod11
 
 **registered-result** — Exact modulo-11 output filters for two checked rooted lattice edges
 
-For arbitrary input/output prefixes B0 and B1 of length 64, acceptance by LatticeBand.ledgeOK in base 10 implies alternatingSum B1 modulo 11 equals 2 for [18,12,6,6,12,18] at rho 0 mapping to [18,12,9,12,9,12], and equals 7 for [10,10,4] at rho 2 mapping to [5,2,5]. These are applications of the existing normalization congruence and lattice pair-word theorem, supplying exact checker-level necessary filters for constructive certificate search. The endpoints assume the complete existing ledgeOK predicate; they do not prove SAT-encoding soundness, acceptance of any edge, closure of any cycle, nonpalindromicity of an unspecified orbit, or a decimal Lychrel witness.
+For arbitrary input/output prefixes B0 和 B1 of length 64, acceptance by LatticeBand.ledgeOK in base 10 implies alternatingSum B1 modulo 11 equals 2 for [18,12,6,6,12,18] at rho 0 mapping to [18,12,9,12,9,12], 和 equals 7 for [10,10,4] at rho 2 mapping to [5,2,5]. These are applications of the existing normalization congruence 和 lattice pair-word theorem, supplying exact checker-level necessary filters for constructive certificate search. The endpoints assume the complete existing ledgeOK predicate; they do not prove SAT-encoding soundness, acceptance of any edge, closure of any cycle, nonpalindromicity of an unspecified orbit, or a decimal Lychrel witness.
 
 **Endpoint registry:** [lean/registry.d/RootedPhaseOneMod11.json](<../lean/registry.d/RootedPhaseOneMod11.json>). **Modules:** 1. **Endpoint registrations:** 2.
 
 **Root modules:** [P196.RootedPhaseOneMod11.PhaseOne](<../lean/P196/RootedPhaseOneMod11/PhaseOne.lean>).
+
+**Result documentation:** [reports/RootedPhaseOneMod11.md](<../reports/RootedPhaseOneMod11.md>), [results/RootedPhaseOneMod11.md](<../results/RootedPhaseOneMod11.md>).
 
 ## SevenCarryMaximalWidth
 
@@ -4236,7 +3938,7 @@ A positive seed A with orbit A t a palindrome beginning with pre forces every Ag
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 33. **Endpoint registrations:** 32.
 
-**Root modules:** [P196.PalindromePrefixAncestry.DelayWitnesses.Witness4456](<../lean/P196/PalindromePrefixAncestry/DelayWitnesses/Witness4456.lean>), [P196.PalindromePrefixAncestry.DelayWitnesses.OverHundred.Conclusion](<../lean/P196/PalindromePrefixAncestry/DelayWitnesses/OverHundred/Conclusion.lean>), [P196.PalindromePrefixAncestry.DelayWitnesses.Sharpness.Conclusion](<../lean/P196/PalindromePrefixAncestry/DelayWitnesses/Sharpness/Conclusion.lean>).
+**Root modules:** [P196.Sprint.Agent05.Witness4456](<../lean/P196/Sprint/Agent05/Witness4456.lean>), [P196.Sprint.Agent05.Over100](<../lean/P196/Sprint/Agent05/Over100.lean>), [P196.Sprint.Agent05.Sharp](<../lean/P196/Sprint/Agent05/Sharp.lean>).
 
 ## Sprint01ForwardWalk
 
@@ -4246,7 +3948,7 @@ Obstruction for the Agent124.Forward method, not a statement about palindromes o
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 35. **Endpoint registrations:** 5.
 
-**Root modules:** [P196.PalindromePrefixAncestry.OrbitForwardInvariant.WidthEight.WalkObstructions.Conclusion](<../lean/P196/PalindromePrefixAncestry/OrbitForwardInvariant/WidthEight/WalkObstructions/Conclusion.lean>).
+**Root modules:** [P196.Sprint.Agent01.W8Final](<../lean/P196/Sprint/Agent01/W8Final.lean>).
 
 ## SprintAgent02
 
@@ -4256,7 +3958,7 @@ Sprint agent 02 result; see sprint/agent-02/REPORT.md for what is and is NOT cla
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 216. **Endpoint registrations:** 13.
 
-**Root modules:** [P196.PalindromePrefixAncestry.FourDigitFamilies.WidthEight.Prefix2342.Conclusion](<../lean/P196/PalindromePrefixAncestry/FourDigitFamilies/WidthEight/Prefix2342/Conclusion.lean>), [P196.PalindromePrefixAncestry.FourDigitFamilies.WidthEight.Prefixes9149And6676.Conclusion](<../lean/P196/PalindromePrefixAncestry/FourDigitFamilies/WidthEight/Prefixes9149And6676/Conclusion.lean>), [P196.PalindromePrefixAncestry.OrbitForwardInvariant.ThreeColumn.Optimality.Conclusion](<../lean/P196/PalindromePrefixAncestry/OrbitForwardInvariant/ThreeColumn/Optimality/Conclusion.lean>).
+**Root modules:** [P196.Sprint.Agent02.P2342](<../lean/P196/Sprint/Agent02/P2342.lean>), [P196.Sprint.Agent02.P9149P6676](<../lean/P196/Sprint/Agent02/P9149P6676.lean>), [P196.Sprint.Agent02.W3Final](<../lean/P196/Sprint/Agent02/W3Final.lean>).
 
 **Sources named by the registry scope:** [sprint/agent-02/REPORT.md](<../sprint/agent-02/REPORT.md>). The scope still determines the covered subset.
 
@@ -4268,7 +3970,7 @@ Two statements about the k-column forward prefix abstraction (forwardPrefix with
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 19. **Endpoint registrations:** 17.
 
-**Root modules:** [P196.PalindromePrefixAncestry.OrbitForwardInvariant.EnrichedStateLimits.EnrichedNoGain](<../lean/P196/PalindromePrefixAncestry/OrbitForwardInvariant/EnrichedStateLimits/EnrichedNoGain.lean>), [P196.PalindromePrefixAncestry.OrbitForwardInvariant.EnrichedStateLimits.CycleRank](<../lean/P196/PalindromePrefixAncestry/OrbitForwardInvariant/EnrichedStateLimits/CycleRank.lean>).
+**Root modules:** [P196.Sprint.Agent03.EnrichedNoGain](<../lean/P196/Sprint/Agent03/EnrichedNoGain.lean>), [P196.Sprint.Agent03.CycleRank](<../lean/P196/Sprint/Agent03/CycleRank.lean>).
 
 ## SprintAgent04
 
@@ -4278,7 +3980,7 @@ Method limits, not exclusions. For the RowsClosed rank interface consumed by Age
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 3. **Endpoint registrations:** 58.
 
-**Root modules:** [P196.PalindromePrefixAncestry.BackwardCycleObstructions.RankTraps.PrefixesK7](<../lean/P196/PalindromePrefixAncestry/BackwardCycleObstructions/RankTraps/PrefixesK7.lean>), [P196.PalindromePrefixAncestry.BackwardCycleObstructions.RankTraps.Realized](<../lean/P196/PalindromePrefixAncestry/BackwardCycleObstructions/RankTraps/Realized.lean>).
+**Root modules:** [P196.Sprint.Agent04.PrefixesK7](<../lean/P196/Sprint/Agent04/PrefixesK7.lean>), [P196.Sprint.Agent04.Realized](<../lean/P196/Sprint/Agent04/Realized.lean>).
 
 ## SprintAgent19
 
@@ -4288,7 +3990,7 @@ Sprint agent 19 result; see sprint/agent-19/REPORT.md for what is and is NOT cla
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 11. **Endpoint registrations:** 96.
 
-**Root modules:** [P196.PalindromePrefixAncestry.ArithmeticReview.Arith118](<../lean/P196/PalindromePrefixAncestry/ArithmeticReview/Arith118.lean>), [P196.PalindromePrefixAncestry.ArithmeticReview.Arith620](<../lean/P196/PalindromePrefixAncestry/ArithmeticReview/Arith620.lean>), [P196.PalindromePrefixAncestry.ArithmeticReview.Arith739](<../lean/P196/PalindromePrefixAncestry/ArithmeticReview/Arith739.lean>), [P196.PalindromePrefixAncestry.ArithmeticReview.ArithClasses](<../lean/P196/PalindromePrefixAncestry/ArithmeticReview/ArithClasses.lean>), [P196.PalindromePrefixAncestry.ArithmeticReview.ArithFourDigit](<../lean/P196/PalindromePrefixAncestry/ArithmeticReview/ArithFourDigit.lean>), [P196.PalindromePrefixAncestry.ArithmeticReview.ArithLight](<../lean/P196/PalindromePrefixAncestry/ArithmeticReview/ArithLight.lean>), [P196.PalindromePrefixAncestry.ArithmeticReview.AuditHeavy](<../lean/P196/PalindromePrefixAncestry/ArithmeticReview/AuditHeavy.lean>), [P196.PalindromePrefixAncestry.ArithmeticReview.AuditLight](<../lean/P196/PalindromePrefixAncestry/ArithmeticReview/AuditLight.lean>), [P196.PalindromePrefixAncestry.ArithmeticReview.CycleFormats](<../lean/P196/PalindromePrefixAncestry/ArithmeticReview/CycleFormats.lean>).
+**Root modules:** [P196.Sprint.Agent19.Arith118](<../lean/P196/Sprint/Agent19/Arith118.lean>), [P196.Sprint.Agent19.Arith620](<../lean/P196/Sprint/Agent19/Arith620.lean>), [P196.Sprint.Agent19.Arith739](<../lean/P196/Sprint/Agent19/Arith739.lean>), [P196.Sprint.Agent19.ArithClasses](<../lean/P196/Sprint/Agent19/ArithClasses.lean>), [P196.Sprint.Agent19.ArithFourDigit](<../lean/P196/Sprint/Agent19/ArithFourDigit.lean>), [P196.Sprint.Agent19.ArithLight](<../lean/P196/Sprint/Agent19/ArithLight.lean>), [P196.Sprint.Agent19.AuditHeavy](<../lean/P196/Sprint/Agent19/AuditHeavy.lean>), [P196.Sprint.Agent19.AuditLight](<../lean/P196/Sprint/Agent19/AuditLight.lean>), [P196.Sprint.Agent19.CycleFormats](<../lean/P196/Sprint/Agent19/CycleFormats.lean>).
 
 **Sources named by the registry scope:** [sprint/agent-19/REPORT.md](<../sprint/agent-19/REPORT.md>). The scope still determines the covered subset.
 
@@ -4300,7 +4002,7 @@ Sprint agent 20 result; see sprint/agent-20/REPORT.md for what is and is NOT cla
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 4. **Endpoint registrations:** 41.
 
-**Root modules:** [P196.PalindromePrefixAncestry.TextbookPrefixReview.Controls](<../lean/P196/PalindromePrefixAncestry/TextbookPrefixReview/Controls.lean>), [P196.PalindromePrefixAncestry.TextbookPrefixReview.DelayWitnesses](<../lean/P196/PalindromePrefixAncestry/TextbookPrefixReview/DelayWitnesses.lean>), [P196.PalindromePrefixAncestry.TextbookPrefixReview.TextbookPrefixes](<../lean/P196/PalindromePrefixAncestry/TextbookPrefixReview/TextbookPrefixes.lean>).
+**Root modules:** [P196.Sprint.Agent20.Controls](<../lean/P196/Sprint/Agent20/Controls.lean>), [P196.Sprint.Agent20.DelayWitnesses](<../lean/P196/Sprint/Agent20/DelayWitnesses.lean>), [P196.Sprint.Agent20.TextbookPrefixes](<../lean/P196/Sprint/Agent20/TextbookPrefixes.lean>).
 
 **Sources named by the registry scope:** [sprint/agent-20/REPORT.md](<../sprint/agent-20/REPORT.md>). The scope still determines the covered subset.
 
@@ -4364,6 +4066,8 @@ Checks the finite counterexample behind a missing target guard in tsat.py: an ex
 
 **Root modules:** [P196.TsatOmittedTarget.Controls](<../lean/P196/TsatOmittedTarget/Controls.lean>), [P196.TsatOmittedTarget.CNFControl](<../lean/P196/TsatOmittedTarget/CNFControl.lean>).
 
+**Result documentation:** [reports/TsatOmittedTarget.md](<../reports/TsatOmittedTarget.md>), [results/TsatOmittedTarget.md](<../results/TsatOmittedTarget.md>).
+
 ## U5Interface
 
 **registered-result** — Kernel-checked decimal U5 interfaces, rooted column constraints, and exact width-three obstruction
@@ -4372,7 +4076,9 @@ Formalizes existing agent411 Run425 conditional data without repeating its state
 
 **Endpoint registry:** [lean/registry.d/U5Interface.json](<../lean/registry.d/U5Interface.json>). **Modules:** 7. **Endpoint registrations:** 42.
 
-**Root modules:** [P196.PeriodicBulkInterfaces.FiveCut124.Basic](<../lean/P196/PeriodicBulkInterfaces/FiveCut124/Basic.lean>), [P196.PeriodicBulkInterfaces.FiveCut124.Cuts](<../lean/P196/PeriodicBulkInterfaces/FiveCut124/Cuts.lean>), [P196.PeriodicBulkInterfaces.FiveCut124.RootUnique](<../lean/P196/PeriodicBulkInterfaces/FiveCut124/RootUnique.lean>), [P196.PeriodicBulkInterfaces.FiveCut124.Mod11](<../lean/P196/PeriodicBulkInterfaces/FiveCut124/Mod11.lean>), [P196.PeriodicBulkInterfaces.FiveCut124.SecondColumn](<../lean/P196/PeriodicBulkInterfaces/FiveCut124/SecondColumn.lean>), [P196.PeriodicBulkInterfaces.FiveCut124.ThirdColumn](<../lean/P196/PeriodicBulkInterfaces/FiveCut124/ThirdColumn.lean>), [P196.PeriodicBulkInterfaces.FiveCut124.WidthSix](<../lean/P196/PeriodicBulkInterfaces/FiveCut124/WidthSix.lean>).
+**Root modules:** [P196.U5Interface.Basic](<../lean/P196/U5Interface/Basic.lean>), [P196.U5Interface.Cuts](<../lean/P196/U5Interface/Cuts.lean>), [P196.U5Interface.RootUnique](<../lean/P196/U5Interface/RootUnique.lean>), [P196.U5Interface.Mod11](<../lean/P196/U5Interface/Mod11.lean>), [P196.U5Interface.SecondColumn](<../lean/P196/U5Interface/SecondColumn.lean>), [P196.U5Interface.ThirdColumn](<../lean/P196/U5Interface/ThirdColumn.lean>), [P196.U5Interface.WidthSix](<../lean/P196/U5Interface/WidthSix.lean>).
+
+**Result documentation:** [reports/U5Interface.md](<../reports/U5Interface.md>), [results/U5Interface.md](<../results/U5Interface.md>).
 
 ## UniformCapAccounting
 
@@ -4384,7 +4090,9 @@ Exact mod11 alternating-charge accounting for actual synthetic returning left/ri
 
 **Root modules:** [P196.UniformCapAccounting.Rows13](<../lean/P196/UniformCapAccounting/Rows13.lean>), [P196.UniformCapAccounting.LeftRotation0](<../lean/P196/UniformCapAccounting/LeftRotation0.lean>), [P196.UniformCapAccounting.ScalarShift](<../lean/P196/UniformCapAccounting/ScalarShift.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md](<../calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md>), [results/boundaries/uniform-caps/automatic-constant-width.md](<../results/boundaries/uniform-caps/automatic-constant-width.md>). The scope still determines the covered subset.
+**Result documentation:** [results/UniformCapAccounting.md](<../results/UniformCapAccounting.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>), [results/UniformCapAutomaticWidth.md](<../results/UniformCapAutomaticWidth.md>). The scope still determines the covered subset.
 
 ## UniformCapAutomaticWidth
 
@@ -4396,7 +4104,9 @@ Port of accepted-window width preservation into the canonical UniformCapAccounti
 
 **Root modules:** [P196.UniformCapAccounting.AutomaticWidth](<../lean/P196/UniformCapAccounting/AutomaticWidth.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md](<../calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md>), [results/digit-carry/cap-charge/returned228-all-phase-accounting.md](<../results/digit-carry/cap-charge/returned228-all-phase-accounting.md>). The scope still determines the covered subset.
+**Result documentation:** [results/UniformCapAutomaticWidth.md](<../results/UniformCapAutomaticWidth.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>), [results/UniformCapAccounting.md](<../results/UniformCapAccounting.md>). The scope still determines the covered subset.
 
 ## UniformCapConverse
 
@@ -4408,7 +4118,9 @@ For an original literal frame with the canonical shape and a resetting uniform c
 
 **Root modules:** [P196.UniformCapConverse.Equivalence](<../lean/P196/UniformCapConverse/Equivalence.lean>).
 
-**Sources named by the registry scope:** [results/boundaries/uniform-caps/finite-cap-gluing.md](<../results/boundaries/uniform-caps/finite-cap-gluing.md>). The scope still determines the covered subset.
+**Result documentation:** [results/UniformCapConverse.md](<../results/UniformCapConverse.md>).
+
+**Sources named by the registry scope:** [results/UniformCapGluing.md](<../results/UniformCapGluing.md>). The scope still determines the covered subset.
 
 ## UniformCapDefect
 
@@ -4430,7 +4142,7 @@ The reference checks the literal 76-frame table and eight displayed one-edge fix
 
 **Root modules:** [P196.UniformCapGluing.RightDirect228ObservedRun01](<../lean/P196/UniformCapGluing/RightDirect228ObservedRun01.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md](<../calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
 
 ## UniformCapGluing
 
@@ -4441,6 +4153,8 @@ For the unchanged literal original N76 frames, two compatible accepted synthetic
 **Endpoint registry:** [lean/registry.d/UniformCapGluing.json](<../lean/registry.d/UniformCapGluing.json>). **Modules:** 5. **Endpoint registrations:** 20.
 
 **Root modules:** [P196.UniformCapGluing.SixChecker](<../lean/P196/UniformCapGluing/SixChecker.lean>), [P196.UniformCapGluing.Right114](<../lean/P196/UniformCapGluing/Right114.lean>).
+
+**Result documentation:** [results/UniformCapGluing.md](<../results/UniformCapGluing.md>).
 
 ## UniformCapInteriorBitReflection
 
@@ -4462,6 +4176,8 @@ Previously published exact source from issue476 comment8019463158. Necessary con
 
 **Root modules:** [P196.UniformCapGluing.LeftTail](<../lean/P196/UniformCapGluing/LeftTail.lean>).
 
+**Result documentation:** [results/UniformCapLeftTail.md](<../results/UniformCapLeftTail.md>).
+
 ## UniformCapLeftTailDynamics
 
 **registered-result** — Physical LEFT tail dynamics
@@ -4474,9 +4190,9 @@ Physical moving and stationary tail identities with retained inward carries. Nec
 
 ## UniformCapPairConstraints
 
-**registered-result** — Actual right-cap pair supports, joint low-frame projection and Boolean consequences
+**registered-result** — Actual right-cap pair supports, joint low-frame projection 和 Boolean consequences
 
-Necessary local pair relations and Boolean consequences for the original Right228 predicate with all actual physical edges and its genuine closing edge. The low-frame projection contains exactly741 bounded triples and includes source coefficients equal to nine. The high and low Boolean modules reuse the previously accepted399-entry high relation and the741-entry low relation, proving147 and110 selected short clauses respectively; they claim necessity, not completeness of the selected CNF. The joint low-frame relation shares the same two actual exterior carry witnesses between adjacent outputs. Its padded consumer includes the moving boundary collar, and its interior specialization retains adjacent free-column indexing. Every endpoint preserves its displayed binary-carry, boundedness, low/high-frame, width, spatial-position and arbitrary-rotation hypotheses. Existing aligned/shifted physical extraction and carry lemmas are reused. No cap witness, compatible left/right pair, finite-domain UNSAT, decimal Lychrel witness, or P196 resolution is asserted.
+Necessary local pair relations 和 Boolean consequences for the original Right228 predicate with all actual physical edges 和 its genuine closing edge. The low-frame projection contains exactly741 bounded triples 和 includes source coefficients equal to nine. The high 和 low Boolean modules reuse the previously accepted399-entry high relation 和 the741-entry low relation, proving147 and110 selected short clauses respectively; they claim necessity, not completeness of the selected CNF. The joint low-frame relation shares the same two actual exterior carry witnesses between adjacent outputs. Its padded consumer includes the moving boundary collar, 和 its interior specialization retains adjacent free-column indexing. Every endpoint preserves its displayed binary-carry, boundedness, low/high-frame, width, spatial-position 和 arbitrary-rotation hypotheses. Existing aligned/shifted physical extraction 和 carry lemmas are reused. No cap witness, compatible left/right pair, finite-domain UNSAT, decimal Lychrel witness, or P196 resolution is asserted.
 
 **Endpoint registry:** [lean/registry.d/UniformCapPairConstraints.json](<../lean/registry.d/UniformCapPairConstraints.json>). **Modules:** 4. **Endpoint registrations:** 15.
 
@@ -4492,7 +4208,7 @@ Registers previously published prefix-graph interfaces reused by actual right-ca
 
 **Root modules:** [P196.UniformCapPrefixGraph.Orbit](<../lean/P196/UniformCapPrefixGraph/Orbit.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md](<../calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
 
 ## UniformCapRightConstraints
 
@@ -4514,6 +4230,8 @@ In the canonical N76UniformCapGluing definitions, every target-advancing accepte
 
 **Root modules:** [P196.UniformCapGluing.HeadAdvance](<../lean/P196/UniformCapGluing/HeadAdvance.lean>).
 
+**Result documentation:** [results/UniformCapRightHeadAdvance.md](<../results/UniformCapRightHeadAdvance.md>).
+
 ## UniformCapRightHeadPin
 
 **registered-result** — Forced uniform head and inward carry at advancing right-cap phases
@@ -4523,6 +4241,8 @@ In the canonical N76UniformCapGluing definitions, actual accepted synthetic righ
 **Endpoint registry:** [lean/registry.d/UniformCapRightHeadPin.json](<../lean/registry.d/UniformCapRightHeadPin.json>). **Modules:** 1. **Endpoint registrations:** 4.
 
 **Root modules:** [P196.UniformCapGluing.HeadPin](<../lean/P196/UniformCapGluing/HeadPin.lean>).
+
+**Result documentation:** [results/UniformCapRightHeadPin.md](<../results/UniformCapRightHeadPin.md>).
 
 ## UniformCapRightHeadRelation
 
@@ -4534,15 +4254,7 @@ Using the canonical N76UniformCapGluing definitions, actual right-cap normalizat
 
 **Root modules:** [P196.UniformCapGluing.HeadRelation](<../lean/P196/UniformCapGluing/HeadRelation.lean>).
 
-## UniformCapRightWidthThree
-
-**registered-result** — Original rotation-zero uniform-six right caps: minimum width four
-
-For every R : Nat -> List Nat satisfying the original N76UniformCapGluing.Right228 R 0 predicate, the root row has length at least four; every row R t for t : Fin 228 has the same lower bound. The registered endpoints also state the explicit root/phase exclusion of length three. The argument retains all 228 original edges, including 227-to-0, reuses automatic width equality, parity-sensitive root charge and terminal suffix constraints, and checks the three remaining width-three literal root windows. Rotation is fixed to zero; there is no additional constant-width, left-cap or First228 premise.
-
-**Endpoint registry:** [lean/registry.d/UniformCapRightWidthThree.json](<../lean/registry.d/UniformCapRightWidthThree.json>). **Modules:** 1. **Endpoint registrations:** 4.
-
-**Root modules:** [P196.UniformCapGluing.RightWidthThree](<../lean/P196/UniformCapGluing/RightWidthThree.lean>).
+**Result documentation:** [results/UniformCapRightHeadRelation.md](<../results/UniformCapRightHeadRelation.md>).
 
 ## UniformCapSymmetry
 
@@ -4553,6 +4265,8 @@ Canonical API integration of the earlier cap rotation argument recorded in issue
 **Endpoint registry:** [lean/registry.d/UniformCapSymmetry.json](<../lean/registry.d/UniformCapSymmetry.json>). **Modules:** 1. **Endpoint registrations:** 10.
 
 **Root modules:** [P196.UniformCapSymmetry.Rephase](<../lean/P196/UniformCapSymmetry/Rephase.lean>).
+
+**Result documentation:** [results/UniformCapSymmetry.md](<../results/UniformCapSymmetry.md>).
 
 ## UniformCarryWindows
 
@@ -4594,6 +4308,8 @@ For an original rotation-zero ReturningLeftCap of width at least three and actua
 
 **Root modules:** [P196.UniformLeftRootThird.RootPairElevenPhaseThree](<../lean/P196/UniformLeftRootThird/RootPairElevenPhaseThree.lean>), [P196.UniformLeftRootThird.RootPairElevenPhaseThreeCounterexample](<../lean/P196/UniformLeftRootThird/RootPairElevenPhaseThreeCounterexample.lean>).
 
+**Result documentation:** [results/UniformLeftRootPairElevenPhaseThree.md](<../results/UniformLeftRootPairElevenPhaseThree.md>).
+
 ## UniformLeftRootPairPhaseThree
 
 **registered-result** — Actual seven-value root-third restriction in the pair-two LEFT branch
@@ -4603,6 +4319,8 @@ For an original rotation-zero ReturningLeftCap of width at least three and actua
 **Endpoint registry:** [lean/registry.d/UniformLeftRootPairPhaseThree.json](<../lean/registry.d/UniformLeftRootPairPhaseThree.json>). **Modules:** 23. **Endpoint registrations:** 3.
 
 **Root modules:** [P196.UniformLeftRootThird.RootPairTwoPhaseThree](<../lean/P196/UniformLeftRootThird/RootPairTwoPhaseThree.lean>).
+
+**Result documentation:** [results/UniformLeftRootPairPhaseThree.md](<../results/UniformLeftRootPairPhaseThree.md>).
 
 ## UniformLeftRootPairTwo
 
@@ -4614,6 +4332,8 @@ Necessary restriction for an original rotation-zero returning LEFT cap of width 
 
 **Root modules:** [P196.UniformLeftRootThird.RootPairTwo](<../lean/P196/UniformLeftRootThird/RootPairTwo.lean>).
 
+**Result documentation:** [results/UniformLeftRootPairTwo.md](<../results/UniformLeftRootPairTwo.md>).
+
 ## UniformLeftRootThird
 
 **registered-result** — Actual LEFT root third coefficients at independent lap roots
@@ -4623,6 +4343,8 @@ Necessary third-from-last coefficient restrictions for original ReturningLeftCap
 **Endpoint registry:** [lean/registry.d/UniformLeftRootThird.json](<../lean/registry.d/UniformLeftRootThird.json>). **Modules:** 2. **Endpoint registrations:** 6.
 
 **Root modules:** [P196.UniformLeftRootThird.RotationOne](<../lean/P196/UniformLeftRootThird/RotationOne.lean>), [P196.UniformLeftRootThird.MiddleLap](<../lean/P196/UniformLeftRootThird/MiddleLap.lean>).
+
+**Result documentation:** [results/UniformLeftRootThird.md](<../results/UniformLeftRootThird.md>).
 
 ## UniformLeftTailTemporalCountermodel
 
@@ -4664,6 +4386,8 @@ For every finite-valued right-cap stream R, actual synthetic right-frame accepta
 
 **Root modules:** [P196.UniformZeroCap.Original](<../lean/P196/UniformZeroCap/Original.lean>).
 
+**Result documentation:** [results/UniformZeroCap.md](<../results/UniformZeroCap.md>).
+
 ## UniversalPhasePrefixes
 
 **registered-result** — One canonical word realizes every nonneutral phase at a finite observation
@@ -4682,39 +4406,47 @@ For the fixed original one-V-tile W20/V3 junction, proves that target suffix[4,1
 
 **Endpoint registry:** [lean/registry.d/V3BackwardCompatibility.json](<../lean/registry.d/V3BackwardCompatibility.json>). **Modules:** 15. **Endpoint registrations:** 27.
 
-**Root modules:** [P196.MovingWallRegeneration.BackwardCompatibility.PredecessorCompatibility](<../lean/P196/MovingWallRegeneration/BackwardCompatibility/PredecessorCompatibility.lean>), [P196.MovingWallRegeneration.BackwardCompatibility.NineBirth](<../lean/P196/MovingWallRegeneration/BackwardCompatibility/NineBirth.lean>), [P196.MovingWallRegeneration.BackwardCompatibility.HandOneBranch](<../lean/P196/MovingWallRegeneration/BackwardCompatibility/HandOneBranch.lean>), [P196.MovingWallRegeneration.BackwardCompatibility.FixedPrefixHigh](<../lean/P196/MovingWallRegeneration/BackwardCompatibility/FixedPrefixHigh.lean>), [P196.MovingWallRegeneration.BackwardCompatibility.HandRepair](<../lean/P196/MovingWallRegeneration/BackwardCompatibility/HandRepair.lean>).
+**Root modules:** [P196.V3BackwardCompatibility.PredecessorCompatibility](<../lean/P196/V3BackwardCompatibility/PredecessorCompatibility.lean>), [P196.V3BackwardCompatibility.NineBirth](<../lean/P196/V3BackwardCompatibility/NineBirth.lean>), [P196.V3BackwardCompatibility.HandOneBranch](<../lean/P196/V3BackwardCompatibility/HandOneBranch.lean>), [P196.V3BackwardCompatibility.FixedPrefixHigh](<../lean/P196/V3BackwardCompatibility/FixedPrefixHigh.lean>), [P196.V3BackwardCompatibility.HandRepair](<../lean/P196/V3BackwardCompatibility/HandRepair.lean>).
+
+**Result documentation:** [reports/V3BackwardCompatibility.md](<../reports/V3BackwardCompatibility.md>), [results/V3BackwardCompatibility.md](<../results/V3BackwardCompatibility.md>).
 
 ## V3ComplementBuffer
 
-**registered-result** — Actual complementary V3 buffer transport and exact closure conditions
+**registered-result** — Actual complementary V3 buffer transport 和 exact closure conditions
 
-Complete original odd/even correlated-cap raw outputs using actual carries; a refill-derived LEFT family; a complementary V3 buffer that forces the required prefix exit; exact even buffer preservation; odd buffer preservation iff the actual preceding low carry is1, with the explicit one-coefficient defect otherwise. The paired whole-buffer condition is equivalent to the actual computed middle-prefix carry being1, and its upstream advance increases prefix length by1. Physical outer ports and future source-return obligations remain explicit. The coefficient-complement symmetry is imported. No closed invariant, returning source, decimal Lychrel witness, or196 decision is supplied.
+Complete original odd/even correlated-cap raw outputs using actual carries; a refill-derived LEFT family; a complementary V3 buffer that forces the required prefix exit; exact even buffer preservation; odd buffer preservation iff the actual preceding low carry is1, with the explicit one-coefficient defect otherwise. The paired whole-buffer condition is equivalent to the actual computed middle-prefix carry being1, 和 its upstream advance increases prefix length by1. Physical outer ports 和 future source-return obligations remain explicit. The coefficient-complement symmetry is imported. No closed invariant, returning source, decimal Lychrel witness, or196 decision is supplied.
 
 **Endpoint registry:** [lean/registry.d/V3ComplementBuffer.json](<../lean/registry.d/V3ComplementBuffer.json>). **Modules:** 5. **Endpoint registrations:** 22.
 
-**Root modules:** [P196.MovingWallRegeneration.ComplementBuffer.RefillCorrelation](<../lean/P196/MovingWallRegeneration/ComplementBuffer/RefillCorrelation.lean>), [P196.MovingWallRegeneration.ComplementBuffer.Boundary](<../lean/P196/MovingWallRegeneration/ComplementBuffer/Boundary.lean>).
+**Root modules:** [P196.V3ComplementBuffer.RefillCorrelation](<../lean/P196/V3ComplementBuffer/RefillCorrelation.lean>), [P196.V3ComplementBuffer.Boundary](<../lean/P196/V3ComplementBuffer/Boundary.lean>).
+
+**Result documentation:** [reports/V3ComplementBuffer.md](<../reports/V3ComplementBuffer.md>), [results/V3ComplementBuffer.md](<../results/V3ComplementBuffer.md>).
 
 ## V3FiniteReturnBridge
 
 **registered-result** — Exact T72/J24 finite raw return supplies an original all-time decimal cycle
 
-For the fixed rec0/W20 exterior, V=[10,10,4], C=[10,10], and every junction J of length24 with coefficients at most18, proves that the literal complete raw72-step return from outer count8/inner count32 to the same J with outer count8/inner count38 implies an original MovingWall accepted72-edge cycle. Every intermediate raw row factors through the fixed234-coefficient extracted junction; its exact length clock and all original local splices are derived, not assumed. The cycle has stationary outer count and inner gain6, with original minimum counters2. The imported all-time soundness proves positive ordinary decimal Lychrel seeds for every original gauge counter pair a,k>=2, including the exact reference source. No returning junction, SAT model, formal solver equivalence, concrete decimal witness, or conclusion about196 is supplied. These original endpoints take a literal raw return. The separately registered V3NumericalReturn package proves its exact ordinary numerical equivalence for this same protected J24 family.
+For the fixed rec0/W20 exterior, V=[10,10,4], C=[10,10], 和 every junction J of length24 with coefficients at most18, proves that the literal complete raw72-step return from outer count8/inner count32 to the same J with outer count8/inner count38 implies an original MovingWall accepted72-edge cycle. Every intermediate raw row factors through the fixed234-coefficient extracted junction; its exact length clock 和 all original local splices are derived, not assumed. The cycle has stationary outer count 和 inner gain6, with original minimum counters2. The imported all-time soundness proves positive ordinary decimal Lychrel seeds for every original gauge counter pair a,k>=2, including the exact reference source. No returning junction, SAT model, formal solver equivalence, concrete decimal witness, or conclusion about196 is supplied. These original endpoints take a literal raw return. The separately registered V3NumericalReturn package proves its exact ordinary numerical equivalence for this same protected J24 family.
 
 **Endpoint registry:** [lean/registry.d/V3FiniteReturnBridge.json](<../lean/registry.d/V3FiniteReturnBridge.json>). **Modules:** 8. **Endpoint registrations:** 32.
 
-**Root modules:** [P196.MovingWallRegeneration.FiniteReturnBridge.Bridge](<../lean/P196/MovingWallRegeneration/FiniteReturnBridge/Bridge.lean>).
+**Root modules:** [P196.V3FiniteReturnBridge.Bridge](<../lean/P196/V3FiniteReturnBridge/Bridge.lean>).
 
-**Sources named by the registry scope:** [results/boundaries/moving-wall-regeneration/t72-j24-exact-numerical-endpoint.md](<../results/boundaries/moving-wall-regeneration/t72-j24-exact-numerical-endpoint.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/V3FiniteReturnBridge.md](<../reports/V3FiniteReturnBridge.md>), [results/V3FiniteReturnBridge.md](<../results/V3FiniteReturnBridge.md>).
+
+**Sources named by the registry scope:** [results/V3NumericalReturn.md](<../results/V3NumericalReturn.md>). The scope still determines the covered subset.
 
 ## V3JunctionClosure
 
 **registered-result** — Exact W20/V3 junction splice obligations and 72-edge all-time closure
 
-For the fixed imported rec0/W20 exterior, six-phase V3 inner band, centre C(t), and trims (1,1,1,pC(t)), proves exact natural-phase reuse modulo24 and every non-junction original MovingWall check for every finite source junction with coefficients at most18. Original mwedgeOK acceptance is equivalent to the complete junction splice equation. Any72-phase junction sequence satisfying the72 splices, source bounds, and literal J72=J0 closure passes original mwcycleOK with length72, sumA144, sumK150, minA=minK2, outer gain0 and inner gain6. Original all-time soundness then proves positive ordinary base10 Lychrel seeds for all counters a,k>=2, including(2,2). No returning junction sequence, concrete decimal witness, finite-return-to-cycle implication, formal solver equivalence, N76 exclusion, or conclusion about196 is supplied.
+For the fixed imported rec0/W20 exterior, six-phase V3 inner band, centre C(t), 和 trims (1,1,1,pC(t)), proves exact natural-phase reuse modulo24 和 every non-junction original MovingWall check for every finite source junction with coefficients at most18. Original mwedgeOK acceptance is equivalent to the complete junction splice equation. Any72-phase junction sequence satisfying the72 splices, source bounds, 和 literal J72=J0 closure passes original mwcycleOK with length72, sumA144, sumK150, minA=minK2, outer gain0 和 inner gain6. Original all-time soundness then proves positive ordinary base10 Lychrel seeds for all counters a,k>=2, including(2,2). No returning junction sequence, concrete decimal witness, finite-return-to-cycle implication, formal solver equivalence, N76 exclusion, or conclusion about196 is supplied.
 
 **Endpoint registry:** [lean/registry.d/V3JunctionClosure.json](<../lean/registry.d/V3JunctionClosure.json>). **Modules:** 3. **Endpoint registrations:** 18.
 
-**Root modules:** [P196.MovingWallRegeneration.JunctionClosure.Cycle](<../lean/P196/MovingWallRegeneration/JunctionClosure/Cycle.lean>).
+**Root modules:** [P196.V3JunctionClosure.Cycle](<../lean/P196/V3JunctionClosure/Cycle.lean>).
+
+**Result documentation:** [reports/V3JunctionClosure.md](<../reports/V3JunctionClosure.md>), [results/V3JunctionClosure.md](<../results/V3JunctionClosure.md>).
 
 ## V3JunctionTail
 
@@ -4724,7 +4456,9 @@ For the imported rec0/W20/V3 background and every natural phase, derives exact o
 
 **Endpoint registry:** [lean/registry.d/V3JunctionTail.json](<../lean/registry.d/V3JunctionTail.json>). **Modules:** 5. **Endpoint registrations:** 25.
 
-**Root modules:** [P196.MovingWallRegeneration.JunctionTail.EvenSplice](<../lean/P196/MovingWallRegeneration/JunctionTail/EvenSplice.lean>), [P196.MovingWallRegeneration.JunctionTail.TerminalGauge](<../lean/P196/MovingWallRegeneration/JunctionTail/TerminalGauge.lean>).
+**Root modules:** [P196.V3JunctionTail.EvenSplice](<../lean/P196/V3JunctionTail/EvenSplice.lean>), [P196.V3JunctionTail.TerminalGauge](<../lean/P196/V3JunctionTail/TerminalGauge.lean>).
+
+**Result documentation:** [reports/V3JunctionTail.md](<../reports/V3JunctionTail.md>), [results/V3JunctionTail.md](<../results/V3JunctionTail.md>).
 
 ## V3MovingCarryFailure
 
@@ -4734,7 +4468,9 @@ The prescribed returned-state caps admit three complete original splices after t
 
 **Endpoint registry:** [lean/registry.d/V3MovingCarryFailure.json](<../lean/registry.d/V3MovingCarryFailure.json>). **Modules:** 3. **Endpoint registrations:** 18.
 
-**Root modules:** [P196.MovingWallRegeneration.MovingCarryFailure.Left](<../lean/P196/MovingWallRegeneration/MovingCarryFailure/Left.lean>).
+**Root modules:** [P196.V3MovingCarryFailure.Left](<../lean/P196/V3MovingCarryFailure/Left.lean>).
+
+**Result documentation:** [reports/V3MovingCarryFailure.md](<../reports/V3MovingCarryFailure.md>), [results/V3MovingCarryFailure.md](<../results/V3MovingCarryFailure.md>).
 
 ## V3MovingRecharge
 
@@ -4744,9 +4480,11 @@ Proves a mirrored left recharge and consumption of one14 packet, couples these t
 
 **Endpoint registry:** [lean/registry.d/V3MovingRecharge.json](<../lean/registry.d/V3MovingRecharge.json>). **Modules:** 7. **Endpoint registrations:** 41.
 
-**Root modules:** [P196.MovingWallRegeneration.MovingRecharge.PostLeft](<../lean/P196/MovingWallRegeneration/MovingRecharge/PostLeft.lean>), [P196.MovingWallRegeneration.MovingRecharge.Ordinary](<../lean/P196/MovingWallRegeneration/MovingRecharge/Ordinary.lean>).
+**Root modules:** [P196.V3MovingRecharge.PostLeft](<../lean/P196/V3MovingRecharge/PostLeft.lean>), [P196.V3MovingRecharge.Ordinary](<../lean/P196/V3MovingRecharge/Ordinary.lean>).
 
-**Sources named by the registry scope:** [reports/bands/constant-runs/exact-band-algebra-paper.md](<../reports/bands/constant-runs/exact-band-algebra-paper.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/V3MovingRecharge.md](<../reports/V3MovingRecharge.md>), [results/V3MovingRecharge.md](<../results/V3MovingRecharge.md>).
+
+**Sources named by the registry scope:** [reports/REPORT_220.md](<../reports/REPORT_220.md>). The scope still determines the covered subset.
 
 ## V3NeutralChannel
 
@@ -4756,7 +4494,9 @@ Factors the complete original W20/V3 moving junction using actual cap exits, pro
 
 **Endpoint registry:** [lean/registry.d/V3NeutralChannel.json](<../lean/registry.d/V3NeutralChannel.json>). **Modules:** 8. **Endpoint registrations:** 39.
 
-**Root modules:** [P196.MovingWallRegeneration.NeutralChannel.Instance](<../lean/P196/MovingWallRegeneration/NeutralChannel/Instance.lean>), [P196.MovingWallRegeneration.NeutralChannel.DerivedPacket](<../lean/P196/MovingWallRegeneration/NeutralChannel/DerivedPacket.lean>).
+**Root modules:** [P196.V3NeutralChannel.Instance](<../lean/P196/V3NeutralChannel/Instance.lean>), [P196.V3NeutralChannel.DerivedPacket](<../lean/P196/V3NeutralChannel/DerivedPacket.lean>).
+
+**Result documentation:** [reports/V3NeutralChannel.md](<../reports/V3NeutralChannel.md>), [results/V3NeutralChannel.md](<../results/V3NeutralChannel.md>).
 
 ## V3NeutralPrefix
 
@@ -4766,7 +4506,9 @@ For the published rec0/W20/V3 backgrounds, derives arbitrary-width eight-splice 
 
 **Endpoint registry:** [lean/registry.d/V3NeutralPrefix.json](<../lean/registry.d/V3NeutralPrefix.json>). **Modules:** 7. **Endpoint registrations:** 20.
 
-**Root modules:** [P196.MovingWallRegeneration.NeutralPrefix.HandInstance](<../lean/P196/MovingWallRegeneration/NeutralPrefix/HandInstance.lean>), [P196.MovingWallRegeneration.NeutralPrefix.SixFourBranch](<../lean/P196/MovingWallRegeneration/NeutralPrefix/SixFourBranch.lean>).
+**Root modules:** [P196.V3NeutralPrefix.HandInstance](<../lean/P196/V3NeutralPrefix/HandInstance.lean>), [P196.V3NeutralPrefix.SixFourBranch](<../lean/P196/V3NeutralPrefix/SixFourBranch.lean>).
+
+**Result documentation:** [reports/V3NeutralPrefix.md](<../reports/V3NeutralPrefix.md>), [results/V3NeutralPrefix.md](<../results/V3NeutralPrefix.md>).
 
 ## V3NeutralRegeneration
 
@@ -4776,7 +4518,9 @@ For the existing rec0/W20/V3 backgrounds, proves an exact conditional six-splice
 
 **Endpoint registry:** [lean/registry.d/V3NeutralRegeneration.json](<../lean/registry.d/V3NeutralRegeneration.json>). **Modules:** 3. **Endpoint registrations:** 8.
 
-**Root modules:** [P196.MovingWallRegeneration.NeutralRegeneration.HandPatch](<../lean/P196/MovingWallRegeneration/NeutralRegeneration/HandPatch.lean>).
+**Root modules:** [P196.V3NeutralRegeneration.HandPatch](<../lean/P196/V3NeutralRegeneration/HandPatch.lean>).
+
+**Result documentation:** [reports/V3NeutralRegeneration.md](<../reports/V3NeutralRegeneration.md>), [results/V3NeutralRegeneration.md](<../results/V3NeutralRegeneration.md>).
 
 ## V3NineRefill
 
@@ -4786,7 +4530,9 @@ Actual entry formulas and carry gates for the surviving coefficient9 family, mat
 
 **Endpoint registry:** [lean/registry.d/V3NineRefill.json](<../lean/registry.d/V3NineRefill.json>). **Modules:** 7. **Endpoint registrations:** 25.
 
-**Root modules:** [P196.MovingWallRegeneration.CoefficientNineRefill.MirrorTail](<../lean/P196/MovingWallRegeneration/CoefficientNineRefill/MirrorTail.lean>), [P196.MovingWallRegeneration.CoefficientNineRefill.NormalMatch](<../lean/P196/MovingWallRegeneration/CoefficientNineRefill/NormalMatch.lean>), [P196.MovingWallRegeneration.CoefficientNineRefill.Ordinary](<../lean/P196/MovingWallRegeneration/CoefficientNineRefill/Ordinary.lean>).
+**Root modules:** [P196.V3NineRefill.MirrorTail](<../lean/P196/V3NineRefill/MirrorTail.lean>), [P196.V3NineRefill.NormalMatch](<../lean/P196/V3NineRefill/NormalMatch.lean>), [P196.V3NineRefill.Ordinary](<../lean/P196/V3NineRefill/Ordinary.lean>).
+
+**Result documentation:** [reports/V3NineRefill.md](<../reports/V3NineRefill.md>), [results/V3NineRefill.md](<../results/V3NineRefill.md>).
 
 ## V3NumericalReturn
 
@@ -4796,37 +4542,45 @@ Lean-compiled and officially kernel-replayed specialization. For every junction 
 
 **Endpoint registry:** [lean/registry.d/V3NumericalReturn.json](<../lean/registry.d/V3NumericalReturn.json>). **Modules:** 1. **Endpoint registrations:** 3.
 
-**Root modules:** [P196.MovingWallRegeneration.NumericalReturn.Bridge](<../lean/P196/MovingWallRegeneration/NumericalReturn/Bridge.lean>).
+**Root modules:** [P196.V3NumericalReturn.Bridge](<../lean/P196/V3NumericalReturn/Bridge.lean>).
+
+**Result documentation:** [results/V3NumericalReturn.md](<../results/V3NumericalReturn.md>).
 
 ## V3PostRefillContinuation
 
-**registered-result** — Source-compatible five-edge continuation and complete two-cut core obstruction
+**registered-result** — Source-compatible five-edge continuation 和 complete two-cut core obstruction
 
 The actual canonical phase0 core and linked LEFT packet are derived from the prior reached source. Five complete original edges at s+4 through s+8 share identical whole junctions, for all a<=7, bounded P with U(s).IsPrefix P and s mod6=0. Both physical odd LEFT ports follow from that same finite source reserve. The exact absorbed cap has nine coefficients; the following even edge retains the actual packet and terminal10 source. Ordinary step-by-step identities and nonpalindromic sources retain all actual counter equations and guards. Separately the actual phase1 core cannot end9,10; every complete opposed phase0/1 recut from nextCore(a) to any G(b) is impossible, for arbitrary natural neutral/tile cuts. No replenished source reserve, longer-return exclusion, infinite decimal orbit, or196 verdict.
 
 **Endpoint registry:** [lean/registry.d/V3PostRefillContinuation.json](<../lean/registry.d/V3PostRefillContinuation.json>). **Modules:** 17. **Endpoint registrations:** 40.
 
-**Root modules:** [P196.MovingWallRegeneration.PostRefillContinuation.FiveEdges](<../lean/P196/MovingWallRegeneration/PostRefillContinuation/FiveEdges.lean>), [P196.MovingWallRegeneration.PostRefillContinuation.ReturnCuts](<../lean/P196/MovingWallRegeneration/PostRefillContinuation/ReturnCuts.lean>).
+**Root modules:** [P196.V3PostRefillContinuation.FiveEdges](<../lean/P196/V3PostRefillContinuation/FiveEdges.lean>), [P196.V3PostRefillContinuation.ReturnCuts](<../lean/P196/V3PostRefillContinuation/ReturnCuts.lean>).
+
+**Result documentation:** [reports/V3PostRefillContinuation.md](<../reports/V3PostRefillContinuation.md>), [results/V3PostRefillContinuation.md](<../results/V3PostRefillContinuation.md>).
 
 ## V3RefillCompatibility
 
-**registered-result** — General refund cuts, direct-return exclusion and actual prefix ports
+**registered-result** — General refund cuts, direct-return exclusion 和 actual prefix ports
 
-Classify the next two actual cap cuts for every refund parameter, retaining arbitrary natural tile/neutral cut counts. Width9 forces a unique cap shape and exact original-word ledgers. Two direct producer transitions into the full gauge fibre require target parameter0/1/4/5, but the forced forward source matches none: a tail/head contradiction excludes all incoming parameters. The four-original-splice consequence allows arbitrary first2 cuts but direct final2 cuts, with all actual prefix carries and ledgers explicit. Source-derived head17 ancestry and head17/head18 producer LEFT high carry are proved. Reached full/weak refill output expressions force the next actual middle carry1. No arbitrary final2 recut exclusion, closed source-return relation, all-time witness, or196 verdict.
+Classify the next two actual cap cuts for every refund parameter, retaining arbitrary natural tile/neutral cut counts. Width9 forces a unique cap shape 和 exact original-word ledgers. Two direct producer transitions into the full gauge fibre require target parameter0/1/4/5, but the forced forward source matches none: a tail/head contradiction excludes all incoming parameters. The four-original-splice consequence allows arbitrary first2 cuts but direct final2 cuts, with all actual prefix carries 和 ledgers explicit. Source-derived head17 ancestry 和 head17/head18 producer LEFT high carry are proved. Reached full/weak refill output expressions force the next actual middle carry1. No arbitrary final2 recut exclusion, closed source-return relation, all-time witness, or196 verdict.
 
 **Endpoint registry:** [lean/registry.d/V3RefillCompatibility.json](<../lean/registry.d/V3RefillCompatibility.json>). **Modules:** 11. **Endpoint registrations:** 21.
 
-**Root modules:** [P196.MovingWallRegeneration.RefillCompatibility.OriginalRoute](<../lean/P196/MovingWallRegeneration/RefillCompatibility/OriginalRoute.lean>), [P196.MovingWallRegeneration.RefillCompatibility.OriginalProducer](<../lean/P196/MovingWallRegeneration/RefillCompatibility/OriginalProducer.lean>), [P196.MovingWallRegeneration.RefillCompatibility.OuterProducerPort](<../lean/P196/MovingWallRegeneration/RefillCompatibility/OuterProducerPort.lean>), [P196.MovingWallRegeneration.RefillCompatibility.PostCarry](<../lean/P196/MovingWallRegeneration/RefillCompatibility/PostCarry.lean>).
+**Root modules:** [P196.V3RefillCompatibility.OriginalRoute](<../lean/P196/V3RefillCompatibility/OriginalRoute.lean>), [P196.V3RefillCompatibility.OriginalProducer](<../lean/P196/V3RefillCompatibility/OriginalProducer.lean>), [P196.V3RefillCompatibility.OuterProducerPort](<../lean/P196/V3RefillCompatibility/OuterProducerPort.lean>), [P196.V3RefillCompatibility.PostCarry](<../lean/P196/V3RefillCompatibility/PostCarry.lean>).
+
+**Result documentation:** [reports/V3RefillCompatibility.md](<../reports/V3RefillCompatibility.md>), [results/V3RefillCompatibility.md](<../results/V3RefillCompatibility.md>).
 
 ## V3RefillDomain
 
-**registered-result** — Full-fibre original inverse and actual prefix-domain ports
+**registered-result** — Full-fibre original inverse 和 actual prefix-domain ports
 
-The entire bounded gauge refund fibre has a complete symbolic phase5 precursor classification with recursively forced carries and actual RIGHT port. A complete original correlated odd splice with actual prefix opposition and explicit equal-neutral/equal-prefix-length ledger forces that width9 classification and its actual LEFT port. The accepted four-splice remainder domain is equivalent to the original Boolean edge checks for every bounded prefix A, with an ordinary decimal interpretation. The actual head18 branch forces source ancestry and correlated neighbor16..18; this derived class supplies the next physical odd LEFT port, leaving the actual RIGHT low exit zero as an exact condition. No phase4 producer classification, returned source domain, persistent invariant, sustainable counter cycle, all-time decimal witness, or196 verdict is supplied.
+The entire bounded gauge refund fibre has a complete symbolic phase5 precursor classification with recursively forced carries 和 actual RIGHT port. A complete original correlated odd splice with actual prefix opposition 和 explicit equal-neutral/equal-prefix-length ledger forces that width9 classification 和 its actual LEFT port. The accepted four-splice remainder domain is equivalent to the original Boolean edge checks for every bounded prefix A, with an ordinary decimal interpretation. The actual head18 branch forces source ancestry 和 correlated neighbor16..18; this derived class supplies the next physical odd LEFT port, leaving the actual RIGHT low exit zero as an exact condition. No phase4 producer classification, returned source domain, persistent invariant, sustainable counter cycle, all-time decimal witness, or196 verdict is supplied.
 
 **Endpoint registry:** [lean/registry.d/V3RefillDomain.json](<../lean/registry.d/V3RefillDomain.json>). **Modules:** 6. **Endpoint registrations:** 11.
 
-**Root modules:** [P196.MovingWallRegeneration.RefillDomain.OriginalInverse](<../lean/P196/MovingWallRegeneration/RefillDomain/OriginalInverse.lean>), [P196.MovingWallRegeneration.RefillDomain.Ordinary](<../lean/P196/MovingWallRegeneration/RefillDomain/Ordinary.lean>), [P196.MovingWallRegeneration.RefillDomain.OuterEighteenActual](<../lean/P196/MovingWallRegeneration/RefillDomain/OuterEighteenActual.lean>).
+**Root modules:** [P196.V3RefillDomain.OriginalInverse](<../lean/P196/V3RefillDomain/OriginalInverse.lean>), [P196.V3RefillDomain.Ordinary](<../lean/P196/V3RefillDomain/Ordinary.lean>), [P196.V3RefillDomain.OuterEighteenActual](<../lean/P196/V3RefillDomain/OuterEighteenActual.lean>).
+
+**Result documentation:** [reports/V3RefillDomain.md](<../reports/V3RefillDomain.md>), [results/V3RefillDomain.md](<../results/V3RefillDomain.md>).
 
 ## V3RefillFibre
 
@@ -4836,7 +4590,9 @@ Complete bounded width9 symbolic source fibre of the published refill cap, with 
 
 **Endpoint registry:** [lean/registry.d/V3RefillFibre.json](<../lean/registry.d/V3RefillFibre.json>). **Modules:** 5. **Endpoint registrations:** 13.
 
-**Root modules:** [P196.MovingWallRegeneration.RefillFibre.Original](<../lean/P196/MovingWallRegeneration/RefillFibre/Original.lean>), [P196.MovingWallRegeneration.RefillFibre.Suffix](<../lean/P196/MovingWallRegeneration/RefillFibre/Suffix.lean>), [P196.MovingWallRegeneration.RefillFibre.Coupled](<../lean/P196/MovingWallRegeneration/RefillFibre/Coupled.lean>).
+**Root modules:** [P196.V3RefillFibre.Original](<../lean/P196/V3RefillFibre/Original.lean>), [P196.V3RefillFibre.Suffix](<../lean/P196/V3RefillFibre/Suffix.lean>), [P196.V3RefillFibre.Coupled](<../lean/P196/V3RefillFibre/Coupled.lean>).
+
+**Result documentation:** [reports/V3RefillFibre.md](<../reports/V3RefillFibre.md>), [results/V3RefillFibre.md](<../results/V3RefillFibre.md>).
 
 ## V3RefillIncoming
 
@@ -4846,7 +4602,9 @@ For t modulo6 equal5, arbitrary bounded raw-coefficient prefix P, 15<=x<=18, r<=
 
 **Endpoint registry:** [lean/registry.d/V3RefillIncoming.json](<../lean/registry.d/V3RefillIncoming.json>). **Modules:** 2. **Endpoint registrations:** 7.
 
-**Root modules:** [P196.MovingWallRegeneration.RefillIncoming.Ordinary](<../lean/P196/MovingWallRegeneration/RefillIncoming/Ordinary.lean>).
+**Root modules:** [P196.V3RefillIncoming.Ordinary](<../lean/P196/V3RefillIncoming/Ordinary.lean>).
+
+**Result documentation:** [reports/V3RefillIncoming.md](<../reports/V3RefillIncoming.md>), [results/V3RefillIncoming.md](<../results/V3RefillIncoming.md>).
 
 ## V3RefillReturn
 
@@ -4856,7 +4614,9 @@ For phase t modulo6 equal4, every bounded finite original source J, arbitrary ta
 
 **Endpoint registry:** [lean/registry.d/V3RefillReturn.json](<../lean/registry.d/V3RefillReturn.json>). **Modules:** 3. **Endpoint registrations:** 4.
 
-**Root modules:** [P196.MovingWallRegeneration.RefillReturn.IncomingReturn](<../lean/P196/MovingWallRegeneration/RefillReturn/IncomingReturn.lean>).
+**Root modules:** [P196.V3RefillReturn.IncomingReturn](<../lean/P196/V3RefillReturn/IncomingReturn.lean>).
+
+**Result documentation:** [reports/V3RefillReturn.md](<../reports/V3RefillReturn.md>), [results/V3RefillReturn.md](<../results/V3RefillReturn.md>).
 
 ## V3RefillSources
 
@@ -4866,37 +4626,45 @@ Exact phase5 source production for two specified representatives of the coeffici
 
 **Endpoint registry:** [lean/registry.d/V3RefillSources.json](<../lean/registry.d/V3RefillSources.json>). **Modules:** 8. **Endpoint registrations:** 19.
 
-**Root modules:** [P196.MovingWallRegeneration.RefillSources.PlainBarrier](<../lean/P196/MovingWallRegeneration/RefillSources/PlainBarrier.lean>), [P196.MovingWallRegeneration.RefillSources.MirrorRepair](<../lean/P196/MovingWallRegeneration/RefillSources/MirrorRepair.lean>), [P196.MovingWallRegeneration.RefillSources.MovingTrim](<../lean/P196/MovingWallRegeneration/RefillSources/MovingTrim.lean>).
+**Root modules:** [P196.V3RefillSources.PlainBarrier](<../lean/P196/V3RefillSources/PlainBarrier.lean>), [P196.V3RefillSources.MirrorRepair](<../lean/P196/V3RefillSources/MirrorRepair.lean>), [P196.V3RefillSources.MovingTrim](<../lean/P196/V3RefillSources/MovingTrim.lean>).
+
+**Result documentation:** [reports/V3RefillSources.md](<../reports/V3RefillSources.md>), [results/V3RefillSources.md](<../results/V3RefillSources.md>).
 
 ## V3RefillSupply
 
-**registered-result** — Exact original buffer supply, complete-word reframing and four-cut return obstruction
+**registered-result** — Exact original buffer supply, complete-word reframing 和 four-cut return obstruction
 
-Both original post-refill splices imply an exact complementary-buffer supply equation for every permitted moving cut, deriving intermediate bounds/opposition. A source suffix14,14 supplies the required buffer through actual complete normalization exits. The zero-trim two-edge construction gives original checker acceptance and ordinary steps under actual LEFT conditions; complete-word reframing shows every permitted first-pair outcome has the same canonical six-coefficient cap at the restored inner count. All subsequent two opposed moving cuts are incompatible with the full gauge source, for independent parameters<=7 and arbitrary natural cut counts. A four-original-splice adapter derives every cap cut from whole words with actual later opposition, source bounds, even reserves and neutral/prefix ledgers. No persistent suffix, longer-return exclusion, accepted cycle, all-time decimal witness, or196 verdict.
+Both original post-refill splices imply an exact complementary-buffer supply equation for every permitted moving cut, deriving intermediate bounds/opposition. A source suffix14,14 supplies the required buffer through actual complete normalization exits. The zero-trim two-edge construction gives original checker acceptance 和 ordinary steps under actual LEFT conditions; complete-word reframing shows every permitted first-pair outcome has the same canonical six-coefficient cap at the restored inner count. All subsequent two opposed moving cuts are incompatible with the full gauge source, for independent parameters<=7 和 arbitrary natural cut counts. A four-original-splice adapter derives every cap cut from whole words with actual later opposition, source bounds, even reserves 和 neutral/prefix ledgers. No persistent suffix, longer-return exclusion, accepted cycle, all-time decimal witness, or196 verdict.
 
 **Endpoint registry:** [lean/registry.d/V3RefillSupply.json](<../lean/registry.d/V3RefillSupply.json>). **Modules:** 11. **Endpoint registrations:** 20.
 
-**Root modules:** [P196.MovingWallRegeneration.RefillSupply.Reached](<../lean/P196/MovingWallRegeneration/RefillSupply/Reached.lean>), [P196.MovingWallRegeneration.RefillSupply.Fourteen](<../lean/P196/MovingWallRegeneration/RefillSupply/Fourteen.lean>), [P196.MovingWallRegeneration.RefillSupply.WidthTwelve](<../lean/P196/MovingWallRegeneration/RefillSupply/WidthTwelve.lean>), [P196.MovingWallRegeneration.RefillSupply.Reframe](<../lean/P196/MovingWallRegeneration/RefillSupply/Reframe.lean>), [P196.MovingWallRegeneration.RefillSupply.OriginalAllCuts](<../lean/P196/MovingWallRegeneration/RefillSupply/OriginalAllCuts.lean>).
+**Root modules:** [P196.V3RefillSupply.Reached](<../lean/P196/V3RefillSupply/Reached.lean>), [P196.V3RefillSupply.Fourteen](<../lean/P196/V3RefillSupply/Fourteen.lean>), [P196.V3RefillSupply.WidthTwelve](<../lean/P196/V3RefillSupply/WidthTwelve.lean>), [P196.V3RefillSupply.Reframe](<../lean/P196/V3RefillSupply/Reframe.lean>), [P196.V3RefillSupply.OriginalAllCuts](<../lean/P196/V3RefillSupply/OriginalAllCuts.lean>).
+
+**Result documentation:** [reports/V3RefillSupply.md](<../reports/V3RefillSupply.md>), [results/V3RefillSupply.md](<../results/V3RefillSupply.md>).
 
 ## V3ReturnContract
 
-**registered-result** — Actual remainder acceptance and original-word return obstructions
+**registered-result** — Actual remainder acceptance 和 original-word return obstructions
 
-The four original producer/refill splices from a bounded prefix 2::A hold exactly when two carries computed from the complete successor remainders sum to at most1. Four further original splices with bounded source junctions and minimum length2 force that sum to equal1. An immediate two-cut return from the actual a=5 output G5 to the displayed producer is impossible; four opposed cuts cannot return G5 to any gauge refill source. The original-word adapters retain actual outside-prefix carry conditions, neutral reserves, and prefix-size ledgers. The generic prefix projection is extracted from earlier private proofs. These are necessary conditions and scoped return obstructions, not a preserved source domain, an accepted cycle, an all-time decimal witness, or a decision about196.
+The four original producer/refill splices from a bounded prefix 2::A hold exactly when two carries computed from the complete successor remainders sum to at most1. Four further original splices with bounded source junctions 和 minimum length2 force that sum to equal1. An immediate two-cut return from the actual a=5 output G5 to the displayed producer is impossible; four opposed cuts cannot return G5 to any gauge refill source. The original-word adapters retain actual outside-prefix carry conditions, neutral reserves, 和 prefix-size ledgers. The generic prefix projection is extracted from earlier private proofs. These are necessary conditions 和 scoped return obstructions, not a preserved source domain, an accepted cycle, an all-time decimal witness, or a decision about196.
 
 **Endpoint registry:** [lean/registry.d/V3ReturnContract.json](<../lean/registry.d/V3ReturnContract.json>). **Modules:** 9. **Endpoint registrations:** 19.
 
-**Root modules:** [P196.MovingWallRegeneration.ReturnContract.OriginalReturn](<../lean/P196/MovingWallRegeneration/ReturnContract/OriginalReturn.lean>), [P196.MovingWallRegeneration.ReturnContract.OriginalFourCuts](<../lean/P196/MovingWallRegeneration/ReturnContract/OriginalFourCuts.lean>), [P196.MovingWallRegeneration.ReturnContract.Coupled](<../lean/P196/MovingWallRegeneration/ReturnContract/Coupled.lean>), [P196.MovingWallRegeneration.ReturnContract.Continuation](<../lean/P196/MovingWallRegeneration/ReturnContract/Continuation.lean>), [P196.MovingWallRegeneration.ReturnContract.OuterControl](<../lean/P196/MovingWallRegeneration/ReturnContract/OuterControl.lean>).
+**Root modules:** [P196.V3ReturnContract.OriginalReturn](<../lean/P196/V3ReturnContract/OriginalReturn.lean>), [P196.V3ReturnContract.OriginalFourCuts](<../lean/P196/V3ReturnContract/OriginalFourCuts.lean>), [P196.V3ReturnContract.Coupled](<../lean/P196/V3ReturnContract/Coupled.lean>), [P196.V3ReturnContract.Continuation](<../lean/P196/V3ReturnContract/Continuation.lean>), [P196.V3ReturnContract.OuterControl](<../lean/P196/V3ReturnContract/OuterControl.lean>).
+
+**Result documentation:** [reports/V3ReturnContract.md](<../reports/V3ReturnContract.md>), [results/V3ReturnContract.md](<../results/V3ReturnContract.md>).
 
 ## V3SourceConnection
 
-**registered-result** — Full-fibre source attainment, exact cuts, and physical LEFT-buffer repair
+**registered-result** — Full-fibre source attainment, exact cuts, 和 physical LEFT-buffer repair
 
-A symbolic phase4 producer reaches an a=5 full-fibre refund source through actual cap transforms and genuine RIGHT ports. Complete original-splice interfaces retain the actual odd LEFT port. Literal regrouping charges both neutral copies and every complementary tile; an odd zero trim consumes its matching buffer. A single final guard supports exact weak-buffer transport and refill repair. An existing rec0 source-band head discharges the actual odd LEFT port for one published buffered gauge pair. No returning RIGHT class, persistent outer-head domain, nondepleting stock cycle, all-time decimal witness, or196 decision is supplied. A stock bookkeeping identity follows from literal cap lengths, both guarded counter equations, and the centre clock; it assumes no accepted edge. The joined producer/refill block states four complete raw splices with trims2,0,2,1 and neutral counts q+2,q+1,q+1,q,q; both actual odd LEFT ports remain explicit. The concrete P=[2],t4 family satisfies the two actual odd ports, while its returned head18 differs from U8 head17. Broader correlated classes remain open. The concrete family gives four original MovingWall edges, four nonpalindromic ordinary decimal sources, and the exact fourth ordinary iterate, with a,k>=2, fixed outer count a, and inner counts k,k+1,k,k+2,k+2. No all-time return is asserted.
+A symbolic phase4 producer reaches an a=5 full-fibre refund source through actual cap transforms 和 genuine RIGHT ports. Complete original-splice interfaces retain the actual odd LEFT port. Literal regrouping charges both neutral copies 和 every complementary tile; an odd zero trim consumes its matching buffer. A single final guard supports exact weak-buffer transport 和 refill repair. An existing rec0 source-band head discharges the actual odd LEFT port for one published buffered gauge pair. No returning RIGHT class, persistent outer-head domain, nondepleting stock cycle, all-time decimal witness, or196 decision is supplied. A stock bookkeeping identity follows from literal cap lengths, both guarded counter equations, 和 the centre clock; it assumes no accepted edge. The joined producer/refill block states four complete raw splices with trims2,0,2,1 and neutral counts q+2,q+1,q+1,q,q; both actual odd LEFT ports remain explicit. The concrete P=[2],t4 family satisfies the two actual odd ports, while its returned head18 differs from U8 head17. Broader correlated classes remain open. The concrete family gives four original MovingWall edges, four nonpalindromic ordinary decimal sources, and the exact fourth ordinary iterate, with a,k>=2, fixed outer count a, and inner counts k,k+1,k,k+2,k+2. No all-time return is asserted.
 
 **Endpoint registry:** [lean/registry.d/V3SourceConnection.json](<../lean/registry.d/V3SourceConnection.json>). **Modules:** 9. **Endpoint registrations:** 34.
 
-**Root modules:** [P196.MovingWallRegeneration.SourceConnection.Ordinary](<../lean/P196/MovingWallRegeneration/SourceConnection/Ordinary.lean>), [P196.MovingWallRegeneration.SourceConnection.LeftPort](<../lean/P196/MovingWallRegeneration/SourceConnection/LeftPort.lean>), [P196.MovingWallRegeneration.SourceConnection.Stock](<../lean/P196/MovingWallRegeneration/SourceConnection/Stock.lean>).
+**Root modules:** [P196.V3SourceConnection.Ordinary](<../lean/P196/V3SourceConnection/Ordinary.lean>), [P196.V3SourceConnection.LeftPort](<../lean/P196/V3SourceConnection/LeftPort.lean>), [P196.V3SourceConnection.Stock](<../lean/P196/V3SourceConnection/Stock.lean>).
+
+**Result documentation:** [reports/V3SourceConnection.md](<../reports/V3SourceConnection.md>), [results/V3SourceConnection.md](<../results/V3SourceConnection.md>).
 
 ## W20Assembly
 
@@ -4906,7 +4674,9 @@ An actual accepted capsB cycle gives the explicit centre Q0++[8,8]++reverse(Q0),
 
 **Endpoint registry:** [lean/registry.d/W20Assembly.json](<../lean/registry.d/W20Assembly.json>). **Modules:** 4. **Endpoint registrations:** 37.
 
-**Root modules:** [P196.ScalarCapChecks240.AssemblySafety](<../lean/P196/ScalarCapChecks240/AssemblySafety.lean>).
+**Root modules:** [P196.W20ScalarT240.AssemblySafety](<../lean/P196/W20ScalarT240/AssemblySafety.lean>).
+
+**Result documentation:** [reports/W20Assembly.md](<../reports/W20Assembly.md>).
 
 ## W20Charge
 
@@ -4916,7 +4686,9 @@ Thin actual-edge adapter reuses established modular normalization and word algeb
 
 **Endpoint registry:** [lean/registry.d/W20Charge.json](<../lean/registry.d/W20Charge.json>). **Modules:** 2. **Endpoint registrations:** 10.
 
-**Root modules:** [P196.ScalarCapChecks240.PhaseCharge](<../lean/P196/ScalarCapChecks240/PhaseCharge.lean>).
+**Root modules:** [P196.W20ScalarT240.PhaseCharge](<../lean/P196/W20ScalarT240/PhaseCharge.lean>).
+
+**Result documentation:** [reports/W20Charge.md](<../reports/W20Charge.md>).
 
 ## W20ChargeSupport
 
@@ -4926,7 +4698,9 @@ The concrete signed coefficient transition is bound to each actual W20 row and t
 
 **Endpoint registry:** [lean/registry.d/W20ChargeSupport.json](<../lean/registry.d/W20ChargeSupport.json>). **Modules:** 1. **Endpoint registrations:** 9.
 
-**Root modules:** [P196.ScalarCapChecks240.ChargeSupport](<../lean/P196/ScalarCapChecks240/ChargeSupport.lean>).
+**Root modules:** [P196.W20ScalarT240.ChargeSupport](<../lean/P196/W20ScalarT240/ChargeSupport.lean>).
+
+**Result documentation:** [reports/W20ChargeSupport.md](<../reports/W20ChargeSupport.md>).
 
 ## W20ExceptionalPrefix
 
@@ -4936,7 +4710,9 @@ The selected triples have no realization of the stated shared partial-prefix equ
 
 **Endpoint registry:** [lean/registry.d/W20ExceptionalPrefix.json](<../lean/registry.d/W20ExceptionalPrefix.json>). **Modules:** 1. **Endpoint registrations:** 10.
 
-**Root modules:** [P196.ScalarCapChecks240.ExceptionalPrefix](<../lean/P196/ScalarCapChecks240/ExceptionalPrefix.lean>).
+**Root modules:** [P196.W20ScalarT240.ExceptionalPrefix](<../lean/P196/W20ScalarT240/ExceptionalPrefix.lean>).
+
+**Result documentation:** [reports/W20ExceptionalPrefix.md](<../reports/W20ExceptionalPrefix.md>).
 
 ## W20JointChargeSupport
 
@@ -4946,7 +4722,9 @@ The actual original clock-zero edge supplies all eight physical fields, both bou
 
 **Endpoint registry:** [lean/registry.d/W20JointChargeSupport.json](<../lean/registry.d/W20JointChargeSupport.json>). **Modules:** 2. **Endpoint registrations:** 10.
 
-**Root modules:** [P196.ScalarCapChecks240.JointChargeSupport](<../lean/P196/ScalarCapChecks240/JointChargeSupport.lean>).
+**Root modules:** [P196.W20ScalarT240.JointChargeSupport](<../lean/P196/W20ScalarT240/JointChargeSupport.lean>).
+
+**Result documentation:** [reports/W20JointChargeSupport.md](<../reports/W20JointChargeSupport.md>).
 
 ## W20LowCarryUnits
 
@@ -4956,7 +4734,9 @@ Original capsB 23 rows plus explicit actual-row-to-CSP LowAssignmentAgrees and r
 
 **Endpoint registry:** [lean/registry.d/W20LowCarryUnits.json](<../lean/registry.d/W20LowCarryUnits.json>). **Modules:** 1. **Endpoint registrations:** 2.
 
-**Root modules:** [P196.ScalarCapChecks240.LowCarryUnits](<../lean/P196/ScalarCapChecks240/LowCarryUnits.lean>).
+**Root modules:** [P196.W20ScalarT240.LowCarryUnits](<../lean/P196/W20ScalarT240/LowCarryUnits.lean>).
+
+**Result documentation:** [reports/W20LowCarryUnits.md](<../reports/W20LowCarryUnits.md>).
 
 ## W20Outer49Downstream
 
@@ -4966,17 +4746,21 @@ The original capsB predicate implies that the actual outer coefficient at index2
 
 **Endpoint registry:** [lean/registry.d/W20Outer49Downstream.json](<../lean/registry.d/W20Outer49Downstream.json>). **Modules:** 1. **Endpoint registrations:** 1.
 
-**Root modules:** [P196.ScalarCapChecks240.Outer49Downstream](<../lean/P196/ScalarCapChecks240/Outer49Downstream.lean>).
+**Root modules:** [P196.W20ScalarT240.Outer49Downstream](<../lean/P196/W20ScalarT240/Outer49Downstream.lean>).
+
+**Result documentation:** [reports/W20Outer49Downstream.md](<../reports/W20Outer49Downstream.md>).
 
 ## W20Outer51Downstream
 
-**registered-result** — Actual phase50 prefix exclusions, conditional phase49 high carry, and limited-relation witnesses
+**registered-result** — Actual phase50 prefix exclusions, conditional phase49 high carry, 和 limited-relation witnesses
 
 Original accepted caps exclude phase50 prefixes [0,13,5], [0,13,14], [0,17,10] and outer third coefficient5 at independent offsets0/80/160, using the accepted actual OuterThird51 theorem. Phase49 third2 conditionally forces the same actual highCarry after three coefficients to zero. A closed retained-edge witness shows why the weaker relation does not exclude third2. No frozen-mask premise, global third10/14 exclusion, cap witness, or P196 decision. A separate original partial-edge witness shows that the explicit proposed head/second-coordinate domains plus successor third not9 do not alone exclude source third5.
 
 **Endpoint registry:** [lean/registry.d/W20Outer51Downstream.json](<../lean/registry.d/W20Outer51Downstream.json>). **Modules:** 3. **Endpoint registrations:** 9.
 
-**Root modules:** [P196.ScalarCapChecks240.Outer51DownstreamCaps](<../lean/P196/ScalarCapChecks240/Outer51DownstreamCaps.lean>), [P196.ScalarCapChecks240.Outer51LightLimit](<../lean/P196/ScalarCapChecks240/Outer51LightLimit.lean>).
+**Root modules:** [P196.W20ScalarT240.Outer51DownstreamCaps](<../lean/P196/W20ScalarT240/Outer51DownstreamCaps.lean>), [P196.W20ScalarT240.Outer51LightLimit](<../lean/P196/W20ScalarT240/Outer51LightLimit.lean>).
+
+**Result documentation:** [reports/W20Outer51Downstream.md](<../reports/W20Outer51Downstream.md>).
 
 ## W20OuterSecond51
 
@@ -4986,7 +4770,9 @@ For original capsB width rows=true, independently at b=0,80,160, row[b+51][1]=4+
 
 **Endpoint registry:** [lean/registry.d/W20OuterSecond51.json](<../lean/registry.d/W20OuterSecond51.json>). **Modules:** 1. **Endpoint registrations:** 2.
 
-**Root modules:** [P196.ScalarCapChecks240.OuterSecond51](<../lean/P196/ScalarCapChecks240/OuterSecond51.lean>).
+**Root modules:** [P196.W20ScalarT240.OuterSecond51](<../lean/P196/W20ScalarT240/OuterSecond51.lean>).
+
+**Result documentation:** [reports/W20OuterSecond51.md](<../reports/W20OuterSecond51.md>).
 
 ## W20OuterTriple
 
@@ -4996,19 +4782,23 @@ Eight explicit 240-edge traces satisfy only the coherent three-column projection
 
 **Endpoint registry:** [lean/registry.d/W20OuterTriple.json](<../lean/registry.d/W20OuterTriple.json>). **Modules:** 2. **Endpoint registrations:** 6.
 
-**Root modules:** [P196.ScalarCapChecks240.TripleInterface](<../lean/P196/ScalarCapChecks240/TripleInterface.lean>).
+**Root modules:** [P196.W20ScalarT240.TripleInterface](<../lean/P196/W20ScalarT240/TripleInterface.lean>).
+
+**Result documentation:** [reports/W20OuterTriple.md](<../reports/W20OuterTriple.md>).
 
 ## W20PairedEndSupport
 
 **registered-result** — Complete paired end blocks in W20 joint physical-charge support
 
-Accepted clock-zero edge, actual source charge, fitting eight-field masks and actual prefix/suffix membership select ONE complete block pair whose44-state supports preserve every actual field. Specific outer/inner table certificates and SAT serialization are separate.
+Accepted clock-zero edge, actual source charge, fitting eight-field masks 和 actual prefix/suffix membership select ONE complete block pair whose44-state supports preserve every actual field. Specific outer/inner table certificates 和 SAT serialization are separate.
 
 **Endpoint registry:** [lean/registry.d/W20PairedEndSupport.json](<../lean/registry.d/W20PairedEndSupport.json>). **Modules:** 1. **Endpoint registrations:** 4.
 
-**Root modules:** [P196.ScalarCapChecks240.PairedEndSupport](<../lean/P196/ScalarCapChecks240/PairedEndSupport.lean>).
+**Root modules:** [P196.W20ScalarT240.PairedEndSupport](<../lean/P196/W20ScalarT240/PairedEndSupport.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md](<../calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/W20PairedEndSupport.md](<../reports/W20PairedEndSupport.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
 
 ## W20PrefixPhysical
 
@@ -5018,7 +4808,9 @@ The observed prefix uses the carry computed from the actual omitted reversed suf
 
 **Endpoint registry:** [lean/registry.d/W20PrefixPhysical.json](<../lean/registry.d/W20PrefixPhysical.json>). **Modules:** 1. **Endpoint registrations:** 2.
 
-**Root modules:** [P196.ScalarCapChecks240.PrefixPhysical](<../lean/P196/ScalarCapChecks240/PrefixPhysical.lean>).
+**Root modules:** [P196.W20ScalarT240.PrefixPhysical](<../lean/P196/W20ScalarT240/PrefixPhysical.lean>).
+
+**Result documentation:** [reports/W20PrefixPhysical.md](<../reports/W20PrefixPhysical.md>).
 
 ## W20PrefixTransport
 
@@ -5028,7 +4820,9 @@ Only the known exterior ports repeat after80/160. The source, target and supplie
 
 **Endpoint registry:** [lean/registry.d/W20PrefixTransport.json](<../lean/registry.d/W20PrefixTransport.json>). **Modules:** 1. **Endpoint registrations:** 3.
 
-**Root modules:** [P196.ScalarCapChecks240.PrefixTransport](<../lean/P196/ScalarCapChecks240/PrefixTransport.lean>).
+**Root modules:** [P196.W20ScalarT240.PrefixTransport](<../lean/P196/W20ScalarT240/PrefixTransport.lean>).
+
+**Result documentation:** [reports/W20PrefixTransport.md](<../reports/W20PrefixTransport.md>).
 
 ## W20PrefixWindow45
 
@@ -5038,7 +4832,9 @@ Every original accepted cap has width at least5. At actual times45..53,125..133,
 
 **Endpoint registry:** [lean/registry.d/W20PrefixWindow45.json](<../lean/registry.d/W20PrefixWindow45.json>). **Modules:** 14. **Endpoint registrations:** 33.
 
-**Root modules:** [P196.ScalarCapChecks240.PrefixWindow45](<../lean/P196/ScalarCapChecks240/PrefixWindow45.lean>), [P196.ScalarCapChecks240.PrefixWindowCaps](<../lean/P196/ScalarCapChecks240/PrefixWindowCaps.lean>), [P196.ScalarCapChecks240.PrefixWindowNoWidth](<../lean/P196/ScalarCapChecks240/PrefixWindowNoWidth.lean>), [P196.ScalarCapChecks240.PrefixWindowProfileNoWidth](<../lean/P196/ScalarCapChecks240/PrefixWindowProfileNoWidth.lean>), [P196.ScalarCapChecks240.SavedPrefixNoWidth](<../lean/P196/ScalarCapChecks240/SavedPrefixNoWidth.lean>), [P196.ScalarCapChecks240.PrefixWindowTable](<../lean/P196/ScalarCapChecks240/PrefixWindowTable.lean>).
+**Root modules:** [P196.W20ScalarT240.PrefixWindow45](<../lean/P196/W20ScalarT240/PrefixWindow45.lean>), [P196.W20ScalarT240.PrefixWindowCaps](<../lean/P196/W20ScalarT240/PrefixWindowCaps.lean>), [P196.W20ScalarT240.PrefixWindowNoWidth](<../lean/P196/W20ScalarT240/PrefixWindowNoWidth.lean>), [P196.W20ScalarT240.PrefixWindowProfileNoWidth](<../lean/P196/W20ScalarT240/PrefixWindowProfileNoWidth.lean>), [P196.W20ScalarT240.SavedPrefixNoWidth](<../lean/P196/W20ScalarT240/SavedPrefixNoWidth.lean>), [P196.W20ScalarT240.PrefixWindowTable](<../lean/P196/W20ScalarT240/PrefixWindowTable.lean>).
+
+**Result documentation:** [reports/W20PrefixWindow45.md](<../reports/W20PrefixWindow45.md>).
 
 ## W20PrefixWindowEdges
 
@@ -5048,7 +4844,9 @@ Every original accepted cap at width>=4 supplies one retained source/carry/targe
 
 **Endpoint registry:** [lean/registry.d/W20PrefixWindowEdges.json](<../lean/registry.d/W20PrefixWindowEdges.json>). **Modules:** 2. **Endpoint registrations:** 5.
 
-**Root modules:** [P196.ScalarCapChecks240.PrefixWindowEdgeTable](<../lean/P196/ScalarCapChecks240/PrefixWindowEdgeTable.lean>).
+**Root modules:** [P196.W20ScalarT240.PrefixWindowEdgeTable](<../lean/P196/W20ScalarT240/PrefixWindowEdgeTable.lean>).
+
+**Result documentation:** [reports/W20PrefixWindowEdges.md](<../reports/W20PrefixWindowEdges.md>).
 
 ## W20PrefixWindowForward
 
@@ -5058,17 +4856,21 @@ Reuses saved4/3/2-cell forward domains at27 independently indexed actual rows. E
 
 **Endpoint registry:** [lean/registry.d/W20PrefixWindowForward.json](<../lean/registry.d/W20PrefixWindowForward.json>). **Modules:** 2. **Endpoint registrations:** 7.
 
-**Root modules:** [P196.ScalarCapChecks240.PrefixWindowForward](<../lean/P196/ScalarCapChecks240/PrefixWindowForward.lean>), [P196.ScalarCapChecks240.PrefixWindowForwardTable](<../lean/P196/ScalarCapChecks240/PrefixWindowForwardTable.lean>).
+**Root modules:** [P196.W20ScalarT240.PrefixWindowForward](<../lean/P196/W20ScalarT240/PrefixWindowForward.lean>), [P196.W20ScalarT240.PrefixWindowForwardTable](<../lean/P196/W20ScalarT240/PrefixWindowForwardTable.lean>).
+
+**Result documentation:** [reports/W20PrefixWindowForward.md](<../reports/W20PrefixWindowForward.md>).
 
 ## W20PrefixWindowRefined
 
 **registered-result** — Actual temporal tuples after seven proven prefix exclusions
 
-Necessary source/carry/target relations filtered at both actual endpoints by the seven prefix exclusions. All24 original edges, correct moving crop, actual high carry and both X/H assignment premises remain. No new census, serialized encoder theorem, cap witness or P196 decision.
+Necessary source/carry/target relations filtered at both actual endpoints by the seven prefix exclusions. All24 original edges, correct moving crop, actual high carry 和 both X/H assignment premises remain. No new census, serialized encoder theorem, cap witness or P196 decision.
 
 **Endpoint registry:** [lean/registry.d/W20PrefixWindowRefined.json](<../lean/registry.d/W20PrefixWindowRefined.json>). **Modules:** 2. **Endpoint registrations:** 6.
 
-**Root modules:** [P196.ScalarCapChecks240.PrefixWindowRefinedTable](<../lean/P196/ScalarCapChecks240/PrefixWindowRefinedTable.lean>).
+**Root modules:** [P196.W20ScalarT240.PrefixWindowRefinedTable](<../lean/P196/W20ScalarT240/PrefixWindowRefinedTable.lean>).
+
+**Result documentation:** [reports/W20PrefixWindowRefined.md](<../reports/W20PrefixWindowRefined.md>).
 
 ## W20Row239Certificate
 
@@ -5078,7 +4880,9 @@ Exact23 by8 input masks,46 checked forward/backward steps,184 output masks and t
 
 **Endpoint registry:** [lean/registry.d/W20Row239Certificate.json](<../lean/registry.d/W20Row239Certificate.json>). **Modules:** 2. **Endpoint registrations:** 11.
 
-**Root modules:** [P196.ScalarCapChecks240.Row239Application](<../lean/P196/ScalarCapChecks240/Row239Application.lean>).
+**Root modules:** [P196.W20ScalarT240.Row239Application](<../lean/P196/W20ScalarT240/Row239Application.lean>).
+
+**Result documentation:** [reports/W20Row239Certificate.md](<../reports/W20Row239Certificate.md>).
 
 ## W20Row239Downstream
 
@@ -5088,17 +4892,21 @@ For an actual capsB23 collection satisfying the exact frozen row239 DomainsFit p
 
 **Endpoint registry:** [lean/registry.d/W20Row239Downstream.json](<../lean/registry.d/W20Row239Downstream.json>). **Modules:** 1. **Endpoint registrations:** 3.
 
-**Root modules:** [P196.ScalarCapChecks240.Row239Downstream](<../lean/P196/ScalarCapChecks240/Row239Downstream.lean>).
+**Root modules:** [P196.W20ScalarT240.Row239Downstream](<../lean/P196/W20ScalarT240/Row239Downstream.lean>).
+
+**Result documentation:** [reports/W20Row239Downstream.md](<../reports/W20Row239Downstream.md>).
 
 ## W20SavedFiveCuts
 
-**registered-result** — Seven actual prefix exclusions, coefficient cuts and low carries
+**registered-result** — Seven actual prefix exclusions, coefficient cuts 和 low carries
 
 Seven retained projected tuples at49,50,52,53 are impossible for original capsB at all three independent offsets. Actual fourth/fifth coefficients, shared intermediate rows and actual suffix carries are retained. Fifteen value exclusions on twelve actual coefficient IDs follow from existing Forward domains. The width23 Boolean consumer retains AssignmentAgrees. No full saved5 graph certificate, serializer proof, head9 exclusion, cap witness or P196 decision. The actual low carry after the third phase49 coefficient is zero at all three offsets, independently of snapshot masks; its Boolean wrapper retains LowAssignmentAgrees.
 
 **Endpoint registry:** [lean/registry.d/W20SavedFiveCuts.json](<../lean/registry.d/W20SavedFiveCuts.json>). **Modules:** 6. **Endpoint registrations:** 29.
 
-**Root modules:** [P196.ScalarCapChecks240.SavedFiveValues](<../lean/P196/ScalarCapChecks240/SavedFiveValues.lean>), [P196.ScalarCapChecks240.SavedFiveCarry](<../lean/P196/ScalarCapChecks240/SavedFiveCarry.lean>).
+**Root modules:** [P196.W20ScalarT240.SavedFiveValues](<../lean/P196/W20ScalarT240/SavedFiveValues.lean>), [P196.W20ScalarT240.SavedFiveCarry](<../lean/P196/W20ScalarT240/SavedFiveCarry.lean>).
+
+**Result documentation:** [reports/W20SavedFiveCuts.md](<../reports/W20SavedFiveCuts.md>).
 
 ## W20SavedPrefixCap
 
@@ -5108,7 +4916,9 @@ Every actual original capsB of width at least five excludes the specified seven 
 
 **Endpoint registry:** [lean/registry.d/W20SavedPrefixCap.json](<../lean/registry.d/W20SavedPrefixCap.json>). **Modules:** 1. **Endpoint registrations:** 3.
 
-**Root modules:** [P196.ScalarCapChecks240.SavedPrefixCap](<../lean/P196/ScalarCapChecks240/SavedPrefixCap.lean>).
+**Root modules:** [P196.W20ScalarT240.SavedPrefixCap](<../lean/P196/W20ScalarT240/SavedPrefixCap.lean>).
+
+**Result documentation:** [reports/W20SavedPrefixCap.md](<../reports/W20SavedPrefixCap.md>).
 
 ## W20ScalarGauge
 
@@ -5118,9 +4928,11 @@ Complete physical transports for all positive actual cap widths and six scalar r
 
 **Endpoint registry:** [lean/registry.d/W20ScalarGauge.json](<../lean/registry.d/W20ScalarGauge.json>). **Modules:** 5. **Endpoint registrations:** 20.
 
-**Root modules:** [P196.ScalarCapChecks240.GaugeCycle](<../lean/P196/ScalarCapChecks240/GaugeCycle.lean>).
+**Root modules:** [P196.W20ScalarT240.GaugeCycle](<../lean/P196/W20ScalarT240/GaugeCycle.lean>).
 
-**Sources named by the registry scope:** [reports/boundaries/complement-compatibility/parity-changing-centre-complement-classification.md](<../reports/boundaries/complement-compatibility/parity-changing-centre-complement-classification.md>), [results/boundaries/complement-compatibility/parity-changing-centre-complement-classification.md](<../results/boundaries/complement-compatibility/parity-changing-centre-complement-classification.md>), [results/digit-carry/covariance/universal-carry-column-centralizer.md](<../results/digit-carry/covariance/universal-carry-column-centralizer.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/W20ScalarGauge.md](<../reports/W20ScalarGauge.md>).
+
+**Sources named by the registry scope:** [reports/Agent14ParityFlip.md](<../reports/Agent14ParityFlip.md>), [results/Agent14ParityFlip.md](<../results/Agent14ParityFlip.md>), [results/PaperCarryCentralizer.md](<../results/PaperCarryCentralizer.md>). The scope still determines the covered subset.
 
 ## W20ScalarPairing
 
@@ -5130,9 +4942,11 @@ Direct list identities reuse pairs_frame for clock-zero stock and clock-one one/
 
 **Endpoint registry:** [lean/registry.d/W20ScalarPairing.json](<../lean/registry.d/W20ScalarPairing.json>). **Modules:** 1. **Endpoint registrations:** 6.
 
-**Root modules:** [P196.ScalarCapChecks240.ScalarPairing](<../lean/P196/ScalarCapChecks240/ScalarPairing.lean>).
+**Root modules:** [P196.W20ScalarT240.ScalarPairing](<../lean/P196/W20ScalarT240/ScalarPairing.lean>).
 
-**Sources named by the registry scope:** [reports/boundaries/scalar-240/complete-raw-return-assembly.md](<../reports/boundaries/scalar-240/complete-raw-return-assembly.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/W20ScalarPairing.md](<../reports/W20ScalarPairing.md>).
+
+**Sources named by the registry scope:** [reports/W20Assembly.md](<../reports/W20Assembly.md>). The scope still determines the covered subset.
 
 ## W20ScalarT240
 
@@ -5142,9 +4956,11 @@ The prior W20/scalar-start8 mask1000 capsB predicate remains byte-identical. All
 
 **Endpoint registry:** [lean/registry.d/W20ScalarT240.json](<../lean/registry.d/W20ScalarT240.json>). **Modules:** 7. **Endpoint registrations:** 29.
 
-**Root modules:** [P196.ScalarCapChecks240.ExceptionalHead](<../lean/P196/ScalarCapChecks240/ExceptionalHead.lean>).
+**Root modules:** [P196.W20ScalarT240.ExceptionalHead](<../lean/P196/W20ScalarT240/ExceptionalHead.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md](<../calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/W20ScalarT240.md](<../reports/W20ScalarT240.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
 
 ## W20ScalarT240Acceptance
 
@@ -5154,7 +4970,9 @@ Twelve20-edge certificates of original edgeB plus exact240-row length imply orig
 
 **Endpoint registry:** [lean/registry.d/W20ScalarT240Acceptance.json](<../lean/registry.d/W20ScalarT240Acceptance.json>). **Modules:** 1. **Endpoint registrations:** 3.
 
-**Root modules:** [P196.ScalarCapChecks240.Acceptance](<../lean/P196/ScalarCapChecks240/Acceptance.lean>).
+**Root modules:** [P196.W20ScalarT240.Acceptance](<../lean/P196/W20ScalarT240/Acceptance.lean>).
+
+**Result documentation:** [reports/W20ScalarT240Acceptance.md](<../reports/W20ScalarT240Acceptance.md>).
 
 ## W20ScalarT240ChargeQuotient
 
@@ -5164,7 +4982,9 @@ Translate the existing complete phase-charge necessity into E+198=O+11*k+q with 
 
 **Endpoint registry:** [lean/registry.d/W20ScalarT240ChargeQuotient.json](<../lean/registry.d/W20ScalarT240ChargeQuotient.json>). **Modules:** 1. **Endpoint registrations:** 4.
 
-**Root modules:** [P196.ScalarCapChecks240.ChargeQuotient](<../lean/P196/ScalarCapChecks240/ChargeQuotient.lean>).
+**Root modules:** [P196.W20ScalarT240.ChargeQuotient](<../lean/P196/W20ScalarT240/ChargeQuotient.lean>).
+
+**Result documentation:** [reports/W20ScalarT240ChargeQuotient.md](<../reports/W20ScalarT240ChargeQuotient.md>).
 
 ## W20ScalarT240FifthDomains
 
@@ -5174,7 +4994,9 @@ All original width>=5 cap rows have full fifth-from-tail codes in the2067-entry 
 
 **Endpoint registry:** [lean/registry.d/W20ScalarT240FifthDomains.json](<../lean/registry.d/W20ScalarT240FifthDomains.json>). **Modules:** 16. **Endpoint registrations:** 31.
 
-**Root modules:** [P196.ScalarCapChecks240.FifthGraph](<../lean/P196/ScalarCapChecks240/FifthGraph.lean>).
+**Root modules:** [P196.W20ScalarT240.FifthGraph](<../lean/P196/W20ScalarT240/FifthGraph.lean>).
+
+**Result documentation:** [reports/W20ScalarT240FifthDomains.md](<../reports/W20ScalarT240FifthDomains.md>).
 
 ## W20ScalarT240FifthPhysical
 
@@ -5184,7 +5006,9 @@ Necessary coupled w/y/z/x projection of original capsB at width>=5, including re
 
 **Endpoint registry:** [lean/registry.d/W20ScalarT240FifthPhysical.json](<../lean/registry.d/W20ScalarT240FifthPhysical.json>). **Modules:** 2. **Endpoint registrations:** 3.
 
-**Root modules:** [P196.ScalarCapChecks240.FifthPhysical](<../lean/P196/ScalarCapChecks240/FifthPhysical.lean>).
+**Root modules:** [P196.W20ScalarT240.FifthPhysical](<../lean/P196/W20ScalarT240/FifthPhysical.lean>).
+
+**Result documentation:** [reports/W20ScalarT240FifthPhysical.md](<../reports/W20ScalarT240FifthPhysical.md>).
 
 ## W20ScalarT240FifthSupport
 
@@ -5194,7 +5018,9 @@ Generic bidirectional rank descent, exact FifthStep successor necessity, and two
 
 **Endpoint registry:** [lean/registry.d/W20ScalarT240FifthSupport.json](<../lean/registry.d/W20ScalarT240FifthSupport.json>). **Modules:** 4. **Endpoint registrations:** 5.
 
-**Root modules:** [P196.DeletionRank](<../lean/P196/DeletionRank.lean>), [P196.ScalarCapChecks240.FifthSuccessors](<../lean/P196/ScalarCapChecks240/FifthSuccessors.lean>), [P196.ScalarCapChecks240.FifthRankProbe](<../lean/P196/ScalarCapChecks240/FifthRankProbe.lean>).
+**Root modules:** [P196.DeletionRank](<../lean/P196/DeletionRank.lean>), [P196.W20ScalarT240.FifthSuccessors](<../lean/P196/W20ScalarT240/FifthSuccessors.lean>), [P196.W20ScalarT240.FifthRankProbe](<../lean/P196/W20ScalarT240/FifthRankProbe.lean>).
+
+**Result documentation:** [reports/W20ScalarT240FifthSupport.md](<../reports/W20ScalarT240FifthSupport.md>).
 
 ## W20ScalarT240FourthDomains
 
@@ -5204,7 +5030,9 @@ Every actual width>=4 cap survives eight coupled triple-domain rounds; projectio
 
 **Endpoint registry:** [lean/registry.d/W20ScalarT240FourthDomains.json](<../lean/registry.d/W20ScalarT240FourthDomains.json>). **Modules:** 15. **Endpoint registrations:** 23.
 
-**Root modules:** [P196.ScalarCapChecks240.FourthGraph](<../lean/P196/ScalarCapChecks240/FourthGraph.lean>).
+**Root modules:** [P196.W20ScalarT240.FourthGraph](<../lean/P196/W20ScalarT240/FourthGraph.lean>).
+
+**Result documentation:** [reports/W20ScalarT240FourthDomains.md](<../reports/W20ScalarT240FourthDomains.md>).
 
 ## W20ScalarT240FourthPhysical
 
@@ -5214,7 +5042,9 @@ Necessary coupled y/z/x projection of original capsB at width>=4, including real
 
 **Endpoint registry:** [lean/registry.d/W20ScalarT240FourthPhysical.json](<../lean/registry.d/W20ScalarT240FourthPhysical.json>). **Modules:** 2. **Endpoint registrations:** 4.
 
-**Root modules:** [P196.ScalarCapChecks240.FourthPhysical](<../lean/P196/ScalarCapChecks240/FourthPhysical.lean>).
+**Root modules:** [P196.W20ScalarT240.FourthPhysical](<../lean/P196/W20ScalarT240/FourthPhysical.lean>).
+
+**Result documentation:** [reports/W20ScalarT240FourthPhysical.md](<../reports/W20ScalarT240FourthPhysical.md>).
 
 ## W20ScalarT240InnerColumns
 
@@ -5224,7 +5054,9 @@ Necessary all-width restrictions on the original capsB predicate, with all240 in
 
 **Endpoint registry:** [lean/registry.d/W20ScalarT240InnerColumns.json](<../lean/registry.d/W20ScalarT240InnerColumns.json>). **Modules:** 6. **Endpoint registrations:** 24.
 
-**Root modules:** [P196.ScalarCapChecks240.PenultGraph](<../lean/P196/ScalarCapChecks240/PenultGraph.lean>), [P196.ScalarCapChecks240.ThirdPhysical](<../lean/P196/ScalarCapChecks240/ThirdPhysical.lean>).
+**Root modules:** [P196.W20ScalarT240.PenultGraph](<../lean/P196/W20ScalarT240/PenultGraph.lean>), [P196.W20ScalarT240.ThirdPhysical](<../lean/P196/W20ScalarT240/ThirdPhysical.lean>).
+
+**Result documentation:** [reports/W20ScalarT240InnerColumns.md](<../reports/W20ScalarT240InnerColumns.md>).
 
 ## W20ScalarT240Mass
 
@@ -5234,9 +5066,11 @@ Thin physical adapter from the established PaperMultiBand normalization conserva
 
 **Endpoint registry:** [lean/registry.d/W20ScalarT240Mass.json](<../lean/registry.d/W20ScalarT240Mass.json>). **Modules:** 1. **Endpoint registrations:** 3.
 
-**Root modules:** [P196.ScalarCapChecks240.Mass](<../lean/P196/ScalarCapChecks240/Mass.lean>).
+**Root modules:** [P196.W20ScalarT240.Mass](<../lean/P196/W20ScalarT240/Mass.lean>).
 
-**Sources named by the registry scope:** [reports/bands/mixed-band-interfaces/multiband-transitions-residues-and-return-budgets.md](<../reports/bands/mixed-band-interfaces/multiband-transitions-residues-and-return-budgets.md>), [results/bands/mixed-band-interfaces/multiband-transitions-residues-and-return-budgets.md](<../results/bands/mixed-band-interfaces/multiband-transitions-residues-and-return-budgets.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/W20ScalarT240Mass.md](<../reports/W20ScalarT240Mass.md>).
+
+**Sources named by the registry scope:** [reports/PaperMultiBand.md](<../reports/PaperMultiBand.md>), [results/PaperMultiBand.md](<../results/PaperMultiBand.md>). The scope still determines the covered subset.
 
 ## W20ScalarT240Outer53Consequences
 
@@ -5246,7 +5080,9 @@ Original capsB width rows=true gives independent actual phase53/133/213 conseque
 
 **Endpoint registry:** [lean/registry.d/W20ScalarT240Outer53Consequences.json](<../lean/registry.d/W20ScalarT240Outer53Consequences.json>). **Modules:** 3. **Endpoint registrations:** 6.
 
-**Root modules:** [P196.ScalarCapChecks240.OuterThird53Ports](<../lean/P196/ScalarCapChecks240/OuterThird53Ports.lean>), [P196.ScalarCapChecks240.OuterJoint53Bits](<../lean/P196/ScalarCapChecks240/OuterJoint53Bits.lean>).
+**Root modules:** [P196.W20ScalarT240.OuterThird53Ports](<../lean/P196/W20ScalarT240/OuterThird53Ports.lean>), [P196.W20ScalarT240.OuterJoint53Bits](<../lean/P196/W20ScalarT240/OuterJoint53Bits.lean>).
+
+**Result documentation:** [reports/W20ScalarT240Outer53Consequences.md](<../reports/W20ScalarT240Outer53Consequences.md>).
 
 ## W20ScalarT240OuterJoint53To61
 
@@ -5256,7 +5092,9 @@ Original capsB width>=3 restricts the actual second/third pair at53/133/213 to y
 
 **Endpoint registry:** [lean/registry.d/W20ScalarT240OuterJoint53To61.json](<../lean/registry.d/W20ScalarT240OuterJoint53To61.json>). **Modules:** 2. **Endpoint registrations:** 3.
 
-**Root modules:** [P196.ScalarCapChecks240.OuterJoint53To61](<../lean/P196/ScalarCapChecks240/OuterJoint53To61.lean>).
+**Root modules:** [P196.W20ScalarT240.OuterJoint53To61](<../lean/P196/W20ScalarT240/OuterJoint53To61.lean>).
+
+**Result documentation:** [reports/W20ScalarT240OuterJoint53To61.md](<../reports/W20ScalarT240OuterJoint53To61.md>).
 
 ## W20ScalarT240OuterSecondDomains
 
@@ -5266,7 +5104,9 @@ Original capsB width>=2 implies actual getD1 at53/133/213 in{10,14} and57/137/21
 
 **Endpoint registry:** [lean/registry.d/W20ScalarT240OuterSecondDomains.json](<../lean/registry.d/W20ScalarT240OuterSecondDomains.json>). **Modules:** 3. **Endpoint registrations:** 9.
 
-**Root modules:** [P196.ScalarCapChecks240.OuterSecond53](<../lean/P196/ScalarCapChecks240/OuterSecond53.lean>), [P196.ScalarCapChecks240.OuterSecond57](<../lean/P196/ScalarCapChecks240/OuterSecond57.lean>).
+**Root modules:** [P196.W20ScalarT240.OuterSecond53](<../lean/P196/W20ScalarT240/OuterSecond53.lean>), [P196.W20ScalarT240.OuterSecond57](<../lean/P196/W20ScalarT240/OuterSecond57.lean>).
+
+**Result documentation:** [reports/W20ScalarT240OuterSecondDomains.md](<../reports/W20ScalarT240OuterSecondDomains.md>).
 
 ## W20ScalarT240OuterThird49
 
@@ -5276,7 +5116,9 @@ Original capsB width>=3 excludes the actual outer prefix [10,6,2] at49/129/209. 
 
 **Endpoint registry:** [lean/registry.d/W20ScalarT240OuterThird49.json](<../lean/registry.d/W20ScalarT240OuterThird49.json>). **Modules:** 2. **Endpoint registrations:** 2.
 
-**Root modules:** [P196.ScalarCapChecks240.OuterThird49](<../lean/P196/ScalarCapChecks240/OuterThird49.lean>).
+**Root modules:** [P196.W20ScalarT240.OuterThird49](<../lean/P196/W20ScalarT240/OuterThird49.lean>).
+
+**Result documentation:** [reports/W20ScalarT240OuterThird49.md](<../reports/W20ScalarT240OuterThird49.md>).
 
 ## W20ScalarT240OuterThird51
 
@@ -5286,7 +5128,9 @@ OriginalcapsB width>=3 excludes outercoefficient2=9 atactual51/131/211; original
 
 **Endpoint registry:** [lean/registry.d/W20ScalarT240OuterThird51.json](<../lean/registry.d/W20ScalarT240OuterThird51.json>). **Modules:** 2. **Endpoint registrations:** 2.
 
-**Root modules:** [P196.ScalarCapChecks240.OuterThird51](<../lean/P196/ScalarCapChecks240/OuterThird51.lean>).
+**Root modules:** [P196.W20ScalarT240.OuterThird51](<../lean/P196/W20ScalarT240/OuterThird51.lean>).
+
+**Result documentation:** [reports/W20ScalarT240OuterThird51.md](<../reports/W20ScalarT240OuterThird51.md>).
 
 ## W20ScalarT240OuterThird53Ports
 
@@ -5296,7 +5140,9 @@ SOURCE-ONLY PENDING CANONICAL VERIFICATION: original capsB width>=3 gives SAME a
 
 **Endpoint registry:** [lean/registry.d/W20ScalarT240OuterThird53Ports.json](<../lean/registry.d/W20ScalarT240OuterThird53Ports.json>). **Modules:** 2. **Endpoint registrations:** 4.
 
-**Root modules:** [P196.ScalarCapChecks240.OuterThird53Ports](<../lean/P196/ScalarCapChecks240/OuterThird53Ports.lean>).
+**Root modules:** [P196.W20ScalarT240.OuterThird53Ports](<../lean/P196/W20ScalarT240/OuterThird53Ports.lean>).
+
+**Result documentation:** [reports/W20ScalarT240OuterThird53Ports.md](<../reports/W20ScalarT240OuterThird53Ports.md>).
 
 **Sources named by the registry scope:** [docs/VERIFICATION.md](<../docs/VERIFICATION.md>). The scope still determines the covered subset.
 
@@ -5308,9 +5154,11 @@ Four kernel-checked incoming/outgoing pruning rounds on the existing physically 
 
 **Endpoint registry:** [lean/registry.d/W20ScalarT240PairedDomains.json](<../lean/registry.d/W20ScalarT240PairedDomains.json>). **Modules:** 2. **Endpoint registrations:** 12.
 
-**Root modules:** [P196.ScalarCapChecks240.ThirdGraph](<../lean/P196/ScalarCapChecks240/ThirdGraph.lean>).
+**Root modules:** [P196.W20ScalarT240.ThirdGraph](<../lean/P196/W20ScalarT240/ThirdGraph.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md](<../calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md>). The scope still determines the covered subset.
+**Result documentation:** [reports/W20ScalarT240PairedDomains.md](<../reports/W20ScalarT240PairedDomains.md>).
+
+**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
 
 ## W20ScalarT240PhaseMass
 
@@ -5320,7 +5168,9 @@ Thin consumer of the established W20ScalarT240.caps_mass_mod9 physical law. For 
 
 **Endpoint registry:** [lean/registry.d/W20ScalarT240PhaseMass.json](<../lean/registry.d/W20ScalarT240PhaseMass.json>). **Modules:** 1. **Endpoint registrations:** 1.
 
-**Root modules:** [P196.ScalarCapChecks240.PhaseMass](<../lean/P196/ScalarCapChecks240/PhaseMass.lean>).
+**Root modules:** [P196.W20ScalarT240.PhaseMass](<../lean/P196/W20ScalarT240/PhaseMass.lean>).
+
+**Result documentation:** [reports/W20ScalarT240PhaseMass.md](<../reports/W20ScalarT240PhaseMass.md>).
 
 ## W20ScalarT240ScalarSuffix
 
@@ -5330,7 +5180,9 @@ Same-clock arbitrary-width scalar-suffix padding and conditional removal for the
 
 **Endpoint registry:** [lean/registry.d/W20ScalarT240ScalarSuffix.json](<../lean/registry.d/W20ScalarT240ScalarSuffix.json>). **Modules:** 1. **Endpoint registrations:** 6.
 
-**Root modules:** [P196.ScalarCapChecks240.ScalarSuffix](<../lean/P196/ScalarCapChecks240/ScalarSuffix.lean>).
+**Root modules:** [P196.W20ScalarT240.ScalarSuffix](<../lean/P196/W20ScalarT240/ScalarSuffix.lean>).
+
+**Result documentation:** [reports/W20ScalarT240ScalarSuffix.md](<../reports/W20ScalarT240ScalarSuffix.md>).
 
 ## W20Terminal53Caps
 
@@ -5340,7 +5192,9 @@ For original capsB width rows=true and each independent offset b in{0,80,160}, t
 
 **Endpoint registry:** [lean/registry.d/W20Terminal53Caps.json](<../lean/registry.d/W20Terminal53Caps.json>). **Modules:** 1. **Endpoint registrations:** 2.
 
-**Root modules:** [P196.ScalarCapChecks240.Terminal53Caps](<../lean/P196/ScalarCapChecks240/Terminal53Caps.lean>).
+**Root modules:** [P196.W20ScalarT240.Terminal53Caps](<../lean/P196/W20ScalarT240/Terminal53Caps.lean>).
+
+**Result documentation:** [reports/W20Terminal53Caps.md](<../reports/W20Terminal53Caps.md>).
 
 ## W20Terminal53CarryBoundary
 
@@ -5350,7 +5204,9 @@ A complementary low/high source carry pair after a displayed9 cannot agree with 
 
 **Endpoint registry:** [lean/registry.d/W20Terminal53CarryBoundary.json](<../lean/registry.d/W20Terminal53CarryBoundary.json>). **Modules:** 4. **Endpoint registrations:** 7.
 
-**Root modules:** [P196.ScalarCapChecks240.Terminal53BranchOne](<../lean/P196/ScalarCapChecks240/Terminal53BranchOne.lean>), [P196.ScalarCapChecks240.Terminal53CarrySixteen](<../lean/P196/ScalarCapChecks240/Terminal53CarrySixteen.lean>).
+**Root modules:** [P196.W20ScalarT240.Terminal53BranchOne](<../lean/P196/W20ScalarT240/Terminal53BranchOne.lean>), [P196.W20ScalarT240.Terminal53CarrySixteen](<../lean/P196/W20ScalarT240/Terminal53CarrySixteen.lean>).
+
+**Result documentation:** [reports/W20Terminal53CarryBoundary.md](<../reports/W20Terminal53CarryBoundary.md>).
 
 ## W20Terminal53CarryDomain
 
@@ -5360,7 +5216,9 @@ Combines whole-word source endpoint obstructions with the SAME actual target's O
 
 **Endpoint registry:** [lean/registry.d/W20Terminal53CarryDomain.json](<../lean/registry.d/W20Terminal53CarryDomain.json>). **Modules:** 1. **Endpoint registrations:** 3.
 
-**Root modules:** [P196.ScalarCapChecks240.Terminal53CarryDomain](<../lean/P196/ScalarCapChecks240/Terminal53CarryDomain.lean>).
+**Root modules:** [P196.W20ScalarT240.Terminal53CarryDomain](<../lean/P196/W20ScalarT240/Terminal53CarryDomain.lean>).
+
+**Result documentation:** [reports/W20Terminal53CarryDomain.md](<../reports/W20Terminal53CarryDomain.md>).
 
 ## W20Terminal53Discharge
 
@@ -5370,7 +5228,9 @@ Original capsB plus an ordinary explicit phase53 second=10 or14 premise at each 
 
 **Endpoint registry:** [lean/registry.d/W20Terminal53Discharge.json](<../lean/registry.d/W20Terminal53Discharge.json>). **Modules:** 1. **Endpoint registrations:** 2.
 
-**Root modules:** [P196.ScalarCapChecks240.Terminal53Discharge](<../lean/P196/ScalarCapChecks240/Terminal53Discharge.lean>).
+**Root modules:** [P196.W20ScalarT240.Terminal53Discharge](<../lean/P196/W20ScalarT240/Terminal53Discharge.lean>).
+
+**Result documentation:** [reports/W20Terminal53Discharge.md](<../reports/W20Terminal53Discharge.md>).
 
 ## W20Terminal53Predecessor
 
@@ -5380,9 +5240,9 @@ For original capsB width rows=true and independent b in{0,80,160}, the actual ro
 
 **Endpoint registry:** [lean/registry.d/W20Terminal53Predecessor.json](<../lean/registry.d/W20Terminal53Predecessor.json>). **Modules:** 2. **Endpoint registrations:** 5.
 
-**Root modules:** [P196.ScalarCapChecks240.Terminal53Predecessor](<../lean/P196/ScalarCapChecks240/Terminal53Predecessor.lean>).
+**Root modules:** [P196.W20ScalarT240.Terminal53Predecessor](<../lean/P196/W20ScalarT240/Terminal53Predecessor.lean>).
 
-**Result documentation:** [research/checkpoints/494839-predecessor52/W20Terminal53Predecessor.md](<../research/checkpoints/494839-predecessor52/W20Terminal53Predecessor.md>).
+**Result documentation:** [reports/W20Terminal53Predecessor.md](<../reports/W20Terminal53Predecessor.md>), [research/checkpoints/494839-predecessor52/W20Terminal53Predecessor.md](<../research/checkpoints/494839-predecessor52/W20Terminal53Predecessor.md>).
 
 ## W20Terminal53PredecessorFive
 
@@ -5392,9 +5252,9 @@ For original capsB and independent offsets0,80,160, actual third53 lies in[1,16]
 
 **Endpoint registry:** [lean/registry.d/W20Terminal53PredecessorFive.json](<../lean/registry.d/W20Terminal53PredecessorFive.json>). **Modules:** 2. **Endpoint registrations:** 5.
 
-**Root modules:** [P196.ScalarCapChecks240.Terminal53PredecessorFive](<../lean/P196/ScalarCapChecks240/Terminal53PredecessorFive.lean>).
+**Root modules:** [P196.W20ScalarT240.Terminal53PredecessorFive](<../lean/P196/W20ScalarT240/Terminal53PredecessorFive.lean>).
 
-**Result documentation:** [research/checkpoints/494839-predecessor52/five/W20Terminal53PredecessorFive.md](<../research/checkpoints/494839-predecessor52/five/W20Terminal53PredecessorFive.md>).
+**Result documentation:** [reports/W20Terminal53PredecessorFive.md](<../reports/W20Terminal53PredecessorFive.md>), [research/checkpoints/494839-predecessor52/five/W20Terminal53PredecessorFive.md](<../research/checkpoints/494839-predecessor52/five/W20Terminal53PredecessorFive.md>).
 
 ## W20Terminal53Profile
 
@@ -5404,7 +5264,9 @@ Original capsB plus the explicit same-offset terminal prefix in [[12,10],[12,14]
 
 **Endpoint registry:** [lean/registry.d/W20Terminal53Profile.json](<../lean/registry.d/W20Terminal53Profile.json>). **Modules:** 2. **Endpoint registrations:** 4.
 
-**Root modules:** [P196.ScalarCapChecks240.Terminal53Profile](<../lean/P196/ScalarCapChecks240/Terminal53Profile.lean>).
+**Root modules:** [P196.W20ScalarT240.Terminal53Profile](<../lean/P196/W20ScalarT240/Terminal53Profile.lean>).
+
+**Result documentation:** [reports/W20Terminal53Profile.md](<../reports/W20Terminal53Profile.md>).
 
 ## W20Terminal53SixFourth
 
@@ -5414,7 +5276,9 @@ Symbolic five-cell consequence of the seven terminal52 triples. Original capsB a
 
 **Endpoint registry:** [lean/registry.d/W20Terminal53SixFourth.json](<../lean/registry.d/W20Terminal53SixFourth.json>). **Modules:** 2. **Endpoint registrations:** 4.
 
-**Root modules:** [P196.ScalarCapChecks240.Terminal53SixFourth](<../lean/P196/ScalarCapChecks240/Terminal53SixFourth.lean>).
+**Root modules:** [P196.W20ScalarT240.Terminal53SixFourth](<../lean/P196/W20ScalarT240/Terminal53SixFourth.lean>).
+
+**Result documentation:** [reports/W20Terminal53SixFourth.md](<../reports/W20Terminal53SixFourth.md>).
 
 ## X07FiveReturn
 
@@ -5424,7 +5288,9 @@ For every h>=5, ordinary decimal reverse-and-add takes (10^h-1)*(9*10^(h-1)-52) 
 
 **Endpoint registry:** [lean/registry.d/X07FiveReturn.json](<../lean/registry.d/X07FiveReturn.json>). **Modules:** 1. **Endpoint registrations:** 4.
 
-**Root modules:** [P196.RepunitQuotients.FiveAdditionReturn](<../lean/P196/RepunitQuotients/FiveAdditionReturn.lean>).
+**Root modules:** [P196.X07FiveReturn.Basic](<../lean/P196/X07FiveReturn/Basic.lean>).
+
+**Result documentation:** [reports/X07FiveReturn.md](<../reports/X07FiveReturn.md>), [results/X07FiveReturn.md](<../results/X07FiveReturn.md>).
 
 ## X07FiveReturnGauge
 
@@ -5434,7 +5300,9 @@ For every h>=6 the guarded source quotient 575*10^(h-3)+525 gives a five-additio
 
 **Endpoint registry:** [lean/registry.d/X07FiveReturnGauge.json](<../lean/registry.d/X07FiveReturnGauge.json>). **Modules:** 1. **Endpoint registrations:** 8.
 
-**Root modules:** [P196.RepunitQuotients.FiveAdditionGaugeReturn](<../lean/P196/RepunitQuotients/FiveAdditionGaugeReturn.lean>).
+**Root modules:** [P196.X07FiveReturnGauge.Basic](<../lean/P196/X07FiveReturnGauge/Basic.lean>).
+
+**Result documentation:** [results/X07FiveReturnGauge.md](<../results/X07FiveReturnGauge.md>).
 
 ## X07GuardBridge
 
@@ -5444,7 +5312,9 @@ Formalizes the previously paper-only X07 repunit quotient identity using canonic
 
 **Endpoint registry:** [lean/registry.d/X07GuardBridge.json](<../lean/registry.d/X07GuardBridge.json>). **Modules:** 6. **Endpoint registrations:** 15.
 
-**Root modules:** [P196.RepunitQuotients.GuardedArithmetic.Guard](<../lean/P196/RepunitQuotients/GuardedArithmetic/Guard.lean>), [P196.RepunitQuotients.GuardedArithmetic.Exit](<../lean/P196/RepunitQuotients/GuardedArithmetic/Exit.lean>).
+**Root modules:** [P196.X07GuardBridge.Guard](<../lean/P196/X07GuardBridge/Guard.lean>), [P196.X07GuardBridge.Exit](<../lean/P196/X07GuardBridge/Exit.lean>).
+
+**Result documentation:** [reports/X07GuardBridge.md](<../reports/X07GuardBridge.md>), [results/X07GuardBridge.md](<../results/X07GuardBridge.md>).
 
 ## X07QuotientAbsorption
 
@@ -5454,9 +5324,11 @@ For every positive q congruent to2 modulo9 and every t>=6, the t-th X07 scalar q
 
 **Endpoint registry:** [lean/registry.d/X07QuotientAbsorption.json](<../lean/registry.d/X07QuotientAbsorption.json>). **Modules:** 1. **Endpoint registrations:** 6.
 
-**Root modules:** [P196.RepunitQuotients.ChargeTwoDivisibilityAbsorption](<../lean/P196/RepunitQuotients/ChargeTwoDivisibilityAbsorption.lean>).
+**Root modules:** [P196.X07QuotientAbsorption.Basic](<../lean/P196/X07QuotientAbsorption/Basic.lean>).
 
-**Sources named by the registry scope:** [reports/dynamics/repunit-quotients/all-time-scalar-mod11-invariant.md](<../reports/dynamics/repunit-quotients/all-time-scalar-mod11-invariant.md>), [reports/dynamics/repunit-quotients/guarded-arithmetic-bridge.md](<../reports/dynamics/repunit-quotients/guarded-arithmetic-bridge.md>), [results/dynamics/repunit-quotients/all-time-scalar-mod11-invariant.md](<../results/dynamics/repunit-quotients/all-time-scalar-mod11-invariant.md>), [results/dynamics/repunit-quotients/guarded-arithmetic-bridge.md](<../results/dynamics/repunit-quotients/guarded-arithmetic-bridge.md>). The scope still determines the covered subset.
+**Result documentation:** [results/X07QuotientAbsorption.md](<../results/X07QuotientAbsorption.md>).
+
+**Sources named by the registry scope:** [reports/X07GuardBridge.md](<../reports/X07GuardBridge.md>), [reports/X07QuotientMod11.md](<../reports/X07QuotientMod11.md>), [results/X07GuardBridge.md](<../results/X07GuardBridge.md>), [results/X07QuotientMod11.md](<../results/X07QuotientMod11.md>). The scope still determines the covered subset.
 
 ## X07QuotientMod11
 
@@ -5466,7 +5338,9 @@ With ordinary padded decimal reversal R_m and executable canonical decimal lengt
 
 **Endpoint registry:** [lean/registry.d/X07QuotientMod11.json](<../lean/registry.d/X07QuotientMod11.json>). **Modules:** 1. **Endpoint registrations:** 7.
 
-**Root modules:** [P196.RepunitQuotients.ModElevenDynamics](<../lean/P196/RepunitQuotients/ModElevenDynamics.lean>).
+**Root modules:** [P196.X07QuotientMod11.Basic](<../lean/P196/X07QuotientMod11/Basic.lean>).
+
+**Result documentation:** [reports/X07QuotientMod11.md](<../reports/X07QuotientMod11.md>), [results/X07QuotientMod11.md](<../results/X07QuotientMod11.md>).
 
 ## ZeroEndingPredecessorParity
 

@@ -1,0 +1,220 @@
+import P196.Foundations.LychrelDigitSums
+import P196.Direct196Nongrowth.Double
+
+set_option autoImplicit false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 0
+
+namespace P196.Direct196Nongrowth.GrowingOpposedNineFiniteExit
+
+open DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization
+
+private theorem first_nonzero_upto
+    (q : Nat → Nat) (a n : Nat) (hEnd : q (a+n)≠0) :
+    ∃ j, a ≤ j ∧ j ≤ a+n ∧ q j≠0 ∧
+      ∀ i, a ≤ i → i < j → q i=0 := by
+  induction n generalizing a with
+  | zero =>
+      refine ⟨a,Nat.le_refl _,Nat.le_refl _,hEnd,?_⟩
+      intro i hi hj
+      omega
+  | succ n ih =>
+      by_cases hZero : q a=0
+      · have hIndex : (a+1)+n=a+(n+1) := by omega
+        have hEnd' : q ((a+1)+n)≠0 := by
+          simpa only [hIndex] using hEnd
+        obtain ⟨j,hja,hjb,hj,hpre⟩ := ih (a+1) hEnd'
+        refine ⟨j,by omega,by omega,hj,?_⟩
+        intro i hai hij
+        by_cases hAt : i=a
+        · subst i
+          exact hZero
+        · exact hpre i (by omega) hij
+      · refine ⟨a,Nat.le_refl _,by omega,hZero,?_⟩
+        intro i hi hj
+        omega
+
+private theorem low_bounds (q : Nat → Nat) (i : Nat) :
+    10 * carry q (i+1) ≤ q i + carry q i ∧
+    q i + carry q i ≤ 10 * carry q (i+1) + 9 := by
+  have he := column_equation q i
+  have ho := output_bounded q i
+  omega
+
+private theorem back_bit (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) : backCarry q L i ≤ 1 :=
+  carry_bounded q L hq.2.2.1 (L-i) (Nat.sub_le _ _)
+
+private theorem back_bounds (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) :
+    10 * backCarry q L i ≤ q i + backCarry q L (i+1) ∧
+    q i + backCarry q L (i+1) ≤ 10 * backCarry q L i + 9 := by
+  have he := back_column_equation q L i ha.2.2.2.1 hi
+  have ho := output_bounded q (L-1-i)
+  change backOutput q L i ≤ 9 at ho
+  omega
+
+private theorem growth_identity (q : Nat → Nat) (N i : Nat)
+    (hq : Admissible N q) (hg : carry q N = 1)
+    (hi0 : 0 < i) (hi : i < N) :
+    nextColumns q N i + 10 * carry q (N-(i-1)) =
+      output q i + q (i-1) + carry q (N-i) := by
+  have he := next_column_overflow_interior q N i hi0 hi hq.2.2.2.1 hg
+  have hc := column_equation q i
+  have hind : N-i+1 = N-(i-1) := by omega
+  rw [hind] at he
+  omega
+
+private def OpposedNineFrame (q s : Nat → Nat) (N i : Nat) : Prop :=
+  q i=9 ∧ s i=9 ∧ carry q i=0 ∧ backCarry q N i=1 ∧
+  carry s i=1 ∧ backCarry s (N+1) i=0
+
+private theorem opposed_nine_incoming
+    (q s : Nat → Nat) (N i : Nat)
+    (hq : Admissible N q) (hs : Admissible (N+1) s)
+    (hGrow : carry q N=1)
+    (hMap : ∀ r, r<N → nextColumns q N r=s r)
+    (hRoom : i+1<N)
+    (hFrame : OpposedNineFrame q s N i) :
+    carry q (i+1)=0 ∧ backCarry q N (i+1)=1 ∧
+    carry s (i+1)=1 ∧ backCarry s (N+1) (i+1)=0 ∧
+    s (i+1)=output q (i+1) := by
+  obtain ⟨hQ,hS,hQL,hQB,hSL,hSB⟩ := hFrame
+  have hQLow := low_bounds q i
+  have hSLow := low_bounds s i
+  have hQBack := back_bounds q N i hq (by omega)
+  have hSBack := back_bounds s (N+1) i hs (by omega)
+  have hQBit := back_bit q N (i+1) hq
+  have hSBit := back_bit s (N+1) (i+1) hs
+  have hQLNext : carry q (i+1)=0 := by omega
+  have hQBNext : backCarry q N (i+1)=1 := by omega
+  have hSLNext : carry s (i+1)=1 := by omega
+  have hSBNext : backCarry s (N+1) (i+1)=0 := by omega
+  have hPrevious : i+1-1=i := by omega
+  have hGrowth := growth_identity q N (i+1) hq hGrow (by omega) hRoom
+  change nextColumns q N (i+1)+10*backCarry q N (i+1-1)=
+    output q (i+1)+q (i+1-1)+backCarry q N (i+1) at hGrowth
+  rw [hPrevious,hMap (i+1) hRoom] at hGrowth
+  exact ⟨hQLNext,hQBNext,hSLNext,hSBNext,by omega⟩
+
+private theorem opposed_nine_advance
+    (q s : Nat → Nat) (N i : Nat)
+    (hq : Admissible N q) (hs : Admissible (N+1) s)
+    (hGrow : carry q N=1)
+    (hMap : ∀ r, r<N → nextColumns q N r=s r)
+    (hRoom : i+1<N)
+    (hFrame : OpposedNineFrame q s N i)
+    (hNext : q (i+1)=9) :
+    OpposedNineFrame q s N (i+1) := by
+  obtain ⟨hQL,hQB,hSL,hSB,hOutput⟩ :=
+    opposed_nine_incoming q s N i hq hs hGrow hMap hRoom hFrame
+  have hLow := low_bounds q (i+1)
+  have hColumn := column_equation q (i+1)
+  have hQLAfter : carry q ((i+1)+1)=0 := by omega
+  have hOut : output q (i+1)=9 := by omega
+  exact ⟨hNext,by omega,hQL,hQB,hSL,hSB⟩
+
+theorem growing_opposed_nine_first_exit
+    (q s : Nat → Nat) (N i : Nat)
+    (hq : Admissible N q) (hs : Admissible (N+1) s)
+    (hi : i<N) (hGrow : carry q N=1)
+    (hMap : ∀ r, r<N → nextColumns q N r=s r)
+    (hOuter : q 0≠9)
+    (hQ : q i=9) (hS : s i=9)
+    (hQL : carry q i=0) (hQB : backCarry q N i=1)
+    (hSL : carry s i=1) (hSB : backCarry s (N+1) i=0)
+    (hGuards : ∀ r, i≤r → r<N →
+      _root_.Direct196Nongrowth.DoubleLowGuard (s r)
+        (carry s r+backCarry s (N+1) (r+1))
+        (carry (nextColumns s (N+1)) r+
+          backCarry (nextColumns s (N+1)) (N+1) (r+1))) :
+    ∃ stop, i<stop ∧ stop<N ∧ q stop=10+s stop ∧
+      (s stop=0 ∨ s stop=1 ∨ s stop=4 ∨ s stop=5 ∨ s stop=6) ∧
+      carry q stop=0 ∧ backCarry q N stop=1 ∧
+      carry s stop=1 ∧ backCarry s (N+1) stop=0 ∧
+      carry q (stop+1)=1 ∧ carry s (stop+1)=0 ∧
+      ∀ r, i≤r → r<stop →
+        q r=9 ∧ s r=9 ∧ carry q r=0 ∧ backCarry q N r=1 ∧
+        carry s r=1 ∧ backCarry s (N+1) r=0 := by
+  have hLast : q (N-1)≠9 := by
+    intro hNine
+    have hSym := hq.2.2.2.1 0 (by omega)
+    have hIndex : N-1-0=N-1 := by omega
+    rw [hIndex] at hSym
+    exact hOuter (hSym.trans hNine)
+  let p : Nat → Nat := fun r => if q r=9 then 0 else 1
+  have hEndIndex : i+(N-1-i)=N-1 := by omega
+  have hEnd : p (i+(N-1-i))≠0 := by
+    rw [hEndIndex]
+    simp only [p,hLast,if_false,Nat.one_ne_zero]
+  obtain ⟨stop,hStart,hEndBound,hNonzero,hBefore⟩ :=
+    first_nonzero_upto p i (N-1-i) hEnd
+  have hStopRoom : stop<N := by omega
+  have hNotNine : q stop≠9 := by
+    intro hNine
+    have hZero : p stop=0 := by simp only [p,hNine,if_true]
+    exact hNonzero hZero
+  have hStrict : i<stop := by
+    by_cases he : i=stop
+    · have hAt : q stop=9 := by simpa only [he] using hQ
+      exact False.elim (hNotNine hAt)
+    · omega
+  have hEarlier : ∀ r, i≤r → r<stop → q r=9 := by
+    intro r hir hrs
+    by_cases hn : q r=9
+    · exact hn
+    · have hOne : p r=1 := by simp only [p,hn,if_false]
+      have hZero := hBefore r hir hrs
+      omega
+  have hInitial : OpposedNineFrame q s N i := ⟨hQ,hS,hQL,hQB,hSL,hSB⟩
+  have hWalk : ∀ r, i≤r → r<stop → OpposedNineFrame q s N r := by
+    intro r
+    induction r using Nat.strong_induction_on with
+    | h r ih =>
+        intro hir hrs
+        by_cases hAt : r=i
+        · subst r
+          exact hInitial
+        · have hPrev : i≤r-1 := by omega
+          have hStep : (r-1)+1=r := by omega
+          have hPrevious := ih (r-1) (by omega) hPrev (by omega)
+          have hQAt := hEarlier r hir hrs
+          have hNext : q ((r-1)+1)=9 := by
+            simpa only [hStep] using hQAt
+          have hAdvance :=
+            opposed_nine_advance q s N (r-1) hq hs hGrow hMap
+              (by omega) hPrevious hNext
+          simpa only [hStep] using hAdvance
+  have hPrevStop : i≤stop-1 := by omega
+  have hStepStop : (stop-1)+1=stop := by omega
+  have hPrevious := hWalk (stop-1) hPrevStop (by omega)
+  have hIncoming :
+      carry q stop=0 ∧ backCarry q N stop=1 ∧
+      carry s stop=1 ∧ backCarry s (N+1) stop=0 ∧
+      s stop=output q stop := by
+    simpa only [hStepStop] using
+      (opposed_nine_incoming q s N (stop-1) hq hs hGrow hMap
+        (by omega) hPrevious)
+  obtain ⟨hQLStop,hQBStop,hSLStop,hSBStop,hSOutput⟩ := hIncoming
+  have hQCoeff : q stop≤18 := hq.2.2.1 stop hStopRoom
+  have hQBack := back_bounds q N stop hq hStopRoom
+  have hQBit := back_bit q N (stop+1) hq
+  have hQLower : 10≤q stop := by omega
+  have hQLow := low_bounds q stop
+  have hQColumn := column_equation q stop
+  have hQLNext : carry q (stop+1)=1 := by omega
+  have hRelation : q stop=10+s stop := by omega
+  have hSUpper : s stop≤8 := by omega
+  have hSLow := low_bounds s stop
+  have hSLNext : carry s (stop+1)=0 := by omega
+  have hSBit := back_bit s (N+1) (stop+1) hs
+  have hAtGuard := hGuards stop hStart hStopRoom
+  have hAllowed : s stop=0 ∨ s stop=1 ∨ s stop=4 ∨ s stop=5 ∨ s stop=6 := by
+    unfold _root_.Direct196Nongrowth.DoubleLowGuard at hAtGuard
+    omega
+  refine ⟨stop,hStrict,hStopRoom,hRelation,hAllowed,hQLStop,hQBStop,
+    hSLStop,hSBStop,hQLNext,hSLNext,?_⟩
+  intro r hir hrs
+  exact hWalk r hir hrs
+
+end P196.Direct196Nongrowth.GrowingOpposedNineFiniteExit

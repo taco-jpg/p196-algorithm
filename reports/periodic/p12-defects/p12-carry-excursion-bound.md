@@ -1,10 +1,10 @@
 # Exact one-step carry-excursion delay bound for the decimal p12/m9 lattice
 
-**PAPER PROOF with a complete finite-state decision.** This theorem supplies a precise conditional all-bulk-width upper bound on how long one *connected carry excursion* can be invisible under the pairword successor map. It complements, rather than contradicts, `Agent5P12NonErasingFrontJump`: that counterexample uses two separated source components, the first of which resets to baseline before the second is encountered. A bound for actual periodic centres is NOT claimed.
+**PAPER PROOF with a complete finite-state decision.** This theorem supplies a precise conditional all-bulk-width upper bound on how long one *connected carry excursion* can be invisible under the pairword successor map. It complements, rather than contradicts, [`Agent5P12NonErasingFrontJump`](p12-non-erasing-front-jump.md): that counterexample uses two separated source components, the first of which resets to baseline before the second is encountered. A bound for actual periodic centres is NOT claimed.
 
 ## Full statement
 
-Fix any of the twelve temporal rows of the published base-10 period-12, spatial-period-9 lattice (`calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt`). Consider two realizable palindromic coefficient words of the same length, both with the common exterior B_t, the same final overflow bit g_t and identical coefficients from the exterior up to their first lower-half mismatch j. Assume j and the next twelve lower positions lie safely inside the periodic bulk, away from the centre and the exterior. Compare their exact full next pairwords.
+Fix any of the twelve temporal rows of the published base-10 period-12, spatial-period-9 lattice (`calculation/boundaries/periodic-lattice-centres/data/lat_p12m9.txt`). Consider two realizable palindromic coefficient words of the same length, both with the common exterior B_t, the same final overflow bit g_t and identical coefficients from the exterior up to their first lower-half mismatch j. Assume j and the next twelve lower positions lie safely inside the periodic bulk, away from the centre and the exterior. Compare their exact full next pairwords.
 
 **Either** a successor coefficient differs at a lower index no later than `j+L_t`, **or** while matching the output pair coefficients an exact two-sided normalization cut state returns to the baseline cut state within the first `L_t` matched columns after j. Here
 
@@ -44,7 +44,7 @@ In particular, when an excursion survives 11 matching columns in phase 1/5/9 wit
 ## Reproduce
 
 ```
-python3 calculation/decimal_frontier/lattice_kinks/code/k2_component_dag.py
+python3 calculation/boundaries/period12-two-sided-transfer/k2_component_dag.py
 ```
 
 The standalone script imports the two sibling exact transfer encodings (already committed and tested), reads the checked-in p12/m9 lattice, generates **all** first-defect edges and all reachable continuation edges, checks the absence of nonbaseline directed cycles by three-color DFS, and computes the exact graph matching-delay upper bounds. No solver, memory/time/state cap or approximation is used. It prints the 108 finite graph decisions and asserts the complete twelve-phase maxima `(9,11,7,0)*3` and the global maximum 11. Reproduction needs only standard Python 3, no Lean or optional SAT packages.

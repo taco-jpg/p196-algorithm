@@ -1,0 +1,252 @@
+{
+  "schema": "p196-native233-inactive-handoff-v1",
+  "status": "INACTIVE_REVIEWED_SOURCE_ONLY_UNCOMPILED",
+  "repository": "taco-jpg/p196-algorithm",
+  "preparer": "Support388",
+  "requested_by": "Root370",
+  "proposed_owner": "Existing native365 only",
+  "module": {
+    "number": 233,
+    "module": "P196.Direct196Nongrowth.GrowingEighteenTwelveAdjacentGuards",
+    "source_path": "work/P196/Direct196Nongrowth/GrowingEighteenTwelveAdjacentGuards.lean",
+    "audit_path": "audits/233/ImportedAudit.lean",
+    "path_status": "PROPOSED_LOCAL_INSTALL_PATHS_NOT_CURRENT_COPY_RECEIPTS",
+    "source": {
+      "bytes": 6743,
+      "sha256": "ff296d4a2bdd947b6383938d0894332c2c4ccfd10b86e3af83a5696ca43b3d56",
+      "git_blob": "ea571c6b5974f00d620153a11fca907e62efaf7d",
+      "raw": "import P196.Foundations.LychrelDigitSums\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n\nnamespace P196.Direct196Nongrowth.GrowingEighteenTwelveAdjacentGuards\n\nopen Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\nopen Direct196Nongrowth\n\nprivate theorem back_bit (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) : backCarry q L i ≤ 1 :=\n  carry_bounded q L ha.2.2.1 (L - i) (Nat.sub_le _ _)\n\nprivate theorem growing_balance (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hi0 : 0 < i) (hi : i < L)\n    (hGrow : carry q L = 1) :\n    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L (i - 1)) =\n      q i + q (i - 1) + carry q i + backCarry q L i := by\n  have he := next_column_overflow_interior q L i hi0 hi ha.2.2.2.1 hGrow\n  have hind : L - i + 1 = L - (i - 1) := by omega\n  rw [hind] at he\n  exact he\n\nprivate theorem nongrowing_balance (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hi : i < L) (hGrow : carry q L = 0) :\n    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L i) =\n      2 * q i + carry q i + backCarry q L (i + 1) := by\n  have he := next_column_no_overflow q L i hi ha.2.2.2.1 hGrow\n  have hind : L - 1 - i = L - (i + 1) := by omega\n  rw [hind] at he\n  exact he\n\nprivate theorem column_constraints (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hi : i<L) :\n    q i≤18 ∧ carry q i≤1 ∧ carry q (i+1)≤1 ∧\n    backCarry q L i≤1 ∧ backCarry q L (i+1)≤1 ∧\n    10*carry q (i+1)≤q i+carry q i ∧\n    q i+carry q i≤10*carry q (i+1)+9 ∧\n    10*backCarry q L i≤q i+backCarry q L (i+1) ∧\n    q i+backCarry q L (i+1)≤10*backCarry q L i+9 := by\n  have hBound := ha.2.2.1 i hi\n  have hLow := carry_bounded q L ha.2.2.1 i (by omega)\n  have hLowNext := carry_bounded q L ha.2.2.1 (i+1) (by omega)\n  have hBack := back_bit q L i ha\n  have hBackNext := back_bit q L (i+1) ha\n  have hLEq := column_equation q i\n  have hLBound := output_bounded q i\n  have hBEq := back_column_equation q L i ha.2.2.2.1 hi\n  have hBBound : backOutput q L i≤9 := output_bounded q (L-1-i)\n  omega\n\ntheorem nongrowing_lower_one_zero_backs_guarded_small\n    (s v : Nat → Nat) (N i : Nat)\n    (hs : Admissible N s) (hv : Admissible N v)\n    (hi : i<N) (hNG : carry s N=0)\n    (hSV : nextColumns s N i=v i)\n    (hLow : carry s i=1 ∧ carry v i=0)\n    (hBack : backCarry s N i=0 ∧ backCarry v N i=0)\n    (hGuard : (s i%5=0 ∨\n      (s i%5=1 ∧ 2*(carry s i+backCarry s N (i+1))+\n        (carry v i+backCarry v N (i+1))≤5) ∨\n      (s i%5=2 ∧ carry s i+backCarry s N (i+1)=0 ∧\n        carry v i+backCarry v N (i+1)≤1) ∨\n      (s i%5=4 ∧\n        (carry s i+backCarry s N (i+1)=2 ∨\n          (carry s i+backCarry s N (i+1)=1 ∧\n            1≤carry v i+backCarry v N (i+1)))))) :\n    s i≤4 ∧ carry s (i+1)=0 ∧ carry v (i+1)=0 ∧\n    v i≤9 ∧ v i=2*s i+1+backCarry s N (i+1) := by\n  obtain ⟨hSL,hVL⟩ := hLow\n  obtain ⟨hSB,hVB⟩ := hBack\n  have hSC := column_constraints s N i hs hi\n  have hVC := column_constraints v N i hv hi\n  have hBalance := nongrowing_balance s N i hs hi hNG\n  rw [hSV] at hBalance\n  have hSMax : s i≤9 := by omega\n  have hVMax : v i≤9 := by omega\n  have hNotNine : s i≠9 := by\n    intro hNine\n    have hSN : carry s (i+1)=1 := by omega\n    have hSA : backCarry s N (i+1)=0 := by omega\n    have hV : v i=9 := by omega\n    have hVA : backCarry v N (i+1)=0 := by omega\n    have hReduced := hGuard\n    simp [hNine,hSL,hVL,hSA,hVA] at hReduced\n  have hSBelow : s i≤8 := by omega\n  have hSN : carry s (i+1)=0 := by omega\n  have hValue : v i=2*s i+1+backCarry s N (i+1) := by omega\n  have hSmall : s i≤4 := by omega\n  have hVN : carry v (i+1)=0 := by omega\n  exact ⟨hSmall,hSN,hVN,hVMax,hValue⟩\n\ntheorem growing_eighteen_twelve_two_guards_impossible\n    (q s v : Nat → Nat) (L i : Nat)\n    (hq : Admissible L q)\n    (hs : Admissible (L+1) s) (hv : Admissible (L+1) v)\n    (hRoom : i+1<L)\n    (hQGrow : carry q L=1) (hSNG : carry s (L+1)=0)\n    (hQS : nextColumns q L (i+1)=s (i+1))\n    (hSV : nextColumns s (L+1) i=v i ∧\n      nextColumns s (L+1) (i+1)=v (i+1))\n    (hCurrent : q i=18 ∧ s i=12)\n    (hLow : carry s i=0 ∧ carry v i=1)\n    (hGuards : (s i%5=0 ∨\n      (s i%5=1 ∧ 2*(carry s i+backCarry s (L+1) (i+1))+\n        (carry v i+backCarry v (L+1) (i+1))≤5) ∨\n      (s i%5=2 ∧ carry s i+backCarry s (L+1) (i+1)=0 ∧\n        carry v i+backCarry v (L+1) (i+1)≤1) ∨\n      (s i%5=4 ∧\n        (carry s i+backCarry s (L+1) (i+1)=2 ∨\n          (carry s i+backCarry s (L+1) (i+1)=1 ∧\n            1≤carry v i+backCarry v (L+1) (i+1))))) ∧\n      (s (i+1)%5=0 ∨\n      (s (i+1)%5=1 ∧ 2*(carry s (i+1)+backCarry s (L+1) (i+2))+\n        (carry v (i+1)+backCarry v (L+1) (i+2))≤5) ∨\n      (s (i+1)%5=2 ∧ carry s (i+1)+backCarry s (L+1) (i+2)=0 ∧\n        carry v (i+1)+backCarry v (L+1) (i+2)≤1) ∨\n      (s (i+1)%5=4 ∧\n        (carry s (i+1)+backCarry s (L+1) (i+2)=2 ∨\n          (carry s (i+1)+backCarry s (L+1) (i+2)=1 ∧\n            1≤carry v (i+1)+backCarry v (L+1) (i+2)))))) :\n    False := by\n  obtain ⟨hQ0,hS0⟩ := hCurrent\n  obtain ⟨hSL0,hVL0⟩ := hLow\n  obtain ⟨hMapSV0,hMapSV1⟩ := hSV\n  obtain ⟨hGuard0,hGuard1⟩ := hGuards\n  have hAfterIndex : i+1+1=i+2 := by omega\n  have hPreviousIndex : i+1-1=i := by omega\n  have hQC0 := column_constraints q L i hq (by omega)\n  have hQC1 := column_constraints q L (i+1) hq hRoom\n  simp only [hAfterIndex] at hQC1\n  have hSC0 := column_constraints s (L+1) i hs (by omega)\n  have hVC0 := column_constraints v (L+1) i hv (by omega)\n  have hReduced := hGuard0\n  simp [hS0,hSL0,hVL0] at hReduced\n  have hSB1 : backCarry s (L+1) (i+1)=0 := by omega\n  have hVB1 : backCarry v (L+1) (i+1)=0 := by omega\n  have hSB0 : backCarry s (L+1) i=1 := by omega\n  have hSL1 : carry s (i+1)=1 := by omega\n  have hSVBalance := nongrowing_balance s (L+1) i hs (by omega) hSNG\n  rw [hMapSV0] at hSVBalance\n  have hV0 : v i=4 := by omega\n  have hVL1 : carry v (i+1)=0 := by omega\n  have hSmall :=\n    nongrowing_lower_one_zero_backs_guarded_small s v (L+1) (i+1)\n      hs hv (by omega) hSNG hMapSV1 ⟨hSL1,hVL1⟩ ⟨hSB1,hVB1⟩\n      (by simpa only [hAfterIndex] using hGuard1)\n  have hQL1 : carry q (i+1)=1 := by omega\n  have hQB0 : backCarry q L i=1 := by omega\n  have hGrow := growing_balance q L (i+1) hq (by omega) hRoom hQGrow\n  simp only [hAfterIndex,hPreviousIndex,hQS] at hGrow\n  have hQAfter : carry q (i+2)=0 ∨ carry q (i+2)=1 := by omega\n  have hLarge : 8≤s (i+1) := by\n    rcases hQAfter with hZero|hOne\n    · omega\n    · omega\n  omega\n\nend P196.Direct196Nongrowth.GrowingEighteenTwelveAdjacentGuards\n"
+    },
+    "audit": {
+      "bytes": 2832,
+      "sha256": "06062ee47b1eb1166a5bf81c1309fb8255dded351caa63564442c29238c1c425",
+      "git_blob": "fad55bfb415bb3bdee89bd3b9471c80c92caac8a",
+      "raw": "import P196.Direct196Nongrowth.GrowingEighteenTwelveAdjacentGuards\n\nopen Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\nopen P196.Direct196Nongrowth\n\nexample\n    (s v : Nat → Nat) (N i : Nat)\n    (hs : Admissible N s) (hv : Admissible N v)\n    (hi : i<N) (hNG : carry s N=0)\n    (hSV : nextColumns s N i=v i)\n    (hLow : carry s i=1 ∧ carry v i=0)\n    (hBack : backCarry s N i=0 ∧ backCarry v N i=0)\n    (hGuard : (s i%5=0 ∨\n      (s i%5=1 ∧ 2*(carry s i+backCarry s N (i+1))+\n        (carry v i+backCarry v N (i+1))≤5) ∨\n      (s i%5=2 ∧ carry s i+backCarry s N (i+1)=0 ∧\n        carry v i+backCarry v N (i+1)≤1) ∨\n      (s i%5=4 ∧\n        (carry s i+backCarry s N (i+1)=2 ∨\n          (carry s i+backCarry s N (i+1)=1 ∧\n            1≤carry v i+backCarry v N (i+1)))))) :\n    s i≤4 ∧ carry s (i+1)=0 ∧ carry v (i+1)=0 ∧\n    v i≤9 ∧ v i=2*s i+1+backCarry s N (i+1)  := by\n  exact @P196.Direct196Nongrowth.GrowingEighteenTwelveAdjacentGuards.nongrowing_lower_one_zero_backs_guarded_small s v N i hs hv hi hNG hSV hLow hBack hGuard\n\nexample\n    (q s v : Nat → Nat) (L i : Nat)\n    (hq : Admissible L q)\n    (hs : Admissible (L+1) s) (hv : Admissible (L+1) v)\n    (hRoom : i+1<L)\n    (hQGrow : carry q L=1) (hSNG : carry s (L+1)=0)\n    (hQS : nextColumns q L (i+1)=s (i+1))\n    (hSV : nextColumns s (L+1) i=v i ∧\n      nextColumns s (L+1) (i+1)=v (i+1))\n    (hCurrent : q i=18 ∧ s i=12)\n    (hLow : carry s i=0 ∧ carry v i=1)\n    (hGuards : (s i%5=0 ∨\n      (s i%5=1 ∧ 2*(carry s i+backCarry s (L+1) (i+1))+\n        (carry v i+backCarry v (L+1) (i+1))≤5) ∨\n      (s i%5=2 ∧ carry s i+backCarry s (L+1) (i+1)=0 ∧\n        carry v i+backCarry v (L+1) (i+1)≤1) ∨\n      (s i%5=4 ∧\n        (carry s i+backCarry s (L+1) (i+1)=2 ∨\n          (carry s i+backCarry s (L+1) (i+1)=1 ∧\n            1≤carry v i+backCarry v (L+1) (i+1))))) ∧\n      (s (i+1)%5=0 ∨\n      (s (i+1)%5=1 ∧ 2*(carry s (i+1)+backCarry s (L+1) (i+2))+\n        (carry v (i+1)+backCarry v (L+1) (i+2))≤5) ∨\n      (s (i+1)%5=2 ∧ carry s (i+1)+backCarry s (L+1) (i+2)=0 ∧\n        carry v (i+1)+backCarry v (L+1) (i+2)≤1) ∨\n      (s (i+1)%5=4 ∧\n        (carry s (i+1)+backCarry s (L+1) (i+2)=2 ∨\n          (carry s (i+1)+backCarry s (L+1) (i+2)=1 ∧\n            1≤carry v (i+1)+backCarry v (L+1) (i+2)))))) :\n    False  := by\n  exact @P196.Direct196Nongrowth.GrowingEighteenTwelveAdjacentGuards.growing_eighteen_twelve_two_guards_impossible q s v L i hq hs hv hRoom hQGrow hSNG hQS hSV hCurrent hLow hGuards\n\n#print axioms P196.Direct196Nongrowth.GrowingEighteenTwelveAdjacentGuards.nongrowing_lower_one_zero_backs_guarded_small\n#print axioms P196.Direct196Nongrowth.GrowingEighteenTwelveAdjacentGuards.growing_eighteen_twelve_two_guards_impossible\n"
+    },
+    "endpoint_metadata": {
+      "bytes": 6188,
+      "sha256": "8176eb2c207f2c6a034df4ed7d819bd86420ec87bf99f11ddaf9fdc14b99158a",
+      "git_blob": "dc091f0e09e3be5034dac3a25d30856e9624958f",
+      "raw": "{\n  \"schema\": \"p196-source-endpoints-v1\",\n  \"status\": \"SOURCE_ONLY_UNCOMPILED\",\n  \"module\": \"P196.Direct196Nongrowth.GrowingEighteenTwelveAdjacentGuards\",\n  \"source\": {\n    \"bytes\": 6743,\n    \"sha256\": \"ff296d4a2bdd947b6383938d0894332c2c4ccfd10b86e3af83a5696ca43b3d56\",\n    \"git_blob\": \"ea571c6b5974f00d620153a11fca907e62efaf7d\"\n  },\n  \"audit\": {\n    \"bytes\": 2832,\n    \"sha256\": \"06062ee47b1eb1166a5bf81c1309fb8255dded351caa63564442c29238c1c425\",\n    \"git_blob\": \"fad55bfb415bb3bdee89bd3b9471c80c92caac8a\"\n  },\n  \"source_print_axioms\": 0,\n  \"imported_audit_print_axioms\": 2,\n  \"endpoints\": [\n    {\n      \"name\": \"nongrowing_lower_one_zero_backs_guarded_small\",\n      \"fully_qualified_name\": \"P196.Direct196Nongrowth.GrowingEighteenTwelveAdjacentGuards.nongrowing_lower_one_zero_backs_guarded_small\",\n      \"argument_count\": 12,\n      \"arguments\": [\n        \"s\",\n        \"v\",\n        \"N\",\n        \"i\",\n        \"hs\",\n        \"hv\",\n        \"hi\",\n        \"hNG\",\n        \"hSV\",\n        \"hLow\",\n        \"hBack\",\n        \"hGuard\"\n      ],\n      \"statement\": \"(s v : Nat → Nat) (N i : Nat)\\n    (hs : Admissible N s) (hv : Admissible N v)\\n    (hi : i<N) (hNG : carry s N=0)\\n    (hSV : nextColumns s N i=v i)\\n    (hLow : carry s i=1 ∧ carry v i=0)\\n    (hBack : backCarry s N i=0 ∧ backCarry v N i=0)\\n    (hGuard : (s i%5=0 ∨\\n      (s i%5=1 ∧ 2*(carry s i+backCarry s N (i+1))+\\n        (carry v i+backCarry v N (i+1))≤5) ∨\\n      (s i%5=2 ∧ carry s i+backCarry s N (i+1)=0 ∧\\n        carry v i+backCarry v N (i+1)≤1) ∨\\n      (s i%5=4 ∧\\n        (carry s i+backCarry s N (i+1)=2 ∨\\n          (carry s i+backCarry s N (i+1)=1 ∧\\n            1≤carry v i+backCarry v N (i+1)))))) :\\n    s i≤4 ∧ carry s (i+1)=0 ∧ carry v (i+1)=0 ∧\\n    v i≤9 ∧ v i=2*s i+1+backCarry s N (i+1)\",\n      \"literal_example\": \"example\\n    (s v : Nat → Nat) (N i : Nat)\\n    (hs : Admissible N s) (hv : Admissible N v)\\n    (hi : i<N) (hNG : carry s N=0)\\n    (hSV : nextColumns s N i=v i)\\n    (hLow : carry s i=1 ∧ carry v i=0)\\n    (hBack : backCarry s N i=0 ∧ backCarry v N i=0)\\n    (hGuard : (s i%5=0 ∨\\n      (s i%5=1 ∧ 2*(carry s i+backCarry s N (i+1))+\\n        (carry v i+backCarry v N (i+1))≤5) ∨\\n      (s i%5=2 ∧ carry s i+backCarry s N (i+1)=0 ∧\\n        carry v i+backCarry v N (i+1)≤1) ∨\\n      (s i%5=4 ∧\\n        (carry s i+backCarry s N (i+1)=2 ∨\\n          (carry s i+backCarry s N (i+1)=1 ∧\\n            1≤carry v i+backCarry v N (i+1)))))) :\\n    s i≤4 ∧ carry s (i+1)=0 ∧ carry v (i+1)=0 ∧\\n    v i≤9 ∧ v i=2*s i+1+backCarry s N (i+1)  := by\\n  exact @P196.Direct196Nongrowth.GrowingEighteenTwelveAdjacentGuards.nongrowing_lower_one_zero_backs_guarded_small s v N i hs hv hi hNG hSV hLow hBack hGuard\\n\"\n    },\n    {\n      \"name\": \"growing_eighteen_twelve_two_guards_impossible\",\n      \"fully_qualified_name\": \"P196.Direct196Nongrowth.GrowingEighteenTwelveAdjacentGuards.growing_eighteen_twelve_two_guards_impossible\",\n      \"argument_count\": 16,\n      \"arguments\": [\n        \"q\",\n        \"s\",\n        \"v\",\n        \"L\",\n        \"i\",\n        \"hq\",\n        \"hs\",\n        \"hv\",\n        \"hRoom\",\n        \"hQGrow\",\n        \"hSNG\",\n        \"hQS\",\n        \"hSV\",\n        \"hCurrent\",\n        \"hLow\",\n        \"hGuards\"\n      ],\n      \"statement\": \"(q s v : Nat → Nat) (L i : Nat)\\n    (hq : Admissible L q)\\n    (hs : Admissible (L+1) s) (hv : Admissible (L+1) v)\\n    (hRoom : i+1<L)\\n    (hQGrow : carry q L=1) (hSNG : carry s (L+1)=0)\\n    (hQS : nextColumns q L (i+1)=s (i+1))\\n    (hSV : nextColumns s (L+1) i=v i ∧\\n      nextColumns s (L+1) (i+1)=v (i+1))\\n    (hCurrent : q i=18 ∧ s i=12)\\n    (hLow : carry s i=0 ∧ carry v i=1)\\n    (hGuards : (s i%5=0 ∨\\n      (s i%5=1 ∧ 2*(carry s i+backCarry s (L+1) (i+1))+\\n        (carry v i+backCarry v (L+1) (i+1))≤5) ∨\\n      (s i%5=2 ∧ carry s i+backCarry s (L+1) (i+1)=0 ∧\\n        carry v i+backCarry v (L+1) (i+1)≤1) ∨\\n      (s i%5=4 ∧\\n        (carry s i+backCarry s (L+1) (i+1)=2 ∨\\n          (carry s i+backCarry s (L+1) (i+1)=1 ∧\\n            1≤carry v i+backCarry v (L+1) (i+1))))) ∧\\n      (s (i+1)%5=0 ∨\\n      (s (i+1)%5=1 ∧ 2*(carry s (i+1)+backCarry s (L+1) (i+2))+\\n        (carry v (i+1)+backCarry v (L+1) (i+2))≤5) ∨\\n      (s (i+1)%5=2 ∧ carry s (i+1)+backCarry s (L+1) (i+2)=0 ∧\\n        carry v (i+1)+backCarry v (L+1) (i+2)≤1) ∨\\n      (s (i+1)%5=4 ∧\\n        (carry s (i+1)+backCarry s (L+1) (i+2)=2 ∨\\n          (carry s (i+1)+backCarry s (L+1) (i+2)=1 ∧\\n            1≤carry v (i+1)+backCarry v (L+1) (i+2)))))) :\\n    False\",\n      \"literal_example\": \"example\\n    (q s v : Nat → Nat) (L i : Nat)\\n    (hq : Admissible L q)\\n    (hs : Admissible (L+1) s) (hv : Admissible (L+1) v)\\n    (hRoom : i+1<L)\\n    (hQGrow : carry q L=1) (hSNG : carry s (L+1)=0)\\n    (hQS : nextColumns q L (i+1)=s (i+1))\\n    (hSV : nextColumns s (L+1) i=v i ∧\\n      nextColumns s (L+1) (i+1)=v (i+1))\\n    (hCurrent : q i=18 ∧ s i=12)\\n    (hLow : carry s i=0 ∧ carry v i=1)\\n    (hGuards : (s i%5=0 ∨\\n      (s i%5=1 ∧ 2*(carry s i+backCarry s (L+1) (i+1))+\\n        (carry v i+backCarry v (L+1) (i+1))≤5) ∨\\n      (s i%5=2 ∧ carry s i+backCarry s (L+1) (i+1)=0 ∧\\n        carry v i+backCarry v (L+1) (i+1)≤1) ∨\\n      (s i%5=4 ∧\\n        (carry s i+backCarry s (L+1) (i+1)=2 ∨\\n          (carry s i+backCarry s (L+1) (i+1)=1 ∧\\n            1≤carry v i+backCarry v (L+1) (i+1))))) ∧\\n      (s (i+1)%5=0 ∨\\n      (s (i+1)%5=1 ∧ 2*(carry s (i+1)+backCarry s (L+1) (i+2))+\\n        (carry v (i+1)+backCarry v (L+1) (i+2))≤5) ∨\\n      (s (i+1)%5=2 ∧ carry s (i+1)+backCarry s (L+1) (i+2)=0 ∧\\n        carry v (i+1)+backCarry v (L+1) (i+2)≤1) ∨\\n      (s (i+1)%5=4 ∧\\n        (carry s (i+1)+backCarry s (L+1) (i+2)=2 ∨\\n          (carry s (i+1)+backCarry s (L+1) (i+2)=1 ∧\\n            1≤carry v (i+1)+backCarry v (L+1) (i+2)))))) :\\n    False  := by\\n  exact @P196.Direct196Nongrowth.GrowingEighteenTwelveAdjacentGuards.growing_eighteen_twelve_two_guards_impossible q s v L i hq hs hv hRoom hQGrow hSNG hQS hSV hCurrent hLow hGuards\\n\"\n    }\n  ]\n}\n"
+    },
+    "source_packet": {
+      "bytes": 5709,
+      "sha256": "624038bcb8679be37ea4d432577d0f44cd09d06e3496a5d9f723b9b8293a1802",
+      "git_blob": "6f6ce1d04bbf04e56fdba4a34766ebd2216cd712"
+    },
+    "author_reproduction": {
+      "bytes": 4324,
+      "sha256": "1c7843bceff68e3c6f0ebfce984af3185a9bc890f6f231cffe48de3b0fbf7cce",
+      "git_blob": "29835ec03c805fdd3f175541ed50f864277d1ad6"
+    },
+    "full_publics": [
+      {
+        "name": "nongrowing_lower_one_zero_backs_guarded_small",
+        "fully_qualified_name": "P196.Direct196Nongrowth.GrowingEighteenTwelveAdjacentGuards.nongrowing_lower_one_zero_backs_guarded_small",
+        "argument_count": 12,
+        "arguments": [
+          "s",
+          "v",
+          "N",
+          "i",
+          "hs",
+          "hv",
+          "hi",
+          "hNG",
+          "hSV",
+          "hLow",
+          "hBack",
+          "hGuard"
+        ],
+        "statement": "(s v : Nat → Nat) (N i : Nat)\n    (hs : Admissible N s) (hv : Admissible N v)\n    (hi : i<N) (hNG : carry s N=0)\n    (hSV : nextColumns s N i=v i)\n    (hLow : carry s i=1 ∧ carry v i=0)\n    (hBack : backCarry s N i=0 ∧ backCarry v N i=0)\n    (hGuard : (s i%5=0 ∨\n      (s i%5=1 ∧ 2*(carry s i+backCarry s N (i+1))+\n        (carry v i+backCarry v N (i+1))≤5) ∨\n      (s i%5=2 ∧ carry s i+backCarry s N (i+1)=0 ∧\n        carry v i+backCarry v N (i+1)≤1) ∨\n      (s i%5=4 ∧\n        (carry s i+backCarry s N (i+1)=2 ∨\n          (carry s i+backCarry s N (i+1)=1 ∧\n            1≤carry v i+backCarry v N (i+1)))))) :\n    s i≤4 ∧ carry s (i+1)=0 ∧ carry v (i+1)=0 ∧\n    v i≤9 ∧ v i=2*s i+1+backCarry s N (i+1)",
+        "literal_example": "example\n    (s v : Nat → Nat) (N i : Nat)\n    (hs : Admissible N s) (hv : Admissible N v)\n    (hi : i<N) (hNG : carry s N=0)\n    (hSV : nextColumns s N i=v i)\n    (hLow : carry s i=1 ∧ carry v i=0)\n    (hBack : backCarry s N i=0 ∧ backCarry v N i=0)\n    (hGuard : (s i%5=0 ∨\n      (s i%5=1 ∧ 2*(carry s i+backCarry s N (i+1))+\n        (carry v i+backCarry v N (i+1))≤5) ∨\n      (s i%5=2 ∧ carry s i+backCarry s N (i+1)=0 ∧\n        carry v i+backCarry v N (i+1)≤1) ∨\n      (s i%5=4 ∧\n        (carry s i+backCarry s N (i+1)=2 ∨\n          (carry s i+backCarry s N (i+1)=1 ∧\n            1≤carry v i+backCarry v N (i+1)))))) :\n    s i≤4 ∧ carry s (i+1)=0 ∧ carry v (i+1)=0 ∧\n    v i≤9 ∧ v i=2*s i+1+backCarry s N (i+1)  := by\n  exact @P196.Direct196Nongrowth.GrowingEighteenTwelveAdjacentGuards.nongrowing_lower_one_zero_backs_guarded_small s v N i hs hv hi hNG hSV hLow hBack hGuard\n"
+      },
+      {
+        "name": "growing_eighteen_twelve_two_guards_impossible",
+        "fully_qualified_name": "P196.Direct196Nongrowth.GrowingEighteenTwelveAdjacentGuards.growing_eighteen_twelve_two_guards_impossible",
+        "argument_count": 16,
+        "arguments": [
+          "q",
+          "s",
+          "v",
+          "L",
+          "i",
+          "hq",
+          "hs",
+          "hv",
+          "hRoom",
+          "hQGrow",
+          "hSNG",
+          "hQS",
+          "hSV",
+          "hCurrent",
+          "hLow",
+          "hGuards"
+        ],
+        "statement": "(q s v : Nat → Nat) (L i : Nat)\n    (hq : Admissible L q)\n    (hs : Admissible (L+1) s) (hv : Admissible (L+1) v)\n    (hRoom : i+1<L)\n    (hQGrow : carry q L=1) (hSNG : carry s (L+1)=0)\n    (hQS : nextColumns q L (i+1)=s (i+1))\n    (hSV : nextColumns s (L+1) i=v i ∧\n      nextColumns s (L+1) (i+1)=v (i+1))\n    (hCurrent : q i=18 ∧ s i=12)\n    (hLow : carry s i=0 ∧ carry v i=1)\n    (hGuards : (s i%5=0 ∨\n      (s i%5=1 ∧ 2*(carry s i+backCarry s (L+1) (i+1))+\n        (carry v i+backCarry v (L+1) (i+1))≤5) ∨\n      (s i%5=2 ∧ carry s i+backCarry s (L+1) (i+1)=0 ∧\n        carry v i+backCarry v (L+1) (i+1)≤1) ∨\n      (s i%5=4 ∧\n        (carry s i+backCarry s (L+1) (i+1)=2 ∨\n          (carry s i+backCarry s (L+1) (i+1)=1 ∧\n            1≤carry v i+backCarry v (L+1) (i+1))))) ∧\n      (s (i+1)%5=0 ∨\n      (s (i+1)%5=1 ∧ 2*(carry s (i+1)+backCarry s (L+1) (i+2))+\n        (carry v (i+1)+backCarry v (L+1) (i+2))≤5) ∨\n      (s (i+1)%5=2 ∧ carry s (i+1)+backCarry s (L+1) (i+2)=0 ∧\n        carry v (i+1)+backCarry v (L+1) (i+2)≤1) ∨\n      (s (i+1)%5=4 ∧\n        (carry s (i+1)+backCarry s (L+1) (i+2)=2 ∨\n          (carry s (i+1)+backCarry s (L+1) (i+2)=1 ∧\n            1≤carry v (i+1)+backCarry v (L+1) (i+2)))))) :\n    False",
+        "literal_example": "example\n    (q s v : Nat → Nat) (L i : Nat)\n    (hq : Admissible L q)\n    (hs : Admissible (L+1) s) (hv : Admissible (L+1) v)\n    (hRoom : i+1<L)\n    (hQGrow : carry q L=1) (hSNG : carry s (L+1)=0)\n    (hQS : nextColumns q L (i+1)=s (i+1))\n    (hSV : nextColumns s (L+1) i=v i ∧\n      nextColumns s (L+1) (i+1)=v (i+1))\n    (hCurrent : q i=18 ∧ s i=12)\n    (hLow : carry s i=0 ∧ carry v i=1)\n    (hGuards : (s i%5=0 ∨\n      (s i%5=1 ∧ 2*(carry s i+backCarry s (L+1) (i+1))+\n        (carry v i+backCarry v (L+1) (i+1))≤5) ∨\n      (s i%5=2 ∧ carry s i+backCarry s (L+1) (i+1)=0 ∧\n        carry v i+backCarry v (L+1) (i+1)≤1) ∨\n      (s i%5=4 ∧\n        (carry s i+backCarry s (L+1) (i+1)=2 ∨\n          (carry s i+backCarry s (L+1) (i+1)=1 ∧\n            1≤carry v i+backCarry v (L+1) (i+1))))) ∧\n      (s (i+1)%5=0 ∨\n      (s (i+1)%5=1 ∧ 2*(carry s (i+1)+backCarry s (L+1) (i+2))+\n        (carry v (i+1)+backCarry v (L+1) (i+2))≤5) ∨\n      (s (i+1)%5=2 ∧ carry s (i+1)+backCarry s (L+1) (i+2)=0 ∧\n        carry v (i+1)+backCarry v (L+1) (i+2)≤1) ∨\n      (s (i+1)%5=4 ∧\n        (carry s (i+1)+backCarry s (L+1) (i+2)=2 ∨\n          (carry s (i+1)+backCarry s (L+1) (i+2)=1 ∧\n            1≤carry v (i+1)+backCarry v (L+1) (i+2)))))) :\n    False  := by\n  exact @P196.Direct196Nongrowth.GrowingEighteenTwelveAdjacentGuards.growing_eighteen_twelve_two_guards_impossible q s v L i hq hs hv hRoom hQGrow hSNG hQS hSV hCurrent hLow hGuards\n"
+      }
+    ],
+    "axiom_reports": {
+      "compile": 0,
+      "audit": 2
+    },
+    "preservation": {
+      "source_byte_identical": true,
+      "audit_byte_identical": true,
+      "source_edits": 0,
+      "audit_edits": 0
+    }
+  },
+  "scope": {
+    "new_modules": 1,
+    "public_endpoints": 2,
+    "full_arguments": [
+      12,
+      16
+    ],
+    "explicit_arguments": 28,
+    "maximum_fresh_stages": 3,
+    "stage_policy": "Only the existing owner may authorize one fresh source compile, same resulting object kernel replay, and complete imported audit. This handoff does not activate, queue, rerun, or authorize any stage."
+  },
+  "independent": {
+    "report": {
+      "bytes": 48951,
+      "sha256": "ed1908d6e3d63ed138af5c71870ee5e0af827f3b5e1c67bdc8a401afa866af6e",
+      "git_blob": "ffa9d2d22a4b7101ff9363abcde67a9ef634974c"
+    },
+    "reproduction": {
+      "bytes": 3935,
+      "sha256": "bd79e1ca3e8e07ecde503a7e3a1c08668f3dab1a8a3f9a6f73cd8a54f4200f5e",
+      "git_blob": "af03cccb4500fa341f17f6d418ae598819a2dbfc"
+    },
+    "checks": 229,
+    "findings": 18,
+    "source_corrections": 0,
+    "audit_corrections": 0,
+    "source_status": "PASS_SOURCE_ONLY_UNCOMPILED",
+    "replayed_here": false,
+    "readback_here": true,
+    "reviewer_history": "The peer-only multi-example parser correction is preserved in the complete independent reproduction; no source or audit change."
+  },
+  "context": [
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "accepted_object": {
+        "bytes": 13922984,
+        "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+        "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+      },
+      "copy_authority": {
+        "bytes": 5695,
+        "sha256": "f2653762a2bab5d732ec563d890332bce9e9b42e0eb9ffca5942e5a33e8b7da3",
+        "git_blob": "13e2d761d4eebec5942198e0fe67983e635ff06e"
+      },
+      "admitted_parent": {
+        "status": "ROOT_AND_INDEPENDENT_REVIEW_ADMITTED_SUCCESSFUL25",
+        "source_commit": "103f220a8b01f6adac22aab770041b0fb2965356",
+        "base_commit": "aef991d88fea5717eea4c0caec130141e3aef7d3",
+        "run_id": 52043087589,
+        "job_id": 160916187701,
+        "attempt": 1,
+        "artifact_id": 17949691791,
+        "carrier_record": {
+          "bytes": 4717784413,
+          "sha256": "c97b4bc39b15e922df9d847a141620c3e84dd252813e55c384ecc8c297d75d79"
+        },
+        "carrier_binding_record": {
+          "bytes": 212644,
+          "sha256": "43dcebf57d6450e478c3c51cb1171d684aed4f92c15d30e4a18f0a5cbd341712",
+          "git_blob": "1e013147edc41c8c3a235ac1ab647c87609a3cf6"
+        },
+        "acceptance_record": {
+          "bytes": 172740,
+          "sha256": "537f211ffc87f2db0b095918d521844e2d38e94f0ba18cfe04aebb89d732c9bc",
+          "git_blob": "d9150bd2476f080b2cbd1aa45779fafe9cc1790b"
+        },
+        "root_admission_record": {
+          "bytes": 78522,
+          "sha256": "7b2841dc8a6f51a5563405431c991ecd8316c7ea3f101dab79ddaefa84e399b4",
+          "git_blob": "d06efefc91a98e9d7b1c8c749182c71212160a20"
+        },
+        "independent_review_record": {
+          "bytes": 84043,
+          "sha256": "1bdb76c91e48a9905d269a23483a854b7d6bd830701b6a3d28647f58de6fc2e1",
+          "git_blob": "83e03790f12e871829dafa96089164fc71929158"
+        }
+      },
+      "policy": "Copy only the exact already accepted Foundation source and object. Authenticate the existing current carrier and preserve a genuine installed-copy receipt; do not compile, replay, or audit the accepted dependency."
+    }
+  ],
+  "runtime_identity": {
+    "source_descriptor_git": "972c878632bfa1c254125b0b30098a9bd23f99af",
+    "manifest_relative_path": "runtime_manifest.json",
+    "manifest_sha256": "7154b71e041de76d279a6c899c8d9114d44f21c5232816535e91bec44c7750c9",
+    "regular_file_count": 4672,
+    "checker_commit": "e11f65c651edd58d68ba260015d2bfde5102cd7f",
+    "lean_relative_path": "runtime/toolchain/bin/lean",
+    "checker_relative_path": "runtime/checker/.lake/build/bin/lean4checker",
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+    "standard_imports": [
+      {
+        "module": "Init",
+        "relative_path": "runtime/toolchain/lib/lean/Init.olean",
+        "sha256": "f14f6c9ea0d9eb2a6fe7bdad84a6610657db3d006805708c1a62ac72b676e944"
+      },
+      {
+        "module": "Std",
+        "relative_path": "runtime/toolchain/lib/lean/Std.olean",
+        "sha256": "7d3771da25b893da62564bf8198487ff28f01af5cbd410be88d493a4921b2bb1"
+      }
+    ],
+    "expected_version": "Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)",
+    "provider_requests": 0,
+    "tool_builds": 0,
+    "artifact_id": 17786433755,
+    "run_id": 51633588102,
+    "source_commit": "f4f212529c90473e67ab365a992af37a9d9d5df9",
+    "zip_sha256": "5cdf271567c740aad0702542c340688ae79bd38a5b27a5ec5903d9d1a5fc40d8",
+    "zip_max_bytes": 734003200,
+    "tar_member": "runtime.tar.gz",
+    "tar_sha256": "0afe2758510887ad4ed57fbe0e38e7be76732d550f2a0fc3e4ec44f650d87f80",
+    "manifest_member": "runtime_manifest.json",
+    "current_runtime_provider_requests": 0,
+    "elan_installations": 0
+  },
+  "source_owner_commit": "cd78e97529698b8f53d12c7b90c5926c30b95fbd",
+  "source_owner_notice": "Root370 reports V60 physically preserves the complete232–233 transfer at this commit. Exact committed source path and current installed copy receipt remain to be bound by the execution owner.",
+  "native_bindings": {
+    "activation": null,
+    "current_source_path": null,
+    "current_audit_path": null,
+    "installed_foundation_copy_receipt": null,
+    "installed_runtime_receipt": null,
+    "control": null,
+    "selected_cpu": null,
+    "target_object": null,
+    "original_result": null
+  },
+  "existing_queue": {
+    "status": "UNBOUND_REQUIRES_EXISTING_OWNER365_REGISTRY_RECONCILIATION",
+    "collision_policy": "Check exact source/audit identities against all queued, active and completed attempts before any separate activation. Preserve every earlier failure, original receipt and source/native scope debit; this handoff grants no retry or cost reset."
+  },
+  "accounting": {
+    "preparer_native": 0,
+    "accepted_dependency_native": 0,
+    "new_execution_authority": false,
+    "new_execution_identity": false,
+    "prior_source_attempts": "UNBOUND: preserve the existing owner registry and every actual earlier attempt/debit."
+  },
+  "previous_copy_only_route": {
+    "handoff": "ced9114fe9c80877cfa28dacf89c1aa90da49aac",
+    "reproduction": "b97b152ed47b869636b6817365e36f0e5197f10d",
+    "new_execution_authority": false
+  },
+  "whole_P196": "UNDECIDED"
+}

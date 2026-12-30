@@ -1,7 +1,7 @@
 # All-base, all-superperiod root-column theorem for 101100
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperRepeated101100](../../../lean/registry.d/PaperRepeated101100.json). See the [statement-level coverage evidence](../../verification/automaton-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperRepeated101100](../../../lean/registry.d/PaperRepeated101100.json). See the [statement-level coverage evidence](../../verification/paper-coverage/automaton-family-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 ## Precise statement
@@ -70,26 +70,26 @@ search cap and without assuming the coefficient period equals six.
 
 The same commit includes:
 
-- `calculation/decimal_frontier/lattice_formats/code/repeat101100.py`:
+- `calculation/digit-carry/rooted-cut-transfers/repeat101100.py`:
   independent exhaustive six-step transfer digraph with weighted edges
   and exact trace counts of its kth adjacency power, for all rotations.
-- `calculation/decimal_frontier/lattice_formats/code/repeat101100_construct.py`:
+- `calculation/digit-carry/rooted-cut-transfers/repeat101100_construct.py`:
   separate explicit coefficient/carry construction and digit-level
   recurrence checks, all six phase rotations.
-- `calculation/decimal_frontier/lattice_formats/code/reproduce_repeated_101100_transfer.sh`:
+- `calculation/digit-carry/rooted-cut-transfers/repeat_run.sh`:
   executes both algorithms and the mandatory complete SCC controls.
 
 From repository root:
 
 ```bash
-bash calculation/decimal_frontier/lattice_formats/code/reproduce_repeated_101100_transfer.sh /tmp/agent16-repeat
+bash calculation/digit-carry/rooted-cut-transfers/repeat_run.sh /tmp/agent16-repeat
 ```
 
 The transfer engine exhaustively checked every b=2..100, every six-phase
 rotation and every k=1..8, obtaining exactly `4^k` or 0. The separate
 explicit construction replayed all three bases for k up to 1000 with
 16 independent carry-bit sequences and every phase. The runner also
-uses the existing exact `root_graph.cpp` (already on `main`, not
+uses the existing exact `agent16_root_graph.cpp` (already on `main`, not
 duplicated here) for full graph control runs: b9 g=1100011000 gives
 956310 states and two depth-61 size-4 SCCs; b13 g=1010010000 gives
 250302 states and self-loops at depths 55 and 75. Tests complete within

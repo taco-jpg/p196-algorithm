@@ -11,5 +11,5 @@ to the baseline, so every subset produces the same successor pairword.
 All 2^k subsets were independently replayed through k=12 (4096 seeds).
 This is a quantified one-step collision-fibre theorem, not an orbit
 return, a centre certificate, or proof that any seed is Lychrel.
-Proof: [p12 exponential fiber](../../../reports/periodic/p12-defects/p12-exponential-fiber.md).
-Reproduce: `python3 calculation/decimal_frontier/lattice_kinks/code/k2_multi_fiber.py`.
+Proof: `reports/periodic/p12-defects/p12-exponential-fiber.md`.
+Reproduce: `python3 calculation/boundaries/period12-two-sided-transfer/k2_multi_fiber.py`.

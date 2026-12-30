@@ -1,0 +1,12 @@
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+const root = dirname(fileURLToPath(import.meta.url));
+const manifest = JSON.parse(readFileSync(resolve(root, "COMPLETE_INPUT_MANIFEST.json"), "utf8"));
+const input = manifest.parts.map(p => readFileSync(resolve(root, p.path), "utf8")).join("");
+const code = readFileSync(resolve(root, "review.js"), "utf8");
+const report = new Function("input", code)(input);
+const raw = JSON.stringify(report, null, 2) + "\n";
+const expected = readFileSync(resolve(root, "REPORT.json"), "utf8");
+if (raw !== expected) throw new Error("Complete independent report mismatch");
+process.stdout.write(raw);

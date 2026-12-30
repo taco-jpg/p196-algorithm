@@ -49,6 +49,12 @@ class GateTests(unittest.TestCase):
         (self.root/"tools/verify.py").write_text("changed")
         self.assertTrue(self.decide()["should_verify"])
 
+    def test_registry_reader_change_requires_verification(self):
+        (self.root/"tools/registry_fragments.py").write_text("changed")
+        result=self.decide()
+        self.assertTrue(result["should_verify"])
+        self.assertIn("tools/registry_fragments.py",result["changed_consumed_inputs"])
+
     def test_consumed_axiom_policy_change_requires_verification(self):
         self.registry["allowed_axioms"].append("Classical.choice")
         (self.root/"lean/registry.json").write_text(json.dumps(self.registry))

@@ -1,0 +1,12 @@
+const fs=require("node:fs");
+const code=fs.readFileSync("REVIEW.js","utf8");
+const inputRaw=fs.readFileSync("INPUTS.json","utf8");
+const input=JSON.parse(inputRaw);
+const api=new Function(code+";return {U,review:reviewSevenFourOne};")();
+const expected={input:"033b53c8ccde5d7ffcfd45924e928bbe208e8a99",checker:"28c527b592bd7d34b57ef3c8cd2010d427a18012",report:"1aa25fcff7d4744a80064eff12b61223b78829f9"};
+if(api.U.pin(inputRaw).git_blob!==expected.input||api.U.pin(code).git_blob!==expected.checker)throw Error("Frozen input/checker pin mismatch");
+const first=JSON.stringify(api.review(input),null,2)+"\n";
+const second=JSON.stringify(api.review(input),null,2)+"\n";
+if(first!==second)throw Error("Whole replay mismatch");
+if(api.U.pin(first).git_blob!==expected.report||first!==fs.readFileSync("REPORT.json","utf8"))throw Error("Frozen report mismatch");
+process.stdout.write(JSON.stringify(JSON.parse(first).metrics,null,2)+"\n");

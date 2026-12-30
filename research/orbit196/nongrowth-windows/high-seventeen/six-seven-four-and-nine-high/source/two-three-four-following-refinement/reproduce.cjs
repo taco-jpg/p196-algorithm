@@ -1,0 +1,12 @@
+const fs=require("fs"),assert=require("assert");
+const read=p=>fs.readFileSync(p,"utf8"),json=p=>JSON.parse(read(p));
+const build=new Function(read("BUILD.js")+";return buildSixSevenFour;")();
+const built=build(json("BUILD_INPUT.json"));
+assert.strictEqual(built.source,read("TwoThreeFourFollowingRefinement.lean"));
+assert.strictEqual(built.audit,read("TwoThreeFourFollowingRefinementAudit.lean"));
+assert.deepStrictEqual(built.metadata,json("METADATA.json"));
+const check=new Function(read("AUTHOR.js")+";return checkSixSevenFour;")();
+assert.deepStrictEqual(check(json("AUTHOR_INPUT.json")),json("AUTHOR_REPORT.json"));
+const linear=new Function(read("LINEAR_RUNNER.js")+";return runLinearAuthor;")();
+assert.deepStrictEqual(linear(json("LINEAR_INPUT.json")),json("LINEAR_REPORT.json"));
+process.stdout.write(JSON.stringify({source_only:true,native:false,source:built.metadata.source,public_arities:built.metadata.publics.map(p=>p.arity)})+"\n");

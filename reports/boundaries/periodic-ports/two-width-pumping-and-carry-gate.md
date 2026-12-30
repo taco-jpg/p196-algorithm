@@ -27,7 +27,7 @@ Check m=1 independently. This implication is exact for unbounded m, not extrapol
 
 ## Concrete decimal p8/m48 corollary
 
-Use the physically rooted phase arrays in calculation/decimal_frontier/lattice_kinks/data/lat2.txt, with eight phases, outer B_t length 11, repeated W_t length 48, and expected overflow g=10101010. Compute F_m from the exact normalization above, for each phase and u=0,1, and test the next protected prefix B_(t+1) W_(t+1)^m at m=1,2,3. All cases have expected gamma; the truth values agree at these three widths. The theorem extends the calculation to ALL integers m>=1.
+Use the physically rooted phase arrays in calculation/boundaries/periodic-lattice-centres/data/lat2.txt, with eight phases, outer B_t length 11, repeated W_t length 48, and expected overflow g=10101010. Compute F_m from the exact normalization above, for each phase and u=0,1, and test the next protected prefix B_(t+1) W_(t+1)^m at m=1,2,3. All cases have expected gamma; the truth values agree at these three widths. The theorem extends the calculation to ALL integers m>=1.
 
 Phase 0: allowed upper u={0,1}.
 Phase 1: allowed upper u={0}.
@@ -42,7 +42,7 @@ Therefore a genuinely renewable centre in this rooted decimal rec2 family MUST p
 
 ## Independent checks and caveats
 
-Run: sh calculation/new_structures/boundaries/two-width-protected-port-pumping/reproduce.sh
+Run: sh calculation/bands/periodic/port-pumping-criterion/reproduce.sh
 
 The direct port code checks 24,000 randomized base/word/carry cases against twelve widths and verifies the eight rec2 phases at widths 1,2,3,4,5,20,40,80,160. The separate integer checker imports none of its port-code functions, reconstructs genuine numbers and carries from 640 different symmetric digit-pair words, and checks a genuine decimal N+reverse(N) step against predicted next prefixes; both real carry bits occur at each phase. It also independently replays the genuine Lean-certified base9 ten-step/+4 cycle and the existing base50 four-step/+1 cycle at multiple widths. The all-width conclusion rests on the proved carry-map identity, not on these sampled tests.
 

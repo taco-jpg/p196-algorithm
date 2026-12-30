@@ -61,6 +61,35 @@ class ArchivedLeanTests(unittest.TestCase):
         self.assertEqual(archive.partition(self.paths(), set(), records), set())
         archive.check_imports([(self.src, 'P196.Provider'), (self.audit, 'P196.Example')], set(), records,
                               lambda m: 'lean/' + m.replace('.', '/') + '.lean')
+        # The exact subject relocation changes paths only, never pinned bytes
+        # or the original paths inside the independent historical receipt.
+        old_prefix = self.prefix
+        original_prefix = archive.ORIGINAL_ROOT
+        entry = self.manifest['checkpoints'][0]
+        receipt = json.loads(self.read(self.receipt_path))
+        old_sources = (self.src, self.audit)
+        for key in ('source', 'original_audit'):
+            receipt['modules'][0][key] = receipt['modules'][0][key].replace(old_prefix, original_prefix)
+        self.write(self.receipt_path, json.dumps(receipt).encode())
+        entry['root'] = original_prefix
+        entry['receipt_sha256'] = archive.digest(self.read(self.receipt_path))
+        entry['git_blobs'] = {p.replace(old_prefix, original_prefix): pin
+                              for p, pin in entry['git_blobs'].items()}
+        for old in (*old_sources, self.provider):
+            original = old.replace(old_prefix, original_prefix)
+            current = archive.current_path(set(), original)
+            self.write(current, self.read(old))
+            (self.root / old).unlink()
+        self.save()
+        mapped = self.load()
+        self.assertEqual(len(mapped), 2)
+        self.assertTrue(all(p.startswith(archive.CURRENT_ROOT + '/') and p.endswith('.lean.in')
+                            for p in mapped))
+        self.assertEqual(archive.partition(set(mapped), set(), mapped), set())
+        original = self.src.replace(old_prefix, original_prefix)
+        self.write(original, self.read(archive.current_path(self.paths(), original)))
+        with self.assertRaisesRegex(ValueError, 'ambiguous original/current archive path'):
+            self.load()
 
     def test_unlisted_raw_source_still_fails(self):
         self.write(self.prefix + '/extra.lean', b'')
@@ -190,6 +219,20 @@ class Earlier010ArchiveTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'historical evidence bytes differ'):
                     self.load()
                 self.pin(name, raw)
+        # Canonical active providers may have changed independently. Only the
+        # fixed historical copies satisfy these original receipt pins.
+        for name in sorted(self.active):
+            retained = archive.HISTORICAL_PROVIDER_PATHS[name]
+            self.pin(retained, self.read(name))
+            self.pin(name, b'current active source has a different identity')
+        self.assertEqual(len(self.load()), 12)
+        for name in sorted(self.active):
+            retained = archive.HISTORICAL_PROVIDER_PATHS[name]
+            saved = self.read(retained)
+            self.pin(retained, saved + b'altered')
+            with self.assertRaisesRegex(ValueError, 'historical evidence bytes differ'):
+                self.load()
+            self.pin(retained, saved)
 
     def test_malformed_originals_cannot_be_substituted_with_corrected_pair(self):
         self.pin(self.bad_src, self.read(self.src))

@@ -24,12 +24,12 @@ Use the synchronizing 0/9 conversion to quotient junction carry states; the 44-s
 From repository root:
 
 ~~~sh
-g++ -O3 -std=c++17 calculation/new_structures/dynamics/regular-carry-erasure-and-resets/interface44.cpp -o /tmp/w06
+g++ -O3 -std=c++17 calculation/automata/synchronizing/regular-carry-erasure/interface44.cpp -o /tmp/w06
 /tmp/w06 long
 /tmp/w06 sweep
-g++ -O3 -std=c++17 calculation/new_structures/dynamics/regular-carry-erasure-and-resets/verify_gmp.cpp -lgmpxx -lgmp -o /tmp/w06gmp
+g++ -O3 -std=c++17 calculation/automata/synchronizing/regular-carry-erasure/verify_gmp.cpp -lgmpxx -lgmp -o /tmp/w06gmp
 /tmp/w06gmp 320 20000 180 9
-python3 calculation/new_structures/dynamics/regular-carry-erasure-and-resets/reset_sweep.py
+python3 calculation/automata/synchronizing/regular-carry-erasure/reset_sweep.py
 ~~~
 
-Source/data: calculation/new_structures/dynamics/regular-carry-erasure-and-resets/{interface44.cpp,verify_gmp.cpp,reset_sweep.py,observations.json}. Controls: 56+65=121 palindrome, deliberately incorrect -9 glider shift, 0/9 non-merger at centre C=0, independently constructed GMP phase rows, matching complete 23,239-digit final-number hashes. Repository-wide tools/verify.py --changed was unavailable from this sandbox (git clone blocked by GitHub DNS), and no Lean claim is made.
+Source/data: calculation/automata/synchronizing/regular-carry-erasure/{interface44.cpp,verify_gmp.cpp,reset_sweep.py,observations.json}. Controls: 56+65=121 palindrome, deliberately incorrect -9 glider shift, 0/9 non-merger at centre C=0, independently constructed GMP phase rows, matching complete 23,239-digit final-number hashes. Repository-wide tools/verify.py --changed was unavailable from this sandbox (git clone blocked by GitHub DNS), and no Lean claim is made.

@@ -2,7 +2,7 @@
 
 **Not a Lean result, and no decimal certificate.** This report collects one research session's base-10
 computations and paper arguments: what is excluded, with exact scope, and what is open. Code and full write-ups are
-in [`calculation/decimal_frontier/`](../../calculation/decimal_frontier/README.md).
+in [`calculation/periodic/decimal-frontier-survey.md`](../../calculation/decimal_frontier/README.md).
 
 Labels:
 - COMPUTED = exact finite computation, not Lean-checked.

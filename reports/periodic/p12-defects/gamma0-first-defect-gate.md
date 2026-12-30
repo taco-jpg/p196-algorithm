@@ -62,7 +62,7 @@ by the included 19x19x2x2 arithmetic control.
 
 ## Application to all widths of the decimal period-12 lattice
 
-Read the repository's `calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt`
+Read the repository's `calculation/boundaries/periodic-lattice-centres/data/lat_p12m9.txt`
 (base 10, p=12, m=9, exterior width 34, overflow word
 `100010001000`). Let P be the symmetric pair word built from the
 published phase-t exterior B_t followed by the phase-t period-9 row W_t
@@ -115,7 +115,7 @@ to admit valid cases, though it is not sufficient.
 
 Run from the repository root:
 
-    python3 calculation/decimal_frontier/lattice_kinks/code/gamma0_gate.py
+    python3 calculation/boundaries/periodic-lattice-centres/local-diagnostics/gamma0_gate.py
 
 The all-width result is the carry argument plus the exact nine-residue
 row check, not an inference from finite n simulations.

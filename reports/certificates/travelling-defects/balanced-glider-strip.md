@@ -44,10 +44,10 @@ This is an exact integer identity, irrespective of carries. A **balanced moving 
 
 Decimal p12/m9 g=100010001000 has Gamma=3 per 12 steps: first balanced horizon T=144, Gamma=36, defect drift +9, centre drift +18. Decimal p8/m20 g=10101010 has Gamma=4 per 8: first balanced T=160, Gamma=80, drift +20. Decimal p8/m48: first balanced T=384, Gamma=192, drift +48. Shorter cycles may exist with phase residues or nonuniform counter gains; these numbers concern precisely the full-block balanced format.
 
-In the independently replayed N05 p12 packet (COMPUTED, distinct result `AgentN05DecimalMovingPacket`), the changed support has already expanded to 78 occupied sites in offsets [-23,59] at step 144. It therefore fails to be the desired 144-step returning finite-width glider. This redirects the SAT search toward a **wider but recurrent diagonal strip** rather than a fixed central window, and does NOT exclude such strips.
+In the independently replayed N05 p12 packet (COMPUTED, distinct result [`AgentN05DecimalMovingPacket`](../../periodic/p12-packets/decimal-moving-packet.md)), the changed support has already expanded to 78 occupied sites in offsets [-23,59] at step 144. It therefore fails to be the desired 144-step returning finite-width glider. This redirects the SAT search toward a **wider but recurrent diagonal strip** rather than a fixed central window, and does NOT exclude such strips.
 
 ## 5. Reproduce necessary arithmetic
 ```sh
-python3 calculation/new_structures/periodic/period-twelve-packets/balanced_glider_periods.py
+python3 calculation/dynamics/moving-packets/synthesized-glider-rebound/balanced_glider_periods.py
 ```
-Expected outputs are the three horizons in `calculation/new_structures/periodic/period-twelve-packets/balanced_horizons.json`; the script independently compares two literal pair-word length formulas over nine buffer-count controls. This script checks the necessary length budget only, not the finite carry tile witnesses or any full certificate.
+Expected outputs are the three horizons in `calculation/dynamics/moving-packets/synthesized-glider-rebound/balanced_horizons.json`; the script independently compares two literal pair-word length formulas over nine buffer-count controls. This script checks the necessary length budget only, not the finite carry tile witnesses or any full certificate.

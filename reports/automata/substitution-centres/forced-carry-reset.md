@@ -1,6 +1,6 @@
 # Agent X16: nonperiodic all-width forced-carry reset with two neutral ports
 
-**PAPER PROOF (identities for all k>=0), COMPUTED (3001 width regressions).** This is a new local mechanism, **not** a decimal infinite certificate. Its significance is that an arbitrarily wide Thue-Morse centre collapses to a carry-forced alphabet with just **two neutral coefficient-9 ports** after three genuine reverse-and-add steps. Builds on `AgentX16AutomaticCarryRibbon` without claiming a closed cycle.
+**PAPER PROOF (identities for all k>=0), COMPUTED (3001 width regressions).** This is a new local mechanism, **not** a decimal infinite certificate. Its significance is that an arbitrarily wide Thue-Morse centre collapses to a carry-forced alphabet with just **two neutral coefficient-9 ports** after three genuine reverse-and-add steps. Builds on [`AgentX16AutomaticCarryRibbon`](../../certificates/automatic-spacetime/automatic-carry-ribbon.md) without claiming a closed cycle.
 
 Let `u(i)=popcount(i) mod 2`, `n=2k+8`, `h=n/2` and start with palindromic base-10 pair coefficients `P0_i=17-3*u(min(i,n-1-i))` for 0<=i<n. Every such pairword has a positive integer realization. Normalization from these coefficients computes the exact next number, independent of which realization is chosen. Write `P_t` for the next pairword and `c_t(i)` for its carry entering digit column i.
 
@@ -14,6 +14,6 @@ Let `u(i)=popcount(i) mod 2`, `n=2k+8`, `h=n/2` and start with palindromic base-
 
 This is a constructive two-port carry-reset gadget for arbitrary, nonperiodic centre width, not a loop. **What breaks:** those two 9-ports can transmit carries in the following step, and the next P4 phase has not been shown to regenerate the same two-port template. Redirect the search to an automatic return operator that feeds the two ports and restores the forced {2,8,14} interior after a longer macrocycle.
 
-**Computed regression:** `python3 calculation/new_structures/automata/substitution-centres/nine-step-reset/forced_reset.py` checks all formulas against two independent ordinary-digit paths for k=0..3000 (source number lengths 8..6008) without any failure, including exactly two coefficient-9 sites at t=3. The universal statement is from the displayed algebra, not the finite tests. Same repository already contains the separate 20,000-step k=63 finite-survivor control, and base-9 B61/W4 check in `carry_ribbon.py`.
+**Computed regression:** `python3 calculation/automata/morphic-words/thue-morse-carry-ribbon/forced_reset.py` checks all formulas against two independent ordinary-digit paths for k=0..3000 (source number lengths 8..6008) without any failure, including exactly two coefficient-9 sites at t=3. The universal statement is from the displayed algebra, not the finite tests. Same repository already contains the separate 20,000-step k=63 finite-survivor control, and base-9 B61/W4 check in `carry_ribbon.py`.
 
 No Lean changes; the general `tools/verify.py --changed` cannot run in this isolated sandbox, which lacks the full Git checkout and pinned Lean toolchain.

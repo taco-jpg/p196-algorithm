@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.AlternatingOverflowJointStep
+#check NeutralNineCap.AlternatingOverflowJointStep.actual_pair_joint_step
+#print axioms NeutralNineCap.AlternatingOverflowJointStep.actual_pair_joint_step

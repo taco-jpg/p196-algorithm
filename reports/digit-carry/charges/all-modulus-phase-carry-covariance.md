@@ -2,11 +2,11 @@
 
 **LEAN-VERIFIED.** This package converts the full mathematical classifications in three source reports:
 
-- `reports/Agent3PhaseBetaNoGo.md`;
-- `reports/Agent3TimeVaryCarryNoGo.md`;
-- `reports/Agent3VectorCarryCovariance.md`.
+- `reports/digit-carry/covariance/phase-beta-no-go.md`;
+- `reports/digit-carry/covariance/time-vary-carry-no-go.md`;
+- `reports/digit-carry/covariance/vector-carry-covariance.md`.
 
-All three retain their original decimal cyclic-bulk scope: temporal period8, spatial period48, the literal rec2 rows, and covariance on every reference row and every signed single-site perturbation that stays in0..18. This package does not require the adjacent-pair perturbations used by `PaperSpatialWeightsMod198`.
+All three retain their original decimal cyclic-bulk scope: temporal period8, spatial period48, the literal rec2 rows, and covariance on every reference row and every signed single-site perturbation that stays in0..18. This package does not require the adjacent-pair perturbations used by [`PaperSpatialWeightsMod198`](actual-carry-spatial-weights-mod198.md).
 
 ## Statement and parameter spaces
 
@@ -99,4 +99,4 @@ For sufficiency, `standard_phase_weights` identifies beta=1 and alpha=0 with the
 
 All seven modules compile with Lean4.19.0 and Std. The37 listed endpoints print only the permitted axioms `propext`, `Classical.choice`, and `Quot.sound`; closed witness-validity and gcd checks use none. The finite identities are kernel reductions. The package contains no `sorry`, custom axiom, `native_decide`, or external arithmetic oracle. The scalar elimination module also passed independent `lean4checker` replay during construction; the official repository gate supplies the complete package replay.
 
-The source scripts' randomized controls and prime scan are not treated as proofs and are not needed for the formal classification. Spatially independent pair weights belong to the distinct `PaperSpatialWeightsMod198` theorem. Nonlinear or nonlocal observables, finite-centre boundary terms, centre existence/nonexistence, and all-time ordinary reverse-and-add orbits remain outside these three statements. No decimal Lychrel existence claim follows.
+The source scripts' randomized controls and prime scan are not treated as proofs and are not needed for the formal classification. Spatially independent pair weights belong to the distinct [`PaperSpatialWeightsMod198`](actual-carry-spatial-weights-mod198.md) theorem. Nonlinear or nonlocal observables, finite-centre boundary terms, centre existence/nonexistence, and all-time ordinary reverse-and-add orbits remain outside these three statements. No decimal Lychrel existence claim follows.

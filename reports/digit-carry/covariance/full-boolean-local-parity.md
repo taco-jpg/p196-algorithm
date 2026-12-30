@@ -30,8 +30,8 @@ Since the reference kernel is dimension 124 and the universal zero-function kern
 
 From repository root:
 
-    python3 calculation/decimal_frontier/lattice_kinks/full-boolean-local-parity/generate.py
-    python3 calculation/decimal_frontier/lattice_kinks/full-boolean-local-parity/verify.py
-    python3 calculation/decimal_frontier/lattice_kinks/full-boolean-local-parity/independent_check.py
+    python3 calculation/digit-carry/physical-carry-invariants/full-boolean-parity/generate.py
+    python3 calculation/digit-carry/physical-carry-invariants/full-boolean-parity/verify.py
+    python3 calculation/digit-carry/physical-carry-invariants/full-boolean-parity/independent_check.py
 
 All code, raw lattice, four small certificates, independent digit-normalization checker, exact commands and controls are in the same commit. verify.py also checks 10,000 random physical cyclic words. No local finite-centre nonexistence, boundary-flux obstruction, degree beyond six in a larger neighborhood, spatially nonuniform charge, actual infinite decimal reverse-and-add orbit, or result about 196 is claimed. This is **PAPER PROOF**, not LEAN-VERIFIED.

@@ -17,8 +17,8 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[4]
-SOURCE = ROOT / "calculation/neutral_band/structure/bauto.cpp"
-CSOURCE = ROOT / "calculation/neutral_band/structure/cauto_fast.cpp"
+SOURCE = ROOT / "calculation/periodic/lattice-search/position-automata/bauto_orig.cpp"
+CSOURCE = ROOT / "calculation/bands/neutral/structure/cauto_fast.cpp"
 
 
 def build(directory: Path) -> tuple[Path, Path]:
@@ -118,7 +118,7 @@ def center(binary: Path, base: int, e: str, g: str, cap: int, seconds: float) ->
 def reconstruct(bbin: Path, cbin: Path, output: Path | None) -> None:
     """Recover one full base20 cycle from existing solver sources, then replay."""
     import sys
-    sys.path.insert(0, str(ROOT / "calculation"))
+    sys.path.insert(0, str(ROOT / "calculation/bands/neutral"))
     import neutral_band_search as mirror
     exterior = run_b(bbin, 20, 8, 1000000, 60, "10001000")
     stream = next((s for s in exterior["streams"] if s["e"] == "10100101"), None)
@@ -139,7 +139,7 @@ def reconstruct(bbin: Path, cbin: Path, output: Path | None) -> None:
     certificate = {"base": 20, "edges": edges, "mirror_cycleOK": True,
                    "source_driver_e": stream["e"], "source_driver_g": stream["g"]}
     if output:
-        output.write_text(json.dumps(certificate, indent=2) + "\n")
+        output.write_text(json.dumps(certificate, indent=2))
     print(json.dumps({"status": "MIRROR_ACCEPTED", "base": 20, "period": len(edges),
                       "overflow": sum(mirror.gam(20, edge[0], edge[1]) for edge in edges),
                       "exterior_trim": sum(edge[4] for edge in edges),

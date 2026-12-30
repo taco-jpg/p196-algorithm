@@ -10,5 +10,5 @@ The graph has 622 cyclic components in total, and 552 primitive-m8 cycles:
 `38:16`. These are true temporal periods 32,96,144,160,288,608.
 Independent cyclic-carry engines agree; m4 positive control = 64 cycles.
 Reproduce (C++17, nice, no state cap; b9/b13 controls included):
-`bash calculation/decimal_frontier/lattice_formats/code/period16_m8_alltime_reproduce.sh /tmp/a11-m8-all`.
+`bash calculation/periodic/clock01-spatial-cycles/p16_m8_alltime_reproduce.sh /tmp/a11-m8-all`.
 Not claimed: root reachability, centre closure, other m, or Lychrel existence.

@@ -28,7 +28,7 @@ This is a finite nondeterministic automaton with `19p` phase/state pairs. Any in
 
 ## Explicit base-ten 39-clock width-12 positive structure (COMPUTED)
 
-`calculation/new_structures/certificates/carry-interface-clock-lifts/p39_k12.txt` is a 39x12 coefficient table with primitive clock `g=010100100101010101010101001010101010101`. The arithmetic checker chooses, *separately at each time*, a one-column palindromic cap 0 or 18; it converts the complete symmetric coefficient vector to an ordinary Python integer, normalizes by division, recomputes all pair coefficients, and confirms the *entire observed 12-column prefix* at the next phase, including the overflow and wrap t=38→0. All **39/39** phases have at least one legal cap. **14/39** phases have both options. Corrupting the first coefficient fails the check.
+`calculation/digit-carry/carry-contracts/set-valued-clock-lifts/p39_k12.txt` is a 39x12 coefficient table with primitive clock `g=010100100101010101010101001010101010101`. The arithmetic checker chooses, *separately at each time*, a one-column palindromic cap 0 or 18; it converts the complete symmetric coefficient vector to an ordinary Python integer, normalizes by division, recomputes all pair coefficients, and confirms the *entire observed 12-column prefix* at the next phase, including the overflow and wrap t=38→0. All **39/39** phases have at least one legal cap. **14/39** phases have both options. Corrupting the first coefficient fails the check.
 
 Exact set-valued 19-state propagation beyond this table has its first empty reachable set after **13 transitions** for any 13th-column start coefficient and arbitrary legal carry inputs. This is an obstruction ONLY to extending this one fixed width-12 table; it is not evidence against base-ten Lychrel existence. The 39-time table itself is not a single evolving integer, since caps are independently reselected, and no 20,000-step pairword-shape replay is asserted.
 
@@ -39,11 +39,11 @@ The companion deterministic C++ temporal beam generator with `mt19937_64(14)`, K
 From the repository root:
 
 ```
-python3 calculation/new_structures/certificates/carry-interface-clock-lifts/carryset_verify.py
-python3 calculation/new_structures/certificates/carry-interface-clock-lifts/carryset_transfer.py
-python3 calculation/new_structures/certificates/carry-interface-clock-lifts/carryset_two.py
-g++ -O3 -std=c++17 calculation/new_structures/certificates/carry-interface-clock-lifts/carryset_discover.cpp -o /tmp/n14discover
-(cd calculation/new_structures/certificates/carry-interface-clock-lifts && /tmp/n14discover 7 7000 300)
+python3 calculation/digit-carry/carry-contracts/set-valued-clock-lifts/carryset_verify.py
+python3 calculation/digit-carry/carry-contracts/set-valued-clock-lifts/carryset_transfer.py
+python3 calculation/digit-carry/carry-contracts/set-valued-clock-lifts/carryset_two.py
+g++ -O3 -std=c++17 calculation/digit-carry/carry-contracts/set-valued-clock-lifts/carryset_discover.cpp -o /tmp/n14discover
+(cd calculation/digit-carry/carry-contracts/set-valued-clock-lifts && /tmp/n14discover 7 7000 300)
 ```
 
 The first script checks all 39 arithmetic transitions independently; the second reports flexible thirteenth-column failure at transition 13; the third searches two columns from the K10 prefix. The generator reproduces the K7 overflow word. Compared with a *fixed sampled carry stream* used in the earlier N14 result, using the exact allowed carry sets avoids spurious negative extension conclusions. **Redirect:** combine multiple spatial columns under joint carry constraints, search period multiplication, and enforce one coherent central seam. No Lean result, no decimal Lychrel proof, no global 20,000-step template replay is claimed.

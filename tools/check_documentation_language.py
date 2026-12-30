@@ -41,6 +41,8 @@ import re
 import subprocess
 from typing import Iterable
 
+from registry_fragments import decode_registry, parse_fragment
+
 
 ROOT = Path(__file__).resolve().parents[1]
 EXCEPTION_MANIFEST = "docs/audit/documentation_language_exceptions.json"
@@ -59,6 +61,7 @@ JSON_DOCUMENTS = frozenset({
     VERIFICATION_EVIDENCE,
     EVIDENCE_ENGLISH,
     "docs/archive_verification_evidence.json",
+    "docs/audit/history/archive-verification/preflight-2026-12-23.json",
     "docs/REFERENCE_DISPOSITIONS.json",
     EXCEPTION_MANIFEST,
     REGISTRY_ENGLISH,
@@ -153,7 +156,7 @@ def json_findings(path: str, text: str, allowed: dict[tuple, str] | None = None)
 
 
 def is_registry_path(path: str) -> bool:
-    """Only the canonical registry and its direct JSON fragments are registries."""
+    """Only the canonical registry and its normalized subject fragments are registries."""
     if not isinstance(path, str):
         return False
     parsed = PurePosixPath(path)
@@ -161,11 +164,12 @@ def is_registry_path(path: str) -> bool:
             or any(char in path for char in "*?[]")):
         return False
     return path == "lean/registry.json" or (
-        parsed.parent.as_posix() == "lean/registry.d" and parsed.suffix == ".json"
+        parsed.parts[:2] == ("lean", "registry.d") and len(parsed.parts) >= 3
+        and ".lake" not in parsed.parts[2:-1] and parsed.suffix == ".json"
     )
 
 
-def registry_prose_pointer(path: str, pointer: object) -> bool:
+def registry_prose_pointer(path: str, pointer: object, fragment_project: str | None = None) -> bool:
     if not isinstance(pointer, list) or not pointer or not all(isinstance(part, str) and part for part in pointer):
         return False
     if path == "lean/registry.json":
@@ -173,7 +177,7 @@ def registry_prose_pointer(path: str, pointer: object) -> bool:
             return False
         field = pointer[2:]
     else:
-        if len(pointer) < 2 or pointer[0] != PurePosixPath(path).stem:
+        if len(pointer) < 2 or pointer[0] != fragment_project:
             return False
         field = pointer[1:]
     return field in (["title"], ["scope"], ["origin", "status"])
@@ -201,7 +205,20 @@ def registry_translations(root: Path) -> list[dict]:
         target = row["path"]
         if not is_registry_path(target):
             raise ValueError(f"{REGISTRY_ENGLISH}: unsafe or unknown registry path: {target!r}")
-        if not registry_prose_pointer(target, row["pointer"]):
+        source = root / target
+        if (not source.is_file() or source.is_symlink()
+                or not source.resolve().is_relative_to(root.resolve())):
+            raise ValueError(f"{REGISTRY_ENGLISH}: unknown or unsafe registry target: {target}")
+        parts = PurePosixPath(target).parts
+        if any((root / Path(*parts[:index])).is_symlink() for index in range(1, len(parts))):
+            raise ValueError(f"{REGISTRY_ENGLISH}: registry subject directory is a symlink: {target}")
+        project = None
+        if target != "lean/registry.json":
+            try:
+                project, _ = parse_fragment(source.read_text(encoding="utf-8"), target)
+            except (OSError, UnicodeError, ValueError) as error:
+                raise ValueError(f"{REGISTRY_ENGLISH}: invalid registry fragment: {target}: {error}") from error
+        if not registry_prose_pointer(target, row["pointer"], project):
             raise ValueError(f"{REGISTRY_ENGLISH}: only project title, scope and origin.status may be translated: {target} {row['pointer']!r}")
         identity = target, tuple(row["pointer"])
         if identity in seen:
@@ -212,10 +229,6 @@ def registry_translations(root: Path) -> list[dict]:
         english = row["english"]
         if not isinstance(english, str) or CJK.search(english) or not re.search(r"[A-Za-z]", english):
             raise ValueError(f"{REGISTRY_ENGLISH}: replacement must contain English prose and no CJK: {target} {row['pointer']!r}")
-        source = root / target
-        if (not source.is_file() or source.is_symlink()
-                or not source.resolve().is_relative_to(root.resolve())):
-            raise ValueError(f"{REGISTRY_ENGLISH}: unknown or unsafe registry target: {target}")
     return value["translations"]
 
 
@@ -231,6 +244,8 @@ def english_registry_document(root: Path, path: str, parsed_value: object) -> ob
         raise ValueError(f"Unsafe or unknown registry path: {path!r}")
     if not isinstance(parsed_value, dict):
         raise ValueError("Registry presentation requires a JSON object: " + path)
+    if path != "lean/registry.json":
+        parse_fragment(json.dumps(parsed_value, ensure_ascii=False), path)
     result = copy.deepcopy(parsed_value)
     for row in registry_translations(root):
         if row["path"] != path:
@@ -457,7 +472,7 @@ def check(root: Path, paths: Iterable[str] | None = None) -> tuple[int, list[Fin
                     text = stream.read()
                     if is_registry_path(name):
                         try:
-                            english_registry_document(root, name, json.loads(text))
+                            english_registry_document(root, name, decode_registry(text, name))
                         except (ValueError, UnicodeError) as error:
                             findings.append(Finding(name, 1, "invalid registry presentation", str(error)))
                     else:

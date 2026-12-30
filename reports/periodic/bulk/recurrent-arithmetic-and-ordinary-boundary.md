@@ -124,7 +124,7 @@ scalar function with the already verified `P196.Agent3.phase` convention.
 
 ## Files and validation
 
-Eight modules live under `lean/P196/BulkCarryArithmetic/Arithmetic/`:
+Eight modules live under `lean/P196/Periodic/Bulk/BulkArithmetic/`:
 `Scalar`, `Local`, `Modular`, `Recurrence`, `Orders`, `Existence`,
 `Ordinary`, and root `Examples`. The registry fragment lists 44 fully
 qualified endpoints. All compile under Lean 4.19.0 without Mathlib, and
@@ -136,5 +136,5 @@ ordinary protected-band returns. No endpoint constructs the interfaces
 needed for a full-word return, supplies an ordinary decimal Lychrel
 integer, or addresses REPORT_212 §2's separate sixteen-transition
 uniform-fixed-time obstruction. The regular-family results in
-`PaperRegularFamily` and the pure-profile results in `PaperPureProfiles`
+[`PaperRegularFamily`](../../nondecimal/regular-families/all-base-doubling-reset-formalization.md) and the pure-profile results in `PaperPureProfiles`
 remain distinct theorems with their own hypotheses.

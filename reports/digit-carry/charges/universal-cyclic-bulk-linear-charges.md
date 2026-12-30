@@ -2,7 +2,7 @@
 
 ## Source and completed scope
 
-This package converts `reports/Agent3BulkLinearCharges.md` and its result note. The earlier `K1Charges` bundle checked the rec2 rows and multiplier arithmetic and classified only three small base/period/modulus cases. The new proof establishes the universal classification, exact count, arbitrary-row multiplier laws, actual carry bridge, and the report's decimal consequences.
+This package converts `reports/digit-carry/covariance/bulk-linear-charges.md` and its result note. The earlier `K1Charges` bundle checked the rec2 rows and multiplier arithmetic and classified only three small base/period/modulus cases. The new proof establishes the universal classification, exact count, arbitrary-row multiplier laws, actual carry bridge, and the report's decimal consequences.
 
 For every base `b >= 2`, cyclic spatial period `m >= 1`, and modulus `M >= 2`, let
 

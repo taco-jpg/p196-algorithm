@@ -11,4 +11,4 @@ The identical engine's 40M boundary agrees with the prior 40,003,127-state censu
 independent SCC controls: b13 `1010010000` has depths 55/75, b9 `1100011000`
 has two period-4 SCCs at depth 61. Two-tier exact hash keys; no probabilistic filtering.
 Reproduce (C++17, <4 GiB RAM, checkpointable, nice):
-`bash calculation/decimal_frontier/lattice_formats/code/period16_reproduce.sh /tmp/p196-a11-p16`.
+`bash calculation/periodic/clock01-spatial-cycles/p16_reproduce.sh /tmp/p196-a11-p16`.

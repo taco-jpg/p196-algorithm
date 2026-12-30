@@ -5,9 +5,9 @@ import unittest
 from unittest import mock
 
 import audit_current_mask_checkpoint as audit
-from audit_historical_organization import HistoricalOrganizationAudit
+from frozen_test_inputs import fixture_root
 
-ROOT=Path(__file__).resolve().parents[1]
+ROOT=fixture_root("current-mask-checkpoint")
 
 
 class CurrentMaskTests(unittest.TestCase):
@@ -15,14 +15,9 @@ class CurrentMaskTests(unittest.TestCase):
         name=audit.PREFIX+sub
         val=json.loads((ROOT/name).read_bytes())
         rows=[]
-        history=HistoricalOrganizationAudit(ROOT)
         def check(manifest,target,digest,size,historical=None,role=None):
-            self.assertEqual(role,"source" if target.startswith("lean/") else "transported-file")
-            path=ROOT/target
-            raw=path.read_bytes() if path.is_file() else b""
-            if role=="source" and (audit.sha(raw),len(raw))!=(digest,size):
-                raw=history.bound_bytes(manifest,historical or target,role,target,digest,size,None)
-                self.assertIsNotNone(raw)
+            self.assertEqual(role,"transported-file")
+            raw=(ROOT/target).read_bytes()
             self.assertEqual((audit.sha(raw),len(raw)),(digest,size))
             rows.append({"status":"verified","role":role})
         if mutation is not None:

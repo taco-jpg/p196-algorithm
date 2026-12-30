@@ -22,8 +22,8 @@ The law makes the cumulative quantity z_t + sum_(j<t)gamma_j nonincreasing **as 
 
 Reproduce from repository root:
 ```sh
-g++ -O3 -std=c++17 calculation/new_structures/bands/zero-corridors/commuting-budget/zero_monotone.cpp -o /tmp/x04z
+g++ -O3 -std=c++17 calculation/bands/zero-sectors/commuting-corridor-insertions/zero_monotone.cpp -o /tmp/x04z
 /tmp/x04z
-python3 calculation/new_structures/bands/zero-corridors/commuting-budget/zero_budget_python.py
+python3 calculation/bands/zero-sectors/commuting-corridor-insertions/zero_budget_python.py
 ```
 This result does not claim a Lean proof, a complete no-go for nonzero corridors, an all-time property after z=0, or anything specific to 196.

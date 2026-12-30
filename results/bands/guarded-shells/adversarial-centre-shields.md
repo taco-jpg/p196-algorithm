@@ -5,6 +5,6 @@
 - Reference exact digit and pairword check at every step: gamma(20000)=8274, n0=44259, n20000=52533, maximum first nonpalindrome witness index 25, minimum protected outer-pair width ell=10275.
 - Every centre has two coefficient-18 collars of at least 22000-t paired sites at time t (minimum 2000 at t=20000); the arbitrary centre may grow.
 - Nonconstant Thue-Morse (8/9) core independently replayed with GNU MP through all 20000 steps; 21 checkpoints match direct digit arithmetic.
-- Programs and reproducible data: calculation/new_structures/bands/guarded-shells/odd-centre-uniform-pump/.
-- Detailed soundness and limitations: reports/AgentX26AdversarialCentreShields.md.
+- Programs and reproducible data: calculation/prefixes/causal-cones/arbitrary-centre-odd-band-shields/.
+- Detailed soundness and limitations: reports/bands/guarded-shells/adversarial-centre-shields.md.
 - No infinite decimal Lychrel certificate, no claim about the orbit of 196, no Lean verification.

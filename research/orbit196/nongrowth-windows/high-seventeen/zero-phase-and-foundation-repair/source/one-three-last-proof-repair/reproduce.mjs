@@ -1,0 +1,13 @@
+import fs from "node:fs";
+const read=p=>fs.readFileSync(new URL(p,import.meta.url),"utf8");
+const build=new Function(read("build_module.js")+";return buildActualPortModule;")();
+const review=new Function(read("Author/review.js")+";return reviewFoundation48Repair;")();
+const input=JSON.parse(read("BUILD_INPUT.json")),reviewInput=JSON.parse(read("Author/INPUTS.json"));
+const a=build(input),b=build(input);
+if(JSON.stringify(a)!==JSON.stringify(b))throw Error("whole builds differ");
+for(const[k,p]of[["source","Source.lean.txt"],["audit","ImportedAudit.lean.txt"],["metadata","ENDPOINTS.json"]])if(a[k]!==read(p))throw Error(k+" whole mismatch");
+const x=review(reviewInput),y=review(reviewInput);
+const report=JSON.stringify(x,null,2)+"\n";
+if(report!==JSON.stringify(y,null,2)+"\n"||report!==read("Author/REPORT.json"))throw Error("whole review mismatch");
+fs.writeFileSync(new URL("REPLAY.json",import.meta.url),report);
+console.log(JSON.stringify({status:x.status,checks:x.check_count,findings:x.findings.length,native_calls:0}));

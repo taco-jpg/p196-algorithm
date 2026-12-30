@@ -1,0 +1,12 @@
+import {readFile} from "node:fs/promises";
+import {createHash} from "node:crypto";
+const read = p => readFile(new URL(p,import.meta.url),"utf8");
+const sha = s => createHash("sha256").update(s,"utf8").digest("hex");
+const code = await read("./check.js"), input = await read("./INPUT.json"), expected = await read("./REPORT.json");
+if(sha(code)!=="b5d445fd9f680e39681c60ea7b3af8a1dab7195b59cb8fe9fec55db0d4bb5366") throw Error("checker hash");
+if(sha(input)!=="22f91cffb9e75150223bfe5eeb062866a730f0c86b330d3a308de4f300bd966b") throw Error("input hash");
+if(sha(expected)!=="d03e6ce0721b0290592b9903b01cb5a7dba3f079877e1e1ffe24d37173cdf74b") throw Error("report hash");
+const first = new Function("input",code)(input), second = new Function("input",code)(input);
+if(first!==second||first!==expected) throw Error("whole report mismatch");
+const r=JSON.parse(first);
+process.stdout.write(JSON.stringify({status:r.status,checks:r.checks,findings:r.findings,full_arities:r.arities,whole_report_sha256:sha(first),native:0})+"\n");

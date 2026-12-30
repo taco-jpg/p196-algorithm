@@ -1,7 +1,7 @@
 # REPORT_208 — return-certificate satisfiability audit
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent2SaturatedProfile](../../../lean/registry.json), [Agent6CertificateCoordinateAudit](../../../lean/registry.json), [CertificateBounds208](../../../lean/registry.json), [CertificateInterface208](../../../lean/registry.json), [CertificateToLychrel](../../../lean/registry.json), [PaperCyclicMinima](../../../lean/registry.d/PaperCyclicMinima.json). See the [statement-level coverage evidence](../../verification/legacy-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent2SaturatedProfile](../../../lean/registry.json), [Agent6CertificateCoordinateAudit](../../../lean/registry.json), [CertificateBounds208](../../../lean/registry.json), [CertificateInterface208](../../../lean/registry.json), [CertificateToLychrel](../../../lean/registry.json), [PaperCyclicMinima](../../../lean/registry.d/PaperCyclicMinima.json). See the [statement-level coverage evidence](../../verification/paper-coverage/legacy-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 Agent 208 · direction 8 · 2026-10-22
@@ -551,10 +551,10 @@ Verification records and executable control code follow below. The exact structu
 
 The proof sources are:
 
-- `lean/P196/CertificateBounds208/BoundSynthesis.lean`
-- `lean/P196/CertificateInterface208/InterfaceRanks.lean`
-- `lean/P196/CertificateInterface208/RankLifting.lean`
-- `lean/P196/CertificateInterface208/CertificateInterface.lean`
+- `lean/P196/Certificates/Returns/ThresholdSynthesis/BoundSynthesis.lean`
+- `lean/P196/Certificates/Returns/MinimumInterfaceWidth/InterfaceRanks.lean`
+- `lean/P196/Certificates/Returns/MinimumInterfaceWidth/RankLifting.lean`
+- `lean/P196/Certificates/Returns/MinimumInterfaceWidth/CertificateInterface.lean`
 
 The first file supplies `cyclic_bounds_iff`, `synthesize_valid`, `bounds_exist_iff`, and `structural_cycle_existence`. The interface files contain the exact rank data, local coverage proof, and original-checker obstruction. The verification gate is `python3 tools/verify.py --changed`; its actual output is recorded after the control code.
 

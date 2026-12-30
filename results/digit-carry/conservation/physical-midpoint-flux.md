@@ -7,5 +7,5 @@ Literal insertion of whole48-cell exterior periods before the returned central s
 The actual overflow clock derives T=192k from a positive phase-closing return, and the total weighted boundary source is −54Q₀ modulo99.
 The source's weighted sum of actual central digits/carries is divisible by9 for every such return, with arbitrary centre width and number of laps.
 This is a necessary return constraint; no returned template, infinite orbit, centre-width exclusion, or decimal Lychrel number is constructed.
-Lean: `lean/P196/CentreGeometry/BoundaryFlux/` (11 modules;52 registered endpoints).
-Registry: `lean/registry.d/PaperCentreBoundaryFlux.json`; detailed scope: `reports/digit-carry/conservation/physical-midpoint-flux.md`.
+Lean: `lean/P196/DigitCarry/Flux/CentreBoundaryFlux/` (11 modules;52 registered endpoints).
+Registry: `lean/registry.d/digit-carry/flux/centre-boundary-flux/CentreBoundaryFlux.json`; detailed scope: `reports/digit-carry/conservation/physical-midpoint-flux.md`.

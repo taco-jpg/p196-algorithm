@@ -5,7 +5,7 @@
 - Exact carried overflow pattern 10101010 repeated; final integer has 26,000 digits.
 - At step 20,000 first departure from the 8-phase exterior lies at pair index 3,467; every preceding coefficient agrees.
 - For steps 644 through 20,000 (19,357 comparisons), the first-defect head shifts -10 indices per 44 steps, and the comoving window [-20,+40) agrees exactly. The deeper wake does not.
-- Independent GMP replay agrees on all front positions and a rolling checksum 4,558,707; samples in `calculation/new_structures/periodic/nonstationary-wake-pumps/samples.csv`.
-- `python3 calculation/new_structures/periodic/nonstationary-wake-pumps/semica.py` checks the finite exterior carry recurrence; `bash calculation/new_structures/periodic/nonstationary-wake-pumps/run.sh` reproduces the experiment.
-- A finite-speed shielding lemma yields arbitrary prescribed **finite** palindrome-free horizons from growing initial buffers; see [decimal wake44](../../../reports/periodic/spatial-20-gliders/decimal-wake44.md).
+- Independent GMP replay agrees on all front positions and a rolling checksum 4,558,707; samples in `calculation/dynamics/moving-packets/travelling44-wake-pumping/samples.csv`.
+- `python3 calculation/dynamics/moving-packets/travelling44-wake-pumping/semica.py` checks the finite exterior carry recurrence; `bash calculation/dynamics/moving-packets/travelling44-wake-pumping/run.sh` reproduces the experiment.
+- A finite-speed shielding lemma yields arbitrary prescribed **finite** palindrome-free horizons from growing initial buffers; see `reports/periodic/spatial-20-gliders/decimal-wake44.md`.
 - **Not claimed:** an infinite decimal Lychrel orbit, an all-time glider, Lean verification, or an indefinitely bounded wake.

@@ -27,9 +27,9 @@ The separate `phase_packet.py` realizes the symmetric pairword as a positive **6
 
 ## Reproduction
 ```sh
-python3 calculation/new_structures/periodic/period-twelve-packets/sat_h8_partial.py
-python3 calculation/new_structures/periodic/period-twelve-packets/phase_packet.py --steps 1000 --band 3000 --x 1008 --phase 2 --patch 6,1,17,18 > /tmp/n05-h8-int.json
+python3 calculation/dynamics/moving-packets/synthesized-glider-rebound/sat_h8_partial.py
+python3 calculation/dynamics/moving-packets/synthesized-glider-rebound/phase_packet.py --steps 1000 --band 3000 --x 1008 --phase 2 --patch 6,1,17,18 > /tmp/n05-h8-int.json
 ```
-The SMT script requires libz3.so.4. The integer script has no third-party dependencies. The structured expected trajectories are in `calculation/new_structures/periodic/period-twelve-packets/sat_h8_witness.json`.
+The SMT script requires libz3.so.4. The integer script has no third-party dependencies. The structured expected trajectories are in `calculation/dynamics/moving-packets/synthesized-glider-rebound/sat_h8_witness.json`.
 
 **Next constructive idea:** instead of a single localized packet, couple two such eight-step moving packets a spatial period apart; use an exact two-front return constraint to absorb the widening into a defect that repeats after a 144-step temporal/spatial period. No such coupled packet is claimed here.

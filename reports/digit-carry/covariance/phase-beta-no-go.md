@@ -52,6 +52,6 @@ Conversely if M|99, set all beta_t=1 and all alpha_(t,j)=0. The cyclic weighted 
 
 ## 4. Scope and reproduction
 
-This result includes the exact rec2 snapshot, a primary checker of all seven integer equations, a separate digit-normalization checker, positive controls on every rec2 phase and admissible one-site perturbation for M=3,9,11,33,99, and 2,400 independent random cyclic updates. Commands and expected output in `calculation/decimal_frontier/lattice_kinks/phase-beta-obstruction/README.md`. The exploratory 9,592-prime scan through p=100,000 is not the proof; these seven equations prove the result for **all M** with no cap.
+This result includes the exact rec2 snapshot, a primary checker of all seven integer equations, a separate digit-normalization checker, positive controls on every rec2 phase and admissible one-site perturbation for M=3,9,11,33,99, and 2,400 independent random cyclic updates. Commands and expected output in `calculation/digit-carry/physical-carry-invariants/phase-beta-obstruction/README.md`. The exploratory 9,592-prime scan through p=100,000 is not the proof; these seven equations prove the result for **all M** with no cap.
 
 Not claimed: spatially variable P weights, nonlinear/nonlocal charges, finite-centre boundary dynamics, any centre-width nonexistence, a decimal Lychrel certificate, or Lean verification.

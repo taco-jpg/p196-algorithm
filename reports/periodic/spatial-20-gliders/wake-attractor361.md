@@ -1,10 +1,10 @@
 # A positive 361-seed basin for the decimal 44-step travelling head
 
-**COMPUTED, exact finite scope.** This is an extension of `AgentN17DecimalWake44`, but is a new positive basin result: it shows that the moving head is not a one-seed numerical accident. No exclusion or no-go is claimed.
+**COMPUTED, exact finite scope.** This is an extension of [`AgentN17DecimalWake44`](decimal-wake44.md), but is a new positive basin result: it shows that the moving head is not a one-seed numerical accident. No exclusion or no-go is claimed.
 
 ## Family and finite claims
 
-Use the rooted decimal pairword A0 from [decimal wake44](decimal-wake44.md), with prefix length 39 and bulk spatial period 20. For half-width h=500, form a palindromic pairword P of length 1000: its lower half agrees with A0 except that its **final two coefficients** P[498],P[499] are replaced by arbitrary (a,b) in the full range 0..18, and the upper half mirrors it. Convert each pair coefficient p into decimal digits (max(0,p-9), p-max(0,p-9)) from the low and high ends, respectively. This defines exactly 19^2=361 distinct initial numbers, each with 1000 digits.
+Use the rooted decimal pairword A0 from `reports/periodic/spatial-20-gliders/decimal-wake44.md`, with prefix length 39 and bulk spatial period 20. For half-width h=500, form a palindromic pairword P of length 1000: its lower half agrees with A0 except that its **final two coefficients** P[498],P[499] are replaced by arbitrary (a,b) in the full range 0..18, and the upper half mirrors it. Convert each pair coefficient p into decimal digits (max(0,p-9), p-max(0,p-9)) from the low and high ends, respectively. This defines exactly 19^2=361 distinct initial numbers, each with 1000 digits.
 
 For each of all 361 cases, ordinary decimal reverse-and-add was replayed from t=0 through 1500 inclusive, with no palindrome. Every step has the exact alternating overflow 1010... and the rooted eight-phase exterior. The minimum measured first disagreement with that exterior is coefficient index **157**, leaving the odd nonpalindrome witness in the first 39 coefficients intact.
 
@@ -17,10 +17,10 @@ Define front f_t as in the previous report. For **every** pair (a,b) and **every
 Reproduce from repository root:
 
 ```bash
-bash calculation/new_structures/periodic/nonstationary-wake-pumps/run_universe.sh
+bash calculation/dynamics/moving-packets/travelling44-wake-pumping/run_universe.sh
 ```
 
-On systems without GMP headers/library, the digit-list engine alone runs via `g++ -O3 -std=c++17 calculation/new_structures/periodic/nonstationary-wake-pumps/universe.cpp -o /tmp/n17-universe && /tmp/n17-universe`, but that alone does not reproduce the independent validation.
+On systems without GMP headers/library, the digit-list engine alone runs via `g++ -O3 -std=c++17 calculation/dynamics/moving-packets/travelling44-wake-pumping/universe.cpp -o /tmp/n17-universe && /tmp/n17-universe`, but that alone does not reproduce the independent validation.
 
 ## What this redirects
 

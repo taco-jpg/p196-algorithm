@@ -1,0 +1,11 @@
+# P196 continuation258 — current v56
+
+P196 UNDECIDED; all7 original universalFalse targets remain open. Latest directory: reports/research/Direct196Nongrowth/SmallArithmeticDecompositionAndEightTenContinuation. Parent: 7a216d5ed0ee308fcad5d08a93cf68070de55a36.
+
+Growing22 repaired8c706/full22 is scoped-admitted after three nativePASS stages 和 independent295checks/20groups. NextPorts9f0 full25/23 和 TenFutured532 full21/27/15 also pass compile, official same-object replay 和 imported audit; independent exact-artifact verification is pending. Prior failures remain charged. See STATUS.json 和 the exact native actual records.
+
+Small60 sourcec9de retains both full30 public declarations, imported audit 和 six old private bodies literally. Thirteen pure-Nat helpers remove every broad-context omega call from its main proof. New author72 structure checks 和896 scalar checks/13 implications pass; independent source review 和 selected-source native execution are pending. The old empty-log3GiB failure leaves138.330030827s active/4.982564649s cleanup in the SAME scope. Its exact stalled declaration remains unknown. The14.71MB scalar report is reconstructed from31 whole-read parts by the complete58-file reproduction; the initial full-body GET failure is a publication failure after successful checks.
+
+Actual24 sourceff357 retains the entire existing caller/SAME history. Under F16eight it derivesF17ten,18<N internally, thenF18nine with exact older rows, M17six/fifteen 和 M18three/twelve; reflectedM19 remains free. This actual attachment 和 suppliers219–224 are source-only at the freeze. Supplier225 adds the precise S17three obstruction to reflectedF18one, with explicit guard/room 和 conditional future bound; its actual attachment remains pending. No repeated carry frame is assumed to persist forever.
+
+Sources, build/check inputs, reports, runner corrections 和 cumulative native debits are saved. Earlier e430 full24 remains a necessary four-alternative overapproximation with one locally impossible branch; its full32 three-row result is unaffected. Root370 resumes exact research after this checkpoint. Main301 remains exclusive; no host probe, accepted-proof replay or original-data reacquisition occurred.

@@ -38,7 +38,7 @@ There is also a second positive correspondence with the originally isolated X–
 
 From repository root:
 
-    bash calculation/new_structures/periodic/spatial-20-glider-scattering/triple_run.sh
+    bash calculation/dynamics/collisions/three-body-glider-scattering/triple_run.sh
 
 This compiles and runs the self-contained `w01_screened_corridor.cpp` to step20k, regenerates the X–Y baseline from the previously committed independent source `w01_scatter_phase.cpp`, and runs `triple_verify.py` across both full generated traces. A compact 12-row fixture `triple_expected.csv` checks exact first events and later keyframes; the full 20,000-step traces are **regenerated**, not bundled. Python independently checks every front, every signed low/high 88-step tile, every full two-ended YZ screening interval, the anti-copy plus five-cell seam, and 85 block minima; off-by-one spatial shift and early transient controls are rejected.
 

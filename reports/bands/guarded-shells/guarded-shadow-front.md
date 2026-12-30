@@ -1,7 +1,7 @@
 # N11: Delayed exterior information front and a guarded-prefix transfer rule
 
 ## Claim and context
-**COMPUTED** for the finite-scale observations; a new *elementary one-step paper lemma* is proved below. **No decimal Lychrel number, no infinite time invariant and no Lean kernel result are claimed.** This is a constructive study of the explicit base-10 N_L seed from results/AgentN11CarryShadowFamily.md, with growing 9 coefficient stripes and 11 barriers. A second independent prior result, results/AgentN11BallisticZeroWall.md, describes the faster-moving zero-region walls.
+**COMPUTED** for the finite-scale observations; a new *elementary one-step paper lemma* is proved below. **No decimal Lychrel number, no infinite time invariant and no Lean kernel result are claimed.** This is a constructive study of the explicit base-10 N_L seed from results/bands/zero-corridors/carry-shadow-family.md, with growing 9 coefficient stripes and 11 barriers. A second independent prior result, results/bands/zero-corridors/ballistic-zero-wall.md, describes the faster-moving zero-region walls.
 
 ## Measured propagating disturbance
 Generate two ordinary integers N_L and N_45000 using the same deterministic xorshift exterior and different neutral 9 stripe lengths. At every step, run *literal* reverse-and-add on each integer (each number's own length), record gamma=1 iff length increases, and compare the least-significant-first paired coefficient prefix P_i=d_i+d_(n-1-i). Define T_K(L) to be the first step when the first K pair coefficients differ, and T_gamma(L) to be the first differing overflow bit. No assumption of periodicity, shared digit length, or template-correct arithmetic is used.
@@ -36,7 +36,7 @@ Equivalently, a certificate checker can verify a finite *guarded spacetime prefi
 Reproduce from repo root:
 
 ~~~sh
-bash calculation/new_structures/bands/carry-shadow-zero-walls/shadow_reproduce.sh
+bash calculation/dynamics/moving-fronts/zero-domain-carry-shadows/shadow_reproduce.sh
 ~~~
 
 ## Exactly what breaks and constructive next step

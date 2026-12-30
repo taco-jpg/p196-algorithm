@@ -1,0 +1,188 @@
+import P196.Foundations.LychrelDigitSums
+
+/-! SOURCE_ONLY_UNCOMPILED. Actual-column bounds for the high17 nine/eleven continuation. No extra future guard or tail premise. -/
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+open DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization
+namespace P196.Direct196Nongrowth.HighSeventeenNineElevenFollowing
+
+private theorem back_bit (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) : backCarry q L i ≤ 1 :=
+  carry_bounded q L ha.2.2.1 (L - i) (Nat.sub_le _ _)
+
+private theorem growing_balance (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi0 : 0 < i) (hi : i < L)
+    (hGrow : carry q L = 1) :
+    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L (i - 1)) =
+      q i + q (i - 1) + carry q i + backCarry q L i := by
+  have he := next_column_overflow_interior q L i hi0 hi ha.2.2.2.1 hGrow
+  have hind : L - i + 1 = L - (i - 1) := by omega
+  rw [hind] at he
+  exact he
+
+private theorem nongrowing_balance (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hGrow : carry q L = 0) :
+    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L i) =
+      2 * q i + carry q i + backCarry q L (i + 1) := by
+  have he := next_column_no_overflow q L i hi ha.2.2.2.1 hGrow
+  have hind : L - 1 - i = L - (i + 1) := by omega
+  rw [hind] at he
+  exact he
+
+private theorem column_constraints (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i<L) :
+    q i≤18 ∧ carry q i≤1 ∧ carry q (i+1)≤1 ∧
+    backCarry q L i≤1 ∧ backCarry q L (i+1)≤1 ∧
+    10*carry q (i+1)≤q i+carry q i ∧
+    q i+carry q i≤10*carry q (i+1)+9 ∧
+    10*backCarry q L i≤q i+backCarry q L (i+1) ∧
+    q i+backCarry q L (i+1)≤10*backCarry q L i+9 := by
+  have hBound := ha.2.2.1 i hi
+  have hLow := carry_bounded q L ha.2.2.1 i (by omega)
+  have hLowNext := carry_bounded q L ha.2.2.1 (i+1) (by omega)
+  have hBack := back_bit q L i ha
+  have hBackNext := back_bit q L (i+1) ha
+  have hLEq := column_equation q i
+  have hLBound := output_bounded q i
+  have hBEq := back_column_equation q L i ha.2.2.2.1 hi
+  have hBBound : backOutput q L i≤9 := output_bounded q (L-1-i)
+  omega
+
+theorem after_one_four_seven_eight
+    (d u r q s v : Nat → Nat) (N i : Nat)
+    (hd : Admissible N d) (hu : Admissible N u)
+    (hr : Admissible N r) (hq : Admissible N q)
+    (hs : Admissible (N+1) s) (hv : Admissible (N+1) v)
+    (hi0 : 0<i) (hi : i<N)
+    (hDNg : carry d N=0) (hUNg : carry u N=0)
+    (hRNg : carry r N=0) (hQG : carry q N=1)
+    (hSNg : carry s (N+1)=0)
+    (hDU : nextColumns d N i=u i)
+    (hUR : nextColumns u N i=r i)
+    (hRQ : nextColumns r N i=q i)
+    (hQS : nextColumns q N i=s i)
+    (hSV : nextColumns s (N+1) i=v i)
+    (hPrevious : q (i-1)=1)
+    (hLow : carry d i=0 ∧ carry u i=1 ∧ carry r i=1 ∧
+      carry s i=0 ∧ carry v i=1)
+    (hBack : backCarry d N i=0 ∧ backCarry u N i=1 ∧
+      backCarry r N i=1 ∧ backCarry s (N+1) i=0 ∧
+      backCarry v (N+1) i=0) :
+    s i≤4 ∧ (q i≤3 ∨ (10≤q i ∧ q i≤12)) ∧
+    9≤r i ∧ r i≤15 ∧ 14≤u i ∧ u i≤17 ∧
+    (d i=7 ∨ d i=8) ∧ carry d (i+1)=0 ∧
+    carry u (i+1)=1 ∧ carry r (i+1)=1 ∧
+    carry s (i+1)=0 := by
+  obtain ⟨hDL,hUL,hRL,hSL,hVL⟩ := hLow
+  obtain ⟨hDB,hUB,hRB,hSB,hVB⟩ := hBack
+  have hD := column_constraints d N i hd hi
+  have hU := column_constraints u N i hu hi
+  have hR := column_constraints r N i hr hi
+  have hQ := column_constraints q N i hq hi
+  have hS := column_constraints s (N+1) i hs (by omega)
+  have hV := column_constraints v (N+1) i hv (by omega)
+  have hQPrevious := column_constraints q N (i-1) hq (by omega)
+  have hPreviousIndex : i-1+1=i := by omega
+  rw [hPreviousIndex] at hQPrevious
+  have hQLow : carry q i=0 := by omega
+  have hQPreviousBack : backCarry q N (i-1)=0 := by omega
+  have hDEq := nongrowing_balance d N i hd hi hDNg
+  rw [hDU] at hDEq
+  have hUEq := nongrowing_balance u N i hu hi hUNg
+  rw [hUR] at hUEq
+  have hREq := nongrowing_balance r N i hr hi hRNg
+  rw [hRQ] at hREq
+  have hQEq := growing_balance q N i hq hi0 hi hQG
+  rw [hQS] at hQEq
+  have hSEq := nongrowing_balance s (N+1) i hs (by omega) hSNg
+  rw [hSV] at hSEq
+  have hSLowNext : carry s (i+1)=0 := by omega
+  have hSBound : s i≤4 := by omega
+  have hQCases : q i≤3 ∨ (10≤q i ∧ q i≤12) := by omega
+  have hRLowNext : carry r (i+1)=1 := by omega
+  have hRRange : 9≤r i ∧ r i≤15 := by omega
+  have hULowNext : carry u (i+1)=1 := by omega
+  have hURange : 14≤u i ∧ u i≤17 := by omega
+  have hDLowNext : carry d (i+1)=0 := by omega
+  have hDCases : d i=7 ∨ d i=8 := by omega
+  exact ⟨hSBound,hQCases,hRRange.1,hRRange.2,hURange.1,hURange.2,
+    hDCases,hDLowNext,hULowNext,hRLowNext,hSLowNext⟩
+
+#print axioms after_one_four_seven_eight
+
+theorem three_growing_eleven_seven_next
+    (f a e d : Nat → Nat) (L i : Nat)
+    (hf : Admissible L f) (ha : Admissible (L+1) a) (he : Admissible (L+2) e)
+    (hRoom : i+1<L)
+    (hFG : carry f L=1) (hAG : carry a (L+1)=1) (hEG : carry e (L+2)=1)
+    (hFA : nextColumns f L (i+1)=a (i+1))
+    (hAE : nextColumns a (L+1) (i+1)=e (i+1))
+    (hED : nextColumns e (L+2) (i+1)=d (i+1))
+    (hCurrent : f i=11 ∧ backCarry f L i=1 ∧ carry f (i+1)=1)
+    (hAEPrevious : a i=7 ∧ e i=11 ∧
+      backCarry a (L+1) i=0 ∧ backCarry e (L+2) i=1)
+    (hNextLow : carry a (i+1)=0 ∧ carry e (i+1)=1)
+    (hDNext : d (i+1)=7 ∨ d (i+1)=8) :
+    a (i+1)=d (i+1) ∧ e (i+1)=a (i+1)+7 ∧
+    (a (i+1)=7 ∨ a (i+1)=8) ∧
+    (f (i+1)=5 ∨ f (i+1)=6 ∨ f (i+1)=14 ∨ f (i+1)=15) ∧
+    f (i+1)+2=d (i+1)+9*backCarry f L (i+1) ∧
+    carry f (i+2)=backCarry f L (i+1) ∧
+    backCarry a (L+1) (i+1)=0 ∧ backCarry e (L+2) (i+1)=1 ∧
+    carry a (i+2)=0 ∧ carry e (i+2)=1 := by
+  obtain ⟨hFCurrent,hFBack,hFLow⟩ := hCurrent
+  obtain ⟨hA,hE,hABack,hEBack⟩ := hAEPrevious
+  obtain ⟨hALow,hELow⟩ := hNextLow
+  have hPrevious : i+1-1=i := by omega
+  have hFEq := growing_balance f L (i+1) hf (by omega) hRoom hFG
+  rw [hPrevious,hFA] at hFEq
+  change a (i+1)+10*(carry f (i+2)+backCarry f L i)=
+    f (i+1)+f i+carry f (i+1)+backCarry f L (i+1) at hFEq
+  have hAEq := growing_balance a (L+1) (i+1) ha (by omega) (by omega) hAG
+  rw [hPrevious,hAE] at hAEq
+  change e (i+1)+10*(carry a (i+2)+backCarry a (L+1) i)=
+    a (i+1)+a i+carry a (i+1)+backCarry a (L+1) (i+1) at hAEq
+  have hEEq := growing_balance e (L+2) (i+1) he (by omega) (by omega) hEG
+  rw [hPrevious,hED] at hEEq
+  change d (i+1)+10*(carry e (i+2)+backCarry e (L+2) i)=
+    e (i+1)+e i+carry e (i+1)+backCarry e (L+2) (i+1) at hEEq
+  have hF := column_constraints f L (i+1) hf (by omega)
+  change f (i+1)≤18 ∧ carry f (i+1)≤1 ∧ carry f (i+2)≤1 ∧
+    backCarry f L (i+1)≤1 ∧ backCarry f L (i+2)≤1 ∧
+    10*carry f (i+2)≤f (i+1)+carry f (i+1) ∧
+    f (i+1)+carry f (i+1)≤10*carry f (i+2)+9 ∧
+    10*backCarry f L (i+1)≤f (i+1)+backCarry f L (i+2) ∧
+    f (i+1)+backCarry f L (i+2)≤10*backCarry f L (i+1)+9 at hF
+  have hAC := column_constraints a (L+1) (i+1) ha (by omega)
+  change a (i+1)≤18 ∧ carry a (i+1)≤1 ∧ carry a (i+2)≤1 ∧
+    backCarry a (L+1) (i+1)≤1 ∧ backCarry a (L+1) (i+2)≤1 ∧
+    10*carry a (i+2)≤a (i+1)+carry a (i+1) ∧
+    a (i+1)+carry a (i+1)≤10*carry a (i+2)+9 ∧
+    10*backCarry a (L+1) (i+1)≤a (i+1)+backCarry a (L+1) (i+2) ∧
+    a (i+1)+backCarry a (L+1) (i+2)≤10*backCarry a (L+1) (i+1)+9 at hAC
+  have hEC := column_constraints e (L+2) (i+1) he (by omega)
+  change e (i+1)≤18 ∧ carry e (i+1)≤1 ∧ carry e (i+2)≤1 ∧
+    backCarry e (L+2) (i+1)≤1 ∧ backCarry e (L+2) (i+2)≤1 ∧
+    10*carry e (i+2)≤e (i+1)+carry e (i+1) ∧
+    e (i+1)+carry e (i+1)≤10*carry e (i+2)+9 ∧
+    10*backCarry e (L+2) (i+1)≤e (i+1)+backCarry e (L+2) (i+2) ∧
+    e (i+1)+backCarry e (L+2) (i+2)≤10*backCarry e (L+2) (i+1)+9 at hEC
+  have hAUpper : a (i+1)≤11 := by omega
+  have hAExact : a (i+1)=d (i+1) := by omega
+  have hACases : a (i+1)=7 ∨ a (i+1)=8 := by omega
+  have hLowNextA : carry a (i+2)=0 := by omega
+  have hBackNextA : backCarry a (L+1) (i+1)=0 := by omega
+  have hEExact : e (i+1)=a (i+1)+7 := by omega
+  have hLowNextE : carry e (i+2)=1 := by omega
+  have hBackNextE : backCarry e (L+2) (i+1)=1 := by omega
+  have hFPorts : carry f (i+2)=backCarry f L (i+1) := by omega
+  have hFAffine : f (i+1)+2=d (i+1)+9*backCarry f L (i+1) := by omega
+  have hFCases : f (i+1)=5 ∨ f (i+1)=6 ∨ f (i+1)=14 ∨ f (i+1)=15 := by omega
+  exact ⟨hAExact,hEExact,hACases,hFCases,hFAffine,hFPorts,
+    hBackNextA,hBackNextE,hLowNextA,hLowNextE⟩
+
+#print axioms three_growing_eleven_seven_next
+
+end P196.Direct196Nongrowth.HighSeventeenNineElevenFollowing

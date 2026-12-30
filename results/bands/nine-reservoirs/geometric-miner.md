@@ -5,6 +5,6 @@
 - For **q=240**, an independent ordinary big-integer replay matches all 401 full predicted words; at step 400 the band count becomes **zero**.
 - The maximum possible integer-root exponent in the 401 nonpalindrome polynomials is **239**, strictly below qmin=240.
 - At sample q=600, the band shrinks from 600 to 360 and the literal packets reach 204 digits each (data every 25 steps).
-- Reproduce: `python3 calculation/new_structures/certificates/geometric-affine-words/geometric_miner.py --q 600 --qmin 240 --steps 400 --out /tmp/n29-9band.json`.
-- Code: `calculation/new_structures/certificates/geometric-affine-words/geometric_miner.py`; data: `calculation/new_structures/certificates/geometric-affine-words/geometric_miner_checkpoints.tsv`.
-- Scope: [geometric miner](../../../reports/bands/nine-reservoirs/geometric-miner.md). **NOT CLAIMED:** nonpalindrome beyond step 400, an infinite cycle or a result on 196.
+- Reproduce: `python3 calculation/certificates/geometric-words/affine-packets/geometric_miner.py --q 600 --qmin 240 --steps 400 --out /tmp/n29-9band.json`.
+- Code: `calculation/certificates/geometric-words/affine-packets/geometric_miner.py`; data: `calculation/certificates/geometric-words/affine-packets/geometric_miner_checkpoints.tsv`.
+- Scope: `reports/bands/nine-reservoirs/geometric-miner.md`. **NOT CLAIMED:** nonpalindrome beyond step 400, an infinite cycle or a result on 196.

@@ -119,7 +119,7 @@ The nine registered modules separate grammar, digit pairing, charge and
 source realization, literal signed words, ordinary dynamics, alternative
 realizations, explicit source prefixes, general literal prefixes, and the
 family-wide conclusions. The registry lists 30 exact public endpoints and
-uses `P196.RenewalSourceObstructions.PalindromicSources.Main` as its root. The root builds under
+uses `P196.Dynamics.RepunitQuotients.PalindromicSources.Main` as its root. The root builds under
 Lean 4.19.0 with Std-only repository dependencies. All printed public axiom
 reports use only `propext`, `Classical.choice`, and `Quot.sound`; no unchecked
 evaluation supplies a semantic bridge. Independent read-only semantic review

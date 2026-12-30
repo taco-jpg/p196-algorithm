@@ -1,14 +1,14 @@
 # PAPER PROOF: Fifth spatial-column obstruction for decimal repeated overflow word (11000)^k
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperAdjacentTransferCounts](../../../lean/registry.d/PaperAdjacentTransferCounts.json). See the [statement-level coverage evidence](../../digit-carry/adjacent-statistics/adjacent-ones-four-and-five-column-transfer-counts.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperAdjacentTransferCounts](../../../lean/registry.d/PaperAdjacentTransferCounts.json). See the [statement-level coverage evidence](../../automata/adjacent-ones/fourth-fifth-column-transfer-counts.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **Status: PAPER PROOF** for all integers `k>=1`; the finite graph and independent controls are **COMPUTED** without state caps. This concerns only the first **five** spatial coefficients of the exact position automaton at **time period `p=5k`**; it does not prove or disprove a base-10 Lychrel number.
 
 ## Prerequisite and exact arithmetic
 
-In the base-10 canonical-root position automaton, `g=(11000)^k`, the first-three-column coefficient words are, in each five-time block, respectively `(9,10,1,2,4)`, `(13,3,4,8,16)` and `(15,10,4,8,17)`, with each third-column outgoing carry word freely `(a,b,0,1,0)`, `a,b in {0,1}`, for every block. This is the independently checked all-k PAPER PROOF in committed [repeated 11000 three column rigidity](../../../results/obstructions/overflow-schedules/repeated-11000-three-column-rigidity.md) (commit `a5dd730e`). The subsequent four-column classification is in [repeated 11000 fourth column transfer](../../../results/obstructions/overflow-schedules/repeated-11000-fourth-column-transfer.md) (commit `118b9963`).
+In the base-10 canonical-root position automaton, `g=(11000)^k`, the first-three-column coefficient words are, in each five-time block, respectively `(9,10,1,2,4)`, `(13,3,4,8,16)` and `(15,10,4,8,17)`, with each third-column outgoing carry word freely `(a,b,0,1,0)`, `a,b in {0,1}`, for every block. This is the independently checked all-k PAPER PROOF in committed [results/Agent12ThreeColumnAllK.md](../../../results/obstructions/overflow-schedules/repeated-11000-three-column-rigidity.md) (commit `a5dd730e`). The subsequent four-column classification is in [results/Agent12FourthColumnAllK.md](../../../results/obstructions/overflow-schedules/repeated-11000-fourth-column-transfer.md) (commit `118b9963`).
 
 For each fourth coefficient `x4_t` and chosen carry `c4_t in {0,1}`, the exact `bauto3.cpp` position recurrence, in a five-time block, reads:
 
@@ -94,10 +94,10 @@ The separate `full_scc_controls.cpp` reproduces the mandatory independently comp
 From repository root, with only Python 3 and standard C++17 installed:
 
 ```
-python3 calculation/decimal_frontier/fivecol_allk/fivecol_transfer.py
-c++ -O2 -std=c++17 calculation/decimal_frontier/fivecol_allk/fivecol_whole_time.cpp -o /tmp/p196_fivecol_whole
+python3 calculation/digit-carry/overflow11000/five-columns/fivecol_transfer.py
+c++ -O2 -std=c++17 calculation/digit-carry/overflow11000/five-columns/fivecol_whole_time.cpp -o /tmp/p196_fivecol_whole
 nice -n 10 /tmp/p196_fivecol_whole 12
-c++ -O2 -std=c++17 calculation/decimal_frontier/fivecol_allk/full_scc_controls.cpp -o /tmp/p196_fivecol_controls
+c++ -O2 -std=c++17 calculation/digit-carry/overflow11000/five-columns/full_scc_controls.cpp -o /tmp/p196_fivecol_controls
 nice -n 10 /tmp/p196_fivecol_controls
 ```
 

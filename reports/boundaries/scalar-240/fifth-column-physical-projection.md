@@ -1,8 +1,8 @@
 # W20 T240 fifth-from-tail physical necessity
 
-Status: LEAN-VERIFIED for the physical projection by [the exact changed-source receipt](../../research/W20ScalarT240FifthPhysical/verification.json). The complete final-domain certificate and actual 240-row consumer are now registered separately in [FifthDomains](fifth-column-domains.md); external graph census and generator correspondence retain their computational scope.
+Status: LEAN-VERIFIED for the physical projection by [the exact changed-source receipt](fifth-column-physical-projection/evidence/verification.json). The complete final-domain certificate and actual 240-row consumer are now registered separately in [FifthDomains](fifth-column-domains.md); external graph census and generator correspondence retain their computational scope.
 
-Current correspondence: [FifthRelation](../../../lean/P196/ScalarCapChecks240/FifthRelation.lean), [FifthPhysical](../../../lean/P196/ScalarCapChecks240/FifthPhysical.lean), [registry](../../../lean/registry.d/W20ScalarT240FifthPhysical.json), and [canonical verification](../../research/W20ScalarT240FifthPhysical/verification.json). The receipt at `c1dc9645f708a5fd84a7088695abbd5369583286` records two freshly replayed modules and three audited endpoints. The pending compilation sentence in the original source checkpoint below is historical; the separate finite graph and actual-240 consumer are not included in this physical-foundation receipt.
+Current correspondence: [FifthRelation](../../../lean/P196/Boundaries/Scalar240/FifthColumn/FifthRelation.lean), [FifthPhysical](../../../lean/P196/Boundaries/Scalar240/FifthColumn/FifthPhysical.lean), [registry](../../../lean/registry.d/W20ScalarT240FifthPhysical.json), and [canonical verification](fifth-column-physical-projection/evidence/verification.json). The receipt at `c1dc9645f708a5fd84a7088695abbd5369583286` records two freshly replayed modules and three audited endpoints. The pending compilation sentence in the original source checkpoint below is historical; the separate finite graph and actual-240 consumer are not included in this physical-foundation receipt.
 
 ## Preserved source and computational checkpoint
 
@@ -12,9 +12,9 @@ Exact source provenance: FifthRelation42e71e8f/blobfda388fb569c258a1417fb1f63203
 
 | Registered endpoint | Exact active source | Scope |
 | --- | --- | --- |
-| `W20ScalarT240.fifthStep_fourth` | [FifthRelation.lean](../../../lean/P196/ScalarCapChecks240/FifthRelation.lean) | Project the same fifth-relation witness to the fourth relation. |
-| `W20ScalarT240.edge_fifth_of_scalar_tails` | [FifthPhysical.lean](../../../lean/P196/ScalarCapChecks240/FifthPhysical.lean) | One actual width-at-least-5 edge with the stated scalar-tail premises. |
-| `W20ScalarT240.caps_fifth_step` | [FifthPhysical.lean](../../../lean/P196/ScalarCapChecks240/FifthPhysical.lean) | Every one of the 240 actual edges of an accepted original cap. |
+| `W20ScalarT240.fifthStep_fourth` | [FifthRelation.lean](../../../lean/P196/Boundaries/Scalar240/FifthColumn/FifthRelation.lean) | Project the same fifth-relation witness to the fourth relation. |
+| `W20ScalarT240.edge_fifth_of_scalar_tails` | [FifthPhysical.lean](../../../lean/P196/Boundaries/Scalar240/FifthColumn/FifthPhysical.lean) | One actual width-at-least-5 edge with the stated scalar-tail premises. |
+| `W20ScalarT240.caps_fifth_step` | [FifthPhysical.lean](../../../lean/P196/Boundaries/Scalar240/FifthColumn/FifthPhysical.lean) | Every one of the 240 actual edges of an accepted original cap. |
 
 [The registry](../../../lean/registry.d/W20ScalarT240FifthPhysical.json) records these three endpoints. [Current whole-tree coverage](../../../docs/VERIFICATION.md#current-active-verification) is tracked separately.
 
@@ -23,14 +23,14 @@ The preserved computational graph recorded the stage census 10659→6516→3752�
 The [saved graph](../../../research/checkpoints/4363-t240-fifth/fifth-graph.json), [exact fourth-graph input](../../../research/checkpoints/4363-t240-fifth/fourth-input.json) and [replay script](../../../research/checkpoints/4363-t240-fifth/fifth-graph.cjs) preserve the predicate, edges, witnesses and pruning stages. To replay from the repository root without replacing the saved output:
 
 ```sh
-node research/checkpoints/4363-t240-fifth/fifth-graph.cjs \
-  research/checkpoints/4363-t240-fifth/fourth-input.json \
+node research/boundaries/w20-t240/inner-fifth-column/fifth-graph.cjs \
+  research/boundaries/w20-t240/inner-fifth-column/fourth-input.json \
   /tmp/p196-fifth-graph-replay.json
 ```
 
 The pure function and projection postprocessing were executed once in V8; the Node filesystem wrapper is supplied for reproduction. Exact input Git blob `25755077203c8f43e40788f411b347045a3c580e` is checked. The saved output's physical-gate-pending label and earlier absence of a finite certificate describe its historical stage. The later [FifthDomains certificate](fifth-column-domains.md) completes final-domain necessity on the actual 240-edge cycle; the saved census and external producer correspondence remain separate from that formalized implication.
 
-The [FifthSupport package](fifth-column-sparse-support.md) now formalizes the generic deletion-rank argument extracted from `U5Interface.ThirdColumn`, necessary sparse successor membership and two representative 19-slot checks. No U5 census is re-proved. The later [FifthFinite](../../../lean/P196/ScalarCapChecks240/FifthFinite.lean) and [FifthRankConsumer](../../../lean/P196/ScalarCapChecks240/FifthRankConsumer.lean) discharge the complete finite lookup, both-end packed-entry positivity, original closing-edge indexing and separate rank-zero membership obligations. Those results belong to FifthDomains; the earlier support package retains its original narrower scope. No accepted cap or result about196 is claimed.
+The [FifthSupport package](fifth-column-sparse-support.md) now formalizes the generic deletion-rank argument extracted from `U5Interface.ThirdColumn`, necessary sparse successor membership and two representative 19-slot checks. No U5 census is re-proved. The later [FifthFinite](../../../lean/P196/Boundaries/Scalar240/FifthColumn/FifthFinite.lean) and [FifthRankConsumer](../../../lean/P196/Boundaries/Scalar240/FifthColumn/FifthRankConsumer.lean) discharge the complete finite lookup, both-end packed-entry positivity, original closing-edge indexing and separate rank-zero membership obligations. Those results belong to FifthDomains; the earlier support package retains its original narrower scope. No accepted cap or result about196 is claimed.
 
 ## Retained computational inputs and reproduction
 

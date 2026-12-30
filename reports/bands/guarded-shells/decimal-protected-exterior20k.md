@@ -2,8 +2,8 @@
 
 ## Construction (COMPUTED)
 All coefficient words are LSB first; represent pair coefficients 0..18 by 0..9,A..I.
-Read the eight rows B_t (length 39) and W_t (length 20) in `calculation/new_structures/bands/decimal-protected-exteriors/rows.txt`.
-The rows are transposed from the first rooted p8/m20 SCC of `calculation/decimal_frontier/lattice_formats/p8_scc.txt` and are not a newly discovered SCC.
+Read the eight rows B_t (length 39) and W_t (length 20) in `calculation/dynamics/moving-fronts/defect22-regeneration-pulses/rows.txt`.
+The rows are transposed from the first rooted p8/m20 SCC of `calculation/periodic/lattice-formats/p8_scc.txt` and are not a newly discovered SCC.
 For integer q>=1 define the *palindromic pair-coefficient* word
 `P(q)=B_0 ++ W_0^q ++ reverse(W_0)^q ++ reverse(B_0)`.
 Define digits of the decimal seed, LSB first, by `a_i=max(0,P_i-9)` for the lower half
@@ -18,7 +18,7 @@ Every increment in digit length is one iff t is even. A second q=301 seed has
 minimum prefix 1,514 at t=19,994. This is a constructive **finite-horizon**, not an infinite, result.
 
 ## Direct reproducibility and independence
-Run `sh calculation/new_structures/bands/decimal-protected-exteriors/run.sh`. It compiles two separate implementations
+Run `sh calculation/dynamics/moving-fronts/defect22-regeneration-pulses/run.sh`. It compiles two separate implementations
 without repository imports: `replay.cpp` uses GMP `mpz_add` on the actual decimal
 number and independently reverses its digit string; `independent.cpp` uses raw
 LSB-first digit arrays and computes every digit of N+reverse(N) by grade-school carrying.

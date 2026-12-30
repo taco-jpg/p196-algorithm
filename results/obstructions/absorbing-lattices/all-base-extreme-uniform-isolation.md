@@ -12,4 +12,4 @@ The position-0 root cannot reach either state at any positive spatial width: any
 
 For base 10, all uniform absorbing coefficient cycles have lengths `1,1,2,6`: `{0}`, `{18}`, `{6,12}`, `{2,4,8,16,14,10}`. The still-capped primitive `p=21` word `001001010101001010101` can only admit uniform cycles with length dividing 21, namely `{0}` and `{18}`, and both are excluded without any state cap. **Nonuniform lattice SCCs, including spatial periods 3 and 9, remain UNDECIDED.**
 
-Sanity check: `python3 calculation/decimal_frontier/lattice_formats/code/check_extreme_bands.py --small-controls` (6,604 exact target/word/base tests), alongside the mandatory pre-census base-9/base-13 controls of `bauto5`.
+Sanity check: `python3 calculation/periodic/lattice-search/lattice-replay/check_extreme_bands.py --small-controls` (6,604 exact target/word/base tests), alongside the mandatory pre-census base-9/base-13 controls of `bauto5`.

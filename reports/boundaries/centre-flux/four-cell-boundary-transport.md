@@ -42,7 +42,7 @@ Distinct nine-bit endpoint signatures per rec2 phase are **45,42,35,45,45,42,35,
 
 Reproduce from repository root (standard Python only):
 
-    python3 calculation/decimal_frontier/lattice_kinks/four-cell-boundary-transport/primary.py
-    python3 calculation/decimal_frontier/lattice_kinks/four-cell-boundary-transport/independent_check.py
+    python3 calculation/digit-carry/physical-carry-invariants/four-cell-boundary-transport/primary.py
+    python3 calculation/digit-carry/physical-carry-invariants/four-cell-boundary-transport/independent_check.py
 
-See calculation/decimal_frontier/lattice_kinks/four-cell-boundary-transport/README.md for exact outputs and controls. Local runs passed (<5 seconds, <100 MB RSS each). Repository-wide tools/verify.py --changed could not be run due blocked shell GitHub DNS / absent checkout; no success claimed. **PAPER PROOF**, not LEAN-VERIFIED.
+See calculation/digit-carry/physical-carry-invariants/four-cell-boundary-transport/README.md for exact outputs and controls. Local runs passed (<5 seconds, <100 MB RSS each). Repository-wide tools/verify.py --changed could not be run due blocked shell GitHub DNS / absent checkout; no success claimed. **PAPER PROOF**, not LEAN-VERIFIED.

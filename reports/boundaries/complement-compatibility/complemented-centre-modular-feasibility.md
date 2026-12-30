@@ -1,7 +1,7 @@
 # Agent14ChargeSaturation: mod-3/9/11 filters cannot exclude a width-three complementary centre
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperChargeSaturation](../../../lean/registry.d/PaperChargeSaturation.json). See the [statement-level coverage evidence](../../verification/automaton-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperChargeSaturation](../../../lean/registry.d/PaperChargeSaturation.json). See the [statement-level coverage evidence](../../verification/paper-coverage/automaton-family-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF.** Scope: necessary modular conditions on an even-length base-10 rec0/rec1 (p8/m20, overflow 10101010) centre whose pair coefficients are complemented after 18 steps and return after 80 steps. This is modular *feasibility*, not a centre transition or a certificate. It holds for all sufficiently long exterior bands and all half-widths w>=3.
@@ -27,8 +27,8 @@ The constructive Python checker exhausts all 297 right-hand sides. It also direc
 Reproduce from repository root:
 
 ```sh
-python3 calculation/decimal_frontier/lattice_kinks/code/charge_saturation.py
-g++ -O2 -std=c++17 calculation/decimal_frontier/lattice_kinks/code/charge_saturation_independent.cpp -o /tmp/p196_agent14_charge
+python3 calculation/digit-carry/carry-perturbations/charge-and-parity/charge_saturation.py
+g++ -O2 -std=c++17 calculation/digit-carry/carry-perturbations/charge-and-parity/charge_saturation_independent.cpp -o /tmp/p196_agent14_charge
 /tmp/p196_agent14_charge
 ```
 

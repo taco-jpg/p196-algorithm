@@ -1,0 +1,159 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+SOURCE_ONLY_UNCOMPILED. Exact one-arm F14two plus the older F15between3and10 bound and SAME future D15seven/eight gives only F15nine/ten. Three growing maps use the same f,a,e,d witnesses. No enumerated DATA premise, no new guard, no boundary strengthening.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+open DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization
+namespace P196.Direct196Nongrowth.HighSeventeenOneTwoNineTen
+
+private theorem back_bit (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) : backCarry q L i ≤ 1 :=
+  carry_bounded q L ha.2.2.1 (L - i) (Nat.sub_le _ _)
+
+
+private theorem growing_balance (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi0 : 0 < i) (hi : i < L)
+    (hGrow : carry q L = 1) :
+    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L (i - 1)) =
+      q i + q (i - 1) + carry q i + backCarry q L i := by
+  have he := next_column_overflow_interior q L i hi0 hi ha.2.2.2.1 hGrow
+  have hind : L - i + 1 = L - (i - 1) := by omega
+  rw [hind] at he
+  exact he
+
+
+private theorem column_constraints (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i<L) :
+    q i≤18 ∧ carry q i≤1 ∧ carry q (i+1)≤1 ∧
+    backCarry q L i≤1 ∧ backCarry q L (i+1)≤1 ∧
+    10*carry q (i+1)≤q i+carry q i ∧
+    q i+carry q i≤10*carry q (i+1)+9 ∧
+    10*backCarry q L i≤q i+backCarry q L (i+1) ∧
+    q i+backCarry q L (i+1)≤10*backCarry q L i+9 := by
+  have hBound := ha.2.2.1 i hi
+  have hLow := carry_bounded q L ha.2.2.1 i (by omega)
+  have hLowNext := carry_bounded q L ha.2.2.1 (i+1) (by omega)
+  have hBack := back_bit q L i ha
+  have hBackNext := back_bit q L (i+1) ha
+  have hLEq := column_equation q i
+  have hLBound := output_bounded q i
+  have hBEq := back_column_equation q L i ha.2.2.2.1 hi
+  have hBBound : backOutput q L i≤9 := output_bounded q (L-1-i)
+  omega
+
+
+private theorem narrow_e_back (d e n b bn : Nat)
+    (_hD : d=7 ∨ d=8) (_hE : 7≤e) (_hN : n≤1) (_hB : b≤1)
+    (_hBack : e+bn≤10*b+9) (_hMap : d+10*(n+1)=e+17+b) :
+    e=d+2 ∧ n=1 ∧ b=1 := by
+  rcases _hD with hSeven | hEight <;> omega
+
+private theorem narrow_a_match (a e n b bn : Nat)
+    (_hE : e=9 ∨ e=10) (_hN : n≤1) (_hB : b≤1) (_hBN : bn≤1)
+    (_hLowLo : 10*n≤a) (_hLowHi : a≤10*n+9)
+    (_hBackLo : 10*b≤a+bn) (_hBackHi : a+bn≤10*b+9)
+    (_hMap : e+10*n=a+7+b) : n=b := by
+  rcases _hE with hNine | hTen <;> omega
+
+private theorem narrow_two_seven_rows (f a e fn fb fbn an ab : Nat)
+    (_hFlo : 3≤f) (_hFhi : f≤10)
+    (_hFn : fn≤1) (_hFb : fb≤1) (_hFbn : fbn≤1) (_hAn : an≤1)
+    (_hFLowLo : 10*fn≤f) (_hFLowHi : f≤10*fn+9)
+    (_hFBackLo : 10*fb≤f+fbn) (_hFBackHi : f+fbn≤10*fb+9)
+    (_hFMap : a+10*fn=f+2+fb) (_hAMatched : an=ab)
+    (_hAMap : e+10*an=a+7+ab) (_hE : e=9 ∨ e=10) :
+    (f=9 ∧ a=11 ∧ e=9 ∧ fn=0 ∧ fb=0 ∧ an=1 ∧ ab=1) ∨
+    (f=9 ∧ a=12 ∧ e=10 ∧ fn=0 ∧ fb=1 ∧ an=1 ∧ ab=1) ∨
+    (f=10 ∧ a=3 ∧ e=10 ∧ fn=1 ∧ fb=1 ∧ an=0 ∧ ab=0) := by
+  have hFNCases : fn=0 ∨ fn=1 := by omega
+  rcases _hE with hNine | hTen
+  · have hA : a=2 ∨ a=11 := by omega
+    rcases hA with hTwo | hEleven <;> rcases hFNCases with hFnZero | hFnOne <;> omega
+  · have hA : a=3 ∨ a=12 := by omega
+    rcases hA with hThree | hTwelve <;> rcases hFNCases with hFnZero | hFnOne <;> omega
+
+private theorem narrow_index_room (i N : Nat) (_hi : i<N) :
+    i<N+1 ∧ i<N+2 := by omega
+
+private theorem narrow_e_normalized (d e n b : Nat)
+    (_hMap : d+10*(n+1)=e+16+1+b) :
+    d+10*(n+1)=e+17+b := by omega
+
+private theorem narrow_seven_lower (a e n b : Nat)
+    (_hLow : 10*n≤a) (_hMap : e+10*n=a+7+b) :
+    7≤e := by omega
+
+private theorem narrow_e_values (d e : Nat)
+    (_hD : d=7 ∨ d=8) (_hE : e=d+2) :
+    e=9 ∨ e=10 := by
+  rcases _hD with hSeven | hEight <;> omega
+
+theorem three_growing_two_small_nine_ten
+    (f a e d : Nat → Nat) (N i : Nat)
+    (hf : Admissible N f) (ha : Admissible (N+1) a) (he : Admissible (N+2) e)
+    (hi0 : 0<i) (hi : i<N)
+    (hFG : carry f N=1) (hAG : carry a (N+1)=1) (hEG : carry e (N+2)=1)
+    (hFA : nextColumns f N i=a i) (hAE : nextColumns a (N+1) i=e i)
+    (hED : nextColumns e (N+2) i=d i)
+    (hPrev : f (i-1)=2 ∧ a (i-1)=7 ∧ e (i-1)=16)
+    (hLow : carry f i=0 ∧ carry a i=0 ∧ carry e i=1)
+    (hBackPrev : backCarry f N (i-1)=0 ∧ backCarry a (N+1) (i-1)=0 ∧
+      backCarry e (N+2) (i-1)=1)
+    (hD : d i=7 ∨ d i=8) (hF : 3≤f i ∧ f i≤10) :
+    e i=d i+2 ∧ carry e (i+1)=1 ∧ backCarry e (N+2) i=1 ∧
+    ((f i=9 ∧ a i=11 ∧ e i=9 ∧ carry f (i+1)=0 ∧ backCarry f N i=0 ∧
+       carry a (i+1)=1 ∧ backCarry a (N+1) i=1) ∨
+     (f i=9 ∧ a i=12 ∧ e i=10 ∧ carry f (i+1)=0 ∧ backCarry f N i=1 ∧
+       carry a (i+1)=1 ∧ backCarry a (N+1) i=1) ∨
+     (f i=10 ∧ a i=3 ∧ e i=10 ∧ carry f (i+1)=1 ∧ backCarry f N i=1 ∧
+       carry a (i+1)=0 ∧ backCarry a (N+1) i=0)) := by
+  have hRoom := narrow_index_room i N hi
+  have hFCol := column_constraints f N i hf hi
+  have hACol := column_constraints a (N+1) i ha hRoom.1
+  have hECol := column_constraints e (N+2) i he hRoom.2
+  have hFMap := growing_balance f N i hf hi0 hi hFG
+  rw [hFA] at hFMap
+  have hAMap := growing_balance a (N+1) i ha hi0 hRoom.1 hAG
+  rw [hAE] at hAMap
+  have hEMap := growing_balance e (N+2) i he hi0 hRoom.2 hEG
+  rw [hED] at hEMap
+  have hFNormalized : a i+10*carry f (i+1)=f i+2+backCarry f N i := by
+    simpa only [hPrev.1,hLow.1,hBackPrev.1,Nat.add_zero] using hFMap
+  have hANormalized : e i+10*carry a (i+1)=a i+7+backCarry a (N+1) i := by
+    simpa only [hPrev.2.1,hLow.2.1,hBackPrev.2.1,Nat.add_zero] using hAMap
+  have hERaw : d i+10*(carry e (i+1)+1)=e i+16+1+backCarry e (N+2) i := by
+    simpa only [hPrev.2.2,hLow.2.2,hBackPrev.2.2] using hEMap
+  have hENormalized := narrow_e_normalized (d i) (e i)
+    (carry e (i+1)) (backCarry e (N+2) i) hERaw
+  have hALowLo : 10*carry a (i+1)≤a i := by
+    simpa only [hLow.2.1,Nat.add_zero] using hACol.2.2.2.2.2.1
+  have hALowHi : a i≤10*carry a (i+1)+9 := by
+    simpa only [hLow.2.1,Nat.add_zero] using hACol.2.2.2.2.2.2.1
+  have hELower := narrow_seven_lower (a i) (e i) (carry a (i+1))
+    (backCarry a (N+1) i) hALowLo hANormalized
+  have hER := narrow_e_back (d i) (e i) (carry e (i+1))
+    (backCarry e (N+2) i) (backCarry e (N+2) (i+1))
+    hD hELower hECol.2.2.1 hECol.2.2.2.1 hECol.2.2.2.2.2.2.2.2 hENormalized
+  have hEValues := narrow_e_values (d i) (e i) hD hER.1
+  have hAMatched := narrow_a_match (a i) (e i) (carry a (i+1))
+    (backCarry a (N+1) i) (backCarry a (N+1) (i+1))
+    hEValues hACol.2.2.1 hACol.2.2.2.1 hACol.2.2.2.2.1
+    hALowLo hALowHi hACol.2.2.2.2.2.2.2.1 hACol.2.2.2.2.2.2.2.2 hANormalized
+  have hFLowLo : 10*carry f (i+1)≤f i := by
+    simpa only [hLow.1,Nat.add_zero] using hFCol.2.2.2.2.2.1
+  have hFLowHi : f i≤10*carry f (i+1)+9 := by
+    simpa only [hLow.1,Nat.add_zero] using hFCol.2.2.2.2.2.2.1
+  have hRows := narrow_two_seven_rows (f i) (a i) (e i)
+    (carry f (i+1)) (backCarry f N i) (backCarry f N (i+1))
+    (carry a (i+1)) (backCarry a (N+1) i)
+    hF.1 hF.2 hFCol.2.2.1 hFCol.2.2.2.1 hFCol.2.2.2.2.1 hACol.2.2.1
+    hFLowLo hFLowHi hFCol.2.2.2.2.2.2.2.1 hFCol.2.2.2.2.2.2.2.2
+    hFNormalized hAMatched hANormalized hEValues
+  exact ⟨hER.1,hER.2.1,hER.2.2,hRows⟩
+
+#print axioms three_growing_two_small_nine_ten
+end P196.Direct196Nongrowth.HighSeventeenOneTwoNineTen

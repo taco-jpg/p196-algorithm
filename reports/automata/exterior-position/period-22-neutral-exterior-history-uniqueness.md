@@ -6,7 +6,7 @@ No claim is made about absorbing lattices, arbitrary overflow words, a centre, 1
 
 ## The precise question
 
-`calculation/decimal_frontier/exterior_census/EXTERIOR.md` §3b reports a unique period-11 neutral B exterior with overflow `00001110001` and carry `00111010011`, and its period-22 repetition as ACCEPT, but leaves B-level uniqueness of the doubled schedule UNDECIDED. A prior agent-329 obtained an uncommitted independent local decision, explicitly RELEASED in issue #474 (#6483200571). This computation independently establishes a finite all-width proof of the same conclusion.
+`calculation/periodic/decimal-exteriors/census/EXTERIOR.md` §3b reports a unique period-11 neutral B exterior with overflow `00001110001` and carry `00111010011`, and its period-22 repetition as ACCEPT, but leaves B-level uniqueness of the doubled schedule UNDECIDED. A prior agent-329 obtained an uncommitted independent local decision, explicitly RELEASED in issue #474 (#6483200571). This computation independently establishes a finite all-width proof of the same conclusion.
 
 A *history of width d* chooses one coefficient word `x_t[k]` across all 22 time phases for each spatial column `k=0,...,d-1`, with all carries satisfying the exact position-transition equations. Count histories with multiplicity: distinct coefficient/carry histories that coalesce to the same boundary state are distinct histories. Accept only if the upper interface is a legal neutral band at all 22 phases. This is stronger than merely finding one accepting state.
 
@@ -41,16 +41,16 @@ Since the same T applies at every later width, induction gives `v_(88+k)=v_88` f
 
 ## Independent controls and reproduction
 
-The second checker `period22_history_oracle.py` uses ordinary Python tuples `(L,H,(Y_i))`, recursively enumerates carries independently of the 128-bit packed C++ state representation, and compares the **entire** sorted (state, multiplicity) tables with the main counter. For d=0,1,2,3 the state counts are 1, 64, 4096, 29760, and the 29,760 weighted rows at d=3 agree byte-for-byte. This independently detects incorrect packing, transition, or multiplicity at the first three columns.
+The second checker `Agent732P22Oracle.py` uses ordinary Python tuples `(L,H,(Y_i))`, recursively enumerates carries independently of the 128-bit packed C++ state representation, and compares the **entire** sorted (state, multiplicity) tables with the main counter. For d=0,1,2,3 the state counts are 1, 64, 4096, 29760, and the 29,760 weighted rows at d=3 agree byte-for-byte. This independently detects incorrect packing, transition, or multiplicity at the first three columns.
 
 The main counter also reproduces p11 first ACCEPT at d=29, exactly one at each subsequent width, and a 17-state exact fixed point d59->d60. For the known p12 neutral schedule `000100010001`, it finds exactly three accepted histories first at d=53, with the three expected 12-bit carry words.
 
-The separate `period22_nondecimal_positive_controls.py` uses **actual repo data** from the base-9 certificate and the base-13 Lean `B0..B9` definitions, reconstructs physical ordinary-integer base-b starting digits, then checks both digit-vector addition and independent Python big-integer `N + reverse_b(N)` at each of 200 steps. It checks all 201 complete pairwords, 200 overflows and absence of palindromes for base 9 (`|B|=61`, m=4, schedule `1100011000`) and base 13 (`|B|=75`, m=1, schedule `1010010000`). These are positive controls on already-proved nondecimal lattice paths, not a claim that the separate neutral-band p22 enumerator finds those absorbing targets.
+The separate `Agent732P22PositiveControls.py` uses **actual repo data** from the base-9 certificate and the base-13 Lean `B0..B9` definitions, reconstructs physical ordinary-integer base-b starting digits, then checks both digit-vector addition and independent Python big-integer `N + reverse_b(N)` at each of 200 steps. It checks all 201 complete pairwords, 200 overflows and absence of palindromes for base 9 (`|B|=61`, m=4, schedule `1100011000`) and base 13 (`|B|=75`, m=1, schedule `1010010000`). These are positive controls on already-proved nondecimal lattice paths, not a claim that the separate neutral-band p22 enumerator finds those absorbing targets.
 
 Run from a real repository checkout:
 
 ```
-bash calculation/decimal_frontier/exterior_census/reproduce_period22_history.sh
+bash calculation/periodic/decimal-exteriors/census/P22Reproduce.sh
 ```
 
 The runner compiles with `-O3 -std=c++17 -Wall -Wextra -Werror`, runs known controls, exhaustively checks the entire d=3 Python/C++ weighted state table, verifies p11, p12 and the p22 all-width fixed point and exact counts, and restricts each program to <=8 GiB virtual memory. Only final source, a reproduction script and this proof note are intended for the repository; local stdout/CSV/traces are intentionally not committed.

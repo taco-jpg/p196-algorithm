@@ -4,7 +4,7 @@
 
 ## Construction and why it is different
 
-Start from the first period-8 / spatial-period-20 decimal rooted lattice in `calculation/decimal_frontier/lattice_formats/p8_scc.txt`, exactly as in [decimal glider20000](decimal-glider20000.md). In least-significant-first lower-half pair coefficient coordinates, let `B_0` be the length-39 rooted prefix and `W_0` the length-20 recurring spatial block. New **47-cell centre suffix**:
+Start from the first period-8 / spatial-period-20 decimal rooted lattice in `calculation/periodic/lattice-formats/p8_scc.txt`, exactly as in `reports/periodic/spatial-20-gliders/decimal-glider20000.md`. In least-significant-first lower-half pair coefficient coordinates, let `B_0` be the length-39 rooted prefix and `W_0` the length-20 recurring spatial block. New **47-cell centre suffix**:
 
 `C = [8,13,14,8,9,17,16,8,5,7,1,8,4,14,12,10,1,9,0,4,18,1,17,9,10,14,3,10,4,14,1,0,5,5,4,1,7,9,17,11,5,4,7,6,10,8,4]`.
 
@@ -25,7 +25,7 @@ The checkpoints at step 5k / 10k / 15k / 20k are lengths 11,632 / 14,132 / 16,63
 ## Reproduce from a repository checkout
 
 ```sh
-sh calculation/new_structures/automata/regular-centre-preimages/glider_reflect_run.sh
+sh calculation/automata/regular-centres/preimages-and-travelling-defects/glider_reflect_run.sh
 ```
 
 The shell command runs independent Python integer controls, compiles the GMP+schoolbook 20,000-step replayer (requires `g++`, `libgmpxx`, `libgmp` and development headers), verifies all checkpoints, and confirms the separate exact step-20,124 exterior failure. Its final line is `N02_REFLECTING_CENTRE_20000_GMP_STEPS_PASS`. Both full replay and integrated shell checks passed locally against source-equivalent lattice fixtures. The C++ source includes the **already committed** `glider_replay.cpp` and the Python source imports the **already committed** `glider_independent.py`; there are no untracked inputs. A full repository `tools/verify.py --changed` run could not be performed without a checkout, so none is claimed.

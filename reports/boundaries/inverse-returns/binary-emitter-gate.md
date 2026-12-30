@@ -2,9 +2,9 @@
 
 **PAPER PROOF (conditional all-length necessary condition); COMPUTED (160 independent ordinary-integer witnesses).** This does not prove a decimal Lychrel number exists and is not an 80-edge centre return.
 
-Let B_t and W_t be the rooted p8/m20 rec0 exterior (39 columns) and spatial bulk (20 columns) in calculation/decimal_frontier/lattice_formats/p8_scc.txt, temporal phases t=0,...,7. Coefficients are d_i+d_(n-1-i), least significant first. Suppose a true rooted phase-7 pairword has initial B_7 W_7^q (q>=1), its genuine last-edge overflow gamma_7=0, and the next pairword must contain B_0 W_0^(q+k), k>=1, so that k more spatial bulk copies are restored in the return.
+Let B_t and W_t be the rooted p8/m20 rec0 exterior (39 columns) and spatial bulk (20 columns) in calculation/periodic/lattice-formats/p8_scc.txt, temporal phases t=0,...,7. Coefficients are d_i+d_(n-1-i), least significant first. Suppose a true rooted phase-7 pairword has initial B_7 W_7^q (q>=1), its genuine last-edge overflow gamma_7=0, and the next pairword must contain B_0 W_0^(q+k), k>=1, so that k more spatial bulk copies are restored in the return.
 
-The previously proved all-q rooted port theorem calculation/new_structures/boundaries/moving-q-endpoint-and-port-contracts/port_contract.py forces the two-ended carry state at the cut after B_7 W_7^q to be (low, high-out)=(0,0) whenever that exterior transition is correct. This theorem is used, not reproduced as new.
+The previously proved all-q rooted port theorem calculation/boundaries/p8-m20/full-band-port-contract/port_contract.py forces the two-ended carry state at the cut after B_7 W_7^q to be (low, high-out)=(0,0) whenever that exterior transition is correct. This theorem is used, not reproduced as new.
 
 **Exact new necessary condition:** the 20k source coefficients immediately inside this rooted exterior are either W_7^k or W_7^(k-1) A, where
 
@@ -34,6 +34,6 @@ where D=[18,11,0,6,18,15,6,11,18,10,0,10,3,1,17,5,17,14,3,6]. Each listed transi
 
 Reproduce from repository root:
 
-    python3 calculation/new_structures/boundaries/binary-emitter-seam-repair/binary_emitter_gate.py
+    python3 calculation/boundaries/p8-m20/central-seam-repair/binary_emitter_gate.py
 
 The code uses previously committed exact rec0 rows in the same directory, exhausts the finite carry matrix and checks 160 ordinary Python decimal integer additions n+int(str(n)[::-1]) for q=1,2,5,20; k=1,2,4,8; centre digits 0,1,2,6,8; both source alternatives. The exact missing lemma is a physically reached complete 80-edge or longer interface/centre return with nonnegative drift and an all-phase nonpalindrome invariant. No infinite base-10 result or Lean claim is made.

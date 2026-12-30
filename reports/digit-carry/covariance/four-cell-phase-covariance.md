@@ -36,7 +36,7 @@ The theorem rules out additional universal cyclic phase-coupled four-cell Boolea
 
 Reproduce from repository root (Python standard library only):
 
-    python3 calculation/decimal_frontier/lattice_kinks/four-cell-phase-covariance/primary.py
-    python3 calculation/decimal_frontier/lattice_kinks/four-cell-phase-covariance/independent_check.py
+    python3 calculation/digit-carry/physical-carry-invariants/four-cell-covariance/primary.py
+    python3 calculation/digit-carry/physical-carry-invariants/four-cell-covariance/independent_check.py
 
-Exact outputs, independent checker, compact data and controls are in calculation/decimal_frontier/lattice_kinks/four-cell-phase-covariance/README.md. Local runs passed (<17 seconds, <125 MB each). Repository-wide tools/verify.py --changed was not run due blocked shell GitHub DNS / absent checkout. **PAPER PROOF**, not LEAN-VERIFIED.
+Exact outputs, independent checker, compact data and controls are in calculation/digit-carry/physical-carry-invariants/four-cell-covariance/README.md. Local runs passed (<17 seconds, <125 MB each). Repository-wide tools/verify.py --changed was not run due blocked shell GitHub DNS / absent checkout. **PAPER PROOF**, not LEAN-VERIFIED.

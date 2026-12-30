@@ -2,7 +2,7 @@
 
 **PAPER PROOF.** This theorem classifies exactly when changing one symmetric
 pair of coefficients in the periodic bulk leaves the *entire* next pair word
-unchanged. Unlike `Agent5P12InvisibleDefect`, this treats all twelve temporal
+unchanged. Unlike [`Agent5P12InvisibleDefect`](p12-invisible-defect.md), this treats all twelve temporal
 phases, both input-length parities, and proves the **absence** of such a
 nontrivial one-site kernel at all nine non-overflow phases. It is not a
 bounded-width centre exclusion, a persistence theorem for general defects, a
@@ -104,7 +104,7 @@ all 18 alternative coefficients, for each of the 12 phases, both input
 parities and lengths 400/418 (even) and 401/419 (odd). It asserts
 full-next-pair-word agreement **if and only if** the table predicts it.
 
-    python3 calculation/decimal_frontier/lattice_kinks/code/classify_all_phase.py
+    python3 calculation/boundaries/periodic-lattice-centres/local-diagnostics/classify_all_phase.py
 
 The all-width conclusion follows from the carry-reset lemma, not an
 extrapolation from those finite test lengths. No repeated census, centre

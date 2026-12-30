@@ -5,6 +5,6 @@
 - All four evolving pairwords have the rooted period-8 / spatial-period-20 exterior, with >=1456 exact intact paired positions at every step (298,285,792 comparisons). Nonpalindrome witnessed by an odd coefficient within first 39.
 - Independent GNU GMP `n+reverse(n)` replay: all four seeds, 20,001 full states each, 29,121,456 periodic-prefix checks per seed; six D full-string FNV64 digests match the digit-vector engine. Corrupted phase negative control is rejected.
 - Label applies **only** to the finite steps and stated starting seeds. **UNDECIDED**: whether the nonlinear centre ever regenerates a glider or yields an infinite decimal certificate; no 196 claim and no Lean proof.
-- Reproduce: `bash calculation/new_structures/periodic/spatial-20-glider-scattering/run.sh` (C++17/GMP/Python3).
-- Sources, checker, control: `calculation/new_structures/periodic/spatial-20-glider-scattering/{w01_collision.cpp,w01_independent.cpp,verify_results.py,run.sh,expected.txt}`.
-- Detailed scope/limitations: [collision protected glider20000](../../../reports/periodic/spatial-20-gliders/collision-protected-glider20000.md).
+- Reproduce: `bash calculation/dynamics/collisions/three-body-glider-scattering/run.sh` (C++17/GMP/Python3).
+- Sources, checker, control: `calculation/dynamics/collisions/three-body-glider-scattering/{w01_collision.cpp,w01_independent.cpp,verify_results.py,run.sh,expected.txt}`.
+- Detailed scope/limitations: `reports/periodic/spatial-20-gliders/collision-protected-glider20000.md`.

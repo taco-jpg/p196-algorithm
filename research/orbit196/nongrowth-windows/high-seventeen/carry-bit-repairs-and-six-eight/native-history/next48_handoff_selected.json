@@ -1,0 +1,245 @@
+{
+  "schema": "p196-root370-next48-four-carry-same-budget-native-handoff-v1",
+  "status": "INDEPENDENT_SOURCE_PASS_NATIVE_CONTINUATION_PENDING",
+  "proposed_owner": 365,
+  "repository": "taco-jpg/p196-algorithm",
+  "research_parent_commit": "9a4c79f36403b5fa2892d1694caa7033519883fe",
+  "modules": [
+    {
+      "module": "P196.Direct196Nongrowth.OneFiveTwoNextPorts",
+      "source_path": "lean/P196/Direct196Nongrowth/OneFiveTwoNextPorts.lean",
+      "audit_path": "research/native_audits/OneFiveTwoNextPortsAudit.lean",
+      "source": {
+        "bytes": 9230,
+        "sha256": "466f61cd88e1f76fa6a4e2b31a626b9b1a28e29dbddd57744c60010c9eb10eec",
+        "git_blob": "9f0cba01575ee29947b75c005d390016bfb8c9e8",
+        "raw": "import P196.Foundations.LychrelDigitSums\n\n/-!\nSOURCE_ONLY_UNCOMPILED. Exact next ports for one-arm F15nine/ten and the following F15ten branch. Every reflected-after bit remains a named actual carry. Both theorems concern the SAME four nongrowing maps; no finite-data or extra palindrome guard premise.\n-/\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\nopen DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\nnamespace P196.Direct196Nongrowth.OneFiveTwoNextPorts\n\nprivate theorem back_bit (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) : backCarry q L i ≤ 1 :=\n  carry_bounded q L ha.2.2.1 (L - i) (Nat.sub_le _ _)\n\n\nprivate theorem nongrowing_balance (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hi : i < L) (hGrow : carry q L = 0) :\n    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L i) =\n      2 * q i + carry q i + backCarry q L (i + 1) := by\n  have he := next_column_no_overflow q L i hi ha.2.2.2.1 hGrow\n  have hind : L - 1 - i = L - (i + 1) := by omega\n  rw [hind] at he\n  exact he\n\n\nprivate theorem column_constraints (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hi : i<L) :\n    q i≤18 ∧ carry q i≤1 ∧ carry q (i+1)≤1 ∧\n    backCarry q L i≤1 ∧ backCarry q L (i+1)≤1 ∧\n    10*carry q (i+1)≤q i+carry q i ∧\n    q i+carry q i≤10*carry q (i+1)+9 ∧\n    10*backCarry q L i≤q i+backCarry q L (i+1) ∧\n    q i+backCarry q L (i+1)≤10*backCarry q L i+9 := by\n  have hBound := ha.2.2.1 i hi\n  have hLow := carry_bounded q L ha.2.2.1 i (by omega)\n  have hLowNext := carry_bounded q L ha.2.2.1 (i+1) (by omega)\n  have hBack := back_bit q L i ha\n  have hBackNext := back_bit q L (i+1) ha\n  have hLEq := column_equation q i\n  have hLBound := output_bounded q i\n  have hBEq := back_column_equation q L i ha.2.2.2.1 hi\n  have hBBound : backOutput q L i≤9 := output_bounded q (L-1-i)\n  omega\n\n\nprivate theorem narrow_ten_zero_ports\n    (c b f kn jn cn bn kb jb cb bb : Nat)\n    (_hKB : kb≤1) (_hJB : jb≤1) (_hCB : cb≤1) (_hBB : bb≤1)\n    (_hKMap : 10*(kn+1)=20+kb)\n    (_hJMap : c+10*jn=jb)\n    (_hCMap : b+10*cn=2*c+1+cb)\n    (_hBMap : f+10*bn=2*b+1+bb)\n    (_hF : f=9 ∨ f=10) :\n    c=1 ∧ b=4 ∧ kn=1 ∧ jn=0 ∧ cn=0 ∧ bn=0 ∧\n    kb=0 ∧ jb=1 ∧ cb=1 ∧ bb+9=f := by\n  rcases _hF with hNine | hTen <;> omega\n\nprivate theorem narrow_high_small_profiles\n    (k j c b f kn jn cn bn kb jb cb bb : Nat)\n    (_hK : k≤9 ∧ kb≤1 ∧ 10*kn≤k+1 ∧ k+1≤10*kn+9 ∧ k+kb≤9)\n    (_hJ : j≤18 ∧ jb≤1 ∧ 10*jn≤j ∧ j≤10*jn+9 ∧ 10≤j+jb ∧ j+jb≤19)\n    (_hC : c≤18 ∧ cb≤1 ∧ 10*cn≤c ∧ c≤10*cn+9 ∧ 10≤c+cb ∧ c+cb≤19)\n    (_hB : b≤18 ∧ bb≤1 ∧ 10*bn≤b ∧ b≤10*bn+9 ∧ 10≤b+bb ∧ b+bb≤19)\n    (_hKMap : j+10*kn=2*k+1+kb)\n    (_hJMap : c+10*(jn+1)=2*j+jb)\n    (_hCMap : b+10*(cn+1)=2*c+cb)\n    (_hBMap : f+10*(bn+1)=2*b+bb) :\n    f≤11 ∧\n    ((k=4 ∧ j=9 ∧ c=9 ∧ b=9 ∧ f=9) ∨\n     (k=6 ∧ j=14 ∧ c=9 ∧ b=9 ∧ f=9) ∨\n     (k=8 ∧ (j=17 ∨ j=18) ∧ 14≤c ∧ c≤17 ∧ 9≤b ∧ b≤15) ∨\n     (k=9 ∧ j=9 ∧ c=9 ∧ b=9 ∧ f=9)) := by\n  have hKnBits : kn=0 ∨ kn=1 := by omega\n  have hJnBits : jn=0 ∨ jn=1 := by omega\n  have hCnBits : cn=0 ∨ cn=1 := by omega\n  have hBnBits : bn=0 ∨ bn=1 := by omega\n  rcases hKnBits with hKnZero | hKnOne <;>\n    rcases hJnBits with hJnZero | hJnOne <;>\n    rcases hCnBits with hCnZero | hCnOne <;>\n    rcases hBnBits with hBnZero | hBnOne\n  all_goals\n    have hKCases : k=4 ∨ k=6 ∨ k=8 ∨ k=9 := by omega\n    rcases hKCases with hFour | hSix | hEight | hNine <;> omega\n\ntheorem ten_zero_nine_ten_ports\n    (k j c b f : Nat → Nat) (L i : Nat)\n    (hk : Admissible L k) (hj : Admissible L j) (hc : Admissible L c) (hb : Admissible L b)\n    (hi : i<L)\n    (hKNG : carry k L=0) (hJNG : carry j L=0)\n    (hCNG : carry c L=0) (hBNG : carry b L=0)\n    (hKJ : nextColumns k L i=j i) (hJC : nextColumns j L i=c i)\n    (hCB : nextColumns c L i=b i) (hBF : nextColumns b L i=f i)\n    (hKTen : k i=10) (hJZero : j i=0)\n    (hLow : carry k i=0 ∧ carry j i=0 ∧ carry c i=1 ∧ carry b i=1)\n    (hBack : backCarry k L i=1 ∧ backCarry j L i=0 ∧\n      backCarry c L i=0 ∧ backCarry b L i=0)\n    (hF : f i=9 ∨ f i=10) :\n    c i=1 ∧ b i=4 ∧\n    carry k (i+1)=1 ∧ carry j (i+1)=0 ∧ carry c (i+1)=0 ∧ carry b (i+1)=0 ∧\n    backCarry k L (i+1)=0 ∧ backCarry j L (i+1)=1 ∧ backCarry c L (i+1)=1 ∧\n    backCarry b L (i+1)+9=f i := by\n  have hKMap := nongrowing_balance k L i hk hi hKNG\n  rw [hKJ] at hKMap\n  have hJMap := nongrowing_balance j L i hj hi hJNG\n  rw [hJC] at hJMap\n  have hCMap := nongrowing_balance c L i hc hi hCNG\n  rw [hCB] at hCMap\n  have hBMap := nongrowing_balance b L i hb hi hBNG\n  rw [hBF] at hBMap\n  have hKN : 10*(carry k (i+1)+1)=20+backCarry k L (i+1) := by\n    simpa only [hKTen,hJZero,hLow.1,hBack.1,Nat.add_zero,Nat.zero_add] using hKMap\n  have hJN : c i+10*carry j (i+1)=backCarry j L (i+1) := by\n    simpa only [hJZero,hLow.2.1,hBack.2.1,Nat.add_zero,Nat.zero_add,Nat.mul_zero] using hJMap\n  have hCN : b i+10*carry c (i+1)=2*c i+1+backCarry c L (i+1) := by\n    simpa only [hLow.2.2.1,hBack.2.2.1,Nat.add_zero] using hCMap\n  have hBN : f i+10*carry b (i+1)=2*b i+1+backCarry b L (i+1) := by\n    simpa only [hLow.2.2.2,hBack.2.2.2,Nat.add_zero] using hBMap\n  exact narrow_ten_zero_ports (c i) (b i) (f i)\n    (carry k (i+1)) (carry j (i+1)) (carry c (i+1)) (carry b (i+1))\n    (backCarry k L (i+1)) (backCarry j L (i+1))\n    (backCarry c L (i+1)) (backCarry b L (i+1))\n    (back_bit k L (i+1) hk) (back_bit j L (i+1) hj)\n    (back_bit c L (i+1) hc) (back_bit b L (i+1) hb)\n    hKN hJN hCN hBN hF\n\ntheorem low_one_three_high_small_profiles\n    (k j c b f : Nat → Nat) (L i : Nat)\n    (hk : Admissible L k) (hj : Admissible L j) (hc : Admissible L c) (hb : Admissible L b)\n    (hi : i<L)\n    (hKNG : carry k L=0) (hJNG : carry j L=0)\n    (hCNG : carry c L=0) (hBNG : carry b L=0)\n    (hKJ : nextColumns k L i=j i) (hJC : nextColumns j L i=c i)\n    (hCB : nextColumns c L i=b i) (hBF : nextColumns b L i=f i)\n    (hKBound : k i≤9)\n    (hLow : carry k i=1 ∧ carry j i=0 ∧ carry c i=0 ∧ carry b i=0)\n    (hBack : backCarry k L i=0 ∧ backCarry j L i=1 ∧\n      backCarry c L i=1 ∧ backCarry b L i=1) :\n    f i≤11 ∧\n    ((k i=4 ∧ j i=9 ∧ c i=9 ∧ b i=9 ∧ f i=9) ∨\n     (k i=6 ∧ j i=14 ∧ c i=9 ∧ b i=9 ∧ f i=9) ∨\n     (k i=8 ∧ (j i=17 ∨ j i=18) ∧ 14≤c i ∧ c i≤17 ∧ 9≤b i ∧ b i≤15) ∨\n     (k i=9 ∧ j i=9 ∧ c i=9 ∧ b i=9 ∧ f i=9)) := by\n  have hK := column_constraints k L i hk hi\n  have hJ := column_constraints j L i hj hi\n  have hC := column_constraints c L i hc hi\n  have hB := column_constraints b L i hb hi\n  have hKMap := nongrowing_balance k L i hk hi hKNG\n  rw [hKJ] at hKMap\n  have hJMap := nongrowing_balance j L i hj hi hJNG\n  rw [hJC] at hJMap\n  have hCMap := nongrowing_balance c L i hc hi hCNG\n  rw [hCB] at hCMap\n  have hBMap := nongrowing_balance b L i hb hi hBNG\n  rw [hBF] at hBMap\n  have hKN : j i+10*carry k (i+1)=2*k i+1+backCarry k L (i+1) := by\n    simpa only [hLow.1,hBack.1,Nat.add_zero] using hKMap\n  have hJN : c i+10*(carry j (i+1)+1)=2*j i+backCarry j L (i+1) := by\n    simpa only [hLow.2.1,hBack.2.1,Nat.add_zero] using hJMap\n  have hCN : b i+10*(carry c (i+1)+1)=2*c i+backCarry c L (i+1) := by\n    simpa only [hLow.2.2.1,hBack.2.2.1,Nat.add_zero] using hCMap\n  have hBN : f i+10*(carry b (i+1)+1)=2*b i+backCarry b L (i+1) := by\n    simpa only [hLow.2.2.2,hBack.2.2.2,Nat.add_zero] using hBMap\n  apply narrow_high_small_profiles (k i) (j i) (c i) (b i) (f i)\n    (carry k (i+1)) (carry j (i+1)) (carry c (i+1)) (carry b (i+1))\n    (backCarry k L (i+1)) (backCarry j L (i+1))\n    (backCarry c L (i+1)) (backCarry b L (i+1))\n  · refine ⟨hKBound,hK.2.2.2.2.1,?_,?_,?_⟩\n    · simpa only [hLow.1] using hK.2.2.2.2.2.1\n    · simpa only [hLow.1] using hK.2.2.2.2.2.2.1\n    · simpa only [hBack.1,Nat.mul_zero,Nat.zero_add] using hK.2.2.2.2.2.2.2.2\n  · refine ⟨hJ.1,hJ.2.2.2.2.1,?_,?_,?_,?_⟩\n    · simpa only [hLow.2.1,Nat.add_zero] using hJ.2.2.2.2.2.1\n    · simpa only [hLow.2.1,Nat.add_zero] using hJ.2.2.2.2.2.2.1\n    · simpa only [hBack.2.1,Nat.mul_one] using hJ.2.2.2.2.2.2.2.1\n    · simpa only [hBack.2.1,Nat.mul_one] using hJ.2.2.2.2.2.2.2.2\n  · refine ⟨hC.1,hC.2.2.2.2.1,?_,?_,?_,?_⟩\n    · simpa only [hLow.2.2.1,Nat.add_zero] using hC.2.2.2.2.2.1\n    · simpa only [hLow.2.2.1,Nat.add_zero] using hC.2.2.2.2.2.2.1\n    · simpa only [hBack.2.2.1,Nat.mul_one] using hC.2.2.2.2.2.2.2.1\n    · simpa only [hBack.2.2.1,Nat.mul_one] using hC.2.2.2.2.2.2.2.2\n  · refine ⟨hB.1,hB.2.2.2.2.1,?_,?_,?_,?_⟩\n    · simpa only [hLow.2.2.2,Nat.add_zero] using hB.2.2.2.2.2.1\n    · simpa only [hLow.2.2.2,Nat.add_zero] using hB.2.2.2.2.2.2.1\n    · simpa only [hBack.2.2.2,Nat.mul_one] using hB.2.2.2.2.2.2.2.1\n    · simpa only [hBack.2.2.2,Nat.mul_one] using hB.2.2.2.2.2.2.2.2\n  · exact hKN\n  · exact hJN\n  · exact hCN\n  · exact hBN\n\n#print axioms ten_zero_nine_ten_ports\n#print axioms low_one_three_high_small_profiles\nend P196.Direct196Nongrowth.OneFiveTwoNextPorts\n"
+      },
+      "audit": {
+        "bytes": 2379,
+        "sha256": "5fe851081c28ad97c2bfbcacdcb186be461d7405bd42207c4af4bb5245927077",
+        "git_blob": "57269df0453b96df08c9a58639c01e2e53afc04a",
+        "raw": "import P196.Direct196Nongrowth.OneFiveTwoNextPorts\n\nset_option autoImplicit false\nopen DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\n\nexample\n    (k j c b f : Nat → Nat) (L i : Nat)\n    (hk : Admissible L k) (hj : Admissible L j) (hc : Admissible L c) (hb : Admissible L b)\n    (hi : i<L)\n    (hKNG : carry k L=0) (hJNG : carry j L=0)\n    (hCNG : carry c L=0) (hBNG : carry b L=0)\n    (hKJ : nextColumns k L i=j i) (hJC : nextColumns j L i=c i)\n    (hCB : nextColumns c L i=b i) (hBF : nextColumns b L i=f i)\n    (hKTen : k i=10) (hJZero : j i=0)\n    (hLow : carry k i=0 ∧ carry j i=0 ∧ carry c i=1 ∧ carry b i=1)\n    (hBack : backCarry k L i=1 ∧ backCarry j L i=0 ∧\n      backCarry c L i=0 ∧ backCarry b L i=0)\n    (hF : f i=9 ∨ f i=10)  : c i=1 ∧ b i=4 ∧\n    carry k (i+1)=1 ∧ carry j (i+1)=0 ∧ carry c (i+1)=0 ∧ carry b (i+1)=0 ∧\n    backCarry k L (i+1)=0 ∧ backCarry j L (i+1)=1 ∧ backCarry c L (i+1)=1 ∧\n    backCarry b L (i+1)+9=f i := by\n  exact P196.Direct196Nongrowth.OneFiveTwoNextPorts.ten_zero_nine_ten_ports k j c b f L i hk hj hc hb hi hKNG hJNG hCNG hBNG hKJ hJC hCB hBF hKTen hJZero hLow hBack hF\n\n#print axioms P196.Direct196Nongrowth.OneFiveTwoNextPorts.ten_zero_nine_ten_ports\n\nexample\n    (k j c b f : Nat → Nat) (L i : Nat)\n    (hk : Admissible L k) (hj : Admissible L j) (hc : Admissible L c) (hb : Admissible L b)\n    (hi : i<L)\n    (hKNG : carry k L=0) (hJNG : carry j L=0)\n    (hCNG : carry c L=0) (hBNG : carry b L=0)\n    (hKJ : nextColumns k L i=j i) (hJC : nextColumns j L i=c i)\n    (hCB : nextColumns c L i=b i) (hBF : nextColumns b L i=f i)\n    (hKBound : k i≤9)\n    (hLow : carry k i=1 ∧ carry j i=0 ∧ carry c i=0 ∧ carry b i=0)\n    (hBack : backCarry k L i=0 ∧ backCarry j L i=1 ∧\n      backCarry c L i=1 ∧ backCarry b L i=1)  : f i≤11 ∧\n    ((k i=4 ∧ j i=9 ∧ c i=9 ∧ b i=9 ∧ f i=9) ∨\n     (k i=6 ∧ j i=14 ∧ c i=9 ∧ b i=9 ∧ f i=9) ∨\n     (k i=8 ∧ (j i=17 ∨ j i=18) ∧ 14≤c i ∧ c i≤17 ∧ 9≤b i ∧ b i≤15) ∨\n     (k i=9 ∧ j i=9 ∧ c i=9 ∧ b i=9 ∧ f i=9)) := by\n  exact P196.Direct196Nongrowth.OneFiveTwoNextPorts.low_one_three_high_small_profiles k j c b f L i hk hj hc hb hi hKNG hJNG hCNG hBNG hKJ hJC hCB hBF hKBound hLow hBack\n\n#print axioms P196.Direct196Nongrowth.OneFiveTwoNextPorts.low_one_three_high_small_profiles\n"
+      },
+      "endpoints": [
+        {
+          "name": "ten_zero_nine_ten_ports",
+          "arguments": [
+            "k",
+            "j",
+            "c",
+            "b",
+            "f",
+            "L",
+            "i",
+            "hk",
+            "hj",
+            "hc",
+            "hb",
+            "hi",
+            "hKNG",
+            "hJNG",
+            "hCNG",
+            "hBNG",
+            "hKJ",
+            "hJC",
+            "hCB",
+            "hBF",
+            "hKTen",
+            "hJZero",
+            "hLow",
+            "hBack",
+            "hF"
+          ],
+          "arity": 25,
+          "header": "theorem ten_zero_nine_ten_ports\n    (k j c b f : Nat → Nat) (L i : Nat)\n    (hk : Admissible L k) (hj : Admissible L j) (hc : Admissible L c) (hb : Admissible L b)\n    (hi : i<L)\n    (hKNG : carry k L=0) (hJNG : carry j L=0)\n    (hCNG : carry c L=0) (hBNG : carry b L=0)\n    (hKJ : nextColumns k L i=j i) (hJC : nextColumns j L i=c i)\n    (hCB : nextColumns c L i=b i) (hBF : nextColumns b L i=f i)\n    (hKTen : k i=10) (hJZero : j i=0)\n    (hLow : carry k i=0 ∧ carry j i=0 ∧ carry c i=1 ∧ carry b i=1)\n    (hBack : backCarry k L i=1 ∧ backCarry j L i=0 ∧\n      backCarry c L i=0 ∧ backCarry b L i=0)\n    (hF : f i=9 ∨ f i=10) :\n    c i=1 ∧ b i=4 ∧\n    carry k (i+1)=1 ∧ carry j (i+1)=0 ∧ carry c (i+1)=0 ∧ carry b (i+1)=0 ∧\n    backCarry k L (i+1)=0 ∧ backCarry j L (i+1)=1 ∧ backCarry c L (i+1)=1 ∧\n    backCarry b L (i+1)+9=f i ",
+          "binder_groups": [
+            "(k j c b f : Nat → Nat)",
+            "(L i : Nat)",
+            "(hk : Admissible L k)",
+            "(hj : Admissible L j)",
+            "(hc : Admissible L c)",
+            "(hb : Admissible L b)",
+            "(hi : i<L)",
+            "(hKNG : carry k L=0)",
+            "(hJNG : carry j L=0)",
+            "(hCNG : carry c L=0)",
+            "(hBNG : carry b L=0)",
+            "(hKJ : nextColumns k L i=j i)",
+            "(hJC : nextColumns j L i=c i)",
+            "(hCB : nextColumns c L i=b i)",
+            "(hBF : nextColumns b L i=f i)",
+            "(hKTen : k i=10)",
+            "(hJZero : j i=0)",
+            "(hLow : carry k i=0 ∧ carry j i=0 ∧ carry c i=1 ∧ carry b i=1)",
+            "(hBack : backCarry k L i=1 ∧ backCarry j L i=0 ∧\n      backCarry c L i=0 ∧ backCarry b L i=0)",
+            "(hF : f i=9 ∨ f i=10)"
+          ],
+          "return_type": "c i=1 ∧ b i=4 ∧\n    carry k (i+1)=1 ∧ carry j (i+1)=0 ∧ carry c (i+1)=0 ∧ carry b (i+1)=0 ∧\n    backCarry k L (i+1)=0 ∧ backCarry j L (i+1)=1 ∧ backCarry c L (i+1)=1 ∧\n    backCarry b L (i+1)+9=f i"
+        },
+        {
+          "name": "low_one_three_high_small_profiles",
+          "arguments": [
+            "k",
+            "j",
+            "c",
+            "b",
+            "f",
+            "L",
+            "i",
+            "hk",
+            "hj",
+            "hc",
+            "hb",
+            "hi",
+            "hKNG",
+            "hJNG",
+            "hCNG",
+            "hBNG",
+            "hKJ",
+            "hJC",
+            "hCB",
+            "hBF",
+            "hKBound",
+            "hLow",
+            "hBack"
+          ],
+          "arity": 23,
+          "header": "theorem low_one_three_high_small_profiles\n    (k j c b f : Nat → Nat) (L i : Nat)\n    (hk : Admissible L k) (hj : Admissible L j) (hc : Admissible L c) (hb : Admissible L b)\n    (hi : i<L)\n    (hKNG : carry k L=0) (hJNG : carry j L=0)\n    (hCNG : carry c L=0) (hBNG : carry b L=0)\n    (hKJ : nextColumns k L i=j i) (hJC : nextColumns j L i=c i)\n    (hCB : nextColumns c L i=b i) (hBF : nextColumns b L i=f i)\n    (hKBound : k i≤9)\n    (hLow : carry k i=1 ∧ carry j i=0 ∧ carry c i=0 ∧ carry b i=0)\n    (hBack : backCarry k L i=0 ∧ backCarry j L i=1 ∧\n      backCarry c L i=1 ∧ backCarry b L i=1) :\n    f i≤11 ∧\n    ((k i=4 ∧ j i=9 ∧ c i=9 ∧ b i=9 ∧ f i=9) ∨\n     (k i=6 ∧ j i=14 ∧ c i=9 ∧ b i=9 ∧ f i=9) ∨\n     (k i=8 ∧ (j i=17 ∨ j i=18) ∧ 14≤c i ∧ c i≤17 ∧ 9≤b i ∧ b i≤15) ∨\n     (k i=9 ∧ j i=9 ∧ c i=9 ∧ b i=9 ∧ f i=9)) ",
+          "binder_groups": [
+            "(k j c b f : Nat → Nat)",
+            "(L i : Nat)",
+            "(hk : Admissible L k)",
+            "(hj : Admissible L j)",
+            "(hc : Admissible L c)",
+            "(hb : Admissible L b)",
+            "(hi : i<L)",
+            "(hKNG : carry k L=0)",
+            "(hJNG : carry j L=0)",
+            "(hCNG : carry c L=0)",
+            "(hBNG : carry b L=0)",
+            "(hKJ : nextColumns k L i=j i)",
+            "(hJC : nextColumns j L i=c i)",
+            "(hCB : nextColumns c L i=b i)",
+            "(hBF : nextColumns b L i=f i)",
+            "(hKBound : k i≤9)",
+            "(hLow : carry k i=1 ∧ carry j i=0 ∧ carry c i=0 ∧ carry b i=0)",
+            "(hBack : backCarry k L i=0 ∧ backCarry j L i=1 ∧\n      backCarry c L i=1 ∧ backCarry b L i=1)"
+          ],
+          "return_type": "f i≤11 ∧\n    ((k i=4 ∧ j i=9 ∧ c i=9 ∧ b i=9 ∧ f i=9) ∨\n     (k i=6 ∧ j i=14 ∧ c i=9 ∧ b i=9 ∧ f i=9) ∨\n     (k i=8 ∧ (j i=17 ∨ j i=18) ∧ 14≤c i ∧ c i≤17 ∧ 9≤b i ∧ b i≤15) ∨\n     (k i=9 ∧ j i=9 ∧ c i=9 ∧ b i=9 ∧ f i=9))"
+        }
+      ],
+      "author_reproduction": {
+        "bytes": 4840,
+        "sha256": "ad2a5ad14a862ef38a3c87e58289dc043073b515c7d978bb12d420b836731d83",
+        "git_blob": "365a6fa4dcd82d57cc65449cff3660499209151a"
+      },
+      "independent_reproduction": {
+        "bytes": 6079,
+        "sha256": "600af32b78f016e7819ffefdc685ed96d6d74e9adee2ea57e5b86e814bdb251b",
+        "git_blob": "ef136c71469d5e0ce11c34df39c0caa89a773bd8"
+      },
+      "independent": {
+        "checks": 1395,
+        "findings": 18,
+        "public_endpoints": 2,
+        "explicit_arguments": 48,
+        "new_scalar_helpers": 2,
+        "old_private_declarations_reused": 3,
+        "complete_calls": 20,
+        "projection_uses": 68,
+        "simpa_steps": 23,
+        "universal_implications": 11,
+        "counterexample_clauses": 948,
+        "whole_reports_identical": true
+      },
+      "old_source_review_reused": {
+        "reproduction": "15045201ae6cc11a0b7a75c1fda0223d46756d73",
+        "report": "af7ccd35563b9d0beaab4df884ecbd7533b8ac6f",
+        "counts": "620+16",
+        "execution": "NOT_REPLAYED"
+      },
+      "source_native_attempts": 0,
+      "accepted_dependency_recompiles": 0
+    }
+  ],
+  "context": [
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "selected_source": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "accepted_object": "63f80c5d3211e3835241337b7622593246519fb3",
+      "copy_authority": "13e2d761d4eebec5942198e0fe67983e635ff06e"
+    }
+  ],
+  "scope": {
+    "fresh_modules": 1,
+    "public_endpoints": 2,
+    "explicit_arguments": 48,
+    "accepted_dependency_recompiles": 0,
+    "compile_same_object_replay_literal_import_audit": true
+  },
+  "reviews": {
+    "author": {
+      "checks": 35,
+      "report": {
+        "bytes": 3848,
+        "sha256": "5cba9ff6bf4d424d3c4ed670eb0292124e65c0e775e830740ecf974d20e354ec",
+        "git_blob": "8fa11437a57afaa68caea22caa6e9bc15b4d56f2"
+      },
+      "reproduction": {
+        "bytes": 3124,
+        "sha256": "83048a3f242a9a9b565cc10ca23e3f2d581c60214df3fe9ceb8f19ec8c4766be",
+        "git_blob": "c1405b3668489fc983b3ef2f01d9e4ca8098df8c"
+      }
+    },
+    "independent": {
+      "checks": 153,
+      "findings": 10,
+      "reproduction": {
+        "bytes": 4400,
+        "sha256": "360c2f2c715899ac8ec02d3980d812751508d00881133c6397bc32d9916e5523",
+        "git_blob": "aa6588aaf7dc47fe9ed68e91408a672313b88bbb"
+      },
+      "report": {
+        "bytes": 111239,
+        "sha256": "e7471d906c204a61090e2f44fccb6c517271843ccd6ba81bb588fec476561791",
+        "git_blob": "2f806d6034b27edccdb157165e149de703605b0f"
+      }
+    },
+    "old_semantic_review_reused": [
+      1395,
+      18
+    ]
+  },
+  "delta": {
+    "bytes": 1448,
+    "sha256": "b5cb446a1e6714747e32ab43430e1add41bb3df50e20c65441423842efb9aae3",
+    "git_blob": "86edf7fda218cc576867720f8233f9d18b1bb19d"
+  },
+  "complete_source_reproduction": {
+    "bytes": 3124,
+    "sha256": "83048a3f242a9a9b565cc10ca23e3f2d581c60214df3fe9ceb8f19ec8c4766be",
+    "git_blob": "c1405b3668489fc983b3ef2f01d9e4ca8098df8c"
+  },
+  "predecessor_failed_result": {
+    "bytes": 8220,
+    "sha256": "3f00cc7673c206ba5f630ffc8952e4ff2d2456c6db787122711eb89168a795b7",
+    "git_blob": "61221de5f16f091c2471aed2437a68fd22fffd0d"
+  },
+  "resource_proposal": {
+    "same_scope_continuation": true,
+    "scope_task": "p196-manager365-r370-nextports48-native",
+    "active_seconds_total": 180,
+    "cleanup_seconds_total": 5,
+    "charged_active_before": 30.15292293300081,
+    "charged_cleanup_before": 0.00042352699892944656,
+    "remaining_active": 149.8470770669992,
+    "remaining_cleanup": 4.999576473001071,
+    "total_active": 180,
+    "total_cleanup": 5,
+    "no_reset": true
+  },
+  "statement": "Only private proof case decomposition changed; all full25/23 headers, public declarations, audit and all other private bodies are literal. Exactly16 carry assignments cover existing Nat bounds. Whole predecessor module remains rejected; no partial theorem promotion.",
+  "native_bindings": null,
+  "P196": "UNDECIDED"
+}

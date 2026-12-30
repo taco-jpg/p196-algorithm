@@ -1,6 +1,6 @@
 # Overflow-phase complete bulk defect transfer for the decimal p12/m9 lattice
 
-**PAPER PROOF.** This proves an all-bulk-width **one-step** finite-support classification for the three `gam=1` temporal phases `t=0,4,8` of the published base-10, p=12, m=9 absorbing lattice (`data/lat_p12m9.txt`). It is the overflow counterpart of `Agent5P12BulkCollisionTransfer`, which settled the nine `gam=0` phases. It neither constructs nor excludes a centre orbit or a decimal Lychrel certificate.
+**PAPER PROOF.** This proves an all-bulk-width **one-step** finite-support classification for the three `gam=1` temporal phases `t=0,4,8` of the published base-10, p=12, m=9 absorbing lattice (`data/lat_p12m9.txt`). It is the overflow counterpart of [`Agent5P12BulkCollisionTransfer`](p12-bulk-collision-transfer.md), which settled the nine `gam=0` phases. It neither constructs nor excludes a centre orbit or a decimal Lychrel certificate.
 
 ## Exact carry-transfer identity
 
@@ -33,7 +33,7 @@ A finite bulk-supported defect means the first changed symmetric site and all la
 | t=4 | 4 | 0,1,2,3,5,6,7,8 |
 | t=8 | 1 | 0,2,3,4,5,6,7,8 |
 
-Every positive start has a shortest accepting path of length **two**; only its first site is changed and its second selected coefficient equals the baseline. This recovers all 24 previously published one-site invisible substitutions from `Agent5P12AllPhaseKernel` as **controls**. The new all-width conclusion is the impossibility of *any finite collection of bulk-supported differences* beginning at residues (0,7), (4,4), or (8,1), even though more complicated multi-site replacements were allowed without a width cap.
+Every positive start has a shortest accepting path of length **two**; only its first site is changed and its second selected coefficient equals the baseline. This recovers all 24 previously published one-site invisible substitutions from [`Agent5P12AllPhaseKernel`](p12-all-phase-kernel.md) as **controls**. The new all-width conclusion is the impossibility of *any finite collection of bulk-supported differences* beginning at residues (0,7), (4,4), or (8,1), even though more complicated multi-site replacements were allowed without a width cap.
 
 The complete positive motifs for phase t=0 are the two-step selected coefficient sequences `(r:x_i,x_(i+1))`:
 
@@ -49,7 +49,7 @@ At t=4 and t=8 these motifs translate cyclically by three lattice positions per 
 Run from the repository root:
 
 ```
-python3 calculation/decimal_frontier/lattice_kinks/code/k2_overflow_transfer.py
+python3 calculation/boundaries/period12-two-sided-transfer/k2_overflow_transfer.py
 ```
 
 `k2_overflow_transfer.py` imports the sibling `k2_gate_extension.py` (already on main), reads the checked-in lattice data, and executes an uncapped complete BFS for all three phases and all nine spatial residues. It checks every one-step arithmetic edge, verifies periodic row/carry identities at lengths 400,401,418,419,490,491, and independently constructs realizable canonical decimal digits for every positive motif at lengths 200,201,210,211,400,401,418,419,700,701,1800,1801 with multiple spatial translations. Full next pairword equality is checked three ways: the coefficient normalizer with the *actual overflow digit*, independent schoolbook digit-list reverse-and-add, and separate Python big-integer conversion plus reverse-and-add at selected lengths 200,400,701,1800. All checks pass. For excluded starts the BFS exhausts all reachable states (one explored nonreturn state at each excluded residue) without any cap or timeout.

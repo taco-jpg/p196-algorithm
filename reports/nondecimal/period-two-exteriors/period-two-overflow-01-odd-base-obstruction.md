@@ -74,7 +74,7 @@ itself is not accepting. This proves the stated all-width obstruction.
 
 ## Computational controls
 
-`calculation/decimal_frontier/lattice_formats/code/period2_overflow01_odd_check.py`
+`calculation/periodic/clock01-root-families/g01_odd_check.py`
 independently enumerates every reachable cut state for odd bases
 `3,5,...,301`, checks the one-carry invariant for every outgoing edge
 from `L=01/10` for odd bases `3..51`, and reproduces the positive

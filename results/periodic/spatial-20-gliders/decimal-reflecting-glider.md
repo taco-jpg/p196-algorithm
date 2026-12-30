@@ -7,7 +7,7 @@ The prescribed period-8 rooted exterior and maximal periodic spatial bulk match 
 **Reflection:** for q=1,2,3,5,8,12 the front relative to t0 is 0,+1,0,+1,-7 at t=88,176,264,352,440.
 Each tested small seed first breaks at `88q+412`, column 38, a positive +408 steps over the bare-seam family.
 The SAME q224 integer loses this exterior at time **20,124**, column 38, not a claimed palindrome.
-Reproduce `sh calculation/new_structures/automata/regular-centre-preimages/glider_reflect_run.sh` (requires g++/GMP development libs).
-Code/checkers/data: `calculation/new_structures/automata/regular-centre-preimages/glider_reflect_{replay.cpp,independent.py,run.sh,data.json}`.
-Detailed report: [decimal reflecting glider](../../../reports/periodic/spatial-20-gliders/decimal-reflecting-glider.md).
+Reproduce `sh calculation/automata/regular-centres/preimages-and-travelling-defects/glider_reflect_run.sh` (requires g++/GMP development libs).
+Code/checkers/data: `calculation/automata/regular-centres/preimages-and-travelling-defects/glider_reflect_{replay.cpp,independent.py,run.sh,data.json}`.
+Detailed report: `reports/periodic/spatial-20-gliders/decimal-reflecting-glider.md`.
 This is not a base-10 Lychrel certificate, 196 result, all-q theorem, or LEAN-VERIFIED proof.

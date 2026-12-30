@@ -4,7 +4,7 @@
 
 ## Exact antipodal carry identities
 
-The local digit/carry complement identity is already stated in [parity preserving complement return obstruction](../../boundaries/complement-compatibility/parity-preserving-complement-return-obstruction.md). The contribution here is the explicit bulk-spin corollary combined with a **new rooted two-band decimal orbit** and an independent long replay. The previously excluded globally aligned complement-twisted centre return is not used: only the interior V band is complemented.
+The local digit/carry complement identity is already stated in `reports/boundaries/complement-compatibility/parity-preserving-complement-return-obstruction.md`. The contribution here is the explicit bulk-spin corollary combined with a **new rooted two-band decimal orbit** and an independent long replay. The previously excluded globally aligned complement-twisted centre return is not used: only the interior V band is complemented.
 
 In base b, write `J(x)=2(b-1)-x` for pair coefficients `0<=x<=2b-2`. If `x+c=bq+d`, with carry `c,q in {0,1}` and digit `0<=d<b`, then
 
@@ -34,7 +34,7 @@ Let `W_t` and `V_t` be obtained from the original `W,V` by `T_(1-t mod 2)` (both
 
 The code draws 9,600 random bulk cases over spatial lengths 1..32, checks 9,592 absorbing cases and skips 8 all-9 neutral cases, checks both 8-phase bulk returns, and independently replays each step with (1) manual digit-array decimal addition and (2) GMP `mpz_class` arithmetic and string reversal, comparing *every digit* and the complete pairword at every step, then checking the two protected full-period windows and palindrome exclusion. The production command is
 
-    g++ -O3 -std=c++17 calculation/new_structures/bands/mixed-band-interfaces/complement-twist/twist.cpp -lgmpxx -lgmp -o /tmp/x06twist
+    g++ -O3 -std=c++17 calculation/bands/multiple/nine-complement-twist/twist.cpp -lgmpxx -lgmp -o /tmp/x06twist
     /tmp/x06twist 500 20000
 
 ## Limits and search direction

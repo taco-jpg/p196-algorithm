@@ -1,6 +1,6 @@
 # Periodic-lattice absorbing-band certificates and a base-9 Lychrel number
 
-Lean result: `lean/P196/LatticeBand/` (registry entry `LatticeBand`). Main endpoints:
+Lean result: `lean/P196/Bands/Lattice/` (registry entry `LatticeBand`). Main endpoints:
 
 ```lean
 theorem LatticeBand.Base9.exists_lychrel9  : ∃ n, Agent120.Neutral.Lychrel 9 n
@@ -30,7 +30,7 @@ A cycle of edges `⟨B, W, ρ, B2, W2⟩` is checked by the Boolean `lcycleOK` (
 
 ## Base 9 instance
 
-Data: `calculation/decimal_frontier/lattice_formats/cert_b9_rec0.json` and `cert_b9_rec1.json`
+Data: `calculation/periodic/lattice-formats/cert_b9_rec0.json` and `cert_b9_rec1.json`
 (10 edges each, `|W| = 4`, `|B| = 61`, overflow word `1100011000`).
 
 | file | start phase ρ0 | phases along the cycle | seed band length |
@@ -51,7 +51,7 @@ checker rejects the same data with a wrong start phase. A corrupted digit in `W3
 
 ## Search in other bases (COMPUTED, not Lean)
 
-Tool: `calculation/decimal_frontier/lattice_formats/code/bauto3.cpp` (position automaton, state cap 3,000,000), then
+Tool: `calculation/periodic/lattice-search/position-automata/bauto3.cpp` (position automaton, state cap 3,000,000), then
 `replay_sym.py` (big-integer replay) for each SCC with `m | S` and a palindromic lattice word.
 
 - Controls reproduced: base 9 `g=1100011000` gives `m = 4`, `|B| = 61`; base 13 `g=1010010000` gives `|B| = 75, 55`.

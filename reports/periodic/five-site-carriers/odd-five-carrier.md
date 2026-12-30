@@ -36,7 +36,7 @@ Every row has an odd coefficient, every row avoids the carry-exception coefficie
 
 ## Concrete decimal integer and full checker
 
-Use previously published `B0` (39 coefficients) and `W0` (20 coefficients) from `calculation/new_structures/bands/guarded-shell-pumping/phase.json` (also explicitly included in `replay.cpp`, so the program can run without a data loader). Set `q=300, k=4200`, `L=B0 ++ W0^q`, and:
+Use previously published `B0` (39 coefficients) and `W0` (20 coefficients) from `calculation/bands/periodic/period8-quotient-shield-pumping/phase.json` (also explicitly included in `replay.cpp`, so the program can run without a data loader). Set `q=300, k=4200`, `L=B0 ++ W0^q`, and:
 
 ```
 P0 = L ++ V0^(2*k) ++ reverse(L).
@@ -53,7 +53,7 @@ P_t[j] = V_(t mod 40)[(j-idx) mod 5]  for EVERY j in I_t.
 
 The checker tests this entire interval, not a sampled coefficient, at all 20,001 time points. It independently checks the **entire actual pairword** `pairs(d_t)=P_t` for every `t`, separately advances the pairword via carry normalization, advances ordinary decimal digits via grade-school addition, and advances an arbitrary-precision integer with independent base-10^9 limb operations (including reversed-decimal conversion). At every time, the integer's canonical decimal representation must match the digit-array engine exactly; every overflow bit must match `101010...`; no digit word may be palindromic. The periodic island is therefore a *real integer* phenomenon rather than a formal-only spacetime row.
 
-Reproduction: `sh calculation/new_structures/periodic/five-site-adaptive-carriers/run.sh` (Python random whole-number checks, short run and 20,000-step main run). The run uses standard Python and C++17. A separately compiled `-DW30_GMP` flag additionally tests short integer traces against GMP; `W30_GMP=1 sh calculation/new_structures/periodic/five-site-adaptive-carriers/run.sh` activates it. An earlier full-size GMP replay agreed through step 13,000 but was intentionally replaced by the faster independent limb implementation for the complete run.
+Reproduction: `sh calculation/automata/carry-fibres/five-site-mirror-carriers/run.sh` (Python random whole-number checks, short run and 20,000-step main run). The run uses standard Python and C++17. A separately compiled `-DW30_GMP` flag additionally tests short integer traces against GMP; `W30_GMP=1 sh calculation/automata/carry-fibres/five-site-mirror-carriers/run.sh` activates it. An earlier full-size GMP replay agreed through step 13,000 but was intentionally replaced by the faster independent limb implementation for the complete run.
 
 Observed length increases from 54,078 to 64,078 with exactly 10,000 one-bit overflows; protected-interval length decreases from 41,996 to 1,996; the final protected odd-coefficient count is 1,596. Full-digit FNV64 checkpoints are in `checkpoints.json` and agree with the executable run (FNV hashes are identifiers, not formal proofs). The local affine equations also pass 319,820 independent eligible site checks across 20,000 seeded random canonical decimal integers; both overflow branches are covered. A modified local predicted coefficient fails the checker by construction.
 

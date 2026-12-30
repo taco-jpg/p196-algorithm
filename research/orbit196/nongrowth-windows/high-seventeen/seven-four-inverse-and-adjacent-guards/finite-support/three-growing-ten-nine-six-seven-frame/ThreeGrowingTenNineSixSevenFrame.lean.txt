@@ -1,0 +1,377 @@
+import P196.Direct196Nongrowth.ThreeGrowingTenNineFollowingGuard
+import P196.Direct196Nongrowth.SeventeenEighteenAfterNineGuard
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+namespace P196.Direct196Nongrowth.ThreeGrowingTenNineSixSevenFrame
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization
+open Direct196Nongrowth
+
+private theorem back_bit (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) : backCarry q L i ≤ 1 :=
+  carry_bounded q L ha.2.2.1 (L - i) (Nat.sub_le _ _)
+
+private theorem growing_balance (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi0 : 0 < i) (hi : i < L)
+    (hGrow : carry q L = 1) :
+    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L (i - 1)) =
+      q i + q (i - 1) + carry q i + backCarry q L i := by
+  have he := next_column_overflow_interior q L i hi0 hi ha.2.2.2.1 hGrow
+  have hind : L - i + 1 = L - (i - 1) := by omega
+  rw [hind] at he
+  exact he
+
+private theorem nongrowing_balance (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hGrow : carry q L = 0) :
+    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L i) =
+      2 * q i + carry q i + backCarry q L (i + 1) := by
+  have he := next_column_no_overflow q L i hi ha.2.2.2.1 hGrow
+  have hind : L - 1 - i = L - (i + 1) := by omega
+  rw [hind] at he
+  exact he
+
+private theorem column_constraints (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i<L) :
+    q i≤18 ∧ carry q i≤1 ∧ carry q (i+1)≤1 ∧
+    backCarry q L i≤1 ∧ backCarry q L (i+1)≤1 ∧
+    10*carry q (i+1)≤q i+carry q i ∧
+    q i+carry q i≤10*carry q (i+1)+9 ∧
+    10*backCarry q L i≤q i+backCarry q L (i+1) ∧
+    q i+backCarry q L (i+1)≤10*backCarry q L i+9 := by
+  have hBound := ha.2.2.1 i hi
+  have hLow := carry_bounded q L ha.2.2.1 i (by omega)
+  have hLowNext := carry_bounded q L ha.2.2.1 (i+1) (by omega)
+  have hBack := back_bit q L i ha
+  have hBackNext := back_bit q L (i+1) ha
+  have hLEq := column_equation q i
+  have hLBound := output_bounded q i
+  have hBEq := back_column_equation q L i ha.2.2.2.1 hi
+  have hBBound : backOutput q L i≤9 := output_bounded q (L-1-i)
+  omega
+
+theorem three_growing_ten_nine_six_seven_guarded_frame
+    (f a e d u r q s v : Nat → Nat) (N i : Nat)
+    (hf : Admissible N f) (ha : Admissible (N+1) a)
+    (he : Admissible (N+2) e) (hd : Admissible (N+3) d)
+    (hu : Admissible (N+3) u) (hr : Admissible (N+3) r)
+    (hq : Admissible (N+3) q)
+    (hs : Admissible (N+4) s) (hv : Admissible (N+4) v)
+    (hRoom : 0<i ∧ i+2<N)
+    (hFGrow : carry f N=1) (hAGrow : carry a (N+1)=1)
+    (hEGrow : carry e (N+2)=1)
+    (hDNG : carry d (N+3)=0) (hUNG : carry u (N+3)=0)
+    (hRNG : carry r (N+3)=0) (hQGrow : carry q (N+3)=1)
+    (hSNG : carry s (N+4)=0)
+    (hFA : nextColumns f N (i+1)=a (i+1) ∧
+      nextColumns f N (i+2)=a (i+2))
+    (hAE : nextColumns a (N+1) (i+1)=e (i+1) ∧
+      nextColumns a (N+1) (i+2)=e (i+2))
+    (hED : nextColumns e (N+2) (i+1)=d (i+1) ∧
+      nextColumns e (N+2) (i+2)=d (i+2))
+    (hDU : nextColumns d (N+3) i=u i ∧
+      nextColumns d (N+3) (i+1)=u (i+1) ∧
+      nextColumns d (N+3) (i+2)=u (i+2))
+    (hUR : nextColumns u (N+3) i=r i ∧
+      nextColumns u (N+3) (i+1)=r (i+1) ∧
+      nextColumns u (N+3) (i+2)=r (i+2))
+    (hRQ : nextColumns r (N+3) i=q i ∧
+      nextColumns r (N+3) (i+1)=q (i+1) ∧
+      nextColumns r (N+3) (i+2)=q (i+2))
+    (hQS : nextColumns q (N+3) i=s i ∧
+      nextColumns q (N+3) (i+1)=s (i+1) ∧
+      nextColumns q (N+3) (i+2)=s (i+2))
+    (hSV : nextColumns s (N+4) i=v i ∧
+      nextColumns s (N+4) (i+1)=v (i+1) ∧
+      nextColumns s (N+4) (i+2)=v (i+2))
+    (hCurrent : f i=10 ∧ a i=9 ∧ e i=18 ∧ d i=12)
+    (hLow : carry a i=0 ∧ carry d i=0 ∧ carry u i=1 ∧ carry r i=1)
+    (hABack : backCarry a (N+1) i=0)
+    (hPreviousQ : q (i-1)=0)
+    (hNextF : f (i+1)=9)
+    (hFChoice : f (i+2)=6 ∨ f (i+2)=7)
+    (hGuards : s i≠3 ∧
+      (s (i+1)%5=0 ∨
+      (s (i+1)%5=1 ∧ 2*(carry s (i+1)+backCarry s (N+4) (i+2))+
+        (carry v (i+1)+backCarry v (N+4) (i+2))≤5) ∨
+      (s (i+1)%5=2 ∧ carry s (i+1)+backCarry s (N+4) (i+2)=0 ∧
+        carry v (i+1)+backCarry v (N+4) (i+2)≤1) ∨
+      (s (i+1)%5=4 ∧
+        (carry s (i+1)+backCarry s (N+4) (i+2)=2 ∨
+          (carry s (i+1)+backCarry s (N+4) (i+2)=1 ∧
+            1≤carry v (i+1)+backCarry v (N+4) (i+2))))) ∧
+      (s (i+2)%5=0 ∨
+      (s (i+2)%5=1 ∧ 2*(carry s (i+2)+backCarry s (N+4) (i+3))+
+        (carry v (i+2)+backCarry v (N+4) (i+3))≤5) ∨
+      (s (i+2)%5=2 ∧ carry s (i+2)+backCarry s (N+4) (i+3)=0 ∧
+        carry v (i+2)+backCarry v (N+4) (i+3)≤1) ∨
+      (s (i+2)%5=4 ∧
+        (carry s (i+2)+backCarry s (N+4) (i+3)=2 ∨
+          (carry s (i+2)+backCarry s (N+4) (i+3)=1 ∧
+            1≤carry v (i+2)+backCarry v (N+4) (i+3)))))) :
+    (backCarry f N (i+1)=0 ∧ backCarry f N (i+2)=0 ∧
+    (i+2<N → f (i+2)≤9)) ∧
+    [a (i+1),e (i+1),d (i+1),u (i+1),r (i+1),q (i+1),s (i+1),v (i+1)]=
+      [0,9,8,18,17,16,9,9] ∧
+    (a (i+2)=f (i+2)+10 ∧ e (i+2)=f (i+2)+1 ∧ d (i+2)=f (i+2)+11) ∧
+    [carry f (i+3),carry a (i+3),carry e (i+3),carry d (i+3),carry u (i+3)]=[0,1,0,1,1] ∧
+    [backCarry f N (i+2),backCarry a (N+1) (i+2),backCarry e (N+2) (i+2)]=[0,1,0] ∧
+    (carry s (i+2)=0 ∧ carry v (i+2)=0 ∧
+    backCarry s (N+4) (i+2)=1 ∧ backCarry v (N+4) (i+2)=1 ∧
+    (([d (i+2),u (i+2),r (i+2),q (i+2),s (i+2),v (i+2)]=[17,14,10,2,9,9] ∧
+      [carry d (i+3),carry u (i+3),carry r (i+3),carry q (i+3)]=[1,1,1,0] ∧
+      [backCarry d (N+3) (i+3),backCarry u (N+3) (i+3),backCarry r (N+3) (i+3)]=[0,1,1] ∧
+      backCarry q (N+3) (i+2)=0 ∧
+      [carry s (i+3),carry v (i+3)]=[0,0] ∧
+      [backCarry s (N+4) (i+3),backCarry v (N+4) (i+3)]=[1,1]) ∨
+    ([d (i+2),u (i+2),r (i+2),q (i+2),s (i+2),v (i+2)]=[18,16,13,7,14,9] ∧
+      [carry d (i+3),carry u (i+3),carry r (i+3),carry q (i+3)]=[1,1,1,0] ∧
+      [backCarry d (N+3) (i+3),backCarry u (N+3) (i+3),backCarry r (N+3) (i+3)]=[0,0,0] ∧
+      backCarry q (N+3) (i+2)=0 ∧
+      [carry s (i+3),carry v (i+3)]=[1,0] ∧
+      [backCarry s (N+4) (i+3),backCarry v (N+4) (i+3)]=[1,1]) ∨
+    ([d (i+2),u (i+2),r (i+2),q (i+2),s (i+2)]=[18,16,13,8,15] ∧
+      v (i+2)=10+backCarry s (N+4) (i+3) ∧
+      [carry d (i+3),carry u (i+3),carry r (i+3),carry q (i+3)]=[1,1,1,0] ∧
+      [backCarry d (N+3) (i+3),backCarry u (N+3) (i+3),backCarry r (N+3) (i+3)]=[0,0,1] ∧
+      backCarry q (N+3) (i+2)=0 ∧ [carry s (i+3),carry v (i+3)]=[1,1]) ∨
+    ([d (i+2),u (i+2),r (i+2),q (i+2),s (i+2),v (i+2)]=[18,17,15,11,9,9] ∧
+      [carry d (i+3),carry u (i+3),carry r (i+3),carry q (i+3)]=[1,1,1,1] ∧
+      [backCarry d (N+3) (i+3),backCarry u (N+3) (i+3),backCarry r (N+3) (i+3)]=[1,0,0] ∧
+      backCarry q (N+3) (i+2)=1 ∧
+      [carry s (i+3),carry v (i+3)]=[0,0] ∧
+      [backCarry s (N+4) (i+3),backCarry v (N+4) (i+3)]=[1,1]))) := by
+  have hOld :=
+    ThreeGrowingTenNineFollowingGuard.three_growing_ten_nine_guard_forces_zero_back
+      f a e d u r q s N i hf ha he hd hu hr hq ⟨hRoom.1,by omega⟩
+      hFGrow hAGrow hEGrow hDNG hUNG hRNG hQGrow
+      hFA.1 hAE.1 hED.1 ⟨hDU.1,hDU.2.1⟩ ⟨hUR.1,hUR.2.1⟩
+      hRQ.1 hQS.1 hCurrent hLow hABack hPreviousQ hNextF hGuards.1
+  have hFB1 : backCarry f N (i+1)=0 := hOld.1
+  have hFB2 : backCarry f N (i+2)=0 := hOld.2.1
+  have hPreviousIndex : i+1-1=i := by omega
+  have hSecondPreviousIndex : i+2-1=i+1 := by omega
+  have hBeforeIndex : i-1+1=i := by omega
+  have hAfterIndex : i+1+1=i+2 := by omega
+  have hThirdIndex : i+2+1=i+3 := by omega
+  have hSVWidth : (N+3)+1=N+4 := by omega
+  have hFRange : 6≤f (i+2) ∧ f (i+2)≤7 := by
+    rcases hFChoice with hSix|hSeven <;> omega
+  obtain ⟨hF0,hA0,hE0,hD0⟩ := hCurrent
+  obtain ⟨hAL0,hDL0,hUL0,hRL0⟩ := hLow
+  obtain ⟨hMapFA1,hMapFA2⟩ := hFA
+  obtain ⟨hMapAE1,hMapAE2⟩ := hAE
+  obtain ⟨hMapED1,hMapED2⟩ := hED
+  obtain ⟨hMapDU0,hMapDU1,hMapDU2⟩ := hDU
+  obtain ⟨hMapUR0,hMapUR1,hMapUR2⟩ := hUR
+  obtain ⟨hMapRQ0,hMapRQ1,hMapRQ2⟩ := hRQ
+  obtain ⟨hMapQS0,hMapQS1,hMapQS2⟩ := hQS
+  obtain ⟨hMapSV0,hMapSV1,hMapSV2⟩ := hSV
+  obtain ⟨hNotThree,hGuard1,hGuard2⟩ := hGuards
+  have hFStage : a (i+1)=0 ∧ a (i+2)=f (i+2)+10 ∧ carry f (i+3)=0 := by
+    have hC0 := column_constraints f N i hf (by omega)
+    have hC1 := column_constraints f N (i+1) hf (by omega)
+    simp only [hAfterIndex] at hC1
+    have hC2 := column_constraints f N (i+2) hf hRoom.2
+    simp only [hThirdIndex] at hC2
+    have hL1 : carry f (i+1)=1 := by omega
+    have hB0 : backCarry f N i=1 := by omega
+    have hL2 : carry f (i+2)=1 := by omega
+    have hL3 : carry f (i+3)=0 := by omega
+    have hG1 := growing_balance f N (i+1) hf (by omega) (by omega) hFGrow
+    simp only [hAfterIndex,hPreviousIndex,hMapFA1] at hG1
+    have hA1 : a (i+1)=0 := by omega
+    have hG2 := growing_balance f N (i+2) hf (by omega) hRoom.2 hFGrow
+    simp only [hThirdIndex,hSecondPreviousIndex,hMapFA2] at hG2
+    have hA2 : a (i+2)=f (i+2)+10 := by omega
+    exact ⟨hA1,hA2,hL3⟩
+  obtain ⟨hA1,hA2,hFL3⟩ := hFStage
+  have hAStage : e (i+1)=9 ∧ e (i+2)=f (i+2)+1 ∧
+      carry a (i+3)=1 ∧ backCarry a (N+1) (i+2)=1 := by
+    have hC0 := column_constraints a (N+1) i ha (by omega)
+    have hC1 := column_constraints a (N+1) (i+1) ha (by omega)
+    simp only [hAfterIndex] at hC1
+    have hC2 := column_constraints a (N+1) (i+2) ha (by omega)
+    simp only [hThirdIndex] at hC2
+    have hL1 : carry a (i+1)=0 := by omega
+    have hB1 : backCarry a (N+1) (i+1)=0 := by omega
+    have hL2 : carry a (i+2)=0 := by omega
+    have hL3 : carry a (i+3)=1 := by omega
+    have hB2 : backCarry a (N+1) (i+2)=1 := by omega
+    have hG1 := growing_balance a (N+1) (i+1) ha (by omega) (by omega) hAGrow
+    simp only [hAfterIndex,hPreviousIndex,hMapAE1] at hG1
+    have hE1 : e (i+1)=9 := by omega
+    have hG2 := growing_balance a (N+1) (i+2) ha (by omega) (by omega) hAGrow
+    simp only [hThirdIndex,hSecondPreviousIndex,hMapAE2] at hG2
+    have hE2 : e (i+2)=f (i+2)+1 := by omega
+    exact ⟨hE1,hE2,hL3,hB2⟩
+  obtain ⟨hE1,hE2,hAL3,hAB2⟩ := hAStage
+  have hEStage : d (i+1)=8 ∧ d (i+2)=f (i+2)+11 ∧
+      carry e (i+3)=0 ∧ backCarry e (N+2) (i+2)=0 := by
+    have hC0 := column_constraints e (N+2) i he (by omega)
+    have hC1 := column_constraints e (N+2) (i+1) he (by omega)
+    simp only [hAfterIndex] at hC1
+    have hC2 := column_constraints e (N+2) (i+2) he (by omega)
+    simp only [hThirdIndex] at hC2
+    have hL1 : carry e (i+1)=1 := by omega
+    have hB0 : backCarry e (N+2) i=1 := by omega
+    have hL2 : carry e (i+2)=1 := by omega
+    have hL3 : carry e (i+3)=0 := by omega
+    have hB2 : backCarry e (N+2) (i+2)=0 := by omega
+    have hB1 : backCarry e (N+2) (i+1)=0 := by omega
+    have hG1 := growing_balance e (N+2) (i+1) he (by omega) (by omega) hEGrow
+    simp only [hAfterIndex,hPreviousIndex,hMapED1] at hG1
+    have hD1 : d (i+1)=8 := by omega
+    have hG2 := growing_balance e (N+2) (i+2) he (by omega) (by omega) hEGrow
+    simp only [hThirdIndex,hSecondPreviousIndex,hMapED2] at hG2
+    have hD2 : d (i+2)=f (i+2)+11 := by omega
+    exact ⟨hD1,hD2,hL3,hB2⟩
+  obtain ⟨hD1,hD2,hEL3,hEB2⟩ := hEStage
+  have hDStage : u i=4 ∧ u (i+1)=18 ∧
+      (14≤u (i+2) ∧ u (i+2)≤17) ∧
+      carry d (i+2)=0 ∧ carry d (i+3)=1 ∧ backCarry d (N+3) (i+2)=1 := by
+    have hC0 := column_constraints d (N+3) i hd (by omega)
+    have hC1 := column_constraints d (N+3) (i+1) hd (by omega)
+    simp only [hAfterIndex] at hC1
+    have hC2 := column_constraints d (N+3) (i+2) hd (by omega)
+    simp only [hThirdIndex] at hC2
+    have hL1 : carry d (i+1)=1 := by omega
+    have hB0 : backCarry d (N+3) i=1 := by omega
+    have hL2 : carry d (i+2)=0 := by omega
+    have hB1 : backCarry d (N+3) (i+1)=0 := by omega
+    have hL3 : carry d (i+3)=1 := by omega
+    have hB2 : backCarry d (N+3) (i+2)=1 := by omega
+    have hG0 := nongrowing_balance d (N+3) i hd (by omega) hDNG
+    rw [hMapDU0] at hG0
+    have hU0 : u i=4 := by omega
+    have hG1 := nongrowing_balance d (N+3) (i+1) hd (by omega) hDNG
+    simp only [hAfterIndex,hMapDU1] at hG1
+    have hU1 : u (i+1)=18 := by omega
+    have hG2 := nongrowing_balance d (N+3) (i+2) hd (by omega) hDNG
+    simp only [hThirdIndex,hMapDU2] at hG2
+    have hU2Range : 14≤u (i+2) ∧ u (i+2)≤17 := by omega
+    exact ⟨hU0,hU1,hU2Range,hL2,hL3,hB2⟩
+  obtain ⟨hU0,hU1,hU2Range,hDL2,hDL3,hDB2⟩ := hDStage
+  have hUStage : r i=10 ∧ r (i+1)=17 ∧
+      carry u (i+2)=1 ∧ carry u (i+3)=1 ∧ backCarry u (N+3) (i+2)=1 := by
+    have hC0 := column_constraints u (N+3) i hu (by omega)
+    have hC1 := column_constraints u (N+3) (i+1) hu (by omega)
+    simp only [hAfterIndex] at hC1
+    have hC2 := column_constraints u (N+3) (i+2) hu (by omega)
+    simp only [hThirdIndex] at hC2
+    have hL1 : carry u (i+1)=0 := by omega
+    have hB0 : backCarry u (N+3) i=0 := by omega
+    have hL2 : carry u (i+2)=1 := by omega
+    have hB1 : backCarry u (N+3) (i+1)=1 := by omega
+    have hL3 : carry u (i+3)=1 := by omega
+    have hB2 : backCarry u (N+3) (i+2)=1 := by omega
+    have hG0 := nongrowing_balance u (N+3) i hu (by omega) hUNG
+    rw [hMapUR0] at hG0
+    have hR0 : r i=10 := by omega
+    have hG1 := nongrowing_balance u (N+3) (i+1) hu (by omega) hUNG
+    simp only [hAfterIndex,hMapUR1] at hG1
+    have hR1 : r (i+1)=17 := by omega
+    exact ⟨hR0,hR1,hL2,hL3,hB2⟩
+  obtain ⟨hR0,hR1,hUL2,hUL3,hUB2⟩ := hUStage
+  have hRB2Bit : backCarry r (N+3) (i+2)≤1 := back_bit r (N+3) (i+2) hr
+  have hRStage : q i=2 ∧ q (i+1)=15+backCarry r (N+3) (i+2) ∧
+      carry r (i+2)=1 := by
+    have hC0 := column_constraints r (N+3) i hr (by omega)
+    have hC1 := column_constraints r (N+3) (i+1) hr (by omega)
+    simp only [hAfterIndex] at hC1
+    have hL1 : carry r (i+1)=1 := by omega
+    have hB0 : backCarry r (N+3) i=1 := by omega
+    have hL2 : carry r (i+2)=1 := by omega
+    have hB1 : backCarry r (N+3) (i+1)=1 := by omega
+    have hG0 := nongrowing_balance r (N+3) i hr (by omega) hRNG
+    rw [hMapRQ0] at hG0
+    have hQ0 : q i=2 := by omega
+    have hG1 := nongrowing_balance r (N+3) (i+1) hr (by omega) hRNG
+    simp only [hAfterIndex,hMapRQ1] at hG1
+    have hQ1 : q (i+1)=15+backCarry r (N+3) (i+2) := by omega
+    exact ⟨hQ0,hQ1,hL2⟩
+  obtain ⟨hQ0,hQ1Relation,hRL2⟩ := hRStage
+  have hQStage : s i=2 ∧ s (i+1)=8+backCarry r (N+3) (i+2) ∧
+      carry q (i+2)=1 ∧ backCarry q (N+3) (i+1)=1 := by
+    have hBefore := column_constraints q (N+3) (i-1) hq (by omega)
+    simp only [hBeforeIndex] at hBefore
+    have hC0 := column_constraints q (N+3) i hq (by omega)
+    have hC1 := column_constraints q (N+3) (i+1) hq (by omega)
+    simp only [hAfterIndex] at hC1
+    have hL0 : carry q i=0 := by omega
+    have hL1 : carry q (i+1)=0 := by omega
+    have hB0 : backCarry q (N+3) i=0 := by omega
+    have hBPrevious : backCarry q (N+3) (i-1)=0 := by omega
+    have hL2 : carry q (i+2)=1 := by omega
+    have hB1 : backCarry q (N+3) (i+1)=1 := by omega
+    have hG0 := growing_balance q (N+3) i hq hRoom.1 (by omega) hQGrow
+    rw [hMapQS0] at hG0
+    have hS0 : s i=2 := by omega
+    have hG1 := growing_balance q (N+3) (i+1) hq (by omega) (by omega) hQGrow
+    simp only [hAfterIndex,hPreviousIndex,hMapQS1] at hG1
+    have hS1 : s (i+1)=8+backCarry r (N+3) (i+2) := by omega
+    exact ⟨hS0,hS1,hL2,hB1⟩
+  obtain ⟨hS0,hS1Relation,hQL2,hQB1⟩ := hQStage
+  have hSNotEight : s (i+1)≠8 := by
+    intro hEight
+    have hGuard := hGuard1
+    simp [hEight] at hGuard
+  have hRB2 : backCarry r (N+3) (i+2)=1 := by omega
+  have hQ1 : q (i+1)=16 := by omega
+  have hS1 : s (i+1)=9 := by omega
+  have hSVStage : v (i+1)=9 ∧ carry s (i+1)=0 ∧ carry v (i+1)=0 ∧
+      backCarry s (N+4) (i+1)=1 ∧ backCarry v (N+4) (i+1)=1 := by
+    have hSC0 := column_constraints s (N+4) i hs (by omega)
+    have hSC1 := column_constraints s (N+4) (i+1) hs (by omega)
+    simp only [hAfterIndex] at hSC1
+    have hVC0 := column_constraints v (N+4) i hv (by omega)
+    have hVC1 := column_constraints v (N+4) (i+1) hv (by omega)
+    simp only [hAfterIndex] at hVC1
+    have hSL1 : carry s (i+1)=0 := by omega
+    have hSL2 : carry s (i+2)=0 := by omega
+    have hSB0 : backCarry s (N+4) i=0 := by omega
+    have hReduced := hGuard1
+    simp [hS1,hSL1] at hReduced
+    have hSB2 : backCarry s (N+4) (i+2)=1 := by omega
+    have hSB1 : backCarry s (N+4) (i+1)=1 := by omega
+    have hG0 := nongrowing_balance s (N+4) i hs (by omega) hSNG
+    rw [hMapSV0] at hG0
+    have hV0 : v i≤6 := by omega
+    have hVL1 : carry v (i+1)=0 := by omega
+    have hG1 := nongrowing_balance s (N+4) (i+1) hs (by omega) hSNG
+    simp only [hAfterIndex,hMapSV1] at hG1
+    have hV1 : v (i+1)=9 := by omega
+    have hVB2 : backCarry v (N+4) (i+2)=1 := by omega
+    have hVB1 : backCarry v (N+4) (i+1)=1 := by omega
+    exact ⟨hV1,hSL1,hVL1,hSB1,hVB1⟩
+  obtain ⟨hV1,hSL1,hVL1,hSB1,hVB1⟩ := hSVStage
+  have hDChoice : d (i+2)=17 ∨ d (i+2)=18 := by
+    rcases hFChoice with hSix|hSeven
+    · exact Or.inl (by omega)
+    · exact Or.inr (by omega)
+  have hPorts :=
+    SeventeenEighteenAfterNineGuard.seventeen_eighteen_after_nine_guard_ports
+      d u r q s v (N+3) (i+2) hd hu hr hq
+      (by simpa only [hSVWidth] using hs)
+      (by simpa only [hSVWidth] using hv)
+      ⟨by omega,by omega⟩ hDNG hUNG hRNG hQGrow
+      (by simpa only [hSVWidth] using hSNG)
+      hMapDU2 hMapUR2 hMapRQ2 hMapQS2
+      (by simpa only [hSVWidth,hSecondPreviousIndex] using
+        And.intro hMapSV1 hMapSV2)
+      hDChoice ⟨hDL2,hUL2,hRL2,hQL2⟩ ⟨hDB2,hUB2,hRB2⟩
+      (by simpa only [hSecondPreviousIndex] using And.intro hQ1 hQB1)
+      (by simpa only [hSecondPreviousIndex] using And.intro hS1 hV1)
+      (by simpa only [hSecondPreviousIndex] using And.intro hSL1 hVL1)
+      (by simpa only [hSVWidth,hSecondPreviousIndex] using And.intro hSB1 hVB1)
+      (by simpa only [hSVWidth,hThirdIndex] using hGuard2)
+  refine ⟨hOld,?_,⟨hA2,hE2,hD2⟩,?_,?_,?_⟩
+  · simp only [hA1,hE1,hD1,hU1,hR1,hQ1,hS1,hV1]
+  · simp only [hFL3,hAL3,hEL3,hDL3,hUL3]
+  · simp only [hFB2,hAB2,hEB2]
+  · simpa only [hSVWidth,hThirdIndex] using hPorts
+
+end P196.Direct196Nongrowth.ThreeGrowingTenNineSixSevenFrame

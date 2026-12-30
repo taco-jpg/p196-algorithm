@@ -7,5 +7,5 @@ or `1010010000`, at a 3,000,000-state cap; every run completed below that cap.
 Scope: the two stated words and bases only.  This neither proves a parametric
 family nor excludes other periods, other schedules, or base-10 certificates.
 
-Code and reproducible command: `calculation/decimal_frontier/lattice_formats/code/bauto3.cpp`.
-Compact data and controls: `calculation/decimal_frontier/lattice_formats/f2_fixed_schedule_32_40.md`.
+Code and reproducible command: `calculation/periodic/lattice-search/position-automata/bauto3.cpp`.
+Compact data and controls: `calculation/periodic/lattice-formats/f2_fixed_schedule_32_40.md`.

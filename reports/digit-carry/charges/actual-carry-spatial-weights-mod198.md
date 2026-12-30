@@ -2,7 +2,7 @@
 
 ## Source and exact theorem
 
-This package converts the complete theorem in `reports/Agent3SpatialWeightsMod198.md`. Its source data and finite certificate generator are the committed files under `calculation/decimal_frontier/lattice_kinks/spatial-weights-mod198/`. The eight coefficient rows are imported from the already verified `K1Charges.W2`; they are not retranscribed into a new mathematical definition.
+This package converts the complete theorem in `reports/digit-carry/covariance/spatial-weights-mod198.md`. Its source data and finite certificate generator are the committed files under `calculation/digit-carry/physical-carry-invariants/spatial-weights-mod198/`. The eight coefficient rows are imported from the already verified `K1Charges.W2`; they are not retranscribed into a new mathematical definition.
 
 There are eight phases and48 cyclic positions. The768 independent coordinates consist of384 pair weights and384 descending-carry weights. At phase t, the charge is
 
@@ -86,6 +86,6 @@ It reduces to the standard weights modulo99 and the three-support weights modulo
 |`Parity`, `Standard`, `Sufficiency`|Actual mod2/mod99 solutions and explicit CRT weights|
 |`FiniteWeights`, `Semantics`, `Main`|Exact768-variable public predicate and full iff theorem|
 
-The root is `P196.CarryArithmetic.SpatialWeightsMod198.Main`. All32 modules compile in Lean4.19.0 using the standard library and existing repository proofs. The50 registered endpoints include the exact source-domain, actual-carry, certificate, sufficiency, and classification statements. Printed theorem axioms are limited to `propext`, `Classical.choice`, and `Quot.sound`. The heavy certificate and phase checks were built with an8GB virtual-memory limit and a20-minute per-module timeout. Independent semantic review checks the source mapping; the repository's official gate and lean4checker replay are required before publication.
+The root is `P196.Periodic.Bulk.SpatialWeightsMod198.Main`. All32 modules compile in Lean4.19.0 using the standard library and existing repository proofs. The50 registered endpoints include the exact source-domain, actual-carry, certificate, sufficiency, and classification statements. Printed theorem axioms are limited to `propext`, `Classical.choice`, and `Quot.sound`. The heavy certificate and phase checks were built with an8GB virtual-memory limit and a20-minute per-module timeout. Independent semantic review checks the source mapping; the repository's official gate and lean4checker replay are required before publication.
 
 The theorem concerns this precise cyclic-bulk ansatz and finite local test domain. It does not classify arbitrary nonlinear or nonlocal invariants, derive finite-centre interface terms, exclude centre widths, supply an all-time decimal orbit, or prove decimal Lychrel existence. The source's random numerical controls are not needed by the proof and are not presented as new formal claims.

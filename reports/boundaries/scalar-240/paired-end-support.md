@@ -8,15 +8,16 @@ The parent owns the canonical gate and publication.
 
 **Coverage boundary:** the four generic support endpoints are formalized. The concrete table-membership application and cost estimates remain separate. Prefix/suffix lengths are at most the source width; empty or overlapping blocks are allowed.
 
-Current correspondence: [canonical source](../../../lean/P196/ScalarCapChecks240/PairedEndSupport.lean), [registry](../../../lean/registry.d/W20PairedEndSupport.json), [source manifest](../../research/W20PairedEndSupport/source_manifest.json), [merged receipt](../../research/W20PairedEndSupport/verification.json), and [earlier fresh receipt](../../research/W20PairedEndSupport/verification-fresh-c9b315c5.json). The [checkpoint map](../../../research/checkpoints/494839-w20-paired-ends/README.md) preserves the original pending status, source-only review, frozen copy, and cost arithmetic separately from the completed gate.
+Current correspondence: [canonical source](../../../lean/P196/Boundaries/Scalar240/Core/PairedEndSupport.lean), [registry](../../../lean/registry.d/W20PairedEndSupport.json), [source manifest](paired-end-support/evidence/source_manifest.json), [merged receipt](paired-end-support/evidence/verification.json), and [earlier fresh receipt](paired-end-support/evidence/verification-fresh-c9b315c5.json). The [checkpoint map](../../../research/checkpoints/494839-w20-paired-ends/README.md) preserves the original pending status, source-only review, frozen copy, and cost arithmetic separately from the completed gate.
 
-The [failed run51548094030](https://github.com/taco-jpg/p196-algorithm/actions/runs/51548094030) and [retained log](../../research/W20PairedEndSupport/failed-59aa99a4.log) belong to the [exact original source](https://github.com/taco-jpg/p196-algorithm/blob/59aa99a481f25d46c98d76bc1b83cba6b9324aa2/lean/P196/W20ScalarT240/PairedEndSupport.lean). That source matches the source-review hash. Comparison with the current module confirms exactly the two recorded Boolean rewrites; all other source bytes are identical. The ownership and pending-application paragraphs below retain their original checkpoint scope.
+The [failed run51548094030](https://github.com/taco-jpg/p196-algorithm/actions/runs/51548094030) and [retained log](paired-end-support/evidence/failed-59aa99a4.log) belong to the [exact original source](https://github.com/taco-jpg/p196-algorithm/blob/59aa99a481f25d46c98d76bc1b83cba6b9324aa2/lean/P196/W20ScalarT240/PairedEndSupport.lean). That source matches the source-review hash. Comparison with the current module confirms exactly the two recorded Boolean rewrites; all other source bytes are identical. The ownership and pending-application paragraphs below retain their original checkpoint scope.
 
 ## Exact new source
 
-Module: P196.W20ScalarT240.PairedEndSupport.
+Current module: `P196.Boundaries.Scalar240.Core.PairedEndSupport`.
+Historical source module: P196.W20ScalarT240.PairedEndSupport.
 Namespace: W20ScalarT240.JointChargeSupport.
-Source SHA-256: b599eba6cb54e4d697288fb4a542cc6c1caea122818f70b0b2886222a66c113f.
+Historical source SHA-256: b599eba6cb54e4d697288fb4a542cc6c1caea122818f70b0b2886222a66c113f.
 
 The source imports only the established JointChargeSupport module. It neither
 imports the pending outer-profile and inner-fourth certificates nor regenerates

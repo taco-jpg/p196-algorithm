@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+const root=process.argv[2]||'.';
+const read=n=>fs.readFileSync(path.join(root,n),'utf8');
+const pin=s=>({bytes:Buffer.byteLength(s),sha256:crypto.createHash('sha256').update(s).digest('hex'),git_blob:crypto.createHash('sha1').update('blob '+Buffer.byteLength(s)+'\0').update(s).digest('hex')});
+const check=(s,p)=>{const a=pin(s);for(const k of ['bytes','sha256','git_blob'])if(a[k]!==p[k])throw Error(k+' mismatch');};
+const m=JSON.parse(read('MANIFEST.json'));
+const compact=m.report_parts.map(p=>{const s=read(p.path);check(s,p);return s;}).join('');
+check(compact,m.compact_report);
+const report=JSON.stringify(JSON.parse(compact),null,2)+'\n';check(report,m.original_report);
+const code=read('scan_current_four_next.js'),input=read('INPUTS.json');check(code,m.code);check(input,m.input);
+const replay=new Function('input',code)(JSON.parse(input));if(replay!==report)throw Error('whole report mismatch');
+process.stdout.write(JSON.stringify({status:'PASS',visited:JSON.parse(report).visited,survivors:JSON.parse(report).survivors,scope:'NECESSARY_LOCAL_DATA_ONLY'})+'\n');

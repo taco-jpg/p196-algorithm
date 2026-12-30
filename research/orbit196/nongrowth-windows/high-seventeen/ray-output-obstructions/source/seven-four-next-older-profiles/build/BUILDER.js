@@ -1,0 +1,11 @@
+function build(I){
+const H=new Function(I.hash_helper+";return{utf8,sha256,gitBlob};")(),P=new Function(I.parser+";return{decl};")();
+function pin(s){const b=H.utf8(s);return{git_blob:H.gitBlob(b),bytes:b.length,sha256:H.sha256(b)};}
+for(const x of[I.foundation,I.donor.source,I.donor.audit,I.actualContext.source,I.actualContext.audit,I.actualContext.packet]){const q=pin(x.raw);for(const k of["git_blob","bytes","sha256"])if(q[k]!==x.pin[k])throw Error("whole input "+x.pin.git_blob);}
+for(const name of I.helperNames){const needle="private theorem "+name,start=I.helpers.indexOf(needle),tail=I.helpers.slice(start),m=tail.slice(1).search(/\n(?:private theorem |theorem |#print axioms |end )/),block=(m<0?tail:tail.slice(0,m+1)).trim();if(!I.donor.source.raw.includes(block))throw Error("literal helper "+name);}
+const source="import P196.Foundations.LychrelDigitSums\n\n/-! SOURCE_ONLY_UNCOMPILED. Same-index four-nongrowing continuation for lower0110/reflected1001. The nine and ten coefficient implications retain exact ports. The eleven implication keeps its outgoing K-reflected-zero condition explicitly on the conclusion side; its J/C/B following reflected bits remain free. No actual196 realization, guard or global exclusion is claimed. Five private helpers are literal reviewed240 copies. -/\n"+I.settings+"\nnamespace "+I.module+"\n\n"+I.helpers+I.scalars+I.public+"\n#print axioms "+I.endpoint+"\nend "+I.module+"\n";
+const d=P.decl(source,"theorem "+I.endpoint);if(d.names.length!==22)throw Error("public arity");
+const fq=I.module+"."+I.endpoint,audit="import "+I.module+"\n\n"+I.settings+"\n\nexample "+d.domain+" :\n    "+d.result+" := by\n  exact "+fq+" "+d.names.join(" ")+"\n\n#print axioms "+fq+"\n";
+const metadata={schema:"p196-seven-four-next-older-full22-endpoints-v1",status:I.status,module:I.module,endpoints:[{name:I.endpoint,arity:22,arguments:d.names,domain:d.domain,complete_type:"∀ "+d.domain+", "+d.result}],source:pin(source),audit:pin(audit),imports:["P196.Foundations.LychrelDigitSums"],literalHelperDonor:I.donor.source.pin,native:0};
+return Object.fromEntries(Object.entries({source,audit,metadata:JSON.stringify(metadata,null,2)+"\n"}).map(([k,raw])=>[k,{raw,pin:pin(raw)}]));
+}

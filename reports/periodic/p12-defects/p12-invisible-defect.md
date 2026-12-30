@@ -8,7 +8,7 @@ exclusion, or a claim about 196. The period-8 K2 task is separate.
 
 ## Data and family
 
-Use the repository's `calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt`:
+Use the repository's `calculation/boundaries/periodic-lattice-centres/data/lat_p12m9.txt`:
 base 10; temporal period `p=12`; exterior width 34; lattice period `m=9`;
 `g=100010001000`. At phases 0 and 1 the bulk rows are
 
@@ -94,7 +94,7 @@ These are existing results, **not** re-committed as novel computations.
 Run from the repository root:
 
 ```
-python3 calculation/decimal_frontier/lattice_kinks/code/reproduce_wall_jump.py
+python3 calculation/boundaries/periodic-lattice-centres/local-diagnostics/reproduce_wall_jump.py
 ```
 
 No other bases, other temporal phases, persistent centre, or infinite

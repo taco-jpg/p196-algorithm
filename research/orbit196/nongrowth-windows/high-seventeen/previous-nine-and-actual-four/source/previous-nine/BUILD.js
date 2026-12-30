@@ -1,0 +1,9 @@
+function buildPreviousNineInlet(input){
+ const {H,U}=new Function(input.engine+input.parser+"return{H,U};")();
+ const ns="P196.Direct196Nongrowth.GrowingPreviousNineOneBackInlet";
+ const source="import P196.Direct196Nongrowth.GrowingMatchedNineFiniteRay\n\n/-! SOURCE_ONLY_UNCOMPILED. A previous-nine inlet to the admitted one-back ray. The complete SAME growing map and all physical hypotheses are retained. -/\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\nopen DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\nnamespace "+ns+"\n\n"+input.helpers+"\n"+input.scalar+"\n"+input.header+input.body+"\nend "+ns+"\n";
+ const name="previous_nine_zero_low_one_back_excludes_nine",sig=U.signature(source,name);
+ if(sig.names.length!==14)throw Error("Unexpected complete arity");
+ const audit="import "+ns+"\n\nset_option autoImplicit false\nset_option Elab.async false\nopen DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\nnamespace P196.Direct196Nongrowth.GrowingPreviousNineOneBackInletImportedAudit\n\n"+sig.header.replace("theorem "+name,"theorem audited_"+name)+" := by\n  exact "+ns+"."+name+" "+sig.names.join(" ")+"\n\n#print axioms "+ns+"."+name+"\n\nend P196.Direct196Nongrowth.GrowingPreviousNineOneBackInletImportedAudit\n";
+ return{source,audit,metadata:{schema:"p196-previous-nine-one-back-source-binding-v1",status:input.status,namespace:ns,source:H.textPin(source),audit:H.textPin(audit),publics:[{name,arity:14,header:sig.header,names:sig.names,returnType:sig.returnType}],dependency:{source:H.textPin(input.admittedRaySource),admission:input.admission,arity:14},scan:input.scan,detail:input.detail,source_corrections:0,audit_corrections:0,native:0}};
+}

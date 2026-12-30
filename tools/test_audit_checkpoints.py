@@ -286,7 +286,7 @@ class NamedSourceManifestTests(unittest.TestCase):
             dependency.write_bytes(b"-- existing canonical source\n")
             certificate = packet / "certificate.json"
             certificate.write_bytes(b'{"scope":"frozen fixture"}\n')
-            generator = root / "reproduction/seed-196-twenty-one-state-certificate-recovery/generate_negative_sources.py"
+            generator = root / "reproduction/actual196_twenty_one_recovery_41ada/generate_negative_sources.py"
             generator.parent.mkdir(parents=True)
             generator.write_bytes(b"# retained generator fixture\n")
             subprocess.run(["git", "add", "."], cwd=root, check=True)

@@ -1,8 +1,8 @@
 # Agent W20: a quantized decimal centre collision delay clock
-**COMPUTED**, not a base-10 Lychrel proof or a general all-q theorem. This extends the independently committed `AgentW20ProgrammableRenewalGate` result from macro-return signatures to exact *first exterior failure times* and tests a clocked insertion law at large q.
+**COMPUTED**, not a base-10 Lychrel proof or a general all-q theorem. This extends the independently committed [`AgentW20ProgrammableRenewalGate`](programmable-renewal-gate.md) result from macro-return signatures to exact *first exterior failure times* and tests a clocked insertion law at large q.
 
 ## Construction
-Reuse its exact seed with 39-column rooted phase-8 exterior B and time-zero spatial period-20 W from `calculation/new_structures/bands/period-eight-renewal/lattice.txt`:
+Reuse its exact seed with 39-column rooted phase-8 exterior B and time-zero spatial period-20 W from `calculation/boundaries/renewal/two-and-three-epoch-interfaces/lattice.txt`:
 `P(q;x,y,z)=B ++ W^q ++ C(x,y,z) ++ reverse(W^q) ++ reverse(B)`.
 The 93-coefficient palindromic centre `C=[8,0,0] ++ U ++ [16] ++ reverse(U) ++ [0,0,8]`, with U length 43, U[13]=7, U[20]=7, U[30]=6, and free U[40:43]=(x,y,z), has real positive-decimal seed digits as in the first W20 result. The first exterior mismatch time is the earliest integer t>=0 for which any of the first 39 pair coefficients differs from the N18 8-phase rooted target (not the first palindrome).
 
@@ -25,12 +25,12 @@ For each representative above, the program tests all q=1,2,...,16 and q=32,64,12
 
 ## Reproduction from repository root
 ```
-g++ -std=c++17 -O3 -Wall -Wextra -Werror calculation/new_structures/boundaries/programmable-renewal-gates/clock_lifetimes.cpp -o /tmp/w20_clock
-/tmp/w20_clock calculation/new_structures/bands/period-eight-renewal/lattice.txt
-g++ -std=c++17 -O3 -Wall -Wextra -Werror calculation/new_structures/boundaries/programmable-renewal-gates/clock_gmp.cpp -lgmpxx -lgmp -o /tmp/w20_clock_gmp
-/tmp/w20_clock_gmp calculation/new_structures/bands/period-eight-renewal/lattice.txt 240 4 0 3 21332
-/tmp/w20_clock_gmp calculation/new_structures/bands/period-eight-renewal/lattice.txt 240 8 1 8 21356
-/tmp/w20_clock_gmp calculation/new_structures/bands/period-eight-renewal/lattice.txt 240 0 0 0 21396
+g++ -std=c++17 -O3 -Wall -Wextra -Werror calculation/dynamics/collisions/programmable-delay-gates/clock_lifetimes.cpp -o /tmp/w20_clock
+/tmp/w20_clock calculation/boundaries/renewal/two-and-three-epoch-interfaces/lattice.txt
+g++ -std=c++17 -O3 -Wall -Wextra -Werror calculation/dynamics/collisions/programmable-delay-gates/clock_gmp.cpp -lgmpxx -lgmp -o /tmp/w20_clock_gmp
+/tmp/w20_clock_gmp calculation/boundaries/renewal/two-and-three-epoch-interfaces/lattice.txt 240 4 0 3 21332
+/tmp/w20_clock_gmp calculation/boundaries/renewal/two-and-three-epoch-interfaces/lattice.txt 240 8 1 8 21356
+/tmp/w20_clock_gmp calculation/boundaries/renewal/two-and-three-epoch-interfaces/lattice.txt 240 0 0 0 21396
 ```
 
 ## Next constructive target

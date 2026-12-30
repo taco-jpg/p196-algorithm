@@ -1,0 +1,355 @@
+{
+  "schema": "p196-matched-eight-inactive-native-handoff-v1",
+  "status": "INACTIVE_SOURCE_ONLY_NO_NEW_EXECUTION_AUTHORITY",
+  "repository": "taco-jpg/p196-algorithm",
+  "preparer": 387,
+  "requested_by": 370,
+  "proposed_owner": 365,
+  "module": {
+    "module": "P196.Direct196Nongrowth.MatchedEightCurrentPorts",
+    "source_path": "work/P196/Direct196Nongrowth/MatchedEightCurrentPorts.lean",
+    "audit_path": "audits/MatchedEightCurrentPorts/ImportedAudit.lean",
+    "path_status": "PROPOSED_PATHS_ONLY_CURRENT_COPY_RECEIPTS_UNBOUND",
+    "source": {
+      "bytes": 9839,
+      "sha256": "a6a46ba72f0e7fc1a5969d4d817d5e4af440c6d5deb4b1c27dc32487d6173c87",
+      "git_blob": "292f578b3b64a7a825f45ca85ba78b4a588f4b6e",
+      "raw": "import P196.Foundations.LychrelDigitSums\n\n/-!\nSOURCE_ONLY_UNCOMPILED. Conditional current-column transport through three growing and two nongrowing SAME maps. No guard, Q/S frame, older K map, actual orbit, or global exclusion is assumed or asserted.\n-/\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\nopen DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\nnamespace P196.Direct196Nongrowth.MatchedEightCurrentPorts\n\nprivate theorem back_bit (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) : backCarry q L i ≤ 1 :=\n  carry_bounded q L ha.2.2.1 (L - i) (Nat.sub_le _ _)\n\nprivate theorem growing_balance (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hi0 : 0 < i) (hi : i < L)\n    (hGrow : carry q L = 1) :\n    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L (i - 1)) =\n      q i + q (i - 1) + carry q i + backCarry q L i := by\n  have he := next_column_overflow_interior q L i hi0 hi ha.2.2.2.1 hGrow\n  have hind : L - i + 1 = L - (i - 1) := by omega\n  rw [hind] at he\n  exact he\n\nprivate theorem nongrowing_balance (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hi : i < L) (hGrow : carry q L = 0) :\n    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L i) =\n      2 * q i + carry q i + backCarry q L (i + 1) := by\n  have he := next_column_no_overflow q L i hi ha.2.2.2.1 hGrow\n  have hind : L - 1 - i = L - (i + 1) := by omega\n  rw [hind] at he\n  exact he\n\nprivate theorem column_constraints (q : Nat → Nat) (L i : Nat)\n    (ha : Admissible L q) (hi : i<L) :\n    q i≤18 ∧ carry q i≤1 ∧ carry q (i+1)≤1 ∧\n    backCarry q L i≤1 ∧ backCarry q L (i+1)≤1 ∧\n    10*carry q (i+1)≤q i+carry q i ∧\n    q i+carry q i≤10*carry q (i+1)+9 ∧\n    10*backCarry q L i≤q i+backCarry q L (i+1) ∧\n    q i+backCarry q L (i+1)≤10*backCarry q L i+9 := by\n  have hBound := ha.2.2.1 i hi\n  have hLow := carry_bounded q L ha.2.2.1 i (by omega)\n  have hLowNext := carry_bounded q L ha.2.2.1 (i+1) (by omega)\n  have hBack := back_bit q L i ha\n  have hBackNext := back_bit q L (i+1) ha\n  have hLEq := column_equation q i\n  have hLBound := output_bounded q i\n  have hBEq := back_column_equation q L i ha.2.2.2.1 hi\n  have hBBound : backOutput q L i≤9 := output_bounded q (L-1-i)\n  omega\n\nprivate theorem narrow_high_back\n    (q qb qbn : Nat) (_hQ : q=17 ∨ q=18)\n    (_hQB : qb≤1) (_hHi : q+qbn≤10*qb+9) :\n    qb=1 := by\n  rcases _hQ with hSeventeen | hEighteen <;> omega\n\nprivate theorem matched_eight_lower\n    (f a h fn fb : Nat)\n    (_hF : f≤18) (_hA : a≤18) (_hH : h≤1)\n    (_hFN : fn≤1) (_hFB : fb≤1)\n    (_hLo : 10*fn≤f+h)\n    (_hEq : a+10*(fn+h)=f+(8+9*h)+h+fb) :\n    7≤a := by\n  have hCases : h=0 ∨ h=1 := by omega\n  rcases hCases with hZero | hOne <;> omega\n\nprivate theorem eleven_after_large_current\n    (a e an ab : Nat)\n    (_hA : 7≤a ∧ a≤18) (_hE : e≤18)\n    (_hAN : an≤1) (_hAB : ab≤1)\n    (_hLo : 10*an≤a+1) (_hHi : a+1≤10*an+9)\n    (_hEq : e+10*(an+1)=a+11+1+ab) :\n    1≤e ∧ e≤11 := by\n  have hCases : an=0 ∨ an=1 := by omega\n  rcases hCases with hZero | hOne <;> omega\n\nprivate theorem six_after_small_current\n    (e d en eb ebn : Nat)\n    (_hE : 1≤e ∧ e≤11) (_hD : d≤18)\n    (_hEN : en≤1) (_hEB : eb≤1) (_hEBN : ebn≤1)\n    (_hLo : 10*en≤e) (_hHi : e≤10*en+9)\n    (_hBackLo : 10*eb≤e+ebn) (_hBackHi : e+ebn≤10*eb+9)\n    (_hEq : d+10*en=e+6+eb) :\n    7≤d ∧ (d=9 → e=3 ∧ en=0 ∧ eb=0) := by\n  have hENCases : en=0 ∨ en=1 := by omega\n  have hEBCases : eb=0 ∨ eb=1 := by omega\n  constructor\n  · rcases hENCases with hENZero | hENOne <;>\n      rcases hEBCases with hEBZero | hEBOne <;> omega\n  · intro hNine\n    rcases hENCases with hENZero | hENOne <;>\n      rcases hEBCases with hEBZero | hEBOne <;> omega\n\nprivate theorem zero_zero_after_seven_nines\n    (d u dn dbn ubn : Nat)\n    (_hD : 7≤d ∧ d≤18) (_hU : u≤18)\n    (_hDN : dn≤1) (_hDBN : dbn≤1) (_hUBN : ubn≤1)\n    (_hBackD : d+dbn≤9) (_hBackU : u+ubn≤9)\n    (_hLo : 10*dn≤d+1) (_hHi : d+1≤10*dn+9)\n    (_hEq : u+10*dn=2*d+1+dbn) :\n    d=9 ∧ u=9 ∧ dn=1 ∧ dbn=0 := by\n  have hCases : dn=0 ∨ dn=1 := by omega\n  rcases hCases with hZero | hOne <;> omega\n\nprivate theorem nine_zero_image\n    (r un ubn : Nat)\n    (_hR : r≤18) (_hUN : un≤1) (_hUBN : ubn≤1)\n    (_hLo : 10*un≤9)\n    (_hEq : r+10*un=18+ubn) :\n    un=0 ∧ ubn=0 ∧ r=18 := by\n  omega\n\ntheorem matched_eight_current_ports\n    (f a e d u r : Nat → Nat) (N i h : Nat)\n    (hf : Admissible N f) (ha : Admissible (N+1) a)\n    (he : Admissible (N+2) e) (hd : Admissible (N+3) d)\n    (hu : Admissible (N+3) u) (hr : Admissible (N+3) r)\n    (hi0 : 0<i) (hi : i<N)\n    (hFG : carry f N=1) (hAG : carry a (N+1)=1)\n    (hEG : carry e (N+2)=1)\n    (hDNG : carry d (N+3)=0) (hUNG : carry u (N+3)=0)\n    (hFA : nextColumns f N i=a i)\n    (hAE : nextColumns a (N+1) i=e i)\n    (hED : nextColumns e (N+2) i=d i)\n    (hDU : nextColumns d (N+3) i=u i)\n    (hUR : nextColumns u (N+3) i=r i)\n    (hPrev : f (i-1)=8+9*h ∧ a (i-1)=11 ∧ e (i-1)=6)\n    (hGrowLow : carry f i=h ∧ carry a i=1 ∧ carry e i=0)\n    (hGrowBackPrevious : backCarry f N (i-1)=h ∧\n      backCarry a (N+1) (i-1)=1 ∧ backCarry e (N+2) (i-1)=0)\n    (hLow : carry d i=1 ∧ carry u i=0)\n    (hBack : backCarry d (N+3) i=0 ∧ backCarry u (N+3) i=0) :\n    e i=3 ∧ d i=9 ∧ u i=9 ∧ r i=18 ∧\n    carry e (i+1)=0 ∧ backCarry e (N+2) i=0 ∧\n    carry d (i+1)=1 ∧ carry u (i+1)=0 ∧\n    backCarry d (N+3) (i+1)=0 ∧\n    backCarry u (N+3) (i+1)=0 ∧ backCarry r (N+3) i=1 := by\n  rcases hPrev with ⟨hFP,hAP,hEP⟩\n  rcases hGrowLow with ⟨hFL,hAL,hEL⟩\n  rcases hGrowBackPrevious with ⟨hFBP,hABP,hEBP⟩\n  rcases hLow with ⟨hDL,hUL⟩\n  rcases hBack with ⟨hDB,hUB⟩\n  have hAi : i<N+1 := Nat.lt_trans hi (Nat.lt_succ_self N)\n  have hEi : i<N+2 := Nat.lt_trans hAi (Nat.lt_succ_self (N+1))\n  have hDi : i<N+3 := Nat.lt_trans hEi (Nat.lt_succ_self (N+2))\n  have hFCol := column_constraints f N i hf hi\n  have hACol := column_constraints a (N+1) i ha hAi\n  have hECol := column_constraints e (N+2) i he hEi\n  have hDCol := column_constraints d (N+3) i hd hDi\n  have hUCol := column_constraints u (N+3) i hu hDi\n  have hRCol := column_constraints r (N+3) i hr hDi\n  have hFBalance := growing_balance f N i hf hi0 hi hFG\n  have hABalance := growing_balance a (N+1) i ha hi0 hAi hAG\n  have hEBalance := growing_balance e (N+2) i he hi0 hEi hEG\n  have hDBalance := nongrowing_balance d (N+3) i hd hDi hDNG\n  have hUBalance := nongrowing_balance u (N+3) i hu hDi hUNG\n  have hH : h≤1 := by\n    simpa only [hFL] using hFCol.2.1\n  have hFLo : 10*carry f (i+1)≤f i+h := by\n    simpa only [hFL] using hFCol.2.2.2.2.2.1\n  have eF : a i+10*(carry f (i+1)+h)=f i+(8+9*h)+h+backCarry f N i := by\n    simpa only [hFA,hFP,hFL,hFBP] using hFBalance\n  have hALower := matched_eight_lower\n    (f i) (a i) h (carry f (i+1)) (backCarry f N i)\n    hFCol.1 hACol.1 hH hFCol.2.2.1 hFCol.2.2.2.1 hFLo eF\n  have hARange : 7≤a i ∧ a i≤18 := ⟨hALower,hACol.1⟩\n  have hALo : 10*carry a (i+1)≤a i+1 := by\n    simpa only [hAL] using hACol.2.2.2.2.2.1\n  have hAHi : a i+1≤10*carry a (i+1)+9 := by\n    simpa only [hAL] using hACol.2.2.2.2.2.2.1\n  have eA : e i+10*(carry a (i+1)+1)=a i+11+1+backCarry a (N+1) i := by\n    simpa only [hAE,hAP,hAL,hABP] using hABalance\n  have aRow := eleven_after_large_current\n    (a i) (e i) (carry a (i+1)) (backCarry a (N+1) i)\n    hARange hECol.1 hACol.2.2.1 hACol.2.2.2.1 hALo hAHi eA\n  have hELo : 10*carry e (i+1)≤e i := by\n    simpa only [hEL,Nat.add_zero] using hECol.2.2.2.2.2.1\n  have hEHi : e i≤10*carry e (i+1)+9 := by\n    simpa only [hEL,Nat.add_zero] using hECol.2.2.2.2.2.2.1\n  have eE : d i+10*carry e (i+1)=e i+6+backCarry e (N+2) i := by\n    simpa only [hED,hEP,hEL,hEBP,Nat.add_zero] using hEBalance\n  have eRow := six_after_small_current\n    (e i) (d i) (carry e (i+1)) (backCarry e (N+2) i)\n    (backCarry e (N+2) (i+1))\n    aRow hDCol.1 hECol.2.2.1 hECol.2.2.2.1 hECol.2.2.2.2.1\n    hELo hEHi hECol.2.2.2.2.2.2.2.1 hECol.2.2.2.2.2.2.2.2 eE\n  have hDRange : 7≤d i ∧ d i≤18 := ⟨eRow.1,hDCol.1⟩\n  have hDBackHi : d i+backCarry d (N+3) (i+1)≤9 := by\n    simpa only [hDB,Nat.mul_zero,Nat.zero_add] using hDCol.2.2.2.2.2.2.2.2\n  have hUBackHi : u i+backCarry u (N+3) (i+1)≤9 := by\n    simpa only [hUB,Nat.mul_zero,Nat.zero_add] using hUCol.2.2.2.2.2.2.2.2\n  have hDLo : 10*carry d (i+1)≤d i+1 := by\n    simpa only [hDL] using hDCol.2.2.2.2.2.1\n  have hDHi : d i+1≤10*carry d (i+1)+9 := by\n    simpa only [hDL] using hDCol.2.2.2.2.2.2.1\n  have eD : u i+10*carry d (i+1)=2*d i+1+backCarry d (N+3) (i+1) := by\n    simpa only [hDU,hDL,hDB,Nat.add_zero] using hDBalance\n  have dRow := zero_zero_after_seven_nines\n    (d i) (u i) (carry d (i+1)) (backCarry d (N+3) (i+1))\n    (backCarry u (N+3) (i+1))\n    hDRange hUCol.1 hDCol.2.2.1 hDCol.2.2.2.2.1 hUCol.2.2.2.2.1\n    hDBackHi hUBackHi hDLo hDHi eD\n  have eExact := eRow.2 dRow.1\n  have hULo : 10*carry u (i+1)≤9 := by\n    simpa only [hUL,dRow.2.1,Nat.add_zero] using hUCol.2.2.2.2.2.1\n  have eU : r i+10*carry u (i+1)=18+backCarry u (N+3) (i+1) := by\n    simpa only [hUR,hUL,hUB,dRow.2.1,Nat.add_zero] using hUBalance\n  have uRow := nine_zero_image\n    (r i) (carry u (i+1)) (backCarry u (N+3) (i+1))\n    hRCol.1 hUCol.2.2.1 hUCol.2.2.2.2.1 hULo eU\n  have hRHigh : r i=17 ∨ r i=18 := Or.inr uRow.2.2\n  have hRBack := narrow_high_back\n    (r i) (backCarry r (N+3) i) (backCarry r (N+3) (i+1))\n    hRHigh hRCol.2.2.2.1 hRCol.2.2.2.2.2.2.2.2\n  exact ⟨eExact.1,dRow.1,dRow.2.1,uRow.2.2,eExact.2.1,eExact.2.2,\n    dRow.2.2.1,uRow.1,dRow.2.2.2,uRow.2.1,hRBack⟩\n\n#print axioms matched_eight_current_ports\n\nend P196.Direct196Nongrowth.MatchedEightCurrentPorts\n"
+    },
+    "audit": {
+      "bytes": 1602,
+      "sha256": "0695f5d31e3133a1d5faf77f1e7464de3c71b9ec860c8adefa8ae684a0c640d1",
+      "git_blob": "c822f2e41fdfda238c3001d1a184a13baf6079e5",
+      "raw": "import P196.Direct196Nongrowth.MatchedEightCurrentPorts\n\nset_option autoImplicit false\nopen DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization\n\nexample\n    (f a e d u r : Nat → Nat) (N i h : Nat)\n    (hf : Admissible N f) (ha : Admissible (N+1) a)\n    (he : Admissible (N+2) e) (hd : Admissible (N+3) d)\n    (hu : Admissible (N+3) u) (hr : Admissible (N+3) r)\n    (hi0 : 0<i) (hi : i<N)\n    (hFG : carry f N=1) (hAG : carry a (N+1)=1)\n    (hEG : carry e (N+2)=1)\n    (hDNG : carry d (N+3)=0) (hUNG : carry u (N+3)=0)\n    (hFA : nextColumns f N i=a i)\n    (hAE : nextColumns a (N+1) i=e i)\n    (hED : nextColumns e (N+2) i=d i)\n    (hDU : nextColumns d (N+3) i=u i)\n    (hUR : nextColumns u (N+3) i=r i)\n    (hPrev : f (i-1)=8+9*h ∧ a (i-1)=11 ∧ e (i-1)=6)\n    (hGrowLow : carry f i=h ∧ carry a i=1 ∧ carry e i=0)\n    (hGrowBackPrevious : backCarry f N (i-1)=h ∧\n      backCarry a (N+1) (i-1)=1 ∧ backCarry e (N+2) (i-1)=0)\n    (hLow : carry d i=1 ∧ carry u i=0)\n    (hBack : backCarry d (N+3) i=0 ∧ backCarry u (N+3) i=0) :\n    e i=3 ∧ d i=9 ∧ u i=9 ∧ r i=18 ∧\n    carry e (i+1)=0 ∧ backCarry e (N+2) i=0 ∧\n    carry d (i+1)=1 ∧ carry u (i+1)=0 ∧\n    backCarry d (N+3) (i+1)=0 ∧\n    backCarry u (N+3) (i+1)=0 ∧ backCarry r (N+3) i=1 := by\n  exact P196.Direct196Nongrowth.MatchedEightCurrentPorts.matched_eight_current_ports f a e d u r N i h hf ha he hd hu hr hi0 hi hFG hAG hEG hDNG hUNG hFA hAE hED hDU hUR hPrev hGrowLow hGrowBackPrevious hLow hBack\n\n#print axioms P196.Direct196Nongrowth.MatchedEightCurrentPorts.matched_eight_current_ports\n"
+    },
+    "endpoint_metadata": {
+      "bytes": 7697,
+      "sha256": "540f7624ed43c45add0344d9ddfe0151d83d84af97a98c226d6a61237ab62e0b",
+      "git_blob": "b2ca2dfc7377cc800a3370baba81e74cd8fe2a6b",
+      "raw": "{\n  \"schema\": \"p196-matched-eight-inactive-endpoints-v1\",\n  \"status\": \"SOURCE_ONLY_UNCOMPILED\",\n  \"module\": \"P196.Direct196Nongrowth.MatchedEightCurrentPorts\",\n  \"source\": {\n    \"bytes\": 9839,\n    \"sha256\": \"a6a46ba72f0e7fc1a5969d4d817d5e4af440c6d5deb4b1c27dc32487d6173c87\",\n    \"git_blob\": \"292f578b3b64a7a825f45ca85ba78b4a588f4b6e\"\n  },\n  \"audit\": {\n    \"bytes\": 1602,\n    \"sha256\": \"0695f5d31e3133a1d5faf77f1e7464de3c71b9ec860c8adefa8ae684a0c640d1\",\n    \"git_blob\": \"c822f2e41fdfda238c3001d1a184a13baf6079e5\"\n  },\n  \"public_endpoints\": 1,\n  \"full_arguments\": [\n    32\n  ],\n  \"explicit_arguments\": 32,\n  \"return_fields\": 11,\n  \"publics\": [\n    {\n      \"name\": \"matched_eight_current_ports\",\n      \"fully_qualified_name\": \"P196.Direct196Nongrowth.MatchedEightCurrentPorts.matched_eight_current_ports\",\n      \"argument_count\": 32,\n      \"arguments\": [\n        \"f\",\n        \"a\",\n        \"e\",\n        \"d\",\n        \"u\",\n        \"r\",\n        \"N\",\n        \"i\",\n        \"h\",\n        \"hf\",\n        \"ha\",\n        \"he\",\n        \"hd\",\n        \"hu\",\n        \"hr\",\n        \"hi0\",\n        \"hi\",\n        \"hFG\",\n        \"hAG\",\n        \"hEG\",\n        \"hDNG\",\n        \"hUNG\",\n        \"hFA\",\n        \"hAE\",\n        \"hED\",\n        \"hDU\",\n        \"hUR\",\n        \"hPrev\",\n        \"hGrowLow\",\n        \"hGrowBackPrevious\",\n        \"hLow\",\n        \"hBack\"\n      ],\n      \"statement\": \"(f a e d u r : Nat → Nat) (N i h : Nat)\\n    (hf : Admissible N f) (ha : Admissible (N+1) a)\\n    (he : Admissible (N+2) e) (hd : Admissible (N+3) d)\\n    (hu : Admissible (N+3) u) (hr : Admissible (N+3) r)\\n    (hi0 : 0<i) (hi : i<N)\\n    (hFG : carry f N=1) (hAG : carry a (N+1)=1)\\n    (hEG : carry e (N+2)=1)\\n    (hDNG : carry d (N+3)=0) (hUNG : carry u (N+3)=0)\\n    (hFA : nextColumns f N i=a i)\\n    (hAE : nextColumns a (N+1) i=e i)\\n    (hED : nextColumns e (N+2) i=d i)\\n    (hDU : nextColumns d (N+3) i=u i)\\n    (hUR : nextColumns u (N+3) i=r i)\\n    (hPrev : f (i-1)=8+9*h ∧ a (i-1)=11 ∧ e (i-1)=6)\\n    (hGrowLow : carry f i=h ∧ carry a i=1 ∧ carry e i=0)\\n    (hGrowBackPrevious : backCarry f N (i-1)=h ∧\\n      backCarry a (N+1) (i-1)=1 ∧ backCarry e (N+2) (i-1)=0)\\n    (hLow : carry d i=1 ∧ carry u i=0)\\n    (hBack : backCarry d (N+3) i=0 ∧ backCarry u (N+3) i=0) :\\n    e i=3 ∧ d i=9 ∧ u i=9 ∧ r i=18 ∧\\n    carry e (i+1)=0 ∧ backCarry e (N+2) i=0 ∧\\n    carry d (i+1)=1 ∧ carry u (i+1)=0 ∧\\n    backCarry d (N+3) (i+1)=0 ∧\\n    backCarry u (N+3) (i+1)=0 ∧ backCarry r (N+3) i=1\",\n      \"header\": \"theorem matched_eight_current_ports\\n    (f a e d u r : Nat → Nat) (N i h : Nat)\\n    (hf : Admissible N f) (ha : Admissible (N+1) a)\\n    (he : Admissible (N+2) e) (hd : Admissible (N+3) d)\\n    (hu : Admissible (N+3) u) (hr : Admissible (N+3) r)\\n    (hi0 : 0<i) (hi : i<N)\\n    (hFG : carry f N=1) (hAG : carry a (N+1)=1)\\n    (hEG : carry e (N+2)=1)\\n    (hDNG : carry d (N+3)=0) (hUNG : carry u (N+3)=0)\\n    (hFA : nextColumns f N i=a i)\\n    (hAE : nextColumns a (N+1) i=e i)\\n    (hED : nextColumns e (N+2) i=d i)\\n    (hDU : nextColumns d (N+3) i=u i)\\n    (hUR : nextColumns u (N+3) i=r i)\\n    (hPrev : f (i-1)=8+9*h ∧ a (i-1)=11 ∧ e (i-1)=6)\\n    (hGrowLow : carry f i=h ∧ carry a i=1 ∧ carry e i=0)\\n    (hGrowBackPrevious : backCarry f N (i-1)=h ∧\\n      backCarry a (N+1) (i-1)=1 ∧ backCarry e (N+2) (i-1)=0)\\n    (hLow : carry d i=1 ∧ carry u i=0)\\n    (hBack : backCarry d (N+3) i=0 ∧ backCarry u (N+3) i=0) :\\n    e i=3 ∧ d i=9 ∧ u i=9 ∧ r i=18 ∧\\n    carry e (i+1)=0 ∧ backCarry e (N+2) i=0 ∧\\n    carry d (i+1)=1 ∧ carry u (i+1)=0 ∧\\n    backCarry d (N+3) (i+1)=0 ∧\\n    backCarry u (N+3) (i+1)=0 ∧ backCarry r (N+3) i=1 \",\n      \"literal_example\": \"example\\n    (f a e d u r : Nat → Nat) (N i h : Nat)\\n    (hf : Admissible N f) (ha : Admissible (N+1) a)\\n    (he : Admissible (N+2) e) (hd : Admissible (N+3) d)\\n    (hu : Admissible (N+3) u) (hr : Admissible (N+3) r)\\n    (hi0 : 0<i) (hi : i<N)\\n    (hFG : carry f N=1) (hAG : carry a (N+1)=1)\\n    (hEG : carry e (N+2)=1)\\n    (hDNG : carry d (N+3)=0) (hUNG : carry u (N+3)=0)\\n    (hFA : nextColumns f N i=a i)\\n    (hAE : nextColumns a (N+1) i=e i)\\n    (hED : nextColumns e (N+2) i=d i)\\n    (hDU : nextColumns d (N+3) i=u i)\\n    (hUR : nextColumns u (N+3) i=r i)\\n    (hPrev : f (i-1)=8+9*h ∧ a (i-1)=11 ∧ e (i-1)=6)\\n    (hGrowLow : carry f i=h ∧ carry a i=1 ∧ carry e i=0)\\n    (hGrowBackPrevious : backCarry f N (i-1)=h ∧\\n      backCarry a (N+1) (i-1)=1 ∧ backCarry e (N+2) (i-1)=0)\\n    (hLow : carry d i=1 ∧ carry u i=0)\\n    (hBack : backCarry d (N+3) i=0 ∧ backCarry u (N+3) i=0) :\\n    e i=3 ∧ d i=9 ∧ u i=9 ∧ r i=18 ∧\\n    carry e (i+1)=0 ∧ backCarry e (N+2) i=0 ∧\\n    carry d (i+1)=1 ∧ carry u (i+1)=0 ∧\\n    backCarry d (N+3) (i+1)=0 ∧\\n    backCarry u (N+3) (i+1)=0 ∧ backCarry r (N+3) i=1 := by\\n  exact P196.Direct196Nongrowth.MatchedEightCurrentPorts.matched_eight_current_ports f a e d u r N i h hf ha he hd hu hr hi0 hi hFG hAG hEG hDNG hUNG hFA hAE hED hDU hUR hPrev hGrowLow hGrowBackPrevious hLow hBack\\n\"\n    }\n  ],\n  \"author_metadata\": {\n    \"bytes\": 9631,\n    \"sha256\": \"81be3882b3b02d165a14e3e53cabecabb992224356cde82076ed92b18f4da181\",\n    \"git_blob\": \"0a9802c2eeff84064378ee312ac268ec7e87d5b1\"\n  },\n  \"author_reproduction\": {\n    \"bytes\": 8210,\n    \"sha256\": \"ca96bf949e183cf0455f12f29717b12f335c816300e9faa4e8c6b73fac279a71\",\n    \"git_blob\": \"f071cabe6edabf85ca7dd756d9341c597ae420f1\"\n  },\n  \"peer_reproduction\": {\n    \"bytes\": 11081,\n    \"sha256\": \"f0f4e7d236ce8295544029205f1218af34df6e5dbd7e28e9738cb3ff3df2692f\",\n    \"git_blob\": \"99ff994731faafa9a21baaa7bde7190b3a162887\"\n  },\n  \"source_history\": {\n    \"schema\": \"support241-source-repair-history-v1\",\n    \"rejected_source\": {\n      \"bytes\": 9850,\n      \"sha256\": \"70562b08e9eff450567a9430dfb052619431f201de3822c5c995b1eb2aca76f4\",\n      \"git_blob\": \"a90dc1aa73ac48292cb24ea88f4c714dd65162c0\"\n    },\n    \"rejected_builder\": {\n      \"bytes\": 9644,\n      \"sha256\": \"6c9400a431950a90d286018465263d3d38a9a1947e2a6c262e3287474830cb2a\",\n      \"git_blob\": \"03f08910394dfa618331595f87422ca8b775df0b\"\n    },\n    \"rejected_build_input\": {\n      \"bytes\": 39865,\n      \"sha256\": \"d3c741eecae6caabf198f2c0b0b3d8f7b1253ccea935b66242af70d49f64d563\",\n      \"git_blob\": \"11b5ffc22f13de41e3a127d52d809cab33f72860\"\n    },\n    \"failed_author_checker\": {\n      \"bytes\": 23147,\n      \"sha256\": \"7a18c25161c98a6a0fc7dd467771ca1c60db77c7ea72c4e047377730f2f6538e\",\n      \"git_blob\": \"a5fc2c96fa3c03e2ec5f3818d9dfc3a11e18721c\"\n    },\n    \"failed_author_input\": {\n      \"bytes\": 79251,\n      \"sha256\": \"659d2e2daa055b1a23027808d0714436eac6ae1db53880cb40d5a68204e86154\",\n      \"git_blob\": \"231e33cfd26de866f9daa49240417ad130c0b406\"\n    },\n    \"failure\": {\n      \"bytes\": 1161,\n      \"sha256\": \"ef997d193762395f3c89cebfe46663f33cfba0211dcaf915faf3161b38347437\",\n      \"git_blob\": \"546f3beae4e30e869c96c982132a39ef32f38e9e\"\n    },\n    \"counterexample\": {\n      \"private_lemma\": \"eleven_after_large_current\",\n      \"a\": 7,\n      \"e\": 9,\n      \"an\": 0,\n      \"ab\": 0\n    },\n    \"reason\": \"The old private lemma incorrectly forced the A following lower carry to1. E in1..11 holds in both A carry branches.\",\n    \"edits\": [\n      {\n        \"from\": \"    an=1 ∧ 1≤e ∧ e≤11 := by\",\n        \"to\": \"    1≤e ∧ e≤11 := by\"\n      },\n      {\n        \"from\": \"    aRow.2 hDCol.1 hECol.2.2.1\",\n        \"to\": \"    aRow hDCol.1 hECol.2.2.1\"\n      }\n    ],\n    \"public_statement_changed\": false,\n    \"audit_changed\": false,\n    \"native_attempts\": 0,\n    \"status\": \"R0_REJECTED_PRIVATE_CONJUNCT_REMOVED\"\n  },\n  \"source_edits_here\": 0,\n  \"audit_edits_here\": 0,\n  \"native\": 0\n}\n"
+    },
+    "source_packet": {
+      "bytes": 13044,
+      "sha256": "6600ee849cbfde905f0585ec416de59dfe33a9bf35eccac93cab1ef28daf301b",
+      "git_blob": "48b20f16b59afe5e1d973f7e502ee9fefeb48dd9"
+    },
+    "author_metadata": {
+      "bytes": 9631,
+      "sha256": "81be3882b3b02d165a14e3e53cabecabb992224356cde82076ed92b18f4da181",
+      "git_blob": "0a9802c2eeff84064378ee312ac268ec7e87d5b1"
+    },
+    "author_reproduction": {
+      "bytes": 8210,
+      "sha256": "ca96bf949e183cf0455f12f29717b12f335c816300e9faa4e8c6b73fac279a71",
+      "git_blob": "f071cabe6edabf85ca7dd756d9341c597ae420f1"
+    },
+    "full_publics": [
+      {
+        "name": "matched_eight_current_ports",
+        "fully_qualified_name": "P196.Direct196Nongrowth.MatchedEightCurrentPorts.matched_eight_current_ports",
+        "argument_count": 32,
+        "arguments": [
+          "f",
+          "a",
+          "e",
+          "d",
+          "u",
+          "r",
+          "N",
+          "i",
+          "h",
+          "hf",
+          "ha",
+          "he",
+          "hd",
+          "hu",
+          "hr",
+          "hi0",
+          "hi",
+          "hFG",
+          "hAG",
+          "hEG",
+          "hDNG",
+          "hUNG",
+          "hFA",
+          "hAE",
+          "hED",
+          "hDU",
+          "hUR",
+          "hPrev",
+          "hGrowLow",
+          "hGrowBackPrevious",
+          "hLow",
+          "hBack"
+        ],
+        "statement": "(f a e d u r : Nat → Nat) (N i h : Nat)\n    (hf : Admissible N f) (ha : Admissible (N+1) a)\n    (he : Admissible (N+2) e) (hd : Admissible (N+3) d)\n    (hu : Admissible (N+3) u) (hr : Admissible (N+3) r)\n    (hi0 : 0<i) (hi : i<N)\n    (hFG : carry f N=1) (hAG : carry a (N+1)=1)\n    (hEG : carry e (N+2)=1)\n    (hDNG : carry d (N+3)=0) (hUNG : carry u (N+3)=0)\n    (hFA : nextColumns f N i=a i)\n    (hAE : nextColumns a (N+1) i=e i)\n    (hED : nextColumns e (N+2) i=d i)\n    (hDU : nextColumns d (N+3) i=u i)\n    (hUR : nextColumns u (N+3) i=r i)\n    (hPrev : f (i-1)=8+9*h ∧ a (i-1)=11 ∧ e (i-1)=6)\n    (hGrowLow : carry f i=h ∧ carry a i=1 ∧ carry e i=0)\n    (hGrowBackPrevious : backCarry f N (i-1)=h ∧\n      backCarry a (N+1) (i-1)=1 ∧ backCarry e (N+2) (i-1)=0)\n    (hLow : carry d i=1 ∧ carry u i=0)\n    (hBack : backCarry d (N+3) i=0 ∧ backCarry u (N+3) i=0) :\n    e i=3 ∧ d i=9 ∧ u i=9 ∧ r i=18 ∧\n    carry e (i+1)=0 ∧ backCarry e (N+2) i=0 ∧\n    carry d (i+1)=1 ∧ carry u (i+1)=0 ∧\n    backCarry d (N+3) (i+1)=0 ∧\n    backCarry u (N+3) (i+1)=0 ∧ backCarry r (N+3) i=1",
+        "header": "theorem matched_eight_current_ports\n    (f a e d u r : Nat → Nat) (N i h : Nat)\n    (hf : Admissible N f) (ha : Admissible (N+1) a)\n    (he : Admissible (N+2) e) (hd : Admissible (N+3) d)\n    (hu : Admissible (N+3) u) (hr : Admissible (N+3) r)\n    (hi0 : 0<i) (hi : i<N)\n    (hFG : carry f N=1) (hAG : carry a (N+1)=1)\n    (hEG : carry e (N+2)=1)\n    (hDNG : carry d (N+3)=0) (hUNG : carry u (N+3)=0)\n    (hFA : nextColumns f N i=a i)\n    (hAE : nextColumns a (N+1) i=e i)\n    (hED : nextColumns e (N+2) i=d i)\n    (hDU : nextColumns d (N+3) i=u i)\n    (hUR : nextColumns u (N+3) i=r i)\n    (hPrev : f (i-1)=8+9*h ∧ a (i-1)=11 ∧ e (i-1)=6)\n    (hGrowLow : carry f i=h ∧ carry a i=1 ∧ carry e i=0)\n    (hGrowBackPrevious : backCarry f N (i-1)=h ∧\n      backCarry a (N+1) (i-1)=1 ∧ backCarry e (N+2) (i-1)=0)\n    (hLow : carry d i=1 ∧ carry u i=0)\n    (hBack : backCarry d (N+3) i=0 ∧ backCarry u (N+3) i=0) :\n    e i=3 ∧ d i=9 ∧ u i=9 ∧ r i=18 ∧\n    carry e (i+1)=0 ∧ backCarry e (N+2) i=0 ∧\n    carry d (i+1)=1 ∧ carry u (i+1)=0 ∧\n    backCarry d (N+3) (i+1)=0 ∧\n    backCarry u (N+3) (i+1)=0 ∧ backCarry r (N+3) i=1 ",
+        "literal_example": "example\n    (f a e d u r : Nat → Nat) (N i h : Nat)\n    (hf : Admissible N f) (ha : Admissible (N+1) a)\n    (he : Admissible (N+2) e) (hd : Admissible (N+3) d)\n    (hu : Admissible (N+3) u) (hr : Admissible (N+3) r)\n    (hi0 : 0<i) (hi : i<N)\n    (hFG : carry f N=1) (hAG : carry a (N+1)=1)\n    (hEG : carry e (N+2)=1)\n    (hDNG : carry d (N+3)=0) (hUNG : carry u (N+3)=0)\n    (hFA : nextColumns f N i=a i)\n    (hAE : nextColumns a (N+1) i=e i)\n    (hED : nextColumns e (N+2) i=d i)\n    (hDU : nextColumns d (N+3) i=u i)\n    (hUR : nextColumns u (N+3) i=r i)\n    (hPrev : f (i-1)=8+9*h ∧ a (i-1)=11 ∧ e (i-1)=6)\n    (hGrowLow : carry f i=h ∧ carry a i=1 ∧ carry e i=0)\n    (hGrowBackPrevious : backCarry f N (i-1)=h ∧\n      backCarry a (N+1) (i-1)=1 ∧ backCarry e (N+2) (i-1)=0)\n    (hLow : carry d i=1 ∧ carry u i=0)\n    (hBack : backCarry d (N+3) i=0 ∧ backCarry u (N+3) i=0) :\n    e i=3 ∧ d i=9 ∧ u i=9 ∧ r i=18 ∧\n    carry e (i+1)=0 ∧ backCarry e (N+2) i=0 ∧\n    carry d (i+1)=1 ∧ carry u (i+1)=0 ∧\n    backCarry d (N+3) (i+1)=0 ∧\n    backCarry u (N+3) (i+1)=0 ∧ backCarry r (N+3) i=1 := by\n  exact P196.Direct196Nongrowth.MatchedEightCurrentPorts.matched_eight_current_ports f a e d u r N i h hf ha he hd hu hr hi0 hi hFG hAG hEG hDNG hUNG hFA hAE hED hDU hUR hPrev hGrowLow hGrowBackPrevious hLow hBack\n"
+      }
+    ],
+    "axiom_reports": {
+      "compile": 1,
+      "audit": 1
+    },
+    "preservation": {
+      "source_byte_identical": true,
+      "audit_byte_identical": true,
+      "source_edits": 0,
+      "audit_edits": 0
+    }
+  },
+  "scope": {
+    "new_modules": 1,
+    "public_endpoints": 1,
+    "full_arguments": [
+      32
+    ],
+    "explicit_arguments": 32,
+    "maximum_fresh_stages": 3,
+    "stage_policy": "Only the existing owner may authorize one fresh source compile, same resulting object kernel replay, and complete imported audit. This handoff does not activate, queue, rerun, or authorize any stage."
+  },
+  "independent": {
+    "report": {
+      "bytes": 500673,
+      "sha256": "5def6b2a60f0ba05849b0594c6845e249be9e3091a17e1cbf9b3f70d23650aa0",
+      "git_blob": "491af7e07601cee80aa8b2e46e29760043edf615"
+    },
+    "reproduction": {
+      "bytes": 11081,
+      "sha256": "f0f4e7d236ce8295544029205f1218af34df6e5dbd7e28e9738cb3ff3df2692f",
+      "git_blob": "99ff994731faafa9a21baaa7bde7190b3a162887"
+    },
+    "checks": 597,
+    "findings": 20,
+    "source_corrections": 0,
+    "audit_corrections": 0,
+    "status": "PASS_SOURCE_ONLY_UNCOMPILED",
+    "peer_replayed_here": false,
+    "whole_readback": true,
+    "reviewer_history_preserved": true
+  },
+  "author": {
+    "report": {
+      "bytes": 62721,
+      "sha256": "a6eed73183f18e3eff4ebd00bf1f5abedc4f8d9a2202fb3837c59f00feeffc7a",
+      "git_blob": "16ed02c16b08ea066c7a49403feed38d34842c50"
+    },
+    "reproduction": {
+      "bytes": 8210,
+      "sha256": "ca96bf949e183cf0455f12f29717b12f335c816300e9faa4e8c6b73fac279a71",
+      "git_blob": "f071cabe6edabf85ca7dd756d9341c597ae420f1"
+    },
+    "checks": 186,
+    "findings": 18,
+    "author_replayed_here": false
+  },
+  "context": [
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "bytes": 218799,
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "accepted_object": {
+        "bytes": 13922984,
+        "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+        "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+      },
+      "copy_authority": {
+        "bytes": 5695,
+        "sha256": "f2653762a2bab5d732ec563d890332bce9e9b42e0eb9ffca5942e5a33e8b7da3",
+        "git_blob": "13e2d761d4eebec5942198e0fe67983e635ff06e"
+      },
+      "admitted_parent": {
+        "status": "ROOT_AND_INDEPENDENT_REVIEW_ADMITTED_SUCCESSFUL25",
+        "source_commit": "103f220a8b01f6adac22aab770041b0fb2965356",
+        "base_commit": "aef991d88fea5717eea4c0caec130141e3aef7d3",
+        "run_id": 52043087589,
+        "job_id": 160916187701,
+        "attempt": 1,
+        "artifact_id": 17949691791,
+        "carrier_record": {
+          "bytes": 4717784413,
+          "sha256": "c97b4bc39b15e922df9d847a141620c3e84dd252813e55c384ecc8c297d75d79"
+        },
+        "carrier_binding_record": {
+          "bytes": 212644,
+          "sha256": "43dcebf57d6450e478c3c51cb1171d684aed4f92c15d30e4a18f0a5cbd341712",
+          "git_blob": "1e013147edc41c8c3a235ac1ab647c87609a3cf6"
+        },
+        "acceptance_record": {
+          "bytes": 172740,
+          "sha256": "537f211ffc87f2db0b095918d521844e2d38e94f0ba18cfe04aebb89d732c9bc",
+          "git_blob": "d9150bd2476f080b2cbd1aa45779fafe9cc1790b"
+        },
+        "root_admission_record": {
+          "bytes": 78522,
+          "sha256": "7b2841dc8a6f51a5563405431c991ecd8316c7ea3f101dab79ddaefa84e399b4",
+          "git_blob": "d06efefc91a98e9d7b1c8c749182c71212160a20"
+        },
+        "independent_review_record": {
+          "bytes": 84043,
+          "sha256": "1bdb76c91e48a9905d269a23483a854b7d6bd830701b6a3d28647f58de6fc2e1",
+          "git_blob": "83e03790f12e871829dafa96089164fc71929158"
+        }
+      },
+      "policy": "Copy only the exact already accepted Foundation source and object. Authenticate the existing current carrier and preserve a genuine installed-copy receipt; do not compile, replay, or audit the accepted dependency."
+    }
+  ],
+  "runtime_identity": {
+    "source_descriptor_git": "972c878632bfa1c254125b0b30098a9bd23f99af",
+    "manifest_relative_path": "runtime_manifest.json",
+    "manifest_sha256": "7154b71e041de76d279a6c899c8d9114d44f21c5232816535e91bec44c7750c9",
+    "regular_file_count": 4672,
+    "checker_commit": "e11f65c651edd58d68ba260015d2bfde5102cd7f",
+    "lean_relative_path": "runtime/toolchain/bin/lean",
+    "checker_relative_path": "runtime/checker/.lake/build/bin/lean4checker",
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+    "standard_imports": [
+      {
+        "module": "Init",
+        "relative_path": "runtime/toolchain/lib/lean/Init.olean",
+        "sha256": "f14f6c9ea0d9eb2a6fe7bdad84a6610657db3d006805708c1a62ac72b676e944"
+      },
+      {
+        "module": "Std",
+        "relative_path": "runtime/toolchain/lib/lean/Std.olean",
+        "sha256": "7d3771da25b893da62564bf8198487ff28f01af5cbd410be88d493a4921b2bb1"
+      }
+    ],
+    "expected_version": "Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)",
+    "provider_requests": 0,
+    "tool_builds": 0,
+    "artifact_id": 17786433755,
+    "run_id": 51633588102,
+    "source_commit": "f4f212529c90473e67ab365a992af37a9d9d5df9",
+    "zip_sha256": "5cdf271567c740aad0702542c340688ae79bd38a5b27a5ec5903d9d1a5fc40d8",
+    "zip_max_bytes": 734003200,
+    "tar_member": "runtime.tar.gz",
+    "tar_sha256": "0afe2758510887ad4ed57fbe0e38e7be76732d550f2a0fc3e4ec44f650d87f80",
+    "manifest_member": "runtime_manifest.json",
+    "current_runtime_provider_requests": 0,
+    "elan_installations": 0
+  },
+  "source_owner_commit": "898daf67b916862c2ed028614e4ffb583f19f7de",
+  "source_owner_notice": "Exact immutable checkpoint supplied by Root370. No ref action or source mutation is performed by this preparation.",
+  "native_bindings": {
+    "activation": null,
+    "current_source_path": null,
+    "current_audit_path": null,
+    "installed_foundation_copy_receipt": null,
+    "installed_runtime_receipt": null,
+    "control": null,
+    "selected_cpu": null,
+    "target_object": null,
+    "original_result": null
+  },
+  "existing_queue": {
+    "status": "UNBOUND_REQUIRES_EXISTING_OWNER365_REGISTRY_RECONCILIATION",
+    "collision_policy": "Check exact source/audit identities against all queued, active and completed attempts before any separate activation. Preserve every earlier failure, original receipt and source/native scope debit; this handoff grants no retry or cost reset."
+  },
+  "accounting": {
+    "preparer_native": 0,
+    "accepted_dependency_native": 0,
+    "new_execution_authority": false,
+    "new_execution_identity": false,
+    "prior_source_attempts": "UNBOUND: preserve the existing owner registry and every actual earlier attempt/debit."
+  },
+  "previous_copy_only_route": {
+    "handoff": {
+      "bytes": 35561,
+      "sha256": "eee7e20d12487bb61205ca36be873e8a79ac1635338b88d20f5b8a70adbbc69e",
+      "git_blob": "f20237ace43943f22f9af750df0b084f3ae63895"
+    },
+    "reproduction": {
+      "bytes": 4833,
+      "sha256": "d23c868c965724f89a865ee1b42bc97bf98f8d386ca006d6682fc5085452a4c4",
+      "git_blob": "99f28df34b2df5ca1e295b11836e626b8a97bf6b"
+    },
+    "new_execution_authority": false
+  },
+  "preserved_source_history": {
+    "selected": {
+      "bytes": 9839,
+      "sha256": "a6a46ba72f0e7fc1a5969d4d817d5e4af440c6d5deb4b1c27dc32487d6173c87",
+      "git_blob": "292f578b3b64a7a825f45ca85ba78b4a588f4b6e"
+    },
+    "rejected": "a90dc1aa73ac48292cb24ea88f4c714dd65162c0",
+    "history": "635994df55a8f8524553cf1f2d7e5da98b9826c8",
+    "failure": "546f3beae4e30e869c96c982132a39ef32f38e9e",
+    "exact_source_edits": 2,
+    "bytes_removed": 11,
+    "public_type_unchanged": true,
+    "audit_unchanged": true,
+    "raw_history": {
+      "schema": "support241-source-repair-history-v1",
+      "rejected_source": {
+        "bytes": 9850,
+        "sha256": "70562b08e9eff450567a9430dfb052619431f201de3822c5c995b1eb2aca76f4",
+        "git_blob": "a90dc1aa73ac48292cb24ea88f4c714dd65162c0"
+      },
+      "rejected_builder": {
+        "bytes": 9644,
+        "sha256": "6c9400a431950a90d286018465263d3d38a9a1947e2a6c262e3287474830cb2a",
+        "git_blob": "03f08910394dfa618331595f87422ca8b775df0b"
+      },
+      "rejected_build_input": {
+        "bytes": 39865,
+        "sha256": "d3c741eecae6caabf198f2c0b0b3d8f7b1253ccea935b66242af70d49f64d563",
+        "git_blob": "11b5ffc22f13de41e3a127d52d809cab33f72860"
+      },
+      "failed_author_checker": {
+        "bytes": 23147,
+        "sha256": "7a18c25161c98a6a0fc7dd467771ca1c60db77c7ea72c4e047377730f2f6538e",
+        "git_blob": "a5fc2c96fa3c03e2ec5f3818d9dfc3a11e18721c"
+      },
+      "failed_author_input": {
+        "bytes": 79251,
+        "sha256": "659d2e2daa055b1a23027808d0714436eac6ae1db53880cb40d5a68204e86154",
+        "git_blob": "231e33cfd26de866f9daa49240417ad130c0b406"
+      },
+      "failure": {
+        "bytes": 1161,
+        "sha256": "ef997d193762395f3c89cebfe46663f33cfba0211dcaf915faf3161b38347437",
+        "git_blob": "546f3beae4e30e869c96c982132a39ef32f38e9e"
+      },
+      "counterexample": {
+        "private_lemma": "eleven_after_large_current",
+        "a": 7,
+        "e": 9,
+        "an": 0,
+        "ab": 0
+      },
+      "reason": "The old private lemma incorrectly forced the A following lower carry to1. E in1..11 holds in both A carry branches.",
+      "edits": [
+        {
+          "from": "    an=1 ∧ 1≤e ∧ e≤11 := by",
+          "to": "    1≤e ∧ e≤11 := by"
+        },
+        {
+          "from": "    aRow.2 hDCol.1 hECol.2.2.1",
+          "to": "    aRow hDCol.1 hECol.2.2.1"
+        }
+      ],
+      "public_statement_changed": false,
+      "audit_changed": false,
+      "native_attempts": 0,
+      "status": "R0_REJECTED_PRIVATE_CONJUNCT_REMOVED"
+    }
+  },
+  "authority_files": {
+    "foundation_copy": {
+      "bytes": 5695,
+      "sha256": "f2653762a2bab5d732ec563d890332bce9e9b42e0eb9ffca5942e5a33e8b7da3",
+      "git_blob": "13e2d761d4eebec5942198e0fe67983e635ff06e"
+    },
+    "runtime_descriptor": {
+      "bytes": 4268,
+      "sha256": "08e2f3d77a4fb47d1d8921d49a6177fa533dd9903f5176ab27db196c4187552a",
+      "git_blob": "972c878632bfa1c254125b0b30098a9bd23f99af"
+    }
+  },
+  "whole_P196": "UNDECIDED"
+}

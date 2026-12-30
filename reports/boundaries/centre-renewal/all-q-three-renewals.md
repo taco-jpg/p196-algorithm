@@ -33,7 +33,7 @@ The attached `allq_renewal.py` independently derives segment endpoints and Q for
 
 ## Independent ordinary-integer replay
 
-`replay.cpp` starts from the same explicit seed description, independently constructs a genuine decimal integer, and computes each step via both (a) GMP addition with independent literal decimal reversal and (b) an unrelated grade-school vector carry calculation, checking the entire integer at every iteration. It tests for any decimal palindrome and exact exterior prefix, and verifies every expected overflow. Reproduce with `sh calculation/new_structures/boundaries/all-q-three-centre-renewals/run.sh` in a checkout (requires Python3, g++, libgmpxx and libgmp). Controls:
+`replay.cpp` starts from the same explicit seed description, independently constructs a genuine decimal integer, and computes each step via both (a) GMP addition with independent literal decimal reversal and (b) an unrelated grade-school vector carry calculation, checking the entire integer at every iteration. It tests for any decimal palindrome and exact exterior prefix, and verifies every expected overflow. Reproduce with `sh calculation/boundaries/renewal/all-count-three-epoch-interface/run.sh` in a checkout (requires Python3, g++, libgmpxx and libgmp). Controls:
 
 | q | steps | seed digits | final digits | min exterior prefix | FNV64 |
 |---:|---:|---:|---:|---:|---|

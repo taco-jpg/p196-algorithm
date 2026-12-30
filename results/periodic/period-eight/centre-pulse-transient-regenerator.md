@@ -5,6 +5,6 @@
 - Same-length L1 controls: zero8 fails at t310, period8 at t348, engineered pulse8 at t564.
 - L222 seed has 8,974 digits; digit-vector and independent GNU GMP ordinary integer reverse/add replay through t20,000 (20,001 full states): no palindrome, exact first8 and overflow, final 18,974 digits.
 - Final modulo1000000007=383594414, decimal FNV64=746813162037088509, first pattern failure at t20012 (position7: actual13 vs expected14).
-- Reproduction: bash calculation/new_structures/periodic/period-eight-renormalisation/pulse8/run_checks.sh.
-- Source/data: calculation/new_structures/periodic/period-eight-renormalisation/pulse8/; detailed report reports/N06Pulse8TransientRegenerator.md.
+- Reproduction: bash calculation/dynamics/moving-fronts/buffered-spatial-pump/pulse8/run_checks.sh.
+- Source/data: calculation/dynamics/moving-fronts/buffered-spatial-pump/pulse8/; detailed report reports/periodic/period-eight/centre-pulse-transient-regenerator.md.
 - Not claimed: an all-L proof, stable centre cycle, infinite Lychrel number, Lean verification, or anything about 196.

@@ -1,7 +1,7 @@
 # Agent3FourStepSource
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperFourStepCentreSource](../../../lean/registry.d/PaperFourStepCentreSource.json). See the [statement-level coverage evidence](../../../reports/verification/paper-statement-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperFourStepCentreSource](../../../lean/registry.d/digit-carry/centres/four-step-centre-source/FourStepCentreSource.json). See the [statement-level coverage evidence](../../../reports/verification/paper-coverage/source-inventory-and-conversion-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF.** For any genuine decimal reverse-and-add orbit starting
@@ -14,5 +14,5 @@ it cannot exclude a centre in those classes. No decimal certificate.
 The bound is sharp at rec2 free half-width 5: all 11 multiples of 9
 modulo 99 occur among 2,476,099 exact physical four-step centre words
 in each even-length class (odd-length classes: 90 residues each).
-Proof: [four step source](../../../reports/boundaries/centre-flux/four-step-source.md).
-Reproduce: compile/run `calculation/decimal_frontier/lattice_kinks/code/fourstep_source.cpp` as in report.
+Proof: `reports/boundaries/centre-flux/four-step-source.md`.
+Reproduce: compile/run `calculation/digit-carry/physical-carry-invariants/source-flux/fourstep_source.cpp` as in report.

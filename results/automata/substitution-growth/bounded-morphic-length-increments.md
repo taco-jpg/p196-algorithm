@@ -45,8 +45,8 @@ so every centre-length increment belongs to {0,6,12,18,24,30}. The theorem above
 
 ## Reproduction and scope
 
-- python3 calculation/new_structures/automata/morphic-bounded-length-increments/morphism_gate.py: named substitutions and exact increment/period checks.
-- python3 calculation/new_structures/automata/morphic-bounded-length-increments/test_morphism_gate.py: 216 small two-letter morphism/seed cases.
-- python3 calculation/new_structures/automata/morphic-bounded-length-increments/positive_controls.py: independent arbitrary-precision integer controls for the known base-9 Lean cycle and computed base-50 cycle at parameters 20, 40, 80, 160.
+- python3 calculation/automata/morphic-words/interface-reservoir/morphism_gate.py: named substitutions and exact increment/period checks.
+- python3 calculation/automata/morphic-words/interface-reservoir/test_morphism_gate.py: 216 small two-letter morphism/seed cases.
+- python3 calculation/automata/morphic-words/interface-reservoir/positive_controls.py: independent arbitrary-precision integer controls for the known base-9 Lean cycle and computed base-50 cycle at parameters 20, 40, 80, 160.
 
 The graph theorem is a paper proof; the code is an executable finite checker for its hypotheses and consequences. Neither the theorem nor its implementation establishes a physical T* edge, a centre/carry closure, or an infinite base-10 Lychrel orbit. Those obligations remain open.

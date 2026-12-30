@@ -8,5 +8,5 @@ The sole proof repair replaces unavailable `by_contra` with `Classical.byContrad
 Ten modules compiled and independently kernel-replayed with Lean 4.19.0; all 13 axiom audits passed.
 Physical projection, a parent partition, and global N76 exclusion remain unproved by this package.
 No accepted moving-wall cycle, decimal witness, all-time finding, or conjecture decision is supplied.
-Lean: `lean/P196/N76Leaf162Checked/`; registry: `lean/registry.d/N76Leaf162Checked.json`.
+Lean: `lean/P196/Boundaries/Seam76/Leaf162Checked/`; registry: `lean/registry.d/boundaries/seam76/leaf162-checked/N76Leaf162Checked.json`.
 Exact scope, source provenance, and verification: `reports/boundaries/seam-period-76/leaf162-conditional-certificate.md`.

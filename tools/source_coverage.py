@@ -5,12 +5,15 @@ and FORMALIZATION_BACKLOG.md are generated only by research_catalog.py.
 """
 from __future__ import annotations
 from collections import defaultdict
+import copy
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import tempfile
+
+from physical_migration import load_migration
 
 ANNOTATION_PATH = "docs/catalog/coverage_annotations.json"
 LABELS = re.compile(r"\b(?:LEAN[ -]VERIFIED|PAPER[ -]PROOF|COMPUTED|UNDECIDED|CONJECTURE)\b", re.I)
@@ -30,6 +33,68 @@ STATUS_MAP = {
     "navigation_only": "navigation-or-maintenance",
     "historical_alias": "source-cross-reference",
 }
+
+
+def resolve_reference(reference, migration):
+    """Resolve an exact current navigation reference; retain its fragment."""
+    if not isinstance(reference, str) or "://" in reference:
+        return reference
+    path, separator, fragment = reference.partition("#")
+    prefix = "./" if path.startswith("./") else ""
+    name = path.removeprefix("./")
+    if name not in migration.moves:
+        return reference
+    return prefix + migration.resolve(name) + (separator + fragment if separator else "")
+
+
+def read_annotations(root, migration=None):
+    """Map navigation fields without rewriting historical review provenance."""
+    root = Path(root)
+    migration = migration if migration is not None else load_migration(root)
+    annotation = json.loads((root / migration.resolve(ANNOTATION_PATH)).read_text())
+    if not migration.present:
+        return annotation
+    result = copy.deepcopy(annotation)
+    for field in ("coverage_documents", "navigation_only"):
+        if field in result:
+            result[field] = [resolve_reference(path, migration) for path in result[field]]
+    reviews = {}
+    for path, review in result.get("reviewed_sources", {}).items():
+        current = migration.resolve(path)
+        if current in reviews:
+            raise ValueError("Duplicate migrated source review: " + current)
+        if "evidence" in review:
+            review["evidence"] = [resolve_reference(item, migration) for item in review["evidence"]]
+        # parallel_review_provenance.source_path identifies an immutable review.
+        reviews[current] = review
+    result["reviewed_sources"] = reviews
+    for cluster in result.get("canonical_claim_clusters", []):
+        for field in ("sources", "evidence"):
+            if field in cluster:
+                cluster[field] = [resolve_reference(path, migration) for path in cluster[field]]
+    return result
+
+
+def resolve_document_link(root, document, href, migration):
+    """Use a physical relative link, or its exact pre-migration counterpart."""
+    href = href.split("#", 1)[0].strip("<>")
+    if not href or "://" in href or Path(href).is_absolute():
+        return None
+    moves = document_moves(root, migration)
+    former = {new: old for old, new in moves.items()}
+    fallback = None
+    for source in (document, migration.original_path(document), former.get(document, document)):
+        name = os.path.normpath(str(Path(source).parent / href))
+        if name == ".." or name.startswith("../") or Path(name).is_absolute():
+            continue
+        if fallback is None:
+            fallback = name
+        if (Path(root) / name).is_file():
+            return name
+        current = migration.resolve(moves.get(name, name))
+        if (Path(root) / current).is_file():
+            return current
+    return fallback
 
 
 def atomic_write(path, value):
@@ -94,31 +159,48 @@ def is_registry_count_row(cells):
     return registry_link and all(re.fullmatch(r"[0-9]+", plain(cell).replace(",", ""))
                                  for cell in cells[1:])
 
-def document_moves(root):
-    """Reuse the preservation gate's exact document mappings for old citations."""
-    receipt = Path(root) / "docs/audit/preservation_changes.json"
+def document_moves(root, migration=None):
+    """Resolve exact historical Markdown aliases without replacing the canonical map."""
+    root = Path(root)
+    receipt = root / "docs/audit/preservation_changes.json"
     if not receipt.is_file():
         return {}
+    migration = migration if migration is not None else load_migration(root)
     moves = {}
     destinations = set()
-    for row in json.loads(receipt.read_text()).get("path_mappings", []):
+    value = json.loads(receipt.read_text())
+    rows = value.get("document_aliases", value.get("path_mappings", []))
+    if not isinstance(rows, list):
+        raise ValueError("Invalid document alias array")
+    for row in rows:
         old, new = row["original_prefix"], row["current_prefix"]
+        if not isinstance(old, str) or not isinstance(new, str):
+            raise ValueError("Invalid document move path")
         if not old.endswith(".md"):
-            continue  # Directory moves are accounted for separately by preservation.
+            continue  # Directory moves remain the canonical preservation gate's responsibility.
+        if any(value.startswith("/") or "\\" in value or "\0" in value
+               or any(part in {"", ".", ".."} for part in value.split("/"))
+               for value in (old, new)):
+            raise ValueError("Invalid document move path")
         if old in moves or new in destinations or old in destinations or new in moves or old == new:
             raise ValueError(f"Ambiguous document move: {old} -> {new}")
+        if migration.present and migration.resolve(old) != new:
+            raise ValueError(f"Document move disagrees with canonical preservation: {old} -> {new}")
         moves[old] = new
         destinations.add(new)
     return moves
 
 
-def import_assessments(root, paths, annotation, package_pattern, source_bytes=None):
+def import_assessments(root, paths, annotation, package_pattern, source_bytes=None, migration=None):
+    migration = migration if migration is not None else load_migration(root)
+    former = {new: old for old, new in document_moves(root, migration).items()}
     by_stem = defaultdict(list)
-    former = {new: old for old, new in document_moves(root).items()}
     for p in paths:
         current = p.relative_to(root).as_posix()
-        # Earlier audits identify papers by the original citation key.
-        by_stem[Path(former.get(current, current)).stem].append(current)
+        by_stem[p.stem].append(current)
+        for original in (migration.original_path(current), former.get(current, current)):
+            if Path(original).stem != p.stem and current not in by_stem[Path(original).stem]:
+                by_stem[Path(original).stem].append(current)
     stem_pattern = KeyMatcher(by_stem)
     output = defaultdict(list)
     path_set = set(paths)
@@ -146,7 +228,8 @@ def import_assessments(root, paths, annotation, package_pattern, source_bytes=No
             for _, href in LINK.findall(first):
                 if "://" in href or href.startswith("#"):
                     continue
-                candidate = Path(os.path.normpath(audit.parent / href.split("#", 1)[0]))
+                name = resolve_document_link(root, audit_name, href, migration)
+                candidate = root / name if name else None
                 if candidate in path_set:
                     targets.add(candidate.relative_to(root).as_posix())
             if not targets:
@@ -245,10 +328,47 @@ def declared_labels(text):
                              "declaration_kind": "heading" if is_heading else "status" if is_status else "scoped claim"})
     return sorted({label for row in evidence for label in row["labels"]}), evidence
 
-def enrich_sources(root, sources, texts, projects):
+def project_reference_index(projects, origins=None, migration=None):
+    """Bind explicit references to registered identities, independent of layout.
+
+    A project ID is metadata: it need not name a module directory or a registry
+    filename. Shared modules may legitimately identify more than one contract.
+    A general reference to the legacy registry does not identify every project.
+    """
+    owners = defaultdict(set)
+    for project, entry in projects.items():
+        modules = (set(entry.get("modules", [])) | set(entry.get("roots", []))
+                   | set(entry.get("endpoint_modules", {}).values()))
+        for module in modules:
+            owners[module].add(project)
+            if migration is not None:
+                current = "lean/" + module.replace(".", "/") + ".lean"
+                original = migration.original_path(current)
+                if original.startswith("lean/") and original.endswith(".lean"):
+                    owners[original[5:-5].replace("/", ".")].add(project)
+        for endpoint in entry.get("endpoints", []):
+            # A bare global name can also be an ordinary prose word. Qualified
+            # endpoint names supply explicit attribution without that guess.
+            if "." in endpoint:
+                owners[endpoint].add(project)
+        origin = (origins or {}).get(project)
+        if origin and origin != "lean/registry.json":
+            references = {origin}
+            if migration is not None:
+                references.add(migration.original_path(origin))
+            for reference in references:
+                owners[reference.replace("/", ".")].add(project)
+                if reference.startswith("lean/"):
+                    owners[reference[len("lean/"):].replace("/", ".")].add(project)
+    return KeyMatcher(owners), owners
+
+
+def enrich_sources(root, sources, texts, projects, origins=None, migration=None):
     """Enrich canonical source records in place; return shared coverage metadata."""
     root = Path(root)
-    annotation = json.loads((root / ANNOTATION_PATH).read_text())
+    migration = migration if migration is not None else load_migration(root)
+    annotation_path = migration.resolve(ANNOTATION_PATH)
+    annotation = read_annotations(root, migration)
     reviews = annotation.get("reviewed_sources", {})
     unknown = sorted({key for review in reviews.values() for key in review.get("packages", []) if key not in projects})
     if unknown:
@@ -263,18 +383,18 @@ def enrich_sources(root, sources, texts, projects):
             raise ValueError(f"Invalid canonical claim cluster {cluster['id']}: "
                              f"unknown packages={sorted(unknown_packages)}, missing sources={sorted(missing_sources)}")
     matcher = KeyMatcher(projects)
+    reference_matcher, reference_owners = project_reference_index(projects, origins, migration)
     paths = [root / path for path in sorted(texts)]
     source_bytes = {root / path: text.encode("utf-8") for path, text in texts.items()}
-    assessments = import_assessments(root, paths, annotation, matcher, source_bytes)
+    assessments = import_assessments(root, paths, annotation, matcher, source_bytes, migration)
     navigation = set(annotation.get("navigation_only", []))
-    former = {new: old for old, new in document_moves(root).items()}
+    former = {new: old for old, new in document_moves(root, migration).items()}
     for source in sources:
         path = source["path"]
         original = BANNER.sub("", texts[path])
         labels, evidence = declared_labels(original)
-        direct = sorted(key for key in set(matcher.findall(original))
-                        if f"lean/P196/{key.replace('.', '/')}/" in original or f"registry.d/{key}.json" in original
-                        or f"P196.{key}." in original)
+        direct = sorted({project for reference in reference_matcher.findall(original)
+                         for project in reference_owners[reference]})
         review = reviews.get(path, {})
         rows = assessments.get(path, [])
         # Preserve the former literal-mention evidence, including negated labels.
@@ -283,8 +403,8 @@ def enrich_sources(root, sources, texts, projects):
         source["declared_labels"] = labels
         source["label_evidence"] = evidence
         source["explicit_registry_references"] = direct
-        citation_key = Path(former.get(path, path)).stem
-        own = citation_key if citation_key in projects else None
+        original_stem = Path(former.get(path, migration.original_path(path))).stem
+        own = original_stem if original_stem in projects else Path(path).stem if Path(path).stem in projects else None
         source["name_match_candidate_only"] = own
         source["existing_coverage_assessments"] = rows
         source["curated_review"] = review
@@ -304,7 +424,7 @@ def enrich_sources(root, sources, texts, projects):
         additions = [(key, "explicit-lean-reference") for key in direct]
         additions += [(key, f"coverage-audit:{row['audit']}:{row['line']}")
                       for row in rows for key in row["referenced_packages"]]
-        additions += [(key, f"curated-review:{ANNOTATION_PATH}")
+        additions += [(key, f"curated-review:{annotation_path}")
                       for key in review.get("packages", [])]
         for key, reason in additions:
             reasons = candidate_evidence.setdefault(key, [])
@@ -335,7 +455,7 @@ def enrich_sources(root, sources, texts, projects):
             else:
                 source["status"] = STATUS_MAP[requested]
             source["classification_basis"] = (
-                "Explicit reviewed disposition in " + ANNOTATION_PATH + ": " + requested +
+                "Explicit reviewed disposition in " + annotation_path + ": " + requested +
                 "; exact remaining obligations and open constructions are recorded separately.")
         elif (source["status"].startswith("registered-") and not source.get("coverage_assessment")
               and not source.get("origin_mappings")):
@@ -350,7 +470,7 @@ def enrich_sources(root, sources, texts, projects):
             source["status"] = "navigation-or-maintenance"
             source["classification_basis"] = "Navigation-only source in maintained coverage annotations."
     return {"coverage_authorities": annotation["coverage_documents"],
-            "curated_review_count": len(reviews), "coverage_annotation_source": ANNOTATION_PATH,
+            "curated_review_count": len(reviews), "coverage_annotation_source": annotation_path,
             "canonical_claim_clusters": annotation.get("canonical_claim_clusters", [])}
 
 

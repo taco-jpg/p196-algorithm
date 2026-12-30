@@ -1,5 +1,0 @@
-import P196.Actual196C2BZeroEmittedNine
-#check @Actual196C2BZeroEmittedNine.emitted_nine_from_same_maps
-#print axioms Actual196C2BZeroEmittedNine.emitted_nine_from_same_maps
-#check @Actual196C2BZeroEmittedNine.emitted_nine_outer_from_same_maps
-#print axioms Actual196C2BZeroEmittedNine.emitted_nine_outer_from_same_maps

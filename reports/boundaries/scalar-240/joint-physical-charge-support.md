@@ -4,7 +4,9 @@ Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoin
 
 The actual original clock-zero edge supplies all eight physical fields, both boundary carries and the complete ordered source residue. The same tuple supplies both transitions. All fields in supplied domains survive complete support. No clock-one440 relation, JavaScript correspondence or cap existence is asserted.
 
-Sources: P196.ScalarCapChecks240.JointPhysical, P196.W20ScalarT240.JointChargeSupport. The passed [canonical receipt](../../research/W20Joint44/verification.json) records exact source83b1275926723d001fe6e42eb06e7ce9e1c7ba78. Existing foundational proofs are reused unchanged. Coordination: issue481/8024370154 and8024540997.
+Current modules: `P196.Boundaries.Scalar240.Core.JointPhysical`, `P196.Boundaries.Scalar240.Charges.JointChargeSupport`.
+
+Historical source identities: P196.W20ScalarT240.JointPhysical, P196.W20ScalarT240.JointChargeSupport. The passed [canonical receipt](joint-physical-charge-support/evidence/verification.json) records exact source83b1275926723d001fe6e42eb06e7ce9e1c7ba78. Existing foundational proofs are reused unchanged. Coordination: issue481/8024370154 and8024540997.
 
 The shared frozen-input provenance and ten-direct/seven-downstream distinction are maintained in the [row239 certificate report](frozen-row239-joint-certificate.md). They do not enlarge this module's theorem scope.
 

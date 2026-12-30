@@ -60,11 +60,11 @@ Constructing an accepted seam table remains a separate obligation. The N152/D20/
 
 ## Source map
 
-- `lean/P196/SeamPeriod152/CycleLift/Target.lean`: definitions and index/displacement controls.
-- `lean/P196/SeamPeriod152/CycleLift/Lift.lean`: imported transport, actual bounds, and 152-to456 implication.
-- `lean/P196/SeamPeriod152/CycleLift/Assembly.lean`: original chain, ledger reuse, closure, ordinary return, and conditional positive Lychrel conclusion.
-- `lean/P196/SeamPeriod152/CycleLift/Residues.lean`: necessary charge residues for both genuine laps.
-- `lean/P196/SeamPeriod152/CycleLift/Quotient.lean`: exact charge and integer-quotient bounds.
-- `lean/P196/SeamPeriod152/CycleLift/Gates.lean`: kernel-tied literal export and actual-acceptance-to-affine-row composition.
+- `lean/P196/Boundaries/Seam152/CycleLift/Target.lean`: definitions and index/displacement controls.
+- `lean/P196/Boundaries/Seam152/CycleLift/Lift.lean`: imported transport, actual bounds, and 152-to456 implication.
+- `lean/P196/Boundaries/Seam152/CycleLift/Assembly.lean`: original chain, ledger reuse, closure, ordinary return, and conditional positive Lychrel conclusion.
+- `lean/P196/Boundaries/Seam152/CycleLift/Residues.lean`: necessary charge residues for both genuine laps.
+- `lean/P196/Boundaries/Seam152/CycleLift/Quotient.lean`: exact charge and integer-quotient bounds.
+- `lean/P196/Boundaries/Seam152/CycleLift/Gates.lean`: kernel-tied literal export and actual-acceptance-to-affine-row composition.
 
-Primary dependencies are `P196.SeamPeriod76.AssemblyModEleven.Data`, `P196.SeamPeriod76.CycleLift.VariableAcceptance`, `P196.SeamPeriod76.CycleLift.Assembly`, and `P196.MovingWall.Cert`.
+Primary dependencies are `P196.Boundaries.Seam76.AssemblyMod11.Data`, `P196.Boundaries.Seam76.CycleLift.VariableAcceptance`, `P196.Boundaries.Seam76.CycleLift.Assembly`, and `P196.Bands.MovingWall.Cert`.
