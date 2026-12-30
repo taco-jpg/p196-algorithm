@@ -1,0 +1,87 @@
+name: P196 scalar original first native553
+on:
+  push:
+    branches:
+      - research/serotine90-zero-gap-predecessor-20261224
+    paths:
+      - .github/workflows/serotine90-scalar-native553.yml
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-root838-scalar-native553
+  cancel-in-progress: false
+jobs:
+  original_scalar:
+    if: ${{ github.run_attempt == '1' && github.event.head_commit.message == 'P196 scalar first native553 exact source02' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      LEAN_NUM_THREADS: "1"
+      LC_ALL: C
+    steps:
+      - name: Read exact published scalar input
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: research/checkpoints/serotine90-zero-gap-predecessor/scalar-hosted553
+          persist-credentials: false
+      - name: Read exact official checker source
+        uses: actions/checkout@v4
+        with:
+          repository: leanprover/lean4checker
+          ref: e11f65c651edd58d68ba260015d2bfde5102cd7f
+          path: official-checker553
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Authenticate exact execution inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/scalar-hosted553/HostedScalar.py)" = "3d3184b54131cb459e219037ebe053c5493c0260"
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/scalar-hosted553/RunNewModule.py)" = "fc6315a812dd8905164073197ae289cf51a753ba"
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/scalar-hosted553/Selected.lean)" = "3f449c1a9abee4c12249767f5cc904b3431a8425"
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/scalar-hosted553/Audit.lean)" = "d1fdde35d5dc513c5293a176c7c129d2e8d6fa7f"
+          test "$(git -C official-checker553 rev-parse HEAD)" = "e11f65c651edd58d68ba260015d2bfde5102cd7f"
+          test "$(cat official-checker553/lean-toolchain)" = "leanprover/lean4:v4.19.0"
+      - name: Install official Lean 4.19 toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/p196-elan553"
+          curl --fail --location --silent --show-error https://github.com/leanprover/elan/releases/download/v4.1.2/elan-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/p196-elan553/elan.tar.gz"
+          test "$(stat -c %s "$RUNNER_TEMP/p196-elan553/elan.tar.gz")" = "4985879"
+          tar -xzf "$RUNNER_TEMP/p196-elan553/elan.tar.gz" -C "$RUNNER_TEMP/p196-elan553"
+          "$RUNNER_TEMP/p196-elan553/elan-init" -y --default-toolchain none --no-modify-path
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build only the official checker executable
+        working-directory: official-checker553
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake build lean4checker
+          test -x .lake/build/bin/lean4checker
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Execute original strict replay and full caller audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/checkpoints/serotine90-zero-gap-predecessor/scalar-hosted553/HostedScalar.py \
+            --root "research/checkpoints/serotine90-zero-gap-predecessor/scalar-hosted553" \
+            --lean-root "$(elan run leanprover/lean4:v4.19.0 lean --print-prefix)" \
+            --checker-repo official-checker553 \
+            --out "$RUNNER_TEMP/p196-scalar553-evidence"
+      - name: Preserve original stage evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-root838-scalar553-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-scalar553-evidence
+          include-hidden-files: true
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 90
