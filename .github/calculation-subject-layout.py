@@ -158,6 +158,7 @@ frozen_paths = [
     "research/checkpoints/494839-source-progress-cp433/root43_oom_peer/HANDOFF.md",
     "research/checkpoints/494839-source-progress-cp433/semantic13_seven_late/HANDOFF.md"
 ]
+frozen_paths.extend(["research/checkpoints/494839-source-progress-cp435/frontier17-fifth-seventeen/packet/HANDOFF.md","research/checkpoints/494839-source-progress-cp435/frontier61-fourteen-fifth/packet/HANDOFF.md","research/checkpoints/494839-source-progress-cp435/original39-sixths-peer/HANDOFF.md"])
 seen_frozen = {row["path"] for row in language["exceptions"]}
 for name in frozen_paths:
     source = Path(name)
@@ -181,3 +182,43 @@ for name in frozen_paths:
         "reason": "Preserve the exact checkpoint handoff and supply its English reading.",
     })
 dump_json(language_manifest, language)
+
+
+checkpoint_manifest = Path("research/checkpoints/494839-source-progress-cp435/CHECKPOINT.json")
+if checkpoint_manifest.exists():
+    actual = subprocess.check_output(["git", "hash-object", str(checkpoint_manifest)], text=True).strip()
+    assert actual == "3b44a4f5ce8f0318c6e0e2af08530fe5966359a2", "CP435 checkpoint binding differs"
+    index_path = Path("docs/audit/archived_lean_paths.json")
+    index = json.loads(index_path.read_text())
+    entry = {
+    "root": "research/checkpoints/494839-source-progress-cp435",
+    "layout": "cp435-source-only-v1",
+    "original_head": "0df6163b8a95a7ba76045a16d99ce33ff3a3bd18",
+    "checkpoint_git_blob": "3b44a4f5ce8f0318c6e0e2af08530fe5966359a2",
+    "git_blobs": {
+        "research/checkpoints/494839-source-progress-cp435/root69-ten-fourth/source/P196/W20ScalarT240/Terminal69TenFourthAlgebra.lean": "cf3235eb7dd1398c0152af4d90dce04c1b8fbdcd",
+        "research/checkpoints/494839-source-progress-cp435/root69-ten-fourth/source/P196/W20ScalarT240/Terminal69TenFourthActual.lean": "ffbb4e904c90cbe89a4e05fcf101a3daa66b6321",
+        "research/checkpoints/494839-source-progress-cp435/frontier17-fifth-seventeen/source/P196/W20ScalarT240/Terminal57FiveSeventeenFifthSeventeenAlgebra.lean": "ecc00c6000dae6b19a924e8b568836700c2d6bc7",
+        "research/checkpoints/494839-source-progress-cp435/frontier17-fifth-seventeen/source/P196/W20ScalarT240/Terminal57FiveSeventeenFifthSeventeenActual.lean": "142439dfaef3af314000d2eca781e042836acf4e",
+        "research/checkpoints/494839-source-progress-cp435/frontier61-fourteen-fifth/source/P196/W20ScalarT240/Terminal61EightTwelveFourteenFifthAlgebra.lean": "b32877036da6d71d7ea559f69f2409b80e950903",
+        "research/checkpoints/494839-source-progress-cp435/frontier61-fourteen-fifth/source/P196/W20ScalarT240/Terminal61EightTwelveFourteenFifthActual.lean": "7886ac34f35e30422ccd9392c65b6e928244c5da",
+        "research/checkpoints/494839-source-progress-cp435/frontier61-fourteen-fifth/source/P196/W20ScalarT240/Terminal57FiveSeventeenFifthSeventeenForwardActual.lean": "deba299b264eed8db52d512e57cc084617706cf1",
+        "research/checkpoints/494839-source-progress-cp435/semantic65-seven-seven/source/P196/W20ScalarT240/Terminal65ThirteenSevenSevenClosedAlgebra.lean": "ad3e15071d578f5adc49b307dab3f5fa4f8a382e",
+        "research/checkpoints/494839-source-progress-cp435/semantic65-seven-seven/source/P196/W20ScalarT240/Terminal65ThirteenSevenSevenClosedActual.lean": "98e5363e60934027f6b60cdbcc80fe65fbdc09cb",
+        "research/checkpoints/494839-source-progress-cp435/semantic65-seven-seven/source/P196/W20ScalarT240/Terminal61EightElevenFifteenSevenRefinedActual.lean": "0d6f20aceb2c591cf9528a190a104ada15e4a329"
+    }
+}
+    if not any(row["root"] == entry["root"] for row in index["checkpoints"]):
+        module = Path("tools/catalog_archived_lean.py")
+        text = module.read_text()
+        hook = "def load(root, paths):"
+        assert text.count(hook) == 1
+        text = text.replace(hook, "\ndef load_cp435(root, paths, entry, archived):\n    \"\"\"Retain the ten exact CP435 source copies outside the active registry.\"\"\"\n    from lean_source import imports as lean_imports\n\n    prefix = \"research/checkpoints/494839-source-progress-cp435\"\n    evidence_pin = \"3b44a4f5ce8f0318c6e0e2af08530fe5966359a2\"\n    require(entry[\"root\"] == prefix and entry[\"original_head\"] == \"0df6163b8a95a7ba76045a16d99ce33ff3a3bd18\"\n            and entry[\"checkpoint_git_blob\"] == evidence_pin, \"CP435 checkpoint binding differs\")\n    raw = regular(root, paths, prefix + \"/CHECKPOINT.json\")\n    require(git_blob(raw) == evidence_pin, \"CP435 exact checkpoint differs\")\n    checkpoint = json.loads(raw)\n    require(checkpoint[\"schema\"] == \"P196_SOURCE_PROGRESS_CP435_V1\"\n            and checkpoint[\"original44\"][\"source_invocations\"] == 0, \"CP435 provenance differs\")\n    sources = {row[\"source\"][\"git_blob\"]: row for row in checkpoint[\"new_sources\"]}\n    inventory = {row[\"path\"]: row for row in checkpoint[\"files\"] if row[\"path\"].endswith(\".lean\")}\n    require(len(sources) == len(inventory) == 10\n            and set(inventory) == set(entry[\"git_blobs\"])\n            and {row[\"sha\"] for row in inventory.values()} == set(sources), \"CP435 exact source set differs\")\n    for name, row in inventory.items():\n        blob = row[\"sha\"]\n        source = sources[blob]\n        pin = source[\"source\"]\n        data = regular(root, paths, name)\n        imports = lean_imports(data.decode(\"utf-8\"))\n        require(name.startswith(prefix + \"/\") and name.endswith(\"/source/\" + source[\"relative_source\"])\n                and row[\"mode\"] == \"100644\" and name not in archived\n                and source[\"entry_status\"] == \"SOURCE_ONLY_UNINVOKED\"\n                and git_blob(data) == blob == entry[\"git_blobs\"][name]\n                and len(data) == pin[\"bytes\"] and digest(data) == pin[\"sha256\"]\n                and imports == source[\"imports\"], \"CP435 archived source identity differs: \" + name)\n        archived[name] = (\"archived-inert-source-only\", frozenset(imports))\n\n\n" + hook)
+        hook = "        if layout == CP433_LAYOUT:"
+        assert text.count(hook) == 1
+        text = text.replace(hook, "        if layout == 'cp435-source-only-v1':\n"
+                                  "            load_cp435(root, paths, entry, archived)\n"
+                                  "            continue\n" + hook)
+        module.write_text(text, encoding="utf-8")
+        index["checkpoints"].append(entry)
+        dump_json(index_path, index)
