@@ -26,13 +26,15 @@ if("required_current_source_review_pin" in act){
 }
 if("operative_ledger" in act)act.operative_ledger=JSON.parse(JSON.stringify(act.prior_accounting));
 if("current_native_authority" in act)act.current_native_authority={owner:"bowen",agentNumber:797,taskId:task.taskId,fence:task.fence,expiresAt:task.expiresAt,activation_id:activationId,preparation_commit:prep.commit,ownership_event:ownership.seq};
-const requiredOriginalScopes=({"237r1":["237t1"],"240r1":["240","240diag1"],"242r1":["242"],"Q01r1":["Q01"],"244r1":["244"]})[scope]||[];
+const requiredOriginalScopes=({"237r1":["237t1"],"240r1":["240","240diag1"],"242r1":["242"],"Q01r1":["Q01"],"244r1":["244"],"243r1":["243"]})[scope]||[];
 const originalClosures=[];
 for(const oldScope of requiredOriginalScopes){
  const closed=load("root516_current_checkpoint")["original"+oldScope+"_full_failure_closed"];
  const cost=load("root516_current_prior_accounting")["unique_native"+oldScope+"_failed_reconciliation"];
  if(!closed||!cost||closed.admitted!==false||cost.counted_once!==true||typeof cost.whole_original_charge_seconds!=="string"||!closed.publication||closed.publication==="SELF_AT_PUBLICATION")throw Error("Required original failure/cost remains open:"+oldScope);
  originalClosures.push({scope:oldScope,...closed,unique_cost:cost});
+ const field="original"+oldScope+"_complete_failure_and_cost_closure";
+ if(field in act)act[field]={status:"SATISFIED_BY_PUBLISHED_COMPLETE_ORIGINAL_FAILURE_AND_UNIQUE_WHOLE_COST",scope:oldScope,publication:closed.publication,intake:closed.intake,unique_cost:cost};
 }
 if(requiredOriginalScopes.length){
  act.required_original_failure_before_activation={required:true,satisfied:true,closures:originalClosures,qualification:"Complete original failed evidence and exact once-only whole costs were independently ingested and published before this fresh activation."};
