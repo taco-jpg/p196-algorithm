@@ -34,7 +34,7 @@ The rec2 overflow word is `(1010)^2`, and every compatible centre return has per
 
 ## Finite exact sharpness control (COMPUTED, not a centre census)
 
-`calculation/decimal_frontier/lattice_kinks/code/agent3_fourstep_source.cpp` enumerates **every** central free half-word of width exactly 5 against the stored rec2 exterior, with initial lengths `400+o` for all four `o`. The other coefficients are the exact rec2 lattice and its mirror, and the centre coefficient is constrained even when the input length is odd. Each candidate is replayed by the direct schoolbook pair-word carry algorithm for four steps; the prescribed overflow schedule is checked. The enumerator is restartable through optional local checkpoint files (not committed).
+`calculation/decimal_frontier/lattice_kinks/code/fourstep_source.cpp` enumerates **every** central free half-word of width exactly 5 against the stored rec2 exterior, with initial lengths `400+o` for all four `o`. The other coefficients are the exact rec2 lattice and its mirror, and the centre coefficient is constrained even when the input length is odd. Each candidate is replayed by the direct schoolbook pair-word carry algorithm for four steps; the prescribed overflow schedule is checked. The enumerator is restartable through optional local checkpoint files (not committed).
 
 | initial `o` | enumerated centre words | distinct `S4 mod 99` |
 |---|---:|---:|
@@ -47,7 +47,7 @@ Thus the even-start universal upper bound of 11 residues is *attained* by genuin
 
 Reproduce from repository root:
 
-`c++ -O3 -std=c++17 calculation/decimal_frontier/lattice_kinks/code/agent3_fourstep_source.cpp -o /tmp/agent3_fourstep`
+`c++ -O3 -std=c++17 calculation/decimal_frontier/lattice_kinks/code/fourstep_source.cpp -o /tmp/agent3_fourstep`
 
 `/tmp/agent3_fourstep calculation/decimal_frontier/lattice_kinks/data/lat2.txt /tmp/agent3_fourstep_state`
 

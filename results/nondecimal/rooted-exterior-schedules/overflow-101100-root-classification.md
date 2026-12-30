@@ -16,4 +16,4 @@ not a complete band certificate, and not a result for other overflow words,
 other formats, base 10 Lychrel existence, or 196.
 
 Proof: [overflow 101100 root classification](../../../reports/nondecimal/rooted-exterior-schedules/overflow-101100-root-classification.md).
-Reproduce independent checks: `python3 calculation/decimal_frontier/lattice_formats/code/agent16_base4_f1.py`.
+Reproduce independent checks: `python3 calculation/decimal_frontier/lattice_formats/code/base4_root_f1_check.py`.

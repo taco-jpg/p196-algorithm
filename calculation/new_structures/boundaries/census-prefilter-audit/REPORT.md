@@ -3,7 +3,7 @@
 **Status: PARTIAL (10/10 committed cell reports inspected; 0/10 uses a known-unsound prefilter; active and uncommitted long-seam MDD shards still have unresolved completeness hazards).**  
 **Label: COMPUTED** repository/issue-history audit only. This is not a decimal Lychrel theorem.
 
-**Current scope clarification (2026-12-23):** the historical 10-report audit below checked the known even-centre Q39 and strict-W9 MDD hazards; it did not validate every algebraic reduction or all-width argument in those reports. The [current W38 review](../../W38/CELL_REPORT.md) corrects its midpoint-only odd-centre reduction and leaves its arbitrary-centre, independent q,k>=20 claim unproved by the supplied carry-cone argument. W38's recorded 12,470-junction fixed-centre computation is retained separately. The historical audit findings below do not certify that stronger conclusion.
+**Current scope clarification (2026-12-23):** the historical 10-report audit below checked the known even-centre Q39 and strict-W9 MDD hazards; it did not validate every algebraic reduction or all-width argument in those reports. The [current W38 review](../period12-cell-phase0-u9-16-2-odd-centre/CELL_REPORT.md) corrects its midpoint-only odd-centre reduction and leaves its arbitrary-centre, independent q,k>=20 claim unproved by the supplied carry-cone argument. W38's recorded 12,470-junction fixed-centre computation is retained separately. The historical audit findings below do not certify that stronger conclusion.
 
 ## Scope and method
 

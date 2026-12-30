@@ -16,4 +16,4 @@ not an exterior SCC, a parametric Lychrel certificate, or a base-10 result.
 The complete proof is [power of two overflow root family](../../../reports/nondecimal/rooted-exterior-schedules/power-of-two-overflow-root-family.md).
 Independent dynamic-programming control for all rotations, r=1..7, and
 all b=2..`2^(r+2)+3`:
-`python3 calculation/decimal_frontier/lattice_formats/code/agent16_param_f1.py`.
+`python3 calculation/decimal_frontier/lattice_formats/code/parameterized_f1_f2_census.py`.

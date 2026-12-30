@@ -41,7 +41,7 @@ For even n with overflow, the next row has a new central coefficient. `even_new_
 
 ## 2. Actual finite exterior carries
 
-The concrete rec2 source has p=8, nB=11, m=48 and clock1,0,1,0,1,0,1,0. These are the data loaded by the source executable `calculation/decimal_frontier/lattice_kinks/code/agent3_boundary_flux_check.py` from `calculation/decimal_frontier/lattice_kinks/data/lat2.txt`. The eight coefficient rows and cyclic carries are reused from the already verified SpatialWeightsMod198 package.
+The concrete rec2 source has p=8, nB=11, m=48 and clock1,0,1,0,1,0,1,0. These are the data loaded by the source executable `calculation/decimal_frontier/lattice_kinks/code/boundary_flux_check.py` from `calculation/decimal_frontier/lattice_kinks/data/lat2.txt`. The eight coefficient rows and cyclic carries are reused from the already verified SpatialWeightsMod198 package.
 
 The final `Rec2Exterior P t L` premise contains only actual coefficient equalities: L>=13, the outer coefficient is17 at even phases and8 at odd phases, and every cell11<=i<L agrees with rec2 phase t modulo8 at spatial index i−11 modulo48. It places no restriction on centre width or centre coefficients, and it assumes no carries or congruences.
 

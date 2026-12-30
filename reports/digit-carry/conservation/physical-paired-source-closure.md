@@ -2,7 +2,7 @@
 
 ## Source and exact scope
 
-This package converts the complete mathematical proof in [Agent3PairSourceClosure](../../boundaries/centre-flux/pair-source-closure.md), including its finite rec2 arithmetic and the all-width extension. The original computational reference is `calculation/decimal_frontier/lattice_kinks/code/agent3_pair_source_closure.py`; the literal rec2 data and cyclic carries are imported from the already verified `PaperCentreBoundaryFlux` and `PaperSpatialWeightsMod198` packages.
+This package converts the complete mathematical proof in [Agent3PairSourceClosure](../../boundaries/centre-flux/pair-source-closure.md), including its finite rec2 arithmetic and the all-width extension. The original computational reference is `calculation/decimal_frontier/lattice_kinks/code/pair_source_closure.py`; the literal rec2 data and cyclic carries are imported from the already verified `PaperCentreBoundaryFlux` and `PaperSpatialWeightsMod198` packages.
 
 There are eight modules and 40 registered endpoints. The main actual-orbit conclusion is the source's necessary restriction
 

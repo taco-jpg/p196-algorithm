@@ -11,4 +11,4 @@ W20/scalar ledger specialization: first strict gain of both reserves is arithmet
 The width-16 T312 fixed-mask model timed out; 381 variable-width seeds found no closed cycle before their width caps.
 Independent controls cover decimal CNF arithmetic, a known binary growth family, and 480 complete decimal edge checks.
 Finite synthesis, sampled paths, necessary arithmetic, and missing all-parameter carry closure remain distinct.
-Report: `reports/dynamics/renewal/exact-interface-continuation-2026-12-21.md`; code: `calculation/renewal_synthesis_20261221/resume_*/`.
+Report: `reports/dynamics/renewal/exact-interface-continuation-2026-12-21.md`; code: `calculation/dynamics/renewal/model-synthesis-2026-12-21/resume_*/`.

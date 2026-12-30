@@ -92,11 +92,11 @@ existence, with no assertion that the centre is periodic or nonpalindromic.
 ## Reproduction and independent checks
 
 The standalone script
-`calculation/decimal_frontier/lattice_formats/code/agent10_g01_infinite_family.py`
+`calculation/decimal_frontier/lattice_formats/code/period2_overflow01_infinite_family.py`
 generates the exact symbolic path and validates every integer floor,
 modulus, carry and column equation for `k=1..N`:
 
-    python3 calculation/decimal_frontier/lattice_formats/code/agent10_g01_infinite_family.py 1000
+    python3 calculation/decimal_frontier/lattice_formats/code/period2_overflow01_infinite_family.py 1000
 
 Passed for `N=1000` (last base has 302 decimal digits, path length 1001),
 with independent full `(a,e,c0)` enumerator checks of each edge for

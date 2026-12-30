@@ -19,5 +19,5 @@ run_case phase0-J5 '5' '9,14,4' '10' '20:20,40:40,80:80,160:160' 240
 run_case even-centre '6,4' '9,2,16' '12' '20:20,40:40,80:80,160:160' 240
 run_case odd-centre '1,8,2' '9,0,18' '4,8,4' '20:20,40:40,80:80,160:160' 240
 run_case rotated-U-empty-JC '' '12,6,9' '' '20:40,40:80,80:160,160:320' 240
-python3 "$HERE/crosscheck_r30.py" --simulator "$BIN" --lattice "$LATTICE"
+python3 "$HERE/crosscheck_two_band_return.py" --simulator "$BIN" --lattice "$LATTICE"
 printf 'ALL_U43_CONTROLS_PASS\n'

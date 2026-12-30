@@ -9,7 +9,7 @@ The exact horizon-SAT instances were UNSAT, without state caps, at (`o=0..3`):
 - w=11: (56,48,46,53).
 - w=12: (64,55,60,60). These H for w>=10 are sufficient, not minimal.
 A periodic centre would survive all horizons, so all temporal periods are excluded.
-Reproduce: using the published `agent303_w8_exclusion.py` `write_lat0`
+Reproduce: using the published `width8_exclusion.py` `write_lat0`
 function, generate `/tmp/lat0.txt`, then for each triple above run
 `python3 calculation/decimal_frontier/lattice_kinks/code/sat_kink.py /tmp/lat0.txt W O hor H` (python-sat/CaDiCaL).
 Not claimed: width >=13, other lattices, any decimal Lychrel certificate or 196.

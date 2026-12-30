@@ -15,7 +15,7 @@ simulator.cpp is a fast, independent C++ digit-vector engine. For requested q,k 
 
 For example, steps=240, epoch=120, gain=5 compares the full pairword at steps 0, 120, and 240 against P(q,k), P(q,k+5), and P(q,k+10). A checkpoint match is reported, never assumed. The simulator also reports palindrome states; finite trace output alone does not imply an all-time guard.
 
-crosscheck.py independently computes the same orbit with Python unbounded integers. It compares every state exactly: decimal digits, every pair coefficient, palindrome flag, overflow bit, clock match, and checkpoint comparison. It does not use hashes as a substitute for equality. crosscheck_r30.py additionally compares the 120-step control fixture with the existing R30 parametric verifier.
+crosscheck.py independently computes the same orbit with Python unbounded integers. It compares every state exactly: decimal digits, every pair coefficient, palindrome flag, overflow bit, clock match, and checkpoint comparison. It does not use hashes as a substitute for equality. crosscheck_two_band_return.py additionally compares the 120-step control fixture with the existing R30 parametric verifier.
 
 ## Soundness argument for each concrete transition
 

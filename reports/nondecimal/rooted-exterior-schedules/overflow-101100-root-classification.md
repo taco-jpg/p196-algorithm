@@ -45,7 +45,7 @@ engine's first-column positivity restriction remains satisfied.
 Hence the classification applies to all six time rotations.
 
 **Independent check (COMPUTED control, not exhaustive evidence for the theorem).**
-`python3 calculation/decimal_frontier/lattice_formats/code/agent16_base4_f1.py`
+`python3 calculation/decimal_frontier/lattice_formats/code/base4_root_f1_check.py`
 enumerates each initial coefficient and all 64 carry patterns for every
 base 2..200 and all six time rotations. It checks exactly 4 paths at
 b=4,5,6 and 0 at every other tested base, matching the proof.

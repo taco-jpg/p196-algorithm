@@ -20,7 +20,7 @@ edge is enumerated. There was no runtime, memory, state, or edge cap in
 these 18 runs; all completed. Every edge and vertex was compared with a
 separately implemented Python exhaustive carry-vector engine. In base 4,
 the four reachable self-loop states and exact period-six coefficient/carry
-words are in `agent16_b4_loops.json`; the independent checker verifies the
+words are in `base4_root_graph_loops.json`; the independent checker verifies the
 complete transition for every witness and its recorded BFS depth.
 
 **PAPER PROOF** (the unbounded base extension). The previously committed
@@ -64,23 +64,23 @@ relations; no palindrome conclusion follows from an SCC alone.
 
 One complete result, all source and compact data in this commit:
 
-- `calculation/decimal_frontier/lattice_formats/code/agent16_root_graph.cpp`:
+- `calculation/decimal_frontier/lattice_formats/code/root_graph.cpp`:
   forward enumerator, closed time paths, complete reachable BFS and
   iterative Kosaraju SCC decomposition; `--dump` emits the exact directed graph.
-- `calculation/decimal_frontier/lattice_formats/code/agent16_root_independent.py`:
+- `calculation/decimal_frontier/lattice_formats/code/root_graph_independent.py`:
   independent enumeration over all `2^6` carry bit vectors, exact
   graph-state and adjacency comparison for 18 combinations, rotation
   controls, and exact replay of compact cycle witnesses.
-- `calculation/decimal_frontier/lattice_formats/code/agent16_b4_loops.json`:
+- `calculation/decimal_frontier/lattice_formats/code/base4_root_graph_loops.json`:
   all four self-loop states, minimum root depths and pair-coefficient
   temporal/carry words (small complete data).
-- `calculation/decimal_frontier/lattice_formats/code/agent16_fullroot_run.sh`:
+- `calculation/decimal_frontier/lattice_formats/code/reproduce_all_base_101100_root_graph.sh`:
   compile, run all tests, and run mandatory b9/b13 positive controls.
 
 From the repository root, execute:
 
 ```bash
-bash calculation/decimal_frontier/lattice_formats/code/agent16_fullroot_run.sh /tmp/agent16-fullroot
+bash calculation/decimal_frontier/lattice_formats/code/reproduce_all_base_101100_root_graph.sh /tmp/agent16-fullroot
 ```
 
 The script compiles the C++17 program with `-O3`, limits its virtual

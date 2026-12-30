@@ -8,8 +8,8 @@ The exact one-hot horizon-SAT checks are UNSAT at horizons
 These are sufficient bounds, not necessarily minimal. Any periodic centre
 would survive arbitrarily long, so all temporal periods are excluded.
 Reproduce from repository root:
-`bash calculation/decimal_frontier/lattice_kinks/code/agent1_width14_controls.sh`
+`bash calculation/decimal_frontier/lattice_kinks/code/width14_controls.sh`
 Same-commit source and independent checker: `calculation/decimal_frontier/lattice_kinks/code/agent1_width14_*.py`,
-`calculation/decimal_frontier/lattice_kinks/code/agent1_independent_replay.py`;
-case data: `calculation/decimal_frontier/lattice_kinks/data/agent1_width14_cases.json`.
+`calculation/decimal_frontier/lattice_kinks/code/period8_rec0_bigint_replay.py`;
+case data: `calculation/decimal_frontier/lattice_kinks/data/width14_cases.json`.
 Not claimed: widths >=15, other exteriors, decimal certificate, or 196.

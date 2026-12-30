@@ -12,4 +12,4 @@ reproduce b13 `1010010000` singleton depths 55/75 and b9 `1100011000`
 period-four depth 61. No state cap is used; the census exhausts its domain.
 Not claimed: longer temporal multiples, other spatial periods, any centre,
 other overflow streams, a decimal certificate, or 196 being Lychrel.
-Reproduce: `bash calculation/decimal_frontier/lattice_formats/code/agent11_p16_m8_reproduce.sh /tmp/a11-m8`.
+Reproduce: `bash calculation/decimal_frontier/lattice_formats/code/period16_m8_reproduce.sh /tmp/a11-m8`.

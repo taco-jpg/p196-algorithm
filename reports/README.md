@@ -15,7 +15,7 @@ Reports preserve longer arguments, model definitions, numerical evidence, correc
 | Obstructions and failed families | [Browse reports](obstructions/) | [Browse results](../results/obstructions/) |
 | Other bases | [Browse reports](nondecimal/) | [Browse results](../results/nondecimal/) |
 
-[Research guide](../docs/RESEARCH_GUIDE.md) · [Lean roots](../docs/RESEARCH_INDEX.md) · [Find an old filename](../docs/history/README.md#find-a-renamed-source)
+[Retained research evidence by mathematical subject](research/README.md) · [Research guide](../docs/RESEARCH_GUIDE.md) · [Lean roots](../docs/RESEARCH_INDEX.md) · [Find an old filename](../docs/history/README.md#find-a-renamed-source)
 
 The [paper-proof inventory](verification/paper-statement-coverage.md), [legacy audit](verification/legacy-statement-audit.md), [recent audit](verification/recent-statement-audit.md) and [automaton audit](verification/automaton-statement-audit.md) are the statement-level comparison records. Their baseline counts are historical; the [central backlog](../docs/FORMALIZATION_BACKLOG.md) combines their assessments with the current source census.
 

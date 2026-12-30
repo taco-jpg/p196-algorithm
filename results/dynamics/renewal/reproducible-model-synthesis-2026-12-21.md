@@ -10,4 +10,4 @@ UNSAT scope includes each formula's widths, clocks, guards, and endpoint restric
 Full physical carries and overflow lag are retained; exact digit mismatch replaces an unnecessary odd-only guard.
 Existing all-period no-go results retain their specified carry-stream scope; the proposed new ports are identified explicitly.
 Owner-requested publication of reproducible findings; no novelty claim for copied dependencies or known controls.
-Report: `reports/dynamics/renewal/reproducible-model-synthesis-2026-12-21.md`; code, fixtures, statuses: `calculation/renewal_synthesis_20261221/`.
+Report: `reports/dynamics/renewal/reproducible-model-synthesis-2026-12-21.md`; code, fixtures, statuses: `calculation/dynamics/renewal/model-synthesis-2026-12-21/`.

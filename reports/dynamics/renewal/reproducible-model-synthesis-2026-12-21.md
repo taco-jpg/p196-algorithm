@@ -8,7 +8,7 @@ The owner requested publication of the findings, including unresolved attempts.
 The baseline mathematics and data are from commit
 `9959500fc224934d808725feff52f5175b6bdf1d`. Sources, compact inputs, exact outcomes,
 and reproduction commands are under
-[`calculation/renewal_synthesis_20261221`](../../../calculation/renewal_synthesis_20261221).
+[`calculation/dynamics/renewal/model-synthesis-2026-12-21`](../../../calculation/dynamics/renewal/model-synthesis-2026-12-21).
 
 ## Four constructive targets
 

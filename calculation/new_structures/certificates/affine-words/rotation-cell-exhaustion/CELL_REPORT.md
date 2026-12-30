@@ -56,7 +56,7 @@ The replay covers 96 cases: (q,k)=(20,80),(40,160),(80,320),(160,640); J=0^3,18^
 
 R30 symbolic control command (run four times with J=0,0,0; 18,18,18; 0,0,0,0; and 18,18,18,18):
 
-    python3 tools/parametric_verify_r30.py --lattice calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt --J 0,0,0 --U 9,10,8 --C 0,2,4,6,8,10,12,12,10,8,6,4,2,0 --qmin 512 --kmin 512 --only-symbolic
+    python3 tools/verify_two_band_return.py --lattice calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt --J 0,0,0 --U 9,10,8 --C 0,2,4,6,8,10,12,12,10,8,6,4,2,0 --qmin 512 --kmin 512 --only-symbolic
 
 The symbolic transducer reports return=false, complete (1000)^30 clock and odd-pair witnesses, and first mismatch 9q+12 for J=0^3, 9q+11 for J=18^3, 9q+12 for J=0^4, and 9q+11 for J=18^4.
 

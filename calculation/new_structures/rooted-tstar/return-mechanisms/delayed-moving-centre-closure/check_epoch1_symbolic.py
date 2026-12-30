@@ -11,7 +11,7 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[5]
-sys.path.insert(0, str(ROOT / "calculation" / "new_structures" / "R30"))
+sys.path.insert(0, str(ROOT / "calculation" / "new_structures" / "dynamics" / "two-band-return-checker"))
 from parametric import E, R, Q, K, run, clean, reverse, step, zip_pair, load_lattice
 from replay_360 import B as BIG_B, W as BIG_W, final_pairword
 

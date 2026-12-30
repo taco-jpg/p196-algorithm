@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Complete all-base 1-carry-bit perturbation classification (p8/m20 rec0,rec1).
-Run from repo root: python3 calculation/decimal_frontier/lattice_formats/code/agent14_onebit_main.py
+Run from repo root: python3 calculation/decimal_frontier/lattice_formats/code/onebit_main.py
 Only Python standard library.
 """
 import math,re

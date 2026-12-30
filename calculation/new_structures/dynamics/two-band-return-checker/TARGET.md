@@ -20,7 +20,7 @@ Negative demonstration, NOT a proof of a decimal Lychrel number: J=[5], U=[9,14,
 Verifier audit corrections: `clean` reduces repeated blocks to primitive periods before alignment, so exact aliases such as `(9)^q(99)^q=(999)^q` no longer spuriously return UNDECIDED. The C++ oracle reads the full fixture layout (12 W rows, 12 auxiliary 9-column rows, 12 B rows). The regression covers a rotated U3 motif and compares symbolic pairwords through phase 120 at off-diagonal `(q,k)` values.
 
 Reproduce:
-  python3 tools/parametric_verify_r30.py --lattice calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt --J 5 --U 9,14,4 --C 10 --qmin 256 --kmin 256
+  python3 tools/verify_two_band_return.py --lattice calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt --J 5 --U 9,14,4 --C 10 --qmin 256 --kmin 256
   g++ -O2 -std=c++17 calculation/new_structures/dynamics/two-band-return-checker/verify.cpp -o /tmp/r30_verify
   python3 calculation/new_structures/dynamics/two-band-return-checker/test_parametric.py --lattice calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt --cpp /tmp/r30_verify
 

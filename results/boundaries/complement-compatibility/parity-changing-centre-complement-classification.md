@@ -8,5 +8,5 @@
 The steady carries complement at the same glides. The two-stage complementary return takes at least 18+62=80 steps; a shortened 18-step centre certificate does not follow.
 Scope: exact necessary exterior condition for arbitrary finite centre width, not a finite-centre existence/no-go, a decimal Lychrel certificate or a conclusion about 196. Complete finite proof, no state caps.
 Proof: [parity changing centre complement classification](../../../reports/boundaries/complement-compatibility/parity-changing-centre-complement-classification.md).
-Full reproducible source: `calculation/decimal_frontier/lattice_kinks/code/agent14_parity_flip.py` plus independent checker `agent14_parity_flip_independent.cpp` in that directory.
-Commands: `python3 calculation/decimal_frontier/lattice_kinks/code/agent14_parity_flip.py`; `g++ -O2 -std=c++17 calculation/decimal_frontier/lattice_kinks/code/agent14_parity_flip_independent.cpp -o /tmp/p196_agent14_independent && /tmp/p196_agent14_independent`.
+Full reproducible source: `calculation/decimal_frontier/lattice_kinks/code/parity_flip.py` plus independent checker `parity_flip_independent.cpp` in that directory.
+Commands: `python3 calculation/decimal_frontier/lattice_kinks/code/parity_flip.py`; `g++ -O2 -std=c++17 calculation/decimal_frontier/lattice_kinks/code/parity_flip_independent.cpp -o /tmp/p196_agent14_independent && /tmp/p196_agent14_independent`.

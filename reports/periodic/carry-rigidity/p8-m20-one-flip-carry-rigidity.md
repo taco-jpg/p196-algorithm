@@ -27,11 +27,11 @@ A congruence a*b+c=0 (mod D) has a solution exactly when gcd(a,D) divides c. If 
 | rec1 | 90 | 55 | 175 | 320 |
 | all | 184 | 111 | 345 | 640 |
 
-The primary agent14_onebit_main.py uses exact Fraction Gauss-Jordan elimination to reconstruct H^-1 and the resulting rational affine constraints. The independent agent14_onebit_independent.py never imports the primary, uses only signed integer operations, verifies the 20 K/D convolution equalities, and independently reconstructs all 640 modular obstructions. Both independently output identical six integer counts. The compact agent14_onebit_rec0.txt includes eight encoded rows; the primary reconstructs rec1 via the known translation and crosschecks both directly against the canonical p8_scc.txt. The inverse-kernel certificate is agent14_onebit_kernel.txt. No state cap.
+The primary onebit_main.py uses exact Fraction Gauss-Jordan elimination to reconstruct H^-1 and the resulting rational affine constraints. The independent onebit_independent.py never imports the primary, uses only signed integer operations, verifies the 20 K/D convolution equalities, and independently reconstructs all 640 modular obstructions. Both independently output identical six integer counts. The compact onebit_rec0.txt includes eight encoded rows; the primary reconstructs rec1 via the known translation and crosschecks both directly against the canonical p8_scc.txt. The inverse-kernel certificate is onebit_kernel.txt. No state cap.
 
 Run from repository root (Python 3 standard library only):
 
-    python3 calculation/decimal_frontier/lattice_formats/code/agent14_onebit_main.py
-    python3 calculation/decimal_frontier/lattice_formats/code/agent14_onebit_independent.py
+    python3 calculation/decimal_frontier/lattice_formats/code/onebit_main.py
+    python3 calculation/decimal_frontier/lattice_formats/code/onebit_independent.py
 
 As mandatory **positive controls**, the independent checker replays actual ten-edge base-9 g1100011000, spatial m=4, |B|=61 and both ten-edge base-13 g1010010000, |B|=75,55 certificates by direct pairword digit normalization using previously committed data and Lean source. These controls are not claimed as new. The result neither proves a rooted exterior, a periodic centre, a decimal Lychrel number nor anything about the ordinary orbit of 196; it is not a Lean theorem.

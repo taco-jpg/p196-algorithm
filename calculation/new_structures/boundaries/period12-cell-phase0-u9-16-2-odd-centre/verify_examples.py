@@ -5,7 +5,7 @@ import re
 import sys
 sys.set_int_max_str_digits(0)
 ROOT=Path(__file__).resolve().parents[4]
-sys.path.insert(0,str(ROOT/'calculation'/'new_structures'/'R30'))
+sys.path.insert(0,str(ROOT/'calculation'/'new_structures'/'dynamics'/'two-band-return-checker'))
 from parametric import load_lattice, replay_symbolic, tpl, step
 
 LATTICE=ROOT/'calculation'/'decimal_frontier'/'lattice_kinks'/'data'/'lat_p12m9.txt'

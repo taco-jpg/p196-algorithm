@@ -9,6 +9,6 @@ First vanishing k for j=0..23 (same for j+24):
 Unresolved j=10,34: k=14 has 25,140,401 candidates and 4,884,451
 survivors in the two-sided core; k=15 has 92,804,569 candidates,
 exceeding the declared 60,000,000 candidate cap. **UNDECIDED.**
-Data/control: `agent2_rec2_data.py` checks all 384 bulk transitions and
-carries. Reproduce using `agent2_rec2_stationary.cpp` with `lat2.txt`.
+Data/control: `rec2_data.py` checks all 384 bulk transitions and
+carries. Reproduce using `rec2_stationary.cpp` with `lat2.txt`.
 No unrestricted kink, decimal Lychrel certificate, or 196 claim.

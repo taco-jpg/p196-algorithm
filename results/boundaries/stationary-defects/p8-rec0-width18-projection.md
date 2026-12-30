@@ -10,6 +10,6 @@ The finite k-column transition graph is a necessary overapproximation.
 Any (k+1)-column cycle projects to a k-column cycle. Exact SCC/bi-core
 pruning is empty at k=2 for j mod 5=0,3; k=3 for j=1,2; k=18 for j=4.
 At j=4,k=17: 525 cyclic SCC states; at k=18: 0 (9,975 candidates).
-Reproduce: `agent2_stationary_bicore.cpp` and independent pure-Python
-`agent2_stationary_scc.py`, using existing `agent2_boundary_data.py`.
+Reproduce: `stationary_bicore.cpp` and independent pure-Python
+`stationary_scc.py`, using existing `boundary_data.py`.
 Does NOT exclude moving defect fronts, arbitrary centre kinks or 196.

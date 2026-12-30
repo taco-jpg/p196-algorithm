@@ -15,4 +15,4 @@ This is an infinite family of **two-column prefixes**, not a reachable
 periodic exterior SCC, a complete band or Lychrel certificate,
 or a conclusion about base 10 or the seed 196.
 Proof and formulas: [power of two overflow two column paths](../../../reports/nondecimal/rooted-exterior-schedules/power-of-two-overflow-two-column-paths.md).
-Replay controls: `python3 calculation/decimal_frontier/lattice_formats/code/agent16_two_column_family.py`.
+Replay controls: `python3 calculation/decimal_frontier/lattice_formats/code/two_column_f1_f2_family.py`.

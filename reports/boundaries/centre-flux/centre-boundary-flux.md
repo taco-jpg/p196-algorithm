@@ -30,4 +30,4 @@ The executable reconstruction from rec2 lattice data checks that for *every one 
 
 where z[t], reduced modulo 9, is: 0 for even n_t/g_t=0; c[R_t]-c[R_t+1] for odd n_t/g_t=0; O[h_t] for even n_t/g_t=1; and -P[R_t] for odd n_t/g_t=1. This involves only the actual centre digits and carries, regardless of centre width. It does not rule out any width, provide an infinite orbit, or establish a base-10 certificate.
 
-**Auxiliary COMPUTED checks:** python3 calculation/decimal_frontier/lattice_kinks/code/agent3_boundary_flux_check.py independently validates 90,000 schoolbook reverse-and-add steps in bases 2..31 (all 4 parity/overflow cases in each base) and all 48 rec2 cut residues. The mathematical statement is PAPER PROOF, not LEAN-VERIFIED.
+**Auxiliary COMPUTED checks:** python3 calculation/decimal_frontier/lattice_kinks/code/boundary_flux_check.py independently validates 90,000 schoolbook reverse-and-add steps in bases 2..31 (all 4 parity/overflow cases in each base) and all 48 rec2 cut residues. The mathematical statement is PAPER PROOF, not LEAN-VERIFIED.

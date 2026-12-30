@@ -12,4 +12,4 @@ The same deterministic classification is independently reproduced in C++
 and Python; mandatory base-9/base-13 exterior controls are reproduced.
 Not claimed: root reachability of the 16 longer cycles, a decimal certificate,
 centres, larger spatial periods, or the fate of 196.
-Reproduce: `bash calculation/decimal_frontier/lattice_formats/code/agent11_p16_m4_alltime_reproduce.sh /tmp/a11-m4-all`.
+Reproduce: `bash calculation/decimal_frontier/lattice_formats/code/period16_m4_alltime_reproduce.sh /tmp/a11-m4-all`.
