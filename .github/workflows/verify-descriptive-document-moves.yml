@@ -29,11 +29,48 @@ jobs:
           git diff --no-renames --name-only "$PREPARED_BASE" "$PREPARED_HEAD" | LC_ALL=C sort > "$RUNNER_TEMP/prepared-paths"
           git diff --no-renames --name-only "$PREPARED_BASE" HEAD | LC_ALL=C sort > "$RUNNER_TEMP/concurrent-paths"
           comm -12 "$RUNNER_TEMP/prepared-paths" "$RUNNER_TEMP/concurrent-paths" > "$RUNNER_TEMP/collisions"
-          if test -s "$RUNNER_TEMP/collisions"; then
-            cat "$RUNNER_TEMP/collisions"
+          receipt=docs/audit/preservation_changes.json
+          if grep -Fvx "$receipt" "$RUNNER_TEMP/collisions" > "$RUNNER_TEMP/unexpected-collisions"; then
+            cat "$RUNNER_TEMP/unexpected-collisions"
             exit 1
           fi
-          git diff --binary --no-renames "$PREPARED_BASE" "$PREPARED_HEAD" | git apply --index
+          git diff --binary --no-renames "$PREPARED_BASE" "$PREPARED_HEAD" -- . ":(exclude)$receipt" | git apply --index
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+
+          path = Path('docs/audit/preservation_changes.json')
+          def old_receipt(ref):
+              return json.loads(subprocess.check_output(['git', 'show', ref + ':' + str(path)]))
+          baseline = old_receipt(os.environ['PREPARED_BASE'])
+          candidate = old_receipt(os.environ['PREPARED_HEAD'])
+          current = json.loads(path.read_bytes())
+
+          def merge(old, new, live, key):
+              if old == new or new == live:
+                  return live
+              if live == old:
+                  return new
+              if key in {'changes', 'path_mappings'}:
+                  identity = 'path' if key == 'changes' else 'original_prefix'
+                  indexes = [{row[identity]: row for row in value} for value in (old, new, live)]
+                  assert all(len(index) == len(value) for index, value in zip(indexes, (old, new, live)))
+                  names = indexes[0].keys() | indexes[1].keys() | indexes[2].keys()
+                  rows = [merge(*(index.get(name) for index in indexes), key + '/' + name)
+                          for name in sorted(names)]
+                  return [row for row in rows if row is not None]
+              raise RuntimeError(f'Concurrent preservation edits disagree on {key}')
+
+          keys = baseline.keys() | candidate.keys() | current.keys()
+          for key in keys:
+              value = merge(baseline.get(key), candidate.get(key), current.get(key), key)
+              if value is not None:
+                  current[key] = value
+          path.write_text(json.dumps(current, indent=2, sort_keys=True) + '\n')
+          PY
+          git add -- "$receipt"
           git diff HEAD --exit-code -- lean/lakefile.toml lean/lake-manifest.json lean/lean-toolchain
           python3 - <<'PY'
           import json
