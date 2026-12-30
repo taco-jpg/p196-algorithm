@@ -7,5 +7,5 @@
 - UNDECIDED: clock 01 at L_h = 24, 32, 40 (1, 14, 3 towers), 48, 56; clock 0001 at L_h = 48 (6 towers); p34; the primitive words at T = 51, 53 (three), 54, 55, 56; roots 9 and 14 (one tower each) and root 27.
 - The cited MultiCounterJunction computations exclude the N12 and p11 wires for every inner structure under the stated band/clock hypotheses. Among the settled census families with L_h ≤ 56, the remaining named first growing bands are rec0, rec1, rec2 and W9; the UNDECIDED heads and towers listed above remain exceptions. The generic no-go soundness theorem is Lean-verified, while these decimal witness checks are reported as COMPUTED.
 - Sources: `results/computations/exterior-census/clock-periods-33-through-40.md`, `ExteriorPeriods41to56.md`, `BirthTowersT16T55.md`, `MultiCounterJunction.md`, `calculation/decimal_frontier/lattice_formats/FORMATS.md` §6 (SCCs at p ≤ 24), `round12/ext49to56/out/final_open_r12e3.txt`.
-- Open towers (no-time-cap rerun script): `calculation/decimal_frontier/round13/births_filter/open_towers/`.
+- Open towers (no-time-cap rerun script): `calculation/decimal_frontier/clocked-interface-towers/primitive-birth-filter/open_towers/`.
 - Not claimed: heads of period > 56; certificates whose outer cells never become periodic; a decimal Lychrel number or a no-go for one; anything about 196.

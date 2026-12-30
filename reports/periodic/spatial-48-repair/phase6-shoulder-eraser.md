@@ -40,7 +40,7 @@ At phase0 the new packet contains the known W23 (13,9)-to-(8,14) eraser at indic
 
 From repository root:
 
-    sh calculation/decimal_frontier/lattice_kinks/agent3_phase6_shoulder_eraser/run_checks.sh
+    sh calculation/decimal_frontier/lattice_kinks/phase-six-shoulder-eraser/run_checks.sh
 
 The same commit includes primary.cpp, independent_check.py, controls.txt and run_checks.sh. The independent checker does NOT import the primary cyclic carry engine: it derives W6/B6 by six literal ordinary-digit reverse-additions, checks 750 complete six-step trajectories (all interior masks through q=10, randomized C and q=11/12 samples), four separate Python-bigint controls, and a wrong-shoulder negative control. All local checks passed. No Lean or repository-wide verify.py --changed success is claimed because local GitHub shell checkout is unavailable.
 

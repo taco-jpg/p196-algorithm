@@ -33,9 +33,9 @@ The independent checker additionally normalizes eight genuine **406-digit** rec2
 
 ## Reproduction (C++17 standard library only)
 
-    c++ -O3 -std=c++17 calculation/decimal_frontier/lattice_kinks/agent3_fivecell_covariance/primary.cpp -o /tmp/agent3_five_primary
-    /tmp/agent3_five_primary calculation/decimal_frontier/lattice_kinks/agent3_fivecell_covariance
-    c++ -O3 -std=c++17 calculation/decimal_frontier/lattice_kinks/agent3_fivecell_covariance/independent_check.cpp -o /tmp/agent3_five_independent
-    /tmp/agent3_five_independent calculation/decimal_frontier/lattice_kinks/agent3_fivecell_covariance
+    c++ -O3 -std=c++17 calculation/decimal_frontier/lattice_kinks/five-cell-phase-covariance/primary.cpp -o /tmp/agent3_five_primary
+    /tmp/agent3_five_primary calculation/decimal_frontier/lattice_kinks/five-cell-phase-covariance
+    c++ -O3 -std=c++17 calculation/decimal_frontier/lattice_kinks/five-cell-phase-covariance/independent_check.cpp -o /tmp/agent3_five_independent
+    /tmp/agent3_five_independent calculation/decimal_frontier/lattice_kinks/five-cell-phase-covariance
 
 Both passed locally (<17 seconds and <14 MB RSS each). Full `tools/verify.py --changed` was unavailable because GitHub shell DNS prevents checkout; no Lean verification or repository-wide check is claimed.

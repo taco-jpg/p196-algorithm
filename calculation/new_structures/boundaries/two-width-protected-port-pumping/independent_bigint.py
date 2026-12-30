@@ -45,7 +45,7 @@ def controls():
             n=step(n,9)
         Q=B+(W*((L+4+len(W)-1)//len(W)))[:L+4]+B[::-1]
         assert pairs(n,9)==Q
-    info=json.loads(Path("calculation/neutral_band/agent10_base50/cert_b50.json").read_text())
+    info=json.loads(Path("calculation/neutral_band/bases/base-50/cert_b50.json").read_text())
     B=info["edges"][0]["B"];C=info["edges"][0]["C"]
     for L in (12,20,40,80,160):
         n=from_pairs(B+[49]*L+C+[49]*L+B[::-1],50)

@@ -5,4 +5,4 @@ Every solution is a direct sum of per-phase pointwise-zero functions, endpoint g
 The complete physical graph has 27,296 six-cell masks, 5,984 connected five-cell endpoints, six loops. Both g0/g1 48-cycle image ranks equal the sharp upper bound **21,312**; the final g1 independent witness contains the rare mask 135103 exactly once.
 Scope: universal cyclic 48-cell physical-carry parity/carry ansatz only. Not an all-width centre exclusion, decimal Lychrel certificate, theorem about 196, or Lean verification.
 Proof: reports/Agent3SixCellPhaseCovariance.md.
-Standalone source, compact rec2 data, independent ordinary decimal normalization/rank checker and exact commands: calculation/decimal_frontier/lattice_kinks/agent3_sixcell_covariance/.
+Standalone source, compact rec2 data, independent ordinary decimal normalization/rank checker and exact commands: calculation/decimal_frontier/lattice_kinks/six-cell-phase-covariance/.

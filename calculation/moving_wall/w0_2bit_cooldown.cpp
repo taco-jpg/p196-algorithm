@@ -5,7 +5,7 @@
 using namespace std;
 static inline int mod_pos(int a, int m) { return ((a % m) + m) % m; }
 int main() {
-    ifstream f("calculation/decimal_frontier/round14/tails_no_centre/lat/1000_d12_scc0_len9_0.txt");
+    ifstream f("calculation/decimal_frontier/periodic-centres/left-periodic-tail-exclusions/lat/1000_d12_scc0_len9_0.txt");
     int b, d, Lh, m; f >> b >> d >> Lh >> m;
     vector<int> g(d); for (int t = 0; t < d; t++) f >> g[t];
     int tmp; for (int t = 0; t < d; t++) for (int c = 0; c < Lh; c++) f >> tmp;

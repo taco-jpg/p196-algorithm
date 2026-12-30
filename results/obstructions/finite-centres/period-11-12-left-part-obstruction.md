@@ -12,4 +12,4 @@ Checks: |IF(d)| equal r13c's two codes; closures by C++ mc14w (self-tested vs bi
 IF(8) cycles agree with the position automaton to length 128; all eight Lean neutral certificates found as positive controls.
 By-product: no census band of spatial period <= 8 and time period dividing d has a rooted d-periodic left end (d = 8, 11, 12).
 **Not claimed:** other clocks (clock 10 / task K1 stays open), other time periods, centres that are not eventually periodic; 196.
-Code: `calculation/decimal_frontier/round14/tails_no_centre/` (PROOF.md, ifscc.py, mc14w.cpp, pyscc.py, logs/).
+Code: `calculation/decimal_frontier/periodic-centres/left-periodic-tail-exclusions/` (PROOF.md, ifscc.py, mc14w.cpp, pyscc.py, logs/).

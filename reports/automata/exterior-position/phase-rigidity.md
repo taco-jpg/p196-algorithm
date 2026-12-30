@@ -30,7 +30,7 @@ More generally, any finite path in the fixed-target product graph whose two endp
 
 Run from repository root:
 
-    sh calculation/decimal_frontier/lattice_kinks/agent3_phase_rigidity/run_checks.sh
+    sh calculation/decimal_frontier/lattice_kinks/phase-rigidity/run_checks.sh
 
 The C++17 primary enumerates all 76 physical states, 1444 edges, constructs each exact product graph, performs iterative Kosaraju SCC, verifies the unique cyclic SCC and singleton 48-position intermediate projection, and checks the rec2 eight-phase cyclic return. The independent Python checker uses a separately constructed 76x76 physical graph, literal decimal digit residues, a separate Kosaraju implementation, and the same exact graph counts. It validates all eight rooted 406-/407-digit rec2 ordinary reverse-add controls, then **400 randomized 406->407->407-digit genuine two-step schoolbook calculations** with modified bulk words, confirming the phase-coupled equations independently. All controls passed locally. Standard-library Python and C++17 only; compact input data controls.txt is included in the same commit.
 

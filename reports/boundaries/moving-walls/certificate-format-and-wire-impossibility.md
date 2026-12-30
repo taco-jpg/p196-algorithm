@@ -157,7 +157,7 @@ Whenever $\gcd(1 - 2^N, b-1) \nmid (\Phi_U - \Phi_V)$ (for base 10, $\gcd(1 - 2^
 
 #### Table A: Complete Zero-Timeout Base-10 `comoving` Cells (`5,936 / 5,936 UNSAT, 0 SAT, 0 TO`)
 
-All cells cover **100% of centre-bearing bands** (`calculation/decimal_frontier/round13/band_census/main_check/report.out`), **all** band phases $\tau$, **all** rotations $r_V$, and a **complete symmetry-reduced set of $r_U$** (`rU in {0,2,4,6,8}` for `rec0` moving — covering all 20 $r_U$ up to corridor width $W_{\mathrm{cor}}-1$; `rU in {0,4,5,9}` for `rec0` stationary; `rU in {1,2}` for `W0` stationary):
+All cells cover **100% of centre-bearing bands** (`calculation/decimal_frontier/band-centres/width-eight-census-and-erosion/main_check/report.out`), **all** band phases $\tau$, **all** rotations $r_V$, and a **complete symmetry-reduced set of $r_U$** (`rU in {0,2,4,6,8}` for `rec0` moving — covering all 20 $r_U$ up to corridor width $W_{\mathrm{cor}}-1$; `rU in {0,4,5,9}` for `rec0` stationary; `rU in {1,2}` for `W0` stationary):
 
 | Outer $U$ | $(N, D)$ | Corridor | Surviving Bands | Jobs | SAT | UNSAT | TO | Notes |
 |---|---|---|---:|---:|---:|---:|---:|---|
@@ -236,7 +236,7 @@ python3 calculation/moving_wall/verify_w0_cooldown.py
 
 # 2. Full W0 G=3 (0 < v <= 1/4) all-velocity moving-wall no-go (K=8 -> 0, ~8s)
 g++ -O3 -std=c++17 -o /tmp/cooldown_nogo calculation/moving_wall/cooldown_nogo.cpp
-/tmp/cooldown_nogo calculation/decimal_frontier/round14/tails_no_centre/lat/1000_d12_scc0_len9_0.txt 3 8 8000000 1 0
+/tmp/cooldown_nogo calculation/decimal_frontier/periodic-centres/left-periodic-tail-exclusions/lat/1000_d12_scc0_len9_0.txt 3 8 8000000 1 0
 
 # 3. rec0 stationary-wall orbit obstructions (j % 5 in {1,2,3} dead at K=4,3,8; append 3 to run orbit 3 only)
 g++ -O3 -std=c++17 -o /tmp/sheared_lat_closure calculation/moving_wall/sheared_lat_closure.cpp

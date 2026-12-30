@@ -4,6 +4,6 @@
 The universal seven-cell GF(2) cyclic-zero function space has dimension **1,999,936 / 2,097,152**: 1,972,640 inadmissible-mask functions, 27,295 endpoint gradients, and one length-parity function. This is a complete seven-cell **source** classification only; g0/g1 image covariance and all-width centres remain UNDECIDED.
 Every one of the 97,216 independent 48-cell witnesses is independently normalized as an ordinary 386-digit decimal reverse-and-add step; all eight genuine 406-digit rec2 phase controls pass.
 Proof and exact scope: [seven cell source cycles](../../../reports/digit-carry/covariance/seven-cell-source-cycles.md).
-Self-contained C++17 primary, independent checker, compact rec2 data, SHA256-pinned regenerated <5 MB witness and commands: `calculation/decimal_frontier/lattice_kinks/agent3_sevencell_source/`.
-Reproduce: `sh calculation/decimal_frontier/lattice_kinks/agent3_sevencell_source/run_checks.sh`.
+Self-contained C++17 primary, independent checker, compact rec2 data, SHA256-pinned regenerated <5 MB witness and commands: `calculation/decimal_frontier/lattice_kinks/seven-cell-source-cycles/`.
+Reproduce: `sh calculation/decimal_frontier/lattice_kinks/seven-cell-source-cycles/run_checks.sh`.
 No finite-centre no-go, base-10 Lychrel certificate, 196 claim or Lean verification.

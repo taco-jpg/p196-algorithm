@@ -13,7 +13,7 @@ checked against the cited file on 2026-12-23. `OPEN_PROBLEMS.md` itself is not e
    section 4 (engine `bx`, no key truncation, every p <= 32; accepted streams only p11, p12, p22) and by `results/computations/position-automata/skipped-127-bit-necklace-exclusion.md`
    (PAPER PROOF: none of the 560 words skipped by the old 127-bit key can have a reachable periodic lattice exterior).
 3. **E2** (capped dense streams). Of the four words it names, (10)^8 and (1000)^6 are complete
-   (`calculation/decimal_frontier/round13/births_filter/FINAL.md` section 0 item 3: every closed history on those clocks has period 8,
+   (`calculation/decimal_frontier/clocked-interface-towers/primitive-birth-filter/FINAL.md` section 0 item 3: every closed history on those clocks has period 8,
    respectively 12); 101010100101010100 is a rotation of (001010101)^2 and is EXHAUSTED at depth 57 (`EXTERIOR.md` section 3b);
    only (10)^12 is open. Of the 54 capped words of `EXTERIOR.md` section 4, 51 are decided (`results/computations/exterior-census/reachdisk-rounds-six-through-eight.md` item 4);
    still open: (01)^12, 00001110001100010000111000110001, (01)^16 (`results/bands/neutral/periodic-no-cap-obstruction.md`).

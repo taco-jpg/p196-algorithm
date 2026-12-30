@@ -12,4 +12,4 @@ window V^m C rev(V)^m to V^(m+1) C rev(V)^(m+1), the band background being exact
 **Missing for a certificate:** a left end (exterior plus junction) that emits one of these bands; none is known for any census band whose
 period T divides the left-end period. r13a: no junction from the T12 exterior W0 with |J| <= 12 (kissat only); no rooted exterior of width <= 20 at rotation 0 (cadical only; wider widths UNDECIDED).
 **Not claimed:** a template, a certificate or a Lychrel number; the open bands; bands with T > 400 or s >= 9; anything about 196.
-Code: `calculation/decimal_frontier/round13/band_census/` (centregen.py, centre_replay.py, main_check/bandscan.py, main_check/foldsim.py).
+Code: `calculation/decimal_frontier/band-centres/width-eight-census-and-erosion/` (centregen.py, centre_replay.py, main_check/bandscan.py, main_check/foldsim.py).

@@ -12,4 +12,4 @@ identical histograms on sampled towers of six words and on all of T = 24; deepes
 code; controls re-run: N12, the period-8 lock and the base-9 Lean certificate survive as the single tower, p11 L = 22 and L = 16 die.
 **Not claimed:** T = 48, 54, 60 (towers running or not run: UNDECIDED); a second code for the 16 capped T = 32 towers and the
 deepest T = 56 tower (tree DFS only); any statement about centres; other clocks and periods; anything about 196.
-Code: `calculation/decimal_frontier/round14/r14c_towers/` (FINAL.md, src/, scripts/, logs/, ctrl/).
+Code: `calculation/decimal_frontier/clocked-interface-towers/periodic-history-exclusions/` (FINAL.md, src/, scripts/, logs/, ctrl/).

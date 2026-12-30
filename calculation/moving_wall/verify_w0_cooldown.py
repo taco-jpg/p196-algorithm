@@ -244,7 +244,7 @@ def verify_base9_positive_control():
 
 def verify_w0_cooldown_72():
     """Independent pure-Python 72-phase cooldown automaton C_K(W0, G=7, g1_only=1) -> EMPTY at K=7."""
-    path = "calculation/decimal_frontier/round14/tails_no_centre/lat/1000_d12_scc0_len9_0.txt"
+    path = "calculation/decimal_frontier/periodic-centres/left-periodic-tail-exclusions/lat/1000_d12_scc0_len9_0.txt"
     b, d, Lh, m, g, B, L, al, be = load_lat_txt(path)
     assert (b, d, m) == (10, 12, 9) and g == [1, 0, 0, 0] * 3
     # Verify exact 3x translational symmetry: L[(t+4)%12][(j+6)%9] == L[t][j]

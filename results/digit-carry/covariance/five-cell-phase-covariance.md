@@ -4,5 +4,5 @@
 The complete admissible physical graph has 5,984 five-cell masks, 1,312 connected four-cell endpoints and six loops. Source, g0 and g1 48-cycle image ranks all equal 4,672, independently witnessed by 56,576 deterministic cycles; schoolbook normalization digest FNV64 `567a7f76b4b8de3f`.
 Scope: cyclic physical 48-cell bulk, parity/carry five-cell GF(2) ansatz only; not a moving-centre exclusion, any-width K1 decision, decimal certificate, or Lean verification.
 Proof: reports/Agent3FiveCellPhaseCovariance.md.
-Complete C++17 source, independent 384/386/406-digit schoolbook checker, compact rec2 seed data, exact commands and controls: calculation/decimal_frontier/lattice_kinks/agent3_fivecell_covariance/.
-Reproduce with the two compile/run command pairs in calculation/decimal_frontier/lattice_kinks/agent3_fivecell_covariance/README.md.
+Complete C++17 source, independent 384/386/406-digit schoolbook checker, compact rec2 seed data, exact commands and controls: calculation/decimal_frontier/lattice_kinks/five-cell-phase-covariance/.
+Reproduce with the two compile/run command pairs in calculation/decimal_frontier/lattice_kinks/five-cell-phase-covariance/README.md.

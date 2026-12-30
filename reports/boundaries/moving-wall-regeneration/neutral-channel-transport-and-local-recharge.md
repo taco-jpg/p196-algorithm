@@ -102,7 +102,7 @@ In each row `κ` is the low carry of its own complete computed prefix, as specif
 
 The neutral normalization identity and original MovingWall splice lemmas are imported. The old carry-gauge/particle erasers remain attributed in `V3NeutralRegeneration`, `AgentN28FourStepParticleEraser`, and `AgentX29CrossPhaseEraserReservoir`. The earlier `AgentW27TwelveEdgeNineRecharge` is a distinct finite recharge gadget.
 
-The deeper recharge bulk `[9,0,16,5,8,3,11,14]` is a rotation of the already catalogued clock10 band `[16,5,8,3,11,14,9,0]`: see `calculation/decimal_frontier/round13/band_census/census/b10_s8.txt` and the independent `calculation/decimal_frontier/round13/band_census/main_check/logs/bc_10_s8.txt`. Its periodicity is not a new result here. The old empty-preamble pure-background centre check does not decide arbitrary multi-band seams.
+The deeper recharge bulk `[9,0,16,5,8,3,11,14]` is a rotation of the already catalogued clock10 band `[16,5,8,3,11,14,9,0]`: see `calculation/decimal_frontier/band-centres/width-eight-census-and-erosion/census/b10_s8.txt` and the independent `calculation/decimal_frontier/band-centres/width-eight-census-and-erosion/main_check/logs/bc_10_s8.txt`. Its periodicity is not a new result here. The old empty-preamble pure-background centre check does not decide arbitrary multi-band seams.
 
 Eight modules and thirty-nine registered endpoints compile with pinned Lean4.19.0, pass independent version-matched kernel replay, and use only permitted axioms. The six contributed source modules received a separate semantic review; the gluing theorem received an independent review. Verification uses one CPU/thread and an8GiB address-space cap.
 

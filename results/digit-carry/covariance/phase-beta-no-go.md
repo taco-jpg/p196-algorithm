@@ -11,4 +11,4 @@ This allows seven independent pair-weight multipliers and 384 independent time-p
 Seven exact perturbation equations force `M|(10^48-1)` and `M|(99*10^4)`; their gcd is 99, and `beta_t=1, alpha_(t,j)=0` works for all divisors.
 **Scope:** cyclic bulk and this local covariance ansatz only. Not a centre no-go, nonlocal/nonlinear invariant exclusion, base-10 certificate, or Lean-verified claim.
 Proof: [phase beta no go](../../../reports/digit-carry/covariance/phase-beta-no-go.md).
-Independent reproduction and controls: `calculation/decimal_frontier/lattice_kinks/agent3_phase_beta/README.md`.
+Independent reproduction and controls: `calculation/decimal_frontier/lattice_kinks/phase-beta-obstruction/README.md`.

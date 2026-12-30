@@ -12,4 +12,4 @@ Checks: independent plain-Python closure (explicit carries down to column 0, own
 400,000 cases PASS; base-9 control (budget 5) keeps its centres.
 **Not claimed:** the stationary case d = 0 (accepting cyclic sets keep growing, K <= 14 computed: UNDECIDED); the p8 lattices (budget-5
 closures do not close by K = 8); anything about 196.
-Code: `calculation/decimal_frontier/round13/k1_fixed_period/main_check/` (mc13d.cpp, pybudget.py, drive5.sh, drive6.sh, README.md).
+Code: `calculation/decimal_frontier/periodic-centres/minimum-period-exclusions/main_check/` (mc13d.cpp, pybudget.py, drive5.sh, drive6.sh, README.md).

@@ -118,7 +118,7 @@ def load_bands(clk_str, source):
         bands = []
         cur = False
         rep = os.path.join(
-            REPO, "calculation/decimal_frontier/round13/band_census/main_check/report.out"
+            REPO, "calculation/decimal_frontier/band-centres/width-eight-census-and-erosion/main_check/report.out"
         )
         with open(rep) as f:
             for line in f:
@@ -136,7 +136,7 @@ def load_bands(clk_str, source):
     else:
         bands = []
         pat = os.path.join(
-            REPO, f"calculation/decimal_frontier/round13/band_census/census/b{clk_str}_s*.txt"
+            REPO, f"calculation/decimal_frontier/band-centres/width-eight-census-and-erosion/census/b{clk_str}_s*.txt"
         )
         for path in sorted(glob.glob(pat)):
             with open(path) as f:
