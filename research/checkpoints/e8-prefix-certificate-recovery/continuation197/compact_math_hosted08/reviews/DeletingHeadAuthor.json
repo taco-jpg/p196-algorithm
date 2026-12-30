@@ -1,0 +1,956 @@
+{
+  "schema": "p196.rec0.compact-deleting-head-match-author.v1",
+  "status": "FROZEN_SOURCE_ONLY_NATIVE_UNENTERED",
+  "repository": "taco-jpg/p196-algorithm",
+  "module": "CompactDeletingHeadMatch",
+  "namespace": "Rec0Rotation.CompactDeletingHeadMatch",
+  "source": {
+    "git_blob": "d38a9540429671db795da5f2900aecaccbf90883",
+    "bytes": 5438,
+    "sha256": "38f27b52e6e5cd011624668544da4418bba7c084fb165335bb1d9dbc29a570f0"
+  },
+  "audit": {
+    "git_blob": "78a952aab2b522bb6f267c4370cf19403ca90307",
+    "bytes": 577,
+    "sha256": "21b94328c0828fa86d352524d642a6f14caccd53574097faebf0e70de4315bb7"
+  },
+  "complete_source": "import CompactCheck\n\n/-! Exact original head agreement at a deleting phase. This does not assert\nhead agreement at nondeleting phases or existence of a compact return. -/\nnamespace Rec0Rotation.CompactDeletingHeadMatch\nopen Agent120.Neutral LatticeBand P8UniversalPump\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 1000000\n\nprivate theorem scalar_head_unique (h k c z w : Nat)\n    (hh : h ≤ 18) (hk : k ≤ 18) (hc : c ≤ 1)\n    (hz : z ≤ 1) (hw : w ≤ 1)\n    (hd : (h+c)%10 = (k+c)%10)\n    (ho : (h+z)/10 = (k+w)/10) : h = k := by\n  omega\n\nprivate theorem entering_bit (X : List Nat) (c p : Nat)\n    (hb : ∀ a ∈ X, a ≤ 18) (hc : c ≤ 1) :\n    entering c X p ≤ 1 :=\n  norm_carry_le_one 10 (by decide) (X.take p) c\n    (fun a ha => hb a (List.mem_of_mem_take ha)) hc\n\nprivate theorem mirror_digit (X : List Nat) (hs : X.reverse = X)\n    (p : Nat) (hp : p < X.length) :\n    digitAt X (X.length-1-p) = digitAt X p := by\n  have h : digitAt X.reverse p = digitAt X (X.length-1-p) := by\n    simpa only [digitAt, gv] using gv_reverse X p hp\n  rw [hs] at h\n  exact h.symm\n\nprivate theorem normalized_head (D : List Nat) (a : Nat)\n    (h : D.head? = some a) : digitAt D 0 = a := by\n  cases D with\n  | nil => cases h\n  | cons d T =>\n    simpa only [List.head?_cons, Option.some.injEq, digitAt,\n      List.getElem?_cons_zero, Option.getD_some] using h\n\nprivate theorem head_outgoing (X : List Nat) (c : Nat)\n    (hs : X.reverse = X) (hl : 0 < X.length) :\n    (digitAt X 0 + entering c X (X.length-1))/10 = (norm 10 X c).2 := by\n  have h := (cell_carry (X := X) c (p := X.length-1) (by omega)).1\n  have he : X.length-1+1 = X.length := by omega\n  have hm : digitAt X (X.length-1) = digitAt X 0 := by\n    simpa only [Nat.sub_zero] using mirror_digit X hs 0 hl\n  have hend : entering c X X.length = (norm 10 X c).2 := by\n    simp only [entering, List.take_length]\n  simpa only [he, hm, hend] using h\n\nprivate theorem donor_bounded (t : Nat) :\n    ∀ a ∈ run periodicDonor (t%8), a ≤ 18 := by\n  have hb : Bounded periodicDonor := by\n    unfold periodicDonor\n    exact frame_bounded 4 (by intro a ha; cases ha)\n  exact (run_aligned hb (t%8) (by omega)).2.1\n\nprivate theorem donor_symmetric (i : Nat) :\n    (run periodicDonor i).reverse = run periodicDonor i := by\n  cases i with\n  | zero =>\n    simp only [run, periodicDonor, frame, reverse_rp, List.reverse_append,\n      List.reverse_reverse, List.reverse_nil, List.append_nil,\n      List.nil_append, List.append_assoc]\n  | succ j => exact pairs_reverse _\n\nprivate theorem donor_cut_fit (u t : Nat) (hu : u ≤ 19) :\n    place (t/8+1) (t%8)+u < (run periodicDonor (t%8)).length := by\n  rw [run_length, periodicDonor, frame_length]\n  unfold place offset\n  simp only [List.length_nil]\n  omega\n\n/-- A successful original deleting-phase flag forces the core head to be\nthe SAME donor coefficient at the SAME moving cut. No nondeleting phase\nagreement, complete return, or additional port-matching premise is used. -/\ntheorem compactOK_deleting_head_matches_donor\n    (u t : Nat) (C : List Nat) (hu : u ≤ 19) (ht : t%4 = 0)\n    (hs : C.reverse = C) (hb : ∀ a ∈ C, a ≤ 18)\n    (hf : compactOK t (donorPort u t) C = true) :\n    digitAt C 0 =\n      digitAt (run periodicDonor (t%8)) (place (t/8+1) (t%8)+u) := by\n  let D := run periodicDonor (t%8)\n  let p := place (t/8+1) (t%8)+u\n  let c := lowCarry (phaseIter 0 (t%8))\n  let r := donorPort u t\n  have hD : ∀ a ∈ D, a ≤ 18 := donor_bounded t\n  have hsD : D.reverse = D := donor_symmetric (t%8)\n  have hp : p < D.length := donor_cut_fit u t hu\n  have hc : c ≤ 1 := (finite_phase_identities _).1\n  have hrlo : r.lo = entering c D p := rfl\n  have hrhi : r.hi = entering c D (D.length-p) := rfl\n  have hlo : r.lo ≤ 1 := by\n    rw [hrlo]\n    exact entering_bit D c p hD hc\n  have hf' : (norm 10 C r.lo).2 = r.hi ∧\n      (norm 10 C r.lo).1.head? = some r.delay := by\n    simpa only [r, compactOK, ht, if_true, Bool.and_eq_true,\n      decide_eq_true_eq] using hf\n  have hl : 0 < C.length := by\n    cases C with\n    | nil => cases hf'.2\n    | cons a T => exact Nat.zero_lt_succ _\n  let z := entering r.lo C (C.length-1)\n  let w := entering c D (D.length-1-p)\n  have hz : z ≤ 1 := entering_bit C r.lo _ hb hlo\n  have hw : w ≤ 1 := entering_bit D c _ hD hc\n  have houtC : (digitAt C 0+z)/10 = r.hi :=\n    (head_outgoing C r.lo hs hl).trans hf'.1\n  have hdC : (digitAt C 0+r.lo)%10 = r.delay :=\n    (cell_carry (X := C) r.lo (p := 0) hl).2.trans\n      (normalized_head _ r.delay hf'.2)\n  have h4 : (t%8)%4 = 0 := by omega\n  have h2 : (t%8)%2 = 0 := by omega\n  have hrdelay : r.delay = digitAt (norm 10 D c).1 p := by\n    simp only [r, donorPort, record, lag, D, p, c, h2, h4, if_true]\n  have hdD : (digitAt D p+r.lo)%10 = r.delay := by\n    have h := (cell_carry (X := D) c (p := p) hp).2\n    rw [← hrlo, ← hrdelay] at h\n    exact h\n  have houtD : (digitAt D p+w)/10 = r.hi := by\n    have h := (cell_carry (X := D) c\n      (p := D.length-1-p) (by omega)).1\n    have he : D.length-1-p+1 = D.length-p := by omega\n    have hm := mirror_digit D hsD p hp\n    rw [he, hm, ← hrhi] at h\n    exact h\n  exact scalar_head_unique (digitAt C 0) (digitAt D p) r.lo z w\n    (digitAt_bound hb 0) (digitAt_bound hD p) hlo hz hw\n    (hdC.trans hdD.symm) (houtC.trans houtD.symm)\n\n#print axioms compactOK_deleting_head_matches_donor\nend Rec0Rotation.CompactDeletingHeadMatch\n",
+  "complete_audit": "import CompactDeletingHeadMatch\n\nopen Rec0Rotation Agent120.Neutral LatticeBand P8UniversalPump\n\nset_option autoImplicit false\n\nexample\n    (u t : Nat) (C : List Nat) (hu : u ≤ 19) (ht : t%4 = 0)\n    (hs : C.reverse = C) (hb : ∀ a ∈ C, a ≤ 18)\n    (hf : compactOK t (donorPort u t) C = true) :\n    digitAt C 0 =\n      digitAt (run periodicDonor (t%8)) (place (t/8+1) (t%8)+u) :=\n  Rec0Rotation.CompactDeletingHeadMatch.compactOK_deleting_head_matches_donor u t C hu ht hs hb hf\n\n#print axioms Rec0Rotation.CompactDeletingHeadMatch.compactOK_deleting_head_matches_donor\n",
+  "public_header": "theorem compactOK_deleting_head_matches_donor\n    (u t : Nat) (C : List Nat) (hu : u ≤ 19) (ht : t%4 = 0)\n    (hs : C.reverse = C) (hb : ∀ a ∈ C, a ≤ 18)\n    (hf : compactOK t (donorPort u t) C = true) :\n    digitAt C 0 =\n      digitAt (run periodicDonor (t%8)) (place (t/8+1) (t%8)+u)",
+  "own_declarations": [
+    {
+      "name": "scalar_head_unique",
+      "header": "private theorem scalar_head_unique (h k c z w : Nat)\n    (hh : h ≤ 18) (hk : k ≤ 18) (hc : c ≤ 1)\n    (hz : z ≤ 1) (hw : w ≤ 1)\n    (hd : (h+c)%10 = (k+c)%10)\n    (ho : (h+z)/10 = (k+w)/10) : h = k",
+      "body_pin": {
+        "git_blob": "28d0ee28e5b90cac8c61a2c2ae90b81c882aeb98",
+        "bytes": 223,
+        "sha256": "def38cba096e2575e038e46496addafa24ec7e06b2a500942579fbb23b162b31"
+      }
+    },
+    {
+      "name": "entering_bit",
+      "header": "private theorem entering_bit (X : List Nat) (c p : Nat)\n    (hb : ∀ a ∈ X, a ≤ 18) (hc : c ≤ 1) :\n    entering c X p ≤ 1",
+      "body_pin": {
+        "git_blob": "73328578c91eb3e58f67a4d01dc1f7a728b82227",
+        "bytes": 235,
+        "sha256": "6e766b3c4053c6d266144845316da3563e7fb4ccb72be19887cc071c871d5008"
+      }
+    },
+    {
+      "name": "mirror_digit",
+      "header": "private theorem mirror_digit (X : List Nat) (hs : X.reverse = X)\n    (p : Nat) (hp : p < X.length) :\n    digitAt X (X.length-1-p) = digitAt X p",
+      "body_pin": {
+        "git_blob": "1efd6d12e14909beb708d6cb0a8d3338a9e77452",
+        "bytes": 298,
+        "sha256": "4b30bd648cd26199408ad63acb8ee5c53d31cb578755fb10c8c90d53cb5bce2a"
+      }
+    },
+    {
+      "name": "normalized_head",
+      "header": "private theorem normalized_head (D : List Nat) (a : Nat)\n    (h : D.head? = some a) : digitAt D 0 = a",
+      "body_pin": {
+        "git_blob": "bed92de89802cadd69d72d5a36321e2a37c738e3",
+        "bytes": 277,
+        "sha256": "ad29525943916b90fa4792ad443793d461603c380e88568ce4dedb0348d7ef45"
+      }
+    },
+    {
+      "name": "head_outgoing",
+      "header": "private theorem head_outgoing (X : List Nat) (c : Nat)\n    (hs : X.reverse = X) (hl : 0 < X.length) :\n    (digitAt X 0 + entering c X (X.length-1))/10 = (norm 10 X c).2",
+      "body_pin": {
+        "git_blob": "c606f9bf27b8894a04da779c05b6dff053bd7f3b",
+        "bytes": 544,
+        "sha256": "3d3df403c1ce0355da677d9cdf4da58643fab830a60dee168f11b14137f79e3d"
+      }
+    },
+    {
+      "name": "donor_bounded",
+      "header": "private theorem donor_bounded (t : Nat) :\n    ∀ a ∈ run periodicDonor (t%8), a ≤ 18",
+      "body_pin": {
+        "git_blob": "bc52b25f55234bb3d0e010a6f203d63475746628",
+        "bytes": 260,
+        "sha256": "51b011ca526d1ec87cb33e59c0efa7860d79c259a4b2fdb78d0d75772861048f"
+      }
+    },
+    {
+      "name": "donor_symmetric",
+      "header": "private theorem donor_symmetric (i : Nat) :\n    (run periodicDonor i).reverse = run periodicDonor i",
+      "body_pin": {
+        "git_blob": "abc25631cb94e9ee736b6ae8cb7075bc342bb7fc",
+        "bytes": 350,
+        "sha256": "55eecedce8d87ec080ed9d34a02d8d075f6a8c71cc14157868bd24ad08002603"
+      }
+    },
+    {
+      "name": "donor_cut_fit",
+      "header": "private theorem donor_cut_fit (u t : Nat) (hu : u ≤ 19) :\n    place (t/8+1) (t%8)+u < (run periodicDonor (t%8)).length",
+      "body_pin": {
+        "git_blob": "9116b43e4484e5c409c108c34cc0f10ee08a2ec8",
+        "bytes": 456,
+        "sha256": "91623795d37a0b4c182469c2d18b15b8de171d7dde92450d63383449189d0cbe"
+      }
+    },
+    {
+      "name": "compactOK_deleting_head_matches_donor",
+      "header": "theorem compactOK_deleting_head_matches_donor\n    (u t : Nat) (C : List Nat) (hu : u ≤ 19) (ht : t%4 = 0)\n    (hs : C.reverse = C) (hb : ∀ a ∈ C, a ≤ 18)\n    (hf : compactOK t (donorPort u t) C = true) :\n    digitAt C 0 =\n      digitAt (run periodicDonor (t%8)) (place (t/8+1) (t%8)+u)",
+      "body_pin": {
+        "git_blob": "861db1f01dd6a3c49f3a21a09aa0d653fde0eb7d",
+        "bytes": 2404,
+        "sha256": "8dd299fceb85c7309ecf3fc117e4eb6b3ff8f117611a4a9b925d7039a45dc8db"
+      }
+    }
+  ],
+  "reused_supplier_authority": {
+    "git_blob": "241ef4f7b6067b5a11dcd81f56c7aa2c34a5d436",
+    "bytes": 95580,
+    "sha256": "d8f1ed3c8023afcb613e2b93ed8a68f0c32ac1134b6db04b787f39e149e81b03",
+    "scope": "Only exact original Base/Cell/CompactCheck and original definitions. The new module does not import the pending FiveFlagBoundary theorem."
+  },
+  "original_pins": [
+    {
+      "name": "Base",
+      "pin": {
+        "git_blob": "5929c7a0510e646b455e9e3f79a6bd64e71c6d32",
+        "bytes": 10974,
+        "sha256": "48ef6e2a65172a13d85a93692cee067086189583d71dfd7dc8b477c6db87160a"
+      }
+    },
+    {
+      "name": "CompactCheck",
+      "pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      }
+    },
+    {
+      "name": "Cell",
+      "pin": {
+        "git_blob": "3395686367dd3259ca48639b5ed68bde423d80c1",
+        "bytes": 5114,
+        "sha256": "aac7def9e816c2f9c7436dcd5fab03fe295ff36d9a1188d5e075723d9b7aaa09"
+      }
+    },
+    {
+      "name": "Pairs",
+      "pin": {
+        "git_blob": "65a9800298aaf48cac42f67e7834adf37f5e8058",
+        "bytes": 11741,
+        "sha256": "52dc623a511503509bace1102a86896155d7f6ccf59276e8d4ef31c1b5d1f927"
+      }
+    },
+    {
+      "name": "Marker",
+      "pin": {
+        "git_blob": "c2292b6ece70c9ac5b42bd62da734620f91562b8",
+        "bytes": 4547,
+        "sha256": "ac04213cda92da27e3fa572b8756e73acdf3c7e03391ee5c975e18270d29a597"
+      }
+    },
+    {
+      "name": "Excision",
+      "pin": {
+        "git_blob": "a60ac8e9e648574d856d7fba6010f64d85d23496",
+        "bytes": 6472,
+        "sha256": "4f0c5829e831c2305e33c8cf23dd860dd806708e680dfe8fa81f23d03aa603c2"
+      }
+    },
+    {
+      "name": "Ports",
+      "pin": {
+        "git_blob": "f2e4f1838c3363bb224d2faad1fa941cf3513728",
+        "bytes": 5100,
+        "sha256": "00aa05ad576c35f845d85954111065703c01ecaf65511939460e25027ef2f6ff"
+      }
+    },
+    {
+      "name": "PeriodicExterior",
+      "pin": {
+        "git_blob": "105a857f3dea5f549dfcd550d79ae38efe2fb477",
+        "bytes": 1615,
+        "sha256": "3052a143c40d9a9b1a3ea38026a2895c6b76f028f5697be51e20e1bfdfaaaf02"
+      }
+    },
+    {
+      "name": "Band",
+      "pin": {
+        "git_blob": "91d0e5134442c2d6ef4e3cd2928b71d708206b34",
+        "bytes": 4317,
+        "sha256": "acc3b2e85ea35d6ee18f11f3e396a0219f635f54bf9b1e73309c149770f53730"
+      }
+    },
+    {
+      "name": "Rotation",
+      "pin": {
+        "git_blob": "d4785f232bddc138ec33b2860a61473f2b302ecc",
+        "bytes": 5615,
+        "sha256": "b6c554b615f0be81e60aca0bed2f0225c863a9aa5153d037c7c027d0f597eccf"
+      }
+    },
+    {
+      "name": "Inner",
+      "pin": {
+        "git_blob": "dce71fd7ccee5b8e318dafa25abb4c30aaab1e81",
+        "bytes": 5613,
+        "sha256": "cb41466d0da6031bb9b357b74aff1a403ddf94c8dfb1f97bad100dd2fc57bcda"
+      }
+    },
+    {
+      "name": "PumpData",
+      "pin": {
+        "git_blob": "2a453cf9b65b5460aee41a1e9d92245befadd875",
+        "bytes": 4679,
+        "sha256": "fb294242691b82712fb1031e02710fde8008029ecbda3ceec75256ef1145de63"
+      }
+    }
+  ],
+  "complete_new_original_sources": [
+    {
+      "name": "Band",
+      "pin": {
+        "git_blob": "91d0e5134442c2d6ef4e3cd2928b71d708206b34",
+        "bytes": 4317,
+        "sha256": "acc3b2e85ea35d6ee18f11f3e396a0219f635f54bf9b1e73309c149770f53730"
+      },
+      "body": "import P196.Drafts.Agent120NeutralBandCalibration.A120Template\n\n/-!\n# Periodic bands\n\n`rp W q` is `q` copies of the period block `W`; `band W l` is the first `l` entries of the\nperiodic word `W W W ...` (phase 0).  These are the only objects of the lattice format; the\nfacts below are elementary list/arithmetic lemmas (no reverse-and-add yet).\n-/\n\nnamespace LatticeBand\n\nopen Agent120.Neutral\n\n/-- `q` copies of the block `W`. -/\ndef rp (W : List Nat) : Nat → List Nat\n  | 0 => []\n  | q + 1 => W ++ rp W q\n\n/-- The first `l` entries of the periodic word `W W W ...`. -/\ndef band (W : List Nat) (l : Nat) : List Nat :=\n  rp W (l / W.length) ++ W.take (l % W.length)\n\n@[simp] theorem rp_zero (W : List Nat) : rp W 0 = [] := rfl\n@[simp] theorem rp_succ (W : List Nat) (q : Nat) : rp W (q + 1) = W ++ rp W q := rfl\n\ntheorem length_rp (W : List Nat) : ∀ q, (rp W q).length = W.length * q\n  | 0 => by simp\n  | q + 1 => by\n      simp only [rp_succ, List.length_append, length_rp W q]\n      rw [Nat.mul_succ]; omega\n\ntheorem rp_succ' (W : List Nat) : ∀ q, rp W (q + 1) = rp W q ++ W\n  | 0 => by simp\n  | q + 1 => by\n      have ih := rp_succ' W q\n      calc rp W (q + 1 + 1) = W ++ rp W (q + 1) := rfl\n        _ = W ++ (rp W q ++ W) := by rw [ih]\n        _ = (W ++ rp W q) ++ W := by rw [List.append_assoc]\n        _ = rp W (q + 1) ++ W := rfl\n\ntheorem reverse_rp (W : List Nat) : ∀ q, (rp W q).reverse = rp W.reverse q\n  | 0 => rfl\n  | q + 1 => by\n      rw [rp_succ', List.reverse_append, reverse_rp W q, rp_succ]\n\ntheorem getElem_rp (W : List Nat) (hW : W ≠ []) :\n    ∀ (q i : Nat) (h : i < (rp W q).length), (rp W q)[i] = W[i % W.length]'(\n      Nat.mod_lt _ (List.length_pos_iff.mpr hW))\n  | 0, i, h => by simp at h\n  | q + 1, i, h => by\n      have hm : 0 < W.length := List.length_pos_iff.mpr hW\n      by_cases hi : i < W.length\n      · simp only [rp_succ]\n        rw [List.getElem_append_left (by simpa using hi)]\n        simp [Nat.mod_eq_of_lt hi]\n      · simp only [rp_succ] at h ⊢\n        rw [List.getElem_append_right (by omega)]\n        have h' : i - W.length < (rp W q).length := by\n          simp only [List.length_append] at h; omega\n        rw [getElem_rp W hW q (i - W.length) h']\n        congr 1\n        rw [show i = (i - W.length) + W.length by omega, Nat.add_mod_right]\n        simp\n\ntheorem length_band (W : List Nat) (hW : W ≠ []) (l : Nat) : (band W l).length = l := by\n  have hm : 0 < W.length := List.length_pos_iff.mpr hW\n  have h1 := Nat.mod_lt l hm\n  simp only [band, List.length_append, length_rp, List.length_take]\n  have h2 := Nat.div_add_mod l W.length\n  rw [Nat.min_eq_left (by omega)]\n  omega\n\ntheorem band_add_period (W : List Nat) (hW : W ≠ []) (l : Nat) :\n    band W (W.length + l) = W ++ band W l := by\n  have hm : 0 < W.length := List.length_pos_iff.mpr hW\n  unfold band\n  rw [Nat.add_div_left _ hm, Nat.add_mod_left, rp_succ, List.append_assoc]\n\ntheorem band_eq_rp (W : List Nat) (hW : W ≠ []) (q ρ : Nat) (hρ : ρ < W.length) :\n    band W (W.length * q + ρ) = rp W q ++ W.take ρ := by\n  have hm : 0 < W.length := List.length_pos_iff.mpr hW\n  unfold band\n  rw [Nat.mul_add_div hm, Nat.mul_add_mod, Nat.div_eq_of_lt hρ, Nat.mod_eq_of_lt hρ]\n  simp\n\ntheorem getElem_band (W : List Nat) (hW : W ≠ []) (l i : Nat) (h : i < (band W l).length) :\n    (band W l)[i] = W[i % W.length]'(Nat.mod_lt _ (List.length_pos_iff.mpr hW)) := by\n  have hm : 0 < W.length := List.length_pos_iff.mpr hW\n  have hl := length_band W hW l\n  have hi : i < l := by omega\n  obtain ⟨q, ρ, hρ, rfl⟩ : ∃ q ρ, ρ < W.length ∧ l = W.length * q + ρ :=\n    ⟨l / W.length, l % W.length, Nat.mod_lt _ hm, (Nat.div_add_mod l W.length).symm⟩\n  simp only [band_eq_rp W hW q ρ hρ] at h ⊢\n  by_cases hiq : i < (rp W q).length\n  · rw [List.getElem_append_left hiq, getElem_rp W hW q i hiq]\n  · rw [List.getElem_append_right (by omega)]\n    have hlen := length_rp W q\n    have hlt : i - (rp W q).length < ρ := by\n      have : (rp W q ++ W.take ρ).length = W.length * q + ρ := by simpa [band_eq_rp W hW q ρ hρ] using hl\n      simp only [List.length_append] at this\n      omega\n    rw [List.getElem_take]\n    have : i = W.length * q + (i - (rp W q).length) := by omega\n    congr 1\n    rw [this, Nat.mul_add_mod]\n    rw [Nat.mod_eq_of_lt (by omega)]\n    omega\n\nend LatticeBand\n"
+    },
+    {
+      "name": "Rotation",
+      "pin": {
+        "git_blob": "d4785f232bddc138ec33b2860a61473f2b302ecc",
+        "bytes": 5615,
+        "sha256": "b6c554b615f0be81e60aca0bed2f0225c863a9aa5153d037c7c027d0f597eccf"
+      },
+      "body": "import P196.P8ReturnReachability.Admissibility\n\n/-! A cyclic choice of phase-zero cut for the rec0 complete return problem.\nAll equalities are equalities of whole raw coefficient lists. -/\nnamespace Rec0Rotation\nopen Agent120.Neutral LatticeBand P8UniversalPump P8ReturnReachability\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 4000\nset_option maxHeartbeats 2000000\n\nabbrev Bounded (C : List Nat) := ∀ x ∈ C, x ≤ 18\n\n/-- One count adds a full phase-zero tile at each end. -/\ndef frame (k : Nat) (C : List Nat) : List Nat :=\n  rp (tile 0) k ++ C ++ rp (tile 0).reverse k\n\n/-- Phase-zero cuts occur every eight ordinary additions. -/\ndef cut (i : Nat) (C : List Nat) : List Nat := coreIter 0 C (8 * i)\n\ndef Primitive (C : List Nat) : Prop := ∀ D, C ≠ frame 1 D\n\n@[simp] theorem frame_zero (C : List Nat) : frame 0 C = C := by\n  simp [frame]\n\ntheorem frame_length (k : Nat) (C : List Nat) :\n    (frame k C).length = C.length + 40 * k := by\n  simp only [frame, List.length_append, length_rp, List.length_reverse,\n    (phase_bounds (0 : Fin 8)).2.1]\n  omega\n\ntheorem frame_add (a b : Nat) (C : List Nat) :\n    frame (a + b) C = frame a (frame b C) := by\n  have h : rp (tile 0).reverse (a + b) =\n      rp (tile 0).reverse b ++ rp (tile 0).reverse a := by\n    rw [Nat.add_comm, MovingWall.rp_add]\n  simp only [frame, h, MovingWall.rp_add, List.append_assoc]\n\ntheorem frame_cancel (k : Nat) {C D : List Nat}\n    (h : frame k C = frame k D) : C = D := by\n  unfold frame at h\n  exact List.append_inj_right (List.append_inj_left' h rfl) rfl\n\ntheorem frame_inner {C D : List Nat} {k : Nat} (h : C = frame k D)\n    (hb : Bounded C) : Bounded D := by\n  intro x hx\n  exact hb x (by rw [h]; simp [frame, hx])\n\ntheorem frame_bounded (k : Nat) {C : List Nat} (hb : Bounded C) :\n    Bounded (frame k C) := by\n  induction k with\n  | zero => simpa only [frame_zero] using hb\n  | succ k ih =>\n    rw [Nat.add_comm, frame_add]\n    intro x hx\n    simp only [frame, rp_succ, rp_zero, List.append_nil, List.mem_append,\n      List.mem_reverse] at hx\n    rcases hx with (h | h) | h\n    · exact tile_bounded 0 _ h\n    · exact ih x (by simpa only [frame, List.mem_append] using h)\n    · exact tile_bounded 0 _ h\n\ntheorem cut_length (i : Nat) (C : List Nat) :\n    (cut i C).length = C.length + 324 * i := by\n  rw [cut, coreIter_zero_length]\n  omega\n\ntheorem cut_bounded (i : Nat) {C : List Nat} (h : Bounded C) :\n    Bounded (cut i C) :=\n  coreIter_bounded 0 C h _\n\ntheorem cut_template (i k : Nat) {C : List Nat} (h : Bounded C) :\n    wordIter (8 * i) (template 0 (8 * i + k) C) =\n      template 0 k (cut i C) := by\n  rw [wordIter_template 0 C h, phaseIter_period 0 _ (show 8 ∣ 8 * i from ⟨i, rfl⟩)]\n  rfl\n\ntheorem cut_add (i j : Nat) {C : List Nat} (h : Bounded C) :\n    cut (i + j) C = cut j (cut i C) := by\n  apply template_injective_core 0 0\n  rw [← cut_template _ _ h, ← cut_template _ _ (cut_bounded i h), Nat.mul_add,\n      wordIter_add, Nat.add_assoc, cut_template i _ h]\n\ntheorem cut_frame (i k : Nat) {C : List Nat} (h : Bounded C) :\n    cut i (frame k C) = frame k (cut i C) := by\n  apply template_injective_core 0 0\n  rw [← cut_template i 0 (frame_bounded k h)]\n  change wordIter (8 * i)\n    (template 0 (8 * i + 0) (rp (tile 0) k ++ C ++ rp (tile 0).reverse k)) =\n    template 0 0 (rp (tile 0) k ++ cut i C ++ rp (tile 0).reverse k)\n  rw [← template_add_core, ← template_add_core, Nat.add_zero, Nat.zero_add]\n  exact cut_template i k h\n\ntheorem primitive_factor (C : List Nat) :\n    ∃ k D, C = frame k D ∧ Primitive D := by\n  by_cases h : ∃ E, C = frame 1 E\n  · obtain ⟨E, he⟩ := h\n    have hs : E.length < C.length := by rw [he, frame_length]; omega\n    obtain ⟨k, D, hk, hp⟩ := primitive_factor E\n    exact ⟨1 + k, D, by rw [frame_add, he, hk], hp⟩\n  · exact ⟨0, C, (frame_zero C).symm, fun E he => h ⟨E, he⟩⟩\ntermination_by C.length\n\nprivate theorem attained (P : Nat → Prop) (b : Nat) (hex : ∃ n, n ≤ b ∧ P n) :\n    ∃ n, P n ∧ ∀ m, m ≤ b → P m → m ≤ n := by\n  induction b with\n  | zero =>\n    obtain ⟨n, _, hn⟩ := hex\n    exact ⟨n, hn, by intros; omega⟩\n  | succ b ih =>\n    by_cases hp : P (b + 1)\n    · exact ⟨b + 1, hp, fun _ h _ => h⟩\n    · have drop : ∀ m, m ≤ b + 1 → P m → m ≤ b := by\n        intro m h hm\n        have : m ≠ b + 1 := fun e => hp (e ▸ hm)\n        omega\n      obtain ⟨m, hm, hP⟩ := hex\n      obtain ⟨n, hn, hmax⟩ := ih ⟨m, drop m hm hP, hP⟩\n      exact ⟨n, hn, fun k hk hp' => hmax k (drop k hk hp') hp'⟩\n\n/-- One common centre is longest after complete tiles have been removed\nat each of the N phase-zero cuts. No minimality of N is required. -/\ntheorem longest (C : List Nat) (N : Nat) (hN : 0 < N) :\n    ∃ i a D, i < N ∧ cut i C = frame a D ∧ Primitive D ∧\n      ∀ j, j < N → ∀ b E, cut j C = frame b E → Primitive E →\n        E.length ≤ D.length := by\n  let P := fun n => ∃ i a D, i < N ∧ cut i C = frame a D ∧ Primitive D ∧\n    D.length = n\n  have bound : ∀ n, P n → n ≤ C.length + 324 * N := by\n    rintro n ⟨i, a, D, hi, ha, _, rfl⟩\n    have h := congrArg List.length ha\n    rw [cut_length, frame_length] at h\n    omega\n  obtain ⟨b, E, he, hp⟩ := primitive_factor (cut 0 C)\n  have h : P E.length := ⟨0, b, E, hN, he, hp, rfl⟩\n  obtain ⟨n, ⟨i, a, D, hi, ha, hd, rfl⟩, hm⟩ :=\n    attained P _ ⟨_, bound _ h, h⟩\n  refine ⟨i, a, D, hi, ha, hd, ?_⟩\n  intro j hj k F hF hprim\n  have h' : P F.length := ⟨j, k, F, hj, hF, hprim, rfl⟩\n  exact hm _ (bound _ h') h'\n\nend Rec0Rotation\n"
+    },
+    {
+      "name": "Inner",
+      "pin": {
+        "git_blob": "dce71fd7ccee5b8e318dafa25abb4c30aaab1e81",
+        "bytes": 5613,
+        "sha256": "cb41466d0da6031bb9b357b74aff1a403ddf94c8dfb1f97bad100dd2fc57bcda"
+      },
+      "body": "import Safety\n\n/-! The digit computation between two rooted caps. The real carry\nentering the high cap is the sole side condition in the step lemma. -/\nnamespace Rec0Rotation\nopen Agent120.Neutral LatticeBand P8UniversalPump P8ReturnReachability\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n\ndef Aligned (t : Fin 8) (Y : List Nat) : Prop :=\n  (norm 10 Y (lowCarry t)).2 = highCarry t\n\ndef inside (t : Fin 8) (Y : List Nat) : List Nat :=\n  pairs ((norm 10 Y (lowCarry t)).1 ++ marker t)\n\ndef run (C : List Nat) : Nat → List Nat\n  | 0 => frame 1 C\n  | i + 1 => inside (phaseIter 0 i) (run C i)\n\n/-- Matching high carry allows all q paired tiles, including the last one,\nto remain outside the same computed residual. -/\ntheorem aligned_step (t : Fin 8) (Y : List Nat) (h : Aligned t Y) (q : Nat) :\n    wordStep (template t q Y) = template (nextPhase t) q (inside t Y) := by\n  obtain ⟨_,_,hg, hw, _,_,hy,hlast,htail,hm,hA,hU,hB,hW⟩ :=\n    finite_phase_identities t\n  let L := lowCap t ++ rp (lowTile t) q ++ (norm 10 Y (lowCarry t)).1\n  let H := rp (highTile t) q\n  have hl : norm 10 (rp (tile t) q) (lowCarry t) =\n      (rp (lowTile t) q, lowCarry t) := norm_rp_fix hw q\n  have hh : norm 10 (rp (tile t).reverse q) (highCarry t) =\n      (rp (highTile t) q, highCarry t) := norm_rp_fix hy q\n  have hb : norm 10 (cap t) 0 = (lowCap t,lowCarry t) := rfl\n  have hz : norm 10 (cap t).reverse (highCarry t) =\n      (highCap t,overflow t) := rfl\n  unfold Aligned at h\n  have hn : norm 10 (template t q Y) 0 = (L ++ H ++ highCap t,overflow t) := by\n    simp only [template,norm_append,hb,hl,h,hh,hz,L,H]\n  have he : overflow t = 0 → (L ++ H ++ highCap t).getLast? ≠ some 0 := by\n    intro hg0\n    cases hc : (highCap t).getLast? with\n    | none =>\n      have hlc : (highCap t).length = 39 := by\n        simp only [highCap,norm_length,List.length_reverse,(phase_bounds t).1]\n      rw [List.getLast?_eq_none_iff.mp hc] at hlc\n      contradiction\n    | some a =>\n      simp only [List.getLast?_append,hc,Option.some_or]\n      simpa only [hc] using hlast hg0\n  have hd := digits_of_norm 10 (by decide) _ _ _ hn hg he\n  have hd' : digits 10 (val 10 (template t q Y)) =\n      L ++ H ++ (highCap t ++ overflowDigits t) := by\n    rw [hd]\n    unfold overflowDigits\n    split <;> simp only [List.append_nil,List.append_assoc]\n  have ht := rp_marker_transport _ _ _ hm q\n  have hs : digits 10 (val 10 (template t q Y)) =\n      lowCap t ++ rp (lowTile t) q ++ ((norm 10 Y (lowCarry t)).1 ++ marker t) ++\n      rp (alignedHighTile t) q ++ alignedHighCap t := by\n    rw [hd',htail]\n    simp only [L,H,List.append_assoc]\n    rw [← List.append_assoc (rp (highTile t) q),ht]\n    simp only [List.append_assoc]\n  rw [wordStep,hs,pairs_outer_repetitions _ _ _ _ _ q hA hU,hB,hW]\n  simp only [template,inside,reverse_rp]\n\ndef partialTile (i : Nat) : List Nat :=\n  (tile (phaseIter 0 i)).take (20 - 2 * i)\n\ntheorem partial_absorbs : ∀ i : Fin 9, ∀ h : Fin 2,\n    (norm 10 (partialTile i.val).reverse h.val).2 = highCarry (phaseIter 0 i.val) := by\n  decide +kernel\n\n/-- Strip exactly one tile from the accepted two-tile guard. The\nremaining prefix still forces the high inlet from either inner bit. -/\ntheorem partial_guard {C : List Nat} (h : Bounded C) (i : Nat) (hi : i ≤ 8) :\n    ∃ Y, Aligned (phaseIter 0 i) Y ∧ Bounded Y ∧\n      wordIter i (template 0 2 C) = template (phaseIter 0 i) 1 Y := by\n  obtain ⟨E,hE,he⟩ := two_frames h i hi\n  let t := phaseIter 0 i\n  let p := partialTile i\n  let Y := P8SharpShield.frame p E\n  have hp : Bounded p := fun x hx => tile_bounded t x (List.mem_of_mem_take hx)\n  have hy : Bounded Y := by\n    intro x hx\n    simp only [Y,P8SharpShield.frame,List.mem_append,List.mem_reverse] at hx\n    rcases hx with (hx|hx)|hx\n    · exact hp x hx\n    · exact hE x hx\n    · exact hp x hx\n  have hb : Bounded (p ++ E) := by\n    intro x hx\n    exact hy x (List.mem_append_left _ hx)\n  have hc : (norm 10 (p ++ E) (lowCarry t)).2 ≤ 1 :=\n    norm_carry_le_one 10 (by decide) _ _ hb (finite_phase_identities t).1\n  have hA : Aligned t Y := by\n    unfold Aligned Y P8SharpShield.frame\n    rw [norm_append]\n    exact partial_absorbs ⟨i,by omega⟩ ⟨_,Nat.lt_succ_of_le hc⟩\n  refine ⟨Y,hA,hy,he.trans ?_⟩\n  simp only [Y,p,partialTile,front,P8SharpShield.frame,template,rp_succ,\n    rp_zero,List.append_nil,List.reverse_append,List.append_assoc]\n\n/-- Every residual is determined by a cap-free computation. Its actual\noutgoing high carry at each step is a theorem, not a guessed port. -/\ntheorem run_aligned {C : List Nat} (h : Bounded C) (i : Nat) (hi : i ≤ 8) :\n    Aligned (phaseIter 0 i) (run C i) ∧ Bounded (run C i) ∧\n    ∀ q, wordIter i (template 0 (q+1) C) = template (phaseIter 0 i) q (run C i) := by\n  induction i with\n  | zero =>\n    have hall : ∀ q, wordIter 0 (template 0 (q+1) C) =\n        template (phaseIter 0 0) q (run C 0) :=\n      fun q => template_add_core 0 q 1 C\n    obtain ⟨Y,hA,hb,he⟩ := partial_guard h 0 (by decide)\n    have heq := template_injective_core _ _ (he.symm.trans (hall 1))\n    exact ⟨heq ▸ hA,heq ▸ hb,hall⟩\n  | succ i ih =>\n    obtain ⟨hA,_,hall⟩ := ih (by omega)\n    have hall' : ∀ q, wordIter (i+1) (template 0 (q+1) C) =\n        template (phaseIter 0 (i+1)) q (run C (i+1)) := by\n      intro q\n      rw [wordIter,hall q,aligned_step _ _ hA]\n      rfl\n    obtain ⟨Y,hY,hb,he⟩ := partial_guard h (i+1) hi\n    have heq := template_injective_core _ _ (he.symm.trans (hall' 1))\n    exact ⟨heq ▸ hY,heq ▸ hb,hall'⟩\n\nend Rec0Rotation\n"
+    },
+    {
+      "name": "PumpData",
+      "pin": {
+        "git_blob": "2a453cf9b65b5460aee41a1e9d92245befadd875",
+        "bytes": 4679,
+        "sha256": "fb294242691b82712fb1031e02710fde8008029ecbda3ceec75256ef1145de63"
+      },
+      "body": "import P196.N76AssemblyMod11.Data\nimport P196.LatticeBand.Digits\n\n/-! The previously published rec0 phase data and exact finite carry identities.\nNo returned centre is assumed or supplied by these identities. -/\nnamespace P8UniversalPump\nopen Agent120.Neutral LatticeBand\n\ndef cap (t : Fin 8) : List Nat := N76AssemblyMod11.rootHeads.getD t.val []\ndef tile (t : Fin 8) : List Nat := N76AssemblyMod11.outerBands.getD t.val []\ndef nextPhase (t : Fin 8) : Fin 8 := ⟨(t.val + 1) % 8, Nat.mod_lt _ (by decide)⟩\n\ndef lowCarry (t : Fin 8) : Nat := (norm 10 (cap t) 0).2\ndef highCarry (t : Fin 8) : Nat := (norm 10 (tile t).reverse 0).2\ndef lowCap (t : Fin 8) : List Nat := (norm 10 (cap t) 0).1\ndef lowTile (t : Fin 8) : List Nat := (norm 10 (tile t) (lowCarry t)).1\ndef highTile (t : Fin 8) : List Nat := (norm 10 (tile t).reverse (highCarry t)).1\ndef highCap (t : Fin 8) : List Nat := (norm 10 (cap t).reverse (highCarry t)).1\ndef overflow (t : Fin 8) : Nat := (norm 10 (cap t).reverse (highCarry t)).2\ndef overflowDigits (t : Fin 8) : List Nat := if overflow t = 0 then [] else [1]\n\n-- On overflow the high cap has one extra digit. Move its first digit into\n-- the centre and rotate the adjacent repeated high digit block accordingly.\ndef marker (t : Fin 8) : List Nat :=\n  if overflow t = 0 then [] else [(highCap t).headD 0]\ndef alignedHighCap (t : Fin 8) : List Nat :=\n  if overflow t = 0 then highCap t else (highCap t).tail ++ [1]\ndef alignedHighTile (t : Fin 8) : List Nat :=\n  if overflow t = 0 then highTile t else (highTile t).tail ++ [(highCap t).headD 0]\n\ntheorem finite_phase_identities (t : Fin 8) :\n    lowCarry t ≤ 1 ∧ highCarry t ≤ 1 ∧ overflow t ≤ 1 ∧\n    (norm 10 (tile t) (lowCarry t)).2 = lowCarry t ∧\n    (norm 10 (tile t).reverse 0).2 = highCarry t ∧\n    (norm 10 (tile t).reverse 1).2 = highCarry t ∧\n    (norm 10 (tile t).reverse (highCarry t)).2 = highCarry t ∧\n    (overflow t = 0 → (highCap t).getLast? ≠ some 0) ∧\n    highCap t ++ overflowDigits t = marker t ++ alignedHighCap t ∧\n    highTile t ++ marker t = marker t ++ alignedHighTile t ∧\n    (lowCap t).length = (alignedHighCap t).length ∧\n    (lowTile t).length = (alignedHighTile t).length ∧\n    List.zipWith (· + ·) (lowCap t) (alignedHighCap t).reverse = cap (nextPhase t) ∧\n    List.zipWith (· + ·) (lowTile t) (alignedHighTile t).reverse = tile (nextPhase t) := by\n  have h : ∀ t : Fin 8,\n    lowCarry t ≤ 1 ∧ highCarry t ≤ 1 ∧ overflow t ≤ 1 ∧\n    (norm 10 (tile t) (lowCarry t)).2 = lowCarry t ∧\n    (norm 10 (tile t).reverse 0).2 = highCarry t ∧\n    (norm 10 (tile t).reverse 1).2 = highCarry t ∧\n    (norm 10 (tile t).reverse (highCarry t)).2 = highCarry t ∧\n    (overflow t = 0 → (highCap t).getLast? ≠ some 0) ∧\n    highCap t ++ overflowDigits t = marker t ++ alignedHighCap t ∧\n    highTile t ++ marker t = marker t ++ alignedHighTile t ∧\n    (lowCap t).length = (alignedHighCap t).length ∧\n    (lowTile t).length = (alignedHighTile t).length ∧\n    List.zipWith (· + ·) (lowCap t) (alignedHighCap t).reverse = cap (nextPhase t) ∧\n    List.zipWith (· + ·) (lowTile t) (alignedHighTile t).reverse = tile (nextPhase t) := by\n      decide +kernel\n  exact h t\n\ntheorem phase_bounds (t : Fin 8) :\n    (cap t).length = 39 ∧ (tile t).length = 20 ∧\n    (cap t).all (fun v => decide (v ≤ 18)) = true ∧\n    (tile t).all (fun v => decide (v ≤ 18)) = true ∧\n    (cap t).any (fun v => decide (v % 2 = 1)) = true := by\n  have h : ∀ t : Fin 8,\n    (cap t).length = 39 ∧ (tile t).length = 20 ∧\n    (cap t).all (fun v => decide (v ≤ 18)) = true ∧\n    (tile t).all (fun v => decide (v ≤ 18)) = true ∧\n    (cap t).any (fun v => decide (v % 2 = 1)) = true := by decide +kernel\n  exact h t\n\ntheorem cap_bounded (t : Fin 8) : ∀ v ∈ cap t, v ≤ 18 := by\n  intro v hv\n  exact of_decide_eq_true (List.all_eq_true.mp (phase_bounds t).2.2.1 v hv)\n\ntheorem tile_bounded (t : Fin 8) : ∀ v ∈ tile t, v ≤ 18 := by\n  intro v hv\n  exact of_decide_eq_true (List.all_eq_true.mp (phase_bounds t).2.2.2.1 v hv)\n\ntheorem cap_has_odd (t : Fin 8) : ∃ v ∈ cap t, v % 2 = 1 := by\n  obtain ⟨v, hv, hp⟩ := List.any_eq_true.mp (phase_bounds t).2.2.2.2\n  exact ⟨v, hv, of_decide_eq_true hp⟩\n\ntheorem marker_bounded (t : Fin 8) : ∀ v ∈ marker t, v < 10 := by\n  have h : ∀ t : Fin 8, (marker t).all (fun v => decide (v < 10)) = true := by\n    decide +kernel\n  intro v hv\n  exact of_decide_eq_true (List.all_eq_true.mp (h t) v hv)\n\ntheorem cap_value_positive (t : Fin 8) : 0 < val 10 (cap t) := by\n  have h : ∀ t : Fin 8, 0 < val 10 (cap t) := by decide +kernel\n  exact h t\n\nend P8UniversalPump\n"
+    }
+  ],
+  "complete_consumed_regions": [
+    {
+      "owner": "Base",
+      "name": "norm_carry_le_one",
+      "source": {
+        "git_blob": "5929c7a0510e646b455e9e3f79a6bd64e71c6d32",
+        "bytes": 10974,
+        "sha256": "48ef6e2a65172a13d85a93692cee067086189583d71dfd7dc8b477c6db87160a"
+      },
+      "utf8_start": 5187,
+      "utf8_end": 5790,
+      "pin": {
+        "git_blob": "86565f4fb148f5111ca8a93d56d681bf21700531",
+        "bytes": 603,
+        "sha256": "daeab15c9982ed769b0d7c65a1d17696197713d7f38d43d562e94bdc929b33b6"
+      },
+      "body": "theorem norm_carry_le_one (b : Nat) (hb : 0 < b) :\n    ∀ (w : List Nat) (c : Nat), (∀ v ∈ w, v ≤ 2 * (b - 1)) → c ≤ 1 → (norm b w c).2 ≤ 1\n  | [], c, _, hc => by simpa using hc\n  | v :: w, c, hw, hc => by\n      rw [norm_cons]\n      apply norm_carry_le_one b hb w\n      · intro u hu\n        exact hw u (List.mem_cons_of_mem v hu)\n      · have hv := hw v List.mem_cons_self\n        have hlt : v + c < 2 * b := by omega\n        have : (v + c) / b < 2 := (Nat.div_lt_iff_lt_mul hb).mpr (by omega)\n        omega\n\n/-- A neutral run transmits its incoming carry and emits a uniform digit. -/\n"
+    },
+    {
+      "owner": "Cell",
+      "name": "cell_carry",
+      "source": {
+        "git_blob": "3395686367dd3259ca48639b5ed68bde423d80c1",
+        "bytes": 5114,
+        "sha256": "aac7def9e816c2f9c7436dcd5fab03fe295ff36d9a1188d5e075723d9b7aaa09"
+      },
+      "utf8_start": 511,
+      "utf8_end": 1284,
+      "pin": {
+        "git_blob": "b48f766c3abacb580951f672aba4840ced68605d",
+        "bytes": 773,
+        "sha256": "60289b0dc7f4e88bd7a60099cb4ce2bbce4ba85eacafeda462bc3e046924d193"
+      },
+      "body": "theorem cell_carry {X : List Nat} (c : Nat) {p : Nat} (hp : p < X.length) :\n    (digitAt X p + entering c X p)/10 = entering c X (p+1) ∧\n    (digitAt X p + entering c X p)%10 = digitAt (norm 10 X c).1 p := by\n  rw [digitAt_at hp]\n  constructor\n  · unfold entering\n    rw [List.take_succ_eq_append_getElem hp,norm_append]\n    rfl\n  · have he := (congrArg (fun Z => norm 10 Z c) (List.take_append_drop p X).symm).trans\n      (norm_append 10 _ _ c)\n    have hl : (norm 10 (X.take p) c).1.length = p := by\n      rw [norm_length,List.length_take,Nat.min_eq_left (Nat.le_of_lt hp)]\n    rw [he,List.drop_eq_getElem_cons hp,norm_cons]\n    simp only [digitAt,List.getElem?_append_right (Nat.le_of_eq hl),hl,\n      Nat.sub_self,List.getElem?_cons_zero,Option.getD_some]\n    rfl\n\n"
+    },
+    {
+      "owner": "Cell",
+      "name": "digitAt_bound",
+      "source": {
+        "git_blob": "3395686367dd3259ca48639b5ed68bde423d80c1",
+        "bytes": 5114,
+        "sha256": "aac7def9e816c2f9c7436dcd5fab03fe295ff36d9a1188d5e075723d9b7aaa09"
+      },
+      "utf8_start": 3663,
+      "utf8_end": 3868,
+      "pin": {
+        "git_blob": "f3ebc98d8f323182f1f71905310d30ca8db78965",
+        "bytes": 205,
+        "sha256": "ab26cbff196ad7203f9bf045648fb2c896bc2aef5e93258ff6b07847d357d63a"
+      },
+      "body": "theorem digitAt_bound {X : List Nat} (hb : Bounded X) (p : Nat) :\n    digitAt X p ≤ 18 := by\n  unfold digitAt\n  cases h : X[p]? with\n  | none => decide\n  | some v => exact hb v (List.mem_of_getElem? h)\n\n"
+    },
+    {
+      "owner": "Pairs",
+      "name": "gv_reverse",
+      "source": {
+        "git_blob": "65a9800298aaf48cac42f67e7834adf37f5e8058",
+        "bytes": 11741,
+        "sha256": "52dc623a511503509bace1102a86896155d7f6ccf59276e8d4ef31c1b5d1f927"
+      },
+      "utf8_start": 3322,
+      "utf8_end": 3481,
+      "pin": {
+        "git_blob": "b75f0c1ddb1518c37ee88f9b490e1cb0fbc26754",
+        "bytes": 159,
+        "sha256": "f0f1b0b40cbbdb43086265bb7989c4b7aacc8d8dc068997588163b94b09bace5"
+      },
+      "body": "theorem gv_reverse (l : List Nat) (i : Nat) (h : i < l.length) :\n    gv l.reverse i = gv l (l.length - 1 - i) := by\n  unfold gv; rw [List.getElem?_reverse h]\n\n"
+    },
+    {
+      "owner": "Pairs",
+      "name": "pairs_reverse",
+      "source": {
+        "git_blob": "65a9800298aaf48cac42f67e7834adf37f5e8058",
+        "bytes": 11741,
+        "sha256": "52dc623a511503509bace1102a86896155d7f6ccf59276e8d4ef31c1b5d1f927"
+      },
+      "utf8_start": 501,
+      "utf8_end": 697,
+      "pin": {
+        "git_blob": "228924a48f3dd0d8113835fe0cd3405ee9c8d249",
+        "bytes": 196,
+        "sha256": "37aafc7ba722195fc46bcd20fcaf81616002c68215028a0722d9987688b557e2"
+      },
+      "body": "theorem pairs_reverse (D : List Nat) : (pairs D).reverse = pairs D := by\n  have h := zipWith_add_reverse_swap D D.reverse (by simp)\n  rw [List.reverse_reverse] at h\n  unfold pairs\n  exact h.symm\n\n"
+    },
+    {
+      "owner": "Marker",
+      "name": "digitAt",
+      "source": {
+        "git_blob": "c2292b6ece70c9ac5b42bd62da734620f91562b8",
+        "bytes": 4547,
+        "sha256": "ac04213cda92da27e3fa572b8756e73acdf3c7e03391ee5c975e18270d29a597"
+      },
+      "utf8_start": 332,
+      "utf8_end": 386,
+      "pin": {
+        "git_blob": "cf3c7adfc25cc46b9518f49910885f76ecf39761",
+        "bytes": 54,
+        "sha256": "c585b9b3fe72b0bfcba6937f44bc554d6cc5c07a15ea389243d3d4326afe667e"
+      },
+      "body": "def digitAt (X : List Nat) (i : Nat) := X[i]?.getD 0\n\n"
+    },
+    {
+      "owner": "Marker",
+      "name": "lag",
+      "source": {
+        "git_blob": "c2292b6ece70c9ac5b42bd62da734620f91562b8",
+        "bytes": 4547,
+        "sha256": "ac04213cda92da27e3fa572b8756e73acdf3c7e03391ee5c975e18270d29a597"
+      },
+      "utf8_start": 2509,
+      "utf8_end": 2643,
+      "pin": {
+        "git_blob": "c6f81d35201ff98ef6a601831f019c99e49643e9",
+        "bytes": 134,
+        "sha256": "6160154b692df0eab44937d21ecfd134fb1f62283db5f2d1ca0eb11f32e0bd1b"
+      },
+      "body": "def lag (i : Nat) (X : List Nat) (p : Nat) :=\n  if i%2 = 0 then\n    if i%4 = 0 then digitAt X p else digitAt X (X.length-p)\n  else 0\n\n"
+    },
+    {
+      "owner": "Excision",
+      "name": "entering",
+      "source": {
+        "git_blob": "a60ac8e9e648574d856d7fba6010f64d85d23496",
+        "bytes": 6472,
+        "sha256": "4f0c5829e831c2305e33c8cf23dd860dd806708e680dfe8fa81f23d03aa603c2"
+      },
+      "utf8_start": 4272,
+      "utf8_end": 4351,
+      "pin": {
+        "git_blob": "68fdbc04079614a56ef8f1f1292d5d4d4d0eca92",
+        "bytes": 79,
+        "sha256": "4e58bf687c314412c54134bb9db75b65e84d51cac7e1185ff57861346a9bafa1"
+      },
+      "body": "def entering (c : Nat) (X : List Nat) (a : Nat) :=\n  (norm 10 (X.take a) c).2\n\n"
+    },
+    {
+      "owner": "Ports",
+      "name": "record",
+      "source": {
+        "git_blob": "f2e4f1838c3363bb224d2faad1fa941cf3513728",
+        "bytes": 5100,
+        "sha256": "00aa05ad576c35f845d85954111065703c01ecaf65511939460e25027ef2f6ff"
+      },
+      "utf8_start": 1355,
+      "utf8_end": 1526,
+      "pin": {
+        "git_blob": "8ac66a54a904774c1c120ea03835693c723a93a0",
+        "bytes": 171,
+        "sha256": "090fb951977c8c08236d35ce220e356ca48d8a38a8a61f530c7f79fc531690e1"
+      },
+      "body": "def record (i p : Nat) (X : List Nat) : W20Spatial.Port :=\n  let c := lowCarry (phaseIter 0 i)\n  ⟨entering c X p, entering c X (X.length-p), lag i (norm 10 X c).1 p⟩\n\n"
+    },
+    {
+      "owner": "Ports",
+      "name": "place",
+      "source": {
+        "git_blob": "f2e4f1838c3363bb224d2faad1fa941cf3513728",
+        "bytes": 5100,
+        "sha256": "00aa05ad576c35f845d85954111065703c01ecaf65511939460e25027ef2f6ff"
+      },
+      "utf8_start": 485,
+      "utf8_end": 535,
+      "pin": {
+        "git_blob": "a821989c69470b3d0c82705c917184e63c7ae778",
+        "bytes": 50,
+        "sha256": "2354bfa25315f17154a1081f207d5fb5ac8cd1b967c8b817d56402d8530dfb86"
+      },
+      "body": "def place (j i : Nat) := 20 + offset j + (i+3)/4\n\n"
+    },
+    {
+      "owner": "Ports",
+      "name": "offset",
+      "source": {
+        "git_blob": "f2e4f1838c3363bb224d2faad1fa941cf3513728",
+        "bytes": 5100,
+        "sha256": "00aa05ad576c35f845d85954111065703c01ecaf65511939460e25027ef2f6ff"
+      },
+      "utf8_start": 446,
+      "utf8_end": 485,
+      "pin": {
+        "git_blob": "7b6cd35a188171483e57a0d654b1c21bee288915",
+        "bytes": 39,
+        "sha256": "550e39cd9f7df1f5a6b8bd7e7bcacfdbc338ccc04b5d215f4d0aec969a87e0a8"
+      },
+      "body": "def offset (j : Nat) := 2 * ((j+9)%10)\n"
+    },
+    {
+      "owner": "Ports",
+      "name": "run_length",
+      "source": {
+        "git_blob": "f2e4f1838c3363bb224d2faad1fa941cf3513728",
+        "bytes": 5100,
+        "sha256": "00aa05ad576c35f845d85954111065703c01ecaf65511939460e25027ef2f6ff"
+      },
+      "utf8_start": 1041,
+      "utf8_end": 1355,
+      "pin": {
+        "git_blob": "97e6cb8b0db407687e79322204920e12fe963b29",
+        "bytes": 314,
+        "sha256": "738f9390538e15f246ab154547b9d005227a3987ef8d8a5c75b948eea70be475"
+      },
+      "body": "theorem run_length (C : List Nat) (i : Nat) :\n    (run C i).length = C.length + 40 + (i+1)/2 := by\n  induction i with\n  | zero => rw [run,frame_length]\n  | succ i ih =>\n    rw [run,inside,length_pairs,List.length_append,norm_length,\n      P8ReturnReachability.marker_phaseIter_zero_length,ih]\n    split <;> omega\n\n"
+    },
+    {
+      "owner": "CompactCheck",
+      "name": "donorPort",
+      "source": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "utf8_start": 215,
+      "utf8_end": 328,
+      "pin": {
+        "git_blob": "8aae970a340eb83ab0bf92450fbb5025226c2833",
+        "bytes": 113,
+        "sha256": "df10b52bcf723c6f6a2b64ae8d8751a3ccdd54d6fdca00495172e59f8cdd2827"
+      },
+      "body": "def donorPort (u t : Nat) : W20Spatial.Port :=\n  record (t%8) (place (t/8+1) (t%8)+u) (run periodicDonor (t%8))\n\n"
+    },
+    {
+      "owner": "CompactCheck",
+      "name": "compactOK",
+      "source": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "utf8_start": 506,
+      "utf8_end": 689,
+      "pin": {
+        "git_blob": "09a9a54b2bc3770ab3744b075fe9c2fa5c7a4954",
+        "bytes": 183,
+        "sha256": "bc16ebd25f4044fef3ec3f311976b6a7f7fa31712edd8453818b1b7f808b0287"
+      },
+      "body": "def compactOK (t : Nat) (p : W20Spatial.Port) (C : List Nat) : Bool :=\n  let R := norm 10 C p.lo\n  decide (R.2 = p.hi) && (if t%4=0 then decide (R.1.head? = some p.delay) else true)\n\n"
+    },
+    {
+      "owner": "PeriodicExterior",
+      "name": "periodicDonor",
+      "source": {
+        "git_blob": "105a857f3dea5f549dfcd550d79ae38efe2fb477",
+        "bytes": 1615,
+        "sha256": "3052a143c40d9a9b1a3ea38026a2895c6b76f028f5697be51e20e1bfdfaaaf02"
+      },
+      "utf8_start": 212,
+      "utf8_end": 256,
+      "pin": {
+        "git_blob": "b50ffa43fde5a98f1f27937a8e8f408f4b99a1b5",
+        "bytes": 44,
+        "sha256": "59a214dc54a60911f0e142868d6a8487ab0d7c98e6d64dc4f143e7889421bf6b"
+      },
+      "body": "def periodicDonor : List Nat := frame 4 []\n\n"
+    },
+    {
+      "owner": "Band",
+      "name": "rp",
+      "source": {
+        "git_blob": "91d0e5134442c2d6ef4e3cd2928b71d708206b34",
+        "bytes": 4317,
+        "sha256": "acc3b2e85ea35d6ee18f11f3e396a0219f635f54bf9b1e73309c149770f53730"
+      },
+      "utf8_start": 431,
+      "utf8_end": 573,
+      "pin": {
+        "git_blob": "9bffa3409f13eb042cd737a046252f3d1930e30e",
+        "bytes": 142,
+        "sha256": "d0bb1aa86db297278f7a8b95e8fe66848ef0a0f7a9f1493d7c31d6edb0507ed8"
+      },
+      "body": "def rp (W : List Nat) : Nat → List Nat\n  | 0 => []\n  | q + 1 => W ++ rp W q\n\n/-- The first `l` entries of the periodic word `W W W ...`. -/\n"
+    },
+    {
+      "owner": "Band",
+      "name": "reverse_rp",
+      "source": {
+        "git_blob": "91d0e5134442c2d6ef4e3cd2928b71d708206b34",
+        "bytes": 4317,
+        "sha256": "acc3b2e85ea35d6ee18f11f3e396a0219f635f54bf9b1e73309c149770f53730"
+      },
+      "utf8_start": 1343,
+      "utf8_end": 1516,
+      "pin": {
+        "git_blob": "70cb27240b1ce8a167fe1dc0bf42de1e4cfb56c0",
+        "bytes": 173,
+        "sha256": "8254ce6352ceaff9b252a06716c10c2bf06d3c3ea972bbbe4c03acc069943418"
+      },
+      "body": "theorem reverse_rp (W : List Nat) : ∀ q, (rp W q).reverse = rp W.reverse q\n  | 0 => rfl\n  | q + 1 => by\n      rw [rp_succ', List.reverse_append, reverse_rp W q, rp_succ]\n\n"
+    },
+    {
+      "owner": "Rotation",
+      "name": "Bounded",
+      "source": {
+        "git_blob": "d4785f232bddc138ec33b2860a61473f2b302ecc",
+        "bytes": 5615,
+        "sha256": "b6c554b615f0be81e60aca0bed2f0225c863a9aa5153d037c7c027d0f597eccf"
+      },
+      "utf8_start": 404,
+      "utf8_end": 518,
+      "pin": {
+        "git_blob": "8a8851d416063933294a92a39090b65beb31997b",
+        "bytes": 114,
+        "sha256": "6c5f0fa58fbbbf825bb656820ef85d9105bec18ee7ad4cac8744898c765436a0"
+      },
+      "body": "abbrev Bounded (C : List Nat) := ∀ x ∈ C, x ≤ 18\n\n/-- One count adds a full phase-zero tile at each end. -/\n"
+    },
+    {
+      "owner": "Rotation",
+      "name": "frame",
+      "source": {
+        "git_blob": "d4785f232bddc138ec33b2860a61473f2b302ecc",
+        "bytes": 5615,
+        "sha256": "b6c554b615f0be81e60aca0bed2f0225c863a9aa5153d037c7c027d0f597eccf"
+      },
+      "utf8_start": 518,
+      "utf8_end": 675,
+      "pin": {
+        "git_blob": "d1a9d9fe0db1017c33ea38ca0ac9a0212ff4fdfa",
+        "bytes": 157,
+        "sha256": "7878a6c3bfdb4d13b1ba50daad1df0af23353a97569386a541ab7627380ddfb8"
+      },
+      "body": "def frame (k : Nat) (C : List Nat) : List Nat :=\n  rp (tile 0) k ++ C ++ rp (tile 0).reverse k\n\n/-- Phase-zero cuts occur every eight ordinary additions. -/\n"
+    },
+    {
+      "owner": "Rotation",
+      "name": "frame_length",
+      "source": {
+        "git_blob": "d4785f232bddc138ec33b2860a61473f2b302ecc",
+        "bytes": 5615,
+        "sha256": "b6c554b615f0be81e60aca0bed2f0225c863a9aa5153d037c7c027d0f597eccf"
+      },
+      "utf8_start": 887,
+      "utf8_end": 1101,
+      "pin": {
+        "git_blob": "b989d18ea5d86b5c62d4522c415cc187eede7495",
+        "bytes": 214,
+        "sha256": "b417d2a61b8f4725edbec379a2979a60bce6989ea10d37fd651a3e06989cef1e"
+      },
+      "body": "theorem frame_length (k : Nat) (C : List Nat) :\n    (frame k C).length = C.length + 40 * k := by\n  simp only [frame, List.length_append, length_rp, List.length_reverse,\n    (phase_bounds (0 : Fin 8)).2.1]\n  omega\n\n"
+    },
+    {
+      "owner": "Rotation",
+      "name": "frame_bounded",
+      "source": {
+        "git_blob": "d4785f232bddc138ec33b2860a61473f2b302ecc",
+        "bytes": 5615,
+        "sha256": "b6c554b615f0be81e60aca0bed2f0225c863a9aa5153d037c7c027d0f597eccf"
+      },
+      "utf8_start": 1741,
+      "utf8_end": 2233,
+      "pin": {
+        "git_blob": "904857d476b67b186bcaa6c3f88183fb6b6ac7a4",
+        "bytes": 492,
+        "sha256": "0fc9bcf991e3fe6627edd62de38ef49582edc8fdc98739aa5f5786ac0a514ab0"
+      },
+      "body": "theorem frame_bounded (k : Nat) {C : List Nat} (hb : Bounded C) :\n    Bounded (frame k C) := by\n  induction k with\n  | zero => simpa only [frame_zero] using hb\n  | succ k ih =>\n    rw [Nat.add_comm, frame_add]\n    intro x hx\n    simp only [frame, rp_succ, rp_zero, List.append_nil, List.mem_append,\n      List.mem_reverse] at hx\n    rcases hx with (h | h) | h\n    · exact tile_bounded 0 _ h\n    · exact ih x (by simpa only [frame, List.mem_append] using h)\n    · exact tile_bounded 0 _ h\n\n"
+    },
+    {
+      "owner": "Inner",
+      "name": "inside",
+      "source": {
+        "git_blob": "dce71fd7ccee5b8e318dafa25abb4c30aaab1e81",
+        "bytes": 5613,
+        "sha256": "cb41466d0da6031bb9b357b74aff1a403ddf94c8dfb1f97bad100dd2fc57bcda"
+      },
+      "utf8_start": 462,
+      "utf8_end": 564,
+      "pin": {
+        "git_blob": "d640a531327f1789a823de4b99023b70258a91df",
+        "bytes": 102,
+        "sha256": "9c8c7b337cded59d12d60e0a0b81ddc3b775395d889aa4fe0fd520abcd31bab7"
+      },
+      "body": "def inside (t : Fin 8) (Y : List Nat) : List Nat :=\n  pairs ((norm 10 Y (lowCarry t)).1 ++ marker t)\n\n"
+    },
+    {
+      "owner": "Inner",
+      "name": "run",
+      "source": {
+        "git_blob": "dce71fd7ccee5b8e318dafa25abb4c30aaab1e81",
+        "bytes": 5613,
+        "sha256": "cb41466d0da6031bb9b357b74aff1a403ddf94c8dfb1f97bad100dd2fc57bcda"
+      },
+      "utf8_start": 564,
+      "utf8_end": 796,
+      "pin": {
+        "git_blob": "dddc140f102ff5d0a0d8734ddec9f8c770470eb8",
+        "bytes": 232,
+        "sha256": "90b72b31eef68055b5560174fbb7126ab094726c57e8394d399cdcbae45c7423"
+      },
+      "body": "def run (C : List Nat) : Nat → List Nat\n  | 0 => frame 1 C\n  | i + 1 => inside (phaseIter 0 i) (run C i)\n\n/-- Matching high carry allows all q paired tiles, including the last one,\nto remain outside the same computed residual. -/\n"
+    },
+    {
+      "owner": "Inner",
+      "name": "run_aligned",
+      "source": {
+        "git_blob": "dce71fd7ccee5b8e318dafa25abb4c30aaab1e81",
+        "bytes": 5613,
+        "sha256": "cb41466d0da6031bb9b357b74aff1a403ddf94c8dfb1f97bad100dd2fc57bcda"
+      },
+      "utf8_start": 4592,
+      "utf8_end": 5613,
+      "pin": {
+        "git_blob": "15ada38b2186ffc920dee628a0f770afbe3b75e1",
+        "bytes": 1021,
+        "sha256": "66d2f1ccd6f94133a17a805a1a40a525648c4ea52800694971f7d582c3dca3c3"
+      },
+      "body": "theorem run_aligned {C : List Nat} (h : Bounded C) (i : Nat) (hi : i ≤ 8) :\n    Aligned (phaseIter 0 i) (run C i) ∧ Bounded (run C i) ∧\n    ∀ q, wordIter i (template 0 (q+1) C) = template (phaseIter 0 i) q (run C i) := by\n  induction i with\n  | zero =>\n    have hall : ∀ q, wordIter 0 (template 0 (q+1) C) =\n        template (phaseIter 0 0) q (run C 0) :=\n      fun q => template_add_core 0 q 1 C\n    obtain ⟨Y,hA,hb,he⟩ := partial_guard h 0 (by decide)\n    have heq := template_injective_core _ _ (he.symm.trans (hall 1))\n    exact ⟨heq ▸ hA,heq ▸ hb,hall⟩\n  | succ i ih =>\n    obtain ⟨hA,_,hall⟩ := ih (by omega)\n    have hall' : ∀ q, wordIter (i+1) (template 0 (q+1) C) =\n        template (phaseIter 0 (i+1)) q (run C (i+1)) := by\n      intro q\n      rw [wordIter,hall q,aligned_step _ _ hA]\n      rfl\n    obtain ⟨Y,hY,hb,he⟩ := partial_guard h (i+1) hi\n    have heq := template_injective_core _ _ (he.symm.trans (hall' 1))\n    exact ⟨heq ▸ hY,heq ▸ hb,hall'⟩\n\nend Rec0Rotation\n"
+    },
+    {
+      "owner": "PumpData",
+      "name": "lowCarry",
+      "source": {
+        "git_blob": "2a453cf9b65b5460aee41a1e9d92245befadd875",
+        "bytes": 4679,
+        "sha256": "fb294242691b82712fb1031e02710fde8008029ecbda3ceec75256ef1145de63"
+      },
+      "utf8_start": 511,
+      "utf8_end": 567,
+      "pin": {
+        "git_blob": "f4d8346ecf310e883e6888bfc2a400acdf094e8d",
+        "bytes": 56,
+        "sha256": "8afeab2a885db74d093bb059dc4da2bf50ba5af61ca78cef7062c4438793aadd"
+      },
+      "body": "def lowCarry (t : Fin 8) : Nat := (norm 10 (cap t) 0).2\n"
+    },
+    {
+      "owner": "PumpData",
+      "name": "finite_phase_identities",
+      "source": {
+        "git_blob": "2a453cf9b65b5460aee41a1e9d92245befadd875",
+        "bytes": 4679,
+        "sha256": "fb294242691b82712fb1031e02710fde8008029ecbda3ceec75256ef1145de63"
+      },
+      "utf8_start": 1567,
+      "utf8_end": 3233,
+      "pin": {
+        "git_blob": "9393fa87a485dfccdc93b443ec4f97a3f3368041",
+        "bytes": 1666,
+        "sha256": "03b9301ac03189292d2ea3322e70c35272fd148694d4dc5f72b6f2fdedf95793"
+      },
+      "body": "theorem finite_phase_identities (t : Fin 8) :\n    lowCarry t ≤ 1 ∧ highCarry t ≤ 1 ∧ overflow t ≤ 1 ∧\n    (norm 10 (tile t) (lowCarry t)).2 = lowCarry t ∧\n    (norm 10 (tile t).reverse 0).2 = highCarry t ∧\n    (norm 10 (tile t).reverse 1).2 = highCarry t ∧\n    (norm 10 (tile t).reverse (highCarry t)).2 = highCarry t ∧\n    (overflow t = 0 → (highCap t).getLast? ≠ some 0) ∧\n    highCap t ++ overflowDigits t = marker t ++ alignedHighCap t ∧\n    highTile t ++ marker t = marker t ++ alignedHighTile t ∧\n    (lowCap t).length = (alignedHighCap t).length ∧\n    (lowTile t).length = (alignedHighTile t).length ∧\n    List.zipWith (· + ·) (lowCap t) (alignedHighCap t).reverse = cap (nextPhase t) ∧\n    List.zipWith (· + ·) (lowTile t) (alignedHighTile t).reverse = tile (nextPhase t) := by\n  have h : ∀ t : Fin 8,\n    lowCarry t ≤ 1 ∧ highCarry t ≤ 1 ∧ overflow t ≤ 1 ∧\n    (norm 10 (tile t) (lowCarry t)).2 = lowCarry t ∧\n    (norm 10 (tile t).reverse 0).2 = highCarry t ∧\n    (norm 10 (tile t).reverse 1).2 = highCarry t ∧\n    (norm 10 (tile t).reverse (highCarry t)).2 = highCarry t ∧\n    (overflow t = 0 → (highCap t).getLast? ≠ some 0) ∧\n    highCap t ++ overflowDigits t = marker t ++ alignedHighCap t ∧\n    highTile t ++ marker t = marker t ++ alignedHighTile t ∧\n    (lowCap t).length = (alignedHighCap t).length ∧\n    (lowTile t).length = (alignedHighTile t).length ∧\n    List.zipWith (· + ·) (lowCap t) (alignedHighCap t).reverse = cap (nextPhase t) ∧\n    List.zipWith (· + ·) (lowTile t) (alignedHighTile t).reverse = tile (nextPhase t) := by\n      decide +kernel\n  exact h t\n\n"
+    }
+  ],
+  "source_imports": {
+    "direct": [
+      "CompactCheck"
+    ],
+    "source_input_authority": {
+      "git_blob": "5eac0794d3b02926945b69d5bc8d4e4a8eea7f14",
+      "bytes": 24099,
+      "sha256": "95e6b4dcebf220f6072aefedffc5f49641ac148478f112e75e30272f35c49710"
+    },
+    "qualification": "All12 suppliers hash-match the common original source-input rows. No new object custody or supplier rebuild is required."
+  },
+  "checks": [
+    {
+      "id": "selected_source",
+      "pass": true,
+      "detail": "Exact full readback"
+    },
+    {
+      "id": "selected_audit",
+      "pass": true,
+      "detail": "Exact full type and Rec0Rotation open"
+    },
+    {
+      "id": "original_Base",
+      "pass": true,
+      "detail": "Exact original input source"
+    },
+    {
+      "id": "original_CompactCheck",
+      "pass": true,
+      "detail": "Exact original input source"
+    },
+    {
+      "id": "original_Cell",
+      "pass": true,
+      "detail": "Exact original input source"
+    },
+    {
+      "id": "original_Pairs",
+      "pass": true,
+      "detail": "Exact original input source"
+    },
+    {
+      "id": "original_Marker",
+      "pass": true,
+      "detail": "Exact original input source"
+    },
+    {
+      "id": "original_Excision",
+      "pass": true,
+      "detail": "Exact original input source"
+    },
+    {
+      "id": "original_Ports",
+      "pass": true,
+      "detail": "Exact original input source"
+    },
+    {
+      "id": "original_PeriodicExterior",
+      "pass": true,
+      "detail": "Exact original input source"
+    },
+    {
+      "id": "original_Band",
+      "pass": true,
+      "detail": "Exact original input source"
+    },
+    {
+      "id": "original_Rotation",
+      "pass": true,
+      "detail": "Exact original input source"
+    },
+    {
+      "id": "original_Inner",
+      "pass": true,
+      "detail": "Exact original input source"
+    },
+    {
+      "id": "original_PumpData",
+      "pass": true,
+      "detail": "Exact original input source"
+    },
+    {
+      "id": "region_Base.norm_carry_le_one",
+      "pass": true,
+      "detail": "Complete cached consumed body"
+    },
+    {
+      "id": "region_Cell.cell_carry",
+      "pass": true,
+      "detail": "Complete cached consumed body"
+    },
+    {
+      "id": "region_Cell.digitAt_bound",
+      "pass": true,
+      "detail": "Complete cached consumed body"
+    },
+    {
+      "id": "region_Pairs.gv_reverse",
+      "pass": true,
+      "detail": "Complete cached consumed body"
+    },
+    {
+      "id": "region_Pairs.pairs_reverse",
+      "pass": true,
+      "detail": "Complete cached consumed body"
+    },
+    {
+      "id": "region_Marker.digitAt",
+      "pass": true,
+      "detail": "Complete cached consumed body"
+    },
+    {
+      "id": "region_Marker.lag",
+      "pass": true,
+      "detail": "Complete cached consumed body"
+    },
+    {
+      "id": "region_Excision.entering",
+      "pass": true,
+      "detail": "Complete cached consumed body"
+    },
+    {
+      "id": "region_Ports.record",
+      "pass": true,
+      "detail": "Complete cached consumed body"
+    },
+    {
+      "id": "region_Ports.place",
+      "pass": true,
+      "detail": "Complete cached consumed body"
+    },
+    {
+      "id": "region_Ports.offset",
+      "pass": true,
+      "detail": "Complete cached consumed body"
+    },
+    {
+      "id": "region_Ports.run_length",
+      "pass": true,
+      "detail": "Complete cached consumed body"
+    },
+    {
+      "id": "region_CompactCheck.donorPort",
+      "pass": true,
+      "detail": "Complete cached consumed body"
+    },
+    {
+      "id": "region_CompactCheck.compactOK",
+      "pass": true,
+      "detail": "Complete cached consumed body"
+    },
+    {
+      "id": "region_PeriodicExterior.periodicDonor",
+      "pass": true,
+      "detail": "Complete cached consumed body"
+    },
+    {
+      "id": "region_Band.rp",
+      "pass": true,
+      "detail": "Complete cached consumed body"
+    },
+    {
+      "id": "region_Band.reverse_rp",
+      "pass": true,
+      "detail": "Complete cached consumed body"
+    },
+    {
+      "id": "region_Rotation.Bounded",
+      "pass": true,
+      "detail": "Complete cached consumed body"
+    },
+    {
+      "id": "region_Rotation.frame",
+      "pass": true,
+      "detail": "Complete cached consumed body"
+    },
+    {
+      "id": "region_Rotation.frame_length",
+      "pass": true,
+      "detail": "Complete cached consumed body"
+    },
+    {
+      "id": "region_Rotation.frame_bounded",
+      "pass": true,
+      "detail": "Complete cached consumed body"
+    },
+    {
+      "id": "region_Inner.inside",
+      "pass": true,
+      "detail": "Complete cached consumed body"
+    },
+    {
+      "id": "region_Inner.run",
+      "pass": true,
+      "detail": "Complete cached consumed body"
+    },
+    {
+      "id": "region_Inner.run_aligned",
+      "pass": true,
+      "detail": "Complete cached consumed body"
+    },
+    {
+      "id": "region_PumpData.lowCarry",
+      "pass": true,
+      "detail": "Complete cached consumed body"
+    },
+    {
+      "id": "region_PumpData.finite_phase_identities",
+      "pass": true,
+      "detail": "Complete cached consumed body"
+    },
+    {
+      "id": "no_new_finite_port_decision",
+      "pass": true,
+      "detail": "No donor, trace or graph enumeration"
+    },
+    {
+      "id": "original_port_indices",
+      "pass": true,
+      "detail": "Actual left inlet, right endpoint and preceding reflected inlet"
+    },
+    {
+      "id": "deleting_phase",
+      "pass": true,
+      "detail": "Exact original deletion branch"
+    },
+    {
+      "id": "no_equal_inlet_assumption",
+      "pass": true,
+      "detail": "Port equality/bits are not additional public premises"
+    },
+    {
+      "id": "sole_import",
+      "pass": true,
+      "detail": "All project suppliers already in original common closure"
+    },
+    {
+      "id": "no_admitted_proof",
+      "pass": true,
+      "detail": "No proof escape"
+    }
+  ],
+  "checks_passed": 46,
+  "checks_failed": 0,
+  "findings": [
+    "The scalar uniqueness lemma keeps coefficient bounds18 and both actual pre-final carry bounds1. It compares the SAME incoming carry, emitted head digit and outgoing carry; it does not assume equal low/high ports.",
+    "The core's positive length follows from the original deleting flag's head?=some condition. No extra nonempty or length premise is added.",
+    "The donor is the original run periodicDonor(t%8); original frame_bounded/run_aligned supply its bound, and original reverse_rp/pairs_reverse supply symmetry.",
+    "Original place/offset/run_length/frame_length give exact moving-cut validity for every u≤19 and every natural t; there is no newly evaluated donor table.",
+    "The donor low inlet is entering c D p, its high endpoint is entering c D(length-p), and its actual preceding reflected inlet is entering c D(length-1-p). The Cell equation uses precisely that predecessor.",
+    "The original lag equation is reduced only under t%4=0, with the corresponding t%8 phase equalities. It identifies the donor emitted head digit at the SAME cut.",
+    "The result concerns deleting phases only. No agreement at phases25/26/27/45, all-time compact return, positive witness or width exclusion follows.",
+    "No new finite predicate, trace normalization, coefficient scan or solver computation was performed. Original finite_phase_identities is referenced as an existing theorem only."
+  ],
+  "prior_work_scope": "Bounded cached original Cell/Ports/Marker/CoreMotion/Rotation/Inner interfaces supply the primitives but contained no matching deleting-flag donor-head endpoint in the retained inspection. No broader absence claim.",
+  "acceptance_credit": "NONE. Source/audit uncompiled; scalar omega and all new proof terms await an original native gate.",
+  "actions": {
+    "native_calls": 0,
+    "solver_calls": 0,
+    "trace_or_donor_evaluations": 0,
+    "scalar_enumerations": 0,
+    "new_finite_decisions": 0,
+    "provider_binary_reads": 0,
+    "provider_rebuilds": 0,
+    "ref_or_workflow_mutations": 0
+  }
+}

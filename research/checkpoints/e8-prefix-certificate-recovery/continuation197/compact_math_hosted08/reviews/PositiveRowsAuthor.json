@@ -1,0 +1,54 @@
+{
+  "schema": "p196.root197.compact-positive-rows.author.v1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "source": {
+    "module": "CompactPositiveRows",
+    "pin": {
+      "git_blob": "c551f684b7a52f639a2b68af3e928973598c072e",
+      "bytes": 2681,
+      "sha256": "9a0b9c54b5f7597833904d1d6f649cd1073975f0453909b2c5930efb7da858e8"
+    }
+  },
+  "audit": {
+    "module": "CompactPositiveRowsFullTypeAudit01",
+    "pin": {
+      "git_blob": "ff3d2ab9c186981fa8375516b6599a8ddfdd1ea6",
+      "bytes": 418,
+      "sha256": "8a392cba67e25d54a0f5dbd2e283b91d391eb22ba205dd9584d5c6c73da9d616"
+    }
+  },
+  "imports": [
+    "CompactCheck"
+  ],
+  "endpoints": [
+    "Rec0Rotation.CompactPositiveRows.compactRun_positive_rows"
+  ],
+  "public_statement": "For all u:Nat, C:List Nat, t:Nat, Bounded (compactRun u C (t+1)).1 and that same row reverses to itself. There are no initial-bound, symmetry, compatibility-flag or u<=19 hypotheses.",
+  "proof_structure": [
+    "norm_digit_lt makes every digit of norm10 C p.lo smaller than10, for arbitrary input C.",
+    "The original delete/append/unchanged row operations preserve the digit bound when p.delay<=9. pairs_bound supplies coefficient<=18; pairs_reverse supplies symmetry.",
+    "periodicDonor is bounded by frame_bounded. run_aligned gives the actual modulo-eight donor-row bound. Original record_valid supplies the delay<=9 projection of Valid for every moving cut, including cuts beyond the donor width.",
+    "Unfold only the final compactRun constructor and apply the one-step lemma to the actual preceding row."
+  ],
+  "uses_existing_theorems": [
+    "Agent120.Neutral.norm_digit_lt",
+    "MovingWall.NineWire.pairs_bound",
+    "pairs_reverse",
+    "frame_bounded",
+    "run_aligned",
+    "record_valid"
+  ],
+  "scope_exclusions": [
+    "No physical compatibility or cumulative-flag truth follows.",
+    "No compact return, positive witness, orbit of literal196, or historical exclusion is claimed.",
+    "This is source preparation; native acceptance awaits actual strict compilation, official same-object replay and full-type/axiom audit."
+  ],
+  "source_text": "import CompactCheck\n\n/-! Bounded symmetric rows after any positive original Compact step.\nThe bound on the appended digit comes from the original donor record. -/\nnamespace Rec0Rotation.CompactPositiveRows\nopen Agent120.Neutral LatticeBand P8UniversalPump\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 1000000\n\nprivate theorem tail_member (D : List Nat) (a : Nat) (ha : a ∈ D.tail) :\n    a ∈ D := by\n  cases D with\n  | nil => exact ha\n  | cons d T => exact List.mem_cons_of_mem d ha\n\nprivate theorem step_rows_of_delay (t : Nat) (p : W20Spatial.Port)\n    (C : List Nat) (hp : p.delay ≤ 9) :\n    Bounded (compactStep t p C) ∧\n      (compactStep t p C).reverse = compactStep t p C := by\n  let D := (norm 10 C p.lo).1\n  let E := if t%4=0 then D.tail else if t%2=0 then D++[p.delay] else D\n  have hD : ∀ a ∈ D, a < 10 := norm_digit_lt 10 (by decide) C p.lo\n  have hE : ∀ a ∈ E, a < 10 := by\n    intro a ha\n    dsimp only [E] at ha\n    by_cases h4 : t%4=0\n    · rw [if_pos h4] at ha\n      exact hD a (tail_member D a ha)\n    · rw [if_neg h4] at ha\n      by_cases h2 : t%2=0\n      · rw [if_pos h2] at ha\n        rcases List.mem_append.mp ha with ha | ha\n        · exact hD a ha\n        · have he : a = p.delay := by simpa only [List.mem_singleton] using ha\n          omega\n      · rw [if_neg h2] at ha\n        exact hD a ha\n  change Bounded (pairs E) ∧ (pairs E).reverse = pairs E\n  exact ⟨MovingWall.NineWire.pairs_bound E hE, pairs_reverse E⟩\n\nprivate theorem original_delay_bound (u t : Nat) :\n    (donorPort u t).delay ≤ 9 := by\n  have hb : Bounded periodicDonor := by\n    unfold periodicDonor\n    exact frame_bounded 4 (by intro a ha; cases ha)\n  have hr : Bounded (run periodicDonor (t%8)) :=\n    (run_aligned hb (t%8) (by omega)).2.1\n  have hv := record_valid t (t%8) (place (t/8+1) (t%8)+u) rfl hr\n  simpa only [donorPort] using hv.2.2.1\n\n/-- Every positive-time original compact core is bounded and symmetric.\nNo bound on the initial coefficients, cut restriction, or compatibility flag\nis needed for this row invariant. -/\ntheorem compactRun_positive_rows (u : Nat) (C : List Nat) (t : Nat) :\n    Bounded (compactRun u C (t+1)).1 ∧\n      ((compactRun u C (t+1)).1).reverse = (compactRun u C (t+1)).1 := by\n  change Bounded (compactStep t (donorPort u t) (compactRun u C t).1) ∧\n    (compactStep t (donorPort u t) (compactRun u C t).1).reverse =\n      compactStep t (donorPort u t) (compactRun u C t).1\n  exact step_rows_of_delay t (donorPort u t) (compactRun u C t).1\n    (original_delay_bound u t)\n\n#print axioms compactRun_positive_rows\nend Rec0Rotation.CompactPositiveRows\n",
+  "audit_text": "import CompactPositiveRows\n\nopen Rec0Rotation Agent120.Neutral LatticeBand P8UniversalPump\nset_option autoImplicit false\n\nexample (u : Nat) (C : List Nat) (t : Nat) :\n    Bounded (compactRun u C (t+1)).1 ∧\n      ((compactRun u C (t+1)).1).reverse = (compactRun u C (t+1)).1 :=\n  Rec0Rotation.CompactPositiveRows.compactRun_positive_rows u C t\n\n#print axioms Rec0Rotation.CompactPositiveRows.compactRun_positive_rows\n",
+  "source_checkpoint": "47685800da5e5029a87166d0a45a2c607e999ed7",
+  "source_path": "research/checkpoints/e8-prefix-certificate-recovery/continuation197/delta37/pending/CompactPositiveRows.lean",
+  "peer_owner": "/root/recovered_spatial",
+  "consumer_owner": "/root/recovered_periodic",
+  "purpose": "Remove unnecessary bounds/symmetry premises from actual prefix windows24/44; enable exact boundary alternatives to constrain the new positive T240 witness search.",
+  "native_calls": 0
+}
