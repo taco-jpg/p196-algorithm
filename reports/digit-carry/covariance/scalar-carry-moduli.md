@@ -26,4 +26,4 @@ The independent checker reconstructs the descending carries by a separate revers
 
 For example, no single alpha gives simultaneous cancellation in all eight rec2 phases modulo 37, 101 or 9999. The only permitted moduli are 3, 9, 11, 33 and 99 (excluding trivial 1). This **does not** rule out a phase-dependent scalar, an array of spatial carry weights, an observable involving both carry streams, or a nonlinear invariant. It says nothing about real central carry correlations, periodic centres of any width, or 196.
 
-The precise finite control runs, raw data and independent checker are described in `calculation/decimal_frontier/lattice_kinks/agent3_scalar_charge/README.md`. No Lean files are added.
+The precise finite control runs, raw data and independent checker are described in `calculation/decimal_frontier/lattice_kinks/scalar-carry-moduli/README.md`. No Lean files are added.

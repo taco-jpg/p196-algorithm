@@ -8,4 +8,4 @@
 Four exact integer linear-combination certificates force M|396 (gcd of their RHS); an 82-term certificate forces failure modulo 4. Mod-2 weights v_(0,0)=v_(0,1)=v_(1,1)=1, all other weights 0, and mod-99 weights v_(t,j)=10^j, w=0 prove sufficiency by CRT.
 Scope: only this restricted cyclic bulk covariance ansatz and its exactly 2252 local row tests. Not a centre-width exclusion, finite decimal certificate or Lean proof.
 Proof: [spatial weights mod198](../../../reports/digit-carry/covariance/spatial-weights-mod198.md).
-Reproduce from the commit alone: `calculation/decimal_frontier/lattice_kinks/agent3_spatial_mod198/README.md` (generator, raw rec2 data, independent checker, control runs).
+Reproduce from the commit alone: `calculation/decimal_frontier/lattice_kinks/spatial-weights-mod198/README.md` (generator, raw rec2 data, independent checker, control runs).

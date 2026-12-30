@@ -27,7 +27,7 @@ import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "docs/audit"
-GENERATED_MANIFEST = "calculation/decimal_frontier/lattice_kinks/agent3_threecell_boolean/manifest.json"
+GENERATED_MANIFEST = "calculation/decimal_frontier/lattice_kinks/three-cell-boolean-classification/manifest.json"
 # Exact pre-repair source retained in Git; this is not a compilation receipt.
 COMPACT21_RECOVERY_SOURCE = "ac6c154bdc8d5c9a4dafc08ffba9e34579f28476"
 STRICT_PACKET_SCHEMAS = {
@@ -2661,11 +2661,11 @@ def run(verify_generated=False):
                               "note": "Exact mathematical input identity is checked by the maintained Lean evidence gate; this checkpoint gate validates the schema without duplicating that whole-tree check or claiming a new build."})
             continue
         if name == GENERATED_MANIFEST:
-            entry = {"manifest": name, "status": "generated-not-rerun", "keys": sorted(value), "command": "python3 calculation/decimal_frontier/lattice_kinks/agent3_threecell_boolean/verify.py", "note": "These are hashes of deterministic generated JSON objects, not missing committed files."}
+            entry = {"manifest": name, "status": "generated-not-rerun", "keys": sorted(value), "command": "python3 calculation/decimal_frontier/lattice_kinks/three-cell-boolean-classification/verify.py", "note": "These are hashes of deterministic generated JSON objects, not missing committed files."}
             inputs = {str((Path(name).parent / f).as_posix()): hashlib.sha256((ROOT / Path(name).parent / f).read_bytes()).hexdigest() for f in ("verify.py", "model.py", "lat2.txt", "counterexample.json", "manifest.json")}
             entry["input_sha256"] = inputs
             if verify_generated:
-                proc = subprocess.run(["python3", str(ROOT / "calculation/decimal_frontier/lattice_kinks/agent3_threecell_boolean/verify.py")], cwd=ROOT, capture_output=True, text=True, timeout=180)
+                proc = subprocess.run(["python3", str(ROOT / "calculation/decimal_frontier/lattice_kinks/three-cell-boolean-classification/verify.py")], cwd=ROOT, capture_output=True, text=True, timeout=180)
                 entry.update(status="verified" if proc.returncode == 0 else "failed", exit_code=proc.returncode, output=proc.stdout + proc.stderr)
             else:
                 old = next((x for x in previous.get("generated_objects", []) if x.get("manifest") == name), {})

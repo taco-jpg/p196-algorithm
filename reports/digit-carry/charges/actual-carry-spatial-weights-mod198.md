@@ -2,7 +2,7 @@
 
 ## Source and exact theorem
 
-This package converts the complete theorem in `reports/Agent3SpatialWeightsMod198.md`. Its source data and finite certificate generator are the committed files under `calculation/decimal_frontier/lattice_kinks/agent3_spatial_mod198/`. The eight coefficient rows are imported from the already verified `K1Charges.W2`; they are not retranscribed into a new mathematical definition.
+This package converts the complete theorem in `reports/Agent3SpatialWeightsMod198.md`. Its source data and finite certificate generator are the committed files under `calculation/decimal_frontier/lattice_kinks/spatial-weights-mod198/`. The eight coefficient rows are imported from the already verified `K1Charges.W2`; they are not retranscribed into a new mathematical definition.
 
 There are eight phases and48 cyclic positions. The768 independent coordinates consist of384 pair weights and384 descending-carry weights. At phase t, the charge is
 

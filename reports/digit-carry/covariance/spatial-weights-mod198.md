@@ -36,4 +36,4 @@ Modulo 2, take v_(0,0)=v_(0,1)=v_(1,1)=1, all other v and all w zero. The indepe
 
 ## Reproduction and limitations
 
-The commit contains full source, exact rec2 data and separate independent checker under `calculation/decimal_frontier/lattice_kinks/agent3_spatial_mod198/`; README specifies exact commands and outputs. The checker also performs 2400 random bulk source-law controls. **Not claimed:** arbitrary nonlinear or spatially nonlocal invariants, finite-centre interface laws, a no-go for any centre width, an infinite decimal reverse-and-add orbit, or Lean verification.
+The commit contains full source, exact rec2 data and separate independent checker under `calculation/decimal_frontier/lattice_kinks/spatial-weights-mod198/`; README specifies exact commands and outputs. The checker also performs 2400 random bulk source-law controls. **Not claimed:** arbitrary nonlinear or spatially nonlocal invariants, finite-centre interface laws, a no-go for any centre width, an infinite decimal reverse-and-add orbit, or Lean verification.

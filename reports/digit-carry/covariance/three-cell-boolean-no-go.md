@@ -35,7 +35,7 @@ counterexample.json gives the single-monomial coefficient at temporal phase 0, n
 
 Reproduce from repository root:
 
-    python3 calculation/decimal_frontier/lattice_kinks/agent3_threecell_boolean/verify.py
-    python3 calculation/decimal_frontier/lattice_kinks/agent3_threecell_boolean/independent_check.py
+    python3 calculation/decimal_frontier/lattice_kinks/three-cell-boolean-classification/verify.py
+    python3 calculation/decimal_frontier/lattice_kinks/three-cell-boolean-classification/independent_check.py
 
 Append --export to the primary verifier to materialize all three digest-checked exact certificates locally (each <5 MB). Everything needed, including raw lattice, source, independent checker, literal counterexample, digest manifest and controls, is committed under calculation. No degree beyond nine bits, longer neighborhood, nonuniform spatial weighting, centre existence, base-10 Lychrel number or claim about 196 is established. **PAPER PROOF**, not LEAN-VERIFIED.

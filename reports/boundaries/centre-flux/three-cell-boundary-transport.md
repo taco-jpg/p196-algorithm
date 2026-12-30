@@ -34,7 +34,7 @@ The numbers of distinct six-bit endpoint states per phase are **35,29,27,35,35,2
 
 Reproduce from repository root:
 
-    python3 calculation/decimal_frontier/lattice_kinks/agent3_boundary_transport/primary.py
-    python3 calculation/decimal_frontier/lattice_kinks/agent3_boundary_transport/independent_check.py
+    python3 calculation/decimal_frontier/lattice_kinks/three-cell-boundary-transport/primary.py
+    python3 calculation/decimal_frontier/lattice_kinks/three-cell-boundary-transport/independent_check.py
 
-See calculation/decimal_frontier/lattice_kinks/agent3_boundary_transport/README.md for exact outputs, data and controls. Both local checkers passed in <2 seconds and <100 MB RSS each. The GitHub shell DNS is blocked, so repository-wide tools/verify.py --changed was NOT run. **PAPER PROOF**, not LEAN-VERIFIED.
+See calculation/decimal_frontier/lattice_kinks/three-cell-boundary-transport/README.md for exact outputs, data and controls. Both local checkers passed in <2 seconds and <100 MB RSS each. The GitHub shell DNS is blocked, so repository-wide tools/verify.py --changed was NOT run. **PAPER PROOF**, not LEAN-VERIFIED.

@@ -15,7 +15,7 @@ import os
 ROOT = Path(os.environ["Q36_REPO_ROOT"]) if "Q36_REPO_ROOT" in os.environ else Path(__file__).resolve().parents[4]
 P12 = ROOT / "calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt"
 B9 = ROOT / "calculation/decimal_frontier/lattice_formats/cert_b9_rec0.json"
-B50 = ROOT / "calculation/neutral_band/agent10_base50/cert_b50.json"
+B50 = ROOT / "calculation/neutral_band/bases/base-50/cert_b50.json"
 WIDTHS = (20, 40, 80, 160)
 
 

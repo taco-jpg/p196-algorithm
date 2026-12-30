@@ -5,4 +5,4 @@ Each phase's cyclic-zero kernel has dimension 1999936 = 1972640 inadmissible-mas
 All 124512 admissible output masks have exact 48-cycle physical preimages under each overflow mode. Independent ordinary-digit schoolbook checks certify three 97216-row full-rank witness systems.
 Scope: universal seven-cell parity/carry covariance for arbitrary temporal repetitions only; no centre-width exclusion, decimal certificate, 196 conclusion or Lean verification.
 Proof: [seven cell phase covariance](../../../reports/digit-carry/covariance/seven-cell-phase-covariance.md).
-Self-contained source, compact rec2 data, independent checker and exact commands: `calculation/decimal_frontier/lattice_kinks/agent3_sevencell_covariance/`.
+Self-contained source, compact rec2 data, independent checker and exact commands: `calculation/decimal_frontier/lattice_kinks/seven-cell-phase-covariance/`.

@@ -9,4 +9,4 @@ Require exact C_(t+1)(F_(g_t)(P))=(11 if g_t=1 else 2)C_t(P) on the eight refere
 Exact three-perturbation witness: phase0 cell47+1 yields bare 1-10^48 and no alpha terms; 2*(phase2 cell5+1)+(phase3 cell5+1) yields bare -99*10^4 and no alpha terms. Their gcd is 99.
 Scope: time-dependent but *fixed 10^j weights*, cyclic bulk covariance only. Not a physical centre obstruction, not a decimal Lychrel certificate and not Lean verified.
 Proof: reports/Agent3TimeVaryCarryNoGo.md.
-Data, reproducible code, independent digit-normalization checker and exact commands: calculation/decimal_frontier/lattice_kinks/agent3_timevary_carry/README.md.
+Data, reproducible code, independent digit-normalization checker and exact commands: calculation/decimal_frontier/lattice_kinks/time-varying-carry/README.md.

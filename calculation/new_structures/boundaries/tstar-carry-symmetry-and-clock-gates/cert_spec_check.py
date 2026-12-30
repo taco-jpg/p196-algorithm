@@ -98,7 +98,7 @@ def base9_control():
     print('BASE9_LEAN_CERT_CONTROL_PASS: 20 full steps at q=20,40,80,160; two +4 cycles')
 
 def base50_control():
-    source = ROOT/'calculation/neutral_band/agent10_base50/cert_b50.json'
+    source = ROOT/'calculation/neutral_band/bases/base-50/cert_b50.json'
     edges = json.loads(source.read_text())['edges']
     assert len(edges) == 4
     for q in WIDTHS:

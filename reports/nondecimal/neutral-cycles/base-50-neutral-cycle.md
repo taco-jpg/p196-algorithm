@@ -4,7 +4,7 @@
 
 ## Explicit finite data
 
-The exact certificate is `calculation/neutral_band/agent10_base50/cert_b50.json`. Coefficients are least-significant first. For base `b=50`, neutral pair coefficient `b-1=49` and gap `h`, the symmetric template is
+The exact certificate is `calculation/neutral_band/bases/base-50/cert_b50.json`. Coefficients are least-significant first. For base `b=50`, neutral pair coefficient `b-1=49` and gap `h`, the symmetric template is
 
 `T(B,C,h) = B ++ [49]^h ++ C ++ [49]^h ++ reverse(B)`.
 
@@ -21,14 +21,14 @@ Every step obeys the original `norm` equations for `DB,DC,DR`, `nextB` and `next
 
 ## Independent ordinary-integer checks
 
-The independent `check.py` neither imports the generator nor calls an SMT solver. It reads the JSON and recomputes the complete carry, edge and trimming equations, then constructs an actual ordinary base-50 integer with the specified symmetric pair-word template. It executes reverse-and-add using Python arbitrary-precision integers and verifies the **entire** pair word against the expected pumped phase template and nonpalindromicity at every step. Command `python3 calculation/neutral_band/agent10_base50/check.py calculation/neutral_band/agent10_base50/cert_b50.json 2000` passed, with final digit length 1103 and gap 512; the single reproduction runner uses a 1000-step Python control.
+The independent `check.py` neither imports the generator nor calls an SMT solver. It reads the JSON and recomputes the complete carry, edge and trimming equations, then constructs an actual ordinary base-50 integer with the specified symmetric pair-word template. It executes reverse-and-add using Python arbitrary-precision integers and verifies the **entire** pair word against the expected pumped phase template and nonpalindromicity at every step. Command `python3 calculation/neutral_band/bases/base-50/check.py calculation/neutral_band/bases/base-50/cert_b50.json 2000` passed, with final digit length 1103 and gap 512; the single reproduction runner uses a 1000-step Python control.
 
-The separate `replay.cpp` implements base-50 ordinary digit-list reverse-and-add with integer carries. It does not import Python, the generator or `check.py`; it independently reconstructs the starting digits from the symmetric pair coefficients and verifies every digit sum in the full pairword, plus no palindrome, for 20,000 consecutive steps. Command `c++ -std=c++17 -O3 calculation/neutral_band/agent10_base50/replay.cpp -o /tmp/agent10_b50 && nice -n 10 /tmp/agent10_b50 calculation/neutral_band/agent10_base50/cert_b50.json 20000` passed, producing final digit length **10104** and gap **5012**.
+The separate `replay.cpp` implements base-50 ordinary digit-list reverse-and-add with integer carries. It does not import Python, the generator or `check.py`; it independently reconstructs the starting digits from the symmetric pair coefficients and verifies every digit sum in the full pairword, plus no palindrome, for 20,000 consecutive steps. Command `c++ -std=c++17 -O3 calculation/neutral_band/bases/base-50/replay.cpp -o /tmp/agent10_b50 && nice -n 10 /tmp/agent10_b50 calculation/neutral_band/bases/base-50/cert_b50.json 20000` passed, producing final digit length **10104** and gap **5012**.
 
 ## One-command reproduction including mandatory controls
 
 ```bash
-bash calculation/neutral_band/agent10_base50/reproduce.sh
+bash calculation/neutral_band/bases/base-50/reproduce.sh
 ```
 
 This runner regenerates the exact JSON into a temporary location and checks byte-for-byte identity with `cmp`; executes the independent Python bigint and C++ 20,000-step digit-list replays; builds the repository's `calculation/decimal_frontier/lattice_formats/code/bauto3.cpp` without changes and asserts known exact SCC positive controls: base 9 `g=1100011000`, spatial period 4 depth 61; base 13 `g=1010010000`, fixed SCC depths 55 and 75, each at a 3,000,000-state cap. All code, small data (under 5MB), independent checker and exact commands are in **one commit**.

@@ -17,16 +17,16 @@ spec.loader.exec_module(v)
 POSITIVE = [
     "calculation/decimal_frontier/lattice_formats/cert_b9_rec0.json",
     "calculation/decimal_frontier/lattice_formats/cert_b9_rec1.json",
-    "calculation/neutral_band/agent10_base50/cert_b50.json",
-    "calculation/neutral_band/agent10_base146/cert_b146.json",
+    "calculation/neutral_band/bases/base-50/cert_b50.json",
+    "calculation/neutral_band/bases/base-146/cert_b146.json",
 ]
-SLOW = ["calculation/neutral_band/agent10_base1286/cert_b1286.json"]
+SLOW = ["calculation/neutral_band/bases/base-1286/cert_b1286.json"]
 UNSUPPORTED = [
     "calculation/new_structures/bands/guarded-shells/nonperiodic-centre-beam/candidate.json",
     "calculation/new_structures/certificates/five-monomial-affine-boundary-cocycle/boundary_cocycle_expected.json",
-    "calculation/decimal_frontier/lattice_kinks/agent3_cubic_parity/graph_certificate.json",
-    "calculation/decimal_frontier/lattice_kinks/agent3_full_boolean/graph_certificate.json",
-    "calculation/decimal_frontier/lattice_kinks/agent3_perturbation_radius/graph_certificate.json",
+    "calculation/decimal_frontier/lattice_kinks/cubic-local-parity/graph_certificate.json",
+    "calculation/decimal_frontier/lattice_kinks/full-boolean-local-parity/graph_certificate.json",
+    "calculation/decimal_frontier/lattice_kinks/local-perturbation-radius/graph_certificate.json",
 ]
 
 def main():

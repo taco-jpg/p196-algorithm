@@ -42,7 +42,7 @@ The last set is empty, even without restricting to a recurrent SCC. Thus no phys
 
 From the repository root:
 
-    sh calculation/decimal_frontier/lattice_kinks/agent3_output_language/run_checks.sh
+    sh calculation/decimal_frontier/lattice_kinks/output-language/run_checks.sh
 
 The primary enumerates all physical states/edges, constructs `R1`, checks every simulation edge, checks the forbidden-word automaton, generates two 48-cell cyclic witnesses, and pins their combined text file to SHA256 `ac5a2193fbcbcd5ef03cef2cd9a57185f5f570dd96b5bd55566559c801f457a8`. The independent Python checker enumerates all 76x76 candidate physical edges and computes the output from actual decimal digit residues, independently reconstructs the simulation and forbidden-word counts, validates both witnesses by literal schoolbook normalization, runs 1000 genuine decimal steps for each overflow class, and replays all eight published 406-digit rec2 phase controls with deliberately wrong-overflow negatives. Local `run_checks.sh` passed. The full repository `tools/verify.py --changed` and Lean checks are not claimed because the local shell cannot resolve GitHub and no checkout/toolchain is available.
 

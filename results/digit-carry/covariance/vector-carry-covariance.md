@@ -9,4 +9,4 @@ If C(F_g(P))=(11 if g=1 else 2)C(P) is required on the eight rec2 phase rows AND
 Three explicit perturbation differences already force M|(10^48-1) and M|990; their gcd is 99. No state cap and no assumption on the spatial period of alpha.
 Scope: only this fixed-weight cyclic-bulk covariance ansatz. No phase-dependent correction, nonlocal centre invariant, finite-width centre exclusion, decimal certificate or Lean verification.
 Proof: reports/Agent3VectorCarryCovariance.md.
-Reproduce: calculation/decimal_frontier/lattice_kinks/agent3_vector_covariance/README.md (primary + independent checkers, rec2 data, exact controls).
+Reproduce: calculation/decimal_frontier/lattice_kinks/vector-carry-covariance/README.md (primary + independent checkers, rec2 data, exact controls).

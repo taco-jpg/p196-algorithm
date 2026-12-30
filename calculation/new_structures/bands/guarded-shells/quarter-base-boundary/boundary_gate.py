@@ -15,7 +15,7 @@ def charge(b,e=(0,1,0,1)):
 
 def main():
     for b in (50,146,1286):
-        p=root/f"calculation/neutral_band/agent10_base{b}/cert_b{b}.json"
+        p=root/f"calculation/neutral_band/bases/base-{b}/cert_b{b}.json"
         data=json.loads(p.read_text())
         assert len(data['edges'])==4
         assert [r['e'] for r in data['edges']]==[0,1,0,1]

@@ -4,7 +4,7 @@
 
 ## Model and feature basis
 
-Base 10, cyclic 48-cell coefficient word P_j∈{0,...,18} with at least one P_j≠9. The upward and downward carry bits are the unique cyclic solutions `a_(j+1)=[P_j+a_j>=10]`, `d_(j-1)=[P_j+d_j>=10]`. F_g is the exact cyclic bulk pair-word map in `calculation/decimal_frontier/lattice_kinks/agent3_quadratic_parity/model.py`.
+Base 10, cyclic 48-cell coefficient word P_j∈{0,...,18} with at least one P_j≠9. The upward and downward carry bits are the unique cyclic solutions `a_(j+1)=[P_j+a_j>=10]`, `d_(j-1)=[P_j+d_j>=10]`. F_g is the exact cyclic bulk pair-word map in `calculation/decimal_frontier/lattice_kinks/quadratic-local-parity/model.py`.
 
 At each position j define six Boolean variables `x=P_j mod 2, y=P_(j+1) mod 2, a=a_j, d=d_j, A=a_(j+1), D=d_(j+1)`. The 22 features are `1`, these six variables, and all 15 products of distinct pairs, **summed over 48 cells modulo 2**. This covers all square-free Boolean polynomials of local degree≤2 in this specific width-two variable set. At phase t mod8 choose independent coefficients for all 22 features, 176 coefficient bits total.
 
@@ -30,4 +30,4 @@ Any charge satisfying those 104 constraints belongs to a kernel of dimension at 
 
 ## Exact scope
 
-No claim about degree≥3 features, nonuniform spatial weighting, neighbourhood beyond j,j+1, nonlocal/temporally nonlocal observables, finite-centre boundary flux, centre nonexistence, or a base-10 Lychrel certificate. This is not Lean-verified. Reproduction and controls: `calculation/decimal_frontier/lattice_kinks/agent3_quadratic_parity/README.md`.
+No claim about degree≥3 features, nonuniform spatial weighting, neighbourhood beyond j,j+1, nonlocal/temporally nonlocal observables, finite-centre boundary flux, centre nonexistence, or a base-10 Lychrel certificate. This is not Lean-verified. Reproduction and controls: `calculation/decimal_frontier/lattice_kinks/quadratic-local-parity/README.md`.
