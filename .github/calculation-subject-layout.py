@@ -166,7 +166,11 @@ for name in frozen_paths:
     ideographs = set(re.findall(r"[\u3400-\u9fff]", prose))
     if not ideographs:
         continue
-    assert ideographs == {"\u548c"} and name not in seen_frozen, name
+    assert ideographs == {"\u548c"}, name
+    if name in seen_frozen:
+        row = next(row for row in language["exceptions"] if row["path"] == name)
+        assert row["sha256"] == hashlib.sha256(content).hexdigest(), name
+        continue
     companion = source.with_name(source.stem + ".english.md")
     assert not companion.exists(), str(companion)
     translation = re.sub(r"[ \t]*\u548c[ \t]*", " and ", prose)

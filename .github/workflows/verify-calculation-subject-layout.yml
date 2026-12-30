@@ -14,18 +14,68 @@ jobs:
     timeout-minutes: 180
     env:
       PYTHONDONTWRITEBYTECODE: "1"
-      BASE: "e5cf080527138839260d082b26ee328f296a674e"
+      DOCUMENT_PACKET: "64326f98ad5247425949b7ee4689cfd7685861f5"
+      RUNTIME_PACKET: "f4d0516994c832b3a48c81a0a3cb6a5232fdd6ad"
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
-      - name: Check out the exact cleanup candidate and fetch historical inputs
+          fetch-depth: 3
+      - name: Bind the current main and apply the reviewed source packets
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "$BASE"
-          git show "${GITHUB_SHA}:.github/calculation-subject-layout.py" > "$RUNNER_TEMP/calculation-subject-layout.py"
-          git checkout --detach "$BASE"
+          git show HEAD:.github/calculation-subject-layout.py > "$RUNNER_TEMP/calculation-subject-layout.py"
+          live="$(git ls-remote origin refs/heads/main | cut -f1)"
+          test -n "$live"
+          git fetch --no-tags --depth=1 origin "$live"
+          git checkout --detach "$live"
+          echo "BASE=$live" >> "$GITHUB_ENV"
+          if ! grep -q 'def load_cp433' tools/catalog_archived_lean.py; then
+            git cherry-pick --no-commit "$DOCUMENT_PACKET"
+          fi
+          git cherry-pick --no-commit "$RUNTIME_PACKET"
           mkdir -p "$RUNNER_TEMP/p196-document-organization"
+      - name: Physically relocate sources and verify the reproduction paths
+        timeout-minutes: 20
+        run: |
+          set -euo pipefail
+          PYTHONPATH=tools python3 -B "$RUNNER_TEMP/calculation-subject-layout.py"
+          python3 -B calculation/nondecimal/neutral-band/base20/base20_replay.py --selftest \
+            --certificate calculation/nondecimal/neutral-band/base20/cert20.json --orbit-steps 400
+          python3 -B calculation/bands/neutral-nine/all-length-centre-renewal/reproduce.py
+          python3 -B calculation/bands/neutral-nine/all-length-centre-renewal/independent_check.py
+          for base in 50 146 1286; do
+            path="calculation/nondecimal/neutral-band/base$base"
+            python3 -B "$path/check.py" "$path/cert_b$base.json" 50
+            bash -n "$path/reproduce.sh"
+            c++ -std=c++17 -fsyntax-only "$path/replay.cpp"
+          done
+          git add -A
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'Organize research sources and consolidate historical runtime records'
+      - name: Validate every runtime alias with the publisher's exact input checker
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import json
+          import runpy
+          from pathlib import Path
+
+          driver = runpy.run_path(".github/scripts/publish-2fda-checkpoint162.py")
+          directory = Path(driver["PREFIX"])
+          original = json.loads((directory / "MANIFEST.json").read_text())["files"]
+          aliases = driver["read_runtime_aliases"](directory)
+          assert len(aliases) == 75
+          for relative in aliases:
+              path = directory / relative
+              assert not path.exists(), str(path)
+              expected = original[relative]
+              assert driver["pin_frozen_input"](directory, relative, expected, aliases) == expected, relative
+          print("All 75 removed paths resolve to their exact original publisher byte, SHA-256 and Git blob pins.")
+          PY
+      - name: Fetch exact pinned checkpoint inputs
+        run: |
+          set -euo pipefail
           python3 - <<'PY'
           import json
           from pathlib import Path
@@ -57,25 +107,6 @@ jobs:
               if probe.returncode:
                   subprocess.run(['git', 'fetch', '--no-tags', '--depth=1', 'origin', commit], check=True)
           PY
-      - name: Physically relocate sources and verify the reproduction paths
-        timeout-minutes: 20
-        run: |
-          set -euo pipefail
-          PYTHONPATH=tools python3 -B "$RUNNER_TEMP/calculation-subject-layout.py"
-          python3 -B calculation/nondecimal/neutral-band/base20/base20_replay.py --selftest \
-            --certificate calculation/nondecimal/neutral-band/base20/cert20.json --orbit-steps 400
-          python3 -B calculation/bands/neutral-nine/all-length-centre-renewal/reproduce.py
-          python3 -B calculation/bands/neutral-nine/all-length-centre-renewal/independent_check.py
-          for base in 50 146 1286; do
-            path="calculation/nondecimal/neutral-band/base$base"
-            python3 -B "$path/check.py" "$path/cert_b$base.json" 50
-            bash -n "$path/reproduce.sh"
-            c++ -std=c++17 -fsyntax-only "$path/replay.cpp"
-          done
-          git add -A
-          git -c user.name='github-actions[bot]' \
-            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -m 'Group neutral-band computations by subject and base'
       - name: Test maintenance tooling and regenerate the canonical indexes
         timeout-minutes: 40
         run: |
@@ -154,3 +185,8 @@ jobs:
           path: ${{ runner.temp }}/p196-document-organization
           if-no-files-found: warn
           retention-days: 14
+      - name: Retire this verification branch after publication
+        if: success()
+        run: |
+          git push --force-with-lease="refs/heads/cleanup/calculation-subject-layout:$GITHUB_SHA" \
+            origin :refs/heads/cleanup/calculation-subject-layout
