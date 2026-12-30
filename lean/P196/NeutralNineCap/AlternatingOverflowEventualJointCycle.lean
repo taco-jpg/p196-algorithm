@@ -22,7 +22,10 @@ private theorem iterPairs_shift (L : Nat) (q : Nat→Nat) (s t : Nat) :
     iterPairs (iterPairs q L s).2 (iterPairs q L s).1 t=iterPairs q L (s+t) := by
   induction t with
   | zero => simp only [iterPairs,Nat.add_zero]
-  | succ t ih => simpa only [iterPairs,Nat.add_succ,ih]
+  | succ t ih =>
+    rw [Nat.add_succ]
+    exact congrArg (fun z : Nat×(Nat→Nat) =>
+      (nextWidth z.2 z.1,nextColumns z.2 z.1)) ih
 
 /-- From actual time16 onward at every even phase, the first coefficient
 is8 and the second/third pair follows the exact four-cycle. This is a
@@ -97,7 +100,9 @@ theorem infinite_alternation_eventual_first_three_cycle
     have hf : carry S.2 S.1=0 := clockAt n 0
     have hw : nextWidth S.2 S.1=S.1 := by simp only [nextWidth,hf,ite_true]
     have hg : carry Q S.1=1 := by
-      simpa only [iterPairs,hw] using clockAt n 1
+      have h1 := clockAt n 1
+      change carry Q (nextWidth S.2 S.1)=1 at h1
+      simpa only [hw] using h1
     have hQ : Admissible S.1 Q := by
       simpa only [hw] using NormalizationBridge.admissible_next S.2 S.1 hS
     have hu := carry_bounded S.2 S.1 hS.2.2.1 (S.1-3) (by omega)

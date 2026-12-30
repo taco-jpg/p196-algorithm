@@ -16,7 +16,10 @@ private theorem iterPairs_shift (L : Nat) (q : Nat→Nat) (s t : Nat) :
     iterPairs (iterPairs q L s).2 (iterPairs q L s).1 t=iterPairs q L (s+t) := by
   induction t with
   | zero => simp only [iterPairs,Nat.add_zero]
-  | succ t ih => simpa only [iterPairs,Nat.add_succ,ih]
+  | succ t ih =>
+    rw [Nat.add_succ]
+    exact congrArg (fun z : Nat×(Nat→Nat) =>
+      (nextWidth z.2 z.1,nextColumns z.2 z.1)) ih
 
 theorem fifty_one_clocks_exclude_second_eleven
     (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)
@@ -88,7 +91,9 @@ theorem fifty_one_clocks_exclude_second_eleven
     have hf : carry S.2 S.1=0 := shifted n 0 (by omega) (by decide)
     have hw : nextWidth S.2 S.1=S.1 := by simp only [nextWidth,hf,ite_true]
     have hg : carry (nextColumns S.2 S.1) S.1=1 := by
-      simpa only [iterPairs,hw] using shifted n 1 (by omega) (by decide)
+      have h1 := shifted n 1 (by omega) (by decide)
+      change carry (nextColumns S.2 S.1) (nextWidth S.2 S.1)=1 at h1
+      simpa only [hw] using h1
     have ht : 2*n+2=2*(n+1) := by omega
     have hi : iterPairs S.2 S.1 2=iterPairs q L (2*(n+1)) := by
       simpa only [ht] using iterPairs_shift L q (2*n) 2

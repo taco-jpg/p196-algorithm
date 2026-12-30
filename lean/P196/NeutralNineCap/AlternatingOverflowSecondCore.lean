@@ -21,7 +21,10 @@ private theorem iterPairs_shift (L : Nat) (q : Nat→Nat) (s t : Nat) :
     iterPairs (iterPairs q L s).2 (iterPairs q L s).1 t=iterPairs q L (s+t) := by
   induction t with
   | zero => simp only [iterPairs,Nat.add_zero]
-  | succ t ih => simpa only [iterPairs,Nat.add_succ,ih]
+  | succ t ih =>
+    rw [Nat.add_succ]
+    exact congrArg (fun z : Nat×(Nat→Nat) =>
+      (nextWidth z.2 z.1,nextColumns z.2 z.1)) ih
 
 private theorem forward_choices (x y z w : Nat)
     (hxy : SecondEdge x y) (hyz : SecondEdge y z)
