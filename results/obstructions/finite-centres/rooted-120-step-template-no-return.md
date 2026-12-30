@@ -7,4 +7,4 @@
 - m = 2, 3: multi-epoch seam sets also empty (two encodings), an independent check of Theorem A there.
 Controls: both encodings run on genuine big-integer orbits (genuine dynamics SAT, one changed final value UNSAT), planted returns SAT, pure-band controls SAT, D_1(U5) = {6,7,15,16} reproduced by the m-epoch code.
 **Not claimed:** returns with more than N/4 overflows ("fast"), cross-q cycles q' > q, other template shapes, single returns with k < 90m+10; not Lean-checked (a Lean proof of Lemma K exists but is not in this commit); anything about 196.
-Code: `calculation/decimal_frontier/round12/t12_all_m/` and `round12/t12_m1/` (FINAL.md, section 8 / 8b: commands).
+Code: `calculation/decimal_frontier/period12-seams/all-period-carry-and-band-erosion/` and `round12/t12_m1/` (FINAL.md, section 8 / 8b: commands).

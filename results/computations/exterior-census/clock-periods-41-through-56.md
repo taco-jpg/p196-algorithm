@@ -7,4 +7,4 @@
 - UNDECIDED (capped, nothing claimed): T = 48 (01)^24, N12^4; T = 49..56 the 11 words of `round12/ext49to56/out/final_open_r12e3.txt` other than (00010010111)^5, which BirthTowersT16T55 decides (among them (01)^28).
 Checks: kh2 (independent code, exact closed-walk set) gives the same death level on 3,400 pass-1 deaths of T = 49..56 (samples + all with K >= 40) and 123 deep deaths, 0 DIFF; at T = 41..48 kh2 checks of the deep verdicts (V3-V6); khxc = khx on 298,660 p41 words; main-session tally of every shard against the CSV; per-level identical reruns of the two longest deaths.
 **Not claimed:** the UNDECIDED words; non-uniform bands, centres; anything about 196. Not Lean-checked.
-Code: `calculation/decimal_frontier/round12/ext41to48/` (Theorem K: FINAL.md section 2) and `round12/ext49to56/` (FINAL.md section 9: commands).
+Code: `calculation/decimal_frontier/exterior-censuses/periods41-to48/` (Theorem K: FINAL.md section 2) and `round12/ext49to56/` (FINAL.md section 9: commands).

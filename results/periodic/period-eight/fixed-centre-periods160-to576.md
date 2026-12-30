@@ -7,4 +7,4 @@
 - Also (COMPUTED, restricted scope): growing centres with an absorbing uniform core or a self-mirror periodic inner band and an exact seam of width <= w (tables 4.3, 4.4 of FINAL.md): 0 solutions; the literal growing form P(q+K, X C Y) is impossible by a length count (PAPER PROOF).
 Period 80 (rec0, rec1 |C| <= 25 by SAT here) and period 192 are superseded by P8FixedPeriodCentresAnyDepth; confined kinks of width <= 12 by P8CentreDepthBound.
 **Not claimed:** longer centres, periods K >= 7, moving centres beyond the max-prefix histograms, walls/bands outside the scanned (S, w); K1; anything about 196.
-Code: `calculation/decimal_frontier/round12/k1_sat/` (FINAL.md section 9: commands; klib and p8_scc.txt from the repository).
+Code: `calculation/decimal_frontier/period-eight-centres/fixed-centre-period-sat-census/` (FINAL.md section 9: commands; klib and p8_scc.txt from the repository).

@@ -26,7 +26,7 @@ A blanket assertion of `final_prefix_ok` would reject this genuine target. The d
 
 For `q=8,S=160,Kb=2`, all 67 omitted target positions agree with the rooted row. For `q=160`, all 3107 agree. Both have `aS < H1`, so every new comparison is between equal constants. The patch adds zero clauses and zero variables to these existing formulas. The regression checks this using constructors only; it does not rebuild either large formula.
 
-The earlier report `calculation/decimal_frontier/round12/k1_sat/FINAL.md` already records explicit successful prefix checks for prior instances. This bug fix does not invalidate those compatible instances or turn an earlier UNKNOWN result into a decision. It concerns automatic enforcement in the general builder API. The existing candidate pipeline also independently simulates a reported model before accepting a complete return.
+The earlier report `calculation/decimal_frontier/period-eight-centres/fixed-centre-period-sat-census/FINAL.md` already records explicit successful prefix checks for prior instances. This bug fix does not invalidate those compatible instances or turn an earlier UNKNOWN result into a decision. It concerns automatic enforcement in the general builder API. The existing candidate pipeline also independently simulates a reported model before accepting a complete return.
 
 ## Equality, carry and proof scope
 
@@ -38,7 +38,7 @@ The two Lean modules expose eleven endpoints. Seven are axiom-free; four depend 
 
 ## Reproduction and provenance
 
-Run `python3 calculation/decimal_frontier/round12/k1_sat/omitted_target_guard/regression.py` from the repository root. No external solver dependency is needed. Run the standard repository Lean verification gate for the two registered modules.
+Run `python3 calculation/decimal_frontier/period-eight-centres/fixed-centre-period-sat-census/omitted_target_guard/regression.py` from the repository root. No external solver dependency is needed. Run the standard repository Lean verification gate for the two registered modules.
 
 The negative and positive JSON control/model fixtures are preserved byte-for-byte from the functional audit. Their source was `tsat.py` at commit `86174b8a10d2beb5638a9b17197c1d7ba04be196`, SHA-256 `269a9abfd125b6f12ed32ca4d99ccafcc60ac6e3ab1c562107861c9df892e312`. The reviewed patched source has SHA-256 `78f281514e3e523c5a2629c2a64d78aa231f9402234fecd16c8e558544421871`. The regression fails on the original source at the missing omitted-prefix rejection assertion and passes on the patched source.
 

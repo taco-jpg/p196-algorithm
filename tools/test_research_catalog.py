@@ -362,7 +362,7 @@ class InventoryCoverage(unittest.TestCase):
     def test_reproduction_folders_are_stable_for_files_and_directory_citations(self):
         expected = {
             "calculation/new_structures/certificates/two-epoch-alert-regressions/check.py": "calculation/new_structures/certificates/two-epoch-alert-regressions",
-            "calculation/decimal_frontier/round12/k1_sat/logs/a.txt": "calculation/decimal_frontier/round12/k1_sat",
+            "calculation/decimal_frontier/period-eight-centres/fixed-centre-period-sat-census/logs/a.txt": "calculation/decimal_frontier/period-eight-centres/fixed-centre-period-sat-census",
             "sprint/agent-04/results/a.txt": "sprint/agent-04",
             "calculation/mirror.py": "calculation",
         }

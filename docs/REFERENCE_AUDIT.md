@@ -59,7 +59,7 @@ The checker joins the existing GitHub and dated non-GitHub citation receipts. La
   now uses the verified article path ending in `Reverse-and-Add_Process`.
 - The duplicate round-11 proof now points to the
   [canonical exterior-census proof](../calculation/decimal_frontier/exterior_census/three_divides_r/PROOF.md).
-  Its [historical location](../calculation/decimal_frontier/round11/periods33to48/three_divides_r/PROOF.md)
+  Its [historical location](../calculation/decimal_frontier/exterior-censuses/periods33-to48/three_divides_r/PROOF.md)
   records the original content hash and immutable Git version. The mathematical
   content remains available exactly once as the maintained proof.
 - Archived computation snapshots and identical independent outputs retain their

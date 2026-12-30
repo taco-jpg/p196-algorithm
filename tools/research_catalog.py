@@ -572,6 +572,8 @@ def computation_bundle(path, directory=False):
         depth = 3
         if parts[1] == 'decimal_frontier' and re.fullmatch(r'round\d+', parts[2]):
             depth = 4
+        if parts[1] == 'decimal_frontier' and parts[2] in ('exterior-censuses', 'exterior-roots', 'exterior-reachability', 'period-eight-centres', 'period12-seams'):
+            depth = 4
         if parts[1] == 'new_structures' and parts[2] in ('automata', 'bands', 'boundaries', 'certificates', 'digit-carry', 'dynamics', 'obstructions', 'periodic'):
             depth = 4
         return '/'.join(parts[:min(depth, len(parts) if directory else len(parts)-1)])

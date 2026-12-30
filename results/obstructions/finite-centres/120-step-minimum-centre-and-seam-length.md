@@ -9,5 +9,5 @@ every witness needs |C| >= 13 and |J| >= 10.
 - Seam: |J| = 0, 1 by direct census (cross-checked against big-integer replay); |J| = 7, 8, 9 by an exact two-carry SAT encoding,
   30 U x 3 lengths = 90/90 UNSAT (cadical); J ++ U^m gives the same seam, so this covers every |J| <= 9. Positive and negative
   controls pass.
-**Method.** `calculation/decimal_frontier/round11/t12_seam/FINAL.md`.
+**Method.** `calculation/decimal_frontier/period12-seams/centre-and-seam-length-lower-bounds/FINAL.md`.
 **Not claimed:** |C| >= 13 or |J| >= 10; the T12 return itself (UNDECIDED).

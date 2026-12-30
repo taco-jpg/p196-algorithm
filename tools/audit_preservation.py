@@ -35,6 +35,7 @@ def audit(baseline, receipt):
     unchanged = moved = 0
     changed = set()
     destinations = set()
+    current_to_original = {}
     approved = {row["path"]: row for row in receipt["changes"]}
     if len(approved) != len(receipt["changes"]):
         errors.append("Duplicate reviewed-change paths")
@@ -57,6 +58,7 @@ def audit(baseline, receipt):
         if current in destinations:
             errors.append("Multiple originals mapped to one file: " + current)
         destinations.add(current)
+        current_to_original[current] = original
         path = safe_path(current)
         if not path.is_file() or path.is_symlink():
             errors.append("Original research file missing or replaced by a link: " + current)
@@ -99,18 +101,20 @@ def audit(baseline, receipt):
             if not isinstance(history, dict) or set(history) != fields:
                 errors.append("Malformed historical canonical receipt: " + canonical)
             else:
-                original_blob = originals.get(canonical)
-                edited = approved.get(canonical, {})
-                preserved = {"original_path": canonical, "original_git_blob": original_blob,
+                canonical_original = current_to_original.get(canonical, canonical)
+                redirect_original = current_to_original.get(item["redirect"], item["redirect"])
+                original_blob = originals.get(canonical_original)
+                edited = approved.get(canonical_original, {})
+                preserved = {"original_path": canonical_original, "original_git_blob": original_blob,
                              "preserved_at": history["preserved_at"]}
                 archive = safe_path(history["preserved_at"])
                 valid = (isinstance(original_blob, str)
-                         and original_blob == originals.get(item["redirect"]) == history["original_git_blob"]
+                         and original_blob == originals.get(redirect_original) == history["original_git_blob"]
                          and history["baseline_commit"] == receipt.get("baseline_commit")
                          and isinstance(history["baseline_commit"], str)
                          and len(history["baseline_commit"]) == 40
-                         and canonical in changed
-                         and edited.get("current_path", canonical) == canonical
+                         and canonical_original in changed
+                         and edited.get("current_path", canonical_original) == canonical
                          and edited.get("original_git_blob") == original_blob
                          and edited.get("current_sha256") == history["current_sha256"]
                          and receipt.get("preserved_originals", []).count(preserved) == 1

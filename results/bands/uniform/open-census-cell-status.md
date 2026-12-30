@@ -7,7 +7,7 @@
 | (24, 01) | no 9-wire stream and no uniform band, every phase and height; frontier empty after height 3350 (500,036,674 orbits at w = 10; 795,389,414 at w = 9) | `Clock01T24NoExterior` | COMPUTED under premise (B) |
 | (32, 0000111000110001) | UNREACHABLE for the uniform bands and every 9-wire stream; frontier empty after height 294 (13,065,715 orbits at w = 8) | `UniformBandLeftEndsT32` | COMPUTED under premise (B) |
 | (32, 01), uniform bands | {0}, {18} excluded for every clock; {6,12} on (01)^r excluded for every r; the 6-cycle band needs 9 dividing G, and G = 12, 16 here | `UniformBandLeftEndsT32` | PAPER PROOF |
-| (32, 01), 9-wire streams | forward BFS stopped at height 260; w = 11 windows prune almost nothing (99.5 % and 94.2 % kept in phases 0 and 1) | `Clock01T24NoExterior`, `calculation/decimal_frontier/round11/clock01_T32/README.md` | UNDECIDED |
+| (32, 01), 9-wire streams | forward BFS stopped at height 260; w = 11 windows prune almost nothing (99.5 % and 94.2 % kept in phases 0 and 1) | `Clock01T24NoExterior`, `calculation/decimal_frontier/exterior-censuses/alternating-clock32-window-search/README.md` | UNDECIDED |
 
 **Still stale:** the Not-claimed line of `UniformBandLeftEndsT32` lists the 9-wire streams of (24, 01) as open; `reports/status/decimal-existence-2026-11-10.md` item 5 says the same while its item 4 says (01)^12 has no exterior and no uniform band at T = 24; `results/bands/neutral/periodic-no-cap-obstruction.md` and `reports/bands/neutral/periodic-no-cap-obstruction.md` list `(01)^12` and `00001110001100010000111000110001` as open capped words. Related, not interpreted here: `IchTowersT24T32T40T56` (COMPUTED: every infinite closed history of period 24, 32 or 40 on clock 01 is 8-periodic).
 

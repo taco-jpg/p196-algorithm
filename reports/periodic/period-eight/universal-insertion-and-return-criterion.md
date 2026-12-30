@@ -14,7 +14,7 @@ The all-centre insertion mathematics comes from
 [AgentN10UniversalPumpLemma](../../bands/guarded-shells/universal-pump-lemma.md).
 [Agent1P8Ref80Lift](../../certificates/finite-core/p8-reference-width-conditional-all-time-lift.md) supplies the earlier paper criterion
 using a sharper two-inlet shield. The period240 paper threshold appears in
-`calculation/decimal_frontier/round12/k1_sat/FINAL.md`, Section1.
+`calculation/decimal_frontier/period-eight-centres/fixed-centre-period-sat-census/FINAL.md`, Section1.
 These results are credited as prior mathematics. The new contribution is
 the complete kernel-checked normalization/pairing argument and its ordinary
 all-time consequence using the conservative reserve q0>=T.

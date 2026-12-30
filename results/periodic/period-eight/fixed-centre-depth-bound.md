@@ -7,4 +7,4 @@
 Controls: both codes find exactly the Lean-verified base-9 centres (b9r0 |C| = 6, 10; b9r1 |C| = 4) as the only periodic orbits, also through the planted K > 25 path (48/48 runs); survscan lifetimes w = 6, 7 reproduced; relsat models replay inside Cyc.
 In fixed-centre form it excludes every return P(q,C) -> P(q+K,C) whose front stays within 23 / 27 columns of the fold (any K, any |C|); P8FixedPeriodCentresAnyDepth covers periods 80 / 192 at every depth, this note every period at bounded depth.
 **Not claimed:** depth >= 24 (rec0, rec1) or >= 28 (rec2); K1 itself; short centres whose front falls further behind; anything about 196. Not Lean-checked.
-Code: `calculation/decimal_frontier/round12/k1_depth/` (FINAL.md section 8: build and the five-step reproduction; the 22 GB of cyclic sets are not shipped).
+Code: `calculation/decimal_frontier/period-eight-centres/all-period-centre-depth-exclusion/` (FINAL.md section 8: build and the five-step reproduction; the 22 GB of cyclic sets are not shipped).

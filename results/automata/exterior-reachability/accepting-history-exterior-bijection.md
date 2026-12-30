@@ -8,5 +8,5 @@ means there is no exterior of any width. The ROT quotient (Lemma R) and bx = rea
 **Bands (Theorem B').** A uniform-band template of height H with combined period T* = lcm(left-end period, band period) gives an
 accepting reach path at height H or H+1; the +1 is real (base-10 example in the proof). Band exclusions at T therefore cover exactly
 the templates with combined period T, and reported band fit heights (13/18, 55/75) are left-end height + 1.
-**Method.** `calculation/decimal_frontier/round11/premiseB/PROOF.md`; exhaustive checks `chk_step.py`, `chk_int.py`, `chk_cycles.py`, `rotchk.sh` (0 mismatches).
+**Method.** `calculation/decimal_frontier/exterior-reachability/accepting-history-exterior-bijection/PROOF.md`; exhaustive checks `chk_step.py`, `chk_int.py`, `chk_cycles.py`, `rotchk.sh` (0 mismatches).
 **Not claimed:** premise (A) (soundness of finite window filters beyond the proofs in round9/last_cell); anything about 196.

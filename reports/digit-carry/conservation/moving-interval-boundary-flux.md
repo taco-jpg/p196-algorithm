@@ -4,7 +4,7 @@
 
 ## Provenance and exact new scope
 
-The fixed-interval mod-9 and mod-11 laws already appear in [`round12/t12_m1/flux.py`](../../../calculation/decimal_frontier/round12/t12_m1/flux.py). [`Agent3CentreBoundaryFlux.md`](../../boundaries/centre-flux/centre-boundary-flux.md) gives weighted charge accounting with a fixed outer cut and a moving physical midpoint. [`MovingWallFormatAndWireNoGo.md`](../../boundaries/moving-walls/certificate-format-and-wire-impossibility.md), Section 5.2, states the moving-wall mod-9 consequence as PAPER PROOF.
+The fixed-interval mod-9 and mod-11 laws already appear in [`round12/t12_m1/flux.py`](../../../calculation/decimal_frontier/period12-seams/one-period-template-return-sat-exclusion/flux.py). [`Agent3CentreBoundaryFlux.md`](../../boundaries/centre-flux/centre-boundary-flux.md) gives weighted charge accounting with a fixed outer cut and a moving physical midpoint. [`MovingWallFormatAndWireNoGo.md`](../../boundaries/moving-walls/certificate-format-and-wire-impossibility.md), Section 5.2, states the moving-wall mod-9 consequence as PAPER PROOF.
 
 The present addition formalizes ordinary-digit carry conservation with **both cuts moving independently**, retains every entering/leaving term, and proves the translated-return divisibility condition for arbitrary period. It does not claim discovery of the earlier basic charge law. The older `verify_mod_b1_flux` differential test uses fixed cuts; its generated displacement variable is unused, so that test alone does not validate moving-cut accounting. No error in the earlier paper theorem is asserted.
 

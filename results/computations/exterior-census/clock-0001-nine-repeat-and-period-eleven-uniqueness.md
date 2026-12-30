@@ -6,4 +6,4 @@
 - Corollary T: with `-allm` (keep every cyclic SCC) 6,700 of the 6,722 primitive F1 roots h with |h| <= 24 become acyclic, so no clock h^m (any m >= 1) carries an exterior or a uniform band; the 22 others are listed in FINAL.md section 7.
 Both known streams are replayed with exact integers (`py/verify_ext.py`, `bx -w -nosym`).
 **Not claimed:** P(12) and N12^4 (the L = 24 kept set does not stabilise up to K = 800); (01)^{4j}; p11^6 (run stopped); the 22 cyclic roots; non-uniform bands; anything about 196. Not Lean-checked.
-Code: `calculation/decimal_frontier/round12/ext41to48/` (FINAL.md sections 6, 7, 11; dumps not shipped, commands in section 11).
+Code: `calculation/decimal_frontier/exterior-censuses/periods41-to48/` (FINAL.md sections 6, 7, 11; dumps not shipped, commands in section 11).

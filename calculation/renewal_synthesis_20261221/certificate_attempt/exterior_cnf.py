@@ -78,7 +78,7 @@ if __name__=='__main__':
     if args.control:
         port='101010010101';prefix=None
         if args.fix_control:
-            rows=[list(map(int,l.split(','))) for l in (REPO/'calculation/decimal_frontier/round11/chain1_3divr/py/n12_wit.txt').read_text().splitlines()]
+            rows=[list(map(int,l.split(','))) for l in (REPO/'calculation/decimal_frontier/exterior-roots/chain-one-three-divisibility-reductions/py/n12_wit.txt').read_text().splitlines()]
             rows=rows[3:]+rows[:3];prefix=[row+[9]*(args.width-len(row)) for row in rows]
     else:
         cert=json.loads((REPO/'calculation/new_structures/bands/nine-rail-centre-renewal/cert.json').read_text())

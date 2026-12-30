@@ -2,7 +2,7 @@
 """Finite functional regression for tsat.py's omitted-target guard.
 
 From the repository root:
-  python3 calculation/decimal_frontier/round12/k1_sat/omitted_target_guard/regression.py
+  python3 calculation/decimal_frontier/period-eight-centres/fixed-centre-period-sat-census/omitted_target_guard/regression.py
 
 The complete assignments are recorded physical trajectories, not solver output.
 Only small controls are encoded. The T160 checks construct rooted prefixes but
