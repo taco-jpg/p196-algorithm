@@ -1,0 +1,572 @@
+import P196.Actual196FiveFamilySourceNineGrowingTail
+import P196.Actual196TwoFourteenOuterOneZeroFiveFamilyFourNineFifteenHistory
+
+/-!
+The source-nine growing alternative is excluded only with the complete
+supplied FixedS history and the SAME intervening rows. The sixth and seventh
+columns are coupled through the original full maps. In particular, the
+valid seventh column 15 and the source-nine wrap alternatives are retained.
+No earlier row is identified with a new first-hit witness.
+-/
+namespace Actual196FiveFamilySourceNineGrowing
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open SevenColumnProjection Direct196Overflow SevenColumn Agent124.FastPred
+open Actual196TwoFourteenOuterOneZero
+open Actual196FiveFamilySourceNineGrowingTail
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 4000000
+
+private theorem prefix_six (q : Nat → Nat) :
+    wordPrefix q 6 = [q 0,q 1,q 2,q 3,q 4,q 5] := by
+  rw [wordPrefix_eq_range_map]
+  rfl
+
+private theorem prefix_seven (q : Nat → Nat) :
+    wordPrefix q 7 = [q 0,q 1,q 2,q 3,q 4,q 5,q 6] := by
+  rw [wordPrefix_eq_range_map]
+  rfl
+
+private theorem nongrowing_column_frame
+    (q : Nat → Nat) (K i : Nat) (ha : Admissible K q)
+    (hi : i < K) (ho : DecimalDigits.carry q K = 0) :
+    SevenColumn.carry (q i) (DecimalDigits.carry q (K-(i+1))) =
+        DecimalDigits.carry q (K-i) ∧
+      nextColumns q K i =
+        lowDigit (q i) (DecimalDigits.carry q i) +
+        lowDigit (q i) (DecimalDigits.carry q (K-(i+1))) := by
+  have hr := (folded_carry_transition q K i hi ha.2.2.2.1).2
+  have he := folded_emission_no_overflow q K i hi ha.2.2.2.1 ho
+  have hidx : K-1-i = K-(i+1) := by omega
+  rw [hidx] at hr he
+  exact ⟨hr.symm,he⟩
+
+private theorem growing_column_frame
+    (q : Nat → Nat) (K i : Nat) (ha : Admissible K q)
+    (hi0 : 0 < i) (hi : i < K) (ho : DecimalDigits.carry q K = 1) :
+    SevenColumn.carry (q i) (DecimalDigits.carry q (K-(i+1))) =
+        DecimalDigits.carry q (K-i) ∧
+      nextColumns q K i =
+        lowDigit (q i) (DecimalDigits.carry q i) +
+        lowDigit (q (i-1)) (DecimalDigits.carry q (K-i)) := by
+  have hr := (folded_carry_transition q K i hi ha.2.2.2.1).2
+  have hd := folded_delay_update q K (i-1) (by omega) ha.2.2.2.1
+  have hidx1 : K-((i-1)+1) = K-i := by omega
+  have hidx2 : K-1-(i-1) = K-i := by omega
+  rw [hidx1,hidx2] at hd
+  have he := folded_emission_overflow q K i hi ho
+  rw [hd] at he
+  have hidx : K-1-i = K-(i+1) := by omega
+  rw [hidx] at hr
+  exact ⟨hr.symm,he⟩
+
+private theorem growing_fifth_reverse
+    (n r : Nat) (hn : n < 2) (hr : r < 2)
+    (h : 6 = lowDigit (9*n) 1 + lowDigit 15 r) : r = n := by
+  have hc : n = 0 ∨ n = 1 := by omega
+  rcases hc with rfl | rfl <;>
+    simp only [SevenColumn.lowDigit,Nat.mul_zero,Nat.mul_one] at h <;> omega
+
+private theorem growing_sixth_initial_bound
+    (n z x y : Nat) (hn : n < 2) (hz : z < 2)
+    (hport : SevenColumn.carry (9*n) z = n)
+    (he : y = lowDigit x n + lowDigit (9*n) z) : y ≤ 10 := by
+  have hc : n = 0 ∨ n = 1 := by omega
+  rcases hc with hn0 | hn1
+  · subst n
+    simp only [SevenColumn.lowDigit,Nat.mul_zero,Nat.zero_add,Nat.add_zero] at he
+    omega
+  · subst n
+    have hz1 : z = 1 := by
+      simp only [SevenColumn.carry,Nat.mul_one] at hport
+      omega
+    rw [hz1] at he
+    simp only [SevenColumn.lowDigit,Nat.mul_one] at he
+    omega
+
+private theorem coupled_sixth
+    (x y w v u i6 q5 w5 v6 u6 : Nat)
+    (_hx : x < 19) (_hy : y < 19) (_hw : w < 19) (_hv : v < 19) (_hu : u < 19)
+    (hi6 : i6 < 2) (hq5 : q5 < 2) (hw5 : w5 < 2)
+    (hv6 : v6 < 2) (hu6 : u6 < 2)
+    (hxb : x ≤ 10)
+    (hix : SevenColumn.carry x i6 = 1)
+    (hiy : y = lowDigit x 0 + lowDigit x i6)
+    (hqw : w = lowDigit y 1 + lowDigit 13 q5)
+    (hwv : v = lowDigit w 0 + lowDigit 6 w5)
+    (hvv : SevenColumn.carry v v6 = 1)
+    (hvu : u = lowDigit v 0 + lowDigit v v6)
+    (huu : SevenColumn.carry u u6 = 1) :
+    x = 9 ∧ y = 9 ∧ w = 3 ∧ v = 9 ∧ u = 9 ∧
+      i6 = 1 ∧ q5 = 0 ∧ w5 = 0 ∧ v6 = 1 ∧ u6 = 1 := by
+  have hxlow : 9 ≤ x := by
+    simp only [SevenColumn.carry] at hix
+    omega
+  have hxcases : x = 9 ∨ x = 10 := by omega
+  rcases hxcases with hx9 | hx10
+  · subst x
+    have hi61 : i6 = 1 := by
+      simp only [SevenColumn.carry] at hix
+      omega
+    have hy9 : y = 9 := by
+      rw [hi61] at hiy
+      exact hiy
+    have hwformula : w = 3+q5 := by
+      rw [hy9] at hqw
+      simp only [SevenColumn.lowDigit] at hqw
+      omega
+    have hwsmall : w < 10 := by omega
+    have hvformula : v = w+6+w5 := by
+      simp only [SevenColumn.lowDigit,Nat.add_zero] at hwv
+      rw [Nat.mod_eq_of_lt hwsmall] at hwv
+      omega
+    have hvrange : 9 ≤ v ∧ v ≤ 11 := by omega
+    have hulow : 9 ≤ u := by
+      simp only [SevenColumn.carry] at huu
+      omega
+    have hv9 : v = 9 := by
+      simp only [SevenColumn.lowDigit,Nat.add_zero] at hvu
+      omega
+    have hv61 : v6 = 1 := by
+      rw [hv9] at hvv
+      simp only [SevenColumn.carry] at hvv
+      omega
+    have hu9 : u = 9 := by
+      rw [hv9,hv61] at hvu
+      exact hvu
+    have hu61 : u6 = 1 := by
+      rw [hu9] at huu
+      simp only [SevenColumn.carry] at huu
+      omega
+    exact ⟨rfl,hy9,by omega,hv9,hu9,hi61,by omega,by omega,hv61,hu61⟩
+  · subst x
+    have hyi : y = i6 := by
+      simp only [SevenColumn.lowDigit] at hiy
+      omega
+    have hwrange : 4 ≤ w ∧ w ≤ 6 := by
+      rw [hyi] at hqw
+      simp only [SevenColumn.lowDigit] at hqw
+      omega
+    have hvrange : 10 ≤ v ∧ v ≤ 13 := by
+      simp only [SevenColumn.lowDigit,Nat.add_zero] at hwv
+      omega
+    have husmall : u ≤ 7 := by
+      simp only [SevenColumn.lowDigit,Nat.add_zero] at hvu
+      omega
+    have hulow : 9 ≤ u := by
+      simp only [SevenColumn.carry] at huu
+      omega
+    omega
+
+private theorem coupled_seventh
+    (x y w v u i7 q6 q7 w6 w7 v7 u7 : Nat)
+    (_hx : x < 19) (_hy : y < 19) (_hw : w < 19) (_hv : v < 19) (_hu : u < 19)
+    (hi7 : i7 < 2) (hq6 : q6 < 2) (hq7 : q7 < 2)
+    (hw6 : w6 < 2) (hw7 : w7 < 2) (hv7 : v7 < 2) (hu7 : u7 < 2)
+    (hix : SevenColumn.carry x i7 = 1)
+    (hiy : y = lowDigit x 0 + lowDigit x i7)
+    (hqprev : SevenColumn.carry 9 q6 = 0)
+    (hqy : SevenColumn.carry y q7 = q6)
+    (hqw : w = lowDigit y 1 + lowDigit 9 q6)
+    (hww : SevenColumn.carry w w7 = w6)
+    (hwv : v = lowDigit w 0 + lowDigit 3 w6)
+    (hvv : SevenColumn.carry v v7 = 1)
+    (hvu : u = lowDigit v 0 + lowDigit v v7)
+    (huu : SevenColumn.carry u u7 = 1) :
+    x = 12 ∧ y = 5 ∧ w = 15 ∧ v = 9 ∧ u = 9 ∧
+      i7 = 1 ∧ q6 = 0 ∧ w6 = 1 ∧ v7 = 1 ∧ u7 = 1 := by
+  have hq60 : q6 = 0 := by
+    simp only [SevenColumn.carry] at hqprev
+    omega
+  have hwl : 9 ≤ w := by
+    rw [hq60] at hqw
+    simp only [SevenColumn.lowDigit] at hqw
+    omega
+  have hvrange : 9 ≤ v ∧ v ≤ 13 := by
+    simp only [SevenColumn.lowDigit,SevenColumn.carry,Nat.add_zero] at hwv hvv
+    omega
+  have hulow : 9 ≤ u := by
+    simp only [SevenColumn.carry] at huu
+    omega
+  have hv9 : v = 9 := by
+    simp only [SevenColumn.lowDigit,Nat.add_zero] at hvu
+    omega
+  have hv71 : v7 = 1 := by
+    rw [hv9] at hvv
+    simp only [SevenColumn.carry] at hvv
+    omega
+  have hu9 : u = 9 := by
+    rw [hv9,hv71] at hvu
+    exact hvu
+  have hu71 : u7 = 1 := by
+    rw [hu9] at huu
+    simp only [SevenColumn.carry] at huu
+    omega
+  have hw61 : w6 = 1 := by
+    by_cases hz : w6 = 0
+    · rw [hz] at hww hwv
+      have hw9 : w = 9 := by
+        simp only [SevenColumn.carry] at hww
+        omega
+      rw [hw9,hv9] at hwv
+      simp only [SevenColumn.lowDigit] at hwv
+      omega
+    · omega
+  have hw15 : w = 15 := by
+    rw [hv9,hw61] at hwv
+    simp only [SevenColumn.lowDigit,Nat.add_zero] at hwv
+    omega
+  have hy5 : y = 5 := by
+    rw [hq60] at hqy
+    rw [hw15] at hqw
+    simp only [SevenColumn.lowDigit,SevenColumn.carry] at hqw hqy
+    omega
+  have hx12 : x = 12 := by
+    rw [hy5] at hiy
+    simp only [SevenColumn.lowDigit,SevenColumn.carry,Nat.add_zero] at hiy hix
+    omega
+  have hi71 : i7 = 1 := by
+    rw [hy5,hx12] at hiy
+    simp only [SevenColumn.lowDigit] at hiy
+    omega
+  exact ⟨hx12,hy5,hw15,hv9,hu9,hi71,hq60,hw61,hv71,hu71⟩
+
+private theorem growing_terminal_cases
+    (n x y r5 r6 r7 : Nat)
+    (hn : n < 2) (hx : x < 19) (hy : y < 19)
+    (hr5 : r5 < 2) (hr6 : r6 < 2) (hr7 : r7 < 2)
+    (hprev : SevenColumn.carry (9*n) r5 = n)
+    (hfirst : 9 = lowDigit x n + lowDigit (9*n) r5)
+    (hport : SevenColumn.carry x r6 = r5)
+    (hsecond : 12 = lowDigit y (SevenColumn.carry x n) + lowDigit x r6)
+    (hnext : SevenColumn.carry y r7 = r6) :
+    (n = 1 ∧ x = 18) ∨
+      (n = 0 ∧ ((x = 9 ∧ y = 3) ∨ (x = 18 ∧ y = 3) ∨
+        (x = 18 ∧ y = 12))) := by
+  have hnCases : n = 0 ∨ n = 1 := by omega
+  have hr5Cases : r5 = 0 ∨ r5 = 1 := by omega
+  have hr6Cases : r6 = 0 ∨ r6 = 1 := by omega
+  rcases hnCases with rfl | rfl <;>
+    rcases hr5Cases with rfl | rfl <;>
+    rcases hr6Cases with rfl | rfl <;>
+    simp only [SevenColumn.carry,SevenColumn.lowDigit,Nat.mul_zero,Nat.mul_one,
+      Nat.add_zero,Nat.zero_add,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] at * <;> omega
+
+theorem fixed_s_source_nine_growing_impossible
+    (t L : Nat) (d R T U V W Q : Nat → Nat) (K H a b z : Nat)
+    (history : FiveFamilyFixedSSixPredecessors t L d R T U V W Q K H a b z)
+    (I J : Nat → Nat) (M n : Nat)
+    (hI : Canonical (orbit 196 (t-7)) I H)
+    (hJ : Canonical (orbit 196 (t-8)) J M)
+    (hM : M+1 = H) (ha : a = 1) (hb : b = 1) (hn : n < 2)
+    (hmapI : ∀ r, r < H → nextColumns (columnSum I H) H r = columnSum Q H r)
+    (hmodeI : DecimalDigits.carry (columnSum I H) H = 0)
+    (hprefixI : wordPrefix (columnSum I H) 5 = [4,9,15,5,6])
+    (hmapJ : ∀ r, r < H → nextColumns (columnSum J M) M r = columnSum I H r)
+    (hmodeJ : DecimalDigits.carry (columnSum J M) M = 1)
+    (hprefixJ : wordPrefix (columnSum J M) 5 = [13,5,9,15,9*n]) :
+    False := by
+  have hH := history.qWidthLower
+  have hK := history.qLength
+  have hL := history.wLength
+  let i := columnSum I H
+  let j := columnSum J M
+  let q := columnSum Q H
+  let w := columnSum W K
+  let v := columnSum V L
+  let u := columnSum U L
+  have iadm : Admissible H i := canonical_admissible _ _ _ hI
+  have jadm : Admissible M j := canonical_admissible _ _ _ hJ
+  have qadm : Admissible H q := canonical_admissible _ _ _ history.qCanonical
+  have wadm : Admissible K w := canonical_admissible _ _ _ history.wCanonical
+  have vadm : Admissible L v := canonical_admissible _ _ _ history.vCanonical
+  have uadm : Admissible L u := canonical_admissible _ _ _ history.uCanonical
+  change ∀ r, r < H → nextColumns i H r = q r at hmapI
+  change ∀ r, r < H → nextColumns j M r = i r at hmapJ
+  change DecimalDigits.carry i H = 0 at hmodeI
+  change DecimalDigits.carry j M = 1 at hmodeJ
+  change wordPrefix i 5 = [4,9,15,5,6] at hprefixI
+  change wordPrefix j 5 = [13,5,9,15,9*n] at hprefixJ
+  have qmap : ∀ r, r < K → nextColumns q H r = w r := history.qMap
+  have wmap : ∀ r, r < L → nextColumns w K r = v r := history.wMap
+  have vmap : ∀ r, r < L → nextColumns v L r = u r := history.vMap
+  have umap : ∀ r, r < L → nextColumns u L r = columnSum T L r := history.uMap
+  have qmode : DecimalDigits.carry q H = 1 := history.qMode
+  have wmode : DecimalDigits.carry w K = 1 := history.wMode
+  have vmode : DecimalDigits.carry v L = 0 := history.vMode
+  have umode : DecimalDigits.carry u L = 0 := history.uMode
+  have qprefix : wordPrefix q 5 = [9,9,10,11,13] := by
+    simpa only [ha,hb,Nat.mul_one,Nat.reduceAdd] using history.qPrefix
+  have wprefix : wordPrefix w 5 = [10,9,0,3,6] := history.wPrefix
+  have vprefix : wordPrefix v 5 = [1,0,10,3,9] := history.vPrefix
+  have uprefix : wordPrefix u 5 = [2,1,0,8,9] := history.uPrefix
+  have i0 := congrArg (fun xs : List Nat => xs.getD 0 0) hprefixI
+  change i 0 = 4 at i0
+  have i1 := congrArg (fun xs : List Nat => xs.getD 1 0) hprefixI
+  change i 1 = 9 at i1
+  have i2 := congrArg (fun xs : List Nat => xs.getD 2 0) hprefixI
+  change i 2 = 15 at i2
+  have i3 := congrArg (fun xs : List Nat => xs.getD 3 0) hprefixI
+  change i 3 = 5 at i3
+  have i4 := congrArg (fun xs : List Nat => xs.getD 4 0) hprefixI
+  change i 4 = 6 at i4
+  have ibit (r : Nat) : DecimalDigits.carry i (H-r) < 2 := by
+    have hh := DecimalDigits.carry_bounded i H iadm.2.2.1 (H-r) (by omega)
+    omega
+  have ibound (r : Nat) (hr : r < H) : i r < 19 := by
+    have hh := iadm.2.2.1 r hr
+    omega
+  have j0 := congrArg (fun xs : List Nat => xs.getD 0 0) hprefixJ
+  change j 0 = 13 at j0
+  have j1 := congrArg (fun xs : List Nat => xs.getD 1 0) hprefixJ
+  change j 1 = 5 at j1
+  have j2 := congrArg (fun xs : List Nat => xs.getD 2 0) hprefixJ
+  change j 2 = 9 at j2
+  have j3 := congrArg (fun xs : List Nat => xs.getD 3 0) hprefixJ
+  change j 3 = 15 at j3
+  have j4 := congrArg (fun xs : List Nat => xs.getD 4 0) hprefixJ
+  change j 4 = 9*n at j4
+  have jbit (r : Nat) : DecimalDigits.carry j (M-r) < 2 := by
+    have hh := DecimalDigits.carry_bounded j M jadm.2.2.1 (M-r) (by omega)
+    omega
+  have jbound (r : Nat) (hr : r < M) : j r < 19 := by
+    have hh := jadm.2.2.1 r hr
+    omega
+  have q0 := congrArg (fun xs : List Nat => xs.getD 0 0) qprefix
+  change q 0 = 9 at q0
+  have q1 := congrArg (fun xs : List Nat => xs.getD 1 0) qprefix
+  change q 1 = 9 at q1
+  have q2 := congrArg (fun xs : List Nat => xs.getD 2 0) qprefix
+  change q 2 = 10 at q2
+  have q3 := congrArg (fun xs : List Nat => xs.getD 3 0) qprefix
+  change q 3 = 11 at q3
+  have q4 := congrArg (fun xs : List Nat => xs.getD 4 0) qprefix
+  change q 4 = 13 at q4
+  have qbit (r : Nat) : DecimalDigits.carry q (H-r) < 2 := by
+    have hh := DecimalDigits.carry_bounded q H qadm.2.2.1 (H-r) (by omega)
+    omega
+  have qbound (r : Nat) (hr : r < H) : q r < 19 := by
+    have hh := qadm.2.2.1 r hr
+    omega
+  have w0 := congrArg (fun xs : List Nat => xs.getD 0 0) wprefix
+  change w 0 = 10 at w0
+  have w1 := congrArg (fun xs : List Nat => xs.getD 1 0) wprefix
+  change w 1 = 9 at w1
+  have w2 := congrArg (fun xs : List Nat => xs.getD 2 0) wprefix
+  change w 2 = 0 at w2
+  have w3 := congrArg (fun xs : List Nat => xs.getD 3 0) wprefix
+  change w 3 = 3 at w3
+  have w4 := congrArg (fun xs : List Nat => xs.getD 4 0) wprefix
+  change w 4 = 6 at w4
+  have wbit (r : Nat) : DecimalDigits.carry w (K-r) < 2 := by
+    have hh := DecimalDigits.carry_bounded w K wadm.2.2.1 (K-r) (by omega)
+    omega
+  have wbound (r : Nat) (hr : r < K) : w r < 19 := by
+    have hh := wadm.2.2.1 r hr
+    omega
+  have v0 := congrArg (fun xs : List Nat => xs.getD 0 0) vprefix
+  change v 0 = 1 at v0
+  have v1 := congrArg (fun xs : List Nat => xs.getD 1 0) vprefix
+  change v 1 = 0 at v1
+  have v2 := congrArg (fun xs : List Nat => xs.getD 2 0) vprefix
+  change v 2 = 10 at v2
+  have v3 := congrArg (fun xs : List Nat => xs.getD 3 0) vprefix
+  change v 3 = 3 at v3
+  have v4 := congrArg (fun xs : List Nat => xs.getD 4 0) vprefix
+  change v 4 = 9 at v4
+  have vbit (r : Nat) : DecimalDigits.carry v (L-r) < 2 := by
+    have hh := DecimalDigits.carry_bounded v L vadm.2.2.1 (L-r) (by omega)
+    omega
+  have vbound (r : Nat) (hr : r < L) : v r < 19 := by
+    have hh := vadm.2.2.1 r hr
+    omega
+  have u0 := congrArg (fun xs : List Nat => xs.getD 0 0) uprefix
+  change u 0 = 2 at u0
+  have u1 := congrArg (fun xs : List Nat => xs.getD 1 0) uprefix
+  change u 1 = 1 at u1
+  have u2 := congrArg (fun xs : List Nat => xs.getD 2 0) uprefix
+  change u 2 = 0 at u2
+  have u3 := congrArg (fun xs : List Nat => xs.getD 3 0) uprefix
+  change u 3 = 8 at u3
+  have u4 := congrArg (fun xs : List Nat => xs.getD 4 0) uprefix
+  change u 4 = 9 at u4
+  have ubit (r : Nat) : DecimalDigits.carry u (L-r) < 2 := by
+    have hh := DecimalDigits.carry_bounded u L uadm.2.2.1 (L-r) (by omega)
+    omega
+  have ubound (r : Nat) (hr : r < L) : u r < 19 := by
+    have hh := uadm.2.2.1 r hr
+    omega
+  have T4 := congrArg (fun xs : List Nat => xs.getD 4 0) history.tPrefix
+  change columnSum T L 4 = 9 at T4
+  have il4 : DecimalDigits.carry i 4 = 0 := by
+    simp only [DecimalDigits.carry,i0,i1,i2,i3]
+  have il5 : DecimalDigits.carry i 5 = 0 := by
+    change (i 4+DecimalDigits.carry i 4)/10 = 0
+    rw [i4,il4]
+  have jl4 : DecimalDigits.carry j 4 = 1 := by
+    simp only [DecimalDigits.carry,j0,j1,j2,j3]
+  have jl5 : DecimalDigits.carry j 5 = n := by
+    change (j 4+DecimalDigits.carry j 4)/10 = n
+    rw [j4,jl4]
+    omega
+  have ql5 : DecimalDigits.carry q 5 = 1 := by
+    simp only [DecimalDigits.carry,q0,q1,q2,q3,q4]
+  have wl5 : DecimalDigits.carry w 5 = 0 := by
+    simp only [DecimalDigits.carry,w0,w1,w2,w3,w4]
+  have vl4 : DecimalDigits.carry v 4 = 0 := by
+    simp only [DecimalDigits.carry,v0,v1,v2,v3]
+  have vl5 : DecimalDigits.carry v 5 = 0 := by
+    change (v 4+DecimalDigits.carry v 4)/10 = 0
+    rw [v4,vl4]
+  have ul4 : DecimalDigits.carry u 4 = 0 := by
+    simp only [DecimalDigits.carry,u0,u1,u2,u3]
+  have ul5 : DecimalDigits.carry u 5 = 0 := by
+    change (u 4+DecimalDigits.carry u 4)/10 = 0
+    rw [u4,ul4]
+  obtain ⟨_ic4,ie4⟩ := nongrowing_column_frame i H 4 iadm (by omega) hmodeI
+  rw [hmapI 4 (by omega),q4,i4,il4] at ie4
+  have ir51 : DecimalDigits.carry i (H-5) = 1 := by
+    have hh := ibit 5
+    simp only [SevenColumn.lowDigit] at ie4
+    omega
+  obtain ⟨_vc4,ve4⟩ := nongrowing_column_frame v L 4 vadm (by omega) vmode
+  rw [vmap 4 (by omega),u4,v4,vl4] at ve4
+  have vr51 : DecimalDigits.carry v (L-5) = 1 := by
+    have hh := vbit 5
+    simp only [SevenColumn.lowDigit] at ve4
+    omega
+  obtain ⟨_uc4,ue4⟩ := nongrowing_column_frame u L 4 uadm (by omega) umode
+  rw [umap 4 (by omega),T4,u4,ul4] at ue4
+  have ur51 : DecimalDigits.carry u (L-5) = 1 := by
+    have hh := ubit 5
+    simp only [SevenColumn.lowDigit] at ue4
+    omega
+  obtain ⟨jc4,je4⟩ := growing_column_frame j M 4 jadm (by decide) (by omega) hmodeJ
+  rw [hmapJ 4 (by omega),i4,j4,j3,jl4] at je4
+  have jr4 : DecimalDigits.carry j (M-4) = n :=
+    growing_fifth_reverse n _ hn (jbit 4) je4
+  rw [j4,jr4] at jc4
+  obtain ⟨jc5,je5⟩ := growing_column_frame j M 5 jadm (by decide) (by omega) hmodeJ
+  rw [hmapJ 5 (by omega),jl5,j4] at je5
+  have hi5bound : i 5 ≤ 10 :=
+    growing_sixth_initial_bound n _ (j 5) (i 5) hn (jbit 5) jc4 je5
+  obtain ⟨ic5,ie5⟩ := nongrowing_column_frame i H 5 iadm (by omega) hmodeI
+  rw [ir51] at ic5
+  rw [hmapI 5 (by omega),il5] at ie5
+  obtain ⟨qc5,qe5⟩ := growing_column_frame q H 5 qadm (by decide) (by omega) qmode
+  rw [qmap 5 (by omega),ql5,q4] at qe5
+  obtain ⟨_wc5,we5⟩ := growing_column_frame w K 5 wadm (by decide) (by omega) wmode
+  rw [wmap 5 (by omega),wl5,w4] at we5
+  obtain ⟨vc5,ve5⟩ := nongrowing_column_frame v L 5 vadm (by omega) vmode
+  rw [vr51] at vc5
+  rw [vmap 5 (by omega),vl5] at ve5
+  obtain ⟨uc5,_ue5⟩ := nongrowing_column_frame u L 5 uadm (by omega) umode
+  rw [ur51] at uc5
+  obtain ⟨hi59,hq59,hw53,hv59,hu59,ir61,qr50,_wr50,vr61,ur61⟩ :=
+    coupled_sixth (i 5) (q 5) (w 5) (v 5) (u 5)
+      (DecimalDigits.carry i (H-6)) (DecimalDigits.carry q (H-5))
+      (DecimalDigits.carry w (K-5)) (DecimalDigits.carry v (L-6))
+      (DecimalDigits.carry u (L-6))
+      (ibound 5 (by omega)) (qbound 5 (by omega)) (wbound 5 (by omega))
+      (vbound 5 (by omega)) (ubound 5 (by omega))
+      (ibit 6) (qbit 5) (wbit 5) (vbit 6) (ubit 6)
+      hi5bound ic5 ie5 qe5 we5 vc5 ve5 uc5
+  have il6 : DecimalDigits.carry i 6 = 0 := by
+    change (i 5+DecimalDigits.carry i 5)/10 = 0
+    rw [hi59,il5]
+  have ql6 : DecimalDigits.carry q 6 = 1 := by
+    change (q 5+DecimalDigits.carry q 5)/10 = 1
+    rw [hq59,ql5]
+  have wl6 : DecimalDigits.carry w 6 = 0 := by
+    change (w 5+DecimalDigits.carry w 5)/10 = 0
+    rw [hw53,wl5]
+  have vl6 : DecimalDigits.carry v 6 = 0 := by
+    change (v 5+DecimalDigits.carry v 5)/10 = 0
+    rw [hv59,vl5]
+  have ul6 : DecimalDigits.carry u 6 = 0 := by
+    change (u 5+DecimalDigits.carry u 5)/10 = 0
+    rw [hu59,ul5]
+  rw [hq59,qr50] at qc5
+  obtain ⟨ic6,ie6⟩ := nongrowing_column_frame i H 6 iadm (by omega) hmodeI
+  rw [ir61] at ic6
+  rw [hmapI 6 (by omega),il6] at ie6
+  obtain ⟨qc6,qe6⟩ := growing_column_frame q H 6 qadm (by decide) (by omega) qmode
+  rw [qmap 6 (by omega),ql6,hq59] at qe6
+  obtain ⟨wc6,we6⟩ := growing_column_frame w K 6 wadm (by decide) (by omega) wmode
+  rw [wmap 6 (by omega),wl6,hw53] at we6
+  obtain ⟨vc6,ve6⟩ := nongrowing_column_frame v L 6 vadm (by omega) vmode
+  rw [vr61] at vc6
+  rw [vmap 6 (by omega),vl6] at ve6
+  obtain ⟨uc6,_ue6⟩ := nongrowing_column_frame u L 6 uadm (by omega) umode
+  rw [ur61] at uc6
+  obtain ⟨hi612,_hq65,_hw615,_hv69,_hu69,_ir71,_qr60,_wr61,_vr71,_ur71⟩ :=
+    coupled_seventh (i 6) (q 6) (w 6) (v 6) (u 6)
+      (DecimalDigits.carry i (H-7)) (DecimalDigits.carry q (H-6))
+      (DecimalDigits.carry q (H-7)) (DecimalDigits.carry w (K-6))
+      (DecimalDigits.carry w (K-7)) (DecimalDigits.carry v (L-7))
+      (DecimalDigits.carry u (L-7))
+      (ibound 6 (by omega)) (qbound 6 (by omega)) (wbound 6 (by omega))
+      (vbound 6 (by omega)) (ubound 6 (by omega))
+      (ibit 7) (qbit 6) (qbit 7) (wbit 6) (wbit 7) (vbit 7) (ubit 7)
+      ic6 ie6 qc5 qc6 qe6 wc6 we6 vc6 ve6 uc6
+  have jl6 : DecimalDigits.carry j 6 = SevenColumn.carry (j 5) n := by
+    change (j 5+DecimalDigits.carry j 5)/10 = (j 5+n)/10
+    rw [jl5]
+  obtain ⟨jc6,je6⟩ := growing_column_frame j M 6 jadm (by decide) (by omega) hmodeJ
+  rw [hmapJ 6 (by omega),hi612,jl6] at je6
+  rw [hi59] at je5
+  rcases growing_terminal_cases n (j 5) (j 6)
+      (DecimalDigits.carry j (M-5)) (DecimalDigits.carry j (M-6))
+      (DecimalDigits.carry j (M-7))
+      hn (jbound 5 (by omega)) (jbound 6 (by omega))
+      (jbit 5) (jbit 6) (jbit 7) jc4 je5 jc5 je6 jc6 with
+      ⟨hn1,hj518⟩ | ⟨hn0,hjcases⟩
+  · have hp6 : wordPrefix j 6 = [13,5,9,15,9,18] := by
+      rw [prefix_six,j0,j1,j2,j3,j4,hj518,hn1]
+    exact actual_thirteen_five_nine_nine_eighteen_impossible
+      (t-8) M J (by omega) hJ hp6
+  · have hp7 : wordPrefix j 7 = [13,5,9,15,0,j 5,j 6] := by
+      rw [prefix_seven,j0,j1,j2,j3,j4,hn0]
+    exact actual_thirteen_five_nine_zero_tail_impossible
+      (t-8) M (j 5) (j 6) J (by omega) hJ hp7 hjcases
+
+theorem fixed_s_source_nine_nongrowing_history
+    (t L : Nat) (d R T U V W Q : Nat → Nat) (K H a b z : Nat)
+    (history : FiveFamilyFixedSSixPredecessors t L d R T U V W Q K H a b z) :
+    FiveFamilyFixedSSixPredecessors t L d R T U V W Q K H a b z ∧
+      ∃ e I, Canonical (orbit 196 (t-7)) e I ∧ I = H ∧
+        nextWidth (columnSum e I) I = H ∧
+        (∀ r, r < H → nextColumns (columnSum e I) I r = columnSum Q H r) ∧
+        DecimalDigits.carry (columnSum e I) I = 0 ∧
+        NoOverflow [9,9,10,2+9*a,4+9*b] (wordPrefix (columnSum e I) 5) 0 0 ∧
+        ((wordPrefix (columnSum e I) 5 = [4,9,15,5*a,12+4*b-10*a] ∧
+            FiveFamilyFourNineFifteenIncoming (t-7) I a b e ∧ a = 0 ∧ b = 0) ∨
+          wordPrefix (columnSum e I) 5 = [4,14,14,10+5*a,11+5*b-10*a]) := by
+  obtain ⟨_old,e,I,he,hIH,hw,hmap,ho,hno,hcases⟩ :=
+    five_family_fixed_s_q_source_nine_equal_bit_history t L d R T U V W Q K H a b z history
+  subst I
+  refine ⟨history,e,H,he,rfl,hw,hmap,ho,hno,?_⟩
+  rcases hcases with ⟨hp9,hincoming⟩ | hp14
+  · have hkeep := hincoming
+    rcases hincoming with ⟨_hab,J,M,hJ,_hwJ,hmapJ,hmodecases⟩
+    rcases hmodecases with hgrowing | hnongrowing
+    · rcases hgrowing with ⟨hmodeJ,ha1,hb1,hM,_tail,n,_terminal,hn,_hterminal,
+        hpJ,_hport⟩
+      have hJ8 : Canonical (orbit 196 (t-8)) J M := by
+        have htime : t-7-1 = t-8 := by omega
+        simpa only [htime] using hJ
+      have hpI : wordPrefix (columnSum e H) 5 = [4,9,15,5,6] := by
+        simpa only [ha1,hb1,Nat.mul_one,Nat.reduceAdd,Nat.reduceSub] using hp9
+      exact False.elim
+        (fixed_s_source_nine_growing_impossible t L d R T U V W Q K H a b z
+          history e J M n he hJ8 hM ha1 hb1 hn hmap ho hpI hmapJ hmodeJ hpJ)
+    · exact Or.inl ⟨hp9,hkeep,hnongrowing.2.1,hnongrowing.2.2.1⟩
+  · exact Or.inr hp14
+
+#print axioms fixed_s_source_nine_growing_impossible
+#print axioms fixed_s_source_nine_nongrowing_history
+
+end Actual196FiveFamilySourceNineGrowing
