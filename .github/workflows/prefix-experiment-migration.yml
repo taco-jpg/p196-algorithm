@@ -1,4 +1,4 @@
-name: Verify checkpoint custody and prefix experiment migration
+name: Verify subject layout and exact census consolidation
 on:
   push:
     branches: [maintenance/verify-prefix-experiment-migration]
@@ -14,7 +14,6 @@ jobs:
     timeout-minutes: 60
     env:
       PYTHONDONTWRITEBYTECODE: '1'
-      ARCHIVE_CANDIDATE: dea577e8cfe58d25ee602e2c21698e00735cb8b1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,7 +25,7 @@ jobs:
           git fetch --no-tags --depth=2 origin main
           git switch --detach FETCH_HEAD
           git rev-parse HEAD > "$RUNNER_TEMP/archive-base"
-          for sha in "$ARCHIVE_CANDIDATE" 4d4dd7f7a6b7310187c28fd19a79ecd81b584b27 ac6c154bdc8d5c9a4dafc08ffba9e34579f28476 39e7ef50f24e0034472ea72c41fae81991c9eba7 3f9c7b11fd03445bef34094afc33fdd6512778e1 8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7 9ff57c54751da220f1d2b1bac9e7774ccca7d0e6 c479ac69d22ef7313c70b64769ce94ab1021c59f e879d8e8ca113534f8f0ad56649d1719d42c3b74 ea713112f7766907e748751b1c599da42edd0c15 f53d96cfc8711d27bf2c3088667bcd0af26a66ed; do
+          for sha in 4d4dd7f7a6b7310187c28fd19a79ecd81b584b27 ac6c154bdc8d5c9a4dafc08ffba9e34579f28476 39e7ef50f24e0034472ea72c41fae81991c9eba7 3f9c7b11fd03445bef34094afc33fdd6512778e1 8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7 9ff57c54751da220f1d2b1bac9e7774ccca7d0e6 c479ac69d22ef7313c70b64769ce94ab1021c59f e879d8e8ca113534f8f0ad56649d1719d42c3b74 ea713112f7766907e748751b1c599da42edd0c15 f53d96cfc8711d27bf2c3088667bcd0af26a66ed; do
             git cat-file -e "$sha^{commit}" || git fetch --no-tags --depth=2 origin "$sha"
           done
           cat > "$RUNNER_TEMP/check-repository.sh" <<'CHECKS'
@@ -60,19 +59,6 @@ jobs:
           git push origin "$commit:refs/heads/main"
           git switch --detach "$commit"
           PUBLISH
-      - name: Check and publish the checkpoint custody repair
-        run: |
-          set -euo pipefail
-          base="$(cat "$RUNNER_TEMP/archive-base")"
-          if ! git merge-base --is-ancestor "$ARCHIVE_CANDIDATE" HEAD; then
-            archive_parent="$(git cat-file -p "$ARCHIVE_CANDIDATE" | sed -n '2s/^parent //p')"
-            git cat-file -e "$archive_parent^{commit}" || git fetch --no-tags --depth=1 origin "$archive_parent"
-            git diff --binary "$archive_parent" "$ARCHIVE_CANDIDATE" | git apply --index
-          fi
-          bash "$RUNNER_TEMP/check-repository.sh" "$base" | tee "$RUNNER_TEMP/archive-gates.log"
-          if ! git diff --cached --quiet; then
-            bash "$RUNNER_TEMP/publish-tree.sh" "$base" 'Recognize exact historical Lean sources in the archival catalog'
-          fi
       - name: Check and publish the prefix experiment migration
         run: |
           set -euo pipefail
