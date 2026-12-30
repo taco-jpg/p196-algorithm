@@ -22,6 +22,7 @@ MAINTENANCE_INPUT_PATHS = frozenset({
     "tools/test_catalog_frozen_lean.py",
     "docs/audit/frozen_lean_inputs.json",
     "docs/audit/frozen_lean_inputs.original_inventory.json",
+    "docs/REFERENCE_DISPOSITIONS.json",
 })
 
 def git(root, *args):
