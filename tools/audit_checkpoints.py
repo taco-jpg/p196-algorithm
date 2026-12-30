@@ -2456,6 +2456,67 @@ def historical_document_tool(root, manifest, target):
     return root / "docs/audit/history/tooling/24312e30" / (Path(target).name + ".original")
 
 
+CHECKPOINT_FORMAT_PINS = {
+    "research/checkpoints/manager529-zero-orbit/REUSE_MANIFEST.json": "c7433e98cfcd771f3f859a9c701c1b689ac504e1df943bfcda2a24b1b1a0b871",
+    "research/checkpoints/manager599-earlier000-second-native/MANIFEST.json": "36ecc10df7db235e8d21ca438907fbbc9c641d863fdecc5fc6b05d1431a0d685",
+}
+
+
+def inspect_checkpoint_file_records(name, value, check, records, *, root):
+    """Keep site-local reuse receipts distinct from repository artifact manifests."""
+    if name not in CHECKPOINT_FORMAT_PINS:
+        return None
+    result = {"path": name, "schema": "pinned checkpoint format", "status": "needs-schema-review"}
+    if hashlib.sha256((root / name).read_bytes()).hexdigest() != CHECKPOINT_FORMAT_PINS[name]:
+        return result
+    files = value.get("files") if isinstance(value, dict) else None
+    if not isinstance(files, list) or not files or not all(isinstance(row, dict) for row in files):
+        return result
+    if name.endswith("/REUSE_MANIFEST.json"):
+        if (value.get("status") != "SOURCE_HASH_MATCHED_LOCAL_OBJECT_REUSE"
+                or value.get("new_compilations") != 0 or value.get("new_replays") != 0
+                or not all(set(row) == {"source", "snapshot", "bytes", "sha256"}
+                           and all(isinstance(row[key], str) and PurePosixPath(row[key]).is_absolute()
+                                   for key in ("source", "snapshot"))
+                           and _nonnegative_integer(row["bytes"]) and _digest(row["sha256"], 64)
+                           for row in files)):
+            return result
+        for row in files:
+            records.append({"manifest": name, "declared_path": row["source"], "role": "local-runtime-reuse",
+                            "status": "historical-external-record", "expected_sha256": row["sha256"],
+                            "expected_bytes": row["bytes"],
+                            "detail": "Pinned historical receipt for local scratch material. Payload was not rehashed."})
+        return {**result, "schema": "historical local reuse receipt", "status": "inspected"}
+
+    if (value.get("remote_prefix") != str(PurePosixPath(name).parent)
+            or value.get("provider_files_excluded") is not True
+            or not all(_safe_relative(row.get("checkpoint_path")) and _safe_relative(row.get("original_path"))
+                       and _digest(row.get("sha256"), 64) and _digest(row.get("original_sha256"), 64)
+                       and _digest(row.get("git_blob"), 40) and _nonnegative_integer(row.get("bytes"))
+                       for row in files)
+            or len({row["checkpoint_path"] for row in files}) != len(files)):
+        return result
+    for row in files:
+        target = row["checkpoint_path"]
+        check(name, target, row["sha256"], row["bytes"], historical=row["original_path"],
+              role="retained-checkpoint-file", expected_git_blob=row["git_blob"])
+        verified = records[-1]
+        if verified["status"] != "verified-historical-map":
+            continue
+        if target.endswith(".gz"):
+            try:
+                original = gzip.decompress((root / PurePosixPath(name).parent / target).read_bytes())
+            except (ValueError, OSError, EOFError, zlib.error):
+                verified.update(status="digest-mismatch", detail="Retained original cannot be decompressed.")
+                continue
+            original_digest = hashlib.sha256(original).hexdigest()
+        else:
+            original_digest = row["sha256"]
+        if original_digest != row["original_sha256"]:
+            verified.update(status="digest-mismatch", detail="Original payload differs from the checkpoint receipt.")
+    return {**result, "schema": "pinned checkpoint and original payload identities", "status": "inspected"}
+
+
 def run(verify_generated=False):
     from source_coverage import document_moves
     moved_documents = document_moves(ROOT)
@@ -2572,7 +2633,8 @@ def run(verify_generated=False):
             for target, row in mapping.items():
                 check(name, target, row["sha256"], row["bytes"], role="additive-compatibility-map")
         from audit_r627_checkpoint import inspect as inspect_r627_checkpoint
-        extra = (inspect_r627_checkpoint(name, value, rows, root=ROOT)
+        extra = (inspect_checkpoint_file_records(name, value, check, rows, root=ROOT)
+                 or inspect_r627_checkpoint(name, value, rows, root=ROOT)
                  or inspect_serotine4_uncompiled_sources(name, value, check)
                  or inspect_serotine4_object_archive(name, value, check, rows)
                  or inspect_serotine5_and10_archival_manifests(name, value, check)
@@ -2653,9 +2715,13 @@ def run(verify_generated=False):
             else:
                 schema = "unsupported"
         elif isinstance(value, dict) and isinstance(value.get("files"), list):
-            for row in value["files"]:
-                check(name, row["path"], row.get("sha256"), row.get("bytes"))
-            schema = "repository file hash list"
+            if all(isinstance(row, dict) and isinstance(row.get("path"), str) and row["path"]
+                   for row in value["files"]):
+                for row in value["files"]:
+                    check(name, row["path"], row.get("sha256"), row.get("bytes"))
+                schema = "repository file hash list"
+            else:
+                schema = "unsupported"
         elif (isinstance(value, dict) and isinstance(value.get("source_files"), dict)
               and value["source_files"]
               and all(isinstance(row, dict) and isinstance(row.get("sha256"), str)

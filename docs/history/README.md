@@ -10,6 +10,8 @@ The [current state](../CURRENT_STATE.md) describes the live problem. The documen
 | Automata | [Full-band port methods](automata/decimal-full-band-port-tools-2026-10-28.md) |
 | Earlier collaboration | [Former instructions](AGENTS_2026-10-29.md), [archived releases](../../ARCHIVE.md) and [previous branch consolidation](BRANCH_CONSOLIDATION_2026-12-24.md) |
 
+[W20 checkpoint archives](checkpoint-archives.md) lists exact snapshots and restoration commands for earlier source-progress records.
+
 ## Find a renamed source
 
 Start from the repository root. An old filename or complete path still works in the [catalog](../catalog/sources.json).
