@@ -1,0 +1,1622 @@
+{
+  "schema": "p196.independent-source-peer.v1",
+  "reviewer": "recovered_spatial",
+  "subject_module": "P196.NeutralNineCap.AlternatingOneStockShadow",
+  "status": "CLOSED_SOURCE_ONLY_NO_CORRECTION",
+  "source": {
+    "git_blob": "fd2e152f2691a92f80f236ce93ebac224337e1e1",
+    "bytes": 20015,
+    "sha256": "abdce0aaf5ddf0b64106eebe1605831a84b63adeadcdd6e45a4600448402e527"
+  },
+  "complete_selected_source": "import P196.NeutralNineCap.FiniteOneStockRealization\nimport P196.NeutralNineCap.FirstFlatStockExhaustion\nimport Lean.PrivateName\n\n/-! No complete original one-stock shadow of an alternating cap orbit.\nThe proposed shadow explicitly allows stock zero or one, but requires\nthe SAME original iterPairs widths, cap fit, and in-width mirrored rows.\nIt is a certificate being refuted, not an invariant of the seed196 orbit.\nAll carries after exhaustion are derived from consecutive actual widths. -/\nnamespace NeutralNineCap.AlternatingOneStockShadow\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen P196.Agent3\nopen NeutralNineCap.ActualLocalResetCap\nopen NeutralNineCap.UnboundedTrimActualRows\nopen NeutralNineCap.OneStockReserve\nopen NeutralNineCap.FiniteOneStockRealization\nopen NeutralNineCap.ActualGrowingCapTerminal\nopen NeutralNineCap.CanonicalCapPairGrowth\nopen NeutralNineCap.GrowingBulkSuffixTerminal\nopen NeutralNineCap.FirstFlatStockExhaustion\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\nmacro \"originalShadowTrimSuffix\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.trim_suffix))\nmacro \"originalShadowTrimIdempotent\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.ActualGrowingCapTerminal\n    `NeutralNineCap.ActualGrowingCapTerminal.trim_idempotent))\nmacro \"originalShadowSnocLast\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.AlternatingOneStockReserve\n    `NeutralNineCap.AlternatingOneStockReserve.snoc_last_getD))\n\n/-- The complete proposed shadow; no resetting-cell lower bound occurs. -/\ndef FullOneStockShadow (B : Nat→List Nat) (c : Nat→Nat) (m0 : Nat) : Prop :=\n  let g:=fun i=>capClock (c i) (B i)\n  let W0:=2*(B 0).length+m0\n  let q0:=mirrorRow (B 0) (c 0) m0\n  ∀ t,\n    let W:=W0+growthPrefix g t\n    (iterPairs q0 W0 t).1=W ∧ 2*(B t).length≤W ∧\n    (∀ i,i<W→(iterPairs q0 W0 t).2 i=\n      mirrorRow (B t) (c t) (W-2*(B t).length) i)\n\nprivate def LastGuard (c : Nat) (B : List Nat) : Prop :=\n  ∃ xs : List Nat, ∃ b : Nat, B=xs++[b] ∧\n    ((c=6 ∧ 2≤b) ∨ (c=12 ∧ b≤16))\n\nprivate theorem guard_of_last\n    (c : Nat) (B : List Nat) (hpos : 0<B.length)\n    (h : (c=6 ∧ 2≤B.getD (B.length-1) 0) ∨\n         (c=12 ∧ B.getD (B.length-1) 0≤16)) :\n    LastGuard c B := by\n  have hne : B≠[] := by intro he; rw [he] at hpos; simp at hpos\n  obtain ⟨xs,b,hB⟩:=Agent19.TwoStep.exists_snoc B hne\n  have hlast : B.getD (B.length-1) 0=b := by\n    simpa only [hB] using originalShadowSnocLast xs b\n  exact ⟨xs,b,hB,by simpa only [hlast] using h⟩\n\n/-- Only original normalizer length and the existing trim decomposition\nare used. This bound remains valid with no protected stock cells. -/\nprivate theorem step_cap_length (c : Nat) (B : List Nat) :\n    (Charge.step c B).2.length≤B.length+1 := by\n  let k:=if c<9 then 0 else 1\n  let d:=c-9*k\n  let left:=Charge.normalize B 0\n  let right:=Charge.normalize B.reverse k\n  let u:=c+left.2-10*k\n  let R:=if right.2=1 then 1::right.1.reverse else right.1.reverse++[d]\n  let raw:=List.zipWith Nat.add (left.1++[u]) R\n  have hl : left.1.length=B.length:=Charge.normalize_length B 0\n  have hr : right.1.length=B.length := by\n    simpa only [List.length_reverse] using Charge.normalize_length B.reverse k\n  have hR : R.length=B.length+1 := by\n    dsimp only [R]\n    split <;> simp [hl,hr]\n  have hraw : raw.length=B.length+1 := by\n    simp [raw,hl,hR]\n  obtain ⟨a,ha⟩:=originalShadowTrimSuffix (2*d) raw\n  have hlen:=congrArg List.length ha\n  simp only [List.length_append,List.length_replicate,hraw] at hlen\n  change (Charge.trim (2*d) raw).length≤B.length+1\n  omega\n\nprivate theorem step_cap_canonical (c : Nat) (B : List Nat) :\n    Charge.trim (Charge.step c B).1 (Charge.step c B).2=\n      (Charge.step c B).2 := by\n  unfold Charge.step\n  dsimp only\n  exact originalShadowTrimIdempotent _ _\n\nprivate theorem guarded_pair_length\n    (B : Nat→List Nat) (c : Nat→Nat)\n    (hstep : ∀ t,Charge.step (c t) (B t)=(c (t+1),B (t+1)))\n    (t : Nat) (hB : ∀ x∈B t,x≤18)\n    (hcanonical : Charge.trim (c t) (B t)=B t)\n    (hguard : LastGuard (c t) (B t))\n    (hflat : capClock (c t) (B t)=0)\n    (hgrow : capClock (c (t+1)) (B (t+1))=1) :\n    (B t).length+1≤(B (t+2)).length := by\n  obtain ⟨xs,b,hBsnoc,hcases⟩:=hguard\n  rcases hcases with ⟨hc6,hb2⟩ | ⟨hc12,hb16⟩\n  · have hs1 : Charge.step 6 (B t)=(c (t+1),B (t+1)) := by\n      simpa only [hc6] using hstep t\n    have hcNext : c (t+1)=12 := by\n      have h:=congrArg Prod.fst hs1\n      change 12=c (t+1) at h\n      exact h.symm\n    have hs2 : Charge.step 12 (B (t+1))=(c (t+2),B (t+2)) := by\n      simpa only [hcNext,show t+1+1=t+2 by omega] using hstep (t+1)\n    have hf : (Charge.normalize (B t).reverse 0).2=0 := by\n      simpa [capClock,hc6] using hflat\n    have hg : (Charge.normalize (Charge.step 6 (B t)).2.reverse 1).2=1 := by\n      rw [hs1]\n      simpa [capClock,hcNext] using hgrow\n    have hcan : Charge.trim 6 (B t)=B t := by\n      simpa only [hc6] using hcanonical\n    have hp:=canonical_six_flat_growing_pair_length (B t) hB\n      hcan ⟨xs,b,hBsnoc,hb2⟩ hf hg\n    rw [hs1,hs2] at hp\n    exact hp\n  · have hs1 : Charge.step 12 (B t)=(c (t+1),B (t+1)) := by\n      simpa only [hc12] using hstep t\n    have hcNext : c (t+1)=6 := by\n      have h:=congrArg Prod.fst hs1\n      change 6=c (t+1) at h\n      exact h.symm\n    have hs2 : Charge.step 6 (B (t+1))=(c (t+2),B (t+2)) := by\n      simpa only [hcNext,show t+1+1=t+2 by omega] using hstep (t+1)\n    have hf : (Charge.normalize (B t).reverse 1).2=0 := by\n      simpa [capClock,hc12] using hflat\n    have hg : (Charge.normalize (Charge.step 12 (B t)).2.reverse 0).2=1 := by\n      rw [hs1]\n      simpa [capClock,hcNext] using hgrow\n    have hcan : Charge.trim 12 (B t)=B t := by\n      simpa only [hc12] using hcanonical\n    have hp:=canonical_twelve_flat_growing_pair_length (B t) hB\n      hcan ⟨xs,b,hBsnoc,hb16⟩ hf hg\n    rw [hs1,hs2] at hp\n    exact hp\n\n/-- No all-time certificate of matching original widths and complete\nmirrored rows exists, even if its computed stock is allowed zero or one.\nThe initial row is supplied as admissible; no actual196 entry is asserted. -/\ntheorem alternating_original_one_stock_no_full_shadow\n    (B : Nat→List Nat) (c : Nat→Nat) (m0 : Nat)\n    (hphase0 : c 0=6 ∨ c 0=12)\n    (hstep : ∀ t,Charge.step (c t) (B t)=(c (t+1),B (t+1)))\n    (hm0 : 2≤m0)\n    (hAd0 : Admissible (2*(B 0).length+m0)\n      (mirrorRow (B 0) (c 0) m0))\n    (halt : ∀ t,capClock (c t) (B t)+\n      capClock (c (t+1)) (B (t+1))=1) :\n    ¬FullOneStockShadow B c m0 := by\n  intro hshadow\n  let g:=fun i=>capClock (c i) (B i)\n  let W0:=2*(B 0).length+m0\n  let q0:=mirrorRow (B 0) (c 0) m0\n  let W:=fun t=>W0+growthPrefix g t\n  let Q:=fun t=>(iterPairs q0 W0 t).2\n  let m:=fun t=>W t-2*(B t).length\n  change ∀ t,(iterPairs q0 W0 t).1=W t ∧ 2*(B t).length≤W t ∧\n    (∀ i,i<W t→Q t i=mirrorRow (B t) (c t) (m t) i) at hshadow\n  change ∀ t,g t+g (t+1)=1 at halt\n  have hwidth (t : Nat) : (iterPairs q0 W0 t).1=W t:=(hshadow t).1\n  have hfit (t : Nat) : 2*(B t).length≤W t:=(hshadow t).2.1\n  have heq (t : Nat) : ∀ i,i<W t→Q t i=mirrorRow (B t) (c t) (m t) i:=\n    (hshadow t).2.2\n  have htotal (t : Nat) : 2*(B t).length+m t=W t := by\n    have h:=hfit t\n    dsimp only [m]\n    omega\n  have hAd (t : Nat) : Admissible (W t) (Q t) := by\n    simpa only [hwidth t] using CarryHistory.iterPairs_admissible q0 W0 t hAd0\n  have hWnext (t : Nat) : W (t+1)=W t+g t := by\n    dsimp only [W]\n    rw [growthPrefix]\n    omega\n  have hQnext (t : Nat) : Q (t+1)=nextColumns (Q t) (W t) := by\n    change nextColumns (Q t) (iterPairs q0 W0 t).1=nextColumns (Q t) (W t)\n    rw [hwidth t]\n  have hnextWidth (t : Nat) : nextWidth (Q t) (W t)=W (t+1) := by\n    have h:=hwidth (t+1)\n    change nextWidth (Q t) (iterPairs q0 W0 t).1=W (t+1) at h\n    simpa only [hwidth t] using h\n  have hactual (t : Nat) : carry (Q t) (W t)=g t := by\n    have hb:=carry_bounded (Q t) (W t) (hAd t).2.2.1 (W t) (Nat.le_refl _)\n    have hw:=hnextWidth t\n    have hn:=hWnext t\n    by_cases hz : carry (Q t) (W t)=0\n    · simp only [nextWidth,hz,ite_true] at hw\n      omega\n    · simp only [nextWidth,hz,ite_false] at hw\n      omega\n  have hphase (t : Nat) : c t=6 ∨ c t=12 := by\n    induction t with\n    | zero => exact hphase0\n    | succ t ih =>\n      have h:=congrArg Prod.fst (hstep t)\n      rcases ih with hc|hc\n      · rw [hc] at h\n        change 12=c (t+1) at h\n        exact Or.inr h.symm\n      · rw [hc] at h\n        change 6=c (t+1) at h\n        exact Or.inl h.symm\n  have hcanonical (t : Nat) (ht : 0<t) :\n      Charge.trim (c t) (B t)=B t := by\n    cases t with\n    | zero => omega\n    | succ t => simpa only [hstep t] using step_cap_canonical (c t) (B t)\n  have hlength (t : Nat) : (B (t+1)).length≤(B t).length+1 := by\n    simpa only [hstep t] using step_cap_length (c t) (B t)\n  have hleft (t i : Nat) (hi : i<(B t).length) :\n      Q t i=(B t).getD i 0 := by\n    have hf:=hfit t\n    exact (heq t i (by omega)).trans\n      (originalProtectedMirrorLeft (B t) (c t) (m t) i hi)\n  have hprefix (t : Nat) : rowSlice (Q t) 0 (B t).length=B t := by\n    apply originalProtectedSliceEq\n    intro i hi\n    simpa only [Nat.zero_add] using hleft t i hi\n  have hbounded (t : Nat) : ∀ x∈B t,x≤18 := by\n    intro x hx\n    obtain ⟨i,hi,hx⟩:=List.mem_iff_getElem.mp hx\n    have hf:=hfit t\n    have hv:=(hAd t).2.2.1 i (by omega)\n    rw [hleft t i hi] at hv\n    have hv' : (B t)[i]'hi≤18 := by\n      simpa only [List.getD_eq_getElem?_getD,\n        List.getElem?_eq_getElem hi] using hv\n    rw [hx] at hv'\n    exact hv'\n  have hWpair (t : Nat) : W (t+2)=W t+1 := by\n    have h1:=hWnext t\n    have h2:=hWnext (t+1)\n    have h:=halt t\n    rw [show t+1+1=t+2 by omega] at h2\n    omega\n  have htwo (t : Nat) : g (t+2)=g t := by\n    have h1:=halt t\n    have h2:=halt (t+1)\n    rw [show t+1+1=t+2 by omega] at h2\n    omega\n  have hzeroImpossible (t : Nat) (ht : 0<t) (hz : m t=0)\n      (hf : g t=0) (hg : LastGuard (c t) (B t)) : False := by\n    have hn : g (t+1)=1 := by have h:=halt t; omega\n    have hp:=guarded_pair_length B c hstep t (hbounded t)\n      (hcanonical t ht) hg hf hn\n    have hw:=hWpair t\n    have h0:=htotal t\n    have h2:=hfit (t+2)\n    omega\n\n  have hprotectedGuard (t : Nat) (hm : 2≤m t) (hg : g t=1) :\n      LastGuard (c (t+1)) (B (t+1)) := by\n    have ht:=htotal t\n    have hk : (B t).length+1<W t := by omega\n    have hfirst : Q t (B t).length=c t :=\n      (heq t (B t).length (by omega)).trans\n        (originalStockMirrorMiddle (B t) (c t) (m t) (B t).length\n          (Nat.le_refl _) (by omega))\n    have hsecond : Q t ((B t).length+1)=c t :=\n      (heq t ((B t).length+1) hk).trans\n        (originalStockMirrorMiddle (B t) (c t) (m t) ((B t).length+1)\n          (by omega) (by omega))\n    have hh:=actual_growing_cap_terminal_bounds (W t) (Q t) (hAd t)\n      (B t).length (c t) hk (hphase t) hfirst hsecond ((hactual t).trans hg)\n    simp only [hprefix t,hstep t] at hh\n    obtain ⟨_,_,hpos,_,_,_,_,hcases⟩:=hh\n    apply guard_of_last (c (t+1)) (B (t+1)) hpos\n    rcases hcases with ⟨_,hc,hlo,_⟩ | ⟨_,hc,_,hhi⟩\n    · exact Or.inl ⟨hc,hlo⟩\n    · exact Or.inr ⟨hc,hhi⟩\n\n  have hsingleGuard (t : Nat) (hm : m t=1) (hg : g t=1)\n      (hz : m (t+1)=0) :\n      LastGuard (c (t+1)) (B (t+1)) := by\n    have ht:=htotal t\n    have hn:=htotal (t+1)\n    have hw:=hWnext t\n    have hlen : (B (t+1)).length=(B t).length+1 := by omega\n    have hk : (B t).length<W t := by omega\n    have hcell : Q t (B t).length=c t :=\n      (heq t (B t).length hk).trans\n        (originalStockMirrorMiddle (B t) (c t) (m t) (B t).length\n          (Nat.le_refl _) (by omega))\n    have hlast : (B (t+1)).getD ((B (t+1)).length-1) 0=\n        nextColumns (Q t) (W t) (B t).length := by\n      have he:=(hleft (t+1) (B t).length (by omega)).symm\n      rw [hQnext t] at he\n      simpa only [show (B (t+1)).length-1=(B t).length by omega] using he\n    apply guard_of_last (c (t+1)) (B (t+1)) (by omega)\n    rcases hphase t with hc6|hc12\n    · have hb:=growing_bulk_suffix_terminal_bounds (W t) (Q t) (hAd t)\n        ((hactual t).trans hg) 6 6 (Or.inr ⟨rfl,rfl⟩)\n        (B t).length (B t).length (Nat.le_refl _) hk\n        (hcell.trans hc6) (by intro i hi hi'; omega)\n      have hcNext : c (t+1)=12 := by\n        have he:=congrArg Prod.fst (hstep t)\n        rw [hc6] at he\n        change 12=c (t+1) at he\n        exact he.symm\n      exact Or.inr ⟨hcNext,by rw [hlast]; exact hb.2⟩\n    · have hb:=growing_bulk_suffix_terminal_bounds (W t) (Q t) (hAd t)\n        ((hactual t).trans hg) 12 3 (Or.inl ⟨rfl,rfl⟩)\n        (B t).length (B t).length (Nat.le_refl _) hk\n        (hcell.trans hc12) (by intro i hi hi'; omega)\n      have hcNext : c (t+1)=6 := by\n        have he:=congrArg Prod.fst (hstep t)\n        rw [hc12] at he\n        change 6=c (t+1) at he\n        exact he.symm\n      exact Or.inl ⟨hcNext,by rw [hlast]; exact hb.1⟩\n\n  have hflatCenters (t : Nat) (hm : 2≤m t) (hf : g t=0)\n      (hloss : m (t+1)<2) :\n      (m t=2 ∧ (Q (t+2) ((B t).length+1)=8 ∨\n                 Q (t+2) ((B t).length+1)=10)) ∨\n      (m t=3 ∧ (Q (t+2) ((B t).length+1)=7 ∨\n                 Q (t+2) ((B t).length+1)=11)) := by\n    let R:=mirrorRow (B t) (c t) (m t)\n    have ht:=htotal t\n    have hAR : Admissible (2*(B t).length+m t) R := by\n      simpa only [ht] using\n        NormalizationBridge.admissible_congr (W t) (Q t) R (hAd t) (heq t)\n    have hW1 : W (t+1)=W t := by\n      have h:=hWnext t\n      omega\n    have hW2 : W (t+2)=W t+1:=hWpair t\n    have hg1 : g (t+1)=1 := by have h:=halt t; omega\n    have hr0 : carry R (W t)=0 :=\n      (carry_congr_upto (Q t) R (W t) (heq t) (W t)\n        (Nat.le_refl _)).symm.trans ((hactual t).trans hf)\n    have hrflat : carry R (2*(B t).length+m t)=0 := by\n      simpa only [ht] using hr0\n    have hlose : 2*(B t).length+m t-\n        2*(Charge.step (c t) (B t)).2.length<2 := by\n      change W (t+1)-2*(B (t+1)).length<2 at hloss\n      rw [hW1] at hloss\n      simpa only [ht,hstep t] using hloss\n    have hgc :\n        (Charge.normalize (Charge.step (c t) (B t)).2.reverse\n          (if (Charge.step (c t) (B t)).1<9 then 0 else 1)).2=1 := by\n      rw [hstep t]\n      exact hg1\n    have hc:=first_flat_stock_exhaustion_then_growth (B t) (c t) (m t)\n      (hphase t) hm hAR hrflat hlose hgc\n    simp only [ht] at hc\n    obtain ⟨_,_,hcenters⟩:=hc\n    have he1 : ∀ i,i<W t→Q (t+1) i=nextColumns R (W t) i := by\n      intro i hi\n      rw [hQnext t]\n      exact originalFiniteStockSameColumns (W t) (Q t) R (hAd t).1\n        (heq t) i (by rw [hnextWidth t,hW1]; exact hi)\n    have hA1 : Admissible (W t) (Q (t+1)) := by\n      simpa only [hW1] using hAd (t+1)\n    have hNW1 : nextWidth (Q (t+1)) (W t)=W t+1 := by\n      simpa only [hW1,show t+1+1=t+2 by omega,hW2] using hnextWidth (t+1)\n    have he2 : ∀ i,i<W t+1→\n        Q (t+2) i=nextColumns (nextColumns R (W t)) (W t) i := by\n      intro i hi\n      rw [show t+2=(t+1)+1 by omega,hQnext (t+1),hW1]\n      exact originalFiniteStockSameColumns (W t) (Q (t+1))\n        (nextColumns R (W t)) hA1.1 he1 i (by rw [hNW1]; exact hi)\n    have hi : (B t).length+1<W t+1 := by omega\n    rcases hcenters with ⟨hm2,hcases⟩ | ⟨hm3,hcases⟩\n    · refine Or.inl ⟨hm2,?_⟩\n      rcases hcases with ⟨_,h8⟩ | ⟨_,h10⟩\n      · exact Or.inl ((he2 _ hi).trans h8)\n      · exact Or.inr ((he2 _ hi).trans h10)\n    · refine Or.inr ⟨hm3,?_⟩\n      rcases hcases with ⟨_,h7,_⟩ | ⟨_,h11,_⟩\n      · exact Or.inl ((he2 _ hi).trans h7)\n      · exact Or.inr ((he2 _ hi).trans h11)\n\n  obtain ⟨T,hT,_,hbefore,_,hsmall⟩:=\n    alternating_first_reserve_failure B c m0 hphase0 hstep hm0 hAd0 halt\n  change ∀ s,s<T→reserveDemand B g s≤m0 at hbefore\n  change m T=0 ∨ m T=1 at hsmall\n  cases T with\n  | zero => omega\n  | succ t =>\n    have hmPre : 2≤m t := by\n      have hb:=hbefore t (by omega)\n      have hbudget : 2*(B t).length+2≤W t := by\n        dsimp only [reserveDemand] at hb\n        dsimp only [W,W0]\n        omega\n      dsimp only [m]\n      omega\n    have hmSmall : m (t+1)<2 := by rcases hsmall with h|h <;> omega\n    have hbit : g t=0 ∨ g t=1 := by have h:=halt t; omega\n    rcases hbit with hf|hg\n    · have ht:=htotal t\n      have ht2:=htotal (t+2)\n      have hw2:=hWpair t\n      rcases hflatCenters t hmPre hf hmSmall with\n        ⟨hm2,hcenter⟩ | ⟨hm3,hcenter⟩\n      · have hi : (B t).length+1<W (t+2) := by omega\n        have hlo : (B (t+2)).length≤(B t).length+1 := by omega\n        have hhi : (B t).length+1<(B (t+2)).length+m (t+2) := by omega\n        have hnom : Q (t+2) ((B t).length+1)=c (t+2) :=\n          (heq (t+2) _ hi).trans\n            (originalStockMirrorMiddle (B (t+2)) (c (t+2)) (m (t+2))\n              ((B t).length+1) hlo hhi)\n        rcases hcenter with hc8|hc10 <;>\n          rcases hphase (t+2) with hc6|hc12 <;> omega\n      · have hz : m (t+2)=0 := by\n          by_cases hz : m (t+2)=0\n          · exact hz\n          · have hi : (B t).length+1<W (t+2) := by omega\n            have hlo : (B (t+2)).length≤(B t).length+1 := by omega\n            have hhi : (B t).length+1<(B (t+2)).length+m (t+2) := by omega\n            have hnom : Q (t+2) ((B t).length+1)=c (t+2) :=\n              (heq (t+2) _ hi).trans\n                (originalStockMirrorMiddle (B (t+2)) (c (t+2)) (m (t+2))\n                  ((B t).length+1) hlo hhi)\n            rcases hcenter with hc7|hc11 <;>\n              rcases hphase (t+2) with hc6|hc12 <;> omega\n        have hlen : (B (t+2)).length=(B t).length+2 := by omega\n        have hlast : (B (t+2)).getD ((B (t+2)).length-1) 0=\n            Q (t+2) ((B t).length+1) := by\n          have h:=(hleft (t+2) ((B t).length+1) (by omega)).symm\n          simpa only [show (B (t+2)).length-1=(B t).length+1 by omega] using h\n        have hguard : LastGuard (c (t+2)) (B (t+2)) := by\n          apply guard_of_last _ _ (by omega)\n          have hlo : 2≤(B (t+2)).getD ((B (t+2)).length-1) 0 := by\n            rw [hlast]\n            rcases hcenter with h|h <;> omega\n          have hhi : (B (t+2)).getD ((B (t+2)).length-1) 0≤16 := by\n            rw [hlast]\n            rcases hcenter with h|h <;> omega\n          rcases hphase (t+2) with hc6|hc12\n          · exact Or.inl ⟨hc6,hlo⟩\n          · exact Or.inr ⟨hc12,hhi⟩\n        exact hzeroImpossible (t+2) (by omega) hz ((htwo t).trans hf) hguard\n    · let n:=t+1\n      have hmOne : m n=1 := by\n        have h0:=htotal t\n        have h1:=htotal (t+1)\n        have hw:=hWnext t\n        have hl:=hlength t\n        change m (t+1)=1\n        omega\n      have hn : 0<n := by dsimp only [n]; omega\n      have hflat : g n=0 := by\n        have h:=halt t\n        dsimp only [n]\n        omega\n      have hgrow : g (n+1)=1 := by have h:=halt n; omega\n      have hguard : LastGuard (c n) (B n):=hprotectedGuard t hmPre hg\n      have hp:=guarded_pair_length B c hstep n (hbounded n)\n        (hcanonical n hn) hguard hflat hgrow\n      have hz : m (n+2)=0 := by\n        have h0:=htotal n\n        have h2:=htotal (n+2)\n        have hw:=hWpair n\n        omega\n      have hmMiddle : m (n+1)=1 := by\n        have h0:=htotal n\n        have h1:=htotal (n+1)\n        have h2:=htotal (n+2)\n        have hw1:=hWnext n\n        have hw2:=hWnext (n+1)\n        have hl:=hlength (n+1)\n        rw [show n+1+1=n+2 by omega] at hw2 hl\n        omega\n      have hnextGuard : LastGuard (c (n+2)) (B (n+2)) := by\n        have hz' : m (n+1+1)=0 := by simpa only [show n+1+1=n+2 by omega] using hz\n        simpa only [show n+1+1=n+2 by omega] using\n          hsingleGuard (n+1) hmMiddle hgrow hz'\n      exact hzeroImpossible (n+2) (by omega) hz ((htwo n).trans hflat) hnextGuard\n\n#print axioms alternating_original_one_stock_no_full_shadow\nend NeutralNineCap.AlternatingOneStockShadow\n",
+  "independent_source_readback": {
+    "git_blob_sha": "fd2e152f2691a92f80f236ce93ebac224337e1e1",
+    "bytes": 20015,
+    "sha256": "abdce0aaf5ddf0b64106eebe1605831a84b63adeadcdd6e45a4600448402e527"
+  },
+  "complete_author": {
+    "git_blob_sha": "b86351bda2aa72ee1bc9df5bcee479e4bbc736dd",
+    "bytes": 212016,
+    "sha256": "2dd34456283a79568233b0985fc2e51ff7fcde76e29894cb39872183e7696b0d"
+  },
+  "author_readback_verified": true,
+  "certificate_definition": {
+    "name": "FullOneStockShadow",
+    "kind": "def",
+    "visibility": "public",
+    "start_utf8": 1766,
+    "end_utf8": 2135,
+    "pin": {
+      "git_blob": "ff066b40cc049c748538fc6809008e5d3e4eb916",
+      "bytes": 369,
+      "sha256": "30208227dc2c18eb8f1b48417ab8b4800d7ef977bede59dbf955270f2e541174"
+    },
+    "body": "def FullOneStockShadow (B : Nat→List Nat) (c : Nat→Nat) (m0 : Nat) : Prop :=\n  let g:=fun i=>capClock (c i) (B i)\n  let W0:=2*(B 0).length+m0\n  let q0:=mirrorRow (B 0) (c 0) m0\n  ∀ t,\n    let W:=W0+growthPrefix g t\n    (iterPairs q0 W0 t).1=W ∧ 2*(B t).length≤W ∧\n    (∀ i,i<W→(iterPairs q0 W0 t).2 i=\n      mirrorRow (B t) (c t) (W-2*(B t).length) i)\n\n",
+    "header": "def FullOneStockShadow (B : Nat→List Nat) (c : Nat→Nat) (m0 : Nat) : Prop :="
+  },
+  "public_header": "theorem alternating_original_one_stock_no_full_shadow\n    (B : Nat→List Nat) (c : Nat→Nat) (m0 : Nat)\n    (hphase0 : c 0=6 ∨ c 0=12)\n    (hstep : ∀ t,Charge.step (c t) (B t)=(c (t+1),B (t+1)))\n    (hm0 : 2≤m0)\n    (hAd0 : Admissible (2*(B 0).length+m0)\n      (mirrorRow (B 0) (c 0) m0))\n    (halt : ∀ t,capClock (c t) (B t)+\n      capClock (c (t+1)) (B (t+1))=1) :\n    ¬FullOneStockShadow B c m0 := by",
+  "own_declarations": [
+    {
+      "name": "originalShadowTrimSuffix",
+      "kind": "macro",
+      "visibility": "public",
+      "start_utf8": 1088,
+      "end_utf8": 1283,
+      "pin": {
+        "git_blob": "1a1460b162599e47645d76b1b613f60db86f35f7",
+        "bytes": 195,
+        "sha256": "8632d58d329b1dd0497ab056c9c58898d6cbba6515033ed43ede137a861375cf"
+      },
+      "body": "macro \"originalShadowTrimSuffix\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.trim_suffix))\n",
+      "header": "macro \"originalShadowTrimSuffix\" : term =>"
+    },
+    {
+      "name": "originalShadowTrimIdempotent",
+      "kind": "macro",
+      "visibility": "public",
+      "start_utf8": 1283,
+      "end_utf8": 1488,
+      "pin": {
+        "git_blob": "fcd7e9e42fa869e49173700a34d7f6f820fceb7a",
+        "bytes": 205,
+        "sha256": "0733cae7e69d9bf8f058209300e1a4af640ea4ede6319f159dec4ae8e924567c"
+      },
+      "body": "macro \"originalShadowTrimIdempotent\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.ActualGrowingCapTerminal\n    `NeutralNineCap.ActualGrowingCapTerminal.trim_idempotent))\n",
+      "header": "macro \"originalShadowTrimIdempotent\" : term =>"
+    },
+    {
+      "name": "originalShadowSnocLast",
+      "kind": "macro",
+      "visibility": "public",
+      "start_utf8": 1488,
+      "end_utf8": 1766,
+      "pin": {
+        "git_blob": "1e75fa38111ca38eef0efcead21389c262ccc0f2",
+        "bytes": 278,
+        "sha256": "1b9b68cec66937cc3c90fd2ddc3e92845a3de7349b40a240b5e91447ef40332d"
+      },
+      "body": "macro \"originalShadowSnocLast\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.AlternatingOneStockReserve\n    `NeutralNineCap.AlternatingOneStockReserve.snoc_last_getD))\n\n/-- The complete proposed shadow; no resetting-cell lower bound occurs. -/\n",
+      "header": "macro \"originalShadowSnocLast\" : term =>"
+    },
+    {
+      "name": "FullOneStockShadow",
+      "kind": "def",
+      "visibility": "public",
+      "start_utf8": 1766,
+      "end_utf8": 2135,
+      "pin": {
+        "git_blob": "ff066b40cc049c748538fc6809008e5d3e4eb916",
+        "bytes": 369,
+        "sha256": "30208227dc2c18eb8f1b48417ab8b4800d7ef977bede59dbf955270f2e541174"
+      },
+      "body": "def FullOneStockShadow (B : Nat→List Nat) (c : Nat→Nat) (m0 : Nat) : Prop :=\n  let g:=fun i=>capClock (c i) (B i)\n  let W0:=2*(B 0).length+m0\n  let q0:=mirrorRow (B 0) (c 0) m0\n  ∀ t,\n    let W:=W0+growthPrefix g t\n    (iterPairs q0 W0 t).1=W ∧ 2*(B t).length≤W ∧\n    (∀ i,i<W→(iterPairs q0 W0 t).2 i=\n      mirrorRow (B t) (c t) (W-2*(B t).length) i)\n\n",
+      "header": "def FullOneStockShadow (B : Nat→List Nat) (c : Nat→Nat) (m0 : Nat) : Prop :="
+    },
+    {
+      "name": "LastGuard",
+      "kind": "def",
+      "visibility": "private",
+      "start_utf8": 2135,
+      "end_utf8": 2285,
+      "pin": {
+        "git_blob": "49d22c0fc5bd178dfcc03e1ca09c4cd4c901a8dc",
+        "bytes": 150,
+        "sha256": "35c672670658fcd77e3e0875aead6830a53390be742c59f3bad357c4bfb1faac"
+      },
+      "body": "private def LastGuard (c : Nat) (B : List Nat) : Prop :=\n  ∃ xs : List Nat, ∃ b : Nat, B=xs++[b] ∧\n    ((c=6 ∧ 2≤b) ∨ (c=12 ∧ b≤16))\n\n",
+      "header": "private def LastGuard (c : Nat) (B : List Nat) : Prop :="
+    },
+    {
+      "name": "guard_of_last",
+      "kind": "theorem",
+      "visibility": "private",
+      "start_utf8": 2285,
+      "end_utf8": 2904,
+      "pin": {
+        "git_blob": "e52d20bc5791bc8d995064a330946e8815b5e15c",
+        "bytes": 619,
+        "sha256": "ba3cd79753563f6813e9517912b65d80a10739ded018a72e6173392672b218b8"
+      },
+      "body": "private theorem guard_of_last\n    (c : Nat) (B : List Nat) (hpos : 0<B.length)\n    (h : (c=6 ∧ 2≤B.getD (B.length-1) 0) ∨\n         (c=12 ∧ B.getD (B.length-1) 0≤16)) :\n    LastGuard c B := by\n  have hne : B≠[] := by intro he; rw [he] at hpos; simp at hpos\n  obtain ⟨xs,b,hB⟩:=Agent19.TwoStep.exists_snoc B hne\n  have hlast : B.getD (B.length-1) 0=b := by\n    simpa only [hB] using originalShadowSnocLast xs b\n  exact ⟨xs,b,hB,by simpa only [hlast] using h⟩\n\n/-- Only original normalizer length and the existing trim decomposition\nare used. This bound remains valid with no protected stock cells. -/\n",
+      "header": "private theorem guard_of_last\n    (c : Nat) (B : List Nat) (hpos : 0<B.length)\n    (h : (c=6 ∧ 2≤B.getD (B.length-1) 0) ∨\n         (c=12 ∧ B.getD (B.length-1) 0≤16)) :\n    LastGuard c B := by"
+    },
+    {
+      "name": "step_cap_length",
+      "kind": "theorem",
+      "visibility": "private",
+      "start_utf8": 2904,
+      "end_utf8": 3831,
+      "pin": {
+        "git_blob": "6379476f61f3b4b93067b541ec5907e0a6206850",
+        "bytes": 927,
+        "sha256": "adb7c50fb7986dc1b36fd93654db27d42725968c849811df9268ad5e49c70462"
+      },
+      "body": "private theorem step_cap_length (c : Nat) (B : List Nat) :\n    (Charge.step c B).2.length≤B.length+1 := by\n  let k:=if c<9 then 0 else 1\n  let d:=c-9*k\n  let left:=Charge.normalize B 0\n  let right:=Charge.normalize B.reverse k\n  let u:=c+left.2-10*k\n  let R:=if right.2=1 then 1::right.1.reverse else right.1.reverse++[d]\n  let raw:=List.zipWith Nat.add (left.1++[u]) R\n  have hl : left.1.length=B.length:=Charge.normalize_length B 0\n  have hr : right.1.length=B.length := by\n    simpa only [List.length_reverse] using Charge.normalize_length B.reverse k\n  have hR : R.length=B.length+1 := by\n    dsimp only [R]\n    split <;> simp [hl,hr]\n  have hraw : raw.length=B.length+1 := by\n    simp [raw,hl,hR]\n  obtain ⟨a,ha⟩:=originalShadowTrimSuffix (2*d) raw\n  have hlen:=congrArg List.length ha\n  simp only [List.length_append,List.length_replicate,hraw] at hlen\n  change (Charge.trim (2*d) raw).length≤B.length+1\n  omega\n\n",
+      "header": "private theorem step_cap_length (c : Nat) (B : List Nat) :\n    (Charge.step c B).2.length≤B.length+1 := by"
+    },
+    {
+      "name": "step_cap_canonical",
+      "kind": "theorem",
+      "visibility": "private",
+      "start_utf8": 3831,
+      "end_utf8": 4058,
+      "pin": {
+        "git_blob": "1b5866fecedbdfbdb94810fe27d04a02b80ea147",
+        "bytes": 227,
+        "sha256": "c222dcd05586ba48398215b039ca74fdfe1227febd141812df6a47981755fc01"
+      },
+      "body": "private theorem step_cap_canonical (c : Nat) (B : List Nat) :\n    Charge.trim (Charge.step c B).1 (Charge.step c B).2=\n      (Charge.step c B).2 := by\n  unfold Charge.step\n  dsimp only\n  exact originalShadowTrimIdempotent _ _\n\n",
+      "header": "private theorem step_cap_canonical (c : Nat) (B : List Nat) :\n    Charge.trim (Charge.step c B).1 (Charge.step c B).2=\n      (Charge.step c B).2 := by"
+    },
+    {
+      "name": "guarded_pair_length",
+      "kind": "theorem",
+      "visibility": "private",
+      "start_utf8": 4058,
+      "end_utf8": 6376,
+      "pin": {
+        "git_blob": "65d2ff89c2888f547d2cc1e349f4ccfd6712ab85",
+        "bytes": 2318,
+        "sha256": "9b5a1d6e08cbc8a2b8c9be22013f11b8a65d5bc4b38ca002ca95588f13ea8c10"
+      },
+      "body": "private theorem guarded_pair_length\n    (B : Nat→List Nat) (c : Nat→Nat)\n    (hstep : ∀ t,Charge.step (c t) (B t)=(c (t+1),B (t+1)))\n    (t : Nat) (hB : ∀ x∈B t,x≤18)\n    (hcanonical : Charge.trim (c t) (B t)=B t)\n    (hguard : LastGuard (c t) (B t))\n    (hflat : capClock (c t) (B t)=0)\n    (hgrow : capClock (c (t+1)) (B (t+1))=1) :\n    (B t).length+1≤(B (t+2)).length := by\n  obtain ⟨xs,b,hBsnoc,hcases⟩:=hguard\n  rcases hcases with ⟨hc6,hb2⟩ | ⟨hc12,hb16⟩\n  · have hs1 : Charge.step 6 (B t)=(c (t+1),B (t+1)) := by\n      simpa only [hc6] using hstep t\n    have hcNext : c (t+1)=12 := by\n      have h:=congrArg Prod.fst hs1\n      change 12=c (t+1) at h\n      exact h.symm\n    have hs2 : Charge.step 12 (B (t+1))=(c (t+2),B (t+2)) := by\n      simpa only [hcNext,show t+1+1=t+2 by omega] using hstep (t+1)\n    have hf : (Charge.normalize (B t).reverse 0).2=0 := by\n      simpa [capClock,hc6] using hflat\n    have hg : (Charge.normalize (Charge.step 6 (B t)).2.reverse 1).2=1 := by\n      rw [hs1]\n      simpa [capClock,hcNext] using hgrow\n    have hcan : Charge.trim 6 (B t)=B t := by\n      simpa only [hc6] using hcanonical\n    have hp:=canonical_six_flat_growing_pair_length (B t) hB\n      hcan ⟨xs,b,hBsnoc,hb2⟩ hf hg\n    rw [hs1,hs2] at hp\n    exact hp\n  · have hs1 : Charge.step 12 (B t)=(c (t+1),B (t+1)) := by\n      simpa only [hc12] using hstep t\n    have hcNext : c (t+1)=6 := by\n      have h:=congrArg Prod.fst hs1\n      change 6=c (t+1) at h\n      exact h.symm\n    have hs2 : Charge.step 6 (B (t+1))=(c (t+2),B (t+2)) := by\n      simpa only [hcNext,show t+1+1=t+2 by omega] using hstep (t+1)\n    have hf : (Charge.normalize (B t).reverse 1).2=0 := by\n      simpa [capClock,hc12] using hflat\n    have hg : (Charge.normalize (Charge.step 12 (B t)).2.reverse 0).2=1 := by\n      rw [hs1]\n      simpa [capClock,hcNext] using hgrow\n    have hcan : Charge.trim 12 (B t)=B t := by\n      simpa only [hc12] using hcanonical\n    have hp:=canonical_twelve_flat_growing_pair_length (B t) hB\n      hcan ⟨xs,b,hBsnoc,hb16⟩ hf hg\n    rw [hs1,hs2] at hp\n    exact hp\n\n/-- No all-time certificate of matching original widths and complete\nmirrored rows exists, even if its computed stock is allowed zero or one.\nThe initial row is supplied as admissible; no actual196 entry is asserted. -/\n",
+      "header": "private theorem guarded_pair_length\n    (B : Nat→List Nat) (c : Nat→Nat)\n    (hstep : ∀ t,Charge.step (c t) (B t)=(c (t+1),B (t+1)))\n    (t : Nat) (hB : ∀ x∈B t,x≤18)\n    (hcanonical : Charge.trim (c t) (B t)=B t)\n    (hguard : LastGuard (c t) (B t))\n    (hflat : capClock (c t) (B t)=0)\n    (hgrow : capClock (c (t+1)) (B (t+1))=1) :\n    (B t).length+1≤(B (t+2)).length := by"
+    },
+    {
+      "name": "alternating_original_one_stock_no_full_shadow",
+      "kind": "theorem",
+      "visibility": "public",
+      "start_utf8": 6376,
+      "end_utf8": 19910,
+      "pin": {
+        "git_blob": "3a8facace5b5a9eac6bb9c3167fa54d05153a25b",
+        "bytes": 13534,
+        "sha256": "4e8a966774a5b2edb4cd0c3171ac45d24c3ca444ff049c97ba463bd0bd4639d2"
+      },
+      "body": "theorem alternating_original_one_stock_no_full_shadow\n    (B : Nat→List Nat) (c : Nat→Nat) (m0 : Nat)\n    (hphase0 : c 0=6 ∨ c 0=12)\n    (hstep : ∀ t,Charge.step (c t) (B t)=(c (t+1),B (t+1)))\n    (hm0 : 2≤m0)\n    (hAd0 : Admissible (2*(B 0).length+m0)\n      (mirrorRow (B 0) (c 0) m0))\n    (halt : ∀ t,capClock (c t) (B t)+\n      capClock (c (t+1)) (B (t+1))=1) :\n    ¬FullOneStockShadow B c m0 := by\n  intro hshadow\n  let g:=fun i=>capClock (c i) (B i)\n  let W0:=2*(B 0).length+m0\n  let q0:=mirrorRow (B 0) (c 0) m0\n  let W:=fun t=>W0+growthPrefix g t\n  let Q:=fun t=>(iterPairs q0 W0 t).2\n  let m:=fun t=>W t-2*(B t).length\n  change ∀ t,(iterPairs q0 W0 t).1=W t ∧ 2*(B t).length≤W t ∧\n    (∀ i,i<W t→Q t i=mirrorRow (B t) (c t) (m t) i) at hshadow\n  change ∀ t,g t+g (t+1)=1 at halt\n  have hwidth (t : Nat) : (iterPairs q0 W0 t).1=W t:=(hshadow t).1\n  have hfit (t : Nat) : 2*(B t).length≤W t:=(hshadow t).2.1\n  have heq (t : Nat) : ∀ i,i<W t→Q t i=mirrorRow (B t) (c t) (m t) i:=\n    (hshadow t).2.2\n  have htotal (t : Nat) : 2*(B t).length+m t=W t := by\n    have h:=hfit t\n    dsimp only [m]\n    omega\n  have hAd (t : Nat) : Admissible (W t) (Q t) := by\n    simpa only [hwidth t] using CarryHistory.iterPairs_admissible q0 W0 t hAd0\n  have hWnext (t : Nat) : W (t+1)=W t+g t := by\n    dsimp only [W]\n    rw [growthPrefix]\n    omega\n  have hQnext (t : Nat) : Q (t+1)=nextColumns (Q t) (W t) := by\n    change nextColumns (Q t) (iterPairs q0 W0 t).1=nextColumns (Q t) (W t)\n    rw [hwidth t]\n  have hnextWidth (t : Nat) : nextWidth (Q t) (W t)=W (t+1) := by\n    have h:=hwidth (t+1)\n    change nextWidth (Q t) (iterPairs q0 W0 t).1=W (t+1) at h\n    simpa only [hwidth t] using h\n  have hactual (t : Nat) : carry (Q t) (W t)=g t := by\n    have hb:=carry_bounded (Q t) (W t) (hAd t).2.2.1 (W t) (Nat.le_refl _)\n    have hw:=hnextWidth t\n    have hn:=hWnext t\n    by_cases hz : carry (Q t) (W t)=0\n    · simp only [nextWidth,hz,ite_true] at hw\n      omega\n    · simp only [nextWidth,hz,ite_false] at hw\n      omega\n  have hphase (t : Nat) : c t=6 ∨ c t=12 := by\n    induction t with\n    | zero => exact hphase0\n    | succ t ih =>\n      have h:=congrArg Prod.fst (hstep t)\n      rcases ih with hc|hc\n      · rw [hc] at h\n        change 12=c (t+1) at h\n        exact Or.inr h.symm\n      · rw [hc] at h\n        change 6=c (t+1) at h\n        exact Or.inl h.symm\n  have hcanonical (t : Nat) (ht : 0<t) :\n      Charge.trim (c t) (B t)=B t := by\n    cases t with\n    | zero => omega\n    | succ t => simpa only [hstep t] using step_cap_canonical (c t) (B t)\n  have hlength (t : Nat) : (B (t+1)).length≤(B t).length+1 := by\n    simpa only [hstep t] using step_cap_length (c t) (B t)\n  have hleft (t i : Nat) (hi : i<(B t).length) :\n      Q t i=(B t).getD i 0 := by\n    have hf:=hfit t\n    exact (heq t i (by omega)).trans\n      (originalProtectedMirrorLeft (B t) (c t) (m t) i hi)\n  have hprefix (t : Nat) : rowSlice (Q t) 0 (B t).length=B t := by\n    apply originalProtectedSliceEq\n    intro i hi\n    simpa only [Nat.zero_add] using hleft t i hi\n  have hbounded (t : Nat) : ∀ x∈B t,x≤18 := by\n    intro x hx\n    obtain ⟨i,hi,hx⟩:=List.mem_iff_getElem.mp hx\n    have hf:=hfit t\n    have hv:=(hAd t).2.2.1 i (by omega)\n    rw [hleft t i hi] at hv\n    have hv' : (B t)[i]'hi≤18 := by\n      simpa only [List.getD_eq_getElem?_getD,\n        List.getElem?_eq_getElem hi] using hv\n    rw [hx] at hv'\n    exact hv'\n  have hWpair (t : Nat) : W (t+2)=W t+1 := by\n    have h1:=hWnext t\n    have h2:=hWnext (t+1)\n    have h:=halt t\n    rw [show t+1+1=t+2 by omega] at h2\n    omega\n  have htwo (t : Nat) : g (t+2)=g t := by\n    have h1:=halt t\n    have h2:=halt (t+1)\n    rw [show t+1+1=t+2 by omega] at h2\n    omega\n  have hzeroImpossible (t : Nat) (ht : 0<t) (hz : m t=0)\n      (hf : g t=0) (hg : LastGuard (c t) (B t)) : False := by\n    have hn : g (t+1)=1 := by have h:=halt t; omega\n    have hp:=guarded_pair_length B c hstep t (hbounded t)\n      (hcanonical t ht) hg hf hn\n    have hw:=hWpair t\n    have h0:=htotal t\n    have h2:=hfit (t+2)\n    omega\n\n  have hprotectedGuard (t : Nat) (hm : 2≤m t) (hg : g t=1) :\n      LastGuard (c (t+1)) (B (t+1)) := by\n    have ht:=htotal t\n    have hk : (B t).length+1<W t := by omega\n    have hfirst : Q t (B t).length=c t :=\n      (heq t (B t).length (by omega)).trans\n        (originalStockMirrorMiddle (B t) (c t) (m t) (B t).length\n          (Nat.le_refl _) (by omega))\n    have hsecond : Q t ((B t).length+1)=c t :=\n      (heq t ((B t).length+1) hk).trans\n        (originalStockMirrorMiddle (B t) (c t) (m t) ((B t).length+1)\n          (by omega) (by omega))\n    have hh:=actual_growing_cap_terminal_bounds (W t) (Q t) (hAd t)\n      (B t).length (c t) hk (hphase t) hfirst hsecond ((hactual t).trans hg)\n    simp only [hprefix t,hstep t] at hh\n    obtain ⟨_,_,hpos,_,_,_,_,hcases⟩:=hh\n    apply guard_of_last (c (t+1)) (B (t+1)) hpos\n    rcases hcases with ⟨_,hc,hlo,_⟩ | ⟨_,hc,_,hhi⟩\n    · exact Or.inl ⟨hc,hlo⟩\n    · exact Or.inr ⟨hc,hhi⟩\n\n  have hsingleGuard (t : Nat) (hm : m t=1) (hg : g t=1)\n      (hz : m (t+1)=0) :\n      LastGuard (c (t+1)) (B (t+1)) := by\n    have ht:=htotal t\n    have hn:=htotal (t+1)\n    have hw:=hWnext t\n    have hlen : (B (t+1)).length=(B t).length+1 := by omega\n    have hk : (B t).length<W t := by omega\n    have hcell : Q t (B t).length=c t :=\n      (heq t (B t).length hk).trans\n        (originalStockMirrorMiddle (B t) (c t) (m t) (B t).length\n          (Nat.le_refl _) (by omega))\n    have hlast : (B (t+1)).getD ((B (t+1)).length-1) 0=\n        nextColumns (Q t) (W t) (B t).length := by\n      have he:=(hleft (t+1) (B t).length (by omega)).symm\n      rw [hQnext t] at he\n      simpa only [show (B (t+1)).length-1=(B t).length by omega] using he\n    apply guard_of_last (c (t+1)) (B (t+1)) (by omega)\n    rcases hphase t with hc6|hc12\n    · have hb:=growing_bulk_suffix_terminal_bounds (W t) (Q t) (hAd t)\n        ((hactual t).trans hg) 6 6 (Or.inr ⟨rfl,rfl⟩)\n        (B t).length (B t).length (Nat.le_refl _) hk\n        (hcell.trans hc6) (by intro i hi hi'; omega)\n      have hcNext : c (t+1)=12 := by\n        have he:=congrArg Prod.fst (hstep t)\n        rw [hc6] at he\n        change 12=c (t+1) at he\n        exact he.symm\n      exact Or.inr ⟨hcNext,by rw [hlast]; exact hb.2⟩\n    · have hb:=growing_bulk_suffix_terminal_bounds (W t) (Q t) (hAd t)\n        ((hactual t).trans hg) 12 3 (Or.inl ⟨rfl,rfl⟩)\n        (B t).length (B t).length (Nat.le_refl _) hk\n        (hcell.trans hc12) (by intro i hi hi'; omega)\n      have hcNext : c (t+1)=6 := by\n        have he:=congrArg Prod.fst (hstep t)\n        rw [hc12] at he\n        change 6=c (t+1) at he\n        exact he.symm\n      exact Or.inl ⟨hcNext,by rw [hlast]; exact hb.1⟩\n\n  have hflatCenters (t : Nat) (hm : 2≤m t) (hf : g t=0)\n      (hloss : m (t+1)<2) :\n      (m t=2 ∧ (Q (t+2) ((B t).length+1)=8 ∨\n                 Q (t+2) ((B t).length+1)=10)) ∨\n      (m t=3 ∧ (Q (t+2) ((B t).length+1)=7 ∨\n                 Q (t+2) ((B t).length+1)=11)) := by\n    let R:=mirrorRow (B t) (c t) (m t)\n    have ht:=htotal t\n    have hAR : Admissible (2*(B t).length+m t) R := by\n      simpa only [ht] using\n        NormalizationBridge.admissible_congr (W t) (Q t) R (hAd t) (heq t)\n    have hW1 : W (t+1)=W t := by\n      have h:=hWnext t\n      omega\n    have hW2 : W (t+2)=W t+1:=hWpair t\n    have hg1 : g (t+1)=1 := by have h:=halt t; omega\n    have hr0 : carry R (W t)=0 :=\n      (carry_congr_upto (Q t) R (W t) (heq t) (W t)\n        (Nat.le_refl _)).symm.trans ((hactual t).trans hf)\n    have hrflat : carry R (2*(B t).length+m t)=0 := by\n      simpa only [ht] using hr0\n    have hlose : 2*(B t).length+m t-\n        2*(Charge.step (c t) (B t)).2.length<2 := by\n      change W (t+1)-2*(B (t+1)).length<2 at hloss\n      rw [hW1] at hloss\n      simpa only [ht,hstep t] using hloss\n    have hgc :\n        (Charge.normalize (Charge.step (c t) (B t)).2.reverse\n          (if (Charge.step (c t) (B t)).1<9 then 0 else 1)).2=1 := by\n      rw [hstep t]\n      exact hg1\n    have hc:=first_flat_stock_exhaustion_then_growth (B t) (c t) (m t)\n      (hphase t) hm hAR hrflat hlose hgc\n    simp only [ht] at hc\n    obtain ⟨_,_,hcenters⟩:=hc\n    have he1 : ∀ i,i<W t→Q (t+1) i=nextColumns R (W t) i := by\n      intro i hi\n      rw [hQnext t]\n      exact originalFiniteStockSameColumns (W t) (Q t) R (hAd t).1\n        (heq t) i (by rw [hnextWidth t,hW1]; exact hi)\n    have hA1 : Admissible (W t) (Q (t+1)) := by\n      simpa only [hW1] using hAd (t+1)\n    have hNW1 : nextWidth (Q (t+1)) (W t)=W t+1 := by\n      simpa only [hW1,show t+1+1=t+2 by omega,hW2] using hnextWidth (t+1)\n    have he2 : ∀ i,i<W t+1→\n        Q (t+2) i=nextColumns (nextColumns R (W t)) (W t) i := by\n      intro i hi\n      rw [show t+2=(t+1)+1 by omega,hQnext (t+1),hW1]\n      exact originalFiniteStockSameColumns (W t) (Q (t+1))\n        (nextColumns R (W t)) hA1.1 he1 i (by rw [hNW1]; exact hi)\n    have hi : (B t).length+1<W t+1 := by omega\n    rcases hcenters with ⟨hm2,hcases⟩ | ⟨hm3,hcases⟩\n    · refine Or.inl ⟨hm2,?_⟩\n      rcases hcases with ⟨_,h8⟩ | ⟨_,h10⟩\n      · exact Or.inl ((he2 _ hi).trans h8)\n      · exact Or.inr ((he2 _ hi).trans h10)\n    · refine Or.inr ⟨hm3,?_⟩\n      rcases hcases with ⟨_,h7,_⟩ | ⟨_,h11,_⟩\n      · exact Or.inl ((he2 _ hi).trans h7)\n      · exact Or.inr ((he2 _ hi).trans h11)\n\n  obtain ⟨T,hT,_,hbefore,_,hsmall⟩:=\n    alternating_first_reserve_failure B c m0 hphase0 hstep hm0 hAd0 halt\n  change ∀ s,s<T→reserveDemand B g s≤m0 at hbefore\n  change m T=0 ∨ m T=1 at hsmall\n  cases T with\n  | zero => omega\n  | succ t =>\n    have hmPre : 2≤m t := by\n      have hb:=hbefore t (by omega)\n      have hbudget : 2*(B t).length+2≤W t := by\n        dsimp only [reserveDemand] at hb\n        dsimp only [W,W0]\n        omega\n      dsimp only [m]\n      omega\n    have hmSmall : m (t+1)<2 := by rcases hsmall with h|h <;> omega\n    have hbit : g t=0 ∨ g t=1 := by have h:=halt t; omega\n    rcases hbit with hf|hg\n    · have ht:=htotal t\n      have ht2:=htotal (t+2)\n      have hw2:=hWpair t\n      rcases hflatCenters t hmPre hf hmSmall with\n        ⟨hm2,hcenter⟩ | ⟨hm3,hcenter⟩\n      · have hi : (B t).length+1<W (t+2) := by omega\n        have hlo : (B (t+2)).length≤(B t).length+1 := by omega\n        have hhi : (B t).length+1<(B (t+2)).length+m (t+2) := by omega\n        have hnom : Q (t+2) ((B t).length+1)=c (t+2) :=\n          (heq (t+2) _ hi).trans\n            (originalStockMirrorMiddle (B (t+2)) (c (t+2)) (m (t+2))\n              ((B t).length+1) hlo hhi)\n        rcases hcenter with hc8|hc10 <;>\n          rcases hphase (t+2) with hc6|hc12 <;> omega\n      · have hz : m (t+2)=0 := by\n          by_cases hz : m (t+2)=0\n          · exact hz\n          · have hi : (B t).length+1<W (t+2) := by omega\n            have hlo : (B (t+2)).length≤(B t).length+1 := by omega\n            have hhi : (B t).length+1<(B (t+2)).length+m (t+2) := by omega\n            have hnom : Q (t+2) ((B t).length+1)=c (t+2) :=\n              (heq (t+2) _ hi).trans\n                (originalStockMirrorMiddle (B (t+2)) (c (t+2)) (m (t+2))\n                  ((B t).length+1) hlo hhi)\n            rcases hcenter with hc7|hc11 <;>\n              rcases hphase (t+2) with hc6|hc12 <;> omega\n        have hlen : (B (t+2)).length=(B t).length+2 := by omega\n        have hlast : (B (t+2)).getD ((B (t+2)).length-1) 0=\n            Q (t+2) ((B t).length+1) := by\n          have h:=(hleft (t+2) ((B t).length+1) (by omega)).symm\n          simpa only [show (B (t+2)).length-1=(B t).length+1 by omega] using h\n        have hguard : LastGuard (c (t+2)) (B (t+2)) := by\n          apply guard_of_last _ _ (by omega)\n          have hlo : 2≤(B (t+2)).getD ((B (t+2)).length-1) 0 := by\n            rw [hlast]\n            rcases hcenter with h|h <;> omega\n          have hhi : (B (t+2)).getD ((B (t+2)).length-1) 0≤16 := by\n            rw [hlast]\n            rcases hcenter with h|h <;> omega\n          rcases hphase (t+2) with hc6|hc12\n          · exact Or.inl ⟨hc6,hlo⟩\n          · exact Or.inr ⟨hc12,hhi⟩\n        exact hzeroImpossible (t+2) (by omega) hz ((htwo t).trans hf) hguard\n    · let n:=t+1\n      have hmOne : m n=1 := by\n        have h0:=htotal t\n        have h1:=htotal (t+1)\n        have hw:=hWnext t\n        have hl:=hlength t\n        change m (t+1)=1\n        omega\n      have hn : 0<n := by dsimp only [n]; omega\n      have hflat : g n=0 := by\n        have h:=halt t\n        dsimp only [n]\n        omega\n      have hgrow : g (n+1)=1 := by have h:=halt n; omega\n      have hguard : LastGuard (c n) (B n):=hprotectedGuard t hmPre hg\n      have hp:=guarded_pair_length B c hstep n (hbounded n)\n        (hcanonical n hn) hguard hflat hgrow\n      have hz : m (n+2)=0 := by\n        have h0:=htotal n\n        have h2:=htotal (n+2)\n        have hw:=hWpair n\n        omega\n      have hmMiddle : m (n+1)=1 := by\n        have h0:=htotal n\n        have h1:=htotal (n+1)\n        have h2:=htotal (n+2)\n        have hw1:=hWnext n\n        have hw2:=hWnext (n+1)\n        have hl:=hlength (n+1)\n        rw [show n+1+1=n+2 by omega] at hw2 hl\n        omega\n      have hnextGuard : LastGuard (c (n+2)) (B (n+2)) := by\n        have hz' : m (n+1+1)=0 := by simpa only [show n+1+1=n+2 by omega] using hz\n        simpa only [show n+1+1=n+2 by omega] using\n          hsingleGuard (n+1) hmMiddle hgrow hz'\n      exact hzeroImpossible (n+2) (by omega) hz ((htwo n).trans hflat) hnextGuard\n\n",
+      "header": "theorem alternating_original_one_stock_no_full_shadow\n    (B : Nat→List Nat) (c : Nat→Nat) (m0 : Nat)\n    (hphase0 : c 0=6 ∨ c 0=12)\n    (hstep : ∀ t,Charge.step (c t) (B t)=(c (t+1),B (t+1)))\n    (hm0 : 2≤m0)\n    (hAd0 : Admissible (2*(B 0).length+m0)\n      (mirrorRow (B 0) (c 0) m0))\n    (halt : ∀ t,capClock (c t) (B t)+\n      capClock (c (t+1)) (B (t+1))=1) :\n    ¬FullOneStockShadow B c m0 := by"
+    }
+  ],
+  "independent_declaration_pins": [
+    {
+      "name": "FullOneStockShadow",
+      "pin": {
+        "git_blob": "ff066b40cc049c748538fc6809008e5d3e4eb916",
+        "bytes": 369,
+        "sha256": "30208227dc2c18eb8f1b48417ab8b4800d7ef977bede59dbf955270f2e541174"
+      }
+    },
+    {
+      "name": "LastGuard",
+      "pin": {
+        "git_blob": "49d22c0fc5bd178dfcc03e1ca09c4cd4c901a8dc",
+        "bytes": 150,
+        "sha256": "35c672670658fcd77e3e0875aead6830a53390be742c59f3bad357c4bfb1faac"
+      }
+    },
+    {
+      "name": "guard_of_last",
+      "pin": {
+        "git_blob": "0567aca9b4bf4279f4f34069cc03ac42c932272b",
+        "bytes": 478,
+        "sha256": "4ea92ea80ced4881d3bc62e68b62434c85a26bb321d0989bf54676e7302a83a4"
+      }
+    },
+    {
+      "name": "step_cap_length",
+      "pin": {
+        "git_blob": "6379476f61f3b4b93067b541ec5907e0a6206850",
+        "bytes": 927,
+        "sha256": "adb7c50fb7986dc1b36fd93654db27d42725968c849811df9268ad5e49c70462"
+      }
+    },
+    {
+      "name": "step_cap_canonical",
+      "pin": {
+        "git_blob": "1b5866fecedbdfbdb94810fe27d04a02b80ea147",
+        "bytes": 227,
+        "sha256": "c222dcd05586ba48398215b039ca74fdfe1227febd141812df6a47981755fc01"
+      }
+    },
+    {
+      "name": "guarded_pair_length",
+      "pin": {
+        "git_blob": "b67b3ae0d876aa5497245017cc1d3512751ac851",
+        "bytes": 2098,
+        "sha256": "86e81a5a49ab00675aebc9d274deaa7092abc2f0c13e8747914cffcd9d9658c1"
+      }
+    },
+    {
+      "name": "alternating_original_one_stock_no_full_shadow",
+      "pin": {
+        "git_blob": "3a8facace5b5a9eac6bb9c3167fa54d05153a25b",
+        "bytes": 13534,
+        "sha256": "4e8a966774a5b2edb4cd0c3171ac45d24c3ca444ff049c97ba463bd0bd4639d2"
+      }
+    }
+  ],
+  "direct_import_bindings": [
+    {
+      "module": "FiniteOneStockRealization",
+      "pin": {
+        "git_blob": "c57c8a60eddd9f3561199ad1dc583ec58d780e40",
+        "bytes": 10486,
+        "sha256": "21a9eb3519b64cab674c2a969b1e5ec44bc04b15053f0f92467a37d91c2cdc64"
+      },
+      "imports": [
+        "import P196.NeutralNineCap.OneStockReserve",
+        "import P196.NeutralNineCap.AlternatingOneStockReserve",
+        "import Lean.PrivateName"
+      ]
+    },
+    {
+      "module": "FirstFlatStockExhaustion",
+      "pin": {
+        "git_blob": "d30e70b7c808efbd713423f9451f85f5400e10e6",
+        "bytes": 9890,
+        "sha256": "a00aae61610fca281758f3060c761bade0766473e60e034b1df226309941735a"
+      },
+      "imports": [
+        "import P196.NeutralNineCap.FlatStockExhaustionCenter",
+        "import P196.NeutralNineCap.UnboundedTrimActualRows",
+        "import P196.Drafts.ResidualFive.BoundaryRawTrimBridges.TrimBridge",
+        "import Lean.PrivateName"
+      ]
+    },
+    {
+      "module": "OneStockReserve",
+      "pin": {
+        "git_blob": "c51f35c141ff34231a8d69ed0604c01fc220f68f",
+        "bytes": 9860,
+        "sha256": "8b1caa9914c5d887b29175e4c81b29cec8d956df5a1c5897f36574883219ebe6"
+      },
+      "imports": [
+        "import P196.NeutralNineCap.UnboundedTrimActualRows",
+        "import Lean.PrivateName"
+      ]
+    },
+    {
+      "module": "AlternatingOneStockReserve",
+      "pin": {
+        "git_blob": "71b010eed38b05e3a69817a135c891e6cdd591dd",
+        "bytes": 9272,
+        "sha256": "50e009b5015234263766c308f6b7c0d6b352d3fab245d2d3bdaaf2fbc84a7d45"
+      },
+      "imports": [
+        "import P196.NeutralNineCap.CanonicalCapPairGrowth",
+        "import P196.NeutralNineCap.ActualGrowingCapTerminal",
+        "import P196.NeutralNineCap.OneStockPairDeficit",
+        "import Lean.PrivateName"
+      ]
+    },
+    {
+      "module": "ActualGrowingCapTerminal",
+      "pin": {
+        "git_blob": "3467cb11aeb8ab1b093e47331026d2c40ce1e760",
+        "bytes": 7816,
+        "sha256": "69dd1647b27bff51301a871c52c1a111906c3854c508b1fbc607b9af4a68502f"
+      },
+      "imports": [
+        "import P196.NeutralNineCap.UnboundedTrimActualRows",
+        "import P196.NeutralNineCap.GrowingBulkSuffixTerminal",
+        "import Lean.PrivateName"
+      ]
+    },
+    {
+      "module": "CanonicalCapPairGrowth",
+      "pin": {
+        "git_blob": "669fff2817cdc682af17699a4ef1315c4ab7772d",
+        "bytes": 14561,
+        "sha256": "616f4be11fb5d7b6ca29aaf3cd2b475c8353b9bdda39c44e69f8ae740be0193e"
+      },
+      "imports": [
+        "import P196.Core.OuterCharge",
+        "import P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge",
+        "import P196.Drafts.ResidualFive.BoundaryRawTrimBridges.TrimBridge"
+      ]
+    },
+    {
+      "module": "GrowingBulkSuffixTerminal",
+      "pin": {
+        "git_blob": "d1c99b400945145b692b39298fee8c1d12c53715",
+        "bytes": 7056,
+        "sha256": "d26e1aaef459ef0924d10d7327ee76c091ebe38b4ca18e4b7b9da41d4ccb7802"
+      },
+      "imports": [
+        "import P196.Foundations.LychrelDigitSums"
+      ]
+    },
+    {
+      "module": "UnboundedTrimActualRows",
+      "pin": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "imports": [
+        "import P196.NeutralNineCap.ActualLocalResetCap",
+        "import P196.NeutralNineCap.LocalResetAbsorptionFamily",
+        "import P196.NeutralNineCap.AlternatingOverflowJointRank"
+      ]
+    }
+  ],
+  "supplier_sources": [
+    {
+      "id": "finite_prefix",
+      "module": "P196.NeutralNineCap.FiniteOneStockRealization",
+      "pin": {
+        "git_blob": "c57c8a60eddd9f3561199ad1dc583ec58d780e40",
+        "bytes": 10486,
+        "sha256": "21a9eb3519b64cab674c2a969b1e5ec44bc04b15053f0f92467a37d91c2cdc64"
+      },
+      "authority": {
+        "git_blob": "f0f112d1076020cf25f6a3373e7e6def1d6144c1",
+        "bytes": 148210,
+        "sha256": "4ce32a61610770f421de4629cfa68b43c1dc4b95463c5bbafea93054a3f98c51"
+      }
+    },
+    {
+      "id": "first_flat",
+      "module": "P196.NeutralNineCap.FirstFlatStockExhaustion",
+      "pin": {
+        "git_blob": "d30e70b7c808efbd713423f9451f85f5400e10e6",
+        "bytes": 9890,
+        "sha256": "a00aae61610fca281758f3060c761bade0766473e60e034b1df226309941735a"
+      },
+      "authority": {
+        "git_blob": "fccceeceb192ba65718984d02d1ee0ae615604a2",
+        "bytes": 124479,
+        "sha256": "63d39584644473e9091d14f16b26006a01f6d03df65c41a9742e8b8213f17a50"
+      }
+    },
+    {
+      "id": "reserve",
+      "module": "P196.NeutralNineCap.OneStockReserve",
+      "pin": {
+        "git_blob": "c51f35c141ff34231a8d69ed0604c01fc220f68f",
+        "bytes": 9860,
+        "sha256": "8b1caa9914c5d887b29175e4c81b29cec8d956df5a1c5897f36574883219ebe6"
+      }
+    },
+    {
+      "id": "terminal",
+      "module": "P196.NeutralNineCap.ActualGrowingCapTerminal",
+      "pin": {
+        "git_blob": "3467cb11aeb8ab1b093e47331026d2c40ce1e760",
+        "bytes": 7816,
+        "sha256": "69dd1647b27bff51301a871c52c1a111906c3854c508b1fbc607b9af4a68502f"
+      }
+    },
+    {
+      "id": "pair_growth",
+      "module": "P196.NeutralNineCap.CanonicalCapPairGrowth",
+      "pin": {
+        "git_blob": "669fff2817cdc682af17699a4ef1315c4ab7772d",
+        "bytes": 14561,
+        "sha256": "616f4be11fb5d7b6ca29aaf3cd2b475c8353b9bdda39c44e69f8ae740be0193e"
+      }
+    },
+    {
+      "id": "mirror",
+      "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "pin": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      }
+    },
+    {
+      "id": "core",
+      "module": "P196.Core.OuterCharge",
+      "pin": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      }
+    },
+    {
+      "id": "all_time_protected",
+      "module": "P196.NeutralNineCap.AlternatingOneStockReserve",
+      "pin": {
+        "git_blob": "71b010eed38b05e3a69817a135c891e6cdd591dd",
+        "bytes": 9272,
+        "sha256": "50e009b5015234263766c308f6b7c0d6b352d3fab245d2d3bdaaf2fbc84a7d45"
+      }
+    },
+    {
+      "id": "terminal_residual",
+      "module": "P196.NeutralNineCap.GrowingBulkSuffixTerminal",
+      "pin": {
+        "git_blob": "d1c99b400945145b692b39298fee8c1d12c53715",
+        "bytes": 7056,
+        "sha256": "d26e1aaef459ef0924d10d7327ee76c091ebe38b4ca18e4b7b9da41d4ccb7802"
+      }
+    }
+  ],
+  "foundation_authority": {
+    "pin": {
+      "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "bytes": 218799,
+      "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+    },
+    "module": "P196.Foundations.LychrelDigitSums",
+    "whole_source_already_retained": true,
+    "review_scope": "Only exact existing interfaces; no original proof replay."
+  },
+  "exact_consumed_regions": [
+    {
+      "supplier": "finite_prefix",
+      "source_pin": {
+        "git_blob": "c57c8a60eddd9f3561199ad1dc583ec58d780e40",
+        "bytes": 10486,
+        "sha256": "21a9eb3519b64cab674c2a969b1e5ec44bc04b15053f0f92467a37d91c2cdc64"
+      },
+      "module": "P196.NeutralNineCap.FiniteOneStockRealization",
+      "role": "Positive first reserve failure; no terminal carry supplied",
+      "name": "alternating_first_reserve_failure",
+      "start_utf8": 8293,
+      "end_utf8": 10338,
+      "body": "theorem alternating_first_reserve_failure\n    (B : Nat→List Nat) (c : Nat→Nat) (m0 : Nat)\n    (hphase0 : c 0=6 ∨ c 0=12)\n    (hstep : ∀ t,Charge.step (c t) (B t)=(c (t+1),B (t+1)))\n    (hm0 : 2≤m0)\n    (hAd0 : Admissible (2*(B 0).length+m0)\n      (mirrorRow (B 0) (c 0) m0))\n    (halt : ∀ t,capClock (c t) (B t)+\n      capClock (c (t+1)) (B (t+1))=1) :\n    let g:=fun i=>capClock (c i) (B i)\n    let W0:=2*(B 0).length+m0\n    let q0:=mirrorRow (B 0) (c 0) m0\n    ∃ T,0<T ∧ m0<reserveDemand B g T ∧\n      (∀ t,t<T→reserveDemand B g t≤m0) ∧\n      (∀ t,t≤T→\n        let S:=iterPairs q0 W0 t\n        let W:=W0+growthPrefix g t\n        let m:=W-2*(B t).length\n        S.1=W ∧ (c t=6 ∨ c t=12) ∧\n        2*(B t).length+m=W ∧ Admissible W S.2 ∧\n        (∀ i,i<W→S.2 i=mirrorRow (B t) (c t) m i) ∧\n        (t<T→2≤m ∧ carry S.2 W=g t)) ∧\n      ((W0+growthPrefix g T)-2*(B T).length=0 ∨\n       (W0+growthPrefix g T)-2*(B T).length=1) := by\n  classical\n  let g:=fun i=>capClock (c i) (B i)\n  let W0:=2*(B 0).length+m0\n  let q0:=mirrorRow (B 0) (c 0) m0\n  have hnot:=alternating_original_one_stock_no_finite_reserve\n    B c m0 hphase0 hstep hAd0 halt\n  have hex : ∃ t,¬reserveDemand B g t≤m0 := by\n    apply Classical.byContradiction\n    intro hn\n    apply hnot\n    intro t\n    apply Classical.byContradiction\n    intro ht\n    exact hn ⟨t,ht⟩\n  obtain ⟨T,hbad,hbefore⟩:=first_bad_prefix\n    (fun t=>reserveDemand B g t≤m0) hex\n  have hzero : reserveDemand B g 0≤m0 := by\n    dsimp only [reserveDemand,growthPrefix]\n    omega\n  have hT : 0<T := by\n    have hne : T≠0 := by\n      intro he\n      subst T\n      exact hbad hzero\n    omega\n  have hfail : m0<reserveDemand B g T := by omega\n  have hreal:=finite_original_single_stock_realization\n    B c m0 T hphase0 hstep hm0 hAd0 hbefore\n  refine ⟨T,hT,hfail,hbefore,hreal,?_⟩\n  have hbound : W0+growthPrefix g T<2*(B T).length+2 := by\n    have hf:=hfail\n    dsimp only [reserveDemand] at hf\n    dsimp only [W0]\n    omega\n  omega\n\n",
+      "pin": {
+        "git_blob": "1db795ea74aa692cb81fd1ca6db0bd22f594d21a",
+        "bytes": 2045,
+        "sha256": "b34aaf19a424533275356f9730f25cadb343ebadbb1d5ca4628d3e1b4f4512ca"
+      }
+    },
+    {
+      "supplier": "first_flat",
+      "source_pin": {
+        "git_blob": "d30e70b7c808efbd713423f9451f85f5400e10e6",
+        "bytes": 9890,
+        "sha256": "a00aae61610fca281758f3060c761bade0766473e60e034b1df226309941735a"
+      },
+      "module": "P196.NeutralNineCap.FirstFlatStockExhaustion",
+      "role": "Actual two-step center at the first flat loss",
+      "name": "first_flat_stock_exhaustion_then_growth",
+      "start_utf8": 7525,
+      "end_utf8": 9744,
+      "body": "theorem first_flat_stock_exhaustion_then_growth\n    (B : List Nat) (c m : Nat) (hc : c=6 ∨ c=12) (hm : 2≤m)\n    (hAd : Admissible (2*B.length+m) (mirrorRow B c m))\n    (hflat : carry (mirrorRow B c m) (2*B.length+m)=0)\n    (hlose : 2*B.length+m-2*(Charge.step c B).2.length<2)\n    (hgrow : (Charge.normalize (Charge.step c B).2.reverse\n      (if (Charge.step c B).1<9 then 0 else 1)).2=1) :\n    let W:=2*B.length+m\n    let q:=mirrorRow B c m\n    let Q:=nextColumns q W\n    let R:=nextColumns Q W\n    carry Q W=1 ∧ (Charge.step c B).2.length=B.length+1 ∧\n    ((m=2 ∧ ((c=6 ∧ R (B.length+1)=8) ∨\n             (c=12 ∧ R (B.length+1)=10))) ∨\n     (m=3 ∧ ((c=6 ∧ R (B.length+1)=7 ∧ R (B.length+2)=7) ∨\n             (c=12 ∧ R (B.length+1)=11 ∧ R (B.length+2)=11)))) := by\n  let W:=2*B.length+m\n  let q:=mirrorRow B c m\n  let Q:=nextColumns q W\n  let R:=nextColumns Q W\n  change carry Q W=1 ∧ (Charge.step c B).2.length=B.length+1 ∧\n    ((m=2 ∧ ((c=6 ∧ R (B.length+1)=8) ∨\n             (c=12 ∧ R (B.length+1)=10))) ∨\n     (m=3 ∧ ((c=6 ∧ R (B.length+1)=7 ∧ R (B.length+2)=7) ∨\n             (c=12 ∧ R (B.length+1)=11 ∧ R (B.length+2)=11))))\n  obtain ⟨hC,hm23,hbad,hclock⟩:=\n    first_flat_stock_exhaustion_clock B c m hc hm hAd hflat hlose\n  have hg : carry Q W=1:=hclock.symm.trans hgrow\n  have hfirst : q B.length=c :=\n    originalLossMirrorMiddle B c m B.length (by omega) (by omega)\n  have hsecond : q (B.length+1)=c :=\n    originalLossMirrorMiddle B c m (B.length+1) (by omega) (by omega)\n  refine ⟨hg,hC,?_⟩\n  rcases hm23 with hm2|hm3\n  · subst m\n    have h:=two_cell_flat_mismatch_then_growth B.length q c\n      hAd hc hfirst hflat hbad hg\n    obtain ⟨_,_,hcases⟩:=h\n    refine Or.inl ⟨rfl,?_⟩\n    rcases hcases with ⟨hc6,_,_,hr⟩ | ⟨hc12,_,_,hr⟩\n    · exact Or.inl ⟨hc6,hr⟩\n    · exact Or.inr ⟨hc12,hr⟩\n  · subst m\n    have h:=three_cell_flat_mismatch_then_growth B.length q c\n      hAd hc hfirst hsecond hflat hbad hg\n    obtain ⟨_,_,hcases⟩:=h\n    refine Or.inr ⟨rfl,?_⟩\n    rcases hcases with ⟨hc6,_,_,_,hr,hr'⟩ | ⟨hc12,_,_,_,hr,hr'⟩\n    · exact Or.inl ⟨hc6,hr,hr'⟩\n    · exact Or.inr ⟨hc12,hr,hr'⟩\n\n",
+      "pin": {
+        "git_blob": "ae4ae3436d01f4c9ae8ef8901d065327d39a238b",
+        "bytes": 2219,
+        "sha256": "e22f57df692b7e34f9c49e696513f608a0fc0e273f8866b416d971fcf58e798a"
+      }
+    },
+    {
+      "supplier": "reserve",
+      "source_pin": {
+        "git_blob": "c51f35c141ff34231a8d69ed0604c01fc220f68f",
+        "bytes": 9860,
+        "sha256": "8b1caa9914c5d887b29175e4c81b29cec8d956df5a1c5897f36574883219ebe6"
+      },
+      "module": "P196.NeutralNineCap.OneStockReserve",
+      "role": "Computed cap clock",
+      "name": "capClock",
+      "start_utf8": 1187,
+      "end_utf8": 1291,
+      "body": "def capClock (c : Nat) (B : List Nat) : Nat :=\n  (Charge.normalize B.reverse (if c<9 then 0 else 1)).2\n\n",
+      "pin": {
+        "git_blob": "be9e543396e2e6512d2ad8dd34c68640c4162003",
+        "bytes": 104,
+        "sha256": "16a343eb379ef0e092b35963ef858c8c04d3866702452aa50930785e918a7eed"
+      }
+    },
+    {
+      "supplier": "reserve",
+      "source_pin": {
+        "git_blob": "c51f35c141ff34231a8d69ed0604c01fc220f68f",
+        "bytes": 9860,
+        "sha256": "8b1caa9914c5d887b29175e4c81b29cec8d956df5a1c5897f36574883219ebe6"
+      },
+      "module": "P196.NeutralNineCap.OneStockReserve",
+      "role": "Cumulative clock increment",
+      "name": "growthPrefix",
+      "start_utf8": 1291,
+      "end_utf8": 1376,
+      "body": "def growthPrefix (g : Nat→Nat) : Nat→Nat\n  | 0=>0\n  | t+1=>growthPrefix g t+g t\n\n",
+      "pin": {
+        "git_blob": "4d638b255305da7c48194c61e547c62656a956fd",
+        "bytes": 85,
+        "sha256": "aca1b24f2beb1bbb446e649cf36d38dbb7dcfb0085136bc5ed604a268aef6f1c"
+      }
+    },
+    {
+      "supplier": "reserve",
+      "source_pin": {
+        "git_blob": "c51f35c141ff34231a8d69ed0604c01fc220f68f",
+        "bytes": 9860,
+        "sha256": "8b1caa9914c5d887b29175e4c81b29cec8d956df5a1c5897f36574883219ebe6"
+      },
+      "module": "P196.NeutralNineCap.OneStockReserve",
+      "role": "Two-reset threshold",
+      "name": "reserveDemand",
+      "start_utf8": 1575,
+      "end_utf8": 1703,
+      "body": "def reserveDemand (B : Nat→List Nat) (g : Nat→Nat) (t : Nat) : Nat :=\n  2*(B t).length+2-(2*(B 0).length+growthPrefix g t)\n\n",
+      "pin": {
+        "git_blob": "936b24f99780d8b71fdf378945096d8603d08d7f",
+        "bytes": 128,
+        "sha256": "da566b5ae5f3c5a6e268c080d01d386f82d3ca87bbc20443dface3b4c717fcd4"
+      }
+    },
+    {
+      "supplier": "reserve",
+      "source_pin": {
+        "git_blob": "c51f35c141ff34231a8d69ed0604c01fc220f68f",
+        "bytes": 9860,
+        "sha256": "8b1caa9914c5d887b29175e4c81b29cec8d956df5a1c5897f36574883219ebe6"
+      },
+      "module": "P196.NeutralNineCap.OneStockReserve",
+      "role": "Canonical private in-width transport",
+      "name": "same_next_columns",
+      "start_utf8": 3434,
+      "end_utf8": 4304,
+      "body": "private theorem same_next_columns\n    (W : Nat) (q r : Nat→Nat) (hW : 0<W)\n    (he : ∀ i,i<W→q i=r i) (i : Nat) (hi : i<nextWidth q W) :\n    nextColumns q W i=nextColumns r W i := by\n  have hc:=carry_congr_upto q r W he W (Nat.le_refl W)\n  by_cases hz : carry q W=0\n  · have hrz : carry r W=0:=hc.symm.trans hz\n    have hi' : i<W := by\n      simpa only [nextWidth,hz,ite_true] using hi\n    have hj : W-1-i<W := by omega\n    simp only [nextColumns,hz,hrz,ite_true,columnSum,reflected]\n    exact congrArg2 Nat.add\n      (output_congr_upto q r W he i hi')\n      (output_congr_upto q r W he (W-1-i) hj)\n  · have hrz : ¬carry r W=0 := by\n      intro hr\n      exact hz (hc.trans hr)\n    simp only [nextColumns,if_neg hz,if_neg hrz,columnSum,reflected]\n    exact congrArg2 Nat.add\n      (extended_congr_upto q r W he i)\n      (extended_congr_upto q r W he (W+1-1-i))\n\n",
+      "pin": {
+        "git_blob": "2f955068e7cff99d5e5853954dd23d253ff63b69",
+        "bytes": 870,
+        "sha256": "309e7e476ee28f08dc9eb8b335c760e1ed58509eb216d6852c3eb3f940697acc"
+      }
+    },
+    {
+      "supplier": "mirror",
+      "source_pin": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "role": "Actual row",
+      "name": "mirrorRow",
+      "start_utf8": 971,
+      "end_utf8": 1067,
+      "body": "def mirrorRow (B : List Nat) (c m : Nat) : Nat→Nat :=\n  fun i => (mirrorWord B c m).getD i 0\n\n",
+      "pin": {
+        "git_blob": "924251c198dfeeecd082c7232bf60da79a287081",
+        "bytes": 96,
+        "sha256": "ab853de1c5284663d4c6ec35831e2ca0900c710760f00dfad89c1c8f9eca4f50"
+      }
+    },
+    {
+      "supplier": "mirror",
+      "source_pin": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "role": "Actual cap entries",
+      "name": "mirror_left",
+      "start_utf8": 1999,
+      "end_utf8": 2180,
+      "body": "private theorem mirror_left (B : List Nat) (c m i : Nat)\n    (hi : i<B.length) : mirrorRow B c m i=B.getD i 0 := by\n  exact getD_append_left B (List.replicate m c++B.reverse) i hi\n\n",
+      "pin": {
+        "git_blob": "a8ea2e3210f3173cc518eab62b46f89a78033502",
+        "bytes": 181,
+        "sha256": "11bcbecce8e967c82f1dccc32fdd0bc08f2fc7276fd4d7c5d2a3b3157c125c71"
+      }
+    },
+    {
+      "supplier": "mirror",
+      "source_pin": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "role": "Actual stock cell",
+      "name": "mirror_middle",
+      "start_utf8": 2180,
+      "end_utf8": 2576,
+      "body": "private theorem mirror_middle (B : List Nat) (c m i : Nat)\n    (hlo : B.length≤i) (hhi : i<B.length+m) :\n    mirrorRow B c m i=c := by\n  change (B++(List.replicate m c++B.reverse)).getD i 0=c\n  rw [getD_append_right B _ i hlo,\n    getD_append_left (List.replicate m c) B.reverse (i-B.length)\n      (by simp only [List.length_replicate]; omega),\n    getD_replicate m c (i-B.length) (by omega)]\n\n",
+      "pin": {
+        "git_blob": "c41355a795e506f54dfa1fecce2f4257f4fecebb",
+        "bytes": 396,
+        "sha256": "4279a29012ad8c544c4c641ab5229c7263cb90d13bb54d02a688f8c81db7237b"
+      }
+    },
+    {
+      "supplier": "mirror",
+      "source_pin": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "role": "Actual cap prefix",
+      "name": "slice_eq_of_getD",
+      "start_utf8": 4670,
+      "end_utf8": 5240,
+      "body": "private theorem slice_eq_of_getD (q : Nat→Nat) (a : Nat) (B : List Nat)\n    (h : ∀ i,i<B.length→q (a+i)=B.getD i 0) :\n    rowSlice q a B.length=B := by\n  induction B generalizing a with\n  | nil => rfl\n  | cons x xs ih =>\n    change q a :: rowSlice q (a+1) xs.length=x::xs\n    apply congrArg2 List.cons\n    · simpa only [List.getD_cons_zero,Nat.add_zero] using h 0 (by simp)\n    · apply ih\n      intro i hi\n      have he:=h (i+1) (by simpa using Nat.succ_lt_succ hi)\n      rw [List.getD_cons_succ] at he\n      simpa only [show a+(i+1)=(a+1)+i by omega] using he\n\n",
+      "pin": {
+        "git_blob": "37a6de4abf5b13746dc159fb27e0f56fe8f01a62",
+        "bytes": 570,
+        "sha256": "46c12bffb9c607e6bdf0368242aa28e7037df4b3a64983ebb86acc6326e7a940"
+      }
+    },
+    {
+      "supplier": "mirror",
+      "source_pin": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "role": "Existing trim decomposition",
+      "name": "trim_suffix",
+      "start_utf8": 5786,
+      "end_utf8": 6514,
+      "body": "private theorem trim_suffix (c : Nat) (w : List Nat) :\n    ∃ m,w=Charge.trim c w++List.replicate m c := by\n  have hd (v : List Nat) :\n      ∃ m,v=List.replicate m c++v.dropWhile (fun x=>x==c) := by\n    induction v with\n    | nil => exact ⟨0,rfl⟩\n    | cons x xs ih =>\n      by_cases hx : x=c\n      · subst x\n        obtain ⟨m,hm⟩:=ih\n        refine ⟨m+1,?_⟩\n        simpa [List.replicate_succ,List.cons_append,List.dropWhile_cons] using\n          congrArg (List.cons c) hm\n      · exact ⟨0,by simp [List.dropWhile_cons,hx]⟩\n  obtain ⟨m,hm⟩:=hd w.reverse\n  refine ⟨m,?_⟩\n  simpa only [Charge.trim,List.reverse_reverse,List.reverse_append,\n    List.reverse_replicate] using congrArg List.reverse hm\n\n",
+      "pin": {
+        "git_blob": "ad20bfa513a6ea9432e4578946d3fae59beb93d2",
+        "bytes": 728,
+        "sha256": "38f8c6fc0cd0ff47936c9b0b693c0702c2451b1a2e74756c5e22d6b7cc6e129f"
+      }
+    },
+    {
+      "supplier": "terminal",
+      "source_pin": {
+        "git_blob": "3467cb11aeb8ab1b093e47331026d2c40ce1e760",
+        "bytes": 7816,
+        "sha256": "69dd1647b27bff51301a871c52c1a111906c3854c508b1fbc607b9af4a68502f"
+      },
+      "module": "P196.NeutralNineCap.ActualGrowingCapTerminal",
+      "role": "Positive-time canonicality",
+      "name": "trim_idempotent",
+      "start_utf8": 2012,
+      "end_utf8": 2536,
+      "body": "private theorem trim_idempotent (c : Nat) (w : List Nat) :\n    Charge.trim c (Charge.trim c w)=Charge.trim c w := by\n  have hd (v : List Nat) :\n      (v.dropWhile (fun x=>x==c)).dropWhile (fun x=>x==c)=\n        v.dropWhile (fun x=>x==c) := by\n    induction v with\n    | nil => rfl\n    | cons x xs ih =>\n      by_cases hx : x=c\n      · subst x\n        simpa [List.dropWhile_cons] using ih\n      · simp [List.dropWhile_cons,hx]\n  simpa only [Charge.trim,List.reverse_reverse] using\n    congrArg List.reverse (hd w.reverse)\n\n",
+      "pin": {
+        "git_blob": "e6c4fd33bdc4eed793f117ec4ec0251c32bc2732",
+        "bytes": 524,
+        "sha256": "a693c9675adc8b9256545749ffc80a6ab542cf4fd322d885bfb6b15c482aa398"
+      }
+    },
+    {
+      "supplier": "terminal",
+      "source_pin": {
+        "git_blob": "3467cb11aeb8ab1b093e47331026d2c40ce1e760",
+        "bytes": 7816,
+        "sha256": "69dd1647b27bff51301a871c52c1a111906c3854c508b1fbc607b9af4a68502f"
+      },
+      "module": "P196.NeutralNineCap.ActualGrowingCapTerminal",
+      "role": "Protected growing guard",
+      "name": "actual_growing_cap_terminal_bounds",
+      "start_utf8": 3486,
+      "end_utf8": 7723,
+      "body": "theorem actual_growing_cap_terminal_bounds\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (k c : Nat) (hk : k+1<L) (hc : c=6 ∨ c=12)\n    (hfirst : q k=c) (hsecond : q (k+1)=c) (hg : carry q L=1) :\n    let B:=rowSlice q 0 k\n    let Q:=nextColumns q L\n    let c':=(Charge.step c B).1\n    let C:=(Charge.step c B).2\n    nextWidth q L=L+1 ∧ Admissible (L+1) Q ∧\n    0<C.length ∧ C.length≤k+1 ∧ Charge.trim c' C=C ∧\n    (∀ i,i<C.length→C.getD i 0=Q i) ∧\n    (∀ i,C.length≤i→i≤k→Q i=c') ∧\n    ((c=12 ∧ c'=6 ∧ 2≤C.getD (C.length-1) 0 ∧\n        C.getD (C.length-1) 0≤13) ∨\n     (c=6 ∧ c'=12 ∧ 5≤C.getD (C.length-1) 0 ∧\n        C.getD (C.length-1) 0≤16)) := by\n  let B:=rowSlice q 0 k\n  let Q:=nextColumns q L\n  let c':=(Charge.step c B).1\n  let C:=(Charge.step c B).2\n  change nextWidth q L=L+1 ∧ Admissible (L+1) Q ∧\n    0<C.length ∧ C.length≤k+1 ∧ Charge.trim c' C=C ∧\n    (∀ i,i<C.length→C.getD i 0=Q i) ∧\n    (∀ i,C.length≤i→i≤k→Q i=c') ∧\n    ((c=12 ∧ c'=6 ∧ 2≤C.getD (C.length-1) 0 ∧\n        C.getD (C.length-1) 0≤13) ∨\n     (c=6 ∧ c'=12 ∧ 5≤C.getD (C.length-1) 0 ∧\n        C.getD (C.length-1) 0≤16))\n  have hclock : (Charge.normalize B.reverse (if c<9 then 0 else 1)).2=1 :=\n    (actual_local_reset_clock L q hAd k c (by omega) hc hfirst).trans hg\n  have hne : C≠[] := growing_cap_nonempty c B hc hclock\n  have hpos : 0<C.length := List.length_pos_iff.mpr hne\n  have hlocal : Charge.step c B=\n      (2*(c-9*(c/10)),\n       Charge.trim (2*(c-9*(c/10))) (rowSlice Q 0 (k+1))) :=\n    actual_local_reset_cap_step L q hAd k c hk hc hfirst hsecond\n  have htrim : Charge.trim c' (rowSlice Q 0 (k+1))=C := by\n    change Charge.trim (Charge.step c B).1 (rowSlice Q 0 (k+1))=\n      (Charge.step c B).2\n    rw [hlocal]\n  have hpre : rowSlice Q 0 (k+1)=\n      C++List.replicate (k+1-C.length) c' :=\n    originalCapPrefixOfTrim Q (k+1) c' C htrim\n  have hlen : C.length≤k+1 := by\n    have h:=congrArg List.length hpre\n    rw [originalCapSliceLength Q 0 (k+1),\n      List.length_append,List.length_replicate] at h\n    omega\n  have hcanonical : Charge.trim c' C=C := by\n    rw [←htrim]\n    exact trim_idempotent c' (rowSlice Q 0 (k+1))\n  have hread : ∀ i,i<C.length→C.getD i 0=Q i := by\n    intro i hi\n    have he:=congrArg (fun w : List Nat=>w.getD i 0) hpre\n    rw [originalCapSliceGetD Q 0 (k+1) i (by omega),\n      originalCapAppendLeft C _ i hi] at he\n    simpa only [Nat.zero_add] using he.symm\n  have hsuffix : ∀ i,C.length≤i→i≤k→Q i=c' := by\n    intro i hi hik\n    have he:=congrArg (fun w : List Nat=>w.getD i 0) hpre\n    rw [originalCapSliceGetD Q 0 (k+1) i (by omega),\n      originalCapAppendRight C _ i hi,\n      originalCapReplicate (k+1-C.length) c' (i-C.length) (by omega)] at he\n    simpa only [Nat.zero_add] using he\n  have hjk : C.length-1≤k := by omega\n  have hlast : C.getD (C.length-1) 0=nextColumns q L (C.length-1) :=\n    hread (C.length-1) (by omega)\n  have hcases :\n      (c=12 ∧ c'=6 ∧ 2≤C.getD (C.length-1) 0 ∧\n        C.getD (C.length-1) 0≤13) ∨\n      (c=6 ∧ c'=12 ∧ 5≤C.getD (C.length-1) 0 ∧\n        C.getD (C.length-1) 0≤16) := by\n    rcases hc with rfl|rfl\n    · have hbulk : c'=12 := rfl\n      have hs : ∀ i,C.length-1<i→i≤k→nextColumns q L i=12 := by\n        intro i hi hik\n        exact (hsuffix i (by omega) hik).trans hbulk\n      have hb:=growing_six_twelve_suffix_bounds L q hAd hg\n        (C.length-1) k hjk (by omega) hfirst hs\n      exact Or.inr ⟨rfl,hbulk,by rw [hlast]; exact hb.1,\n        by rw [hlast]; exact hb.2⟩\n    · have hbulk : c'=6 := rfl\n      have hs : ∀ i,C.length-1<i→i≤k→nextColumns q L i=6 := by\n        intro i hi hik\n        exact (hsuffix i (by omega) hik).trans hbulk\n      have hb:=growing_twelve_six_suffix_bounds L q hAd hg\n        (C.length-1) k hjk (by omega) hfirst hs\n      exact Or.inl ⟨rfl,hbulk,by rw [hlast]; exact hb.1,\n        by rw [hlast]; exact hb.2⟩\n  have hwidth : nextWidth q L=L+1 := by simp [nextWidth,hg]\n  have hAQ : Admissible (L+1) Q := by\n    simpa only [hwidth] using NormalizationBridge.admissible_next q L hAd\n  exact ⟨hwidth,hAQ,hpos,hlen,hcanonical,hread,hsuffix,hcases⟩\n\n",
+      "pin": {
+        "git_blob": "a39fc0f2b5ca9b873d940e8af31aa2dc5a9ac506",
+        "bytes": 4237,
+        "sha256": "c1d57709bb90f74da9b9b01bb6aaf72d9da37975e3161e4f2fc336efc8f0ec11"
+      }
+    },
+    {
+      "supplier": "all_time_protected",
+      "source_pin": {
+        "git_blob": "71b010eed38b05e3a69817a135c891e6cdd591dd",
+        "bytes": 9272,
+        "sha256": "50e009b5015234263766c308f6b7c0d6b352d3fab245d2d3bdaaf2fbc84a7d45"
+      },
+      "module": "P196.NeutralNineCap.AlternatingOneStockReserve",
+      "role": "Last-entry to snoc",
+      "name": "snoc_last_getD",
+      "start_utf8": 1420,
+      "end_utf8": 1661,
+      "body": "private theorem snoc_last_getD (xs : List Nat) (b : Nat) :\n    (xs ++ [b]).getD ((xs ++ [b]).length-1) 0=b := by\n  have hi : (xs ++ [b]).length-1=xs.length := by simp\n  rw [hi,originalCapAppendRight xs [b] xs.length (Nat.le_refl _)]\n  simp\n\n",
+      "pin": {
+        "git_blob": "46f02566c6b796f7f328683b30efd29ab471addb",
+        "bytes": 241,
+        "sha256": "f4707b60976b1e32aba948bd0c34b0efc09ae4043117fd11f4c38494cfc2e8e5"
+      }
+    },
+    {
+      "supplier": "pair_growth",
+      "source_pin": {
+        "git_blob": "669fff2817cdc682af17699a4ef1315c4ab7772d",
+        "bytes": 14561,
+        "sha256": "616f4be11fb5d7b6ca29aaf3cd2b475c8353b9bdda39c44e69f8ae740be0193e"
+      },
+      "module": "P196.NeutralNineCap.CanonicalCapPairGrowth",
+      "role": "Bulk6 pair estimate",
+      "name": "canonical_six_flat_growing_pair_length",
+      "start_utf8": 13280,
+      "end_utf8": 13778,
+      "body": "theorem canonical_six_flat_growing_pair_length\n    (B : List Nat) (hB : ∀ x ∈ B, x≤18)\n    (hcanonical : Charge.trim 6 B=B)\n    (hterminal : ∃ xs : List Nat, ∃ b : Nat, B=xs ++ [b] ∧ 2≤b)\n    (hflat : (Charge.normalize B.reverse 0).2=0)\n    (hgrow : (Charge.normalize (Charge.step 6 B).2.reverse 1).2=1) :\n    B.length+1≤(Charge.step 12 (Charge.step 6 B).2).2.length := by\n  obtain ⟨xs,b,rfl,hb⟩:=hterminal\n  exact six_flat_twelve_grow_length xs b hB hcanonical hb hflat hgrow\n\n",
+      "pin": {
+        "git_blob": "23e5cea59be0d9936ad1d02df7e7cfa224fb6b1a",
+        "bytes": 498,
+        "sha256": "9645d3501f2cf3e4980c6ebcf204e69d5b5300927ca270f7b9a8dd2071556c74"
+      }
+    },
+    {
+      "supplier": "pair_growth",
+      "source_pin": {
+        "git_blob": "669fff2817cdc682af17699a4ef1315c4ab7772d",
+        "bytes": 14561,
+        "sha256": "616f4be11fb5d7b6ca29aaf3cd2b475c8353b9bdda39c44e69f8ae740be0193e"
+      },
+      "module": "P196.NeutralNineCap.CanonicalCapPairGrowth",
+      "role": "Bulk12 pair estimate",
+      "name": "canonical_twelve_flat_growing_pair_length",
+      "start_utf8": 13906,
+      "end_utf8": 14410,
+      "body": "theorem canonical_twelve_flat_growing_pair_length\n    (B : List Nat) (hB : ∀ x ∈ B, x≤18)\n    (hcanonical : Charge.trim 12 B=B)\n    (hterminal : ∃ xs : List Nat, ∃ b : Nat, B=xs ++ [b] ∧ b≤16)\n    (hflat : (Charge.normalize B.reverse 1).2=0)\n    (hgrow : (Charge.normalize (Charge.step 12 B).2.reverse 0).2=1) :\n    B.length+1≤(Charge.step 6 (Charge.step 12 B).2).2.length := by\n  obtain ⟨xs,b,rfl,hb⟩:=hterminal\n  exact twelve_flat_six_grow_length xs b hB hcanonical hb hflat hgrow\n\n",
+      "pin": {
+        "git_blob": "893e61cd376ab71fa6a53d20999fafd4624edf77",
+        "bytes": 504,
+        "sha256": "609dd09d916b80ad38e3748c1e024bc360dc68a90abc6f514abc1afbbf83adf6"
+      }
+    },
+    {
+      "supplier": "terminal_residual",
+      "source_pin": {
+        "git_blob": "d1c99b400945145b692b39298fee8c1d12c53715",
+        "bytes": 7056,
+        "sha256": "d26e1aaef459ef0924d10d7327ee76c091ebe38b4ca18e4b7b9da41d4ccb7802"
+      },
+      "module": "P196.NeutralNineCap.GrowingBulkSuffixTerminal",
+      "role": "Single center j=k; empty suffix",
+      "name": "growing_bulk_suffix_terminal_bounds",
+      "start_utf8": 4586,
+      "end_utf8": 5748,
+      "body": "theorem growing_bulk_suffix_terminal_bounds\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hg : carry q L=1) (c r : Nat)\n    (hbulk : (c=12 ∧ r=3) ∨ (c=6 ∧ r=6))\n    (j k : Nat) (hjk : j≤k) (hk : k<L) (hstock : q k=c)\n    (hsuffix : ∀ i, j<i → i≤k → nextColumns q L i=2*r) :\n    r-1≤nextColumns q L j ∧ nextColumns q L j≤r+10 := by\n  have hr0 : 1≤r := by rcases hbulk with h | h <;> omega\n  have hr9 : r≤9 := by rcases hbulk with h | h <;> omega\n  have hsum : j+(k-j)=k := by omega\n  have hr:=suffix_residual L q hAd hg c r hbulk hr0 hr9 j (k-j) (by omega)\n    (by simpa only [hsum] using hstock)\n    (by intro i hi hik; exact hsuffix i hi (by omega))\n  have hj : j<L := by omega\n  have hl:=actual_reverse_residual L q hAd j hj r hr0 hr9 hr\n  have he:=carry_bounded q L hAd.2.2.1 j (by omega)\n  have hE:=carry_bounded q L hAd.2.2.1 (j+1) (by omega)\n  have hx : extended q L (L-j)≤9 := by\n    unfold extended\n    split\n    · exact output_bounded q (L-j)\n    · rw [hg]\n      omega\n  have hc : nextColumns q L j=output q j+extended q L (L-j) := by\n    simpa only [output] using folded_emission_overflow q L j hj hg\n  omega\n\n",
+      "pin": {
+        "git_blob": "e50b4aac7950bdbc9e67c1780ecd5e6d81bc6a48",
+        "bytes": 1162,
+        "sha256": "fa673527d8b043061890373c9741fd94bf574a02a64dc286fdb9b6dc7970a22d"
+      }
+    },
+    {
+      "supplier": "core",
+      "source_pin": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      },
+      "module": "P196.Core.OuterCharge",
+      "role": "Original cap operator",
+      "name": "step",
+      "start_utf8": 889,
+      "end_utf8": 1267,
+      "body": "def step (c : Nat) (B : List Nat) : Nat × List Nat :=\n  let k := if c < 9 then 0 else 1\n  let t := c - 9 * k\n  let left := normalize B 0\n  let right := normalize B.reverse k\n  let u := c + left.2 - 10 * k\n  let R := if right.2 = 1 then 1 :: right.1.reverse else right.1.reverse ++ [t]\n  let raw := List.zipWith (fun x y => x + y) (left.1 ++ [u]) R\n  (2 * t, trim (2 * t) raw)\n\n",
+      "pin": {
+        "git_blob": "13acaa3d28ab2fb7d4ef40b2f9e9b289553390c2",
+        "bytes": 378,
+        "sha256": "95616ea41b08e4b64fe71727bfd54487264d41ec4316bb1cf2e2da9e4ae1976b"
+      }
+    },
+    {
+      "supplier": "core",
+      "source_pin": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      },
+      "module": "P196.Core.OuterCharge",
+      "role": "Normalized word length",
+      "name": "normalize_length",
+      "start_utf8": 2673,
+      "end_utf8": 2858,
+      "body": "theorem normalize_length (w : List Nat) (e : Nat) : (normalize w e).1.length = w.length := by\n  induction w generalizing e with\n  | nil => rfl\n  | cons x xs ih => simp [normalize, ih]\n\n",
+      "pin": {
+        "git_blob": "79b30abe61c8cd25a3c656d473547055e084acfe",
+        "bytes": 185,
+        "sha256": "f087ec65769a74f100f16ebbef29a6e79593d493d46de40c30de166f769cba6f"
+      }
+    },
+    {
+      "supplier": "foundation",
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "module": "P196.Foundations.LychrelDigitSums",
+      "name": "carry_bounded",
+      "start_utf8": 20103,
+      "end_utf8": 20426,
+      "body": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1 := by\n  intro i\n  induction i with\n  | zero => intro _; simp [carry]\n  | succ i ih =>\n    intro hi\n    have hc := ih (by omega)\n    have hqi := hq i (by omega)\n    simp only [carry]\n    omega\n\n",
+      "pin": {
+        "git_blob": "15d19920feca208030dae2ceb9964e3b6072ce74",
+        "bytes": 323,
+        "sha256": "b59beec0f45c9fd7cf6f4c161052dae40616b9b54e675543885ff7b1f3f47cdb"
+      }
+    },
+    {
+      "supplier": "foundation",
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "module": "P196.Foundations.LychrelDigitSums",
+      "name": "nextWidth",
+      "start_utf8": 58932,
+      "end_utf8": 59021,
+      "body": "def nextWidth (q : Nat → Nat) (L : Nat) : Nat :=\n  if carry q L = 0 then L else L + 1\n\n",
+      "pin": {
+        "git_blob": "e8f5e9df944437a2bfe759acb326969bcf2c9a76",
+        "bytes": 89,
+        "sha256": "6c6f949a02434874041ace25bcbc982811b733472bf5f9060776cd69eeddc08f"
+      }
+    },
+    {
+      "supplier": "foundation",
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "module": "P196.Foundations.LychrelDigitSums",
+      "name": "iterPairs",
+      "start_utf8": 91731,
+      "end_utf8": 91920,
+      "body": "def iterPairs (q : Nat → Nat) (L : Nat) : Nat → Nat × (Nat → Nat)\n  | 0 => (L,q)\n  | k+1 =>\n    let prev := iterPairs q L k\n    (nextWidth prev.2 prev.1, nextColumns prev.2 prev.1)\n\n",
+      "pin": {
+        "git_blob": "feb1a389eeea5e2097542c0d4136c060c57bd96d",
+        "bytes": 189,
+        "sha256": "2e40b68e9b12748812fee34117516708057b40e0ba539ef595f4ebe485126a21"
+      }
+    },
+    {
+      "supplier": "foundation",
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "module": "P196.Foundations.LychrelDigitSums",
+      "name": "Admissible",
+      "start_utf8": 59153,
+      "end_utf8": 59361,
+      "body": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)\n\n",
+      "pin": {
+        "git_blob": "9919755f47388db1dafe3f81f5c35dae6ed76dad",
+        "bytes": 208,
+        "sha256": "6450a11486df3333e2d94a0958b0a987dacddfcec0a6dc192f17b9bf58edf803"
+      }
+    },
+    {
+      "supplier": "foundation",
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "module": "P196.Foundations.LychrelDigitSums",
+      "name": "admissible_congr",
+      "start_utf8": 98794,
+      "end_utf8": 99195,
+      "body": "theorem admissible_congr (L : Nat) (q r : Nat → Nat) (ha : Admissible L q)\n    (he : ∀ i, i<L → q i=r i) : Admissible L r := by\n  refine ⟨ha.1, by rw [←he 0 ha.1]; exact ha.2.1, ?_, ?_, ?_⟩\n  · intro i hi; rw [←he i hi]; exact ha.2.2.1 i hi\n  · intro i hi; rw [←he i hi, ←he (L-1-i) (by omega)]; exact ha.2.2.2.1 i hi\n  · intro i hi hm; rw [←he i hi]; exact ha.2.2.2.2 i hi hm\n\n",
+      "pin": {
+        "git_blob": "d44b10198ba34f841d0a3d7db185b1c91811f7fe",
+        "bytes": 401,
+        "sha256": "54e3dca384e2a7a57fd71721fdd1b2bc1f9c49dfa625ac7ec454e5210801c2ab"
+      }
+    },
+    {
+      "supplier": "foundation",
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "module": "P196.Foundations.LychrelDigitSums",
+      "name": "iterPairs_admissible",
+      "start_utf8": 138821,
+      "end_utf8": 139072,
+      "body": "theorem iterPairs_admissible (q : Nat → Nat) (L k : Nat) (ha : Admissible L q) :\n    Admissible (iterPairs q L k).1 (iterPairs q L k).2 := by\n  induction k with\n  | zero => exact ha\n  | succ k ih => exact NormalizationBridge.admissible_next _ _ ih\n\n",
+      "pin": {
+        "git_blob": "cdb8148bfeeb8ceb4a8b3631095fe7a35f387efb",
+        "bytes": 251,
+        "sha256": "786a2b8457e12ab3139e47c8e94a798f96fe620eeb5065aecbd044c2fcaaf519"
+      }
+    },
+    {
+      "supplier": "foundation",
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "module": "P196.Foundations.LychrelDigitSums",
+      "name": "carry_congr_upto",
+      "start_utf8": 59573,
+      "end_utf8": 59856,
+      "body": "theorem carry_congr_upto (q r : Nat → Nat) (L : Nat)\n    (h : ∀ i, i < L → q i = r i) :\n    ∀ i, i ≤ L → carry q i = carry r i := by\n  intro i\n  induction i with\n  | zero => intro _; rfl\n  | succ i ih =>\n    intro hi\n    simp only [carry, h i (by omega), ih (by omega)]\n\n",
+      "pin": {
+        "git_blob": "e7ef33b09ecd3a9f80c5344fa76d241c302d6f6b",
+        "bytes": 283,
+        "sha256": "c5cd62c64e6f7d06e9a98c0b6cd72ba2834bcf00ea59681a60b8731348509244"
+      }
+    }
+  ],
+  "supplemental_existing_snoc": {
+    "module": "P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge",
+    "source": {
+      "git_blob": "505a0627b0aa649e7f48cd21d32c322f8c303a7b",
+      "bytes": 9034,
+      "sha256": "f1d97921cdcf016be5344b1dcf7d076050d59d82c3fc5d1ebd07a3e5dc097cdc"
+    },
+    "body": "theorem exists_snoc (w : Word) (h : w ≠ []) :\n    ∃ p x, w = p ++ [x] := by\n  induction w with\n  | nil => contradiction\n  | cons x xs ih =>\n      by_cases ht : xs = []\n      · subst xs; exact ⟨[], x, rfl⟩\n      · obtain ⟨p,y,hp⟩ := ih ht\n        exact ⟨x::p,y,by simp [hp]⟩\n\n",
+    "pin": {
+      "git_blob": "e712c1583fbcd06cbb3947897e53a92df2830da6",
+      "bytes": 293,
+      "sha256": "4e2a5fb6c90d3b5778d1c19756b410817d048ebbd52744205185e53b02dbc7f5"
+    },
+    "name": "Agent19.TwoStep.exists_snoc"
+  },
+  "official_private_name_factory": {
+    "module": "Lean.PrivateName",
+    "path": "/workspace/library-files/p196-root94-runtime-recovery-5c8c105226cc/official/lean-4.19.0-linux/src/lean/Lean/PrivateName.lean",
+    "pin": {
+      "git_blob": "230eb015df2537745d73957b4458b7b0f2cef61c",
+      "bytes": 2027,
+      "sha256": "12188e46415551282c7dfe3bb397d304a5bce5802bb542c95818de7e6438f7ce"
+    },
+    "body": "/-\nCopyright (c) 2019 Microsoft Corporation. All rights reserved.\nReleased under Apache 2.0 license as described in the file LICENSE.\nAuthors: Leonardo de Moura\n-/\nprelude\nimport Init.Notation\n\nnamespace Lean\n\n/-! # Private name support.\n\n   Suppose the user marks as declaration `n` as private. Then, we create\n   the name: `_private.<module_name>.0 ++ n`.\n   We say `_private.<module_name>.0` is the \"private prefix\"\n\n   We assume that `n` is a valid user name and does not contain\n   `Name.num` constructors. Thus, we can easily convert from\n   private internal name to the user given name.\n-/\n\ndef privateHeader : Name := `_private\n\ndef mkPrivateNameCore (mainModule : Name) (n : Name) : Name :=\n  Name.mkNum (privateHeader ++ mainModule) 0 ++ n\n\ndef isPrivateName : Name → Bool\n  | n@(.str p _) => n == privateHeader || isPrivateName p\n  | .num p _     => isPrivateName p\n  | _            => false\n\n@[export lean_is_private_name]\ndef isPrivateNameExport (n : Name) : Bool :=\n  isPrivateName n\n\n/--\nReturn `true` if `n` is of the form `_private.<module_name>.0`\nSee comment above.\n-/\ndef isPrivatePrefix (n : Name) : Bool :=\n  match n with\n  | .num p 0 => go p\n  | _ => false\nwhere\n  go (n : Name) : Bool :=\n    n == privateHeader ||\n    match n with\n    | .str p _ => go p\n    | _ => false\n\nprivate def privateToUserNameAux (n : Name) : Name :=\n  match n with\n  | .str p s => .str (privateToUserNameAux p) s\n  | .num p i => if isPrivatePrefix n then .anonymous else .num (privateToUserNameAux p) i\n  | _        => .anonymous\n\n@[export lean_private_to_user_name]\ndef privateToUserName? (n : Name) : Option Name :=\n  if isPrivateName n then privateToUserNameAux n\n  else none\n\ndef privateToUserName (n : Name) : Name :=\n  if isPrivateName n then privateToUserNameAux n\n  else n\n\nprivate def privatePrefixAux : Name → Name\n  | .str p _ => privatePrefixAux p\n  | n        => n\n\n@[export lean_private_prefix]\ndef privatePrefix? (n : Name) : Option Name :=\n  if isPrivateName n then privatePrefixAux n\n  else none\n\nend Lean\n"
+  },
+  "private_macro_bindings": [
+    [
+      "originalShadowTrimSuffix",
+      "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "NeutralNineCap.UnboundedTrimActualRows.trim_suffix",
+      "mirror",
+      "trim_suffix"
+    ],
+    [
+      "originalShadowTrimIdempotent",
+      "P196.NeutralNineCap.ActualGrowingCapTerminal",
+      "NeutralNineCap.ActualGrowingCapTerminal.trim_idempotent",
+      "terminal",
+      "trim_idempotent"
+    ],
+    [
+      "originalShadowSnocLast",
+      "P196.NeutralNineCap.AlternatingOneStockReserve",
+      "NeutralNineCap.AlternatingOneStockReserve.snoc_last_getD",
+      "all_time_protected",
+      "snoc_last_getD"
+    ]
+  ],
+  "prior_closed_authorities": [
+    {
+      "subject": "finite_prefix",
+      "pin": {
+        "git_blob": "9fd6417550ca561ec0bfdbc542ce1402b80fcfdb",
+        "bytes": 84076,
+        "sha256": "23ae955af66fecca357bc118678c2f31af2d8ecaa05f5f012b042fa0f58a951f"
+      },
+      "checks": 54,
+      "findings": 18,
+      "status": "CLOSED_NO_CORRECTION",
+      "readback": "COMPLETE_HASH_VERIFIED"
+    },
+    {
+      "subject": "one_stock_transfer",
+      "pin": {
+        "git_blob": "a3468869a5c2c4b8fe281245d232b69b530748bf",
+        "bytes": 84653,
+        "sha256": "2074497578173d2a357a7bd3a3a24924df0a1e288a19f554e6f735e21b773efe"
+      },
+      "checks": 59,
+      "findings": 16,
+      "status": "REUSED_CLOSED"
+    },
+    {
+      "subject": "one_stock_reserve",
+      "pin": {
+        "git_blob": "8e53474b56ad97b0deaf1d975acfd504fc506a9a",
+        "bytes": 60522,
+        "sha256": "79c1f7f7490fcdec845325c21ca1b9adbb2ae12e8d8df43996d6eed666236d75"
+      },
+      "checks": 67,
+      "findings": 17,
+      "status": "REUSED_CLOSED"
+    },
+    {
+      "subject": "all_time_protected",
+      "pin": {
+        "git_blob": "58a7554d4535fd125b926f90cb4961175d6be954",
+        "bytes": 90516,
+        "sha256": "04666a5b77318c2285a44c76bca3167ef6530648a65584d1077242117d40b7c8"
+      },
+      "checks": 65,
+      "findings": 18,
+      "status": "REUSED_CLOSED"
+    },
+    {
+      "subject": "actual_growing_terminal",
+      "pin": {
+        "git_blob": "71e5a200463bf0a7e23b364ed556f5675193c360",
+        "bytes": 65024,
+        "sha256": "9d56f8de1297bc645e3194c045f72b447d3c064252fb89e2328991a87401b569"
+      },
+      "checks": 59,
+      "findings": 16,
+      "status": "REUSED_CLOSED"
+    },
+    {
+      "subject": "both_pair_alignments",
+      "pin": {
+        "git_blob": "951b0d42ff0ad077822b52275486f2f7749856e2",
+        "bytes": 61418,
+        "sha256": "bd17aa3c7f23430178733a17ee2a1503a6afc78883d85e3196a3e5aac5c99241"
+      },
+      "checks": 56,
+      "findings": 16,
+      "status": "REUSED_CLOSED"
+    },
+    {
+      "subject": "growing_terminal_residual",
+      "pin": {
+        "git_blob": "ac6e0cb1c5b0a372f51a03aa29f3c7c4b3a44fb1",
+        "bytes": 20387,
+        "sha256": "e8aa4be883459dcb2f3ffd5a4fb2a4b7ec68a2236e6a47bf74aa2ecef870d3e5"
+      },
+      "checks": 36,
+      "status": "REUSED_CLOSED"
+    },
+    {
+      "subject": "first_flat_center",
+      "git_blob": "946b9f069410dc02e843121cd1fb9442a7e7519d",
+      "bytes": 28462,
+      "sha256": "a828b83ef7629cf9e6521c4bc328e140ef842eb62ab4dc9ea33789407cd94608",
+      "checks": 42,
+      "findings": 12,
+      "status": "CLOSED_NO_CORRECTION",
+      "source": "f0d69ccc8fc9abe8a690a5dfcc67f359b840d197",
+      "provenance": "Periodic full readback handoff; native still unentered."
+    },
+    {
+      "subject": "first_flat_exhaustion_clock_and_center_join",
+      "status": "PERIODIC_REVIEW_ASSIGNED_AT_AUTHOR_FREEZE",
+      "source": {
+        "git_blob": "d30e70b7c808efbd713423f9451f85f5400e10e6",
+        "bytes": 9890,
+        "sha256": "a00aae61610fca281758f3060c761bade0766473e60e034b1df226309941735a"
+      }
+    }
+  ],
+  "current_boundary_peer_bindings": {
+    "center42": {
+      "git_blob": "946b9f069410dc02e843121cd1fb9442a7e7519d",
+      "bytes": 28462,
+      "sha256": "a828b83ef7629cf9e6521c4bc328e140ef842eb62ab4dc9ea33789407cd94608",
+      "checks": 42,
+      "findings": 12,
+      "result": "CLOSED_NO_CORRECTION",
+      "source": "f0d69ccc8fc9abe8a690a5dfcc67f359b840d197",
+      "native_status": "UNENTERED"
+    },
+    "first_flat84": {
+      "git_blob": "02c143e6ca37bbdaa6331359e3cdf6e53604070a",
+      "bytes": 62359,
+      "sha256": "2d6cb25a90071d4c136170d55fcda07446a6f6b564aaf96cd6e930a0345c5833",
+      "checks": 84,
+      "findings": 14,
+      "result": "CLOSED_NO_CORRECTION",
+      "source": "d30e70b7c808efbd713423f9451f85f5400e10e6",
+      "native_status": "UNENTERED",
+      "provenance": "Periodic full ordinary readback"
+    },
+    "qualification": "These current closed bindings supplement the author's earlier peer-status snapshot; subject source bytes are unchanged."
+  },
+  "statement_review": {
+    "pin": {
+      "git_blob": "4b740a70ccd634c8c3d24e7e7920a2bfef51f4a4",
+      "bytes": 4053,
+      "sha256": "dd855d85bd466b4a210e2dd1f755fdd52c80b1bdd3ae599ce7ee8c5578762bfb"
+    },
+    "body": {
+      "schema": "p196.statement-review.v1",
+      "subject": "Frontier proposed FullOneStockShadow obstruction",
+      "status": "STATEMENT_REVIEW_NO_OBJECTION_EXACT_SOURCE_PENDING",
+      "certificate": "For the SAME iterPairs history from mirrorRow(B0,c0,m0), every t has width W0+growthPrefix g t, 2*length(B t)<=W, and equality with mirrorRow(B t,c t,W-2*length(B t)) at every in-width coefficient.",
+      "inputs": [
+        "c0=6 or12",
+        "exact Charge.step orbit",
+        "m0>=2",
+        "initial actual mirror Admissible",
+        "adjacent computed clocks sum to1"
+      ],
+      "findings": [
+        {
+          "id": "S01",
+          "result": "Actual global carry is determined by consecutive certified widths and the original binary-carry width update. No protected-stock premise is required for this derivation."
+        },
+        {
+          "id": "S02",
+          "result": "Actual admissibility is inherited from the SAME iterPairs history. Cap bounds follow from its in-width prefix and cap fit; canonicality follows from being a positive-time Charge.step output."
+        },
+        {
+          "id": "S03",
+          "result": "A guarded canonical flat state with stock0 is impossible:669 forces the cap length to grow by at least1 over the flat/growing pair, while its whole width grows by exactly1, contradicting cap fit."
+        },
+        {
+          "id": "S04",
+          "result": "At first flat reserve loss,981's balance forces source stock2 or3 and cap length growth exactly1. d30 derives the missing boundary mismatch and actual next growing clock."
+        },
+        {
+          "id": "S05",
+          "result": "Source stock2 yields a later odd-width center8 or10. Any cap-fitted symmetric single-stock shadow of that odd width has positive odd stock and center equal to the current bulk6 or12, so this branch contradicts the shadow."
+        },
+        {
+          "id": "S06",
+          "result": "Source stock3 yields a later even-width center pair7/7 or11/11. Positive stock would force the nominal bulk there; hence the shadow stock is0. Its terminal is7 for bulk6 or11 for bulk12, supplying669's guard and then S03."
+        },
+        {
+          "id": "S07",
+          "result": "At first growing reserve loss, the cap-length bound and source stock>=2 force target stock1.3467 provides the nonempty canonical terminal guard from the protected source."
+        },
+        {
+          "id": "S08",
+          "result": "The first669 pair from that stock1 state and cap fit force the later cap length to increase exactly1 and the later stock to0."
+        },
+        {
+          "id": "S09",
+          "result": "An unconditional Charge.step cap-length bound, together with the preceding odd width and cap fit, forces the immediately preceding growing source to have stock1. A bound requiring protected stock>=2 would be insufficient here."
+        },
+        {
+          "id": "S10",
+          "result": "At that growing source's true center k, d1 with j=k has an empty suffix hypothesis and yields the exact terminal interval of the resulting stock0 cap. The next669 pair then contradicts cap fit."
+        },
+        {
+          "id": "S11",
+          "result": "d30's two local successor rows must be transported to the SAME original history through in-width congruence and exact widths; no global out-of-width function equality is available from the certificate."
+        },
+        {
+          "id": "S12",
+          "result": "The target excludes this all-time prescribed single-stock shadow certificate. It does not exclude the actual orbit after it leaves that representation, and supplies no actual196 entry."
+        }
+      ],
+      "suppliers": {
+        "finite_realization": "c57c8a60eddd9f3561199ad1dc583ec58d780e40",
+        "first_flat": "d30e70b7c808efbd713423f9451f85f5400e10e6",
+        "protected_terminal": "3467cb11aeb8ab1b093e47331026d2c40ce1e760",
+        "suffix_terminal": "d1c99b400945145b692b39298fee8c1d12c53715",
+        "pair_growth": "669fff2817cdc682af17699a4ef1315c4ab7772d",
+        "mirror_transfer": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "reserve_congruences": "c51f35c141ff34231a8d69ed0604c01fc220f68f"
+      },
+      "native_invocations": 0,
+      "predicate_evaluations": 0,
+      "source_authorship": 0,
+      "source_peer_pending": true
+    }
+  },
+  "checks": [
+    {
+      "name": "independent_source_identity",
+      "pass": true
+    },
+    {
+      "name": "independent_author_identity",
+      "pass": true
+    },
+    {
+      "name": "author_embeds_exact_selected_source",
+      "pass": true
+    },
+    {
+      "name": "author_publication_descriptor_exact",
+      "pass": true
+    },
+    {
+      "name": "exact_direct_imports",
+      "pass": true
+    },
+    {
+      "name": "single_public_theorem",
+      "pass": true
+    },
+    {
+      "name": "exact_single_axiom_audit_command",
+      "pass": true
+    },
+    {
+      "name": "no_proof_bypass_or_new_enumeration",
+      "pass": true
+    },
+    {
+      "name": "full_public_header_exact",
+      "pass": true
+    },
+    {
+      "name": "full_certificate_definition_exact",
+      "pass": true
+    },
+    {
+      "name": "certificate_does_not_require_reset_cells",
+      "pass": true
+    },
+    {
+      "name": "certificate_has_same_history_width_fit_and_inwidth_row",
+      "pass": true
+    },
+    {
+      "name": "own_span_originalShadowTrimSuffix",
+      "pass": true
+    },
+    {
+      "name": "own_span_originalShadowTrimIdempotent",
+      "pass": true
+    },
+    {
+      "name": "own_span_originalShadowSnocLast",
+      "pass": true
+    },
+    {
+      "name": "own_span_FullOneStockShadow",
+      "pass": true
+    },
+    {
+      "name": "own_complete_declaration_FullOneStockShadow",
+      "pass": true
+    },
+    {
+      "name": "own_span_LastGuard",
+      "pass": true
+    },
+    {
+      "name": "own_complete_declaration_LastGuard",
+      "pass": true
+    },
+    {
+      "name": "own_span_guard_of_last",
+      "pass": true
+    },
+    {
+      "name": "own_complete_declaration_guard_of_last",
+      "pass": true
+    },
+    {
+      "name": "own_span_step_cap_length",
+      "pass": true
+    },
+    {
+      "name": "own_complete_declaration_step_cap_length",
+      "pass": true
+    },
+    {
+      "name": "own_span_step_cap_canonical",
+      "pass": true
+    },
+    {
+      "name": "own_complete_declaration_step_cap_canonical",
+      "pass": true
+    },
+    {
+      "name": "own_span_guarded_pair_length",
+      "pass": true
+    },
+    {
+      "name": "own_complete_declaration_guarded_pair_length",
+      "pass": true
+    },
+    {
+      "name": "own_span_alternating_original_one_stock_no_full_shadow",
+      "pass": true
+    },
+    {
+      "name": "own_complete_declaration_alternating_original_one_stock_no_full_shadow",
+      "pass": true
+    },
+    {
+      "name": "complete_supplier_finite_prefix",
+      "pass": true
+    },
+    {
+      "name": "complete_supplier_first_flat",
+      "pass": true
+    },
+    {
+      "name": "complete_supplier_reserve",
+      "pass": true
+    },
+    {
+      "name": "complete_supplier_terminal",
+      "pass": true
+    },
+    {
+      "name": "complete_supplier_pair_growth",
+      "pass": true
+    },
+    {
+      "name": "complete_supplier_mirror",
+      "pass": true
+    },
+    {
+      "name": "complete_supplier_core",
+      "pass": true
+    },
+    {
+      "name": "complete_supplier_all_time_protected",
+      "pass": true
+    },
+    {
+      "name": "complete_supplier_terminal_residual",
+      "pass": true
+    },
+    {
+      "name": "foundation_whole_identity",
+      "pass": true
+    },
+    {
+      "name": "consumed_region_finite_prefix_alternating_first_reserve_failure",
+      "pass": true
+    },
+    {
+      "name": "consumed_region_first_flat_first_flat_stock_exhaustion_then_growth",
+      "pass": true
+    },
+    {
+      "name": "consumed_region_reserve_capClock",
+      "pass": true
+    },
+    {
+      "name": "consumed_region_reserve_growthPrefix",
+      "pass": true
+    },
+    {
+      "name": "consumed_region_reserve_reserveDemand",
+      "pass": true
+    },
+    {
+      "name": "consumed_region_reserve_same_next_columns",
+      "pass": true
+    },
+    {
+      "name": "consumed_region_mirror_mirrorRow",
+      "pass": true
+    },
+    {
+      "name": "consumed_region_mirror_mirror_left",
+      "pass": true
+    },
+    {
+      "name": "consumed_region_mirror_mirror_middle",
+      "pass": true
+    },
+    {
+      "name": "consumed_region_mirror_slice_eq_of_getD",
+      "pass": true
+    },
+    {
+      "name": "consumed_region_mirror_trim_suffix",
+      "pass": true
+    },
+    {
+      "name": "consumed_region_terminal_trim_idempotent",
+      "pass": true
+    },
+    {
+      "name": "consumed_region_terminal_actual_growing_cap_terminal_bounds",
+      "pass": true
+    },
+    {
+      "name": "consumed_region_all_time_protected_snoc_last_getD",
+      "pass": true
+    },
+    {
+      "name": "consumed_region_pair_growth_canonical_six_flat_growing_pair_length",
+      "pass": true
+    },
+    {
+      "name": "consumed_region_pair_growth_canonical_twelve_flat_growing_pair_length",
+      "pass": true
+    },
+    {
+      "name": "consumed_region_terminal_residual_growing_bulk_suffix_terminal_bounds",
+      "pass": true
+    },
+    {
+      "name": "consumed_region_core_step",
+      "pass": true
+    },
+    {
+      "name": "consumed_region_core_normalize_length",
+      "pass": true
+    },
+    {
+      "name": "consumed_region_foundation_carry_bounded",
+      "pass": true
+    },
+    {
+      "name": "consumed_region_foundation_nextWidth",
+      "pass": true
+    },
+    {
+      "name": "consumed_region_foundation_iterPairs",
+      "pass": true
+    },
+    {
+      "name": "consumed_region_foundation_Admissible",
+      "pass": true
+    },
+    {
+      "name": "consumed_region_foundation_admissible_congr",
+      "pass": true
+    },
+    {
+      "name": "consumed_region_foundation_iterPairs_admissible",
+      "pass": true
+    },
+    {
+      "name": "consumed_region_foundation_carry_congr_upto",
+      "pass": true
+    },
+    {
+      "name": "private_name_factory_identity",
+      "pass": true
+    },
+    {
+      "name": "private_name_factory_retained_source",
+      "pass": true
+    },
+    {
+      "name": "canonical_private_reference_originalShadowTrimSuffix",
+      "pass": true
+    },
+    {
+      "name": "canonical_private_reference_originalShadowTrimIdempotent",
+      "pass": true
+    },
+    {
+      "name": "canonical_private_reference_originalShadowSnocLast",
+      "pass": true
+    },
+    {
+      "name": "inherited_finite54_bound",
+      "pass": true
+    },
+    {
+      "name": "alltime65_bound",
+      "pass": true
+    },
+    {
+      "name": "source_only_status",
+      "pass": true
+    },
+    {
+      "name": "zero_native_actions",
+      "pass": true
+    },
+    {
+      "name": "unknown_original_runs_preserved",
+      "pass": true
+    },
+    {
+      "name": "current_closed_first_flat84",
+      "pass": true
+    },
+    {
+      "name": "existing_snoc_header_argument_order",
+      "pass": true
+    }
+  ],
+  "source_findings": [
+    {
+      "id": "F01",
+      "claim": "The public assumptions contain only initial phase6/12, the prescribed Charge.step orbit, initial stock>=2, initial actual admissibility 和 computed alternating clocks. Future resetting stock, terminal guards 和 actual carries are not extra assumptions.",
+      "result": "PASS_SOURCE_REVIEW"
+    },
+    {
+      "id": "F02",
+      "claim": "FullOneStockShadow identifies one fixed iterPairs history at all times, exact accumulated width, cap fit 和 in-width mirrored coefficients. It permits stock0/1 和 supplies no out-of-width function identity.",
+      "result": "PASS_SOURCE_REVIEW"
+    },
+    {
+      "id": "F03",
+      "claim": "hAd uses the original iterPairs admissibility theorem with the exact initial row. hQnext 和 hnextWidth unfold that same recurrence with the certified current width.",
+      "result": "PASS_SOURCE_REVIEW"
+    },
+    {
+      "id": "F04",
+      "claim": "hactual derives the original global carry from consecutive widths: the binary carry controls the actual increment, which equals the prescribed growthPrefix increment. This derivation remains valid after reset cells disappear.",
+      "result": "PASS_SOURCE_REVIEW"
+    },
+    {
+      "id": "F05",
+      "claim": "hphase derives every bulk label from the original step's first component. hcanonical is used only at positive times, where the cap is a trimmed step output; initial canonicality is not assumed.",
+      "result": "PASS_SOURCE_REVIEW"
+    },
+    {
+      "id": "F06",
+      "claim": "hleft 和 hprefix identify the actual cap prefix using cap fit. hbounded then obtains every cap coefficient bound from actual admissibility, including states with stock0/1.",
+      "result": "PASS_SOURCE_REVIEW"
+    },
+    {
+      "id": "F07",
+      "claim": "step_cap_length is stock-independent. Both normalized lists retain the source length; either raw arm has length|B|+1; the existing trim decomposition bounds the result. No protected transfer theorem is applied at stock1.",
+      "result": "PASS_SOURCE_REVIEW"
+    },
+    {
+      "id": "F08",
+      "claim": "guard_of_last preserves the exact snoc orientation supplied by Agent19.TwoStep.exists_snoc 和 the existing private getD-last identity. Its positive-length premise prevents a default-last entry from being used.",
+      "result": "PASS_SOURCE_REVIEW"
+    },
+    {
+      "id": "F09",
+      "claim": "guarded_pair_length maps both bulk alignments to669 with the original normalizer inlets0/1, exact adjacent Charge.step outputs 和 the corresponding lower/upper terminal guard.",
+      "result": "PASS_SOURCE_REVIEW"
+    },
+    {
+      "id": "F10",
+      "claim": "hzeroImpossible compares two cap copies with the whole width. The pair requires cap growth>=1 while the width grows exactly1, contradicting cap fit from stock0.",
+      "result": "PASS_SOURCE_REVIEW"
+    },
+    {
+      "id": "F11",
+      "claim": "The existing finite first-failure theorem supplies T>0 和 reserve before T. The source uses those earlier inequalities to derive the protected source stock, while the complete shadow provides later actual rows.",
+      "result": "PASS_SOURCE_REVIEW"
+    },
+    {
+      "id": "F12",
+      "claim": "hflatCenters transfers admissibility 和 the flat carry to the local mirror through original in-width congruence. The computed next cap clock is supplied to d30; no independent actual next-clock hypothesis is inserted.",
+      "result": "PASS_SOURCE_REVIEW"
+    },
+    {
+      "id": "F13",
+      "claim": "The two d30 successors are identified with Q(t+1) 和 Q(t+2) separately. The first equality is on widthW because the edge is flat; the second is on widthW+1 because the next edge grows. The selected center indices are in range.",
+      "result": "PASS_SOURCE_REVIEW"
+    },
+    {
+      "id": "F14",
+      "claim": "In the first-flat stock2 branch, the later total width is odd. Cap fit forces its center into positive stock, so its nominal6/12 value contradicts the actual8/10 center.",
+      "result": "PASS_SOURCE_REVIEW"
+    },
+    {
+      "id": "F15",
+      "claim": "In the first-flat stock3 branch, a positive later stock would contain the center pair. The actual7/11 value forces that later shadow stock to0; the proof does not treat a stock0 center mismatch as an immediate contradiction.",
+      "result": "PASS_SOURCE_REVIEW"
+    },
+    {
+      "id": "F16",
+      "claim": "That stock0 cap's last coordinate is the same actual7/11 entry. Either value lies between2 和16, so the correct phase guard feeds the next pair-length contradiction without an assumed association between discarded disjunct labels.",
+      "result": "PASS_SOURCE_REVIEW"
+    },
+    {
+      "id": "F17",
+      "claim": "In the first-growing branch, the protected source, cap-length upper bound 和 terminal stock<2 force stock1.3467 is applied only to the original protected source with both actual reset cells 和 its actual growing carry.",
+      "result": "PASS_SOURCE_REVIEW"
+    },
+    {
+      "id": "F18",
+      "claim": "The first669 pair from that guarded stock1 state forces stock0 two times later. The unconditional cap-length bound 和 the exact odd intermediate width force the intervening growing source to have stock1.",
+      "result": "PASS_SOURCE_REVIEW"
+    },
+    {
+      "id": "F19",
+      "claim": "hsingleGuard applies d1 at j=k, so the suffix premise is empty. Its source center is the actual bulk cell; length equality makes the output at k exactly the later cap's last coefficient. The r=3/6 branches supply the correct6/12 terminal intervals.",
+      "result": "PASS_SOURCE_REVIEW"
+    },
+    {
+      "id": "F20",
+      "claim": "The regenerated guard is at a positive-time canonical flat state with stock0. The second669 application contradicts cap fit. The result excludes the specified all-time shadow certificate and makes no claim about actual196 entry or an actual orbit after that representation fails.",
+      "result": "PASS_SOURCE_REVIEW"
+    }
+  ],
+  "reviewer_notes": [
+    "Own-declaration byte spans may retain a following documentation comment. Each exact span and every complete logical declaration was checked without treating the comment convention as a source change.",
+    "A supplemental existing-snoc lookup first selected TrimBridge, which contains no such declaration. The lookup was corrected to the retained RawBridge source; its exact public body is included. No subject source or native state changed.",
+    "The author's own comparator correction predates its creation and altered no Lean bytes. The independent comparison normalizes Git descriptor field names explicitly.",
+    "The author records historical native-readiness snapshots. This peer grants no native entry, provider acceptance, original-run completion or retry authorization."
+  ],
+  "result": {
+    "checks": 77,
+    "source_findings": 20,
+    "failed": 0,
+    "source_correction": false,
+    "native_invocations": 0,
+    "predicate_or_cap_evaluations": 0,
+    "accepted_proof_replays": 0,
+    "provider_rebuilds": 0,
+    "binary_reads": 0,
+    "original_artifact_requests": 0,
+    "branch_mutations": 0
+  },
+  "native_status": "UNENTERED; exact imported types, axioms, compiler/checker behavior 和 object custody remain future original verification obligations.",
+  "inherited_unknown_runs": "A/B UNKNOWN_DO_NOT_REINVOKE"
+}
