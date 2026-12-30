@@ -1,0 +1,526 @@
+import OneEightLow111FourLowerFiniteExit
+
+namespace P196.Research.OneEightLow111Original22GlobalLiftGap
+open DecimalDigits FoldedDecimal Lychrel196
+open P196.Research.NineMatchedAncestorPorts
+open P196.Research.ActualAncestorPhaseClosure
+open P196.Research.OneEightLow111FourLowerFiniteExit
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 2048
+set_option maxHeartbeats 8000000
+
+/- Source290 is a local team scope label, not execution authority.
+   This source diagnoses the missing growing-ancestor lift. It does not
+   assert membership of the finite seed in the actual196 orbit.
+   The two row helpers below are exact existing copies, with zero credit. -/
+
+private theorem row_high (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i < N) :
+    carry X (N - i) = (X i + carry X (N - (i + 1))) / 10 := by
+  have hind : N - 1 - i = N - (i + 1) := by omega
+  simpa only [hind] using (folded_carry_transition X N i hi hX.2.2.2.1).2
+
+private theorem row_grow (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i + 1 < N) (hc : carry X N = 1) :
+    nextColumns X N (i + 1) = (X (i + 1) + carry X (i + 1)) % 10 +
+      (X i + carry X (N - (i + 1))) % 10 := by
+  have hi0 : i < N := by omega
+  have hind : N - 1 - i = N - (i + 1) := by omega
+  have hd : extended X N (N - (i + 1)) =
+      (X i + carry X (N - (i + 1))) % 10 := by
+    simpa only [hind] using folded_delay_update X N i hi0 hX.2.2.2.1
+  have h := folded_emission_overflow X N (i + 1) hi hc
+  rw [hd] at h
+  exact h
+
+private theorem head_normalizes (a low : Nat)
+    (_bound : a≤18) (_row : 10+10*low=a+1) :
+    a=9 ∧ low=0 := by omega
+
+private theorem nine_reflected_one (bit : Nat)
+    (_bound : bit≤1) (_row : (9+bit)/10=1) : bit=1 := by omega
+
+private theorem one_high_minimum (a bit : Nat)
+    (_bound : bit≤1) (_row : (a+bit)/10=1) : 9≤a := by omega
+
+private theorem head_port_cases (a p low : Nat)
+    (_lower : 9≤a) (_upper : a≤18)
+    (_row : p=a%10) (_low : low=a/10) :
+    p≤9 ∧ (p=9 ∨ (p+1≤9 ∧ a=(p+1)+9 ∧ low=1)) := by omega
+
+private theorem matched_emission_bound (p value nextBase : Nat)
+    (_row : value=(p+1)+nextBase) : p≤value := by omega
+
+private theorem lower_emission_bound (p value : Nat)
+    (_row : value+1=p+1) : p≤value := by omega
+
+private theorem upper_emission_bound (p value : Nat)
+    (_row : value=(p+1)+10) : p≤value := by omega
+
+theorem same_growing_head_ten_initial_constraints
+    (A P : Nat → Nat) (V : Nat)
+    (hA : Admissible V A) (hGrowA : carry A V=1)
+    (hAP : ∀ k,k<V+1 → nextColumns A V k=P k)
+    (hP0 : P 0=10) :
+    2<V ∧ A 0=9 ∧ carry A 1=0 ∧ carry A (V-1)=1 ∧
+      P 1≤9 ∧ (P 1=9 ∨ P 1≤P 2) := by
+  have outer := next_column_overflow_outer A V hA.1 hGrowA
+  rw [hAP 0 (by omega),hP0] at outer
+  obtain ⟨aNine,lowZero⟩ := head_normalizes (A 0) (carry A 1)
+    (hA.2.2.1 0 hA.1) outer
+  have highBound := carry_bounded A V hA.2.2.1 (V-1) (Nat.sub_le _ _)
+  have highRow := row_high A V 0 hA hA.1
+  change carry A V=(A 0+carry A (V-1))/10 at highRow
+  rw [hGrowA,aNine] at highRow
+  have highOne : carry A (V-1)=1 :=
+    nine_reflected_one _ highBound highRow.symm
+  have wide : 2<V := by
+    by_cases enough : 2<V
+    · exact enough
+    · have small : V=1 ∨ V=2 := by
+        have positive := hA.1
+        omega
+      rcases small with rfl | rfl
+      · change (0:Nat)=1 at highOne
+        exact False.elim ((by decide : (0:Nat)≠1) highOne)
+      · change carry A 1=1 at highOne
+        have impossible : (0:Nat)=1 := lowZero.symm.trans highOne
+        exact False.elim ((by decide : (0:Nat)≠1) impossible)
+  have firstRow := row_grow A V 0 hA (by omega) hGrowA
+  change nextColumns A V 1=(A 1+carry A 1)%10+
+    (A 0+carry A (V-1))%10 at firstRow
+  rw [hAP 1 (by omega)] at firstRow
+  have pOne : P 1=A 1%10 := by
+    simpa only [lowZero,aNine,highOne,Nat.add_zero,Nat.reduceAdd,
+      Nat.reduceMod] using firstRow
+  have nextBit := carry_bounded A V hA.2.2.1 (V-2) (Nat.sub_le _ _)
+  have secondHigh := row_high A V 1 hA (by omega)
+  change carry A (V-1)=(A 1+carry A (V-2))/10 at secondHigh
+  rw [highOne] at secondHigh
+  have aLower : 9≤A 1 := one_high_minimum _ _ nextBit secondHigh.symm
+  have lowRow : carry A 2=A 1/10 := by
+    change (A 1+carry A 1)/10=A 1/10
+    rw [lowZero,Nat.add_zero]
+  obtain ⟨pBound,pCases⟩ := head_port_cases (A 1) (P 1) (carry A 2)
+    aLower (hA.2.2.1 1 (by omega)) pOne lowRow
+  refine ⟨wide,aNine,lowZero,highOne,pBound,?_⟩
+  rcases pCases with nine | ⟨baseBound,aForm,lowOne⟩
+  · exact Or.inl nine
+  · have matched : Matched A V 1 (P 1+1) := by
+      constructor
+      · simpa only [highOne,Nat.mul_one] using aForm
+      · exact lowOne.trans highOne.symm
+    have phase := same_matched_ancestor_phase_step A P V 1 (P 1+1)
+      hA wide hGrowA hAP baseBound matched
+    apply Or.inr
+    rcases phase.2 with ⟨nextBase,_bound,_matched,emission⟩ |
+      ⟨_lower,emission⟩ | ⟨_upper,emission⟩
+    · exact matched_emission_bound (P 1) (P 2) nextBase emission
+    · exact lower_emission_bound (P 1) (P 2) emission
+    · exact upper_emission_bound (P 1) (P 2) emission
+
+def Original22Data (P U : Nat → Nat) (W L finish : Nat) : Prop :=
+  (Admissible W P) ∧
+  (Admissible L U) ∧
+  (Admissible L (nextColumns U L)) ∧
+  (Admissible L (nextColumns (nextColumns U L) L)) ∧
+  (Admissible L (nextColumns (nextColumns (nextColumns U L) L) L)) ∧
+  (L=W+1) ∧
+  (carry P W=1) ∧
+  (∀ s,s<W+1 → nextColumns P W s=U s) ∧
+  (P 0=10) ∧
+  (carry U L=0) ∧
+  (carry (nextColumns U L) L=0) ∧
+  (carry (nextColumns (nextColumns U L) L) L=0) ∧
+  (carry (nextColumns (nextColumns (nextColumns U L) L) L) L=1) ∧
+  (carry
+      (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (L+1)=0) ∧
+  (carry
+      (nextColumns (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L)
+        (L+1)) (L+1)=0) ∧
+  (∀ s,s<L+1 →
+      nextColumns
+        (nextColumns (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L)
+          (L+1)) (L+1) s≤9) ∧
+  (LowerFourMatchedExit P U W L finish)
+
+def GrowingAncestor (P : Nat → Nat) (W : Nat) : Prop :=
+  ∃ A : Nat → Nat, ∃ V : Nat,
+    Admissible V A ∧ W=V+1 ∧ carry A V=1 ∧
+      (∀ k,k<V+1 → nextColumns A V k=P k)
+
+def WitnessP (i : Nat) : Nat :=
+  ([10,6,1,9,16,9,1,6,10] : List Nat).getD i 0
+
+def WitnessU (i : Nat) : Nat :=
+  ([1,7,7,11,6,6,11,7,7,1] : List Nat).getD i 0
+
+def WitnessT (i : Nat) : Nat :=
+  ([2,14,15,2,13,13,2,15,14,2] : List Nat).getD i 0
+
+def WitnessR (i : Nat) : Nat :=
+  ([5,9,11,6,7,7,6,11,9,5] : List Nat).getD i 0
+
+def WitnessQ (i : Nat) : Nat :=
+  ([11,9,2,13,14,14,13,2,9,11] : List Nat).getD i 0
+
+def WitnessB (i : Nat) : Nat :=
+  ([2,1,12,6,9,10,9,6,12,1,2] : List Nat).getD i 0
+
+def WitnessC (i : Nat) : Nat :=
+  ([4,3,4,14,9,0,9,14,4,3,4] : List Nat).getD i 0
+
+def WitnessD (i : Nat) : Nat :=
+  ([8,6,9,8,9,2,9,8,9,6,8] : List Nat).getD i 0
+
+def WitnessDigits (i : Nat) : Nat :=
+  ([9,6,1,9,8,0,0,0,1] : List Nat).getD i 0
+
+private theorem admissible_of_fin (q : Nat → Nat) (N : Nat)
+    (positive : 0<N) (outer : 0<q 0)
+    (bounded : ∀ i : Fin N,q i≤18)
+    (symmetric : ∀ i : Fin N,q i=q (N-1-i))
+    (center : ∀ i : Fin N,i.val=N-1-i → q i%2=0) :
+    Admissible N q := by
+  refine ⟨positive,outer,?_,?_,?_⟩
+  · intro i hi
+    exact bounded ⟨i,hi⟩
+  · intro i hi
+    exact symmetric ⟨i,hi⟩
+  · intro i hi equal
+    exact center ⟨i,hi⟩ equal
+
+private theorem next_columns_congr_bounded (q r : Nat → Nat) (N : Nat)
+    (equal : ∀ i,i<N → q i=r i) :
+    ∀ i,i<nextWidth r N → nextColumns q N i=nextColumns r N i := by
+  intro i hi
+  have final := carry_congr_upto q r N equal N (Nat.le_refl N)
+  by_cases zero : carry r N=0
+  · have inside : i<N := by
+      simpa only [nextWidth,if_pos zero] using hi
+    simp only [nextColumns,final,if_pos zero,columnSum,reflected]
+    rw [output_congr_upto q r N equal i inside,
+      output_congr_upto q r N equal (N-1-i) (by omega)]
+  · simp only [nextColumns,final,if_neg zero,columnSum,reflected]
+    rw [extended_congr_upto q r N equal i,
+      extended_congr_upto q r N equal ((N+1)-1-i)]
+
+private theorem transport_table_step (q r s : Nat → Nat) (N M : Nat)
+    (equal : ∀ i,i<N → q i=r i)
+    (width : nextWidth r N=M)
+    (step : ∀ i,i<M → nextColumns r N i=s i) :
+    ∀ i,i<M → nextColumns q N i=s i := by
+  intro i hi
+  have inside : i<nextWidth r N := by simpa only [width] using hi
+  exact (next_columns_congr_bounded q r N equal i inside).trans (step i hi)
+
+private def WitnessRows : Prop :=
+  (∀ i,i<10 → nextColumns WitnessP 9 i=WitnessU i) ∧
+  (∀ i,i<10 → nextColumns WitnessU 10 i=WitnessT i) ∧
+  (∀ i,i<10 → nextColumns WitnessT 10 i=WitnessR i) ∧
+  (∀ i,i<10 → nextColumns WitnessR 10 i=WitnessQ i) ∧
+  (∀ i,i<11 → nextColumns WitnessQ 10 i=WitnessB i) ∧
+  (∀ i,i<11 → nextColumns WitnessB 11 i=WitnessC i) ∧
+  (∀ i,i<11 → nextColumns WitnessC 11 i=WitnessD i)
+
+private theorem witness_rows : WitnessRows := by
+  have pu : ∀ i,i<10 → nextColumns WitnessP 9 i=WitnessU i := by
+    have all : ∀ i : Fin 10,nextColumns WitnessP 9 i=WitnessU i := by decide
+    intro i hi
+    exact all ⟨i,hi⟩
+  have ut : ∀ i,i<10 → nextColumns WitnessU 10 i=WitnessT i := by
+    have all : ∀ i : Fin 10,nextColumns WitnessU 10 i=WitnessT i := by decide
+    intro i hi
+    exact all ⟨i,hi⟩
+  have tr : ∀ i,i<10 → nextColumns WitnessT 10 i=WitnessR i := by
+    have all : ∀ i : Fin 10,nextColumns WitnessT 10 i=WitnessR i := by decide
+    intro i hi
+    exact all ⟨i,hi⟩
+  have rq : ∀ i,i<10 → nextColumns WitnessR 10 i=WitnessQ i := by
+    have all : ∀ i : Fin 10,nextColumns WitnessR 10 i=WitnessQ i := by decide
+    intro i hi
+    exact all ⟨i,hi⟩
+  have qb : ∀ i,i<11 → nextColumns WitnessQ 10 i=WitnessB i := by
+    have all : ∀ i : Fin 11,nextColumns WitnessQ 10 i=WitnessB i := by decide
+    intro i hi
+    exact all ⟨i,hi⟩
+  have bc : ∀ i,i<11 → nextColumns WitnessB 11 i=WitnessC i := by
+    have all : ∀ i : Fin 11,nextColumns WitnessB 11 i=WitnessC i := by decide
+    intro i hi
+    exact all ⟨i,hi⟩
+  have cd : ∀ i,i<11 → nextColumns WitnessC 11 i=WitnessD i := by
+    have all : ∀ i : Fin 11,nextColumns WitnessC 11 i=WitnessD i := by decide
+    intro i hi
+    exact all ⟨i,hi⟩
+  exact ⟨pu,ut,tr,rq,qb,bc,cd⟩
+
+private theorem witness_original22 :
+    Original22Data WitnessP WitnessU 9 10 5 := by
+  have hP : Admissible 9 WitnessP :=
+    admissible_of_fin WitnessP 9 (by decide) (by decide)
+      (by decide) (by decide) (by decide)
+  have hU : Admissible 10 WitnessU :=
+    admissible_of_fin WitnessU 10 (by decide) (by decide)
+      (by decide) (by decide) (by decide)
+  have tableT : Admissible 10 WitnessT :=
+    admissible_of_fin WitnessT 10 (by decide) (by decide)
+      (by decide) (by decide) (by decide)
+  have tableR : Admissible 10 WitnessR :=
+    admissible_of_fin WitnessR 10 (by decide) (by decide)
+      (by decide) (by decide) (by decide)
+  have tableQ : Admissible 10 WitnessQ :=
+    admissible_of_fin WitnessQ 10 (by decide) (by decide)
+      (by decide) (by decide) (by decide)
+  obtain ⟨pu,ut,tr,rq,qb,bc,cd⟩ := witness_rows
+  let T := nextColumns WitnessU 10
+  let R := nextColumns T 10
+  let Q := nextColumns R 10
+  let B := nextColumns Q 10
+  let C := nextColumns B 11
+  let D := nextColumns C 11
+  have tEqual : ∀ i,i<10 → T i=WitnessT i := ut
+  have rEqual : ∀ i,i<10 → R i=WitnessR i :=
+    transport_table_step T WitnessT WitnessR 10 10 tEqual (by decide) tr
+  have qEqual : ∀ i,i<10 → Q i=WitnessQ i :=
+    transport_table_step R WitnessR WitnessQ 10 10 rEqual (by decide) rq
+  have bEqual : ∀ i,i<11 → B i=WitnessB i :=
+    transport_table_step Q WitnessQ WitnessB 10 11 qEqual (by decide) qb
+  have cEqual : ∀ i,i<11 → C i=WitnessC i :=
+    transport_table_step B WitnessB WitnessC 11 11 bEqual (by decide) bc
+  have dEqual : ∀ i,i<11 → D i=WitnessD i :=
+    transport_table_step C WitnessC WitnessD 11 11 cEqual (by decide) cd
+  have hT : Admissible 10 T :=
+    NormalizationBridge.admissible_congr 10 WitnessT T tableT
+      (fun i hi => (tEqual i hi).symm)
+  have hR : Admissible 10 R :=
+    NormalizationBridge.admissible_congr 10 WitnessR R tableR
+      (fun i hi => (rEqual i hi).symm)
+  have hQ : Admissible 10 Q :=
+    NormalizationBridge.admissible_congr 10 WitnessQ Q tableQ
+      (fun i hi => (qEqual i hi).symm)
+  have tCarry := carry_congr_upto T WitnessT 10 tEqual
+  have rCarry := carry_congr_upto R WitnessR 10 rEqual
+  have hcT : carry T 10=0 := (tCarry 10 (Nat.le_refl 10)).trans (by decide)
+  have hcR : carry R 10=0 := (rCarry 10 (Nat.le_refl 10)).trans (by decide)
+  have hcQ : carry Q 10=1 :=
+    (carry_congr_upto Q WitnessQ 10 qEqual 10 (Nat.le_refl 10)).trans (by decide)
+  have hcB : carry B 11=0 :=
+    (carry_congr_upto B WitnessB 11 bEqual 11 (Nat.le_refl 11)).trans (by decide)
+  have hcC : carry C 11=0 :=
+    (carry_congr_upto C WitnessC 11 cEqual 11 (Nat.le_refl 11)).trans (by decide)
+  have small : ∀ i,i<11 → D i≤9 := by
+    have all : ∀ i : Fin 11,WitnessD i≤9 := by decide
+    intro i hi
+    rw [dEqual i hi]
+    exact all ⟨i,hi⟩
+  have exit : LowerFourMatchedExit WitnessP WitnessU 9 10 5 := by
+    change 6+1<9 ∧
+        ∃ base,(base=0 ∨ base=1 ∨ base=2 ∨ base=4) ∧ Matched WitnessP 9 6 base ∧
+          WitnessP 6=base ∧ carry WitnessP (6+1)=0 ∧ carry WitnessP (9-6)=0 ∧ WitnessU 6=base+10 ∧
+          carry WitnessU 6=0 ∧ carry T 6=1 ∧ carry R 6=0 ∧
+          carry WitnessU (10-6)=1 ∧ carry T (10-6)=0 ∧ carry R (10-6)=0 ∧
+          (carry WitnessU 3)≤1 ∧ (carry T 3)≤1 ∧ (carry R 3)≤1 ∧
+          T 6=WitnessU 6%10+(WitnessU 6+(carry WitnessU 3))%10 ∧
+          R 6=(T 6+1)%10+(T 6+(carry T 3))%10 ∧ Q 6=R 6%10+(R 6+(carry R 3))%10 ∧
+          (WitnessU 6+(carry WitnessU 3))/10=1 ∧ (T 6+(carry T 3))/10=0 ∧ (R 6+(carry R 3))/10=0 ∧
+          carry WitnessU (6+1)=1 ∧ carry R (6+1)=0 ∧
+          (((base=0 ∨ base=1) ∧ T 6+20=2*WitnessU 6+(carry WitnessU 3) ∧ R 6=2*T 6+1+(carry T 3) ∧
+              Q 6+78=8*WitnessU 6+4*(carry WitnessU 3)+2*(carry T 3)+(carry R 3) ∧ carry T (6+1)=0) ∨
+            (base=2 ∧ WitnessU 6=12 ∧ T 6=4 ∧ R 6=9 ∧ Q 6=18 ∧
+              (carry WitnessU 3)=0 ∧ (carry T 3)=0 ∧ (carry R 3)=0 ∧ carry T (6+1)=0) ∨
+            (base=4 ∧ WitnessU 6=14 ∧ T 6=9 ∧ R 6=9 ∧ Q 6=18 ∧
+              (carry WitnessU 3)=1 ∧ (carry T 3)=0 ∧ (carry R 3)=0 ∧ carry T (6+1)=1))
+    refine ⟨by decide,1,?_⟩
+    simp only [tEqual 6 (by decide),rEqual 6 (by decide),qEqual 6 (by decide),
+      tCarry 6 (by decide),rCarry 6 (by decide),
+      tCarry 4 (by decide),rCarry 4 (by decide),
+      tCarry 3 (by decide),rCarry 3 (by decide),
+      tCarry 7 (by decide),rCarry 7 (by decide)]
+    unfold Matched
+    decide
+  exact ⟨hP,hU,hT,hR,hQ,rfl,by decide,pu,by decide,
+    by decide,hcT,hcR,hcQ,hcB,hcC,small,exit⟩
+
+private theorem witness_canonical :
+    Canonical 100089169 WitnessDigits 9 ∧
+      (∀ i,i<9 → columnSum WitnessDigits 9 i=WitnessP i) := by
+  constructor
+  · refine ⟨by decide,?_,by decide,by decide⟩
+    have all : ∀ i : Fin 9,WitnessDigits i≤9 := by decide
+    intro i hi
+    exact all ⟨i,hi⟩
+  · have all : ∀ i : Fin 9,columnSum WitnessDigits 9 i=WitnessP i := by decide
+    intro i hi
+    exact all ⟨i,hi⟩
+
+private theorem witness_first_hit :
+    (∀ k,k<8 → Palindrome (orbit 100089169 k) → False) ∧
+      Palindrome (orbit 100089169 8) := by
+  constructor
+  · have all : ∀ k : Fin 8,
+        reverse10 (orbit 100089169 k)≠orbit 100089169 k := by decide
+    intro k hk
+    exact all ⟨k,hk⟩
+  · change reverse10 (orbit 100089169 8)=orbit 100089169 8
+    decide
+
+private theorem witness_no_growing_ancestor :
+    GrowingAncestor WitnessP 9 → False := by
+  rintro ⟨A,V,hA,_width,hGrowA,hAP⟩
+  have constraints := same_growing_head_ten_initial_constraints
+    A WitnessP V hA hGrowA hAP (by decide)
+  have impossible : (WitnessP 1=9 ∨ WitnessP 1≤WitnessP 2) → False := by decide
+  exact impossible constraints.2.2.2.2.2
+
+/- The supplied exit predicate uses finish 5 / selected index 6. Its Q value
+   is 13, not the Q=11 guard used by the later continuation family.
+   The preceding Q is 14, so no earlier Q=18 corridor is asserted. -/
+
+theorem concrete_original22_first_palindrome :
+    Original22Data WitnessP WitnessU 9 10 5 ∧
+    Canonical 100089169 WitnessDigits 9 ∧
+    (∀ i,i<9 → columnSum WitnessDigits 9 i=WitnessP i) ∧
+    ((∀ i,i<10 → nextColumns WitnessP 9 i=WitnessU i) ∧
+      (∀ i,i<10 → nextColumns WitnessU 10 i=WitnessT i) ∧
+      (∀ i,i<10 → nextColumns WitnessT 10 i=WitnessR i) ∧
+      (∀ i,i<10 → nextColumns WitnessR 10 i=WitnessQ i) ∧
+      (∀ i,i<11 → nextColumns WitnessQ 10 i=WitnessB i) ∧
+      (∀ i,i<11 → nextColumns WitnessB 11 i=WitnessC i) ∧
+      (∀ i,i<11 → nextColumns WitnessC 11 i=WitnessD i)) ∧
+    (∀ k,k<8 → Palindrome (orbit 100089169 k) → False) ∧
+    Palindrome (orbit 100089169 8) ∧
+    (GrowingAncestor WitnessP 9 → False) ∧
+    Matched WitnessP 9 6 1 ∧
+    WitnessP 1=6 ∧ WitnessP 2=1 ∧ WitnessP 6=1 ∧
+    WitnessU 6=11 ∧ WitnessT 6=2 ∧ WitnessR 6=6 ∧
+    WitnessQ 5=14 ∧ WitnessQ 6=13 := by
+  refine ⟨witness_original22,witness_canonical.1,witness_canonical.2,
+    witness_rows,witness_first_hit.1,witness_first_hit.2,
+    witness_no_growing_ancestor,?_,?_⟩
+  · unfold Matched
+    decide
+  · decide
+
+theorem original22_representation_is_not_a_lychrel_certificate :
+    (∀ n : Nat, ∀ d P U : Nat → Nat, ∀ W L finish : Nat,
+      Canonical n d W →
+      (∀ i,i<W → columnSum d W i=P i) →
+      Original22Data P U W L finish →
+      (∀ k,Palindrome (orbit n k) → False)) → False := by
+  intro claimed
+  exact claimed 100089169 WitnessDigits WitnessP WitnessU 9 10 5
+    witness_canonical.1 witness_canonical.2 witness_original22 8
+    witness_first_hit.2
+
+private theorem output_order_from_equations (low high a c b : Nat)
+    (_low : low+10*c=a) (_high : high=a+b) : low≤high := by omega
+
+private theorem nongrowing_output_head_order
+    (A : Nat → Nat) (V : Nat) (hA : Admissible V A)
+    (nongrowing : carry A V=0) :
+    output A 0≤output A (V-1) := by
+  have low := column_equation A 0
+  change output A 0+10*carry A 1=A 0+0 at low
+  rw [Nat.add_zero] at low
+  have high := column_equation A (V-1)
+  have last : V-1+1=V := by have positive := hA.1; omega
+  have symmetric := hA.2.2.2.1 0 hA.1
+  change A 0=A (V-1) at symmetric
+  rw [last,nongrowing,←symmetric,Nat.mul_zero,Nat.add_zero] at high
+  exact output_order_from_equations _ _ _ _ _ low high
+
+theorem concrete_seed_not_reverse_add_image (n : Nat) :
+    step n=100089169 → False := by
+  intro valueEq
+  by_cases zero : n=0
+  · subst n
+    have impossible : (0:Nat)=100089169 := valueEq
+    exact (by decide : (0:Nat)≠100089169) impossible
+  · have positive : 0<n := Nat.pos_of_ne_zero zero
+    obtain ⟨d,V,canonical⟩ := canonical_exists n positive
+    let A := columnSum d V
+    have hA : Admissible V A :=
+      NormalizationBridge.canonical_admissible n d V canonical
+    have targetWidth :=
+      DecimalQuantitativeMass.decimalLength_of_canonical
+        100089169 WitnessDigits 9 witness_canonical.1
+    rcases actual_overflow_cases d V canonical.2.1 with nongrowing | growing
+    · have zeroCarry : carry A V=0 := nongrowing
+      have nextCanonical : Canonical 100089169 (output A) V := by
+        have actual := canonical_next_no_overflow n d V canonical nongrowing
+        rw [valueEq] at actual
+        exact actual
+      have width : V=9 :=
+        (DecimalQuantitativeMass.decimalLength_of_canonical
+          100089169 (output A) V nextCanonical).symm.trans targetWidth
+      have targetValue : value WitnessDigits V=100089169 := by
+        rw [width]
+        exact witness_canonical.1.2.2.2
+      have targetBound : ∀ i,i<V → WitnessDigits i≤9 := by
+        rw [width]
+        exact witness_canonical.1.2.1
+      have digitsEqual := value_injective (output A) WitnessDigits V
+        nextCanonical.2.1 targetBound (nextCanonical.2.2.2.trans targetValue.symm)
+      have ordered := nongrowing_output_head_order A V hA zeroCarry
+      have zeroDigit : output A 0=9 := by
+        have equal := digitsEqual 0 canonical.1
+        exact equal
+      have lastDigit : output A (V-1)=1 := by
+        calc
+          output A (V-1)=WitnessDigits (V-1) :=
+            digitsEqual (V-1) (by have positiveV := canonical.1; omega)
+          _ = 1 := by rw [width]; rfl
+      rw [zeroDigit,lastDigit] at ordered
+      exact (by decide : (9:Nat)≤1 → False) ordered
+    · have oneCarry : carry A V=1 := growing
+      have nextCanonical : Canonical 100089169 (extended A V) (V+1) := by
+        have actual := canonical_next_overflow n d V canonical growing
+        rw [valueEq] at actual
+        exact actual
+      have width : V+1=9 :=
+        (DecimalQuantitativeMass.decimalLength_of_canonical
+          100089169 (extended A V) (V+1) nextCanonical).symm.trans targetWidth
+      have targetValue : value WitnessDigits (V+1)=100089169 := by
+        rw [width]
+        exact witness_canonical.1.2.2.2
+      have targetBound : ∀ i,i<V+1 → WitnessDigits i≤9 := by
+        rw [width]
+        exact witness_canonical.1.2.1
+      have digitsEqual := value_injective (extended A V) WitnessDigits (V+1)
+        nextCanonical.2.1 targetBound (nextCanonical.2.2.2.trans targetValue.symm)
+      have represented : ∀ i,i<V+1 → nextColumns A V i=WitnessP i := by
+        intro i hi
+        simp only [nextColumns,oneCarry,Nat.one_ne_zero,if_false]
+        calc
+          columnSum (extended A V) (V+1) i =
+              columnSum WitnessDigits (V+1) i := by
+            unfold columnSum reflected
+            rw [digitsEqual i hi,digitsEqual ((V+1)-1-i) (by omega)]
+          _ = WitnessP i := by
+            rw [width]
+            exact witness_canonical.2 i (by omega)
+      exact witness_no_growing_ancestor ⟨A,V,hA,width.symm,oneCarry,represented⟩
+
+theorem concrete_seed_outside_actual196_orbit (t : Nat) :
+    orbit 196 t=100089169 → False := by
+  cases t with
+  | zero =>
+    change (196:Nat)=100089169 → False
+    decide
+  | succ t =>
+    intro valueEq
+    exact concrete_seed_not_reverse_add_image (orbit 196 t) valueEq
+
+#print axioms same_growing_head_ten_initial_constraints
+#check same_growing_head_ten_initial_constraints
+#print axioms concrete_original22_first_palindrome
+#check concrete_original22_first_palindrome
+#print axioms original22_representation_is_not_a_lychrel_certificate
+#check original22_representation_is_not_a_lychrel_certificate
+#print axioms concrete_seed_not_reverse_add_image
+#check concrete_seed_not_reverse_add_image
+#print axioms concrete_seed_outside_actual196_orbit
+#check concrete_seed_outside_actual196_orbit
+
+end P196.Research.OneEightLow111Original22GlobalLiftGap
