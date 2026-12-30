@@ -1,5 +1,5 @@
 import P196.PaperUniformTemplates.Segments
-import P196.Agent105NormalizeReview.Agent105AffineNormalize
+import P196.AffineRuns.Normalization.AffineNormalize
 import P196.Foundations.PrefixSemantics
 
 /-! A computed normalization of positive multivariate affine segments.

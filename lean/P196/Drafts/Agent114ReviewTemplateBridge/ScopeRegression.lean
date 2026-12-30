@@ -1,4 +1,4 @@
-import P196.Agent105UniformIntegerReturn.IntegerEndpoints
+import P196.AffineRuns.IntegerReturns.IntegerEndpoints
 import P196.Drafts.Agent109TemplateReturnCertificate.CertCompat
 
 /-!
