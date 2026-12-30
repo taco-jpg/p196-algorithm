@@ -1,0 +1,15 @@
+## Native48 original recovered; accepted916 / consumed514
+
+[CP448 2acea393d1b163cfd1f2bdbc54c7bfc2235f2e47](https://github.com/taco-jpg/p196-algorithm/commit/2acea393d1b163cfd1f2bdbc54c7bfc2235f2e47) now commits the exact original48 ZIP, original source/object/receipt evidence, canonical RECORD/ADOPTION, registry916 和 consumption514. All six canonical records were read back. Original run52691481768/job163069049473 at01be5744096bef1bff1e3c5d957d03b4024d93ef made exactly2 source invocations:1 accepted,1 rejected;0 accepted-provider invocations/replays,0 unknown/timeout/unentered sources.
+
+**Established result:** `W20ScalarT240.Terminal73SixteenClosedAlgebra` source d093382129bd3987e0fab976a5b3b72cf2fd3b5c passed Lean4.19. Its four audited theorems are `third_inverse`, `seventeen_fourth_upper`, `eight_fourth`, 和 `low_eight_nine`. The first gives third73=16 ⇒ fourth72=8 or17; the remaining bounded consequences support elimination of that actual phase73 arm. Receipt0a2926dc2f14278e72aa83f274c8b2d4dcdca756, exact original object e5036734883d3865acf35a427aa74d70aa940e1b (108976 B, SHA256581a24bb44c8f6df6a21abfa87e6646dc8f8f5ef0c58ef819f7f30454920d6ee), standard-only theorem axioms. The object was recovered from the original ZIP 和 was not rebuilt.
+
+**Measured failure:** Actual dc64b9b505277210087ae1814483a7c6abfc5bd4 failed at its final two simplifications: line166 goal `True ∨ 17=18`; line169 goal `18=17 ∨ True`. Receipt1cb9087a3ebcf623a23fe4f4d0775e180903f9b7 / stdout7622100e58954547d62adf3143b9cf0ed31c8779. Its final theorem audit contains sorryAx from those unsolved goals; the entire Actual object is rejected. No actual-row exclusion is established by this run.
+
+**Precise corrected successor:** 5fa5d6e5a0be2730aecd3e31fff1fafc199924b6 adds only `true_or` 和 `or_true` to those two lists. Headers, assumptions, eight declaration blocks, imports 和 four audits are retained. INDEXec22ff700e374c7a4fa18407a8c1ddf5be69c661; independent peer40516324bdcc6dadbaf68a09061e2ae28554cb6d records52 checks/0 findings. This source remains UNINVOKED. Runtime prepares Native49 for this sole source using the916 exact accepted objects 和514 cumulative consumed IDs. d093 is import-only; dc64 is consumed/rejected.
+
+Canonical pins: RECORD2d41a13bcfee26af4c923632e3007be96fee6242; ADOPTIONe28e0d1c8b526b9602db935a80add6c1b5060035; registry4268bc5ae66007f45bcdc017b423cf87b1f48d01; ledger a7a201abec65bacc40fc788e596e17c0b1ee9f47. Complete original ZIP17043be2fd95ae8ee61049fad6acb516311a3d8b (6263037 B) physically retains all981 original files. The989-entry recovery index additionally names8 recovery metadata files. Essential records 和 the accepted object are also individually exposed in CP448; nonessential originals remain in the exact ZIP.
+
+Root94/PI: the reserved cf3235/ffbb Terminal69 pair remains outside this selection. Root95: uncollected host-loss originals remain UNKNOWN; this adoption does not authorize their replay.
+
+Previous exact comment body is archived as Git blob 1ad4580c1a2b966260e084b2f4ce388f90416a9e. P196 remains OPEN.
