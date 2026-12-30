@@ -287,6 +287,308 @@ def load_earlier100_516(root, paths, entry, archived):
         seen.add(name)
     require(seen == set(entry['git_blobs']), 'PR516 manifest contains unclassified paths')
 
+# CP431 (published 5be4e22a) contains four never-invoked new sources and
+# two exact copies of the source-only CP430 Root61Ten bounded-peer packet.
+# Owner status: issue505 comment8201783935; Native43 failure is unrelated to
+# acceptance of these exact six inputs, which are outside its frozen cohort.
+CP431_ROOT = 'research/checkpoints/494839-source-progress-cp431'
+CP431_LAYOUT = 'cp431-source-only-v1'
+CP431_HEAD = '5be4e22a9ecc94a87535ce7be5c8fc768266fdb5'
+CP431_EVIDENCE = {
+    'CHECKPOINT.json': '56286c97570bf78ae5d0ecd77e961e965cc60ce6',
+    'ancestry/CP430_CHECKPOINT.json': '6b0f91b07d13e9ba88442cbff5af0eec6acc6991',
+    'frontier_seventeen_incoming/INDEX.json': '2804bd047eca0bd63efd019793ecea2fe20c35bd',
+    'root61_eleven_fifteen/INDEX.json': 'eed8308f313031f75811506bff1bf00f7c8dc605',
+    'root61_ten_peer/INDEX.json': 'c595b49aa9efeac0a1245f40ac11e28a93486233',
+    'root61_ten_peer/REVIEW.json': '15c038c6b6a965bb16a1e7ff1d011db202a7f862',
+    'root61_ten_peer/HANDOFF.json': 'b814afe3b6bd4253cf9db958e3c3b8b536f11851',
+}
+CP431_GROUPS = {
+    'frontier_seventeen_incoming': ('Terminal57FiveSeventeenIncoming', 'SOURCE_ONLY_NEVER_INVOKED'),
+    'root61_eleven_fifteen': ('Terminal61EightElevenFifteen', 'SOURCE_ONLY_UNINVOKED_OUTSIDE_NATIVE43'),
+    'root61_ten_peer': ('Terminal61EightTwelveTen', 'SOURCE_ONLY_UNINVOKED_OUTSIDE_NATIVE43'),
+}
+CP431_ROLE = 'archived-inert-source-only'
+
+
+def load_cp431(root, paths, entry, archived):
+    """Exact source-only custody; never infer native acceptance from a peer review."""
+    import lean_source
+    require(entry['root'] == CP431_ROOT and entry['original_head'] == CP431_HEAD and
+            entry['evidence_git_blobs'] == CP431_EVIDENCE,
+            'CP431 checkpoint/evidence pins differ')
+    def evidence(name):
+        raw = regular(root, paths, CP431_ROOT + '/' + name)
+        require(git_blob(raw) == CP431_EVIDENCE[name], 'CP431 original evidence bytes differ: ' + name)
+        return json.loads(raw)
+    current = evidence('CHECKPOINT.json')
+    parent = evidence('ancestry/CP430_CHECKPOINT.json')
+    require(current['checkpoint'] == 'CP431' and parent['checkpoint'] == 'CP430' and
+            current['status'] == 'SOURCE_PROGRESS_AND_ORIGINAL43_EVIDENCE_RECOVERY' and
+            current['parent_checkpoint']['checkpoint']['git_blob'] == CP431_EVIDENCE['ancestry/CP430_CHECKPOINT.json'],
+            'CP431 original checkpoint lineage differs')
+    current_subjects = {row['module']: row for row in current['new_subjects']}
+    require(len(current_subjects) == len(current['new_subjects']) == 4,
+            'CP431 current source-only subject set differs')
+    parent_subjects = {row['module']: row for row in parent['new_sources']}
+    inventory = {row['path']: row for row in current['files']}
+    require(len(inventory) == len(current['files']), 'CP431 duplicate checkpoint file path')
+    expected_paths = set()
+    for group, (stem, status) in CP431_GROUPS.items():
+        group_index = evidence(group + '/INDEX.json')
+        is_peer = group == 'root61_ten_peer'
+        if is_peer:
+            review = evidence(group + '/REVIEW.json')
+            handoff = evidence(group + '/HANDOFF.json')
+            require(group_index['native_invocations'] == 0 and
+                    review['status'] == handoff['status'] == 'CLOSED_NO_CONCRETE_FINDING_SOURCE_ONLY' and
+                    handoff['operations']['compiler'] == handoff['operations']['accepted_replay'] == 0 and
+                    handoff['native_status'] == 'Uninvoked outside Native43. This peer does not establish mathematical acceptance or timing.',
+                    'CP431 peer is not source-only')
+            packet_files = {row['path']: row for row in group_index['leaves']}
+            require(len(packet_files) == len(group_index['leaves']) == 4,
+                    'CP431 peer source inventory differs')
+            packet_subjects = {row['module']: row for row in review['subjects']}
+            require(len(packet_subjects) == len(review['subjects']) == 2,
+                    'CP431 peer subject set differs')
+        else:
+            require(group_index['status'] in ('SOURCE_ONLY_CURRENT_OUTSIDE_FROZEN_NATIVE43',
+                                              'SOURCE_ONLY_UNINVOKED_OUTSIDE_NATIVE43') and
+                    (group_index['author_actions']['compiler_invocations'] == 0
+                     if group == 'frontier_seventeen_incoming' else group_index['compiler_invocations'] == 0),
+                    'CP431 original packet is not source-only')
+            packet_files = {row['path']: row for row in group_index['files']}
+            packet_subjects = {row['module']: row for row in group_index['subjects']}
+            require(len(packet_subjects) == len(group_index['subjects']) == 2,
+                    'CP431 original packet subject set differs')
+        for suffix in ('Algebra', 'Actual'):
+            module = 'P196.W20ScalarT240.' + stem + suffix
+            rel = 'source/' + module.replace('.', '/') + '.lean'
+            file_path = group + '/' + rel
+            name = CP431_ROOT + '/' + file_path
+            subject = (parent_subjects if is_peer else current_subjects)[module]
+            source = subject['source']
+            require(subject['status'] == status and subject['relative_source'] == rel[7:] and
+                    packet_subjects[module]['source'] == source and
+                    (is_peer or packet_subjects[module]['status'] == status),
+                    'CP431 source status or packet identity differs: ' + name)
+            require(all(inventory[file_path][field] == packet_files[rel][field] == source[field]
+                        for field in ('bytes', 'sha256', 'git_blob')),
+                    'CP431 original source custody differs: ' + name)
+            if is_peer:
+                require(source in handoff['sources'], 'CP431 peer handoff source identity differs: ' + name)
+            raw = regular(root, paths, name)
+            require(name not in archived and len(raw) == source['bytes'] and digest(raw) == source['sha256'] and
+                    git_blob(raw) == source['git_blob'] == entry['git_blobs'].get(name) and
+                    entry['roles'].get(name) == CP431_ROLE,
+                    'CP431 historical source bytes/role differ: ' + name)
+            imports = lean_source.imports(raw.decode('utf-8'))
+            require(imports == subject['imports'], 'CP431 historical lexical imports differ: ' + name)
+            # Exact historical import references only; no provider build/acceptance.
+            archived[name] = (CP431_ROLE, frozenset(imports))
+            expected_paths.add(name)
+    require(len(expected_paths) == 6 and set(entry['git_blobs']) == set(entry['roles']) == expected_paths,
+            'CP431 manifest contains unclassified paths')
+
+
+# CP432 native43 evidence custody, not the active registry. Original43 batch
+# includes PASS receipts separately; all loose files in this exact checkpoint are
+# either rejected original source copies or uninvoked source revisions/subjects.
+CP432_ROOT = 'research/checkpoints/494839-source-progress-cp432'
+CP432_LAYOUT = 'cp432-source-and-rejected-originals-v1'
+CP432_HEAD = '2c7b21138ae427edaa7877cd32496f68392c48be'
+CP432_ORIGINAL_HEAD = 'e842f750f386a39290991e77ef97a7d8bdc684d0'
+CP432_EVIDENCE = {'CHECKPOINT.json': '434ccfd964dabe6ab70b116b886d1211d9443985',
+ 'original43/BATCH_RECEIPT.json': 'f95605239dd3e9e2d12b2cd4776147fced554f1e',
+ 'root61_fifteen_refined_current/EXACT_REVISIONS.json': '81aba203e0acfdc4027349122104e2e12b91defd',
+ 'frontier17_seventh/INDEX.json': 'bba15668fc28c45ca11fc382450f59643b97fcfd',
+ 'frontier43_additional/INDEX.json': '3135fdffa2e0b6911d640d5b82c9d6ac221e6026',
+ 'frontier43_repairs/INDEX.json': '9342758d94e5d114f94330307041dbb3a083c072',
+ 'root43_seven_repairs/INDEX.json': 'd41873b44979ad91725d36d5bfd4b44397ecd319',
+ 'root61_fifteen_refined_current/INDEX.json': '212086a6bbe7a74729ef1d69a7a9bcdc11260168',
+ 'semantic43_copied/INDEX.json': 'd93e70b3340445110b8aa43858789d298f548801',
+ 'semantic43_repairs/INDEX.json': 'cd919a065369201b2025658c54e32d27775eba77',
+ 'semantic69_future/INDEX.json': '4087e0ac63e9e92e5dae14554d4aabe72bcda537'}
+CP432_GROUP_STATUSES = {'frontier17_seventh': 'SOURCE_ONLY_CURRENT_OUTSIDE_FROZEN_NATIVE43',
+ 'frontier43_additional': 'SOURCE_ONLY_UNINVOKED_SUCCESSORS',
+ 'frontier43_repairs': 'SOURCE_ONLY_UNINVOKED_SUCCESSORS',
+ 'root43_seven_repairs': 'SOURCE_ONLY_UNINVOKED',
+ 'root61_fifteen_refined_current': 'SOURCE_ONLY_UNINVOKED',
+ 'semantic43_copied': 'SOURCE_ONLY_UNINVOKED',
+ 'semantic43_repairs': 'SOURCE_ONLY_UNINVOKED_MEASURED_REPAIRS',
+ 'semantic69_future': 'SOURCE_ONLY_UNINVOKED_OUTSIDE43'}
+
+
+def load_cp432(root, paths, entry, archived):
+    """Content-bind the exact 48 CP432 raw sources, without proof promotion."""
+    import lean_source
+    require(entry['root'] == CP432_ROOT and entry['original_head'] == CP432_ORIGINAL_HEAD and
+            entry['observed_head'] == CP432_HEAD and entry['evidence_git_blobs'] == CP432_EVIDENCE,
+            'CP432 checkpoint/evidence pins differ')
+    def evidence(name):
+        raw = regular(root, paths, CP432_ROOT + '/' + name)
+        require(git_blob(raw) == CP432_EVIDENCE[name], 'CP432 original evidence bytes differ: ' + name)
+        return json.loads(raw)
+    cp = evidence('CHECKPOINT.json')
+    batch = evidence('original43/BATCH_RECEIPT.json')
+    revisions = evidence('root61_fifteen_refined_current/EXACT_REVISIONS.json')
+    require(cp['checkpoint'] == 'CP432' and cp['status'] == 'ORIGINAL43_RESULTS_MEASURED_REPAIRS_AND_NEW_ACTUAL_HISTORY_SOURCES' and
+            cp['original43']['run'] == 52651592740 and cp['original43']['head'] == '537dfe3809f84be83ea39509db1202dfcdf7af85' and
+            cp['original43']['batch']['git_blob'] == CP432_EVIDENCE['original43/BATCH_RECEIPT.json'] and
+            cp['native44']['compiler_invocations'] == cp['native44']['workflow_mutations'] == 0 and
+            revisions['status'] == 'ALL_THREE_REVISIONS_NEVER_INVOKED', 'CP432 original scope/status differs')
+    original_results = {row['source']['git_blob']: row for row in batch['results']}
+    require(len(original_results) == len(batch['results']) == 60 and
+            batch['selected_source_count'] == 163 and batch['automatic_reentry_allowed'] is False and
+            sum(row['status'] == 'REJECTED' for row in original_results.values()) == 19 and
+            sum(row['status'] == 'PASS' for row in original_results.values()) == 41,
+            'CP432 original batch scope differs')
+    repaired = {r['source']['git_blob']: r for r in cp['measured_repairs']}
+    rejected = {r['old']['git_blob']: r for r in cp['measured_repairs']}
+    require(len(repaired) == len(rejected) == len(cp['measured_repairs']) == 19,
+            'CP432 measured repairs differ')
+    for blob, row in rejected.items():
+        original = original_results[blob]
+        require(original['status'] == 'REJECTED' and original['module'] == row['module'] and
+                original['source'] == row['old'] and original['adoptable_object'] is False and
+                original['original_invocations'] == 1 and original['exit_code'] != 0,
+                'CP432 rejected original receipt differs: ' + blob)
+    inventory = {r['path']: r for r in cp['files'] if r['path'].endswith('.lean')}
+    require(len(inventory) == 48 and set(entry['git_blobs']) == set(entry['roles']) ==
+            {CP432_ROOT + '/' + name for name in inventory}, 'CP432 exact raw inventory differs')
+    retired = {step['old']['git_blob']: step['old'] for step in revisions['steps']}
+    require(len(retired) == 2, 'CP432 historical revision scope differs')
+    classified = set()
+    for group, status in CP432_GROUP_STATUSES.items():
+        index = evidence(group + '/INDEX.json')
+        require(index['status'] == status, 'CP432 original packet status differs: ' + group)
+        packet_rows = index.get('files', index.get('leaves'))
+        packet = {r['path']: r for r in packet_rows if r['path'].endswith('.lean')}
+        subjects = {r['source']['git_blob']: r for r in index['subjects']}
+        require(len(subjects) == len(index['subjects']) and all(
+            r['status'].startswith('SOURCE_ONLY_') for r in subjects.values()),
+            'CP432 packet source statuses differ: ' + group)
+        old_packets = {pin['git_blob']: (pin, r) for r in subjects.values()
+                       for pin in [r.get('old_source', r.get('original_source'))] if pin is not None}
+        expected = {name.split('/', 1)[1] for name in inventory if name.startswith(group + '/')}
+        require(set(packet) == expected and len(packet) == sum(r['path'].endswith('.lean') for r in packet_rows),
+                'CP432 exact packet raw paths differ: ' + group)
+        for rel, record in packet.items():
+            full_rel = group + '/' + rel
+            name = CP432_ROOT + '/' + full_rel
+            pin = {key: record[key] for key in ('git_blob', 'bytes', 'sha256')}
+            blob = pin['git_blob']
+            require(all(inventory[full_rel][key] == value for key, value in pin.items()),
+                    'CP432 checkpoint/packet raw pin differs: ' + name)
+            if blob in subjects:
+                subject = subjects[blob]
+                require(subject['source'] == pin and blob not in original_results,
+                        'CP432 purported uninvoked source was entered or changed: ' + name)
+                role = 'archived-inert-source-only'
+                if blob in repaired:
+                    require(repaired[blob]['source'] == pin and repaired[blob]['module'] == subject['module'],
+                            'CP432 measured successor source differs: ' + name)
+            elif blob in rejected:
+                require(blob in old_packets and rejected[blob]['old'] == pin == old_packets[blob][0],
+                        'CP432 rejected original copy differs: ' + name)
+                role = 'archived-inert-attempt'
+            elif blob in old_packets:
+                old_pin, old_subject = old_packets[blob]
+                require(old_pin == pin and old_subject.get('old_status') == 'UNINVOKED_MISSING_ACCEPTED_SUPPLIER' and
+                        blob not in original_results, 'CP432 preentry source status differs: ' + name)
+                role = 'archived-inert-source-only'
+            else:
+                require(group == 'root61_fifteen_refined_current' and blob in retired and retired[blob] == pin and
+                        blob not in original_results, 'CP432 historical uninvoked revision differs: ' + name)
+                role = 'archived-inert-source-only'
+            raw = regular(root, paths, name)
+            require(name not in archived and len(raw) == pin['bytes'] and digest(raw) == pin['sha256'] and
+                    git_blob(raw) == blob == entry['git_blobs'][name] and entry['roles'][name] == role,
+                    'CP432 original raw bytes/role differ: ' + name)
+            imports = lean_source.imports(raw.decode('utf-8'))
+            if blob in subjects:
+                declared = [m.removeprefix('import ') for m in subjects[blob]['imports']]
+                require(imports == declared, 'CP432 lexical source imports differ: ' + name)
+            # Pin historical lexical references; never admit providers or count proof credit.
+            archived[name] = (role, frozenset(imports))
+            classified.add(name)
+    require(classified == set(entry['git_blobs']) and
+            sum(archived[name][0] == 'archived-inert-attempt' for name in classified) == 15,
+            'CP432 archive coverage/role count differs')
+
+
+
+CP433_ROOT = 'research/checkpoints/494839-source-progress-cp433'
+CP433_LAYOUT = 'cp433-source-only-v1'
+CP433_HEAD = '04d9b2376cec924175eb4010865af3065fe06eef'
+CP433_EVIDENCE = {
+  "CHECKPOINT.json": "006705599087bead446eded201dc51c704d91c25",
+  "frontier17_sixth_nine/INDEX.json": "de9bef3389177c8fb5661635142bfb786fbe37fd",
+  "legacy39_zero_repair/INDEX.json": "0a86f1c9da2562150a757e55d724ae949c67be49",
+  "semantic13_seven_late/INDEX.json": "6b9343cee449e393da00d4b31992f2a862754857"
+}
+
+
+def load_cp433(root, paths, entry, archived):
+    """Classify the five original CP433 source-only files without proof credit."""
+    from lean_source import imports as lean_imports
+
+    require(entry['root'] == CP433_ROOT and entry['original_head'] == CP433_HEAD
+            and entry['evidence_git_blobs'] == CP433_EVIDENCE, 'CP433 receipt pins differ')
+
+    def evidence(name):
+        raw = regular(root, paths, CP433_ROOT + '/' + name)
+        require(git_blob(raw) == CP433_EVIDENCE[name], 'CP433 original evidence differs: ' + name)
+        return json.loads(raw)
+
+    def pin(row):
+        return {name: row[name] for name in ('git_blob', 'bytes', 'sha256')}
+
+    checkpoint = evidence('CHECKPOINT.json')
+    require(checkpoint['checkpoint'] == 'CP433'
+            and checkpoint['native44_preparation']['status'] == 'NOT_FROZEN_NOT_ACTIVATED',
+            'CP433 original source-only scope differs')
+    inventory = {row['path']: row for row in checkpoint['files']
+                 if row['path'].startswith(CP433_ROOT + '/') and row['path'].endswith('.lean')}
+    require(len(inventory) == 5 and set(inventory) == set(entry['git_blobs']) == set(entry['roles']),
+            'CP433 exact source inventory differs')
+
+    classified = set()
+    for index_name in CP433_EVIDENCE:
+        if not index_name.endswith('/INDEX.json'):
+            continue
+        index = evidence(index_name)
+        require(index['status'] == 'SOURCE_ONLY_UNINVOKED',
+                'CP433 original packet was not source-only: ' + index_name)
+        records = index.get('files', index.get('leaves'))
+        if 'subjects' in index:
+            subjects = {row['source']['git_blob']: row for row in index['subjects']}
+        else:
+            require(index['native_invocations'] == 0, 'CP433 repair was invoked')
+            subjects = {index['current']['git_blob']: {'source': index['current'],
+                        'status': index['status'], 'imports': index['current_imports']}}
+        category = index_name.split('/')[0]
+        for row in records:
+            if not row['path'].endswith('.lean'):
+                continue
+            name = CP433_ROOT + '/' + category + '/' + row['path']
+            blob = row['git_blob']
+            subject = subjects[blob]
+            raw = regular(root, paths, name)
+            lexical = lean_imports(raw.decode('utf-8'))
+            role = 'archived-inert-source-only'
+            require(name not in archived and pin(row) == pin(inventory[name]) == subject['source']
+                    and subject['status'] == 'SOURCE_ONLY_UNINVOKED'
+                    and len(raw) == row['bytes'] and digest(raw) == row['sha256']
+                    and git_blob(raw) == blob == entry['git_blobs'][name]
+                    and entry['roles'][name] == role
+                    and lexical == [item.removeprefix('import ') for item in subject['imports']],
+                    'CP433 original source identity, import list or role differs: ' + name)
+            archived[name] = (role, frozenset(lexical))
+            classified.add(name)
+    require(classified == set(inventory), 'CP433 incomplete archival classification')
+
+
 def load(root, paths):
     """Return path -> (evidence role, original checkpoint import universe)."""
     paths = set(paths)
@@ -299,6 +601,15 @@ def load(root, paths):
         prefix = entry['root']
         require(re.fullmatch(r'research/checkpoints/[A-Za-z0-9_-]+', prefix), 'invalid checkpoint root')
         layout = entry.get('layout', 'independent-n76')
+        if layout == CP433_LAYOUT:
+            load_cp433(root, paths, entry, archived)
+            continue
+        if layout == CP432_LAYOUT:
+            load_cp432(root, paths, entry, archived)
+            continue
+        if layout == CP431_LAYOUT:
+            load_cp431(root, paths, entry, archived)
+            continue
         if layout == 'earlier100-archive516-v1':
             load_earlier100_516(root, paths, entry, archived)
             continue

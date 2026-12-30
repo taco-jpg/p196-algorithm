@@ -5,7 +5,7 @@ A periodic left end (cells 0..H-1 of the pair word P_x = d_x + d_{n-1-x}, time p
 a UNIFORM band reaching to the centre is a complete Lychrel certificate format: the band is its own mirror, so no centre
 is needed. Bases 4 (Seal 1996, 13-digit block) and 13 (repo, Lean) have certificates of exactly this shape.
 Base 10 uniform bands (cycles of v -> 2((v+c) mod 10), c = [v >= 10], v != 9):
-- {0}, {18}: excluded for every clock by the repo (results/E2ExtremeUniformIsolation, Lean). Our tool must never reach
+- {0}, {18}: excluded for every clock by the repo (results/obstructions/absorbing-lattices/all-base-extreme-uniform-isolation.md, Lean). Our tool must never reach
   them; if it does, that is a bug or a contradiction to investigate before anything else.
 - {6,12} (carries 1/0, r-digits 3/6), and the 6-cycle 2,4,8,16,14,10 (carries 0,0,0,1,1,1; r-digits 2,4,8,7,5,1).
 The 9-wire (value 9, carry stream s up, 1-s down) is the neutral-band exterior of the earlier rounds.
