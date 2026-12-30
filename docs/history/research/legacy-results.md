@@ -3254,7 +3254,7 @@ Per-prefix status for all 9000 four-digit prefixes is in [calculation/prefix4_st
 
 ## Sprint agent results (PRs #261–#287)
 
-Results of the Claude sprint agents, registered when their pull requests were merged. The scope text is the agent's own; each report under `sprint/` explains what is and is not claimed.
+Results of the Claude sprint agents, registered when their pull requests were merged. The scope text is the agent's own; each [prefix report](../../../research/prefixes/forward-abstraction.md) explains what is and is not claimed.
 
 ### Sprint01ForwardWalk
 
@@ -3264,7 +3264,7 @@ Obstruction for the Agent124.Forward method, not a statement about palindromes o
 
 - Root modules: `P196.Sprint.Agent01.W8Final`
 - 35 modules, 5 checked endpoints
-- Report: [sprint/agent-01/REPORT.md](../../../sprint/agent-01/REPORT.md)
+- Report: [research/prefixes/forward-core/REPORT.md](../../../research/prefixes/forward-core/REPORT.md)
 
 ### SprintAgent03
 
@@ -3274,7 +3274,7 @@ Two statements about the k-column forward prefix abstraction (forwardPrefix with
 
 - Root modules: `P196.Sprint.Agent03.EnrichedNoGain`, `P196.Sprint.Agent03.CycleRank`
 - 19 modules, 17 checked endpoints
-- Report: [sprint/agent-03/REPORT.md](../../../sprint/agent-03/REPORT.md)
+- Report: [research/prefixes/enriched-state-limits/REPORT.md](../../../research/prefixes/enriched-state-limits/REPORT.md)
 
 ### SprintAgent04
 
@@ -3284,7 +3284,7 @@ Method limits, not exclusions. For the RowsClosed rank interface consumed by Age
 
 - Root modules: `P196.Sprint.Agent04.PrefixesK7`, `P196.Sprint.Agent04.Realized`
 - 3 modules, 58 checked endpoints
-- Report: [sprint/agent-04/REPORT.md](../../../sprint/agent-04/REPORT.md)
+- Report: [research/prefixes/cycle-anatomy/REPORT.md](../../../research/prefixes/cycle-anatomy/REPORT.md)
 
 ### Sprint.Agent05
 
@@ -3294,31 +3294,31 @@ A positive seed A with orbit A t a palindrome beginning with pre forces every Ag
 
 - Root modules: `P196.Sprint.Agent05.Witness4456`, `P196.Sprint.Agent05.Over100`, `P196.Sprint.Agent05.Sharp`
 - 33 modules, 32 checked endpoints
-- Report: [sprint/agent-05/REPORT.md](../../../sprint/agent-05/REPORT.md)
+- Report: [research/prefixes/delay-witnesses/REPORT.md](../../../research/prefixes/delay-witnesses/REPORT.md)
 
 ### SprintAgent02
 
-Sprint agent 02 result; see sprint/agent-02/REPORT.md for what is and is NOT claimed. Registered by the owner when merging PR without editing the statements; nothing here proves that 196 is a Lychrel number.
+Sprint agent 02 result; see research/prefixes/forward-invariant-census/REPORT.md for what is and is NOT claimed. Registered by the owner when merging PR without editing the statements; nothing here proves that 196 is a Lychrel number.
 
 - Root modules: `P196.Sprint.Agent02.P2342`, `P196.Sprint.Agent02.P9149P6676`, `P196.Sprint.Agent02.W3Final`
 - 216 modules, 13 checked endpoints
-- Report: [sprint/agent-02/REPORT.md](../../../sprint/agent-02/REPORT.md)
+- Report: [research/prefixes/forward-invariant-census/REPORT.md](../../../research/prefixes/forward-invariant-census/REPORT.md)
 
 ### SprintAgent19
 
-Sprint agent 19 result; see sprint/agent-19/REPORT.md for what is and is NOT claimed. Registered by the owner when merging PR without editing the statements; nothing here proves that 196 is a Lychrel number.
+Sprint agent 19 result; see research/prefixes/statement-fidelity/REPORT.md for what is and is NOT claimed. Registered by the owner when merging PR without editing the statements; nothing here proves that 196 is a Lychrel number.
 
 - Root modules: `P196.Sprint.Agent19.Arith118`, `P196.Sprint.Agent19.Arith620`, `P196.Sprint.Agent19.Arith739`, `P196.Sprint.Agent19.ArithClasses`, `P196.Sprint.Agent19.ArithFourDigit`, `P196.Sprint.Agent19.ArithLight`, `P196.Sprint.Agent19.AuditHeavy`, `P196.Sprint.Agent19.AuditLight`, `P196.Sprint.Agent19.CycleFormats`
 - 11 modules, 96 checked endpoints
-- Report: [sprint/agent-19/REPORT.md](../../../sprint/agent-19/REPORT.md)
+- Report: [research/prefixes/statement-fidelity/REPORT.md](../../../research/prefixes/statement-fidelity/REPORT.md)
 
 ### SprintAgent20
 
-Sprint agent 20 result; see sprint/agent-20/REPORT.md for what is and is NOT claimed. Registered by the owner when merging PR without editing the statements; nothing here proves that 196 is a Lychrel number.
+Sprint agent 20 result; see research/certificates/prefix-chain-audit/REPORT.md for what is and is NOT claimed. Registered by the owner when merging PR without editing the statements; nothing here proves that 196 is a Lychrel number.
 
 - Root modules: `P196.Sprint.Agent20.Controls`, `P196.Sprint.Agent20.DelayWitnesses`, `P196.Sprint.Agent20.TextbookPrefixes`
 - 4 modules, 41 checked endpoints
-- Report: [sprint/agent-20/REPORT.md](../../../sprint/agent-20/REPORT.md)
+- Report: [research/certificates/prefix-chain-audit/REPORT.md](../../../research/certificates/prefix-chain-audit/REPORT.md)
 
 ## Written research reports (not Lean-verified)
 

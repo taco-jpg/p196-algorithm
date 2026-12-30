@@ -53,7 +53,7 @@ NAVIGATION_SOURCES = {
     'docs/history/AGENTS_2026-10-29.md', 'docs/MAINTENANCE.md',
     'docs/audit/README.md', 'docs/audit/ARCHIVED_LEAN.md',
     'docs/audit/ORGANIZATION_2026-12-23.md',
-    'tools/README.md', 'sprint/README.md', 'docs/CHECKPOINTS.md', 'docs/PRESERVATION.md',
+    'tools/README.md', 'research/prefixes/forward-abstraction.md', 'docs/CHECKPOINTS.md', 'docs/PRESERVATION.md',
     'reports/PaperProofCoverage.md', 'reports/PaperProofLegacyAudit.md',
     'reports/PaperProofRecentAudit.md', 'reports/PaperProofAutomatonAudit.md',
     'reports/PaperAdjacentTransferCountsCoverage.md', 'reports/PaperIntervalPreimageCoverage.md',
@@ -562,6 +562,8 @@ def existing_coverage():
 def computation_bundle(path, directory=False):
     """Keep reproduction trees intact while giving each one a navigable home."""
     parts = Path(path).parts
+    if len(parts) >= 3 and parts[:2] in (('research', 'prefixes'), ('research', 'certificates')):
+        return '/'.join(parts[:3]) if directory or len(parts) > 3 else None
     if not parts or parts[0] not in ('calculation', 'sprint'):
         return None
     if len(parts) <= 2:
@@ -1076,7 +1078,7 @@ def inventory():
                         'open_obligation_mentioned': bool(OPEN_OBLIGATION.search(text)),
                         'computation_bundles': sorted({
                             computation_bundle(candidate.rstrip('.,;:'), (ROOT / candidate.rstrip('.,;:')).is_dir())
-                            for candidate in re.findall(r'\b(?:calculation|sprint)/[A-Za-z0-9_./+%-]+', text)
+                            for candidate in re.findall(r'\b(?:calculation|sprint|research/(?:prefixes|certificates))/[A-Za-z0-9_./+%-]+', text)
                             if (ROOT / candidate.rstrip('.,;:')).exists()
                             and computation_bundle(candidate.rstrip('.,;:'), (ROOT / candidate.rstrip('.,;:')).is_dir())
                         })})
@@ -1279,9 +1281,9 @@ def render_computation_index(header, files, sources):
             return (1, len(p.parts), path)
         preferred = p.name.lower() in ('readme.md', 'readme.txt', 'report.md', 'final.md', 'summary.md', 'target.md')
         return (2 if preferred else 3, len(p.parts), path)
-    lines = [header, '# Computation and sprint index\n',
+    lines = [header, '# Computation index\n',
              '[Current research](CURRENT_STATE.md) · [Formal results](RESEARCH_INDEX.md) · [Coverage queue](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md)\n',
-             f'**{len(groups):,} reproduction folders, {sum(map(len, groups.values())):,} files.** Every tracked computation/sprint file belongs to one folder below. Stable paths retain the scripts’ relative imports and original evidence. Frozen releases appear in [archive contents](ARCHIVE_CONTENTS.md).\n',
+             f'**{len(groups):,} reproduction folders, {sum(map(len, groups.values())):,} files.** Every tracked computation bundle file belongs to one folder below. Stable paths retain the scripts’ relative imports and original evidence. Frozen releases appear in [archive contents](ARCHIVE_CONTENTS.md).\n',
              'The entry notes are local readmes or documents that explicitly mention a path in that folder. These references are navigation links, not claims of semantic coverage or successful reproduction. Read the note’s exact predicate, bounds, solver status and formalization assessment before reusing a result. The full source records and references are in [sources.json](catalog/sources.json).\n',
              '| Folder | Files | Program sources | Text records | Entry notes and citing reports |\n| --- | ---: | ---: | ---: | --- |']
     for bundle, rows in sorted(groups.items()):
@@ -1302,7 +1304,7 @@ def render_file_indexes(outputs, header, summary, archives, duplicates):
               'Evidence roles distinguish registered Lean inputs, independently checked historical source snapshots, original historical audit inputs, scoped source assessments, unresolved artifact ownership, historical archives, generated navigation and explicit maintenance receipts. A nearby README is context, not a proof certificate. Source records use the exact file-byte SHA-256 even when a PDF has not been text-extracted.\n',
               f'The nongenerated source-tree fingerprint is {summary["source_tree_fingerprint"]}. Its precise sorting and separator convention is recorded in summary.json; generated outputs alone are excluded to avoid a self-referential digest.\n',
               '\n## Directory responsibilities\n',
-              '| Directory | Responsibility |\n| --- | --- |\n| `lean/P196/` | Active formalizations, shared foundations and explicitly marked drafts. |\n| `lean/registry.json`, `lean/registry.d/` | Exact endpoint contracts, used to generate the result index. |\n| `results/` | Short result notes with scope and evidence labels. |\n| `reports/` | Paper proofs, longer arguments, audits and research reports. |\n| `calculation/` | Reproduction code, compact results, data and frozen releases. |\n| `sprint/` | Preserved sprint research with its original relative paths. |\n| `docs/` | Navigation, current checkpoint, inventories and historical coordination. |\n| `tools/` | Lean verification and repository consistency checks. |\n',
+              '| Directory | Responsibility |\n| --- | --- |\n| `lean/P196/` | Active formalizations, shared foundations and explicitly marked drafts. |\n| `lean/registry.json`, `lean/registry.d/` | Exact endpoint contracts, used to generate the result index. |\n| `results/` | Short result notes with scope and evidence labels. |\n| `reports/` | Paper proofs, longer arguments, audits and research reports. |\n| `calculation/` | Reproduction code, compact results, data and frozen releases. |\n| `research/prefixes/` | Prefix abstraction studies with their reproduction code and data. |\n| `docs/` | Navigation, current checkpoint, inventories and historical coordination. |\n| `tools/` | Lean verification and repository consistency checks. |\n',
               '## Exact duplicates and shared results\n',
               f'[duplicates.json](catalog/duplicates.json) groups {len(duplicates)} sets of byte-identical current files and archive members with a canonical navigation target. Independent controls and historical snapshots retain their provenance. Applied compatibility aliases and proof redirects are recorded in [consolidation.json](consolidation.json). Registered groups appear once in [RESEARCH_INDEX.md](RESEARCH_INDEX.md); shared modules and endpoints are not presented as new mathematics. Exact bytes do not establish semantic equivalence between different theorems.\n',
               f'Among current files alone there are {summary["current_exact_duplicate_groups"]} duplicate groups and {summary["current_extra_exact_copies"]} extra exact copies. {summary["current_duplicate_prose_groups"]} groups contain multiple current Markdown, RST, TeX or PDF copies. These are byte-identity counts, separate from the archive-inclusive grouping and the reviewed claim clusters.\n',
