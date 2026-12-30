@@ -1,0 +1,136 @@
+name: Verify report relocation candidate
+on:
+  push:
+    branches: [cleanup-verify/report-relocation]
+permissions:
+  contents: write
+concurrency:
+  group: report-relocation-verification
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      BASE: 9465c9f7bb63a5179c392737f5e1a66fe82ad4cb
+      CANDIDATE: e0f7befe086301832d71a2e6c47a6343eacab946
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+      - name: Check out reconciled source
+        run: |
+          set -euo pipefail
+          git checkout --detach "$CANDIDATE"
+          test "$(git rev-parse HEAD^1)" = "$BASE"
+          python3 - <<'PY'
+          import json, re, subprocess
+          from pathlib import Path
+          commits = {'4d4dd7f7a6b7310187c28fd19a79ecd81b584b27',
+                     'ac6c154bdc8d5c9a4dafc08ffba9e34579f28476',
+                     '39e7ef50f24e0034472ea72c41fae81991c9eba7',
+                     '3f9c7b11fd03445bef34094afc33fdd6512778e1',
+                     '8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7',
+                     '9ff57c54751da220f1d2b1bac9e7774ccca7d0e6',
+                     'c479ac69d22ef7313c70b64769ce94ab1021c59f',
+                     'e879d8e8ca113534f8f0ad56649d1719d42c3b74',
+                     'ea713112f7766907e748751b1c599da42edd0c15',
+                     'f53d96cfc8711d27bf2c3088667bcd0af26a66ed'}
+          for path in Path('.').rglob('source_manifest.json'):
+              manifest = json.loads(path.read_text())
+              source = manifest.get('verified_source_commit') or manifest.get('source_commit')
+              if source is not None:
+                  assert isinstance(source, str) and re.fullmatch(r'[0-9a-f]{40}', source), path
+                  commits.add(source)
+          for source in sorted(commits):
+              if subprocess.run(['git', 'cat-file', '-e', source+'^{commit}'], capture_output=True).returncode:
+                  subprocess.run(['git','fetch','--no-tags','--depth=1','origin',source], check=True)
+          PY
+      - name: Preserve original handoffs and supply English readings
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, re, subprocess
+          from pathlib import Path
+          paths = ["research/checkpoints/494839-source-progress-cp432/frontier43_additional/HANDOFF.md","research/checkpoints/494839-source-progress-cp432/frontier43_repairs/HANDOFF.md","research/checkpoints/494839-source-progress-cp432/frontier_refined_peer/HANDOFF.md","research/checkpoints/494839-source-progress-cp432/semantic43_copied/HANDOFF.md","research/checkpoints/494839-source-progress-cp432/semantic43_repairs/HANDOFF.md","research/checkpoints/494839-source-progress-cp432/semantic69_future/HANDOFF.md","research/checkpoints/494839-source-progress-cp433/frontier17_sixth_nine/packet/HANDOFF.md","research/checkpoints/494839-source-progress-cp433/legacy39_zero_repair/packet/HANDOFF.md","research/checkpoints/494839-source-progress-cp433/root43_oom_peer/HANDOFF.md","research/checkpoints/494839-source-progress-cp433/semantic13_seven_late/HANDOFF.md"]
+          manifest = Path('docs/audit/documentation_language_exceptions.json')
+          data = json.loads(manifest.read_bytes())
+          staged = [str(manifest)]
+          for name in paths:
+              path = Path(name)
+              raw = path.read_bytes()
+              original = raw.decode('utf-8')
+              assert set(re.findall(r'[\u3400-\u9fff]', original)) == {chr(0x548c)}, name
+              assert not any(row['path'] == name for row in data['exceptions']), name
+              companion = path.with_suffix('.en.md')
+              assert not companion.exists(), companion
+              companion.write_bytes(original.replace(chr(0x548c), 'and').encode('utf-8'))
+              data['exceptions'].append({'path':name, 'sha256':hashlib.sha256(raw).hexdigest(),
+                  'english_companion':str(companion),
+                  'reason':'Exact checkpoint handoff preserved. The reading copy corrects the accidental conjunction substitutions.'})
+              staged.append(str(companion))
+          manifest.write_text(json.dumps(data, ensure_ascii=False, indent=2)+'\n')
+          subprocess.run(['git','add','--',*staged], check=True)
+          PY
+      - name: Check tooling and regenerate indexes
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s tools -p 'test_*.py'
+          python3 -B tools/research_catalog.py --write
+          python3 -B tools/check_references.py --write
+          python3 -B tools/audit_checkpoints.py --write --check
+          python3 -B tools/research_catalog.py --write
+          python3 - <<'PY'
+          import subprocess, sys
+          sys.path.insert(0, 'tools')
+          import research_catalog
+          allowed = set(research_catalog.OUTPUTS) | set(research_catalog.OBSOLETE_OUTPUTS) | {
+              'docs/audit/reference_audit.json', 'docs/audit/external_links.tsv',
+              'docs/audit/checkpoint_inventory.tsv', 'docs/audit/checkpoint_audit.json',
+              'docs/audit/frozen_source_map.tsv'}
+          def paths(*args):
+              return set(subprocess.check_output(['git',*args]).decode().split('\0'))-{''}
+          names = paths('diff','--name-only','-z') | paths('ls-files','--others','--exclude-standard','-z')
+          assert names <= allowed, sorted(names-allowed)
+          if names:
+              subprocess.run(['git','add','-A','--',*sorted(names)], check=True)
+          PY
+      - name: Verify the regenerated checkout
+        run: |
+          set -euo pipefail
+          python3 -B tools/check_references.py --check
+          python3 -B tools/audit_checkpoints.py --check
+          python3 -B tools/audit_preservation.py --check
+          python3 -B tools/research_catalog.py --check
+          python3 -B tools/check_documentation_language.py --check
+      - name: Install pinned Lean toolchain manager
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Check affected Lean imports, kernel replay and axioms
+        run: |
+          set -euo pipefail
+          git diff --check "$BASE"
+          python3 -B tools/verify.py --changed "$BASE" --report-json "$RUNNER_TEMP/report-relocation-lean.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report-relocation-lean
+          path: ${{ runner.temp }}/report-relocation-lean.json
+          if-no-files-found: ignore
+      - name: Publish only the checked tree if main has not advanced
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$BASE"
+          git diff --quiet
+          test -z "$(git ls-files --others --exclude-standard)"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Publish checked report relocations and regenerated catalogs'
+          git push origin HEAD:refs/heads/main
+          git push origin --delete cleanup-verify/report-relocation
