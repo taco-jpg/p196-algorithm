@@ -1,0 +1,120 @@
+function build(I,U){
+  const rows=[];
+  function check(id,pass,detail){rows.push({id,pass:!!pass,detail});if(!pass)throw new Error(id);}
+  function pin(raw){return {blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)};}
+  function samePin(a,b){return ["blob","bytes","sha256"].every(k=>a&&b&&a[k]===b[k]);}
+  function boxCheck(k,b){check("input:"+k,samePin(b.pin,pin(b.raw)),b.pin);}
+  for(const[k,b]of Object.entries(I))boxCheck(k,b);
+  const S=JSON.parse(I.spec.raw),old=I.source.raw,oldAudit=I.audit.raw;
+  const parentAPI=JSON.parse(I.parent_API.raw),parent=JSON.parse(I.parent_context.raw);
+  const gate=JSON.parse(I.continuation_native.raw),manifest=JSON.parse(I.continuation_manifest.raw);
+  const acceptance=JSON.parse(I.current_scalar_acceptance.raw),projection=JSON.parse(I.current_projection.raw);
+  const generic=I.generic_source.raw,physical=I.physical_source.raw;
+  const ga=I.generic_audit.raw,pa=I.physical_audit.raw;
+  function imports(raw){return [...raw.matchAll(/^import ([A-Za-z0-9_.]+)$/gm)].map(m=>m[1]);}
+  function declaration(raw,name){
+    const rx=new RegExp("^(?:private )?(?:theorem|def) "+name+"\\b","gm");
+    const matches=[...raw.matchAll(rx)];check("declaration_unique:"+name,matches.length===1,matches.length);
+    const start=matches[0].index,tail=raw.slice(start+1);
+    const n=tail.search(/\n(?:(?:private )?(?:theorem|def|macro)\b|end\b|namespace\b|#)/);
+    return raw.slice(start,n<0?raw.length:start+1+n+1).trimEnd();
+  }
+  function header(d){return d.slice(0,d.indexOf(":=")).trimEnd();}
+  function explicitCount(h){
+    let depth=0,start=0,n=0;
+    for(let i=0;i<h.length;i++){if(h[i]==="("){if(depth++===0)start=i+1;}else if(h[i]===")"&&--depth===0){const q=h.slice(start,i),c=q.indexOf(":");if(c>=0)n+=q.slice(0,c).trim().split(/\s+/).length;}}
+    return n;
+  }
+  function examples(raw){const starts=[...raw.matchAll(/^example\b/gm)].map(x=>x.index);return starts.map((s,i)=>raw.slice(s,i+1<starts.length?starts[i+1]:raw.search(/^#/m)).trimEnd());}
+  let prefix=old.slice(0,S.split.cut_character);
+  for(const o of S.split.generic_prefix_operations){check("forward:"+o.name+":"+o.at,prefix.slice(o.at,o.at+o.before.length)===o.before,{position:o.at});prefix=prefix.slice(0,o.at)+o.after+prefix.slice(o.at+o.before.length);}
+  check("generic_whole_forward",prefix+S.split.generic_closing===generic,pin(generic));
+  const po=S.split.physical_body_operation,oldTail=old.slice(S.split.cut_character);
+  check("physical_one_changed_leaf",oldTail.split(po.before).length-1===1,po.occurrences);
+  check("physical_whole_forward",S.split.physical_header+oldTail.replace(po.before,po.after)===physical,pin(physical));
+  let recovered=generic.slice(0,-S.split.generic_closing.length);
+  for(const o of [...S.split.generic_prefix_operations].reverse()){check("reverse:"+o.name+":"+o.at,recovered.slice(o.at,o.at+o.after.length)===o.after,{position:o.at});recovered=recovered.slice(0,o.at)+o.before+recovered.slice(o.at+o.after.length);}
+  const physTail=physical.slice(S.split.physical_header.length);
+  check("whole_monolith_reverse",recovered+physTail.replace(po.after,po.before)===old,pin(old));
+  const oe=examples(oldAudit),ge=examples(ga),pe=examples(pa);
+  check("complete_four_audit_examples_literal",JSON.stringify(oe)===JSON.stringify([...ge,...pe]),{old:oe.length,generic:ge.length,physical:pe.length});
+  const queries=r=>[...r.matchAll(/^#print axioms .+$/gm)].map(m=>m[0]);
+  check("exact_query_order",JSON.stringify(queries(oldAudit))===JSON.stringify([...queries(ga),...queries(pa)]),queries(oldAudit));
+  check("physical_predicate_checks_literal",oldAudit.slice(oldAudit.indexOf("#check"),oldAudit.indexOf("#print axioms"))===pa.slice(pa.indexOf("#check"),pa.indexOf("#print axioms")),"two complete predicate type checks");
+  const selected={};for(const k of ["generic_source","generic_audit","physical_source","physical_audit"]){selected[k]=I[k].pin;check("selected:"+k,samePin(S.selected[k],I[k].pin),I[k].pin);}
+  const interfaceRows=S.interfaces.map((v,i)=>{
+    const d=declaration(I[v.source].raw,v.name),h=header(d),original=declaration(old,v.name),audit=[...ge,...pe][i],ah=audit.slice(0,audit.indexOf(":=")).trimEnd();
+    check("public_header_literal:"+v.name,h===header(original),h);
+    check("full_type_audit:"+v.name,h.replace(new RegExp("^theorem "+v.name+"\\b"),"example")===ah,ah);
+    check("explicit_inputs:"+v.name,explicitCount(h)===v.full_explicit_inputs,v.full_explicit_inputs);
+    return {...v,qualified_name:S.namespace+"."+v.name,complete_header:h,complete_declaration:d,complete_audit_example:audit};
+  });
+  const predicateRows=S.predicates.map(v=>{const d=declaration(physical,v.name);check("predicate_literal:"+v.name,d===declaration(old,v.name),v.explicit_arguments);return {...v,complete_declaration:d};});
+  check("generic_accepted_only_imports",JSON.stringify(imports(generic))===JSON.stringify(["Lean","P196.Actual196FourteenSourceEighteenOneGrowingContinuation"]),imports(generic));
+  check("generic_no_physical_namespace",!generic.includes("P196.Prefix10171.Branch1279Transport"),"the unused open from pre-cleanup source is removed");
+  check("physical_exact_imports",JSON.stringify(imports(physical))===JSON.stringify(["Lean",S.modules.generic,"P196.Direct196Nongrowth.COneNineHighOneThreeNine"]),imports(physical));
+  check("no_untrusted_proof_shortcuts",![generic,physical].some(x=>/\b(?:sorry|admit|axiom|native_decide)\b/.test(x)||/set_option (?:maxHeartbeats|maxRecDepth|linter)/.test(x)),"no new admission, axiom, native decision, or option bypass");
+  const completeSources={...parentAPI.complete_source_inputs,continuation_source:I.continuation_source,generic_source:I.generic_source,generic_audit:I.generic_audit,physical_source:I.physical_source,physical_audit:I.physical_audit};
+  for(const[k,b]of Object.entries(completeSources))boxCheck("source_api:"+k,b);
+  const owning=[...parentAPI.owning_declarations];
+  function own(key,name){const b=completeSources[key],d=declaration(b.raw,name);owning.push({owner:key,source:b.pin,name,complete_declaration:d});}
+  for(const n of ["nongrowing_four_view","actual_nongrowing_four_relation","mode_sixteen_four","mode_eight_small_four","mode_two_zero_four","actual_one_zero_small_impossible","actual_four_one_impossible","actual_sixteen_first_bit_one"])own("continuation_source",n);
+  for(const n of ["overflow_uncons","short_forward_nongrowing"])own("donor_slice01",n);
+  for(const n of ["HighOneThreeNineStoredData","bit_cases","small_index","small_le","step_back","reflected_cell","g_cell","last_base_range","last_base_sum","growing_ten_ten_sixth_lower"])own("new_source",n);
+  const stored=declaration(I.parent_source.raw,"HighOneThreeNineStoredData");
+  const bodyStart=stored.indexOf("  ∃"),oldStoredExistential=stored.slice(bodyStart);
+  check("stored_same_e_destructure",physical.includes("e,N,canE,widthE,fitE,adE,edgeEW,modeE,frontE,")&&physical.includes("((t-1)-1) N e fitE canE frontE"),"same e/N extracted from the supplied parent, then the actual growing supplier is called once");
+  check("one_growing_witness_selection",physical.split("actual_seven_high_growing_predecessor t K 11 e").length-1===1,"one selected v/J for the existing e");
+  check("four_actual_predecessor_calls",generic.split("threeNineContinuation[actual_nongrowing_four_relation]").length-1===4,"four exact nested clocks; widths equal the preceding actual row");
+  check("accepted_fourth_scope_preserved",declaration(I.continuation_source.raw,"actual_four_one_impossible").includes("[4,1,2+2*b,5*b+2*z]")&&generic.includes("columnSum d L 3")&&!generic.includes("actual_four_one_impossible t"),"the old fourth-specific result is not widened or called with an arbitrary fourth");
+  const oldNodes=parent.nodes,nodes=JSON.parse(JSON.stringify(oldNodes));
+  const scalar="P196.Direct196Nongrowth.COneNineResidualSixthScalar",si=nodes.findIndex(n=>n.module===scalar);
+  const sm=projection.accepted_members.find(n=>n.module===scalar),memberIndex=projection.module_members.findIndex(n=>n.module===scalar),member=projection.module_members[memberIndex];
+  check("scalar_acceptance_literal",samePin(projection.original_acceptances[scalar].pin,I.current_scalar_acceptance.pin)&&JSON.stringify(projection.original_acceptances[scalar].complete_record)===JSON.stringify(acceptance),I.current_scalar_acceptance.pin);
+  check("scalar_selected_source_exact",samePin(nodes[si].source,sm.source)&&samePin(sm.source,acceptance.source),sm.source);
+  check("scalar_selected_audit_exact",samePin(nodes[si].audit,sm.imported_audit)&&samePin(sm.imported_audit,acceptance.imported_audit_source),sm.imported_audit);
+  check("scalar_original_object_member_exact",samePin(sm.object,member.object)&&sm.object.bytes===acceptance.object.bytes&&sm.object.sha256===acceptance.object.sha256,member.object);
+  check("scalar_original_pass",acceptance.status==="passed"&&acceptance.same_object_preserved===true&&acceptance.accepted_dependency_rebuilds===0&&acceptance.accepted_dependency_replays===0,acceptance.status);
+  nodes[si]={...nodes[si],object:member.object,status:"EXISTING_ACCEPTED_ORIGINAL_RESTORE_ONLY",native_acceptance:I.current_scalar_acceptance.pin,original_record:acceptance,current_archive_record:member,current_archive_provider:I.current_projection.pin,current_archive_selector:"/module_members/"+memberIndex,trace:sm.trace,qualification:"Original C404 full10 acceptance; canonical active integration remains a separate gate. Never schedule the accepted scalar again."};
+  const cm=gate.module,manifestRows=manifest.parent_objects.complete_readonly_dependency_objects,mi=manifestRows.findIndex(n=>n.module===cm),mr=manifestRows[mi];
+  check("continuation_source_gate_exact",samePin(gate.source,I.continuation_source.pin),gate.source);
+  check("continuation_original_stages",gate.status==="PASS_STRICT_SAME_OBJECT_REPLAY_IMPORTED_AUDIT"&&gate.stages.length===3&&gate.stages.every(x=>x.status==="PASS"&&x.exit_code===0&&!x.wall_timeout)&&gate.same_object_unchanged&&gate.inputs_unchanged,gate.status);
+  check("continuation_independent_manifest_tuple",samePin(gate.object,mr.identity)&&samePin(I.continuation_native.pin,mr.closed_native_gate),{manifest:I.continuation_manifest.pin,selector:"/parent_objects/complete_readonly_dependency_objects/"+mi,row:mr});
+  const continuationNode={module:cm,source:I.continuation_source.pin,object:gate.object,imports:imports(I.continuation_source.raw),complete_source_raw:I.continuation_source.raw,original_record:gate,record_owner:I.continuation_native.pin,manifest_join:{owner:I.continuation_manifest.pin,selector:"/parent_objects/complete_readonly_dependency_objects/"+mi,record:mr},status:"EXISTING_ORIGINAL_STRICT_REPLAY_IMPORTED_AXIOMS_PASS",current_transport:{status:"PENDING_NO_CURRENT_CARRIER_BOUND",logical_object_identity:gate.object,not_a_claim_of_standalone_blob_access:true},qualification:{historical_wall_seconds:1210,historical_cpu_seconds:1200,modern_full_type_gate_claimed:false,trace_not_recorded_in_recovered_gate:true,accepted_rebuild_or_replay:false}};
+  nodes.push(continuationNode);
+  for(const key of ["generic","physical"]){const source=key+"_source",audit=key+"_audit",ifs=interfaceRows.filter(v=>v.source===source);nodes.push({module:S.modules[key],source:I[source].pin,audit:I[audit].pin,imports:imports(I[source].raw),complete_source_raw:I[source].raw,complete_audit_raw:I[audit].raw,status:"SOURCE_ONLY_NOT_RUN",object:null,native_acceptance:null,source_peer:null,endpoints:ifs.map(v=>v.qualified_name),full_explicit_inputs:ifs.reduce((n,v)=>n+v.full_explicit_inputs,0),origin:"New PI shared first-bit / SAME-V source; separate source review pending."});}
+  const by=new Map(nodes.map(n=>[n.module,n]));
+  check("unique_modules",by.size===nodes.length,nodes.length);
+  const edges=[],external=[];for(const n of nodes)for(const d of n.imports){if(by.has(d))edges.push([n.module,d]);else{check("known_external:"+n.module+":"+d,["Lean","Std"].includes(d),d);external.push([n.module,d]);}}
+  const order=[],marks=new Map();
+  function visit(m){if(marks.get(m)===1)throw new Error("cycle:"+m);if(marks.get(m)===2)return;marks.set(m,1);for(const d of by.get(m).imports)if(by.has(d))visit(d);marks.set(m,2);order.push(m);}
+  for(const n of nodes)visit(n.module);
+  function closure(root){const r=new Set();function go(m){if(r.has(m)||!by.has(m))return;r.add(m);by.get(m).imports.forEach(go);}go(root);return r;}
+  const whole=closure(S.modules.physical),gen=closure(S.modules.generic);
+  check("whole_minimal_closure",whole.size===nodes.length,{root:S.modules.physical,size:whole.size});
+  const originals=nodes.filter(n=>n.object),pending=nodes.filter(n=>!n.object);
+  const pendingPlan=order.filter(m=>!by.get(m).object).map(m=>{const n=by.get(m);return {module:m,source:n.source,audit:n.audit,project_dependencies:n.imports.filter(x=>by.has(x)),pending_dependencies:n.imports.filter(x=>by.has(x)&&!by.get(x).object),endpoints:n.endpoints||n.theorem_endpoints,full_explicit_inputs:n.full_explicit_inputs||n.explicit_inputs,native:"NOT_RUN",object:null};});
+  check("no_accepted_scalar_schedule",!pendingPlan.some(n=>n.module===scalar),scalar);
+  const pool=new Map(projection.module_members.map((r,i)=>[r.module,{r,i}])),matches=[],missing=[];
+  for(const n of originals){const x=pool.get(n.module);if(x){check("current_archive_tuple:"+n.module,samePin(n.source,x.r.source)&&samePin(n.object,x.r.object),{selector:"/module_members/"+x.i});matches.push({module:n.module,provider:I.current_projection.pin,selector:"/module_members/"+x.i,record:x.r});}else missing.push(n.module);}
+  const metadata={};for(const k of Object.keys(parent))if(!["nodes","topological_order","project_edges"].includes(k))metadata[k]=parent[k];
+  const counts={nodes:nodes.length,project_edges:edges.length,external_edges:external.length,originals:originals.length,pending:pending.length,pending_endpoints:pendingPlan.reduce((n,x)=>n+x.endpoints.length,0),pending_explicit_inputs:pendingPlan.reduce((n,x)=>n+x.full_explicit_inputs,0),new_modules:2,new_endpoints:4,new_explicit_inputs:30,current_archive_exact_originals:matches.length,other_original_routes:missing.length};
+  const context={schema:"R94_C405_HIGH_THREE_NINE_OLDER_COMPLETE_CONTEXT_V1",author:"proof_inventory",status:"SOURCE_DEPENDENCY_METADATA_ONLY",root:S.modules.physical,counts,nodes,topological_order:order,project_edges:edges,external_imports:external,pending_source_order:pendingPlan,generic_minimal:{root:S.modules.generic,nodes:gen.size,originals:[...gen].filter(m=>by.get(m).object).length,pending:[...gen].filter(m=>!by.get(m).object),order:order.filter(m=>gen.has(m)),project_edges:edges.filter(e=>gen.has(e[0])).length,external_edges:external.filter(e=>gen.has(e[0])).length},parent:{pin:I.parent_context.pin,whole_parent_inverse:"separate complete context inverse",literal_nodes_except_scalar_status_overlay:true,scalar_old_node:oldNodes[si],scalar_node_index:si,metadata_literal:metadata,top_level_key_order:Object.keys(parent)},reused_authorities:{parent_source_peer:I.parent_peer.pin,parent_author_H:I.parent_H.pin,continuation_original_gate:I.continuation_native.pin,continuation_manifest:I.continuation_manifest.pin,current_scalar_acceptance:I.current_scalar_acceptance.pin,current_scalar_projection:I.current_projection.pin},restoration:{historical_parent_routes:parent.original_restoration_literal,current_archive_provider:I.current_projection.pin,current_archive:projection.archive,current_exact_rows:matches,not_in_current_archive:missing,new_continuation_route:continuationNode.current_transport},runtime:{assembled:false,gate_created:false,ref_changed:false,opaque_payload_reads:0,accepted_rebuilds:0,accepted_replays:0,unknown_original_restarts:0,qualification:"This source closure preserves complete historical providers, an exact current Scalar8 acceptance overlay and the Continuation original authority. Its current Continuation carrier remains unbound; no new runtime assembly or native gate is asserted."}};
+  let restored=JSON.parse(JSON.stringify(context.nodes.slice(0,oldNodes.length)));restored[si]=context.parent.scalar_old_node;
+  const parentRecovered={};for(const k of Object.keys(parent)){parentRecovered[k]=k==="nodes"?restored:k==="topological_order"?parent.topological_order:k==="project_edges"?parent.project_edges:metadata[k];}
+  check("whole_parent_reconstruction",JSON.stringify(parentRecovered,null,2)+"\n"===I.parent_context.raw,I.parent_context.pin);
+  for(let i=0;i<oldNodes.length;i++)if(i!==si)check("literal_parent_node:"+i,JSON.stringify(nodes[i])===JSON.stringify(oldNodes[i]),oldNodes[i].module);
+  const oldPrefixAt=I.parent_source.raw.indexOf("private theorem growing_ten_ten_sixth_lower");
+  const oldPrefix=I.parent_source.raw.slice(I.parent_source.raw.indexOf("  have fiveJ",oldPrefixAt),I.parent_source.raw.indexOf("  have reflected :=",oldPrefixAt));
+  let normalizedPrefix=oldPrefix.replace("  let H := carry v (J-5)\n","").replace("  have hBit : H < 2 :=\n    Nat.lt_succ_of_le (bits (J-5) (Nat.sub_le J 5))\n","").replace(/\bcarry\b/g,"DecimalDigits.carry");
+  for(const n of ["small_index","small_le","step_back","last_base_sum","last_base_range"])normalizedPrefix=normalizedPrefix.replace(new RegExp("\\b"+n+"\\b","g"),"threeNineOld["+n+"]");
+  const newPrefixAt=physical.indexOf("private theorem growing_prefix_ports");
+  const newPrefix=physical.slice(physical.indexOf("  have fiveJ",newPrefixAt),physical.indexOf("  have prefixV :",newPrefixAt));
+  check("inherited_balance_prefix_exact",normalizedPrefix===newPrefix,{old_bytes:U.bytes(oldPrefix),new_bytes:U.bytes(newPrefix)});
+  const prefixReuse={owner:I.parent_source.pin,owner_declaration:"growing_ten_ten_sixth_lower",complete_original_segment:oldPrefix,complete_selected_segment:newPrefix,transformations:["remove unused let H and hBit, because the new helper exposes ports through D","qualify physical carry as DecimalDigits.carry","route five existing private helper names through threeNineOld"],exact_normalized_match:true,qualification:"This inherited four-balance proof segment is attributed to the prior parent. Only the new returned prefix/ports and actual first-bit/sixth consequences are new here."};
+  const api={schema:"R94_C405_HIGH_THREE_NINE_OLDER_COMPLETE_SOURCE_API_V1",author:"proof_inventory",status:"AUTHOR_SOURCE_API_PACKET_NOT_INDEPENDENT_REVIEW",complete_source_inputs:completeSources,interfaces:interfaceRows,predicates:predicateRows,owning_declarations:owning,complete_stored_parent:stored,complete_stored_e_body:oldStoredExistential,macro_ownership:[{syntax:"threeNineContinuation",module:cm,namespace:"Actual196FourteenSourceEighteenOneGrowingContinuation",source:I.continuation_source.pin,private_names:["nongrowing_four_view","actual_nongrowing_four_relation","mode_sixteen_four","mode_eight_small_four","mode_two_zero_four"]},{syntax:"threeNineOld",module:"P196.Direct196Nongrowth.COneNineHighOneThreeNine",namespace:"Direct196Nongrowth.COneNineHighOneThreeNine",source:I.parent_source.pin,private_names:["bit_cases","small_index","small_le","step_back","reflected_cell","g_cell","last_base_range","last_base_sum"]},{syntax:"threeNineRestriction",module:"P196.Actual196FourteenSourceEighteenRestriction",namespace:"Actual196FourteenSourceEighteenRestriction",source:completeSources.donor_restriction.pin,private_names:["growing_actual_interior_balance"]}],same_witness_scope:S.scope,original_authority:{continuation:{gate:I.continuation_native,manifest_join:continuationNode.manifest_join,current_transport:continuationNode.current_transport,historical_qualification:continuationNode.qualification},current_scalar:{acceptance:I.current_scalar_acceptance,provider:I.current_projection.pin,accepted_selector:"/accepted_members/1",member_selector:"/module_members/"+memberIndex,accepted_record:sm,archive:projection.archive}},reused_source_peer:I.parent_peer.pin,inherited_prefix_reuse:prefixReuse,historical_source_qualification:"donor_scalar_source is the complete historical failed R0 retained by the old API; selected scalar_R1 is the exact accepted C404 source. No failed source is selected in the current graph.",source_peer_status:"PENDING_EXTERNAL",native_status:"NOT_RUN",proof_execution_performed:false};
+  const sourceInverse={schema:"R94_C405_HIGH_THREE_NINE_OLDER_SPLIT_WHOLE_INVERSE_V1",old_source:I.source,old_audit:I.audit,pre_cleanup_generic:I.pre_cleanup_generic,pre_cleanup_spec:I.pre_cleanup_spec,selected_sources:{generic:I.generic_source,physical:I.physical_source},selected_audits:{generic:I.generic_audit,physical:I.physical_audit},spec:I.spec,forward_whole_match:true,reverse_whole_match:true,full_public_headers_unchanged:true,all_four_audit_examples_literal:true,scope:"Source-only split plus explicit elimination of auxiliary A/B/p/q and removal of an unused open. The two namespaces and four public theorem types are unchanged; module ownership is explicit."};
+  const contextInverse={schema:"R94_C405_HIGH_THREE_NINE_OLDER_WHOLE_PARENT_INVERSE_V1",parent:I.parent_context,old_node_count:oldNodes.length,scalar_node_index:si,scalar_before:oldNodes[si],scalar_after:nodes[si],appended_modules:nodes.slice(oldNodes.length).map(n=>n.module),original_topological_order:parent.topological_order,original_project_edges:parent.project_edges,whole_reconstruction_exact:true,qualification:"The old parent remains complete and byte-exact. Its pending scalar annotation is historical; only the explicit current overlay marks the exact same selected source/object accepted. All other old node records remain literal."};
+  const report={schema:"R94_C405_HIGH_THREE_NINE_OLDER_AUTHOR_METADATA_REPORT_V1",author:"proof_inventory",authority:"AUTHOR_ONLY",check_count:rows.length,all_checks_pass:rows.every(x=>x.pass),counts,checks:rows,source_peer_status:"PENDING_EXTERNAL",native_status:"NOT_RUN",not_executed:["Lean","official checker","old review programs","accepted proof bodies","opaque payload decoders","native controllers"],remaining_runtime_join:continuationNode.current_transport};
+  return {api,context,source_inverse:sourceInverse,context_inverse:contextInverse,report};
+}

@@ -1,0 +1,114 @@
+function(I,U){
+  const checks=[];const add=(name,ok)=>checks.push({name,pass:!!ok});const eq=(name,a,b)=>add(name,U.eq(a,b));
+  const D=I.documents;const J=n=>JSON.parse(D[n].raw),R=n=>D[n].raw,P=n=>D[n].pin;
+  const ident=(name,raw,p)=>{eq(name+":bytes",U.bytes(raw),p.bytes);eq(name+":sha256",U.sha256(raw),p.sha256);eq(name+":blob",U.git(raw),p.blob);};
+  const ptr=(v,p)=>p.slice(1).split("/").reduce((a,k)=>a[k.replace(/~1/g,"/").replace(/~0/g,"~")],v);
+  const sameIdentity=(a,b)=>["bytes","sha256","blob"].every(k=>!(k in a)||a[k]===b[k]);
+  const imports=raw=>[...raw.matchAll(/^import\s+([A-Za-z_][A-Za-z0-9_.]*)\s*$/gm)].map(x=>x[1]);
+  const funcs=raw=>{const rows=raw.split("\n"),result={};for(let i=0;i<rows.length;i++){const m=rows[i].match(/^def ([A-Za-z0-9_]+)\(/);if(!m)continue;let j=i+1;while(j<rows.length&&(!rows[j].trim()||/^\s/.test(rows[j])))j++;let lines=rows.slice(i,j);while(lines.length&&!lines.at(-1).trim())lines.pop();result[m[1]]=lines.join("\n")+"\n";}return result;};
+  const fullInputs=header=>{const s=header.slice(header.indexOf("\n")+1);let depth=0,start=0,total=0;for(let i=0;i<s.length;i++){const c=s[i];if(c==="("){if(depth++===0)start=i+1;}else if(c===")"){if(--depth===0){const b=s.slice(start,i),colon=b.indexOf(":");if(colon>=0){const names=b.slice(0,colon).trim().split(/\s+/);if(names.every(n=>/^[A-Za-z_][A-Za-z0-9_']*$/.test(n)))total+=names.length;}}}else if(c===":"&&depth===0)break;}return total;};
+  for(const [name,d]of Object.entries(D))ident("input "+name,d.raw,d.pin);
+  const m=J("manifest"),p=J("plan"),c=J("context"),r=J("restoration"),s=J("source_plan"),h=J("source_h"),d=J("dispatch"),reg=J("registry"),b=J("bindings"),ci=J("code_inverse"),wi=J("workflow_inverse"),owner=J("projection"),oldp=J("parent_plan"),oldm=J("parent_manifest"),hc=J("high_context"),bp=J("transport_peer");
+  const scope={target_modules:5,theorem_endpoints:10,full_explicit_inputs:90,import_only_originals:116};
+  const order=m.targets.map(t=>t.module),original=p.original_order,nodes=new Map(c.nodes.map(n=>[n.module,n])),rowmap=new Map(p.accepted_members.map(n=>[n.module,n]));
+  eq("manifest exact schema",m.schema,"P196_C405_COMMON_HIGHPAIR_FIVE_ORIGINAL116_ACTUAL_V1");
+  for(const [name,v]of [["manifest",m.scope],["dispatch",d.scope],["registry",reg.scope],["source handoff",h.scope]])eq(name+" fixed scope",v,scope);
+  eq("source plan/context counts",s.scope,c.counts);eq("context fixed counts",c.counts,{nodes:121,project_edges:194,originals:116,pending:5,standard_imports:2,standard_import_edges:7,public_endpoints:10,full_explicit_inputs:90});
+  eq("base actual parent",m.actual_control_base,"f5fc650089a5e3eac66d88ca045183a73982f0eb");
+  eq("same finite branch",m.finite_branch,"ci/serotine94-c382-future-sixth-native");
+  eq("unchanged source base",m.base_commit,oldm.base_commit);eq("strict caps",m.limits,oldm.limits);eq("runtime",m.runtime,oldm.runtime);eq("four frozen leaves",m.function_reuse,oldm.function_reuse);eq("inverse frozen leaves",ci.frozen_functions,m.function_reuse.functions);
+  for(const [name,x]of [["plan",p.target_order],["source plan",s.target_order],["context",c.target_order],["dispatch",d.selected_order]])eq(name+" selected order",x,order);
+  eq("registry complete targets",reg.targets,m.targets);eq("plan target modules",p.targets.map(x=>x.module),order);
+  eq("five selected",order.length,5);eq("target unique",new Set(order).size,5);eq("original unique",new Set(original).size,116);add("original/target disjoint",original.every(x=>!order.includes(x)));
+  eq("context unique",nodes.size,121);eq("minimal original116+5",c.nodes.map(n=>n.module).slice().sort(),[...original,...order].sort());
+  eq("whole HighPair import graph unchanged",c.project_edges.map(x=>JSON.stringify(x)).sort(),hc.project_edges.map(x=>JSON.stringify(x)).sort());eq("whole HighPair node set unchanged",c.topological_order.slice().sort(),hc.topological_order.slice().sort());
+  eq("original rows exact three owners",p.accepted_members,r.rows);eq("original order",original,r.original_order);eq("source original order",original,s.original_order);eq("context original order",original,c.original_order);
+  eq("single archive owner",r.archives,[owner.archive]);eq("plan single archive",p.original_archives,r.archives);eq("bindings single archive",b.archive_descriptors,r.archives);
+  eq("whole historical records",owner.historical_original116_members,oldp.accepted_members);eq("current owner120",owner.selected_original_order.length,120);eq("current new acceptances4",owner.accepted_members.length,4);
+  eq("minimal subset original owner order",original,owner.selected_original_order.filter(x=>original.includes(x)));
+  const files=new Map(m.files.map(x=>[x.path,x]));eq("manifest unique paths",files.size,m.files.length);
+  for(const q of m.files){add("safe path "+q.path,!q.path.startsWith("/")&&!q.path.includes("\\")&&!q.path.split("/").some(v=>["",".",".."].includes(v)));add("complete manifest identity "+q.path,Number.isSafeInteger(q.bytes)&&q.bytes>=0&&/^[a-f0-9]{40}$/.test(q.blob)&&/^[a-f0-9]{64}$/.test(q.sha256));}
+  const requirePin=(name,pin)=>{eq("manifest binding "+name,files.get(pin.path),pin);};
+  for(const [k,n]of [["input_plan","plan"],["source_plan","source_plan"],["source_context","context"],["restoration_routes","restoration"],["transport_metadata_bindings","bindings"],["dispatch_ledger","dispatch"],["selected_control_inverse","code_inverse"]]){eq("selected "+k,m[k],P(n));requirePin(k,P(n));}
+  eq("registry companion",m.companion_controls.target_registry,P("registry"));requirePin("registry",P("registry"));eq("plan companion",m.companion_controls.dependency_carriers,P("plan"));
+  eq("plan source H",p.source_handoff,P("source_h"));requirePin("source handoff",P("source_h"));
+  for(const [k,n]of [["source_plan","source_plan"],["source_context","context"],["restoration_routes","restoration"],["dispatch_ledger","dispatch"],["transport_metadata_bindings","bindings"]])eq("plan reference "+k,p[k],P(n));
+  eq("source plan context",s.context,P("context"));eq("source plan restoration",s.restoration,P("restoration"));
+  eq("routes owner pin",r.authority_projection,P("projection"));eq("routes prior plan pin",r.historical_plan,P("parent_plan"));
+  eq("BP transport closed",bp.all_checks_pass,true);eq("BP transport count",bp.check_count,2543);eq("BP transport assessments",bp.semantic_assessment_count,8);
+  for(const [k,n]of [["context","context"],["routes","restoration"],["projection","projection"],["parentPlan","parent_plan"],["index","actual_index"]])eq("bounded BP subject "+k,bp.subjects[k],P(n));
+  for(const n of ["paired_peer","odd_peer","cut_peer","high_peer","transport_peer"]){requirePin(n,P(n));add("source peer not native receipt "+n,!/^acceptance-/.test(P(n).path.split("/").at(-1)));}
+  eq("four current source peers",m.source_peers,["paired_peer","odd_peer","cut_peer","high_peer"].map(P));
+  const contexts=new Map(hc.nodes.map(n=>[n.module,n]));let historical=0,newCount=0,sourceBytes=0,objectBytes=0;
+  const index=J("actual_index"),scheduler=J("actual_scheduler"),post=J("actual_postcheck");
+  for(const row of p.accepted_members){const label=row.module,n=nodes.get(label),member=ptr(owner,row.provider_selector),hist=ptr(owner,row.original_history_selector);
+    eq(label+" owner selector",row.provider_selector,"/module_members/"+owner.selected_original_order.indexOf(label));eq(label+" owner full row",member,{module:row.module,source:row.source,object:row.object,trace:null});
+    eq(label+" literal original history",row.original_history,hist);eq(label+" context original history",n.original_record,hist);eq(label+" context selector",n.original_provider_selector,row.provider_selector);
+    eq(label+" source owner",row.source,n.source);eq(label+" object owner",row.object,n.object);eq(label+" imports owner",row.imports,owner.imports[label]);eq(label+" imports context",row.imports,n.imports);eq(label+" imports original graph",row.imports,contexts.get(label).imports);
+    eq(label+" null trace",[row.trace,n.trace,member.trace],[null,null,null]);eq(label+" archive route",row.route.kind,"existing_archive_member");eq(label+" route owner",row.route.provider,P("projection"));eq(label+" route complete member",row.route.complete_member_record,member);
+    for(const kind of ["source","object"]){const q=row[kind];add(label+" "+kind+" original identity",sameIdentity(hist[kind],q));add(label+" "+kind+" current FILE_INDEX",sameIdentity(index.files[q.member],q));eq(label+" "+kind+" archive id",q.archive_id,owner.archive.id);eq(label+" "+kind+" exact path",q.member,"target-work/"+(kind==="source"?"sources/":"objects/")+label.replace(/\./g,"/")+(kind==="source"?".lean":".olean"));if(kind==="source")sourceBytes+=q.bytes;else objectBytes+=q.bytes;}
+    if(row.original_history_selector.startsWith("/historical_original116_members/"))historical++;else{newCount++;const a=owner.original_acceptances[label];eq(label+" acceptance current record",JSON.parse(D["actual:"+a.pin.path.split("/").at(-1)].raw),a.complete_record);eq(label+" accepted source",a.complete_record.source.bytes,row.source.bytes);eq(label+" accepted same object",a.complete_record.same_object_preserved,true);eq(label+" no prior rebuild/replay",[a.complete_record.accepted_dependency_rebuilds,a.complete_record.accepted_dependency_replays],[0,0]);}
+  }
+  eq("selected original counts",[historical,newCount],[114,2]);eq("selected source bytes",sourceBytes,1343654);eq("selected object bytes",objectBytes,84364896);
+  eq("source byte accounting",p.counts.original_source_bytes,sourceBytes);eq("object byte accounting",p.counts.original_object_bytes,objectBytes);
+  const project=[],standard=[],external=new Set(),visited=new Set(),active=new Set(),positions=new Map(c.topological_order.map((x,i)=>[x,i]));
+  for(const n of c.nodes)for(const q of n.imports){if(q.startsWith("P196.")){project.push([n.module,q]);add("dependency exists "+n.module+" -> "+q,nodes.has(q));add("topological dependency "+n.module+" -> "+q,positions.get(q)<positions.get(n.module));}else{standard.push([n.module,q]);external.add(q);}}
+  eq("complete project edges",project,c.project_edges);eq("project edges194",project.length,194);eq("standard edges7",standard,c.standard_import_edges);eq("external Lean Std",[...external].sort(),["Lean","Std"]);
+  function visit(x){if(visited.has(x))return;if(active.has(x)||!nodes.has(x))throw Error("invalid dependency "+x);active.add(x);for(const q of nodes.get(x).imports)if(q.startsWith("P196."))visit(q);active.delete(x);visited.add(x);}for(const x of order)visit(x);eq("all121 genuinely reached",visited.size,121);
+  const targetsByName=new Map(s.selected_targets.map(t=>[t.module,t]));const pending={};let ep=0,full=0,examples=0,predicates=0,queries=0;
+  for(const t of m.targets){const n=nodes.get(t.module),sp=targetsByName.get(t.module),tp=p.targets.find(x=>x.module===t.module),label=t.module;
+    for(const k of ["module","source","audit","imports"]){eq(label+" source plan "+k,t[k],sp[k]);eq(label+" context "+k,t[k],n[k]);eq(label+" plan "+k,t[k],tp[k]);}
+    eq(label+" pending object null",n.object,null);eq(label+" source imports",imports(n.complete_source_raw),t.imports);eq(label+" audit import",imports(n.complete_audit_raw),[label]);
+    ident(label+" source",n.complete_source_raw,t.source);ident(label+" audit",n.complete_audit_raw,t.audit);eq(label+" complete audit",n.complete_audit_raw,sp.complete_audit_raw);requirePin(label+" source",t.source);requirePin(label+" audit",t.audit);
+    eq(label+" endpoint names",sp.endpoints.map(e=>e.qualified_name),t.endpoints);eq(label+" full arguments",sp.endpoints.reduce((a,e)=>a+e.full_inputs,0),t.full_explicit_inputs);eq(label+" plan full arguments",tp.full_inputs,t.full_explicit_inputs);
+    for(const e of sp.endpoints){add(e.qualified_name+" exact full header present",n.complete_source_raw.includes(e.header));eq(e.qualified_name+" explicit binder count",fullInputs(e.header),e.full_inputs);}
+    const aq=[...n.complete_audit_raw.matchAll(/^#print axioms ([A-Za-z0-9_.]+)\s*$/gm)].map(x=>x[1]);eq(label+" axiom query count",aq.length,t.endpoints.length);
+    for(let i=0;i<aq.length;i++)add(label+" axiom query "+i,[t.endpoints[i],t.endpoints[i].split(".").at(-1)].includes(aq[i]));
+    eq(label+" unique endpoint tails",new Set(t.endpoints.map(x=>x.split(".").at(-1))).size,t.endpoints.length);
+    eq(label+" example count",[...n.complete_audit_raw.matchAll(/^example\b/gm)].length,t.audit_examples);eq(label+" predicate check count",[...n.complete_audit_raw.matchAll(/^#check\b/gm)].length,t.audit_check_directives);eq(label+" query accounting",t.audit_queries,t.audit_examples+t.audit_check_directives);
+    pending[label]=t.imports.filter(x=>order.includes(x));eq(label+" pending source join",pending[label],sp.pending_dependencies);add(label+" no consumed source reentry",!d.consumed_source_blobs.includes(t.source.blob));add(label+" no retired producer",!/\bactual_common_older_history\b/.test(n.complete_source_raw));
+    ep+=t.endpoints.length;full+=t.full_explicit_inputs;examples+=t.audit_examples;predicates+=t.audit_check_directives;queries+=t.audit_queries;
+  }
+  eq("full5 audit accounting",[ep,full,examples,predicates,queries],[10,90,10,6,16]);eq("pending dependency ledger",pending,d.pending_dependencies);eq("pending dependency plan",pending,p.pending_dependencies);
+  eq("actual old source",scheduler.source_commit,d.original_completed_run.source_commit);eq("actual original run",scheduler.run_id,"52774678688");eq("actual attempt",scheduler.attempt,"1");eq("actual global integrity",scheduler.global_integrity_confirmed,true);eq("actual postcheck",post.status,"passed");eq("actual original count",post.selected_original_count,116);
+  eq("actual accepted4",[scheduler.accepted_modules.length,scheduler.accepted_endpoint_count,scheduler.accepted_full_explicit_inputs],[4,4,33]);eq("all4 accepted retained as original",scheduler.accepted_modules,d.accepted_restore_only_modules);
+  eq("only selected accepted scalar2",scheduler.accepted_modules.filter(x=>original.includes(x)),d.selected_new_original_acceptances);eq("two unselected actual acceptances",scheduler.accepted_modules.filter(x=>!original.includes(x)),d.unselected_complete_acceptances);
+  eq("actual failed source order",scheduler.failed_modules,d.consumed_sources.map(x=>x.module));eq("three repairs",d.consumed_sources.length,3);
+  const state=new Map(scheduler.target_states.map(x=>[x.module,x]));
+  for(const q of d.consumed_sources){const t=m.targets.find(x=>x.module===q.module),st=state.get(q.module),receipt=JSON.parse(D["actual:"+q.original_compile_receipt.path.split("/").at(-1)].raw),log=D["actual:"+q.original_compile_log.path.split("/").at(-1)].raw;
+    eq(q.module+" selected repair source",q.selected_source,t.source);eq(q.module+" unchanged full audit",q.unchanged_audit,t.audit);add(q.module+" genuinely changed consumed source",q.old_source.blob!==t.source.blob);eq(q.module+" actual failed status",st.status,"FAILED");eq(q.module+" zero quarantine artifacts",st.quarantined_outputs,[]);eq(q.module+" no original complete acceptance",st.complete_acceptance_available_for_import,false);
+    eq(q.module+" actual compile exit",[receipt.status,receipt.returncode,!!receipt.timeout],["failed",1,false]);eq(q.module+" actual log bytes",receipt.log_bytes,U.bytes(log));eq(q.module+" actual log SHA",receipt.log_sha256,U.sha256(log));eq(q.module+" same measured caps",[receipt.wall_seconds_limit,receipt.address_space_bytes,receipt.stack_bytes],[1200,8589934592,67108864]);
+    add(q.module+" no original produced object",!("target-work/objects/"+q.module.replace(/\./g,"/")+".olean" in index.files));
+  }
+  eq("one uninvoked retained",d.retained_unentered.length,1);const skip=d.retained_unentered[0],ss=state.get(skip.module);eq("Cut same source",skip.selected_source,skip.original_source);eq("Cut actual0 invocation",ss.proof_stage_invocations,0);eq("Cut actual status",ss.status,"SKIPPED_PENDING_DEPENDENCY");eq("Cut actual dependency skip",ss.missing_complete_acceptance,["P196.Direct196Nongrowth.COneNineCommonZeroCHighPair","P196.Direct196Nongrowth.COneNineOddOneFifthBound"]);
+  eq("one new HighPair",d.new_native_sources.length,1);add("HighPair absent prior requested targets",!scheduler.requested_targets.includes(d.new_native_sources[0].module));
+  eq("dispatch exactly selected5",[...d.consumed_sources,...d.retained_unentered,...d.new_native_sources].map(x=>x.module).sort(),order.slice().sort());
+  let runner,publisher,materializer;
+  for(const f of ci.files){ident(f.role+" old raw",f.parent_raw,f.parent);ident(f.role+" selected raw",f.selected_raw,f.selected);requirePin(f.role+" selected",f.selected);let raw=f.parent_raw;
+    for(let i=0;i<f.sequential_edits.length;i++){const e=f.sequential_edits[i];eq(f.role+" edit forward "+i,raw.slice(e.offset,e.offset+e.old.length),e.old);raw=raw.slice(0,e.offset)+e.selected+raw.slice(e.offset+e.old.length);}eq(f.role+" full forward",raw,f.selected_raw);
+    for(let i=f.sequential_edits.length-1;i>=0;i--){const e=f.sequential_edits[i];eq(f.role+" edit inverse "+i,raw.slice(e.offset,e.offset+e.selected.length),e.selected);raw=raw.slice(0,e.offset)+e.old+raw.slice(e.offset+e.selected.length);}eq(f.role+" full inverse",raw,f.parent_raw);
+    if(f.role==="runner")runner=f.selected_raw;if(f.role==="publisher")publisher=f.selected_raw;if(f.role==="materializer")materializer=f.selected_raw;
+    const before=funcs(f.parent_raw),after=funcs(f.selected_raw);eq(f.role+" function set",Object.keys(after),Object.keys(before));
+    const changed={runner:["check_dispatch","preflight","restore"],materializer:["restore_original116"],publisher:["main"]}[f.role];for(const name of Object.keys(before))if(!changed.includes(name))eq(f.role+" unchanged function "+name,after[name],before[name]);
+  }
+  eq("control edit counts",ci.files.map(f=>[f.role,f.sequential_edits.length]),[["runner",14],["materializer",9],["publisher",3]]);
+  add("runner exact schema",runner.includes('assert MANIFEST["schema"]=="'+m.schema+'"'));add("publisher exact schema",publisher.includes('manifest["schema"]=="'+m.schema+'"'));add("publisher new evidence prefix",publisher.includes('PREFIX="'+m.evidence_prefix+'"'));
+  add("literal source-only function loading",runner.includes('raw=function(g7 if name=="verify" else core,name)')&&runner.includes('match(raw.encode(),MANIFEST["function_reuse"]["functions"][name]'));
+  add("dependency accepted scheduler retained",!/^def verify\(/m.test(runner));add("no old controller entrypoints",!runner.includes("runpy.run_path")&&!runner.includes("exec(core")&&!runner.includes("exec(g7"));
+  add("only original120 subset116",materializer.includes('owner["selected_original_order"].index(module)')&&materializer.includes("old_count==114 and new_count==2"));
+  eq("bounded peer helper pin",bp.subjects.helper,ci.files.find(f=>f.role==="materializer").selected);
+  ident("workflow old raw",wi.parent.raw,wi.parent.pin);ident("workflow selected raw",wi.selected.raw,wi.selected.pin);eq("workflow binds selected manifest",wi.manifest,P("manifest"));
+  let wf=wi.parent.raw;for(let i=0;i<wi.edits.length;i++){const e=wi.edits[i];eq("workflow forward span "+i,wf.slice(e.offset,e.offset+e.old.length),e.old);wf=wf.slice(0,e.offset)+e.selected+wf.slice(e.offset+e.old.length);}eq("workflow whole forward",wf,wi.selected.raw);
+  for(let i=wi.edits.length-1;i>=0;i--){const e=wi.edits[i];eq("workflow inverse span "+i,wf.slice(e.offset,e.offset+e.selected.length),e.selected);wf=wf.slice(0,e.offset)+e.old+wf.slice(e.offset+e.selected.length);}eq("workflow whole inverse",wf,wi.parent.raw);eq("workflow edit count",wi.edits.length,11);
+  wf=wi.selected.raw;const trigger=wf.slice(wf.indexOf("    paths:\n"),wf.indexOf("permissions:\n"));const triggerPaths=[...trigger.matchAll(/^      - '([^']+)'$/gm)].map(x=>x[1]);
+  eq("only fixed5 source trigger paths",triggerPaths,[P("manifest").path.replace(/\/gate_manifest\.json$/,"/**"),...m.targets.flatMap(t=>[t.source.path,t.audit.path]),".github/workflows/serotine94-c382-future-sixth.yml"]);
+  add("workflow manifest SHA",wf.includes("P196_EXPECTED_MANIFEST_SHA256: "+P("manifest").sha256));add("same branch",wf.includes("branches: ["+m.finite_branch+"]"));
+  for(const exact of ["cancel-in-progress: false","group: p196-r94-core-inverse-canonical","timeout-minutes: 300","timeout-minutes: 185","ref: ${{ github.sha }}","persist-credentials: false","include-hidden-files: true","if: always() && steps.binding.outcome == 'success'"])add("workflow retained "+exact,wf.includes(exact));
+  add("workflow actual strict result counts",wf.includes('acceptance["endpoint_count"]==10')&&wf.includes('acceptance["full_explicit_audit_arguments"]==90')&&wf.includes('acceptance["fresh_target_imported_audit_processes"]==5'));
+  eq("old actual workflow identity",m.expected_preceding_workflow,wi.parent.pin);add("old workflow not pinned at overwritten path",!files.has(".github/workflows/serotine94-c382-future-sixth.yml"));
+  eq("job/gate bounded budget",[m.execution_budget.gate_minutes,m.execution_budget.job_minutes,m.execution_budget.full_stage_worst_case_minutes],[185,300,300]);eq("partial preserved",m.execution_budget.partial_complete_acceptances_preserved,true);
+  for(const k of ["accepted_provider_rebuilds","accepted_provider_replays","unknown_source_attempts_restarted"])eq(k,m[k],0);
+  eq("P196 unresolved",m.p196,"UNRESOLVED");
+  const failed=checks.filter(x=>!x.pass);
+  return {schema:"P196_C405_FIXED5_AUTHOR_STATIC_CONTROL_CHECKS_V1",author:"native_execution",status:failed.length?"AUTHOR_CHECK_FAILURE":"AUTHOR_STATIC_PASS_NATIVE_NOT_RUN",checks,check_count:checks.length,pass_count:checks.length-failed.length,failed,scope,context_counts:c.counts,qualifications:["This is a new author check of exact selected control/source/metadata joins, not an independent proof or whole-controller peer.","BP2543+8 transport and current source peers are authenticated inputs, not reexecuted programs.","No Python AST, codec selftest, archive acquisition or decoding, Lean, official checker, source compilation, proof replay, imported audit, workflow activation or ref mutation occurred.","Actual preflight and all five selected source outcomes remain pending the original native workflow. Previously accepted modules remain restoration-only.","The original bounded185-minute gate can preserve partial results; full five-target worst-case three-stage time is300minutes."],p196:"UNRESOLVED"};
+}

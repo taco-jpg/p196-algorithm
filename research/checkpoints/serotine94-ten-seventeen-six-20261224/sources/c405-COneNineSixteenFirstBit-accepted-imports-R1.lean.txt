@@ -1,0 +1,252 @@
+import Lean
+import P196.Actual196FourteenSourceEighteenOneGrowingContinuation
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+The new actual first-bit cut uses only prefix3 [16,4+9*a,8+9*b].
+Each nongrowing step retains its own actual fourth entry. The existing
+actual_one_zero_small_impossible endpoint closes the a=0 arm.
+No accepted fourth-column theorem is widened.
+This module has only accepted project imports; the separate physical adapter
+preserves the supplied W/E history.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  CarryHistory SevenColumnProjection Direct196Overflow
+  OverflowCarryNormalization SevenColumn
+  Actual196FourteenSourceEighteenOneGrowing
+  Actual196FourteenSourceEighteenOneGrowingContinuation
+
+namespace Direct196Nongrowth.COneNineHighThreeNineOlder
+
+macro "threeNineContinuation[" n:ident "]" : term => do
+  let owner := `P196.Actual196FourteenSourceEighteenOneGrowingContinuation
+  let scope := `Actual196FourteenSourceEighteenOneGrowingContinuation
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+private theorem bit_cases_lt (x : Nat) (_bit : x < 2) : x = 0 ∨ x = 1 := by
+  omega
+
+private theorem zero_cell_linear
+    (X H Y : Nat) (high : (X+H)/10 = 0)
+    (out : Y = X%10+(X+H)%10) :
+    X < 10 ∧ Y = 2*X+H := by
+  have sumSmall : X+H < 10 := by omega
+  have xSmall : X < 10 := by omega
+  rw [Nat.mod_eq_of_lt xSmall, Nat.mod_eq_of_lt sumSmall] at out
+  exact ⟨xSmall, by omega⟩
+
+private theorem even_zero_cell
+    (Y X H : Nat) (_hBit : H < 2)
+    (high : (X+H)/10 = 0)
+    (out : 2*Y = X%10+(X+H)%10) :
+    X = Y ∧ H = 0 := by
+  have linear := (zero_cell_linear X H (2*Y) high out).2
+  omega
+
+private theorem eight_seventeen_zero_cell
+    (b X H : Nat) (bBit : b < 2) (_hBit : H < 2)
+    (high : (X+H)/10 = 0)
+    (out : 8+9*b = X%10+(X+H)%10) :
+    X = 4+4*b ∧ H = b := by
+  have linear := (zero_cell_linear X H (8+9*b) high out).2
+  rcases bit_cases_lt b bBit with rfl | rfl <;> omega
+
+private theorem odd_zero_cell
+    (Y X H : Nat) (_hBit : H < 2)
+    (high : (X+H)/10 = 0)
+    (out : 2*Y+1 = X%10+(X+H)%10) :
+    X = Y ∧ H = 1 := by
+  have linear := (zero_cell_linear X H (2*Y+1) high out).2
+  omega
+
+private theorem div_zero_from_succ
+    (b : Nat) (_high : (b+1)/10 = 0) : b/10 = 0 := by
+  omega
+
+private theorem even_even_three_view
+    (a b y z : Nat) (s : List Nat)
+    (source : NoOverflow [2*a,2*b,y,z] s 0 0) :
+    ∃ X Z H, s = [a,b,X,Z] ∧ X < 19 ∧ H < 2 ∧
+      (X+H)/10 = 0 ∧ y = X%10+(X+H)%10 := by
+  obtain ⟨A,B,C,D,p,q,r,_n,hs,_hA,_hB,hC,_hD,hp,hq,hr,_hn,
+      hy0,hv0,hy1,hv1,hy2,hv2,_hy3,_hv3⟩ :=
+    threeNineContinuation[nongrowing_four_view] (2*a) (2*b) y z s source
+  change (A+p)/10 = 0 at hy0
+  change 2*a = A%10+(A+p)%10 at hv0
+  obtain ⟨valueA,zeroP⟩ := even_zero_cell a A p hp hy0 hv0
+  subst A
+  subst p
+  have lowA : a/10 = 0 := hy0
+  change (B+q)/10 = 0 at hy1
+  have outB : 2*b = B%10+(B+q)%10 := by
+    simpa only [SevenColumn.carry,SevenColumn.lowDigit,Nat.add_zero,lowA] using hv1
+  obtain ⟨valueB,zeroQ⟩ := even_zero_cell b B q hq hy1 outB
+  subst B
+  subst q
+  have lowB : b/10 = 0 := hy1
+  change (C+r)/10 = 0 at hy2
+  have outC : y = C%10+(C+r)%10 := by
+    simpa only [SevenColumn.carry,SevenColumn.lowDigit,Nat.add_zero,lowA,lowB] using hv2
+  exact ⟨C,D,r,hs,hC,hr,hy2,outC⟩
+
+private theorem even_odd_three_view
+    (a b y z : Nat) (s : List Nat)
+    (source : NoOverflow [2*a,2*b+1,y,z] s 0 0) :
+    ∃ X Z H, s = [a,b,X,Z] ∧ X < 19 ∧ H < 2 ∧
+      (X+H)/10 = 1 ∧ y = X%10+(X+H)%10 := by
+  obtain ⟨A,B,C,D,p,q,r,_n,hs,_hA,_hB,hC,_hD,hp,hq,hr,_hn,
+      hy0,hv0,hy1,hv1,hy2,hv2,_hy3,_hv3⟩ :=
+    threeNineContinuation[nongrowing_four_view] (2*a) (2*b+1) y z s source
+  change (A+p)/10 = 0 at hy0
+  change 2*a = A%10+(A+p)%10 at hv0
+  obtain ⟨valueA,zeroP⟩ := even_zero_cell a A p hp hy0 hv0
+  subst A
+  subst p
+  have lowA : a/10 = 0 := hy0
+  change (B+q)/10 = 0 at hy1
+  have outB : 2*b+1 = B%10+(B+q)%10 := by
+    simpa only [SevenColumn.carry,SevenColumn.lowDigit,Nat.add_zero,lowA] using hv1
+  obtain ⟨valueB,oneQ⟩ := odd_zero_cell b B q hq hy1 outB
+  subst B
+  subst q
+  have lowB : b/10 = 0 := div_zero_from_succ b hy1
+  change (C+r)/10 = 1 at hy2
+  have outC : y = C%10+(C+r)%10 := by
+    simpa only [SevenColumn.carry,SevenColumn.lowDigit,Nat.add_zero,lowA,lowB] using hv2
+  exact ⟨C,D,r,hs,hC,hr,hy2,outC⟩
+
+private theorem four_eight_zero_cell
+    (b X H : Nat) (_hBit : H < 2)
+    (high : (X+H)/10 = 0)
+    (out : 4+4*b = X%10+(X+H)%10) :
+    X = 2+2*b := by
+  have linear := (zero_cell_linear X H (4+4*b) high out).2
+  omega
+
+private theorem two_four_high_cell
+    (b X H : Nat) (bBit : b < 2) (_bound : X < 19) (hBit : H < 2)
+    (_high : (X+H)/10 = 1)
+    (_out : 2+2*b = X%10+(X+H)%10) :
+    X = 11+b := by
+  rcases bit_cases_lt b bBit with rfl | rfl <;>
+    rcases bit_cases_lt H hBit with rfl | rfl <;> omega
+
+private theorem eleven_twelve_zero_cell
+    (b X H : Nat) (bBit : b < 2) (_hBit : H < 2)
+    (high : (X+H)/10 = 0)
+    (out : 11+b = X%10+(X+H)%10) :
+    X = 5+b := by
+  have linear := (zero_cell_linear X H (11+b) high out).2
+  rcases bit_cases_lt b bBit with rfl | rfl <;> omega
+
+private theorem sixteen_four_eight_seventeen_source
+    (b z : Nat) (bBit : b < 2) (s : List Nat)
+    (source : NoOverflow [16,4,8+9*b,z] s 0 0) :
+    ∃ x, s = [8,2,4+4*b,x] := by
+  obtain ⟨X,Z,H,hs,_bound,hBit,high,out⟩ :=
+    even_even_three_view 8 2 (8+9*b) z s source
+  have value := (eight_seventeen_zero_cell b X H bBit hBit high out).1
+  exact ⟨Z,by simpa only [value] using hs⟩
+
+private theorem eight_two_four_eight_source
+    (b z : Nat) (s : List Nat)
+    (source : NoOverflow [8,2,4+4*b,z] s 0 0) :
+    ∃ x, s = [4,1,2+2*b,x] := by
+  obtain ⟨X,Z,H,hs,_bound,hBit,high,out⟩ :=
+    even_even_three_view 4 1 (4+4*b) z s source
+  have value := four_eight_zero_cell b X H hBit high out
+  exact ⟨Z,by simpa only [value] using hs⟩
+
+private theorem four_one_two_four_source
+    (b z : Nat) (bBit : b < 2) (s : List Nat)
+    (source : NoOverflow [4,1,2+2*b,z] s 0 0) :
+    ∃ x, s = [2,0,11+b,x] := by
+  obtain ⟨X,Z,H,hs,bound,hBit,high,out⟩ :=
+    even_odd_three_view 2 0 (2+2*b) z s source
+  have value := two_four_high_cell b X H bBit bound hBit high out
+  exact ⟨Z,by simpa only [value] using hs⟩
+
+private theorem two_zero_eleven_twelve_source
+    (b z : Nat) (bBit : b < 2) (s : List Nat)
+    (source : NoOverflow [2,0,11+b,z] s 0 0) :
+    ∃ x, s = [1,0,5+b,x] := by
+  obtain ⟨X,Z,H,hs,_bound,hBit,high,out⟩ :=
+    even_even_three_view 1 0 (11+b) z s source
+  have value := eleven_twelve_zero_cell b X H bBit hBit high out
+  exact ⟨Z,by simpa only [value] using hs⟩
+
+private theorem four_one_mode
+    (v w : Nat) (q : Nat → Nat) (K : Nat)
+    (ad : Admissible K q) (fit : 4 ≤ K)
+    (front : wordPrefix (nextColumns q K) 4 = [4,1,v,w]) :
+    DecimalDigits.carry q K = 0 := by
+  have dead : ∀ s, OverflowTail [1,v,w] s 13 1 1 → False := by
+    intro s h
+    obtain ⟨A,p,_tail,_hs,_hA,_hp,_hy,hv,_rest⟩ := Actual196FourteenSourceNineReturnSlice.overflow_uncons h
+    simp only [SevenColumn.lowDigit] at hv
+    omega
+  exact Actual196FourteenSourceNineReturnSlice.short_forward_nongrowing
+    4 [1,v,w] (by decide) (by decide) dead q K ad fit front
+
+private theorem bit_small (b : Nat) (_bit : b < 2) : 5+b ≤ 8 := by
+  omega
+
+theorem actual_sixteen_four_eight_seventeen_impossible
+    (t L b : Nat) (d : Nat → Nat) (fit : 5 ≤ L) (bBit : b < 2)
+    (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 3 = [16,4,8+9*b]) :
+    False := by
+  have d0 : columnSum d L 0 = 16 :=
+    congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have d1 : columnSum d L 1 = 4 :=
+    congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have d2 : columnSum d L 2 = 8+9*b :=
+    congrArg (fun xs : List Nat => xs.getD 2 0) front
+  have frontFour : wordPrefix (columnSum d L) 4 =
+      [16,4,8+9*b,columnSum d L 3] := by
+    change [columnSum d L 0,columnSum d L 1,columnSum d L 2,columnSum d L 3] = _
+    rw [d0,d1,d2]
+  obtain ⟨e,K,canE,widthE,_nextE,_mapE,_modeE,noE⟩ :=
+    threeNineContinuation[actual_nongrowing_four_relation]
+      t L 16 4 (8+9*b) (columnSum d L 3) d fit can frontFour
+      (threeNineContinuation[mode_sixteen_four] 4 (8+9*b) (columnSum d L 3))
+  have fitE : 5 ≤ K := widthE.symm ▸ fit
+  obtain ⟨x,frontE⟩ := sixteen_four_eight_seventeen_source
+    b (columnSum d L 3) bBit _ noE
+  obtain ⟨f,H,canF,widthF,_nextF,_mapF,_modeF,noF⟩ :=
+    threeNineContinuation[actual_nongrowing_four_relation]
+      (t-1) K 8 2 (4+4*b) x e fitE canE frontE
+      (threeNineContinuation[mode_eight_small_four] 0 (4+4*b) x (by decide))
+  have fitF : 5 ≤ H := widthF.symm ▸ fitE
+  obtain ⟨y,frontF⟩ := eight_two_four_eight_source b x _ noF
+  obtain ⟨g,J,canG,widthG,_nextG,_mapG,_modeG,noG⟩ :=
+    threeNineContinuation[actual_nongrowing_four_relation]
+      ((t-1)-1) H 4 1 (2+2*b) y f fitF canF frontF (four_one_mode (2+2*b) y)
+  have fitG : 5 ≤ J := widthG.symm ▸ fitF
+  obtain ⟨z,frontG⟩ := four_one_two_four_source b y bBit _ noG
+  obtain ⟨k,I,canK,widthK,_nextK,_mapK,_modeK,noK⟩ :=
+    threeNineContinuation[actual_nongrowing_four_relation]
+      (((t-1)-1)-1) J 2 0 (11+b) z g fitG canG frontG
+      (threeNineContinuation[mode_two_zero_four] (11+b) z)
+  have fitK : 5 ≤ I := widthK.symm ▸ fitG
+  obtain ⟨u,frontK⟩ := two_zero_eleven_twelve_source b z bBit _ noK
+  exact actual_one_zero_small_impossible ((((t-1)-1)-1)-1) I (5+b) u k
+    fitK (bit_small b bBit) canK frontK
+
+theorem actual_sixteen_eight_first_bit_one
+    (t L a b : Nat) (d : Nat → Nat) (fit : 5 ≤ L)
+    (aBit : a < 2) (bBit : b < 2)
+    (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 3 = [16,4+9*a,8+9*b]) :
+    a = 1 := by
+  rcases bit_cases_lt a aBit with zeroA | oneA
+  · have frontZero : wordPrefix (columnSum d L) 3 = [16,4,8+9*b] := by
+      simpa only [zeroA,Nat.mul_zero,Nat.add_zero] using front
+    exact False.elim
+      (actual_sixteen_four_eight_seventeen_impossible t L b d fit bBit can frontZero)
+  · exact oneA
+
+end Direct196Nongrowth.COneNineHighThreeNineOlder
