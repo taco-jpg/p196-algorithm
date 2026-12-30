@@ -1,0 +1,16 @@
+import OriginalNineBackwardCorridor
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check originalNineBackNeed
+#print axioms originalNineBackNeed
+#check originalNineBackNeed_zero
+#print axioms originalNineBackNeed_zero
+#check originalNineBackNeed_succ
+#print axioms originalNineBackNeed_succ
+#check originalNineBackNeed_ge
+#print axioms originalNineBackNeed_ge
+#check originalNineBackNeed_margin
+#print axioms originalNineBackNeed_margin
+#check actual_nine_backward_corridor
+#print axioms actual_nine_backward_corridor
+#check actual_nine_backward_corridor_adjacent
+#print axioms actual_nine_backward_corridor_adjacent
