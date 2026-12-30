@@ -8,7 +8,7 @@ The original NineNineEleven family is excluded with its original assumptions. Fo
 
 This contradiction propagates through the retained actual TenNineOne history. The prefix `[10,9,1,7+9*r]` is impossible for actual canonical width at least5 and `r<2`. Its supplied OneZeroElevenEight histories are also excluded with their existing width guards. See the [complete source](attempt021/full-originals/cap-ten-nine-one-exclusion/source.lean.txt) and [original result](attempt021/full-originals/cap-ten-nine-one-exclusion/result.json).
 
-Global003 joins the original incoming k1 record to the complete stronger first-hit frontier. Starting from the original late first-hit assumptions, it obtains the SAME FirstHitSegment and retains all other existing cases, including k2, k3, strong-k4, both overflow arms and the nonfull family. This is a verified reduction of the original problem, not a solution of that problem. The proof introduces no universal Fourteen entrance premise. Its [original source](https://github.com/taco-jpg/p196-algorithm/blob/e5cf080527138839260d082b26ee328f296a674e/research/checkpoints/2fda-native-symbolic/checkpoint162_continuation/global003/full-originals/native/global-incoming-entry-frontier/source.lean.txt), [native result](global003/result.json), [summary](global003/summary.json) and [accepted object index](global003/accepted-objects-index.json) preserve the exact proof boundary.
+Global003 joins the original incoming k1 record to the complete stronger first-hit frontier. Starting from the original late first-hit assumptions, it obtains the SAME FirstHitSegment and retains all other existing cases, including k2, k3, strong-k4, both overflow arms and the nonfull family. This is a verified reduction of the original problem, not a solution of that problem. The proof introduces no universal Fourteen entrance premise. Its [source](global003/full-originals/native/global-incoming-entry-frontier/source.lean.txt), [native result](global003/result.json), [summary](global003/summary.json) and [accepted object index](global003/accepted-objects-index.json) preserve the exact proof boundary.
 
 The remaining accepted native020–021 changes refine actual predecessor histories with their original witnesses, clocks, widths and carry maps. These include the actual `[3,2,v]` obstruction, original r0 exclusion, and the exact FiveFamily ancestry. The [complete current acceptance table](accepted-through021-global003.json) records every source, object transport, original result and exported theorem.
 
@@ -31,14 +31,3 @@ The finite actual-orbit certificate remains6144 steps in12 blocks; no universal 
 Native023 queues27 source-only modules with118 exported interfaces, including the nine never-executed native022 sources, original second17 restrictions and exact surviving actual-history refinements. One compatibility interface receives zero novelty credit. These sources are explicitly unaccepted until their first strict build, same-object replay and imported audit pass. Previously accepted proofs must not be rerun. Research continues on the original first-hit assumptions, retaining every genuine incoming mode and the same actual witnesses.
 
 Publication011 retains every publisher function from publication010 and the same seven whole-repository gates. Publication010 stopped before those gates because shallow checkout omitted the required original ancestor; the retry fetches complete ancestry of the exact workflow commit, with no unrelated branch refs. The [original failure](publication010/original-receipt.json) and [exact repair](publication011/ancestry-repair.json) are preserved. The publication workflow freezes full file identities, merges current main without overwriting foreign source changes, regenerates the canonical catalog, checks references, checkpoint preservation and documentation language, and runs changed-file verification. It retains the single existing owned continuation branch. Proof checks and object decoding are not repeated by publication.
-
-## Restoring historical runtime records
-
-The repeated historical runtime indexes, logs, receipts, and restoration records share byte-identical payloads. The [restoration manifest](runtime-restoration.json) records each removed path, its surviving copy, and its original Git blob and mode. The original checkpoint layouts, including their immutable source manifests, are available together in the exact retained Git snapshot.
-
-Run the following from the repository root when reproducing one of the original checkpoint attempts. Use the restored working tree for the original commands.
-
-```sh
-git fetch --depth=1 origin e5cf080527138839260d082b26ee328f296a674e
-git worktree add --detach ../p196-historical-runtime e5cf080527138839260d082b26ee328f296a674e
-```
