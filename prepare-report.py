@@ -143,3 +143,16 @@ for name in ("tools/catalog_archived_lean.py", "docs/audit/archived_lean_paths.j
                 "Classify the 59 exact source-only W20 drafts as historical evidence.")
 ledger["changes"] = sorted(reviewed.values(), key=lambda row: row["path"])
 write_json(ledger_path, ledger)
+
+note = Path("results/UniformCapRightWidthThree.md")
+before = note.read_text(encoding="utf-8")
+after = before
+for old in ["reports/research/AAECRightMinimumWidthFour/actual_review.json","reports/research/AAECRightMinimumWidthFour/native_handoff.json","reports/research/PR502503PublicationRepair20261225/receipt.json","reports/research/PR502503PublicationRepair20261225/verification.json"]:
+    if after.count("../" + old) != 1:
+        raise SystemExit("The reviewed publication link preimage differs: " + old)
+    after = after.replace("../" + old, "../" + moves[old])
+note.write_text(after, encoding="utf-8")
+retain_edit(str(note), str(note), note.read_bytes(),
+            "Rebase the four independently audited links to their uniform-cap evidence.")
+ledger["changes"] = sorted(reviewed.values(), key=lambda row: row["path"])
+write_json(ledger_path, ledger)
