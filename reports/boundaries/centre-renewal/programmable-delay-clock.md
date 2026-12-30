@@ -25,9 +25,9 @@ For each representative above, the program tests all q=1,2,...,16 and q=32,64,12
 
 ## Reproduction from repository root
 ```
-g++ -std=c++17 -O3 -Wall -Wextra -Werror calculation/new_structures/agent-W20/clock_lifetimes.cpp -o /tmp/w20_clock
+g++ -std=c++17 -O3 -Wall -Wextra -Werror calculation/new_structures/boundaries/programmable-renewal-gates/clock_lifetimes.cpp -o /tmp/w20_clock
 /tmp/w20_clock calculation/new_structures/bands/period-eight-renewal/lattice.txt
-g++ -std=c++17 -O3 -Wall -Wextra -Werror calculation/new_structures/agent-W20/clock_gmp.cpp -lgmpxx -lgmp -o /tmp/w20_clock_gmp
+g++ -std=c++17 -O3 -Wall -Wextra -Werror calculation/new_structures/boundaries/programmable-renewal-gates/clock_gmp.cpp -lgmpxx -lgmp -o /tmp/w20_clock_gmp
 /tmp/w20_clock_gmp calculation/new_structures/bands/period-eight-renewal/lattice.txt 240 4 0 3 21332
 /tmp/w20_clock_gmp calculation/new_structures/bands/period-eight-renewal/lattice.txt 240 8 1 8 21356
 /tmp/w20_clock_gmp calculation/new_structures/bands/period-eight-renewal/lattice.txt 240 0 0 0 21396

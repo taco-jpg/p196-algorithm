@@ -5,5 +5,5 @@
 - Local **PAPER PROOF:** A=(8,16,14,10,2,4) and B=(10,2,4,8,16,14) have opposite carries at each phase, giving a pair coefficient 9 from the two mirrored normalized 9 cells; same-phase controls destroy the corridor immediately.
 - Exact decimal length 60,000 -> 68,296; cumulative overflow 8,296; symmetric seam-defect gaps grow from 0 to 10,057.
 - Final number SHA-256: 8e111023c78fad5fa2606faf67db5203e2d578964b1ba29b5046f93fa52ccafc.
-- Reproduce: sh calculation/new_structures/agent-W22/reproduce.sh; code and compact data therein.
+- Reproduce: sh calculation/new_structures/bands/nine-reservoir-hinge-pumping/reproduce.sh; code and compact data therein.
 - Full discussion: reports/AgentW22AntiphaseNineHinge20000.md. **No** infinite base-10 orbit, Lean, finite certificate cycle, or 196 claim.

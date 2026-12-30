@@ -5,4 +5,4 @@
 - **COMPUTED:** For q=300 and M=25, every seed in the 9^25 family avoids palindromes at t=0..20,000. Independent base-10 digit-vector and GMP arithmetic replay the common orbit, agreeing at all 20,001 states. A phase-8 exterior with 39 odd-witness cells plus 60 complete period-20 bands is checked throughout.
 - Baseline digits 12,079 -> 22,079; 10,000 overflows; final FNV64 428a1997ea0c9256.
 - This is NOT an infinite base-10 Lychrel certificate and NOT Lean-verified. The packets vanish rather than replenish the shrinking exterior.
-- Reproduce: sh calculation/new_structures/agent-W13/run.sh; full source and independent checker in calculation/new_structures/agent-W13/, proof in reports/AgentW13ThreeStepP8Eraser.md.
+- Reproduce: sh calculation/new_structures/periodic/charge-balanced-packet-erasers/run.sh; full source and independent checker in calculation/new_structures/periodic/charge-balanced-packet-erasers/, proof in reports/AgentW13ThreeStepP8Eraser.md.

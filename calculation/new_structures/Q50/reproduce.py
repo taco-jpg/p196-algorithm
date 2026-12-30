@@ -23,7 +23,7 @@ POSITIVE = [
 SLOW = ["calculation/neutral_band/agent10_base1286/cert_b1286.json"]
 UNSUPPORTED = [
     "calculation/new_structures/agent-X18/candidate.json",
-    "calculation/new_structures/agent-W26/boundary_cocycle_expected.json",
+    "calculation/new_structures/certificates/five-monomial-affine-boundary-cocycle/boundary_cocycle_expected.json",
     "calculation/decimal_frontier/lattice_kinks/agent3_cubic_parity/graph_certificate.json",
     "calculation/decimal_frontier/lattice_kinks/agent3_full_boolean/graph_certificate.json",
     "calculation/decimal_frontier/lattice_kinks/agent3_perturbation_radius/graph_certificate.json",

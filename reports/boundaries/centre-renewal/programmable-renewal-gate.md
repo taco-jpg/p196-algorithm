@@ -18,11 +18,11 @@ Two independently written C++ arithmetic paths also validate the (0,0,0) codewor
 
 ## Reproduce (repository root)
 ```
-g++ -std=c++17 -O3 -Wall -Wextra -Werror calculation/new_structures/agent-W20/renewal_gate.cpp -o /tmp/w20_gate
+g++ -std=c++17 -O3 -Wall -Wextra -Werror calculation/new_structures/boundaries/programmable-renewal-gates/renewal_gate.cpp -o /tmp/w20_gate
 /tmp/w20_gate scan calculation/new_structures/bands/period-eight-renewal/lattice.txt
-python3 calculation/new_structures/agent-W20/ordinary_integer_oracle.py calculation/new_structures/bands/period-eight-renewal/lattice.txt
+python3 calculation/new_structures/boundaries/programmable-renewal-gates/ordinary_integer_oracle.py calculation/new_structures/bands/period-eight-renewal/lattice.txt
 /tmp/w20_gate long calculation/new_structures/bands/period-eight-renewal/lattice.txt 240 20000
-g++ -std=c++17 -O3 -Wall -Wextra -Werror calculation/new_structures/agent-W20/independent_gmp.cpp -lgmpxx -lgmp -o /tmp/w20_gmp
+g++ -std=c++17 -O3 -Wall -Wextra -Werror calculation/new_structures/boundaries/programmable-renewal-gates/independent_gmp.cpp -lgmpxx -lgmp -o /tmp/w20_gmp
 /tmp/w20_gmp calculation/new_structures/bands/period-eight-renewal/lattice.txt 240 20000
 ```
 

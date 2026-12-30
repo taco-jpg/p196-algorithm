@@ -33,8 +33,8 @@ The two-front phenomenon differs from a centre-only eroding p8 exterior: the com
 
 From the repository root:
 
-    python3 calculation/new_structures/agent-W24/complement_carry.py
-    g++ -O3 -std=c++17 -Wall -Wextra calculation/new_structures/agent-W24/dual_front.cpp -lgmpxx -lgmp -o /tmp/w24dual
+    python3 calculation/new_structures/bands/complement-dual-fronts/complement_carry.py
+    g++ -O3 -std=c++17 -Wall -Wextra calculation/new_structures/bands/complement-dual-fronts/dual_front.cpp -lgmpxx -lgmp -o /tmp/w24dual
     /tmp/w24dual 30 300
     /tmp/w24dual 900 20000 > /tmp/w24_dual_replay.json
 

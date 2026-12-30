@@ -16,4 +16,4 @@ For h=1..12, the phase-aware mismatch counts are (627,1247,1919,2571,3195,3823,4
 
 The residual grows by roughly 620 discrepancies per macrocycle and is 7,629 even at h=12 when the phase fully closes. Thus simply carrying a finite mod-12 phase state is insufficient. The constructive redirection is to find a local seam rule that absorbs or re-emits these two defect cones after 272 or 1,152 steps, rather than trying an unrotated fixed-centre equation. The exact data and checker provide a target for such a rule.
 
-Reproduce: `sh calculation/new_structures/agent-W16/run_twisted.sh` (GNU GMP, C++17). No Lean file was written, and no new infinite theorem is asserted.
+Reproduce: `sh calculation/new_structures/periodic/two-band-phase-twisted-pumping/run_twisted.sh` (GNU GMP, C++17). No Lean file was written, and no new infinite theorem is asserted.

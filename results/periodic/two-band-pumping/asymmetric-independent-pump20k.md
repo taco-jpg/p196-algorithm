@@ -7,6 +7,6 @@
 - Baseline digits: 68562 -> 78562, final LSD-first FNV64 `6f2ca1d4b5434a41`.
 - Distinct shifted control `(kw,kv)=(443,537)` also passes 20000 edges; FNV64 `cff824488bacf9ae`.
 - First loss of the prescribed 960-cell V guard in the baseline occurs at t=24547, index 23840; it is not a palindrome report.
-- Reproduce: `sh calculation/new_structures/agent-W16/run.sh` (C++17, GMP development library).
-- Source/checker/data: `calculation/new_structures/agent-W16/{skew_contract.cpp,independent_gmp.cpp,observations.json,run.sh}`. Proof details: [asymmetric independent pump20k](../../../reports/periodic/two-band-pumping/asymmetric-independent-pump20k.md).
+- Reproduce: `sh calculation/new_structures/periodic/two-band-phase-twisted-pumping/run.sh` (C++17, GMP development library).
+- Source/checker/data: `calculation/new_structures/periodic/two-band-phase-twisted-pumping/{skew_contract.cpp,independent_gmp.cpp,observations.json,run.sh}`. Proof details: [asymmetric independent pump20k](../../../reports/periodic/two-band-pumping/asymmetric-independent-pump20k.md).
 - NOT claimed: a closed template cycle, infinite base-10 Lychrel number, or behavior of seed 196.

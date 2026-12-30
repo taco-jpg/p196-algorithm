@@ -26,9 +26,9 @@ The five patches are **self-repairing defects, not a self-replenishing centre**.
 ## Reproduction
 From repository root:
 ```sh
-g++ -std=c++17 -O3 calculation/new_structures/agent-W23/eraser_sweep.cpp -o /tmp/w23_sweep && /tmp/w23_sweep
-python3 calculation/new_structures/agent-W23/bigint_short.py
-g++ -std=c++17 -O3 calculation/new_structures/agent-W23/digit_replay.cpp -o /tmp/w23_digit && /tmp/w23_digit 100 20000
-g++ -std=c++17 -O3 calculation/new_structures/agent-W23/gmp_replay.cpp -lgmpxx -lgmp -o /tmp/w23_gmp && /tmp/w23_gmp 100 20000
+g++ -std=c++17 -O3 calculation/new_structures/periodic/spatial48-repair-alphabet/eraser_sweep.cpp -o /tmp/w23_sweep && /tmp/w23_sweep
+python3 calculation/new_structures/periodic/spatial48-repair-alphabet/bigint_short.py
+g++ -std=c++17 -O3 calculation/new_structures/periodic/spatial48-repair-alphabet/digit_replay.cpp -o /tmp/w23_digit && /tmp/w23_digit 100 20000
+g++ -std=c++17 -O3 calculation/new_structures/periodic/spatial48-repair-alphabet/gmp_replay.cpp -lgmpxx -lgmp -o /tmp/w23_gmp && /tmp/w23_gmp 100 20000
 ```
 Compact expected values are in `expected.json`. No Lean verification, unrestricted-q erasure theorem, global stationary front, or decimal Lychrel certificate is claimed.

@@ -5,6 +5,6 @@
 - The actual central four-digit row first becomes 0000 at step 33, and its central periodic zero moat survives through step 20000.
 - The four-cell cyclic-carry predictor agrees with actual central rows for 19,999 unique-carry transitions; one neutral ambiguous transition is not used to predict.
 - Independent ordinary-decimal engines (digit-array vs GNU MP big-integer reverse-add) agree at 21 full-number checkpoints; both check every state for palindromes.
-- Reproduce: bash calculation/new_structures/agent-W10/run.sh (C++17, GMP, Python3); data: calculation/new_structures/agent-W10/checkpoints.tsv.
+- Reproduce: bash calculation/new_structures/periodic/cyclic-carry-moat/run.sh (C++17, GMP, Python3); data: calculation/new_structures/periodic/cyclic-carry-moat/checkpoints.tsv.
 - Full scope and carry-clock explanation: reports/AgentW10CyclicCarryMoat20k.md.
 - **NOT CLAIMED**: infinite base-10 Lychrel orbit, closed decimal certificate, anything about 196, or survival beyond t=20000.

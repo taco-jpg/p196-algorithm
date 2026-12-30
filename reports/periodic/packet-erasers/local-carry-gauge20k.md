@@ -14,4 +14,4 @@ At q=300, `k=4518`, n0=12078; at q=301, `k=4533`, n0=12118. Every one of these `
 
 `independent_check.py` tests 5,800 random masked symmetric pairwords and independent digit-array iterates over bases 3..31, plus 140 random q-specific decimal instances; it checks the deliberately corrupted near-9 mask does *not* pass. No universal long-horizon statement follows: all q have second-step merging, but 20,000-step nonpalindromicity is independently established here only for q=300 and q=301. The gauge code produces an exponentially large finite safe family, **not** a regenerating centre. Next constructive target is a carry-port source that can renew a gauge-protected band after the first 264-step clock, not more negative modular census.
 
-Reproduce: `sh calculation/new_structures/agent-W14/run.sh`. No Lean files are introduced, and no infinite orbit is claimed.
+Reproduce: `sh calculation/new_structures/periodic/local-carry-gauge/run.sh`. No Lean files are introduced, and no infinite orbit is claimed.

@@ -94,9 +94,9 @@ At t20000 the complete 20001-state metadata digest is `6f3ff2b0df7482b0`. On the
 
 From the repository root:
 
-    bash calculation/new_structures/agent-W04/run_rebound.sh
+    bash calculation/new_structures/periodic/two-band-counter-rectangle-pumping/run_rebound.sh
 
-This regenerates the independent finite 12-edge witness, 99 Python big-integer small controls, and the two full 20k off-diagonal decimal integer traces (plus the full diagonal baseline for the universal pumping rectangle); verifies the 24 carry-loop tiles, parity/overflow words, 20000 two-counter pump edges, exactly five full-number checkpoints and a negative corrupted-certificate/fingerprint control. Successful exit prints `AGENT_W04_REBOUND_ALL_CHECKS_PASSED`. All code and data are in the **same result commit** under `calculation/new_structures/agent-W04/`, using Python3 and a C++17 compiler, without GMP or external Python modules. `python3 tools/verify.py --changed` was unavailable because local shell GitHub cloning could not resolve; no Lean verification is claimed.
+This regenerates the independent finite 12-edge witness, 99 Python big-integer small controls, and the two full 20k off-diagonal decimal integer traces (plus the full diagonal baseline for the universal pumping rectangle); verifies the 24 carry-loop tiles, parity/overflow words, 20000 two-counter pump edges, exactly five full-number checkpoints and a negative corrupted-certificate/fingerprint control. Successful exit prints `AGENT_W04_REBOUND_ALL_CHECKS_PASSED`. All code and data are in the **same result commit** under `calculation/new_structures/periodic/two-band-counter-rectangle-pumping/`, using Python3 and a C++17 compiler, without GMP or external Python modules. `python3 tools/verify.py --changed` was unavailable because local shell GitHub cloning could not resolve; no Lean verification is claimed.
 
 ## Why this matters for the infinite certificate problem
 

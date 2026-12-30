@@ -18,6 +18,6 @@ During steps t0..t3 the rooted 39-column exterior is unaffected by packets and h
 The Python checker exhausts 729/729 combinations for q=65,M=3 and independently tests 36 patterns by actual Python arbitrary-precision reverse-and-add with separate digit-array arithmetic. It checks all eight finite local tables and the non-9 guards. This is an additional control to the C++/GMP 20,000-step run.
 
 ## Reproduction and limits
-Run sh calculation/new_structures/agent-W13/run.sh from a checkout (Python 3, C++17, GMP). The run script executes all checkers and verifies its expected data. The complete sources are calculation/new_structures/agent-W13/three_step_eraser.py and replay20k.cpp.
+Run sh calculation/new_structures/periodic/charge-balanced-packet-erasers/run.sh from a checkout (Python 3, C++17, GMP). The run script executes all checkers and verifies its expected data. The complete sources are calculation/new_structures/periodic/charge-balanced-packet-erasers/three_step_eraser.py and replay20k.cpp.
 
 A finite coalescence theorem plus a 20,000-step base-10 orbit does NOT imply an infinite Lychrel certificate. The charged packet is erased, not regenerated. A genuinely infinite construction still needs a finite recurrent source that restores or replaces the exterior's consumed bandwidth. The promising next direction is a timed repeatable defect-emission interface synchronized to the lattice overflow clock.

@@ -27,7 +27,7 @@ At t=20,000, `g=3459`, rightmost residual index 16999, 13,018 nonzero residual c
 One-command reproduction, C++17/GMP/Python3, no network and no external data:
 
 ```sh
-bash calculation/new_structures/agent-W01/residual_run.sh
+bash calculation/new_structures/periodic/spatial-20-glider-scattering/residual_run.sh
 ```
 
 The script compiles the two independent engines, runs the full 20,000-step residual profile and the 6,000-step independent GMP control, tests the wrong-shift mutation, validates the exact counts using `residual_verify.py`, then prints `AGENT_W01_NONLINEAR_DAUGHTER_20K_PASS`.

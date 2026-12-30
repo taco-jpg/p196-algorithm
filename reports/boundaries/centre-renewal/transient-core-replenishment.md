@@ -62,7 +62,7 @@ Lean proof sketch: reuse existing normalization and pair lemmas, prove norm_repe
 
 From repo root run:
 
-sh calculation/new_structures/agent-W09/reproduce.sh
+sh calculation/new_structures/boundaries/centre-core-replenishment/reproduce.sh
 
 The script compiles replay_digits.cpp (canonical decimal digit vector, low-to-high) and replay_limbs.cpp (independent base-1000 big integer; each step converts to canonical decimal, reverses that string, parses back into limbs, and adds in radix 1000). Both replay actual integers and independently check palindrome status and the entire central-run shape at all 20001 stages. The runner compares their checkpoint output byte for byte and compares against checkpoints.txt. Final check: 20000 additions; no palindromes; no shape failure; central width 30723; overflow count 8215; low-first FNV64 c8ea7c7e51e14bd9.
 

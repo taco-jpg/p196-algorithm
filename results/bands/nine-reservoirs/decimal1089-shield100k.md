@@ -5,5 +5,5 @@ At boundary Q20702: 41,406 starting digits, 82,808 final digits, min/final centr
 A new independent full-decimal-digit reverse-add oracle (not using the symbolic two-wall recurrence) verifies all 100,001 actual digit lists, nonpalindromicity, and central band at every state, with matching checkpoints and checksum.
 Q20701 loses the *L>=2* guard at t=99,995; no palindrome or infinite-time claim follows from this boundary.
 This improves the earlier N23 100k threshold Q30037 by 31.1% but is still a finite-horizon COMPUTED family, not a decimal Lychrel certificate.
-Reproduce: `bash calculation/new_structures/agent-W18/reproduce_100k.sh`.
-Code/data: `calculation/new_structures/agent-W18/`; details: [decimal1089 shield100k](../../../reports/bands/nine-reservoirs/decimal1089-shield100k.md).
+Reproduce: `bash calculation/new_structures/bands/nine-reservoir-shield-and-zipper/reproduce_100k.sh`.
+Code/data: `calculation/new_structures/bands/nine-reservoir-shield-and-zipper/`; details: [decimal1089 shield100k](../../../reports/bands/nine-reservoirs/decimal1089-shield100k.md).

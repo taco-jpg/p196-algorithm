@@ -5,5 +5,5 @@ The all-q conclusion is a PAPER PROOF from the affine two-sample polynomial lemm
 The full decimal digit-carry engine replays both ordinary integer orbits for 100000 steps; an independent base-10000 limb/reversal arithmetic engine checks both at every 1000th transition.
 For q=16000 the final decimal word has 137399 digits, 58605 no-overflow steps, 41395 overflow steps, full FNV64=e50e728d5a533a59.
 The central 128-digit period is 6 for 40 phases and uniform for 99961 phases; the mirror-pairword period is 6 for 39 phases and uniform for 99962.
-Code, resumable chunk runner, compact checkpoints: calculation/new_structures/agent-W12/{long.cpp,run_long.sh,long_expected.txt}; reproduce with sh calculation/new_structures/agent-W12/run_long.sh.
+Code, resumable chunk runner, compact checkpoints: calculation/new_structures/periodic/four-and-six-digit-affine-pumps/{long.cpp,run_long.sh,long_expected.txt}; reproduce with sh calculation/new_structures/periodic/four-and-six-digit-affine-pumps/run_long.sh.
 Scope is 100000 exact steps for all q>=16000, NOT an infinite decimal Lychrel certificate, a Lean proof, or any assertion about 196.

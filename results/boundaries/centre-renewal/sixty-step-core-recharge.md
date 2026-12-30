@@ -4,5 +4,5 @@
 - Width w0=44000, w36=44004, w60=44006, w20000=30891; final 52329 digits, LSD-first FNV64 262683335058ed77.
 - **PAPER PROOF:** universal centre-insertion lemma from AgentW09TransientCoreReplenishment gives for every k>=80 a 60-step sequence with k-independent caps and central width 2k+beta_t, beta60=+6; finite caps and odd safety guards independently checked using genuine Python big integers for k=80,81,100,150.
 - Non-recurrent: cap grows from 60 to 69 cells over 60 steps, so positive temporary credit is NOT an infinite certificate.
-- Source/controls/expected data: calculation/new_structures/agent-W09/renew60/ ; reproduce with sh calculation/new_structures/agent-W09/renew60/reproduce.sh.
+- Source/controls/expected data: calculation/new_structures/boundaries/centre-core-replenishment/renew60/ ; reproduce with sh calculation/new_structures/boundaries/centre-core-replenishment/renew60/reproduce.sh.
 - Full scope: reports/AgentW09SixtyStepCoreRecharge.md. **UNDECIDED** infinite base-10 Lychrel or Lean verification.

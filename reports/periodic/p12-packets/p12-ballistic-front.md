@@ -27,6 +27,6 @@ The new constructive mechanism is a phase-locked **front coordinate** in a nonpe
 
 Reproduce the exact trace generation, complete 5001-step ordinary decimal replays, 161 collision events, five independent collision replays, expected SHA256 controls and an intentionally corrupted-trace rejection from the repository root:
 
-    sh calculation/new_structures/agent-W02/run.sh
+    sh calculation/new_structures/periodic/period12-ballistic-pulse-clocks/run.sh
 
 **Not claimed:** SAT periodic soliton, 20,000-step candidate, all-gaps collision law, infinite decimal Lychrel number, Lean proof, or anything specific about 196. All reported recurrence ranges are *finite*, and hashes are checksum comparisons rather than kernel proofs.

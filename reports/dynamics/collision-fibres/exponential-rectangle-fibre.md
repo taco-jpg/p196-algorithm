@@ -46,7 +46,7 @@ The final checkpoint exactly matches the **independently GMP-checked off-diagona
 
 Run at repository root:
 
-    bash calculation/new_structures/agent-W04/run_mask_funnel.sh
+    bash calculation/new_structures/periodic/two-band-counter-rectangle-pumping/run_mask_funnel.sh
 
 Requires Python3 and C++17 g++, no external Python packages or Lean. The runner terminates `AGENT_W04_MASK_FUNNEL_ALL_CHECKS_PASSED`. This is a compact proof-plus-code result with no unverified infinite claim. Repository-wide `verify.py --changed` and Lean were not available in this environment, so neither is claimed.
 

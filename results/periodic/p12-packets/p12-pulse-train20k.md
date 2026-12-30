@@ -5,5 +5,5 @@ Rightmost defect fronts satisfy R_A(t+76)-R_A(t)=33 for 337<=t<=19924 and R_B si
 **COMPUTED** one-cell-behind-tip recurrence has sparse errors: A exactly twenty 3-step pulses forming ten +76 pairs, and B exactly 42 clusters (38 length3, 4 length4); B has two identical six-cluster timing episodes at t=941 and t=18573, offset 17632=232*76.
 Full trace SHA256: `2b196574f6302f3263febb8629ae926d3d6861531539f86d1dfa76070e755fba`; an independent corruption control rejects altered trace data.
 The leading frontier locks but the penultimate coefficient has recurring *finite-horizon* disruptions; the complete expanding wake is NOT a periodic soliton.
-Source, expected JSON, independent checker and exact commands under `calculation/new_structures/agent-W02/`; run `sh calculation/new_structures/agent-W02/run_20k.sh`.
+Source, expected JSON, independent checker and exact commands under `calculation/new_structures/periodic/period12-ballistic-pulse-clocks/`; run `sh calculation/new_structures/periodic/period12-ballistic-pulse-clocks/run_20k.sh`.
 Interpretation in [p12 pulse train20k](../../../reports/periodic/p12-packets/p12-pulse-train20k.md). No infinite Lychrel certificate, Lean proof, all-length theorem, or specific claim about 196.

@@ -61,13 +61,13 @@ The all-M paper proof plus the first-two-step parity guards then imply **every o
 
 From repository root, run the following commands, independently:
 
-    python3 calculation/new_structures/agent-W06/toggle_family.py
-    g++ -O3 -std=c++17 calculation/new_structures/agent-W06/toggle_schoolbook.cpp -o /tmp/w06tbook
+    python3 calculation/new_structures/dynamics/regular-carry-erasure-and-resets/toggle_family.py
+    g++ -O3 -std=c++17 calculation/new_structures/dynamics/regular-carry-erasure-and-resets/toggle_schoolbook.cpp -o /tmp/w06tbook
     /tmp/w06tbook 320 20000
-    g++ -O3 -std=c++17 calculation/new_structures/agent-W06/toggle_gmp.cpp -lgmpxx -lgmp -o /tmp/w06tgmp
+    g++ -O3 -std=c++17 calculation/new_structures/dynamics/regular-carry-erasure-and-resets/toggle_gmp.cpp -lgmpxx -lgmp -o /tmp/w06tgmp
     /tmp/w06tgmp 320 20000
 
-The Python checker exhausts all 256 one-block masks times the ten even central coefficients (2,560 distinct cases); then checks 500 seeded arbitrary multi-block masks (M up to 500), including **90** separate paired ordinary Python-bigint replay controls. It directly verifies each predicted digit impulse, the complete next-pairword equality and the actual second integer identity. An intentionally invalid adjacent toggle pair (sites 7 and 8, where site 8 is *not* among the eight permitted sites) fails the first-pairword equality, providing a mutation negative control. All compact fingerprints and the explicit toggle table are in calculation/new_structures/agent-W06/toggle_observations.json.
+The Python checker exhausts all 256 one-block masks times the ten even central coefficients (2,560 distinct cases); then checks 500 seeded arbitrary multi-block masks (M up to 500), including **90** separate paired ordinary Python-bigint replay controls. It directly verifies each predicted digit impulse, the complete next-pairword equality and the actual second integer identity. An intentionally invalid adjacent toggle pair (sites 7 and 8, where site 8 is *not* among the eight permitted sites) fails the first-pairword equality, providing a mutation negative control. All compact fingerprints and the explicit toggle table are in calculation/new_structures/dynamics/regular-carry-erasure-and-resets/toggle_observations.json.
 
 ## Still open
 

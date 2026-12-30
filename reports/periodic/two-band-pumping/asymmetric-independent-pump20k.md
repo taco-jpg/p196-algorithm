@@ -14,4 +14,4 @@ For a complete assertion check, the program also expands delta=(2,1) at t=0,1,8,
 
 The reference remains nonpalindromic through step 20,000 with pair-domain guard windows of 1,000 positions in the W field and 960 in the V field. The optional continued run first loses the specified V window at t=24547, index 23840. This is a finite-domain collision, not a palindrome. Increasing initial counts delays the collision; it does not establish regenerative growth or an infinite cycle. A future certificate must replenish both bulk counts by a closed renormalizing seam update, not merely pump the starting lengths.
 
-Reproduce from repository root: `sh calculation/new_structures/agent-W16/run.sh`. Optional finite quick smoke: `sh calculation/new_structures/agent-W16/run.sh 200`. No Lean claim; no general statement about arbitrary decimal seeds or 196.
+Reproduce from repository root: `sh calculation/new_structures/periodic/two-band-phase-twisted-pumping/run.sh`. Optional finite quick smoke: `sh calculation/new_structures/periodic/two-band-phase-twisted-pumping/run.sh 200`. No Lean claim; no general statement about arbitrary decimal seeds or 196.

@@ -31,9 +31,9 @@ Crucially, the **interior is not covariant** under the same spacetime shift. Eve
 
 ## Reproduction and controls
 
-Everything needed is committed with this result under `calculation/new_structures/agent-W01/`, using `w01_screened_corridor_z.cpp`, `w01_triple_param_gmp.cpp`, `param_verify.py`, `param_run.sh`, and a four-row `param_expected.csv`. Run exactly, from the repository root:
+Everything needed is committed with this result under `calculation/new_structures/periodic/spatial-20-glider-scattering/`, using `w01_screened_corridor_z.cpp`, `w01_triple_param_gmp.cpp`, `param_verify.py`, `param_run.sh`, and a four-row `param_expected.csv`. Run exactly, from the repository root:
 
-`bash calculation/new_structures/agent-W01/param_run.sh`
+`bash calculation/new_structures/periodic/spatial-20-glider-scattering/param_run.sh`
 
 This builds a C++17 literal decimal digit-vector implementation and evolves all 32 true orbits for 20,000 steps, with checks for equal lengths and odd-pair nonpalindromicity witnesses at EVERY step; it emits complete source traces in a temporary directory, not a hidden cache. The Python verifier independently checks every stated signed-digit/front relation, all time windows, the local seam phase44, the sharp birth events and mutation controls, and uses the previously published `w01_scatter_phase.cpp` to replay the reference X–Y daughter rather than assuming a stored source signal.
 

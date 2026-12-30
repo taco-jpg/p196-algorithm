@@ -4,7 +4,7 @@
 
 ## Positive extension of the eight-site carry-erasure family
 
-Use the same base-10 least-significant-first coefficient blocks B and W of p8/m20 rec0, defined in calculation/new_structures/agent-W06/toggle_family.py and in reports/AgentW06RegularCarryErase.md. W has length 20. Now permit the following **sixteen** coefficient toggles, each by exactly +9 or -9:
+Use the same base-10 least-significant-first coefficient blocks B and W of p8/m20 rec0, defined in calculation/new_structures/dynamics/regular-carry-erasure-and-resets/toggle_family.py and in reports/AgentW06RegularCarryErase.md. W has length 20. Now permit the following **sixteen** coefficient toggles, each by exactly +9 or -9:
 
 | W cell j | baseline | alternate |
 |---:|---:|---:|
@@ -69,8 +69,8 @@ distinct canonical **12,879-digit** integers, approximately 2^3699.0004 seeds. E
 
 Run directly from the repo root:
 
-    python3 calculation/new_structures/agent-W06/regular16_automaton.py
+    python3 calculation/new_structures/dynamics/regular-carry-erasure-and-resets/regular16_automaton.py
 
-This implementation exhausts **all 3728** structurally allowed one-block masks at each even centre value 0..18 (37,280 exact tests). It checks the entire predicted four-impulse difference, next-pairword equality, output length, exact two-state count matrix, and selected larger random words: 40 deterministic trials each at M=2,3,5,10,100,320,1000 (280 independent multiblock tests). Of those, 35 pairs are *also* replayed using ordinary Python big integers constructed independently from decimal seed digits, comparing literal second-step values and verifying both first states are nonpalindromic. One deliberately invalid adjacent j7/j8 mutation fails the first-step pairword equality. Exact compact expected metrics are in calculation/new_structures/agent-W06/regular16_observations.json. Independent 20k ordinary-integer controls remain in toggle_schoolbook.cpp and toggle_gmp.cpp, as shipped by the previous W06 result.
+This implementation exhausts **all 3728** structurally allowed one-block masks at each even centre value 0..18 (37,280 exact tests). It checks the entire predicted four-impulse difference, next-pairword equality, output length, exact two-state count matrix, and selected larger random words: 40 deterministic trials each at M=2,3,5,10,100,320,1000 (280 independent multiblock tests). Of those, 35 pairs are *also* replayed using ordinary Python big integers constructed independently from decimal seed digits, comparing literal second-step values and verifying both first states are nonpalindromic. One deliberately invalid adjacent j7/j8 mutation fails the first-step pairword equality. Exact compact expected metrics are in calculation/new_structures/dynamics/regular-carry-erasure-and-resets/regular16_observations.json. Independent 20k ordinary-integer controls remain in toggle_schoolbook.cpp and toggle_gmp.cpp, as shipped by the previous W06 result.
 
 The accepted regular language is **sufficient, not complete**; certain adjacent-site combinations can erase too, but they are not covered by this noninteracting two-state proof. In particular, the construction gives a large preimage family, **not** a regenerative outward-propagating interface. A finite certificate for an infinite nonpalindromic decimal orbit remains open.

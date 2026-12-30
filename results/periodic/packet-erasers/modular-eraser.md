@@ -5,5 +5,5 @@
 - **COMPUTED:** 440 independent arbitrary-mask whole-word controls and 21 short ordinary Python-integer controls; one modulo-200 10,479-digit seed survived 20,000 steps without palindrome with rooted 39-column p8 exterior and at least 3 complete p8/m20 bands at every step.
 - Two independent ordinary-digit and GMP arbitrary-precision integer calculations agree at each of 20,001 states; 10,000 overflows, final length 20,479, final whole-number FNV64 `11093401814211976744`.
 - **UNDECIDED:** regenerative centre and any infinite decimal Lychrel certificate. This result is finite-horizon only.
-- Reproduce: `python3 calculation/new_structures/agent-W28/certificate.py`; `g++ -O3 -std=c++17 calculation/new_structures/agent-W28/modular_eraser.cpp -lgmpxx -lgmp -o /tmp/w28 && /tmp/w28 260 20000`.
-- Proof details [modular eraser](../../../reports/periodic/packet-erasers/modular-eraser.md); compact data `calculation/new_structures/agent-W28/observations.json`.
+- Reproduce: `python3 calculation/new_structures/periodic/modular-packet-eraser/certificate.py`; `g++ -O3 -std=c++17 calculation/new_structures/periodic/modular-packet-eraser/modular_eraser.cpp -lgmpxx -lgmp -o /tmp/w28 && /tmp/w28 260 20000`.
+- Proof details [modular eraser](../../../reports/periodic/packet-erasers/modular-eraser.md); compact data `calculation/new_structures/periodic/modular-packet-eraser/observations.json`.

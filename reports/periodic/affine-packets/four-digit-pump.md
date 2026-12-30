@@ -25,9 +25,9 @@ scan.cpp exhaustively examines 100 + 1000 + 10000 + 100000 + 1000000 literal inp
 
 ## Reproduce
 From repo root:
-g++ -O3 -std=c++17 calculation/new_structures/agent-W12/check.cpp -o /tmp/w12
+g++ -O3 -std=c++17 calculation/new_structures/periodic/four-and-six-digit-affine-pumps/check.cpp -o /tmp/w12
 /tmp/w12 6000 20000
-g++ -O3 -std=c++17 calculation/new_structures/agent-W12/scan.cpp -o /tmp/w12scan
+g++ -O3 -std=c++17 calculation/new_structures/periodic/four-and-six-digit-affine-pumps/scan.cpp -o /tmp/w12scan
 /tmp/w12scan
 
 Independent consistency checks are built into /tmp/w12. See checkpoints.txt for compact final signatures. No network, external package, Lean, or uncommitted data needed. The entire repository verify.py --changed was not run because the sandbox cannot resolve github.com for a checkout; only the standalone computations were run. No claim is made about the repository-wide verifier.

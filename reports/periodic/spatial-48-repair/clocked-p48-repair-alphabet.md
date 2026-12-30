@@ -26,7 +26,7 @@ All 14 patches pass individually for q=8 and q=100, with no palindrome before re
 
 ## Reproduction
 ```sh
-g++ -O3 -std=c++17 calculation/new_structures/agent-W23/phase_scan.cpp -o /tmp/w23_phase && /tmp/w23_phase
-python3 calculation/new_structures/agent-W23/phase_verify.py
+g++ -O3 -std=c++17 calculation/new_structures/periodic/spatial48-repair-alphabet/phase_scan.cpp -o /tmp/w23_phase && /tmp/w23_phase
+python3 calculation/new_structures/periodic/spatial48-repair-alphabet/phase_verify.py
 ```
-Expected rows in `calculation/new_structures/agent-W23/phase_expected.json`. The next constructive problem is a finite carry-guarded **emitter** that produces at least one member of this repair alphabet every phase-3↔7 traverse without decreasing the protected exterior width; no such emitter has been identified.
+Expected rows in `calculation/new_structures/periodic/spatial48-repair-alphabet/phase_expected.json`. The next constructive problem is a finite carry-guarded **emitter** that produces at least one member of this repair alphabet every phase-3↔7 traverse without decreasing the protected exterior width; no such emitter has been identified.

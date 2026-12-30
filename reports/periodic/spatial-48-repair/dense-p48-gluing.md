@@ -31,8 +31,8 @@ This is a PAPER PROOF of a **finite four-step identity**, not of any closed inde
 
 ## Reproduction
 ```sh
-python3 calculation/new_structures/agent-W23/packed_glue.py
-g++ -O3 -std=c++17 calculation/new_structures/agent-W23/packed_digit.cpp -o /tmp/w23_packed && /tmp/w23_packed
+python3 calculation/new_structures/periodic/spatial48-repair-alphabet/packed_glue.py
+g++ -O3 -std=c++17 calculation/new_structures/periodic/spatial48-repair-alphabet/packed_digit.cpp -o /tmp/w23_packed && /tmp/w23_packed
 ```
 For the independent 20,000-step baseline checks, run the `digit_replay.cpp` and `gmp_replay.cpp` commands documented in `AgentW23P48ThreeStepErasers`. Exact expected data in `packed_expected.json`.
 

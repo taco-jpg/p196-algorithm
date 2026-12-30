@@ -5,6 +5,6 @@
 - Final LSD-first FNV64 checksum c8ea7c7e51e14bd9; independent base-1000 limb and decimal digit array engines match all checkpoints.
 - **PAPER PROOF** of centre insertion pump and conditional nonnegative-budget emitter-cycle criterion, with finite 24-edge control: for all k>=28 the first 24 steps have k-independent caps and centre width 2k+beta_t, beta24=+1, and odd cap guard.
 - Scope, proof, obstacle: reports/AgentW09TransientCoreReplenishment.md.
-- Code, exact checkpoints, controls: calculation/new_structures/agent-W09/.
-- Reproduce: sh calculation/new_structures/agent-W09/reproduce.sh.
+- Code, exact checkpoints, controls: calculation/new_structures/boundaries/centre-core-replenishment/.
+- Reproduce: sh calculation/new_structures/boundaries/centre-core-replenishment/reproduce.sh.
 - **UNDECIDED** cap recurrence and infinite Lychrel; no Lean verification, no 196 claim.

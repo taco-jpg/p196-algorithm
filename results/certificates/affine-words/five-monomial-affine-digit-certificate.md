@@ -4,6 +4,6 @@ All 1025 canonical states have a five-term rational-polynomial value in X=10^(k-
 The endpoint digit pairs are (7,1) for 513 even times and (8,9) for 512 odd times, for EVERY k>=111; each is strictly nonpalindromic.
 **PAPER PROOF (format):** exact carry stabilization on a repeated coefficient block converts all affine-repeat coefficient templates into canonical affine-repeat digit templates; each edge is then a finite polynomial identity. See report.
 C++ ordinary digit-array oracle for three nearby k values proposes the templates; its samples do not justify universality. The rational-polynomial identities plus endpoint witnesses do.
-Reproduce from repo root: `python3 calculation/new_structures/agent-W26/run_fast.py` (Python 3, g++); default kmin=110, outer cut=1300, inner cut offset=1016.
-Source: `calculation/new_structures/agent-W26/{affine_core.py,run_fast.py,orbit_coeff.cpp,expected_summary.json}`; report: [five monomial affine digit certificate](../../../reports/certificates/affine-words/five-monomial-affine-digit-certificate.md).
+Reproduce from repo root: `python3 calculation/new_structures/certificates/five-monomial-affine-boundary-cocycle/run_fast.py` (Python 3, g++); default kmin=110, outer cut=1300, inner cut offset=1016.
+Source: `calculation/new_structures/certificates/five-monomial-affine-boundary-cocycle/{affine_core.py,run_fast.py,orbit_coeff.cpp,expected_summary.json}`; report: [five monomial affine digit certificate](../../../reports/certificates/affine-words/five-monomial-affine-digit-certificate.md).
 **NOT claimed:** a decimal Lychrel number, a temporal cycle, 20,000-step uniform shape, a Lean proof, or a repository verifier run.

@@ -36,4 +36,4 @@ Both seam-defect gaps widen continuously in the macroscopic sense; the protected
 
 ## Reproduce
 
-Run from repository root: sh calculation/new_structures/agent-W22/reproduce.sh. Requires Python3, g++ C++17, GMP. This runs six antiphase controls, two same-phase destruction controls, 48 transitions, independently executes the complete 20,000-step schoolbook/pairword and GMP/digit-vector replays, checks byte-for-byte final integer agreement, and prints SHA-256 and shape minima.
+Run from repository root: sh calculation/new_structures/bands/nine-reservoir-hinge-pumping/reproduce.sh. Requires Python3, g++ C++17, GMP. This runs six antiphase controls, two same-phase destruction controls, 48 transitions, independently executes the complete 20,000-step schoolbook/pairword and GMP/digit-vector replays, checks byte-for-byte final integer agreement, and prints SHA-256 and shape minima.

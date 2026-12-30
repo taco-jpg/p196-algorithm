@@ -71,7 +71,7 @@ The first departure from the old fixed clock is the edge at t=26,710; the first 
 From repository root run:
 
 ```
-sh calculation/new_structures/agent-W30/run_adaptive.sh
+sh calculation/new_structures/periodic/five-site-adaptive-carriers/run_adaptive.sh
 ```
 
 The script first exhaustively traverses the finite two-labelled graph and executes **both** overflow controls against real Python integers, then compiles the full replay with `g++ -std=c++17 -O3 -Wall -Wextra` and runs 50,473 true additions with exact whole-number and whole-pairword checking. It generates a deterministic graph summary `adaptive_graph1800.json`; `adaptive_50473.json` records full-number checkpoints and exact failure. `fibre_graph.py` is intentionally standalone and can be reused to explore shorter safe SCC subgraphs or candidate interface compatibility conditions.

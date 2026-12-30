@@ -42,8 +42,8 @@ The first 6 edges raise the central 9-band exponent from 2q to 2q+2, with a **+4
 
 Reproduce from the root:
 ```sh
-python3 calculation/new_structures/agent-W27/recharge.py
-c++ -O3 -std=c++17 calculation/new_structures/agent-W27/recharge_digits.cpp -o /tmp/w27-recharge
+python3 calculation/new_structures/boundaries/nine-recharge-and-orbit196-witnesses/recharge.py
+c++ -O3 -std=c++17 calculation/new_structures/boundaries/nine-recharge-and-orbit196-witnesses/recharge_digits.cpp -o /tmp/w27-recharge
 /tmp/w27-recharge
 ```
 

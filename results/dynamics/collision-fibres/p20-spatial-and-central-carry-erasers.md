@@ -5,5 +5,5 @@
 - **PAPER PROOF with AgentW07UniformBackwardFibres:** for EVERY q>=300 all 2^(6q+1) seeds are nonpalindromic at t=0..20000, though the modified t0 bands differ; the ordinary integer at t2 is exactly the established q orbit.
 - **COMPUTED:** complete direct-digit C++ masks for q=1..4 (32+512+8192+131072=139808 exact combinations), plus 1024 masks each for q10 and q300 (total 141856); ALL preserve the entire first-successor pairword. Independent Python true integers check 32+512+1024+64 masks and fail on a deliberately invalid j11 toggle.
 - **COMPUTED:** independent GMP 20,000-step replay of q300 with ALL 1,201 non-gauge gates active, 0 palindromes; from t1 onward min72 whole period-20 band copies, each phase-eight 39-coefficient cap, gamma1=10000, final22,078 decimal digits, FNV64=10989435956851471335.
-- Source, exact run command: calculation/new_structures/agent-W07/{multigate.cpp,multigate_bigint.py,gmp_multigate.cpp,multigate_run.sh}; report: reports/AgentW07TensorTwoStep.md.
+- Source, exact run command: calculation/new_structures/dynamics/backward-fibres-and-carry-erasers/{multigate.cpp,multigate_bigint.py,gmp_multigate.cpp,multigate_run.sh}; report: reports/AgentW07TensorTwoStep.md.
 - **UNDECIDED:** infinite decimal Lychrel existence, any fixed-q infinite survival, any claim about 196, Lean verification.

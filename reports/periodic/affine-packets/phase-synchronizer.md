@@ -30,12 +30,12 @@ The **independent** standard-library Python `phase_base_controls.py` does not im
 
 Reproduce from repository root:
 ```
-g++ -O2 -std=c++17 calculation/new_structures/agent-W11/phase_synchronizer.cpp -lgmpxx -lgmp -o /tmp/w11_phase
+g++ -O2 -std=c++17 calculation/new_structures/periodic/affine-polynomial-packets/phase_synchronizer.cpp -lgmpxx -lgmp -o /tmp/w11_phase
 /tmp/w11_phase 20000
 ! /tmp/w11_phase 10 --bad-guard
-python3 calculation/new_structures/agent-W11/phase_base_controls.py
+python3 calculation/new_structures/periodic/affine-polynomial-packets/phase_base_controls.py
 ```
-Compare first program output to `calculation/new_structures/agent-W11/phase_transitions.txt`.
+Compare first program output to `calculation/new_structures/periodic/affine-polynomial-packets/phase_transitions.txt`.
 
 ## Why this matters and remaining gap
 

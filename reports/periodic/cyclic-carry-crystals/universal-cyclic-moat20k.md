@@ -36,7 +36,7 @@ in q=8000 consists of zeros; that q=8001 has exactly four more zeros in the corr
 
 Part I supplies the exact step-33 relation between ANY q>=8000 and the q8000 anchor, obtained by inserting 4(q-8000) centered zeros. Part II transports this equality through every transition until step 20000 because Part III certifies a protected centered zero interval at each anchor state. The palindrome equivalence then proves nonpalindromicity for every q>=8000 and every t<=20000.
 
-For an independent full-integer control, the earlier COMPUTED result AgentW10CyclicCarryMoat20k independently replays q8000 with GNU MP mpz_class integer addition and full decimal-string reversal. Its original C++ digit engine checks every symmetric pair coefficient in a four-period central window; both engines agree on 21 full-digit FNV checksums. The new universal_run.sh invokes symbolic_33.py, the new two-seed zero-insertion checker and the earlier independent GMP replay, comparing stored compact fixtures. All code is in calculation/new_structures/agent-W10/ and uses only Python3, C++17 and libgmpxx/libgmp.
+For an independent full-integer control, the earlier COMPUTED result AgentW10CyclicCarryMoat20k independently replays q8000 with GNU MP mpz_class integer addition and full decimal-string reversal. Its original C++ digit engine checks every symmetric pair coefficient in a four-period central window; both engines agree on 21 full-digit FNV checksums. The new universal_run.sh invokes symbolic_33.py, the new two-seed zero-insertion checker and the earlier independent GMP replay, comparing stored compact fixtures. All code is in calculation/new_structures/periodic/cyclic-carry-moat/ and uses only Python3, C++17 and libgmpxx/libgmp.
 
 ## Structural limitation
 
