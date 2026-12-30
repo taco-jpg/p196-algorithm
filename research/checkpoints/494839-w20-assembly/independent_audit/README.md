@@ -2,7 +2,7 @@
 
 ## Current source correspondence
 
-The canonical [Assembly report](../../../../reports/W20Assembly.md), [AssemblyData](../../../../lean/P196/W20ScalarT240/AssemblyData.lean), [AssemblyStep](../../../../lean/P196/W20ScalarT240/AssemblyStep.lean), and [ScalarPairing](../../../../lean/P196/W20ScalarT240/ScalarPairing.lean) now have a separate [successful Lean receipt](../../../../reports/research/W20Assembly/verification.json). The draft/pending wording below records this computational audit's earlier context. Its 1,920 saved single-edge checks and 240 exterior checks remain computational evidence and are not a complete cap or a compiler receipt.
+The canonical [Assembly report](../../../../reports/boundaries/scalar-240/complete-raw-return-assembly.md), [AssemblyData](../../../../lean/P196/W20ScalarT240/AssemblyData.lean), [AssemblyStep](../../../../lean/P196/W20ScalarT240/AssemblyStep.lean), and [ScalarPairing](../../../../lean/P196/W20ScalarT240/ScalarPairing.lean) now have a separate [successful Lean receipt](../../../../reports/research/W20Assembly/verification.json). The draft/pending wording below records this computational audit's earlier context. Its 1,920 saved single-edge checks and 240 exterior checks remain computational evidence and are not a complete cap or a compiler receipt.
 
 ## Preserved computational audit
 
