@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Check only this metadata join and actual local materialization; invoke no proof."""
+from pathlib import Path
+import copy,hashlib,json,re
+ROOT=Path(__file__).resolve().parent.parent
+def pin(b):
+    return {"blob":hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest(),"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest()}
+def bare(p):return {k:p[k] for k in ("blob","bytes","sha256")}
+def canon(x):return json.dumps(x,ensure_ascii=False,indent=2)+"\n"
+checks=[]
+def check(name,value):
+    checks.append({"check":name,"pass":bool(value)})
+    if not value:raise AssertionError(name)
+def load(rel):
+    b=(ROOT/rel).read_bytes()
+    return b,json.loads(b)
+def exact_file(path,p):
+    f=Path(path);return f.is_file() and not f.is_symlink() and pin(f.read_bytes())==bare(p)
+oldraw,old=load("inputs/queue-R0.json")
+newraw,new=load("inputs/queue-review-joined-R1.json")
+invraw,inv=load("inputs/queue-review-joined-R1-inverse.json")
+check("original queue exact",pin(oldraw)==bare(inv["old_queue"]))
+check("successor queue exact",pin(newraw)==bare(inv["new_queue"]))
+check("whole original raw literal",oldraw.decode()==inv["whole_old_queue_raw"])
+def locate(obj,path):
+    parts=path.lstrip("/").split("/")
+    for key in parts[:-1]:obj=obj[int(key)] if isinstance(obj,list) else obj[key]
+    return obj,int(parts[-1]) if isinstance(obj,list) else parts[-1]
+fwd=copy.deepcopy(old)
+for i,e in enumerate(inv["changes"]):
+    parent,key=locate(fwd,e["path"])
+    if e["op"]=="replace":
+        check("forward preimage "+str(i),parent[key]==e["before"])
+    else:check("new authority slot absent "+str(i),key not in parent)
+    parent[key]=e["after"]
+check("whole forward exact",canon(fwd).encode()==newraw)
+rev=copy.deepcopy(new)
+for i,e in reversed(list(enumerate(inv["changes"]))):
+    parent,key=locate(rev,e["path"])
+    check("reverse postimage "+str(i),parent[key]==e["after"])
+    if e["op"]=="replace":parent[key]=e["before"]
+    else:del parent[key]
+check("whole old byte inverse",canon(rev).encode()==oldraw)
+check("only ten review metadata edits",len(inv["changes"])==10)
+check("whole original170 metadata literal",old["restore_originals"]==new["restore_originals"])
+check("whole original170 order literal",old["restore_order_from_existing179"]==new["restore_order_from_existing179"])
+check("archive descriptor literal",old["complete_selected_archive_record"]==new["complete_selected_archive_record"])
+check("all pending non-authority fields literal",all({k:v for k,v in a.items() if k not in ("source_authority","authority_qualification")}=={k:v for k,v in b.items() if k not in ("source_authority","authority_qualification")} for a,b in zip(old["native_queue"],new["native_queue"])))
+check("all review slots now bound",len(new["unbound_source_review_locators"])==0 and all(r["source_authority"] for r in new["native_queue"]))
+for rel in ("inputs/M239-M240-independent480-handoff.json","inputs/width12-root88-handoff.json"):
+    raw,h=load(rel);check("existing positive authority "+rel,h["all_checks_pass"] is True and not h["blocking_findings"])
+    check("exact bound authority "+rel,any(bare(r["source_authority"])==pin(raw) for r in new["native_queue"] if set(("blob","bytes","sha256")).issubset(r["source_authority"])))
+_,m=load("original170-materialization-receipt.json")
+check("actual original materialization positive",m["status"]=="PASS_EXACT_ORIGINAL170_MATERIALIZATION")
+check("exact170 rows",len(m["rows"])==len(new["restore_originals"])==170)
+check("exact ordered170 identities",all({k:r[k] for k in ("module","imports","source","object")}=={k:s[k] for k in ("module","imports","source","object")} for r,s in zip(m["rows"],new["restore_originals"])))
+for r in m["rows"]:
+    check(r["module"]+" original source",exact_file(r["source_path"],r["source"]))
+    check(r["module"]+" original object",exact_file(r["object_path"],r["object"]))
+check("original source inventory only170",len(list((ROOT/"provider170/sources").rglob("*.lean")))==170)
+check("original object inventory only170",len(list((ROOT/"provider170/lib").rglob("*.olean")))==170)
+check("actual original operations no proof",all(m["operations"][k]==0 for k in ("accepted_compilations","accepted_replays","target_compilations","ref_actions","network_calls","archive_fetches","archive_decodes")))
+_,plan=load("native-plan.json")
+check("native plan exact current queue",bare(plan["queue"])==pin(newraw))
+check("native plan full14",len(plan["targets"])==14)
+originals={r["module"] for r in new["restore_originals"]}
+positions={r["module"]:i for i,r in enumerate(new["native_queue"])}
+check("pending originals disjoint",originals.isdisjoint(positions))
+for row,native in zip(new["native_queue"],plan["targets"]):
+    module=row["module"]
+    source=ROOT/native["source_file"];audit=ROOT/native["audit_file"]
+    check(module+" exact source",exact_file(source,row["source"]))
+    check(module+" exact full audit",exact_file(audit,row["audit"]))
+    sr=source.read_text();ar=audit.read_text()
+    check(module+" literal import list",re.findall(r"^import\s+([A-Za-z0-9_.]+)",sr,re.M)==row["imports"])
+    check(module+" exact ordered imported queries",re.findall(r"^#print axioms\s+([A-Za-z0-9_.]+)",ar,re.M)==row["full_imported_audit_queries"]==native["imported_audit_queries"])
+    check(module+" full example count",len(re.findall(r"^example\b",ar,re.M))==row["full_imported_example_count"]==native["full_imported_examples"])
+    check(module+" dependency order",all(d in originals or d not in positions or positions[d]<positions[module] for d in row["imports"]))
+    check(module+" all project imports selected",all(not d.startswith("P196.") or d in originals or d in positions for d in row["imports"]))
+    check(module+" exact private logical path",str(source.relative_to(ROOT))=="pending/sources/"+module.replace(".","/")+".lean")
+    sq=re.findall(r"^#print axioms\s+([A-Za-z0-9_.]+)",sr,re.M)
+    check(module+" original source print queries",len(sq)==len(native["source_axiom_queries"]) and all(a==b or b.endswith("."+a) for a,b in zip(sq,native["source_axiom_queries"])))
+check("all39 full audits",sum(r["full_imported_examples"] for r in plan["targets"])==39)
+check("all28 exact pending files",len(list((ROOT/"pending/sources").rglob("*.lean")))==len(list((ROOT/"pending/audits").glob("*.lean")))==14)
+group_counts={}
+for group in ("raw35","encoded16"):
+    raw,g=load("restored-groups/"+group+"/restoration-receipt.json")
+    check(group+" restoration positive",g["status"]=="PASS_EXACT_ORIGINAL_GROUP_RESTORATION")
+    group_counts[group]=len(g["rows"])
+    check(group+" no proof or new encoding",all(g["operations"][k]==0 for k in ("new_object_encodings","provider_compilations","provider_replays","target_compilations","network_calls")))
+    for row in g["rows"]:
+        match=next(r for r in new["restore_originals"] if r["module"]==row["module"])
+        check(group+" original pair "+row["module"],row["source"]==match["source"] and row["object"]==match["object"])
+check("35 plus16 selected group counts",group_counts=={"raw35":35,"encoded16":16})
+_,j=load("inputs/pzero-carrier-join.json");_,p=load("pzero-carrier-restoration-receipt.json")
+check("five fallback carriers restored",p["status"]=="PASS" and len(p["rows"])==5 and p["operations"]["existing_wire_decodes"]==5)
+for row in j["rows"]:
+    check(row["module"]+" carrier exact",exact_file(ROOT/row["local_wire"],row["wire"]))
+    check(row["module"]+" restored mount exact",exact_file(ROOT/"mounts"/row["object_mount"],row["object"]))
+check("fallback no proof or reencoding",all(p["operations"][k]==0 for k in ("new_object_encodings","accepted_compilations","accepted_replays","native_processes","network_calls")))
+check("native has not been invoked",m["current_native_queue_executed"] is False and plan["status"]=="EXACT_SOURCES_AND_OBJECTS_READY_NATIVE_NOT_RUN")
+result={"schema":"R94_C372_WIDTH12_PREPARATION_AUTHOR_CHECK_V1","author":"proof_inventory",
+        "all_checks_pass":True,"check_count":len(checks),"blocking_findings":[],
+        "queue_old":pin(oldraw),"queue_selected":pin(newraw),
+        "scope":{"originals":170,"pending":14,"project_nodes":184,"project_edges":275,"full_imported_audits":39},
+        "actual_materialization":{"sources":170,"objects":170,"source_bytes":m["source_bytes"],"object_bytes":m["object_bytes"],"original_pairs_changed":0},
+        "new_native_execution":False,"accepted_proof_reexecutions":0,"historical_review_program_reexecutions":0,
+        "checks":checks}
+out=ROOT/"preparation-author-check.json"
+out.write_text(canon(result))
+print(json.dumps({"all_checks_pass":True,"checks":len(checks),"receipt":pin(out.read_bytes())}))

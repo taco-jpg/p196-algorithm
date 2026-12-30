@@ -1,0 +1,17 @@
+from pathlib import Path
+import hashlib,json,subprocess,sys
+root=Path("/workspace/scratch/p196-pi-c372-width12")
+expected={"checker":{"blob":"779a6ca8170ce437aa358e1880595bf60815ad80","bytes":8658,"sha256":"ab54da601603e67d5a1546d13048cd02a098b466c4085dd1cd100e8d6189c307"},"receipt":{"blob":"ddebe5fd9fb7ca3c313fcacb3ff70dd591d25905","bytes":68192,"sha256":"db184f4c7fee3be6f1517d51613e169100c8930f66f26e044d18bc002c4fee29"}}
+def pin(b):
+    return {"blob":hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest(),"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest()}
+checker=root/"tools/check_preparation.py";receipt=root/"preparation-author-check.json"
+assert pin(checker.read_bytes())==expected["checker"]
+before=receipt.read_bytes()
+assert pin(before)==expected["receipt"]
+r=subprocess.run([sys.executable,str(checker)],cwd=root,capture_output=True,text=True)
+assert r.returncode==0 and not r.stderr,r.stderr
+after=receipt.read_bytes()
+assert after==before and pin(after)==expected["receipt"]
+result={"schema":"R94_C372_PREPARATION_WHOLE_REEXECUTION_V1","status":"PASS","checks":4,"checker":expected["checker"],"whole_receipt":expected["receipt"],"returncode":r.returncode,"stdout":r.stdout,"stderr":r.stderr,"whole_receipt_reproduced_exactly":True,"native_processes":0,"accepted_proof_reexecutions":0,"historical_authority_program_reexecutions":0}
+(root/"preparation-whole-reexecution.json").write_text(json.dumps(result,indent=2)+"\n")
+print(json.dumps({"status":result["status"],"whole_receipt_reproduced_exactly":True,"checks":4}))

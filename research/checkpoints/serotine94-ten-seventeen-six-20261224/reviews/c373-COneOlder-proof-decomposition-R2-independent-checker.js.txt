@@ -1,0 +1,158 @@
+(function review(B,U){
+ "use strict";
+ const checks=[];
+ const check=(id,ok,evidence)=>{checks.push({id,pass:!!ok,...(evidence===undefined?{}:{evidence})});};
+ const eq=(a,b)=>U.eq(a,b);
+ const pinEqual=(a,b)=>!!a&&!!b&&a.blob===b.blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+ const ws=s=>s.replace(/\s+/g," ").trim();
+ const ids=["handoff","old","selected","audit","inverse","diagnostic","prior_authority","actual_manifest","assessments"];
+ check("exact_input_set",eq(Object.keys(B).sort(),ids.slice().sort()));
+ for(const k of ids){const b=B[k];check("identity:"+k,!!b&&typeof b.raw==="string"&&U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256,b?.pin);}
+ if(checks.some(c=>!c.pass))throw Error("Input authentication failed");
+ const H=JSON.parse(B.handoff.raw),I=JSON.parse(B.inverse.raw),P=JSON.parse(B.prior_authority.raw),M=JSON.parse(B.actual_manifest.raw),A=JSON.parse(B.assessments.raw);
+ const old=B.old.raw,selected=B.selected.raw,audit=B.audit.raw,log=B.diagnostic.raw;
+ const module="P196.Direct196Nongrowth.FourteenEighteenNineSeventeenCOneOlder";
+ const namespace="Direct196Nongrowth.FourteenEighteenNineSeventeenCOneOlder";
+ const publics=["physical_c_one_older_growing","physical_c_one_older"];
+ const privateOld=["growing_balance","growing_next_bounds","growing_head","e_zero_third_scalar","e_zero_fourth_scalar","e_one_fourth_scalar","e_zero_allowed_fourth"];
+ const privateNew=["e_one_required_fourth","e_zero_physical_branch","e_one_physical_branch","growing_width_seven"];
+ const predicates=["COneOlderEZeroData","COneOlderEOneData","COneOlderGrowingData","COneOlderData"];
+ check("handoff_schema",H.schema==="R94_C373_CONE_OLDER_PROOF_DECOMPOSITION_R2_COMPLETE_HANDOFF_V1");
+ check("handoff_author_scope",H.author==="boundary_physical"&&H.status==="SOURCE_ONLY_NOT_RUN"&&H.module===module);
+ for(const [f,k] of [["historical_failed_source","old"],["selected_source","selected"],["unchanged_audit","audit"],["whole_source_inverse","inverse"],["exact_original_diagnostic","diagnostic"]])check("handoff_pin:"+f,pinEqual(H[f],B[k].pin));
+ check("handoff_counts",H.counts.public_endpoints===2&&H.counts.explicit_inputs===23&&eq(H.counts.public_input_counts,[12,11])&&H.counts.unchanged_result_predicates===4&&H.counts.new_private_lemmas===4&&H.counts.source_edit_spans===2);
+ check("handoff_historical_pending_qualification",H.independent_source_review.status==="PENDING_ROOT"&&H.native_invocations===0&&H.accepted_proof_reexecutions===0&&H.prior_authority_program_reexecutions===0);
+ check("inverse_schema",I.schema==="R94_C373_CONE_OLDER_PROOF_DECOMPOSITION_R2_WHOLE_INVERSE_V1");
+ for(const [f,k] of [["historical_source","old"],["selected_source","selected"],["unchanged_audit","audit"]])check("inverse_pin:"+f,pinEqual(I[f],B[k].pin));
+ check("inverse_complete_old",I.complete_old_source===old);
+ check("inverse_complete_selected",I.complete_selected_source===selected);
+ check("exact_two_edit_spans",I.ordered_edits.length===2&&eq(I.ordered_edits.map(e=>e.position),[7737,7475]));
+ let forward=old;
+ for(let i=0;i<I.ordered_edits.length;i++){const e=I.ordered_edits[i];const ok=forward.slice(e.position,e.position+e.before.length)===e.before;check("forward_span:"+i,ok,{position:e.position,before_utf16:e.before.length,after_utf16:e.after.length});if(!ok)throw Error("Forward span mismatch");forward=forward.slice(0,e.position)+e.after+forward.slice(e.position+e.before.length);}
+ check("whole_forward_exact",forward===selected);
+ let inverse=selected;
+ for(let i=I.ordered_edits.length-1;i>=0;i--){const e=I.ordered_edits[i];const ok=inverse.slice(e.position,e.position+e.after.length)===e.after;check("inverse_span:"+i,ok);if(!ok)throw Error("Inverse span mismatch");inverse=inverse.slice(0,e.position)+e.before+inverse.slice(e.position+e.after.length);}
+ check("whole_inverse_exact",inverse===old);
+ function decls(s){const rows=[...s.matchAll(/^(private )?(theorem|def) ([A-Za-z0-9_]+)\b/gm)].map(m=>({name:m[3],private:!!m[1],kind:m[2],start:m.index}));return rows.map((x,i)=>({...x,end:rows[i+1]?.start??s.lastIndexOf("\nend ")}));}
+ const od=decls(old),nd=decls(selected),om=Object.fromEntries(od.map(d=>[d.name,{...d,raw:old.slice(d.start,d.end)}])),nm=Object.fromEntries(nd.map(d=>[d.name,{...d,raw:selected.slice(d.start,d.end)}]));
+ check("old_declaration_count",od.length===13);
+ check("selected_declaration_count",nd.length===17);
+ check("no_existing_declaration_removed",od.every(d=>!!nm[d.name]));
+ check("exact_new_private_set",eq(nd.filter(d=>!om[d.name]).map(d=>d.name),privateNew)&&privateNew.every(n=>nm[n].private&&nm[n].kind==="theorem"));
+ check("public_declaration_inventory",eq(nd.filter(d=>!d.private&&d.kind==="theorem").map(d=>d.name),publics));
+ check("predicate_inventory",eq(nd.filter(d=>d.kind==="def").map(d=>d.name),predicates));
+ check("entire_old_helper_and_predicate_prefix_literal",old.slice(0,om[publics[0]].start)===selected.slice(0,nm[privateNew[0]].start));
+ for(const name of privateOld)check("old_private_literal:"+name,om[name].raw===nm[name].raw);
+ for(const name of predicates)check("predicate_literal:"+name,om[name].raw===nm[name].raw);
+ const header=(d)=>{const p=d.raw.indexOf(" := by");if(p<0)throw Error("Missing theorem proof boundary: "+d.name);return d.raw.slice(0,p);};
+ for(const name of publics)check("public_header_literal:"+name,header(om[name])===header(nm[name]));
+ check("entire_second_public_and_suffix_literal",old.slice(om[publics[1]].start)===selected.slice(nm[publics[1]].start));
+ check("entire_post_first_proof_suffix_literal",old.slice(om.COneOlderData.start)===selected.slice(nm.COneOlderData.start));
+ const imports=s=>[...s.matchAll(/^import (.+)$/gm)].map(m=>m[1]);
+ const options=s=>s.split("\n").filter(l=>l.startsWith("set_option "));
+ check("imports_literal_single_dependency",eq(imports(old),imports(selected))&&eq(imports(selected),["P196.Direct196Nongrowth.FourteenEighteenNineSeventeenCOneIncoming"]));
+ check("options_literal",eq(options(old),options(selected))&&eq(options(selected),["set_option autoImplicit false","set_option Elab.async false"]));
+ const executable=selected.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,"");
+ check("no_unsafe_or_unproved_additions",!/(^|\n)\s*(axiom|constant|unsafe|opaque|macro|syntax)\b|\bsorry\b|\badmit\b|\bnative_decide\b/.test(executable));
+ check("no_resource_or_linter_override",!/\bmaxHeartbeats\b|\bmaxRecDepth\b|\blinter\b|\bdebug\.skipKernelTC\b/.test(executable));
+ check("source_namespace_literal",selected.includes("\nnamespace "+namespace+"\n")&&selected.endsWith("end "+namespace+"\n"));
+ const expectedArgs=[["v","u","s","LV","LU","LS","D","E","haV","vu","data","growsV"],["v","u","s","LV","LU","LS","D","E","haV","vu","data"]];
+ const auditExamples=[...audit.matchAll(/\bexample([\s\S]*?):=([\s\S]*?)(?=\nexample\b|\n#print\b|$)/g)];
+ check("complete_audit_examples",auditExamples.length===2&&imports(audit)[0]===module);
+ const targets=M.targets.filter(t=>t.module===module);
+ check("actual_manifest_unique_target",targets.length===1);
+ const T=targets[0];
+ check("actual_failed_source_binding",pinEqual(T.source,B.old.pin));
+ check("actual_audit_binding",pinEqual(T.audit,B.audit.pin));
+ check("actual_target_imports",eq(T.imports,imports(selected)));
+ check("actual_target_endpoints",eq(T.endpoints,publics.map(n=>namespace+"."+n))&&T.full_explicit_inputs===23&&T.interfaces.length===2);
+ for(let i=0;i<publics.length;i++){
+  const name=publics[i],sType=header(nm[name]).slice(("theorem "+name).length),h=H.complete_public_interfaces[i],a=auditExamples[i],t=T.interfaces[i];
+  check("source_complete_type:"+name,ws(sType)===ws(h.complete_type)&&ws(sType)===ws(t.complete_public_type));
+  check("audit_complete_type:"+name,ws(a[1])===ws(sType));
+  const application=name+" "+expectedArgs[i].join(" ");
+  check("audit_ordered_application:"+name,ws(a[2])===application&&t.ordered_application===application);
+  check("all_explicit_inputs:"+name,eq(h.ordered_arguments,expectedArgs[i])&&h.explicit_inputs===expectedArgs[i].length&&eq(t.full_explicit_inputs,expectedArgs[i])&&t.full_explicit_input_count===expectedArgs[i].length);
+  check("exact_qualified_endpoint:"+name,h.name===name&&h.qualified===namespace+"."+name&&t.public_endpoint===h.qualified);
+  check("full_axiom_query:"+name,audit.split("\n").filter(l=>l==="#print axioms "+namespace+"."+name).length===1&&t.axiom_query==="#print axioms "+namespace+"."+name);
+ }
+ check("no_visibility_only_audit_substitute",!/^#check\b/m.test(audit)&&audit.split("\n").filter(l=>l.startsWith("#print axioms ")).length===2);
+ check("private_header_inventory",H.complete_new_private_interfaces.length===4&&eq(H.complete_new_private_interfaces.map(x=>x.name),privateNew));
+ for(const h of H.complete_new_private_interfaces)check("complete_new_private_header:"+h.name,header(nm[h.name])===h.complete_header);
+ const has=(name,fragments)=>{for(let i=0;i<fragments.length;i++)check("source_join:"+name+":"+i,nm[name].raw.includes(fragments[i]));};
+ has("e_one_required_fourth",["have casesD : D = 0 ∨ D = 1 := by omega","have casesF : F = 0 ∨ F = 1 := by omega","rcases casesD with rfl | rfl <;> rcases casesF with rfl | rfl"]);
+ has("e_zero_physical_branch",[
+  "have row := e_zero_third_scalar (v 2) (carry v 2)",
+  "have lowThree : carry v 3 = 1 := transition.1.trans row.2.2.2.2",
+  "have allowed := e_zero_allowed_fourth D (carry s 4) bitD bitFourS excluded",
+  "have rowFour := e_zero_fourth_scalar (v 3)",
+  "exact Or.inl (rowFour.1.trans zero)",
+  "exact Or.inr (rowFour.1.trans five)",
+  "lowFour, sameOne.trans lowTwo, highTwo, highThree"
+ ]);
+ has("e_one_physical_branch",[
+  "have third := growing_balance v LV 1 4 4",
+  "simp only [Nat.reduceAdd] at third",
+  "third.1.trans (congrArg (fun z : Nat => 4 + 9 * z) third.2.symm)",
+  "have selected := e_one_required_fourth D (carry s 4) (u 3)\n    bitD bitFourS fourthU lower",
+  "have row := e_one_fourth_scalar (v 3) D (carry v 3)",
+  "transition.1.trans row.2.1",
+  "row.1.trans (congrArg (fun z : Nat => D + 9 * z) lowFour.symm)",
+  "exact row.2.2 zeroD (lowFour.symm.trans oneC)",
+  "fourthValue, sameOne, sameTwo, lowFour.symm, exceptional"
+ ]);
+ has("growing_width_seven",[
+  "have six : LV = 6 := by omega",
+  "have reflection := haV.2.2.2.1 2 (by omega)",
+  "have same : v 2 = v 3 := by simpa only [six] using reflection",
+  "rcases zeroBranch zeroE with ⟨prefixV, _fourth, allowed, _ports⟩",
+  "rcases oneBranch oneE with ⟨_oneF, _fourthU, prefixV, fourthValue, _ports⟩"
+ ]);
+ has("physical_c_one_older_growing",[
+  "have whole := data",
+  "have width : LU = LV + 1 := by",
+  "have fitSix : 6 ≤ LV := by omega",
+  "have thirdOut : nextColumns v LV 2 = 3 + 5 * E :=",
+  "have fourthOut : nextColumns v LV 3 = u 3 := (vu.2 3 (by omega)).symm",
+  "exact Nat.zero_ne_one (zeroE.symm.trans (exceptional zeroD oneF))",
+  "exact e_zero_physical_branch v s LV D haV growsV fitSix head.1\n      secondValue sameOne bitD bitFourS excluded thirdZero (fourthOut.trans valueU)",
+  "exact e_one_physical_branch v u s LV D haV growsV fitSix head.1\n      secondValue sameOne bitD bitFourS thirdOne fourthOut valueU",
+  "have fitSeven := growing_width_seven v u s LV D E\n    haV fitSix bitD bitE zeroBranch oneBranch",
+  "exact ⟨whole, haV, vu, growsV, fitSeven, by omega, width,\n    head.2, secondValue, sameOne, bitTwo, bitThree, bitFour,\n    zeroBranch, oneBranch⟩"
+ ]);
+ check("no_new_witness_or_clock_selection",!/\bClassical\.choose\b|\bchoose_spec\b|\bcanonical\b|\borbit196\b|\blate_prefix_mem\b/.test(I.ordered_edits.map(e=>e.after).join("\n")));
+ check("whole_diagnostic_embedded_exact",I.measured_diagnostic.complete_raw===log);
+ check("diagnostic_identity",pinEqual(I.measured_diagnostic,B.diagnostic.pin)&&pinEqual(I.actual_target_binding,B.actual_manifest.pin)&&pinEqual(H.original_custody.actual_gate_manifest,B.actual_manifest.pin));
+ check("actual_target_embedded_exact",eq(I.actual_target_binding.targets.find(t=>t.module===module),T));
+ check("three_measured_200000_timeouts",(log.match(/maximum number of heartbeats \(200000\)/g)||[]).length===3);
+ check("measured_failure_in_first_theorem",log.includes(".lean:264:18: error:")&&log.includes(".lean:263:4: error:")&&log.includes(".lean:179:47: error:"));
+ check("two_cascading_missing_identifiers",(log.match(/unknown identifier 'physical_c_one_older_growing'/g)||[]).length===2);
+ check("unchanged_cap_claim_matches_no_source_override",I.fixed_cap_unchanged===200000&&H.repair_scope.fixed_heartbeat_budget===200000&&H.repair_scope.source_local_cap_overrides_added===false);
+ check("actual_runtime_caps_retained_as_external_context",M.execution.maximum_address_space_bytes===8589934592&&M.execution.stack_bytes===67108864&&M.execution.per_stage_wall_seconds===1200&&M.execution.affinity_cpus===1&&M.execution.lean_threads===1);
+ check("prior_authority_status",P.schema==="R94_C367_G9_TWO_SOURCE_ROOT_GENUINE_COMPLETE_HANDOFF_V1"&&P.reviewer==="root"&&P.genuine_independent_source_delta_review===true&&P.all_checks_pass===true&&P.check_count===167&&P.blocking_findings.length===0&&P.subject_corrections.length===0);
+ const prior=P.subjects.find(s=>s.module===module);
+ check("prior_authority_exact_old_source",pinEqual(prior.selected_source,B.old.pin));
+ check("prior_authority_exact_full_audit",pinEqual(prior.unchanged_audit,B.audit.pin)&&eq(prior.full_explicit_inputs,[12,11]));
+ check("independent_assessments_identity",A.schema==="R94_C373_CONE_OLDER_VR_DECOMPOSITION_ASSESSMENTS_V1"&&A.reviewer==="verification_route");
+ check("ten_completed_source_assessments",A.assessments.length===10&&A.assessments.every(a=>a.status==="PASS"));
+ check("inherited_authorship_disclosed",A.attribution.inherited_authorship.includes("verification_route")&&A.attribution.inherited_authorship.includes("no new independent proof credit"));
+ check("no_native_or_performance_claim",A.native_status==="NOT_RUN_BY_REVIEWER"&&A.performance_claim===false&&H.repair_scope.new_public_premises.length===0);
+ const failures=checks.filter(c=>!c.pass);
+ return {
+  schema:"R94_C373_CONE_OLDER_PROOF_DECOMPOSITION_R2_GENUINE_VR_SOURCE_REVIEW_V1",
+  reviewer:"verification_route",genuine_independent_source_delta_review:true,genuine_independent_source_API_review:true,
+  status:failures.length?"BLOCKED_SOURCE_REVIEW":"PASS_SOURCE_DECOMPOSITION_NATIVE_PENDING",
+  subjects:{handoff:B.handoff.pin,historical_source:B.old.pin,selected_source:B.selected.pin,unchanged_audit:B.audit.pin,whole_source_inverse:B.inverse.pin,measured_diagnostic:B.diagnostic.pin,actual_failed_manifest:B.actual_manifest.pin},
+  consumed_prior_authority:{handoff:B.prior_authority.pin,receipt:P.DATA,check_count:167,reexecuted:false},
+  attribution:A.attribution,
+  scope:{modules:1,public_endpoints:2,explicit_inputs:23,public_input_counts:[12,11],unchanged_predicates:4,new_private_lemmas:4,source_edit_spans:2,heartbeat_budget:200000,whole_source_forward_exact:forward===selected,whole_source_inverse_exact:inverse===old},
+  check_count:checks.length,assessment_count:A.assessments.length,all_checks_pass:failures.length===0,
+  checks,assessments:A.assessments,assessment_artifact:B.assessments.pin,
+  blocking_findings:failures,subject_corrections:[],source_corrections:[],audit_corrections:[],reviewer_corrections:[],
+  complete_public_interfaces:H.complete_public_interfaces,
+  complete_new_private_interfaces:H.complete_new_private_interfaces,
+  native:"NOT_RUN_BY_REVIEWER",performance_claim:false,
+  limitations:"Source/API review authenticates the bounded decomposition and unchanged public contract. Lean elaboration, linter behavior, and fixed-cap performance require Root's native retry.",
+  accepted_proof_reexecutions:0,prior_authority_program_reexecutions:0,author_program_reexecutions:0,original_endpoint_calls:0,opaque_payload_reads:0,branch_ref_mutations:0
+ };
+})

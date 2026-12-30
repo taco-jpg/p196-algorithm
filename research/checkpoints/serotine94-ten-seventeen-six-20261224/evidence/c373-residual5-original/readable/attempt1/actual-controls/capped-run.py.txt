@@ -1,0 +1,29 @@
+def run(name,cmd,cwd=ROOT,timeout=1200,environment=None):
+    def limits():
+        resource.setrlimit(resource.RLIMIT_AS,(8*1024**3,)*2)
+        resource.setrlimit(resource.RLIMIT_STACK,(64*1024**2,)*2)
+        resource.setrlimit(resource.RLIMIT_CPU,(1200,)*2)
+        resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+        os.sched_setaffinity(0,{min(os.sched_getaffinity(0))})
+    rec={"command":cmd,"cwd":str(cwd),"status":"running","started_at":time.time(),
+         "cpu_affinity":[min(os.sched_getaffinity(0))],"wall_seconds_limit":timeout,
+         "address_space_bytes":8*1024**3,"stack_bytes":64*1024**2}
+    if environment is not None: rec["lean_path"]=environment.get("LEAN_PATH")
+    save(name+".json",rec);t=time.monotonic();log=OUT/(name+".log")
+    try:
+        with log.open("wb") as stream:
+            p=subprocess.Popen(cmd,cwd=cwd,stdout=stream,stderr=subprocess.STDOUT,start_new_session=True,preexec_fn=limits,env=environment)
+            rec["pid"]=p.pid;save(name+".json",rec)
+            try: rec["returncode"]=p.wait(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                os.killpg(p.pid,signal.SIGKILL);p.wait();rec.update(returncode=124,timeout=True)
+    except Exception as exc:
+        rec["launch_error"]=type(exc).__name__;raise
+    finally:
+        rec["elapsed_seconds"]=time.monotonic()-t
+        rec["status"]="passed" if rec.get("returncode")==0 else "failed"
+        if log.exists(): rec.update(log_sha256=sha(log.read_bytes()),log_bytes=log.stat().st_size)
+        save(name+".json",rec);print(json.dumps({"stage":name,**rec}),flush=True)
+        if log.exists(): print(log.read_text(errors="replace"),flush=True)
+    assert rec["returncode"]==0,name+" failed; actual output preserved"
+    return log.read_text(errors="replace")

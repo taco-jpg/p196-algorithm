@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Mount existing original raw bytes; never invoke Lean or a proof checker."""
+import base64, concurrent.futures, hashlib, json, pathlib, urllib.request
+ROOT=pathlib.Path(__file__).resolve().parents[1]
+PLAN=json.loads((ROOT/'inputs/raw-mount-plan.json').read_text())
+CACHE={r['module']:r for r in json.loads((ROOT/'cache-matches.json').read_text())['rows']}
+def pin(raw):
+    return {'blob':hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest(),
+            'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
+def one(r):
+    destination=ROOT/'mounts'/r['mount']
+    if destination.exists():
+        assert pin(destination.read_bytes())==r['pin']
+        return {'module':r['module'],'status':'EXACT_EXISTING_MOUNT','mount':str(destination),'pin':r['pin'],'network_calls':0}
+    old=CACHE[r['module']]['object']
+    if old:
+        origin={'kind':'EXACT_EXISTING_LOCAL_COPY','path':old['path']}
+        raw=pathlib.Path(old['path']).read_bytes()
+        network=0
+    else:
+        url=r['raw_urls'][0] if r['raw_urls'] else r['blob_url']
+        origin={'kind':'EXISTING_PUBLIC_GIT_BLOB','url':url}
+        with urllib.request.urlopen(url,timeout=45) as response:
+            data=response.read(r['pin']['bytes']*2+16384)
+            if url==r['blob_url']:
+                box=json.loads(data)
+                assert box['sha']==r['pin']['blob'] and box['encoding']=='base64'
+                raw=base64.b64decode(box['content'])
+            else: raw=data
+        network=1
+    assert pin(raw)==r['pin'], {'module':r['module'],'expected':r['pin'],'observed':pin(raw)}
+    destination.parent.mkdir(parents=True,exist_ok=True)
+    with destination.open('xb') as f:f.write(raw)
+    destination.chmod(0o444)
+    assert pin(destination.read_bytes())==r['pin']
+    return {'module':r['module'],'status':'EXACT_ORIGINAL_MOUNTED','mount':str(destination),
+            'pin':r['pin'],'origin':origin,'network_calls':network}
+if __name__=='__main__':
+    results=[]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+        futures={pool.submit(one,r):r for r in PLAN}
+        for future in concurrent.futures.as_completed(futures):
+            r=futures[future]
+            try:result=future.result()
+            except Exception as e:result={'module':r['module'],'status':'FAILED','error':type(e).__name__+': '+str(e)}
+            results.append(result)
+            print(json.dumps({'completed':len(results),'module':r['module'],'status':result['status']}),flush=True)
+    order={r['module']:i for i,r in enumerate(PLAN)}
+    results.sort(key=lambda r:order[r['module']])
+    report={'schema':'R94_C372_EXISTING_RAW35_MOUNT_RECEIPT_V1','rows':results,
+            'all_checks_pass':all(r['status']!='FAILED' for r in results),
+            'network_calls':sum(r.get('network_calls',0) for r in results),
+            'accepted_compilations':0,'accepted_replays':0,'ref_actions':0,'original_endpoint_calls':0}
+    (ROOT/'raw35-mount-receipt.json').write_text(json.dumps(report,indent=2)+'\n')
+    print(json.dumps({'all_checks_pass':report['all_checks_pass'],'network_calls':report['network_calls'],
+                      'failures':[r for r in results if r['status']=='FAILED']}),flush=True)
+    raise SystemExit(0 if report['all_checks_pass'] else 1)

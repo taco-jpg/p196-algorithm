@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Fill five exact raw mounts from already published CP152/153 gzip/base64 carriers."""
+from pathlib import Path
+import importlib.util,json
+ROOT=Path(__file__).resolve().parent.parent
+spec=importlib.util.spec_from_file_location("original179_restorer",ROOT/"tools/original179-restorer.py")
+R=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(R)
+plan=json.loads((ROOT/"inputs/pzero-carrier-join.json").read_text())
+assert plan["schema"]=="R94_C372_EXISTING_PZERO_TRANSPORT_JOIN_V1"
+assert R.pin((ROOT/"tools/original179-restorer.py").read_bytes())==plan["decoder"]
+assert len(plan["rows"])==5 and len({r["module"] for r in plan["rows"]})==5
+report=ROOT/"pzero-carrier-restoration-receipt.json"
+assert not report.exists()
+state={"schema":"R94_C372_EXISTING_PZERO_CARRIER_RESTORATION_RECEIPT_V1",
+       "status":"RUNNING","plan":R.pin((ROOT/"inputs/pzero-carrier-join.json").read_bytes()),
+       "decoder":plan["decoder"],"rows":[],"operations":{"existing_wire_decodes":0,
+       "new_object_encodings":0,"accepted_compilations":0,"accepted_replays":0,
+       "native_processes":0,"network_calls":0}}
+def save():
+    report.write_text(json.dumps(state,indent=2)+"\n")
+save()
+try:
+    for row in plan["rows"]:
+        expected={k:row["wire"][k] for k in ("blob","sha256","bytes")}
+        wire=R.read_exact(ROOT/row["local_wire"],expected)
+        dest=R.safe_root(ROOT/"mounts"/row["object_mount"])
+        assert not dest.exists()
+        ledger={"module":row["module"],"wire":row["wire"],"expected_object":row["object"],
+                "logical_route_owner":row["logical_route_owner"],
+                "original_gate":row["original_gate"],"decode_invocations":0,
+                "status":"RESERVED_BEFORE_EXISTING_CARRIER_DECODE"}
+        state["rows"].append(ledger);save()
+        ledger["decode_invocations"]=1
+        state["operations"]["existing_wire_decodes"]+=1
+        save()
+        raw,compressed_bytes=R.decode_existing_wire(wire,row)
+        R.write_exact(dest,raw,row["object"])
+        ledger.update(status="PASS_EXACT_RAW_OBJECT",observed_object=R.pin(raw),
+                      raw_mount=str(dest),compressed_bytes=compressed_bytes)
+        save()
+    state["status"]="PASS"
+    state["object_count"]=len(state["rows"])
+    state["raw_bytes"]=sum(r["observed_object"]["bytes"] for r in state["rows"])
+    save()
+except BaseException as e:
+    state["status"]="FAIL"
+    state["error"]=repr(e);save()
+    raise
+print(json.dumps({"status":state["status"],"objects":state["object_count"],
+                  "raw_bytes":state["raw_bytes"],"operations":state["operations"]}))

@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Bounded author checks for the exact R1 helper. No Lean/checker/native invocation."""
+from pathlib import Path
+import ast,copy,hashlib,json,re,tempfile
+ROOT=Path("/workspace/scratch/p196-pi-c372-width12")
+def pin(b):
+    return {"blob":hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest(),"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest()}
+records=[]
+def check(name,value):
+    assert value,name
+    records.append({"name":name,"passed":True})
+def rejects(name,fn):
+    try:fn()
+    except (AssertionError,KeyError,FileNotFoundError):check(name,True)
+    else:raise AssertionError(name+" was accepted")
+path=ROOT/"tools/run_one_pending_target-capped-R1.py"
+raw=path.read_text();tree=ast.parse(raw)
+check("selected helper parses without executing",True)
+c=json.loads((ROOT/"thin-helper-R1-conservation.json").read_text())
+check("selected helper exact",pin(raw.encode())==c["selected"] and raw==c["new_raw"])
+old=(ROOT/"tools/run_one_pending_target.py").read_text()
+check("historical helper exact",old==c["old_raw"] and pin(old.encode())==c["historical"])
+s=old
+for i,x in enumerate(c["spans"]):
+    check("forward span "+str(i+1),s.count(x["before"])==1)
+    s=s.replace(x["before"],x["after"])
+check("complete forward bytes",s==raw)
+for x in reversed(c["spans"]):
+    assert s.count(x["after"])==1;s=s.replace(x["after"],x["before"])
+check("complete inverse bytes",s==old)
+cap=Path("/workspace/scratch/p196-root94-c372-local-envelope/frozen-capped-run-function.py.txt").read_text()
+check("literal frozen run body",cap in raw and pin(cap.encode())==c["exact_frozen_run"])
+owner=Path("/workspace/scratch/p196-root94-c372-gseven-local/research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c316-next16-runtime122-locator-contract-R2-runner-PREPARATION_ONLY.py.txt").read_text()
+check("frozen audit owner exact",pin(owner.encode())==c["audit_axioms_owner"])
+ot=ast.parse(owner);odef=next(n for n in ot.body if isinstance(n,ast.FunctionDef) and n.name=="audit_axioms")
+au=ast.get_source_segment(owner,odef)
+check("literal frozen audit body",au in raw)
+allowed={"propext","Classical.choice","Quot.sound"}
+wanted={"pin","exact","audit_axioms","axioms","exact_inventory","stage_commands"}
+fnodes=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name in wanted]
+ns={"Path":Path,"hashlib":hashlib,"re":re,"ALLOWED":allowed}
+exec(compile(ast.Module(body=fnodes,type_ignores=[]),"<exact R1 pure functions>","exec"),ns)
+checks=ns["axioms"]
+p1="'A.one' depends on axioms: [propext, Quot.sound]\n"
+p2="'A.two' depends on axioms: [propext, Classical.choice, Quot.sound]\n"
+display="A.some_type : Nat\ndef A.some_definition : Nat :=\n  7\n"
+check("pinned display behavior permitted",checks(display+p1+display+p2,["A.one","A.two"])==[{"endpoint":"A.one","axioms":["propext","Quot.sound"]},{"endpoint":"A.two","axioms":["propext","Classical.choice","Quot.sound"]}])
+check("empty expected reports permit ordinary display",checks(display,[])==[])
+rejects("missing expected axiom report",lambda:checks(p1,["A.one","A.two"]))
+rejects("duplicate expected axiom report",lambda:checks(p1+p1+p2,["A.one","A.two"]))
+rejects("extra axiom report",lambda:checks(p1+p2+"\n'Extra.x' does not depend on any axioms\n",["A.one","A.two"]))
+rejects("forbidden axiom",lambda:checks(p1+p2.replace("Quot.sound","sorryAx"),["A.one","A.two"]))
+rejects("wrong ordered reports",lambda:checks(p2+p1,["A.one","A.two"]))
+with tempfile.TemporaryDirectory(prefix="pi372-metadata-") as d:
+    q=Path(d);lib=q/"lib";lib.mkdir();obj=lib/"Pending.olean";obj.write_bytes(b"synthetic non-native bytes")
+    inv=ns["exact_inventory"];expected={str(obj):pin(obj.read_bytes())}
+    inv(lib,expected);check("exact import inventory accepted",True)
+    extra=lib/"Original170.olean";extra.write_bytes(b"shadow")
+    rejects("accepted original shadow rejected",lambda:inv(lib,expected));extra.unlink()
+    extra=lib/"FailedPartial.olean";extra.write_bytes(b"partial")
+    rejects("failed pending object rejected",lambda:inv(lib,expected));extra.unlink()
+    link=lib/"link";link.symlink_to(obj)
+    rejects("symlink import file rejected",lambda:inv(lib,expected));link.unlink()
+    link=lib/"linked-dir";link.symlink_to(q,target_is_directory=True)
+    rejects("symlink import directory rejected",lambda:inv(lib,expected));link.unlink()
+    original=obj.read_bytes();obj.write_bytes(b"tampered")
+    rejects("modified completed object rejected",lambda:inv(lib,expected));obj.write_bytes(original)
+plan=json.loads((ROOT/"native-plan.json").read_text())
+check("target and endpoint counts",len(plan["targets"])==14 and sum(r["full_imported_examples"] for r in plan["targets"])==39)
+for r in plan["targets"]:
+    ns["exact"](ROOT/r["source_file"],r["source"]);ns["exact"](ROOT/r["audit_file"],r["audit"])
+check("all28 selected source and audit byte identities unchanged",True)
+# Execute only the exact prior-completion validation block on synthetic metadata.
+start=raw.index("completed={}\n")
+end=raw.index("def import_inventory(",start)
+block=compile(raw[start:end],"<exact R1 dependency validator>","exec")
+with tempfile.TemporaryDirectory(prefix="pi372-dependency-") as d:
+    root=Path(d);out=root/"out";module="P196.SyntheticPending";short="SyntheticPending"
+    sr=root/"pending/sources/P196/SyntheticPending.lean";ar=root/"pending/audits/SyntheticPending.lean"
+    sr.parent.mkdir(parents=True);ar.parent.mkdir(parents=True)
+    sr.write_text("synthetic source, never compiled\n");ar.write_text("synthetic full audit, never compiled\n")
+    obj=out/"lib/P196/SyntheticPending.olean";ao=out/"audit-objects/SyntheticPending.olean"
+    obj.parent.mkdir(parents=True);ao.parent.mkdir(parents=True);obj.write_bytes(b"object");ao.write_bytes(b"audit-object")
+    td=out/"stages"/short;td.mkdir(parents=True)
+    r={"module":module,"source_file":str(sr.relative_to(root)),"audit_file":str(ar.relative_to(root)),"source":pin(sr.read_bytes()),"audit":pin(ar.read_bytes()),"source_axiom_queries":["A.one"],"imported_audit_queries":["A.one","A.two"]}
+    runtime={"lean_sha256":"synthetic-lean","checker_sha256":"synthetic-checker"};controller=pin(raw.encode())
+    env={"LEAN_PATH":"synthetic exact view","LEAN_NUM_THREADS":"1"}
+    ns.update(ROOT=root,out=out,lean=Path("/synthetic/lean"),checker=Path("/synthetic/checker"),flags=plan["strict_lean_flags"],rows={module:r},PINNED_RUNTIME=runtime,controller_pin=controller,env=env,json=json)
+    stage_rows=[]
+    for name,command in ns["stage_commands"](r):
+        log=(display+p1 if name=="compile" else display+p1+p2 if name=="imported-full-audit" else "synthetic replay metadata\n").encode()
+        rec={"command":command,"cwd":str(root/"pending/sources"),"status":"passed","returncode":0,"wall_seconds_limit":1200,"address_space_bytes":8*1024**3,"stack_bytes":64*1024**2,"cpu_affinity":[0],"lean_path":env["LEAN_PATH"],"log_bytes":len(log),"log_sha256":hashlib.sha256(log).hexdigest()}
+        (td/(name+".log")).write_bytes(log);(td/(name+".json")).write_text(json.dumps(rec,indent=2)+"\n")
+        stage_rows.append({"stage":name,"receipt":pin((td/(name+".json")).read_bytes()),"log":pin(log)})
+    complete={"schema":"R94_C372_ONE_PENDING_TARGET_STRICT_STAGES_V1","status":"THREE_STRICT_STAGES_COMPLETE_ROOT_INTAKE_PENDING","module":module,"source":r["source"],"audit":r["audit"],"object":pin(obj.read_bytes()),"audit_object":pin(ao.read_bytes()),"runtime":runtime,"controller":controller,"proof_environment":env,"original170_unchanged":True,"accepted_provider_compilations":0,"accepted_provider_replays":0,"stages":stage_rows,"compile_axioms":checks(display+p1,["A.one"]),"imported_axioms":checks(display+p1+p2,["A.one","A.two"])}
+    def test(v):
+        (td/"complete.json").write_text(json.dumps(v,indent=2)+"\n");exec(block,ns)
+    test(complete);check("complete exact three-stage dependency accepted",list(ns["completed"])==[module])
+    def changed(key,value):
+        v=copy.deepcopy(complete);v[key]=value;return v
+    rejects("wrong dependency audit rejected",lambda:test(changed("audit",r["source"])))
+    rejects("wrong dependency runtime rejected",lambda:test(changed("runtime",{})))
+    rejects("wrong dependency controller rejected",lambda:test(changed("controller",{})))
+    rejects("missing dependency stage rejected",lambda:test(changed("stages",stage_rows[:2])))
+    rejects("dependency accepted-replay count rejected",lambda:test(changed("accepted_provider_replays",1)))
+    rejects("dependency environment mismatch rejected",lambda:test(changed("proof_environment",{"LEAN_PATH":"wrong","LEAN_NUM_THREADS":"1"})))
+    altered=copy.deepcopy(complete);altered["stages"][0]["log"]["sha256"]="0"*64
+    rejects("dependency log tamper rejected",lambda:test(altered))
+    altered=copy.deepcopy(complete);altered["stages"].reverse()
+    rejects("dependency stage order rejected",lambda:test(altered))
+    rejects("dependency axiom report mismatch rejected",lambda:test(changed("imported_axioms",[])))
+result={"schema":"R94_C372_THIN_HELPER_R1_BOUNDED_AUTHOR_CHECKS_V1","author":"proof_inventory","status":"PASS","selected":pin(raw.encode()),"historical":pin(old.encode()),"checks":records,"check_count":len(records),"synthetic_metadata_only":True,"Lean_invocations":0,"checker_invocations":0,"accepted_proof_replays":0}
+dest=ROOT/"thin-helper-R1-author-checks.json";dest.write_text(json.dumps(result,indent=2)+"\n")
+print(json.dumps({"status":"PASS","checks":len(records),"receipt":pin(dest.read_bytes()),"native_invocations":0}))

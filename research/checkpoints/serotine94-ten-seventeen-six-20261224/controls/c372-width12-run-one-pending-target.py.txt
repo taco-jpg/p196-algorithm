@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Root-invoked single pending target: strict compile, exact-object replay, full audit.
+This is a thin command executor, not a provider/admission controller or scheduler.
+The caller owns the current admission/ownership check and verified runtime choice.
+"""
+from pathlib import Path
+import argparse,hashlib,json,os,re,subprocess,time
+ROOT=Path(__file__).resolve().parent.parent
+def pin(b):
+    return {"blob":hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest(),
+            "bytes":len(b),"sha256":hashlib.sha256(b).hexdigest()}
+def exact(path,p):
+    path=Path(path);assert path.is_file() and not path.is_symlink(),str(path)
+    b=path.read_bytes();assert pin(b)=={k:p[k] for k in ("blob","bytes","sha256")},str(path)
+    return b
+def axioms(log,expected):
+    pattern=r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)"
+    matches=list(re.finditer(pattern,log,re.S))
+    assert [m.group(1) for m in matches]==expected,log
+    assert not re.sub(pattern,"",log,flags=re.S).strip(),log
+    out=[]
+    for m in matches:
+        a=[x.strip() for x in (m.group(2) or "").split(",") if x.strip()]
+        assert set(a)<={"propext","Classical.choice","Quot.sound"},a
+        out.append({"endpoint":m.group(1),"axioms":a})
+    return out
+p=argparse.ArgumentParser()
+p.add_argument("--module",required=True)
+p.add_argument("--attempt-dir",required=True)
+p.add_argument("--lean",required=True)
+p.add_argument("--checker",required=True)
+p.add_argument("--lean-sha256",required=True)
+p.add_argument("--checker-sha256",required=True)
+p.add_argument("--timeout-seconds",required=True,type=int)
+a=p.parse_args()
+assert __debug__ and a.timeout_seconds>0
+plan=json.loads((ROOT/"native-plan.json").read_text())
+rows={r["module"]:r for r in plan["targets"]}
+assert a.module in rows,"Only an explicitly selected pending target can execute"
+row=rows[a.module]
+provider=json.loads((ROOT/"original170-materialization-receipt.json").read_text())
+assert provider["status"]=="PASS_EXACT_ORIGINAL170_MATERIALIZATION"
+assert a.module not in {r["module"] for r in provider["rows"]}
+def originals_unchanged():
+    for r in provider["rows"]:
+        exact(r["source_path"],r["source"]);exact(r["object_path"],r["object"])
+originals_unchanged()
+lean=Path(a.lean).resolve();checker=Path(a.checker).resolve()
+assert hashlib.sha256(lean.read_bytes()).hexdigest()==a.lean_sha256
+assert hashlib.sha256(checker.read_bytes()).hexdigest()==a.checker_sha256
+source=ROOT/row["source_file"];audit=ROOT/row["audit_file"]
+exact(source,row["source"]);exact(audit,row["audit"])
+out=Path(a.attempt_dir).absolute()
+assert ".." not in out.parts and all(not x.is_symlink() for x in (out,*out.parents))
+out.mkdir(parents=True,exist_ok=True)
+name=a.module.split(".")[-1];target_dir=out/"stages"/name
+target_dir.mkdir(parents=True,exist_ok=False)
+for dep in row["requires_pending"]:
+    receipt=out/"stages"/dep.split(".")[-1]/"complete.json"
+    d=json.loads(receipt.read_text())
+    assert d["status"]=="THREE_STRICT_STAGES_COMPLETE_ROOT_INTAKE_PENDING"
+    assert d["module"]==dep and d["source"]==rows[dep]["source"]
+    exact(out/"lib"/(dep.replace(".","/")+".olean"),d["object"])
+obj=out/"lib"/(a.module.replace(".","/")+".olean")
+assert not obj.exists(),"Never rebuild an existing selected object"
+obj.parent.mkdir(parents=True,exist_ok=True)
+ao=out/"audit-objects"/(name+".olean");ao.parent.mkdir(parents=True,exist_ok=True)
+assert not ao.exists()
+env=dict(os.environ)
+env["LEAN_PATH"]=os.pathsep.join([str(out/"lib"),str(ROOT/"provider170/lib"),str(lean.parent.parent/"lib/lean")])
+env["LEAN_SRC_PATH"]=os.pathsep.join([str(ROOT/"pending/sources"),str(ROOT/"provider170/sources")])
+flags=plan["strict_lean_flags"];stages=[]
+def run(stage,argv):
+    logpath=target_dir/(stage+".log");record=target_dir/(stage+".json")
+    start=time.monotonic()
+    result={"stage":stage,"command":argv,"cwd":str(ROOT/"pending/sources"),
+            "timeout_seconds":a.timeout_seconds,"source":row["source"],"status":"RUNNING"}
+    record.write_text(json.dumps(result,indent=2)+"\n")
+    try:
+        with logpath.open("xb") as f:
+            r=subprocess.run(argv,cwd=ROOT/"pending/sources",env=env,stdout=f,stderr=subprocess.STDOUT,timeout=a.timeout_seconds,check=False)
+        result.update(returncode=r.returncode,status="EXITED",elapsed_seconds=time.monotonic()-start,log=pin(logpath.read_bytes()))
+        record.write_text(json.dumps(result,indent=2)+"\n")
+        assert r.returncode==0,stage+" failed; preserve original log"
+        stages.append({"stage":stage,"receipt":pin(record.read_bytes()),"log":result["log"]})
+        return logpath.read_text()
+    except BaseException as e:
+        result.update(status="FAILED",error=repr(e),elapsed_seconds=time.monotonic()-start)
+        if logpath.exists():result["log"]=pin(logpath.read_bytes())
+        record.write_text(json.dumps(result,indent=2)+"\n")
+        raise
+compile_log=run("compile",[str(lean),*flags,"--root="+str(ROOT/"pending/sources"),"-o",str(obj),str(source)])
+compile_axioms=axioms(compile_log,row["source_axiom_queries"])
+exact(source,row["source"]);object_pin=pin(obj.read_bytes());originals_unchanged()
+run("official-replay",[str(checker),a.module])
+exact(obj,object_pin);originals_unchanged()
+audit_log=run("imported-full-audit",[str(lean),*flags,"--root="+str(ROOT/"pending/audits"),"-o",str(ao),str(audit)])
+observed=axioms(audit_log,row["imported_audit_queries"])
+exact(source,row["source"]);exact(audit,row["audit"]);exact(obj,object_pin);originals_unchanged()
+assert hashlib.sha256(lean.read_bytes()).hexdigest()==a.lean_sha256
+assert hashlib.sha256(checker.read_bytes()).hexdigest()==a.checker_sha256
+receipt={"schema":"R94_C372_ONE_PENDING_TARGET_STRICT_STAGES_V1",
+         "status":"THREE_STRICT_STAGES_COMPLETE_ROOT_INTAKE_PENDING","module":a.module,
+         "source":row["source"],"audit":row["audit"],"object":object_pin,
+         "runtime":{"lean_sha256":a.lean_sha256,"checker_sha256":a.checker_sha256},
+         "stages":stages,"compile_axioms":compile_axioms,"imported_axioms":observed,
+         "original170_unchanged":True,"accepted_provider_compilations":0,
+         "accepted_provider_replays":0,"new_native_admission_authority":False}
+(target_dir/"complete.json").write_text(json.dumps(receipt,indent=2)+"\n")
+print(json.dumps({"module":a.module,"status":receipt["status"],"complete":str(target_dir/"complete.json")}))
