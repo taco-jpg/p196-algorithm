@@ -1,0 +1,183 @@
+name: Verify the centre and exterior reproduction moves
+on:
+  push:
+    branches: [maintenance/reproduction-subject-verification]
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 2
+      - name: Relocate working reproduction packages and check their exact behavior
+        run: |
+          set -euo pipefail
+          echo "EXPECTED_BASE=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          python3 - <<'PY'
+          import csv, hashlib, json, os, posixpath, re, subprocess
+          from pathlib import Path
+          moves = {
+              'calculation/new_structures/Agent6NineRailCentreRenewal': 'calculation/renewal/nine-rail-centre',
+              'calculation/new_structures/agent1_p8_ref80': 'calculation/moving_wall/period8-exterior-shield',
+          }
+          scripts = {
+              'calculation/new_structures/Agent6NineRailCentreRenewal': ('reproduce.py','independent_check.py'),
+              'calculation/new_structures/agent1_p8_ref80': ('p8_ref80_lift.py','independent_bigint.py'),
+          }
+          def git(*args):
+              return subprocess.check_output(['git', *args])
+          def git_blob(raw):
+              return hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+          def run(path):
+              proc = subprocess.run(['python3',str(path)], capture_output=True, text=True, check=True, timeout=240)
+              print(proc.stdout, end='')
+              return proc.stdout
+          prior = {old:{file:run(Path(old)/file) for file in names} for old,names in scripts.items()}
+          before = {}
+          for a,b in moves.items():
+              assert Path(a).is_dir() and not Path(b).exists(), (a,b)
+              for item in git('ls-files', '-s', '-z', '--', a).split(b'\0'):
+                  if not item:
+                      continue
+                  meta,path = item.decode().split('\t',1)
+                  mode, blob, index = meta.split()
+                  assert index == '0' and mode in {'100644','100755'}
+                  before[path] = (mode, blob, b+path[len(a):])
+              Path(b).parent.mkdir(exist_ok=True, parents=True)
+              git('mv', '--', a, b)
+          changed = {}
+          former = {target:old for old,(_,_,target) in before.items()}
+          frozen = ('research/checkpoints/','docs/audit/','docs/history/','docs/catalog/')
+          derived = {'docs/FILE_INDEX.md','docs/COMPUTATION_INDEX.md','docs/FORMALIZATION_BACKLOG.md',
+                     'docs/RESEARCH_INDEX.md','docs/REFERENCE_AUDIT.md','docs/CHECKPOINTS.md'}
+          related = subprocess.run(['git','grep','-Il','-F']+sum((['-e',x.rsplit('/',1)[1]] for x in moves),[]),
+                                   capture_output=True,check=False)
+          assert related.returncode in {0,1}, related.stderr
+          old_hits = related.stdout.decode().splitlines()
+          for name in sorted(set(old_hits) | set(former)):
+              path = Path(name)
+              if name.startswith(frozen) or name in derived or not path.is_file():
+                  continue
+              raw = path.read_bytes()
+              try:
+                  content = raw.decode()
+              except UnicodeDecodeError:
+                  raise SystemExit('Active crosslink appears in a non-text file: '+name)
+              def link(match):
+                  destination = match[1]
+                  target, sep, anchor = destination.partition('#')
+                  if not target or re.match(r'^[\w+.-]+:',target):
+                      return match[0]
+                  old = former.get(name,name)
+                  original = posixpath.normpath(posixpath.join(posixpath.dirname(old),target))
+                  for prefix, replacement in moves.items():
+                      if original == prefix or original.startswith(prefix+'/'):
+                          current = replacement+original[len(prefix):]
+                          relative = posixpath.relpath(current,posixpath.dirname(name) or '.')
+                          return ']('+relative+(sep+anchor if sep else '')+')'
+                  return match[0]
+              content = re.sub(r'\]\(([^)\s]+)\)',link,content)
+              for old,new in moves.items():
+                  content = content.replace(old,new)
+              for old in moves:
+                  if old.rsplit('/',1)[1] in content and name not in {'docs/REFERENCE_DISPOSITIONS.json'}:
+                      raise SystemExit('Unresolved active reference: '+name+' to '+old)
+              if content.encode() != raw:
+                  changed[name] = content.encode()
+                  path.write_bytes(changed[name])
+          for name,expected in prior.items():
+              for file, output in expected.items():
+                  assert run(Path(moves[name])/file) == output, file
+          ledger = Path('docs/audit/preservation_changes.json')
+          receipt = json.loads(ledger.read_text())
+          mappings = receipt['path_mappings']
+          existing = {r['path']:r for r in receipt['changes']}
+          touched = set(before) | (set(changed)-set(former))
+          original = {}
+          with Path('docs/audit/original-tree.tsv').open() as source:
+              for row in csv.DictReader(source, delimiter='\t'):
+                  p = row['original_path']
+                  if p in touched:
+                      original[p] = (row,None)
+                  else:
+                      for mapping in mappings:
+                          if p.startswith(mapping['original_prefix']):
+                              current = mapping['current_prefix']+p[len(mapping['original_prefix']):]
+                              if current in touched:
+                                  original[current] = (row,mapping)
+                              break
+          for old in sorted(touched):
+              if old not in original:
+                  continue
+              baseline, mapping = original[old]
+              initial = baseline['original_path']
+              target = before[old][2] if old in before else old
+              current = Path(target).read_bytes()
+              if target != old:
+                  row = {'original_prefix':initial,'current_prefix':target,
+                         'reason':'Group the reproduction package by mathematical subject.'}
+                  if mapping is None:
+                      mappings.append(row)
+                  else:
+                      assert mapping['original_prefix'] == initial
+                      mapping.update(row)
+              if git_blob(current) == baseline['git_blob_sha1']:
+                  if initial in existing:
+                      receipt['changes'].remove(existing[initial])
+                  continue
+              info = {'path':initial,'current_path':target,'original_git_blob':baseline['git_blob_sha1'],
+                      'current_sha256':hashlib.sha256(current).hexdigest(),
+                      'reason':'Update the maintained reproduction path without changing the computation or statement.'}
+              if initial in existing:
+                  existing[initial].update(info)
+              else:
+                  receipt['changes'].append(info)
+          ledger.write_text(json.dumps(receipt,indent=2,ensure_ascii=False)+'\n')
+          restoration = Path('docs/history/centre-and-exterior-reproduction-restoration.json')
+          assert not restoration.exists()
+          records = []
+          for old,(mode,blob,new) in sorted(before.items()):
+              old_bytes = git('show','HEAD:'+old)
+              assert git_blob(old_bytes) == blob and not Path(old).exists()
+              new_bytes = Path(new).read_bytes()
+              assert new_bytes == old_bytes or new in changed, new
+              assert (os.stat(new).st_mode & 0o100 != 0) == (mode == '100755'), new
+              records.append({'original_path':old,'current_path':new,'original_git_mode':mode,
+                              'original_git_blob':blob,'current_git_blob':git_blob(new_bytes)})
+          restoration.write_text(json.dumps({'schema':1,'source_commit':git('rev-parse','HEAD').decode().strip(),
+                                                'scope':'Centre renewal and period-eight exterior shield',
+                                                'files':records},indent=2)+'\n')
+          print(f'{len(records)} exact original proof-input and program identities recorded.')
+          PY
+      - name: Check tooling regressions and restore historical checkpoint references
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s tools -p 'test_*.py'
+          python3 -B tools/prepare_git_evidence_refs.py --repo . --fetch-missing
+          python3 -B tools/audit_preservation.py --check
+      - name: Regenerate and verify indexes and documentation
+        run: |
+          set -euo pipefail
+          python3 -B tools/research_catalog.py --write
+          python3 -B tools/check_references.py --write
+          python3 -B tools/research_catalog.py --write
+          python3 -B tools/research_catalog.py --check
+          python3 -B tools/check_references.py --check
+          python3 -B tools/check_documentation_language.py --check
+      - name: Retain the exact commit and publish only on its checked parent
+        run: |
+          set -euo pipefail
+          git add -- calculation docs reports results lean
+          git diff --cached --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Group centre renewal and exterior shield computations by subject'
+          git diff --exit-code
+          git push --force-with-lease=refs/heads/maintenance/reproduction-subject-verification:$GITHUB_SHA origin HEAD:refs/heads/maintenance/reproduction-subject-verification
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$EXPECTED_BASE"
+          git push origin HEAD:refs/heads/main
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
