@@ -2,7 +2,7 @@
 
 **COMPUTED. Decimal Lychrel certificate: none.**
 
-The complete [report](../../../reports/X07RenewalSearch20261221.md) records the
+The complete [report](../../../reports/dynamics/repunit-quotients/repeatability-searches-2026-12-21.md) records the
 new search predicates, outcomes, prior-work exclusions and remaining proof gap.
 Completed cases are preserved for reuse; timeout cases remain unresolved.
 
