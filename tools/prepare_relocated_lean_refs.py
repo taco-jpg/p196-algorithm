@@ -13,7 +13,7 @@ import git_evidence_reuse as files
 from audit_relocated_lean_sources import (
     DIGEST40, PRECOMPILE_MANIFEST, PRECOMPILE_SOURCE, PRECOMPILE_SOURCE_COMMIT,
     digest, eligible_path, exact_mapping, identity, safe_repo_path,
-    d64b_closing_source_pin,
+    d64b_closing_source_pin, retained_manifest_path,
 )
 
 LEDGER = "docs/audit/preservation_changes.json"
@@ -209,7 +209,7 @@ def prepare(root, fetch_missing, fetch, check_object):
             mode, source_blob = files.lookup(root, commit, old)
             files.require(mode in {"100644", "100755"} and source_blob == m["retained_git_blob"],
                           "exact retained relocation source differs: " + old)
-            mode, manifest_blob = files.lookup(root, commit, manifest)
+            mode, manifest_blob = files.lookup(root, commit, retained_manifest_path(manifest, (root / manifest).read_bytes()))
             files.require(mode in {"100644", "100755"} and manifest_blob == current,
                           "exact original manifest differs: " + manifest)
             needed.update((source_blob, manifest_blob))

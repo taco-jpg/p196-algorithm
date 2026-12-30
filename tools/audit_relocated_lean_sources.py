@@ -29,6 +29,14 @@ def identity(raw):
             hashlib.sha256(raw).hexdigest(), len(raw))
 
 
+def retained_manifest_path(path, current):
+    """Exact old location of the one reviewed U5 publication manifest."""
+    if path == 'calculation/new_structures/boundaries/reflected-five-cut-interface/search_records/manifest.json':
+        require(identity(current)[1] == 'e0fe0f23355d4044b7e61b2a584b50b8526fffc2e33bf71f224dd3f53fbcdf63', 'Original U5 publication manifest changed')
+        return 'calculation/new_structures/U5Interface/search_records/manifest.json'
+    return path
+
+
 def require(ok, message):
     if not ok:
         raise ValueError(message)
@@ -354,7 +362,7 @@ class RelocatedLeanAudit:
             retained=mapping["retained_snapshot"]
             self.retained_ancestor(retained)
             manifest_raw=self.current_file(manifest)
-            original_manifest=self.source(retained,manifest)
+            original_manifest=self.source(retained,retained_manifest_path(manifest,manifest_raw))
             require(manifest_raw==original_manifest,
                     "Original manifest absent or differs at exact retained pre-relocation snapshot")
             mi=identity(original_manifest)
