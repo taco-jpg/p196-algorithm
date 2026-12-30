@@ -1,0 +1,139 @@
+import Filter18Cofinal
+import OrbitBank
+
+/-! Exact arbitrary late obstruction on the actual seed trajectory.
+The head test covers every earlier clock, including earlier visits of equal
+width. A tail arc is cofinal when it has representatives of arbitrarily
+large input width. It need not have one representative at every width. -/
+namespace Fusion196.Relative
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Agent104.DFASafety.NativeEncodingCompleteness
+open Fusion196.TerminalSaturation Fusion196.Seed18Image Fusion196.PhysicalWidth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 1500000
+
+variable {N : Nat}
+
+open Lychrel196 Fusion196.ExactJoin Agent104.DFASafety.MonitorProof
+
+def Early196 (t : Nat) (w : Word) : Prop :=
+  ∃ i, i < t ∧ (actual i).word = w
+
+def Clear196 (t : Nat) : Prop :=
+  ∀ i, i < t → ¬ Palindrome (orbit 196 (i+1))
+
+theorem earlier_width {i t : Nat} (h : i ≤ t) : (actual i).L ≤ (actual t).L := by
+  induction t with
+  | zero =>
+    have hi : i = 0 := by omega
+    rw [hi]
+    exact Nat.le_refl _
+  | succ t ih =>
+    by_cases he : i = t+1
+    · rw [he]
+      exact Nat.le_refl _
+    have hw := ih (by omega)
+    change (actual i).L ≤ nextWidth (actual t).q (actual t).L
+    unfold nextWidth
+    split <;> omega
+
+theorem clear_head (t : Nat) (h : Clear196 t) :
+    HeadSegment (orbitBank (actual t).L) (Early196 t) (actual t).word := by
+  constructor
+  · rintro a ⟨i,hi,he⟩
+    exact orbit_bank_covers _ a ⟨i,earlier_width (Nat.le_of_lt hi),he⟩
+  · cases t with
+    | zero => exact Or.inr root_word.symm
+    | succ t => exact Or.inl ⟨0,by omega,root_word⟩
+  · rintro L q ha ⟨i,hi,he⟩
+    let r : Row := ⟨L,q,ha⟩
+    have hr : r.Fits (orbit 196 i) := fits_of_equal_word (actual_fits i) he
+    have hn : (actual (i+1)).word = PhysicalWidth.output L q :=
+      row_word_of_fits (actual_fits (i+1)) (fits_next hr)
+    refine ⟨fun hb => h i hi ((bad_iff hr).mp hb),?_⟩
+    by_cases he' : i+1 = t
+    · rw [he'] at hn
+      exact Or.inr hn.symm
+    · exact Or.inl ⟨i+1,by omega,hn⟩
+
+theorem actual_admitted (M : DFA N) (hc : Closed M) (h0 : M.accepts seed) (t : Nat) :
+    M.accepts (actual t).word := by
+  induction t with
+  | zero => rw [show (actual 0).word = seed from root_word]; exact h0
+  | succ t ih => exact hc _ _ (actual t).valid ih
+
+theorem late_actual_failure
+    (hn : ∀ (n : Nat) (M : DFA n), Closed M → Safe M → ¬ M.accepts ⟨[7],some 18⟩)
+    (M : DFA N) (t : Nat) (h : Clear196 t) :
+    ShortFailure (cell M (actual t).word) (WideArc M (actual t).L) (WideBad M (actual t).L) :=
+  late_failure hn _ _ _ (clear_head t h) _
+    ((tall_iff _ _ _).mpr (Nat.le_refl _))
+    (actual_admitted filter18 filter_closed seed_pass t)
+    (admissible_inputCenter_valid _ _ (actual t).valid) M
+
+def FailsAtInfinity (M : DFA N) (t : Nat) : Prop :=
+  ShortFailure (cell M (actual t).word) (CofinalArc M) (CofinalBad M)
+
+theorem eventual_actual_failure
+    (hn : ∀ (n : Nat) (M : DFA n), Closed M → Safe M → ¬ M.accepts ⟨[7],some 18⟩)
+    (M : DFA N) :
+    ∃ t0, ∀ t, t0 ≤ t → Clear196 t → FailsAtInfinity M t := by
+  obtain ⟨W,hw⟩ := cofinal_failure hn M
+  refine ⟨4*W-11,?_⟩
+  intro t ht h
+  have htime := time_cap t
+  have hW : W ≤ (actual t).L := by omega
+  exact hw _ _ _ (clear_head t h) ((tall_iff _ _ _).mpr hW)
+    (actual_admitted filter18 filter_closed seed_pass t)
+    (admissible_inputCenter_valid _ _ (actual t).valid)
+
+theorem original_excludes_cofinal (M : DFA N)
+    (hc : Closed M) (hs : Safe M) (h0 : M.accepts seed) (t : Nat) :
+    Clear196 t ∧ ¬ FailsAtInfinity M t := by
+  constructor
+  · intro i _ hit
+    exact hs _ _ (actual i).valid (actual_admitted M hc h0 i)
+      ((bad_iff (actual_fits i)).mpr hit)
+  · rintro ⟨m,A,_,he,hb,hstep,_⟩
+    have accepted (i : Nat) (hi : i ≤ m) : M.final (A i).1 (A i).2 = true := by
+      induction i with
+      | zero => rw [he]; exact actual_admitted M hc h0 t
+      | succ i ih =>
+        obtain ⟨L,q,_,ha,_,e1,e2⟩ := hstep i hi 0
+        have hp := ih (by omega)
+        rw [e1] at hp
+        rw [e2]
+        exact hc L q ha hp
+    obtain ⟨L,q,_,ha,hbad,hend⟩ := hb 0
+    have hf := accepted m (Nat.le_refl _)
+    rw [hend] at hf
+    exact hs L q ha hf hbad
+
+/-- Universal equivalence only. The right side is still an open obligation. -/
+theorem no_finite_iff_eventual :
+    (∀ (n : Nat) (M : DFA n), Closed M → Safe M → ¬ M.accepts ⟨[7],some 18⟩) ↔
+    ∀ (n : Nat) (M : DFA n), ∃ t0, ∀ t, t0 ≤ t → Clear196 t → FailsAtInfinity M t := by
+  constructor
+  · exact fun h _ M => eventual_actual_failure h M
+  · intro h n M hc hs h0
+    obtain ⟨t,ht⟩ := h n M
+    obtain ⟨clear,good⟩ := original_excludes_cofinal M hc hs h0 t
+    exact good (ht t (Nat.le_refl _) clear)
+
+/-- A failure-free cell recurring arbitrarily late is a sufficient positive
+test. A single occurrence at a bounded clock is not the premise. -/
+theorem solution_of_late_escape (M : DFA N)
+    (h : ∀ d, ∃ t, d ≤ t ∧ Clear196 t ∧ ¬ FailsAtInfinity M t) :
+    ∃ n, ∃ A : DFA n, Closed A ∧ Safe A ∧ A.accepts seed := by
+  apply Classical.byContradiction
+  intro hf
+  have hn : ∀ n (A : DFA n), Closed A → Safe A → ¬ A.accepts ⟨[7],some 18⟩ :=
+    fun n A hc hs h0 => hf ⟨n,A,hc,hs,h0⟩
+  obtain ⟨d,hd⟩ := eventual_actual_failure hn M
+  obtain ⟨t,ht,hc,hg⟩ := h d
+  exact hg (hd t ht hc)
+
+end Fusion196.Relative

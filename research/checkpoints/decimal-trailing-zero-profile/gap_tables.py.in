@@ -1,0 +1,86 @@
+from pathlib import Path
+import re
+distance=[[0]*19 for _ in range(19)]
+for a,r in re.findall(r'  \| (\d+) => (\d+)',Path("ZeroRank.lean").read_text()):
+    for b in range(19):
+        distance[int(a)][b]=int(r)//100**b%100
+
+def advance(q,e):
+    h=[]
+    for x in q[::-1]:
+        h.insert(0,(x+e)%10)
+        e=(x+e)//10
+    out=[]
+    c=0
+    for i,x in enumerate(q):
+        out.append((x+c)%10+((h[i-1] if i else 1) if e else h[i]))
+        c=(x+c)//10
+    return tuple(out)
+
+def generate(b):
+    label="high" if b else "low"
+    name="ZeroHigh" if b else "ZeroLow"
+    lines=['''import ZeroGap
+
+/-! Literal finite certificate. Each node cites strictly shorter children
+or the earlier two-column inequality. The generator is untrusted. -/
+namespace DecimalZeroProfile
+
+private theorem stopHere (p : Front) (m k : Nat)
+    (h : decide (k ≤ distance p.a p.b) = true) : forbidZero k p m = true := by
+  have hd := of_decide_eq_true h
+  cases k with
+  | zero => rfl
+  | succ k => rw [forbidZero,if_pos hd]
+
+private theorem bothBits (p : Front) (m k : Nat) (h : (p.a != 10) = true)
+    (hl : forbidZero k (p.advance 0) (mark p m 0) = true)
+    (hr : forbidZero k (p.advance 1) (mark p m 1) = true) :
+    forbidZero (k+1) p m = true := by
+  rw [forbidZero]
+  split
+  · rfl
+  · simp [h,hl,hr]
+
+private theorem forcedBit (p : Front) (k : Nat) (h : (p.a != 10) = true)
+    (hr : forbidZero k (p.advance 1) (mark p 1 1) = true) :
+    forbidZero (k+1) p 1 = true := by
+  rw [forbidZero]
+  split
+  · rfl
+  · simp [h,hr]
+''']
+    seen={}
+    def prove(q,k,m):
+        if (q,k,m) in seen:return seen[q,k,m]
+        p="⟨"+",".join(map(str,q))+"⟩"
+        if distance[q[0]][q[1]]>=k:
+            term=f"stopHere {p} {m} {k} rfl"
+        else:
+            assert q[0]!=10
+            r=prove(advance(q,1),k-1,0)
+            if m==1:
+                term=f"forcedBit {p} {k-1} rfl {r}"
+            else:
+                l=prove(advance(q,0),k-1,int(m==2 or q==(15,9,9,9)))
+                term=f"bothBits {p} {m} {k-1} rfl {l} {r}"
+        sym="z"+str(len(seen))
+        lines.append(f"private theorem {sym} : forbidZero {k} {p} {m} = true :=\n  {term}")
+        seen[q,k,m]=sym
+        return sym
+    cases=[]
+    for i in range(10):
+        q=(1,b,0 if b else 9,i if b else i+9)
+        cases.append(prove(q,20 if b else 13,2 if b and i==9 else 0))
+    if b:
+        lines.append("theorem high_check : ∀ d : Fin 10,\n    forbidZero 20 ⟨1,1,0,d.val⟩ (if d.val = 9 then 2 else 0) = true := by")
+    else:
+        lines.append("theorem low_check : ∀ d : Fin 10,\n    forbidZero 13 ⟨1,0,9,9+d.val⟩ 0 = true := by")
+    lines.append("  rintro ⟨v,hv⟩\n  have hc : "+" ∨ ".join("v = "+str(i) for i in range(10))+" := by omega")
+    lines.append("  rcases hc with "+" | ".join(["rfl"]*10))
+    lines.extend("  · exact "+sym for sym in cases)
+    lines.append("\nend DecimalZeroProfile\n")
+    Path(name+".lean").write_text("\n".join(lines))
+    print(name,len(seen),cases)
+generate(0)
+generate(1)

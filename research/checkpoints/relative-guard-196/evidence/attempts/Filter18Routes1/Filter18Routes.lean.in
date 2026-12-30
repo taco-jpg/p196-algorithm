@@ -1,0 +1,143 @@
+import Filter18Ninety
+
+/-! Guarded small physical routes in the learner cells. Each arc may select
+a new representative at the same cell. The last witness can do so too.
+The universal equivalences below do not assert the obstruction. -/
+namespace Fusion196.Relative
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Agent104.DFASafety.NativeEncodingCompleteness
+open Fusion196.TerminalSaturation Fusion196.Seed18Image Fusion196.PhysicalWidth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 1500000
+
+variable {N : Nat}
+
+open Agent104.DFASafety.MonitorProof
+
+def Step18 (M : DFA N) (u v : Cell N) : Prop :=
+  ∃ L q, L < 120 * (N*N) + 4 ∧ Admissible L q ∧ filter18.accepts (foldPrefix L q) ∧
+    u = cell M (foldPrefix L q) ∧ v = cell M (PhysicalWidth.output L q)
+
+theorem step18_iff (M : DFA N) (u v : Cell N) :
+    OnEdge filter18.accepts M u v ↔ Step18 M u v :=
+  relative_edge_below filter18 M (filter18_retains M) u v
+
+theorem bad18_iff (M : DFA N) (u : Cell N) :
+    OnBad filter18.accepts M u ↔ NarrowForbidden M u := by
+  rw [← forbidden_iff_width]
+  constructor
+  · rintro ⟨L,q,ha,_,hb,he⟩
+    exact ⟨L,q,ha,hb,he⟩
+  · rintro ⟨L,q,ha,hb,he⟩
+    exact ⟨L,q,ha,filter_accepts_bad L q hb,hb,he⟩
+
+private theorem route_exists (M : DFA N) (u : Cell N)
+    (hr : Required filter18.accepts M u) :
+    ∃ k (A : Nat → Cell N), A 0 = cell M seed ∧ A k = u ∧
+      ∀ i, i < k → Step18 M (A i) (A (i+1)) := by
+  induction hr with
+  | init => exact ⟨0,fun _ => cell M seed,rfl,rfl,by intro i hi; omega⟩
+  | @next p q _ edge ih =>
+    obtain ⟨k,A,h0,he,hs⟩ := ih
+    let B (i : Nat) := if i = k+1 then q else A i
+    refine ⟨k+1,B,by simp [B,h0],by simp [B],?_⟩
+    intro i hi
+    have bi : B i = A i := if_neg (by omega)
+    rw [bi]
+    by_cases h : i = k
+    · subst i
+      rw [he,show B (k+1) = q by simp [B]]
+      exact (step18_iff M p q).mp edge
+    · rw [show B (i+1) = A (i+1) from if_neg (by omega)]
+      exact hs i (by omega)
+
+def Simple18 (M : DFA N) (u : Cell N) : Prop :=
+  ∃ k (A : Nat → Cell N), k < N * 11 ∧ A 0 = cell M seed ∧ A k = u ∧
+    (∀ i, i < k → Step18 M (A i) (A (i+1))) ∧
+    ∀ i j, i ≤ k → j ≤ k → A i = A j → i = j
+
+theorem required_iff_simple18 (M : DFA N) (u : Cell N) :
+    Required filter18.accepts M u ↔ Simple18 M u := by
+  constructor
+  · intro h
+    obtain ⟨k,A,h0,he,hs⟩ := route_exists M u h
+    let cover := pairs (List.finRange N) ((List.finRange 11).map decodeCenter)
+    have mem (i : Nat) (hi : i ≤ k) : A i ∈ cover := by
+      have hc : Encoding.CenterValid (A i).2 := by
+        cases i with
+        | zero =>
+          rw [h0]
+          change Encoding.CenterValid (some 18)
+          decide +kernel
+        | succ i =>
+          obtain ⟨L,q,_,ha,_,_,hout⟩ := hs i hi
+          rw [hout]
+          exact admissible_inputCenter_valid _ _ (NormalizationBridge.admissible_next q L ha)
+      exact mem_pairs (in_range (A i).1)
+        (List.mem_map.mpr ⟨_,in_range _,decodeCenter_code _ hc⟩)
+    obtain ⟨m,f,cut,lt⟩ := bounded_cut A k cover mem
+    simp only [cover,pairs_length,List.length_finRange,List.length_map] at lt
+    refine ⟨m,A ∘ f,lt,cut.first.trans h0,?_,?_,cut.simple⟩
+    · simp only [Function.comp_apply,cut.last,he]
+    · intro i hi
+      obtain ⟨hi',he'⟩ := cut.step i hi
+      simp only [Function.comp_apply,he']
+      exact hs (f i) hi'
+  · rintro ⟨k,A,_,h0,he,hs,_⟩
+    have reachable (i : Nat) (hi : i ≤ k) : Required filter18.accepts M (A i) := by
+      induction i with
+      | zero => rw [h0]; exact .init
+      | succ i ih =>
+        exact .next (ih (by omega)) ((step18_iff M _ _).mpr (hs i hi))
+    rw [← he]
+    exact reachable k (Nat.le_refl _)
+
+def Conflict18 (M : DFA N) : Prop :=
+  ∃ u, Simple18 M u ∧ NarrowForbidden M u
+
+theorem conflict18_iff (M : DFA N) :
+    Conflict18 M ↔ ¬ Separated filter18.accepts M := by
+  constructor
+  · rintro ⟨u,hu,hb⟩ hs
+    exact hs u ((required_iff_simple18 M u).mpr hu) ((bad18_iff M u).mpr hb)
+  · intro hn
+    apply Classical.byContradiction
+    intro h
+    exact hn fun u hu hb => h ⟨u,(required_iff_simple18 M u).mp hu,(bad18_iff M u).mp hb⟩
+
+/-- For fixed transitions, allowing an arbitrary shared learner mask is essential. -/
+theorem conflict18_iff_no_mask (M : DFA N) :
+    Conflict18 M ↔ ¬ ∃ mask bits T, check90 (setFinal M mask) bits T = true := by
+  rw [conflict18_iff,check90_completion_iff]
+
+theorem original_to_guarded (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (h0 : M.accepts ⟨[7],some 18⟩) : ∃ bits T, check90 M bits T = true := by
+  rw [check90_iff,product_pass_iff _ _ filter_closed seed_pass]
+  exact ⟨fun L q ha _ => hc L q ha,fun L q ha _ => hs L q ha,h0⟩
+
+theorem no_finite_iff_check90 :
+    (∀ (n : Nat) (M : DFA n), Closed M → Safe M → ¬ M.accepts ⟨[7],some 18⟩) ↔
+    ∀ (n : Nat) (M : DFA n), ¬ ∃ bits T, check90 M bits T = true := by
+  constructor
+  · intro h n M hT
+    obtain ⟨hc,hs,h0⟩ := (canonical_pass_iff _).mp ((check90_iff M).mp hT)
+    exact h _ _ hc hs h0
+  · intro h n M hc hs h0
+    exact h n M (original_to_guarded M hc hs h0)
+
+theorem no_finite_iff_short_conflicts :
+    (∀ (n : Nat) (M : DFA n), Closed M → Safe M → ¬ M.accepts ⟨[7],some 18⟩) ↔
+    ∀ (n : Nat) (M : DFA n), Conflict18 M := by
+  rw [no_finite_iff_check90]
+  constructor
+  · intro h n M
+    apply (conflict18_iff_no_mask M).mpr
+    rintro ⟨mask,ht⟩
+    exact h n (setFinal M mask) ht
+  · intro h n M ht
+    exact (conflict18_iff_no_mask M).mp (h n M) ⟨M.final,ht⟩
+
+end Fusion196.Relative

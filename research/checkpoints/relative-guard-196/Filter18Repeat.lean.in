@@ -1,0 +1,95 @@
+import Filter18Sharp
+
+/-! A bounded repeated segment in a physical prefix trace.  Both deletion
+and insertion have a common transport interface.  Unlike PhysicalWidth.Cut,
+this does not require simplicity of the resulting trace. -/
+namespace Fusion196.Relative
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Agent104.DFASafety.NativeEncodingCompleteness
+open Fusion196.TerminalSaturation Fusion196.Seed18Image Fusion196.PhysicalWidth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 1500000
+
+variable {N : Nat}
+
+
+structure Reindex {α : Type} (A : Nat → α) (k m : Nat) (f : Nat → Nat) : Prop where
+  first : A (f 0) = A 0
+  last : f m = k
+  step : ∀ i, i < m → f i < k ∧ A (f (i+1)) = A (f i+1)
+
+theorem reindex_le {α : Type} {A : Nat → α} {k m : Nat} {f : Nat → Nat}
+    (h : Reindex A k m f) (i : Nat) (hi : i ≤ m) : f i ≤ k := by
+  by_cases he : i = m
+  · rw [he, h.last]; exact Nat.le_refl _
+  exact Nat.le_of_lt (h.step _ (by omega)).1
+
+theorem prefix_repeat {α : Type} (A : Nat → α) (k : Nat) (cover : List α)
+    (mem : ∀ i, i ≤ k → A i ∈ cover) (h : cover.length ≤ k) :
+    ∃ i j, i < j ∧ j ≤ cover.length ∧ A i = A j := by
+  apply Classical.byContradiction
+  intro hn
+  have pos (i : Fin (cover.length+1)) : ∃ j, cover.get j = A i.val :=
+    List.get_of_mem (mem i.val (by have := i.isLt; omega))
+  let idx (i : Fin (cover.length+1)) := Classical.choose (pos i)
+  have hit (i : Fin (cover.length+1)) : cover.get (idx i) = A i.val :=
+    Classical.choose_spec (pos i)
+  have hinj (i j : Fin (cover.length+1)) (he : idx i = idx j) : i = j := by
+    have eq : A i.val = A j.val := by rw [← hit i, he, hit j]
+    apply Fin.ext
+    have hi := i.isLt
+    have hj := j.isLt
+    by_cases lt : i.val < j.val
+    · exact False.elim (hn ⟨_,_,lt,by omega,eq⟩)
+    by_cases gt : j.val < i.val
+    · exact False.elim (hn ⟨_,_,gt,by omega,eq.symm⟩)
+    omega
+  have := fin_injective_le _ _ idx hinj
+  omega
+
+theorem insert_repeat {α : Type} {A : Nat → α} {k i j : Nat}
+    (lt : i < j) (hj : j ≤ k) (he : A i = A j) :
+    ∃ f, Reindex A k (k+(j-i)) f := by
+  let f (r : Nat) := if r < j then r else r-(j-i)
+  refine ⟨f,?_,?_,?_⟩
+  · simp only [f, if_pos (show 0 < j by omega)]
+  · unfold f; split <;> omega
+  intro r hr
+  refine ⟨by unfold f; split <;> omega,?_⟩
+  by_cases hjr : r+1 = j
+  · have left : f (r+1) = i := by unfold f; split <;> omega
+    have right : f r+1 = j := by unfold f; split <;> omega
+    rw [left, right, he]
+  have eq : f (r+1) = f r+1 := by unfold f; split <;> split <;> omega
+  rw [eq]
+
+theorem delete_repeat {α : Type} {A : Nat → α} {k i j : Nat}
+    (lt : i < j) (hj : j ≤ k) (he : A i = A j) :
+    ∃ f, Reindex A k (k-(j-i)) f := by
+  let f (r : Nat) := if r < i then r else r+(j-i)
+  refine ⟨f,?_,?_,?_⟩
+  · by_cases hz : i = 0
+    · subst i
+      simpa [f] using he.symm
+    simp only [f, if_pos (show 0 < i by omega)]
+  · unfold f; split <;> omega
+  intro r hr
+  refine ⟨by unfold f; split <;> omega,?_⟩
+  by_cases hir : r+1 = i
+  · have left : f (r+1) = j := by unfold f; split <;> omega
+    have right : f r+1 = i := by unfold f; split <;> omega
+    rw [left, right, he]
+  have eq : f (r+1) = f r+1 := by unfold f; split <;> split <;> omega
+  rw [eq]
+
+theorem change_length {α : Type} (A : Nat → α) (k : Nat) (cover : List α)
+    (mem : ∀ i, i ≤ k → A i ∈ cover) (h : cover.length ≤ k) :
+    ∃ d, 0 < d ∧ d ≤ cover.length ∧
+      (∃ f, Reindex A k (k+d) f) ∧ (∃ f, Reindex A k (k-d) f) := by
+  obtain ⟨i,j,lt,hj,he⟩ := prefix_repeat A k cover mem h
+  exact ⟨j-i,by omega,by omega,insert_repeat lt (by omega) he,delete_repeat lt (by omega) he⟩
+
+end Fusion196.Relative

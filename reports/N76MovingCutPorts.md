@@ -143,7 +143,7 @@ enumeration or width4 exclusion proof is rerun or used as a premise.
 Actual acceptance is connected to complete windows through the published
 [`N76DeterministicSuccessor`](N76DeterministicSuccessor.md) interface.
 The genuine152-phase indexing and bounds reuse
-[`N152CycleLift`](N152CycleLift.md).
+[`N152CycleLift`](boundaries/seam-period-152/two-lap-cycle-lift.md).
 
 Three standalone arithmetic modules had already been proved privately in
 `P196_N76_MovingCutPorts_Private_2026-12-22.zip`. They are reused verbatim

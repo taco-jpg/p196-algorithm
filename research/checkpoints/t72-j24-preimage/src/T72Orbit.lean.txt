@@ -1,0 +1,64 @@
+import T72Census
+import P196.V3NumericalReturn.Bridge
+
+/-! A necessary condition on the same bounded J24 in the original raw
+and ordinary numerical 72-step targets. -/
+namespace T72Preimage
+open Agent120.Neutral P8UniversalPump V3FiniteReturnBridge
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 12000
+set_option maxHeartbeats 4000000
+
+theorem raw_return_kept (J : List Nat) (hL : J.length = 24)
+    (hJ : ∀ v ∈ J, v ≤ 18)
+    (h : wordIter 72 (sourceWord J) = targetWord J) :
+    J ∈ kept initial 24 := by
+  have hE := orbit_splices J hJ hL 71 (by decide)
+  have hfinal : junction J 72 = expandedJunction J :=
+    (junction_closes J hL h).trans (junction_initial J hL)
+  rw [show 71 + 1 = 72 from rfl,hfinal] at hE
+  have hb := (orbit_frames J hJ hL 71 (by decide)).2.1
+  refine (mem_kept_iff 24 J).mpr ⟨⟨hL,hJ⟩,junction J 71,hb,?_⟩
+  have align : ∀ W : List Nat, LatticeBand.rp W 1 = W := by
+    intro W
+    rw [LatticeBand.rp_succ,LatticeBand.rp_zero,List.append_nil]
+  rw [align,align] at hE
+  exact hE
+
+theorem numeric_return_kept (J : List Nat) (hL : J.length = 24)
+    (hJ : ∀ v ∈ J, v ≤ 18)
+    (h : orbit 10 (val 10 (sourceWord J)) 72 = val 10 (targetWord J)) :
+    J ∈ kept initial 24 :=
+  raw_return_kept J hL hJ ((V3NumericalReturn.numeric_return_iff_raw_return J hL hJ).mp h)
+
+/-- All possible numerical witnesses are in one duplicate-free list with
+an independently certified size. The converse is not required. -/
+theorem numerical_cover :
+    ∃ L : List (List Nat), L.Nodup ∧ L.length = 1870474568019061628261573855137 ∧
+      ∀ J : List Nat, J.length=24 → (∀ v∈J, v≤18) →
+        orbit 10 (val 10 (sourceWord J)) 72 = val 10 (targetWord J) → J ∈ L :=
+  ⟨kept initial 24,kept_nodup initial 24,survivors24,numeric_return_kept⟩
+
+theorem numeric_no_early_018 (W : List Nat) (hL : W.length = 21)
+    (hW : ∀ v ∈ W, v ≤ 18) :
+    orbit 10 (val 10 (sourceWord (0::1::18::W))) 72 ≠ val 10 (targetWord (0::1::18::W)) := by
+  intro h
+  have hJ : ∀ v ∈ (0::1::18::W), v ≤ 18 := by
+    intro v hv
+    simp only [List.mem_cons] at hv
+    rcases hv with rfl|rfl|rfl|hv
+    · decide
+    · decide
+    · decide
+    · exact hW v hv
+  have hk := numeric_return_kept _ (by simp [hL]) hJ h
+  have ha : accepts (0::1::18::W) = true := (List.mem_filter.mp hk).2
+  rw [no_early_018] at ha
+  contradiction
+
+#print axioms raw_return_kept
+#print axioms numeric_return_kept
+#print axioms numerical_cover
+#print axioms numeric_no_early_018
+end T72Preimage

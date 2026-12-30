@@ -1,0 +1,74 @@
+import LowPropagation
+
+/-!
+A factored DFA certificate with a single low-language safety bit per
+intersection state. The guarded Horn check first supplies genuine closure,
+so exceptional terminals are accounted for by the low successor theorem.
+-/
+namespace Fusion196.Relative
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.TerminalSaturation
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1000000
+
+open Agent104.DFASafety.NativeEncodingCompleteness
+variable {K N : Nat}
+
+def checkGuardedLow (G : DFA K) (M : DFA N)
+    (live : Fin (K*N) → Bool) (B : Buckets K N) : Bool :=
+  seedBit M && checkLow (cross G M) live && checkBuckets G M B
+
+theorem guarded_low_iff (G : DFA K) (M : DFA N) (hg : Closed G) (h0 : G.accepts seed) :
+    (∃ live B, checkGuardedLow G M live B = true) ↔ CanonicalPass (cross G M) := by
+  rw [canonical_pass_iff]
+  simp only [checkGuardedLow,Bool.and_eq_true,seed_bit_iff]
+  constructor
+  · rintro ⟨live,B,⟨hm,hl⟩,hb⟩
+    have hc := (cross_closed_iff G M hg).mpr ((preserves_iff_buckets G M hg).mpr ⟨B,hb⟩)
+    exact ⟨hc,(closed_safe_iff_low_check _ hc).mpr ⟨live,hl⟩,
+      (cross_accepts G M seed).mpr ⟨h0,hm⟩⟩
+  · rintro ⟨hc,hs,hseed⟩
+    obtain ⟨live,hl⟩ := safe_low_witness _ hs
+    obtain ⟨B,hb⟩ := (preserves_iff_buckets G M hg).mp ((cross_closed_iff G M hg).mp hc)
+    exact ⟨live,B,⟨((cross_accepts G M seed).mp hseed).2,hl⟩,hb⟩
+
+theorem low_completion_iff (G : DFA K) (M : DFA N) (hg : Closed G) (h0 : G.accepts seed) :
+    (∃ mask live B, checkGuardedLow G (setFinal M mask) live B = true) ↔
+      Separated G.accepts M := by
+  simp only [guarded_low_iff G _ hg h0]
+  exact product_completion_iff G M hg h0
+
+theorem checkGuardedLow_sound (G : DFA K) (M : DFA N) (hg : Closed G) (h0 : G.accepts seed)
+    (live : Fin (K*N) → Bool) (B : Buckets K N)
+    (h : checkGuardedLow G M live B = true) : Lychrel196.Decimal196Conjecture := by
+  obtain ⟨raw,rb,hpass⟩ := (guarded_low_iff G M hg h0).mp ⟨live,B,h⟩
+  exact checkBooleanCertificate196_sound _ raw rb hpass
+
+def checkAllLow (G : DFA K) (M : DFA N)
+    (guardRows : State → Fin K → Fin K → Bool)
+    (live : Fin (K*N) → Bool) (B : Buckets K N) : Bool :=
+  seedBit G && checkHorn G guardRows && checkGuardedLow G M live B
+
+theorem all_low_iff (G : DFA K) (M : DFA N) :
+    (∃ guardRows live B, checkAllLow G M guardRows live B = true) ↔
+      Closed G ∧ G.accepts seed ∧ CanonicalPass (cross G M) := by
+  simp only [checkAllLow,Bool.and_eq_true,seed_bit_iff]
+  constructor
+  · rintro ⟨rows,live,B,⟨h0,hg⟩,hp⟩
+    have hc := (closed_iff_exists_boolean_horn G).mpr ⟨rows,hg⟩
+    exact ⟨hc,h0,(guarded_low_iff G M hc h0).mp ⟨live,B,hp⟩⟩
+  · rintro ⟨hc,h0,hpass⟩
+    obtain ⟨rows,hg⟩ := (closed_iff_exists_boolean_horn G).mp hc
+    obtain ⟨live,B,hp⟩ := (guarded_low_iff G M hc h0).mpr hpass
+    exact ⟨rows,live,B,⟨h0,hg⟩,hp⟩
+
+theorem checkAllLow_sound (G : DFA K) (M : DFA N)
+    (guardRows : State → Fin K → Fin K → Bool)
+    (live : Fin (K*N) → Bool) (B : Buckets K N)
+    (h : checkAllLow G M guardRows live B = true) : Lychrel196.Decimal196Conjecture := by
+  obtain ⟨_,_,raw,rb,hpass⟩ := (all_low_iff G M).mp ⟨guardRows,live,B,h⟩
+  exact checkBooleanCertificate196_sound _ raw rb hpass
+
+end Fusion196.Relative

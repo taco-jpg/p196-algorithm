@@ -1,0 +1,118 @@
+import AnchoredRows
+
+/-! A fixed quotient and candidate budget reduce to anchored finite rows
+and the original bounded terminal criterion. The anchor witnesses must
+be proved for the actual checker. No particular numeric SAT file is used. -/
+namespace Fusion196.AnchoredBudget
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent107.FoldedDFA.Encoding
+open Agent104.DFASafety
+open Fusion196.TerminalSaturation
+set_option autoImplicit false
+set_option Elab.async false
+variable {Q N : Nat} {D : Base Q}
+
+def minima (A : Pins Q) (q : Fin Q) := (A q).length
+
+def SoundPins (D : Base Q) (A : Pins Q) : Prop :=
+  ∀ {N : Nat} (B : BooleanDFA N) (raw : Fin N → MonitorState → Bool)
+    (rb : State → Fin N → Fin N → Bool) (p : Fin N → Fin Q),
+    checkBooleanCertificate196 B raw rb = true →
+    Projects D B.toDFA p → Witnesses D B.toDFA p A
+
+def PassesAtMost (D : Base Q) (budget : Nat) : Prop :=
+  ∃ N : Nat, N ≤ budget ∧ ∃ (B : BooleanDFA N) (raw : Fin N → MonitorState → Bool)
+    (rb : State → Fin N → Fin N → Bool) (p : Fin N → Fin Q),
+    checkBooleanCertificate196 B raw rb = true ∧ Projects D B.toDFA p
+
+def Within (T : Rows D N) (A : Pins Q) (slack : Nat) : Prop :=
+  total (fun q => T.cap q - minima A q) ≤ slack ∧
+  ∀ q, T.cap q ≤ minima A q + slack
+
+private theorem split_sum (cap low : Fin Q → Nat) (h : ∀ q, low q ≤ cap q)
+    (qs : List (Fin Q)) :
+    (qs.map cap).sum = (qs.map low).sum + (qs.map (fun q => cap q - low q)).sum := by
+  induction qs with
+  | nil => rfl
+  | cons q qs ih =>
+    simp only [List.map_cons,List.sum_cons,ih]
+    have := h q
+    omega
+
+private theorem term_le (f : Fin Q → Nat) (qs : List (Fin Q))
+    (q : Fin Q) (hq : q ∈ qs) : f q ≤ (qs.map f).sum := by
+  induction qs with
+  | nil => contradiction
+  | cons a qs ih =>
+    simp only [List.map_cons,List.sum_cons]
+    rcases List.mem_cons.mp hq with h | h
+    · subst q
+      omega
+    · have := ih h
+      omega
+
+/-- The budget used by the variable-width encoding is exact. Each fiber
+fits its own minimum plus the single global slack allowance. -/
+theorem within_iff (T : Rows D N) (A : Pins Q) (slack : Nat)
+    (ha : Anchored T A) :
+    Within T A slack ↔ N ≤ total (minima A) + slack := by
+  have eq : N = total (minima A) + total (fun q => T.cap q - minima A q) :=
+    T.exactSize.symm.trans (split_sum T.cap (minima A) ha.lower _)
+  constructor
+  · rintro ⟨le,_⟩
+    omega
+  · intro hn
+    have hs : total (fun q => T.cap q - minima A q) ≤ slack := by omega
+    refine ⟨hs, ?_⟩
+    intro q
+    have hb : T.cap q - minima A q ≤ slack :=
+      Nat.le_trans (term_le (fun u => T.cap u - minima A u)
+        (List.finRange Q) q (List.mem_ofFn.mpr ⟨q,rfl⟩)) hs
+    omega
+
+def Survives (T : Rows D N) (C : Numbering T) : Prop :=
+  ∀ u tail, Route (T.machine C) u tail → tail.length < N * 11 →
+    ¬ Forbidden (T.machine C) u
+
+/-- Coverage includes every original state count up to the given budget,
+all choices of accepting masks, and both original checker witnesses. -/
+theorem budget_iff (D : Base Q) (A : Pins Q) (slack : Nat) (hw : SoundPins D A) :
+    PassesAtMost D (total (minima A) + slack) ↔
+      ∃ N : Nat, ∃ T : Rows D N, Anchored T A ∧ Within T A slack ∧
+        ∃ C : Numbering T, Survives T C := by
+  constructor
+  · rintro ⟨n,hn,B,raw,rb,p,pass,hp⟩
+    obtain ⟨T,C,ha,same,_⟩ := normalize B.toDFA p A hp (hw B raw rb p pass hp)
+    exact ⟨n,T,ha,(within_iff T A slack ha).mpr hn,C,
+      (fixed_transitions_certificate_iff_bounded _).mp ⟨B,same,raw,rb,pass⟩⟩
+  · rintro ⟨n,T,ha,within,C,good⟩
+    obtain ⟨B,same,raw,rb,pass⟩ :=
+      (fixed_transitions_certificate_iff_bounded (T.machine C)).mpr good
+    have proj := machine_projects T C
+    refine ⟨n,(within_iff T A slack ha).mp within,B,raw,rb,
+      fun x => (C.enc x).1,pass,proj.root,?_⟩
+    intro s a
+    rw [same s _ a.isLt]
+    exact proj.step s a
+
+/-- A full refutation requires exactly one forbidden path per candidate,
+using at most 11*N - 1 actual successor edges. Each edge still quantifies
+over full admissible words of arbitrary width. -/
+theorem excluded_iff (D : Base Q) (A : Pins Q) (slack : Nat) (hw : SoundPins D A) :
+    (¬ PassesAtMost D (total (minima A) + slack)) ↔
+      ∀ N : Nat, ∀ T : Rows D N, Anchored T A → Within T A slack →
+        ∀ C : Numbering T, ∃ u tail, Route (T.machine C) u tail ∧
+          tail.length < N * 11 ∧ Forbidden (T.machine C) u := by
+  classical
+  rw [budget_iff D A slack hw]
+  constructor
+  · intro no n T ha within C
+    by_cases h : ∃ u tail, Route (T.machine C) u tail ∧
+        tail.length < n * 11 ∧ Forbidden (T.machine C) u
+    · exact h
+    · exact False.elim (no ⟨n,T,ha,within,C,
+        fun u l hr hl hb => h ⟨u,l,hr,hl,hb⟩⟩)
+  · rintro all ⟨n,T,ha,within,C,good⟩
+    obtain ⟨u,l,hr,hl,hb⟩ := all n T ha within C
+    exact good u l hr hl hb
+
+end Fusion196.AnchoredBudget

@@ -1,0 +1,45 @@
+from pathlib import Path as P
+import hashlib, json, os, re, subprocess, sys, time
+root=P.cwd()
+ws=P('workspace').read_text().strip()
+ws=P(ws)
+lean=ws/'lean-4.19.0-linux/bin/lean'
+s159=ws/'decimal-stationary/lean/.lake/S159'
+sources=[s159/'lib', ws/'decimal-construct/lean/.lake/build/lib/lean',ws/'decimal-audit-work/objects']
+registry=json.loads((s159/'evidence/inputs.json').read_bytes())
+env=dict(os.environ,LEAN_PATH=str(root/'lib'))
+summary={}
+def sha(x):return hashlib.sha256(x).hexdigest()
+def deps(name):
+ if name in summary:return
+ rel=name.replace('.','/')
+ src='lean/'+rel+'.lean'
+ data=subprocess.check_output(['git','show','HEAD:'+src])
+ f=P(src)
+ if not f.exists():
+  f.parent.mkdir(exist_ok=True,parents=True); f.write_bytes(data)
+ assert data==f.read_bytes()
+ for child in re.findall(r'^import (P196\S+)',data.decode(),re.M):deps(child)
+ obj=P('lib')/(rel+'.olean'); obj.parent.mkdir(parents=True,exist_ok=True)
+ src_kind='private missing import'
+ for i,path in enumerate(sources):
+  orig=path/(rel+'.olean')
+  if not orig.is_file():continue
+  if i==0:assert [sha(data),sha(orig.read_bytes())]==registry[name], name
+  elif i==1:assert (ws/'decimal-construct'/src).read_bytes()==data
+  else:assert (ws/'decimal-stationary'/src).read_bytes()==data
+  if not obj.exists():os.link(orig,obj) if orig.stat().st_dev==obj.parent.stat().st_dev else obj.write_bytes(orig.read_bytes())
+  assert obj.read_bytes()==orig.read_bytes()
+  src_kind=['S159 checked pair','rec0 shared','audit shared'][i];break
+ if not obj.exists():
+  cmd=[str(lean),'-j1','-R','lean','-o',str(obj),src]
+  print('PREPARE',' '.join(cmd),flush=True)
+  now=time.time()
+  p=subprocess.run(cmd,env=env,timeout=1150)
+  print('EXIT',p.returncode,'seconds',round(time.time()-now,3),flush=True)
+  p.check_returncode()
+ else:print('REUSE',name,src_kind,flush=True)
+ summary[name]={'source_sha256':sha(data),'object_sha256':sha(obj.read_bytes()),'provider':src_kind}
+ P('evidence/imports.json').write_text(json.dumps(summary,indent=2,sort_keys=True)+'\n')
+for x in sys.argv[1:]:deps('P196.'+x)
+print('complete',len(summary))

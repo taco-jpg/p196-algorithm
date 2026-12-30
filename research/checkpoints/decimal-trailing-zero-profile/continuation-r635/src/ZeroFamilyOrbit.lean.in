@@ -1,0 +1,111 @@
+import ZeroFamilyEmit0
+import ZeroFamilyEmit1
+import ZeroFamilyEmit2
+import ZeroFamilyEmit3
+import ZeroFamilyEmit4
+import ZeroFamilyEmit5
+namespace DecimalZeroProfile.ZeroFamily
+open Lychrel196 DecimalDigits FoldedDecimal
+
+theorem emission (n phase i : Nat) (hp : phase < 6) (hi : i < width n phase) :
+    output (columnSum (digit n phase) (width n phase)) i = digit n (phase+1) i := by
+  rcases (by omega : phase=0 ∨ phase=1 ∨ phase=2 ∨ phase=3 ∨ phase=4 ∨ phase=5) with
+    rfl|rfl|rfl|rfl|rfl|rfl
+  · exact emission_0 n i hi
+  · exact emission_1 n i hi
+  · exact emission_2 n i hi
+  · exact emission_3 n i hi
+  · exact emission_4 n i hi
+  · exact emission_5 n i hi
+
+theorem step_row (n phase : Nat) (hp : phase < 6) : step (row n phase) = row n (phase+1) := by
+  have hc := canonical n phase (by omega)
+  have h := step_value (digit n phase) (width n phase) hc.2.1 (Or.inr hc.2.2.1)
+  change step (row n phase) = _ at h
+  rw [h]
+  have hv := value_congr (output (columnSum (digit n phase) (width n phase)))
+    (digit n (phase+1)) (width n phase) (fun i hi => emission n phase i hp hi)
+  rw [hv,carries n phase (width n phase) hp (by omega)]
+  change value (digit n (phase+1)) (width n phase) +
+    cut n phase (width n phase) * 10 ^ width n phase =
+    value (digit n (phase+1)) (width n (phase+1))
+  rcases (by omega : phase=0 ∨ phase=1 ∨ phase=2 ∨ phase=3 ∨ phase=4 ∨ phase=5) with
+    rfl|rfl|rfl|rfl|rfl|rfl
+  · have ht : cut n 0 (width n 0) = 1 := by simp (disch := omega) [width,cut,if_pos,if_neg]
+    have hd : digit n 1 (width n 0) = 1 := by simp (disch := omega) [width,digit,d1,if_pos,if_neg]
+    have hw : width n 1 = width n 0 + 1 := by simp [width]
+    rw [ht,hw]
+    change _ = value (digit n 1) (width n 0) + digit n 1 (width n 0) * 10^width n 0
+    rw [hd]
+  · simp (disch := omega) [width,cut,if_pos,if_neg]
+  · simp (disch := omega) [width,cut,if_pos,if_neg]
+  · simp (disch := omega) [width,cut,if_pos,if_neg]
+  · have ht : cut n 4 (width n 4) = 1 := by simp (disch := omega) [width,cut,if_pos,if_neg]
+    have hd : digit n 5 (width n 4) = 1 := by simp (disch := omega) [width,digit,d5,if_pos,if_neg]
+    have hw : width n 5 = width n 4 + 1 := by simp [width]
+    rw [ht,hw]
+    change _ = value (digit n 5) (width n 4) + digit n 5 (width n 4) * 10^width n 4
+    rw [hd]
+  · simp (disch := omega) [width,cut,if_pos,if_neg]
+
+theorem orbit_row (n phase : Nat) (hp : phase ≤ 6) :
+    orbit (row n 0) phase = row n phase := by
+  induction phase with
+  | zero => rfl
+  | succ phase ih =>
+    change step (orbit (row n 0) phase) = _
+    rw [ih (by omega),step_row n phase (by omega)]
+
+theorem three_zeros (n : Nat) : ExactZeros (row n 5) 3 := by
+  have hc := canonical n 5 (by decide)
+  constructor
+  · apply (suffix_iff hc 3).mpr
+    refine ⟨by simp [width],?_⟩
+    intro i hi
+    simp [digit,d5,hi]
+  · intro h
+    have hz := ((suffix_iff hc 4).mp h).2 3 (by decide)
+    simp [digit,d5] at hz
+
+set_option maxHeartbeats 4000000 in
+theorem last_symmetric (n i : Nat) (hi : i < width n 6) :
+    digit n 6 i = digit n 6 (width n 6-1-i) := by
+  simp [width] at hi
+  by_cases hl : i < 7
+  · rcases (by omega : i=0 ∨ i=1 ∨ i=2 ∨ i=3 ∨ i=4 ∨ i=5 ∨ i=6) with
+      rfl|rfl|rfl|rfl|rfl|rfl|rfl
+    all_goals simp only [width,digit,d6]
+    all_goals simp (disch := omega) [if_pos,if_neg] <;> omega
+  · by_cases hm : i < n+7
+    · simp only [width,digit,d6]
+      simp (disch := omega) [if_pos,if_neg] <;> omega
+    · rcases (by omega : i=n+7 ∨ i=n+8 ∨ i=n+9 ∨ i=n+10 ∨ i=n+11 ∨ i=n+12 ∨ i=n+13) with
+        h|h|h|h|h|h|h
+      all_goals rw [h]
+      all_goals simp only [width,digit,d6]
+      all_goals simp (disch := omega) [if_pos,if_neg] <;> omega
+
+theorem palindrome_last (n : Nat) : Palindrome (row n 6) := by
+  have hc := canonical n 6 (by decide)
+  exact (palindrome_value_iff _ _ hc.2.1 (Or.inr hc.2.2.1)).mpr (last_symmetric n)
+
+theorem family_hit (n : Nat) :
+    ExactZeros (orbit (row n 0) 5) 3 ∧ Palindrome (orbit (row n 0) 6) := by
+  rw [orbit_row n 5 (by decide),orbit_row n 6 (by decide)]
+  exact ⟨three_zeros n,palindrome_last n⟩
+
+theorem high_three_physical (n : Nat) :
+    ∃ e, Physical (row n 4) (row n 5) (width n 4) 3 (digit n 4) e ∧
+      carry (columnSum (digit n 4) (width n 4)) (width n 4-1)=1 := by
+  have hz : ExactZeros (step (row n 4)) 3 := by
+    rw [step_row n 4 (by decide)]
+    exact three_zeros n
+  have ph := physical_step (canonical n 4 (by decide)) (by decide : 2≤3) hz
+  rw [step_row n 4 (by decide)] at ph
+  refine ⟨_,ph,?_⟩
+  have hp : Palindrome (step (row n 5)) := by
+    rw [step_row n 5 (by decide)]
+    exact palindrome_last n
+  exact ((clipped_iff ph.now (by decide) ph.frame).mp hp).1
+
+end DecimalZeroProfile.ZeroFamily

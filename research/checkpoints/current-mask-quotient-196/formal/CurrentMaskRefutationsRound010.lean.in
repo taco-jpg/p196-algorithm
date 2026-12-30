@@ -1,0 +1,63 @@
+import P196.FoldedDFAMonitor.CurrentMaskRefutationsOrbit126
+
+/-! Fresh candidate Round010. Native full-matrix SHA-256: 5c87007ca33735e6f7858d374221d1305295f2ded3b12d4f59a8b61eef139306
+Only the listed original edges are formal table hypotheses. Unlisted
+transitions and every terminal bit remain arbitrary. The immediate forbidden alias is checked using the accepted original
+forbidden-pattern predicate; this file supplies the learned-matrix exclusion. -/
+namespace CurrentMaskRefutations.Round010
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent107.FoldedDFA.Encoding
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 0
+set_option maxRecDepth 50000
+
+def edges : List Edge := [⟨0,1,2⟩,⟨0,7,8⟩,⟨2,1,21⟩,⟨3,14,48⟩,⟨8,16,71⟩,⟨21,3,236⟩,⟨34,8,35⟩,⟨35,5,117⟩,⟨43,9,159⟩,⟨45,7,3⟩,⟨48,7,98⟩,⟨71,6,136⟩,⟨71,10,211⟩,⟨86,5,89⟩,⟨89,2,90⟩,⟨90,10,147⟩,⟨98,13,71⟩,⟨109,8,183⟩,⟨110,11,43⟩,⟨112,9,34⟩,⟨117,10,110⟩,⟨136,8,86⟩,⟨147,9,158⟩,⟨158,9,226⟩,⟨159,6,109⟩,⟨174,16,249⟩,⟨183,7,236⟩,⟨211,3,237⟩,⟨226,15,174⟩,⟨237,3,45⟩,⟨249,12,112⟩]
+def actual : Word := ⟨[7,16,10,3,3,7,14,7,13,6,8,5,2,10,9,9,15,16,12,9,8,5,10,11,9,6,8,7], none⟩
+def bad : Word := ⟨[1,1,3], none⟩
+def leftTrace : List (Nat × Nat) := [(7,8),(16,71),(10,211),(3,237),(3,45),(7,3),(14,48),(7,98),(13,71),(6,136),(8,86),(5,89),(2,90),(10,147),(9,158),(9,226),(15,174),(16,249),(12,112),(9,34),(8,35),(5,117),(10,110),(11,43),(9,159),(6,109),(8,183),(7,236)]
+def rightTrace : List (Nat × Nat) := [(1,2),(1,21),(3,236)]
+def badSteps : List Word := []
+
+theorem sparse_checks :
+    traceCheck edges 0 leftTrace = true ∧ traceCheck edges 0 rightTrace = true ∧
+    traceEnd 0 leftTrace = traceEnd 0 rightTrace ∧
+    edges.all (fun e => decide (e.source < 666 ∧ e.target < 666 ∧ e.letter < 19)) = true := by
+  decide +kernel
+
+theorem bad_chain_checked : checkBadChain bad badSteps = true := by decide +kernel
+
+theorem required_distinction {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (seed : M.accepts ⟨[7], some 18⟩) :
+    M.run M.start actual.pairs ≠ M.run M.start bad.pairs := by
+  have positive : M.accepts actual :=
+    CurrentMaskRefutations.actual_accepted M hc seed actual (by decide +kernel)
+  have negative : ¬ M.accepts bad := badChain_rejected M hc hs bad badSteps bad_chain_checked
+  exact common_suffix_distinguishes M actual.pairs bad.pairs [] actual.center
+    (by simpa using positive) (by simpa [actual, bad] using negative)
+
+/-- Every completion of these edges is excluded, at any total state count. -/
+theorem no_completion {N : Nat} (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (seed : M.accepts ⟨[7], some 18⟩) (agree : SparseAgrees M edges) : False := by
+  have collision := traces_collide M edges agree leftTrace rightTrace
+    sparse_checks.1 sparse_checks.2.1 sparse_checks.2.2.1
+  exact required_distinction M hc hs seed collision
+
+/-- The original Boolean checker cannot accept any completion of these edges. -/
+theorem no_passing_boolean_certificate {N : Nat} (B : BooleanDFA N)
+    (raw : Fin N → MonitorState → Bool) (rb : State → Fin N → Fin N → Bool)
+    (agree : SparseAgrees B.toDFA edges) : checkBooleanCertificate196 B raw rb ≠ true := by
+  intro pass
+  simp only [checkBooleanCertificate196, Bool.and_eq_true, and_assoc] at pass
+  obtain ⟨ho, hs, hh, hi⟩ := pass
+  exact no_completion B.toDFA
+    (horn_next_closed B.toDFA (fun s a b => rb s a b = true) ((checkHorn_iff B.toDFA rb).mp hh))
+    (safety_rows_sound B raw hs ((checkOneHot_iff B).mp ho))
+    ((checkActual196Seed_iff B).mp hi) agree
+
+#print axioms sparse_checks
+#print axioms bad_chain_checked
+#print axioms required_distinction
+#print axioms no_completion
+#print axioms no_passing_boolean_certificate
+end CurrentMaskRefutations.Round010

@@ -1,0 +1,116 @@
+import ZeroTen
+
+/-! A two-sided test for the central digits that remain after the two
+copies, plus a verified first return for every sufficiently long high-bit strip. -/
+namespace DecimalZeroProfile
+
+open Lychrel196 DecimalDigits FoldedDecimal
+
+/-- The shorter leading digit is nonzero, so the complete valuation
+at ten agrees even if a queried suffix extends past the shorter width. -/
+theorem embedded_suffix {X x Δ g : Nat} (h : Embedded X x Δ g) (k : Nat) :
+    10^k ∣ X ↔ 10^k ∣ x := by
+  obtain ⟨L,w,D,d,hD,hd,hw,hc⟩ := h
+  have hpos := hd.1
+  rw [suffix_iff hD k,suffix_iff hd k]
+  constructor
+  · rintro ⟨hk,hzero⟩
+    have hkw : k < w := by
+      by_cases h : k < w
+      · exact h
+      have hlead := hd.2.2.1
+      have he := hc.low (w-1) (by omega)
+      have hz := hzero (w-1) (by omega)
+      omega
+    exact ⟨hkw,fun i hi => (hc.low i (by omega)).symm.trans (hzero i hi)⟩
+  · rintro ⟨hk,hzero⟩
+    exact ⟨by omega,fun i hi => (hc.low i (by omega)).trans (hzero i hi)⟩
+
+def Middle (D : Nat → Nat) (L s : Nat) : Prop :=
+  ∀ i, s ≤ i → 2*i < L → D i = D (L-1-i)
+
+theorem copy_hit_iff {X x L w g : Nat} {D d : Nat → Nat}
+    (hD : Canonical X D L) (hd : Canonical x d w) (hc : Copies D d L w g) :
+    Palindrome X ↔ Palindrome x ∧ Middle D L (w+g) := by
+  have hw := hc.width
+  rw [← hD.2.2.2,palindrome_value_iff D L hD.2.1 (Or.inr hD.2.2.1),
+      ← hd.2.2.2,palindrome_value_iff d w hd.2.1 (Or.inr hd.2.2.1)]
+  constructor
+  · intro hp
+    refine ⟨fun i hi => ?_,fun i _ hi => hp i (by omega)⟩
+    exact (hc.low i hi).symm.trans ((hp i (by omega)).trans (hc.high i hi))
+  · rintro ⟨hp,hmid⟩
+    have half : ∀ i, 2*i < L → D i = D (L-1-i) := by
+      intro i hi
+      by_cases h : i < w
+      · rw [hc.low i h,hc.high i h]
+        exact hp i h
+      by_cases he : i < w+g
+      · have hz := hc.blank i (by omega) he
+        unfold columnSum reflected at hz
+        omega
+      exact hmid i (by omega) hi
+    intro i hi
+    by_cases h : 2*i < L
+    · exact half i h
+    have he := half (L-1-i) (by omega)
+    rw [show L-1-(L-1-i) = i by omega] at he
+    exact he.symm
+
+/-- Only the central digits still require inspection at the nine
+possible offsets in the first 61 steps. -/
+theorem high_test {x y L k : Nat} {d e : Nat → Nat}
+    (ph : Physical x y L k d e) (hb : carry (columnSum d L) (L-1) = 1)
+    (j : Nat) (hj : 0 < j) (hj' : j ≤ 61) (hjk : j+2 ≤ k) :
+    (orbit y j % 10 = 0 ↔ j = 61) ∧
+    ∃ W w D a, Canonical (orbit y j) D W ∧ Canonical (orbit 10 j) a w ∧
+      W = w+(L-1) ∧ Copies D a W w (k-2-j) ∧
+      (Palindrome (orbit y j) ↔ TenHit j ∧ Middle D W (w+(k-2-j))) := by
+  have hc := high_copies ph hb j hj hjk
+  obtain ⟨hz,hpal⟩ := ten_first61 j hj hj'
+  have hu := (embedded_test hc).1
+  obtain ⟨W,w,D,a,hD,ha,hw,he⟩ := hc
+  refine ⟨?_,W,w,D,a,hD,ha,hw,he,?_⟩
+  · rw [hu]
+    exact hz
+  · rw [copy_hit_iff hD ha he,hpal]
+
+def First61 (x : Nat) : Prop :=
+  orbit x 61 % 10 = 0 ∧ (∀ j, 0 < j → orbit x j % 10 = 0 → 61 ≤ j) ∧
+    (∀ j, 0 < j → j ≤ 61 → Palindrome (orbit x j) → TenHit j)
+
+theorem high_first61 {x y L k : Nat} {d e : Nat → Nat}
+    (hk : 63 ≤ k) (ph : Physical x y L k d e)
+    (hb : carry (columnSum d L) (L-1) = 1) : First61 y := by
+  refine ⟨(high_test ph hb 61 (by decide) (by decide) (by omega)).1.mpr rfl,?_,?_⟩
+  · intro j hj hz
+    by_cases h : j ≤ 61
+    · have he := (high_test ph hb j hj h (by omega)).1.mp hz
+      omega
+    · omega
+  · intro j hj hj' hp
+    have h := high_copies ph hb j hj (by omega)
+    exact (ten_first61 j hj hj').2.mp ((embedded_test h).2 hp)
+
+theorem actual196_high_first61 (t k : Nat) (hk : 63 ≤ k)
+    (hz : ExactZeros (orbit 196 t) k) :
+    ∃ L d e, 0 < t ∧ Physical (orbit 196 (t-1)) (orbit 196 t) L k d e ∧
+      (carry (columnSum d L) (L-1) = 1 →
+        orbit 196 (t+61) % 10 = 0 ∧
+        (∀ j, 0 < j → orbit 196 (t+j) % 10 = 0 → 61 ≤ j) ∧
+        (∀ j, 0 < j → j ≤ 61 → Palindrome (orbit 196 (t+j)) → TenHit j)) := by
+  obtain ⟨L,d,e,ht,ph,_⟩ := actual196_hit_iff t k (by omega) hz
+  refine ⟨L,d,e,ht,ph,?_⟩
+  intro hb
+  obtain ⟨hr,hgap,hpal⟩ := high_first61 hk ph hb
+  refine ⟨?_,?_,?_⟩
+  · rw [LychrelCertificates.orbit_add 196 t 61]
+    exact hr
+  · intro j hj
+    rw [LychrelCertificates.orbit_add 196 t j]
+    exact hgap j hj
+  · intro j hj hj'
+    rw [LychrelCertificates.orbit_add 196 t j]
+    exact hpal j hj hj'
+
+end DecimalZeroProfile

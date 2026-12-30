@@ -1,0 +1,148 @@
+import Filter18Reindex
+import Filter18Cofinal
+
+/-! A single long representative is enough for cofinality. Conversely,
+arbitrarily wide support always meets the first finite interval. -/
+namespace Fusion196.Relative
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Agent104.DFASafety.NativeEncodingCompleteness
+open Fusion196.TerminalSaturation Fusion196.Seed18Image Fusion196.PhysicalWidth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 1500000
+
+variable {N : Nat}
+
+
+def Moves (B : Nat) (P : Nat → Prop) : Prop :=
+  ∀ L, B ≤ L → P L → ∃ d, 0 < d ∧ d ≤ B ∧ P (L+d) ∧ P (L-d)
+
+def Unbounded (P : Nat → Prop) : Prop := ∀ W, ∃ L, W ≤ L ∧ P L
+
+theorem wider_of_one {B W : Nat} {P : Nat → Prop} (moves : Moves B P)
+    (above : B ≤ W) (one : ∃ L, W ≤ L ∧ P L) : Unbounded P := by
+  have wider (n : Nat) : ∃ L, W+n ≤ L ∧ P L := by
+    induction n with
+    | zero => exact one
+    | succ n ih =>
+      obtain ⟨L,hL,hp⟩ := ih
+      obtain ⟨d,hd,_,hplus,_⟩ := moves L (by omega) hp
+      exact ⟨L+d,by omega,hplus⟩
+  intro n
+  obtain ⟨L,hL,hp⟩ := wider n
+  exact ⟨L,by omega,hp⟩
+
+theorem bounded_window {B W : Nat} {P : Nat → Prop} (moves : Moves B P)
+    (above : B ≤ W) : Unbounded P ↔ ∃ L, W ≤ L ∧ L < W+B ∧ P L := by
+  constructor
+  · intro un
+    obtain ⟨L,hL,hp⟩ := un W
+    induction L using Nat.strongRecOn with
+    | ind L ih =>
+      by_cases lt : L < W+B
+      · exact ⟨L,hL,lt,hp⟩
+      obtain ⟨d,hd,hs,_,hm⟩ := moves L (by omega) hp
+      exact ih (L-d) (by omega) (by omega) hm
+  · rintro ⟨L,hl,_,hp⟩
+    exact wider_of_one moves above ⟨L,hl,hp⟩
+
+theorem reindex_moves {α : Type} {B L : Nat} {P : Nat → Prop} (A : Nat → α)
+    (cover : List α) (mem : ∀ i, i ≤ L/2 → A i ∈ cover)
+    (bound : 2 * cover.length ≤ B) (wide : B ≤ L)
+    (keep : ∀ m f, Reindex A (L/2) m f → P (2*m+L%2)) :
+    ∃ d, 0 < d ∧ d ≤ B ∧ P (L+d) ∧ P (L-d) := by
+  obtain ⟨d,hd,hs,⟨f,hf⟩,⟨g,hg⟩⟩ := change_length A (L/2) cover mem (by omega)
+  refine ⟨2*d,by omega,by omega,?_,?_⟩
+  · rw [show L+2*d = 2*(L/2+d)+L%2 by omega]
+    exact keep _ f hf
+  · rw [show L-2*d = 2*(L/2-d)+L%2 by omega]
+    exact keep _ g hg
+
+def ArcAt (M : DFA N) (a b : Cell N) (L : Nat) : Prop :=
+  ∃ q, Admissible L q ∧ filter18.accepts (foldPrefix L q) ∧
+    a = cell M (foldPrefix L q) ∧ b = cell M (PhysicalWidth.output L q)
+
+def BadAt (M : DFA N) (a : Cell N) (L : Nat) : Prop :=
+  ∃ q, Admissible L q ∧ BadWord L q ∧ a = cell M (foldPrefix L q)
+
+theorem arc_moves (M : DFA N) (a b : Cell N) :
+    Moves (120*(N*N)+4) (ArcAt M a b) := by
+  rintro L wide ⟨q,ha,hg,rfl,rfl⟩
+  obtain ⟨cover,hlen,mem⟩ := sparse_prefix_cover M L q ha
+  refine reindex_moves _ cover mem ?_ wide ?_
+  · rw [hlen]
+    split <;> omega
+  intro m f hr
+  obtain ⟨r,had,hin,hc,hout⟩ :=
+    physical_reindex ((observe filter18).both (observe M)) M L q ha hr
+  have hG : cell filter18 (foldPrefix (2*m+L%2) r) = cell filter18 (foldPrefix L q) :=
+    Prod.ext (congrArg (fun z : Fin 6 × Fin N => z.1) hin) hc
+  have hM : cell M (foldPrefix (2*m+L%2) r) = cell M (foldPrefix L q) :=
+    Prod.ext (congrArg (fun z : Fin 6 × Fin N => z.2) hin) hc
+  refine ⟨r,had,?_,hM.symm,hout.symm⟩
+  change filter18.final (cell filter18 (foldPrefix (2*m+L%2) r)).1
+    (cell filter18 (foldPrefix (2*m+L%2) r)).2 = true
+  rw [hG]
+  exact hg
+
+theorem bad_moves (M : DFA N) (a : Cell N) :
+    Moves (2*N+2) (BadAt M a) := by
+  rintro L wide ⟨q,ha,hb,rfl⟩
+  let cover : List (Option (Fin N)) := none :: (List.finRange N).map some
+  have mem (i : Nat) (_hi : i ≤ L/2) : marked (observe M) q i ∈ cover := by
+    by_cases h : i = 0
+    · simp [marked,h,cover]
+    unfold marked
+    rw [if_neg h]
+    exact List.mem_cons.mpr (Or.inr (List.mem_map.mpr ⟨_,in_range _,rfl⟩))
+  refine reindex_moves _ cover mem ?_ wide ?_
+  · simp only [cover,List.length_cons,List.length_map,List.length_finRange]; omega
+  intro m f hr
+  obtain ⟨r,had,bad,hin,hc⟩ := bad_reindex (observe M) L q ha hb hr
+  exact ⟨r,had,bad,(Prod.ext hin hc).symm⟩
+
+theorem unbounded_arc (M : DFA N) (a b : Cell N) :
+    CofinalArc M a b ↔ Unbounded (ArcAt M a b) := by
+  constructor
+  · intro h W
+    obtain ⟨L,q,hL,rest⟩ := h W
+    exact ⟨L,hL,q,rest⟩
+  · intro h W
+    obtain ⟨L,hL,q,rest⟩ := h W
+    exact ⟨L,q,hL,rest⟩
+
+theorem unbounded_bad (M : DFA N) (a : Cell N) :
+    CofinalBad M a ↔ Unbounded (BadAt M a) := by
+  constructor
+  · intro h W
+    obtain ⟨L,q,hL,rest⟩ := h W
+    exact ⟨L,hL,q,rest⟩
+  · intro h W
+    obtain ⟨L,hL,q,rest⟩ := h W
+    exact ⟨L,q,hL,rest⟩
+
+theorem arc_window (M : DFA N) (a b : Cell N) (W : Nat) (h : 120*(N*N)+4 ≤ W) :
+    CofinalArc M a b ↔ ∃ L, W ≤ L ∧ L < W+(120*(N*N)+4) ∧ ArcAt M a b L :=
+  (unbounded_arc M a b).trans (bounded_window (arc_moves M a b) h)
+
+theorem bad_window (M : DFA N) (a : Cell N) (W : Nat) (h : 2*N+2 ≤ W) :
+    CofinalBad M a ↔ ∃ L, W ≤ L ∧ L < W+(2*N+2) ∧ BadAt M a L :=
+  (unbounded_bad M a).trans (bounded_window (bad_moves M a) h)
+
+theorem arc_above (M : DFA N) (a b : Cell N) (W : Nat) (h : 120*(N*N)+4 ≤ W) :
+    WideArc M W a b ↔ CofinalArc M a b := by
+  constructor
+  · rintro ⟨L,q,hL,rest⟩
+    exact (unbounded_arc M a b).mpr (wider_of_one (arc_moves M a b) h ⟨L,hL,q,rest⟩)
+  · exact fun c => c W
+
+theorem bad_above (M : DFA N) (a : Cell N) (W : Nat) (h : 2*N+2 ≤ W) :
+    WideBad M W a ↔ CofinalBad M a := by
+  constructor
+  · rintro ⟨L,q,hL,rest⟩
+    exact (unbounded_bad M a).mpr (wider_of_one (bad_moves M a) h ⟨L,hL,q,rest⟩)
+  · exact fun c => c W
+
+end Fusion196.Relative

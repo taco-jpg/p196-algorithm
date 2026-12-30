@@ -1,0 +1,110 @@
+import T72Physical
+/-! Exact junction words on both sides of any even and odd pair.
+The high digit that crosses the even cut is represented explicitly. -/
+namespace T72Preimage
+open Agent120.Neutral MovingWall V3JunctionClosure V3JunctionTail
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 5000000
+
+def Splice (t : Nat) (X Y : List Nat) : Prop :=
+  (∀ v ∈ X, v ≤ 18) ∧
+  mwNextJ 10 (B t) (U t) X (V t) (C t) =
+    U (t+1) ++ (Y ++ V (t+1))
+
+def PortsOK (t x : Nat) (p q : Node) : Prop :=
+  p.l.val = mwcU 10 (B t) (U t) ∧
+  p.d.val = (norm 10 (U t).reverse p.h.val).1.headD 0 ∧
+  q.h.val = rightCarry t ∧
+  p.o.1.val = mwcU 10 (B (t+1)) (U (t+1)) ∧
+  p.o.2.val = P8UniversalPump.highCarry (phase (t+1)) ∧
+  q.o.1.val = 0 ∧ q.o.2.val = rightCarry (t+1) ∧ tailAllowed t x 0
+
+def Paired (t : Nat) (X M Y : List Nat) : Prop :=
+  ∃ A x p q, X=A++[x] ∧ PortsOK t x p q ∧ Joint p q X M Y
+
+private theorem drop_c (t x c : Nat) (ht : t%2=0) :
+    tailAllowed t x c ↔ tailAllowed t x 0 := by
+  unfold tailAllowed
+  split
+  · rfl
+  · split
+    · rfl
+    · omega
+
+private theorem norm_snoc (A : List Nat) (x b : Nat) :
+    (norm 10 (A++[x]).reverse b).1.reverse =
+      (norm 10 A.reverse ((x+b)/10)).1.reverse ++ [(x+b)%10] := by
+  rw [List.reverse_append]
+  change (norm 10 (x::A.reverse) b).1.reverse = _
+  rw [norm_cons,List.reverse_cons]
+
+private theorem head_bound (U : List Nat) (b : Nat) :
+    (norm 10 U b).1.headD 0 < 10 := by
+  cases U with
+  | nil => decide
+  | cons x U =>
+    change (x+b)%10 < 10
+    omega
+
+theorem paired_sound (t : Nat) (X M Y : List Nat) (ht : t%2=0)
+    (h : Paired t X M Y) : Splice t X M ∧ Splice (t+1) M Y := by
+  obtain ⟨A,x,p,q,rfl,⟨hl,hd,hr,ml,mh,me,mr,tail⟩,
+    ⟨hX,_,hi,H,e,f⟩,hM,l,b,g⟩ := h
+  rw [hr] at e hi
+  rw [norm_snoc,← List.cons_append] at e
+  have hlen := congrArg List.length e
+  simp only [List.length_append,List.length_singleton,Nat.add_right_cancel_iff] at hlen
+  have hhead := (List.append_inj e hlen).1
+  refine ⟨⟨hX,(even_splice_iff t A M x ht hX).mpr
+    ⟨(drop_c t x _ ht).mpr tail,?_⟩⟩,
+    hM,(odd_splice_iff (t+1) M Y (by omega) hM).mpr ?_⟩
+  · rw [evenMiddle,mweJb,right_carry t _ hX,hi,←hd,←hl,hhead]
+    exact f
+  · simp only [mweJb,mweJ,oddMiddle,right_carry (t+1) M hM,←ml,←mh,←mr,b,l,me]
+    exact ⟨rfl,rfl,g⟩
+
+theorem paired_complete (t : Nat) (A M Y : List Nat) (x : Nat) (ht : t%2=0)
+    (h1 : Splice t (A++[x]) M) (h2 : Splice (t+1) M Y) :
+    Paired t (A++[x]) M Y := by
+  obtain ⟨hX,ev⟩ := h1
+  obtain ⟨hM,od⟩ := h2
+  obtain ⟨tail,mid⟩ := (even_splice_iff t A M x ht hX).mp ev
+  obtain ⟨hi,lo,g⟩ := (odd_splice_iff (t+1) M Y (by omega) hM).mp od
+  rw [mweJb,right_carry (t+1) M hM] at hi
+  have hu := background_hyp t _ hX
+  have hv := background_hyp (t+1) M hM
+  let b := mweJb 10 (B t) (U t) (A++[x]) (V t) (C t)
+  let p : Node := ⟨⟨_,Nat.lt_succ_of_le hu.cU_le⟩,
+    ⟨b,Nat.lt_succ_of_le hu.eJb_le⟩,⟨_,head_bound (U t).reverse b⟩,
+    (⟨_,Nat.lt_succ_of_le hv.cU_le⟩,
+      ⟨_,Nat.lt_succ_of_le (P8UniversalPump.finite_phase_identities (phase (t+1))).2.1⟩)⟩
+  let q : Node := ⟨⟨_,Nat.lt_succ_of_le hu.eJ_le⟩,
+    ⟨_,Nat.lt_succ_of_le (rightCarry_le t)⟩,⟨(x+rightCarry t)%10,by omega⟩,
+    (0,⟨_,Nat.lt_succ_of_le (rightCarry_le (t+1))⟩)⟩
+  refine ⟨A,x,p,q,rfl,⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,(drop_c t x _ ht).mp tail⟩,
+    ⟨hX,rfl,?_,p.d.val :: (norm 10 A.reverse ((x+rightCarry t)/10)).1.reverse,?_,mid⟩,
+    hM,lo,hi,g⟩
+  · change (norm 10 (A++[x]).reverse (rightCarry t)).2 = b
+    rw [← right_carry t _ hX]
+    rfl
+  · change p.d.val :: (norm 10 (A++[x]).reverse (rightCarry t)).1.reverse =
+      _ ++ [(x+rightCarry t)%10]
+    rw [norm_snoc,List.cons_append]
+
+theorem paired_iff (t : Nat) (X M Y : List Nat) (ht : t%2=0) (hne : X ≠ []) :
+    Paired t X M Y ↔ Splice t X M ∧ Splice (t+1) M Y := by
+  refine ⟨paired_sound t X M Y ht,?_⟩
+  rintro ⟨h1,h2⟩
+  cases hr : X.reverse with
+  | nil => exact (hne (by simpa using congrArg List.reverse hr)).elim
+  | cons x R =>
+    have e : X=R.reverse++[x] := by simpa using congrArg List.reverse hr
+    rw [e] at h1 ⊢
+    exact paired_complete t _ M Y x ht h1 h2
+
+#print axioms paired_sound
+#print axioms paired_complete
+#print axioms paired_iff
+end T72Preimage

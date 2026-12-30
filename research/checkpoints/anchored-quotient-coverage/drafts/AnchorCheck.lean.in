@@ -1,0 +1,98 @@
+import BudgetCoverage
+import P196.FoldedDFAMonitor.FortyFourStateLowerBound.Fusion
+
+/-! Checking disjoint visits in a family of fibers by the original
+full-word collision test and original positive-word suppliers. -/
+namespace Fusion196.AnchoredBudget
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent107.FoldedDFA.Encoding
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196
+set_option autoImplicit false
+set_option Elab.async false
+variable {Q N : Nat}
+
+def nextBase (D : Base Q) (q : Fin Q) (x : Nat) : Fin Q :=
+  if hx : x < 19 then D.step q ⟨x,hx⟩ else q
+
+def pinTests (starts : List Word) : List P → List (List Trace) → Bool
+  | [], [] => true
+  | a :: as, row :: rows => testRow starts a as row && pinTests starts as rows
+  | _, _ => false
+
+abbrev Group := List P × List (List Trace)
+
+def groupOK (starts : List Word) (D : Base Q) (q : Fin Q) (g : Group) : Bool :=
+  (decide (0 < g.1.length) &&
+    g.1.all (fun xs => xs.all (fun x => decide (x < 19)) &&
+      decide (xs.foldl (nextBase D) D.root = q))) &&
+    pinTests starts g.1 g.2
+
+theorem projected_run {D : Base Q} {M : DFA N} {p : Fin N → Fin Q}
+    (hp : Projects D M p) (s : Fin N) (xs : P) (hv : Valid xs) :
+    p (M.run s xs) = xs.foldl (nextBase D) (p s) := by
+  induction xs generalizing s with
+  | nil => rfl
+  | cons x xs ih =>
+    have hx := hv x (by simp)
+    rw [DFA.run_cons,List.foldl_cons, ih _ (fun a h => hv a (List.mem_cons_of_mem x h))]
+    rw [hp.step s ⟨x,hx⟩]
+    simp only [nextBase, dif_pos hx]
+
+theorem pins_distinct (M : DFA N) (hc : Closed M) (hs : Safe M)
+    (starts : List Word) (ha : ∀ w ∈ starts, M.accepts w)
+    (ps : List P) (rs : List (List Trace)) (h : pinTests starts ps rs = true) :
+    (ps.map (M.run M.start)).Nodup := by
+  induction ps generalizing rs with
+  | nil => simp
+  | cons a as ih =>
+    cases rs with
+    | nil => simp [pinTests] at h
+    | cons r rs =>
+      simp only [pinTests, Bool.and_eq_true] at h
+      rw [List.map_cons,List.nodup_cons]
+      refine ⟨?_,ih rs h.2⟩
+      intro eq
+      obtain ⟨b,hb,eb⟩ := List.mem_map.mp eq
+      exact row_sound M hc hs starts ha a as r h.1 b hb eb.symm
+
+/-- The supplied starting words need only be forced under closure and
+the original seed. All later cuts use the original certified testRow. -/
+theorem groups_sound (D : Base Q) (groups : Fin Q → Group)
+    (starts : List Word)
+    (positive : ∀ {n} (M : DFA n), Closed M → M.accepts ⟨[7], some 18⟩ →
+      ∀ w ∈ starts, M.accepts w)
+    (root : (groups D.root).1 = [[]])
+    (tests : ∀ q, groupOK starts D q (groups q) = true) :
+    SoundPins D (fun q => (groups q).1) := by
+  intro n B raw rb p pass hp
+  simp only [checkBooleanCertificate196, Bool.and_eq_true, and_assoc] at pass
+  obtain ⟨hot,hs,hc,hseed⟩ := pass
+  have safe := safety_rows_sound B raw hs ((checkOneHot_iff B).mp hot)
+  have closed := horn_next_closed B.toDFA _ ((checkHorn_iff B.toDFA rb).mp hc)
+  have accepted := positive B.toDFA closed ((checkActual196Seed_iff B).mp hseed)
+  simp only [groupOK, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at tests
+  refine ⟨root,fun q => (tests q).1.1,fun q xs hx => ((tests q).1.2 xs hx).1,
+    fun q => pins_distinct B.toDFA closed safe starts accepted _ _ (tests q).2,?_⟩
+  intro q s hs
+  obtain ⟨xs,hx,rfl⟩ := List.mem_map.mp hs
+  have eq := (tests q).1.2 xs hx
+  rw [projected_run hp _ xs eq.1, hp.root]
+  exact eq.2
+
+private theorem sum_mono (f g : Fin Q → Nat) (h : ∀ q, f q ≤ g q)
+    (qs : List (Fin Q)) : (qs.map f).sum ≤ (qs.map g).sum := by
+  induction qs with
+  | nil => exact Nat.le_refl _
+  | cons q qs ih =>
+    simp only [List.map_cons,List.sum_cons]
+    exact Nat.add_le_add (h q) ih
+
+theorem projected_minimum (D : Base Q) (A : Pins Q) (hw : SoundPins D A)
+    (B : BooleanDFA N) (raw : Fin N → MonitorState → Bool)
+    (rb : State → Fin N → Fin N → Bool) (p : Fin N → Fin Q)
+    (pass : checkBooleanCertificate196 B raw rb = true)
+    (hp : Projects D B.toDFA p) : total (minima A) ≤ N := by
+  obtain ⟨T,_,ha,_,_⟩ := normalize _ p A hp (hw B raw rb p pass hp)
+  exact Nat.le_trans (sum_mono (minima A) T.cap ha.lower _) (Nat.le_of_eq T.exactSize)
+
+end Fusion196.AnchoredBudget

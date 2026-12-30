@@ -25,6 +25,7 @@ import tempfile
 import zipfile
 
 import lean_source
+import catalog_archived_lean
 import source_coverage
 from check_documentation_language import (
     EXCEPTION_MANIFEST, english_registry_document, validate_exceptions,
@@ -96,6 +97,7 @@ STATEMENT_AUDITS = (
     'reports/PaperProofRecentAudit.md', 'reports/PaperProofAutomatonAudit.md',
 )
 MAINTENANCE_EVIDENCE = {
+    'docs/audit/archived_lean_paths.json', 'docs/audit/n76-flat-completeness-independent-643.json',
     'docs/catalog/coverage_annotations.json', 'docs/consolidation.json',
     'docs/verification_evidence.json', 'docs/history/git_refs_2026-12-23.json',
     'docs/GITHUB_REFERENCE_AUDIT.json', 'docs/REFERENCE_DISPOSITIONS.json',
@@ -979,10 +981,9 @@ def inventory():
         for endpoint, module in entry.get('endpoint_modules', {}).items():
             if endpoint not in entry['endpoints'] or module not in entry['modules']:
                 raise ValueError(f'{name}: invalid endpoint-module assignment: {endpoint} -> {module}')
-    active = {p for p in paths if p.endswith('.lean')}
     registered = {module_path(m) for m in owners}
-    if active != registered:
-        raise ValueError(f'Lean registry mismatch: unregistered={sorted(active-registered)}, missing={sorted(registered-active)}')
+    archived = catalog_archived_lean.load(ROOT, paths)
+    active = catalog_archived_lean.partition(paths, registered, archived)
     def read_file(path):
         row = {'path': path, 'kind': kind(path), 'entry_type': 'generated', 'bytes': '',
                'sha256': '', 'registered_projects': '', 'imports': '',
@@ -1002,7 +1003,8 @@ def inventory():
                 text = raw.decode('utf-8')
             if path.endswith('.pdf') and row['entry_type'] == 'file': text = ''  # Accounted, not text-extracted.
             if path.endswith('.lean') and row['entry_type'] == 'file':
-                row['registered_projects'] = ';'.join(sorted(owners.get(path[5:-5].replace('/', '.'), [])))
+                if path in active:
+                    row['registered_projects'] = ';'.join(sorted(owners.get(path[5:-5].replace('/', '.'), [])))
                 row['imports'] = ';'.join(lean_source.imports(raw.decode('utf-8')))
         return row, text
     with ThreadPoolExecutor(max_workers=16) as pool:
@@ -1012,9 +1014,7 @@ def inventory():
             if text is not None: texts[row['path']] = text
             files.append(row)
     imports = [(row['path'], module) for row in files for module in row['imports'].split(';') if module]
-    missing_imports = [(path, module) for path, module in imports
-                       if (module == 'P196' or module.startswith('P196.')) and module_path(module) not in active]
-    if missing_imports: raise ValueError(f'Missing repository Lean imports: {missing_imports}')
+    catalog_archived_lean.check_imports(imports, active, archived, module_path)
     moves = source_coverage.document_moves(ROOT)
     former = {new: old for old, new in moves.items()}
     coverage = existing_coverage()
@@ -1101,7 +1101,8 @@ def inventory():
             source['status'] = 'source-cross-reference'
             source['canonical_source'] = aliases[source['path']]
     for row in files:
-        row['evidence_status'] = file_evidence_status(row['path'], row, source_paths, aliases)
+        row['evidence_status'] = (archived[row['path']][0] if row['path'] in archived else
+                                  file_evidence_status(row['path'], row, source_paths, aliases))
         row['context_documents'] = ';'.join(context_documents(row['path'], source_paths, contexts))
     project_rows = []
     for name, entry in sorted(projects.items()):
@@ -1136,6 +1137,7 @@ def inventory():
     current_duplicates = [row for row in duplicates if len(row['paths']) > 1]
     summary = {'schema': 3, 'source_files': len(paths)-len(GENERATED), 'generated_indexes': len(GENERATED),
                'all_accounted_files': len(paths), 'active_lean_modules': len(active),
+               'loose_archived_lean_files': len(archived),
                'registered_projects': len(projects), 'registered_draft_projects': sum(bool(p.get('draft')) for p in projects.values()),
                'endpoint_registrations_including_shared': sum(len(p['endpoints']) for p in projects.values()),
                'unique_endpoint_names': len({e for p in projects.values() for e in p['endpoints']}),
@@ -1158,7 +1160,8 @@ def inventory():
                'archive_file_members': sum(a['entry_type'] == 'file' for a in archives),
                'archive_member_type_counts': dict(sorted(collections.Counter(a['entry_type'] for a in archives).items())),
                'archive_lean_members': sum(a['kind'] == 'lean-source' for a in archives),
-               'repository_import_edges_checked': sum(m.startswith('P196.') or m == 'P196' for _, m in imports),
+               'repository_import_edges_checked': sum((m.startswith('P196.') or m == 'P196') and p in active for p, m in imports),
+               'archival_import_edges_checked_against_pins': sum((m.startswith('P196.') or m == 'P196') and p in archived for p, m in imports),
                'external_import_modules': sorted({m for _, m in imports if not m.startswith('P196.') and m != 'P196'}),
                'coverage_metadata': coverage_metadata,
                'exact_duplicate_groups': len(duplicates),
@@ -1296,7 +1299,7 @@ def render_file_indexes(outputs, header, summary, archives, duplicates):
              '## By material type\n', '| Material | Files |\n| --- | ---: |']
     lines += [f'| {k} | {v:,} |' for k, v in summary['file_kind_counts'].items()]
     lines += ['\n## Evidence and provenance\n',
-              'Evidence roles distinguish registered Lean inputs, scoped source assessments, unresolved artifact ownership, historical archives, generated navigation and explicit maintenance receipts. A nearby README is context, not a proof certificate. Source records use the exact file-byte SHA-256 even when a PDF has not been text-extracted.\n',
+              'Evidence roles distinguish registered Lean inputs, independently checked historical source snapshots, original historical audit inputs, scoped source assessments, unresolved artifact ownership, historical archives, generated navigation and explicit maintenance receipts. A nearby README is context, not a proof certificate. Source records use the exact file-byte SHA-256 even when a PDF has not been text-extracted.\n',
               f'The nongenerated source-tree fingerprint is {summary["source_tree_fingerprint"]}. Its precise sorting and separator convention is recorded in summary.json; generated outputs alone are excluded to avoid a self-referential digest.\n',
               '\n## Directory responsibilities\n',
               '| Directory | Responsibility |\n| --- | --- |\n| `lean/P196/` | Active formalizations, shared foundations and explicitly marked drafts. |\n| `lean/registry.json`, `lean/registry.d/` | Exact endpoint contracts, used to generate the result index. |\n| `results/` | Short result notes with scope and evidence labels. |\n| `reports/` | Paper proofs, longer arguments, audits and research reports. |\n| `calculation/` | Reproduction code, compact results, data and frozen releases. |\n| `sprint/` | Preserved sprint research with its original relative paths. |\n| `docs/` | Navigation, current checkpoint, inventories and historical coordination. |\n| `tools/` | Lean verification and repository consistency checks. |\n',
@@ -1310,7 +1313,7 @@ def render_file_indexes(outputs, header, summary, archives, duplicates):
     for row in archives: by_archive[row['archive']].append(row)
     lines = [header, '# Frozen archive contents\n',
              f'The repository contains **{len(by_archive)} compressed files** with **{len(archives):,} entries**, of which **{summary["archive_file_members"]:,} are regular file members**, including **{summary["archive_lean_members"]:,} Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.\n',
-             '**Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.\n',
+             '**Verification boundary:** frozen historical releases and exactly classified loose historical Lean inputs are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.\n',
              'Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](../ARCHIVE.md).\n',
              '| Archive | Entries | Lean members | Regular-file bytes |\n| --- | ---: | ---: | ---: |']
     for path, entries in sorted(by_archive.items()):

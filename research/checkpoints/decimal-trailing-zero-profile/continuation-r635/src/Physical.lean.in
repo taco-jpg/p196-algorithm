@@ -1,0 +1,163 @@
+import Trailing
+
+/-! Physical zero-profile invariant and the terminal-width cases on the literal orbit. -/
+namespace DecimalZeroProfile
+
+open DecimalDigits FoldedDecimal Lychrel196 NormalizationBridge
+
+/-- The previous step, both full canonical representations, and the exact new pair row. -/
+structure Physical (x y L k : Nat) (d e : Nat → Nat) : Prop where
+  old : Canonical x d L
+  now : Canonical y e (L+1)
+  update : y = step x
+  digits : e = extended (columnSum d L) L
+  frame : Profile L k (columnSum d L) (columnSum e (L+1)) (carry (columnSum d L) (L-1))
+
+theorem physical_step {x L k : Nat} {d : Nat → Nat} (hd : Canonical x d L)
+    (hk : 2 ≤ k) (hz : ExactZeros (step x) k) :
+    Physical x (step x) L k d (extended (columnSum d L) L) := by
+  have hp := force (canonical_admissible x d L hd) hk ((exact_iff hd hk).mp hz)
+  refine ⟨hd,canonical_next_overflow x d L hd hp.growth,rfl,rfl,?_⟩
+  have h : nextColumns (columnSum d L) L =
+      columnSum (extended (columnSum d L) L) (L+1) := by
+    funext i
+    simp [nextColumns,hp.growth]
+  rwa [h] at hp
+
+/-- Actual first-hit pruning on the second step, with leading digit and width certified. -/
+theorem physical_hit_iff {x y L k : Nat} {d e : Nat → Nat} (hk : 2 ≤ k)
+    (ph : Physical x y L k d e) :
+    Palindrome (step y) ↔ 10 ≤ columnSum d L k ∧
+      ∀ i, k < i → 2*i ≤ L → columnSum e (L+1) i ≤ 9 := by
+  rw [clipped_iff ph.now hk ph.frame]
+  have hc := ph.frame.cut
+  have h : carry (columnSum d L) (L-1) = 1 ↔ 10 ≤ columnSum d L k := by omega
+  rw [h]
+
+/-- Whenever the two zero strips cover the parent, there is no partial
+overlap. The parent width is even and the child is exactly 11 times a power of ten. -/
+theorem complete_overlap {x y L k : Nat} {d e : Nat → Nat} (hk : 2 ≤ k)
+    (ph : Physical x y L k d e) (hw : L ≤ 2*k) :
+    L = k+1 ∧ L % 2 = 0 ∧ y = 11 * 10^k ∧ Palindrome (step y) := by
+  have sp := ph.frame.spacing
+  have he : L = k+1 := by omega
+  have ha := canonical_admissible x d L ph.old
+  have hf := ph.frame.source
+  have h0 := hf.2.1
+  have hs := ha.2.2.2.1 0 ha.1
+  rw [show L-1-0 = k by omega] at hs
+  have hq : columnSum d L k = 10 := hs.symm.trans h0
+  have hpal : Palindrome (step y) :=
+    (physical_hit_iff hk ph).mpr ⟨by omega,fun i hi hi' => by omega⟩
+  have heven : L % 2 = 0 := by
+    by_cases ev : L % 2 = 0
+    · exact ev
+    have hc := ha.2.2.2.2 (L/2) (by omega) (by omega)
+    have hn := hf.2.2.1 (L/2) (by omega) (by omega)
+    omega
+  refine ⟨he,heven,?_,hpal⟩
+  have hcut := ph.frame.cut
+  have hb : carry (columnSum d L) (L-1) = 1 := by omega
+  have htop : e L = 1 := by
+    rw [ph.digits]
+    simp [extended,ph.frame.growth]
+  have hnext : e k = 1 := by
+    have hh := ph.frame.boundary
+    have hv : e k = extended (columnSum d L) L k := by rw [ph.digits]
+    rw [hv]
+    have hl := ph.frame.low k (by omega) (by omega)
+    simp [extended,show k < L by omega,output,hq,hl]
+  have hz : ExactZeros y k := by
+    rw [ph.update]
+    exact (exact_iff ph.old hk).mpr hf
+  have hl := ((suffix_iff ph.now k).mp hz.1).2
+  have hv : value e k = 0 := by
+    suffices h : ∀ m, m ≤ k → value e m = 0 from h k (by omega)
+    intro m
+    induction m with
+    | zero => intro _; rfl
+    | succ m ih =>
+      intro hm
+      simp [value,hl m (by omega),ih (by omega)]
+  rw [← ph.now.2.2.2, value, htop, he, value, hv, hnext, Nat.pow_succ]
+  omega
+
+/-- The exact cut is the only undecided entry when the old width is odd
+and the first non-nine is its center. -/
+theorem central_cut {x y L k : Nat} {d e : Nat → Nat} (hk : 2 ≤ k)
+    (ph : Physical x y L k d e) (hw : L = 2*k+1) :
+    Palindrome (step y) ↔ 10 ≤ columnSum d L k := by
+  rw [physical_hit_iff hk ph]
+  exact ⟨fun h => h.1,fun h => ⟨h,fun i hi hi' => by omega⟩⟩
+
+/-- For a central pair the only remaining child coefficient is twice
+the low digit of the second member of that pair. -/
+theorem paired_cut {x y L k : Nat} {d e : Nat → Nat} (hk : 2 ≤ k)
+    (ph : Physical x y L k d e) (hw : L = 2*k+2) :
+    Palindrome (step y) ↔ 10 ≤ columnSum d L k ∧ columnSum d L k ≤ 13 := by
+  rw [physical_hit_iff hk ph]
+  let q := columnSum d L
+  have hc : 10 ≤ q k → columnSum e (L+1) (k+1) + 18 = 2*q k := by
+    intro h
+    have hb : q k ≤ 18 := ph.frame.bounded
+    have hs : q k = q (L-1-k) := columnSum_symmetric d L k (by omega)
+    rw [show L-1-k = k+1 by omega] at hs
+    have hl : carry q k = 1 := ph.frame.low k (by omega) (by omega)
+    have heq : carry q (k+1) = 1 := by rw [carry,hl]; omega
+    have hd : e (k+1) = (q (k+1) + carry q (k+1)) % 10 := by
+      rw [ph.digits]
+      simp [extended,show k+1 < L by omega,output,q]
+    simp only [columnSum,reflected,show L+1-1-(k+1) = k+1 by omega]
+    omega
+  constructor
+  · rintro ⟨h,hh⟩
+    have ht := hc h
+    have he := hh (k+1) (by omega) (by omega)
+    exact ⟨h,by change q k ≤ 13; omega⟩
+  · rintro ⟨h,hh⟩
+    have ht := hc h
+    change q k ≤ 13 at hh
+    refine ⟨h,?_⟩
+    intro i hi hi'
+    rw [show i = k+1 by omega]
+    omega
+
+/-- Every actual occurrence is joined to its own previous numeral.
+No representation of an unrelated admissible word is substituted. -/
+def Invariant (t : Nat) : Prop :=
+  ∃ e W, Canonical (orbit 196 t) e W ∧
+    ∀ k, 2 ≤ k → ExactZeros (orbit 196 t) k →
+      ∃ L d, 0 < t ∧ W = L+1 ∧ Physical (orbit 196 (t-1)) (orbit 196 t) L k d e
+
+theorem initial : Invariant 0 := by
+  obtain ⟨e,W,he⟩ := canonical_exists 196 (by decide)
+  refine ⟨e,W,he,?_⟩
+  intro k hk hz
+  have hh : 10 ^ 2 ∣ 196 := Nat.dvd_trans (Nat.pow_dvd_pow 10 hk) hz.1
+  exact False.elim ((by decide : ¬ 10 ^ 2 ∣ 196) hh)
+
+theorem advance (t : Nat) (h : Invariant t) : Invariant (t+1) := by
+  obtain ⟨d,L,hd,_⟩ := h
+  rcases actual_overflow_cases d L hd.2.1 with hc | hc
+  · refine ⟨output (columnSum d L),L,canonical_next_no_overflow _ _ _ hd hc,?_⟩
+    intro k hk hz
+    have hg := (physical_step hd hk hz).frame.growth
+    omega
+  · refine ⟨extended (columnSum d L) L,L+1,canonical_next_overflow _ _ _ hd hc,?_⟩
+    intro k hk hz
+    exact ⟨L,d,by omega,rfl,physical_step hd hk hz⟩
+
+theorem actual196 (t : Nat) : Invariant t := by
+  induction t with
+  | zero => exact initial
+  | succ t ih => exact advance t ih
+
+theorem actual196_hit_iff (t k : Nat) (hk : 2 ≤ k) (hz : ExactZeros (orbit 196 t) k) :
+    ∃ L d e, 0 < t ∧ Physical (orbit 196 (t-1)) (orbit 196 t) L k d e ∧
+      (Palindrome (orbit 196 (t+1)) ↔ 10 ≤ columnSum d L k ∧
+        ∀ i, k < i → 2*i ≤ L → columnSum e (L+1) i ≤ 9) := by
+  obtain ⟨e,W,_,h⟩ := actual196 t
+  obtain ⟨L,d,ht,_,ph⟩ := h k hk hz
+  exact ⟨L,d,e,ht,ph,physical_hit_iff hk ph⟩
+
+end DecimalZeroProfile
