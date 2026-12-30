@@ -1,0 +1,1419 @@
+{
+  "schema": "p196.rec0.compact-five-original-flags.boundary-author.v1",
+  "status": "FROZEN_SOURCE_AND_AUDIT_ONLY_NATIVE_UNENTERED",
+  "repository": "taco-jpg/p196-algorithm",
+  "module": "CompactFiveFlagBoundary",
+  "namespace": "Rec0Rotation.CompactFiveFlagBoundary",
+  "selected_source": {
+    "git_blob": "8a624f9cf4467e97096d39e51940b94d5e00d77d",
+    "bytes": 15177,
+    "sha256": "4ea2210c509bc2123f48921c8aaa57dcfbf74a7299c8b8c04b9330971acb4dc0"
+  },
+  "selected_full_type_audit": {
+    "git_blob": "fa8f345fdfb42d21e68cca207da0890eaa00cc03",
+    "bytes": 827,
+    "sha256": "05e2bf32820aefdeba72f29967d06d38f73b82d89fc76bf8975eb4cae88eeb09"
+  },
+  "complete_source": "import CompactCheck\n\n/-! Source-only boundary consequence of the first five ORIGINAL zero-cut\ncompatibility flags. The five displayed values are temporal heads, not a\nfive-cell spatial prefix. No return certificate or positive seed is claimed. -/\nnamespace Rec0Rotation.CompactFiveFlagBoundary\nopen Agent120.Neutral LatticeBand P8UniversalPump\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 1000000\n\nprivate abbrev inlet (P : List Nat) (c i : Nat) : Nat :=\n  entering c P i\n\nprivate theorem inlet_zero (P : List Nat) (c : Nat) :\n    inlet P c 0 = c := rfl\n\nprivate theorem inlet_end (P : List Nat) (c : Nat) :\n    inlet P c P.length = (norm 10 P c).2 := by\n  simp only [inlet, entering, List.take_length]\n\nprivate theorem inlet_succ (P : List Nat) (c i : Nat)\n    (hi : i < P.length) :\n    inlet P c (i+1) = (gv P i + inlet P c i) / 10 := by\n  simpa only [inlet, digitAt, gv] using\n    (cell_carry (X := P) c (p := i) hi).1.symm\n\nprivate theorem norm_value (P : List Nat) (c i : Nat)\n    (hi : i < P.length) :\n    gv (norm 10 P c).1 i = (gv P i + inlet P c i) % 10 := by\n  simpa only [inlet, digitAt, gv] using\n    (cell_carry (X := P) c (p := i) hi).2.symm\n\nprivate theorem inlet_bound (P : List Nat) (c i : Nat)\n    (hP : ∀ v ∈ P, v ≤ 18) (hc : c ≤ 1) :\n    inlet P c i ≤ 1 := by\n  exact norm_carry_le_one 10 (by decide) (P.take i) c\n    (fun v hv => hP v (List.mem_of_mem_take hv)) hc\n\nprivate theorem value_bound (P : List Nat) (i : Nat)\n    (hP : ∀ v ∈ P, v ≤ 18) : gv P i ≤ 18 := by\n  simpa only [digitAt, gv] using digitAt_bound (X := P) hP i\n\nprivate theorem mirror_value (P : List Nat) (hs : P.reverse = P)\n    (i : Nat) (hi : i < P.length) :\n    gv P (P.length-1-i) = gv P i := by\n  calc\n    gv P (P.length-1-i) = gv P.reverse i := (gv_reverse P i hi).symm\n    _ = gv P i := congrArg (fun Q => gv Q i) hs\n\nprivate theorem head_value (D : List Nat) (a : Nat)\n    (h : D.head? = some a) : gv D 0 = a := by\n  have hh : D[0]? = some a := by\n    cases D <;> simpa using h\n  simpa only [gv] using congrArg (fun o : Option Nat => o.getD 0) hh\n\nprivate theorem tail_length (D : List Nat) :\n    D.tail.length = D.length-1 := by\n  cases D <;> rfl\n\nprivate theorem tail_value (D : List Nat) (i : Nat) :\n    gv D.tail i = gv D (1+i) := by\n  rw [show D.tail = D.drop 1 by cases D <;> rfl]\n  simp only [gv, List.getElem?_drop]\n\nprivate theorem paired_head (D : List Nat) (hD : 0 < D.length) :\n    gv (pairs D) 0 = gv D 0 + gv D (D.length-1) := by\n  simpa only [digitAt, gv, Nat.sub_zero] using\n    (digitAt_pairs (Z := D) (p := 0) hD)\n\nprivate theorem paired_tail_head (D : List Nat) (hD : 2 ≤ D.length) :\n    gv (pairs D.tail) 0 = gv D 1 + gv D (D.length-1) := by\n  have ht : 0 < D.tail.length := by rw [tail_length]; omega\n  have hi : 1 + (D.length-1-1) = D.length-1 := by omega\n  rw [paired_head D.tail ht]\n  simp only [tail_value, tail_length, Nat.add_zero, hi]\n\nprivate theorem paired_append_head (D : List Nat) (d : Nat)\n    (hD : 0 < D.length) :\n    gv (pairs (D ++ [d])) 0 = gv D 0 + d := by\n  have hp := paired_head (D ++ [d]) (by simp)\n  have he : (D ++ [d]).length-1 = D.length := by simp\n  rw [gv_append_left D [d] 0 hD, he,\n    gv_append_right D [d] D.length (Nat.le_refl _)] at hp\n  simpa only [Nat.sub_self, gv] using hp\n\nprivate theorem digits_tail (D : List Nat)\n    (hD : ∀ d ∈ D, d < 10) : ∀ d ∈ D.tail, d < 10 := by\n  cases D with\n  | nil => simp\n  | cons a T =>\n    intro d hd\n    exact hD d (List.mem_cons_of_mem a hd)\n\nprivate theorem outgoing_at_head (P : List Nat) (c : Nat)\n    (hs : P.reverse = P) (hl : 0 < P.length) :\n    (norm 10 P c).2 =\n      (gv P 0 + inlet P c (P.length-1)) / 10 := by\n  have h := inlet_succ P c (P.length-1) (by omega)\n  have he : P.length-1+1 = P.length := by omega\n  have hm : gv P (P.length-1) = gv P 0 := by\n    simpa only [Nat.sub_zero] using mirror_value P hs 0 hl\n  simpa only [he, inlet_end, hm] using h\n\nprivate theorem normalized_pair_head (P : List Nat) (c : Nat)\n    (hs : P.reverse = P) (hl : 0 < P.length) :\n    gv (pairs (norm 10 P c).1) 0 =\n      (gv P 0+c)%10 + (gv P 0+inlet P c (P.length-1))%10 := by\n  have hd : 0 < (norm 10 P c).1.length := by rw [norm_length]; exact hl\n  have hm : gv P (P.length-1) = gv P 0 := by\n    simpa only [Nat.sub_zero] using mirror_value P hs 0 hl\n  rw [paired_head _ hd, norm_length, norm_value P c 0 hl,\n    norm_value P c (P.length-1) (by omega), inlet_zero, hm]\n\nprivate theorem normalized_tail_head (P : List Nat) (c : Nat)\n    (hl : 2 ≤ P.length) :\n    gv (pairs (norm 10 P c).1.tail) 0 =\n      (gv P 1+inlet P c 1)%10 +\n        (gv P (P.length-1)+inlet P c (P.length-1))%10 := by\n  have hd : 2 ≤ (norm 10 P c).1.length := by rw [norm_length]; exact hl\n  rw [paired_tail_head _ hd, norm_length, norm_value P c 1 (by omega),\n    norm_value P c (P.length-1) (by omega)]\n\nprivate theorem normalized_append_head (P : List Nat) (c d : Nat)\n    (hl : 0 < P.length) :\n    gv (pairs ((norm 10 P c).1 ++ [d])) 0 = (gv P 0+c)%10+d := by\n  have hd : 0 < (norm 10 P c).1.length := by rw [norm_length]; exact hl\n  rw [paired_append_head _ d hd, norm_value P c 0 hl, inlet_zero]\n\nprivate theorem boundary_scalar (a beta X z1 Z Y z3 W : Nat)\n    (ha : a ≤ 18) (hb : beta ≤ 1) (h1 : z1 ≤ 1) (h3 : z3 ≤ 1)\n    (hX : X = (a+1)%10+7+(a+beta)/10)\n    (hZ : Z = (X+1)%10+(X+z1)%10)\n    (ho1 : (X+z1)/10 = 1) (hZb : Z ≤ 9)\n    (hY : Y = Z+6)\n    (hW : W = (Y+1)%10+(Y+z3)%10)\n    (ho3 : (Y+z3)/10 = 1) (hWb : W ≤ 9) (hWm : W%10 = 0) :\n    (a = 3 ∨ a = 12) ∧ X = 11 ∧ Z = 3 ∧ Y = 9 ∧ W = 0 ∧\n      z1 = 0 ∧ z3 = 1 := by\n  have hq : (a+beta)/10 ≤ 1 := by omega\n  have hXb : 7 ≤ X ∧ X ≤ 17 := by omega\n  have hYb : 6 ≤ Y ∧ Y ≤ 15 := by omega\n  have hW0 : W = 0 := by omega\n  have hY9 : Y = 9 := by omega\n  have hz3 : z3 = 1 := by omega\n  have hZ3 : Z = 3 := by omega\n  have hX11 : X = 11 := by omega\n  have hz1 : z1 = 0 := by omega\n  have ha' : a = 3 ∨ a = 12 := by omega\n  exact ⟨ha', hX11, hZ3, hY9, hW0, hz1, hz3⟩\n\nprivate theorem boundary_from_steps (C0 C1 C2 C3 C4 : List Nat)\n    (hs0 : C0.reverse = C0) (hb0 : ∀ v ∈ C0, v ≤ 18)\n    (hl0 : 4 ≤ C0.length)\n    (s0 : C1 = pairs (norm 10 C0 1).1.tail)\n    (s1 : C2 = pairs (norm 10 C1 1).1)\n    (s2 : C3 = pairs ((norm 10 C2 0).1 ++ [6]))\n    (s3 : C4 = pairs (norm 10 C3 1).1)\n    (o0 : (norm 10 C0 1).2 = 1)\n    (d0 : (norm 10 C0 1).1.head? = some 8)\n    (o1 : (norm 10 C1 1).2 = 1)\n    (o2 : (norm 10 C2 0).2 = 0)\n    (o3 : (norm 10 C3 1).2 = 1)\n    (o4 : (norm 10 C4 0).2 = 0)\n    (d4 : (norm 10 C4 0).1.head? = some 0) :\n    [gv C0 0, gv C1 0, gv C2 0, gv C3 0, gv C4 0] = [17,11,3,9,0] ∧\n      (gv C0 1 = 3 ∨ gv C0 1 = 12) ∧\n      inlet C1 1 (C1.length-1) = 0 ∧ inlet C3 1 (C3.length-1) = 1 := by\n  have l1 : C1.length = C0.length-1 := by\n    rw [s0, length_pairs, tail_length, norm_length]\n  have l2 : C2.length = C1.length := by rw [s1, length_pairs, norm_length]\n  have l3 : C3.length = C2.length+1 := by\n    simpa only [length_pairs, List.length_append, norm_length,\n      List.length_singleton] using congrArg List.length s2\n  have l4 : C4.length = C3.length := by rw [s3, length_pairs, norm_length]\n  have hs1 : C1.reverse = C1 := by rw [s0]; exact pairs_reverse _\n  have hs2 : C2.reverse = C2 := by rw [s1]; exact pairs_reverse _\n  have hs3 : C3.reverse = C3 := by rw [s2]; exact pairs_reverse _\n  have hs4 : C4.reverse = C4 := by rw [s3]; exact pairs_reverse _\n  have hb1 : ∀ v ∈ C1, v ≤ 18 := by\n    rw [s0]\n    exact MovingWall.NineWire.pairs_bound _\n      (digits_tail _ (norm_digit_lt 10 (by decide) C0 1))\n  have hb3 : ∀ v ∈ C3, v ≤ 18 := by\n    rw [s2]\n    apply MovingWall.NineWire.pairs_bound\n    intro v hv\n    rcases List.mem_append.mp hv with hv | hv\n    · exact norm_digit_lt 10 (by decide) C2 0 v hv\n    · have he : v = 6 := by simpa only [List.mem_singleton] using hv\n      omega\n  have hh0 : gv C0 0 ≤ 18 := value_bound C0 0 hb0\n  have hz0 : inlet C0 1 (C0.length-1) ≤ 1 :=\n    inlet_bound C0 1 _ hb0 (by decide)\n  have hout0 := outgoing_at_head C0 1 hs0 (by omega)\n  have hhead0 := head_value (norm 10 C0 1).1 8 d0\n  rw [norm_value C0 1 0 (by omega), inlet_zero] at hhead0\n  have h17 : gv C0 0 = 17 := by omega\n  have hi1 : inlet C0 1 1 = 1 := by\n    have h := inlet_succ C0 1 0 (by omega)\n    simpa only [inlet_zero, h17, show (17+1)/10 = 1 by decide] using h\n  have hm0 : gv C0 (C0.length-1) = gv C0 0 := by\n    simpa only [Nat.sub_zero] using mirror_value C0 hs0 0 (by omega)\n  have hm1 : gv C0 (C0.length-2) = gv C0 1 := by\n    have h := mirror_value C0 hs0 1 (by omega)\n    have he : C0.length-1-1 = C0.length-2 := by omega\n    simpa only [he] using h\n  have hlast : inlet C0 1 (C0.length-1) =\n      (gv C0 1 + inlet C0 1 (C0.length-2))/10 := by\n    have h := inlet_succ C0 1 (C0.length-2) (by omega)\n    have he : C0.length-2+1 = C0.length-1 := by omega\n    simpa only [he, hm1] using h\n  have hX : gv C1 0 =\n      (gv C0 1+1)%10+7+(gv C0 1+inlet C0 1 (C0.length-2))/10 := by\n    have h := normalized_tail_head C0 1 (by omega)\n    rw [hi1, hm0, h17] at h\n    have hr : (17+inlet C0 1 (C0.length-1))%10 =\n        7+inlet C0 1 (C0.length-1) := by omega\n    rw [hr, hlast] at h\n    rw [s0]\n    omega\n  have hZ : gv C2 0 =\n      (gv C1 0+1)%10+(gv C1 0+inlet C1 1 (C1.length-1))%10 := by\n    rw [s1]\n    exact normalized_pair_head C1 1 hs1 (by omega)\n  have ho1 : (gv C1 0+inlet C1 1 (C1.length-1))/10 = 1 :=\n    (outgoing_at_head C1 1 hs1 (by omega)).symm.trans o1\n  have hZb : gv C2 0 ≤ 9 := by\n    have h := outgoing_at_head C2 0 hs2 (by omega)\n    omega\n  have hY : gv C3 0 = gv C2 0+6 := by\n    have h := normalized_append_head C2 0 6 (by omega)\n    have hm : gv C2 0%10 = gv C2 0 := Nat.mod_eq_of_lt (by omega)\n    rw [s2]\n    simpa only [Nat.add_zero, hm] using h\n  have hW : gv C4 0 =\n      (gv C3 0+1)%10+(gv C3 0+inlet C3 1 (C3.length-1))%10 := by\n    rw [s3]\n    exact normalized_pair_head C3 1 hs3 (by omega)\n  have ho3 : (gv C3 0+inlet C3 1 (C3.length-1))/10 = 1 :=\n    (outgoing_at_head C3 1 hs3 (by omega)).symm.trans o3\n  have hWb : gv C4 0 ≤ 9 := by\n    have h := outgoing_at_head C4 0 hs4 (by omega)\n    omega\n  have hWm : gv C4 0%10 = 0 := by\n    have h := head_value (norm 10 C4 0).1 0 d4\n    rw [norm_value C4 0 0 (by omega), inlet_zero, Nat.add_zero] at h\n    exact h\n  obtain ⟨ha,hX11,hZ3,hY9,hW0,hz1,hz3⟩ :=\n    boundary_scalar (gv C0 1) (inlet C0 1 (C0.length-2))\n      (gv C1 0) (inlet C1 1 (C1.length-1)) (gv C2 0)\n      (gv C3 0) (inlet C3 1 (C3.length-1)) (gv C4 0)\n      (value_bound C0 1 hb0)\n      (inlet_bound C0 1 _ hb0 (by decide))\n      (inlet_bound C1 1 _ hb1 (by decide))\n      (inlet_bound C3 1 _ hb3 (by decide))\n      hX hZ ho1 hZb hY hW ho3 hWb hWm\n  refine ⟨?_, ha, hz1, hz3⟩\n  simp only [h17, hX11, hZ3, hY9, hW0]\n\nprivate theorem first_port_zero :\n    donorPort 0 0 = ({lo := 1, hi := 1, delay := 8} : W20Spatial.Port) := by\n  decide +kernel\n\nprivate theorem first_port_one :\n    donorPort 0 1 = ({lo := 1, hi := 1, delay := 0} : W20Spatial.Port) := by\n  decide +kernel\n\nprivate theorem first_port_two :\n    donorPort 0 2 = ({lo := 0, hi := 0, delay := 6} : W20Spatial.Port) := by\n  decide +kernel\n\nprivate theorem first_port_three :\n    donorPort 0 3 = ({lo := 1, hi := 1, delay := 0} : W20Spatial.Port) := by\n  decide +kernel\n\nprivate theorem first_port_four :\n    donorPort 0 4 = ({lo := 0, hi := 0, delay := 0} : W20Spatial.Port) := by\n  decide +kernel\n\nprivate theorem original_next (C : List Nat) (t : Nat) :\n    (compactRun 0 C (t+1)).1 =\n      compactStep t (donorPort 0 t) (compactRun 0 C t).1 := rfl\n\nprivate theorem original_flag (C : List Nat)\n    (hf : (compactRun 0 C 5).2 = true) (t : Nat) (ht : t < 5) :\n    compactOK t (donorPort 0 t) (compactRun 0 C t).1 = true := by\n  apply (compactOK_iff 0 t _).mpr\n  simpa only [compactRun_fst] using (compactRun_snd 0 C 5).mp hf t ht\n\n/-- The first five original zero-cut flags force a temporal head trace,\nthe initial second coefficient, and the actual pre-final carries at times1/3.\nThere is no fixed-return hypothesis or conclusion. -/\ntheorem compact_zero_five_flags_force_boundary\n    (C : List Nat) (hs : C.reverse = C) (hb : ∀ a ∈ C, a ≤ 18)\n    (hl : 4 ≤ C.length) (hf : (compactRun 0 C 5).2 = true) :\n    [gv C 0, gv (compactRun 0 C 1).1 0, gv (compactRun 0 C 2).1 0,\n      gv (compactRun 0 C 3).1 0, gv (compactRun 0 C 4).1 0] = [17,11,3,9,0] ∧\n      (gv C 1 = 3 ∨ gv C 1 = 12) ∧\n      (norm 10 ((compactRun 0 C 1).1.take\n        ((compactRun 0 C 1).1.length-1)) 1).2 = 0 ∧\n      (norm 10 ((compactRun 0 C 3).1.take\n        ((compactRun 0 C 3).1.length-1)) 1).2 = 1 := by\n  generalize hC1 : (compactRun 0 C 1).1 = C1\n  generalize hC2 : (compactRun 0 C 2).1 = C2\n  generalize hC3 : (compactRun 0 C 3).1 = C3\n  generalize hC4 : (compactRun 0 C 4).1 = C4\n  have s0 : C1 = pairs (norm 10 C 1).1.tail := by\n    have h := original_next C 0\n    rw [hC1] at h\n    simpa only [compactRun, compactStep, first_port_zero,\n      show 0%4 = 0 by decide, if_true] using h\n  have s1 : C2 = pairs (norm 10 C1 1).1 := by\n    have h := original_next C 1\n    rw [hC2, hC1] at h\n    simpa only [compactStep, first_port_one,\n      show 1%4 ≠ 0 by decide, show 1%2 ≠ 0 by decide, if_false] using h\n  have s2 : C3 = pairs ((norm 10 C2 0).1 ++ [6]) := by\n    have h := original_next C 2\n    rw [hC3, hC2] at h\n    simpa only [compactStep, first_port_two,\n      show 2%4 ≠ 0 by decide, show 2%2 = 0 by decide, if_false, if_true] using h\n  have s3 : C4 = pairs (norm 10 C3 1).1 := by\n    have h := original_next C 3\n    rw [hC4, hC3] at h\n    simpa only [compactStep, first_port_three,\n      show 3%4 ≠ 0 by decide, show 3%2 ≠ 0 by decide, if_false] using h\n  have f0 : (norm 10 C 1).2 = 1 ∧ (norm 10 C 1).1.head? = some 8 := by\n    have h := original_flag C hf 0 (by decide)\n    simpa only [compactRun, first_port_zero, compactOK,\n      show 0%4 = 0 by decide, if_true, Bool.and_eq_true, decide_eq_true_eq] using h\n  have f1 : (norm 10 C1 1).2 = 1 := by\n    have h := original_flag C hf 1 (by decide)\n    rw [hC1] at h\n    simpa only [first_port_one, compactOK, show 1%4 ≠ 0 by decide,\n      if_false, Bool.and_true, decide_eq_true_eq] using h\n  have f2 : (norm 10 C2 0).2 = 0 := by\n    have h := original_flag C hf 2 (by decide)\n    rw [hC2] at h\n    simpa only [first_port_two, compactOK, show 2%4 ≠ 0 by decide,\n      if_false, Bool.and_true, decide_eq_true_eq] using h\n  have f3 : (norm 10 C3 1).2 = 1 := by\n    have h := original_flag C hf 3 (by decide)\n    rw [hC3] at h\n    simpa only [first_port_three, compactOK, show 3%4 ≠ 0 by decide,\n      if_false, Bool.and_true, decide_eq_true_eq] using h\n  have f4 : (norm 10 C4 0).2 = 0 ∧ (norm 10 C4 0).1.head? = some 0 := by\n    have h := original_flag C hf 4 (by decide)\n    rw [hC4] at h\n    simpa only [first_port_four, compactOK, show 4%4 = 0 by decide,\n      if_true, Bool.and_eq_true, decide_eq_true_eq] using h\n  have h := boundary_from_steps C C1 C2 C3 C4 hs hb hl\n    s0 s1 s2 s3 f0.1 f0.2 f1 f2 f3 f4.1 f4.2\n  simpa only [inlet, entering] using h\n\n#print axioms compact_zero_five_flags_force_boundary\nend Rec0Rotation.CompactFiveFlagBoundary\n",
+  "complete_audit": "import CompactFiveFlagBoundary\n\nopen Rec0Rotation Agent120.Neutral LatticeBand P8UniversalPump\n\nset_option autoImplicit false\n\nexample\n    (C : List Nat) (hs : C.reverse = C) (hb : ∀ a ∈ C, a ≤ 18)\n    (hl : 4 ≤ C.length) (hf : (compactRun 0 C 5).2 = true) :\n    [gv C 0, gv (compactRun 0 C 1).1 0, gv (compactRun 0 C 2).1 0,\n      gv (compactRun 0 C 3).1 0, gv (compactRun 0 C 4).1 0] = [17,11,3,9,0] ∧\n      (gv C 1 = 3 ∨ gv C 1 = 12) ∧\n      (norm 10 ((compactRun 0 C 1).1.take\n        ((compactRun 0 C 1).1.length-1)) 1).2 = 0 ∧\n      (norm 10 ((compactRun 0 C 3).1.take\n        ((compactRun 0 C 3).1.length-1)) 1).2 = 1 :=\n  Rec0Rotation.CompactFiveFlagBoundary.compact_zero_five_flags_force_boundary C hs hb hl hf\n\n#print axioms Rec0Rotation.CompactFiveFlagBoundary.compact_zero_five_flags_force_boundary\n",
+  "public_header": "theorem compact_zero_five_flags_force_boundary\n    (C : List Nat) (hs : C.reverse = C) (hb : ∀ a ∈ C, a ≤ 18)\n    (hl : 4 ≤ C.length) (hf : (compactRun 0 C 5).2 = true) :\n    [gv C 0, gv (compactRun 0 C 1).1 0, gv (compactRun 0 C 2).1 0,\n      gv (compactRun 0 C 3).1 0, gv (compactRun 0 C 4).1 0] = [17,11,3,9,0] ∧\n      (gv C 1 = 3 ∨ gv C 1 = 12) ∧\n      (norm 10 ((compactRun 0 C 1).1.take\n        ((compactRun 0 C 1).1.length-1)) 1).2 = 0 ∧\n      (norm 10 ((compactRun 0 C 3).1.take\n        ((compactRun 0 C 3).1.length-1)) 1).2 = 1",
+  "own_declarations": [
+    {
+      "name": "inlet",
+      "private": true,
+      "header": "private abbrev inlet (P : List Nat) (c i : Nat) : Nat",
+      "complete_body_pin": {
+        "git_blob": "3fdb69d2a8df0875c4fbc5bbb123287359f8f542",
+        "bytes": 75,
+        "sha256": "04fedc3fd151085e4a071596361086a1e631bab71b1cbcb53dd65ea672cf6cc0"
+      }
+    },
+    {
+      "name": "inlet_zero",
+      "private": true,
+      "header": "private theorem inlet_zero (P : List Nat) (c : Nat) :\n    inlet P c 0 = c",
+      "complete_body_pin": {
+        "git_blob": "d0d5054c871baea73b513c02b816938f94315abc",
+        "bytes": 82,
+        "sha256": "8e14a133e29ad7baa0898f0b154566039ce09ebef97c8f8d9110166bdd35f191"
+      }
+    },
+    {
+      "name": "inlet_end",
+      "private": true,
+      "header": "private theorem inlet_end (P : List Nat) (c : Nat) :\n    inlet P c P.length = (norm 10 P c).2",
+      "complete_body_pin": {
+        "git_blob": "9028a5a6c737c0b18ec062c5ec6a9be78ab5cb79",
+        "bytes": 149,
+        "sha256": "5987a748dab8378e2d2de3134b9b691551a852de0ea165c651d761a41916d259"
+      }
+    },
+    {
+      "name": "inlet_succ",
+      "private": true,
+      "header": "private theorem inlet_succ (P : List Nat) (c i : Nat)\n    (hi : i < P.length) :\n    inlet P c (i+1) = (gv P i + inlet P c i) / 10",
+      "complete_body_pin": {
+        "git_blob": "87e5a7630f6310b529808028e42dd178328db0df",
+        "bytes": 224,
+        "sha256": "58f5600a67a12f08b20b67ac3f6be8fa95227ebfb70fbd5a76a08cec742b9d4a"
+      }
+    },
+    {
+      "name": "norm_value",
+      "private": true,
+      "header": "private theorem norm_value (P : List Nat) (c i : Nat)\n    (hi : i < P.length) :\n    gv (norm 10 P c).1 i = (gv P i + inlet P c i) % 10",
+      "complete_body_pin": {
+        "git_blob": "4c32af84581cbca06b3d432ad38e3330f1963fd7",
+        "bytes": 229,
+        "sha256": "7cfdb81159d047aee747070ed2dad0ff9303f55b7663e3674eeb1987b15db7b9"
+      }
+    },
+    {
+      "name": "inlet_bound",
+      "private": true,
+      "header": "private theorem inlet_bound (P : List Nat) (c i : Nat)\n    (hP : ∀ v ∈ P, v ≤ 18) (hc : c ≤ 1) :\n    inlet P c i ≤ 1",
+      "complete_body_pin": {
+        "git_blob": "40b4a75a888cb3246d7553f5cea8ef7b9f650b6b",
+        "bytes": 240,
+        "sha256": "6284fe9520f0317eb4a461218202e2ec7606d607d0cce6c113604102b313f703"
+      }
+    },
+    {
+      "name": "value_bound",
+      "private": true,
+      "header": "private theorem value_bound (P : List Nat) (i : Nat)\n    (hP : ∀ v ∈ P, v ≤ 18) : gv P i ≤ 18",
+      "complete_body_pin": {
+        "git_blob": "d82d9e2d896d3c1ace9c39eef8617677dea492b9",
+        "bytes": 170,
+        "sha256": "45fd381c3b26f86498963711caf6324c18068ef0aab758aae0685dd04bd00305"
+      }
+    },
+    {
+      "name": "mirror_value",
+      "private": true,
+      "header": "private theorem mirror_value (P : List Nat) (hs : P.reverse = P)\n    (i : Nat) (hi : i < P.length) :\n    gv P (P.length-1-i) = gv P i",
+      "complete_body_pin": {
+        "git_blob": "242dd1ee6a877e408c53014edcbc96a27ef22b64",
+        "bytes": 265,
+        "sha256": "42d45aba11b61a907807385f56933e3194e41410cc8349d959e717298640ae73"
+      }
+    },
+    {
+      "name": "head_value",
+      "private": true,
+      "header": "private theorem head_value (D : List Nat) (a : Nat)\n    (h : D.head? = some a) : gv D 0 = a",
+      "complete_body_pin": {
+        "git_blob": "55d26904b5e38e29913a2e1197fd637da194d34b",
+        "bytes": 231,
+        "sha256": "e96b489d188484597572eccc1c0efb034043eba961a1d77f6dfda1544ae449df"
+      }
+    },
+    {
+      "name": "tail_length",
+      "private": true,
+      "header": "private theorem tail_length (D : List Nat) :\n    D.tail.length = D.length-1",
+      "complete_body_pin": {
+        "git_blob": "95e4498935477370dd48bafa19768d411c3164af",
+        "bytes": 101,
+        "sha256": "a9f569f7e85463fca153f51eea012fe8238792f62903c976a893134ed43529c3"
+      }
+    },
+    {
+      "name": "tail_value",
+      "private": true,
+      "header": "private theorem tail_value (D : List Nat) (i : Nat) :\n    gv D.tail i = gv D (1+i)",
+      "complete_body_pin": {
+        "git_blob": "7eaabf498826a337289614c330a9d4d25213fde0",
+        "bytes": 176,
+        "sha256": "077cb3cbf46d68e63e57d53c7c786dff0c4b0a21b033f6ddb4239b4d3c56dcea"
+      }
+    },
+    {
+      "name": "paired_head",
+      "private": true,
+      "header": "private theorem paired_head (D : List Nat) (hD : 0 < D.length) :\n    gv (pairs D) 0 = gv D 0 + gv D (D.length-1)",
+      "complete_body_pin": {
+        "git_blob": "14638d08321732ec31ce55ce958d0fda0cd038ea",
+        "bytes": 208,
+        "sha256": "576c307a8794ec1d2be539d933ea278e74734cdf6905f736f0059c34cde995de"
+      }
+    },
+    {
+      "name": "paired_tail_head",
+      "private": true,
+      "header": "private theorem paired_tail_head (D : List Nat) (hD : 2 ≤ D.length) :\n    gv (pairs D.tail) 0 = gv D 1 + gv D (D.length-1)",
+      "complete_body_pin": {
+        "git_blob": "b45999db8997241daee559db26865277e6c8c5d4",
+        "bytes": 333,
+        "sha256": "b195bbf6281d37ff2889c67ca0d923e1687b06b5a7a7ab6f180082cf71c17446"
+      }
+    },
+    {
+      "name": "paired_append_head",
+      "private": true,
+      "header": "private theorem paired_append_head (D : List Nat) (d : Nat)\n    (hD : 0 < D.length) :\n    gv (pairs (D ++ [d])) 0 = gv D 0 + d",
+      "complete_body_pin": {
+        "git_blob": "f4083507fb2a6801d2bee00bfa39ebea73c9fc75",
+        "bytes": 370,
+        "sha256": "c047df83afaefbaf7f2a54f9f3a770f1c19b5881c88f97173c04f205b7fffe69"
+      }
+    },
+    {
+      "name": "digits_tail",
+      "private": true,
+      "header": "private theorem digits_tail (D : List Nat)\n    (hD : ∀ d ∈ D, d < 10) : ∀ d ∈ D.tail, d < 10",
+      "complete_body_pin": {
+        "git_blob": "6b6ab9313b977d70ec146ef9a39b3bc9086ecbe5",
+        "bytes": 213,
+        "sha256": "799ed398c3e974d92ffe5161d4a0a01a45b15ea5163a7b94ffbc4693323218c1"
+      }
+    },
+    {
+      "name": "outgoing_at_head",
+      "private": true,
+      "header": "private theorem outgoing_at_head (P : List Nat) (c : Nat)\n    (hs : P.reverse = P) (hl : 0 < P.length) :\n    (norm 10 P c).2 =\n      (gv P 0 + inlet P c (P.length-1)) / 10",
+      "complete_body_pin": {
+        "git_blob": "b59261eb68ba8d5a9fb8380c4b0049265657e9c2",
+        "bytes": 423,
+        "sha256": "75a16a5d2bf988d49dc7df4ddf42ee5554825d5d493659b2d10b2b71c0f5dcc0"
+      }
+    },
+    {
+      "name": "normalized_pair_head",
+      "private": true,
+      "header": "private theorem normalized_pair_head (P : List Nat) (c : Nat)\n    (hs : P.reverse = P) (hl : 0 < P.length) :\n    gv (pairs (norm 10 P c).1) 0 =\n      (gv P 0+c)%10 + (gv P 0+inlet P c (P.length-1))%10",
+      "complete_body_pin": {
+        "git_blob": "363efa19c61d6baf8a887805a88cb420a0cecaf0",
+        "bytes": 502,
+        "sha256": "4044815d81b17014e494f965c3b254d7404e4a3495b8981c669fe69ce736d69e"
+      }
+    },
+    {
+      "name": "normalized_tail_head",
+      "private": true,
+      "header": "private theorem normalized_tail_head (P : List Nat) (c : Nat)\n    (hl : 2 ≤ P.length) :\n    gv (pairs (norm 10 P c).1.tail) 0 =\n      (gv P 1+inlet P c 1)%10 +\n        (gv P (P.length-1)+inlet P c (P.length-1))%10",
+      "complete_body_pin": {
+        "git_blob": "c0c8594786ff62a0a78ca89aa68e0c1b6e31da0f",
+        "bytes": 412,
+        "sha256": "b4922755489e49de30be5e9e017f588a1212cb5738ed8bd64b91fe90a3bfbfdf"
+      }
+    },
+    {
+      "name": "normalized_append_head",
+      "private": true,
+      "header": "private theorem normalized_append_head (P : List Nat) (c d : Nat)\n    (hl : 0 < P.length) :\n    gv (pairs ((norm 10 P c).1 ++ [d])) 0 = (gv P 0+c)%10+d",
+      "complete_body_pin": {
+        "git_blob": "5ae4ccb74c8d633cdbf3ac857e86db0573045aae",
+        "bytes": 297,
+        "sha256": "3f2fcbcb6aec78e21d4b779ef62e33e204542992d8ddef1ca6f18b5e001e7881"
+      }
+    },
+    {
+      "name": "boundary_scalar",
+      "private": true,
+      "header": "private theorem boundary_scalar (a beta X z1 Z Y z3 W : Nat)\n    (ha : a ≤ 18) (hb : beta ≤ 1) (h1 : z1 ≤ 1) (h3 : z3 ≤ 1)\n    (hX : X = (a+1)%10+7+(a+beta)/10)\n    (hZ : Z = (X+1)%10+(X+z1)%10)\n    (ho1 : (X+z1)/10 = 1) (hZb : Z ≤ 9)\n    (hY : Y = Z+6)\n    (hW : W = (Y+1)%10+(Y+z3)%10)\n    (ho3 : (Y+z3)/10 = 1) (hWb : W ≤ 9) (hWm : W%10 = 0) :\n    (a = 3 ∨ a = 12) ∧ X = 11 ∧ Z = 3 ∧ Y = 9 ∧ W = 0 ∧\n      z1 = 0 ∧ z3 = 1",
+      "complete_body_pin": {
+        "git_blob": "893734c3571f89100303494389e4c253f797a1aa",
+        "bytes": 873,
+        "sha256": "c1c8dcfd56b61665827c0dcf93b230a8ce4dc49183c8ac523f0c2c91ceb017e3"
+      }
+    },
+    {
+      "name": "boundary_from_steps",
+      "private": true,
+      "header": "private theorem boundary_from_steps (C0 C1 C2 C3 C4 : List Nat)\n    (hs0 : C0.reverse = C0) (hb0 : ∀ v ∈ C0, v ≤ 18)\n    (hl0 : 4 ≤ C0.length)\n    (s0 : C1 = pairs (norm 10 C0 1).1.tail)\n    (s1 : C2 = pairs (norm 10 C1 1).1)\n    (s2 : C3 = pairs ((norm 10 C2 0).1 ++ [6]))\n    (s3 : C4 = pairs (norm 10 C3 1).1)\n    (o0 : (norm 10 C0 1).2 = 1)\n    (d0 : (norm 10 C0 1).1.head? = some 8)\n    (o1 : (norm 10 C1 1).2 = 1)\n    (o2 : (norm 10 C2 0).2 = 0)\n    (o3 : (norm 10 C3 1).2 = 1)\n    (o4 : (norm 10 C4 0).2 = 0)\n    (d4 : (norm 10 C4 0).1.head? = some 0) :\n    [gv C0 0, gv C1 0, gv C2 0, gv C3 0, gv C4 0] = [17,11,3,9,0] ∧\n      (gv C0 1 = 3 ∨ gv C0 1 = 12) ∧\n      inlet C1 1 (C1.length-1) = 0 ∧ inlet C3 1 (C3.length-1) = 1",
+      "complete_body_pin": {
+        "git_blob": "776f7617239a2e441893f3114f3a50f200f18a0a",
+        "bytes": 4772,
+        "sha256": "19161c5352e5a6942996ada086ddef71453540295047148b377e939fd3968b5d"
+      }
+    },
+    {
+      "name": "first_port_zero",
+      "private": true,
+      "header": "private theorem first_port_zero :\n    donorPort 0 0 = ({lo",
+      "complete_body_pin": {
+        "git_blob": "3892a323240fe7141a27d6c3954c225da600f703",
+        "bytes": 129,
+        "sha256": "e6dda027ceb84a97d4ffb4fb3d88876b5fa7892716e6e7eb29c7fbf7188d50e3"
+      }
+    },
+    {
+      "name": "first_port_one",
+      "private": true,
+      "header": "private theorem first_port_one :\n    donorPort 0 1 = ({lo",
+      "complete_body_pin": {
+        "git_blob": "064e8b94d89e760fdbe946d7fbe38aec1e2ae635",
+        "bytes": 128,
+        "sha256": "27672a85822ae21420d1743e339a97272f9465abcbe33f59118f52ed1c3f2016"
+      }
+    },
+    {
+      "name": "first_port_two",
+      "private": true,
+      "header": "private theorem first_port_two :\n    donorPort 0 2 = ({lo",
+      "complete_body_pin": {
+        "git_blob": "0eb84c8113fc7896a0aeead009394876b9d04080",
+        "bytes": 128,
+        "sha256": "7e64ab7872b404f60cde2c4b43d88932e2236071700ffe372cb0218827539906"
+      }
+    },
+    {
+      "name": "first_port_three",
+      "private": true,
+      "header": "private theorem first_port_three :\n    donorPort 0 3 = ({lo",
+      "complete_body_pin": {
+        "git_blob": "86934462f5ab8ee46ceb303db8894736917a7e02",
+        "bytes": 130,
+        "sha256": "248bb4f97b86ab69c7f8b507670c64b1a04dd1f0cc4d8a6f2776d45d571b6ecd"
+      }
+    },
+    {
+      "name": "first_port_four",
+      "private": true,
+      "header": "private theorem first_port_four :\n    donorPort 0 4 = ({lo",
+      "complete_body_pin": {
+        "git_blob": "68f04244fe956e6587cbe01355f5dec69d5d7400",
+        "bytes": 129,
+        "sha256": "8862e2f71ddd0a9f09eed8be02aa393b8f8c7b937ed6fc6d882e694346ae0ee4"
+      }
+    },
+    {
+      "name": "original_next",
+      "private": true,
+      "header": "private theorem original_next (C : List Nat) (t : Nat) :\n    (compactRun 0 C (t+1)).1 =\n      compactStep t (donorPort 0 t) (compactRun 0 C t).1",
+      "complete_body_pin": {
+        "git_blob": "bd59875af2da2d969ef1796ed457192486652983",
+        "bytes": 153,
+        "sha256": "af33e91b98d04feaf07db73902de27e94a6b3fdbb2a76504eca22860908ae29b"
+      }
+    },
+    {
+      "name": "original_flag",
+      "private": true,
+      "header": "private theorem original_flag (C : List Nat)\n    (hf : (compactRun 0 C 5).2 = true) (t : Nat) (ht : t < 5) :\n    compactOK t (donorPort 0 t) (compactRun 0 C t).1 = true",
+      "complete_body_pin": {
+        "git_blob": "b57460bcfbf96b6e800a0017a0913c0e4be29570",
+        "bytes": 484,
+        "sha256": "844c2d2cd556462dc8954976a1d3025fc81900a564399535c6e5f39f425471fb"
+      }
+    },
+    {
+      "name": "compact_zero_five_flags_force_boundary",
+      "private": false,
+      "header": "theorem compact_zero_five_flags_force_boundary\n    (C : List Nat) (hs : C.reverse = C) (hb : ∀ a ∈ C, a ≤ 18)\n    (hl : 4 ≤ C.length) (hf : (compactRun 0 C 5).2 = true) :\n    [gv C 0, gv (compactRun 0 C 1).1 0, gv (compactRun 0 C 2).1 0,\n      gv (compactRun 0 C 3).1 0, gv (compactRun 0 C 4).1 0] = [17,11,3,9,0] ∧\n      (gv C 1 = 3 ∨ gv C 1 = 12) ∧\n      (norm 10 ((compactRun 0 C 1).1.take\n        ((compactRun 0 C 1).1.length-1)) 1).2 = 0 ∧\n      (norm 10 ((compactRun 0 C 3).1.take\n        ((compactRun 0 C 3).1.length-1)) 1).2 = 1",
+      "complete_body_pin": {
+        "git_blob": "e411be3c0651a2eef9c1a44004254baf9074502c",
+        "bytes": 3085,
+        "sha256": "600ec7347f9b8601046945c0ffb4a8df30f557b7daea154d4ccf29ca8a965b08"
+      }
+    }
+  ],
+  "original_source_records": [
+    {
+      "name": "Base",
+      "pin": {
+        "git_blob": "5929c7a0510e646b455e9e3f79a6bd64e71c6d32",
+        "bytes": 10974,
+        "sha256": "48ef6e2a65172a13d85a93692cee067086189583d71dfd7dc8b477c6db87160a"
+      },
+      "accepted_source_input_row": {
+        "row": 1,
+        "module": "P196.Drafts.Agent120NeutralBandCalibration.A120Base",
+        "relative": "sources/P196/Drafts/Agent120NeutralBandCalibration/A120Base.lean",
+        "git_blob": "5929c7a0510e646b455e9e3f79a6bd64e71c6d32",
+        "bytes": 10974,
+        "sha256": "48ef6e2a65172a13d85a93692cee067086189583d71dfd7dc8b477c6db87160a",
+        "imports": [
+          "Std"
+        ]
+      }
+    },
+    {
+      "name": "CompactCheck",
+      "pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "accepted_source_input_row": {
+        "row": 77,
+        "module": "CompactCheck",
+        "relative": "sources/CompactCheck.lean",
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04",
+        "imports": [
+          76
+        ]
+      }
+    },
+    {
+      "name": "Cell",
+      "pin": {
+        "git_blob": "3395686367dd3259ca48639b5ed68bde423d80c1",
+        "bytes": 5114,
+        "sha256": "aac7def9e816c2f9c7436dcd5fab03fe295ff36d9a1188d5e075723d9b7aaa09"
+      },
+      "accepted_source_input_row": {
+        "row": 51,
+        "module": "Cell",
+        "relative": "sources/Cell.lean",
+        "git_blob": "3395686367dd3259ca48639b5ed68bde423d80c1",
+        "bytes": 5114,
+        "sha256": "aac7def9e816c2f9c7436dcd5fab03fe295ff36d9a1188d5e075723d9b7aaa09",
+        "imports": [
+          49,
+          50
+        ]
+      }
+    },
+    {
+      "name": "Pairs",
+      "pin": {
+        "git_blob": "65a9800298aaf48cac42f67e7834adf37f5e8058",
+        "bytes": 11741,
+        "sha256": "52dc623a511503509bace1102a86896155d7f6ccf59276e8d4ef31c1b5d1f927"
+      },
+      "accepted_source_input_row": {
+        "row": 10,
+        "module": "P196.LatticeBand.Pairs",
+        "relative": "sources/P196/LatticeBand/Pairs.lean",
+        "git_blob": "65a9800298aaf48cac42f67e7834adf37f5e8058",
+        "bytes": 11741,
+        "sha256": "52dc623a511503509bace1102a86896155d7f6ccf59276e8d4ef31c1b5d1f927",
+        "imports": [
+          4
+        ]
+      }
+    },
+    {
+      "name": "NineWireCore",
+      "pin": {
+        "git_blob": "af823627531cd044b79d26c44ab7074d20fc57dc",
+        "bytes": 67221,
+        "sha256": "a1dd71ff12f64502007e74305989cc80449f02c8d7999c11ec431142571db25b"
+      },
+      "accepted_source_input_row": {
+        "row": 25,
+        "module": "P196.MovingWall.NineWireCore",
+        "relative": "sources/P196/MovingWall/NineWireCore.lean",
+        "git_blob": "af823627531cd044b79d26c44ab7074d20fc57dc",
+        "bytes": 67221,
+        "sha256": "a1dd71ff12f64502007e74305989cc80449f02c8d7999c11ec431142571db25b",
+        "imports": [
+          5,
+          10
+        ]
+      }
+    },
+    {
+      "name": "Marker",
+      "pin": {
+        "git_blob": "c2292b6ece70c9ac5b42bd62da734620f91562b8",
+        "bytes": 4547,
+        "sha256": "ac04213cda92da27e3fa572b8756e73acdf3c7e03391ee5c975e18270d29a597"
+      },
+      "accepted_source_input_row": {
+        "row": 38,
+        "module": "Marker",
+        "relative": "sources/Marker.lean",
+        "git_blob": "c2292b6ece70c9ac5b42bd62da734620f91562b8",
+        "bytes": 4547,
+        "sha256": "ac04213cda92da27e3fa572b8756e73acdf3c7e03391ee5c975e18270d29a597",
+        "imports": [
+          37
+        ]
+      }
+    },
+    {
+      "name": "Excision",
+      "pin": {
+        "git_blob": "a60ac8e9e648574d856d7fba6010f64d85d23496",
+        "bytes": 6472,
+        "sha256": "4f0c5829e831c2305e33c8cf23dd860dd806708e680dfe8fa81f23d03aa603c2"
+      },
+      "accepted_source_input_row": {
+        "row": 37,
+        "module": "Excision",
+        "relative": "sources/Excision.lean",
+        "git_blob": "a60ac8e9e648574d856d7fba6010f64d85d23496",
+        "bytes": 6472,
+        "sha256": "4f0c5829e831c2305e33c8cf23dd860dd806708e680dfe8fa81f23d03aa603c2",
+        "imports": [
+          36
+        ]
+      }
+    },
+    {
+      "name": "Ports",
+      "pin": {
+        "git_blob": "f2e4f1838c3363bb224d2faad1fa941cf3513728",
+        "bytes": 5100,
+        "sha256": "00aa05ad576c35f845d85954111065703c01ecaf65511939460e25027ef2f6ff"
+      },
+      "accepted_source_input_row": {
+        "row": 49,
+        "module": "Ports",
+        "relative": "sources/Ports.lean",
+        "git_blob": "f2e4f1838c3363bb224d2faad1fa941cf3513728",
+        "bytes": 5100,
+        "sha256": "00aa05ad576c35f845d85954111065703c01ecaf65511939460e25027ef2f6ff",
+        "imports": [
+          38,
+          48
+        ]
+      }
+    },
+    {
+      "name": "W20Spatial.Port",
+      "pin": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "accepted_source_input_row": {
+        "row": 45,
+        "module": "W20Spatial.Port",
+        "relative": "sources/W20Spatial/Port.lean",
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976",
+        "imports": [
+          43,
+          44
+        ]
+      }
+    },
+    {
+      "name": "PeriodicExterior",
+      "pin": {
+        "git_blob": "105a857f3dea5f549dfcd550d79ae38efe2fb477",
+        "bytes": 1615,
+        "sha256": "3052a143c40d9a9b1a3ea38026a2895c6b76f028f5697be51e20e1bfdfaaaf02"
+      },
+      "accepted_source_input_row": {
+        "row": 74,
+        "module": "PeriodicExterior",
+        "relative": "sources/PeriodicExterior.lean",
+        "git_blob": "105a857f3dea5f549dfcd550d79ae38efe2fb477",
+        "bytes": 1615,
+        "sha256": "3052a143c40d9a9b1a3ea38026a2895c6b76f028f5697be51e20e1bfdfaaaf02",
+        "imports": [
+          73
+        ]
+      }
+    }
+  ],
+  "complete_original_sources": [
+    {
+      "name": "Base",
+      "pin": {
+        "git_blob": "5929c7a0510e646b455e9e3f79a6bd64e71c6d32",
+        "bytes": 10974,
+        "sha256": "48ef6e2a65172a13d85a93692cee067086189583d71dfd7dc8b477c6db87160a"
+      },
+      "body": "import Std\n\n/-!\n# Agent #120: base-generic reverse-and-add on digit lists\n\nEverything is self-contained and stated for an arbitrary base `b`.\nDigit lists are least significant first. No decimal-specific fact is used,\nand nothing here concerns 196.\n\n* `val b w` evaluates any coefficient list (entries may exceed `b - 1`).\n* `norm b w c` is the carry normalization of `w` with incoming carry `c`.\n* `digits b N` is the canonical base-`b` digit list of `N` (fuel-based, so the\n  kernel can evaluate it on small literals).\n* `step b N = N + rev N`, `orbit`, `IsPal`, `Lychrel` are the ordinary\n  base-`b` reverse-and-add notions on natural numbers.\n-/\n\nnamespace Agent120.Neutral\n\n/-- Value of a least-significant-first coefficient list. -/\ndef val (b : Nat) : List Nat → Nat\n  | [] => 0\n  | d :: ds => d + b * val b ds\n\n/-- Carry normalization: digits and the final outgoing carry. -/\ndef norm (b : Nat) : List Nat → Nat → List Nat × Nat\n  | [], c => ([], c)\n  | v :: w, c =>\n      let r := norm b w ((v + c) / b)\n      ((v + c) % b :: r.1, r.2)\n\n/-- Fuel-based canonical digits. -/\ndef digitsAux (b : Nat) : Nat → Nat → List Nat\n  | 0, _ => []\n  | fuel + 1, N => if N = 0 then [] else N % b :: digitsAux b fuel (N / b)\n\n/-- Canonical base-`b` digits of `N`, least significant first; `digits b 0 = []`. -/\ndef digits (b N : Nat) : List Nat := digitsAux b N N\n\n/-- Mirrored digit sums of a digit list. -/\ndef pairs (D : List Nat) : List Nat := List.zipWith (· + ·) D D.reverse\n\n/-- Ordinary base-`b` reversal of a natural number. -/\ndef revNat (b N : Nat) : Nat := val b (digits b N).reverse\n\n/-- Ordinary base-`b` reverse-and-add. -/\ndef step (b N : Nat) : Nat := N + revNat b N\n\ndef orbit (b N : Nat) : Nat → Nat\n  | 0 => N\n  | t + 1 => step b (orbit b N t)\n\n/-- Base-`b` palindrome: the canonical digit list equals its reversal. -/\ndef IsPal (b N : Nat) : Prop := digits b N = (digits b N).reverse\n\ninstance (b N : Nat) : Decidable (IsPal b N) := by\n  unfold IsPal; infer_instance\n\n/-- Base-`b` Lychrel property: no orbit element, including the seed, is a palindrome. -/\ndef Lychrel (b N : Nat) : Prop := ∀ t, ¬ IsPal b (orbit b N t)\n\n/-! ## `val` -/\n\n@[simp] theorem val_nil (b : Nat) : val b [] = 0 := rfl\n\n@[simp] theorem val_cons (b d : Nat) (ds : List Nat) :\n    val b (d :: ds) = d + b * val b ds := rfl\n\ntheorem val_append (b : Nat) (u w : List Nat) :\n    val b (u ++ w) = val b u + b ^ u.length * val b w := by\n  induction u with\n  | nil => simp\n  | cons d ds ih =>\n      simp only [List.cons_append, val_cons, ih, List.length_cons, Nat.pow_succ]\n      rw [Nat.mul_add, ← Nat.mul_assoc, Nat.mul_comm b (b ^ ds.length)]\n      omega\n\ntheorem val_zipWith_add (b : Nat) :\n    ∀ (u w : List Nat), u.length = w.length →\n      val b (List.zipWith (· + ·) u w) = val b u + val b w\n  | [], [], _ => by simp [List.zipWith]\n  | [], _ :: _, h => by simp at h\n  | _ :: _, [], h => by simp at h\n  | x :: xs, y :: ys, h => by\n      simp only [List.zipWith_cons_cons, val_cons]\n      have hl : xs.length = ys.length := by simpa using h\n      rw [val_zipWith_add b xs ys hl, Nat.mul_add]\n      omega\n\ntheorem val_pairs (b : Nat) (D : List Nat) :\n    val b (pairs D) = val b D + val b D.reverse := by\n  unfold pairs\n  exact val_zipWith_add b D D.reverse (by simp)\n\n/-! ## Normalization -/\n\n@[simp] theorem norm_nil (b c : Nat) : norm b [] c = ([], c) := rfl\n\ntheorem norm_cons (b v c : Nat) (w : List Nat) :\n    norm b (v :: w) c =\n      ((v + c) % b :: (norm b w ((v + c) / b)).1, (norm b w ((v + c) / b)).2) := rfl\n\ntheorem norm_length (b : Nat) : ∀ (w : List Nat) (c : Nat), (norm b w c).1.length = w.length\n  | [], _ => rfl\n  | v :: w, c => by\n      rw [norm_cons]\n      simp [norm_length b w]\n\ntheorem norm_append (b : Nat) : ∀ (u w : List Nat) (c : Nat),\n    norm b (u ++ w) c =\n      ((norm b u c).1 ++ (norm b w (norm b u c).2).1, (norm b w (norm b u c).2).2)\n  | [], w, c => by simp\n  | v :: u, w, c => by\n      rw [List.cons_append, norm_cons, norm_cons, norm_append b u w]\n      simp\n\n/-- The normalized digits are digits. -/\ntheorem norm_digit_lt (b : Nat) (hb : 0 < b) :\n    ∀ (w : List Nat) (c : Nat), ∀ d ∈ (norm b w c).1, d < b\n  | [], _ => by simp\n  | v :: w, c => by\n      rw [norm_cons]\n      intro d hd\n      simp only [List.mem_cons] at hd\n      rcases hd with rfl | hd\n      · exact Nat.mod_lt _ hb\n      · exact norm_digit_lt b hb w _ d hd\n\n/-- Value conservation of the normalization. -/\ntheorem norm_val (b : Nat) :\n    ∀ (w : List Nat) (c : Nat),\n      val b (norm b w c).1 + b ^ w.length * (norm b w c).2 = val b w + c\n  | [], c => by simp\n  | v :: w, c => by\n      rw [norm_cons]\n      have ih := norm_val b w ((v + c) / b)\n      simp only [val_cons, List.length_cons, Nat.pow_succ]\n      have hdm := Nat.mod_add_div (v + c) b\n      have e1 : b * val b (norm b w ((v + c) / b)).1 + b ^ w.length * b * (norm b w ((v + c) / b)).2\n          = b * (val b (norm b w ((v + c) / b)).1 + b ^ w.length * (norm b w ((v + c) / b)).2) := by\n        rw [Nat.mul_add, Nat.mul_comm (b ^ w.length) b, Nat.mul_assoc]\n      rw [ih] at e1\n      rw [Nat.mul_add] at e1\n      omega\n\n/-- Carries stay at most one for coefficients at most `2(b-1)`. -/\ntheorem norm_carry_le_one (b : Nat) (hb : 0 < b) :\n    ∀ (w : List Nat) (c : Nat), (∀ v ∈ w, v ≤ 2 * (b - 1)) → c ≤ 1 → (norm b w c).2 ≤ 1\n  | [], c, _, hc => by simpa using hc\n  | v :: w, c, hw, hc => by\n      rw [norm_cons]\n      apply norm_carry_le_one b hb w\n      · intro u hu\n        exact hw u (List.mem_cons_of_mem v hu)\n      · have hv := hw v List.mem_cons_self\n        have hlt : v + c < 2 * b := by omega\n        have : (v + c) / b < 2 := (Nat.div_lt_iff_lt_mul hb).mpr (by omega)\n        omega\n\n/-- A neutral run transmits its incoming carry and emits a uniform digit. -/\ntheorem norm_replicate_neutral (b : Nat) (hb : 2 ≤ b) :\n    ∀ (g e : Nat), e ≤ 1 →\n      norm b (List.replicate g (b - 1)) e = (List.replicate g ((b - 1) * (1 - e)), e)\n  | 0, e, _ => by simp\n  | g + 1, e, he => by\n      rw [List.replicate_succ, norm_cons]\n      have hq : (b - 1 + e) / b = e := by\n        rcases (by omega : e = 0 ∨ e = 1) with rfl | rfl\n        · exact Nat.div_eq_of_lt (by omega)\n        · have : b - 1 + 1 = b := by omega\n          rw [this, Nat.div_self (by omega)]\n      have hr : (b - 1 + e) % b = (b - 1) * (1 - e) := by\n        rcases (by omega : e = 0 ∨ e = 1) with rfl | rfl\n        · simp only [Nat.add_zero, Nat.sub_zero, Nat.mul_one]\n          exact Nat.mod_eq_of_lt (by omega)\n        · have : b - 1 + 1 = b := by omega\n          rw [this, Nat.mod_self]\n          simp\n      rw [hq, hr, norm_replicate_neutral b hb g e he, List.replicate_succ]\n\n/-! ## Canonical digits -/\n\ntheorem val_digitsAux (b : Nat) (hb : 2 ≤ b) :\n    ∀ (fuel N : Nat), N ≤ fuel → val b (digitsAux b fuel N) = N\n  | 0, N, h => by\n      have : N = 0 := by omega\n      simp [digitsAux, this]\n  | fuel + 1, N, h => by\n      unfold digitsAux\n      by_cases hN : N = 0\n      · simp [hN]\n      · simp only [hN, if_false, val_cons]\n        have hdiv : N / b ≤ fuel := by\n          have : N / b < N := Nat.div_lt_self (by omega) (by omega)\n          omega\n        rw [val_digitsAux b hb fuel (N / b) hdiv]\n        exact Nat.mod_add_div N b\n\ntheorem val_digits (b : Nat) (hb : 2 ≤ b) (N : Nat) : val b (digits b N) = N :=\n  val_digitsAux b hb N N (Nat.le_refl N)\n\n/-- Canonical digit lists: digits below `b` and a nonzero most significant digit. -/\ndef Canonical (b : Nat) (D : List Nat) : Prop :=\n  (∀ d ∈ D, d < b) ∧ D.getLast? ≠ some 0\n\ntheorem getLast?_cons_of_ne_nil {a : Nat} {l : List Nat} (h : l ≠ []) :\n    (a :: l).getLast? = l.getLast? := by\n  cases l with\n  | nil => exact absurd rfl h\n  | cons x xs => simp [List.getLast?_cons]\n\ntheorem canonical_tail {b d : Nat} {ds : List Nat} (hds : ds ≠ [])\n    (hc : Canonical b (d :: ds)) : Canonical b ds :=\n  ⟨fun x hx => hc.1 x (List.mem_cons_of_mem d hx), by\n    have := hc.2\n    rwa [getLast?_cons_of_ne_nil hds] at this⟩\n\ntheorem val_pos_of_canonical (b : Nat) (hb : 2 ≤ b) :\n    ∀ (D : List Nat), D ≠ [] → Canonical b D → 0 < val b D\n  | [], h, _ => absurd rfl h\n  | [d], _, hc => by\n      have h2 := hc.2\n      simp only [List.getLast?_singleton, ne_eq, Option.some.injEq] at h2\n      simp only [val_cons, val_nil, Nat.mul_zero, Nat.add_zero]\n      omega\n  | d :: e :: ds, _, hc => by\n      have hc' : Canonical b (e :: ds) := canonical_tail (by simp) hc\n      have := val_pos_of_canonical b hb (e :: ds) (by simp) hc'\n      simp only [val_cons] at this ⊢\n      have : 0 < b * (e + b * val b ds) := Nat.mul_pos (by omega) this\n      omega\n\ntheorem digitsAux_val (b : Nat) (hb : 2 ≤ b) :\n    ∀ (D : List Nat) (fuel : Nat), Canonical b D → val b D ≤ fuel →\n      digitsAux b fuel (val b D) = D\n  | [], fuel, _, _ => by\n      cases fuel <;> simp [digitsAux]\n  | d :: ds, fuel, hc, hle => by\n      have hpos := val_pos_of_canonical b hb (d :: ds) (by simp) hc\n      have hd : d < b := hc.1 d List.mem_cons_self\n      have hle' : d + b * val b ds ≤ fuel := by simpa only [val_cons] using hle\n      cases fuel with\n      | zero => omega\n      | succ fuel =>\n          unfold digitsAux\n          have hne : val b (d :: ds) ≠ 0 := by omega\n          simp only [hne, if_false]\n          have hmod : val b (d :: ds) % b = d := by\n            simp only [val_cons]\n            rw [Nat.add_mul_mod_self_left]\n            exact Nat.mod_eq_of_lt hd\n          have hdiv : val b (d :: ds) / b = val b ds := by\n            simp only [val_cons]\n            rw [Nat.add_mul_div_left _ _ (by omega), Nat.div_eq_of_lt hd]\n            simp\n          rw [hmod, hdiv]\n          congr 1\n          by_cases hds : ds = []\n          · subst hds\n            cases fuel <;> simp [digitsAux]\n          · have hc' : Canonical b ds := canonical_tail hds hc\n            apply digitsAux_val b hb ds fuel hc'\n            have hpos' := val_pos_of_canonical b hb ds hds hc'\n            have h2 : 2 * val b ds ≤ b * val b ds := Nat.mul_le_mul_right _ hb\n            omega\n\n/-- Canonical lists are recovered from their values. -/\ntheorem digits_val (b : Nat) (hb : 2 ≤ b) (D : List Nat) (hc : Canonical b D) :\n    digits b (val b D) = D :=\n  digitsAux_val b hb D (val b D) hc (Nat.le_refl _)\n\n/-- Reverse-and-add is evaluation of the mirrored digit sums. -/\ntheorem step_eq_val_pairs (b : Nat) (hb : 2 ≤ b) (N : Nat) :\n    step b N = val b (pairs (digits b N)) := by\n  rw [val_pairs, val_digits b hb]\n  rfl\n\ntheorem orbit_succ (b N t : Nat) : orbit b N (t + 1) = step b (orbit b N t) := rfl\n\ntheorem orbit_add (b N s t : Nat) : orbit b N (s + t) = orbit b (orbit b N s) t := by\n  induction t with\n  | zero => rfl\n  | succ t ih => rw [← Nat.add_assoc, orbit_succ, ih, orbit_succ]\n\nend Agent120.Neutral\n\n#print axioms Agent120.Neutral.norm_val\n#print axioms Agent120.Neutral.norm_replicate_neutral\n#print axioms Agent120.Neutral.digits_val\n#print axioms Agent120.Neutral.step_eq_val_pairs\n"
+    },
+    {
+      "name": "CompactCheck",
+      "pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "body": "import CoreClosing\n\nnamespace Rec0Rotation\nopen Agent120.Neutral LatticeBand P8UniversalPump\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 1000000\n\ndef donorPort (u t : Nat) : W20Spatial.Port :=\n  record (t%8) (place (t/8+1) (t%8)+u) (run periodicDonor (t%8))\n\ndef compactStep (t : Nat) (p : W20Spatial.Port) (C : List Nat) : List Nat :=\n  let D := (norm 10 C p.lo).1\n  pairs (if t%4=0 then D.tail else if t%2=0 then D++[p.delay] else D)\n\ndef compactOK (t : Nat) (p : W20Spatial.Port) (C : List Nat) : Bool :=\n  let R := norm 10 C p.lo\n  decide (R.2 = p.hi) && (if t%4=0 then decide (R.1.head? = some p.delay) else true)\n\ntheorem compactStep_eq (u t : Nat) (C : List Nat) :\n    compactStep t (donorPort u t) C = coreTimeStep u t C := by\n  simp only [compactStep,donorPort,record,coreTimeStep,coreNext,coreDigits,\n    show t%8%4=t%4 by omega,show t%8%2=t%2 by omega]\n\ntheorem compactOK_iff (u t : Nat) (C : List Nat) :\n    compactOK t (donorPort u t) C = true ↔ coreTimeOK u t C := by\n  simp only [compactOK,donorPort,record,coreTimeOK,coreCompatible,coreDigits,\n    Bool.and_eq_true,decide_eq_true_eq,show t%8%4=t%4 by omega]\n  by_cases h : t%4=0\n  · simp [h]\n  · simp [h]\n\ndef compactRun (u : Nat) (C : List Nat) : Nat → List Nat × Bool\n  | 0 => (C,true)\n  | t+1 =>\n    let prior := compactRun u C t\n    let p := donorPort u t\n    (compactStep t p prior.1, prior.2 && compactOK t p prior.1)\n\ntheorem compactRun_fst (u : Nat) (C : List Nat) (t : Nat) :\n    (compactRun u C t).1 = coreOrbit u C t := by\n  induction t with\n  | zero => rfl\n  | succ t ih =>\n    rw [compactRun,compactStep_eq,ih,coreOrbit]\n\ntheorem compactRun_snd (u : Nat) (C : List Nat) (t : Nat) :\n    (compactRun u C t).2 = true ↔ ∀ j, j < t → coreTimeOK u j (coreOrbit u C j) := by\n  induction t with\n  | zero => simp [compactRun]\n  | succ t ih =>\n    rw [compactRun,Bool.and_eq_true,ih,compactRun_fst,compactOK_iff]\n    constructor\n    · rintro ⟨h,h'⟩ j hj\n      by_cases he : j=t\n      · subst j; exact h'\n      · exact h j (by omega)\n    · intro h\n      exact ⟨fun j hj => h j (by omega),h t (by omega)⟩\n\ndef compactCheck (u : Nat) (C : List Nat) : Bool :=\n  let R := compactRun u C 80\n  R.2 && decide (R.1 = C)\n\ntheorem compactCheck_iff (u : Nat) (C : List Nat) :\n    compactCheck u C = true ↔ coreCheck u C := by\n  rw [compactCheck,Bool.and_eq_true,decide_eq_true_eq,compactRun_fst,compactRun_snd]\n  unfold coreCheck\n  constructor\n  · rintro ⟨h,hc⟩\n    exact ⟨fun t => h t.val t.isLt,hc⟩\n  · rintro ⟨h,hc⟩\n    exact ⟨fun j hj => h ⟨j,hj⟩,hc⟩\n\ntheorem compact_seed {u : Nat} {C : List Nat} (hu : u ≤ 19)\n    (h : compactCheck u C = true) (q : Nat) (hq : 1 ≤ q) :\n    0 < val 10 (template 0 q (replaceCore u periodicDonor C)) ∧\n    Lychrel 10 (val 10 (template 0 q (replaceCore u periodicDonor C))) ∧\n    wordIter 80 (template 0 q (replaceCore u periodicDonor C)) =\n      template 0 (q+1) (replaceCore u periodicDonor C) :=\n  periodic_core_seed hu ((compactCheck_iff u C).mp h) q hq\n\nend Rec0Rotation\n"
+    },
+    {
+      "name": "Cell",
+      "pin": {
+        "git_blob": "3395686367dd3259ca48639b5ed68bde423d80c1",
+        "bytes": 5114,
+        "sha256": "aac7def9e816c2f9c7436dcd5fab03fe295ff36d9a1188d5e075723d9b7aaa09"
+      },
+      "body": "import Ports\nimport W20Spatial.Inverse\n\n/-! Transfer a single moving rec0 column to the checked local\nW20Spatial.Step relation, without imposing either endpoint predicate. -/\nnamespace Rec0Rotation\nopen Agent120.Neutral LatticeBand P8UniversalPump\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 4000\nset_option maxHeartbeats 350000\n\ntheorem digitAt_at {X : List Nat} {p : Nat} (h : p < X.length) :\n    digitAt X p = X[p] := by\n  rw [digitAt,List.getElem?_eq_getElem h]\n  rfl\n\ntheorem cell_carry {X : List Nat} (c : Nat) {p : Nat} (hp : p < X.length) :\n    (digitAt X p + entering c X p)/10 = entering c X (p+1) ∧\n    (digitAt X p + entering c X p)%10 = digitAt (norm 10 X c).1 p := by\n  rw [digitAt_at hp]\n  constructor\n  · unfold entering\n    rw [List.take_succ_eq_append_getElem hp,norm_append]\n    rfl\n  · have he := (congrArg (fun Z => norm 10 Z c) (List.take_append_drop p X).symm).trans\n      (norm_append 10 _ _ c)\n    have hl : (norm 10 (X.take p) c).1.length = p := by\n      rw [norm_length,List.length_take,Nat.min_eq_left (Nat.le_of_lt hp)]\n    rw [he,List.drop_eq_getElem_cons hp,norm_cons]\n    simp only [digitAt,List.getElem?_append_right (Nat.le_of_eq hl),hl,\n      Nat.sub_self,List.getElem?_cons_zero,Option.getD_some]\n    rfl\n\ntheorem digitAt_pairs {Z : List Nat} {p : Nat} (hp : p < Z.length) :\n    digitAt (pairs Z) p = digitAt Z p + digitAt Z (Z.length-1-p) := by\n  have hq : Z.length-1-p < Z.length := by omega\n  simp only [digitAt,pairs,List.getElem?_zipWith,List.getElem?_reverse hp,\n    List.getElem?_eq_getElem hp,List.getElem?_eq_getElem hq,Option.getD_some]\n\ntheorem digitAt_append {Z : List Nat} {p : Nat} (hp : p < Z.length) (R : List Nat) :\n    digitAt (Z ++ R) p = digitAt Z p := by\n  rw [digitAt,List.getElem?_append_left hp]\n  rfl\n\ndef mirrored (i p n : Nat) :=\n  n + (if i%2 = 0 then 1 else 0) - 1 - (p + moveAt i)\n\ntheorem inside_at {X : List Nat} (i p : Nat) (hp : 0 < p) (hp' : p+1 < X.length) :\n    let Y := (norm 10 X (lowCarry (phaseIter 0 i))).1\n    digitAt (inside (phaseIter 0 i) X) (p+moveAt i) =\n      digitAt Y (p+moveAt i) + digitAt Y (mirrored i p X.length) := by\n  let Y := (norm 10 X (lowCarry (phaseIter 0 i))).1\n  let R := marker (phaseIter 0 i)\n  have hy : Y.length = X.length := norm_length _ _ _\n  have hl : (Y ++ R).length = X.length + (if i%2 = 0 then 1 else 0) := by\n    rw [List.length_append,hy,P8ReturnReachability.marker_phaseIter_zero_length]\n  have h1 : p+moveAt i < Y.length := by unfold moveAt; split <;> omega\n  have h2 : mirrored i p X.length < Y.length := by\n    unfold mirrored\n    split <;> omega\n  unfold mirrored at h2\n  change digitAt (pairs (Y ++ R)) (p+moveAt i) = _\n  rw [digitAt_pairs (by rw [List.length_append]; omega),hl,\n    digitAt_append h1,digitAt_append h2]\n  rfl\n\ntheorem physical_digits (Y : List Nat) (t i p : Nat) (ht : i = t%8) :\n    let y := digitAt Y (p+moveAt i) + digitAt Y (mirrored i p Y.length)\n    W20Spatial.Emit t (lag i Y p) (digitAt Y p) (digitAt Y (Y.length-(p+1))) y ∧\n    W20Spatial.Bind t (digitAt Y (Y.length-(p+1))) y (lag i Y (p+1)) := by\n  have ht2 : t%2 = i%2 := by omega\n  have ht4 : t%4 = i%4 := by omega\n  by_cases ha : i%4 = 0\n  · have hg : i%2 = 0 := by omega\n    simp [W20Spatial.Emit,W20Spatial.Bind,W20ScalarT240.clock,W20ScalarT240.advance,\n      ht2,ht4,lag,mirrored,moveAt,ha,hg,Nat.add_comm]\n  by_cases hg : i%2 = 0\n  · simp [W20Spatial.Emit,W20Spatial.Bind,W20ScalarT240.clock,W20ScalarT240.advance,\n      ht2,ht4,lag,mirrored,moveAt,ha,hg]\n  · simp [W20Spatial.Emit,W20Spatial.Bind,W20ScalarT240.clock,W20ScalarT240.advance,\n      ht2,ht4,lag,mirrored,moveAt,ha,hg,Nat.sub_sub,Nat.add_comm]\n\ntheorem digitAt_bound {X : List Nat} (hb : Bounded X) (p : Nat) :\n    digitAt X p ≤ 18 := by\n  unfold digitAt\n  cases h : X[p]? with\n  | none => decide\n  | some v => exact hb v (List.mem_of_getElem? h)\n\ntheorem column_step (t i p : Nat) (ht : i = t%8) {X : List Nat}\n    (hb : Bounded X) (hs : X.reverse = X) (hp : 0 < p) (hp' : p+1 < X.length) :\n    W20Spatial.Step t (record i p X) (digitAt X p)\n      (digitAt (inside (phaseIter 0 i) X) (p+moveAt i)) (record i (p+1) X) := by\n  let c := lowCarry (phaseIter 0 i)\n  let Y := (norm 10 X c).1\n  have hy : Y.length = X.length := norm_length _ _ _\n  let a := X.length-(p+1)\n  have ha : a < X.length := by unfold a; omega\n  have hae : a+1 = X.length-p := by unfold a; omega\n  have hr : digitAt X.reverse p = digitAt X a := by\n    unfold digitAt a\n    rw [List.getElem?_reverse (by omega),show X.length-1-p = X.length-(p+1) by omega]\n  rw [hs] at hr\n  have low := cell_carry (X:=X) c (p:=p) (by omega)\n  have high := cell_carry c ha\n  rw [← hr,hae] at high\n  refine ⟨record_valid t i p ht hb,digitAt_bound hb _,digitAt_bound (inside_bound _ _) _,\n    low.1,high.1,?_⟩\n  have hd := physical_digits Y t i p ht\n  rw [hy] at hd\n  rw [inside_at i p hp hp']\n  change W20Spatial.Emit t (lag i Y p) ((digitAt X p + entering c X p)%10)\n    ((digitAt X p + entering c X a)%10) _ ∧\n    W20Spatial.Bind t ((digitAt X p + entering c X a)%10) _ (lag i Y (p+1))\n  rw [low.2,high.2]\n  exact hd\n\nend Rec0Rotation\n"
+    }
+  ],
+  "complete_consumed_regions": [
+    {
+      "owner": "Base",
+      "name": "norm",
+      "original": {
+        "git_blob": "5929c7a0510e646b455e9e3f79a6bd64e71c6d32",
+        "bytes": 10974,
+        "sha256": "48ef6e2a65172a13d85a93692cee067086189583d71dfd7dc8b477c6db87160a"
+      },
+      "utf8_start": 885,
+      "utf8_end": 1088,
+      "pin": {
+        "git_blob": "666c6454a05bbd072c5fb1ff1f4a029714f0ce42",
+        "bytes": 203,
+        "sha256": "0d793957ce88a5ff7709d2ee751a17d2b372d1e667b503d20f9fbc2bf0c052c8"
+      },
+      "body": "def norm (b : Nat) : List Nat → Nat → List Nat × Nat\n  | [], c => ([], c)\n  | v :: w, c =>\n      let r := norm b w ((v + c) / b)\n      ((v + c) % b :: r.1, r.2)\n\n/-- Fuel-based canonical digits. -/\n"
+    },
+    {
+      "owner": "Base",
+      "name": "norm_cons",
+      "original": {
+        "git_blob": "5929c7a0510e646b455e9e3f79a6bd64e71c6d32",
+        "bytes": 10974,
+        "sha256": "48ef6e2a65172a13d85a93692cee067086189583d71dfd7dc8b477c6db87160a"
+      },
+      "utf8_start": 3375,
+      "utf8_end": 3534,
+      "pin": {
+        "git_blob": "a3d0abe6c72ff4748324ce4270587e9d7b5e3e3c",
+        "bytes": 159,
+        "sha256": "353cd15c04beef81c8ca16ce088113fdb8e1f0c3a355abb40bd7926ee59ca07a"
+      },
+      "body": "theorem norm_cons (b v c : Nat) (w : List Nat) :\n    norm b (v :: w) c =\n      ((v + c) % b :: (norm b w ((v + c) / b)).1, (norm b w ((v + c) / b)).2) := rfl\n\n"
+    },
+    {
+      "owner": "Base",
+      "name": "norm_append",
+      "original": {
+        "git_blob": "5929c7a0510e646b455e9e3f79a6bd64e71c6d32",
+        "bytes": 10974,
+        "sha256": "48ef6e2a65172a13d85a93692cee067086189583d71dfd7dc8b477c6db87160a"
+      },
+      "utf8_start": 3717,
+      "utf8_end": 4057,
+      "pin": {
+        "git_blob": "08cf29d667b419f10ecb6be69696c08e47568ce3",
+        "bytes": 340,
+        "sha256": "a46448d8a533aa627ab2be4f59a1095f709df538bfaa19e8df1f5e70c56a9cb6"
+      },
+      "body": "theorem norm_append (b : Nat) : ∀ (u w : List Nat) (c : Nat),\n    norm b (u ++ w) c =\n      ((norm b u c).1 ++ (norm b w (norm b u c).2).1, (norm b w (norm b u c).2).2)\n  | [], w, c => by simp\n  | v :: u, w, c => by\n      rw [List.cons_append, norm_cons, norm_cons, norm_append b u w]\n      simp\n\n/-- The normalized digits are digits. -/\n"
+    },
+    {
+      "owner": "Base",
+      "name": "norm_length",
+      "original": {
+        "git_blob": "5929c7a0510e646b455e9e3f79a6bd64e71c6d32",
+        "bytes": 10974,
+        "sha256": "48ef6e2a65172a13d85a93692cee067086189583d71dfd7dc8b477c6db87160a"
+      },
+      "utf8_start": 3534,
+      "utf8_end": 3717,
+      "pin": {
+        "git_blob": "95946ec95b3c9916357d43fab13b049642d60ddf",
+        "bytes": 183,
+        "sha256": "a53fd5415e8fbdc2cb00edb7b2990dad1746a5fb262ee8cb04f909e5fba48f25"
+      },
+      "body": "theorem norm_length (b : Nat) : ∀ (w : List Nat) (c : Nat), (norm b w c).1.length = w.length\n  | [], _ => rfl\n  | v :: w, c => by\n      rw [norm_cons]\n      simp [norm_length b w]\n\n"
+    },
+    {
+      "owner": "Base",
+      "name": "norm_digit_lt",
+      "original": {
+        "git_blob": "5929c7a0510e646b455e9e3f79a6bd64e71c6d32",
+        "bytes": 10974,
+        "sha256": "48ef6e2a65172a13d85a93692cee067086189583d71dfd7dc8b477c6db87160a"
+      },
+      "utf8_start": 4057,
+      "utf8_end": 4440,
+      "pin": {
+        "git_blob": "135d3aca74bce206fdb9ccbff49e05ac3acb52f5",
+        "bytes": 383,
+        "sha256": "5999bb43cdafeede557400d5a94bd3198d18ce3d84f07eabf9edb6e04708edf5"
+      },
+      "body": "theorem norm_digit_lt (b : Nat) (hb : 0 < b) :\n    ∀ (w : List Nat) (c : Nat), ∀ d ∈ (norm b w c).1, d < b\n  | [], _ => by simp\n  | v :: w, c => by\n      rw [norm_cons]\n      intro d hd\n      simp only [List.mem_cons] at hd\n      rcases hd with rfl | hd\n      · exact Nat.mod_lt _ hb\n      · exact norm_digit_lt b hb w _ d hd\n\n/-- Value conservation of the normalization. -/\n"
+    },
+    {
+      "owner": "Base",
+      "name": "norm_carry_le_one",
+      "original": {
+        "git_blob": "5929c7a0510e646b455e9e3f79a6bd64e71c6d32",
+        "bytes": 10974,
+        "sha256": "48ef6e2a65172a13d85a93692cee067086189583d71dfd7dc8b477c6db87160a"
+      },
+      "utf8_start": 5187,
+      "utf8_end": 5790,
+      "pin": {
+        "git_blob": "86565f4fb148f5111ca8a93d56d681bf21700531",
+        "bytes": 603,
+        "sha256": "daeab15c9982ed769b0d7c65a1d17696197713d7f38d43d562e94bdc929b33b6"
+      },
+      "body": "theorem norm_carry_le_one (b : Nat) (hb : 0 < b) :\n    ∀ (w : List Nat) (c : Nat), (∀ v ∈ w, v ≤ 2 * (b - 1)) → c ≤ 1 → (norm b w c).2 ≤ 1\n  | [], c, _, hc => by simpa using hc\n  | v :: w, c, hw, hc => by\n      rw [norm_cons]\n      apply norm_carry_le_one b hb w\n      · intro u hu\n        exact hw u (List.mem_cons_of_mem v hu)\n      · have hv := hw v List.mem_cons_self\n        have hlt : v + c < 2 * b := by omega\n        have : (v + c) / b < 2 := (Nat.div_lt_iff_lt_mul hb).mpr (by omega)\n        omega\n\n/-- A neutral run transmits its incoming carry and emits a uniform digit. -/\n"
+    },
+    {
+      "owner": "Base",
+      "name": "pairs",
+      "original": {
+        "git_blob": "5929c7a0510e646b455e9e3f79a6bd64e71c6d32",
+        "bytes": 10974,
+        "sha256": "48ef6e2a65172a13d85a93692cee067086189583d71dfd7dc8b477c6db87160a"
+      },
+      "utf8_start": 1413,
+      "utf8_end": 1543,
+      "pin": {
+        "git_blob": "49db2196c3b84180d49703e44f8ee1666fb34742",
+        "bytes": 130,
+        "sha256": "8f251004f4dbb1fd645d877f1a2e8e8f9be4007eaaf739027befa43848c709e3"
+      },
+      "body": "def pairs (D : List Nat) : List Nat := List.zipWith (· + ·) D D.reverse\n\n/-- Ordinary base-`b` reversal of a natural number. -/\n"
+    },
+    {
+      "owner": "CompactCheck",
+      "name": "donorPort",
+      "original": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "utf8_start": 215,
+      "utf8_end": 328,
+      "pin": {
+        "git_blob": "8aae970a340eb83ab0bf92450fbb5025226c2833",
+        "bytes": 113,
+        "sha256": "df10b52bcf723c6f6a2b64ae8d8751a3ccdd54d6fdca00495172e59f8cdd2827"
+      },
+      "body": "def donorPort (u t : Nat) : W20Spatial.Port :=\n  record (t%8) (place (t/8+1) (t%8)+u) (run periodicDonor (t%8))\n\n"
+    },
+    {
+      "owner": "CompactCheck",
+      "name": "compactStep",
+      "original": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "utf8_start": 328,
+      "utf8_end": 506,
+      "pin": {
+        "git_blob": "04fb4a53176616809acfd9290919811658a178e8",
+        "bytes": 178,
+        "sha256": "a168c6fa4bafca7da5394c18cddbea69f281bba5595b29279c996df65d55ae04"
+      },
+      "body": "def compactStep (t : Nat) (p : W20Spatial.Port) (C : List Nat) : List Nat :=\n  let D := (norm 10 C p.lo).1\n  pairs (if t%4=0 then D.tail else if t%2=0 then D++[p.delay] else D)\n\n"
+    },
+    {
+      "owner": "CompactCheck",
+      "name": "compactOK",
+      "original": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "utf8_start": 506,
+      "utf8_end": 689,
+      "pin": {
+        "git_blob": "09a9a54b2bc3770ab3744b075fe9c2fa5c7a4954",
+        "bytes": 183,
+        "sha256": "bc16ebd25f4044fef3ec3f311976b6a7f7fa31712edd8453818b1b7f808b0287"
+      },
+      "body": "def compactOK (t : Nat) (p : W20Spatial.Port) (C : List Nat) : Bool :=\n  let R := norm 10 C p.lo\n  decide (R.2 = p.hi) && (if t%4=0 then decide (R.1.head? = some p.delay) else true)\n\n"
+    },
+    {
+      "owner": "CompactCheck",
+      "name": "compactRun",
+      "original": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "utf8_start": 1245,
+      "utf8_end": 1467,
+      "pin": {
+        "git_blob": "34336751a08ae67e5bf3c8561eb81adbf6a9d93f",
+        "bytes": 222,
+        "sha256": "5ee917987beb7f7aa5f241f1592e0b557c86cd338e9b2f9087dddfb8a6300e8d"
+      },
+      "body": "def compactRun (u : Nat) (C : List Nat) : Nat → List Nat × Bool\n  | 0 => (C,true)\n  | t+1 =>\n    let prior := compactRun u C t\n    let p := donorPort u t\n    (compactStep t p prior.1, prior.2 && compactOK t p prior.1)\n\n"
+    },
+    {
+      "owner": "CompactCheck",
+      "name": "compactRun_fst",
+      "original": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "utf8_start": 1467,
+      "utf8_end": 1677,
+      "pin": {
+        "git_blob": "5f4e747f38a00ff2bac4b204328f441b39ebab43",
+        "bytes": 210,
+        "sha256": "7dce7bb323e2c5dc776151518814ca478c872dcbfcbd4c111916d19444917d9a"
+      },
+      "body": "theorem compactRun_fst (u : Nat) (C : List Nat) (t : Nat) :\n    (compactRun u C t).1 = coreOrbit u C t := by\n  induction t with\n  | zero => rfl\n  | succ t ih =>\n    rw [compactRun,compactStep_eq,ih,coreOrbit]\n\n"
+    },
+    {
+      "owner": "CompactCheck",
+      "name": "compactRun_snd",
+      "original": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "utf8_start": 1677,
+      "utf8_end": 2167,
+      "pin": {
+        "git_blob": "99722be6ee1b0a036ad48d248954dda895c34828",
+        "bytes": 490,
+        "sha256": "248cf6f37ee15905592ef96a356f14e2a1a9eb993ffa0c4d2226097f52daef39"
+      },
+      "body": "theorem compactRun_snd (u : Nat) (C : List Nat) (t : Nat) :\n    (compactRun u C t).2 = true ↔ ∀ j, j < t → coreTimeOK u j (coreOrbit u C j) := by\n  induction t with\n  | zero => simp [compactRun]\n  | succ t ih =>\n    rw [compactRun,Bool.and_eq_true,ih,compactRun_fst,compactOK_iff]\n    constructor\n    · rintro ⟨h,h'⟩ j hj\n      by_cases he : j=t\n      · subst j; exact h'\n      · exact h j (by omega)\n    · intro h\n      exact ⟨fun j hj => h j (by omega),h t (by omega)⟩\n\n"
+    },
+    {
+      "owner": "CompactCheck",
+      "name": "compactOK_iff",
+      "original": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "utf8_start": 934,
+      "utf8_end": 1245,
+      "pin": {
+        "git_blob": "51ae4950e20b9b3446faca30d35146cf81b9a58f",
+        "bytes": 311,
+        "sha256": "fb3a6d788c97a17473a42369633d57bffd70b192863c65e7df43d77ecd4b6746"
+      },
+      "body": "theorem compactOK_iff (u t : Nat) (C : List Nat) :\n    compactOK t (donorPort u t) C = true ↔ coreTimeOK u t C := by\n  simp only [compactOK,donorPort,record,coreTimeOK,coreCompatible,coreDigits,\n    Bool.and_eq_true,decide_eq_true_eq,show t%8%4=t%4 by omega]\n  by_cases h : t%4=0\n  · simp [h]\n  · simp [h]\n\n"
+    },
+    {
+      "owner": "Cell",
+      "name": "cell_carry",
+      "original": {
+        "git_blob": "3395686367dd3259ca48639b5ed68bde423d80c1",
+        "bytes": 5114,
+        "sha256": "aac7def9e816c2f9c7436dcd5fab03fe295ff36d9a1188d5e075723d9b7aaa09"
+      },
+      "utf8_start": 511,
+      "utf8_end": 1284,
+      "pin": {
+        "git_blob": "b48f766c3abacb580951f672aba4840ced68605d",
+        "bytes": 773,
+        "sha256": "60289b0dc7f4e88bd7a60099cb4ce2bbce4ba85eacafeda462bc3e046924d193"
+      },
+      "body": "theorem cell_carry {X : List Nat} (c : Nat) {p : Nat} (hp : p < X.length) :\n    (digitAt X p + entering c X p)/10 = entering c X (p+1) ∧\n    (digitAt X p + entering c X p)%10 = digitAt (norm 10 X c).1 p := by\n  rw [digitAt_at hp]\n  constructor\n  · unfold entering\n    rw [List.take_succ_eq_append_getElem hp,norm_append]\n    rfl\n  · have he := (congrArg (fun Z => norm 10 Z c) (List.take_append_drop p X).symm).trans\n      (norm_append 10 _ _ c)\n    have hl : (norm 10 (X.take p) c).1.length = p := by\n      rw [norm_length,List.length_take,Nat.min_eq_left (Nat.le_of_lt hp)]\n    rw [he,List.drop_eq_getElem_cons hp,norm_cons]\n    simp only [digitAt,List.getElem?_append_right (Nat.le_of_eq hl),hl,\n      Nat.sub_self,List.getElem?_cons_zero,Option.getD_some]\n    rfl\n\n"
+    },
+    {
+      "owner": "Cell",
+      "name": "digitAt_pairs",
+      "original": {
+        "git_blob": "3395686367dd3259ca48639b5ed68bde423d80c1",
+        "bytes": 5114,
+        "sha256": "aac7def9e816c2f9c7436dcd5fab03fe295ff36d9a1188d5e075723d9b7aaa09"
+      },
+      "utf8_start": 1284,
+      "utf8_end": 1626,
+      "pin": {
+        "git_blob": "c8b1322163b7c8a0e55368f7ff8abb394ddb0df4",
+        "bytes": 342,
+        "sha256": "63c54100fa9cfb1154613b358535781cd636ac6056de45155d37058112bdcabe"
+      },
+      "body": "theorem digitAt_pairs {Z : List Nat} {p : Nat} (hp : p < Z.length) :\n    digitAt (pairs Z) p = digitAt Z p + digitAt Z (Z.length-1-p) := by\n  have hq : Z.length-1-p < Z.length := by omega\n  simp only [digitAt,pairs,List.getElem?_zipWith,List.getElem?_reverse hp,\n    List.getElem?_eq_getElem hp,List.getElem?_eq_getElem hq,Option.getD_some]\n\n"
+    },
+    {
+      "owner": "Cell",
+      "name": "digitAt_bound",
+      "original": {
+        "git_blob": "3395686367dd3259ca48639b5ed68bde423d80c1",
+        "bytes": 5114,
+        "sha256": "aac7def9e816c2f9c7436dcd5fab03fe295ff36d9a1188d5e075723d9b7aaa09"
+      },
+      "utf8_start": 3663,
+      "utf8_end": 3868,
+      "pin": {
+        "git_blob": "f3ebc98d8f323182f1f71905310d30ca8db78965",
+        "bytes": 205,
+        "sha256": "ab26cbff196ad7203f9bf045648fb2c896bc2aef5e93258ff6b07847d357d63a"
+      },
+      "body": "theorem digitAt_bound {X : List Nat} (hb : Bounded X) (p : Nat) :\n    digitAt X p ≤ 18 := by\n  unfold digitAt\n  cases h : X[p]? with\n  | none => decide\n  | some v => exact hb v (List.mem_of_getElem? h)\n\n"
+    },
+    {
+      "owner": "Pairs",
+      "name": "gv",
+      "original": {
+        "git_blob": "65a9800298aaf48cac42f67e7834adf37f5e8058",
+        "bytes": 11741,
+        "sha256": "52dc623a511503509bace1102a86896155d7f6ccf59276e8d4ef31c1b5d1f927"
+      },
+      "utf8_start": 2300,
+      "utf8_end": 2355,
+      "pin": {
+        "git_blob": "6056e34b9771e82c529db675951ecc8d1a5ca8f0",
+        "bytes": 55,
+        "sha256": "c42ff44f72fb9ea686e55925fbdbcc46d04bc5e547671a909fbeb1d36d40daa1"
+      },
+      "body": "def gv (l : List Nat) (i : Nat) : Nat := l[i]?.getD 0\n\n"
+    },
+    {
+      "owner": "Pairs",
+      "name": "gv_reverse",
+      "original": {
+        "git_blob": "65a9800298aaf48cac42f67e7834adf37f5e8058",
+        "bytes": 11741,
+        "sha256": "52dc623a511503509bace1102a86896155d7f6ccf59276e8d4ef31c1b5d1f927"
+      },
+      "utf8_start": 3322,
+      "utf8_end": 3481,
+      "pin": {
+        "git_blob": "b75f0c1ddb1518c37ee88f9b490e1cb0fbc26754",
+        "bytes": 159,
+        "sha256": "f0f1b0b40cbbdb43086265bb7989c4b7aacc8d8dc068997588163b94b09bace5"
+      },
+      "body": "theorem gv_reverse (l : List Nat) (i : Nat) (h : i < l.length) :\n    gv l.reverse i = gv l (l.length - 1 - i) := by\n  unfold gv; rw [List.getElem?_reverse h]\n\n"
+    },
+    {
+      "owner": "Pairs",
+      "name": "gv_append_left",
+      "original": {
+        "git_blob": "65a9800298aaf48cac42f67e7834adf37f5e8058",
+        "bytes": 11741,
+        "sha256": "52dc623a511503509bace1102a86896155d7f6ccf59276e8d4ef31c1b5d1f927"
+      },
+      "utf8_start": 2512,
+      "utf8_end": 2665,
+      "pin": {
+        "git_blob": "ed8d3b53876d9bc4b68d8aeab7075ef9d25cec3f",
+        "bytes": 153,
+        "sha256": "3c5223003a079b7da45915a851a95a167b3a1ab730c1d2e453993e6ecffae007"
+      },
+      "body": "theorem gv_append_left (l l' : List Nat) (i : Nat) (h : i < l.length) :\n    gv (l ++ l') i = gv l i := by\n  unfold gv; rw [List.getElem?_append_left h]\n\n"
+    },
+    {
+      "owner": "Pairs",
+      "name": "gv_append_right",
+      "original": {
+        "git_blob": "65a9800298aaf48cac42f67e7834adf37f5e8058",
+        "bytes": 11741,
+        "sha256": "52dc623a511503509bace1102a86896155d7f6ccf59276e8d4ef31c1b5d1f927"
+      },
+      "utf8_start": 2665,
+      "utf8_end": 2836,
+      "pin": {
+        "git_blob": "2e9b1d8433c7e173c77d22649954720e3c5ffaa5",
+        "bytes": 171,
+        "sha256": "598472eea5c2250f51e03128e9e87b3474a1d181a6d32a969deb8dd38e0f363e"
+      },
+      "body": "theorem gv_append_right (l l' : List Nat) (i : Nat) (h : l.length ≤ i) :\n    gv (l ++ l') i = gv l' (i - l.length) := by\n  unfold gv; rw [List.getElem?_append_right h]\n\n"
+    },
+    {
+      "owner": "Pairs",
+      "name": "length_pairs",
+      "original": {
+        "git_blob": "65a9800298aaf48cac42f67e7834adf37f5e8058",
+        "bytes": 11741,
+        "sha256": "52dc623a511503509bace1102a86896155d7f6ccf59276e8d4ef31c1b5d1f927"
+      },
+      "utf8_start": 697,
+      "utf8_end": 785,
+      "pin": {
+        "git_blob": "3b8bfeab2d0fd5219562bbd75c14ec82cbf65607",
+        "bytes": 88,
+        "sha256": "1497627a552a11e1e03832b0461125e9493ce4cb1dd8496ef871d4a66b08805c"
+      },
+      "body": "theorem length_pairs (D : List Nat) : (pairs D).length = D.length := by\n  simp [pairs]\n\n"
+    },
+    {
+      "owner": "Pairs",
+      "name": "pairs_reverse",
+      "original": {
+        "git_blob": "65a9800298aaf48cac42f67e7834adf37f5e8058",
+        "bytes": 11741,
+        "sha256": "52dc623a511503509bace1102a86896155d7f6ccf59276e8d4ef31c1b5d1f927"
+      },
+      "utf8_start": 501,
+      "utf8_end": 697,
+      "pin": {
+        "git_blob": "228924a48f3dd0d8113835fe0cd3405ee9c8d249",
+        "bytes": 196,
+        "sha256": "37aafc7ba722195fc46bcd20fcaf81616002c68215028a0722d9987688b557e2"
+      },
+      "body": "theorem pairs_reverse (D : List Nat) : (pairs D).reverse = pairs D := by\n  have h := zipWith_add_reverse_swap D D.reverse (by simp)\n  rw [List.reverse_reverse] at h\n  unfold pairs\n  exact h.symm\n\n"
+    },
+    {
+      "owner": "NineWireCore",
+      "name": "pairs_bound",
+      "original": {
+        "git_blob": "af823627531cd044b79d26c44ab7074d20fc57dc",
+        "bytes": 67221,
+        "sha256": "a1dd71ff12f64502007e74305989cc80449f02c8d7999c11ec431142571db25b"
+      },
+      "utf8_start": 34096,
+      "utf8_end": 34616,
+      "pin": {
+        "git_blob": "af5810f9c6ac3d1f7380b54747a6f30fbab8982b",
+        "bytes": 520,
+        "sha256": "6a1c06d56cdd0951a0b32af9b4ee2b1f7afff7a21b5fc2022a341befc5defdd8"
+      },
+      "body": "theorem pairs_bound (D : List Nat) (hD : ∀ d ∈ D, d < 10) : ∀ v ∈ pairs D, v ≤ 18 := by\n  intro v hv\n  unfold pairs at hv\n  obtain ⟨i, hi, hget⟩ := List.mem_iff_getElem.mp hv\n  have hlen : (List.zipWith (· + ·) D D.reverse).length = D.length := by simp\n  have hi' : i < D.length := by omega\n  have h1 := hD _ (List.getElem_mem hi')\n  have h2 := hD _ (List.mem_reverse.mp (List.getElem_mem (by simpa using hi')))\n  have hv_eq : D[i] + D.reverse[i]'(by simpa using hi') = v := by simpa using hget\n  omega\n\n"
+    },
+    {
+      "owner": "Marker",
+      "name": "digitAt",
+      "original": {
+        "git_blob": "c2292b6ece70c9ac5b42bd62da734620f91562b8",
+        "bytes": 4547,
+        "sha256": "ac04213cda92da27e3fa572b8756e73acdf3c7e03391ee5c975e18270d29a597"
+      },
+      "utf8_start": 332,
+      "utf8_end": 386,
+      "pin": {
+        "git_blob": "cf3c7adfc25cc46b9518f49910885f76ecf39761",
+        "bytes": 54,
+        "sha256": "c585b9b3fe72b0bfcba6937f44bc554d6cc5c07a15ea389243d3d4326afe667e"
+      },
+      "body": "def digitAt (X : List Nat) (i : Nat) := X[i]?.getD 0\n\n"
+    },
+    {
+      "owner": "Excision",
+      "name": "entering",
+      "original": {
+        "git_blob": "a60ac8e9e648574d856d7fba6010f64d85d23496",
+        "bytes": 6472,
+        "sha256": "4f0c5829e831c2305e33c8cf23dd860dd806708e680dfe8fa81f23d03aa603c2"
+      },
+      "utf8_start": 4272,
+      "utf8_end": 4351,
+      "pin": {
+        "git_blob": "68fdbc04079614a56ef8f1f1292d5d4d4d0eca92",
+        "bytes": 79,
+        "sha256": "4e58bf687c314412c54134bb9db75b65e84d51cac7e1185ff57861346a9bafa1"
+      },
+      "body": "def entering (c : Nat) (X : List Nat) (a : Nat) :=\n  (norm 10 (X.take a) c).2\n\n"
+    },
+    {
+      "owner": "Ports",
+      "name": "record",
+      "original": {
+        "git_blob": "f2e4f1838c3363bb224d2faad1fa941cf3513728",
+        "bytes": 5100,
+        "sha256": "00aa05ad576c35f845d85954111065703c01ecaf65511939460e25027ef2f6ff"
+      },
+      "utf8_start": 1355,
+      "utf8_end": 1526,
+      "pin": {
+        "git_blob": "8ac66a54a904774c1c120ea03835693c723a93a0",
+        "bytes": 171,
+        "sha256": "090fb951977c8c08236d35ce220e356ca48d8a38a8a61f530c7f79fc531690e1"
+      },
+      "body": "def record (i p : Nat) (X : List Nat) : W20Spatial.Port :=\n  let c := lowCarry (phaseIter 0 i)\n  ⟨entering c X p, entering c X (X.length-p), lag i (norm 10 X c).1 p⟩\n\n"
+    },
+    {
+      "owner": "W20Spatial.Port",
+      "name": "Port",
+      "original": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "utf8_start": 501,
+      "utf8_end": 582,
+      "pin": {
+        "git_blob": "e9fee620d7a0b7b8b4c8aa7f6a1d64f95ff393e0",
+        "bytes": 81,
+        "sha256": "6045bd3143c3f07fe2c64e9c93f462213a433abd8158be1fe56ef4bc83d14286"
+      },
+      "body": "structure Port where\n  lo : Nat\n  hi : Nat\n  delay : Nat\n  deriving DecidableEq\n\n"
+    },
+    {
+      "owner": "PeriodicExterior",
+      "name": "periodicDonor",
+      "original": {
+        "git_blob": "105a857f3dea5f549dfcd550d79ae38efe2fb477",
+        "bytes": 1615,
+        "sha256": "3052a143c40d9a9b1a3ea38026a2895c6b76f028f5697be51e20e1bfdfaaaf02"
+      },
+      "utf8_start": 212,
+      "utf8_end": 256,
+      "pin": {
+        "git_blob": "b50ffa43fde5a98f1f27937a8e8f408f4b99a1b5",
+        "bytes": 44,
+        "sha256": "59a214dc54a60911f0e142868d6a8487ab0d7c98e6d64dc4f143e7889421bf6b"
+      },
+      "body": "def periodicDonor : List Nat := frame 4 []\n\n"
+    }
+  ],
+  "source_import_authority": {
+    "pin": {
+      "git_blob": "5eac0794d3b02926945b69d5bc8d4e4a8eea7f14",
+      "bytes": 24099,
+      "sha256": "95e6b4dcebf220f6072aefedffc5f49641ac148478f112e75e30272f35c49710"
+    },
+    "sole_import": "CompactCheck",
+    "accepted_common77_authority": {
+      "git_blob": "599b235f73d50a1007b558ebda043bc27f99ba54",
+      "bytes": 92199,
+      "sha256": "70af2d01fe9e6e9ceebf3b9b8f8cf798d44bd598462c35ee895b561390b9d7f8"
+    },
+    "qualification": "All ten exact supplier sources occur in the unchanged CompactCheck source closure; no dependency object acquired, replayed or rebuilt."
+  },
+  "prepublication_source_reuse": {
+    "unpublished_draft": {
+      "git_blob": "247ee0e88267d081aa59c4f259c265ead719c32d",
+      "bytes": 16434,
+      "sha256": "349117ab59522ab24ac2733257ea64245fc3e3046193aa92ef6f60b48cffd068"
+    },
+    "selected": {
+      "git_blob": "8a624f9cf4467e97096d39e51940b94d5e00d77d",
+      "bytes": 15177,
+      "sha256": "4ea2210c509bc2123f48921c8aaa57dcfbf74a7299c8b8c04b9330971acb4dc0"
+    },
+    "exact_regions": [
+      {
+        "old_line": 14,
+        "new_line": 14,
+        "before": "private def inlet (P : List Nat) (c i : Nat) : Nat :=\n  (norm 10 (P.take i) c).2",
+        "after": "private abbrev inlet (P : List Nat) (c i : Nat) : Nat :=\n  entering c P i"
+      },
+      {
+        "old_line": 22,
+        "new_line": 22,
+        "before": "  simp only [inlet, List.take_length]\n\nprivate theorem norm_prefix_succ (P : List Nat) (c i : Nat)\n    (hi : i < P.length) :\n    norm 10 (P.take (i+1)) c =\n      ((norm 10 (P.take i) c).1 ++ [(P[i] + inlet P c i) % 10],\n       (P[i] + inlet P c i) / 10) := by\n  rw [List.take_succ_eq_append_getElem hi, norm_append]\n  simp only [norm_cons, norm_nil, inlet, List.append_nil]",
+        "after": "  simp only [inlet, entering, List.take_length]"
+      },
+      {
+        "old_line": 35,
+        "new_line": 27,
+        "before": "  have h := congrArg Prod.snd (norm_prefix_succ P c i hi)\n  simpa only [inlet, gv, List.getElem?_eq_getElem hi] using h\n\nprivate theorem norm_column (P : List Nat) (c i : Nat)\n    (hi : i < P.length) :\n    (norm 10 P c).1[i]? = some ((P[i] + inlet P c i) % 10) := by\n  have hsplit : (norm 10 P c).1[i]? =\n      (norm 10 (P.take (i+1) ++ P.drop (i+1)) c).1[i]? :=\n    congrArg (fun l => (norm 10 l c).1[i]?)\n      (List.take_append_drop (i+1) P).symm\n  rw [hsplit, norm_append, norm_prefix_succ P c i hi]\n  have hlen : (norm 10 (P.take i) c).1.length = i := by\n    rw [norm_length, List.length_take]\n    omega\n  rw [List.getElem?_append_left (by simp [hlen]),\n    List.getElem?_append_right (by omega)]\n  simp [hlen]",
+        "after": "  simpa only [inlet, digitAt, gv] using\n    (cell_carry (X := P) c (p := i) hi).1.symm"
+      },
+      {
+        "old_line": 56,
+        "new_line": 33,
+        "before": "  have h := congrArg (fun o : Option Nat => o.getD 0)\n    (norm_column P c i hi)\n  simpa only [gv, List.getElem?_eq_getElem hi] using h",
+        "after": "  simpa only [inlet, digitAt, gv] using\n    (cell_carry (X := P) c (p := i) hi).2.symm"
+      },
+      {
+        "old_line": 67,
+        "new_line": 43,
+        "before": "    (hP : ∀ v ∈ P, v ≤ 18) (hi : i < P.length) :\n    gv P i ≤ 18 := by\n  have h := hP _ (List.getElem_mem hi)\n  simpa only [gv, List.getElem?_eq_getElem hi] using h",
+        "after": "    (hP : ∀ v ∈ P, v ≤ 18) : gv P i ≤ 18 := by\n  simpa only [digitAt, gv] using digitAt_bound (X := P) hP i"
+      },
+      {
+        "old_line": 96,
+        "new_line": 70,
+        "before": "  have h := congrArg (fun o : Option Nat => o.getD 0)\n    (getElem?_pairs_gv D 0 hD)\n  simpa only [gv, Nat.sub_zero] using h",
+        "after": "  simpa only [digitAt, gv, Nat.sub_zero] using\n    (digitAt_pairs (Z := D) (p := 0) hD)"
+      },
+      {
+        "old_line": 213,
+        "new_line": 186,
+        "before": "  have hb2 : ∀ v ∈ C2, v ≤ 18 := by\n    rw [s1]\n    exact MovingWall.NineWire.pairs_bound _\n      (norm_digit_lt 10 (by decide) C1 1)",
+        "after": ""
+      },
+      {
+        "old_line": 225,
+        "new_line": 194,
+        "before": "  have hh0 : gv C0 0 ≤ 18 := value_bound C0 0 hb0 (by omega)",
+        "after": "  have hh0 : gv C0 0 ≤ 18 := value_bound C0 0 hb0"
+      },
+      {
+        "old_line": 286,
+        "new_line": 255,
+        "before": "      (value_bound C0 1 hb0 (by omega))",
+        "after": "      (value_bound C0 1 hb0)"
+      },
+      {
+        "old_line": 387,
+        "new_line": 356,
+        "before": "  simpa only [inlet] using h",
+        "after": "  simpa only [inlet, entering] using h"
+      }
+    ],
+    "public_header_unchanged": true,
+    "description": "Replace draft prefix/index extraction with original Cell.cell_carry; reuse original digitAt_bound/digitAt_pairs. No native failure or proof execution occurred."
+  },
+  "audit_correction": {
+    "before": "open Agent120.Neutral LatticeBand P8UniversalPump",
+    "after": "open Rec0Rotation Agent120.Neutral LatticeBand P8UniversalPump",
+    "old_pin": {
+      "git_blob": "ea9711e381034abe925e928542abf2c5f47377b0",
+      "bytes": 814,
+      "sha256": "2e1d31e2ebd7d184a7c754153f69d0dbe1e5d06eb4b6f6ec79adec522ad278a2"
+    },
+    "new_pin": {
+      "git_blob": "fa8f345fdfb42d21e68cca207da0890eaa00cc03",
+      "bytes": 827,
+      "sha256": "05e2bf32820aefdeba72f29967d06d38f73b82d89fc76bf8975eb4cae88eeb09"
+    },
+    "whole_inverse_exact": true,
+    "source_unchanged": {
+      "git_blob": "8a624f9cf4467e97096d39e51940b94d5e00d77d",
+      "bytes": 15177,
+      "sha256": "4ea2210c509bc2123f48921c8aaa57dcfbf74a7299c8b8c04b9330971acb4dc0"
+    },
+    "original_full_audit": "import CompactFiveFlagBoundary\n\nopen Agent120.Neutral LatticeBand P8UniversalPump\n\nset_option autoImplicit false\n\nexample\n    (C : List Nat) (hs : C.reverse = C) (hb : ∀ a ∈ C, a ≤ 18)\n    (hl : 4 ≤ C.length) (hf : (compactRun 0 C 5).2 = true) :\n    [gv C 0, gv (compactRun 0 C 1).1 0, gv (compactRun 0 C 2).1 0,\n      gv (compactRun 0 C 3).1 0, gv (compactRun 0 C 4).1 0] = [17,11,3,9,0] ∧\n      (gv C 1 = 3 ∨ gv C 1 = 12) ∧\n      (norm 10 ((compactRun 0 C 1).1.take\n        ((compactRun 0 C 1).1.length-1)) 1).2 = 0 ∧\n      (norm 10 ((compactRun 0 C 3).1.take\n        ((compactRun 0 C 3).1.length-1)) 1).2 = 1 :=\n  Rec0Rotation.CompactFiveFlagBoundary.compact_zero_five_flags_force_boundary C hs hb hl hf\n\n#print axioms Rec0Rotation.CompactFiveFlagBoundary.compact_zero_five_flags_force_boundary\n",
+    "reason": "Root caught the audit's missing Rec0Rotation open outside the theorem namespace; source and public type unchanged."
+  },
+  "checks": [
+    {
+      "id": "source_readback",
+      "pass": true,
+      "detail": "Exact current source publication"
+    },
+    {
+      "id": "audit_readback",
+      "pass": true,
+      "detail": "Exact complete public type and corrected namespace"
+    },
+    {
+      "id": "original_identity_Base",
+      "pass": true,
+      "detail": "Original body equals accepted source-input row"
+    },
+    {
+      "id": "original_identity_CompactCheck",
+      "pass": true,
+      "detail": "Original body equals accepted source-input row"
+    },
+    {
+      "id": "original_identity_Cell",
+      "pass": true,
+      "detail": "Original body equals accepted source-input row"
+    },
+    {
+      "id": "original_identity_Pairs",
+      "pass": true,
+      "detail": "Original body equals accepted source-input row"
+    },
+    {
+      "id": "original_identity_NineWireCore",
+      "pass": true,
+      "detail": "Original body equals accepted source-input row"
+    },
+    {
+      "id": "original_identity_Marker",
+      "pass": true,
+      "detail": "Original body equals accepted source-input row"
+    },
+    {
+      "id": "original_identity_Excision",
+      "pass": true,
+      "detail": "Original body equals accepted source-input row"
+    },
+    {
+      "id": "original_identity_Ports",
+      "pass": true,
+      "detail": "Original body equals accepted source-input row"
+    },
+    {
+      "id": "original_identity_W20Spatial.Port",
+      "pass": true,
+      "detail": "Original body equals accepted source-input row"
+    },
+    {
+      "id": "original_identity_PeriodicExterior",
+      "pass": true,
+      "detail": "Original body equals accepted source-input row"
+    },
+    {
+      "id": "complete_region_Base.norm",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "complete_region_Base.norm_cons",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "complete_region_Base.norm_append",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "complete_region_Base.norm_length",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "complete_region_Base.norm_digit_lt",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "complete_region_Base.norm_carry_le_one",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "complete_region_Base.pairs",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "complete_region_CompactCheck.donorPort",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "complete_region_CompactCheck.compactStep",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "complete_region_CompactCheck.compactOK",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "complete_region_CompactCheck.compactRun",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "complete_region_CompactCheck.compactRun_fst",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "complete_region_CompactCheck.compactRun_snd",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "complete_region_CompactCheck.compactOK_iff",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "complete_region_Cell.cell_carry",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "complete_region_Cell.digitAt_pairs",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "complete_region_Cell.digitAt_bound",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "complete_region_Pairs.gv",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "complete_region_Pairs.gv_reverse",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "complete_region_Pairs.gv_append_left",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "complete_region_Pairs.gv_append_right",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "complete_region_Pairs.length_pairs",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "complete_region_Pairs.pairs_reverse",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "complete_region_NineWireCore.pairs_bound",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "complete_region_Marker.digitAt",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "complete_region_Excision.entering",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "complete_region_Ports.record",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "complete_region_W20Spatial.Port.Port",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "complete_region_PeriodicExterior.periodicDonor",
+      "pass": true,
+      "detail": "Complete defining/consumed declaration span"
+    },
+    {
+      "id": "public_header_preserved",
+      "pass": true,
+      "detail": "Cell reuse does not change the public statement"
+    },
+    {
+      "id": "sole_import",
+      "pass": true,
+      "detail": "No extra project dependency"
+    },
+    {
+      "id": "reuse_original_cell",
+      "pass": true,
+      "detail": "Original arbitrary-inlet cell theorem"
+    },
+    {
+      "id": "five_port_obligations",
+      "pass": true,
+      "detail": "Only original ports0 through4; all unexecuted"
+    },
+    {
+      "id": "all_outgoing_carries",
+      "pass": true,
+      "detail": "Every original outgoing condition retained"
+    },
+    {
+      "id": "no_banned_proof_escape",
+      "pass": true,
+      "detail": "No added axiom, admitted proof or native decision"
+    },
+    {
+      "id": "complete_one_audit",
+      "pass": true,
+      "detail": "Exact type and namespace"
+    },
+    {
+      "id": "audit_inverse",
+      "pass": true,
+      "detail": "Only Rec0Rotation open added; ea971 preserved"
+    },
+    {
+      "id": "all_ten_suppliers_reachable",
+      "pass": true,
+      "detail": "Static original source DAG walk from CompactCheck row77; official Std terminates dependency walk."
+    }
+  ],
+  "checks_passed": 50,
+  "checks_failed": 0,
+  "mathematical_scope": [
+    "The hypothesis is the SAME original compactRun zero-cut five-flag success, symmetric coefficient word, coefficients at most18 and length at least4.",
+    "The displayed17,11,3,9,0 list consists of temporal heads at original times0..4. It is not an initial five-cell prefix.",
+    "Only the initial head17 and second coefficient3 or12 are spatial conclusions.",
+    "The carry outputs are the original norm of the actual time1/time3 prefixes of length row.length-1, both with original incoming1.",
+    "The private adapter retains outgoing carries1,1,0,1,0 and the actual deleted digits8/0. No reflected carry is selected freely.",
+    "Original pair symmetry, pair bounds, normalization length/digits, indexed carry and coefficient APIs are reused. Scalar division/modulo constraints are handled by an unexecuted omega proof.",
+    "Five closed original donor-port equalities at times0..4 are explicit new kernel proof obligations only; no retained trace was re-evaluated.",
+    "No compactCheck fixed return, periodicity, branch deletion, positive seed or width exclusion is inferred."
+  ],
+  "prior_work_scope": "Root's precise new boundary claim; bounded native629809a checkpoint lookup found no matching width-uniform coefficient classification in its21 entries. No broader absence is claimed.",
+  "acceptance_credit": "NONE; complete source and audit are uncompiled. A future exact strict/replay/import gate is required.",
+  "actions": {
+    "native_calls": 0,
+    "solver_calls": 0,
+    "scalar_enumerations": 0,
+    "donor_or_map_evaluations": 0,
+    "provider_binary_reads": 0,
+    "provider_rebuilds": 0,
+    "ref_or_workflow_actions": 0
+  }
+}
