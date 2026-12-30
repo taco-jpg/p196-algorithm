@@ -23,12 +23,12 @@ from native_common import require, identity, unique_json, atomic_json, safe_memb
 from guard import load_activation, PACKET
 
 POLICY_PATH = PACKET + "/ARTIFACT_RELAY_POLICY.json"
-SOURCE_RESULT = "8976c18da93733ac71064453d33cca12a46b2cb5"
-SOURCE_ZIP_SHA = "641731f3f32316a785df21beda9d55616bf77eb16cee0e82fd2bb23e0af2b48f"
-SOURCE_ZIP_BYTES = 91947377
+SOURCE_RESULT = "b97c9d1ec82a8463c7728d2d8a2a4f75bff24e8d"
+SOURCE_ZIP_SHA = "7097a6cd3118dc3270ce9b446b9ff90ce75e686fe75d70c79bf3a840f298e06e"
+SOURCE_ZIP_BYTES = 59531396
 REPOSITORY = "taco-jpg/p196-algorithm"
-SOURCE_RUN = 52763589711
-SOURCE_ARTIFACT = 18247170934
+SOURCE_RUN = 52826040458
+SOURCE_ARTIFACT = 18271648914
 PHASE = "preflight"
 
 def phase(name):
@@ -111,8 +111,8 @@ def inputs(checkout, evidence):
     require(activation["base_commit"] == policy["activation_base"]
             and activation["event_before"] == policy["activation_base"],
             "Relay base or event differs")
-    require(policy["member_count"] == 44 and policy["generated_count"] == 12
-            and policy["generated_bytes"] == 91801209,
+    require(policy["member_count"] == 39 and policy["generated_count"] == 6
+            and policy["generated_bytes"] == 58696569,
             "Original member inventory differs")
     require(len(policy["selected_members"]) == policy["member_count"],
             "Selected member count differs")
@@ -167,7 +167,7 @@ def zip_inventory(archive, policy):
         rows.append({"path": name, "bytes": info.file_size, "compressed_bytes": info.compress_size,
                      "crc32": "%08x" % info.CRC, "mode": mode, "directory": info.is_dir()})
     require(sum(not row["directory"] for row in rows) ==
-            policy["original"]["observed_uploaded_files"], "Original50-file inventory differs")
+            policy["original"]["observed_uploaded_files"], "Original45-file inventory differs")
     return rows
 
 def compact(value):
@@ -240,7 +240,7 @@ def prepare(checkout, out):
                 and result["run_id"] == str(SOURCE_RUN)
                 and result["commit"] == original["head_sha"]
                 and result["native_actions"] == 0
-                and result["failure"] == "Required maintenance command failed: references-write",
+                and result["failure"] == "Required maintenance command failed: checkpoints-write",
                 "Original controller result scope differs")
         actual = {"RESULT.json": original["result_pin"]}
         for command in result["commands"]:
@@ -256,7 +256,7 @@ def prepare(checkout, out):
             require(path not in actual, "Repeated original generated file")
             actual[path] = row
         require(set(actual) == set(expected), "Original complete selected inventory differs")
-        for name in sorted(expected):
+        for name in sorted(expected, key=lambda name: (name.startswith("generated/"), name)):
             phase("verify_and_encode_original_member:" + name)
             row = expected[name]
             require(all(row[k] == actual[name][k] for k in ("bytes", "sha256", "git_blob")),
