@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.AlternatingOverflowElevenDescent
+#check NeutralNineCap.AlternatingOverflowElevenDescent.actual_eleven_pair_third_descent
+#print axioms NeutralNineCap.AlternatingOverflowElevenDescent.actual_eleven_pair_third_descent
