@@ -9,10 +9,10 @@ concurrency:
   group: prefix-reproduction-moves
   cancel-in-progress: false
 env:
-  P196_BASE: bf8c56c5c442b6a1fdca3c95497c1dccc8c445e1
-  P196_ORIGINAL_BASE: e5cf080527138839260d082b26ee328f296a674e
-  P196_CANDIDATE: 7a2a9a667663780e962af474aed8512e7dce2f6b
-  P196_INPUT_TREE: 67bca609bf014f527fac1085ee3f115f9fbde058
+  P196_BASE: d082157e0e37708486ce55fd52def35ec9f17b9e
+  P196_ORIGINAL_BASE_TREE: a430c6d19475c5bfc005832ec9996a285de976ea
+  P196_CANDIDATE: 8b12ecff64adf9c33ec533494faaac0877923b9c
+  P196_INPUT_TREE: 4d26d9f53596dd8e6e82b8bcd01fde53aa324a5f
   PYTHONDONTWRITEBYTECODE: "1"
 jobs:
   verify:
@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.P196_CANDIDATE }}
-          fetch-depth: 1
+          fetch-depth: 2
           persist-credentials: false
       - name: Bind the prefix reproduction inputs and pinned history
         run: |
@@ -31,7 +31,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$P196_CANDIDATE"
           test "$(git rev-parse 'HEAD^{tree}')" = "$P196_INPUT_TREE"
           test "$(git cat-file -p HEAD | awk '/^parent / {print $2}')" = "$P196_BASE"
-          git fetch --no-tags --depth=1 origin "$P196_BASE"
+          git cat-file -e "$P196_BASE^{commit}" || git fetch --no-tags --depth=1 origin "$P196_BASE"
           git diff --exit-code "$P196_BASE" HEAD -- lean .github
           python3 -B - <<'PY'
           import json, re, subprocess
@@ -140,10 +140,10 @@ jobs:
           test "$(git rev-parse 'HEAD^{tree}')" = "$P196_INPUT_TREE"
           test "$(git rev-parse 'HEAD^')" = "$P196_BASE"
           current=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
-          if [ "$current" != "$P196_ORIGINAL_BASE" ] && [ "$current" != "$P196_BASE" ]; then
-            git fetch --no-tags --depth=2 origin "$current"
-            test "$(git rev-parse "$current^")" = "$P196_BASE"
-            test "$(git show -s --format=%s "$current")" = "Regenerate and verify the subject document catalog"
+          git fetch --no-tags --depth=2 origin "$current"
+          current_tree=$(git rev-parse "$current^{tree}")
+          if [ "$current_tree" != "$P196_ORIGINAL_BASE_TREE" ] && [ "$current" != "$P196_BASE" ]; then
+            git merge-base --is-ancestor "$P196_BASE" "$current"
             python3 -B - "$P196_BASE" "$current" <<'PY'
           import json, os, subprocess, sys
           from pathlib import Path
@@ -152,8 +152,6 @@ jobs:
           paths = {part.decode() for part in delta.split(b'\0') if part}
           assert paths and paths <= allowed, sorted(paths - allowed)
           PY
-          elif [ "$current" = "$P196_ORIGINAL_BASE" ]; then
-            git fetch --no-tags --depth=1 origin "$current"
           fi
           git apply --index --binary "$RUNNER_TEMP/p196-checked/catalog.patch"
           checked=$(git write-tree)
