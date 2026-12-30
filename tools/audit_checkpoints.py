@@ -101,6 +101,18 @@ HISTORICAL_TRANSPORT_BINDINGS = {
 # older documentation entries; every mathematical/data entry still checks the
 # current retained payload. This is provenance, never compilation evidence.
 HISTORICAL_CHECKPOINT_DOCUMENTS = {
+    "reports/boundaries/uniform-caps/right-minimum-width-four/manifest.json": {
+        "manifest_sha256": "492091bcf9ab659fb1b17bd427f13883ede9484642c867f91803c5a777fffca6",
+        "manifest_git_blob_sha1": "72ba5f36f09ccca001bc5fed187383cf9b67021b",
+        "source_commit": "e5cf080527138839260d082b26ee328f296a674e",
+        "documents": {
+            "results/UniformCapRightWidthThree.md": {
+                "sha256": "48805a7f7197fdaceca54c6c36e9417e6a11761a9296ade308b41b21aca19365",
+                "bytes": 5202,
+                "git_blob_sha1": "8800ffd96fb570b3addb6c6d9746038dee72eaf6"
+            }
+        }
+    },
     "research/checkpoints/f86-spatial-three-charge-20261224/source_manifest.json": {
         "manifest_sha256": "d680b0264dced378b2b7146430d44f816d38e298f6c68fd407dd9f7f96621932",
         "manifest_git_blob_sha1": "9efad97d63ad5887979b054463e93c0feefa0c05",
@@ -2459,6 +2471,14 @@ def historical_document_tool(root, manifest, target):
 def run(verify_generated=False):
     from source_coverage import document_moves
     moved_documents = document_moves(ROOT)
+    preservation_path = DATA / "preservation_changes.json"
+    preservation = json.loads(preservation_path.read_text()) if preservation_path.is_file() else {}
+    moved_payloads = {}
+    for entry in preservation.get("path_mappings", []):
+        original = entry["original_prefix"]
+        current = entry["current_prefix"]
+        if _safe_relative(original) and _safe_relative(current):
+            moved_payloads[original] = current
     raw = subprocess.check_output(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT).decode().split("\0")
     deleted = set(subprocess.check_output(["git", "ls-files", "--deleted", "-z"], cwd=ROOT).decode().split("\0"))
     # The generated audit is an output, not another research manifest. Excluding
@@ -2500,6 +2520,11 @@ def run(verify_generated=False):
         candidate = source.parent / target
         if role == "transported-file" or target.startswith(("calculation/", "lean/", "reports/", "results/", "docs/", "tools/", "reproduction/")):
             candidate = ROOT / target
+        if not candidate.is_file() and candidate.is_relative_to(ROOT):
+            relocated = moved_payloads.get(candidate.relative_to(ROOT).as_posix())
+            if relocated is not None and (ROOT / relocated).is_file():
+                candidate = ROOT / relocated
+                historical = historical or target
         row = {"manifest": manifest, "declared_path": historical or target, "role": role}
         if expected and candidate.is_file():
             snapshot_tool = historical_document_tool(ROOT, manifest, target)
@@ -3269,3 +3294,4 @@ def main():
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
