@@ -1,0 +1,39 @@
+name: Inspect checkpoint manifests for cleanup
+on:
+  push:
+    branches: [cleanup/subject-document-relocations]
+    paths: [.github/workflows/check-cleanup-checkpoint-formats.yml]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.repository == 'taco-jpg/p196-algorithm'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: bf8c56c5c442b6a1fdca3c95497c1dccc8c445e1
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Locate manifests whose file records omit a path
+        run: |
+          python3 -B - <<'PY'
+          import json
+          from pathlib import Path
+          for file in sorted(Path('.').rglob('*.json')):
+              if 'manifest' not in file.name.lower():
+                  continue
+              try:
+                  manifest = json.loads(file.read_text())
+              except (ValueError, UnicodeError):
+                  continue
+              if not isinstance(manifest, dict) or not isinstance(manifest.get('files'), list):
+                  continue
+              rows = manifest['files']
+              missing = [row for row in rows if not isinstance(row, dict) or 'path' not in row]
+              if missing:
+                  print(file, 'schema=', manifest.get('schema'), 'missing=', len(missing),
+                        'total=', len(rows), 'format=', type(missing[0]).__name__,
+                        'keys=', sorted(missing[0]) if isinstance(missing[0], dict) else None, flush=True)
+          PY
