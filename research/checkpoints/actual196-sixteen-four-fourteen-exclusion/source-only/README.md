@@ -1,3 +1,9 @@
+# Superseded before native entry
+
+This draft's [8,2,7] and [16,4,14] exclusions are already covered by the stronger accepted BForbiddenEightTwoPair pair theorems at51af95fea3139ebd87ed92278e94a75d759353ee. Its actual_sixteen_family_first_bit_one directly selects a=1 for every third coefficient. Distinct reviewer M193 recovered that exact accepted result before any new native invocation. No new obstruction or mathematical credit is claimed. The actual71194 consumer is being changed to reuse the accepted theorem. The draft, calculations and earlier guard search remain preserved below as historical work; this source must not be compiled as a new proof obligation.
+
+---
+
 # Actual sixteen-four-fourteen exclusion
 
 SOURCE_ONLY_UNCOMPILED. P196 remains unresolved.
