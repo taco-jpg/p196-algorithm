@@ -5,5 +5,5 @@ At Q=4149: gamma1=8295, gamma0=11705, trims=11705, no lock failures; initial 830
 Independent ordinary Python bigint decimal reverse-add checks EVERY actual integer, central-run length, per-step lock, and palindrome test; all 15 reported checkpoints agree with the independent C++ transducer, final checksum mod 1000000007 = 13994719, pathhash = 289024506.
 This reduces the 20k horizon padding from N23's Q=6016 for 12(99)^Q34, but is NOT an infinite decimal Lychrel certificate. Q=4148 violates the L>=2 safety condition by t=20000; no palindrome conclusion follows.
 Reproduce: sh calculation/new_structures/bands/two-bank-relays/neutral-six-phase-relay/reproduce.sh.
-Code/data: calculation/new_structures/bands/two-bank-relays/neutral-six-phase-relay/{x01_pump.cpp,x01_oracle.py,trace_20k.json}; proof scope: reports/AgentX01OverflowLockedNineBand.md.
+Code/data: calculation/new_structures/bands/two-bank-relays/neutral-six-phase-relay/{relay_pump.cpp,relay_oracle.py,trace_20k.json}; proof scope: reports/bands/nine-reservoirs/overflow-locked-nine-band.md.
 No Lean files; local standalone arithmetic controls passed; repository-wide verify.py --changed unavailable without GitHub shell checkout.

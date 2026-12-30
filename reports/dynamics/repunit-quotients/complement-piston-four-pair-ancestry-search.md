@@ -61,7 +61,7 @@ This statement applies along the guarded scalar phase, not across an unprotected
 
 ### Independent validation
 
-The implementation removes zero-indegree states, then computes strongly connected components. The independent audit instead uses individual subtraction columns, repeated images of the full state set, and separate forward/backward reachability traversals. It also compares every valid target under both growth choices with the existing `X07_Renewal.py::previous` implementation: **246,924 comparisons, zero mismatches**.
+The implementation removes zero-indegree states, then computes strongly connected components. The independent audit instead uses individual subtraction columns, repeated images of the full state set, and separate forward/backward reachability traversals. It also compares every valid target under both growth choices with the existing `renewal_identity.py::previous` implementation: **246,924 comparisons, zero mismatches**.
 
 Compact observed results: [prefix_audit_result.json](../../../calculation/new_structures/dynamics/repunit-quotients/four-pair-renewal-synthesis/prefix_audit_result.json). The complete graph JSON is generated on demand rather than committed.
 
