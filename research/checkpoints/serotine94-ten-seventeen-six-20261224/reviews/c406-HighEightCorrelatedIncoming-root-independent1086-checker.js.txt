@@ -1,0 +1,54 @@
+function review(I,U){
+ const checks=[]; const check=(id,ok)=>{checks.push({id,ok:!!ok});if(!ok)throw Error(id);};
+ const S=I.source,A=I.audit,api=I.api,C=I.context,V=I.inverse,H=I.handoff;
+ const bind=(id,p,raw)=>{check(id+".git",U.git(raw)===p.blob);check(id+".bytes",U.bytes(raw)===p.bytes);check(id+".sha256",U.sha256(raw)===p.sha256);};
+ bind("selected.source",H.source,S);bind("selected.audit",H.audit,A);
+ for(const [k,x] of Object.entries(api.complete_sources)){bind("API."+k,x.pin,x.raw);}
+ for(const d of api.owning_declarations){check("declaration."+d.owner+"."+d.name,api.complete_sources[d.owner].raw.includes(d.complete_declaration));}
+ check("source.API.literal",api.complete_sources.source.raw===S);check("audit.API.literal",api.complete_sources.audit.raw===A);
+ check("source.no_admission",!(/\b(sorry|admit|native_decide|axiom)\b/.test(S)));
+ check("source.options",S.includes("set_option autoImplicit false")&&S.includes("set_option Elab.async false"));
+ for(const p of api.predicates)check("predicate."+p.name,S.includes(p.complete_declaration));
+ const inputs=h=>{let depth=0,start=-1,total=0;for(let i=0;i<h.length;i++){if(h[i]==="("){if(depth++===0)start=i+1;}else if(h[i]===")"){if(--depth===0){const x=h.slice(start,i),colon=x.indexOf(":");if(colon>=0)total+=x.slice(0,colon).trim().split(/\s+/).length;}}}return total;};
+ for(const f of api.interfaces){check("endpoint.header."+f.name,S.includes(f.complete_header));check("endpoint.body."+f.name,S.includes(f.complete_declaration));check("endpoint.audit."+f.name,A.includes(f.complete_audit_example));check("endpoint.arity."+f.name,inputs(f.complete_header)===f.full_explicit_inputs);check("endpoint.axioms."+f.name,A.includes("#print axioms "+f.qualified_name));}
+ check("endpoints.full5_6",U.eq(api.interfaces.map(x=>x.full_explicit_inputs),[5,6]));
+ bind("parent.context",V.parent.pin,V.parent.raw);
+ check("parent.distinct_previous_review",V.parent.raw===I.previously_reviewed_parent_context_raw);
+ const P=JSON.parse(V.parent.raw),M=new Map(C.nodes.map(n=>[n.module,n]));
+ check("nodes.unique",M.size===C.nodes.length);check("nodes.132",C.nodes.length===132);check("edges.206",C.project_edges.length===206);
+ check("originals.124",C.nodes.filter(n=>n.object).length===124);check("pending.8",C.nodes.filter(n=>!n.object).length===8);
+ for(const n of P.nodes)check("parent.literal."+n.module,U.eq(n,M.get(n.module)));
+ const added=C.nodes.filter(n=>!P.nodes.some(p=>p.module===n.module)).map(n=>n.module);check("delta.modules",U.eq(added,V.appended_module_order));
+ const edgeKey=e=>e.join(" -> "),edges=new Set(C.project_edges.map(edgeKey));check("edges.unique",edges.size===C.project_edges.length);
+ for(const e of P.project_edges)check("parent.edge."+edgeKey(e),edges.has(edgeKey(e)));
+ check("order.unique",new Set(C.topological_order).size===C.nodes.length&&C.topological_order.length===C.nodes.length);
+ const order=new Map(C.topological_order.map((m,i)=>[m,i]));
+ for(const [m,dep]of C.project_edges){check("edge.members."+m+"."+dep,M.has(m)&&M.has(dep));check("edge.order."+m+"."+dep,order.get(dep)<order.get(m));}
+ for(const n of C.nodes){for(const dep of n.imports)if(M.has(dep))check("import.edge."+n.module+"."+dep,edges.has(edgeKey([n.module,dep])));}
+ const own=M.get(C.root);check("root.selected",own.source.blob===H.source.blob&&own.audit.blob===H.audit.blob);check("root.raw",own.complete_source_raw===S&&own.complete_audit_raw===A);
+ const carrier=V.source_carrier_conservation;
+ const replace=(s,rs)=>{for(const [from,to] of rs)s=s.split(from).join(to);return s;};
+ check("stored.original",api.complete_original_stored===carrier.old_stored);
+ check("stored.selected",api.complete_selected_stored===carrier.new_stored);
+ check("outer.original",api.complete_original_outer===carrier.old_outer);
+ check("outer.selected",api.complete_selected_outer===carrier.new_outer);
+ check("stored.whole_inverse",replace(carrier.old_stored,carrier.stored_exact_replacements)===carrier.new_stored);
+ check("outer.whole_inverse",replace(carrier.old_outer,carrier.outer_exact_replacements)===carrier.new_outer);
+ check("retained.V.data",S.includes("EightNineOlderData t N U e ∧"));
+ check("retained.V.ports",S.includes("EightNineOlderGrowingPorts (columnSum v J) J U ∧"));
+ check("retained.W.witness",S.includes("obtain ⟨w,K,canW,fitW,adW,edge,modes,selected⟩ := old.2"));
+ check("retained.E.witness",S.includes("rcases data with ⟨_old,U,e,N,wholeE,older⟩"));
+ check("retained.E.whole",S.includes("exact ⟨preserved,U,e,N,wholeE,correlated⟩"));
+ check("retained.V.witness",S.includes("⟨_canE,_fitE,_uBit,_frontE,_twelveE,v,J,canV,widthV,fitV,adV,edgeVE,modeV,ports⟩"));
+ check("firstbit.actual_same",S.includes("actual_sixteen_eight_first_bit_one (t-1) J A B v fiveJ"));
+ check("incoming.single",S.split("eightCorrelatedOriginal[actual_nongrowing_four_relation]").length===2);
+ check("reflected.sixth.independent",!S.includes("carry (columnSum v J) (J-6) = H"));
+ let third=0,fourth=0,fifth=0;const cells=[];
+ const fifthCase=(B,C,D,X,F,Q)=>B<=C&&((C===0&&B===0&&D===0&&X===0&&F===0&&Q===0)||(C===1&&D===0&&X===10-B&&F===B&&Q===1)||(C===1&&D===1&&F===1-B&&((B===0&&X===9&&Q===0)||(X===14&&Q===1))));
+ for(let B=0;B<2;B++)for(let F=0;F<2;F++)for(let X=0;X<=18;X++)if(Math.floor((X+F)/10)===1&&8+9*B===X%10+(X+F)%10){third++;check("third.cell."+[B,X,F].join(","),X===14+4*B&&F===B&&Math.floor(X/10)===1);}
+ for(let B=0;B<2;B++)for(let C=0;C<2;C++)for(let F=0;F<2;F++)for(let X=0;X<=18;X++)if(Math.floor((X+F)/10)===B&&7+9*C===(X+1)%10+(X+F)%10){fourth++;check("fourth.cell."+[B,C,X,F].join(","),X===3+10*B+4*C&&F===C&&Math.floor((X+1)/10)===B);}
+ for(let B=0;B<2;B++)for(let C=0;C<2;C++)for(let D=0;D<2;D++)for(let F=0;F<2;F++)for(let X=0;X<=18;X++){const Q=Math.floor((X+B)/10),premise=D<=C&&Math.floor((X+F)/10)===C&&9*D===(X+B)%10+(X+F)%10;if(premise){fifth++;cells.push({B,C,D,X,F,Q});check("fifth.cell."+[B,C,D,X,F].join(","),fifthCase(B,C,D,X,F,Q));}}
+ check("neutral_nine.D0",cells.some(x=>x.B===1&&x.C===1&&x.D===0&&x.X===9&&x.F===1&&x.Q===1));
+ check("neutral_nine.D1",cells.some(x=>x.B===0&&x.C===1&&x.D===1&&x.X===9&&x.F===1&&x.Q===0));
+ return {schema:"p196.C406.R8-correlation.root-independent-review.v1",status:"STATIC_SOURCE_API_CONTEXT_PEER_PASS_NATIVE_NOT_RUN",subject:{source:H.source,audit:H.audit,api:H.artifacts.api,context:H.artifacts.context,inverse:H.artifacts.inverse,parent:V.parent.pin},checks,check_count:checks.length,scalar_corroboration:{status:"BOUNDED_COMPUTATIONAL_SUPPORT_ONLY",third,fourth,fifth,cells},candidate_edits:0,source_findings:[],native_processes:0,accepted_proof_replays:0,p196:"UNRESOLVED"};
+}

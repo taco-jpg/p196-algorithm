@@ -1,0 +1,142 @@
+function review(I,U) {
+ const rows=[];
+ const check=(id,ok,details)=>{rows.push({id,pass:!!ok,details});};
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const norm=s=>s.replace(/\s+/g," ").trim();
+ const sig=p=>({blob:p.blob,bytes:p.bytes,sha256:p.sha256});
+ const verify=(id,box)=>check(id,U.git(box.raw)===box.pin.blob&&U.bytes(box.raw)===box.pin.bytes&&U.sha256(box.raw)===box.pin.sha256,sig(box.pin));
+ for(const [k,v]of Object.entries(I))verify("input:"+k,v);
+ const H=JSON.parse(I.H.raw),A=JSON.parse(I.api.raw),C=JSON.parse(I.context.raw),P=JSON.parse(I.parent_context.raw),V=JSON.parse(I.inverse.raw);
+ const S=I.source.raw,T=I.audit.raw,m=H.module;
+ check("selected-source",eq(H.source,I.source.pin),H.source);
+ check("selected-audit",eq(H.audit,I.audit.pin),H.audit);
+ for(const k of ["api","context","inverse"])check("handoff:"+k,eq(H.artifacts[k],I[k].pin),I[k].pin);
+ check("parent-context-pin",eq(H.parent_context,I.parent_context.pin)&&eq(C.parent_context,I.parent_context.pin)&&eq(V.parent,I.parent_context.pin),I.parent_context.pin);
+ check("parent-peer-reuse",eq(H.parent_source_peer,I.parent_peer.pin)&&eq(A.parent_source_peer,I.parent_peer.pin)&&eq(C.parent_source_peer,I.parent_peer.pin),I.parent_peer.pin);
+ check("source-flags",S.includes("set_option autoImplicit false")&&S.includes("set_option Elab.async false")&&!/\bsorry\b|\badmit\b|\bnative_decide\b|^axiom\s|^opaque\s/m.test(S),"New source only; no trust bypass.");
+ const imports=[...S.matchAll(/^import (.+)$/gm)].map(x=>x[1]);
+ check("new-direct-imports",eq(imports,["Lean","P196.Direct196Nongrowth.COneNineLowZeroTwoFourNongrowing"]),imports);
+ check("api-nine-complete-sources",Object.keys(A.complete_sources).length===9,Object.keys(A.complete_sources));
+ for(const [k,v]of Object.entries(A.complete_sources))verify("api-source:"+k,v);
+ check("api-selected-whole-bodies",A.complete_sources.target.raw===S&&A.complete_sources.audit.raw===T,"Both complete selected bodies are embedded.");
+ check("api-parent-body",A.complete_sources.low_nongrowing.raw===I.parent_source.raw&&eq(sig(A.complete_sources.low_nongrowing.pin),sig(I.parent_source.pin)),I.parent_source.pin);
+ check("seven-owning-declarations",A.owning_declarations.length===7,A.owning_declarations.map(x=>x.name));
+ for(const d of A.owning_declarations){
+  const box=A.complete_sources[d.role];
+  check("declaration:"+d.name,!!box&&eq(sig(d.owner),sig(box.pin))&&box.raw.includes(d.complete_declaration),{owner:d.owner,bytes:U.bytes(d.complete_declaration)});
+ }
+ const macro={syntax:"lowTwoFourRestriction",module:"P196.Actual196FourteenSourceEighteenRestriction",namespace:"Actual196FourteenSourceEighteenRestriction",declaration:"growing_actual_interior_balance"};
+ check("private-api-metadata",eq(A.private_macro,macro)&&eq(H.private_api,macro),macro);
+ check("private-api-resolution",S.includes("let owner := \u0060"+macro.module)&&S.includes("let scope := \u0060"+macro.namespace)&&S.includes("Lean.mkPrivateNameCore owner (scope ++ n.getId)"),macro);
+ check("private-owner-namespace",A.complete_sources.restriction.raw.includes("namespace "+macro.namespace)&&A.complete_sources.restriction.raw.includes("private theorem "+macro.declaration),A.complete_sources.restriction.pin);
+ const publics=[...S.matchAll(/^theorem (\w+)/gm)].map(x=>x[1]);
+ const expected=["supplied_low_zero_two_four_growing","supplied_low_zero_two_four_complete","actual_six_nine_nine_seven_two_four_complete"];
+ check("three-public-theorems",eq(publics,expected),publics);
+ const examples=[...T.matchAll(/^example\n([\s\S]*?)(?=^example|^#check|^#print|$(?![\s\S]))/gm)].map(x=>x[1]);
+ function countInputs(header){let depth=0,start=-1,n=0;for(let i=0;i<header.length;i++){const c=header[i];if(c===":"&&depth===0)break;if(c==="("){if(depth===0)start=i+1;depth++;}else if(c===")"){depth--;if(depth===0){const body=header.slice(start,i),p=body.indexOf(":");if(p<0)throw Error("binder without type");n+=body.slice(0,p).trim().split(/\s+/).length;}}}return n;}
+ check("audit-three-complete-examples",examples.length===3,examples.length);
+ check("same-interface-metadata",eq(A.public_interfaces,H.interfaces),H.interfaces);
+ const applications=[
+ "supplied_low_zero_two_four_growing t L K d w fitW adW edge older fifthD sixthD",
+ "supplied_low_zero_two_four_complete t L d data fifthD sixthD",
+ "actual_six_nine_nine_seven_two_four_complete t L d fit canD front"
+ ];
+ for(let i=0;i<3;i++){
+  const h=H.interfaces[i],header=h.complete_header,name=expected[i],pos=S.indexOf(header);
+  const tail=header.slice(header.indexOf("\n"));
+  const auditHeader=examples[i].slice(0,examples[i].indexOf(":="));
+  check("public-header:"+name,pos>=0&&S.slice(pos+header.length).startsWith(" := by"),header);
+  check("full-input-count:"+name,countInputs(tail)===[11,6,6][i]&&h.full_inputs===[11,6,6][i],h.full_inputs);
+  check("audit-full-type:"+name,norm(auditHeader)===norm(tail),auditHeader.trim());
+  check("audit-complete-application:"+name,norm(examples[i].slice(examples[i].indexOf(":=")+2))==="by exact "+applications[i],applications[i]);
+ }
+ check("audit-import",T.startsWith("import "+m+"\n"),m);
+ const queries=[...T.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1]);
+ check("ordered-axiom-queries",eq(queries,expected.map(x=>"Direct196Nongrowth.COneNineLowZeroTwoFourGrowing."+x)),queries);
+ check("full-predicate-types",T.includes("#check (LowZeroTwoFourGrowingData : Nat → Nat → Nat → (Nat → Nat) → Prop)")&&T.includes("#check (LowZeroTwoFourCompleteIncomingData : Nat → Nat → (Nat → Nat) → Prop)"),[4,3]);
+
+ const typedFragments=[
+  "have lowFour : carry W 4 = Z := low4",
+  "have farThree : carry W (K-3) = Z := far3",
+  "(congrArg (carry W) (by omega : K-4+1=K-3)).trans farThree",
+  "(edge.2 4 (by omega)).symm.trans fifthD",
+  "W K 4 1 1 Z adW (by decide) fit4 mode",
+  "w3 lowFour upperFour emitFour",
+  "change W 4 = 1+9*H at w4",
+  "change carry W 5 = H at lowFive",
+  "congrArg (carry W) (by omega : K-5+1=K-4)",
+  "(edge.2 5 (by omega)).symm.trans sixthD",
+  "W K 5 1 3 H adW (by decide) fit5 mode",
+  "w4 lowFive upperFive emitFive",
+  "change W 5 = 3+9*B at w5",
+  "change carry W 6 = B at lowSix"
+ ];
+ for(let i=0;i<typedFragments.length;i++)check("typed-join:"+i,S.includes(typedFragments[i]),typedFragments[i]);
+ check("exact-two-existing-balance-calls",(S.match(/lowTwoFourRestriction\[growing_actual_interior_balance\]/g)||[]).length===2,A.existing_balance_calls);
+ check("whole-growing-carrier-retained",S.includes("HighGrowingPredecessor t L K 0 w ∧")&&S.includes("have retained := older")&&S.includes("exact ⟨retained,Z,H,B,zBit,hBit,bBit,hPrefix,lowFour,lowFive,lowSix,"),"Whole parent is the first returned conjunct.");
+ check("same-original-fifteen-clock",S.includes("FifteenSmallThirdData (t-1) K 0 0 w")&&S.includes("farThree,rfl,rfl,wide.1,wide.2,fifteen⟩"),"Literal stored fifteen history; no reselection.");
+ check("reflected-sixth-independent",!S.includes("carry W (K-6)")&&!S.includes("carry (columnSum w K) (K-6)"),"New growing conclusion does not identify the next far port.");
+ check("width-exhaustive-finite-cases",S.includes("K=6 ∨ K=7 ∨ K=8 ∨ K=9 ∨ K=10"),"Only the widths below the asserted11 are split.");
+ for(const f of ["W 0 = W 5","W 2 = W 4","W 2 = W 5","W 3 = W 5","W 4 = W 5"])check("reflection:"+f,S.includes("have same : "+f),f);
+ check("center-eleven",S.includes("ad.2.2.2.2 5 (by decide) (by decide : 5=11-1-5)")&&S.includes("11 ≤ K ∧ (K = 11 → B = 1)"),"Middle evenness only at K11.");
+ check("whole-incoming-retained",S.includes("LowZeroTwoFourIncomingData t L d ∧ 12 ≤ L ∧")&&S.includes("have retained := low"),"Whole original incoming history is first.");
+ check("same-nongrowing-witness",S.includes("exact ⟨retained,wideL,w,K,canW,fitW,adW,edge,Or.inl nongrowing⟩"),"No replacement W or clock.");
+ check("same-growing-witness",S.includes("exact ⟨retained,wideL,w,K,canW,fitW,adW,edge,Or.inr selected⟩"),"No replacement W or clock.");
+ check("nongrowing-projection",S.includes("nongrowing.1.2.1")&&S.includes("nongrowing.2.2.2.2.2.2"),"Exact owner projection paths were reviewed against the literal definitions.");
+ check("no-predecessor-reselection",!S.includes("previous_columns")&&!S.includes("actual_nongrowing_four_relation")&&!S.includes("actual_seven_high_growing_predecessor"),"Only the prior incoming constructors are used at entry.");
+ const oldNames=new Set(P.nodes.map(n=>n.module)),newNames=new Set(C.nodes.map(n=>n.module));
+ check("unique-module-inventory",newNames.size===C.nodes.length&&oldNames.size===P.nodes.length,{old:P.nodes.length,current:C.nodes.length});
+ check("one-new-node",eq(C.nodes.filter(n=>!oldNames.has(n.module)).map(n=>n.module),[m]),m);
+ for(const n of P.nodes){
+  const found=C.nodes.find(x=>x.module===n.module);
+  check("literal-parent-node:"+n.module,!!found&&eq(found,n),{source:n.source,object:n.object||null});
+ }
+ const newNode=C.nodes.find(n=>n.module===m);
+ check("new-node-source-audit",eq(newNode.source,I.source.pin)&&eq(newNode.audit,I.audit.pin)&&newNode.complete_source_raw===S&&newNode.complete_audit_raw===T,{source:newNode.source,audit:newNode.audit});
+ check("new-node-unaccepted",newNode.object===null&&newNode.status==="SOURCE_ONLY_NOT_RUN"&&newNode.theorem_endpoints===3&&newNode.explicit_inputs===23,{status:newNode.status,object:newNode.object});
+ check("new-node-imports",eq(newNode.imports,imports),imports);
+ check("one-project-edge-append",eq(C.project_edges,P.project_edges.concat([[m,"P196.Direct196Nongrowth.COneNineLowZeroTwoFourNongrowing"]])),C.project_edges.at(-1));
+ check("one-new-Lean-edge",eq(C.external_imports,P.external_imports.concat([[m,"Lean"]])),C.external_imports.at(-1));
+ check("literal-old-topology",eq(C.topological_order,P.topological_order.concat([m])),{old:P.topological_order.length,current:C.topological_order.length});
+ const allEdges=C.nodes.flatMap(n=>n.imports.filter(x=>newNames.has(x)).map(x=>[n.module,x]));
+ const edgeKey=x=>JSON.stringify(x);
+ check("project-graph-derived-from-imports",eq(allEdges.map(edgeKey).sort(),C.project_edges.map(edgeKey).sort()),{derived:allEdges.length,stored:C.project_edges.length});
+ check("no-duplicate-project-edges",new Set(C.project_edges.map(edgeKey)).size===C.project_edges.length,C.project_edges.length);
+ const pos=new Map(C.topological_order.map((x,i)=>[x,i]));
+ check("topological-order-complete",pos.size===C.nodes.length&&C.nodes.every(n=>pos.has(n.module))&&C.project_edges.every(([a,b])=>pos.get(b)<pos.get(a)),C.topological_order.length);
+ const seen=new Set(),walk=x=>{if(seen.has(x))return;seen.add(x);const n=C.nodes.find(n=>n.module===x);if(!n)throw Error("missing node "+x);for(const y of n.imports)if(newNames.has(y))walk(y);};walk(m);
+ check("minimal-root-reachability",seen.size===C.nodes.length,{reachable:seen.size,nodes:C.nodes.length});
+ const originals=C.nodes.filter(n=>!!n.object),pending=C.nodes.filter(n=>!n.object);
+ check("counts-exact",C.nodes.length===126&&C.project_edges.length===197&&originals.length===122&&pending.length===4&&C.counts.nodes===126&&C.counts.project_edges===197&&C.counts.originals===122&&C.counts.pending===4,{nodes:C.nodes.length,edges:C.project_edges.length,originals:originals.length,pending:pending.length});
+ check("pending-interface-totals",pending.reduce((s,n)=>s+(Array.isArray(n.theorem_endpoints)?n.theorem_endpoints.length:n.theorem_endpoints),0)===8&&pending.reduce((s,n)=>s+n.explicit_inputs,0)===64,{pending:pending.map(n=>({module:n.module,endpoints:n.theorem_endpoints,inputs:n.explicit_inputs}))});
+ check("restoration-metadata-literal",eq(C.original_restoration,P.original_restoration),"No provider route or original qualification is rewritten.");
+ const reconstructed={};
+ for(const k of V.parent_top_level_keys){
+  if(k==="nodes")reconstructed[k]=C.nodes.filter(n=>n.module!==m);
+  else if(k==="topological_order")reconstructed[k]=C.topological_order.filter(n=>n!==m);
+  else if(k==="project_edges")reconstructed[k]=C.project_edges.filter(e=>e[0]!==m);
+  else if(k==="external_imports")reconstructed[k]=C.external_imports.filter(e=>e[0]!==m);
+  else if(Object.hasOwn(V.parent_metadata,k))reconstructed[k]=V.parent_metadata[k];
+  else throw Error("missing inverse key "+k);
+ }
+ const parentRaw=JSON.stringify(reconstructed,null,2)+"\n";
+ check("whole-parent-byte-inverse",parentRaw===I.parent_context.raw,{blob:U.git(parentRaw),bytes:U.bytes(parentRaw),sha256:U.sha256(parentRaw)});
+ check("no-native-admission",H.native===false&&A.native===false&&V.native===false&&H.status==="SOURCE_ONLY_NOT_RUN"&&C.status==="SOURCE_ONLY_NOT_RUN","Source peer cannot create an accepted object.");
+ const blocked=["508211f22f6904171e5b9372f46aea0e3f1e29c2","f5e3a55887172b9f0cb880a250ecbbf53bc12892"];
+ check("no-G1-or-retired-Common-source",C.nodes.every(n=>!blocked.includes(n.source.blob)),"These unrelated unknown/retired targets are absent.");
+ const assessments=[{"id":"private_owner","status":"PASS","scope":"Exact private declaration owner","assessment":"lowTwoFourRestriction names module P196.Actual196FourteenSourceEighteenRestriction and namespace Actual196FourteenSourceEighteenRestriction. The complete selected 52d3a5e6 declaration is literal in the API; no historical ZeroReturn variant is substituted."},{"id":"same_parent","status":"PASS","scope":"Whole HighGrowingPredecessor","assessment":"The supplied proof retains older before destructuring it. Its mode, K+1=L, Z, low4, far3, and FifteenSmallThirdData refer to the same w,K and original t-1 clock."},{"id":"fifth_balance","status":"PASS","scope":"Column 4","assessment":"The first existing balance call uses i=4,A=1,B=1,p=Z. Its previous coefficient is W3=1+9Z, ordinary carry4 is Z, reflected upper carry K-4+1 equals K-3 with value Z, and the physical image is 2=1+1."},{"id":"sixth_balance","status":"PASS","scope":"Column 5","assessment":"The second call uses i=5,A=1,B=3,p=H, with H defined as the actual carry at K-4. The preceding result supplies W4=1+9H and carry5=H; the image is 4=1+3. The result is W5=3+9B and carry6=B with B the actual carry at K-5."},{"id":"typed_edges","status":"PASS","scope":"Alias and edge direction","assessment":"Both nextColumns equalities are typed with W=columnSum w K, obtained by reversing edge.2 and composing the supplied target fifth/sixth equality. The proof does not ask simplification to identify an untyped physical alias."},{"id":"ports","status":"PASS","scope":"Independent reflected carries","assessment":"The returned ordinary ports 4/5/6 are Z/H/B and the reflected ports K-3/K-4/K-5 are Z/H/B on the same W. No equality involving reflected carry K-6 is asserted."},{"id":"width_6_10","status":"PASS","scope":"Reflection exclusions","assessment":"At widths 6,7,8,9,10 the chosen reflected pairs are respectively (0,5),(2,4),(2,5),(3,5),(4,5). Their prescribed values disagree for the stated bit bounds, excluding every width from the existing minimum 6 through 10."},{"id":"width_11","status":"PASS","scope":"Central parity","assessment":"At K=11, index5 is the center. Admissibility supplies (3+9B)%2=0, and B<=1 therefore forces B=1. This is a conditional center restriction, not an identification of independent far ports."},{"id":"ng_attachment","status":"PASS","scope":"Nongrowing branch","assessment":"nongrowing.1.2.1 is the literal K=L field and six right projections reach the already-proved 12<=K. The complete old nongrowing data, including its actual t-8 return, is retained."},{"id":"g_attachment","status":"PASS","scope":"Growing branch","assessment":"The same stored w,K,canW,adW,edge are passed to the new supplied theorem. Its 11<=K and the old K+1=L yield 12<=L; no new predecessor is selected."},{"id":"entries","status":"PASS","scope":"Supplied and actual entries","assessment":"The full6 supplied entry consumes the prior incoming constructor once. The full6 actual entry retains the original fit>=7, canonical representation and complete six-column prefix, and calls the existing actual constructor once."},{"id":"audits","status":"PASS","scope":"Complete interfaces","assessment":"All three imported examples expose the complete 11/6/6 inputs and ordered applications; both public predicates have explicit full types. Exactly the three new theorem axiom queries are present."},{"id":"context","status":"PASS","scope":"One-node context delta","assessment":"The new project dependency is only the existing LowZeroTwoFourNongrowing module. The exact inverse restores all 125 old rows, metadata and serialized bytes; all 122 original source/object records and transport qualifications remain literal."},{"id":"scope","status":"PASS","scope":"Independent review limits","assessment":"This is a review of the new whole source and its API/context delta. Earlier PI493 and the reviewer's inherited scalar/adapter authorship are disclosed and not counted again. No Lean, official replay, provider decoder, original endpoint, old author program or old reviewer program was executed."}];
+ return {
+  schema:"R94_C406_LOW_GROWING_PI_GENUINE_SOURCE_API_CONTEXT_REVIEW_V1",
+  reviewer:"proof_inventory",candidate_author:"root94 / Serotine414",
+  status:rows.every(r=>r.pass)&&assessments.every(x=>x.status==="PASS")?"PASS_SOURCE_API_CONTEXT_DELTA_ONLY":"FAIL",
+  selected:{source:I.source.pin,audit:I.audit.pin,api:I.api.pin,context:I.context.pin,handoff:I.H.pin},
+  input_pins:Object.fromEntries(Object.entries(I).map(([k,v])=>[k,v.pin])),
+  checks:{passed:rows.filter(r=>r.pass).length,failed:rows.filter(r=>!r.pass).length,rows},
+  manual_source_assessments:assessments,
+  source_changes:0,audit_changes:0,
+  prior_roles:{parent_source_peer:"PI493 reused without replay",inherited_authorship:"Reviewer authored earlier scalar/physical adapters in the larger research graph; no authorship of the selected LowGrowing source.",current_parent_proof_reexecution:false},
+  context_scope:{whole_parent_inverse:true,literal_originals:122,new_node:m,project_edges:197,external_ledger:"The complete old external ledger is preserved and the new root Lean edge is appended. No new claim of completeness for historical Lean header entries is made.",runtime_union_assembled:false},
+  limitations:{native_executed:false,proof_or_object_replay:false,old_author_or_reviewer_program_executed:false,opaque_payload_acquired:false,original_endpoint_accessed:false,performance_or_linter_acceptance_claimed:false},
+  result:"The new supplied and actual entries retain the whole SAME history and derive the stated fifth/sixth ports and width restrictions. Original strict native verification remains pending."
+ };
+}
