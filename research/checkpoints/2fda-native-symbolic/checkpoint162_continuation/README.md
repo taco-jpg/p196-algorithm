@@ -34,7 +34,7 @@ Publication011 retains every publisher function from publication010 and the same
 
 ## Restoring historical runtime records
 
-The repeated historical runtime indexes, receipts, and restoration records share byte-identical payloads. The [restoration manifest](runtime-restoration.json) records each removed path, its surviving copy, and its original Git blob and mode. The original checkpoint layouts, including their immutable source manifests, are available together in the exact retained Git snapshot.
+The repeated historical runtime indexes, logs, receipts, and restoration records share byte-identical payloads. The [restoration manifest](runtime-restoration.json) records each removed path, its surviving copy, and its original Git blob and mode. The original checkpoint layouts, including their immutable source manifests, are available together in the exact retained Git snapshot.
 
 Run the following from the repository root when reproducing one of the original checkpoint attempts. Use the restored working tree for the original commands.
 
