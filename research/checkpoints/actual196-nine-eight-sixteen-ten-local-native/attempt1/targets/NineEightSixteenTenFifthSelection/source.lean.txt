@@ -1,0 +1,91 @@
+import Lean
+import P196.Actual196NongrowthAdjacency.EighteenNineSixFourthSelection
+
+/-! SOURCE_ONLY_UNCOMPILED. The fifth-column guard is on this SAME actual
+[9,8,16,10] row and its nongrowing output. In the c=0 M243 history the
+output fifth is one of1,9,10. The exact physical high cut4 is retained.
+This restriction does not assert occurrence or exclude the entire c=0 arm. -/
+namespace P196.Actual196NongrowthAdjacency.NineEightSixteenTenFifthSelection
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open SevenColumnProjection SevenColumn
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+macro "c0FifthEntry[" n:ident "]" : term => do
+  let supplier := `P196.Actual196NongrowthAdjacency.EighteenNineSixFourthSelection
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore supplier (supplier ++ n.getId))).raw⟩
+
+private theorem nongrowing_fifth_scalar
+    (x b y : Nat) (hx : x≤18) (hb : b≤1)
+    (high : (x+b)/10=1)
+    (emit : y=(x+1)%10+(x+b)%10)
+    (choice : y=1 ∨ y=9 ∨ y=10) :
+    (x=10 ∧ y=1 ∧ b=0) ∨
+      (x=14 ∧ (y=9 ∨ y=10) ∧ y=9+b) := by
+  have computed : ∀ i : Fin 19, ∀ j : Fin 2,
+      (i.val+j.val)/10=1 →
+      ((i.val+1)%10+(i.val+j.val)%10=1 ∨
+        (i.val+1)%10+(i.val+j.val)%10=9 ∨
+        (i.val+1)%10+(i.val+j.val)%10=10) →
+      ((i.val=10 ∧ (i.val+1)%10+(i.val+j.val)%10=1 ∧ j.val=0) ∨
+        (i.val=14 ∧ ((i.val+1)%10+(i.val+j.val)%10=9 ∨
+          (i.val+1)%10+(i.val+j.val)%10=10) ∧
+          (i.val+1)%10+(i.val+j.val)%10=9+j.val)) := by decide
+  have row := computed ⟨x,by omega⟩ ⟨b,by omega⟩
+  change (x+b)/10=1 →
+    ((x+1)%10+(x+b)%10=1 ∨ (x+1)%10+(x+b)%10=9 ∨
+      (x+1)%10+(x+b)%10=10) →
+    ((x=10 ∧ (x+1)%10+(x+b)%10=1 ∧ b=0) ∨
+      (x=14 ∧ ((x+1)%10+(x+b)%10=9 ∨ (x+1)%10+(x+b)%10=10) ∧
+        (x+1)%10+(x+b)%10=9+b)) at row
+  rw [← emit] at row
+  exact row high choice
+
+theorem actual196_nine_eight_sixteen_ten_nongrowing_fifth_selection
+    (k W : Nat) (d : Nat → Nat) (hW : 5≤W)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 4=[9,8,16,10])
+    (mode : carry (columnSum d W) W=0)
+    (high : carry (columnSum d W) (W-4)=1)
+    (choice : nextColumns (columnSum d W) W 4=1 ∨
+      nextColumns (columnSum d W) W 4=9 ∨ nextColumns (columnSum d W) W 4=10) :
+    (columnSum d W 4=10 ∧ nextColumns (columnSum d W) W 4=1 ∧
+      carry (columnSum d W) (W-5)=0) ∨
+    (columnSum d W 4=14 ∧
+      (nextColumns (columnSum d W) W 4=9 ∨ nextColumns (columnSum d W) W 4=10) ∧
+      nextColumns (columnSum d W) W 4=9+carry (columnSum d W) (W-5)) := by
+  let q := columnSum d W
+  obtain ⟨q0,q1,q2,q3⟩ := c0FifthEntry[entries] q 9 8 16 10 word
+  have ad : Admissible W q := canonical_admissible _ _ _ can
+  change carry q W=0 at mode
+  change carry q (W-4)=1 at high
+  have low1 : carry q 1=0 := by
+    change (q 0+0)/10=0
+    rw [q0]
+  have low2 : carry q 2=0 := by
+    change (q 1+carry q 1)/10=0
+    rw [q1,low1]
+  have low3 : carry q 3=1 := by
+    change (q 2+carry q 2)/10=1
+    rw [q2,low2]
+  have low4 : carry q 4=1 := by
+    change (q 3+carry q 3)/10=1
+    rw [q3,low3]
+  have upper : (q 4+carry q (W-5))/10=1 := by
+    have h : carry q (W-4)=(q 4+carry q (W-5))/10 :=
+      c0Upper[high_transition] q W 4 ad (by omega)
+    rw [high] at h
+    exact h.symm
+  have emit : nextColumns q W 4=(q 4+1)%10+(q 4+carry q (W-5))%10 := by
+    have h := folded_emission_no_overflow q W 4 (by omega) ad.2.2.2.1 mode
+    have index : W-1-4=W-5 := by omega
+    simpa only [index,low4] using h
+  have bit := carry_bounded q W ad.2.2.1 (W-5) (Nat.sub_le W 5)
+  exact nongrowing_fifth_scalar (q 4) (carry q (W-5)) (nextColumns q W 4)
+    (ad.2.2.1 4 (by omega)) bit upper emit choice
+
+end P196.Actual196NongrowthAdjacency.NineEightSixteenTenFifthSelection
+
+#print axioms P196.Actual196NongrowthAdjacency.NineEightSixteenTenFifthSelection.actual196_nine_eight_sixteen_ten_nongrowing_fifth_selection
