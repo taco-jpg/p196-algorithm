@@ -16,7 +16,7 @@ jobs:
       PYTHONDONTWRITEBYTECODE: "1"
       DOCUMENT_PACKET: "cff903abfd180865c05633e18437bed5b22199d5"
       PACKET_BASE: "e5cf080527138839260d082b26ee328f296a674e"
-      EXPANDED_RUNTIME_PACKET: "4fd3e048286265e578bb62c19ca52a2a3de00b19"
+      EXPANDED_RUNTIME_PACKET: "09577c13bc7cc2b0a36b89c1141b63d5896f5c44"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -63,32 +63,26 @@ jobs:
           git -c user.name='github-actions[bot]' \
             -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
             commit -m 'Group neutral-band computations and consolidate historical runtime records'
-      - name: Validate every runtime alias with the publisher's exact input checker
+      - name: Validate each archived payload against its exact publication pin
         run: |
           set -euo pipefail
-          python3 -B - <<'PY'
-          import ast
-          import hashlib
+          PYTHONPATH=tools python3 -B - <<'PY'
           import json
           from pathlib import Path
+          from checkpoint_payload_aliases import PayloadAliases
 
-          directory = Path("research/checkpoints/2fda-native-symbolic/checkpoint162_continuation")
-          filename = ".github/scripts/publish-2fda-checkpoint162.py"
-          parsed = ast.parse(Path(filename).read_text(), filename)
-          names = {"pin", "read_runtime_aliases", "pin_frozen_input"}
-          functions = [node for node in parsed.body if isinstance(node, ast.FunctionDef) and node.name in names]
-          assert len(functions) == len(names)
-          driver = {"Path": Path, "hashlib": hashlib, "json": json, "PREFIX": directory.as_posix()}
-          exec(compile(ast.Module(body=functions, type_ignores=[]), filename, "exec"), driver)
+          aliases = PayloadAliases(Path.cwd())
+          directory = aliases.directory
           original = json.loads((directory / "MANIFEST.json").read_text())["files"]
-          aliases = driver["read_runtime_aliases"](directory)
-          assert len(aliases) == 299
-          for relative in aliases:
+          assert len(aliases.rows) == 299
+          for relative, row in aliases.rows.items():
               path = directory / relative
               assert not path.exists(), str(path)
-              expected = original[relative]
-              assert driver["pin_frozen_input"](directory, relative, expected, aliases) == expected, relative
-          print("All 299 removed paths resolve to their exact original publisher byte, SHA-256 and Git blob pins.")
+              pin = original[relative]
+              retained = aliases.resolve(path, pin["sha256"], size=pin["bytes"], git_blob=pin["blob"])
+              assert retained == directory / row["canonical_path"], relative
+              assert aliases.resolve(path, pin["sha256"], size=pin["bytes"] + 1) is None, relative
+          print("All 299 archived paths resolve only against their exact historical input pins.")
           PY
       - name: Fetch exact pinned checkpoint inputs
         run: |
