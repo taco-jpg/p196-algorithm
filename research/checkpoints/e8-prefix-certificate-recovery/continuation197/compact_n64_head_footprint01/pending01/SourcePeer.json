@@ -1,0 +1,1340 @@
+{
+  "schema": "p196.root197.compact-n64-head-constraint-encoder-independent-peer.v1",
+  "status": "CLOSED_SOURCE_API_REVIEW_NO_SUBJECT_CORRECTION",
+  "reviewer": "/root/recovered_frontier",
+  "author": "/root/recovered_periodic",
+  "selected": {
+    "source": {
+      "git_blob": "52a0341988df09526950f70919333a2b4f9cf318",
+      "bytes": 5597,
+      "sha256": "cdce53817437fd7da34cb7643556a595c861fe7c4bbf9a9f85dc58ac265b7b7a"
+    },
+    "author": {
+      "git_blob": "a1fbb9241c82c52324428c9370ecfaf3a58f1671",
+      "bytes": 24537,
+      "sha256": "afb58dda5340c1e414f937c05d82e4ebb93f76efd0032e0e0f3af80bd74ff93c"
+    },
+    "head_metadata": {
+      "git_blob": "a0b6cc7690cab537333b2ba5c83f558e04dac3b3",
+      "bytes": 21044,
+      "sha256": "95b56380d9b242afa2b8c2bc9b4cd336110c244b53d127a4fbbdd0ad1d1a062c"
+    }
+  },
+  "baseline": {
+    "git_blob": "d7ca18986e653e7b44d54fec44a0dc2cd9bb0209",
+    "bytes": 4512,
+    "sha256": "ccf4717c3661f86e33039e2bf85f750d9d9cef05ff1380012c591c045d32ae0e"
+  },
+  "case": {
+    "n": 64,
+    "u": 0,
+    "laps": 6,
+    "selectMassThreeCycle": false,
+    "step_interval": [
+      0,
+      480
+    ],
+    "interval_end_exclusive": true
+  },
+  "complete_selected_source": "function compactReturnChoiceCNF(n,u,ports,laps=6,selectMassThreeCycle=false) {\nif(n!==64||u!==0||laps!==6||selectMassThreeCycle!==false)throw Error(\"This source selects only n64/u0/six laps/all mass classes\");\nif(!Number.isSafeInteger(n)||n<2||!Number.isSafeInteger(laps)||laps<1)throw Error(\"Invalid positive width/laps\");\nif(!Array.isArray(ports)||ports.length!==80||ports.some(p=>p.length!==3||![0,1].includes(p[0])||![0,1].includes(p[1])||!Number.isInteger(p[2])||p[2]<0||p[2]>9))throw Error(\"Invalid exact port row\");\nlet variables=1;const clauses=[[1]],memo=new Map(),nodes=[];const fresh=()=>++variables;\nconst add=c=>{const xs=[...new Set(c)];if(xs.includes(1)||xs.some(x=>xs.includes(-x)))return;clauses.push(xs.filter(x=>x!==-1));};\nconst and=(a,b)=>{if(a===-1||b===-1||a===-b)return -1;if(a===1)return b;if(b===1||a===b)return a;if(a>b)[a,b]=[b,a];const k=\"a:\"+a+\":\"+b;if(memo.has(k))return memo.get(k);const z=fresh();memo.set(k,z);add([-z,a]);add([-z,b]);add([z,-a,-b]);nodes.push({z,op:\"and\",a,b});return z;};\nconst or=(a,b)=>-and(-a,-b);\nconst xor=(a,b)=>{if(a===-1)return b;if(b===-1)return a;if(a===1)return -b;if(b===1)return -a;if(a===b)return -1;if(a===-b)return 1;if(a>b)[a,b]=[b,a];const k=\"x:\"+a+\":\"+b;if(memo.has(k))return memo.get(k);const z=fresh();memo.set(k,z);add([-a,-b,-z]);add([a,b,-z]);add([a,-b,z]);add([-a,b,z]);nodes.push({z,op:\"xor\",a,b});return z;};\nconst bits=(x,k)=>Array.from({length:k},(_,i)=>(x&(1<<i))?1:-1);const equal=(a,b)=>{add([-a,b]);add([a,-b]);};const pin=(a,b)=>add([b?a:-a]);\nconst normDigit=(q,cin)=>{let c=cin;const z=q.map(v=>{const x=xor(v,c);c=and(v,c);return x;});const cout=or(z[4],and(z[3],or(z[2],z[1])));return {d:[z[0],xor(z[1],cout),xor(z[2],and(cout,-z[1])),xor(z[3],and(cout,or(z[1],z[2])))],c:cout};};\nconst sumDigits=(a,b)=>{if(a.every((v,i)=>v===b[i]))return [-1,...a];let c=-1;const q=[];for(let i=0;i<4;i++){const x=xor(a[i],b[i]);q.push(xor(x,c));c=or(and(a[i],b[i]),and(x,c));}q.push(c);return q;};\nconst half=Array.from({length:Math.ceil(n/2)},()=>Array.from({length:5},fresh));for(const q of half){add([-q[4],-q[3]]);add([-q[4],-q[2]]);add([-q[4],-q[1],-q[0]]);}\nconst mirror=(h,L)=>h.concat(h.slice(0,Math.floor(L/2)).reverse());let q=mirror(half,n);const stageMeta=[],lapHalves=[half],headObservations=[];\nfor(let t=0;t<80*laps;t++){headObservations.push({t,bits:q[0].slice()});const [lo,hi,delay]=ports[t%80];let c=lo?1:-1;const ds=[];for(const v of q){const z=normDigit(v,c);ds.push(z.d);c=z.c;}pin(c,hi);\nif(t%4===0){for(let j=0;j<4;j++)pin(ds[0][j],!!(delay&(1<<j)));ds.shift();}else if(t%2===0)ds.push(bits(delay,4));\nconst h=[];for(let i=0;i<Math.ceil(ds.length/2);i++)h.push(sumDigits(ds[i],ds[ds.length-1-i]));q=mirror(h,ds.length);stageMeta.push({t,width:q.length,variables,clauses:clauses.length});if(t%80===79)lapHalves.push(h);}\nif(q.length!==n)throw Error(\"Core width changed after selected laps\");\nconst returnSelectors=[];\nfor(let k=1;k<=laps;k++){\n const target=lapHalves[k];\n if(target.length!==half.length)throw Error(\"Lap boundary width mismatch\");\n const selector=fresh();\n for(let i=0;i<half.length;i++)for(let j=0;j<5;j++){\n  add([-selector,-half[i][j],target[i][j]]);\n  add([-selector,half[i][j],-target[i][j]]);\n }\n returnSelectors.push({k,selector});\n}\nadd(returnSelectors.map(choice=>choice.selector));\nconst canonicalHeads=[17,11,3,9,0,7,15,10,1,5,11,1,3,8,17,8,17,10,1,6,12,9,18,16,14,8,17,14,9,17,15,8,18,10,1,6,13,12,6,10,2,2,4,11,3,4,9,13,7,10,0,6,13,12,5,7,14,8,16,15,11,7,15,7,15,5,11,11,3,12,5,13,7,11,4,10,1,3,7,8];\nconst allowedHeads=canonicalHeads.map((h,t)=>t===25?[h,6]:t===26?[h,12]:t===27?[h,9]:t===45?[h,9]:[h]);\nconst headConstraintStart={variables,clauses:clauses.length};\nfor(const {t,bits:observed} of headObservations){\n const allowed=allowedHeads[t%80];\n if(allowed.length===1){\n  for(let j=0;j<5;j++)pin(observed[j],!!(allowed[0]&(1<<j)));\n }else{\n  for(let value=0;value<32;value++){\n   if(allowed.includes(value))continue;\n   add(observed.map((lit,j)=>(value&(1<<j))?-lit:lit));\n  }\n }\n}\nconst headConstraintEnd={variables,clauses:clauses.length};\nconst selectedFilters=[];\nif(selectMassThreeCycle){\n if(laps!==3||u!==0||n%2!==0)throw Error(\"Selected mass cycle requires three laps, u0, even width\");\n const states=[];\n for(let k=0;k<3;k++){\n  const h=lapHalves[k];\n  const choices=h.map(q=>Array.from({length:19},(_,v)=>{\n   const raw=v;let eq=1;\n   for(let j=0;j<5;j++)eq=and(eq,(raw&(1<<j))?q[j]:-q[j]);\n   return {v,eq};\n  }));\n  const residueFold=(m,alternating)=>{\n   let state=Array.from({length:m},(_,r)=>r===0?1:-1);\n   for(let i=0;i<h.length;i++){\n    const next=Array.from({length:m},fresh);add(next);\n    for(let a=0;a<m;a++)for(let b=a+1;b<m;b++)add([-next[a],-next[b]]);\n    for(let r=0;r<m;r++)for(const {v,eq} of choices[i]){\n     const target=((r+(alternating&&i%2?-v:v))%m+m)%m;\n     add([-state[r],-eq,next[target]]);\n    }\n    state=next;\n   }\n   return state;\n  };\n  states.push(residueFold(9,false));\n }\n add([states[0][0],states[0][2]]);\n for(let k=0;k<3;k++)for(let r=0;r<9;r++)add([-states[k][r],states[(k+1)%3][(4*r+6)%9]]);\n selectedFilters.push(\"full half mass0,6,3 or2,5,8 modulo9\");\n}\nreturn {n,u,laps,variables,clauses,initialHalf:half,lapHalves,nodes,stageMeta,selectedFilters,\n closureKind:\"selected_return_to_initial_lap_boundary\",hardFinalEqualityRequired:false,returnSelectors,\n headConstraints:{canonicalHeads,allowedHeads,observations:headObservations,start:headConstraintStart,end:headConstraintEnd,\n encoding:\"five unit literals for a singleton; block each disallowed five-bit value for a two-value set; no new variables\"}};\n}\n",
+  "exact_source_inverse": {
+    "regions": [
+      {
+        "label": "Observe without changing original initial variables",
+        "old": "const stageMeta=[],lapHalves=[half];",
+        "replacement": "const stageMeta=[],lapHalves=[half],headObservations=[];"
+      },
+      {
+        "label": "Copy q[0] before each original transition",
+        "old": "for(let t=0;t<80*laps;t++){const [lo,hi,delay]=ports[t%80];",
+        "replacement": "for(let t=0;t<80*laps;t++){headObservations.push({t,bits:q[0].slice()});const [lo,hi,delay]=ports[t%80];"
+      },
+      {
+        "label": "Append only head clauses after original selected-return OR",
+        "old": "add(returnSelectors.map(choice=>choice.selector));\nconst selectedFilters=[];",
+        "replacement": "add(returnSelectors.map(choice=>choice.selector));\nconst canonicalHeads=[17,11,3,9,0,7,15,10,1,5,11,1,3,8,17,8,17,10,1,6,12,9,18,16,14,8,17,14,9,17,15,8,18,10,1,6,13,12,6,10,2,2,4,11,3,4,9,13,7,10,0,6,13,12,5,7,14,8,16,15,11,7,15,7,15,5,11,11,3,12,5,13,7,11,4,10,1,3,7,8];\nconst allowedHeads=canonicalHeads.map((h,t)=>t===25?[h,6]:t===26?[h,12]:t===27?[h,9]:t===45?[h,9]:[h]);\nconst headConstraintStart={variables,clauses:clauses.length};\nfor(const {t,bits:observed} of headObservations){\n const allowed=allowedHeads[t%80];\n if(allowed.length===1){\n  for(let j=0;j<5;j++)pin(observed[j],!!(allowed[0]&(1<<j)));\n }else{\n  for(let value=0;value<32;value++){\n   if(allowed.includes(value))continue;\n   add(observed.map((lit,j)=>(value&(1<<j))?-lit:lit));\n  }\n }\n}\nconst headConstraintEnd={variables,clauses:clauses.length};\nconst selectedFilters=[];"
+      },
+      {
+        "label": "Return observational head metadata",
+        "old": "closureKind:\"selected_return_to_initial_lap_boundary\",hardFinalEqualityRequired:false,returnSelectors};",
+        "replacement": "closureKind:\"selected_return_to_initial_lap_boundary\",hardFinalEqualityRequired:false,returnSelectors,\n headConstraints:{canonicalHeads,allowedHeads,observations:headObservations,start:headConstraintStart,end:headConstraintEnd,\n encoding:\"five unit literals for a singleton; block each disallowed five-bit value for a two-value set; no new variables\"}};"
+      }
+    ],
+    "region_count": 4,
+    "whole_forward_exact": true,
+    "whole_reverse_exact": true,
+    "reconstructed_baseline_pin": {
+      "git_blob": "d7ca18986e653e7b44d54fec44a0dc2cd9bb0209",
+      "bytes": 4512,
+      "sha256": "ccf4717c3661f86e33039e2bf85f750d9d9cef05ff1380012c591c045d32ae0e"
+    }
+  },
+  "original_prefix_preservation": {
+    "function_guard": "Exact original compactReturnChoiceCNF; n64,u0,laps6,selectMassThreeCycle=false",
+    "boolean_and_arithmetic_primitives": "All original allocator/add/and/or/xor/pin/normDigit/sumDigits bodies retain literal bytes.",
+    "initial_state": "All32 initial five-bit half coefficients,<=18 constraints and original width64 mirroring are unchanged.",
+    "transitions": "Removing the single observation insertion recovers the original complete480-step loop, its compatibility clauses and seven lap checkpoints.",
+    "returns": "All six original fresh selectors,160-bit guarded row-equality groups and positive-selector OR are byte-identical. No hard C6=C0 is added.",
+    "suffix": "Head clauses follow the original return OR. The disabled original mass branch remains literal.",
+    "variable_ids": "The new observation and suffix code contain no SAT allocator or gate calls. Every original fresh/gate call retains its order; no new SAT variables or changed selector IDs are introduced by this source.",
+    "observed_counts": "No derivative encoder invocation was made. Generated CNF bytes, actual simplified clause count and runtime input identities remain absent."
+  },
+  "head_table_custody": {
+    "footprint_source": {
+      "git_blob": "104b6f68c721196ba0997621d1cbfb8085a46650",
+      "bytes": 31203,
+      "sha256": "d3ac0dc1bd46da513af9e5e218a978cf338198282963fb1b88e7cedfbe1c95ec"
+    },
+    "existing_footprint_source_peer": {
+      "git_blob": "7558fd623e88135ae830a7a0b23f7a32ed9b705f",
+      "bytes": 39736,
+      "sha256": "06c255c4d79b3f8fdeaa5d127a1dc796f3f5cfc6a0dbaaab7ce819982d31c2ed"
+    },
+    "complete_existing_blockData": "private def blockData (k : Fin 20) : HeadData :=\n  match k.val with\n  | 0 => ⟨1,1,0,0,6,1,1,11,3,9,0⟩\n  | 1 => ⟨0,0,0,1,5,1,1,7,15,10,1⟩\n  | 2 => ⟨0,0,0,1,0,1,0,5,11,1,3⟩\n  | 3 => ⟨1,0,0,1,1,0,0,8,17,8,17⟩\n  | 4 => ⟨1,1,0,0,5,0,0,10,1,6,12⟩\n  | 5 => ⟨0,0,1,1,7,1,1,9,18,16,14⟩\n  | 6 => ⟨0,0,1,1,6,0,1,8,17,14,9⟩\n  | 7 => ⟨0,1,1,1,2,1,0,17,15,8,18⟩\n  | 8 => ⟨1,1,0,0,5,1,0,10,1,6,13⟩\n  | 9 => ⟨1,1,0,0,4,1,1,12,6,10,2⟩\n  | 10 => ⟨0,0,0,0,7,0,1,2,4,11,3⟩\n  | 11 => ⟨1,0,0,1,4,1,1,4,9,13,7⟩\n  | 12 => ⟨0,1,1,0,5,1,0,10,0,6,13⟩\n  | 13 => ⟨0,1,1,0,1,0,0,12,5,7,14⟩\n  | 14 => ⟨0,0,1,1,8,0,1,8,16,15,11⟩\n  | 15 => ⟨1,0,0,1,2,0,0,7,15,7,15⟩\n  | 16 => ⟨0,0,1,1,9,1,1,5,11,11,3⟩\n  | 17 => ⟨0,1,1,0,7,1,1,12,5,13,7⟩\n  | 18 => ⟨1,1,1,0,5,0,1,11,4,10,1⟩\n  | _ => ⟨1,0,0,0,1,0,0,3,7,8,17⟩\n",
+    "field_order": [
+      "lo1",
+      "hi1",
+      "lo2",
+      "hi2",
+      "delay2",
+      "lo3",
+      "hi3",
+      "x",
+      "y",
+      "z",
+      "w"
+    ],
+    "extracted_canonical_heads": [
+      17,
+      11,
+      3,
+      9,
+      0,
+      7,
+      15,
+      10,
+      1,
+      5,
+      11,
+      1,
+      3,
+      8,
+      17,
+      8,
+      17,
+      10,
+      1,
+      6,
+      12,
+      9,
+      18,
+      16,
+      14,
+      8,
+      17,
+      14,
+      9,
+      17,
+      15,
+      8,
+      18,
+      10,
+      1,
+      6,
+      13,
+      12,
+      6,
+      10,
+      2,
+      2,
+      4,
+      11,
+      3,
+      4,
+      9,
+      13,
+      7,
+      10,
+      0,
+      6,
+      13,
+      12,
+      5,
+      7,
+      14,
+      8,
+      16,
+      15,
+      11,
+      7,
+      15,
+      7,
+      15,
+      5,
+      11,
+      11,
+      3,
+      12,
+      5,
+      13,
+      7,
+      11,
+      4,
+      10,
+      1,
+      3,
+      7,
+      8
+    ],
+    "allowed_heads": [
+      [
+        17
+      ],
+      [
+        11
+      ],
+      [
+        3
+      ],
+      [
+        9
+      ],
+      [
+        0
+      ],
+      [
+        7
+      ],
+      [
+        15
+      ],
+      [
+        10
+      ],
+      [
+        1
+      ],
+      [
+        5
+      ],
+      [
+        11
+      ],
+      [
+        1
+      ],
+      [
+        3
+      ],
+      [
+        8
+      ],
+      [
+        17
+      ],
+      [
+        8
+      ],
+      [
+        17
+      ],
+      [
+        10
+      ],
+      [
+        1
+      ],
+      [
+        6
+      ],
+      [
+        12
+      ],
+      [
+        9
+      ],
+      [
+        18
+      ],
+      [
+        16
+      ],
+      [
+        14
+      ],
+      [
+        8,
+        6
+      ],
+      [
+        17,
+        12
+      ],
+      [
+        14,
+        9
+      ],
+      [
+        9
+      ],
+      [
+        17
+      ],
+      [
+        15
+      ],
+      [
+        8
+      ],
+      [
+        18
+      ],
+      [
+        10
+      ],
+      [
+        1
+      ],
+      [
+        6
+      ],
+      [
+        13
+      ],
+      [
+        12
+      ],
+      [
+        6
+      ],
+      [
+        10
+      ],
+      [
+        2
+      ],
+      [
+        2
+      ],
+      [
+        4
+      ],
+      [
+        11
+      ],
+      [
+        3
+      ],
+      [
+        4,
+        9
+      ],
+      [
+        9
+      ],
+      [
+        13
+      ],
+      [
+        7
+      ],
+      [
+        10
+      ],
+      [
+        0
+      ],
+      [
+        6
+      ],
+      [
+        13
+      ],
+      [
+        12
+      ],
+      [
+        5
+      ],
+      [
+        7
+      ],
+      [
+        14
+      ],
+      [
+        8
+      ],
+      [
+        16
+      ],
+      [
+        15
+      ],
+      [
+        11
+      ],
+      [
+        7
+      ],
+      [
+        15
+      ],
+      [
+        7
+      ],
+      [
+        15
+      ],
+      [
+        5
+      ],
+      [
+        11
+      ],
+      [
+        11
+      ],
+      [
+        3
+      ],
+      [
+        12
+      ],
+      [
+        5
+      ],
+      [
+        13
+      ],
+      [
+        7
+      ],
+      [
+        11
+      ],
+      [
+        4
+      ],
+      [
+        10
+      ],
+      [
+        1
+      ],
+      [
+        3
+      ],
+      [
+        7
+      ],
+      [
+        8
+      ]
+    ],
+    "exceptions": [
+      {
+        "phase": 25,
+        "donor": 8,
+        "allowed": [
+          8,
+          6
+        ]
+      },
+      {
+        "phase": 26,
+        "donor": 17,
+        "allowed": [
+          17,
+          12
+        ]
+      },
+      {
+        "phase": 27,
+        "donor": 14,
+        "allowed": [
+          14,
+          9
+        ]
+      },
+      {
+        "phase": 45,
+        "donor": 4,
+        "allowed": [
+          4,
+          9
+        ]
+      }
+    ],
+    "phase_bindings": [
+      {
+        "phase": 0,
+        "source_block": 19,
+        "source_field": "w",
+        "source_time": 80,
+        "value": 17,
+        "periodicity_needed": true
+      },
+      {
+        "phase": 1,
+        "source_block": 0,
+        "source_field": "x",
+        "source_time": 1,
+        "value": 11,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 2,
+        "source_block": 0,
+        "source_field": "y",
+        "source_time": 2,
+        "value": 3,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 3,
+        "source_block": 0,
+        "source_field": "z",
+        "source_time": 3,
+        "value": 9,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 4,
+        "source_block": 0,
+        "source_field": "w",
+        "source_time": 4,
+        "value": 0,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 5,
+        "source_block": 1,
+        "source_field": "x",
+        "source_time": 5,
+        "value": 7,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 6,
+        "source_block": 1,
+        "source_field": "y",
+        "source_time": 6,
+        "value": 15,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 7,
+        "source_block": 1,
+        "source_field": "z",
+        "source_time": 7,
+        "value": 10,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 8,
+        "source_block": 1,
+        "source_field": "w",
+        "source_time": 8,
+        "value": 1,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 9,
+        "source_block": 2,
+        "source_field": "x",
+        "source_time": 9,
+        "value": 5,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 10,
+        "source_block": 2,
+        "source_field": "y",
+        "source_time": 10,
+        "value": 11,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 11,
+        "source_block": 2,
+        "source_field": "z",
+        "source_time": 11,
+        "value": 1,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 12,
+        "source_block": 2,
+        "source_field": "w",
+        "source_time": 12,
+        "value": 3,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 13,
+        "source_block": 3,
+        "source_field": "x",
+        "source_time": 13,
+        "value": 8,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 14,
+        "source_block": 3,
+        "source_field": "y",
+        "source_time": 14,
+        "value": 17,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 15,
+        "source_block": 3,
+        "source_field": "z",
+        "source_time": 15,
+        "value": 8,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 16,
+        "source_block": 3,
+        "source_field": "w",
+        "source_time": 16,
+        "value": 17,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 17,
+        "source_block": 4,
+        "source_field": "x",
+        "source_time": 17,
+        "value": 10,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 18,
+        "source_block": 4,
+        "source_field": "y",
+        "source_time": 18,
+        "value": 1,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 19,
+        "source_block": 4,
+        "source_field": "z",
+        "source_time": 19,
+        "value": 6,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 20,
+        "source_block": 4,
+        "source_field": "w",
+        "source_time": 20,
+        "value": 12,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 21,
+        "source_block": 5,
+        "source_field": "x",
+        "source_time": 21,
+        "value": 9,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 22,
+        "source_block": 5,
+        "source_field": "y",
+        "source_time": 22,
+        "value": 18,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 23,
+        "source_block": 5,
+        "source_field": "z",
+        "source_time": 23,
+        "value": 16,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 24,
+        "source_block": 5,
+        "source_field": "w",
+        "source_time": 24,
+        "value": 14,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 25,
+        "source_block": 6,
+        "source_field": "x",
+        "source_time": 25,
+        "value": 8,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 26,
+        "source_block": 6,
+        "source_field": "y",
+        "source_time": 26,
+        "value": 17,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 27,
+        "source_block": 6,
+        "source_field": "z",
+        "source_time": 27,
+        "value": 14,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 28,
+        "source_block": 6,
+        "source_field": "w",
+        "source_time": 28,
+        "value": 9,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 29,
+        "source_block": 7,
+        "source_field": "x",
+        "source_time": 29,
+        "value": 17,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 30,
+        "source_block": 7,
+        "source_field": "y",
+        "source_time": 30,
+        "value": 15,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 31,
+        "source_block": 7,
+        "source_field": "z",
+        "source_time": 31,
+        "value": 8,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 32,
+        "source_block": 7,
+        "source_field": "w",
+        "source_time": 32,
+        "value": 18,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 33,
+        "source_block": 8,
+        "source_field": "x",
+        "source_time": 33,
+        "value": 10,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 34,
+        "source_block": 8,
+        "source_field": "y",
+        "source_time": 34,
+        "value": 1,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 35,
+        "source_block": 8,
+        "source_field": "z",
+        "source_time": 35,
+        "value": 6,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 36,
+        "source_block": 8,
+        "source_field": "w",
+        "source_time": 36,
+        "value": 13,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 37,
+        "source_block": 9,
+        "source_field": "x",
+        "source_time": 37,
+        "value": 12,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 38,
+        "source_block": 9,
+        "source_field": "y",
+        "source_time": 38,
+        "value": 6,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 39,
+        "source_block": 9,
+        "source_field": "z",
+        "source_time": 39,
+        "value": 10,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 40,
+        "source_block": 9,
+        "source_field": "w",
+        "source_time": 40,
+        "value": 2,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 41,
+        "source_block": 10,
+        "source_field": "x",
+        "source_time": 41,
+        "value": 2,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 42,
+        "source_block": 10,
+        "source_field": "y",
+        "source_time": 42,
+        "value": 4,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 43,
+        "source_block": 10,
+        "source_field": "z",
+        "source_time": 43,
+        "value": 11,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 44,
+        "source_block": 10,
+        "source_field": "w",
+        "source_time": 44,
+        "value": 3,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 45,
+        "source_block": 11,
+        "source_field": "x",
+        "source_time": 45,
+        "value": 4,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 46,
+        "source_block": 11,
+        "source_field": "y",
+        "source_time": 46,
+        "value": 9,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 47,
+        "source_block": 11,
+        "source_field": "z",
+        "source_time": 47,
+        "value": 13,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 48,
+        "source_block": 11,
+        "source_field": "w",
+        "source_time": 48,
+        "value": 7,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 49,
+        "source_block": 12,
+        "source_field": "x",
+        "source_time": 49,
+        "value": 10,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 50,
+        "source_block": 12,
+        "source_field": "y",
+        "source_time": 50,
+        "value": 0,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 51,
+        "source_block": 12,
+        "source_field": "z",
+        "source_time": 51,
+        "value": 6,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 52,
+        "source_block": 12,
+        "source_field": "w",
+        "source_time": 52,
+        "value": 13,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 53,
+        "source_block": 13,
+        "source_field": "x",
+        "source_time": 53,
+        "value": 12,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 54,
+        "source_block": 13,
+        "source_field": "y",
+        "source_time": 54,
+        "value": 5,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 55,
+        "source_block": 13,
+        "source_field": "z",
+        "source_time": 55,
+        "value": 7,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 56,
+        "source_block": 13,
+        "source_field": "w",
+        "source_time": 56,
+        "value": 14,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 57,
+        "source_block": 14,
+        "source_field": "x",
+        "source_time": 57,
+        "value": 8,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 58,
+        "source_block": 14,
+        "source_field": "y",
+        "source_time": 58,
+        "value": 16,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 59,
+        "source_block": 14,
+        "source_field": "z",
+        "source_time": 59,
+        "value": 15,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 60,
+        "source_block": 14,
+        "source_field": "w",
+        "source_time": 60,
+        "value": 11,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 61,
+        "source_block": 15,
+        "source_field": "x",
+        "source_time": 61,
+        "value": 7,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 62,
+        "source_block": 15,
+        "source_field": "y",
+        "source_time": 62,
+        "value": 15,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 63,
+        "source_block": 15,
+        "source_field": "z",
+        "source_time": 63,
+        "value": 7,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 64,
+        "source_block": 15,
+        "source_field": "w",
+        "source_time": 64,
+        "value": 15,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 65,
+        "source_block": 16,
+        "source_field": "x",
+        "source_time": 65,
+        "value": 5,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 66,
+        "source_block": 16,
+        "source_field": "y",
+        "source_time": 66,
+        "value": 11,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 67,
+        "source_block": 16,
+        "source_field": "z",
+        "source_time": 67,
+        "value": 11,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 68,
+        "source_block": 16,
+        "source_field": "w",
+        "source_time": 68,
+        "value": 3,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 69,
+        "source_block": 17,
+        "source_field": "x",
+        "source_time": 69,
+        "value": 12,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 70,
+        "source_block": 17,
+        "source_field": "y",
+        "source_time": 70,
+        "value": 5,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 71,
+        "source_block": 17,
+        "source_field": "z",
+        "source_time": 71,
+        "value": 13,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 72,
+        "source_block": 17,
+        "source_field": "w",
+        "source_time": 72,
+        "value": 7,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 73,
+        "source_block": 18,
+        "source_field": "x",
+        "source_time": 73,
+        "value": 11,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 74,
+        "source_block": 18,
+        "source_field": "y",
+        "source_time": 74,
+        "value": 4,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 75,
+        "source_block": 18,
+        "source_field": "z",
+        "source_time": 75,
+        "value": 10,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 76,
+        "source_block": 18,
+        "source_field": "w",
+        "source_time": 76,
+        "value": 1,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 77,
+        "source_block": 19,
+        "source_field": "x",
+        "source_time": 77,
+        "value": 3,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 78,
+        "source_block": 19,
+        "source_field": "y",
+        "source_time": 78,
+        "value": 7,
+        "periodicity_needed": false
+      },
+      {
+        "phase": 79,
+        "source_block": 19,
+        "source_field": "z",
+        "source_time": 79,
+        "value": 8,
+        "periodicity_needed": false
+      }
+    ],
+    "all_eighty_bindings_verified": true,
+    "original_semantic_regions": {
+      "HeadData": "private structure HeadData where\n  lo1 : Nat\n  hi1 : Nat\n  lo2 : Nat\n  hi2 : Nat\n  delay2 : Nat\n  lo3 : Nat\n  hi3 : Nat\n  x : Nat\n  y : Nat\n  z : Nat\n  w : Nat\n\n",
+      "HeadBinding": "private def HeadBinding (k : Fin 20) : Prop :=\n  donorHead (4*k.val+1) = (blockData k).x ∧\n  donorHead (4*k.val+2) = (blockData k).y ∧\n  donorHead (4*k.val+3) = (blockData k).z ∧\n  donorHead (4*k.val+4) = (blockData k).w\n\n",
+      "heads_all": "private theorem heads_all (k : Fin 20) : HeadBinding k := by\n  have h : ∀ j : Fin 20,\n      digitAt (rp (tile (phaseIter 0 ((4*j.val+1)%8))) 4)\n        (place ((4*j.val+1)/8+1) ((4*j.val+1)%8)) = (blockData j).x ∧\n      digitAt (rp (tile (phaseIter 0 ((4*j.val+2)%8))) 4)\n        (place ((4*j.val+2)/8+1) ((4*j.val+2)%8)) = (blockData j).y ∧\n      digitAt (rp (tile (phaseIter 0 ((4*j.val+3)%8))) 4)\n        (place ((4*j.val+3)/8+1) ((4*j.val+3)%8)) = (blockData j).z ∧\n      digitAt (rp (tile (phaseIter 0 ((4*j.val+4)%8))) 4)\n        (place ((4*j.val+4)/8+1) ((4*j.val+4)%8)) = (blockData j).w := by\n    decide +kernel\n  simpa only [HeadBinding, donor_head_lattice] using h k\n\n",
+      "donorHead": "private def donorHead (t : Nat) : Nat :=\n  digitAt (run periodicDonor (t%8)) (place (t/8+1) (t%8))\n\n"
+    },
+    "periodic_supplier": {
+      "git_blob": "ebb2c30e48b75d6d25d0ba519eb3fdfb0f1994bc",
+      "bytes": 5662,
+      "sha256": "b1f43ac59a1f47ef5c33056c77de991cd8a0c9001f152e56b05f838691a44134"
+    },
+    "phase_zero": "Original row19.w gives donorHead80=17. Existing donor_head_periodic at j1,t0 identifies that same original donor head with phase0. It is not an invented leading element.",
+    "extraction_qualification": "Only parse already-retained row literals and compare source fields/metadata. No donor normalization, trace, finite kernel decision or new head census is evaluated."
+  },
+  "finite_horizon_binding": {
+    "source": {
+      "git_blob": "c936ef34ef4511fc04d27a6e3d9ca84cbeff6e1e",
+      "bytes": 3081,
+      "sha256": "4f4049ac8fdf087891772fc55b9753fdbc8e89af44099b18b6efb941d9951074"
+    },
+    "audit": {
+      "git_blob": "654a161480907155b6bff84dfad70ad788184278",
+      "bytes": 906,
+      "sha256": "d3224c4bedd578f44e61bc3665a8a55400aa8b9c8ec372e821ce653c919859d7"
+    },
+    "peer": {
+      "git_blob": "e61230a7996e23d33f1b04a307f5debd5226c107",
+      "bytes": 23066,
+      "sha256": "d8c40936ac5f849dfde4dda3b492771df91a4beed9fa80d9e7f005f36e58a819"
+    },
+    "endpoint": "Rec0Rotation.CompactReturnHeadPropagation.six_return_head_footprint",
+    "contract": "For the SAME original bounded symmetric row of length>=4, all480 flags and any complete80*k return with1<=k<=6 imply the stated footprint at every n<480. Its private extension supplies481 without k dividing6 or a final480 return.",
+    "acceptance_status": "Mathematical source qualification is pending actual required native gates. This peer neither promotes the source to acceptance nor proves the whole SAT encoding."
+  },
+  "clause_meaning": {
+    "observations": "A copied q[0] vector is recorded before original step t, for t0..479. It contains original signed bit literals, least significant bit first.",
+    "singleton": "The five unchanged pin calls force the observed bits to the unique canonical value.",
+    "two_value": "For every disallowed five-bit word v, append the disjunction over bit j of observed[j] when v_j=0 and -observed[j] when v_j=1. It is false exactly when every observed bit equals v_j. Skipping both allowed values therefore expresses precisely their union.",
+    "signed_literals_and_constants": "Negating a signed literal complements its Boolean meaning. Existing add removes duplicates, false constants and tautologies; impossible blocked words may disappear, while a forced disallowed constant word may correctly produce an empty clause.",
+    "original_prefix_effect": "The original CNF clause prefix and its literal order remain unchanged. Only new necessary-head clauses are appended under the stated pending mathematical source assumptions.",
+    "offered_clause_calls": 3000,
+    "offered_count_derivation": "Per80 phases,76 singleton phases offer5 clauses and4 two-value phases offer30 clauses:6*(76*5+4*30)=3000.",
+    "actual_appended_clause_count": null,
+    "new_sat_variables": 0
+  },
+  "findings": [
+    "Four exact source regions invert to the complete original d7ca encoder; no arithmetic, selector, mass, or transition clause body changed.",
+    "The observation is before the step, so it records C_t rather than C_(t+1). Array.slice preserves a snapshot of the original five signed literals.",
+    "Every original SAT variable allocation and all six selector allocations keep their order. The suffix has no fresh, Boolean-gate or normalizer invocation.",
+    "The80 canonical heads exactly match the existing HeadData field order and20 blockData row literals; all80 metadata time/field bindings close.",
+    "Phase0 is explicitly the periodic image of source time80. The periodic original donor interface also justifies applying the same80-phase table to all six laps.",
+    "All four exceptional pairs remain complete:25 allows8/6,26 allows17/12,27 allows14/9,45 allows4/9. No exception branch or correlation is removed.",
+    "The singleton and two-value clauses use the original little-endian signed literal representation. The blocking disjunction excludes exactly one disallowed word, including under constant or aliased literals.",
+    "The original all480 compatibility flags, seven lap rows, six positive return choices and all mass classes remain explicit. There is no compulsory final sixth-lap return.",
+    "The finite ReturnHeadPropagation02 source is the exact source-level bridge for the final block's extra flag. Its full-type peer is reused without another mathematical proof or evaluation.",
+    "No generated clause total, DIMACS, model, cycle, UNSAT statement or native acceptance is produced here. Positive candidates still require complete original-map validation and the original Lean witness/seed gates."
+  ],
+  "checks": [
+    {
+      "id": "whole-four-region-inverse",
+      "pass": true,
+      "detail": "All four forward/reverse edits exactly recover the complete4512-byte d7ca baseline."
+    },
+    {
+      "id": "complete-old-new-author",
+      "pass": true,
+      "detail": "The author binds the complete original and selected source, not excerpts."
+    },
+    {
+      "id": "selected-source-metadata-pins",
+      "pass": true,
+      "detail": "The complete selected source and head metadata reproduce their exact ordinary pins and point to each other."
+    },
+    {
+      "id": "case-guard-literal",
+      "pass": true,
+      "detail": "The fixed n64/u0/six-lap/all-mass guard and exact80-port input checks are unchanged."
+    },
+    {
+      "id": "all-primitives-initial-bounds-literal",
+      "pass": true,
+      "detail": "Variable allocator, original add/signed Boolean gates, normalization, pairing, initial half and<=18 clauses retain literal bytes."
+    },
+    {
+      "id": "all-six-return-groups-literal",
+      "pass": true,
+      "detail": "All six fresh selectors,160-bit guarded row equalities per selector and original positive OR remain exact."
+    },
+    {
+      "id": "transition-body-literal-after-observer-removal",
+      "pass": true,
+      "detail": "Removing the sole observational insertion recovers the entire original480-step transition loop."
+    },
+    {
+      "id": "pre-step-copy-index",
+      "pass": true,
+      "detail": "q[0] is copied at original time t before normalization, deletion/growth and pairing; observations are not next-row heads."
+    },
+    {
+      "id": "suffix-after-original-return-or",
+      "pass": true,
+      "detail": "Only the appended head suffix follows the unchanged return OR."
+    },
+    {
+      "id": "no-new-sat-allocator-or-gate",
+      "pass": true,
+      "detail": "The suffix uses only original pin/add over existing signed literals; it cannot change variable or selector IDs."
+    },
+    {
+      "id": "mass-branch-literal-disabled",
+      "pass": true,
+      "detail": "The old mass branch is byte-identical and remains disabled by the original fixed false guard."
+    },
+    {
+      "id": "seven-checkpoints-and-stage-prefix",
+      "pass": true,
+      "detail": "The seven original lap rows and original transition-stage clause/variable metadata remain unchanged."
+    },
+    {
+      "id": "literal-source-custody",
+      "pass": true,
+      "detail": "The complete blockData region is literal text from the already-reviewed exact104b source."
+    },
+    {
+      "id": "eleven-field-layout",
+      "pass": true,
+      "detail": "The extracted head positions are fields7..10 after the seven port fields."
+    },
+    {
+      "id": "twenty-original-row-literals",
+      "pass": true,
+      "detail": "Cases0..18 and the Fin20 default19 are retained exactly; no donor evaluation is used."
+    },
+    {
+      "id": "all-eighty-canonical-values",
+      "pass": true,
+      "detail": "Each literal canonical head matches the corresponding existing x/y/z/w field; phase0 takes row19.w at80."
+    },
+    {
+      "id": "eighty-phase-bindings",
+      "pass": true,
+      "detail": "Every phase/block/field/source-time binding is exact, including the explicit periodicity-only qualification at phase0."
+    },
+    {
+      "id": "head-binding-and-periodicity-sources",
+      "pass": true,
+      "detail": "Existing original HeadBinding/heads_all identify the actual donor; existing80-shift periodicity justifies80→0 and repeated laps."
+    },
+    {
+      "id": "all-four-exceptions-retained",
+      "pass": true,
+      "detail": "Allowed pairs are8/6,17/12,14/9,4/9 at25/26/27/45; no branch or cross-phase correlation is imposed."
+    },
+    {
+      "id": "exact-allowed-source-expression",
+      "pass": true,
+      "detail": "Each of the480 pre-step observations uses the matching canonical phase and complete exception pair."
+    },
+    {
+      "id": "singleton-little-endian-pin",
+      "pass": true,
+      "detail": "Five existing signed bit literals are pinned to the singleton value in the original least-significant-first encoding."
+    },
+    {
+      "id": "two-value-exact-blocking-cubes",
+      "pass": true,
+      "detail": "For each disallowed word, the disjunction is false exactly when all observed bits equal that word; both allowed words are skipped."
+    },
+    {
+      "id": "signed-constant-alias-simplification",
+      "pass": true,
+      "detail": "The unchanged helper handles true/false constants, complementary literals and duplicates without changing the blocking-clause meaning."
+    },
+    {
+      "id": "unknown-generated-counts",
+      "pass": true,
+      "detail": "3000 is only the source-level number of offered clauses; simplification-dependent generated counts remain unknown."
+    },
+    {
+      "id": "finite-return-authority-exact",
+      "pass": true,
+      "detail": "The just-reviewed finite return consumer supplies the terminal flag needed for all n<480, including the final block, with no k|6 premise."
+    },
+    {
+      "id": "unchanged-witness-predicate",
+      "pass": true,
+      "detail": "No new checker or final480 equality replaces the original positive-return witness contract."
+    },
+    {
+      "id": "no-subject-execution",
+      "pass": true,
+      "detail": "Author and reviewer scope is source/metadata only; no derivative DIMACS, runtime selector IDs or solver outcome is claimed."
+    }
+  ],
+  "check_count": 27,
+  "finding_count": 10,
+  "author_parser_claim": {
+    "source_report": {
+      "method": "new Function(source) syntax parsing only; returned function never invoked",
+      "passed": true
+    },
+    "not_reexecuted_by_reviewer": true
+  },
+  "future_validation": "Validate all original480 flags, original selected return(s), all7 checkpoints, and actual head at every t against allowed_heads[t%80]; original compactCycleCheck/seed remains the witness predicate.",
+  "original_consumed_attempt": {
+    "run": 52806099183,
+    "status": "UNKNOWN",
+    "reexecution_allowed": false
+  },
+  "operations": {
+    "full_encoder_calls": 0,
+    "solver_calls": 0,
+    "original_map_calls": 0,
+    "donor_trace_calls": 0,
+    "kernel_decisions": 0,
+    "lean_calls": 0,
+    "provider_replays": 0,
+    "artifact_downloads": 0,
+    "ref_workflow_mutations": 0,
+    "source_changes": 0,
+    "ordinary_peer_publication_only": true
+  },
+  "limitations": [
+    "This is an application-source derivative, not a proof of SAT-encoding correctness or UNSAT.",
+    "The original arithmetic checker and accepted CompactArbitraryCycle witness/seed predicate remain unchanged.",
+    "No concrete coefficient witness or positive cycle was found or evaluated.",
+    "3000 offered head-clause calls follow from source policy; the actual simplified suffix/count/hash is unknown until the new original preparation."
+  ]
+}
