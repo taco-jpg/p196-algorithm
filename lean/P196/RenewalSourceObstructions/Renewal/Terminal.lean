@@ -1,5 +1,5 @@
 import P196.RenewalSourceObstructions.Renewal.Table
-import P196.Drafts.D20261015SafeHighReturnSafeHighFamily.SafeHighFamily
+import P196.Drafts.HighCarryReturns.SafeHighFamilies.SafeHighFamily
 
 /-!
 # Exact terminal repunit value of every X07 block word

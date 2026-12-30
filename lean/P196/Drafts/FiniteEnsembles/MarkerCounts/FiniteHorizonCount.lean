@@ -1,5 +1,5 @@
 import P196.Drafts.FiniteEnsembles.MarkerCounts.NumericMarkerCount
-import P196.Drafts.D20261014FiniteHorizonDensityFiniteHorizonBlocks.FiniteHorizonBlocks
+import P196.Drafts.OverflowSafety.FiniteHorizons.FiniteHorizonBlocks
 
 /-! The direct finite positive-hit count consequence of equation (3).
 The original `mirroredNines_safe_prefix` supplies all orbit dynamics. -/

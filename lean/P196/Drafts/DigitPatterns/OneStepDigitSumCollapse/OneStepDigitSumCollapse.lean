@@ -1,4 +1,4 @@
-import P196.Drafts.D20261015ExternalIntrinsicReviewSources.SeamAnnihilation
+import P196.Drafts.IntrinsicSeam.DecimalReview.SeamAnnihilation
 
 /-!
 Ordinary digit-sum consequences of strengthening_notes.txt, section 8.

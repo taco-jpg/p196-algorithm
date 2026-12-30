@@ -1,4 +1,4 @@
-import P196.Drafts.D20261015ScalarHierarchyReviewSourceSnapshots.ActualPrefixLift
+import P196.Drafts.ScalarReturnHierarchy.ReviewedSources.ActualPrefixLift
 
 namespace ScalarFinite
 open ActualPrefixLift

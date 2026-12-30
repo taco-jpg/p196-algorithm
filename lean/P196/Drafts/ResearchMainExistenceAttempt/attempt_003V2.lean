@@ -1,4 +1,4 @@
-import P196.Drafts.D20261015ExternalIntrinsicReviewSources.IntrinsicSeam
+import P196.Drafts.IntrinsicSeam.DecimalReview.IntrinsicSeam
 
 /-!
 An arbitrary-width counterfamily to persistence of nonzero seam defects.

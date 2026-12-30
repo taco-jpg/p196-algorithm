@@ -1,4 +1,4 @@
-import P196.Drafts.D20261015ExternalIntrinsicReviewSources.IntrinsicSeam
+import P196.Drafts.IntrinsicSeam.DecimalReview.IntrinsicSeam
 
 /-! Exact constructive characterization of partition seam masks.
 Words and all arithmetic are the existing decimal coefficient semantics.

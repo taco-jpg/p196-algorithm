@@ -1,4 +1,4 @@
-import P196.Drafts.D20261014SevenStepFormalSevenStepOrbit.SevenStepOrbit
+import P196.Drafts.SevenStepBoundaryClock.ActualOrbit.SevenStepOrbit
 
 /-!
 Agent #222 / Manager #99 assignment M99-B222.

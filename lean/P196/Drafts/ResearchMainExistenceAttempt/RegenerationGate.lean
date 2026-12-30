@@ -1,4 +1,4 @@
-import P196.Drafts.D20261015ExternalIntrinsicReviewSources.IntrinsicSeam
+import P196.Drafts.IntrinsicSeam.DecimalReview.IntrinsicSeam
 
 /-!
 A concrete all-gap safe neutral-band regeneration gate.

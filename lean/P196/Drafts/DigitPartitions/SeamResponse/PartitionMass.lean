@@ -1,4 +1,4 @@
-import P196.Drafts.D20261014CollisionMassCarryResponseMass.CarryResponseMass
+import P196.Drafts.CarryCollision.TransferArithmetic.CarryResponseMass
 
 /-!
 Exact digit-mass response for every finite consecutive partition.

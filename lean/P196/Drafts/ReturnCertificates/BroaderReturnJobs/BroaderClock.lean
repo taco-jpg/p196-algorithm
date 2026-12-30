@@ -1,6 +1,6 @@
-import P196.Drafts.D20261015ScalarClockFormalActualScalar.ActualScalar
-import P196.Drafts.D20261014PrefixExtensionFormalPrefixExtension.PrefixExtension
-import P196.Drafts.D20261015ScalarHierarchyReviewSourceSnapshots.ScalarOrbit
+import P196.Drafts.ScalarBoundaryClock.ActualScalar
+import P196.Drafts.PalindromePrefixAncestry.OneColumnExtension.PrefixExtension
+import P196.Drafts.ScalarReturnHierarchy.ReviewedSources.ScalarOrbit
 
 /-!
 Agent #103. Two-column seven-step returns to the prefix (4,4) force the

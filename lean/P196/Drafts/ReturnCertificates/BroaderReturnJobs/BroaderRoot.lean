@@ -1,6 +1,6 @@
 import P196.Drafts.ReturnCertificates.BroaderReturnJobs.BroaderClock
-import P196.Drafts.D20261015ScalarHierarchyReviewSourceSnapshots.ScalarRoot
-import P196.Drafts.D20261015ScalarHierarchyReviewSourceSnapshots.BoundedPrefixLift
+import P196.Drafts.ScalarReturnHierarchy.ReviewedSources.ScalarRoot
+import P196.Drafts.ScalarReturnHierarchy.ReviewedSources.BoundedPrefixLift
 import P196.Drafts.ReturnCertificates.BroaderReturnJobs.JobData.Chunk0
 
 /-!
