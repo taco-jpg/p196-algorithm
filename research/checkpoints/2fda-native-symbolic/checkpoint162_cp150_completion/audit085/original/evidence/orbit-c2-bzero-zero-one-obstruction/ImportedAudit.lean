@@ -1,0 +1,3 @@
+import P196.Actual196C2BZeroZeroOneObstruction
+#check @Actual196C2BZeroZeroOneObstruction.emitted_zero_one_impossible
+#print axioms Actual196C2BZeroZeroOneObstruction.emitted_zero_one_impossible

@@ -1,0 +1,5 @@
+import P196.Actual196SourceNineE8LowFourthCertificate
+#check @Actual196SourceNineE8LowFourthCertificate.low_fourth_graph_dead
+#print axioms Actual196SourceNineE8LowFourthCertificate.low_fourth_graph_dead
+#check @Actual196SourceNineE8LowFourthCertificate.low_fourth_ancestor_certificate
+#print axioms Actual196SourceNineE8LowFourthCertificate.low_fourth_ancestor_certificate

@@ -1,0 +1,5 @@
+import P196.Actual196C2BZeroComplementaryPorts
+#check @Actual196C2BZeroComplementaryPorts.emitted_one_one_impossible
+#print axioms Actual196C2BZeroComplementaryPorts.emitted_one_one_impossible
+#check @Actual196C2BZeroComplementaryPorts.emitted_four_port_cases
+#print axioms Actual196C2BZeroComplementaryPorts.emitted_four_port_cases
