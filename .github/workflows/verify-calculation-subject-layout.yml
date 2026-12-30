@@ -15,8 +15,8 @@ jobs:
     env:
       PYTHONDONTWRITEBYTECODE: "1"
       DOCUMENT_PACKET: "64326f98ad5247425949b7ee4689cfd7685861f5"
+      PACKET_BASE: "e5cf080527138839260d082b26ee328f296a674e"
       EXPANDED_RUNTIME_PACKET: "16e8c7205d9551af77e90c41fbf0f71aac7bff43"
-      RUNTIME_PACKET: "f4d0516994c832b3a48c81a0a3cb6a5232fdd6ad"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,11 +30,15 @@ jobs:
           git fetch --no-tags --depth=1 origin "$live"
           git checkout --detach "$live"
           echo "BASE=$live" >> "$GITHUB_ENV"
+          for packet in "$PACKET_BASE" "$DOCUMENT_PACKET" "$EXPANDED_RUNTIME_PACKET"; do
+            if ! git cat-file -e "$packet^{commit}" 2>/dev/null; then
+              git fetch --no-tags --depth=1 origin "$packet"
+            fi
+          done
           if ! grep -q 'def load_cp433' tools/catalog_archived_lean.py; then
-            git cherry-pick --no-commit "$DOCUMENT_PACKET"
+            git diff --binary --full-index "$PACKET_BASE" "$DOCUMENT_PACKET" | git apply --index --3way
           fi
-          git cherry-pick --no-commit "$RUNTIME_PACKET"
-          git cherry-pick --no-commit "$EXPANDED_RUNTIME_PACKET"
+          git diff --binary --full-index "$PACKET_BASE" "$EXPANDED_RUNTIME_PACKET" | git apply --index --3way
           mkdir -p "$RUNNER_TEMP/p196-document-organization"
       - name: Physically relocate sources and verify the reproduction paths
         timeout-minutes: 20
