@@ -52,10 +52,14 @@ jobs:
           manifest_path = Path('docs/audit/archived_lean_paths.json')
           manifest = json.loads(manifest_path.read_bytes())
           prefix = 'research/checkpoints/494839-source-progress-cp433'
-          if any(entry['root'] == prefix for entry in manifest['checkpoints']):
-              raise SystemExit('The new checkpoint already has a custody entry; reconcile the reviewed schema')
-          manifest['checkpoints'].append({'root': prefix, 'layout': 'exact-inert-sources',
-                                          'original_head': history, 'git_blobs': paths})
+          entry = {'root': prefix, 'layout': 'exact-inert-sources',
+                   'original_head': history, 'git_blobs': paths}
+          retained = [record for record in manifest['checkpoints'] if record['root'] == prefix]
+          if retained:
+              if retained != [entry]:
+                  raise SystemExit('A different checkpoint custody record has been published')
+              raise SystemExit(0)
+          manifest['checkpoints'].append(entry)
           manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False)+'\n')
           tool = Path('tools/catalog_archived_lean.py')
           text = tool.read_text()
@@ -68,6 +72,210 @@ jobs:
                               .replace(dispatch_point, dispatch + dispatch_point))
           PY
           git add docs/audit/archived_lean_paths.json tools/catalog_archived_lean.py
+      - name: Consolidate the census and prove exact restoration
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/description-verification"
+          python3 - <<'PY' | tee "$out/census-preparation.log"
+          """Stage a subject-based move of the historical prefix census."""
+          import csv
+          import hashlib
+          import json
+          import re
+          import subprocess
+          from pathlib import Path
+          
+          ROOT = Path.cwd()
+          OLD = 'sprint/agent-02'
+          NEW = 'research/prefixes/forward-invariant-census'
+          REPORT = NEW + '/README.md'
+          OLD_GENERATOR = 'gen_fwd_agent124.py'
+          GENERATOR = 'generate_forward_census.py'
+          LEDGER = 'docs/audit/preservation_changes.json'
+          RECEIPT = 'docs/history/repository/forward-invariant-census-restoration.json'
+          BASELINE = 'docs/audit/original-tree.tsv'
+          
+          
+          def git(*args):
+              return subprocess.check_output(['git', *args])
+          
+          
+          def entries():
+              for entry in git('ls-files', '--stage', '-z').split(b'\0'):
+                  if entry:
+                      header, path = entry.decode().split('\t', 1)
+                      mode, blob, stage = header.split()
+                      if stage == '0':
+                          yield path, (mode, blob)
+          
+          
+          def digest(value):
+              return hashlib.sha256(value).hexdigest()
+          
+          
+          def git_blob(value):
+              return hashlib.sha1(b'blob ' + str(len(value)).encode() + b'\0' + value).hexdigest()
+          
+          
+          def transform(data, path):
+              if path.endswith(('.md', '.py', '.sh', '.lean', '.json', '.yml', '.yaml')):
+                  decoded = data.decode('utf-8')
+                  segments = re.split(r'(https://github\.com/taco-jpg/p196-algorithm/(?:blob|tree)/[a-f0-9]{40}/[^\s\)\]>`"]+)', decoded)
+                  for index in range(0, len(segments), 2):
+                      text = segments[index]
+                      text = text.replace(OLD+'/REPORT.md', REPORT)
+                      text = re.sub(r'(?<![A-Za-z0-9_-])' + re.escape(OLD) + r'(?![A-Za-z0-9_-])', NEW, text)
+                      text = text.replace(OLD_GENERATOR, GENERATOR)
+                      if path == OLD+'/REPORT.md':
+                          text = text.replace('# Sprint agent 02 — generalizing `Agent124ForwardInvariant`',
+                                              '# Forward invariant census through width nine', 1)
+                      if path == 'sprint/README.md':
+                          text = text.replace('| `agent-02` |', '| [Forward invariant census](../'+REPORT+') |')
+                      segments[index] = text
+                  return ''.join(segments).encode('utf-8')
+              return data
+          
+          
+          def main():
+              base = git('rev-parse', 'HEAD').decode().strip()
+              tracked = dict(entries())
+              sources = sorted(name for name in tracked if name.startswith(OLD+'/'))
+              assert len(sources) == 36, 'The historical source inventory changed'
+              assert REPORT not in tracked
+              moves = {}
+              duplicate_paths = []
+              for source in sources:
+                  tail = source.removeprefix(OLD + '/')
+                  existing = NEW + '/' + tail
+                  target = REPORT if tail == 'REPORT.md' else existing.replace(OLD_GENERATOR, GENERATOR)
+                  if existing in tracked:
+                      assert tracked[existing] == tracked[source], (source, existing)
+                      duplicate_paths.append(existing)
+                  assert target not in tracked or tracked[target] == tracked[source], target
+                  assert tracked[source][0] in {'100644', '100755'}, source
+                  moves[source] = target
+              assert len(duplicate_paths) == 21
+              assert len(set(moves.values())) == 36
+          
+              references = subprocess.run([
+                  'git', 'grep', '-I', '-l', '-z', '-F', '-e', OLD, '-e', OLD_GENERATOR, '--',
+                  '*.md', '*.lean', '*.py', '*.sh', '*.json', '*.yml', '*.yaml',
+                  ':(exclude)docs/catalog/**', ':(exclude)docs/audit/**', ':(exclude)reports/**/original_payload/**',
+                  ':(exclude)docs/COMPUTATION_INDEX.md', ':(exclude)docs/FILE_INDEX.md',
+                  ':(exclude)docs/FORMALIZATION_BACKLOG.md', ':(exclude)docs/RESEARCH_INDEX.md',
+                  ':(exclude)docs/ARCHIVE_CONTENTS.md', ':(exclude)docs/GITHUB_REFERENCE_AUDIT.json',
+                  ':(exclude)research/checkpoints/**'
+              ], check=True, capture_output=True).stdout.decode().strip('\0').split('\0')
+              # Historical branch receipt prose and original pinned paths remain recoverable from Git.
+              edits = {}
+              for name in sorted(set(references) | set(sources) | {'sprint/README.md'}):
+                  path = ROOT / name
+                  target = moves.get(name, name)
+                  original = path.read_bytes()
+                  changed = transform(original, name)
+                  if original != changed or name != target:
+                      assert git_blob(original) == tracked[name][1], name
+                      edits[name] = (target, original, changed)
+          
+              ledger = json.loads((ROOT / LEDGER).read_bytes())
+              preserved = {row['path']: row for row in ledger['changes']}
+              mappings = ledger['path_mappings']
+              with (ROOT / BASELINE).open(newline='') as handle:
+                  for row in csv.DictReader(handle, delimiter='\t'):
+                      original_path = row['original_path']
+                      matches = [m for m in mappings if original_path.startswith(m['original_prefix'])]
+                      assert len(matches) <= 1, original_path
+                      current = original_path
+                      if matches:
+                          rule = matches[0]
+                          current = rule['current_prefix'] + original_path[len(rule['original_prefix']):]
+                      if current not in edits:
+                          continue
+                      destination, old, new = edits[current]
+                      prior = preserved.get(original_path)
+                      if git_blob(old) != row['git_blob_sha1']:
+                          assert prior and prior['current_sha256'] == digest(old), current
+                      if destination != current:
+                          assert not matches, original_path
+                          mappings.append({'original_prefix': original_path, 'current_prefix': destination,
+                                           'reason': 'Consolidate the forward-invariant census, source, and inputs in its mathematical subject.'})
+                      if git_blob(new) != row['git_blob_sha1']:
+                          explanation = 'Update the exact forward-invariant census locator after the physical move.'
+                          preserved[original_path] = {'path': original_path, 'current_path': destination,
+                              'reason': ((prior['reason'] + ' ') if prior else '') + explanation,
+                              'original_git_blob': row['git_blob_sha1'], 'current_sha256': digest(new)}
+                      else:
+                          preserved.pop(original_path, None)
+          
+              receipt = {'source_commit': base, 'former_directory': OLD, 'current_directory': NEW,
+                         'restore': f'git archive {base} {OLD} | tar -x -C DESTINATION',
+                         'paths': []}
+              for source in sources:
+                  target, old, new = edits[source]
+                  receipt['paths'].append({'original_path': source, 'current_path': target,
+                                           'git_mode': tracked[source][0], 'original_git_blob': git_blob(old),
+                                           'current_git_blob': git_blob(new)})
+          
+              for source, (target, _, content) in edits.items():
+                  destination = ROOT / target
+                  destination.parent.mkdir(parents=True, exist_ok=True)
+                  destination.write_bytes(content)
+                  destination.chmod(int(tracked[source][0][-3:], 8))
+              for source in set(moves) | {NEW + '/repro/' + OLD_GENERATOR}:
+                  (ROOT / source).unlink()
+              ledger['changes'] = sorted(preserved.values(), key=lambda row: row['path'])
+              (ROOT / LEDGER).write_text(json.dumps(ledger, indent=2, sort_keys=True, ensure_ascii=False) + '\n')
+              (ROOT / RECEIPT).write_text(json.dumps(receipt, indent=2, ensure_ascii=False) + '\n')
+          
+              # Compare the historical archive against every original tracked mode and blob.
+              import io
+              import tarfile
+              with tarfile.open(fileobj=io.BytesIO(git('archive', base, OLD))) as archive:
+                  restored = {}
+                  for member in archive:
+                      if member.isfile():
+                          with archive.extractfile(member) as handle:
+                              restored[member.name] = (('100755' if member.mode & 0o111 else '100644'), git_blob(handle.read()))
+                  assert restored == {path: tracked[path] for path in sources}, restored.keys()
+              print(f'Restored all {len(sources)} historical files byte for byte. Removed {len(duplicate_paths)} duplicate copies.')
+              for edited in sorted(edits.keys() - moves.keys()):
+                  print('Updated reference:', edited)
+          
+          
+          if __name__ == '__main__':
+              main()
+          PY
+          bash -n research/prefixes/forward-invariant-census/run.sh research/prefixes/forward-invariant-census/src/install_cert.sh
+          for source in research/prefixes/forward-invariant-census/src/*.c; do
+            gcc -fsyntax-only "$source"
+          done
+          git add -A
+          git diff --cached --check
+      - name: Preserve the newly arrived checkpoint at the exact source identities
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          import subprocess
+          paths = {"research/checkpoints/494839-source-progress-cp435/frontier17-fifth-seventeen/source/P196/W20ScalarT240/Terminal57FiveSeventeenFifthSeventeenActual.lean":"142439dfaef3af314000d2eca781e042836acf4e","research/checkpoints/494839-source-progress-cp435/frontier17-fifth-seventeen/source/P196/W20ScalarT240/Terminal57FiveSeventeenFifthSeventeenAlgebra.lean":"ecc00c6000dae6b19a924e8b568836700c2d6bc7","research/checkpoints/494839-source-progress-cp435/frontier61-fourteen-fifth/source/P196/W20ScalarT240/Terminal57FiveSeventeenFifthSeventeenForwardActual.lean":"deba299b264eed8db52d512e57cc084617706cf1","research/checkpoints/494839-source-progress-cp435/frontier61-fourteen-fifth/source/P196/W20ScalarT240/Terminal61EightTwelveFourteenFifthActual.lean":"7886ac34f35e30422ccd9392c65b6e928244c5da","research/checkpoints/494839-source-progress-cp435/frontier61-fourteen-fifth/source/P196/W20ScalarT240/Terminal61EightTwelveFourteenFifthAlgebra.lean":"b32877036da6d71d7ea559f69f2409b80e950903","research/checkpoints/494839-source-progress-cp435/root69-ten-fourth/source/P196/W20ScalarT240/Terminal69TenFourthActual.lean":"ffbb4e904c90cbe89a4e05fcf101a3daa66b6321","research/checkpoints/494839-source-progress-cp435/root69-ten-fourth/source/P196/W20ScalarT240/Terminal69TenFourthAlgebra.lean":"cf3235eb7dd1398c0152af4d90dce04c1b8fbdcd","research/checkpoints/494839-source-progress-cp435/semantic65-seven-seven/source/P196/W20ScalarT240/Terminal61EightElevenFifteenSevenRefinedActual.lean":"0d6f20aceb2c591cf9528a190a104ada15e4a329","research/checkpoints/494839-source-progress-cp435/semantic65-seven-seven/source/P196/W20ScalarT240/Terminal65ThirteenSevenSevenClosedActual.lean":"98e5363e60934027f6b60cdbcc80fe65fbdc09cb","research/checkpoints/494839-source-progress-cp435/semantic65-seven-seven/source/P196/W20ScalarT240/Terminal65ThirteenSevenSevenClosedAlgebra.lean":"ad3e15071d578f5adc49b307dab3f5fa4f8a382e"}
+          for name, expected in paths.items():
+              actual = subprocess.check_output(['git','rev-parse','HEAD:'+name], text=True).strip()
+              if actual != expected:
+                  raise SystemExit(f'Unexpected checkpoint source at {name}')
+          path = Path('docs/audit/archived_lean_paths.json')
+          manifest = json.loads(path.read_bytes())
+          prefix = 'research/checkpoints/494839-source-progress-cp435'
+          entry = {'root': prefix, 'layout': 'exact-inert-sources',
+                   'original_head': '0df6163b8a95a7ba76045a16d99ce33ff3a3bd18', 'git_blobs': paths}
+          existing = [item for item in manifest['checkpoints'] if item['root'] == prefix]
+          if existing:
+              assert existing == [entry]
+          else:
+              manifest['checkpoints'].append(entry)
+              path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False)+'\n')
+          PY
+          git add docs/audit/archived_lean_paths.json
       - name: Fetch historical inputs for the maintained audit
         run: |
           set -euo pipefail
@@ -90,7 +298,7 @@ jobs:
                   pins.add(sha)
           for sha in sorted(pins):
               if subprocess.run(['git', 'cat-file', '-e', sha + '^{commit}']).returncode:
-                  subprocess.run(['git', 'fetch', '--no-tags', '--depth=1', 'origin', sha], check=True)
+                  subprocess.run(['git', 'fetch', '--no-tags', '--depth=1', '--filter=blob:none', 'origin', sha], check=True)
           PY
       - name: Regenerate and check repository indexes
         run: |
@@ -134,7 +342,7 @@ jobs:
           export GIT_AUTHOR_NAME='github-actions[bot]' GIT_COMMITTER_NAME='github-actions[bot]'
           export GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
           export GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
-          commit=$(git commit-tree "$tree" -p "$BASE" -m 'Organize 191 research documents by mathematical subject' -m "Source candidate: $CANDIDATE. Verification: GitHub Actions run $GITHUB_RUN_ID.")
+          commit=$(git commit-tree "$tree" -p "$BASE" -m 'Organize research documents and consolidate the forward-invariant census' -m "Source candidate: $CANDIDATE. Verification: GitHub Actions run $GITHUB_RUN_ID.")
           echo "$commit" > "$out/verified-commit.txt"
           git push origin "$commit:refs/heads/verify/descriptive-research-paths-result"
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$BASE"
