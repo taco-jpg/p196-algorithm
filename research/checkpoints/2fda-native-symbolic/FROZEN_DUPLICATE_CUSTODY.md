@@ -30,3 +30,16 @@ There are 21 pre-existing generic historical manifest rows checked against the e
 python3 -B tools/prepare_git_evidence_refs.py --repo . --fetch-missing
 python3 -B tools/git_evidence_reuse.py --repo . restore research/checkpoints/2fda-native-symbolic/frozen-duplicate-custody-batch3-manifest.json /tmp/cp162-frozen-originals-batch3
 ```
+
+## Fourth frozen-duplicate batch
+
+The [fourth exact custody manifest](frozen-duplicate-custody-batch4-manifest.json) replaces 17 duplicate archived original copies from the closed GLOBAL002 failed physical recovery and publication010 failed/deferred packets (7,833,589 original payload bytes). The original failed/uninvoked receipts remain physical, as do two linked GLOBAL002 source/integration records, current runtime inputs, and the exact physical duplicate for every compacted file. The status receipts record zero proof invocations; this does not promote any result.
+
+Restore only in a fresh external directory, keeping the original full repository-relative paths:
+
+```sh
+python3 -B tools/prepare_git_evidence_refs.py --repo . --fetch-missing
+python3 -B tools/git_evidence_reuse.py --repo . restore research/checkpoints/2fda-native-symbolic/frozen-duplicate-custody-batch4-manifest.json /tmp/2fda-native-symbolic-frozen-originals
+```
+
+The existing retained [exact Git source](https://github.com/taco-jpg/p196-algorithm/tree/0d83341252c10cd8648628beb419f62e83c37ae7) supplies all original bytes. Do not rerun or activate archived work from this custody receipt.
