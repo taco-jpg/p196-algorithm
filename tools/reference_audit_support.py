@@ -208,7 +208,9 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
     _html_parser = html_parser
     _bare_url_parser = bare_url_parser
     from source_coverage import document_moves
+    from checkpoint_archive import archived_files
     moves = document_moves(ROOT)
+    archived = archived_files(ROOT)
     former = {new: old for old, new in moves.items()}
     files = tracked_and_new()
     # Use the Git inventory for path membership. Repeated filesystem stat/resolve
@@ -357,6 +359,14 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
                     row["status"] = "resolved"
             else:
                 row["status"] = "resolved"
+        elif kind == "source-path" and live_repo_path is None and (
+            archived_path := next((candidate.relative_to(ROOT).as_posix()
+                                   for candidate in normalized if candidate.is_relative_to(ROOT)
+                                   and candidate.relative_to(ROOT).as_posix() in archived), None)
+        ):
+            record = archived[archived_path]
+            row.update(status="historical-git-path", snapshot_commit=record.commit,
+                       resolved=record.path, detail="Original path is bound to a checkpoint restoration manifest.")
         elif kind == "source-path" and pathpart in archive_members:
             row.update(status="archive-member", resolved=sorted(set(archive_members[pathpart])), detail="Path is relative to an unpacked release, not the repository root.")
         elif kind == "source-path" and source == "ARCHIVE.md":
@@ -481,3 +491,4 @@ def write_outputs(result: dict):
     external = [{"url": row["url"], "status": row["status"], "checked_date": row["checked_date"], "sources": "; ".join(row["sources"])} for row in result["external_urls"]]
     (ROOT / DATA / "external_links.tsv").write_text(render_tsv(external, ["url", "status", "checked_date", "sources"]))
     (ROOT / DATA / "checkpoint_inventory.tsv").write_text(render_tsv(result["checkpoints"], ["path", "dates_in_header", "labels_in_document", "role", "note"]))
+

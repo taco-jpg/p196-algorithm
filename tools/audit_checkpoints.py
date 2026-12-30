@@ -2458,7 +2458,9 @@ def historical_document_tool(root, manifest, target):
 
 def run(verify_generated=False):
     from source_coverage import document_moves
+    from checkpoint_archive import MANIFEST as RESTORATION_MANIFEST, archived_files, read_archived_file
     moved_documents = document_moves(ROOT)
+    archived = archived_files(ROOT)
     raw = subprocess.check_output(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT).decode().split("\0")
     deleted = set(subprocess.check_output(["git", "ls-files", "--deleted", "-z"], cwd=ROOT).decode().split("\0"))
     # The generated audit is an output, not another research manifest. Excluding
@@ -2507,8 +2509,21 @@ def run(verify_generated=False):
                 row["current_sha256"] = hashlib.sha256(candidate.read_bytes()).hexdigest()
                 historical = target
                 candidate = snapshot_tool
-        if not candidate.is_file():
-            row.update(status="missing", resolved_path=str(candidate.relative_to(ROOT)) if candidate.is_relative_to(ROOT) else "", detail="Declared result or retained source is absent.")
+        archive_path = candidate.relative_to(ROOT).as_posix() if candidate.is_relative_to(ROOT) else ""
+        if not candidate.is_file() and archive_path in archived:
+            record = archived[archive_path]
+            raw = read_archived_file(ROOT, record)
+            digest = hashlib.sha256(raw).hexdigest()
+            row.update(status="verified-historical-git", snapshot_commit=record.commit,
+                       snapshot_path=record.path, snapshot_bytes=len(raw), snapshot_sha256=digest,
+                       snapshot_git_blob_sha1=record.blob,
+                       detail="Exact original bytes are retained in the checkpoint restoration manifest.")
+            if expected is not None and digest != expected or expected_git_blob and record.blob != expected_git_blob:
+                row["status"] = "digest-mismatch"
+            elif expected_bytes is not None and len(raw) != expected_bytes:
+                row["status"] = "size-mismatch"
+        elif not candidate.is_file():
+            row.update(status="missing", resolved_path=archive_path, detail="Declared result or retained source is absent.")
         else:
             raw = candidate.read_bytes()
             row.update(resolved_path=candidate.relative_to(ROOT).as_posix(), bytes=len(raw))
@@ -2588,6 +2603,9 @@ def run(verify_generated=False):
                  or inspect_transport_manifest(name, value, inventory, check))
         if extra is not None:
             manifests.append(extra)
+            continue
+        if name == RESTORATION_MANIFEST:
+            manifests.append({"path": name, "schema": "Git checkpoint restoration manifest", "status": "parsed", "archived_paths": len(archived)})
             continue
         if name == "lean/lake-manifest.json":
             manifests.append({"path": name, "schema": "Lake dependency configuration", "status": "parsed", "note": "No research-file hashes; Lean build audit owns dependency validation."})
@@ -3269,3 +3287,4 @@ def main():
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
