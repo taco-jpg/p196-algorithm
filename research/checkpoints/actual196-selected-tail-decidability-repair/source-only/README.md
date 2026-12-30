@@ -1,0 +1,3 @@
+# Narrow static decidability repair
+
+SOURCE_ONLY_UNCOMPILED. M191's independent review found that finite_tail asks decide to synthesize Decidable for the ordinary Prop definition FinalFourth. The source now explicitly unfolds FinalFourth before decide. Root made the same narrow correction for FifthCases in selected_fifth_table. Removing the recorded unfold lines recovers both prior complete bodies exactly; public types, predicates, data, actual maps and audits are unchanged. This is a static source correction, not an observed native rejection or rerun. The continuation source61dcba5b and audit remain literal; only its direct pending supplier pin is rebound.
