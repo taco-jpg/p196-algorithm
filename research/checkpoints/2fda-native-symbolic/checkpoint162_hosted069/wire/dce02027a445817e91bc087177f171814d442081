@@ -1,0 +1,125 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+A complete-word obstruction for one genuine growing step. It uses the
+SAME source and target maps, their original widths and their actual
+carry states. No LowGrowthWord or actual196 entrance premise is added
+or removed. The zero reverse carries propagate a terminal run of nines;
+reflection and the target's first carry then contradict each other.
+Source-only candidate; native verification belongs to Root.
+-/
+namespace GrowingZeroReverseNineTail
+
+open DecimalDigits FoldedDecimal NormalizationBridge
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 20000000
+
+private theorem step
+    (p q : Nat → Nat) (K L i : Nat)
+    (hp : Admissible K p) (hq : Admissible L q)
+    (hwidth : K+1 = L)
+    (hcolumns : ∀ a, a < L → nextColumns p K a = q a)
+    (hmode : DecimalDigits.carry p K = 1)
+    (hi0 : 0 < i) (hi : i < K)
+    (hprevious : p (i-1) = 9)
+    (hlower : DecimalDigits.carry p i = 1)
+    (hpreverse : DecimalDigits.carry p (K-i) = 0)
+    (hqreverse : DecimalDigits.carry q (L-i) = 0) :
+    p i = 9 ∧
+      DecimalDigits.carry p (i+1) = 1 ∧
+      DecimalDigits.carry p (K-(i+1)) = 0 ∧
+      DecimalDigits.carry q (L-(i+1)) = 0 := by
+  have hiL : i < L := by omega
+  have hpbound := hp.2.2.1 i hi
+  have hpbit := DecimalDigits.carry_bounded p K hp.2.2.1
+    (K-1-i) (by omega)
+  have hqbit := DecimalDigits.carry_bounded q L hq.2.2.1
+    (L-1-i) (by omega)
+  have hptransition := folded_carry_transition p K i hi hp.2.2.2.1
+  have hqtransition := folded_carry_transition q L i hiL hq.2.2.2.1
+  have hqback := hqtransition.2
+  rw [hqreverse] at hqback
+  have hqsmall : q i ≤ 9 := by omega
+  have hdelay := folded_delay_update p K (i-1) (by omega) hp.2.2.2.1
+  have hsuccessor : i-1+1 = i := by omega
+  have hmirror : K-1-(i-1) = K-i := by omega
+  rw [hsuccessor,hmirror,hprevious,hpreverse] at hdelay
+  have hdelaynine : extended p K (K-i) = 9 := hdelay
+  have hemission := folded_emission_overflow p K i hi hmode
+  rw [hcolumns i hiL,hlower,hdelaynine] at hemission
+  have hpvalue : p i = 9 := by omega
+  have hqvalue : q i = 9 := by omega
+  have hnextlower : DecimalDigits.carry p (i+1) = 1 := by
+    rw [hptransition.1,hpvalue,hlower]
+  have hpback := hptransition.2
+  rw [hpreverse,hpvalue] at hpback
+  have hpnext : DecimalDigits.carry p (K-1-i) = 0 := by omega
+  rw [hqvalue] at hqback
+  have hqnext : DecimalDigits.carry q (L-1-i) = 0 := by omega
+  have hpindex : K-(i+1) = K-1-i := by omega
+  have hqindex : L-(i+1) = L-1-i := by omega
+  exact ⟨hpvalue,hnextlower,by rw [hpindex]; exact hpnext,
+    by rw [hqindex]; exact hqnext⟩
+
+theorem growing_zero_reverse_nine_tail_impossible
+    (p q : Nat → Nat) (K L j : Nat)
+    (hp : Admissible K p) (hq : Admissible L q)
+    (hwidth : K+1 = L)
+    (hcolumns : ∀ a, a < L → nextColumns p K a = q a)
+    (hmode : DecimalDigits.carry p K = 1)
+    (hj0 : 0 < j) (hj : j < K)
+    (hprevious : p (j-1) = 9)
+    (hlower : DecimalDigits.carry p j = 1)
+    (hpreverse : DecimalDigits.carry p (K-j) = 0)
+    (hqreverse : DecimalDigits.carry q (L-j) = 0) :
+    False := by
+  have hprop : ∀ n, j+n < K →
+      p (j+n-1) = 9 ∧
+      DecimalDigits.carry p (j+n) = 1 ∧
+      DecimalDigits.carry p (K-(j+n)) = 0 ∧
+      DecimalDigits.carry q (L-(j+n)) = 0 := by
+    intro n
+    induction n with
+    | zero =>
+        intro _hbound
+        exact ⟨hprevious,hlower,hpreverse,hqreverse⟩
+    | succ n ih =>
+        intro hbound
+        obtain ⟨hprev,hlow,hpr,hqr⟩ := ih (by omega)
+        have hstep := step p q K L (j+n) hp hq hwidth hcolumns hmode
+          (by omega) (by omega) hprev hlow hpr hqr
+        have hindex : j+Nat.succ n = j+n+1 := by omega
+        have hpreviousindex : j+Nat.succ n-1 = j+n := by omega
+        exact ⟨by rw [hpreviousindex]; exact hstep.1,
+          by rw [hindex]; exact hstep.2.1,
+          by rw [hindex]; exact hstep.2.2.1,
+          by rw [hindex]; exact hstep.2.2.2⟩
+  have hlastindex : j+(K-1-j) = K-1 := by omega
+  have hlast := hprop (K-1-j) (by omega)
+  rw [hlastindex] at hlast
+  have hfinal := step p q K L (K-1) hp hq hwidth hcolumns hmode
+    (by omega) (by omega) hlast.1 hlast.2.1 hlast.2.2.1 hlast.2.2.2
+  have hqindex : L-(K-1+1) = 1 := by omega
+  have hqonezero : DecimalDigits.carry q 1 = 0 := by
+    simpa only [hqindex] using hfinal.2.2.2
+  have hreflection := hp.2.2.2.1 0 (by omega)
+  have hphead : p 0 = 9 := hreflection.trans hfinal.1
+  have htop : extended p K K = 1 := by
+    simp only [extended,Nat.lt_irrefl,if_false,hmode]
+  have hhead := folded_emission_overflow p K 0 (by omega) hmode
+  rw [hcolumns 0 (by omega),hphead,
+    show DecimalDigits.carry p 0 = 0 from rfl] at hhead
+  change q 0 = (9+0)%10 + extended p K K at hhead
+  rw [htop] at hhead
+  have hqhead : q 0 = 10 := hhead
+  have hqone : DecimalDigits.carry q 1 = 1 := by
+    change (q 0+0)/10 = 1
+    rw [hqhead]
+  omega
+
+#print axioms growing_zero_reverse_nine_tail_impossible
+
+end GrowingZeroReverseNineTail
