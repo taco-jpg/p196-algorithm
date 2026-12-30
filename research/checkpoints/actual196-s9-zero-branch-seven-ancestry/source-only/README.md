@@ -32,3 +32,7 @@ verify.cjs is a pure source/custody verifier, not Lean. AUTHOR_CHECKS.json recor
 Before publication, a declaration-parser prefix collision (ZeroAncestry versus ZeroAncestryWitness) was caught and corrected in the generated audit/API. A checker-only expected clock-normalization count was corrected from5 to4, accounting for the final clock used directly. A temporary checker word-boundary escaping error was corrected. The mathematical source was unchanged by these audit/checker repairs.
 
 Original54 is adopted941/556. M191 owns the concrete shared-native admission/snapshot work. This source is not inserted into its existing two-target request. Root95's interrupted M257R1 remains UNKNOWN_NO_REENTRY. The host is offline and was not probed. Publication is detached under the existing live-ref retirement hold.
+
+## Narrow source-compatibility repair
+
+Receiver identified two by_contra uses as unavailable in the exact Lean4.19/P196 closure. Both are replaced by apply Classical.byContradiction followed by intro. The complete public types, complete imported audit, certificate, maps, arithmetic arguments and provider closure remain literal. No native invocation occurred. PEER_COMPATIBILITY_REPAIR.json binds the exact two-frame change; previous source8ef0 remains in immutable history.
