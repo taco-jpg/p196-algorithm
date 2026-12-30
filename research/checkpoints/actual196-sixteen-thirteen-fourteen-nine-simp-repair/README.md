@@ -1,0 +1,3 @@
+# Exact four-site list simplification repair
+
+SOURCE_ONLY_UNCOMPILED. Replace each `[computed,List.mem_cons,List.mem_singleton]` by `[computed,List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false]`. No theorem statement, audit, import, finite certificate, witness, clock, width, or map changes. Original failure and all 17 original evidence members are preserved in ../actual196-sixteen-thirteen-fourteen-nine-local-native/attempt1 with reversible carriers where specified. Previous source review is retained; a distinct delta review precedes the next native invocation. P196 remains unresolved.
