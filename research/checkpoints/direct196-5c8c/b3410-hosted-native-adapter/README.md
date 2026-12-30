@@ -1,6 +1,6 @@
 # B3410 disabled native candidate
 
-SOURCE_AND_CONTROL_REVIEW_PENDING. No Python execution, Lean action, provider replay, activation, or main/ref update occurred. Full runner4342a742eda19306cb8c909ce9f9b3675c200f54; inactive workflow63e620c53689f929dd13f6cfb3907d4edd09a518; disabled config772573d7914b79453af92e7d79a248ebe2a670a3. Independent control review is active; CURRENT_CONTROL_REVIEW.json and actual activation authority are absent.
+SOURCE_AND_CONTROL_REVIEW_PENDING. No Python execution, Lean action, provider replay, activation, or main/ref update occurred. Full runnera0230becf86c9a92aac53e3724c9c8a734aeb204; inactive workflowb018f89df2bff046ea3e186deba596fc274a7cb9; disabled config924d298bdba2b40c8975ebcf58c69eac0a034a08. Independent control review is active; CURRENT_CONTROL_REVIEW.json and actual activation authority are absent.
 
 Exact sourcea2c2e667cbc7f03915fe482694ceb6036cebd7ac and unchanged full5audit89d723ed818acb749f5918f31e11b6935b0881ea. Separate imported all5auditda6b58d6714aaf9c56acdfeaae3487d5879e157c. Existing source peer e72b1d6454bf63e1a68f2a65c7b97e9357fabafe is50/0+5 source/API review, not a compiler result.
 
@@ -11,3 +11,5 @@ Transport37031d44789d405567b2a497a11a42dba8e04271 is checked against every liter
 Original6697:FAILED_PRESERVED,1200.193038010s,exit-9,emptylog. Original30107:UNKNOWN_NOT_REPEATED. This fresh route does not rewrite the old entrypoint. Explicit differences:600s versus historical1200s; checker built from identical official source commit e11f65c651edd58d68ba260015d2bfde5102cd7f instead of requiring historical exact154840392-byte binary;1471+5 current runtime bindings instead of asserting historical4617-file overlap. Compiler SHA stays identical. Receiver runtime overlap and all-research totals remain null.
 
 Owner797 supplies the genuine fresh task/fence/lease after independent review. No role or approval is impersonated. Failed runs preserve complete actual evidence. Canonical pool admission remains false until separate owner intake. All new mathematical sources remain SOURCE_ONLY_UNCOMPILED.
+
+Selected source repair B3410-RESTORE-01:28ffab8dcc32a8e826b8cc716c6611d84189edd5. Resolve preserved route-or-observed intermediate pins before embedded JSON comparisons, retaining identical final identity checks. Original version1 and all three selected successors are preserved. This was a source-review finding; no compiler or decoder failure was observed.

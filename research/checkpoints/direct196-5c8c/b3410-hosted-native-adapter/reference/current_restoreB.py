@@ -2,6 +2,7 @@
         route = row["object_transport"]
         parts = [self.physical_carrier(pin) for pin in route["physical"]]
         codec = route["codec"]
+        observed = row["observed_member_receipt"].get("object", {})
         if codec in ("base64-gzip", "concat-base64-gzip"):
             encoded = re.sub(rb"[ \t\r\n\f\v]", b"", b"".join(parts))
         elif codec == "json-zlib-base64-file":
@@ -26,9 +27,11 @@
                 require(document["schema"] == "p196.native-olean-transport.v1",
                         "Known original transport schema differs")
             for key, expected_pin in (("source", row["raw_source"]), ("raw", row["raw_object"]),
-                                      ("encoded", route["encoded"]), ("compressed", route["compressed"])):
+                                      ("encoded", route.get("encoded") or observed.get("observed_encoded")),
+                                      ("compressed", route.get("compressed") or observed.get("observed_compressed"))):
                 if key not in document:
                     continue
+                require(isinstance(expected_pin, dict), "Missing selected pin for embedded metadata")
                 expected_fields = document[key]
                 require(expected_fields["bytes"] == expected_pin["bytes"] and
                         expected_fields["sha256"] == expected_pin["sha256"], "Original embedded pin differs")
@@ -42,7 +45,6 @@
             raise VerificationError("Unselected historical codec")
         require(isinstance(encoded, bytes) and len(encoded) <= 16 * CHUNK,
                 "Invalid bounded encoded historical object")
-        observed = row["observed_member_receipt"].get("object", {})
         encoded_pin = route.get("encoded") or observed.get("observed_encoded")
         if encoded_pin is not None:
             bind_identity(encoded, encoded_pin, "retained encoded object")
