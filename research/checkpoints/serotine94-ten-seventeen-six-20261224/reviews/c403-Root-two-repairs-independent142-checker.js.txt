@@ -1,0 +1,131 @@
+(function review(I,U){
+"use strict";
+const checks=[];
+function check(name,ok,evidence){checks.push({name,pass:!!ok,evidence:evidence??null});}
+function identity(name,box){
+ check(name+".git",U.git(box.raw)===box.pin.blob,box.pin.blob);
+ check(name+".bytes",U.bytes(box.raw)===box.pin.bytes,box.pin.bytes);
+ check(name+".sha256",U.sha256(box.raw)===box.pin.sha256,box.pin.sha256);
+}
+for(const [name,box] of Object.entries(I)) identity(name,box);
+const H=JSON.parse(I.H.raw),V=JSON.parse(I.inverse.raw),D=V.data;
+check("handoff.inverse_pin",U.eq(H.whole_inverse_API_and_author_checker,I.inverse.pin));
+check("author48.is_not_independent",H.author.checks===48&&H.author.independent===false);
+check("original.run_binding",H.original_run.run_id===52762642901&&H.original_run.attempt===1&&H.original_run.source==="e082d313694e3d06542c891384f35cdfa76c609b"&&H.original_run.evidence==="7da1820e0c3563b60b3816e4bcf7f39ce6a4de3f");
+const map={zero_c:{old:"zeroC_old",selected:"zeroC_source",audit:"zeroC_audit",inputs:8,edits:6,name:"COneNineZeroCHighPairScalar"},diagnostic:{old:"diagnostic_old",selected:"diagnostic_source",audit:"diagnostic_audit",inputs:0,edits:1,name:"CommonQThirdDiagnostic"}};
+const inverses=[];
+for(const [unit,m] of Object.entries(map)){
+ const x=D[unit],target=H.targets.find(t=>t.name===m.name),oldTarget=H.original_failed_targets.find(t=>t.name===m.name);
+ check(unit+".selected_handoff_pin",U.eq(target.source,I[m.selected].pin));
+ check(unit+".original_handoff_pin",U.eq(oldTarget.source,I[m.old].pin));
+ check(unit+".selected_raw",x.new_source===I[m.selected].raw);
+ check(unit+".old_raw",x.old_source===I[m.old].raw);
+ check(unit+".audit_raw_and_pin",x.audit_raw===I[m.audit].raw&&U.eq(x.audit,I[m.audit].pin));
+ check(unit+".old_new_audit_literal",U.eq(oldTarget.audit,target.audit)&&U.eq(target.audit,I[m.audit].pin));
+ check(unit+".target_only_source_changes",U.eq({...oldTarget,source:target.source},target));
+ check(unit+".full_input_count",target.full_explicit_inputs===m.inputs,m.inputs);
+ check(unit+".edit_count",x.edits.length===m.edits,m.edits);
+ let forward=x.old_source;const positions=[];
+ for(let i=0;i<x.edits.length;i++){
+  const e=x.edits[i],at=e.offset===undefined?forward.indexOf(e.old):e.offset;
+  const exact=at>=0&&forward.slice(at,at+e.old.length)===e.old;
+  check(unit+".forward_span."+i,exact,{offset:at,old_bytes:U.bytes(e.old),new_bytes:U.bytes(e.new)});
+  check(unit+".unique_old_span."+i,forward.split(e.old).length===2);
+  if(!exact) throw Error("Subject forward span mismatch "+unit+"."+i);
+  forward=forward.slice(0,at)+e.new+forward.slice(at+e.old.length);
+  positions.push({offset:at,old:e.old,new:e.new});
+ }
+ check(unit+".whole_forward",forward===x.new_source);
+ let reverse=x.new_source;
+ for(let i=positions.length-1;i>=0;i--){
+  const e=positions[i],ok=reverse.slice(e.offset,e.offset+e.new.length)===e.new;
+  check(unit+".reverse_span."+i,ok);
+  if(!ok) throw Error("Subject inverse span mismatch "+unit+"."+i);
+  reverse=reverse.slice(0,e.offset)+e.old+reverse.slice(e.offset+e.new.length);
+ }
+ check(unit+".whole_inverse",reverse===x.old_source);
+ inverses.push({unit,edits:positions.length,old_git:U.git(reverse),selected_git:U.git(forward)});
+ for(const role of ["compile_log","compile_receipt"]){
+  check(unit+"."+role+".embedded_exact",U.eq(x[role].pin,I[unit+"_"+role].pin)&&x[role].raw===I[unit+"_"+role].raw);
+ }
+ const receipt=JSON.parse(I[unit+"_compile_receipt"].raw);
+ check(unit+".original_failed_stage",receipt.status==="failed"&&receipt.returncode===1);
+ check(unit+".log_identity_join",receipt.log_bytes===U.bytes(I[unit+"_compile_log"].raw)&&receipt.log_sha256===U.sha256(I[unit+"_compile_log"].raw));
+ check(unit+".original_compile_target",receipt.command.at(-1).endsWith("/P196/Direct196Nongrowth/"+m.name+".lean"));
+ check(unit+".original_strict_flags",["-j1","-s65536","-DwarningAsError=true","-DautoImplicit=false","-DElab.async=false"].every(v=>receipt.command.includes(v)));
+ check(unit+".original_caps",receipt.wall_seconds_limit===1200&&receipt.address_space_bytes===8589934592&&receipt.stack_bytes===67108864&&U.eq(receipt.cpu_affinity,[0]));
+ check(unit+".selected_Lean_only_import",U.eq([...I[m.selected].raw.matchAll(/^import (.+)$/gm)].map(v=>v[1]),["Lean"]));
+ check(unit+".options_literal",U.eq([...I[m.old].raw.matchAll(/^set_option .+$/gm)].map(v=>v[0]),[...I[m.selected].raw.matchAll(/^set_option .+$/gm)].map(v=>v[0])));
+ check(unit+".no_axiom_admit_native_decide_or_lint_caps",!/\b(sorry|admit|native_decide|axiom|unsafe)\b|set_option\s+(maxHeartbeats|maxRecDepth|linter\.)/.test(I[m.selected].raw));
+}
+const Z=D.zero_c,N=D.diagnostic;
+function declarations(raw){
+ const out={};const rx=/^(private theorem|theorem|def) ([A-Za-z0-9_]+)/gm;
+ const hits=[...raw.matchAll(rx)];
+ for(let i=0;i<hits.length;i++)out[hits[i][2]]={kind:hits[i][1],raw:raw.slice(hits[i].index,i+1<hits.length?hits[i+1].index:raw.indexOf("\nend ",hits[i].index))};
+ return out;
+}
+const zo=declarations(Z.old_source),zn=declarations(Z.new_source),no=declarations(N.old_source),nn=declarations(N.new_source);
+check("zero_c.declaration_names_and_order",U.eq(Object.keys(zo),Object.keys(zn)));
+check("zero_c.exact_private_count",Object.values(zn).filter(x=>x.kind==="private theorem").length===11);
+check("zero_c.definitions_literal",zo.ZeroCHighPairCells.raw===zn.ZeroCHighPairCells.raw&&zo.ZeroCHighPairProfile.raw===zn.ZeroCHighPairProfile.raw);
+check("zero_c.public_theorem_and_complete_main_proof_literal",zo.zero_c_high_pair_two_profiles.raw===zn.zero_c_high_pair_two_profiles.raw);
+const changed=["final_fixed","fifth_q_fixed","sixth_g_fixed","sixth_p_fixed","source_fifth_fixed","source_sixth_fixed"];
+check("zero_c.exact_changed_declarations",U.eq(Object.keys(zo).filter(k=>zo[k].raw!==zn[k].raw).sort(),changed.slice().sort()));
+for(const k of Object.keys(zo).filter(k=>!changed.includes(k)))check("zero_c.literal_declaration."+k,zo[k].raw===zn[k].raw);
+for(const k of ["sixth_g_fixed","sixth_p_fixed","source_fifth_fixed","source_sixth_fixed"]){
+ check("zero_c.private_alpha_only."+k,zo[k].raw.replace("(bound :","(_bound :")===zn[k].raw);
+}
+for(const k of ["final_fixed","fifth_q_fixed"]){
+ check("zero_c.private_header_literal."+k,zo[k].raw.split(" := by")[0]===zn[k].raw.split(" := by")[0]);
+ check("zero_c.quotient_bit_split."+k,/have carryBit.*quotient_bit/.test(zn[k].raw)&&zn[k].raw.includes("rcases bit_cases ((")&&zn[k].raw.includes("zeroCarry | oneCarry"));
+}
+check("zero_c.original_model_literal",Z.old_source.startsWith(Z.complete_model.slice(0,Z.complete_model.lastIndexOf("\nend ")))&&Z.new_source.startsWith(Z.complete_model.slice(0,Z.complete_model.lastIndexOf("\nend ")))&&Z.old_source.endsWith(Z.complete_model.slice(Z.complete_model.lastIndexOf("\nend ")))&&Z.new_source.endsWith(Z.complete_model.slice(Z.complete_model.lastIndexOf("\nend "))));
+check("zero_c.model_identity",U.git(Z.complete_model)===Z.model_pin.blob&&U.bytes(Z.complete_model)===Z.model_pin.bytes&&U.sha256(Z.complete_model)===Z.model_pin.sha256);
+check("zero_c.independent_far_bits_and_low_R_quotient",Z.new_source.includes("def ZeroCHighPairCells (R S r q p g f : Nat)")&&Z.new_source.includes("let Q6 := (S+R/10)%10+(S+r)%10"));
+check("zero_c.exact_two_profiles",zn.ZeroCHighPairProfile.raw.includes("(R = 9 ∧ S = 16 ∧ r = 1 ∧ p = 1 ∧ g = 1)")&&zn.ZeroCHighPairProfile.raw.includes("(R = 14 ∧ S = 16 ∧ r = 0 ∧ p = 1 ∧ g = 1)"));
+check("zero_c.full8_type",zn.zero_c_high_pair_two_profiles.raw.startsWith("theorem zero_c_high_pair_two_profiles\n    (R S r q p g f : Nat)\n    (cells : ZeroCHighPairCells R S r q p g f) :\n    ZeroCHighPairProfile R S r p g := by"));
+check("zero_c.audit_application_order",Z.audit_raw.includes("zero_c_high_pair_two_profiles R S r q p g f cells"));
+check("zero_c.audit_full_type",Z.audit_raw.includes("example (R S r q p g f : Nat)\n    (cells : ZeroCHighPairCells R S r q p g f) :\n    ZeroCHighPairProfile R S r p g :="));
+check("zero_c.audit_predicate_arities",Z.audit_raw.includes("Nat → Nat → Nat → Nat → Nat → Nat → Nat → Prop")&&Z.audit_raw.includes("Nat → Nat → Nat → Nat → Nat → Prop"));
+check("zero_c.audit_queries",(Z.audit_raw.match(/^#check/gm)||[]).length===2&&(Z.audit_raw.match(/^#print axioms/gm)||[]).length===1);
+check("zero_c.actual_omega_failures_preserved",Z.compile_log.raw.includes(":73:57: error: omega")&&Z.compile_log.raw.includes(":93:45: error: omega"));
+check("zero_c.actual_four_unused_bounds_preserved",(Z.compile_log.raw.match(/error: unused variable .bound./g)||[]).length===4);
+check("diagnostic.declarations_literal_except_proof",U.eq(Object.keys(no),Object.keys(nn))&&no.Premises.raw===nn.Premises.raw&&no.ClaimedConclusion.raw===nn.ClaimedConclusion.raw);
+check("diagnostic.public_full0_header_literal",no.q_third_closed_counterexample.raw.split(" := by")[0]===nn.q_third_closed_counterexample.raw.split(" := by")[0]);
+check("diagnostic.exact_single_insertion",N.old_source.replace(" := by\n  decide\n"," := by\n  unfold Premises ClaimedConclusion\n  decide\n")===N.new_source);
+check("diagnostic.audit_full0_statement",N.audit_raw.includes("example : Premises 1 1 1 18 1 1 1 ∧\n    ¬ ClaimedConclusion 1 1 18 1 1 1 :=\n  q_third_closed_counterexample"));
+check("diagnostic.ordinary_decide_only",/unfold Premises ClaimedConclusion\n  decide\n/.test(N.new_source)&&!N.new_source.includes("native_decide"));
+check("diagnostic.actual_Decidable_failure",N.compile_log.raw.includes("failed to synthesize\n  Decidable (Premises 1 1 1 18 1 1 1 ∧ ¬ClaimedConclusion 1 1 18 1 1 1)"));
+check("diagnostic.numeric_closed_premises",18<=18&&1<=1&&Math.floor((18+1)/10)===1&&11+5+2+10*(1+1)===18+(7+2+9)+1+1);
+check("diagnostic.claimed_conclusion_false",18===4+3+2+9&&1===1&&1*1<=1&&1*1*1!==0);
+const semantic_assessments=[
+ {name:"final_fixed quotient cases",assessment:"The inner quotient is at most one. Its zero case leaves a decimal remainder plus one equal to eleven or twelve, which is impossible. Its one case forces the first remainder to nine; the quotient supplies F >= 9, and F <= 18 then gives F = 18.",status:"SOURCE_REVIEW_PASS"},
+ {name:"fifth_q_fixed quotient cases",assessment:"A zero inner quotient would require Q % 10 = 10. A quotient of one gives Q % 10 = 9; Q <= 18 forces Q = 9, and the same quotient forces q5 = 1.",status:"SOURCE_REVIEW_PASS"},
+ {name:"Lean proof-shape repair",assessment:"The two repairs expose each bounded quotient before simplifying the outer remainder. All original private hypotheses and conclusions stay literal. No stronger premise, added axiom, linter suppression or resource option was introduced.",status:"SOURCE_REVIEW_PASS"},
+ {name:"four unused private binders",assessment:"Only the four reported unused private binder labels gain an underscore. Their parameter positions and Nat inequality types are retained, and every proof body stays literal.",status:"SOURCE_REVIEW_PASS"},
+ {name:"full scalar source and carry joins",assessment:"All eleven private theorem bodies and the complete public application chain were read. The fifth chain gives P5 = 17 and G5 = 15, then F6 = 18 gives G6 = 8 and P6 = 3. Q5 = 9 and q5 = 1 yield Q6 = 13; the retained source equations give exactly the displayed R/S/r correlations. The independent reflected bits and R/10 term remain in the model.",status:"SOURCE_REVIEW_PASS"},
+ {name:"necessary-profile scope",assessment:"The full8 theorem proves only that the supplied scalar cell predicate implies one of two correlated profiles. It asserts no actual orbit occurrence, converse, complete orbit exclusion or native acceptance.",status:"SOURCE_REVIEW_PASS"},
+ {name:"closed counterexample",assessment:"At the supplied tuple the quotient equalities and balance are true, while the final product-zero clause of ClaimedConclusion is false. Unfolding precisely those two named propositions exposes a closed proposition for ordinary decide.",status:"SOURCE_REVIEW_PASS"},
+ {name:"public audits",assessment:"The full8 and full0 expected statements, ordered applications, predicate checks and axiom queries were read and match the unchanged public declarations. Source review does not replace compilation, same-object checker replay or imported audit execution.",status:"SOURCE_REVIEW_PASS"}
+];
+return {
+ schema:"R94_C403_ROOT_TWO_REPAIRS_BOUNDARY_PHYSICAL_INDEPENDENT_SOURCE_DATA_V1",
+ reviewer:"boundary_physical",status:checks.every(x=>x.pass)?"PASS":"FAIL",
+ reviewed_handoff:I.H.pin,reviewed_inverse:I.inverse.pin,
+ reviewed_sources:[I.zeroC_source.pin,I.diagnostic_source.pin],
+ reviewed_audits:[I.zeroC_audit.pin,I.diagnostic_audit.pin],
+ historical_failed_sources:[I.zeroC_old.pin,I.diagnostic_old.pin],
+ original_failure_evidence:["zero_c_compile_log","zero_c_compile_receipt","diagnostic_compile_log","diagnostic_compile_receipt"].map(k=>I[k].pin),
+ original_run:H.original_run,
+ source_read_scope:{complete_selected_sources:true,complete_old_sources:true,complete_audits:true,new_private_proofs:2,alpha_only_private_headers:4,closed_diagnostic_proof:1,public_endpoints:2,full_explicit_inputs:8},
+ check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),checks,
+ semantic_assessment_count:semantic_assessments.length,semantic_assessments,
+ inverse_results:inverses,
+ blocking_findings:checks.filter(x=>!x.pass).map(x=>x.name),subject_corrections:[],
+ reviewer_only_corrections:[{field:"zero_c.original_model_literal",original_assumption:"The complete model including its closing namespace was expected to be a contiguous substring of the extended proof source.",correction:"Compare the entire original model prefix and closing namespace separately, leaving the inserted proof declarations between them.",subject_change:false}],
+ role_disclosure:{subject_author:"root",reviewer_is_subject_author:false,prior_roles:"boundary_physical authored separate C1 physical continuations and performed earlier source/transport reviews; none of those roles is credited as this new independent review.",root_author48_not_reexecuted:true,old_authority_programs_reexecuted:0},
+ boundary:{source_api_review:true,native_execution:false,Lean_execution:false,performance_verified:false,accepted_proof_reexecution:false,original_job_endpoint_access:false,ordinary_saved_blob_reads_only:true,ref_mutations:0},
+ next_gate:"Selected sources remain native pending. Strict compilation, official same-object replay and the unchanged imported full audits are still required."
+};
+})

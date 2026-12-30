@@ -1,0 +1,47 @@
+function(I){
+  const C=I.context,old=new Map(I.previous_manifest.targets.map(x=>[x.module,x]));
+  const full={COneNineOddOneFifthBound:[4,9],COneNineCommonZeroCHighPair:[11],COneNineCommonZeroCHighPairCut:[9,8,11]};
+  const targets=C.target_order.map(module=>{
+    const n=C.nodes.find(n=>n.module===module);
+    const source=n.complete_source_raw,audit=n.complete_audit_raw;
+    const namespace=[...source.matchAll(/^namespace\s+(\S+)/gm)].map(x=>x[1]).join(".");
+    const endpoints=[...audit.matchAll(/^#print axioms\s+(\S+)/gm)].map(x=>x[1].includes(".")?x[1]:namespace+"."+x[1]);
+    const examples=(audit.match(/^example\b/gm)||[]).length,checks=(audit.match(/^#check\b/gm)||[]).length;
+    const name=module.split(".").at(-1);
+    const count=old.has(module)?old.get(module).full_explicit_inputs:full[name].reduce((a,b)=>a+b,0);
+    return {module,name,source:n.source,audit:n.audit,imports:n.imports,endpoints,
+      full_explicit_inputs:count,audit_queries:examples+checks,audit_examples:examples,
+      audit_check_directives:checks,theorem_examples:endpoints.length,predicate_examples:examples-endpoints.length};
+  });
+  const historical=new Map(I.previous_source_plan.selected_targets.map(x=>[x.module,x]));
+  const selected=targets.map(t=>{
+    const n=C.nodes.find(n=>n.module===t.module);
+    const numbers=historical.has(t.module)?historical.get(t.module).endpoints.map(e=>e.full_inputs):full[t.name];
+    const endpoints=t.endpoints.map((qualified_name,i)=>{
+      const name=qualified_name.split(".").at(-1),token="theorem "+name;
+      const at=n.complete_source_raw.indexOf(token),end=n.complete_source_raw.indexOf(":=",at);
+      if(at<0||end<0||n.complete_source_raw.indexOf(token,at+token.length)>=0)throw Error("unique theorem header "+qualified_name);
+      const header=n.complete_source_raw.slice(at,end).trimEnd();
+      const prior=historical.get(t.module)?.endpoints[i];
+      if(prior?.header&&!n.complete_source_raw.includes(prior.header))throw Error("historical public header "+qualified_name);
+      return {qualified_name,name,full_inputs:numbers[i],header,header_origin:"DIRECT_SELECTED_SOURCE_EXTRACTION"};
+    });
+    return {module:t.module,source:t.source,audit:t.audit,imports:t.imports,
+      pending_dependencies:t.imports.filter(d=>C.target_order.includes(d)),
+      original_dependencies:t.imports.filter(d=>C.original_order.includes(d)),endpoints,
+      endpoint_count:endpoints.length,full_explicit_inputs:t.full_explicit_inputs,
+      complete_audit_raw:n.complete_audit_raw,native_status:"NOT_RUN_SELECTED_VERSION",object:null};
+  });
+  const scope={target_modules:targets.length,theorem_endpoints:targets.reduce((n,t)=>n+t.endpoints.length,0),
+    full_explicit_inputs:targets.reduce((n,t)=>n+t.full_explicit_inputs,0),import_only_originals:C.original_order.length};
+  const audit_form={theorem_examples:targets.reduce((n,t)=>n+t.theorem_examples,0),
+    predicate_examples:targets.reduce((n,t)=>n+t.predicate_examples,0),
+    predicate_check_directives:targets.reduce((n,t)=>n+t.audit_check_directives,0),
+    total_predicate_checks:targets.reduce((n,t)=>n+t.predicate_examples+t.audit_check_directives,0),
+    example_declarations:targets.reduce((n,t)=>n+t.audit_examples,0),
+    check_directives:targets.reduce((n,t)=>n+t.audit_check_directives,0),
+    total_type_elaborations:targets.reduce((n,t)=>n+t.audit_queries,0),
+    axiom_queries:targets.reduce((n,t)=>n+t.endpoints.length,0)};
+  if(JSON.stringify(scope)!==JSON.stringify({target_modules:8,theorem_endpoints:11,full_explicit_inputs:96,import_only_originals:116}))throw Error("fixed eight scope");
+  return {targets,selected,scope,audit_form};
+}

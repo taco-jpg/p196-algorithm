@@ -1,0 +1,29 @@
+async function recoverOriginalReadables(tools,U,publication,known,storePrefix,load,store){
+ const rows=Object.entries(publication.readable_files);
+ if(!rows.every(([,p])=>p.storage==="single_blob"))throw Error("An actual readable uses chunk transport; preserve its exact metadata and implement that concrete route before claiming full readback.");
+ const cache=new Map(Object.entries(known||{})),report=[];
+ for(let start=0;start<rows.length;start+=8){
+  const batch=rows.slice(start,start+8);
+  const done=await Promise.allSettled(batch.map(async([name,p])=>{
+   const existing=load(storePrefix+"_actual:"+name);
+   let raw=existing!==undefined?existing:cache.get(p.blob_sha),route=existing!==undefined?"CURRENT_ORIGINAL_SAVED_BYTES":raw!==undefined?"PRIOR_EXACT_CONTENT_REUSED":"FETCHED_ORIGINAL_PUBLISHED_BLOB";
+   if(raw===undefined){
+    const q=await tools.mcp__codex_apps__github_fetch_blob({repository_full_name:"taco-jpg/p196-algorithm",blob_sha:p.blob_sha});
+    if(q.isError||typeof q.structuredContent?.content!=="string")throw Error("fetch "+name);
+    raw=q.structuredContent.content;
+   }
+   if(U.git(raw)!==p.blob_sha||U.bytes(raw)!==p.bytes||U.sha256(raw)!==p.sha256)throw Error("whole original identity "+name);
+   const pin={path:p.path,blob:p.blob_sha,bytes:p.bytes,sha256:p.sha256};
+   store(storePrefix+"_actual:"+name,raw);store(storePrefix+"_actualPin:"+name,pin);
+   cache.set(p.blob_sha,raw);
+   return{name,pin,route,complete:true};
+  }));
+  const errors=[];
+  for(let i=0;i<done.length;i++){const r=done[i];if(r.status==="fulfilled")report.push(r.value);else errors.push({name:batch[i][0],error:String(r.reason)});}
+  store(storePrefix+"_readbackReport",report);
+  if(errors.length){store(storePrefix+"_readbackErrors",errors);throw Error(JSON.stringify(errors));}
+ }
+ const result={status:"COMPLETE_ORIGINAL_READABLES_AUTHENTICATED",files:report.length,bytes:report.reduce((n,r)=>n+r.pin.bytes,0),expected_files:rows.length,report,proof_processes:0,opaque_archive_payload_acquired:false,ref_actions:0};
+ store(storePrefix+"_readbackSummary",result);
+ return result;
+}

@@ -1,0 +1,109 @@
+{
+  "schema": "R94_C403_PAIRED_TYPED_CELLS_COMPLETE_REPRODUCTION_V1",
+  "constructor": {
+    "pin": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c403-paired-adapters-typed-cells-constructor.js.txt",
+      "blob": "65bdf2f3143e8eaf56d77ce0fe1df2d503474f09",
+      "bytes": 6891,
+      "sha256": "13e71d6e37456587c6370dda3734d2d72afa7037979f9ab940189435a2dabb6a"
+    },
+    "raw": "function buildAliasTypedCells(I,U) {\n  const base=\"research/checkpoints/serotine94-ten-seventeen-six-20261224/\";\n  const checks=[];\n  function check(name,ok,detail){checks.push({name,pass:!!ok,...(detail===undefined?{}:{detail})});if(!ok)throw Error(name);}\n  function pin(raw,path){return {path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)};}\n  for(const[k,b]of Object.entries(I))check(\"input:\"+k,U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);\n  const donor=JSON.parse(I.ActualEightRepairAPI.raw);\n  check(\"donor-selected-source\",donor.selected_source.pin.blob===I.ActualEightR1.pin.blob);\n  check(\"donor-selected-whole-source\",donor.selected_source.raw===I.ActualEightR1.raw);\n  const rows={};\n  for(const label of [\"C0\",\"C1\"]){\n    const old=I[label+\"source\"].raw,audit=I[label+\"audit\"],h=JSON.parse(I[label+\"H\"].raw);\n    const oldPin=label===\"C0\"?h.source:h.selected_source;\n    check(label+\":author-source-join\",oldPin.blob===U.git(old));\n    check(label+\":author-audit-join\",(label===\"C0\"?h.audit:h.selected_audit).blob===audit.pin.blob);\n    const ind=label===\"C0\"?\"  \":\"    \",body=ind+\"  \";\n    const specs=[\n      {name:\"emitFifthF\",oldBody:\"simpa only [Nat.reduceAdd,lowFourGOne] using fifth.1\",\n       cell:\"F 4 = (G 4+carry G 4)%10+(G 4+carry G (LG-5))%10\",from:\"fifth.1\",rw:\"lowFourGOne\"},\n      {name:\"emitFifthP\",oldBody:label===\"C0\"?\n       \"simpa only [Nat.reduceAdd,Nat.reduceSub,lowFourQZero,Nat.add_zero,q3]\\n\"+body+\"  using fifth.2.2\":\n       \"simpa only [Nat.reduceAdd,Nat.reduceSub,lowFourQOne,q3] using fifth.2.2\",\n       cell:\"P 4 = (Q 4+carry Q 4)%10+(Q 3+carry Q (LQ-4))%10\",from:\"fifth.2.2\",rw:label===\"C0\"?\"lowFourQZero,Nat.add_zero,q3\":\"lowFourQOne,q3\"},\n      {name:\"emitSixthF\",oldBody:\"simpa only [Nat.reduceAdd,lowFiveG] using sixth.1\",\n       cell:\"F 5 = (G 5+carry G 5)%10+(G 5+carry G (LG-6))%10\",from:\"sixth.1\",rw:\"lowFiveG\"},\n      {name:\"emitSixthG\",oldBody:\"simpa only [Nat.reduceAdd,lowFiveP] using sixth.2.1\",\n       cell:\"G 5 = (P 5+carry P 5)%10+(P 5+carry P (LP-6))%10\",from:\"sixth.2.1\",rw:\"lowFiveP\"},\n      {name:\"emitSixthP\",oldBody:\"simpa only [Nat.reduceAdd,Nat.reduceSub,lowFiveQ] using sixth.2.2\",\n       cell:\"P 5 = (Q 5+carry Q 5)%10+(Q 4+carry Q (LQ-5))%10\",from:\"sixth.2.2\",rw:\"lowFiveQ\"}\n    ];\n    let selected=old;const edits=[];\n    for(const s of specs){\n      const start=selected.indexOf(ind+\"have \"+s.name+\" :\");\n      check(label+\":\"+s.name+\":unique\",start>=0&&selected.indexOf(ind+\"have \"+s.name+\" :\",start+1)<0);\n      const by=selected.indexOf(\" := by\\n\",start);\n      const next=selected.indexOf(\"\\n\"+ind+\"have \",by+7);\n      check(label+\":\"+s.name+\":next-boundary\",next>=0);\n      const header=selected.slice(start,by+7),oldText=selected.slice(start,next);\n      check(label+\":\"+s.name+\":old-proof\",oldText===header+body+s.oldBody);\n      const newText=header+body+\"have cell : \"+s.cell+\" := \"+s.from+\"\\n\"+\n        body+\"rw [\"+s.rw+\"] at cell\\n\"+body+\"exact cell\";\n      edits.push({name:s.name,offset:start,old:oldText,new:newText,unchanged_header:header,\n        old_line:old.slice(0,old.indexOf(ind+\"have \"+s.name+\" :\")).split(\"\\n\").length});\n      selected=selected.slice(0,start)+newText+selected.slice(next);\n    }\n    let reverse=selected;for(const e of edits.slice().reverse()){\n      check(label+\":\"+e.name+\":inverse-position\",reverse.slice(e.offset,e.offset+e.new.length)===e.new);\n      reverse=reverse.slice(0,e.offset)+e.old+reverse.slice(e.offset+e.new.length);\n    }\n    check(label+\":whole-inverse\",reverse===old);\n    const scrub=(s,side)=>{for(const e of edits)s=s.replace(e[side],\"__\"+e.name+\"__\");return s;};\n    check(label+\":outside-five-spans-literal\",scrub(old,\"old\")===scrub(selected,\"new\"));\n    const declarations=s=>[...s.matchAll(/^(?:private )?(?:theorem|def|abbrev)\\s+[A-Za-z0-9_]+[\\s\\S]*?(?= :=| := by| where)/gm)].map(m=>m[0]);\n    check(label+\":all-declaration-headers\",JSON.stringify(declarations(old))===JSON.stringify(declarations(selected)));\n    const defs=s=>[...s.matchAll(/^def\\s+[A-Za-z0-9_]+[\\s\\S]*?(?=^(?:theorem|private theorem|def|end)\\b)/gm)].map(m=>m[0]);\n    check(label+\":all-public-predicates-literal\",JSON.stringify(defs(old))===JSON.stringify(defs(selected)));\n    check(label+\":no-new-proof-bypass\",!/\\bsorry\\b|\\badmit\\b|native_decide|^\\s*axiom\\b/m.test(selected));\n    check(label+\":import-options-literal\",JSON.stringify(old.split(\"\\n\").filter(s=>/^(import|set_option)\\b/.test(s)))===JSON.stringify(selected.split(\"\\n\").filter(s=>/^(import|set_option)\\b/.test(s))));\n    const path=base+\"sources/c403-\"+(label===\"C0\"?\"COneNineCommonZeroCHighPair\":\"COneNineCommonResidualSixth\")+\"-typed-cells-R1.lean.txt\";\n    const inverse={\n      schema:\"R94_C403_\"+label+\"_TYPED_CELL_SOURCE_DELTA_V1\",\n      author:\"proof_inventory\",status:\"PREVENTIVE_PROOF_IMPLEMENTATION_CORRECTION_NATIVE_NOT_RUN\",\n      old_source:{pin:oldPin,raw:old},selected_source:{pin:pin(selected,path),raw:selected},\n      unchanged_audit:audit,parent_author_handoff:I[label+\"H\"].pin,\n      prior_source_review:label===\"C1\"?I.C1PeerH.pin:null,\n      source_finding:{\n        owner:\"Root source/API review before native selection\",\n        kind:\"Same original columns-owner/local-alias rewrite pattern as measured ActualEight compile diagnostics\",\n        no_adapter_compile_failure_claimed:true,\n        C1_original_status:\"ZERO_INVOCATION_DEPENDENCY_SKIP\",\n        C0_original_status:\"WHOLLY_UNENTERED\"\n      },\n      measured_donor:{repair_API:I.ActualEightRepairAPI.pin,selected_source:I.ActualEightR1.pin,\n        original_source:donor.old_failed_source.pin,original_compile_log:donor.original_compile_log,\n        qualification:\"The diagnostic belongs only to ActualEight; the two current adapters have no claimed compile failure.\"},\n      exact_five_spans:edits,offset_convention:\"sequential JavaScript UTF16 offsets, each relative to the immediately previous source\",\n      conservation:{whole_forward_and_reverse_exact:true,all_other_source_bytes_literal:true,\n        public_full11_header_and_predicates_literal:true,model_application_literal:true,\n        complete_stored_carrier_literal:true,full_audit_literal:true,imports_options_caps_literal:true,\n        emitFifthG_literal:true,separate_R_Q_cell_helpers_literal:true},\n      full_explicit_inputs:11,\n      no_native:true,no_accepted_replay:true,no_ref_action:true\n    };\n    rows[label]={source:selected,pin:inverse.selected_source.pin,inverse};\n  }\n  return {C0source:rows.C0.source,C1source:rows.C1.source,C0inverse:rows.C0.inverse,C1inverse:rows.C1.inverse,\n    report:{schema:\"R94_C403_PAIRED_TYPED_CELLS_AUTHOR_CHECKS_V1\",author:\"proof_inventory\",\n      status:\"AUTHOR_ONLY\",checks,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),\n      subject_findings:[],selected_sources:{C0:rows.C0.pin,C1:rows.C1.pin},\n      native:\"NOT_RUN\",independent_peer:null}};\n}"
+  },
+  "integrity_helper": {
+    "pin": {
+      "blob": "66c9295470fbedaf240d0edb6cf33ed7b3fa1b5e",
+      "bytes": 2772,
+      "sha256": "ff12f615fa043d4e8f95a7724e201e1505b186a613c2cdf00645e154f2e5b97f"
+    },
+    "raw": "(() => {\n  function bytes(s){let n=0;for(let i=0;i<s.length;){const c=s.codePointAt(i);n+=c<128?1:c<2048?2:c<65536?3:4;i+=c>65535?2:1;}return n;}\n  function put(s,a){let j=0;for(let i=0;i<s.length;){const c=s.codePointAt(i);i+=c>65535?2:1;if(c<128)a[j++]=c;else if(c<2048){a[j++]=192|(c>>6);a[j++]=128|(c&63);}else if(c<65536){a[j++]=224|(c>>12);a[j++]=128|((c>>6)&63);a[j++]=128|(c&63);}else{a[j++]=240|(c>>18);a[j++]=128|((c>>12)&63);a[j++]=128|((c>>6)&63);a[j++]=128|(c&63);}}return a;}\n  function utf8(s){return put(s,new Uint8Array(bytes(s)));}\n  function padded(s){const n=bytes(s),a=put(s,new Uint8Array(Math.ceil((n+9)/64)*64));a[n]=128;const hi=Math.floor(n/536870912),lo=(n*8)>>>0;let j=a.length-8;for(let k=24;k>=0;k-=8)a[j++]=(hi>>>k)&255;for(let k=24;k>=0;k-=8)a[j++]=(lo>>>k)&255;return a;}\n  const K=[],H0=[];for(let p=2;K.length<64;p++){let prime=true;for(let d=2;d*d<=p;d++)if(p%d===0){prime=false;break;}if(prime){if(H0.length<8)H0.push((Math.sqrt(p)%1*4294967296)|0);K.push((Math.cbrt(p)%1*4294967296)|0);}}\n  const hex=h=>Array.from(h,x=>(x>>>0).toString(16).padStart(8,\"0\")).join(\"\");\n  const rr=(x,n)=>(x>>>n)|(x<<(32-n));\n  function sha256(s){const a=padded(s),H=new Int32Array(H0),w=new Int32Array(64);for(let o=0;o<a.length;o+=64){for(let i=0;i<16;i++)w[i]=(a[o+4*i]<<24)|(a[o+4*i+1]<<16)|(a[o+4*i+2]<<8)|a[o+4*i+3];for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rr(x,7)^rr(x,18)^(x>>>3))+w[i-7]+(rr(y,17)^rr(y,19)^(y>>>10)))|0;}let [b,c,d,e,f,g,h,j]=H;for(let i=0;i<64;i++){const t1=(j+(rr(f,6)^rr(f,11)^rr(f,25))+((f&g)^(~f&h))+K[i]+w[i])|0,t2=((rr(b,2)^rr(b,13)^rr(b,22))+((b&c)^(b&d)^(c&d)))|0;j=h;h=g;g=f;f=(e+t1)|0;e=d;d=c;c=b;b=(t1+t2)|0;}const v=[b,c,d,e,f,g,h,j];for(let i=0;i<8;i++)H[i]=(H[i]+v[i])|0;}return hex(H);}\n  const rol=(x,n)=>(x<<n)|(x>>>(32-n));\n  function sha1(s){const a=padded(s),H=new Int32Array([0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0]),w=new Int32Array(80);for(let o=0;o<a.length;o+=64){for(let i=0;i<16;i++)w[i]=(a[o+4*i]<<24)|(a[o+4*i+1]<<16)|(a[o+4*i+2]<<8)|a[o+4*i+3];for(let i=16;i<80;i++)w[i]=rol(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);let [b,c,d,e,f]=H;for(let i=0;i<80;i++){let F,K;if(i<20){F=(c&d)|(~c&e);K=0x5a827999;}else if(i<40){F=c^d^e;K=0x6ed9eba1;}else if(i<60){F=(c&d)|(c&e)|(d&e);K=0x8f1bbcdc;}else{F=c^d^e;K=0xca62c1d6;}const t=(rol(b,5)+F+f+K+w[i])|0;f=e;e=d;d=rol(c,30);c=b;b=t;}const v=[b,c,d,e,f];for(let i=0;i<5;i++)H[i]=(H[i]+v[i])|0;}return hex(H);}\n  const norm=x=>Array.isArray(x)?x.map(norm):(x&&typeof x===\"object\"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,norm(x[k])])):x);\n  return {utf8,bytes,sha256,sha1,git:s=>sha1(\"blob \"+bytes(s)+\"\\0\"+s),canonical:x=>JSON.stringify(x,null,2)+\"\\n\",eq:(a,b)=>JSON.stringify(norm(a))===JSON.stringify(norm(b))};\n})()"
+  },
+  "inputs": {
+    "C0source": {
+      "blob": "2eba8470f3d5b4e099d231563bb1e519be11260d",
+      "bytes": 17169,
+      "sha256": "d162b8298d8d98466f2318167b3464ed168451b6863e127d3aa3b810e1910890"
+    },
+    "C0audit": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c401-COneNineCommonZeroCHighPair-full11.lean.txt",
+      "blob": "d380da7e2d3ef9840566d41492eed63e33b1cb00",
+      "bytes": 1066,
+      "sha256": "a536bfaffb5d20f20cd223555addff665753c396e88bbcdceb319b834a2ebe0c"
+    },
+    "C0H": {
+      "blob": "c7458ae75583a9232feb0abdb837e4b81d4b35b2",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c401-CommonZeroCHighPair-complete-handoff.json",
+      "bytes": 29327,
+      "sha256": "92ea657e623f9844bd56c2b994d8d807d272f151c5392d68f9beb708beaf565c"
+    },
+    "C1source": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c399-COneNineCommonResidualSixth.lean.txt",
+      "blob": "6072bca4b40e067716fc74c88450a3a2d9e51ee8",
+      "bytes": 15819,
+      "sha256": "de84f3941f10241c8355dda4b36e97f3f5df8c7e6aef636a0c7cca099ef71c9e"
+    },
+    "C1audit": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c399-COneNineCommonResidualSixth-full11.lean.txt",
+      "blob": "ec1a5de80ec14ca453ca536fd4a93bc1408c92d2",
+      "bytes": 1045,
+      "sha256": "f2960564048c9d3aef50780d4850a7a07a690538a7b66ce2453555f223795e8e"
+    },
+    "C1H": {
+      "blob": "ee7d946c6906e8f0fd8ab10cb9d513cc5a6be3be",
+      "bytes": 26241,
+      "sha256": "8af7bc886850a086d3f373ffc51bffbc834902646c8befad0e8a2e1812fe7639",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c399-CommonResidualSixth-complete-handoff.json"
+    },
+    "C1PeerH": {
+      "blob": "bfa0ca16895d2a2445b4e5fe2613e4ebee7bc8ed",
+      "bytes": 10254,
+      "sha256": "62489496f9201587ac394dd71d3c654e39e7a2a0323a1202bd0c4d08d99794f5",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c400-CommonResidualSixth-independent2169-complete-handoff.json"
+    },
+    "ActualEightR1": {
+      "blob": "788b42c53217c5ebcd8bc1f85f27bd2b9a276dd3",
+      "bytes": 10032,
+      "sha256": "d7dde1723257cb340ba43324b6246dc20822eca99234c607bb9230d3d0d18d1c",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c402-COneNineEightOlderResidualActual-explicit-cell-joins-R1.lean.txt"
+    },
+    "ActualEightRepairAPI": {
+      "blob": "06491e03e0a22e225094cf98f26c47c586ea8567",
+      "bytes": 54395,
+      "sha256": "f99b8b69eb113231f741a77f35b9a3e454cd234a540e0b0623f7177f7c79ef8d"
+    }
+  },
+  "entry": "const outputs = buildAliasTypedCells(inputs, integrityHelper);",
+  "serialization": "String outputs unchanged; object outputs JSON.stringify(value,null,2)+'\\n'.",
+  "expected_outputs": {
+    "C0source": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c403-COneNineCommonZeroCHighPair-typed-cells-R1.lean.txt",
+      "blob": "a24a804b25b976570310f0961fc96d6f6e7cb4f6",
+      "bytes": 17450,
+      "sha256": "ca05a35c050ec31ac0e5413c95d5d9e53e53df04c494abce306fa8f6f0b3c3b6"
+    },
+    "C1source": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c403-COneNineCommonResidualSixth-typed-cells-R1.lean.txt",
+      "blob": "d27decae119ec6c899e6f681acbda93f0f31b677",
+      "bytes": 16126,
+      "sha256": "3bd0d6980b5405973ecbd341aa0fc7126f579bfe4afa03097ec204bf1163edb0"
+    },
+    "C0inverse": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c403-C0-adapter-typed-cells-R1-whole-inverse.json",
+      "blob": "c34f372f1da05f714c9cff29e73a2acd133ba7e7",
+      "bytes": 46051,
+      "sha256": "b7cfeef0d95c1d5635752b5aed49ba4518c0c54c42e8e2732d8b6289b03226ef"
+    },
+    "C1inverse": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c403-C1-adapter-typed-cells-R1-whole-inverse.json",
+      "blob": "7771ae051b0fdc8d3dd68f46ae5955cad5cb309e",
+      "bytes": 43713,
+      "sha256": "6c794025dbcf6576a7da24b6a664f010855dcc3898096d5edfac0d9c0fa6b8c0"
+    },
+    "report": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c403-paired-adapters-typed-cells-author67.json",
+      "blob": "bdea6aa2a405135efdb07eb16112b0ff42f3dcb3",
+      "bytes": 5848,
+      "sha256": "9c553ed12885f322331db6931e986f6f24916d59f8d2ef525709a270c193f53a"
+    }
+  },
+  "boundary": "Only the new source/metadata constructor runs; no Lean, native, old reviewer/provider program or payload."
+}

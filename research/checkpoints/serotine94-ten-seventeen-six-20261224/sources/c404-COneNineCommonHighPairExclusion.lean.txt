@@ -1,0 +1,126 @@
+import P196.Direct196Nongrowth.COneNineCommonZeroCHighPairCut
+import P196.Direct196Nongrowth.COneNineCommonResidualSixth
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+The two supplied histories may contain independently chosen canonical q rows.
+Existing value injectivity and carry congruence identify their fourth carries.
+This transports the C=0 cut into the C1 profile implication on its own q.
+All original histories remain explicit; this is not global P196.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.COneNineCommonOlderHistory
+  Direct196Nongrowth.COneNineCommonOneOneIncomingHistory
+  Direct196Nongrowth.COneNineCommonZeroCHighPairCut
+  Direct196Nongrowth.COneNineCommonResidualSixth
+  Direct196Nongrowth.COneNineResidualSixthScalar
+
+namespace Direct196Nongrowth.COneNineCommonHighPairExclusion
+
+private theorem canonical_fourth_carry_eq
+    (n L M : Nat) (q r : Nat → Nat)
+    (canQ : Canonical n q L) (canR : Canonical n r M)
+    (width : L = M) (fit : 4 ≤ L) :
+    carry (columnSum q L) 4 = carry (columnSum r M) 4 := by
+  subst M
+  have digits := DecimalDigits.value_injective q r L
+    canQ.2.1 canR.2.1 (canQ.2.2.2.trans canR.2.2.2.symm)
+  have columns : ∀ i, i < L → columnSum q L i = columnSum r L i := by
+    intro i hi
+    have reflectedFit : L-1-i < L := by omega
+    change q i + q (L-1-i) = r i + r (L-1-i)
+    rw [digits i hi,digits (L-1-i) reflectedFit]
+  exact carry_congr_upto (columnSum q L) (columnSum r L) L columns 4 fit
+
+theorem supplied_common_high_pair_incompatible
+    (t LF a b h j : Nat) (f : Nat → Nat)
+    (zeroData : CommonZeroCHighPairCutData t LF a b h j f)
+    (oneData : CommonResidualSixthData t LF a b h j f) :
+    ¬ (a = 1 ∧ b = 1 ∧ h = 1 ∧ j = 1) := by
+  rintro ⟨onea,oneb,oneh,onej⟩
+  obtain ⟨_zg,_zp,zq,_zLG,_zLP,zLQ,_zA,_zB,zC,zStored,
+    _zIncoming,_zZero,zNonzero⟩ := zeroData.2
+  obtain ⟨_og,_op,oq,_oLG,_oLP,oLQ,_oA,_oB,oC,oStored,
+    oIncoming⟩ := oneData.2.2.2.2
+  have nonzeroZ : zC ≠ 0 := zNonzero onea oneb oneh onej
+  rcases zStored with
+    ⟨_,_,zCanQ,_,_,zWidthQ,zFitQ,_,_,_,_,_,
+      _,_,_,_,_,_,_,_,_,_,_,_,
+      _,_,_,_,_,_,_,_,_,_,_,_,
+      _,_,_,_,_,_,_,_,zLowFourQ,_⟩
+  rcases oStored with
+    ⟨_,_,oCanQ,_,_,oWidthQ,_,_,_,_,_,_,
+      _,_,_,_,_,_,_,_,_,_,_,_,
+      _,_,_,_,_,_,_,_,_,_,_,_,
+      _,_,_,_,_,_,_,_,oLowFourQ,_⟩
+  have sameWidth : zLQ = oLQ := by omega
+  have sameCarry : carry (columnSum zq zLQ) 4 =
+      carry (columnSum oq oLQ) 4 :=
+    canonical_fourth_carry_eq (orbit 196 (t-3)) zLQ oLQ zq oq
+      zCanQ oCanQ sameWidth (Nat.le_trans (by decide : 4 ≤ 7) zFitQ)
+  have sameC : zC = oC := zLowFourQ.symm.trans (sameCarry.trans oLowFourQ)
+  have nonzeroO : oC ≠ 0 := fun zeroO => nonzeroZ (sameC.trans zeroO)
+  have nonzeroProduct : a*b*oC ≠ 0 := by
+    simpa only [onea,oneb,Nat.one_mul] using nonzeroO
+  have high := oIncoming nonzeroProduct
+  obtain ⟨_e,_K,_stored,profile⟩ := high.2
+  unfold ResidualSixthProfile at profile
+  rcases profile with
+    ⟨zeroH,_,_,_⟩ | ⟨zeroH,_,_,_⟩ | ⟨zeroH,_,_,_⟩ |
+    ⟨zeroH,_,_,_⟩ | ⟨zeroH,_,_,_⟩ | ⟨_,zeroJ,_,_⟩ |
+    ⟨_,zeroJ,_,_⟩ | ⟨_,zeroJ,_,_⟩ <;> omega
+
+/-- Both complete old histories are retained before the new bit exclusion. -/
+def CommonHighPairExcludedData
+    (t LF a b h j : Nat) (f : Nat → Nat) : Prop :=
+  CommonZeroCHighPairCutData t LF a b h j f ∧
+  CommonResidualSixthData t LF a b h j f ∧
+  ¬ (a = 1 ∧ b = 1 ∧ h = 1 ∧ j = 1)
+
+theorem supplied_common_high_pair_excluded_history
+    (t LF a b h j : Nat) (f : Nat → Nat)
+    (data : CommonOneOneIncomingData t LF a b h f)
+    (jBit : j ≤ 1) (fifthF : columnSum f LF 4 = 2+9*j)
+    (selected : nextColumns (columnSum f LF) LF 5 = 11 ∨
+      nextColumns (columnSum f LF) LF 5 = 12) :
+    CommonHighPairExcludedData t LF a b h j f := by
+  have zeroData := supplied_common_high_pair_nonzero_history
+    t LF a b h j f data jBit fifthF selected
+  have oneData := supplied_common_residual_sixth_profiles
+    t LF a b h j f data jBit fifthF selected
+  exact ⟨zeroData,oneData,
+    supplied_common_high_pair_incompatible t LF a b h j f zeroData oneData⟩
+
+theorem actual_fourteen_eleven_seventeen_ten_eleven_selected_impossible
+    (t LF : Nat) (f : Nat → Nat) (fitF : 7 ≤ LF)
+    (canF : Canonical (orbit 196 t) f LF)
+    (frontF : wordPrefix (columnSum f LF) 5 = [14,11,17,10,11])
+    (selected : nextColumns (columnSum f LF) LF 5 = 11 ∨
+      nextColumns (columnSum f LF) LF 5 = 12) : False := by
+  have f0 : columnSum f LF 0 = 14 :=
+    congrArg (fun xs : List Nat => xs.getD 0 0) frontF
+  have f1 : columnSum f LF 1 = 11 :=
+    congrArg (fun xs : List Nat => xs.getD 1 0) frontF
+  have f2 : columnSum f LF 2 = 17 :=
+    congrArg (fun xs : List Nat => xs.getD 2 0) frontF
+  have f3 : columnSum f LF 3 = 10 :=
+    congrArg (fun xs : List Nat => xs.getD 3 0) frontF
+  have f4 : columnSum f LF 4 = 11 :=
+    congrArg (fun xs : List Nat => xs.getD 4 0) frontF
+  have frontFour : wordPrefix (columnSum f LF) 4 = [14,11,17,10] := by
+    change [columnSum f LF 0,columnSum f LF 1,
+      columnSum f LF 2,columnSum f LF 3] = _
+    rw [f0,f1,f2,f3]
+  have common := actual_common_older_residual_history t LF 1 1 1 f fitF
+    (by decide : (1 : Nat) ≤ 1) (by decide : (1 : Nat) ≤ 1)
+    (by decide : (1 : Nat) ≤ 1) canF frontFour
+  have history := supplied_common_one_one_incoming t LF 1 1 1 f common
+  have excluded := supplied_common_high_pair_excluded_history
+    t LF 1 1 1 1 f history (by decide : (1 : Nat) ≤ 1) f4 selected
+  exact excluded.2.2 ⟨rfl,rfl,rfl,rfl⟩
+
+end Direct196Nongrowth.COneNineCommonHighPairExclusion

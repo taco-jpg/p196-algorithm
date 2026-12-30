@@ -1,0 +1,91 @@
+function buildAliasTypedCells(I,U) {
+  const base="research/checkpoints/serotine94-ten-seventeen-six-20261224/";
+  const checks=[];
+  function check(name,ok,detail){checks.push({name,pass:!!ok,...(detail===undefined?{}:{detail})});if(!ok)throw Error(name);}
+  function pin(raw,path){return {path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)};}
+  for(const[k,b]of Object.entries(I))check("input:"+k,U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);
+  const donor=JSON.parse(I.ActualEightRepairAPI.raw);
+  check("donor-selected-source",donor.selected_source.pin.blob===I.ActualEightR1.pin.blob);
+  check("donor-selected-whole-source",donor.selected_source.raw===I.ActualEightR1.raw);
+  const rows={};
+  for(const label of ["C0","C1"]){
+    const old=I[label+"source"].raw,audit=I[label+"audit"],h=JSON.parse(I[label+"H"].raw);
+    const oldPin=label==="C0"?h.source:h.selected_source;
+    check(label+":author-source-join",oldPin.blob===U.git(old));
+    check(label+":author-audit-join",(label==="C0"?h.audit:h.selected_audit).blob===audit.pin.blob);
+    const ind=label==="C0"?"  ":"    ",body=ind+"  ";
+    const specs=[
+      {name:"emitFifthF",oldBody:"simpa only [Nat.reduceAdd,lowFourGOne] using fifth.1",
+       cell:"F 4 = (G 4+carry G 4)%10+(G 4+carry G (LG-5))%10",from:"fifth.1",rw:"lowFourGOne"},
+      {name:"emitFifthP",oldBody:label==="C0"?
+       "simpa only [Nat.reduceAdd,Nat.reduceSub,lowFourQZero,Nat.add_zero,q3]\n"+body+"  using fifth.2.2":
+       "simpa only [Nat.reduceAdd,Nat.reduceSub,lowFourQOne,q3] using fifth.2.2",
+       cell:"P 4 = (Q 4+carry Q 4)%10+(Q 3+carry Q (LQ-4))%10",from:"fifth.2.2",rw:label==="C0"?"lowFourQZero,Nat.add_zero,q3":"lowFourQOne,q3"},
+      {name:"emitSixthF",oldBody:"simpa only [Nat.reduceAdd,lowFiveG] using sixth.1",
+       cell:"F 5 = (G 5+carry G 5)%10+(G 5+carry G (LG-6))%10",from:"sixth.1",rw:"lowFiveG"},
+      {name:"emitSixthG",oldBody:"simpa only [Nat.reduceAdd,lowFiveP] using sixth.2.1",
+       cell:"G 5 = (P 5+carry P 5)%10+(P 5+carry P (LP-6))%10",from:"sixth.2.1",rw:"lowFiveP"},
+      {name:"emitSixthP",oldBody:"simpa only [Nat.reduceAdd,Nat.reduceSub,lowFiveQ] using sixth.2.2",
+       cell:"P 5 = (Q 5+carry Q 5)%10+(Q 4+carry Q (LQ-5))%10",from:"sixth.2.2",rw:"lowFiveQ"}
+    ];
+    let selected=old;const edits=[];
+    for(const s of specs){
+      const start=selected.indexOf(ind+"have "+s.name+" :");
+      check(label+":"+s.name+":unique",start>=0&&selected.indexOf(ind+"have "+s.name+" :",start+1)<0);
+      const by=selected.indexOf(" := by\n",start);
+      const next=selected.indexOf("\n"+ind+"have ",by+7);
+      check(label+":"+s.name+":next-boundary",next>=0);
+      const header=selected.slice(start,by+7),oldText=selected.slice(start,next);
+      check(label+":"+s.name+":old-proof",oldText===header+body+s.oldBody);
+      const newText=header+body+"have cell : "+s.cell+" := "+s.from+"\n"+
+        body+"rw ["+s.rw+"] at cell\n"+body+"exact cell";
+      edits.push({name:s.name,offset:start,old:oldText,new:newText,unchanged_header:header,
+        old_line:old.slice(0,old.indexOf(ind+"have "+s.name+" :")).split("\n").length});
+      selected=selected.slice(0,start)+newText+selected.slice(next);
+    }
+    let reverse=selected;for(const e of edits.slice().reverse()){
+      check(label+":"+e.name+":inverse-position",reverse.slice(e.offset,e.offset+e.new.length)===e.new);
+      reverse=reverse.slice(0,e.offset)+e.old+reverse.slice(e.offset+e.new.length);
+    }
+    check(label+":whole-inverse",reverse===old);
+    const scrub=(s,side)=>{for(const e of edits)s=s.replace(e[side],"__"+e.name+"__");return s;};
+    check(label+":outside-five-spans-literal",scrub(old,"old")===scrub(selected,"new"));
+    const declarations=s=>[...s.matchAll(/^(?:private )?(?:theorem|def|abbrev)\s+[A-Za-z0-9_]+[\s\S]*?(?= :=| := by| where)/gm)].map(m=>m[0]);
+    check(label+":all-declaration-headers",JSON.stringify(declarations(old))===JSON.stringify(declarations(selected)));
+    const defs=s=>[...s.matchAll(/^def\s+[A-Za-z0-9_]+[\s\S]*?(?=^(?:theorem|private theorem|def|end)\b)/gm)].map(m=>m[0]);
+    check(label+":all-public-predicates-literal",JSON.stringify(defs(old))===JSON.stringify(defs(selected)));
+    check(label+":no-new-proof-bypass",!/\bsorry\b|\badmit\b|native_decide|^\s*axiom\b/m.test(selected));
+    check(label+":import-options-literal",JSON.stringify(old.split("\n").filter(s=>/^(import|set_option)\b/.test(s)))===JSON.stringify(selected.split("\n").filter(s=>/^(import|set_option)\b/.test(s))));
+    const path=base+"sources/c403-"+(label==="C0"?"COneNineCommonZeroCHighPair":"COneNineCommonResidualSixth")+"-typed-cells-R1.lean.txt";
+    const inverse={
+      schema:"R94_C403_"+label+"_TYPED_CELL_SOURCE_DELTA_V1",
+      author:"proof_inventory",status:"PREVENTIVE_PROOF_IMPLEMENTATION_CORRECTION_NATIVE_NOT_RUN",
+      old_source:{pin:oldPin,raw:old},selected_source:{pin:pin(selected,path),raw:selected},
+      unchanged_audit:audit,parent_author_handoff:I[label+"H"].pin,
+      prior_source_review:label==="C1"?I.C1PeerH.pin:null,
+      source_finding:{
+        owner:"Root source/API review before native selection",
+        kind:"Same original columns-owner/local-alias rewrite pattern as measured ActualEight compile diagnostics",
+        no_adapter_compile_failure_claimed:true,
+        C1_original_status:"ZERO_INVOCATION_DEPENDENCY_SKIP",
+        C0_original_status:"WHOLLY_UNENTERED"
+      },
+      measured_donor:{repair_API:I.ActualEightRepairAPI.pin,selected_source:I.ActualEightR1.pin,
+        original_source:donor.old_failed_source.pin,original_compile_log:donor.original_compile_log,
+        qualification:"The diagnostic belongs only to ActualEight; the two current adapters have no claimed compile failure."},
+      exact_five_spans:edits,offset_convention:"sequential JavaScript UTF16 offsets, each relative to the immediately previous source",
+      conservation:{whole_forward_and_reverse_exact:true,all_other_source_bytes_literal:true,
+        public_full11_header_and_predicates_literal:true,model_application_literal:true,
+        complete_stored_carrier_literal:true,full_audit_literal:true,imports_options_caps_literal:true,
+        emitFifthG_literal:true,separate_R_Q_cell_helpers_literal:true},
+      full_explicit_inputs:11,
+      no_native:true,no_accepted_replay:true,no_ref_action:true
+    };
+    rows[label]={source:selected,pin:inverse.selected_source.pin,inverse};
+  }
+  return {C0source:rows.C0.source,C1source:rows.C1.source,C0inverse:rows.C0.inverse,C1inverse:rows.C1.inverse,
+    report:{schema:"R94_C403_PAIRED_TYPED_CELLS_AUTHOR_CHECKS_V1",author:"proof_inventory",
+      status:"AUTHOR_ONLY",checks,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),
+      subject_findings:[],selected_sources:{C0:rows.C0.pin,C1:rows.C1.pin},
+      native:"NOT_RUN",independent_peer:null}};
+}
