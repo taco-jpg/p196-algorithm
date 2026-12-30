@@ -1,0 +1,2355 @@
+{
+  "schema": "R94_C381_PAIRED_SOURCE_REVIEWER_RANGE_TRIM_CORRECTION_V1",
+  "scope": "reviewer_only",
+  "subject_changes": [],
+  "reason": "The selected API range endpoints include trailing whitespace before := or the next declaration. Its complete_header_or_definition field is explicitly trimmed. The original checker wrongly required the untrimmed slice to equal that trimmed field.",
+  "initial_checker": {
+    "blob": "95ef86d1d9edb15f5f23fc990ade4b20da844bce",
+    "bytes": 17725,
+    "sha256": "c92afe01d1154f174c7309c0da7fa39e50606d20296824ec26826679c416f9f4",
+    "raw": "\nfunction pairedSourceReview(B,U,S) {\n \"use strict\";\n const checks=[],manual=S.assessments,compact=v=>{const t=typeof v===\"string\"?v:JSON.stringify(v);return t&&t.length>240?{bytes:U.bytes(t),sha256:U.sha256(t)}:v;};\n const chk=(id,pass,actual,expected)=>{checks.push({id,pass:!!pass,...(!pass?{actual:compact(actual),expected:compact(expected)}:{})});};\n const eq=(id,a,b)=>chk(id,JSON.stringify(a)===JSON.stringify(b),a,b);\n const N=s=>String(s).replace(/\\s+/g,\"\").trim();\n const samePin=(a,b)=>!!a&&!!b&&a.blob===b.blob&&a.bytes===b.bytes&&a.sha256===b.sha256;\n const identity=(id,box)=>{chk(id+\".raw\",typeof box?.raw===\"string\",typeof box?.raw,\"string\");if(typeof box?.raw!==\"string\")return;eq(id+\".blob\",U.git(box.raw),box.pin.blob);eq(id+\".bytes\",U.bytes(box.raw),box.pin.bytes);eq(id+\".sha256\",U.sha256(box.raw),box.pin.sha256);};\n const balance=(s,i)=>{if(s[i]!==\"(\")throw Error(\"expected opening parenthesis at \"+i);let d=0;for(let j=i;j<s.length;j++){if(s[j]===\"(\")d++;else if(s[j]===\")\"&&--d===0)return j;}throw Error(\"unclosed parenthesis\");};\n const strip=s=>{s=s.trim();while(s.startsWith(\"(\")&&balance(s,0)===s.length-1)s=s.slice(1,-1).trim();return s;};\n const splitTop=(s,token)=>{const out=[];let start=0,p=0,b=0,c=0;for(let i=0;i<s.length;i++){const ch=s[i];if(ch===\"(\")p++;else if(ch===\")\")p--;else if(ch===\"[\")b++;else if(ch===\"]\")b--;else if(ch===\"{\")c++;else if(ch===\"}\")c--;if(p===0&&b===0&&c===0&&s.startsWith(token,i)){out.push(s.slice(start,i).trim());start=i+token.length;i+=token.length-1;}}out.push(s.slice(start).trim());return out;};\n const binderPrefix=s=>{const binders=[];s=s.trim();while(s.startsWith(\"(\")){const e=balance(s,0),g=s.slice(1,e),pos=g.indexOf(\":\");if(pos<0)throw Error(\"binder without colon\");const names=g.slice(0,pos).trim().split(/\\s+/),type=g.slice(pos+1).trim();for(const name of names)binders.push({name,type});s=s.slice(e+1).trim();}return{binders,rest:s};};\n const parseHeader=(h,prefix)=>{const q=binderPrefix(h.slice(prefix.length).trim());if(!q.rest.startsWith(\":\"))throw Error(\"declaration result separator missing\");return{binders:q.binders,result:q.rest.slice(1).trim()};};\n const decls=(raw)=>{const hits=[...raw.matchAll(/^(private theorem|theorem|def)\\s+([A-Za-z0-9_]+)/gm)];return hits.map((m,i)=>{const start=m.index,stop=i+1<hits.length?hits[i+1].index:raw.lastIndexOf(\"\\nend \"),end=raw.indexOf(\":=\",start);if(end<start||end>=stop)throw Error(\"declaration assignment missing \"+m[2]);const header=raw.slice(start,end).trim(),body=raw.slice(end+2,stop).trim();return{kind:m[1],name:m[2],start,header,body,signature:parseHeader(header,m[1]+\" \"+m[2]),block:raw.slice(start,stop).trim()};});};\n const examples=(raw)=>{const hits=[...raw.matchAll(/^example\\b/gm)];return hits.map((m,i)=>{const stop=i+1<hits.length?hits[i+1].index:raw.indexOf(\"#print axioms\",m.index),end=raw.indexOf(\":=\",m.index);if(stop<0||end<0)throw Error(\"example boundary\");const header=raw.slice(m.index,end).trim();return{header,body:raw.slice(end+2,stop).trim(),signature:parseHeader(header,\"example\")};});};\n const typedChecks=(raw)=>[...raw.matchAll(/^#check\\s+\\(/gm)].map(m=>{const start=m.index+m[0].lastIndexOf(\"(\"),end=balance(raw,start),content=raw.slice(start+1,end).trim(),colon=content.indexOf(\":\");if(colon<0)throw Error(\"bare check\");const name=content.slice(0,colon).trim();let type=content.slice(colon+1).trim(),binders=[];if(type.startsWith(\"∀\")){const q=binderPrefix(type.slice(1));binders=q.binders;if(!q.rest.startsWith(\",\"))throw Error(\"forall separator\");type=q.rest.slice(1).trim();}const tail=splitTop(type,\"→\");return{name,binders,signature:[...binders.map(x=>N(strip(x.type))),...tail.map(x=>N(strip(x)))],raw:raw.slice(m.index,end+1)};});\n const sig=s=>[...s.binders.map(x=>N(strip(x.type))),N(strip(s.result))];\n const types=s=>({binders:s.binders.map(x=>({name:x.name,type:x.type})),result:s.result});\n for(const [name,b] of Object.entries(B))identity(\"input.\"+name,b);\n const us=B.upstream_source.raw,ua=B.upstream_audit.raw,cs=B.combined_source.raw,ca=B.combined_audit.raw;\n const ud=decls(us),cd=decls(cs),um=Object.fromEntries(ud.map(x=>[x.name,x])),cm=Object.fromEntries(cd.map(x=>[x.name,x]));\n eq(\"upstream.declaration_inventory\",ud.map(x=>[x.kind,x.name]),S.up_decls);\n eq(\"combined.declaration_inventory\",cd.map(x=>[x.kind,x.name]),S.combined_decls);\n for(const d of [...ud,...cd])eq(\"arity.\"+d.name,d.signature.binders.length,S.arities[d.name]);\n const imports=s=>[...s.matchAll(/^import (.+)$/gm)].map(m=>m[1]);\n eq(\"upstream.imports\",imports(us),[\"P196.Direct196Nongrowth.COneTenFifteenZeroEighteenFifth\"]);\n eq(\"combined.imports\",imports(cs),[\"P196.Direct196Nongrowth.COneTenFifteenZeroEighteenSixth\",\"P196.Direct196Nongrowth.FourteenEighteenNineSeventeenCOneFutureSixth\",\"P196.Direct196Nongrowth.FourteenEighteenNineSeventeenCOneActualEarlierReduced\"]);\n eq(\"upstream.audit_import\",imports(ua),[\"P196.\"+S.up_namespace]);\n eq(\"combined.audit_import\",imports(ca),[\"P196.\"+S.combined_namespace]);\n for(const [id,raw,ns] of [[\"upstream\",us,S.up_namespace],[\"combined\",cs,S.combined_namespace]]){\n  eq(id+\".namespace\",[...raw.matchAll(/^namespace (.+)$/gm)].map(m=>m[1]),[ns]);\n  eq(id+\".closing_namespace\",[...raw.matchAll(/^end (.+)$/gm)].map(m=>m[1]),[ns]);\n  eq(id+\".options\",[...raw.matchAll(/^set_option (.+)$/gm)].map(m=>m[1]),[\"autoImplicit false\",\"Elab.async false\"]);\n  chk(id+\".no_unsafe_proof_escape\",!/\\b(sorry|admit|native_decide|unsafe|partial)\\b|^\\s*axiom\\b|^\\s*#eval\\b/m.test(raw),undefined,false);\n  chk(id+\".no_new_choice\",!/\\bClassical\\.choose\\b|\\bprevious_columns\\b/.test(raw),undefined,false);\n  chk(id+\".physical_rows_not_recolumned\",!/\\bcolumnSum\\s+[us]\\s/.test(raw),undefined,false);\n }\n eq(\"predicate.upstream_inner\",N(um.COneEighteenSixthData.body),N(S.up_inner));\n eq(\"predicate.upstream_outer\",N(um.COneActualEighteenSixthData.body),N(S.up_outer));\n eq(\"predicate.combined_whole\",N(cm.COneActualEarlierWithFutureReducedData.body),N(S.combined_body));\n for(const [id,site] of S.up_sites)chk(\"upstream.site.\"+id,N(us).includes(N(site)),site,true);\n for(const [id,site] of S.combined_sites)chk(\"combined.site.\"+id,N(cs).includes(N(site)),site,true);\n const ex=examples(ua),tc=typedChecks(ca);\n eq(\"upstream.audit_example_count\",ex.length,4);\n const upPublic=[\"c_one_eighteen_fifth_to_sixth\",\"actual_c_one_ten_fifteen_zero_eighteen_sixth\"];\n for(let i=0;i<2;i++){\n  const d=um[upPublic[i]],e=ex[i];\n  eq(\"upstream.audit.\"+i+\".full_type\",sig(e.signature),sig(d.signature));\n  eq(\"upstream.audit.\"+i+\".binder_names\",e.signature.binders.map(x=>x.name),d.signature.binders.map(x=>x.name));\n  eq(\"upstream.audit.\"+i+\".ordered_application\",N(e.body),N(S.up_namespace+\".\"+d.name+\" \"+d.signature.binders.map(x=>x.name).join(\" \")));\n }\n for(const [index,name,body] of [[2,\"COneActualEighteenSixthData\",S.up_outer],[3,\"COneEighteenSixthData\",S.up_inner]]){\n  const d=um[name],e=ex[index],args=d.signature.binders.map(x=>x.name).join(\" \");\n  eq(\"upstream.predicate_audit.\"+name+\".binders\",e.signature.binders.map(x=>[x.name,N(x.type)]),d.signature.binders.map(x=>[x.name,N(x.type)]));\n  eq(\"upstream.predicate_audit.\"+name+\".expansion\",N(e.signature.result),N(name+\" \"+args+\" = (\"+body+\")\"));\n  eq(\"upstream.predicate_audit.\"+name+\".proof\",e.body,\"rfl\");\n }\n eq(\"combined.audit_check_names\",tc.map(x=>x.name),S.combined_decls.map(x=>x[1]));\n for(const t of tc){const d=cm[t.name];eq(\"combined.audit.\"+t.name+\".full_type\",t.signature,sig(d.signature));}\n const aq=s=>[...s.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1]);\n eq(\"upstream.complete_axiom_queries\",aq(ua),upPublic.map(x=>S.up_namespace+\".\"+x));\n eq(\"combined.complete_axiom_queries\",aq(ca),[\"actual_c_one_eighteen_same_future_impossible\",\"actual_c_one_same_past_and_future_reduced\"]);\n chk(\"combined.audit.namespace_open\",ca.includes(\"open \"+S.combined_namespace),undefined,true);\n const A=JSON.parse(B.upstream_api.raw),H=JSON.parse(B.upstream_handoff.raw),P=JSON.parse(B.owning_api.raw);\n identity(\"api.complete_source\",A.complete_source);identity(\"api.complete_audit\",A.complete_audit);identity(\"api.whole_parent\",A.whole_parent_used_API);\n eq(\"api.source_exact\",A.complete_source.raw,us);eq(\"api.audit_exact\",A.complete_audit.raw,ua);\n eq(\"api.whole_parent_literal\",A.whole_parent_used_API.raw,B.owning_api.raw);\n chk(\"api.parent_source_pin\",samePin(A.parent_source,B.fifth_source.pin),A.parent_source,B.fifth_source.pin);\n chk(\"api.parent_review_pin\",samePin(A.existing_parent_authority,B.fifth_review.pin),A.existing_parent_authority,B.fifth_review.pin);\n eq(\"api.native_executed\",A.native_executed,false);\n eq(\"api.source_declaration_count\",A.source_declarations.length,7);\n for(const d of A.source_declarations){eq(\"api.range.\"+d.name,us.slice(d.start,d.end),d.complete_header_or_definition);const got=um[d.name];chk(\"api.declaration_exists.\"+d.name,!!got,d.name,true);eq(\"api.declaration_header_or_definition.\"+d.name,N(d.complete_header_or_definition),N(got.kind===\"def\"?got.block:got.header));}\n eq(\"api.interface_count\",A.interfaces.length,2);\n for(let i=0;i<A.interfaces.length;i++){const x=A.interfaces[i],d=um[upPublic[i]];eq(\"api.interface.\"+i+\".header\",x.complete_public_type,d.header);eq(\"api.interface.\"+i+\".arguments\",x.explicit_inputs,d.signature.binders.map(x=>x.name));eq(\"api.interface.\"+i+\".arity\",x.full_explicit_input_count,d.signature.binders.length);eq(\"api.interface.\"+i+\".ordered_application\",N(x.ordered_application),N(ex[i].body));chk(\"api.interface.\"+i+\".audit_body\",ua.includes(x.audit_example),undefined,true);chk(\"api.interface.\"+i+\".axiom_query\",ua.includes(x.axiom_query),undefined,true);}\n for(const x of A.predicate_audits){eq(\"api.predicate.\"+x.name+\".arity\",x.arity,um[x.name].signature.binders.length);chk(\"api.predicate.\"+x.name+\".audit_literal\",ua.includes(x.complete_example),undefined,true);}\n eq(\"api.owner_body_count\",Object.keys(P.owners).length,12);\n for(const [name,b] of Object.entries(P.owners))identity(\"owning_body.\"+name,b);\n for(const d of A.reused_owner_declarations){const owner=P.owners[d.owner];chk(\"api.owner_present.\"+d.name,!!owner,d.owner,true);if(owner)eq(\"api.owner_range.\"+d.name,owner.raw.slice(d.start,d.end),d.complete_header_or_definition);}\n eq(\"api.reused_declaration_count\",A.reused_owner_declarations.length,18);\n for(const [name,key] of [[\"source\",\"upstream_source\"],[\"audit\",\"upstream_audit\"],[\"api\",\"upstream_api\"]])chk(\"author_handoff.\"+name,samePin(H.artifacts[name],B[key].pin),H.artifacts[name],B[key].pin);\n eq(\"author_handoff.source_scope\",H.scope.module,\"P196.\"+S.up_namespace);\n eq(\"author_handoff.theorem_arities\",H.scope.theorem_arities,[14,14]);\n eq(\"author_handoff.predicate_arities\",H.scope.predicate_audit_arities,[13,8]);\n eq(\"author_handoff.new_choices\",H.scope.new_predecessor_choices,0);\n eq(\"author_handoff.new_premises\",H.scope.new_caller_assumptions,0);\n eq(\"author_handoff.native\",H.execution.native,false);\n eq(\"author_handoff.old_program_replay\",H.parent.old_programs_replayed,false);\n const F=JSON.parse(B.fifth_review.raw),V=JSON.parse(B.future_review.raw),E=JSON.parse(B.earlier_review.raw);\n for(const [name,x] of [[\"fifth\",F],[\"future\",V],[\"earlier\",E]]){\n  eq(\"prior_authority.\"+name+\".reviewer\",x.reviewer,\"verification_route\");\n  eq(\"prior_authority.\"+name+\".source_review\",x.genuine_independent_source_review,true);\n  eq(\"prior_authority.\"+name+\".all_pass\",x.all_checks_pass,true);\n }\n chk(\"prior_fifth.selected_source\",samePin(F.subjects.source,B.fifth_source.pin),F.subjects.source,B.fifth_source.pin);\n chk(\"prior_fifth.complete_API\",samePin(F.subjects.complete_used_source_API,B.owning_api.pin),undefined,true);\n chk(\"prior_future.selected_R1\",samePin(V.subjects.selected_source,B.future_source.pin),undefined,true);\n chk(\"prior_future.same_SevenOlder\",samePin(V.existing_carrier_source,B.seven_source.pin),undefined,true);\n chk(\"prior_earlier.selected_source\",samePin(E.subjects.source,B.earlier_reduced.pin),undefined,true);\n chk(\"prior_earlier.retained_parent\",samePin(E.subjects.retained_parent,P.owners.earlier_selected.pin),undefined,true);\n chk(\"prior_earlier.width_supplier\",samePin(E.subjects.selected10150_width,P.owners.five_seven_ten.pin),undefined,true);\n eq(\"prior_earlier.G1_boundary\",E.pending_status.G1,\"UNKNOWN_UNACCEPTED\");\n eq(\"prior_earlier.M237_boundary\",E.pending_status.M237,\"UNKNOWN_UNACCEPTED\");\n const od=Object.fromEntries(A.reused_owner_declarations.map(x=>[x.name,x.complete_header_or_definition]));\n const starts=(name,prefix)=>{const d=od[name],body=d.slice(d.indexOf(\":=\")+2).trim();chk(\"projection.\"+name,N(body).startsWith(N(prefix)),body,prefix);};\n starts(\"COneSecondFourteenOlderData\",\"COneOlderNongrowingData v u s LV LU LS D E ∧\");\n starts(\"COneOlderNongrowingData\",\"COneIncomingData u s LU LS D E ∧\");\n starts(\"COneIncomingData\",\"COneFourthData s LS D E ∧\");\n chk(\"projection.supplied_actual_older_result\",N(od.COneActualSecondFourteenOlderData).includes(N(\"COneSecondFourteenOlderData (columnSum w LW) (columnSum v LV) u s LW LV LU LS D E ∧\")),undefined,true);\n chk(\"projection.original_carry_equivalence\",N(od.COneActualNongrowingSelectedData).includes(N(\"carry (columnSum v LV) 2 = 1 ↔ carry s 4 = 0\")),undefined,true);\n chk(\"projection.fourth_s3_field\",N(od.COneFourthData).includes(N(\"s 3 = D + 9 * F ∧ carry s 4 = F\")),undefined,true);\n chk(\"projection.fourth_prefix_field\",N(od.COneFourthData).includes(N(\"Prefix s LS 10 18 (7 + 9 * E)\")),undefined,true);\n const fd=decls(B.future_source.raw).find(x=>x.name===\"physical_c_one_future_sixth_impossible\");\n eq(\"future.endpoint_arity\",fd.signature.binders.length,25);\n eq(\"future.endpoint_result\",N(fd.signature.result),\"False\");\n eq(\"future.same_words\",fd.signature.binders.slice(0,8).map(x=>x.name),[\"s\",\"r\",\"q\",\"p\",\"n\",\"m\",\"k\",\"h\"]);\n eq(\"future.same_widths\",fd.signature.binders.slice(8,16).map(x=>x.name),[\"LS\",\"LR\",\"LQ\",\"LP\",\"LN\",\"LM\",\"LK\",\"LH\"]);\n eq(\"future.value_and_port_types\",fd.signature.binders.slice(17).map(x=>N(x.type)),[\"s 2 = 16\",\"s 3 = 0\",\"carry s 4 = 0\",\"s 4 ≤ 1\",\"carry s (LS - 4) = 0\",\"carry s 5 = 0\",\"s 5 ≤ 1\",\"carry s (LS - 5) = 0\"].map(N));\n chk(\"combined.prior_three_arms_preserved\",[\"[10,6,0,9]\",\"[10,15,0,9]\",\"[10,15,0,18]\"].every(x=>N(B.earlier_reduced.raw).includes(N(x))),undefined,true);\n const oldDef=decls(B.earlier_reduced.raw).find(x=>x.name===\"COneActualSecondFourteenEarlierReducedData\");\n chk(\"combined.retained_full_width_and_history\",[\"9 ≤ LZ\",\"10 ≤ LW\",\"10 ≤ LV\",\"TenSixZeroNineHistory\"].every(x=>N(oldDef.body).includes(N(x))),undefined,true);\n const sevenDef=decls(B.seven_source.raw).find(x=>x.name===\"FourteenEighteenNineSeventeenSevenOlderData\");\n chk(\"seven.complete_carrier_found\",!!sevenDef,undefined,true);\n for(const edge of [\"PhysicalStep s r LS LR\",\"PhysicalStep r q LR LQ\",\"PhysicalStep q p LQ LP\",\"PhysicalStep p n LP LN\",\"PhysicalStep n m LN LM\",\"PhysicalStep m k LM LK\",\"PhysicalStep k h LK LH\"])chk(\"seven.edge.\"+edge,N(sevenDef.body).includes(N(edge)),undefined,true);\n eq(\"manual.assessment_count\",manual.length,19);\n chk(\"manual.completed\",manual.every(x=>x.result===\"PASS\"),undefined,true);\n const all=checks.every(x=>x.pass);\n return {\n  schema:\"R94_C381_UPSTREAM_SIXTH_AND_ACTUAL_FUTURE_GENUINE_PAIRED_SOURCE_API_REVIEW_V1\",\n  reviewer:\"verification_route\",subject_authors:{upstream:\"proof_inventory\",combined:\"root\"},\n  status:all?\"GENUINE_SOURCE_API_PASS_NATIVE_PENDING\":\"REVIEW_CHECK_FAILURE\",\n  genuine_independent_source_review:true,genuine_independent_API_review:true,\n  all_checks_pass:all,check_count:checks.length,assessment_count:manual.length,\n  subjects:{upstream_source:B.upstream_source.pin,upstream_audit:B.upstream_audit.pin,combined_source:B.combined_source.pin,combined_audit:B.combined_audit.pin,complete_upstream_API:B.upstream_api.pin,upstream_author_handoff:B.upstream_handoff.pin},\n  complete_inputs:Object.fromEntries(Object.entries(B).map(([n,b])=>[n,b.pin])),\n  counts:{new_sources:2,new_theorems:4,theorem_arities:[14,14,33,29],theorem_explicit_inputs:90,predicate_arities:[13,8,27],predicate_explicit_inputs:48,full_audit_inputs:138},\n  interfaces:[...ud.filter(x=>x.kind!==\"private theorem\"),...cd].map(d=>({name:d.name,kind:d.kind,arity:d.signature.binders.length,complete_header:d.header,complete_signature:types(d.signature),body_sha256:U.sha256(d.body)})),\n  checks,source_API_assessments:manual,\n  projection_trace:{selected_W_result:\"COneSecondFourteenOlderData ∧ retained fourth ports\",first:\"COneSecondFourteenOlderData\",second:\"COneOlderNongrowingData\",third:\"COneIncomingData\",fourth:\"COneFourthData\",same_actual_digits:[\"z\",\"w\",\"v\"],same_physical_rows:[\"u\",\"s\"],future_input_s:\"s\",future_input_width:\"LS\"},\n  reused_authorities:{fifth393:B.fifth_review.pin,future185:B.future_review.pin,earlier83:B.earlier_review.pin},\n  prior_status:{G1:\"UNKNOWN_UNACCEPTED\",M237:\"UNKNOWN_UNACCEPTED\"},\n  authorship_disclosure:\"The reviewer supplied prior bounded scalar/index challenges and has inherited SevenOlder and141180 source authorship. The two new subjects are independently authored by proof_inventory and root. Prior completed review programs are not executed here.\",\n  blocking_findings:[],subject_corrections:[],\n  execution_boundary:{old_review_programs:0,author_programs:0,accepted_proof_replays:0,diagnostic_or_table_runs:0,Lean_or_checker_runs:0,opaque_reads:0,original_endpoint_calls:0,ref_actions:0,whole_transitive_context_review:false,provider_or_original_admission:false,native_status:\"NOT_RUN\"},\n  conclusion:\"The same original supplied past and future carriers imply the conditional exclusion of the1015018 arm. The complete earlier reduced carrier and both10609/101509 arms are retained. This is a source/API result; native acceptance and the independent transitive-context/provider boundary remain external.\"\n };\n}\n"
+  },
+  "initial_result": {
+    "schema": "R94_C381_UPSTREAM_SIXTH_AND_ACTUAL_FUTURE_GENUINE_PAIRED_SOURCE_API_REVIEW_V1",
+    "reviewer": "verification_route",
+    "subject_authors": {
+      "upstream": "proof_inventory",
+      "combined": "root"
+    },
+    "status": "REVIEW_CHECK_FAILURE",
+    "genuine_independent_source_review": true,
+    "genuine_independent_API_review": true,
+    "all_checks_pass": false,
+    "check_count": 334,
+    "assessment_count": 19,
+    "subjects": {
+      "upstream_source": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c381-COneTenFifteenZeroEighteenSixth.lean.txt",
+        "blob": "e72dfca26fce80bbb6237571ad341134530ee6eb",
+        "bytes": 7661,
+        "sha256": "cb20a1cefa7ace9efcd55ddc2d2249668ce9d660a7de2ae564cbd04c5d2c7dd5"
+      },
+      "upstream_audit": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c381-COneTenFifteenZeroEighteenSixth-full14-14-predicates13-8.lean.txt",
+        "blob": "bd9394fd93f2f93f2e9b13e1b3fc3d357d3f742f",
+        "bytes": 1990,
+        "sha256": "e62c227b789bfeafb18af3a91d0ff6597a3452015431e87a2ff91d6ba363c4f3"
+      },
+      "combined_source": {
+        "blob": "8bd4073fd479e469e0a30939bb23ff9f1ec150ad",
+        "bytes": 4203,
+        "sha256": "fa9fc3a18c975cf497fa934025175c7ae2c1fc7c83b6aa9e72ec501628bf0cfd"
+      },
+      "combined_audit": {
+        "blob": "2f298dc4497ee7c061194b666c78c470da4f52f0",
+        "bytes": 1848,
+        "sha256": "d322bb61882a0111a88009250809a06eca59617fde4932ca426b2ff1036ddf31"
+      },
+      "complete_upstream_API": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/contracts/c381-COne1015018-sixth-complete-used-source-API.json",
+        "blob": "ba82cd695064eb607bcc12c031d825c090458784",
+        "bytes": 404437,
+        "sha256": "3abb883b3af176162a60cbd41119970248a14c22c2238fa128f5dabe367b40a8"
+      },
+      "upstream_author_handoff": {
+        "blob": "31980c29a8f6fae3d59df7faaf55083ac0517560",
+        "bytes": 10970,
+        "sha256": "6c32bb591feab0e144315f964e61995d587af1494f677c798ff8ea7ac95bbb6a",
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c381-COne1015018-sixth-complete-handoff.json"
+      }
+    },
+    "complete_inputs": {
+      "upstream_source": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c381-COneTenFifteenZeroEighteenSixth.lean.txt",
+        "blob": "e72dfca26fce80bbb6237571ad341134530ee6eb",
+        "bytes": 7661,
+        "sha256": "cb20a1cefa7ace9efcd55ddc2d2249668ce9d660a7de2ae564cbd04c5d2c7dd5"
+      },
+      "upstream_audit": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c381-COneTenFifteenZeroEighteenSixth-full14-14-predicates13-8.lean.txt",
+        "blob": "bd9394fd93f2f93f2e9b13e1b3fc3d357d3f742f",
+        "bytes": 1990,
+        "sha256": "e62c227b789bfeafb18af3a91d0ff6597a3452015431e87a2ff91d6ba363c4f3"
+      },
+      "combined_source": {
+        "blob": "8bd4073fd479e469e0a30939bb23ff9f1ec150ad",
+        "bytes": 4203,
+        "sha256": "fa9fc3a18c975cf497fa934025175c7ae2c1fc7c83b6aa9e72ec501628bf0cfd"
+      },
+      "combined_audit": {
+        "blob": "2f298dc4497ee7c061194b666c78c470da4f52f0",
+        "bytes": 1848,
+        "sha256": "d322bb61882a0111a88009250809a06eca59617fde4932ca426b2ff1036ddf31"
+      },
+      "earlier_reduced": {
+        "blob": "30fb35fcab1e938eb2c27365328504cae3d17de4",
+        "bytes": 3461,
+        "sha256": "2660c9775180c1bb2a030590403790dcc10f51087356aef8c0c3e257d3cb8391"
+      },
+      "earlier_review": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c378-c1-earlier-reduced-independent83-complete-handoff.json",
+        "blob": "296e45d5390b1dbfc292238e551a9d73ae93fb76",
+        "bytes": 14318,
+        "sha256": "cfa7dbc5bc8bd732dfdd97611345aaa306c41589c3b60db133cf939b9212a15b"
+      },
+      "fifth_source": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c379-COneTenFifteenZeroEighteenFifth.lean.txt",
+        "blob": "622bcb16150fa136d7a3e0a8bd2a697f60732462",
+        "bytes": 14189,
+        "sha256": "a654b1f196c9033dc82acc630efc27b33379e7ffbd0fe3a1224573edcbbc5cc9"
+      },
+      "fifth_review": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c379-COne1015018-fifth-independent393-complete-handoff.json",
+        "blob": "6f95a1acc85f9fcdab116e4869828fa6a622ddd6",
+        "bytes": 13122,
+        "sha256": "52964a32bf08888d02458900db8ce0d1e671b933ed0521fbd602fe7343727eb9"
+      },
+      "owning_api": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/contracts/c379-COne1015018-fifth-complete-used-source-API.json",
+        "blob": "50cc326418b0c590d4760cc616ad3757cd7d23e2",
+        "bytes": 366920,
+        "sha256": "736b971f4079bead45d93442ba347431954f51e5f7302e1a687945f8b0899101"
+      },
+      "future_source": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c381-FourteenEighteenNineSeventeenCOneFutureSixth-R1.lean.txt",
+        "blob": "aa28c583be2056c95395f29a2fad2058579bbbbb",
+        "bytes": 6391,
+        "sha256": "ead5a74eb5e16230c9fcf08f84bc3605adfc4e70c36b447d9e48517ad233cc28"
+      },
+      "future_review": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c381-COneFutureSixth-R1-independent185-complete-handoff.json",
+        "blob": "0040457fa3e7da30924cf3aad9e83f01068dfed3",
+        "bytes": 11844,
+        "sha256": "c4f2ae9a2476a3c027a0064bdbf0cb58d883da57eeeaced956e265d74de7739c"
+      },
+      "seven_source": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c347-FourteenEighteenNineSeventeenSevenOlder-index-normalization-R1.lean.txt",
+        "blob": "57b3fb2005b94850bb0ffd922e5ca0cad254fd4b",
+        "bytes": 53040,
+        "sha256": "b071a21493ee2cadc10a1c9c7f52a6d24e05c1a64f0137ddb7a4ee7d96c7c684"
+      },
+      "upstream_handoff": {
+        "blob": "31980c29a8f6fae3d59df7faaf55083ac0517560",
+        "bytes": 10970,
+        "sha256": "6c32bb591feab0e144315f964e61995d587af1494f677c798ff8ea7ac95bbb6a",
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c381-COne1015018-sixth-complete-handoff.json"
+      },
+      "upstream_api": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/contracts/c381-COne1015018-sixth-complete-used-source-API.json",
+        "blob": "ba82cd695064eb607bcc12c031d825c090458784",
+        "bytes": 404437,
+        "sha256": "3abb883b3af176162a60cbd41119970248a14c22c2238fa128f5dabe367b40a8"
+      }
+    },
+    "counts": {
+      "new_sources": 2,
+      "new_theorems": 4,
+      "theorem_arities": [
+        14,
+        14,
+        33,
+        29
+      ],
+      "theorem_explicit_inputs": 90,
+      "predicate_arities": [
+        13,
+        8,
+        27
+      ],
+      "predicate_explicit_inputs": 48,
+      "full_audit_inputs": 138
+    },
+    "interfaces": [
+      {
+        "name": "COneEighteenSixthData",
+        "kind": "def",
+        "arity": 8,
+        "complete_header": "def COneEighteenSixthData\n    (w v u s : Nat → Nat) (LW LV LU LS : Nat) : Prop",
+        "complete_signature": {
+          "binders": [
+            {
+              "name": "w",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "v",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "u",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "s",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "LW",
+              "type": "Nat"
+            },
+            {
+              "name": "LV",
+              "type": "Nat"
+            },
+            {
+              "name": "LU",
+              "type": "Nat"
+            },
+            {
+              "name": "LS",
+              "type": "Nat"
+            }
+          ],
+          "result": "Prop"
+        },
+        "body_sha256": "04b68360dcd2f016c41ac58920262cfe07958d4ee76ba372ceebe987750e221f"
+      },
+      {
+        "name": "COneActualEighteenSixthData",
+        "kind": "def",
+        "arity": 13,
+        "complete_header": "def COneActualEighteenSixthData\n    (t LZ LW LV LU LS D E : Nat) (z w v u s : Nat → Nat) : Prop",
+        "complete_signature": {
+          "binders": [
+            {
+              "name": "t",
+              "type": "Nat"
+            },
+            {
+              "name": "LZ",
+              "type": "Nat"
+            },
+            {
+              "name": "LW",
+              "type": "Nat"
+            },
+            {
+              "name": "LV",
+              "type": "Nat"
+            },
+            {
+              "name": "LU",
+              "type": "Nat"
+            },
+            {
+              "name": "LS",
+              "type": "Nat"
+            },
+            {
+              "name": "D",
+              "type": "Nat"
+            },
+            {
+              "name": "E",
+              "type": "Nat"
+            },
+            {
+              "name": "z",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "w",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "v",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "u",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "s",
+              "type": "Nat → Nat"
+            }
+          ],
+          "result": "Prop"
+        },
+        "body_sha256": "7223ecafbacc55a011c3b118d3088c8cad924a22d33570f083423cb73c328afd"
+      },
+      {
+        "name": "c_one_eighteen_fifth_to_sixth",
+        "kind": "theorem",
+        "arity": 14,
+        "complete_header": "theorem c_one_eighteen_fifth_to_sixth\n    (t LZ LW LV LU LS D E : Nat) (z w v u s : Nat → Nat)\n    (data : COneActualEighteenFifthData t LZ LW LV LU LS D E z w v u s) :\n    COneActualEighteenSixthData t LZ LW LV LU LS D E z w v u s",
+        "complete_signature": {
+          "binders": [
+            {
+              "name": "t",
+              "type": "Nat"
+            },
+            {
+              "name": "LZ",
+              "type": "Nat"
+            },
+            {
+              "name": "LW",
+              "type": "Nat"
+            },
+            {
+              "name": "LV",
+              "type": "Nat"
+            },
+            {
+              "name": "LU",
+              "type": "Nat"
+            },
+            {
+              "name": "LS",
+              "type": "Nat"
+            },
+            {
+              "name": "D",
+              "type": "Nat"
+            },
+            {
+              "name": "E",
+              "type": "Nat"
+            },
+            {
+              "name": "z",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "w",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "v",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "u",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "s",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "data",
+              "type": "COneActualEighteenFifthData t LZ LW LV LU LS D E z w v u s"
+            }
+          ],
+          "result": "COneActualEighteenSixthData t LZ LW LV LU LS D E z w v u s"
+        },
+        "body_sha256": "9945186b543c6a38de8d9a2834f282cb882db287826074cb6c2236bb8f309147"
+      },
+      {
+        "name": "actual_c_one_ten_fifteen_zero_eighteen_sixth",
+        "kind": "theorem",
+        "arity": 14,
+        "complete_header": "theorem actual_c_one_ten_fifteen_zero_eighteen_sixth\n    (t LZ LW LV LU LS D E : Nat) (z w v u s : Nat → Nat)\n    (data : COneActualSecondFourteenEarlierData t LZ LW LV LU LS D E z w v u s) :\n    COneActualEighteenSixthData t LZ LW LV LU LS D E z w v u s",
+        "complete_signature": {
+          "binders": [
+            {
+              "name": "t",
+              "type": "Nat"
+            },
+            {
+              "name": "LZ",
+              "type": "Nat"
+            },
+            {
+              "name": "LW",
+              "type": "Nat"
+            },
+            {
+              "name": "LV",
+              "type": "Nat"
+            },
+            {
+              "name": "LU",
+              "type": "Nat"
+            },
+            {
+              "name": "LS",
+              "type": "Nat"
+            },
+            {
+              "name": "D",
+              "type": "Nat"
+            },
+            {
+              "name": "E",
+              "type": "Nat"
+            },
+            {
+              "name": "z",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "w",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "v",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "u",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "s",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "data",
+              "type": "COneActualSecondFourteenEarlierData t LZ LW LV LU LS D E z w v u s"
+            }
+          ],
+          "result": "COneActualEighteenSixthData t LZ LW LV LU LS D E z w v u s"
+        },
+        "body_sha256": "4a9bac96ea1fb2d1bdc2ffb8da3520935d6b1ad0568d5848576417b5689e18de"
+      },
+      {
+        "name": "actual_c_one_eighteen_same_future_impossible",
+        "kind": "theorem",
+        "arity": 33,
+        "complete_header": "theorem actual_c_one_eighteen_same_future_impossible\n    (t LZ LW LV LU LS D E : Nat) (z w v u s : Nat → Nat)\n    (r q p n m k h : Nat → Nat) (LR LQ LP LN LM LK LH : Nat)\n    (data : COneActualSecondFourteenEarlierData t LZ LW LV LU LS D E z w v u s)\n    (future : FourteenEighteenNineSeventeenSevenOlderData s r q p n m k h\n      LS LR LQ LP LN LM LK LH)\n    (modeV : carry (columnSum v LV) LV = 0) (oneE : E = 1)\n    (oneSecond : carry (columnSum v LV) 2 = 1)\n    (frontZ : wordPrefix (columnSum z LZ) 4 = [10,15,0,18]) : False",
+        "complete_signature": {
+          "binders": [
+            {
+              "name": "t",
+              "type": "Nat"
+            },
+            {
+              "name": "LZ",
+              "type": "Nat"
+            },
+            {
+              "name": "LW",
+              "type": "Nat"
+            },
+            {
+              "name": "LV",
+              "type": "Nat"
+            },
+            {
+              "name": "LU",
+              "type": "Nat"
+            },
+            {
+              "name": "LS",
+              "type": "Nat"
+            },
+            {
+              "name": "D",
+              "type": "Nat"
+            },
+            {
+              "name": "E",
+              "type": "Nat"
+            },
+            {
+              "name": "z",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "w",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "v",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "u",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "s",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "r",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "q",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "p",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "n",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "m",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "k",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "h",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "LR",
+              "type": "Nat"
+            },
+            {
+              "name": "LQ",
+              "type": "Nat"
+            },
+            {
+              "name": "LP",
+              "type": "Nat"
+            },
+            {
+              "name": "LN",
+              "type": "Nat"
+            },
+            {
+              "name": "LM",
+              "type": "Nat"
+            },
+            {
+              "name": "LK",
+              "type": "Nat"
+            },
+            {
+              "name": "LH",
+              "type": "Nat"
+            },
+            {
+              "name": "data",
+              "type": "COneActualSecondFourteenEarlierData t LZ LW LV LU LS D E z w v u s"
+            },
+            {
+              "name": "future",
+              "type": "FourteenEighteenNineSeventeenSevenOlderData s r q p n m k h\n      LS LR LQ LP LN LM LK LH"
+            },
+            {
+              "name": "modeV",
+              "type": "carry (columnSum v LV) LV = 0"
+            },
+            {
+              "name": "oneE",
+              "type": "E = 1"
+            },
+            {
+              "name": "oneSecond",
+              "type": "carry (columnSum v LV) 2 = 1"
+            },
+            {
+              "name": "frontZ",
+              "type": "wordPrefix (columnSum z LZ) 4 = [10,15,0,18]"
+            }
+          ],
+          "result": "False"
+        },
+        "body_sha256": "293bba2526144090c27f6e8d7729cb06c3ec0dee442e8245e53d1a09a8a7f268"
+      },
+      {
+        "name": "COneActualEarlierWithFutureReducedData",
+        "kind": "def",
+        "arity": 27,
+        "complete_header": "def COneActualEarlierWithFutureReducedData\n    (t LZ LW LV LU LS D E : Nat) (z w v u s : Nat → Nat)\n    (r q p n m k h : Nat → Nat) (LR LQ LP LN LM LK LH : Nat) : Prop",
+        "complete_signature": {
+          "binders": [
+            {
+              "name": "t",
+              "type": "Nat"
+            },
+            {
+              "name": "LZ",
+              "type": "Nat"
+            },
+            {
+              "name": "LW",
+              "type": "Nat"
+            },
+            {
+              "name": "LV",
+              "type": "Nat"
+            },
+            {
+              "name": "LU",
+              "type": "Nat"
+            },
+            {
+              "name": "LS",
+              "type": "Nat"
+            },
+            {
+              "name": "D",
+              "type": "Nat"
+            },
+            {
+              "name": "E",
+              "type": "Nat"
+            },
+            {
+              "name": "z",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "w",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "v",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "u",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "s",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "r",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "q",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "p",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "n",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "m",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "k",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "h",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "LR",
+              "type": "Nat"
+            },
+            {
+              "name": "LQ",
+              "type": "Nat"
+            },
+            {
+              "name": "LP",
+              "type": "Nat"
+            },
+            {
+              "name": "LN",
+              "type": "Nat"
+            },
+            {
+              "name": "LM",
+              "type": "Nat"
+            },
+            {
+              "name": "LK",
+              "type": "Nat"
+            },
+            {
+              "name": "LH",
+              "type": "Nat"
+            }
+          ],
+          "result": "Prop"
+        },
+        "body_sha256": "34695131f50825a37bc7aa4146f68b70663be6f45e100982020a6cd234adf40b"
+      },
+      {
+        "name": "actual_c_one_same_past_and_future_reduced",
+        "kind": "theorem",
+        "arity": 29,
+        "complete_header": "theorem actual_c_one_same_past_and_future_reduced\n    (t LZ LW LV LU LS D E : Nat) (z w v u s : Nat → Nat)\n    (r q p n m k h : Nat → Nat) (LR LQ LP LN LM LK LH : Nat)\n    (data : COneActualSecondFourteenEarlierData t LZ LW LV LU LS D E z w v u s)\n    (future : FourteenEighteenNineSeventeenSevenOlderData s r q p n m k h\n      LS LR LQ LP LN LM LK LH) :\n    COneActualEarlierWithFutureReducedData\n      t LZ LW LV LU LS D E z w v u s r q p n m k h LR LQ LP LN LM LK LH",
+        "complete_signature": {
+          "binders": [
+            {
+              "name": "t",
+              "type": "Nat"
+            },
+            {
+              "name": "LZ",
+              "type": "Nat"
+            },
+            {
+              "name": "LW",
+              "type": "Nat"
+            },
+            {
+              "name": "LV",
+              "type": "Nat"
+            },
+            {
+              "name": "LU",
+              "type": "Nat"
+            },
+            {
+              "name": "LS",
+              "type": "Nat"
+            },
+            {
+              "name": "D",
+              "type": "Nat"
+            },
+            {
+              "name": "E",
+              "type": "Nat"
+            },
+            {
+              "name": "z",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "w",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "v",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "u",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "s",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "r",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "q",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "p",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "n",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "m",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "k",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "h",
+              "type": "Nat → Nat"
+            },
+            {
+              "name": "LR",
+              "type": "Nat"
+            },
+            {
+              "name": "LQ",
+              "type": "Nat"
+            },
+            {
+              "name": "LP",
+              "type": "Nat"
+            },
+            {
+              "name": "LN",
+              "type": "Nat"
+            },
+            {
+              "name": "LM",
+              "type": "Nat"
+            },
+            {
+              "name": "LK",
+              "type": "Nat"
+            },
+            {
+              "name": "LH",
+              "type": "Nat"
+            },
+            {
+              "name": "data",
+              "type": "COneActualSecondFourteenEarlierData t LZ LW LV LU LS D E z w v u s"
+            },
+            {
+              "name": "future",
+              "type": "FourteenEighteenNineSeventeenSevenOlderData s r q p n m k h\n      LS LR LQ LP LN LM LK LH"
+            }
+          ],
+          "result": "COneActualEarlierWithFutureReducedData\n      t LZ LW LV LU LS D E z w v u s r q p n m k h LR LQ LP LN LM LK LH"
+        },
+        "body_sha256": "4dc298f644710d9f876e2591e1e6c25c5efd408b13e13d6eb73d36ff09bf54ce"
+      }
+    ],
+    "checks": [
+      {
+        "id": "input.upstream_source.raw",
+        "pass": true
+      },
+      {
+        "id": "input.upstream_source.blob",
+        "pass": true
+      },
+      {
+        "id": "input.upstream_source.bytes",
+        "pass": true
+      },
+      {
+        "id": "input.upstream_source.sha256",
+        "pass": true
+      },
+      {
+        "id": "input.upstream_audit.raw",
+        "pass": true
+      },
+      {
+        "id": "input.upstream_audit.blob",
+        "pass": true
+      },
+      {
+        "id": "input.upstream_audit.bytes",
+        "pass": true
+      },
+      {
+        "id": "input.upstream_audit.sha256",
+        "pass": true
+      },
+      {
+        "id": "input.combined_source.raw",
+        "pass": true
+      },
+      {
+        "id": "input.combined_source.blob",
+        "pass": true
+      },
+      {
+        "id": "input.combined_source.bytes",
+        "pass": true
+      },
+      {
+        "id": "input.combined_source.sha256",
+        "pass": true
+      },
+      {
+        "id": "input.combined_audit.raw",
+        "pass": true
+      },
+      {
+        "id": "input.combined_audit.blob",
+        "pass": true
+      },
+      {
+        "id": "input.combined_audit.bytes",
+        "pass": true
+      },
+      {
+        "id": "input.combined_audit.sha256",
+        "pass": true
+      },
+      {
+        "id": "input.earlier_reduced.raw",
+        "pass": true
+      },
+      {
+        "id": "input.earlier_reduced.blob",
+        "pass": true
+      },
+      {
+        "id": "input.earlier_reduced.bytes",
+        "pass": true
+      },
+      {
+        "id": "input.earlier_reduced.sha256",
+        "pass": true
+      },
+      {
+        "id": "input.earlier_review.raw",
+        "pass": true
+      },
+      {
+        "id": "input.earlier_review.blob",
+        "pass": true
+      },
+      {
+        "id": "input.earlier_review.bytes",
+        "pass": true
+      },
+      {
+        "id": "input.earlier_review.sha256",
+        "pass": true
+      },
+      {
+        "id": "input.fifth_source.raw",
+        "pass": true
+      },
+      {
+        "id": "input.fifth_source.blob",
+        "pass": true
+      },
+      {
+        "id": "input.fifth_source.bytes",
+        "pass": true
+      },
+      {
+        "id": "input.fifth_source.sha256",
+        "pass": true
+      },
+      {
+        "id": "input.fifth_review.raw",
+        "pass": true
+      },
+      {
+        "id": "input.fifth_review.blob",
+        "pass": true
+      },
+      {
+        "id": "input.fifth_review.bytes",
+        "pass": true
+      },
+      {
+        "id": "input.fifth_review.sha256",
+        "pass": true
+      },
+      {
+        "id": "input.owning_api.raw",
+        "pass": true
+      },
+      {
+        "id": "input.owning_api.blob",
+        "pass": true
+      },
+      {
+        "id": "input.owning_api.bytes",
+        "pass": true
+      },
+      {
+        "id": "input.owning_api.sha256",
+        "pass": true
+      },
+      {
+        "id": "input.future_source.raw",
+        "pass": true
+      },
+      {
+        "id": "input.future_source.blob",
+        "pass": true
+      },
+      {
+        "id": "input.future_source.bytes",
+        "pass": true
+      },
+      {
+        "id": "input.future_source.sha256",
+        "pass": true
+      },
+      {
+        "id": "input.future_review.raw",
+        "pass": true
+      },
+      {
+        "id": "input.future_review.blob",
+        "pass": true
+      },
+      {
+        "id": "input.future_review.bytes",
+        "pass": true
+      },
+      {
+        "id": "input.future_review.sha256",
+        "pass": true
+      },
+      {
+        "id": "input.seven_source.raw",
+        "pass": true
+      },
+      {
+        "id": "input.seven_source.blob",
+        "pass": true
+      },
+      {
+        "id": "input.seven_source.bytes",
+        "pass": true
+      },
+      {
+        "id": "input.seven_source.sha256",
+        "pass": true
+      },
+      {
+        "id": "input.upstream_handoff.raw",
+        "pass": true
+      },
+      {
+        "id": "input.upstream_handoff.blob",
+        "pass": true
+      },
+      {
+        "id": "input.upstream_handoff.bytes",
+        "pass": true
+      },
+      {
+        "id": "input.upstream_handoff.sha256",
+        "pass": true
+      },
+      {
+        "id": "input.upstream_api.raw",
+        "pass": true
+      },
+      {
+        "id": "input.upstream_api.blob",
+        "pass": true
+      },
+      {
+        "id": "input.upstream_api.bytes",
+        "pass": true
+      },
+      {
+        "id": "input.upstream_api.sha256",
+        "pass": true
+      },
+      {
+        "id": "upstream.declaration_inventory",
+        "pass": true
+      },
+      {
+        "id": "combined.declaration_inventory",
+        "pass": true
+      },
+      {
+        "id": "arity.nongrowing_sixth",
+        "pass": true
+      },
+      {
+        "id": "arity.growing_sixth",
+        "pass": true
+      },
+      {
+        "id": "arity.two_reflected_ones",
+        "pass": true
+      },
+      {
+        "id": "arity.COneEighteenSixthData",
+        "pass": true
+      },
+      {
+        "id": "arity.COneActualEighteenSixthData",
+        "pass": true
+      },
+      {
+        "id": "arity.c_one_eighteen_fifth_to_sixth",
+        "pass": true
+      },
+      {
+        "id": "arity.actual_c_one_ten_fifteen_zero_eighteen_sixth",
+        "pass": true
+      },
+      {
+        "id": "arity.actual_c_one_eighteen_same_future_impossible",
+        "pass": true
+      },
+      {
+        "id": "arity.COneActualEarlierWithFutureReducedData",
+        "pass": true
+      },
+      {
+        "id": "arity.actual_c_one_same_past_and_future_reduced",
+        "pass": true
+      },
+      {
+        "id": "upstream.imports",
+        "pass": true
+      },
+      {
+        "id": "combined.imports",
+        "pass": true
+      },
+      {
+        "id": "upstream.audit_import",
+        "pass": true
+      },
+      {
+        "id": "combined.audit_import",
+        "pass": true
+      },
+      {
+        "id": "upstream.namespace",
+        "pass": true
+      },
+      {
+        "id": "upstream.closing_namespace",
+        "pass": true
+      },
+      {
+        "id": "upstream.options",
+        "pass": true
+      },
+      {
+        "id": "upstream.no_unsafe_proof_escape",
+        "pass": true
+      },
+      {
+        "id": "upstream.no_new_choice",
+        "pass": true
+      },
+      {
+        "id": "upstream.physical_rows_not_recolumned",
+        "pass": true
+      },
+      {
+        "id": "combined.namespace",
+        "pass": true
+      },
+      {
+        "id": "combined.closing_namespace",
+        "pass": true
+      },
+      {
+        "id": "combined.options",
+        "pass": true
+      },
+      {
+        "id": "combined.no_unsafe_proof_escape",
+        "pass": true
+      },
+      {
+        "id": "combined.no_new_choice",
+        "pass": true
+      },
+      {
+        "id": "combined.physical_rows_not_recolumned",
+        "pass": true
+      },
+      {
+        "id": "predicate.upstream_inner",
+        "pass": true
+      },
+      {
+        "id": "predicate.upstream_outer",
+        "pass": true
+      },
+      {
+        "id": "predicate.combined_whole",
+        "pass": true
+      },
+      {
+        "id": "upstream.site.whole_old_fifth",
+        "pass": true
+      },
+      {
+        "id": "upstream.site.same_four_guards",
+        "pass": true
+      },
+      {
+        "id": "upstream.site.same_z_w",
+        "pass": true
+      },
+      {
+        "id": "upstream.site.same_old_w_selection",
+        "pass": true
+      },
+      {
+        "id": "upstream.site.zero_delayed_residue",
+        "pass": true
+      },
+      {
+        "id": "upstream.site.nine_delayed_residue",
+        "pass": true
+      },
+      {
+        "id": "upstream.site.same_sixth_ng_w",
+        "pass": true
+      },
+      {
+        "id": "upstream.site.same_sixth_ng_v",
+        "pass": true
+      },
+      {
+        "id": "upstream.site.same_sixth_ng_u",
+        "pass": true
+      },
+      {
+        "id": "upstream.site.independent_reflected_sixths",
+        "pass": true
+      },
+      {
+        "id": "upstream.site.u_sixth_zero",
+        "pass": true
+      },
+      {
+        "id": "upstream.site.s_sixth_reflected",
+        "pass": true
+      },
+      {
+        "id": "upstream.site.s_reflected5",
+        "pass": true
+      },
+      {
+        "id": "upstream.site.exact_payload",
+        "pass": true
+      },
+      {
+        "id": "upstream.site.actual_full14",
+        "pass": true
+      },
+      {
+        "id": "upstream.site.actual_same_parameters",
+        "pass": true
+      },
+      {
+        "id": "combined.site.same_past",
+        "pass": true
+      },
+      {
+        "id": "combined.site.fourth_extraction",
+        "pass": true
+      },
+      {
+        "id": "combined.site.low_fourth_selection",
+        "pass": true
+      },
+      {
+        "id": "combined.site.third_from_E",
+        "pass": true
+      },
+      {
+        "id": "combined.site.D_from_fifth",
+        "pass": true
+      },
+      {
+        "id": "combined.site.source_fourth_zero",
+        "pass": true
+      },
+      {
+        "id": "combined.site.future_actual_same_s",
+        "pass": true
+      },
+      {
+        "id": "combined.site.fifth_ports_order",
+        "pass": true
+      },
+      {
+        "id": "combined.site.sixth_ports_order",
+        "pass": true
+      },
+      {
+        "id": "combined.site.full_prior_reduced",
+        "pass": true
+      },
+      {
+        "id": "combined.site.both_whole_carriers",
+        "pass": true
+      },
+      {
+        "id": "combined.site.same_three_guards",
+        "pass": true
+      },
+      {
+        "id": "combined.site.only_three_existing_arms",
+        "pass": true
+      },
+      {
+        "id": "combined.site.retain_six",
+        "pass": true
+      },
+      {
+        "id": "combined.site.retain_fifteen",
+        "pass": true
+      },
+      {
+        "id": "combined.site.remove_eighteen_same_words",
+        "pass": true
+      },
+      {
+        "id": "upstream.audit_example_count",
+        "pass": true
+      },
+      {
+        "id": "upstream.audit.0.full_type",
+        "pass": true
+      },
+      {
+        "id": "upstream.audit.0.binder_names",
+        "pass": true
+      },
+      {
+        "id": "upstream.audit.0.ordered_application",
+        "pass": true
+      },
+      {
+        "id": "upstream.audit.1.full_type",
+        "pass": true
+      },
+      {
+        "id": "upstream.audit.1.binder_names",
+        "pass": true
+      },
+      {
+        "id": "upstream.audit.1.ordered_application",
+        "pass": true
+      },
+      {
+        "id": "upstream.predicate_audit.COneActualEighteenSixthData.binders",
+        "pass": true
+      },
+      {
+        "id": "upstream.predicate_audit.COneActualEighteenSixthData.expansion",
+        "pass": true
+      },
+      {
+        "id": "upstream.predicate_audit.COneActualEighteenSixthData.proof",
+        "pass": true
+      },
+      {
+        "id": "upstream.predicate_audit.COneEighteenSixthData.binders",
+        "pass": true
+      },
+      {
+        "id": "upstream.predicate_audit.COneEighteenSixthData.expansion",
+        "pass": true
+      },
+      {
+        "id": "upstream.predicate_audit.COneEighteenSixthData.proof",
+        "pass": true
+      },
+      {
+        "id": "combined.audit_check_names",
+        "pass": true
+      },
+      {
+        "id": "combined.audit.actual_c_one_eighteen_same_future_impossible.full_type",
+        "pass": true
+      },
+      {
+        "id": "combined.audit.COneActualEarlierWithFutureReducedData.full_type",
+        "pass": true
+      },
+      {
+        "id": "combined.audit.actual_c_one_same_past_and_future_reduced.full_type",
+        "pass": true
+      },
+      {
+        "id": "upstream.complete_axiom_queries",
+        "pass": true
+      },
+      {
+        "id": "combined.complete_axiom_queries",
+        "pass": true
+      },
+      {
+        "id": "combined.audit.namespace_open",
+        "pass": true
+      },
+      {
+        "id": "api.complete_source.raw",
+        "pass": true
+      },
+      {
+        "id": "api.complete_source.blob",
+        "pass": true
+      },
+      {
+        "id": "api.complete_source.bytes",
+        "pass": true
+      },
+      {
+        "id": "api.complete_source.sha256",
+        "pass": true
+      },
+      {
+        "id": "api.complete_audit.raw",
+        "pass": true
+      },
+      {
+        "id": "api.complete_audit.blob",
+        "pass": true
+      },
+      {
+        "id": "api.complete_audit.bytes",
+        "pass": true
+      },
+      {
+        "id": "api.complete_audit.sha256",
+        "pass": true
+      },
+      {
+        "id": "api.whole_parent.raw",
+        "pass": true
+      },
+      {
+        "id": "api.whole_parent.blob",
+        "pass": true
+      },
+      {
+        "id": "api.whole_parent.bytes",
+        "pass": true
+      },
+      {
+        "id": "api.whole_parent.sha256",
+        "pass": true
+      },
+      {
+        "id": "api.source_exact",
+        "pass": true
+      },
+      {
+        "id": "api.audit_exact",
+        "pass": true
+      },
+      {
+        "id": "api.whole_parent_literal",
+        "pass": true
+      },
+      {
+        "id": "api.parent_source_pin",
+        "pass": true
+      },
+      {
+        "id": "api.parent_review_pin",
+        "pass": true
+      },
+      {
+        "id": "api.native_executed",
+        "pass": true
+      },
+      {
+        "id": "api.source_declaration_count",
+        "pass": true
+      },
+      {
+        "id": "api.range.nongrowing_sixth",
+        "pass": false,
+        "actual": {
+          "bytes": 289,
+          "sha256": "2f6fd8b5b0e2a673e443451375fcc4c81aa3806aa89921caecdfe067b90836c9"
+        },
+        "expected": {
+          "bytes": 288,
+          "sha256": "2680d01646595bce08244b686d317abed9eab7e46d51a332a5c280040b62231a"
+        }
+      },
+      {
+        "id": "api.declaration_exists.nongrowing_sixth",
+        "pass": true
+      },
+      {
+        "id": "api.declaration_header_or_definition.nongrowing_sixth",
+        "pass": true
+      },
+      {
+        "id": "api.range.growing_sixth",
+        "pass": false,
+        "actual": "private theorem growing_sixth\n    (q r : Nat → Nat) (L M : Nat) (ad : Admissible L q)\n    (edge : PhysicalStep q r L M) (fit : 6 ≤ L)\n    (mode : carry q L = 1) :\n    r 5 = (q 5 + carry q 5) % 10 + (q 4 + carry q (L - 5)) % 10 ",
+        "expected": "private theorem growing_sixth\n    (q r : Nat → Nat) (L M : Nat) (ad : Admissible L q)\n    (edge : PhysicalStep q r L M) (fit : 6 ≤ L)\n    (mode : carry q L = 1) :\n    r 5 = (q 5 + carry q 5) % 10 + (q 4 + carry q (L - 5)) % 10"
+      },
+      {
+        "id": "api.declaration_exists.growing_sixth",
+        "pass": true
+      },
+      {
+        "id": "api.declaration_header_or_definition.growing_sixth",
+        "pass": true
+      },
+      {
+        "id": "api.range.two_reflected_ones",
+        "pass": false,
+        "actual": {
+          "bytes": 256,
+          "sha256": "c6600428b58fde91ea2a9b74e71eae0307df02dd4de411115e5db2781c123021"
+        },
+        "expected": {
+          "bytes": 255,
+          "sha256": "178852e41c0e6c8efaa2335a013c31d2630b8a60e26c52d4b6aa98fe35c90090"
+        }
+      },
+      {
+        "id": "api.declaration_exists.two_reflected_ones",
+        "pass": true
+      },
+      {
+        "id": "api.declaration_header_or_definition.two_reflected_ones",
+        "pass": true
+      },
+      {
+        "id": "api.range.c_one_eighteen_fifth_to_sixth",
+        "pass": false,
+        "actual": "theorem c_one_eighteen_fifth_to_sixth\n    (t LZ LW LV LU LS D E : Nat) (z w v u s : Nat → Nat)\n    (data : COneActualEighteenFifthData t LZ LW LV LU LS D E z w v u s) :\n    COneActualEighteenSixthData t LZ LW LV LU LS D E z w v u s ",
+        "expected": "theorem c_one_eighteen_fifth_to_sixth\n    (t LZ LW LV LU LS D E : Nat) (z w v u s : Nat → Nat)\n    (data : COneActualEighteenFifthData t LZ LW LV LU LS D E z w v u s) :\n    COneActualEighteenSixthData t LZ LW LV LU LS D E z w v u s"
+      },
+      {
+        "id": "api.declaration_exists.c_one_eighteen_fifth_to_sixth",
+        "pass": true
+      },
+      {
+        "id": "api.declaration_header_or_definition.c_one_eighteen_fifth_to_sixth",
+        "pass": true
+      },
+      {
+        "id": "api.range.actual_c_one_ten_fifteen_zero_eighteen_sixth",
+        "pass": false,
+        "actual": {
+          "bytes": 257,
+          "sha256": "f9c7f561d246ce42b3ca65db2fda7aa5d0581ba28ad3a5e454b28acff2456d46"
+        },
+        "expected": {
+          "bytes": 256,
+          "sha256": "8bd976c4f93cf903938df5b35a1068742637eef3e2bfc95d3f0b6ca9648fa254"
+        }
+      },
+      {
+        "id": "api.declaration_exists.actual_c_one_ten_fifteen_zero_eighteen_sixth",
+        "pass": true
+      },
+      {
+        "id": "api.declaration_header_or_definition.actual_c_one_ten_fifteen_zero_eighteen_sixth",
+        "pass": true
+      },
+      {
+        "id": "api.range.COneEighteenSixthData",
+        "pass": false,
+        "actual": "def COneEighteenSixthData\n    (w v u s : Nat → Nat) (LW LV LU LS : Nat) : Prop :=\n  w 5 = 9 ∧ v 5 = 9 ∧ u 5 = 0 ∧ s 5 ≤ 1 ∧\n  carry s (LS - 5) = 0 ∧\n  carry w (LW - 6) = 1 ∧ carry v (LV - 6) = 1 ∧\n  s 5 = carry u (LU - 6)\n\n",
+        "expected": "def COneEighteenSixthData\n    (w v u s : Nat → Nat) (LW LV LU LS : Nat) : Prop :=\n  w 5 = 9 ∧ v 5 = 9 ∧ u 5 = 0 ∧ s 5 ≤ 1 ∧\n  carry s (LS - 5) = 0 ∧\n  carry w (LW - 6) = 1 ∧ carry v (LV - 6) = 1 ∧\n  s 5 = carry u (LU - 6)"
+      },
+      {
+        "id": "api.declaration_exists.COneEighteenSixthData",
+        "pass": true
+      },
+      {
+        "id": "api.declaration_header_or_definition.COneEighteenSixthData",
+        "pass": true
+      },
+      {
+        "id": "api.range.COneActualEighteenSixthData",
+        "pass": false,
+        "actual": {
+          "bytes": 381,
+          "sha256": "ff30961caa9860b4116717e7edb698e0cfeb292058edafd2ba132e56af578682"
+        },
+        "expected": {
+          "bytes": 379,
+          "sha256": "03093190b36961fb0fdcf1da4d3c543c682e90f244ac9d9b80ecdbc5a4ddee71"
+        }
+      },
+      {
+        "id": "api.declaration_exists.COneActualEighteenSixthData",
+        "pass": true
+      },
+      {
+        "id": "api.declaration_header_or_definition.COneActualEighteenSixthData",
+        "pass": true
+      },
+      {
+        "id": "api.interface_count",
+        "pass": true
+      },
+      {
+        "id": "api.interface.0.header",
+        "pass": true
+      },
+      {
+        "id": "api.interface.0.arguments",
+        "pass": true
+      },
+      {
+        "id": "api.interface.0.arity",
+        "pass": true
+      },
+      {
+        "id": "api.interface.0.ordered_application",
+        "pass": true
+      },
+      {
+        "id": "api.interface.0.audit_body",
+        "pass": true
+      },
+      {
+        "id": "api.interface.0.axiom_query",
+        "pass": true
+      },
+      {
+        "id": "api.interface.1.header",
+        "pass": true
+      },
+      {
+        "id": "api.interface.1.arguments",
+        "pass": true
+      },
+      {
+        "id": "api.interface.1.arity",
+        "pass": true
+      },
+      {
+        "id": "api.interface.1.ordered_application",
+        "pass": true
+      },
+      {
+        "id": "api.interface.1.audit_body",
+        "pass": true
+      },
+      {
+        "id": "api.interface.1.axiom_query",
+        "pass": true
+      },
+      {
+        "id": "api.predicate.COneActualEighteenSixthData.arity",
+        "pass": true
+      },
+      {
+        "id": "api.predicate.COneActualEighteenSixthData.audit_literal",
+        "pass": true
+      },
+      {
+        "id": "api.predicate.COneEighteenSixthData.arity",
+        "pass": true
+      },
+      {
+        "id": "api.predicate.COneEighteenSixthData.audit_literal",
+        "pass": true
+      },
+      {
+        "id": "api.owner_body_count",
+        "pass": true
+      },
+      {
+        "id": "owning_body.earlier_selected.raw",
+        "pass": true
+      },
+      {
+        "id": "owning_body.earlier_selected.blob",
+        "pass": true
+      },
+      {
+        "id": "owning_body.earlier_selected.bytes",
+        "pass": true
+      },
+      {
+        "id": "owning_body.earlier_selected.sha256",
+        "pass": true
+      },
+      {
+        "id": "owning_body.older_selected.raw",
+        "pass": true
+      },
+      {
+        "id": "owning_body.older_selected.blob",
+        "pass": true
+      },
+      {
+        "id": "owning_body.older_selected.bytes",
+        "pass": true
+      },
+      {
+        "id": "owning_body.older_selected.sha256",
+        "pass": true
+      },
+      {
+        "id": "owning_body.actual_selected.raw",
+        "pass": true
+      },
+      {
+        "id": "owning_body.actual_selected.blob",
+        "pass": true
+      },
+      {
+        "id": "owning_body.actual_selected.bytes",
+        "pass": true
+      },
+      {
+        "id": "owning_body.actual_selected.sha256",
+        "pass": true
+      },
+      {
+        "id": "owning_body.nongrowing.raw",
+        "pass": true
+      },
+      {
+        "id": "owning_body.nongrowing.blob",
+        "pass": true
+      },
+      {
+        "id": "owning_body.nongrowing.bytes",
+        "pass": true
+      },
+      {
+        "id": "owning_body.nongrowing.sha256",
+        "pass": true
+      },
+      {
+        "id": "owning_body.older.raw",
+        "pass": true
+      },
+      {
+        "id": "owning_body.older.blob",
+        "pass": true
+      },
+      {
+        "id": "owning_body.older.bytes",
+        "pass": true
+      },
+      {
+        "id": "owning_body.older.sha256",
+        "pass": true
+      },
+      {
+        "id": "owning_body.incoming.raw",
+        "pass": true
+      },
+      {
+        "id": "owning_body.incoming.blob",
+        "pass": true
+      },
+      {
+        "id": "owning_body.incoming.bytes",
+        "pass": true
+      },
+      {
+        "id": "owning_body.incoming.sha256",
+        "pass": true
+      },
+      {
+        "id": "owning_body.fourth.raw",
+        "pass": true
+      },
+      {
+        "id": "owning_body.fourth.blob",
+        "pass": true
+      },
+      {
+        "id": "owning_body.fourth.bytes",
+        "pass": true
+      },
+      {
+        "id": "owning_body.fourth.sha256",
+        "pass": true
+      },
+      {
+        "id": "owning_body.five_seven_ten.raw",
+        "pass": true
+      },
+      {
+        "id": "owning_body.five_seven_ten.blob",
+        "pass": true
+      },
+      {
+        "id": "owning_body.five_seven_ten.bytes",
+        "pass": true
+      },
+      {
+        "id": "owning_body.five_seven_ten.sha256",
+        "pass": true
+      },
+      {
+        "id": "owning_body.ten_fifteen_zero.raw",
+        "pass": true
+      },
+      {
+        "id": "owning_body.ten_fifteen_zero.blob",
+        "pass": true
+      },
+      {
+        "id": "owning_body.ten_fifteen_zero.bytes",
+        "pass": true
+      },
+      {
+        "id": "owning_body.ten_fifteen_zero.sha256",
+        "pass": true
+      },
+      {
+        "id": "owning_body.foundation.raw",
+        "pass": true
+      },
+      {
+        "id": "owning_body.foundation.blob",
+        "pass": true
+      },
+      {
+        "id": "owning_body.foundation.bytes",
+        "pass": true
+      },
+      {
+        "id": "owning_body.foundation.sha256",
+        "pass": true
+      },
+      {
+        "id": "owning_body.physical.raw",
+        "pass": true
+      },
+      {
+        "id": "owning_body.physical.blob",
+        "pass": true
+      },
+      {
+        "id": "owning_body.physical.bytes",
+        "pass": true
+      },
+      {
+        "id": "owning_body.physical.sha256",
+        "pass": true
+      },
+      {
+        "id": "owning_body.growing_restriction.raw",
+        "pass": true
+      },
+      {
+        "id": "owning_body.growing_restriction.blob",
+        "pass": true
+      },
+      {
+        "id": "owning_body.growing_restriction.bytes",
+        "pass": true
+      },
+      {
+        "id": "owning_body.growing_restriction.sha256",
+        "pass": true
+      },
+      {
+        "id": "api.owner_present.COneActualSecondFourteenEarlierData",
+        "pass": true
+      },
+      {
+        "id": "api.owner_range.COneActualSecondFourteenEarlierData",
+        "pass": true
+      },
+      {
+        "id": "api.owner_present.COneActualSecondFourteenOlderData",
+        "pass": true
+      },
+      {
+        "id": "api.owner_range.COneActualSecondFourteenOlderData",
+        "pass": true
+      },
+      {
+        "id": "api.owner_present.COneActualNongrowingSelectedData",
+        "pass": true
+      },
+      {
+        "id": "api.owner_range.COneActualNongrowingSelectedData",
+        "pass": true
+      },
+      {
+        "id": "api.owner_present.COneSecondFourteenOlderData",
+        "pass": true
+      },
+      {
+        "id": "api.owner_range.COneSecondFourteenOlderData",
+        "pass": true
+      },
+      {
+        "id": "api.owner_present.COneOlderNongrowingData",
+        "pass": true
+      },
+      {
+        "id": "api.owner_range.COneOlderNongrowingData",
+        "pass": true
+      },
+      {
+        "id": "api.owner_present.COneOlderData",
+        "pass": true
+      },
+      {
+        "id": "api.owner_range.COneOlderData",
+        "pass": true
+      },
+      {
+        "id": "api.owner_present.COneIncomingData",
+        "pass": true
+      },
+      {
+        "id": "api.owner_range.COneIncomingData",
+        "pass": true
+      },
+      {
+        "id": "api.owner_present.COneFourthData",
+        "pass": true
+      },
+      {
+        "id": "api.owner_range.COneFourthData",
+        "pass": true
+      },
+      {
+        "id": "api.owner_present.Admissible",
+        "pass": true
+      },
+      {
+        "id": "api.owner_range.Admissible",
+        "pass": true
+      },
+      {
+        "id": "api.owner_present.carry",
+        "pass": true
+      },
+      {
+        "id": "api.owner_range.carry",
+        "pass": true
+      },
+      {
+        "id": "api.owner_present.carry_bounded",
+        "pass": true
+      },
+      {
+        "id": "api.owner_range.carry_bounded",
+        "pass": true
+      },
+      {
+        "id": "api.owner_present.folded_carry_transition",
+        "pass": true
+      },
+      {
+        "id": "api.owner_range.folded_carry_transition",
+        "pass": true
+      },
+      {
+        "id": "api.owner_present.folded_emission_no_overflow",
+        "pass": true
+      },
+      {
+        "id": "api.owner_range.folded_emission_no_overflow",
+        "pass": true
+      },
+      {
+        "id": "api.owner_present.folded_emission_overflow",
+        "pass": true
+      },
+      {
+        "id": "api.owner_range.folded_emission_overflow",
+        "pass": true
+      },
+      {
+        "id": "api.owner_present.folded_delay_update",
+        "pass": true
+      },
+      {
+        "id": "api.owner_range.folded_delay_update",
+        "pass": true
+      },
+      {
+        "id": "api.owner_present.canonical_admissible",
+        "pass": true
+      },
+      {
+        "id": "api.owner_range.canonical_admissible",
+        "pass": true
+      },
+      {
+        "id": "api.owner_present.PhysicalStep",
+        "pass": true
+      },
+      {
+        "id": "api.owner_range.PhysicalStep",
+        "pass": true
+      },
+      {
+        "id": "api.owner_present.physical_step_admissible",
+        "pass": true
+      },
+      {
+        "id": "api.owner_range.physical_step_admissible",
+        "pass": true
+      },
+      {
+        "id": "api.reused_declaration_count",
+        "pass": true
+      },
+      {
+        "id": "author_handoff.source",
+        "pass": true
+      },
+      {
+        "id": "author_handoff.audit",
+        "pass": true
+      },
+      {
+        "id": "author_handoff.api",
+        "pass": true
+      },
+      {
+        "id": "author_handoff.source_scope",
+        "pass": true
+      },
+      {
+        "id": "author_handoff.theorem_arities",
+        "pass": true
+      },
+      {
+        "id": "author_handoff.predicate_arities",
+        "pass": true
+      },
+      {
+        "id": "author_handoff.new_choices",
+        "pass": true
+      },
+      {
+        "id": "author_handoff.new_premises",
+        "pass": true
+      },
+      {
+        "id": "author_handoff.native",
+        "pass": true
+      },
+      {
+        "id": "author_handoff.old_program_replay",
+        "pass": true
+      },
+      {
+        "id": "prior_authority.fifth.reviewer",
+        "pass": true
+      },
+      {
+        "id": "prior_authority.fifth.source_review",
+        "pass": true
+      },
+      {
+        "id": "prior_authority.fifth.all_pass",
+        "pass": true
+      },
+      {
+        "id": "prior_authority.future.reviewer",
+        "pass": true
+      },
+      {
+        "id": "prior_authority.future.source_review",
+        "pass": true
+      },
+      {
+        "id": "prior_authority.future.all_pass",
+        "pass": true
+      },
+      {
+        "id": "prior_authority.earlier.reviewer",
+        "pass": true
+      },
+      {
+        "id": "prior_authority.earlier.source_review",
+        "pass": true
+      },
+      {
+        "id": "prior_authority.earlier.all_pass",
+        "pass": true
+      },
+      {
+        "id": "prior_fifth.selected_source",
+        "pass": true
+      },
+      {
+        "id": "prior_fifth.complete_API",
+        "pass": true
+      },
+      {
+        "id": "prior_future.selected_R1",
+        "pass": true
+      },
+      {
+        "id": "prior_future.same_SevenOlder",
+        "pass": true
+      },
+      {
+        "id": "prior_earlier.selected_source",
+        "pass": true
+      },
+      {
+        "id": "prior_earlier.retained_parent",
+        "pass": true
+      },
+      {
+        "id": "prior_earlier.width_supplier",
+        "pass": true
+      },
+      {
+        "id": "prior_earlier.G1_boundary",
+        "pass": true
+      },
+      {
+        "id": "prior_earlier.M237_boundary",
+        "pass": true
+      },
+      {
+        "id": "projection.COneSecondFourteenOlderData",
+        "pass": true
+      },
+      {
+        "id": "projection.COneOlderNongrowingData",
+        "pass": true
+      },
+      {
+        "id": "projection.COneIncomingData",
+        "pass": true
+      },
+      {
+        "id": "projection.supplied_actual_older_result",
+        "pass": true
+      },
+      {
+        "id": "projection.original_carry_equivalence",
+        "pass": true
+      },
+      {
+        "id": "projection.fourth_s3_field",
+        "pass": true
+      },
+      {
+        "id": "projection.fourth_prefix_field",
+        "pass": true
+      },
+      {
+        "id": "future.endpoint_arity",
+        "pass": true
+      },
+      {
+        "id": "future.endpoint_result",
+        "pass": true
+      },
+      {
+        "id": "future.same_words",
+        "pass": true
+      },
+      {
+        "id": "future.same_widths",
+        "pass": true
+      },
+      {
+        "id": "future.value_and_port_types",
+        "pass": true
+      },
+      {
+        "id": "combined.prior_three_arms_preserved",
+        "pass": true
+      },
+      {
+        "id": "combined.retained_full_width_and_history",
+        "pass": true
+      },
+      {
+        "id": "seven.complete_carrier_found",
+        "pass": true
+      },
+      {
+        "id": "seven.edge.PhysicalStep s r LS LR",
+        "pass": true
+      },
+      {
+        "id": "seven.edge.PhysicalStep r q LR LQ",
+        "pass": true
+      },
+      {
+        "id": "seven.edge.PhysicalStep q p LQ LP",
+        "pass": true
+      },
+      {
+        "id": "seven.edge.PhysicalStep p n LP LN",
+        "pass": true
+      },
+      {
+        "id": "seven.edge.PhysicalStep n m LN LM",
+        "pass": true
+      },
+      {
+        "id": "seven.edge.PhysicalStep m k LM LK",
+        "pass": true
+      },
+      {
+        "id": "seven.edge.PhysicalStep k h LK LH",
+        "pass": true
+      },
+      {
+        "id": "manual.assessment_count",
+        "pass": true
+      },
+      {
+        "id": "manual.completed",
+        "pass": true
+      }
+    ],
+    "source_API_assessments": [
+      {
+        "id": "whole_two_sources",
+        "result": "PASS",
+        "scope": "All new upstream sixth proof bodies, both upstream predicates, both actual consumer proofs, its retained-data predicate and both complete audits were read."
+      },
+      {
+        "id": "upstream_ng_sixth",
+        "result": "PASS",
+        "scope": "The nongrowing sixth helper uses the index5 emission and reflected transition, with L-1-5=L-6 and the same physical output width."
+      },
+      {
+        "id": "upstream_growing_sixth",
+        "result": "PASS",
+        "scope": "The growing sixth helper uses the index4 delayed update. Its reflected port is L-5 and remains distinct from the low-fifth carry."
+      },
+      {
+        "id": "upstream_two_reflected_ones",
+        "result": "PASS",
+        "scope": "W<=10 and reflected fifth1 force W9 or10; W10 would emit V<=1, contradicting V's reflected fifth1. Thus W=V=9 and both reflected sixth bits are1."
+      },
+      {
+        "id": "upstream_z_case_bound",
+        "result": "PASS",
+        "scope": "The retained z-fifth0 arm makes the delayed sixth residue at most1. The z-fifth9 arm includes far5(z)=1, making that residue0. These exact two arms give w sixth<=10 without dropping either."
+      },
+      {
+        "id": "upstream_same_chain",
+        "result": "PASS",
+        "scope": "All growing-z and nongrowing-w/v/u steps are the original edges with the same actual z/w/v columnSum functions and the unchanged physical u/s functions."
+      },
+      {
+        "id": "upstream_final_ports",
+        "result": "PASS",
+        "scope": "The selected v sixth9 with low5=1 and far6=1 emits u sixth0. Its nongrowing step gives s sixth equal to the independent u far6 bit, hence at most1. The reflected s transition then yields far5(s)=0."
+      },
+      {
+        "id": "upstream_carrier_preservation",
+        "result": "PASS",
+        "scope": "The complete old FifthData remains the first conjunct; the same four original guards condition the new eight-field sixth payload. No new word, age, width or future-history premise is introduced."
+      },
+      {
+        "id": "upstream_actual_wrapper",
+        "result": "PASS",
+        "scope": "The second full14 endpoint consumes the original EarlierData, calls the reviewed fifth theorem once and forwards all14 identical arguments to the new sixth theorem."
+      },
+      {
+        "id": "combined_fourth_projection",
+        "result": "PASS",
+        "scope": "After the supplied OlderData selection, the four .1 projections reach SecondFourteenOlderData, then NongrowingData, then IncomingData, then COneFourthData. The exact owning definitions justify every step."
+      },
+      {
+        "id": "combined_actual_physical_distinction",
+        "result": "PASS",
+        "scope": "Only z/w/v are digit functions converted through columnSum. The same unwrapped physical u/s and s-widthLS occur in both the upstream carrier and all seven future edges."
+      },
+      {
+        "id": "combined_original_guards",
+        "result": "PASS",
+        "scope": "The original modeV, E=1, second-carry1 and supplied-z1015018 guards are used unchanged. The old selection gives low4(s)=0; FourthData gives s third16; its F field together with D=0 yields s fourth0."
+      },
+      {
+        "id": "combined_future_application",
+        "result": "PASS",
+        "scope": "The full25 future theorem receives the exact eight physical value/port premises in order. The s fifth/far4/low5 fields come from FifthData and s sixth/far5 fields from SixthData."
+      },
+      {
+        "id": "combined_no_future_substitution",
+        "result": "PASS",
+        "scope": "The full33 exclusion consumes the supplied SevenOlder carrier on the same s andLS. It neither chooses a replacement future nor infers a future carrier from the earlier carrier alone."
+      },
+      {
+        "id": "combined_retained_reduction",
+        "result": "PASS",
+        "scope": "The new predicate retains the whole prior EarlierReducedData first and the whole supplied SevenOlderData second. Therefore old widths and detailed10609 history remain available."
+      },
+      {
+        "id": "combined_only_one_arm_removed",
+        "result": "PASS",
+        "scope": "The existing three-way prefix disjunction is projected exactly. The first two literal arms10609/101509 survive; only the same1015018 arm is discharged through the new full33 contradiction."
+      },
+      {
+        "id": "complete_audits",
+        "result": "PASS",
+        "scope": "The audits cover both full14 upstream endpoints, the full33 exclusion, the full29 retained reduction and predicates13/8/27. Ordered applications and complete typed #check statements match the selected declarations; all four theorem axiom queries are present."
+      },
+      {
+        "id": "reuse_and_independence",
+        "result": "PASS",
+        "scope": "VR393 fifth, VR185 future and VR83 earlier-reduction authorities are reused by exact pins without executing their programs. Prior bounded scalar/index feedback and inherited SevenOlder/141180 authorship are disclosed; PI and Root authored the new subjects."
+      },
+      {
+        "id": "native_and_scope",
+        "result": "PASS",
+        "scope": "This is a source/API review, not compilation or transitive-context/provider admission. The actual exclusion is conditional on the identical supplied past/future histories and original guards; no wholeP196 conclusion is claimed."
+      }
+    ],
+    "projection_trace": {
+      "selected_W_result": "COneSecondFourteenOlderData ∧ retained fourth ports",
+      "first": "COneSecondFourteenOlderData",
+      "second": "COneOlderNongrowingData",
+      "third": "COneIncomingData",
+      "fourth": "COneFourthData",
+      "same_actual_digits": [
+        "z",
+        "w",
+        "v"
+      ],
+      "same_physical_rows": [
+        "u",
+        "s"
+      ],
+      "future_input_s": "s",
+      "future_input_width": "LS"
+    },
+    "reused_authorities": {
+      "fifth393": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c379-COne1015018-fifth-independent393-complete-handoff.json",
+        "blob": "6f95a1acc85f9fcdab116e4869828fa6a622ddd6",
+        "bytes": 13122,
+        "sha256": "52964a32bf08888d02458900db8ce0d1e671b933ed0521fbd602fe7343727eb9"
+      },
+      "future185": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c381-COneFutureSixth-R1-independent185-complete-handoff.json",
+        "blob": "0040457fa3e7da30924cf3aad9e83f01068dfed3",
+        "bytes": 11844,
+        "sha256": "c4f2ae9a2476a3c027a0064bdbf0cb58d883da57eeeaced956e265d74de7739c"
+      },
+      "earlier83": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c378-c1-earlier-reduced-independent83-complete-handoff.json",
+        "blob": "296e45d5390b1dbfc292238e551a9d73ae93fb76",
+        "bytes": 14318,
+        "sha256": "cfa7dbc5bc8bd732dfdd97611345aaa306c41589c3b60db133cf939b9212a15b"
+      }
+    },
+    "prior_status": {
+      "G1": "UNKNOWN_UNACCEPTED",
+      "M237": "UNKNOWN_UNACCEPTED"
+    },
+    "authorship_disclosure": "The reviewer supplied prior bounded scalar/index challenges and has inherited SevenOlder and141180 source authorship. The two new subjects are independently authored by proof_inventory and root. Prior completed review programs are not executed here.",
+    "blocking_findings": [],
+    "subject_corrections": [],
+    "execution_boundary": {
+      "old_review_programs": 0,
+      "author_programs": 0,
+      "accepted_proof_replays": 0,
+      "diagnostic_or_table_runs": 0,
+      "Lean_or_checker_runs": 0,
+      "opaque_reads": 0,
+      "original_endpoint_calls": 0,
+      "ref_actions": 0,
+      "whole_transitive_context_review": false,
+      "provider_or_original_admission": false,
+      "native_status": "NOT_RUN"
+    },
+    "conclusion": "The same original supplied past and future carriers imply the conditional exclusion of the1015018 arm. The complete earlier reduced carrier and both10609/101509 arms are retained. This is a source/API result; native acceptance and the independent transitive-context/provider boundary remain external."
+  },
+  "edit": {
+    "offset": 8672,
+    "before": "eq(\"api.range.\"+d.name,us.slice(d.start,d.end),d.complete_header_or_definition);",
+    "after": "eq(\"api.range.\"+d.name,us.slice(d.start,d.end).trim(),d.complete_header_or_definition);"
+  },
+  "selected_checker": {
+    "blob": "8f78328fa856657094bbd94c3f53903d27b24549",
+    "bytes": 17732,
+    "sha256": "ba284403cecacc11ff60f6e3516eecb6786ce6a79f521cf5e9aa47740be1fd9b"
+  },
+  "whole_forward_exact": true,
+  "whole_inverse_exact": true,
+  "affected_check_ids": [
+    "api.range.nongrowing_sixth",
+    "api.range.growing_sixth",
+    "api.range.two_reflected_ones",
+    "api.range.c_one_eighteen_fifth_to_sixth",
+    "api.range.actual_c_one_ten_fifteen_zero_eighteen_sixth",
+    "api.range.COneEighteenSixthData",
+    "api.range.COneActualEighteenSixthData"
+  ],
+  "remaining_failure_ids": []
+}

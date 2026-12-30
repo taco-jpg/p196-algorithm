@@ -1,0 +1,111 @@
+function check(inputs,U) {
+  const checks=[];
+  const ok=(name,condition,detail={})=>{
+    checks.push({name,pass:Boolean(condition),detail});
+    if(!condition) throw Error("C381 author check failed: "+name);
+  };
+  const auth=(name,box)=>{
+    ok(name+":bytes",U.bytes(box.raw)===box.pin.bytes);
+    ok(name+":sha256",U.sha256(box.raw)===box.pin.sha256);
+    ok(name+":git",U.git(box.raw)===box.pin.blob);
+  };
+  for(const [k,v] of Object.entries(inputs)) auth(k,v);
+  const s=inputs.source.raw,audit=inputs.audit.raw;
+  const api=JSON.parse(inputs.api.raw);
+  const parentH=JSON.parse(inputs.parentH.raw);
+  const peer=JSON.parse(inputs.parentPeer.raw);
+  const oldBox=api.whole_parent_used_API;
+  auth("literal_parent_API",oldBox);
+  const old=JSON.parse(oldBox.raw);
+  ok("parent_API_matches_parent_H",U.eq(oldBox.pin,parentH.artifacts.api));
+  ok("parent_source_matches_parent_H",U.eq(api.parent_source,parentH.artifacts.source));
+  ok("parent_audit_matches_parent_H",U.eq(api.parent_audit,parentH.artifacts.audit));
+  ok("new_complete_source",U.eq(api.complete_source,inputs.source));
+  ok("new_complete_audit",U.eq(api.complete_audit,inputs.audit));
+  ok("old_complete_source",U.eq(old.complete_source.pin,api.parent_source));
+  ok("old_complete_audit",U.eq(old.complete_audit.pin,api.parent_audit));
+  auth("old_source_body",old.complete_source);
+  auth("old_audit_body",old.complete_audit);
+  ok("parent_peer_exact",U.eq(api.existing_parent_authority,inputs.parentPeer.pin));
+  ok("parent_peer_positive",peer.all_checks_pass===true);
+  ok("parent_peer_whole_source",peer.whole_new_source_and_audit_read===true);
+  ok("parent_peer_independent_API",peer.genuine_independent_source_API_review===true);
+  ok("parent_peer_no_findings",peer.blocking_findings.length===0&&peer.subject_corrections.length===0);
+  ok("parent_native_not_rerun",api.native_executed===false);
+  for(const [name,box] of Object.entries(old.owners)) auth("old_owner:"+name,box);
+  for(const d of api.reused_owner_declarations){
+    const box=old.owners[d.owner];
+    ok("owning_span:"+d.owner+":"+d.name,box.raw.slice(d.start,d.end).trimEnd()===d.complete_header_or_definition.trimEnd());
+    ok("owning_record:"+d.owner+":"+d.name,old.declarations.some(x=>U.eq(x,d)));
+  }
+  ok("single_import",JSON.stringify(s.match(/^import .+$/gm))===JSON.stringify(["import P196.Direct196Nongrowth.COneTenFifteenZeroEighteenFifth"]));
+  ok("audit_import",audit.startsWith("import P196.Direct196Nongrowth.COneTenFifteenZeroEighteenSixth\n"));
+  ok("source_native_label",s.includes("SOURCE_ONLY_NOT_RUN."));
+  for(const option of ["set_option autoImplicit false","set_option Elab.async false"]){
+    ok("source_option:"+option,s.includes(option));
+    ok("audit_option:"+option,audit.includes(option));
+  }
+  const stripped=s.replace(/\/\*[\s\S]*?\*\//g,"").replace(/--[^\n]*/g,"");
+  ok("no_proof_escape",!/(?:\bsorry\b|\badmit\b|\baxiom\b|native_decide|unsafe|set_option\s+maxHeartbeats)/.test(stripped));
+  ok("no_new_witness_choice",!/(?:\bobtain\b|Classical\.choose|\bchoose\b|previous_columns|prefixPredecessors)/.test(stripped));
+  ok("public_theorems_exact",JSON.stringify([...s.matchAll(/^theorem (\w+)/gm)].map(m=>m[1]))===JSON.stringify(["c_one_eighteen_fifth_to_sixth","actual_c_one_ten_fifteen_zero_eighteen_sixth"]));
+  ok("private_proofs_exact",JSON.stringify([...s.matchAll(/^private theorem (\w+)/gm)].map(m=>m[1]))===JSON.stringify(["nongrowing_sixth","growing_sixth","two_reflected_ones"]));
+  ok("definitions_exact",JSON.stringify([...s.matchAll(/^def (\w+)/gm)].map(m=>m[1]))===JSON.stringify(["COneEighteenSixthData","COneActualEighteenSixthData"]));
+  for(const d of api.source_declarations){
+    ok("new_declaration_span:"+d.name,s.slice(d.start,d.end).trimEnd()===d.complete_header_or_definition);
+    ok("new_declaration_unique:"+d.name,s.split(d.complete_header_or_definition).length===2);
+  }
+  const norm=x=>x.replace(/\s+/g," ").trim();
+  const examples=[...audit.matchAll(/example\b[\s\S]*?(?=\n\s*#print|\n\s*example|$)/g)].map(m=>m[0].trim());
+  ok("four_complete_examples",examples.length===4);
+  ok("two_public_interfaces",api.interfaces.length===2);
+  const args=["t","LZ","LW","LV","LU","LS","D","E","z","w","v","u","s","data"];
+  for(let i=0;i<api.interfaces.length;i++){
+    const x=api.interfaces[i];
+    const name=x.name.split(".").pop();
+    const d=api.source_declarations.find(y=>y.name===name);
+    ok("interface_type:"+name,x.complete_public_type===d.complete_header_or_definition);
+    ok("full14:"+name,x.full_explicit_input_count===14&&U.eq(x.explicit_inputs,args));
+    ok("full_audit_example:"+name,x.audit_example===examples[i]);
+    const t=norm(d.complete_header_or_definition.replace("theorem "+name,"example"));
+    ok("audit_full_type:"+name,norm(examples[i].split(":=")[0])===t);
+    ok("ordered_application:"+name,norm(examples[i].split(":=")[1])===x.ordered_application);
+    ok("qualified_application:"+name,x.ordered_application===x.name+" "+args.join(" "));
+  }
+  const queries=audit.match(/^#print axioms .+$/gm)||[];
+  ok("exact_ordered_queries",U.eq(queries,api.interfaces.map(x=>x.axiom_query)));
+  ok("predicate_arities",U.eq(api.predicate_audits.map(x=>x.arity),[13,8]));
+  for(let i=0;i<2;i++){
+    ok("predicate_example:"+i,api.predicate_audits[i].complete_example===examples[i+2]);
+    ok("predicate_rfl:"+i,examples[i+2].endsWith(":= rfl"));
+  }
+  const guards=["carry (columnSum v LV) LV = 0","E = 1","carry (columnSum v LV) 2 = 1","wordPrefix (columnSum z LZ) 4 = [10,15,0,18]"];
+  ok("same_guard_metadata",U.eq(api.carrier_join.guards,guards));
+  const carrier=api.source_declarations.find(d=>d.name==="COneActualEighteenSixthData").complete_header_or_definition;
+  ok("whole_old_carrier_first",carrier.includes("COneActualEighteenFifthData t LZ LW LV LU LS D E z w v u s ∧"));
+  for(const guard of guards) ok("guard_literal:"+guard,carrier.includes(guard+" →")&&old.complete_source.raw.includes(guard+" →"));
+  ok("physical_u_s",carrier.includes("COneEighteenSixthData (columnSum w LW) (columnSum v LV) u s LW LV LU LS"));
+  ok("no_new_caller_assumptions",api.carrier_join.new_caller_assumptions===0&&api.carrier_join.new_predecessor_choices===0);
+  const six=api.source_declarations.find(d=>d.name==="COneEighteenSixthData").complete_header_or_definition;
+  const fields=["w 5 = 9","v 5 = 9","u 5 = 0","s 5 ≤ 1","carry s (LS - 5) = 0","carry w (LW - 6) = 1","carry v (LV - 6) = 1","s 5 = carry u (LU - 6)"];
+  ok("exact_eight_conclusion_fields",norm(six.split(":=")[1])===fields.join(" ∧ "));
+  for(const token of [
+    "refine ⟨data, ?_⟩","have earlier := data.1",
+    "have selectedZ := earlier.2.2.2.2 modeV oneE oneSecond",
+    "have zw : PhysicalStep qZ qW LZ LW := earlier.2.2.2.1",
+    "have selectedW := earlier.1.2.2.2.2 modeV oneE oneSecond",
+    "have vu : PhysicalStep qV u LV LU := ngV.2.2.1",
+    "physical_step_admissible u s LU LS adU us",
+    "have fifth := data.2 modeV oneE oneSecond frontZ",
+    "growing_sixth qZ qW LZ LW adZ zw",
+    "nongrowing_sixth qW qV LW LV adW wv",
+    "nongrowing_sixth qV u LV LU adV vu",
+    "nongrowing_sixth u s LU LS adU us",
+    "have transition := folded_carry_transition s LS 5",
+    "have index : LS - 1 - 5 = LS - 6",
+    "have fifth := actual_c_one_ten_fifteen_zero_eighteen_fifth",
+    "exact c_one_eighteen_fifth_to_sixth t LZ LW LV LU LS D E z w v u s fifth"
+  ]) ok("same_edge_or_application:"+token,s.includes(token));
+  ok("all_pass",checks.every(x=>x.pass));
+  return {schema:"R94_C381_C1_SIXTH_AUTHOR_SOURCE_API_V1",status:"AUTHOR_METADATA_PASS_SOURCE_NATIVE_NOT_RUN",author:"proof_inventory",genuine_independent_source_review:false,all_checks_pass:true,check_count:checks.length,checks,subjects:{source:inputs.source.pin,audit:inputs.audit.pin,api:inputs.api.pin},parent_authority:inputs.parentPeer.pin,scope:{public_endpoints:2,theorem_inputs:28,predicate_inputs:21,total_audit_inputs:49,new_private_proofs:3,new_caller_assumptions:0,new_predecessor_choices:0},execution:{Lean:false,native:false,prior_programs:false,accepted_proof_replay:false,new_enumeration:false},subject_corrections:[],blocking_findings:[]};
+}

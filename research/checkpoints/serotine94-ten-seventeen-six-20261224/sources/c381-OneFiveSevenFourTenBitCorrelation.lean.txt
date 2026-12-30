@@ -1,0 +1,294 @@
+import Lean
+import P196.Direct196Nongrowth.OneFiveSevenFourTenZeroFourthSelection
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Eliminate the remaining B=0 alternative on the SAME retained actual
+[1,5,7,4,10] history. The D=0 selection is reused unchanged.
+For D=1 the SAME stored v would have [5,2,1+5*C,15-10*C].
+Two justified nongrowing predecessors lead to [1,5,10+C,3+2*C],
+whose growing fourth is at least5+C. Both bit values contradict it.
+All stored witnesses, modes, clocks and independent reflected ports remain.
+No inverse table, finite orbit scan or native execution is introduced.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open CarryHistory SevenColumnProjection Direct196Overflow
+open OverflowCarryNormalization SevenColumn Agent124.FastPred
+open Actual196BSecondNongrowingRootOneGrowingRestriction
+open Direct196Nongrowth.OneFiveSevenFourTenTwoOlder
+open Direct196Nongrowth.OneFiveSevenFourTenZeroFourthSelection
+
+namespace Direct196Nongrowth.OneFiveSevenFourTenBitCorrelation
+
+private theorem one_five_ten_medium_impossible
+    (b : Nat) (hb : b ≤ 1) (s : List Nat)
+    (h : LongCompatible [1,5,10+b,3+2*b] s) : False := by
+  cases h with
+  | noOverflow hpositive hno =>
+      cases hno with
+      | cons _ha _hz hy hv _tail =>
+          simp only [SevenColumn.carry,SevenColumn.lowDigit] at hy hv
+          omega
+  | overflow _hpositive ha hv tail0 =>
+      obtain ⟨z,hz,hy⟩ := tail0.outer_carry
+      obtain ⟨_hbound,heq⟩ := overflowFirst_eq ha hz hy hv
+      rw [← heq] at tail0
+      change OverflowTail [5,10+b,3+2*b] _ 10 1 1 at tail0
+      obtain ⟨a1,z1,_s1,_hs1,ha1,hz1,hy1,hv1,tail1⟩ := oldTail[overflow_uncons] tail0
+      obtain ⟨u1,hu1,hrev1⟩ := tail1.outer_carry
+      obtain ⟨heq1,hlow1⟩ := growing_source_balance 1 4 1 a1 z1 u1
+        (by decide) (by decide) (by decide) ha1 hz1 hu1 hy1 hv1 hrev1
+      rw [hlow1,heq1] at tail1
+      obtain ⟨a2,z2,_s2,_hs2,ha2,hz2,hy2,hv2,tail2⟩ := oldTail[overflow_uncons] tail1
+      obtain ⟨u2,hu2,hrev2⟩ := tail2.outer_carry
+      have hv2' : 4+(6+b) = lowDigit a2 z1 + lowDigit (4+9*z1) z2 := by
+        omega
+      obtain ⟨heq2,hlow2⟩ := growing_source_balance 4 (6+b) z1 a2 z2 u2
+        (by omega) (by omega) hz1 ha2 hz2 hu2 hy2 hv2' hrev2
+      rw [hlow2,heq2] at tail2
+      obtain ⟨a3,z3,_s3,_hs3,_ha3,hz3,hy3,hv3,_tail3⟩ := oldTail[overflow_uncons] tail2
+      have hbound := growing_output_bounds (6+b) z2 (3+2*b) a3 z3
+        hz2 hz3 hy3 hv3
+      omega
+
+private theorem two_eleven_any_fourth_growing_impossible
+    (b V : Nat) (hb : b ≤ 1) (s : List Nat)
+    (h : OverflowTail [11,2*b,V] s 11 1 1) : False := by
+  obtain ⟨a1,z1,_s1,_hs1,ha1,hz1,_hy1,hv1,tail1⟩ := oldTail[overflow_uncons] h
+  obtain ⟨u1,hu1,hrev1⟩ := tail1.outer_carry
+  have ha18 : a1 = 18 ∧ z1 = 1 ∧ SevenColumn.carry a1 1 = 1 := by
+    simp only [SevenColumn.carry,SevenColumn.lowDigit] at *
+    have hsum := Nat.mod_add_div a1 10
+    omega
+  rw [ha18.2.2,ha18.1,ha18.2.1] at tail1
+  obtain ⟨a2,z2,_s2,_hs2,_ha2,hz2,hy2,hv2,_tail2⟩ := oldTail[overflow_uncons] tail1
+  have hbound := growing_output_bounds 9 1 (2*b) a2 z2 (by decide) hz2 hy2 hv2
+  omega
+
+private theorem two_head_ports (X A H : Nat)
+    (cell : tenAccepted[NgCell] X 0 0 2 A H) :
+    X=1 ∧ A=0 ∧ H=0 := by
+  obtain ⟨_bound,_bitA,_bitH,_low,_high,_emission⟩ := cell
+  refine ⟨?_,?_,?_⟩ <;> omega
+
+private theorem eleven_second_ports (X A H : Nat)
+    (cell : tenAccepted[NgCell] X 0 0 11 A H) :
+    X=5 ∧ A=0 ∧ H=1 := by
+  obtain ⟨_bound,_bitA,_bitH,_low,_high,_emission⟩ := cell
+  refine ⟨?_,?_,?_⟩ <;> omega
+
+private theorem binary_third_ports (X A H C : Nat) (bitC : C≤1)
+    (cell : tenAccepted[NgCell] X 0 1 (2*C) A H) :
+    X=10+C ∧ A=1 ∧ H=0 := by
+  obtain ⟨_bound,_bitA,_bitH,_low,_high,_emission⟩ := cell
+  rcases tenOlder[bit_cases] C bitC with rfl | rfl
+  all_goals
+    refine ⟨?_,?_,?_⟩ <;> omega
+
+private theorem medium_fourth_source (X A H C : Nat) (bitC : C≤1)
+    (cell : tenAccepted[NgCell] X 1 0 (7+5*C) A H) :
+    X=3+2*C := by
+  obtain ⟨_bound,_bitA,_bitH,_low,_high,_emission⟩ := cell
+  rcases tenOlder[bit_cases] C bitC with rfl | rfl <;> omega
+
+private theorem high_fourth_source (X A H C : Nat) (bitC : C≤1)
+    (cell : tenAccepted[NgCell] X 0 C (15-10*C) A H) :
+    X=7+5*C := by
+  obtain ⟨_bound,_bitA,_bitH,_low,_high,_emission⟩ := cell
+  rcases tenOlder[bit_cases] C bitC with rfl | rfl <;> omega
+
+private theorem two_eleven_medium_source
+    (q : Nat → Nat) (K C : Nat) (bitC : C≤1)
+    (ad : Admissible K q) (room : 4≤K) (mode : carry q K=0)
+    (word : wordPrefix (nextColumns q K) 4=[2,11,2*C,7+5*C]) :
+    wordPrefix q 4=[1,5,10+C,3+2*C] := by
+  obtain ⟨head,second,third,fourth⟩ :=
+    tenOlder[four_entries] (nextColumns q K) 2 11 (2*C) (7+5*C) word
+  have high0 : carry q (K-0)=0 := by simpa only [Nat.sub_zero] using mode
+  have h0 := two_head_ports _ _ _
+    (tenAccepted[ng_cell] q K 0 0 0 2 ad (by omega) mode rfl high0 head)
+  have q0 : q 0=1 := h0.1
+  have low1 : carry q 1=0 := by simpa only [Nat.reduceAdd] using h0.2.1
+  have high1 : carry q (K-1)=0 := by simpa only [Nat.reduceAdd] using h0.2.2
+  have h1 := eleven_second_ports _ _ _
+    (tenAccepted[ng_cell] q K 1 0 0 11 ad (by omega) mode low1 high1 second)
+  have q1 : q 1=5 := h1.1
+  have low2 : carry q 2=0 := by simpa only [Nat.reduceAdd] using h1.2.1
+  have high2 : carry q (K-2)=1 := by simpa only [Nat.reduceAdd] using h1.2.2
+  have h2 := binary_third_ports _ _ _ C bitC
+    (tenAccepted[ng_cell] q K 2 0 1 (2*C) ad (by omega) mode low2 high2 third)
+  have q2 : q 2=10+C := h2.1
+  have low3 : carry q 3=1 := by simpa only [Nat.reduceAdd] using h2.2.1
+  have high3 : carry q (K-3)=0 := by simpa only [Nat.reduceAdd] using h2.2.2
+  have q3 := medium_fourth_source _ _ _ C bitC
+    (tenAccepted[ng_cell] q K 3 1 0 (7+5*C) ad (by omega) mode low3 high3 fourth)
+  rw [Actual196FourteenSourceEighteenZeroReturn.prefix_four,q0,q1,q2,q3]
+
+private theorem five_two_high_fourth_source
+    (q : Nat → Nat) (K C : Nat) (bitC : C≤1)
+    (ad : Admissible K q) (room : 4≤K) (mode : carry q K=0)
+    (word : wordPrefix (nextColumns q K) 4=[5,2,1+5*C,15-10*C]) :
+    wordPrefix q 4=[2,11,2*C,7+5*C] := by
+  obtain ⟨head,second,third,fourth⟩ :=
+    tenOlder[four_entries] (nextColumns q K) 5 2 (1+5*C) (15-10*C) word
+  have high0 : carry q (K-0)=0 := by simpa only [Nat.sub_zero] using mode
+  have h0 := tenAccepted[ng_five_head] _ _ _
+    (tenAccepted[ng_cell] q K 0 0 0 5 ad (by omega) mode rfl high0 head)
+  have q0 : q 0=2 := h0.1
+  have low1 : carry q 1=0 := by simpa only [Nat.reduceAdd] using h0.2.1
+  have high1 : carry q (K-1)=1 := by simpa only [Nat.reduceAdd] using h0.2.2
+  have h1 := tenOlder[ng_small_second] _ _ _
+    (tenAccepted[ng_cell] q K 1 0 1 2 ad (by omega) mode low1 high1 second)
+  have q1 : q 1=11 := h1.1
+  have low2 : carry q 2=1 := by simpa only [Nat.reduceAdd] using h1.2.1
+  have high2 : carry q (K-2)=0 := by simpa only [Nat.reduceAdd] using h1.2.2
+  have h2 := tenOlder[ng_small_third] _ _ _ C bitC
+    (tenAccepted[ng_cell] q K 2 1 0 (1+5*C) ad (by omega) mode low2 high2 third)
+  have q2 : q 2=2*C := h2.1
+  have low3 : carry q 3=0 := by simpa only [Nat.reduceAdd] using h2.2.1
+  have high3 : carry q (K-3)=C := by simpa only [Nat.reduceAdd] using h2.2.2
+  have q3 := high_fourth_source _ _ _ C bitC
+    (tenAccepted[ng_cell] q K 3 0 C (15-10*C) ad (by omega) mode low3 high3 fourth)
+  rw [Actual196FourteenSourceEighteenZeroReturn.prefix_four,q0,q1,q2,q3]
+
+private theorem actual_two_eleven_medium_impossible
+    (C t L : Nat) (d : Nat → Nat) (bitC : C≤1) (room : 5≤L)
+    (can : Canonical (orbit 196 t) d L)
+    (word : wordPrefix (columnSum d L) 4=[2,11,2*C,7+5*C]) : False := by
+  have clock := tenOlder[canonical_width_clock] t L d can
+  have positive : 0<t := by omega
+  obtain ⟨e,K,canE,adE,_roomE,width,join⟩ :=
+    tenAccepted[actual_predecessor] t L d positive can room
+  let q := columnSum e K
+  have upperWidth : nextWidth q K≤K+1 := by
+    unfold nextWidth
+    split <;> omega
+  have widthQ : nextWidth q K=L := width
+  have fourK : 4≤K := by omega
+  have output : wordPrefix (nextColumns q K) 4=[2,11,2*C,7+5*C] :=
+    (Actual196FourteenSourceEighteenZeroReturn.image_four q K L d (by omega) join).trans word
+  have mode := oldTail[four_forward_nongrowing] 2 11 (2*C) (7+5*C)
+    (by decide) (by decide)
+    (two_eleven_any_fourth_growing_impossible C (7+5*C) bitC)
+    q K adE fourK output
+  have sameWidth : K=L := by
+    simpa only [nextWidth,if_pos mode] using widthQ
+  have sourceWord := two_eleven_medium_source q K C bitC adE fourK mode output
+  have clockE := tenOlder[canonical_width_clock] (t-1) K e canE
+  exact oldTail[actual_four_impossible] [1,5,10+C,3+2*C]
+    (one_five_ten_medium_impossible C bitC)
+    (t-1) K e (by omega) (by omega) canE sourceWord
+
+theorem actual_five_two_high_fourth_impossible
+    (C t L : Nat) (d : Nat → Nat) (bitC : C≤1) (room : 6≤L)
+    (can : Canonical (orbit 196 t) d L)
+    (word : wordPrefix (columnSum d L) 4=[5,2,1+5*C,15-10*C]) : False := by
+  have clock := tenOlder[canonical_width_clock] t L d can
+  have positive : 0<t := by omega
+  obtain ⟨e,K,canE,adE,_roomE,width,join⟩ :=
+    tenAccepted[actual_predecessor] t L d positive can (by omega)
+  let q := columnSum e K
+  have upperWidth : nextWidth q K≤K+1 := by
+    unfold nextWidth
+    split <;> omega
+  have widthQ : nextWidth q K=L := width
+  have fiveK : 5≤K := by omega
+  have output : wordPrefix (nextColumns q K) 4=[5,2,1+5*C,15-10*C] :=
+    (Actual196FourteenSourceEighteenZeroReturn.image_four q K L d (by omega) join).trans word
+  have mode := oldTail[four_forward_nongrowing] 5 2 (1+5*C) (15-10*C)
+    (by decide) (by decide)
+    (oldTail[five_two_growing_impossible] (1+5*C) (15-10*C))
+    q K adE (by omega) output
+  have sourceWord := five_two_high_fourth_source q K C bitC adE (by omega) mode output
+  exact actual_two_eleven_medium_impossible C (t-1) K e bitC fiveK canE sourceWord
+
+private theorem actual_bit_correlation
+    (t L B C D V : Nat) (d : Nat → Nat) (room : 7≤L)
+    (can : Canonical (orbit 196 t) d L)
+    (data : TenSelectedFifthIncomingData (columnSum d L) L B C D V)
+    (zeroBits : D=0 → B=1 ∧ C=1) : B=1 ∧ C+D=1 := by
+  obtain ⟨ad,_five,bitB,bitC,bitD,_output,_choice,profile⟩ := data
+  obtain ⟨_mode,word,_lower,_upper,fourth,fifth⟩ := profile
+  have head := congrArg (fun xs : List Nat => xs.getD 0 0) word
+  have second := congrArg (fun xs : List Nat => xs.getD 1 0) word
+  have third := congrArg (fun xs : List Nat => xs.getD 2 0) word
+  change columnSum d L 0=5 at head
+  change columnSum d L 1=2+4*B at second
+  change columnSum d L 2=1+10*B+5*C at third
+  have oneB : B=1 := by
+    by_cases zeroB : B=0
+    · rcases tenOlder[bit_cases] D bitD with zeroD | oneD
+      · have selected := zeroBits zeroD
+        omega
+      · have fourthValue : columnSum d L 3=15-10*C := by
+          rcases fourth with zero | one
+          · omega
+          · rcases tenOlder[bit_cases] C bitC with rfl | rfl <;> omega
+        have smallWord : wordPrefix (columnSum d L) 4=[5,2,1+5*C,15-10*C] := by
+          simp only [Actual196FourteenSourceEighteenZeroReturn.prefix_four,
+            head,second,third,fourthValue,zeroB,Nat.mul_zero,Nat.add_zero]
+        exact False.elim (actual_five_two_high_fourth_impossible
+          C t L d bitC (by omega) can smallWord)
+    · omega
+  have complementary : C+D=1 := by
+    rcases tenOlder[bit_cases] D bitD with zeroD | oneD
+    · have selected := zeroBits zeroD
+      omega
+    · have bound := ad.2.2.1 4 (by omega)
+      rcases fifth with nine | eighteen
+      · omega
+      · have value := (eighteen.2.2.2 oneD).1
+        omega
+  exact ⟨oneB,complementary⟩
+
+def ActualOneFiveSevenFourTenBitData
+    (k W : Nat) (d : Nat → Nat) : Prop :=
+  ActualOneFiveSevenFourTenZeroFourthData k W d ∧
+  ActualOneFiveSevenFourTenTwoOlderData k W d ∧
+  Canonical (orbit 196 k) d W ∧ 5≤W ∧
+  wordPrefix (columnSum d W) 4=[1,5,7,4] ∧ columnSum d W 4=10 ∧
+  8≤W ∧ 2≤k ∧
+  ∃ (u : Nat → Nat) (L : Nat) (v : Nat → Nat) (K B C D E H : Nat),
+    Canonical (orbit 196 (k-1)) u L ∧
+    Admissible L (columnSum u L) ∧ L+1=W ∧ 7≤L ∧
+    nextWidth (columnSum u L) L=W ∧
+    (∀ i, i<W → nextColumns (columnSum u L) L i=columnSum d W i) ∧
+    carry (columnSum u L) L=1 ∧
+    OneFiveSevenFourTenGrowingProfile (columnSum u L) L B C D E H ∧
+    Canonical (orbit 196 (k-1-1)) v K ∧
+    Admissible K (columnSum v K) ∧ K=L ∧ 7≤K ∧
+    nextWidth (columnSum v K) K=L ∧
+    (∀ i, i<L → nextColumns (columnSum v K) K i=columnSum u L i) ∧
+    TenSelectedFifthIncomingData (columnSum v K) K B C D (columnSum u L 4) ∧
+    (columnSum u L 4=9 → B=1) ∧
+    (D=0 → B=1 ∧ C=1) ∧
+    (B=1 ∧ C+D=1)
+
+
+theorem one_five_seven_four_ten_bit_correlation
+    (k W : Nat) (d : Nat → Nat)
+    (data : ActualOneFiveSevenFourTenZeroFourthData k W d) :
+    ActualOneFiveSevenFourTenBitData k W d := by
+  have whole := data
+  obtain ⟨oldParent,can,room,word,fifth,eightW,age,
+    u,L,v,K,B,C,D,E,H,canU,adU,growWidth,sevenL,widthU,joinU,growing,profileU,
+    canV,adV,sameWidth,sevenK,widthV,joinV,dataV,selectedBit,zeroBits⟩ := data
+  have bits := actual_bit_correlation
+    (k-1-1) K B C D (columnSum u L 4) v sevenK canV dataV zeroBits
+  exact ⟨whole,oldParent,can,room,word,fifth,eightW,age,
+    u,L,v,K,B,C,D,E,H,canU,adU,growWidth,sevenL,widthU,joinU,growing,profileU,
+    canV,adV,sameWidth,sevenK,widthV,joinV,dataV,selectedBit,zeroBits,bits⟩
+
+theorem actual_one_five_seven_four_ten_bit_correlation
+    (k W : Nat) (d : Nat → Nat) (room : 5≤W)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 4=[1,5,7,4])
+    (fifth : columnSum d W 4=10) :
+    ActualOneFiveSevenFourTenBitData k W d := by
+  exact one_five_seven_four_ten_bit_correlation k W d
+    (actual_one_five_seven_four_ten_zero_fourth_selection k W d room can word fifth)
+
+end Direct196Nongrowth.OneFiveSevenFourTenBitCorrelation
