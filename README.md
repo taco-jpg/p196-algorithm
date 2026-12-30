@@ -1,9 +1,11 @@
-# Physical reorganization checkpoint 22
+# Physical reorganization checkpoint 23
 
-Work continues. This recoverable checkpoint is not final main publication or current native acceptance. P196 remains unresolved.
+Work continues. This checkpoint preserves completed physical migration work and actual execution evidence; it is not final publication or native acceptance. P196 remains unresolved.
 
-The published validation snapshot b283d2db20630113f53ca5f8ceff7d8212218480 has 68,450 physical files, 7,492 active Lean modules, 685 registry groups and 13,362 endpoints. All 1,623 files from checkpoint21 remain preserved, with its five root documents copied under previous/checkpoint-21.
+The accepted concurrent intake adds 1,959 subject-routed files to the 68,450-file validation snapshot, with every original row, opaque alias and predecessor accounted for. Commit a43c12f6116b9fa6dac591c49fd08f6891882add has independent actual-tree review and genuine Root physical adoption. Its resulting 70,409-file count is derived; the final complete inventory remains required.
 
-STATE.json identifies exact completed work, remaining execution, ownership and consumed original endpoints. The complete current recovery preserves394 original members through381 acknowledged gzip carriers. The bounded ownership query found five omitted infrastructure owners; their exact preservation repair passed Root and independent SOURCE review. Eighteen current tests and actual integration remain to run. Existing canonical gates, original227 approvals and native requirements remain unchanged.
+The fresh full verifier is actually running at run52808440909/job163463671890 against sealed source b283d2db20630113f53ca5f8ceff7d8212218480. Its required 7,492 compilations, 7,492 official same-object kernel replays and five fresh literal audits have not yet been accepted. All29 original source-seal carriers, whole binding, exact reproduction and activation custody are retained here.
 
-The early FULL seal is read-only preparation. A genuine fresh native run and exact later-candidate congruence remain required. Do not reacquire consumed original ZIP or LOG endpoints. Continue to the user's full main-publication acceptance criteria.
+The exact five-owner integration reached the isolated verification copy and failed at25-isolated-baseline. Its original log is preserved; artifact18266275085 has not yet been requested. Recover and authenticate the original successful integration outputs and exact failure evidence before issuing DATA adoption. Retain both canonical gates and repair baseline object availability. Do not rerun the successful producer merely because its later wrapper failed.
+
+STATE.json identifies current ownership, exact remaining actual gates and the fixed next intake. CUSTODY.json records consumed original endpoints and complete evidence identities. All2,088 checkpoint22 files remain preserved, with its five replaced root documents copied under previous/checkpoint-22. Continue to normal main publication, independent final review and fresh inspection of the physical main tree.
