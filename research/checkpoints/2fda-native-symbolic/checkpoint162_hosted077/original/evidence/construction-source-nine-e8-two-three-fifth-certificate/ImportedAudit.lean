@@ -1,0 +1,3 @@
+import P196.Actual196SourceNineE8TwoThreeFifthCertificate
+#check @Actual196SourceNineE8TwoThreeFifthCertificate.e8_two_three_high_fifth_certificate
+#print axioms Actual196SourceNineE8TwoThreeFifthCertificate.e8_two_three_high_fifth_certificate
