@@ -47,6 +47,8 @@ jobs:
           PYTHONPATH=tools python3 -B "$RUNNER_TEMP/calculation-subject-layout.py"
           python3 -B calculation/nondecimal/neutral-band/base20/base20_replay.py --selftest \
             --certificate calculation/nondecimal/neutral-band/base20/cert20.json --orbit-steps 400
+          timeout 180 python3 -B calculation/nondecimal/neutral-band/base20/base20_search.py \
+            --reconstruct --output "$RUNNER_TEMP/base20-reconstructed-certificate.json"
           python3 -B calculation/bands/neutral-nine/all-length-centre-renewal/reproduce.py
           python3 -B calculation/bands/neutral-nine/all-length-centre-renewal/independent_check.py
           for base in 50 146 1286; do
@@ -114,11 +116,11 @@ jobs:
                   if not re.fullmatch(r'[0-9a-f]{40}', commit):
                       raise ValueError(f'Invalid pinned source commit in {path}')
                   commits.add(commit)
-          for commit in sorted(commits):
-              probe = subprocess.run(['git', 'cat-file', '-e', commit + '^{commit}'],
-                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-              if probe.returncode:
-                  subprocess.run(['git', 'fetch', '--no-tags', '--depth=1', 'origin', commit], check=True)
+          needed = [commit for commit in sorted(commits) if subprocess.run(
+              ['git', 'cat-file', '-e', commit + '^{commit}'], stdout=subprocess.DEVNULL,
+              stderr=subprocess.DEVNULL).returncode]
+          if needed:
+              subprocess.run(['git', 'fetch', '--no-tags', '--depth=1', 'origin', *needed], check=True)
           PY
       - name: Test maintenance tooling and regenerate the canonical indexes
         timeout-minutes: 40

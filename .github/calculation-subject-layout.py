@@ -118,6 +118,11 @@ for old in all_paths:
         token = "Path(__file__).resolve().parents[2]"
         assert after.count(token) == 1, cur
         after = after.replace(token, "Path(__file__).resolve().parents[4]")
+    if old in moves and path.name == "base20_search.py":
+        wrapper = 'ROOT / "calculation/neutral_band/structure/bauto.cpp"'
+        source = 'ROOT / "calculation/decimal_frontier/lattice_formats/code/bauto_orig.cpp"'
+        assert after.count(wrapper) == 1, cur
+        after = after.replace(wrapper, source)
     if old in moves and path.name == "reproduce.sh":
         token = '$(dirname "$0")/../../..'
         assert after.count(token) == 1, cur
