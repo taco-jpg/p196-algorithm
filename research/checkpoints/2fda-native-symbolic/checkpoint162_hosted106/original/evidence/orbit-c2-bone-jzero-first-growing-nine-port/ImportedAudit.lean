@@ -1,0 +1,3 @@
+import P196.Actual196C2BOneJZeroFirstGrowingNinePort
+#check @Actual196C2BOneJZeroFirstGrowingNinePort.first_growing_sixteen_nine_reverse_seven_one
+#print axioms Actual196C2BOneJZeroFirstGrowingNinePort.first_growing_sixteen_nine_reverse_seven_one
