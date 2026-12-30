@@ -15,6 +15,7 @@ jobs:
     env:
       PYTHONDONTWRITEBYTECODE: "1"
       DOCUMENT_PACKET: "64326f98ad5247425949b7ee4689cfd7685861f5"
+      EXPANDED_RUNTIME_PACKET: "16e8c7205d9551af77e90c41fbf0f71aac7bff43"
       RUNTIME_PACKET: "f4d0516994c832b3a48c81a0a3cb6a5232fdd6ad"
     steps:
       - uses: actions/checkout@v4
@@ -33,6 +34,7 @@ jobs:
             git cherry-pick --no-commit "$DOCUMENT_PACKET"
           fi
           git cherry-pick --no-commit "$RUNTIME_PACKET"
+          git cherry-pick --no-commit "$EXPANDED_RUNTIME_PACKET"
           mkdir -p "$RUNNER_TEMP/p196-document-organization"
       - name: Physically relocate sources and verify the reproduction paths
         timeout-minutes: 20
@@ -57,21 +59,28 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B - <<'PY'
+          import ast
+          import hashlib
           import json
-          import runpy
           from pathlib import Path
 
-          driver = runpy.run_path(".github/scripts/publish-2fda-checkpoint162.py")
-          directory = Path(driver["PREFIX"])
+          directory = Path("research/checkpoints/2fda-native-symbolic/checkpoint162_continuation")
+          filename = ".github/scripts/publish-2fda-checkpoint162.py"
+          parsed = ast.parse(Path(filename).read_text(), filename)
+          names = {"pin", "read_runtime_aliases", "pin_frozen_input"}
+          functions = [node for node in parsed.body if isinstance(node, ast.FunctionDef) and node.name in names]
+          assert len(functions) == len(names)
+          driver = {"Path": Path, "hashlib": hashlib, "json": json, "PREFIX": directory.as_posix()}
+          exec(compile(ast.Module(body=functions, type_ignores=[]), filename, "exec"), driver)
           original = json.loads((directory / "MANIFEST.json").read_text())["files"]
           aliases = driver["read_runtime_aliases"](directory)
-          assert len(aliases) == 75
+          assert len(aliases) == 300
           for relative in aliases:
               path = directory / relative
               assert not path.exists(), str(path)
               expected = original[relative]
               assert driver["pin_frozen_input"](directory, relative, expected, aliases) == expected, relative
-          print("All 75 removed paths resolve to their exact original publisher byte, SHA-256 and Git blob pins.")
+          print("All 300 removed paths resolve to their exact original publisher byte, SHA-256 and Git blob pins.")
           PY
       - name: Fetch exact pinned checkpoint inputs
         run: |
