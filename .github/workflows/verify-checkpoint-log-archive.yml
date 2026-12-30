@@ -1,0 +1,120 @@
+name: Verify additional exact checkpoint custody
+on:
+  push:
+    branches: [cleanup-verify/report-relocation]
+permissions:
+  contents: write
+concurrency:
+  group: checkpoint-log-archive-verification
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: .github
+      - name: Consolidate exact checkpoint aliases in current main
+        run: |
+          set -euo pipefail
+          cp .github/scripts/consolidate-uncovered-checkpoint-logs.py "$RUNNER_TEMP/consolidate-uncovered-checkpoint-logs.py"
+          cp .github/scripts/remaining-exact-archives.json "$RUNNER_TEMP/remaining-exact-archives.json"
+          cp .github/scripts/compare-cleanup-tooling.py "$RUNNER_TEMP/compare-cleanup-tooling.py"
+          git fetch --no-tags --unshallow --filter=blob:none origin refs/heads/main
+          base=$(git rev-parse FETCH_HEAD)
+          git checkout --detach "$base"
+          git sparse-checkout disable
+          python3 -B "$RUNNER_TEMP/compare-cleanup-tooling.py" "$RUNNER_TEMP/tooling-before.json"
+          git fetch --no-tags --depth=1 --filter=blob:none origin 'refs/tags/p196-cp434-exact-retained-snapshot-20261230T023300Z:refs/tags/p196-cp434-exact-retained-snapshot-20261230T023300Z'
+          python3 -B "$RUNNER_TEMP/consolidate-uncovered-checkpoint-logs.py"
+          manifest=research/checkpoints/2fda-native-symbolic/frozen-duplicate-custody-batch3-manifest.json
+          python3 -B tools/git_evidence_reuse.py --repo . verify "$manifest"
+          python3 -B tools/git_evidence_reuse.py --repo . restore "$manifest" "$RUNNER_TEMP/restored-checkpoint-aliases"
+          git diff --cached --check
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Extend exact frozen-duplicate custody to additional historical paths'
+          echo "BASE=$base" >> "$GITHUB_ENV"
+          python3 - <<'PY'
+          import json, re, subprocess
+          from pathlib import Path
+          commits = {'9465c9f7bb63a5179c392737f5e1a66fe82ad4cb',
+                     'c6902ac6c366ce018e68a810f58b400dda07145a',
+                     '4d4dd7f7a6b7310187c28fd19a79ecd81b584b27',
+                     'ac6c154bdc8d5c9a4dafc08ffba9e34579f28476',
+                     '39e7ef50f24e0034472ea72c41fae81991c9eba7',
+                     '3f9c7b11fd03445bef34094afc33fdd6512778e1',
+                     '8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7',
+                     '9ff57c54751da220f1d2b1bac9e7774ccca7d0e6',
+                     'c479ac69d22ef7313c70b64769ce94ab1021c59f',
+                     'e879d8e8ca113534f8f0ad56649d1719d42c3b74',
+                     'ea713112f7766907e748751b1c599da42edd0c15',
+                     'f53d96cfc8711d27bf2c3088667bcd0af26a66ed'}
+          for path in Path('.').rglob('source_manifest.json'):
+              manifest = json.loads(path.read_text())
+              source = manifest.get('verified_source_commit') or manifest.get('source_commit')
+              if source is not None:
+                  assert isinstance(source, str) and re.fullmatch(r'[0-9a-f]{40}', source), path
+                  commits.add(source)
+          missing = [source for source in sorted(commits)
+                     if subprocess.run(['git','cat-file','-e',source+'^{commit}'], capture_output=True).returncode]
+          if missing:
+              subprocess.run(['git','fetch','--no-tags','--filter=blob:none','origin',*missing], check=True)
+          PY
+      - name: Check tooling and regenerate indexes
+        run: |
+          set -euo pipefail
+          python3 -B "$RUNNER_TEMP/compare-cleanup-tooling.py" "$RUNNER_TEMP/tooling-after.json" "$RUNNER_TEMP/tooling-before.json"
+          python3 -B tools/research_catalog.py --write
+          python3 -B tools/check_references.py --write
+          python3 -B tools/audit_checkpoints.py --write --check
+          python3 -B tools/research_catalog.py --write
+          python3 - <<'PY'
+          import subprocess, sys
+          sys.path.insert(0, 'tools')
+          import research_catalog
+          allowed = set(research_catalog.OUTPUTS) | set(research_catalog.OBSOLETE_OUTPUTS) | {
+              'docs/audit/reference_audit.json', 'docs/audit/external_links.tsv',
+              'docs/audit/checkpoint_inventory.tsv', 'docs/audit/checkpoint_audit.json',
+              'docs/audit/frozen_source_map.tsv'}
+          def paths(*args):
+              return set(subprocess.check_output(['git',*args]).decode().split('\0'))-{''}
+          names = paths('diff','--name-only','-z') | paths('ls-files','--others','--exclude-standard','-z')
+          assert names <= allowed, sorted(names-allowed)
+          if names:
+              subprocess.run(['git','add','-A','--',*sorted(names)], check=True)
+          PY
+      - name: Verify the regenerated checkout
+        run: |
+          set -euo pipefail
+          python3 -B tools/check_references.py --check
+          python3 -B tools/audit_checkpoints.py --check
+          python3 -B tools/audit_preservation.py --check
+          python3 -B tools/research_catalog.py --check
+          python3 -B tools/check_documentation_language.py --check
+      - name: Publish only the checked tree if main has not advanced
+        run: |
+          set -euo pipefail
+          live=$(git ls-remote origin refs/heads/main | cut -f1)
+          test -n "$live"
+          if [ "$live" != "$BASE" ]; then
+            git fetch --no-tags --depth=1 --filter=blob:none origin "$live"
+            test "$(git rev-parse "$BASE^{tree}")" = "$(git rev-parse "$live^{tree}")"
+          fi
+          git diff --quiet
+          test -z "$(git ls-files --others --exclude-standard)"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Regenerate checked research indexes after log consolidation'
+          publish=$(git rev-parse HEAD)
+          if [ "$live" != "$BASE" ]; then
+            publish=$(git commit-tree HEAD^{tree} -p "$live" -p "$publish" -m 'Publish the exact checked cleanup tree after history-only main updates')
+          fi
+          git push origin "$publish:refs/heads/main"
+          printf 'Published %s\n' "$publish"
+          verification_ref=refs/heads/cleanup-verify/report-relocation
+          if [ "$(git ls-remote origin "$verification_ref" | cut -f1)" = "$GITHUB_SHA" ]; then
+            git push --force-with-lease="$verification_ref:$GITHUB_SHA" origin ":$verification_ref"
+          fi

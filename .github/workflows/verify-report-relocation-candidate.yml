@@ -23,10 +23,12 @@ jobs:
           set -euo pipefail
           base64 -d .github/scripts/subject-computation-log-cleanup.patch.gz.b64 | gzip -d > "$RUNNER_TEMP/cleanup.patch"
           cp .github/scripts/merge-cleanup-preservation.py "$RUNNER_TEMP/merge-cleanup-preservation.py"
-          git fetch --no-tags --depth=1 --filter=blob:none origin refs/heads/main
+          cp .github/scripts/compare-cleanup-tooling.py "$RUNNER_TEMP/compare-cleanup-tooling.py"
+          git fetch --no-tags --unshallow --filter=blob:none origin refs/heads/main
           base=$(git rev-parse FETCH_HEAD)
           git checkout --detach "$base"
           git sparse-checkout disable
+          python3 -B "$RUNNER_TEMP/compare-cleanup-tooling.py" "$RUNNER_TEMP/tooling-before.json"
           if ! git apply --index --3way --exclude=sprint/README.md '--exclude=research/checkpoints/2fda-native-symbolic/**' --exclude=tools/audit_checkpoints.py "$RUNNER_TEMP/cleanup.patch"; then
             python3 -B "$RUNNER_TEMP/merge-cleanup-preservation.py"
           fi
@@ -103,7 +105,7 @@ jobs:
           missing = [source for source in sorted(commits)
                      if subprocess.run(['git','cat-file','-e',source+'^{commit}'], capture_output=True).returncode]
           if missing:
-              subprocess.run(['git','fetch','--no-tags','--depth=1','--filter=blob:none','origin',*missing], check=True)
+              subprocess.run(['git','fetch','--no-tags','--filter=blob:none','origin',*missing], check=True)
           PY
       - name: Replay the relocated base-20 certificate
         run: |
@@ -139,7 +141,7 @@ jobs:
       - name: Check tooling and regenerate indexes
         run: |
           set -euo pipefail
-          python3 -B -m unittest discover -s tools -p 'test_*.py'
+          python3 -B "$RUNNER_TEMP/compare-cleanup-tooling.py" "$RUNNER_TEMP/tooling-after.json" "$RUNNER_TEMP/tooling-before.json"
           python3 -B tools/research_catalog.py --write
           python3 -B tools/check_references.py --write
           python3 -B tools/audit_checkpoints.py --write --check

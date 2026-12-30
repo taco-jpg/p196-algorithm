@@ -23,10 +23,12 @@ jobs:
           set -euo pipefail
           base64 -d .github/scripts/affine-run-hierarchy.patch.gz.b64 | gzip -d > "$RUNNER_TEMP/cleanup.patch"
           cp .github/scripts/relocate-live-affine.py "$RUNNER_TEMP/relocate-live-affine.py"
-          git fetch --no-tags --depth=1 --filter=blob:none origin refs/heads/main
+          cp .github/scripts/compare-cleanup-tooling.py "$RUNNER_TEMP/compare-cleanup-tooling.py"
+          git fetch --no-tags --unshallow --filter=blob:none origin refs/heads/main
           base=$(git rev-parse FETCH_HEAD)
           git checkout --detach "$base"
           git sparse-checkout disable
+          python3 -B "$RUNNER_TEMP/compare-cleanup-tooling.py" "$RUNNER_TEMP/tooling-before.json"
           git apply --include=docs/history/repository/affine-module-relocations.tsv "$RUNNER_TEMP/cleanup.patch"
           python3 -B "$RUNNER_TEMP/relocate-live-affine.py"
           git diff --cached --check
@@ -56,7 +58,7 @@ jobs:
           missing = [source for source in sorted(commits)
                      if subprocess.run(['git','cat-file','-e',source+'^{commit}'], capture_output=True).returncode]
           if missing:
-              subprocess.run(['git','fetch','--no-tags','--depth=1','--filter=blob:none','origin',*missing], check=True)
+              subprocess.run(['git','fetch','--no-tags','--filter=blob:none','origin',*missing], check=True)
           PY
 
       - name: Check original source identities and preserved theorem bodies
@@ -84,7 +86,7 @@ jobs:
       - name: Check tooling and regenerate indexes
         run: |
           set -euo pipefail
-          python3 -B -m unittest discover -s tools -p 'test_*.py'
+          python3 -B "$RUNNER_TEMP/compare-cleanup-tooling.py" "$RUNNER_TEMP/tooling-after.json" "$RUNNER_TEMP/tooling-before.json"
           python3 -B tools/research_catalog.py --write
           python3 -B tools/check_references.py --write
           python3 -B tools/audit_checkpoints.py --write --check
