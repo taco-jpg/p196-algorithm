@@ -54,13 +54,17 @@ def target_for(path):
         common = posixpath.commonpath(directories)
         if common in current and common != "lean/P196":
             return common, False
-    if path.endswith(".lean") and path + ".txt" in current:
-        old_identity = previous.get(path, previous.get(path + ".txt"))
-        if old_identity and current[path + ".txt"][2] == old_identity[2]:
+    if path.endswith(".lean") and path + ".txt" in current and path in previous:
+        if current[path + ".txt"][2] == previous[path][2]:
             return path + ".txt", False
     if path in previous:
         view = "tree" if previous[path][1] == "tree" else "blob"
         return f"https://github.com/taco-jpg/p196-algorithm/{view}/{before_moves}/{path}", True
+    if path == "research/checkpoints/4363-w20-t240/T240Spec.lean":
+        revision = "a351479a348b329da35aec31b55f87ca101a9594"
+        actual = git("rev-parse", revision + ":" + path, text=True).strip()
+        assert actual == "de7351243e4138128234e625253cd72c0a45e6e8", path
+        return f"https://github.com/taco-jpg/p196-algorithm/blob/{revision}/{path}", True
     raise ValueError("No proven route for " + path)
 
 by_doc = defaultdict(dict)
