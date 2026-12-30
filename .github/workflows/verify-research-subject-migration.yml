@@ -28,7 +28,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$BASE"
+          live="$(git ls-remote origin refs/heads/main | cut -f1)"
+          git fetch --no-tags --depth=1 origin "$live"
+          test "$(git rev-parse "$live^{tree}")" = "$(git rev-parse "$BASE^{tree}")"
           git merge-base --is-ancestor "$CANDIDATE" HEAD
           test "$(git rev-parse "$CANDIDATE^")" = "$BASE"
           work="$RUNNER_TEMP/research-migration-moves"
@@ -134,20 +136,23 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$BASE"
+          live="$(git ls-remote origin refs/heads/main | cut -f1)"
+          git fetch --no-tags --depth=1 origin "$live"
+          test "$(git rev-parse "$live^{tree}")" = "$(git rev-parse "$BASE^{tree}")"
           out="$RUNNER_TEMP/research-migration-verified"
-          git switch --detach "$BASE"
+          git switch --detach "$live"
           git apply --index --binary --whitespace=nowarn "$out/change.patch"
           test "$(cat "$out/tree")" = "$CHECKED_TREE"
           test "$(git write-tree)" = "$CHECKED_TREE"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          published="$(git commit-tree "$CHECKED_TREE" -p "$BASE" -p "$GITHUB_SHA" -m 'Organize reports by mathematical subject and consolidate exact snapshots' -m "Exact verification run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")"
+          published="$(git commit-tree "$CHECKED_TREE" -p "$live" -p "$GITHUB_SHA" -m 'Organize reports by mathematical subject and consolidate exact snapshots' -m "Exact verification run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")"
           git push origin "$published:refs/heads/main"
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$published"
           git merge-base --is-ancestor "$GITHUB_SHA" "$published"
           git push --force-with-lease="$STAGING_REF:$GITHUB_SHA" origin ":$STAGING_REF"
           printf 'Published %s\n' "$published"
+
 
 
 
