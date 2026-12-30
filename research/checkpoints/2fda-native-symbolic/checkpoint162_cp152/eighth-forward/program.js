@@ -1,1 +1,0 @@
-function forwardEight(s,e){let x=0;const lo=[];for(const a of s){lo.push((a+x)%10);x=Math.floor((a+x)/10);}let y=e;const hi=Array(s.length);for(let i=s.length-1;i>=0;i--){hi[i]=(s[i]+y)%10;y=Math.floor((s[i]+y)/10);}return {mode:y,word:lo.map((v,i)=>v+(y===0?hi[i]:(i===0?1:hi[i-1])))};}
