@@ -74,7 +74,14 @@ def update(path, source):
     data = source.encode()
     if path.read_bytes() == data:
         return
+    current = path.as_posix()
     origin = next((old for old, dest in destinations.items() if path == dest), path).as_posix()
+    if origin == current:
+        former = [row["original_prefix"] + current[len(row["current_prefix"]):]
+                  for row in receipt["path_mappings"] if current.startswith(row["current_prefix"])]
+        if former:
+            assert len(former) == 1, current
+            origin = former[0]
     if origin in original:
         row = original[origin]
         if blob(data) == row["git_blob_sha1"]:
@@ -135,6 +142,13 @@ for path in sorted(scan):
     if path in aliases.values():
         assert updated == source, f"Canonical alias payload changed: {path}"
     update(path, updated)
+
+legacy = Path("docs/history/research/legacy-results.md")
+legacy_source = legacy.read_text()
+old_link = "../../../sprint/agent-02/REPORT.md"
+new_link = "../../../research/prefixes/forward-invariant-census/README.md"
+assert legacy_source.count(old_link) == 1
+update(legacy, legacy_source.replace(old_link, new_link))
 
 manifest = {
     "archive_commit": base,
