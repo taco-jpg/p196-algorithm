@@ -66,7 +66,7 @@ Here `leftWord = B ++ U^a ++ leftPadding` and `rightWord = rightPadding ++ V^k`.
 
 ## Coverage and six-copy agreement
 
-`seamTable` is the authoritative 38-pair table. Its target-index list equals `(List.range 76).filter (fun t => t%4==1 || t%4==2)`. `first_cases_table` binds it to the actual predecessor cases used by the filter theorem. The machine-readable copy is [seam_residues.json](../calculation/n76_assembly_mod11/seam_residues.json).
+`seamTable` is the authoritative 38-pair table. Its target-index list equals `(List.range 76).filter (fun t => t%4==1 || t%4==2)`. `first_cases_table` binds it to the actual predecessor cases used by the filter theorem. The machine-readable copy is [seam_residues.json](../../../calculation/n76_assembly_mod11/seam_residues.json).
 
 The full proposed assembly has456 phases: six copies of the local76-phase seam. `copy_0_checked` through `copy_5_checked` validate `CaseValid` against the actual absolute-phase geometry and trims in every copy. `observedTable` contains228 entries; its target indices are exactly the phases below456 congruent to1 or2 modulo4. `all_cases_table` binds those entries to the checked copy cases. `six_copy_consistency` proves that mapping every absolute phase to its remainder modulo76 produces exactly six copies of `seamTable`.
 

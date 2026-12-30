@@ -8,4 +8,4 @@ Each case uses an even palindromic source center, one or two actual checked step
 Existing modulo11 laws and moving-wall soundness are imported.
 No SAT/checker equivalence, accepted edge/cycle existence, infinite orbit, or decimal Lychrel witness is asserted.
 Lean: `lean/P196/N76AssemblyMod11/`; registry: `lean/registry.d/N76AssemblyMod11.json`.
-Table: `calculation/n76_assembly_mod11/seam_residues.json`; report: `reports/N76AssemblyMod11.md`.
+Table: `calculation/n76_assembly_mod11/seam_residues.json`; report: `reports/boundaries/seam-period-76/assembly-mod11-filters.md`.

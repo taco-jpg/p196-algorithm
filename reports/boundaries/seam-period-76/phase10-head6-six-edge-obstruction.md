@@ -42,7 +42,7 @@ This is a conjunction obstruction. It does not assert that one selected earlier 
 
 ## Lean evidence and publication status
 
-The one new module is [HeadSixBarrier.lean](../lean/P196/GeneralHeadSixBarrier/HeadSixBarrier.lean). Its sole registered endpoint is `N76FlexibleCaps.head6_no_six_original_edges` in the unchanged `N76FlexibleCaps` namespace.
+The one new module is [HeadSixBarrier.lean](../../../lean/P196/GeneralHeadSixBarrier/HeadSixBarrier.lean). Its sole registered endpoint is `N76FlexibleCaps.head6_no_six_original_edges` in the unchanged `N76FlexibleCaps` namespace.
 
 The final source has one successful Lean build and one successful official kernel replay. Their source snapshots are byte-identical to the frozen source. Both succeeded on the first attempt, with no failed attempt for this module. The endpoint depends only on `propext` and `Quot.sound`. Existing checks used one CPU, an8GiB address-space limit, and1200s CPU/wall limits; their combined wall time was3.328526392s, combined CPU time3.289037s, and maximum peak RSS464664KiB.
 
