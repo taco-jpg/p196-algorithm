@@ -1,5 +1,5 @@
-import P196.AffineParameterIntervals.PiecewiseCounts
-import P196.AffineRuns.AffineRuns
+import P196.AffineReturns.RunModel.ParameterIntervals.PiecewiseCounts
+import P196.AffineReturns.RunModel.TailDecisions.AffineRuns
 
 /-!
 Agent #102: exact finite unions of natural parameter intervals for actual

@@ -1,4 +1,4 @@
-import P196.AffineBoundary.RunWord
+import P196.AffineReturns.RunModel.BoundaryCases.RunWord
 
 /-!
 Agent #102：任意参数处的压缩字面词比较。

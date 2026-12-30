@@ -1,4 +1,4 @@
-import P196.AffineParameterIntervals.ParameterIntervalDefs
+import P196.AffineReturns.RunModel.ParameterIntervals.ParameterIntervalDefs
 
 /-!
 Agent #102：所有自然参数上的精确整数仿射不等式区间。

@@ -1,4 +1,4 @@
-import P196.AffineParameterIntervals.ParameterIntervalAlgebra
+import P196.AffineReturns.RunModel.ParameterIntervals.ParameterIntervalAlgebra
 
 /-!
 Agent #102：在每次区间交之后删除空区间。

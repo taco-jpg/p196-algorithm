@@ -1,5 +1,5 @@
-import P196.AllParameterDecisions.AffineAllParameters
-import P196.AffineBoundary.AffineBoundary
+import P196.AffineReturns.RunModel.AllParameterDecisions.AffineAllParameters
+import P196.AffineReturns.RunModel.BoundaryCases.AffineBoundary
 
 /-!
 Agent #102 的作者控制证书：区分有限前缀与稳定尾部，并保留字面词语义。

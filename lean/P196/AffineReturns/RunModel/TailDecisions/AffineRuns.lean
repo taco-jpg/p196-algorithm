@@ -1,5 +1,5 @@
-import P196.AffineRuns.RunEndpoints
-import P196.AffineBoundary.RunWord
+import P196.AffineReturns.RunModel.TailDecisions.RunEndpoints
+import P196.AffineReturns.RunModel.BoundaryCases.RunWord
 
 /-!
 Agent #102: exact, computable tail equality and palindrome decisions for

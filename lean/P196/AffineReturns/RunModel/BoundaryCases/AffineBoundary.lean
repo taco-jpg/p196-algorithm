@@ -1,5 +1,5 @@
-import P196.AffineBoundary.RunWord
-import P196.AffineScalar.AffineArithmetic
+import P196.AffineReturns.RunModel.BoundaryCases.RunWord
+import P196.AffineReturns.RunModel.ScalarArithmetic.AffineArithmetic
 
 /-!
 Agent #102：仿射段词的显式边界见证。

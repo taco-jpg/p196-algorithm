@@ -1,4 +1,4 @@
-import P196.AffineParameterIntervals.AffineRunParameterSets
+import P196.AffineReturns.RunModel.ParameterIntervals.AffineRunParameterSets
 
 /-!
 Agent #102: finite interval certificates and complete quantified decisions.

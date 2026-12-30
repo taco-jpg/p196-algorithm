@@ -1,5 +1,5 @@
-import P196.AffineRuns.RunEndpoints
-import P196.AffineBoundary.RunWord
+import P196.AffineReturns.RunModel.TailDecisions.RunEndpoints
+import P196.AffineReturns.RunModel.BoundaryCases.RunWord
 
 /-!
 Agent #102 的真实词区间子代理对母代理端点模块的独立复核。

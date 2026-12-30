@@ -1,4 +1,4 @@
-import P196.AffineRuns.AffineRuns
+import P196.AffineReturns.RunModel.TailDecisions.AffineRuns
 
 /-!
 Agent #102: a finite endpoint decision procedure for affine run words.

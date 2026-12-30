@@ -1,4 +1,4 @@
-import P196.AffineParameterIntervals.ParameterIntervalDefs
+import P196.AffineReturns.RunModel.ParameterIntervals.ParameterIntervalDefs
 
 /-!
 Agent #102：自然数参数区间的集合运算规格。

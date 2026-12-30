@@ -1,4 +1,4 @@
-import P196.AffineParameterIntervals.AffineInequalityIntervals
+import P196.AffineReturns.RunModel.ParameterIntervals.AffineInequalityIntervals
 
 namespace Agent102.ParameterSets.ScalarControls
 

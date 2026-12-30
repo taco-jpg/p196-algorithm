@@ -1,5 +1,5 @@
 import P196.AffineReturns.Normalization.AffineNormalize
-import P196.AffineRuns.RunEndpoints
+import P196.AffineReturns.RunModel.TailDecisions.RunEndpoints
 
 /-!
 Agent #105, session 8f1107db019a: eventual shape of an actual affine-run family.

@@ -1,4 +1,4 @@
-import P196.AffineScalar.AffineArithmetic
+import P196.AffineReturns.RunModel.ScalarArithmetic.AffineArithmetic
 
 /-!
 Agent #102: an exact affine description of every literal run boundary on a tail.

@@ -1,6 +1,6 @@
-import P196.AffineParameterIntervals.AffineInequalityIntervals
-import P196.AffineParameterIntervals.ParameterIntervalCompact
-import P196.AffineScalar.AffineArithmetic
+import P196.AffineReturns.RunModel.ParameterIntervals.AffineInequalityIntervals
+import P196.AffineReturns.RunModel.ParameterIntervals.ParameterIntervalCompact
+import P196.AffineReturns.RunModel.ScalarArithmetic.AffineArithmetic
 
 /-!
 Agent #102: exact finite affine pieces for sums of clipped run lengths.

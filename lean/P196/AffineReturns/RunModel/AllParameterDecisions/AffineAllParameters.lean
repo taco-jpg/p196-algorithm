@@ -1,5 +1,5 @@
-import P196.AffineRuns.AffineDecision
-import P196.AllParameterDecisions.RunDecision
+import P196.AffineReturns.RunModel.TailDecisions.AffineDecision
+import P196.AffineReturns.RunModel.AllParameterDecisions.RunDecision
 
 /-!
 Agent #102: complete decisions over all natural template parameters.
