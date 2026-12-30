@@ -1,0 +1,242 @@
+{
+  "schema": "p196.rec0_search_companion_source_peer.v1",
+  "status": "CLOSED_NO_SOURCE_CORRECTION_NATIVE_UNENTERED",
+  "subject": {
+    "pin": {
+      "git_blob_sha": "f49ea62b05a943b4e06c2521c3d19059af69303c",
+      "bytes": 3842,
+      "sha256": "eff3df3ef3f49ffb6ac453bde1d93fc76aabef8c218f55bc1ce57f5f616cf44c"
+    },
+    "source": "import CompactCheck\n\n/-!\nSource-only deterministic companion for the original Rec0 T80 search.\nThis file was not compiled or executed when prepared.\nOnly the original compactRun and compactCheck evaluate the core map.\nCompatible cycles longer than one are diagnostics, not compactCheck witnesses.\nA future positive literal requires its own original-check proof before\ndirectly applying Rec0Rotation.compact_seed; no such theorem is asserted here.\n-/\nnamespace Rec0Rotation.T80FixedPointSearch\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\n\ndef modulus : Nat := 4294967296\n\ndef nextLCG (s : Nat) : Nat :=\n  (1664525 * s + 1013904223) % modulus\n\nprivate def randomHalf : Nat → Nat → List Nat × Nat\n  | 0, s => ([], s)\n  | k + 1, s =>\n      let s' := nextLCG s\n      let tail := randomHalf k s'\n      (s' % 19 :: tail.1, tail.2)\n\nprivate def constantValue : Nat → Nat\n  | 0 => 0\n  | 1 => 6\n  | 2 => 9\n  | 3 => 12\n  | _ => 18\n\ndef symmetricSeed (n trial s : Nat) : List Nat × Nat :=\n  let h := if trial < 5 then\n      (List.replicate ((n + 1) / 2) (constantValue trial), s)\n    else randomHalf ((n + 1) / 2) s\n  (h.1 ++ (h.1.take (n / 2)).reverse, h.2)\n\nprivate def seenIndex (C : List Nat) :\n    List (List Nat × Bool) → Option Nat\n  | [] => none\n  | (D, _) :: rest =>\n      if C = D then some 0\n      else (seenIndex C rest).map Nat.succ\n\nstructure TrialResult where\n  maps : Nat\n  outcome : String\n  cycleLength : Nat := 0\n  compatibleCycle : Bool := false\n  originalCheck : Bool := false\n  candidate : Option (List Nat) := none\n  deriving Repr\n\nprivate def iterate (u : Nat) :\n    Nat → Nat → List Nat → List (List Nat × Bool) → TrialResult\n  | 0, it, _, _ =>\n      { maps := it, outcome := \"ITERATION_LIMIT\" }\n  | fuel + 1, it, C, history =>\n      match seenIndex C history with\n      | some first =>\n          let len := it - first\n          { maps := it\n            outcome := if len = 1 then \"FIXED_POINT\" else \"CYCLE\"\n            cycleLength := len\n            compatibleCycle := (history.drop first).all (fun entry => entry.2) }\n      | none =>\n          let R := Rec0Rotation.compactRun u C 80\n          if R.2 && decide (R.1 = C) then\n            if Rec0Rotation.compactCheck u C then\n              { maps := it + 1\n                outcome := \"POSITIVE_COMPACT_CHECK\"\n                cycleLength := 1\n                compatibleCycle := true\n                originalCheck := true\n                candidate := some C }\n            else\n              { maps := it + 1, outcome := \"INTERNAL_CHECK_MISMATCH\" }\n          else\n            iterate u fuel (it + 1) R.1 (history ++ [(C, R.2)])\n\ndef runTrial (u : Nat) (C : List Nat) : TrialResult :=\n  iterate u 128 0 C []\n\ndef widths : List Nat := [11, 12, 13, 16, 20, 24, 32, 40]\n\ndef runBatch : IO Unit := do\n  let mut rng : Nat := 19722001 % modulus\n  let mut starts : Nat := 0\n  let mut maps : Nat := 0\n  let mut positives : Nat := 0\n  let mut compatibleLongCycles : Nat := 0\n  for n in widths do\n    for u in List.range 20 do\n      for trial in List.range 8 do\n        let seed := symmetricSeed n trial rng\n        rng := seed.2\n        let result := runTrial u seed.1\n        starts := starts + 1\n        maps := maps + result.maps\n        if result.originalCheck then\n          positives := positives + 1\n        if result.compatibleCycle && decide (1 < result.cycleLength) then\n          compatibleLongCycles := compatibleLongCycles + 1\n        IO.println s!\"n={n} u={u} trial={trial} {reprStr result}\"\n  IO.println s!\"starts={starts} maps={maps} rngFinal={rng} positives={positives} compatibleLongCycles={compatibleLongCycles}\"\n  IO.println \"Exploratory output only; no nonexistence conclusion or theorem certificate.\"\n\nend Rec0Rotation.T80FixedPointSearch\n\ndef main : IO Unit := Rec0Rotation.T80FixedPointSearch.runBatch\n"
+  },
+  "author": {
+    "git_blob_sha": "e8a5add0795cce74c9735ed5f5cef34731fad1a2",
+    "bytes": 25790,
+    "sha256": "83a5b190c1287e34147a85f400663bac53fe030d71b570487c26656253dc2e14"
+  },
+  "review_scope": "Lean structural recursion, IO, seed and loop order, original checker API and diagnostic scope only. No JS semantic re-review or normalization proof review.",
+  "checks": [
+    {
+      "name": "selected_source_whole_text",
+      "pass": true
+    },
+    {
+      "name": "selected_source_identity",
+      "pass": true
+    },
+    {
+      "name": "original_compact_checker_whole_text",
+      "pass": true
+    },
+    {
+      "name": "all_twelve_declarations_bound",
+      "pass": true
+    }
+  ],
+  "declarations": [
+    {
+      "name": "modulus",
+      "exists": true,
+      "pin": {
+        "git_blob": "52c1cd5f16f739455a5059f1e989ba2194d9ac32",
+        "bytes": 33,
+        "sha256": "90b0328fbcc22945780303804e8578e44999121ca3b38933d58e65e8e880a7e9"
+      }
+    },
+    {
+      "name": "nextLCG",
+      "exists": true,
+      "pin": {
+        "git_blob": "5799da0089f2a62e21ad292d291dbbf8aa97864c",
+        "bytes": 71,
+        "sha256": "8737908e6a3b6e95ecce6a9cbbe63f43f5dbbfd72194cdb73f6847506381fbe7"
+      }
+    },
+    {
+      "name": "randomHalf",
+      "exists": true,
+      "pin": {
+        "git_blob": "955533a0ef62f087d7c9d32dffd8b3dbd6a95792",
+        "bytes": 188,
+        "sha256": "81a890772331cd24655578fec165002dc387720ec786032d1738ccf0fd414df3"
+      }
+    },
+    {
+      "name": "constantValue",
+      "exists": true,
+      "pin": {
+        "git_blob": "d428c9b077d304b54d92e4be485c600c40d742c8",
+        "bytes": 98,
+        "sha256": "ffc3e895627a48b55a74f9254050932abc3d542b77ae803941035bafc4b1659e"
+      }
+    },
+    {
+      "name": "symmetricSeed",
+      "exists": true,
+      "pin": {
+        "git_blob": "5d7ee57abf5444fa6b8fa91e0167765009c7e38f",
+        "bytes": 228,
+        "sha256": "cf77ac7db848a5c6eee2e3c21dadc59ed15267a5cf9bd78f4166bc709f1c1ee6"
+      }
+    },
+    {
+      "name": "seenIndex",
+      "exists": true,
+      "pin": {
+        "git_blob": "3f5e3d45178fc88c0e3d20ae92491a925d063314",
+        "bytes": 190,
+        "sha256": "848d880fe7f55ec22d7c40537739e6096a127497f1684a13c2dc04f3795c2186"
+      }
+    },
+    {
+      "name": "TrialResult",
+      "exists": true,
+      "pin": {
+        "git_blob": "57032af7ba6fceda442ec28b1533288f3dcde6c3",
+        "bytes": 208,
+        "sha256": "84e517ba499989e257ce83475dfe6cf724fd0103f5b63d87e47453ffdce2f781"
+      }
+    },
+    {
+      "name": "iterate",
+      "exists": true,
+      "pin": {
+        "git_blob": "3db70c0ab0144378c457e15a969f37e11044294b",
+        "bytes": 1057,
+        "sha256": "926b5ca9d1fc6c50a0659e7547ced9aa93889abe7050cf1710f1c3c632821f55"
+      }
+    },
+    {
+      "name": "runTrial",
+      "exists": true,
+      "pin": {
+        "git_blob": "830131d433f1bfd8c1e71d5ae50fe840eeb1916a",
+        "bytes": 79,
+        "sha256": "3f7d476a58db15b9deead9f417323ecb47a8cb3afd4ffcacc2a529684f334823"
+      }
+    },
+    {
+      "name": "widths",
+      "exists": true,
+      "pin": {
+        "git_blob": "7ad7bfdf68a4a5e5193755d853509e6abe7ace17",
+        "bytes": 59,
+        "sha256": "64d2444db39553c1d741872a2ed66c0cb64f3c3cae58ef1964117d6cd3dc2d05"
+      }
+    },
+    {
+      "name": "runBatch",
+      "exists": true,
+      "pin": {
+        "git_blob": "9fc2c707d4c27354d88519b6f0585c621cb19c3d",
+        "bytes": 947,
+        "sha256": "0eddd1cf13eb53a5edc47c5aed21e317162cc8b59ea50ccca375ba8e34311d4a"
+      }
+    },
+    {
+      "name": "main",
+      "exists": true,
+      "pin": {
+        "git_blob": "2672b7d04ccc35c670b023b663eb60ed0494e9e0",
+        "bytes": 64,
+        "sha256": "012706f766d0caa2713cd4e8c03948cd1b59609ce9f0758a4f50147c825920d1"
+      }
+    }
+  ],
+  "consumed_original_checker": {
+    "pin": {
+      "git_blob_sha": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+      "bytes": 3095,
+      "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+    },
+    "suppliers": [
+      {
+        "name": "compactRun",
+        "body": "def compactRun (u : Nat) (C : List Nat) : Nat → List Nat × Bool\n  | 0 => (C,true)\n  | t+1 =>\n    let prior := compactRun u C t\n    let p := donorPort u t\n    (compactStep t p prior.1, prior.2 && compactOK t p prior.1)\n\n",
+        "pin": {
+          "git_blob": "34336751a08ae67e5bf3c8561eb81adbf6a9d93f",
+          "bytes": 222,
+          "sha256": "5ee917987beb7f7aa5f241f1592e0b557c86cd338e9b2f9087dddfb8a6300e8d"
+        }
+      },
+      {
+        "name": "compactCheck",
+        "body": "def compactCheck (u : Nat) (C : List Nat) : Bool :=\n  let R := compactRun u C 80\n  R.2 && decide (R.1 = C)\n\n",
+        "pin": {
+          "git_blob": "e9a1f30db965ab135c2afe87d59d65dd6d1542ed",
+          "bytes": 108,
+          "sha256": "1b10fa36207523fce1060c61faae75d2704d249aa41327a92b3236b6e5669ecc"
+        }
+      },
+      {
+        "name": "compact_seed",
+        "body": "theorem compact_seed {u : Nat} {C : List Nat} (hu : u ≤ 19)\n    (h : compactCheck u C = true) (q : Nat) (hq : 1 ≤ q) :\n    0 < val 10 (template 0 q (replaceCore u periodicDonor C)) ∧\n    Lychrel 10 (val 10 (template 0 q (replaceCore u periodicDonor C))) ∧\n    wordIter 80 (template 0 q (replaceCore u periodicDonor C)) =\n      template 0 (q+1) (replaceCore u periodicDonor C) :=\n  periodic_core_seed hu ((compactCheck_iff u C).mp h) q hq\n\n",
+        "pin": {
+          "git_blob": "47cc9daf364c4e6f6c2765f82aa957f7085dbc71",
+          "bytes": 447,
+          "sha256": "6d1243edd3407187c5bb1394fb9a38b8212dbb9ded05753a2e34fd0391528b93"
+        }
+      }
+    ]
+  },
+  "findings": [
+    {
+      "id": "F01",
+      "finding": "randomHalf structurally decreases its first Nat argument. It advances the LCG before emitting each value and threads the returned final state through the recursive tail."
+    },
+    {
+      "id": "F02",
+      "finding": "seenIndex structurally decreases the history list and returns the first zero-based equal state; Nat.succ preserves the chronological index."
+    },
+    {
+      "id": "F03",
+      "finding": "iterate structurally decreases fuel in its only recursive call. The fixed u parameter and increasing map counter do not serve as the recursion argument."
+    },
+    {
+      "id": "F04",
+      "finding": "symmetricSeed emits ceil(n/2) coefficients followed by the reverse of the first floor(n/2); odd width keeps exactly one center coefficient. The first five trials do not advance the RNG."
+    },
+    {
+      "id": "F05",
+      "finding": "runBatch order is width, then u, then trial. Its mutable rng takes exactly seed.2 before runTrial, and the search result does not modify the seed stream."
+    },
+    {
+      "id": "F06",
+      "finding": "iterate checks a repeated current core before entering its next map. history is appended as (source_core,that_source_map_compatibility), so history.drop first contains precisely the cycle's outgoing guarded edges."
+    },
+    {
+      "id": "F07",
+      "finding": "An incompatible map still advances the core and records false. Thus an unguarded attractor is reported without silently gaining compatibility."
+    },
+    {
+      "id": "F08",
+      "finding": "A direct fixed-point candidate requires the current compactRun compatibility and literal return equality, followed by the original compactCheck on the same u,C. candidate is populated only in the positive originalCheck branch."
+    },
+    {
+      "id": "F09",
+      "finding": "Longer cycles retain their length and cycle-only Boolean conjunction but never set originalCheck or candidate. This agrees with compact_seed's exact one-lap fixed-point API; a longer cycle requires the separate open-Lap composition discussed in the API handoff."
+    },
+    {
+      "id": "F10",
+      "finding": "Fuel zero is checked before repeat detection. A repeat first encountered after exactly128 executed maps is therefore reported as ITERATION_LIMIT. This is the explicit128-map loop boundary, not a mathematical nonexistence conclusion."
+    },
+    {
+      "id": "F11",
+      "finding": "TrialResult fields have concrete Nat/String/Bool/Option(List Nat) types with Repr; runBatch IO consists of local counters and printing, and main calls that IO. The source contains no theorem asserting a successful candidate."
+    },
+    {
+      "id": "F12",
+      "finding": "The exact canonical historical norm/pairs provider identity is still qualified as unrecovered in the author's primitive_binding. This review uses the unchanged original compactRun/compactCheck interface and does not independently close that historical provider gap or the JS trace-loader premise."
+    }
+  ],
+  "retained_qualification": "CURRENT_CANONICAL_DEFINITIONS_BOUND_HISTORICAL_FLAT_SOURCE_PIN_UNRECOVERED",
+  "zero_actions": {
+    "map_evaluations": 0,
+    "seed_evaluations": 0,
+    "solver_calls": 0,
+    "native_invocations": 0,
+    "provider_replays": 0,
+    "source_edits": 0,
+    "ref_mutations": 0
+  }
+}
