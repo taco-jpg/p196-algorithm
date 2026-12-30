@@ -1,6 +1,23 @@
-# Repository organization and current navigation (2026-12-23)
+# P196 research and contribution guide
 
 The current entry points are [README.md](README.md), [docs/CURRENT_STATE.md](docs/CURRENT_STATE.md), [docs/RESEARCH_INDEX.md](docs/RESEARCH_INDEX.md), and [docs/FORMALIZATION_BACKLOG.md](docs/FORMALIZATION_BACKLOG.md). Older coordination and mission text is retained in the [historical instruction archive](docs/history/AGENTS_2026-10-29.md). It must not override an explicit owner request to maintain shared documentation, organize the repository or correct stale checkpoints.
+
+## Mission and first five minutes
+
+The research goal is to prove or disprove the original decimal 196 conjecture, or establish a decimal Lychrel witness with an exact soundness bridge. Prefer actual mathematics over routine repository reorganization unless an owner explicitly sets a maintenance task. The two goals are distinct; a witness for another seed does not prove anything about the orbit of 196.
+
+1. Record the exact starting commit (`git rev-parse HEAD`), read [the front page](README.md) and [open problems](OPEN_PROBLEMS.md), then choose one precise unresolved implication. Consult [CURRENT_STATE](docs/CURRENT_STATE.md) for the actual hypotheses and [RESEARCH_RESULTS](docs/RESEARCH_RESULTS.md) for the detailed family matrix.
+2. Search before writing. `python3 tools/research_catalog.py --query NAME` locates existing canonical modules, contracts, endpoint declarations and former-path mappings. Use [the endpoint index](docs/RESEARCH_INDEX.md), [Lean guide](lean/README.md), [computation index](docs/COMPUTATION_INDEX.md) and [formalization backlog](docs/FORMALIZATION_BACKLOG.md). Use the current mathematical topic paths, not legacy agent names or copied historical paths.
+3. Claim a distinct obligation in the existing research room or authorized Serotine workspace, if available. Identify the required theorem or counterexample, its premises, and what is already verified. Reuse exact existing definitions and providers; do not start a duplicate project, rename code for its own sake, or reprove a theorem under another name.
+4. Work in an isolated local directory or worktree. Keep inputs small and fetch the relevant dependency closure; reuse exact matching checked provider objects if available. Check new modules with pinned Lean 4.19.0, original definitions, the official kernel checker and a separate imported axiom audit. Keep mathematical experiments separate from proofs.
+5. At a meaningful milestone, deliver a compact source packet: descriptive subject path, exact commit and source/object hashes, original predicates and scope, actual commands with exit statuses, checked endpoint names and axiom sets, plus one concise result/obstruction note. Record any remaining premise or failure honestly. Do not claim a theorem merely because a solver returned a finite result, timeout, or candidate.
+
+## Where new material belongs
+
+- Active Lean belongs under the existing mathematical family in `lean/P196/`; use descriptive subtopics and meaningful module names. The registry declares roots, scope and endpoints. Do not create agent-number or arbitrary sprint directories for new active mathematics.
+- Put a concise theorem/result in the corresponding subject under [results](results/); put detailed arguments/reproduction context under the matching [reports](reports/) or [calculation](calculation/) family. One canonical result, with links rather than copies.
+- Preserve exact failed and unfinished variants in Git ancestry or one compact [checkpoint](docs/CHECKPOINTS.md), not multiple duplicated trees. Keep a small manifest of source commit/path/blob/SHA-256, checker version, commands and run disposition. A failure is not an accepted proof. Do not publish entire provider checkouts, build caches, uninvoked control copies, repeated snapshot trees, or large per-run artifacts merely to prove work was done.
+- Do not create persistent research branches or routine PR proliferation. Coordinate changed source/registry and generated outputs with the current main integration; publish only the permitted, verified scope. A timestamp or agent identifier is provenance, not a mathematical folder taxonomy.
 
 ## Maintaining the catalog
 

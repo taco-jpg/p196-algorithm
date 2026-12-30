@@ -4,6 +4,31 @@ The maintained starting point is [OPEN_PROBLEMS.md](../OPEN_PROBLEMS.md), suppor
 
 The [checkpoint inventory](audit/checkpoint_inventory.tsv) enumerates checkpoint-named files, dated/status snapshots and final reports across the current tree. It records source labels without turning them into freshly verified outcomes. The [reference audit](REFERENCE_AUDIT.md) separately distinguishes working paths, archive members, historical Git references and unavailable original evidence.
 
+## Save and reuse a checkpoint without duplicating the repository
+
+**Start by searching, not copying.** From the repository root, search the existing canonical catalog for the mathematical question, theorem, module, or old project label (replace the example with your own):
+
+```sh
+python3 tools/research_catalog.py --query "TwoEndedBoundary" --limit 10
+```
+
+Use the [endpoint index](catalog/endpoints.csv) to find registered declarations, the [file index data](catalog/files.csv) to locate paths and compare SHA-256 values, and the [checkpoint inventory](audit/checkpoint_inventory.tsv) for retained receipts. For older names or source paths, follow the [migration lookup](history/README.md#find-a-renamed-source), [frozen source map](audit/frozen_source_map.tsv), or [archive contents](ARCHIVE_CONTENTS.md). Open the original README/manifest and the matching [verification record](VERIFICATION.md); inventory membership or a matching digest is not proof that a theorem compiled, a solver ran, or a certificate exists. Reuse an accepted proof only within its stated hypotheses and exact dependency/toolchain scope.
+
+**Save only the new contribution and exact evidence needed to recover it.**
+
+1. Work from a pinned source revision, reusing the [small-checkout and shared-object workflow](../tools/AGENT_STORAGE.md). Keep private worktrees, generated build caches, scratch runs and raw bulk outputs outside the tracked checkpoint directory. Never copy an entire checkout, `.git`, `.lake`, workflow tree, or unrelated prior checkpoints into a new checkpoint.
+2. Record the new source paths, producing commit and toolchain, exact command/inputs and bounds, result and remaining hypotheses, SHA-256/byte counts, and actual verification log or failure status. If this is a continuation, reference the earlier checkpoint and record only changed files and new receipts; do not re-stage its unchanged payloads.
+3. Reuse existing identical bytes through the [pinned Git evidence workflow](../tools/GIT_EVIDENCE_REUSE.md), which verifies the real output against a reviewed tag, commit, path, blob, SHA-256, length and mode. Where a compact exact-data reference already exists, use its [restoration instructions](../tools/EXACT_DATA_REFERENCES.md), not the pointer text as scientific input. For **new reviewed bulky bytes**, use the [content-addressed evidence package](../tools/EVIDENCE_PACK.md) and retain an independently checked durable copy before removing originals. Do not upload private data or create a release or tag merely to avoid a local size problem. The [Git snapshot custody workflow](../tools/GIT_SNAPSHOT_REUSE.md) applies only to independently reviewed, unactivated, add-only source snapshots; it is not a general deletion tool.
+4. Review only the intended changed paths before publication. Run the metadata-only guard in a complete checkout before staging a new evidence packet:
+
+   ```sh
+   python3 -B tools/checkpoint_snapshot_guard.py --repo .
+   ```
+
+   That guard catches nested checkout-shaped snapshots, not every unnecessary duplicate, and does not stop direct pushes. In the complete canonical integration checkout, use the [repository tools](../tools/README.md) to refresh the existing indexes and run checkpoint, reference, preservation and applicable Lean gates. Fetch only required pinned historical sources. Do not regenerate the canonical catalog in a sparse worker checkout or invent a second catalog; report actual per-scope verification separately from recovery/byte-identity checks.
+
+This workflow preserves unique evidence while reducing materialized duplicate paths; it does not claim that removing repeated paths shrinks historical Git objects or turns a computational result into a proof.
+
 ## Find checkpoints by mathematical question
 
 Start with the research question rather than the number in a directory name. The links below are **retained evidence folders** in `research/checkpoints/`, not independent claims of a current passing build. A folder can contain successful original receipts, partial computations, failed attempts, source-only drafts, and later reconciliation notes. The prefix patterns in the middle column are search keys for the historical directory names, not extra proof hypotheses or a classification of their verification status.

@@ -1,15 +1,26 @@
 # Open problems — current overview
 
-**Updated 2026-12-23. P196 and decimal Lychrel existence remain unresolved.** Read [CURRENT_STATE](docs/CURRENT_STATE.md) for exact hypotheses and supporting endpoint links, and the [research guide](docs/RESEARCH_GUIDE.md) for the role of each family.
+**Research priorities reviewed 2026-12-29. P196 and decimal Lychrel existence remain unresolved.** Read [CURRENT_STATE](docs/CURRENT_STATE.md) for exact hypotheses and supporting endpoint links, and the [research guide](docs/RESEARCH_GUIDE.md) for the role of each family.
 
 | Live obligation | Exact distinction |
 | --- | --- |
 | Resolve the actual orbit of 196 | Prove all-time palindrome avoidance or exhibit a palindrome hit; finite prefixes and residue obstructions do not cover all possible palindromes. |
+| Decide the original finite-DFA strategy | Either supply a DFA with the unchanged Closed, Safe and seed conditions, or prove that no such DFA exists for every natural N. The [formal 46-state lower bound](lean/P196/FoldedDFAMonitor/FortySixStateLowerBound/All.lean) and larger computational lower bounds do not establish an unbounded theorem. |
+| Carry-induced skewness and two-ended dynamics | Find a quantitative measure or boundary relation that provably stays nonzero along the actual orbit, not merely on a finite sample. |
+| Counting without naming a seed | Bound the entire eventual-palindrome basin, not just fixed-horizon proportions; an infinite union of small sets need not be small. |
+| Growing-memory certificates | Give a width-indexed or other expanding machine with an exact soundness argument and a verifiable accepting invariant. Fixed finite-state lower bounds do not decide it. |
 | Construct an accepted decimal return certificate | Supply every physical edge, canonical seed, nonpalindrome guard and permanent counter gain for an existing soundness theorem. Conditional implications are already proved. |
 | Complete the N228 assembly | Construct the actual first-228 acceptance premise, including edge 227 to 0. The scalar lap conditions and normalized congruences are necessary, not a feasible seam. |
 | Find a repeatable renewal | The X07 constructions and nonrestart obstructions leave a nondepleting physical composition to be supplied. |
 | Finish exact paper-to-Lean coverage | Use the [central backlog](docs/FORMALIZATION_BACKLOG.md); do not re-formalize an existing endpoint under another name. |
 | Reconcile remaining exterior/centre cases | Preserve each predicate, width, clock, cap and UNKNOWN outcome. The [December synchronization audit](reports/status/open-problems-sync-2026-12-23.md) identifies which October tasks were already superseded. |
+
+## How to choose a contribution
+
+- Start from an exact missing premise in [CURRENT_STATE](docs/CURRENT_STATE.md) or a [detailed result](docs/RESEARCH_RESULTS.md), and inspect the original definition. State whether the target concerns 196 specifically or decimal existence.
+- Look up existing Lean endpoints before writing; the [registry index](docs/RESEARCH_INDEX.md) and [backlog](docs/FORMALIZATION_BACKLOG.md) show already registered and partially formalized claims.
+- Record mathematical success, computational evidence and undecided search separately. A new state lower bound, finite orbit check, necessary condition or conditional certificate theorem is useful progress, not the final conclusion.
+- Follow [the contribution guide](AGENTS.md) for exact checked publication and compact checkpoints.
 
 ## Superseded tasks and positive controls
 
