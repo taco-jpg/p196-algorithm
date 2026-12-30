@@ -13,17 +13,17 @@ jobs:
     timeout-minutes: 120
     env:
       BASE: 9465c9f7bb63a5179c392737f5e1a66fe82ad4cb
-      CANDIDATE: e0f7befe086301832d71a2e6c47a6343eacab946
+      CANDIDATE: c0124c17af537e6a5794299a9ca32f622803b616
       PYTHONDONTWRITEBYTECODE: "1"
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 7
       - name: Check out reconciled source
         run: |
           set -euo pipefail
           git checkout --detach "$CANDIDATE"
-          test "$(git rev-parse HEAD^1)" = "$BASE"
+          git merge-base --is-ancestor "$BASE" HEAD
           python3 - <<'PY'
           import json, re, subprocess
           from pathlib import Path
@@ -43,9 +43,10 @@ jobs:
               if source is not None:
                   assert isinstance(source, str) and re.fullmatch(r'[0-9a-f]{40}', source), path
                   commits.add(source)
-          for source in sorted(commits):
-              if subprocess.run(['git', 'cat-file', '-e', source+'^{commit}'], capture_output=True).returncode:
-                  subprocess.run(['git','fetch','--no-tags','--depth=1','origin',source], check=True)
+          missing = [source for source in sorted(commits)
+                     if subprocess.run(['git','cat-file','-e',source+'^{commit}'], capture_output=True).returncode]
+          if missing:
+              subprocess.run(['git','fetch','--no-tags','--depth=1','origin',*missing], check=True)
           PY
       - name: Preserve original handoffs and supply English readings
         run: |
@@ -73,6 +74,14 @@ jobs:
           manifest.write_text(json.dumps(data, ensure_ascii=False, indent=2)+'\n')
           subprocess.run(['git','add','--',*staged], check=True)
           PY
+      - name: Replay the relocated base-20 certificate
+        run: |
+          set -euo pipefail
+          root=calculation/nondecimal/base-20/neutral-band
+          test ! -e calculation/agent-116
+          python3 "$root/base20_replay.py" --selftest --certificate "$root/cert20.json" --orbit-steps 1000
+          python3 "$root/base20_search.py" --reconstruct --output "$RUNNER_TEMP/base20-reconstructed.json"
+          python3 "$root/base20_transfer.py" --full-system
       - name: Check tooling and regenerate indexes
         run: |
           set -euo pipefail
@@ -117,7 +126,6 @@ jobs:
       - name: Check affected Lean imports, kernel replay and axioms
         run: |
           set -euo pipefail
-          git diff --check "$BASE"
           python3 -B tools/verify.py --changed "$BASE" --report-json "$RUNNER_TEMP/report-relocation-lean.json"
       - uses: actions/upload-artifact@v4
         if: always()

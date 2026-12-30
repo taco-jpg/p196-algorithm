@@ -16,7 +16,7 @@ import subprocess
 import tempfile
 import time
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[4]
 SOURCE = ROOT / "calculation/neutral_band/structure/bauto.cpp"
 CSOURCE = ROOT / "calculation/neutral_band/structure/cauto_fast.cpp"
 
