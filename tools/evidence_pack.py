@@ -184,7 +184,8 @@ def pack(args, directory):
     manifest = dict(schema=SCHEMA, repository=REPO, source_ref=args.source_ref,
                     source_commit=commit, release_tag=args.release_tag, command=args.command,
                     toolchain=args.toolchain, receipts=[], files=[])
-    names = args.receipt + args.files
+    empty_markers = set(args.empty_marker)
+    names = args.receipt + args.files + args.empty_marker
     require(len(set(names)) == len(names), "duplicate input path")
     for name in sorted(names):
         path = root / safe_path(name)
@@ -197,7 +198,13 @@ def pack(args, directory):
                                              sha256=hashlib.sha256(data).hexdigest(),
                                              base64=base64.b64encode(data).decode("ascii")))
         else:
-            manifest["files"].append(pack_file(path, name, objects))
+            if name in empty_markers:
+                require(path.stat().st_size == 0, f"expected zero-byte marker: {name}")
+            row = pack_file(path, name, objects)
+            if name in empty_markers:
+                require(row["bytes"] == 0 and row["sha256"] == EMPTY and row["chunks"] == [],
+                        f"marker changed during packaging: {name}")
+            manifest["files"].append(row)
     (directory / "manifest.json").write_text(
         json.dumps(manifest, sort_keys=True, indent=2) + "\n", encoding="utf-8")
 
@@ -262,7 +269,9 @@ def main(argv=None):
     for flag in ("--source-ref", "--release-tag", "--command", "--toolchain"):
         create.add_argument(flag, required=True)
     create.add_argument("--receipt", required=True, action="append", help="small path under root")
-    create.add_argument("files", nargs="+", help="artifact paths under root")
+    create.add_argument("--empty-marker", action="append", default=[],
+                        help="existing zero-byte artifact path under root; repeat as needed")
+    create.add_argument("files", nargs="*", help="artifact paths under root (or --empty-marker)")
     for command, help_text in [("check", "check metadata and inline receipts only"),
                                ("verify", "verify every byte without extracting"),
                                ("restore", "verify and restore into a new directory")]:
