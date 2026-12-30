@@ -1,0 +1,7 @@
+module.exports=function(rows,roots){
+ const seen=new Set(),open=new Set(),closed=new Set(),boundary=new Set(),pending=new Set(),queue=[...roots];
+ while(queue.length){const i=queue.pop();if(seen.has(i))continue;seen.add(i);const r=rows[i];if(!r)throw Error("missing cache row "+i);if(r[1]===0){pending.add(i);continue;}if(r[1]===1){boundary.add(i);continue;}if(r[1]>=3){closed.add(i);continue;}open.add(i);queue.push(...r[2],...r[3]);}
+ function remainder(terminals){const tm=new Set(terminals),rev=new Map([...open].map(i=>[i,[]])),bad=new Set(),q=[];for(const i of open){if(tm.has(i))continue;for(const j of [...rows[i][2],...rows[i][3]]){if(tm.has(j))continue;if(open.has(j))rev.get(j).push(i);else if(rows[j][1]<2&&!bad.has(i)){bad.add(i);q.push(i);}}}for(let t=0;t<q.length;t++)for(const i of rev.get(q[t])??[])if(!bad.has(i)){bad.add(i);q.push(i);}return [...open].filter(i=>!bad.has(i));}
+ const decode=c=>{const w=[];while(c>1){w.push(c%19);c=Math.floor(c/19);}return w.reverse();},threeLarge=[...open].filter(i=>{const w=decode(rows[i][0]);return w[0]===3&&w[1]>=13;}),withTerminal=remainder(threeLarge);
+ return {seen:seen.size,open:open.size,closed_frontier:closed.size,boundary:[...boundary].sort((a,b)=>a-b),pending:pending.size,closed_without_extra_terminals:remainder([]),existing_three_large_matches:threeLarge,closed_with_three_large:withTerminal,roots_closed_with_three_large:roots.filter(i=>withTerminal.includes(i)),inverse_regenerations:0};
+};
