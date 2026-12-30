@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 1
+          fetch-depth: 100
           persist-credentials: false
       - name: Apply the physical relocation to current main
         shell: bash
@@ -26,7 +26,7 @@ jobs:
           work="$RUNNER_TEMP/affine-run-model"
           mkdir -p "$work"
           cp .github/maintenance/affine-model.py .github/maintenance/affine-model.json "$work/"
-          git fetch --no-tags --depth=2 origin refs/heads/main
+          git fetch --no-tags --depth=100 origin refs/heads/main
           base="$(git rev-parse FETCH_HEAD)"
           git switch --detach "$base"
           printf '%s\n' "$base" > "$work/base"
@@ -40,6 +40,33 @@ jobs:
           printf '%s\n' "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Validate imports and registered Lean sources
         run: python3 -B tools/verify.py --source-rules-only
+      - name: Fetch pinned checkpoint source snapshots
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, re, subprocess
+          from pathlib import Path
+          commits = {'4d4dd7f7a6b7310187c28fd19a79ecd81b584b27',
+                     'ac6c154bdc8d5c9a4dafc08ffba9e34579f28476',
+                     '39e7ef50f24e0034472ea72c41fae81991c9eba7',
+                     '3f9c7b11fd03445bef34094afc33fdd6512778e1',
+                     '8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7',
+                     '9ff57c54751da220f1d2b1bac9e7774ccca7d0e6',
+                     'c479ac69d22ef7313c70b64769ce94ab1021c59f',
+                     'e879d8e8ca113534f8f0ad56649d1719d42c3b74',
+                     'ea713112f7766907e748751b1c599da42edd0c15',
+                     'f53d96cfc8711d27bf2c3088667bcd0af26a66ed'}
+          for path in Path('.').rglob('source_manifest.json'):
+              manifest = json.loads(path.read_text())
+              source = manifest.get('verified_source_commit') or manifest.get('source_commit')
+              if source is not None:
+                  if not isinstance(source, str) or not re.fullmatch(r'[0-9a-f]{40}', source):
+                      raise SystemExit(f'Invalid pinned source commit in {path}')
+                  commits.add(source)
+          for source in sorted(commits):
+              if subprocess.run(['git','cat-file','-e',source+'^{commit}'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+                  subprocess.run(['git','fetch','--no-tags','--depth=1','origin',source], check=True)
+          PY
       - name: Prepare exact Git archive evidence
         run: python3 -B tools/prepare_git_evidence_refs.py --repo . --fetch-missing
       - name: Verify the regenerated catalog and preservation evidence
