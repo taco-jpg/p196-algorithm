@@ -1,0 +1,82 @@
+import P196.Direct196Nongrowth.KFourUnitFourYHighDownstreamCore
+
+open DecimalDigits FoldedDecimal DecimalZeroGap
+open Direct196Nongrowth.KFourPositiveExitResetCore
+open Direct196Nongrowth.KFourUnitFourCoupledExitCore
+open Direct196Nongrowth.KFourUnitFourYHighDownstreamCore
+
+set_option autoImplicit false
+set_option Elab.async false
+
+example
+    (q : Nat → Nat) (L i : Nat)
+    (hC : LowWordContext q L) (hroom : i + 1 < L)
+    (hCut : TripleLowCut q L i) (hSeven : q i = 7) :
+    7 ≤ q (i + 1) :=
+  @seven_low_exit_next_lower q L i hC hroom hCut hSeven
+
+example (Y A B G E : Nat → Nat) (V U i : Nat) : Prop :=
+  FourteenSevenNext Y A B G E V U i
+
+example (Y A B G E : Nat → Nat) (V U i : Nat)
+    (incoming_current : A i = 8)
+    (source_current : B i = 18)
+    (middle_current : G i = 16)
+    (source_back_next : backCarry B U (i + 1) = 0)
+    (y_low_next : carry Y (i + 1) = 1)
+    (y_back_next : backCarry Y V (i + 1) = 0)
+    (source_next : B (i + 1) = 9)
+    (middle_next : G (i + 1) = 9)
+    (output_next : E (i + 1) = 7)
+    (source_low_after : carry B (i + 1 + 1) = 1)
+    (source_back_after : backCarry B U (i + 1 + 1) = 0)
+    (middle_low_after : carry G (i + 1 + 1) = 1)
+    (middle_back_next : backCarry G U (i + 1) = 1)
+    (middle_back_after : backCarry G U (i + 1 + 1) = 1)
+    (y_low_after : carry Y (i + 1 + 1) = 0)
+    (alternatives :
+      (Y (i + 1) = 0 ∧ A (i + 1) = 1 ∧
+        carry A (i + 1 + 1) = 0 ∧ backCarry A V (i + 1) = 0 ∧
+        backCarry Y V (i + 1 + 1) = 0) ∨
+      (Y (i + 1) = 4 ∧ A (i + 1) = 10 ∧
+        carry A (i + 1 + 1) = 1 ∧ backCarry A V (i + 1) = 1 ∧
+        backCarry Y V (i + 1 + 1) = 1)) :
+    FourteenSevenNext Y A B G E V U i :=
+  @FourteenSevenNext.mk Y A B G E V U i incoming_current source_current
+    middle_current source_back_next y_low_next y_back_next source_next
+    middle_next output_next source_low_after source_back_after middle_low_after
+    middle_back_next middle_back_after y_low_after alternatives
+
+example
+    (Y A B G E : Nat → Nat) (V U i : Nat)
+    (hY : Admissible V Y) (hYng : carry Y V = 0)
+    (hYA : ∀ k, k < V → nextColumns Y V k = A k)
+    (hC : CoupledRows A B G E V U)
+    (hD : RetainedDeparture A B G E V U i)
+    (hroom : i + 1 < V)
+    (hYLow : carry Y i = 0) (hYBack : backCarry Y V i = 1)
+    (hY14 : Y i = 14) (hE7 : E i = 7) :
+    FourteenSevenNext Y A B G E V U i :=
+  @fourteen_seven_next Y A B G E V U i hY hYng hYA hC hD hroom hYLow hYBack hY14 hE7
+
+example (Y A B G E : Nat → Nat) (V U i : Nat) : Prop :=
+  YHighDepartureCases Y A B G E V U i
+
+example
+    (Y A B G E : Nat → Nat) (V U i : Nat)
+    (hY : Admissible V Y) (hYng : carry Y V = 0)
+    (hYA : ∀ k, k < V → nextColumns Y V k = A k)
+    (hC : CoupledRows A B G E V U)
+    (hD : RetainedDeparture A B G E V U i)
+    (hroom : i + 1 < V)
+    (hYLow : carry Y i = 0) (hYBack : backCarry Y V i = 1)
+    (hLarge : 10 ≤ Y i) (hNotSix : E i ≠ 6) :
+    YHighDepartureCases Y A B G E V U i :=
+  @first_y_high_departure_downstream Y A B G E V U i hY hYng hYA hC hD hroom hYLow hYBack hLarge hNotSix
+
+#print axioms seven_low_exit_next_lower
+#print axioms FourteenSevenNext
+#print axioms FourteenSevenNext.mk
+#print axioms fourteen_seven_next
+#print axioms YHighDepartureCases
+#print axioms first_y_high_departure_downstream
