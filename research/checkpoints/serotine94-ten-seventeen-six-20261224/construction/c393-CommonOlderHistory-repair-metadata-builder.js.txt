@@ -1,0 +1,52 @@
+function buildCommonRepair(inputs,U){
+ const checks=[];function check(name,ok){checks.push({name,pass:!!ok});if(!ok)throw Error(name);}
+ function id(r){return{blob:U.git(r),bytes:U.bytes(r),sha256:U.sha256(r)};}
+ for(const[k,b]of Object.entries(inputs)){const p=id(b.raw);check("authenticate "+k,p.blob===b.pin.blob&&p.bytes===b.pin.bytes&&p.sha256===b.pin.sha256);}
+ const old=inputs.oldSource.raw,cur=inputs.source.raw,V=JSON.parse(inputs.inverse.raw),F=JSON.parse(inputs.failure.raw);
+ check("whole source preimages are exact",V.old_source.raw===old&&V.selected_source.raw===cur);
+ check("audit and failure preimages are exact",V.unchanged_audit.raw===inputs.audit.raw&&V.actual_failure.raw===inputs.failure.raw);
+ let f=old;
+ for(const e of V.edits){if(f.split(e.old).length-1!==e.before_occurrences)throw Error("forward occurrence "+e.label);let at=0;for(let j=0;j<e.occurrences;j++){const p=f.indexOf(e.old,at);if(p!==e.positions[j])throw Error("forward position "+e.label);f=f.slice(0,p)+e.new+f.slice(p+e.old.length);at=p+e.new.length;}}
+ check("all exact edits reproduce every selected byte",f===cur);
+ let b=cur;
+ for(const e of V.edits.slice().reverse())for(const p of e.positions.slice().reverse()){if(b.slice(p,p+e.new.length)!==e.new)throw Error("inverse span "+e.label);b=b.slice(0,p)+e.old+b.slice(p+e.new.length);}
+ check("whole inverse recovers every original byte",b===old);
+ function header(s,n){const m=new RegExp("^(?:private )?theorem "+n+"(?=\\s|\\()","m").exec(s);if(!m)throw Error("missing theorem "+n);const e=s.indexOf(":=",m.index);if(e<0)throw Error("no header end "+n);return s.slice(m.index,e);}
+ function region(s,a,b){const p=s.indexOf(a),q=s.indexOf(b,p+a.length);if(p<0||q<p)throw Error("region "+a);return s.slice(p,q);}
+ const name="actual_common_older_history",mark="/-- No new clock, mode, suffix or predecessor hypothesis is required. -/";
+ check("entire old private proof and predicate prefix is literal",cur.startsWith(old.slice(0,old.indexOf(mark))));
+ check("full12 theorem header is literal",header(old,name)===header(cur,name));
+ const ports=region(old,"def TwoColumnPorts ","private theorem two_column_ports"),carrier=region(old,"def CommonOlderData\n","private theorem ng_head_inverse");
+ check("TwoColumnPorts full predicate is literal",ports===region(cur,"def TwoColumnPorts ","private theorem two_column_ports"));
+ check("CommonOlderData full predicate is literal",carrier===region(cur,"def CommonOlderData\n","private theorem ng_head_inverse"));
+ const names=s=>Array.from(s.matchAll(/^(?:def|theorem) ([A-Za-z0-9_]+)/gm),m=>m[1]),lines=(s,p)=>s.split("\n").filter(x=>x.startsWith(p));
+ check("all public declaration names remain exact",JSON.stringify(names(old))===JSON.stringify(names(cur)));
+ check("same three direct imports",JSON.stringify(lines(old,"import "))===JSON.stringify(lines(cur,"import "))&&lines(cur,"import ").length===3);
+ check("all source options remain literal",JSON.stringify(lines(old,"set_option "))===JSON.stringify(lines(cur,"set_option ")));
+ const choices=[
+ "  obtain ⟨g,LG,canG,nextG,mapG⟩ :=\n    Direct196Overflow.ZeroGapASecondActual.previous_columns t LF f ageF canF",
+ "  obtain ⟨p,LP,canPraw,nextP,mapP⟩ :=\n    Direct196Overflow.ZeroGapASecondActual.previous_columns\n      (t-1) LG g ageG canG",
+ "  obtain ⟨q,LQ,canQraw,nextQ,mapQ⟩ :=\n    Direct196Overflow.ZeroGapASecondActual.previous_columns\n      (t-2) LP p ageP canP"];
+ check("same three actual predecessor choices and complete arguments",choices.every(x=>old.includes(x)&&cur.includes(x))&&(cur.match(/\.previous_columns/g)||[]).length===3);
+ check("no omega remains in full actual history proof",!/\bomega\b/.test(cur.slice(cur.indexOf("theorem "+name))));
+ check("actual old full-context omega count92",(old.slice(old.indexOf("theorem "+name)).match(/\bomega\b/g)||[]).length===92);
+ const expected=["le_of_seven","lt_of_six","previous_width_six","bit_one_of_nonzero","growing_head_fourteen_false","growing_second_small_false","nongrowing_one_second_large","first_q_reassociate","third_q_cancel","previous_time","three_from_older_positive","six_of_not_seven","selected_column_indices"],priv=s=>Array.from(s.matchAll(/^private theorem ([A-Za-z0-9_]+)/gm),m=>m[1]);
+ check("exact13 new private scoped adapters",JSON.stringify(priv(cur).filter(x=>!priv(old).includes(x)))===JSON.stringify(expected));
+ check("full12 imported application and axiom query preserved",inputs.audit.raw.includes("actual_common_older_history t LF a b h f fitF aBit bBit hBit canF frontF")&&inputs.audit.raw.includes("#print axioms"));
+ check("original timeout124 and0B log exactly retained",F.timeout===true&&F.returncode===124&&F.elapsed_seconds===1200.039791086&&F.log_bytes===0&&F.log_sha256==="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+ check("original fixed caps and strict options retained",F.wall_seconds_limit===1200&&F.address_space_bytes===8589934592&&F.stack_bytes===67108864&&F.cpu_affinity.length===1&&["-j1","-DwarningAsError=true","-DautoImplicit=false","-DElab.async=false"].every(x=>F.command.includes(x)));
+ check("no timed tactic or declaration inferred",V.original_run.timed_declaration_identified===false&&V.original_run.timed_tactic_identified===false);
+ const H={width:header(inputs.slice01.raw,"actual_width_four_positive"),oneLarge:header(inputs.slice01.raw,"actual_one_large_impossible"),previous:header(inputs.previous.raw,"previous_columns")};
+ check("original width-positive owner takes4<=L",H.width.includes("(hL : 4 ≤ L)")&&H.width.includes(": 0 < t"));
+ check("original one-large owner takes same own time and3<=L",H.oneLarge.includes("(ht : 0 < t) (hL : 3 ≤ L)")&&H.oneLarge.includes("(hsecond : 11 ≤ columnSum d L 1)"));
+ check("original previous-row owner supplies same canonical row and whole map",H.previous.includes("Canonical (orbit 196 (t - 1)) e K")&&H.previous.includes("∀ i, i < L → nextColumns (columnSum e K) K i = columnSum d L i"));
+ const P=JSON.parse(inputs.priorPeer.raw);
+ check("exact prior Root source API authority bound without execution",P.source.blob===inputs.oldSource.pin.blob&&P.audit.blob===inputs.audit.pin.blob&&P.status==="PASS_SOURCE_API_NATIVE_PENDING");
+ const stripped=cur.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,"");
+ check("no proof admissions or new axioms",!/\b(?:sorry|admit|axiom|native_decide|unsafe)\b/.test(stripped));
+ const pins=Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.pin]));
+ const scope={status:"AUTHOR_ONLY_SOURCE_IMPLEMENTATION_REPAIR_NATIVE_NOT_RUN",module:"P196.Direct196Nongrowth.COneNineCommonOlderHistory",public_theorem:name,public_inputs:12,predicates:["TwoColumnPorts","CommonOlderData"],independent_review:false,old_proof_provider_or_review_executions:0,new_native_executions:0};
+ const report={schema:"R94_C393_COMMON_OLDER_REPAIR_AUTHOR_METADATA_V1",author:"proof_inventory",checks,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),blocking_findings:[],subject_corrections:[],inputs:pins,scope,qualification:"The original zero-byte log identifies no timed declaration or tactic. Source equivalence and a future native performance result remain distinct; no new compile/replay was invoked."};
+ const api={schema:"R94_C393_COMMON_OLDER_REPAIR_COMPLETE_SOURCE_API_V1",author:"proof_inventory",scope,complete_selected_source:inputs.source,complete_unchanged_audit:inputs.audit,public_header:header(cur,name),complete_predicates:{TwoColumnPorts:ports,CommonOlderData:carrier},complete_new_private_adapters:region(cur,"/-- Width and arithmetic adapters",mark),complete_owning_sources:{slice01:inputs.slice01,previous:inputs.previous},owning_headers:H,original_source_pin:inputs.oldSource.pin,whole_inverse_pin:inputs.inverse.pin,actual_timeout_receipt:inputs.failure,prior_source_api_authority:inputs.priorPeer.pin,source_delta_review:"boundary_physical pending",native_status:"NOT_RUN"};
+ return{report,api};
+}

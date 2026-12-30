@@ -1,0 +1,48 @@
+(function review(I,U){
+const checks=[];const ck=(name,condition)=>{checks.push({name,pass:!!condition});if(!condition)throw Error(name);};const eq=(n,a,b)=>ck(n,U.eq(a,b));
+for(const [k,b] of Object.entries(I)){ck(k+".git",U.git(b.raw)===b.pin.blob);ck(k+".bytes",U.bytes(b.raw)===b.pin.bytes);ck(k+".sha256",U.sha256(b.raw)===b.pin.sha256);}
+const old=I.old_source.raw,now=I.source.raw,audit=I.audit.raw,log=I.original_log.raw,H=JSON.parse(I.handoff.raw),V=JSON.parse(I.inverse.raw),R=JSON.parse(I.original_receipt.raw);
+const before="    simp only [Nat.reduceAdd,Nat.reduceMod] at outV <;>",after="    (try simp only [Nat.reduceAdd,Nat.reduceMod] at outV) <;>";
+ck("unique_old_span",old.split(before).length===2);ck("unique_new_span",now.split(after).length===2);
+eq("whole_forward",old.replace(before,after),now);eq("whole_inverse",now.replace(after,before),old);
+eq("six_added_bytes",U.bytes(now)-U.bytes(old),6);eq("measured_line39",old.split("\n")[38],before);
+eq("recorded_edit",V.edit,{offset:old.indexOf(before),before,after});
+eq("inverse_old_raw",V.original_source_raw,old);eq("inverse_new_raw",V.selected_source_raw,now);eq("inverse_audit_raw",V.unchanged_audit_raw,audit);
+eq("inverse_old_pin",V.original_source,I.old_source.pin);eq("inverse_new_pin",V.selected_source,I.source.pin);eq("inverse_audit_pin",V.unchanged_full32_audit,I.audit.pin);
+const decls=s=>[...s.matchAll(/^(private )?theorem ([A-Za-z_][A-Za-z0-9_]*)/gm)].map(m=>({private:!!m[1],name:m[2]}));
+eq("all_five_declaration_names",decls(now),decls(old));eq("declaration_count",decls(now).length,5);
+const name="earlier_sixth_eleven_or_twelve",start=old.indexOf("theorem "+name+"\n");
+ck("public_marker_exists",start>=0);eq("whole_public_proof_literal",now.slice(now.indexOf("theorem "+name+"\n")),old.slice(start));
+const header=old.slice(start).split(" := by")[0];
+const groups=[];let depth=0,left=0;for(let i=0;i<header.length;i++){if(header[i]==="("){if(depth===0)left=i+1;depth++;}else if(header[i]===")"){depth--;if(depth===0)groups.push(header.slice(left,i));}}const arity=groups.reduce((n,g)=>n+g.slice(0,g.indexOf(":")).trim().split(/\s+/).length,0);
+eq("full_32_inputs",arity,32);
+const expected="#check ("+name+" : ∀\n"+header.slice(("theorem "+name+"\n").length).replace(") : E = 11 ∨ E = 12", "),\n    E = 11 ∨ E = 12")+")";
+eq("complete_full_type_audit",audit.slice(audit.indexOf("#check ("),audit.indexOf("\n\n#print")),expected);
+ck("literal_axiom_query",audit.endsWith("#print axioms "+name+"\n"));ck("audit_owning_import",audit.startsWith("import P196.Direct196Nongrowth.COneNineEightOlderSixthScalar\n"));
+ck("mandatory_substitution_and_closure",now.includes(after+"\n    subst V <;> omega"));
+ck("one_scoped_try",now.split("try simp").length===2);
+ck("no_admission_or_budget_change",!/(sorry|admit|native_decide|set_option (maxHeartbeats|maxRecDepth)|^axiom )/m.test(now));
+
+eq("handoff_source",H.artifacts.source,I.source.pin);eq("handoff_audit",H.artifacts.audit,I.audit.pin);eq("handoff_inverse",H.artifacts.inverse,I.inverse.pin);eq("handoff_old_source",H.original_source,I.old_source.pin);
+eq("handoff_embedded_log",H.original_failure.log.raw,log);eq("handoff_log_pin",H.original_failure.log.pin,I.original_log.pin);
+eq("handoff_embedded_receipt",H.original_failure.receipt.raw,I.original_receipt.raw);eq("handoff_receipt_pin",H.original_failure.receipt.pin,I.original_receipt.pin);
+eq("inverse_original_failure",V.original_failure,H.original_failure);
+const line="/home/runner/work/_temp/r94-evidence/target-work/sources/P196/Direct196Nongrowth/COneNineEightOlderSixthScalar.lean:39:4: error: simp made no progress\n";
+eq("four_exact_original_diagnostics",log,line.repeat(4));eq("original_log_bytes",R.log_bytes,604);eq("original_log_sha256",R.log_sha256,U.sha256(log));
+eq("original_failed_status",R.status,"failed");eq("original_return_code",R.returncode,1);eq("original_elapsed_seconds",R.elapsed_seconds,1.1703442329999234);
+eq("original_wall_cap",R.wall_seconds_limit,1200);eq("original_address_space",R.address_space_bytes,8589934592);eq("original_stack",R.stack_bytes,67108864);
+for(const flag of ["-j1","-s65536","-DwarningAsError=true","-DautoImplicit=false","-DElab.async=false"])ck("original_strict_flag."+flag,R.command.includes(flag));
+ck("original_Lean419",R.command[0].includes("lean-4.19.0-linux"));eq("original_run",H.original_failure.run_id,52723102333);
+eq("original_attempt",H.original_failure.attempt,1);eq("original_source_commit",H.original_failure.source_commit,"aa07879b7e80ec69c2854f200f45a2b59361ac7d");
+eq("original_evidence_commit",H.original_failure.evidence_commit,"d8f97ceedc0011a3fc55ba1db7bcaf5b2a1e58ac");
+eq("caps_unchanged",V.caps_changed,false);eq("accepted_BitCut_not_replayed",V.accepted_bitcut_replayed,false);
+eq("subject_native_not_run",H.verification.native,"NOT_RUN");
+eq("full_interface",H.full_interface,{theorem:"Direct196Nongrowth.COneNineEightOlderSixthScalar.earlier_sixth_eleven_or_twelve",explicit_inputs:32,unchanged:true});
+const assessments=[
+{id:"scoped_no_progress_repair",pass:true,assessment:"The sole changed tactic is optional simplification of outV inside each already-created bit case. Mandatory subst V and omega remain outside try and must still discharge every branch."},
+{id:"nine_case_same_arithmetic",pass:true,assessment:"highE forces EBit=1 and Z=9. The two ZBit cases give W=17 or 18; either WBit makes V at least 15, contradicting highV=0. The source hypotheses and branch arithmetic are unchanged."},
+{id:"ten_case_and_global_bound",pass:true,assessment:"The unchanged ten case derives Z<=1, W=9, WBit=1, V=0 and U<=2, contradicting highU=1. The unchanged upper/lower bounds leave E=11 or 12 after excluding 9 and 10."},
+{id:"full_type_and_boundary",pass:true,assessment:"The complete public theorem and full32 type/axiom-query audit are literal. This is an independent source/delta review, not new Lean execution, a performance guarantee, or a new orbit-occurrence assertion."}
+];
+return {schema:"R94_C393_EARLIER_SIXTH_NO_PROGRESS_R1_INDEPENDENT_SOURCE_REVIEW_V1",reviewer:"boundary_physical",status:"GENUINE_SOURCE_DELTA_PASS_NATIVE_NOT_RUN",reviewed_source:I.source.pin,reviewed_audit:I.audit.pin,reviewed_handoff:I.handoff.pin,whole_source_inverse:I.inverse.pin,historical_source:I.old_source.pin,original_diagnostic:I.original_log.pin,original_receipt:I.original_receipt.pin,scope:{explicit_inputs:32,public_endpoints:1,source_edits:1,reviewed_helpers:4,accepted_proof_reexecution:false,original_endpoint_acquisition:false,native_execution:false,source_change_by_reviewer:false},check_count:checks.length,checks,semantic_assessment_count:assessments.length,semantic_assessments:assessments,all_checks_pass:true,blocking_findings:[],subject_corrections:[],attribution:{subject_author:"root94",reviewer:"boundary_physical",prior_source_review_not_reexecuted:true,current_scope:"Exact measured repair and complete source/API read; no compilation or timing claim."}};
+})
