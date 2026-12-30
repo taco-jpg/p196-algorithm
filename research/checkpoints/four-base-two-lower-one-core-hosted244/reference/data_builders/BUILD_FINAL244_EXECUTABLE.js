@@ -1,0 +1,26 @@
+return function(H,B,E,O) {
+"use strict";
+const clone=x=>JSON.parse(JSON.stringify(x)), j=x=>JSON.stringify(x,null,2)+"\n";
+const target=clone(E.target);
+target.source_review_scope="Genuine Cap189/21 source peer retained without rerun; full17/17 literals and4+4 outputs. The original repaired242 pending note is historical; current closure binds the original actually admitted242repair01 object.";
+target.source_status="SOURCE_ONLY_GENUINELY_REVIEWED_NATIVE_PENDING";
+const rg=clone(E.delta.runner_groups), wg=clone(E.delta.workflow_groups);
+const set=(groups,label,value)=>{const g=groups.find(x=>x.label===label);if(!g)throw Error("missing span "+label);g.after=value;};
+set(rg,"explicit pending-donor scope description",'"""Disabled sole244 base-two lower-one refinement;38 accepted providers include original admitted242repair01; fresh Root activation required."""');
+set(rg,"unresolved actual54-identity pins",'PHYSICAL_CUSTODY = ('+O.pins.identity.bytes+', "'+O.pins.identity.sha256+'")\nPHYSICAL_CUSTODY_GIT = "'+O.pins.identity.git_blob_sha1+'"');
+set(rg,"sole244 exact target and source authority","TARGETS = "+JSON.stringify([target]));
+const apply=(raw,groups,reverse=false)=>{for(const g of reverse?[...groups].reverse():groups){const a=reverse?g.after:g.before,b=reverse?g.before:g.after;const n=raw.split(a).length-1;if(n!==g.occurrences)throw Error("span count "+g.label+" "+n);raw=raw.split(a).join(b);}return raw;};
+const runner=apply(B["HOSTED_RUNNER.py"],rg),rp=H.fingerprint(runner);
+set(wg,"244 pending workflow description","name: P196 sole base two lower one with38 admitted providers");
+set(wg,"244 exact draft runner joins",rp.sha256);
+set(wg,"actual54 custody byte/hash placeholders remain None",'assert len(custody)=='+O.pins.identity.bytes+' and hashlib.sha256(custody).hexdigest()=="'+O.pins.identity.sha256+'"');
+const workflow=apply(B["HOSTED_WORKFLOW.yml.txt"],wg),wp=H.fingerprint(workflow);
+if(apply(runner,rg,true)!==B["HOSTED_RUNNER.py"] || apply(workflow,wg,true)!==B["HOSTED_WORKFLOW.yml.txt"])throw Error("baseline inverse");
+const pg=rg.flatMap((g,i)=>g.after===E.delta.runner_groups[i].after?[]:[{label:g.label,before:E.delta.runner_groups[i].after,after:g.after,occurrences:g.occurrences}]);
+const pw=wg.flatMap((g,i)=>g.after===E.delta.workflow_groups[i].after?[]:[{label:g.label,before:E.delta.workflow_groups[i].after,after:g.after,occurrences:g.occurrences}]);
+if(apply(E.runner,pg)!==runner || apply(runner,pg,true)!==E.runner || apply(E.workflow,pw)!==workflow || apply(workflow,pw,true)!==E.workflow)throw Error("pending whole inverse");
+const cleanLabels=groups=>groups.map(g=>({...g,label:g.label.replace("explicit pending-donor scope description","actual accepted-provider scope description").replace("unresolved actual54-identity pins","exact actual54-identity pins").replace("prospective","exact").replace("244 pending workflow description","244 accepted-provider workflow description").replace("244 exact draft runner joins","244 exact current runner joins").replace("actual54 custody byte/hash placeholders remain None","exact actual54 custody byte/hash joins")}));
+const delta={schema:"p196-native244-exact-executable-delta-v1",status:"DISABLED_ACTUAL_SUPPLIER_CLOSURE_CURRENT_PEER_REQUIRED",baseline_head:"a3f8f5f48b821b93f422e0b7fb6698e18e2248e7",baseline_runner:H.fingerprint(B["HOSTED_RUNNER.py"]),baseline_workflow:H.fingerprint(B["HOSTED_WORKFLOW.yml.txt"]),current_runner:rp,current_workflow:wp,runner_groups:cleanLabels(rg),workflow_groups:cleanLabels(wg),runner_group_count:rg.length,workflow_group_count:wg.length,whole_forward:true,whole_inverse:true,actual_added_supplier:O.objects.supplier.admission,all_other_engine_and_resource_logic_exact:true,no_native_execution:true};
+const pendingDelta={schema:"p196-native244-pending-to-actual-executable-binding-v1",pending_runner:H.fingerprint(E.runner),pending_workflow:H.fingerprint(E.workflow),current_runner:rp,current_workflow:wp,runner_groups:pg,workflow_groups:pw,runner_group_count:pg.length,workflow_group_count:pw.length,whole_forward:true,whole_inverse:true,pending_target:H.fingerprint(j(E.target)),current_target:H.fingerprint(j(target)),actual_added_supplier:O.objects.supplier.admission,qualification:"Only the actual provider custody pins and historical pending descriptions are bound. The four already immutable pending bodies remain exact preimages. No native execution."};
+return {target,runner,workflow,delta,pendingDelta,files:{...O.files,"HOSTED_RUNNER.py":runner,"HOSTED_WORKFLOW.yml.txt":workflow,"TARGET_SPECIFICATION.json":j(target),"EXACT_CONTROLLER_DELTA.json":j(delta),"PENDING_TO_FINAL_RUNNER_DELTA.json":j(pendingDelta)}};
+};
