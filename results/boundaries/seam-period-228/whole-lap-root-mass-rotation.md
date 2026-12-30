@@ -7,4 +7,4 @@ Existence of an accepted width18 seam with root mass2 modulo3 is therefore equiv
 The statement concerns seam feasibility within class2; no ordinary-orbit equivalence or preservation of196 reachability is asserted.
 One source /four endpoints compiled and passed official kernel replay on the first attempt; prior scalar/physical APIs remain attributed.
 No accepted seam, other-root-class coverage, numerical model/query, or conjecture decision is supplied; previous candidates remain frozen.
-Sources: `lean/P196/ThreeLapSeamCycles/LapRotation/`; registry: `lean/registry.d/N228LapRotation.json`; details: `reports/N228LapRotation.md`.
+Sources: `lean/P196/ThreeLapSeamCycles/LapRotation/`; registry: `lean/registry.d/N228LapRotation.json`; details: `reports/boundaries/seam-period-228/whole-lap-root-mass-rotation.md`.

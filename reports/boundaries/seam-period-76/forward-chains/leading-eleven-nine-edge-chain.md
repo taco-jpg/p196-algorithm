@@ -112,11 +112,11 @@ All theorem namespaces remain `N76FlexibleCaps`.
 
 | Module | Registered endpoints |
 | --- | --- |
-| [LeadingElevenPrefix.lean](../lean/P196/SeamPeriod76/LeadingElevenChain/LeadingElevenPrefix.lean) | `leading11_phase10_prefix` |
-| [Terminal39104Continuation.lean](../lean/P196/SeamPeriod76/LeadingElevenChain/Terminal39104Continuation.lean) | `head5to6_0114_five_edges` |
-| [LeadingElevenTransport.lean](../lean/P196/SeamPeriod76/LeadingElevenChain/LeadingElevenTransport.lean) | `phase10_prefix_5171216`, `phase11_prefix_11131110`, `phase12_prefix_4842`, `phase13_prefix_612126`, `phase14_prefix_1355` |
-| [PhaseFifteenReset.lean](../lean/P196/SeamPeriod76/LeadingElevenChain/PhaseFifteenReset.lean) | `phase15_reset_11910_accepted` |
-| [LeadingElevenAssembly.lean](../lean/P196/SeamPeriod76/LeadingElevenChain/LeadingElevenAssembly.lean) | `leading11_phase15_source`, `leading11_nine_original_edges`, `leading11_nine_width18` |
+| [LeadingElevenPrefix.lean](../../../../lean/P196/SeamPeriod76/LeadingElevenChain/LeadingElevenPrefix.lean) | `leading11_phase10_prefix` |
+| [Terminal39104Continuation.lean](../../../../lean/P196/SeamPeriod76/LeadingElevenChain/Terminal39104Continuation.lean) | `head5to6_0114_five_edges` |
+| [LeadingElevenTransport.lean](../../../../lean/P196/SeamPeriod76/LeadingElevenChain/LeadingElevenTransport.lean) | `phase10_prefix_5171216`, `phase11_prefix_11131110`, `phase12_prefix_4842`, `phase13_prefix_612126`, `phase14_prefix_1355` |
+| [PhaseFifteenReset.lean](../../../../lean/P196/SeamPeriod76/LeadingElevenChain/PhaseFifteenReset.lean) | `phase15_reset_11910_accepted` |
+| [LeadingElevenAssembly.lean](../../../../lean/P196/SeamPeriod76/LeadingElevenChain/LeadingElevenAssembly.lean) | `leading11_phase15_source`, `leading11_nine_original_edges`, `leading11_nine_width18` |
 
 The single registry root is `P196.SeamPeriod76.LeadingElevenChain.LeadingElevenAssembly`; its exact local closure contains these five modules. External imports use the published `P196.SeamPeriod76.TerminalFiveTenEdgeChain.TailFivePhaseFourteen` and `P196.SeamPeriod76.TerminalFiveTenEdgeChain.PhaseFourteenTailTen` modules from commit `7fe3c5dbf833f9018f0013d3ec7a0abe5d5f925a`. Their bodies match the reviewed private dependencies. No dependency source is duplicated in this package.
 
@@ -130,7 +130,7 @@ The independent source review checked375 pinned artifacts, including all323 unch
 
 This result proves a finite sequence of nine original edges beginning at phase7. It proves no predecessor before7, acceptance of original phase16, return to an earlier word, closed76/228 seam, arbitrary N228 solution, ordinary196 orbit membership, or decision of P196. The earlier leading10 and leading12 obstructions remain unchanged with their original scopes.
 
-Current follow-through: [N76ForwardSeventeen](N76ForwardSeventeen.md) proves `leading11_ten_original_edges` for this same `elevenMiddle B`, extending it through original phase16. Its changed compatible11 family reaches phase17 only with the additional `[1,2]` suffix. These are registered companion extensions; the original nine-edge theorem and its range remain unchanged.
+Current follow-through: [N76ForwardSeventeen](forward-through-phase-seventeen.md) proves `leading11_ten_original_edges` for this same `elevenMiddle B`, extending it through original phase16. Its changed compatible11 family reaches phase17 only with the additional `[1,2]` suffix. These are registered companion extensions; the original nine-edge theorem and its range remain unchanged.
 
 ## Original repository gate
 

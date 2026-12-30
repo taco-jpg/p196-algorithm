@@ -84,9 +84,9 @@ is inferred from that historical observation.
 ## Verification and files
 
 The one-module source is
-[`lean/P196/SeamPeriod76/BoundaryControlCoverage/Coverage.lean`](../lean/P196/SeamPeriod76/BoundaryControlCoverage/Coverage.lean),
+[`lean/P196/SeamPeriod76/BoundaryControlCoverage/Coverage.lean`](../../../../lean/P196/SeamPeriod76/BoundaryControlCoverage/Coverage.lean),
 with registry
-[`lean/registry.d/N76BoundaryControlCoverage.json`](../lean/registry.d/N76BoundaryControlCoverage.json).
+[`lean/registry.d/N76BoundaryControlCoverage.json`](../../../../lean/registry.d/N76BoundaryControlCoverage.json).
 The source is byte-identical to the privately compiled and independently
 kernel-replayed version, SHA-256
 `912c94ea6a51ca8ec87ad681a789e54cb268726af3765b7bece5adb701bff293`.

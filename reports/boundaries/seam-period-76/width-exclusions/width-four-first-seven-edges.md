@@ -41,7 +41,7 @@ The endpoint does not supply a decimal seed or an accepted returning family.
 ## Execution matches the complete original edge
 
 The package imports the existing
-[`N76DeterministicSuccessor`](N76DeterministicSuccessor.md) proof. It does not
+[`N76DeterministicSuccessor`](../deterministic-successor.md) proof. It does not
 copy `WidthControl` or `NextSeam`. That proof identifies an accepted edge with
 all actual source/border/window guards and the unique extracted successor.
 
@@ -92,13 +92,13 @@ case `execute 0 7` is `none`. The actual-path proof would instead return
 ## Prior tail result and exact boundary bridge
 
 The terminal classification is existing work, supplied by
-[`V3JunctionTail.tail_constraint`](../lean/P196/MovingWallRegeneration/JunctionTail/Ports.lean).
+[`V3JunctionTail.tail_constraint`](../../../../lean/P196/MovingWallRegeneration/JunctionTail/Ports.lean).
 At a phase divisible by 6, its full raw-splice premise forces the final
 source coefficient to be 4 or 13. The related
-[`V3JunctionTail.TailDynamics`](../lean/P196/MovingWallRegeneration/JunctionTail/TailDynamics.lean)
+[`V3JunctionTail.TailDynamics`](../../../../lean/P196/MovingWallRegeneration/JunctionTail/TailDynamics.lean)
 module proves subsequent terminal updates and the conditional
 `phase0_penultimate` restriction. Both are part of the earlier
-[`V3JunctionTail`](bands/three-cell-junctions/right-boundary-dynamics.md) result, published in commit
+[`V3JunctionTail`](../../../bands/three-cell-junctions/right-boundary-dynamics.md) result, published in commit
 `c61f9b6e4ccfe02d2b098889b5f9bf8ea3cd519f`.
 
 The new `WidthFourTailBridge` imports `Ports` and proves the required
@@ -158,9 +158,9 @@ verification. Report-only updates record that completed gate.
 ## Files and remaining scope
 
 The root is
-[`WidthFourExclusion.lean`](../lean/P196/SeamPeriod76/WidthFourExclusion/WidthFourExclusion.lean),
+[`WidthFourExclusion.lean`](../../../../lean/P196/SeamPeriod76/WidthFourExclusion/WidthFourExclusion.lean),
 with the 23-module closure registered in
-[`N76WidthFourExclusion.json`](../lean/registry.d/N76WidthFourExclusion.json).
+[`N76WidthFourExclusion.json`](../../../../lean/registry.d/N76WidthFourExclusion.json).
 The registry exposes all 30 public proof endpoints. Repository verification
 uses `python3 tools/verify.py`; the publication gate checks the changed closure.
 

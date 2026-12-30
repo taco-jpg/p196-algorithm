@@ -2,13 +2,13 @@
 
 **LEAN-VERIFIED:** five modules /16 audited endpoints. Private compilation, official kernel replay, independent semantic review, and the unchanged public repository gate passed.
 
-Every bounded finite middle wordM supplies three consecutive original physical edges at phases6,7,8. IfM has length14, all four seam words have width18. The [ThreeEdges](../lean/P196/SeamPeriod76/FlexibleCapChain/ThreeEdges.lean) theorem connects the complete computed words at each stage; it does not select unrelated successors with compatible endpoint data.
+Every bounded finite middle wordM supplies three consecutive original physical edges at phases6,7,8. IfM has length14, all four seam words have width18. The [ThreeEdges](../../../../lean/P196/SeamPeriod76/FlexibleCapChain/ThreeEdges.lean) theorem connects the complete computed words at each stage; it does not select unrelated successors with compatible endpoint data.
 
 ## A different phase6 source opens the connection
 
-The earlier [N76ResetCaps](boundaries/seam-period-76/reset-caps.md) package proves that its literal source `cappedWord 0 0 4 M` cannot feed the literal next cap `cappedWord 8 1 0 N`. That scoped obstruction remains unchanged.
+The earlier [N76ResetCaps](../reset-caps.md) package proves that its literal source `cappedWord 0 0 4 M` cannot feed the literal next cap `cappedWord 8 1 0 N`. That scoped obstruction remains unchanged.
 
-The present [PhaseSixFlexible](../lean/P196/SeamPeriod76/FlexibleCapChain/PhaseSixFlexible.lean) source uses
+The present [PhaseSixFlexible](../../../../lean/P196/SeamPeriod76/FlexibleCapChain/PhaseSixFlexible.lean) source uses
 
 ```lean
 cappedWord 7 1 4 M = [7,18] ++ (M ++ [0,4])
@@ -32,7 +32,7 @@ The final4 remains in the successor. It is part of the next source, not a border
 
 ## Phase7 accepts the complete incoming word
 
-[PhaseSeven](../lean/P196/SeamPeriod76/FlexibleCapChain/PhaseSeven.lean) treats the wider family
+[PhaseSeven](../../../../lean/P196/SeamPeriod76/FlexibleCapChain/PhaseSeven.lean) treats the wider family
 
 ```lean
 incoming u K = [8,u] ++ (K ++ [4])
@@ -46,7 +46,7 @@ The output is an explicit `zipWith` of the two actual normalization digit lists,
 
 ## The retained10 supplies the next physical edge
 
-[PhaseEight](../lean/P196/SeamPeriod76/FlexibleCapChain/PhaseEight.lean) proves the full phase7 output identity
+[PhaseEight](../../../../lean/P196/SeamPeriod76/FlexibleCapChain/PhaseEight.lean) proves the full phase7 output identity
 
 ```lean
 outgoing u K = outgoingCore u K ++ [10]
@@ -72,7 +72,7 @@ These are consecutive physical edges. This result does not assert that the final
 
 ## Flexible reset formulas, attribution, and verification
 
-The [FlexibleNorm](../lean/P196/SeamPeriod76/FlexibleCapChain/FlexibleNorm.lean) module separately records the adjustable reset word
+The [FlexibleNorm](../../../../lean/P196/SeamPeriod76/FlexibleCapChain/FlexibleNorm.lean) module separately records the adjustable reset word
 
 ```lean
 word h b e v z M = [h,10*b+e] ++ (M ++ [v,z])

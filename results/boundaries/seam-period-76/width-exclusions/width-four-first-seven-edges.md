@@ -9,6 +9,6 @@ All `19^4=130321` ordered initial seams are covered by kernel-checked finite cas
 The existing deterministic-successor proof is imported without duplicate `WidthControl` or `NextSeam` sources.
 23 modules, 30 endpoints; public-path repository gate passed compilation, official kernel replay and axiom audits.
 The single numerical discovery trial is separate from the complete Lean proof.
-Root: [WidthFourExclusion.lean](../lean/P196/SeamPeriod76/WidthFourExclusion/WidthFourExclusion.lean).
-Details, TailDynamics/Ports attribution and verification: [report](../reports/N76WidthFourExclusion.md).
+Root: [WidthFourExclusion.lean](../../../../lean/P196/SeamPeriod76/WidthFourExclusion/WidthFourExclusion.lean).
+Details, TailDynamics/Ports attribution and verification: [report](../../../../reports/boundaries/seam-period-76/width-exclusions/width-four-first-seven-edges.md).
 Other widths, an actual returning construction, the decimal conjecture, and the orbit of 196 remain unresolved.

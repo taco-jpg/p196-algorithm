@@ -9,4 +9,4 @@ The separate seed extension proves that selected root mass2 and `k = 4` match196
 The separate Width18 extension exports every necessary row `sumQ_t - 9*q_t = advance t 2`, with integer `q_t ∈ [0,36]` and upper35 for nonzero residue.
 Six core modules /22 endpoints plus two extensions /4 endpoints compiled and passed official kernel replay; prior generic arithmetic and physical APIs remain attributed.
 No accepted seam, numerical input/query, feasibility verdict, 196 reachability proof, or conjecture decision is asserted.
-Sources: `lean/P196/ThreeLapSeamCycles/CycleLift/`; registry: `lean/registry.d/N228CycleLift.json`; details: `reports/N228CycleLift.md`.
+Sources: `lean/P196/ThreeLapSeamCycles/CycleLift/`; registry: `lean/registry.d/N228CycleLift.json`; details: `reports/boundaries/seam-period-228/cycle-lift-scalar-compatibility.md`.

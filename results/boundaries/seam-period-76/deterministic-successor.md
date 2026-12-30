@@ -7,4 +7,4 @@ No fixed width, nonempty seam, independent carry or residue filter is assumed.
 Scope: exact constructive interface; no accepted path, width exclusion, cycle, decimal witness or196 decision.
 Lean: lean/P196/SeamPeriod76/DeterministicSuccessor/{WidthControl,NextSeam}.lean
 Registry: lean/registry.d/N76DeterministicSuccessor.json
-Report: reports/N76DeterministicSuccessor.md
+Report: reports/boundaries/seam-period-76/deterministic-successor.md

@@ -22,7 +22,7 @@ Q := oddNineOut (tailTenOut (tailOutCore 16 5 (A ++ [1])))
 
 ## The required middle-ending1 form is actually attained
 
-The four-edge [N76TailFiveChain](../../N76TailFiveChain.md) theorem applies to `repairedSource M`. Here the free middle is specialized to `M = P ++ [0]`, so the initial word is
+The four-edge [N76TailFiveChain](forward-chains/terminal-five-four-edge-chain.md) theorem applies to `repairedSource M`. Here the free middle is specialized to `M = P ++ [0]`, so the initial word is
 
 ```lean
 repairedSource (P ++ [0]) = [7,18] ++ (P ++ [0,1,4])

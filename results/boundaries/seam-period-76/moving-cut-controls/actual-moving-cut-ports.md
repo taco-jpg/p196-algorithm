@@ -11,4 +11,4 @@ Three earlier private arithmetic modules are reused; original-checker integratio
 Eleven modules/36 endpoint audits compiled and independently kernel-replayed with Lean4.19.0; permitted axioms only.
 Unchanged public changed-files gate passed:11 builds,11 fresh official kernel replays,36 endpoint audits;62.329s/551320KiB.
 No returned seam, decimal Lychrel witness, general exclusion, or decision of196 is supplied.
-Full statements and provenance: [report](../reports/N76MovingCutPorts.md).
+Full statements and provenance: [report](../../../../reports/boundaries/seam-period-76/moving-cut-controls/actual-moving-cut-ports.md).

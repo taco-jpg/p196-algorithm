@@ -4,11 +4,11 @@
 
 For every bounded finite wordU, this package gives seven connected original physical transitions at phases5–11. WhenU has length10, all eight words have width18. The exact last word is also proved unable to pass the original phase12 checker for any target. This is a constructive finite family with a proved limit on its own continuation.
 
-The result differs from the earlier terminal5/middle-ending1 family, which fails at phase11. Here the phase7 target has terminal7 and a middle ending3; the actual phase5–6 predecessor comes from the separate [N76AdjustableEntry](N76AdjustableEntry.md) package. Other cap choices, other source refinements, and the unrestricted N228 problem are outside the obstruction.
+The result differs from the earlier terminal5/middle-ending1 family, which fails at phase11. Here the phase7 target has terminal7 and a middle ending3; the actual phase5–6 predecessor comes from the separate [N76AdjustableEntry](../adjustable-phase-five-six-entry.md) package. Other cap choices, other source refinements, and the unrestricted N228 problem are outside the obstruction.
 
 ## The complete attained chain
 
-[SevenEdges](../lean/P196/SeamPeriod76/SevenEdgeLimit/SevenEdges.lean) defines every word directly. Set
+[SevenEdges](../../../../lean/P196/SeamPeriod76/SevenEdgeLimit/SevenEdges.lean) defines every word directly. Set
 
 ```lean
 A := entryMiddle U
@@ -49,7 +49,7 @@ Those ports are derived from the explicit predecessor. They are not additional e
 
 ## How the terminal7 branch reaches phase11
 
-[PhaseNineAdjustable](../lean/P196/SeamPeriod76/SevenEdgeLimit/PhaseNineAdjustable.lean) extends the prior terminal5 calculation to5≤z≤7. Its exact next source has shape
+[PhaseNineAdjustable](../../../../lean/P196/SeamPeriod76/SevenEdgeLimit/PhaseNineAdjustable.lean) extends the prior terminal5 calculation to5≤z≤7. Its exact next source has shape
 
 ```lean
 (11 + actualHighCarry) :: (D ++ [2*z + actualLowCarry - 8])
@@ -57,21 +57,21 @@ Those ports are derived from the explicit predecessor. They are not additional e
 
 with boundedD. The subtraction is justified by the stated lower bound onz. All carries are actual normalization results; no independently selected bit is inserted.
 
-ForK=A++[3] with the first actual port above, [PhaseTenTailSeven](../lean/P196/SeamPeriod76/SevenEdgeLimit/PhaseTenTailSeven.lean) retains the successive terminal information: the phase7 core ends `[6,14]`, the phase9 source ends `[11,6]`, and the full phase10 source ends `[x,13]` with2≤x≤3.
+ForK=A++[3] with the first actual port above, [PhaseTenTailSeven](../../../../lean/P196/SeamPeriod76/SevenEdgeLimit/PhaseTenTailSeven.lean) retains the successive terminal information: the phase7 core ends `[6,14]`, the phase9 source ends `[11,6]`, and the full phase10 source ends `[x,13]` with2≤x≤3.
 
-[PhaseTenPair13](../lean/P196/SeamPeriod76/SevenEdgeLimit/PhaseTenPair13.lean) accepts the original phase10 source `h::P++[x,13]` for5≤h≤6,2≤x≤3, and boundedP. Its actual low exit is1 and high exit0. The complete window is `(h+6)::D++[x+4,5]`: the retained final coefficient is6 or7, and the discarded right border is5.
+[PhaseTenPair13](../../../../lean/P196/SeamPeriod76/SevenEdgeLimit/PhaseTenPair13.lean) accepts the original phase10 source `h::P++[x,13]` for5≤h≤6,2≤x≤3, and boundedP. Its actual low exit is1 and high exit0. The complete window is `(h+6)::D++[x+4,5]`: the retained final coefficient is6 or7, and the discarded right border is5.
 
-[TailSevenAssembly](../lean/P196/SeamPeriod76/SevenEdgeLimit/TailSevenAssembly.lean) uses the second actual input port to prove the phase9 head12, then the required phase10 head5 or6. Its proof handles a potentially empty prefix explicitly. Thus the exact actual phase11 source has head11 or12, bounded interior, and terminal6 or7, while preserving the original phase10 acceptance and exact `nextSeam` equality.
+[TailSevenAssembly](../../../../lean/P196/SeamPeriod76/SevenEdgeLimit/TailSevenAssembly.lean) uses the second actual input port to prove the phase9 head12, then the required phase10 head5 or6. Its proof handles a potentially empty prefix explicitly. Thus the exact actual phase11 source has head11 or12, bounded interior, and terminal6 or7, while preserving the original phase10 acceptance and exact `nextSeam` equality.
 
 ## Reusing the original checker at phase11
 
-[PhaseNineEleven](../lean/P196/SeamPeriod76/SevenEdgeLimit/PhaseNineEleven.lean) proves equality of the complete actual frames9 and 11 from the earlier checked frame table. Consequently every accepted original phase9 edge transfers to phase11 with exactly the same full source and target. There is no width premise. The complete window, actual low/high normalizations, cuts, suffixes, and both borders remain equal.
+[PhaseNineEleven](../../../../lean/P196/SeamPeriod76/SevenEdgeLimit/PhaseNineEleven.lean) proves equality of the complete actual frames9 and 11 from the earlier checked frame table. Consequently every accepted original phase9 edge transfers to phase11 with exactly the same full source and target. There is no width premise. The complete window, actual low/high normalizations, cuts, suffixes, and both borders remain equal.
 
-This fixed checker transport lets [TailSevenToEleven](../lean/P196/SeamPeriod76/SevenEdgeLimit/TailSevenToEleven.lean) apply the existing head/tail normalization theorem to the actual phase11 word just constructed. It does not skip an ordinary step or replace a trajectory source. The resulting five original checks at phases7–11 share precisely the same complete intermediate words, ending in `oddNineOut Q11`.
+This fixed checker transport lets [TailSevenToEleven](../../../../lean/P196/SeamPeriod76/SevenEdgeLimit/TailSevenToEleven.lean) apply the existing head/tail normalization theorem to the actual phase11 word just constructed. It does not skip an ordinary step or replace a trajectory source. The resulting five original checks at phases7–11 share precisely the same complete intermediate words, ending in `oddNineOut Q11`.
 
 ## Why this exact continuation stops at phase12
 
-[PhaseTwelveBarrier](../lean/P196/SeamPeriod76/SevenEdgeLimit/PhaseTwelveBarrier.lean) proves that an original phase12 source with final coefficienty in12..15 cannot be accepted for any target. Required source bounds are derived from hypothetical original acceptance itself. The actual low exit is1, and the last full window coefficient is
+[PhaseTwelveBarrier](../../../../lean/P196/SeamPeriod76/SevenEdgeLimit/PhaseTwelveBarrier.lean) proves that an original phase12 source with final coefficienty in12..15 cannot be accepted for any target. Required source bounds are derived from hypothetical original acceptance itself. The actual low exit is1, and the last full window coefficient is
 
 ```lean
 1 + (y + 1) % 10

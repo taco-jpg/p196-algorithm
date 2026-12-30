@@ -2,7 +2,7 @@
 
 **LEAN-VERIFIED:** 3 new modules /10 audited endpoints. Compilation, official kernel replay, independent semantic review, and the unchanged repository gate passed.
 
-Every bounded finite middleM gives four consecutive original physical edges at phases6,7,8,9. WhenM has length14, all five seam words have width18. The [PhaseSixTail](../lean/P196/SeamPeriod76/TerminalFiveFourEdgeChain/PhaseSixTail.lean) composition supplies the same complete intermediate words throughout.
+Every bounded finite middleM gives four consecutive original physical edges at phases6,7,8,9. WhenM has length14, all five seam words have width18. The [PhaseSixTail](../../../../lean/P196/SeamPeriod76/TerminalFiveFourEdgeChain/PhaseSixTail.lean) composition supplies the same complete intermediate words throughout.
 
 The construction changes one coefficient in the earlier phase6 source. It starts at
 
@@ -11,7 +11,7 @@ repairedSource M = word 7 1 8 1 4 M
                  = [7,18] ++ (M ++ [1,4])
 ```
 
-The [N76FlexibleCapChain](N76FlexibleCapChain.md) source used `[0,4]` on the right. The present inner reset coefficient1 produces a retained terminal5 in the first successor. That change supplies the endpoint conditions needed at the later phase9 edge.
+The [N76FlexibleCapChain](flexible-cap-three-edge-chain.md) source used `[0,4]` on the right. The present inner reset coefficient1 produces a retained terminal5 in the first successor. That change supplies the endpoint conditions needed at the later phase9 edge.
 
 ## The complete phase6 successor
 
@@ -25,7 +25,7 @@ The complete physical window is `[8,16] ++ (K ++ [5,5])`. The final5 is the disc
 
 ## An adjustable phase7 terminal
 
-[PhaseSevenTail](../lean/P196/SeamPeriod76/TerminalFiveFourEdgeChain/PhaseSevenTail.lean) extends the earlier terminal4 interface to
+[PhaseSevenTail](../../../../lean/P196/SeamPeriod76/TerminalFiveFourEdgeChain/PhaseSevenTail.lean) extends the earlier terminal4 interface to
 
 ```lean
 incomingTail u z K = [8,u] ++ (K ++ [z])
@@ -43,7 +43,7 @@ The already-published phase8 theorem for bounded `A ++ [10]` is then applied dir
 
 ## Terminal5 supplies the phase9 endpoints
 
-[PhaseNine](../lean/P196/SeamPeriod76/TerminalFiveFourEdgeChain/PhaseNine.lean) proves a sufficient original phase9 source shape
+[PhaseNine](../../../../lean/P196/SeamPeriod76/TerminalFiveFourEdgeChain/PhaseNine.lean) proves a sufficient original phase9 source shape
 
 ```lean
 h :: (D ++ [z])

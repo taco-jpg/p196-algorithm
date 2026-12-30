@@ -49,10 +49,10 @@ Together with the notes above: no seam of width <= 17 has 76 consecutive accepte
   `mwedgeOK` (MovingWall/Norm, Step, Cert) give the same verdict on all of them.
   B. every accepted edge is a genuine reverse-and-add step, `step(value(template_t(Q,a,k))) = value(template_{t+1}(Z,a',k'))`
   in Python big integers for (a,k) in {(2,2),(3,5),(7,4),(10,10)}; no rejected edge satisfies that identity.
-  C. completeness against a LEAN-VERIFIED positive result (`results/N76TenEdgeChain.md`): the seam
+  C. completeness against a LEAN-VERIFIED positive result (`results/boundaries/seam-period-76/forward-chains/terminal-five-ten-edge-chain.md`): the seam
   `[3,9,0,10]++V++[0,10,10,13,5,15,6]`, `V.length = 7`, is accepted at phases 5..14; the reference accepts exactly these ten
   edges for 2000 of 2000 random V.
-  D. a LEAN-VERIFIED negative result (`results/N76WidthFourExclusion.md`): all 19^4 width-4 seams, 13718 survive one step,
+  D. a LEAN-VERIFIED negative result (`results/boundaries/seam-period-76/width-exclusions/width-four-first-seven-edges.md`): all 19^4 width-4 seams, 13718 survive one step,
   32 survive six, none survives seven.
 * The SAT thresholds D(W) for W = 3..13 equal the values of `N76SeamChainDepth`, whose encoder and exhaustive search are
   independent of this one. Every SAT model printed by `seam_survival_sat.py` is replayed through the reference

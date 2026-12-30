@@ -52,7 +52,7 @@ table from one original accepted edge.
 The inward bit is normalized from the entire actual reversed remainder.
 The exit is normalized from the entire source. The alternatives do not
 assert compatible remainders or a realizing cycle. The exact statement is in
-[`PhysicalLeft.lean`](../lean/P196/SeamPeriod76/MovingCutPorts/PhysicalLeft.lean).
+[`PhysicalLeft.lean`](../../../../lean/P196/SeamPeriod76/MovingCutPorts/PhysicalLeft.lean).
 
 ## Six odd cuts and the phase75 boundary
 
@@ -78,8 +78,8 @@ Phase75 retains an actual phase76 edge. `next_phase_mod76` uses the existing
 lists; `next_low_mod76` transports the corresponding actual normalization.
 No phase76 seam is identified with a phase0 seam. The proof therefore remains
 usable at a genuine second-lap boundary. See
-[`PhysicalOdd.lean`](../lean/P196/SeamPeriod76/MovingCutPorts/PhysicalOdd.lean) and
-[`OddGeometry.lean`](../lean/P196/SeamPeriod76/MovingCutPorts/OddGeometry.lean).
+[`PhysicalOdd.lean`](../../../../lean/P196/SeamPeriod76/MovingCutPorts/PhysicalOdd.lean) and
+[`OddGeometry.lean`](../../../../lean/P196/SeamPeriod76/MovingCutPorts/OddGeometry.lean).
 
 ## Four even cuts
 
@@ -106,7 +106,7 @@ b ≠ 18 ∧ z ≤ 9 ∧
 
 Both prefix carries are computed from the same actual source lists. These
 statements appear in
-[`PhysicalEven.lean`](../lean/P196/SeamPeriod76/MovingCutPorts/PhysicalEven.lean).
+[`PhysicalEven.lean`](../../../../lean/P196/SeamPeriod76/MovingCutPorts/PhysicalEven.lean).
 
 ## Genuine N152 head domains and interval export
 
@@ -128,22 +128,22 @@ The literal20-row `exportedHeadTable152` is kernel-tied to that proof table.
 `[6,15]` and `[0,9]` deliberately allow values between the two exact domain
 members; they are weaker necessary constraints. No new carry pin is added.
 The two modules are
-[`N152HeadDomains.lean`](../lean/P196/SeamPeriod76/MovingCutPorts/TwoLapHeadDomains.lean) and
-[`N152HeadBounds.lean`](../lean/P196/SeamPeriod76/MovingCutPorts/TwoLapHeadBounds.lean).
+[`N152HeadDomains.lean`](../../../../lean/P196/SeamPeriod76/MovingCutPorts/TwoLapHeadDomains.lean) and
+[`N152HeadBounds.lean`](../../../../lean/P196/SeamPeriod76/MovingCutPorts/TwoLapHeadBounds.lean).
 
 ## Complete coverage and prior work
 
 `moving_phase_iff` proves for every phase below76 that `seamMove t = 1`
 holds exactly at the ten listed phases. Distinctness and the six-odd/four-even
 partition are also checked. All fixed identities use the already-published
-[`WidthFourFrames`](../lean/P196/SeamPeriod76/WidthFourExclusion/WidthFourFrames.lean)
+[`WidthFourFrames`](../../../../lean/P196/SeamPeriod76/WidthFourExclusion/WidthFourFrames.lean)
 equality. The frame definitions have no width parameter. No width4 case
 enumeration or width4 exclusion proof is rerun or used as a premise.
 
 Actual acceptance is connected to complete windows through the published
-[`N76DeterministicSuccessor`](N76DeterministicSuccessor.md) interface.
+[`N76DeterministicSuccessor`](../deterministic-successor.md) interface.
 The genuine152-phase indexing and bounds reuse
-[`N152CycleLift`](boundaries/seam-period-152/two-lap-cycle-lift.md).
+[`N152CycleLift`](../../seam-period-152/two-lap-cycle-lift.md).
 
 Three standalone arithmetic modules had already been proved privately in
 `P196_N76_MovingCutPorts_Private_2026-12-22.zip`. They are reused verbatim

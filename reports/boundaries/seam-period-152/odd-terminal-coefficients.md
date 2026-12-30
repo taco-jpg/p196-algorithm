@@ -36,7 +36,7 @@ equals this construction; its length and phase/value bounds are also checked.
 ## Actual phase151 and phase152
 
 The imported
-[`N76MovingCutPorts`](../../N76MovingCutPorts.md) theorem `accepted_odd_cut`
+[`N76MovingCutPorts`](../seam-period-76/moving-cut-controls/actual-moving-cut-ports.md) theorem `accepted_odd_cut`
 uses two consecutive original local edges. Its low exits and successor
 terminal are consequences of actual whole-source normalization. The current
 package applies that existing theorem without repeating its scalar
