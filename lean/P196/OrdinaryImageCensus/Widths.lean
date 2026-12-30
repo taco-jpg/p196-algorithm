@@ -1,6 +1,6 @@
 import P196.OrdinaryImageCensus.Profiles
 import P196.OrdinaryImageSparsity.Enumeration
-import P196.Agent105InverseBoundaries.Agent105WidthSupport9df76b
+import P196.DecimalInverseFibers.WidthBoundaries.WidthSupport
 import P196.FoldedCollisionPrefixes.Targets
 
 /-!

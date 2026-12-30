@@ -1,5 +1,5 @@
 import P196.Sprint.Agent19.Fidelity
-import P196.Agent124ForwardInvariant.A124W3Summary
+import P196.PalindromePrefixAncestry.OrbitForwardInvariant.ThreeColumn.Summary
 
 /-!
 # Agent 19 review: plain-arithmetic restatement of `Agent124ForwardInvariant`

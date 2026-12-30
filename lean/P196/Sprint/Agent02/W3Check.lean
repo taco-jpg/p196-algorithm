@@ -1,5 +1,5 @@
 import P196.Sprint.Agent02.W3Data
-import P196.Agent124ForwardInvariant.A124W3Tree
+import P196.PalindromePrefixAncestry.OrbitForwardInvariant.ThreeColumn.RankTree
 
 /-! Kernel checks of the width-3 trees of `W3Data` (sprint agent 02). -/
 

@@ -1,4 +1,4 @@
-import P196.Agent105InverseBoundaries.Agent105WidthSupport9df76b
+import P196.DecimalInverseFibers.WidthBoundaries.WidthSupport
 
 /-!
 Agent #6: outer coefficients and canonical output shape for ordinary

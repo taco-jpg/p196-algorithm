@@ -1,6 +1,6 @@
 import P196.CompleteFiberParity.ProfileParity
 import P196.DigitSplitFibers.PalindromePartition.PalindromeFibers
-import P196.Agent105AllPredecessors.Agent105WordFiber9df76b
+import P196.DecimalInverseFibers.AllPredecessors.WordFiber
 
 /-!
 # Odd even-outer profiles and palindromic predecessors

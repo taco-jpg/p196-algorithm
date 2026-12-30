@@ -1,5 +1,5 @@
 import P196.PrefixTruncation.Truncation
-import P196.Agent117RemainingCycles.PrefixCycle
+import P196.PalindromePrefixAncestry.BackwardCycleObstructions.PrefixCycle
 
 /-!
 # Rank obstructions at smaller prefix widths

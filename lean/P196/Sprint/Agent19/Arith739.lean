@@ -1,5 +1,5 @@
 import P196.Sprint.Agent19.ArithTransfer
-import P196.Agent104Prefix739.Conclusion739
+import P196.SevenColumnCertificates.Prefix739.Conclusion739
 
 /-!
 # Agent 19 review: plain-arithmetic form of the exclusion of 739

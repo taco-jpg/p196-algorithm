@@ -1,4 +1,4 @@
-import P196.Agent105AllPredecessors.Agent105Predecessors9df76b
+import P196.DecimalInverseFibers.AllPredecessors.Predecessors
 import P196.ResidualFivePredecessorCount.Basic
 
 set_option autoImplicit false

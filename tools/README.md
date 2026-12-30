@@ -24,6 +24,8 @@ The current file inventory and the immutable preservation baseline serve differe
 | [parametric_verify_r30.py](parametric_verify_r30.py) | Entry point for the R30 two-parameter decimal-return checker in its existing source package. Its mathematical scope remains that package's documented model. |
 | [universal_edge_verifier.py](universal_edge_verifier.py) | Q50's exact one-parameter folded-pairword edge checker with affine normalization and physical guard conditions. Python execution and the underlying paper argument must not be relabeled as a registered Lean theorem. |
 
+See also the [research table exporters](research/README.md), grouped by mathematical subject and kept separate from the verification and maintenance tools.
+
 Run each helper with its documented input schema and preserve the associated source predicate, parameters and outcome. An abstract, bounded or conditional check cannot fill an unrelated physical-return hypothesis.
 
 ## Small Lean worker checkouts

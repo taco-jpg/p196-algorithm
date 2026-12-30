@@ -1,4 +1,4 @@
-import P196.Agent117P2641.Agent124CodeCert
+import P196.PalindromePrefixAncestry.CertificateKernel.CodeCertificate
 
 /-!
 # Structural coverage for bounded kernel-check slices

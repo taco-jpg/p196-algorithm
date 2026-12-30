@@ -1,6 +1,6 @@
 import P196.ZeroEndingPredecessorParity.FiniteInvolution
 import P196.ZeroEndingPredecessorParity.Reversal
-import P196.Agent105AllPredecessors.Agent105Predecessors9df76b
+import P196.DecimalInverseFibers.AllPredecessors.Predecessors
 
 set_option autoImplicit false
 

@@ -1,4 +1,4 @@
-import P196.Agent117P2641.Agent124PrefixL
+import P196.PalindromePrefixAncestry.CertificateKernel.ArbitraryPrefixAncestry
 
 /-!
 # Delay witnesses bound every prefix certificate from below (sprint agent 05)

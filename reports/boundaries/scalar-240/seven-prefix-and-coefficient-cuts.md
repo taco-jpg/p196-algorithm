@@ -4,7 +4,7 @@ Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoin
 
 ## Formal scope and files
 
-This group has **6 modules / 29 public endpoints**, under `lean/P196/W20ScalarT240/`. Every cap consumer retains the original `capsB width rows = true` premise. Core proofs use width at least 5 or 4 as specified; the `_of_caps` consumers derive the required width from existing results.
+This group has **6 modules / 29 public endpoints**, under `lean/P196/ScalarCapChecks240/`. Every cap consumer retains the original `capsB width rows = true` premise. Core proofs use width at least 5 or 4 as specified; the `_of_caps` consumers derive the required width from existing results.
 
 | File | Principal public cap consumers | Endpoints |
 | --- | --- | ---: |

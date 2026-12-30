@@ -32,7 +32,7 @@ The two current labelled21 query manifests and their two failed-attempt manifest
 
 | Source | Registered role |
 | --- | --- |
-| [FifthCertificates](../../../lean/P196/W20ScalarT240/FifthCertificates/) | Twelve `seed_checked` endpoints cover every one of the 561 Fourth-seed fibers, each with all 19 choices of the fifth coefficient. The internal fiber declarations are parts of the same finite certificate. |
+| [FifthCertificates](../../../lean/P196/ScalarCapChecks240/FifthCertificates/) | Twelve `seed_checked` endpoints cover every one of the 561 Fourth-seed fibers, each with all 19 choices of the fifth coefficient. The internal fiber declarations are parts of the same finite certificate. |
 | [FifthFiniteData.lean](../../../lean/P196/ScalarCapChecks240/FifthFiniteData.lean) | Nine endpoints expose the conjunction's two obligations, check the exact projections/membership and prove totals 2,067/469/120 across the twelve phase lists. |
 | [FifthFinite.lean](../../../lean/P196/ScalarCapChecks240/FifthFinite.lean) | Three endpoints assemble all phases into complete node acceptance and the separate rank-zero-to-full-domain lookup. |
 | [FifthRankConsumer.lean](../../../lean/P196/ScalarCapChecks240/FifthRankConsumer.lean) | Four endpoints consume the exact certificates on the actual 240-row path. Both endpoint entries are positive before the target-zero shortcut is used; `next (prev t) = t` uses the real closing edge. |

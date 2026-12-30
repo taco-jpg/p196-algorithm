@@ -1,6 +1,6 @@
-import P196.Agent104P620Witness.ActualPrefix
-import P196.Agent104P620Witness.ShortBoundary
-import P196.Agent104P620Witness.LongRowsBase
+import P196.SevenColumnCertificates.Common.ActualPrefix
+import P196.SevenColumnCertificates.Common.ShortBoundary
+import P196.SevenColumnCertificates.Common.LongRowsBase
 
 /-!
 # Four-column actual ancestry with exact short-transition rank descent

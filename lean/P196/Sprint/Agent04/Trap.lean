@@ -1,5 +1,5 @@
-import P196.Agent117RemainingCycles.PrefixCycle
-import P196.Agent117P2641.Agent124PrefixL
+import P196.PalindromePrefixAncestry.BackwardCycleObstructions.PrefixCycle
+import P196.PalindromePrefixAncestry.CertificateKernel.ArbitraryPrefixAncestry
 
 /-!
 # Sprint agent 04: cycles of the width-k prefix abstraction against the rank interface

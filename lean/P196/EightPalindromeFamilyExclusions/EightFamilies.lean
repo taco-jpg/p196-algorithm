@@ -1,7 +1,7 @@
 import P196.Foundations.LychrelDigitSums
-import P196.Agent104P620Witness.PrefixInverse
-import P196.Agent104P620Witness.ActualPrefix
-import P196.Agent104P620Witness.PalindromeBridge
+import P196.SevenColumnCertificates.Common.PrefixInverse
+import P196.SevenColumnCertificates.Common.ActualPrefix
+import P196.SevenColumnCertificates.Common.PalindromeBridge
 
 /-!
 # The eight `dd 0^(2r) dd` families never occur in the orbit of 196

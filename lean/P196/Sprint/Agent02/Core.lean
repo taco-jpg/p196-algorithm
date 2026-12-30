@@ -1,5 +1,5 @@
-import P196.Agent124ForwardInvariant.Agent124Forward
-import P196.Agent117RemainingCycles.PrefixCycle
+import P196.PalindromePrefixAncestry.OrbitForwardInvariant.ForwardInvariant
+import P196.PalindromePrefixAncestry.BackwardCycleObstructions.PrefixCycle
 
 /-!
 # Sprint agent 02: limits of the forward invariant (generic part)

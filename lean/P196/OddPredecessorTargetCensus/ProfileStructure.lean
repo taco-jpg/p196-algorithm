@@ -1,7 +1,7 @@
 import P196.OddPredecessorTargetCensus.EvenWords
 import P196.CompleteFiberParity.ProfileParity
-import P196.Agent105AllPredecessors.Agent105WordFiber9df76b
-import P196.Agent105NumericDecoder.Agent105DecoderScan9df76b
+import P196.DecimalInverseFibers.AllPredecessors.WordFiber
+import P196.DecimalInverseFibers.NumericDecoder.DecoderScan
 
 /-!
 # Structural conditions for accepted coefficient words

@@ -1,6 +1,6 @@
 /- Agent #104 finite-list partition of the frozen 620 instance.
 Agent #124's original semantic checker and enumerations are unchanged. -/
-import P196.Agent117P2641.Agent124CodeCert
+import P196.PalindromePrefixAncestry.CertificateKernel.CodeCertificate
 
 namespace Agent104.Prefix620
 open Agent124.CodeCert Agent124.PrefixK Agent124.PrefixR

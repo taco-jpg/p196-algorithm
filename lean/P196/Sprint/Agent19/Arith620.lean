@@ -1,5 +1,5 @@
 import P196.Sprint.Agent19.ArithTransfer
-import P196.Agent124Prefix620.A124Prefix620Final
+import P196.PalindromePrefixAncestry.Prefix620.SevenColumn.Conclusion
 
 /-!
 # Agent 19 review: plain-arithmetic form of the exclusion of 620

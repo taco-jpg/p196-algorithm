@@ -2461,6 +2461,8 @@ def run(verify_generated=False):
     moved_documents = document_moves(ROOT)
     from audit_relocated_lean_sources import RelocatedLeanAudit
     relocated_lean = RelocatedLeanAudit(ROOT)
+    from audit_historical_organization import HistoricalOrganizationAudit
+    historical_organization = HistoricalOrganizationAudit(ROOT)
     raw = subprocess.check_output(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT).decode().split("\0")
     deleted = set(subprocess.check_output(["git", "ls-files", "--deleted", "-z"], cwd=ROOT).decode().split("\0"))
     # The generated audit is an output, not another research manifest. Excluding
@@ -2564,6 +2566,7 @@ def run(verify_generated=False):
                 else:
                     row["detail"] = ("Current bytes differ and the manifest's pinned Git source is unavailable. "
                                      "Fetch that exact source revision before checking this historical snapshot.")
+        historical_organization.inspect(row, expected, expected_bytes, expected_git_blob)
         rows.append(row)
 
     for name in paths:
@@ -3275,7 +3278,7 @@ def main():
             if row["status"] == "verified-historical-map":
                 writer.writerow({"manifest": row["manifest"], "declared_path": row["declared_path"], "resolved_path": row["resolved_path"], "sha256": row["actual_sha256"], "status": row["status"]})
             elif (row["status"] == "verified-historical-git"
-                  and (row.get("role") == "historical-checkpoint-document" or "relocation_snapshot" in row)):
+                  and (row.get("role") == "historical-checkpoint-document" or "relocation_snapshot" in row or row.get("historical_organization_binding"))):
                 writer.writerow({"manifest": row["manifest"], "declared_path": row["declared_path"],
                                  "resolved_path": "git:" + row["snapshot_commit"] + ":" + row["snapshot_path"],
                                  "sha256": row["snapshot_sha256"], "status": row["status"]})

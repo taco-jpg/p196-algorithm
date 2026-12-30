@@ -1,4 +1,4 @@
-import P196.Agent104P620Witness.ActualPrefix
+import P196.SevenColumnCertificates.Common.ActualPrefix
 
 /-!
 # One-column extensions of finite prefix traces

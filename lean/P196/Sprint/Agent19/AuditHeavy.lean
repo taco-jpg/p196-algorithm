@@ -1,13 +1,13 @@
-import P196.Agent124FourDigit.A124F4Final
-import P196.Agent124FourDigit.A124F5Final
-import P196.Agent124Prefix620.A124Prefix620Final
-import P196.Agent104Prefix739.Conclusion739
-import P196.Agent124PrefixFiveSix.Agent124PrefixSummary
-import P196.Agent118PrefixKernel.Conclusion217
-import P196.Agent118PrefixKernel.Conclusion777
-import P196.Agent118PrefixKernel.Controls218
-import P196.Agent118PrefixKernel.Witnesses
-import P196.Agent118PrefixKernel.Conclusion218
+import P196.PalindromePrefixAncestry.FourDigitFamilies.WidthFour.Conclusion
+import P196.PalindromePrefixAncestry.FourDigitFamilies.WidthFive.Conclusion
+import P196.PalindromePrefixAncestry.Prefix620.SevenColumn.Conclusion
+import P196.SevenColumnCertificates.Prefix739.Conclusion739
+import P196.PalindromePrefixAncestry.ThreeDigitFamilies.Summary
+import P196.PalindromePrefixAncestry.SevenColumn.Prefix217.Conclusion
+import P196.PalindromePrefixAncestry.SevenColumn.Prefix777.Conclusion
+import P196.PalindromePrefixAncestry.SevenColumn.Prefix218.PositiveControls
+import P196.PalindromePrefixAncestry.SevenColumn.Witnesses
+import P196.PalindromePrefixAncestry.SevenColumn.Prefix218.Conclusion
 
 /-! Agent 19 review: axiom audit of every registered endpoint of Agent124FourDigit, Agent124Prefix620, Agent104Prefix739, Agent124PrefixFiveSix, Agent118PrefixKernel.
 Run `lake env lean` on this file; each line must list only propext, Classical.choice, Quot.sound. -/

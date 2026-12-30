@@ -1,4 +1,4 @@
-import P196.Agent117RemainingCycles.PrefixCycle
+import P196.PalindromePrefixAncestry.BackwardCycleObstructions.PrefixCycle
 
 /-!
 # Exact compatibility of the two prefix descriptions

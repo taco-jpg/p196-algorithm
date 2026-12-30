@@ -1,4 +1,4 @@
-import P196.Agent117P2641.Agent124PrefixL
+import P196.PalindromePrefixAncestry.CertificateKernel.ArbitraryPrefixAncestry
 
 /-!
 # Red team (sprint agent 20): fidelity of `Agent124.PrefixL.PalStartsL`

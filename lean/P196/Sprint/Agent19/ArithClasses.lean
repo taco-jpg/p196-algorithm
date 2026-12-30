@@ -1,5 +1,5 @@
 import P196.Sprint.Agent19.ArithTransfer
-import P196.Agent124PrefixFiveSix.Agent124PrefixSummary
+import P196.PalindromePrefixAncestry.ThreeDigitFamilies.Summary
 
 /-!
 # Agent 19 review: plain-arithmetic form of the 33 three-digit classes

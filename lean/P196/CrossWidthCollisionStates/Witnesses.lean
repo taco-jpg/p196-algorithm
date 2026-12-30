@@ -1,5 +1,5 @@
 import P196.CrossWidthCollisionStates.StateSpace
-import P196.Agent105InverseBoundaries.Agent105CrossWidthWitness9df76b
+import P196.DecimalInverseFibers.WidthBoundaries.CrossWidthWitness
 
 /-!
 # Ordinary witnesses for the productive collision states

@@ -1,7 +1,7 @@
 import P196.Sprint.Agent03.EnrichedNoGain
-import P196.Agent117P2641.Agent124PrefixL
-import P196.Agent117RemainingCycles.PrefixCycle
-import P196.Agent124ForwardInvariant.Agent124Forward
+import P196.PalindromePrefixAncestry.CertificateKernel.ArbitraryPrefixAncestry
+import P196.PalindromePrefixAncestry.BackwardCycleObstructions.PrefixCycle
+import P196.PalindromePrefixAncestry.OrbitForwardInvariant.ForwardInvariant
 
 /-!
 # 196's prefix state lies on a cycle of the forward abstraction (sprint agent 03)

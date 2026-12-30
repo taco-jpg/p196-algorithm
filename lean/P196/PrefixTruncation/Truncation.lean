@@ -1,5 +1,5 @@
-import P196.Agent104P620Witness.PrefixInverse
-import P196.Agent104P620Witness.PrefixCertificate
+import P196.SevenColumnCertificates.Common.PrefixInverse
+import P196.SevenColumnCertificates.Common.PrefixCertificate
 
 /-!
 # Truncating the complete backward prefix relation

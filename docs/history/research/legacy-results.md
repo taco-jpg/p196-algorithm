@@ -110,7 +110,7 @@ Agent113.TwoDigit.startsTwo_iff : ∀ (a b P : Nat),
 
 Kernel-checked prefix certificates (Agent #118): every positive seed that reaches a palindrome beginning with 217, 218 or 777 does so within 23, 33 and 25 steps respectively; since the first 100 iterates of 196 contain no palindrome, no palindrome in the orbit of 196 begins with 217, 218 or 777 (`no_196_217_palindrome`, `no_196_218_palindrome`, `no_196_777_palindrome`). Controls show the 218 bound 33 is attained and the family is reached (10700 reaches 21812 in two steps). Unregistered before 2026-10-17; compiled and axiom-audited during consolidation, not independently reviewed.
 
-- Root module(s): `P196.Agent118PrefixKernel.Conclusion217`, `P196.Agent118PrefixKernel.Conclusion777`, `P196.Agent118PrefixKernel.Controls218`, `P196.Agent118PrefixKernel.Witnesses`, `P196.Agent118PrefixKernel.Conclusion218`
+- Root module(s): `P196.PalindromePrefixAncestry.SevenColumn.Prefix217.Conclusion`, `P196.PalindromePrefixAncestry.SevenColumn.Prefix777.Conclusion`, `P196.PalindromePrefixAncestry.SevenColumn.Prefix218.PositiveControls`, `P196.PalindromePrefixAncestry.SevenColumn.Witnesses`, `P196.PalindromePrefixAncestry.SevenColumn.Prefix218.Conclusion`
 - 1551 modules, 28 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -130,7 +130,7 @@ ancestry_bound25 : ∀ A P t, 0 < A → PalindromeStarts3 7 7 7 P → orbit A t 
 
 Every positive seed that reaches a palindrome beginning with 620 does so within 12 steps (sharp: see Agent104P620Witness), so no palindrome in the orbit of 196 begins with 620 (`no_196_620`). Unregistered before 2026-10-17; compiled and axiom-audited during consolidation, not independently reviewed.
 
-- Root module(s): `P196.Agent124Prefix620.A124Prefix620Final`
+- Root module(s): `P196.PalindromePrefixAncestry.Prefix620.SevenColumn.Conclusion`
 - 327 modules, 2 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -145,7 +145,7 @@ no_196_620 : ∀ t, ¬ PalStarts3 6 2 0 (orbit 196 t)
 
 Exact positive ordinary seed 19014942070 reaches palindrome 62003033030026 at time 12; first hit includes time zero; any uniform bound for the unchanged PalStarts3 6 2 0 family is at least 12.
 
-- Root module(s): `P196.Agent104P620Witness.Agent104620Witness`
+- Root module(s): `P196.SevenColumnCertificates.Prefix620.Witness`
 - 11 modules, 7 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -168,7 +168,7 @@ Agent104.Prefix620Witness.target_canonical : DecimalDigits.Canonical Agent104.Pr
 
 Seven-column prefix certificate: every positive seed that reaches a palindrome beginning with 739 does so within 39 steps, so no palindrome in the orbit of 196 begins with 739 (`no_196_739_palindrome`). Unregistered before 2026-10-17; compiled and axiom-audited during consolidation, not independently reviewed.
 
-- Root module(s): `P196.Agent104Prefix739.Conclusion739`
+- Root module(s): `P196.SevenColumnCertificates.Prefix739.Conclusion739`
 - 346 modules, 3 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -185,7 +185,7 @@ ancestry_bound39 : ∀ A P t, 0 < A → PalindromeStarts739 P → orbit A t = P 
 
 For each of 33 three-digit prefix classes (a, b, c) there is an ancestry bound of at most 40 steps for every positive seed, so no palindrome in the orbit of 196 begins with any of these prefixes (`no_196_all`; the list is `classes` in the Lean source). Unregistered before 2026-10-17; compiled and axiom-audited during consolidation, not independently reviewed.
 
-- Root module(s): `P196.Agent124PrefixFiveSix.Agent124PrefixSummary`
+- Root module(s): `P196.PalindromePrefixAncestry.ThreeDigitFamilies.Summary`
 - 358 modules, 3 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -201,7 +201,7 @@ no_196_all : ∀ t, ∀ e ∈ classes, ¬ PalStarts3 e.1 e.2.1 e.2.2.1 (orbit 19
 
 Ordinary reverse-and-add ancestry bound t <= 6 for every positive A ending at a canonical palindrome with prefix 2641, and all-time exclusion of that family from orbit 196. No other palindrome-family or unrestricted 196 conclusion.
 
-- Root module(s): `P196.Agent117P2641.A124117P2641K7Final`
+- Root module(s): `P196.PalindromePrefixAncestry.Prefix2641.SevenColumn.Conclusion`
 - 103 modules, 2 checked endpoints
 - Claim `A117-2641-ANCESTRY`: For all A P t, 0 < A and PalStartsL [2,6,4,1] P and orbit A t = P imply t <= 6.
 - Claim `A117-2641-NO196`: For all t, not PalStartsL [2,6,4,1] (orbit 196 t). This excludes only the 2641-prefix palindrome family.
@@ -221,7 +221,7 @@ Agent124.Cert117P2641K7.no_196_2641 : ∀ (t : Nat), ¬Agent124.PrefixL.PalStart
 
 Refinements by longer digit prefixes (lists `entries00`, `entries01`, ... in the F4 and F5 certificates), each with an ancestry bound: no palindrome in the orbit of 196 begins with any listed prefix (`no_196_00` ... `no_196_06`). Unregistered before 2026-10-17; compiled and axiom-audited during consolidation, not independently reviewed.
 
-- Root module(s): `P196.Agent124FourDigit.A124F4Final`, `P196.Agent124FourDigit.A124F5Final`
+- Root module(s): `P196.PalindromePrefixAncestry.FourDigitFamilies.WidthFour.Conclusion`, `P196.PalindromePrefixAncestry.FourDigitFamilies.WidthFive.Conclusion`
 - 100 modules, 24 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -264,7 +264,7 @@ Width-6 backward prefix certificates for 101 four-digit prefixes that were not y
 
 An explicit list `excluded` of 277 digit prefixes: no iterate of 196, at any time, is a palindrome beginning with one of them (`no_196_excluded`). Unregistered before 2026-10-17; compiled and axiom-audited during consolidation, not independently reviewed.
 
-- Root module(s): `P196.Agent124ForwardInvariant.A124W3Summary`
+- Root module(s): `P196.PalindromePrefixAncestry.OrbitForwardInvariant.ThreeColumn.Summary`
 - 22 modules, 2 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -300,7 +300,7 @@ phase_has_palindrome_representative (k : Nat) : ∃ p : Nat, 0 < p ∧ Palindrom
 
 If X has width at least five and its outer pair sums follow the stated pattern, no positive orbit reaches X at any time t >= 5; in particular no iterate of 196 has this full pattern (`no_196_full_pattern`, sharp via 10000 -> 80008 in four steps). Includes a generic four-column backward-layer certificate giving depth bounds. Unregistered before 2026-10-17; compiled and axiom-audited during consolidation, not independently reviewed.
 
-- Root module(s): `P196.Agent113FiveLayer.FiveLayer`, `P196.Agent113FiveLayer.FourColumnChain`
+- Root module(s): `P196.OuterPairSumObstructions.FiveLayer.FiveLayer`, `P196.OuterPairSumObstructions.FiveLayer.FourColumnChain`
 - 101 modules, 28 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -319,7 +319,7 @@ Cert4.depth_bound (C : Cert4) (hC : C.Checked) : ∀ A t X, 0 < A → orbit A t 
 
 Method limits, not exclusions: for 14 three-digit prefixes (112, 138, 164, 198, 248, 275, 398, 626, 710, 716, 790, 911, 936, 952) the finite k-column backward abstraction contains a reachable cycle, so this finite-prefix method cannot give an ancestry bound for them; plus the projection lemma from k+1 to k columns. Unregistered before 2026-10-17; compiled and axiom-audited during consolidation, not independently reviewed.
 
-- Root module(s): `P196.Agent117RemainingCycles.Projection`, `P196.Agent117RemainingCycles.Cycle112_k8`, `P196.Agent117RemainingCycles.Cycle138_k7`, `P196.Agent117RemainingCycles.Cycle164_k7`, `P196.Agent117RemainingCycles.Cycle198_k7`, `P196.Agent117RemainingCycles.Cycle248_k7`, `P196.Agent117RemainingCycles.Cycle275_k8`, `P196.Agent117RemainingCycles.Cycle398_k7`, `P196.Agent117RemainingCycles.Cycle626_k7`, `P196.Agent117RemainingCycles.Cycle710_k7`, `P196.Agent117RemainingCycles.Cycle716_k7`, `P196.Agent117RemainingCycles.Cycle790_k7`, `P196.Agent117RemainingCycles.Cycle911_k7`, `P196.Agent117RemainingCycles.Cycle936_k7`, `P196.Agent117RemainingCycles.Cycle952_k7`
+- Root module(s): `P196.PalindromePrefixAncestry.BackwardCycleObstructions.Projection`, `P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix112Width8`, `P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix138Width7`, `P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix164Width7`, `P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix198Width7`, `P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix248Width7`, `P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix275Width8`, `P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix398Width7`, `P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix626Width7`, `P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix710Width7`, `P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix716Width7`, `P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix790Width7`, `P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix911Width7`, `P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix936Width7`, `P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix952Width7`
 - 20 modules, 106 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -564,7 +564,7 @@ Agent101.Protected.length_protectedSeeds : ∀ (m k : Nat), (Agent101.Protected.
 
 Executable complete duplicate-free list of all positive ordinary integer reverse-add predecessors of every Canonical target, with no source-width hypothesis. Includes computational half/center projection, exact decoded fixed-width fibers and two small kernel boundary controls. No finite backward-search instance or infinite-time result.
 
-- Root module(s): `P196.Agent105AllPredecessors.Agent105Predecessors9df76b`, `P196.Agent105AllPredecessors.Agent105PredecessorControls9df76b`
+- Root module(s): `P196.DecimalInverseFibers.AllPredecessors.Predecessors`, `P196.DecimalInverseFibers.AllPredecessors.PredecessorControls`
 - 15 modules, 18 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -580,7 +580,7 @@ Agent105WordFiber9df76b.wordFiber : List Nat → List Nat
 
 One-step ordinary decimal reverse-add: different-width predecessor necessary conditions and at most two finite pair-sum profiles; exact positive palindrome-target image and width-at-least-two first-hit-one construction. No infinite-time result.
 
-- Root module(s): `P196.Agent105InverseBoundaries.Agent105CrossWidth9df76b`, `P196.Agent105InverseBoundaries.Agent105CrossWidthWitness9df76b`, `P196.Agent105InverseBoundaries.Agent105PalindromeImage9df76b`
+- Root module(s): `P196.DecimalInverseFibers.WidthBoundaries.CrossWidth`, `P196.DecimalInverseFibers.WidthBoundaries.CrossWidthWitness`, `P196.DecimalInverseFibers.WidthBoundaries.PalindromeImage`
 - 9 modules, 38 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -599,7 +599,7 @@ One-step ordinary decimal reverse-add: different-width predecessor necessary con
 
 Complete executable two-ended numerical target decoder at every prescribed source width, with full local/scan soundness and completeness, exact positive canonical ordinary-predecessor iff, and kernel boundary controls. No infinite-time result.
 
-- Root module(s): `P196.Agent105NumericDecoder.Agent105NumericDecoder9df76b`, `P196.Agent105NumericDecoder.Agent105DecoderControls9df76b`
+- Root module(s): `P196.DecimalInverseFibers.NumericDecoder.NumericDecoder`, `P196.DecimalInverseFibers.NumericDecoder.DecoderControls`
 - 12 modules, 29 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -1898,7 +1898,7 @@ P196.Agent5.General.InitialValidity.boundary_digit_bounds : ∀ (m c e : Int),
 
 Exact mass/9 zero-gap transport, finite actual-orbit digit-sum ceilings, explicit escape horizon, and Nat quadratic running-maximum bound. No palindrome, Lychrel-existence, real-limit, or optimality claim.
 
-- Root module(s): `P196.Agent104ExactMass.Agent104FiniteMassBound`
+- Root module(s): `P196.DecimalProfiles.ExactMass.FiniteMassBound`
 - 6 modules, 11 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2814,7 +2814,7 @@ Agent102.Affine.intercept_bounds_of_cutoff : ∀ (f : Agent102.Affine) (k : Nat)
 
 Supporting interfaces only: actual expanded affine-run word operations, finite-tail predicate selection, and explicit-hypothesis return-time/width bounds for the original Agent8 list orbit. This scoped build does not assert the complete actual uniform-return theorem or ordinary-integer realization.
 
-- Root module(s): `P196.Agent105AffineComponents.Agent105AffineBasics`, `P196.Agent105AffineComponents.Agent105TailSelection`, `P196.Agent105AffineComponents.Agent105ReturnTimeBound`
+- Root module(s): `P196.AffineReturns.Components.AffineBasics`, `P196.AffineReturns.Components.TailSelection`, `P196.AffineReturns.Components.ReturnTimeBound`
 - 6 modules, 40 checked endpoints
 - Claim `agent105-8f1107db019a-affinebasics`: Actual expanded run-word append/reverse/bounded-symbol interfaces using unchanged Agent102.RunSpec and wordAt.
 - Claim `agent105-8f1107db019a-tailselection`: Finite positive-time selection from explicit eventual cover and eventual stability predicates, including conjunction, negation, bounded safety, and list-indexed universal quantification.
@@ -2837,7 +2837,7 @@ Agent105.AffineDynamics.wordAt_append : ∀ (rs ss : List Agent102.RunSpec) (k :
 
 Actual Agent8 normalization of arbitrary signed-affine finite run lists with symbols at most 18 and incoming carry at most 1; eventual expanded affine-run output with symbols at most 9 and a fixed bit terminal carry. Scalar dichotomy is discharged using unchanged Agent102 arithmetic; repeated-block identities are unchanged Agent1 results. No stepWord iteration or uniform-safe-return conclusion is registered.
 
-- Root module(s): `P196.Agent105NormalizeReview.Agent105AffineNormalize`
+- Root module(s): `P196.AffineReturns.Normalization.AffineNormalize`
 - 10 modules, 16 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2859,7 +2859,7 @@ Agent105.AffineNormalize.fixedDigits_replicate_succ : ∀ (x e k : Nat),
 
 Plain and safe uniform positive pair-word returns for original Agent8 affine-run dynamics, plus the exact original Lychrel196 ordinary-natural-number interpretation. Positive slope, positive shift and actual variable-return/realizability assumptions remain explicit; one common t is bounded by 4*widthSlope*s. Positive realizers are retained and the final assertion ranges over every integer with the same pair word. No equality of arbitrary integer representatives or unconditional result about 196 is asserted.
 
-- Root module(s): `P196.Agent105UniformIntegerReturn.Agent105UniformIntegerReturn`
+- Root module(s): `P196.AffineReturns.Uniform.Integer.UniformIntegerReturn`
 - 26 modules, 115 checked endpoints
 - Claim `agent105-8f1107db019a-affinebasics`: Literal expanded run-word interfaces using unchanged Agent102 data definitions.
 - Claim `agent105-8f1107db019a-affinenormalize`: Unconditional actual decimal normalization closure on bounded-symbol signed-affine run families, preserving terminal carry and zero columns.
@@ -2891,7 +2891,7 @@ Agent105.AffineDynamics.wordAt_append : ∀ (rs ss : List Agent102.RunSpec) (k :
 
 Actual Agent8 list dynamics: eventual positive safe-return existence on a fixed finite signed-affine run family of symbols at most 18, with positive width slope and positive parameter shift and eventual original CanonicalPair, implies one common positive safe-return time at most 4*widthSlope*s on an entire parameter tail. Actual affine closure, equality/safety stability, eventual head/width and the finite time bound are proved. The registry does not assert return existence for a particular integer or ordinary-integer realization of every CanonicalPair.
 
-- Root module(s): `P196.Agent105UniformSafeReturn.Agent105UniformReturn`
+- Root module(s): `P196.AffineReturns.Uniform.Safe.UniformReturn`
 - 20 modules, 106 checked endpoints
 - Claim `agent105-8f1107db019a-affinebasics`: Literal expanded run-word interfaces using unchanged Agent102 data definitions.
 - Claim `agent105-8f1107db019a-affinenormalize`: Unconditional actual decimal normalization closure on bounded-symbol signed-affine run families, preserving terminal carry and zero columns.
@@ -2934,7 +2934,7 @@ Finite models whose limits are stated explicitly.
 
 Exact 872 edges and 251 terminal rows of the original 46-state folded transducer, complete finite paths, four-branch output, and one-step realization for ordinary positive integers; does not provide a safe, closed language or an infinite nonpalindromic conclusion.
 
-- Root module(s): `P196.Agent107FoldedTransducer.Agent107TransducerGraph`, `P196.Agent107FoldedTransducer.Agent107TransducerBoundary`
+- Root module(s): `P196.FoldedCarryTransducer.Graph`, `P196.FoldedCarryTransducer.Boundary`
 - 12 modules, 49 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2959,7 +2959,7 @@ Agent107.FoldedTransducer.accepting_finitePath_unique : ∀ (L : Nat) (q : Nat �
 
 All 32 complementary descending prefixes have first-edge-no-overflow abstract three-column predecessor paths of arbitrarily large exact depths. This is an incompleteness result for the finite abstraction, not ordinary integer orbit realizability or a 196 result.
 
-- Root module(s): `P196.Agent113TripleMaximality.Agent113TripleRepeat`
+- Root module(s): `P196.OuterPairSumObstructions.TripleMaximality.TripleRepeat`
 - 4 modules, 42 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>

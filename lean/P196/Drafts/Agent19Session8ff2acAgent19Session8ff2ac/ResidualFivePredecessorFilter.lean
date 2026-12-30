@@ -1,4 +1,4 @@
-import P196.Agent105NumericDecoder.Agent105DecoderLocal9df76b
+import P196.DecimalInverseFibers.NumericDecoder.DecoderLocal
 
 set_option autoImplicit false
 

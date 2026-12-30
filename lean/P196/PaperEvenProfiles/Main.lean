@@ -1,4 +1,4 @@
-import P196.Agent104P620Witness.PalindromeBridge
+import P196.SevenColumnCertificates.Common.PalindromeBridge
 
 /-!
 # Even profiles in the ordinary decimal reverse-and-add map

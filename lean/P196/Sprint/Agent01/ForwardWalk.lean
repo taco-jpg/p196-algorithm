@@ -1,4 +1,4 @@
-import P196.Agent124ForwardInvariant.Agent124Forward
+import P196.PalindromePrefixAncestry.OrbitForwardInvariant.ForwardInvariant
 
 /-!
 # Forward walks: what the forward-invariant method can NOT exclude (sprint agent 01)

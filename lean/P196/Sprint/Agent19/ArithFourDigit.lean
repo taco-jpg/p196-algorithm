@@ -1,6 +1,6 @@
 import P196.Sprint.Agent19.ArithTransfer
-import P196.Agent124FourDigit.A124F4Final
-import P196.Agent124FourDigit.A124F5Final
+import P196.PalindromePrefixAncestry.FourDigitFamilies.WidthFour.Conclusion
+import P196.PalindromePrefixAncestry.FourDigitFamilies.WidthFive.Conclusion
 
 /-!
 # Agent 19 review: plain-arithmetic form of the four-digit refinement lists

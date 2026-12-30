@@ -1,6 +1,6 @@
 import P196.CompleteFiberParity.ProfileParity
 import P196.CompleteFiberParity.CrossWidth
-import P196.Agent105AllPredecessors.Agent105Predecessors9df76b
+import P196.DecimalInverseFibers.AllPredecessors.Predecessors
 import P196.OverflowFibers.OverflowBound
 
 /-!

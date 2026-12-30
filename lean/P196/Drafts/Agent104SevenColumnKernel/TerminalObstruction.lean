@@ -1,4 +1,4 @@
-import P196.Agent104P620Witness.ActualPrefix
+import P196.SevenColumnCertificates.Common.ActualPrefix
 
 /-!
 The terminal prefix (1,9,6) in the 739 inverse certificate has no actual

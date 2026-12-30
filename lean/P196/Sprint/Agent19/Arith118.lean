@@ -1,7 +1,7 @@
 import P196.Sprint.Agent19.ArithTransfer
-import P196.Agent118PrefixKernel.Conclusion217
-import P196.Agent118PrefixKernel.Conclusion218
-import P196.Agent118PrefixKernel.Conclusion777
+import P196.PalindromePrefixAncestry.SevenColumn.Prefix217.Conclusion
+import P196.PalindromePrefixAncestry.SevenColumn.Prefix218.Conclusion
+import P196.PalindromePrefixAncestry.SevenColumn.Prefix777.Conclusion
 
 /-!
 # Agent 19 review: plain-arithmetic form of the Agent #118 exclusions of 217, 218 and 777

@@ -1,6 +1,6 @@
-import P196.Agent113TripleMaximality.TwoDigitProjection
+import P196.OuterPairSumObstructions.TripleMaximality.TwoDigitProjection
 import P196.Core.TwoDigitGrowth
-import P196.Agent104P620Witness.PalindromeBridge
+import P196.SevenColumnCertificates.Common.PalindromeBridge
 
 /-!
 # Agent #113: number-level digits, the outer triple, and the last two steps

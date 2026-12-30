@@ -1,5 +1,5 @@
 import P196.Drafts.Agent119FourColumnPrefix.FourColumnAncestry
-import P196.Agent104P620Witness.PalindromeBridge
+import P196.SevenColumnCertificates.Common.PalindromeBridge
 
 /-!
 # Exact last-step bridge for three-digit palindrome prefixes

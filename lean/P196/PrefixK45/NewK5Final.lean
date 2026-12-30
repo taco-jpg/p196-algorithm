@@ -1,6 +1,6 @@
 import P196.PrefixK45.NewK5AllRows
 import P196.PrefixK45.NewK5Short
-import P196.Agent117P2641.Agent124PrefixL
+import P196.PalindromePrefixAncestry.CertificateKernel.ArbitraryPrefixAncestry
 
 /-! Generated certificate data (untrusted; kernel-checked use). -/
 namespace PrefixK45.NewK5

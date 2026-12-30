@@ -1,5 +1,5 @@
 import P196.PrefixCycleLift.NumericBridge
-import P196.Agent117RemainingCycles.Cycle398_k7
+import P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix398Width7
 
 /-!
 # A three-step obstruction inside the displayed prefix-398 cycle

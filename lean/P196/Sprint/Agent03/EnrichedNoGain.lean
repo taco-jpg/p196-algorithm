@@ -1,4 +1,4 @@
-import P196.Agent104P620Witness.ActualPrefix
+import P196.SevenColumnCertificates.Common.ActualPrefix
 
 /-!
 # Unguarded enrichment of the forward prefix abstraction gains nothing (sprint agent 03)

@@ -1,4 +1,4 @@
-import P196.Agent117P2641.Agent124PrefixL
+import P196.PalindromePrefixAncestry.CertificateKernel.ArbitraryPrefixAncestry
 
 /-!
 # Agent 19 review: plain-arithmetic reading of the prefix predicates

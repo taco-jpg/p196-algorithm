@@ -377,7 +377,7 @@ For the original 20 legacy reports, consult [PaperProofLegacyAudit](PaperProofLe
 | [P8Rec0_T14_Refund_Ledger](../results/P8Rec0_T14_Refund_Ledger.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [P8Rec1FixedCentreLen16](../results/P8Rec1FixedCentreLen16.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [P8SccLatticesNoCentreAllPeriods](../results/P8SccLatticesNoCentreAllPeriods.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
-| [PremiseBReachEqualsAgent120](../results/PremiseBReachEqualsAgent120.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
+| [PremiseBReachEqualsAgent120](../results/automata/exterior-reachability/accepting-history-exterior-bijection.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [Q01CertificateClockGrowth](../results/Q01CertificateClockGrowth.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [Q01TStarCarrySymmetry](../results/Q01TStarCarrySymmetry.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |
 | [Q01TStarCentreSymmetryGate](../results/Q01TStarCentreSymmetryGate.md) | **Unmapped**: no complete statement-level endpoint mapping asserted in this change. | None detected by exact-name search. |

@@ -1,4 +1,4 @@
-import P196.Agent105InverseBoundaries.Agent105CrossWidth9df76b
+import P196.DecimalInverseFibers.WidthBoundaries.CrossWidth
 import P196.DigitSplitFibers.PalindromePartition.NonpalindromicFibers
 import P196.DigitSplitFibers.AllWidthMaximum.WidthFiberBounds
 import P196.DigitSplitFibers.AllWidthMaximum.MaximumWitnesses
