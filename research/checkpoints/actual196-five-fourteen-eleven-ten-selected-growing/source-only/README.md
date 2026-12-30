@@ -31,3 +31,7 @@ node verify_source.cjs FiveFourteenElevenTenGrowing.lean.txt Audit.lean.txt API.
 An available Lean4.19.0 owner must first resolve the pending1812 module, then compile this leaf, replay its kernel object, 和 run the complete audit with only the established permitted axioms. Existing accepted objects should be reused. This checkpoint does not activate a workflow or authorize a duplicate original run. M257R1 remains UNKNOWN; the present leaf has never entered a compiler.
 
 The live assignment 和 later checkpoint references are kept in the existing [Root95 coordination comment](https://github.com/taco-jpg/p196-algorithm/issues/506#issuecomment-8209402846).
+
+## Preserved compatibility repair
+
+The original e8bb5568 source used one `by_contra` tactic in the reflected-width argument. Distinct reviewer M193 identified the known no-Mathlib compatibility concern. This variant changes only that line to explicit `Classical.byContradiction` followed by `intro small`; every type, predicate, finite certificate, import 和 audit remains unchanged. The original source is retained at its original immutable commit. The repaired variant has60/0 author checks 和 still has NOT_RUN native status.
