@@ -26,7 +26,7 @@ The low-eighth repair adds an independent row5 seventh<=8 hypothesis to four hel
 
 Frozen packets retain original bytes and historical command/import strings. The manifest supplies their current locations. Commands quoted in frozen packets are historical evidence, not current execution authority. All nine operative workflow versions are archived outside `.github/workflows`; none is installed or activated. Active Lean, registry, calculation, reproduction and tools roots remain unchanged.
 
-The authoritative [formalization backlog](../../../../docs/FORMALIZATION_BACKLOG.md) remains the single source of remaining mathematical obligations. This historical intake does not create a competing backlog.
+The authoritative [open mathematical problems](../../../../docs/OPEN_PROBLEMS.md) record the exact remaining mathematical obligations. The [formalization coverage backlog](../../../../docs/FORMALIZATION_BACKLOG.md) reports generated document and formalization coverage. This historical intake does not create a competing backlog.
 
 ## Documentation-language composition
 
