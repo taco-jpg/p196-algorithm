@@ -1,0 +1,96 @@
+import P196.Actual196NongrowthAdjacency.TenEightSixteenNineNineIncoming
+import P196.Actual196NongrowthAdjacency.EighteenEighteenSelectedFiveExclusions
+
+/-! SOURCE_ONLY_UNCOMPILED.
+Thin SAME-witness composition of H's two-growing history with the
+all-clock R bit restriction. No predecessor is selected again.
+All original sixth-cell conditions remain; n=0 fixes the SAME
+R six-prefix [18,18,7,4,12,9].
+-/
+namespace P196.Actual196NongrowthAdjacency.TenEightSixteenNineNineBitRefinement
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open SevenColumnProjection
+open P196.Actual196NongrowthAdjacency.TenEightSixteenNineNineIncoming
+open P196.Actual196NongrowthAdjacency.EighteenEighteenSelectedFiveExclusions
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+def RestrictedTwoGrowingHistory (k W : Nat) (d : Nat → Nat) : Prop :=
+  ∃ (e : Nat → Nat) (K n : Nat) (f : Nat → Nat) (L a b c m : Nat),
+    TwoGrowingWitness k W d e K n f L a b c m ∧ a=b ∧ a+c≤1
+
+def RestrictedSelectedTwoGrowingHistory (k W : Nat) (d : Nat → Nat) : Prop :=
+  ∃ (e : Nat → Nat) (K n : Nat) (f : Nat → Nat) (L a b c m : Nat),
+    TwoGrowingWitness k W d e K n f L a b c m ∧
+    DecimalDigits.carry (columnSum d W) (W-5)=0 ∧
+    SelectedSixthRefinement W d e K n f L c m ∧
+    a=b ∧ a+c≤1 ∧
+    (n=0 → a=0 ∧ b=0 ∧
+      wordPrefix (columnSum f L) 6=[18,18,7,4,12,9])
+
+theorem same_two_growing_bits
+    (k W : Nat) (d e : Nat → Nat) (K n : Nat)
+    (f : Nat → Nat) (L a b c m : Nat)
+    (history : TwoGrowingWitness k W d e K n f L a b c m) :
+    a=b ∧ a+c≤1 := by
+  rcases history with ⟨_can,_word,_baseWidth,_clock,
+    _earlier,_ad,_firstWidth,_firstRoom,_firstNext,_firstJoin,_firstMode,_hn,
+    _firstWord,_firstLows,_firstHighs,_firstSixth,_firstReverse,_firstTen,
+    oldest,_oldAd,_secondWidth,secondRoom,_secondNext,_secondJoin,_secondMode,
+    ha,hb,hc,_hm,source,_secondLows,_secondHighs,_secondSixth,_secondTen⟩
+  exact actual_eighteen_eighteen_selected_bits
+    (k-1-1) L a b c f (by omega) ha hb hc oldest source
+
+theorem refine_two_growing_history
+    (k W : Nat) (d : Nat → Nat) (history : TwoGrowingHistory k W d) :
+    RestrictedTwoGrowingHistory k W d := by
+  obtain ⟨e,K,n,f,L,a,b,c,m,h⟩ := history
+  exact ⟨e,K,n,f,L,a,b,c,m,h,
+    same_two_growing_bits k W d e K n f L a b c m h⟩
+
+theorem refine_selected_two_growing_history
+    (k W : Nat) (d : Nat → Nat) (history : SelectedTwoGrowingHistory k W d) :
+    RestrictedSelectedTwoGrowingHistory k W d := by
+  obtain ⟨e,K,n,f,L,a,b,c,m,h,cut,selected⟩ := history
+  have bits := same_two_growing_bits k W d e K n f L a b c m h
+  refine ⟨e,K,n,f,L,a,b,c,m,h,cut,selected,bits.1,bits.2,?_⟩
+  intro zero
+  obtain ⟨_wide,_h5,_p5,r5,c1,_m0,_low6,_high6⟩ := selected.2.2.2 zero
+  have a0 : a=0 := by have := bits.2; omega
+  have b0 : b=0 := by have := bits.1; omega
+  rcases h with ⟨_can,_word,_baseWidth,_clock,
+    _earlier,_ad,_firstWidth,_firstRoom,_firstNext,_firstJoin,_firstMode,_hn,
+    _firstWord,_firstLows,_firstHighs,_firstSixth,_firstReverse,_firstTen,
+    _oldest,_oldAd,_secondWidth,_secondRoom,_secondNext,_secondJoin,_secondMode,
+    _ha,_hb,_hc,_hm,source,_secondLows,_secondHighs,_secondSixth,_secondTen⟩
+  have five : wordPrefix (columnSum f L) 5=[18,18,7,4,12] := by
+    simpa only [a0,b0,c1] using source
+  refine ⟨a0,b0,?_⟩
+  change wordPrefix (columnSum f L) 5 ++ [columnSum f L 5]=[18,18,7,4,12,9]
+  rw [five,r5]
+
+theorem actual_ten_eight_sixteen_nine_nine_incoming_restricted
+    (k W : Nat) (d : Nat → Nat) (hW : 8≤W)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 5=[10,8,16,9,9]) :
+    RestrictedTwoGrowingHistory k W d := by
+  exact refine_two_growing_history k W d
+    (actual_ten_eight_sixteen_nine_nine_incoming k W d hW can word)
+
+theorem actual_ten_eight_sixteen_nine_nine_selected_restricted
+    (k W : Nat) (d : Nat → Nat) (hW : 8≤W)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 5=[10,8,16,9,9])
+    (cut : DecimalDigits.carry (columnSum d W) (W-5)=0) :
+    RestrictedSelectedTwoGrowingHistory k W d := by
+  exact refine_selected_two_growing_history k W d
+    (actual_ten_eight_sixteen_nine_nine_selected_sixth k W d hW can word cut)
+
+#print axioms same_two_growing_bits
+#print axioms refine_two_growing_history
+#print axioms refine_selected_two_growing_history
+#print axioms actual_ten_eight_sixteen_nine_nine_incoming_restricted
+#print axioms actual_ten_eight_sixteen_nine_nine_selected_restricted
+end P196.Actual196NongrowthAdjacency.TenEightSixteenNineNineBitRefinement
