@@ -1,0 +1,52 @@
+
+return function review(x){
+ const {current:C,baseline:B,source:S,peer:P,audit:A,publication:Pub,failure:F,python:U,metadata:D,hash:H}=x;
+ const rows=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),J=o=>o.json||JSON.parse(o.text),check=(id,pass)=>rows.push({id,pass:!!pass});
+ function patch(text,groups,reverse=false){for(const e of reverse?[...groups].reverse():groups){const from=reverse?e.after:e.before,to=reverse?e.before:e.after;if(text.split(from).length-1!==e.occurrences)throw Error("PATCH_OCCURRENCES_"+e.id);text=text.split(from).join(to);}return text;}
+ const ex=J(C.executable_delta),md=J(C.metadata_delta),t=J(C.template),ins=J(C.installation),oldT=J(B.template);
+ check("one_TARGETS_group",ex.runner_groups.length===1&&ex.runner_groups[0].before.startsWith("TARGETS = ")&&ex.runner_groups[0].after.startsWith("TARGETS = "));
+ check("two_workflow_hash_spans",ex.workflow_groups.length===2&&ex.workflow_groups.every(g=>g.occurrences===1));
+ check("runner_whole_forward",patch(B.runner.text,ex.runner_groups)===C.runner.text);
+ check("runner_whole_inverse",patch(C.runner.text,ex.runner_groups,true)===B.runner.text);
+ check("workflow_whole_forward",patch(B.workflow.text,ex.workflow_groups)===C.workflow.text);
+ check("workflow_whole_inverse",patch(C.workflow.text,ex.workflow_groups,true)===B.workflow.text);
+ const targetText=C.runner.text.split("\n").find(l=>l.startsWith("TARGETS = ")).slice(10);
+ const targets=U.pythonLiteralToJSON(targetText),oldTargets=U.pythonLiteralToJSON(B.runner.text.split("\n").find(l=>l.startsWith("TARGETS = ")).slice(10)),v=targets[0],o=oldTargets[0];
+ check("sole_same_module",targets.length===1&&v.module===o.module);
+ check("Python_literal_roundtrip",U.pythonLiteral(targets)===targetText);
+ check("no_bare_JSON_keywords_in_TARGETS",!U.pythonNameTokens(targetText).some(n=>["true","false","null"].includes(n)));
+ const changed=new Set(["source_pin","source_git_sha1","source_review_blob","source_review_publication","source_review_path","source_review_origin","source_review_scope","source_origin_publication","source_origin_root","source_status"]);
+ check("all_unlisted_target_fields_exact",eq(Object.fromEntries(Object.entries(v).filter(([k])=>!changed.has(k))),Object.fromEntries(Object.entries(o).filter(([k])=>!changed.has(k)))));
+ check("current_source_triple",eq(v.source_pin,[S.pin.bytes,S.pin.sha256])&&v.source_git_sha1===S.pin.git_blob_sha1);
+ check("whole_audit_unchanged",eq(v.audit_pin,[A.pin.bytes,A.pin.sha256])&&v.audit_git_sha1===A.pin.git_blob_sha1&&eq(v.audit_pin,o.audit_pin));
+ check("source_queries_literal",eq(v.source_commands,S.text.split("\n").filter(l=>l.startsWith("#"))));
+ check("audit_queries_literal",eq(v.audit_commands,A.text.split("\n").filter(l=>l.startsWith("#"))));
+ check("source_origin_actual451",v.source_origin_publication==="451baf548cb1da9d5e728905ade00e4e82af0d33");
+ check("peer_blob_and_actual_publication",v.source_review_blob===P.pin.git_blob_sha1&&v.source_review_publication===Pub.commit&&v.source_review_path===Pub.path&&eq(v.source_review_origin,{kind:"immutable_git_commit_path",repository:"taco-jpg/p196-algorithm",...Pub}));
+ check("template_source_authority_exact",eq(t.current_source_authority.source,S.pin)&&eq(t.current_source_authority.audit,A.pin)&&eq(t.current_source_authority.source_peer,P.pin)&&eq(t.current_source_peer,P.pin));
+ check("template_source_origin_matches_TARGETS",t.current_source_authority.source_publication===v.source_origin_publication&&t.current_source_authority.source_peer_publication===v.source_review_publication);
+ check("template_runner_workflow_pins",t.approved_runner_sha256===C.runner.pin.sha256&&t.approved_workflow_sha256===C.workflow.pin.sha256);
+ check("template_disabled",t.enabled===false&&t.status==="DISABLED_GENUINE_CURRENT_ROOT_CONTROL_REVIEW_REQUIRED");
+ check("fresh_authority_null",["activation_id","approved_preparation_commit","current_control_review_pin","approved_task_id","task","deduplication","required_actual_actor","required_current_control_review"].every(k=>t[k]===null));
+ check("fresh_operative_ledger_null",t.prior_accounting.all_column50_known_lower_bound_seconds===null&&t.prior_accounting.historical_evidence===null&&t.latest_root_accounting_observation===null);
+ check("unknown_totals_retained",t.prior_accounting.prior_consumed_seconds===null&&t.prior_accounting.all_column50_seconds===null&&t.prior_accounting.old70705_status==="INTERRUPTED_UNKNOWN"&&t.prior_accounting.unknown_historical_remainder==="UNQUANTIFIED");
+ check("limits_and_wrapper_unchanged",eq(t.limits,oldT.limits)&&t.runner_budget_seconds===oldT.runner_budget_seconds&&t.runner_budget_seconds===750);
+ check("provider_restoration_unchanged",eq(t.provider_restoration,oldT.provider_restoration)&&t.provider_restoration.accepted_modules===57);
+ check("custody_runtime_manifest_pins_unchanged",t.physical_custody_sha256===oldT.physical_custody_sha256&&t.standard_pins_sha256===oldT.standard_pins_sha256&&eq(t.closed_manifest_pin,oldT.closed_manifest_pin));
+ check("current57_61_234_124834304_counts",t.required_selected_providers===57&&t.available_selected_providers===57&&t.required_historical_identities===61&&t.available_historical_identities===61&&t.final_encoded_parts===234&&t.final_decoded_bytes===124834304);
+ check("source_and_audit_installation_exact",ins.files.some(r=>r.body_key==="input:source"&&eq(r.pin,S.pin))&&ins.files.some(r=>r.body_key==="input:audit"&&eq(r.pin,A.pin)));
+ check("current_source_peer_alias_exact",ins.files.some(r=>r.body_key==="input:source_peer"&&eq(r.pin,P.pin)&&r.path.endsWith("/CURRENT_SOURCE_REVIEW.json")));
+ check("all_new_operative_file_pins_match",ins.files.filter(r=>["runner","workflow","template"].includes(r.body_key)).every(r=>eq(r.pin,C[r.body_key].pin)));
+ check("pending_current_control_alias",ins.pending_files.length===1&&ins.pending_files[0].pin===null&&ins.pending_files[0].path===t.operative_peer_alias);
+ check("same_packet_and_workflow_paths",ins.packet_root===J(B.installation).packet_root&&ins.workflow_path===J(B.installation).workflow_path);
+ check("no_ACT_created_deleted_modified",ins.activation.created===false&&ins.activation.deleted===false&&ins.activation.modified===false&&ins.activation.authority===null&&ins.activation.retain_existing_bytes_during_preparation===true);
+ check("exact_consumed_ACT_history",eq(ins.activation.existing_consumed_activation,B.consumed_activation.pin)&&eq(t.required_consumed_original_activation_preserved,B.consumed_activation.pin));
+ check("complete_original_failure_required",eq(t.required_original284_failure_closure,F)&&eq(ins.required_original_failure_closure,F)&&F.accepted_modules.length===0);
+ check("original_whole_charge_once_not_fresh_ledger",F.whole_seconds==="162.179505502"&&F.leaf_seconds==="109.514780338"&&F.charge_count===1&&F.leaf_included===true&&F.current_operative_ledger===null);
+ check("actual_failed_baseline_bound",ex.actual_baseline.head==="75767a65f779fc67a6a4e0d19bf574ea2a86e45f"&&ex.actual_baseline.run===52784751476&&eq(ex.actual_baseline.runner,B.runner.pin)&&eq(ex.actual_baseline.workflow,B.workflow.pin)&&eq(ex.actual_baseline.current_control_peer,B.control_peer.pin));
+ check("approval_and_three_gate_engine_labels_retained",t.required_activation_status===oldT.required_activation_status&&C.runner.text.slice(C.runner.text.indexOf("STANDARD_PINS = "))===B.runner.text.slice(B.runner.text.indexOf("STANDARD_PINS = ")));
+ for(const doc of md.documents){check(doc.name+"_metadata_forward",eq(D.apply(J(B[doc.name]),doc.delta),J(C[doc.name])));check(doc.name+"_metadata_inverse",eq(D.apply(J(C[doc.name]),doc.delta,true),J(B[doc.name])));}
+ check("metadata_document_scope",eq(md.documents.map(d=>d.name),["template","installation"]));
+ check("full_source_peer_whole_read",P.whole_read===true&&P.json.source.git_blob_sha1===S.pin.git_blob_sha1&&P.json.native_acceptance===false);
+ return {schema:"p196-native284repair01-current-author-comparisons-v1",count:rows.length,passed:rows.filter(r=>r.pass).length,rows,qualification:"Current source-binding/configuration deltas only; prior93 author,86/12 control and source suites are not rerun. No Python/Lean/provider execution."};
+};
