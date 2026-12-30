@@ -19,3 +19,14 @@ The [second exact custody manifest](frozen-duplicate-custody-batch2-manifest.jso
 python3 -B tools/prepare_git_evidence_refs.py --repo . --fetch-missing
 python3 -B tools/git_evidence_reuse.py --repo . restore research/checkpoints/2fda-native-symbolic/frozen-duplicate-custody-batch2-manifest.json /tmp/cp162-frozen-originals-batch2
 ```
+
+## Third frozen-duplicate batch
+
+The [third exact custody manifest](frozen-duplicate-custody-batch3-manifest.json) replaces another 99 redundant physical archival copies (3,580,766 payload bytes). This includes 81 exact duplicate terminal result receipts; status, target, recorded proof invocation field, stage statuses and exact physical duplicate locators are explicitly recorded per original path. The remaining physical result receipt is byte-identical. All result/stage receipts that support prior compacted empty logs remain physical, as do terminal summaries, current inputs and linked source files. The 8 additional present-empty stage logs each retain their own exact stage and result receipts. No status is inferred from empty output, and no proof acceptance is repeated.
+
+There are 21 pre-existing generic historical manifest rows checked against the exact original retained tree. The other selected paths did not have a generic manifest-row check in the previous canonical audit; their complete exact original identities are now independently checked by the new Git custody manifest. To recover this batch at its original logical paths, use a fresh external directory:
+
+```sh
+python3 -B tools/prepare_git_evidence_refs.py --repo . --fetch-missing
+python3 -B tools/git_evidence_reuse.py --repo . restore research/checkpoints/2fda-native-symbolic/frozen-duplicate-custody-batch3-manifest.json /tmp/cp162-frozen-originals-batch3
+```
