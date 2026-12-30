@@ -1,0 +1,208 @@
+import Lean
+import P196.Actual196NongrowthAdjacency.EighteenNineSixFourFifthSelection
+import P196.Actual196NongrowthAdjacency.NineEightSixteenTenFifthSelection
+
+/-! SOURCE_ONLY_UNCOMPILED.
+A consumer of the SAME selected c=0 R/S/G predecessor clauses. All three
+canonical rows, both full column maps, width equations, finite prefix relations
+and physical carry vectors remain in the input and conclusion. The fifth lower
+guard belongs to S, the growing output of G. This theorem neither asserts an
+actual occurrence nor excludes the entire c=0 arm.
+-/
+namespace P196.Actual196NongrowthAdjacency.CZeroRSGFifthHistory
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open SevenColumnProjection SevenColumn
+open Actual196FourteenSourceEighteenZeroReturn
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+structure CZeroRSGHistory
+    (k W : Nat) (r s g : Nat → Nat) (K H a h : Nat) : Prop where
+  current : Canonical (orbit 196 k) r W
+  s_room : 5≤K
+  g_room : 5≤H
+  a_bit : a<2
+  h_bit : h<2
+  nongrowing : SameNongrowingFourStep k W r s K
+    [18,17,13,2] [9,8,16,10]
+  s_low : [carry (columnSum s K) 0,carry (columnSum s K) 1,
+    carry (columnSum s K) 2,carry (columnSum s K) 3,
+    carry (columnSum s K) 4]=[0,0,0,1,1]
+  s_high : [carry (columnSum s K) K,carry (columnSum s K) (K-1),
+    carry (columnSum s K) (K-2),carry (columnSum s K) (K-3),
+    carry (columnSum s K) (K-4)]=[0,0,1,1,1]
+  r_fifth : columnSum r W 4=1 ∨ columnSum r W 4=9 ∨ columnSum r W 4=10
+  s_fifth_lower : 10≤columnSum s K 4
+  g_earlier : Canonical (orbit 196 ((k-1)-1)) g H
+  g_admissible : Admissible H (columnSum g H)
+  g_width_lower : 4≤H
+  g_width : H+1=K
+  g_next_width : nextWidth (columnSum g H) H=K
+  g_columns : ∀ i, i<K → nextColumns (columnSum g H) H i=columnSum s K i
+  g_mode : carry (columnSum g H) H=1
+  growing_current : wordPrefix (columnSum s K) 4=[9,8,16,10]
+  growing_source : wordPrefix (columnSum g H) 4=[18,9,6,4+9*a]
+  growing_tail : OverflowTail [8,16,10] (segment (columnSum g H) 1 3) 18 1 1
+  g_low : [carry (columnSum g H) 0,carry (columnSum g H) 1,
+    carry (columnSum g H) 2,carry (columnSum g H) 3,
+    carry (columnSum g H) 4]=[0,1,1,0,a]
+  g_high : [carry (columnSum g H) H,carry (columnSum g H) (H-1),
+    carry (columnSum g H) (H-2),carry (columnSum g H) (H-3),
+    carry (columnSum g H) (H-4)]=[1,0,0,a,h]
+
+def CZeroRSGFifthCases
+    (W K H : Nat) (r s g : Nat → Nat) : Prop :=
+  (columnSum s K 4=10 ∧ columnSum r W 4=1 ∧
+    (columnSum g H 4=6 ∨ columnSum g H 4=15) ∧
+    carry (columnSum s K) (K-5)=0) ∨
+  (columnSum s K 4=14 ∧ columnSum g H 4=9 ∧
+    carry (columnSum g H) (H-5)=1 ∧
+    ((columnSum r W 4=9 ∧ carry (columnSum s K) (K-5)=0) ∨
+     (columnSum r W 4=10 ∧ carry (columnSum s K) (K-5)=1)))
+
+private theorem growing_ten_fourteen_scalar
+    (v b h s : Nat) (hv : v≤15) (hb : b≤1)
+    (high : h=(v+b)/10) (emit : s=v%10+(4+h)%10) :
+    (s=10 → v=6 ∨ v=15) ∧ (s=14 → v=9 ∧ b=1) := by
+  have computed : ∀ i : Fin 16, ∀ j : Fin 2,
+      ((i.val%10+(4+(i.val+j.val)/10)%10=10 → i.val=6 ∨ i.val=15) ∧
+       (i.val%10+(4+(i.val+j.val)/10)%10=14 → i.val=9 ∧ j.val=1)) := by decide
+  have row := computed ⟨v,by omega⟩ ⟨b,by omega⟩
+  change (v%10+(4+(v+b)/10)%10=10 → v=6 ∨ v=15) ∧
+    (v%10+(4+(v+b)/10)%10=14 → v=9 ∧ b=1) at row
+  rw [← high,← emit] at row
+  exact row
+
+private theorem nine_bit_split
+    (r b : Nat) (hb : b≤1) (eq : r=9+b) :
+    (r=9 ∧ b=0) ∨ (r=10 ∧ b=1) := by omega
+
+theorem actual196_czero_rsg_fifth_history
+    (k W : Nat) (r s g : Nat → Nat) (K H a h : Nat)
+    (base : CZeroRSGHistory k W r s g K H a h) :
+    CZeroRSGHistory k W r s g K H a h ∧ a=0 ∧ 10≤H ∧
+      CZeroRSGFifthCases W K H r s g := by
+  have sRoom := base.s_room
+  have gRoom := base.g_room
+  have growingWidth := base.g_width
+  obtain ⟨sCan,sw,_snw,sJoin,sMode,rWord,sWord,_srel⟩ := base.nongrowing
+  have a0 :=
+    EighteenNineSixFourthSelection.actual196_eighteen_nine_six_fourth_selects_zero
+      ((k-1)-1) H a g (by omega) base.a_bit base.g_earlier base.growing_source
+  have gWord : wordPrefix (columnSum g H) 4=[18,9,6,4] := by
+    simpa only [a0,Nat.mul_zero,Nat.add_zero] using base.growing_source
+  obtain ⟨g0,g1,g2,g3⟩ := c0Selected[entries] (columnSum g H) 18 9 6 4 gWord
+  obtain ⟨_r0,_r1,_r2,r3⟩ := c0Selected[entries] (columnSum r W) 18 17 13 2 rWord
+  have gad := base.g_admissible
+  have sad : Admissible K (columnSum s K) := canonical_admissible _ _ _ sCan
+  have rad : Admissible W (columnSum r W) := canonical_admissible _ _ _ base.current
+  have sHigh4 : carry (columnSum s K) (K-4)=1 := by
+    have row := congrArg (fun xs : List Nat => xs.getD 4 0) base.s_high
+    change carry (columnSum s K) (K-4)=1 at row
+    exact row
+  have sLow4 : carry (columnSum s K) 4=1 := by
+    have row := congrArg (fun xs : List Nat => xs.getD 4 0) base.s_low
+    change carry (columnSum s K) 4=1 at row
+    exact row
+  have sameS : nextColumns (columnSum s K) K 4=columnSum r W 4 :=
+    sJoin 4 (by omega)
+  have sChoice : nextColumns (columnSum s K) K 4=1 ∨
+      nextColumns (columnSum s K) K 4=9 ∨
+      nextColumns (columnSum s K) K 4=10 := by
+    rw [sameS]
+    exact base.r_fifth
+  have sSelected :=
+    NineEightSixteenTenFifthSelection.actual196_nine_eight_sixteen_ten_nongrowing_fifth_selection
+      (k-1) K s base.s_room sCan sWord sMode sHigh4 sChoice
+  rw [sameS] at sSelected
+  have gBound :=
+    EighteenNineSixFourFifthSelection.actual196_eighteen_nine_six_four_fifth_le_fifteen
+      ((k-1)-1) H g (by omega) base.g_earlier gWord
+  have gLow4 : carry (columnSum g H) 4=0 := by
+    have row := congrArg (fun xs : List Nat => xs.getD 4 0) base.g_low
+    change carry (columnSum g H) 4=a at row
+    exact row.trans a0
+  have reflected : columnSum g H (H-4)=4 := by
+    have row := gad.2.2.2.1 3 (by omega)
+    have index : H-1-3=H-4 := by omega
+    rw [index] at row
+    exact row.symm.trans g3
+  have gEmit : nextColumns (columnSum g H) H 4=
+      columnSum g H 4%10+(4+carry (columnSum g H) (H-4))%10 := by
+    have row := folded_emission_overflow (columnSum g H) H 4 (by omega) base.g_mode
+    have inner : H-4<H := by omega
+    simpa only [extended,if_pos inner,output,reflected,gLow4,Nat.add_zero] using row
+  have sameG := base.g_columns 4 (by omega)
+  have gEmitS : columnSum s K 4=
+      columnSum g H 4%10+(4+carry (columnSum g H) (H-4))%10 :=
+    sameG.symm.trans gEmit
+  have gHigh : carry (columnSum g H) (H-4)=
+      (columnSum g H 4+carry (columnSum g H) (H-5))/10 :=
+    c0Upper[high_transition] (columnSum g H) H 4 gad (by omega)
+  have gBit := carry_bounded (columnSum g H) H gad.2.2.1 (H-5) (Nat.sub_le H 5)
+  have sBit := carry_bounded (columnSum s K) K sad.2.2.1 (K-5) (Nat.sub_le K 5)
+  have gSelected := growing_ten_fourteen_scalar (columnSum g H 4)
+    (carry (columnSum g H) (H-5)) (carry (columnSum g H) (H-4))
+    (columnSum s K 4) gBound gBit gHigh gEmitS
+  have selected : CZeroRSGFifthCases W K H r s g := by
+    rcases sSelected with ten | fourteen
+    · exact Or.inl ⟨ten.1,ten.2.1,gSelected.1 ten.1,ten.2.2⟩
+    · obtain ⟨gv,gb⟩ := gSelected.2 fourteen.1
+      exact Or.inr ⟨fourteen.1,gv,gb,
+        nine_bit_split (columnSum r W 4) (carry (columnSum s K) (K-5))
+          sBit fourteen.2.2⟩
+  have values : columnSum g H 4=6 ∨ columnSum g H 4=9 ∨ columnSum g H 4=15 := by
+    rcases selected with ten | fourteen
+    · rcases ten.2.2.1 with six | fifteen
+      · exact Or.inl six
+      · exact Or.inr (Or.inr fifteen)
+    · exact Or.inr (Or.inl fourteen.2.1)
+  have room7 : 7≤H := c0Selected[separated_fourth_width]
+    (columnSum g H) H gad (by omega)
+    (by rw [g0,g3]; decide) (by rw [g1,g3]; decide) (by rw [g2,g3]; decide)
+  have room10 : 10≤H := by
+    by_cases enough : 10≤H
+    · exact enough
+    have sizes : H=7 ∨ H=8 ∨ H=9 := by omega
+    rcases sizes with seven | eight | nine
+    · have symmetry := gad.2.2.2.1 2 (by omega)
+      have index : H-1-2=4 := by omega
+      rw [index] at symmetry
+      have gv : columnSum g H 4=6 := symmetry.symm.trans g2
+      have rv : columnSum r W 4=1 := by
+        rcases selected with ten | fourteen
+        · exact ten.2.1
+        · have bad := fourteen.2.1
+          omega
+      have symmetryR := rad.2.2.2.1 3 (by omega)
+      have indexR : W-1-3=4 := by omega
+      rw [indexR,r3,rv] at symmetryR
+      omega
+    · have symmetry := gad.2.2.2.1 3 (by omega)
+      have index : H-1-3=4 := by omega
+      rw [index] at symmetry
+      have gv : columnSum g H 4=4 := symmetry.symm.trans g3
+      rcases values with six | isNine | fifteen <;> omega
+    · have even := gad.2.2.2.2 4 (by omega) (by omega)
+      have gv : columnSum g H 4=6 := by
+        rcases values with six | isNine | fifteen <;> omega
+      have st : columnSum s K 4=10 ∧ carry (columnSum s K) (K-5)=0 := by
+        rcases selected with ten | fourteen
+        · exact ⟨ten.1,ten.2.2.2⟩
+        · have bad := fourteen.2.1
+          omega
+      have low5 : carry (columnSum s K) 5=1 := by
+        change (columnSum s K 4+carry (columnSum s K) 4)/10=1
+        rw [st.1,sLow4]
+      have index : K-5=5 := by omega
+      have bad := st.2
+      rw [index,low5] at bad
+      omega
+  exact ⟨base,a0,room10,selected⟩
+
+end P196.Actual196NongrowthAdjacency.CZeroRSGFifthHistory
+
+#print axioms P196.Actual196NongrowthAdjacency.CZeroRSGFifthHistory.actual196_czero_rsg_fifth_history
