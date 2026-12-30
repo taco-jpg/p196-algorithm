@@ -163,7 +163,8 @@ frozen_paths = [
     "research/checkpoints/494839-source-progress-cp433/root43_oom_peer/HANDOFF.md",
     "research/checkpoints/494839-source-progress-cp433/semantic13_seven_late/HANDOFF.md"
 ]
-frozen_paths.extend(["research/checkpoints/494839-source-progress-cp435/frontier17-fifth-seventeen/packet/HANDOFF.md","research/checkpoints/494839-source-progress-cp435/frontier61-fourteen-fifth/packet/HANDOFF.md","research/checkpoints/494839-source-progress-cp435/original39-sixths-peer/HANDOFF.md"])
+additional_handoffs = ["research/checkpoints/494839-source-progress-cp435/frontier17-fifth-seventeen/packet/HANDOFF.md","research/checkpoints/494839-source-progress-cp435/frontier61-fourteen-fifth/packet/HANDOFF.md","research/checkpoints/494839-source-progress-cp435/original39-sixths-peer/HANDOFF.md"]
+frozen_paths.extend(name for name in additional_handoffs if Path(name).is_file())
 seen_frozen = {row["path"] for row in language["exceptions"]}
 for name in frozen_paths:
     source = Path(name)

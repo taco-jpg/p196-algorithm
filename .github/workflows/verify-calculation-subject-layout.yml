@@ -16,7 +16,7 @@ jobs:
       PYTHONDONTWRITEBYTECODE: "1"
       DOCUMENT_PACKET: "cff903abfd180865c05633e18437bed5b22199d5"
       PACKET_BASE: "e5cf080527138839260d082b26ee328f296a674e"
-      EXPANDED_RUNTIME_PACKET: "16e8c7205d9551af77e90c41fbf0f71aac7bff43"
+      EXPANDED_RUNTIME_PACKET: "29d40ad0ca271a58a74b08b01e03baad06db0e47"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -186,13 +186,24 @@ jobs:
           test "$(git rev-parse HEAD^{tree})" = "$(cat "$out/checked-tree.txt")"
           test "$(git rev-parse HEAD^)" = "$BASE"
           live_main="$(git ls-remote origin refs/heads/main | cut -f1)"
+          candidate="$(git rev-parse HEAD)"
           if [ "$live_main" != "$BASE" ]; then
-            echo "Main advanced to $live_main"
-            git bundle create "$out/checked-changes.bundle" HEAD "^$BASE"
-            exit 1
+            git fetch --no-tags --depth=1 origin "$live_main"
+            if [ "$(git rev-parse "$live_main^{tree}")" != "$(git rev-parse "$BASE^{tree}")" ]; then
+              echo "Main advanced to a different tree at $live_main"
+              git bundle create "$out/checked-changes.bundle" HEAD "^$BASE"
+              exit 1
+            fi
+            candidate="$(git show -s --format=%B HEAD | \
+              git -c user.name='github-actions[bot]' \
+                  -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+                  commit-tree "$(cat "$out/checked-tree.txt")" -p "$live_main")"
           fi
-          git push origin HEAD:refs/heads/main
-          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
+          test "$(git rev-parse "$candidate^{tree}")" = "$(cat "$out/checked-tree.txt")"
+          test "$(git rev-parse "$candidate^")" = "$live_main"
+          echo "$candidate" > "$out/verified-commit.txt"
+          git push origin "$candidate:refs/heads/main"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$candidate"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
