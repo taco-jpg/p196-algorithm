@@ -1,0 +1,46 @@
+name: P196 original084 exact artifact recovery
+'on':
+  push:
+    branches: [main]
+    paths:
+      - 'research/checkpoints/2fda-native-symbolic/checkpoint162_hosted084_recovery/ACTIVATE.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-2fda-native084-original-artifact-recovery
+  cancel-in-progress: false
+jobs:
+  recover:
+    if: ${{ github.run_attempt == 1 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Download only the completed original084 artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: p196-2fda-native084-original-52743417486-1
+          repository: taco-jpg/p196-algorithm
+          run-id: 52743417486
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/p196-original084-download
+      - name: Verify and publish exact existing evidence without proof execution
+        env:
+          GH_TOKEN: ${{ github.token }}
+          P196_ORIGINAL084_DOWNLOAD: ${{ runner.temp }}/p196-original084-download
+        run: python3 research/checkpoints/2fda-native-symbolic/checkpoint162_hosted084_recovery/recover_original.py
+      - name: Retain the small recovery receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-original084-recovery-receipt-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-original084-recovery-receipt.json
+          if-no-files-found: error
+          retention-days: 90
