@@ -1,0 +1,106 @@
+{
+  "schema": "p196-phase40-phase8prefix-defining-owner-addendum/v1",
+  "scope": "EXACT_ACCEPTED_SOURCE_AND_DEFINITION_RECOVERY_ONLY",
+  "previous_recovery_packet": "2a9194dcba1233d1ae3cc63ebc5276a1aa36c1f9",
+  "source": {
+    "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseEightSixteenPrefix",
+    "identity": {
+      "bytes": 6173,
+      "sha256": "6375ac8ce77538139e4dfaf3c1e533ceb4f954d1c08c111907518a84f96fa727",
+      "git_blob": "428e5f3b179fd81d92e926c3d0456aa9292a442e"
+    },
+    "full_text": "import P196.UniformCapGluing.Core\nimport P196.N152CarrySeparation.NeutralRunInverse\n\n/-! Full physical prefix maps at phases eight and nine. These statements\nretain the actual collars, selected pad and phase-nine reverse guard. -/\nnamespace UniformCapLeftTailDynamics.PhaseEightSixteenPrefix\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N76UniformCapGluing N76LiteralBridge\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ndef phase8Prefix (W : List Nat) (w : Nat) : List Nat :=\n  List.zipWith (·+·) (digits W 1++[w+exitCarry W 1])\n    ((7+exitCarry W.reverse 0)::(digits W.reverse 0).reverse)\n\ntheorem phase8_small_eight_prefix\n    (W Z : List Nat) (w : Nat) (hw : w≤8)\n    (h : Accept (leftFrame (tableFrame 8) 0 8 16)\n      (W++[w,8,8,8,8]) (Z++[16,16])) :\n    Z=phase8Prefix W w++[8+w,16] := by\n  have hW : bounded W := by\n    intro y hy\n    exact h.1 y (List.mem_append_left _ hy)\n  have hc : exitCarry W 1≤1 := exit_bound W 1 (by decide) hW\n  have hr : exitCarry W.reverse 0≤1 :=\n    exit_bound W.reverse 0 (by decide) (by simpa [bounded] using hW)\n  have hwq : (w+exitCarry W 1)/10=0 :=\n    Nat.div_eq_of_lt (by omega)\n  have hwm : (w+exitCarry W 1)%10=w+exitCarry W 1 :=\n    Nat.mod_eq_of_lt (by omega)\n  have hwq0 : w/10=0 := Nat.div_eq_of_lt (by omega)\n  have hwm0 : w%10=w := Nat.mod_eq_of_lt (by omega)\n  have hlo : digits (W++[w,8,8,8,8]) 1 =\n      digits W 1++[w+exitCarry W 1,8,8,8,8] := by\n    simp [digits_append,digits,hwq,hwm]\n  have hhi : (digits (W++[w,8,8,8,8]).reverse 0).reverse =\n      (digits W.reverse 0).reverse++[w,8,8,8,8] := by\n    simp [List.reverse_append,digits,hwq0,hwm0]\n  have hex : exitCarry (W++[w,8,8,8,8]).reverse 0 =\n      exitCarry W.reverse 0 := by\n    simp [List.reverse_append,exitCarry,hwq0]\n  have hl : (tableFrame 8).lowIn=1 := rfl\n  have hH0 : (tableFrame 8).highLeft0=[7] := rfl\n  have hH1 : (tableFrame 8).highLeft1=[8] := rfl\n  have hR : (tableFrame 8).highRight0=[] := rfl\n  have hTL : (tableFrame 8).targetLeft=[] := rfl\n  have hTR : (tableFrame 8).targetRight.length=1 := rfl\n  have hpad :\n      (if exitCarry (W++[w,8,8,8,8]).reverse 0=0 then\n        (tableFrame 8).highLeft0 else (tableFrame 8).highLeft1) =\n      [7+exitCarry W.reverse 0] := by\n    rw [hex]\n    by_cases hz : exitCarry W.reverse 0=0\n    · simp [hz,hH0]\n    · have he : exitCarry W.reverse 0=1 := by omega\n      simp [he,hH1]\n  have hwnd : window (W++[w,8,8,8,8]) 1 0 [8]\n      [7+exitCarry W.reverse 0] []=Z++[16,16,16] := by\n    simpa only [frameWindow,leftFrame,hl,hR,hTL,hTR,List.length_nil,\n      List.replicate_succ,List.replicate_zero,ite_self,hpad,\n      List.nil_append,List.append_assoc,List.cons_append] using h.2.2.1\n  have hlen : (digits W 1++[w+exitCarry W 1]).length =\n      ((7+exitCarry W.reverse 0)::(digits W.reverse 0).reverse).length := by\n    simp [digits_length]\n  have hj := List.zipWith_append (f := fun a b : Nat => a+b)\n    (l₁' := [8,8,8,8,8]) (l₂' := [w,8,8,8,8]) hlen\n  have hraw : window (W++[w,8,8,8,8]) 1 0 [8]\n      [7+exitCarry W.reverse 0] [] =\n      phase8Prefix W w++[8+w,16,16,16,16] := by\n    unfold window\n    rw [hlo,hhi]\n    simpa only [phase8Prefix,List.append_assoc,List.cons_append,\n      List.nil_append,List.append_nil,List.zipWith_cons_cons,\n      List.zipWith_nil_left,Nat.reduceAdd] using hj\n  have he : (phase8Prefix W w++[8+w,16])++[16,16,16]=\n      Z++[16,16,16] := by\n    simpa only [List.append_assoc,List.cons_append,List.nil_append] using\n      hraw.symm.trans hwnd\n  exact (List.append_cancel_right he).symm\n\ntheorem phase9_large_sixteen_prefix\n    (L Z : List Nat) (z : Nat) (hzlo : 10≤z) (hzhi : z≤18)\n    (h : Accept (leftFrame (tableFrame 9) 1 7 14)\n      (L++[z,16,16,16]) (Z++[14,14])) :\n    Z=N152CarrySeparation.NeutralRunInverse.aligned L 1 1++\n      [(z+exitCarry L 1)%10+(z+1)%10,14] ∧\n      exitCarry L.reverse 1=1 := by\n  have hL : bounded L := by\n    intro y hy\n    exact h.1 y (List.mem_append_left _ hy)\n  have hc : exitCarry L 1≤1 := exit_bound L 1 (by decide) hL\n  have hr : exitCarry L.reverse 1≤1 :=\n    exit_bound L.reverse 1 (by decide) (by simpa [bounded] using hL)\n  have hzq : (z+exitCarry L 1)/10=1 := by omega\n  have hz1q : (z+1)/10=1 := by omega\n  have hl : (tableFrame 9).lowIn=1 := rfl\n  have hH0 : (tableFrame 9).highLeft0=[] := rfl\n  have hH1 : (tableFrame 9).highLeft1=[] := rfl\n  have hR : (tableFrame 9).highRight0.length=1 := rfl\n  have hTL : (tableFrame 9).targetLeft=[] := rfl\n  have hTR : (tableFrame 9).targetRight.length=1 := rfl\n  have hp0 : (tableFrame 9).prefix0=false := rfl\n  have hp1 : (tableFrame 9).prefix1=true := rfl\n  have hex : exitCarry (L++[z,16,16,16]).reverse 1 =\n      exitCarry L.reverse 1 := by\n    simp [List.reverse_append,exitCarry,hz1q]\n  have hwnd : window (L++[z,16,16,16]) 1 1 [7] [] [7]=\n      Z++[14,14,14] := by\n    simpa only [frameWindow,leftFrame,hl,hH0,hH1,hR,hTL,hTR,\n      List.replicate_succ,List.replicate_zero,ite_self,List.nil_append,\n      List.append_assoc,List.cons_append] using h.2.2.1\n  have hraw : window (L++[z,16,16,16]) 1 1 [7] [] [7]=\n      N152CarrySeparation.NeutralRunInverse.aligned L 1 1++\n      [(z+exitCarry L 1)%10+(z+1)%10,14,14,14,14] := by\n    rw [odd_window,aligned_append]\n    simp [N152CarrySeparation.NeutralRunInverse.aligned,digits,exitCarry,\n      hzq,hz1q,List.append_assoc]\n  have he :\n      (N152CarrySeparation.NeutralRunInverse.aligned L 1 1++\n        [(z+exitCarry L 1)%10+(z+1)%10,14])++[14,14,14]=\n      Z++[14,14,14] := by\n    simpa only [List.append_assoc,List.cons_append,List.nil_append] using\n      hraw.symm.trans hwnd\n  have hguard : exitCarry L.reverse 1=1 := by\n    have hg : (if exitCarry L.reverse 1=0 then false else true)=true := by\n      simpa only [leftFrame,hp0,hp1,hex] using h.2.1\n    have hn : exitCarry L.reverse 1≠0 := by\n      intro hzero\n      simp [hzero] at hg\n    omega\n  exact ⟨(List.append_cancel_right he).symm,hguard⟩\n\n#print axioms phase8_small_eight_prefix\n#print axioms phase9_large_sixteen_prefix\nend UniformCapLeftTailDynamics.PhaseEightSixteenPrefix\n",
+    "imports": [
+      "P196.UniformCapGluing.Core",
+      "P196.N152CarrySeparation.NeutralRunInverse"
+    ]
+  },
+  "definition": {
+    "qualified_name": "UniformCapLeftTailDynamics.PhaseEightSixteenPrefix.phase8Prefix",
+    "full_declaration": "def phase8Prefix (W : List Nat) (w : Nat) : List Nat :=\n  List.zipWith (·+·) (digits W 1++[w+exitCarry W 1])\n    ((7+exitCarry W.reverse 0)::(digits W.reverse 0).reverse)"
+  },
+  "current_accepted_join": {
+    "core_identity": {
+      "bytes": 431854,
+      "sha256": "8a2d9139b99740c78142b9d248e0e79f412d2d3e01b847c8569614c061c71260",
+      "git_blob": "0742e7f12651d788ca97602a7ed47d7edd6e622f"
+    },
+    "zero_based_index": 357,
+    "one_based_position": 358,
+    "record": {
+      "imports": [
+        "P196.UniformCapGluing.Core",
+        "P196.N152CarrySeparation.NeutralRunInverse"
+      ],
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseEightSixteenPrefix",
+      "object_sha256": "dd35c4d58bf710e0ece9162e0556fda9e07e34fca792db71754f6b6830fea072",
+      "source_sha256": "6375ac8ce77538139e4dfaf3c1e533ceb4f954d1c08c111907518a84f96fa727"
+    }
+  },
+  "original_text_location": {
+    "repository": "taco-jpg/p196-algorithm",
+    "commit": "b13dc0a711b2c7def09abe89c0ea61c4cb73a3ef",
+    "tree": "f437d65a367226eb9748235943183b7095c4e27d",
+    "entry_count": 141,
+    "truncated": false,
+    "path": "research/checkpoints/ffba-left-tail-verified52/completion24-source-20261224/source_text/P196/UniformCapLeftTailDynamics/RootEightPhaseEightSixteenPrefix.lean.txt",
+    "occurrence": {
+      "path": "source_text/P196/UniformCapLeftTailDynamics/RootEightPhaseEightSixteenPrefix.lean.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "428e5f3b179fd81d92e926c3d0456aa9292a442e",
+      "size": 6173,
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/428e5f3b179fd81d92e926c3d0456aa9292a442e"
+    }
+  },
+  "boundary": {
+    "literal_forward_input": 1,
+    "literal_reflected_input": 0,
+    "selected_tail": "w + exitCarry W 1",
+    "selected_head": "7 + exitCarry W.reverse 0",
+    "note": "Both actual carries and w remain in the literal zipWith definition. No numerical simplification or implied phase38 residual equality is introduced.",
+    "inherited_imports": "UniformCapGluing.Core and NeutralRunInverse remain exact accepted imports; their proof bodies were not replayed.",
+    "new_proofs": 0,
+    "compiler_calls": 0,
+    "checker_calls": 0,
+    "host_calls": 0,
+    "archive_or_binary_acquisitions": 0,
+    "ref_mutations": 0,
+    "raw99700": "Separate original raw carrier interface pending exact locator; no replacement declaration is inferred."
+  },
+  "checks": [
+    {
+      "name": "exact source byte count",
+      "pass": true
+    },
+    {
+      "name": "exact original Git blob",
+      "pass": true
+    },
+    {
+      "name": "accepted source SHA256",
+      "pass": true
+    },
+    {
+      "name": "correct accepted module",
+      "pass": true
+    },
+    {
+      "name": "literal imports",
+      "pass": true
+    },
+    {
+      "name": "exact original source occurrence",
+      "pass": true
+    },
+    {
+      "name": "complete source tree",
+      "pass": true
+    },
+    {
+      "name": "full literal definition captured",
+      "pass": true
+    }
+  ],
+  "status": "FULL_EXACT_SOURCE_READBACK_AND_CORE958_MATCH_NO_NEW_ACCEPTANCE"
+}
