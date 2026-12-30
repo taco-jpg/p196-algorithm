@@ -1,0 +1,155 @@
+import LiteralHeadTripleRankA
+import LiteralHeadTripleRankB
+import LiteralHeadTripleRankC
+import LiteralHeadStockPairObstruction
+namespace Fusion196.LiteralHeadTripleRankObstruction
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Fusion196.PrefixHorizon
+open Fusion196.LiteralHeadStockTripleStep Fusion196.LiteralHeadTripleRank Fusion196.LiteralHeadTripleRankA Fusion196.LiteralHeadTripleRankB Fusion196.LiteralHeadTripleRankC Fusion196.LiteralSixStockTransfer Fusion196.LiteralActualBandQualification Fusion196.ActualTailTrack Fusion196.LiteralCapFourWindowSupply Fusion196.LiteralCapFourTightWindow Native610.OppositeVirtual Native610.StableStockResize Native610.RunLengthStrip Native610.RunLengthTotalDrift
+open Native610.SixTemporalInterior (A)
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- The six checked coordinate slices cover ALL allowed head triples:
+there is necessarily a literal stable6/12 coefficient in one of the
+three positions. The deepest reflected bit is any 0/1 value. -/
+theorem triple_rank_check_good (a b c r : Nat) (h : goodHeadTriple a b c=true) (hr : r≤1) :
+    tripleRankCheck a b c r=true := by
+  have hgood : 0<a∧a≤18∧b≤18∧c≤18∧(A a∨A b∨A c) := of_decide_eq_true h
+  let af : Fin 19:=⟨a,by have :=hgood.2.1;omega⟩
+  let bf : Fin 19:=⟨b,by have :=hgood.2.2.1;omega⟩
+  let cf : Fin 19:=⟨c,by have :=hgood.2.2.2.1;omega⟩
+  let rf : Fin 2:=⟨r,by omega⟩
+  rcases hgood.2.2.2.2 with ha|hb|hc
+  · rcases ha with ha|ha
+    · rw [ha];exact check_a6 bf cf rf
+    · rw [ha];exact check_a12 bf cf rf
+  · rcases hb with hb|hb
+    · rw [hb];exact check_b6 af cf rf
+    · rw [hb];exact check_b12 af cf rf
+  · rcases hc with hc|hc
+    · rw [hc];exact check_c6 af bf rf
+    · rw [hc];exact check_c12 af bf rf
+
+/-- Rank lies in 1..12 on every permitted source, by the finite local
+checked certificate. -/
+theorem triple_rank_bounds (a b c : Nat) (h : goodHeadTriple a b c=true) :
+    1≤tripleRank a b c∧tripleRank a b c≤12 := by
+  have he:=triple_rank_check_good a b c 0 h (by omega)
+  simp only [tripleRankCheck,h,if_true,Bool.and_eq_true] at he
+  exact of_decide_eq_true he.1
+
+/-- Strict rank decrease for EVERY permitted local edge, even with
+arbitrary deepest reflected bit. This is the checked certificate,
+not an assumed termination claim from the diagnostic search. -/
+theorem triple_rank_decreases (a b c r : Nat) (h : goodHeadTriple a b c=true) (hr : r≤1)
+    (hn : goodHeadTriple (headTripleNext a b c r).1 (headTripleNext a b c r).2.1 (headTripleNext a b c r).2.2=true) :
+    tripleRank (headTripleNext a b c r).1 (headTripleNext a b c r).2.1 (headTripleNext a b c r).2.2<tripleRank a b c := by
+  have he:=triple_rank_check_good a b c r h hr
+  simp only [tripleRankCheck,h,hn,if_true,Bool.and_eq_true] at he
+  exact of_decide_eq_true he.2
+
+def actualTripleRank (row : Row) (t : Nat) : Nat :=
+  tripleRank ((rowOrbit row t).col 0) ((rowOrbit row t).col 1) ((rowOrbit row t).col 2)
+
+/-- Strict rank loss on one genuine original edge between rows of
+full outside stock≤4 and halfwidth≥3. -/
+theorem actual_triple_rank_drop (row : Row) (t : Nat)
+    (hw0 : 3≤(rowOrbit row t).size/2) (hw1 : 3≤(rowOrbit row (t+1)).size/2)
+    (hu0 : sixOutsideCount (fullCoefficients (rowOrbit row t).word)≤4)
+    (hu1 : sixOutsideCount (fullCoefficients (rowOrbit row (t+1)).word)≤4) :
+    actualTripleRank row (t+1)<actualTripleRank row t := by
+  let v:=rowOrbit row t
+  have h0:=good_actual_head_triple v hw0 hu0
+  have h1:=good_actual_head_triple (rowOrbit row (t+1)) hw1 hu1
+  have hwidth : 3≤v.size := by dsimp [v];omega
+  have he:=original_head_triple_next v hwidth
+  have hbit:=carry_bounded v.col v.size v.ok.2.2.1 (v.size-3) (by omega)
+  have he0:=congrArg Prod.fst he
+  have he1:=congrArg (fun p : Nat×Nat×Nat=>p.2.1) he
+  have he2:=congrArg (fun p : Nat×Nat×Nat=>p.2.2) he
+  simp only [Prod.fst,Prod.snd] at he0 he1 he2
+  change goodHeadTriple (v.next.col 0) (v.next.col 1) (v.next.col 2)=true at h1
+  rw [he0,he1,he2] at h1
+  change tripleRank (v.next.col 0) (v.next.col 1) (v.next.col 2)<tripleRank (v.col 0) (v.col 1) (v.col 2)
+  rw [he0,he1,he2]
+  exact triple_rank_decreases _ _ _ _ h0 hbit h1
+
+/-- Parameter-uniform finite rank ledger for a genuine physical chain,
+not a sequence of unrelated local head tuples. -/
+theorem actual_triple_rank_ledger (row : Row) (t K : Nat)
+    (hw : ∀ d≤K,3≤(rowOrbit row (t+d)).size/2)
+    (hu : ∀ d≤K,sixOutsideCount (fullCoefficients (rowOrbit row (t+d)).word)≤4) :
+    actualTripleRank row (t+K)+K≤actualTripleRank row t := by
+  induction K with
+  | zero => simp
+  | succ K ih =>
+    have hh:=ih (fun d hd=>hw d (by omega)) (fun d hd=>hu d (by omega))
+    have he:=actual_triple_rank_drop row (t+K) (hw K (by omega)) (by simpa [Nat.add_assoc] using hw (K+1) (by omega))
+      (hu K (by omega)) (by simpa [Nat.add_assoc] using hu (K+1) (by omega))
+    rw [show t+K+1=t+(K+1) by omega] at he
+    omega
+
+/-- No thirteen genuine physical rows of adequate folded width can all
+have full outside6/12 stock≤4. No cap4 assumption whatsoever. -/
+theorem outside_four_thirteen_impossible (row : Row) (t : Nat)
+    (hw : ∀ d≤12,3≤(rowOrbit row (t+d)).size/2)
+    (hu : ∀ d≤12,sixOutsideCount (fullCoefficients (rowOrbit row (t+d)).word)≤4) : False := by
+  have h:=actual_triple_rank_ledger row t 12 hw hu
+  have h0:=good_actual_head_triple (rowOrbit row t) (by simpa using hw 0 (by omega)) (by simpa using hu 0 (by omega))
+  have h1:=good_actual_head_triple (rowOrbit row (t+12)) (hw 12 (by omega)) (hu 12 (by omega))
+  have hb0:=(triple_rank_bounds _ _ _ h0).2
+  have hb1:=(triple_rank_bounds _ _ _ h1).1
+  change actualTripleRank row t≤12 at hb0
+  change 1≤actualTripleRank row (t+12) at hb1
+  omega
+
+/-- Actual 196 must exceed full outside stock4 in each thirteen-row
+window after the genuine folded half reaches width three. -/
+theorem actual_outside_over_four_thirteen (t : Nat) (ht : 3≤(orbit t).size/2) :
+    ∃ d<13,4<sixOutsideCount (fullCoefficients (orbit (t+d)).word) := by
+  classical
+  by_cases h : ∃ d<13,4<sixOutsideCount (fullCoefficients (orbit (t+d)).word)
+  · exact h
+  · exfalso
+    apply outside_four_thirteen_impossible (orbit t) 0
+    · intro d hd
+      rw [actual_shift,Nat.zero_add]
+      have hh:=half_growth_tenths t d
+      unfold half at hh
+      omega
+    · intro d hd
+      rw [actual_shift,Nat.zero_add]
+      by_cases hh : sixOutsideCount (fullCoefficients (orbit (t+d)).word)≤4
+      · exact hh
+      · exact False.elim (h ⟨d,by omega,by omega⟩)
+
+/-- Small stock budgets U≤2 cannot provide even the sparse cofinal
+cap4+stock windows used by the earlier finite-reduction theorems. -/
+theorem cofinal_stock_windows_need_three (U : Nat) (h : CapFourStockWindowsCofinal U) : 3≤U := by
+  by_cases hU : 3≤U
+  · exact hU
+  · obtain ⟨t,ht,hwin⟩:=h 30
+    have hg:=half_growth_tenths 0 t
+    unfold half at hg
+    have ht' : 3≤(orbit t).size/2 := by simp only [Nat.zero_add] at hg;omega
+    obtain ⟨d,hd,hbig⟩:=actual_outside_over_four_thirteen t ht'
+    have hh:=(hwin d (by omega)).2
+    omega
+
+/-- The explicit tightened single-window criterion cannot occur at
+stock budgets U≤2, regardless of cap4, because its long window contains
+the exact thirteen-row head-stock obstruction. -/
+theorem tight_window_stock_need_three (t U : Nat)
+    (hlarge : tightCapReserve U+2*max 2 U<(orbit t).size/2)
+    (hwin : ∀ d≤tightCapD U+11,adjacentCount (fullCoefficients (orbit (t+d)).word)≤4∧
+      sixOutsideCount (fullCoefficients (orbit (t+d)).word)≤2*U) : 3≤U := by
+  by_cases hU : 3≤U
+  · exact hU
+  · have hpos : 3≤(orbit t).size/2 := by omega
+    obtain ⟨d,hd,hbig⟩:=actual_outside_over_four_thirteen t hpos
+    have hD : 1≤tightCapD U := by unfold tightCapD;omega
+    have hh:=(hwin d (by omega)).2
+    omega
+
+end Fusion196.LiteralHeadTripleRankObstruction

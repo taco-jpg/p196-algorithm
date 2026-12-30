@@ -1,0 +1,144 @@
+import LiteralHeadStockPair
+namespace Fusion196.LiteralHeadStockTripleStep
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Fusion196.PrefixHorizon
+open Fusion196.LiteralSixStockTransfer Fusion196.LiteralMirrorStock Fusion196.LiteralCenterSaturatedStable Fusion196.LiteralHeadStockPair Native610.OppositeVirtual Native610.StableStockResize Native610.SeedHeader RunAncestry
+open Native610.SixTemporalInterior (A)
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Exact three-column head model, with free deepest reflected bit r.
+Both previous reflected bits and all forward bits are forced by the
+actual original recurrence; overflow is never an independent choice. -/
+def headTripleNext (a b c r : Nat) : Nat×Nat×Nat :=
+  let r1:=(c+r)/10
+  let r0:=(b+r1)/10
+  let f1:=a/10
+  let f2:=(b+f1)/10
+  if (a+r0)/10=0 then
+    (a%10+(a+r0)%10,(b+f1)%10+(b+r1)%10,(c+f2)%10+(c+r)%10)
+  else
+    (a%10+1,(b+f1)%10+(a+r0)%10,(c+f2)%10+(b+r1)%10)
+
+theorem second_reflected_step (v : Row) (hw : 3≤v.size) :
+    carry v.col (v.size-2)=(v.col 2+carry v.col (v.size-3))/10 := by
+  have hs:=v.ok.2.2.2.1 (v.size-3) (by omega)
+  rw [show v.size-1-(v.size-3)=2 by omega] at hs
+  rw [show v.size-2=v.size-3+1 by omega,carry,hs]
+
+/-- Exact original first-three transition. The model is valid for any
+original admissible symmetric Row of sufficient width. -/
+theorem original_head_triple_next (v : Row) (hw : 3≤v.size) :
+    (v.next.col 0,v.next.col 1,v.next.col 2)=headTripleNext (v.col 0) (v.col 1) (v.col 2) (carry v.col (v.size-3)) := by
+  have hr1:=second_reflected_step v hw
+  have hr0:=head_reflected_step v (by omega)
+  have hclock:=row_clock_top v
+  have hf1 : carry v.col 1=v.col 0/10 := by simp [carry]
+  have hf2 : carry v.col 2=(v.col 1+v.col 0/10)/10 := by rw [carry,hf1]
+  dsimp [headTripleNext]
+  rw [←hr1,←hr0,←hclock]
+  rcases row_over_bit v 0 with g|g
+  · change carry v.col v.size=0 at g
+    rw [if_pos g]
+    have h0:=next_no_overflow v.col v.size 0 v.ok g (by omega)
+    have h1:=next_no_overflow v.col v.size 1 v.ok g (by omega)
+    have h2:=next_no_overflow v.col v.size 2 v.ok g (by omega)
+    change v.next.col 0=_ at h0
+    change v.next.col 1=_ at h1
+    change v.next.col 2=_ at h2
+    rw [h0,h1,h2,hf1,hf2]
+    simp [carry,show v.size-1-1=v.size-2 by omega,show v.size-1-2=v.size-3 by omega]
+  · change carry v.col v.size=1 at g
+    rw [if_neg (by omega : carry v.col v.size≠0)]
+    have h0:=next_overflow_zero v.col v.size v.ok g
+    have h1:=next_overflow_pos v.col v.size 1 v.ok g (by omega) (by omega)
+    have h2:=next_overflow_pos v.col v.size 2 v.ok g (by omega) (by omega)
+    change v.next.col 0=_ at h0
+    change v.next.col 1=_ at h1
+    change v.next.col 2=_ at h2
+    rw [h0,h1,h2,hf1,hf2]
+
+/-- At most two non6/12 among first three genuine folded coefficients. -/
+def goodHeadTriple (a b c : Nat) : Bool := decide (0<a∧a≤18∧b≤18∧c≤18∧(A a∨A b∨A c))
+
+/-- Permissive finite three-column graph, arbitrary deepest bit per edge.
+A false survival result excludes actual physical trajectories of the
+same finite horizon, independent of any DFA or global width. -/
+def headTripleSurvives : Nat→Nat→Nat→Nat→Bool
+  | 0,a,b,c=>goodHeadTriple a b c
+  | k+1,a,b,c=>goodHeadTriple a b c&&
+    (headTripleSurvives k (headTripleNext a b c 0).1 (headTripleNext a b c 0).2.1 (headTripleNext a b c 0).2.2||
+     headTripleSurvives k (headTripleNext a b c 1).1 (headTripleNext a b c 1).2.1 (headTripleNext a b c 1).2.2)
+
+/-- True full outside stock≤4 guarantees at least one stable coefficient
+among the first three of the folded half. -/
+theorem good_actual_head_triple (v : Row) (hw : 3≤v.size/2)
+    (hu : sixOutsideCount (fullCoefficients v.word)≤4) : goodHeadTriple (v.col 0) (v.col 1) (v.col 2)=true := by
+  have hpos:=v.ok.2.1
+  have ha:=v.ok.2.2.1 0 (by omega)
+  have hb:=v.ok.2.2.1 1 (by omega)
+  have hc:=v.ok.2.2.1 2 (by omega)
+  have h0:=half_index_read v 0 (by omega)
+  have h1:=half_index_read v 1 (by omega)
+  have h2:=half_index_read v 2 (by omega)
+  have hor : A (v.col 0)∨A (v.col 1)∨A (v.col 2) := by
+    by_cases h : A (v.col 0)∨A (v.col 1)∨A (v.col 2)
+    · exact h
+    · exfalso
+      have hn0 : ¬A (v.col 0) := fun hh=>h (Or.inl hh)
+      have hn1 : ¬A (v.col 1) := fun hh=>h (Or.inr (Or.inl hh))
+      have hn2 : ¬A (v.col 2) := fun hh=>h (Or.inr (Or.inr hh))
+      have hx0 : v.col 0≠6∧v.col 0≠12 := by unfold A at hn0;omega
+      have hx1 : v.col 1≠6∧v.col 1≠12 := by unfold A at hn1;omega
+      have hx2 : v.col 2≠6∧v.col 2≠12 := by unfold A at hn2;omega
+      rw [full_outside_exact] at hu
+      cases he : v.word.pairs with
+      | nil => simp [he] at h0
+      | cons a as =>
+        cases as with
+        | nil => simp [he] at h1
+        | cons b bs =>
+          cases bs with
+          | nil => simp [he] at h2
+          | cons c cs =>
+            have hA : a=v.col 0 := by simpa [he] using h0
+            have hB : b=v.col 1 := by simpa [he] using h1
+            have hC : c=v.col 2 := by simpa [he] using h2
+            rw [he,hA,hB,hC] at hu
+            have hcount : sixOutsideCount (v.col 0::v.col 1::v.col 2::cs)=3+sixOutsideCount cs := by simp [sixOutsideCount,hx0,hx1,hx2];omega
+            rw [hcount] at hu
+            omega
+  exact decide_eq_true ⟨hpos,ha,hb,hc,hor⟩
+
+/-- Every actual finite physical chain with full outside≤4 and at least
+three folded pairs survives the permissive finite graph. -/
+theorem actual_head_triple_survives (row : Row) (t K : Nat)
+    (hw : ∀ d≤K,3≤(rowOrbit row (t+d)).size/2)
+    (hu : ∀ d≤K,sixOutsideCount (fullCoefficients (rowOrbit row (t+d)).word)≤4) :
+    headTripleSurvives K ((rowOrbit row t).col 0) ((rowOrbit row t).col 1) ((rowOrbit row t).col 2)=true := by
+  induction K generalizing t with
+  | zero => exact good_actual_head_triple (rowOrbit row t) (by simpa using hw 0 (by omega)) (by simpa using hu 0 (by omega))
+  | succ K ih =>
+    let v:=rowOrbit row t
+    have hg:=good_actual_head_triple v (by simpa [v] using hw 0 (by omega)) (by simpa [v] using hu 0 (by omega))
+    have hw0:=hw 0 (by omega)
+    rw [Nat.add_zero] at hw0
+    have hwv : 3≤v.size := by dsimp [v];omega
+    have he:=original_head_triple_next v hwv
+    have hr:=carry_bounded v.col v.size v.ok.2.2.1 (v.size-3) (by omega)
+    have hs:=ih (t+1) (fun d hd=>by rw [Nat.add_assoc];exact hw (1+d) (by omega))
+      (fun d hd=>by rw [Nat.add_assoc];exact hu (1+d) (by omega))
+    change headTripleSurvives K (v.next.col 0) (v.next.col 1) (v.next.col 2)=true at hs
+    have h0:=congrArg Prod.fst he
+    have h1:=congrArg (fun p : Nat×Nat×Nat=>p.2.1) he
+    have h2:=congrArg (fun p : Nat×Nat×Nat=>p.2.2) he
+    simp only [Prod.fst,Prod.snd] at h0 h1 h2
+    rw [h0,h1,h2] at hs
+    change headTripleSurvives (K+1) (v.col 0) (v.col 1) (v.col 2)=true
+    rw [headTripleSurvives,hg,Bool.true_and]
+    have hbit : carry v.col (v.size-3)=0∨carry v.col (v.size-3)=1 := by omega
+    rcases hbit with hh|hh <;> rw [hh] at hs
+    · rw [hs];rfl
+    · rw [hs,Bool.or_true]
+
+end Fusion196.LiteralHeadStockTripleStep

@@ -1,0 +1,34 @@
+# Diagnostic construction only; Lean verifies every allowed local edge.
+from itertools import product
+from collections import defaultdict
+S={q for q in product(range(19),repeat=3) if q[0]>0 and any(a in (6,12) for a in q)}
+def step(q,r):
+ a,b,c=q
+ r1=(c+r)//10; r0=(b+r1)//10
+ f1=a//10; f2=(b+f1)//10
+ if (a+r0)//10==0:return (a%10+(a+r0)%10,(b+f1)%10+(b+r1)%10,(c+f2)%10+(c+r)%10)
+ return (a%10+1,(b+f1)%10+(a+r0)%10,(c+f2)%10+(b+r1)%10)
+E={q:[z for z in (step(q,0),step(q,1)) if z in S] for q in S}
+alive=S.copy(); rank={}; n=0
+while alive:
+ new={q for q in alive if any(z in alive for z in E[q])}
+ assert new!=alive
+ n+=1
+ for q in alive-new:rank[q]=n
+ alive=new
+assert max(rank.values())==12
+assert all(rank[z]<rank[q] for q in E for z in E[q])
+A=defaultdict(lambda:defaultdict(dict))
+for (a,b,c),r in sorted(rank.items()):
+ if r>1:A[a][b][c]=r
+out=['import LiteralHeadStockTripleStep','namespace Fusion196.LiteralHeadTripleRank','open Fusion196.LiteralHeadStockTripleStep','set_option autoImplicit false','set_option Elab.async false','','/-- Explicit finite rank certificate. This table is a candidate only until','each allowed local edge has been verified in the independent Lean lemmas.','Unlisted triples have rank1. No numerical orbit is sampled. -/','def tripleRank (a b c : Nat) : Nat :=','  match a with']
+for a,bs in A.items():
+ out.append(f'  | {a} => match b with')
+ for b,cs in bs.items():
+  out.append(f'    | {b} => match c with')
+  for c,r in cs.items():out.append(f'      | {c} => {r}')
+  out.append('      | _ => 1')
+ out.append('    | _ => 1')
+out+=['  | _ => 1','','/-- Check the source rank and strict decrease along one allowed edge. -/','def tripleRankCheck (a b c r : Nat) : Bool :=','  if goodHeadTriple a b c then','    let z:=headTripleNext a b c r','    decide (1≤tripleRank a b c∧tripleRank a b c≤12)&&','      (if goodHeadTriple z.1 z.2.1 z.2.2 then','        decide (tripleRank z.1 z.2.1 z.2.2<tripleRank a b c) else true)','  else true','','end Fusion196.LiteralHeadTripleRank']
+open('LiteralHeadTripleRank.lean','w').write('\n'.join(out)+'\n')
+print('candidate states',len(S),'nontrivial table entries',sum(r>1 for r in rank.values()),'max rank',max(rank.values()))
