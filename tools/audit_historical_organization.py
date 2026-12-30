@@ -33,9 +33,10 @@ class HistoricalOrganizationAudit:
         if self.rows is None:
             raw = _bindings(self.root, self.audit)
             require(raw['schema'] == 'p196-reviewed-historical-manifest-bindings-v1', 'Unknown historic binding schema')
-            self.snapshot = raw['snapshot']
-            self.rows = {(r['manifest'], r['declared_path'], r['role']): r for r in raw['bindings']}
-            require(len(self.rows) == len(raw['bindings']), 'Duplicate historic binding')
+            rows = {(r['manifest'], r['declared_path'], r['role']): r for r in raw['bindings']}
+            require(len(rows) == len(raw['bindings']), 'Duplicate historic binding')
+            # Publish the cache only after every loading check succeeds.
+            self.snapshot, self.rows = raw['snapshot'], rows
         k = (row['manifest'], row['declared_path'], row['role'])
         binding = self.rows.get(k)
         if binding is None:

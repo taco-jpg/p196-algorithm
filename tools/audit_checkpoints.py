@@ -2970,7 +2970,16 @@ def _run_snapshot(verify_generated=False, *, inventory=None, selected_manifests=
                 else:
                     row["detail"] = ("Current bytes differ and the manifest's pinned Git source is unavailable. "
                                      "Fetch that exact source revision before checking this historical snapshot.")
-        historical_organization.inspect(row, expected, expected_bytes, expected_git_blob)
+        # A failed optional historical binding cannot erase the physical
+        # missing/digest/size result that triggered this fallback. Keep the
+        # strict helper's exception contract and record its rejection here.
+        try:
+            historical_organization.inspect(row, expected, expected_bytes, expected_git_blob)
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            row["historical_organization_error"] = {
+                "type": type(error).__name__, "message": str(error)}
+            row["detail"] = (row.get("detail", "") +
+                             " Exact historical organization binding rejected: " + str(error)).strip()
         rows.append(row)
 
     for name in paths:

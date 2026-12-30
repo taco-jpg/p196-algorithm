@@ -34,6 +34,33 @@ AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 FLAGS = ["-DwarningAsError=true", "-DElab.async=false", "-j1"]
 
 
+# Exact byte-preserving import moves supplied by the physical layout repair.
+# The original logical names remain in every frozen manifest and receipt.
+CANONICAL_IMPORT_PATHS = {
+    "research/checkpoints/canonical-alternating-121/continuation-r627/imports/P196/Agent2SaturatedProfile/ExteriorCharge.lean.in": "research/digit-carry/alternating-sums/source-history/mod-121-and-1331/continuation-r627/imports/saturated-profiles/ExteriorCharge.lean.in",
+    "research/checkpoints/canonical-alternating-121/continuation-r627/imports/P196/Drafts/Agent120NeutralBandCalibration/A120Base.lean.in": "research/digit-carry/alternating-sums/source-history/mod-121-and-1331/continuation-r627/imports/neutral-band-calibration/Base.lean.in",
+    "research/checkpoints/canonical-alternating-121/continuation-r627/imports/P196/Drafts/Agent120NeutralBandCalibration/A120Template.lean.in": "research/digit-carry/alternating-sums/source-history/mod-121-and-1331/continuation-r627/imports/neutral-band-calibration/Template.lean.in",
+    "research/checkpoints/canonical-alternating-121/continuation-r627/imports/P196/Drafts/D20261015Agent2ComplementarySearchAlternatingCharge/AlternatingCharge.lean.in": "research/digit-carry/alternating-sums/source-history/mod-121-and-1331/continuation-r627/imports/complementary-search/AlternatingCharge.lean.in",
+}
+
+# These two reviewed context-prefix additions are not arbitrary translations.
+# Both the physical complete body and the recovered complete original must
+# match their own independent Git/SHA256/byte identities.
+README_CONTEXT_COMMIT = "126967e788dd32598dbf63c6974dee38640b2a04"
+README_CONTEXT_BINDINGS = {
+    "research/checkpoints/canonical-alternating-121/README.md": {
+    "current": ("f2438dfb69e38bc92353a5bcf52101a99dd01e0c", "a86f2cc40cff104912d3e6ecbb7601737e3b531048d655b0f7d196beb7e629f2", 14101),
+    "original": ("28a5646b848de111a97956fbab48bc18689d5507", "a753351c515d063a240d01ab8982b62aba2ec7eef469747acece70334fd84355", 13341),
+    "prefix_bytes": 760,
+},
+    "research/checkpoints/canonical-alternating-121/continuation-r627/README.md": {
+    "current": ("fa72b7357cc7c3ff7d445386692b8e666274f75b", "907df7bffb17511dbbf246e793baba965276b8e94b63a46b481ee6cfdec33737", 10947),
+    "original": ("a8065cdc8ae1f5a871f6435d6da1940d3395509b", "30ed8088f61928df6c1ce2b99c1c8b3d2706904e1ea980d116c472ae13402bcf", 10166),
+    "prefix_bytes": 781,
+},
+}
+
+
 def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
@@ -55,22 +82,49 @@ def safe_path(path):
 
 
 def original_path(path):
+    for original, current in CANONICAL_IMPORT_PATHS.items():
+        if path == current:
+            return original
     if path == PHYSICAL_BASE or path.startswith(PHYSICAL_BASE + "/"):
-        return BASE + path[len(PHYSICAL_BASE):]
+        path = BASE + path[len(PHYSICAL_BASE):]
     return path
 
 
 def locate(root, path):
-    """Resolve only this named checkpoint, preserving the original-context view."""
+    """Resolve only the named checkpoint and its four exact import moves."""
     require(safe_path(path), "Unsafe retained path: " + str(path))
+    path = original_path(path)
     original = root / path
+    candidates = [original]
     if path == BASE or path.startswith(BASE + "/"):
-        current = root / (PHYSICAL_BASE + path[len(BASE):])
-        require(not (original.exists() and current.exists()),
-                "Ambiguous original/current r627 payload: " + path)
-        if not original.exists() and not original.is_symlink():
-            return current
-    return original
+        candidates.append(root / (PHYSICAL_BASE + path[len(BASE):]))
+    if path in CANONICAL_IMPORT_PATHS:
+        candidates.append(root / CANONICAL_IMPORT_PATHS[path])
+    present = [candidate for candidate in candidates
+               if candidate.exists() or candidate.is_symlink()]
+    require(len(present) <= 1, "Ambiguous original/current r627 payload: " + path)
+    if present:
+        return present[0]
+    # A missing original-context payload remains missing. Never substitute an
+    # unlisted location or silently recreate a permanent compatibility path.
+    return original if (root / BASE).is_dir() else candidates[-1]
+
+
+def historical_readme(path, raw, *, digest, size, git_blob):
+    binding = README_CONTEXT_BINDINGS.get(path)
+    if binding is None:
+        return None
+    current = (blob(raw), sha(raw), len(raw))
+    if current != binding["current"]:
+        return None
+    expected = binding["original"]
+    if (digest != expected[1] or (size is not None and size != expected[2])
+            or (git_blob is not None and git_blob != expected[0])):
+        return None
+    original = raw[binding["prefix_bytes"]:]
+    require((blob(original), sha(original), len(original)) == expected,
+            "Exact r627 README prefix inverse differs")
+    return original, binding
 
 
 def read(root, manifest, path, rows, *, digest=None, size=None, git_blob=None,
@@ -96,15 +150,28 @@ def read(root, manifest, path, rows, *, digest=None, size=None, git_blob=None,
     row.update(bytes=len(raw), actual_sha256=sha(raw))
     if git_blob is not None:
         row["actual_git_blob_sha1"] = blob(raw)
-    if ((digest is not None and row["actual_sha256"] != digest)
-            or (git_blob is not None and row["actual_git_blob_sha1"] != git_blob)):
+    projected = historical_readme(path, raw, digest=digest, size=size, git_blob=git_blob)
+    checked = raw
+    if projected is not None:
+        checked, binding = projected
+        row.update(actual_git_blob_sha1=binding["current"][0],
+                   snapshot_git_blob_sha1=binding["original"][0],
+                   snapshot_sha256=binding["original"][1],
+                   snapshot_bytes=binding["original"][2],
+                   recorded_source_commit=README_CONTEXT_COMMIT,
+                   historical_document_context=True,
+                   exact_prefix_bytes=binding["prefix_bytes"],
+                   compiler_acceptance_claimed=False, canonical_acceptance_claimed=False,
+                   detail="Exact current README and lossless original prefix inverse checked; historical custody only.")
+    if ((digest is not None and sha(checked) != digest)
+            or (git_blob is not None and blob(checked) != git_blob)):
         row["status"] = "digest-mismatch"
         raise ValueError("Altered retained payload: " + path)
-    if size is not None and len(raw) != size:
+    if size is not None and len(checked) != size:
         row["status"] = "size-mismatch"
         raise ValueError("Wrong retained payload size: " + path)
     row["status"] = "verified-historical-map" if historical is not None else "verified"
-    return raw
+    return checked
 
 
 def canonical_mode(root):

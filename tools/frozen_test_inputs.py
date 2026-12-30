@@ -16,7 +16,7 @@ import threading
 import time
 
 PLAN_FILE = Path(__file__).with_name("frozen_test_inputs.json")
-PLAN_SHA256 = "e78b6ae6c21ce3addd11c9bbd6e158bcf557d90407603800b0a266f019fb5ac7"
+PLAN_SHA256 = "2088d246f76561b249477fb8a218015ac24aead2d5d2f17bf75bb84e560dab66"
 MAX_PLAN = 1024 * 1024
 MAX_FILE = 64 * 1024 * 1024
 MAX_TOTAL = 512 * 1024 * 1024
