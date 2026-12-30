@@ -1,6 +1,6 @@
-import P196.Foundations.Agent1PeriodicGuardFacts
-import P196.Foundations.Agent1PeriodicOuterStrip
-import P196.Foundations.Agent1PeriodicCenterStrip
+import P196.Foundations.PeriodicQuotient.Normalization.RawGuardFacts
+import P196.Foundations.PeriodicQuotient.Stripping.OuterStrip
+import P196.Foundations.PeriodicQuotient.Stripping.CenterStrip
 
 /-!
 Exact whole-period absorption for the spatial quotient. The period word,

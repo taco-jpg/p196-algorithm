@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1PeriodicQuotient
+import P196.Foundations.PeriodicQuotient.Stripping.WholePeriodQuotient
 
 /-!
 A finite control for a proposed local center-count restriction. The source

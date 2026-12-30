@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1PeriodicGuard
+import P196.Foundations.PeriodicQuotient.Normalization.RawGuards
 
 /-!
 Exact sizes, symmetry, and coefficient bounds of the literal raw output slices.

@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1PeriodicGuardFacts
+import P196.Foundations.PeriodicQuotient.Normalization.RawGuardFacts
 
 /-!
 The all-nine branch of the actual period-four quotient. Both incoming bits

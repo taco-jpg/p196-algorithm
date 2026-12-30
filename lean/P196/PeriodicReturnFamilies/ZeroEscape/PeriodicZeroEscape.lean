@@ -1,7 +1,7 @@
 import P196.PeriodicReturnFamilies.ZeroEscape.PeriodicZeroPrefix
 import P196.PeriodicReturnFamilies.ZeroEscape.PeriodicZeroInterfaceMass
-import P196.Foundations.Agent1PeriodicZeroNumeric
-import P196.Foundations.Agent1PeriodicRealizability
+import P196.Foundations.PeriodicQuotient.PhaseDynamics.ZeroPeriodDecimalCompatibility
+import P196.Foundations.PeriodicQuotient.Validity.OrdinaryDecimalRealization
 
 /-!
 An explicit finite horizon for escaping every fixed zero-period interface cap.

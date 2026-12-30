@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1PeriodicQuotient
+import P196.Foundations.PeriodicQuotient.Stripping.WholePeriodQuotient
 
 /-!
 Finite signed width accounting for the original literal period-four quotient.

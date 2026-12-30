@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1PeriodicZeroPeriod
+import P196.Foundations.PeriodicQuotient.PhaseDynamics.ZeroPeriodPreservation
 
 /-!
 Finite-state consequences of an exact return under the original maximal

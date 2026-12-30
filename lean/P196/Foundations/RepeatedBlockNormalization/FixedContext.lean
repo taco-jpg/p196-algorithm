@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1RepeatedBlock
+import P196.Foundations.RepeatedBlockNormalization.Stabilization
 
 /-!
 Exact fixed-context and two-band consequences of repeated-block normalization.

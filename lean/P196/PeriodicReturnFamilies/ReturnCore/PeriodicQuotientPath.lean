@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1PeriodicWidthPath
+import P196.Foundations.PeriodicQuotient.Accounting.SignedWidthPath
 import P196.PeriodicReturnFamilies.OuterCatalog.PeriodicOuterCatalog
 
 /-!

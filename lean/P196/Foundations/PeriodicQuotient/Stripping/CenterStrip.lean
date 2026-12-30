@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1PeriodicGuard
+import P196.Foundations.PeriodicQuotient.Normalization.RawGuards
 
 /-!
 Remove complete copies of a period from both ends of a center word.

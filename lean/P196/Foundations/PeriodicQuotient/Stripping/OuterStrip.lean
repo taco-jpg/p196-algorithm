@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1PeriodicGuardFacts
+import P196.Foundations.PeriodicQuotient.Normalization.RawGuardFacts
 
 /-!
 Exact complete-block suffix removal for the periodic whole-word quotient.

@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1PeriodicValidity
+import P196.Foundations.PeriodicQuotient.Validity.ValidityPreservation
 
 /-!
 Finite alphabet and outside-head interfaces for the exact periodic word.

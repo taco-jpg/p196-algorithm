@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1PeriodicQuotient
+import P196.Foundations.PeriodicQuotient.Stripping.WholePeriodQuotient
 
 /-!
 Literal indexed middle-coefficient parity for the original Agent8 pair map

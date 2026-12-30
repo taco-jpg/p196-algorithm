@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1PeriodicCenterStrip
+import P196.Foundations.PeriodicQuotient.Stripping.CenterStrip
 
 namespace Agent1.CenterStripAuthorControls
 open Agent1.Periodic

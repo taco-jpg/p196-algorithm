@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1PeriodicWidthPath
+import P196.Foundations.PeriodicQuotient.Accounting.SignedWidthPath
 
 /-!
 The indexed decimal carry of a positive-exponent periodic word is the actual

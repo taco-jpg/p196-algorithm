@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1PeriodicCenterStrip
+import P196.Foundations.PeriodicQuotient.Stripping.CenterStrip
 
 /-!
 One exact mirrored wrapper is removed by the existing center-strip loop.

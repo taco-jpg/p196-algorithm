@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1PeriodicQuotient
+import P196.Foundations.PeriodicQuotient.Stripping.WholePeriodQuotient
 
 /-!
 The interface-width residue for period-four words and the actual maximal

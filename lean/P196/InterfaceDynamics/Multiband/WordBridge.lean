@@ -1,5 +1,5 @@
 import P196.InterfaceDynamics.Multiband.Returns
-import P196.Foundations.Agent1PeriodicZeroNumeric
+import P196.Foundations.PeriodicQuotient.PhaseDynamics.ZeroPeriodDecimalCompatibility
 import P196.RunLengthDynamics.SuffixBudgets.Uniform
 
 /-! Exact compatibility with the original indexed ordinary normalization.

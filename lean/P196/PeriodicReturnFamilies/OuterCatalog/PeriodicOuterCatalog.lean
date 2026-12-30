@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1PeriodicOuter
+import P196.Foundations.PeriodicQuotient.Validity.PhysicalOutside
 import P196.PeriodicReturnFamilies.OuterCatalog.PeriodicCatalogOrder
 
 /-! Exact original product certificate, split into phase blocks for kernel checking.

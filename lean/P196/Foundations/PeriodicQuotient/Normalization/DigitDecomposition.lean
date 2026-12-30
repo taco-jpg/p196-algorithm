@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1RepeatedBlockContext
+import P196.Foundations.RepeatedBlockNormalization.FixedContext
 
 /-!
 The exact normalized two-band digit decomposition feeding the raw guard lemma.

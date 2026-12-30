@@ -1,6 +1,6 @@
-import P196.Foundations.Agent1PeriodicPhase
-import P196.Foundations.Agent1PeriodicNines
-import P196.Foundations.Agent1PeriodicValidity
+import P196.Foundations.PeriodicQuotient.PhaseDynamics.PeriodFourUpdate
+import P196.Foundations.PeriodicQuotient.PhaseDynamics.AllNinePhase
+import P196.Foundations.PeriodicQuotient.Validity.ValidityPreservation
 
 /-!
 The retained59-phase catalog and all124 labelled edges are reified literally.

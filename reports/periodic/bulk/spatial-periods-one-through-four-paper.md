@@ -18,9 +18,9 @@ Repository base inspected: `c6902ac6c366ce018e68a810f58b400dda07145a`.
 
 **LEAN-VERIFIED — existing repository results, cited rather than rebuilt here.** The repository already provides stable repeated-block normalization and exact period-4 quotient bookkeeping. Relevant inspected sources are:
 
-- [`Agent1PeriodicDigits.lean`](../../../lean/P196/Foundations/Agent1PeriodicDigits.lean): `normalize_periodicWord`, `scan_carry_stable`.
-- [`Agent1PeriodicPhase.lean`](../../../lean/P196/Foundations/Agent1PeriodicPhase.lean): `terminalCarry_eq_of_nonNine`, `rawPeriod_eq_phaseImage`.
-- [`Agent1PeriodicQuotient.lean`](../../../lean/P196/Foundations/Agent1PeriodicQuotient.lean): `quotient_step_bounded`, `quotient_width_balance`.
+- [`Agent1PeriodicDigits.lean`](../../../lean/P196/Foundations/PeriodicQuotient/Normalization/DigitDecomposition.lean): `normalize_periodicWord`, `scan_carry_stable`.
+- [`Agent1PeriodicPhase.lean`](../../../lean/P196/Foundations/PeriodicQuotient/PhaseDynamics/PeriodFourUpdate.lean): `terminalCarry_eq_of_nonNine`, `rawPeriod_eq_phaseImage`.
+- [`Agent1PeriodicQuotient.lean`](../../../lean/P196/Foundations/PeriodicQuotient/Stripping/WholePeriodQuotient.lean): `quotient_step_bounded`, `quotient_width_balance`.
 - [`Agent1PeriodicPhaseCatalog.lean`](../../../lean/P196/PeriodicReturnFamilies/PhaseCatalog/PeriodicPhaseCatalog.lean): the retained 59-phase, 124-labelled-edge catalog. Its coverage requires initial catalog membership; its domain excludes arbitrary period-4 blocks.
 - [`persist_exterior_bulk_collapse.lean`](../../../lean/P196/Drafts/Research/persist_exterior_bulk_collapse.lean): the specific alternating 13/14 collapse to 9, which is a special case of Section 4.
 - [`Agent112TwoPhaseObstruction`](../../../lean/P196/Drafts/Agent112TwoPhaseObstruction): temporal alternation of constant bands 6 and 12 at a fixed cut. Its hypotheses differ from the spatial-period-2 statement below.

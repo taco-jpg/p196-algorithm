@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1PeriodicWidthPath
+import P196.Foundations.PeriodicQuotient.Accounting.SignedWidthPath
 
 /-!
 Retraction of the unchanged maximal center-strip algorithm, and normalization

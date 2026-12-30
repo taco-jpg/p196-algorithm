@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1RepeatedBlock
+import P196.Foundations.RepeatedBlockNormalization.Stabilization
 import P196.AffineScalar.RunDefs
 import P196.AffineScalar.AffineArithmetic
 import P196.AffineReturns.Components.AffineBasics

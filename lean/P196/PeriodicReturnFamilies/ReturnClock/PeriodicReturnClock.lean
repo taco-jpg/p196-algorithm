@@ -1,5 +1,5 @@
-import P196.Foundations.Agent1PeriodicOuter
-import P196.Foundations.Agent1PeriodicWidthPath
+import P196.Foundations.PeriodicQuotient.Validity.PhysicalOutside
+import P196.Foundations.PeriodicQuotient.Accounting.SignedWidthPath
 
 /-!
 Positive clock and gain bounds for finite exact period-four quotient returns.

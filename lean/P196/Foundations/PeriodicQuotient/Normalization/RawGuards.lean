@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1PeriodicSlices
+import P196.Foundations.PeriodicQuotient.Normalization.LiteralTemplateSlices
 
 /-!
 Spatial guard extraction for a single original decimal pair-word transition.

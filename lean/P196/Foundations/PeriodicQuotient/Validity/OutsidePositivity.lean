@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1PeriodicOuterStrip
+import P196.Foundations.PeriodicQuotient.Stripping.OuterStrip
 
 /-!
 Positive outside coefficients for the exact period-four quotient. Normalization

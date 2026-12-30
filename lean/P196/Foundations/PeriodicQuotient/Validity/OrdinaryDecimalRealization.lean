@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1PeriodicValidity
+import P196.Foundations.PeriodicQuotient.Validity.ValidityPreservation
 
 /-!
 Pointwise ordinary-decimal realization of the unchanged valid period-four

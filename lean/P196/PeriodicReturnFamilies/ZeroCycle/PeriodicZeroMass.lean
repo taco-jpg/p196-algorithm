@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1PeriodicValidity
+import P196.Foundations.PeriodicQuotient.Validity.ValidityPreservation
 
 /-!
 Exact finite mass of a periodic word with zero period. The arithmetic link

@@ -1,7 +1,7 @@
 import P196.PeriodicReturnFamilies.ZeroCycle.PeriodicZeroExponent
-import P196.Foundations.Agent1PeriodicZeroNumeric
+import P196.Foundations.PeriodicQuotient.PhaseDynamics.ZeroPeriodDecimalCompatibility
 import P196.PeriodicReturnFamilies.ZeroCycle.PeriodicZeroMass
-import P196.Foundations.Agent1PeriodicRealizability
+import P196.Foundations.PeriodicQuotient.Validity.OrdinaryDecimalRealization
 
 /-!
 The literal maximal quotient has no positive return on its zero-period branch.

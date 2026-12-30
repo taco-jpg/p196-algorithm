@@ -1,5 +1,5 @@
-import P196.Foundations.Agent1PeriodicParity
-import P196.Foundations.Agent1PeriodicPositivity
+import P196.Foundations.PeriodicQuotient.Validity.MiddleParity
+import P196.Foundations.PeriodicQuotient.Validity.OutsidePositivity
 
 /-!
 Preservation of the unchanged period-four validity predicate by the literal

@@ -1,6 +1,6 @@
-import P196.Foundations.Agent1PeriodicWidthPath
-import P196.Foundations.Agent1PeriodicZeroNumeric
-import P196.Foundations.Agent1PeriodicRealizability
+import P196.Foundations.PeriodicQuotient.Accounting.SignedWidthPath
+import P196.Foundations.PeriodicQuotient.PhaseDynamics.ZeroPeriodDecimalCompatibility
+import P196.Foundations.PeriodicQuotient.Validity.OrdinaryDecimalRealization
 
 /-!
 Finite transport of a supplied full quotient path to one ordinary seed.

@@ -2041,7 +2041,7 @@ Agent1.Periodic.quotientEighteenTrack : (Nat → Agent8.Word) →
 
 Exact all-exponent raw period-four guard extraction from literal k=3 output slices, actual digit decomposition and canonical successor-width corollary. No stripping, cycle or infinite-orbit assertion.
 
-- Root module(s): `P196.Foundations.Agent1PeriodicGuardFacts`, `P196.PeriodicReturnFamilies.Guard.PeriodicNumeric`
+- Root module(s): `P196.Foundations.PeriodicQuotient.Normalization.RawGuardFacts`, `P196.PeriodicReturnFamilies.Guard.PeriodicNumeric`
 - 12 modules, 10 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2322,7 +2322,7 @@ Agent1.Periodic.physicalPrefix_valid : ∀ (B H w : Agent8.Word),
 
 Exact executable maximal whole-period stripping, original rawguard composition for every exponent k>=3, and signed width balance; no safety/domain preservation or cycle claim.
 
-- Root module(s): `P196.Foundations.Agent1PeriodicQuotient`
+- Root module(s): `P196.Foundations.PeriodicQuotient.Stripping.WholePeriodQuotient`
 - 14 modules, 9 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2484,7 +2484,7 @@ Agent1.Periodic.safePeriodic_quotient_eq_raw : ∀ (B H w : Agent8.Word),
 
 Exact original ValidPeriodic preservation of raw and maximal quotient state, all inputvalidfields and both carrycases retained. One exact step yields valid successor and positive exponent; no safety/futurethreshold/iteration claim.
 
-- Root module(s): `P196.Foundations.Agent1PeriodicValidity`
+- Root module(s): `P196.Foundations.PeriodicQuotient.Validity.ValidityPreservation`
 - 17 modules, 10 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2512,7 +2512,7 @@ Agent1.Periodic.raw_center_even : ∀ (B H w : Agent8.Word),
 
 The compositional eight-residue lift of the original 878-node/1458-labelled-edge outside/phase catalog has 7024 distinct nodes and 11664 labelled edge-list entries. Every actual valid catalog-supported maximal period-four quotient projects to an edge preserving actual terminal carry and exceptional all-nine labels, with width residue advanced by that carry. Separately, finite literal quotient paths telescope signed interface width; equal endpoint interface widths force overflow count divisible by eight and total signed increment equal to overflow count divided by eight. No temporal-period divisibility, positive clock count, saved traversal order, reachability/SCC equality, arbitrary abstract path realization, guarded all-time exponent trajectory, safety closure, finite-interface return existence or 196 conclusion. Original Canonical input digits identify decimal-length residue for every copy count; with positive copy count and the complete original column-sum realization, the actual ordinary successor decimal-length residue equals that of the quotient interface. This does not assert the small-copy-count whole-word quotient formula.
 
-- Root module(s): `P196.PeriodicReturnFamilies.WidthProjection.PeriodicWidthLift`, `P196.Foundations.Agent1PeriodicWidthPath`, `P196.PeriodicReturnFamilies.WidthProjection.PeriodicWidthNumeric`
+- Root module(s): `P196.PeriodicReturnFamilies.WidthProjection.PeriodicWidthLift`, `P196.Foundations.PeriodicQuotient.Accounting.SignedWidthPath`, `P196.PeriodicReturnFamilies.WidthProjection.PeriodicWidthNumeric`
 - 30 modules, 16 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2608,7 +2608,7 @@ Agent1.Periodic.zero_interface_mass_le : ∀ (B H : Agent8.Word),
 
 Checked pointwise ordinary realizability of ValidPeriodic and exact zero-period stability. Full zero-quotient acyclicity remains WIP outside the current roots.
 
-- Root module(s): `P196.Foundations.Agent1PeriodicRealizability`, `P196.Foundations.Agent1PeriodicZeroPeriod`
+- Root module(s): `P196.Foundations.PeriodicQuotient.Validity.OrdinaryDecimalRealization`, `P196.Foundations.PeriodicQuotient.PhaseDynamics.ZeroPeriodPreservation`
 - 19 modules, 4 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>

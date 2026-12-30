@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1PeriodicDigits
+import P196.Foundations.PeriodicQuotient.Normalization.DigitDecomposition
 
 /-! Literal single-copy template slices used to identify the raw guards. -/
 namespace Agent1.Periodic

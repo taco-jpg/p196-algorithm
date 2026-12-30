@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1PeriodicDigits
+import P196.Foundations.PeriodicQuotient.Normalization.DigitDecomposition
 
 /-!
 The actual ordinary-decimal width of one repeated-band reverse-and-add step.

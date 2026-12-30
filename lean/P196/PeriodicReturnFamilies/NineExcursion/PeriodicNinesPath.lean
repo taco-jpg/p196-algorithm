@@ -1,7 +1,7 @@
-import P196.Foundations.Agent1PeriodicWidthPath
-import P196.Foundations.Agent1PeriodicNines
-import P196.Foundations.Agent1PeriodicPhase
-import P196.Foundations.Agent1PeriodicZeroPeriod
+import P196.Foundations.PeriodicQuotient.Accounting.SignedWidthPath
+import P196.Foundations.PeriodicQuotient.PhaseDynamics.AllNinePhase
+import P196.Foundations.PeriodicQuotient.PhaseDynamics.PeriodFourUpdate
+import P196.Foundations.PeriodicQuotient.PhaseDynamics.ZeroPeriodPreservation
 
 /-!
 Finite phase persistence conditional on a return to the all-nine phase.

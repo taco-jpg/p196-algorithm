@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1PeriodicValidity
+import P196.Foundations.PeriodicQuotient.Validity.ValidityPreservation
 
 /-!
 The exact raw period and maximal quotient preserve the constant-zero period.

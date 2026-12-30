@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1PeriodicSafetyAlphabet
+import P196.Foundations.PeriodicQuotient.Validity.SafetyAlphabet
 
 /-!
 The physical outside coefficient of the exact period-four quotient.

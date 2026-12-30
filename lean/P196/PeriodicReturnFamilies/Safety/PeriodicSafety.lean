@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1PeriodicSafetyAlphabet
+import P196.Foundations.PeriodicQuotient.Validity.SafetyAlphabet
 
 /-!
 The literal finite safety test from periodic_word_quotient.py. Its two rejected

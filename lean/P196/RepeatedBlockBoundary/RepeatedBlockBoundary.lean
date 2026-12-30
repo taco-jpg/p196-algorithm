@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1RepeatedBlockContext
+import P196.Foundations.RepeatedBlockNormalization.FixedContext
 
 /-!
 Concrete boundary witnesses for the repeated-block statement review.

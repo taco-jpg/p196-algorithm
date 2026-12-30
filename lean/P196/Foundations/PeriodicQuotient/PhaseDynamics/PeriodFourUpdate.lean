@@ -1,4 +1,4 @@
-import P196.Foundations.Agent1PeriodicGuard
+import P196.Foundations.PeriodicQuotient.Normalization.RawGuards
 
 /-!
 The exact period-four phase update away from the all-nine exception.
