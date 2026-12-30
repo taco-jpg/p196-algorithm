@@ -1,0 +1,3 @@
+import P196.Actual196SourceNineE8ThirdTwelvePZeroActual
+#check @Actual196SourceNineE8ThirdTwelvePZeroActual.pzero_ancestor_dead_actual_impossible
+#print axioms Actual196SourceNineE8ThirdTwelvePZeroActual.pzero_ancestor_dead_actual_impossible
