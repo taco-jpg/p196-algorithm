@@ -1,0 +1,393 @@
+import P196.Actual196NongrowthAdjacency.EighteenTwelveTwelveNineFifthAncestry
+
+/-! SOURCE_ONLY_UNCOMPILED.
+SAME actual B-frontier history:
+[12,6,4,18,18] -> NG [6,3,2,9,9] -> NG [3,1,11,9,9]
+-> NG [1,10,15,9,4+5v] -> G [10,18,6+9a,3+9b,1+5v+9c].
+The three nongrowing edges retain the accepted SameNongrowingFiveStep
+contract. The growing edge retains its canonical source, full map, and
+physical carry ports. Both values of every unconstrained bit are kept.
+Predecessor plumbing is reused from Root's a1 source; the step-constructor
+is the generic specialization of M269's existing constructor. Neither is
+claimed as new generic mathematics. The accepted parent is import-only.
+-/
+namespace P196.Actual196NongrowthAdjacency.TwelveSixFourEighteenEighteenHistory
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open SevenColumnProjection Direct196Overflow SevenColumn
+open Actual196FourteenSourceEighteenZeroReturn
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+private theorem prefix_take (q : Nat → Nat) :
+    (wordPrefix q 5).take 4=wordPrefix q 4 := by
+  rw [wordPrefix_eq_range_map,wordPrefix_eq_range_map]
+  rfl
+
+private theorem four_of_five (q : Nat → Nat) (s : List Nat)
+    (word : wordPrefix q 5=s) :
+    wordPrefix q 4=s.take 4 :=
+  (prefix_take q).symm.trans (congrArg (fun xs : List Nat => xs.take 4) word)
+
+private theorem image_five
+    (q current : Nat → Nat) (K W : Nat) (room : 5≤W)
+    (join : ∀ i, i<W → nextColumns q K i=current i) :
+    wordPrefix (nextColumns q K) 5=wordPrefix current 5 := by
+  change [nextColumns q K 0,nextColumns q K 1,nextColumns q K 2,
+    nextColumns q K 3,nextColumns q K 4]=
+    [current 0,current 1,current 2,current 3,current 4]
+  rw [join 0 (by omega),join 1 (by omega),join 2 (by omega),
+    join 3 (by omega),join 4 (by omega)]
+
+private theorem actual_five_predecessor
+    (k W : Nat) (d : Nat → Nat) (p : List Nat)
+    (hW : 6≤W) (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 5=p) :
+    ∃ (e : Nat → Nat) (K : Nat),
+      Canonical (orbit 196 (k-1)) e K ∧ 5≤K ∧ W≤K+1 ∧
+      nextWidth (columnSum e K) K=W ∧
+      (∀ i, i<W → nextColumns (columnSum e K) K i=columnSum d W i) ∧
+      wordPrefix (columnSum e K) 5∈prefixPredecessors p := by
+  have clock := actual_width_four_positive k W d (by omega) can
+  obtain ⟨e,K,he,next,join⟩ :=
+    ZeroGapASecondActual.previous_columns k W d clock can
+  let q := columnSum e K
+  have ad : Admissible K q := canonical_admissible _ _ _ he
+  change nextWidth q K=W at next
+  have maximum : W≤K+1 := by
+    rw [← next]
+    unfold nextWidth
+    split <;> omega
+  have image : wordPrefix (nextColumns q K) 5=wordPrefix (columnSum d W) 5 := by
+    change [nextColumns q K 0,nextColumns q K 1,nextColumns q K 2,
+      nextColumns q K 3,nextColumns q K 4]=
+      [columnSum d W 0,columnSum d W 1,columnSum d W 2,
+       columnSum d W 3,columnSum d W 4]
+    rw [join 0 (by omega),join 1 (by omega),join 2 (by omega),
+      join 3 (by omega),join 4 (by omega)]
+  have member := actual_mem_prefixPredecessors q K 5 ad (by decide) (by omega)
+  rw [image,word] at member
+  exact ⟨e,K,he,by omega,maximum,next,join,member⟩
+
+private theorem actual_small_previous
+    (k W : Nat) (d : Nat → Nat) (target : List Nat)
+    (sources : List (List Nat))
+    (hW : 6≤W) (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 5=target)
+    (inverse : prefixPredecessors target=sources)
+    (small : ∀ xs ∈ sources, xs.getD 0 0≤8) :
+    ∃ e : Nat → Nat,
+      Canonical (orbit 196 (k-1)) e W ∧
+      nextWidth (columnSum e W) W=W ∧
+      (∀ i, i<W → nextColumns (columnSum e W) W i=columnSum d W i) ∧
+      carry (columnSum e W) W=0 ∧
+      wordPrefix (columnSum e W) 5∈sources := by
+  obtain ⟨e,K,earlier,_room,_maximum,next,join,member⟩ :=
+    actual_five_predecessor k W d target hW can word
+  rw [inverse] at member
+  have head := small (wordPrefix (columnSum e K) 5) member
+  change columnSum e K 0≤8 at head
+  have ad : Admissible K (columnSum e K) := canonical_admissible _ _ _ earlier
+  have mode : carry (columnSum e K) K=0 :=
+    outer_small_no_overflow (columnSum e K) K ad head
+  have sameWidth : K=W := by simpa [nextWidth,mode] using next
+  subst K
+  exact ⟨e,earlier,next,join,mode,member⟩
+
+
+private theorem complete_nongrowing_step
+    (k W K : Nat) (digits previous : Nat → Nat)
+    (currentWord earlierWord : List Nat)
+    (room : 5≤W) (sourceRoom : 5≤K)
+    (pcan : Canonical (orbit 196 (k-1)) previous K)
+    (ad : Admissible K (columnSum previous K))
+    (width : nextWidth (columnSum previous K) K=W)
+    (join : ∀ i, i<W → nextColumns (columnSum previous K) K i=columnSum digits W i)
+    (word : wordPrefix (columnSum digits W) 5=currentWord)
+    (selected : wordPrefix (columnSum previous K) 5=earlierWord)
+    (zero : DecimalDigits.carry (columnSum previous K) K=0)
+    (equal : K=W) :
+    EighteenTwelveTwelveNineFifthAncestry.SameNongrowingFiveStep
+      k W digits previous K currentWord earlierWord := by
+  have image := (image_five (columnSum previous K) (columnSum digits W)
+    K W room join).trans word
+  have current4 := four_of_five (columnSum digits W) currentWord word
+  have previous4 := four_of_five (columnSum previous K) earlierWord selected
+  have image4 := four_of_five (nextColumns (columnSum previous K) K) currentWord image
+  have relation4 := nongrowing_prefix
+    (columnSum previous K) K 4 (currentWord.take 4) ad (by omega) zero image4
+  have relation5 := nongrowing_prefix
+    (columnSum previous K) K 5 currentWord ad sourceRoom zero image
+  exact ⟨⟨pcan,equal,width,join,zero,current4,previous4,relation4⟩,
+    word,selected,relation5⟩
+
+private theorem actual_empty_inverse_impossible
+    (k W : Nat) (d : Nat → Nat) (target : List Nat)
+    (hW : 6≤W) (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 5=target)
+    (dead : prefixPredecessors target=[]) : False := by
+  obtain ⟨_e,_K,_can,_room,_maximum,_width,_join,member⟩ :=
+    actual_five_predecessor k W d target hW can word
+  rw [dead] at member
+  cases member
+
+private theorem three_one_eleven_four_four_impossible
+    (k W : Nat) (d : Nat → Nat) (hW : 6≤W)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 5=[3,1,11,4,4]) : False := by
+  have inverse : prefixPredecessors [3,1,11,4,4]=[[1,10,15,1,12]] := by decide
+  obtain ⟨e,earlier,_width,_join,_mode,member⟩ :=
+    actual_small_previous k W d [3,1,11,4,4] [[1,10,15,1,12]]
+      hW can word inverse (by
+        intro xs hx
+        simp only [List.mem_singleton] at hx
+        subst xs
+        decide)
+  have selected : wordPrefix (columnSum e W) 5=[1,10,15,1,12] := by
+    simpa only [List.mem_singleton] using member
+  exact actual_empty_inverse_impossible (k-1) W e [1,10,15,1,12]
+    hW earlier selected (by decide)
+
+private theorem three_one_eleven_nine_four_impossible
+    (k W : Nat) (d : Nat → Nat) (hW : 6≤W)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 5=[3,1,11,9,4]) : False := by
+  have inverse : prefixPredecessors [3,1,11,9,4]=
+      [[1,10,15,4,2],[1,10,15,9,1]] := by decide
+  obtain ⟨e,earlier,_width,_join,_mode,member⟩ :=
+    actual_small_previous k W d [3,1,11,9,4]
+      [[1,10,15,4,2],[1,10,15,9,1]] hW can word inverse (by
+        intro xs hx
+        simp only [List.mem_cons,List.mem_singleton] at hx
+        rcases hx with rfl | rfl <;> decide)
+  have alternatives : wordPrefix (columnSum e W) 5=[1,10,15,4,2] ∨
+      wordPrefix (columnSum e W) 5=[1,10,15,9,1] := by
+    simpa only [List.mem_cons,List.mem_singleton] using member
+  rcases alternatives with first | second
+  · exact actual_empty_inverse_impossible (k-1) W e [1,10,15,4,2]
+      hW earlier first (by decide)
+  · exact actual_empty_inverse_impossible (k-1) W e [1,10,15,9,1]
+      hW earlier second (by decide)
+
+private theorem selected_growing_sources :
+    ∀ v : Fin 2, ∀ xs ∈ prefixPredecessors [1,10,15,9,4+5*v.val],
+      ∃ a b c : Fin 2,
+        xs=[10,18,6+9*a.val,3+9*b.val,1+5*v.val+9*c.val] := by
+  decide
+
+theorem actual_twelve_six_four_eighteen_eighteen_width
+    (k W : Nat) (d : Nat → Nat) (hW : 6≤W)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 5=[12,6,4,18,18]) : 8≤W := by
+  let q := columnSum d W
+  have ad : Admissible W q := canonical_admissible _ _ _ can
+  have q1 := congrArg (fun xs : List Nat => xs.getD 1 0) word
+  have q2 := congrArg (fun xs : List Nat => xs.getD 2 0) word
+  have q4 := congrArg (fun xs : List Nat => xs.getD 4 0) word
+  change q 1=6 at q1
+  change q 2=4 at q2
+  change q 4=18 at q4
+  by_cases six : W=6
+  · have same := ad.2.2.2.1 1 (by omega)
+    rw [six] at same
+    change q 1=q 4 at same
+    omega
+  · by_cases seven : W=7
+    · have same := ad.2.2.2.1 2 (by omega)
+      rw [seven] at same
+      change q 2=q 4 at same
+      omega
+    · omega
+
+def IncomingHistory (k W : Nat) (digits : Nat → Nat) : Prop :=
+  Canonical (orbit 196 k) digits W ∧
+  wordPrefix (columnSum digits W) 5=[12,6,4,18,18] ∧
+  8≤W ∧ 5≤k ∧
+  ∃ (p r s t : Nat → Nat) (K v a b c n : Nat),
+    v<2 ∧ a<2 ∧ b<2 ∧ c<2 ∧ n<2 ∧ 7≤K ∧ K+1=W ∧
+    EighteenTwelveTwelveNineFifthAncestry.SameNongrowingFiveStep
+      k W digits p W [12,6,4,18,18] [6,3,2,9,9] ∧
+    EighteenTwelveTwelveNineFifthAncestry.SameNongrowingFiveStep
+      (k-1) W p r W [6,3,2,9,9] [3,1,11,9,9] ∧
+    EighteenTwelveTwelveNineFifthAncestry.SameNongrowingFiveStep
+      (k-2) W r s W [3,1,11,9,9] [1,10,15,9,4+5*v] ∧
+    Canonical (orbit 196 (k-3)) s W ∧
+    Canonical (orbit 196 (k-4)) t K ∧
+    Admissible K (columnSum t K) ∧
+    nextWidth (columnSum t K) K=W ∧
+    (∀ i, i<W → nextColumns (columnSum t K) K i=columnSum s W i) ∧
+    DecimalDigits.carry (columnSum t K) K=1 ∧
+    wordPrefix (columnSum t K) 5=[10,18,6+9*a,3+9*b,1+5*v+9*c] ∧
+    [DecimalDigits.carry (columnSum t K) 0,
+     DecimalDigits.carry (columnSum t K) 1,
+     DecimalDigits.carry (columnSum t K) 2,
+     DecimalDigits.carry (columnSum t K) 3,
+     DecimalDigits.carry (columnSum t K) 4,
+     DecimalDigits.carry (columnSum t K) 5]=[0,1,1,a,b,c] ∧
+    [DecimalDigits.carry (columnSum t K) K,
+     DecimalDigits.carry (columnSum t K) (K-1),
+     DecimalDigits.carry (columnSum t K) (K-2),
+     DecimalDigits.carry (columnSum t K) (K-3),
+     DecimalDigits.carry (columnSum t K) (K-4),
+     DecimalDigits.carry (columnSum t K) (K-5)]=[1,1,a,b,c,n]
+
+theorem actual_twelve_six_four_eighteen_eighteen_history
+    (k W : Nat) (digits : Nat → Nat) (hW : 6≤W)
+    (can : Canonical (orbit 196 k) digits W)
+    (word : wordPrefix (columnSum digits W) 5=[12,6,4,18,18]) :
+    IncomingHistory k W digits := by
+  have wide := actual_twelve_six_four_eighteen_eighteen_width k W digits hW can word
+  have inverseB : prefixPredecessors [12,6,4,18,18]=[[6,3,2,9,9]] := by decide
+  obtain ⟨p,pcan,pwidth,pjoin,pmode,pmember⟩ :=
+    actual_small_previous k W digits [12,6,4,18,18] [[6,3,2,9,9]]
+      hW can word inverseB (by
+        intro xs hx
+        simp only [List.mem_singleton] at hx
+        subst xs
+        decide)
+  have pword : wordPrefix (columnSum p W) 5=[6,3,2,9,9] := by
+    simpa only [List.mem_singleton] using pmember
+  have pad : Admissible W (columnSum p W) := canonical_admissible _ _ _ pcan
+  have firstStep := complete_nongrowing_step k W W digits p
+    [12,6,4,18,18] [6,3,2,9,9] (by omega) (by omega)
+    pcan pad pwidth pjoin word pword pmode rfl
+  have inverseC : prefixPredecessors [6,3,2,9,9]=
+      [[3,1,11,4,4],[3,1,11,9,4],[3,1,11,9,9]] := by decide
+  obtain ⟨r,rcanRaw,rwidth,rjoin,rmode,rmember⟩ :=
+    actual_small_previous (k-1) W p [6,3,2,9,9]
+      [[3,1,11,4,4],[3,1,11,9,4],[3,1,11,9,9]]
+      hW pcan pword inverseC (by
+        intro xs hx
+        simp only [List.mem_cons,List.mem_singleton] at hx
+        rcases hx with rfl | rfl | rfl <;> decide)
+  have rcan : Canonical (orbit 196 (k-2)) r W := by
+    simpa only [Nat.sub_sub] using rcanRaw
+  have rchoices : wordPrefix (columnSum r W) 5=[3,1,11,4,4] ∨
+      wordPrefix (columnSum r W) 5=[3,1,11,9,4] ∨
+      wordPrefix (columnSum r W) 5=[3,1,11,9,9] := by
+    simpa only [List.mem_cons,List.mem_singleton] using rmember
+  have rword : wordPrefix (columnSum r W) 5=[3,1,11,9,9] := by
+    rcases rchoices with first | second | third
+    · exact (three_one_eleven_four_four_impossible
+        (k-2) W r hW rcan first).elim
+    · exact (three_one_eleven_nine_four_impossible
+        (k-2) W r hW rcan second).elim
+    · exact third
+  have rad : Admissible W (columnSum r W) := canonical_admissible _ _ _ rcan
+  have secondStep := complete_nongrowing_step (k-1) W W p r
+    [6,3,2,9,9] [3,1,11,9,9] (by omega) (by omega)
+    rcanRaw rad rwidth rjoin pword rword rmode rfl
+  have inverseD : prefixPredecessors [3,1,11,9,9]=
+      [[1,10,15,4,4],[1,10,15,9,4],[1,10,15,9,9]] := by decide
+  obtain ⟨s,scanRaw,swidth,sjoin,smode,smember⟩ :=
+    actual_small_previous (k-2) W r [3,1,11,9,9]
+      [[1,10,15,4,4],[1,10,15,9,4],[1,10,15,9,9]]
+      hW rcan rword inverseD (by
+        intro xs hx
+        simp only [List.mem_cons,List.mem_singleton] at hx
+        rcases hx with rfl | rfl | rfl <;> decide)
+  have scan : Canonical (orbit 196 (k-3)) s W := by
+    simpa only [Nat.sub_sub] using scanRaw
+  have schoices : wordPrefix (columnSum s W) 5=[1,10,15,4,4] ∨
+      wordPrefix (columnSum s W) 5=[1,10,15,9,4] ∨
+      wordPrefix (columnSum s W) 5=[1,10,15,9,9] := by
+    simpa only [List.mem_cons,List.mem_singleton] using smember
+  have sselected : ∃ v : Nat, v<2 ∧
+      wordPrefix (columnSum s W) 5=[1,10,15,9,4+5*v] := by
+    rcases schoices with bad | zero | one
+    · exact (actual_empty_inverse_impossible (k-3) W s [1,10,15,4,4]
+        hW scan bad (by decide)).elim
+    · exact ⟨0,by decide,zero⟩
+    · exact ⟨1,by decide,one⟩
+  obtain ⟨v,hv,sword⟩ := sselected
+  have sad : Admissible W (columnSum s W) := canonical_admissible _ _ _ scan
+  have thirdStep := complete_nongrowing_step (k-2) W W r s
+    [3,1,11,9,9] [1,10,15,9,4+5*v] (by omega) (by omega)
+    scanRaw sad swidth sjoin rword sword smode rfl
+  obtain ⟨t,K,tcanRaw,sourceRoom,_maximum,twidth,tjoin,tmember⟩ :=
+    actual_five_predecessor (k-3) W s [1,10,15,9,4+5*v] hW scan sword
+  have tcan : Canonical (orbit 196 (k-4)) t K := by
+    simpa only [Nat.sub_sub] using tcanRaw
+  let q := columnSum t K
+  have ad : Admissible K q := canonical_admissible _ _ _ tcan
+  change nextWidth q K=W at twidth
+  obtain ⟨aa,bb,cc,sourceWord⟩ := selected_growing_sources ⟨v,hv⟩ _ tmember
+  let a : Nat := aa.val
+  let b : Nat := bb.val
+  let c : Nat := cc.val
+  have ha : a<2 := aa.isLt
+  have hb : b<2 := bb.isLt
+  have hc : c<2 := cc.isLt
+  change wordPrefix q 5=[10,18,6+9*a,3+9*b,1+5*v+9*c] at sourceWord
+  have q0 := congrArg (fun xs : List Nat => xs.getD 0 0) sourceWord
+  have q1 := congrArg (fun xs : List Nat => xs.getD 1 0) sourceWord
+  have q2 := congrArg (fun xs : List Nat => xs.getD 2 0) sourceWord
+  have q3 := congrArg (fun xs : List Nat => xs.getD 3 0) sourceWord
+  have q4 := congrArg (fun xs : List Nat => xs.getD 4 0) sourceWord
+  change q 0=10 at q0
+  change q 1=18 at q1
+  change q 2=6+9*a at q2
+  change q 3=3+9*b at q3
+  change q 4=1+5*v+9*c at q4
+  have bit1 := carry_bounded q K ad.2.2.1 (K-1) (by omega)
+  have bit2 := carry_bounded q K ad.2.2.1 (K-2) (by omega)
+  have bit3 := carry_bounded q K ad.2.2.1 (K-3) (by omega)
+  have bit4 := carry_bounded q K ad.2.2.1 (K-4) (by omega)
+  have bit5 := carry_bounded q K ad.2.2.1 (K-5) (by omega)
+  have outer := (folded_carry_transition q K 0 (by omega) ad.2.2.2.1).2
+  rw [q0] at outer
+  change DecimalDigits.carry q K=(10+DecimalDigits.carry q (K-1))/10 at outer
+  have mode : DecimalDigits.carry q K=1 := by omega
+  have growth : K+1=W := by simpa [nextWidth,mode] using twidth
+  have large : 7≤K := by omega
+  have positive := actual_width_four_positive (k-4) K t (by omega) tcan
+  have age : 5≤k := by omega
+  have low1 : DecimalDigits.carry q 1=1 := by
+    change (q 0+0)/10=1
+    rw [q0]
+  have low2 : DecimalDigits.carry q 2=1 := by
+    change (q 1+DecimalDigits.carry q 1)/10=1
+    rw [q1,low1]
+  have low3 : DecimalDigits.carry q 3=a := by
+    change (q 2+DecimalDigits.carry q 2)/10=a
+    rw [q2,low2]
+    omega
+  have low4 : DecimalDigits.carry q 4=b := by
+    change (q 3+DecimalDigits.carry q 3)/10=b
+    rw [q3,low3]
+    omega
+  have low5 : DecimalDigits.carry q 5=c := by
+    change (q 4+DecimalDigits.carry q 4)/10=c
+    rw [q4,low4]
+    omega
+  have reverse1 := (folded_carry_transition q K 1 (by omega) ad.2.2.2.1).2
+  rw [q1,show K-1-1=K-2 by omega] at reverse1
+  have high1 : DecimalDigits.carry q (K-1)=1 := by omega
+  have reverse2 := (folded_carry_transition q K 2 (by omega) ad.2.2.2.1).2
+  rw [q2,show K-1-2=K-3 by omega] at reverse2
+  have high2 : DecimalDigits.carry q (K-2)=a := by omega
+  have reverse3 := (folded_carry_transition q K 3 (by omega) ad.2.2.2.1).2
+  rw [q3,show K-1-3=K-4 by omega] at reverse3
+  have high3 : DecimalDigits.carry q (K-3)=b := by omega
+  have reverse4 := (folded_carry_transition q K 4 (by omega) ad.2.2.2.1).2
+  rw [q4,show K-1-4=K-5 by omega] at reverse4
+  have high4 : DecimalDigits.carry q (K-4)=c := by omega
+  let n := DecimalDigits.carry q (K-5)
+  have hn : n<2 := by
+    change n≤1 at bit5
+    omega
+  refine ⟨can,word,wide,age,p,r,s,t,K,v,a,b,c,n,hv,ha,hb,hc,hn,large,growth,
+    firstStep,secondStep,thirdStep,scan,tcan,ad,twidth,tjoin,mode,sourceWord,?_,?_⟩
+  · change [DecimalDigits.carry q 0,DecimalDigits.carry q 1,
+      DecimalDigits.carry q 2,DecimalDigits.carry q 3,
+      DecimalDigits.carry q 4,DecimalDigits.carry q 5]=[0,1,1,a,b,c]
+    rw [show DecimalDigits.carry q 0=0 from rfl,low1,low2,low3,low4,low5]
+  · change [DecimalDigits.carry q K,DecimalDigits.carry q (K-1),
+      DecimalDigits.carry q (K-2),DecimalDigits.carry q (K-3),
+      DecimalDigits.carry q (K-4),n]=[1,1,a,b,c,n]
+    rw [mode,high1,high2,high3,high4]
+
+#print axioms actual_twelve_six_four_eighteen_eighteen_width
+#print axioms actual_twelve_six_four_eighteen_eighteen_history
+end P196.Actual196NongrowthAdjacency.TwelveSixFourEighteenEighteenHistory
