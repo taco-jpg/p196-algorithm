@@ -1,0 +1,31 @@
+function inspectTenGeneral(inputs,E,B){
+ const checks=[];const c=(n,p)=>checks.push({name:n,pass:!!p}),canon=s=>s.replace(/\s+/g," ").trim();
+ let f=inputs.old;for(const p of inputs.delta.patches){c("unique patch "+checks.length,f.split(p.before).length===2);f=f.replace(p.before,p.after);}c("six-patch exact forward",f===inputs.selected);
+ let inv=inputs.selected;for(const p of [...inputs.delta.patches].reverse()){if(p.after===""){const i=inv.indexOf(p.inverse_anchor_before);if(i<0)throw Error("missing inverse anchor");inv=inv.slice(0,i)+p.before+inv.slice(i);}else inv=inv.replace(p.after,p.before);}c("six-patch exact inverse",inv===inputs.old);
+ const old=E(inputs.old,"theorem physical_nine_maximum_terminal_impossible"),kept=E(inputs.selected,"theorem physical_nine_maximum_terminal_impossible"),fresh=E(inputs.selected,"theorem physical_nine_ten_terminal_impossible");
+ c("old full28 literal",old.header===kept.header&&old.result===kept.result&&B(kept.header).length===28);
+ const expected=old.header.replace("    (hQ8 : q 8 = 8) (hQ9 : q 9 = 11) (hU9 : u 9 = 10)","    (hQ9 : q 9 = 2 ∨ q 9 = 11) (hU9 : u 9 = 10)");
+ c("new full27 only intended assumption generalization",fresh.header===expected&&fresh.result===old.result&&B(fresh.header).length===27);
+ c("old entire audit unchanged prefix",inputs.audit.startsWith(inputs.oldAudit));
+ const ex=s=>{let n=0;const t=s.replace(/^example\b/gm,()=>`theorem ae${n++}`);return Array.from({length:n},(_,i)=>E(t,"theorem ae"+i));};
+ const oldEx=ex(inputs.oldAudit),all=ex(inputs.audit);c("four complete audit examples",all.length===4);
+ c("old named and expanded full audit types preserved",oldEx.every((x,i)=>x.header===all[i].header&&x.result===all[i].result));
+ c("new named full audit type",fresh.header===all[2].header&&fresh.result===all[2].result);
+ const expanded=oldEx[1].header.replace("    (hQ8 : q 8 = 8) (hQ9 : q 9 = 11) (hU9 : u 9 = 10)","    (hQ9 : q 9 = 2 ∨ q 9 = 11) (hU9 : u 9 = 10)");
+ c("new expanded complete full audit type",canon(expanded)===canon(all[3].header)&&fresh.result===all[3].result);
+ const start="  let v := nextColumns u L",oldQ="  have hQL8Bit :=",newQ="  have hQL9Bit :=",tail="  have hUB11Bit :=";
+ const oldPrefix=inputs.old.slice(inputs.old.indexOf(start),inputs.old.indexOf(oldQ)).replace("  have h8K : 8 < K := by omega\n","");
+ const newPrefix=inputs.selected.slice(inputs.selected.indexOf(start),inputs.selected.indexOf(newQ));
+ c("entire existing terminal prefix literal apart from unused width deletion",oldPrefix===newPrefix);
+ const getTail=s=>s.slice(s.indexOf(tail),s.indexOf("  exact (by decide : ¬ (14 ≤ 12)) hImpossible")+String("  exact (by decide : ¬ (14 ≤ 12)) hImpossible").length);
+ c("entire existing lower-bound contradiction suffix literal",getTail(inputs.old)===getTail(inputs.selected));
+ c("single existing neutral proof body",inputs.selected.split("  have hStep6 :=").length===2&&inputs.selected.split("  have hStep7 :=").length===2&&inputs.selected.split("  have hStep8 :=").length===2);
+ c("old endpoint thin exact call",kept.proof.includes("have _ : q 8 = 8 := hQ8")&&kept.proof.includes("exact physical_nine_ten_terminal_impossible")&&kept.proof.includes("(Or.inr hQ9) hU9 hLow"));
+ c("actual ordinary and reverse carry normalization",inputs.selected.includes("hQ9 hQL9Bit hQB10Bit hQReverse9")&&inputs.selected.includes("have hQL10 : carry q 10 = carry q (K - 9)")&&inputs.selected.includes("2 + 9 * carry q (K - 9)"));
+ c("A2 bound uses both actual binary bounds",inputs.selected.includes("(Nat.lt_succ_of_le hQB9Bit) (Nat.lt_succ_of_le hQB10Bit)\n    hPrevious hOutput10"));
+ c("no added implicit carry-zero premise",!fresh.header.includes("carry q 9 = 0")&&!fresh.header.includes("carry q (K - 9) = 0"));
+ c("old helper prefix retained",inputs.old.slice(0,inputs.old.indexOf("private theorem nine_flat_outputs")).includes("set_option maxHeartbeats 400000")&&inputs.selected.includes(inputs.old.slice(inputs.old.indexOf("private theorem nine_flat_outputs"),inputs.old.indexOf("theorem physical_nine_maximum_terminal_impossible"))));
+ c("unchanged imports and options",inputs.old.match(/^import .*$/gm).join("\n")===inputs.selected.match(/^import .*$/gm).join("\n")&&inputs.old.match(/^set_option .*$/gm).join("\n")===inputs.selected.match(/^set_option .*$/gm).join("\n"));
+ c("no unchecked escape",!/\b(sorry|admit|axiom|native_decide)\b/.test(inputs.selected.replace(/^#print axioms.*$/gm,"")));
+ return {schema:"p196.g9-ten-physical-generalization-author.v1",status:checks.every(x=>x.pass)?"PASS_SOURCE_ONLY_NATIVE_PENDING":"SOURCE_OBSTRUCTION",passed:checks.filter(x=>x.pass).length,total:checks.length,checks,full_types:{old:{header:kept.header,result:kept.result},general:{header:fresh.header,result:fresh.result}},native_calls:0,lean_parser_calls:0,enumeration_calls:0};
+}
