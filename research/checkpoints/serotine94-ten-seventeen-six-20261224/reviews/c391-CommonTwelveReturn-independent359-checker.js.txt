@@ -1,0 +1,161 @@
+(function review(I,U) {
+"use strict";
+const checks=[],check=(id,pass)=>{checks.push({id,pass:!!pass});if(!pass)throw Error("REVIEW_FAILURE:"+id);},eq=(id,a,b)=>check(id,U.eq(a,b));
+function decl(raw,name){const m=new RegExp("^(?:private )?(?:theorem|def) "+name+"\\b","m").exec(raw);if(!m)return null;const z=raw.slice(m.index),n=/\n(?:private )?(?:theorem|def|macro) |\n#print |\nend /.exec(z);return z.slice(0,n?n.index:z.length).trimEnd()+"\n";}
+function fields(raw){const body=raw.slice(raw.indexOf(":=")+2).trim(),out=[];let depth=0,start=0;for(let i=0;i<body.length;i++){const c=body[i];if("([{".includes(c))depth++;else if(")]}".includes(c))depth--;else if(c==="∧"&&depth===0){out.push(body.slice(start,i).trim());start=i+1;}}out.push(body.slice(start).trim());return out;}
+function identity(k,v){check(k+".git",U.git(v.raw)===v.pin.blob);check(k+".bytes",U.bytes(v.raw)===v.pin.bytes);check(k+".sha256",U.sha256(v.raw)===v.pin.sha256);}
+for(const[k,v]of Object.entries(I))identity("input."+k,v);
+const source=I.source.raw,audit=I.audit.raw,r0=I.sourceR0.raw,oldSource=I.upstream_source.raw,commonSource=I.common_source.raw,
+parent=JSON.parse(I.upstream_handoff.raw),peer=JSON.parse(I.upstream_peer.raw),commonH=JSON.parse(I.common_handoff.raw),
+inverse=JSON.parse(I.inverse.raw),extraction=JSON.parse(I.extraction.raw);
+const def=decl(source,"CommonOneOneReturnData"),theorem=decl(source,"actual_common_one_one_return"),header=theorem.split(" := by")[0],
+r0def=decl(r0,"CommonOneOneReturnData"),r0theorem=decl(r0,"actual_common_one_one_return"),
+oldDef=decl(oldSource,"CommonTwelveNineReturnData"),oldTheorem=decl(oldSource,"actual_common_twelve_nine_return"),commonDef=decl(commonSource,"CommonOlderData");
+eq("R1.exact_source_pin",inverse.selected_source,I.source.pin);eq("R1.old_source_pin",inverse.old_source,I.sourceR0.pin);eq("R1.audit_pin",inverse.audit,I.audit.pin);eq("R1.edits",inverse.edits.length,3);
+let f=r0;for(let i=0;i<inverse.edits.length;i++){const e=inverse.edits[i];eq("R1.forward_unique."+i,f.split(e.old).length,2);f=f.replace(e.old,e.new);}eq("R1.whole_forward",f,source);
+let v=source;for(let i=inverse.edits.length-1;i>=0;i--){const e=inverse.edits[i];eq("R1.reverse_unique."+i,v.split(e.new).length,2);v=v.replace(e.new,e.old);}eq("R1.whole_inverse",v,r0);
+eq("generic.definition_literal_R0",def,r0def);eq("generic.header_literal_R0",header,r0theorem.split(" := by")[0]);
+eq("generic.declaration_names",[...source.matchAll(/^(?:private )?(?:theorem|def) (\S+)/gm)].map(x=>x[1]),["CommonOneOneReturnData","actual_common_one_one_return"]);
+eq("generic.single_import",source.match(/^import .+$/gm),["import P196.Direct196Nongrowth.COneNineElevenReturn"]);
+eq("generic.audit_import",audit.match(/^import .+$/gm),["import P196.Direct196Nongrowth.COneNineCommonReturn"]);
+eq("generic.options",source.match(/^set_option .+$/gm),["set_option autoImplicit false","set_option Elab.async false"]);
+check("generic.no_shortcuts",!/\b(?:sorry|admit|axiom|native_decide|by_contra|mkPrivateNameCore)\b/.test(source));
+eq("generic.full9_arity",[...header.matchAll(/\(([^():]+?)\s*:/g)].reduce((n,m)=>n+m[1].trim().split(/\s+/).length,0),9);
+eq("generic.predicate6_arity",[...def.split(" :=\n")[0].matchAll(/\(([^():]+?)\s*:/g)].reduce((n,m)=>n+m[1].trim().split(/\s+/).length,0),6);
+check("generic.exact_generalized_input",header.includes("(data : CommonOlderData t LF a b h f)\n    (oneA : a = 1) (oneB : b = 1)"));
+check("generic.no_fifth_sixth_premise",!header.includes("CommonTwelveNineOneOneData")&&!header.includes("columnSum f LF 4")&&!header.includes("columnSum f LF 5"));
+const ex=header.replace("theorem actual_common_one_one_return","example")+" :=\n  Direct196Nongrowth.COneNineCommonReturn.actual_common_one_one_return\n    t LF a b h f data oneA oneB";check("generic.full9_example_application",audit.includes(ex));
+check("generic.predicate6_example",audit.includes("example (t LF a b h : Nat) (f : Nat → Nat) : Prop :=\n  CommonOneOneReturnData t LF a b h f"));
+eq("generic.axiom_query",audit.match(/^#print axioms .+$/gm),["#print axioms Direct196Nongrowth.COneNineCommonReturn.actual_common_one_one_return"]);
+const oldExists=oldDef.slice(oldDef.indexOf("  ∃ (g p q")),newExists=def.slice(def.indexOf("  ∃ (g p q"));
+eq("generic.whole_stored_existential",oldExists,newExists);
+eq("generic.whole_definition_generalization",def,oldDef.replace("def CommonTwelveNineReturnData","def CommonOneOneReturnData").replace("  CommonTwelveNineOneOneData t LF a b h f ∧","  CommonOlderData t LF a b h f ∧ a = 1 ∧ b = 1 ∧"));
+const tail=") ∧\n    TwelveEighteenOddReturnData (t-3) LQ h q\n";check("generic.exact_return_tail",newExists.endsWith(tail));
+const recovered=newExists.slice(0,-tail.length).replace("    (∀ i,","    ∀ i,").trimEnd();eq("generic.whole_Common_inverse",recovered,commonDef.slice(commonDef.indexOf("  ∃ (g p q")).trimEnd());
+const oldTail=oldTheorem.slice(oldTheorem.indexOf("  have aPortOne")),r0Tail=r0theorem.slice(r0theorem.indexOf("  have aPortOne"));
+eq("generic.R0_whole_donor_proof_tail",oldTail.replace(/\baOne\b/g,"oneA").replace(/\bbOne\b/g,"oneB"),r0Tail);
+eq("generic.extraction_old_full7",extraction.old_full7,oldTheorem);eq("generic.extraction_R0_full9",extraction.new_full9,r0theorem);
+eq("generic.extraction_owner",extraction.old_owner,I.upstream_source.pin);
+const oldDestruct=oldTheorem.slice(oldTheorem.indexOf("  rcases data.1 with")+("  rcases data.1 with").length,oldTheorem.indexOf("  have aPortOne"));
+const newDestruct=theorem.slice(theorem.indexOf("  rcases data with")+("  rcases data with").length,theorem.indexOf("  have aPortOne"));eq("generic.all_destructured_fields",oldDestruct,newDestruct);
+check("generic.old_data_bits_retained",theorem.includes("refine ⟨data,oneA,oneB,?_⟩"));
+check("generic.no_new_choices",!/\b(?:previous_columns|Classical\.choose|actual_common_older_history|actual_common_twelve_nine_one_one)\b/.test(theorem));
+check("generic.direct_A_antisymmetry",theorem.includes("Nat.le_antisymm aPortBit (by simpa only [oneA] using aPort)"));
+check("generic.direct_B_antisymmetry",theorem.includes("Nat.le_antisymm bPortBit (by simpa only [oneA,oneB,Nat.one_mul] using bPort)"));
+check("generic.direct_5_le_7_le_LQ",theorem.includes("(Nat.le_trans (by decide : 5 ≤ 7) fitQ)"));
+eq("generic.no_omega",(theorem.match(/\bomega\b/g)||[]).length,0);
+check("generic.same_q_clock",theorem.includes("(t-3) LQ h q (Nat.le_trans (by decide : 5 ≤ 7) fitQ) hBit canQ selectedFront"));
+check("generic.owner_A_B_C_cuts",commonDef.includes("A ≤ 1 ∧ B ≤ 1 ∧ C ≤ 1 ∧ a ≤ A ∧ a*b ≤ B ∧ a*b*C = 0"));
+check("generic.owner_q_clock_width_h",commonDef.includes("Canonical (orbit 196 (t-3)) q LQ")&&commonDef.includes("7 ≤ LQ")&&commonDef.includes("h ≤ 1"));
+check("generic.selected_front",theorem.includes("wordPrefix (columnSum q LQ) 4 = [12,18,18,5+2*h]"));
+check("generic.same_witness_rebuild",theorem.includes("exact ⟨g,p,q,LG,LP,LQ,A,B,C,")&&theorem.includes("portsF,portsG,portsP,portsQ,emissions,returned⟩"));
+eq("upstream.author_source",parent.source,I.upstream_source.pin);eq("upstream.peer_source",peer.source,I.upstream_source.pin);eq("upstream.peer_audit",peer.audit,I.upstream_audit.pin);
+check("upstream.PI116_positive",peer.checks.all_checks_pass===true&&peer.checks.exact_checks===116&&peer.checks.blocking_findings.length===0&&peer.checks.subject_corrections.length===0);
+eq("common.source_join",commonH.selected_source,I.common_source.pin);
+
+const twelve=I.twelve_source.raw,ta=I.twelve_audit.raw,tr0=I.twelve_sourceR0.raw,ti=JSON.parse(I.twelve_inverse.raw),H=JSON.parse(I.selectedH.raw),API=JSON.parse(I.selectedAPI.raw),TAPI=JSON.parse(I.twelve_parent_API.raw),TP=JSON.parse(I.twelve_parent_peer.raw);
+const owner=TAPI.complete_inputs.parentSource,oldTwelve=owner.raw,bitsDef=decl(I.twelve_parent_source.raw,"TwelveCommonBits"),pairDef=decl(I.twelve_parent_source.raw,"TwelveCommonPairData"),actualPair=decl(oldTwelve,"TwelveActualOlderPairData"),structural=decl(oldTwelve,"COneNineTwelveStructuralData"),oldActualDef=decl(oldTwelve,"COneActualNineTwelveSixthData");
+identity("Twelve.complete_pair_owner",owner);
+for(const[k,v]of Object.entries(API.complete_inputs))identity("selectedAPI.complete."+k,v);
+for(const[name,entry]of Object.entries(API.owning_declarations)){
+ const own=Object.values(API.complete_inputs).find(x=>x.pin.blob===entry.source.blob);
+ check("selectedAPI.owner_present."+name,!!own);eq("selectedAPI.owner_declaration."+name,entry.declaration,decl(own.raw,name));
+}
+const joins={commonSource:"source",commonAudit:"audit",commonR0:"sourceR0",commonExtraction:"extraction",commonInverse:"inverse",twelveSource:"twelve_source",twelveAudit:"twelve_audit",twelveR0:"twelve_sourceR0",twelveInverse:"twelve_inverse",returnSource:"upstream_source",returnAudit:"upstream_audit",returnPeer:"upstream_peer",returnH:"upstream_handoff",oldCommonSource:"common_source",oldTwelveCommonSource:"twelve_parent_source",oldTwelveCommonPeer:"twelve_parent_peer",oldTwelveCommonH:"twelve_parent_H"};
+for(const[k,j]of Object.entries(joins)){eq("selectedAPI.raw_join."+k,API.complete_inputs[k].raw,I[j].raw);eq("selectedAPI.blob_join."+k,API.complete_inputs[k].pin.blob,I[j].pin.blob);}
+eq("Twelve.inverse_old",ti.old_source,I.twelve_sourceR0.pin);eq("Twelve.inverse_selected",ti.selected_source,I.twelve_source.pin);eq("Twelve.inverse_audit",ti.audit,I.twelve_audit.pin);eq("Twelve.inverse_edit_count",ti.edits.length,2);
+let tf=tr0;for(let i=0;i<ti.edits.length;i++){const e=ti.edits[i];eq("Twelve.forward_unique."+i,tf.split(e.old).length,2);tf=tf.replace(e.old,e.new);}eq("Twelve.whole_forward",tf,twelve);
+let tb=twelve;for(let i=ti.edits.length-1;i>=0;i--){const e=ti.edits[i];eq("Twelve.inverse_unique."+i,tb.split(e.new).length,2);tb=tb.replace(e.new,e.old);}eq("Twelve.whole_inverse",tb,tr0);
+const names=["TwelveCommonReturnPairData","actual_twelve_common_return","COneActualNineTwelveReturnData","actual_c_one_nine_twelve_return_same_history"];
+eq("Twelve.declaration_names",[...twelve.matchAll(/^(?:private )?(?:theorem|def) (\S+)/gm)].map(x=>x[1]),names);
+const pd=decl(twelve,names[0]),pt=decl(twelve,names[1]),ad=decl(twelve,names[2]),at=decl(twelve,names[3]);
+for(const n of [names[0],names[2]])eq("Twelve.literal_R0_definition."+n,decl(twelve,n),decl(tr0,n));
+for(const n of [names[1],names[3]])eq("Twelve.literal_R0_header."+n,decl(twelve,n).split(" := by")[0],decl(tr0,n).split(" := by")[0]);
+eq("Twelve.imports",twelve.match(/^import .+$/gm),["import P196.Direct196Nongrowth.COneNineTwelveCommon","import P196.Direct196Nongrowth.COneNineCommonReturn"]);
+eq("Twelve.audit_import",ta.match(/^import .+$/gm),["import P196.Direct196Nongrowth.COneNineTwelveReturn"]);
+eq("Twelve.options",twelve.match(/^set_option .+$/gm),["set_option autoImplicit false","set_option Elab.async false"]);
+check("Twelve.no_shortcuts",!/\b(?:sorry|admit|axiom|native_decide|by_contra|mkPrivateNameCore)\b/.test(twelve));
+eq("Twelve.no_omega", (twelve.match(/\bomega\b/g)||[]).length,0);
+const arity=h=>[...h.matchAll(/\(([^():]+?)\s*:/g)].reduce((n,m)=>n+m[1].trim().split(/\s+/).length,0);
+const fulls=[["actual_common_one_one_return",I.source,I.audit,9,"t LF a b h f data oneA oneB"],[names[1],I.twelve_source,I.twelve_audit,11,"t LZ z e LE f LF a b h data"],[names[3],I.twelve_source,I.twelve_audit,28,"t LZ LW LV LU LS D E z w v u s r q p n m k h LR LQ LP LN LM LK LH data"]];
+for(const[name,s,a,n,args]of fulls){
+ const th=decl(s.raw,name),head=th.split(" := by")[0],entry=API.full_interfaces.find(x=>x.name===name);
+ eq("full.arity."+name,arity(head),n);eq("full.API_header."+name,entry.full_header,head);eq("full.API_count."+name,entry.full_input_count,n);
+ eq("full.API_arguments."+name,entry.ordered_arguments,args.split(" "));
+ const example=head.replace("theorem "+name,"example")+" :=\n  "+entry.namespace+"."+name+"\n    "+args;
+ check("full.exact_audit_example."+name,a.raw.includes(example));eq("full.API_audit_example."+name,entry.audit_example,example);
+ check("full.axiom_query."+name,a.raw.includes("#print axioms "+entry.namespace+"."+name));
+}
+eq("Twelve.exact_two_axiom_queries",ta.match(/^#print axioms .+$/gm),names.filter(n=>n.startsWith("actual_")).map(n=>"#print axioms Direct196Nongrowth.COneNineTwelveReturn."+n));
+for(const[n,N]of [["CommonOneOneReturnData",6],[names[0],10],[names[2],27]]){
+ const raw=n==="CommonOneOneReturnData"?def:decl(twelve,n);
+ eq("predicate.arity."+n,arity(raw.split(" : Prop :=")[0]),N);eq("predicate.API_declaration."+n,API.public_definitions[n].declaration,raw);eq("predicate.API_arity."+n,API.public_definitions[n].arity,N);
+}
+check("Twelve.predicate10_audit",ta.includes("example\n    (t LZ : Nat) (z e : Nat → Nat) (LE : Nat)\n    (f : Nat → Nat) (LF a b h : Nat) : Prop :=\n  TwelveCommonReturnPairData t LZ z e LE f LF a b h"));
+check("Twelve.predicate27_audit",ta.includes("example\n    (t LZ LW LV LU LS D E : Nat) (z w v u s : Nat → Nat)\n    (r q p n m k h : Nat → Nat) (LR LQ LP LN LM LK LH : Nat) : Prop :=\n  COneActualNineTwelveReturnData\n    t LZ LW LV LU LS D E z w v u s r q p n m k h LR LQ LP LN LM LK LH"));
+eq("Twelve.complete_old_pair_fields",fields(actualPair).length,48);
+eq("Twelve.last_Common_field",fields(actualPair)[47],"CommonOlderData (((t - 2) - 1) - 1) LF a b c f");
+const pattern=pt.slice(pt.indexOf("  rcases data.1 with"),pt.indexOf("  have oneBoth"));eq("Twelve.exact_47_discarded_fields",(pattern.match(/\b_\b/g)||[]).length,47);check("Twelve.same_Common_final_field",pattern.endsWith("_,common⟩\n"));
+eq("Twelve.whole_pair_first",fields(pd)[0],"TwelveCommonPairData t LZ z e LE f LF a b h");
+eq("Twelve.conditional_return",fields(pd)[1],"(columnSum f LF 5 = 9 ∨ h = 1 →\n    CommonOneOneReturnData (((t-2)-1)-1) LF a b h f)");
+eq("Twelve.old_pair_first",fields(pairDef)[0],"TwelveActualOlderPairData t LZ z e LE f LF a b h");
+eq("Twelve.old_pair_bits",fields(pairDef)[1],"TwelveCommonBits LF a b h f");
+eq("Twelve.bits_h_projection",fields(bitsDef)[1],"h ≤ a*b");
+check("Twelve.bits_nine_projection",fields(bitsDef)[3].startsWith("(columnSum f LF 5 = 9 →\n    a = 1 ∧ b = 1 ∧"));
+eq("Common.bitA_projection",fields(commonDef)[1],"a ≤ 1");eq("Common.bitB_projection",fields(commonDef)[2],"b ≤ 1");
+check("Twelve.retain_whole_pair",pt.includes("have bits := data.2\n  refine ⟨data,?_⟩"));
+check("Twelve.nine_uses_whole_bits",pt.includes("have one := bits.2.2.2 nine\n      exact ⟨one.1,one.2.1⟩"));
+check("Twelve.oneH_product_lower",pt.includes("simpa only [oneH] using bits.2.1"));
+check("Twelve.product_upper",pt.includes("simpa only [Nat.mul_one] using Nat.mul_le_mul_left a bitB"));
+check("Twelve.direct_first_bit",pt.includes("have lowerA : 1 ≤ a := Nat.le_trans positive productBound\n      have oneA : a = 1 := Nat.le_antisymm bitA lowerA"));
+check("Twelve.direct_second_bit",pt.includes("simpa only [oneA,Nat.one_mul] using positive\n      have oneB : b = 1 := Nat.le_antisymm bitB lowerB"));
+check("Twelve.same_f_common_clock",pt.includes("exact actual_common_one_one_return\n    (((t-2)-1)-1) LF a b h f common oneBoth.1 oneBoth.2"));
+check("Twelve.no_new_predecessor",!/\b(?:previous_columns|Classical\.choose|actual_common_older_history)\b/.test(twelve));
+const oldAt=decl(oldTwelve,"actual_c_one_nine_twelve_same_history"),oldAtHead=oldAt.split(" := by")[0];
+eq("Twelve.full28_same_entrance",at.split(" := by")[0],oldAtHead.replace("actual_c_one_nine_twelve_same_history",names[3]).replace("COneActualNineTwelveSixthData","COneActualNineTwelveReturnData"));
+eq("Twelve.whole_old_actual_first",fields(ad)[0],"COneActualNineTwelveSixthData\n    t LZ LW LV LU LS D E z w v u s r q p n m k h LR LQ LP LN LM LK LH");
+const oldGuard=fields(oldActualDef)[1],newGuard=fields(ad)[1];
+eq("Twelve.six_guards_literal",newGuard.slice(0,newGuard.indexOf("    ∃")),oldGuard.slice(0,oldGuard.indexOf("    COneNineTwelveStructuralData")));
+eq("Twelve.old_structural_fields",fields(structural).length,11);check("Twelve.old_structural_same_pair",fields(structural)[10].startsWith("∃ e LE f LF a b c, TwelveActualOlderPairData"));
+check("Twelve.full28_retains_whole",at.includes("refine ⟨whole,?_⟩"));
+check("Twelve.full28_same_six_guards",at.includes("intro modeV oneE oneSecond frontZ nineZ twelveS\n  have structural := whole.2 modeV oneE oneSecond frontZ nineZ twelveS"));
+check("Twelve.full28_same_10_then_pair",at.includes("⟨_fit,_profile,_rFourth,_qFourth,_pFourth,_nFourth,\n      _farR,_farQ,_farP,_sixthR,e,LE,f,LF,a,b,c,pair⟩"));
+check("Twelve.full28_exact_old_bits_call",at.includes("actual_twelve_pair_common_bits t LZ z e LE f LF a b c pair"));
+check("Twelve.full28_exact_new_return_call",at.includes("actual_twelve_common_return t LZ z e LE f LF a b c common"));
+check("Twelve.full28_same_witness_return",at.includes("exact ⟨e,LE,f,LF,a,b,c,returned⟩"));
+eq("Twelve.parent_peer_source",TP.source,I.twelve_parent_source.pin);check("Twelve.parent_Root69_positive",TP.status==="INDEPENDENT_SOURCE_API_REVIEW_PASS_NATIVE_NOT_RUN"&&TP.checks.length===69&&TP.checks.every(x=>x.pass)&&TP.mathematical_assessment.length===11);
+const Hj={common_source:"source",common_audit:"audit",common_R0:"sourceR0",common_extraction:"extraction",common_R0_R1_inverse:"inverse",twelve_source:"twelve_source",twelve_audit:"twelve_audit",twelve_R0:"twelve_sourceR0",twelve_R0_R1_inverse:"twelve_inverse",api:"selectedAPI"};
+for(const[k,j]of Object.entries(Hj))eq("handoff.subject."+k,H.artifacts[k],I[j].pin);
+eq("handoff.full_inputs",H.scope.full_inputs,[9,11,28]);eq("handoff.predicate_arities",H.scope.predicate_arities,[6,10,27]);eq("handoff.return_peer",H.external_authorities.Return_source_peer_PI116,I.upstream_peer.pin);
+eq("handoff.parent_peer",H.external_authorities.TwelveCommon_source_peer_Root69_plus11,I.twelve_parent_peer.pin);
+check("handoff.native_boundary_honest",H.native_status==="NOT_RUN"&&H.dependencies.full_transitive_runtime_union_assembled===false&&H.dependencies.current_native_provider_constructed===false);
+check("handoff.G1_not_admitted",H.dependencies.G1.includes("UNKNOWN/unaccepted"));
+const assessments=[
+ {id:"generic_scope",result:"PASS",assessment:"The new full9 input is the original CommonOlderData plus a=b=1. It adds no fifth/sixth condition and uses the stored canonical q, not a newly selected predecessor."},
+ {id:"generic_bit_bounds",result:"PASS",assessment:"The original A,B upper bounds and a<=A,a*b<=B give A=B=1 by the exact Nat.le_antisymm terms. The original a*b*C=0 gives C=0. The q front then has fourth5+2*h with h still unrestricted apart from its inherited bit bound."},
+ {id:"generic_full8_join",result:"PASS",assessment:"The old full8 receives SAME q at t-3, its original canonical witness, h<=1, and width>=5 obtained from the stored width>=7. No accumulated Nat-subtraction clock is replaced."},
+ {id:"whole_Common_retention",result:"PASS",assessment:"The complete stored g,p,q existential, widths, admissibilities, three edges, modes, all low/reflected ports, four TwoColumnPorts and both emission columns are literal. The old whole Common object is the first retained field."},
+ {id:"Twelve_pair_projection",result:"PASS",assessment:"The 47 discarded conjuncts before Common match the complete48-field original TwelveActualOlderPairData exactly. Common remains the supplied f at (((t-2)-1)-1), including all independent ports."},
+ {id:"Twelve_nine_trigger",result:"PASS",assessment:"The f-sixth9 branch uses the existing TwelveCommonBits implication, whose first two returned fields are a=1 and b=1. It does not infer a new sixth condition."},
+ {id:"Twelve_h_trigger",result:"PASS",assessment:"The h=1 branch uses h<=a*b, a<=1 and b<=1. The direct Nat multiplication bound and antisymmetry terms derive the two bits without a new public premise or an arithmetic tactic."},
+ {id:"Twelve_guard_scope",result:"PASS",assessment:"The trigger f-sixth9 or h=1 appears only inside the result. The whole Twelve pair and its CommonBits are retained before this implication."},
+ {id:"Twelve_full28_scope",result:"PASS",assessment:"The original full28 entrance and all six actual guards are unchanged. Its one stored e/f pair is passed through the existing full11 Common-bits theorem and the new full11 return theorem; no new canonical choice, age, width or prefix premise appears."},
+ {id:"audit_contracts",result:"PASS",assessment:"Full9/full11/full28 types, ordered applications and qualified axiom queries match their owning sources. Predicate6/10/27 audits match the complete declarations."},
+ {id:"independence",result:"PASS",assessment:"BP authored the unchanged upstream ElevenReturn supplier. Its PI116 authority and exact proof-tail conservation are reused; this review independently covers PI's new generalized interface, direct-bound changes, new Twelve consumer and caller joins. Root69 and Root25 remain separate supplier authorities."},
+ {id:"status",result:"PASS",assessment:"This is a source/API review. Existing custody and historical gate qualifications are retained. Neither the current G1-dependent runtime union nor new native acceptance is claimed."}
+];
+return {
+ schema:"R94_C391_COMMON_TWELVE_RETURN_INDEPENDENT_SOURCE_API_DATA_V1",
+ reviewer:"boundary_physical",subject_author:"proof_inventory",
+ status:"GENUINE_WHOLE_NEW_SOURCE_API_REVIEW_PASS_NATIVE_NOT_RUN",
+ reviewed_handoff:I.selectedH.pin,reviewed_common_source:I.source.pin,reviewed_common_audit:I.audit.pin,reviewed_twelve_source:I.twelve_source.pin,reviewed_twelve_audit:I.twelve_audit.pin,reviewed_API:I.selectedAPI.pin,
+ check_count:checks.length,semantic_assessment_count:assessments.length,all_checks_pass:true,blocking_findings:[],subject_corrections:[],checks,semantic_assessments:assessments,
+ complete_inputs:Object.fromEntries(Object.entries(I).map(([k,v])=>[k,v.pin])),
+ full_interfaces:API.full_interfaces,public_definitions:API.public_definitions,
+ conservation:{common_exact_three_edit_inverse:true,twelve_exact_two_edit_inverse:true,whole_Common_existential_literal:true,Twelve_pair_fields:48,full_actual_guards:6,no_new_actual_choice:true},
+ reused_authorities:{PI116:I.upstream_peer.pin,Root69:I.twelve_parent_peer.pin,Root25:API.complete_inputs.oldCommonPeer.pin,Root39:API.complete_inputs.oldTwelvePeer.pin,custody:H.external_authorities.CP150_151_existing109_custody,provider:H.external_authorities.provider_authority},
+ independence_disclosure:{reviewer_upstream_Return_author:true,new_generic_and_Twelve_author:"proof_inventory",upstream_supplier_proof_reexamined_for_new_credit:false,prior_authority_programs_executed:0},
+ limits:{scope:"NEW_SOURCE_API_AND_BOUNDED_DIRECT_JOINS",whole_runtime_context_reviewed:false,accepted_proof_rebuilds:0,accepted_proof_replays:0,Lean_execution:false,native_acceptance:false,opaque_payload_reads:0,original_endpoint_calls:0,ref_mutations:0,G1_status_unchanged:true}
+};
+})
+
