@@ -1,0 +1,15 @@
+function assembleR3GenericAuditOnlyRecovery(H,external,U){
+ const controls={};for(const[name,p]of Object.entries(H.selected_controls)){
+  const raw=external[p.blob];if(typeof raw!=="string"||U.git(raw)!==p.blob||U.bytes(raw)!==p.bytes||U.sha256(raw)!==p.sha256)throw Error("Exact selected control "+name);
+  controls[name]=JSON.parse(raw);
+ }
+ function json(p,label){const raw=external[p.blob];if(typeof raw!=="string"||U.git(raw)!==p.blob||U.bytes(raw)!==p.bytes||U.sha256(raw)!==p.sha256)throw Error(label);return JSON.parse(raw);}
+ const original=json(H.original_stage_projection,"Exact original stage-qualified projection");
+ const parent=json(H.parent_original_projection,"Exact original132 projection");
+ const raw={},pins={};for(const[name,x]of Object.entries(H.actual_readable_outputs)){raw[name]=x.raw;pins[name]=x.pin;}
+ const source=H.source_commit,run=H.original_run_id,attempt=String(H.original_attempt);
+ const stage={source_commit:source,run_id:String(run),attempt,plan:controls.plan,context:controls.context,readable:raw,original_stage_records:Object.fromEntries(Object.entries(original.original_stage_receipts).map(([k,v])=>[k,v.record]))};
+ const custody={publication:H.complete_publication,publication_raw:H.complete_publication_raw,publication_pin:H.publication,diff:H.evidence_diff,commit:H.complete_evidence_commit_record,source,run_id:run,attempt,run:H.original_run,prefix:H.evidence_prefix,index:raw["FILE_INDEX.json"]?JSON.parse(raw["FILE_INDEX.json"]):null,raw,descriptor:H.original_archive.complete_descriptor,descriptor_pin:H.original_archive.descriptor,descriptor_raw:H.original_archive.complete_descriptor_raw,context:controls.context,plan:controls.plan,frozen_functions:H.executed_frozen_functions,executed_controls:H.executed_control_pins,artifacts:H.artifact_fallback_metadata,job_log:H.original_job_log};
+ const projection=H.stage_validation?.complete_result&&H.custody_validation?.complete_result?{receipt_result:H.stage_validation.complete_result,custody_result:H.custody_validation.complete_result,parent_projection:parent,parent_projection_pin:H.parent_original_projection,plan:controls.plan,context:controls.context,source,run_id:run,attempt,publication:H.complete_publication,publication_pin:H.publication,raw,pins,archive_id:H.original_archive.id,evidence_commit:H.evidence_commit,evidence_tree:H.evidence_tree,descriptor_pin:H.original_archive.descriptor,receipt_result_pin:H.stage_validation.pin,custody_result_pin:H.custody_validation.pin}:null;
+ return{stage,custody,projection};
+}
