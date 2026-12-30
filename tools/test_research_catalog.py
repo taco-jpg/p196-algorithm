@@ -453,7 +453,7 @@ class RecoveredCatalogScopeTests(unittest.TestCase):
                          {'research/Case/CHECKPOINT.md'}), ['research/Case/CHECKPOINT.md'])
         for path in ('reports/research/P8ReturnReachability/verification.json',
                      'reports/research/V3NumericalReturn/verification.json',
-                     'research/4363-t72-numeric-return/verification-excerpt.log',
+                     'research/periodic-returns/t72-j24-exact-numerical-return/verification-excerpt.log',
                      'reports/research/W20ScalarT240/source_manifest.json',
                      'reports/research/W20OuterTriple/verification.json',
                      'reports/research/LayeredDomainCompleteness/semantic_review.json',

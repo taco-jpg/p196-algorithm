@@ -3005,8 +3005,9 @@ def run(verify_generated=False):
                     check(name, target, entry["sha256"], entry["bytes"], historical=entry["path"],
                           snapshot=COMPACT21_RECOVERY_SOURCE, role="original-negative-source")
                 check(name, "certificate.json", value["certificate_sha256"], role="frozen-input")
-                check(name, "reproduction/actual196_twenty_one_recovery_41ada/generate_negative_sources.py",
+                check(name, "reproduction/seed-196-twenty-one-state-certificate-recovery/generate_negative_sources.py",
                       value["generator_sha256"], snapshot=COMPACT21_RECOVERY_SOURCE,
+                      historical="reproduction/actual196_twenty_one_recovery_41ada/generate_negative_sources.py",
                       role="original-negative-generator")
             schema = "historical generated negatives and exact pre-repair source identities" if valid else "unsupported"
         elif isinstance(value, dict) and value.get("schema") in {

@@ -103,7 +103,7 @@ MAINTENANCE_EVIDENCE = {
     'docs/GITHUB_REFERENCE_AUDIT.json', 'docs/REFERENCE_DISPOSITIONS.json',
     'reports/research/P8ReturnReachability/verification.json',
     'reports/research/V3NumericalReturn/verification.json',
-    'research/4363-t72-numeric-return/verification-excerpt.log',
+    'research/periodic-returns/t72-j24-exact-numerical-return/verification-excerpt.log',
     'reports/research/W20ScalarT240/Tail.api.patch',
     'reports/research/W20ScalarT240/provenance.json',
     'reports/research/W20ScalarT240/source_manifest.json',
