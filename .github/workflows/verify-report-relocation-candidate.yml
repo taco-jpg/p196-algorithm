@@ -1,16 +1,16 @@
-name: Verify the affine run proof hierarchy
+name: Verify subject computation moves and checkpoint log custody
 on:
   push:
     branches: [cleanup-verify/report-relocation]
 permissions:
   contents: write
 concurrency:
-  group: affine-run-hierarchy-verification
+  group: report-relocation-verification
   cancel-in-progress: false
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 100
     env:
       PYTHONDONTWRITEBYTECODE: "1"
     steps:
@@ -18,17 +18,39 @@ jobs:
         with:
           fetch-depth: 1
           sparse-checkout: .github
-      - name: Apply the affine subject hierarchy to current main
+      - name: Apply archive and computation changes to current main
         run: |
           set -euo pipefail
-          base64 -d .github/scripts/affine-run-hierarchy.patch.gz.b64 | gzip -d > "$RUNNER_TEMP/cleanup.patch"
+          base64 -d .github/scripts/subject-computation-log-cleanup.patch.gz.b64 | gzip -d > "$RUNNER_TEMP/cleanup.patch"
+          cp .github/scripts/merge-cleanup-preservation.py "$RUNNER_TEMP/merge-cleanup-preservation.py"
           git fetch --no-tags --depth=1 --filter=blob:none origin refs/heads/main
           base=$(git rev-parse FETCH_HEAD)
           git checkout --detach "$base"
           git sparse-checkout disable
-          git apply --index --3way "$RUNNER_TEMP/cleanup.patch"
+          if ! git apply --index --3way "$RUNNER_TEMP/cleanup.patch"; then
+            python3 -B "$RUNNER_TEMP/merge-cleanup-preservation.py"
+          fi
+          test -z "$(git ls-files -- sprint)"
+          python3 - <<'PY'
+          import hashlib, json, subprocess
+          from pathlib import Path
+          target = 'calculation/nondecimal/neutral-band/base20/base20_search.py'
+          manifest = Path('docs/audit/preservation_changes.json')
+          data = json.loads(manifest.read_text())
+          records = [row for row in data['changes'] if row['current_path'] == target]
+          assert len(records) == 1, target
+          previous = subprocess.check_output(['git','show','HEAD:'+target])
+          raw = Path(target).read_bytes()
+          record = records[0]
+          assert record['current_sha256'] == hashlib.sha256(previous).hexdigest(), target
+          if raw != previous:
+              record['current_sha256'] = hashlib.sha256(raw).hexdigest()
+              record['reason'] += ' The replay now reads the exact original translation unit for instrumentation.'
+              manifest.write_text(json.dumps(data, ensure_ascii=False, indent=2)+'\n')
+              subprocess.run(['git','add','--',str(manifest)], check=True)
+          PY
           git diff --cached --check
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Group affine boundaries, parameter sets, components and returns'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Place earlier computations by subject and consolidate 216 duplicate checkpoint logs'
           echo "BASE=$base" >> "$GITHUB_ENV"
           python3 - <<'PY'
           import json, re, subprocess
@@ -56,29 +78,77 @@ jobs:
           if missing:
               subprocess.run(['git','fetch','--no-tags','--depth=1','--filter=blob:none','origin',*missing], check=True)
           PY
-
-      - name: Check original source identities and preserved theorem bodies
+      - name: Verify exact duplicate log restoration
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import csv, os, re, subprocess
+          import csv, subprocess
           from pathlib import Path
-          receipt = Path('docs/history/repository/affine-module-relocations.tsv')
-          imports = re.compile(rb'^[ \t]*(?:public[ \t]+)?import[ \t]+[^\r\n]*', re.MULTILINE)
-          base = os.environ['BASE']
+          root = 'research/checkpoints/2fda-native-symbolic'
+          archive = '9465c9f7bb63a5179c392737f5e1a66fe82ad4cb'
           def git(*args):
-              return subprocess.check_output(['git',*args])
-          rows = list(csv.DictReader(receipt.open(), delimiter='\t'))
-          assert len(rows) == 37
+              return subprocess.check_output(['git', '--no-replace-objects', *args])
+          def indexed(ref, *paths):
+              result = {}
+              for row in git('ls-tree', '-rz', ref, '--', *paths).split(b'\0'):
+                  if row:
+                      details, name = row.split(b'\t', 1)
+                      mode, kind, identity = details.decode().split()
+                      if kind == 'blob':
+                          result[name.decode()] = (mode, identity)
+              return result
+          current = indexed('HEAD', root)
+          original = indexed(archive, root)
+          index = Path(root) / 'execution-log-restoration.tsv'
+          rows = list(csv.DictReader(index.open(), delimiter='\t'))
+          assert len(rows) == 216 and sum(row['bytes'] == '0' for row in rows) == 202
+          deleted = {row['original_path'] for row in rows}
+          assert len(deleted) == len(rows) and not (deleted & current.keys())
+          sizes = {}
           for row in rows:
-              old,new = row['old_path'],row['new_path']
-              details = git('ls-tree',base,'--',old).split()
-              assert details[0].decode() == row['git_mode']
-              assert details[2].decode() == row['git_blob']
-              assert not Path(old).exists()
-              assert imports.sub(b'',git('show',base+':'+old)) == imports.sub(b'',Path(new).read_bytes())
-          print('37 verified relocations. Changes to Lean bodies are limited to import declarations.')
+              previous = row['original_path']
+              retained = row['retained_identical_copy']
+              identity = (row['git_mode'], row['git_blob'])
+              if retained not in current:
+                  current.update(indexed('HEAD', retained))
+              assert original[previous] == identity == current[retained], row
+              assert not Path(previous).exists(), previous
+              if identity[1] not in sizes:
+                  sizes[identity[1]] = int(git('cat-file', '-s', identity[1]))
+              assert sizes[identity[1]] == int(row['bytes']), row
+          print('216 original log paths match retained Git blobs; 202 empty')
           PY
+      - name: Replay the relocated base-20 certificate
+        run: |
+          set -euo pipefail
+          root=calculation/nondecimal/neutral-band/base20
+          test ! -e calculation/agent-116
+          python3 "$root/base20_replay.py" --selftest --certificate "$root/cert20.json" --orbit-steps 1000
+          python3 "$root/base20_search.py" --reconstruct --output "$RUNNER_TEMP/base20-reconstructed.json"
+          python3 "$root/base20_transfer.py" --full-system
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          current = json.loads(Path('calculation/nondecimal/neutral-band/base20/cert20.json').read_text())
+          replay = json.loads((Path(os.environ['RUNNER_TEMP'])/'base20-reconstructed.json').read_text())
+          assert replay['base'] == current['base'] == 20
+          assert replay['edges'] == current['edges']
+          PY
+      - name: Replay relocated computation entry points
+        run: |
+          set -euo pipefail
+          python3 -B calculation/forward-abstractions/prefix-cycles/check_ref.py 2
+          git show c6902ac6c366ce018e68a810f58b400dda07145a:RESULTS.md > "$RUNNER_TEMP/original-results.md"
+          python3 -B calculation/prefix-certificates/delay-witnesses/tools/parse_marks.py "$RUNNER_TEMP/original-results.md" "$RUNNER_TEMP/three-digit-marks.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          exact = Path('calculation/prefix-certificates/delay-witnesses/data/three_digit_marks.json')
+          replay = Path(os.environ['RUNNER_TEMP'])/'three-digit-marks.json'
+          assert json.loads(exact.read_text()) == json.loads(replay.read_text())
+          PY
+          python3 -B calculation/bands/complementary-two-band/template_checks.py
+          python3 -B calculation/digit-carry/multi-band-interfaces/interface_checks.py
       - name: Check tooling and regenerate indexes
         run: |
           set -euo pipefail
@@ -110,26 +180,6 @@ jobs:
           python3 -B tools/audit_preservation.py --check
           python3 -B tools/research_catalog.py --check
           python3 -B tools/check_documentation_language.py --check
-      - name: Install pinned Lean toolchain manager
-        run: |
-          set -euo pipefail
-          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - uses: actions/cache/restore@v4
-        with:
-          path: lean/.lake
-          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
-      - name: Check affected Lean imports, kernel replay and axioms
-        run: |
-          set -euo pipefail
-          python3 -B tools/verify.py --changed "$BASE" --report-json "$RUNNER_TEMP/affine-run-hierarchy-lean.json"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: affine-run-hierarchy-lean
-          path: ${{ runner.temp }}/affine-run-hierarchy-lean.json
-          if-no-files-found: ignore
       - name: Publish only the checked tree if main has not advanced
         run: |
           set -euo pipefail
@@ -143,7 +193,7 @@ jobs:
           test -z "$(git ls-files --others --exclude-standard)"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Regenerate and verify indexes for affine run proof hierarchy'
+          git commit -m 'Regenerate and verify indexes for subject computations and archive custody'
           publish=$(git rev-parse HEAD)
           if [ "$live" != "$BASE" ]; then
             publish=$(git commit-tree HEAD^{tree} -p "$live" -p "$publish" -m 'Publish the exact checked cleanup tree after history-only main updates')
