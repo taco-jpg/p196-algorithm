@@ -1,0 +1,135 @@
+import LiteralCapFourTightWindow
+import SeedHeader
+namespace Fusion196.LiteralHeadStockPair
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Fusion196.PrefixHorizon
+open Fusion196.LiteralSixStockTransfer Fusion196.LiteralMirrorStock Fusion196.LiteralCenterSaturatedStable Native610.OppositeVirtual Native610.StableStockResize Native610.SeedHeader RunAncestry
+open Native610.SixTemporalInterior (A)
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Exact first two original coefficient outputs; r is the actual
+reflected incoming bit of the second coefficient. Allowing either bit
+is an overapproximation of all deeper physical contexts. -/
+def headPairNext (a b r : Nat) : Nat×Nat :=
+  let c:=(b+r)/10
+  let f:=a/10
+  if (a+c)/10=0 then
+    (a%10+(a+c)%10,(b+f)%10+(b+r)%10)
+  else (a%10+1,(b+f)%10+(a+c)%10)
+
+/-- Reflection and the original carry recurrence resolve the outer
+reflected bit from the second coefficient and its entering bit. -/
+theorem head_reflected_step (v : Row) (hw : 2≤v.size) :
+    carry v.col (v.size-1)=(v.col 1+carry v.col (v.size-2))/10 := by
+  have hs:=v.ok.2.2.2.1 (v.size-2) (by omega)
+  rw [show v.size-1-(v.size-2)=1 by omega] at hs
+  rw [show v.size-1=v.size-2+1 by omega,carry,hs]
+
+/-- Exact original physical first-two transition, with the genuine
+shared overflow rather than freely chosen phase. -/
+theorem original_head_pair_next (v : Row) (hw : 2≤v.size) :
+    (v.next.col 0,v.next.col 1)=headPairNext (v.col 0) (v.col 1) (carry v.col (v.size-2)) := by
+  have hr:=head_reflected_step v hw
+  have hclock:=row_clock_top v
+  have hf : carry v.col 1=v.col 0/10 := by simp [carry]
+  dsimp [headPairNext]
+  rw [←hr,←hclock]
+  rcases row_over_bit v 0 with g|g
+  · change carry v.col v.size=0 at g
+    rw [if_pos g]
+    have h0:=next_no_overflow v.col v.size 0 v.ok g (by omega)
+    have h1:=next_no_overflow v.col v.size 1 v.ok g (by omega)
+    change v.next.col 0=_ at h0
+    change v.next.col 1=_ at h1
+    rw [h0,h1,hf]
+    simp [carry,show v.size-1-1=v.size-2 by omega]
+  · change carry v.col v.size=1 at g
+    rw [if_neg (by omega : carry v.col v.size≠0)]
+    have h0:=next_overflow_zero v.col v.size v.ok g
+    have h1:=next_overflow_pos v.col v.size 1 v.ok g (by omega) (by omega)
+    change v.next.col 0=_ at h0
+    change v.next.col 1=_ at h1
+    rw [h0,h1,hf]
+
+/-- At most one non6/12 among first two genuine half coefficients. -/
+def goodHeadPair (a b : Nat) : Bool := decide (0<a∧a≤18∧b≤18∧(A a∨A b))
+
+/-- Boolean survival in the finite permissive local graph. Every step
+may choose either inner reflected bit; hence a false result excludes
+all real contexts too. k counts edges, so k=0 checks the initial row. -/
+def headPairSurvives : Nat→Nat→Nat→Bool
+  | 0,a,b=>goodHeadPair a b
+  | k+1,a,b=>goodHeadPair a b&&
+    (headPairSurvives k (headPairNext a b 0).1 (headPairNext a b 0).2||
+     headPairSurvives k (headPairNext a b 1).1 (headPairNext a b 1).2)
+
+/-- Closed finite local graph obstruction, kernel ordinary decide.
+No assumption on state count, original width, or deeper carry context. -/
+theorem head_pair_no_five_edges : ∀ a b : Fin 19,headPairSurvives 5 a.val b.val=false := by decide
+
+/-- Exact physical outside≤2 implies the first pair coefficients cannot
+both be outside6/12. The full signal is mirrored; no independent stock. -/
+theorem good_actual_head_pair (v : Row) (hw : 2≤v.size/2)
+    (hu : sixOutsideCount (fullCoefficients v.word)≤2) : goodHeadPair (v.col 0) (v.col 1)=true := by
+  have hpos:=v.ok.2.1
+  have ha:=v.ok.2.2.1 0 (by omega)
+  have hb:=v.ok.2.2.1 1 (by omega)
+  have h0:=half_index_read v 0 (by omega)
+  have h1:=half_index_read v 1 (by omega)
+  have hor : A (v.col 0)∨A (v.col 1) := by
+    by_cases h : A (v.col 0)∨A (v.col 1)
+    · exact h
+    · exfalso
+      have hn0 : ¬A (v.col 0) := fun hh=>h (Or.inl hh)
+      have hn1 : ¬A (v.col 1) := fun hh=>h (Or.inr hh)
+      have hx0 : v.col 0≠6∧v.col 0≠12 := by unfold A at hn0;omega
+      have hx1 : v.col 1≠6∧v.col 1≠12 := by unfold A at hn1;omega
+      rw [full_outside_exact] at hu
+      cases he : v.word.pairs with
+      | nil => simp [he] at h0
+      | cons a as =>
+        cases as with
+        | nil => simp [he] at h1
+        | cons b bs =>
+          have hA : a=v.col 0 := by simpa [he] using h0
+          have hB : b=v.col 1 := by simpa [he] using h1
+          rw [he,hA,hB] at hu
+          have hcount : sixOutsideCount (v.col 0::v.col 1::bs)=2+sixOutsideCount bs := by simp [sixOutsideCount,hx0,hx1];omega
+          rw [hcount] at hu
+          omega
+  exact decide_eq_true ⟨hpos,ha,hb,hor⟩
+
+/-- Every finite real row chain satisfying the physical pair-stock
+premise provides a surviving path in the permissive head graph. -/
+theorem actual_head_pair_survives (row : Row) (t K : Nat)
+    (hw : ∀ d≤K,2≤(rowOrbit row (t+d)).size/2)
+    (hu : ∀ d≤K,sixOutsideCount (fullCoefficients (rowOrbit row (t+d)).word)≤2) :
+    headPairSurvives K ((rowOrbit row t).col 0) ((rowOrbit row t).col 1)=true := by
+  induction K generalizing t with
+  | zero =>
+    exact good_actual_head_pair (rowOrbit row t) (by simpa using hw 0 (by omega)) (by simpa using hu 0 (by omega))
+  | succ K ih =>
+    let v:=rowOrbit row t
+    have hg:=good_actual_head_pair v (by simpa [v] using hw 0 (by omega)) (by simpa [v] using hu 0 (by omega))
+    have hw0:=hw 0 (by omega)
+    rw [Nat.add_zero] at hw0
+    have hwv : 2≤v.size := by dsimp [v];omega
+    have he:=original_head_pair_next v hwv
+    have hr:=carry_bounded v.col v.size v.ok.2.2.1 (v.size-2) (by omega)
+    have hs:=ih (t+1) (fun d hd=>by rw [Nat.add_assoc];exact hw (1+d) (by omega))
+      (fun d hd=>by rw [Nat.add_assoc];exact hu (1+d) (by omega))
+    change headPairSurvives K (v.next.col 0) (v.next.col 1)=true at hs
+    have h0:=congrArg Prod.fst he
+    have h1:=congrArg Prod.snd he
+    simp only [Prod.fst,Prod.snd] at h0 h1
+    rw [h0,h1] at hs
+    change headPairSurvives (K+1) (v.col 0) (v.col 1)=true
+    rw [headPairSurvives,hg,Bool.true_and]
+    have hbit : carry v.col (v.size-2)=0∨carry v.col (v.size-2)=1 := by omega
+    rcases hbit with hh|hh <;> rw [hh] at hs
+    · rw [hs];rfl
+    · rw [hs,Bool.or_true]
+
+
+end Fusion196.LiteralHeadStockPair
