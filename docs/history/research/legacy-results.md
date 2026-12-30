@@ -2725,7 +2725,7 @@ Digit words made of runs whose lengths are affine in a parameter: equality/palin
 
 Explicit affine run-word boundary examples, including failure of a template-independent uniform cutoff.
 
-- Root module(s): `P196.Agent102AffineBoundary.Agent102AffineBoundary`
+- Root module(s): `P196.Dynamics.AffineRuns.BoundaryCases.AffineBoundary`
 - 4 modules, 12 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2744,7 +2744,7 @@ Agent102.AffineBoundary.moving_fixed_eq_iff : ∀ (k N : Nat),
 
 Exact finite interval unions for equality and palindrome parameters of actual Int.toNat-clipped affine run words; no cutoff prefix enumeration; complete quantified decisions and extensional interval certificates.
 
-- Root module(s): `P196.Agent102AffineParameterIntervals.Agent102ParameterSetControls`
+- Root module(s): `P196.Dynamics.AffineRuns.ParameterIntervals.ParameterSetControls`
 - 13 modules, 138 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2761,7 +2761,7 @@ Agent102.Affine.intercept_bounds_of_cutoff : ∀ (f : Agent102.Affine) (k : Nat)
 
 Literal affine run words: exact coverage, clipped-length endpoints, computable eventual equality and palindrome dichotomies.
 
-- Root module(s): `P196.Agent102AffineBoundary.Agent102AffineBoundary`, `P196.Agent102AffineRuns.Agent102AffineDecision`
+- Root module(s): `P196.Dynamics.AffineRuns.BoundaryCases.AffineBoundary`, `P196.Dynamics.AffineRuns.TailDecisions.AffineDecision`
 - 7 modules, 96 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2778,7 +2778,7 @@ Agent102.Affine.intercept_bounds_of_cutoff : ∀ (f : Agent102.Affine) (k : Nat)
 
 Explicit eventual positive-part identity and lexicographic comparison stability for arbitrary integer-affine functions on Nat parameters. This checkpoint alone proves no run-word equality stabilization or decimal 196 orbit claim.
 
-- Root module(s): `P196.Agent102AffineScalar.Agent102AffineArithmetic`
+- Root module(s): `P196.DigitCarry.AffineLengths.AffineArithmetic`
 - 2 modules, 17 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2795,7 +2795,7 @@ Agent102.Affine.intercept_bounds_of_cutoff : ∀ (f : Agent102.Affine) (k : Nat)
 
 Exact compressed literal-run equality at arbitrary parameters; sound and complete universal/existential equality and palindrome decisions from finite prefix and proven tail; concrete kernel controls.
 
-- Root module(s): `P196.Agent102AllParameterDecisions.Agent102AllParameterControls`
+- Root module(s): `P196.Dynamics.AffineRuns.AllParameterDecisions.AllParameterControls`
 - 10 modules, 144 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2814,7 +2814,7 @@ Agent102.Affine.intercept_bounds_of_cutoff : ∀ (f : Agent102.Affine) (k : Nat)
 
 Supporting interfaces only: actual expanded affine-run word operations, finite-tail predicate selection, and explicit-hypothesis return-time/width bounds for the original Agent8 list orbit. This scoped build does not assert the complete actual uniform-return theorem or ordinary-integer realization.
 
-- Root module(s): `P196.Agent105AffineComponents.Agent105AffineBasics`, `P196.Agent105AffineComponents.Agent105TailSelection`, `P196.Agent105AffineComponents.Agent105ReturnTimeBound`
+- Root module(s): `P196.Dynamics.AffineRuns.Interfaces.AffineBasics`, `P196.Dynamics.AffineRuns.Interfaces.TailSelection`, `P196.Dynamics.AffineRuns.Interfaces.ReturnTimeBound`
 - 6 modules, 40 checked endpoints
 - Claim `agent105-8f1107db019a-affinebasics`: Actual expanded run-word append/reverse/bounded-symbol interfaces using unchanged Agent102.RunSpec and wordAt.
 - Claim `agent105-8f1107db019a-tailselection`: Finite positive-time selection from explicit eventual cover and eventual stability predicates, including conjunction, negation, bounded safety, and list-indexed universal quantification.
@@ -2837,7 +2837,7 @@ Agent105.AffineDynamics.wordAt_append : ∀ (rs ss : List Agent102.RunSpec) (k :
 
 Actual Agent8 normalization of arbitrary signed-affine finite run lists with symbols at most 18 and incoming carry at most 1; eventual expanded affine-run output with symbols at most 9 and a fixed bit terminal carry. Scalar dichotomy is discharged using unchanged Agent102 arithmetic; repeated-block identities are unchanged Agent1 results. No stepWord iteration or uniform-safe-return conclusion is registered.
 
-- Root module(s): `P196.Agent105NormalizeReview.Agent105AffineNormalize`
+- Root module(s): `P196.DigitCarry.Normalization.AffineRuns.AffineNormalize`
 - 10 modules, 16 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2859,7 +2859,7 @@ Agent105.AffineNormalize.fixedDigits_replicate_succ : ∀ (x e k : Nat),
 
 Plain and safe uniform positive pair-word returns for original Agent8 affine-run dynamics, plus the exact original Lychrel196 ordinary-natural-number interpretation. Positive slope, positive shift and actual variable-return/realizability assumptions remain explicit; one common t is bounded by 4*widthSlope*s. Positive realizers are retained and the final assertion ranges over every integer with the same pair word. No equality of arbitrary integer representatives or unconditional result about 196 is asserted.
 
-- Root module(s): `P196.Agent105UniformIntegerReturn.Agent105UniformIntegerReturn`
+- Root module(s): `P196.Dynamics.AffineRuns.IntegerReturns.UniformIntegerReturn`
 - 26 modules, 115 checked endpoints
 - Claim `agent105-8f1107db019a-affinebasics`: Literal expanded run-word interfaces using unchanged Agent102 data definitions.
 - Claim `agent105-8f1107db019a-affinenormalize`: Unconditional actual decimal normalization closure on bounded-symbol signed-affine run families, preserving terminal carry and zero columns.
@@ -2891,7 +2891,7 @@ Agent105.AffineDynamics.wordAt_append : ∀ (rs ss : List Agent102.RunSpec) (k :
 
 Actual Agent8 list dynamics: eventual positive safe-return existence on a fixed finite signed-affine run family of symbols at most 18, with positive width slope and positive parameter shift and eventual original CanonicalPair, implies one common positive safe-return time at most 4*widthSlope*s on an entire parameter tail. Actual affine closure, equality/safety stability, eventual head/width and the finite time bound are proved. The registry does not assert return existence for a particular integer or ordinary-integer realization of every CanonicalPair.
 
-- Root module(s): `P196.Agent105UniformSafeReturn.Agent105UniformReturn`
+- Root module(s): `P196.Dynamics.AffineRuns.SafeReturns.UniformReturn`
 - 20 modules, 106 checked endpoints
 - Claim `agent105-8f1107db019a-affinebasics`: Literal expanded run-word interfaces using unchanged Agent102 data definitions.
 - Claim `agent105-8f1107db019a-affinenormalize`: Unconditional actual decimal normalization closure on bounded-symbol signed-affine run families, preserving terminal carry and zero columns.

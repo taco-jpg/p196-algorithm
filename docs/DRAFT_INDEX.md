@@ -54,7 +54,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 3. **Endpoint registrations:** 12.
 
-**Root modules:** [P196.Drafts.Agent102AffineParameterIntervals.CompactControls](<../lean/P196/Drafts/Agent102AffineParameterIntervals/CompactControls.lean>), [P196.Drafts.Agent102AffineParameterIntervals.ReviewerControls](<../lean/P196/Drafts/Agent102AffineParameterIntervals/ReviewerControls.lean>), [P196.Drafts.Agent102AffineParameterIntervals.ScalarControls](<../lean/P196/Drafts/Agent102AffineParameterIntervals/ScalarControls.lean>).
+**Root modules:** [P196.DigitCarry.AffineRuns.IntervalControls.CompactControls](<../lean/P196/DigitCarry/AffineRuns/IntervalControls/CompactControls.lean>), [P196.DigitCarry.AffineRuns.IntervalControls.ReviewerControls](<../lean/P196/DigitCarry/AffineRuns/IntervalControls/ReviewerControls.lean>), [P196.DigitCarry.AffineRuns.IntervalControls.ScalarControls](<../lean/P196/DigitCarry/AffineRuns/IntervalControls/ScalarControls.lean>).
 
 ## Drafts.Agent102AffineRuns
 
@@ -64,7 +64,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 3. **Endpoint registrations:** 23.
 
-**Root modules:** [P196.Drafts.Agent102AffineRuns.EndpointReview](<../lean/P196/Drafts/Agent102AffineRuns/EndpointReview.lean>), [P196.Drafts.Agent102AffineRuns.LargeCoefficientExamples](<../lean/P196/Drafts/Agent102AffineRuns/LargeCoefficientExamples.lean>), [P196.Drafts.Agent102AffineRuns.Smoke](<../lean/P196/Drafts/Agent102AffineRuns/Smoke.lean>).
+**Root modules:** [P196.DigitCarry.AffineRuns.Review.EndpointReview](<../lean/P196/DigitCarry/AffineRuns/Review/EndpointReview.lean>), [P196.DigitCarry.AffineRuns.Review.LargeCoefficientExamples](<../lean/P196/DigitCarry/AffineRuns/Review/LargeCoefficientExamples.lean>), [P196.DigitCarry.AffineRuns.Review.Smoke](<../lean/P196/DigitCarry/AffineRuns/Review/Smoke.lean>).
 
 ## Drafts.Agent103BroaderReturnFormal
 
