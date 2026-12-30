@@ -1,0 +1,50 @@
+function buildTwelveCommon(I,U){
+ const checks=[];const ck=(name,pass)=>{checks.push({name,pass:!!pass});if(!pass)throw Error(name)};
+ for(const[k,b]of Object.entries(I)){ck(k+" Git",U.git(b.raw)===b.pin.blob);ck(k+" bytes",U.bytes(b.raw)===b.pin.bytes);ck(k+" SHA",U.sha256(b.raw)===b.pin.sha256);}
+ const s=I.source.raw,a=I.audit.raw,J=JSON.parse(I.inverse.raw),ws=x=>x.replace(/\s+/g," ").trim();
+ const decl=(r,n)=>{const m=new RegExp("^(?:private )?(?:theorem|def) "+n+"(?:\\s|\\()","m").exec(r);if(!m)throw Error(n);const t=r.slice(m.index),z=/\n(?:private )?(?:theorem|def) |\nend |\n#check /.exec(t);return(z?t.slice(0,z.index):t).trimEnd()+"\n";};
+ const head=(r,n)=>decl(r,n).split(" := by")[0].trim();
+ const args=t=>{const out=[];let d=0,start=0;for(let i=t.indexOf("(");i<t.length;i++){if(t[i]==="("){if(d===0)start=i;d++;}else if(t[i]===")"){d--;if(d===0)out.push(...t.slice(start+1,i).split(":")[0].trim().split(/\s+/));}else if(t[i]===":"&&d===0)break;}return out;};
+ ck("whole selected inverse",J.new_raw===s&&U.git(J.old_raw)===J.old.blob&&U.bytes(J.old_raw)===J.old.bytes&&U.sha256(J.old_raw)===J.old.sha256);
+ let forward=J.old_raw;const edits=[];
+ for(const e of J.edits){ck("unique "+e.name,forward.split(e.old).length===2);const at=forward.indexOf(e.old);edits.push({at,...e});forward=forward.slice(0,at)+e.new+forward.slice(at+e.old.length);}
+ ck("whole forward",forward===s);let back=s;
+ for(const e of edits.slice().reverse()){ck("inverse "+e.name,back.slice(e.at,e.at+e.new.length)===e.new);back=back.slice(0,e.at)+e.old+back.slice(e.at+e.new.length);}
+ ck("whole inverse",back===J.old_raw);
+ const imports=s.split("\n").filter(x=>x.startsWith("import ")).map(x=>x.slice(7));
+ ck("two imports",U.eq(imports,["P196.Direct196Nongrowth.COneNineTwelveSixth","P196.Direct196Nongrowth.COneNineElevenOneOne"]));
+ ck("strict options",U.eq(s.split("\n").filter(x=>x.startsWith("set_option ")),["set_option autoImplicit false","set_option Elab.async false"]));
+ ck("no bypass",!/\b(?:sorry|admit|axiom|unsafe|native_decide)\b/.test(s.replace(/\/-[\s\S]*?-\//g,"")));
+ const names=["actual_common_twelve_bits","actual_twelve_pair_common_bits"],interfaces=[],definitions={};
+ ck("public names",U.eq([...s.matchAll(/^theorem (\w+)/gm)].map(x=>x[1]),names));
+ const examples=[...a.matchAll(/example[\s\S]*?(?=\n\nexample|\n\n#print|$)/g)].map(x=>x[0].trim());
+ ck("two audit examples",examples.length===2);
+ for(let i=0;i<2;i++){const n=names[i],h=head(s,n),ag=args(h),x=examples[i],p=x.indexOf(":=");ck(n+" literal header",h===head(J.old_raw,n));ck(n+" full arity",ag.length===[10,11][i]);ck(n+" audit type",ws(x.slice(7,p))===ws(h.replace("theorem "+n,"")));ck(n+" ordered application",ws(x.slice(p+2))==="Direct196Nongrowth.COneNineTwelveCommon."+n+" "+ag.join(" "));interfaces.push({name:n,header:h,full_input_count:ag.length,ordered_arguments:ag,audit_example:x});}
+ ck("two exact queries",U.eq(a.split("\n").filter(x=>x.startsWith("#print axioms ")),names.map(n=>"#print axioms Direct196Nongrowth.COneNineTwelveCommon."+n)));
+ for(const[n,k]of [["TwelveCommonBits",5],["TwelveCommonPairData",10]]){definitions[n]=decl(s,n);ck(n+" unchanged definition",definitions[n]===decl(J.old_raw,n));ck(n+" predicate arity",args(definitions[n]).length===k);}
+ ck("whole pair wrapper literal",s.slice(s.indexOf("def TwelveCommonPairData"))===J.old_raw.slice(J.old_raw.indexOf("def TwelveCommonPairData")));
+ ck("audit literal",U.eq(J.unchanged_audit,I.audit.pin));
+ const p=decl(I.parentSource.raw,"TwelveActualOlderPairData"),c=decl(I.commonSource.raw,"CommonOlderData"),ports=decl(I.commonSource.raw,"TwoColumnPorts"),wrap=decl(s,names[1]);
+ const pattern=wrap.match(/rcases data with ⟨([^⟩]+)⟩/)[1].replace(/\s+/g,"").split(",");
+ ck("whole48 pair",pattern.length===48);ck("exact pair fields",pattern[43]==="fifthF"&&pattern[45]==="casesF"&&pattern[47]==="common"&&pattern.filter(x=>x!=="_").length===3);
+ ck("old data first",wrap.includes("refine ⟨data,?_⟩"));
+ ck("same nested time and f",wrap.includes("actual_common_twelve_bits (((t-2)-1)-1) LF a b h f\n    common fifthF sixth nine"));
+ ck("no fresh predecessor",!s.includes("previous_columns")&&!s.includes("Classical.choose")&&!s.includes("actual_common_older_history "));
+ ck("existing nine supplier once",s.includes("actual_common_twelve_nine_one_one t LF a b h f data twelve value")&&s.split("actual_common_twelve_nine_one_one ").length===2);
+ const zero=decl(s,"actual_common_twelve_zero_bits");
+ ck("same fifth and sixth",zero.includes("emissions 4 (Or.inl rfl)")&&zero.includes("emissions 5 (Or.inr rfl)"));
+ ck("reflected third index",zero.includes("folded_carry_transition qQ LQ 3 (by omega) adQ.2.2.2.1")&&zero.includes("LQ-1-3 = LQ-4"));
+ ck("independent far4/far5",zero.includes("(carry qQ (LQ-4)) (carry qQ (LQ-5))"));
+ const rp=JSON.parse(I.parentPeer.raw),ep=JSON.parse(I.elevenPeer.raw);
+ ck("Root39 exact parent authority",rp.status==="INDEPENDENT_SOURCE_API_REVIEW_PASS_NATIVE_PENDING"&&rp.source.blob===I.parentSource.pin.blob&&rp.audit.blob===I.parentAudit.pin.blob);
+ ck("PI183 exact Eleven authority",ep.status==="PASS"&&ep.input_pins.source.blob===I.elevenSource.pin.blob&&ep.input_pins.audit.blob===I.elevenAudit.pin.blob);
+ ck("Root Common authority",I.commonPeer.pin.blob==="4075d646a6ba92d354564deaadb8a317dfe3a279");
+ const diag=JSON.parse(I.diagnosticResult.raw);ck("saved diagnostic agrees without execution",diag.rows.length===26&&diag.rows.every(r=>r.j===r.a+r.b-r.a*r.b&&r.h<=r.a*r.b&&(r.F6!==0||r.a*r.b===r.h)&&(r.F6!==9||r.a===1&&r.b===1&&r.j===1)));
+ const owners={TwelveActualOlderPairData:p,CommonOlderData:c,TwoColumnPorts:ports,CommonTwelveNineOneOneData:decl(I.elevenSource.raw,"CommonTwelveNineOneOneData"),actual_common_twelve_nine_one_one:head(I.elevenSource.raw,"actual_common_twelve_nine_one_one"),folded_carry_transition:head(I.foundation.raw,"folded_carry_transition")};
+ const api={schema:"R94_C389_TWELVE_COMMON_COMPLETE_SOURCE_API_V1",author:"proof_inventory",source:I.source.pin,audit:I.audit.pin,complete_inputs:I,owning_declarations:owners,public_definitions:definitions,public_interfaces:interfaces,complete_new_private_declarations:[...s.matchAll(/^private theorem (\w+)/gm)].map(x=>({name:x[1],full:decl(s,x[1])})),status:"AUTHOR_SOURCE_ONLY_NOT_RUN",qualification:"Complete relevant source/API bodies; no complete runtime union, independent review of this new source, or native acceptance."};
+ const contract={schema:"R94_C389_TWELVE_COMMON_FULL10_11_V1",module:"P196.Direct196Nongrowth.COneNineTwelveCommon",source:I.source.pin,audit:I.audit.pin,interfaces,definitions,result:{j:"a+b-a*b",h_upper:"a*b",sixth_zero:"a*b=h",sixth_nine:"a=b=j=1"},whole_parent_returned:"Full11 returns the whole supplied TwelveActualOlderPairData first, including its SAME e/f and CommonOlder history.",new_unconditional_caller_premise:false,native:"NOT_RUN"};
+ const conservation={schema:"R94_C389_TWELVE_COMMON_CONSERVATION_V1",source:I.source.pin,audit:I.audit.pin,source_inverse:I.inverse.pin,whole_old_pair:p,whole_old_common:c,whole_two_column_ports:ports,new_definitions:definitions,whole_actual_wrapper_literal:wrap,selected_pair_indices:{fifthF:43,casesF:45,common:47},source_forward_inverse_exact:true,public_headers_literal:true,audit_literal:true,existing_nine_supplier:I.elevenSource.pin,new_proof_scope:"f-sixth0",older_choices_added:0};
+ const context={schema:"R94_C389_TWELVE_COMMON_DIRECT_SOURCE_CONTEXT_V1",root:contract.module,direct_imports:[{module:imports[0],source:I.parentSource.pin,audit:I.parentAudit.pin,source_peer:I.parentPeer.pin},{module:imports[1],source:I.elevenSource.pin,audit:I.elevenAudit.pin,source_peer:I.elevenPeer.pin}],transitive_owning_API:{Common:{source:I.commonSource.pin,audit:I.commonAudit.pin,source_peer:I.commonPeer.pin},Foundation:I.foundation.pin},whole_transitive_runtime_context:false,G1:"Inherited UNKNOWN_UNACCEPTED_DO_NOT_RESTART",native:"NOT_RUN"};
+ const receipt={schema:"R94_C389_TWELVE_COMMON_AUTHOR_METADATA_V1",author:"proof_inventory",status:"PASS",check_count:checks.length,checks,selected:{source:I.source.pin,audit:I.audit.pin},public_full_inputs:[10,11],input_count:Object.keys(I).length,output_keys:["api","contract","conservation","context","receipt"],independent_review:false,old_proofs_reviewers_diagnostics_reexecuted:0,native_executions:0};
+ return{api,contract,conservation,context,receipt};
+}

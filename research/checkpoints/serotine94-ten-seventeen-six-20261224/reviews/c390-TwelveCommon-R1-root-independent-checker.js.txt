@@ -1,0 +1,22 @@
+(function reviewTwelveCommon(U,a,src,audit,inv){
+const checks=[]; const check=(name,ok)=>{checks.push({name,pass:!!ok});if(!ok)throw Error(name);};
+const identity=(raw,p)=>U.git(raw)===p.blob&&U.bytes(raw)===p.bytes&&U.sha256(raw)===p.sha256;
+for(const [name,v] of Object.entries(a.complete_inputs))check("complete input identity "+name,identity(v.raw,v.pin));
+check("selected source literal",src===a.complete_inputs.source.raw&&src===inv.new_raw);
+check("selected audit literal",audit===a.complete_inputs.audit.raw);
+check("historical source identity",identity(inv.old_raw,inv.old));
+let forward=inv.old_raw;const offsets=[];for(const e of inv.edits){check("one forward inverse edit "+e.name,forward.split(e.old).length===2);offsets.push(forward.indexOf(e.old));forward=forward.replace(e.old,e.new);}check("whole R0 to R1 exact",forward===src);
+let backward=src;for(let i=inv.edits.length-1;i>=0;i--){const e=inv.edits[i],pos=offsets[i];check("reverse edit at derived forward position "+e.name,backward.slice(pos,pos+e.new.length)===e.new);backward=backward.slice(0,pos)+e.old+backward.slice(pos+e.new.length);}check("whole R1 to R0 exact",backward===inv.old_raw);
+for(const [name,body] of Object.entries(a.owning_declarations)){const owner=name==="TwelveActualOlderPairData"?"parentSource":name==="CommonOlderData"||name==="TwoColumnPorts"?"commonSource":name==="folded_carry_transition"?"foundation":"elevenSource";check("exact owning declaration "+name,a.complete_inputs[owner].raw.includes(body));}
+for(const [name,body] of Object.entries(a.public_definitions))check("complete selected definition "+name,src.includes(body)&&inv.old_raw.includes(body));
+for(const row of a.public_interfaces){check("selected and historical public header "+row.name,src.includes(row.header)&&inv.old_raw.includes(row.header));check("complete exact audit example "+row.name,audit.includes(row.audit_example));check("full explicit input count "+row.name,row.ordered_arguments.length===row.full_input_count);}
+for(const row of a.complete_new_private_declarations)check("complete private body "+row.name,src.includes(row.full));
+check("full10 and full11 endpoints",a.public_interfaces.map(x=>x.full_input_count).join(",")==="10,11");
+check("two predicates two examples two axiom queries",(audit.match(/^#check/gm)||[]).length===2&&(audit.match(/^example/gm)||[]).length===2&&(audit.match(/^#print axioms/gm)||[]).length===2);
+check("only selected direct imports",(src.match(/^import .+$/gm)||[]).join("\n")==="import P196.Direct196Nongrowth.COneNineTwelveSixth\nimport P196.Direct196Nongrowth.COneNineElevenOneOne");
+const code=src.replace(/\/\-[\s\S]*?\-\//g,"").replace(/--[^\n]*/g,"");
+check("no admission or native decision",!(/\b(sorry|admit|axiom|native_decide|unsafe)\b/.test(code)));
+check("same explicit f in reused nine supplier",src.includes("actual_common_twelve_nine_one_one t LF a b h f data twelve value"));
+check("whole parent retained",src.includes("TwelveActualOlderPairData t LZ z e LE f LF a b h ∧")&&src.includes("refine ⟨data,?_⟩"));
+check("same predecessor clock",src.includes("actual_common_twelve_bits (((t-2)-1)-1) LF a b h f"));
+return checks;})
