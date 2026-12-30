@@ -1,0 +1,3 @@
+import P196.Actual196TenThreeFourZeroFifthRestriction
+#check @Actual196TenThreeFourZeroFifthRestriction.actual_ten_three_four_zero_fifth_bound
+#print axioms Actual196TenThreeFourZeroFifthRestriction.actual_ten_three_four_zero_fifth_bound
