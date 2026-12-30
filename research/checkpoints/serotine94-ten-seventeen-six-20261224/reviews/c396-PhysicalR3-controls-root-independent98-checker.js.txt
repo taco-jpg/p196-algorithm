@@ -1,0 +1,44 @@
+(U,I,H,A)=> {
+ const checks=[];
+ const ck=(name,value)=>{checks.push({name,pass:!!value});if(!value)throw Error(name)};
+ const ident=(raw,p)=>U.git(raw)===p.blob&&U.bytes(raw)===p.bytes&&U.sha256(raw)===p.sha256;
+ for(const x of I.components){
+  ck(x.role+" original whole identity",ident(x.before_raw,x.before));
+  ck(x.role+" selected whole identity",ident(x.after_raw,x.after));
+  ck(x.role+" selected separately fetched bytes",x.after_raw===A[x.role]);
+  if(x.edits){
+   let a=x.before_raw;
+   for(const e of x.edits){ck(x.role+" forward "+e.label,a.slice(e.offset,e.offset+e.before.length)===e.before);a=a.slice(0,e.offset)+e.after+a.slice(e.offset+e.before.length)}
+   ck(x.role+" complete forward",a===x.after_raw);
+   let b=x.after_raw;
+   for(const e of [...x.edits].reverse()){ck(x.role+" reverse "+e.label,b.slice(e.offset,e.offset+e.after.length)===e.after);b=b.slice(0,e.offset)+e.before+b.slice(e.offset+e.after.length)}
+   ck(x.role+" complete reverse",b===x.before_raw);
+  } else {
+   const a=JSON.parse(x.before_raw),b=JSON.parse(x.after_raw),old=Object.keys(a),now=Object.keys(b);
+   const parts={removed:old.filter(k=>!(k in b)),added:now.filter(k=>!(k in a)),changed:old.filter(k=>k in b&&!U.eq(a[k],b[k])),literal:old.filter(k=>k in b&&U.eq(a[k],b[k]))};
+   for(const k of Object.keys(parts))ck(x.role+" whole "+k+" partition",U.eq(parts[k],x.top_level_keys[k]));
+  }
+ }
+ const old=JSON.parse(I.components.find(x=>x.role==="plan").before_raw),p=JSON.parse(A.plan),m=JSON.parse(A.manifest),r=JSON.parse(A.registry),d=JSON.parse(A.dispatch);
+ for(const k of ["compiler_checker","limits","accepted_order","accepted_members","original_archives","counts"])ck("original94 literal "+k,U.eq(p[k],old[k]));
+ ck("original94 records",p.accepted_members.length===94);
+ ck("manifest-registry whole targets",U.eq(m.targets,r.targets));
+ ck("two target order",p.targets.length===2&&U.eq(p.targets.map(x=>x.module),m.targets.map(x=>x.module)));
+ for(let i=0;i<2;i++){
+  for(const k of ["module","source","audit","imports","endpoints"])ck("target"+i+" exact "+k,U.eq(p.targets[i][k],m.targets[i][k]));
+  ck("target"+i+" full input count",p.targets[i].full_inputs===m.targets[i].full_explicit_inputs);
+ }
+ ck("R3 selected",p.targets[0].source.blob==="665fa679f9b59d3c7adea0c630e2e07e84e88717");
+ ck("Sixth whole unchanged",U.eq(p.targets[1],old.targets[1]));
+ for(const k of ["audit","imports","endpoints","full_inputs"])ck("Fifth conserved "+k,U.eq(p.targets[0][k],old.targets[0][k]));
+ ck("2 modules 3 endpoints 57 inputs",m.scope.target_modules===2&&m.scope.theorem_endpoints===3&&m.scope.full_explicit_inputs===57);
+ ck("actual preceding workflow",I.components.find(x=>x.role==="workflow").before_raw===A.actualCommon6Workflow);
+ for(const k of ["function_reuse","runtime","limits"])ck("frozen "+k,U.eq(m[k],JSON.parse(I.components.find(x=>x.role==="manifest").before_raw)[k]));
+ ck("no consumed-source reentry",m.targets.every(x=>!d.consumed_source_blobs.includes(x.source.blob)));
+ ck("actual failed R2 predecessor",d.repairs[0].old_source.blob==="c737d5a2804e8dffdf3871170b674c79bb596aec"&&d.repairs[0].new_source.blob===p.targets[0].source.blob);
+ ck("actual original C393",d.original_run===52729954536&&d.original_attempt===1&&d.original_evidence_commit==="64dad8808bff4cf42491210ee318d67dc09251a6");
+ ck("common6 disjoint",p.current_common_return6_excluded.every(x=>!p.accepted_order.includes(x)&&!p.target_order.includes(x)));
+ const map=Object.fromEntries([...p.accepted_members.map(x=>[x.module,x]),...p.targets.map(x=>[x.module,x])]);
+ const imports=p.imports||{};
+ return {checks,status:"STATIC_DELTA_PASS_NATIVE_PENDING",count:checks.length};
+}

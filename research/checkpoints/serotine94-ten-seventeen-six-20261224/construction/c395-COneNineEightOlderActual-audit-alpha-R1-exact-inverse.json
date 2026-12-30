@@ -1,0 +1,83 @@
+{
+  "schema": "p196-unentered-import-audit-alpha-repair-v1",
+  "status": "UNENTERED_SOURCE_AND_NEW_AUDIT",
+  "source": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c388-COneNineEightOlderActual.lean.txt",
+    "blob": "6b22437a624f09854bee465feca55fdeaa5c0db9",
+    "bytes": 8730,
+    "sha256": "dd77e6b009b6eb740e665d7845fec734c46c4d304817813bea157b52b0cf0eaf"
+  },
+  "source_raw": "import P196.Direct196Nongrowth.COneNineCommonOlderHistory\nimport P196.Direct196Nongrowth.COneNineEightOlderBitCut\n\n/-!\nSOURCE_ONLY_NOT_RUN.\nActual-row consumer of the common older history and the scalar bit cut.\nThe complete CommonOlderData is retained on the original canonical f.\nThe selected sixth column is the deterministic nextColumns value of that\nsame f; no independent predecessor word or extra clock is supplied.\n-/\nset_option autoImplicit false\nset_option Elab.async false\nopen Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection\n  NormalizationBridge P196.Prefix10171.Branch1279Transport\n  Direct196Nongrowth.COneNineCommonOlderHistory\n  Direct196Nongrowth.COneNineEightOlderBitCut\n\nnamespace Direct196Nongrowth.COneNineEightOlderActual\n\nprivate theorem bit_cases (x : Nat) (bound : x ≤ 1) : x = 0 ∨ x = 1 := by\n  omega\n\nprivate theorem family_low_four\n    (F : Nat → Nat) (a b h : Nat)\n    (aBit : a ≤ 1) (bBit : b ≤ 1) (hBit : h ≤ 1)\n    (f0 : F 0 = 14) (f1 : F 1 = 2+9*a)\n    (f2 : F 2 = 8+9*b) (f3 : F 3 = 1+9*h) :\n    carry F 4 = h := by\n  rcases bit_cases a aBit with rfl | rfl <;>\n    rcases bit_cases b bBit with rfl | rfl <;>\n    rcases bit_cases h hBit with rfl | rfl <;>\n    simp [carry,f0,f1,f2,f3]\n\nprivate theorem family_low_five\n    (F : Nat → Nat) (h j : Nat) (hBit : h ≤ 1) (jBit : j ≤ 1)\n    (lowFour : carry F 4 = h) (f4 : F 4 = 2+9*j) :\n    carry F 5 = j := by\n  have step : carry F 5 = (F 4 + carry F 4)/10 := rfl\n  rw [lowFour,f4] at step\n  rcases bit_cases h hBit with rfl | rfl <;>\n    rcases bit_cases j jBit with rfl | rfl <;>\n    simpa only [Nat.reduceMul,Nat.reduceAdd,Nat.reduceDiv] using step\n\nprivate theorem fourteen_grows\n    (F : Nat → Nat) (L : Nat) (ad : Admissible L F)\n    (f0 : F 0 = 14) : carry F L = 1 := by\n  have high := (folded_carry_transition F L 0 ad.1 ad.2.2.2.1).2\n  have bit := carry_bounded F L ad.2.2.1 (L-1) (Nat.sub_le _ _)\n  simp only [Nat.sub_zero,f0] at high\n  omega\n\nprivate theorem next_sixth\n    (F : Nat → Nat) (L j : Nat) (ad : Admissible L F)\n    (fit : 7 ≤ L) (mode : carry F L = 1)\n    (f4 : F 4 = 2+9*j) (lowFive : carry F 5 = j) :\n    nextColumns F L 5 =\n      (F 5+j)%10 + (2+9*j+carry F (L-5))%10 := by\n  have fitFive : 5 < L := Nat.lt_of_lt_of_le (by decide) fit\n  have fitFour : 4 < L := Nat.lt_of_lt_of_le (by decide) fit\n  have delayed := folded_delay_update F L 4 fitFour ad.2.2.2.1\n  have index : L-1-4 = L-5 := by omega\n  simp only [Nat.reduceAdd,index,f4] at delayed\n  rw [folded_emission_overflow F L 5 fitFive mode,lowFive,delayed]\n\ndef EightOlderRestrictedData\n    (t LF a b h j : Nat) (f : Nat → Nat) : Prop :=\n  CommonOlderData t LF a b h f ∧ j ≤ 1 ∧\n  wordPrefix (columnSum f LF) 5 = [14,2+9*a,8+9*b,1+9*h,2+9*j] ∧\n  (nextColumns (columnSum f LF) LF 5 = 11 ∨\n    nextColumns (columnSum f LF) LF 5 = 12) ∧\n  h ≤ a ∧ h ≤ b ∧ j ≤ a ∧ j ≤ b\n\ntheorem actual_common_eight_older_bits\n    (t LF a b h j : Nat) (f : Nat → Nat) (fitF : 7 ≤ LF)\n    (aBit : a ≤ 1) (bBit : b ≤ 1) (hBit : h ≤ 1) (jBit : j ≤ 1)\n    (canF : Canonical (orbit 196 t) f LF)\n    (frontF : wordPrefix (columnSum f LF) 5 =\n      [14,2+9*a,8+9*b,1+9*h,2+9*j])\n    (selected : nextColumns (columnSum f LF) LF 5 = 11 ∨\n      nextColumns (columnSum f LF) LF 5 = 12) :\n    EightOlderRestrictedData t LF a b h j f := by\n  let F := columnSum f LF\n  have adF : Admissible LF F := canonical_admissible _ _ _ canF\n  have f0 : F 0 = 14 := congrArg (fun xs : List Nat => xs.getD 0 0) frontF\n  have f1 : F 1 = 2+9*a := congrArg (fun xs : List Nat => xs.getD 1 0) frontF\n  have f2 : F 2 = 8+9*b := congrArg (fun xs : List Nat => xs.getD 2 0) frontF\n  have f3 : F 3 = 1+9*h := congrArg (fun xs : List Nat => xs.getD 3 0) frontF\n  have f4 : F 4 = 2+9*j := congrArg (fun xs : List Nat => xs.getD 4 0) frontF\n  have frontFour : wordPrefix F 4 = [14,2+9*a,8+9*b,1+9*h] := by\n    change [F 0,F 1,F 2,F 3] = _\n    rw [f0,f1,f2,f3]\n  have older := actual_common_older_history\n    t LF a b h f fitF aBit bBit hBit canF frontFour\n  have retained := older\n  rcases older with\n    ⟨_fitF,_a,_b,_h,_canF,_frontF,_age,cutBH,\n      g,p,q,LG,LP,LQ,A,B,C,canG,canP,canQ,widthG,widthP,widthQ,fitQ,\n      adG,adP,adQ,edgeGF,edgePG,edgeQP,zeroG,zeroP,oneQ,\n      frontG,frontP,frontQ,aCarry,bCarry,cCarry,aLe,abLe,abcZero,\n      lowOneG,lowTwoG,lowThreeG,lowFourG,\n      farOneG,farTwoG,farThreeG,farFourG,\n      lowOneP,lowTwoP,lowThreeP,lowFourP,\n      farOneP,farTwoP,farThreeP,farFourP,\n      lowOneQ,lowTwoQ,lowThreeQ,lowFourQ,farOneQ,farTwoQ,farThreeQ,\n      portsF,portsG,portsP,portsQ,columns⟩\n  let G := columnSum g LG\n  let P := columnSum p LP\n  let Q := columnSum q LQ\n  have fitG : 7 ≤ LG := by simpa only [widthG] using fitF\n  have fitP : 7 ≤ LP := by simpa only [widthP] using fitF\n  rcases portsF with\n    ⟨_fLow4Bit,_fLow5Bit,_fLow6Bit,_fFar4Bit,fFar5Bit,fFar6Bit,\n      _fLow5,_fLow6,_fHigh5,fHigh6⟩\n  rcases portsG with\n    ⟨_gLow4Bit,_gLow5Bit,_gLow6Bit,_gFar4Bit,gFar5Bit,gFar6Bit,\n      gLow5,_gLow6,gHigh5,gHigh6⟩\n  rcases portsP with\n    ⟨_pLow4Bit,_pLow5Bit,_pLow6Bit,_pFar4Bit,pFar5Bit,pFar6Bit,\n      pLow5,_pLow6,pHigh5,pHigh6⟩\n  rcases portsQ with\n    ⟨_qLow4Bit,_qLow5Bit,_qLow6Bit,qFar4Bit,qFar5Bit,qFar6Bit,\n      qLow5,_qLow6,qHigh5,qHigh6⟩\n\n  have q3 : Q 3 = 5-3*a+3*b+(3-a)*h+9*C :=\n    congrArg (fun xs : List Nat => xs.getD 3 0) frontQ\n  have lowFourF : carry F 4 = h :=\n    family_low_four F a b h aBit bBit hBit f0 f1 f2 f3\n  have lowFiveF : carry F 5 = j :=\n    family_low_five F h j hBit jBit lowFourF f4\n  have modeF : carry F LF = 1 := fourteen_grows F LF adF f0\n  have nextOutput := next_sixth F LF j adF fitF modeF f4 lowFiveF\n  have farG : carry G (LG-4) = (if h = 0 then 1-a else a) := by\n    rw [farFourG]\n    rcases bit_cases h hBit with rfl | rfl <;> simp\n  have fifth := columns 4 (Or.inl rfl)\n  have sixth := columns 5 (Or.inr rfl)\n  have highG :\n      (if h = 0 then 1-a else a) = (G 4+carry G (LG-5))/10 := by\n    simpa only [farG] using gHigh5\n  have emitF :\n      2+9*j = (G 4+b)%10 + (G 4+carry G (LG-5))%10 := by\n    simpa only [Nat.reduceAdd,f4,lowFourG] using fifth.1\n  have highP : 1-h+a*h = (P 4+carry P (LP-5))/10 := by\n    simpa only [farFourP] using pHigh5\n  have emitG : G 4 = (P 4+1)%10 + (P 4+carry P (LP-5))%10 := by\n    simpa only [Nat.reduceAdd,lowFourP] using fifth.2.1\n  have emitP :\n      P 4 = (Q 4+C)%10 +\n        (5-3*a+3*b+(3-a)*h+9*C+carry Q (LQ-4))%10 := by\n    simpa only [Nat.reduceAdd,Nat.reduceSub,lowFourQ,q3] using fifth.2.2\n  have lowFiveG : carry G 5 = (G 4+b)/10 := by\n    simpa only [lowFourG] using gLow5\n  have lowFiveP : carry P 5 = (P 4+1)/10 := by\n    simpa only [lowFourP] using pLow5\n  have lowFiveQ : carry Q 5 = (Q 4+C)/10 := by\n    simpa only [lowFourQ] using qLow5\n  have emitSixG :\n      G 5 = (P 5+(P 4+1)/10)%10 + (P 5+carry P (LP-6))%10 := by\n    simpa only [Nat.reduceAdd,lowFiveP] using sixth.2.1\n  have emitSixF :\n      F 5 = (G 5+(G 4+b)/10)%10 + (G 5+carry G (LG-6))%10 := by\n    simpa only [Nat.reduceAdd,lowFiveG] using sixth.1\n  have emitSixP :\n      P 5 = (Q 5+(Q 4+C)/10)%10 + (Q 4+carry Q (LQ-5))%10 := by\n    simpa only [Nat.reduceAdd,Nat.reduceSub,lowFiveQ] using sixth.2.2\n  have boundNext : nextColumns F LF 5 ≤ 18 := by\n    rcases selected with eleven | twelve\n    · rw [eleven]\n      decide\n    · rw [twelve]\n      decide\n\n  have cells : OlderCells a b h j C (Q 4) (Q 5) (P 4) (P 5)\n      (G 4) (G 5) (F 5) (nextColumns F LF 5)\n      (carry Q (LQ-4)) (carry Q (LQ-5)) (carry Q (LQ-6))\n      (carry P (LP-5)) (carry P (LP-6))\n      (carry G (LG-5)) (carry G (LG-6))\n      (carry F (LF-5)) (carry F (LF-6)) := by\n    exact ⟨aBit,bBit,hBit,jBit,cCarry,\n      qFar4Bit,qFar5Bit,qFar6Bit,pFar5Bit,pFar6Bit,\n      gFar5Bit,gFar6Bit,fFar5Bit,fFar6Bit,\n      adQ.2.2.1 4 (Nat.lt_of_lt_of_le (by decide) fitQ),\n      adQ.2.2.1 5 (Nat.lt_of_lt_of_le (by decide) fitQ),\n      adP.2.2.1 4 (Nat.lt_of_lt_of_le (by decide) fitP),\n      adP.2.2.1 5 (Nat.lt_of_lt_of_le (by decide) fitP),\n      adG.2.2.1 4 (Nat.lt_of_lt_of_le (by decide) fitG),\n      adG.2.2.1 5 (Nat.lt_of_lt_of_le (by decide) fitG),\n      adF.2.2.1 5 (Nat.lt_of_lt_of_le (by decide) fitF),boundNext,\n      cutBH,abcZero,highG,emitF,highP,emitG,qHigh5,emitP,\n      pHigh6,emitSixG,gHigh6,emitSixF,fHigh6,nextOutput,qHigh6,emitSixP,\n      selected⟩\n  refine ⟨retained,jBit,frontF,selected,?_⟩\n  exact older_cells_bit_cut a b h j C (Q 4) (Q 5) (P 4) (P 5)\n    (G 4) (G 5) (F 5) (nextColumns F LF 5)\n    (carry Q (LQ-4)) (carry Q (LQ-5)) (carry Q (LQ-6))\n    (carry P (LP-5)) (carry P (LP-6))\n    (carry G (LG-5)) (carry G (LG-6))\n    (carry F (LF-5)) (carry F (LF-6)) cells\n\nend Direct196Nongrowth.COneNineEightOlderActual\n",
+  "old_audit": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c388-COneNineEightOlderActual-full15-predicate7-R1.lean.txt",
+    "blob": "e820d8629092257d6f837c14d833c7f7cca90b4a",
+    "bytes": 808,
+    "sha256": "9af6cf89f7af8fad5503d4765112bb38668ea1367890ab8e69ecc34a0238da4e"
+  },
+  "new_audit": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c395-COneNineEightOlderActual-full15-unused-binders-R1.lean.txt",
+    "blob": "eac46623149162cd4bef2926d3f3b5c08a8b1e96",
+    "bytes": 816,
+    "sha256": "cb4e46011d9c7978c0799636089ccbd4499d844e4ff5b31fa7d5f78d1a2c7684"
+  },
+  "old_raw": "import P196.Direct196Nongrowth.COneNineEightOlderActual\nset_option autoImplicit false\nopen Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection\nopen Direct196Nongrowth.COneNineEightOlderActual\n\n#check (EightOlderRestrictedData : Nat → Nat → Nat → Nat → Nat → Nat → (Nat → Nat) → Prop)\n#check (actual_common_eight_older_bits : ∀\n    (t LF a b h j : Nat) (f : Nat → Nat) (fitF : 7 ≤ LF)\n    (aBit : a ≤ 1) (bBit : b ≤ 1) (hBit : h ≤ 1) (jBit : j ≤ 1)\n    (canF : Canonical (orbit 196 t) f LF)\n    (frontF : wordPrefix (columnSum f LF) 5 =\n      [14,2+9*a,8+9*b,1+9*h,2+9*j])\n    (selected : nextColumns (columnSum f LF) LF 5 = 11 ∨\n      nextColumns (columnSum f LF) LF 5 = 12),\n    EightOlderRestrictedData t LF a b h j f)\n\n#print axioms actual_common_eight_older_bits\n",
+  "new_raw": "import P196.Direct196Nongrowth.COneNineEightOlderActual\nset_option autoImplicit false\nopen Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection\nopen Direct196Nongrowth.COneNineEightOlderActual\n\n#check (EightOlderRestrictedData : Nat → Nat → Nat → Nat → Nat → Nat → (Nat → Nat) → Prop)\n#check (actual_common_eight_older_bits : ∀\n    (t LF a b h j : Nat) (f : Nat → Nat) (_fitF : 7 ≤ LF)\n    (_aBit : a ≤ 1) (_bBit : b ≤ 1) (_hBit : h ≤ 1) (_jBit : j ≤ 1)\n    (_canF : Canonical (orbit 196 t) f LF)\n    (_frontF : wordPrefix (columnSum f LF) 5 =\n      [14,2+9*a,8+9*b,1+9*h,2+9*j])\n    (_selected : nextColumns (columnSum f LF) LF 5 = 11 ∨\n      nextColumns (columnSum f LF) LF 5 = 12),\n    EightOlderRestrictedData t LF a b h j f)\n\n#print axioms actual_common_eight_older_bits\n",
+  "edits": [
+    {
+      "label": "fitF",
+      "offset": 377,
+      "before": "(fitF :",
+      "after": "(_fitF :"
+    },
+    {
+      "label": "aBit",
+      "offset": 398,
+      "before": "(aBit :",
+      "after": "(_aBit :"
+    },
+    {
+      "label": "bBit",
+      "offset": 414,
+      "before": "(bBit :",
+      "after": "(_bBit :"
+    },
+    {
+      "label": "hBit",
+      "offset": 430,
+      "before": "(hBit :",
+      "after": "(_hBit :"
+    },
+    {
+      "label": "jBit",
+      "offset": 446,
+      "before": "(jBit :",
+      "after": "(_jBit :"
+    },
+    {
+      "label": "canF",
+      "offset": 466,
+      "before": "(canF :",
+      "after": "(_canF :"
+    },
+    {
+      "label": "frontF",
+      "offset": 509,
+      "before": "(frontF :",
+      "after": "(_frontF :"
+    },
+    {
+      "label": "selected",
+      "offset": 592,
+      "before": "(selected :",
+      "after": "(_selected :"
+    }
+  ],
+  "full_explicit_inputs": 15,
+  "changes": "Only unused proof-binder names in expected forall type. All binder types/order/conclusion, source, imports/options and axiom query retained.",
+  "basis": "Actual C395 EarlierSixth audit failed on exactly this unused named-proof-binder pattern. These two dependent targets were explicitly uninvoked; no claim their original audits ran.",
+  "original_C395_run": 52736457300,
+  "source_invocations": 0,
+  "linter_flags_changed": false,
+  "new_native_invocations": 0,
+  "p196": "UNRESOLVED"
+}

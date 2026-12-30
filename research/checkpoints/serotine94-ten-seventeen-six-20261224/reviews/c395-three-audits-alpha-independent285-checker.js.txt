@@ -1,0 +1,46 @@
+(function(U,I){
+"use strict";
+const checks=[];function ck(id,ok){checks.push({id,pass:!!ok});if(!ok)throw Error(id);}function eq(id,a,b){ck(id,U.eq(a,b));}
+for(const[k,b]of Object.entries(I)){eq(k+".git",U.git(b.raw),b.pin.blob);eq(k+".bytes",U.bytes(b.raw),b.pin.bytes);eq(k+".sha256",U.sha256(b.raw),b.pin.sha256);}
+function auth(id,p,raw){eq(id+".git",U.git(raw),p.blob);eq(id+".bytes",U.bytes(raw),p.bytes);eq(id+".sha256",U.sha256(raw),p.sha256);}
+function groups(text){let s=text.trim(),out=[];while(s[0]==="("){let d=0,end=-1;for(let i=0;i<s.length;i++){if(s[i]==="(")d++;if(s[i]===")")d--;if(d===0){end=i;break;}}if(end<0)throw Error("group");const inner=s.slice(1,end),c=inner.indexOf(":");if(c<0)throw Error("colon");const names=inner.slice(0,c).trim().split(/\s+/),type=inner.slice(c+1).replace(/\s+/g," ").trim();for(const n of names)out.push({name:n,type});s=s.slice(end+1).trim();}if(s[0]!==":"&&s[0]!==",")throw Error("separator");return{binders:out,conclusion:s.slice(1).replace(/\s+/g," ").trim()};}
+function sourceType(raw,name){const i=raw.indexOf("theorem "+name);if(i<0)throw Error(name);return groups(raw.slice(i+8+name.length,raw.indexOf(":= by",i)));}
+function auditType(raw,name){const i=raw.indexOf(name),v=raw.indexOf("∀",i),p=raw.indexOf("#print axioms",v);let tail=raw.slice(v+1,p).trim();tail=tail.slice(0,tail.lastIndexOf(")"));return groups(tail);}
+const targets=[
+{key:"earlier",name:"earlier_sixth_eleven_or_twelve",count:32,names:["jBit","fBit","eBit","zhBit","zBit","wBit","vBit","uBit","outE","highE","outZ","highZ","outW","highW","outV","highV","outU","highU"],measured:true},
+{key:"actual",name:"actual_common_eight_older_bits",count:15,names:["fitF","aBit","bBit","hBit","jBit","canF","frontF","selected"],measured:false},
+{key:"common",name:"actual_eight_common_return_cases",count:8,names:["data"],measured:false}
+];
+const reviewed=[];
+for(const t of targets){
+const j=JSON.parse(I[t.key+"Inverse"].raw),old=j.original_audit_raw??j.old_raw,now=j.selected_audit_raw??j.new_raw,source=j.full_source_raw??j.source_raw,oldPin=j.original_audit??j.old_audit,newPin=j.selected_audit??j.new_audit;
+auth(t.key+".old_audit",oldPin,old);auth(t.key+".new_audit",newPin,now);auth(t.key+".source",j.source,source);
+eq(t.key+".separate_selected_blob",now,I[t.key+"Audit"].raw);
+let fresh=old;
+for(const n of t.names){
+ const before="("+n+" :",after="(_"+n+" :";
+ eq(t.key+"."+n+".unique_before",fresh.split(before).length,2);
+ eq(t.key+"."+n+".single_identifier_occurrence",(old.match(new RegExp("\\b"+n+"\\b","g"))||[]).length,1);
+ eq(t.key+"."+n+".no_existing_underscored_identifier",(old.match(new RegExp("\\b_"+n+"\\b","g"))||[]).length,0);
+ fresh=fresh.replace(before,after);
+}
+eq(t.key+".independent_forward",fresh,now);
+let inverse=now;for(const n of [...t.names].reverse()){const before="("+n+" :",after="(_"+n+" :";eq(t.key+"."+n+".unique_after",inverse.split(after).length,2);inverse=inverse.replace(after,before);}
+eq(t.key+".independent_whole_inverse",inverse,old);
+let declared=old;for(const e of j.edits){eq(t.key+".declared_offset."+e.offset,declared.indexOf(e.before),e.offset);eq(t.key+".declared_alpha."+e.offset,e.after,"(_"+e.before.slice(1));declared=declared.replace(e.before,e.after);}
+eq(t.key+".declared_forward",declared,now);eq(t.key+".declared_edit_count",j.edits.length,t.names.length);
+const st=sourceType(source,t.name),ot=auditType(old,t.name),nt=auditType(now,t.name);
+eq(t.key+".source_binder_count",st.binders.length,t.count);eq(t.key+".old_binder_count",ot.binders.length,t.count);eq(t.key+".new_binder_count",nt.binders.length,t.count);
+eq(t.key+".source_to_old_types",st.binders.map(x=>x.type),ot.binders.map(x=>x.type));eq(t.key+".old_to_new_types",ot.binders.map(x=>x.type),nt.binders.map(x=>x.type));
+eq(t.key+".source_to_old_conclusion",st.conclusion,ot.conclusion);eq(t.key+".old_to_new_conclusion",ot.conclusion,nt.conclusion);
+eq(t.key+".name_alpha_only",nt.binders.map(x=>x.name.startsWith("_")?x.name.slice(1):x.name),ot.binders.map(x=>x.name));
+eq(t.key+".imports",old.match(/^import .+$/gm),now.match(/^import .+$/gm));eq(t.key+".options",old.match(/^set_option .+$/gm),now.match(/^set_option .+$/gm));eq(t.key+".axiom_queries",old.match(/^#print axioms .+$/gm),now.match(/^#print axioms .+$/gm));
+ck(t.key+".no_linter_suppression",!now.includes("linter.unusedVariables"));ck(t.key+".no_bypass",!/\b(?:sorry|admit|native_decide|axiom)\b/.test(now));
+if(t.measured){auth("actual_original_log",j.actual_original_log,j.actual_original_log_raw);const warningNames=[...j.actual_original_log_raw.matchAll(/error: unused variable \x60([^\x60]+)\x60/g)].map(x=>x[1]);eq("actual_warning_names_exact",warningNames,t.names);eq("actual_warning_count",warningNames.length,18);eq("actual_compile_status",j.original_native_stages.compile,"PASS");eq("actual_replay_status",j.original_native_stages.same_object_replay,"PASS");eq("not_previously_accepted",j.original_native_stages.complete_acceptance,false);ck("continuation_has_object_identity",j.continuation.includes("before/after object identity"));}else{eq(t.key+".original_invocations",j.source_invocations,0);eq(t.key+".new_invocations",j.new_native_invocations,0);eq(t.key+".no_linter_flag_change",j.linter_flags_changed,false);}
+reviewed.push({key:t.key,source:j.source,old_audit:oldPin,selected_audit:newPin,full_inputs:t.count,changed_unused_proof_labels:t.names,source_type:st,selected_expected_type:nt,measured_original_failure:t.measured,scope:t.measured?"Actual18-warning repair; audit-only continuation remains pending.":"Uninvoked target; preventive alpha-only correction."});
+}
+const eh=JSON.parse(I.earlierH.raw),uh=JSON.parse(I.unenteredH.raw);
+eq("earlier_handoff_audit",eh.artifacts.audit,reviewed[0].selected_audit);
+for(let i=0;i<2;i++)eq("unentered_handoff_audit"+i,uh.targets[i].audit,reviewed[i+1].selected_audit);
+return U.canonical({schema:"R94_C395_THREE_AUDITS_ALPHA_INDEPENDENT_DATA_V1",reviewer:"boundary_physical",subject_author:"root94",status:"GENUINE_AUDIT_DELTA_PASS_NATIVE_NOT_RUN",input_pins:Object.fromEntries(Object.entries(I).map(([k,v])=>[k,v.pin])),check_count:checks.length,checks,all_checks_pass:true,findings:[],subject_corrections:[],reviewed,semantic_assessments:[{id:"unused_labels",result:"All27 changed labels occur only in their own binder, so dependent types and conclusions do not change."},{id:"expected_types",result:"The full32/full15/full8 expected argument types, order and conclusions match the exact owning source headers."},{id:"native_boundary",result:"Only EarlierSixth has a measured18-warning audit failure. The other two targets remain explicitly uninvoked."},{id:"continuation",result:"EarlierSixth still requires the new full audit plus exact before/after object identity and explicit cross-run completion; no compile/replay rerun or new acceptance is claimed."}],prior_role_disclosure:"BP previously reviewed some upstream source/API bodies and authored other shared Return modules. This review is independent of Root's current audit edits and inspects only the new alpha deltas/source-header joins; it does not repeat those source proofs or prior programs.",reviewer_tool_correction:"A pre-dispatch JavaScript template delimiter error was corrected before execution; no subject artifact changed.",limitations:{native:false,actual_audit_executed:false,source_proof_replayed:false,original_endpoints:false,opaque_payloads:false,ref_mutations:false}});
+})

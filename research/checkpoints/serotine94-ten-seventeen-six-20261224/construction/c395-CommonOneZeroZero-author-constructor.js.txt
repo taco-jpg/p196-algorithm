@@ -1,0 +1,80 @@
+(function(I,U){
+const checks=[];function ck(name,pass,detail){checks.push({name,pass:!!pass,...(detail===undefined?{}:{detail})});if(!pass)throw Error(name);}
+const pins=Object.fromEntries(Object.entries(I).map(([k,b])=>[k,b.pin]));
+for(const[k,b]of Object.entries(I)){ck(k+":git",U.git(b.raw)===b.pin.blob);ck(k+":bytes",U.bytes(b.raw)===b.pin.bytes);ck(k+":sha256",U.sha256(b.raw)===b.pin.sha256);}
+const P=JSON.parse(I.base111.raw),CI=JSON.parse(I.cap_index.raw),CB=JSON.parse(I.cap_binding.raw),NG=JSON.parse(I.ngreturn_gate.raw),OG=JSON.parse(I.oneng_gate.raw),O=JSON.parse(I.onezero_gate.raw),OI=JSON.parse(I.onezero_inputs.raw),OI2=JSON.parse(I.onezero_index.raw);
+const plan=JSON.parse(OI.raw_inputs.strictPlan);
+ck("onezero_selected",I.onezero.pin.blob==="be1f22aebf4495df2ef15fd53a7db43fbfcd380b");
+ck("onezero_original_gate",O.status==="PASSED"&&O.module==="P196.Actual196TwoFourteenOuterOneZeroCorrelation");
+ck("onezero_exact_source",O.source.blob===I.onezero.pin.blob&&O.source.bytes===I.onezero.pin.bytes&&O.source.sha256===I.onezero.pin.sha256);
+ck("onezero_input_owner",OI.raw_inputs.currentSource===I.onezero.raw&&OI.raw_inputs.finalGate===I.onezero_gate.raw);
+ck("strict_original_success",O.reused_strict.status==="passed"&&O.reused_strict.exit_code===0&&!O.reused_strict.wall_timeout);
+ck("same_object_original",O.same_object_unchanged&&O.input_objects_unchanged);
+ck("historical_three_gates",O.stages.length===2&&O.stages.every(x=>x.status==="passed"&&x.exit_code===0));
+ck("historical1210wall",O.limits.wall_seconds===1210&&O.limits.cpu_seconds===1200);
+ck("old_parent_count",Object.keys(plan.input_objects).length===123);
+const extra=CI.all_current_sources_and_objects.map(x=>({module:x.module,source:x.source,object:x.object,original_record:x,record_owner:I.cap_index.pin}));
+for(const[k,g]of [["complete_growing_gate",CB.complete_growing_gate],["complete_parent_gate",CB.complete_parent_gate]])extra.push({module:g.module,source:g.source_pin||g.source,object:g.object_pin||g.object,original_record:g,record_owner:I.cap_binding.pin,record_key:k});
+extra.push({module:NG.module,source:NG.source_pin,object:NG.object_pin,original_record:NG,record_owner:I.ngreturn_gate.pin});
+const on=OG.targets.find(x=>x.module==="P196.Actual196FourteenSourceEighteenOneNongrowing");ck("OneNG_original_success",on.status==="PASSED");
+extra.push({module:on.module,source:on.source_pin,object:on.object_pin,original_record:on,record_owner:I.oneng_gate.pin,record_key:"targets/4"});
+function imports(raw){return raw.split("\n").filter(x=>x.startsWith("import ")).flatMap(x=>x.slice(7).trim().split(/\s+/));}
+for(const[j,r]of extra.entries()){const b=I["extra_source_"+j];ck("extra_source_identity:"+r.module,b.pin.blob===r.source.blob&&b.pin.bytes===r.source.bytes&&b.pin.sha256===r.source.sha256);r.imports=imports(b.raw);r.complete_source_raw=b.raw;ck("extra_original_status:"+r.module,r.original_record.status==="PASSED"||r.original_record.status==="PASS_STRICT_SAME_OBJECT_REPLAY_IMPORTED_AUDIT");}
+extra.push({module:O.module,source:O.source,object:O.object,imports:imports(I.onezero.raw),complete_source_raw:I.onezero.raw,original_record:O,record_owner:I.onezero_gate.pin});
+ck("extra_count15",extra.length===15);
+const excluded="P196.Direct196Nongrowth.COneNineEightOlderBitCut",base=P.accepted_members.filter(x=>x.module!==excluded);
+ck("base110",P.accepted_members.length===111&&base.length===110);
+const graph=new Map;
+for(const r of base)graph.set(r.module,{module:r.module,source:r.source,object:r.object,imports:P.imports[r.module],original_record:r,origin:"ORIGINAL111_LITERAL_RECORD_SUBSET"});
+for(const r of extra){ck("extra_unique:"+r.module,!graph.has(r.module));graph.set(r.module,{...r,origin:"HISTORICAL_CP151_CP152_ORIGINAL_RECORD"});}
+const common="P196.Direct196Nongrowth.COneNineCommonOlderHistory",target="P196.Direct196Nongrowth.COneNineCommonOneZeroZero";
+for(const[m,s,a]of [[common,I.common,I.common_audit],[target,I.source,I.audit]])graph.set(m,{module:m,source:s.pin,audit:a.pin,complete_source_raw:s.raw,complete_audit_raw:a.raw,imports:imports(s.raw),origin:"PENDING_SOURCE",status:"SOURCE_ONLY_NOT_RUN"});
+const seen=new Set,active=new Set,order=[],external=new Set;
+function visit(m){if(m==="Std"||m==="Lean"){external.add(m);return}if(seen.has(m))return;if(active.has(m))throw Error("cycle "+m);const r=graph.get(m);ck("graph_resolves:"+m,!!r);active.add(m);for(const d of r.imports)visit(d);active.delete(m);seen.add(m);order.push(m);}
+visit(target);ck("all127_reachable",order.length===127&&graph.size===127);
+const nodes=order.map(m=>graph.get(m)),edges=nodes.flatMap(x=>x.imports.filter(y=>graph.has(y)).map(y=>[x.module,y]));
+ck("project_edges199",edges.length===199);ck("original125",nodes.filter(x=>x.origin!=="PENDING_SOURCE").length===125);ck("pending2",nodes.filter(x=>x.origin==="PENDING_SOURCE").length===2);
+const oldObjects=Object.entries(plan.input_objects).map(([p,o])=>({module:"P196."+p.split("/P196/")[1].replaceAll("/",".").replace(/\.olean$/,""),object:o}));
+let overlap=0;for(const old of oldObjects){const r=graph.get(old.module);ck("old_object_join:"+old.module,!!r&&r.object.blob===old.object.blob&&r.object.bytes===old.object.bytes&&r.object.sha256===old.object.sha256);if(base.some(x=>x.module===old.module))overlap++;}
+ck("109_old_current_overlap",overlap===109);
+const context={schema:"R94_C395_COMMON100_COMPLETE127_METADATA_CONTEXT_V1",author:"boundary_physical",status:"METADATA_SOURCE_ONLY_NO_NEW_NATIVE",root:target,nodes,topological_order:order,project_edges:edges,external_imports:[...external],counts:{nodes:127,project_edges:199,originals:125,pending:2,old_current_object_overlap:109},preserved_parent_views:{base111:{pin:I.base111.pin,raw:I.base111.raw},onezero_strict_plan:{pin:OI2.complete_input_descriptors.strictPlan,raw:OI.raw_inputs.strictPlan},onezero_author:{pin:I.onezero_author.pin,raw:I.onezero_author.raw}},excluded_from_selected_closure:{module:excluded,reason:"The exact BitCut record remains in the untouched base111 snapshot but is not a dependency of either selected source."},original_authority_boundary:"All historical records remain literal. CP151/152 three-stage 1210-second qualifications and historical peer/adoption labels are not upgraded. No current unified archive materializer is claimed.",source_authority:{common_peer:I.common_peer.pin,new_source_peer:"PENDING"},execution:{new_native:false,accepted_proofs_reexecuted:false,original_job_endpoints:false,object_payload_acquisition:false,object_decode:false,ref_mutations:false}};
+
+const src=I.source.raw,audit=I.audit.raw,parent=I.common.raw,owner=I.onezero.raw;
+function privateDecl(raw,name){const a=raw.indexOf("private theorem "+name);if(a<0)throw Error(name);const m=/\n(?:private theorem|def |theorem )/.exec(raw.slice(a+1));return raw.slice(a,m?a+1+m.index:raw.length).trim()+"\n";}
+const helperNames=["bit_cases","reflected_cell","ng_balance","growing_head","ng_head_inverse","le_of_seven","lt_of_six","previous_width_six","bit_one_of_nonzero"];
+const helperCopies=helperNames.map(name=>{const old=privateDecl(parent,name),current=privateDecl(src,name);ck("literal_helper:"+name,old===current);return{name,original:old,selected:current,original_owner:I.common.pin};});
+const bodyStart=parent.indexOf("    Canonical (orbit 196 (t-1)) g LG ∧",parent.indexOf("def CommonOlderData")),bodyEnd=parent.indexOf("\n\nprivate theorem ng_head_inverse",bodyStart),body=parent.slice(bodyStart,bodyEnd);
+ck("whole_same_g_p_q_body",bodyStart>0&&bodyEnd>bodyStart&&src.includes("    (\n"+body+"\n    ) ∧"));
+ck("whole_Common_retained",src.includes("  CommonOlderData t LF a b h f ∧"));
+ck("source_imports",U.eq(imports(src),[common,O.module]));
+ck("one_predecessor_choice",(src.match(/previous_columns/g)||[]).length===1);
+ck("no_admit_axiom_caps",!/(?:\bsorry\b|\badmit\b|^axiom |native_decide|maxHeartbeats|maxRecDepth)/m.test(src));
+ck("no_unknown_by_contra",!src.includes("by_contra"));
+const called=[
+["actual_six_nine_three_high_impossible","theorem actual_six_nine_three_high_impossible\n    (t L v : Nat) (d : Nat → Nat)\n    (hL : 5 ≤ L) (hv : 11 ≤ v)\n    (hd : Canonical (orbit 196 t) d L)\n    (hp : wordPrefix (columnSum d L) 4 = [6,9,3,v]) : False"],
+["actual_six_nine_eight_small_impossible","theorem actual_six_nine_eight_small_impossible\n    (t L v : Nat) (d : Nat → Nat)\n    (hL : 5 ≤ L) (hv : v ≤ 3)\n    (hd : Canonical (orbit 196 t) d L)\n    (hp : wordPrefix (columnSum d L) 4 = [6,9,8,v]) : False"]];
+for(const[n,h]of called){ck("supplier_header:"+n,owner.includes(h+" := by"));ck("supplier_audited:"+n,O.endpoints.includes("Actual196TwoFourteenOuterOneZero."+n));ck("same_actual_supplier:"+n,src.includes("Actual196TwoFourteenOuterOneZero."+n));}
+const header1="theorem actual_twelve_eighteen_residual_incoming\n    (t L B C : Nat) (d : Nat → Nat) (fit : 7 ≤ L)\n    (bBit : B ≤ 1) (cBit : C ≤ 1)\n    (canD : Canonical (orbit 196 t) d L)\n    (frontD : wordPrefix (columnSum d L) 4 = [12,18,7+9*B,2+9*C]) :\n    TwelveEighteenResidualIncomingData t L B C d";
+const header2="theorem supplied_common_one_zero_zero\n    (t LF a b h : Nat) (f : Nat → Nat)\n    (data : CommonOlderData t LF a b h f) :\n    CommonOneZeroZeroData t LF a b h f";
+ck("full10_header",src.includes(header1+" := by"));ck("full7_header",src.includes(header2+" := by"));
+ck("two_endpoints",U.eq([...src.matchAll(/^theorem (\w+)/gm)].map(x=>x[1]),["actual_twelve_eighteen_residual_incoming","supplied_common_one_zero_zero"]));
+ck("four_audit_examples",(audit.match(/^example /gm)||[]).length===4);
+ck("full10_ordered_application",audit.includes("actual_twelve_eighteen_residual_incoming t L B C d fit bBit cBit canD frontD"));
+ck("full7_ordered_application",audit.includes("supplied_common_one_zero_zero t LF a b h f data"));
+for(const n of ["actual_twelve_eighteen_residual_incoming","supplied_common_one_zero_zero"])ck("axiom_query:"+n,audit.includes("#print axioms Direct196Nongrowth.COneNineCommonOneZeroZero."+n));
+ck("same_existing_tuple",src.includes("obtain ⟨g,p,q,LG,LP,LQ,A,B,C,stored⟩ := data.2.2.2.2.2.2.2.2")&&src.includes("refine ⟨data,g,p,q,LG,LP,LQ,A,B,C,complete,?_⟩"));
+ck("guard100",src.includes("(a = 1 → b = 0 → h = 0 →\n      9 ≤ LF ∧ TwelveEighteenResidualIncomingData (t-3) LQ B C q)"));
+ck("same_stored_canQ",src.includes("(t-3) LQ B C q fitQ bBit cBit canQ selected"));
+ck("independent_far4",src.includes("farFour.trans oneC"));
+ck("positive_age_before_choice",src.indexOf("have age := actual_width_four_positive")<src.indexOf("previous_columns"));
+ck("width_center_parity",src.includes("ad.2.2.2.2 3 fitThree center")&&src.includes("(by decide : ¬ 5 % 2 = 0)"));
+const mainStart=src.indexOf(header1),mainEnd=src.indexOf("def CommonOneZeroZeroData",mainStart),wrapStart=src.indexOf(header2);
+ck("no_main_context_omega",!src.slice(mainStart,mainEnd).includes("omega")&&!src.slice(wrapStart).includes("omega"));
+const nestedPlan=OI2.complete_input_descriptors.strictPlan;
+ck("original_plan_identity",U.git(OI.raw_inputs.strictPlan)===nestedPlan.blob&&U.bytes(OI.raw_inputs.strictPlan)===nestedPlan.bytes&&U.sha256(OI.raw_inputs.strictPlan)===nestedPlan.sha256);
+for(const line of body.split("\n").filter(x=>x.trim()))ck("retained_row_"+checks.length,src.includes(line));
+const api={schema:"R94_C395_COMMON100_COMPLETE_SOURCE_API_V1",author:"boundary_physical",status:"SOURCE_ONLY_NOT_RUN",input_pins:pins,complete_sources:{source:I.source,audit:I.audit,Common:I.common,CommonAudit:I.common_audit,CP152OneZero:I.onezero,Slice01:I.slice01,Previous:I.previous,Foundation:I.foundation},interfaces:[{name:"actual_twelve_eighteen_residual_incoming",inputs:10,header:header1,ordered_application:"actual_twelve_eighteen_residual_incoming t L B C d fit bBit cBit canD frontD"},{name:"supplied_common_one_zero_zero",inputs:7,header:header2,ordered_application:"supplied_common_one_zero_zero t LF a b h f data"}],predicate_inputs:{TwelveEighteenResidualIncomingData:5,CommonOneZeroZeroData:6},called_original_owners:called.map(([name,header])=>({name:"Actual196TwoFourteenOuterOneZero."+name,source:I.onezero.pin,full_inputs:8,header,original_gate:I.onezero_gate.pin})),literal_private_copies:helperCopies,complete_stored_Common_body:body,source_status:{Common:"SOURCE_ONLY_NOT_RUN_R1",new_source:"SOURCE_ONLY_NOT_RUN",CP152:"EXACT_ORIGINAL_THREE_STAGE_PASS_HISTORICAL_PEER_AND_ADOPTION_LABELS_RETAINED"},mathematical_scope:"SAME residual100 q forces B=C=1, q front12,18,16,11, LQ>=8 and LF>=9; one older canonical nongrowing69985 has low1/2/3/4=0 and far1/2/3=0,far4=1. No existence or entire-family contradiction is asserted."};
+const conservation={schema:"R94_C395_COMMON100_COMPLETE_PARENT_CONSERVATION_V1",author:"boundary_physical",source:I.source.pin,audit:I.audit.pin,parent_source:I.common.pin,parent_complete_raw:I.common.raw,parent_audit:I.common_audit.pin,parent_audit_complete_raw:I.common_audit.raw,whole_old_stored_body:body,literal_private_helpers:helperCopies,original111_complete_raw:I.base111.raw,original111_pin:I.base111.pin,excluded_BitCut_record:P.accepted_members.find(x=>x.module===excluded),retained_base_module_order:base.map(x=>x.module),onezero_original_plan_raw:OI.raw_inputs.strictPlan,onezero_original_plan_pin:nestedPlan,old123_object_rows:oldObjects,all15_extra_original_records:extra,old_current_overlap:109,whole_parent_recovery:"Return the embedded parent_complete_raw, parent_audit_complete_raw, original111_complete_raw and onezero_original_plan_raw exactly; no semantic serialization is substituted.",native_and_prior_proof_reexecution:false};
+const report={schema:"R94_C395_COMMON100_AUTHOR_METADATA_REPORT_V1",author:"boundary_physical",status:"AUTHOR_ONLY_SOURCE_NATIVE_PENDING",check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),checks,input_pins:pins,counts:context.counts,public_inputs:[10,7],predicate_inputs:[5,6],historical_three_stage_scope_retained:true,original_peer_labels_retained:true,new_source_peer:"PENDING",new_native:"NOT_RUN",accepted_proofs_reexecuted:false,original_objects_decoded:false,branch_mutations:false};
+return{api,context,conservation,report};
+})

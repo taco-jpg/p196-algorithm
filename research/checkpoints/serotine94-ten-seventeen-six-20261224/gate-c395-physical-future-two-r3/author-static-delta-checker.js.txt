@@ -1,0 +1,63 @@
+function checkPhysicalR3Controls(input,U) {
+ const checks=[],ck=(name,pass)=>{checks.push({name,pass:!!pass});if(!pass)throw Error(name);};
+ const raw=p=>{const s=input.raw_by_blob[p.blob];ck("exact "+p.blob,typeof s==="string"&&U.git(s)===p.blob&&U.bytes(s)===p.bytes&&U.sha256(s)===p.sha256);return s;},J=p=>JSON.parse(raw(p)),p=input.pins;
+ const m=J(p.manifest),plan=J(p.plan),registry=J(p.registry),d=J(p.dispatch),delta=J(p.control_inverse),sourceInv=J(p.source_inverse),peer=J(p.source_peer),provider=J(p.provider),projection=J(p.scalar_projection),scalarReceipt=J(p.scalar_acceptance);
+ const runner=raw(p.runner),publisher=raw(p.publisher),workflow=raw(p.workflow),t=m.targets,cm=Object.fromEntries(delta.components.map(c=>[c.role,c])),oldPlan=JSON.parse(cm.plan.before_raw),oldManifest=JSON.parse(cm.manifest.before_raw),oldRegistry=JSON.parse(cm.registry.before_raw);
+ ck("exact2/3/57/94",U.eq(m.scope,{target_modules:2,theorem_endpoints:3,full_explicit_inputs:57,import_only_originals:94}));
+ ck("same registry",U.eq(registry.targets,t)&&U.eq(registry.scope,m.scope));
+ ck("same full public interfaces",t.length===2&&t.every((r,i)=>["module","name","audit","imports","endpoints","full_explicit_inputs","audit_queries"].every(k=>U.eq(r[k],oldRegistry.targets[i][k]))));
+ ck("only first source changed",t[0].source.blob==="665fa679f9b59d3c7adea0c630e2e07e84e88717"&&U.eq(t[1],oldRegistry.targets[1]));
+ ck("unchanged94 plan",["accepted_order","accepted_members","original_archives","compiler_checker","limits","counts"].every(k=>U.eq(plan[k],oldPlan[k])));
+ ck("complete94 provider literal",U.eq(plan.accepted_members,provider.module_members)&&U.eq(plan.accepted_order,provider.selected_original_order));
+ ck("same existing original archive",U.eq(plan.original_archives,provider.archives)&&U.eq(plan.original_archives,projection.archives)&&plan.original_archives.length===1);
+ ck("same accepted scalar full record",U.eq(plan.accepted_members.at(-1),projection.module_members[0])&&U.eq(plan.accepted_members.at(-1),provider.new_accepted_scalar.complete_original_member_record));
+ ck("scalar exact original source/object",plan.accepted_members.at(-1).source.blob==="7a873a2fb8400e7c596766c0cabbfbeba8627e6e"&&plan.accepted_members.at(-1).object.blob==="692eb8157a84455cc199cdfb49d3501e50643fa3");
+ ck("scalar original complete acceptance",scalarReceipt.status==="passed"&&scalarReceipt.same_object_preserved===true&&scalarReceipt.run_id==="52716591425"&&scalarReceipt.attempt==="1"&&scalarReceipt.source_commit==="23daa54297726e3c1361754f55851ee2df36bf37");
+ ck("source target pair disjoint originals",t.every(r=>!plan.accepted_order.includes(r.module)));
+ ck("CommonReturn6 excluded",plan.current_common_return6_excluded.length===6&&plan.current_common_return6_excluded.every(x=>!plan.accepted_order.includes(x)&&!t.some(r=>r.module===x)));
+ ck("no G1",!plan.accepted_order.concat(t.map(r=>r.module)).some(x=>x.includes("COneNongrowing")));
+ ck("plan target bindings",plan.targets.every((r,i)=>["module","source","audit","imports","endpoints"].every(k=>U.eq(r[k],t[i][k]))&&r.full_inputs===t[i].full_explicit_inputs));
+ ck("same96/161 closure reused",plan.counts.project_modules===96&&plan.counts.project_edges===161&&t.every((r,i)=>U.eq(r.imports,oldPlan.targets[i].imports)));
+ for(const r of t){const s=raw(r.source),a=raw(r.audit),im=[...s.matchAll(/^import[ \t]+([A-Za-z0-9_.]+(?:[ \t]+[A-Za-z0-9_.]+)*)[ \t]*$/gm)].flatMap(x=>x[1].split(/[ \t]+/));ck(r.name+" imports",U.eq(im,r.imports));ck(r.name+" full audit checks",[...a.matchAll(/^#check\b/gm)].length===r.audit_queries);
+  const qs=[...a.matchAll(/^#print axioms ([A-Za-z0-9_.]+)\s*$/gm)].map(x=>x[1]);ck(r.name+" ordered axiom query",qs.length===r.endpoints.length&&qs.every((q,i)=>[r.endpoints[i],r.endpoints[i].split(".").at(-1)].includes(q)));
+ }
+ ck("exact original dispatch",d.original_run===52729954536&&d.original_attempt===1&&d.original_source_commit==="2973a1a3b8125e2b3a4e2d229043279df51400f4"&&d.original_evidence_commit==="64dad8808bff4cf42491210ee318d67dc09251a6");
+ ck("exact new target order",U.eq(d.selected_order,t.map(r=>r.module))&&U.eq(d.scope,m.scope));
+ const scheduler=J(d.original_receipts["dependency-scheduler.json"]),index=J(d.original_receipts["FILE_INDEX.json"]),intake=J(d.original_receipts["selected-dependency-intake.json"]),post=J(d.original_receipts["import-postcheck.json"]),compile=J(d.original_receipts["compile-"+t[0].name+".json"]),log=raw(d.original_receipts["compile-"+t[0].name+".log"]),skip=J(d.original_receipts["skip-"+t[1].name+".json"]);
+ for(const r of [scheduler,index])ck("current original receipt identity",r.source_commit===d.original_source_commit&&r.run_id==="52729954536"&&r.attempt==="1");
+ ck("actual intake original94 literal",U.eq(intake.module_members,plan.accepted_members)&&U.eq(intake.selected_modules,plan.accepted_order));
+ ck("current94 postcheck",post.status==="passed"&&post.selected_original_count===94&&post.accepted_dependency_rebuilds===0&&post.accepted_dependency_replays===0);
+ ck("zero current acceptances",scheduler.accepted_modules.length===0&&scheduler.accepted_endpoint_count===0&&scheduler.accepted_full_explicit_inputs===0&&scheduler.global_integrity_confirmed===true);
+ ck("exact one failure one skip",U.eq(scheduler.failed_modules,[t[0].module])&&U.eq(scheduler.skipped_modules,[t[1].module]));
+ ck("consumed concrete R2 failure",compile.status==="failed"&&compile.returncode===1&&!compile.timeout&&compile.elapsed_seconds===1.7743091489999756&&compile.wall_seconds_limit===1200&&compile.log_bytes===1746&&compile.log_sha256===U.sha256(log));
+ ck("six original Lean diagnostics",[...log.matchAll(/: error:/g)].length===6);
+ ck("Sixth remains zero invocation",skip.module===t[1].module&&skip.status==="SKIPPED_PENDING_DEPENDENCY"&&skip.proof_stage_invocations===0&&skip.object_presence_used_for_eligibility===false);
+ ck("no failed/skip object",t.every(r=>!Object.hasOwn(index.files,"target-work/objects/"+r.module.replaceAll(".","/")+".olean")));
+ ck("no consumed source reentry",t.every(r=>!d.consumed_source_blobs.includes(r.source.blob))&&d.consumed_source_blobs.includes(oldRegistry.targets[0].source.blob));
+ ck("original94 identities reused unchanged",input.current_original_recovery.blob==="5d21b47212a49c52a58d182c24289dc4b7cb5019");
+ const repair=d.repairs[0];ck("one exact six-edit repair",d.repairs.length===1&&d.previously_unentered.length===1&&U.eq(repair.edits,sourceInv.edits)&&sourceInv.edits.length===6);
+ ck("whole source pre/post identities",U.git(sourceInv.original_source_raw)===repair.old_source.blob&&U.git(sourceInv.selected_source_raw)===t[0].source.blob&&sourceInv.selected_source_raw===raw(t[0].source));
+ ck("literal imported full audit",sourceInv.unchanged_audit_raw===raw(t[0].audit)&&U.eq(repair.audit,t[0].audit));
+ ck("Python/JS source offsets share code units",![...sourceInv.original_source_raw+sourceInv.selected_source_raw].some(c=>c.codePointAt(0)>65535));
+ let f=sourceInv.original_source_raw;for(const e of sourceInv.edits){ck("source forward "+e.name,f.slice(e.offset,e.offset+e.before.length)===e.before);f=f.slice(0,e.offset)+e.after+f.slice(e.offset+e.before.length);}ck("source whole forward",f===sourceInv.selected_source_raw);
+ let r=sourceInv.selected_source_raw;for(const e of [...sourceInv.edits].reverse()){ck("source inverse "+e.name,r.slice(e.offset,e.offset+e.after.length)===e.after);r=r.slice(0,e.offset)+e.before+r.slice(e.offset+e.after.length);}ck("source whole inverse",r===sourceInv.original_source_raw);
+ ck("genuine current peer bound",peer.status==="GENUINE_SOURCE_DELTA_PASS_NATIVE_NOT_RUN"&&U.eq(peer.reviewed_source,t[0].source)&&U.eq(peer.reviewed_audit,t[0].audit)&&U.eq(peer.whole_source_inverse,repair.inverse)&&peer.result.all_checks_pass&&peer.result.source_edits===6);
+ for(const c of delta.components){for(const k of["before","after"]){const s=c[k+"_raw"],v=c[k];ck(c.role+" "+k+" exact",U.git(s)===v.blob&&U.bytes(s)===v.bytes&&U.sha256(s)===v.sha256);}if(c.edits){let a=c.before_raw;for(const e of c.edits){ck(c.role+" forward "+e.label,a.slice(e.offset,e.offset+e.before.length)===e.before);a=a.slice(0,e.offset)+e.after+a.slice(e.offset+e.before.length);}ck(c.role+" whole forward",a===c.after_raw);let b=c.after_raw;for(const e of [...c.edits].reverse()){ck(c.role+" inverse "+e.label,b.slice(e.offset,e.offset+e.after.length)===e.after);b=b.slice(0,e.offset)+e.before+b.slice(e.offset+e.after.length);}ck(c.role+" whole inverse",b===c.before_raw);}}
+ ck("only2 runner2 publisher9 workflow edits",cm.runner.edits.length===2&&cm.publisher.edits.length===2&&cm.workflow.edits.length===9);
+ ck("all selected code exact",cm.runner.after_raw===runner&&cm.publisher.after_raw===publisher&&cm.workflow.after_raw===workflow);
+ for(const k of["function_reuse","limits","runtime","scope","base_commit","finite_branch"])ck("literal frozen "+k,U.eq(m[k],oldManifest[k]));
+ for(const [n,s]of Object.entries(input.frozen_function_texts)){const x=m.function_reuse.functions[n];ck("literal frozen leaf "+n,U.git(s)===x.blob&&U.bytes(s)===x.bytes&&U.sha256(s)===x.sha256);}
+ ck("new runtime dispatch branch",runner.includes('dispatch["original_run"]==52729954536')&&runner.includes('stage["returncode"]==1')&&runner.includes('len(repair["edits"])==6')&&runner.includes('prior["source"]==row["source"]'));
+ ck("same optional historical fields",runner.includes('assert set(a)==set(b)==set(c) and {"bytes","sha256"}<=set(a)')&&runner.includes('if key in p:assert p[key]==actual[key]'));
+ const wb=s=>s.slice(s.indexOf("      - name: Install the pinned official Lean 4.19 release\n"),s.indexOf("      - name: Compile replay and audit"));
+ ck("literal runtime workflow",wb(workflow)===input.frozen_runtime_workflow_block&&wb(cm.workflow.before_raw)===input.frozen_runtime_workflow_block);
+ ck("same finite branch and noncancel",workflow.includes("branches: [ci/serotine94-c382-future-sixth-native]")&&workflow.includes("cancel-in-progress: false")&&!workflow.includes("workflow_dispatch:"));
+ ck("new manifest bound",workflow.includes("P196_EXPECTED_MANIFEST_SHA256: "+p.manifest.sha256));
+ ck("actual AST remains CI",workflow.includes('ast.parse((packet/name).read_text(),filename=name)'));
+ ck("same185/300 limits",workflow.includes("timeout-minutes: 185")&&workflow.includes("timeout-minutes: 300")&&m.execution_budget.full_stage_worst_case_minutes===120);
+ ck("same all-outcome artifact",workflow.includes("uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02")&&workflow.includes("include-hidden-files: true"));
+ const files=new Map();for(const x of m.files){ck("unique active path "+x.path,!files.has(x.path));files.set(x.path,x);}
+ ck("41 active inputs",files.size===41);
+ for(const x of[p.runner,p.publisher,p.plan,p.registry,p.dispatch,p.provider,p.source_inverse,p.source_peer,p.scalar_projection,p.scalar_acceptance,...t.flatMap(r=>[r.source,r.audit]),...Object.values(d.original_receipts)])ck("active input "+x.path,files.has(x.path)&&U.eq(files.get(x.path),x));
+ return {schema:"P196_C395_PHYSICAL_R3_AUTHOR_DELTA_CONTROLS_REVIEW_V1",author:"native_execution",status:"STATIC_DELTA_PASS_NATIVE_NOT_RUN",checks,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),scope:m.scope,original94_records_literal:true,unchanged_minimal_closure:{nodes:96,edges:161},source_delta_edits:6,source_peer_reused:p.source_peer,accepted_proof_or_old_review_program_replays:0,new_native_processes:0,Python_AST_executed:false,archive_payloads_acquired:false,ref_mutations:0,qualification:"Control-author static delta review. Existing original94 custody and source peer results are reused; actual Python AST, source import parsing and all strict Lean gates remain CI.",p196:"UNRESOLVED"};
+}
