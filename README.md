@@ -1,9 +1,9 @@
-# Physical repository migration checkpoint 21
+# Physical reorganization checkpoint 22
 
-The canonical migration branch is `organization/physical-reorganization-validation` at `b283d2db20630113f53ca5f8ceff7d8212218480`. Its mathematical subject structure contains the accepted 1,755-file incremental intake. All original paths, opaque aliases and earlier versions are accounted for. This checkpoint is recoverable work, not final main acceptance.
+Work continues. This recoverable checkpoint is not final main publication or current native acceptance. P196 remains unresolved.
 
-`STATE.json` records the current ownership, immutable inputs and exact remaining verification. `CUSTODY.json` identifies the complete source and recovered original evidence. `MATERIALIZATION.json` records exact preservation against checkpoint20. Prior root metadata remains under `previous/checkpoint-20/`.
+The published validation snapshot b283d2db20630113f53ca5f8ceff7d8212218480 has 68,450 physical files, 7,492 active Lean modules, 685 registry groups and 13,362 endpoints. All 1,623 files from checkpoint21 remain preserved, with its five root documents copied under previous/checkpoint-21.
 
-The original failed integration archive was consumed exactly once and all394 original files are preserved in379 acknowledged gzip carrier records. The diagnostic rerun again failed at the integration phase; its new original ZIP remains unrequested at this checkpoint observation. Never reacquire an original LOG or ZIP whose receipt records consumption.
+STATE.json identifies exact completed work, remaining execution, ownership and consumed original endpoints. The complete current recovery preserves394 original members through381 acknowledged gzip carriers. The bounded ownership query found five omitted infrastructure owners; their exact preservation repair passed Root and independent SOURCE review. Eighteen current tests and actual integration remain to run. Existing canonical gates, original227 approvals and native requirements remain unchanged.
 
-The remaining execution is the actual fixed ledger repair, current incremental ledger installation, complete generation checks, fresh7492 Lean compiles and official same-object replays, fresh axiom/registry/reference/reproduction checks, independent final review, normal main publication and inspection of the published physical tree. P196 remains unresolved.
+The early FULL seal is read-only preparation. A genuine fresh native run and exact later-candidate congruence remain required. Do not reacquire consumed original ZIP or LOG endpoints. Continue to the user's full main-publication acceptance criteria.
