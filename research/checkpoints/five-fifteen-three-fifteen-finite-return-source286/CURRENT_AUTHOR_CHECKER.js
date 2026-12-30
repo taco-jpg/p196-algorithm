@@ -1,0 +1,52 @@
+function check286(H,R,source,audit,parent,parentAudit,types,copies,scalar,reference231){
+ const checks=[],add=(name,pass,detail)=>{checks.push({name,pass:!!pass,detail});if(!pass)throw Error(name);},eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+ const name="same_selected_five_fifteen_three_fifteen_finite_return",literal="literal_"+name;
+ const s=R.declaration(source,name),a=R.declaration(audit,literal),p=R.declaration(parent,"same_selected_five_fifteen_endpoint_exclusions"),pa=R.declaration(parentAudit,"literal_same_selected_five_fifteen_endpoint_exclusions");
+ add("source original22 caller groups exact",s.groups.length===22&&eq(s.groups,p.groups));
+ add("literal original22 caller groups exact",a.groups.length===22&&eq(a.groups,pa.groups));
+ add("source whole284 result exact AST",s.resultAst[1]==="∧"&&eq(s.resultAst[2],p.resultAst));
+ add("literal whole284 result exact AST",a.resultAst[1]==="∧"&&eq(a.resultAst[2],pa.resultAst));
+ add("literal whole284 raw result included",audit.includes("("+pa.result+") ∧"));
+ add("new current full result normalized",eq(R.normalizer(types.definitions)(s.resultAst),R.normalizer({})(a.resultAst)));
+ for(const n of types.new_definition_names){const d=R.defFrom(source,n);add("current full definition "+n,eq(d.params,types.definitions[n].params)&&eq(d.ast,types.definitions[n].ast));}
+ const ids=new Set();function walk(x){if(!Array.isArray(x))return;if(x[0]==="id")ids.add(x[1]);for(const v of x)if(Array.isArray(v))walk(v);}walk(a.resultAst);
+ add("no opaque project result in full literal",Object.keys(types.definitions).every(n=>!ids.has(n)));
+ const imports=x=>x.split("\n").filter(l=>l.startsWith("import "));
+ add("sole284 source import",eq(imports(source),["import OneEightLow111FiveFifteenEndpointExclusionsCore"]));
+ add("sole current source literal import",eq(imports(audit),["import OneEightLow111FiveFifteenThreeFifteenFiniteReturnCore"]));
+ const qs=x=>x.split("\n").filter(l=>/^#(?:check|print axioms) /.test(l));
+ add("source2 exact queries",eq(qs(source),["#check "+name,"#print axioms "+name]));
+ add("audit2 exact queries",eq(qs(audit),["#check "+literal,"#print axioms "+literal]));
+ add("options unchanged from parent",eq(source.split("\n").filter(l=>l.startsWith("set_option ")),parent.split("\n").filter(l=>l.startsWith("set_option "))));
+ for(const cp of copies){const d=R.declaration(source,cp.name),old=R.declaration(parent,cp.name);add("exact zero-credit helper "+cp.name,d.header===old.header&&d.body===old.body);}
+ add("all6 copied helpers",copies.length===6);
+ add("all33 current declarations parsed",[...source.matchAll(/^(?:private )?(?:theorem|def)\s+(\w+)/gm)].length===33);
+ add("public proof no direct omega",!/\bomega\b/.test(s.body));
+ add("public whole284 obtained once",(s.body.match(/same_selected_five_fifteen_endpoint_exclusions/g)||[]).length===1);
+ add("same original22 supplier application",s.body.includes("hP hU hT hR hQ hLW hGrowP hPU hP0 hcU hcT hcR hcQ hcB hcC hsmall atExit"));
+ add("same prior279 witness retained",s.body.includes("parent.1.2 pOne qEleven uNine qFifteenBefore uFive qFive qFifteen"));
+ add("branch assumptions only in result",!s.groups.some(g=>/uThree|qFifteenL|room|matchedThree/.test(g.name))&&s.body.includes("intro uThree qFifteenL"));
+ add("actual parent lows extracted",s.body.includes("obtain ⟨uLow,tLow,rLow,_uNext,_tNext,_rNext⟩ := lows"));
+ add("same matched3 entry",s.body.includes("change Matched P W l (U l) at matchedL")&&s.body.includes("simpa only [uThree] using matchedL"));
+ const step=R.declaration(source,"three_six_nine_one_step").body,entry=R.declaration(source,"three_fifteen_corridor_entry").body,finite=R.declaration(source,"three_six_nine_one_finite").body;
+ for(const needle of ["row_low U i","row_low T i","row_low R i","row_low Q i","row_high U L j","row_high T L j","row_high R L j","row_ng U L j","row_ng T L j","row_ng R L j"])add("actual corridor row "+needle,step.includes(needle));
+ add("actual ancestor phase used",step.includes("same_matched_ancestor_phase_step P U W i base"));
+ add("head10 internal corridor room",step.includes("room_after_nonhead P W i hP inside hP0 nonhead"));
+ add("upper16 actual HeadTen carry supplier",step.includes("same_head_ten_upper_reflected_zero P U W L j")&&step.includes("hP hU hLW hGrowP hPU hP0 jW matches.2"));
+ add("both matched exit room bounds derived",(step.match(/selected_match_room P W j (?:8|9)/g)||[]).length===2);
+ add("upper exit room derived",step.includes("room_after_nonhead P W j hP jW hP0 nonheadJ"));
+ add("actual entry reflected carry selection",entry.includes("three_fifteen_reflected (T l) (R l) a b c")&&entry.includes("change a=(U s+aa)/10 at row"));
+ add("entry phase restricts physical support",entry.includes("phase_three_bound (U s)")&&entry.includes("bounded_rows_nine"));
+ add("entry Q low derives from actual Q15",entry.includes("row_low Q l")&&entry.includes("fifteen_low_one (carry Q l) bit"));
+ add("entry same Matched6 retained",entry.includes("have matchedSix : Matched P W s 6"));
+ add("finite decreasing width measure",finite.includes("induction fuel using Nat.strongRecOn")&&finite.includes("have smaller : W-(k+1)<fuel"));
+ add("all same finite states retained",finite.includes("exact states s (by omega) upper")&&finite.includes("using retained"));
+ add("all same finite edges retained",finite.includes("exact edges s (by omega) upper")&&finite.includes("using edge"));
+ add("same finite witness kept",finite.includes("⟨exit,by omega,room,?_,?_,finalPort⟩"));
+ add("strictly later exit room retained",finite.includes("have room : k+2<W"));
+ add("no target proof bypass",!/\b(?:sorry|admit|native_decide|axiom|unsafe)\b/.test(R.strip(source))&&!/\b(?:sorry|admit|native_decide|axiom|unsafe)\b/.test(R.strip(audit)));
+ add("new current scalar record116",scalar.cells===116&&scalar.failures.length===0&&scalar.applicable===47);
+ add("historical231 not called or imported",!source.includes("same_small_pair_low010_finite_high_exit")&&!source.includes("import OneEightLow111SmallFourFiniteExit"));
+ add("reference231 distinct R0 inlet",reference231.includes("R i=0"));
+ return{schema:"p196-source286-current-author-comparisons-v1",passed:checks.length,failed:0,checks,old_suite_rerun:0,native:0,provider_execution:0,finite_cells_not_histories:true};
+}
