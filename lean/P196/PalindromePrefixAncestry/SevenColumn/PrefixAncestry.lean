@@ -1,4 +1,4 @@
-import P196.Agent104Prefix739.ActualAncestry
+import P196.SevenColumnCertificates.Prefix739.ActualAncestry
 
 /-!
 # Prefix-parametric seven-column ancestry endpoint (Agent #118)

@@ -1,5 +1,5 @@
 import P196.CarryObservability.EightStepRecovery.ActualCarryObservability
-import P196.Agent104P620Witness.PalindromeBridge
+import P196.SevenColumnCertificates.Common.PalindromeBridge
 
 /-!
 Two canonical width-nine inputs have seven equal complete carry words while

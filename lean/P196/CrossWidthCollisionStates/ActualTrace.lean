@@ -1,5 +1,5 @@
 import P196.CrossWidthCollisionStates.StateSpace
-import P196.Agent105InverseBoundaries.Agent105CrossWidth9df76b
+import P196.DecimalInverseFibers.WidthBoundaries.CrossWidth
 
 /-!
 The actual carries of two ordinary reverse-and-add sources of different

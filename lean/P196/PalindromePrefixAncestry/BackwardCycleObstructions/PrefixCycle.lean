@@ -1,7 +1,7 @@
-import P196.Agent104P620Witness.PrefixInverse
-import P196.Agent104P620Witness.FastInverse
-import P196.Agent104P620Witness.PrefixCertificate
-import P196.Agent104P620Witness.ActualPrefix
+import P196.SevenColumnCertificates.Common.PrefixInverse
+import P196.SevenColumnCertificates.Common.FastInverse
+import P196.SevenColumnCertificates.Common.PrefixCertificate
+import P196.SevenColumnCertificates.Common.ActualPrefix
 
 /-!
 # Backward cycles in the finite-prefix abstraction (Agent #117)

@@ -1,5 +1,5 @@
 import P196.DigitSumWindows.UniformEscape
-import P196.Agent104ExactMass.SharpProfileBounds
+import P196.DecimalProfiles.ExactMass.SharpProfileBounds
 
 /-!
 The manuscript's exact decimal recurrence for uniform mass escape.

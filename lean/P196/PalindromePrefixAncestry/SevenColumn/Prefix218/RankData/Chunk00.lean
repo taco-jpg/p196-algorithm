@@ -1,4 +1,4 @@
-import P196.Agent104P620Witness.PrefixCertificate
+import P196.SevenColumnCertificates.Common.PrefixCertificate
 
 namespace Agent118.Cert218
 open SevenColumn.Certificate

@@ -1,4 +1,4 @@
-import P196.Agent104ExactMass.SharedProfile
+import P196.DecimalProfiles.ExactMass.SharedProfile
 
 /-!
 The nonsymmetric finite-profile dynamics contains ordinary decimal

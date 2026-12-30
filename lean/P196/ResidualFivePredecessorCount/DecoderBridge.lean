@@ -1,4 +1,4 @@
-import P196.Agent105NumericDecoder.Agent105NumericDecoder9df76b
+import P196.DecimalInverseFibers.NumericDecoder.NumericDecoder
 import P196.Drafts.Agent103ResidualFiveFibers.ResidualFiveFibers
 
 /-!

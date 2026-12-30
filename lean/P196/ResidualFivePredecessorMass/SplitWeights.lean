@@ -1,4 +1,4 @@
-import P196.Agent105AllPredecessors.Agent105WordFiber9df76b
+import P196.DecimalInverseFibers.AllPredecessors.WordFiber
 
 /-!
 Agent #2: digit-split multiplicities for the decoded residual-five words.

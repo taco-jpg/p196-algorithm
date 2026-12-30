@@ -1,4 +1,4 @@
-import P196.Agent104ExactMass.ProfileDynamics
+import P196.DecimalProfiles.ExactMass.ProfileDynamics
 
 /-! Exact carry isolation across a genuine zero gap. -/
 

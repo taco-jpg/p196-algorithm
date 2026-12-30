@@ -145,7 +145,7 @@ no_196_620 : ∀ t, ¬ PalStarts3 6 2 0 (orbit 196 t)
 
 Exact positive ordinary seed 19014942070 reaches palindrome 62003033030026 at time 12; first hit includes time zero; any uniform bound for the unchanged PalStarts3 6 2 0 family is at least 12.
 
-- Root module(s): `P196.Agent104P620Witness.Agent104620Witness`
+- Root module(s): `P196.SevenColumnCertificates.Prefix620.Witness`
 - 11 modules, 7 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -168,7 +168,7 @@ Agent104.Prefix620Witness.target_canonical : DecimalDigits.Canonical Agent104.Pr
 
 Seven-column prefix certificate: every positive seed that reaches a palindrome beginning with 739 does so within 39 steps, so no palindrome in the orbit of 196 begins with 739 (`no_196_739_palindrome`). Unregistered before 2026-10-17; compiled and axiom-audited during consolidation, not independently reviewed.
 
-- Root module(s): `P196.Agent104Prefix739.Conclusion739`
+- Root module(s): `P196.SevenColumnCertificates.Prefix739.Conclusion739`
 - 346 modules, 3 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -564,7 +564,7 @@ Agent101.Protected.length_protectedSeeds : ∀ (m k : Nat), (Agent101.Protected.
 
 Executable complete duplicate-free list of all positive ordinary integer reverse-add predecessors of every Canonical target, with no source-width hypothesis. Includes computational half/center projection, exact decoded fixed-width fibers and two small kernel boundary controls. No finite backward-search instance or infinite-time result.
 
-- Root module(s): `P196.Agent105AllPredecessors.Agent105Predecessors9df76b`, `P196.Agent105AllPredecessors.Agent105PredecessorControls9df76b`
+- Root module(s): `P196.DecimalInverseFibers.AllPredecessors.Predecessors`, `P196.DecimalInverseFibers.AllPredecessors.PredecessorControls`
 - 15 modules, 18 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -580,7 +580,7 @@ Agent105WordFiber9df76b.wordFiber : List Nat → List Nat
 
 One-step ordinary decimal reverse-add: different-width predecessor necessary conditions and at most two finite pair-sum profiles; exact positive palindrome-target image and width-at-least-two first-hit-one construction. No infinite-time result.
 
-- Root module(s): `P196.Agent105InverseBoundaries.Agent105CrossWidth9df76b`, `P196.Agent105InverseBoundaries.Agent105CrossWidthWitness9df76b`, `P196.Agent105InverseBoundaries.Agent105PalindromeImage9df76b`
+- Root module(s): `P196.DecimalInverseFibers.WidthBoundaries.CrossWidth`, `P196.DecimalInverseFibers.WidthBoundaries.CrossWidthWitness`, `P196.DecimalInverseFibers.WidthBoundaries.PalindromeImage`
 - 9 modules, 38 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -599,7 +599,7 @@ One-step ordinary decimal reverse-add: different-width predecessor necessary con
 
 Complete executable two-ended numerical target decoder at every prescribed source width, with full local/scan soundness and completeness, exact positive canonical ordinary-predecessor iff, and kernel boundary controls. No infinite-time result.
 
-- Root module(s): `P196.Agent105NumericDecoder.Agent105NumericDecoder9df76b`, `P196.Agent105NumericDecoder.Agent105DecoderControls9df76b`
+- Root module(s): `P196.DecimalInverseFibers.NumericDecoder.NumericDecoder`, `P196.DecimalInverseFibers.NumericDecoder.DecoderControls`
 - 12 modules, 29 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -1898,7 +1898,7 @@ P196.Agent5.General.InitialValidity.boundary_digit_bounds : ∀ (m c e : Int),
 
 Exact mass/9 zero-gap transport, finite actual-orbit digit-sum ceilings, explicit escape horizon, and Nat quadratic running-maximum bound. No palindrome, Lychrel-existence, real-limit, or optimality claim.
 
-- Root module(s): `P196.Agent104ExactMass.Agent104FiniteMassBound`
+- Root module(s): `P196.DecimalProfiles.ExactMass.FiniteMassBound`
 - 6 modules, 11 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2814,7 +2814,7 @@ Agent102.Affine.intercept_bounds_of_cutoff : ∀ (f : Agent102.Affine) (k : Nat)
 
 Supporting interfaces only: actual expanded affine-run word operations, finite-tail predicate selection, and explicit-hypothesis return-time/width bounds for the original Agent8 list orbit. This scoped build does not assert the complete actual uniform-return theorem or ordinary-integer realization.
 
-- Root module(s): `P196.Agent105AffineComponents.Agent105AffineBasics`, `P196.Agent105AffineComponents.Agent105TailSelection`, `P196.Agent105AffineComponents.Agent105ReturnTimeBound`
+- Root module(s): `P196.AffineReturns.Components.AffineBasics`, `P196.AffineReturns.Components.TailSelection`, `P196.AffineReturns.Components.ReturnTimeBound`
 - 6 modules, 40 checked endpoints
 - Claim `agent105-8f1107db019a-affinebasics`: Actual expanded run-word append/reverse/bounded-symbol interfaces using unchanged Agent102.RunSpec and wordAt.
 - Claim `agent105-8f1107db019a-tailselection`: Finite positive-time selection from explicit eventual cover and eventual stability predicates, including conjunction, negation, bounded safety, and list-indexed universal quantification.
@@ -2837,7 +2837,7 @@ Agent105.AffineDynamics.wordAt_append : ∀ (rs ss : List Agent102.RunSpec) (k :
 
 Actual Agent8 normalization of arbitrary signed-affine finite run lists with symbols at most 18 and incoming carry at most 1; eventual expanded affine-run output with symbols at most 9 and a fixed bit terminal carry. Scalar dichotomy is discharged using unchanged Agent102 arithmetic; repeated-block identities are unchanged Agent1 results. No stepWord iteration or uniform-safe-return conclusion is registered.
 
-- Root module(s): `P196.Agent105NormalizeReview.Agent105AffineNormalize`
+- Root module(s): `P196.AffineReturns.Normalization.AffineNormalize`
 - 10 modules, 16 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2859,7 +2859,7 @@ Agent105.AffineNormalize.fixedDigits_replicate_succ : ∀ (x e k : Nat),
 
 Plain and safe uniform positive pair-word returns for original Agent8 affine-run dynamics, plus the exact original Lychrel196 ordinary-natural-number interpretation. Positive slope, positive shift and actual variable-return/realizability assumptions remain explicit; one common t is bounded by 4*widthSlope*s. Positive realizers are retained and the final assertion ranges over every integer with the same pair word. No equality of arbitrary integer representatives or unconditional result about 196 is asserted.
 
-- Root module(s): `P196.Agent105UniformIntegerReturn.Agent105UniformIntegerReturn`
+- Root module(s): `P196.AffineReturns.Uniform.Integer.UniformIntegerReturn`
 - 26 modules, 115 checked endpoints
 - Claim `agent105-8f1107db019a-affinebasics`: Literal expanded run-word interfaces using unchanged Agent102 data definitions.
 - Claim `agent105-8f1107db019a-affinenormalize`: Unconditional actual decimal normalization closure on bounded-symbol signed-affine run families, preserving terminal carry and zero columns.
@@ -2891,7 +2891,7 @@ Agent105.AffineDynamics.wordAt_append : ∀ (rs ss : List Agent102.RunSpec) (k :
 
 Actual Agent8 list dynamics: eventual positive safe-return existence on a fixed finite signed-affine run family of symbols at most 18, with positive width slope and positive parameter shift and eventual original CanonicalPair, implies one common positive safe-return time at most 4*widthSlope*s on an entire parameter tail. Actual affine closure, equality/safety stability, eventual head/width and the finite time bound are proved. The registry does not assert return existence for a particular integer or ordinary-integer realization of every CanonicalPair.
 
-- Root module(s): `P196.Agent105UniformSafeReturn.Agent105UniformReturn`
+- Root module(s): `P196.AffineReturns.Uniform.Safe.UniformReturn`
 - 20 modules, 106 checked endpoints
 - Claim `agent105-8f1107db019a-affinebasics`: Literal expanded run-word interfaces using unchanged Agent102 data definitions.
 - Claim `agent105-8f1107db019a-affinenormalize`: Unconditional actual decimal normalization closure on bounded-symbol signed-affine run families, preserving terminal carry and zero columns.

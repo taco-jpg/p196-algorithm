@@ -1,4 +1,4 @@
-import P196.Agent104P620Witness.FastRowsBase
+import P196.SevenColumnCertificates.Common.FastRowsBase
 
 /-!
 # A kernel-friendly complete prefix inverse (Agent #124)

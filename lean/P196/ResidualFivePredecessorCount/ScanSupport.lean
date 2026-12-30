@@ -1,4 +1,4 @@
-import P196.Agent105NumericDecoder.Agent105DecoderScan9df76b
+import P196.DecimalInverseFibers.NumericDecoder.DecoderScan
 
 set_option autoImplicit false
 

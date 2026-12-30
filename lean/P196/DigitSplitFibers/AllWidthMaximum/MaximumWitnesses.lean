@@ -1,4 +1,4 @@
-import P196.Agent105InverseBoundaries.Agent105CrossWidth9df76b
+import P196.DecimalInverseFibers.WidthBoundaries.CrossWidth
 
 /-!
 Agent 101: explicit attainment of the all-width numerical inverse maximum.

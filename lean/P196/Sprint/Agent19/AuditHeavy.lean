@@ -1,7 +1,7 @@
 import P196.PalindromePrefixAncestry.FourDigitFamilies.WidthFour.Conclusion
 import P196.PalindromePrefixAncestry.FourDigitFamilies.WidthFive.Conclusion
 import P196.PalindromePrefixAncestry.Prefix620.SevenColumn.Conclusion
-import P196.Agent104Prefix739.Conclusion739
+import P196.SevenColumnCertificates.Prefix739.Conclusion739
 import P196.PalindromePrefixAncestry.ThreeDigitFamilies.Summary
 import P196.PalindromePrefixAncestry.SevenColumn.Prefix217.Conclusion
 import P196.PalindromePrefixAncestry.SevenColumn.Prefix777.Conclusion

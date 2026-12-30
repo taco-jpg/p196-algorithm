@@ -1,5 +1,5 @@
 import P196.PrefixCycleLift.Checker
-import P196.Agent105InverseBoundaries.Agent105WidthSupport9df76b
+import P196.DecimalInverseFibers.WidthBoundaries.WidthSupport
 
 /-!
 # Ordinary integer semantics of a one-column prefix lift

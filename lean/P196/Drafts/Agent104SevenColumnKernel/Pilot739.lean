@@ -1,5 +1,5 @@
-import P196.Agent104Prefix739.Rank739
-import P196.Agent104P620Witness.FastInverse
+import P196.SevenColumnCertificates.Prefix739.Rank739
+import P196.SevenColumnCertificates.Common.FastInverse
 namespace SevenColumn.Certificate739
 open Certificate
 set_option maxRecDepth 100000

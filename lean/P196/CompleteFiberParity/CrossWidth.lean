@@ -1,5 +1,5 @@
-import P196.Agent105AllPredecessors.Agent105DecodedFiber9df76b
-import P196.Agent105InverseBoundaries.Agent105CrossWidth9df76b
+import P196.DecimalInverseFibers.AllPredecessors.DecodedFiber
+import P196.DecimalInverseFibers.WidthBoundaries.CrossWidth
 
 /-!
 Agent #6: divisibility of complete ordinary predecessor fibers across distinct

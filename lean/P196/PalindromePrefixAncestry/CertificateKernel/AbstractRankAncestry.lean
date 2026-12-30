@@ -1,4 +1,4 @@
-import P196.Agent104P620Witness.Agent124PrefixK
+import P196.SevenColumnCertificates.Common.PrefixExclusion
 
 /-!
 # Prefix-ancestry endpoint for an abstract rank function (Agent #124)

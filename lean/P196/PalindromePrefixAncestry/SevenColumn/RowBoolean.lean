@@ -1,4 +1,4 @@
-import P196.Agent104P620Witness.FastRowsBase
+import P196.SevenColumnCertificates.Common.FastRowsBase
 
 namespace SevenColumn.Certificate
 

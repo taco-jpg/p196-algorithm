@@ -1,4 +1,4 @@
-import P196.Agent105AllPredecessors.Agent105WordFiber9df76b
+import P196.DecimalInverseFibers.AllPredecessors.WordFiber
 import P196.Drafts.Agent103ResidualFiveFibers.ResidualFiveFibers
 
 set_option autoImplicit false
