@@ -1,0 +1,23 @@
+return function build245RepairExecutables(H,Old,sourceRaw,peerRaw,publication,sourceDeltaRaw){
+ const J=x=>JSON.stringify(x,null,2)+"\n",copy=x=>JSON.parse(JSON.stringify(x)),pin=x=>H.fingerprint(x),O=p=>JSON.parse(Old[p]);
+ const I=O("INPUT_BINDINGS.json"),F=Object.fromEntries([...new Set([...Object.values(I.pin_paths),"PREFREEZE_OBSERVATIONS.json"])].map(p=>[p,Old[p]]));
+ const T=copy(O("TARGET_SPECIFICATION.json")),oldTarget=copy(T),sp=pin(sourceRaw),pp=pin(peerRaw);
+ if(sp.git_blob_sha1!=="e592ff8e8c1bb77b556475259fd916a3a1a8105d"||pp.git_blob_sha1!=="8ee3bc5f0b0194175927dedfaa77585b3c3cfcbb")throw Error("wrong current source authority");
+ T.source_pin=[sp.bytes,sp.sha256];T.source_git_sha1=sp.git_blob_sha1;
+ T.source_review_blob=pp.git_blob_sha1;T.source_review_publication=publication.commit;T.source_review_path=publication.peer_path;
+ T.source_review_origin={kind:"immutable_git_blob",repository:"taco-jpg/p196-algorithm",blob_sha:pp.git_blob_sha1,...pp,whole_readback:true};
+ T.source_review_scope="Genuine Cap99/9 one-line preactivation source peer, composed with retained172/22 full source authority. All24 headers,23 other bodies, full17/17 audit and4+4 outputs remain exact. Old245 never entered native; no original245 failure or cost-recovery prerequisite exists.";
+ T.source_origin_publication=publication.commit;T.source_origin_root=publication.root;T.source_status="SOURCE_ONLY_PREFREEZE_CORRECTION_GENUINELY_REVIEWED_FIRST_NATIVE_PENDING";
+ const py=x=>x===null?"None":x===true?"True":x===false?"False":Array.isArray(x)?"["+x.map(py).join(",")+"]":typeof x==="object"?"{"+Object.keys(x).map(k=>JSON.stringify(k)+":"+py(x[k])).join(",")+"}":JSON.stringify(x);
+ const before="TARGETS = "+py([oldTarget])+"\n",after="TARGETS = "+py([T])+"\n";
+ if(Old["HOSTED_RUNNER.py"].split(before).length!==2)throw Error("old TARGETS literal not unique");
+ const runner=Old["HOSTED_RUNNER.py"].replace(before,after),oldSHA=pin(Old["HOSTED_RUNNER.py"]).sha256,newSHA=pin(runner).sha256;
+ const lines=Old["HOSTED_WORKFLOW.yml.txt"].split("\n").filter(s=>s.includes(oldSHA));
+ if(lines.length!==2||lines.some(s=>Old["HOSTED_WORKFLOW.yml.txt"].split(s).length!==2))throw Error("two workflow hash spans required");
+ const wg=lines.map((s,i)=>({label:i===0?"bootstrap runner hash":"activation approved runner hash",before:s,after:s.replace(oldSHA,newSHA),occurrences:1}));
+ let workflow=Old["HOSTED_WORKFLOW.yml.txt"];for(const g of wg)workflow=workflow.replace(g.before,g.after);
+ const delta={schema:"p196-native245r1-one-target-source-binding-delta-v1",status:"EXACT_NARROW_SUCCESSOR_TO_NEVER_ENTERED245_PREPARATION",scope_key:"245r1",metadata_scope:"245repair01",preimage:{status:"NEVER_ENTERED_NO_NATIVE_RESULT",descriptor:"dc2a8377af92aa69d808ae42567b07ef117b37a3",runner:pin(Old["HOSTED_RUNNER.py"]),workflow:pin(Old["HOSTED_WORKFLOW.yml.txt"]),prior_executable_delta:pin(Old["EXACT_CONTROLLER_DELTA.json"])},actual_executed_engine_baseline:O("BASELINE_ACTUAL_BINDINGS.json"),current:{runner:pin(runner),workflow:pin(workflow),source:sp,audit:pin(Old["source/"+T.module+"Audit.lean.txt"]),genuine_source_peer:pp,source_publication:publication},runner_group_count:1,workflow_group_count:2,runner_groups:[{label:"sole245 corrected source and genuine source authority TARGETS assignment",before,after,occurrences:1}],workflow_groups:wg,original_packet_and_workflow_paths_preserved:true,all_other_runner_bytes_unchanged:true,all_other_workflow_bytes_unchanged:true,whole_forward:true,whole_inverse:true,no_original245_failure_gate:true,native:0,provider:0,ref:0};
+ F["HOSTED_RUNNER.py"]=runner;F["HOSTED_WORKFLOW.yml.txt"]=workflow;F["TARGET_SPECIFICATION.json"]=J(T);F["EXACT_CONTROLLER_DELTA.json"]=J(delta);
+ F["source/"+T.module+".lean.txt"]=sourceRaw;F["source_peer/CURRENT_SOURCE_REVIEW.json"]=peerRaw;F["source_peer/EXACT_SOURCE_DELTA.json"]=sourceDeltaRaw;
+ return {files:F,target:T,delta,source:sp,source_peer:pp,publication};
+};
