@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Exact integer-DP cross-check of the all-base extreme uniform-band isolation proof.
 
-The proof in results/E2ExtremeUniformIsolation.md, rather than finite tests,
+The proof in results/obstructions/absorbing-lattices/all-base-extreme-uniform-isolation.md, rather than finite tests,
 establishes the universal result. No state cap or heuristic is used here.
 """
 from collections import defaultdict

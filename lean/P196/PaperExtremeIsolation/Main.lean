@@ -5,7 +5,7 @@ import P196.ExtremeUniformIsolation10.Main
 # Extreme uniform targets: all radices and all temporal words
 
 The all-base extension of `ExtremeUniformIsolation10/Main.lean`, formalizing
-the unique-predecessor portion of `results/E2ExtremeUniformIsolation.md`.
+the unique-predecessor portion of `results/obstructions/absorbing-lattices/all-base-extreme-uniform-isolation.md`.
 This uses the exact column equations of that module, with the radix exposed.
 The separate physical-root reachability claim is not asserted here.
 -/
